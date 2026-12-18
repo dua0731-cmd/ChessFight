@@ -110,6 +110,10 @@ namespace ChessFight.RagdollLab.Net
             // R703: the round's flow rules, as the room's manager set them (none in a room random matching found).
             PawnRushRules.Current = PawnRushRules.Decode(session.RoomRules);
             Debug.Log("[ChessFight] 폰 러쉬: 이번 판의 규칙 - " + PawnRushRules.Current);
+            // R1117: the sections the room's manager picked (none in a room random matching found), pinned as the round
+            // draws its sections - on every PC alike, and the entrance screen revealed them the same way.
+            PawnRushCoursePicks.Current = session.RoomCourse;
+            Debug.Log("[ChessFight] 폰 러쉬: 방이 고른 구간 - " + PawnRushCoursePicks.Describe(PawnRushCoursePicks.Current));
             // 12-05 fun test review: the room's switch (its maker's) on every PC of the match - the host decides the game, and
             // what every PC works out alike (the start bar's countdown, the finish banner, the promotion cards, the skill bar's
             // charges, the rook's look) must agree. This PC's own comes back with the match's end (OnDestroy).
@@ -315,6 +319,7 @@ namespace ChessFight.RagdollLab.Net
 
         void Awake()
         {
+            Live = this;   // R1116: the play recorder's way in (SteamPawnRushLink.Record.cs)
             runtime = NetworkRuntime.Instance;
             session = runtime.Session;
             hostSilence.Enter(Time.realtimeSinceStartup);
@@ -459,6 +464,7 @@ namespace ChessFight.RagdollLab.Net
 
         void OnDestroy()
         {
+            if (Live == this) Live = null;
             MatchRecords.Abandon();
             requests?.Dispose();
             controls?.Disable();
@@ -472,6 +478,7 @@ namespace ChessFight.RagdollLab.Net
             if (finish != null) finish.Decided -= OnDecided;
             // R704: the room's flow rules end with its match (an offline course after it plays the game as it was).
             PawnRushRules.Current = default;
+            PawnRushCoursePicks.Current = 0;   // R1117: and its course picks
             // 12-05 fun test review: this PC's own switch again (the room's played the match).
             if (funTestKept)
             {
@@ -889,6 +896,8 @@ namespace ChessFight.RagdollLab.Net
             var intent = controls.Read();
             if (pilot != null) return Piloted();
             bool blocked = runtime.InputBlocked || !Application.isFocused || (orbit != null && orbit.FreeFly);
+            LocalKeys = intent.Move;   // R1116: the play recorder's "cam" row - the raw keys and whether they were held back
+            LocalBlocked = blocked;
             bool use = !blocked && intent.Interact;
             bool skill = use && !useWasDown;
             useWasDown = use;

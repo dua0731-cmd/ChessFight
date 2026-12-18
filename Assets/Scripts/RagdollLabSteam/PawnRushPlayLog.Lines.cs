@@ -632,7 +632,7 @@ namespace ChessFight.RagdollLab.Net
         }
 
         // The roster's place of a pawn (CrownFinish.Runner.Seat) as a seat, or null.
-        static string RosterSeat(RagdollPawn pawn)
+        internal static string RosterSeat(RagdollPawn pawn)
         {
             var finish = CrownFinish.Current;
             if (finish == null || pawn == null) return null;
@@ -646,7 +646,7 @@ namespace ChessFight.RagdollLab.Net
         }
 
         // SkillWire.Ref(team, slot) as "W1".."B8"; null for none.
-        static string SeatCode(byte seat)
+        internal static string SeatCode(byte seat)
         {
             if (seat == SkillWire.None) return null;
             SkillWire.Place(seat, out int team, out int slot);

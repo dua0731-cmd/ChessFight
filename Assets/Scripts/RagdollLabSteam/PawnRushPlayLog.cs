@@ -105,9 +105,14 @@ namespace ChessFight.RagdollLab.Net
                 Enabled = false;
                 return;
             }
-            if (HasArgument(OnArgument) || OnInEditor() || PawnRushFunTest.On) Enabled = true;
+            if (HasArgument(OnArgument) || OnInEditor() || PawnRushFunTest.On || InEveryTestMatch) Enabled = true;
             if (Enabled) TurnOn();
         }
+
+        /// <summary>R1116 (12-15 record request, item 1: the 12-09 test's plain Pawn Rush rooms wrote no line - R1017 had it on
+        /// only with the fun test): on in every match of a test build (NetworkRuntime.TestRules - while TestRulesInEveryBuild,
+        /// every build). -noPlayLog still keeps it off.</summary>
+        static bool InEveryTestMatch => NetworkRuntime.TestRules;
 
         // The switch turned (the editor menu, a test): on, the log too (not past -noPlayLog: TurnOn); off, the log as well
         // unless something else asked for it (-playLog, the editor menu).
@@ -116,7 +121,8 @@ namespace ChessFight.RagdollLab.Net
             try
             {
                 if (on) TurnOn();
-                else if (!HasArgument(OnArgument) && !OnInEditor()) Enabled = false;
+                // (R1116: not in a test build, where it is on for every match - else a fun-test match's end turned it off)
+                else if (!HasArgument(OnArgument) && !OnInEditor() && !InEveryTestMatch) Enabled = false;
             }
             catch (Exception e) { Debug.LogException(e); }
         }
@@ -603,6 +609,12 @@ namespace ChessFight.RagdollLab.Net
                 b.Append(segs[i].Name);
             }
             b.Append(" build=").Append(Clean(Application.version));
+            // R1116: Application.version is 0.1.0 in every build - the build's own id (as the Player.log's session line) and
+            // the room's match number (a room made by hand plays its next matches in the same Steam room, R1048: the match=
+            // hash alone does not tell them apart); key = the record files' match key (PawnRushPlayRecord).
+            int roomRound = session != null ? session.RoomRound : 0;
+            b.Append(" buildId=").Append(Clean(SteamPlayLogs.BuildId)).Append(" room=").Append(roomRound)
+             .Append(" key=").Append(PlayRecordFiles.MatchKey(session != null ? session.Match : 0UL, roomRound, matchNumber));
             // 12-05 fun test: the switch on this PC (the host's is the game's), and the room's promotion rules as they play
             b.Append(" fun=").Append(On01(PawnRushFunTest.On))
              .Append(" promos=").Append(!PawnRushPromoFun.Counting ? "two" : PawnRushPromoFun.CountChoice == PawnRushPromoFun.CountAll ? "all" : "minus1")

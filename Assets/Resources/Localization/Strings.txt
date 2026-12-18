@@ -1439,6 +1439,12 @@ Enter 보내기 · Esc 닫기	Enter send · Esc close	Enter 发送 · Esc 关闭
 플레이어별 로그가 저장된 폴더를 엽니다.	Opens the folder where each player's logs are saved.	打开按玩家保存日志的文件夹。	Открывает папку, где сохранены журналы каждого игрока.
 폴더를 열 수 없습니다.	Couldn't open the folder.	无法打开文件夹。	Не удалось открыть папку.
 에디터에서는 보내지 않습니다	Not sent from the editor	编辑器中不发送	Из редактора не отправляются
+움직임 · 입력 기록	Movement and input recording	动作与输入记录	Запись движений и ввода
+시험 경기 중에는 모든 플레이어의 움직임 · 입력(이동 · 점프 · 다이브 등)과 카메라 방향이 20분의 1초마다 기록되어 팀이 게임 개선과 AI 학습에 씁니다. 이름 · Steam ID · 채팅 · 음성은 기록하지 않고 자리(W1 · B2 …)와 익명 키만 남기며, 기록은 팀 밖으로 공개하지 않습니다.	During test matches every player's movement and input (move, jump, dive and so on) and camera direction are recorded 20 times a second, for the team to improve the game and train AI. Names, Steam IDs, chat and voice are never recorded: only seats (W1, B2 …) and an anonymous key, and the records are never published outside the team.	测试对局中，所有玩家的动作与输入（移动、跳跃、飞扑等）和镜头方向会每秒记录 20 次，供团队改进游戏和训练 AI。不记录名称、Steam ID、聊天和语音，只保留座位（W1、B2 …）和匿名键，记录不会在团队以外公开。	В тестовых матчах движения и ввод всех игроков (ходьба, прыжок, нырок и т. д.) и направление камеры записываются 20 раз в секунду: команда использует их, чтобы улучшать игру и обучать ИИ. Имена, Steam ID, чат и голос не записываются - только места (W1, B2 …) и анонимный ключ; записи не публикуются за пределами команды.
+켜짐	On	开启	Вкл.
+꺼짐	Off	关闭	Выкл.
+움직임 · 입력 기록 허용	Allow movement and input recording	允许记录动作与输入	Разрешить запись движений и ввода
+끄면 이 PC는 움직임 기록 파일을 만들지 않고, 방장의 기록에도 내 자리는 비워 둡니다. 끈 경우 방장에게도 알려 주세요.	Turned off, this PC writes no movement record and the host's record leaves your seat empty. If you turn it off, tell the host too.	关闭后，此 PC 不会生成动作记录文件，房主的记录中也会留空你的座位。关闭时也请告知房主。	Если выключить, этот ПК не пишет запись движений, а в записи хоста ваше место останется пустым. Выключив, сообщите и хосту.
 받는 사람 없음	Nobody	无人接收	Никто
 {0} · 보내는 중 · {1}	{0} · sending · {1}	{0} · 发送中 · {1}	{0} · отправка · {1}
 {0} · 모두 보냄 · {1}	{0} · all sent · {1}	{0} · 已全部发送 · {1}	{0} · всё отправлено · {1}
@@ -1553,3 +1559,18 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 무승부 · {0} : {1}	Draw · {0} : {1}	平局 · {0} : {1}	Ничья · {0} : {1}
 {0} 승리 · 장외 {1} : {2}	{0} wins · ring-outs {1} : {2}	{0}获胜 · 击落 {1} : {2}	{0} побеждают · выбито {1} : {2}
 장외 0	No ring-outs	未击落	Без выбиваний
+# --- R1117: a room's course picks (Game/LoadingScreenView.Room.cs, BuildCourse) and the new maps' names
+코스	Course	赛道	Трасса
+장애물 1 · 초반	Obstacles 1 · Early	障碍 1 · 前段	Препятствия 1 · начало
+미니게임 1	Mini-game 1	小游戏 1	Мини-игра 1
+장애물 2 · 중반	Obstacles 2 · Middle	障碍 2 · 中段	Препятствия 2 · середина
+미니게임 2	Mini-game 2	小游戏 2	Мини-игра 2
+장애물 3 · 후반	Obstacles 3 · Late	障碍 3 · 后段	Препятствия 3 · конец
+* 표시는 아직 만드는 중인 맵이에요	* marks a map still being built	带 * 的是仍在制作中的地图	* — карта ещё в разработке
+룩 성벽길	Rook Rampart	车之城墙道	Крепостная стена ладьи
+나이트 마구간	Knight Stables	骑士马厩	Конюшни рыцарей
+깃발 연무뜰	Flag Drill Yard	旗帜操练场	Плац знамён
+왕실 초상화 회랑	Royal Portrait Gallery	王室肖像回廊	Королевская портретная галерея
+왕궁 주방	Palace Kitchen	王宫厨房	Дворцовая кухня
+국왕 집무실	King's Cabinet	国王办公室	Кабинет короля
+왕실 옷방	Royal Wardrobe	王室衣帽间	Королевская гардеробная

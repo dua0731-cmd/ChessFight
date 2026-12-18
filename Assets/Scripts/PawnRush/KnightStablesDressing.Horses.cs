@@ -25,6 +25,34 @@ namespace ChessFight.PawnRush
 
         public int RiggedHorseCount => riggedRoots.Count;
 
+        // R1072 12-18 (the user: "말 도델링 깨진 부분 깔끔하게 다듬어"): a rigged skin rebuilt clean from the raw high model has its
+        // own UVs and texture set beside the still model's (<asset>_rigged_BaseColor / _Normal / _MetallicSmoothness); the still
+        // model and its LOD keep theirs (Library skips the _rigged_ set). Null: no such set (the rigged skin shares the still's).
+        const string RiggedSet = "_rigged_";
+
+        Material RiggedLibrary(string key)
+        {
+            string cacheKey = key + RiggedSet;
+            if (materials.TryGetValue(cacheKey, out var m)) return m;
+            Texture2D albedo = null, normal = null, ms = null;
+            foreach (var t in Resources.LoadAll<Texture2D>(Dir(key)))
+            {
+                if (!t.name.Contains(RiggedSet)) continue;
+                if (t.name.EndsWith("_BaseColor", StringComparison.Ordinal)) albedo = t;
+                else if (t.name.EndsWith("_Normal", StringComparison.Ordinal)) normal = t;
+                else if (t.name.EndsWith("_MetallicSmoothness", StringComparison.Ordinal)) ms = t;
+            }
+            var shader = albedo != null ? Shader.Find("Universal Render Pipeline/Lit") : null;
+            if (shader == null) return materials[cacheKey] = null;
+            m = new Material(shader) { name = "KS_" + key.Substring(key.LastIndexOf('/') + 1) + "_rigged", enableInstancing = true };
+            m.SetTexture("_BaseMap", albedo);
+            m.SetColor("_BaseColor", Color.white);
+            if (normal != null) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
+            if (ms != null) { m.SetTexture("_MetallicGlossMap", ms); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.SetFloat("_Smoothness", 1f); }
+            else m.SetFloat("_Smoothness", .3f);
+            return materials[cacheKey] = m;
+        }
+
         int RigHorses(List<(string key, Transform root)> placed)
         {
             if (!RiggedHorses) return 0;
@@ -40,7 +68,7 @@ namespace ChessFight.PawnRush
                 go.name = asset + " (rigged)";
                 foreach (var col in go.GetComponentsInChildren<Collider>(true))
                     if (Application.isPlaying) Destroy(col); else DestroyImmediate(col);
-                var mat = Library(key);
+                var mat = RiggedLibrary(key) ?? Library(key);
                 var own = Pictures(key);
                 // the saddled horse's ears are their own material slot (z3_split_horse.py; ks_r1072_horse_rig.py keeps it)
                 int earSlot = -1;

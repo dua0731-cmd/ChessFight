@@ -1599,6 +1599,20 @@ public static class SessionFlowTests
                 PublicRoom(new[]{500,400});var first=clients[0];
                 Check(!first.CanSetRules,"a public room's manager may set rules");
                 As(first,()=>first.SetRules(rules));Step(20);Check(clients.All(x=>x.RoomRules==0),"a public room took rules");});
+            // R1117 (the user 2026-12-18: "방생성에서 현재 있는 모든 코스 맵이랑 미니게임을 선택 할 수 있게 해줘서 그게 실제로 나오게 해").
+            Test("R1117: the manager of a room a player made picks the course's sections, from another PC too; nobody else does, and not in a public room",()=>{
+                Room(new[]{300,500,400});var maker=clients[0];var host=clients[1];var c=clients[2];
+                Check(clients.All(x=>x.RoomCourse==0),"setup: every slot drawn");
+                int course=PawnRushCoursePicks.With(PawnRushCoursePicks.With(0,0,4),3,7);
+                As(c,()=>c.SetCourse(course));Step(20);Check(clients.All(x=>x.RoomCourse==0),"a player who does not manage picked the course");
+                As(maker,()=>maker.SetCourse(course));Step(20);
+                Check(clients.All(x=>x.RoomCourse==course&&x.Error==""),"the manager's course did not reach the room: "+maker.RoomCourse);
+                Check(PawnRushCoursePicks.Get(host.RoomCourse,0)==4&&PawnRushCoursePicks.Get(host.RoomCourse,3)==7&&PawnRushCoursePicks.Get(host.RoomCourse,2)==0,"the slots read back");
+                As(maker,()=>maker.SetCourse(-5));Step(20);Check(clients.All(x=>x.RoomCourse==0),"a number below 0 is not every slot drawn");
+                As(maker,()=>maker.SetCourse(course));Step(20);As(maker,maker.StartGame);Step(40);
+                Check(clients.All(x=>x.Started&&x.RoomCourse==course),"the course did not stay with the started match");
+                PublicRoom(new[]{500,400});var first=clients[0];
+                As(first,()=>first.SetCourse(course));Step(20);Check(clients.All(x=>x.RoomCourse==0),"a public room took a course");});
             // R745 (the user 2026-11-21, "각 팀 2명 이상"): which started matches count for the 순위 boards - a room matchmaking
             // made, people only, two a side or more - as every PC in the match reads it from the room.
             Test("R745: a match matchmaking made of people, two a side, is a ranked one on every PC and for a player who comes back; one a side, a bot or a room a player made is not",()=>{

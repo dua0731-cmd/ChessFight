@@ -326,7 +326,8 @@ namespace ChessFight.PawnRush
                         bool crossed = b < 2 ? front : back;
                         float angle = crossed ? 0f : (b >= 2 && isHonour ? raiseBack : 80f);
                         blades[i].localRotation = Quaternion.Euler(0f, b % 2 == 0 ? 0f : 180f, angle);
-                        var m = isHonour && shown ? gold : steel;
+                        // R1080 12-18: gold is the grey box's cue; dressed, the raised steel catches the sun (FlagDrillYardFx)
+                        var m = isHonour && shown && FlagDrillYardFx.ColourCues ? gold : steel;
                         if (i < bladePictures.Length && bladePictures[i] != null && m != null) bladePictures[i].sharedMaterial = m;
                     }
                     bool cord = !isHonour && shown;

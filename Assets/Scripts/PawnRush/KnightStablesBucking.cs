@@ -25,6 +25,10 @@ namespace ChessFight.PawnRush
         [SerializeField] Transform[] heads = new Transform[0];      // [row * 2 + lane]: its neck and head, bowing
         [SerializeField] Renderer[] ears = new Renderer[0];         // [row * 2 + lane]
         [SerializeField] Material calmEars, upsetEars;
+        // R1072 12-18 (the user, a photo of a bucking knight's head gone pink: "출정 나이트 머리가 분홍색이 됐음 색을 칠할
+        // 것"): a rigged horse's ears slot keeps its own painted coat while it bucks - the grey box's warning red (Look.Comb,
+        // lit from within) washed out pink on the model. The buck itself warns. On: the red ears as before (a switch).
+        public static bool RedEarsOnHorse = false;
         [SerializeField] float deckY = 11.5f, floorH = .8f, plinthTop = 1.8f, backX0 = -.5f, backX1 = .5f, blockX = 1.2f, strawX1 = 30.35f, firstLandX = 36.6f;
         [SerializeField] int salt = 1056;
 
@@ -333,7 +337,7 @@ namespace ChessFight.PawnRush
                     else if (angry) h.Pose("fret", u >= T.KickBuck ? u - T.KickBuck : Mathf.Repeat((float)time, h.Length("fret")));
                     else if (bowed) h.Pose("idle", idle, "bow", h.Loop("bow", time), ((float)time - provenAt[row]) / 1.2f);
                     else h.Pose("idle", idle);
-                    h.Slot(earSlot, angry ? upsetEars : earsRest[k]);
+                    h.Slot(earSlot, angry && RedEarsOnHorse ? upsetEars : earsRest[k]);
                     h.SeeThroughBody(angry);   // all of it moves while it bucks and frets: the camera looks through it
                 }
         }

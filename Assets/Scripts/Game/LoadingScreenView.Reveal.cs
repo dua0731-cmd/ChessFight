@@ -298,19 +298,23 @@ namespace ChessFight.Game
             revealSeed = seed;
             var table = PawnRushCourseNames.Table;
             // JY-audience-hall: the room's "엔딩 맵" pins the last slot, as PawnRushRound does.
-            var picks = table.Picks(seed, Network.PawnRushRules.Decode(State.Rules).EndingMap);
+            // R1117: and the sections the room's manager picked (State.Course), pinned as the round pins them.
+            var picks = table.Picks(seed, Network.PawnRushRules.Decode(State.Rules).EndingMap, State.Course);
             foreach (var p in revealPanels)
             {
                 var names = table.Names(p.Slot);
                 var keys = table.Keys(p.Slot);
-                p.Names = new string[names.Count];
-                p.Pictures = new Texture2D[names.Count];
-                for (int k = 0; k < names.Count; k++)
+                // R1117: the spin shows what a round may draw; a slot's drafts only when the room picked one of them.
+                int pick = p.Slot < picks.Length ? picks[p.Slot] : -1;
+                int count = pick >= table.Drawn(p.Slot) ? names.Count : table.Drawn(p.Slot);
+                p.Names = new string[count];
+                p.Pictures = new Texture2D[count];
+                for (int k = 0; k < count; k++)
                 {
                     p.Names[k] = names[k];
                     p.Pictures[k] = k < keys.Count ? Art(keys[k]) : null;
                 }
-                p.Pick = p.Slot < picks.Length && picks[p.Slot] < names.Count ? picks[p.Slot] : -1;
+                p.Pick = pick < count ? pick : -1;
             }
             // which panels cut follows the draw
             revealCues = null;

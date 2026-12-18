@@ -37,6 +37,11 @@ namespace ChessFight.PawnRush
         public static ICharacterDriver NetworkDriver;
         public static int NetworkTeam;
 
+        /// <summary>R1116 (the 12-15 record request: the same header in every file): the CSV's last three columns - the
+        /// build id, the match key and this PC's seat ("build,match,seat", the play record's; PawnRushPlayRecord sets it,
+        /// this assembly does not see the network). Null or empty: the columns stay empty.</summary>
+        public static Func<string> RecordTags;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -368,7 +373,8 @@ namespace ChessFight.PawnRush
                     : Path.Combine(Application.persistentDataPath, "PawnRush");
                 Directory.CreateDirectory(folder);
                 csvPath = Path.Combine(folder, "sections_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".csv");
-                File.WriteAllText(csvPath, "beat,event,seconds,team,seed,team_size\n");
+                // R1116: race_clock = the match's shared obstacle clock since the go (the play records' t), then build, match, seat
+                File.WriteAllText(csvPath, "beat,event,seconds,team,seed,team_size,race_clock,build,match,seat\n");
                 Debug.Log("[PawnRush] 비트 통과 기록(CSV): " + csvPath);
             }
             catch (Exception e)
@@ -383,8 +389,11 @@ namespace ChessFight.PawnRush
             if (csvPath == null || Driver == null) return;
             try
             {
-                File.AppendAllText(csvPath, string.Format(CultureInfo.InvariantCulture, "\"{0}\",{1},{2:0.00},{3},{4},{5}\n",
-                    beat, what, Time.time - runStart, Teams.Name(Team), round != null ? round.Seed : 0, round != null ? round.TeamSize : 0));
+                string tags = RecordTags != null ? RecordTags() : null;
+                if (string.IsNullOrEmpty(tags)) tags = ",,";
+                File.AppendAllText(csvPath, string.Format(CultureInfo.InvariantCulture, "\"{0}\",{1},{2:0.00},{3},{4},{5},{6:0.000},{7}\n",
+                    beat, what, Time.time - runStart, Teams.Name(Team), round != null ? round.Seed : 0, round != null ? round.TeamSize : 0,
+                    round != null ? ObstacleClock.Now - round.StartClock : 0d, tags));
             }
             catch (Exception) { csvPath = null; }
         }

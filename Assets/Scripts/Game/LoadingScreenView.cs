@@ -68,6 +68,10 @@ namespace ChessFight.Game
         // R703: the room's flow rules (PawnRushRules.Encode) and whether this PC's player may change them (the manager).
         public int Rules;
         public bool CanSetRules;
+        // R1117: the sections the room's manager picked, slot by slot (PawnRushCoursePicks: 0 drawn, n the slot's n-th on
+        // the course table's list), and whether the room plays Pawn Rush (the settings window shows the course rows then).
+        public int Course;
+        public bool PawnRushRoom;
         public string RoomCode = "", RoomNote = "";
         public readonly bool[] CanSit = new bool[3], CanAddTeamBot = new bool[2], CanRemoveTeamBot = new bool[2];
         public readonly List<bool> CanMove = new List<bool>();

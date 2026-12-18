@@ -1,13 +1,20 @@
 # R548: the Pawn Rush sections each slot may draw (slot, prefab, name), for the entrance screen's course reveal.
 # Written from Assets/Settings/PawnRushSections.asset by PawnRushCourseTableWriter (on every Play, every build, and the
 # menu ChessFight/Pawn Rush/Build/Course Name Table). Do not edit by hand: change the section set or a section's name.
+# R1117: a fourth column "draft" marks a slot's draft - never drawn, but a room a player made may pick it.
 0	Early_1-1_RoyalWaterGarden	왕실 수로 정원
 0	Early_1-2_RoyalCarriageYard	왕실 마차뜰
+0	Early_1-5_RookRampart	룩 성벽길	draft
+0	Early_1-4_KnightStables	나이트 마구간	draft
+0	Early_1-3_FlagDrillYard	깃발 연무뜰	draft
 1	Early_MG_C_MoatDrawbridge	해자 도개교
 1	Early_MG_D_PortcullisCourt	정문 쇠살문 누각
 1	Early_MG_A_ParadeCourt	정문 의장 광장
 2	Mid_2-1_GrandStairHall	대계단 현관홀
 2	Mid_2-4_GrandBanquetHall	대연회장
+2	Mid_2-2_RoyalClockTower	왕실 시계탑	draft
+2	Mid_2-6_PortraitGallery	왕실 초상화 회랑	draft
+2	Mid_2-5_RoyalKitchen	왕궁 주방	draft
 3	Mid_MG_B_RepairWing	보수 중인 동관
 3	Mid_MG_E_RoyalLibrary	왕궁 서고
 3	Mid_MG_F_ClockworkBallroom	대무도회장
@@ -20,4 +27,5 @@
 4	Late_3-2_RoyalObservatory	왕실 천문대 (회색 상자)
 4	Late_3-3_RoyalVault	왕실 금고실
 4	Late_3-4_RoyalWardrobe	왕실 옷방
+4	Late_3-5_KingsCabinet	국왕 집무실	draft
 5	Final_AudienceHall_E_ThroneStair	국왕 알현실 E · 왕좌 계단

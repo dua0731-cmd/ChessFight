@@ -41,6 +41,7 @@
 |---|---|
 | `<세션>_Player.log` | 한 실행의 Player.log. `<세션>` = 그 실행이 시작한 시각 + 16진 네 자리(`20261207-213015-ab12`), 로그 앞쪽의 `[ChessFight] 플레이 로그 세션 20261207-213015-ab12 · <버전> · <빌드>` 줄과 같다(<빌드>는 R1054부터 — Unity `Application.buildGUID`, 없으면 프로토콜 끝 'v84'. <버전> `Application.version`은 모든 빌드가 0.1.0이라 빌드를 못 가린다). 실행 중의 Player.log와 다음 실행 때의 Player-prev.log가 같은 이름이라 **한 파일로 이어진다**. |
 | `prev-<시각>_Player.log` | R1013 전 빌드가 남긴 Player-prev.log(세션 줄이 없음) — 마지막으로 쓴 시각으로 이름. |
+| `pr_<세션>_<경기 키>_host\|pc.jsonl.gz` | R1116 폰 러쉬 움직임 기록(`PawnRushPlayRecord`, 보내는 PC의 `LocalLow\…\ChessFighter\PlayRecords\`), 경기 끝에 압축된 것만, 3일 안의 것. [PLAY_RECORDS](PLAY_RECORDS.md) |
 | `sections_<날짜_시각>.csv` | 폰 러쉬 구간 기록(`SectionPlaytest`, 보내는 PC의 `LocalLow\…\ChessFighter\PawnRush\`), 마지막으로 쓴 지 3일 안의 것. |
 
 원본 로그는 **저장소에 올리지 않는다**(Steam ID · 닉네임). 정리한 결과만 빌드 시험 문서로 남긴다(예: [빌드 시험 12-01](BUILD_TEST_2026-12-01.md)).

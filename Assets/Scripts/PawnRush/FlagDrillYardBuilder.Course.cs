@@ -136,8 +136,7 @@ namespace ChessFight.PawnRush
         static void TheWay(CourseBuilder b)
         {
             var at = b.Group("FDY the way");
-            void Lay(params Vector3[] points)
-            {
+            foreach (var points in WayLines())
                 for (int i = 1; i < points.Length; i++)
                 {
                     Vector3 from = points[i - 1], to = points[i], d = to - from;
@@ -147,16 +146,21 @@ namespace ChessFight.PawnRush
                     for (float s = 1.5f; s < length - .5f; s += 4f)
                         Chevron(at, from + d / length * s + turn * V(0f, .03f, 0f), turn);
                 }
-            }
-            Lay(V(0f, 0f, 0f), V(0f, 0f, GateZ1));
-            Lay(V(-3f, 0f, ForestZ0 + 1f), V(-3f, 0f, 92f), V(-10f, 0f, 97f), V(TowerX1 + 1.2f, 0f, 99f));
-            Lay(V(TowerX1 - .4f, NetY1, 99f), V(TowerMidX + .6f, NetY1, 99f));
-            Lay(V(TowerMidX - .4f, NetY2, 99f), V(-22f, NetY2, TowerRampZ), V(-22f, GalNY, T.GalleryIn), V(-22f, GalY(90.5f), 90.5f));
-            Lay(V(-22f, GalY(57.5f), 57.5f), V(-22f, GalY(51f), 51f), V(GalRampX, GalSY, 49f), V(-BridgeX, BridgeY, 49f), V(T.BarX0[0] - .2f, BridgeY, 49f));
-            Lay(V(BridgeX - 3.8f, BridgeY, 49f), V(BridgeX, BridgeY, 49f), V(EastRampX, EastY, 51f), V(EastRampX, EastY, EastRampZ0),
-                V(EastRampX, StandY, EastRampZ1), V(20f, StandY, 107.6f), V(AisleX + .5f, StandY, 107.6f));
-            Lay(V(0f, StandY, 126.5f), V(0f, StandY, ExitZ - .5f));
         }
+
+        // The way's lines (section frame, on the floor one walks): the grey box's arrows above and the dressing's gold decal
+        // chevrons (FlagDrillYardWayDecals, R1080 12-18) both follow these.
+        public static Vector3[][] WayLines() => new[]
+        {
+            new[] { V(0f, 0f, 0f), V(0f, 0f, GateZ1) },
+            new[] { V(-3f, 0f, ForestZ0 + 1f), V(-3f, 0f, 92f), V(-10f, 0f, 97f), V(TowerX1 + 1.2f, 0f, 99f) },
+            new[] { V(TowerX1 - .4f, NetY1, 99f), V(TowerMidX + .6f, NetY1, 99f) },
+            new[] { V(TowerMidX - .4f, NetY2, 99f), V(-22f, NetY2, TowerRampZ), V(-22f, GalNY, T.GalleryIn), V(-22f, GalY(90.5f), 90.5f) },
+            new[] { V(-22f, GalY(57.5f), 57.5f), V(-22f, GalY(51f), 51f), V(GalRampX, GalSY, 49f), V(-BridgeX, BridgeY, 49f), V(T.BarX0[0] - .2f, BridgeY, 49f) },
+            new[] { V(BridgeX - 3.8f, BridgeY, 49f), V(BridgeX, BridgeY, 49f), V(EastRampX, EastY, 51f), V(EastRampX, EastY, EastRampZ0),
+                    V(EastRampX, StandY, EastRampZ1), V(20f, StandY, 107.6f), V(AisleX + .5f, StandY, 107.6f) },
+            new[] { V(0f, StandY, 126.5f), V(0f, StandY, ExitZ - .5f) },
+        };
 
         // An arrow ">" pointing along `turn`: two gold bars.
         static void Chevron(Transform parent, Vector3 at, Quaternion turn)

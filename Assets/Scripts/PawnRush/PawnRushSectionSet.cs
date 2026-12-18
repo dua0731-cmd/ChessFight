@@ -57,6 +57,28 @@ namespace ChessFight.PawnRush
             return options;
         }
 
+        // R1117: what a room a player made may pick for a slot (PawnRushCoursePicks): the slot's prefabs, then its drafts -
+        // but not the ending slot's (R1042: hall E is the one ending; halls A-D are drafts kept for the course prefab test).
+        // The course table (PawnRushCourseTableWriter) writes the same list, so the reveal and the round agree.
+        public List<GameObject> RoomList(int slot)
+        {
+            var list = new List<GameObject>();
+            var s = slot >= 0 && slot < slots.Length ? slots[slot] : null;
+            if (s == null) return list;
+            if (s.prefabs != null) foreach (var p in s.prefabs) if (p != null && !list.Contains(p)) list.Add(p);
+            if (s.drafts != null && s.kind != PawnRushSection.SlotKind.Final)
+                foreach (var p in s.drafts) if (p != null && !list.Contains(p)) list.Add(p);
+            return list;
+        }
+
+        // R1117: every slot's RoomList as ids, numbered on from Options' (call Options first with the same list).
+        public int[][] RoomChoices(List<GameObject> prefabs)
+        {
+            var lists = new IReadOnlyList<GameObject>[slots.Length];
+            for (int s = 0; s < slots.Length; s++) lists[s] = RoomList(s);
+            return PawnRushCoursePicks.Choices(prefabs, lists);
+        }
+
         public static Slot[] DefaultSlots()
         {
             var list = new Slot[PawnRushSections.SlotCount];

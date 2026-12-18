@@ -159,6 +159,9 @@ namespace ChessFight.PawnRush
             }
             var prefabs = new List<GameObject>();
             var options = set.Options(prefabs);
+            // R1117: the sections the room's manager picked (PawnRushCoursePicks; a draft too), pinned before the draw -
+            // the entrance screen's reveal pins them alike (PawnRushCourseTable.Picks).
+            PawnRushCoursePicks.Pin(options, set.RoomChoices(prefabs), PawnRushCoursePicks.Current);
             var picks = PawnRushSections.Choose(roundSeed, options, fresh ? null : lastPicks);
             // JY-audience-hall: the room's "엔딩 맵" puts one of the audience halls in the last slot.
             PawnRushSections.PinEnding(picks, options, PawnRushRules.Current.EndingMap);
@@ -169,7 +172,8 @@ namespace ChessFight.PawnRush
             holder.transform.SetParent(transform, false);
             var at = new Pose(transform.position, transform.rotation);
             var built = new string[picks.Length];
-            var log = new StringBuilder("[PawnRush] 이번 판 구간 (씨앗 " + roundSeed + ", " + teamSize + "대" + teamSize + "): ");
+            var log = new StringBuilder("[PawnRush] 이번 판 구간 (씨앗 " + roundSeed + ", " + teamSize + "대" + teamSize +
+                                        (PawnRushCoursePicks.Any(PawnRushCoursePicks.Current) ? ", 방이 고른 구간 " + PawnRushCoursePicks.Describe(PawnRushCoursePicks.Current) : "") + "): ");
             for (int slot = 0; slot < picks.Length; slot++)
             {
                 string label = slot < set.SlotCount && set[slot] != null ? set[slot].name : "슬롯 " + (slot + 1);
@@ -229,7 +233,7 @@ namespace ChessFight.PawnRush
         // they name the same sections unless the table is older than the set (it is rewritten on every Play and build).
         static void CheckRevealNames(int roundSeed, string[] built)
         {
-            var revealed = ChessFight.Game.PawnRushCourseNames.Table.PickNames(roundSeed, PawnRushRules.Current.EndingMap);
+            var revealed = ChessFight.Game.PawnRushCourseNames.Table.PickNames(roundSeed, PawnRushRules.Current.EndingMap, PawnRushCoursePicks.Current);
             for (int slot = 0; slot < built.Length && slot < revealed.Length; slot++)
             {
                 if ((built[slot] ?? "") == revealed[slot]) continue;

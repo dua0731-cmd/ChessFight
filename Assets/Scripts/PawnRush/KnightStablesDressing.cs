@@ -84,7 +84,10 @@ namespace ChessFight.PawnRush
 
             var hosts = GreyBox();
             var placed = new List<(string key, Transform root)>();
-            foreach (var p in data.places)
+            // the yard's barrels, crates, hay stacks and trough the placements never had (R1072 12-18, YardProps.cs)
+            var places = new List<PlaceData>(data.places);
+            places.AddRange(YardProps(hosts, data.places));
+            foreach (var p in places)
             {
                 if (Replaced(p.m)) continue;   // the exit arch and the merlons: clock tower stone (KnightStablesDressing.Walls.cs)
                 if (Dropped(p)) { dropped++; continue; }   // the user's 12-16 fixes (KnightStablesDressing.Hay.cs)
@@ -238,6 +241,8 @@ namespace ChessFight.PawnRush
             Texture2D albedo = null, normal = null, ms = null, other = null;
             foreach (var t in Resources.LoadAll<Texture2D>(Dir(key)))
             {
+                // R1072 12-18: <asset>_rigged_* is the rebuilt rigged skin's own set (RiggedLibrary), not the still model's
+                if (t.name.Contains(RiggedSet)) continue;
                 if (t.name.EndsWith("_BaseColor", StringComparison.Ordinal)) albedo = t;
                 else if (t.name.EndsWith("_Normal", StringComparison.Ordinal)) normal = t;
                 else if (t.name.EndsWith("_MetallicSmoothness", StringComparison.Ordinal)) ms = t;

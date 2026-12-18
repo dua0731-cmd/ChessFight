@@ -297,7 +297,9 @@ namespace ChessFight.PawnRush.Editor
             int pieces = 0;
             foreach (var r in content.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (inModel.Contains(r) || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                // R1080 12-18: pieces the dressing only stopped drawing (forceRenderingOff - the bar arrows under the way
+                // decals, the inspection cord's box) draw nothing, so they are not left over
+                if (inModel.Contains(r) || !r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy) continue;
                 if (!r.TryGetComponent<MeshFilter>(out var f) || f.sharedMesh == null) continue;
                 if (r.GetComponent<CourseFloor>() != null) continue;
                 if (r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("FDY_Wall", StringComparison.Ordinal)) continue;
@@ -356,7 +358,7 @@ namespace ChessFight.PawnRush.Editor
             var rows = new SortedDictionary<string, (int n, Vector3 lo, Vector3 hi, string mat)>(StringComparer.Ordinal);
             foreach (var r in content.GetComponentsInChildren<Renderer>(true))
             {
-                if (inModel.Contains(r) || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (inModel.Contains(r) || !r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy) continue;
                 if (r is MeshRenderer && (!r.TryGetComponent<MeshFilter>(out var f) || f.sharedMesh == null)) continue;
                 string tag = r.GetComponent<CourseFloor>() != null ? " [floor]"
                     : r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("FDY_Wall", StringComparison.Ordinal) ? " [sheet wall]" : "";
@@ -486,6 +488,11 @@ namespace ChessFight.PawnRush.Editor
             Shot("fdy_08_gallery_from_the_forest", 3.0, V(-6f, 15f, 78f), V(-22f, 9f, 74f), 65f);
             Shot("fdy_09_crossbars_canting", 3.6, V(-23f, 13.5f, 49f), V(4f, 10f, 50f), 60f);
             Shot("fdy_10_bridge_from_above", 3.6, V(0f, 30f, 30f), V(0f, 9f, 50f), 55f);
+            // R1080 12-18 (FlagDrillYardFx): crossbar 1's hemp lines and hoisters from the forest floor - the call (heave,
+            // the lines drawing taut), held canted north-low (haul), and level again (slack, the lines' belly)
+            Shot("fdy_20a_crossbar_lines_call", .5, V(-4f, 2f, 43.5f), V(-12f, 5.5f, 50f), 60f);
+            Shot("fdy_20b_crossbar_lines_held", 2.5, V(-4f, 2f, 43.5f), V(-12f, 5.5f, 50f), 60f);
+            Shot("fdy_20c_crossbar_lines_slack", 6.5, V(-4f, 2f, 43.5f), V(-12f, 5.5f, 50f), 60f);
             // R1080 12-13 (Z1, the flag cloth: FlagDrillYardFlags; before the stand's pictures so D1 still looks at 10.0 s): the king's standard at two moments 0.35 s apart, row 1's
             // first aisle's flags two thirds up their masts mid-haul, the gate's banners and the near blocks' pennants.
             Shot("fdy_13_flags_kings_standard_a", 10.0, V(2f, 30f, 118f), V(-6.8f, 33f, 132f), 40f);

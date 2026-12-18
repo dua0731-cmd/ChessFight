@@ -154,6 +154,9 @@ namespace ChessFight.Game
         public static PlayLogHooks PlayLogs;
         /// <summary>R1013: the switch "다른 플레이어 로그 받기" (kept on this PC; the runtime reads it every frame).</summary>
         public const string PlayLogSwitch = "cflogs";
+        /// <summary>R1116 (Docs/Network/PLAY_RECORDS.md): the switch "움직임 · 입력 기록" - on unless turned off; off, this PC
+        /// writes no play record and asks the host's to leave its seat empty (PawnRushPlayRecord).</summary>
+        public const string RecordSwitch = "cfrec";
         sealed class MicTest : Item { }
 
         // The voice-activated threshold (R131): a slider whose rail also shows the live microphone level.
@@ -553,6 +556,15 @@ namespace ChessFight.Game
                         Desc = "같은 파티 · 경기 · 연습장에서 \"다른 플레이어 로그 받기\"를 켠 플레이어에게 이 PC의 플레이 로그가 자동으로 전송됩니다.",
                         Text = () => hooks.Sending != null ? hooks.Sending() : "",
                     },
+                    // R1116: the play record's notice and its switch (the 12-15 record request: told before the match, can be turned off)
+                    new Info
+                    {
+                        Label = "움직임 · 입력 기록",
+                        Desc = "시험 경기 중에는 모든 플레이어의 움직임 · 입력(이동 · 점프 · 다이브 등)과 카메라 방향이 20분의 1초마다 기록되어 팀이 게임 개선과 AI 학습에 씁니다. 이름 · Steam ID · 채팅 · 음성은 기록하지 않고 자리(W1 · B2 …)와 익명 키만 남기며, 기록은 팀 밖으로 공개하지 않습니다.",
+                        Text = () => GameSettings.Bool(RecordSwitch, true) ? "켜짐" : "꺼짐",
+                    },
+                    Switch(RecordSwitch, "움직임 · 입력 기록 허용", true,
+                           "끄면 이 PC는 움직임 기록 파일을 만들지 않고, 방장의 기록에도 내 자리는 비워 둡니다. 끈 경우 방장에게도 알려 주세요."),
                     Switch(PlayLogSwitch, "다른 플레이어 로그 받기", false,
                            "같은 파티 · 경기 · 연습장에 있는 다른 플레이어의 플레이 로그(Player.log와 폰 러쉬 구간 기록)를 이 PC로 받습니다. 받은 로그는 플레이어별 폴더에 저장됩니다. 켠 사람마다 같은 로그를 따로 받으니, 함께 플레이하는 사람 중 한두 명만 켜면 충분합니다."),
                     ShownWhen(new Info

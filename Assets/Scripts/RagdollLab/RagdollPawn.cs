@@ -604,6 +604,7 @@ namespace ChessFight.RagdollLab
 
         public void SetInput(PawnInput next)
         {
+            RaiseInputGiven(next);   // R1116: the play recorder hears the input as given (RagdollPawn.Record.cs)
             // A mini-game holding this pawn still (J's pad winding up), or taking its jump press instead.
             if (Time.time < holdStillUntil)
             {
@@ -987,6 +988,11 @@ namespace ChessFight.RagdollLab
         /// hit on a pawn that is already down starts its count again.</summary>
         public void Knockdown(string cause, float hold)
         {
+            // R1116: who or what the contact that calls this was (KnockCause), taken whether it floors the pawn or not.
+            var by = knockBy;
+            string what = knockWhat;
+            knockBy = null;
+            knockWhat = null;
             if (Floating) return;   // the water catches it
             if (KingCallShielded) return;   // on its way in to its king (R146)
             if (WardCatchesKnockdown(cause)) return;   // JY-skill-lab: under a close guard (근접 호위): a stagger instead
@@ -1005,6 +1011,7 @@ namespace ChessFight.RagdollLab
             }
             Knockdowns++;
             LastKnockdownCause = cause;
+            RaiseKnockedDown(cause, by, what, Diving);   // R1116 (RagdollPawn.Record.cs)
             knockdownHold = hold;
             knockdownLying = 0f;
             if (Diving)
@@ -3412,6 +3419,7 @@ namespace ChessFight.RagdollLab
                 // (R1049, ultNoBump - Sword Fight only: not a piece driving its ultimate, UltBumpProof.)
                 if (impact >= p.diveTackleImpact && other.State != PawnState.Ragdoll && !other.NetworkPuppet && !other.UltBumpProof)
                 {
+                    other.KnockCause(this, null);   // R1116: the record's "by" (RagdollPawn.Record.cs)
                     other.Knockdown("다이빙 태클", p.diveTackleHold);
                     other.AddVelocity((diveDirection * p.diveTacklePush + Vector3.up * (p.diveTacklePush * 0.4f)) * other.PushScale);
                     Tackles++;
@@ -3425,6 +3433,7 @@ namespace ChessFight.RagdollLab
             var hazard = c.collider.GetComponentInParent<RagdollHazard>();
             if (hazard != null && hazard.alwaysKnockdown && impact >= hazard.minImpact)
             {
+                KnockCause(null, c.collider);   // R1116: which hazard
                 Knockdown("회전 봉");
                 return;
             }
@@ -3442,6 +3451,7 @@ namespace ChessFight.RagdollLab
             // wall it hits (other == null) floors it as ever: a fall is a fall.
             if (impact >= p.knockdownImpulseThreshold && !(other != null && UltBumpProof))
             {
+                KnockCause(other, c.collider);   // R1116: the pawn bumped into, or what the body hit
                 Knockdown(other != null ? "캐릭터 충돌" : "충격·낙하");
                 return;
             }

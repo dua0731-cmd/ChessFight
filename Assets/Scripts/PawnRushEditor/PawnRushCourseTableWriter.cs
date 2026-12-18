@@ -21,7 +21,8 @@ namespace ChessFight.PawnRush.Editor
         const string Header =
             "R548: the Pawn Rush sections each slot may draw (slot, prefab, name), for the entrance screen's course reveal.\n" +
             "Written from Assets/Settings/PawnRushSections.asset by PawnRushCourseTableWriter (on every Play, every build, and the\n" +
-            "menu ChessFight/Pawn Rush/Build/Course Name Table). Do not edit by hand: change the section set or a section's name.";
+            "menu ChessFight/Pawn Rush/Build/Course Name Table). Do not edit by hand: change the section set or a section's name.\n" +
+            "R1117: a fourth column \"draft\" marks a slot's draft - never drawn, but a room a player made may pick it.";
 
         static PawnRushCourseTableWriter()
         {
@@ -52,8 +53,11 @@ namespace ChessFight.PawnRush.Editor
             for (int s = 0; s < set.SlotCount && s < PawnRushSections.SlotCount; s++)
             {
                 var slot = set[s];
-                if (slot == null || slot.prefabs == null) continue;
-                foreach (var prefab in slot.prefabs)
+                if (slot == null) continue;
+                // R1117: the slot's prefabs, then the drafts a room may pick (PawnRushSectionSet.RoomList), marked "draft".
+                var drawnOnes = new HashSet<GameObject>();
+                if (slot.prefabs != null) foreach (var p in slot.prefabs) if (p != null) drawnOnes.Add(p);
+                foreach (var prefab in set.RoomList(s))
                 {
                     if (prefab == null) continue;
                     if (!keyOf.TryGetValue(prefab, out string key))
@@ -66,7 +70,7 @@ namespace ChessFight.PawnRush.Editor
                         taken[key] = prefab;
                     }
                     var section = prefab.GetComponent<PawnRushSection>();
-                    rows.Add(new PawnRushCourseTable.Row(s, key, section != null ? section.DisplayName : prefab.name));
+                    rows.Add(new PawnRushCourseTable.Row(s, key, section != null ? section.DisplayName : prefab.name, !drawnOnes.Contains(prefab)));
                 }
             }
             string text = PawnRushCourseTable.Format(rows, Header);

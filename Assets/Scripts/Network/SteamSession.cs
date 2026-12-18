@@ -385,7 +385,10 @@ namespace ChessFight.Network
         //      byte carries the right click held in bit 32 (RagdollNetProtocol.WriteInput), and the host charges from it
         //      instead of from the left click held on through a cut. A v88 host would drop every v89 client's packet with
         //      the right click held (it rejects held bytes over 31) and would charge from the left click.
-        public const string Protocol = "chessfight.dua0731.network.v89";
+        // v90 (R1117, 2026-12-18, a room's course): a room a player made carries the sections its manager picked, slot by
+        //      slot (room data "course", the manager's ask "course", PawnRushCoursePicks), drafts among them, and every PC
+        //      pins them into the round's draw. A v89 PC would ignore them and build the seed's own draw - another course.
+        public const string Protocol = "chessfight.dua0731.network.v90";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -542,6 +545,21 @@ namespace ChessFight.Network
                 string v = Match == 0 ? "" : Data(Match, "funTest");
                 return v == "1" ? 1 : v == "0" ? 0 : -1;
             }
+        }
+        // R1117 (the user 2026-12-18: "방생성에서 현재 있는 모든 코스 맵이랑 미니게임을 선택 할 수 있게 해줘서 그게 실제로
+        // 나오게 해"): the sections the room plays, slot by slot (PawnRushCoursePicks, one number in room data "course",
+        // the manager's ask "course"), set with the rules before the start; every PC pins them into the round's draw.
+        // A room found by random matching has none: every slot drawn from the seed.
+        public int RoomCourse => Match == 0 ? 0 : PawnRushCoursePicks.Clean(ParseInt(Data(Match, "course")));
+        public void SetCourse(int packed)
+        {
+            if (!CanSetRules) return;
+            if (IsHost && Owner(Match) == Self) SetCourseNow(packed); else Ask("course", 0, packed);
+        }
+        void SetCourseNow(int packed)
+        {
+            if (!RunsRoom || !privateRoom || Started) return;
+            SetChanged("course", PawnRushCoursePicks.Clean(packed).ToString(CultureInfo.InvariantCulture));
         }
         public bool CanSetRules => RoomSeats && IsManager;
         public void SetRules(int packed)
@@ -3422,7 +3440,7 @@ namespace ChessFight.Network
             // The same thing asked again while it is on its way (a second click) only keeps it going; a bot more is
             // one more each time.
             // R694: a seat asked for again replaces the one on its way.
-            if (op == "seat" || op == "move" || op == "rules") asks.RemoveAll(a => a.Op == op && a.Target == target);
+            if (op == "seat" || op == "move" || op == "rules" || op == "course") asks.RemoveAll(a => a.Op == op && a.Target == target);
             bool once = op == "start" || op == "give" || op == "kick" || op == "fill" || op == "clearbots";
             var same = once ? asks.Find(a => a.Op == op && a.Target == target) : null;
             if (same != null) { same.Until = until; return; }
@@ -3465,6 +3483,7 @@ namespace ChessFight.Network
                 case "give": GiveManagerNow(request.target); break;
                 case "kick": KickNow(request.target); break;
                 case "rules": SetRulesNow(request.team); break;
+                case "course": SetCourseNow(request.team); break;
                 case "seat": SeatNow(sender, request.team); break;
                 case "move": SeatNow(request.target, request.team); break;
                 case "fill": if (privateRoom || AllowPublicBots) FillNow(); break;

@@ -45,6 +45,8 @@ namespace ChessFight.PawnRush
         [Range(0f, 1f)] public float outdoorBounce = .15f;
         public Color outdoorTint = new Color(1f, .96f, .9f);
 
+        // The grades' exposure and saturation are over the day halls' lift (GameCourses.ExposureLift, SaturationLift) and their
+        // vignettes times GameCourses.VignetteScale (0 by JY's rollback), as course 2's interior's were.
         [Header("Grade inside (over the game's own)")]
         public float exposureIn = .12f;
         [Range(-100f, 100f)] public float contrastIn = 14f, saturationIn = 10f, temperatureIn = 8f;
@@ -114,19 +116,25 @@ namespace ChessFight.PawnRush
             frame = transform;   // Content: the builder's frame (x east, y up, z north, the entry at the origin)
             rig = new GameObject("Clock tower light").transform;
             rig.SetParent(transform, false);
+            // (12-18, the user: "왕실 시계탑이 너무 어두워졌어") A noon day map keeps JY's day-hall rollback (2026-12-02), as the
+            // course 2 interior it replaced did (GameCourses.Profile): +.3 EV and +6 saturation over the look's own, no darkened
+            // edges (VignetteScale 0). Without them the tower stood .18 - .25 EV under its old light with a vignette, the
+            // kitchen's 12-17 "좀 어두워졌어" again.
             gradeIn = ZoneGrade.Add(rig.gameObject, "Royal clock tower grade (inside)", new ZoneGrade.Look
             {
-                exposure = exposureIn, contrast = contrastIn, saturation = saturationIn, temperature = temperatureIn, tint = 0f, filter = Color.white,
+                exposure = exposureIn + GameCourses.ExposureLift, contrast = contrastIn, saturation = saturationIn + GameCourses.SaturationLift,
+                temperature = temperatureIn, tint = 0f, filter = Color.white,
                 shadows = new Vector4(1f, .98f, .95f, 0f), highlights = new Vector4(1f, .98f, .93f, 0f),
                 bloomThreshold = bloomThresholdIn, bloomIntensity = bloomIntensityIn, bloomScatter = bloomScatterIn, bloomTint = new Color(1f, .9f, .7f),
-                vignette = vignetteIn, vignetteSmoothness = .45f,
+                vignette = vignetteIn * GameCourses.VignetteScale, vignetteSmoothness = .45f,
             });
             gradeOut = ZoneGrade.Add(rig.gameObject, "Royal clock tower grade (outside)", new ZoneGrade.Look
             {
-                exposure = exposureOut, contrast = contrastOut, saturation = saturationOut, temperature = temperatureOut, tint = 0f, filter = Color.white,
+                exposure = exposureOut + GameCourses.ExposureLift, contrast = contrastOut, saturation = saturationOut + GameCourses.SaturationLift,
+                temperature = temperatureOut, tint = 0f, filter = Color.white,
                 shadows = new Vector4(1f, 1f, 1f, 0f), highlights = new Vector4(1f, 1f, 1f, 0f),
                 bloomThreshold = bloomThresholdOut, bloomIntensity = bloomIntensityOut, bloomScatter = bloomScatterOut, bloomTint = Color.white,
-                vignette = vignetteOut, vignetteSmoothness = .4f,
+                vignette = vignetteOut * GameCourses.VignetteScale, vignetteSmoothness = .4f,
             });
             gradeIn.Weight = 0f;
             gradeOut.Weight = 0f;

@@ -18,15 +18,18 @@ namespace ChessFight.PawnRush
     //  - when the crew lets go, the flag's weight runs the halyard back out: it drops, faster and faster, thumps onto the
     //    foot block, bounces and is furled again.
     // A realistic crew cannot pull 13 m of rope in 2.2 s, so a flag no longer reaches the mast's top on every haul: on the
-    // side aisles it climbs about 4 m, in the middle aisle about 8 m (Speed sets it).
+    // side aisles it climbs about 2.5 m, in the middle aisle about 5 m (Speed sets it).
+    // 12-18 later (the user, at the crew close up: "너무 정신없이 잡아당겨"): the hands regripped every 0.36 s (1.9 m/s over
+    // 0.34 m), surging +-30 %, the two men in step - now 1.1 m/s over 0.40 m strokes (0.73 s a hand), +-15 %, the two men
+    // half a grip apart, the body's rock and the chest's turn halved.
     public static class FlagDrillYardHoist
     {
         public enum Stage { Rest, Heave, Haul, Fall }
 
-        public static float Speed = 1.9f;          // metres of rope a second, hand over hand (two men, brisk)
-        public const float Pulse = .3f;            // +- of Speed through each hand's stroke
-        public const float Grip = .34f;            // rope between one hand's grip and the other's
-        public const float Stroke = .40f;          // how far one hand pulls before it lets go (the hands overlap .06)
+        public static float Speed = 1.1f;          // metres of rope a second, hand over hand (two men, steady; was 1.9)
+        public const float Pulse = .15f;           // +- of Speed through each hand's stroke (was .3)
+        public const float Grip = .40f;            // rope between one hand's grip and the other's (was .34)
+        public const float Stroke = .46f;          // how far one hand pulls before it lets go (the hands overlap .06; was .40)
         public const float Reach = .28f;           // where a hand takes the rope, metres ahead of the man's feet
         public const float Back = Reach - Stroke;  // where it lets go (by the hip)
         public const float Snatch = .12f;          // the slack the heave takes up
@@ -380,6 +383,7 @@ namespace ChessFight.PawnRush
             public Vector3[] fist = new Vector3[2];
             public bool[] holds = new bool[2];
             public float[] q = new float[2];
+            public float lag;                             // rope metres added to this man's hand cycle: the two are not in step
         }
 
         Transform content;
@@ -430,7 +434,7 @@ namespace ChessFight.PawnRush
             }
             for (int i = 0; i < crew.Count; i++)
             {
-                var m = men[i] = new Man { pivot = crew[i] };
+                var m = men[i] = new Man { pivot = crew[i], lag = i * FlagDrillYardHoist.Grip * .5f };
                 bool last = i == crew.Count - 1 && crew.Count > 1;
                 m.facing = last ? dir : -dir;
                 // closer to the rope (0.45 -> 0.3 m off its line) so the hands reach it; the last turns to his own mast
@@ -517,8 +521,8 @@ namespace ChessFight.PawnRush
                     case FlagDrillYardHoist.Stage.Haul:
                         // the haul clip's pose part way back (its deepest lean put the two bearskins together), a little deeper
                         // with each pull (the arms do the hauling)
-                        float c = s / (2f * FlagDrillYardHoist.Grip);
-                        Show(m.pivot, "haul" + m.side, .31f + .04f * Mathf.Sin(2f * Mathf.PI * c));
+                        float c = (s + m.lag) / (2f * FlagDrillYardHoist.Grip);
+                        Show(m.pivot, "haul" + m.side, .31f + .02f * Mathf.Sin(2f * Mathf.PI * c));
                         break;
                     case FlagDrillYardHoist.Stage.Fall when local < .6f: Show(m.pivot, "release" + m.side, local); break;
                     default:
@@ -584,13 +588,13 @@ namespace ChessFight.PawnRush
             // the chest turns a few degrees toward the hand that pulls
             if (m.chest != null && stage == FlagDrillYardHoist.Stage.Haul)
             {
-                float c = s / (2f * FlagDrillYardHoist.Grip);
-                m.chest.rotation = Quaternion.AngleAxis(6f * Mathf.Sin(2f * Mathf.PI * c) * w, up) * m.chest.rotation;
+                float c = (s + m.lag) / (2f * FlagDrillYardHoist.Grip);
+                m.chest.rotation = Quaternion.AngleAxis(3f * Mathf.Sin(2f * Mathf.PI * c) * w, up) * m.chest.rotation;
             }
             for (int h = 0; h < 2; h++)
             {
                 if (m.upper[h] == null || m.fore[h] == null || m.hand[h] == null) continue;
-                float q = FlagDrillYardHoist.Hand(s, h, out bool gripped, out float arc);
+                float q = FlagDrillYardHoist.Hand(s + m.lag, h, out bool gripped, out float arc);
                 float height = Mathf.Lerp(.62f, HandHeight(q), k), lateral = Mathf.Lerp(.25f, Lat, k);
                 Vector3 target = Grip(m, q, height, lateral) + up * (.11f * arc * sc) - Toward * (.05f * arc * sc);
                 // a fist round the rope: the hand points down and a little forward
@@ -745,7 +749,7 @@ namespace ChessFight.PawnRush
             float total = run;
             for (int i = 0; i < pts.Count; i++)
                 ms[i] = sideOf[i] == 0 ? ms[i] : sideOf[i] == 2 ? 1000f - (total - ms[i]) : ms[i] + s;
-            cross.Set(pts, ms, stage == FlagDrillYardHoist.Stage.Heave ? heave : rope);
+            cross.Set(pts, ms, stage == FlagDrillYardHoist.Stage.Heave && FlagDrillYardFx.ColourCues ? heave : rope);
         }
 
         // From a hand down to the coil's middle: hanging, the last of it on the pile.

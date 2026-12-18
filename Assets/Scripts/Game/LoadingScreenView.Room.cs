@@ -34,6 +34,14 @@ namespace ChessFight.Game
         readonly List<Button[]> ruleButtons = new List<Button[]>();
         // Some choice is not built yet: the manager's head says what the dim ones are.
         bool rulesUnready;
+        // R1117 (the user 2026-12-18: "방생성에서 현재 있는 모든 코스 맵이랑 미니게임을 선택 할 수 있게 해줘서 그게 실제로 나오게
+        // 해"): the manager picked a section for a slot: the room's course picks with that one (PawnRushCoursePicks).
+        public event Action<int> CourseRequested;
+        VisualElement courseBox;
+        // Per slot (PawnRushSections' order), its buttons: [0] 무작위, [n] the slot's n-th on the course table's list.
+        readonly List<Button[]> courseButtons = new List<Button[]>();
+        // The window's words for the slots (PawnRushSections.SlotNames, shorter).
+        static readonly string[] CourseSlotNames = { "장애물 1 · 초반", "미니게임 1", "장애물 2 · 중반", "미니게임 2", "장애물 3 · 후반", "엔딩" };
 
         sealed class SpecCard
         {
@@ -183,6 +191,7 @@ namespace ChessFight.Game
                 ruleButtons.Add(buttons);
                 rulesBox.Add(row);
             }
+            BuildCourse();
             var close = Small(Loc.T("닫기"), "load-rules-close");
             close.style.display = DisplayStyle.Flex;
             close.clicked += () => ShowRules(false);
@@ -191,9 +200,79 @@ namespace ChessFight.Game
             screen.Add(rulesShade);
         }
 
+        // R1117: under the flow rules, the course - a row a slot with "무작위" (drawn from the seed, as before) and every
+        // section on the slot's list in the course table (Resources/Loading/PawnRushCourse.txt): the slot's own, then its
+        // drafts, the new maps still gray boxes, marked "*". A slot with one section (the ending: hall E only) is not
+        // shown. The round and the entrance screen pin the picks alike (PawnRushRound, PawnRushCourseTable.Picks).
+        void BuildCourse()
+        {
+            var table = PawnRushCourseNames.Table;
+            courseBox = Box("load-course");
+            var head = Box("load-course-head");
+            head.Add(Text(Loc.T("코스"), "load-rules-label"));
+            var gap = new VisualElement { pickingMode = PickingMode.Ignore };
+            gap.AddToClassList("grow");
+            head.Add(gap);
+            bool drafts = false;
+            courseBox.Add(head);
+            for (int slot = 0; slot < PawnRushSections.SlotCount; slot++)
+            {
+                var names = table.Names(slot);
+                int count = Math.Min(names.Count, PawnRushCoursePicks.MaxChoice);
+                if (count < 2) { courseButtons.Add(new Button[0]); continue; }
+                var label = Text(Loc.T(slot < CourseSlotNames.Length ? CourseSlotNames[slot] : PawnRushSections.SlotNames[slot]), "load-rules-label");
+                label.AddToClassList("load-course-label");
+                courseBox.Add(label);
+                var row = Box("load-course-row");
+                var buttons = new Button[count + 1];
+                for (int choice = 0; choice <= count; choice++)
+                {
+                    int s = slot, c = choice;
+                    bool draft = choice > 0 && choice - 1 >= table.Drawn(slot);
+                    drafts |= draft;
+                    string words = choice == 0 ? Loc.T("무작위") : Loc.T(names[choice - 1]) + (draft ? " *" : "");
+                    var button = Small(words, "load-rule-btn");
+                    button.AddToClassList("load-course-btn");
+                    if (draft) button.AddToClassList("load-course-draft");
+                    button.style.display = DisplayStyle.Flex;
+                    button.clicked += () =>
+                    {
+                        if (State.CanSetRules) CourseRequested?.Invoke(PawnRushCoursePicks.With(State.Course, s, c));
+                    };
+                    buttons[choice] = button;
+                    row.Add(button);
+                }
+                courseButtons.Add(buttons);
+                courseBox.Add(row);
+            }
+            if (drafts) head.Add(Text(Loc.T("* 표시는 아직 만드는 중인 맵이에요"), "load-rules-note"));
+            rulesBox.Add(courseBox);
+        }
+
+        void SyncCourse()
+        {
+            if (courseBox == null) return;
+            Shown(courseBox, State.PawnRushRoom);
+            rulesBox.EnableInClassList("load-rules-wide", State.PawnRushRoom);
+            if (!State.PawnRushRoom) return;
+            for (int slot = 0; slot < courseButtons.Count; slot++)
+            {
+                int picked = PawnRushCoursePicks.Get(State.Course, slot);
+                // a pick past the slot's list (an older table) plays the draw: 무작위 lit
+                if (picked >= courseButtons[slot].Length) picked = PawnRushCoursePicks.Random;
+                for (int choice = 0; choice < courseButtons[slot].Length; choice++)
+                {
+                    var button = courseButtons[slot][choice];
+                    button.EnableInClassList("load-rule-on", picked == choice);
+                    button.SetEnabled(State.CanSetRules || picked == choice);
+                }
+            }
+        }
+
         void SyncRules()
         {
             if (rulesBox == null) return;
+            SyncCourse();
             var rules = Network.PawnRushRules.Decode(State.Rules);
             string note = !State.CanSetRules ? Loc.T("방장이 정해요") : rulesUnready ? Loc.T("눌러서 바꾸기 · 흐린 칸은 준비 중") : Loc.T("눌러서 바꾸기");
             if (rulesNote.text != note) rulesNote.text = note;

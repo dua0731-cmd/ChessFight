@@ -385,7 +385,8 @@ namespace ChessFight.PawnRush
                 bool up = s != 0;
                 if (k < taut.Length && taut[k] != null && taut[k].activeSelf != up) taut[k].SetActive(up);
                 if (k < slack.Length && slack[k] != null && slack[k].activeSelf == up) slack[k].SetActive(!up);
-                var m = s == 1 ? heave : rope;
+                // R1080 12-18: the red heave is the grey box's cue; dressed, the crew's heave and the rope off the gravel say it
+                var m = s == 1 && FlagDrillYardFx.ColourCues ? heave : rope;
                 if (k < ropes.Length && ropes[k] != null && m != null) ropes[k].sharedMaterial = m;
                 // R1080 12-18: the flags stay clipped to the halyard all round: furled over the masts' iron feet at rest,
                 // up as far as the crew has hauled the rope (FlagDrillYardHoist, the same clock), broken out in the wind as
@@ -401,7 +402,7 @@ namespace ChessFight.PawnRush
                     var at = flags[f].localPosition;
                     flags[f].localPosition = new Vector3(at.x, rest + lift, at.z);
                     flags[f].localScale = new Vector3(fly, 1f, 1f);
-                    var c = s == 1 ? warning : cloth;
+                    var c = s == 1 && FlagDrillYardFx.ColourCues ? warning : cloth;
                     if (f < flagCloths.Length && flagCloths[f] != null && c != null) flagCloths[f].sharedMaterial = c;
                 }
             }
@@ -537,6 +538,10 @@ namespace ChessFight.PawnRush
         public int Throws { get; private set; }
         public int Slides { get; private set; }
 
+        // The bar's own clock (the shared one plus its phase): its hoisters' pull and lines follow it (R1080 12-18,
+        // FlagDrillYardFx).
+        public double Clock(double now) => now + phase;
+
         public void Configure(int bar, float halfAlongX, float halfAcrossZ, GameObject callNorth, GameObject callSouth,
                               GameObject[] lineNorth, GameObject[] lineSouth)
         {
@@ -615,9 +620,11 @@ namespace ChessFight.PawnRush
         public void PosePicture(double time)
         {
             int s = T.Bar(index, time, out int side, out _, out _);
-            bool called = s >= 1 && s <= 3;
-            Show(northCall, s == 1 && side > 0);
-            Show(southCall, s == 1 && side < 0);
+            // R1080 12-18: the red edges and red lines are the grey box's cues (FlagDrillYardFx.ColourCues); dressed, the
+            // hoisters' hemp lines haul taut and the low edge sheds its grit (FlagDrillYardFx)
+            bool cues = FlagDrillYardFx.ColourCues, called = cues && s >= 1 && s <= 3;
+            Show(northCall, cues && s == 1 && side > 0);
+            Show(southCall, cues && s == 1 && side < 0);
             foreach (var g in northLine) Show(g, called && side > 0);
             foreach (var g in southLine) Show(g, called && side < 0);
         }

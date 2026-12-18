@@ -78,6 +78,16 @@ namespace ChessFight.PawnRush.Editor
             S("ct_24_down_the_dial_from_XII", "z3", 3.0, V(.8f, 23.7f, 53.4f), V(-5f, 12f, 56.5f), 78f),
             S("ct_25_porch_gate_tower_and_bridge", "z3", 13.0, V(11f, 13f, 72f), V(-2f, 10f, 57f), 60f),
             S("ct_out_north_from_the_bridge_end", "z1 z3", 3.0, V(18f, 14f, 96f), V(0f, 14f, 40f), 55f),
+            // (12-18) the great bell's hammer from the south: drawn back two notches, springing in, on the bell (the strike
+            // at 12.9), its first bounce, and the bell rocked away from it. (The contact angle, RoyalClockTowerTimes
+            // .HammerStrike, was read off pictures from (-6.3, 17.6, 24.5) looking north along the hammer's plane.)
+            S("ct_bell_hammer_a_two_notches", "z3", 11.5, V(-4.6f, 17.4f, 24f), V(-6f, 17.2f, 31f), 52f),
+            S("ct_bell_hammer_b_springing_in", "z3", 12.8, V(-4.6f, 17.4f, 24f), V(-6f, 17.2f, 31f), 52f),
+            S("ct_bell_hammer_c_on_the_bell", "z3", 12.9, V(-4.6f, 17.4f, 24f), V(-6f, 17.2f, 31f), 52f),
+            S("ct_bell_hammer_d_bounce", "z3", 13.0, V(-4.6f, 17.4f, 24f), V(-6f, 17.2f, 31f), 52f),
+            S("ct_bell_hammer_e_bell_rocked", "z3", 13.4, V(-4.6f, 17.4f, 24f), V(-6f, 17.2f, 31f), 52f),
+            S("ct_bell_hammer_f_contact_along_the_plane", "z3", 12.9, V(-6.6f, 18.2f, 24.5f), V(-6.6f, 18.2f, 31f), 30f),
+            S("ct_bell_hammer_g_rest_along_the_plane", "z3", 14.0, V(-6.6f, 18.2f, 24.5f), V(-6.6f, 18.2f, 31f), 30f),
             S("ct_out_far_south_east", "z1 z2 z3", 3.0, V(120f, 70f, -80f), V(0f, 12f, 40f), 40f),
         };
 

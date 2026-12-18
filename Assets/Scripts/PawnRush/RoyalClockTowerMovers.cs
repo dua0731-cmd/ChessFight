@@ -119,7 +119,7 @@ namespace ChessFight.PawnRush
         // ③ The great bell: the striking train lifts the hammer a notch on each of two ticks and lets it fall on the third
         //    - the strike, Step after that tick - and the frame rings for RingShake.
         public const int StrikeEvery = 3;
-        public const float RingShake = 1.2f, NotchLift = 12f;
+        public const float RingShake = 1.2f, NotchLift = 16f;   // degrees a notch (12-18: 12 -> 16, the hammer drawn back further)
         public static double StrikeTime(long k) => Tick * (StrikeEvery * k + StrikeEvery - 1) + Step;        // 5.4, 12.9, 20.4 ...
         // 1, 2: lifted that many notches (the warning); 0: it falls on this tick.
         public static int HammerNotch(double t)
@@ -133,13 +133,48 @@ namespace ChessFight.PawnRush
             strike = (long)Math.Floor(s / period);
             return s >= 0.0 && s - strike * period < RingShake;
         }
-        // The hammer's lift in notches for the picture: up one in each Step, down from two in the strike's Step.
-        public static float HammerLift(double t)
+        // The hammer's pose for the picture (nothing judges it): degrees up from how the builder hangs it, and it lands on
+        // the bell at the strike exactly.
+        // (R1098, 12-18, the user: "지금 망치가 뚝뚝 끊기면서 쳐 자연스럽게 팡") it rose a notch in one Step, dropped two
+        // in the strike's Step and stood still the frame it got down - and down was its farthest from the bell (the arm
+        // hangs from the east beam below its axle, so turning it up brings the head in to the bell; the bell loft model
+        // and the builder's head meet the bell's waist only some HammerStrike degrees up, 12-18 pictures
+        // ct_bell_cal_*). So it is a spring hammer now, as tower clocks have: it rests a hair off the bell; the train
+        // draws it back a notch at each lifting tick - over HammerRise, a hair past the notch, the pawl settling it back
+        // (HammerSettle); released, the spring throws it in over HammerFall (k², fastest as it lands) - the strike; it
+        // bounces off twice, smaller each time (HammerBounce), and comes to rest. Its notches are where they were - one
+        // drawn at the first tick, two at the second - so 'two notches, then the strike' still holds.
+        public const float HammerStrike = 39f, HammerRest = .1f, HammerBounce = .7f, HammerRise = .9f, HammerSettle = .16f,
+                           HammerOver = .07f, HammerFall = .22f;
+
+        // Notches drawn back from the bell (0: on it).
+        public static float HammerPull(double t)
         {
-            int n = (int)Mod(TickOf(t), StrikeEvery);
-            float k = Mathf.Clamp01(InTick(t) / Step);
-            return n < StrikeEvery - 1 ? n + Ease(k) : (StrikeEvery - 1) * (1f - k * k);
+            const double period = Tick * StrikeEvery;
+            float u = (float)Mod(t - StrikeTime(0), period);        // since the last strike
+            if (u < HammerBounce)
+                return .45f * Mathf.Exp(-5f * u) * Mathf.Abs(Mathf.Sin(u * Mathf.PI / .2f)) * (1f - u / HammerBounce)
+                       + HammerRest * Ease(u / HammerBounce);
+            float fall = (float)period - HammerFall;
+            if (u >= fall)
+            {
+                float k = (u - fall) / HammerFall;
+                return (StrikeEvery - 1) * (1f - k * k);
+            }
+            float pull = HammerRest;
+            for (int notch = 0; notch < StrikeEvery - 1; notch++)
+            {
+                float from = Tick * (notch + 1) - Step;              // the drawing ticks: 2.1 s and 4.6 s after a strike
+                if (u < from) break;
+                float k = u - from, was = pull, to = notch + 1;
+                pull = k < HammerRise ? Mathf.Lerp(was, to + HammerOver, Ease(k / HammerRise))
+                                      : to + HammerOver * (1f - Ease((k - HammerRise) / HammerSettle));
+            }
+            return pull;
         }
+
+        // Degrees up from the builder's hanging pose.
+        public static float HammerAngle(double t) => HammerStrike - NotchLift * HammerPull(t);
 
         // ③→④ The louvres: the ringer's boy holds them open 5 s and shut 3 s (his own time, not the tick).
         public const float LouvreOpen = 5f, LouvreShut = 3f, LouvreWarn = .8f, LouvreTurn = .3f, LouvreAngle = 60f;
@@ -403,7 +438,8 @@ namespace ChessFight.PawnRush
     // ③ The great bell's ring: for RingShake after each strike the whole frame rings. A pawn with its feet on one of the
     //    walked beams is shaken off across it (once a strike; knocked down); a pawn hanging from a beam's side has its
     //    feet a metre lower and is left alone - only a 'let go' hit moves it, and this is not one for it. The beams' tops
-    //    (pictures) go red while it rings; the hammer (a picture) climbs a notch a tick, red on its second. This object
+    //    (pictures) go red while it rings; the hammer (a picture) is drawn back a notch a tick, red on its second, and
+    //    springs in onto the bell at the strike (RoyalClockTowerTimes.HammerAngle, 12-18). This object
     //    sits at the section's origin.
     public sealed class BellRing : MonoBehaviour, IRampartPreview, ITowerPicture
     {
@@ -484,8 +520,8 @@ namespace ChessFight.PawnRush
             var m = T.Ringing(time, out _) ? ringing : still;
             foreach (var r in tops)
                 if (r != null && m != null) r.sharedMaterial = m;
-            // The hammer's arm points west from its pivot; a lift turns it up (about -z).
-            if (hammer != null) hammer.localRotation = Quaternion.AngleAxis(-T.NotchLift * T.HammerLift(time), Vector3.forward);
+            // The hammer's arm points west from its pivot; turning it up (about -z) brings its head in to the bell.
+            if (hammer != null) hammer.localRotation = Quaternion.AngleAxis(-T.HammerAngle(time), Vector3.forward);
             var h = T.HammerNotch(time) == T.StrikeEvery - 1 ? headWarn : headStill;
             if (hammerHead != null && h != null) hammerHead.sharedMaterial = h;
         }

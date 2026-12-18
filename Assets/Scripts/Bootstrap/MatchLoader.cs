@@ -182,6 +182,8 @@ namespace ChessFight.Game
                 screen.CopyRoomRequested += () => GUIUtility.systemCopyBuffer = LobbyCode.Plain(runtime.Session.Match);
                 // R703: the manager picked a flow rule.
                 screen.RulesRequested += packed => runtime.Session.SetRules(packed);
+                // R1117: the manager picked a section for a slot of the course.
+                screen.CourseRequested += packed => runtime.Session.SetCourse(packed);
                 screen.TeamBotRequested += (team, more) => { if (more > 0) runtime.Session.AddTestBot(team); else runtime.Session.RemoveTestBot(team); };
                 // R624: a Sword Fight piece card confirmed on this screen
                 screen.SwordPickRequested += piece => runtime.Session.PickSword(piece);
@@ -299,6 +301,8 @@ namespace ChessFight.Game
                        : session.JoiningLive ? Loc.T("나갔던 경기로 돌아가는 중") : Following(session) ? Loc.T("파티장이 방을 찾는 중") : Loc.T("상대 팀 찾는 중");
             state.Clear();
             state.Room = room;
+            // R1117: the room's course picks for the reveal (0 in a random match, so a room before it is not carried on).
+            state.Course = session.RoomCourse;
             if (room) FillRoom(state, session);
             if (session.Match != 0 && session.Roster.Count > 0)
             {
@@ -332,6 +336,8 @@ namespace ChessFight.Game
             state.RoomCode = StreamerMode.Code(Spaced(session.Match));   // R792: dots in streamer mode
             state.Rules = session.RoomRules;
             state.CanSetRules = session.CanSetRules;
+            // R1117: the course rows of the settings window, in a Pawn Rush room.
+            state.PawnRushRoom = GameModes.PawnRush(session.MatchMode?.Key);
             state.Expected = session.QueueSize * 2;
             state.CanCancel = true;
             state.ShowAddBot = false;
@@ -476,6 +482,7 @@ namespace ChessFight.Game
             state.Matching = false;
             state.Room = false;
             state.Expected = 0;
+            state.Course = session.RoomCourse;   // R1117: the started room's picks (the reveal pins them)
             state.Clear();
             foreach (var p in session.Roster.Values.OrderBy(p => p.Team).ThenBy(p => p.Slot))
                 Add(state, session, p.Id, p.Team, session.LoadPercent(p.Id) >= MatchStart.Ready);

@@ -1188,6 +1188,16 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
     color: rgb(34, 24, 12); background-color: rgb(233, 198, 122); border-color: rgb(255, 233, 184); opacity: 1; }
 .load-rule-btn.load-rule-on .a-btn-text { color: rgb(34, 24, 12); }
 .load-rule-btn:disabled { opacity: 0.45; }
+/* R1117 (the user 2026-12-18: "방생성에서 현재 있는 모든 코스 맵이랑 미니게임을 선택 할 수 있게"): the course under the flow
+   rules (LoadingScreenView.Room.cs, BuildCourse) - a row a slot, 무작위 and every section, four to a line; the window is
+   wider while they show (a Pawn Rush room). A draft (a new map still a gray box) reads "*" and a cooler edge. */
+.load-rules.load-rules-wide { width: 880px; }
+.load-course-head { flex-direction: row; align-items: flex-end; margin-top: 8px; padding-top: 6px; border-top-width: 1px; border-color: rgba(233, 198, 122, 0.35); }
+.load-course-label { margin-top: 8px; margin-bottom: 4px; font-size: 12px; }
+.load-course-row { flex-direction: row; flex-wrap: wrap; }
+.load-rule-btn.load-course-btn { flex-grow: 0; flex-basis: auto; width: 196px; height: 30px; margin: 0 6px 6px 0; font-size: 12px; }
+.load-course-btn .a-btn-text { font-size: 12px; }
+.load-rule-btn.load-course-draft { border-color: rgba(150, 178, 214, 0.55); }
 
 /* ---------- R736: the lobby's 기물 도감 and 전적 tabs (NetworkHudView.Tabs.cs; mock-up A, 11-21) ----------
    The tab names are buttons now; another tab hides the play HUD (.play-only) by visibility, so the view's own

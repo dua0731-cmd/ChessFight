@@ -673,6 +673,50 @@ public static class NetworkCoreTests
                 }
                 var empty = PawnRushCourseTable.Parse("# nothing yet\n");
                 Check(empty.Count == 0 && empty.PickNames(3).Length == PawnRushSections.SlotCount && empty.PickNames(3)[2] == "", "an empty table names nothing"); });
+            // R1117 (the user 2026-12-18: "방생성에서 현재 있는 모든 코스 맵이랑 미니게임을 선택 할 수 있게 해줘서 그게 실제로 나오게 해").
+            Test("R1117 a room's course picks: packed slot by slot, drafts on the table's list, pinned alike by the round and the reveal", () => {
+                int packed = PawnRushCoursePicks.With(PawnRushCoursePicks.With(0, 0, 3), 3, 15);
+                Check(PawnRushCoursePicks.Get(packed, 0) == 3 && PawnRushCoursePicks.Get(packed, 3) == 15 && PawnRushCoursePicks.Get(packed, 1) == 0, "slots read back");
+                Check(PawnRushCoursePicks.Get(PawnRushCoursePicks.With(packed, 0, 0), 0) == 0 && PawnRushCoursePicks.With(packed, 2, 16) == packed, "back to the draw; a pick out of range is the draw");
+                Check(PawnRushCoursePicks.Clean(-7) == 0 && PawnRushCoursePicks.Get(-7, 0) == 0 && !PawnRushCoursePicks.Any(0) && PawnRushCoursePicks.Any(packed), "nothing below 0");
+                Check(PawnRushCoursePicks.Describe(0) == "무작위" && PawnRushCoursePicks.Describe(packed) == "1 = 3 · 4 = 15", "the log line: " + PawnRushCoursePicks.Describe(packed));
+                var rows = new List<PawnRushCourseTable.Row>
+                {
+                    new PawnRushCourseTable.Row(0, "A1", "왕실 수로 정원"), new PawnRushCourseTable.Row(0, "D1", "나이트 마구간", true),
+                    new PawnRushCourseTable.Row(0, "A2", "왕실 마차뜰"), new PawnRushCourseTable.Row(0, "D2", "깃발 연무뜰", true),
+                    new PawnRushCourseTable.Row(1, "G1", "해자 도개교"), new PawnRushCourseTable.Row(1, "G2", "정문 쇠살문 누각"),
+                    new PawnRushCourseTable.Row(2, "B1", "대계단 현관홀"), new PawnRushCourseTable.Row(2, "D3", "왕실 시계탑", true),
+                    new PawnRushCourseTable.Row(3, "G2", "정문 쇠살문 누각"), new PawnRushCourseTable.Row(3, "G4", "왕궁 서고"),
+                    new PawnRushCourseTable.Row(4, "C1", "국왕 작전실"), new PawnRushCourseTable.Row(5, "F", "국왕 알현실"),
+                };
+                var table = PawnRushCourseTable.Parse(PawnRushCourseTable.Format(rows, "drafts"));
+                Check(table.Count == rows.Count && table.Drawn(0) == 2 && table.Names(0).Count == 4, "drafts kept: " + table.Drawn(0) + " of " + table.Names(0).Count);
+                Check(table.Names(0)[0] == "왕실 수로 정원" && table.Names(0)[1] == "왕실 마차뜰" && table.Names(0)[2] == "나이트 마구간" && table.Names(0)[3] == "깃발 연무뜰", "the slot's own first, then its drafts");
+                // A table without drafts draws as before: the drafts never come up from a seed.
+                var plain = PawnRushCourseTable.Parse(PawnRushCourseTable.Format(rows.FindAll(r => !r.Draft), ""));
+                for (int seed = 0; seed < 300; seed++)
+                {
+                    var a = table.Picks(seed); var b = plain.Picks(seed);
+                    for (int s = 0; s < PawnRushSections.SlotCount; s++) Check(a[s] == b[s] && a[s] < table.Drawn(s), "drafts change the draw, seed " + seed + " slot " + s);
+                }
+                // The room picks a draft, a section and a shared mini-game: every seed shows them, and the shared game is
+                // not drawn into the other mini-game slot.
+                int room = PawnRushCoursePicks.With(PawnRushCoursePicks.With(PawnRushCoursePicks.With(0, 0, 4), 2, 1), 3, 1);
+                for (int seed = 0; seed < 300; seed++)
+                {
+                    var names = table.PickNames(seed, 0, room);
+                    Check(names[0] == "깃발 연무뜰" && names[2] == "대계단 현관홀" && names[3] == "정문 쇠살문 누각" && names[1] == "해자 도개교", "pinned, seed " + seed + ": " + string.Join(", ", names));
+                }
+                // The round numbers the same way: the section set's options, then its lists through Choices.
+                var distinct = new List<string>();
+                var options = table.Options(distinct);
+                var choices = table.Choices(distinct);
+                Check(distinct.Count == 11 && choices[0].Length == 4 && choices[0][2] == distinct.IndexOf("D1") && distinct.IndexOf("D1") == 8, "drafts numbered after the drawn: " + string.Join(",", distinct));
+                PawnRushCoursePicks.Pin(options, choices, room);
+                Check(options[0].Length == 1 && distinct[options[0][0]] == "D2" && options[1].Length == 1 && distinct[options[1][0]] == "G1", "pinned options, and the shared game off the other slot");
+                // A pick past its slot's list leaves the slot to the draw.
+                var past = table.Picks(5, 0, PawnRushCoursePicks.With(0, 4, 9));
+                Check(past[4] == table.Picks(5)[4], "a pick past the list"); });
             Test("Grand stair hall rolls: ten minutes keep the three rules, use all four lanes, about 40% statues", () => {
                 for (int seed = 1; seed <= 30; seed++)
                 {
@@ -8880,6 +8924,30 @@ public static class NetworkCoreTests
                     store?.Dispose();
                     try { System.IO.Directory.Delete(dir, true); } catch (Exception) { }
                 } });
+            Test("R1116 play records: one match key on every PC (no Steam id), names the log sharing takes, an anonymous key that does not give the id back, JSON numbers and strings", () => {
+                const ulong lobby = 109775241000000001UL;
+                string k1 = PlayRecordFiles.MatchKey(lobby, 2, 9), k2 = PlayRecordFiles.MatchKey(lobby, 2, 1);
+                Check(k1 == k2 && k1.EndsWith("-2") && k1.Length == 10 && !k1.Contains(lobby.ToString()), "the room's hash and its match number, the same on every PC");
+                Check(PlayRecordFiles.MatchKey(lobby, 3, 0) != k1 && PlayRecordFiles.MatchKey(lobby + 1, 2, 0) != k1, "the next match or another room differ");
+                Check(PlayRecordFiles.LobbyHash(0) == "0" && PlayRecordFiles.MatchKey(0, 5, 3) == "off3", "offline");
+                string name = PlayRecordFiles.FileName("20261218-101500-ab12", k1, "host", 0);
+                Check(name == "pr_20261218-101500-ab12_" + k1 + "_host.jsonl" && PlayLogFiles.ValidKey(name + ".gz"), "the name, and the sharing takes it gzipped");
+                Check(PlayRecordFiles.FileName("a b/c", "k", "pc", 2) == "pr_a-b-c_k_pc_2.jsonl", "no path or odd letters in a name, the part number last");
+                var secret = new byte[] { 1, 2, 3, 4 };
+                string pk = PlayRecordFiles.PlayerKey(secret, 76561198000000003UL);
+                Check(pk.Length == 12 && pk == PlayRecordFiles.PlayerKey(secret, 76561198000000003UL) && pk != PlayRecordFiles.PlayerKey(secret, 76561198000000004UL)
+                      && pk != PlayRecordFiles.PlayerKey(new byte[] { 9 }, 76561198000000003UL) && !"76561198000000003".Contains(pk), "the same key for the same player and secret only");
+                Check(PlayRecordFiles.PlayerKey(null, 1UL) == "-" && PlayRecordFiles.PlayerKey(secret, 0UL) == "-", "no secret or no id: no key");
+                var ci = System.Threading.Thread.CurrentThread.CurrentCulture;
+                try
+                {
+                    System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("ru-RU");
+                    Check(PlayRecordFiles.Num(1.5) == "1.5" && PlayRecordFiles.Num(-0.001) == "0" && PlayRecordFiles.Num(2.0) == "2" && PlayRecordFiles.Num(3.14159, 3) == "3.142"
+                          && PlayRecordFiles.Num(double.NaN) == "null" && PlayRecordFiles.Num(float.PositiveInfinity) == "null", "a point in every language, no -0, no NaN");
+                }
+                finally { System.Threading.Thread.CurrentThread.CurrentCulture = ci; }
+                Check(PlayRecordFiles.Quote("구간 \"A\"\n\\") == "\"구간 \\\"A\\\"\\n\\\\\"" && PlayRecordFiles.Quote(null) == "null" && PlayRecordFiles.Quote("\u0001") == "\"\\u0001\"", "JSON strings");
+            });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}

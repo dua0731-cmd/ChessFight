@@ -553,6 +553,11 @@ namespace ChessFight.PawnRush
             // The ditch's planked sides (not held), 5 cm proud of the banks.
             Block(b, "KS ditch side N", DitchX0, DitchX1, DitchY, 0f, DitchZ1 - .05f, DitchZ1 + .5f);
             Block(b, "KS ditch side S", DitchX0, DitchX1, DitchY, 0f, DitchZ0 - .5f, DitchZ0 + .05f);
+            // R1072 12-18 (the user, a photo down the ditch at the water's end: "L자로 뛰는 나이트 물쪽에 벽이 안채워져 있음"):
+            // the wings' walls stand from the yard's floor (0) up, so the ditch's two ends under it were open to the sky.
+            // Stone end walls fill them from below its floor to the yard's (the dressing skins them as the castle stone).
+            Stone(b, "KS ditch end W", DitchX0 - Wall, DitchX0, DitchY - 1f, 0f, DitchZ0 - .5f, DitchZ1 + .5f);
+            Stone(b, "KS ditch end E", DitchX1, DitchX1 + Wall, DitchY - 1f, 0f, DitchZ0 - .5f, DitchZ1 + .5f);
             // R1072 12-17 (the user, a picture of the ramp in the water: "나이트 마구간 계단 제거 해주고 물에 빠지면 deadzone
             // 세팅해"): the ramp up the north side is gone, and the ditch's water ends a run (Course's ditch kill volume).
             for (float x = DitchX0 + 1f; x < DitchX1; x += 2.4f)
