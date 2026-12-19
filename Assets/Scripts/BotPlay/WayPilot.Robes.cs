@@ -73,6 +73,9 @@ namespace ChessFight.BotPlay
             return who.leap != null && who.leap == who.robeLeap && who.robeK == k && !who.robeOn && System.Math.Abs(who.robePass - pass) < 1.0;
         }
 
+        static readonly bool RobeWaitAll = System.Array.IndexOf(BotPlayConfig.Args, "-botRobeWaitAll") >= 0;
+        const double RobePickMost = 25.0;
+        public int RobeSqueezes;
         static readonly bool RobeOne = System.Array.IndexOf(BotPlayConfig.Args, "-botRobeOne") >= 0;
         static readonly System.Collections.Generic.Dictionary<int, WayPilot> robeClaims2 = new System.Collections.Generic.Dictionary<int, WayPilot>();
         // (s7 12-19: from the link's node, 7.1 m out, the chest's reach - 0.53 m - never met a face 6.5 m out: no take in 420 s,
@@ -243,24 +246,38 @@ namespace ChessFight.BotPlay
                 // passes a puff overlapped by 0.16 s and more, all 19 were puffed off - the least overlap was no help).
                 double ready = toSpot / WayMap.RunTop + RobeMargin + (stamina < .55f ? (.55f - stamina) * 8f : 0f), best = double.MaxValue;
                 double shift = RobeShift / R.RailRadius * Mathf.Rad2Deg / rate;
-                for (int k = 0; k < R.RobeCount; k++)
+                // (r20-s53: with four claims on its rail the first free pass was 102 s off - it stood there until the net moved it
+                // on. A person in a queue that long squeezes onto a robe with the others: past RobePickMost s, a claimed pass
+                // nearer is taken too. -botRobeWaitAll: as before)
+                bool squeezed = false;
+                for (int pass = 0; pass < 2; pass++)
                 {
-                    if (R.RobeEmpty(rail, k, seed)) continue;
-                    double wait = R.Wrap(at - R.RobeAngle(rail, k, now), 360) / rate;
-                    while (wait < ready) wait += R.RailTurn[rail];
-                    for (int n = 0; n <= RobeTurnsAhead && wait < best; n++, wait += R.RailTurn[rail])
+                    bool honor = pass == 0;
+                    if (!honor && (RobeWaitAll || best <= RobePickMost)) break;
+                    double before = best;
+                    int keptK = robeK, keptWay = robeShiftWay;
+                    if (!honor) best = RobePickMost;
+                    for (int k = 0; k < R.RobeCount; k++)
                     {
-                        if (RobeClaimed(rail, k, now + wait)) continue;
-                        double tin = R.RobeIntoSpray(rail, k, rr.Sense, now + wait, out double leaves);
-                        int way = 2;
-                        foreach (int w in RobeShifts)
-                            if (!R.SpraysWithin(rail, rr.Sense, tin - w * shift - RobeSprayMargin, leaves - w * shift + RobeSprayMargin)) { way = w; break; }
-                        if (way == 2) continue;
-                        best = wait;
-                        robeK = k;
-                        robeShiftWay = way;
-                        break;
+                        if (R.RobeEmpty(rail, k, seed)) continue;
+                        double wait = R.Wrap(at - R.RobeAngle(rail, k, now), 360) / rate;
+                        while (wait < ready) wait += R.RailTurn[rail];
+                        for (int n = 0; n <= RobeTurnsAhead && wait < best; n++, wait += R.RailTurn[rail])
+                        {
+                            if (honor && RobeClaimed(rail, k, now + wait)) continue;
+                            double tin = R.RobeIntoSpray(rail, k, rr.Sense, now + wait, out double leaves);
+                            int way = 2;
+                            foreach (int w in RobeShifts)
+                                if (!R.SpraysWithin(rail, rr.Sense, tin - w * shift - RobeSprayMargin, leaves - w * shift + RobeSprayMargin)) { way = w; break; }
+                            if (way == 2) continue;
+                            best = wait;
+                            robeK = k;
+                            robeShiftWay = way;
+                            break;
+                        }
                     }
+                    if (!honor && robeK == keptK && best >= RobePickMost) { best = before; robeShiftWay = keptWay; }
+                    else if (!honor) { RobeSqueezes++; squeezed = true; }
                 }
                 if (robeK >= 0)
                 {
@@ -269,7 +286,7 @@ namespace ChessFight.BotPlay
                     if (!RobeOne && ClaimHolds(robeClaims, key, robeK, robePass)) robeClaims2[key] = this;
                     else robeClaims[key] = this;
                     world.Line("way_robe")?.S("bot", name).I("sec", section).I("rail", rail).I("robe", robeK).S("what", "pick")
-                         .F("in_s", (float)best, "0.#").I("shift", robeShiftWay).End();
+                         .F("in_s", (float)best, "0.#").I("shift", robeShiftWay).B("squeezed", squeezed).End();
                 }
                 else
                 {

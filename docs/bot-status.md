@@ -681,3 +681,11 @@ The first two queued batches check this round.
   still part with types dealt - good beat novice 8 of 11 (73 %; styles, sw4/6/7: 82 %), good beat average 6 of 10, average
   beat novice 7 of 11; knocked down a min novice 6.66, average 5.28, good 4.45. Types now decide part of a duel, as people's
   play would; the ordering holds.
+
+- 2026-12-20 06:35 KST (cloud) - -botMind A/B on seed 34000 (r20-s53 on, r20-s54 off), measured: rescues 15 against 16
+  (wardrobe 12 / 8, grand stair 1 / 7, garden 1 / 0, banquet 1 / 1); falls a bot lower with the mind (wardrobe 2.08 / 4.17,
+  grand stair 3.50 / 5.75: the types' own pace); paybacks now start (knocked 32 intent changes; winner .28 a min, hothead .19),
+  gang-ups on the race leader troll 4, winner 16. Follower still without a reason 12.6 s a min (4 bots; to look into). The
+  wardrobe's no_progress (11) were robe waits: with four claims on the rail the first free pass was 102 s off (in_s 102,
+  claims 4). Round 21 (WayPilot.Robes): past 25 s a bot squeezes onto a nearer claimed pass (way_robe pick squeezed true;
+  -botRobeWaitAll: as before). Queued r21-s55 / s56.
