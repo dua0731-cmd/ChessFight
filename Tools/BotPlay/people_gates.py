@@ -165,6 +165,9 @@ def types_text():
                 whys[k[6:]] += v
     if whys:
         out += ['', '- why the intents changed: ' + ', '.join('%s %d' % kv for kv in whys.most_common())]
+    gangs = ', '.join('%s %d' % (ty, c['m_gangs']) for ty, c in sorted(TYPE.items()) if c['m_gangs'])
+    if gangs:
+        out += ['- went for the race leader (gang-ups): ' + gangs]
     return '\n'.join(out)
 
 

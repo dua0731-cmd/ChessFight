@@ -44,6 +44,9 @@ namespace ChessFight.BotPlay
             public int Rank, Of, LastSection = -1, Falls, SectionFalls, Changes, WatchLeft;
             public bool WasFirst, WasLast;
             public double LastHurtAt = -99;
+            public Bot Gang;
+            public double GangUntil;
+            public int Gangs;
             public float WatchFor, StillWhy, StillNoWhy, LiveS;
             public readonly Dictionary<string, float> Secs = new Dictionary<string, float>();
             public readonly Dictionary<string, int> Whys = new Dictionary<string, int>();
@@ -205,7 +208,23 @@ namespace ChessFight.BotPlay
             if (m.Intent == "mess" || m.Intent == "play_around") social *= 1.6f;
             if (m.Intent == "careful" || m.Intent == "keep_lead" || m.Intent == "watch") social *= .5f;
             smart.MindSocial = social;
+            // ganging up on the leader: a troll messing about, or a winner who is not first, goes for the race's leader when it
+            // is a foe within 6 m (people pick on whoever is winning)
+            if (m.Gang == null && (m.Intent == "mess" || m.Intent == "play_around" || (m.Type.Id == "winner" && !first)) && m.R.NextDouble() < dt * .15)
+            {
+                var lead = MindLeaderOfRace();
+                if (lead != null && lead != b && lead.Team != b.Team && lead.Pawn != null && lead.Pawn.Hips != null
+                    && (lead.Pawn.Hips.position - b.Pawn.Hips.position).magnitude < 6f)
+                {
+                    m.Gang = lead;
+                    m.GangUntil = clock + 6.0;
+                    m.Gangs++;
+                    log?.Line("mind_gang", clock).S("bot", b.Name).S("type", m.Type.Id).S("on", lead.Name).End();
+                }
+            }
+            if (m.Gang != null && clock > m.GangUntil) m.Gang = null;
             if (m.Intent == "payback" && m.Victim != null) { smart.MindVictim = m.Victim.Smart; smart.MindVictimUntil = smart.Now + 1.0; }
+            else if (m.Gang != null) { smart.MindVictim = m.Gang.Smart; smart.MindVictimUntil = smart.Now + 1.0; }
             else smart.MindVictim = null;
             if (wp == null) return;
             // hurry: frustration over a half, or catching up from last (a winner and a hothead most)
@@ -221,6 +240,7 @@ namespace ChessFight.BotPlay
             switch (m.Intent)
             {
                 case "payback": look = m.Victim; break;
+                case "race" when m.Gang != null: look = m.Gang; break;
                 case "follow": look = m.Leader; break;
                 case "mess": case "play_around": look = MindNearestFoe(b, 8f); break;
                 case "race": case "catch_up": look = m.R.NextDouble() < .002 ? null : MindAheadOf(b); break;
@@ -292,6 +312,19 @@ namespace ChessFight.BotPlay
             }
         }
 
+        Bot MindLeaderOfRace()
+        {
+            Bot best = null;
+            float top = float.MinValue;
+            foreach (var o in bots)
+            {
+                if (o.Pawn == null) continue;
+                float v = o.MaxSection * 10000f + o.Along;
+                if (v > top) { top = v; best = o; }
+            }
+            return best;
+        }
+
         Bot MindNearestFoe(Bot b, float within)
         {
             Bot best = null;
@@ -335,7 +368,7 @@ namespace ChessFight.BotPlay
             {
                 var m = kv.Value;
                 var line = log?.Line("mind_summary", clock).S("bot", kv.Key.Name).S("type", m.Type.Id)
-                    .S("skill", kv.Key.Smart != null ? kv.Key.Smart.P.Skill ?? "?" : "?").I("changes", m.Changes).I("falls", m.Falls)
+                    .S("skill", kv.Key.Smart != null ? kv.Key.Smart.P.Skill ?? "?" : "?").I("changes", m.Changes).I("falls", m.Falls).I("gangs", m.Gangs)
                     .F("live_s", m.LiveS, "0").F("still_why", m.StillWhy, "0").F("still_nowhy", m.StillNoWhy, "0").F("frus", m.Frus, "0.##")
                     .F("conf", m.Conf, "0.##").I("rank", m.Rank)
                     .I("fumbles", kv.Key.Smart != null && kv.Key.Smart.WayPilotOf != null ? kv.Key.Smart.WayPilotOf.Fumbles : 0)
