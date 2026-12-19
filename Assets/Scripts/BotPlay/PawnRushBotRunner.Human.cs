@@ -21,6 +21,7 @@ namespace ChessFight.BotPlay
     {
         static readonly bool NoStill = System.Array.IndexOf(BotPlayConfig.Args, "-botNoStill") >= 0;
         static readonly bool NoWobble = System.Array.IndexOf(BotPlayConfig.Args, "-botNoWobble") >= 0;
+        static readonly bool NoWaitTouch = System.Array.IndexOf(BotPlayConfig.Args, "-botNoWaitTouch") >= 0;
         static readonly bool NoFlee = System.Array.IndexOf(BotPlayConfig.Args, "-botNoFlee") >= 0;
         const float EdgeSafe = 1.3f, FleeFrom = 3.5f, FleeClose = 1.4f;
 
@@ -31,7 +32,7 @@ namespace ChessFight.BotPlay
             public bool ActJump;
             public int Steps, Looks, Hops, Flees;
             // JY's measures of a mechanical walk (open floor, moving): metres walked, degrees turned, pace spread, seconds near a foe
-            public float PathM, TurnDeg, SpdN, SpdSum, SpdSq, NearS;
+            public float PathM, TurnDeg, SpdN, SpdSum, SpdSq, NearS, StillWait, StillEdge;
             public Vector3 LastHead, Mark;
             public bool HaveMark;
             public System.Random R;
@@ -71,6 +72,9 @@ namespace ChessFight.BotPlay
             float edge = wp.EdgeHere;
             bool waitHands = wp.RopeQueued || wp.HandQueued;
             bool open = safe && !wp.Busy && edge >= EdgeSafe && edge < 50f;
+            // (round 19: r16-s44 / s45 - the still seconds were where the plan waits - a deck, a timed leap, a rest - and the
+            // touch never reached them; there it looks round, and hops where the edge is not near. -botNoWaitTouch: off)
+            bool waitLook = !NoWaitTouch && safe && wp.WaitsOnPlan && edge < 50f;
             Vector3 move = new Vector3(input.move.x, 0f, input.move.z);
 
             // an act under way (a step, a look round, a hop, a side-step) holds for its moment
@@ -116,7 +120,7 @@ namespace ChessFight.BotPlay
             }
 
             // standing still
-            if (move.magnitude < .05f && !input.jump && (open || (safe && waitHands)))
+            if (move.magnitude < .05f && !input.jump && (open || (safe && waitHands) || waitLook))
             {
                 t.StillFor += dt;
                 if (t.ActLeft > 0f)
@@ -148,6 +152,14 @@ namespace ChessFight.BotPlay
                     t.ActMove = Vector3.zero;
                     t.ActAim = Quaternion.AngleAxis((t.R.NextDouble() < .5 ? -1f : 1f) * (30f + 60f * (float)t.R.NextDouble()), Vector3.up) * look.normalized;
                     t.ActLeft = .5f + .7f * (float)t.R.NextDouble();
+                    t.Looks++;
+                }
+                else if (!open && waitLook && edge < .8f)
+                {
+                    // (no hop this near an edge: a look instead)
+                    t.ActMove = Vector3.zero;
+                    t.ActAim = Quaternion.AngleAxis((t.R.NextDouble() < .5 ? -1f : 1f) * (20f + 40f * (float)t.R.NextDouble()), Vector3.up) * look.normalized;
+                    t.ActLeft = .4f + .4f * (float)t.R.NextDouble();
                     t.Looks++;
                 }
                 else
@@ -186,7 +198,13 @@ namespace ChessFight.BotPlay
             var wp = b.Smart.WayPilotOf;
             if (wp == null || wp.RopeQueued || wp.HandQueued || wp.OnDeck != null || MiniGameAt(b.Section)
                 || b.Pawn.State != PawnState.Active || !b.Pawn.Grounded) { t.HaveMark = false; return; }
-            if (new Vector3(input.move.x, 0f, input.move.z).magnitude < .05f && !input.jump && b.Pawn.Hips.linearVelocity.magnitude < .3f) t.StillS += dt;
+            if (new Vector3(input.move.x, 0f, input.move.z).magnitude < .05f && !input.jump && b.Pawn.Hips.linearVelocity.magnitude < .3f)
+            {
+                t.StillS += dt;
+                // where: waiting on the plan's time, or by an edge, else on open floor
+                if (wp.WaitsOnPlan) t.StillWait += dt;
+                else if (wp.EdgeHere < EdgeSafe) t.StillEdge += dt;
+            }
             // the walk's shape, on open floor only (no deck, leap, rope or run-up: those are meant to be exact)
             Vector3 v = b.Pawn.Hips.linearVelocity;
             v.y = 0f;
@@ -230,7 +248,7 @@ namespace ChessFight.BotPlay
                 log?.Line("human", clock).S("bot", kv.Key.Name).S("skill", kv.Key.Smart != null ? kv.Key.Smart.P.Skill ?? "?" : "?")
                     .S("style", kv.Key.Smart != null ? kv.Key.Smart.P.Style ?? "?" : "?")
                     .F("path_m", kv.Value.PathM, "0").F("turn_deg", kv.Value.TurnDeg, "0").F("spd_n", kv.Value.SpdN, "0.0")
-                    .F("spd_sum", kv.Value.SpdSum, "0.0").F("spd_sq", kv.Value.SpdSq, "0.0").F("near_s", kv.Value.NearS, "0")
+                    .F("spd_sum", kv.Value.SpdSum, "0.0").F("spd_sq", kv.Value.SpdSq, "0.0").F("near_s", kv.Value.NearS, "0").F("still_wait", kv.Value.StillWait, "0").F("still_edge", kv.Value.StillEdge, "0")
                     .I("steps", kv.Value.Steps).I("looks", kv.Value.Looks).I("hops", kv.Value.Hops).I("flees", kv.Value.Flees)
                     .F("still_s", kv.Value.StillS, "0").F("live_s", kv.Value.LiveS, "0").End();
             touches.Clear();

@@ -523,3 +523,14 @@ The first two queued batches check this round.
   backing off, 1.2 - 2.5 s after a circle; -botSwordNoCool), backing off only with 1.1 m of floor to the edge 1.8 m on,
   and malice - a hurt (over 50) or downed foe within 7 m becomes the target for 3 - 5 s, often for aggressive and chargers
   (-botSwordNoMalice); bot_summary adds hunts and hovers. Queued sw13 / sw14.
+
+- 2026-12-20 05:15 KST (cloud) - r16-s44 (round 16 human touches on) against r16-s45 (off), seed 32000, one run a section,
+  measured: still seconds a minute out of queues on 5.3 / 7.1 / 5.1 (novice / average / good) against off 6.8 / 4.5 / 3.4 - no
+  better; the touch acted seldom (steps 0.2, looks 0.3 - 1.0 a minute) because the bots stand still where the plan waits (Busy:
+  a deck coming, a timed leap, a rest) or by an edge, where it was kept out. Flights 0.25 - 0.95 a min (careful 1.34,
+  troublemaker 0.19); time within 2.5 m of a foe 13 - 15 s/min against 10 - 12; shoves rusher 0.70 against 0.35. Rescues 10
+  against 4 (wardrobe 5 / 4, grand stair 3 fall loops / 0 - way_hit and swept falls), falls a bot wardrobe 4.67 / 7.00, grand
+  stair 5.50 / 4.08, through % wardrobe 92 / 67: one run each, noise as big as the change. The turn a 10 m (900 degrees) read the
+  hips' shaking: now read off half-metre chords. Round 19: the touch reaches the plan's waits (WayPilot.WaitsOnPlan: resting, a
+  deck coming, a timed leap more than 1 s off) - looks round, and hops where the edge is 0.8 m or more away (-botNoWaitTouch);
+  the human line splits still seconds into waiting and by an edge. Queued r19-s50 / r19-s51.
