@@ -676,3 +676,8 @@ The first two queued batches check this round.
   down a min showoff 7.1, rusher 6.0 ... survivor 3.3; falls a min survivor 1.48 ... opportunist 2.22; own moves a min:
   counter holds 6.6, kiter kites 4.5, opportunist waits 9.3, team regroups 3.7, survivor avoids 10.8. Cuts a min 8 - 12.5 (no
   moves: 13.6). Every match ended normally, 6 / 6. sw16 (levels one a side, with types) next.
+
+- 2026-12-20 06:15 KST (cloud) - sw16 (Sword types, one a side over the level pairs, 48 duels, seed 58000), measured: the levels
+  still part with types dealt - good beat novice 8 of 11 (73 %; styles, sw4/6/7: 82 %), good beat average 6 of 10, average
+  beat novice 7 of 11; knocked down a min novice 6.66, average 5.28, good 4.45. Types now decide part of a duel, as people's
+  play would; the ordering holds.
