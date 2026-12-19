@@ -43,6 +43,7 @@ namespace ChessFight.BotPlay
             public Bot Victim, Leader;
             public int Rank, Of, LastSection = -1, Falls, SectionFalls, Changes, WatchLeft;
             public bool WasFirst, WasLast;
+            public double LastHurtAt = -99;
             public float WatchFor, StillWhy, StillNoWhy, LiveS;
             public readonly Dictionary<string, float> Secs = new Dictionary<string, float>();
             public readonly Dictionary<string, int> Whys = new Dictionary<string, int>();
@@ -164,7 +165,19 @@ namespace ChessFight.BotPlay
             m.Frus = Mathf.Max(0f, m.Frus - dt / 70f);
             MindRank(b, m);
             bool first = m.Rank == 1 && m.Of >= 2, last = m.Of >= 3 && m.Rank == m.Of;
-            // events
+            // events: knocked down by a foe (the social layer saw who) - a payback, by type and mood
+            if (b.Smart.HurtAt > m.LastHurtAt + .5 && b.Smart.HurtBy != null)
+            {
+                m.LastHurtAt = b.Smart.HurtAt;
+                m.Frus = Mathf.Min(1f, m.Frus + .12f * (m.Type.Id == "goof" || m.Type.Id == "troll" ? .4f : 1f));
+                Bot by = null;
+                foreach (var o in bots) if (o.Smart == b.Smart.HurtBy) by = o;
+                if (by != null && m.Intent != "payback" && m.R.NextDouble() < m.Type.Payback * (.4f + m.Frus))
+                {
+                    m.Victim = by;
+                    MindSet(b, m, "payback", "knocked", 10f + 6f * (float)m.R.NextDouble(), clock);
+                }
+            }
             if (b.Section != m.LastSection)
             {
                 if (m.LastSection >= 0 && m.SectionFalls == 0) m.Conf = Mathf.Min(1f, m.Conf + .15f);

@@ -636,3 +636,12 @@ The first two queued batches check this round.
   an edge 0.9 - 3.0 - the rest (about 3 s a minute) is still with neither, which -botMind now counts as still without a
   reason. Rescues 15 against 6 (banquet rope queue 6 against 0, wardrobe 9 against 5). Backed out: the wait touch is off by
   default (-botWaitTouch turns it on). The turn read off chords: 260 - 280 degrees a 10 m by style.
+
+- 2026-12-20 05:45 KST (cloud) - r20-s52 (-botMind, seed 32000; the wait touch was still on in that build), measured against
+  r19-s50 (the same without -botMind): rescues 6 against 15 (wardrobe 3 / 9, banquet 3 / 6), through % wardrobe 58 / 75,
+  slower (garden median 209 s against 139: the types' own pace). The types come apart in the numbers: shoves a minute goof
+  .72, hothead .56, newcomer .36, winner .24, safe .09; flights safe 1.34, newcomer .85, winner .40, goof .36; intents
+  goof fool 61 % / race 39 %, safe careful 82 % / keep_lead 18 %, winner race 94 %; intent changes a minute 0.7 - 5.1, mostly on
+  time, took_lead, new_section, next_part (a newcomer's look before the next hard part) and fell_last. Paybacks 0: a foe
+  rarely makes a bot fall; now a knock-down by a foe (SmartBot.HurtBy) can start one too. This seed dealt no troll or
+  follower. Queued r20-s53 / s54 (seed 34000, with and without).

@@ -637,6 +637,8 @@ namespace ChessFight.BotPlay
         // The last pawn this bot put down, and when (its own clock): the runner's fall line names a fall a social act
         // caused (r13-s30: clock tower rescues came after shoves and throws by the pendulum pit).
         // The mind's hand (PawnRushBotRunner.Mind.cs, -botMind): the social odds times MindSocial, and a victim it goes for.
+        public SmartBot HurtBy => wsHurtBy;
+        public double HurtAt => wsHurtAt;
         public float MindSocial = 1f;
         public SmartBot MindVictim;
         public double MindVictimUntil;
