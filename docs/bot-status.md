@@ -345,3 +345,10 @@ The first two queued batches check this round.
 - 12-19 ~22:50 KST: round 13 kitchen, measured: r13-s24 (seed 24000) 33 % clean, rescues 8 (r12-s23 same seed: 8 %,
   12); r13-s25 (seed 25000) 33 %, 8. Bots still wait / go / wait at the pans, mixed with shoves. New lines
   `kitchen_pan_run` and `kitchen_pan_drop` (which bound a bot under way left by); `r13-s26` repeats s25's seed with them.
+- 12-19 ~23:00 KST, sw3 (Sword Fight round 2, 3 a side, 12 matches, measured): **all 12 ended normally** (result,
+  240 s; 43 s wall a match), 6-6. Per bot a minute: cuts 12.6-13.2, hits 6.7 / 7.4 / 8.4 (novice / average / good),
+  knocked down 8.9 / 7.8 / 7.2, falls 2.0 / 1.9 / 1.7, down 24-26 % of the time. Styles differ as meant: careful steps
+  back 3.9 a min (aggressive 0.8), charger charges 4.9 a min (others 2.5-3.2), aggressive cuts most (14.9) and lands the
+  most a cut (0.70). The levels are close together; sw4 (one a side) gives win rates.
+  - Every side was king, queen and rook: the dummies take the first free piece. The runner now has each bot ask for
+    pieces in its own random order first (`PieceRequest`, before the match's dummy pick in the same step).

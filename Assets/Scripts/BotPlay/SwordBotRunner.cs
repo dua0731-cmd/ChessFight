@@ -134,6 +134,7 @@ namespace ChessFight.BotPlay
             game.ClearFighters();
             brains.Clear();
             seen.Clear();
+            picksAsked = false;
             // -botSwordPairs 1: one a side, the two levels taken from the nine pairs by the seed (win rate by level pair)
             bool pairs = ArgNumber("-botSwordPairs") > 0;
             int size = pairs ? 1 : Mathf.Clamp(config.TeamSize, 1, 6);
@@ -205,10 +206,31 @@ namespace ChessFight.BotPlay
             arena.Add(cam);
         }
 
+        // (sw3: the dummies take the first free piece, so 3 a side was always king, queen and rook - never a bishop or a
+        // knight. People pick: each bot asks for a piece in its own order, before the match's own dummy pick, which runs
+        // later in the same physics step.)
+        static readonly PieceKind[] Pieces = { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight };
+        bool picksAsked;
+
+        void AskPicks()
+        {
+            picksAsked = true;
+            var order = new List<ulong>(brains.Keys);
+            for (int i = order.Count - 1; i > 0; i--) { int j = random.Next(i + 1); var t = order[i]; order[i] = order[j]; order[j] = t; }
+            foreach (var id in order)
+            {
+                var want = (PieceKind[])Pieces.Clone();
+                for (int i = want.Length - 1; i > 0; i--) { int j = random.Next(i + 1); var t = want[i]; want[i] = want[j]; want[j] = t; }
+                foreach (var k in want)
+                    if (game.PieceRequest(id, k)) break;
+            }
+        }
+
         // Once a physics step, before the skills: each bot's input.
         void FixedUpdate()
         {
             if (game == null) return;
+            if (!picksAsked && game.Match != null && game.Match.Phase == SwordPhase.Pick && game.PieceRequest != null) AskPicks();
             float dt = Time.fixedDeltaTime;
             foreach (var kv in brains)
             {
