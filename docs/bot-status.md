@@ -182,7 +182,7 @@ The first two queued batches check this round.
   - If the code does not compile, the result file says so, with the compiler errors, and the batch is skipped.
 - **When the queue is empty**, the PC checks again every 30 minutes.
 - **Wall time:** a 12-match `match` batch takes about 35–45 minutes; a full sweep (`--drafts`) about 40 minutes.
-- **Waiting:** runs wait while another program has the PC.
+- **Waiting:** runs no longer wait for other programs on the PC (JY, 12-19: the bot runs come first). The PC loop still waits for other bot work, so two batches never run at once.
 
 ## 8. How a batch runs on the PC (for reference)
 

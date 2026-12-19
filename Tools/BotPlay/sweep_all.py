@@ -44,6 +44,10 @@ def course():
 
 def busy():
     """Another program has the PC: the owner's game, or a bot build the owner plays (build_play1)."""
+    # JY (12-19): the bot runs come first, so they no longer wait for other programs. Set BOTPLAY_WAIT_FOR_OTHERS=1
+    # to wait again.
+    if os.environ.get('BOTPLAY_WAIT_FOR_OTHERS') != '1':
+        return False
     ps = ("$a = @(Get-Process -Name 'League of Legends' -ErrorAction SilentlyContinue).Count; "
           "$b = @(Get-Process ChessFightBots -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*build_play1*' }).Count; "
           "Write-Output ($a + $b)")
