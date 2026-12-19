@@ -47,6 +47,8 @@ def main():
     ap.add_argument('--team-size', type=int, default=6)
     ap.add_argument('--tag', default='')
     ap.add_argument('--extra', default='')
+    ap.add_argument('--mode', default='pawnrush', choices=('pawnrush', 'sword'),
+                    help='-botMatch: pawnrush (PawnRushBotRunner) or sword (SwordBotRunner, called by sword_run.py)')
     ap.add_argument('--graphics', action='store_true',
                     help='leave out -nographics: the player keeps a real graphics device (headless-vs-rendered check)')
     ap.add_argument('--priority', choices=('below', 'normal'), default='below')
@@ -60,7 +62,7 @@ def main():
         os.makedirs(folder, exist_ok=True)
         args = [a.exe, '-batchmode'] + ([] if a.graphics else ['-nographics']) + [
             '-logFile', os.path.join(folder, 'player.log'),
-            '-botMatch', 'pawnrush', '-botMatches', str(a.matches), '-botSeed', str(a.seed + i * 1000),
+            '-botMatch', a.mode, '-botMatches', str(a.matches), '-botSeed', str(a.seed + i * 1000),
             '-botTeamSize', str(a.team_size), '-botOut', folder, '-botTag', a.tag or f'x{a.instances}']
         args += shlex.split(a.extra)
         flags = BELOW if a.priority == 'below' else 0

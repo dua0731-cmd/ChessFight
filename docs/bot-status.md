@@ -280,3 +280,17 @@ The first two queued batches check this round.
   falls 141 against 181. Cut-ahead stays on. Round 12b: its pick is never a node on an edge (`Edge < 0.5`), queued as
   `r12-mr20` on the same seed.
 - 12-19 ~20:10 KST: dy asked for the Sword Fight bots to start now, alongside Pawn Rush (both at once).
+- 12-19 ~20:40 KST, Sword Fight bots round 1 (cloud, not run yet):
+  - `BotPlay/SwordBotRunner.cs` (`-botMatch sword`): build_way1 has only PawnRush_Round, so the runner takes the
+    ragdoll prefab from that scene, then makes a scene as `Assets/Scenes/SwordFight.unity` has it (PhysicsProfile, the
+    14 x 14 m platform, a camera, `SwordFightGame`). Offline the game plays `SwordVariant.Final`; nothing about the
+    rules is touched. Every fighter is a bot; `LocalId` is an id nobody has, so no keyboard input reaches any pawn.
+  - `BotPlay/SwordBrain.cs`: each bot is the game's own offline dummy brain (`RagdollLab/SwordReworkBot`, player
+    inputs and skill keys only) with a people layer: it acts every `React` s (novice 0.30, average 0.20, good 0.13,
+    ±15 % a bot) and looks away 0.5-1.3 s now and then (novice every ~9 s, average ~18, good ~40). Levels are dealt
+    from one shuffled deck a match, the same for both sides.
+  - Logs a match: `sw_<seed>_<time>.jsonl` (bot_info, phase, piece, score, struck, fall, ult, bot_summary, match_end).
+  - `Tools/BotPlay/sword_run.py` (kind `sword`) starts the players through `run_bots.py` (new `--mode sword`; no new
+    process calls) and writes `sword_report_<tag>.md`: ends, scores and per level cuts, hits, knock-downs, falls, time
+    down and at the edge. Team size: `-botTeamSize N` in `--extra`, 3 if not given.
+  - Not compiled here (no Unity on Linux for the bot assembly). Queued `sw1`.
