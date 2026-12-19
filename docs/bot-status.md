@@ -352,3 +352,6 @@ The first two queued batches check this round.
   most a cut (0.70). The levels are close together; sw4 (one a side) gives win rates.
   - Every side was king, queen and rook: the dummies take the first free piece. The runner now has each bot ask for
     pieces in its own random order first (`PieceRequest`, before the match's dummy pick in the same step).
+- 12-19 ~23:10 KST: r13-s26 (kitchen, seed 25000): every rescue after `kitchen_pan_drop why=high` - also on the ground,
+  a bot standing on a pan's rim (0.6 m) lost its run. A bot with a run now keeps it up to 0.85 m grounded, 1.8 m in
+  the air. `r13-s27` repeats the seed.
