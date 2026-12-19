@@ -23,6 +23,7 @@ namespace ChessFight.BotPlay
     public sealed class SwordBotRunner : MonoBehaviour
     {
         const float MatchMost = 420f;          // game seconds a match may take (240 + pick, countdown, sudden death)
+        const double WallMost = 900.0;         // real seconds a match may take, whatever the game clock does
         const float EdgeNear = 1f;             // a bot this near an edge (m, flat) is "at the edge"
         const ulong FirstId = 10;
         const ulong NobodyLocal = 999999;
@@ -148,10 +149,18 @@ namespace ChessFight.BotPlay
             matchClock = 0f;
             wallStart = Time.realtimeSinceStartupAsDouble;
             float after = -1f;
+            int paused = 0;
             while (true)
             {
                 yield return null;
                 matchClock += Time.deltaTime;
+                // (a paused game - timeScale 0 from a menu or a pause no one lifts - would never end the match: lifted, logged)
+                if (Time.timeScale <= 0f && (game == null || game.Match == null || !game.Match.Finished))
+                {
+                    if (paused++ == 0) log.Line("paused", matchClock).S("phase", game != null && game.Match != null ? game.Match.Phase.ToString() : "-").End();
+                    Time.timeScale = 1f;
+                }
+                if (Time.realtimeSinceStartupAsDouble - wallStart > WallMost) { End("wall_timeout"); yield break; }
                 Watch();
                 var m = game != null ? game.Match : null;
                 if (m == null) { End("no_match"); yield break; }
@@ -209,7 +218,8 @@ namespace ChessFight.BotPlay
             if (m.Phase != lastPhase)
             {
                 lastPhase = m.Phase;
-                log.Line("phase", matchClock).S("phase", m.Phase.ToString()).F("clock", (float)m.Clock, "0.#").End();
+                log.Line("phase", matchClock).S("phase", m.Phase.ToString()).F("clock", (float)m.Clock, "0.#")
+                   .F("time_scale", Time.timeScale, "0.##").F("wall_s", (float)(Time.realtimeSinceStartupAsDouble - wallStart), "0").End();
                 if (m.Phase == SwordPhase.Countdown || m.Phase == SwordPhase.Playing)
                     foreach (var kv in seen)
                         if (game.Fighters.TryGetValue(kv.Key, out var f) && f != null && f.Pawn != null)
