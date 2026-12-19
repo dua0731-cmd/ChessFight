@@ -108,10 +108,76 @@ namespace ChessFight.BotPlay
         }
     }
 
+    // TowerPendulum (the clock tower's pit): its lens, 3.6 m across, knocks whoever it meets the way it goes, once a sweep
+    // (TowerPendulum.FixedUpdate: a box of BobR + 0.15 round the lens in its swing plane, BobT / 2 + 0.2 across it). The
+    // map's own marks follow the lens as a solid at the feet; r13-s34: 30 of the pit's 61 falls came right after a way_hit
+    // - the lens meets the body, 1.7 m of it, over the causeway the feet stand on. Marked here: a place whose pawn, feet
+    // to head, the lens's hit box would meet at the moment, sampled through the moment.
+    public sealed class TowerPendulumDanger : KindDanger
+    {
+        const float Body = 1.75f, BodyR = .35f;
+        readonly Vector3 pivot, lensLocal;
+        readonly Quaternion rest, toRest;
+        readonly float phase, reach, across;
+
+        public TowerPendulumDanger(TowerPendulum p) : base(p)
+        {
+            pivot = WayDangers.StartPositionOf(p);
+            rest = WayDangers.StartRotationOf(p);
+            toRest = Quaternion.Inverse(rest);
+            phase = WayDangers.PhaseOf(p);
+            var lens = WayDangers.Read<Transform>(p, "lens");
+            // the lens's offset in the pivot's turning frame (the same at any angle)
+            lensLocal = Quaternion.Inverse(p.transform.rotation) * (lens.position - p.transform.position);
+            reach = T.BobR + .15f + BodyR;
+            across = T.BobT * .5f + .2f + BodyR;
+            Box = new Bounds(pivot, Vector3.zero);
+            for (float a = -T.Swing; a <= T.Swing + .1f; a += 5f)
+            {
+                var c = pivot + rest * (Quaternion.AngleAxis(a, Vector3.forward) * lensLocal);
+                Box.Encapsulate(new Bounds(c - Vector3.up * Body * .5f, new Vector3(reach * 2f + 1f, reach * 2f + Body + 1f, across * 2f + 1f)));
+            }
+        }
+
+        Vector3 LensAt(double t) => pivot + rest * (Quaternion.AngleAxis(T.PendulumAngle(t + phase), Vector3.forward) * lensLocal);
+
+        // feet at p: does the lens's box meet the body (a segment p .. p + Body up, BodyR thick) at time t?
+        bool Meets(Vector3 p, Vector3 lens)
+        {
+            Vector3 q = toRest * (p - lens), up = toRest * Vector3.up;
+            if (Mathf.Abs(q.z) > across + Mathf.Abs(up.z) * Body) return false;
+            // the nearest point of the body's line, in the swing plane, to the lens's middle
+            float s = Mathf.Clamp(-(q.x * up.x + q.y * up.y) / Mathf.Max(1e-4f, up.x * up.x + up.y * up.y), 0f, Body);
+            float x = q.x + up.x * s, y = q.y + up.y * s;
+            return x * x + y * y <= reach * reach;
+        }
+
+        public override void Mark(IWayMarks into, double t, double half)
+        {
+            if (Off) return;
+            const int n = 4;
+            var at = new Vector3[n];
+            var area = new Bounds(LensAt(t), Vector3.zero);
+            for (int k = 0; k < n; k++)
+            {
+                at[k] = LensAt(WayDangers.SampleAt(t, half, k, n));
+                area.Encapsulate(new Bounds(at[k] - Vector3.up * Body * .5f, new Vector3(reach * 2f, reach * 2f + Body, across * 2f)));
+            }
+            into.Where(area, p =>
+            {
+                for (int k = 0; k < n; k++) if (Meets(p, at[k])) return true;
+                return false;
+            }, false);
+        }
+    }
+
     public static partial class WayDangers
     {
         static void BuildClock(PawnRushRound round, BotWorld world, List<WayDanger> into)
         {
+            // (-botWayNoPendulumBody: the lens as the map's own marks have it, at the feet only)
+            if (Array.IndexOf(BotPlayConfig.Args, "-botWayNoPendulumBody") < 0)
+                Add<TowerPendulum>(round, world, into, c => new TowerPendulumDanger(c));
             Add<MinuteHand>(round, world, into, c => new HandDanger(c));
             Add<BellRing>(round, world, into, c => new BellDanger(c));   // (12-19: the ring on the west beam)
         }

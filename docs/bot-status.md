@@ -403,3 +403,8 @@ The first two queued batches check this round.
   through by the sweep's end (r13-s31: 92 %). The queue at the rails (one rider a clean pass) is the limit; the net's
   move-on was carrying the waiting bots past it. Reverted to the 40 s pause. Next idea, not started: more riders a pass
   or more passes (the robe's top and the puff timing decide - needs a look at RobeIntoSpray and the robe's size).
+- 12-20 ~01:30 KST, round 14 (clock tower): r13-s34 showed the pendulum pit's 61 falls as 30 right after a `way_hit`
+  and 14 after a jump's landing. The lens hits whatever its box (BobR + 0.15 in the swing plane, BobT / 2 + 0.2 across)
+  meets, the whole body; the map's own marks follow it as a solid at the feet. `TowerPendulumDanger` (WayDangers.Clock)
+  marks a place whose pawn, feet to head, the lens's box meets, sampled through each moment. `-botWayNoPendulumBody`
+  turns it off. Queued `r14-s35` (same seed as s34) and `r14-s36`.
