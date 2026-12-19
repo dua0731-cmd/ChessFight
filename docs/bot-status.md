@@ -326,3 +326,13 @@ The first two queued batches check this round.
   A hop over a rim lifts the feet past `HobY + 0.45`, so the strip test dropped the bot's pan run in the air and the
   planner (which judges the pans dead) took it back. Now a bot with a run keeps it in the air up to `HobY + 1.8`.
   Queued `r13-s24` (same seed as s23) and `r13-s25`. Clock tower (s23: 8 % clean, 5.7 pendulum-pit falls a bot) is next.
+- 12-19 ~22:30 KST, Sword Fight round 2 (cloud, not run yet; sw2 had not reported after an hour, likely a stuck
+  match: the runner now ends a match after 900 real seconds and lifts a stuck pause). `SwordBrain`:
+  - Looks every 0.32 / 0.25 / 0.20 s (novice / average / good, ±15 % a bot), JY's 0.2-0.3 s.
+  - Styles dealt at random: aggressive (cuts sooner, no pauses), careful (steps back more), charger (rolls for a charge
+    every ~0.6 s instead of 2.5-4.5 s), plain. Through reflection on the dummy brain's own timers.
+  - Steps back out of a cut it sees start within 2.4 m (Final has no dodge key: walking out of reach is the dodge),
+    by style and level; it checks the floor behind, except a novice now and then (a fall from the edge).
+  - Whiffs: a click at 2.0-2.9 m, mostly the novice's.
+  - `-botSwordPairs 1`: one a side, levels from the nine pairs by seed; the report gives win rate by level pair and
+    actions a minute by style. Queued `sw3` (3 a side) and `sw4` (pairs).

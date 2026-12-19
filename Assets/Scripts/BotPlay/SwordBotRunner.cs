@@ -26,6 +26,14 @@ namespace ChessFight.BotPlay
         const double WallMost = 900.0;         // real seconds a match may take, whatever the game clock does
         const float EdgeNear = 1f;             // a bot this near an edge (m, flat) is "at the edge"
         const ulong FirstId = 10;
+        static readonly string[] Levels = { "novice", "average", "good" };
+
+        static float ArgNumber(string flag)
+        {
+            var a = BotPlayConfig.Args;
+            int i = Array.IndexOf(a, flag);
+            return i >= 0 && i + 1 < a.Length && float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0f;
+        }
         const ulong NobodyLocal = 999999;
 
         BotPlayConfig config;
@@ -125,10 +133,12 @@ namespace ChessFight.BotPlay
             game.ClearFighters();
             brains.Clear();
             seen.Clear();
-            int size = Mathf.Clamp(config.TeamSize, 1, 6);
+            // -botSwordPairs 1: one a side, the two levels taken from the nine pairs by the seed (win rate by level pair)
+            bool pairs = ArgNumber("-botSwordPairs") > 0;
+            int size = pairs ? 1 : Mathf.Clamp(config.TeamSize, 1, 6);
             string path = Path.Combine(Out, $"sw_{seed}_{DateTime.Now:HHmmss}.jsonl");
             log = new BotPlayLog(path);
-            log.Line("match_start", 0f).S("mode", "sword").I("seed", seed).I("team_size", size).S("tag", config.Tag).End();
+            log.Line("match_start", 0f).S("mode", "sword").I("seed", seed).I("team_size", size).B("pairs", pairs).S("tag", config.Tag).End();
             // the levels: one deck a match, shuffled, the same for both sides (slot k of white and of black alike)
             var deck = (string[])SwordPersona.Deck.Clone();
             for (int i = deck.Length - 1; i > 0; i--) { int j = random.Next(i + 1); var t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
@@ -138,7 +148,8 @@ namespace ChessFight.BotPlay
                     ulong id = FirstId + (ulong)(team * 6 + slot);
                     string name = (team == 0 ? "W" : "B") + (slot + 1);
                     var f = game.Add(id, team, slot, true, name);
-                    var persona = SwordPersona.Of(deck[slot % deck.Length], random);
+                    string skill = pairs ? Levels[team == 0 ? (seed % 9) / 3 : seed % 3] : deck[slot % deck.Length];
+                    var persona = SwordPersona.Of(skill, SwordPersona.Styles[random.Next(SwordPersona.Styles.Length)], random);
                     brains[id] = new SwordBrain(f, persona, seed * 31 + (int)id);
                     seen[id] = new Seen { Name = name, Team = team, Skill = persona.Skill, Style = persona.Style };
                     log.Line("bot_info", 0f).S("bot", name).I("team", team).S("skill", persona.Skill).S("style", persona.Style)
@@ -308,7 +319,9 @@ namespace ChessFight.BotPlay
             foreach (var s in seen.Values)
                 log.Line("bot_summary", sim).S("bot", s.Name).I("team", s.Team).S("skill", s.Skill).S("style", s.Style).S("piece", s.Piece)
                    .I("cuts", s.Cuts).I("charges", s.Charges).I("ults", s.Ults).I("guards", s.Guards).I("hits", s.Hits).I("struck", s.Struck)
-                   .I("falls", s.Falls).I("lapses", brains.TryGetValue(IdOf(s), out var br) ? br.Lapses : 0).F("play_s", s.Play, "0.#").F("down_s", s.Down, "0.#").F("edge_s", s.Edge, "0.#").F("moved_m", s.Moved, "0").End();
+                   .I("falls", s.Falls).I("lapses", brains.TryGetValue(IdOf(s), out var br) ? br.Lapses : 0)
+                   .I("dodges", br != null ? br.Dodges : 0).I("dodge_skips", br != null ? br.DodgeSkips : 0).I("whiffs", br != null ? br.Whiffs : 0)
+                   .F("react_s", br != null ? br.Persona.React : 0f, "0.###").F("play_s", s.Play, "0.#").F("down_s", s.Down, "0.#").F("edge_s", s.Edge, "0.#").F("moved_m", s.Moved, "0").End();
             log.Line("match_end", sim).S("reason", reason).S("winner", winner).I("white", white).I("black", black)
                .F("clock", m != null ? (float)m.Clock : 0f, "0.#").F("sim_s", sim, "0.#").F("wall_s", (float)wall, "0.#").End();
             log.Dispose();

@@ -71,14 +71,19 @@ def med(xs):
 def report(out, tag, team, seed):
     ends, winners, scores, clocks, walls, errors = collections.Counter(), collections.Counter(), [], [], [], collections.Counter()
     per = collections.defaultdict(list)          # skill -> bot_summary lines
+    by_style = collections.defaultdict(list)     # style -> bot_summary lines
     pieces = collections.defaultdict(lambda: [0, 0])   # piece -> [falls, play_s]
     wins_by_skill = collections.Counter()
     fails = []
     logs = sorted(glob.glob(os.path.join(out, 'i*', 'sw_*.jsonl')))
+    pair_games = collections.defaultdict(lambda: [0, 0, 0])   # 'a vs b' (a <= b by rank) -> [a wins, b wins, draws]
+    rank = {'novice': 0, 'average': 1, 'good': 2}
     for log in logs:
-        bots, end = [], None
+        bots, end, sides = [], None, {}
         for e in read(log):
             k = e.get('ev')
+            if k == 'bot_info':
+                sides.setdefault(e.get('team'), []).append(e.get('skill', '?'))
             if k == 'bot_summary':
                 bots.append(e)
             elif k == 'match_end':
@@ -93,8 +98,19 @@ def report(out, tag, team, seed):
         scores.append(end.get('white', 0) + end.get('black', 0))
         clocks.append(end.get('clock', 0))
         walls.append(end.get('wall_s', 0))
+        if len(sides.get(0, [])) == 1 and len(sides.get(1, [])) == 1:
+            w, b_ = sides[0][0], sides[1][0]
+            lo, hi = sorted((w, b_), key=lambda x: rank.get(x, 9))
+            g = pair_games['%s vs %s' % (lo, hi)]
+            win = end.get('winner')
+            if win == 'draw':
+                g[2] += 1
+            else:
+                won = w if win == 'white' else b_
+                g[0 if (won == lo and lo != hi) or (lo == hi and win == 'white') else 1] += 1
         for b in bots:
             per[b.get('skill', '?')].append(b)
+            by_style[b.get('style', '?')].append(b)
             pc = pieces[b.get('piece') or '?']
             pc[0] += b.get('falls', 0)
             pc[1] += b.get('play_s', 0)
@@ -121,6 +137,28 @@ def report(out, tag, team, seed):
             skill, len(bs), tot('cuts') / play, tot('hits') / play, tot('hits') / max(tot('cuts'), 1), tot('struck') / play,
             tot('falls') / play, 100 * tot('down_s') / (play * 60), 100 * tot('edge_s') / (play * 60), tot('moved_m') / play,
             tot('lapses') / play))
+    o += ['', '| style | bots | cuts a min | charges a min | step-backs a min | whiffs a min | hits a cut | falls a min |',
+          '|---|---|---|---|---|---|---|---|']
+    for style, bs in sorted(by_style.items()):
+        play = sum(b.get('play_s', 0) for b in bs) / 60.0
+        if play <= 0:
+            continue
+        tot = lambda f: sum(b.get(f, 0) for b in bs)  # noqa: E731
+        o.append('| %s | %d | %.1f | %.2f | %.2f | %.2f | %.2f | %.2f |' % (
+            style, len(bs), tot('cuts') / play, tot('charges') / play, tot('dodges') / play, tot('whiffs') / play,
+            tot('hits') / max(tot('cuts'), 1), tot('falls') / play))
+    if pair_games:
+        o += ['', '| one a side: levels | matches | first wins | second wins | draws | first win % |', '|---|---|---|---|---|---|']
+        for k, (a, b_, d) in sorted(pair_games.items()):
+            n = a + b_ + d
+            o.append('| %s | %d | %d | %d | %d | %.0f |' % (k, n, a, b_, d, 100.0 * a / n if n else float('nan')))
+        o.append('')
+        o.append('(For equal levels "first" is white.)')
+    reacts = collections.defaultdict(list)
+    for skill, bs in per.items():
+        reacts[skill] = [b.get('react_s', 0) for b in bs if b.get('react_s')]
+    if any(reacts.values()):
+        o += ['', '- Reaction (set, a look every): ' + ', '.join('%s %.2f s' % (k, med(v)) for k, v in sorted(reacts.items()) if v)]
     o += ['', '| piece | falls a min |', '|---|---|']
     for p, (falls, play) in sorted(pieces.items(), key=lambda kv: -kv[1][0] / max(kv[1][1], 1)):
         if play > 0:
