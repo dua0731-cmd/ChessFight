@@ -21,6 +21,24 @@ JY wants both of these within about a day:
      private fields by reflection is fine.
    - **PC tests:** queue them with the new kind `sword` (section 7). You write `Tools/BotPlay/sword_run.py`; the PC
      runs it headless in `build_way1`.
+   **Targets (JY agreed 12-19 ~21:30).** There are no human Sword Fight logs: the game records only Pawn Rush, so these
+   are proposed targets. JY judges the end result by playing against the bots.
+   - **Whole matches:** they end normally, with no stalls, no standing still and no odd loops.
+   - **Levels:** good beats novice about 80 % of the time, but not always. Equal levels are about 50/50.
+   - **Reactions:** about 0.2-0.3 s late, like people. Sometimes a late guard or a misread.
+   - **Styles:** each style fights its own way, for example aggressive, careful and charge-heavy. Each uses slash,
+     guard, charge and dodge in a human-like mix, not one repeated pattern.
+   - **Mistakes:** whiffs, and now and then a fall from the edge.
+   - **Reports:** `sword_report` should show these: win rate by level pair, actions a minute by style, reaction times,
+     and falls.
+
+   **Pawn Rush targets, for the record** (people's numbers are from real play logs):
+   - Keep: every match to the crown, and every mini-game done by the bots.
+   - Rescues near 0. A teleport looks like cheating in a real match.
+   - Dives 8-12.5 a minute; now 4-5.
+   - Knocked down by others 0.75-1.7 a minute; now about 0.5.
+   - Novice vs good about 15 % apart in room time; now 5-10 %.
+   - The cost per bot is low enough for a host PC to run several bots without lag.
 3. **Later, not this task:** putting the bots into the team's real multiplayer games. That needs game code, and JY
    will ask 승규님 for it once 1 and 2 are roughly done.
 
