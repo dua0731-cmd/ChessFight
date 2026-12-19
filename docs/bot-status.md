@@ -383,3 +383,8 @@ The first two queued batches check this round.
   average beat novice 11 of 20 (2 draws). JY's "good beats novice about 80 %" holds. Equal levels: white won 21 of 31
   (novice 8-2, average 5-5, good 8-3) - maybe a side edge in the 1 v 1 start squares, maybe chance; worth a look if
   it holds up (game-side, not the bots).
+- 12-20 ~00:30 KST, r13-mr21 (12 matches, measured): all to the crown; rescues 40 (banquet 14: rope takes and
+  climb-backs; wardrobe 10: 7 robe waits; war room 7 at the start: climbs not ready). People layer (new): dives a
+  minute of live race time 5.9 / 7.8 / 8.2 (novice / average / good); of due dives, the gates were busy 35-36 % (off the
+  map 42 %, a leap 39 %, boarding 19 %), in the air or down 21 %, too slow 14-18 %, floor 8-9 %. Social starts 0.85-0.93
+  a minute. A robe wait now logs every 15 s what it waits for (`way_robe` wait_none / wait_pick); `r13-s31` reads it.

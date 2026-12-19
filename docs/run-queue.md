@@ -37,3 +37,4 @@ section 7.
 - r13-mr21 | match | --batches 2 --seed 48000 | round 13 whole matches; the report now ends with "People layer: dives and their gates" (people_gates.py): copy it and "Why bots stood still" whole
 - sw8 | sword | --seed 56000 --instances 6 --matches 2 --extra=-botTeamSize 5 | Sword Fight round 3, 5 a side (every piece once): whole matches end, styles and levels in a crowd; copy sword_report whole
 - r13-s30 | sweep | --keys Late_3-4_RoyalWardrobe,Mid_2-2_RoyalClockTower,Late_3-5_KingsCabinet --seed 27000 | the three weakest bot sections after r13-s29 (wardrobe 25 %, clock tower 33 %, King's cabinet 50 %): causes; copy the last section "Why bots stood still" whole
+- r13-s31 | sweep | --keys Late_3-4_RoyalWardrobe --seed 28000 | wardrobe robe waits: new way_robe lines every 15 s of waiting (wait_none / wait_pick, in_s, claims); copy the last section "Why bots stood still" whole

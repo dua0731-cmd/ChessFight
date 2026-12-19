@@ -68,6 +68,21 @@ namespace ChessFight.BotPlay
         bool robeOn, robeTop, robeTried;
         Leap robeLeap;
 
+        // (r13-mr21: 7 of 10 wardrobe rescues were bots on "예복 기다리기" with no way line for 30 s - a pick far off, or
+        // none at all? Every 15 s of waiting: what it waits for, and how many others hold a claim on its rail.)
+        double robeWaitLogAt;
+        void RobeWaitLine(int rail, double now)
+        {
+            if (robeOn || robeTop) { robeWaitLogAt = 0; return; }
+            if (robeWaitLogAt <= 0) { robeWaitLogAt = now + 15.0; return; }
+            if (now < robeWaitLogAt) return;
+            robeWaitLogAt = now + 15.0;
+            int claims = 0;
+            foreach (var kv in robeClaims) if (kv.Value != null && kv.Value != this && kv.Key / 64 == section && (kv.Key % 64) / 16 == rail) claims++;
+            world.Line("way_robe")?.S("bot", name).I("sec", section).I("rail", rail).S("what", robeK < 0 ? "wait_none" : "wait_pick")
+                 .F("in_s", robeK >= 0 ? (float)(robePass - now) : -1f, "0.#").I("claims", claims).I("misses", robeMisses).End();
+        }
+
         bool Robe(ref PawnInput input, RagdollPawn pawn, double T, WayMap.Hand x)
         {
             var l = leap;
@@ -77,6 +92,7 @@ namespace ChessFight.BotPlay
                 robeK = -1;
                 robeOn = robeTop = robeTried = false;
                 robeMisses = 0;
+                robeWaitLogAt = 0;
                 robeNone = false;
                 robeRetry = 0;
                 world.Line("way_robe")?.S("bot", name).I("sec", section).I("link", l.Link).S("what", "start").V("pos", feet).End();
@@ -243,6 +259,7 @@ namespace ChessFight.BotPlay
                 }
                 robeNone = robeK < 0;
             }
+            RobeWaitLine(rail, now);
             if (robeK < 0)
             {
                 Intent = "예복 기다리기";
