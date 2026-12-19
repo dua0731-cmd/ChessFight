@@ -28,12 +28,21 @@ def skill_of(persona):
     return '?'
 
 
+FALLS = collections.defaultdict(collections.Counter)   # section -> all / foe / mate (falls with "by", r13)
+
+
 def collect(patterns):
+    FALLS.clear()
     by = collections.defaultdict(collections.Counter)
     for pat in patterns:
         for run in sorted(glob.glob(pat)):
             for log in sorted(glob.glob(os.path.join(run, 'i*', 'pr_*.jsonl')) + glob.glob(os.path.join(run, 'i*', 'pr_*.jsonl.gz'))):
                 for e in events(log):
+                    if e.get('ev') == 'fall' and 'by' in e:
+                        f = FALLS[e.get('section') or '?']
+                        f['all'] += 1
+                        f[e.get('by')] += 1
+                        continue
                     if e.get('ev') != 'eyes_summary' or 'hop_due' not in e:
                         continue
                     c = by[skill_of(e.get('persona'))]
@@ -45,10 +54,20 @@ def collect(patterns):
     return by
 
 
+def falls_text():
+    if not FALLS:
+        return ''
+    out = ['', '', '### Falls after another bot put it down (6 s before; measured)', '',
+           '| section | falls | after a foe | after a teammate |', '|---|---|---|---|']
+    for sec, f in sorted(FALLS.items(), key=lambda kv: -kv[1]['all'])[:10]:
+        out.append('| %s | %d | %d | %d |' % (sec, f['all'], f['foe'], f['mate']))
+    return '\n'.join(out)
+
+
 def text(by):
     out = ['', '## People layer: dives and their gates (measured)', '']
     if not by:
-        return '\n'.join(out + ['- no eyes_summary lines'])
+        return '\n'.join(out + ['- no eyes_summary lines']) + falls_text()
     out += ['| skill | bots | live min | dives a min | due a min | went % | ' + ' | '.join(g[4:] for g in GATES) + ' | social starts a min | shoves a min |',
             '|' + '---|' * (8 + len(GATES))]
     for s in ('novice', 'average', 'good', '?'):
@@ -66,7 +85,7 @@ def text(by):
         allc.update(c)
     busy = sum(allc[b] for b in BUSY) or 1
     out += ['', '- hop_busy by part: ' + ', '.join('%s %.0f%%' % (b[6:], 100.0 * allc[b] / busy) for b in BUSY)]
-    return '\n'.join(out)
+    return '\n'.join(out) + falls_text()
 
 
 def section_text(patterns):

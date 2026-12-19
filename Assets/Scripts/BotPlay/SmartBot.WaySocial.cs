@@ -612,8 +612,16 @@ namespace ChessFight.BotPlay
 
         // Its tackle or throw put that one down: remembered, and now and then it stands over it and goes again as it gets up
         // (the garden's Toy: hunters .7, jokers .55, returners .4, answerers .2, racers .07).
+        // The last pawn this bot put down, and when (its own clock): the runner's fall line names a fall a social act
+        // caused (r13-s30: clock tower rescues came after shoves and throws by the pendulum pit).
+        public SmartBot LandedOn { get; private set; }
+        public double LandedAt { get; private set; } = -1;
+        public double Now => T;
+
         void WsLanded(SmartBot v)
         {
+            LandedOn = v;
+            LandedAt = T;
             WsRelOf(v).Hits.Add(T);
             wsLanded++;
             if (wsToyOn != null || wsAct != WsAct.None || wsBudget < 2f || WsSpent(v) || rng.NextDouble() >= P.Toy) return;

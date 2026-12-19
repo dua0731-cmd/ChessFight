@@ -388,3 +388,8 @@ The first two queued batches check this round.
   minute of live race time 5.9 / 7.8 / 8.2 (novice / average / good); of due dives, the gates were busy 35-36 % (off the
   map 42 %, a leap 39 %, boarding 19 %), in the air or down 21 %, too slow 14-18 %, floor 8-9 %. Social starts 0.85-0.93
   a minute. A robe wait now logs every 15 s what it waits for (`way_robe` wait_none / wait_pick); `r13-s31` reads it.
+- 12-20 ~00:50 KST: sw8 (5 a side, 12 matches): all ended normally, all five pieces used, 70 falls a match. r13-s30
+  (seed 27000): clock tower 0 % clean, through 42 %, 6.6 pendulum-pit falls a bot; King's cabinet 42 % (3 rescues at the
+  scroll bar after missed throws); wardrobe 17 %. The clock tower's rescue lines show shoves and throws by the pit, so
+  `fall` lines now carry `by` (none / foe / mate: another bot put the faller down in the 6 s before, from SmartBot's
+  new LandedOn) and both reports end with "Falls after another bot put it down" per section. `r13-s32` repeats the seed.

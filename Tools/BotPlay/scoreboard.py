@@ -184,6 +184,8 @@ def main(argv):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from why_stuck import section_text  # (the cloud task's view of why bots stood still)
     text += '\n' + section_text(now)
+    from people_gates import section_text as gates_text  # (dives, their gates and falls after a shove)
+    text += '\n' + gates_text(now)
     sys.stdout.reconfigure(encoding='utf-8')
     print(text)
     if md:

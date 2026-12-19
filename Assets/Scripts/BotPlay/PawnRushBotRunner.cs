@@ -1158,7 +1158,13 @@ namespace ChessFight.BotPlay
             var section = round != null ? round.SectionAt(at, out beat) : null;
             // Where it died is often below every beat (a kill volume under the course): then the last place it stood.
             bool here = section != null;
-            log?.Line("fall", RaceClock).S("bot", b.Name).I("team", b.Team).S("cause", cause).I("idx", b.Section)
+            // (put down by another bot in the 6 s before: its name's team and the act - for the report's "falls after a shove")
+            string by = null;
+            if (b.Smart != null)
+                foreach (var o in bots)
+                    if (o != b && o.Smart != null && o.Smart.LandedOn == b.Smart && o.Smart.LandedAt >= 0 && o.Smart.Now - o.Smart.LandedAt < 6.0)
+                    { by = o.Team == b.Team ? "mate" : "foe"; break; }
+            log?.Line("fall", RaceClock).S("bot", b.Name).I("team", b.Team).S("cause", cause).I("idx", b.Section).S("by", by ?? "none")
                 .S("section", here ? section.DisplayName : b.PlaceSection).S("beat", here ? beat : b.PlaceBeat)
                 .S("place", here ? "here" : b.PlaceSection != null ? "last_stood" : "unknown").V("pos", at)
                 .V("from", b.PlaceSection != null ? b.PlaceAt : at).End();
