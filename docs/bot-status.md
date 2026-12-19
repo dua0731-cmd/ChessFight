@@ -670,3 +670,9 @@ The first two queued batches check this round.
   winner race 93 %, safe careful 92 %. Still without a reason 1.8 - 4.3 s a min (winner 4.3). Paybacks 2 in 12 matches (from
   falls; the knock-down trigger came after this build). The way_robe wait line now carries sta (breath) and d (from its
   spot); why_stuck's example lines show in_s, claims, sta, d.
+
+- 2026-12-20 06:25 KST (cloud) - sw15 (Sword types, 3 a side, seed 57000; built before the last push), measured: the types
+  fight apart - hits a min rusher 8.3, counter 6.0, team 5.2, opportunist 4.9, kiter 4.5, showoff 4.2, survivor 3.5; knocked
+  down a min showoff 7.1, rusher 6.0 ... survivor 3.3; falls a min survivor 1.48 ... opportunist 2.22; own moves a min:
+  counter holds 6.6, kiter kites 4.5, opportunist waits 9.3, team regroups 3.7, survivor avoids 10.8. Cuts a min 8 - 12.5 (no
+  moves: 13.6). Every match ended normally, 6 / 6. sw16 (levels one a side, with types) next.
