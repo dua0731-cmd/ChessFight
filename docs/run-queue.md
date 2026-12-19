@@ -43,3 +43,4 @@ section 7.
 - r13-s34 | sweep | --keys Mid_2-2_RoyalClockTower --seed 27000 | clock tower: the reports now list, for the worst beats, the faller's last way line in the 3 s before each fall; copy "Falls: the faller's last way line" and "Why bots stood still" whole
 - r14-s35 | sweep | --keys Mid_2-2_RoyalClockTower --seed 27000 | round 14: the pendulum's lens marked against the whole body (TowerPendulumDanger); against r13-s34, same seed: 25 % clean, 61 pit falls, 30 right after a way_hit; copy "Falls: the faller's last way line" and "Why bots stood still" whole
 - r14-s36 | sweep | --keys Mid_2-2_RoyalClockTower --seed 29000 | round 14 clock tower, a second seed; copy the same sections whole
+- r14-mr22 | match | --batches 2 --seed 49000 | round 14 whole matches (kitchen pans, clock tower pendulum); copy "Why bots stood still", "People layer" and its falls sections whole
