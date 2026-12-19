@@ -31,28 +31,40 @@ def skill_of(persona):
 FALLS = collections.defaultdict(collections.Counter)   # section -> all / foe / mate (falls with "by", r13)
 BEFORE = collections.defaultdict(collections.Counter)  # section / beat -> the faller's last way line in the 3 s before
 HUMAN = collections.defaultdict(collections.Counter)   # skill -> the human touch's counts (PawnRushBotRunner.Human.cs)
+STYLE = collections.defaultdict(collections.Counter)   # style -> walk shape, time near a foe, social acts (r17)
+HFIELDS = ('steps', 'looks', 'hops', 'flees', 'still_s', 'live_s', 'path_m', 'turn_deg', 'spd_n', 'spd_sum', 'spd_sq', 'near_s')
 
 
 def collect(patterns):
     FALLS.clear()
     BEFORE.clear()
     HUMAN.clear()
+    STYLE.clear()
     by = collections.defaultdict(collections.Counter)
     for pat in patterns:
         for run in sorted(glob.glob(pat)):
             for log in sorted(glob.glob(os.path.join(run, 'i*', 'pr_*.jsonl')) + glob.glob(os.path.join(run, 'i*', 'pr_*.jsonl.gz'))):
                 last = {}
+                acts = collections.defaultdict(collections.Counter)   # bot -> its social acts this match
                 for e in events(log):
                     k = e.get('ev') or ''
                     if k.startswith('way_') and e.get('bot') is not None and isinstance(e.get('t'), (int, float)):
                         last[e['bot']] = (e['t'], k + ('.' + str(e.get('why')) if isinstance(e.get('why'), str) and e.get('why') else ''))
+                    if k == 'way_social':
+                        acts[e.get('bot')][str(e.get('act'))] += 1
                     if k == 'human':
                         h = HUMAN[e.get('skill') or '?']
+                        st = STYLE[e.get('style') or '?']
                         h['bots'] += 1
-                        for f in ('steps', 'looks', 'hops', 'flees', 'still_s', 'live_s'):
+                        st['bots'] += 1
+                        for f in HFIELDS:
                             if isinstance(e.get(f), (int, float)):
                                 h[f] += e[f]
+                                st[f] += e[f]
+                        st.update(acts.pop(e.get('bot'), collections.Counter()))
                         continue
+                    if k == 'match_end':
+                        acts.clear()
                     if k == 'fall':
                         lw = last.get(e.get('bot'))
                         t = e.get('t')
@@ -87,6 +99,21 @@ def human_text():
         m = h['live_s'] / 60.0
         out.append('| %s | %d | %.1f | %.1f | %.1f | %.1f | %.2f |' % (sk, h['bots'], h['still_s'] / m, h['steps'] / m, h['looks'] / m,
                                                                h['hops'] / m, h['flees'] / m))
+    if any(st['path_m'] for st in STYLE.values()):
+        out += ['', 'By style. Turn = degrees turned for every 10 m walked on open floor (a ruler line is 0); pace spread = the spread of '
+                'walking speed against its mean; near a foe = seconds a minute within 2.5 m of an opponent; social acts a minute by kind.', '',
+                '| style | bots | turn / 10 m | pace spread | near a foe s/min | flights /min | hunts | shoves | toys | revenge | grudge/feud | rescues |',
+                '|---|---|---|---|---|---|---|---|---|---|---|---|']
+        for sty, st in sorted(STYLE.items()):
+            if st['live_s'] <= 0:
+                continue
+            m = st['live_s'] / 60.0
+            mean = st['spd_sum'] / st['spd_n'] if st['spd_n'] else 0.0
+            var = st['spd_sq'] / st['spd_n'] - mean * mean if st['spd_n'] else 0.0
+            spread = (max(var, 0.0) ** .5) / mean if mean else 0.0
+            out.append('| %s | %d | %.0f | %.2f | %.1f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f |' % (
+                sty, st['bots'], 10.0 * st['turn_deg'] / st['path_m'] if st['path_m'] else 0.0, spread, st['near_s'] / m, st['flees'] / m,
+                st['hunt'] / m, st['shove'] / m, st['toy'] / m, st['revenge'] / m, (st['grudge'] + st['feud']) / m, st['rescue'] / m))
     return '\n'.join(out)
 
 

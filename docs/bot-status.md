@@ -490,3 +490,8 @@ The first two queued batches check this round.
   - Sword Fight round 4 (`SwordBrain.Moves`, `-botSwordNoMoves`): backs off from two or more opponents within 4 m
     (fewer friends) for about a second, keeps away when hurt past 60, and non-aggressive bots circle at 1.8-3.2 m.
   - A/B pairs queued: r16-s40 / s41 (four non-draft sections), sw9 / sw10.
+
+- 2026-12-20 03:20 KST (cloud) - Round 17 measures only (no behaviour change): the `human` line now also gives the bot's style,
+  metres walked on open floor, degrees turned, pace spread and seconds within 2.5 m of a foe; people_gates.py adds a table by
+  style: turn a 10 m (a ruler line is 0), pace spread, near a foe s/min, flights, and social acts a minute (hunts, shoves, toys,
+  revenge, grudge/feud, rescues). These are JY's measures for "mechanical" and "malice"; batches still queued pick them up.

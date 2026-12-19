@@ -30,6 +30,9 @@ namespace ChessFight.BotPlay
             public Vector3 ActMove, ActAim, FleeMove;
             public bool ActJump;
             public int Steps, Looks, Hops, Flees;
+            // JY's measures of a mechanical walk (open floor, moving): metres walked, degrees turned, pace spread, seconds near a foe
+            public float PathM, TurnDeg, SpdN, SpdSum, SpdSq, NearS;
+            public Vector3 LastHead;
             public System.Random R;
         }
 
@@ -183,12 +186,39 @@ namespace ChessFight.BotPlay
             if (wp == null || wp.RopeQueued || wp.HandQueued || wp.OnDeck != null || MiniGameAt(b.Section)) return;
             if (b.Pawn.State != PawnState.Active || !b.Pawn.Grounded) return;
             if (new Vector3(input.move.x, 0f, input.move.z).magnitude < .05f && !input.jump && b.Pawn.Hips.linearVelocity.magnitude < .3f) t.StillS += dt;
+            // the walk's shape, on open floor only (no deck, leap, rope or run-up: those are meant to be exact)
+            Vector3 v = b.Pawn.Hips.linearVelocity;
+            v.y = 0f;
+            float sp = v.magnitude;
+            if (!wp.Busy && sp > .8f)
+            {
+                Vector3 head = v / sp;
+                if (t.LastHead.sqrMagnitude > .5f) t.TurnDeg += Mathf.Min(Vector3.Angle(t.LastHead, head), 30f);
+                t.LastHead = head;
+                t.PathM += sp * dt;
+                t.SpdN += dt;
+                t.SpdSum += sp * dt;
+                t.SpdSq += sp * sp * dt;
+            }
+            else t.LastHead = Vector3.zero;
+            // time near a foe (within 2.5 m, both up): where malice and flight happen
+            var me = b.Pawn.Hips.position;
+            foreach (var o in bots)
+            {
+                if (o == b || o.Team == b.Team || o.Pawn == null || o.Pawn.Hips == null || o.Pawn.State != PawnState.Active) continue;
+                Vector3 rel = o.Pawn.Hips.position - me;
+                rel.y = 0f;
+                if (rel.sqrMagnitude < 6.25f) { t.NearS += dt; break; }
+            }
         }
 
         void HumanSummary(float clock)
         {
             foreach (var kv in touches)
                 log?.Line("human", clock).S("bot", kv.Key.Name).S("skill", kv.Key.Smart != null && kv.Key.Smart.P != null ? kv.Key.Smart.P.Skill : "?")
+                    .S("style", kv.Key.Smart != null && kv.Key.Smart.P != null ? kv.Key.Smart.P.Style : "?")
+                    .F("path_m", kv.Value.PathM, "0").F("turn_deg", kv.Value.TurnDeg, "0").F("spd_n", kv.Value.SpdN, "0.0")
+                    .F("spd_sum", kv.Value.SpdSum, "0.0").F("spd_sq", kv.Value.SpdSq, "0.0").F("near_s", kv.Value.NearS, "0")
                     .I("steps", kv.Value.Steps).I("looks", kv.Value.Looks).I("hops", kv.Value.Hops).I("flees", kv.Value.Flees)
                     .F("still_s", kv.Value.StillS, "0").F("live_s", kv.Value.LiveS, "0").End();
             touches.Clear();
