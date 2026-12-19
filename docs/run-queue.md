@@ -62,3 +62,5 @@ section 7.
 - r15-s47 | sweep | --keys Late_3-4_RoyalWardrobe --seed 28000 --extra=-botRobeOne | rerun of r15-s38: one rider a pass, for the A/B; copy "Why bots stood still" whole
 - r18-s48 | sweep | --keys Mid_2-4_GrandBanquetHall --seed 33000 | rerun of r18-s42 (did not compile): round 18, back onto the way; count way_back and the no_progress rescues at (12, 5); copy "Why bots stood still" whole
 - r18-s49 | sweep | --keys Mid_2-4_GrandBanquetHall --seed 33000 --extra=-botWayNoBack | rerun of r18-s43: -botWayNoBack, for the A/B; copy "Why bots stood still" whole
+- sw13 | sword | --seed 57000 --instances 6 --matches 2 | Sword Fight round 5: backing off and circling with cool-downs (sw11 halved the cuts), a victim (a hurt or downed foe near: aggressive and chargers pick on it); against sw11 (round 4) and sw12 (no moves); copy sword_report whole
+- sw14 | sword | --seed 57000 --instances 6 --matches 2 --extra=-botSwordNoCool -botSwordNoMalice | round 5 off (= round 4), the same seed as sw11, to see how far a run moves on its own; copy sword_report whole

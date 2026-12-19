@@ -110,6 +110,8 @@ namespace ChessFight.BotPlay
             inner.Step(game, looked);
             if (!live || Me == null || !Me.Alive || Me.Pawn == null) { foeWasCutting = false; return; }
             Nudge();
+            moveCool -= looked;
+            Malice(game, looked);   // (round 5: a victim)
             var target = FTarget != null ? FTarget.GetValue(inner) as SwordFightPawn : null;
             if (target == null || target.Pawn == null || !target.Alive) { foeWasCutting = false; return; }
             var me = Me.Pawn;
@@ -148,7 +150,7 @@ namespace ChessFight.BotPlay
 
         bool Moves(SwordFightGame game, SwordFightPawn target, Vector3 way, float dist, bool busy)
         {
-            if (NoMoves || busy || Me.Charging) return false;
+            if (NoMoves || busy || Me.Charging || moveCool > 0f) return false;
             var hips = Me.Pawn.Hips.position;
             int foes = 0, friends = 0;
             Vector3 away = Vector3.zero;
@@ -166,22 +168,73 @@ namespace ChessFight.BotPlay
             if ((crowd || hurt) && away.sqrMagnitude > .01f || (hurt && way.sqrMagnitude > .01f))
             {
                 Vector3 dir = crowd && away.sqrMagnitude > .01f ? away.normalized : -way;
-                if (Go(game, dir, way, .8f + Range(0f, .5f), true)) { Retreats++; return true; }
+                if (Go(game, dir, way, .8f + Range(0f, .5f), true, NoCool ? .6f : 1.1f)) { Retreats++; if (!NoCool) moveCool = Range(2.5f, 4f); return true; }
             }
             if (Persona.Style != "aggressive" && dist > CircleFrom && dist < CircleTo && target.Protection <= 0f && Chance(.3f))
             {
                 Vector3 side = Vector3.Cross(Vector3.up, way) * (Chance(.5f) ? 1f : -1f);
-                if (Go(game, (side + way * .25f).normalized, way, .4f + Range(0f, .4f), false)) { Circles++; return true; }
+                if (Go(game, (side + way * .25f).normalized, way, .4f + Range(0f, .4f), false)) { Circles++; if (!NoCool) moveCool = Range(1.2f, 2.5f); return true; }
             }
             return false;
         }
 
+        // Round 5 (sw11: round 4 halved the cuts - backing off 3.6 - 6.4 times a minute, a look every 0.25 s asking again - and
+        // careful bots fell more, backing toward the rim): after backing off it waits 2.5 - 4 s before the next, after a circle
+        // 1.2 - 2.5 s, and backs off only where the floor goes on 1.8 m with 1.1 m to the edge. -botSwordNoCool: as round 4.
+        static readonly bool NoCool = System.Array.IndexOf(BotPlayConfig.Args, "-botSwordNoCool") >= 0;
+        float moveCool;
+
+        // Malice (JY 12-20: "사람처럼 악의적으로 상대를 괴롭히려"): a person picks on whoever is hurt or down near them. A foe within
+        // 7 m that is down (ragdolled) or past half its hurt meter becomes the target for 3 - 5 s - often for an aggressive bot or
+        // a charger, now and then for a plain one, seldom for a careful one - kept over the dummy brain's own pick at every look.
+        // Logged as hunts (a victim picked) and hovers (looks spent within 2 m of a downed target). -botSwordNoMalice: off.
+        static readonly bool NoMalice = System.Array.IndexOf(BotPlayConfig.Args, "-botSwordNoMalice") >= 0;
+        SwordFightPawn focus;
+        float focusLeft;
+        public int Hunts, Hovers;
+
+        void Malice(SwordFightGame game, float looked)
+        {
+            if (NoMalice || FTarget == null || Me.Pawn == null) return;
+            focusLeft -= looked;
+            if (focus != null && (focusLeft <= 0f || !focus.Alive || focus.Pawn == null)) focus = null;
+            var hips = Me.Pawn.Hips.position;
+            if (focus == null)
+            {
+                float want = Persona.Style == "aggressive" ? .5f : Persona.Style == "charger" ? .35f : Persona.Style == "plain" ? .15f : .05f;
+                SwordFightPawn best = null;
+                float bestScore = 0f;
+                foreach (var f in game.Fighters.Values)
+                {
+                    if (f == null || f == Me || !f.Alive || f.Pawn == null || f.Pawn.Hips == null || f.Pawn.Team == Me.Pawn.Team) continue;
+                    Vector3 rel = f.Pawn.Hips.position - hips;
+                    rel.y = 0f;
+                    float d = rel.magnitude;
+                    bool down = f.Pawn.State != PawnState.Active;
+                    if (d > 7f || (!down && f.Hurt < 50f)) continue;
+                    float score = (down ? 100f : f.Hurt) - d * 6f;
+                    if (score > bestScore) { bestScore = score; best = f; }
+                }
+                if (best == null || !Chance(want * Mathf.Min(1f, looked * 4f))) return;
+                focus = best;
+                focusLeft = Range(3f, 5f);
+                Hunts++;
+            }
+            FTarget.SetValue(inner, focus);
+            if (focus.Pawn.State != PawnState.Active)
+            {
+                Vector3 rel = focus.Pawn.Hips.position - hips;
+                rel.y = 0f;
+                if (rel.magnitude < 2f) Hovers++;
+            }
+        }
+
         // A move held for `time` (the inner brain rests meanwhile), if the floor goes on that way.
-        bool Go(SwordFightGame game, Vector3 dir, Vector3 face, float time, bool sprint)
+        bool Go(SwordFightGame game, Vector3 dir, Vector3 face, float time, bool sprint, float edgeKeep = .6f)
         {
             var floor = SwordFightEdgeFloor.Current;
-            var p = Me.Pawn.Hips.position + dir * 1.3f;
-            if (floor != null && (!floor.OnFloor(p) || (floor.Nearest(p, out var hit) && hit.distance < .6f))) return false;
+            var p = Me.Pawn.Hips.position + dir * (sprint ? 1.8f : 1.3f);
+            if (floor != null && (!floor.OnFloor(p) || (floor.Nearest(p, out var hit) && hit.distance < edgeKeep))) return false;
             dodgeLeft = time;
             Me.SetInput(new PawnInput { move = dir, aim = face, ability2 = game.ClassicControls, sprint = sprint });
             return true;

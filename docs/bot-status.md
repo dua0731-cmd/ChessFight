@@ -514,3 +514,12 @@ The first two queued batches check this round.
   Assets/Scripts/BotPlay with Roslyn against the Unity 2021 references before each push (all runtime assemblies in one, with
   stubs for the few Unity 6 UI calls; errors in BotPlay files only). Requeued as sw11/sw12, r16-s44/s45, r15-s46/s47; r15-s39
   is dropped (its banquet and grand stair are in r16-s44, the banquet's no-way stand in r18-s42/s43).
+
+- 2026-12-20 05:00 KST (cloud) - sw11 (Sword round 4) against sw12 (no moves), 12 matches each, 3 a side, seed 57000, measured:
+  round 4 halved the fighting (cuts a min 8.5 - 9.2 against 13.1 - 14.6; knocked down a min 3.4 - 4.5 against 8.4 - 8.5) and
+  careful bots fell more (2.39 against 1.84 a min) - backing off 3.7 - 6.4 times a minute, asked again at every look. It did
+  open the levels and styles up: knocked down a min novice 4.52 / good 3.38 (none: 8.47 / 8.47), hits a cut .38 / .49;
+  aggressive never backs or circles, careful backs off 6.4 a min. Round 5 (SwordBrain.cs): cool-downs (2.5 - 4 s after
+  backing off, 1.2 - 2.5 s after a circle; -botSwordNoCool), backing off only with 1.1 m of floor to the edge 1.8 m on,
+  and malice - a hurt (over 50) or downed foe within 7 m becomes the target for 3 - 5 s, often for aggressive and chargers
+  (-botSwordNoMalice); bot_summary adds hunts and hovers. Queued sw13 / sw14.
