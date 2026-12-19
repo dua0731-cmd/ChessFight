@@ -159,7 +159,7 @@ def pyramid_rect(m, rng, x0, x1, y0, y1, z0, apex, sw=.6, exposure=.42):
         gb.faces.new((vs[i], vs[(i + 1) % 4], ap))
     gb.faces.new(list(reversed(vs)))
     bmesh.ops.recalc_face_normals(gb, faces=gb.faces)
-    w.add_bm(m, gb, w.SLATE)
+    w.add_bm(m, gb, w.INK)   # (12-19) the body under the slates: dark between them, not their light texture
     for (h0, h1, r) in ((-.9, -.35, .62), (-.35, -.1, .5), (-.1, .08, .36)):
         b, uvl = w._box_bm(cx - r, cx + r, cy - r, cy + r, apex + h0, apex + h1, w.GOLD)
         w._finish(b, .06, 2, None, 0, 0)

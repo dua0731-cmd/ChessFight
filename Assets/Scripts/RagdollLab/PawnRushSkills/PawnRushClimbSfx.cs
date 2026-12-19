@@ -28,12 +28,14 @@ namespace ChessFight.RagdollLab
         const float FadeIn = 12f, FadeOut = 8f;   // 1/s
         const float Falling = -5f, MaxSeconds = 40f;
         const int MaxVoices = 8;
+        const float HeldReach = 1f;   // m from the hips to a marked wall
 
         sealed class Climb
         {
             public AudioSource voice;
             public Vector3 last;
             public float speed, level, since;
+            public float volume = Volume;   // 12-19: a marked wall's own loop at its own volume
             public bool ending, seen;
         }
 
@@ -73,11 +75,16 @@ namespace ChessFight.RagdollLab
                 if (climbs.TryGetValue(e.by, out var going)) { going.ending = false; going.since = 0f; return; }
                 var voice = Voice();
                 if (voice == null) return;
+                // 12-19 (R1083): a wall marked with its own climbing loop (Gameplay.CourseSurfaceSound - the portrait
+                // gallery's ladders and wire racks) plays that loop instead of the taps on stone.
+                var wall = ChessFight.Gameplay.CourseSurfaceSound.Held(e.at, HeldReach);
+                var own = wall != null ? Own(wall.climb) : null;
+                voice.clip = own != null ? own : clip;
                 voice.pitch = Random.Range(.96f, 1.04f);
-                voice.timeSamples = Random.Range(0, clip.samples);   // two climbers do not tap in step
+                voice.timeSamples = Random.Range(0, voice.clip.samples);   // two climbers do not tap in step
                 voice.volume = 0f;
                 voice.Play();
-                climbs[e.by] = new Climb { voice = voice, last = e.at };
+                climbs[e.by] = new Climb { voice = voice, last = e.at, volume = own != null ? wall.climbGain : Volume };
             }
             else if (climbs.TryGetValue(e.by, out var c)) c.ending = true;
         }
@@ -116,7 +123,7 @@ namespace ChessFight.RagdollLab
                     var vp = cam.WorldToViewportPoint(at);
                     c.voice.panStereo = vp.z <= 0f ? 0f : Mathf.Clamp(vp.x * 2f - 1f, -1f, 1f) * .4f;
                 }
-                c.voice.volume = Mathf.Clamp01(Volume * c.level * near * ChessFight.Game.GameSettings.Effects
+                c.voice.volume = Mathf.Clamp01(c.volume * c.level * near * ChessFight.Game.GameSettings.Effects
                                                * ChessFight.Gameplay.CourseSoundPlace.Gain(at));
             }
             foreach (var pawn in done)
@@ -124,6 +131,15 @@ namespace ChessFight.RagdollLab
                 Release(climbs[pawn]);
                 climbs.Remove(pawn);
             }
+        }
+
+        readonly Dictionary<string, AudioClip> owns = new Dictionary<string, AudioClip>();
+
+        AudioClip Own(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            if (!owns.TryGetValue(path, out var c)) owns[path] = c = Resources.Load<AudioClip>(path);
+            return c;
         }
 
         AudioSource Voice()

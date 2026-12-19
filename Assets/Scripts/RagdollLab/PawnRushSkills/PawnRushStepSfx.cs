@@ -76,6 +76,41 @@ namespace ChessFight.RagdollLab
         readonly List<AudioClip> chocoStep = new List<AudioClip>();
         const float ChocoGain = .35f;
         bool chocoUnder;
+        // R1072 12-19 (the user, the knight stables' training ring: "광장 쪽 이 재질을 걸을 때 나는 사운드추가 해"): on a
+        // SandFloor the steps are a soft sand scuff, SandWalk* / SandRun* (ArtSource/PawnRush/Sfx/bake_sand.py, takes from
+        // the ElevenLabs flow of the stables' sounds; walk scuffs -17 dB, run -15 dB at 50 ms): x0.35 sets them about the dry
+        // steps (-26 / -24 dB). A pawn coming down on the sand after LandStrawAfter s off its feet lands with a dull sand
+        // thump, SandLand* (12-19, the user: "남은 사운드"; -14 dB, x0.5 about the straw's), louder the longer it fell.
+        readonly List<AudioClip> sandWalk = new List<AudioClip>(), sandRun = new List<AudioClip>(), sandLand = new List<AudioClip>();
+        const float SandGain = .35f, SandLandGain = .5f;
+        bool sandUnder;
+        // R1072 12-19 (the user, the knight stables: "건초 바닥 소리가 없어 내가 이런 디테일 한 부분들 찾아서 넣으라고 했잖아"): on a
+        // StrawFloor the steps are a soft rustle of straw, StrawWalk* / StrawRun* (ArtSource/PawnRush/Sfx/bake_straw.py, the
+        // same cut as the sand; walk -14 dB, run -17 dB at 50 ms: set about the dry steps, -27 / -25 dB), and a pawn coming
+        // down on it after LandStrawAfter s off its feet (a jump, a fall, a throw) lands with a muffled straw thump,
+        // StrawLand* (-12 dB: at most -20 dB), louder the longer it fell.
+        readonly List<AudioClip> strawWalk = new List<AudioClip>(), strawRun = new List<AudioClip>(), strawLand = new List<AudioClip>();
+        const float StrawWalkGain = .23f, StrawRunGain = .39f, StrawLandGain = .4f, LandStrawAfter = .35f;
+        bool strawUnder, strawLanding;
+        // Hay bales (StrawFloor.hay, the stables' bale stair, hay landing and stall heaps; 12-19): HayWalk* / HayRun* /
+        // HayLand* (ArtSource/PawnRush/Sfx/bake_hay.py, matched as the straw's). Their clips come out quieter than the
+        // straw's (walk -14.6 / run -18.9 / land -17.7 dB against -14.1 / -16.8 / -12.2): the gains bring the steps level
+        // with the straw's and the landing 2 dB under it (a softer whump into packed hay).
+        const float HayWalkGain = .24f, HayRunGain = .49f, HayLandGain = .6f;
+        readonly List<AudioClip> hayWalk = new List<AudioClip>(), hayRun = new List<AudioClip>(), hayLand = new List<AudioClip>();
+        bool hayUnder;
+        // R1072 12-19 (the user, the knight stables: "남은 사운드"): on a SaddleFloor (a horse's back and saddle) the steps are a
+        // dull padded thud on leather, SaddleWalk* (ArtSource/PawnRush/Sfx/bake_saddle.py; -20 dB at 50 ms), walking or
+        // running: x0.5 sets them about the dry steps.
+        readonly List<AudioClip> saddleWalk = new List<AudioClip>();
+        const float SaddleGain = .5f;
+        bool saddleUnder;
+        // R1097 12-20 (the royal kitchen's drums): a floor that names its own steps (Gameplay.CourseSurfaceSound.step - the
+        // map's own files, loaded by name once) has them, walking or running, over any mark. Seen by OnFeet, read by the
+        // Step that follows it for the same pawn.
+        readonly Dictionary<string, List<AudioClip>> surfaceSteps = new Dictionary<string, List<AudioClip>>();
+        List<AudioClip> surfaceStep;
+        float surfaceGain;
         readonly Dictionary<RagdollPawn, Feet> feet = new Dictionary<RagdollPawn, Feet>();
         readonly List<RagdollPawn> pawns = new List<RagdollPawn>();
         readonly RaycastHit[] hits = new RaycastHit[8];
@@ -99,8 +134,19 @@ namespace ChessFight.RagdollLab
                 else if (clip.name.StartsWith("WoodWalk")) woodWalk.Add(clip);
                 else if (clip.name.StartsWith("WoodRun")) woodRun.Add(clip);
                 else if (clip.name.StartsWith("ChocoStep")) chocoStep.Add(clip);
+                else if (clip.name.StartsWith("SandWalk")) sandWalk.Add(clip);
+                else if (clip.name.StartsWith("SandRun")) sandRun.Add(clip);
+                else if (clip.name.StartsWith("SandLand")) sandLand.Add(clip);
+                else if (clip.name.StartsWith("StrawWalk")) strawWalk.Add(clip);
+                else if (clip.name.StartsWith("StrawRun")) strawRun.Add(clip);
+                else if (clip.name.StartsWith("StrawLand")) strawLand.Add(clip);
+                else if (clip.name.StartsWith("HayWalk")) hayWalk.Add(clip);
+                else if (clip.name.StartsWith("HayRun")) hayRun.Add(clip);
+                else if (clip.name.StartsWith("HayLand")) hayLand.Add(clip);
+                else if (clip.name.StartsWith("SaddleWalk")) saddleWalk.Add(clip);
             }
-            foreach (var list in new[] { walk, run, wadeWalk, wadeRun, glassWalk, glassRun, woodWalk, woodRun, chocoStep })
+            foreach (var list in new[] { walk, run, wadeWalk, wadeRun, glassWalk, glassRun, woodWalk, woodRun, chocoStep, sandWalk, sandRun,
+                                         sandLand, strawWalk, strawRun, strawLand, hayWalk, hayRun, hayLand, saddleWalk })
                 list.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
             var holder = new GameObject("Pawn Rush footsteps").transform;
             holder.SetParent(transform, false);
@@ -154,7 +200,24 @@ namespace ChessFight.RagdollLab
                 float speed = new Vector2(over.x, over.z).magnitude;
                 bool sprint = pawn.NetworkPuppet ? speed > RunFrom : pawn.Sprinting || speed > RunFrom;
                 bool landed = f.offFor >= LandGlassAfter;
+                float off = f.offFor;
                 f.offFor = 0f;
+                if (off >= LandStrawAfter && strawUnder && strawLanding && strawLand.Count > 0)
+                {
+                    // A landing in straw: the thump now, the next step on the legs' own count.
+                    float fell = Mathf.InverseLerp(LandStrawAfter, 1.2f, off);
+                    bool hay = hayUnder && hayLand.Count > 0;
+                    Step(f, sprint, false, false, false, hips, 2.5f, cam, (hay ? HayLandGain : StrawLandGain) * Mathf.Lerp(.6f, 1f, fell),
+                         hay ? hayLand : strawLand);
+                    continue;
+                }
+                if (off >= LandStrawAfter && sandUnder && sandLand.Count > 0)
+                {
+                    // A landing in the sand: the same.
+                    float fell = Mathf.InverseLerp(LandStrawAfter, 1.2f, off);
+                    Step(f, sprint, false, false, false, hips, 2.5f, cam, SandLandGain * Mathf.Lerp(.6f, 1f, fell), sandLand);
+                    continue;
+                }
                 if (landed && glass && glassWalk.Count + glassRun.Count > 0)
                 {
                     // A landing on glass: one tap now, the next on the legs' own count.
@@ -177,8 +240,23 @@ namespace ChessFight.RagdollLab
                     if (f.phase < 1f) continue;
                     f.phase = Mathf.Repeat(f.phase, 1f);
                 }
-                Step(f, sprint, wet, glass, wood, hips, speed, cam, 0f);
+                if (surfaceStep != null && surfaceStep.Count > 0) Step(f, sprint, false, false, false, hips, speed, cam, surfaceGain, surfaceStep);
+                else Step(f, sprint, wet, glass, wood, hips, speed, cam, 0f);
             }
+        }
+
+        List<AudioClip> StepsOf(ChessFight.Gameplay.CourseSurfaceSound mark)
+        {
+            string key = mark.step + "#" + mark.stepTakes;
+            if (surfaceSteps.TryGetValue(key, out var list)) return list;
+            list = new List<AudioClip>();
+            for (int i = 0; i < Mathf.Max(1, mark.stepTakes); i++)
+            {
+                var clip = Resources.Load<AudioClip>(mark.step + i);
+                if (clip != null) list.Add(clip);
+            }
+            surfaceSteps[key] = list;
+            return list;
         }
 
         /// <summary>R657: a puppet's footfalls a second from its speed, by the legs' own rule (RagdollPawn.Pose and
@@ -202,6 +280,12 @@ namespace ChessFight.RagdollLab
             glass = false;
             wood = false;
             chocoUnder = false;
+            surfaceStep = null;
+            sandUnder = false;
+            strawUnder = false;
+            strawLanding = false;
+            hayUnder = false;
+            saddleUnder = false;
             if (!pawn.NetworkPuppet)
             {
                 if (!pawn.Grounded || pawn.State != PawnState.Active || pawn.Diving || pawn.Climbing || pawn.Floating || pawn.OnRope)
@@ -225,18 +309,34 @@ namespace ChessFight.RagdollLab
                 glass = h.collider.GetComponent<ChessFight.Gameplay.GlassFloor>() != null;
                 wood = h.collider.GetComponent<ChessFight.Gameplay.WoodFloor>() != null;
                 chocoUnder = h.collider.GetComponent<ChessFight.Gameplay.ChocolateFloor>() != null;
+                var sandMark = h.collider.GetComponent<ChessFight.Gameplay.SandFloor>();
+                sandUnder = sandMark != null && sandMark.Covers(h.point);
+                var strawMark = h.collider.GetComponent<ChessFight.Gameplay.StrawFloor>();
+                strawUnder = strawMark != null;
+                strawLanding = strawMark != null && strawMark.landing;
+                hayUnder = strawMark != null && strawMark.hay;
+                saddleUnder = h.collider.GetComponent<ChessFight.Gameplay.SaddleFloor>() != null;
+                var surfaceMark = h.collider.GetComponent<ChessFight.Gameplay.CourseSurfaceSound>();
+                surfaceStep = surfaceMark != null && !string.IsNullOrEmpty(surfaceMark.step) ? StepsOf(surfaceMark) : null;
+                surfaceGain = surfaceMark != null ? surfaceMark.stepGain : 1f;
             }
             if (!pawn.NetworkPuppet) return true;
             // Upright: the hips stand about standHeight over the floor (lying down they are much lower).
             return found && best - .05f > pawn.standHeight * .6f;
         }
 
-        // levelOver: the level to use instead of the set's own (0 = the set's).
-        void Step(Feet f, bool sprint, bool wet, bool glass, bool wood, Vector3 at, float speed, Camera cam, float levelOver)
+        // levelOver: the level to use instead of the set's own (0 = the set's); setOver: the clips to use instead.
+        void Step(Feet f, bool sprint, bool wet, bool glass, bool wood, Vector3 at, float speed, Camera cam, float levelOver,
+                  List<AudioClip> setOver = null)
         {
             List<AudioClip> set;
             float level, wobble = .5f;
-            if (glass && (glassWalk.Count > 0 || glassRun.Count > 0))
+            if (setOver != null && setOver.Count > 0)
+            {
+                set = setOver;
+                level = levelOver;
+            }
+            else if (glass && (glassWalk.Count > 0 || glassRun.Count > 0))
             {
                 set = sprint && glassRun.Count > 0 ? glassRun : glassWalk.Count > 0 ? glassWalk : glassRun;
                 level = GlassGain;
@@ -252,6 +352,26 @@ namespace ChessFight.RagdollLab
                 set = sprint && woodRun.Count > 0 ? woodRun : woodWalk.Count > 0 ? woodWalk : woodRun;
                 level = WoodGain;
                 wobble = WoodWobble;
+            }
+            else if (saddleUnder && saddleWalk.Count > 0)
+            {
+                set = saddleWalk;
+                level = SaddleGain;
+            }
+            else if (strawUnder && hayUnder && (hayWalk.Count > 0 || hayRun.Count > 0))
+            {
+                set = sprint && hayRun.Count > 0 ? hayRun : hayWalk.Count > 0 ? hayWalk : hayRun;
+                level = set == hayRun ? HayRunGain : HayWalkGain;
+            }
+            else if (strawUnder && (strawWalk.Count > 0 || strawRun.Count > 0))
+            {
+                set = sprint && strawRun.Count > 0 ? strawRun : strawWalk.Count > 0 ? strawWalk : strawRun;
+                level = set == strawRun ? StrawRunGain : StrawWalkGain;
+            }
+            else if (sandUnder && (sandWalk.Count > 0 || sandRun.Count > 0))
+            {
+                set = sprint && sandRun.Count > 0 ? sandRun : sandWalk.Count > 0 ? sandWalk : sandRun;
+                level = SandGain;
             }
             else if (wet && (wadeWalk.Count > 0 || wadeRun.Count > 0))
             {

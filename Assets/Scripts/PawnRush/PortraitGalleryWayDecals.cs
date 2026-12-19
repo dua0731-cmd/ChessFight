@@ -19,10 +19,11 @@ namespace ChessFight.PawnRush
     // instead of floating flat above it. The builder's gold bar arrows ("PG arrow", PortraitGalleryBuilder.TheWay: a
     // ">" of two bars every 4 m of each stretch) stop drawing (renderers only); each straight row of them becomes a run
     // the chevrons flow along, and the servants' stair (no arrows on it) gets its own run up the steps.
-    // Few decals (one every 2 m of the way), each culled past DrawDistance; pictures only, from Time.
+    // Few decals (one every 5 m of the way - 2 m until the user 12-19: "갈매기표도 5 m로"), each culled past
+    // DrawDistance; pictures only, from Time.
     public sealed class PortraitGalleryWayDecals : MonoBehaviour
     {
-        const float Spacing = 2f, Speed = .9f, Size = .8f, Ends = .6f, DrawDistance = 28f;   // m, m/s, m, m, m
+        const float Spacing = 5f, Speed = .9f, Size = .8f, Ends = .6f, DrawDistance = 28f;   // m, m/s, m, m, m
         public static bool Enabled = true;   // off: the builder's bar arrows stay (a switch for before / after pictures)
         static readonly Color Gold = new Color(1f, .62f, .12f);
 

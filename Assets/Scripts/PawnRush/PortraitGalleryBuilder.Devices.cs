@@ -235,8 +235,12 @@ namespace ChessFight.PawnRush
             {
                 // A missing board leaves a gap of one slot (1.5 m, the running jump's). Its top 5 mm under the beam's
                 // level, so the end boards do not flicker with the doorsteps they lie on.
-                var board = YardKit.Box(beam, "PG beam board " + (j + 1), V(0f, -.065f, BeamBoards.SlotZ(j)), V(BoardWide, .12f, l - .01f), Wood, YardKit.Solid.NoClimb);
+                var board = YardKit.Box(beam, "PG beam board " + (j + 1), V(0f, T.BoardY, BeamBoards.SlotZ(j)), V(BoardWide, .12f, l - .01f), Wood, YardKit.Solid.NoClimb);
                 board.AddComponent<CourseFloor>();
+                // 12-19: a body that jolts and rises with its picture (BeamBoard), told its slot before it wakes
+                board.SetActive(false);
+                board.AddComponent<BeamBoard>().Configure(j);
+                board.SetActive(true);
                 colliders[j] = board.GetComponent<Collider>();
                 pictures[j] = board.GetComponent<Renderer>();
             }

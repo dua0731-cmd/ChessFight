@@ -563,14 +563,14 @@ namespace ChessFight.PawnRush
             for (int c = 0; c < T.TackCols; c++)
                 for (int r = 0; r < T.TackRows; r++)
                     Span(c0, c1, T.TackTurn(c, r) * T.TackStep + T.TackHook, 0f, 1f, T.TackCycle, Kind.TackLift, c * T.TackRows + r, into);
-            // ⑥ an upset knight's hinds kick out (as it throws, and every 3 s after)
+            // ⑥ an upset knight's hinds kick out as it throws (once a throw: 12-19, the user "말은 플레이어가 올라가면 1번만 차면 돼 그 뒤로 플레이어가 올라가면 다시 차고 그런식으로 해")
             if (bucking != null)
                 for (int row = 0; row < bucking.Rows; row++)
                 {
                     if (!bucking.Upset(row)) continue;
                     double threw = bucking.ThrewAt(row);
                     if (double.IsInfinity(threw) || double.IsNaN(threw) || b1 < threw) continue;
-                    Span(Math.Max(b0, threw), b1, threw + .1, 0f, 1f, T.KickRearAgain, Kind.Kick, row, into);
+                    At(b0, b1, threw + .1, Kind.Kick, row, default, into);
                 }
         }
 

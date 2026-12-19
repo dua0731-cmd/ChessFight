@@ -173,11 +173,21 @@ namespace ChessFight.RagdollLab
                     break;
                 case SkillFxKind.CourseJump: Play("CourseJump", e.at, Wobble() + (e.count == 1 ? 1f : 0f), e.count == 1 ? .8f : 1f, false); break;
                 case SkillFxKind.CourseLand:
+                {
+                    // 12-19 (R1083): on a floor marked with its own landing (Gameplay.CourseSurfaceSound, e.g. the
+                    // portrait gallery's boards) the '톡' is that floor's knock, and a flop keeps its '털썩' with the knock under it.
+                    string board = SurfaceLand(e, out float boardGain);
                     if (e.count == 1)
+                    {
                         Play("CourseLandFlop", e.at, Wobble(), Mathf.Lerp(.8f, 1f, Mathf.InverseLerp(.7f, 5f, e.size)), false);
+                        if (board != null) Play(board, e.at, Wobble(), .7f * boardGain, false);
+                    }
+                    else if (board != null)
+                        Play(board, e.at, Wobble(), Mathf.Lerp(.6f, 1f, Mathf.InverseLerp(2.2f, 6f, e.size)) * boardGain, false);
                     else
                         Play("CourseLandLight", e.at, Wobble(), Mathf.Lerp(.6f, 1f, Mathf.InverseLerp(2.2f, 6f, e.size)), false);
                     break;
+                }
                 case SkillFxKind.PawnStep: Play("PawnDash", e.at, e.count >= 2 ? 3f : 0f); break;
                 // Straight shove and diagonal knock-over: the same bump, the knock-over lower and heavier.
                 case SkillFxKind.PawnHit:
@@ -412,6 +422,20 @@ namespace ChessFight.RagdollLab
         }
 
         int lastMash = -1;
+
+        // The landing take of the marked floor under a landing (one of its takes, loaded on first use), or null.
+        string SurfaceLand(SkillFxEvent e, out float gain)
+        {
+            gain = 1f;
+            var floor = ChessFight.Gameplay.CourseSurfaceSound.Under(e.at, 1.2f, e.by != null ? (Func<Collider, bool>)e.by.Owns : null);
+            if (floor == null || string.IsNullOrEmpty(floor.land)) return null;
+            string path = floor.land + UnityEngine.Random.Range(0, Mathf.Max(1, floor.landTakes));
+            string name = System.IO.Path.GetFileName(path);
+            if (!sounds.ContainsKey(name)) Add(Resources.Load<AudioClip>(path));
+            if (!sounds.ContainsKey(name)) return null;
+            gain = floor.landGain;
+            return name;
+        }
 
         AudioSource Play(string name, Vector3 at, float semitones = 0f, float level = 1f, bool groupHits = true)
         {

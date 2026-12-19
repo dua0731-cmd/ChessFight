@@ -638,14 +638,10 @@ namespace ChessFight.PawnRush
         {
             int from = T.Source(s), to = T.Target(s);
             float zFrom = BeamBoards.SlotZ(from), zTo = to >= 0 ? BeamBoards.SlotZ(to) : zFrom + 1.6f;
-            float u = r - T.BoardWarn, lift = 0f, z = zFrom, tilt = 0f, y = -.065f;
-            if (u >= 0f)
-            {
-                if (u < T.BoardLift) { float k = u / T.BoardLift; lift = .7f * k; tilt = 35f * k; }
-                else if (u < T.BoardLift + T.BoardSwing) { lift = .7f; z = Mathf.Lerp(zFrom, zTo, T.Ease((u - T.BoardLift) / T.BoardSwing)); tilt = 35f; }
-                else { float k = Mathf.Clamp01((u - T.BoardLift - T.BoardSwing) / T.BoardLay); lift = .7f * (1f - k); z = zTo; tilt = 35f * (1f - k); }
-                y = lift;
-            }
+            // 12-19: the board's own pose (T.LiftPose), its jolts in the grip too (T.BoardHop)
+            float u = r - T.BoardWarn, up = T.BoardHop(r), z = zFrom, tilt = 0f;
+            if (u >= 0f) T.LiftPose(u, zFrom, zTo, out up, out z, out tilt);
+            float y = T.BoardY + up;
             float half = T.BridgeL / T.Slots * .5f - .12f;
             float along = Mathf.Clamp(beam.InverseTransformPoint(at).z - z, -half, half);
             var local = new Vector3(0f, y, z) + Quaternion.Euler(0f, 0f, -tilt) * new Vector3(PortraitGalleryBuilder.BoardWide * .5f, -.06f, along);

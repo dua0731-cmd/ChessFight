@@ -25,6 +25,10 @@ from ct_z3_common import *  # noqa: E402,F401,F403
 SLOTS = ["wood", "brass", "gold", "iron", "bronze", "net", "rope", "walnut"]
 WOOD, BRASS, GOLD, IRON, BRONZE, NET, ROPE, WALNUT = range(8)
 
+# 12-19: the chime bell hangs on gudgeon pins this far either side of its centre line, at this height (0.2 over its centre
+# 19.45); RoyalClockTowerBuilder.Devices puts the bell's turning frame "CT chime bell <row> <side>" there.
+BellPin, BellPinZ = .55, 19.65
+
 
 # ------------------------------------------------------------------ the walks (A02 cell 1)
 
@@ -102,14 +106,28 @@ def hinge(bm, x, y):
 
 
 def hanger(bm, x, y):
-    """The chime bell's hanger: a gold strap down from the beam's south face (the builder's picture at y + 0.12, here on
-    the face itself) and a gold arm south to the lug on the bell's north shoulder (y - 0.4 + 0.42, 19.75)."""
-    z_top = TopY - .6
-    zl = 19.75
-    box(bm, x - .07, x + .07, y - .06, y + .03, zl - .05, z_top, .02, 1, GOLD)
-    rivets(bm, [(x, y - .065, z_top - .15), (x, y - .065, zl + .4)], (0, -1, 0), .04, GOLD)
-    tube(bm, (x, y - .04, zl), (x, y - .4 + .46, zl), .05, 8, GOLD)
-    lathe_into(bm, [(0, 0), (.08, 0), (.08, .04), (0, .04)], (x, y - .06, zl), 10, GOLD, axis=(0, -1, 0))
+    """The chime bell's yoke (12-19, the user: "정오 종 모델링이 이상해 연결부 제대로 연결해주고 상호 작용 할 수 있게 해"):
+    two gold arms, each bolted to the beam's south face (y) with a plate beside the lever's tip (|dx| 0.45 .. 0.65,
+    clear of the lever's 0.4 half width and of the struck lever's arc), straight down the face and then in to a bearing
+    at the bell's gudgeon pins (x +- BellPin, y - 0.4, BellPinZ) - the bell hangs between them on its pins and can swing
+    on them (RoyalClockTowerChimeBells); its crown stays free for the hammer. Was one strap to a lug on the bell's north
+    shoulder, which read as the bell stuck to the beam's face."""
+    zb = TopY - .6                      # the beam's underside
+    yc = y - .4                         # the bell's centre line
+    knee = BellPinZ + .5                # where an arm turns in from the beam's face
+    for sx in (-1, 1):
+        xa = x + sx * BellPin
+        # the plate on the beam's face, two rivets
+        box(bm, xa - .1, xa + .1, y - .045, y + .005, zb + .05, TopY - .08, .02, 1, GOLD)
+        rivets(bm, [(xa, y - .05, zb + .17), (xa, y - .05, TopY - .2)], (0, -1, 0), .045, GOLD)
+        # the arm: down the face, a knuckle, in to the bearing
+        tube(bm, (xa, y - .085, zb + .3), (xa, y - .085, knee), .045, 10, GOLD)
+        ball(bm, (xa, y - .085, knee), .07, 12, 8, GOLD)
+        tube(bm, (xa, y - .085, knee), (xa, yc, BellPinZ + .06), .045, 10, GOLD)
+        # the bearing: a ring round the pin, open below, its cap
+        lathe_into(bm, [(.035, -.04), (.1, -.04), (.11, -.02), (.11, .02), (.1, .04), (.035, .04)],
+                   (xa, yc, BellPinZ), 20, GOLD, axis=(1, 0, 0))
+        rivets(bm, [(xa + sx * .045, yc, BellPinZ)], (sx, 0, 0), .035, GOLD)
 
 
 # ------------------------------------------------------------------ the kerbs and rails (not held)
@@ -164,37 +182,9 @@ def kerbs_and_rails(col):
 # ------------------------------------------------------------------ the net and its frame (A07 cell 6)
 
 def net(col):
-    """The net (slot `net`, a cutout) x -2 .. 2, y 23.5 .. 51.5 at 19, a little slack between the frame's ropes; the
-    frame: timbers along the well's sides under the kerbs, gold corner posts with ball knobs, border ropes."""
-    bm = bmesh.new()
-    nx, ny = 8, 56
-    verts = []
-    for j in range(ny + 1):
-        row = []
-        for i in range(nx + 1):
-            x = -WellHalf + 2 * WellHalf * i / nx
-            y = WalkZ1 + (NorthWalkZ0 - WalkZ1) * j / ny
-            # sag between the cross ropes every 2 m and towards the middle
-            sag = .12 * math.sin(math.pi * i / nx) * (.5 + .5 * abs(math.sin(math.pi * (y - WalkZ1) / 2.0)))
-            row.append(bm.verts.new((x, y, NetY - .1 - sag)))
-        verts.append(row)
-    for j in range(ny):
-        for i in range(nx):
-            f = bm.faces.new((verts[j][i], verts[j][i + 1], verts[j + 1][i + 1], verts[j + 1][i]))
-            f.material_index = NET
-            f.smooth = True
-    uv = bm.loops.layers.uv.verify()
-    for f in bm.faces:
-        for l in f.loops:
-            l[uv].uv = (l.vert.co.x, l.vert.co.y)
-    mesh_net = z3.obj("Z3 net under the hammers", bm, col, SLOTS)
-    # the net card is two-sided and lets the light through its holes
-    m = mesh_net.data.materials[NET]
-    try:
-        m.surface_render_method = "DITHERED"
-    except AttributeError:
-        pass
-    m.use_backface_culling = False
+    """The net's frame: timbers along the well's sides under the kerbs, gold corner posts with ball knobs, straps to the
+    kerbs. (12-19) The net itself - its mesh and the frame's thick ropes across and along - is no longer modelled: Unity
+    works it out as ropes that sag under whoever falls in (RopeNet, RoyalClockTowerNet.cs)."""
     bm = bmesh.new()
     zf = NetY - .1
     for sx in (-1, 1):
@@ -202,10 +192,6 @@ def net(col):
         box(bm, x - .14, x + .14, WalkZ1, NorthWalkZ0, zf - .22, zf + .12, .03, 2, WOOD)
     for y in (WalkZ1 + .12, NorthWalkZ0 - .12):
         box(bm, -WellHalf - .26, WellHalf + .26, y - .14, y + .14, zf - .22, zf + .12, .03, 2, WOOD)
-    for y in [WalkZ1 + 2.0 * i for i in range(1, 14)]:
-        tube(bm, (-WellHalf, y, zf - .02), (WellHalf, y, zf - .02), .035, 6, ROPE)
-    for x in (-1.0, 0.0, 1.0):
-        tube(bm, (x, WalkZ1, zf - .02), (x, NorthWalkZ0, zf - .02), .035, 6, ROPE)
     for sx in (-1, 1):
         for y in (WalkZ1 + .12, NorthWalkZ0 - .12):
             x = sx * (WellHalf + .12)
@@ -217,7 +203,7 @@ def net(col):
             box(bm, x - .04, x + .04, y - .07, y + .07, zf + .12, TopY - .6, .01, 1, GOLD)
     frame = z3.obj("Z3 net frame", bm, col, SLOTS)
     z3.auto_uvs(frame, salt=41)
-    return [mesh_net, frame]
+    return [frame]
 
 
 # ------------------------------------------------------------------ the chime levers (A07 cells 1 - 4)
@@ -263,21 +249,32 @@ def catch_mesh():
 
 def chime_bell_mesh():
     """A07 cell 1's bell, gold as the sheet draws it: 1.1 across, 0.8 high (its foot 19.05 over the net at 19, its crown
-    19.85 where a struck hammer's foot lands), a lug on its north shoulder for the hanger, its clapper ball. Origin: the
-    bell's centre (19.45; the builder's picture is at 19.75, 1.1 high)."""
+    19.85 where a struck hammer's foot lands). Origin: the bell's centre (19.45; the builder's picture is at 19.75, 1.1
+    high). 12-19 (the user: "연결부 제대로 연결해주고"): it hangs on two gudgeon pins through cast bosses on its east and
+    west shoulders (into the yoke's bearings, `hanger`), not on a lug at its north shoulder; its crown is one cast boss
+    with a worn strike pad on top, not a disc laid on it; its clapper hangs inside the mouth (its ball was under the
+    net)."""
     bm = bmesh.new()
     prof = [(.4, -.4), (.47, -.39), (.5, -.35), (.5, -.3), (.46, -.27), (.41, -.24), (.38, -.12), (.35, .02), (.32, .16),
             (.31, .24), (.28, .31), (.2, .37), (0, .39), (0, .34), (.18, .32), (.25, .25), (.27, .1), (.31, -.1), (.36, -.3), (.4, -.4)]
     lathe_into(bm, prof, (0, 0, 0), 36, GOLD, close_top=False, close_bottom=False)
-    for z in (-.22, .19):            # two raised bands
-        rr = .4 if z < 0 else .315
+    for z in (-.22, .1):             # two raised bands (the upper one under the pins' bosses)
+        rr = .4 if z < 0 else .335
         lathe_into(bm, [(0, 0), (rr, 0), (rr + .025, .025), (rr, .05), (0, .05)], (0, 0, z), 32, GOLD)
-    lathe_into(bm, [(0, 0), (.16, 0), (.17, .04), (0, .05)], (0, 0, .39), 16, GOLD)
-    part = k.lathe([(.06, -.035), (.12, -.035), (.12, .035), (.06, .035)], 16, mat=GOLD)
-    merge(bm, part, Matrix.Translation((0, .34, .3)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
-    box(bm, -.05, .05, .2, .34, .22, .34, .02, 1, GOLD)
-    tube(bm, (0, 0, .36), (0, 0, -.42), .03, 6, IRON)
-    ball(bm, (0, 0, -.52), .12, 14, 8, GOLD)
+    # the crown: one cast boss rising out of the shoulder, its strike pad flush at 0.40 (19.85)
+    lathe_into(bm, [(0, .3), (.23, .3), (.21, .34), (.17, .37), (.15, .385), (.14, .395), (.115, .4), (0, .4)],
+               (0, 0, 0), 28, GOLD)
+    # the gudgeon pins (BellPinZ - 19.45 = 0.2 over the centre): a cast boss on each shoulder, an iron pin through it
+    zp = BellPinZ - 19.45
+    for sx in (-1, 1):
+        lathe_into(bm, [(0, -.27), (.075, -.27), (.09, -.29), (.09, -.36), (.07, -.38), (0, -.38)], (0, 0, zp), 16, GOLD,
+                   axis=(-sx, 0, 0))
+        tube(bm, (sx * .3, 0, zp), (sx * (BellPin + .07), 0, zp), .032, 10, IRON)
+        lathe_into(bm, [(0, 0), (.045, 0), (.05, .02), (.04, .035), (0, .035)], (sx * (BellPin + .07), 0, zp), 12, IRON,
+                   axis=(sx, 0, 0))
+    # the clapper: an iron shank from the crown's underside, its ball inside the mouth (0.06 over the lip)
+    tube(bm, (0, 0, .34), (0, 0, -.22), .028, 6, IRON)
+    ball(bm, (0, 0, -.3), .1, 14, 8, GOLD)
     return bm
 
 
@@ -302,7 +299,10 @@ def levers(col):
             lv = instance(src["lever"], "Z3 chime lever %s" % tag, col, Matrix.Identity(4))
             lv.parent = piv
             ct = instance(src["catch"], "Z3 chime lever %s catch" % tag, col, Matrix.Translation((x, y0 + .2, TopY)))
-            bl = instance(src["bell"], "Z3 chime bell %s" % tag, col, Matrix.Translation((x, y1 - .4, 19.45)))
+            # the bell turns on its pins (12-19): its frame on the pins' axis, the bell 0.2 under it
+            bp = empty("Z3 chime bell %s (pivot)" % tag, col, (x, y1 - .4, BellPinZ))
+            bl = instance(src["bell"], "Z3 chime bell %s" % tag, col, Matrix.Translation((0, 0, 19.45 - BellPinZ)))
+            bl.parent = bp
             out += [lv, ct, bl]
     return out, pivots, src
 

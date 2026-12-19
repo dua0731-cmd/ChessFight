@@ -190,6 +190,8 @@ ArtSource/PawnRush/PortraitGalleryModels/stills/**/*.png
 /ArtSource/**/*.wav
 /ArtSource/**/*.mp4
 /ArtSource/**/*.npy
+# 12-19: the sound listening pages (page.py output, every take inlined - 14 MB a page) stay on the PC that made them
+/ArtSource/**/Sound/page/
 /ArtSource/**/*.zip
 !/ArtSource/SwordFight/Skins/**
 /ArtSource/SwordFight/Skins/**/*.blend1

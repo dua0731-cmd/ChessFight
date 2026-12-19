@@ -103,6 +103,8 @@ def preview_materials():
         spec = info.get(row[0])
         if spec is None:
             continue
+        if not os.path.exists(os.path.join(LIB, "%s_Albedo.png" % row[0])):
+            continue   # (12-19) the library PNGs are not in this checkout (LFS outside Assets left git): no preview, the model is the same
         m = slot(key)
         nt = m.node_tree
         p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")

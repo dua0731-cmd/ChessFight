@@ -1,1 +1,1 @@
-ct_z1_all.blend: whole 757230 -> 757230; far level 36 objects, 746682 -> 373330 (LOD1 x0.50) -> ct_z1_all_lite.blend
+ct_z1_all.blend: whole 729899 -> 729899; far level 34 objects, 719350 -> 359663 (LOD1 x0.50) -> ct_z1_all_lite.blend

@@ -78,6 +78,9 @@ def outer_walls(col):
     m = w.Mesh()   # the flat stone behind the dial: one face, its texture's stones at the wall's scale
     pts = [(16.0 + DIAL_HOLE * math.cos(2 * math.pi * i / 48), ref.DIAL_Y + DIAL_HOLE * math.sin(2 * math.pi * i / 48))
            for i in range(48)]
+    # (12-19) its top (22.6) stood 0.6 m over the way out over XII: the notch is cut out of it, level with the walk
+    top = pts.index(max(pts, key=lambda p: p[1]))
+    pts[top:top + 1] = [(16.0 + ref.NOON_HALF, ref.TOP_Y - .02), (16.0 - ref.NOON_HALF, ref.TOP_Y - .02)]
     w.quads(m, [pts], .02, w.STONE, uv_scale=w.TILE[w.STONE])
     objs.append(m.obj("Z1 north wall outside (flat stone behind the dial)", col, fr))
     # east: local x = Z - 18, viewer east; west: local x = 54 - Z, viewer west. Four bays of 9 m, pilasters between.
@@ -96,7 +99,9 @@ def inner_walls(col):
     low = [(0.0, 7.5, "niches", 4), (7.5, ref.TOP_Y, "frames", 4), (ref.TOP_Y, ref.WALL_TOP, "parapet", 0)]
     # south: local x = 16 - X, viewer north (inside). The door's passage, the louvres' opening above the sill.
     fr = w.frame((X1, Z0), (X0, Z0))
-    opening = w.rect_hole(16 - LOUVRE_X1, 16 - LOUVRE_X0, ref.TOP_Y - .02, 99)
+    # a passage (12-19, like the way out over XII): the wall's body behind the stones is cut too - it filled the way up
+    # off the sill (the user: "여기 올라오는 구간도 마찬가지야")
+    opening = w.rect_hole(16 - LOUVRE_X1, 16 - LOUVRE_X0, ref.TOP_Y - .02, 99, passage=True)
     objs.append(w.inner_face("Z1 south wall inside", 32.0, low, z0=0.0, seed=21, collection=col, matrix=fr,
                              windows=[4.0, 20.0, 28.0],
                              holes=[_door_inner(16 - ref.DOOR_X1, 16 - ref.DOOR_X0, 0.0, ref.DOOR_H), opening,
@@ -106,7 +111,9 @@ def inner_walls(col):
                                                                  inner=True, open_=True)]))
     # north: local x = X + 16, viewer south (inside). The way out over XII.
     fr = w.frame((X0, Z1), (X1, Z1))
-    notch = w.rect_hole(16 - ref.NOON_HALF, 16 + ref.NOON_HALF, ref.TOP_Y - .02, 99)
+    # a passage (12-19): the wall's body behind the stones (core) is cut too - it filled the way out 1.2 m over the walk
+    # (the user: "여기로 내려가야 하는데 텍스쳐가 붕 떠보여")
+    notch = w.rect_hole(16 - ref.NOON_HALF, 16 + ref.NOON_HALF, ref.TOP_Y - .02, 99, passage=True)
     objs.append(w.inner_face("Z1 north wall inside", 32.0, low, z0=0.0, seed=22, collection=col, matrix=fr,
                              windows=[16 - FLANK - 3.6, 16 + FLANK + 3.6],
                              holes=[notch]))

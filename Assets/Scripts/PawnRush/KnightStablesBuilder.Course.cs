@@ -19,7 +19,6 @@ namespace ChessFight.PawnRush
             b.Trigger<KillVolume>("KS kill volume (deep)", V(-70f, -14f, -30f), V(70f, -12f, 140f));
             DitchWater(b);
             ProgressRoute(b);
-            Signs(b);
         }
 
         // ------------------------------------------------------------------ the ditch's water
@@ -127,27 +126,8 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ signs and arrows
 
-        // "N. 장소: 할 일" signs over head height, no collider; each turned to whoever comes to it (yaw 0: read coming from
-        // -z, 90: coming from -x, -90: coming from +x, 180: coming from +z).
-        static void Signs(CourseBuilder b)
-        {
-            var at = b.parent;
-            Look.Sign(at, "나이트 마구간", V(0f, 5.8f, BarZ0 - .05f), 2.6f);
-            Look.Sign(at, "1. 목 빼는 나이트: 머리가 빨개지면(콧김) 몸 높이의 목이 통로를 가로지른다 · 건너편 가장자리로 비켜 가거나 들어갈 때를 기다린다",
-                      V(-4f, 3.3f, 11f), .9f, -90f);
-            Look.Sign(at, "건초 더미 계단: 일꾼이 아래 세 줄을 빼 간다 · 건초를 던질 자리에 그림자가 진다 · 그림자 위에서 비킬 것",
-                      V(-35f, 4.6f, 12.4f), .9f, -90f);
-            Look.Sign(at, "2. 다락 건초 구멍: 덜컹거리며 먼지가 이는 뚜껑은 곧 열린다 · 일꾼이 빗자루를 뒤로 당기면 구멍 쪽으로 쓸어 낸다 · 떨어지면 마구간 사다리로",
-                      V(-35f, LoftY + 2.6f, 32.2f), .85f);
-            Look.Sign(at, "3. L자로 뛰는 나이트: 북쪽 받침에서 나이트 등에 올라타면 뛰어 해자를 건넌다 · 세 마리 중 한 마리는 엉뚱한 곳에 내려 흔들어 떨어뜨린다 · 그림자가 드리운 곳에 서 있지 말 것",
-                      V(-6f, 4.4f, 63.5f), 1f, 180f);
-            Look.Sign(at, "4. 대장간 굴뚝: 바람구멍이 빨갛게 달아오르면 불티가 서쪽으로 쓸어 낸다 · 떨어지면 굴뚝 앞 사다리로",
-                      V(35f, RoofY + 2.8f, 47f), .9f);
-            Look.Sign(at, "5. 마구 벽: 마구만 잡힌다 · 장대가 건 마구(빨강)는 곧 걷힌다", V(35f, TowerY + 2f, TowerZ0 - .3f), .9f);
-            Look.Sign(at, "6. 날뛰는 출정 나이트: 줄마다 한 마리만 얌전하다 · 등에 올라타면 날뛰는 쪽은 엉덩이를 들어 뒤로 던진다 · 앞사람이 건넌 쪽을 볼 것",
-                      V(33.5f, TowerY + 3.4f, 97f), .9f, -90f);
-            Look.Sign(at, "출정 문루 → 출구", V(0f, TowerY + 7.2f, GateZ1 - .7f), 1.3f);
-        }
+        // 12-19 (the user: "1번 2번 3번 이렇게 된 안내글 지워", then "출정 문구 나이트 마구간도 다 지워"): no signs at all - the
+        // numbered rule signs, the bale stair's, the name over the entrance and the gatehouse's exit sign are all gone.
 
         // Gold arrows along the way at its turns (the rampart's ">").
         static void TheWay(CourseBuilder b)

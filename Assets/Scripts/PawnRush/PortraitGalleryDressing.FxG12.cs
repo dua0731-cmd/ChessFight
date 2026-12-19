@@ -77,6 +77,13 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the door
         const float ShudderDeg = .35f, DustPerQuarter = 8f;   // motes a second at 90 deg/s, before PortraitGalleryDust.Scale
+        // R1083 12-19 (the user: "여기 문 도는 예고 vfx 를 다른 걸로 바꿔줘", then picked "날개가 거꾸로 움찔"): the door's warning
+        // is the wings themselves, not a red ring on the floor and a red bell - with the bell's first strokes (a second before
+        // the servant pushes) someone behind takes hold: the four wings are tugged twice the way he will turn them (he pushes
+        // counterclockwise, negative yaw), each tug a quick pull and a springy settle back, the wings' feet sweeping a little
+        // dust that way. Seconds after the first stroke each tug starts, its degrees, how fast it pulls and settles.
+        static readonly float[] TugAt = { 0f, .45f }, TugDeg = { 2.2f, 3f };
+        const float TugPull = .07f, TugLife = .9f, TugDamp = 7f, TugRing = 22f, TugDust = 3;
         const float BellSwing = 20f, BellRate = 12f, BellRise = .15f, BellOut = .9f;
 
         // ------------------------------------------------------------------ the keepers
@@ -397,6 +404,8 @@ namespace ChessFight.PawnRush
         // glow - 0.8 s before the beams) and a patch on the stair where its beams will cross. The beams and their lit
         // stretch are pg-floor's (Lighting.Beams); this patch hands over to them as they light.
 
+        // R1083 12-19: the old door warning (the red floor ring, the red bell); off - the wings' tug took its place
+        public static bool DoorGlow = false;
         Renderer[] bellWarn = new Renderer[0];
         PortraitGalleryWarnLook.WarnFloor doorFloor;
         Renderer[][] eyeWarn = new Renderer[0][];
@@ -427,7 +436,7 @@ namespace ChessFight.PawnRush
                 foreach (var r in model) if (r != null) list.Add(r);
                 bellWarn = list.ToArray();
             }
-            if (rotor != null)
+            if (rotor != null && DoorGlow)
                 doorFloor = PortraitGalleryWarnLook.Floor(transform, rotor.position + Vector3.up * .02f, Vector2.one * (2f * T.DoorR + .3f),
                                                           rotor.forward, true, "PG door warning floor");
             // the eye portraits: their parts by number, each number to the eye whose zone is nearest along the way
@@ -476,8 +485,13 @@ namespace ChessFight.PawnRush
                 k = Mathf.Clamp01(into / .12f) * (1f - Mathf.Clamp01((u - (T.ServantEvery - .3f)) / .3f));
                 urgency = Mathf.Clamp01(into / T.ServantWarn);
             }
-            PortraitGalleryWarnLook.Set(bellWarn, k, urgency);
-            PortraitGalleryWarnLook.Set(doorFloor, k * (u < ring0 + T.ServantWarn ? 1f : .6f), urgency);
+            // R1083 12-19: the door's red floor ring and red bell are off - the wings' tug (Tug) warns instead; the bell
+            // keeps its own metal and swings as it rings
+            if (DoorGlow)
+            {
+                PortraitGalleryWarnLook.Set(bellWarn, k, urgency);
+                PortraitGalleryWarnLook.Set(doorFloor, k * (u < ring0 + T.ServantWarn ? 1f : .6f), urgency);
+            }
             // the eyes: only while they glow, quickening to the beams
             for (int i = 0; i < eyeWarn.Length; i++)
             {
@@ -639,6 +653,41 @@ namespace ChessFight.PawnRush
             return x * x * (3f - 2f * x);
         }
 
+        // The warning tug (degrees, about the door's up) at clock time `now`; as each tug starts, its dust at the four wings'
+        // feet (once: the clock passing its start this frame). A picture only, on every PC's clock - the rotor and its
+        // colliders keep the synced angle.
+        float lastTugU = -1f;
+        float Tug(double now, float yaw)
+        {
+            float u = (float)T.Mod(now, T.ServantEvery), ring0 = T.ServantEvery - T.ServantTurn - T.ServantWarn, deg = 0f;
+            for (int i = 0; i < TugAt.Length; i++)
+            {
+                float start = ring0 + TugAt[i], a = u - start;
+                if (lastTugU >= 0f && lastTugU < start && u >= start && u - lastTugU < 1f) TugDustAt(yaw);
+                if (a < 0f || a > TugLife) continue;
+                float pull = a < TugPull ? T.Ease(a / TugPull) : Mathf.Exp(-TugDamp * (a - TugPull)) * Mathf.Cos(TugRing * (a - TugPull));
+                deg -= TugDeg[i] * pull;
+            }
+            lastTugU = u;
+            return deg;
+        }
+
+        void TugDustAt(float yaw)
+        {
+            for (int w = 0; w < 4; w++)
+            {
+                float a = (yaw + 45f + 90f * w) * Mathf.Deg2Rad;
+                Vector3 along = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)), pulled = -Vector3.Cross(Vector3.up, along);
+                for (int n = 0; n < TugDust; n++)
+                {
+                    float r = UnityEngine.Random.Range(T.DoorR * .55f, T.DoorR - .1f);
+                    PortraitGalleryDust.Mote(rotor.position + along * r + Vector3.up * .08f,
+                                             pulled * UnityEngine.Random.Range(.3f, .6f) + Vector3.up * UnityEngine.Random.Range(.04f, .12f),
+                                             UnityEngine.Random.Range(.25f, .45f), UnityEngine.Random.Range(1.1f, 1.6f));
+                }
+            }
+        }
+
         void PoseDoor(double now, float dt)
         {
             if (rotor != null)
@@ -647,10 +696,12 @@ namespace ChessFight.PawnRush
                 lastYaw = yaw;
                 hasYaw = true;
                 float k = Mathf.Clamp01(Mathf.Abs(rate) / 90f);
+                float tug = Tug(now, yaw);
                 if (rotorModel != null)
                 {
                     float s = k > .05f ? ShudderDeg * k * (.6f * Mathf.Sin(Time.time * 47f) + .4f * Mathf.Sin(Time.time * 83f)) : 0f;
-                    rotorModel.localRotation = rotorModelRot * Quaternion.Euler(0f, s, 0f);
+                    // the tug turns the model about the door's own up (the rotor's), whatever the import's axes
+                    rotorModel.localRotation = Quaternion.Euler(0f, tug, 0f) * rotorModelRot * Quaternion.Euler(0f, s, 0f);
                 }
                 if (k > .05f)
                 {

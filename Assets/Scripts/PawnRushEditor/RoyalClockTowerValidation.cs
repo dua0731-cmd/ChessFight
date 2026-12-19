@@ -140,6 +140,10 @@ namespace ChessFight.PawnRush.Editor
             Face("H4 the south beam's side", V(-11f, B.BeamY - .4f, 24.5f), Vector3.back, true);
             Face("H5 the tie beam's side", V(0f, B.BeamY - .4f, 24.5f), Vector3.back, true);
             Face("H6 the louvres while open (clock 1 s)", V(6f, 20f, 20.5f), Vector3.back, true);
+            // (12-19) the bearing blocks held from the drums' gaps and their sides ("여기 메시 넣어서 잡기 판정 가능 하게 해")
+            Face("H7 bearing block 1 from drum 1's gap", V(T.DrumX, 9f, T.BearingStart(0) - .4f), Vector3.forward, true);
+            Face("H8 bearing block 1's east side", V(T.DrumX + 2f, 9f, T.BearingStart(0) + .6f), Vector3.left, true);
+            Face("H9 bearing block 2 from drum 3's gap", V(T.DrumX, 9f, T.BearingStart(1) + T.Bearing + .4f), Vector3.back, true);
             Pose(6.0);   // shut
             Face("N1 the louvres while shut (clock 6 s)", V(6f, 20f, 20.5f), Vector3.back, false);
             Pose(1.0);
@@ -166,6 +170,7 @@ namespace ChessFight.PawnRush.Editor
             TopOut("T1 ladder 1 onto the oil store's roof", V(-8.5f, B.LoftY - .3f, T.LadderZ[0]), Vector3.left, B.LoftY, .2f);
             TopOut("T2 ladder 2 onto the oil store's roof", V(-8.5f, B.LoftY - .3f, T.LadderZ[1]), Vector3.left, B.LoftY, .2f);
             TopOut("T3 the louvres onto the window's sill (climbed facing south)", V(6f, B.TopY - .3f, 20.5f), Vector3.back, B.TopY, .2f);
+            TopOut("T4 bearing block 1 from the gap", V(T.DrumX, B.DeckY - .3f, T.BearingStart(0) - .4f), Vector3.forward, B.DeckY, .2f);
             TopOut("T4 the west beam's side back onto the 1.2 m beam", V(-12f, B.BeamY - .3f, 30.5f), Vector3.left, B.BeamY, .2f);
             TopOut("T5 the south beam's side back onto the beam", V(-11f, B.BeamY - .3f, 24.5f), Vector3.back, B.BeamY, .2f);
 
@@ -483,6 +488,14 @@ namespace ChessFight.PawnRush.Editor
         static StandIn pendEast, pendWest, pendFar, onLadder1, atLadderFoot, onLadder2, beamStand, beamHang, tieStand, onLouvres, onBracket,
                        onXII, onIII, onV, inPorch, onLoose, onLooseRoot, onGoodEnd;
         const int LooseRow = 0, RootRow = 2, GoodRow = 1;
+        // (12-19) The rope net (RopeNet): a 50 kg body (a pawn lying in it, 0.8 x 1.2 m) dropped 2.5 m into it, a puppet (kinematic,
+        // as an online PC draws someone the host simulates) pressed 0.35 m into it elsewhere.
+        const float NetDropMass = 50f, NetDropFrom = 2.5f, NetPuppetIn = .35f;
+        static Rigidbody netFaller;
+        static Transform netPuppet;
+        static Vector3 netPuppetAt;
+        static float netLowest = float.MinValue, netBackUp = float.MaxValue, netPuppetSag;
+        static int netContactsMost;
 
         sealed class StandIn : MonoBehaviour, ICharacterDriver, IHitReceiver, ILaunchable
         {
@@ -498,6 +511,40 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // A stand-in whose feet are at `feetAt` (the tower's frame).
+        static void DropIntoTheNet()
+        {
+            netLowest = float.MinValue; netBackUp = float.MaxValue; netPuppetSag = 0f; netContactsMost = 0;
+            var faller = new GameObject("R1098 stand-in dropped into the net");
+            faller.transform.SetParent(tower, false);
+            faller.transform.localPosition = V(.5f, ChessFight.PawnRush.RopeNet.Top + NetDropFrom + .25f, 30f);
+            faller.AddComponent<BoxCollider>().size = new Vector3(.8f, .5f, 1.2f);
+            faller.AddComponent<StandIn>().feet = .25f;
+            netFaller = faller.AddComponent<Rigidbody>();
+            netFaller.mass = NetDropMass;
+            netFaller.constraints = RigidbodyConstraints.FreezeRotation;
+            netFaller.interpolation = RigidbodyInterpolation.Interpolate;
+            var puppet = new GameObject("R1098 stand-in puppet pressed into the net");
+            puppet.transform.SetParent(tower, false);
+            netPuppetAt = V(-1f + .5f, ChessFight.PawnRush.RopeNet.Top - NetPuppetIn + .25f, 44.5f);
+            puppet.transform.localPosition = netPuppetAt;
+            puppet.AddComponent<BoxCollider>().size = new Vector3(.8f, .5f, 1.2f);
+            puppet.AddComponent<StandIn>().feet = .25f;
+            puppet.AddComponent<Rigidbody>().isKinematic = true;
+            netPuppet = puppet.transform;
+        }
+
+        // The dropped body's bottom under the net's rest (m, down positive): its deepest, then the highest it comes back to.
+        static void SampleNet()
+        {
+            if (netFaller == null) return;
+            var net = placed.GetComponentInChildren<ChessFight.PawnRush.RopeNet>();
+            if (net != null) netContactsMost = Mathf.Max(netContactsMost, net.Contacts);
+            float under = ChessFight.PawnRush.RopeNet.Top - (tower.InverseTransformPoint(netFaller.position).y - .25f);
+            if (under >= netLowest) { netLowest = under; netBackUp = under; }
+            else netBackUp = Mathf.Min(netBackUp, under);
+            if (net != null && netPuppet != null) netPuppetSag = net.DepthUnder(netPuppet.position);
+        }
+
         static StandIn Place(string name, Vector3 feetAt, float height = 1.6f)
         {
             var go = new GameObject("R1082 stand-in " + name);
@@ -613,10 +660,12 @@ namespace ChessFight.PawnRush.Editor
                     onLoose = Place("3 m along row 1's loose lever", V(T.LeverX[hammers.LooseSide(LooseRow)], B.TopY, T.RowStart(LooseRow) + 3f));
                     onLooseRoot = Place("1 m along row 3's loose lever (its root)", V(T.LeverX[hammers.LooseSide(RootRow)], B.TopY, T.RowStart(RootRow) + 1f));
                     onGoodEnd = Place("on row 2's good lever's north end", V(T.LeverX[1 - hammers.LooseSide(GoodRow)], B.TopY, T.RowStart(GoodRow) + T.LeverL - .75f));
+                    DropIntoTheNet();
                     leverAt = Time.timeAsDouble;
                     return;
                 }
                 Sample();
+                SampleNet();
                 if (Time.timeAsDouble - placedAt < Watch) return;
                 Judge();
             }
@@ -708,6 +757,20 @@ namespace ChessFight.PawnRush.Editor
             Check("P26 row 3's loose lever does not strike for someone on its root (1 m along)", !hammers.Struck(RootRow, 0) && !hammers.Struck(RootRow, 1), "struck " + hammers.Struck(RootRow, hammers.LooseSide(RootRow)));
             Check("P27 row 2's good lever is crossed and does not strike", hammers.Crossed(GoodRow, 1 - hammers.LooseSide(GoodRow)) && !hammers.Struck(GoodRow, 0) && !hammers.Struck(GoodRow, 1),
                   "crossed " + hammers.Crossed(GoodRow, 1 - hammers.LooseSide(GoodRow)));
+            Log("");
+            Log("== The rope net (RopeNet)");
+            var ropes = placed.GetComponentInChildren<ChessFight.PawnRush.RopeNet>();
+            var flat = Array.Find(placed.GetComponentsInChildren<Collider>(true), c => c.name == ChessFight.PawnRush.RopeNet.ColliderName && !c.isTrigger);
+            int drawn = ropes == null ? 0 : ropes.GetComponentsInChildren<MeshRenderer>().Length;
+            Check("P28 the net is worked out as ropes (7 meshes of 4 m) and the flat net is no floor", ropes != null && drawn == 7 && flat != null && !flat.enabled,
+                  drawn + " rope meshes, flat net " + (flat == null ? "missing" : flat.enabled ? "on" : "off"));
+            float settled = netFaller == null ? 0f : ChessFight.PawnRush.RopeNet.Top - (tower.InverseTransformPoint(netFaller.position).y - .25f);
+            Check("P29 a 50 kg body dropped 2.5 m sinks a little into the net (0.1 - 0.45 m), is not thrown back (never over the net's top) and rests 0.03 - 0.3 m in",
+                  netLowest > .1f && netLowest < .45f && netBackUp > 0f && settled > .03f && settled < .3f,
+                  "deepest " + F(netLowest) + " m, back up to " + F(netBackUp) + " m, settled " + F(settled) + " m (net's deepest now " + F(ropes != null ? ropes.DeepestNow : 0f) + " m, " + netContactsMost + " bodies in it at most)");
+            float puppetMoved = netPuppet == null ? 99f : (netPuppet.localPosition - netPuppetAt).magnitude;
+            Check("P30 a puppet (kinematic, as online) presses the net to where it is and is not pushed", Mathf.Abs(netPuppetSag - NetPuppetIn) < .08f && puppetMoved < .001f,
+                  "net under it " + F(netPuppetSag) + " m (pressed " + F(NetPuppetIn) + "), moved " + F(puppetMoved) + " m");
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
             Check("P8 errors logged in Play", errors.Count == 0, errors.Count.ToString());
         }

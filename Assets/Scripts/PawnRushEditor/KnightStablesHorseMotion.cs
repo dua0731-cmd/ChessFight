@@ -125,9 +125,9 @@ namespace ChessFight.PawnRush.Editor
                     bool upset = t >= t0;
                     bucking.PretendForPicture(row, upset, false, upset ? (float)(t - threw) : 0f, t);
                     bucking.PosePicture(t);
-                    float ago = (float)(t - threw), uu = ago % T.KickRearAgain;
+                    float ago = (float)(t - threw);
                     tr.u.Add(t - t0);
-                    tr.phase.Add(!upset ? "idle" : ago < T.KickBuck ? (threw > t0 ? "buck (thrown again)" : "first buck") : uu < T.KickBuck ? "buck" : "fret");
+                    tr.phase.Add(!upset ? "idle" : ago < T.KickBuck ? (threw > t0 ? "buck (thrown again)" : "first buck") : "fret");
                     tr.at.Add(buckBones.Select(b => b.position).ToArray());
                 }
                 jolts += Judge("bucking knight (row 0, lane " + (1 - bucking.CalmLane(row)) + ")", tr, buckBones);

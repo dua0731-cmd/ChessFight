@@ -135,42 +135,32 @@ namespace ChessFight.PawnRush
                 models[j] = m != null ? m.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
                 any |= m != null;
             }
-            if (any) beams[0].gameObject.AddComponent<PortraitGalleryBoardModels>().Set(models, Look.Comb);
+            if (any) beams[0].gameObject.AddComponent<PortraitGalleryBoardModels>().Set(models);
         };
     }
 
-    // The dressed beam boards follow the clock as the grey ones do (BeamBoards): hidden while their board is lifted, their
-    // own materials otherwise. While a crew grips one (the warning, T.BoardWarn 0.6 s - when and how long unchanged) it
-    // takes the gallery's warning look (PortraitGalleryWarnLook, PLAN 2 '예고 그래픽', the user 12-13 with a picture of
-    // the board painted flat pink): its grain warmed red-orange, its edges glowing, a pulse quickening to the lift; and
-    // where whoever stands on it falls - the hall floor under the beam on the side away from the crews - a soft glowing
-    // patch for the same 0.6 s. With the warning look switched off, the old flat paint. A picture only.
+    // The dressed beam boards follow the clock as the grey ones do (BeamBoards): hidden while their board is lifted, shown
+    // otherwise. While a crew grips one (the warning, T.BoardWarn 0.6 s - when and how long unchanged) it jolts: it hops up
+    // T.JoltHigh twice and drops back, then the crew lifts it (12-19, the user: "예고를 다른 걸로 교체" - the board's
+    // red-orange glow and the glowing patch on the hall floor 14 m under it are gone; the patch showed where a fall would
+    // land, and a fall is caught on the way down now, PortraitGalleryBuilder.DeadZones). The board's own materials
+    // throughout. (At first a picture only, the collider staying put.) Then (the user: "툭툭 두드리는 사운드랑 예고를 살짝만 넣어줘")
+    // the gallery's warning look comes back faint (Faint of it: a light warming, a dim edge, the same pulse) while the
+    // board jolts, and each hop lands with a knock (PortraitGallerySound, PgBoardKnock at T.HopAt + T.HopLong). Still no patch
+    // on the hall floor. Then ("예고 된 후 레그돌 기물 발이랑 판자랑 타이밍을 못맞추는 거 같아") the jolts are the slot's own: its
+    // body hops (BeamBoard, T.BoardHop) and the model, riding it, with it - the feet on it too.
     public sealed class PortraitGalleryBoardModels : MonoBehaviour
     {
-        const float RampIn = .08f;                     // s: the look comes on over this much of the 0.6 s
-        const float FallOut = 2.5f, FallDown = 1.5f;   // m: the patch's centre off the beam (away from the crews), the ray's start under it
+        const float Faint = .3f, RampIn = .08f;                       // the warning look's share, and how fast it comes on
 
         Renderer[][] boards = new Renderer[0][];
-        Material[][][] own = new Material[0][][];
-        Material warning;
         int[] shown = new int[0];
-        PortraitGalleryWarnLook.WarnFloor[] falls = new PortraitGalleryWarnLook.WarnFloor[0];
-        bool[] fallTried = new bool[0];
 
-        public void Set(Renderer[][] models, Material grip)
+        public void Set(Renderer[][] models)
         {
             boards = models;
-            warning = grip;
-            own = new Material[models.Length][][];
             shown = new int[models.Length];
-            falls = new PortraitGalleryWarnLook.WarnFloor[models.Length];
-            fallTried = new bool[models.Length];
-            for (int j = 0; j < models.Length; j++)
-            {
-                own[j] = new Material[models[j].Length][];
-                for (int i = 0; i < models[j].Length; i++) own[j][i] = models[j][i].sharedMaterials;
-                shown[j] = -1;
-            }
+            for (int j = 0; j < models.Length; j++) shown[j] = -1;
         }
 
         // How far into its grip slot j is (0 .. BoardWarn), or -1 if no crew grips it now.
@@ -187,59 +177,25 @@ namespace ChessFight.PawnRush
         void LateUpdate()
         {
             double now = ObstacleClock.Now;
-            bool look = PortraitGalleryWarnLook.Enabled;
             for (int j = 0; j < boards.Length; j++)
             {
                 int s = T.Board(j, now);
-                if (look)
+                bool look = PortraitGalleryWarnLook.Enabled;
+                if (s != shown[j])
                 {
-                    float r = s == 1 ? Gripped(j, now) : -1f;
-                    float k = r >= 0f ? Mathf.Clamp01(r / RampIn) : 0f, urgency = r >= 0f ? r / T.BoardWarn : 0f;
-                    if (s != shown[j])
+                    shown[j] = s;
+                    for (int i = 0; i < boards[j].Length; i++)
                     {
-                        shown[j] = s;
-                        for (int i = 0; i < boards[j].Length; i++)
-                        {
-                            var b = boards[j][i];
-                            if (b == null) continue;
-                            if (s == 2) PortraitGalleryWarnLook.Set(new[] { b }, 0f, 0f);   // its own materials back before hiding
-                            b.enabled = s != 2;
-                        }
+                        var b = boards[j][i];
+                        if (b == null) continue;
+                        if (s == 2 && look) PortraitGalleryWarnLook.Set(new[] { b }, 0f, 0f);   // its own materials back before hiding
+                        b.enabled = s != 2;
                     }
-                    if (s != 2) PortraitGalleryWarnLook.Set(boards[j], k, urgency);
-                    var f = Fall(j, k > 0f);
-                    if (f != null) PortraitGalleryWarnLook.Set(f, k, urgency);
-                    continue;
                 }
-                if (s == shown[j]) continue;
-                shown[j] = s;
-                for (int i = 0; i < boards[j].Length; i++)
-                {
-                    var r = boards[j][i];
-                    if (r == null) continue;
-                    r.enabled = s != 2;
-                    if (s == 1 && warning != null)
-                    {
-                        var red = new Material[own[j][i].Length];
-                        for (int k = 0; k < red.Length; k++) red[k] = warning;
-                        r.sharedMaterials = red;
-                    }
-                    else r.sharedMaterials = own[j][i];
-                }
+                float r = s == 1 ? Gripped(j, now) : -1f;
+                if (look && s != 2)
+                    PortraitGalleryWarnLook.Set(boards[j], r >= 0f ? Faint * Mathf.Clamp01(r / RampIn) : 0f, r >= 0f ? r / T.BoardWarn : 0f);
             }
-        }
-
-        // The patch where slot j's runner lands (made the first time it is wanted: the floor is found by a ray down).
-        PortraitGalleryWarnLook.WarnFloor Fall(int j, bool wanted)
-        {
-            if (falls[j] != null || !wanted || fallTried[j]) return falls[j];
-            fallTried[j] = true;
-            float l = T.BridgeL / T.Slots;
-            Vector3 from = transform.TransformPoint(new Vector3(-FallOut, -FallDown, BeamBoards.SlotZ(j)));
-            if (!Physics.Raycast(from, Vector3.down, out var hit, 40f, ~0, QueryTriggerInteraction.Ignore)) return null;
-            falls[j] = PortraitGalleryWarnLook.Floor(transform, hit.point + Vector3.up * .02f, new Vector2(3.2f, l + .6f),
-                                                     transform.forward, false, "PG beam board " + (j + 1) + " fall (warning)");
-            return falls[j];
         }
     }
 }

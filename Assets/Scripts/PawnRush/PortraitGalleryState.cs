@@ -31,6 +31,8 @@ namespace ChessFight.PawnRush
         Quaternion delta = Quaternion.identity;
 
         public float Angle => angle;
+        // R1083 12-19: the angle as this PC draws it (a client eases toward the host's) - PortraitGallerySound hears it turn.
+        public float Shown => shown;
         public float Push { get; private set; }
         public int Pushers { get; private set; }
 

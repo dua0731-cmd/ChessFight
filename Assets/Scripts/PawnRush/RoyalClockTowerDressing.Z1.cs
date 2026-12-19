@@ -21,7 +21,8 @@ namespace ChessFight.PawnRush
             new Hang { zone = Z1, model = "ct_z1_walls_inside" },
             new Hang { zone = Z1, model = "ct_z1_top", covers = new[]
             {
-                "CT louvre window's sill", "CT sill's outer kerb", "CT sill's west cheek", "CT sill's east cheek",
+                // (12-19) the sill's * takes its teal top picture too ("... sill top", Mass): it showed through the way up
+                "CT louvre window's sill*", "CT sill's outer kerb", "CT sill's west cheek", "CT sill's east cheek",
                 "CT window bay's corbel",
             } },
             new Hang { zone = Z1, model = "ct_z1_roofs", covers = new[]

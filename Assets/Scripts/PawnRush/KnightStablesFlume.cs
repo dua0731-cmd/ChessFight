@@ -53,6 +53,13 @@ namespace ChessFight.PawnRush
         readonly Collider[] hits = new Collider[32];
 
         public bool Ready { get; private set; }
+        // For its sound (KnightStablesSound, R1072 12-19): the feet standing in it as last found (only while it is solved,
+        // FeetFoundAt), a point on the deck by the chute's own frame (s down the slope, across from the south rail).
+        public int FeetCount => feetCount;
+        public float FeetFoundAt { get; private set; } = float.NegativeInfinity;
+        public Vector3 Foot(int i) => transform.TransformPoint(new Vector3(feet[i].x, .05f, feet[i].y));
+        public Vector3 OnDeck(float s, float across) => transform.TransformPoint(new Vector3(s, .05f, across));
+        public Vector3 ToDeck(Vector3 world) => transform.InverseTransformPoint(world);
         public float Length => length;
         public float SimulatedSeconds { get; private set; }
 
@@ -85,6 +92,11 @@ namespace ChessFight.PawnRush
             flume.Init(cs, surface, spots, length, -down.y, down.x);
             var started = System.Diagnostics.Stopwatch.StartNew();
             flume.Warm(WarmSeconds);
+            // R1072 12-19 (the user, a picture of it: "물 사운드 넣어줘 ... 그 사운드가 자연스럽게 나게"): where the water runs, the
+            // deck is a wet floor - a pawn's steps on it are water parting (PawnRushStepSfx), only where this water is drawn.
+            foreach (var c in content.GetComponentsInChildren<Collider>(true))
+                if (c.name == "KS loft ramp" && c.GetComponent<ChessFight.Gameplay.WetFloor>() == null)
+                    c.gameObject.AddComponent<ChessFight.Gameplay.WetFloor>();
             Debug.Log("[나이트 마구간 물] 천수방정식 " + CellsAlong + "×" + CellsAcross + "칸 · 입자 " + ParticleCount / 10000 + "만 개 · "
                       + WarmSeconds + "초 미리 흘림 (" + started.ElapsedMilliseconds + " ms)");
             return flume;
@@ -251,6 +263,7 @@ namespace ChessFight.PawnRush
         void Feet()
         {
             feetCount = 0;
+            FeetFoundAt = Time.time;
             var t = transform;
             var centre = t.TransformPoint(new Vector3(length * .5f, .9f, Width * .5f));
             var half = new Vector3(length * .5f, .9f, Width * .5f + .1f);

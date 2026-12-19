@@ -254,6 +254,7 @@ namespace ChessFight.PawnRush
                     at.y = B.StallHay;
                     h.recent.Add(new Vector4(at.x, at.y, at.z, now));
                     Throw(t.TransformPoint(at), -velocity.y);
+                    Fell?.Invoke(t.TransformPoint(at), -velocity.y);
                 }
             }
         }
@@ -265,6 +266,9 @@ namespace ChessFight.PawnRush
                 if (new Vector2(r.x - at.x, r.z - at.z).sqrMagnitude < Apart * Apart) return true;
             return false;
         }
+
+        // R1072 12-19: a piece came down into a heap at `speed` m/s (each PC as it sees it; KnightStablesSound's thump).
+        public static event System.Action<Vector3, float> Fell;
 
         // Straw thrown up and out where a piece came down at `speed` m/s: strands, a few tufts, a puff of chaff.
         public void Throw(Vector3 at, float speed)

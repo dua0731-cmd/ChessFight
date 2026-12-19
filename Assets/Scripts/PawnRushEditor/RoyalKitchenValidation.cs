@@ -220,8 +220,8 @@ namespace ChessFight.PawnRush.Editor
             Check("M2 the drums: east at 1 s, the crank warning at 6 s, stopped at 6.6 s, west at 8 s",
                   T.DrumSpin(1.0) == 1f && T.DrumWarn(6.0) && T.DrumSpin(6.6) == 0f && T.DrumSpin(8.0) == -1f,
                   F(T.DrumSpin(1.0)) + " / " + T.DrumWarn(6.0) + " / " + F(T.DrumSpin(6.6)) + " / " + F(T.DrumSpin(8.0)));
-            int b1 = T.Brush(1, .6, out float d1, out _), b1Parked = T.Brush(1, 3.0, out _, out float away);
-            Check("M3 brush 2 (first in the order): 2 m in at 0.6 s, parked away at 3 s", b1 == 2 && Mathf.Abs(d1 - 2f) < .01f && b1Parked == 0 && Mathf.Abs(away - T.BrushAway) < .01f,
+            int b1 = T.Brush(1, .4, out float d1, out _), b1Parked = T.Brush(1, 3.0, out _, out float away);
+            Check("M3 brush 2 (first in the order): swung its reach south at 0.4 s, parked away at 3 s", b1 == 2 && Mathf.Abs(d1 - T.BrushReach) < .01f && b1Parked == 0 && Mathf.Abs(away - T.BrushAway) < .01f,
                   "state " + b1 + " depth " + F(d1) + " / state " + b1Parked + " aside " + F(away));
             Vector3 low = T.HandleEnd(T.PumpCycle - .1), high = T.HandleEnd(T.PumpLift + .1);
             Check("M4 the pump: the ring 2.1 m over the lane when low, short of the worktable's front at the top",
@@ -583,9 +583,9 @@ namespace ChessFight.PawnRush.Editor
                     gap = Place("in row 1's first gap", at, V(T.GapX[0], B.TierY[0] + .8f, T.RackZ[0] - T.Plate * .5f));
                     // R1079: on tier 2 right under row 1's first gap, in the dry handful's roll.
                     rolledOver = Place("on tier 2 under row 1's first gap", at, V(T.GapX[0], B.TierY[1] + .8f, T.RackZ[0] + 1.2f));
-                    // In drum 2, 2 m south of gap 2: brush 2 scrubs in at 0 s and 9.6 s.
-                    brushed = Place("in drum 2 before brush 2", at, V(T.DrumX, T.DrumFloor + .6f, T.GapZ(1) - 2f), 1.2f);
-                    // At drum 1's south mouth: brush 1 reaches 4.3 m south of gap 1, short of it.
+                    // In drum 2's north mouth, 1.2 m south of gap 2: brush 2 scrubs across it at 0 s and 9.6 s.
+                    brushed = Place("in drum 2 before brush 2", at, V(T.DrumX, T.DrumFloor + .6f, T.GapZ(1) - 1.2f), 1.2f);
+                    // At drum 1's south mouth: brush 1 reaches 1.6 m south of gap 1, far short of it.
                     mouth = Place("at drum 1's south mouth", at, V(T.DrumX, T.DrumFloor + .6f, T.DrumZ0 + .3f), 1.2f);
                     // Hanging on the pump's ring (a body on a joint, as a pawn's hand is): thrown at 2, 6.4 and 10.8 s.
                     var pump = placed.GetComponentInChildren<PumpHandle>();

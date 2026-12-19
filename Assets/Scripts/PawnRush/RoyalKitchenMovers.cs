@@ -65,6 +65,46 @@ namespace ChessFight.PawnRush
             return true;
         }
 
+        // R1097 12-19, the racks' new staging (the user: "접시 꽂이는 연출 애니메이션 부터 다시 만들어야 해 지금 너무
+        // 부자연스러워"; picked: the plates that fall pour on through every gap below, the wet ones come in a basket on a
+        // pulley's rope). Pictures only - the colliders, the hits and the pushes keep the times above.
+        //  - Plate p of a handful (0 - 4 the lower row west to east, 5 - 9 the upper) where it stands in the gap, from the
+        //    place's foot (gap x, tier top, rack middle).
+        public static Vector3 HandfulRest(int p) =>
+            new Vector3(-2f * Slot + p % 5 * Slot, Plate * .5f + p / 5 * (Plate + RackShelf), 0f);
+        //  - The plate hoists (rk_k1_hoist.py; picked "도르래 바구니" after the washer's long arm: "아니 뭔 고무고무냐? ㅋㅋ"):
+        //    over every gap place a pulley on a beam lets down a wire plate basket on a rope (it leaves the sheave at PulleyY,
+        //    over the hover line). The basket's frame: its origin on the plates' foot middle (the handful stands in it as in
+        //    the gap, HandfulRest), open to the south; its ring BasketRing over the origin; row 1's hook hinged on its front
+        //    top edge (BasketTop, BasketFront). Raised, it hangs with its bottom at ParkY.
+        public const float PulleyY = 20.3f, ParkY = 16.2f, BasketRing = 3.55f, BasketTop = 2.92f, BasketFront = -.74f;
+        //  - Hover: over the drop just north of the gap, its bottom HoverY over the tier's top (over a pawn's head: whoever
+        //    comes out of the gap passes under it; over the cubby front of the rack below too), HoverZ north of the rack's
+        //    middle. Dock: tipped DockTilt to the south, its open side against the rack's north face. Hooked (row 1): low and
+        //    further out, its hook's bar on the top plates' north rims, under the rack's top board.
+        public const float HoverZ = Plate * .5f + 1.9f, HoverY = 3f, DockZ = Plate * .5f + .76f, DockY = .12f, DockTilt = 6f,
+                           HookZ = Plate * .5f + 1.05f;
+        //  - When, s into the place's half (see PlateRacks).
+        public const float LowerAt = 1.1f, DockAt = 2.75f, SlideAt = 2.95f, SlideEnd = 3.15f, BackAt = 3.45f, ParkedAt = 4.6f,
+                           HookDownAt = 5f, HookedAt = 5.6f, YankEnd = .25f, HookUpEnd = .95f;
+        //  - The plates that fall off the last tier break on the scullery's flagstones (the user, 12-19: "최종 밑은 깨지게
+        //    해줘" - they rolled on into the first drum; then, of five flat wedges: "왤케 대충 하는 거야 종이가 찢어져
+        //    보이잖아 유리가 깨져 보이게 해야지 이 기술 알아와서 연출해"). The games' way: pre-fractured pieces
+        //    (rk_k1_shard_<set>_<piece>, rk_k1_hoist.py: Voronoi cells of the plate, closed where they broke with the
+        //    unglazed body, small round the point it hit - its rim's lowest point - and big away from it), ShardSets breaks
+        //    taken in turn plate by plate; each piece lies flat about its own middle (ShardMiddle, the flat plate's frame, x
+        //    and z; ShardReach its size). They burst away from the point it hit, the small ones faster and spinning harder,
+        //    bounce twice on the stones, slide and stop, and shrink away (ShardFade - ShardGone s after the break), with
+        //    chips and dust thrown out (RoyalKitchenFx, PlateRacks.Broke).
+        public const int Shards = 8, ShardSets = 3;
+        public const float ShardFade = 1.6f, ShardGone = 1.95f;
+        public static readonly Vector2[][] ShardMiddle =
+            { new[] { new Vector2(0.569f, 0.17f), new Vector2(0.414f, 0.025f), new Vector2(0.486f, -0.231f), new Vector2(0.204f, 0.473f), new Vector2(0.236f, 0.172f), new Vector2(0.104f, -0.148f), new Vector2(-0.275f, 0.171f), new Vector2(-0.153f, -0.428f) }, new[] { new Vector2(0.514f, 0.161f), new Vector2(0.542f, -0.031f), new Vector2(0.503f, -0.301f), new Vector2(0.242f, 0.432f), new Vector2(0.109f, 0.082f), new Vector2(0.238f, -0.318f), new Vector2(-0.302f, 0.303f), new Vector2(-0.19f, -0.223f) }, new[] { new Vector2(0.569f, 0.132f), new Vector2(0.417f, 0.035f), new Vector2(0.505f, -0.202f), new Vector2(0.298f, 0.397f), new Vector2(0.085f, 0.077f), new Vector2(0.177f, -0.378f), new Vector2(-0.183f, 0.452f), new Vector2(-0.33f, -0.125f) } };
+        public static readonly float[][] ShardReach =
+            { new[] { 0.215f, 0.178f, 0.338f, 0.371f, 0.26f, 0.494f, 0.54f, 0.533f }, new[] { 0.22f, 0.171f, 0.273f, 0.344f, 0.331f, 0.383f, 0.493f, 0.556f }, new[] { 0.216f, 0.215f, 0.267f, 0.273f, 0.339f, 0.425f, 0.43f, 0.578f } };
+        // the break a fallen plate (k * HandfulPlates + p) takes
+        public static int ShardSet(int fallenPlate) => fallenPlate % ShardSets;
+
         // Gap place `gap` of row `row`: 0 shut, 1 open (the dry plates taken), 2 the wet plates held over it, 3 coming down.
         public static int RackGap(int row, int gap, double t)
         {
@@ -131,19 +171,34 @@ namespace ChessFight.PawnRush
         //    0.5 m high: hopped over, or waited for in another gap. Between strokes the brush is drawn out east over the
         //    partition (0.5 s each way) and parked.
         public static readonly int[] BrushOrder = { 1, 3, 0, 2 };
-        public const float BrushIn = 1.2f, BrushOut = 1.2f, BrushReach = 4f, BrushH = .5f, BrushW = 2.4f, BrushSide = .5f, BrushAway = 6f;
+        public const float BrushIn = 1.2f, BrushOut = 1.2f, BrushReach = 1.1f, BrushH = .5f, BrushW = 2.4f, BrushSide = .5f, BrushAway = 6f;
         public const float BrushSlot = BrushIn + BrushOut, BrushCycle = 4f * BrushSlot;
         public const float BrushOver = 4.6f, BrushRise = 1.2f;   // drawn out, the head goes up over the screen (4.4 m) in its first 1.2 m aside
+        //    R1097 12-20 (the user: "청소도구 움직임 경로를 원통과 원통 사이에 들어가서 위에 부분을 약고정 시킨 뒤 좌우로
+        //    움직이게 연출 해" - the whole brush, stick and all, slid 4 m south and back, its top with it): in the gap the
+        //    stick's top is held loosely beyond the screen (BrushGrip, from the head's place: where the stick's top end is
+        //    as it comes in) and the brush is scrubbed to and fro across the gap - south, north, south (BrushSwings half
+        //    swings in the 2.4 s, BrushReach into each drum's mouth; the south ones knock down). The stick passes out through
+        //    the gap: the user, asked (a head deeper than about 1.2 m puts the held stick through the drum's shell), chose
+        //    "틈 근처만 쓸기" over a bent brush that keeps the 4 m. The head turns with the stick (DrumBrush), the stick's
+        //    top wanders a little round the grip.
+        public const float BrushSwings = 3f;
+        public static readonly Vector3 BrushGrip = new Vector3(5.4f, 5.39f, 0f);
 
-        // Brush k (the one for gap k): 0 parked east, 1 coming in through the gap, 2 scrubbing in (towards the pawns),
-        // 3 drawing back, 4 going out east. `depth` m south of the gap, `aside` m east of the lane's middle.
+        // Brush k (the one for gap k): 0 parked east, 1 coming in through the gap, 2 on a south swing (towards the
+        // pawns), 3 on a north swing, 4 going out east. `depth` m south of the gap (north: below 0), `aside` m east of
+        // the lane's middle.
         public static int Brush(int k, double t, out float depth, out float aside)
         {
             float u = (float)Mod(t - Array.IndexOf(BrushOrder, k) * BrushSlot, BrushCycle);
             depth = 0f;
             aside = BrushAway;
-            if (u < BrushIn) { depth = Ease(u / BrushIn) * BrushReach; aside = 0f; return 2; }
-            if (u < BrushSlot) { depth = Ease(1f - (u - BrushIn) / BrushOut) * BrushReach; aside = 0f; return 3; }
+            if (u < BrushSlot)
+            {
+                depth = BrushReach * Mathf.Sin(Mathf.PI * BrushSwings * u / BrushSlot);
+                aside = 0f;
+                return depth >= 0f ? 2 : 3;
+            }
             if (u < BrushSlot + BrushSide) { aside = Ease((u - BrushSlot) / BrushSide) * BrushAway; return 4; }
             if (u > BrushCycle - BrushSide) { aside = (1f - Ease((u - (BrushCycle - BrushSide)) / BrushSide)) * BrushAway; return 1; }
             return 0;
@@ -340,8 +395,14 @@ namespace ChessFight.PawnRush
     {
         [SerializeField] Collider[] handfuls = new Collider[0];     // [row * 2 + gap]
         [SerializeField] Transform[] pictures = new Transform[0];   // [row * 2 + gap]: the handful's plates, pivot at its place's foot
-        [SerializeField] Renderer[] plates = new Renderer[0];       // every plate of the handfuls, 5 a handful
+        [SerializeField] Renderer[] plates = new Renderer[0];       // every plate of the handfuls, 10 a handful (each in its own holder)
         [SerializeField] Material dry, wet;
+        [SerializeField] Transform[] falls = new Transform[0];      // [row * 2 + gap]: the dry plates that left it, on down the dresser
+        [SerializeField] Renderer[] fallen = new Renderer[0];       // their plates, 10 a place
+        [SerializeField] Renderer[] shards = new Renderer[0];       // [fallen plate * Shards + piece]: the pieces it breaks into
+        [SerializeField] Transform[] baskets = new Transform[0];    // [row * 2 + gap]: the wire basket that brings its wet plates
+        [SerializeField] Transform[] ropes = new Transform[0];      // its rope (pulley to ring, PlateRacks stretches it)
+        [SerializeField] Transform[] hooks = new Transform[0];      // row 1's baskets' hooks (null below)
         [SerializeField] float push = 4f, lift = 1f;
 
         readonly Collider[] near = new Collider[32];
@@ -350,17 +411,31 @@ namespace ChessFight.PawnRush
         // R1079: who each rolling handful has knocked down this trip.
         long[] rolledHalf = new long[0];
         HashSet<ImportedObstacleActor>[] rolled = new HashSet<ImportedObstacleActor>[0];
-        Vector3[] home = new Vector3[0];
 
         public int Count => handfuls.Length;
         public int Pushes { get; private set; }
         public int Rolls { get; private set; }
+        // R1097 12-19 (sounds, RoyalKitchenSound): a pawn the rolling plates knocked down, a pawn the wet plates pushed back -
+        // raised where it is judged (ObstacleClock.Authority), so the sound can be sent on to every PC.
+        public event Action<ImportedObstacleActor> Rolled, Pushed;
+        // A plate breaking on the scullery's flagstones (12-19), where it hit (world): RoyalKitchenFx throws chips and dust.
+        // Raised as the pictures are posed (a picture only, on every PC).
+        public event Action<Vector3> Broke;
+        float[] brokeWas = new float[0];
 
-        public void Configure(Collider[] handfulColliders, Transform[] handfulPictures, Renderer[] plateRenderers, Material dryPlates, Material wetPlates)
+        public void Configure(Collider[] handfulColliders, Transform[] handfulPictures, Renderer[] plateRenderers, Transform[] fallPictures,
+                              Renderer[] fallRenderers, Renderer[] shardRenderers, Transform[] plateBaskets, Transform[] basketRopes,
+                              Transform[] basketHooks, Material dryPlates, Material wetPlates)
         {
+            shards = shardRenderers;
             handfuls = handfulColliders;
             pictures = handfulPictures;
             plates = plateRenderers;
+            falls = fallPictures;
+            fallen = fallRenderers;
+            baskets = plateBaskets;
+            ropes = basketRopes;
+            hooks = basketHooks;
             dry = dryPlates;
             wet = wetPlates;
         }
@@ -413,6 +488,7 @@ namespace ChessFight.PawnRush
                 if (actor == null || !actor.CanReceiveObstacle || !rolled[k].Add(actor)) continue;
                 actor.AddObstacleHit(hit, .9f);
                 Rolls++;
+                Rolled?.Invoke(actor);
             }
         }
 
@@ -431,6 +507,7 @@ namespace ChessFight.PawnRush
                 if (actor == null || !actor.CanReceiveObstacle || !pushed.Add(actor)) continue;
                 actor.AddObstacleHit(hit, 0f);
                 Pushes++;
+                Pushed?.Invoke(actor);
             }
         }
 
@@ -443,43 +520,417 @@ namespace ChessFight.PawnRush
             PosePicture(time);
         }
 
+        // R1097 12-19, the staging (the user: "접시 꽂이는 연출 애니메이션 부터 다시 만들어야 해 지금 너무 부자연스러워" - the
+        // dry handful slid off as one stiff block and vanished, the wet plates hung over the gap on nothing and buzzed).
+        // Picked: the plates that fall pour on through every gap below; the wet ones come in a wire basket let down from a
+        // pulley over the gap ("도르래 바구니" - a washer's big hand on a long arm came first: "아니 뭔 고무고무냐? ㅋㅋ").
+        // Each place, `v` s after it last opened:
+        //   0       its dry handful goes: row 1's is pulled out north by its basket's hook (let down empty from 5 s, the hook
+        //           slid in over the top plates' north rims), rows 2 and 3's are knocked out by the plates leaning on them;
+        //           plate by plate they tip off the tier's edge, land on the tier below with a bounce, roll north wobbling and
+        //           fetch up against the next rack (0.9 s), leaning on one another - and go with that rack's handful when it
+        //           is knocked out (1.5 s on), down to the scullery floor, where they break (12-19) and the pieces skid
+        //           on north.
+        //   1.1     the basket comes down from its pulley with the wet handful, slowing, a bounce on the rope,
+        //   2.4     hangs over the drop just north of the gap, over a pawn's head, dripping (the warning: wet look),
+        //   2.75    drops and swings in against the rack, tipped to the south, and the plates slide out of its open side into
+        //           the gap (2.95 - 3.15) and rattle as they seat; it swings back out and is hauled up to its pulley (4.6).
+        // Nothing here is judged: the colliders keep RoyalKitchenTimes.RackGap and HandfulTrip.
+        Transform[] holders = new Transform[0], fallHolders = new Transform[0], shardHolders = new Transform[0];
+        static readonly Vector3 RingLocal = new Vector3(0f, T.BasketRing, .03f);
+
         public void PosePicture(double time)
         {
-            if (home.Length != pictures.Length)
+            if (holders.Length != plates.Length || fallHolders.Length != fallen.Length || shardHolders.Length != shards.Length)
             {
-                home = new Vector3[pictures.Length];
-                for (int k = 0; k < pictures.Length; k++) if (pictures[k] != null) home[k] = pictures[k].localPosition;
+                holders = new Transform[plates.Length];
+                for (int i = 0; i < plates.Length; i++) holders[i] = plates[i] != null ? plates[i].transform.parent : null;
+                fallHolders = new Transform[fallen.Length];
+                for (int i = 0; i < fallen.Length; i++) fallHolders[i] = fallen[i] != null ? fallen[i].transform.parent : null;
+                shardHolders = new Transform[shards.Length];
+                for (int i = 0; i < shards.Length; i++) shardHolders[i] = shards[i] != null ? shards[i].transform.parent : null;
             }
             for (int k = 0; k < pictures.Length; k++)
             {
                 if (pictures[k] == null) continue;
                 int s = State(k, time);
-                Vector3 at = home[k];
-                // R1077: rows 2 and 3 have the cubby front over them - their wet plates are held out in front of the gap instead.
-                Vector3 held = k < 2 ? new Vector3(0f, 1.6f + T.Plate, 0f) : new Vector3(0f, .3f, -T.Plate - .4f);
-                bool seen = true;
-                if (s == 1)   // R1079: off the tier, rolling to the next rack (or the drum), then gone
+                float v = (float)T.Mod(time - T.RackAt[k / 2] - k % 2 * T.RackCycle * .5, T.RackCycle);
+                Vector3 foot = pictures[k].localPosition;   // the place's foot (gap x, tier top, rack middle): never moved
+                Basket(k, v, foot, out var at, out var turn, out float fold);
+                if (k < baskets.Length && baskets[k] != null)
                 {
-                    float u = (float)T.Mod(time - T.RackAt[k / 2], T.RackCycle * .5);
-                    seen = T.HandfulTrip(k / 2, u, out var trip, out _);
-                    at += trip;
+                    baskets[k].localPosition = at;
+                    baskets[k].localRotation = turn;
                 }
-                // R1097 (12-18 Steam test): the wobble in double - online the clock is Steam's Unix seconds, and a float
-                // of it only steps every 128 s (the wet plates stood still online, PITFALLS 11).
-                else if (s == 2) at += held + new Vector3(0f, .05f * (float)Math.Sin(time * 30.0 + k), 0f);
-                else if (s == 3)
+                if (k < hooks.Length && hooks[k] != null) hooks[k].localRotation = Quaternion.AngleAxis(95f * fold, Vector3.right);
+                if (k < ropes.Length && ropes[k] != null) Rope(ropes[k], foot, at + turn * RingLocal);
+                Held(k, s, v, foot, at, turn);
+                if (k < falls.Length && falls[k] != null) Fallen(k, v, falls[k].localPosition);
+            }
+        }
+
+        // Place k's basket: its origin (the plates' foot middle) and turn in the racks' frame, and how far its hook (row 1's)
+        // is folded up (1) out of the way.
+        static void Basket(int k, float v, Vector3 foot, out Vector3 at, out Quaternion turn, out float fold)
+        {
+            Vector3 park = new Vector3(0f, T.ParkY - foot.y, T.HoverZ), hover = new Vector3(0f, T.HoverY, T.HoverZ);
+            Vector3 dock = new Vector3(0f, T.DockY, T.DockZ), hooked = new Vector3(0f, 0f, T.HookZ), clear = hooked + new Vector3(0f, 0f, .6f);
+            Vector3 outward = hover + new Vector3(0f, 0f, .35f);
+            Quaternion tipped = Quaternion.AngleAxis(-T.DockTilt, Vector3.right), back = Quaternion.AngleAxis(4f, Vector3.right);
+            Vector3 pos = park;
+            Quaternion rot = Quaternion.identity;
+            float sway = .4f;
+            fold = 1f;
+            if (v >= T.LowerAt && v < T.RackOpen)          // let down full, slowing as it comes
+            {
+                float s = (v - T.LowerAt) / (T.RackOpen - T.LowerAt);
+                pos = Vector3.LerpUnclamped(park, hover, 1f - (1f - s) * (1f - s) * (1f - s));
+                sway = .4f + 1.6f * s;
+            }
+            else if (v >= T.RackOpen && v < T.DockAt)      // over the drop, dripping: it bobs on the rope and settles
+            {
+                float t = v - T.RackOpen;
+                pos = hover + new Vector3(0f, -.14f * Mathf.Exp(-5f * t) * Mathf.Sin(15f * t), 0f);
+                sway = 2f - 1.2f * t / (T.DockAt - T.RackOpen);
+            }
+            else if (v >= T.DockAt && v < T.SlideAt)       // dropped and swung in against the rack, tipping south
+            {
+                float s = T.Ease((v - T.DockAt) / (T.SlideAt - T.DockAt));
+                pos = Vector3.Lerp(hover, dock, s);
+                rot = Quaternion.Slerp(Quaternion.identity, tipped, s);
+                sway = .8f * (1f - s);
+            }
+            else if (v >= T.SlideAt && v < T.SlideEnd)     // the plates slide out of it into the gap
+            {
+                pos = dock;
+                rot = tipped;
+                sway = 0f;
+            }
+            else if (v >= T.SlideEnd && v < T.BackAt)      // swinging back out, empty, a little past the hover line
+            {
+                float s = T.Ease((v - T.SlideEnd) / (T.BackAt - T.SlideEnd));
+                pos = Vector3.Lerp(dock, outward, s);
+                rot = Quaternion.Slerp(tipped, back, s);
+                sway = 0f;
+            }
+            else if (v >= T.BackAt && v < T.ParkedAt)      // hauled up to its pulley
+            {
+                float s = T.Ease((v - T.BackAt) / (T.ParkedAt - T.BackAt));
+                pos = Vector3.Lerp(outward, park, s);
+                rot = Quaternion.Slerp(back, Quaternion.identity, s);
+                sway = 1.2f * (1f - s) + .4f * s;
+            }
+            else if (k / 2 == 0 && v >= T.HookDownAt)      // row 1: let down empty, the hook swung down, slid in over the rims
+            {
+                float slide = T.HookedAt - .2f;
+                if (v < slide)
                 {
-                    float u = (float)T.Mod(time - T.RackAt[k / 2], T.RackCycle * .5);
-                    at += held * (1f - T.Ease(u / T.RackDrop));
+                    float s = (v - T.HookDownAt) / (slide - T.HookDownAt);
+                    pos = Vector3.LerpUnclamped(park, clear, 1f - (1f - s) * (1f - s) * (1f - s));
+                    fold = 1f - Smooth(.4f, 1f, s);
+                    sway = .4f + 1f * s;
                 }
-                pictures[k].localPosition = at;
-                var m = s == 2 || s == 3 ? wet : dry;
-                for (int p = k * T.HandfulPlates; p < (k + 1) * T.HandfulPlates && p < plates.Length; p++)
+                else
                 {
-                    if (plates[p] == null) continue;
-                    if (m != null) plates[p].sharedMaterial = m;
-                    plates[p].enabled = seen;
+                    pos = Vector3.Lerp(clear, hooked, T.Ease(Mathf.Clamp01((v - slide) / .2f)));
+                    pos.z += .04f * Smooth(T.HookedAt, T.RackCycle, v);   // the rope takes the strain
+                    fold = 0f;
+                    sway = 0f;
                 }
+            }
+            else if (k / 2 == 0 && v < T.HookUpEnd)        // row 1: the pull (north and up, swinging), then hauled up
+            {
+                Vector3 yanked = hooked + new Vector3(0f, .7f, 1.5f);
+                if (v < T.YankEnd)
+                {
+                    float s = T.Ease(v / T.YankEnd);
+                    pos = Vector3.Lerp(hooked + new Vector3(0f, 0f, .04f), yanked, s);
+                    rot = Quaternion.Slerp(Quaternion.identity, Quaternion.AngleAxis(10f, Vector3.right), s);
+                    fold = 0f;
+                    sway = 0f;
+                }
+                else
+                {
+                    float s = T.Ease((v - T.YankEnd) / (T.HookUpEnd - T.YankEnd));
+                    pos = Vector3.Lerp(yanked, park, s);
+                    rot = Quaternion.Slerp(Quaternion.AngleAxis(10f, Vector3.right), Quaternion.identity, s);
+                    fold = Smooth(.1f, .6f, s);
+                    sway = 1.5f * (1f - s) + .4f * s;
+                }
+            }
+            // a little pendulum swing about its ring (a hanging thing is never quite still)
+            float h = k * 1.7f;
+            var swing = Quaternion.Euler(sway * Mathf.Sin(2f * Mathf.PI * .55f * v + h), 0f, .7f * sway * Mathf.Sin(2f * Mathf.PI * .7f * v + 2f * h));
+            turn = swing * rot;
+            at = foot + pos + rot * RingLocal - turn * RingLocal;
+        }
+
+        // A rope from its pulley (over the place's hover line) to the basket's ring: the host turned along it, every child
+        // (the grey line's holder, the hung model) stretched to its length (each is a metre down -y).
+        static void Rope(Transform rope, Vector3 foot, Vector3 ring)
+        {
+            var pulley = new Vector3(foot.x, T.PulleyY, foot.z + T.HoverZ);
+            Vector3 d = ring - pulley;
+            rope.localPosition = pulley;
+            rope.localRotation = Quaternion.FromToRotation(Vector3.down, d);
+            var stretch = new Vector3(1f, Mathf.Max(.05f, d.magnitude), 1f);
+            for (int i = 0; i < rope.childCount; i++) rope.GetChild(i).localScale = stretch;
+        }
+
+        // The plates in the gap or in the basket: gone from when the place opens till the basket comes down with the wet ones.
+        void Held(int k, int s, float v, Vector3 foot, Vector3 at, Quaternion turn)
+        {
+            bool seen = v >= T.LowerAt;
+            var m = s == 2 || s == 3 ? wet : dry;
+            for (int p = 0; p < T.HandfulPlates; p++)
+            {
+                int i = k * T.HandfulPlates + p;
+                if (i >= plates.Length || plates[i] == null) continue;
+                Vector3 inBasket = at - foot + turn * T.HandfulRest(p), rest = T.HandfulRest(p);
+                Vector3 where = rest;
+                Quaternion how = Quaternion.identity;
+                if (seen && v < T.SlideAt)            // in the basket: each a little loose in its wires
+                {
+                    where = inBasket;
+                    how = turn * Quaternion.Euler(0f, 0f, .8f * Mathf.Sin(2f * Mathf.PI * 1.9f * v + 1.7f * p));
+                }
+                else if (seen && v < T.SlideEnd + .5f)
+                {
+                    // sliding out of its open side into the gap (the front ones first), then a rattle that dies away
+                    float d = (4 - p % 5) * .008f + p / 5 * .02f, dur = T.SlideEnd - T.SlideAt - .05f;
+                    float r = Mathf.Clamp01((v - T.SlideAt - d) / dur), e = 1f - (1f - r) * (1f - r);
+                    Basket(k, T.SlideAt, foot, out var dockAt, out var dockTurn, out _);
+                    where = Vector3.Lerp(dockAt - foot + dockTurn * rest, rest, e);
+                    float a = Mathf.Max(0f, v - T.SlideEnd + .05f);
+                    how = Quaternion.Slerp(dockTurn, Quaternion.identity, e)
+                          * Quaternion.Euler(0f, 0f, 3f * Mathf.Exp(-10f * a) * Mathf.Sin(40f * a + 1.3f * p) * Mathf.Min(1f, r * 4f));
+                }
+                if (holders[i] != null)
+                {
+                    holders[i].localPosition = where;
+                    holders[i].localRotation = how;
+                }
+                if (m != null) plates[i].sharedMaterial = m;
+                plates[i].enabled = seen;
+            }
+        }
+
+        // The dry plates that left place k (`u` s ago), on down the dresser.
+        void Fallen(int k, float u, Vector3 foot)
+        {
+            for (int p = 0; p < T.HandfulPlates; p++)
+            {
+                int i = k * T.HandfulPlates + p;
+                if (i >= fallen.Length || fallen[i] == null) continue;
+                bool seen = Trip(k, p, u, out var at, out var turn, out float broke);
+                if (brokeWas.Length != fallen.Length)
+                {
+                    brokeWas = new float[fallen.Length];
+                    for (int q = 0; q < brokeWas.Length; q++) brokeWas[q] = float.NaN;
+                }
+                float was = brokeWas[i];
+                brokeWas[i] = seen ? broke : -1f;
+                if (seen && broke >= 0f && broke < .25f && !float.IsNaN(was) && (was < 0f || broke < was))
+                    Broke?.Invoke(transform.TransformPoint(at + turn * Upright * new Vector3(T.Plate * .5f, 0f, 0f)));
+                bool whole = seen && broke < 0f;
+                if (whole && fallHolders[i] != null)
+                {
+                    fallHolders[i].localPosition = at - foot;
+                    fallHolders[i].localRotation = turn;
+                }
+                if (dry != null) fallen[i].sharedMaterial = dry;
+                fallen[i].enabled = whole;
+                for (int j = 0; j < T.Shards; j++)
+                {
+                    int c = i * T.Shards + j;
+                    if (c >= shards.Length || shards[c] == null) continue;
+                    bool flying = seen && broke >= 0f;
+                    if (flying && shardHolders[c] != null)
+                    {
+                        Shard(k, p, i, j, broke, at, turn, out var sat, out var sturn, out float size);
+                        shardHolders[c].localPosition = sat - foot;
+                        shardHolders[c].localRotation = sturn;
+                        shardHolders[c].localScale = new Vector3(size, size, size);
+                    }
+                    shards[c].enabled = flying;
+                }
+            }
+        }
+
+        static readonly Quaternion Upright = Quaternion.AngleAxis(-90f, Vector3.forward);   // the flat plate's +y to the standing one's face (+x), its +x down
+
+        // Piece j of fallen plate `i` (p of place k's handful) `b` s after it broke, the plate (`at`, `turn`) standing as it
+        // hit the flagstones on its rim. Each piece starts where it was in the plate and bursts away from the point it hit
+        // (and on north, the way the plate came): the small ones (near that point) fast, high and spinning hard, the big ones
+        // slow and low. Two bounces, each losing most of its speed, the turn settling to lying flat (face up or over, a
+        // little rocked), a slide to a stop, then it shrinks away. Kept between the scullery's walls and short of the drum.
+        static void Shard(int k, int p, int i, int j, float b, Vector3 at, Quaternion turn, out Vector3 where, out Quaternion how, out float size)
+        {
+            int set = T.ShardSet(i);
+            float h1 = Hash(k, p, 100 + j), h2 = Hash(k, p, 110 + j), h3 = Hash(k, p, 120 + j), h4 = Hash(k, p, 130 + j);
+            Vector2 m = T.ShardMiddle[set][j];
+            float big = Mathf.Clamp01((T.ShardReach[set][j] - .17f) / .4f);
+            Quaternion from = turn * Upright;
+            Vector3 start = at + from * new Vector3(m.x, 0f, m.y), hit = at + from * new Vector3(T.Plate * .5f, 0f, 0f);
+            // out from the plate's middle in its own plane (north - south and up), and to either side of it: it stood
+            // face east - west, so the pieces fan out sideways over the stones as well
+            Vector3 away = start - at;
+            away.y = 0f;
+            away += new Vector3((h1 - .5f) * 2.4f, 0f, (h2 - .3f) * .8f);
+            away = away.normalized;
+            Vector3 vel = away * Mathf.Lerp(4.2f, 1.4f, big) * (.75f + .5f * h3) + new Vector3(0f, 0f, (1f + .8f * h2) * Mathf.Lerp(1f, .6f, big));
+            float vy = Mathf.Lerp(2.8f, .9f, big) * (.7f + .6f * h3);
+            const float g = 18f, lie = .04f, bounce = .3f, grip = .55f;
+            // the flight down to the stones, then two bounces, then the slide (all from b = 0)
+            float y0 = Mathf.Max(start.y, lie);
+            float t0 = (vy + Mathf.Sqrt(vy * vy + 2f * g * (y0 - lie))) / g;
+            float v1 = (g * t0 - vy) * bounce, t1 = 2f * v1 / g, v2 = v1 * bounce, t2 = 2f * v2 / g;
+            Vector3 flat = new Vector3(vel.x, 0f, vel.z), pos;
+            float y;
+            if (b < t0) { pos = start + flat * b; y = y0 + vy * b - .5f * g * b * b; }
+            else
+            {
+                pos = start + flat * t0;
+                float a = b - t0;
+                Vector3 f1 = flat * grip;
+                if (a < t1) { pos += f1 * a; y = lie + v1 * a - .5f * g * a * a; }
+                else
+                {
+                    pos += f1 * t1;
+                    a -= t1;
+                    Vector3 f2 = f1 * grip;
+                    if (a < t2) { pos += f2 * a; y = lie + v2 * a - .5f * g * a * a; }
+                    else
+                    {
+                        pos += f2 * t2;
+                        a -= t2;
+                        float slow = 5f + 2f * h2;
+                        pos += f2 * grip * ((1f - Mathf.Exp(-slow * a)) / slow);
+                        y = lie;
+                    }
+                }
+            }
+            pos.x = Mathf.Clamp(pos.x, -33.6f, -28.4f);
+            pos.z = Mathf.Clamp(pos.z, T.RackZ[T.RackZ.Length - 1] + .15f, T.DrumZ0 - .4f);
+            where = new Vector3(pos.x, Mathf.Max(lie, y), pos.z);
+            // turning: free spin in the air, settling onto its face (or over) as it bounces
+            Vector3 axis = new Vector3(h2 - .5f, .3f + h4, h1 - .5f).normalized;
+            float spin = Mathf.Lerp(950f, 320f, big) * (.7f + .6f * h4);
+            var free = Quaternion.AngleAxis(spin * b, axis) * from;
+            float settled = t0 + t1 + t2;
+            var rest = Quaternion.AngleAxis(360f * h4 + spin * .08f * Mathf.Min(b, settled + .6f), Vector3.up)
+                       * (h3 < .35f ? Quaternion.AngleAxis(180f, Vector3.forward) : Quaternion.identity)
+                       * Quaternion.AngleAxis((h2 - .5f) * 12f, Vector3.right);
+            how = Quaternion.Slerp(free, rest, Smooth(t0 * .5f, settled + .05f, b));
+            size = 1f - Smooth(T.ShardFade, T.ShardGone, b);
+        }
+
+        // Plate p of the handful that left place k, `u` s ago, in the racks' frame. It tips off its tier's edge (pulled, or
+        // pushed by the plates leaning on it), lands on the tier below, rolls north and leans on the next rack, and goes
+        // on with that rack's handful (`layer` handfuls behind it) - or, off the last tier, breaks on the flagstones: then
+        // `broke` is how long ago (s; -1 while it is whole) and `at`, `turn` where it stood as it hit (12-19).
+        static bool Trip(int k, int p, float u, out Vector3 at, out Quaternion turn, out float broke)
+        {
+            at = default;
+            turn = Quaternion.identity;
+            broke = -1f;
+            int r = k / 2, last = T.RackZ.Length - 1;
+            if (u < 0f) return false;
+            int q = Mathf.Min(r + (int)(u / T.ChainStep), last), layer = q - r;
+            float w = u - layer * T.ChainStep, end = q == last ? 1.2f + T.ShardGone : T.ChainStep;
+            if (w >= end) return false;
+            float radius = T.Plate * .5f, gx = T.GapX[k % 2];
+            float h1 = Hash(k, p, 10 + layer), h2 = Hash(k, p, 20 + layer), h3 = Hash(k, p, 30 + layer), h4 = Hash(k, p, 60 + layer);
+            int upper = p / 5;
+            Vector3 start = layer == 0 ? new Vector3(gx, B.TierY[q], T.RackZ[q] - radius) + T.HandfulRest(p) : Lean(q - 1, layer - 1, k, p);
+            float startTilt = layer == 0 ? 0f : LeanTilt(k, p, layer - 1), startYaw = layer == 0 ? 0f : LeanYaw(k, p, layer - 1);
+            float delay = layer == 0 ? (upper == 1 ? 0f : .04f) + .03f * h1 : .06f + .05f * layer + .04f * h1;
+            float landAt = T.ChainFall + (layer == 0 ? .05f * upper : .04f * layer) + .05f * (h2 - .5f);
+            if (q == last && w >= landAt)
+            {
+                broke = w - landAt;
+                if (broke >= T.ShardGone) return false;
+                w = landAt - .0001f;   // pose it as it hit
+            }
+            float edge = T.RackZ[q], below = B.TierY[q + 1] + radius;
+            var land = new Vector3(start.x + (h3 - .5f) * .2f, below, edge + radius + .12f + .3f * h4 - .1f * layer);
+            Vector3 stop;
+            float stopAt;
+            if (q < last) { stop = Lean(q, layer, k, p); stopAt = T.ChainFall + T.ChainRoll + .08f * h1 + .03f * layer; }
+            else { stop = land; stopAt = landAt + 1f; }   // (never reached: it breaks as it lands)
+            float side = h2 - .5f, falling = 0f;
+            if (w <= delay) at = start;
+            else if (w < landAt)
+            {
+                float f = (w - delay) / (landAt - delay);
+                float over = Mathf.Clamp01((edge + .05f - start.z) / Mathf.Max(.01f, land.z - start.z));   // its middle over the edge
+                at = new Vector3(Mathf.Lerp(start.x, land.x, f), start.y, Mathf.Lerp(start.z, land.z, f));
+                if (f > over)
+                {
+                    falling = (f - over) / Mathf.Max(.01f, 1f - over);
+                    at.y = Mathf.Lerp(start.y, below, falling * falling);
+                }
+            }
+            else
+            {
+                float rr = Mathf.Clamp01((w - landAt) / Mathf.Max(.01f, stopAt - landAt)), e = 1f - (1f - rr) * (1f - rr);
+                at = Vector3.Lerp(land, stop, e);
+                float bounce = (w - landAt) / .18f;
+                if (bounce < 1f) at.y += .14f * (1f - .3f * layer) * Mathf.Sin(Mathf.PI * bounce);
+                if (q < last && w > stopAt)
+                {
+                    float bump = (w - stopAt) / .22f;
+                    if (bump < 1f) at.z -= .07f * Mathf.Sin(Mathf.PI * bump);   // fetches up on the rack and rocks back
+                }
+            }
+            float spin = (at.z - start.z) / radius * Mathf.Rad2Deg, tilt, yaw;
+            if (w < landAt)
+            {
+                float moving = Smooth(delay, delay + .2f, w);
+                tilt = Mathf.Lerp(startTilt, 52f * side * falling, moving);
+                yaw = Mathf.Lerp(startYaw, 36f * (h3 - .5f) * falling, moving);
+            }
+            else
+            {
+                float a = w - landAt, settle = q < last ? Smooth(stopAt - .1f, stopAt + .25f, w) : 0f;
+                float wobble = 52f * side * Mathf.Exp(-3.2f * a) * Mathf.Cos(13f * a + 6f * h1);
+                tilt = Mathf.Lerp(wobble, q < last ? LeanTilt(k, p, layer) : 0f, settle);
+                yaw = Mathf.Lerp(36f * (h3 - .5f) * Mathf.Exp(-2f * a), q < last ? LeanYaw(k, p, layer) : 0f, settle);
+            }
+            turn = Quaternion.Euler(0f, yaw, tilt) * Quaternion.AngleAxis(spin, Vector3.right);
+            return true;
+        }
+
+        // Where plate p (of place k's handful, `layer` handfuls back) stands leaning on rack q + 1: the upper row's plates
+        // fetch up between the lower row's, a little behind; each handful behind the one before.
+        static Vector3 Lean(int q, int layer, int k, int p)
+        {
+            float radius = T.Plate * .5f, h = Hash(k, p, 40 + layer), h2 = Hash(k, p, 50 + layer);
+            int upper = p / 5;
+            float x = T.GapX[k % 2] - 2f * T.Slot + p % 5 * T.Slot + (upper == 1 ? .075f : -.075f) + (layer % 2 == 1 ? .04f : -.04f) + (h - .5f) * .06f;
+            float z = T.RackZ[q + 1] - T.Plate - radius - .04f - upper * .2f - layer * .42f - h2 * .05f;
+            return new Vector3(x, B.TierY[q + 1] + radius, z);
+        }
+
+        static float LeanTilt(int k, int p, int layer)
+        {
+            float h = Hash(k, p, 70 + layer);
+            return (h < .5f ? -1f : 1f) * (4f + 12f * Mathf.Abs(h - .5f));
+        }
+
+        static float LeanYaw(int k, int p, int layer) => (Hash(k, p, 80 + layer) - .5f) * 8f;
+
+        static float Smooth(float a, float b, float x) => T.Ease((x - a) / (b - a));
+
+        static float Hash(int a, int b, int c)
+        {
+            unchecked
+            {
+                uint x = (uint)(a * 73856093) ^ (uint)(b * 19349663) ^ (uint)(c * 83492791);
+                x ^= x >> 13;
+                x *= 0x5bd1e995;
+                x ^= x >> 15;
+                return (x & 0xFFFFFF) / 16777216f;
             }
         }
     }
@@ -583,6 +1034,9 @@ namespace ChessFight.PawnRush
 
         public int Gap => gap;
         public int Hits { get; private set; }
+        // R1097 12-20 (its sounds): whoever the head hit on this PC (the judging one) - true knocked down on a south swing,
+        // false pushed west as it came in through the gap.
+        public event Action<ImportedObstacleActor, bool> Struck;
 
         public void Configure(int gapIndex, Collider headCollider)
         {
@@ -592,9 +1046,15 @@ namespace ChessFight.PawnRush
 
         protected override void Local(double time, out Vector3 offset, out Quaternion turn)
         {
-            T.Brush(gap, time, out float depth, out float aside);
+            int s = T.Brush(gap, time, out float depth, out float aside);
             offset = new Vector3(aside, T.BrushOver * T.Ease(aside / T.BrushRise), -depth);   // up over the screen as it goes aside
-            turn = Quaternion.identity;
+            // 12-20: swung about its loosely held top - the head turned so its stick points at the grip, which gives a
+            // little (a hand, not a hinge), most at the ends of the swing
+            float give = s == 2 || s == 3 ? Mathf.Abs(depth) / T.BrushReach : 0f;
+            float gz = .12f * give * Mathf.Sin((float)time * 5.3f + gap * 1.7f);
+            Vector3 toGrip = T.BrushGrip + new Vector3(0f, 0f, gz) - offset;
+            float yaw = Mathf.Atan2(-toGrip.z, Mathf.Max(.5f, toGrip.x)) * Mathf.Rad2Deg;
+            turn = Quaternion.AngleAxis(yaw, Vector3.up);
         }
 
         protected override void FixedUpdate()
@@ -615,6 +1075,7 @@ namespace ChessFight.PawnRush
                 if (actor == null || !actor.CanReceiveObstacle || !struck.Add(actor)) continue;
                 actor.AddObstacleHit(hit, s == 2 ? knockdown : 0f);
                 Hits++;
+                Struck?.Invoke(actor, s == 2);
             }
         }
 

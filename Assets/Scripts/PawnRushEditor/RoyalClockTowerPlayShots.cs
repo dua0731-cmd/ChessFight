@@ -116,6 +116,34 @@ namespace ChessFight.PawnRush.Editor
             S("ct_bell_hammer_e_bell_rocked", "z3", 13.4, V(-4.6f, 17.4f, 24f), V(-6f, 17.2f, 31f), 52f),
             S("ct_bell_hammer_f_contact_along_the_plane", "z3", 12.9, V(-6.6f, 18.2f, 24.5f), V(-6.6f, 18.2f, 31f), 30f),
             S("ct_bell_hammer_g_rest_along_the_plane", "z3", 14.0, V(-6.6f, 18.2f, 24.5f), V(-6.6f, 18.2f, 31f), 30f),
+            // (12-19) the noon chime bell on its yoke and pins (the user: "정오 종 모델링이 이상해 연결부 제대로 연결해주고")
+            S("ct_chime_bell_a_yoke", "z3", 10.0, V(.4f, 20.8f, 25.2f), V(-1f, 19.7f, 27.1f), 55f),
+            S("ct_chime_bell_b_pins", "z3", 10.0, V(-1.1f, 20.1f, 24.7f), V(-1f, 19.6f, 27.1f), 50f),
+            // (12-19) the rope net under the hammers, worked out as ropes (RopeNet; the user: "지금 줄이 텍스쳐로만 보이고")
+            S("ct_net_a_ropes_along", "z3", 10.0, V(1.6f, 21.6f, 24.2f), V(-.3f, 18.9f, 33f), 50f),
+            S("ct_net_b_mesh_close", "z3", 10.0, V(.9f, 20.1f, 28.6f), V(-.2f, 18.85f, 30.2f), 45f),
+            // (12-19) from in the net, as the user's pictures of the well's north end ("이 구간 지금 텍스쳐가 잘못 칠해져 있어")
+            S("ct_net_c_north_end_from_the_net", "z3", 10.0, V(.3f, 19.8f, 47f), V(0f, 20.6f, 53f), 60f),
+            S("ct_net_d_up_at_the_north_wall", "z3", 10.0, V(0f, 19.6f, 49.5f), V(0f, 23.5f, 53.5f), 65f),
+            S("ct_net_e_up_at_the_bell_roof", "z3", 10.0, V(-.8f, 19.6f, 40f), V(1.8f, 22.6f, 40.5f), 65f),
+            S("ct_net_f_down_from_the_north_walk", "z3", 10.0, V(0f, 23.8f, 53.4f), V(0f, 18.4f, 45f), 60f),
+            S("ct_net_g_under_the_net", "z2 z3", 10.0, V(.5f, 17.6f, 46f), V(0f, 14f, 38f), 70f),
+            // (12-19) the way out over XII from the north walk (the user: "여기로 내려가야 하는데 텍스쳐가 붕 떠보여")
+            S("ct_noon_gap_a_walk_eye", "z3", 10.0, V(-.9f, 23.4f, 51.8f), V(.2f, 22.6f, 55f), 60f),
+            S("ct_noon_gap_b_side", "z3", 10.0, V(2.6f, 23.2f, 52.6f), V(0f, 22f, 54.3f), 60f),
+            S("ct_noon_gap_c_from_the_dial", "z3", 10.0, V(1.5f, 24.5f, 58.5f), V(0f, 22f, 54f), 60f),
+            // (12-19) the way up off the louvre sill and the well's kerb (the user: "여기 올라오는 구간도 마찬가지야", "벽돌이 나무 판을 뚫어버려")
+            S("ct_sill_gap_a_from_the_south_walk", "z3", 10.0, V(6f, 23.8f, 22.6f), V(6f, 22.2f, 17f), 60f),
+            S("ct_sill_gap_b_from_the_sill", "z3", 10.0, V(6f, 23.4f, 16.9f), V(6f, 22.4f, 21f), 60f),
+            S("ct_kerb_a_along_the_west_kerb", "z3", 10.0, V(-3.4f, 24.8f, 27f), V(-2.1f, 22.4f, 38f), 60f),
+            S("ct_kerb_b_from_the_well", "z3", 10.0, V(.3f, 23.6f, 30f), V(-2.2f, 22.4f, 34f), 60f),
+            // (12-19) the blue slate roofs (the user: "파란색 지붕으로 된 곳 전체가 입체감이 부족해 보여")
+            S("ct_slate_a_gate_roof_close", "z3", 10.0, V(2.6f, 19.6f, 56.6f), V(-.2f, 22.2f, 59.6f), 60f),
+            S("ct_slate_b_gate_roof_from_the_walk", "z3", 10.0, V(1.2f, 24.2f, 53.2f), V(0f, 20.5f, 59.5f), 55f),
+            S("ct_slate_c_bell_roof_west", "z1 z3", 10.0, V(-1.2f, 24.6f, 25.5f), V(-8f, 27f, 35f), 60f),
+            S("ct_slate_d_spire_west", "z1 z3", 10.0, V(-2.5f, 25.8f, 29f), V(-9.5f, 32f, 37.5f), 55f),
+            // (12-19) the bearing block held down to its foot ("여기 메시 넣어서 잡기 판정 가능 하게 해")
+            S("ct_bearing_a_from_the_gap", "z2", 6.0, V(-4.2f, 9.6f, 27.6f), V(-6f, 8.9f, 30.4f), 60f),
             S("ct_out_far_south_east", "z1 z2 z3", 3.0, V(120f, 70f, -80f), V(0f, 12f, 40f), 40f),
         };
 

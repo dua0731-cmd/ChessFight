@@ -1,6 +1,6 @@
 """Z3 (ct-upper) to Unity (R1098, 2026-12-14; the user: "끝나면 보고하고 유니티에 조립해 느려지지 않게"; PLAN.md 6).
 
-    blender -b --factory-startup --python ct_z3_export.py
+    blender -b --factory-startup --python ct_z3_export.py [-- <model> ...]
 
 Opens ct_z3_all_lite.blend (ct_lighten.py lite z3) and writes, with ct_kit.export, one FBX per group of graybox pieces
 the model covers to Assets/Resources/RoyalClockTower/Models/z3/ (and its far half to .../z3/LOD/). The file is not saved.
@@ -10,6 +10,7 @@ things a device moves are written in the frame of the builder object they ride, 
 scripts put exactly on the builder's pivots:
   the great bell's hammer -> "CT great bell's hammer"
   a chime lever (one FBX, the ten are the same mesh) -> "CT chime lever <row> <side>"
+  a chime bell (one FBX, the ten are the same mesh, 12-19) -> "CT chime bell <row> <side>" (its pins)
   a louvre slat (one FBX, the seven are the same mesh) -> "CT louvre slat <k>"
   the minute hand and its spade (two FBX: only the spade follows the warning) -> "CT minute hand's arbor"
   a lever's catch (one FBX, the ten are the same mesh) -> each "CT chime lever's catch" picture
@@ -33,6 +34,9 @@ WALKED = ["Z3 bell frame west beam (north piece)", "Z3 bell frame west beam (mid
 HAMMER = "Z3 great bell's hammer"
 LEVER = "Z3 chime lever 1 west"
 SLAT = "Z3 louvre slat 1"
+BELL = "Z3 chime bell 1 west"
+# `-- z3_top z3_chime_bell`: write only these groups (12-19, the chime bells' yoke; the other FBX stay as they are)
+ONLY = set(sys.argv[sys.argv.index("--") + 1:]) if "--" in sys.argv else set()
 
 
 def meshes_of(col_name):
@@ -48,6 +52,8 @@ def obj(name):
 
 def group(model, objs, pivot=None):
     """A temporary collection of `objs` exported as `model` (in the frame of `pivot`, an object, or the section's)."""
+    if ONLY and model not in ONLY:
+        return []
     col = bpy.data.collections.new("z3 export " + model)
     bpy.context.scene.collection.children.link(col)
     try:
@@ -65,9 +71,12 @@ def main():
     out += group("z3_bell_loft", [o for o in meshes_of("Z3 bell loft") if o.name not in movers])
     out += group("z3_walked_beams", [obj(n) for n in WALKED])
     out += group("z3_bell_hammer", [obj(HAMMER)], pivot=obj(HAMMER + " (pivot)"))
-    top = [o for o in meshes_of("Z3 top and hammers") if not o.name.startswith("Z3 chime lever")]   # levers, catches
+    top = [o for o in meshes_of("Z3 top and hammers")
+           if not o.name.startswith("Z3 chime lever") and not o.name.startswith("Z3 chime bell")]   # levers, catches, bells
     out += group("z3_top", top)
     out += group("z3_chime_lever", [obj(LEVER)], pivot=obj(LEVER + " (pivot)"))
+    # the bell (12-19): one FBX in its turning frame on its pins -> "CT chime bell <row> <side>" (it swings on them)
+    out += group("z3_chime_bell", [obj(BELL)], pivot=obj(BELL + " (pivot)"))
     # the catch: one FBX hung on each builder catch picture (its centre 0.1 over the instance's origin, no turn); the
     # dressing's Z3 follower shows it gold when ChimeHammers paints the builder's catch gold
     from mathutils import Matrix, Vector

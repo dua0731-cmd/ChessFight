@@ -43,7 +43,8 @@ def roof_side(s, col):
         N = -N
     # slates (A01's long roof)
     m = w.Mesh()
-    w.slates(m, rng, eave, U, V, ZB - ZA, slope - .05, w=.95, exposure=.62, thick=.05, lift=.015, gap=.05)
+    w.slates(m, rng, eave, U, V, ZB - ZA, slope - .05, w=.95, exposure=.62, thick=.05, lift=.015, gap=.05,
+             rise=.06, sink=.04)   # (12-19) a 5 cm step a row; slid on, so kept lower than the spires' (7 cm)
     objs.append(m.obj("Z1 bell roof slates (%s)" % ("west" if s < 0 else "east"), col))
     # under the roof: honey-wood boards on the slab's underside, rafters, a wall plate
     m = w.Mesh()
@@ -103,7 +104,10 @@ def roof_side(s, col):
         sub.add(gb, uvl)
         sub.bm.transform(Matrix(((1, 0, 0, 0), (0, 1, 0, z0), (0, 0, 1, 0), (0, 0, 0, 1))))
         m.add(sub.bm, sub.uv)
-    objs.append(m.obj("Z1 bell well's kerb and rails (%s)" % ("west" if s < 0 else "east"), col))
+    # (12-19) not kept: the kerb and the rails are Z3's honey panel rails (ct_z3_hammers.kerbs_and_rails); this stone copy
+    # stood in the same place and its stones came through their panels (the user: "벽돌이 나무 판을 뚫어버려"). Still
+    # built above so the random stones of the outer wall below stay as they were.
+    m.bm.free()
     # the outer wall over the cornice (23.2 .. 31.2): A01 ashlar, corbels and cap; its ends quoined
     x_out = s * (ref.X1 + ref.WALL)
     fr = w.frame((x_out, ZA), (x_out, ZB)) if s > 0 else w.frame((x_out, ZB), (x_out, ZA))

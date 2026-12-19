@@ -132,6 +132,8 @@ namespace ChessFight.PawnRush
                 PawnRushSection.SlotKind.Obstacle, RoyalClockTowerSection.Entry, RoyalClockTowerSection.Exit, 0f, Beats());
             if (Application.isPlaying) content.AddComponent<RoyalClockTowerDressing>();   // R1098 (12-14): the Blender models over the graybox
             if (Application.isPlaying) content.AddComponent<CameraShells>();   // 12-16: the models as walls for the follow camera only
+            if (Application.isPlaying) content.AddComponent<RoyalClockTowerSound>();   // 12-19: the devices' sounds (beat ① first)
+            if (Application.isPlaying) content.AddComponent<RoyalClockTowerAmbience>();   // 12-19: the room tones and the going train (D)
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 
@@ -302,7 +304,14 @@ namespace ChessFight.PawnRush
             for (int i = 0; i + 1 < T.Drums; i++)
             {
                 float z0 = T.BearingStart(i);
-                Deck(b, "CT bearing block " + (i + 1), T.DrumX - BearingHalf, T.DrumX + BearingHalf, z0, z0 + T.Bearing, DeckY, 1.5f, Look.Rest);
+                // (12-19, the user: "여기 메시 넣어서 잡기 판정 가능 하게 해") the stone pedestal is held (orange) down to its foot on
+                // the cross beam (T.DrumY - .5, as ct_z2_machine.bearing): a pawn dropping into the drums' gap can catch it and
+                // climb back; its top stays the teal rest.
+                var block = YardKit.Span(b.parent, "CT bearing block " + (i + 1), V(T.DrumX - BearingHalf, T.DrumY - .5f, z0),
+                                         V(T.DrumX + BearingHalf, DeckY, z0 + T.Bearing), Look.Climb, YardKit.Solid.Solid);
+                block.AddComponent<CourseFloor>();
+                YardKit.Span(b.parent, "CT bearing block " + (i + 1) + " top", V(T.DrumX - BearingHalf, DeckY - .01f, z0),
+                             V(T.DrumX + BearingHalf, DeckY + .005f, z0 + T.Bearing), Look.Rest, YardKit.Solid.None);
                 Picture(b.parent, "CT bearing block's cross beam", V((X0 + ShaftX1) * .5f, DeckY - 1.75f, z0 + T.Bearing * .5f), V(ShaftX1 - X0, .5f, .5f), Iron);
             }
             Mass(b, "CT drums' north platform", P1X0, P1X1, 0f, DeckY, P1Z0, Z1, Look.Rest);
@@ -413,6 +422,11 @@ namespace ChessFight.PawnRush
                 Picture(b.parent, "CT net rope", V(0f, NetY + .02f, z), V(2f * WellHalf, .05f, .08f), Rope);
             foreach (float x in new[] { -1f, 0f, 1f })
                 Picture(b.parent, "CT net rope", V(x, NetY + .02f, (WalkZ1 + NorthWalkZ0) * .5f), V(.08f, .05f, NorthWalkZ0 - WalkZ1), Rope);
+            // (12-19) In Play the net is worked out as ropes (RopeNet): it sags under whoever falls in, the flat net above is
+            // switched off and its pictures hidden; they stay for the editor's graybox.
+            var ropes = new GameObject("CT rope net (worked out)").transform;
+            ropes.SetParent(b.parent, false);
+            ropes.gameObject.AddComponent<RopeNet>();
             Person(b.parent, "CT bell ringer", V(5f, TopY, 52.9f), 270f, Carpet);
             Person(b.parent, "CT clockmaker setting the hands", V(-2.6f, TopY, 53.2f), 0f);
         }

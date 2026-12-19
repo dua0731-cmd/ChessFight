@@ -343,11 +343,12 @@ namespace ChessFight.PawnRush
         // straw, across the bridge, 4.2 m apart; LanesZ is the middle of its back.
         public static readonly float[] RowsX = { 27.7f, 23.5f, 19.3f, 15.1f, 10.9f };
         public static readonly float[] LanesZ = { 97.15f, 100.85f };
-        public const float KickSettle = .25f, KickBuck = 1f, KickRearAgain = 3f, KickClear = 3.2f;
+        public const float KickSettle = .25f, KickBuck = 1f, KickClear = 3.2f;
 
         // 12-17: a buck's rump lift (degrees, u 0 .. KickBuck s; ks_r1072_horse_rig.py buck_rump, its clip made for it): up
         // fast as it kicks (32 degrees in 0.16 s: the rider goes as it rises), held, down by 0.8 s, a small bounce. An upset
-        // knight bucks again every KickRearAgain s from its throw, fretting between.
+        // knight frets after it. R1072 12-19 (the user: "말은 플레이어가 올라가면 1번만 차면 돼 그 뒤로 플레이어가 올라가면 다시 차고 그런식으로 해"): it bucks once for
+        // each throw - no more every 3 s by itself; only someone on its back again makes it buck again.
         // 12-18 (the user: "뒷발로 찼다가 돌아오는 과정 애니메이션이 갑자기 훅 튀어"): no step in its speed anywhere. It sprang
         // from standing at full speed (the whole hind end jumped 14 cm in the first 1/120 s), and the hold's rise and the
         // bounce (half sines) began and ended moving - the bounce stopped dead as the fretting began. Now it gets up to
@@ -435,8 +436,13 @@ namespace ChessFight.PawnRush
                 var actor = ImportedObstacleActor.Find(near[i]);
                 if (actor == null || !actor.CanReceiveObstacle || !struck.Add(actor)) continue;
                 actor.AddObstacleHit(hit, knockdown);
+                Struck?.Invoke(actor);
             }
         }
+
+        // R1072 12-19: a pawn this horse knocked down, on the PC that gave the knock (KnightStablesSound sends it on as a
+        // course hit, so every PC hears it).
+        public event Action<ImportedObstacleActor> Struck;
 
         void LateUpdate() => PosePicture(ObstacleClock.Now + phase);
 
@@ -574,8 +580,18 @@ namespace ChessFight.PawnRush
                 var actor = ImportedObstacleActor.Find(near[i]);
                 if (actor == null || !actor.CanReceiveObstacle || !struck.Add(actor)) continue;
                 actor.AddObstacleHit(hit, knockdown);
+                Struck?.Invoke(actor);
             }
         }
+
+        // R1072 12-19: a pawn a thrown bale knocked down, on the PC that gave the knock (KnightStablesSound sends it on as
+        // a course hit, so every PC hears it).
+        public event Action<ImportedObstacleActor> Struck;
+
+        // R1072 12-19 (KnightStablesSound): column k's top, in the world (where its bale lands).
+        public Vector3 Spot(int k) => k >= 0 && k < centres.Length
+            ? transform.TransformPoint(centres[k] + Vector3.up * (k < sizes.Length ? sizes[k].y * .5f : 0f))
+            : transform.position;
 
         void LateUpdate() => PosePicture(ObstacleClock.Now);
 
@@ -871,8 +887,13 @@ namespace ChessFight.PawnRush
                 var actor = ImportedObstacleActor.Find(near[k]);
                 if (actor == null || !actor.CanReceiveObstacle || !swept.Add(actor)) continue;
                 actor.AddObstacleHit(hit, 0f);
+                Pushed?.Invoke(actor);
             }
         }
+
+        // R1072 12-19: a pawn a broom pushed towards its hole, on the PC that gave the push (KnightStablesSound sends it on
+        // as a course hit, so every PC hears it).
+        public event Action<ImportedObstacleActor> Pushed;
 
         void LateUpdate() => PosePicture(ObstacleClock.Now);
 
@@ -1058,8 +1079,22 @@ namespace ChessFight.PawnRush
                 away = away.sqrMagnitude > 1e-4f ? away.normalized : StartRotation * Vector3.back;
                 actor.AddObstacleHit(away * stompPush + up * stompLift, knockdown);
                 Stomps++;
+                Stomped?.Invoke(actor);
             }
         }
+
+        // R1072 12-19 (KnightStablesSound): a pawn stomped as it landed, on the PC that gave the knock (sent on as a course
+        // hit, so every PC hears it); where it leaps from and lands (north: its home pad; south: its south pad or this
+        // ride's stray spot), and its flags.
+        public event Action<ImportedObstacleActor> Stomped;
+
+        public Vector3 PadWorld(bool north)
+        {
+            Vector2 pad = north ? T.PadNorth[index] : (spot >= 0 ? T.Stray[spot] : T.PadSouth[index]);
+            return World(pad.x, 0f, pad.y);
+        }
+
+        public Transform FlagPole(bool north) => north ? flagNorth : flagSouth;
 
         // Waiting on its north pad: once someone has stood on its top for KnMount seconds (and it has rested KnRest since
         // it came home) it sets off - the stray to a stray spot other than its last.
@@ -1291,6 +1326,7 @@ namespace ChessFight.PawnRush
         [SerializeField] Transform pole;                         // the groom's pole tip, over the hook he works
         [SerializeField] Vector3[] hooks = new Vector3[0];       // each hook, section frame
         [SerializeField] float push = 1.5f;
+        [SerializeField] Collider[] gaps = new Collider[0];     // [col * TackRows + row]: between col and col + 1
 
         readonly HashSet<ICharacterDriver> shaken = new HashSet<ICharacterDriver>();
         long[] lifted = new long[0];
@@ -1298,6 +1334,10 @@ namespace ChessFight.PawnRush
 
         public int Count => straps.Length;
         public int Drops { get; private set; }
+
+        // R1072 12-19 (the user: "확인 5번 사운드"): whom the wall has just let go - at a lift or from an empty strap - on the
+        // PC that judges (the host online). KnightStablesSound sends it on as a course hit, so every PC hears the strap slip.
+        public event Action<GameObject> LetGo;
 
         public void Configure(Collider[] strapColliders, Renderer[] strapPictures, Material hungMaterial, Material hookedMaterial, Transform poleTip, Vector3[] hookPoints)
         {
@@ -1310,6 +1350,20 @@ namespace ChessFight.PawnRush
         }
 
         public int State(int k, double time) => T.Tack(k / T.TackRows, k % T.TackRows, time);
+
+        // R1072 12-19 (the user: "옆으로 이동도 할 수 있게 해"): the unseen holds filling the gaps between two columns' straps
+        // (KnightStablesBuilder.Tack), so a climber goes along a row. A gap holds only while both straps beside it hang.
+        public void Gaps(Collider[] fills) => gaps = fills ?? new Collider[0];
+
+        void HoldGaps(double time)
+        {
+            for (int i = 0; i < gaps.Length; i++)
+            {
+                if (gaps[i] == null) continue;
+                int c = i / T.TackRows, r = i % T.TackRows;
+                gaps[i].enabled = T.Tack(c, r, time) != 2 && T.Tack(c + 1, r, time) != 2;
+            }
+        }
 
         // For the groom's picture (KnightStablesTackGroom, R1072 12-17): strap k's picture, its hook (world) and the
         // grey box's pole.
@@ -1326,6 +1380,7 @@ namespace ChessFight.PawnRush
         void FixedUpdate()
         {
             double now = ObstacleClock.Now;
+            HoldGaps(now);
             if (lifted.Length != straps.Length) { lifted = new long[straps.Length]; primed = false; }
             for (int k = 0; k < straps.Length; k++)
             {
@@ -1343,7 +1398,11 @@ namespace ChessFight.PawnRush
                 Vector3 centre = straps[k].transform.position + transform.TransformDirection(Vector3.back) * .45f;
                 Drops += RampartShake.Off(centre, new Vector3(.7f, .6f, .55f), transform.rotation,
                                           transform.TransformDirection(new Vector3(0f, -.5f, -push)), 0f, shaken);
-                foreach (var d in shaken) emptied[d] = Time.fixedTime;   // let go by the lift: not again at once (Empty)
+                foreach (var d in shaken)
+                {
+                    emptied[d] = Time.fixedTime;   // let go by the lift: not again at once (Empty)
+                    if (d.FollowTarget != null) LetGo?.Invoke(d.FollowTarget.gameObject);
+                }
             }
             if (primed && ObstacleClock.Authority) Empty(now);
             primed = true;
@@ -1380,6 +1439,7 @@ namespace ChessFight.PawnRush
                     emptied[driver] = clock;
                     hits.ApplyHit(down, 0f, 0f, true);
                     Drops++;
+                    LetGo?.Invoke(driver.FollowTarget.gameObject);
                 }
             }
         }
@@ -1400,6 +1460,7 @@ namespace ChessFight.PawnRush
         {
             for (int k = 0; k < straps.Length; k++)
                 if (straps[k] != null) straps[k].enabled = State(k, time) != 2;
+            HoldGaps(time);
             PosePicture(time);
         }
 

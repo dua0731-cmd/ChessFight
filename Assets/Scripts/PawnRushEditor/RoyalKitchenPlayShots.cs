@@ -192,6 +192,26 @@ namespace ChessFight.PawnRush.Editor
         };
         const double FxLead = 1.5;
 
+        // 12-19 (the user: "접시 꽂이는 연출 애니메이션 부터 다시 만들어야 해 지금 너무 부자연스러워"): the plate racks as a run of
+        // frames, 0.15 s apart over a row's 6 s, from the east (the tiers in profile), from the top tier (a pawn's view) and
+        // from the scullery (the racks' north faces, where the hand holds the wet plates) - only when picked by name (-Pick rk_seq_racks), never in the run of all pictures.
+        static IEnumerable<Shot> Sequences()
+        {
+            for (int i = 0; i <= 40; i++)
+            {
+                double t = i * .15;
+                yield return S("rk_seq_racks_a_" + i.ToString("000"), "seq", t, V(-16f, 9.5f, 14.5f), V(-31f, 7.5f, 16.5f), 62f);
+                yield return S("rk_seq_racks_b_" + i.ToString("000"), "seq", t, V(-31f, 14.6f, 7f), V(-31f, 9.5f, 15f), 70f);
+                yield return S("rk_seq_racks_c_" + i.ToString("000"), "seq", t, V(-24f, 12f, 27f), V(-31f, 7f, 15f), 60f);
+                yield return S("rk_seq_racks_d_" + i.ToString("000"), "seq", t, V(-27f, 23f, 22f), V(-32f, 4.5f, 16f), 52f);
+                yield return S("rk_seq_racks_e_" + i.ToString("000"), "seq", t, V(-30.5f, 16.5f, 27.5f), V(-31f, 6f, 17f), 60f);
+                yield return S("rk_seq_racks_f_" + i.ToString("000"), "seq", t, V(-30f, 11f, 25.5f), V(-31.5f, .3f, 21.5f), 55f);   // 12-19: the plates breaking on the flagstones
+                yield return S("rk_seq_racks_g_" + i.ToString("000"), "seq", t, V(-29.2f, 3.6f, 23.4f), V(-31.6f, .1f, 21.2f), 60f);   // ... up close
+                yield return S("rk_seq_brush_a_" + i.ToString("000"), "seq", t, V(-23.5f, 10f, 36.25f), V(-31f, .5f, 36.25f), 60f);   // 12-20: brush 2 swung in its gap (from over the screen)
+                yield return S("rk_seq_brush_b_" + i.ToString("000"), "seq", t, V(-31f, 1.8f, 31.2f), V(-31f, .7f, 36.25f), 70f);   // ... from inside drum 2, looking north
+            }
+        }
+
         static readonly List<Shot> todo = new List<Shot>();
         static GameObject placed;
         static Transform kitchen;
@@ -278,6 +298,7 @@ namespace ChessFight.PawnRush.Editor
                 var tokens = SessionState.GetString(PickKey, "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries);
                 todo.Clear();
                 foreach (var s in All) if (Wanted(s, tokens)) todo.Add(s);
+                if (tokens.Length > 0) foreach (var s in Sequences()) if (Wanted(s, tokens)) todo.Add(s);
                 placed = null; kitchen = null; camera = null;
                 index = -1; frames = 0; made = 0;
                 grey = SessionState.GetBool(GreyKey, false);

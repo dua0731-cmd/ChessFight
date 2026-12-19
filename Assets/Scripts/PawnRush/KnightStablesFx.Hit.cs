@@ -28,6 +28,10 @@ namespace ChessFight.PawnRush
     {
         // Counted for the Play check.
         public int SparkContacts { get; private set; }   // sparks that touched a body
+
+        // R1072 12-19 (the user: "④ 진행", the stables' sounds): a gust has just struck this body here, on every PC (the body,
+        // the part it took it on) - KnightStablesSound's sizzle.
+        public static event System.Action<GameObject, Transform> Scorched;
         public int Struck { get; private set; }          // bodies hit by a gust (the look)
         public int Tumbles { get; private set; }         // bodies sent tumbling (the physics, the judging PC)
         public double TumbleAt { get; private set; } = double.NaN;
@@ -349,6 +353,7 @@ namespace ChessFight.PawnRush
                 var e1 = s.embers.emission; e1.rateOverTime = 26f;
                 var e2 = s.smoke.emission; e2.rateOverTime = 12f;
             }
+            Scorched?.Invoke(who, part);
         }
 
         void HitLights()

@@ -725,7 +725,8 @@ namespace ChessFight.PawnRush.Editor
             for (int j = 0; j < T.Slots; j++)
             {
                 var c = beam.transform.Find("PG beam board " + (j + 1)).GetComponent<Collider>();
-                bool there = T.Board(j, now) != 2, thereBefore = T.Board(j, before) != 2;
+                // 12-19: a lifted board's collider is there through the lift (BeamBoard)
+                bool there = T.Board(j, now) != 2 || T.Lifting(j, now, out _) >= 0f, thereBefore = T.Board(j, before) != 2 || T.Lifting(j, before, out _) >= 0f;
                 if (c.enabled != there && c.enabled != thereBefore) boardMismatch++;
             }
             var louvers = placed.GetComponentInChildren<Louvers>();

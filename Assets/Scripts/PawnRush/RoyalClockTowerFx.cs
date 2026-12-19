@@ -53,6 +53,8 @@ namespace ChessFight.PawnRush
     {
         public static bool Enabled = true;
         public static float Amount = 1f;   // every count times this (a switch for pictures and slow PCs)
+        // R1098 12-19: an oil drop reached the floor (this PC's own drops; RoyalClockTowerSound plays its drip there).
+        public static event Action<Vector3> OilDripped;
 
         const string LitDustMaterial = "KnightStables/Materials/KS_HoofDust";   // URP particles Simple Lit, soft (12-18)
         const string UnlitMaterial = "PortraitGallery/Fx/PG Dust";              // URP particles Unlit, alpha, soft
@@ -414,6 +416,7 @@ namespace ChessFight.PawnRush
             };
             oil.Emit(e, 1);
             if (hit)
+            {
                 Later(fall, () =>
                 {
                     for (int i = 0; i < 4; i++)
@@ -422,6 +425,8 @@ namespace ChessFight.PawnRush
                         Speck(hitAt, new Vector3(r.x * Random.Range(.3f, .7f), Random.Range(.4f, .9f), r.y * Random.Range(.3f, .7f)), .02f, .35f, Oil);
                     }
                 });
+                Later(fall, () => OilDripped?.Invoke(hitAt));
+            }
         }
 
         // Petals over a stretch (centre, half size in x / z, at height `y` - the section's frame), on the wind.

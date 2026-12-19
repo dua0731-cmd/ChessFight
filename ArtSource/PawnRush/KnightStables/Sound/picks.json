@@ -1,0 +1,9 @@
+{
+ "snort": 2,
+ "snort_big": "snortv_1",
+ "snort_angry": "snortv_2",
+ "back_steps": "backv_1",
+ "leap_push": "leapv_1",
+ "stomp": "landv_1",
+ "bellows_wheeze": "bellowsv_3"
+}

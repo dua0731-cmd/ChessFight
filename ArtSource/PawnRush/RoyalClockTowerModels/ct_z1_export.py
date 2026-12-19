@@ -31,8 +31,12 @@ MODELS = [
 
 
 def main():
+    # -- model ...: export only those (12-19: the inner walls alone, the others left as they were)
+    only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "ct_z1_all_lite.blend"))
     for model, col_name in MODELS:
+        if only and model not in only:
+            continue
         assert col_name in bpy.data.collections, col_name
         for path in k.export(col_name, model, "Z1"):
             print("[z1 export]", model, "->", path, flush=True)

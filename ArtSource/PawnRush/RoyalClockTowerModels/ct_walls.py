@@ -1445,16 +1445,31 @@ def inner_face(name, length, storeys, *, z0=DEEP, top=WALL_TOP, holes=(), window
 
 
 def slates(m, rng, origin, u_dir, v_dir, length_u, length_v, *, w=.62, exposure=.42, thick=.07, lift=.02, gap=.04,
-           clip=None, bounds=None):
+           clip=None, bounds=None, rise=.09, sink=.04, roll=.02):
     """Royal-blue slates on a sloped rectangle: origin (the eave's start), u_dir along the eave, v_dir up the slope
     (unit vectors), rows of slates `exposure` apart, each `w` wide with rounded lower corners, every other row half a
     slate on, each lying a little tilted on the one below (A01). clip(u, v) -> False drops a slate (a hip's triangle).
     bounds(v) -> (u_min, u_max): the row at v cut to that span (a hip's straight edge).
-    The slates' tops stay within `thick + lift` of the plane."""
+    (12-19, the user: "파란색 지붕으로 된 곳 전체가 입체감이 부족해 보여") Each slate is tipped: its lower edge `rise` over the
+    plane, its head `sink` under it (hidden under the rows above), so a row stands about 0.53 x (rise + sink) proud of the
+    one below and casts a shadow line; `roll` tilts each slate a little across (random, +-), so neighbours catch the light
+    differently; the slates are flat-shaded (smooth shading bent the thin slab's top into its edges: no edge, no shadow).
+    The slates' tops stay within `thick + lift + rise` of the plane."""
     o, U, V = Vector(origin), Vector(u_dir).normalized(), Vector(v_dir).normalized()
     N = U.cross(V).normalized()
     if N.z < 0:
         N = -N
+    if bounds is None and clip is None:
+        # (12-19) a dark underlay just over the plane: the gaps between the slates showed the roof boards or rafters
+        # under them (orange) - slate roofs read dark between their slates (the hipped ones: their body is ink, pyramid())
+        ub = bmesh.new()
+        ul = ub.loops.layers.uv.new("UVMap")
+        q = [o + N * .004, o + U * length_u + N * .004, o + U * length_u + V * length_v + N * .004, o + V * length_v + N * .004]
+        f = ub.faces.new([ub.verts.new(p) for p in q])
+        if f.normal.dot(N) < 0:
+            f.normal_flip()
+        f.material_index = INK
+        m.add(ub, ul)
     rows = int(math.ceil(length_v / exposure))
     for r in range(rows):
         v0 = r * exposure
@@ -1464,11 +1479,12 @@ def slates(m, rng, origin, u_dir, v_dir, length_u, length_v, *, w=.62, exposure=
         while u < length_u - .02:
             a, b = max(0.0, u, lo_u), min(length_u, u + w, hi_u)
             if b - a > .12 and (clip is None or clip((a + b) * .5, v0 + exposure * .5)):
-                _slate(m, rng, o, U, V, N, a + gap * .5, b - gap * .5, v0, min(length_v, v0 + exposure * 1.9), thick, lift)
+                _slate(m, rng, o, U, V, N, a + gap * .5, b - gap * .5, v0, min(length_v, v0 + exposure * 1.9), thick, lift,
+                       rise, sink, roll)
             u += w
 
 
-def _slate(m, rng, o, U, V, N, a, b, v0, v1, thick, lift):
+def _slate(m, rng, o, U, V, N, a, b, v0, v1, thick, lift, rise=.035, sink=0.0, roll=0.0):
     """One slate: a thin slab from v0 (its rounded lower edge) up to v1, tipped so its bottom stands proud."""
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new("UVMap")
@@ -1483,10 +1499,12 @@ def _slate(m, rng, o, U, V, N, a, b, v0, v1, thick, lift):
         pts.append((b - rr + rr * math.cos(t), v0 + rr + rr * math.sin(t)))
     pts.append((b, v0 + rr))
     pts.append((b, v1))
-    tip = rng.uniform(-.004, .004)
+    tip = rng.uniform(-.012, .012)
+    tilt = rng.uniform(-roll, roll) / max(b - a, 1e-3)
+    mid = (a + b) * .5
     def P(u, v, h):
         t = (v1 - v) / max(v1 - v0, 1e-3)
-        return o + U * u + V * v + N * (h + lift + thick * .5 * t + tip * t)
+        return o + U * u + V * v + N * (h + lift + (rise + tip) * t - sink * (1 - t) + tilt * (u - mid) * t)
     bot = [bm.verts.new(P(u, v, 0)) for u, v in pts]
     topv = [bm.verts.new(P(u, v, thick)) for u, v in pts]
     bm.faces.new(list(reversed(bot)))
@@ -1498,7 +1516,7 @@ def _slate(m, rng, o, U, V, N, a, b, v0, v1, thick, lift):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     for f in bm.faces:
         f.material_index = SLATE
-        f.smooth = True
+        f.smooth = False
     rect = rng.choice(SLATE_RECTS)
     rw, rh = rect[2] - rect[0], rect[3] - rect[1]
     for f in bm.faces:

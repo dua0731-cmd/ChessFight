@@ -36,7 +36,7 @@ namespace ChessFight.PawnRush
             // the racks' pictures: frames and cups off, every plate emptied (the handfuls' too - their script shows them)
             new Hang { zone = K1, model = null, under = "RK plate racks",
                        covers = new[] { "RK rack base*", "RK rack shelf*", "RK rack top rail*", "RK hanging cup" },
-                       blank = new[] { "RK plate" } },
+                       blank = new[] { "RK plate", "RK shard" } },
             new Hang { zone = K1, model = "rk_k1_scullery", covers = new[]
             {
                 "RK stone sinks (wet, not held)", "RK tiled screen", "RK sink's end by the worktable", "RK cradle roller", "RK cradle roller's mark",
@@ -75,25 +75,47 @@ namespace ChessFight.PawnRush
             }
             for (int k = 1; k < RoyalKitchenTimes.Drums; k++)
                 list.Add(new Hang { zone = K1, model = "rk_k1_brush", on = "RK scrubbing brush (gap " + k + ")" });
+            // 12-19 (the racks' new staging, rk_k1_hoist.py): a plate model on every plate that moves (each handful's ten, in
+            // the gap or the basket, and the ten that fell from it); each place's wire basket and rope (row 1's hook), each
+            // row's hoist beam with its pulleys
+            list.Add(new Hang { zone = K1, model = "rk_k1_plate", on = "RK moving plate" });
+            // ... and the five pieces each falling plate breaks into on the scullery's flagstones (12-19: "최종 밑은 깨지게 해줘")
+            for (int v = 1; v <= RoyalKitchenTimes.ShardSets; v++)
+                for (int j = 1; j <= RoyalKitchenTimes.Shards; j++)
+                    list.Add(new Hang { zone = K1, model = "rk_k1_shard_" + v + "_" + j, on = "RK plate shard " + v + " " + j });
             for (int r = 1; r <= 3; r++)
+            {
+                list.Add(new Hang { zone = K1, model = "rk_k1_hoist_" + r, on = "RK rack " + r + " hoist", covers = new[] { "RK hoist *" } });
                 for (int g = 1; g <= 2; g++)
-                    list.Add(new Hang { zone = K1, model = "rk_k1_handful", on = "RK rack " + r + " handful " + g + " plates" });
+                {
+                    list.Add(new Hang { zone = K1, model = "rk_k1_basket", on = "RK rack " + r + " basket " + g, covers = new[] { "RK basket *" } });
+                    list.Add(new Hang { zone = K1, model = "rk_k1_rope", on = "RK rack " + r + " rope " + g, covers = new[] { "RK rope *" } });
+                    if (r == 1)
+                        list.Add(new Hang { zone = K1, model = "rk_k1_hook", on = "RK rack 1 hook " + g, covers = new[] { "RK hook *" } });
+                }
+            }
             return list.ToArray();
         }
 
-        // The warnings: each handful model shows and goes, and turns wet (red), with its plates (the crank handle's: on the
-        // scrubber cook, RoyalKitchenDressing.Cooks.cs).
+        // The warnings: each moving plate's model shows and goes, and turns wet (red), with its grey disc (the crank
+        // handle's: on the scrubber cook, RoyalKitchenDressing.Cooks.cs).
         static readonly Action<RoyalKitchenDressing> K1Warnings = d =>
         {
             int n = 0;
-            for (int r = 1; r <= 3; r++)
-                for (int g = 1; g <= 2; g++)
-                    foreach (var pic in d.FindAll("RK rack " + r + " handful " + g + " plates"))
+            foreach (var holder in d.FindAll("RK moving plate"))
+            {
+                var plate = holder.Find("RK plate");
+                if (plate != null && d.FollowPicture(ModelOn(holder, "rk_k1_plate"), plate.GetComponent<Renderer>(), true)) n++;
+            }
+            int c = 0;
+            for (int v = 1; v <= RoyalKitchenTimes.ShardSets; v++)
+                for (int j = 1; j <= RoyalKitchenTimes.Shards; j++)
+                    foreach (var shard in d.FindAll("RK plate shard " + v + " " + j))
                     {
-                        var plate = pic.Find("RK plate");
-                        if (plate != null && d.FollowPicture(ModelOn(pic, "rk_k1_handful"), plate.GetComponent<Renderer>(), true)) n++;
+                        var chip = shard.Find("RK shard");
+                        if (chip != null && d.FollowPicture(ModelOn(shard, "rk_k1_shard_" + v + "_" + j), chip.GetComponent<Renderer>(), true)) c++;
                     }
-            Debug.Log("[왕궁 주방 입히기] K1 경고를 따르는 모델 " + n + "개 (접시 한 움큼 6)");
+            Debug.Log("[왕궁 주방 입히기] K1 경고를 따르는 모델 " + n + "개 (움직이는 접시 120) · 접시 조각 " + c + "개 (480)");
         };
     }
 }

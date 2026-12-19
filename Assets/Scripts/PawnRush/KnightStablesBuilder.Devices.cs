@@ -233,7 +233,11 @@ namespace ChessFight.PawnRush
                 float z = T.ChimneyZ[i];
                 Block(b, "KS forge chimney " + (i + 1), face, ChimX + ChimW * .5f, EaveY, ChimTop, z - ChimW * .5f, z + ChimW * .5f);
                 // The vent on its west face, over the catwalk's rail: soot, red while the bellows wheeze (the warning).
-                vents[i] = YardKit.Span(g, "KS forge chimney vent " + (i + 1), V(face - .04f, RoofY + 1.3f, z - .4f), V(face + .01f, RoofY + 2.1f, z + .4f),
+                // R1072 12-19 (the user, with a picture of the chimney model's iron vent: "여기 네모에 예고를 만들어줘"): the
+                // plate is the vent's dark inner square on Z2_A02_forge_chimney (0.52 x 0.57 m, 1 cm in front of the model's
+                // face, which stands 6 cm west of this box's), so the warning red fills the square inside the iron frame. It
+                // was 0.8 m square behind the model's face, so with the dressing on nothing showed. At rest the model covers it.
+                vents[i] = YardKit.Span(g, "KS forge chimney vent " + (i + 1), V(face - .08f, RoofY + 1.41f, z - .26f), V(face - .07f, RoofY + 1.98f, z + .26f),
                                         Soot, YardKit.Solid.None).GetComponent<Renderer>();
                 // The sparks over the 3 m of catwalk in front of it, blown west down the roof.
                 var spark = new GameObject("KS forge sparks " + (i + 1)).transform;
@@ -272,6 +276,22 @@ namespace ChessFight.PawnRush
                     hooks[k] = V(x, y1 + .05f, TowerZ0 - .1f);
                     Picture(g, "KS harness hook", V(x, y1 + .04f, TowerZ0 - .05f), V(.12f, .1f, .1f), Iron);
                 }
+            // R1072 12-19 (the user, a picture of the straps: "여기 판정이 옆으로는 못가는데 옆으로 이동도 할 수 있게 해"): the
+            // climb moves sideways only where it finds a hold 0.32 m ahead of the chest, so the 13 cm of plaster between two
+            // columns' straps (it cannot be climbed) stopped a climber at the strap's edge for good. An unseen hold fills each
+            // gap at the straps' depth, 2 cm into both straps: the row is one face across. TackWall switches it off while
+            // either strap beside it is lifted away, so an empty hook is still no way across.
+            var fills = new Collider[(T.TackCols - 1) * T.TackRows];
+            for (int c = 0; c + 1 < T.TackCols; c++)
+                for (int r = 0; r < T.TackRows; r++)
+                {
+                    float x0 = TackX0 + pitch * (c + .5f) + .6f - .02f, x1 = TackX0 + pitch * (c + 1.5f) - .6f + .02f;
+                    float y0 = RoofY + r * RowH + .02f, y1 = RoofY + (r + 1) * RowH - .02f;
+                    var fill = YardKit.Span(g, "KS harness gap hold " + (c + 1) + "-" + (r + 1), V(x0, y0, TowerZ0 - Strap), V(x1, y1, TowerZ0),
+                                            Look.Climb, YardKit.Solid.Solid);
+                    fill.GetComponent<Renderer>().enabled = false;
+                    fills[c * T.TackRows + r] = fill.GetComponent<Collider>();
+                }
             // The groom's pole: its hook goes to the harness he works (TackWall); he stands on the tower, east of the top-out.
             var pole = new GameObject("KS groom's pole").transform;
             pole.SetParent(g, false);
@@ -279,7 +299,9 @@ namespace ChessFight.PawnRush
             Picture(pole, "KS groom's pole hook", Vector3.zero, V(.08f, .3f, .08f), Iron);
             YardKit.Slab(pole, "KS groom's pole shaft", V(0f, .15f, 0f), V(0f, 3.4f, 1.8f), .07f, .07f, Wood, YardKit.Solid.None);
             Person(b.parent, "KS groom", V(37.9f, TowerY, 83.2f), Figure);
-            g.gameObject.AddComponent<TackWall>().Configure(straps, pictures, Look.Climb, Look.Comb, pole, hooks);
+            var wall = g.gameObject.AddComponent<TackWall>();
+            wall.Configure(straps, pictures, Look.Climb, Look.Comb, pole, hooks);
+            wall.Gaps(fills);
         }
 
         // ------------------------------------------------------------------ ⑥ the bucking knights on the bridge

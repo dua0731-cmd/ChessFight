@@ -169,6 +169,7 @@ namespace ChessFight.PawnRush
             // 12-12: the zones' models over the grey box, laid while every device is still at its reference pose (Play only)
             if (Application.isPlaying) content.AddComponent<KnightStablesDressing>().DressNow();
             if (Application.isPlaying) content.AddComponent<CameraShells>();   // 12-16: the models as walls for the follow camera only
+            if (Application.isPlaying) content.AddComponent<KnightStablesSound>();   // 12-19: the devices' sounds (beat ① first)
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 

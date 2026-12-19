@@ -20,7 +20,7 @@ namespace ChessFight.PawnRush
             Checkpoints(b);
             b.Trigger<KillVolume>("CT kill volume (deep)", V(-60f, -32f, -20f), V(60f, -30f, 100f));
             b.Trigger<KillVolume>("CT sand under the pendulum (2 s)", V(X0, SandY - .1f, PitZ0), V(X1, SandY + .9f, PitZ1)).SetRespawnDelay(T.SandDelay);
-            b.Trigger<KillVolume>("CT net under the hammers (3.5 s)", V(-WellHalf, NetY, WalkZ1), V(WellHalf, NetY + .8f, NorthWalkZ0)).SetRespawnDelay(T.NetDelay);
+            b.Trigger<KillVolume>("CT net under the hammers (3.5 s)", V(-WellHalf, NetY - RopeNet.Deepest - .4f, WalkZ1), V(WellHalf, NetY + .8f, NorthWalkZ0)).SetRespawnDelay(T.NetDelay);
             // The clockmakers' floor (out of the way, nothing leads on from it): a clockmaker shows whoever lands there out.
             b.Trigger<KillVolume>("CT the clockmakers' floor (1.5 s)", V(ShaftX1 + .3f, MachineY, Z0), V(X1, MachineY + .8f, Z1)).SetRespawnDelay(T.Respawn);
             ProgressRoute(b);

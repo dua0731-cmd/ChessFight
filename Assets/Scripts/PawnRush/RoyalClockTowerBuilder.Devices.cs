@@ -174,6 +174,7 @@ namespace ChessFight.PawnRush
             var pivots = new Transform[n];
             var levers = new Collider[n];
             var catches = new Renderer[n];
+            var bells = new Transform[n];
             for (int row = 0; row < T.Rows; row++)
                 for (int side = 0; side < 2; side++)
                 {
@@ -189,12 +190,19 @@ namespace ChessFight.PawnRush
                     pivots[k] = pivot;
                     levers[k] = lever.GetComponent<Collider>();
                     catches[k] = Picture(g, "CT chime lever's catch", V(x, TopY + .1f, z0 + .2f), V(T.LeverW + .2f, .2f, .3f), Iron).GetComponent<Renderer>();
-                    // Its chime bell (a picture), hung under the beam ahead.
-                    YardKit.Cylinder(g, "CT chime bell", V(x, TopY - 2.25f, z1 - .4f), Vector3.up, 1.1f, 1.1f, Brass, YardKit.Solid.None);
-                    YardKit.Cylinder(g, "CT chime bell's crown", V(x, TopY - 1.45f, z1 - .4f), Vector3.up, .5f, .5f, Brass, YardKit.Solid.None);
+                    // Its chime bell (a picture), hung under the beam ahead - in its own frame on its gudgeon pins
+                    // (RoyalClockTowerChimeBells swings it; 12-19, the user: "연결부 제대로 연결해주고 상호 작용 할 수 있게 해").
+                    var bell = new GameObject("CT chime bell " + (row + 1) + (side == 0 ? " west" : " east")).transform;
+                    bell.SetParent(g, false);
+                    bell.localPosition = V(x, ChimeBells.PinY, z1 - .4f);
+                    bells[k] = bell;
+                    YardKit.Cylinder(bell, "CT chime bell", V(0f, TopY - 2.25f - ChimeBells.PinY, 0f), Vector3.up, 1.1f, 1.1f, Brass, YardKit.Solid.None);
+                    YardKit.Cylinder(bell, "CT chime bell's crown", V(0f, TopY - 1.45f - ChimeBells.PinY, 0f), Vector3.up, .5f, .5f, Brass, YardKit.Solid.None);
                     Picture(g, "CT chime bell's hanger", V(x, TopY - .9f, z1 + .12f), V(.12f, 1.2f, .12f), Iron);
                 }
-            g.gameObject.AddComponent<ChimeHammers>().Configure(pivots, levers, catches, Iron, Gold);
+            var hammers = g.gameObject.AddComponent<ChimeHammers>();
+            hammers.Configure(pivots, levers, catches, Iron, Gold);
+            g.gameObject.AddComponent<ChimeBells>().Configure(hammers, bells);
         }
 
         // ------------------------------------------------------------------ ⑤ the minute hand

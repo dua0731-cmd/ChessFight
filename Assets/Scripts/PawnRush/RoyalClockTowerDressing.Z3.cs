@@ -8,7 +8,8 @@ namespace ChessFight.PawnRush
     // hammers ④, the north dial ⑤ with its minute hand, the porch, the gate tower, the bridge and the exit gate ⑥
     // (ArtSource/PawnRush/RoyalClockTowerModels/ct_z3_*.py, lightened as ct_z3_all_lite.blend and written by
     // ct_z3_export.py). Static parts hang on Content (the builder's frame). The parts a device moves hang on its objects, in
-    // their frames: the great bell's hammer, each chime lever, each louvre slat, the minute hand and its spade.
+    // their frames: the great bell's hammer, each chime lever, each chime bell (on its pins, 12-19), each louvre slat, the
+    // minute hand and its spade.
     // Warnings (Hang.warn): the walked beams follow their tops (the bell's ring paints them), the hammer its head, the
     // spade the builder's spade. Z3Follow (below) does what Hang.warn cannot: a slat shows the warning look only while
     // LouvreWindow paints the builder's board red (it is orange open and slate shut, both no warning), and a lever's catch
@@ -37,7 +38,7 @@ namespace ChessFight.PawnRush
                 "CT top south walk*", "CT top north walk", "CT row beam*",
                 "CT bell well's kerb", "CT south walk's rail by the roof", "CT north walk's rail by the roof",
                 "CT net under the hammers", "CT net rope",
-                "CT chime bell", "CT chime bell's crown", "CT chime bell's hanger",
+                "CT chime bell's hanger",
             } },
             new Hang { zone = Z3, model = "z3_louvre_frame", covers = new[] { "CT louvre jamb", "CT louvre cord" } },
             new Hang { zone = Z3, model = "z3_dial", covers = new[]
@@ -81,6 +82,14 @@ namespace ChessFight.PawnRush
                     string lever = "CT chime lever " + row + " " + side;
                     list.Add(new Hang { zone = Z3, model = "z3_chime_lever", on = lever, under = lever,
                                         covers = new[] { "CT chime lever", "CT chime hammer head" } });
+                }
+            // the ten chime bells (12-19): one FBX, each in its own bell's frame on its pins (it swings - ChimeBells)
+            for (int row = 1; row <= 5; row++)
+                foreach (var side in new[] { "west", "east" })
+                {
+                    string bell = "CT chime bell " + row + " " + side;
+                    list.Add(new Hang { zone = Z3, model = "z3_chime_bell", on = bell, under = bell,
+                                        covers = new[] { "CT chime bell", "CT chime bell's crown" } });
                 }
             // the seven slats: one FBX, each in its own slat's frame (they tilt open and lie flat shut)
             for (int k = 1; k <= 7; k++)

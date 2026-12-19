@@ -32,7 +32,8 @@ namespace ChessFight.PawnRush
     // R1068 grey-box changes to v0.1: the prefab is Mid_2-6 (2-2 is the clock tower's); the skylight walk's west end lands on
     // a 2 m ledge in the west wall that runs north to the balcony (the design's deck at x -10 .. -6 lay under the walk's own
     // west end); the climbing rack, slid back in, scrapes its climbers off at the bay wall (they drop 3.5 m) instead of
-    // carrying them into the bay; a caught pawn is put down at the stair's (the ladder's) foot at once and lies 2 s (the
+    // carrying them into the bay (12-19: no longer - the wall stops them and the racks slide on behind their hands,
+    // HangingRack.WallStop); a caught pawn is put down at the stair's (the ladder's) foot at once and lies 2 s (the
     // servant who carries it is a picture); the revolving door's quarter that turns past the gallery and the passage at once
     // is open to both for a moment (four wings cannot seal two neighbouring openings).
     public static partial class PortraitGalleryBuilder
@@ -122,8 +123,11 @@ namespace ChessFight.PawnRush
             WallPictures(b);
             TheWay(b);
             Course(b);
+            Surfaces(content.transform);   // 12-19: the boards, ladders and wire racks marked for the course sounds
             if (Application.isPlaying) content.AddComponent<PortraitGalleryDressing>();   // G0 (12-11): the Blender models over the graybox
             if (Application.isPlaying) content.AddComponent<CameraShells>();   // 12-16: the models as walls for the follow camera only
+            if (Application.isPlaying) content.AddComponent<PortraitGallerySound>();   // 12-19: the devices' sounds (beat ① and the door first)
+            if (Application.isPlaying) content.AddComponent<PortraitGalleryAmbience>();   // 12-19: the room tones, the lanterns and the king's chains
 
             gallery.GetComponent<PawnRushSection>().Describe(PortraitGallerySection.Id, PortraitGallerySection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, PortraitGallerySection.Entry, PortraitGallerySection.Exit, 0f, Beats());

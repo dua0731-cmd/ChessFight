@@ -266,8 +266,13 @@ namespace ChessFight.PawnRush
                 struck.Add(actor);
                 actor.AddObstacleHit(hit, knockdown);
                 Hits++;
+                Struck?.Invoke(actor);
             }
         }
+
+        // R1098 12-19: a pawn the lens knocked away, on the PC that gave the knock (RoyalClockTowerSound sends it on as a
+        // course hit, so every PC hears it).
+        public event Action<ImportedObstacleActor> Struck;
 
         public void PosePicture(double time) { }
     }
@@ -408,6 +413,8 @@ namespace ChessFight.PawnRush
         long struckPass = long.MinValue;
 
         public int Hits { get; private set; }
+        // R1098 12-19: a pawn he knocked off a ladder, on the PC that judged it (RoyalClockTowerSound sends it on as a course hit).
+        public event Action<ImportedObstacleActor> Struck;
 
         public void Configure(Transform oilerFigure) => figure = oilerFigure;
 
@@ -432,6 +439,7 @@ namespace ChessFight.PawnRush
                 struck.Add(actor);
                 actor.AddObstacleHit(hit, knockdown);
                 Hits++;
+                Struck?.Invoke(actor);
             }
         }
 
@@ -470,6 +478,8 @@ namespace ChessFight.PawnRush
 
         public int Beams => beams.Length;
         public int Shaken { get; private set; }
+        // R1098 12-19: a pawn the ringing frame shook off, on the PC that judged it (RoyalClockTowerSound sends it on as a course hit).
+        public event Action<ImportedObstacleActor> ShakenOff;
 
         public void Configure(Vector4[] walked, Renderer[] topPictures, Transform hammerPivot, Renderer hammerHeadPicture,
                               Material stillTop, Material ringingTop, Material stillHead, Material warnHead)
@@ -521,6 +531,7 @@ namespace ChessFight.PawnRush
                     Vector3 hit = alongZ ? new Vector3(side * push, lift, 0f) : new Vector3(0f, lift, side * push);
                     actor.AddObstacleHit(transform.TransformDirection(hit), knockdown);
                     Shaken++;
+                    ShakenOff?.Invoke(actor);
                 }
             }
         }
@@ -560,6 +571,8 @@ namespace ChessFight.PawnRush
         long droppedRound = long.MinValue;
 
         public int Dropped { get; private set; }
+        // R1098 12-19: a pawn the shutting louvres let go, on the PC that judged it (RoyalClockTowerSound sends it on as a course hit).
+        public event Action<ImportedObstacleActor> LetGo;
         public bool Shut => shutMark != null && shutMark.enabled;
 
         public void Configure(NoClimbSurface mark, Transform[] slatPivots, Renderer[] slatSkins, Material openMaterial, Material warnMaterial, Material shutMaterial,
@@ -596,6 +609,7 @@ namespace ChessFight.PawnRush
                 dropped.Add(actor);
                 actor.AddObstacleHit(hit, 0f);
                 Dropped++;
+                LetGo?.Invoke(actor);
             }
         }
 
@@ -634,6 +648,8 @@ namespace ChessFight.PawnRush
         long sweptTick = long.MinValue;
 
         public int Swept { get; private set; }
+        // A pawn swept off its ledge (on the PC that judged it: R1098 sound, B27).
+        public event Action<ImportedObstacleActor> SweptOff;
 
         public void Configure(Transform handPivot, Renderer spadePicture, Material stillMaterial, Material warnMaterial, float z0, float z1)
         {
@@ -667,6 +683,7 @@ namespace ChessFight.PawnRush
                 swept.Add(actor);
                 actor.AddObstacleHit(hit, knockdown);
                 Swept++;
+                SweptOff?.Invoke(actor);
             }
         }
 

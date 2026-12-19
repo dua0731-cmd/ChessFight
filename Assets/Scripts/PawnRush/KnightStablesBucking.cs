@@ -37,10 +37,17 @@ namespace ChessFight.PawnRush
         int[] calm;
         bool[] upset, proven;
         float[] onSince, threwAt, provenAt, threwBefore, shownAt;
+        int[] ridden;                     // [row * 2 + lane]: characters on that knight's back last step (the host)
+        Component rider;                  // the last Riders call's first character counted
+        Vector3 riderAt;
 
         public int Rows => T.RowsX.Length;
         public int Throws { get; private set; }
         public event Action<Vector3> Threw;
+        // R1072 12-19 (the user: "확인 6번 사운드"): someone came onto a knight's back, either knight - the same moment for the
+        // calm one and the bucking one, so nothing tells them apart (KnightStablesSound: the saddle's creak, sent to every PC).
+        // The host only, as the rows are judged.
+        public event Action<Component, Vector3> Mounted;
 
         public int CalmLane(int row) { Ready(); return calm[row]; }
         public bool Upset(int row) { Ready(); return upset[row]; }
@@ -79,6 +86,7 @@ namespace ChessFight.PawnRush
             provenAt = new float[Rows];
             threwBefore = new float[Rows];
             shownAt = new float[Rows];
+            ridden = new int[Rows * 2];
             Draw(1);
             ClearRows();
         }
@@ -99,6 +107,7 @@ namespace ChessFight.PawnRush
                 onSince[row] = -1f;
                 threwAt[row] = threwBefore[row] = shownAt[row] = float.NegativeInfinity;
                 provenAt[row] = float.NegativeInfinity;
+                ridden[row * 2] = ridden[row * 2 + 1] = 0;
             }
         }
 
@@ -163,6 +172,7 @@ namespace ChessFight.PawnRush
             Vector3 centre = new Vector3((x0 + x1) * .5f, (low + reach) * .5f, (z0 + z1) * .5f),
                     half = new Vector3((x1 - x0) * .5f + .1f, (reach - low) * .5f + .3f, (z1 - z0) * .5f + .1f);
             int n = Physics.OverlapBoxNonAlloc(transform.TransformPoint(centre), half, near, transform.rotation, ~0, QueryTriggerInteraction.Ignore), count = 0;
+            rider = null;
             seen.Clear();
             float gravity = -Physics.gravity.y;
             for (int i = 0; i < n; i++)
@@ -173,6 +183,7 @@ namespace ChessFight.PawnRush
                 if (local.x < x0 || local.x > x1 || local.z < z0 - .1f || local.z > z1 + .1f) continue;
                 if (local.y < low || local.y > reach) continue;
                 count++;
+                if (rider == null) { rider = who as Component; riderAt = from; }
                 if (!throwThem) continue;
                 who.Launch(LaunchPad.ArcVelocity(from, transform.TransformPoint(Landing(row, lane)), T.KickClear, gravity));
                 Throws++;
@@ -190,8 +201,12 @@ namespace ChessFight.PawnRush
             for (int row = 0; row < Rows; row++)
             {
                 int c = calm[row], b = 1 - c;
-                if (!proven[row] && Riders(row, c, false) > 0) { proven[row] = true; provenAt[row] = now; }
-                if (Riders(row, b, false) == 0) { onSince[row] = -1f; continue; }
+                int onCalm = Riders(row, c, false);
+                Mount(row, c, onCalm);
+                if (!proven[row] && onCalm > 0) { proven[row] = true; provenAt[row] = now; }
+                int onWild = Riders(row, b, false);
+                Mount(row, b, onWild);
+                if (onWild == 0) { onSince[row] = -1f; continue; }
                 if (onSince[row] < 0f) { onSince[row] = now; continue; }
                 if (now - onSince[row] < T.KickSettle) continue;
                 Riders(row, b, true);
@@ -199,6 +214,14 @@ namespace ChessFight.PawnRush
                 ThrowAt(row, now, now);
                 onSince[row] = -1f;
             }
+        }
+
+        // `count` on row `row`'s `lane` knight now (Riders just counted them): one coming onto an empty back is Mounted.
+        void Mount(int row, int lane, int count)
+        {
+            int k = row * 2 + lane;
+            if (count > 0 && ridden[k] == 0 && rider != null) Mounted?.Invoke(rider, riderAt);
+            ridden[k] = count;
         }
 
         // ------------------------------------------------------------------ online
@@ -307,12 +330,14 @@ namespace ChessFight.PawnRush
                     bool bucking = lane != calm[row], angry = bucking && upset[row];
                     bool bowed = !bucking && proven[row];
                     float rump = 0f, bow = 0f, ago = (float)time - threwAt[row];
-                    float u = angry && ago >= 0f && ago < 1e6f ? ago % T.KickRearAgain : -1f;   // 0 .. KickBuck: bucking
+                    // R1072 12-19 (the user: "말은 플레이어가 올라가면 1번만 차면 돼 그 뒤로 플레이어가 올라가면 다시 차고 그런식으로 해"): one buck a throw,
+                    // fretting after it (no more a buck every 3 s)
+                    float u = angry && ago >= 0f && ago < 1e6f ? ago : -1f;   // 0 .. KickBuck: bucking; on: fretting
                     // easing in from the last pose: w 0 .. 1 over BuckIn s from when the throw came in; u0 where the knight
-                    // was in its last buck's round of KickRearAgain s (-1: it stood)
+                    // was after its last throw (-1: it stood)
                     float since = (float)time - shownAt[row], w = angry && since >= 0f && since < BuckIn ? T.Ease(since / BuckIn) : 1f;
                     float before = (float)time - threwBefore[row];
-                    float u0 = w < 1f && before >= 0f && before < 1e6f ? before % T.KickRearAgain : -1f;
+                    float u0 = w < 1f && before >= 0f && before < 1e6f ? before : -1f;
                     if (angry)
                     {
                         float was = u0 >= 0f ? T.BuckRump(u0) : 0f;
@@ -332,14 +357,21 @@ namespace ChessFight.PawnRush
                         if (w >= 1f) h.Pose("buck", u);                                   // again, on from its fretting
                         else if (u0 < 0f) h.Pose("idle", idle, "buck", u, w);              // the first: from standing
                         else if (u0 < T.KickBuck) h.Pose("buck", u0, "buck", u, w);        // thrown again mid-buck
-                        else h.Pose("fret", u0 - T.KickBuck, "buck", u, w);                // thrown again mid-fret
+                        else h.Pose("fret", Fret(h, u0), "buck", u, w);                     // thrown again mid-fret
                     }
-                    else if (angry) h.Pose("fret", u >= T.KickBuck ? u - T.KickBuck : Mathf.Repeat((float)time, h.Length("fret")));
+                    else if (angry) h.Pose("fret", u >= T.KickBuck ? Fret(h, u) : Mathf.Repeat((float)time, h.Length("fret")));
                     else if (bowed) h.Pose("idle", idle, "bow", h.Loop("bow", time), ((float)time - provenAt[row]) / 1.2f);
                     else h.Pose("idle", idle);
                     h.Slot(earSlot, angry && RedEarsOnHorse ? upsetEars : earsRest[k]);
                     h.SeeThroughBody(angry);   // all of it moves while it bucks and frets: the camera looks through it
                 }
+        }
+
+        // The fretting clip's time `u` s after a throw (it loops from the buck's end on).
+        static float Fret(KnightStablesHorse h, float u)
+        {
+            float length = h.Length("fret");
+            return length > 0f ? Mathf.Repeat(u - T.KickBuck, length) : u - T.KickBuck;
         }
 
         // Edit mode only (the validation's pictures): a row as if it had been tried - its bucking knight upset and `ago`

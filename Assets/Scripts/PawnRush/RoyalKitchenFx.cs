@@ -413,6 +413,26 @@ namespace ChessFight.PawnRush
                 else if (n.StartsWith("RK pan ") && t.Find("RK pan bottom") is Transform bottom) Put(pans, n, "RK pan ", bottom);
             }
             roasts = d.GetComponentInChildren<LooseRoasts>(true);
+            var racks = d.GetComponentInChildren<PlateRacks>(true);
+            if (racks != null) racks.Broke += Shatter;
+        }
+
+        // ① A plate breaking on the scullery's flagstones (12-19, "유리가 깨져 보이게"): the pieces are models
+        // (PlateRacks.Shard); here the crumbs and chips too small to model spray out of the point it hit, low and fast,
+        // north the way it came, and a puff of its dust.
+        void Shatter(Vector3 at)
+        {
+            if (bits == null || smoke == null || !isActiveAndEnabled) return;
+            Vector3 north = Kd(Vector3.forward);
+            for (int i = 0; i < 22; i++)
+            {
+                Vector3 v = Kd(Spread(2.4f, .6f, 3.6f)) + north * Random.Range(.5f, 2.2f);
+                Puff(bits, at + Kd(Spread(.15f, 0f, .1f)), v, Random.Range(.04f, .1f), Random.Range(.35f, .7f),
+                     Random.value < .2f ? new Color(.86f, .66f, .25f) : new Color(1f, .97f, .9f));
+            }
+            for (int i = 0; i < 4; i++)
+                Puff(smoke, at + Kd(Spread(.25f, .05f, .2f)), Kd(Spread(.6f, .15f, .5f)) + north * .4f, Random.Range(.5f, .9f), Random.Range(.45f, .75f),
+                     new Color(.93f, .91f, .86f, .32f));
         }
 
         // "RK pan 2" -> pans[1]
@@ -722,7 +742,8 @@ namespace ChessFight.PawnRush
                 {
                     int k = row * 2 + gap, s = T.RackGap(row, gap, t);
                     float zm = T.RackZ[row] - T.Plate * .5f, y = B.TierY[row];
-                    Vector3 held = row == 0 ? new Vector3(0f, 1.6f + T.Plate, 0f) : new Vector3(0f, .3f, -T.Plate - .4f);
+                    // 12-19: their wire basket hangs over the drop just north of the gap, over a pawn's head (PlateRacks)
+                    Vector3 held = new Vector3(0f, T.HoverY, T.HoverZ);
                     if (s == 2)
                         Emit(ref dripDebt[k], 50f * dt, () => Drop(K(T.GapX[gap] + Random.Range(-.65f, .65f), y + held.y - .1f, zm + held.z + Random.Range(-.5f, .5f)),
                                                                 Kd(new Vector3(0f, -Random.Range(0f, .6f), 0f)), Random.Range(.12f, .2f), Random.Range(.7f, 1f), Water));

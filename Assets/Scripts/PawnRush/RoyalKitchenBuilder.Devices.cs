@@ -18,6 +18,12 @@ namespace ChessFight.PawnRush
             var colliders = new Collider[n];
             var pictures = new Transform[n];
             var plates = new Renderer[n * T.HandfulPlates];
+            var falls = new Transform[n];
+            var fallen = new Renderer[n * T.HandfulPlates];
+            var shards = new Renderer[n * T.HandfulPlates * T.Shards];
+            var baskets = new Transform[n];
+            var ropes = new Transform[n];
+            var hooks = new Transform[n];
             for (int r = 0; r < 3; r++)
             {
                 float top = TierY[r], z1 = T.RackZ[r], z0 = z1 - T.Plate, zm = (z0 + z1) * .5f;
@@ -50,7 +56,12 @@ namespace ChessFight.PawnRush
                         for (float x = edges[s] + T.Slot * .5f; x < edges[s + 1]; x += T.Slot)
                             YardKit.Cylinder(g, "RK plate", V(x, top + T.Plate * .5f + row * (T.Plate + T.RackShelf), zm), Vector3.right, T.Plate, .06f, PlateWhite, YardKit.Solid.None);
                 }
-                // The two handfuls the plate washer takes in turn.
+                // The two handfuls the plate washer takes in turn. R1097 12-19 (the user: "접시 꽂이는 연출 애니메이션 부터 다시
+                // 만들어야 해 지금 너무 부자연스러워"): every plate its own picture ("RK moving plate", PlateRacks poses each),
+                // two sets a place - the plates in the gap or in the basket, and the dry ones that fell and go on down the
+                // dresser - and the wire basket that brings the wet ones on its pulley's rope ("도르래 바구니", after the
+                // washer's long arm: "아니 뭔 고무고무냐? ㅋㅋ"), row 1's with a hook that pulls the dry ones out (pictures:
+                // no collider).
                 for (int gap = 0; gap < 2; gap++)
                 {
                     int k = r * 2 + gap;
@@ -59,16 +70,103 @@ namespace ChessFight.PawnRush
                                                Look.NoClimb, YardKit.Solid.NoClimb);
                     handful.GetComponent<Renderer>().enabled = false;
                     colliders[k] = handful.GetComponent<Collider>();
-                    var pic = new GameObject("RK rack " + (r + 1) + " handful " + (gap + 1) + " plates").transform;
-                    pic.SetParent(g, false);
-                    pic.localPosition = V(gx, top, zm);
-                    for (int p = 0; p < T.HandfulPlates; p++)
-                        plates[k * T.HandfulPlates + p] = YardKit.Cylinder(pic, "RK plate", V(-2f * T.Slot + p % 5 * T.Slot, T.Plate * .5f + p / 5 * (T.Plate + T.RackShelf), 0f), Vector3.right, T.Plate, .06f,
-                                                             PlateWhite, YardKit.Solid.None).GetComponent<Renderer>();
-                    pictures[k] = pic;
+                    pictures[k] = PlateSet(g, "RK rack " + (r + 1) + " handful " + (gap + 1) + " plates", V(gx, top, zm), plates, k);
+                    falls[k] = PlateSet(g, "RK rack " + (r + 1) + " handful " + (gap + 1) + " falling", V(gx, top, zm), fallen, k, shards);
+                    baskets[k] = PlateBasket(g, "RK rack " + (r + 1) + " basket " + (gap + 1), V(gx, T.ParkY, zm + T.HoverZ),
+                                             r == 0 ? "RK rack 1 hook " + (gap + 1) : null, out hooks[k]);
+                    ropes[k] = BasketRope(g, "RK rack " + (r + 1) + " rope " + (gap + 1), V(gx, T.PulleyY, zm + T.HoverZ));
+                }
+                Hoist(g, r, zm + T.HoverZ);
+            }
+            g.gameObject.AddComponent<PlateRacks>().Configure(colliders, pictures, plates, falls, fallen, shards, baskets, ropes, hooks, PlateWhite, Look.Comb);
+        }
+
+        // A handful's ten plates (two rows of five, as they stand in the gap), each a "RK moving plate" holder (no turn, no
+        // scale: the plate model hangs on it) with its grey disc "RK plate" in it; their renderers into `into` from k * 10.
+        // With `shardsInto` (the falling set's: the plates break on the scullery's flagstones, 12-19) each plate's five pieces
+        // too (the break RoyalKitchenTimes.ShardSet gives it), "RK plate shard <set> <piece>" in the set (rk_k1_shard_<set>_<piece>
+        // hangs on each) with its grey chip "RK shard", their renderers into `shardsInto` from (k * 10 + plate) * Shards.
+        static Transform PlateSet(Transform parent, string name, Vector3 foot, Renderer[] into, int k, Renderer[] shardsInto = null)
+        {
+            var set = new GameObject(name).transform;
+            set.SetParent(parent, false);
+            set.localPosition = foot;
+            for (int p = 0; p < T.HandfulPlates; p++)
+            {
+                var holder = new GameObject("RK moving plate").transform;
+                holder.SetParent(set, false);
+                holder.localPosition = T.HandfulRest(p);
+                into[k * T.HandfulPlates + p] = YardKit.Cylinder(holder, "RK plate", Vector3.zero, Vector3.right, T.Plate, .06f, PlateWhite, YardKit.Solid.None)
+                                                     .GetComponent<Renderer>();
+                if (shardsInto == null) continue;
+                for (int j = 0; j < T.Shards; j++)
+                {
+                    var shard = new GameObject("RK plate shard " + (T.ShardSet(k * T.HandfulPlates + p) + 1) + " " + (j + 1)).transform;
+                    shard.SetParent(set, false);
+                    shard.localPosition = T.HandfulRest(p);
+                    var chip = Picture(shard, "RK shard", Vector3.zero, V(.3f, .05f, .3f), PlateWhite).GetComponent<Renderer>();
+                    chip.enabled = false;
+                    shardsInto[(k * T.HandfulPlates + p) * T.Shards + j] = chip;
                 }
             }
-            g.gameObject.AddComponent<PlateRacks>().Configure(colliders, pictures, plates, PlateWhite, Look.Comb);
+            return set;
+        }
+
+        // A wire plate basket (rk_k1_basket covers it): its origin on the plates' foot middle, x east, y up, z north, open to
+        // the south (RoyalKitchenTimes: BasketTop, BasketFront, BasketRing). With a hook name (row 1), its hook hinged on the
+        // front top edge (rk_k1_hook covers it), hanging down as it pulls (PlateRacks folds it up).
+        static Transform PlateBasket(Transform parent, string name, Vector3 at, string hookName, out Transform hook)
+        {
+            var basket = new GameObject(name).transform;
+            basket.SetParent(parent, false);
+            basket.localPosition = at;
+            const float w = 1.64f, back = .8f, d = .8f - T.BasketFront, h = T.BasketTop;
+            float zc = (back + T.BasketFront) * .5f;
+            Picture(basket, "RK basket tray", V(0f, -.055f, zc), V(w, .09f, d), Wood);
+            Picture(basket, "RK basket shelf", V(0f, T.Plate + T.RackShelf - .045f, zc), V(w, .08f, d), Wood);
+            Picture(basket, "RK basket back", V(0f, h * .5f, back), V(w, h, .04f), Iron);
+            Picture(basket, "RK basket west side", V(-w * .5f, h * .5f, zc), V(.04f, h, d), Iron);
+            Picture(basket, "RK basket east side", V(w * .5f, h * .5f, zc), V(.04f, h, d), Iron);
+            Picture(basket, "RK basket bail", V(0f, (h + T.BasketRing) * .5f, zc), V(.06f, T.BasketRing - h, .06f), Iron);
+            hook = null;
+            if (hookName != null)
+            {
+                hook = new GameObject(hookName).transform;
+                hook.SetParent(basket, false);
+                hook.localPosition = V(0f, T.BasketTop, T.BasketFront);
+                Picture(hook, "RK hook bar", V(0f, -.3f, -.55f), V(1.34f, .09f, .09f), Iron);
+                foreach (float x in new[] { -.64f, .64f })
+                    Picture(hook, "RK hook arm", V(x, -.1f, -.28f), V(.08f, .08f, .62f), Iron);
+            }
+            return basket;
+        }
+
+        // A basket's rope (rk_k1_rope covers it): from the pulley at `at`, a metre down -y; PlateRacks turns it to the basket's
+        // ring and stretches its children to the length.
+        static Transform BasketRope(Transform parent, string name, Vector3 at)
+        {
+            var rope = new GameObject(name).transform;
+            rope.SetParent(parent, false);
+            rope.localPosition = at;
+            var line = new GameObject("RK rope line").transform;
+            line.SetParent(rope, false);
+            YardKit.Cylinder(line, "RK rope line (grey)", V(0f, -.5f, 0f), Vector3.up, .07f, 1f, Wood, YardKit.Solid.None);
+            return rope;
+        }
+
+        // Row r's hoist (rk_k1_hoist_<r+1> covers it, a picture: nothing holds a pawn up there): a beam from the west wall
+        // out over the dresser at 21 m, on the row's hover line `z`, resting on a post on the east board (row 3: on the
+        // scullery's tiled screen), the two gaps' pulley blocks under it.
+        static void Hoist(Transform parent, int r, float z)
+        {
+            var hoist = new GameObject("RK rack " + (r + 1) + " hoist").transform;
+            hoist.SetParent(parent, false);
+            hoist.localPosition = V(0f, 0f, z);
+            float x1 = LaneX1 + .65f, post = LaneX1 + Wall * .5f, foot = r < 2 ? TierY[r + 1] + 4f : TableY;
+            Picture(hoist, "RK hoist beam", V((RoomX0 + x1) * .5f, 21.3f, 0f), V(x1 - RoomX0, .6f, .5f), Wood);
+            Picture(hoist, "RK hoist post", V(post, (foot + 21f) * .5f, 0f), V(.4f, 21f - foot, .4f), Wood);
+            for (int gap = 0; gap < 2; gap++)
+                Picture(hoist, "RK hoist pulley " + (gap + 1), V(T.GapX[gap], T.PulleyY + .3f, 0f), V(.4f, .64f, .32f), Wood);
         }
 
         // ------------------------------------------------------------------ ② the pot drums and the brushes

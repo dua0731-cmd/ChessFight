@@ -54,8 +54,33 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // A sign in ink, yaw 0 (read coming from -z), no collider.
-        public static TextMesh Sign(Transform parent, string text, Vector3 at, float size, float yaw = 0f) =>
-            YardKit.Label(parent, text, at, size, InkColor, yaw);
+        // A sign in ink, yaw 0 (read coming from -z), no collider. Drawn with CT Sign Text (12-19): hidden by the walls in front
+        // of it and not drawn from behind - the font's own material drew the dial's numerals through the north wall, back to front.
+        public static TextMesh Sign(Transform parent, string text, Vector3 at, float size, float yaw = 0f)
+        {
+            var sign = YardKit.Label(parent, text, at, size, InkColor, yaw);
+            var font = sign.font;
+            if (font == null) return sign;
+            if (signText == null || signFont != font)
+            {
+                var shader = Resources.Load<Shader>("RoyalClockTower/Shaders/CTSignText");
+                if (shader == null) return sign;
+                signFont = font;
+                signText = new Material(shader) { name = "CT sign text", mainTexture = font.material.mainTexture };
+                Font.textureRebuilt -= Rebuilt;
+                Font.textureRebuilt += Rebuilt;
+            }
+            sign.GetComponent<MeshRenderer>().sharedMaterial = signText;
+            return sign;
+        }
+
+        static Material signText;
+        static Font signFont;
+
+        // a dynamic font's atlas is made anew as it fills: the signs follow it
+        static void Rebuilt(Font font)
+        {
+            if (signText != null && font == signFont) signText.mainTexture = font.material.mainTexture;
+        }
     }
 }

@@ -20,6 +20,10 @@ namespace ChessFight.PawnRush
     {
         public static double Mod(double a, double n) { double r = a % n; return r < 0.0 ? r + n : r; }
         public static float Ease(float k) { k = Mathf.Clamp01(k); return k * k * (3f - 2f * k); }
+        // 12-19 (the user: "판정을 제대로 타이밍대로 맞추고"): the beam board's lift, 0 .. 1 over BoardLift - out of the slot at
+        // once (twice the even speed at first), easing to the top. Then ("예고 된 후 레그돌 기물 발이랑 판자랑 타이밍을 못맞추는 거 같아") the slot's
+        // collider rises with it (BeamBoard), so this is also how hard the board throws the feet on it.
+        public static float BoardRise(float k) { k = Mathf.Clamp01(k); float o = 1f - k; return 1f - o * o; }
 
         // The three bridges cross the gallery on the slant, 20 m east-west and 6 m north-south: 20.88 m each.
         public static readonly float BridgeL = Mathf.Sqrt(20f * 20f + 6f * 6f);
@@ -161,12 +165,54 @@ namespace ChessFight.PawnRush
         // ⑤ The boards on the frame beam: 14 loose boards (1.5 x 2 m) on the beam's brackets, slot 0 at the west end (the
         //    way runs west to east). Three hanging crews, a third of a cycle apart, each with a gap that creeps west, toward
         //    the runners, a board every 2.5 s: the crew grips the board west of its gap (0.6 s, the warning: red), lifts it
-        //    (0.5 s - whoever is on it is tipped off), swings it over (0.8 s - the gap is two boards then) and lays it in the
+        //    (0.5 s - whoever is on it is thrown off), swings it over (0.8 s - the gap is two boards then) and lays it in the
         //    gap (0.6 s). Its first step lifts the east end's board onto the east landing's stack; the west end's slot gets a
         //    spare from the west landing's stack at the next.
         public const int Slots = 14, Crews = 3;
         public const float BoardWarn = .6f, BoardLift = .5f, BoardSwing = .8f, BoardLay = .6f;
         public const float BoardStep = BoardWarn + BoardLift + BoardSwing + BoardLay, GapCycle = Slots * BoardStep;
+        public const float BoardY = -.065f;   // a laid board's middle in the beam's frame (its top 5 mm under the beam's level)
+
+        // The grip's two jolts (12-19, the user: "예고를 다른 걸로 교체"): the gripped board hops JoltHigh twice, a half sine
+        // HopLong long from each HopAt into the grip; its collider with it (BeamBoard), and the feet on it.
+        public const float JoltHigh = .06f, HopLong = .16f;
+        public static readonly float[] HopAt = { .14f, .42f };   // the second lands 0.02 s before the lift
+
+        public static float BoardHop(float r)
+        {
+            foreach (float at in HopAt)
+            {
+                float u = (r - at) / HopLong;
+                if (u >= 0f && u < 1f) return JoltHigh * Mathf.Sin(u * Mathf.PI);
+            }
+            return 0f;
+        }
+
+        // The lifted board u s after the grip: up (m over its laid place), z along the beam (zFrom to zTo) and its tilt
+        // (degrees about the beam's way, its far side up: it turns its face to the crews). One pose for the crew's board
+        // (BeamBoards.PosePicture), the workers' hooks (PortraitGalleryPoleWork) and, through the lift, the slot's own
+        // collider (BeamBoard): they were three copies, the collider not one of them.
+        public static void LiftPose(float u, float zFrom, float zTo, out float up, out float z, out float tilt)
+        {
+            if (u < BoardLift) { float k = BoardRise(u / BoardLift); up = .7f * k; z = zFrom; tilt = 35f * k; }
+            else if (u < BoardLift + BoardSwing) { up = .7f; z = Mathf.Lerp(zFrom, zTo, Ease((u - BoardLift) / BoardSwing)); tilt = 35f; }
+            else { float k = Mathf.Clamp01((u - BoardLift - BoardSwing) / BoardLay); up = .7f * (1f - k); z = zTo; tilt = 35f * (1f - k); }
+        }
+
+        // Slot j at time t: how far into its lift it is (0 .. BoardLift s, while a crew lifts it), else -1; `hop`, its jolt
+        // while a crew grips it.
+        public static float Lifting(int slot, double t, out float hop)
+        {
+            hop = 0f;
+            for (int c = 0; c < Crews; c++)
+            {
+                Crew(c, t, out int s, out float r);
+                if (Source(s) != slot) continue;
+                if (r < BoardWarn) hop = BoardHop(r);
+                else if (r < BoardWarn + BoardLift) return r - BoardWarn;
+            }
+            return -1f;
+        }
 
         public static void Crew(int c, double t, out int step, out float r)
         {
@@ -349,6 +395,23 @@ namespace ChessFight.PawnRush
         public Vector3 ZoneSize(int eye) => zoneSize[eye];
         public Vector3 BackTo(int eye) => backTo[eye];
 
+        // R1083 12-19: where an eye portrait is, in the world (the middle of its eyes and holes) - PortraitGallerySound
+        // plays its cover and its keeper there; the zone's middle when it has none.
+        public Vector3 EyePlace(int eye)
+        {
+            var b = new Bounds();
+            bool any = false;
+            for (int k = 0; k < 4; k++)
+            {
+                int g = eye * 4 + k;
+                if (g >= glows.Length || glows[g] == null) continue;
+                if (any) b.Encapsulate(glows[g].bounds.center);
+                else b = new Bounds(glows[g].bounds.center, Vector3.zero);
+                any = true;
+            }
+            return any ? b.center : transform.TransformPoint(zoneCentre[eye]);
+        }
+
         void FixedUpdate()
         {
             if (!ObstacleClock.Authority) return;
@@ -426,7 +489,7 @@ namespace ChessFight.PawnRush
     //    keeper (this object at the panel's east edge, built in the bay). A gate (0, 1) shuts the passage: whoever is in the
     //    closing gap is pushed back out along the passage, never squeezed. The climbing panel (-1) lies against the step's
     //    face while it is out; going back in it carries its climbers west, and the bay wall scrapes them off.
-    public sealed class HangingRack : RampartMover
+    public sealed class HangingRack : RampartMover, IMovingSurface
     {
         [SerializeField] int gate = -1;
         [SerializeField] Transform frame;
@@ -439,6 +502,32 @@ namespace ChessFight.PawnRush
         public int Gate => gate;
         public int Pushed { get; private set; }
         public int Scraped { get; private set; }
+
+        // R1083 12-19: on the PC that judged it, a character pushed out of the closing gap (false) or scraped off the
+        // climbing rack (true) - PortraitGallerySound sends its sound on to every PC.
+        public event Action<ICharacterDriver, bool> Struck;
+
+        // 12-19 (user: "벽이랑 통과 돼서 그러는건데 … 떨어지지 말고 벽을 막아서 들어가지 못하게 해"): the bay wall stops
+        // whoever holds or stands on a rack. A climber is carried by the surface's speed where it holds it (RideWall reads
+        // IMovingSurface.PointVelocity) and a climbing body passes through walls, so a rack sliding back in carried its
+        // climbers through the slot into the bay. Within WallStop of the wall line the rack no longer carries anyone west:
+        // the mesh slides on into the wall behind their hands and they stay in the passage, still holding it (until its
+        // edge passes them). Carrying east (coming out) is as before. Anyone who still got into the bay is put back on the
+        // passage floor (Rescue). Both gates and the climbing rack.
+        const float WallStop = .45f;
+
+        Vector3 IMovingSurface.PointVelocity(Vector3 worldPoint)
+        {
+            var v = PointVelocity(worldPoint);
+            var section = frame;
+            if (section == null) return v;
+            var local = section.InverseTransformDirection(v);
+            if (local.x >= 0f || section.InverseTransformPoint(worldPoint).x > passX0 + WallStop) return v;
+            local.x = 0f;
+            return section.TransformDirection(local);
+        }
+
+        Quaternion IMovingSurface.DeltaRotation => DeltaRotation;
 
         public void Configure(int gateIndex, Transform sectionFrame, float floor, float x0, float x1)
         {
@@ -468,7 +557,7 @@ namespace ChessFight.PawnRush
             if (section == null) return;
             double now = ObstacleClock.Now + phase;
             if (gate >= 0) Squeeze(section, now);
-            else Scrape(section, now);
+            Rescue(section);
         }
 
         // The last metres of a closing gap: whoever is in it is pushed back along the passage, to the side they came from.
@@ -489,25 +578,35 @@ namespace ChessFight.PawnRush
                 float side = section.InverseTransformPoint(driver.FollowTarget.position).z < z ? -1f : 1f;
                 GalleryKit.Hits(driver)?.ApplyHit(section.TransformDirection(new Vector3(0f, .5f, side * push)), 0f, 0f, false);
                 Pushed++;
+                Struck?.Invoke(driver, false);
             }
         }
 
-        // Going back in: whoever hangs on it west of the passage's wall line lets go.
-        void Scrape(Transform section, double now)
+        // Whoever is in the wall's bay by this rack (it should not happen: the wall stops them, see WallStop) is put back
+        // on the passage floor beside it, on its south side, facing on along the passage.
+        void Rescue(Transform section)
         {
-            if (!T.ClimbGoingIn(now)) return;
-            long round = T.ClimbRound(now);
-            if (round != doneRound) { done.Clear(); doneRound = round; }
-            Vector3 centre = new Vector3(passX0 + .45f, floorY + 1.9f, T.ClimbZ - .45f), half = new Vector3(.5f, 1.9f, .45f);
-            Scraped += RampartShake.Off(section.TransformPoint(centre), half, section.rotation, section.TransformDirection(new Vector3(1f, 0f, -1f)), 0f, done);
+            float z = gate >= 0 ? T.GateZ[gate] : T.ClimbZ, x0 = passX0 - T.PanelSlide - .7f, x1 = passX0 - .3f, tall = 5f;
+            Vector3 centre = new Vector3((x0 + x1) * .5f, floorY + tall * .5f, z), half = new Vector3((x1 - x0) * .5f, tall * .5f, .9f);
+            var inside = GalleryKit.InBox(section.TransformPoint(centre), half, section.rotation);
+            for (int i = inside.Count - 1; i >= 0; i--)
+            {
+                var driver = inside[i];
+                if (section.InverseTransformPoint(driver.FollowTarget.position).x >= x1) continue;
+                driver.Teleport(section.TransformPoint(new Vector3(passX0 + 1f, floorY, z - 1.4f)), section.rotation);
+            }
         }
     }
 
     // ⑤ The boards on the frame beam (this object is the beam's frame: local z along the way, west to east, from the
-    //    beam's middle; local +x the crews' side). Each slot's board is a fixed collider switched by the clock; a lifted
-    //    board tips whoever stands on it off the beam (on the PC that simulates them) - 14 m down.
+    //    beam's middle; local +x the crews' side). Each slot's board is a collider switched by the clock, which jolts and
+    //    rises with its picture (BeamBoard); a lifted board throws whoever stands on it off the beam (on the PC that
+    //    simulates them) - 14 m down.
     public sealed class BeamBoards : MonoBehaviour, IRampartPreview, IGalleryPicture
     {
+        const float ThrowOut = 2.6f, ThrowUp = 2.8f;   // m/s: the throw off a lifted board (Tip)
+        static readonly Collider[] near = new Collider[64];
+
         [SerializeField] Collider[] boards = new Collider[0];
         [SerializeField] Renderer[] pictures = new Renderer[0];
         [SerializeField] Transform[] carried = new Transform[0], crews = new Transform[0];
@@ -519,6 +618,11 @@ namespace ChessFight.PawnRush
 
         public int Count => boards.Length;
         public int Tipped { get; private set; }
+        // On the PC that judges: each character tipped off a lifted board (PortraitGallerySound sends it on as a course hit).
+        public event Action<ICharacterDriver> Struck;
+
+        // The crew's figure (its cradle on the rail), for PortraitGallerySound.
+        public Transform CrewFigure(int c) => c >= 0 && c < crews.Length ? crews[c] : null;
 
         public void Configure(Collider[] boardColliders, Renderer[] boardPictures, Transform[] carriedBoards, Transform[] crewFigures, Material woodMaterial,
                               Material grippedMaterial, float width)
@@ -558,16 +662,37 @@ namespace ChessFight.PawnRush
         void Apply(double time)
         {
             for (int j = 0; j < boards.Length; j++)
-                if (boards[j] != null) boards[j].enabled = T.Board(j, time) != 2;
+                if (boards[j] != null) boards[j].enabled = T.Board(j, time) != 2 || T.Lifting(j, time, out _) >= 0f;   // there through the lift (BeamBoard)
         }
 
-        // Whoever stands on the lifted board goes over the beam's far side.
+        // Whoever is on the lifted board is knocked down and thrown off it ("예고 된 후 레그돌 기물 발이랑 판자랑 타이밍을 못맞추는 거 같아"): off
+        // the nearer long edge - from its near half over the crews' heads, from its far half over the far side - so nobody
+        // is thrown across the board while it rises and turns its far side up (all went over the far side, the near half's
+        // runners through the rising far half). Thrown alike, a launch (ILaunchable): a hit's push is a third for a king,
+        // who would have dropped through the crews. The board's collider rising under them (BeamBoard) adds its own throw.
         void Tip(int slot)
         {
             done.Clear();
             float l = T.BridgeL / T.Slots;
-            Tipped += RampartShake.Off(transform.TransformPoint(new Vector3(0f, 1f, SlotZ(slot))), new Vector3(wide * .5f + .1f, 1.1f, l * .5f + .05f),
-                                       transform.rotation, transform.TransformDirection(new Vector3(-2.5f, 2f, 0f)), knockdown, done);
+            int n = Physics.OverlapBoxNonAlloc(transform.TransformPoint(new Vector3(0f, 1f, SlotZ(slot))), new Vector3(wide * .5f + .1f, 1.1f, l * .5f + .05f),
+                                               near, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var driver = near[i].GetComponentInParent<ICharacterDriver>();
+                if (driver == null || !done.Add(driver)) continue;
+                var hits = near[i].GetComponentInParent<IHitReceiver>();
+                if (hits == null) continue;
+                var at = driver.FollowTarget != null ? driver.FollowTarget.position : near[i].transform.position;
+                float side = transform.InverseTransformPoint(at).x >= 0f ? 1f : -1f;
+                var off = transform.TransformDirection(new Vector3(ThrowOut * side, ThrowUp, 0f));
+                var launch = near[i].GetComponentInParent<ILaunchable>();
+                hits.ApplyHit(launch != null ? Vector3.zero : off, knockdown, 0f, true);
+                if (launch != null) launch.Launch(off);
+                Tipped++;
+            }
+            if (Struck != null)
+                foreach (var driver in done)
+                    if (driver != null && driver.FollowTarget != null) Struck(driver);
         }
 
         void LateUpdate() => PosePicture(ObstacleClock.Now);
@@ -599,16 +724,36 @@ namespace ChessFight.PawnRush
                 bool moving = r >= T.BoardWarn && (to >= 0 || r < T.BoardWarn + T.BoardLift);
                 board.gameObject.SetActive(moving);
                 if (!moving) continue;
-                float u = r - T.BoardWarn, up, z, tilt;
-                if (u < T.BoardLift) { float k = u / T.BoardLift; up = .7f * k; z = zFrom; tilt = 35f * k; }
-                else if (u < T.BoardLift + T.BoardSwing) { float k = Ease((u - T.BoardLift) / T.BoardSwing); up = .7f; z = Mathf.Lerp(zFrom, zTo, k); tilt = 35f; }
-                else { float k = (u - T.BoardLift - T.BoardSwing) / T.BoardLay; up = .7f * (1f - k); z = zTo; tilt = 35f * (1f - k); }
-                board.localPosition = new Vector3(0f, up, z);
+                T.LiftPose(r - T.BoardWarn, zFrom, zTo, out float up, out float z, out float tilt);
+                board.localPosition = new Vector3(0f, T.BoardY + up, z);   // 12-19: from the laid board's height (it was 6.5 cm over it)
                 board.localRotation = Quaternion.Euler(0f, 0f, -tilt);
             }
         }
+    }
 
-        static float Ease(float k) => T.Ease(k);
+    // ⑤ One slot's board as a body (12-19, the user: "예고 된 후 레그돌 기물 발이랑 판자랑 타이밍을 못맞추는 거 같아"):
+    //    its collider stayed put while its picture jolted and then rose and turned, so the board went up through the feet
+    //    on it. Now it jolts with the grip (T.BoardHop) and rises and turns through the lift (T.LiftPose) as the crew's
+    //    board does, a kinematic body (Obstacle): it lifts and throws the feet on it, and whoever stands on it is carried
+    //    (IMovingSurface). Laid it is at its slot; BeamBoards switches it off while the slot is empty after the lift (the
+    //    swing and the lay are the crew's board, a picture, as before).
+    public sealed class BeamBoard : Obstacle
+    {
+        [SerializeField] int slot;
+
+        // On an inactive object, before Awake poses it.
+        public void Configure(int slotIndex) => slot = slotIndex;
+
+        protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)
+        {
+            float u = T.Lifting(slot, time, out float up), tilt = 0f;
+            if (u >= 0f) T.LiftPose(u, 0f, 0f, out up, out _, out tilt);
+            position = StartPosition + StartRotation * new Vector3(0f, up, 0f);
+            rotation = StartRotation * Quaternion.Euler(0f, 0f, -tilt);
+        }
+
+        // From the top of the lift back to its slot is a cut (it is switched off by then), not a sweep.
+        protected override bool JumpsBetween(double from, double to) => T.Lifting(slot, from, out _) >= 0f && T.Lifting(slot, to, out _) < 0f;
     }
 
     // ⑥ The skylight walk's louvers (this object is the walk's frame: local z along the way, east to west, from its
