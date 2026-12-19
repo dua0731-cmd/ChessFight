@@ -218,3 +218,13 @@ The first two queued batches check this round.
 - Next steps: read "Why bots stood still" in r11-mr16 / r11-s20 / r11-mr17, then fix the biggest unowned cause
   (carriage yard plaza, no_progress 33 in mr15; kitchen 8-11 no_progress in sweeps). Gate a fix behind a `-bot` flag when
   a queued batch is not meant to test it.
+- 12-19 ~18:40 KST, round 12 (`WayMap.Search`): r11-mr16 (12 matches, measured) against mr15:
+  - Banquet: no_progress 28 → 13, fall_loop 13 → 6, median 268 → 199 s. Round 11's rope-early likely did it; s20 checks.
+  - Wardrobe: no_progress 11 → 4, fall_loop 8 → 5, but median 244 → 276 s and ironing-board falls 31 → 61. Four
+    no_progress at (2, 31, 482), intent "예복 기다리기": the robe wait still runs past the net.
+  - Grand stair fall_loop 7 → 4. Carriage yard plaza unchanged: no_progress 30, every one after `way_idle` "time_safest"
+    at along 101-104 of 210, so every search there was cut at its 20 ms and the bot rested where it stood.
+  - Fix: a cut search now goes to the place nearest the end it reached that stays clear 2.5 s, when that is 1.5 s
+    nearer than where the bot stands (plan "time_ahead", logged as `search_aheads`). `-botWayNoCutAhead` turns it off.
+  - The old `r11-mr17` became `r12-mr17` (2 batches, same seed) to test it. Not compiled here: the Linux compile
+    script does not build the bot assembly.

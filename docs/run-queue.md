@@ -14,4 +14,4 @@ section 7.
 
 - r11-mr16 | match | --batches 2 --seed 46000 | round 11 check (7786db6c): banquet rope-early, wardrobe trunk doors and robes, net_rebase
 - r11-s20 | sweep | --drafts --seed 22000 | round 11, every section and mini-game; copy the scoreboard's new last section "Why bots stood still" into the results file whole
-- r11-mr17 | match | --batches 1 --seed 47000 | rescue causes for the carriage yard plaza, kitchen and banquet: copy the report's new last section "Why bots stood still" (Tools/BotPlay/why_stuck.py, now printed by gametest_report.py and scoreboard.py) into the results file whole
+- r12-mr17 | match | --batches 2 --seed 47000 | round 12 check: a cut search goes ahead ("time_ahead", WayMap.Search) for the carriage yard plaza (r11-mr16: no_progress 30, all way_idle time_safest); copy the report's last section "Why bots stood still" into the results file whole

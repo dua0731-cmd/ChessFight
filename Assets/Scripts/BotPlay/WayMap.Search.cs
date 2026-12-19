@@ -77,6 +77,14 @@ namespace ChessFight.BotPlay
         // hoist foot every waiting bot picked the same safest place.)
         public float[] Crowd;
         public static long SearchCuts;
+        // A search cut at SearchCutMs ends at the place that stays clear longest, which in a dense timed field is where the bot
+        // stands: r11-mr16 (12 matches), royal carriage yard plaza (0, 0, 102): 30 no_progress rescues, every one after
+        // way_idle "time_safest" at along 101-104 of 210 (mr15: 33). Now a cut search goes to the place nearest the end that
+        // it reached and that stays clear CutAheadClear s, when that is CutAheadGain s nearer than where it stands (plan
+        // "time_ahead", still a rest, so the next search comes in 0.6 s from there). -botWayNoCutAhead: as before.
+        public static readonly bool NoCutAhead = Array.IndexOf(BotPlayConfig.Args, "-botWayNoCutAhead") >= 0;
+        const float CutAheadClear = 2.5f, CutAheadGain = 1.5f;
+        public static long SearchAheads;
         public static int SearchWorstSec = -1;
 
         long StepOf(float s) => (long)Math.Floor((t0 + s) / Dt + 1e-4);
@@ -141,8 +149,8 @@ namespace ChessFight.BotPlay
             long k0 = StepOf(0f);
             bool esc = !Clear(start, k0, out long f0, out long e0) || f0 > k0;
             AddState(start, 0f, 0f, esc ? k0 + 2 : e0, -1, WayPlan.Walked, 0f, esc);
-            int found = -1, safest = -1;
-            float safestScore = float.MaxValue;
+            int found = -1, safest = -1, ahead = -1;
+            float safestScore = float.MaxValue, aheadV = V[start] - CutAheadGain;
             long cutAt = SearchCutMs > 0 ? System.Diagnostics.Stopwatch.GetTimestamp() + (long)(SearchCutMs * System.Diagnostics.Stopwatch.Frequency / 1000.0) : long.MaxValue;
             while (open.Pop(out _, out int s))
             {
@@ -164,6 +172,7 @@ namespace ChessFight.BotPlay
                 float crowd = Crowd != null ? Crowd[a] : 0f;
                 float score = -Mathf.Min(clear, 6f) * 2f + V[a] * .2f + sCost[s] * .3f + crowd * 2f;
                 if (!sEsc[s] && score < safestScore) { safestScore = score; safest = s; }
+                if (!sEsc[s] && clear >= CutAheadClear && V[a] < aheadV) { aheadV = V[a]; ahead = s; }
                 if (!sEsc[s] && ta + clear >= Mathf.Max(look, ta + RestSafe))
                     AddEnd(s, Rest, sCost[s] + Mathf.Max(0f, look - ta) * (1f + (TasteRest != null ? TasteRest[a] : 0f) + crowd) + V[a] + (Edge[a] < .5f ? .4f : 0f), 0, -1);
                 long x0 = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -177,6 +186,13 @@ namespace ChessFight.BotPlay
                     SearchBoardTicks += System.Diagnostics.Stopwatch.GetTimestamp() - x1;
                 }
                 if (sN >= MaxStates - 64) { into.Why = "states"; break; }
+            }
+            if (found < 0 && ahead >= 0 && into.Why == "time" && !NoCutAhead)
+            {
+                found = ahead;
+                into.Rests = true;
+                into.Why = "time_ahead";
+                SearchAheads++;
             }
             if (found < 0)
             {

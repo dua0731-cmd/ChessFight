@@ -617,7 +617,7 @@ namespace ChessFight.BotPlay
                  .I("flight_calls", (int)(WayMap.FlightCalls / Math.Max(1, WayMap.Searches)))
                  .F("flight_ms", (float)(WayMap.FlightTicks * 1000.0 / Stopwatch.Frequency / Math.Max(1, WayMap.Searches)), "0.000")
                  .I("meet_poses", (int)(BotEyes.MeetPoses / Math.Max(1, WayMap.Searches)))
-                 .I("search_cuts", (int)WayMap.SearchCuts).F("search_worst_ms", (float)WayMap.SearchWorstMs, "0").I("search_worst_sec", WayMap.SearchWorstSec).I("searches_over25", (int)WayMap.SearchOver25)
+                 .I("search_cuts", (int)WayMap.SearchCuts).I("search_aheads", (int)WayMap.SearchAheads).F("search_worst_ms", (float)WayMap.SearchWorstMs, "0").I("search_worst_sec", WayMap.SearchWorstSec).I("searches_over25", (int)WayMap.SearchOver25)
                  .F("flight_kept", WayMap.FlightCalls > 0 ? (float)WayMap.FlightKept / WayMap.FlightCalls : 0f, "0.000")
                  .F("flight_miss_ms", (float)(WayMap.FlightMissTicks * 1000.0 / Stopwatch.Frequency / Math.Max(1, WayMap.Searches)), "0.000")
                  .I("watch_calls", (int)(WayMap.FlightWatchCalls / Math.Max(1, WayMap.Searches)))
