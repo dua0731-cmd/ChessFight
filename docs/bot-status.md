@@ -1,0 +1,206 @@
+# Pawn Rush bots: status for the cloud task
+
+Written 2026-12-19 (evening, KST) by the Windows-PC session. Every number here is **measured** in headless bot runs on
+JY's PC. Nothing is **verified**: in this project "verified" means JY saw it working in Unity or Steam.
+
+## 1. The split
+
+- **Cloud task:** analysis and code fixes, pushed to this branch (`bot-cloud`).
+- **Windows PC:** pulls `bot-cloud`, compiles the bot DLL into the game build, runs the batches listed in
+  `docs/run-queue.md` and pushes one summary per batch to `docs/results/<id>.md`. It no longer fixes bot code itself,
+  except to keep the runs working.
+- The queue protocol is in section 7.
+
+## 2. What is on this branch
+
+- **Parent:** `main` 8a3d849c (R1117). The bots' game build (`build_way1`) was made from this commit.
+  - `origin/main` is now 902a556c: R1116 renames `PawnRushPlayRecord.Start` to `StartFile`, and R1118 adds clock
+    tower and stables fixes.
+  - Those two commits are **not** in the build. Rebuilding the game from a newer main is JY's decision.
+- **Bot code** from JY's local branch `JY-bot-selfplay` at 7786db6c (round 11):
+  - `Assets/Scripts/BotPlay`: the bot runtime. This is what the PC compiles.
+  - `Assets/Scripts/BotPlayEditor`: the editor batch entry.
+  - `Assets/Scripts/BotPlayRL`: another session's reinforcement-learning experiment. Leave it alone.
+  - `Tools/BotPlay`: runners and reports. The plan of record is `Tools/BotPlay/PLAN_1219.md`.
+- **Case note:** `docs/` (lower case, as asked) sits next to the repo's `Docs/`. On Windows both open as one folder.
+  Keep the run files in `docs/`.
+
+## 3. Rules, all still in force (JY's)
+
+1. Game code is never changed for the bots. Change bot files only: `Assets/Scripts/BotPlay*` and `Tools/BotPlay`.
+   - The PC takes only `Assets/Scripts/BotPlay`, `Assets/Scripts/BotPlayEditor` and `Tools/BotPlay` from this
+     branch. Anything else is ignored.
+2. Don't touch `Assets/Scripts/BotPlayRL`.
+3. Bots may use only what a player could know.
+   - Reading game objects and private fields by reflection is fine for what a player can see.
+   - No hidden future or random state. For example, `TrainingKnight.Wild` was taken out for this reason.
+4. Bots must play like people: varied skill and character, mistakes, and harassing others with grabs, shoves and
+   dives.
+5. Runs are headless. Never use `-botSound`.
+6. Measured is not verified. Write "measured" in reports.
+7. No player names, Steam ids, `Player.log` or PlayLogs content, record `pk`/`party` fields or seat_info `pc` values
+   in code, notes or results.
+8. Sword Fight's rules are locked (HANDOFF section 4 rule 16). Never bring back 다듬은 판 or 확장판.
+9. Nothing is committed to `main`.
+
+## 4. Latest results
+
+### Whole matches
+
+Each batch is 6 instances × 2 = 12 matches, run in simulated time. Each team has 1 novice, 3 average and 2 good bots.
+Flags: `-botWayPrebuild -botWayBudgets -botFrame 60 -botMaxMatchSeconds 900 -botWayPartial`.
+
+| batch | bot code | ends | median match | mini-games |
+|---|---|---|---|---|
+| mr12 | 304a2eee | crown 12 | 630 s | every mini-game played was done by the bots, 0 late |
+| mr14 | 56c22765 | crown 12 | 663 s | 47 done, 0 late |
+| mr15 | d0fc98fc | crown 11 (1 instance killed from outside, exit 0x40010004) | 616 s | 45 done, 0 late |
+
+Weak sections, by rescues in 12 matches (mr14 → mr15):
+
+- **Banquet (대연회장):** no_progress 29 → 28, fall_loop 22 → 13; median 255 → 268 s.
+- **Wardrobe (왕실 옷방):** no_progress 24 → 11, fall_loop 5 → 8.
+- **Carriage yard (왕실 마차뜰):** no_progress 56 → 33, nearly all at the plaza spot (0, 0, 102).
+- **Grand stair (대계단 현관홀):** fall_loop 5 → 7. Falls a bot (novice/average/good): 7.75/3.83/4.56 → 8.12/4.71/3.19.
+
+Full tables: `docs/results/mr14.md`, `docs/results/mr15.md`.
+
+### People layer
+
+Measured on mr14, per bot (novice / average / good):
+
+| measure | novice | average | good | people |
+|---|---|---|---|---|
+| room time vs the match's median | 1.13 | 1.04 | 0.97 | groups 15 % apart |
+| falls | 6.9 | 5.7 | 5.6 | — |
+| rescues | 1.29 | 1.06 | 1.04 | — |
+| dives a minute | 3.7 | 4.8 | 5.0 | 8 – 12.5 |
+| knocked down by others a minute | 0.49 | 0.59 | 0.50 | 0.75 – 1.7 |
+
+Social acts started a minute, by style: troublemaker 1.23, careful 0.94, rusher 0.78.
+
+### Section sweeps
+
+Each sweep is 12 bots a section, pilot runs of up to 420 s, in simulated time.
+
+- **s18** (seed 19000, code 0798cb90): 11 sections clean 100 %. Weakest clean %:
+  - portrait gallery 0 (through 92)
+  - clock tower 0 (through 100, 5.8 falls a bot)
+  - wardrobe 8, banquet 17, kitchen 17
+  - carriage yard 58, flag yard 67, stables 75, rampart 75
+- **s19a / s19b** (seeds 20000 / 21000, code d0fc98fc), clean %:
+  - banquet 58 / 58: s18's 17 was the seed.
+  - kitchen 33 / 17: it was 50–75 until s17, so this is likely a real drop.
+  - wardrobe 42 / 58 (through 100 / 83).
+
+Tables: `docs/results/s18.md`, `docs/results/s19a.md`, `docs/results/s19b.md`.
+
+## 5. Open problems, biggest first
+
+1. **Banquet.**
+   - **Loft rope takes (z 195.4):** 35 falls, 29 of them while the bot waited on the take node at the edge.
+     Round 11's `WayPilot.RopeEarly` is meant to fix this; untested.
+   - **Beam rope queues** (z 213 and z 240): 8 no_progress.
+   - **Table (x 11.6, cp 201):** 6 `way_lost no_way`. Nobody has taken this one.
+   - **Climb-backs:** bots fall off the loft into the screens passage, which is not a kill floor, and climb back for
+     85–100 s. This inflated no_progress. Round 11's `net_rebase` should fix the counting; untested.
+2. **Wardrobe.**
+   - **Lane 0 scepter:** the west lane's second chest is the staff chest. Its ledge at the end of the shaft has no
+     floor on the map (walls only), so it gets no link. It is logged as `way_scepter_link a=-2 why=no_floor_before`.
+     Bots use the east lane only.
+   - **Trunk doors:** they are solid for 3 s of every 11 s. A map flooded in that window had no way over the chest
+     lanes. Round 11's `BotEyes.Switched` treats them as passable; untested.
+   - **Rail 1 robes:** puffs last 1.4 s of every 3.6 s and the turn is 14.5 s, so there are dry spells. Round 11
+     takes only clean passes up to 6 turns ahead; untested.
+   - **Other time sinks** (s11, bot-seconds): ironing ridges about 750, shears about 700, terraces about 500.
+3. **Dives:** 3.7–5.9 a minute against people's 8–12.5.
+   - `WayPilot.DiveRoom` refuses slopes (about 40 a match) and big drops (about 4).
+   - `hop_busy` takes about 135 s a match and being in the air about 70 s.
+   - `HopMean` is novice 3.5 / average 1.7 / good 1.2 s.
+   - The guard exists because bots kept falling off the stair's beat 3 after their own dives.
+4. **Knock-downs by others:** 0.45–0.59 a minute against people's 0.75–1.7.
+   - About half of the ~115 social thinks a minute stop at `WayPilot.Calm`.
+   - `SocialOk` queue and loose acts are rare: about 100 in 12 matches.
+   - `WsBrawled` caps brawls.
+5. **Carriage yard plaza (0, 0, 102):** no_progress 33 in mr15.
+   - Brawls were capped in 0798cb90, and s18 had no social acts near its rescues there.
+6. **Kitchen:** clean % fell to 17–33 % (no_progress 8–11). The suspect is the pan rule
+   (`PawnRushBotRunner.KitchenPans`), whose region was fixed in round 8 and whose rim handling changed in round 9.
+7. **Clock tower:** falls into the pendulum pit. In one case a bot was hit while resting on a node the planner had
+   marked dangerous. The bell-ring knock-downs on the west beam are handled by `BellDanger`.
+8. **Average vs good gap:** about 5–10 % in room time; the target is 15 % between groups.
+9. **Mini-games F/G/H/I** (`MgLate.cs`):
+   - Paths avoid only round obstacles, not walls or fence posts.
+   - No skills are used.
+   - The KingEscort rook push was changed after sm1; it played 67–112 s in mr12.
+
+**Game-side, for JY rather than bot work:**
+
+- `HallCarpet.png` is missing in the grand stair hall, which logs an error every run.
+- The portrait gallery's hall floor under the boards has no way back and no respawn.
+- The clock tower's bell beams are about 36 m long and the bell rings every 7.5 s.
+- One "Destroying components immediately is not permitted during physics trigger/contact" error in mr15.
+
+## 6. Round 11: in 7786db6c, not yet run
+
+- `WayPilot.RopeEarly.cs`: a rope link starts within 1.3 m of its take node, so queueing and waiting back apply at
+  every take. `-botWayNoRopeEarly` turns it off.
+- `BotEyes.Switched.cs`, plus a hook in `WayMap.FloodSteps`: the wardrobe trunk's doorway counts as passable when the
+  map floods.
+- `WayPilot.Robes.cs`:
+  - Only clean passes, up to 6 turns ahead; one shift is held through the spray.
+  - The wait counts as queued for the safety net, up to 40 s.
+  - Bots waiting on a hand link are exempt from StageTrust.
+- `PawnRushBotRunner.SafetyNet`, the `net_rebase` line: a bot 20 m or more behind its best, with no fall for 2 s, gets
+  its best moved down, so the way back counts as progress. This happens at most twice a section.
+
+The first two queued batches check this round.
+
+## 7. Run queue protocol
+
+- `docs/run-queue.md` belongs to the cloud task. The PC never edits it.
+- **One batch a line under `## Queue`:** `- <id> | <kind> | <args> | <note>`
+  - **id:** letters, digits, `-` and `_`, unique.
+  - **Done:** a batch is done when `docs/results/<id>.md` exists. To run the same batch again, use a new id.
+  - **kind:** `sweep` runs sections with `Tools/BotPlay/sweep_all.py` and is scored by `scoreboard.py`. `match` runs
+    whole matches with `Tools/BotPlay/mass_run.py` (6 matches a batch) and is scored by `gametest_report.py`.
+- **Allowed args:**
+  - **sweep:** `--keys a,b,c`, `--seed N`, `--drafts`, `--secs N` (up to 900).
+  - **match:** `--batches N` (1–4), `--seed N`, `--instances N` (1–6).
+  - **both:** `--extra=<flags>`, a space-separated list of `-bot…` flags with number values.
+  - The PC always adds `-botWayPartial`. It refuses `-botSound` and anything else.
+- **Section keys:**
+  - Sections: `Early_1-1_RoyalWaterGarden Early_1-2_RoyalCarriageYard Early_1-3_FlagDrillYard Early_1-4_KnightStables
+    Early_1-5_RookRampart Mid_2-1_GrandStairHall Mid_2-2_RoyalClockTower Mid_2-4_GrandBanquetHall Mid_2-5_RoyalKitchen
+    Mid_2-6_PortraitGallery Late_3-1_RoyalLibrary Late_3-2_RoyalObservatory Late_3-3_RoyalVault Late_3-4_RoyalWardrobe
+    Late_3-5_KingsCabinet Final_WarRoom Final_AudienceHall_E_ThroneStair`
+  - Mini-games: `Early_A_Paint Early_C_Drawbridge Early_D_Capstan Mid_B_Planks Mid_E_Bells Mid_F_EnPassant
+    Mid_J_KnightPads Late_G_KingEscort Late_H_Checkmate Late_I_CheckBlock`
+  - `--drafts` without `--keys` runs every section and draft.
+- **Order:** batches run in queue order. At the start of each batch the PC takes the bot code at the `bot-cloud` tip,
+  and the result file names that commit.
+  - If the code does not compile, the result file says so, with the compiler errors, and the batch is skipped.
+- **When the queue is empty**, the PC checks again every 30 minutes.
+- **Wall time:** a 12-match `match` batch takes about 35–45 minutes; a full sweep (`--drafts`) about 40 minutes.
+- **Waiting:** runs wait while another program has the PC.
+
+## 8. How a batch runs on the PC (for reference)
+
+- **Game build:** `C:/cf-gfx/botplay/build_way1/ChessFightBots.exe`, made from main 8a3d849c with `build_bots.ps1` in
+  the project copy at `C:\cf-gfx\proj`.
+- **After a pull:** only the bot DLL is recompiled from `Assets/Scripts/BotPlay` and swapped into the build
+  (`swap_bot_dll.py`, about a minute).
+- **Logs stay on the PC:** `C:/cf-gfx/botplay/runs/<id>_<section or bNN>/i<k>/pr_*.jsonl`, one JSON event a line.
+  - **Main events:** `bot_info`, `section`, `fall`, `stuck`, `rescue` (`why` fall_loop / no_progress), `net_rebase`,
+    `way_*` (planner and pilot), `mg_*` (mini-games), `eyes_summary` (per-bot counters), `way_social`.
+  - Only summaries are pushed.
+- **Safety net** (`PawnRushBotRunner.SafetyNet`):
+  - A `stuck` line after 20 s without a new best.
+  - A rescue to the next checkpoint after 60 s without a new best: `fall_loop` if the bot fell since its best,
+    otherwise `no_progress`.
+  - Queues, social holds and robe waits pause the clock.
+- **What the results show:**
+  - **Sweep:** per section, clean % (through with no rescue), through %, time median/max, rescues by reason, and falls
+    a bot.
+  - **Match:** per section, crossings, time median/p90, falls by skill, worst beats, rescues, rescue hot spots and
+    stood-still spots; then the game's errors, grouped.
