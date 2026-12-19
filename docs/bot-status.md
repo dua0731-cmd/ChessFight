@@ -10,33 +10,94 @@ JY wants both of these within about a day:
 **JY played with the bots (12-20 ~02:30), now the TOP priority.** JY, in their words: "애들 움직임이 너무 기계적이고,
 멈칫하고, 사람처럼 악의적으로 상대를 괴롭히려 하거나 도망치려 하는 그런 모습이 안 보여. 수치만 비교하는 게 다가 아니야."
 (The moves are too mechanical. They hesitate. No sign of people's malicious harassment or of running away. Comparing
-numbers is not all.) JY said the same on 12-18, so this is the second time. Clearing rooms and rescue counts alone do
-not make the bots pass. Make them *look* like people:
+numbers is not all.) JY said the same on 12-18, so this is the second time.
 
-- **No hesitating.** People rarely stand dead still mid-course. Cut the stops of the look, wait and queue states
-  (`FirstLook`, `Wait`, queue holds) to what a person would do. People keep moving while they wait: small steps,
-  hopping, turning, edging forward, jumping in place. A bot that stops looks broken.
-- **Not mechanical.**
-  - Vary speed and line, curve the paths and wobble the turns.
-  - No perfect straight lines from node to node, and no snap turns. Over-steer and correct. Sprint in bursts.
-  - Overshoot a little, and look around (the camera and facing turn before the body does).
-- **Malice, aimed at someone.**
-  - Pick a victim, for example the leader, someone who just grabbed me, or a weak player nearby, and go after them on
-    purpose.
-  - Follow them, grab them at ledges and gaps, shove them off, and body-block narrow paths and ropes.
-  - Wait at a choke point to ambush. Take revenge on whoever knocked me down. Hover over a fallen player.
-  - Troublemakers do this a lot; careful bots do it a little.
-- **Running away.** When a harasser comes close, dodge, sprint off, change lane, keep away from edges near them, and
-  dive past them. In Sword Fight, back off when hurt or outnumbered, kite, and come back.
-- **Checking it.** Numbers are not enough, so add measures of look:
-  - Seconds standing still a minute while not in a mini-game or a real queue.
-  - Path curvature and the spread of speed.
-  - Time spent near one chosen victim, chases started, ambushes, and flights from a chaser.
-  - Compare these with people's recorded runs, as aggregates only (never names). The R1116 [PRLOG] recordings are
-    20 Hz traces of real test matches.
-  - JY's own look in a real match decides in the end. The PC can open a match for JY at any time:
-    `C:/cf-gfx/botplay/build_way1/PLAY_with_bots.bat`, and `PLAY_sword_with_bots.bat` (-botSeat W1 in
-    SwordBotRunner, 658a6cd8).
+**JY's correction (12-20 ~05:30): the forest, not the leaves.** JY, in their words: "내가 사람다운 행동을 괴롭힘,
+도망이라고 말한건 숲은 말 못하고 나뭇잎만 말한거같아. 그리고 사람마다 플레이 유형이 달라서, 아직은 스킬을 완성하지 못해
+넣을 수 없지만 아무튼 그런거도 고려해줬으면 좋겠어" (Calling human behaviour "harassing" and "running away" named only the
+leaves, not the forest. And every person has a different play type; skills cannot go in yet because they are not
+finished, but consider that too.)
+
+Rounds 16-19 answered the leaves. They laid touches over the path follower: a step or a hop after 0.4 s still, a few
+degrees of drift, a side-step from a closer and hunt multipliers; in Sword Fight backing off, circling and a target for
+3-5 s. Keep what measures well, but stop treating the look of a person as a list of touches. The forest:
+
+- **A person, not a path follower with extras.** At every moment each bot wants one thing. That comes from who it is,
+  how it feels and what it sees. Examples:
+  - get ahead of the pack, or beat that player to the rope;
+  - pay back the one who threw me;
+  - watch how the others take this jump first, or wait for the crowd to thin;
+  - catch up because I am last;
+  - mess with whoever comes up the stairs.
+  The way planner and the pilot are its hands and feet: they serve the intent, not the other way round.
+  - An intent lasts seconds. It changes on events: hit, passed, fell twice, now leading, now last.
+  - It shows in the body: where the bot looks, how fast it goes, how near it keeps to others.
+- **Readable.** Someone watching a bot for half a minute can say what it is up to and what kind of player it is. It
+  stays the same person all match. That is JY's test.
+- **Others matter.** People play against people. They watch others, compare their place, copy a route someone just
+  made, follow the pack or avoid it, gang up on the leader, and team up for a moment. Not only a victim table.
+- **Mood over a match.** Frustration after falls: the bot rushes, takes bad jumps, or gives up on winning and plays
+  around. Confidence after a clean run, playing safe when leading, a last push near the end.
+- **Mistakes come from the mind,** not from noise on the inputs: a jump misjudged in a hurry, a grab missed while
+  looking at someone, a chase that ends off the edge.
+- **Stillness with a reason.** A person stops to size up a jump, to watch someone's attempt or to wait for a swing,
+  and looks at that thing while doing it. A frozen body with no reason is what JY calls hesitating.
+
+**Play types: each person plays differently.**
+- **Today.**
+  - Pawn Rush: a bot is skill (novice / average / good) x style (careful / rusher / troublemaker) x social kind
+    (hunter, racer, answerer, returner, joker, bystander, novice).
+  - Sword Fight: skill x style (aggressive / careful / charger / plain).
+  - These are numbers that move odds, and JY cannot see them in play.
+- **Make each type a whole person:** what it is there for, how it moves, how it treats others, how it takes a fall,
+  and later which skills it would take and how. Refine these examples against people's play as far as the docs have it
+  (persona_calibration.md; aggregates only, never names).
+- **Pawn Rush examples:**
+  - the winner: here to be first; fast lines, risky shortcuts, ignores others unless blocked, angry when knocked down;
+  - the troll: here for chaos; goes where people are, grabs and throws, camps at ledges, does not care about rank;
+  - the safe player: waits for the clear moment, keeps off edges near others, rarely falls, slow;
+  - the newcomer: unsure, watches and copies others, stops at new obstacles looking at them, many mistakes, better on
+    the second try;
+  - the goof: wanders, tries odd routes and props, gets distracted;
+  - the hothead: plays normally until wronged, then hunts that one player;
+  - the follower: sticks with the pack or with one player.
+- **Sword Fight examples:**
+  - the rusher;
+  - the counter-fighter: waits and punishes;
+  - the hit-and-run kiter;
+  - the opportunist: joins fights late, picks off the hurt;
+  - the team player: stays with friends, covers them;
+  - the survivor: avoids fights until late;
+  - the showoff.
+- **A lobby mixes them.**
+  - A bot is a type plus a skill level (a good troll, a novice winner) plus its own quirks.
+  - A type can turn with the mood: a winner who falls far behind turns troll.
+
+**Skills: later, but plan for them.** Skills stay out for now (JY's rule; they are not finished). A play type also
+decides which skills a person picks and how they use them: a winner takes the ones that make it faster, a troll the
+ones that disrupt people, a safe player defensive ones. Give every type a place for that now (unused fields), so
+skills plug in later without a redesign. Do not build skill use now.
+
+**How to go about it.**
+- **Design first.** Write the play types and the intent layer as a short design, `docs/play-types.md`, with a Korean
+  list of the types that JY can read and correct (JY is a planner). Do not wait for JY's answer: build behind a `-bot`
+  flag and measure. JY reads it at lunch (12-20 ~12:00 KST); the PC runs the queue until then.
+- **Keep the clearing.** Whole matches must still reach the crown, with no more rescues than now.
+- **The earlier items stay as examples** of what a person does. They should now come out of the intent, not be laid
+  on top:
+  - no freezing;
+  - not mechanical: speed and line vary, turns overshoot and correct, bursts;
+  - malice aimed at someone: pick a victim, follow, grab at ledges, block, ambush, revenge, hover over a fallen
+    player;
+  - running away: dodge, sprint off, change lane, keep off edges near a harasser; in Sword Fight back off when hurt or
+    outnumbered and come back.
+- **Measures support JY's eyes, they do not replace them.** Add:
+  - whether a bot's type can be told from its measures (if the types are not apart in the numbers, they will not be
+    by eye);
+  - intents a minute and why they changed;
+  - still seconds without a reason.
+- **JY's own look decides.** The PC opens a match for JY at any time: `C:/cf-gfx/botplay/build_way1/PLAY_with_bots.bat`
+  and `PLAY_sword_with_bots.bat` (-botSeat W1 in SwordBotRunner, 658a6cd8).
 
 1. **Pawn Rush bots roughly finished:**
    - Keep going on the open problems in section 5: the three rescue rooms first, then dives and knock-downs.
