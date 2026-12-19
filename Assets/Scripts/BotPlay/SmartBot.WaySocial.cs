@@ -93,6 +93,15 @@ namespace ChessFight.BotPlay
         readonly int[] wsHopBusyBy = new int[7];
 
         public static readonly bool WayFightV1 = System.Array.IndexOf(BotPlayConfig.Args, "-botWayFightV1") >= 0;
+        // Round 15 (JY's targets: knocked down by others 0.75-1.7 a minute, bots 0.45-0.59): the roll for a shove or a grab
+        // on someone near is SocialScale times as likely. -botSocialScale N sets it (1: as before).
+        public static readonly float SocialScale = ArgFloat("-botSocialScale", 1.6f);
+        static float ArgFloat(string flag, float none)
+        {
+            var a = BotPlayConfig.Args;
+            int i = System.Array.IndexOf(a, flag);
+            return i >= 0 && i + 1 < a.Length && float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : none;
+        }
 
         // What it holds against one other racer (the garden's Rel, cut to what any map needs).
         sealed class WsRel
@@ -212,6 +221,7 @@ namespace ChessFight.BotPlay
             bool ledge = !WayHarassV1 && best.wayPilot != null && best.wayPilot.EdgeHere < 1.5f && wayPilot.EdgeHere >= 1.2f;
             if (queue) chance *= .5 + P.Aggression;
             if (ledge) chance *= 1 + 2 * P.Aggression;
+            chance = System.Math.Min(.9, chance * SocialScale);
             float reach = queue ? 2f : WayHarassV1 ? 2.4f : 2.4f + 2.5f * P.Aggression;
             bool roll = bd < reach && rng.NextDouble() < chance;
             if (bd >= reach) wsGateFar++;

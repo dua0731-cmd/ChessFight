@@ -115,7 +115,9 @@ namespace ChessFight.BotPlay
     // to head, the lens's hit box would meet at the moment, sampled through the moment.
     public sealed class TowerPendulumDanger : KindDanger
     {
-        const float Body = 1.75f, BodyR = .35f;
+        // (round 15: r14-s36 still had 27 pit falls right after a hit and 20 after a jump's landing - a jump lifts the body
+        // up to 0.87 m over the place it leaves or lands on, so the lens is kept off the body as high as a jump takes it)
+        const float Body = 2.6f, BodyR = .35f;
         readonly Vector3 pivot, lensLocal;
         readonly Quaternion rest, toRest;
         readonly float phase, reach, across;
