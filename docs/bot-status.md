@@ -168,6 +168,7 @@ The first two queued batches check this round.
   - **sweep:** `--keys a,b,c`, `--seed N`, `--drafts`, `--secs N` (up to 900).
   - **match:** `--batches N` (1–4), `--seed N`, `--instances N` (1–6).
   - **both:** `--extra=<flags>`, a space-separated list of `-bot…` flags with number values.
+  - Quoting is optional: `--extra=-botFoo 0 -botBar` works too (fixed 12-19 19:35; r12-mr18 was refused only for this, so queue it again under a new id).
   - The PC always adds `-botWayPartial`. It refuses `-botSound` and anything else.
 - **Section keys:**
   - Sections: `Early_1-1_RoyalWaterGarden Early_1-2_RoyalCarriageYard Early_1-3_FlagDrillYard Early_1-4_KnightStables
