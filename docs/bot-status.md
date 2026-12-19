@@ -534,3 +534,8 @@ The first two queued batches check this round.
   hips' shaking: now read off half-metre chords. Round 19: the touch reaches the plan's waits (WayPilot.WaitsOnPlan: resting, a
   deck coming, a timed leap more than 1 s off) - looks round, and hops where the edge is 0.8 m or more away (-botNoWaitTouch);
   the human line splits still seconds into waiting and by an edge. Queued r19-s50 / r19-s51.
+
+- 2026-12-20 05:15 KST (cloud) - Wardrobe A/B, seed 28000, one run each, measured: two riders a robe pass (r15-s46) 42 % clean,
+  100 % through, 9 rescues (robe wait_pick 2, a scuffle on the start climbs at (-4, 28, 396) 4 - hits and revenge rolls) against
+  one rider (r15-s47, -botRobeOne) 58 % clean, 92 % through, 4 rescues (wait_pick 1, falls at the ironing board 2). No clear
+  gain from two riders; kept (through 100 %), to be read again in the next whole-match batch.
