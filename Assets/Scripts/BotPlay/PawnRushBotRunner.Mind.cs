@@ -55,6 +55,41 @@ namespace ChessFight.BotPlay
 
         readonly Dictionary<Bot, Mind> minds = new Dictionary<Bot, Mind>();
 
+        // For JY's own look (-botMindLabels with -botMind, off by default): each bot's type and intent over its head, in
+        // Korean, so a match can be watched against what the bots mean. Never in the measured runs.
+        static readonly bool MindLabels = System.Array.IndexOf(BotPlayConfig.Args, "-botMindLabels") >= 0;
+        readonly Dictionary<Bot, TextMesh> mindLabels = new Dictionary<Bot, TextMesh>();
+        static readonly Dictionary<string, string> IntentKo = new Dictionary<string, string>
+        {
+            { "race", "앞지르기" }, { "catch_up", "따라잡기" }, { "keep_lead", "1등 지키기" }, { "payback", "복수" },
+            { "mess", "훼방" }, { "careful", "조심" }, { "watch", "살펴보기" }, { "follow", "따라가기" }, { "fool", "장난" },
+            { "play_around", "포기하고 놀기" },
+        };
+
+        void MindLabel(Bot b, Mind m)
+        {
+            if (!MindLabels || b.Pawn == null || b.Pawn.Hips == null) return;
+            if (!mindLabels.TryGetValue(b, out var tm) || tm == null)
+            {
+                var go = new GameObject("MindLabel_" + b.Name);
+                tm = go.AddComponent<TextMesh>();
+                tm.characterSize = .06f;
+                tm.fontSize = 40;
+                tm.anchor = TextAnchor.LowerCenter;
+                tm.alignment = TextAlignment.Center;
+                tm.color = b.Team == 0 ? new Color(1f, .95f, .8f) : new Color(.8f, .9f, 1f);
+                mindLabels[b] = tm;
+            }
+            IntentKo.TryGetValue(m.Intent ?? "", out string ko);
+            string on = m.Intent == "payback" && m.Victim != null ? " → " + m.Victim.Name : m.Intent == "follow" && m.Leader != null ? " → " + m.Leader.Name
+                      : m.Gang != null ? " → 1등 " + m.Gang.Name : "";
+            tm.text = m.Type.Ko + "\n" + (ko ?? m.Intent) + on + (m.Frus > .5f ? " (짜증)" : "");
+            tm.transform.position = b.Pawn.Hips.position + Vector3.up * 1.1f;
+            var cam = Camera.main;
+            if (cam != null) tm.transform.rotation = cam.transform.rotation;
+        }
+
+
         Mind MindOf(Bot b)
         {
             if (minds.TryGetValue(b, out var m)) return m;
@@ -201,6 +236,7 @@ namespace ChessFight.BotPlay
                 m.Secs[m.Intent] = s + dt;
             }
             if (b.Pawn.State == PawnState.Active) m.LiveS += dt;
+            MindLabel(b, m);
 
             // the social layer: odds and a victim
             var smart = b.Smart;
@@ -379,6 +415,8 @@ namespace ChessFight.BotPlay
                 line.End();
             }
             minds.Clear();
+            foreach (var tm in mindLabels.Values) if (tm != null) Object.Destroy(tm.gameObject);
+            mindLabels.Clear();
         }
     }
 }

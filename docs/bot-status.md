@@ -650,3 +650,9 @@ The first two queued batches check this round.
   frustration over 0.4, or a winner or hothead catching up / paying back) takes a window one step tighter over 0.5 and adds up
   to 0.15 to the fumble chance of a timed go; a safe player hurries less. mind_summary adds fumbles and timed goes; "Play
   types" a fumbled % column. In r20-s53 (queued, -botMind).
+
+- 2026-12-20 06:05 KST (cloud) - For JY's own look: `-botMindLabels` (with `-botMind`) puts each bot's play type and intent
+  over its head in Korean (e.g. "훼방꾼 / 훼방 → 1등 B2", "다혈질 / 복수 → W3", "(짜증)" when frustrated). Off in every
+  measured run. **For the PC session:** a `PLAY_with_bots_mind.bat` beside `PLAY_with_bots.bat`, the same with
+  `-botMind -botMindLabels` (and one with `-botMind` alone, no labels, for JY's blind look: can JY tell the types apart?),
+  would let JY see round 20 at lunch.
