@@ -711,3 +711,7 @@ The first two queued batches check this round.
   mind, the new baseline) to mr30 queued on the same seed. The types still part in mr26 (shoves troll .96 / goof .92 / ... /
   winner .21; flights safe 1.44 / newcomer 1.13 / ... / troll .27; paybacks hothead .24, winner .22; gang-ups troll 47,
   winner 70 in 12 matches; fumbled timed goes newcomer 17 %, hothead 10 %, others 7 - 9 %).
+
+- 2026-12-20 07:40 KST (cloud) - r21-s57 (wardrobe, -botMind, robe risk past 25 s), measured: no robe-wait rescue left (1
+  no_progress on the start climbs, 4 fall loops at the boards and the ironing board); 58 % clean, 100 % through, falls 4.17 a
+  bot. The long robe waits (r20-s53: 11, r21-s55: 2) are gone in this run.
