@@ -21,3 +21,4 @@ section 7.
 - r12-s22 | sweep | --drafts --seed 23000 | r12-s21 again (its report failed: why_stuck was not on the path, fixed in scoreboard.py); copy the last section "Why bots stood still" whole
 - r12-mr20 | match | --batches 2 --seed 47000 | round 12b: cut-ahead never stops on an edge (Edge < 0.5); against r12-mr17 (on) and r12-mr19 (off), same seed: carriage yard rescues and falls, observatory falls; copy the last section "Why bots stood still" whole
 - sw1 | sword | --seed 50000 --instances 6 --matches 2 | Sword Fight bots round 1: first run of SwordBotRunner (it builds the Sword Fight scene itself in build_way1); 3 a side; copy sword_report_sw1.md whole, with its player log errors
+- r12-s23 | sweep | --keys Mid_2-5_RoyalKitchen,Mid_2-2_RoyalClockTower --seed 24000 | kitchen (r12-s22: 0 % clean, rescues in the pans) and clock tower; why_stuck.py now keeps the section rules' lines (kitchen_* and others); copy the last section "Why bots stood still" whole

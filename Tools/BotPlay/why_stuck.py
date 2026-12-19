@@ -16,7 +16,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scoreboard import events  # noqa: E402
 
-KEEP = ('way_', 'soc', 'mg_', 'net_rebase', 'fall', 'eyes_hold', 'hold')
+# (r12-s22: the kitchen's rescues sat in its pans, whose own rule logs kitchen_*: the section rules' lines are kept too)
+KEEP = ('way_', 'soc', 'mg_', 'net_rebase', 'fall', 'eyes_hold', 'hold', 'kitchen_', 'vault_', 'stables_', 'rampart_',
+        'knight_', 'route_', 'garden_')
 TELL = ('why', 'what', 'on', 'kind', 'state', 'act', 'from_kind', 'link', 'how')
 LOOK_BACK = 30.0
 

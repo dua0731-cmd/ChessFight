@@ -294,3 +294,8 @@ The first two queued batches check this round.
     process calls) and writes `sword_report_<tag>.md`: ends, scores and per level cuts, hits, knock-downs, falls, time
     down and at the edge. Team size: `-botTeamSize N` in `--extra`, 3 if not given.
   - Not compiled here (no Unity on Linux for the bot assembly). Queued `sw1`.
+- 12-19 ~20:50 KST, r12-s22 (all sections, seed 23000, round 12b, measured): banquet 100 % clean (s19: 58), carriage
+  yard 100 %. Worst: kitchen 0 % (no_progress 9, fall_loop 5, all at the pans, x 36, z 328-332), portrait gallery 0 %
+  (23 no_progress, bots on the hall floor under the boards: off the map, the game-side gap in section 5), clock tower
+  8 % (fall_loop 12, pendulum pit), King's cabinet 42 %. `why_stuck.py` now also keeps the section rules' lines
+  (kitchen_*, vault_*, stables_*, rampart_*, knight_*, route_*, garden_*); `r12-s23` reads the kitchen and clock tower.
