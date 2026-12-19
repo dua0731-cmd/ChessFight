@@ -374,3 +374,8 @@ The first two queued batches check this round.
   a minute of live race time, dives due, and which gate stopped the due ones (state, slow, breath, busy and its parts,
   ahead, turn, floor, edge, lane), plus social starts and shoves a minute. For JY's targets (dives 8-12.5 a minute,
   knocked down 0.75-1.7). Queued `r13-mr21`.
+- 12-20 ~00:00 KST, r13-s28 (kitchen, seed 24000): 75 % clean, 3 rescues, none at the pans (r13-s24: 33 %, 8).
+  r13-s29 (all sections, seed 26000, measured): kitchen 100 % clean. Worst now: portrait gallery 0 % (game-side gap),
+  wardrobe 25 % (robe waits at (2, 34, 644) with no clean pass, swept at the start (-2, 27, 492)), clock tower 33 %
+  (through 75 %, pendulum pit 4.8 falls a bot), King's cabinet 50 % (7 no_progress, scattered, sorting board waits),
+  war room 83 % (way_lost no_map at along 39 of 54), stables and rampart 75 %.
