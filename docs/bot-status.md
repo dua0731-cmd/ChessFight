@@ -630,3 +630,9 @@ The first two queued batches check this round.
   cut), opportunist (keeps off a fresh target nobody of its side is on), team (back to a friend when alone), survivor (keeps
   away while more than two foes are left), showoff (circles close, charges). bot_summary adds holds, kites, waits,
   regroups, avoids; the report a "Play types" table. Queued sw15 (3 a side) and sw16 (one a side, level pairs).
+
+- 2026-12-20 05:35 KST (cloud) - Round 19 A/B, seed 32000, measured: the wait touch on (r19-s50) against off (r19-s51):
+  still seconds a minute 4.3 / 5.3 / 4.5 against 4.4 / 5.2 / 5.8 (no gain); of them waiting on the plan only 0.5 - 0.8 and by
+  an edge 0.9 - 3.0 - the rest (about 3 s a minute) is still with neither, which -botMind now counts as still without a
+  reason. Rescues 15 against 6 (banquet rope queue 6 against 0, wardrobe 9 against 5). Backed out: the wait touch is off by
+  default (-botWaitTouch turns it on). The turn read off chords: 260 - 280 degrees a 10 m by style.

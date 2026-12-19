@@ -21,7 +21,8 @@ namespace ChessFight.BotPlay
     {
         static readonly bool NoStill = System.Array.IndexOf(BotPlayConfig.Args, "-botNoStill") >= 0;
         static readonly bool NoWobble = System.Array.IndexOf(BotPlayConfig.Args, "-botNoWobble") >= 0;
-        static readonly bool NoWaitTouch = System.Array.IndexOf(BotPlayConfig.Args, "-botNoWaitTouch") >= 0;
+        // (backed out by default after r19-s50 / s51: no fewer still seconds, 15 rescues against 6; -botWaitTouch turns it on)
+        static readonly bool NoWaitTouch = System.Array.IndexOf(BotPlayConfig.Args, "-botWaitTouch") < 0;
         static readonly bool NoFlee = System.Array.IndexOf(BotPlayConfig.Args, "-botNoFlee") >= 0;
         const float EdgeSafe = 1.3f, FleeFrom = 3.5f, FleeClose = 1.4f;
 
