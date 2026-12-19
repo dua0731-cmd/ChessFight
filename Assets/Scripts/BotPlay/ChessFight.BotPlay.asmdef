@@ -1,0 +1,20 @@
+{
+    "name": "ChessFight.BotPlay",
+    "rootNamespace": "ChessFight.BotPlay",
+    "references": [
+        "ChessFight.Network.Core",
+        "ChessFight.Game",
+        "ChessFight.Gameplay",
+        "ChessFight.RagdollLab",
+        "ChessFight.PawnRush"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

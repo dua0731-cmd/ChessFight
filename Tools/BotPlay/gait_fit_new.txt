@@ -1,0 +1,76 @@
+# -botGait numbers for newcomer bots (-botPeople new). The same as gait_fit.txt with the drum go spacing on (run r3_n3 on
+# build_gait8, r3_fn5 on build_gait10: NEW bots 5 v 5, relief at 175 s). The crossing and tap numbers act on practised bots only.
+# Section 10 (2026-12-16): arm N, run r6_n on build_gait18 - round 5's N1 with steps 6 and 7.
+# Section 11 (2026-12-16): arm N2, run r7_n2 on build_gait22 - N with no sprint on the quay and step 1's fixes (the end).
+# Lines not given keep BotGait's built-in value.
+geyser_margin = 1
+geyser_shift = -.25
+before_social = 1
+min_speed = .3
+plaza_bar_reach = 0
+plaza_slide_clear = .5
+quay_edge = 0
+landing_water = 1.0
+lane = 0
+opp_radius = .7
+canal_horizon = .4
+canal_clear = 1.5
+canal_lead = .2
+lock_line = -.2
+dyke_line = .5
+rate_scale = 5
+rate.gateyard = 2.2
+retry = .1
+rate.eastlanding = 11.2
+rate.quay = 4.8
+gap_min = 1.05
+dive_floor = 0
+sprint_floor = .15
+dive_exhausted = 1
+sprint_hold_gap = 40
+air_share = .75
+cross = 1
+cross_look = 9
+# round 3 (section 7)
+drum_meter = 2
+drum_abort = .6
+west_landing_water = 9
+b2_lines = 1
+sprint_back_canal = .40
+cross_jump = 1
+cross_min = .1
+cross_at.lock = -.7
+carry.lock.3 = 2.3
+carry.lock.4 = 2.7
+cross_run.dyke = 4.0
+cross_hold = .5
+tap_up = .05
+drum_space = .6
+# round 4 (section 8)
+drum_queue = 1
+drum_hold = 3.4
+drum_release_gap = .5
+drum_slot = 1.3
+cross_clean = 1
+cross_dyke_zmin = 24.6
+dive_game_cd = 1
+soc_free = 2
+dive_mate_clear = 1
+# round 4 fixes (section 9 A)
+dive_skill = 1
+cross_tin = 2
+cross_hold_lock = 0
+dyke_wall = 1
+drum_fix = 1
+hunt_close = 1
+cross_dyke_arm0 = 1
+# section 10, N: steps 6 and 7 (and the lost-roll log)
+dyke_wall = 2
+drum_held_nosocial = 1
+revenge_log = 1
+# section 11 N2: no sprint on the quay; the step-1 fixes that touch NEW
+sprint_quay = 30
+revenge_newest = 1
+fix_pile = 1
+grudge_filter = 1
+tackle_fallback = 1

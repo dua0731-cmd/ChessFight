@@ -1,0 +1,28 @@
+{
+    "name": "ChessFight.BotPlay.RL",
+    "rootNamespace": "ChessFight.BotPlay.RL",
+    "references": [
+        "ChessFight.BotPlay",
+        "ChessFight.RagdollLab",
+        "ChessFight.PawnRush",
+        "Unity.ML-Agents",
+        "Unity.InferenceEngine"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "CF_MLAGENTS"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ml-agents",
+            "expression": "4.0.0",
+            "define": "CF_MLAGENTS"
+        }
+    ],
+    "noEngineReferences": false
+}

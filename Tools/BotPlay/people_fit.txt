@@ -1,0 +1,45 @@
+# The numbers behind -botPeople (human_ref/PEOPLE_FIT_SPEC.md; read by BotPeople.cs; pass with -botPeopleFile).
+# key = value; "<field>.new" and "<field>.practised" hold for every kind of obstacle, "<field>.new.<kind>" for one.
+# Kinds: bar geyser drum gate robot boat. s = 1 - exp(-e / tau), e = tries of the kind so far + start.
+# Spec section 7: no learning curve (tau 150, practised 600), noise at or under its bounds (timing .35, fumble .30,
+# aim 15), the boats fitted with margin.new.boat alone; then section 8 (falls counted where they started): the robot
+# arms fitted so no NEW bot is thrown off the dyke, the drums' noise at its bounds. Runs fit_c2 (NEW) and fit_p5
+# (PRACTISED), build_fit2: NEW boats 5.97 falls a bot (people 6.3), drums .60 (1.33, not reached), dyke .01 (.22).
+
+tau = 150
+start.new = 0
+start.practised = 600
+start.novice = 0
+start.average = 200
+start.good = 600
+
+timing_noise.new = .30
+timing_noise.practised = .05
+fumble.new = .25
+fumble.practised = .01
+aim_noise.new = 12
+aim_noise.practised = 3
+margin.new = -.10
+margin.practised = .05
+patience.new = 2
+patience.practised = 4
+reaction.new = .34
+reaction.practised = .20
+lookahead.new = 2.2
+lookahead.practised = 4.5
+height_margin.new = -.04
+height_margin.practised = .05
+depth.new = 2
+depth.practised = 5
+
+# the one fitted number: a NEW bot takes landings up to 2 m past a deck's end (PlanSlack, no floor)
+margin.new.boat = -1.6
+
+# section 8: a NEW bot keeps a margin at the robot arms (below zero it ran into windows shorter than its crossing
+# and was thrown off the dyke 1.55 times a match, one bot 17 times; people .22)
+margin.new.robot = .15
+timing_noise.new.robot = .20
+# section 8: the drums' noise at its bounds (moves the drums little: .43-.63 a bot in every round)
+fumble.new.drum = .30
+timing_noise.new.drum = .35
+aim_noise.new.drum = 15

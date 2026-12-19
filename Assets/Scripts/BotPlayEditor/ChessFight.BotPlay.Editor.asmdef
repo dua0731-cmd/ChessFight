@@ -1,0 +1,18 @@
+{
+    "name": "ChessFight.BotPlay.Editor",
+    "rootNamespace": "ChessFight.BotPlay.Editor",
+    "references": [
+        "ChessFight.BotPlay"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

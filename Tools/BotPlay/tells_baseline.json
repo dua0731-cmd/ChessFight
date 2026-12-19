@@ -1,0 +1,2875 @@
+{
+ "ref": "s2_a_v3",
+ "runs": {
+  "s1_b": {
+   "matches": 8,
+   "lines": {
+    "bot_run": false,
+    "bot_look": false,
+    "soc_gang": false,
+    "soc_ff": false,
+    "soc_push": false,
+    "mv": false,
+    "along": false
+   },
+   "T1": {
+    "iqr": [
+     0.1688,
+     0.1688,
+     0.2776,
+     0.1463,
+     0.0236
+    ],
+    "info": [
+     1.2798,
+     0.0824
+    ]
+   },
+   "T2": {
+    "close": [
+     0.828,
+     0.7611,
+     0.7674,
+     0.9035,
+     0.9358
+    ]
+   },
+   "T3": {
+    "sd": [
+     0.0428,
+     0.039,
+     0.0142,
+     0.3939,
+     0.0362,
+     0.0171,
+     0.0111,
+     0.0366
+    ],
+    "past": 0.9896,
+    "pull": 1.765
+   },
+   "T4": {
+    "wait": 0.1316,
+    "wait_raw": 0.1347,
+    "wait_null": 0.0015,
+    "go": 0.1034,
+    "go_raw": 0.1034,
+    "go_null": 0.0025,
+    "act": 0.0225,
+    "act_raw": 0.0413,
+    "act_null": 0.0006
+   },
+   "T13": {
+    "bins": 26,
+    "null": 4.11
+   },
+   "T5": {
+    "src": "bot_go",
+    "gate": 0.3155,
+    "robot": 0.1991,
+    "drum": 1.1012,
+    "gate_ceil": 0.3859,
+    "robot_ceil": 0.2675
+   },
+   "T6": {
+    "comb": 0.9375,
+    "comb_chance": 0.2748,
+    "comb_excess": 0.6627,
+    "robot_comb": 0.887,
+    "near": [
+     0.25,
+     0.55,
+     0.3992
+    ]
+   },
+   "T7": {
+    "still": [
+     0.7538,
+     0.6264
+    ]
+   },
+   "T8": {
+    "cv": {
+     "average/rusher": 0.1674,
+     "average/careful": 0.1828,
+     "average/troublemaker": 0.2133,
+     "good/rusher": 0.1492,
+     "good/careful": 0.1704,
+     "novice/troublemaker": 0.3403
+    },
+    "med": {
+     "average/rusher": 0.85,
+     "average/careful": 1.55,
+     "average/troublemaker": 1.45,
+     "good/rusher": 0.43,
+     "good/careful": 0.83,
+     "novice/troublemaker": 2.515
+    },
+    "pooled": 0.2117,
+    "ok_cells": 1,
+    "cells": 6
+   },
+   "T8b": {
+    "pairs": 144,
+    "null": 127.08
+   },
+   "T9": null,
+   "T10": {
+    "overall": 0.6603,
+    "by_kind": {
+     "racer": 0.6779,
+     "returner": 0.6621,
+     "timid": 0.4186,
+     "hunter": 0.6006,
+     "joker": 0.9134
+    },
+    "stages": 3
+   },
+   "T11": {
+    "lockdyke": 2,
+    "drums": 3,
+    "boats": 1,
+    "by_stage": {
+     "Drums": 3,
+     "Lock": 2,
+     "Dyke": 0,
+     "Quay": 30,
+     "Boats": 1
+    }
+   },
+   "T12": {
+    "rate": 1.1248,
+    "peak": 3,
+    "act_peak": 2,
+    "len_med": 0.734,
+    "holder": 0.6,
+    "hunter_rate": 0.2812,
+    "accidental": 1.1248,
+    "piles": {
+     "2": 52,
+     "3": 7
+    },
+    "turns2": null,
+    "ff": null,
+    "gang_lines": 0
+   },
+   "T14": {
+    "sprint_p10": 0.0267,
+    "sprint_p90": 0.1519,
+    "spread": 12.5252,
+    "turn": [
+     15.9032,
+     9.6956,
+     5.0887,
+     12.4493
+    ],
+    "straight": [
+     0.9563,
+     0.9897,
+     0.9688,
+     0.9954
+    ]
+   },
+   "T15": null,
+   "guard": {
+    "keys": {
+     "drum:1": {
+      "go": 129,
+      "fail": 10,
+      "fail_contact": 8,
+      "rate": 0.9225,
+      "free": 0.9835
+     },
+     "drum:2": {
+      "go": 114,
+      "fail": 3,
+      "fail_contact": 3,
+      "rate": 0.9737,
+      "free": 1.0
+     },
+     "drum:3": {
+      "go": 108,
+      "fail": 3,
+      "fail_contact": 3,
+      "rate": 0.9722,
+      "free": 1.0
+     },
+     "drum:4": {
+      "go": 102,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:5": {
+      "go": 101,
+      "fail": 1,
+      "fail_contact": 0,
+      "rate": 0.9901,
+      "free": 0.9901
+     },
+     "drum:6": {
+      "go": 100,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.99,
+      "free": 1.0
+     },
+     "drum:7": {
+      "go": 99,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:8": {
+      "go": 98,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:east": {
+      "go": 96,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:0": {
+      "go": 97,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:1": {
+      "go": 104,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:2": {
+      "go": 108,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:0": {
+      "go": 94,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:1": {
+      "go": 97,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:quay>0": {
+      "go": 226,
+      "fail": 8,
+      "fail_contact": 1,
+      "rate": 0.9646,
+      "free": 0.9689
+     },
+     "boat:0>1": {
+      "go": 120,
+      "fail": 4,
+      "fail_contact": 0,
+      "rate": 0.9667,
+      "free": 0.9667
+     },
+     "boat:1>2": {
+      "go": 98,
+      "fail": 3,
+      "fail_contact": 0,
+      "rate": 0.9694,
+      "free": 0.9694
+     },
+     "boat:2>3": {
+      "go": 93,
+      "fail": 3,
+      "fail_contact": 0,
+      "rate": 0.9677,
+      "free": 0.9677
+     },
+     "boat:3>yard": {
+      "go": 89,
+      "fail": 2,
+      "fail_contact": 1,
+      "rate": 0.9775,
+      "free": 0.9886
+     },
+     "boat:0>quay": {
+      "go": 108,
+      "fail": 7,
+      "fail_contact": 0,
+      "rate": 0.9352,
+      "free": 0.9352
+     },
+     "boat:1>0": {
+      "go": 15,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     }
+    },
+    "falls": {
+     "Drums": {
+      "all": 45,
+      "free": 17
+     },
+     "Boats": {
+      "all": 46,
+      "free": 30
+     },
+     "Quay": {
+      "all": 3,
+      "free": 1
+     },
+     "Plaza": {
+      "all": 2,
+      "free": 1
+     },
+     "Dyke": {
+      "all": 1,
+      "free": 0
+     }
+    },
+    "dash_travel": {},
+    "emote": {
+     "WestLanding": 10,
+     "Quay": 3,
+     "GateYard": 1
+    },
+    "bot_down": {
+     "none": 237,
+     "bar": 39,
+     "drum:3": 3,
+     "boat:quay>0": 12,
+     "boat:0>quay": 8,
+     "drum:2": 4,
+     "drum:6": 1,
+     "drum:1": 9,
+     "drum:5": 1,
+     "boat:3>yard": 1,
+     "boat:0>1": 1
+    }
+   },
+   "pace": {
+    "P1": 138,
+    "n": 81,
+    "stage": {
+     "Plaza": 18.1,
+     "Canal": 15.8,
+     "Ramp": 4.667,
+     "WestLanding": 7.017,
+     "Drums": 24.0995,
+     "EastLanding": 2.533,
+     "Lock": 13.367,
+     "Dyke": 10.934,
+     "Quay": 10.167,
+     "Boats": 12.633,
+     "GateYard": 4.433,
+     "Exit": 6.233
+    },
+    "boat_wait": {
+     "boats_first": 1.03,
+     "boat:quay>0": 2.885,
+     "boat:1>2": 2.02,
+     "boat:2>3": 1.315,
+     "boat:quay": 1.93,
+     "boat:0>1": 1.73,
+     "boat:1>0": 2.65,
+     "boat:0": 3.07,
+     "boat:1": 1.03,
+     "boat:2>1": 1.03,
+     "boat:2": 1.47,
+     "boat:0>quay": 1.43
+    }
+   }
+  },
+  "s2_a_v1": {
+   "matches": 8,
+   "lines": {
+    "bot_run": false,
+    "bot_look": false,
+    "soc_gang": false,
+    "soc_ff": false,
+    "soc_push": false,
+    "mv": false,
+    "along": false
+   },
+   "T1": {
+    "iqr": [
+     0.1412,
+     0.1947,
+     0.2149,
+     0.1825,
+     0.0496
+    ],
+    "info": [
+     0.8343,
+     0.1382
+    ]
+   },
+   "T2": {
+    "close": [
+     0.935,
+     0.9545,
+     0.8889,
+     0.8022,
+     0.9053
+    ]
+   },
+   "T3": {
+    "sd": [
+     0.0911,
+     0.1167,
+     0.0599,
+     0.4747,
+     0.0077,
+     0.2735,
+     0.0829,
+     0.2111
+    ],
+    "past": 0.9896,
+    "pull": 1.76
+   },
+   "T4": {
+    "wait": 0.1389,
+    "wait_raw": 0.1444,
+    "wait_null": 0.0019,
+    "go": 0.0885,
+    "go_raw": 0.0921,
+    "go_null": 0.0028,
+    "act": 0.0403,
+    "act_raw": 0.046,
+    "act_null": 0.0008
+   },
+   "T13": {
+    "bins": 43,
+    "null": 10.785
+   },
+   "T5": {
+    "src": "bot_go",
+    "gate": 0.3402,
+    "robot": 0.2398,
+    "drum": 1.3234,
+    "gate_ceil": 0.3859,
+    "robot_ceil": 0.2675
+   },
+   "T6": {
+    "comb": 0.9043,
+    "comb_chance": 0.2745,
+    "comb_excess": 0.6298,
+    "robot_comb": 0.7969,
+    "near": [
+     0.4615,
+     0.3701,
+     0.3237
+    ]
+   },
+   "T7": {
+    "still": [
+     0.629,
+     0.5521
+    ]
+   },
+   "T8": {
+    "cv": {
+     "good/troublemaker": 0.1749,
+     "novice/careful": 0.063,
+     "average/troublemaker": 0.2971,
+     "average/rusher": 0.3566,
+     "average/careful": 0.5694,
+     "good/rusher": 0.3399,
+     "good/careful": 0.204,
+     "novice/troublemaker": 0.3505
+    },
+    "med": {
+     "good/troublemaker": 0.835,
+     "novice/careful": 2.68,
+     "average/troublemaker": 1.585,
+     "average/rusher": 0.77,
+     "average/careful": 1.43,
+     "good/rusher": 0.43,
+     "good/careful": 0.8,
+     "novice/troublemaker": 2.17
+    },
+    "pooled": 0.3652,
+    "ok_cells": 4,
+    "cells": 8
+   },
+   "T8b": {
+    "pairs": 209,
+    "null": 173.305
+   },
+   "T9": null,
+   "T10": {
+    "overall": 0.8204,
+    "by_kind": {
+     "answerer": 0.7148,
+     "returner": 0.8072,
+     "novice": 0.6776,
+     "racer": 0.9282,
+     "hunter": 1.0682,
+     "bystander": 0.5235,
+     "joker": 1.0236
+    },
+    "stages": 3
+   },
+   "T11": {
+    "lockdyke": 5,
+    "drums": 6,
+    "boats": 2,
+    "by_stage": {
+     "Drums": 10,
+     "Lock": 6,
+     "Dyke": 3,
+     "Quay": 11,
+     "Boats": 2
+    }
+   },
+   "T12": {
+    "rate": 2.5141,
+    "peak": 4,
+    "act_peak": 3,
+    "len_med": 0.8,
+    "holder": 0.2879,
+    "hunter_rate": 0.7047,
+    "accidental": 2.5141,
+    "piles": {
+     "2": 91,
+     "3": 15,
+     "4": 2
+    },
+    "turns2": null,
+    "ff": null,
+    "gang_lines": 0
+   },
+   "T14": {
+    "sprint_p10": 0.0494,
+    "sprint_p90": 0.1863,
+    "spread": 13.6952,
+    "turn": [
+     14.9886,
+     10.4038,
+     5.9269,
+     16.5191
+    ],
+    "straight": [
+     0.9587,
+     0.9898,
+     0.9689,
+     0.996
+    ]
+   },
+   "T15": null,
+   "guard": {
+    "keys": {
+     "drum:1": {
+      "go": 146,
+      "fail": 19,
+      "fail_contact": 14,
+      "rate": 0.8699,
+      "free": 0.9621
+     },
+     "drum:2": {
+      "go": 118,
+      "fail": 6,
+      "fail_contact": 4,
+      "rate": 0.9492,
+      "free": 0.9825
+     },
+     "drum:3": {
+      "go": 109,
+      "fail": 2,
+      "fail_contact": 2,
+      "rate": 0.9817,
+      "free": 1.0
+     },
+     "drum:4": {
+      "go": 106,
+      "fail": 2,
+      "fail_contact": 2,
+      "rate": 0.9811,
+      "free": 1.0
+     },
+     "drum:5": {
+      "go": 104,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:6": {
+      "go": 104,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.9904,
+      "free": 1.0
+     },
+     "drum:7": {
+      "go": 102,
+      "fail": 3,
+      "fail_contact": 2,
+      "rate": 0.9706,
+      "free": 0.99
+     },
+     "drum:8": {
+      "go": 98,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.9898,
+      "free": 1.0
+     },
+     "drum:east": {
+      "go": 96,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.9896,
+      "free": 1.0
+     },
+     "gate:0": {
+      "go": 99,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:1": {
+      "go": 103,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:2": {
+      "go": 116,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:0": {
+      "go": 97,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:1": {
+      "go": 93,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:quay>0": {
+      "go": 236,
+      "fail": 18,
+      "fail_contact": 9,
+      "rate": 0.9237,
+      "free": 0.9604
+     },
+     "boat:0>1": {
+      "go": 110,
+      "fail": 5,
+      "fail_contact": 0,
+      "rate": 0.9545,
+      "free": 0.9545
+     },
+     "boat:1>2": {
+      "go": 89,
+      "fail": 1,
+      "fail_contact": 0,
+      "rate": 0.9888,
+      "free": 0.9888
+     },
+     "boat:2>3": {
+      "go": 85,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:3>yard": {
+      "go": 85,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:0>quay": {
+      "go": 115,
+      "fail": 4,
+      "fail_contact": 0,
+      "rate": 0.9652,
+      "free": 0.9652
+     },
+     "boat:1>0": {
+      "go": 14,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     }
+    },
+    "falls": {
+     "Drums": {
+      "all": 66,
+      "free": 18
+     },
+     "Boats": {
+      "all": 46,
+      "free": 22
+     },
+     "Plaza": {
+      "all": 3,
+      "free": 1
+     },
+     "Quay": {
+      "all": 4,
+      "free": 0
+     }
+    },
+    "dash_travel": {
+     "Plaza": 13,
+     "Canal": 19,
+     "EastLanding": 46,
+     "Ramp": 10,
+     "GateYard": 50,
+     "WestLanding": 21
+    },
+    "emote": {
+     "Quay": 1
+    },
+    "bot_down": {
+     "none": 529,
+     "bar": 31,
+     "drum:1": 27,
+     "drum:2": 5,
+     "drum:7": 4,
+     "robot:0": 2,
+     "boat:3>yard": 2,
+     "boat:quay>0": 16,
+     "drum:4": 2,
+     "boat:1>2": 1,
+     "boat:0>quay": 5,
+     "drum:3": 2,
+     "gate:0": 2,
+     "drum:6": 1,
+     "gate:2": 2,
+     "drum:east": 1
+    }
+   },
+   "pace": {
+    "P1": 150.3,
+    "n": 84,
+    "stage": {
+     "Plaza": 20.1335,
+     "Canal": 15.967,
+     "Ramp": 4.667,
+     "WestLanding": 8.817,
+     "Drums": 26.0165,
+     "EastLanding": 2.367,
+     "Lock": 13.5835,
+     "Dyke": 10.9,
+     "Quay": 12.4665,
+     "Boats": 10.3,
+     "GateYard": 4.0835,
+     "Exit": 6.233
+    },
+    "boat_wait": {
+     "boats_first": 0.9,
+     "boat:quay>0": 3,
+     "boat:2>3": 1.43,
+     "boat:quay": 1.4,
+     "boat:0>1": 2.1,
+     "boat:1>2": 1.45,
+     "boat:0": 1.23,
+     "boat:1>0": 2.465,
+     "boat:1": 0.5,
+     "boat:2>1": 0.815,
+     "boat:2": 0.77,
+     "boat:0>quay": 1.17
+    }
+   }
+  },
+  "s2_a_v2": {
+   "matches": 8,
+   "lines": {
+    "bot_run": false,
+    "bot_look": false,
+    "soc_gang": false,
+    "soc_ff": false,
+    "soc_push": false,
+    "mv": false,
+    "along": false
+   },
+   "T1": {
+    "iqr": [
+     0.1705,
+     0.2671,
+     0.2232,
+     0.2227,
+     0.0483
+    ],
+    "info": [
+     0.6181,
+     0.0744
+    ]
+   },
+   "T2": {
+    "close": [
+     0.7913,
+     0.9167,
+     0.8125,
+     0.9024,
+     0.9036
+    ]
+   },
+   "T3": {
+    "sd": [
+     0.1614,
+     0.0753,
+     0.0064,
+     0.2142,
+     0.0355,
+     0.4398,
+     0.0315,
+     0.4143
+    ],
+    "past": 1.0,
+    "pull": 1.795
+   },
+   "T4": {
+    "wait": 0.1523,
+    "wait_raw": 0.1567,
+    "wait_null": 0.0016,
+    "go": 0.1205,
+    "go_raw": 0.1214,
+    "go_null": 0.0023,
+    "act": 0.0147,
+    "act_raw": 0.0221,
+    "act_null": 0.0005
+   },
+   "T13": {
+    "bins": 22,
+    "null": 5.295
+   },
+   "T5": {
+    "src": "bot_go",
+    "gate": 0.3176,
+    "robot": 0.1575,
+    "drum": 1.1465,
+    "gate_ceil": 0.3859,
+    "robot_ceil": 0.2675
+   },
+   "T6": {
+    "comb": 0.8765,
+    "comb_chance": 0.2761,
+    "comb_excess": 0.6004,
+    "robot_comb": 0.8477,
+    "near": [
+     0.3095,
+     0.4586,
+     0.4426
+    ]
+   },
+   "T7": {
+    "still": [
+     0.6818,
+     0.5484
+    ]
+   },
+   "T8": {
+    "cv": {
+     "average/troublemaker": 0.5514,
+     "average/careful": 0.1858,
+     "novice/careful": 0.1425,
+     "average/rusher": 0.286,
+     "good/rusher": 0.6451,
+     "good/careful": 0.4023,
+     "novice/troublemaker": 0.2985
+    },
+    "med": {
+     "average/troublemaker": 1.4,
+     "average/careful": 1.57,
+     "novice/careful": 2.335,
+     "average/rusher": 0.73,
+     "good/rusher": 0.43,
+     "good/careful": 0.785,
+     "novice/troublemaker": 2.37
+    },
+    "pooled": 0.4354,
+    "ok_cells": 3,
+    "cells": 7
+   },
+   "T8b": {
+    "pairs": 185,
+    "null": 143.585
+   },
+   "T9": null,
+   "T10": {
+    "overall": 0.8176,
+    "by_kind": {
+     "answerer": 0.7366,
+     "returner": 0.8392,
+     "novice": 0.6109,
+     "racer": 0.8698,
+     "hunter": 1.0673,
+     "bystander": 0.3683,
+     "joker": 1.7347
+    },
+    "stages": 3
+   },
+   "T11": {
+    "lockdyke": 0,
+    "drums": 0,
+    "boats": 0,
+    "by_stage": {
+     "Drums": 0,
+     "Lock": 0,
+     "Dyke": 0,
+     "Quay": 9,
+     "Boats": 0
+    }
+   },
+   "T12": {
+    "rate": 2.1122,
+    "peak": 3,
+    "act_peak": 3,
+    "len_med": 0.9,
+    "holder": 0.3158,
+    "hunter_rate": 0.6855,
+    "accidental": 2.1122,
+    "piles": {
+     "3": 11,
+     "2": 44
+    },
+    "turns2": null,
+    "ff": null,
+    "gang_lines": 0
+   },
+   "T14": {
+    "sprint_p10": 0.0506,
+    "sprint_p90": 0.2251,
+    "spread": 17.4507,
+    "turn": [
+     16.2331,
+     10.3286,
+     5.9675,
+     15.4549
+    ],
+    "straight": [
+     0.9578,
+     0.9898,
+     0.9698,
+     0.9957
+    ]
+   },
+   "T15": null,
+   "guard": {
+    "keys": {
+     "drum:1": {
+      "go": 131,
+      "fail": 19,
+      "fail_contact": 15,
+      "rate": 0.855,
+      "free": 0.9655
+     },
+     "drum:2": {
+      "go": 107,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:3": {
+      "go": 106,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.9906,
+      "free": 1.0
+     },
+     "drum:4": {
+      "go": 105,
+      "fail": 2,
+      "fail_contact": 1,
+      "rate": 0.981,
+      "free": 0.9904
+     },
+     "drum:5": {
+      "go": 102,
+      "fail": 2,
+      "fail_contact": 1,
+      "rate": 0.9804,
+      "free": 0.9901
+     },
+     "drum:6": {
+      "go": 101,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:7": {
+      "go": 99,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:8": {
+      "go": 99,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:east": {
+      "go": 94,
+      "fail": 2,
+      "fail_contact": 2,
+      "rate": 0.9787,
+      "free": 1.0
+     },
+     "gate:0": {
+      "go": 102,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:1": {
+      "go": 108,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:2": {
+      "go": 109,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:0": {
+      "go": 96,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:1": {
+      "go": 96,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:quay>0": {
+      "go": 230,
+      "fail": 18,
+      "fail_contact": 7,
+      "rate": 0.9217,
+      "free": 0.9507
+     },
+     "boat:0>1": {
+      "go": 120,
+      "fail": 3,
+      "fail_contact": 0,
+      "rate": 0.975,
+      "free": 0.975
+     },
+     "boat:1>2": {
+      "go": 93,
+      "fail": 2,
+      "fail_contact": 1,
+      "rate": 0.9785,
+      "free": 0.9891
+     },
+     "boat:2>3": {
+      "go": 90,
+      "fail": 3,
+      "fail_contact": 0,
+      "rate": 0.9667,
+      "free": 0.9667
+     },
+     "boat:3>yard": {
+      "go": 89,
+      "fail": 1,
+      "fail_contact": 0,
+      "rate": 0.9888,
+      "free": 0.9888
+     },
+     "boat:0>quay": {
+      "go": 104,
+      "fail": 7,
+      "fail_contact": 1,
+      "rate": 0.9327,
+      "free": 0.9417
+     },
+     "boat:1>0": {
+      "go": 19,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     }
+    },
+    "falls": {
+     "Drums": {
+      "all": 56,
+      "free": 15
+     },
+     "Boats": {
+      "all": 50,
+      "free": 36
+     },
+     "Plaza": {
+      "all": 1,
+      "free": 0
+     },
+     "Quay": {
+      "all": 3,
+      "free": 2
+     }
+    },
+    "dash_travel": {
+     "Plaza": 12,
+     "Canal": 23,
+     "WestLanding": 19,
+     "Ramp": 11,
+     "EastLanding": 45,
+     "GateYard": 45
+    },
+    "emote": {
+     "Quay": 2
+    },
+    "bot_down": {
+     "none": 378,
+     "bar": 49,
+     "drum:1": 23,
+     "drum:5": 1,
+     "drum:3": 1,
+     "boat:3>yard": 1,
+     "boat:1>2": 1,
+     "boat:2>3": 2,
+     "drum:east": 1,
+     "drum:7": 1,
+     "boat:quay>0": 7,
+     "robot:0": 1,
+     "boat:0>quay": 1
+    }
+   },
+   "pace": {
+    "P1": 140.65,
+    "n": 80,
+    "stage": {
+     "Plaza": 18.567,
+     "Canal": 15.55,
+     "Ramp": 4.667,
+     "WestLanding": 8.8835,
+     "Drums": 24.9,
+     "EastLanding": 2.3505,
+     "Lock": 13.5835,
+     "Dyke": 10.95,
+     "Quay": 9.5,
+     "Boats": 11.583,
+     "GateYard": 3.9165,
+     "Exit": 6.233
+    },
+    "boat_wait": {
+     "boats_first": 0.97,
+     "boat:quay>0": 3.15,
+     "boat:1>2": 2.03,
+     "boat:2>3": 1.33,
+     "boat:quay": 1.6,
+     "boat:0>1": 1.985,
+     "boat:2>1": 1.0,
+     "boat:1>0": 2.77,
+     "boat:0": 3.07,
+     "boat:1": 0.5,
+     "boat:2": 1.47,
+     "boat:0>quay": 1.13
+    }
+   }
+  },
+  "s2_a_v3": {
+   "matches": 8,
+   "lines": {
+    "bot_run": false,
+    "bot_look": false,
+    "soc_gang": false,
+    "soc_ff": false,
+    "soc_push": false,
+    "mv": false,
+    "along": false
+   },
+   "T1": {
+    "iqr": [
+     0.1772,
+     0.1289,
+     0.3226,
+     0.2318,
+     0.0863
+    ],
+    "info": [
+     0.8226,
+     0.1148
+    ]
+   },
+   "T2": {
+    "close": [
+     0.8976,
+     0.9398,
+     0.7692,
+     0.7157,
+     0.8228
+    ]
+   },
+   "T3": {
+    "sd": [
+     0.008,
+     0.0103,
+     0.0064,
+     0.0095,
+     0.0077,
+     0.0055,
+     0.0111,
+     0.0123
+    ],
+    "past": 1.0,
+    "pull": 1.725
+   },
+   "T4": {
+    "wait": 0.1595,
+    "wait_raw": 0.1623,
+    "wait_null": 0.0018,
+    "go": 0.1069,
+    "go_raw": 0.1069,
+    "go_null": 0.0025,
+    "act": 0.0214,
+    "act_raw": 0.0321,
+    "act_null": 0.0008
+   },
+   "T13": {
+    "bins": 38,
+    "null": 9.64
+   },
+   "T5": {
+    "src": "bot_go",
+    "gate": 0.3089,
+    "robot": 0.1496,
+    "drum": 1.1787,
+    "gate_ceil": 0.3859,
+    "robot_ceil": 0.2675
+   },
+   "T6": {
+    "comb": 0.9219,
+    "comb_chance": 0.2743,
+    "comb_excess": 0.6475,
+    "robot_comb": 0.7387,
+    "near": [
+     0.4507,
+     0.5935,
+     0.5175
+    ]
+   },
+   "T7": {
+    "still": [
+     0.6301,
+     0.4571
+    ]
+   },
+   "T8": {
+    "cv": {
+     "average/troublemaker": 0.2381,
+     "average/careful": 0.3336,
+     "novice/careful": 0.221,
+     "good/rusher": 0.1144,
+     "average/rusher": 0.5518,
+     "good/troublemaker": 0.14,
+     "good/careful": 0.3701,
+     "novice/troublemaker": 0.3434
+    },
+    "med": {
+     "average/troublemaker": 1.4,
+     "average/careful": 1.6,
+     "novice/careful": 2.085,
+     "good/rusher": 0.4,
+     "average/rusher": 0.715,
+     "good/troublemaker": 0.9,
+     "good/careful": 0.83,
+     "novice/troublemaker": 2.37
+    },
+    "pooled": 0.381,
+    "ok_cells": 4,
+    "cells": 8
+   },
+   "T8b": {
+    "pairs": 161,
+    "null": 145.195
+   },
+   "T9": null,
+   "T10": {
+    "overall": 0.827,
+    "by_kind": {
+     "answerer": 0.8613,
+     "returner": 0.7349,
+     "novice": 0.3885,
+     "racer": 0.7306,
+     "hunter": 1.2314,
+     "bystander": 0.2051,
+     "joker": 1.6656
+    },
+    "stages": 3
+   },
+   "T11": {
+    "lockdyke": 0,
+    "drums": 0,
+    "boats": 0,
+    "by_stage": {
+     "Drums": 0,
+     "Lock": 0,
+     "Dyke": 0,
+     "Quay": 11,
+     "Boats": 0
+    }
+   },
+   "T12": {
+    "rate": 3.6264,
+    "peak": 4,
+    "act_peak": 3,
+    "len_med": 0.533,
+    "holder": 0.3,
+    "hunter_rate": 0.8059,
+    "accidental": 3.6264,
+    "piles": {
+     "2": 57,
+     "3": 18,
+     "4": 3
+    },
+    "turns2": null,
+    "ff": null,
+    "gang_lines": 0
+   },
+   "T14": {
+    "sprint_p10": 0.05,
+    "sprint_p90": 0.195,
+    "spread": 14.5048,
+    "turn": [
+     14.5188,
+     11.1754,
+     5.819,
+     14.0737
+    ],
+    "straight": [
+     0.9607,
+     0.9863,
+     0.9679,
+     0.9953
+    ]
+   },
+   "T15": null,
+   "guard": {
+    "keys": {
+     "drum:1": {
+      "go": 119,
+      "fail": 4,
+      "fail_contact": 4,
+      "rate": 0.9664,
+      "free": 1.0
+     },
+     "drum:2": {
+      "go": 114,
+      "fail": 4,
+      "fail_contact": 4,
+      "rate": 0.9649,
+      "free": 1.0
+     },
+     "drum:3": {
+      "go": 108,
+      "fail": 1,
+      "fail_contact": 0,
+      "rate": 0.9907,
+      "free": 0.9907
+     },
+     "drum:4": {
+      "go": 106,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.9906,
+      "free": 1.0
+     },
+     "drum:5": {
+      "go": 103,
+      "fail": 2,
+      "fail_contact": 2,
+      "rate": 0.9806,
+      "free": 1.0
+     },
+     "drum:6": {
+      "go": 101,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:7": {
+      "go": 100,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.99,
+      "free": 1.0
+     },
+     "drum:8": {
+      "go": 98,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:east": {
+      "go": 97,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.9897,
+      "free": 1.0
+     },
+     "gate:0": {
+      "go": 104,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:1": {
+      "go": 111,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:2": {
+      "go": 116,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:0": {
+      "go": 97,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:1": {
+      "go": 96,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:quay>0": {
+      "go": 216,
+      "fail": 10,
+      "fail_contact": 3,
+      "rate": 0.9537,
+      "free": 0.9671
+     },
+     "boat:0>1": {
+      "go": 107,
+      "fail": 2,
+      "fail_contact": 0,
+      "rate": 0.9813,
+      "free": 0.9813
+     },
+     "boat:1>2": {
+      "go": 92,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:2>3": {
+      "go": 87,
+      "fail": 2,
+      "fail_contact": 1,
+      "rate": 0.977,
+      "free": 0.9884
+     },
+     "boat:3>yard": {
+      "go": 85,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:0>quay": {
+      "go": 103,
+      "fail": 5,
+      "fail_contact": 0,
+      "rate": 0.9515,
+      "free": 0.9515
+     },
+     "boat:1>0": {
+      "go": 10,
+      "fail": 1,
+      "fail_contact": 0,
+      "rate": 0.9,
+      "free": 0.9
+     },
+     "boat:2>1": {
+      "go": 1,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     }
+    },
+    "falls": {
+     "Drums": {
+      "all": 31,
+      "free": 6
+     },
+     "Boats": {
+      "all": 48,
+      "free": 25
+     },
+     "Quay": {
+      "all": 8,
+      "free": 3
+     },
+     "Dyke": {
+      "all": 1,
+      "free": 1
+     },
+     "Plaza": {
+      "all": 2,
+      "free": 0
+     }
+    },
+    "dash_travel": {
+     "Plaza": 10,
+     "Canal": 31,
+     "Ramp": 7,
+     "WestLanding": 15,
+     "EastLanding": 37,
+     "GateYard": 53
+    },
+    "emote": {
+     "Quay": 4
+    },
+    "bot_down": {
+     "none": 373,
+     "bar": 31,
+     "drum:4": 1,
+     "boat:quay>0": 10,
+     "drum:east": 2,
+     "robot:0": 2,
+     "boat:2>3": 2,
+     "drum:1": 3,
+     "drum:2": 4,
+     "drum:7": 1,
+     "boat:3>yard": 1,
+     "drum:5": 2,
+     "boat:1>0": 1
+    }
+   },
+   "pace": {
+    "P1": 140.8,
+    "n": 84,
+    "stage": {
+     "Plaza": 18.1005,
+     "Canal": 16.733,
+     "Quay": 12.3495,
+     "Ramp": 4.667,
+     "WestLanding": 6.35,
+     "Drums": 25.5835,
+     "EastLanding": 2.7,
+     "Lock": 13.217,
+     "Dyke": 11.033,
+     "Boats": 12.05,
+     "GateYard": 3.9005,
+     "Exit": 6.233
+    },
+    "boat_wait": {
+     "boats_first": 0.9,
+     "boat:quay>0": 3.15,
+     "boat:2>3": 1.33,
+     "boat:quay": 1.47,
+     "boat:0>1": 1.57,
+     "boat:1>2": 2.43,
+     "boat:2>1": 1,
+     "boat:1>0": 2.07,
+     "boat:1": 0.485,
+     "boat:0": 4.17,
+     "boat:0>quay": 1.53
+    }
+   }
+  },
+  "s2_a_v4": {
+   "matches": 8,
+   "lines": {
+    "bot_run": false,
+    "bot_look": false,
+    "soc_gang": false,
+    "soc_ff": false,
+    "soc_push": false,
+    "mv": false,
+    "along": false
+   },
+   "T1": {
+    "iqr": [
+     0.1969,
+     0.1654,
+     0.2768,
+     0.1878,
+     0.0371
+    ],
+    "info": [
+     0.631,
+     0.122
+    ]
+   },
+   "T2": {
+    "close": [
+     0.7623,
+     0.78,
+     0.8878,
+     0.8765,
+     0.8916
+    ]
+   },
+   "T3": {
+    "sd": [
+     0.008,
+     0.0146,
+     0.0064,
+     0.0077,
+     0.0077,
+     0.0097,
+     0.0111,
+     0.0157
+    ],
+    "past": 1.0,
+    "pull": 1.76
+   },
+   "T4": {
+    "wait": 0.1003,
+    "wait_raw": 0.1067,
+    "wait_null": 0.0019,
+    "go": 0.0645,
+    "go_raw": 0.0654,
+    "go_null": 0.0027,
+    "act": 0.015,
+    "act_raw": 0.0201,
+    "act_null": 0.0006
+   },
+   "T13": {
+    "bins": 10,
+    "null": 2.315
+   },
+   "T5": {
+    "src": "bot_go",
+    "gate": 0.3992,
+    "robot": 0.2861,
+    "drum": 1.2477,
+    "gate_ceil": 0.3859,
+    "robot_ceil": 0.2675
+   },
+   "T6": {
+    "comb": 0.9023,
+    "comb_chance": 0.2673,
+    "comb_excess": 0.635,
+    "robot_comb": 0.7642,
+    "near": [
+     0.3846,
+     0.4295,
+     0.3218
+    ]
+   },
+   "T7": {
+    "still": [
+     0.5976,
+     0.4274
+    ]
+   },
+   "T8": {
+    "cv": {
+     "good/troublemaker": 0.1634,
+     "average/rusher": 0.2296,
+     "novice/careful": 0.1986,
+     "average/careful": 0.2734,
+     "average/troublemaker": 0.3376,
+     "good/rusher": 1.316,
+     "good/careful": 0.1903,
+     "novice/troublemaker": 0.1651
+    },
+    "med": {
+     "good/troublemaker": 0.78,
+     "average/rusher": 0.73,
+     "novice/careful": 2.415,
+     "average/careful": 1.63,
+     "average/troublemaker": 1.63,
+     "good/rusher": 0.47,
+     "good/careful": 0.8,
+     "novice/troublemaker": 2.785
+    },
+    "pooled": 0.6678,
+    "ok_cells": 2,
+    "cells": 8
+   },
+   "T8b": {
+    "pairs": 335,
+    "null": 389.775
+   },
+   "T9": null,
+   "T10": {
+    "overall": 0.8999,
+    "by_kind": {
+     "answerer": 0.8473,
+     "returner": 0.872,
+     "novice": 0.5926,
+     "racer": 0.7463,
+     "hunter": 1.3192,
+     "bystander": 0.4261,
+     "joker": 2.1285
+    },
+    "stages": 3
+   },
+   "T11": {
+    "lockdyke": 0,
+    "drums": 0,
+    "boats": 0,
+    "by_stage": {
+     "Drums": 0,
+     "Lock": 0,
+     "Dyke": 0,
+     "Quay": 24,
+     "Boats": 0
+    }
+   },
+   "T12": {
+    "rate": 1.6265,
+    "peak": 4,
+    "act_peak": 3,
+    "len_med": 0.666,
+    "holder": 0.2683,
+    "hunter_rate": 0.4562,
+    "accidental": 1.6265,
+    "piles": {
+     "2": 45,
+     "3": 6,
+     "4": 2
+    },
+    "turns2": null,
+    "ff": null,
+    "gang_lines": 0
+   },
+   "T14": {
+    "sprint_p10": 0.0506,
+    "sprint_p90": 0.2185,
+    "spread": 16.7811,
+    "turn": [
+     16.0468,
+     9.8421,
+     4.8278,
+     16.0256
+    ],
+    "straight": [
+     0.9541,
+     0.9905,
+     0.9719,
+     0.9954
+    ]
+   },
+   "T15": null,
+   "guard": {
+    "keys": {
+     "drum:1": {
+      "go": 122,
+      "fail": 8,
+      "fail_contact": 6,
+      "rate": 0.9344,
+      "free": 0.9828
+     },
+     "drum:2": {
+      "go": 114,
+      "fail": 5,
+      "fail_contact": 3,
+      "rate": 0.9561,
+      "free": 0.982
+     },
+     "drum:3": {
+      "go": 106,
+      "fail": 1,
+      "fail_contact": 0,
+      "rate": 0.9906,
+      "free": 0.9906
+     },
+     "drum:4": {
+      "go": 105,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:5": {
+      "go": 103,
+      "fail": 1,
+      "fail_contact": 0,
+      "rate": 0.9903,
+      "free": 0.9903
+     },
+     "drum:6": {
+      "go": 102,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:7": {
+      "go": 100,
+      "fail": 4,
+      "fail_contact": 2,
+      "rate": 0.96,
+      "free": 0.9796
+     },
+     "drum:8": {
+      "go": 96,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:east": {
+      "go": 96,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:0": {
+      "go": 102,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:1": {
+      "go": 110,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:2": {
+      "go": 113,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:0": {
+      "go": 97,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:1": {
+      "go": 96,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:quay>0": {
+      "go": 232,
+      "fail": 19,
+      "fail_contact": 6,
+      "rate": 0.9181,
+      "free": 0.9425
+     },
+     "boat:0>1": {
+      "go": 115,
+      "fail": 2,
+      "fail_contact": 1,
+      "rate": 0.9826,
+      "free": 0.9912
+     },
+     "boat:1>2": {
+      "go": 92,
+      "fail": 2,
+      "fail_contact": 0,
+      "rate": 0.9783,
+      "free": 0.9783
+     },
+     "boat:2>3": {
+      "go": 90,
+      "fail": 3,
+      "fail_contact": 1,
+      "rate": 0.9667,
+      "free": 0.9775
+     },
+     "boat:3>yard": {
+      "go": 88,
+      "fail": 2,
+      "fail_contact": 0,
+      "rate": 0.9773,
+      "free": 0.9773
+     },
+     "boat:0>quay": {
+      "go": 97,
+      "fail": 1,
+      "fail_contact": 0,
+      "rate": 0.9897,
+      "free": 0.9897
+     },
+     "boat:1>0": {
+      "go": 10,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:2>1": {
+      "go": 1,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     }
+    },
+    "falls": {
+     "Drums": {
+      "all": 40,
+      "free": 14
+     },
+     "Boats": {
+      "all": 58,
+      "free": 27
+     },
+     "Quay": {
+      "all": 5,
+      "free": 2
+     },
+     "Plaza": {
+      "all": 2,
+      "free": 1
+     }
+    },
+    "dash_travel": {
+     "Plaza": 12,
+     "Canal": 18,
+     "Ramp": 7,
+     "WestLanding": 11,
+     "EastLanding": 41,
+     "GateYard": 57
+    },
+    "emote": {
+     "WestLanding": 2,
+     "Quay": 2
+    },
+    "bot_down": {
+     "none": 332,
+     "bar": 33,
+     "drum:1": 6,
+     "gate:1": 1,
+     "boat:quay>0": 14,
+     "drum:2": 3,
+     "boat:0>1": 1,
+     "robot:0": 1,
+     "drum:7": 1,
+     "boat:1>2": 1,
+     "boat:2>3": 2
+    }
+   },
+   "pace": {
+    "P1": 144.2,
+    "n": 83,
+    "stage": {
+     "Plaza": 17.7,
+     "Canal": 15.217,
+     "Ramp": 4.667,
+     "WestLanding": 6.283,
+     "Drums": 23.783,
+     "EastLanding": 2.434,
+     "Lock": 13.6165,
+     "Dyke": 10.9835,
+     "Quay": 17.2495,
+     "Boats": 10.1995,
+     "GateYard": 3.9,
+     "Exit": 6.233
+    },
+    "boat_wait": {
+     "boat:quay": 2.5,
+     "boats_first": 1,
+     "boat:quay>0": 2.6,
+     "boat:2>3": 1.33,
+     "boat:1>2": 2.07,
+     "boat:0>1": 2.13,
+     "boat:1>0": 2.135,
+     "boat:0": 3.235,
+     "boat:2>1": 1,
+     "boat:1": 1.27,
+     "boat:2": 0.43,
+     "boat:0>quay": 1.43
+    }
+   }
+  },
+  "s2_a_v4b": {
+   "matches": 8,
+   "lines": {
+    "bot_run": false,
+    "bot_look": false,
+    "soc_gang": false,
+    "soc_ff": false,
+    "soc_push": false,
+    "mv": false,
+    "along": false
+   },
+   "T1": {
+    "iqr": [
+     0.2079,
+     0.399,
+     0.2004,
+     0.2327,
+     0.029
+    ],
+    "info": [
+     0.6917,
+     0.1072
+    ]
+   },
+   "T2": {
+    "close": [
+     0.8661,
+     0.75,
+     0.9135,
+     0.8942,
+     0.908
+    ]
+   },
+   "T3": {
+    "sd": [
+     0.008,
+     0.0064,
+     0.0064,
+     0.0112,
+     0.0077,
+     0.0145,
+     0.0111,
+     0.0091
+    ],
+    "past": 1.0,
+    "pull": 1.675
+   },
+   "T4": {
+    "wait": 0.1364,
+    "wait_raw": 0.1441,
+    "wait_null": 0.0021,
+    "go": 0.0955,
+    "go_raw": 0.0973,
+    "go_null": 0.0027,
+    "act": 0.0368,
+    "act_raw": 0.0506,
+    "act_null": 0.0007
+   },
+   "T13": {
+    "bins": 22,
+    "null": 3.96
+   },
+   "T5": {
+    "src": "bot_go",
+    "gate": 0.3874,
+    "robot": 0.3013,
+    "drum": 1.1567,
+    "gate_ceil": 0.3859,
+    "robot_ceil": 0.2675
+   },
+   "T6": {
+    "comb": 0.8828,
+    "comb_chance": 0.2752,
+    "comb_excess": 0.6076,
+    "robot_comb": 0.781,
+    "near": [
+     0.3148,
+     0.4348,
+     0.3171
+    ]
+   },
+   "T7": {
+    "still": [
+     0.5556,
+     0.4345
+    ]
+   },
+   "T8": {
+    "cv": {
+     "average/rusher": 0.3174,
+     "good/rusher": 0.157,
+     "good/troublemaker": 0.1776,
+     "novice/careful": 0.5059,
+     "average/troublemaker": 0.2236,
+     "average/careful": 0.1476,
+     "novice/troublemaker": 0.3456,
+     "good/careful": 0.2635
+    },
+    "med": {
+     "average/rusher": 0.785,
+     "good/rusher": 0.4,
+     "good/troublemaker": 0.85,
+     "novice/careful": 2.265,
+     "average/troublemaker": 1.515,
+     "average/careful": 1.5,
+     "novice/troublemaker": 2.2,
+     "good/careful": 0.85
+    },
+    "pooled": 0.2779,
+    "ok_cells": 3,
+    "cells": 8
+   },
+   "T8b": {
+    "pairs": 445,
+    "null": 447.915
+   },
+   "T9": null,
+   "T10": {
+    "overall": 0.9785,
+    "by_kind": {
+     "answerer": 0.9783,
+     "returner": 1.0354,
+     "novice": 0.6853,
+     "racer": 0.8479,
+     "hunter": 1.3637,
+     "bystander": 0.3696,
+     "joker": 1.1742
+    },
+    "stages": 3
+   },
+   "T11": {
+    "lockdyke": 0,
+    "drums": 0,
+    "boats": 0,
+    "by_stage": {
+     "Drums": 0,
+     "Lock": 0,
+     "Dyke": 0,
+     "Quay": 4,
+     "Boats": 0
+    }
+   },
+   "T12": {
+    "rate": 2.4077,
+    "peak": 4,
+    "act_peak": 3,
+    "len_med": 0.667,
+    "holder": 0.3,
+    "hunter_rate": 0.8828,
+    "accidental": 2.4077,
+    "piles": {
+     "2": 47,
+     "3": 5,
+     "4": 1
+    },
+    "turns2": null,
+    "ff": null,
+    "gang_lines": 0
+   },
+   "T14": {
+    "sprint_p10": 0.0506,
+    "sprint_p90": 0.205,
+    "spread": 15.4328,
+    "turn": [
+     16.4038,
+     10.5327,
+     5.0587,
+     12.7405
+    ],
+    "straight": [
+     0.9539,
+     0.9903,
+     0.969,
+     0.9961
+    ]
+   },
+   "T15": null,
+   "guard": {
+    "keys": {
+     "drum:1": {
+      "go": 115,
+      "fail": 5,
+      "fail_contact": 5,
+      "rate": 0.9565,
+      "free": 1.0
+     },
+     "drum:2": {
+      "go": 108,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.9907,
+      "free": 1.0
+     },
+     "drum:3": {
+      "go": 106,
+      "fail": 1,
+      "fail_contact": 0,
+      "rate": 0.9906,
+      "free": 0.9906
+     },
+     "drum:4": {
+      "go": 102,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.9902,
+      "free": 1.0
+     },
+     "drum:5": {
+      "go": 102,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.9902,
+      "free": 1.0
+     },
+     "drum:6": {
+      "go": 98,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:7": {
+      "go": 98,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.9898,
+      "free": 1.0
+     },
+     "drum:8": {
+      "go": 96,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:east": {
+      "go": 96,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:0": {
+      "go": 105,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:1": {
+      "go": 104,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:2": {
+      "go": 110,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:0": {
+      "go": 94,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:1": {
+      "go": 97,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:quay>0": {
+      "go": 235,
+      "fail": 8,
+      "fail_contact": 2,
+      "rate": 0.966,
+      "free": 0.9742
+     },
+     "boat:0>1": {
+      "go": 125,
+      "fail": 5,
+      "fail_contact": 1,
+      "rate": 0.96,
+      "free": 0.9677
+     },
+     "boat:1>2": {
+      "go": 96,
+      "fail": 2,
+      "fail_contact": 1,
+      "rate": 0.9792,
+      "free": 0.9895
+     },
+     "boat:2>3": {
+      "go": 91,
+      "fail": 4,
+      "fail_contact": 2,
+      "rate": 0.956,
+      "free": 0.9775
+     },
+     "boat:3>yard": {
+      "go": 90,
+      "fail": 3,
+      "fail_contact": 0,
+      "rate": 0.9667,
+      "free": 0.9667
+     },
+     "boat:0>quay": {
+      "go": 117,
+      "fail": 6,
+      "fail_contact": 0,
+      "rate": 0.9487,
+      "free": 0.9487
+     },
+     "boat:1>0": {
+      "go": 12,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:2>1": {
+      "go": 2,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     }
+    },
+    "falls": {
+     "Boats": {
+      "all": 54,
+      "free": 35
+     },
+     "Quay": {
+      "all": 2,
+      "free": 2
+     },
+     "Drums": {
+      "all": 33,
+      "free": 9
+     }
+    },
+    "dash_travel": {
+     "Plaza": 14,
+     "Canal": 19,
+     "Ramp": 10,
+     "EastLanding": 34,
+     "GateYard": 49,
+     "WestLanding": 12
+    },
+    "emote": {
+     "Quay": 3,
+     "WestLanding": 2
+    },
+    "bot_down": {
+     "none": 316,
+     "bar": 35,
+     "robot:1": 1,
+     "drum:5": 1,
+     "gate:2": 1,
+     "drum:1": 6,
+     "boat:quay>0": 4,
+     "boat:0>quay": 1,
+     "boat:0>1": 5,
+     "boat:3>yard": 1,
+     "gate:1": 1,
+     "boat:2>3": 2,
+     "drum:4": 1,
+     "boat:1>0": 1
+    }
+   },
+   "pace": {
+    "P1": 144.15,
+    "n": 82,
+    "stage": {
+     "Plaza": 18.15,
+     "Canal": 15.5335,
+     "Ramp": 4.666,
+     "WestLanding": 5.7,
+     "Drums": 23.7335,
+     "EastLanding": 2.6165,
+     "Lock": 13.75,
+     "Dyke": 10.933,
+     "Quay": 17.3,
+     "Boats": 11.466,
+     "GateYard": 3.95,
+     "Exit": 6.233
+    },
+    "boat_wait": {
+     "boat:quay": 2.5,
+     "boats_first": 0.97,
+     "boat:1>2": 2.2,
+     "boat:quay>0": 2.715,
+     "boat:2>3": 1.33,
+     "boat:0>1": 2,
+     "boat:1>0": 2.085,
+     "boat:1": 0.63,
+     "boat:0": 2.935,
+     "boat:2>1": 0.87,
+     "boat:0>quay": 1.35
+    }
+   }
+  },
+  "s2c_start16": {
+   "matches": 16,
+   "lines": {
+    "bot_run": true,
+    "bot_look": false,
+    "soc_gang": false,
+    "soc_ff": true,
+    "soc_push": false,
+    "mv": false,
+    "along": true
+   },
+   "T1": {
+    "iqr": [
+     0.1624,
+     0.1723,
+     0.263,
+     0.2011,
+     0.0326
+    ],
+    "info": [
+     0.7845,
+     0.099
+    ]
+   },
+   "T2": {
+    "close": [
+     0.8604,
+     0.8144,
+     0.8697,
+     0.8763,
+     0.8283
+    ]
+   },
+   "T3": {
+    "sd": [
+     0.7334,
+     1.0204,
+     0.8884,
+     0.273,
+     0.958,
+     0.6871,
+     0.6713,
+     0.541,
+     0.6771,
+     0.7547,
+     1.1231,
+     1.054,
+     0.7729,
+     0.86,
+     0.6686,
+     1.0247
+    ],
+    "past": 0.2188,
+    "pull": 0.31
+   },
+   "T4": {
+    "wait": 0.0769,
+    "wait_raw": 0.0804,
+    "wait_null": 0.0021,
+    "go": 0.0728,
+    "go_raw": 0.0748,
+    "go_null": 0.0028,
+    "act": 0.0224,
+    "act_raw": 0.0269,
+    "act_null": 0.0007
+   },
+   "T13": {
+    "bins": 33,
+    "null": 9.505
+   },
+   "T5": {
+    "src": "bot_run",
+    "gate": 0.3777,
+    "robot": 0.267,
+    "drum": 1.5065,
+    "gate_ceil": 0.3859,
+    "robot_ceil": 0.2675
+   },
+   "T6": {
+    "comb": 0.8964,
+    "comb_chance": 0.2714,
+    "comb_excess": 0.6251,
+    "robot_comb": 0.8406,
+    "near": [
+     0.2483,
+     0.3237,
+     0.455
+    ]
+   },
+   "T7": {
+    "still": [
+     0.619,
+     0.5611
+    ]
+   },
+   "T8": {
+    "cv": {
+     "average/rusher": 0.1608,
+     "good/troublemaker": 0.168,
+     "good/rusher": 0.2211,
+     "average/troublemaker": 0.2276,
+     "novice/careful": 0.2499,
+     "average/careful": 0.2246,
+     "good/careful": 0.173,
+     "novice/troublemaker": 0.172
+    },
+    "med": {
+     "average/rusher": 0.77,
+     "good/troublemaker": 0.785,
+     "good/rusher": 0.47,
+     "average/troublemaker": 1.63,
+     "novice/careful": 2.47,
+     "average/careful": 1.5,
+     "good/careful": 0.83,
+     "novice/troublemaker": 2.4
+    },
+    "pooled": 0.2005,
+    "ok_cells": 0,
+    "cells": 8
+   },
+   "T8b": {
+    "pairs": 604,
+    "null": 577.66
+   },
+   "T9": {
+    "swivel": 120.5,
+    "taps": null
+   },
+   "T10": {
+    "overall": 1.075,
+    "by_kind": {
+     "answerer": 0.9738,
+     "returner": 1.1094,
+     "novice": 0.6886,
+     "racer": 1.088,
+     "hunter": 1.4108,
+     "bystander": 0.5017,
+     "joker": 2.2363
+    },
+    "stages": 3
+   },
+   "T11": {
+    "lockdyke": 0,
+    "drums": 0,
+    "boats": 0,
+    "by_stage": {
+     "Drums": 0,
+     "Lock": 0,
+     "Dyke": 0,
+     "Quay": 121,
+     "Boats": 0
+    }
+   },
+   "T12": {
+    "rate": 1.9344,
+    "peak": 4,
+    "act_peak": 3,
+    "len_med": 1.067,
+    "holder": 0.4118,
+    "hunter_rate": 0.5803,
+    "accidental": 1.9344,
+    "piles": {
+     "2": 97,
+     "3": 16,
+     "4": 1
+    },
+    "turns2": null,
+    "ff": 4.25,
+    "gang_lines": 0
+   },
+   "T14": {
+    "sprint_p10": 0.0263,
+    "sprint_p90": 0.1888,
+    "spread": 16.2473,
+    "turn": [
+     12.6013,
+     10.0994,
+     5.5664,
+     14.3429
+    ],
+    "straight": [
+     0.9677,
+     0.9903,
+     0.9667,
+     0.9963
+    ]
+   },
+   "T15": null,
+   "guard": {
+    "keys": {
+     "drum:1": {
+      "go": 253,
+      "fail": 17,
+      "fail_contact": 10,
+      "rate": 0.9328,
+      "free": 0.9712
+     },
+     "drum:2": {
+      "go": 225,
+      "fail": 7,
+      "fail_contact": 1,
+      "rate": 0.9689,
+      "free": 0.9732
+     },
+     "drum:3": {
+      "go": 210,
+      "fail": 6,
+      "fail_contact": 3,
+      "rate": 0.9714,
+      "free": 0.9855
+     },
+     "drum:4": {
+      "go": 202,
+      "fail": 3,
+      "fail_contact": 2,
+      "rate": 0.9851,
+      "free": 0.995
+     },
+     "drum:5": {
+      "go": 200,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.995,
+      "free": 1.0
+     },
+     "drum:6": {
+      "go": 196,
+      "fail": 1,
+      "fail_contact": 1,
+      "rate": 0.9949,
+      "free": 1.0
+     },
+     "drum:7": {
+      "go": 193,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:8": {
+      "go": 193,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "drum:east": {
+      "go": 192,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:0": {
+      "go": 200,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:1": {
+      "go": 214,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "gate:2": {
+      "go": 218,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:0": {
+      "go": 192,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "robot:1": {
+      "go": 192,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:quay>0": {
+      "go": 290,
+      "fail": 23,
+      "fail_contact": 12,
+      "rate": 0.9207,
+      "free": 0.9604
+     },
+     "boat:0>1": {
+      "go": 240,
+      "fail": 3,
+      "fail_contact": 1,
+      "rate": 0.9875,
+      "free": 0.9916
+     },
+     "boat:1>2": {
+      "go": 228,
+      "fail": 8,
+      "fail_contact": 1,
+      "rate": 0.9649,
+      "free": 0.9692
+     },
+     "boat:2>3": {
+      "go": 217,
+      "fail": 10,
+      "fail_contact": 0,
+      "rate": 0.9539,
+      "free": 0.9539
+     },
+     "boat:3>yard": {
+      "go": 206,
+      "fail": 4,
+      "fail_contact": 0,
+      "rate": 0.9806,
+      "free": 0.9806
+     },
+     "boat:0>quay": {
+      "go": 10,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:1>0": {
+      "go": 3,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     },
+     "boat:2>1": {
+      "go": 5,
+      "fail": 0,
+      "fail_contact": 0,
+      "rate": 1.0,
+      "free": 1.0
+     }
+    },
+    "falls": {
+     "Drums": {
+      "all": 79,
+      "free": 32
+     },
+     "Boats": {
+      "all": 77,
+      "free": 45
+     },
+     "Plaza": {
+      "all": 1,
+      "free": 0
+     },
+     "Quay": {
+      "all": 1,
+      "free": 0
+     }
+    },
+    "dash_travel": {
+     "Canal": 49,
+     "Ramp": 13,
+     "EastLanding": 106,
+     "GateYard": 98,
+     "Plaza": 18,
+     "WestLanding": 26
+    },
+    "emote": {
+     "Quay": 4
+    },
+    "bot_down": {
+     "bar": 53,
+     "none": 613,
+     "drum:1": 18,
+     "gate:2": 3,
+     "boat:2>3": 4,
+     "boat:quay>0": 38,
+     "drum:2": 2,
+     "drum:3": 3,
+     "drum:4": 2,
+     "boat:0>1": 2,
+     "boat:3>yard": 1,
+     "gate:1": 1,
+     "boat:0>quay": 1,
+     "boat:1>2": 1
+    }
+   },
+   "motion_spread": {
+    "teams": 32,
+    "share": 0.0329,
+    "null": 0.021,
+    "worst": "start_react",
+    "worst_share": 0.4062,
+    "worst_null": 0.2905
+   },
+   "pace": {
+    "P1": 134.5,
+    "n": 191,
+    "stage": {
+     "Plaza": 17.617,
+     "Canal": 15.967,
+     "Ramp": 4.667,
+     "WestLanding": 6.833,
+     "Drums": 25.967,
+     "EastLanding": 2.3,
+     "Lock": 13.833,
+     "Dyke": 10.933,
+     "Quay": 8.034,
+     "Boats": 11.233,
+     "GateYard": 3.9,
+     "Exit": 6.233
+    },
+    "boat_wait": {
+     "boat:quay": 2.5,
+     "boats_first": 0.93,
+     "boat:0>1": 1.785,
+     "boat:1>2": 2.2,
+     "boat:quay>0": 2.0,
+     "boat:2>3": 1.93,
+     "boat:1>0": 1,
+     "boat:2>1": 1.1,
+     "boat:1": 0.6,
+     "boat:2": 0.685
+    }
+   }
+  }
+ }
+}
