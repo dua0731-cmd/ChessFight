@@ -370,3 +370,7 @@ The first two queued batches check this round.
   beat novice 6 of 10; hits a cut 0.52 / 0.57 / 0.66. JY's target "good beats novice about 80 %" is met or a little
   past (small samples). White won 29 of 48: same-level duels went 4-1 to white twice - seed or a side edge; `sw7` adds
   48 more duels.
+- 12-19 ~23:50 KST: `Tools/BotPlay/people_gates.py`, called at the end of gametest_report.py: per skill, travel dives
+  a minute of live race time, dives due, and which gate stopped the due ones (state, slow, breath, busy and its parts,
+  ahead, turn, floor, edge, lane), plus social starts and shoves a minute. For JY's targets (dives 8-12.5 a minute,
+  knocked down 0.75-1.7). Queued `r13-mr21`.

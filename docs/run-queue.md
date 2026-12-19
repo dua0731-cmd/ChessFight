@@ -34,3 +34,4 @@ section 7.
 - r13-s28 | sweep | --keys Mid_2-5_RoyalKitchen --seed 24000 | kitchen round 13 on the other seed (r13-s24: 33 %, 8 rescues); copy the last section "Why bots stood still" whole
 - r13-s29 | sweep | --drafts --seed 26000 | round 13, every section and mini-game; copy the last section "Why bots stood still" whole
 - sw7 | sword | --seed 55000 --instances 6 --matches 8 --extra=-botSwordPairs 1 | round 3 again, another 48 duels: level pairs and white's edge (sw6: white 29 of 48); copy sword_report whole
+- r13-mr21 | match | --batches 2 --seed 48000 | round 13 whole matches; the report now ends with "People layer: dives and their gates" (people_gates.py): copy it and "Why bots stood still" whole
