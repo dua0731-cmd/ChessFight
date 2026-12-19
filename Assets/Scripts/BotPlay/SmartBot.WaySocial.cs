@@ -230,7 +230,7 @@ namespace ChessFight.BotPlay
             bool ledge = !WayHarassV1 && best.wayPilot != null && best.wayPilot.EdgeHere < 1.5f && wayPilot.EdgeHere >= 1.2f;
             if (queue) chance *= .5 + P.Aggression;
             if (ledge) chance *= 1 + 2 * P.Aggression;
-            chance = System.Math.Min(.9, chance * SocialScale * MindSocial);
+            chance = System.Math.Min(.9, chance * SocialScale * (queue ? Mathf.Min(1f, MindSocial) : MindSocial));
             float reach = queue ? 2f : WayHarassV1 ? 2.4f : 2.4f + 2.5f * P.Aggression;
             bool roll = bd < reach && rng.NextDouble() < chance;
             if (bd >= reach) wsGateFar++;

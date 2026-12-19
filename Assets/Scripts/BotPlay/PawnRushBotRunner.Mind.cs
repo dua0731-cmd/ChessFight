@@ -243,7 +243,9 @@ namespace ChessFight.BotPlay
             float social = m.Type.Social * (1f + m.Frus * .8f);
             if (m.Intent == "mess" || m.Intent == "play_around") social *= 1.6f;
             if (m.Intent == "careful" || m.Intent == "keep_lead" || m.Intent == "watch") social *= .5f;
-            smart.MindSocial = social;
+            // (r20-mr24 against r20-mr25, the same seed: with the mind 56 rescues against 23 - brawls that never ended where
+            // bots wait for the garden's boats and at the wardrobe. Capped, and never in a queue: SmartBot.WsThink)
+            smart.MindSocial = Mathf.Clamp(social, .2f, 2.2f);
             // ganging up on the leader: a troll messing about, or a winner who is not first, goes for the race's leader when it
             // is a foe within 6 m (people pick on whoever is winning)
             if (m.Gang == null && (m.Intent == "mess" || m.Intent == "play_around" || (m.Type.Id == "winner" && !first)) && m.R.NextDouble() < dt * .15)
@@ -288,8 +290,7 @@ namespace ChessFight.BotPlay
             // waiting on the plan: the newcomer and the safe player look at what they wait for, the rest at people
             if (wp.WaitsOnPlan && move.magnitude < .05f)
             {
-                // (the pilot already faces what it waits for: a watcher keeps that; the others watch people)
-                if (m.Type.Watch <= 0f && gaze.sqrMagnitude > .25f) input.aim = gaze.normalized;
+                // (the pilot faces what it waits for, and its boarding goes by that: the mind leaves the aim alone here)
                 m.StillWhy += dt;
                 return;
             }

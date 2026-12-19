@@ -689,3 +689,11 @@ The first two queued batches check this round.
   wardrobe's no_progress (11) were robe waits: with four claims on the rail the first free pass was 102 s off (in_s 102,
   claims 4). Round 21 (WayPilot.Robes): past 25 s a bot squeezes onto a nearer claimed pass (way_robe pick squeezed true;
   -botRobeWaitAll: as before). Queued r21-s55 / s56.
+
+- 2026-12-20 06:50 KST (cloud) - r20-mr25 (seed 49200 without -botMind), measured: 12 crowns, 23 rescues (wardrobe 10,
+  banquet 6, grand stair 3, observatory 2, garden 1, carriage yard 1) against r20-mr24 with the mind: 11 crowns, 56 rescues
+  (wardrobe 27, garden 10). The mind costs the clearing as it stood in mr24. Garden's extra rescues: bots waiting at the boats
+  (28, 4, 76 - 82) in scuffles - shove, grab, revenge rolls - then 40 s with no way line. Changes (round 21 mind): social
+  odds capped at 2.2 (a troll could reach 6.6) and never raised in a queue; at a wait on the plan the mind leaves the aim to
+  the pilot; with the robe squeeze. Queued r21-mr26 on the same seed. -botMind stays off by default until a whole-match run
+  shows no more rescues than without.
