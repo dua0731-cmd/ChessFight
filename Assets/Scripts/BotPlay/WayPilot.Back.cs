@@ -13,6 +13,8 @@ namespace ChessFight.BotPlay
     // Logged as way_back (to, d, up). -botWayNoBack: give up as before.
     public sealed partial class WayPilot
     {
+        public static readonly bool NoBackClimb = System.Array.IndexOf(BotPlayConfig.Args, "-botWayNoBackClimb") >= 0;
+        public int BackClimbs;
         public static readonly bool NoBack = System.Array.IndexOf(BotPlayConfig.Args, "-botWayNoBack") >= 0;
         const float BackFar = 6f, BackUp = .5f, BackSecs = 3f;
 
@@ -21,16 +23,33 @@ namespace ChessFight.BotPlay
         readonly List<int> backNear = new List<int>();
 
         // Walking back to the way, if it is: true and the input set.
-        bool Back(ref PawnInput input, double T)
+        bool Back(ref PawnInput input, RagdollPawn pawn, double T)
         {
             if (T >= backUntil) return false;
             if (deck != null || leap != null || (node >= 0 && map.V[node] < WayMap.Reached)) { backUntil = 0; return false; }
             Intent = "길로 돌아가기";
-            GoTo(ref input, backTo, WayMap.RunTop, false);
             var q = Flat(backTo - feet);
-            if (backTo.y - feet.y > .25f && q.magnitude < 1.2f) input.jump = true;
+            float up = backTo.y - feet.y;
+            if (up > BackUp)
+            {
+                // (round 21c, r21-mr26: the banquet's (12, 9, 304) - the floor that leads on 1 m off and 2.4 m up, no edge up
+                // in the map: a person climbs it) into the wall with the hands on, up it, a hop now and then, over the top
+                var dir = q.sqrMagnitude > 1e-4f ? q.normalized : Flat(pawn.Facing).normalized;
+                input.move = dir;
+                input.aim = dir;
+                input.grab = true;
+                input.sprint = false;
+                if (pawn.Climbing && up > 1.2f && T >= backLunge) { input.jump = true; backLunge = T + .8; }
+                if (pawn.ToppingOut) input.move = dir * .3f;
+                return true;
+            }
+            GoTo(ref input, backTo, WayMap.RunTop, false);
+            if (up > .25f && q.magnitude < 1.2f) input.jump = true;
             return true;
         }
+
+        double backLunge;
+        const float BackClimbUp = 2.8f, BackClimbFar = 2.5f;
 
         // On "no_way": find a way back. True: walking back (not lost).
         bool FindBack(double T)
@@ -51,7 +70,25 @@ namespace ChessFight.BotPlay
                 float ex = p.x - feet.x, ez = p.z - feet.z;
                 if (ex * ex + ez * ez <= far2) backNear.Add(n);
             }
-            if (backNear.Count == 0) { BackNone(near, "none_near"); return false; }
+            if (backNear.Count == 0)
+            {
+                // none within a step up: a wall to climb, if the floor that leads on is close above (-botWayNoBackClimb: not)
+                if (!NoBackClimb && near >= 0)
+                {
+                    var to = map.P[near];
+                    float up = to.y - feet.y, d = Flat(to - feet).magnitude;
+                    if (up > BackUp && up <= BackClimbUp && d <= BackClimbFar)
+                    {
+                        backTo = to;
+                        backUntil = T + BackSecs + 2f;
+                        BackClimbs++;
+                        world.Line("way_back")?.S("bot", name).I("sec", section).S("how", "climb").V("pos", feet).V("to", to).F("d", d, "0.#").F("up", up, "0.##").End();
+                        return true;
+                    }
+                }
+                BackNone(near, "none_near");
+                return false;
+            }
             backNear.Sort((a, b) => Flat(map.P[a] - feet).sqrMagnitude.CompareTo(Flat(map.P[b] - feet).sqrMagnitude));
             int tries = 0;
             foreach (int n in backNear)

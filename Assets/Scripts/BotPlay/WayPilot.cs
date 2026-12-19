@@ -541,6 +541,7 @@ namespace ChessFight.BotPlay
                 Landed(T);
             }
             if (ground) { Locate(T); lastGround = T; }
+            else if (T < backUntil && (pawn.Climbing || pawn.ToppingOut) && Back(ref input, pawn, T)) return input;   // (up a wall back to the way)
             else if (T - lastGround > .12)
             {
                 Falling(ref input, T);
@@ -556,7 +557,7 @@ namespace ChessFight.BotPlay
                 return input;
             }
             if (leap == null && deck == null && map.V[node] <= .35f) { Lost = true; LostWhy = "goal"; return input; }   // (the section's end: on along the route)
-            if (Back(ref input, T)) return input;   // (WayPilot.Back.cs)
+            if (Back(ref input, pawn, T)) return input;   // (WayPilot.Back.cs)
             if (leap != null && Before(ref input, pawn, T, ref jumped)) return input;
             if (leap == null && deck == null && Swept(ref input, pawn, T)) { jumped = true; return input; }
             if (T < settleUntil && deck != null)

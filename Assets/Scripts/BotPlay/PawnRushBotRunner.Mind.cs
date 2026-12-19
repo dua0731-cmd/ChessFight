@@ -15,6 +15,10 @@ namespace ChessFight.BotPlay
     public sealed partial class PawnRushBotRunner
     {
         static readonly bool MindOn = System.Array.IndexOf(BotPlayConfig.Args, "-botMind") >= 0;
+        // (parts off one by one, to find what costs the clearing: r21-mr26 had 53 rescues against 23 without the mind)
+        static bool MArg(string a) => System.Array.IndexOf(BotPlayConfig.Args, a) >= 0;
+        static readonly bool MindNoPace = MArg("-botMindNoPace"), MindNoGaze = MArg("-botMindNoGaze"), MindNoHurry = MArg("-botMindNoHurry"),
+            MindNoSocial = MArg("-botMindNoSocial"), MindNoWatch = MArg("-botMindNoWatch");
 
         // A play type: who it is. SkillWish is for later (skills are not in yet, JY): what it would pick.
         sealed class MindType
@@ -245,7 +249,7 @@ namespace ChessFight.BotPlay
             if (m.Intent == "careful" || m.Intent == "keep_lead" || m.Intent == "watch") social *= .5f;
             // (r20-mr24 against r20-mr25, the same seed: with the mind 56 rescues against 23 - brawls that never ended where
             // bots wait for the garden's boats and at the wardrobe. Capped, and never in a queue: SmartBot.WsThink)
-            smart.MindSocial = Mathf.Clamp(social, .2f, 2.2f);
+            smart.MindSocial = MindNoSocial ? 1f : Mathf.Clamp(social, .2f, 2.2f);
             // ganging up on the leader: a troll messing about, or a winner who is not first, goes for the race's leader when it
             // is a foe within 6 m (people pick on whoever is winning)
             if (m.Gang == null && (m.Intent == "mess" || m.Intent == "play_around" || (m.Type.Id == "winner" && !first)) && m.R.NextDouble() < dt * .15)
@@ -261,7 +265,8 @@ namespace ChessFight.BotPlay
                 }
             }
             if (m.Gang != null && clock > m.GangUntil) m.Gang = null;
-            if (m.Intent == "payback" && m.Victim != null) { smart.MindVictim = m.Victim.Smart; smart.MindVictimUntil = smart.Now + 1.0; }
+            if (MindNoSocial) smart.MindVictim = null;
+            else if (m.Intent == "payback" && m.Victim != null) { smart.MindVictim = m.Victim.Smart; smart.MindVictimUntil = smart.Now + 1.0; }
             else if (m.Gang != null) { smart.MindVictim = m.Gang.Smart; smart.MindVictimUntil = smart.Now + 1.0; }
             else smart.MindVictim = null;
             if (wp == null) return;
@@ -269,7 +274,7 @@ namespace ChessFight.BotPlay
             float hurry = Mathf.Clamp01((m.Frus - .4f) * 1.6f);
             if (m.Intent == "catch_up" || m.Intent == "payback") hurry = Mathf.Max(hurry, m.Type.Id == "winner" || m.Type.Id == "hothead" ? .7f : .4f);
             if (m.Type.Id == "safe") hurry *= .4f;
-            wp.MindHurry = hurry;
+            wp.MindHurry = MindNoHurry ? 0f : hurry;
 
             // where it looks and how it goes
             var hips = b.Pawn.Hips.position;
@@ -296,7 +301,7 @@ namespace ChessFight.BotPlay
             }
             // sizing up: a newcomer (twice a section) or a safe player (once) stops on open floor a moment before the way's
             // next hard part, looking at it
-            if (open && m.WatchLeft > 0 && move.magnitude > .5f && !wp.Ahead(out _) && m.WatchFor <= 0f && m.R.NextDouble() < dt * 2.0)
+            if (open && !MindNoWatch && m.WatchLeft > 0 && move.magnitude > .5f && !wp.Ahead(out _) && m.WatchFor <= 0f && m.R.NextDouble() < dt * 2.0)
             {
                 m.WatchLeft--;
                 m.WatchFor = 1f + 1.5f * (float)m.R.NextDouble();
@@ -337,9 +342,12 @@ namespace ChessFight.BotPlay
             }
             // frustration hurries
             if (m.Frus > .5f) { pace = Mathf.Min(1f, pace + .1f); sprint = sprint || m.R.NextDouble() < m.Frus * .02; }
-            input.move = new Vector3(input.move.x * pace, input.move.y, input.move.z * pace);
-            input.sprint = sprint;
-            if (gaze.sqrMagnitude > .25f && m.R.NextDouble() < m.Type.Gaze)
+            if (!MindNoPace)
+            {
+                input.move = new Vector3(input.move.x * pace, input.move.y, input.move.z * pace);
+                input.sprint = sprint;
+            }
+            if (!MindNoGaze && gaze.sqrMagnitude > .25f && m.R.NextDouble() < m.Type.Gaze)
             {
                 // the eyes on what it wants, never more than 60 degrees off the walk
                 var g = gaze.normalized;

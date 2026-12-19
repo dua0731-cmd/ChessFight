@@ -702,3 +702,12 @@ The first two queued batches check this round.
   clean, 100 % through), but the robe waits are still there: a pick 101 s off with one claim - the maid's puffs leave no
   clean pass for 100 s, the queue is not the limit. Round 21b: past 25 s the bot also takes a pass a puff may catch (the
   risk of a fall, as a person would). Queued r21-s57.
+
+- 2026-12-20 07:35 KST (cloud) - r21-mr26 (round 21 mind, seed 49200), measured: 12 crowns, 53 rescues (banquet 19, wardrobe
+  14, grand stair 7, garden 6, observatory 6, war room 1) against r20-mr25 without the mind 23 - the cap on social odds did
+  not bring it back. Banquet (12, 9, 304): no_way, and way_back_none says the floor that leads on is 1 m off and 2.4 m up:
+  round 21c climbs it (WayPilot.Back: hands on, into the wall, up, a hop over 1.2 m; -botWayNoBackClimb). To find which
+  part of the mind costs the clearing: -botMindNoSocial / NoPace / NoGaze / NoWatch / NoHurry, and ablations r21-mr27 (no
+  mind, the new baseline) to mr30 queued on the same seed. The types still part in mr26 (shoves troll .96 / goof .92 / ... /
+  winner .21; flights safe 1.44 / newcomer 1.13 / ... / troll .27; paybacks hothead .24, winner .22; gang-ups troll 47,
+  winner 70 in 12 matches; fumbled timed goes newcomer 17 %, hothead 10 %, others 7 - 9 %).
