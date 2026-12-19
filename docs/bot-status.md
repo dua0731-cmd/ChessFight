@@ -39,6 +39,17 @@ JY wants both of these within about a day:
    - Knocked down by others 0.75-1.7 a minute; now about 0.5.
    - Novice vs good about 15 % apart in room time; now 5-10 %.
    - The cost per bot is low enough for a host PC to run several bots without lag.
+   **Speed (JY, 12-20 ~00:50): JY wants Pawn Rush roughly done today. Work on several problems in parallel, not one
+   at a time.**
+   - **Each round:** fix several rooms and problems at once: banquet, wardrobe, war room, grand stair and
+     knock-downs.
+   - **Flags:** each fix gets its own `-bot...` flag (on by default, or an off-switch).
+   - **One batch for all of them:** queue one whole-match batch plus a few targeted sweeps (`--keys`). Read every fix
+     from the same results. Back out only the fixes that made things worse.
+   - **Short checks:** prefer short targeted sweeps on the rooms you changed to full `--drafts` sweeps. Keep the queue
+     full, because the PC runs batches back to back.
+   - **Queue checks:** the PC now looks at the queue every 5 minutes.
+
 3. **Later, not this task:** putting the bots into the team's real multiplayer games. That needs game code, and JY
    will ask 승규님 for it once 1 and 2 are roughly done.
 
@@ -230,7 +241,7 @@ The first two queued batches check this round.
 - **Order:** batches run in queue order. At the start of each batch the PC takes the bot code at the `bot-cloud` tip,
   and the result file names that commit.
   - If the code does not compile, the result file says so, with the compiler errors, and the batch is skipped.
-- **When the queue is empty**, the PC checks again every 30 minutes.
+- **When the queue is empty**, the PC checks again every 5 minutes.
 - **Wall time:** a 12-match `match` batch takes about 35–45 minutes; a full sweep (`--drafts`) about 40 minutes.
 - **Waiting:** runs no longer wait for other programs on the PC (JY, 12-19: the bot runs come first). The PC loop still waits for other bot work, so two batches never run at once.
 
