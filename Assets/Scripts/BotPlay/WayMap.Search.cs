@@ -179,7 +179,8 @@ namespace ChessFight.BotPlay
                 float crowd = Crowd != null ? Crowd[a] : 0f;
                 float score = -Mathf.Min(clear, 6f) * 2f + V[a] * .2f + sCost[s] * .3f + crowd * 2f;
                 if (!sEsc[s] && score < safestScore) { safestScore = score; safest = s; }
-                if (!sEsc[s] && clear >= CutAheadClear && V[a] < aheadV) { aheadV = V[a]; ahead = s; }
+                // (not on an edge: r12-mr19, the same seed without it, had carriage yard falls 0.17 a bot against 0.55)
+                if (!sEsc[s] && clear >= CutAheadClear && Edge[a] >= .5f && V[a] < aheadV) { aheadV = V[a]; ahead = s; }
                 if (!sEsc[s] && ta + clear >= Mathf.Max(look, ta + RestSafe))
                     AddEnd(s, Rest, sCost[s] + Mathf.Max(0f, look - ta) * (1f + (TasteRest != null ? TasteRest[a] : 0f) + crowd) + V[a] + (Edge[a] < .5f ? .4f : 0f), 0, -1);
                 long x0 = System.Diagnostics.Stopwatch.GetTimestamp();

@@ -275,3 +275,8 @@ The first two queued batches check this round.
 - 12-19 ~19:40 KST: r12-s21's report failed with `ModuleNotFoundError: why_stuck`: the queue runs the reports where their
   own folder is not on the path. scoreboard.py and gametest_report.py now put it there. r12-mr18 was refused ("argument
   0 is not allowed"); the PC has since fixed that (section 7). Requeued as `r12-mr19` (`--extra=-botWayNoCutAhead`) and `r12-s22` (s21 again).
+- 12-19 ~20:10 KST, r12-mr19 (seed 47000, cut-ahead off) against r12-mr17 (on), measured: carriage yard no_progress 32
+  against 0, falls a bot 0.17 against 0.55 (warehouse beat 0 against 10); all rescues 72 against 30; observatory handle
+  falls 141 against 181. Cut-ahead stays on. Round 12b: its pick is never a node on an edge (`Edge < 0.5`), queued as
+  `r12-mr20` on the same seed.
+- 12-19 ~20:10 KST: dy asked for the Sword Fight bots to start now, alongside Pawn Rush (both at once).
