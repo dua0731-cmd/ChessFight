@@ -243,5 +243,4 @@ The first two queued batches check this round.
   - War room: 4 no_progress at along 4-5 of 54, after `way_partial_route`: bots stand at the start on a partial map.
 - 12-19 ~19:40 KST: r12-s21's report failed with `ModuleNotFoundError: why_stuck`: the queue runs the reports where their
   own folder is not on the path. scoreboard.py and gametest_report.py now put it there. r12-mr18 was refused ("argument
-  0 is not allowed"): the queue takes a flag alone, not a flag and a number, so section 7's "with number values" does not
-  hold. Requeued as `r12-mr19` (`--extra=-botWayNoCutAhead`) and `r12-s22` (s21 again).
+  0 is not allowed"); the PC has since fixed that (section 7). Requeued as `r12-mr19` (`--extra=-botWayNoCutAhead`) and `r12-s22` (s21 again).
