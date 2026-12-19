@@ -379,3 +379,7 @@ The first two queued batches check this round.
   wardrobe 25 % (robe waits at (2, 34, 644) with no clean pass, swept at the start (-2, 27, 492)), clock tower 33 %
   (through 75 %, pendulum pit 4.8 falls a bot), King's cabinet 50 % (7 no_progress, scattered, sorting board waits),
   war room 83 % (way_lost no_map at along 39 of 54), stables and rampart 75 %.
+- sw7 (48 more duels, measured): with sw6, good beat novice 18 of 22 (2 draws: 82 %), good beat average 17 of 23,
+  average beat novice 11 of 20 (2 draws). JY's "good beats novice about 80 %" holds. Equal levels: white won 21 of 31
+  (novice 8-2, average 5-5, good 8-3) - maybe a side edge in the 1 v 1 start squares, maybe chance; worth a look if
+  it holds up (game-side, not the bots).
