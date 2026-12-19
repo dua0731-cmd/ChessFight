@@ -50,6 +50,9 @@ namespace ChessFight.BotPlay
         bool robeNone;
 
         // Waiting for its robe or its scepter's calm: queued, not stuck (the runner's net, WayPilot.Queued).
+        // Waiting for a robe pass it has picked (one bot a pass: a queue at the rail). r13-s31: 3 of 4 wardrobe rescues were
+        // such waits ("wait_pick"), moved on by the net after its 40 s of queue: the runner holds the net up to RobePickHold.
+        public bool RobeWaitingPick => leap != null && leap == robeLeap && robeK >= 0 && !robeOn && !robeTop;
         public bool HandQueued => leap != null && ((leap == robeLeap && !robeOn && !robeTop) || (leap == scepterLeap && !scepterGoing));
         // On a way by the hands (a robe, a scepter, a wheel, a gate): the planner's own wait (PawnRushBotRunner.StageTrust).
         public bool InHands => leap != null && leap.Hand != 0;

@@ -393,3 +393,6 @@ The first two queued batches check this round.
   scroll bar after missed throws); wardrobe 17 %. The clock tower's rescue lines show shoves and throws by the pit, so
   `fall` lines now carry `by` (none / foe / mate: another bot put the faller down in the 6 s before, from SmartBot's
   new LandedOn) and both reports end with "Falls after another bot put it down" per section. `r13-s32` repeats the seed.
+- 12-20 ~01:00 KST, r13-s31 (wardrobe, seed 28000): 58 % clean; 3 of 4 rescues were robe waits **with a pass picked**
+  (`way_robe wait_pick`): a queue of riders, one a pass, moved on by the net after its 40 s queue pause. The net now
+  holds up to 130 s for a bot waiting on a picked robe pass (`WayPilot.RobeWaitingPick`). `r13-s33` repeats the seed.

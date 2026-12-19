@@ -101,6 +101,7 @@ namespace ChessFight.BotPlay
         // Queued at a boat on the quay: waiting its turn, which the safety net does not count as stuck.
         // Only while it really stands on the quay (hips at the quay's height): a bot low in the canal that the stage test
         // took for the quay held the net off for 40 s stretches (s2_a_v5b 3001 W3).
+        public bool RobePickWait => wayPilot != null && wayPilot.RobeWaitingPick;
         public bool BoatQueued => wayPilot != null ? wayPilot.Queued
                                 : waitKey != null && waitKey.StartsWith("boat:") && Stage == GardenStage.Quay && pL.y > GardenModel.Upper - .3f;
 
