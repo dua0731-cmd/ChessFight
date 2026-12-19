@@ -233,3 +233,10 @@ The first two queued batches check this round.
   step, or something Windows-only). `scoreboard.py` now writes any failure into its `--md` file and exits 0. Queued
   `r12-s21` (all sections, seed 23000) after r12-mr17. **For the PC session:** if r12-s21 also has no report, the
   queue's sweep step (`cloud_queue.py`, not on this branch) needs a look.
+- 12-19 ~19:20 KST, r12-mr17 (12 matches, seed 47000, measured) against r11-mr16: carriage yard plaza no_progress 30 → 0
+  (median 141 → 139 s); all rescues in the match 70 → 30 (banquet 19 → 10, observatory 2, wardrobe 9, war room 4).
+  Falls rose in the observatory (handle beat 118 → 181) and the carriage yard (0.30 → 0.55 a bot): seed or cut-ahead,
+  so `r12-mr18` runs the same seed with `-botWayCutAhead 0` (new: the queue takes only flags with a number).
+  - Wardrobe: (2, 35, 546) and (2, 31, 482) no_progress, intent "예복 기다리기" with no way line for 30 s: no clean
+    robe pass in `RobeTurnsAhead` (6) turns, so the bot waits past the 40 s queue pause. Not changed yet.
+  - War room: 4 no_progress at along 4-5 of 54, after `way_partial_route`: bots stand at the start on a partial map.

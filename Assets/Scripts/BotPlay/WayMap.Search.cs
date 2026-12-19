@@ -81,8 +81,15 @@ namespace ChessFight.BotPlay
         // stands: r11-mr16 (12 matches), royal carriage yard plaza (0, 0, 102): 30 no_progress rescues, every one after
         // way_idle "time_safest" at along 101-104 of 210 (mr15: 33). Now a cut search goes to the place nearest the end that
         // it reached and that stays clear CutAheadClear s, when that is CutAheadGain s nearer than where it stands (plan
-        // "time_ahead", still a rest, so the next search comes in 0.6 s from there). -botWayNoCutAhead: as before.
-        public static readonly bool NoCutAhead = Array.IndexOf(BotPlayConfig.Args, "-botWayNoCutAhead") >= 0;
+        // "time_ahead", still a rest, so the next search comes in 0.6 s from there). -botWayNoCutAhead or -botWayCutAhead 0
+        // (the run queue takes only flags with a number): as before.
+        public static readonly bool NoCutAhead = Array.IndexOf(BotPlayConfig.Args, "-botWayNoCutAhead") >= 0 || ArgIs("-botWayCutAhead", "0");
+        static bool ArgIs(string flag, string value)
+        {
+            var a = BotPlayConfig.Args;
+            int i = Array.IndexOf(a, flag);
+            return i >= 0 && i + 1 < a.Length && a[i + 1] == value;
+        }
         const float CutAheadClear = 2.5f, CutAheadGain = 1.5f;
         public static long SearchAheads;
         public static int SearchWorstSec = -1;
