@@ -364,3 +364,5 @@ The first two queued batches check this round.
     under -nographics; game-side, no effect on the counts seen).
   - Round 3: the dummy's aim wobble (±7°, the same for all) is scaled by level when it rolls a new one: novice ×1.6,
     good ×0.5. `sw6`: 48 duels over the nine pairs.
+- 12-19 ~23:30 KST, r13-s27 (kitchen, seed 25000, measured): **83 % clean, 2 rescues** (r13-s26 same seed: 33 %, 8;
+  r12-s22: 0 %). Queued `r13-s28` (seed 24000) and `r13-s29` (every section, seed 26000).
