@@ -29,16 +29,27 @@ def skill_of(persona):
 
 
 FALLS = collections.defaultdict(collections.Counter)   # section -> all / foe / mate (falls with "by", r13)
+BEFORE = collections.defaultdict(collections.Counter)  # section / beat -> the faller's last way line in the 3 s before
 
 
 def collect(patterns):
     FALLS.clear()
+    BEFORE.clear()
     by = collections.defaultdict(collections.Counter)
     for pat in patterns:
         for run in sorted(glob.glob(pat)):
             for log in sorted(glob.glob(os.path.join(run, 'i*', 'pr_*.jsonl')) + glob.glob(os.path.join(run, 'i*', 'pr_*.jsonl.gz'))):
+                last = {}
                 for e in events(log):
-                    if e.get('ev') == 'fall' and 'by' in e:
+                    k = e.get('ev') or ''
+                    if k.startswith('way_') and e.get('bot') is not None and isinstance(e.get('t'), (int, float)):
+                        last[e['bot']] = (e['t'], k + ('.' + str(e.get('why')) if isinstance(e.get('why'), str) and e.get('why') else ''))
+                    if k == 'fall':
+                        lw = last.get(e.get('bot'))
+                        t = e.get('t')
+                        what = lw[1] if lw and isinstance(t, (int, float)) and t - lw[0] <= 3.0 else 'nothing'
+                        BEFORE['%s / %s' % (e.get('section') or '?', e.get('beat') or '?')][what] += 1
+                    if k == 'fall' and 'by' in e:
                         f = FALLS[e.get('section') or '?']
                         f['all'] += 1
                         f[e.get('by')] += 1
@@ -54,14 +65,23 @@ def collect(patterns):
     return by
 
 
+def before_text():
+    if not BEFORE:
+        return ''
+    out = ['', '', '### Falls: the faller\'s last way line in the 3 s before, worst beats (measured)', '']
+    for beat, c in sorted(BEFORE.items(), key=lambda kv: -sum(kv[1].values()))[:6]:
+        out.append('- **%s** %d: %s' % (beat, sum(c.values()), ', '.join('%s %d' % kv for kv in c.most_common(6))))
+    return '\n'.join(out)
+
+
 def falls_text():
     if not FALLS:
-        return ''
+        return before_text()
     out = ['', '', '### Falls after another bot put it down (6 s before; measured)', '',
            '| section | falls | after a foe | after a teammate |', '|---|---|---|---|']
     for sec, f in sorted(FALLS.items(), key=lambda kv: -kv[1]['all'])[:10]:
         out.append('| %s | %d | %d | %d |' % (sec, f['all'], f['foe'], f['mate']))
-    return '\n'.join(out)
+    return '\n'.join(out) + before_text()
 
 
 def text(by):

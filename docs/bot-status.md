@@ -396,3 +396,6 @@ The first two queued batches check this round.
 - 12-20 ~01:00 KST, r13-s31 (wardrobe, seed 28000): 58 % clean; 3 of 4 rescues were robe waits **with a pass picked**
   (`way_robe wait_pick`): a queue of riders, one a pass, moved on by the net after its 40 s queue pause. The net now
   holds up to 130 s for a bot waiting on a picked robe pass (`WayPilot.RobeWaitingPick`). `r13-s33` repeats the seed.
+- 12-20 ~01:10 KST, r13-s32 (clock tower, seed 27000): 25 % clean, 92 falls, only 3 after another bot put the faller
+  down: the pendulum pit's falls are the bots' own (rescue lines: leaps up and jumps that miss). The reports now also
+  list, for the worst beats, each faller's last way line in the 3 s before (`people_gates.py`); `r13-s34` reads it.
