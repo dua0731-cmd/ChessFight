@@ -399,3 +399,7 @@ The first two queued batches check this round.
 - 12-20 ~01:10 KST, r13-s32 (clock tower, seed 27000): 25 % clean, 92 falls, only 3 after another bot put the faller
   down: the pendulum pit's falls are the bots' own (rescue lines: leaps up and jumps that miss). The reports now also
   list, for the worst beats, each faller's last way line in the 3 s before (`people_gates.py`); `r13-s34` reads it.
+- 12-20 ~01:15 KST, r13-s33 (wardrobe, seed 28000, net held 130 s for robe waits): no robe-wait rescue, but only 25 %
+  through by the sweep's end (r13-s31: 92 %). The queue at the rails (one rider a clean pass) is the limit; the net's
+  move-on was carrying the waiting bots past it. Reverted to the 40 s pause. Next idea, not started: more riders a pass
+  or more passes (the robe's top and the puff timing decide - needs a look at RobeIntoSpray and the robe's size).

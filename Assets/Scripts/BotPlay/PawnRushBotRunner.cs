@@ -1286,8 +1286,9 @@ namespace ChessFight.BotPlay
             // while waiting their turn on the quay (s2_a_v4b 2000 W6 at 177 s, 3001 B4 at 185 s).
             // Up to 40 s a stretch: a bot that cannot find a boat at all (seed 4004 on the 12-05 game, whose neighbouring
             // lanes could run the same way and never meet; R1025 ended that) or waits in a loop is still moved on.
-            // (a robe pass picked at the wardrobe's rails: its turn in a queue of riders, up to 130 s - r13-s31)
-            if (b.Smart != null && (b.Smart.BoatQueued || b.Smart.ConveyorQueued) && b.QueueHeld < (b.Smart.RobePickWait ? 130f : 40f))
+            // (r13-s33: holding the net up to 130 s for a bot waiting on a picked robe pass left 9 of 12 bots in the wardrobe
+            // at the sweep's end, against 1 of 12 with the 40 s pause - the queue at the rails is the limit, not the net)
+            if (b.Smart != null && (b.Smart.BoatQueued || b.Smart.ConveyorQueued) && b.QueueHeld < 40f)
             {
                 b.QueueHeld += step;
                 b.ProgressAt = Mathf.Min(now, b.ProgressAt + step);
