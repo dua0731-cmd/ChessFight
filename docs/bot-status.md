@@ -50,6 +50,22 @@ JY wants both of these within about a day:
      full, because the PC runs batches back to back.
    - **Queue checks:** the PC now looks at the queue every 5 minutes.
 
+   **Skip the draft maps (JY, 12-20 ~01:00).** The new maps are still grey-box drafts. Their level design may change,
+   and many parts are hard even for people. The bots do not need to clear them, and work on them was not needed.
+   - **The drafts** (`*` in the course picker, HANDOFF line 109; the random draw never picks them):
+     - Early_1-5_RookRampart (룩 성벽길)
+     - Early_1-4_KnightStables (나이트 마구간)
+     - Early_1-3_FlagDrillYard (깃발 연무뜰)
+     - Mid_2-2_RoyalClockTower (왕실 시계탑)
+     - Mid_2-6_PortraitGallery (왕실 초상화 회랑)
+     - Mid_2-5_RoyalKitchen (왕궁 주방)
+     - 3-3 국왕 집무실 (Late_3-5_KingsCabinet)
+   - **Stop all fixes for these maps**, including the clock tower pendulum and the kitchen pans. Keep what is already
+     in, unless it hurts the other maps.
+   - **No sweeps with `--drafts`.** Sweep only finished sections with `--keys`.
+   - **Whole matches already use the random draw**, so they never meet drafts. Their weak rooms are banquet,
+     wardrobe, war room, grand stair and laundry. That is the work now, with dives and knock-downs.
+
 3. **Later, not this task:** putting the bots into the team's real multiplayer games. That needs game code, and JY
    will ask 승규님 for it once 1 and 2 are roughly done.
 
