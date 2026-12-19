@@ -204,3 +204,17 @@ The first two queued batches check this round.
     a bot.
   - **Match:** per section, crossings, time median/p90, falls by skill, worst beats, rescues, rescue hot spots and
     stood-still spots; then the game's errors, grouped.
+
+## 9. Cloud task log
+
+- 12-19 ~17:20 KST, 22dbef1: `Tools/BotPlay/why_stuck.py`. `scoreboard.py` and `gametest_report.py` now end with a
+  "Why bots stood still" section: per section and rescue hot spot, rescues by why, the stuck lines' intent and state,
+  and the way and social lines each bot wrote in the 30 s before its rescue. A failure in it never fails a report.
+- Queued after round 11's two batches: `r11-mr17` (one match batch, seed 47000) to read rescue causes for the carriage
+  yard plaza, kitchen and banquet. No bot C# changed by the cloud task yet.
+- Looked at, not started: the wardrobe's west lane (staff chest) needs a new sideways wall-climb link from the tray to
+  the ledge, the ledge flooded on the map, and a pilot timed against the staff (`R.StaffSweeps`). Large; worth doing
+  only if the west lane matters for the wardrobe's numbers.
+- Next steps: read "Why bots stood still" in r11-mr16 / r11-s20 / r11-mr17, then fix the biggest unowned cause
+  (carriage yard plaza, no_progress 33 in mr15; kitchen 8-11 no_progress in sweeps). Gate a fix behind a `-bot` flag when
+  a queued batch is not meant to test it.
