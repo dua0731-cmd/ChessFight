@@ -697,3 +697,8 @@ The first two queued batches check this round.
   odds capped at 2.2 (a troll could reach 6.6) and never raised in a queue; at a wait on the plan the mind leaves the aim to
   the pilot; with the robe squeeze. Queued r21-mr26 on the same seed. -botMind stays off by default until a whole-match run
   shows no more rescues than without.
+
+- 2026-12-20 06:58 KST (cloud) - r21-s55 (wardrobe, -botMind, robe squeeze), measured: 5 rescues against r20-s53's 12 (58 %
+  clean, 100 % through), but the robe waits are still there: a pick 101 s off with one claim - the maid's puffs leave no
+  clean pass for 100 s, the queue is not the limit. Round 21b: past 25 s the bot also takes a pass a puff may catch (the
+  risk of a fall, as a person would). Queued r21-s57.

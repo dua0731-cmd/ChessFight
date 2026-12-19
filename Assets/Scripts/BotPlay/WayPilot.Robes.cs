@@ -248,7 +248,8 @@ namespace ChessFight.BotPlay
                 double shift = RobeShift / R.RailRadius * Mathf.Rad2Deg / rate;
                 // (r20-s53: with four claims on its rail the first free pass was 102 s off - it stood there until the net moved it
                 // on. A person in a queue that long squeezes onto a robe with the others: past RobePickMost s, a claimed pass
-                // nearer is taken too. -botRobeWaitAll: as before)
+                // nearer is taken too - and (r21-s55: picks 101 s off with one claim: the puffs, not the queue) one whose way
+                // past the bottle a puff may catch. -botRobeWaitAll: as before)
                 bool squeezed = false;
                 for (int pass = 0; pass < 2; pass++)
                 {
@@ -269,7 +270,8 @@ namespace ChessFight.BotPlay
                             int way = 2;
                             foreach (int w in RobeShifts)
                                 if (!R.SpraysWithin(rail, rr.Sense, tin - w * shift - RobeSprayMargin, leaves - w * shift + RobeSprayMargin)) { way = w; break; }
-                            if (way == 2) continue;
+                            if (way == 2 && honor) continue;
+                            if (way == 2) way = 0;   // (past RobePickMost: a person takes the risk of a puff)
                             best = wait;
                             robeK = k;
                             robeShiftWay = way;
