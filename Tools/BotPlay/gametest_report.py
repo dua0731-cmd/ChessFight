@@ -97,6 +97,8 @@ def main(argv):
     out += ['', '## Errors the game threw (grouped)', '']
     out += ['- %d x %s: %s' % (c, t, m) for (t, m), c in errors.most_common(15)] or ['- none']
     text = '\n'.join(out)
+    # (r12-s21: the PC's queue runs this where its own folder is not on the path - ModuleNotFoundError)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from why_stuck import section_text  # (the cloud task's view of why bots stood still)
     text += '\n' + section_text(argv)
     sys.stdout.reconfigure(encoding='utf-8')
