@@ -355,3 +355,12 @@ The first two queued batches check this round.
 - 12-19 ~23:10 KST: r13-s26 (kitchen, seed 25000): every rescue after `kitchen_pan_drop why=high` - also on the ground,
   a bot standing on a pan's rim (0.6 m) lost its run. A bot with a run now keeps it up to 0.85 m grounded, 1.8 m in
   the air. `r13-s27` repeats the seed.
+- 12-19 ~23:20 KST, sw4 (one a side, 30 duels, all king - before the piece fix) and sw5 (3 a side, pieces picked),
+  measured:
+  - Level pairs (sw4): average beat novice 7 of 9, good beat novice 5 of 7 (1 draw), good beat average 3 of 5 (1
+    draw); novice vs novice 1-2, average vs average 3-1, good vs good 2-0. Novice is clearly weaker; good vs average close.
+  - sw5: bishops and knights now picked; 12 of 12 ended normally (8-4). The player logs have 3213 x
+    "InvalidOperationException: Instancing is not supported." (new with bishops / knights: a skill's instanced drawing
+    under -nographics; game-side, no effect on the counts seen).
+  - Round 3: the dummy's aim wobble (±7°, the same for all) is scaled by level when it rolls a new one: novice ×1.6,
+    good ×0.5. `sw6`: 48 duels over the nine pairs.

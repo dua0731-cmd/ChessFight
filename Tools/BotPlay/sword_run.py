@@ -70,6 +70,7 @@ def med(xs):
 
 def report(out, tag, team, seed):
     ends, winners, scores, clocks, walls, errors = collections.Counter(), collections.Counter(), [], [], [], collections.Counter()
+    sizes = collections.Counter()
     per = collections.defaultdict(list)          # skill -> bot_summary lines
     by_style = collections.defaultdict(list)     # style -> bot_summary lines
     pieces = collections.defaultdict(lambda: [0, 0])   # piece -> [falls, play_s]
@@ -82,6 +83,8 @@ def report(out, tag, team, seed):
         bots, end, sides = [], None, {}
         for e in read(log):
             k = e.get('ev')
+            if k == 'match_start':
+                sizes[e.get('team_size')] += 1
             if k == 'bot_info':
                 sides.setdefault(e.get('team'), []).append(e.get('skill', '?'))
             if k == 'bot_summary':
@@ -119,8 +122,8 @@ def report(out, tag, team, seed):
             if e.get('reason') == 'fail':
                 fails.append(e.get('why', ''))
     o = ['# Sword Fight bots: %s (measured, not verified)' % tag, '',
-         '- Matches: %d logs, %d a side, seed %d; ends %s; winners %s.' % (
-             len(logs), team, seed, dict(ends) or '-', dict(winners) or '-'),
+         '- Matches: %d logs, %s a side, seed %d; ends %s; winners %s.' % (
+             len(logs), '/'.join(str(k) for k in sorted(sizes, key=str)) or team, seed, dict(ends) or '-', dict(winners) or '-'),
          '- Falls a match (both sides): median %.0f; match clock median %.0f s; wall a match median %.0f s.' % (
              med(scores), med(clocks), med(walls))]
     if fails:

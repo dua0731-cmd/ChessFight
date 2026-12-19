@@ -30,3 +30,4 @@ section 7.
 - r13-s26 | sweep | --keys Mid_2-5_RoyalKitchen --seed 25000 | kitchen with the pan run's new lines (kitchen_pan_run, kitchen_pan_drop: which bound a bot under way left by); same seed as r13-s25 (33 % clean, 8 rescues); copy the last section "Why bots stood still" whole
 - sw5 | sword | --seed 53000 --instances 6 --matches 2 | sw3 again with pieces picked in each bot's own order (bishops and knights too); copy sword_report whole
 - r13-s27 | sweep | --keys Mid_2-5_RoyalKitchen --seed 25000 | kitchen: a bot under way keeps its pan run standing on a rim (r13-s26, same seed: drops why=high, 33 % clean, 8 rescues); copy the last section "Why bots stood still" whole
+- sw6 | sword | --seed 54000 --instances 6 --matches 8 --extra=-botSwordPairs 1 | Sword Fight round 3: aim wobble by level (novice x1.6, good x0.5), pieces picked; one a side over the nine level pairs, 48 duels; copy sword_report whole

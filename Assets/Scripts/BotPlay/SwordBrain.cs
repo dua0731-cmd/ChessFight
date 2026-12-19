@@ -22,7 +22,7 @@ namespace ChessFight.BotPlay
     public sealed class SwordPersona
     {
         public string Skill, Style;
-        public float React, ReactJitter, LapseEvery, AimError, Whiff, Dodge, LookBack;
+        public float React, ReactJitter, LapseEvery, AimError, Whiff, Dodge, LookBack, AimScale = 1f;
 
         public static readonly string[] Deck = { "novice", "average", "average", "average", "good", "good" };
         public static readonly string[] Styles = { "aggressive", "careful", "charger", "plain" };
@@ -33,8 +33,10 @@ namespace ChessFight.BotPlay
             switch (skill)
             {
                 // (JY: reactions about 0.2 - 0.3 s late, like people)
-                case "novice": p.React = .32f; p.ReactJitter = .10f; p.LapseEvery = 9f; p.Whiff = .30f; p.Dodge = .5f; p.LookBack = .75f; break;
-                case "good": p.React = .20f; p.ReactJitter = .04f; p.LapseEvery = 40f; p.Whiff = .04f; p.Dodge = 1.3f; p.LookBack = 1f; break;
+                // (sw4, one a side: good beat average 3 of 5 - the dummy's aim wobble, 7 degrees either way, is the same for
+                // all: a good hand is steadier, a novice's less so)
+                case "novice": p.React = .32f; p.ReactJitter = .10f; p.LapseEvery = 9f; p.Whiff = .30f; p.Dodge = .5f; p.LookBack = .75f; p.AimScale = 1.6f; break;
+                case "good": p.React = .20f; p.ReactJitter = .04f; p.LapseEvery = 40f; p.Whiff = .04f; p.Dodge = 1.3f; p.LookBack = 1f; p.AimScale = .5f; break;
                 default: p.React = .25f; p.ReactJitter = .06f; p.LapseEvery = 18f; p.Whiff = .12f; p.Dodge = 1f; p.LookBack = .95f; break;
             }
             switch (style)
@@ -58,6 +60,8 @@ namespace ChessFight.BotPlay
         static readonly FieldInfo FTarget = typeof(SwordReworkBot).GetField("target", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo FCutIn = typeof(SwordReworkBot).GetField("cutIn", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo FChargeIn = typeof(SwordReworkBot).GetField("chargeIn", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo FWobble = typeof(SwordReworkBot).GetField("wobble", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo FWobbleIn = typeof(SwordReworkBot).GetField("wobbleIn", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo FPauseLeft = typeof(SwordReworkBot).GetField("pauseLeft", BindingFlags.Instance | BindingFlags.NonPublic);
 
         public SwordFightPawn Me => inner.Me;
@@ -69,6 +73,7 @@ namespace ChessFight.BotPlay
         readonly System.Random rng;
         float since, nextLook, lapseLeft, lapseIn, dodgeLeft, whiffIn;
         bool foeWasCutting;
+        float lastWobbleIn = -1f;
 
         public SwordBrain(SwordFightPawn me, SwordPersona persona, int seed)
         {
@@ -134,6 +139,12 @@ namespace ChessFight.BotPlay
         // The style's hand on the dummy brain's own timers.
         void Nudge()
         {
+            // the aim's wobble, scaled once each time the dummy rolls a new one (its wait for the next goes up)
+            if (FWobble != null && FWobbleIn != null && FWobbleIn.GetValue(inner) is float wi)
+            {
+                if (wi > lastWobbleIn + 1e-4f && FWobble.GetValue(inner) is float w) FWobble.SetValue(inner, w * Persona.AimScale);
+                lastWobbleIn = wi;
+            }
             switch (Persona.Style)
             {
                 case "aggressive":
