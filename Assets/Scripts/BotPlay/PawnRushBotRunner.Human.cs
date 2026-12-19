@@ -42,8 +42,8 @@ namespace ChessFight.BotPlay
         {
             if (touches.TryGetValue(b, out var t)) return t;
             var r = new System.Random(seed * 131 + b.Index * 7919);
-            var p = b.Smart != null ? b.Smart.P : null;
-            float novice = p != null && p.Skill == "novice" ? 1f : p != null && p.Skill == "good" ? 0f : .5f;
+            string skill = b.Smart != null ? b.Smart.P.Skill : null;
+            float novice = skill == "novice" ? 1f : skill == "good" ? 0f : .5f;
             t = new Touch
             {
                 R = r,
@@ -97,8 +97,8 @@ namespace ChessFight.BotPlay
                     Vector3 face = o.Pawn.Facing;
                     face.y = 0f;
                     if (closing < 1.5f || Vector3.Dot(face.normalized, -rel / d) < .6f) continue;
-                    var p = b.Smart.P;
-                    float chance = p == null ? .3f : p.Style == "careful" ? .55f : p.Style == "troublemaker" ? .12f : .3f;
+                    string style = b.Smart.P.Style;
+                    float chance = style == "careful" ? .55f : style == "troublemaker" ? .12f : .3f;
                     t.FleeCool = 3f + 2f * (float)t.R.NextDouble();
                     if (t.R.NextDouble() >= chance) break;
                     Vector3 side = Vector3.Cross(Vector3.up, rel / d) * (t.R.NextDouble() < .5 ? 1f : -1f);
@@ -215,8 +215,8 @@ namespace ChessFight.BotPlay
         void HumanSummary(float clock)
         {
             foreach (var kv in touches)
-                log?.Line("human", clock).S("bot", kv.Key.Name).S("skill", kv.Key.Smart != null && kv.Key.Smart.P != null ? kv.Key.Smart.P.Skill : "?")
-                    .S("style", kv.Key.Smart != null && kv.Key.Smart.P != null ? kv.Key.Smart.P.Style : "?")
+                log?.Line("human", clock).S("bot", kv.Key.Name).S("skill", kv.Key.Smart != null ? kv.Key.Smart.P.Skill ?? "?" : "?")
+                    .S("style", kv.Key.Smart != null ? kv.Key.Smart.P.Style ?? "?" : "?")
                     .F("path_m", kv.Value.PathM, "0").F("turn_deg", kv.Value.TurnDeg, "0").F("spd_n", kv.Value.SpdN, "0.0")
                     .F("spd_sum", kv.Value.SpdSum, "0.0").F("spd_sq", kv.Value.SpdSq, "0.0").F("near_s", kv.Value.NearS, "0")
                     .I("steps", kv.Value.Steps).I("looks", kv.Value.Looks).I("hops", kv.Value.Hops).I("flees", kv.Value.Flees)
