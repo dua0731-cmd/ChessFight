@@ -60,9 +60,21 @@ namespace ChessFight.BotPlay
         // Another bot's on its way to take robe k of the rail at about `pass`.
         bool RobeClaimed(int rail, int k, double pass)
         {
-            if (!robeClaims.TryGetValue(section * 64 + rail * 16 + k, out var who) || who == this || who == null) return false;
+            int key = section * 64 + rail * 16 + k;
+            if (!ClaimHolds(robeClaims, key, k, pass)) return false;
+            // (round 15, r13-s31 / s33: the riders' queue at the rails is the wardrobe's limit - one rider a clean pass. Two
+            // may claim a pass now; whether two fit on a robe's top is for the sweeps to show (-botRobeOne: one, as before).)
+            return RobeOne || ClaimHolds(robeClaims2, key, k, pass);
+        }
+
+        bool ClaimHolds(System.Collections.Generic.Dictionary<int, WayPilot> claims, int key, int k, double pass)
+        {
+            if (!claims.TryGetValue(key, out var who) || who == this || who == null) return false;
             return who.leap != null && who.leap == who.robeLeap && who.robeK == k && !who.robeOn && System.Math.Abs(who.robePass - pass) < 1.0;
         }
+
+        static readonly bool RobeOne = System.Array.IndexOf(BotPlayConfig.Args, "-botRobeOne") >= 0;
+        static readonly System.Collections.Generic.Dictionary<int, WayPilot> robeClaims2 = new System.Collections.Generic.Dictionary<int, WayPilot>();
         // (s7 12-19: from the link's node, 7.1 m out, the chest's reach - 0.53 m - never met a face 6.5 m out: no take in 420 s,
         // and the bots edging in were pushed off by the robes, way_miss swept. Back here between robes; in to RobeReach, walking
         // in so the pawn faces the face, as one comes)
@@ -250,7 +262,9 @@ namespace ChessFight.BotPlay
                 if (robeK >= 0)
                 {
                     robePass = now + best;
-                    robeClaims[section * 64 + rail * 16 + robeK] = this;
+                    int key = section * 64 + rail * 16 + robeK;
+                    if (!RobeOne && ClaimHolds(robeClaims, key, robeK, robePass)) robeClaims2[key] = this;
+                    else robeClaims[key] = this;
                     world.Line("way_robe")?.S("bot", name).I("sec", section).I("rail", rail).I("robe", robeK).S("what", "pick")
                          .F("in_s", (float)best, "0.#").I("shift", robeShiftWay).End();
                 }

@@ -440,3 +440,10 @@ The first two queued batches check this round.
   climb at (-4..-12, 7-13, 274), leaps up and jumps). r14-s36 (seed 29000, no baseline): 25 % clean, 50 % through, pit
   falls 70 (27 after a way_hit, 20 after a jump's landing). Kept; the pit still needs work: in-air lens hits and the
   landings after jumps.
+- 12-20 ~01:30 KST, round 15 (JY: several fixes a round; drafts skipped - the clock tower's pendulum change from round
+  14 stays, the jump-height add-on was backed out):
+  - Knock-downs (target 0.75-1.7 a minute, bots ~0.5): the roll for a shove or grab on someone near ×1.6
+    (`-botSocialScale N`, 1 = before).
+  - Wardrobe: two riders may claim a robe pass (`-botRobeOne` = one, as before); r15-s37 / s38 are the A/B.
+  - Banquet, war room and grand stair: no change yet (the rope, table and start-climb causes need more than the
+    summaries show).

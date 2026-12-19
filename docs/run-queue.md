@@ -44,3 +44,6 @@ section 7.
 - r14-s35 | sweep | --keys Mid_2-2_RoyalClockTower --seed 27000 | round 14: the pendulum's lens marked against the whole body (TowerPendulumDanger); against r13-s34, same seed: 25 % clean, 61 pit falls, 30 right after a way_hit; copy "Falls: the faller's last way line" and "Why bots stood still" whole
 - r14-s36 | sweep | --keys Mid_2-2_RoyalClockTower --seed 29000 | round 14 clock tower, a second seed; copy the same sections whole
 - r14-mr22 | match | --batches 2 --seed 49000 | round 14 whole matches (kitchen pans, clock tower pendulum); copy "Why bots stood still", "People layer" and its falls sections whole
+- r15-mr23 | match | --batches 2 --seed 49100 | round 15: shoves and grabs x1.6 (-botSocialScale), two riders a robe pass (-botRobeOne off-switch); knocked down a minute, wardrobe and banquet rescues; copy "Why bots stood still" and "People layer" whole
+- r15-s37 | sweep | --keys Late_3-4_RoyalWardrobe --seed 28000 | round 15 wardrobe, two riders a robe pass (against r13-s31: 58 % clean, 92 % through); copy "Why bots stood still" whole
+- r15-s38 | sweep | --keys Late_3-4_RoyalWardrobe --seed 28000 --extra=-botRobeOne | the same with one rider a pass, for the A/B; copy "Why bots stood still" whole
