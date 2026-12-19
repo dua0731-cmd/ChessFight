@@ -80,6 +80,7 @@ namespace ChessFight.BotPlay
         // in so the pawn faces the face, as one comes)
         const float RobeWait = 7.25f, RobeReach = 6.75f;
         int robeK = -1;
+        Vector3 robeSpotAt;
         bool robeOn, robeTop, robeTried;
         Leap robeLeap;
 
@@ -95,7 +96,8 @@ namespace ChessFight.BotPlay
             int claims = 0;
             foreach (var kv in robeClaims) if (kv.Value != null && kv.Value != this && kv.Key / 64 == section && (kv.Key % 64) / 16 == rail) claims++;
             world.Line("way_robe")?.S("bot", name).I("sec", section).I("rail", rail).S("what", robeK < 0 ? "wait_none" : "wait_pick")
-                 .F("in_s", robeK >= 0 ? (float)(robePass - now) : -1f, "0.#").I("claims", claims).I("misses", robeMisses).End();
+                 .F("in_s", robeK >= 0 ? (float)(robePass - now) : -1f, "0.#").I("claims", claims).I("misses", robeMisses)
+                 .F("sta", stamina, "0.##").F("d", Flat(feet - robeSpotAt).magnitude, "0.#").End();
         }
 
         bool Robe(ref PawnInput input, RagdollPawn pawn, double T, WayMap.Hand x)
@@ -222,6 +224,7 @@ namespace ChessFight.BotPlay
             spot.y = l.Take.y;
             double at = R.Wrap(rr.Sense * Mathf.Atan2(sx, Mathf.Sqrt(RobeWait * RobeWait - sx * sx)) * Mathf.Rad2Deg, 360);
             float toSpot = Flat(spot - feet).magnitude;
+            robeSpotAt = spot;
             if (robeK >= 0 && now > robePass + RobePast / rate + .1)
             {
                 // (gone by - in time, not in angle: a pass picked turns ahead goes by the spot unwanted first)

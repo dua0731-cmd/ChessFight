@@ -39,6 +39,15 @@ def desc(e):
     return k
 
 
+# (for the example lines only: a few numbers that tell a wait apart - in how many s its pick comes, the claims, its breath)
+EXTRA = ('in_s', 'claims', 'sta', 'misses', 'd', 'up')
+
+
+def extra(e):
+    xs = ['%s %s' % (f, e[f]) for f in EXTRA if isinstance(e.get(f), (int, float)) and not isinstance(e.get(f), bool)]
+    return ' (' + ', '.join(xs) + ')' if xs else ''
+
+
 class Spot:
     def __init__(self):
         self.why = collections.Counter()
@@ -66,7 +75,7 @@ def read(path, spots):
             stuck_at.clear()
             continue
         if bot is not None and k.startswith(KEEP):
-            recent[bot].append((t, desc(e)))
+            recent[bot].append((t, desc(e), extra(e)))
         if k == 'stuck':
             stuck_at[bot] = e
         elif k == 'rescue':
@@ -82,7 +91,7 @@ def read(path, spots):
                     s.along.append('%.0f/%.0f' % (st['along'], st['route_m']))
             seen = set()
             lastway = None
-            for (tt, d) in recent.get(bot, ()):
+            for (tt, d, _x) in recent.get(bot, ()):
                 if t - tt <= LOOK_BACK:
                     seen.add(d)
                     if d.startswith('way_'):
@@ -90,7 +99,7 @@ def read(path, spots):
             for d in seen:
                 s.before[d] += 1
             if s.example is None:
-                s.example = ['-%.0f %s' % (t - tt, d) for (tt, d) in list(recent.get(bot, ()))[-10:] if t - tt <= 60.0]
+                s.example = ['-%.0f %s%s' % (t - tt, d, x) for (tt, d, x) in list(recent.get(bot, ()))[-10:] if t - tt <= 60.0]
             s.last[lastway or 'none'] += 1
             recent.pop(bot, None)
 

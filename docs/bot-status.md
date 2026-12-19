@@ -660,3 +660,13 @@ The first two queued batches check this round.
 - 2026-12-20 06:10 KST (cloud) - Sword Fight types: the last push - behind on the score with under 30 s left (the HUD's clock
   and score), or in sudden death, every type stops holding back and goes in, cutting sooner (SwordBrain.LastPush; bot_summary
   push_s). In sw15 / sw16 (not run yet).
+
+- 2026-12-20 06:20 KST (cloud) - r20-mr24 (-botMind, 12 matches, seed 49200; 29 min wall - the PC is fast again), measured:
+  11 to the crown, 1 timeout; rescues 56 (wardrobe 27: robe wait_pick at (2, 31, 482) 7, fall loops 16; garden 10, banquet
+  8, grand stair 7, observatory 4) against r15-mr23's 35 on seed 49100 - not yet a fair A/B (another seed deals other
+  sections and robes): r20-mr25 queued, the same seed without -botMind. All seven types are apart in the numbers: shoves a min
+  troll .99, goof .91, hothead .62, follower .54, newcomer .32, winner .31, safe .16; hunts troll .51 (others .01 - .11);
+  flights safe 1.12, newcomer 1.10, troll .28, winner .35; intents follower follow 58 %, goof fool 60 %, troll mess 100 %,
+  winner race 93 %, safe careful 92 %. Still without a reason 1.8 - 4.3 s a min (winner 4.3). Paybacks 2 in 12 matches (from
+  falls; the knock-down trigger came after this build). The way_robe wait line now carries sta (breath) and d (from its
+  spot); why_stuck's example lines show in_s, claims, sta, d.
