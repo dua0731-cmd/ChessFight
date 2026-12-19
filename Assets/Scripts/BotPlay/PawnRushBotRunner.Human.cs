@@ -32,7 +32,8 @@ namespace ChessFight.BotPlay
             public int Steps, Looks, Hops, Flees;
             // JY's measures of a mechanical walk (open floor, moving): metres walked, degrees turned, pace spread, seconds near a foe
             public float PathM, TurnDeg, SpdN, SpdSum, SpdSq, NearS;
-            public Vector3 LastHead;
+            public Vector3 LastHead, Mark;
+            public bool HaveMark;
             public System.Random R;
         }
 
@@ -183,8 +184,8 @@ namespace ChessFight.BotPlay
         {
             if (b.IsSeat || b.Smart == null || b.Pawn == null || !touches.TryGetValue(b, out var t)) return;
             var wp = b.Smart.WayPilotOf;
-            if (wp == null || wp.RopeQueued || wp.HandQueued || wp.OnDeck != null || MiniGameAt(b.Section)) return;
-            if (b.Pawn.State != PawnState.Active || !b.Pawn.Grounded) return;
+            if (wp == null || wp.RopeQueued || wp.HandQueued || wp.OnDeck != null || MiniGameAt(b.Section)
+                || b.Pawn.State != PawnState.Active || !b.Pawn.Grounded) { t.HaveMark = false; return; }
             if (new Vector3(input.move.x, 0f, input.move.z).magnitude < .05f && !input.jump && b.Pawn.Hips.linearVelocity.magnitude < .3f) t.StillS += dt;
             // the walk's shape, on open floor only (no deck, leap, rope or run-up: those are meant to be exact)
             Vector3 v = b.Pawn.Hips.linearVelocity;
@@ -192,15 +193,26 @@ namespace ChessFight.BotPlay
             float sp = v.magnitude;
             if (!wp.Busy && sp > .8f)
             {
-                Vector3 head = v / sp;
-                if (t.LastHead.sqrMagnitude > .5f) t.TurnDeg += Mathf.Min(Vector3.Angle(t.LastHead, head), 30f);
-                t.LastHead = head;
-                t.PathM += sp * dt;
+                // the turn is read off half-metre chords of the feet's track, not the hips' velocity (it shakes with each step:
+                // r16-s44 read 900 degrees for every 10 m)
+                var at = b.Pawn.Hips.position;
+                at.y = 0f;
+                if (!t.HaveMark) { t.Mark = at; t.HaveMark = true; t.LastHead = Vector3.zero; }
+                Vector3 chord = at - t.Mark;
+                float cl = chord.magnitude;
+                if (cl >= .5f)
+                {
+                    Vector3 head = chord / cl;
+                    if (t.LastHead.sqrMagnitude > .5f) t.TurnDeg += Vector3.Angle(t.LastHead, head);
+                    t.LastHead = head;
+                    t.PathM += cl;
+                    t.Mark = at;
+                }
                 t.SpdN += dt;
                 t.SpdSum += sp * dt;
                 t.SpdSq += sp * sp * dt;
             }
-            else t.LastHead = Vector3.zero;
+            else t.HaveMark = false;
             // time near a foe (within 2.5 m, both up): where malice and flight happen
             var me = b.Pawn.Hips.position;
             foreach (var o in bots)
