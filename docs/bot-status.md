@@ -7,6 +7,37 @@ JY's PC. Nothing is **verified**: in this project "verified" means JY saw it wor
 
 JY wants both of these within about a day:
 
+**JY played with the bots (12-20 ~02:30), now the TOP priority.** JY, in their words: "애들 움직임이 너무 기계적이고,
+멈칫하고, 사람처럼 악의적으로 상대를 괴롭히려 하거나 도망치려 하는 그런 모습이 안 보여. 수치만 비교하는 게 다가 아니야."
+(The moves are too mechanical. They hesitate. No sign of people's malicious harassment or of running away. Comparing
+numbers is not all.) JY said the same on 12-18, so this is the second time. Clearing rooms and rescue counts alone do
+not make the bots pass. Make them *look* like people:
+
+- **No hesitating.** People rarely stand dead still mid-course. Cut the stops of the look, wait and queue states
+  (`FirstLook`, `Wait`, queue holds) to what a person would do. People keep moving while they wait: small steps,
+  hopping, turning, edging forward, jumping in place. A bot that stops looks broken.
+- **Not mechanical.**
+  - Vary speed and line, curve the paths and wobble the turns.
+  - No perfect straight lines from node to node, and no snap turns. Over-steer and correct. Sprint in bursts.
+  - Overshoot a little, and look around (the camera and facing turn before the body does).
+- **Malice, aimed at someone.**
+  - Pick a victim, for example the leader, someone who just grabbed me, or a weak player nearby, and go after them on
+    purpose.
+  - Follow them, grab them at ledges and gaps, shove them off, and body-block narrow paths and ropes.
+  - Wait at a choke point to ambush. Take revenge on whoever knocked me down. Hover over a fallen player.
+  - Troublemakers do this a lot; careful bots do it a little.
+- **Running away.** When a harasser comes close, dodge, sprint off, change lane, keep away from edges near them, and
+  dive past them. In Sword Fight, back off when hurt or outnumbered, kite, and come back.
+- **Checking it.** Numbers are not enough, so add measures of look:
+  - Seconds standing still a minute while not in a mini-game or a real queue.
+  - Path curvature and the spread of speed.
+  - Time spent near one chosen victim, chases started, ambushes, and flights from a chaser.
+  - Compare these with people's recorded runs, as aggregates only (never names). The R1116 [PRLOG] recordings are
+    20 Hz traces of real test matches.
+  - JY's own look in a real match decides in the end. The PC can open a match for JY at any time:
+    `C:/cf-gfx/botplay/build_way1/PLAY_with_bots.bat`, and `PLAY_sword_with_bots.bat` (-botSeat W1 in
+    SwordBotRunner, 658a6cd8).
+
 1. **Pawn Rush bots roughly finished:**
    - Keep going on the open problems in section 5: the three rescue rooms first, then dives and knock-downs.
 2. **Next: Sword Fight bots** (new). Make bots that play Sword Fight like people, in the same way as the Pawn Rush
