@@ -38,15 +38,20 @@ namespace ChessFight.BotPlay
             if (NoBack || map == null) return false;
             backNear.Clear();
             float far2 = BackFar * BackFar;
+            // (for the log when none fits: the nearest node that leads on at any height, and how far)
+            int near = -1;
+            float nearQ = float.MaxValue;
             for (int n = 0; n < map.N; n++)
             {
                 if (map.Shut[n] || map.V[n] >= WayMap.Reached) continue;
                 var p = map.P[n];
+                float nq = (p - feet).sqrMagnitude;
+                if (nq < nearQ) { nearQ = nq; near = n; }
                 if (p.y - feet.y > BackUp || feet.y - p.y > 4f) continue;
                 float ex = p.x - feet.x, ez = p.z - feet.z;
                 if (ex * ex + ez * ez <= far2) backNear.Add(n);
             }
-            if (backNear.Count == 0) return false;
+            if (backNear.Count == 0) { BackNone(near, "none_near"); return false; }
             backNear.Sort((a, b) => Flat(map.P[a] - feet).sqrMagnitude.CompareTo(Flat(map.P[b] - feet).sqrMagnitude));
             int tries = 0;
             foreach (int n in backNear)
@@ -67,7 +72,19 @@ namespace ChessFight.BotPlay
                 world.Line("way_back")?.S("bot", name).I("sec", section).V("pos", feet).V("to", to).F("d", d, "0.#").F("up", to.y - feet.y, "0.##").End();
                 return true;
             }
+            BackNone(near, "no_floor");
             return false;
+        }
+
+        double backNoneAt;
+
+        void BackNone(int near, string why)
+        {
+            if (now < backNoneAt) return;
+            backNoneAt = now + 10.0;
+            var to = near >= 0 ? map.P[near] : feet;
+            world.Line("way_back_none")?.S("bot", name).I("sec", section).S("why", why).V("pos", feet).V("near", to)
+                .F("d", Flat(to - feet).magnitude, "0.#").F("up", to.y - feet.y, "0.##").End();
         }
     }
 }

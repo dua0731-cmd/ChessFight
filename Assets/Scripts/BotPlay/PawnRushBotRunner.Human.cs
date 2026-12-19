@@ -204,6 +204,7 @@ namespace ChessFight.BotPlay
                 // where: waiting on the plan's time, or by an edge, else on open floor
                 if (wp.WaitsOnPlan) t.StillWait += dt;
                 else if (wp.EdgeHere < EdgeSafe) t.StillEdge += dt;
+                MindStill(b, dt, wp.WaitsOnPlan || wp.EdgeHere < EdgeSafe);
             }
             // the walk's shape, on open floor only (no deck, leap, rope or run-up: those are meant to be exact)
             Vector3 v = b.Pawn.Hips.linearVelocity;

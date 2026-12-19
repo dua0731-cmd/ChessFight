@@ -674,6 +674,7 @@ namespace ChessFight.BotPlay
                 if (!b.IsSeat) VaultScalesStep(b, clock, ref input);   // (the vault's great scales: a jump and a dive a hop)
                 if (!b.IsSeat) MiniGameStep(b, clock, ref input);   // (the team's mini-game played: A paint, C drawbridge, D capstan)
                 if (RlBody != null && !b.IsSeat) input = RlBody.Body(b.Index, b.Pawn, input, clock, dt);
+                if (!b.IsSeat) MindStep(b, clock, dt, ref input);   // (bots as people, -botMind: .Mind.cs)
                 if (!b.IsSeat) HumanTouch(b, clock, dt, ref input);   // (the look of a person: .Human.cs)
                 if (!b.IsSeat) HumanStill(b, dt, input);
                 if (b.IsSeat || Recording) NoteInput(b, input);
@@ -1162,10 +1163,12 @@ namespace ChessFight.BotPlay
             bool here = section != null;
             // (put down by another bot in the 6 s before: its name's team and the act - for the report's "falls after a shove")
             string by = null;
+            Bot byFoe = null;
             if (b.Smart != null)
                 foreach (var o in bots)
                     if (o != b && o.Smart != null && o.Smart.LandedOn == b.Smart && o.Smart.LandedAt >= 0 && o.Smart.Now - o.Smart.LandedAt < 6.0)
-                    { by = o.Team == b.Team ? "mate" : "foe"; break; }
+                    { by = o.Team == b.Team ? "mate" : "foe"; if (o.Team != b.Team) byFoe = o; break; }
+            MindFall(b, byFoe, RaceClock);
             log?.Line("fall", RaceClock).S("bot", b.Name).I("team", b.Team).S("cause", cause).I("idx", b.Section).S("by", by ?? "none")
                 .S("section", here ? section.DisplayName : b.PlaceSection).S("beat", here ? beat : b.PlaceBeat)
                 .S("place", here ? "here" : b.PlaceSection != null ? "last_stood" : "unknown").V("pos", at)
@@ -1581,6 +1584,7 @@ namespace ChessFight.BotPlay
                 if (config.EyesDump.Length > 0 && EyesDumpSection >= 0) world.Eyes.DumpWatched(config.EyesDump, EyesDumpSection, seed.ToString());
                 foreach (var b in bots) if (b.Smart != null && !b.IsSeat) b.Smart.EyesSummary(log.Line("eyes_summary", clock));
             }
+            MindSummary(clock);
             HumanSummary(clock);
             log.Line("match_end", clock).S("reason", reason).I("winner", winner).F("clock", clock, "0.#")
                .F("sim_s", sim, "0.#").F("wall_s", (float)wallSeconds, "0.#").F("sim_per_wall", SimPerWall(), "0.00")

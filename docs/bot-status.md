@@ -600,3 +600,18 @@ The first two queued batches check this round.
   100 % through, 9 rescues (robe wait_pick 2, a scuffle on the start climbs at (-4, 28, 396) 4 - hits and revenge rolls) against
   one rider (r15-s47, -botRobeOne) 58 % clean, 92 % through, 4 rescues (wait_pick 1, falls at the ironing board 2). No clear
   gain from two riders; kept (through 100 %), to be read again in the next whole-match batch.
+
+- 2026-12-20 05:45 KST (cloud) - Round 20, bots as people (JY's correction, "the forest"): design in `docs/play-types.md`
+  (seven Pawn Rush play types with a Korean list for JY: 승부사 winner, 훼방꾼 troll, 안전주의자 safe, 뉴비 newcomer,
+  장난꾸러기 goof, 다혈질 hothead, 따라쟁이 follower; Sword Fight types listed for the next step). Code
+  `PawnRushBotRunner.Mind.cs` behind `-botMind`: a type a bot from its persona and the seed, a mood (frustration from falls,
+  more when a foe did it, fading over a minute; confidence from clean sections), one intent at a time picked again on
+  events (fell, put down, new section, took the lead, fell last, time): race, catch_up, keep_lead, payback (hunts the foe
+  that put it down: SmartBot.MindVictim), mess, careful, watch (a newcomer stops on open floor to size up the next hard part,
+  looking at it), follow (eyes on and pace of the bot ahead), fool, play_around (frustrated and last). It sets the pace and
+  sprint on open floor, the gaze (aim up to 60 degrees off the walk toward what it wants) and the social odds
+  (SmartBot.MindSocial); never a bot busy with a jump, deck or rope. Logs mind_type, mind, mind_summary; people_gates adds
+  "Play types" (intents, still with and without a reason, falls, flights, near a foe, shoves, hunts, paybacks by type).
+  Measures cannot judge it alone: JY's eyes decide (PLAY_with_bots.bat with -botMind). Queued r20-s52 and r20-mr24.
+  Also: WayPilot.Back logs way_back_none (why: none_near / no_floor) - r18-s48 shows the banquet spot (12, 9, 304) never
+  found a way back.

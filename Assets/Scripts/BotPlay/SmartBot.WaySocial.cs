@@ -181,6 +181,15 @@ namespace ChessFight.BotPlay
             // (v2: a payback it means to make comes first, rested or not)
             if (!queue && !WayFightV1 && WsPayback()) return;
             if (T < wsCool) { wsGateCool++; return; }
+            if (!queue && MindVictim != null && T < MindVictimUntil && WsFair(MindVictim, true) && WsDist(MindVictim) < 10f && wsBudget > 1.5f
+                && rng.NextDouble() < .5)
+            {
+                var v = MindVictim;
+                MindVictim = null;
+                WsStart(v, "payback", 7f);
+                wsPaybacks++;
+                return;
+            }
             if (!queue && !WayFightV1 && (WsRescue(me) || WsGrudgeHunt())) return;
             // revenge: whoever knocked it down in the last 10 s, within 8 m (v1)
             if (!queue && WayFightV1 && wsHurtBy != null && T - wsHurtAt < 10.0)
@@ -221,7 +230,7 @@ namespace ChessFight.BotPlay
             bool ledge = !WayHarassV1 && best.wayPilot != null && best.wayPilot.EdgeHere < 1.5f && wayPilot.EdgeHere >= 1.2f;
             if (queue) chance *= .5 + P.Aggression;
             if (ledge) chance *= 1 + 2 * P.Aggression;
-            chance = System.Math.Min(.9, chance * SocialScale);
+            chance = System.Math.Min(.9, chance * SocialScale * MindSocial);
             float reach = queue ? 2f : WayHarassV1 ? 2.4f : 2.4f + 2.5f * P.Aggression;
             bool roll = bd < reach && rng.NextDouble() < chance;
             if (bd >= reach) wsGateFar++;
@@ -241,8 +250,8 @@ namespace ChessFight.BotPlay
             // (round 16, JY's play test: "no malice aimed at someone" - a troublemaker hunts too, and every chaser
             // SocialScale times as often, a troublemaker for longer)
             bool trouble = !WayHarassV1 && P.Style == "troublemaker";
-            bool chaser = P.Social == "hunter" || P.Social == "joker" || P.Social == "returner" || trouble;
-            if (chaser && wsBudget > 4f && rng.NextDouble() < P.Aggression * .09 * SocialScale)
+            bool chaser = P.Social == "hunter" || P.Social == "joker" || P.Social == "returner" || trouble || MindSocial >= 2f;
+            if (chaser && wsBudget > 4f && rng.NextDouble() < Mathf.Max(P.Aggression, .3f * (MindSocial - 1f)) * .09 * SocialScale * MindSocial)
             {
                 WsStart(best, "hunt", Mathf.Min(P.ChaseGiveUp, trouble ? 8f : 6f));
                 wsHunts++;
@@ -627,6 +636,12 @@ namespace ChessFight.BotPlay
         // (the garden's Toy: hunters .7, jokers .55, returners .4, answerers .2, racers .07).
         // The last pawn this bot put down, and when (its own clock): the runner's fall line names a fall a social act
         // caused (r13-s30: clock tower rescues came after shoves and throws by the pendulum pit).
+        // The mind's hand (PawnRushBotRunner.Mind.cs, -botMind): the social odds times MindSocial, and a victim it goes for.
+        public float MindSocial = 1f;
+        public SmartBot MindVictim;
+        public double MindVictimUntil;
+        int wsPaybacks;
+
         public SmartBot LandedOn { get; private set; }
         public double LandedAt { get; private set; } = -1;
         public double Now => T;

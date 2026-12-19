@@ -1,0 +1,331 @@
+using System.Collections.Generic;
+using ChessFight.RagdollLab;
+using UnityEngine;
+using PawnState = ChessFight.RagdollLab.PawnState;
+
+namespace ChessFight.BotPlay
+{
+    // Bots as people (JY 12-20 ~05:30, "the forest, not the leaves"; docs/play-types.md). -botMind turns it on.
+    // Each bot is one of seven play types; over the match it has a mood (frustration, confidence) and at every moment one
+    // intent, held for seconds and picked again on events. The intent shows in the body: the pace and sprint on open floor,
+    // where it looks (the aim turned toward what it wants, up to 60 degrees off its walk), how readily it flees, and the
+    // social layer's odds and victim (SmartBot.MindSocial / MindVictim). The way planner and pilot keep the timing of every
+    // jump, deck and rope: nothing here touches a bot that is busy with one (WayPilot.Busy), except where it looks while it
+    // waits on the plan (then at what it waits for). Logged: mind_type once, mind on every change, mind_summary at the end.
+    public sealed partial class PawnRushBotRunner
+    {
+        static readonly bool MindOn = System.Array.IndexOf(BotPlayConfig.Args, "-botMind") >= 0;
+
+        // A play type: who it is. SkillWish is for later (skills are not in yet, JY): what it would pick.
+        sealed class MindType
+        {
+            public string Id, Ko, SkillWish;
+            public float Pace, Sprint, Social, Flee, Payback, Watch, Gaze;
+        }
+
+        static readonly MindType[] MindTypes =
+        {
+            new MindType { Id = "winner", Ko = "승부사", SkillWish = "speed", Pace = 1f, Sprint = .9f, Social = .4f, Flee = .25f, Payback = .35f, Watch = 0f, Gaze = .5f },
+            new MindType { Id = "troll", Ko = "훼방꾼", SkillWish = "disrupt", Pace = .9f, Sprint = .5f, Social = 2.6f, Flee = .1f, Payback = .5f, Watch = 0f, Gaze = .9f },
+            new MindType { Id = "safe", Ko = "안전주의자", SkillWish = "defend", Pace = .82f, Sprint = .2f, Social = .3f, Flee = .7f, Payback = .1f, Watch = .5f, Gaze = .4f },
+            new MindType { Id = "newcomer", Ko = "뉴비", SkillWish = "none", Pace = .8f, Sprint = .3f, Social = .5f, Flee = .6f, Payback = .15f, Watch = 1f, Gaze = .7f },
+            new MindType { Id = "goof", Ko = "장난꾸러기", SkillWish = "fun", Pace = .88f, Sprint = .4f, Social = 1.3f, Flee = .35f, Payback = .3f, Watch = .2f, Gaze = 1f },
+            new MindType { Id = "hothead", Ko = "다혈질", SkillWish = "attack", Pace = .95f, Sprint = .6f, Social = .7f, Flee = .3f, Payback = 1f, Watch = 0f, Gaze = .6f },
+            new MindType { Id = "follower", Ko = "따라쟁이", SkillWish = "team", Pace = .9f, Sprint = .5f, Social = .8f, Flee = .45f, Payback = .25f, Watch = .3f, Gaze = .8f },
+        };
+
+        sealed class Mind
+        {
+            public MindType Type;
+            public string Intent = "", Why = "";
+            public double Until;
+            public float Frus, Conf;
+            public Bot Victim, Leader;
+            public int Rank, Of, LastSection = -1, Falls, SectionFalls, Changes, WatchLeft;
+            public bool WasFirst, WasLast;
+            public float WatchFor, StillWhy, StillNoWhy, LiveS;
+            public readonly Dictionary<string, float> Secs = new Dictionary<string, float>();
+            public readonly Dictionary<string, int> Whys = new Dictionary<string, int>();
+            public System.Random R;
+        }
+
+        readonly Dictionary<Bot, Mind> minds = new Dictionary<Bot, Mind>();
+
+        Mind MindOf(Bot b)
+        {
+            if (minds.TryGetValue(b, out var m)) return m;
+            var r = new System.Random(seed * 977 + b.Index * 4099 + 17);
+            string style = b.Smart != null ? b.Smart.P.Style : null, skill = b.Smart != null ? b.Smart.P.Skill : null;
+            // the persona leans the pick; the seed mixes the lobby
+            string[] pool = style == "careful" ? new[] { "safe", "safe", "follower", "newcomer", "goof" }
+                          : style == "rusher" ? new[] { "winner", "winner", "hothead", "follower", "goof" }
+                          : style == "troublemaker" ? new[] { "troll", "troll", "goof", "hothead", "winner" }
+                          : new[] { "winner", "safe", "troll", "goof", "hothead", "follower", "newcomer" };
+            string id = skill == "novice" && r.NextDouble() < .5 ? "newcomer" : pool[r.Next(pool.Length)];
+            MindType t = MindTypes[0];
+            foreach (var x in MindTypes) if (x.Id == id) t = x;
+            m = new Mind { Type = t, R = r, WatchLeft = 2 };
+            minds[b] = m;
+            log?.Line("mind_type", RaceClock).S("bot", b.Name).S("type", t.Id).S("skill", skill ?? "?").S("style", style ?? "?").End();
+            return m;
+        }
+
+        // The race order: furthest section, then furthest along it. Rank 1 is first.
+        void MindRank(Bot b, Mind m)
+        {
+            float mine = b.MaxSection * 10000f + b.Along;
+            int rank = 1, of = 0;
+            foreach (var o in bots)
+            {
+                if (o.Pawn == null) continue;
+                of++;
+                if (o != b && o.MaxSection * 10000f + o.Along > mine) rank++;
+            }
+            m.Rank = rank;
+            m.Of = of;
+        }
+
+        void MindSet(Bot b, Mind m, string intent, string why, float secs, double clock)
+        {
+            m.Until = clock + secs;
+            if (intent == m.Intent) return;
+            m.Intent = intent;
+            m.Why = why;
+            m.Changes++;
+            m.Whys.TryGetValue(why, out int n);
+            m.Whys[why] = n + 1;
+            log?.Line("mind", (float)clock).S("bot", b.Name).S("type", m.Type.Id).S("intent", intent).S("why", why)
+                .F("frus", m.Frus, "0.##").F("conf", m.Conf, "0.##").I("rank", m.Rank).I("of", m.Of)
+                .S("on", m.Victim != null && intent == "payback" ? m.Victim.Name : m.Leader != null && intent == "follow" ? m.Leader.Name : "").End();
+        }
+
+        // An intent for now, from the type, the mood and the place.
+        void MindPick(Bot b, Mind m, string why, double clock)
+        {
+            var t = m.Type;
+            bool last = m.Of >= 3 && m.Rank == m.Of, first = m.Rank == 1 && m.Of >= 2;
+            if (m.Victim != null && m.Victim.Pawn != null && m.Intent == "payback" && clock < m.Until) return;
+            if (m.Frus > .8f && last && t.Id != "safe" && m.R.NextDouble() < .6) { MindSet(b, m, "play_around", why, 15f + 10f * (float)m.R.NextDouble(), clock); return; }
+            switch (t.Id)
+            {
+                case "troll": MindSet(b, m, "mess", why, 12f, clock); return;
+                case "goof": MindSet(b, m, m.R.NextDouble() < .6 ? "fool" : "race", why, 8f + 6f * (float)m.R.NextDouble(), clock); return;
+                case "safe": MindSet(b, m, first ? "keep_lead" : "careful", why, 12f, clock); return;
+                case "newcomer": MindSet(b, m, m.Conf > .5f ? "race" : "careful", why, 10f, clock); return;
+                case "follower":
+                    m.Leader = MindLeader(b);
+                    if (m.Leader != null) { MindSet(b, m, "follow", why, 10f + 6f * (float)m.R.NextDouble(), clock); return; }
+                    break;
+            }
+            if (last && m.Frus < .8f) { MindSet(b, m, "catch_up", why, 10f, clock); return; }
+            if (first) { MindSet(b, m, t.Id == "winner" && m.Conf < .6f ? "race" : "keep_lead", why, 10f, clock); return; }
+            MindSet(b, m, "race", why, 10f, clock);
+        }
+
+        // Whom a follower sticks with: the nearest bot ahead of it within 12 m, its own team first.
+        Bot MindLeader(Bot b)
+        {
+            Bot best = null;
+            float bd = float.MaxValue, mine = b.MaxSection * 10000f + b.Along;
+            foreach (var o in bots)
+            {
+                if (o == b || o.Pawn == null || o.Pawn.Hips == null || b.Pawn == null || b.Pawn.Hips == null) continue;
+                if (o.MaxSection * 10000f + o.Along <= mine) continue;
+                float d = (o.Pawn.Hips.position - b.Pawn.Hips.position).magnitude + (o.Team == b.Team ? 0f : 4f);
+                if (d < 12f && d < bd) { bd = d; best = o; }
+            }
+            return best;
+        }
+
+        // A fall (MindFall from the runner's fall line): frustration, and a payback if a foe did it.
+        void MindFall(Bot b, Bot byFoe, double clock)
+        {
+            if (!MindOn || b.IsSeat || b.Smart == null) return;
+            var m = MindOf(b);
+            m.Falls++;
+            m.SectionFalls++;
+            m.Frus = Mathf.Min(1f, m.Frus + (byFoe != null ? .35f : .22f) * (m.Type.Id == "goof" || m.Type.Id == "troll" ? .4f : 1f));
+            m.Conf = Mathf.Max(0f, m.Conf - .2f);
+            if (byFoe != null && byFoe.Smart != null && m.R.NextDouble() < m.Type.Payback * (.5f + m.Frus))
+            {
+                m.Victim = byFoe;
+                MindSet(b, m, "payback", "put_down", 12f + 6f * (float)m.R.NextDouble(), clock);
+                return;
+            }
+            MindPick(b, m, "fell", clock);
+        }
+
+        // Each frame, before the human touch: the mind's events, then its hand on the input.
+        void MindStep(Bot b, float clock, float dt, ref PawnInput input)
+        {
+            if (!MindOn || b.IsSeat || b.Smart == null || b.Pawn == null || b.Pawn.Hips == null) return;
+            var m = MindOf(b);
+            var wp = b.Smart.WayPilotOf;
+            m.Frus = Mathf.Max(0f, m.Frus - dt / 70f);
+            MindRank(b, m);
+            bool first = m.Rank == 1 && m.Of >= 2, last = m.Of >= 3 && m.Rank == m.Of;
+            // events
+            if (b.Section != m.LastSection)
+            {
+                if (m.LastSection >= 0 && m.SectionFalls == 0) m.Conf = Mathf.Min(1f, m.Conf + .15f);
+                m.LastSection = b.Section;
+                m.SectionFalls = 0;
+                m.WatchLeft = m.Type.Watch >= 1f ? 2 : m.Type.Watch > 0f ? 1 : 0;
+                MindPick(b, m, "new_section", clock);
+            }
+            else if (first && !m.WasFirst) MindPick(b, m, "took_lead", clock);
+            else if (last && !m.WasLast) MindPick(b, m, "fell_last", clock);
+            else if (clock >= m.Until) MindPick(b, m, "time", clock);
+            else if (m.Intent == "follow" && (m.Leader == null || m.Leader.Pawn == null)) MindPick(b, m, "lost_leader", clock);
+            m.WasFirst = first;
+            m.WasLast = last;
+            if (!string.IsNullOrEmpty(m.Intent))
+            {
+                m.Secs.TryGetValue(m.Intent, out float s);
+                m.Secs[m.Intent] = s + dt;
+            }
+            if (b.Pawn.State == PawnState.Active) m.LiveS += dt;
+
+            // the social layer: odds and a victim
+            var smart = b.Smart;
+            float social = m.Type.Social * (1f + m.Frus * .8f);
+            if (m.Intent == "mess" || m.Intent == "play_around") social *= 1.6f;
+            if (m.Intent == "careful" || m.Intent == "keep_lead" || m.Intent == "watch") social *= .5f;
+            smart.MindSocial = social;
+            if (m.Intent == "payback" && m.Victim != null) { smart.MindVictim = m.Victim.Smart; smart.MindVictimUntil = smart.Now + 1.0; }
+            else smart.MindVictim = null;
+            if (wp == null) return;
+
+            // where it looks and how it goes
+            var hips = b.Pawn.Hips.position;
+            Vector3 move = new Vector3(input.move.x, 0f, input.move.z);
+            Bot look = null;
+            switch (m.Intent)
+            {
+                case "payback": look = m.Victim; break;
+                case "follow": look = m.Leader; break;
+                case "mess": case "play_around": look = MindNearestFoe(b, 8f); break;
+                case "race": case "catch_up": look = m.R.NextDouble() < .002 ? null : MindAheadOf(b); break;
+                case "careful": look = MindNearestFoe(b, 4f); break;
+            }
+            Vector3 gaze = Vector3.zero;
+            if (look != null && look.Pawn != null && look.Pawn.Hips != null) { gaze = look.Pawn.Hips.position - hips; gaze.y = 0f; }
+            bool open = b.Pawn.State == PawnState.Active && b.Pawn.Grounded && !wp.Busy && wp.EdgeHere >= 1.3f && wp.EdgeHere < 50f && !input.grab && !input.shove;
+            // waiting on the plan: the newcomer and the safe player look at what they wait for, the rest at people
+            if (wp.WaitsOnPlan && move.magnitude < .05f)
+            {
+                // (the pilot already faces what it waits for: a watcher keeps that; the others watch people)
+                if (m.Type.Watch <= 0f && gaze.sqrMagnitude > .25f) input.aim = gaze.normalized;
+                m.StillWhy += dt;
+                return;
+            }
+            // sizing up: a newcomer (twice a section) or a safe player (once) stops on open floor a moment before the way's
+            // next hard part, looking at it
+            if (open && m.WatchLeft > 0 && move.magnitude > .5f && !wp.Ahead(out _) && m.WatchFor <= 0f && m.R.NextDouble() < dt * 2.0)
+            {
+                m.WatchLeft--;
+                m.WatchFor = 1f + 1.5f * (float)m.R.NextDouble();
+                MindSet(b, m, "watch", "next_part", m.WatchFor + .2f, clock);
+            }
+            if (m.WatchFor > 0f)
+            {
+                m.WatchFor -= dt;
+                if (open)
+                {
+                    input.aim = move.sqrMagnitude > .01f ? move.normalized : input.aim;
+                    input.move = Vector3.zero;
+                    input.sprint = false;
+                    m.StillWhy += dt;
+                    if (m.WatchFor <= 0f) MindPick(b, m, "seen", clock);
+                    return;
+                }
+            }
+            if (!open || move.magnitude < .3f) return;
+            float pace = m.Type.Pace;
+            bool sprint = input.sprint;
+            switch (m.Intent)
+            {
+                case "catch_up": pace = 1f; sprint = true; break;
+                case "race": pace = Mathf.Max(pace, .95f); sprint = m.R.NextDouble() < m.Type.Sprint ? true : sprint; break;
+                case "keep_lead": pace = .9f; sprint = false; break;
+                case "careful": pace = Mathf.Min(pace, .85f); sprint = false; break;
+                case "fool": pace = m.Type.Pace * (.75f + .25f * Mathf.Sin(clock * 1.3f + b.Index)); break;
+                case "follow":
+                    if (m.Leader != null && m.Leader.Pawn != null && m.Leader.Pawn.Hips != null)
+                    {
+                        float d = (m.Leader.Pawn.Hips.position - hips).magnitude;
+                        pace = d > 5f ? 1f : d < 2f ? .7f : .9f;
+                        sprint = d > 6f;
+                    }
+                    break;
+                case "payback": pace = 1f; sprint = true; break;
+            }
+            // frustration hurries
+            if (m.Frus > .5f) { pace = Mathf.Min(1f, pace + .1f); sprint = sprint || m.R.NextDouble() < m.Frus * .02; }
+            input.move = new Vector3(input.move.x * pace, input.move.y, input.move.z * pace);
+            input.sprint = sprint;
+            if (gaze.sqrMagnitude > .25f && m.R.NextDouble() < m.Type.Gaze)
+            {
+                // the eyes on what it wants, never more than 60 degrees off the walk
+                var g = gaze.normalized;
+                var w = move.normalized;
+                float ang = Vector3.SignedAngle(w, g, Vector3.up);
+                input.aim = Quaternion.AngleAxis(Mathf.Clamp(ang, -60f, 60f), Vector3.up) * w;
+            }
+        }
+
+        Bot MindNearestFoe(Bot b, float within)
+        {
+            Bot best = null;
+            float bd = within;
+            foreach (var o in bots)
+            {
+                if (o.Team == b.Team || o.Pawn == null || o.Pawn.Hips == null || o.Pawn.State != PawnState.Active) continue;
+                float d = (o.Pawn.Hips.position - b.Pawn.Hips.position).magnitude;
+                if (d < bd) { bd = d; best = o; }
+            }
+            return best;
+        }
+
+        // The nearest bot just ahead in the race, within 10 m (whom a racer has its eye on).
+        Bot MindAheadOf(Bot b)
+        {
+            Bot best = null;
+            float bd = 10f, mine = b.MaxSection * 10000f + b.Along;
+            foreach (var o in bots)
+            {
+                if (o == b || o.Pawn == null || o.Pawn.Hips == null || o.MaxSection * 10000f + o.Along <= mine) continue;
+                float d = (o.Pawn.Hips.position - b.Pawn.Hips.position).magnitude;
+                if (d < bd) { bd = d; best = o; }
+            }
+            return best;
+        }
+
+        // Called from HumanStill when the bot stands dead still out of queues and decks: no reason (not waiting on the plan,
+        // not watching, not by an edge) counts against it.
+        void MindStill(Bot b, float dt, bool why)
+        {
+            if (!MindOn || !minds.TryGetValue(b, out var m)) return;
+            if (why || m.WatchFor > 0f) return;
+            m.StillNoWhy += dt;
+        }
+
+        void MindSummary(float clock)
+        {
+            if (!MindOn) return;
+            foreach (var kv in minds)
+            {
+                var m = kv.Value;
+                var line = log?.Line("mind_summary", clock).S("bot", kv.Key.Name).S("type", m.Type.Id)
+                    .S("skill", kv.Key.Smart != null ? kv.Key.Smart.P.Skill ?? "?" : "?").I("changes", m.Changes).I("falls", m.Falls)
+                    .F("live_s", m.LiveS, "0").F("still_why", m.StillWhy, "0").F("still_nowhy", m.StillNoWhy, "0").F("frus", m.Frus, "0.##")
+                    .F("conf", m.Conf, "0.##").I("rank", m.Rank);
+                if (line == null) continue;
+                foreach (var s in m.Secs) line = line.F("s_" + s.Key, s.Value, "0");
+                foreach (var w in m.Whys) line = line.I("why_" + w.Key, w.Value);
+                line.End();
+            }
+            minds.Clear();
+        }
+    }
+}

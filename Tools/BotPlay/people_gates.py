@@ -32,6 +32,7 @@ FALLS = collections.defaultdict(collections.Counter)   # section -> all / foe / 
 BEFORE = collections.defaultdict(collections.Counter)  # section / beat -> the faller's last way line in the 3 s before
 HUMAN = collections.defaultdict(collections.Counter)   # skill -> the human touch's counts (PawnRushBotRunner.Human.cs)
 STYLE = collections.defaultdict(collections.Counter)   # style -> walk shape, time near a foe, social acts (r17)
+TYPE = collections.defaultdict(collections.Counter)    # play type (-botMind, docs/play-types.md) -> mind_summary + human + acts
 HFIELDS = ('steps', 'looks', 'hops', 'flees', 'still_s', 'live_s', 'path_m', 'turn_deg', 'spd_n', 'spd_sum', 'spd_sq', 'near_s', 'still_wait', 'still_edge')
 
 
@@ -40,19 +41,36 @@ def collect(patterns):
     BEFORE.clear()
     HUMAN.clear()
     STYLE.clear()
+    TYPE.clear()
     by = collections.defaultdict(collections.Counter)
     for pat in patterns:
         for run in sorted(glob.glob(pat)):
             for log in sorted(glob.glob(os.path.join(run, 'i*', 'pr_*.jsonl')) + glob.glob(os.path.join(run, 'i*', 'pr_*.jsonl.gz'))):
                 last = {}
                 acts = collections.defaultdict(collections.Counter)   # bot -> its social acts this match
+                kind = {}                                             # bot -> its play type this match
                 for e in events(log):
                     k = e.get('ev') or ''
                     if k.startswith('way_') and e.get('bot') is not None and isinstance(e.get('t'), (int, float)):
                         last[e['bot']] = (e['t'], k + ('.' + str(e.get('why')) if isinstance(e.get('why'), str) and e.get('why') else ''))
                     if k == 'way_social':
                         acts[e.get('bot')][str(e.get('act'))] += 1
+                    if k == 'mind_type':
+                        kind[e.get('bot')] = e.get('type') or '?'
+                    if k == 'mind_summary':
+                        ty = TYPE[e.get('type') or '?']
+                        ty['bots'] += 1
+                        for f, v in e.items():
+                            if isinstance(v, (int, float)) and f not in ('t', 'rank'):
+                                ty['m_' + f] += v
+                        continue
                     if k == 'human':
+                        if e.get('bot') in kind:
+                            ty = TYPE[kind[e.get('bot')]]
+                            for f in ('flees', 'near_s', 'live_s', 'path_m', 'turn_deg'):
+                                if isinstance(e.get(f), (int, float)):
+                                    ty['h_' + f] += e[f]
+                            ty.update({'a_' + a: n for a, n in acts.get(e.get('bot'), {}).items()})
                         h = HUMAN[e.get('skill') or '?']
                         st = STYLE[e.get('style') or '?']
                         h['bots'] += 1
@@ -65,6 +83,7 @@ def collect(patterns):
                         continue
                     if k == 'match_end':
                         acts.clear()
+                        kind.clear()
                     if k == 'fall':
                         lw = last.get(e.get('bot'))
                         t = e.get('t')
@@ -117,6 +136,37 @@ def human_text():
     return '\n'.join(out)
 
 
+def types_text():
+    if not TYPE:
+        return ''
+    out = ['', '', '### Play types (-botMind, docs/play-types.md; measured)', '',
+           'Per a live minute. Intents: the three it spent most time on. Still without a reason: dead still, not waiting on '
+           'the plan, not by an edge, not watching. Social acts from way_social.', '',
+           '| type | bots | intent changes /min | top intents (share of time) | still no reason s/min | still with a reason s/min | '
+           'falls /min | flights /min | near a foe s/min | shoves | hunts | paybacks | revenge |',
+           '|---|---|---|---|---|---|---|---|---|---|---|---|---|']
+    for ty, c in sorted(TYPE.items()):
+        live = c['m_live_s']
+        if live <= 0:
+            continue
+        m = live / 60.0
+        secs = {k[4:]: v for k, v in c.items() if k.startswith('m_s_')}
+        tot = sum(secs.values()) or 1
+        top = ', '.join('%s %.0f%%' % (k, 100.0 * v / tot) for k, v in sorted(secs.items(), key=lambda kv: -kv[1])[:3])
+        hm = c['h_live_s'] / 60.0 if c['h_live_s'] else m
+        out.append('| %s | %d | %.2f | %s | %.1f | %.1f | %.2f | %.2f | %.1f | %.2f | %.2f | %.2f | %.2f |' % (
+            ty, c['bots'], c['m_changes'] / m, top, c['m_still_nowhy'] / m, c['m_still_why'] / m, c['m_falls'] / m,
+            c['h_flees'] / hm, c['h_near_s'] / hm, c['a_shove'] / hm, c['a_hunt'] / hm, c['a_payback'] / hm, c['a_revenge'] / hm))
+    whys = collections.Counter()
+    for c in TYPE.values():
+        for k, v in c.items():
+            if k.startswith('m_why_'):
+                whys[k[6:]] += v
+    if whys:
+        out += ['', '- why the intents changed: ' + ', '.join('%s %d' % kv for kv in whys.most_common())]
+    return '\n'.join(out)
+
+
 def before_text():
     if not BEFORE:
         return ''
@@ -128,12 +178,12 @@ def before_text():
 
 def falls_text():
     if not FALLS:
-        return before_text() + human_text()
+        return before_text() + human_text() + types_text()
     out = ['', '', '### Falls after another bot put it down (6 s before; measured)', '',
            '| section | falls | after a foe | after a teammate |', '|---|---|---|---|']
     for sec, f in sorted(FALLS.items(), key=lambda kv: -kv[1]['all'])[:10]:
         out.append('| %s | %d | %d | %d |' % (sec, f['all'], f['foe'], f['mate']))
-    return '\n'.join(out) + before_text() + human_text()
+    return '\n'.join(out) + before_text() + human_text() + types_text()
 
 
 def text(by):
