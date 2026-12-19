@@ -27,3 +27,4 @@ section 7.
 - r13-s25 | sweep | --keys Mid_2-5_RoyalKitchen --seed 25000 | round 13 kitchen pans, a second seed; copy the last section "Why bots stood still" whole
 - sw3 | sword | --seed 51000 --instances 6 --matches 2 | Sword Fight round 2 (styles, step-backs, whiffs, 0.2-0.32 s looks), 3 a side; copy sword_report whole, with its player log errors
 - sw4 | sword | --seed 52000 --instances 6 --matches 5 --extra=-botSwordPairs 1 | Sword Fight round 2, one a side over the nine level pairs: win rate by level pair; copy sword_report whole
+- r13-s26 | sweep | --keys Mid_2-5_RoyalKitchen --seed 25000 | kitchen with the pan run's new lines (kitchen_pan_run, kitchen_pan_drop: which bound a bot under way left by); same seed as r13-s25 (33 % clean, 8 rescues); copy the last section "Why bots stood still" whole

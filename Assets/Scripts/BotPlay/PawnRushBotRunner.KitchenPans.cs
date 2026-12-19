@@ -32,6 +32,7 @@ namespace ChessFight.BotPlay
         }
 
         readonly Dictionary<Bot, PanRun> panRuns = new Dictionary<Bot, PanRun>();
+        int panStarts;
         readonly Dictionary<int, Transform> kitchenBy = new Dictionary<int, Transform>();
         readonly Dictionary<int, object> kitchenSections = new Dictionary<int, object>();
 
@@ -72,9 +73,24 @@ namespace ChessFight.BotPlay
             float top = run != null && !pawn.Grounded ? PanHopTop : .45f;
             bool strip = f.x > KB.RailX1 - .1f && f.x < KB.StripX1 + .1f && f.z > KP.PanZ[0] - 4f && f.z < KP.PanZ[last] + PanReach
                          && f.y > KB.HobY - .5f && f.y < KB.HobY + top;
-            if (!strip) { panRuns.Remove(b); return false; }
+            if (!strip)
+            {
+                // (r13-s25: still wait / go / wait at the pans - which bound a bot under way left by, logged)
+                if (run != null && (run.Go >= 0 || run.Pan >= 0))
+                    log.Line("kitchen_pan_drop", clock).S("bot", b.Name).I("pan", run.Pan >= 0 ? run.Pan : run.Go)
+                       .S("why", f.x <= KB.RailX1 - .1f || f.x >= KB.StripX1 + .1f ? "x" : f.y <= KB.HobY - .5f ? "low" : f.y >= KB.HobY + top ? "high" : "z")
+                       .F("dy", f.y - KB.HobY, "0.##").B("air", !pawn.Grounded).S("state", pawn.State.ToString()).End();
+                panRuns.Remove(b);
+                return false;
+            }
             if (pawn.State != PawnState.Active) return false;
-            if (run == null) panRuns[b] = run = new PanRun();
+            if (run == null)
+            {
+                panRuns[b] = run = new PanRun();
+                // (a new run: count them - a bot that keeps starting runs is losing them)
+                panStarts++;
+                log.Line("kitchen_pan_run", clock).S("bot", b.Name).F("z", f.z, "0.#").F("dy", f.y - KB.HobY, "0.##").End();
+            }
             var north = frame.TransformDirection(Vector3.forward);
             if (!pawn.Grounded)
             {

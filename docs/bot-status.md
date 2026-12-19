@@ -342,3 +342,6 @@ The first two queued batches check this round.
   `PawnRushBotRunner.Boot` (the build's own). **For the PC:** a new bot file can never add its own
   `RuntimeInitializeOnLoadMethod`. `sword_report` now shows the player log's [BotPlay] lines and tail when no match log
   exists. sw3 and sw4 (queued) take this fix.
+- 12-19 ~22:50 KST: round 13 kitchen, measured: r13-s24 (seed 24000) 33 % clean, rescues 8 (r12-s23 same seed: 8 %,
+  12); r13-s25 (seed 25000) 33 %, 8. Bots still wait / go / wait at the pans, mixed with shoves. New lines
+  `kitchen_pan_run` and `kitchen_pan_drop` (which bound a bot under way left by); `r13-s26` repeats s25's seed with them.
