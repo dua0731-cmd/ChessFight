@@ -127,7 +127,11 @@ namespace ChessFight.BotPlay
             game = host.AddComponent<SwordFightGame>();
             game.pawnPrefab = prefab;
             game.tuning = tuning;
-            game.LocalId = NobodyLocal;
+            // -botSeat W1: that fighter is a person (the game's own keys and camera, as the Sword Fight scene has them); the
+            // others are bots. Without it every fighter is a bot.
+            bool seated = config.HasSeat;
+            ulong seatId = seated ? FirstId + (ulong)(config.SeatTeam * 6 + config.SeatSlot) : NobodyLocal;
+            game.LocalId = seatId;
             arena.Add(host);
             host.SetActive(true);   // Awake: the match (SwordFightMatch) on the locked rules
             yield return null;      // Start: its own offline line-up, which goes
@@ -138,6 +142,7 @@ namespace ChessFight.BotPlay
             // -botSwordPairs 1: one a side, the two levels taken from the nine pairs by the seed (win rate by level pair)
             bool pairs = ArgNumber("-botSwordPairs") > 0;
             int size = pairs ? 1 : Mathf.Clamp(config.TeamSize, 1, 6);
+            if (seated) size = Mathf.Max(size, config.SeatSlot + 1);
             string path = Path.Combine(Out, $"sw_{seed}_{DateTime.Now:HHmmss}.jsonl");
             log = new BotPlayLog(path);
             log.Line("match_start", 0f).S("mode", "sword").I("seed", seed).I("team_size", size).B("pairs", pairs).S("tag", config.Tag).End();
@@ -149,6 +154,13 @@ namespace ChessFight.BotPlay
                 {
                     ulong id = FirstId + (ulong)(team * 6 + slot);
                     string name = (team == 0 ? "W" : "B") + (slot + 1);
+                    if (id == seatId)
+                    {
+                        game.Add(id, team, slot, false, name);
+                        seen[id] = new Seen { Name = name, Team = team, Skill = "person", Style = "person" };
+                        log.Line("bot_info", 0f).S("bot", name).I("team", team).S("skill", "person").S("style", "person").End();
+                        continue;
+                    }
                     var f = game.Add(id, team, slot, true, name);
                     string skill = pairs ? Levels[team == 0 ? (seed % 9) / 3 : seed % 3] : deck[slot % deck.Length];
                     var persona = SwordPersona.Of(skill, SwordPersona.Styles[random.Next(SwordPersona.Styles.Length)], random);
@@ -200,7 +212,17 @@ namespace ChessFight.BotPlay
             var cam = new GameObject("Main Camera");
             cam.tag = "MainCamera";
             var c = cam.AddComponent<Camera>();
-            c.enabled = false;   // headless: nothing to draw
+            c.enabled = config.HasSeat;   // headless: nothing to draw; with a person: the scene's camera, listener, rig and sun
+            if (config.HasSeat)
+            {
+                c.backgroundColor = new Color(.20f, .28f, .36f);
+                cam.AddComponent<AudioListener>();
+                var rig = cam.AddComponent<LabCamera>(); rig.distance = 3.2f; rig.pitch = 20;
+                var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional;
+                sun.intensity = 1.15f; sun.shadows = LightShadows.Soft; sun.transform.rotation = Quaternion.Euler(48, -30, 0);
+                RenderSettings.ambientLight = new Color(.64f, .68f, .75f);
+                arena.Add(sun.gameObject);
+            }
             cam.transform.position = new Vector3(0f, 14f, -14f);
             cam.transform.rotation = Quaternion.Euler(40f, 0f, 0f);
             arena.Add(cam);
