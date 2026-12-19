@@ -366,3 +366,7 @@ The first two queued batches check this round.
     good ×0.5. `sw6`: 48 duels over the nine pairs.
 - 12-19 ~23:30 KST, r13-s27 (kitchen, seed 25000, measured): **83 % clean, 2 rescues** (r13-s26 same seed: 33 %, 8;
   r12-s22: 0 %). Queued `r13-s28` (seed 24000) and `r13-s29` (every section, seed 26000).
+- 12-19 ~23:40 KST, sw6 (round 3, 48 duels, measured): good beat novice 10 of 11, good beat average 9 of 12, average
+  beat novice 6 of 10; hits a cut 0.52 / 0.57 / 0.66. JY's target "good beats novice about 80 %" is met or a little
+  past (small samples). White won 29 of 48: same-level duels went 4-1 to white twice - seed or a side edge; `sw7` adds
+  48 more duels.
