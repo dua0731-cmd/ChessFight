@@ -33,7 +33,7 @@ namespace ChessFight.BotPlay
             public bool ActJump;
             public int Steps, Looks, Hops, Flees;
             // JY's measures of a mechanical walk (open floor, moving): metres walked, degrees turned, pace spread, seconds near a foe
-            public float PathM, TurnDeg, SpdN, SpdSum, SpdSq, NearS, StillWait, StillEdge;
+            public float PathM, TurnDeg, SpdN, SpdSum, SpdSq, NearS, StillWait, StillEdge, StillLeap, StillLost;
             public Vector3 LastHead, Mark;
             public bool HaveMark;
             public System.Random R;
@@ -205,7 +205,9 @@ namespace ChessFight.BotPlay
                 // where: waiting on the plan's time, or by an edge, else on open floor
                 if (wp.WaitsOnPlan) t.StillWait += dt;
                 else if (wp.EdgeHere < EdgeSafe) t.StillEdge += dt;
-                MindStill(b, dt, wp.WaitsOnPlan || wp.EdgeHere < EdgeSafe);
+                else if (wp.HasLeap) t.StillLeap += dt;
+                else if (wp.Lost) t.StillLost += dt;
+                MindStill(b, dt, wp.WaitsOnPlan || wp.EdgeHere < EdgeSafe || wp.HasLeap);
             }
             // the walk's shape, on open floor only (no deck, leap, rope or run-up: those are meant to be exact)
             Vector3 v = b.Pawn.Hips.linearVelocity;
@@ -250,7 +252,7 @@ namespace ChessFight.BotPlay
                 log?.Line("human", clock).S("bot", kv.Key.Name).S("skill", kv.Key.Smart != null ? kv.Key.Smart.P.Skill ?? "?" : "?")
                     .S("style", kv.Key.Smart != null ? kv.Key.Smart.P.Style ?? "?" : "?")
                     .F("path_m", kv.Value.PathM, "0").F("turn_deg", kv.Value.TurnDeg, "0").F("spd_n", kv.Value.SpdN, "0.0")
-                    .F("spd_sum", kv.Value.SpdSum, "0.0").F("spd_sq", kv.Value.SpdSq, "0.0").F("near_s", kv.Value.NearS, "0").F("still_wait", kv.Value.StillWait, "0").F("still_edge", kv.Value.StillEdge, "0")
+                    .F("spd_sum", kv.Value.SpdSum, "0.0").F("spd_sq", kv.Value.SpdSq, "0.0").F("near_s", kv.Value.NearS, "0").F("still_wait", kv.Value.StillWait, "0").F("still_edge", kv.Value.StillEdge, "0").F("still_leap", kv.Value.StillLeap, "0").F("still_lost", kv.Value.StillLost, "0")
                     .I("steps", kv.Value.Steps).I("looks", kv.Value.Looks).I("hops", kv.Value.Hops).I("flees", kv.Value.Flees)
                     .F("still_s", kv.Value.StillS, "0").F("live_s", kv.Value.LiveS, "0").End();
             touches.Clear();

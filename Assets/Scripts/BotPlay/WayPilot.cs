@@ -342,6 +342,8 @@ namespace ChessFight.BotPlay
         // Metres from where it stands to its floor's edge (99: not known).
         // Standing and waiting on the plan's own time (resting where it is, a deck coming, a timed leap more than a second off):
         // the moments a person shifts and looks round (PawnRushBotRunner.Human.cs, round 19).
+        public bool HasLeap => leap != null;
+
         public bool WaitsOnPlan => !Lost && map != null && node >= 0 && deck == null && !holding && ropeOn == null && !leapRunning
             && (leap == null ? resting || (plan.Ok && plan.Boards) : leap.Timed && !leap.Jumped && !leap.Running && leap.At - now > 1.0);
 

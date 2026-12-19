@@ -33,7 +33,7 @@ BEFORE = collections.defaultdict(collections.Counter)  # section / beat -> the f
 HUMAN = collections.defaultdict(collections.Counter)   # skill -> the human touch's counts (PawnRushBotRunner.Human.cs)
 STYLE = collections.defaultdict(collections.Counter)   # style -> walk shape, time near a foe, social acts (r17)
 TYPE = collections.defaultdict(collections.Counter)    # play type (-botMind, docs/play-types.md) -> mind_summary + human + acts
-HFIELDS = ('steps', 'looks', 'hops', 'flees', 'still_s', 'live_s', 'path_m', 'turn_deg', 'spd_n', 'spd_sum', 'spd_sq', 'near_s', 'still_wait', 'still_edge')
+HFIELDS = ('steps', 'looks', 'hops', 'flees', 'still_s', 'live_s', 'path_m', 'turn_deg', 'spd_n', 'spd_sum', 'spd_sq', 'near_s', 'still_wait', 'still_edge', 'still_leap', 'still_lost')
 
 
 def collect(patterns):
@@ -109,14 +109,14 @@ def human_text():
     if not HUMAN:
         return ''
     out = ['', '', '### The look of a person (measured; JY 12-20: no dead stops, moves not mechanical, flight)', '',
-           '| skill | bots | still s a min (out of queues) | of it waiting on the plan | of it by an edge | steps a min | looks round a min | hops a min | flights a min |',
-           '|---|---|---|---|---|---|---|---|---|']
+           '| skill | bots | still s a min (out of queues) | of it waiting on the plan | by an edge | before a jump | lost (no way) | steps a min | looks round a min | hops a min | flights a min |',
+           '|---|---|---|---|---|---|---|---|---|---|---|']
     for sk in ('novice', 'average', 'good', '?'):
         h = HUMAN.get(sk)
         if not h or h['live_s'] <= 0:
             continue
         m = h['live_s'] / 60.0
-        out.append('| %s | %d | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.2f |' % (sk, h['bots'], h['still_s'] / m, h['still_wait'] / m, h['still_edge'] / m, h['steps'] / m, h['looks'] / m,
+        out.append('| %s | %d | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.2f |' % (sk, h['bots'], h['still_s'] / m, h['still_wait'] / m, h['still_edge'] / m, h['still_leap'] / m, h['still_lost'] / m, h['steps'] / m, h['looks'] / m,
                                                                h['hops'] / m, h['flees'] / m))
     if any(st['path_m'] for st in STYLE.values()):
         out += ['', 'By style. Turn = degrees turned for every 10 m walked on open floor (a ruler line is 0); pace spread = the spread of '
