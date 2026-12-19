@@ -478,3 +478,15 @@ The first two queued batches check this round.
   - Wardrobe: two riders may claim a robe pass (`-botRobeOne` = one, as before); r15-s37 / s38 are the A/B.
   - Banquet, war room and grand stair: no change yet (the rope, table and start-climb causes need more than the
     summaries show).
+- 12-20 ~02:50 KST, round 16 (JY's play test: mechanical, hesitating, no malice, no flight). Not run yet:
+  - `PawnRushBotRunner.Human.cs`, a last hand on each bot's input where nothing precise is under way (WayPilot.Busy
+    false, on the ground, 1.3 m or more from an edge): after 0.4-1 s still it steps and back, looks round or hops
+    (`-botNoStill`; at a rope or robe queue only looks and hops); on open floor its line drifts a few degrees on two
+    slow waves a bot and the pace eases off now and then, the aim leading into turns (`-botNoWobble`); an opponent
+    closing in fast within 3.5 m, facing it, is side-stepped at a sprint (`-botNoFlee`; careful often, troublemakers
+    seldom). Logged as `human` lines (steps, looks, hops, flees, still_s, live_s) and `human_flee`; the reports' new
+    table "The look of a person" has still seconds a minute out of queues.
+  - Malice: a troublemaker is a chaser too, every chaser hunts SocialScale times as often, troublemakers for 8 s.
+  - Sword Fight round 4 (`SwordBrain.Moves`, `-botSwordNoMoves`): backs off from two or more opponents within 4 m
+    (fewer friends) for about a second, keeps away when hurt past 60, and non-aggressive bots circle at 1.8-3.2 m.
+  - A/B pairs queued: r16-s40 / s41 (four non-draft sections), sw9 / sw10.

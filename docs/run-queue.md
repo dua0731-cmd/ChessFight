@@ -48,3 +48,7 @@ section 7.
 - r15-s37 | sweep | --keys Late_3-4_RoyalWardrobe --seed 28000 | round 15 wardrobe, two riders a robe pass (against r13-s31: 58 % clean, 92 % through); copy "Why bots stood still" whole
 - r15-s38 | sweep | --keys Late_3-4_RoyalWardrobe --seed 28000 --extra=-botRobeOne | the same with one rider a pass, for the A/B; copy "Why bots stood still" whole
 - r15-s39 | sweep | --keys Mid_2-4_GrandBanquetHall,Final_WarRoom,Mid_2-1_GrandStairHall --seed 31000 | banquet, war room and grand stair causes: "Why bots stood still" now shows one rescued bot's last lines in order; copy it whole
+- r16-s40 | sweep | --keys Early_1-1_RoyalWaterGarden,Mid_2-1_GrandStairHall,Mid_2-4_GrandBanquetHall,Late_3-4_RoyalWardrobe --seed 32000 | round 16, the look of a person (PawnRushBotRunner.Human.cs: no dead stops, wobbling lines, flight; troublemakers hunt): the report's "The look of a person" and "Why bots stood still"; copy them whole
+- r16-s41 | sweep | --keys Early_1-1_RoyalWaterGarden,Mid_2-1_GrandStairHall,Mid_2-4_GrandBanquetHall,Late_3-4_RoyalWardrobe --seed 32000 --extra=-botNoStill -botNoWobble -botNoFlee -botSocialScale 1 | the same with the touches off, for the A/B; copy the same sections whole
+- sw9 | sword | --seed 57000 --instances 6 --matches 2 | Sword Fight round 4: backing off when outnumbered or hurt, circling; 3 a side; copy sword_report whole
+- sw10 | sword | --seed 57000 --instances 6 --matches 2 --extra=-botSwordNoMoves | the same with round 4's moves off, for the A/B; copy sword_report whole

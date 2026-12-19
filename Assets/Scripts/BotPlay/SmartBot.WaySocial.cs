@@ -238,10 +238,13 @@ namespace ChessFight.BotPlay
                 return;
             }
             if (queue) return;
-            bool chaser = P.Social == "hunter" || P.Social == "joker" || P.Social == "returner";
-            if (chaser && wsBudget > 4f && rng.NextDouble() < P.Aggression * .09)
+            // (round 16, JY's play test: "no malice aimed at someone" - a troublemaker hunts too, and every chaser
+            // SocialScale times as often, a troublemaker for longer)
+            bool trouble = !WayHarassV1 && P.Style == "troublemaker";
+            bool chaser = P.Social == "hunter" || P.Social == "joker" || P.Social == "returner" || trouble;
+            if (chaser && wsBudget > 4f && rng.NextDouble() < P.Aggression * .09 * SocialScale)
             {
-                WsStart(best, "hunt", Mathf.Min(P.ChaseGiveUp, 6f));
+                WsStart(best, "hunt", Mathf.Min(P.ChaseGiveUp, trouble ? 8f : 6f));
                 wsHunts++;
             }
         }

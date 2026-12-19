@@ -674,6 +674,8 @@ namespace ChessFight.BotPlay
                 if (!b.IsSeat) VaultScalesStep(b, clock, ref input);   // (the vault's great scales: a jump and a dive a hop)
                 if (!b.IsSeat) MiniGameStep(b, clock, ref input);   // (the team's mini-game played: A paint, C drawbridge, D capstan)
                 if (RlBody != null && !b.IsSeat) input = RlBody.Body(b.Index, b.Pawn, input, clock, dt);
+                if (!b.IsSeat) HumanTouch(b, clock, dt, ref input);   // (the look of a person: .Human.cs)
+                if (!b.IsSeat) HumanStill(b, dt, input);
                 if (b.IsSeat || Recording) NoteInput(b, input);
                 b.Pawn.SetInput(input);
                 WatchState(b, clock);
@@ -1579,6 +1581,7 @@ namespace ChessFight.BotPlay
                 if (config.EyesDump.Length > 0 && EyesDumpSection >= 0) world.Eyes.DumpWatched(config.EyesDump, EyesDumpSection, seed.ToString());
                 foreach (var b in bots) if (b.Smart != null && !b.IsSeat) b.Smart.EyesSummary(log.Line("eyes_summary", clock));
             }
+            HumanSummary(clock);
             log.Line("match_end", clock).S("reason", reason).I("winner", winner).F("clock", clock, "0.#")
                .F("sim_s", sim, "0.#").F("wall_s", (float)wallSeconds, "0.#").F("sim_per_wall", SimPerWall(), "0.00")
                .I("fixed_steps", fixedSteps).I("errors", errorsThisMatch).I("error_kinds", errorCounts.Count).I("headless_skips", headlessSkips).End();

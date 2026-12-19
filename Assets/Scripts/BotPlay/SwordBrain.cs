@@ -127,6 +127,7 @@ namespace ChessFight.BotPlay
                 if (StepBack(game, way)) return;
             }
             foeWasCutting = cutting;
+            if (Moves(game, target, way, dist, busy)) return;
             // a misjudged distance: a click short of reach
             if (!busy && whiffIn <= 0f && dist > WhiffFrom && dist < WhiffTo && target.Protection <= 0f && Chance(Persona.Whiff * looked * 3f))
             {
@@ -134,6 +135,56 @@ namespace ChessFight.BotPlay
                 Whiffs++;
                 Me.SetInput(new PawnInput { move = way * .4f, aim = way, ability2 = game.ClassicControls, shove = true, shoveHeld = true });
             }
+        }
+
+        // Round 4 (JY's play test 12-20: "mechanical, no running away"): how a person moves between cuts.
+        // - Outnumbered (two or more opponents within 4 m, fewer friends): back off from them for about a second, on the floor.
+        // - Hurt (the hurt meter past HurtBack; knock-downs last longer): a careful or plain bot keeps its distance a while.
+        // - Circling: at 1.8 - 3.2 m, out of a cut, a non-aggressive bot often side-steps round its target instead of walking
+        //   straight in, then comes back.
+        const float CrowdR = 4f, HurtBack = 60f, CircleFrom = 1.8f, CircleTo = 3.2f;
+        public int Retreats, Circles;
+        static readonly bool NoMoves = System.Array.IndexOf(BotPlayConfig.Args, "-botSwordNoMoves") >= 0;
+
+        bool Moves(SwordFightGame game, SwordFightPawn target, Vector3 way, float dist, bool busy)
+        {
+            if (NoMoves || busy || Me.Charging) return false;
+            var hips = Me.Pawn.Hips.position;
+            int foes = 0, friends = 0;
+            Vector3 away = Vector3.zero;
+            foreach (var f in game.Fighters.Values)
+            {
+                if (f == null || f == Me || f.Pawn == null || !f.Alive) continue;
+                Vector3 rel = f.Pawn.Hips.position - hips;
+                rel.y = 0f;
+                if (rel.magnitude > CrowdR) continue;
+                if (f.Pawn.Team == Me.Pawn.Team) friends++;
+                else { foes++; away -= rel.normalized; }
+            }
+            bool crowd = foes >= 2 && friends < foes && Chance(Persona.Style == "aggressive" ? .25f : .6f);
+            bool hurt = Me.Hurt > HurtBack && Persona.Style != "aggressive" && dist < 2.6f && Chance(.35f);
+            if ((crowd || hurt) && away.sqrMagnitude > .01f || (hurt && way.sqrMagnitude > .01f))
+            {
+                Vector3 dir = crowd && away.sqrMagnitude > .01f ? away.normalized : -way;
+                if (Go(game, dir, way, .8f + Range(0f, .5f), true)) { Retreats++; return true; }
+            }
+            if (Persona.Style != "aggressive" && dist > CircleFrom && dist < CircleTo && target.Protection <= 0f && Chance(.3f))
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, way) * (Chance(.5f) ? 1f : -1f);
+                if (Go(game, (side + way * .25f).normalized, way, .4f + Range(0f, .4f), false)) { Circles++; return true; }
+            }
+            return false;
+        }
+
+        // A move held for `time` (the inner brain rests meanwhile), if the floor goes on that way.
+        bool Go(SwordFightGame game, Vector3 dir, Vector3 face, float time, bool sprint)
+        {
+            var floor = SwordFightEdgeFloor.Current;
+            var p = Me.Pawn.Hips.position + dir * 1.3f;
+            if (floor != null && (!floor.OnFloor(p) || (floor.Nearest(p, out var hit) && hit.distance < .6f))) return false;
+            dodgeLeft = time;
+            Me.SetInput(new PawnInput { move = dir, aim = face, ability2 = game.ClassicControls, sprint = sprint });
+            return true;
         }
 
         // The style's hand on the dummy brain's own timers.

@@ -30,11 +30,13 @@ def skill_of(persona):
 
 FALLS = collections.defaultdict(collections.Counter)   # section -> all / foe / mate (falls with "by", r13)
 BEFORE = collections.defaultdict(collections.Counter)  # section / beat -> the faller's last way line in the 3 s before
+HUMAN = collections.defaultdict(collections.Counter)   # skill -> the human touch's counts (PawnRushBotRunner.Human.cs)
 
 
 def collect(patterns):
     FALLS.clear()
     BEFORE.clear()
+    HUMAN.clear()
     by = collections.defaultdict(collections.Counter)
     for pat in patterns:
         for run in sorted(glob.glob(pat)):
@@ -44,6 +46,13 @@ def collect(patterns):
                     k = e.get('ev') or ''
                     if k.startswith('way_') and e.get('bot') is not None and isinstance(e.get('t'), (int, float)):
                         last[e['bot']] = (e['t'], k + ('.' + str(e.get('why')) if isinstance(e.get('why'), str) and e.get('why') else ''))
+                    if k == 'human':
+                        h = HUMAN[e.get('skill') or '?']
+                        h['bots'] += 1
+                        for f in ('steps', 'looks', 'hops', 'flees', 'still_s', 'live_s'):
+                            if isinstance(e.get(f), (int, float)):
+                                h[f] += e[f]
+                        continue
                     if k == 'fall':
                         lw = last.get(e.get('bot'))
                         t = e.get('t')
@@ -65,6 +74,22 @@ def collect(patterns):
     return by
 
 
+def human_text():
+    if not HUMAN:
+        return ''
+    out = ['', '', '### The look of a person (measured; JY 12-20: no dead stops, moves not mechanical, flight)', '',
+           '| skill | bots | still s a min (out of queues) | steps a min | looks round a min | hops a min | flights a min |',
+           '|---|---|---|---|---|---|---|']
+    for sk in ('novice', 'average', 'good', '?'):
+        h = HUMAN.get(sk)
+        if not h or h['live_s'] <= 0:
+            continue
+        m = h['live_s'] / 60.0
+        out.append('| %s | %d | %.1f | %.1f | %.1f | %.1f | %.2f |' % (sk, h['bots'], h['still_s'] / m, h['steps'] / m, h['looks'] / m,
+                                                               h['hops'] / m, h['flees'] / m))
+    return '\n'.join(out)
+
+
 def before_text():
     if not BEFORE:
         return ''
@@ -76,12 +101,12 @@ def before_text():
 
 def falls_text():
     if not FALLS:
-        return before_text()
+        return before_text() + human_text()
     out = ['', '', '### Falls after another bot put it down (6 s before; measured)', '',
            '| section | falls | after a foe | after a teammate |', '|---|---|---|---|']
     for sec, f in sorted(FALLS.items(), key=lambda kv: -kv[1]['all'])[:10]:
         out.append('| %s | %d | %d | %d |' % (sec, f['all'], f['foe'], f['mate']))
-    return '\n'.join(out) + before_text()
+    return '\n'.join(out) + before_text() + human_text()
 
 
 def text(by):

@@ -140,15 +140,16 @@ def report(out, tag, team, seed):
             skill, len(bs), tot('cuts') / play, tot('hits') / play, tot('hits') / max(tot('cuts'), 1), tot('struck') / play,
             tot('falls') / play, 100 * tot('down_s') / (play * 60), 100 * tot('edge_s') / (play * 60), tot('moved_m') / play,
             tot('lapses') / play))
-    o += ['', '| style | bots | cuts a min | charges a min | step-backs a min | whiffs a min | hits a cut | falls a min |',
-          '|---|---|---|---|---|---|---|---|']
+    o += ['', '| style | bots | cuts a min | charges a min | step-backs a min | backing off a min | circling a min | whiffs a min | hits a cut | falls a min |',
+          '|---|---|---|---|---|---|---|---|---|---|']
     for style, bs in sorted(by_style.items()):
         play = sum(b.get('play_s', 0) for b in bs) / 60.0
         if play <= 0:
             continue
         tot = lambda f: sum(b.get(f, 0) for b in bs)  # noqa: E731
-        o.append('| %s | %d | %.1f | %.2f | %.2f | %.2f | %.2f | %.2f |' % (
-            style, len(bs), tot('cuts') / play, tot('charges') / play, tot('dodges') / play, tot('whiffs') / play,
+        o.append('| %s | %d | %.1f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f |' % (
+            style, len(bs), tot('cuts') / play, tot('charges') / play, tot('dodges') / play, tot('retreats') / play,
+            tot('circles') / play, tot('whiffs') / play,
             tot('hits') / max(tot('cuts'), 1), tot('falls') / play))
     if pair_games:
         o += ['', '| one a side: levels | matches | first wins | second wins | draws | first win % |', '|---|---|---|---|---|---|']
