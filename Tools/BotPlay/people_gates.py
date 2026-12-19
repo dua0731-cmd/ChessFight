@@ -143,8 +143,8 @@ def types_text():
            'Per a live minute. Intents: the three it spent most time on. Still without a reason: dead still, not waiting on '
            'the plan, not by an edge, not watching. Social acts from way_social.', '',
            '| type | bots | intent changes /min | top intents (share of time) | still no reason s/min | still with a reason s/min | '
-           'falls /min | flights /min | near a foe s/min | shoves | hunts | paybacks | revenge |',
-           '|---|---|---|---|---|---|---|---|---|---|---|---|---|']
+           'falls /min | fumbled timed goes % | flights /min | near a foe s/min | shoves | hunts | paybacks | revenge |',
+           '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     for ty, c in sorted(TYPE.items()):
         live = c['m_live_s']
         if live <= 0:
@@ -154,8 +154,9 @@ def types_text():
         tot = sum(secs.values()) or 1
         top = ', '.join('%s %.0f%%' % (k, 100.0 * v / tot) for k, v in sorted(secs.items(), key=lambda kv: -kv[1])[:3])
         hm = c['h_live_s'] / 60.0 if c['h_live_s'] else m
-        out.append('| %s | %d | %.2f | %s | %.1f | %.1f | %.2f | %.2f | %.1f | %.2f | %.2f | %.2f | %.2f |' % (
+        out.append('| %s | %d | %.2f | %s | %.1f | %.1f | %.2f | %.0f | %.2f | %.1f | %.2f | %.2f | %.2f | %.2f |' % (
             ty, c['bots'], c['m_changes'] / m, top, c['m_still_nowhy'] / m, c['m_still_why'] / m, c['m_falls'] / m,
+            100.0 * c['m_fumbles'] / c['m_timed_goes'] if c['m_timed_goes'] else 0.0,
             c['h_flees'] / hm, c['h_near_s'] / hm, c['a_shove'] / hm, c['a_hunt'] / hm, c['a_payback'] / hm, c['a_revenge'] / hm))
     whys = collections.Counter()
     for c in TYPE.values():

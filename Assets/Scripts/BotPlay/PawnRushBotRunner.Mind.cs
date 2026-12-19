@@ -208,6 +208,11 @@ namespace ChessFight.BotPlay
             if (m.Intent == "payback" && m.Victim != null) { smart.MindVictim = m.Victim.Smart; smart.MindVictimUntil = smart.Now + 1.0; }
             else smart.MindVictim = null;
             if (wp == null) return;
+            // hurry: frustration over a half, or catching up from last (a winner and a hothead most)
+            float hurry = Mathf.Clamp01((m.Frus - .4f) * 1.6f);
+            if (m.Intent == "catch_up" || m.Intent == "payback") hurry = Mathf.Max(hurry, m.Type.Id == "winner" || m.Type.Id == "hothead" ? .7f : .4f);
+            if (m.Type.Id == "safe") hurry *= .4f;
+            wp.MindHurry = hurry;
 
             // where it looks and how it goes
             var hips = b.Pawn.Hips.position;
@@ -332,7 +337,9 @@ namespace ChessFight.BotPlay
                 var line = log?.Line("mind_summary", clock).S("bot", kv.Key.Name).S("type", m.Type.Id)
                     .S("skill", kv.Key.Smart != null ? kv.Key.Smart.P.Skill ?? "?" : "?").I("changes", m.Changes).I("falls", m.Falls)
                     .F("live_s", m.LiveS, "0").F("still_why", m.StillWhy, "0").F("still_nowhy", m.StillNoWhy, "0").F("frus", m.Frus, "0.##")
-                    .F("conf", m.Conf, "0.##").I("rank", m.Rank);
+                    .F("conf", m.Conf, "0.##").I("rank", m.Rank)
+                    .I("fumbles", kv.Key.Smart != null && kv.Key.Smart.WayPilotOf != null ? kv.Key.Smart.WayPilotOf.Fumbles : 0)
+                    .I("timed_goes", kv.Key.Smart != null && kv.Key.Smart.WayPilotOf != null ? kv.Key.Smart.WayPilotOf.TimedGoes : 0);
                 if (line == null) continue;
                 foreach (var s in m.Secs) line = line.F("s_" + s.Key, s.Value, "0");
                 foreach (var w in m.Whys) line = line.I("why_" + w.Key, w.Value);

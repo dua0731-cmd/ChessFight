@@ -130,12 +130,17 @@ namespace ChessFight.BotPlay
         bool spellOn = true;
         double spellUntil;
         public float SpellOffSeconds;
+        // How hurried it is, 0 - 1 (PawnRushBotRunner.Mind.cs: frustration after falls, or catching up from last): a window one
+        // step tighter over 0.5, and more fumbled timed goes. 0 without -botMind.
+        public float MindHurry;
         public bool Waiting { get; private set; }
         int LateNow()
         {
             if (NoMargin) return 0;
             int add = lateAdd;
             if (waitRun > patience) { add--; HurriedPlans++; }
+            // (the mind, -botMind: hurried by frustration, it takes a window one step tighter)
+            if (MindHurry > .5f) { add--; HurriedPlans++; }
             if (add != 0) MarginPlans++;
             return add;
         }
@@ -1176,10 +1181,11 @@ namespace ChessFight.BotPlay
         void Ready(double T)
         {
             leap.Noise = leap.Timed ? Mathf.Clamp(BotPersona.Gauss(rng, Noise) * .5f, -.1f, .15f) : 0f;
-            if (leap.Timed && fumble > 0f)
+            if (leap.Timed && (fumble > 0f || MindHurry > 0f))
             {
                 TimedGoes++;
-                if (fumbleRng.NextDouble() < fumble)
+                // (a mistake from the mind: hurried, a timed go goes wrong more often - up to 0.15 more at full hurry)
+                if (fumbleRng.NextDouble() < fumble + .15f * MindHurry)
                 {
                     bool late = fumbleRng.NextDouble() < .7;
                     float by = late ? .25f + .35f * (float)fumbleRng.NextDouble() : -(.15f + .15f * (float)fumbleRng.NextDouble());

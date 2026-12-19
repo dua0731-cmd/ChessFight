@@ -645,3 +645,8 @@ The first two queued batches check this round.
   time, took_lead, new_section, next_part (a newcomer's look before the next hard part) and fell_last. Paybacks 0: a foe
   rarely makes a bot fall; now a knock-down by a foe (SmartBot.HurtBy) can start one too. This seed dealt no troll or
   follower. Queued r20-s53 / s54 (seed 34000, with and without).
+
+- 2026-12-20 05:55 KST (cloud) - Mind: mistakes from the mind (JY's forest list). WayPilot.MindHurry (0 - 1, set by the mind:
+  frustration over 0.4, or a winner or hothead catching up / paying back) takes a window one step tighter over 0.5 and adds up
+  to 0.15 to the fumble chance of a timed go; a safe player hurries less. mind_summary adds fumbles and timed goes; "Play
+  types" a fumbled % column. In r20-s53 (queued, -botMind).
