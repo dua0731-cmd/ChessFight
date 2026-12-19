@@ -408,3 +408,8 @@ The first two queued batches check this round.
   meets, the whole body; the map's own marks follow it as a solid at the feet. `TowerPendulumDanger` (WayDangers.Clock)
   marks a place whose pawn, feet to head, the lens's box meets, sampled through each moment. `-botWayNoPendulumBody`
   turns it off. Queued `r14-s35` (same seed as s34) and `r14-s36`.
+- 12-20 ~00:40 KST, round 14 measured: r14-s35 (seed 27000, against r13-s34): falls 100 → 60, pit falls 61 → 37, falls
+  right after a way_hit 30 → 11, through 75 → 83 %; but clean 25 → 0 % and no_progress 9 → 15 (bots standing on the
+  climb at (-4..-12, 7-13, 274), leaps up and jumps). r14-s36 (seed 29000, no baseline): 25 % clean, 50 % through, pit
+  falls 70 (27 after a way_hit, 20 after a jump's landing). Kept; the pit still needs work: in-air lens hits and the
+  landings after jumps.
