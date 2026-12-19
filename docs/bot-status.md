@@ -503,3 +503,8 @@ The first two queued batches check this round.
   about 1 a section. Wardrobe robe pick waits (wait_pick) still end in rescues; the wardrobe A/B r15-s37/s38 decides two riders.
   Banquet's extra rescues are rope climb-backs and table no_way at x 12 (way_lost.no_way for 45 s), the same spots as before.
   Round 15 kept for now; banquet no_way at (12, 5) is the next fix.
+
+- 2026-12-20 04:50 KST (cloud) - Round 18, back onto the way (WayPilot.Back.cs, `-botWayNoBack` off): a bot whose node has no
+  way on to the end (no_way) used to give up and stand until the 60 s rescue (banquet table end (12, 5, 240), 4 rescues in
+  r15-mr23, 45 s of way_lost no_way each). Now it walks (or hops up a step) to the nearest node within 6 m that does lead on,
+  with floor under every half metre of the line, for up to 3 s, then plans as ever; logged way_back. A/B queued: r18-s42 / r18-s43.

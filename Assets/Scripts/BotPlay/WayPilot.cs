@@ -544,6 +544,7 @@ namespace ChessFight.BotPlay
                 return input;
             }
             if (leap == null && deck == null && map.V[node] <= .35f) { Lost = true; LostWhy = "goal"; return input; }   // (the section's end: on along the route)
+            if (Back(ref input, T)) return input;   // (WayPilot.Back.cs)
             if (leap != null && Before(ref input, pawn, T, ref jumped)) return input;
             if (leap == null && deck == null && Swept(ref input, pawn, T)) { jumped = true; return input; }
             if (T < settleUntil && deck != null)
@@ -702,7 +703,7 @@ namespace ChessFight.BotPlay
             NoteSearch(sw0);
             if (!searched)
             {
-                if (plan.Why == "no_way") { GiveUp("no_way"); return; }
+                if (plan.Why == "no_way") { if (!FindBack(T)) GiveUp("no_way"); return; }
                 Note("none", plan.Why);
                 return;
             }

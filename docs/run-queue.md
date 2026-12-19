@@ -52,3 +52,5 @@ section 7.
 - r16-s41 | sweep | --keys Early_1-1_RoyalWaterGarden,Mid_2-1_GrandStairHall,Mid_2-4_GrandBanquetHall,Late_3-4_RoyalWardrobe --seed 32000 --extra=-botNoStill -botNoWobble -botNoFlee -botSocialScale 1 | the same with the touches off, for the A/B; copy the same sections whole
 - sw9 | sword | --seed 57000 --instances 6 --matches 2 | Sword Fight round 4: backing off when outnumbered or hurt, circling; 3 a side; copy sword_report whole
 - sw10 | sword | --seed 57000 --instances 6 --matches 2 --extra=-botSwordNoMoves | the same with round 4's moves off, for the A/B; copy sword_report whole
+- r18-s42 | sweep | --keys Mid_2-4_GrandBanquetHall --seed 33000 | round 18: back onto the way (WayPilot.Back.cs) - a bot where the map knows no way on walks or hops to the nearest floor that leads on; banquet table end (12, 5, 240); count way_back and the no_progress rescues at (12, 5); copy "Why bots stood still" whole
+- r18-s43 | sweep | --keys Mid_2-4_GrandBanquetHall --seed 33000 --extra=-botWayNoBack | the same with -botWayNoBack, for the A/B; copy "Why bots stood still" whole
