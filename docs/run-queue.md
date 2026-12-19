@@ -81,3 +81,5 @@ section 7.
 - r21-mr28 | match | --batches 2 --seed 49200 --extra=-botMind -botMindNoSocial | the mind without its social hand (odds, paybacks, gang-ups): does that part cost the clearing (r21-mr26: 53 rescues against r20-mr25's 23)? copy the same sections and "Play types" whole
 - r21-mr29 | match | --batches 2 --seed 49200 --extra=-botMind -botMindNoPace -botMindNoGaze -botMindNoWatch | the mind without its body (pace, gaze, watching stops); copy the same sections whole
 - r21-mr30 | match | --batches 2 --seed 49200 --extra=-botMind -botMindNoHurry | the mind without hurry (fumbles and tighter windows when frustrated); copy the same sections whole
+- r22-s58 | sweep | --keys Late_3-4_RoyalWardrobe --seed 34000 --extra=-botRobeRiskLate | wardrobe: the robe risk only after 25 s at the rail and before two misses (r21-mr27: risky passes every 2 s, fall loops 3 + 3 at (2, 30, 580) and (2, 35, 546)); against r22-s59; copy "Why bots stood still" whole
+- r22-s59 | sweep | --keys Late_3-4_RoyalWardrobe --seed 34000 | the same without -botRobeRiskLate (the risk whenever the best clean pass is over 25 s off), for the A/B; copy "Why bots stood still" whole

@@ -73,6 +73,9 @@ namespace ChessFight.BotPlay
             return who.leap != null && who.leap == who.robeLeap && who.robeK == k && !who.robeOn && System.Math.Abs(who.robePass - pass) < 1.0;
         }
 
+        // (-botRobeRiskLate: the risk only after RobePickMost s at the rail and before two misses; off by default while the
+        // r21-mr27 - mr30 ablations run, to be read in its own A/B)
+        static readonly bool RobeRiskLate = System.Array.IndexOf(BotPlayConfig.Args, "-botRobeRiskLate") >= 0;
         static readonly bool RobeWaitAll = System.Array.IndexOf(BotPlayConfig.Args, "-botRobeWaitAll") >= 0;
         const double RobePickMost = 25.0;
         public int RobeSqueezes;
@@ -254,7 +257,9 @@ namespace ChessFight.BotPlay
                 for (int pass = 0; pass < 2; pass++)
                 {
                     bool honor = pass == 0;
-                    if (!honor && (RobeWaitAll || best <= RobePickMost)) break;
+                    // (r21-mr27: taken as soon as the best clean pass was far, the risky passes came every 2 s, each a puff and a
+                    // fall - fall loops. Only after it has stood RobePickMost s at the rail, and not after two misses)
+                    if (!honor && (RobeWaitAll || best <= RobePickMost || (RobeRiskLate && (now - l.Since < RobePickMost || robeMisses >= 2)))) break;
                     double before = best;
                     int keptK = robeK, keptWay = robeShiftWay;
                     if (!honor) best = RobePickMost;

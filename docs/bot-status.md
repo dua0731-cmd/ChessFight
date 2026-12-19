@@ -715,3 +715,10 @@ The first two queued batches check this round.
 - 2026-12-20 07:40 KST (cloud) - r21-s57 (wardrobe, -botMind, robe risk past 25 s), measured: no robe-wait rescue left (1
   no_progress on the start climbs, 4 fall loops at the boards and the ironing board); 58 % clean, 100 % through, falls 4.17 a
   bot. The long robe waits (r20-s53: 11, r21-s55: 2) are gone in this run.
+
+- 2026-12-20 08:05 KST (cloud) - r21-mr27 (no mind; robe risk and climb back in), measured: 12 crowns, 34 rescues (wardrobe
+  14, banquet 10, grand stair 5, observatory 3, chess hall 1, war room 1) against r20-mr25's 23 on the same seed. Wardrobe:
+  fall loops from risky robe passes taken every 2 s (pick in_s 1.3, miss, pick, miss) - the risk came as soon as the best
+  clean pass was far. `-botRobeRiskLate` (off while the ablations run): the risk only after 25 s at the rail and before two
+  misses; A/B r22-s58 / s59. The banquet climb back tried every 5 s at (12, 5, 236) and never got up (d 0.4, up 2.4): that
+  wall does not take a climb; one rescue.
