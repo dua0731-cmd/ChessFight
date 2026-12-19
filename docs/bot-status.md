@@ -7,6 +7,11 @@ JY's PC. Nothing is **verified**: in this project "verified" means JY saw it wor
 
 JY wants both of these within about a day:
 
+**Keep going (JY, 12-20 ~05:40):** "나 이제 잘껀데 계속 켜둘테니까 (점심 이후에도) 쭉쭉 진행해. 토큰 90%넘어도 계속해도 돼"
+(I am going to sleep; the PC stays on, also after lunch; keep going. Going past 90 % of the weekly tokens is fine.)
+The PC will not shut down. The 90 % weekly cap is lifted; the plan's own limit (reset 12-23 05:00 UTC) still stops all
+work when it is reached.
+
 **JY played with the bots (12-20 ~02:30), now the TOP priority.** JY, in their words: "애들 움직임이 너무 기계적이고,
 멈칫하고, 사람처럼 악의적으로 상대를 괴롭히려 하거나 도망치려 하는 그런 모습이 안 보여. 수치만 비교하는 게 다가 아니야."
 (The moves are too mechanical. They hesitate. No sign of people's malicious harassment or of running away. Comparing
