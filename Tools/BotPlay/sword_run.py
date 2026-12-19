@@ -150,13 +150,15 @@ def main(argv):
     tag, seed, instances, matches, team, extra = parse(argv)
     out = '%s/%s' % (RUNS, tag)
     sys.argv = ['run_bots.py', '--exe', EXE, '--out', out, '--instances', str(instances), '--matches', str(matches),
-                '--seed', str(seed), '--team-size', str(team), '--tag', tag, '--mode', 'sword', '--extra', ' '.join(extra)]
+                '--seed', str(seed), '--team-size', str(team), '--tag', tag, '--mode', 'sword', '--extra=' + ' '.join(extra)]   # (sw1: '--extra', '-bot...' was argparse's exit 2)
     code = 1
     try:
         code = run_bots.main()
+    except SystemExit as ex:   # (argparse in run_bots: a bad argument ends there; the report still says so)
+        code = ex.code if isinstance(ex.code, int) else 2
     finally:
         try:
-            text = report(out, tag, team, seed)
+            text = report(out, tag, team, seed) + '\n- run_bots.py exit: %s\n' % code
         except Exception as ex:  # noqa: BLE001
             import traceback
             text = '# Sword Fight bots: %s\n\nreport failed:\n\n```\n%s```\n' % (tag, traceback.format_exc())

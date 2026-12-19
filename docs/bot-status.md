@@ -299,3 +299,8 @@ The first two queued batches check this round.
   (23 no_progress, bots on the hall floor under the boards: off the map, the game-side gap in section 5), clock tower
   8 % (fall_loop 12, pendulum pit), King's cabinet 42 %. `why_stuck.py` now also keeps the section rules' lines
   (kitchen_*, vault_*, stables_*, rampart_*, knight_*, route_*, garden_*); `r12-s23` reads the kitchen and clock tower.
+- 12-19 ~21:10 KST: r12-mr20 (round 12b, same seed): carriage yard rescues still 0, but falls 0.70 / 0.87 / 0.45 and the
+  warehouse waterwheel beat 18 (mr17: 10, mr19 off: 0). The edge rule did not help; cut-ahead's bots now cross the
+  warehouse wheel and fall there now and then instead of standing. All rescues 37 (mr17 30, mr19 72). Kept as is.
+- sw1 never started the game: `sword_run.py` handed `--extra -bot…` to run_bots.py as two words (argparse, exit 2).
+  The bot DLL with the sword runner compiled (40eb8619). Fixed; `sw2` queued.
