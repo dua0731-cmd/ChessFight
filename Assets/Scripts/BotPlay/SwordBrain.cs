@@ -143,7 +143,15 @@ namespace ChessFight.BotPlay
             wasAttacking = Me.Attacking;
             bool foeCutEnded = foeWasSwinging && !cutting;
             foeWasSwinging = cutting;
-            if (Persona.IsType ? TypeMoves(game, target, way, dist, busy, cutEnded, foeCutEnded) : Moves(game, target, way, dist, busy)) return;
+            // the last push (round 6, -botSwordTypes): behind on the score - or in sudden death - with under 30 s left, whatever
+            // its type it stops holding back and goes in, cutting sooner (the HUD shows the clock and the score)
+            if (Persona.IsType && LastPush(game))
+            {
+                PushS += looked;
+                if (FCutIn != null && FCutIn.GetValue(inner) is float pc && pc > .3f) FCutIn.SetValue(inner, pc * .6f);
+                if (FPauseLeft != null) FPauseLeft.SetValue(inner, 0f);
+            }
+            else if (Persona.IsType ? TypeMoves(game, target, way, dist, busy, cutEnded, foeCutEnded) : Moves(game, target, way, dist, busy)) return;
             // a misjudged distance: a click short of reach
             if (!busy && whiffIn <= 0f && dist > WhiffFrom && dist < WhiffTo && target.Protection <= 0f && Chance(Persona.Whiff * looked * 3f))
             {
@@ -250,6 +258,16 @@ namespace ChessFight.BotPlay
         // out of a fight that is not yet worth it), regroups (a team player going back to a friend), avoids (a survivor
         // keeping its distance while many are left).
         public int Holds, Kites, Waits, Regroups, Avoids;
+        public float PushS;
+
+        bool LastPush(SwordFightGame game)
+        {
+            var m = game.Match;
+            if (m == null) return false;
+            if (m.Phase == SwordPhase.SuddenDeath) return true;
+            int mine = Me.Pawn.Team == 0 ? m.White : m.Black, theirs = Me.Pawn.Team == 0 ? m.Black : m.White;
+            return m.Remaining < 30f && mine < theirs;
+        }
         bool wasAttacking, foeWasSwinging;
         float holdFor;
 

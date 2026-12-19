@@ -656,3 +656,7 @@ The first two queued batches check this round.
   measured run. **For the PC session:** a `PLAY_with_bots_mind.bat` beside `PLAY_with_bots.bat`, the same with
   `-botMind -botMindLabels` (and one with `-botMind` alone, no labels, for JY's blind look: can JY tell the types apart?),
   would let JY see round 20 at lunch.
+
+- 2026-12-20 06:10 KST (cloud) - Sword Fight types: the last push - behind on the score with under 30 s left (the HUD's clock
+  and score), or in sudden death, every type stops holding back and goes in, cutting sooner (SwordBrain.LastPush; bot_summary
+  push_s). In sw15 / sw16 (not run yet).
