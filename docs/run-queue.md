@@ -60,3 +60,5 @@ section 7.
 - r16-s45 | sweep | --keys Early_1-1_RoyalWaterGarden,Mid_2-1_GrandStairHall,Mid_2-4_GrandBanquetHall,Late_3-4_RoyalWardrobe --seed 32000 --extra=-botNoStill -botNoWobble -botNoFlee -botSocialScale 1 | rerun of r16-s41: the touches off, for the A/B; copy the same sections whole
 - r15-s46 | sweep | --keys Late_3-4_RoyalWardrobe --seed 28000 | rerun of r15-s37 (did not compile): wardrobe, two riders a robe pass; copy "Why bots stood still" whole
 - r15-s47 | sweep | --keys Late_3-4_RoyalWardrobe --seed 28000 --extra=-botRobeOne | rerun of r15-s38: one rider a pass, for the A/B; copy "Why bots stood still" whole
+- r18-s48 | sweep | --keys Mid_2-4_GrandBanquetHall --seed 33000 | rerun of r18-s42 (did not compile): round 18, back onto the way; count way_back and the no_progress rescues at (12, 5); copy "Why bots stood still" whole
+- r18-s49 | sweep | --keys Mid_2-4_GrandBanquetHall --seed 33000 --extra=-botWayNoBack | rerun of r18-s43: -botWayNoBack, for the A/B; copy "Why bots stood still" whole
