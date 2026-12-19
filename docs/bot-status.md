@@ -495,3 +495,11 @@ The first two queued batches check this round.
   metres walked on open floor, degrees turned, pace spread and seconds within 2.5 m of a foe; people_gates.py adds a table by
   style: turn a 10 m (a ruler line is 0), pace spread, near a foe s/min, flights, and social acts a minute (hunts, shoves, toys,
   revenge, grudge/feud, rescues). These are JY's measures for "mechanical" and "malice"; batches still queued pick them up.
+
+- 2026-12-20 04:30 KST (cloud) - r15-mr23 (round 15, 12 matches, all to the crown, 151 min wall: twice r14-mr22's 79 min;
+  match median 624 s against 558 s). Measured against r14-mr22: rescues 35 against 38 (banquet 19 against 10, wardrobe 10
+  against 14); shoves a live minute novice/average/good .52/.45/.39 against .40/.43/.33 (social x1.6 gives about +15%, not
+  +60%: most social starts are held by the gates); dives a minute 5.5/7.6/7.8 against 6.1/7.8/8.3. Falls a foe caused are still
+  about 1 a section. Wardrobe robe pick waits (wait_pick) still end in rescues; the wardrobe A/B r15-s37/s38 decides two riders.
+  Banquet's extra rescues are rope climb-backs and table no_way at x 12 (way_lost.no_way for 45 s), the same spots as before.
+  Round 15 kept for now; banquet no_way at (12, 5) is the next fix.
