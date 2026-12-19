@@ -47,3 +47,4 @@ section 7.
 - r15-mr23 | match | --batches 2 --seed 49100 | round 15: shoves and grabs x1.6 (-botSocialScale), two riders a robe pass (-botRobeOne off-switch); knocked down a minute, wardrobe and banquet rescues; copy "Why bots stood still" and "People layer" whole
 - r15-s37 | sweep | --keys Late_3-4_RoyalWardrobe --seed 28000 | round 15 wardrobe, two riders a robe pass (against r13-s31: 58 % clean, 92 % through); copy "Why bots stood still" whole
 - r15-s38 | sweep | --keys Late_3-4_RoyalWardrobe --seed 28000 --extra=-botRobeOne | the same with one rider a pass, for the A/B; copy "Why bots stood still" whole
+- r15-s39 | sweep | --keys Mid_2-4_GrandBanquetHall,Final_WarRoom,Mid_2-1_GrandStairHall --seed 31000 | banquet, war room and grand stair causes: "Why bots stood still" now shows one rescued bot's last lines in order; copy it whole

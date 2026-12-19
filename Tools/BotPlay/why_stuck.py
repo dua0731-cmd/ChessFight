@@ -47,6 +47,7 @@ class Spot:
         self.before = collections.Counter()     # event descriptions, each counted once a rescue
         self.last = collections.Counter()       # the last way line before the rescue
         self.along = []
+        self.example = None                     # one rescued bot's last lines, in order, with seconds before the rescue
 
 
 def read(path, spots):
@@ -88,6 +89,8 @@ def read(path, spots):
                         lastway = d
             for d in seen:
                 s.before[d] += 1
+            if s.example is None:
+                s.example = ['-%.0f %s' % (t - tt, d) for (tt, d) in list(recent.get(bot, ()))[-10:] if t - tt <= 60.0]
             s.last[lastway or 'none'] += 1
             recent.pop(bot, None)
 
@@ -117,6 +120,8 @@ def text(spots, sections=6, cells=3):
                     ', '.join('%s x%d' % kv for kv in s.state.most_common(2)), ' '.join(s.along[:6])))
             out.append('  - last way line: %s' % ', '.join('%s x%d' % kv for kv in s.last.most_common(3)))
             out.append('  - in the 30 s before: %s' % ', '.join('%s x%d' % kv for kv in s.before.most_common(6)))
+            if s.example:
+                out.append('  - one bot, its last lines (s before the rescue): %s' % ' > '.join(s.example))
         out.append('')
     return '\n'.join(out)
 
