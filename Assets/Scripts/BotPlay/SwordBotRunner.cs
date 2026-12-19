@@ -64,8 +64,9 @@ namespace ChessFight.BotPlay
             public string Piece = "";
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Boot()
+        // Called from PawnRushBotRunner.Boot, the build's own [RuntimeInitializeOnLoadMethod] (a new one in a swapped DLL is
+        // never called), before the first scene loads.
+        public static void Boot()
         {
             var config = BotPlayConfig.Current;
             if (config.Mode != "sword") return;

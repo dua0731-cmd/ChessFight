@@ -336,3 +336,9 @@ The first two queued batches check this round.
   - Whiffs: a click at 2.0-2.9 m, mostly the novice's.
   - `-botSwordPairs 1`: one a side, levels from the nine pairs by seed; the report gives win rate by level pair and
     actions a minute by style. Queued `sw3` (3 a side) and `sw4` (pairs).
+- 12-19 ~22:40 KST: sw2 ran 72 min with no match log: the sword runner never started. A
+  `[RuntimeInitializeOnLoadMethod]` added after the build is not called (the player lists them when built; the PC
+  swaps only the bot DLL), so the game sat in PawnRush_Round. The sword runner now starts from
+  `PawnRushBotRunner.Boot` (the build's own). **For the PC:** a new bot file can never add its own
+  `RuntimeInitializeOnLoadMethod`. `sword_report` now shows the player log's [BotPlay] lines and tail when no match log
+  exists. sw3 and sw4 (queued) take this fix.

@@ -181,6 +181,17 @@ def report(out, tag, team, seed):
                 thrown[line.strip()[:140]] += 1
     o += ['', '## Player log errors (grouped)', '']
     o += ['- %d x %s' % (c, t) for t, c in thrown.most_common(12)] or ['- none']
+    # (sw2: no match log at all and nothing to see why - the last lines of one player's log, with any [BotPlay] line)
+    if not logs:
+        pls = sorted(glob.glob(os.path.join(out, 'i*', 'player.log')))
+        o += ['', '## No match log: player log of i0', '']
+        if pls:
+            with open(pls[0], encoding='utf-8', errors='replace') as fh:
+                lines = [ln.rstrip() for ln in fh.read().splitlines() if ln.strip()]
+            bp = [ln for ln in lines if '[BotPlay]' in ln][:8]
+            o += ['```'] + [ln[:160] for ln in bp + ['...'] + lines[-20:]] + ['```']
+        else:
+            o.append('- no player.log')
     return '\n'.join(o) + '\n'
 
 

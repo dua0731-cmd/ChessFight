@@ -148,6 +148,9 @@ namespace ChessFight.BotPlay
         static void Boot()
         {
             var config = BotPlayConfig.Current;
+            // (sw2 12-19: a [RuntimeInitializeOnLoadMethod] added after the build is never called - the player lists them
+            // when it is built, and the PC swaps only the bot DLL - so Sword Fight's runner starts from here)
+            if (config.Mode == "sword") { SwordBotRunner.Boot(); return; }
             if (!config.Active) return;
             // The match scene's offline playtest pawn (the keyboard's) stays out, as in a networked match.
             PlaytestSpawner.NetworkDriven = true;
