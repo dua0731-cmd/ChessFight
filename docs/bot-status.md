@@ -620,3 +620,13 @@ The first two queued batches check this round.
   Measures cannot judge it alone: JY's eyes decide (PLAY_with_bots.bat with -botMind). Queued r20-s52 and r20-mr24.
   Also: WayPilot.Back logs way_back_none (why: none_near / no_floor) - r18-s48 shows the banquet spot (12, 9, 304) never
   found a way back.
+
+- 2026-12-20 06:00 KST (cloud) - sw13 (Sword round 5: cool-downs, malice) against sw14 (round 5 off), 12 matches each,
+  seed 57000, measured: cuts a min about the same (9 against 9; no moves at all, sw12: 13.6); careful falls 1.86 against
+  2.19; aggressive hits a cut .62 against .54; victims picked 11 a min for aggressive (it is nearly always on one), but the
+  levels closed up again (knocked down a min novice 4.60 / good 4.47 against 4.09 / 3.97). Round 6 (JY's "forest"): play
+  types for Sword Fight behind -botSwordTypes (SwordPersona.Types, SwordBrain.TypeMoves; Korean table in
+  docs/play-types.md): rusher, counter (waits at the edge of reach, in when the other's cut ends), kiter (out after its own
+  cut), opportunist (keeps off a fresh target nobody of its side is on), team (back to a friend when alone), survivor (keeps
+  away while more than two foes are left), showoff (circles close, charges). bot_summary adds holds, kites, waits,
+  regroups, avoids; the report a "Play types" table. Queued sw15 (3 a side) and sw16 (one a side, level pairs).

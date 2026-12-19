@@ -26,6 +26,11 @@ namespace ChessFight.BotPlay
 
         public static readonly string[] Deck = { "novice", "average", "average", "average", "good", "good" };
         public static readonly string[] Styles = { "aggressive", "careful", "charger", "plain" };
+        // Round 6, play types (JY 12-20, "the forest": each person plays differently; docs/play-types.md): -botSwordTypes deals
+        // these instead of the four styles. 돌격형 rusher, 받아치기형 counter, 치고 빠지기형 kiter, 기회주의자 opportunist,
+        // 팀 플레이어 team, 생존형 survivor, 과시형 showoff. (Skills are not in yet: each would pick its own later.)
+        public static readonly string[] Types = { "rusher", "counter", "kiter", "opportunist", "team", "survivor", "showoff" };
+        public bool IsType => System.Array.IndexOf(Types, Style) >= 0;
 
         public static SwordPersona Of(string skill, string style, System.Random r)
         {
@@ -44,6 +49,11 @@ namespace ChessFight.BotPlay
                 case "aggressive": p.Dodge *= .3f; break;
                 case "careful": p.Dodge *= 1.6f; p.Whiff *= .6f; break;
                 case "charger": p.Dodge *= .7f; break;
+                case "rusher": p.Dodge *= .3f; break;
+                case "counter": p.Dodge *= 1.8f; p.Whiff *= .6f; break;
+                case "kiter": p.Dodge *= 1.4f; break;
+                case "survivor": p.Dodge *= 1.6f; break;
+                case "showoff": p.Dodge *= .6f; p.Whiff *= 1.3f; break;
                 default: p.Dodge *= .8f; break;
             }
             // (two people of one level are not alike: up to 15 % either way)
@@ -129,7 +139,11 @@ namespace ChessFight.BotPlay
                 if (StepBack(game, way)) return;
             }
             foeWasCutting = cutting;
-            if (Moves(game, target, way, dist, busy)) return;
+            bool cutEnded = wasAttacking && !Me.Attacking;
+            wasAttacking = Me.Attacking;
+            bool foeCutEnded = foeWasSwinging && !cutting;
+            foeWasSwinging = cutting;
+            if (Persona.IsType ? TypeMoves(game, target, way, dist, busy, cutEnded, foeCutEnded) : Moves(game, target, way, dist, busy)) return;
             // a misjudged distance: a click short of reach
             if (!busy && whiffIn <= 0f && dist > WhiffFrom && dist < WhiffTo && target.Protection <= 0f && Chance(Persona.Whiff * looked * 3f))
             {
@@ -201,7 +215,9 @@ namespace ChessFight.BotPlay
             var hips = Me.Pawn.Hips.position;
             if (focus == null)
             {
-                float want = Persona.Style == "aggressive" ? .5f : Persona.Style == "charger" ? .35f : Persona.Style == "plain" ? .15f : .05f;
+                float want = Persona.Style == "aggressive" ? .5f : Persona.Style == "charger" ? .35f : Persona.Style == "plain" ? .15f
+                           : Persona.Style == "opportunist" ? .9f : Persona.Style == "showoff" ? .5f : Persona.Style == "rusher" ? .35f
+                           : Persona.Style == "team" || Persona.Style == "kiter" ? .2f : .05f;
                 SwordFightPawn best = null;
                 float bestScore = 0f;
                 foreach (var f in game.Fighters.Values)
@@ -227,6 +243,111 @@ namespace ChessFight.BotPlay
                 rel.y = 0f;
                 if (rel.magnitude < 2f) Hovers++;
             }
+        }
+
+        // Round 6: each type's own way between cuts (-botSwordTypes). Counted per bot: holds (a counter-fighter waiting at the
+        // edge of reach for the other to swing), kites (a kiter's step out after its own cut), waits (an opportunist keeping
+        // out of a fight that is not yet worth it), regroups (a team player going back to a friend), avoids (a survivor
+        // keeping its distance while many are left).
+        public int Holds, Kites, Waits, Regroups, Avoids;
+        bool wasAttacking, foeWasSwinging;
+        float holdFor;
+
+        bool TypeMoves(SwordFightGame game, SwordFightPawn target, Vector3 way, float dist, bool busy, bool cutEnded, bool foeCutEnded)
+        {
+            if (NoMoves || busy || Me.Charging) return false;
+            var hips = Me.Pawn.Hips.position;
+            int foes = 0, friends = 0, foesAlive = 0;
+            Vector3 away = Vector3.zero, friendAt = Vector3.zero;
+            float friendD = float.MaxValue;
+            bool targetEngaged = false;
+            foreach (var f in game.Fighters.Values)
+            {
+                if (f == null || f == Me || f.Pawn == null || !f.Alive) continue;
+                Vector3 rel = f.Pawn.Hips.position - hips;
+                rel.y = 0f;
+                float d = rel.magnitude;
+                if (f.Pawn.Team == Me.Pawn.Team)
+                {
+                    if (d < friendD) { friendD = d; friendAt = f.Pawn.Hips.position; }
+                    if (d < CrowdR) friends++;
+                    Vector3 ft = target.Pawn.Hips.position - f.Pawn.Hips.position;
+                    ft.y = 0f;
+                    if (ft.magnitude < 2.5f) targetEngaged = true;
+                }
+                else
+                {
+                    foesAlive++;
+                    if (d < CrowdR) { foes++; away -= rel / Mathf.Max(d, .1f); }
+                }
+            }
+            bool weak = target.Hurt >= 50f || target.Pawn.State != PawnState.Active;
+            Vector3 side = Vector3.Cross(Vector3.up, way) * (Chance(.5f) ? 1f : -1f);
+            // hurt and pressed: everyone but the rusher and the showoff backs off a moment
+            if (moveCool <= 0f && Persona.Style != "rusher" && Persona.Style != "showoff" && Me.Hurt > HurtBack && dist < 2.4f && Chance(.3f))
+                if (Go(game, -way, way, .8f + Range(0f, .4f), true, 1.1f)) { Retreats++; moveCool = Range(2f, 3.5f); return true; }
+            switch (Persona.Style)
+            {
+                case "rusher":
+                    return false;
+                case "showoff":
+                    // in close, round and round its target, then in
+                    if (moveCool <= 0f && dist > 1.4f && dist < 2.6f && target.Protection <= 0f && Chance(.35f))
+                        if (Go(game, (side + way * .1f).normalized, way, .35f + Range(0f, .3f), false)) { Circles++; moveCool = Range(.8f, 1.6f); return true; }
+                    return false;
+                case "counter":
+                    // the other's cut just missed: in now (the dummy's next cut comes at once)
+                    if (foeCutEnded && dist < 3.2f) { if (FCutIn != null) FCutIn.SetValue(inner, 0f); return false; }
+                    // at the edge of reach, waiting for the other to swing: a small side-step, eyes on it
+                    // (not for ever: after 2 - 3 s with nothing coming it goes in itself, and holds again 2 s later)
+                    if (dist > 1.7f && dist < 3.4f && !target.Attacking && target.Protection <= 0f && !weak && moveCool <= 0f && Chance(.75f))
+                    {
+                        if (holdFor <= 0f) holdFor = Range(2f, 3f);
+                        if (Go(game, (side * .6f - way * .2f).normalized, way, .25f + Range(0f, .2f), false))
+                        {
+                            Holds++;
+                            holdFor -= .35f;
+                            if (holdFor <= 0f) moveCool = 2f;
+                            return true;
+                        }
+                    }
+                    return false;
+                case "kiter":
+                    // out after its own cut, then back in
+                    if (cutEnded && Chance(.8f))
+                        if (Go(game, (-way + side * .4f).normalized, way, .7f + Range(0f, .3f), true, 1.1f)) { Kites++; moveCool = Range(.6f, 1.2f); return true; }
+                    if (moveCool <= 0f && dist > 1.8f && dist < 3.2f && Chance(.3f))
+                        if (Go(game, (side + way * .25f).normalized, way, .4f + Range(0f, .3f), false)) { Circles++; moveCool = Range(1f, 2f); return true; }
+                    return false;
+                case "opportunist":
+                    // not worth it yet: its target fresh and nobody of its side on it - keep 4 - 5 m off, round it
+                    if (!weak && !targetEngaged && dist < 4.5f && Chance(.85f))
+                    {
+                        Vector3 dir = dist < 3.8f ? (-way + side * .5f).normalized : side;
+                        if (Go(game, dir, way, .4f + Range(0f, .3f), dist < 3f, 1f)) { Waits++; return true; }
+                    }
+                    return false;
+                case "team":
+                    // alone and a friend near: back to it before the next fight
+                    if (moveCool <= 0f && friends == 0 && friendD < 12f && friendD > 3.5f && dist > 3f)
+                    {
+                        Vector3 to = friendAt - hips;
+                        to.y = 0f;
+                        if (Go(game, to.normalized, to.normalized, .7f + Range(0f, .4f), true)) { Regroups++; moveCool = Range(1.5f, 2.5f); return true; }
+                    }
+                    if (moveCool <= 0f && foes >= 2 && friends < foes && Chance(.5f) && away.sqrMagnitude > .01f)
+                        if (Go(game, away.normalized, way, .8f, true, 1.1f)) { Retreats++; moveCool = Range(2.5f, 4f); return true; }
+                    return false;
+                case "survivor":
+                    // while many are left it keeps away; once few are left (or its target is weak) it fights
+                    if (foesAlive > 2 && !weak && dist < 4f && Chance(.8f))
+                    {
+                        Vector3 dir = foes >= 2 && away.sqrMagnitude > .01f ? away.normalized : (-way + side * .6f).normalized;
+                        if (Go(game, dir, way, .5f + Range(0f, .4f), dist < 2.5f, 1.1f)) { Avoids++; return true; }
+                    }
+                    return false;
+            }
+            return false;
         }
 
         // A move held for `time` (the inner brain rests meanwhile), if the floor goes on that way.
@@ -257,6 +378,13 @@ namespace ChessFight.BotPlay
                     break;
                 case "charger":
                     if (FChargeIn != null && FChargeIn.GetValue(inner) is float ch && ch > .6f) FChargeIn.SetValue(inner, .6f);
+                    break;
+                case "rusher":
+                    if (FCutIn != null && FCutIn.GetValue(inner) is float rc && rc > .3f) FCutIn.SetValue(inner, rc * .6f);
+                    if (FPauseLeft != null) FPauseLeft.SetValue(inner, 0f);
+                    break;
+                case "showoff":
+                    if (FChargeIn != null && FChargeIn.GetValue(inner) is float sh && sh > .4f) FChargeIn.SetValue(inner, .4f);
                     break;
             }
         }

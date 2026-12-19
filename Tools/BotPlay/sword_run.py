@@ -151,6 +151,19 @@ def report(out, tag, team, seed):
             style, len(bs), tot('cuts') / play, tot('charges') / play, tot('dodges') / play, tot('retreats') / play,
             tot('circles') / play, tot('hunts') / play, tot('hovers') / play, tot('whiffs') / play,
             tot('hits') / max(tot('cuts'), 1), tot('falls') / play))
+    if any(b.get('holds', 0) or b.get('kites', 0) or b.get('waits', 0) or b.get('regroups', 0) or b.get('avoids', 0)
+           for bs in by_style.values() for b in bs):
+        o += ['', 'Play types (-botSwordTypes): their own moves a minute.', '',
+              '| type | bots | holds (counter) | kites (kiter) | waits (opportunist) | regroups (team) | avoids (survivor) | hits a min | knocked down a min | falls a min |',
+              '|---|---|---|---|---|---|---|---|---|---|']
+        for style, bs in sorted(by_style.items()):
+            play = sum(b.get('play_s', 0) for b in bs) / 60.0
+            if play <= 0:
+                continue
+            tot = lambda f: sum(b.get(f, 0) for b in bs)  # noqa: E731
+            o.append('| %s | %d | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f |' % (
+                style, len(bs), tot('holds') / play, tot('kites') / play, tot('waits') / play, tot('regroups') / play,
+                tot('avoids') / play, tot('hits') / play, tot('struck') / play, tot('falls') / play))
     if pair_games:
         o += ['', '| one a side: levels | matches | first wins | second wins | draws | first win % |', '|---|---|---|---|---|---|']
         for k, (a, b_, d) in sorted(pair_games.items()):

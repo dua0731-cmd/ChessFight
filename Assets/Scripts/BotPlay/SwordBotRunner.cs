@@ -22,6 +22,8 @@ namespace ChessFight.BotPlay
     [DefaultExecutionOrder(-80)]   // after SwordFightGame (-90), before the skills (-75) and the swords (-60)
     public sealed class SwordBotRunner : MonoBehaviour
     {
+        // (round 6: -botSwordTypes deals play types instead of the four styles: SwordPersona.Types, SwordBrain.TypeMoves)
+        static readonly bool SwordTypes = System.Array.IndexOf(BotPlayConfig.Args, "-botSwordTypes") >= 0;
         const float MatchMost = 420f;          // game seconds a match may take (240 + pick, countdown, sudden death)
         const double WallMost = 900.0;         // real seconds a match may take, whatever the game clock does
         const float EdgeNear = 1f;             // a bot this near an edge (m, flat) is "at the edge"
@@ -163,7 +165,8 @@ namespace ChessFight.BotPlay
                     }
                     var f = game.Add(id, team, slot, true, name);
                     string skill = pairs ? Levels[team == 0 ? (seed % 9) / 3 : seed % 3] : deck[slot % deck.Length];
-                    var persona = SwordPersona.Of(skill, SwordPersona.Styles[random.Next(SwordPersona.Styles.Length)], random);
+                    var kinds = SwordTypes ? SwordPersona.Types : SwordPersona.Styles;
+                    var persona = SwordPersona.Of(skill, kinds[random.Next(kinds.Length)], random);
                     brains[id] = new SwordBrain(f, persona, seed * 31 + (int)id);
                     seen[id] = new Seen { Name = name, Team = team, Skill = persona.Skill, Style = persona.Style };
                     log.Line("bot_info", 0f).S("bot", name).I("team", team).S("skill", persona.Skill).S("style", persona.Style)
@@ -365,7 +368,7 @@ namespace ChessFight.BotPlay
                 log.Line("bot_summary", sim).S("bot", s.Name).I("team", s.Team).S("skill", s.Skill).S("style", s.Style).S("piece", s.Piece)
                    .I("cuts", s.Cuts).I("charges", s.Charges).I("ults", s.Ults).I("guards", s.Guards).I("hits", s.Hits).I("struck", s.Struck)
                    .I("falls", s.Falls).I("lapses", brains.TryGetValue(IdOf(s), out var br) ? br.Lapses : 0)
-                   .I("dodges", br != null ? br.Dodges : 0).I("dodge_skips", br != null ? br.DodgeSkips : 0).I("whiffs", br != null ? br.Whiffs : 0).I("retreats", br != null ? br.Retreats : 0).I("circles", br != null ? br.Circles : 0).I("hunts", br != null ? br.Hunts : 0).I("hovers", br != null ? br.Hovers : 0)
+                   .I("dodges", br != null ? br.Dodges : 0).I("dodge_skips", br != null ? br.DodgeSkips : 0).I("whiffs", br != null ? br.Whiffs : 0).I("retreats", br != null ? br.Retreats : 0).I("circles", br != null ? br.Circles : 0).I("hunts", br != null ? br.Hunts : 0).I("hovers", br != null ? br.Hovers : 0).I("holds", br != null ? br.Holds : 0).I("kites", br != null ? br.Kites : 0).I("waits", br != null ? br.Waits : 0).I("regroups", br != null ? br.Regroups : 0).I("avoids", br != null ? br.Avoids : 0)
                    .F("react_s", br != null ? br.Persona.React : 0f, "0.###").F("play_s", s.Play, "0.#").F("down_s", s.Down, "0.#").F("edge_s", s.Edge, "0.#").F("moved_m", s.Moved, "0").End();
             log.Line("match_end", sim).S("reason", reason).S("winner", winner).I("white", white).I("black", black)
                .F("clock", m != null ? (float)m.Clock : 0f, "0.#").F("sim_s", sim, "0.#").F("wall_s", (float)wall, "0.#").End();
