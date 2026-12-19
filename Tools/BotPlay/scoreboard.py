@@ -189,5 +189,20 @@ def main(argv):
             f.write(text + '\n')
 
 
+def safe_main(argv):
+    """(r11-s20, the first sweep the PC's queue ran: "No report was made", cause unseen from the cloud. A failure now
+    still writes the --md file, with the error, so the results file shows why.)"""
+    try:
+        main(argv)
+    except Exception:  # noqa: BLE001
+        import traceback
+        text = '## scoreboard.py failed\n\n```\n%s```\n' % traceback.format_exc()
+        if '--md' in argv:
+            with open(argv[argv.index('--md') + 1], 'w', encoding='utf-8') as f:
+                f.write(text)
+        print(text.encode('ascii', 'replace').decode('ascii'))
+        # (exit 0: the queue then takes the --md file, error and all)
+
+
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    safe_main(sys.argv[1:])

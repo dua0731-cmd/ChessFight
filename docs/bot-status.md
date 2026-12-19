@@ -228,3 +228,8 @@ The first two queued batches check this round.
     nearer than where the bot stands (plan "time_ahead", logged as `search_aheads`). `-botWayNoCutAhead` turns it off.
   - The old `r11-mr17` became `r12-mr17` (2 batches, same seed) to test it. Not compiled here: the Linux compile
     script does not build the bot assembly.
+- 12-19 ~19:10 KST: r11-s20, the first sweep the PC's queue ran, ran all 27 sections (exit 0) but its results file
+  says "No report was made". scoreboard.py works on a made-up log here, so the cause is on the PC (the queue's sweep
+  step, or something Windows-only). `scoreboard.py` now writes any failure into its `--md` file and exits 0. Queued
+  `r12-s21` (all sections, seed 23000) after r12-mr17. **For the PC session:** if r12-s21 also has no report, the
+  queue's sweep step (`cloud_queue.py`, not on this branch) needs a look.
