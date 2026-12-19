@@ -23,3 +23,5 @@ section 7.
 - sw1 | sword | --seed 50000 --instances 6 --matches 2 | Sword Fight bots round 1: first run of SwordBotRunner (it builds the Sword Fight scene itself in build_way1); 3 a side; copy sword_report_sw1.md whole, with its player log errors
 - r12-s23 | sweep | --keys Mid_2-5_RoyalKitchen,Mid_2-2_RoyalClockTower --seed 24000 | kitchen (r12-s22: 0 % clean, rescues in the pans) and clock tower; why_stuck.py now keeps the section rules' lines (kitchen_* and others); copy the last section "Why bots stood still" whole
 - sw2 | sword | --seed 50000 --instances 6 --matches 2 | sw1 again: sword_run.py passed --extra to run_bots.py as two words (argparse exit 2), fixed; copy sword_report whole, with its player log errors
+- r13-s24 | sweep | --keys Mid_2-5_RoyalKitchen --seed 24000 | round 13 kitchen pans: a bot keeps its pan run in the air over a rim (against r12-s23, same seed: 8 % clean, 12 rescues); copy the last section "Why bots stood still" whole
+- r13-s25 | sweep | --keys Mid_2-5_RoyalKitchen --seed 25000 | round 13 kitchen pans, a second seed; copy the last section "Why bots stood still" whole

@@ -22,7 +22,7 @@ namespace ChessFight.BotPlay
     public sealed partial class PawnRushBotRunner
     {
         static readonly bool NoKitchenPans = Array.IndexOf(BotPlayConfig.Args, "-botNoKitchenPans") >= 0;
-        const float PanReach = KP.PanD * .5f + .2f, PanV = 2.1f, PanRimOut = KP.PanD * .5f + .06f;
+        const float PanReach = KP.PanD * .5f + .2f, PanV = 2.1f, PanRimOut = KP.PanD * .5f + .06f, PanHopTop = 1.8f;
 
         sealed class PanRun
         {
@@ -64,9 +64,14 @@ namespace ChessFight.BotPlay
             var pawn = b.Pawn;
             var f = frame.InverseTransformPoint(pawn.Hips.position - Vector3.up * pawn.standHeight);
             int last = KP.PanZ.Length - 1;
-            bool strip = f.x > KB.RailX1 - .1f && f.x < KB.StripX1 + .1f && f.z > KP.PanZ[0] - 4f && f.z < KP.PanZ[last] + PanReach
-                         && f.y > KB.HobY - .5f && f.y < KB.HobY + .45f;
             panRuns.TryGetValue(b, out var run);
+            // (r12-s22 / s23: 12-14 rescues at the pans, each bot logging kitchen_pan_wait then _go again and again: a hop over
+            // a rim lifts the feet past HobY + 0.45, the strip test dropped the bot's run in the air, the planner - which
+            // judges the pans dead - took it back, and it landed short to wait and go once more. A bot already on the strip
+            // stays on it in the air up to PanHopTop.)
+            float top = run != null && !pawn.Grounded ? PanHopTop : .45f;
+            bool strip = f.x > KB.RailX1 - .1f && f.x < KB.StripX1 + .1f && f.z > KP.PanZ[0] - 4f && f.z < KP.PanZ[last] + PanReach
+                         && f.y > KB.HobY - .5f && f.y < KB.HobY + top;
             if (!strip) { panRuns.Remove(b); return false; }
             if (pawn.State != PawnState.Active) return false;
             if (run == null) panRuns[b] = run = new PanRun();

@@ -304,3 +304,7 @@ The first two queued batches check this round.
   warehouse wheel and fall there now and then instead of standing. All rescues 37 (mr17 30, mr19 72). Kept as is.
 - sw1 never started the game: `sword_run.py` handed `--extra -bot…` to run_bots.py as two words (argparse, exit 2).
   The bot DLL with the sword runner compiled (40eb8619). Fixed; `sw2` queued.
+- 12-19 ~21:20 KST, round 13 (kitchen): r12-s23 showed every pan rescue after kitchen_pan_wait / _go again and again.
+  A hop over a rim lifts the feet past `HobY + 0.45`, so the strip test dropped the bot's pan run in the air and the
+  planner (which judges the pans dead) took it back. Now a bot with a run keeps it in the air up to `HobY + 1.8`.
+  Queued `r13-s24` (same seed as s23) and `r13-s25`. Clock tower (s23: 8 % clean, 5.7 pendulum-pit falls a bot) is next.
