@@ -180,6 +180,8 @@ def main(argv):
     rows, foot = collect(now)
     brows = collect(before)[0] if before else None
     text = table(rows, brows) + '\n' + footer(foot)
+    from why_stuck import section_text  # (the cloud task's view of why bots stood still)
+    text += '\n' + section_text(now)
     sys.stdout.reconfigure(encoding='utf-8')
     print(text)
     if md:
