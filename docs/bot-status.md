@@ -3,6 +3,27 @@
 Written 2026-12-19 (evening, KST) by the Windows-PC session. Every number here is **measured** in headless bot runs on
 JY's PC. Nothing is **verified**: in this project "verified" means JY saw it working in Unity or Steam.
 
+## 0. JY's priorities (12-19 ~20:00 KST, relayed by the Windows-PC session)
+
+JY wants both of these within about a day:
+
+1. **Pawn Rush bots roughly finished:**
+   - Keep going on the open problems in section 5: the three rescue rooms first, then dives and knock-downs.
+2. **Next: Sword Fight bots** (new). Make bots that play Sword Fight like people, in the same way as the Pawn Rush
+   bots:
+   - **Inputs:** a bot uses only a player's inputs (move, slash, guard, charge on `GameKey.Grab`, dodge).
+   - **Knowledge:** it uses only what a player can see.
+   - **Variety:** novice / average / good levels and styles, reusing `BotPersona`.
+   - **Mistakes:** human mistakes and reaction times.
+   - **Locked rules:** Sword Fight's rules are LOCKED (HANDOFF section 4 rule 16, `SwordVariant.Final`). The bot never
+     changes them, and never brings back 다듬은 판 / 확장판.
+   - **Bot files only:** game code is not changed. The bots go in `Assets/Scripts/BotPlay`; reading game objects and
+     private fields by reflection is fine.
+   - **PC tests:** queue them with the new kind `sword` (section 7). You write `Tools/BotPlay/sword_run.py`; the PC
+     runs it headless in `build_way1`.
+3. **Later, not this task:** putting the bots into the team's real multiplayer games. That needs game code, and JY
+   will ask 승규님 for it once 1 and 2 are roughly done.
+
 ## 1. The split
 
 - **Cloud task:** analysis and code fixes, pushed to this branch (`bot-cloud`).
@@ -170,6 +191,16 @@ The first two queued batches check this round.
   - **both:** `--extra=<flags>`, a space-separated list of `-bot…` flags with number values.
   - Quoting is optional: `--extra=-botFoo 0 -botBar` works too (fixed 12-19 19:35; r12-mr18 was refused only for this, so queue it again under a new id).
   - The PC always adds `-botWayPartial`. It refuses `-botSound` and anything else.
+- **kind `sword`:**
+  - **Command:** the PC runs `python -I Tools/BotPlay/sword_run.py <tag> [--seed N] [--instances 1-6] [--matches 1-50]
+    [--extra=-bot... flags]` with the working directory `Tools/BotPlay`. `-botWayPartial` is always added; ignore it if
+    it is not needed.
+  - **Builds:** a build is the bot DLL from `Assets/Scripts/BotPlay` swapped into `C:/cf-gfx/botplay/build_way1`.
+  - **Report:** the script must write `C:/cf-gfx/botplay/runs/sword_report_<tag>.md`. The PC copies that report into
+    the results file.
+  - **Launching the game:** use `run_bots.py`'s way of starting the game. A new file that adds `subprocess`,
+    `os.remove`, `rmtree`, network or `Process.Start` calls makes the PC refuse the batch until JY looks at it. So
+    import and reuse `run_bots.py` and `sweep_all.py` helpers rather than adding new process calls.
 - **Section keys:**
   - Sections: `Early_1-1_RoyalWaterGarden Early_1-2_RoyalCarriageYard Early_1-3_FlagDrillYard Early_1-4_KnightStables
     Early_1-5_RookRampart Mid_2-1_GrandStairHall Mid_2-2_RoyalClockTower Mid_2-4_GrandBanquetHall Mid_2-5_RoyalKitchen
