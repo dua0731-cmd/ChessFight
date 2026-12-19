@@ -133,6 +133,10 @@ namespace ChessFight.BotPlay
         // How hurried it is, 0 - 1 (PawnRushBotRunner.Mind.cs: frustration after falls, or catching up from last): a window one
         // step tighter over 0.5, and more fumbled timed goes. 0 without -botMind.
         public float MindHurry;
+        // The pace the mind walks it at on open floor (PawnRushBotRunner.Mind.cs), so the plan's times are its own: r21-mr29 (the
+        // mind without its body) 36 rescues against r21-mr26's 53 - a bot slowed under a plan made at full speed came late to
+        // every timed window. 1 without -botMind.
+        public float MindPace = 1f;
         public bool Waiting { get; private set; }
         int LateNow()
         {
@@ -702,7 +706,7 @@ namespace ChessFight.BotPlay
         void PlanFloor(double T)
         {
             // (a little under its top: it turns, it meets others, and a plan that runs it flat out leaves it late)
-            float speed = sprinting && !exhausted ? 3.3f : 2.35f;
+            float speed = (sprinting && !exhausted ? 3.3f : 2.35f) * Mathf.Clamp(MindPace, .6f, 1f);
             long sw0 = Stopwatch.GetTimestamp();
             map.Taste = TasteFor(map);
             map.TasteRest = tasteRest;

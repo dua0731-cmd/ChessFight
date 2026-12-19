@@ -722,3 +722,10 @@ The first two queued batches check this round.
   clean pass was far. `-botRobeRiskLate` (off while the ablations run): the risk only after 25 s at the rail and before two
   misses; A/B r22-s58 / s59. The banquet climb back tried every 5 s at (12, 5, 236) and never got up (d 0.4, up 2.4): that
   wall does not take a climb; one rescue.
+
+- 2026-12-20 09:00 KST (cloud) - Mind ablations on seed 49200, measured (12 matches each, all to the crown): no mind
+  (r21-mr27) 34 rescues; the mind without its social hand (r21-mr28) 56 (garden boats 9, wardrobe 22); the mind without its
+  body - pace, gaze, watching stops (r21-mr29) 36, garden 0. So the body costs the clearing, not the malice: a bot slowed
+  by its type under a plan made at full speed (and its sprint turned off or on against the plan) comes late or early to
+  every timed window - the garden's boats most. Round 22: the mind's pace goes to the planner (WayPilot.MindPace, plan speed
+  times the pace) and the sprint stays the pilot's (only catch_up and payback may hold it). Queued r22-mr31.

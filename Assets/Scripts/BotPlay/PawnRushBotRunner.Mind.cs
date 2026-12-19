@@ -344,8 +344,11 @@ namespace ChessFight.BotPlay
             if (m.Frus > .5f) { pace = Mathf.Min(1f, pace + .1f); sprint = sprint || m.R.NextDouble() < m.Frus * .02; }
             if (!MindNoPace)
             {
+                // the pace goes to the plan too (WayPilot.MindPace); the sprint stays the pilot's (its spells and the plan's
+                // speed go together), except that a bot in a hurry may hold it
                 input.move = new Vector3(input.move.x * pace, input.move.y, input.move.z * pace);
-                input.sprint = sprint;
+                wp.MindPace = pace;
+                if (sprint && !input.sprint && (m.Intent == "catch_up" || m.Intent == "payback")) input.sprint = true;
             }
             if (!MindNoGaze && gaze.sqrMagnitude > .25f && m.R.NextDouble() < m.Type.Gaze)
             {
