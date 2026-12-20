@@ -880,3 +880,5 @@ The first two queued batches check this round.
   1027 acts. Not calm, by why: off the map's nodes 30 %, a leap under way 31 %, the edge 18 %, a boarding 11 %, something
   coming 9 %. So more knock-downs will not come from the odds (r25-mr45): the levers are who counts as near and fit, and
   the off-map share (a bot whose node is unknown 30 % of its not-calm thinks is worth a look on its own).
+  Crown wins by side in sk-mr44: white 9, black 3 - with sk-mr43's 6 / 6, 15 of 24 to white since the turning order
+  (24 of 36 before). Too few matches to call the side bias gone; keep counting in every whole-match batch.
