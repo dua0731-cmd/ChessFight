@@ -65,7 +65,7 @@ namespace ChessFight.BotPlay
             if (why == null) return;
             world.Line("way_rebuild")?.I("sec", section).I("team", team).S("why", why).F("age_s", (float)(ObstacleClock.Now - at), "0.#")
                  .I("movers_then", before).I("movers_now", movers).F("partial_at", map.PartialAt, "0.#").End();
-            if (BuildBudgetMs > 0) { RebuildLater(section, team, map); return; }   // R1128: real time
+            if (BuildBudgetMs > 0 && !RebuildNow) { RebuildLater(section, team, map); return; }   // R1128: real time
             // (the other team's key holds the same map where their routes are one: made again for both)
             int other = section * 2 + 1 - team;
             if (maps.TryGetValue(other, out var theirs) && theirs == map) { maps.Remove(other); rebuilt.Add(other); }
@@ -83,6 +83,9 @@ namespace ChessFight.BotPlay
         // (RunJob → SwapIn). Made in its place, the section a team was entering - its first bot asked for it, MapOf - had it
         // finished at once: 434 ms at 대계단 현관홀 (12-21, 3v3 at 172 s; 451 ms in a 6v6), and 왕실 금고실's map is 5.3 s of work.
         // The same when the other team is in that section on the same map.
+        // -botWayRebuildNow: made again at once, as before R1128 (to compare)
+        static readonly bool RebuildNow = System.Array.IndexOf(BotPlayConfig.Args, "-botWayRebuildNow") >= 0;
+
         void RebuildLater(int section, int team, WayMap old)
         {
             int key = section * 2 + team, other = section * 2 + 1 - team;

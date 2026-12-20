@@ -219,7 +219,11 @@ namespace ChessFight.BotPlay
                 foreach (var b in bots) if (!b.IsSeat && b.Pawn != null) b.Pawn.SetInput(default);
                 return;
             }
-            if (cost == null) cost = new HostBotCost("pawnrush", CostParts, new[] { "way plans", "social" });
+            if (cost == null)
+                cost = new HostBotCost("pawnrush", CostParts, new[] { "way plans", "social" })
+                {
+                    SlowNote = f => WayWorld.SpikeFrame == f ? WayWorld.SpikeNote : null
+                };
             if (!racing)
             {
                 racing = true;

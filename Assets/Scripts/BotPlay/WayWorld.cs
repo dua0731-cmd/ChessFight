@@ -541,6 +541,10 @@ namespace ChessFight.BotPlay
                             if (p >= 1.0) parts += (parts.Length > 0 ? " " : "") + WayMap.SpentName(i) + "=" + p.ToString("0");
                         }
                         world.Line("way_spike")?.I("sec", kv.Key.Section).F("ms", (float)ms, "0").S("parts", parts).End();
+                        // (R1128: the host's slow-frame line says it too - a hosted world writes no log)
+                        SpikeNote = "way_spike sec " + kv.Key.Section + " " + ms.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                                    + " ms" + (parts.Length > 0 ? " (" + parts + ")" : "");
+                        SpikeFrame = UnityEngine.Time.frameCount;
                     }
                 }
                 catch (Exception e)
@@ -558,6 +562,11 @@ namespace ChessFight.BotPlay
         }
 
         double errorAt;
+
+        // R1128: the last map tick over 25 ms (its section, its milliseconds, its parts) and the frame it was in, for the
+        // host's slow-frame line (HostBotCost.SlowNote).
+        public static string SpikeNote;
+        public static int SpikeFrame = -1;
 
         // The milliseconds spent so far on the maps' ticks and on the pilots' plans (frame_stats' way_parts).
         public double TickMs => tickMs;

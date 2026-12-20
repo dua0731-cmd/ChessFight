@@ -45,6 +45,7 @@ namespace ChessFight.BotPlay
         long botTicks, botMax;
         double frameMsSum, frameMsMax;
         public int Skips;            // bot thinks put off to a later frame this frame (the host's slicing)
+        public Func<int, string> SlowNote;   // a word on a slow frame (its Time.frameCount), from the brains: the way's spike
 
         static readonly double MsPerTick = 1000.0 / Stopwatch.Frequency;
 
@@ -176,6 +177,8 @@ namespace ChessFight.BotPlay
                 sb.Append(", the rest ").Append(Math.Max(0.0, rest).ToString("0", inv)).Append(" ms (drawing, the other scripts)");
             }
             sb.Append(", gc +").Append(gcs).Append(", at ").Append(Time.time.ToString("0.0", inv)).Append(" s");
+            string note = SlowNote?.Invoke(frame);
+            if (!string.IsNullOrEmpty(note)) sb.Append(" | ").Append(note);
             if (slowLines == MaxSlowLines) sb.Append(" - the last such line of this match");
             Debug.Log(sb.ToString());
         }
