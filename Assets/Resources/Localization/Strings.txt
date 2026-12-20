@@ -625,7 +625,7 @@ E 왕좌 계단	E Throne stair	E 王座阶梯	E Тронная лестница
 무작위는 평소처럼 섞입니다 · 사람이 앉은 자리에는 쓰지 않습니다	Random mixes them as usual · seats taken by players are left alone	随机即照常混合 · 不会用于玩家所坐的位置	«Случайно» — как обычно · места игроков не затрагиваются
 # --- R1128: the bot page's AI switch (켜짐 / 꺼짐 are above)
 봇 AI	Bot AI	机器人 AI	ИИ ботов
-끄면 봇이 제자리에 서 있습니다 · 게임이 느릴 때 쓰세요	Off: the bots stand still · use it when the game runs slow	关闭后机器人原地不动 · 游戏卡顿时使用	Выкл.: боты стоят на месте · если игра тормозит
+끄면 봇이 제자리에 서 있습니다	Off: the bots stand still	关闭后机器人原地不动	Выкл.: боты стоят на месте
 # --- Game/LoadingScreenView.Reveal.cs (Pawn Rush course reveal; section names from Resources/Loading/PawnRushCourse.txt not added)
 이번 판 미니게임	This match's mini-games	本场小游戏	Мини-игры этого матча
 미니게임 {0}	Mini-game {0}	小游戏 {0}	Мини-игра {0}

@@ -1628,6 +1628,20 @@ public static class SessionFlowTests
                 As(maker,()=>maker.SetBotPick(2,false,5));Step(20);Check(clients.All(x=>BotSeatPicks.Type(x.RoomBotPicks,2)==3),"a started match took a pick");
                 PublicRoom(new[]{500,400});var first=clients[0];
                 As(first,()=>first.SetBotPick(0,false,1));Step(20);Check(clients.All(x=>x.RoomBotPicks==""),"a public room took a pick");});
+            // R1128 (the user 2026-12-21: "봇 AI를 켜고 끌 수 있게"; on when a room is made): the room's bots' AI, as its picks.
+            Test("R1128: the manager of a room a player made turns its bots' AI off and on, from another PC too; nobody else does, nor after the start, nor in a public room",()=>{
+                Room(new[]{300,500,400});var maker=clients[0];var host=clients[1];var c=clients[2];
+                Check(clients.All(x=>x.RoomBotAi),"setup: a room's bots think when it is made");
+                As(c,()=>c.SetBotAi(false));Step(20);Check(clients.All(x=>x.RoomBotAi),"a player who does not manage turned the bots' AI off");
+                As(maker,()=>maker.SetBotAi(false));Step(20);
+                Check(clients.All(x=>!x.RoomBotAi&&x.Error==""),"the manager's switch did not reach the room: "+RoomData(host,"botai"));
+                As(maker,()=>maker.SetBotAi(true));Step(20);Check(clients.All(x=>x.RoomBotAi),"on again: "+RoomData(host,"botai"));
+                As(maker,()=>maker.SetBotAi(false));Step(20);As(maker,maker.StartGame);Step(40);
+                Check(clients.All(x=>x.Started&&!x.RoomBotAi),"the switch did not stay with the started match");
+                As(maker,()=>maker.SetBotAi(true));Step(20);Check(clients.All(x=>!x.RoomBotAi),"a started match took the switch");
+                PublicRoom(new[]{500,400});var first=clients[0];
+                Check(clients.All(x=>x.RoomBotAi),"setup: a public room's bots think");
+                As(first,()=>first.SetBotAi(false));Step(20);Check(clients.All(x=>x.RoomBotAi),"a public room took the switch");});
             // R745 (the user 2026-11-21, "각 팀 2명 이상"): which started matches count for the 순위 boards - a room matchmaking
             // made, people only, two a side or more - as every PC in the match reads it from the room.
             Test("R745: a match matchmaking made of people, two a side, is a ranked one on every PC and for a player who comes back; one a side, a bot or a room a player made is not",()=>{

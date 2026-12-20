@@ -75,7 +75,7 @@ namespace ChessFight.Game
                 aiChips[c] = chip;
                 ai.Add(chip);
             }
-            ai.Add(Text(Loc.T("끄면 봇이 제자리에 서 있습니다 · 게임이 느릴 때 쓰세요"), "load-bots-hint"));
+            ai.Add(Text(Loc.T("끄면 봇이 제자리에 서 있습니다"), "load-bots-hint"));
             botsPage.Add(ai);
 
             var chips = Box("load-bots-row");

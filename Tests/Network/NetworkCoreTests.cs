@@ -685,6 +685,11 @@ public static class NetworkCoreTests
                 Check(BotSeatPicks.With(BotSeatPicks.With(picks, 8, false, 0), 8, true, 0) == "" && !BotSeatPicks.Any("") && BotSeatPicks.Clean("zz!") == "" && BotSeatPicks.Type("2", 0) == 2, "every seat drawn is empty; junk reads drawn; a short one reads its seats");
                 Check(BotSeatPicks.Describe(picks, false) == "B3 훼방꾼/초보" && BotSeatPicks.Describe("", true) == "모두 무작위", "the log line: " + BotSeatPicks.Describe(picks, false));
                 Check(BotSeatPicks.RushTypes.Length == BotSeatPicks.TypeCount && BotSeatPicks.SwordTypes.Length == BotSeatPicks.TypeCount && BotSeatPicks.RushNames.Length == BotSeatPicks.TypeCount && BotSeatPicks.SwordNames.Length == BotSeatPicks.TypeCount, "seven of each"); });
+            // R1128 (the user 2026-12-21: "봇 AI를 켜고 끌 수 있게"; on when a room is made, off = the bots stand).
+            Test("R1128 a room's bots' AI switch: \"0\" off, anything else - none, a junk value - on", () => {
+                Check(BotSeatPicks.AiOnOf("") && BotSeatPicks.AiOnOf(null) && BotSeatPicks.AiOnOf("1") && BotSeatPicks.AiOnOf("x") && !BotSeatPicks.AiOnOf("0"), "only \"0\" is off");
+                Check(BotSeatPicks.AiValue(true) == "" && BotSeatPicks.AiValue(false) == "0" && BotSeatPicks.AiOnOf(BotSeatPicks.AiValue(false)) == false && BotSeatPicks.AiOnOf(BotSeatPicks.AiValue(true)), "written and read back");
+                Check(BotSeatPicks.AiOn && BotSeatPicks.AiKey == "botai", "no match running: on; the room key"); });
             // R1117 (the user 2026-12-18: "방생성에서 현재 있는 모든 코스 맵이랑 미니게임을 선택 할 수 있게 해줘서 그게 실제로 나오게 해").
             Test("R1117 a room's course picks: packed slot by slot, drafts on the table's list, pinned alike by the round and the reveal", () => {
                 int packed = PawnRushCoursePicks.With(PawnRushCoursePicks.With(0, 0, 3), 3, 15);
