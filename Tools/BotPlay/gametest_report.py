@@ -39,6 +39,7 @@ def main(argv):
     stuck = collections.defaultdict(collections.Counter)
     errors = collections.Counter()
     ends = collections.Counter()
+    sides = collections.Counter()
     times = []
     slow = collections.Counter()
     matches = 0
@@ -78,9 +79,11 @@ def main(argv):
             elif k == 'match_end':
                 ends[e.get('reason', '?')] += 1
                 times.append(e.get('t', 0))
+                if e.get('reason') == 'crown':
+                    sides[e.get('winner')] += 1
                 enter = collections.defaultdict(dict)
     out = ['# Game-test report: %d logs, %d matches' % (len(logs), matches), '',
-           'Match ends: %s; match time median %.0f s.' % (dict(ends), statistics.median(times) if times else 0), '',
+           'Match ends: %s; match time median %.0f s; crown wins white %d, black %d.' % (dict(ends), statistics.median(times) if times else 0, sides.get(0, 0), sides.get(1, 0)), '',
            '| section | crossings | time median / p90 s | falls a bot (novice / average / good) | worst beats (falls) | rescues | rescue hot spots | stood still at | slow sections |',
            '|---|---|---|---|---|---|---|---|---|']
     order = sorted(set(list(across) + list(falls) + list(bots_in)), key=lambda n: -sum(falls[n].values()) / max(1, sum(bots_in[n].values())))
