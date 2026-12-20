@@ -59,6 +59,7 @@ namespace ChessFight.BotPlay
                 if (!routeWait && ConveyorStep(pawn, out var ride)) return ride;   // (the war room's conveyor: SmartBot.Conveyor.cs)
                 if (!routeWait && GateStep(pawn, routeTarget, out var door)) return door;   // (a door pushed open: SmartBot.Gate.cs)
                 Intent = routeWait ? "자리에서 기다리기" : "다음 구간으로";
+                RouteQuiet(pawn, routeWait);
                 return route.Step(pawn, routeTarget, routeWait, clock, dt);
             }
             if (StartWait(clock)) { Intent = "출발 신호에 반응하기"; return default; }
@@ -98,6 +99,22 @@ namespace ChessFight.BotPlay
                 divedAt = T;
             }
             return input;
+        }
+
+        // (r24-mr39: at the garden's boats bots stood 40 s with "다음 구간으로" and no way line - the route walker, not the
+        // pilot, had them. Every 10 s one stands there walked by the route: route_quiet, with why the route has it)
+        Vector3 routeQuietFrom;
+        double routeQuietAt = -1;
+
+        void RouteQuiet(RagdollPawn pawn, bool routeWait)
+        {
+            var at = pawn.Hips.position;
+            at.y = 0f;
+            if (routeQuietAt < 0 || T - routeQuietAt > 12.0 || (at - routeQuietFrom).magnitude > 1f) { routeQuietAt = T; routeQuietFrom = at; return; }
+            if (T - routeQuietAt < 10.0) return;
+            routeQuietAt = T;
+            world.Line("way_route_quiet")?.S("bot", Name).I("sec", eyesSection).S("why", routeWait ? "route_wait" : eyesRoute == null ? "no_eyes_route" : "?")
+                 .B("own_way", eyesOwnWay).V("pos", pawn.Hips.position).End();
         }
 
         // -botWay: the way planner steers; false where it knows no way (the eyes steer then, as they do without it).
