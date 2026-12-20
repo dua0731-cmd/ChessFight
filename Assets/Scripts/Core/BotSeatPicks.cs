@@ -33,6 +33,16 @@ namespace ChessFight.Network
         // match's end; offline it stays "" (every seat drawn).
         public static string Current = "";
 
+        // R1128 (the user 2026-12-21: "봇 AI를 켜고 끌 수 있게"; asked, they chose: on the settings window's bot page, on
+        // when a room is made, and off the bots stand still, in Pawn Rush and in Sword Fight alike - as before R1124): room
+        // data "botai", "0" off; anything else, or none (a room random matching found, a PC that does not know the key), on.
+        // The manager's ask "botai", team the new value (1 on, 0 off). Set before the start as the picks are; every PC of
+        // the match keeps it (AiOn), so whichever PC hosts the bots - now or after a handover - leaves them standing.
+        public const string AiKey = "botai";
+        public static bool AiOn = true;
+        public static bool AiOnOf(string roomValue) => roomValue != "0";
+        public static string AiValue(bool on) => on ? "" : "0";
+
         public static int Seat(int team, int slot) => (team == 0 ? 0 : SeatsPerTeam) + Math.Max(0, Math.Min(SeatsPerTeam - 1, slot));
         public static int TeamOf(int seat) => seat < SeatsPerTeam ? 0 : 1;
         public static int SlotOf(int seat) => seat % SeatsPerTeam;

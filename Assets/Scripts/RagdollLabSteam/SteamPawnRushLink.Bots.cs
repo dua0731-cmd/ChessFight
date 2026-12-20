@@ -28,7 +28,8 @@ namespace ChessFight.RagdollLab.Net
             if (!authority) { DropBotBrains(); return; }
             if (botBrains == null)
             {
-                if (botBrainsAsked || MatchBotBrains.Race == null || !NetworkRuntime.TestRules || !Started() || ended) return;
+                // (R1128: the room's bots' AI off - BotSeatPicks.AiOn, its manager's switch - leaves them standing, as before R1124)
+                if (botBrainsAsked || MatchBotBrains.Race == null || !NetworkRuntime.TestRules || !BotSeatPicks.AiOn || !Started() || ended) return;
                 bool anyBot = false;
                 foreach (var r in runners.Values) anyBot |= r.Bot;
                 if (!anyBot) return;

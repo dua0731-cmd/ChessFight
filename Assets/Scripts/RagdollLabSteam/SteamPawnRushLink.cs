@@ -121,6 +121,9 @@ namespace ChessFight.RagdollLab.Net
             // on every PC, so whichever PC hosts the bots - now or after a handover - plays them (BotPlay reads it).
             BotSeatPicks.Current = session.RoomBotPicks;
             if (BotSeatPicks.Any(BotSeatPicks.Current)) Debug.Log("[ChessFight] 폰 러쉬: 방이 고른 봇 성격 - " + BotSeatPicks.Describe(BotSeatPicks.Current, false));
+            // R1128: the room's bots' AI (on unless its manager turned it off: then no brains, the bots stand - SyncBotBrains).
+            BotSeatPicks.AiOn = session.RoomBotAi;
+            if (!BotSeatPicks.AiOn) Debug.Log("[ChessFight] 폰 러쉬: 방이 봇 AI를 껐습니다 - 봇은 제자리에 서 있습니다 (R1128)");
             // 12-05 fun test review: the room's switch (its maker's) on every PC of the match - the host decides the game, and
             // what every PC works out alike (the start bar's countdown, the finish banner, the promotion cards, the skill bar's
             // charges, the rook's look) must agree. This PC's own comes back with the match's end (OnDestroy).
@@ -488,6 +491,7 @@ namespace ChessFight.RagdollLab.Net
             PawnRushRules.Current = default;
             PawnRushCoursePicks.Current = 0;   // R1117: and its course picks
             BotSeatPicks.Current = "";          // R1124 follow-up: and its bot picks
+            BotSeatPicks.AiOn = true;           // R1128: and its bots' AI switch
             // 12-05 fun test review: this PC's own switch again (the room's played the match).
             if (funTestKept)
             {

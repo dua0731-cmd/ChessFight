@@ -234,6 +234,9 @@ namespace ChessFight.RagdollLab
         void SyncSwordBots()
         {
             if (swordBots != null && swordBotsFor != sword) DropSwordBots();
+            // R1128: brains made in a match's first step before its room's "AI off" was read (SteamMatchLabLink.NetTick) go
+            // again - the bots stand.
+            if (swordBots != null && !NetBotBrains) DropSwordBots();
             if (swordBots != null || swordBotsAsked || sword == null || !NetBotBrains || MatchBotBrains.Sword == null) return;
             bool anyBot = false;
             foreach (var f in sword.Fighters.Values) anyBot |= f != null && f.Bot;

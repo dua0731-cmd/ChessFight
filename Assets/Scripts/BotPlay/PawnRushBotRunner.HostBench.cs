@@ -69,6 +69,8 @@ namespace ChessFight.BotPlay
         internal void BenchLinkStep()
         {
             if (benchRace == null) return;
+            // (-nographics: the ballroom mirror's probe goes before it renders, as Update does - its early return skips it here)
+            if (Time.time >= nextSweep) { nextSweep = Time.time + 1f; HeadlessSweep(); }
             float clock = RaceClock;
             foreach (var s in benchSeats)
             {

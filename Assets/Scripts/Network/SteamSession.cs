@@ -577,6 +577,19 @@ namespace ChessFight.Network
             if (!RunsRoom || !privateRoom || Started || seat < 0 || seat > BotSeatPicks.AllSeats) return;
             SetChanged("botpicks", BotSeatPicks.With(RoomBotPicks, seat, level, value));
         }
+        // R1128 (the user 2026-12-21): the room's bots' AI on or off (BotSeatPicks.AiKey, the manager's ask "botai"), set
+        // before the start as the picks are. A room random matching found has none: on. No protocol change, as the picks.
+        public bool RoomBotAi => Match == 0 || BotSeatPicks.AiOnOf(Data(Match, BotSeatPicks.AiKey));
+        public void SetBotAi(bool on)
+        {
+            if (!CanSetRules) return;
+            if (IsHost && Owner(Match) == Self) SetBotAiNow(on); else Ask("botai", 0, on ? 1 : 0);
+        }
+        void SetBotAiNow(bool on)
+        {
+            if (!RunsRoom || !privateRoom || Started) return;
+            SetChanged(BotSeatPicks.AiKey, BotSeatPicks.AiValue(on));
+        }
         public bool CanSetRules => RoomSeats && IsManager;
         public void SetRules(int packed)
         {
@@ -3456,7 +3469,7 @@ namespace ChessFight.Network
             // The same thing asked again while it is on its way (a second click) only keeps it going; a bot more is
             // one more each time.
             // R694: a seat asked for again replaces the one on its way.
-            if (op == "seat" || op == "move" || op == "rules" || op == "course" || op == "bottype" || op == "botlevel") asks.RemoveAll(a => a.Op == op && a.Target == target);
+            if (op == "seat" || op == "move" || op == "rules" || op == "course" || op == "bottype" || op == "botlevel" || op == "botai") asks.RemoveAll(a => a.Op == op && a.Target == target);
             bool once = op == "start" || op == "give" || op == "kick" || op == "fill" || op == "clearbots";
             var same = once ? asks.Find(a => a.Op == op && a.Target == target) : null;
             if (same != null) { same.Until = until; return; }
@@ -3502,6 +3515,7 @@ namespace ChessFight.Network
                 case "course": SetCourseNow(request.team); break;
                 case "bottype": SetBotPickNow((int)Math.Min(request.target, (ulong)int.MaxValue), false, request.team); break;
                 case "botlevel": SetBotPickNow((int)Math.Min(request.target, (ulong)int.MaxValue), true, request.team); break;
+                case "botai": SetBotAiNow(request.team != 0); break;   // R1128
                 case "seat": SeatNow(sender, request.team); break;
                 case "move": SeatNow(request.target, request.team); break;
                 case "fill": if (privateRoom || AllowPublicBots) FillNow(); break;

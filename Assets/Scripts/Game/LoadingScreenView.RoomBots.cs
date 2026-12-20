@@ -14,6 +14,10 @@ namespace ChessFight.Game
     public sealed partial class LoadingScreenView
     {
         public event Action<int, bool, int> BotPickRequested;
+        // R1128 (the user 2026-12-21: "봇 AI를 켜고 끌 수 있게"; asked, they chose this page, on by default, off = the bots stand
+        // still): the room's bots' AI, the manager's click only (true on). The room keeps it ("botai", BotSeatPicks.AiKey).
+        public event Action<bool> BotAiRequested;
+        readonly Button[] aiChips = new Button[2];   // [0] 켜짐, [1] 꺼짐
 
         VisualElement rulesPage, botsPage, rulesTabs;
         Button rulesTab, botsTab;
@@ -57,6 +61,22 @@ namespace ChessFight.Game
             botsNote = Text("", "load-rules-note");
             head.Add(botsNote);
             botsPage.Add(head);
+
+            // R1128: 봇 AI [켜짐][꺼짐], what off does after them.
+            var ai = Box("load-bots-ai");
+            ai.Add(Text(Loc.T("봇 AI"), "load-rules-label"));
+            for (int c = 0; c < 2; c++)
+            {
+                bool on = c == 0;
+                var chip = Small(on ? Loc.T("켜짐") : Loc.T("꺼짐"), "load-rule-btn");
+                chip.AddToClassList("load-bot-ai-btn");
+                chip.style.display = DisplayStyle.Flex;
+                chip.clicked += () => { if (State.CanSetRules) BotAiRequested?.Invoke(on); };
+                aiChips[c] = chip;
+                ai.Add(chip);
+            }
+            ai.Add(Text(Loc.T("끄면 봇이 제자리에 서 있습니다 · 게임이 느릴 때 쓰세요"), "load-bots-hint"));
+            botsPage.Add(ai);
 
             var chips = Box("load-bots-row");
             for (int i = 0; i <= BotSeatPicks.Seats; i++)
@@ -140,6 +160,12 @@ namespace ChessFight.Game
             string note = !State.CanSetRules ? Loc.T("방장이 정해요") : Loc.T("눌러서 바꾸기");
             if (botsNote.text != note) botsNote.text = note;
             Shown(botsEmpty, seats.Count == 0);
+            for (int c = 0; c < aiChips.Length; c++)
+            {
+                bool lit = (c == 0) == State.BotAi;
+                aiChips[c].EnableInClassList("load-rule-on", lit);
+                aiChips[c].SetEnabled(State.CanSetRules || lit);
+            }
 
             botChips[0].style.display = DisplayStyle.Flex;
             botChips[0].EnableInClassList("load-rule-on", botPicked == BotSeatPicks.AllSeats);

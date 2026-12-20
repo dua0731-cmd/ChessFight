@@ -75,6 +75,7 @@ namespace ChessFight.Game
         // R1124 follow-up: the room's bot picks (BotSeatPicks, room data "botpicks"), the seats its bots sit in
         // (BotSeatPicks.Seat, team then slot), and whether it plays Sword Fight (its types on the window's bot page).
         public string BotPicks = "";
+        public bool BotAi = true;   // R1128: the room's bots' AI on (room data "botai", BotSeatPicks.AiKey)
         public bool SwordRoom;
         public readonly List<int> BotSeats = new List<int>();
         public string RoomCode = "", RoomNote = "";

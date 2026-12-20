@@ -186,6 +186,8 @@ namespace ChessFight.Game
                 screen.CourseRequested += packed => runtime.Session.SetCourse(packed);
                 // R1124 follow-up: the manager picked a bot's (or every bot's) play type or level.
                 screen.BotPickRequested += (seat, level, value) => runtime.Session.SetBotPick(seat, level, value);
+                // R1128: the manager turned the room's bots' AI on or off.
+                screen.BotAiRequested += on => runtime.Session.SetBotAi(on);
                 screen.TeamBotRequested += (team, more) => { if (more > 0) runtime.Session.AddTestBot(team); else runtime.Session.RemoveTestBot(team); };
                 // R624: a Sword Fight piece card confirmed on this screen
                 screen.SwordPickRequested += piece => runtime.Session.PickSword(piece);
@@ -343,6 +345,7 @@ namespace ChessFight.Game
             state.PawnRushRoom = GameModes.PawnRush(session.MatchMode?.Key);
             // R1124 follow-up: the bot page of the settings window - the room's picks and its mode's types.
             state.BotPicks = session.RoomBotPicks;
+            state.BotAi = session.RoomBotAi;   // R1128
             state.SwordRoom = GameModes.Sword(session.MatchMode?.Key);
             state.Expected = session.QueueSize * 2;
             state.CanCancel = true;

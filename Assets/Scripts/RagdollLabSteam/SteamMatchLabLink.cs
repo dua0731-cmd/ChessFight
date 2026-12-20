@@ -30,7 +30,8 @@ namespace ChessFight.RagdollLab.Net
 
         protected override bool RealMatch => true;
         // R1124: the bots' brains while the room's test rules let bots in (whether match bots ship is not decided, user 12-20).
-        protected override bool NetBotBrains => NetworkRuntime.TestRules;
+        // R1128: and while the room's bots' AI is on (its manager's switch, BotSeatPicks.AiOn): off, the bots stand.
+        protected override bool NetBotBrains => NetworkRuntime.TestRules && BotSeatPicks.AiOn;
         protected override bool NetOnline => session != null && session.Online;
         protected override bool NetActive => session != null && session.Started && session.Match != 0 && session.Roster.Count > 0;
         protected override bool NetIsHost => session.IsHost;
@@ -74,6 +75,7 @@ namespace ChessFight.RagdollLab.Net
             // Do not close the peer sessions: the lobby's motion transport shares them.
             base.OnDestroy();
             BotSeatPicks.Current = "";   // R1124 follow-up: the room's bot picks end with its match
+            BotSeatPicks.AiOn = true;    // R1128: and its bots' AI switch
         }
 
         protected override void NetTick()
@@ -90,6 +92,13 @@ namespace ChessFight.RagdollLab.Net
                 {
                     BotSeatPicks.Current = picks;
                     if (BotSeatPicks.Any(picks)) Debug.Log("[ChessFight] 소드 파이트: 방이 고른 봇 성격 - " + BotSeatPicks.Describe(picks, true));
+                }
+                // R1128: the room's bots' AI (off: no brains, the bots stand - NetBotBrains)
+                bool aiOn = session.RoomBotAi;
+                if (aiOn != BotSeatPicks.AiOn)
+                {
+                    BotSeatPicks.AiOn = aiOn;
+                    if (!aiOn) Debug.Log("[ChessFight] 소드 파이트: 방이 봇 AI를 껐습니다 - 봇은 제자리에 서 있습니다 (R1128)");
                 }
             }
             foreach (var entry in session.Roster) roster[entry.Key] = new LabSeat { Team = entry.Value.Team, Slot = entry.Value.Slot };
