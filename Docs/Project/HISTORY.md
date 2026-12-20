@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-21 R1128 · 실제 경기 봇 렉 · 봇 AI 스위치: 방장 봇 비용 줄(`host cost` · `host slow frame`) · `-botHostBench`, 봇 생각 1초 30번 · 방장 예산 · 지도 나중에 다시 짓기 · 위험물 새 묶음 나눠 깔기(출발 뒤 1분 봇 일 6.7 → 4.0 ms/프레임, 0.45초 멈춤 없앰 — 측정), 방 설정 '봇 AI [켜짐][꺼짐]'(방 데이터 `botai`, 꺼짐 = 제자리, K24). 실제 Steam 판 0.5 ~ 1.9초 멈춤은 측정에서 안 나와 원인 미확인. 프로토콜 그대로(v90), Unity · Steam 미확인.
 - 2026-12-20 R1125 · 소드 파이트 움직임 기록: `SwordFightPlayRecord`(`sf_*.jsonl.gz`, 봇 빌드 `sw_*`와 같은 줄 이름 · 요약, 봇 `bot_info`), 칼잡이 입력 · 스킬 키 · 경기 상태 · 링크 수치를 읽는 문, 로그 공유, 처음부터 끈 손님의 방 표시 순서 고침(폰 러쉬도), 코어 304 · 모의 세션 181 PASS, 커밋 안 함.
 - 2026-12-20 R1124 · 방 설정 창 '봇 성격' 탭: 모든 봇 · 봇마다 성격 · 수준, 방 데이터 `botpicks` · 방장 요청 `bottype` · `botlevel`(Core `BotSeatPicks`, 프로토콜 그대로), 봇 두뇌가 방의 것을 먼저 읽음, 코어 304 · 모의 세션 181 PASS, 커밋 안 함.
 - 2026-12-20 R1124 · 자리별 봇 성격 스위치: 방장의 `botplay_args.txt`에 `-botTypes`(폰 러쉬) · `-botSwordTypes`(소드 파이트), `BotSeatTypes` · `PawnRushBotRunner.HostTypes`, 검사 PASS, 커밋 안 함.

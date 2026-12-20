@@ -100,15 +100,57 @@
 - 확인: 방장 `Player.log`에 `[BotPlay] host: -botTypes …`(읽은 것), 봇마다 `[BotPlay] host: bot W1 - novice / troublemaker / hunter / 훼방꾼`, 소드 파이트는 `[BotPlay] host sword: bot W1 - good / rusher`. 못 알아들은 말은 `… words not understood, left to the usual draw: …` 경고가 남고 그 자리는 평소대로 뽑는다.
 - 주의: 이 파일의 다른 봇 스위치(`-botNoPads` 등)도 일반 게임에서 읽힌다. `-botMatch`는 넣지 않는다(봇 전용 실행이 됨). 시험이 끝나면 파일을 치운다.
 
+### R1128 물리 담당 PC의 봇 비용 · 렉 줄이기 · 봇 AI 스위치 (2026-12-21)
+
+JY 요청(12-21, 다른 계정 Claude의 인계 `RigWork/ai-bot-test/bot-lag-onoff-handoff.md`): "실제 경기(스팀 방)에서 봇 때문에 생기는 렉 없애기 … 봇 AI를 켜고 끌 수 있게 하기 … 고치기 전에 먼저 봇이 한 프레임에 시간을 얼마나 쓰는지, 어디가 무거운지 재서 숫자로". 숫자는 모두 **측정**(이 PC: Ryzen 9 9950X · RTX 4080, 개발 빌드, 1600×900 창)이고 Steam에서 본 것이 아니다.
+
+**봇 AI 스위치(JY 답 12-21 — DECISIONS K24):** 방 설정 → '봇 성격' 탭 맨 위 **봇 AI [켜짐][꺼짐]**. 방을 만들면 켜짐, 방장만 시작 전에 바꿈(다른 사람은 밝은 칸만 봄). 꺼짐이면 물리 담당 PC가 두뇌를 만들지 않아 폰 러쉬 봇은 출발점에, 소드 파이트 봇은 서 있는 더미로(R1124 전처럼) 서 있다.
+- 실어 나르기: 방 데이터 `botai`("0" = 꺼짐, 없거나 다른 값 = 켜짐), 방장 요청 `botai`(team = 1 켜짐 · 0 꺼짐) — `botpicks`와 같은 길(방 생성 방 · 시작 전), **프로토콜 그대로(v90)**. 키를 모르는 PC · 랜덤 매칭 방은 켜짐.
+- 경기에서: 경기를 불러올 때 모든 PC가 `BotSeatPicks.AiOn`에 옮김(폰 러쉬 `SteamPawnRushLink`, 소드 파이트 `SteamMatchLabLink.NetTick`), 끝나면 켜짐으로. 폰 러쉬 `SyncBotBrains`는 꺼져 있으면 두뇌를 만들지 않고(링크 `FixedUpdate`가 봇을 세움), 소드 파이트는 `NetBotBrains => TestRules && AiOn`(첫 스텝에 먼저 만들어진 두뇌는 다음 스텝에 버림 → `StopCombat`). 물리 담당이 바뀌어도 새 PC가 같은 값을 씀.
+- 코드: Core `BotSeatPicks.AiKey` · `AiOn` · `AiOnOf` · `AiValue`, `SteamSession.RoomBotAi` · `SetBotAi` · `SetBotAiNow`(요청 `botai`), 창 `LoadingScreenView.RoomBots.cs`(`BotAiRequested`, `.load-bots-ai` · `.load-bot-ai-btn`), 화면 상태 `LoadingState.BotAi`(`MatchLoader`). 말 "봇 AI" · "끄면 봇이 제자리에 서 있습니다"(`Strings.txt`, 켜짐 · 꺼짐은 원래 있던 말). 시험: 코어 "R1128 a room's bots' AI switch", 모의 세션 "R1128: the manager … turns its bots' AI off and on …".
+
+**재는 법:** 물리 담당 PC의 `Player.log`에 10초마다 `[BotPlay] host cost (R1128) pawnrush: …`(소드 파이트는 `swordfight`) — 프레임 수 · fps · 가장 긴 프레임 · 33 / 50 ms 넘은 프레임 · 한 프레임의 물리 단계 · **물리 루프 시간**(모든 FixedUpdate + 물리, `HostFrameClock`) · 봇 수 · **봇 일**(평균 · 최대, 부분별: roles · eyes · way_tick · nav · think · rooms · mind · human · input · people · way_build) · 미룬 생각 · GC. 0.1초 넘는 프레임마다 `[BotPlay] host slow frame (R1128) …: 523 ms - physics loop … (N steps, … ms a step), bot work … (most …), the rest … , gc +k, at … s | way_spike …`(한 판 60줄까지) — 게임의 `[끊김]` 줄과 같은 프레임. 숫자뿐(이름 · Steam ID · 사람 자리 없음). 출발 순간 한 번 `race start: the eyes and the way maps N ms`.
+- Steam 없이 재기: `ChessFight.exe -botMatch pawnrush -botMatches 1 -botSeed <씨앗> -botTeamSize 3 -botRealtime -botMaxMatchSeconds 900 -botBrain route -botHostBench 240 -botWayPartial -botSeat W1 -botRecord 0 -botOut <폴더> -logFile <폴더>\player.log` — 오프라인 판을 출발 순간 방장 러너(`Host`, 실제 경기와 같은 `HostedUpdate`)에 넘기고 240초 뒤 끝(`BotHostBench.cs`, `PawnRushBotRunner.HostBench.cs`). W1은 사람 자리(아무도 안 움직임). 비교용 스위치: `-botHostEveryFrame`(봇마다 매 프레임 생각, 12-20까지) · `-botHostBudgets`(옛 예산) · `-botWayRebuildNow`(구간 지도를 한 번에 다시 짓기) · `-botOnlineClock`(장애물이 실제 시간으로 — 아래) · `-botHostBenchLog`(방장 봇 세계의 길 줄 `way_map` · `way_rebuild` · `way_caught` · `way_swap` · `way_spike` · `way_build_spike`를 `-botOut`의 `host_world.jsonl`로 — 실제 경기엔 없음). 게임의 움직임 기록이 사용자 `PlayRecords`에 남으니 필요 없으면 `-noPlayRecord`(PITFALLS 165).
+
+**고치기 전(12-21 측정, 봇 일 = 한 프레임 평균):**
+
+| 판 | 출발 ~ 60초 | 그 뒤 | 가장 긴 멈춤 |
+|---|---|---|---|
+| 3 대 3 JY 코스(씨앗 1911451879, 왕실 마차뜰 먼저) | 48 ~ 58 fps, 봇 일 4.8 ~ 8.6 ms(최대 50) — 길 지도 짓기 1.4 ~ 6 · nav 1.1 · think ~1.7 | 68 ~ 92 fps, 2 ~ 4.5 ms(마차뜰 way_tick 1.6 ~ 3) | 67 ms |
+| 6 대 6(씨앗 1000, 봇 11) | 48 ~ 58 fps, 5.3 ~ 7.8 ms(최대 42) | 70 ~ 97 fps, 1.3 ~ 2.3 ms | **461 ms**(180초, 봇 일 450.7 ms — 구간 지도를 한 번에 다시 지음, PITFALLS 164) |
+| 3 대 3 오프라인 봇 판(씨앗 1000) | | | **453 ms**(172초, 같은 원인 434 ms) |
+
+출발 순간 눈 · 길 지도 72 ~ 104 ms(한 번). 물리 한 단계 1.6 ~ 2.2 ms(물리 루프 / 단계).
+
+**고친 것(코드 `PawnRushBotRunner.Host.cs`, `WayWorld.cs` · `WayWorld.Rebuild.cs` · `WayMap.Danger.cs`):**
+1. 방장 봇은 봇마다 **1초에 30번** 생각한다(`ThinkDue`, 출발 때 봇마다 엇갈려 시작 — 프레임마다 모든 봇이 몰리지 않음, 봇이 받는 dt는 지난 생각부터의 시간). 눈(`Eyes.Tick`) · 역할은 매 프레임, 길 틱은 원래 1/30초.
+2. 방장 예산을 줄임(`HostBudgets`): 계획 2.5 ms · 짓기 1.5 · 원하는 지도 3 · 데우기 1.5 · fresh 1.5 · solve 1.5(오프라인 실시간 실행은 그대로).
+3. 팀이 새 구간에 들어가 그 지도를 다시 지을 때 **옛 지도를 쓰면서 새 지도를 조금씩 짓고 다 되면 바꿔 끼움**(`RebuildLater` · `SwapIn`, 실시간에서만).
+4. 첫 구간 지도가 다 된 직후 그 구간 위험물 8개의 새 묶음을 한 프레임에 다 깔던 것(3 대 3 JY 코스 출발 10 ~ 17초 뒤 73 ~ 116 ms — JY 판은 10.4 · 10.7초에 0.95 · 1.87초 멈춤)을 **한 틱에 4 ms까지, 나머지는 다음 틱**에(묻는 순서는 틱마다 하나씩 돌림, 한 묶음의 첫 단계도 한 단계씩 — 둘은 꼭, `WayMap.FreshCapMs`, 방장만). 확인(실제 시간 시계, JY 3 대 3 코스, 측정): 첫 구간 지도가 다 된 직후 위험물 계산 116 ms → 22 ms(틱마다 나눔) → 25 ms 넘는 조각 없음(묶음의 첫 단계도 한 단계씩, 150초), 출발 ~ 70초 60 ~ 61 fps · 봇 일 4.6 ms(옛 방식 47 fps · 8.0 ms). 그 뒤 남은 0.1초 넘는 프레임(둘째 구간, 102 ~ 226 ms)은 대부분 물리 루프(한 단계 6 ~ 12 ms)였고 봇 일은 22 ~ 56 ms(길 지도 틱 `spots` · `hops`).
+
+**고친 뒤(측정, 같은 PC · 같은 빌드에서 `-botHostEveryFrame -botHostBudgets`와 비교):**
+
+| 판(이 PC, 각 한 판) | 고친 뒤 | 옛 방식(같은 빌드, 스위치) |
+|---|---|---|
+| 3 대 3 JY 코스, 장면 시계(오프라인처럼) | 출발 ~ 70초 63.3 fps · 봇 일 3.99 ms/프레임 | 50.2 fps · 6.73 ms |
+| 3 대 3 JY 코스, 실제 시간 시계(`-botOnlineClock`) | 53.7 fps · 5.47 ms(4번 전), 60.5 fps · 4.60 ms(4번 뒤) | 47.0 fps · 7.95 ms |
+| 6 대 6 JY 코스(씨앗 964761724, 봇 11, 왕실 수로 정원 먼저), 실제 시간 시계 | 처음 40초 71.3 fps · 2.67 ms, 240초 83.4 fps, 가장 긴 프레임 59 ms | 71.8 fps · 3.09 ms, 76.3 fps, **473 ms**(240초, 봇 일 459 ms — 구간 지도를 한 번에 다시 지음) |
+| 6 대 6 씨앗 1000(고치기 전 빌드와) | 가장 긴 프레임 199 ms(물리 루프 143 ms, 봇 일 15 ms) | 461 ms(봇 일 450.7 ms) |
+
+봇이 덜 가지는 않았다(마지막 진행 p 평균, 장면 시계): 3 대 3 1.37(고친 뒤) · 1.37(고치기 전), 6 대 6 2.35 · 2.28. 남은 큰 조각(측정): 출발 순간 55 ~ 256 ms(한 번), 첫 구간 지도가 다 된 직후 위험물(마차 등) 계산 73 ~ 116 ms(→ 4번), 지도 조각 `b_table` 20 ~ 40 ms(`way_build_spike`), 생각 중 길 찾기 프레임 최대 ~ 65 ms.
+
+**JY의 12-21 Steam 판(방장 = JY PC, `Player.log`의 `[끊김]` · `[프레임]` · `[PRLOG]` 합계만):** 6 대 6(봇 11, 왕실 수로 정원) 131초 평균 65 fps, 0.1초 넘는 멈춤 76번(대부분 0.52 ~ 0.56초, '물기둥 수로길'), 3 대 3(봇 5, 마차뜰) 23초 평균 33 fps, 멈춤 10번(0.95 ~ 1.87초 — 출발 직후 · 넘어짐 때)에 JY가 나감. 6 대 6에선 봇 셋이 함께 넘어진 순간 한 봇 몸이 물리 단계마다 3.6 m씩 0.3초 튀다 146 m 날아감(`warp` 52줄), `[Obstacle] … 한 물리 단계에 5.9 m` 경고 3줄. **이 멈춤은 같은 코스 · 씨앗의 오프라인 측정에서 나오지 않았다** — 오프라인은 장애물이 장면 시간(물리와 같이 느려짐)으로 돌고, Steam 판은 실제 시간(`NetworkRuntime.SharedClock`)으로 돌아 긴 프레임 뒤 장애물이 한 번에 건너뛴다. 같은 코스 · 씨앗을 `-botOnlineClock`(장애물이 실제 시간으로)으로 재도 0.5초 넘는 멈춤은 나오지 않았다(가장 긴 프레임: 고친 뒤 205 ms(출발 직후) · 59 ms(6 대 6), 옛 방식 113 ms · 473 ms(지도 다시 짓기)). 두 판 모두 사람은 JY 하나(이 PC가 방장, 물리 120 Hz)였으니 같은 PC인데 측정에선 멈춤이 없다 — 측정에 없는 것(JY의 몸: 잡기 · 넘어짐 · 물기둥, 카메라가 따라가는 그림 · 효과 · 소리)에 원인이 있을 가능성이 크다(**미확인**, 다음 Steam 판의 `host slow frame` 줄이 물리 · 봇 · 나머지로 나눠 보여 준다). 대신 실제 시간 시계에선 장애물이 프레임의 첫 물리 단계에서 몰아서 움직여 3 대 3 마차뜰에서 봇의 '충격 · 낙하' 넘어짐이 1번 → 23번, 봇이 4분 동안 첫 구간을 못 벗어났다(고친 뒤 · 옛 방식 모두, 6 대 6도 첫 구간) — 실제 경기의 봇은 오프라인 시험보다 더 넘어질 수 있다(PITFALLS 166).
+
 **실제 경기에서 끈 것(오프라인 러너에만 있는 것):** 구조 순간이동(`Rescue` — 보는 사람에겐 치트, 진행 시계는 그대로 돎), 미니게임 대신 끝내기, 시간 제한 · 경기 끝내기, 결승 등록 · 재시작, 로그 · 기억 · 기록 파일과 오버레이(`BotPlayLog.Off` — 이름 · Steam ID가 어디에도 남지 않음), 음소거 · 프레임 · 화면 설정, 스킬 묶음 손대기, 씬 다시 불러오기.
 
 **그대로 둔 것:** 랭킹 R745(봇 낀 판은 순위 판이 아님 — 봇 낀 판 랭킹은 사용자 "확정 되지 않음"), 왕관 과반은 사람만 셈(`counts: !r.Bot`), 공개 매치 봇 규칙(§4 · K7), 소드 파이트 잠긴 규칙(R1025).
 
 **알려진 한계 · 할 일:**
 - **학습 재료(사람 · 봇 기록):** 폰 러쉬 `pr_*`(R1116), 소드 파이트 `sf_*`(R1125, 12-20 "소드 파이트도 기록 남게 만들어") — 소드 파이트 것은 봇 빌드 `sw_*`와 같은 줄 이름 · 요약 수치이고, 봇 자리에는 `bot_info`(수준 · 성격)가 붙는다. 로그 공유로 모인다. [PLAY_RECORDS §7](PLAY_RECORDS.md).
-- 출발 순간 눈 · 길 지도를 만드느라 물리 담당 화면이 2초쯤 멈출 수 있다(JY 12-18 측정). 물리 담당 PC의 봇당 비용은 미측정.
+- 출발 순간 눈 · 길 지도를 만드느라 물리 담당 화면이 멈춘다 — JY 12-18 측정 2초쯤, R1128 측정(이 PC, 첫 구간 지도는 조금씩 지음) 72 ~ 104 ms. 물리 담당 PC의 봇 비용은 위 R1128 절.
 - 막힌 봇은 구조되지 않고 그 자리에 남는다(떨어지면 보통처럼 리스폰).
 - 물리 담당이 바뀌면 새 PC가 두뇌를 새로 만든다(기억 · 경기 시계는 그 자리부터).
 - JY 문서와 다른 점: 소드 파이트 위치(위 표), 랭킹 파일엔 봇 처리가 이미 있음(R745), "성격 4가지"는 소드 파이트 놀이 유형 7가지로 바뀜.
 - `bot-cloud`를 main에 맞출 때 main의 BotPlay 변경(방장 모드 · 자리별 성격 `BotSeatTypes` · `HostTypes` · `FromText` · `BotPlayLog.Off` · `ForHost` · 호스트 기본 인자 · `Rescue` 막기 · `Boot` 첫 줄 · R1125 `SwordHostBots.PlayOf`와 `HostedBots`의 `MatchBotBrains.SwordPlayOf`)을 지킨다. 봇 걸음을 바꾸면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다.
+- **R1128에서 main이 바꾼 공용 BotPlay 파일(`bot-cloud`를 main에 맞출 때 지킬 것):** `WayWorld.cs`(`BuildJob.Old` · 완료 때 `SwapIn` · `SpikeNote`/`SpikeFrame`), `WayWorld.Rebuild.cs`(실시간이면 `RebuildLater`, `-botWayRebuildNow`), `SwordBotRunner.cs`(비용 줄), 새 파일 `HostBotCost.cs`(+ `HostFrameClock`) · `BotHostBench.cs`(+ `BenchOnlineClock`) · `PawnRushBotRunner.HostBench.cs`, `PawnRushBotRunner.Host.cs`(`ThinkDue` · `HostBudgets` · 비용 랩), `SwordHostBots.cs`(비용 줄). 새 인자 `-botHostBench` · `-botHostEveryFrame` · `-botHostBudgets` · `-botWayRebuildNow` · `-botOnlineClock`. 오프라인 봇 실행의 동작은 지도 다시 짓기(실시간 실행이면 조금씩)만 달라졌다.
 - 팀 확인 순서: [VALIDATION R1124](VALIDATION.md).
