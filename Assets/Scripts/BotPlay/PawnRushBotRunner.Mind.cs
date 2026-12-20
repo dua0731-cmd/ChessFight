@@ -69,7 +69,7 @@ namespace ChessFight.BotPlay
         {
             { "race", "앞지르기" }, { "catch_up", "따라잡기" }, { "keep_lead", "1등 지키기" }, { "payback", "복수" },
             { "mess", "훼방" }, { "careful", "조심" }, { "watch", "살펴보기" }, { "follow", "따라가기" }, { "fool", "장난" },
-            { "play_around", "포기하고 놀기" },
+            { "play_around", "포기하고 놀기" }, { "promote", "승급하기" },
         };
 
         void MindLabel(Bot b, Mind m)
@@ -205,6 +205,7 @@ namespace ChessFight.BotPlay
         {
             if (!MindOn || b.IsSeat || b.Smart == null || b.Pawn == null || b.Pawn.Hips == null) return;
             var m = MindOf(b);
+            if (padRuns.ContainsKey(b)) { if (m.Intent != "promote") MindSet(b, m, "promote", "pad", PadMost, clock); return; }
             var wp = b.Smart.WayPilotOf;
             m.Frus = Mathf.Max(0f, m.Frus - dt / 70f);
             MindRank(b, m);

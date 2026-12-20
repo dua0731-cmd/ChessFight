@@ -97,3 +97,4 @@ section 7.
 - r24-mr40 | match | --batches 2 --seed 49400 --extra=-botNoMind | the same seed without the mind, for the ledger (seed 49200: 33 / 42 against 34; 49300: 26 against 32); copy "Why bots stood still" and "People layer" whole
 - sk-mr41 | match | --batches 2 --seed 49500 --extra=-botTeamSize 5 | for the skill chat (JY, 12-20 ~15:00): 5 a side, bots as they are (mind by default, no skills); keep "Play types" and the people tables
 - sk-mr42 | match | --batches 2 --seed 49600 --extra=-botTeamSize 5 | the same, a second fresh seed
+- r25-mr43 | match | --batches 2 --seed 49400 --extra=-botPads | round 25: bots go to their team's promotion pad in a mini-game section and stand on it until the cards come (-botPads; the skill chat: 12 pads taken of 144 on offer); against r24-mr39 (same seed, no pads, 53 rescues); copy "Promotion pads", "Play types" and "Why bots stood still" whole

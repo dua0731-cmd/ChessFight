@@ -61,7 +61,7 @@ namespace ChessFight.BotPlay
 
         void HumanTouch(Bot b, float clock, float dt, ref PawnInput input)
         {
-            if (b.IsSeat || b.Smart == null || b.Pawn == null || b.Pawn.Hips == null) return;
+            if (b.IsSeat || b.Smart == null || b.Pawn == null || b.Pawn.Hips == null || padRuns.ContainsKey(b)) return;
             var wp = b.Smart.WayPilotOf;
             if (wp == null) return;
             var pawn = b.Pawn;

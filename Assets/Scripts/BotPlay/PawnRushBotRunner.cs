@@ -672,7 +672,7 @@ namespace ChessFight.BotPlay
                 if (!b.IsSeat) VaultBridgeStep(b, clock, ref input);   // (the vault's bridge: the hammers' clear windows, calm coins)
                 if (!b.IsSeat) VaultClimbStep(b, clock, ref input);   // (the vault's climb face: Grab, on the file's green)
                 if (!b.IsSeat) VaultScalesStep(b, clock, ref input);   // (the vault's great scales: a jump and a dive a hop)
-                if (!b.IsSeat) MiniGameStep(b, clock, ref input);   // (the team's mini-game played: A paint, C drawbridge, D capstan)
+                if (!b.IsSeat && !PadStep(b, clock, ref input)) MiniGameStep(b, clock, ref input);   // (a promotion pad first, -botPads: .Pads.cs; then the team's mini-game)
                 if (RlBody != null && !b.IsSeat) input = RlBody.Body(b.Index, b.Pawn, input, clock, dt);
                 if (!b.IsSeat) MindStep(b, clock, dt, ref input);   // (bots as people, -botMind: .Mind.cs)
                 if (!b.IsSeat) HumanTouch(b, clock, dt, ref input);   // (the look of a person: .Human.cs)

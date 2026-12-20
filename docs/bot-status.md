@@ -811,3 +811,12 @@ The first two queued batches check this round.
   the pilot's state (lost and why, deck, leap, holding, rope, resting, no plan, boards, walking; the plan's why, V, the move
   asked for, the pawn's state) - for the garden boats' 40 s stands after scuffles. r24-s60 (the garden alone, the mind on):
   100 % clean, no rescue, nothing to read yet. Queued r24-mr39 / mr40 (seed 49400, with and without the mind).
+
+- 2026-12-20 15:20 KST (cloud) - r24-mr39 (the mind by default, seed 49400), measured: 12 crowns, 53 rescues spread over many
+  spots (banquet 16, garden 12, grand stair 10, observatory 8, the king's study 4, laundry 3); way_quiet lines: mostly
+  "no_plan" or "walking" with the node unknown (v -1) and the full move asked - pushing into something off the map's floor.
+  r24-mr40 (same seed without the mind) still to come for the ledger. For the skill chat: **promotion pads** - round 25
+  (`-botPads`, PawnRushBotRunner.Pads.cs, off by default so sk-mr41/42 run as asked): in a mini-game section a pawn of the
+  pad's team, the pad unused and within 14 m on about its floor, goes and stands on it until the cards come (one bot a pad,
+  a safe player or newcomer half the time, given up after 9 s); the mind shows it as 승급하기; logged pad_go / pad_off;
+  people_gates adds "Promotion pads". Queued r25-mr43. The side bias (team 0 won 24 of 36 in r24-mr37..39) is next.
