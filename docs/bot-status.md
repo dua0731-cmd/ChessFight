@@ -729,3 +729,7 @@ The first two queued batches check this round.
   by its type under a plan made at full speed (and its sprint turned off or on against the plan) comes late or early to
   every timed window - the garden's boats most. Round 22: the mind's pace goes to the planner (WayPilot.MindPace, plan speed
   times the pace) and the sprint stays the pilot's (only catch_up and payback may hold it). Queued r22-mr31.
+
+- 2026-12-20 09:25 KST (cloud) - r21-mr30 (the mind without hurry, seed 49200), measured: 12 crowns, 54 rescues (wardrobe 24,
+  grand stair 11, banquet 8, garden 8, the king's study 3). With mr28 (no social, 56) and mr29 (no body, 36): the body is what
+  costs the clearing; hurry and malice do not. Round 22 (MindPace) in r22-mr31.
