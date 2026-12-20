@@ -104,7 +104,7 @@ namespace ChessFight.BotPlay
         void FixedUpdate()
         {
             if (game == null || !Live()) return;   // (not this PC's to drive: another PC hosts)
-            if (cost == null) cost = new HostBotCost("swordfight", CostParts);
+            if (cost == null) cost = new HostBotCost("swordfight", CostParts, lapsInFixed: true);
             cost.Step();
             float dt = Time.fixedDeltaTime;
             long t = HostBotCost.Now;

@@ -262,7 +262,7 @@ namespace ChessFight.BotPlay
             if (game == null) return;
             if (!picksAsked && game.Match != null && game.Match.Phase == SwordPhase.Pick && game.PieceRequest != null) AskPicks();
             float dt = Time.fixedDeltaTime;
-            if (config.Realtime && cost == null) cost = new HostBotCost("swordfight offline", new[] { "brains" });
+            if (config.Realtime && cost == null) cost = new HostBotCost("swordfight offline", new[] { "brains" }, lapsInFixed: true);
             cost?.Step();
             long t = HostBotCost.Now;
             foreach (var kv in brains)

@@ -14,9 +14,17 @@ namespace ChessFight.BotPlay
     //   [BotPlay] host cost (R1128) pawnrush: 10.0 s, 612 frames (61.2 fps), frame avg 16.3 max 41 ms, over 33 ms 3, ...
     // Only numbers: no name, no Steam ID, no seat of a person. The frame's own time and its physics steps are there too, so
     // a slow frame can be told from slow bots (a frame longer than the physics step runs more physics steps after it).
+    // R1128 (JY's Steam games of 12-21 stopped 0.5 - 1.9 s at a time, 86 "[끊김]" lines, where a bot run on this PC with the
+    // same course and seed never stopped 0.1 s but at a map made at once): the physics loop's own time too (HostFrameClock:
+    // every FixedUpdate and the physics steps of a frame), and each frame of 0.1 s or more in a line of its own, e.g.
+    //   [BotPlay] host slow frame (R1128) pawnrush: 523 ms - physics loop 470 ms (40 steps, 11.8 ms a step), bot work 12.3 ms
+    //   (most way_build 10.1), the rest 41 ms (drawing, the other scripts), gc +1, at 181.2 s
+    // so the next Steam game says which of the three a stop is.
     public sealed class HostBotCost
     {
         public const float Every = 10f;
+        const double SlowMs = 100.0;    // as the game's "[끊김]" line (SectionPlaytest.HitchSeconds)
+        const int MaxSlowLines = 60;    // a meter's slow-frame lines (one match's runner)
 
         readonly string label;
         readonly string[] names;
@@ -27,6 +35,11 @@ namespace ChessFight.BotPlay
         int frame = -1;              // Time.frameCount being added up
         long frameTicks;             // that frame's bot ticks so far
         int frameSteps;              // that frame's physics steps (Step)
+        readonly long[] framePart;   // that frame's ticks a part (a slow frame's biggest part)
+        readonly bool lapsInFixed;   // the laps are taken in FixedUpdate (in the physics loop's time) - Sword Fight's brains
+        int slowLines, gcClose = -1;
+        double fixedMsSum, fixedMsMax;
+        int fixedFrames, fixedStepsSum;
         float windowStart = -1f;     // Time.realtimeSinceStartup
         int frames, stepFrames, stepsSum, stepsMax, over33, over50, botsLast, seatsLast, gc0, skipsSum;
         long botTicks, botMax;
@@ -35,13 +48,16 @@ namespace ChessFight.BotPlay
 
         static readonly double MsPerTick = 1000.0 / Stopwatch.Frequency;
 
-        public HostBotCost(string label, string[] parts, string[] extras = null)
+        public HostBotCost(string label, string[] parts, string[] extras = null, bool lapsInFixed = false)
         {
             this.label = label;
             names = parts;
             window = new long[parts.Length];
+            framePart = new long[parts.Length];
             extraNames = extras ?? Array.Empty<string>();
             extra = new double[extraNames.Length];
+            this.lapsInFixed = lapsInFixed;
+            HostFrameClock.Ensure();
         }
 
         public static long Now => Stopwatch.GetTimestamp();
@@ -54,6 +70,7 @@ namespace ChessFight.BotPlay
             if (d < 0) d = 0;
             Open();
             window[part] += d;
+            framePart[part] += d;
             frameTicks += d;
             return now;
         }
@@ -90,6 +107,7 @@ namespace ChessFight.BotPlay
             frame = f;
             frameTicks = 0;
             frameSteps = 0;
+            Array.Clear(framePart, 0, framePart.Length);
             Skips = 0;
             if (windowStart < 0f)
             {
@@ -114,8 +132,52 @@ namespace ChessFight.BotPlay
             if (frameSteps > stepsMax) stepsMax = frameSteps;
             stepFrames++;
             skipsSum += Skips;
+            // (the physics loop of the frame closed: from its first FixedUpdate to its first Update - HostFrameClock)
+            long fixedTicks = HostFrameClock.FixedTicksOf(frame);
+            double fixedMs = fixedTicks >= 0 ? fixedTicks * MsPerTick : -1.0;
+            if (fixedTicks >= 0)
+            {
+                fixedMsSum += fixedMs;
+                if (fixedMs > fixedMsMax) fixedMsMax = fixedMs;
+                fixedFrames++;
+                fixedStepsSum += frameSteps;
+            }
+            int gc = GC.CollectionCount(0);
+            if (ms >= SlowMs && slowLines < MaxSlowLines) WriteSlow(ms, fixedMs, gcClose >= 0 ? gc - gcClose : 0);
+            gcClose = gc;
             float wall = Time.realtimeSinceStartup - windowStart;
             if (wall >= Every) Write(wall);
+        }
+
+        // One frame of 0.1 s or more: its physics loop, its bots (and their biggest part), the rest - drawing and every
+        // other script - and the collections since the frame before.
+        void WriteSlow(double ms, double fixedMs, int gcs)
+        {
+            slowLines++;
+            var inv = CultureInfo.InvariantCulture;
+            double botMs = frameTicks * MsPerTick;
+            int top = 0;
+            for (int i = 1; i < framePart.Length; i++) if (framePart[i] > framePart[top]) top = i;
+            var sb = new StringBuilder(260);
+            sb.Append("[BotPlay] host slow frame (R1128) ").Append(label).Append(": ").Append(ms.ToString("0", inv)).Append(" ms - ");
+            if (fixedMs >= 0)
+            {
+                sb.Append("physics loop ").Append(fixedMs.ToString("0", inv)).Append(" ms (").Append(frameSteps).Append(" steps");
+                if (frameSteps > 0) sb.Append(", ").Append((fixedMs / frameSteps).ToString("0.0", inv)).Append(" ms a step");
+                sb.Append(lapsInFixed ? ", the bots' share in it" : "").Append("), ");
+            }
+            else sb.Append("physics loop not kept (").Append(frameSteps).Append(" steps), ");
+            sb.Append("bot work ").Append(botMs.ToString("0.0", inv)).Append(" ms");
+            if (framePart.Length > 1 && framePart[top] > 0)
+                sb.Append(" (most ").Append(names[top]).Append(' ').Append((framePart[top] * MsPerTick).ToString("0.0", inv)).Append(')');
+            if (fixedMs >= 0)
+            {
+                double rest = ms - fixedMs - (lapsInFixed ? 0.0 : botMs);
+                sb.Append(", the rest ").Append(Math.Max(0.0, rest).ToString("0", inv)).Append(" ms (drawing, the other scripts)");
+            }
+            sb.Append(", gc +").Append(gcs).Append(", at ").Append(Time.time.ToString("0.0", inv)).Append(" s");
+            if (slowLines == MaxSlowLines) sb.Append(" - the last such line of this match");
+            Debug.Log(sb.ToString());
         }
 
         void Write(float wall)
@@ -129,8 +191,13 @@ namespace ChessFight.BotPlay
               .Append((frameMsSum / n).ToString("0.0", inv)).Append(" max ").Append(frameMsMax.ToString("0", inv))
               .Append(" ms, over 33 ms ").Append(over33).Append(", over 50 ms ").Append(over50)
               .Append(", physics steps a frame avg ").Append(((double)stepsSum / Math.Max(1, stepFrames)).ToString("0.0", inv))
-              .Append(" max ").Append(stepsMax)
-              .Append(" | bots ").Append(botsLast).Append(" people ").Append(seatsLast)
+              .Append(" max ").Append(stepsMax);
+            if (fixedFrames > 0)
+                sb.Append(", physics loop a frame avg ").Append((fixedMsSum / fixedFrames).ToString("0.0", inv))
+                  .Append(" max ").Append(fixedMsMax.ToString("0", inv)).Append(" ms (")
+                  .Append((fixedStepsSum > 0 ? fixedMsSum / fixedStepsSum : 0.0).ToString("0.00", inv)).Append(" ms a step")
+                  .Append(lapsInFixed ? ", the bots' in it" : "").Append(')');
+            sb.Append(" | bots ").Append(botsLast).Append(" people ").Append(seatsLast)
               .Append(" | bot work a frame avg ").Append((botTicks * MsPerTick / n).ToString("0.00", inv))
               .Append(" max ").Append((botMax * MsPerTick).ToString("0.0", inv)).Append(" ms:");
             for (int i = 0; i < names.Length; i++)
@@ -146,6 +213,8 @@ namespace ChessFight.BotPlay
             frames = stepFrames = stepsSum = stepsMax = over33 = over50 = skipsSum = 0;
             botTicks = botMax = 0;
             frameMsSum = frameMsMax = 0;
+            fixedMsSum = fixedMsMax = 0;
+            fixedFrames = fixedStepsSum = 0;
             windowStart = Time.realtimeSinceStartup;
             gc0 = GC.CollectionCount(0);
         }
@@ -154,6 +223,48 @@ namespace ChessFight.BotPlay
         public void Once(string what, double ms)
         {
             Debug.Log("[BotPlay] host cost (R1128) " + label + ": " + what + " " + ms.ToString("0", CultureInfo.InvariantCulture) + " ms");
+        }
+    }
+
+    // R1128: how long a frame's physics loop takes - every script's FixedUpdate and the physics steps, from the frame's
+    // first FixedUpdate to its first Update (this runs first in both) - for HostBotCost's lines. Made with the first meter
+    // and kept for the game (two clock reads a frame and one a physics step); the last four frames are kept.
+    [DefaultExecutionOrder(-32000)]
+    sealed class HostFrameClock : MonoBehaviour
+    {
+        static HostFrameClock instance;
+        readonly long[] fixedTicks = new long[4];
+        readonly int[] fixedFrame = { -1, -1, -1, -1 };
+        long fixedFrom;
+        int steps;
+
+        internal static void Ensure()
+        {
+            if (instance != null) return;
+            var go = new GameObject("BotPlay frame clock (R1128)") { hideFlags = HideFlags.HideInHierarchy };
+            DontDestroyOnLoad(go);
+            instance = go.AddComponent<HostFrameClock>();
+        }
+
+        /// <summary>Frame <c>frame</c>'s physics loop in Stopwatch ticks (0: no physics step in it), -1 when not kept.</summary>
+        internal static long FixedTicksOf(int frame)
+        {
+            if (instance == null || frame < 0) return -1;
+            int i = frame & 3;
+            return instance.fixedFrame[i] == frame ? instance.fixedTicks[i] : -1;
+        }
+
+        void FixedUpdate()
+        {
+            if (steps++ == 0) fixedFrom = Stopwatch.GetTimestamp();
+        }
+
+        void Update()
+        {
+            int f = Time.frameCount, i = f & 3;
+            fixedTicks[i] = steps > 0 ? Stopwatch.GetTimestamp() - fixedFrom : 0;
+            fixedFrame[i] = f;
+            steps = 0;
         }
     }
 }
