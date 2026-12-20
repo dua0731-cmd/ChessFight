@@ -476,6 +476,7 @@ namespace ChessFight.BotPlay
         public PawnInput Step(RagdollPawn pawn, int section, double T, float dt, out bool dived, out bool jumped)
         {
             var input = Steps(pawn, section, T, dt, out dived, out jumped);
+            QuietCheck(pawn, T, input);   // (WayPilot.Back.cs)
             // (what it asked for over the ground: whatever moves it faster than that pushes it)
             asked = Flat(input.move) * (input.sprint ? WayMap.SprintTop : WayMap.RunTop);
             if (map != null && deck == null && node >= 0) asked += map.FlowAt(node);

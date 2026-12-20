@@ -40,7 +40,7 @@ def desc(e):
 
 
 # (for the example lines only: a few numbers that tell a wait apart - in how many s its pick comes, the claims, its breath)
-EXTRA = ('in_s', 'claims', 'sta', 'misses', 'd', 'up')
+EXTRA = ('in_s', 'claims', 'sta', 'misses', 'd', 'up', 'v', 'mv')
 
 
 def extra(e):

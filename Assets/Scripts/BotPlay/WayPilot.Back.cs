@@ -113,6 +113,23 @@ namespace ChessFight.BotPlay
             return false;
         }
 
+        // (r24-mr38: at the garden's boats bots stood 40 s and more after a scuffle with no way line at all - what is the
+        // pilot doing? Every 10 s that the feet have moved under a metre, one line of its state: way_quiet)
+        Vector3 quietFrom;
+        double quietAt = -1;
+
+        void QuietCheck(RagdollPawn pawn, double T, PawnInput input)
+        {
+            if (quietAt < 0 || Flat(feet - quietFrom).magnitude > 1f) { quietAt = T; quietFrom = feet; return; }
+            if (T - quietAt < 10.0) return;
+            quietAt = T;
+            quietFrom = feet;
+            world.Line("way_quiet")?.S("bot", name).I("sec", section).S("why", Lost ? "lost_" + LostWhy : deck != null ? "deck" : leap != null ? "leap_" + leap.Why
+                    : holding ? "holding" : ropeOn != null ? "rope" : resting ? "resting" : !plan.Ok ? "no_plan" : plan.Boards ? "boards" : "walking")
+                .S("plan", plan.Why).F("v", node >= 0 && map != null && node < map.N ? map.V[node] : -1f, "0.#").F("mv", Flat(input.move).magnitude, "0.##")
+                .S("state", pawn.State.ToString()).B("ground", pawn.Grounded).S("intent", Intent).V("pos", feet).End();
+        }
+
         double backNoneAt;
 
         void BackNone(int near, string why)
