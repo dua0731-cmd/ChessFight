@@ -7,6 +7,16 @@ JY's PC. Nothing is **verified**: in this project "verified" means JY saw it wor
 
 JY wants both of these within about a day:
 
+**Sword Fight: the game's own dummy brain also drives our bots (PC session, 12-20 ~14:00).** JY played a Sword Fight
+match with the bots (PLAY_sword_with_bots.bat, -botSeat W1) and saw them use skills, the ultimate and charges. Our
+SwordBrain presses no skill keys. The cause is in the game: `SwordFightGame.StepBots` (FixedUpdate at -90) gives every
+fighter added with bot = true a `SwordReworkBot` (Assets/Scripts/RagdollLab/SwordReworkBot.cs, the team's dummy AI)
+whenever `SwordReworkNow.Has(SwordFeature.Bots)`. It sets the input and presses the skills' keys (PressKey, PressEdge,
+PressUlt), and charges. SwordBotRunner runs at -80, so our SetInput replaces its move and click each step, but its
+skill presses stay. So every sword batch so far measured a mix of two brains: ours for moving and cutting, the game's
+for skills and the ultimate. Read the sword results with that in mind. Whether the bots keep the game's skill use or
+not is JY's call; asked, answer to follow here. (Game code is not changed for the bots either way.)
+
 **Keep going (JY, 12-20 ~05:40):** "나 이제 잘껀데 계속 켜둘테니까 (점심 이후에도) 쭉쭉 진행해. 토큰 90%넘어도 계속해도 돼"
 (I am going to sleep; the PC stays on, also after lunch; keep going. Going past 90 % of the weekly tokens is fine.)
 The PC will not shut down. The 90 % weekly cap is lifted; the plan's own limit (reset 12-23 05:00 UTC) still stops all
