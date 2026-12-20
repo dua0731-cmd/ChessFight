@@ -43,7 +43,9 @@ namespace ChessFight.BotPlay
         // their first steps took 73 - 116 ms in one frame (the carriage yard's 8 dangers, 10 - 17 s after the go - JY's
         // Steam game of 12-21 stopped 0.95 s and 1.87 s at 10.4 - 10.7 s). With FreshCapMs (a host's, HostBudgets) the
         // dangers asked in one tick stop once it is spent - the rest are asked at the next tick, the first one asked turning
-        // by one each tick so none waits behind the others. 0 (offline runs): every danger every tick, as before.
+        // by one each tick so none waits behind the others, and a batch's first steps are laid one at a time while it lasts
+        // (two at least; the rest with FreshBudgetMs over the next ticks). 0 (offline runs): every danger every tick and
+        // FreshFirst steps at once, as before.
         public static double FreshCapMs;
         int freshTurn;
         struct FreshLeft { public WayDanger D; public long Next, Until; }
@@ -159,7 +161,16 @@ namespace ChessFight.BotPlay
                 if (fresh <= 0) continue;
                 long until = Math.Min(k + Steps - 1, (long)Math.Ceiling(d.FreshUntil / Dt));
                 long stop = FreshBudgetMs > 0 ? Math.Min(until, k + FreshFirst - 1) : until;
-                LayFresh(d, k, stop);
+                if (FreshCapMs > 0)
+                {
+                    // (R1128: its first steps one at a time while the tick's cap lasts, two at least - one danger's 12 were
+                    // 48 ms in the carriage yard - and the rest with the budget over the next ticks)
+                    long q = k;
+                    do { LayFresh(d, q, q); q++; }
+                    while (q <= stop && (q < k + 2 || System.Diagnostics.Stopwatch.GetTimestamp() - t1 <= cap));
+                    stop = q - 1;
+                }
+                else LayFresh(d, k, stop);
                 if (stop < until) freshLeft.Add(new FreshLeft { D = d, Next = stop + 1, Until = until });
             }
             if (freshLeft.Count > 0)
