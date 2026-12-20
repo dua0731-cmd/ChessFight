@@ -897,3 +897,8 @@ The first two queued batches check this round.
   drawn by slot, so both sides get the same types (`-botMindNoMirror`: as before). Nothing else in the bot code favours
   team 0; the game's own spawn spots and pad places are not ours to change. 15 : 9 after the fix (p about 0.3 for a fair
   coin) cannot tell yet: queued r26-mr47, 24 matches 5 a side on fresh seeds, for the side count alone.
+
+- 2026-12-20 20:20 KST (cloud) - r26-s61 (banquet sweep, round 26b), measured: 12 bots, 75 % clean, 100 % through, 3
+  fall_loop rescues (rope takes at the loft, (+-2, 23, 196 - 204)). way_rope what=early now comes once a take (the bots'
+  last lines show one, 20 - 50 s before), not ten a second: the restart loop is gone. Two of the three still fell off the
+  loft's rim after a knock (way_hit, revenge rolls) while queued for a rope - scuffles at the rim are the rest of it.
