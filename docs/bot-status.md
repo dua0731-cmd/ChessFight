@@ -854,3 +854,10 @@ The first two queued batches check this round.
   bot climbed back (way_back how=climb) for a top 0.4 m off and 2.2 m up every 5 s for 20 s and was rescued: the third climb
   for the same top within 20 s now puts it out of reach for that bot - the next nearest or none (WayPilot.Back.cs;
   `-botWayBackClimbRetry`: as before). Queued r26-s61 (banquet sweep) and r26-mr46 (seed 49400 against r25-mr43's 40).
+
+- 2026-12-20 16:55 KST (cloud) - r25-mr44 (seed 49400, the mind without its social hand, no pads), measured: 12 crowns, 40
+  rescues (grand stair 10, wardrobe 10, banquet 6, observatory 6, garden 5, king's study 3). Seed 49400 now: mind 53
+  (r24-mr39), mind with pads 40 (r25-mr43), mind without social 40 (r25-mr44), no mind 32 (r24-mr40). The banquet fell
+  from 16 to 6 without the social hand, but the pads run, with the social hand on, also came to 40 - the spread between
+  same-seed runs (about 10) is as big as the gap, so the social hand is not shown to be the mind's cost. It stays on (the
+  people tables need more knock-downs, not fewer); round 26b's rope fix goes at the banquet's own rim loop instead.
