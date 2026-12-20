@@ -95,3 +95,5 @@ section 7.
 - r24-s60 | sweep | --keys Early_1-1_RoyalWaterGarden --seed 49200 | the garden with the mind (default): bots that stood 40 s at the boats (28 - 32, 4, 72 - 82) after a scuffle with no way line; "Why bots stood still" now shows way_quiet lines (the pilot's state every 10 s it has not moved: lost, deck, leap, resting, no plan...); copy it whole
 - r24-mr39 | match | --batches 2 --seed 49400 | the mind by default on a third seed; way_quiet lines in "Why bots stood still" (the pilot's state when a bot has not moved for 10 s); copy "Play types", "People layer" and "Why bots stood still" whole
 - r24-mr40 | match | --batches 2 --seed 49400 --extra=-botNoMind | the same seed without the mind, for the ledger (seed 49200: 33 / 42 against 34; 49300: 26 against 32); copy "Why bots stood still" and "People layer" whole
+- sk-mr41 | match | --batches 2 --seed 49500 --extra=-botTeamSize 5 | for the skill chat (JY, 12-20 ~15:00): 5 a side, bots as they are (mind by default, no skills); keep "Play types" and the people tables
+- sk-mr42 | match | --batches 2 --seed 49600 --extra=-botTeamSize 5 | the same, a second fresh seed

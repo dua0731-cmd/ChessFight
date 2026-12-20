@@ -14,6 +14,12 @@ plan more fun, beginning with a rework of the Pawn Rush skills (the most importa
 out of the Pawn Rush bots until that rework settles; keep each play type's skill column, since the reworked skills
 will be tried by the bots later. The skill chat does not touch bot files or this branch.
 
+**For the skill chat (PC session, 12-20 ~15:10).** JY asked the skill chat for 5 a side whole matches to read for the
+skill rework; the PC queued `sk-mr41` / `sk-mr42` (seeds 49500 / 49600, `-botTeamSize 5`). Leave them in the queue.
+Two things the skill chat measured on r24-mr37..39 (36 matches, 6 a side) that are yours: team 0 won 24 and team 1
+won 12 (a side bias to look into), and the bots took a promotion pad 12 times out of 144 on offer (they stay pawns;
+fine without skills, but the reworked skills will need bots that take the pads).
+
 **Sword Fight: the game's own dummy brain also drives our bots (PC session, 12-20 ~14:00).** JY played a Sword Fight
 match with the bots (PLAY_sword_with_bots.bat, -botSeat W1) and saw them use skills, the ultimate and charges. Our
 SwordBrain presses no skill keys. The cause is in the game: `SwordFightGame.StepBots` (FixedUpdate at -90) gives every
