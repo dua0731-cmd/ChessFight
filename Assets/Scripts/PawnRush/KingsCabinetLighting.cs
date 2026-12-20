@@ -21,10 +21,14 @@ namespace ChessFight.PawnRush
     // Pictures and light only: nothing a pawn meets changes.
     public sealed class KingsCabinetLighting : MonoBehaviour
     {
-        const string SectionKey = "3-5_KingsCabinet";
+        public const string SectionKey = "3-5_KingsCabinet";
+        /// <summary>Off: Build adds nothing (CabinetLightLeakCheck's baseline, the cabinet as it was before its light).</summary>
+        public static bool Enabled = true;
 
         [Header("The place (ZoneLight)")]
-        public float ambientScale = 1.5f;
+        // R1126 (12-20, measured in Unity by CabinetLightLeakCheck: 1.5 and lamps at 46 gave a white pawn 142 .. 162 of 255 and
+        // grey floors near white, 180 .. 195; the grand stair hall's is 114, the kitchen's 129 .. 140): 1.0 and 30
+        public float ambientScale = 1f;
         [Range(0f, 1f)] public float ambientNeutral = .5f;
         public Color ambientTint = new Color(1f, .94f, .86f);
         [Range(0f, 1f)] public float sunScale = 0f;
@@ -105,7 +109,7 @@ namespace ChessFight.PawnRush
             public Lamp(float x, float floor, float z, float over = 8.5f) { at = new Vector3(x, floor + over, z); this.floor = floor; }
         }
 
-        public const float LampIntensity = 46f, LampRange = 20f, LampAngle = 150f, LampInner = 100f;
+        public const float LampIntensity = 30f, LampRange = 20f, LampAngle = 150f, LampInner = 100f;
         public static readonly Color LampColor = new Color(1f, .95f, .88f);
 
         static List<Lamp> Lamps()
@@ -152,6 +156,7 @@ namespace ChessFight.PawnRush
         // The lamps, their pictures and the place's light, under `parent` (the cabinet's frame).
         public static void Build(Transform parent, Transform cabinetRoot)
         {
+            if (!Enabled) return;
             var group = new GameObject("KC light (chandeliers)").transform;
             group.SetParent(parent, false);
             var brass = YardKit.Gold;

@@ -736,7 +736,7 @@ namespace ChessFight.Game
             RenderSettings.ambientSkyColor = sky;
             RenderSettings.ambientEquatorColor = equator;
             RenderSettings.ambientGroundColor = ground;
-            RenderSettings.ambientProbe = probe;
+            ChessFight.Game.ZoneLight.PutBackAmbient(probe);
             RenderSettings.fog = fog;
             camera.targetTexture = null;
             foreach (var light in lights) light.enabled = false;

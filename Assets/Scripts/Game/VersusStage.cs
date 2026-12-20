@@ -261,7 +261,7 @@ namespace ChessFight.Game
             RenderSettings.ambientEquatorColor = equator;
             RenderSettings.ambientGroundColor = ground;
             if (ambientMode == AmbientMode.Flat) RenderSettings.ambientLight = ambientLight;
-            RenderSettings.ambientProbe = probe;   // last: the colours put back above may have made them again
+            ChessFight.Game.ZoneLight.PutBackAmbient(probe);   // last: the colours put back above may have made them again
             RenderSettings.reflectionIntensity = reflection;
         }
 
