@@ -18,7 +18,7 @@ namespace ChessFight.BotPlay
         // (parts off one by one, to find what costs the clearing: r21-mr26 had 53 rescues against 23 without the mind)
         static bool MArg(string a) => System.Array.IndexOf(BotPlayConfig.Args, a) >= 0;
         static readonly bool MindNoPace = MArg("-botMindNoPace"), MindNoGaze = MArg("-botMindNoGaze"), MindNoHurry = MArg("-botMindNoHurry"),
-            MindNoSocial = MArg("-botMindNoSocial"), MindNoWatch = MArg("-botMindNoWatch");
+            MindNoSocial = MArg("-botMindNoSocial"), MindNoWatch = MArg("-botMindNoWatch"), MindPaceAnywhere = MArg("-botMindPaceAnywhere");
 
         // A play type: who it is. SkillWish is for later (skills are not in yet, JY): what it would pick.
         sealed class MindType
@@ -320,6 +320,7 @@ namespace ChessFight.BotPlay
                     return;
                 }
             }
+            wp.MindPace = 1f;
             if (!open || move.magnitude < .3f) return;
             float pace = m.Type.Pace;
             bool sprint = input.sprint;
@@ -342,7 +343,10 @@ namespace ChessFight.BotPlay
             }
             // frustration hurries
             if (m.Frus > .5f) { pace = Mathf.Min(1f, pace + .1f); sprint = sprint || m.R.NextDouble() < m.Frus * .02; }
-            if (!MindNoPace)
+            // (round 23: the pace only where nothing timed is near - WayPilot.Calm: on its floor, quiet around for 1.5 s, an
+            // edge a metre off, no deck in its plan. r21-mr29 / r22-mr31 / mr32: with the body the clearing went from 34 - 36
+            // rescues to 50 - 55 whatever the gaze; elsewhere it walks as the plan says)
+            if (!MindNoPace && (MindPaceAnywhere || wp.Calm(clock)))
             {
                 // the pace goes to the plan too (WayPilot.MindPace); the sprint stays the pilot's (its spells and the plan's
                 // speed go together), except that a bot in a hurry may hold it

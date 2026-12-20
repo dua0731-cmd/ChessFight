@@ -743,3 +743,8 @@ The first two queued batches check this round.
   the gaze and the watching stops, are next: r22-mr32 (-botMindNoGaze) and r22-mr33 (-botMindNoWatch) queued. The types
   still part (shoves troll 1.17 / goof .92 ... winner .30; flights safe 1.34, newcomer 1.19 ... troll .27; paybacks hothead
   and winner .26, troll .19; gang-ups troll 43, winner 101).
+
+- 2026-12-20 10:45 KST (cloud) - r22-mr32 (the mind without its gaze), measured: 11 crowns, 1 timeout, 55 rescues - not the
+  gaze. Left: the pace (or the watching stops, r22-mr33 running). Round 23: the type's pace only where WayPilot.Calm (its
+  floor, quiet for 1.5 s around, an edge a metre off, no deck in its plan), the plan's own pace elsewhere
+  (-botMindPaceAnywhere: as round 22). Queued r23-mr34.
