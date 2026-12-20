@@ -990,6 +990,8 @@ namespace ChessFight.BotPlay
             WayMap.SearchCutMs = budgets || only == "cut" ? 20.0 : 0.0;     // (12 ms cut 4-10 % of the carriage yard's searches and
                                                                            // a cut one rests: 17 s on a match, f9c 12-18)
             WayMap.FreshBudgetMs = budgets || only == "fresh" ? 3.0 : 0.0;
+            WayMap.FreshCapMs = 0.0;   // (R1128: a host's own, HostBudgets - as its WantedBuildMs)
+            WayWorld.WantedBuildMs = 8.0;
             // (the decks' once-a-second solve 3 ms a tick: 30-42 ms at once in 왕실 금고실 stalled JY's game of 12-18 twice
             // a second; -botWayBudget solve: that one only)
             WayMap.SolveBudgetMs = budgets || only == "solve" ? 3.0 : 0.0;

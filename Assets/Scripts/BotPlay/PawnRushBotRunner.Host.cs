@@ -207,6 +207,7 @@ namespace ChessFight.BotPlay
             WayWorld.WarmBudgetMs = 1.5;
             WayMap.FreshBudgetMs = 1.5;
             WayMap.SolveBudgetMs = 1.5;
+            WayMap.FreshCapMs = 4.0;   // (the dangers' fresh batches a tick: WayMap.Danger.cs)
         }
 
         // Update's bot loop on a real match's host.

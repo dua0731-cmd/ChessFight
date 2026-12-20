@@ -39,6 +39,13 @@ namespace ChessFight.BotPlay
         // 50 ms to lay whole - lag_c3, 12-18 - three frames at once). Simulated runs lay it whole, as before.
         public static double FreshBudgetMs;
         const int FreshFirst = 12;
+        // R1128 (user 12-21: the bots' lag on a real match's host): at a map's first tick every danger had a fresh batch and
+        // their first steps took 73 - 116 ms in one frame (the carriage yard's 8 dangers, 10 - 17 s after the go - JY's
+        // Steam game of 12-21 stopped 0.95 s and 1.87 s at 10.4 - 10.7 s). With FreshCapMs (a host's, HostBudgets) the
+        // dangers asked in one tick stop once it is spent - the rest are asked at the next tick, the first one asked turning
+        // by one each tick so none waits behind the others. 0 (offline runs): every danger every tick, as before.
+        public static double FreshCapMs;
+        int freshTurn;
         struct FreshLeft { public WayDanger D; public long Next, Until; }
         readonly List<FreshLeft> freshLeft = new List<FreshLeft>();
 
@@ -139,8 +146,12 @@ namespace ChessFight.BotPlay
             long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
             Spent[6] += t1 - t0;
             // what has just shown its warning, and what moves by nobody's law
-            foreach (var d in dangers)
+            int nd = dangers.Count, first = FreshCapMs > 0 && nd > 0 ? (freshTurn++ & int.MaxValue) % nd : 0;
+            long cap = FreshCapMs > 0 ? (long)(FreshCapMs * System.Diagnostics.Stopwatch.Frequency / 1000.0) : long.MaxValue;
+            for (int j = 0; j < nd; j++)
             {
+                if (System.Diagnostics.Stopwatch.GetTimestamp() - t1 > cap) break;   // R1128: the rest at the next tick
+                var d = dangers[(first + j) % nd];
                 if (FreshLeftOf(d) >= 0) continue;     // (its last batch is still being laid: asked again when it is)
                 int fresh;
                 try { fresh = d.Fresh(now); }
