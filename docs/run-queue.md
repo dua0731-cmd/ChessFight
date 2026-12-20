@@ -87,3 +87,5 @@ section 7.
 - r22-mr32 | match | --batches 2 --seed 49200 --extra=-botMind -botMindNoGaze | the mind without its gaze (the aim turned toward what it wants): r22-mr31 (pace to the plan) still 50 rescues, the body's other parts next; copy "Play types", "People layer" and "Why bots stood still" whole
 - r22-mr33 | match | --batches 2 --seed 49200 --extra=-botMind -botMindNoWatch | the mind without its watching stops; copy the same sections whole
 - r23-mr34 | match | --batches 2 --seed 49200 --extra=-botMind | round 23 mind: the type's pace only where nothing timed is near (WayPilot.Calm), the plan's pace elsewhere; against r21-mr27 (no mind 34) and r22-mr31 / mr32 (50 / 55); copy "Play types", "The look of a person", "People layer" and "Why bots stood still" whole
+- r23-mr35 | match | --batches 2 --seed 49300 --extra=-botMind | round 23 mind on a second seed, for its A/B with r23-mr36: if the clearing holds again, -botMind becomes the default; copy "Play types", "The look of a person", "People layer" and "Why bots stood still" whole
+- r23-mr36 | match | --batches 2 --seed 49300 | the same seed without -botMind; copy "Why bots stood still" and "People layer" whole

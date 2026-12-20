@@ -752,3 +752,12 @@ The first two queued batches check this round.
 - 2026-12-20 11:10 KST (cloud) - r22-mr33 (the mind without its watching stops), measured: 12 crowns, 58 rescues (wardrobe 30,
   banquet 10, garden 8, grand stair 5, war room 3, observatory 2). Not the watching. Of the body only the pace is left:
   r23-mr34 (pace only where calm) is the test.
+
+- 2026-12-20 11:40 KST (cloud) - **r23-mr34 (round 23 mind, seed 49200), measured: 12 crowns, 33 rescues** (banquet 12, garden
+  7, wardrobe 6, grand stair 5, observatory 2, war room 1) against no mind r21-mr27's 34 on the same seed - the clearing is
+  back, and the types still part: shoves a min troll 1.02, goof .86, follower .48, hothead .40, safe .23, winner .22, newcomer
+  .20; flights safe 1.22, newcomer .97 ... troll .28; hunts troll .26 (others .02 - .17); intents follow 53 %, fool 59 %,
+  mess 98 %, careful 88 - 91 %, race 70 - 91 %; still without a reason 0.7 - 3.0 s a min; gang-ups on the race leader troll
+  31, winner 67; paybacks .02 - .18 a min. The cost was the type's pace under the plan's timing; round 23 keeps it to calm
+  floor. A second seed A/B (r23-mr35 / mr36) is queued; if it holds, -botMind becomes the default.
+  **For JY's look now:** `-botMind -botMindLabels` on PLAY_with_bots (labels over each bot: type and intent in Korean).
