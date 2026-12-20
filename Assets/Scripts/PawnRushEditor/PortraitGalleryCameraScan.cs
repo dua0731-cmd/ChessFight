@@ -124,7 +124,7 @@ namespace ChessFight.PawnRush.Editor
                             old.Add(body, InWall(a0), CornerIn(a0, rot, Near));
 
                             var p1 = OrbitCamera.Pivot(body, focus, side, Radius, null, hits);
-                            float allowed = OrbitCamera.Rest(p1, back, Reach, Radius, null, hits, found);   // R1127 ②
+                            float allowed = OrbitCamera.Rest(p1, back, Reach, Radius, null, hits, found, body, rot * Vector3.right);   // R1127 ② ③
                             var a1 = p1 + back * Mathf.Min(Mathf.Max(.3f, allowed), allowed);
                             now.Add(body, InWall(a1), CornerIn(a1, rot, OrbitCamera.NearFor(a1, Near, Fov, Aspect, null, found)));
                         }

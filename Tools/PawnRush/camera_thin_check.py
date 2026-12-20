@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # R1127: a check, without Unity, of what the follow camera's sweep counts as a wall and what it looks past
-# (Assets/Scripts/Game/CameraThin.cs). The same arithmetic as CameraThin.At / Wall / Sweep / Blocked, run on boxes:
+# (Assets/Scripts/Game/CameraThin.cs: At / Wall / Sweep), and where it may stand past that wall while the piece is seen
+# (CameraSight.cs: Farthest - R1127 3). The same arithmetic, run on boxes:
 # a ray that starts inside a box does not meet it (as in the engine), a ball swept along a line touches a box at the
 # box's nearest point. It proves the rule's geometry on the cases it was designed for, not how the game feels.
 # Usage: python3 Tools/PawnRush/camera_thin_check.py   (exit code 1 if a case comes out wrong)
@@ -110,16 +111,6 @@ def sweep(world, start, direction, reach):
         return along, box.name, passed
     return reach, None, passed
 
-def blocked(world, origin, direction, reach):
-    s = 0.0
-    for _ in range(PARTS):
-        if s >= reach: break
-        hit = nearest(world, add(origin, mul(direction, s)), direction, reach - s)
-        if not hit: return False
-        if not thin_at(world, hit[2], hit[1], direction): return True
-        s += hit[0] + SKIN
-    return False
-
 FAILS = []
 def case(name, got, want):
     ok = got == want
@@ -212,13 +203,95 @@ case("a bot's looks up the face: each at most 0.08 m further than the last", max
 climber = (12.5, 8, on_ladder((12.5, 8, 69.34))[2] - .35)
 case("a climber's camera, behind it: stops at", sweep(w, add(climber, (.45, .6, 0)), BACK, 6)[1], None)
 
-print("-- is the piece hidden from an eye? (the camera cuts in only then)")
-w = [floor, Box("post", (0, 1.5, -2), (.15, 3, .15))]
-case("an eye 4 m back, a post between: hidden", blocked(w, (0, 1.6, -4), (0, 0, 1), 3.95), False)
-w = [floor, Box("thin wall", (0, 1.5, -2), (6, 3, .2))]
-case("an eye 4 m back, a 0.2 m wall between: hidden", blocked(w, (0, 1.6, -4), (0, 0, 1), 3.95), True)
-w = [floor, Box("jamb", (2.35, 1.5, -2), (4, 3, .2))]
-case("an eye 4 m back, a jamb beside the line of sight: hidden", blocked(w, (0, 1.6, -4), (0, 0, 1), 3.95), False)
+print("-- R1127 3: past the wall the sweep met, while the piece is seen (CameraSight)")
+STEP, SPOTS, FLOOR_REACH, SKIN2, FACES = .3, 10, 40, .03, 10
+MARKS = [(0, .45), (0, .25), (0, .05), (0, -.17), (-.2, .25), (.2, .25)]
+
+def touching(world, eye, r):
+    return any(math.dist(eye, b.closest(eye)) <= r for b in world)
+
+def open_line(world, a, b):
+    d = sub(b, a); length = math.sqrt(dot(d, d)) - .05
+    if length <= 0: return True
+    return not line(world, a, norm(d), length)
+
+def seen_count(world, eye, body, right):
+    return sum(open_line(world, eye, add(add(body, mul(right, m[0])), (0, m[1], 0))) for m in MARKS)
+
+def under(world, eye): return line(world, eye, (0, -1, 0), FLOOR_REACH)
+
+def entered(world, a, b):
+    d = sub(b, a); length = math.sqrt(dot(d, d))
+    if length < 1e-3: return 0
+    d = mul(d, 1 / length); n, s = 0, 0.0
+    for _ in range(FACES):
+        if s >= length: break
+        hit = nearest(world, add(a, mul(d, s)), d, length - s)
+        if not hit: break
+        n += 1; s += hit[0] + SKIN2
+    return n
+
+def inside(world, pivot, eye): return entered(world, pivot, eye) - entered(world, eye, pivot)
+
+def farthest(world, pivot, back, safe, reach, body, right, standing=-1):
+    if safe >= reach - .01: return safe
+    step = max(STEP, (reach - safe) / SPOTS)
+    d = reach
+    while d > safe + step * .5:
+        eye = add(pivot, mul(back, d))
+        if not touching(world, eye, RADIUS) and under(world, eye):
+            need = 1 if d <= standing + step * .5 else 2
+            if seen_count(world, eye, body, right) >= need and inside(world, pivot, eye) == 0: return d
+        d -= step
+    return safe
+
+def camera(world, pitch=15, yaw=0, reach=6, standing=-1):
+    body = (0, .256, 0)
+    t, y = math.radians(pitch), math.radians(yaw)
+    right = (math.cos(y), 0, -math.sin(y))
+    back = (-math.sin(y) * math.cos(t), math.sin(t), -math.cos(y) * math.cos(t))
+    pivot = add(add(body, (0, .6, 0)), mul(right, .45))
+    safe = sweep(world, pivot, back, reach)[0]
+    return round(safe, 2), round(farthest(world, pivot, back, safe, reach, body, right, standing), 2)
+
+ground = Box("floor", (0, -.5, 0), (60, 1, 60))
+crate = Box("crate", (1.3, 1.3, -2.5), (2, 2.6, 2))
+safe, at = camera([ground, crate])
+case("a crate's end beside the boom (the sweep stops at %.2f m): the camera stays out at" % safe, at, 6)
+case("  ... the piece is in view from there (of six points)", seen_count([ground, crate], add(add((0, .856, 0), (.45, 0, 0)), mul((0, math.sin(math.radians(15)), -math.cos(math.radians(15))), 6)), (0, .256, 0), (1, 0, 0)) >= 2, True)
+wall = Box("wall", (0, 1.5, -2.2), (8, 3, .4))
+safe, at = camera([ground, wall])
+case("a wall right behind the piece hides it: in front of the wall (%.2f m)" % safe, at, safe)
+crate_row = Box("crates", (0, 1.3, -3), (8, 2.6, 2))
+safe, at = camera([ground, crate_row], pitch=15)
+case("a row of crates behind, the camera low (15 degrees): hidden, in front of them", at, safe)
+safe, at = camera([ground, crate_row], pitch=50)
+case("  ... the camera looking down (50 degrees), over the crates: stays out at", at, 6)
+block = Box("block", (0, 2.5, -6), (8, 5, 2))
+safe, at = camera([ground, block])
+case("a block where the eye would be: in front of it, as the sweep (%.2f m)" % safe, at, safe)
+door = [ground, Box("wall W", (-2.6, 1.5, -2.2), (4, 3, .4)), Box("wall E", (2.95, 1.5, -2.2), (4, 3, .4)), Box("lintel", (0, 2.75, -2.2), (8, .5, .4))]
+safe, at = camera(door)
+case("a door's jamb clipped by the boom, the piece seen through the door: stays out past it at", at, 6)
+edge = [Box("floor", (0, -.5, 4), (20, 1, 12)), crate]
+safe, at = camera(edge)
+case("past the crate is the void round the course (no floor under the eye): in front of the crate", at, safe)
+EYE6 = add((.45, .856, 0), mul((0, math.sin(math.radians(15)), -math.cos(math.radians(15))), 6))
+one = None
+for k in range(200):
+    trial = [ground, Box("crate", (-1.2 + k * .01, 1.3, -2.5), (2, 2.6, 2))]
+    if seen_count(trial, EYE6, (0, .256, 0), (1, 0, 0)) == 1 and camera(trial)[0] < 5:
+        one = trial
+        break
+case("(a crate placed so that one point of six is seen from 6 m)", one is not None, True)
+safe, at = camera(one)
+case("  ... a new spot needs two: in front of the crate (%.2f m)" % safe, at < 6, True)
+safe, at = camera(one, standing=6)
+case("  ... where the camera stands already, one is enough: stays out at", at, 6)
+
+big = Box("big", (0, 2, -6), (4, 4, 4))
+case("the line out to an eye inside a box meets one face more than the line back (inside)", inside([ground, big], (0, 1, 0), (0, 1.5, -6)), 1)
+case("  ... and none more for an eye past it", inside([ground, big], (0, 1, 0), (0, 1.5, -9)), 0)
 
 print()
 print("%d wrong" % len(FAILS) if FAILS else "all as designed")

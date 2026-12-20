@@ -235,6 +235,7 @@ namespace ChessFight.Game
                 holdLeft = 0f;
                 lensTime = 0f;
                 lensIn = false;
+                hideTime = 0f;
                 initialized = true;
             }
             // R1127: on a wall the body goes up in pulls (a hand, a lift, a hand): the height follows more softly then, so
@@ -261,17 +262,26 @@ namespace ChessFight.Game
             // R1127 ②: thin things standing free (a post, a rail, a rung, a frame's bar) are looked past by the sweep
             // (CameraThin); it stops at walls only.
             CameraThin.Begin();
-            float allowed = Free(pivot, back, reach, collisionRadius, targetRoot, hits), swept = allowed;
-            float thin = CameraThin.End(allowed);
+            float safe = Free(pivot, back, reach, collisionRadius, targetRoot, hits);
+            float thin = CameraThin.End(safe);
+            // The wheel and the aim's close look come in at once.
+            if (held > reach) held = reach;
+            // R1127 ③ ("플레이어 캐릭터가 어느정도 보인다면 굳이 줌인으로 장애물과 캐릭터 안쪽으로 카메라를 이동시키지 않아도
+            // 괜찮아"): past that wall, as far out as the eye stands in the clear and sees enough of the piece - where it
+            // stands already, one point of it (CameraSight). Else in front of the wall, as before.
+            Vector3 right = rot * Vector3.right;
+            float allowed = CameraSight.Farthest(pivot, back, safe, reach, collisionRadius, body, right, cut ? -1f : held, targetRoot, nearFound);
+            float swept = allowed;
             // The lens does not come to rest in a thin thing it looked past: resting in one for LensRest, the camera
             // stands just in front of it (that thing is its wall then), until the place it would rest at has been clear
-            // of it for a while. Passing one on the move changes nothing.
-            bool resting = LensIn(pivot, back, allowed, thin, targetRoot, nearFound);
+            // of it for a while. Passing one on the move changes nothing. (Only in front of the sweep's wall: a spot past
+            // it is in the clear already.)
+            bool resting = allowed <= safe && LensIn(pivot, back, allowed, thin, targetRoot, nearFound);
             lensTime = resting ? Mathf.Min(lensTime + dt, LensRest + LensKeep) : Mathf.Max(0f, lensTime - dt);
             if (resting) lensCap = LensCap(allowed, thin);
             if (lensTime >= LensRest) lensIn = true;
             else if (lensTime <= 0f) lensIn = false;
-            if (lensIn) allowed = Mathf.Min(allowed, lensCap);
+            if (lensIn && allowed <= safe) allowed = Mathf.Min(allowed, lensCap);
             // A way that is shorter for one frame only (a part flying across the boom, a shell a frame behind its model)
             // is not come in for: the frame before must agree. Not for a wall at the aim point, nor after a cut.
             float calm = cut || allowed < HardWithin ? allowed : Mathf.Max(allowed, Mathf.Min(lastAllowed, held));
@@ -282,20 +292,32 @@ namespace ChessFight.Game
             // the view in and let it straight back out at 4/s - in the gallery's stairwells and narrow passages that was
             // a zoom in and out every few steps.
             if (cut) { shown = Mathf.Min(shown, allowed); held = allowed; holdLeft = HoldOut; }
-            if (calm < held) { held = calm; heldVelocity = 0f; holdLeft = HoldOut; }
-            else if (holdLeft > 0f) holdLeft -= dt;
-            else held = Mathf.SmoothDamp(held, calm, ref heldVelocity, OutTime, OutSpeed, dt);
+            if (calm < held)
+            {
+                // R1127 ③: in for the view alone - the eye where it stands is still in the clear, only the piece went out
+                // of sight - after HideGrace of it: a frame, a worker or a crate's corner going by is waited out. In for
+                // the eye's sake (it would be in something) at once.
+                bool forView = !cut && CameraSight.Clear(pivot, pivot + back * held, collisionRadius, targetRoot, nearFound);
+                hideTime = forView ? hideTime + dt : HideGrace;
+                if (hideTime >= HideGrace) { held = calm; heldVelocity = 0f; holdLeft = HoldOut; hideTime = 0f; }
+            }
+            else
+            {
+                hideTime = 0f;
+                if (holdLeft > 0f) holdLeft -= dt;
+                else held = Mathf.SmoothDamp(held, calm, ref heldVelocity, OutTime, OutSpeed, dt);
+            }
             // The camera comes in to it quickly but eased (InRate), no longer cut to it whenever the wall was within 2 m
             // of the aim point (R1118): a cut from 6 m to 1.5 m in one frame was the jolt.
             shown = held < shown ? Mathf.Lerp(shown, held, 1f - Mathf.Exp(-InRate * dt)) : held;
             float standBack = Mathf.Max(Mathf.Min(0.3f, allowed), shown);
-            // R1127 ②: it stands at the wall at once only where easing would show - the wall is right at the aim point
-            // (R1083's niche), the eye itself would be in it (its near plane in the wall shows the inside of the model),
-            // or a wall would stand between the eye and the piece (the eye beyond a thin wall saw that wall's back for
-            // the moment it took to come in). A wall that only the camera's own room meets - a door's jamb or a corner
-            // beside the line of sight - is eased in to: the view was never blocked. So is the step in front of a thin
-            // thing the lens would rest in (`swept`: the sweep's own answer, before that step).
-            if (allowed < HardWithin || (swept < standBack && Hidden(pivot, back, standBack)))
+            // R1127 ②③: it stands at the wall at once only where easing would show - the wall is right at the aim point
+            // (R1083's niche), or, once it is to come in (`held` under where it stands), the eye where it stands is lost:
+            // within EyeClear of something (its near plane in the wall shows the inside of the model), inside something,
+            // or none of the piece in view (CameraSight.Lost). Else it eases in: the piece was in view all the while. So
+            // does the step in front of a thin thing the lens would rest in (`swept`: the answer before that step).
+            if (allowed < HardWithin || (held < standBack && swept < standBack
+                                         && CameraSight.Lost(pivot, pivot + back * standBack, EyeClear, body, right, targetRoot, nearFound)))
             {
                 shown = standBack = Mathf.Min(standBack, allowed);
                 if (allowed < held) { held = allowed; heldVelocity = 0f; holdLeft = HoldOut; }
@@ -345,6 +367,10 @@ namespace ChessFight.Game
         const float LensClear = .15f, LensZone = .9f, LensRest = .2f, LensKeep = .3f, LensStep = .05f;
         float lensTime, lensCap, lastAllowed;
         bool lensIn;
+        // R1127 ③: how long the piece must be out of sight from where the camera stands before it comes in for the view
+        // alone (s), and how long it has been.
+        const float HideGrace = .3f;
+        float hideTime;
         // R1118: how fast a cut pivot leg goes back out (1/s, as the pull-out), and how far along each leg it stands now.
         // R1127: and only after the leg has been clear for LegHold s (a beam or a wall beside the shoulder passing a frame
         // at a time dropped and raised the view, which read as a tilt on a climb), more softly (4 -> 3/s).
@@ -380,20 +406,12 @@ namespace ChessFight.Game
             && (LooksThrough == null || !LooksThrough(collider));
 
         // Whether a collider the camera stops at or a model's camera shell is within `radius` of `at`.
-        static bool Touching(Vector3 at, float radius, Transform own, Collider[] found)
+        internal static bool Touching(Vector3 at, float radius, Transform own, Collider[] found)
         {
             int n = Physics.OverlapSphereNonAlloc(at, radius, found, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
                 if (Stops(found[i], own)) return true;
             return CameraSolids.Touches(at, radius);
-        }
-
-        // R1127 ②: whether an eye `along` the boom is in a wall (within EyeClear of one) or has a wall between it and
-        // the aim point - thin things on the way do not count (CameraThin.Blocked).
-        bool Hidden(Vector3 pivot, Vector3 back, float along)
-        {
-            Vector3 eye = pivot + back * along;
-            return Touching(eye, EyeClear, targetRoot, nearFound) || CameraThin.Blocked(eye, -back, along - .05f, targetRoot);
         }
 
         // R1127 ②: whether the lens, resting `allowed` along the boom, would be in a thin thing the sweep looked past
@@ -403,13 +421,17 @@ namespace ChessFight.Game
 
         static float LensCap(float allowed, float thin) => Mathf.Max(Mathf.Min(.3f, allowed), thin - LensStep);
 
-        // Where the camera comes to rest on its boom (the steady state of LateUpdate's distance: Free, and not in a thin
-        // thing it looked past) - for the editor's camera scans, which place a camera without playing.
-        public static float Rest(Vector3 from, Vector3 dir, float reach, float radius, Transform own, RaycastHit[] hits, Collider[] found)
+        // Where the camera comes to rest on its boom (the steady state of LateUpdate's distance: Free, past its wall as
+        // far as the piece at `body` is seen from - CameraSight, `right` the view's right - and not in a thin thing it
+        // looked past) - for the editor's camera scans, which place a camera without playing.
+        public static float Rest(Vector3 from, Vector3 dir, float reach, float radius, Transform own, RaycastHit[] hits, Collider[] found,
+                                 Vector3 body, Vector3 right)
         {
             CameraThin.Begin();
-            float allowed = Free(from, dir, reach, radius, own, hits);
-            float thin = CameraThin.End(allowed);
+            float safe = Free(from, dir, reach, radius, own, hits);
+            float thin = CameraThin.End(safe);
+            float allowed = CameraSight.Farthest(from, dir, safe, reach, radius, body, right, -1f, own, found);
+            if (allowed > safe) return allowed;
             return LensIn(from, dir, allowed, thin, own, found) ? Mathf.Min(allowed, LensCap(allowed, thin)) : allowed;
         }
 

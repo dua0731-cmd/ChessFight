@@ -26,8 +26,8 @@ namespace ChessFight.Game
     // nearest part; if that part is thin, its mesh is followed on along the sweep (five lines, the ball's width) to its
     // first part that is not (Beyond). The models' camera-only shells are such meshes (CameraSolids).
     //
-    // OrbitCamera.Free and CameraSolids.Free judge their touches with Wall; OrbitCamera also asks Blocked (does a wall
-    // hide the piece from the eye?) and, for the lens, how far along the last thin thing it passed was (Begin / End).
+    // OrbitCamera.Free and CameraSolids.Free judge their touches with Wall; OrbitCamera also asks, for the lens, how far
+    // along the last thin thing it passed was (Begin / End). Past a wall, CameraSight decides (R1127 ③).
     public static class CameraThin
     {
         // Off: every touch is a wall, as before R1127 (a switch for comparing in the scans).
@@ -107,20 +107,6 @@ namespace ChessFight.Game
             return !(other && Line(over - axis * Far, -normal, Lift + Depth, own));
         }
 
-        // Whether a wall stands between `from` and `reach` along `dir` (unit): the nearest thing on that line that is
-        // not thin, a few thin ones looked past. OrbitCamera: is the piece hidden from an eye there?
-        public static bool Blocked(Vector3 from, Vector3 dir, float reach, Transform own)
-        {
-            float s = 0f;
-            for (int part = 0; part < Parts && s < reach; part++)
-            {
-                if (!Nearest(from + dir * s, dir, reach - s, own, out var hit)) return false;
-                if (!At(hit.point, hit.normal, dir, own)) return true;
-                s += hit.distance + Skin;
-            }
-            return false;
-        }
-
         // A thin part of `mesh` was touched `start` along the sweep: how far the ball goes before a part of it that is
         // not thin. Lines do it, not another sweep: a ball that starts in a mesh is not stopped by it at all.
         static float Beyond(MeshCollider mesh, Vector3 from, Vector3 dir, float start, float reach, float radius, Transform own)
@@ -161,18 +147,6 @@ namespace ChessFight.Game
             for (int i = 0; i < n; i++)
                 if (OrbitCamera.Stops(met[i].collider, own)) return true;
             return CameraSolids.Meets(from, dir, reach, out _);
-        }
-
-        // The nearest such thing on the line.
-        static bool Nearest(Vector3 from, Vector3 dir, float reach, Transform own, out RaycastHit hit)
-        {
-            hit = default;
-            bool any = false;
-            int n = Physics.RaycastNonAlloc(from, dir, met, reach, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++)
-                if (OrbitCamera.Stops(met[i].collider, own) && (!any || met[i].distance < hit.distance)) { hit = met[i]; any = true; }
-            if (CameraSolids.Meets(from, dir, any ? hit.distance : reach, out var shell)) { hit = shell; any = true; }
-            return any;
         }
 
         // ---- the thin things one sweep passed (OrbitCamera's lens: it does not come to rest in one) ----

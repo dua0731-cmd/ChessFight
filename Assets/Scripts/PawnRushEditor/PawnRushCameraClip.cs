@@ -293,7 +293,7 @@ namespace ChessFight.PawnRush.Editor
                 p.pivot = Leg(head, head + side);
                 // R1127 ②: where the game's camera comes to rest (OrbitCamera.Rest: thin things looked past, the lens not
                 // left in one); the old arithmetic above stays as it was, for the comparison
-                float allowed = OrbitCamera.Rest(p.pivot, back, Reach, Radius, null, hits, found);
+                float allowed = OrbitCamera.Rest(p.pivot, back, Reach, Radius, null, hits, found, p.body, p.rot * Vector3.right);
                 p.eye = p.pivot + back * allowed;
                 p.near = NearFor(p.eye);
             }
