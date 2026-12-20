@@ -776,3 +776,10 @@ The first two queued batches check this round.
   (`-botNoMind` turns it off; `-botMindLabels` shows type and intent over each bot), and **Sword Fight deals play types by
   default** (`-botSwordStyles`: the four styles). The observatory's 9 (no mind: 1) are the next thing to look at.
   Queued r24-mr38 (default, seed 49200) and sw17.
+
+- 2026-12-20 13:40 KST (cloud) - r24-mr38 (the mind by default, seed 49200), measured: 12 crowns, 42 rescues (wardrobe 11, grand
+  stair 10, banquet 9, garden 8, war room 2, observatory 2) against r23-mr34's 33 and no mind r21-mr27's 34 on the same seed.
+  Runs of one seed move by about ten (no mind on 49200: r20-mr25 23, r21-mr27 34), so over the last three mind runs (33, 26,
+  42; mean 34) against the last three without (34, 32, 23; mean 30) the mind is within that spread. Kept on; the garden boats
+  (8) are its usual extra. sw17 (types by default, seed 59000): every match ended (white 8, black 4); the types as in sw15
+  (hits a min rusher 9.4 ... survivor 3.8; last push 6 - 16 s a bot).
