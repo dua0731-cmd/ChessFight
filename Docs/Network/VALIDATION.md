@@ -23,6 +23,8 @@ AI 검사: 사본 `C:\유니티\ChessFight_TestCopy`에서 Unity 배치 `Tools/R
 
 AI 검사: Unity 없는 곳에서 코드로만 지음. 런타임 `ChessFight.PawnRush` Roslyn 컴파일 오류 0, 편집기 `PawnRushEditor`의 오류 목록은 고치기 전과 같음(로컬 사본). 평면 검사 `ArtSource/PawnRush/KingsCabinet/kings_cabinet_b_plan.py` 전부 통과(길의 점 · 걷는 구간 · 판 셋의 돌판 · 통 · 착지점 · 체크포인트 여덟의 되살아나는 자리 · 감개의 서는 곳과 내려 주는 곳이 바닥 위, 떨어지면 돌아가는 바닥이 걷는 바닥을 덮지 않음 — 빌더의 숫자를 손으로 옮긴 모형이다). `KingsCabinetValidation`(구조 A의 자리를 잼)은 고치지 않아 여러 개가 실패할 것, 봇 달리기 못 함, `BotPlay`는 컴파일도 못 해 봄 — 아래 전부 미확인. 설명은 [집무실 설계서 '구조 B로 다시 지음'](../PawnRush/PAWN_RUSH_KINGS_CABINET_DESIGN_v0.1.md).
 
+**12-20 22:53 메인 기획자가 Unity에서 달려 봄** — 항목마다 답하지는 않았고 전체 판정을 줌: "맵이 엄청 큰데, 크기에 비해 쓸데없는 공간이 너무 많고, 실질적으로 플레이어가 달리는 코스도 너무 단순하며 아무런 장애물 없이 달리기만 하는 길이가 너무 길어 … 재분류 통 장애물만 계속 나오고 다른 장애물들도 색다를게 없어." 그리고 "집무실을 고치니까 다른 맵(스크린샷은 초상화 회랑)이 조명이 어두워졌어"(조명 번짐은 PC의 원격 세션이 Unity 사본에서 확인 중). → 개편 기획안 `Docs/PawnRush/PAWN_RUSH_KINGS_CABINET_REDESIGN_PROPOSAL.md`(사용자 선택 대기). 아래 표는 구조 B로 남기로 할 때만 다시 본다.
+
 | # | 볼 것 | 어디서 | 결과 |
 |---|---|---|---|
 | 1 | 컴파일 오류 없이 열리고, 집무실이 지어짐(콘솔에 빨간 줄 없음) | ChessFight → Pawn Rush → Open Course Prefab Test → Play, 국왕 집무실(16번째: 1에서 PgUp 한 번) | 미확인 |
