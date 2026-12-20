@@ -63,8 +63,13 @@ def main():
         args = [a.exe, '-batchmode'] + ([] if a.graphics else ['-nographics']) + [
             '-logFile', os.path.join(folder, 'player.log'),
             '-botMatch', a.mode, '-botMatches', str(a.matches), '-botSeed', str(a.seed + i * 1000),
-            '-botTeamSize', str(a.team_size), '-botOut', folder, '-botTag', a.tag or f'x{a.instances}']
-        args += shlex.split(a.extra)
+            '-botOut', folder, '-botTag', a.tag or f'x{a.instances}']
+        extra = shlex.split(a.extra)
+        # -botTeamSize in --extra wins: the game reads the first one, so the default goes only when extra has none
+        # (sk-mr41/42 ran 6 a side because the default came first)
+        if '-botTeamSize' not in extra:
+            args += ['-botTeamSize', str(a.team_size)]
+        args += extra
         flags = BELOW if a.priority == 'below' else 0
         procs.append((i, subprocess.Popen(args, creationflags=flags), time.time()))
     codes = {}
