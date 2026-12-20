@@ -19,6 +19,10 @@ skill rework; the PC queued `sk-mr41` / `sk-mr42` (seeds 49500 / 49600, `-botTea
 Two things the skill chat measured on r24-mr37..39 (36 matches, 6 a side) that are yours: team 0 won 24 and team 1
 won 12 (a side bias to look into), and the bots took a promotion pad 12 times out of 144 on offer (they stay pawns;
 fine without skills, but the reworked skills will need bots that take the pads).
+People, measured by the PC on the 12-18 team test's three host records (4 people + 2 idle game bots, 3 a side,
+128 person-minutes, aggregates only): falls 0.55 a person-minute; 23 % of falls came within 6 s of an opponent putting
+that person down (bots today: 3 %); 66 % within 6 s of any knock-down; put down by an opponent 1.41 a person-minute
+(bots 0.4). People knock each other into falls far more often: a target for the malice and the knock-downs.
 
 **Sword Fight: the game's own dummy brain also drives our bots (PC session, 12-20 ~14:00).** JY played a Sword Fight
 match with the bots (PLAY_sword_with_bots.bat, -botSeat W1) and saw them use skills, the ultimate and charges. Our
