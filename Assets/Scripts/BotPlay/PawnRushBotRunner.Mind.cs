@@ -96,10 +96,14 @@ namespace ChessFight.BotPlay
         }
 
 
+        static readonly bool MindNoMirror = System.Array.IndexOf(BotPlayConfig.Args, "-botMindNoMirror") >= 0;
+
         Mind MindOf(Bot b)
         {
             if (minds.TryGetValue(b, out var m)) return m;
-            var r = new System.Random(seed * 977 + b.Index * 4099 + 17);
+            // (R26c: by its slot, the same on both sides, as the personas are - each team gets the same play types; the skill
+            // chat saw team 0 win 15 : 9 after the turning order. -botMindNoMirror: by the bot's index, as before)
+            var r = new System.Random(seed * 977 + (MindNoMirror ? b.Index : b.Slot) * 4099 + 17);
             string style = b.Smart != null ? b.Smart.P.Style : null, skill = b.Smart != null ? b.Smart.P.Skill : null;
             // the persona leans the pick; the seed mixes the lobby
             string[] pool = style == "careful" ? new[] { "safe", "safe", "follower", "newcomer", "goof" }

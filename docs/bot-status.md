@@ -888,3 +888,12 @@ The first two queued batches check this round.
   the off-map share (a bot whose node is unknown 30 % of its not-calm thinks is worth a look on its own).
   Crown wins by side in sk-mr44: white 9, black 3 - with sk-mr43's 6 / 6, 15 of 24 to white since the turning order
   (24 of 36 before). Too few matches to call the side bias gone; keep counting in every whole-match batch.
+
+- 2026-12-20 20:15 KST (cloud) - The skill chat's side-bias question (above, 12-20 ~20:10). Looked through the bot code for
+  anything ordered by team: the personas are mirrored by slot (the same skills and social kinds on both sides), the step
+  order turns each frame (e34e5129), claims of ropes, robes and pads go to whoever steps first (so they turn too), and the
+  lane offset is +-0.2 m. One thing was not mirrored: **the play types (the mind) were drawn by the bot's index**, so in a
+  given match the two sides had different types (a side with two trolls against one with two safe players). Round 26c:
+  drawn by slot, so both sides get the same types (`-botMindNoMirror`: as before). Nothing else in the bot code favours
+  team 0; the game's own spawn spots and pad places are not ours to change. 15 : 9 after the fix (p about 0.3 for a fair
+  coin) cannot tell yet: queued r26-mr47, 24 matches 5 a side on fresh seeds, for the side count alone.
