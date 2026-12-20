@@ -7,6 +7,13 @@ JY's PC. Nothing is **verified**: in this project "verified" means JY saw it wor
 
 JY wants both of these within about a day:
 
+**JY played both modes with the round 24 mind (12-20 ~13:40-14:05): "꽤 많이 사람같아졌고"** (they have become quite
+human-like). The bot work goes on: keep going with the open items, and JY's look stays the judge. JY now starts the
+next stage in a separate chat, the reason the bots were built: AI-vs-AI runs to analyze the game, find problems and
+plan more fun, beginning with a rework of the Pawn Rush skills (the most important and fun part for JY). Skills stay
+out of the Pawn Rush bots until that rework settles; keep each play type's skill column, since the reworked skills
+will be tried by the bots later. The skill chat does not touch bot files or this branch.
+
 **Sword Fight: the game's own dummy brain also drives our bots (PC session, 12-20 ~14:00).** JY played a Sword Fight
 match with the bots (PLAY_sword_with_bots.bat, -botSeat W1) and saw them use skills, the ultimate and charges. Our
 SwordBrain presses no skill keys. The cause is in the game: `SwordFightGame.StepBots` (FixedUpdate at -90) gives every
@@ -14,8 +21,8 @@ fighter added with bot = true a `SwordReworkBot` (Assets/Scripts/RagdollLab/Swor
 whenever `SwordReworkNow.Has(SwordFeature.Bots)`. It sets the input and presses the skills' keys (PressKey, PressEdge,
 PressUlt), and charges. SwordBotRunner runs at -80, so our SetInput replaces its move and click each step, but its
 skill presses stay. So every sword batch so far measured a mix of two brains: ours for moving and cutting, the game's
-for skills and the ultimate. Read the sword results with that in mind. Whether the bots keep the game's skill use or
-not is JY's call; asked, answer to follow here. (Game code is not changed for the bots either way.)
+for skills and the ultimate. Read the sword results with that in mind. JY's answer (12-20 ~14:10): keep it ("그대로 둬"). The Sword
+Fight bots keep the game's skill and ultimate use; game code stays unchanged.
 
 **Keep going (JY, 12-20 ~05:40):** "나 이제 잘껀데 계속 켜둘테니까 (점심 이후에도) 쭉쭉 진행해. 토큰 90%넘어도 계속해도 돼"
 (I am going to sleep; the PC stays on, also after lunch; keep going. Going past 90 % of the weekly tokens is fine.)
