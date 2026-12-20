@@ -923,3 +923,11 @@ The first two queued batches check this round.
   23 crowns and 1 timeout; **crown wins white 9, black 14**. Since the turning order, 5 a side: sk-mr43 6 / 6, sk-mr44
   9 / 3, r26-mr47 9 / 14 - white 24, black 23. No team-0 edge shows in 47 crowns (for the skill chat's question). 75
   promotions from 96 pad runs, 73 rescues (about 36 a 12 matches).
+
+- 2026-12-21 02:30 KST (cloud) - r27-mr48 (seed 49400, `-botSocialWide`), measured: 122 min wall (batch 1 5459 s - the PC
+  slow again; nothing came between 21:29 and 02:25). 12 crowns, white 7 / black 5. Falls within 6 s of a foe's knock-down
+  25 of 908 falls (2.8 %) against 12 of 786 (r26-mr46) and 11 of 861 (r25-mr45) - doubled, still far from people's 23 %.
+  Shoves a bot-minute up a quarter (troublemaker .92, careful .67); nobody fit near 24 % of thinks (28 % before). But 63
+  rescues (banquet 16, observatory 13, wardrobe 11, carriage yard 11, grand stair 7, war room 5) - above every earlier run
+  on this seed (31 - 53). The wider target costs clearing; r27-mr49 / mr50 (seed 50000 with and without) will say whether
+  that holds on another seed before anything goes on by default.
