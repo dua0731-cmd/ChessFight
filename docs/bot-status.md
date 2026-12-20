@@ -24,6 +24,12 @@ People, measured by the PC on the 12-18 team test's three host records (4 people
 that person down (bots today: 3 %); 66 % within 6 s of any knock-down; put down by an opponent 1.41 a person-minute
 (bots 0.4). People knock each other into falls far more often: a target for the malice and the knock-downs.
 
+**Side bias still there? (skill chat, 12-20 ~20:10, relayed by the PC session).** After the turning order (e34e5129),
+team 0 won 13 : 9 (2 draws) in sk-mr41/42 (6 a side) and 15 : 9 in sk-mr43/44 (5 a side, pads on). The share of
+matches won by the team first into mini-game 1 swings by sample: 69 % (r24, before the fix), 46 % (sk-mr41/42), 71 %
+(sk-mr43/44); matches never turned round 17 % against 50 %. 24 matches cannot settle it: please check whether a
+team-0 edge remains after the fix (sides, spawn spots, pads, anything else ordered by team).
+
 **Sword Fight: the game's own dummy brain also drives our bots (PC session, 12-20 ~14:00).** JY played a Sword Fight
 match with the bots (PLAY_sword_with_bots.bat, -botSeat W1) and saw them use skills, the ultimate and charges. Our
 SwordBrain presses no skill keys. The cause is in the game: `SwordFightGame.StepBots` (FixedUpdate at -90) gives every
