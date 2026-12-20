@@ -902,3 +902,13 @@ The first two queued batches check this round.
   fall_loop rescues (rope takes at the loft, (+-2, 23, 196 - 204)). way_rope what=early now comes once a take (the bots'
   last lines show one, 20 - 50 s before), not ten a second: the restart loop is gone. Two of the three still fell off the
   loft's rim after a knock (way_hit, revenge rolls) while queued for a rope - scuffles at the rim are the rest of it.
+
+- 2026-12-20 20:35 KST (cloud) - r26-mr46 (seed 49400, round 26 defaults: pads, 26b, social x1.6), measured: 12 crowns,
+  44 rescues (banquet 14, observatory 9, carriage yard 9, grand stair 7, garden 4), 34 promotions. Against r25-mr45 (the
+  same code with social x2.4): 31 rescues, banquet 4. Shoves a bot-minute came out the same at x1.6 and x2.4 (troublemaker
+  .86 / .81, careful .55 / .51): the scale does nothing past the gates, so it stays x1.6. Seed 49400 has now given 31, 40,
+  40, 44 and 53 rescues over five runs of near the same code - the spread of one 12-match batch is +-10, so a single batch
+  cannot rank changes that move a few rescues; the 26b loop fix stands on its own lines (r26-s61: early once a take).
+  New spot: the carriage yard's gate at (-2 - 0, 8, 172), 9 no_progress rescues in what looks like one match - bots on the
+  gate's rings ("성문 밀기", way_quiet leap_push with the full move asked), some grabbed there, way_cancel no_gate after
+  40 s, back to it. Watch whether it comes again before touching the push.
