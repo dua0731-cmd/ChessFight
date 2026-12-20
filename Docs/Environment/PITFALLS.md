@@ -816,10 +816,17 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 
 - **증상:** `-botRecord 0`을 줬는데도 측정 실행마다 `[PawnRushPlayRecord] 움직임 기록 저장: pr_…_off1_host.jsonl.gz`가 사용자 `LocalLow\DefaultCompany\ChessFighter\PlayRecords`에 생겼고, 로그 공유 폴더 `PlayLogs\<계정>`에도 그 기록과 실행의 `Player.log` 사본이 생겼다(사람 자리로 친 봇 자리가 든 가짜 판 — 로그 공유로 사람 기록에 섞일 수 있음).
 - **까닭:** `-botRecord`는 봇 러너 자기 기록이고, 게임의 움직임 기록(R1116)은 시험 빌드에서 늘 켜진다(`-noPlayRecord`로 끔).
-- **해결:** 측정에 기록이 필요 없으면 `-noPlayRecord`를 넣는다(실제 경기와 같은 부담을 재려면 켜 두고, 끝나면 그 파일을 치운다). 12-21 측정 15번의 파일(`PlayRecords`의 `…_off1_host.jsonl.gz` 15개, `PlayLogs`의 같은 기록 · `Player.log` 사본 30개)은 작업 폴더로 옮겼다(지우지 않음, JY의 실제 판 기록은 그대로).
+- **해결:** 측정에 기록이 필요 없으면 `-noPlayRecord`를 넣는다(실제 경기와 같은 부담을 재려면 켜 두고, 끝나면 그 파일을 치운다). 12-21 측정 15번의 파일(`PlayRecords`의 `…_off1_host.jsonl.gz` 15개, `PlayLogs`의 같은 기록 · `Player.log` 사본 30개)은 작업 폴더로 옮겼다(지우지 않음, JY의 실제 판 기록은 그대로). 뒤의 측정 5번(`-noPlayRecord`)도 `PlayLogs`에 `Player.log` 사본을 하나씩 남겨(로그 공유는 `-logFile`을 줘도 사본을 만든다) 같이 옮겼다 — 측정 뒤엔 `PlayLogs`도 본다.
 
 ## 166. 오프라인 봇 측정은 장애물이 장면 시계로 돌아 실제 경기의 '몰아서 움직임'을 못 본다 (R1128, 12-21)
 
 - **증상:** JY의 Steam 판(12-21, 이 PC가 방장, 사람 1 + 봇)은 0.5 ~ 1.9초 멈춤이 여러 번인데, 같은 PC · 같은 코스 · 같은 씨앗의 오프라인 측정에선 0.5초 넘는 멈춤이 없었다(멈춤이 없던 이유를 장면 시계로 보고 실제 시간 시계를 흉내 내 다시 재도 마찬가지).
 - **까닭:** Steam 판의 `ObstacleClock`은 실제 시간(`NetworkRuntime.SharedClock`: Steam 서버 초 + 이 PC 실제 시간 소수)이라 한 프레임에 물리 단계가 둘 이상이면(물리 120 Hz) 장애물이 첫 단계에서 그 프레임의 시간만큼 몰아서 가고 나머지 단계에선 거의 안 움직인다. 오프라인은 `Time.timeAsDouble`(물리 단계마다 고르게)이다. 그래서 `-botOnlineClock`(측정 전용, `BenchOnlineClock`)으로 흉내 내면 3 대 3 마차뜰에서 봇의 '충격 · 낙하' 넘어짐이 1번 → 23번, 봇이 4분 동안 첫 구간을 못 벗어났다(고친 뒤 · 옛 방식 모두).
-- **해결(이번):** 봇 비용 측정은 `-botOnlineClock`으로도 한 번 잰다. 실제 경기 멈춤은 다음 Steam 판의 `[BotPlay] host slow frame` 줄(물리 루프 · 봇 일 · 나머지 · GC)로 가린다. 장애물을 물리 단계마다 고르게 움직이게 하는 것은 온라인 동기화(R1118) 일이라 사용자 결정 전엔 손대지 않았다. **재발 방지:** 오프라인에서 안 나는 실제 경기 문제는 시계(장면 · 실제)와 사람 몸(잡기 · 넘어짐 · 카메라)이 빠진 측정이라는 것부터 의심한다.
+- **해결(이번):** 봇 비용 측정은 `-botOnlineClock`으로도 한 번 잰다. 실제 경기 멈춤은 다음 Steam 판의 `[BotPlay] host slow frame` 줄(물리 루프 · 봇 일 · 나머지 · GC)로 가린다. 장애물을 물리 단계마다 고르게 움직이게 하는 것은 온라인 동기화(R1118) 일이라 사용자 결정 전엔 손대지 않았다. **재발 방지:** 오프라인에서 안 나는 실제 경기 문제는 시계(장면 · 실제 · **크기**)가 다른 측정이라는 것부터 의심한다. **(뒤에 밝혀짐: 그 멈춤의 원인은 이 '몰아서 움직임'이 아니라 시계 크기였다 — 167.)**
+
+## 167. 봇 코드가 경주 시계와 봇(장애물) 시계를 섞었다 — Steam 판에서 봇마다 한 번에 0.45초 멈춤 (R1128, 12-21)
+
+- **증상:** JY의 Steam 판(12-21, 이 PC가 방장, 사람 1 + 봇 9, R1124 봇이 들어온 뒤 계속)에서 0.46 ~ 1.04초 멈춤 31번 — "플레이가 아예 불가능할정도". 방장 `Player.log`의 `[BotPlay] host slow frame`: 봇 일의 거의 전부가 `mind`(440 ~ 970 ms), 물리는 2 ~ 56 ms. 같은 PC · 같은 씨앗의 오프라인 측정(장면 시계 · `-botOnlineClock`)에선 한 번도 안 났다.
+- **까닭:** `PawnRushBotRunner.MindStep`이 `WayPilot.Calm(clock)`에 경주 시계(`RaceClock` — 출발부터 몇 초)를 넘겼다. 길 지도의 위험물 칸은 봇 시계(`SmartBot.T` = `GardenModel.Now` = `ObstacleClock.Now`)로 매겨지고, Steam 판의 그 시계는 Steam 서버 시간(약 18억 초)이다. `WayMap.ClearFast`는 물은 칸부터 지도의 '지금'까지 64칸씩 걸어 약 2억 8천만 번 돌았다. 오프라인은 두 시계 차이가 출발 시각뿐이라 몇 번 만에 끝나고 답도 늘 참 — 그래서 봇 시험(오프라인 수천 판)에서 한 번도 안 보였다.
+- **해결:** `wp.Calm(smart.Now)`(7d6d4014, `-botMindRaceClock`: 예전처럼). 측정(이 PC, JY 판과 같은 5 대 5 · 씨앗, `-botOnlineSize -botOnlineClock`): 180초에 0.46 ~ 1.25초 멈춤 60번 → 0번, 가장 긴 프레임 89 ms. 봇 진행(구간 + p) 평균 0.54 → 0.95(멈춤 뒤 물리 따라잡기로 넘어지던 것 87 → 37번).
+- **재발 방지:** 봇 코드가 길 지도 · 장치에 시각을 넘길 때는 봇 시계(`SmartBot.Now` · `GardenModel.Now` · `ObstacleClock.Now`)만 쓴다 — 경주 시계(`RaceClock`, 러너 함수의 `clock` 인자)는 봇 자신의 타이머용. 봇 비용 · 실제 경기 문제는 `-botOnlineSize`(장애물 시계를 Steam 판 크기로)를 켜고 잰다(158과 같은 종류: 싱글은 시계가 0부터라 안 보인다). 시간 차로 도는 반복(`while`/`for`)은 상한을 둔다.

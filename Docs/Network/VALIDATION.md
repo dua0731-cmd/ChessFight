@@ -2,14 +2,14 @@
 
 ## R1128 · 실제 경기 봇 렉 줄이기 · 봇 AI 켜고 끄기 (2026-12-21, 프로토콜 그대로(v90), Unity · Steam에서 아직 안 봄)
 
-AI 검사: `Test-NetworkCompile` 전 어셈블리 PASS, `Test-NetworkCore` 코어 305 · 모의 세션 182 PASS(새 시험 "R1128 a room's bots' AI switch", "R1128: the manager of a room a player made turns its bots' AI off and on …"). 플레이어 빌드 `C:\cf-gfx\proj\Builds\NetworkTest`(개발 빌드)로 이 PC에서 봇 비용만 측정(`-botHostBench`, Steam 없이) — 숫자는 [BOTS §7 R1128](BOTS.md). Steam 경기 · 방 설정 창 · 다른 PC는 아직 아무도 안 봄.
+AI 검사(7d6d4014에서 다시 돌림): `Test-NetworkCompile` 전 어셈블리 PASS, `Test-NetworkCore` 코어 305 · 모의 세션 182 PASS(새 시험 "R1128 a room's bots' AI switch", "R1128: the manager of a room a player made turns its bots' AI off and on …"). 플레이어 빌드 `C:\cf-gfx\proj\Builds\NetworkTest`(개발 빌드)로 이 PC에서 봇 비용만 측정(`-botHostBench`, Steam 없이) — 숫자는 [BOTS §7 R1128](BOTS.md). Steam 경기 · 방 설정 창 · 다른 PC는 아직 아무도 안 봄. 12-21 두 번째 Steam 시험(4d88cf42, 5 대 5 봇 9)의 0.46 ~ 1.04초 멈춤 31번 = 봇 마음의 시계(PITFALLS 167) → 7d6d4014에서 고침(같은 판 측정 60번 → 0번). **4 · 5는 7d6d4014 이후 빌드로, 방장 PC가 그 빌드여야 함.**
 
 | # | 볼 것 | 어디서 | 결과 |
 |---|---|---|---|
 | 1 | 방 설정 → '봇 성격' 탭 맨 위 **봇 AI [켜짐][꺼짐]**: 새 방은 켜짐이 밝음. 방장이 꺼짐을 누르면 다른 PC에서도 꺼짐이 밝음. 방장 아닌 사람은 못 바꿈(누를 수 없음) | Steam 방 생성 방(폰 러쉬 · 소드 파이트) | 미확인 |
 | 2 | AI 꺼짐 + 폰 러쉬(봇 다섯 이상): 출발 뒤 봇이 출발점에 서 있음(R1124 전처럼). 방장 `Player.log`에 `폰 러쉬: 방이 봇 AI를 껐습니다` 줄 | Steam 폰 러쉬 | 미확인 |
 | 3 | AI 꺼짐 + 소드 파이트: 봇이 서 있는 더미(베지 않음). 방장 `Player.log`에 `소드 파이트: 방이 봇 AI를 껐습니다` | Steam 소드 파이트 | 미확인 |
-| 4 | AI 켜짐(기본) + 폰 러쉬 3 대 3(사람 1 + 봇 5, 12-21에 끊겼던 그 판처럼): 출발 뒤 · 넘어질 때 · 구간 들어갈 때 멈춤이 줄었는지. 방장 `Player.log`의 `[BotPlay] host cost (R1128)` 줄(10초마다)과 `host slow frame` 줄(0.1초 넘는 프레임마다 — 물리 · 봇 · 나머지 중 무엇인지) | Steam 폰 러쉬 | 미확인 |
+| 4 | AI 켜짐(기본) + 폰 러쉬 3 대 3 · 5 대 5(사람 1 + 봇 5 · 9, 12-21에 끊겼던 그 판처럼): 0.5초 넘는 멈춤이 없는지(특히 첫 구간 왕실 수로 정원 · 마차뜰), 출발 뒤 · 넘어질 때 · 구간 들어갈 때. 방장 `Player.log`의 `[BotPlay] host cost (R1128)` 줄(10초마다)과 `host slow frame` 줄(0.1초 넘는 프레임마다 — 물리 · 봇 · 나머지 중 무엇인지) | Steam 폰 러쉬 | 미확인 |
 | 5 | 6 대 6(봇 11): 4와 같은 것 | Steam 폰 러쉬 | 미확인 |
 | 6 | AI 꺼짐에서 물리 담당이 나감 → 새 물리 담당에서도 봇이 서 있음. 켜짐이면 새 물리 담당에서 봇이 다시 움직임 | Steam PC 둘 이상 | 미확인 |
 | 7 | 같은 방 다음 판에도 스위치 값이 남음. 시작한 뒤에는 바꿀 수 없음. 랜덤 매칭 판은 늘 켜짐 | Steam 방 생성 방 | 미확인 |
