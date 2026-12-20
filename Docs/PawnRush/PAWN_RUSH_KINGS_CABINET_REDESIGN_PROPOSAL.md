@@ -116,3 +116,4 @@
 - 구조안의 숫자: `ArtSource/PawnRush/KingsCabinet/kings_cabinet_redesign_options.py` → `…_options.json` → `structure_sheet.py` → `Mockups/R1126_KingsCabinet_Redesign_Options.svg`.
 - 길의 띠 그림: `…/kings_cabinet_redesign_density.py`(지금 것은 빌더의 숫자, 안 A는 스케치의 길).
 - 장치 스케치: `…/kings_cabinet_redesign_devices.py <폴더> [svg]`.
+- 안 A의 3D 스케치(12-20, 사용자 요청 "이 기획안대로 만들었을 때의 결과물을 시각자료로 먼저 만들어서 보여줘"): `…/redesign_A_3d/`(three.js 장면 `kcA.html`, 길 `kcA_route.json`, 장면 목록 `kcA_job.json`, 그리는 스크립트 `kcA_run.js`, 설명 판 `kcA_sheet.py`). 전경 · 지금 크기와의 비교 · 장면 열 장. 그림(JPG)은 저장소에 넣지 않았다. 게임 화면이 아니고 모양과 크기만 맞춘 스케치다. 스케치를 지으며 정한 것: 이동식 서가 높이 3 m(입구에서 탑과 순번판이 보이게), 문서 탑은 속이 보이는 쇠기둥 틀, 탑 허리 바닥은 고리 모양, 탑 꼭대기의 공기 펌프는 길 밖으로.
