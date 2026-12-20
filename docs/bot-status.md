@@ -868,3 +868,8 @@ The first two queued batches check this round.
   troublemaker .65 -> .81) for 1.5 times the odds: the gates (calm floor, open line, the target's state) hold the count, not
   the chance. Falls after a foe stay about a dozen in 12 matches. r26-mr46 (round 26 defaults, x1.6, same seed) separates
   the two: the banquet's drop with 26b in both, the social scale alone between them.
+
+- 2026-12-20 19:35 KST (cloud) - sk-mr43 (the skill chat's, 5 a side, seed 49700, round 26 defaults), measured: 12 crowns,
+  crown wins white 6, black 6 (the first count since the turning order: no side bias left in this batch), 28 rescues,
+  match time median 569 s. It took 137 min of wall time (batches 5106 s and 3117 s against the usual 700 - 900 s) with no
+  slow section in the game's own clock: the PC was slow, not the bot code (it compiled and every match ended).
