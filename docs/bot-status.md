@@ -912,3 +912,9 @@ The first two queued batches check this round.
   New spot: the carriage yard's gate at (-2 - 0, 8, 172), 9 no_progress rescues in what looks like one match - bots on the
   gate's rings ("성문 밀기", way_quiet leap_push with the full move asked), some grabbed there, way_cancel no_gate after
   40 s, back to it. Watch whether it comes again before touching the push.
+
+- 2026-12-20 20:50 KST (cloud) - R27 trial, `-botSocialWide` (off by default): the target of a shove used to have to be
+  calm (on open floor, 1 m from any edge, nothing coming) - that is why 28 % of social thinks found nobody fit near. With
+  the flag a foe on its feet on this map's floor counts too when by an edge, waiting for a leap's moment, resting or about
+  to board (not on a deck, holding, roped, in the air or off the map). Queued r27-mr48 (seed 49400), r27-mr49 / r27-mr50
+  (seed 50000 with and without) - read the falls after a foe, shoves and rescues.

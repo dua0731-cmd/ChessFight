@@ -335,6 +335,9 @@ namespace ChessFight.BotPlay
         // Why it is not Calm (12-19 round 9, mr12: half of every bot's social thinks stopped at Calm): 1 off the map, 2 a deck,
         // 3 a leap or its run-up, 4 holding or roped, 5 resting, 6 going to a boarding, 7 under 1 m from an edge, 8 something
         // coming within 1.5 s; 0 calm.
+        // A change under way that has left the ground (a leap jumped, a rope taken): for SmartBot.WsFair (-botSocialWide).
+        public bool InAir => leap != null && leap.Jumped || ropeOn != null;
+
         public int CalmWhy(double T) => Lost || map == null || node < 0 || node >= map.N ? 1 : deck != null ? 2 : leap != null || leapRunning ? 3
             : holding || ropeOn != null ? 4 : resting ? 5 : plan.Ok && plan.Boards ? 6 : map.Edge[node] < 1f ? 7 : !map.QuietAt(node, T, 1.5) ? 8 : 0;
 

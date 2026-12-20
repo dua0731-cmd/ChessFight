@@ -386,8 +386,17 @@ namespace ChessFight.BotPlay
             // looks out for the floor, ShortClear)
             if (x.Seat) return wayPilot != null && Mathf.Abs(x.Pawn.Hips.position.y - WsFeet.y) < 1.5f && (loose || wayPilot.OpenLine(WsFeet, x.Pawn.Hips.position, T));
             if (x.wayPilot == null || x.wayPilot.Map == null || x.wayPilot.Map != wayPilot.Map) return false;
-            return loose || x.wayPilot.Calm(T) || x.wsAct != WsAct.None;
+            if (loose || x.wayPilot.Calm(T) || x.wsAct != WsAct.None) return true;
+            // (-botSocialWide, R27 trial: on its feet on the floor of this map though its way is not calm - by an edge,
+            // something coming, waiting for a leap's moment, about to board. People shove whoever is beside them there: 23 %
+            // of their falls came within 6 s of an opponent's knock-down, the bots' 3 %; the social thinks stopped with nobody
+            // fit near 28 % of the time in sk-mr44. Not on a deck, holding, roped, in the air or off the map.)
+            if (!SocialWide || !x.Pawn.Grounded) return false;
+            int why = x.wayPilot.BusyWhy;
+            return why == 0 || why == 3 && !x.wayPilot.InAir || why == 5 || why == 6;
         }
+
+        public static readonly bool SocialWide = System.Array.IndexOf(BotPlayConfig.Args, "-botSocialWide") >= 0;
 
         float WsDist(SmartBot x) => x != null && x.Pawn != null && x.Pawn.Hips != null ? Flat(x.Pawn.Hips.position - WsFeet).magnitude : 999f;
 
