@@ -119,6 +119,7 @@ namespace ChessFight.BotPlay
         CrownFinish finish;
         RagdollPawn prefab;
         Material white, black;
+        static readonly bool FixedOrder = System.Array.IndexOf(BotPlayConfig.Args, "-botFixedOrder") >= 0;
         int matchIndex, seed, fixedSteps, errorsThisMatch, headlessSkips, samples;
         bool settingUp, racing, ending, eyesMade;
         float raceAt, nextSample, nextSweep, nextMove;
@@ -649,8 +650,13 @@ namespace ChessFight.BotPlay
             if (world != null && world.Eyes != null) world.Eyes.Tick(world.Bots);
             eyesTicks += Stopwatch.GetTimestamp() - botsT0;
             if (world != null && world.Way != null) world.Way.Tick();
-            foreach (var b in bots)
+            // (the skill chat, r24-mr37..39: team 0 won 24 of 36 - the bots stepped in one order every frame, team 0's
+            // first, so team 0 always had the frame's planning room (WayWorld.PlanRoom) and the first claim on a rope, a
+            // robe or a pad. Now the order turns by one each frame. -botFixedOrder: as before)
+            int nBots = bots.Count, turn = FixedOrder || nBots == 0 ? 0 : fixedSteps % nBots;
+            for (int bi = 0; bi < nBots; bi++)
             {
+                var b = bots[(bi + turn) % nBots];
                 if (b.Pawn == null) continue;
                 if (RlBody != null && !b.IsSeat && world != null && world.Garden != null && RlBody.TakeSend(b.Index, out var rlAt))
                 {

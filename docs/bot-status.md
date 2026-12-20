@@ -820,3 +820,9 @@ The first two queued batches check this round.
   pad's team, the pad unused and within 14 m on about its floor, goes and stands on it until the cards come (one bot a pad,
   a safe player or newcomer half the time, given up after 9 s); the mind shows it as 승급하기; logged pad_go / pad_off;
   people_gates adds "Promotion pads". Queued r25-mr43. The side bias (team 0 won 24 of 36 in r24-mr37..39) is next.
+
+- 2026-12-20 15:30 KST (cloud) - Side bias (the skill chat: team 0 won 24 of 36 in r24-mr37..39): the runner stepped the bots
+  in one order every frame, team 0's first, so team 0 always got the frame's planning room (WayWorld.PlanRoom, a 20 ms
+  budget a frame) and the first claim on a rope, a robe or a pad. The order now turns by one each frame (on by default,
+  `-botFixedOrder`: as before). Batches from this push on (sk-mr41/42 if not started) have it; the wins by team in the next
+  whole-match batches will show whether that was the cause.
