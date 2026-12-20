@@ -861,3 +861,10 @@ The first two queued batches check this round.
   from 16 to 6 without the social hand, but the pads run, with the social hand on, also came to 40 - the spread between
   same-seed runs (about 10) is as big as the gap, so the social hand is not shown to be the mind's cost. It stays on (the
   people tables need more knock-downs, not fewer); round 26b's rope fix goes at the banquet's own rim loop instead.
+
+- 2026-12-20 17:15 KST (cloud) - r25-mr45 (seed 49400, social x2.4), measured - it ran on 799c7cce, so with pads by default
+  and round 26b too: 12 crowns, 31 rescues (grand stair 8, observatory 6, wardrobe 6, banquet 4, laundry 4, garden 3)
+  against r25-mr43's 40 (banquet 12). Shoves a bot-minute rose only a fifth (careful .42 -> .51, rusher .49 -> .54,
+  troublemaker .65 -> .81) for 1.5 times the odds: the gates (calm floor, open line, the target's state) hold the count, not
+  the chance. Falls after a foe stay about a dozen in 12 matches. r26-mr46 (round 26 defaults, x1.6, same seed) separates
+  the two: the banquet's drop with 26b in both, the social scale alone between them.
