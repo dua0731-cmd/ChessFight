@@ -90,3 +90,5 @@ section 7.
 - r23-mr35 | match | --batches 2 --seed 49300 --extra=-botMind | round 23 mind on a second seed, for its A/B with r23-mr36: if the clearing holds again, -botMind becomes the default; copy "Play types", "The look of a person", "People layer" and "Why bots stood still" whole
 - r23-mr36 | match | --batches 2 --seed 49300 | the same seed without -botMind; copy "Why bots stood still" and "People layer" whole
 - r24-mr37 | match | --batches 2 --seed 49300 --extra=-botMind | round 24 mind: social odds capped at 1.6, a payback or gang-up only with open floor between (not anywhere on the map); against r23-mr35 (42) and r23-mr36 (no mind, 32) on the same seed; copy "Play types", "People layer" and "Why bots stood still" whole
+- r24-mr38 | match | --batches 2 --seed 49200 | the mind now on by default (round 24 cap and victims), on seed 49200: against r21-mr27 (no mind, 34) and r23-mr34 (round 23, 33); copy "Play types", "The look of a person", "People layer" and "Why bots stood still" whole
+- sw17 | sword | --seed 59000 --instances 6 --matches 2 | Sword Fight with play types by default (and the last push): 3 a side, a fresh seed; copy sword_report whole

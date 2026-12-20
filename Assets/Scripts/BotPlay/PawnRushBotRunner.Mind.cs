@@ -5,7 +5,7 @@ using PawnState = ChessFight.RagdollLab.PawnState;
 
 namespace ChessFight.BotPlay
 {
-    // Bots as people (JY 12-20 ~05:30, "the forest, not the leaves"; docs/play-types.md). -botMind turns it on.
+    // Bots as people (JY 12-20 ~05:30, "the forest, not the leaves"; docs/play-types.md). On by default; -botNoMind turns it off.
     // Each bot is one of seven play types; over the match it has a mood (frustration, confidence) and at every moment one
     // intent, held for seconds and picked again on events. The intent shows in the body: the pace and sprint on open floor,
     // where it looks (the aim turned toward what it wants, up to 60 degrees off its walk), how readily it flees, and the
@@ -14,7 +14,9 @@ namespace ChessFight.BotPlay
     // waits on the plan (then at what it waits for). Logged: mind_type once, mind on every change, mind_summary at the end.
     public sealed partial class PawnRushBotRunner
     {
-        static readonly bool MindOn = System.Array.IndexOf(BotPlayConfig.Args, "-botMind") >= 0;
+        // (the default since round 24: r23-mr34 / r21-mr27 seed 49200 33 rescues against 34, r24-mr37 / r23-mr36 seed 49300 26
+        // against 32, all 48 matches to the crown. -botNoMind: off. -botMind is still taken, and does nothing more)
+        static readonly bool MindOn = System.Array.IndexOf(BotPlayConfig.Args, "-botNoMind") < 0;
         // (parts off one by one, to find what costs the clearing: r21-mr26 had 53 rescues against 23 without the mind)
         static bool MArg(string a) => System.Array.IndexOf(BotPlayConfig.Args, a) >= 0;
         static readonly bool MindNoPace = MArg("-botMindNoPace"), MindNoGaze = MArg("-botMindNoGaze"), MindNoHurry = MArg("-botMindNoHurry"),

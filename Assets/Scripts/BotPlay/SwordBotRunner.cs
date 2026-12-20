@@ -22,8 +22,9 @@ namespace ChessFight.BotPlay
     [DefaultExecutionOrder(-80)]   // after SwordFightGame (-90), before the skills (-75) and the swords (-60)
     public sealed class SwordBotRunner : MonoBehaviour
     {
-        // (round 6: -botSwordTypes deals play types instead of the four styles: SwordPersona.Types, SwordBrain.TypeMoves)
-        static readonly bool SwordTypes = System.Array.IndexOf(BotPlayConfig.Args, "-botSwordTypes") >= 0;
+        // (round 6: play types instead of the four styles: SwordPersona.Types, SwordBrain.TypeMoves. The default since sw15 /
+        // sw16 - every match ended, the types fight apart, the levels still part. -botSwordStyles: the four styles as before)
+        static readonly bool SwordTypes = System.Array.IndexOf(BotPlayConfig.Args, "-botSwordStyles") < 0;
         const float MatchMost = 420f;          // game seconds a match may take (240 + pick, countdown, sudden death)
         const double WallMost = 900.0;         // real seconds a match may take, whatever the game clock does
         const float EdgeNear = 1f;             // a bot this near an edge (m, flat) is "at the edge"

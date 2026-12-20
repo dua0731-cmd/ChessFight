@@ -768,3 +768,11 @@ The first two queued batches check this round.
   observatory's extra ones are brawls at its waits (a bot hit four and five times running, revenge rolls on two or three foes).
   -botMind stays off by default. Round 24: social odds capped at 1.6, and a payback or gang-up only with open floor between
   (WsFair not loose). Queued r24-mr37 on seed 49300.
+
+- 2026-12-20 13:05 KST (cloud) - **r24-mr37 (round 24 mind, seed 49300), measured: 12 crowns, 26 rescues** (observatory 9,
+  banquet 6, grand stair 4, wardrobe 4, garden 3) against no mind r23-mr36's 32 on the same seed; with seed 49200 (33 against
+  34) the mind keeps the clearing on two seeds. The types still part (shoves troll .92, goof .85, follower .63 ... safe .28,
+  newcomer .28; flights safe 1.56, follower 1.28, newcomer 1.05 ... troll .33). **The mind is now on by default**
+  (`-botNoMind` turns it off; `-botMindLabels` shows type and intent over each bot), and **Sword Fight deals play types by
+  default** (`-botSwordStyles`: the four styles). The observatory's 9 (no mind: 1) are the next thing to look at.
+  Queued r24-mr38 (default, seed 49200) and sw17.
