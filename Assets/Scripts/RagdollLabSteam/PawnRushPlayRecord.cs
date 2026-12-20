@@ -55,8 +55,8 @@ namespace ChessFight.RagdollLab.Net
         public static float SameFall = 1.5f;
 
         // The test build's secret for pk (PlayRecordFiles.PlayerKey). Test builds stay inside the team; a release build must
-        // not carry it (hash on a server instead) - PLAY_RECORDS.md "익명 키".
-        static readonly byte[] Secret =
+        // not carry it (hash on a server instead) - PLAY_RECORDS.md "익명 키". R1125: the Sword Fight record keys with it too.
+        internal static readonly byte[] Secret =
         {
             0xb3, 0x13, 0x67, 0xed, 0x0e, 0x34, 0x91, 0x72, 0x60, 0x43, 0x2f, 0x26, 0x5f, 0xcb, 0xa4, 0x9f,
             0xdb, 0xce, 0x27, 0x5a, 0x1c, 0x88, 0x0d, 0x61,
@@ -229,6 +229,9 @@ namespace ChessFight.RagdollLab.Net
             }
             string kind = role == "client" ? "pc" : "host";
             if (writer != null && kind != fileRole) Close(false);   // a host change: this PC's part of the match changes kind
+            // R1125: the room word before the file - a client that turned the record off writes none and returned before
+            // this, so it never told the host (whose file then kept its seat). Look sets the word with or without a file.
+            Look();
             if (writer == null && !decided)
             {
                 if (kind == "pc" && !Agreed) return;   // turned off: a client writes nothing
@@ -236,7 +239,6 @@ namespace ChessFight.RagdollLab.Net
             }
             if (writer == null) return;
             if (kind == "host") Seats(finish);
-            Look();
             if (!going && now >= 0f) Go();
             if (now >= nextSample)
             {
@@ -831,7 +833,7 @@ namespace ChessFight.RagdollLab.Net
             else Task.Run(() => Zip(path));
         }
 
-        static void Zip(string path)
+        internal static void Zip(string path)   // R1125: the Sword Fight record's files too
         {
             try
             {

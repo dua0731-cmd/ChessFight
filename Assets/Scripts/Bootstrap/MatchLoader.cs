@@ -184,6 +184,8 @@ namespace ChessFight.Game
                 screen.RulesRequested += packed => runtime.Session.SetRules(packed);
                 // R1117: the manager picked a section for a slot of the course.
                 screen.CourseRequested += packed => runtime.Session.SetCourse(packed);
+                // R1124 follow-up: the manager picked a bot's (or every bot's) play type or level.
+                screen.BotPickRequested += (seat, level, value) => runtime.Session.SetBotPick(seat, level, value);
                 screen.TeamBotRequested += (team, more) => { if (more > 0) runtime.Session.AddTestBot(team); else runtime.Session.RemoveTestBot(team); };
                 // R624: a Sword Fight piece card confirmed on this screen
                 screen.SwordPickRequested += piece => runtime.Session.PickSword(piece);
@@ -310,6 +312,7 @@ namespace ChessFight.Game
                 {
                     Add(state, session, p.Id, p.Team, false);
                     state.CanMove.Add(room && session.CanMovePlayer(p.Id));
+                    if (room && BotIdentity.IsBot(p.Id)) state.BotSeats.Add(BotSeatPicks.Seat(p.Team, p.Slot));
                     // R533: what this PC's player may do as the room's manager, and (development builds) each PC's score.
                     state.CanGive.Add(!session.Started && session.CanGiveManager(p.Id));
                     state.CanKick.Add(session.CanKick(p.Id));
@@ -338,6 +341,9 @@ namespace ChessFight.Game
             state.CanSetRules = session.CanSetRules;
             // R1117: the course rows of the settings window, in a Pawn Rush room.
             state.PawnRushRoom = GameModes.PawnRush(session.MatchMode?.Key);
+            // R1124 follow-up: the bot page of the settings window - the room's picks and its mode's types.
+            state.BotPicks = session.RoomBotPicks;
+            state.SwordRoom = GameModes.Sword(session.MatchMode?.Key);
             state.Expected = session.QueueSize * 2;
             state.CanCancel = true;
             state.ShowAddBot = false;

@@ -124,7 +124,7 @@ namespace ChessFight.RagdollLab
         RagdollPawn carried;
 
         /// <summary>The edge skill's key went down (E). Kept until the next step.</summary>
-        public void PressEdge() => edgeKey = true;
+        public void PressEdge() { edgeKey = true; RaiseKey(KeyE); }
 
         /// <summary>R236: whether E is held now (online a client's comes in its input). 10-29: no skill acts on it any more
         /// (the bishop's aim goes on a left click, E again calls it off); kept with its wire bit for a later hold skill.</summary>

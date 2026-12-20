@@ -561,6 +561,22 @@ namespace ChessFight.Network
             if (!RunsRoom || !privateRoom || Started) return;
             SetChanged("course", PawnRushCoursePicks.Clean(packed).ToString(CultureInfo.InvariantCulture));
         }
+        // R1124 follow-up (the user 2026-12-20: "방 생성에서 방 설정 누르면 봇 성격 고르는 걸로 해서 만들어"): the play type and
+        // level of the room's bots, seat by seat (BotSeatPicks, room data "botpicks", the manager's asks "bottype" /
+        // "botlevel" with the seat as target), set before the start as the rules are; the physics host's bot brains read
+        // them as the match starts. A room found by random matching has none. No protocol change: a PC that does not know
+        // them ignores the ask and the key, and its bots are drawn as before - nothing else in the match differs.
+        public string RoomBotPicks => Match == 0 ? "" : BotSeatPicks.Clean(Data(Match, "botpicks"));
+        public void SetBotPick(int seat, bool level, int value)
+        {
+            if (!CanSetRules || seat < 0 || seat > BotSeatPicks.AllSeats) return;
+            if (IsHost && Owner(Match) == Self) SetBotPickNow(seat, level, value); else Ask(level ? "botlevel" : "bottype", (ulong)seat, value);
+        }
+        void SetBotPickNow(int seat, bool level, int value)
+        {
+            if (!RunsRoom || !privateRoom || Started || seat < 0 || seat > BotSeatPicks.AllSeats) return;
+            SetChanged("botpicks", BotSeatPicks.With(RoomBotPicks, seat, level, value));
+        }
         public bool CanSetRules => RoomSeats && IsManager;
         public void SetRules(int packed)
         {
@@ -3440,7 +3456,7 @@ namespace ChessFight.Network
             // The same thing asked again while it is on its way (a second click) only keeps it going; a bot more is
             // one more each time.
             // R694: a seat asked for again replaces the one on its way.
-            if (op == "seat" || op == "move" || op == "rules" || op == "course") asks.RemoveAll(a => a.Op == op && a.Target == target);
+            if (op == "seat" || op == "move" || op == "rules" || op == "course" || op == "bottype" || op == "botlevel") asks.RemoveAll(a => a.Op == op && a.Target == target);
             bool once = op == "start" || op == "give" || op == "kick" || op == "fill" || op == "clearbots";
             var same = once ? asks.Find(a => a.Op == op && a.Target == target) : null;
             if (same != null) { same.Until = until; return; }
@@ -3484,6 +3500,8 @@ namespace ChessFight.Network
                 case "kick": KickNow(request.target); break;
                 case "rules": SetRulesNow(request.team); break;
                 case "course": SetCourseNow(request.team); break;
+                case "bottype": SetBotPickNow((int)Math.Min(request.target, (ulong)int.MaxValue), false, request.team); break;
+                case "botlevel": SetBotPickNow((int)Math.Min(request.target, (ulong)int.MaxValue), true, request.team); break;
                 case "seat": SeatNow(sender, request.team); break;
                 case "move": SeatNow(request.target, request.team); break;
                 case "fill": if (privateRoom || AllowPublicBots) FillNow(); break;

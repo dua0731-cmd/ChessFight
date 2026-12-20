@@ -72,6 +72,11 @@ namespace ChessFight.Game
         // the course table's list), and whether the room plays Pawn Rush (the settings window shows the course rows then).
         public int Course;
         public bool PawnRushRoom;
+        // R1124 follow-up: the room's bot picks (BotSeatPicks, room data "botpicks"), the seats its bots sit in
+        // (BotSeatPicks.Seat, team then slot), and whether it plays Sword Fight (its types on the window's bot page).
+        public string BotPicks = "";
+        public bool SwordRoom;
+        public readonly List<int> BotSeats = new List<int>();
         public string RoomCode = "", RoomNote = "";
         public readonly bool[] CanSit = new bool[3], CanAddTeamBot = new bool[2], CanRemoveTeamBot = new bool[2];
         public readonly List<bool> CanMove = new List<bool>();
@@ -89,7 +94,7 @@ namespace ChessFight.Game
             Teams.Clear(); Joined.Clear(); Ready.Clear(); Names.Clear(); Bots.Clear(); Faces.Clear();
             CanGive.Clear(); CanKick.Clear(); Scores.Clear(); Keys.Clear();
             Picks.Clear(); PickAuto.Clear(); Away.Clear();
-            CanMove.Clear(); SpecNames.Clear(); SpecKeys.Clear(); SpecCanMove.Clear(); SpecCanKick.Clear();
+            CanMove.Clear(); SpecNames.Clear(); SpecKeys.Clear(); SpecCanMove.Clear(); SpecCanKick.Clear(); BotSeats.Clear();
             Me = -1; Host = -1; Manager = -1; SpecMe = -1;
         }
     }

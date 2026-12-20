@@ -1198,6 +1198,15 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .load-rule-btn.load-course-btn { flex-grow: 0; flex-basis: auto; width: 196px; height: 30px; margin: 0 6px 6px 0; font-size: 12px; }
 .load-course-btn .a-btn-text { font-size: 12px; }
 .load-rule-btn.load-course-draft { border-color: rgba(150, 178, 214, 0.55); }
+/* R1124 follow-up (the user 2026-12-20: "방 설정 누르면 봇 성격 고르는 걸로"): the window's two tabs in its head, after
+   the title (LoadingScreenView.RoomBots.cs) - 규칙 · 코스 and 봇 성격; the window is wide with them - and the bot page: the
+   room's bots as buttons, three to a line, then the types (four to a line, as the course) and the levels (one row). */
+.load-rules-tabs { flex-direction: row; margin-left: 18px; align-self: flex-end; }
+.load-rule-btn.load-rules-tab { flex-grow: 0; flex-basis: auto; width: 150px; height: 30px; }
+.load-bots-row { flex-direction: row; flex-wrap: wrap; margin-top: 4px; }
+.load-rule-btn.load-bot-chip { flex-grow: 0; flex-basis: auto; width: 266px; height: 30px; margin: 0 6px 6px 0; font-size: 12px; }
+.load-bot-chip .a-btn-text { font-size: 12px; }
+.load-bots-hint { font-size: 12px; color: rgba(243, 235, 221, 0.75); margin-top: 8px; }
 
 /* ---------- R736: the lobby's 기물 도감 and 전적 tabs (NetworkHudView.Tabs.cs; mock-up A, 11-21) ----------
    The tab names are buttons now; another tab hides the play HUD (.play-only) by visibility, so the view's own

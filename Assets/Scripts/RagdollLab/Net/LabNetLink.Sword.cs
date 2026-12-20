@@ -223,8 +223,42 @@ namespace ChessFight.RagdollLab
             if (Trace) Log($"sword match on ({NetKind}), {(NetIsHost ? "host" : "client")}, self {NetSelf}, host {NetHost}");
         }
 
+        // R1124 (user 12-20 "규칙 기반 봇으로 연결 해"): the bot fighters' brains on the host, made by the bot code
+        // (MatchBotBrains.Sword: JY's SwordBrain with the game's own SwordReworkBot inside it, as the bots were measured
+        // and as JY played them - user 12-20 "함께 돌려서 쓰게 해"). Made the first physics step this PC hosts a match with a
+        // bot in it, while NetBotBrains; they rest while this PC does not host (live) and go with the match or the link.
+        IDisposable swordBots;
+        SwordFightGame swordBotsFor;
+        bool swordBotsAsked;
+
+        void SyncSwordBots()
+        {
+            if (swordBots != null && swordBotsFor != sword) DropSwordBots();
+            if (swordBots != null || swordBotsAsked || sword == null || !NetBotBrains || MatchBotBrains.Sword == null) return;
+            bool anyBot = false;
+            foreach (var f in sword.Fighters.Values) anyBot |= f != null && f.Bot;
+            if (!anyBot) return;
+            swordBotsAsked = true;
+            swordBotsFor = sword;
+            try { swordBots = MatchBotBrains.Sword(sword, () => this != null && matchActive && NetIsHost && sword == swordBotsFor); }
+            catch (Exception e) { Debug.LogException(e); swordBots = null; }
+            if (swordBots != null) Debug.Log("[SwordFight] 봇 두뇌 연결 (R1124): 이 PC가 방장, 봇이 직접 싸운다");
+        }
+
+        void DropSwordBots()
+        {
+            swordBotsAsked = false;
+            swordBotsFor = null;
+            if (swordBots == null) return;
+            var brains = swordBots;
+            swordBots = null;
+            try { brains.Dispose(); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
         void SwordExit()
         {
+            DropSwordBots();   // R1124
             matchActive = false;
             swordModeLate = false;
             StopHostingGuard();
@@ -526,10 +560,14 @@ namespace ChessFight.RagdollLab
         void SwordFixedUpdate()
         {
             float now = Time.realtimeSinceStartup;
+            SyncSwordBots();
             foreach (var pair in pawns)
             {
                 if (pair.Key == NetSelf || pair.Value == null) continue;
                 if (!sword.Fighters.TryGetValue(pair.Key, out var f) || f == null) continue;
+                // R1124: a bot fighter's brain gives its input and its skill keys (MatchBotBrains.Sword, after this step at
+                // -80, before the skills): not stopped here as a silent player would be.
+                if (f.Bot && swordBots != null) continue;
                 if (!inputs.TryGetValue(pair.Key, out var r) || now - r.received > InputTimeout)
                 {
                     // Nothing heard for a moment: the sword goes back and the piece stands (as the match's link does).

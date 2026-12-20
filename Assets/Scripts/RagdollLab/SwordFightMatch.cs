@@ -104,6 +104,7 @@ namespace ChessFight.RagdollLab
         void OnEnable()
         {
             if (bedHud) return;
+            Playing = this;   // R1125: the play record (SwordFightMatch.Record.cs)
             SwordFightPawn.Struck += OnStruck;
             SwordFightPawn.Cut += OnCutMark;   // R808 (SwordFightMatch.Hud.cs)
             SwordFightSkills.Fx += OnSkillFx;
@@ -116,6 +117,7 @@ namespace ChessFight.RagdollLab
         void OnDisable()
         {
             if (bedHud) return;
+            if (Playing == this) Playing = null;
             SwordFightPawn.Struck -= OnStruck;
             SwordFightPawn.Cut -= OnCutMark;
             SwordFightSkills.Fx -= OnSkillFx;

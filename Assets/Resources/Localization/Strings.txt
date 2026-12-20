@@ -597,6 +597,32 @@ E 왕좌 계단	E Throne stair	E 王座阶梯	E Тронная лестница
 같은 기물	Same piece	相同棋子	Одинаковые фигуры
 네 기물 먼저	All four first	先集齐四种	Сначала все четыре
 겹쳐도 됨	Repeats OK	可以重复	Повторы можно
+# --- Game/LoadingScreenView.RoomBots.cs (R1124 follow-up: the room settings window's bot page; type names are Core BotSeatPicks data)
+규칙 · 코스	Rules · Course	规则 · 路线	Правила · трасса
+규칙	Rules	规则	Правила
+봇 성격	Bot personalities	机器人性格	Характеры ботов
+모든 봇	All bots	所有机器人	Все боты
+{0} BOT {1}	{0} BOT {1}	{0} BOT {1}	{0} BOT {1}
+성격	Personality	性格	Характер
+수준	Skill	水平	Уровень
+초보	Beginner	新手	Новичок
+잘함	Skilled	熟练	Опытный
+승부사	Competitor	好胜者	Соперник
+훼방꾼	Troublemaker	捣乱者	Вредитель
+안전주의자	Careful	谨慎派	Осторожный
+뉴비	Newbie	新人	Новенький
+장난꾸러기	Prankster	捣蛋鬼	Шутник
+다혈질	Hothead	暴脾气	Вспыльчивый
+따라쟁이	Follower	跟随者	Подражатель
+돌격형	Charger	突击型	Штурмовик
+받아치기형	Counter	反击型	Контратакующий
+치고 빠지기형	Hit-and-run	游击型	Бей и беги
+기회주의자	Opportunist	机会主义者	Оппортунист
+팀 플레이어	Team player	团队型	Командный игрок
+생존형	Survivor	生存型	Выживальщик
+과시형	Show-off	炫技型	Позёр
+봇이 없습니다 · 팀 이름 옆의 봇 +로 넣을 수 있습니다	No bots yet · add them with Bot + beside a team's name	还没有机器人 · 可用队伍名称旁的“机器人 +”添加	Ботов нет · добавьте их кнопкой «Бот +» рядом с названием команды
+무작위는 평소처럼 섞입니다 · 사람이 앉은 자리에는 쓰지 않습니다	Random mixes them as usual · seats taken by players are left alone	随机即照常混合 · 不会用于玩家所坐的位置	«Случайно» — как обычно · места игроков не затрагиваются
 # --- Game/LoadingScreenView.Reveal.cs (Pawn Rush course reveal; section names from Resources/Loading/PawnRushCourse.txt not added)
 이번 판 미니게임	This match's mini-games	本场小游戏	Мини-игры этого матча
 미니게임 {0}	Mini-game {0}	小游戏 {0}	Мини-игра {0}

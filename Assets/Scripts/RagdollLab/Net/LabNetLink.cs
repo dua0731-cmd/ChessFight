@@ -122,6 +122,9 @@ namespace ChessFight.RagdollLab
         /// <summary>JY-sword-rework: the room's mode key (GameModes: 소드 파이트 or one of its versions) in a real match, null
         /// when this carrier has no room of the lobby's (the lab rooms, the loopback test: the match keeps its own version).</summary>
         protected virtual string NetModeKey() => null;
+        /// <summary>R1124: the host gives the match's bot fighters the bot code's brains (MatchBotBrains.Sword) - only
+        /// while the room's test rules let bots in (SteamMatchLabLink: NetworkRuntime.TestRules); off in the lab rooms.</summary>
+        protected virtual bool NetBotBrains => false;
 
         /// <summary>R149: the match has a result (SwordFightMatch, on every PC): the host tells the room it is over.
         /// R533: every PC notes that it saw the result.</summary>
@@ -475,6 +478,7 @@ namespace ChessFight.RagdollLab
         protected virtual void OnDestroy()
         {
             if (Current == this) Current = null;
+            DropSwordBots();   // R1124 (LabNetLink.Sword.cs)
             StopHostingGuard();
             if (matchActive)
             {

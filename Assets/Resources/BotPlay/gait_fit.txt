@@ -1,0 +1,125 @@
+# -botGait numbers (BotGait.cs; MOVE_FIT_SPEC.md sections 3, 6 and 7). Round 3 fit 2026-12-15 on build_gait10, round 4 on build_gait14 (run r3_fp5:
+# practised bots 6 v 6, seed 1000, 16 matches, -botRecord 20). For newcomer bots use gait_fit_new.txt (the drum spacing on).
+# Section 10 (2026-12-16): arm Q9, runs r6_q9 and r6_q9s on build_gait21 - round 5's P2 with section 10's steps 1-8,
+# grudge_aim and the gate-safe dives (gate_safe_dive, cross_block, cross_close_m). A later line overrides an earlier one.
+# Section 11 (2026-12-16): arm F2, runs r7_f2 and r7_f2s on build_gait23 - Q9 with step 1's fixes, build 23's aimed-dive
+# tests (gate_pre 2, victim_cross) and no aimed dive at a victim dived at in the last 4 s (pile_any); the lines at the end.
+# Lines not given keep BotGait's built-in value.
+geyser_margin = 1
+geyser_shift = -.25
+before_social = 0
+min_speed = .3
+plaza_bar_reach = 0
+plaza_slide_clear = .5
+quay_edge = 0
+landing_water = 1.0
+lane = 0
+opp_radius = .7
+canal_horizon = .4
+canal_clear = 1.5
+canal_lead = .2
+lock_line = -.2
+dyke_line = .5
+rate_scale = 5
+rate.gateyard = 2.2
+retry = .1
+rate.eastlanding = 11.2
+rate.quay = 4.8
+gap_min = 1.05
+dive_floor = 0
+sprint_floor = .15
+dive_exhausted = 1
+sprint_hold_gap = 40
+air_share = .75
+cross = 1
+cross_look = 9
+# round 3 (section 7)
+drum_meter = 0
+drum_abort = .6
+west_landing_water = 9
+b2_lines = 1
+sprint_back_canal = .40
+cross_jump = 1
+cross_min = .1
+cross_at.lock = -.7
+carry.lock.3 = 2.3
+carry.lock.4 = 2.7
+cross_run.dyke = 4.0
+cross_hold = .5
+tap_up = .05
+# round 4 (section 8); the drum queue is off for practised bots (section 8, 1a choice)
+drum_queue = 0
+drum_hold = 3.4
+drum_release_gap = .5
+drum_slot = 1.3
+cross_clean = 1
+cross_dyke_zmin = 24.6
+dive_game_cd = 1
+soc_free = 2
+dive_mate_clear = 1
+# round 4 fixes (section 9 A)
+dive_skill = 1
+cross_tin = 2
+cross_hold_lock = 0
+dyke_wall = 1
+drum_fix = 1
+hunt_close = 1
+cross_dyke_arm0 = 1
+# section 10, Q0: steps 1, 2, 6 (and the lost-roll log)
+cross_nodash = 1
+cross_giveup_run = 1
+before_social = 1
+dyke_wall = 2
+revenge_log = 1
+# Q1: step 3
+gap_up = 1
+gap_min = .6
+landings = 1
+# Q2: step 4
+tackle = 1
+tackle_first = 1
+tackle_water = 1.5
+tackle_p0 = .7
+tackle_p1 = .3
+tackle_reroll = .7
+tackle_range = 2.6
+tackle_cone = 60
+tackle_vmin = 0
+tackle_rhythm = 1
+tackle_air = 1
+tackle_stop = .6
+tackle_wait = 1
+tackle_pile = 2
+tackle_gate_m = 3
+# Q3: step 5
+revenge_keep = 20
+# Q5 (build 19): gap_up off again (it made the up-gap longer), the gate-swing fixes (cross_giveup_run), travel_rhythm, the tackle's bar clearance
+gap_up = 0
+travel_rhythm = 1
+tackle_bar_clear = .5
+# Q7 (build 20): a due travel dive goes at the grudge's target when it is in range and in front; travel dives wait up to 1 s while closing in
+grudge_aim = 1
+# Q8 = Q7 + step 8: the dyke crossing commits from z 24.4
+cross_dyke_zmin = 24.4
+# Q9 (build 21): gate-safe dives, a pending crossing or go blocks the rest, crossing dives committed from close in
+gate_safe_dive = 1.2
+cross_block = 1
+cross_close_m = 3
+# section 11 S0: step 1
+fix_pile = 1
+gate_pre = 1
+grudge_filter = 1
+tackle_fallback = 1
+revenge_newest = 1
+cross_next_check = 1
+giveup_side = 1
+# S1: step 2
+gate_safe_time = 1
+# build 23: the fixes after build 22's arms
+gate_pre = 2
+victim_cross = 3.5
+gate_away = 1
+pile_any = 1
+# F2: the band test back (gate_safe_time held the Lock dives no better and let 3 hits through), the pile wider
+gate_safe_time = 0
+pile_any = 4

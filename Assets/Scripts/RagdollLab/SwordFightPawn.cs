@@ -158,6 +158,7 @@ namespace ChessFight.RagdollLab
         public void SetInput(PawnInput raw)
         {
             if (!Authority) return;
+            InputGiven?.Invoke(this, raw);   // R1125: the play record (SwordFightPawn.Record.cs)
             // R149: the countdown and the result hold everyone still (the prototype match); the control style stays.
             if (SwordFightGame.InputLocked) raw = new PawnInput { ability2 = raw.ability2, aim = raw.aim };
             // 2026-12-06 (RushUlt, SwordFightSkills.UltRush.cs): a Pawn Rush ultimate under way takes the clicks and the jump.

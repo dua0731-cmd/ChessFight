@@ -78,6 +78,7 @@ namespace ChessFight.RagdollLab
         public void PressUlt()
         {
             if (SwordReworkNow.Has(SwordFeature.Ultimate)) ultKey = true;
+            RaiseKey(KeyUlt);
         }
 
         /// <summary>The gauge gains this much (UltGauge versions only; ignored otherwise and while running).</summary>

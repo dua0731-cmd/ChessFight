@@ -25,6 +25,15 @@ namespace ChessFight.Network
         /// nothing of that seat but its seat line.</summary>
         public const string OptOutKey = "cfrec";
 
+        /// <summary>R1125 (2026-12-20, the user: "소드 파이트도 기록 남게 만들어"): the Sword Fight play record
+        /// (RagdollLabSteam/SwordFightPlayRecord.cs) - its own files beside Pawn Rush's ("sf_", so a Pawn Rush reader that
+        /// takes pr_*.jsonl never meets a fight), the same folder, the same sharing, the same notice and switch.</summary>
+        public const string RushPrefix = "pr", SwordPrefix = "sf";
+        /// <summary>The finished Sword Fight records the log sharing offers.</summary>
+        public const string SwordSharedPattern = "sf_*.jsonl.gz";
+        /// <summary>The Sword Fight record's format (its own lines and columns: PLAY_RECORDS.md "소드 파이트").</summary>
+        public const int SwordVersion = 1;
+
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         /// <summary>The Steam room's short hash, as the [PRLOG] start line's match= (FNV-1a over the lobby id's eight bytes,
@@ -54,12 +63,21 @@ namespace ChessFight.Network
         /// player's motion and input, written by the PC that simulates the pawns: the host, or offline this PC) or "pc" (a
         /// client's own camera and keys). part &gt; 0 when this PC wrote this match in pieces (a host change back and forth).
         /// The names fit the log sharing's keys (PlayLogFiles.ValidKey) and the bot side's reader (pr_*.jsonl).</summary>
-        public static string FileName(string session, string matchKey, string kind, int part)
+        public static string FileName(string session, string matchKey, string kind, int part) =>
+            FileName(RushPrefix, session, matchKey, kind, part);
+
+        /// <summary>R1125: a record file's name with its game's prefix (<see cref="RushPrefix"/> "pr", <see cref="SwordPrefix"/> "sf").</summary>
+        public static string FileName(string prefix, string session, string matchKey, string kind, int part)
         {
-            string name = "pr_" + Plain(session) + "_" + Plain(matchKey) + "_" + Plain(kind);
+            string name = Plain(prefix) + "_" + Plain(session) + "_" + Plain(matchKey) + "_" + Plain(kind);
             if (part > 0) name += "_" + part.ToString(Inv);
             return name + ".jsonl";
         }
+
+        /// <summary>R1125: a seat as the records name it - "W1".."W6" white, "B1".."B6" black (team 0 = white; slot from 0,
+        /// a fighter's place in its own team), as the play records and the bot build do.</summary>
+        public static string SeatCode(int team, int slot) =>
+            (team == 0 ? "W" : "B") + (Math.Max(0, slot) + 1).ToString(Inv);
 
         /// <summary>The anonymous player key (pk): HMAC-SHA256 of the Steam id under the test build's secret, the first 12
         /// hex digits. The same person gets the same key in every match of the same build line, nobody can turn it back into

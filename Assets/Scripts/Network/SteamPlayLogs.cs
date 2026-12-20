@@ -200,7 +200,8 @@ namespace ChessFight.Network
                 // R1116: the Pawn Rush play records (PawnRushPlayRecord, finished and gzipped), under the same 3-day rule
                 string records = Path.Combine(Application.persistentDataPath, PlayRecordFiles.FolderName);
                 if (Directory.Exists(records))
-                    foreach (string file in Directory.GetFiles(records, PlayRecordFiles.SharedPattern)) csvs.Add((file, File.GetLastWriteTime(file)));
+                    foreach (string pattern in new[] { PlayRecordFiles.SharedPattern, PlayRecordFiles.SwordSharedPattern })   // R1125: the fights' too
+                        foreach (string file in Directory.GetFiles(records, pattern)) csvs.Add((file, File.GetLastWriteTime(file)));
             }
             catch (Exception) { }
             return PlayLogFiles.Pick(current, previous, csvs, DateTime.Now);

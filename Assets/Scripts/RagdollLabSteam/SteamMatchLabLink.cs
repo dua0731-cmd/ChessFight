@@ -29,6 +29,8 @@ namespace ChessFight.RagdollLab.Net
         readonly Dictionary<ulong, LabSeat> roster = new Dictionary<ulong, LabSeat>();
 
         protected override bool RealMatch => true;
+        // R1124: the bots' brains while the room's test rules let bots in (whether match bots ship is not decided, user 12-20).
+        protected override bool NetBotBrains => NetworkRuntime.TestRules;
         protected override bool NetOnline => session != null && session.Online;
         protected override bool NetActive => session != null && session.Started && session.Match != 0 && session.Roster.Count > 0;
         protected override bool NetIsHost => session.IsHost;
@@ -71,6 +73,7 @@ namespace ChessFight.RagdollLab.Net
             sessionRequests?.Dispose();
             // Do not close the peer sessions: the lobby's motion transport shares them.
             base.OnDestroy();
+            BotSeatPicks.Current = "";   // R1124 follow-up: the room's bot picks end with its match
         }
 
         protected override void NetTick()
@@ -78,6 +81,17 @@ namespace ChessFight.RagdollLab.Net
             // NetworkRuntime ticks the session; this only reads the room's seats.
             roster.Clear();
             if (session == null) return;
+            // R1124 follow-up: the bots' play types and levels the room's manager picked (the settings window's bot page),
+            // kept on every PC through the match, so whichever PC hosts the bots plays them (SwordHostBots reads it).
+            if (session.Started && session.Match != 0)
+            {
+                string picks = session.RoomBotPicks;
+                if (picks != BotSeatPicks.Current)
+                {
+                    BotSeatPicks.Current = picks;
+                    if (BotSeatPicks.Any(picks)) Debug.Log("[ChessFight] 소드 파이트: 방이 고른 봇 성격 - " + BotSeatPicks.Describe(picks, true));
+                }
+            }
             foreach (var entry in session.Roster) roster[entry.Key] = new LabSeat { Team = entry.Value.Team, Slot = entry.Value.Slot };
             // R736: this player's match record, armed from the shared start with this player seated. R1025 (LOCKED,
             // HANDOFF §4 rule 16): the user's fixed Sword Fight is ranked as Classic was (the versions that never were are

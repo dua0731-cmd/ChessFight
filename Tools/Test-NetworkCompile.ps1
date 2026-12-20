@@ -96,9 +96,15 @@ $ragdollEditor = Get-AssemblySources 'RagdollLabEditor'
 $compileArgs = $baseArgs + @($standardRefs) + @($unityRefs) + @($symbols, "-r:$data/Managed/UnityEditor.dll", "-r:$output/ChessFight.RagdollLab.dll", "-r:$output/ChessFight.Game.dll", "-r:$output/ChessFight.Gameplay.dll", "-r:$output/ChessFight.Network.Core.dll", "-out:$output/ChessFight.RagdollLab.Editor.dll") + @($ragdollEditor)
 Invoke-Csc $compileArgs
 if ($LASTEXITCODE -ne 0) { throw 'Ragdoll lab builder compilation failed.' }
+# R1124: the bots' brains (Assets/Scripts/BotPlay, from bot-cloud) with the references its asmdef lists - in every player
+# build; UnityEditor only for its #if UNITY_EDITOR lines (this check defines UNITY_EDITOR); a response file (Invoke-Csc).
+$botPlay = Get-AssemblySources 'BotPlay'
+$compileArgs = $baseArgs + @($standardRefs) + @($unityRefs) + @($symbols, "-r:$data/Managed/UnityEditor.dll", "-r:$output/ChessFight.Network.Core.dll", "-r:$output/ChessFight.Game.dll", "-r:$output/ChessFight.Gameplay.dll", "-r:$output/ChessFight.RagdollLab.dll", "-r:$output/ChessFight.PawnRush.dll", "-out:$output/ChessFight.BotPlay.dll") + @($botPlay)
+Invoke-Csc $compileArgs
+if ($LASTEXITCODE -ne 0) { throw 'Bot brains (BotPlay) compilation failed.' }
 $editor = Get-AssemblySources 'Editor'
 $compileArgs = $baseArgs + @($standardRefs) + @($unityRefs) + @($symbols, "-r:$data/Managed/UnityEditor.dll", "-out:$output/ChessFight.Network.Editor.dll") + @($editor)
 Invoke-Csc $compileArgs
 if ($LASTEXITCODE -ne 0) { throw 'Editor utility compilation failed.' }
-Write-Output 'PASS: Steamworks, Core, Steam adapter, Game, VFX (+ builders), Gameplay, RagdollLab (+ Steam bridge, builder), Pawn Rush (+ authoring tools), Bootstrap and Editor assemblies compiled.'
+Write-Output 'PASS: Steamworks, Core, Steam adapter, Game, VFX (+ builders), Gameplay, RagdollLab (+ Steam bridge, builder), Pawn Rush (+ authoring tools), Bootstrap, BotPlay and Editor assemblies compiled.'
 Write-Output 'NOTE: Assets/Scripts/Input is skipped; it needs the Input System package and compiles inside Unity.'

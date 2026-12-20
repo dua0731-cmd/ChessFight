@@ -173,7 +173,7 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- input
 
         /// <summary>The skill key went down (starts the aim; again while aiming uses it, R702). Kept until the next step.</summary>
-        public void PressKey() => pressEdge = true;
+        public void PressKey() { pressEdge = true; RaiseKey(KeyF); }
 
         /// <summary>Use the aimed skill (scripted runs; players press the skill key again, R702).</summary>
         public void Confirm() => confirmEdge = true;
@@ -181,6 +181,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Call the aim off (the right click while aiming).</summary>
         public void CancelAim()
         {
+            RaiseKey(KeyCancel);
             cancelEdge = true;
             rushRightOwed = true;   // 2026-12-06 (RushUlt): a Pawn Rush ultimate's right click while one runs (UltRush.cs)
         }

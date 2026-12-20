@@ -60,7 +60,10 @@ namespace ChessFight.RagdollLab.Net
     /// the guess bridge's squares, the tilting pads, the carriage yard's final gate). Course 01 still works the same
     /// way through MatchCourse (its draw and its pads).
     ///
-    /// Not yet: bots only stand at the start.
+    /// R1124 (bots that play): while the room's test rules are on, the host gives the match's bots the bot code's brains
+    /// (MatchBotBrains.Race, SteamPawnRushLink.Bots.cs) once the race goes: they play through a player's door (SetInput)
+    /// and this link stops standing them still. Without the bot code, or the rules off, the bots stand at the start as
+    /// before. The crown still counts people only (Register's counts: !r.Bot).
     /// </summary>
     [DefaultExecutionOrder(-150)]
     public sealed partial class SteamPawnRushLink : MonoBehaviour
@@ -114,6 +117,10 @@ namespace ChessFight.RagdollLab.Net
             // draws its sections - on every PC alike, and the entrance screen revealed them the same way.
             PawnRushCoursePicks.Current = session.RoomCourse;
             Debug.Log("[ChessFight] 폰 러쉬: 방이 고른 구간 - " + PawnRushCoursePicks.Describe(PawnRushCoursePicks.Current));
+            // R1124 follow-up: the bots' play types and levels the room's manager picked (the settings window's bot page),
+            // on every PC, so whichever PC hosts the bots - now or after a handover - plays them (BotPlay reads it).
+            BotSeatPicks.Current = session.RoomBotPicks;
+            if (BotSeatPicks.Any(BotSeatPicks.Current)) Debug.Log("[ChessFight] 폰 러쉬: 방이 고른 봇 성격 - " + BotSeatPicks.Describe(BotSeatPicks.Current, false));
             // 12-05 fun test review: the room's switch (its maker's) on every PC of the match - the host decides the game, and
             // what every PC works out alike (the start bar's countdown, the finish banner, the promotion cards, the skill bar's
             // charges, the rook's look) must agree. This PC's own comes back with the match's end (OnDestroy).
@@ -465,6 +472,7 @@ namespace ChessFight.RagdollLab.Net
         void OnDestroy()
         {
             if (Live == this) Live = null;
+            DropBotBrains();   // R1124
             MatchRecords.Abandon();
             requests?.Dispose();
             controls?.Disable();
@@ -479,6 +487,7 @@ namespace ChessFight.RagdollLab.Net
             // R704: the room's flow rules end with its match (an offline course after it plays the game as it was).
             PawnRushRules.Current = default;
             PawnRushCoursePicks.Current = 0;   // R1117: and its course picks
+            BotSeatPicks.Current = "";          // R1124 follow-up: and its bot picks
             // 12-05 fun test review: this PC's own switch again (the room's played the match).
             if (funTestKept)
             {
@@ -581,6 +590,7 @@ namespace ChessFight.RagdollLab.Net
             if (!runners.TryGetValue(id, out var r)) return;
             // R538: the seat stays that player's - where it had got to and what it was, for when it comes back.
             if (!r.Bot) away[RefOf(r)] = new AwaySeat { Checkpoint = r.Checkpoint, Piece = r.Pawn != null ? r.Pawn.Piece : PieceKind.Pawn };
+            BotSeatGone(id);   // R1124: before its pawn goes (SteamPawnRushLink.Bots.cs)
             runners.Remove(id);
             byDriver.Remove(r.Driver);
             if (r.Pawn != null) byPawn.Remove(r.Pawn);
@@ -789,6 +799,7 @@ namespace ChessFight.RagdollLab.Net
             if (Debug.isDebugBuild && DevCheats.FlightKey != KeyCode.None && LegacyKeys.Down(DevCheats.FlightKey) && !ChatBox.KeysHeld) AskFlight();
             // R786: stuck pawns (the host watches all, this PC its own for the prompt) and the way back.
             StepUnstuck(local);
+            SyncBotBrains();   // R1124: the bots' brains on the host (SteamPawnRushLink.Bots.cs)
             if (authority)
             {
                 if (runners.TryGetValue(session.Self, out var self)) self.Pawn.SetInput(local);
@@ -836,7 +847,7 @@ namespace ChessFight.RagdollLab.Net
         }
 
         // Host: every other player's latest input, the presses one per physics step, or standing still once it is
-        // stale. Bots stand.
+        // stale. Bots stand, unless their brain gives their input (R1124, BotDriven).
         void FixedUpdate()
         {
             if (!authority) return;
@@ -848,6 +859,12 @@ namespace ChessFight.RagdollLab.Net
             {
                 if (r.Id == session.Self)
                 {
+                    if (r.Pawn != null) r.Pawn.SkillViewLag = 0f;
+                    continue;
+                }
+                if (r.Bot && BotDriven(r.Id))
+                {
+                    // R1124: its brain sets its input every frame (PawnRushBotRunner.Host.cs), as a client's packet would.
                     if (r.Pawn != null) r.Pawn.SkillViewLag = 0f;
                     continue;
                 }
@@ -1003,6 +1020,7 @@ namespace ChessFight.RagdollLab.Net
             var drop = r.Pawn.GetComponentInChildren<FallDistanceRespawn>();
             if (drop != null) drop.Forget();
             if ((r.Id == session.Self || (Spectating && r.Id == watchId)) && orbit != null) orbit.Cut();
+            BotRespawned(r.Id);   // R1124: the bots' brains hear of it (SteamPawnRushLink.Bots.cs)
         }
 
         // ------------------------------------------------------------------ a spectator (R697)

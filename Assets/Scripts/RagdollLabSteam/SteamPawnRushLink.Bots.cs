@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using ChessFight.Game;
+using ChessFight.Network;
+using ChessFight.PawnRush;
+using UnityEngine;
+
+namespace ChessFight.RagdollLab.Net
+{
+    // R1124 (user 12-20 "규칙 기반 봇으로 연결 해"): the bots' brains on the host. The bot code (ChessFight.BotPlay) makes
+    // them through MatchBotBrains.Race once the race has gone; every seat joins them - a bot to be driven, a person to be
+    // seen (the bots answer people as they answer each other). A driven bot's input comes from its brain, every frame,
+    // through the same SetInput a client's packet takes (FixedUpdate leaves it alone, BotDriven). This PC no longer
+    // hosting drops them; a new host makes its own. Only while the room's test rules are on (NetworkRuntime.TestRules,
+    // the switch that lets bots into a room): whether match bots ship is not decided (user 12-20). Nothing goes on the
+    // wire - the clients draw the bots from the host's snapshots like anyone else.
+    public sealed partial class SteamPawnRushLink
+    {
+        MatchBotBrains.IRace botBrains;
+        bool botBrainsAsked;   // asked once while this PC hosts (no round: none made, not asked again every frame)
+        readonly HashSet<ulong> botSeats = new HashSet<ulong>();
+        readonly List<ulong> botSeatsGone = new List<ulong>();
+
+        bool BotDriven(ulong id) => botBrains != null && botSeats.Contains(id);
+
+        void SyncBotBrains()
+        {
+            if (!authority) { DropBotBrains(); return; }
+            if (botBrains == null)
+            {
+                if (botBrainsAsked || MatchBotBrains.Race == null || !NetworkRuntime.TestRules || !Started() || ended) return;
+                bool anyBot = false;
+                foreach (var r in runners.Values) anyBot |= r.Bot;
+                if (!anyBot) return;
+                botBrainsAsked = true;
+                botSeats.Clear();
+                try { botBrains = MatchBotBrains.Race(PawnRushSections.MatchSeed(session.Match), BotsLive); }
+                catch (Exception e) { Debug.LogException(e); botBrains = null; }
+                if (botBrains == null) return;
+                Debug.Log("[PawnRush] 봇 두뇌 연결 (R1124): 이 PC가 방장, 봇이 직접 움직인다");
+            }
+            botSeatsGone.Clear();
+            foreach (var id in botSeats) if (!runners.ContainsKey(id)) botSeatsGone.Add(id);
+            foreach (var id in botSeatsGone) BotSeatGone(id);
+            foreach (var r in runners.Values)
+            {
+                if (r.Pawn == null || r.Driver == null || botSeats.Contains(r.Id)) continue;
+                botSeats.Add(r.Id);
+                try { botBrains.Join(r.Id, r.Pawn, r.Driver, r.Team, r.Slot, r.Bot); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+        }
+
+        // The race is on and this PC hosts it: before the go and after the finish the bots stand.
+        bool BotsLive() => this != null && authority && Started() && !ended;
+
+        void BotSeatGone(ulong id)
+        {
+            if (!botSeats.Remove(id) || botBrains == null) return;
+            try { botBrains.Leave(id); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
+        void BotRespawned(ulong id)
+        {
+            if (!BotDriven(id)) return;   // (a person's seat too: the bots' picture of it moves with it)
+            try { botBrains.Respawned(id); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
+        void DropBotBrains()
+        {
+            botBrainsAsked = false;
+            botSeats.Clear();
+            if (botBrains == null) return;
+            var brains = botBrains;
+            botBrains = null;
+            try { brains.Dispose(); }
+            catch (Exception e) { Debug.LogException(e); }
+            // The bots stand again from the next physics step (FixedUpdate: not driven any more).
+        }
+    }
+}

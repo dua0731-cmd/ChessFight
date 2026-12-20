@@ -1613,6 +1613,21 @@ public static class SessionFlowTests
                 Check(clients.All(x=>x.Started&&x.RoomCourse==course),"the course did not stay with the started match");
                 PublicRoom(new[]{500,400});var first=clients[0];
                 As(first,()=>first.SetCourse(course));Step(20);Check(clients.All(x=>x.RoomCourse==0),"a public room took a course");});
+            // R1124 follow-up (the user 2026-12-20: "방 생성에서 방 설정 누르면 봇 성격 고르는 걸로 해서 만들어").
+            Test("R1124: the manager of a room a player made picks its bots' play types and levels seat by seat, from another PC too; nobody else does, nor after the start, nor in a public room",()=>{
+                Room(new[]{300,500,400});var maker=clients[0];var host=clients[1];var c=clients[2];
+                Check(clients.All(x=>x.RoomBotPicks==""),"setup: every seat drawn");
+                As(c,()=>c.SetBotPick(2,false,3));Step(20);Check(clients.All(x=>x.RoomBotPicks==""),"a player who does not manage picked a bot's type");
+                As(maker,()=>maker.SetBotPick(2,false,3));Step(20);
+                Check(clients.All(x=>BotSeatPicks.Type(x.RoomBotPicks,2)==3&&x.Error==""),"the manager's pick did not reach the room: "+maker.RoomBotPicks);
+                As(maker,()=>maker.SetBotPick(BotSeatPicks.AllSeats,true,1));Step(20);
+                Check(clients.All(x=>BotSeatPicks.Level(x.RoomBotPicks,7)==1&&BotSeatPicks.Level(x.RoomBotPicks,2)==1&&BotSeatPicks.Type(x.RoomBotPicks,2)==3&&BotSeatPicks.Type(x.RoomBotPicks,7)==0),"every seat's level, the seat's type kept: "+host.RoomBotPicks);
+                As(maker,()=>maker.SetBotPick(2,false,9));Step(20);Check(clients.All(x=>BotSeatPicks.Type(x.RoomBotPicks,2)==0),"a type past the list is not drawn");
+                As(maker,()=>maker.SetBotPick(2,false,3));Step(20);As(maker,maker.StartGame);Step(40);
+                Check(clients.All(x=>x.Started&&BotSeatPicks.Type(x.RoomBotPicks,2)==3),"the picks did not stay with the started match");
+                As(maker,()=>maker.SetBotPick(2,false,5));Step(20);Check(clients.All(x=>BotSeatPicks.Type(x.RoomBotPicks,2)==3),"a started match took a pick");
+                PublicRoom(new[]{500,400});var first=clients[0];
+                As(first,()=>first.SetBotPick(0,false,1));Step(20);Check(clients.All(x=>x.RoomBotPicks==""),"a public room took a pick");});
             // R745 (the user 2026-11-21, "각 팀 2명 이상"): which started matches count for the 순위 boards - a room matchmaking
             // made, people only, two a side or more - as every PC in the match reads it from the room.
             Test("R745: a match matchmaking made of people, two a side, is a ranked one on every PC and for a player who comes back; one a side, a bot or a room a player made is not",()=>{

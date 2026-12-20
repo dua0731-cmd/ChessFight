@@ -162,13 +162,16 @@ namespace ChessFight.Game
             rulesNote = Text("", "load-rules-note");
             head.Add(rulesNote);
             rulesBox.Add(head);
+            // R1124 follow-up: the tabs (rules · course / bot personalities) beside the title, and the rules' own page
+            // (.RoomBots.cs).
+            BuildRuleTabs(head);
             // (12-05 fun test: PanelSettings adds the promotion rows while the fun test is on; off, the three as before.)
             for (int setting = 0; setting < Network.PawnRushRules.PanelSettings; setting++)
             {
                 // R1042: a setting with one choice (the ending map: hall E only) is not shown.
                 if (Network.PawnRushRules.ChoiceNames(setting).Length < 2) { ruleButtons.Add(new Button[0]); continue; }
                 // R750: the settings' and choices' names are Core data, translated here where they are shown.
-                rulesBox.Add(Text(Loc.T(Network.PawnRushRules.SettingName(setting)), "load-rules-label"));
+                rulesPage.Add(Text(Loc.T(Network.PawnRushRules.SettingName(setting)), "load-rules-label"));
                 var row = Box("load-rules-row");
                 var names = Network.PawnRushRules.ChoiceNames(setting);
                 var buttons = new Button[names.Length];
@@ -189,9 +192,10 @@ namespace ChessFight.Game
                     row.Add(button);
                 }
                 ruleButtons.Add(buttons);
-                rulesBox.Add(row);
+                rulesPage.Add(row);
             }
             BuildCourse();
+            BuildBots();
             var close = Small(Loc.T("닫기"), "load-rules-close");
             close.style.display = DisplayStyle.Flex;
             close.clicked += () => ShowRules(false);
@@ -246,14 +250,14 @@ namespace ChessFight.Game
                 courseBox.Add(row);
             }
             if (drafts) head.Add(Text(Loc.T("* 표시는 아직 만드는 중인 맵이에요"), "load-rules-note"));
-            rulesBox.Add(courseBox);
+            rulesPage.Add(courseBox);
         }
 
         void SyncCourse()
         {
             if (courseBox == null) return;
             Shown(courseBox, State.PawnRushRoom);
-            rulesBox.EnableInClassList("load-rules-wide", State.PawnRushRoom);
+            rulesBox.EnableInClassList("load-rules-wide", RulesWide);
             if (!State.PawnRushRoom) return;
             for (int slot = 0; slot < courseButtons.Count; slot++)
             {
@@ -273,6 +277,7 @@ namespace ChessFight.Game
         {
             if (rulesBox == null) return;
             SyncCourse();
+            SyncBots();
             var rules = Network.PawnRushRules.Decode(State.Rules);
             string note = !State.CanSetRules ? Loc.T("방장이 정해요") : rulesUnready ? Loc.T("눌러서 바꾸기 · 흐린 칸은 준비 중") : Loc.T("눌러서 바꾸기");
             if (rulesNote.text != note) rulesNote.text = note;

@@ -1,0 +1,47 @@
+using System;
+
+namespace ChessFight.RagdollLab
+{
+    /// <summary>
+    /// R1124 (user 12-20 "규칙 기반 봇으로 연결 해"; JY's handoff `multiplayer-bots-handoff.md`): the host's door for the
+    /// brains of a real match's bots. The bot code (ChessFight.BotPlay, Assets/Scripts/BotPlay) references the game and the
+    /// game cannot reference it back, so the bot code fills these in when the game starts (PawnRushBotRunner.Boot →
+    /// HostedBots.Register) and the host's links call them: SteamPawnRushLink (Pawn Rush) and LabNetLink.Sword (Sword
+    /// Fight). Left null - a build without the bot code - the bots stand, as before R1124.
+    /// <list type="bullet">
+    /// <item>A bot plays only through a player's door: the input a client's packet gives (SetInput) and the skill keys.
+    /// It reads only what a player can see. It never moves a body itself.</item>
+    /// <item>Only the host runs the brains. The clients draw the host's snapshots as for any player, so nothing new goes
+    /// on the wire (no protocol change). A new host makes its own brains (the old one's go with it).</item>
+    /// <item>A test feature for now (user 12-20: whether match bots ship is not decided): the links call these only
+    /// while the room's test rules are on (NetworkRuntime.TestRules), the same switch that lets bots into a room.</item>
+    /// </list>
+    /// </summary>
+    public static class MatchBotBrains
+    {
+        /// <summary>Pawn Rush: the brains of one match on the host.</summary>
+        public interface IRace : IDisposable
+        {
+            /// <summary>A seat in the match: a bot (driven) or a person (watched, so the bots see and answer people).</summary>
+            void Join(ulong id, RagdollPawn pawn, RagdollDriver driver, int team, int slot, bool bot);
+            /// <summary>The seat's pawn goes (its player left, the bot was taken out).</summary>
+            void Leave(ulong id);
+            /// <summary>The host put this seat back on its checkpoint (a fall, the water, a kill volume, a flung body).</summary>
+            void Respawned(ulong id);
+        }
+
+        /// <summary>Made by the bot code once a match's race has started on the host. <c>seed</c>: the match's (each
+        /// bot's level and play type), <c>live</c>: the race is on and this PC hosts it (otherwise the bots stand).
+        /// Null: no brains (no round in the scene).</summary>
+        public static Func<int, Func<bool>, IRace> Race;
+
+        /// <summary>Sword Fight: the brains of a <see cref="SwordFightGame"/>'s bot fighters, stepped every physics step
+        /// before the skills while <c>live</c> (this PC hosts the match), disposed when the link goes.</summary>
+        public static Func<SwordFightGame, Func<bool>, IDisposable> Sword;
+
+        /// <summary>R1125 (user 12-20 "소드 파이트도 기록 남게 만들어"): a Sword Fight bot's level and play type as the bot
+        /// code dealt them on this host, "average/rusher" (SwordPersona's words), or null - not dealt yet, or no brains. The
+        /// play record (SwordFightPlayRecord) writes it beside the bot's seat, as the bot build's own log does (bot_info).</summary>
+        public static Func<ulong, string> SwordPlayOf;
+    }
+}

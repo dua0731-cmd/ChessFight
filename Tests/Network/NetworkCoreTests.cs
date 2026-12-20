@@ -673,6 +673,18 @@ public static class NetworkCoreTests
                 }
                 var empty = PawnRushCourseTable.Parse("# nothing yet\n");
                 Check(empty.Count == 0 && empty.PickNames(3).Length == PawnRushSections.SlotCount && empty.PickNames(3)[2] == "", "an empty table names nothing"); });
+            // R1124 follow-up (the user 2026-12-20: "방 생성에서 방 설정 누르면 봇 성격 고르는 걸로 해서 만들어").
+            Test("R1124 a room's bot picks: a type and a level a seat, every seat at once, nothing past the lists", () => {
+                Check(BotSeatPicks.Seat(0, 0) == 0 && BotSeatPicks.Seat(1, 2) == 8 && BotSeatPicks.SeatName(8) == "B3" && BotSeatPicks.SeatName(5) == "W6", "seats: white 0..5, black 6..11");
+                string picks = BotSeatPicks.With(BotSeatPicks.With("", 8, false, 2), 8, true, 1);
+                Check(BotSeatPicks.Type(picks, 8) == 2 && BotSeatPicks.Level(picks, 8) == 1 && BotSeatPicks.Type(picks, 0) == 0 && picks.Length == BotSeatPicks.Seats, "a seat reads back: " + picks);
+                Check(BotSeatPicks.TypeId(picks, 8, false) == "troll" && BotSeatPicks.TypeId(picks, 8, true) == "counter" && BotSeatPicks.LevelId(picks, 8) == "novice" && BotSeatPicks.TypeId(picks, 0, false) == null, "ids by mode");
+                string all = BotSeatPicks.With(picks, BotSeatPicks.AllSeats, false, 7);
+                Check(BotSeatPicks.Type(all, 0) == 7 && BotSeatPicks.Type(all, 11) == 7 && BotSeatPicks.Level(all, 8) == 1 && BotSeatPicks.Level(all, 0) == 0, "every seat's type, each seat's level kept: " + all);
+                Check(BotSeatPicks.Type(BotSeatPicks.With(picks, 8, false, 8), 8) == 0 && BotSeatPicks.Level(BotSeatPicks.With(picks, 8, true, 4), 8) == 0 && BotSeatPicks.With(picks, 13, false, 1) == picks, "past the lists: drawn; no such seat: no change");
+                Check(BotSeatPicks.With(BotSeatPicks.With(picks, 8, false, 0), 8, true, 0) == "" && !BotSeatPicks.Any("") && BotSeatPicks.Clean("zz!") == "" && BotSeatPicks.Type("2", 0) == 2, "every seat drawn is empty; junk reads drawn; a short one reads its seats");
+                Check(BotSeatPicks.Describe(picks, false) == "B3 훼방꾼/초보" && BotSeatPicks.Describe("", true) == "모두 무작위", "the log line: " + BotSeatPicks.Describe(picks, false));
+                Check(BotSeatPicks.RushTypes.Length == BotSeatPicks.TypeCount && BotSeatPicks.SwordTypes.Length == BotSeatPicks.TypeCount && BotSeatPicks.RushNames.Length == BotSeatPicks.TypeCount && BotSeatPicks.SwordNames.Length == BotSeatPicks.TypeCount, "seven of each"); });
             // R1117 (the user 2026-12-18: "방생성에서 현재 있는 모든 코스 맵이랑 미니게임을 선택 할 수 있게 해줘서 그게 실제로 나오게 해").
             Test("R1117 a room's course picks: packed slot by slot, drafts on the table's list, pinned alike by the round and the reveal", () => {
                 int packed = PawnRushCoursePicks.With(PawnRushCoursePicks.With(0, 0, 3), 3, 15);
@@ -8933,6 +8945,10 @@ public static class NetworkCoreTests
                 string name = PlayRecordFiles.FileName("20261218-101500-ab12", k1, "host", 0);
                 Check(name == "pr_20261218-101500-ab12_" + k1 + "_host.jsonl" && PlayLogFiles.ValidKey(name + ".gz"), "the name, and the sharing takes it gzipped");
                 Check(PlayRecordFiles.FileName("a b/c", "k", "pc", 2) == "pr_a-b-c_k_pc_2.jsonl", "no path or odd letters in a name, the part number last");
+                // R1125: the Sword Fight record's own files, shared the same way
+                string sword = PlayRecordFiles.FileName(PlayRecordFiles.SwordPrefix, "20261220-101500-ab12", k1, "host", 1);
+                Check(sword == "sf_20261220-101500-ab12_" + k1 + "_host_1.jsonl" && PlayLogFiles.ValidKey(sword + ".gz") && !sword.StartsWith("pr_"), "a fight's file: sf_, never read as a Pawn Rush one");
+                Check(PlayRecordFiles.SwordSharedPattern == "sf_*.jsonl.gz" && PlayRecordFiles.SeatCode(0, 0) == "W1" && PlayRecordFiles.SeatCode(1, 5) == "B6" && PlayRecordFiles.SeatCode(1, -2) == "B1", "the seats as W1..B6");
                 var secret = new byte[] { 1, 2, 3, 4 };
                 string pk = PlayRecordFiles.PlayerKey(secret, 76561198000000003UL);
                 Check(pk.Length == 12 && pk == PlayRecordFiles.PlayerKey(secret, 76561198000000003UL) && pk != PlayRecordFiles.PlayerKey(secret, 76561198000000004UL)
