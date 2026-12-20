@@ -918,3 +918,8 @@ The first two queued batches check this round.
   the flag a foe on its feet on this map's floor counts too when by an edge, waiting for a leap's moment, resting or about
   to board (not on a deck, holding, roped, in the air or off the map). Queued r27-mr48 (seed 49400), r27-mr49 / r27-mr50
   (seed 50000 with and without) - read the falls after a foe, shoves and rescues.
+
+- 2026-12-20 21:35 KST (cloud) - r26-mr47 (24 matches 5 a side, seed 49900, round 26c: play types mirrored), measured:
+  23 crowns and 1 timeout; **crown wins white 9, black 14**. Since the turning order, 5 a side: sk-mr43 6 / 6, sk-mr44
+  9 / 3, r26-mr47 9 / 14 - white 24, black 23. No team-0 edge shows in 47 crowns (for the skill chat's question). 75
+  promotions from 96 pad runs, 73 rescues (about 36 a 12 matches).
