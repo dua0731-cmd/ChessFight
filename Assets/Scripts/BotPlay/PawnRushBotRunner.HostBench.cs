@@ -44,6 +44,7 @@ namespace ChessFight.BotPlay
 
         readonly List<BenchSeat> benchSeats = new List<BenchSeat>();
         MatchBotBrains.IRace benchRace;
+        BotPlayLog benchLog;
 
         // The go: every seat to a hosted runner, as the link does; this runner's Update then stops at its empty bot list.
         internal bool BenchHandOver()
@@ -58,6 +59,14 @@ namespace ChessFight.BotPlay
                 benchRace.Join(s.Id, b.Pawn, b.Driver, b.Team, b.Slot, !b.IsSeat);
             }
             bots.Clear();
+            // -botHostBenchLog: the hosted world's own lines (way_map, way_rebuild, way_caught, way_swap, way_spike,
+            // way_build_spike ...) to host_world.jsonl in -botOut. A real host has none (world.Log null); bench only.
+            if (System.Array.IndexOf(BotPlayConfig.Args, "-botHostBenchLog") >= 0 && benchRace is HostRace race && race.Runner != null
+                && race.Runner.world != null && !string.IsNullOrEmpty(config.Out))
+            {
+                benchLog = new BotPlayLog(System.IO.Path.Combine(config.Out, "host_world.jsonl"));
+                race.Runner.world.Log = benchLog;
+            }
             int people = 0;
             foreach (var s in benchSeats) if (s.Bot.IsSeat) people++;
             Debug.Log($"[BotPlay] host bench (R1128): {benchSeats.Count - people} bots and {people} people handed to a hosted runner, "
@@ -65,12 +74,21 @@ namespace ChessFight.BotPlay
             return true;
         }
 
+        // The bench's end: its world log closed (taken off the world first - the frame's last lines go nowhere).
+        internal void BenchClose()
+        {
+            if (benchLog == null) return;
+            if (benchRace is HostRace race && race.Runner != null && race.Runner.world != null) race.Runner.world.Log = null;
+            benchLog.Dispose();
+            benchLog = null;
+        }
+
         // Every frame: the link's respawns (SteamPawnRushLink.CheckRespawn, then Respawned).
         internal void BenchLinkStep()
         {
             if (benchRace == null) return;
             // (-nographics: the ballroom mirror's probe goes before it renders, as Update does - its early return skips it here)
-            if (Time.time >= nextSweep) { nextSweep = Time.time + 1f; HeadlessSweep(); }
+            if (Time.time >= nextSweep) { nextSweep = Time.time + 1f; HeadlessSweep(); benchLog?.Flush(); }
             float clock = RaceClock;
             foreach (var s in benchSeats)
             {

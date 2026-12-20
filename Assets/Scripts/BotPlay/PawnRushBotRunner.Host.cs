@@ -38,6 +38,7 @@ namespace ChessFight.BotPlay
         {
             readonly PawnRushBotRunner runner;
             public HostRace(PawnRushBotRunner runner) { this.runner = runner; }
+            public PawnRushBotRunner Runner => runner;   // (R1128: the bench's world log, PawnRushBotRunner.HostBench.cs)
             public void Join(ulong id, RagdollPawn pawn, RagdollDriver driver, int team, int slot, bool bot)
             { if (runner != null) runner.HostJoin(id, pawn, driver, team, slot, bot); }
             public void Leave(ulong id) { if (runner != null) runner.HostLeave(id); }
