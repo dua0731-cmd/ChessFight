@@ -18,6 +18,8 @@ from scoreboard import events  # noqa: E402
 GATES = ('hop_state', 'hop_slow', 'hop_breath', 'hop_busy', 'hop_ahead', 'hop_turn', 'hop_floor', 'hop_edge', 'hop_lane')
 BUSY = ('hop_b_off', 'hop_b_deck', 'hop_b_leap', 'hop_b_hold', 'hop_b_rest', 'hop_b_board', 'hop_b_other')
 SOC = ('soc_starts', 'soc_shoves', 'soc_dives', 'soc_grabs', 'soc_throws')
+# the social think's gates (SmartBot.WaySocial.WsThink): where a think stopped short of an act
+SOCG = ('soc_thinks', 'soc_g_state', 'soc_g_calm', 'soc_g_brawl', 'soc_g_cool', 'soc_g_budget', 'soc_g_none', 'soc_g_far', 'soc_g_roll')
 
 
 def skill_of(persona):
@@ -104,10 +106,15 @@ def collect(patterns):
                         continue
                     c = by[skill_of(e.get('persona'))]
                     c['bots'] += 1
-                    for k in ('hops', 'air_hops', 'hop_due', 'hop_live_s') + GATES + BUSY + SOC:
+                    for k in ('hops', 'air_hops', 'hop_due', 'hop_live_s') + GATES + BUSY + SOC + SOCG:
                         v = e.get(k)
                         if isinstance(v, (int, float)):
                             c[k] += v
+                    cb = e.get('soc_calm_by')
+                    if isinstance(cb, str):
+                        for i, x in enumerate(cb.split(',')):
+                            if x.strip().isdigit():
+                                c['calm_by_%d' % i] += int(x)
     return by
 
 
@@ -224,6 +231,13 @@ def text(by):
         allc.update(c)
     busy = sum(allc[b] for b in BUSY) or 1
     out += ['', '- hop_busy by part: ' + ', '.join('%s %.0f%%' % (b[6:], 100.0 * allc[b] / busy) for b in BUSY)]
+    th = allc['soc_thinks']
+    if th:
+        out.append('- social thinks %d: stopped at %s; acts %d' % (th, ', '.join('%s %.0f%%' % (g[6:], 100.0 * allc[g] / th) for g in SOCG[1:]), allc['soc_starts']))
+        cb = sum(allc['calm_by_%d' % i] for i in range(9))
+        if cb:
+            names = ('calm', 'off_map', 'deck', 'leap', 'hold_rope', 'rest', 'board', 'edge', 'not_quiet')
+            out.append('- not calm, by why (WayPilot.CalmWhy): ' + ', '.join('%s %.0f%%' % (names[i], 100.0 * allc['calm_by_%d' % i] / cb) for i in range(9) if allc['calm_by_%d' % i]))
     return '\n'.join(out) + falls_text()
 
 
