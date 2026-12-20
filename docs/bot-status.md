@@ -733,3 +733,7 @@ The first two queued batches check this round.
 - 2026-12-20 09:25 KST (cloud) - r21-mr30 (the mind without hurry, seed 49200), measured: 12 crowns, 54 rescues (wardrobe 24,
   grand stair 11, banquet 8, garden 8, the king's study 3). With mr28 (no social, 56) and mr29 (no body, 36): the body is what
   costs the clearing; hurry and malice do not. Round 22 (MindPace) in r22-mr31.
+
+- 2026-12-20 09:35 KST (cloud) - Wardrobe A/B seed 34000, measured: -botRobeRiskLate (r22-s58) 7 rescues (6 fall loops), 50 %
+  clean, falls 3.25 a bot, against the risk whenever the best clean pass is far (r22-s59) 6 rescues, 58 % clean, falls 5.00.
+  No clear difference in one run each; left off by default for now.
