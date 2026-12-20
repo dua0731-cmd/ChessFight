@@ -783,3 +783,8 @@ The first two queued batches check this round.
   42; mean 34) against the last three without (34, 32, 23; mean 30) the mind is within that spread. Kept on; the garden boats
   (8) are its usual extra. sw17 (types by default, seed 59000): every match ended (white 8, black 4); the types as in sw15
   (hits a min rusher 9.4 ... survivor 3.8; last push 6 - 16 s a bot).
+
+- 2026-12-20 13:55 KST (cloud) - way_quiet (WayPilot.Back.cs): every 10 s a bot's feet have moved under a metre, one line of
+  the pilot's state (lost and why, deck, leap, holding, rope, resting, no plan, boards, walking; the plan's why, V, the move
+  asked for, the pawn's state) - for the garden boats' 40 s stands after scuffles. r24-s60 (the garden alone, the mind on):
+  100 % clean, no rescue, nothing to read yet. Queued r24-mr39 / mr40 (seed 49400, with and without the mind).
