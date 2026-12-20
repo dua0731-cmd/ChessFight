@@ -737,3 +737,9 @@ The first two queued batches check this round.
 - 2026-12-20 09:35 KST (cloud) - Wardrobe A/B seed 34000, measured: -botRobeRiskLate (r22-s58) 7 rescues (6 fall loops), 50 %
   clean, falls 3.25 a bot, against the risk whenever the best clean pass is far (r22-s59) 6 rescues, 58 % clean, falls 5.00.
   No clear difference in one run each; left off by default for now.
+
+- 2026-12-20 10:05 KST (cloud) - r22-mr31 (mind with its pace told to the plan, seed 49200), measured: 12 crowns, 50 rescues
+  (wardrobe 22, banquet 10, garden 9, grand stair 7, chess hall 2) - MindPace did not bring it back. The body's other parts,
+  the gaze and the watching stops, are next: r22-mr32 (-botMindNoGaze) and r22-mr33 (-botMindNoWatch) queued. The types
+  still part (shoves troll 1.17 / goof .92 ... winner .30; flights safe 1.34, newcomer 1.19 ... troll .27; paybacks hothead
+  and winner .26, troll .19; gang-ups troll 43, winner 101).
