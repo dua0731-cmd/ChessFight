@@ -249,7 +249,9 @@ namespace ChessFight.BotPlay
             if (m.Intent == "careful" || m.Intent == "keep_lead" || m.Intent == "watch") social *= .5f;
             // (r20-mr24 against r20-mr25, the same seed: with the mind 56 rescues against 23 - brawls that never ended where
             // bots wait for the garden's boats and at the wardrobe. Capped, and never in a queue: SmartBot.WsThink)
-            smart.MindSocial = MindNoSocial ? 1f : Mathf.Clamp(social, .2f, 2.2f);
+            // (r23-mr35 / mr36, seed 49300: 42 rescues against 32, the extra ones brawls at the observatory's waits - a bot
+            // hit again and again. The cap down to 1.6, and a victim only on open floor between: SmartBot.WsThink)
+            smart.MindSocial = MindNoSocial ? 1f : Mathf.Clamp(social, .2f, 1.6f);
             // ganging up on the leader: a troll messing about, or a winner who is not first, goes for the race's leader when it
             // is a foe within 6 m (people pick on whoever is winning)
             if (m.Gang == null && (m.Intent == "mess" || m.Intent == "play_around" || (m.Type.Id == "winner" && !first)) && m.R.NextDouble() < dt * .15)

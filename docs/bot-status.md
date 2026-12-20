@@ -761,3 +761,10 @@ The first two queued batches check this round.
   31, winner 67; paybacks .02 - .18 a min. The cost was the type's pace under the plan's timing; round 23 keeps it to calm
   floor. A second seed A/B (r23-mr35 / mr36) is queued; if it holds, -botMind becomes the default.
   **For JY's look now:** `-botMind -botMindLabels` on PLAY_with_bots (labels over each bot: type and intent in Korean).
+
+- 2026-12-20 12:30 KST (cloud) - Second seed (49300), measured: the mind (r23-mr35) 12 crowns, 42 rescues (banquet 11, grand
+  stair 10, observatory 8, wardrobe 6, garden 5, war room 2), match median 603 s; no mind (r23-mr36) 12 crowns, 32 (grand stair 8,
+  banquet 8, wardrobe 7, war room 5, garden 3, observatory 1), 567 s. The mind still costs about ten rescues on this seed; the
+  observatory's extra ones are brawls at its waits (a bot hit four and five times running, revenge rolls on two or three foes).
+  -botMind stays off by default. Round 24: social odds capped at 1.6, and a payback or gang-up only with open floor between
+  (WsFair not loose). Queued r24-mr37 on seed 49300.

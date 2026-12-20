@@ -181,7 +181,7 @@ namespace ChessFight.BotPlay
             // (v2: a payback it means to make comes first, rested or not)
             if (!queue && !WayFightV1 && WsPayback()) return;
             if (T < wsCool) { wsGateCool++; return; }
-            if (!queue && MindVictim != null && T < MindVictimUntil && WsFair(MindVictim, true) && WsDist(MindVictim) < 10f && wsBudget > 1.5f
+            if (!queue && MindVictim != null && T < MindVictimUntil && WsFair(MindVictim) && WsDist(MindVictim) < 8f && wsBudget > 1.5f
                 && rng.NextDouble() < .5)
             {
                 var v = MindVictim;
