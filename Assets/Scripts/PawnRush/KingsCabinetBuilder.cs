@@ -125,6 +125,7 @@ namespace ChessFight.PawnRush
             Baskets(b);
             TheWay(b);
             Course(b);
+            KingsCabinetLighting.Build(frame, root);   // the chandeliers and the place's light (R1126: the closed building was dark)
 
             cabinet.GetComponent<PawnRushSection>().Describe(KingsCabinetSection.Id, KingsCabinetSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, KingsCabinetSection.Entry, KingsCabinetSection.Exit, 0f, Beats());
