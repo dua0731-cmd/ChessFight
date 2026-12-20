@@ -873,3 +873,10 @@ The first two queued batches check this round.
   crown wins white 6, black 6 (the first count since the turning order: no side bias left in this batch), 28 rescues,
   match time median 569 s. It took 137 min of wall time (batches 5106 s and 3117 s against the usual 700 - 900 s) with no
   slow section in the game's own clock: the PC was slow, not the bot code (it compiled and every match ended).
+
+- 2026-12-20 20:00 KST (cloud) - sk-mr44 (5 a side, seed 49800), measured: 26 min wall again (the PC back to speed), 25
+  rescues, 36 promotions from 48 pad runs. The new social-gate lines: of 144988 social thinks, 23 % stopped on the pawn's
+  state (in the air, diving, grabbing), 39 % on a way that was not calm, 28 % with nobody fit near, 4 % on the cool-down,
+  1027 acts. Not calm, by why: off the map's nodes 30 %, a leap under way 31 %, the edge 18 %, a boarding 11 %, something
+  coming 9 %. So more knock-downs will not come from the odds (r25-mr45): the levers are who counts as near and fit, and
+  the off-map share (a bot whose node is unknown 30 % of its not-calm thinks is worth a look on its own).
