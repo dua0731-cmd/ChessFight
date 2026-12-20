@@ -748,3 +748,7 @@ The first two queued batches check this round.
   gaze. Left: the pace (or the watching stops, r22-mr33 running). Round 23: the type's pace only where WayPilot.Calm (its
   floor, quiet for 1.5 s around, an edge a metre off, no deck in its plan), the plan's own pace elsewhere
   (-botMindPaceAnywhere: as round 22). Queued r23-mr34.
+
+- 2026-12-20 11:10 KST (cloud) - r22-mr33 (the mind without its watching stops), measured: 12 crowns, 58 rescues (wardrobe 30,
+  banquet 10, garden 8, grand stair 5, war room 3, observatory 2). Not the watching. Of the body only the pace is left:
+  r23-mr34 (pace only where calm) is the test.
