@@ -18,6 +18,13 @@ namespace ChessFight.BotPlay
             var go = new GameObject("BotPlay Host Bench");
             DontDestroyOnLoad(go);
             go.AddComponent<BotHostBench>();
+            // -botOnlineSize: the obstacles' clock at a Steam match's size (today's Unix seconds, as Steam's server time) - the
+            // bots' clock with it (GardenModel.Now). With -botOnlineClock it runs on real time from there.
+            if (Array.IndexOf(BotPlayConfig.Args, "-botOnlineSize") >= 0)
+            {
+                ObstacleClock.UseOnlineSize(true);
+                Debug.Log("[BotPlay] host bench (R1128): -botOnlineSize - the obstacles' clock at a Steam match's size");
+            }
             if (Array.IndexOf(BotPlayConfig.Args, "-botOnlineClock") >= 0)
             {
                 go.AddComponent<BenchOnlineClock>();
