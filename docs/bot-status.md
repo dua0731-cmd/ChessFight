@@ -838,3 +838,10 @@ The first two queued batches check this round.
   scuffle. Queued r25-mr44 (seed 49400, the mind without its social hand) to see if that is the part. People's knock-downs
   by an opponent (1.41 a person-minute against the bots' 0.4) pull the other way; the next social change has to raise
   knock-downs on open floor while keeping scuffles out of the waits.
+
+- 2026-12-20 16:20 KST (cloud) - r25-mr43 (seed 49400, `-botPads`), measured: 12 crowns; 48 pad runs, **34 promotions**
+  (16 runs given up after 9 s, 32 ended as the pad was used) - the skill chat counted 12 taken of 144 on offer before; rescues
+  40 (banquet 12, observatory 8, wardrobe 8, grand stair 7, king's study 3, garden 2) against r24-mr39's 53 on the same seed
+  without pads. The pads cost no clearing, so **round 26: pads on by default** (`-botNoPads`: as before). r25-mr44 had already
+  started without them; r25-mr45 and the skill chat's sk-mr43/44 run with them (r25-mr45 is now read against r25-mr43).
+  gametest_report now prints crown wins by side on the match-ends line, for the side-bias check.

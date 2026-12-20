@@ -14,9 +14,11 @@ namespace ChessFight.BotPlay
     // (PawnRushPromotion.HoldSeconds; the runner's Promote picks one). One bot a pad at a time (the first to claim it), and
     // only a type that would: a safe player or a newcomer half the time, the rest always. Given up after PadMost s.
     // Logged: pad_go, pad_off (why).
+    // Round 26: on by default (r25-mr43, seed 49400: 34 promotions from 48 pad runs in 12 matches; rescues 40 against
+    // r24-mr39's 53 on the same seed without pads - the pads cost no clearing). -botNoPads: as before.
     public sealed partial class PawnRushBotRunner
     {
-        static readonly bool PadsOn = System.Array.IndexOf(BotPlayConfig.Args, "-botPads") >= 0;
+        static readonly bool PadsOn = System.Array.IndexOf(BotPlayConfig.Args, "-botNoPads") < 0;
         const float PadFar = 14f, PadMost = 9f;
 
         sealed class PadRun
