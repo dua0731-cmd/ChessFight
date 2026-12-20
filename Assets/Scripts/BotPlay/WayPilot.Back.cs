@@ -49,6 +49,11 @@ namespace ChessFight.BotPlay
         }
 
         double backLunge;
+        // (tops climbed for again and again without getting there: not tried again - -botWayBackClimbRetry: as before)
+        public static readonly bool NoBackClimbForget = System.Array.IndexOf(BotPlayConfig.Args, "-botWayBackClimbRetry") >= 0;
+        readonly HashSet<int> backClimbBad = new HashSet<int>();
+        int backClimbLast = -1, backClimbTries;
+        double backClimbAt = -99;
         const float BackClimbUp = 2.8f, BackClimbFar = 2.5f;
 
         // On "no_way": find a way back. True: walking back (not lost).
@@ -65,7 +70,7 @@ namespace ChessFight.BotPlay
                 if (map.Shut[n] || map.V[n] >= WayMap.Reached) continue;
                 var p = map.P[n];
                 float nq = (p - feet).sqrMagnitude;
-                if (nq < nearQ) { nearQ = nq; near = n; }
+                if (nq < nearQ && !(backClimbBad.Contains(n) && !NoBackClimbForget)) { nearQ = nq; near = n; }
                 if (p.y - feet.y > BackUp || feet.y - p.y > 4f) continue;
                 float ex = p.x - feet.x, ez = p.z - feet.z;
                 if (ex * ex + ez * ez <= far2) backNear.Add(n);
@@ -79,6 +84,13 @@ namespace ChessFight.BotPlay
                     float up = to.y - feet.y, d = Flat(to - feet).magnitude;
                     if (up > BackUp && up <= BackClimbUp && d <= BackClimbFar)
                     {
+                        // (the same top tried again within 20 s: the climb before did not get there - r25-mr43, the banquet's
+                        // (14, 9, 304): way_back how=climb to a node 0.4 m off and 2.2 m up every 5 s for 20 s and more, then a
+                        // no_progress rescue. The third try in 20 s puts that top out of reach for this bot: the next nearest, or none.)
+                        if (backClimbLast == near && T - backClimbAt < 20.0) backClimbTries++; else backClimbTries = 1;
+                        backClimbLast = near;
+                        backClimbAt = T;
+                        if (backClimbTries >= 3 && !NoBackClimbForget) backClimbBad.Add(near);
                         backTo = to;
                         backUntil = T + BackSecs + 2f;
                         BackClimbs++;

@@ -845,3 +845,12 @@ The first two queued batches check this round.
   without pads. The pads cost no clearing, so **round 26: pads on by default** (`-botNoPads`: as before). r25-mr44 had already
   started without them; r25-mr45 and the skill chat's sk-mr43/44 run with them (r25-mr45 is now read against r25-mr43).
   gametest_report now prints crown wins by side on the match-ends line, for the side-bias check.
+
+- 2026-12-20 16:45 KST (cloud) - Round 26b, from r25-mr43's banquet (12 rescues): (1) a bot waiting for a rope at the
+  loft's rim logged way_rope what=early ten times a second before its fall_loop rescue - when the rope step let a frame go
+  (the feet off the ground a moment), the plan started the same link again, a new leap each frame, so the turn's queue and
+  its 24 / 60 s give-ups began anew every time. Now a link already under way is never started again over itself
+  (WayPilot.Follow; `-botWayRestartLinks`: as before; bot_summary rope_early, link_restarts_held). (2) at (14, 9, 304) a
+  bot climbed back (way_back how=climb) for a top 0.4 m off and 2.2 m up every 5 s for 20 s and was rescued: the third climb
+  for the same top within 20 s now puts it out of reach for that bot - the next nearest or none (WayPilot.Back.cs;
+  `-botWayBackClimbRetry`: as before). Queued r26-s61 (banquet sweep) and r26-mr46 (seed 49400 against r25-mr43's 40).

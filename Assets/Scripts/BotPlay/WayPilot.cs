@@ -498,6 +498,7 @@ namespace ChessFight.BotPlay
                 if (leap == null || !leap.Jumped || m == null)
                 {
                     map = m;
+                    backClimbBad.Clear();   // (node numbers are the map's - WayPilot.Back.cs)
                     this.section = section;
                     leap = null;
                     plan.Ok = false;
@@ -838,6 +839,9 @@ namespace ChessFight.BotPlay
             return true;
         }
 
+        static readonly bool RestartLinks = Array.IndexOf(BotPlayConfig.Args, "-botWayRestartLinks") >= 0;
+        public int LinkRestartsHeld;
+
         void Follow(ref PawnInput input, RagdollPawn pawn, double T, float dt, ref bool jumped)
         {
             if (!plan.Ok || plan.Path.Count == 0) { Intent = "기다리기"; return; }
@@ -855,6 +859,11 @@ namespace ChessFight.BotPlay
                     var from = map.P[plan.Path[i - 1].Node];
                     float d = Flat(from - feet).magnitude;
                     if (s.Via != WayPlan.Over && LookFirst(ref input, pawn, map.P[s.Node], from, d, T, ref jumped)) return;
+                    // (R26: never over a change still under way. When its step lets the frame go - a rope's wait with the feet off
+                    // the ground for a moment, r25-mr43 - the plan used to start the same link again: a new leap each frame, way_rope
+                    // what=early ten times a second at the banquet's rim (the same link, not yet left), the turn's queue and its 24 s give-up begun anew each
+                    // time, and fall_loop / no_progress rescues there. -botWayRestartLinks: as before.)
+                    if (leap != null && leap.Link >= 0 && leap.Link == s.Via && !leap.Jumped && !RestartLinks) { LinkRestartsHeld++; break; }
                     if (s.Via == WayPlan.Over) { if (tau >= s.Left - .5f && d < 1.2f) { StartOver(plan.Path[i - 1].Node, s, T); if (Before(ref input, pawn, T, ref jumped)) return; } }
                     // (a rope's way at once, however far off its take: its queue and its wait back from the edge - WayPilot.RopeEarly.cs)
                     else if (d < 1.3f && (tau >= s.Left - 1.2f || RopeEarly(s.Via, d, s.Left - tau))) { StartLink(s.Via, plan.T0 + s.Left, T); if (Before(ref input, pawn, T, ref jumped)) return; }
@@ -1807,7 +1816,7 @@ namespace ChessFight.BotPlay
         {
             line?.I("way_plans", Plans).I("leaps", Leaps).I("lands", Lands).I("misses", Misses).I("cancels", Cancels).I("boards", Boards)
                 .I("way_dives", Dives).I("climbs", Climbs).I("climbs_done", ClimbsDone)
-                .I("own_line", OwnLineFrames).I("line_frames", LineFrames).I("looks", Looks).F("look_s", LookSeconds, "0.#").I("relooks", Relooks).I("relooks_shaken", ShakenLooks).F("relook_s", RelookSeconds, "0.#").I("late_add", lateAdd).I("margin_plans", MarginPlans).I("hurried_plans", HurriedPlans).I("dive_room_drop", DiveRoomDrop).I("dive_room_slope", DiveRoomSlope).I("timed_goes", TimedGoes).I("fumbles", Fumbles).F("sprint_use", sprintUse, "0.##").F("spell_off_s", SpellOffSeconds, "0").F("fumble", fumble, "0.###").I("rides", Rides).I("rides_done", RidesDone).I("pushes", Pushes).I("pushes_done", PushesDone).I("ropes", RopesTaken).I("ropes_done", RopesDone).I("rope_waits", RopeWaits).I("spot_moves", SpotMoves).I("holds", Holds).I("leap_climbs", LeapClimbs).I("rest_ticks", Rests).I("lost_steps", LostSteps).F("way_wait_s", WaitSeconds, "0.#").I("fidgets", Fidgets);
+                .I("own_line", OwnLineFrames).I("line_frames", LineFrames).I("looks", Looks).F("look_s", LookSeconds, "0.#").I("relooks", Relooks).I("relooks_shaken", ShakenLooks).F("relook_s", RelookSeconds, "0.#").I("late_add", lateAdd).I("margin_plans", MarginPlans).I("hurried_plans", HurriedPlans).I("dive_room_drop", DiveRoomDrop).I("dive_room_slope", DiveRoomSlope).I("timed_goes", TimedGoes).I("fumbles", Fumbles).F("sprint_use", sprintUse, "0.##").F("spell_off_s", SpellOffSeconds, "0").F("fumble", fumble, "0.###").I("rides", Rides).I("rides_done", RidesDone).I("pushes", Pushes).I("pushes_done", PushesDone).I("ropes", RopesTaken).I("ropes_done", RopesDone).I("rope_waits", RopeWaits).I("spot_moves", SpotMoves).I("holds", Holds).I("leap_climbs", LeapClimbs).I("rest_ticks", Rests).I("lost_steps", LostSteps).F("way_wait_s", WaitSeconds, "0.#").I("fidgets", Fidgets).I("rope_early", RopeEarlyStarts).I("link_restarts_held", LinkRestartsHeld);
         }
     }
 }
