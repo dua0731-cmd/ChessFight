@@ -830,3 +830,11 @@ The first two queued batches check this round.
   budget a frame) and the first claim on a rope, a robe or a pad. The order now turns by one each frame (on by default,
   `-botFixedOrder`: as before). Batches from this push on (sk-mr41/42 if not started) have it; the wins by team in the next
   whole-match batches will show whether that was the cause.
+
+- 2026-12-20 15:50 KST (cloud) - r24-mr40 (seed 49400 without the mind), measured: 12 crowns, rescues wardrobe 11, grand stair
+  7, banquet 5, war room 4, king's study 3, observatory 2 (and less elsewhere) against the mind's 53 (banquet 16, garden 12).
+  Ledger, mind against no mind, by seed: 49200 33 / 42 against 34; 49300 26 against 32; 49400 53 against about 32 - the mind
+  costs some eight rescues in twelve matches on average, mostly at the banquet's ropes and the garden's boats where bots
+  scuffle. Queued r25-mr44 (seed 49400, the mind without its social hand) to see if that is the part. People's knock-downs
+  by an opponent (1.41 a person-minute against the bots' 0.4) pull the other way; the next social change has to raise
+  knock-downs on open floor while keeping scuffles out of the waits.
