@@ -108,6 +108,7 @@ namespace ChessFight.BotPlay
             public Vector3 Start;
             public double FloorMs, Ms, Began;
             public bool Done, Back;      // (Back: a back map - its floor is all of it)
+            public WayMap Old;           // R1128: a map made again in real time - the one it takes the place of when done (Rebuild.cs)
         }
 
         // A map's pieces: its floor, then its timetable, dangers and field from the moment the floor is done (less to catch up).
@@ -188,6 +189,7 @@ namespace ChessFight.BotPlay
                 PlanSpent(cms);
                 if (!caught) return false;
                 job.Map.Building = false;
+                if (job.Old != null) SwapIn(job);   // R1128 (WayWorld.Rebuild.cs)
                 return true;
             }
             bool done;
@@ -220,7 +222,7 @@ namespace ChessFight.BotPlay
             BuiltLater++;
             Built(job);
             job.Done = true;
-            if (job.Map.Wanted && budgetMs > 0) return false;   // (CatchUp next)
+            if ((job.Map.Wanted || job.Old != null) && budgetMs > 0) return false;   // (CatchUp next; a map made again too, R1128)
             job.Map.Building = false;
             return true;
         }

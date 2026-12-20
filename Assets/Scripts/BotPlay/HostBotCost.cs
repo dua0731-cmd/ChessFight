@@ -64,6 +64,10 @@ namespace ChessFight.BotPlay
             if (which >= 0 && which < extra.Length && ms > 0) extra[which] += ms;
         }
 
+        /// <summary>A frame went by (Update): counted even when no bot worked in it (a loop in FixedUpdate has frames with no
+        /// physics step at a high frame rate).</summary>
+        public void Frame() => Open();
+
         /// <summary>One physics step of this frame (for the physics steps a frame).</summary>
         public void Step()
         {

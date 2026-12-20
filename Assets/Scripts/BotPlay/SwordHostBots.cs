@@ -96,6 +96,11 @@ namespace ChessFight.BotPlay
         static readonly string[] CostParts = { "brains" };
         HostBotCost cost;
 
+        void Update()
+        {
+            if (cost != null && game != null && Live()) cost.Frame();
+        }
+
         void FixedUpdate()
         {
             if (game == null || !Live()) return;   // (not this PC's to drive: another PC hosts)

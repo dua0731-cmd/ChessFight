@@ -131,6 +131,8 @@ namespace ChessFight.BotPlay
             if (b.Driver != null) byDriver.Remove(b.Driver);
             if (b.Smart != null && world != null) world.Bots.Remove(b.Smart);
             hostFailed.Remove(b);
+            thinkAt.Remove(b);
+            thoughtAt.Remove(b);
         }
 
         // The link put the seat back on its checkpoint. A fall a trigger reported was noted then (Schedule → NoteFall); one
@@ -161,6 +163,51 @@ namespace ChessFight.BotPlay
         int costSteps;
         double costPlan0, costSocial0;
 
+        // R1128 (user 12-21, JY's 3v3 on a Steam host lagged; measured first, HostBotCost): each bot thinks ThinkHz times a
+        // second, as the bots were made and measured (the bot runs' -botFrame 30), not every frame - at 60 - 150 frames a
+        // second that was 2 - 5 times the work. The bots' turns are spread over the frames (a 6v6's eleven bots: three or four
+        // a frame at 100 fps). Between two thinks a bot's input stays as it was given (SetInput keeps the held keys; a press
+        // is one physics step's, RagdollPawn). -botHostEveryFrame: every frame, as before (to compare).
+        const float ThinkHz = 30f;
+        static readonly bool HostEveryFrame = Array.IndexOf(BotPlayConfig.Args, "-botHostEveryFrame") >= 0;
+        readonly Dictionary<Bot, float> thinkAt = new Dictionary<Bot, float>(), thoughtAt = new Dictionary<Bot, float>();
+
+        // This bot's turn this frame (and the time since its last one: its step's dt).
+        bool ThinkDue(Bot b, float now, ref float dt)
+        {
+            if (HostEveryFrame) return true;
+            const float gap = 1f / ThinkHz;
+            if (!thinkAt.TryGetValue(b, out float at)) at = now;   // (joined since the go: at once)
+            if (now < at)
+            {
+                cost.Skips++;
+                return false;
+            }
+            dt = thoughtAt.TryGetValue(b, out float last) ? Mathf.Clamp(now - last, .001f, .25f) : gap;
+            thoughtAt[b] = now;
+            at += gap;
+            if (at <= now) at = now + gap * .5f;   // (a slow frame: back in step, not a run of catch-up thinks)
+            thinkAt[b] = at;
+            return true;
+        }
+
+        // R1128: the way's work a frame on a real match's host - lower than MakeEyes' for an offline real-time run (plans 5 ms,
+        // builds 3, a map a bot waits for 8, warm / fresh / solve 3 a tick): the host plays the match too. Measured 12-21
+        // (3v3 and 6v6, this PC's bench): 4 - 8 ms of bot work a frame for the race's first 40 s, 2 - 5 of it the maps'
+        // builds, 48 - 67 fps there against 80 - 95 after. -botHostBudgets: MakeEyes' own (to compare).
+        static readonly bool HostOldBudgets = Array.IndexOf(BotPlayConfig.Args, "-botHostBudgets") >= 0;
+
+        void HostBudgets()
+        {
+            if (HostOldBudgets || world.Way == null) return;
+            WayWorld.PlanBudgetMs = 2.5;
+            if (WayWorld.BuildBudgetMs > 0) WayWorld.BuildBudgetMs = 1.5;   // (0: made at once - not on a host)
+            WayWorld.WantedBuildMs = 3.0;
+            WayWorld.WarmBudgetMs = 1.5;
+            WayMap.FreshBudgetMs = 1.5;
+            WayMap.SolveBudgetMs = 1.5;
+        }
+
         // Update's bot loop on a real match's host.
         void HostedUpdate()
         {
@@ -181,15 +228,20 @@ namespace ChessFight.BotPlay
                 {
                     long e0 = HostBotCost.Now;
                     MakeEyes();
+                    HostBudgets();
                     eyesMade = true;
                     cost.Once("race start: the eyes and the way maps", (HostBotCost.Now - e0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
                 }
-                foreach (var b in bots) b.ProgressAt = now;
+                // (the turns spread over one think's frames from the go)
+                for (int i = 0; i < bots.Count; i++)
+                {
+                    bots[i].ProgressAt = now;
+                    thinkAt[bots[i]] = now + i / ThinkHz / Math.Max(1, bots.Count);
+                }
                 costSteps = fixedSteps;
                 return;
             }
             float clock = RaceClock;
-            float dt = Time.deltaTime;
             long t = HostBotCost.Now;
             world.Clock = clock;
             world.Roles(ObstacleClock.Now);
@@ -206,6 +258,8 @@ namespace ChessFight.BotPlay
                 var b = bots[(bi + turn) % nBots];
                 if (b.IsSeat) nSeats++;
                 if (b.Pawn == null || hostFailed.Contains(b)) continue;
+                float dt = Time.deltaTime;
+                if (!ThinkDue(b, now, ref dt)) continue;
                 try { t = HostStep(b, now, clock, dt, t); }
                 catch (Exception e)
                 {
