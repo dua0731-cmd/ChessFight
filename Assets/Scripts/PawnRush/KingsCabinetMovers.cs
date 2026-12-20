@@ -125,10 +125,16 @@ namespace ChessFight.PawnRush
         // forward over the sorting row into the next aisle (the last board: up onto the registry loft), back into the re-sort
         // bin behind it. One turn of the cycle: FlipTurn to forward, FlipFwd facing forward, (snap), FlipTurn to back,
         // FlipBack facing back, (snap).
-        public static readonly Vector3[] BoardAt = { new Vector3(8f, 0f, 35f), new Vector3(-18f, 0f, 44f), new Vector3(20f, 0f, 56f) };
-        public static readonly float[] BoardYaw = { 0f, 0f, 90f };                    // forward: north, north, east
-        public static readonly Vector3[] LandAt = { new Vector3(8f, 0f, 42f), new Vector3(-18f, 0f, 51f), new Vector3(26.5f, B.LoftY, 56f) };
-        public static readonly float[] FlingTop = { 3.8f, 3.8f, 5.6f };               // the forward arc's top: under a 4.1 m fall, over the racks
+        // Structure B (R1126): the boards lift the way up the fan-shaped sorting hall's three steps (a third of 4.4 m each).
+        // The first on the reception floor throws east onto step 1; the second on step 1 (16 degrees before the fan's
+        // half-way riser, on the way's middle radius) throws on round onto step 2; the third on step 2 (14 degrees before
+        // the fan's end) throws west onto the registry and scriptorium floor (4.4 m). Each board faces its landing; a
+        // board's height is its floor's (its bin stands on the same floor).
+        public static readonly Vector3[] BoardAt = { new Vector3(9.5f, 0f, 38f), new Vector3(34.457f, B.Step1, 48.141f), new Vector3(24.387f, B.Step2, 65.584f) };
+        public static readonly float[] BoardYaw = { 90f, 1f, 273.85f };               // forward: east, north (round the fan), west
+        public static readonly Vector3[] LandAt = { new Vector3(16.5f, B.Step1, 38f), new Vector3(34.584f, B.Step2, 55.387f), new Vector3(18.2f, B.LoftY, 66f) };
+        // The forward arc's top (the frame's height): 3.8 m over the board's floor, over the sorting counters (1.1 m).
+        public static readonly float[] FlingTop = { 3.8f, B.Step1 + 3.8f, B.Step2 + 3.8f };
         // BackTop: the back fling's top (grey box 2.4 -> 2.6 m: from the board's far end the feet passed the bin's 1.5 m front
         // wall by 0.15 m).
         public const float BoardW = 2f, BoardD = 1.4f, TableD = 3f, BoardTop = .3f, BackTop = 2.6f;
@@ -169,11 +175,15 @@ namespace ChessFight.PawnRush
         // pause at the tank. It sloshes as it goes: the floor under the rail is fresh ink for InkDry after it passes, and
         // fresh ink makes feet slippery (the skills' 미끌미끌). Inked boards of the loft wall cannot be held; a blotter on a
         // rail along the wall's top slides down the inked columns one at a time and leaves each clean.
-        public static readonly Vector2[] InkRail = { new Vector2(36.5f, 60f), new Vector2(36.5f, 76f), new Vector2(9f, 76f), new Vector2(9f, 81f) };
-        public const float InkLen = 48.5f, InkV = 4f, InkPause = 1.5f, InkRun = InkLen / InkV, InkCycle = 2f * (InkRun + InkPause);
+        // Structure B (R1126): the rail is one straight run west along the registry and scriptorium floor's middle, from
+        // the tank by the scribes' desks to a metre short of the ink wall (32.5 m; it was 48.5 m round two corners). The
+        // cart's speed is set so that a run takes what it took (12.125 s): the cycle, the splashes and the blotter keep
+        // their times. The wall's six columns are 1.5 m (they were 2 m): the wall is the floor's whole 9 m width.
+        public static readonly Vector2[] InkRail = { new Vector2(15f, 66f), new Vector2(-17.5f, 66f) };
+        public const float InkLen = 32.5f, InkV = InkLen / 12.125f, InkPause = 1.5f, InkRun = InkLen / InkV, InkCycle = 2f * (InkRun + InkPause);
         public const float InkDry = 10f, InkHalf = 1.6f, SlipS = 1f, RailY = 8.3f, CartDrop = 1.6f;
         public const int WallCols = 6, SplashCols = 4;
-        public const float BlotCol = 2.5f, ColW = 2f, SplashPush = 1.6f, SplashKnock = .5f;
+        public const float BlotCol = 2.5f, ColW = 1.5f, SplashPush = 1.6f, SplashKnock = .5f;
 
         // The point s metres along the rail from the tank (x, z) and the rail's way there.
         public static Vector2 RailPoint(float s, out Vector2 along)
@@ -263,6 +273,8 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ ⑤ the notice-scroll reels (gallery -> bench)
         // Three clockwork reels on the ministers' bench railing let long notice scrolls down into the narrow gallery and wind
         // them up again: a pawn jumps for a scroll's weighted bottom rod (grab only), is wound up and swung onto the bench.
+        // Structure B (R1126): these are in the reels' own frame (KingsCabinetBuilder.ReelFrameAt, its +z the cabinet's east):
+        // the gallery they hang over is the ministers' gallery's east end, the bench they throw onto the partition's top.
         public static readonly float[] ReelX = { -3.3f, -2f, -.7f };
         // Grey box (R1111): the rod's top 1.6 m over the bench (the design's 0.3) and 1.2 m off the bench's face (0.4): with
         // the design's, a rider hanging under the rod was thrown into the bench's face 0.25 - 0.76 m under its top.
@@ -583,7 +595,8 @@ namespace ChessFight.PawnRush
                 // Across the board the throw keeps its side; along it everyone goes to the same spot.
                 Vector3 side = transform.right * local.x;
                 Vector3 to = parent.TransformPoint(forward ? land : bin) + side * (forward ? 1f : .6f);
-                float apex = parent.TransformPoint(new Vector3(0f, forward ? top : T.BackTop, 0f)).y;
+                // (the back fling's top is over the board's own floor: the boards stand on the fan's steps, R1126)
+                float apex = parent.TransformPoint(new Vector3(0f, forward ? top : bin.y + T.BackTop, 0f)).y;
                 float rise = to.y - from.y, clear = Mathf.Max(.2f, apex - from.y - Mathf.Max(rise, 0f));
                 who.Launch(LaunchPad.ArcVelocity(from, to, clear, gravity));
                 if (forward) FlungOn++; else FlungBack++;
