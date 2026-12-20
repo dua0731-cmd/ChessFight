@@ -2,4 +2,4 @@ ct_z2_all.blend Z2 clockmakers' benches: 19356 -> 17350 {"ratio": 0.9}
 ct_z2_all.blend Z2 winding drum*: 90372 -> 86088 {"small": [0.15, 0.04]}
 ct_z2_all.blend col:Z2 weights: 16776 -> 16608 {"small": [0.15, 0.04]}
 ct_z2_all.blend Z2 escapement frame: 3496 -> 2796 {"ratio": 0.8}
-ct_z2_all.blend: whole 554686 -> 547528; far level 43 objects, 543420 -> 271701 (LOD1 x0.50) -> ct_z2_all_lite.blend
+ct_z2_all.blend: whole 559822 -> 552664; far level 43 objects, 548556 -> 274269 (LOD1 x0.50) -> ct_z2_all_lite.blend

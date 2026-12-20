@@ -13,6 +13,8 @@ with a hook and pulls the dry handful out.
   rk_k1_hook    - the top row's hook: two iron arms from the basket's front top edge out and down to a bar across.
                   Frame: "RK rack 1 hook G", its hinge (PlateRacks folds it up when it is not pulling).
   rk_k1_rope    - one metre of hoist rope down -y from its origin (PlateRacks stretches it pulley to ring).
+  rk_k1_sheave  - a pulley's wheel (12-20): grooved rim, five spokes, hub; origin on its axle, it turns about z.
+                  Frame: "RK rack R sheave G" (PlateRacks turns it by the rope's run).
   rk_k1_hoist_1..3 - a row's hoist beam: an oak beam from the west wall out over the dresser to a post on the east board
                   (or the scullery's tiled screen), a knee brace at the wall, and the two gaps' pulley blocks.
                   Frame: "RK rack R hoist" - x and y the kitchen's, z from the row's hover line.
@@ -50,8 +52,15 @@ SHELF = P + ref.RackShelf            # the upper row's foot (1.45)
 HOOK_REACH, HOOK_DROP, HOOK_HALF = .53, .3, .64
 # the hoists (RoyalKitchenTimes: PulleyY; RoyalKitchenBuilder: RoomX0, LaneX1, the boards' tops)
 WEST, BEAM_EAST, BEAM_Y0, BEAM_Y1, POST_X = -38.0, -27.35, 21.0, 21.6, -27.75
-PULLEY_Y = 20.3                      # where the rope leaves the sheave's bottom
+PULLEY_Y = 20.3                      # the sheave's axle: the rope leaves its rim here, level with it
 GAP_X = (-32.5, -29.5)
+# 12-20 (the user, on a close look up at a pulley: "접시 연결부 상호작용 하게 모델링 해"): the sheave was a slab wider
+# than its cheeks with the rope poking out of its bottom. Now it is its own model (rk_k1_sheave, PlateRacks turns it by
+# the rope's run), the rope comes off its rim straight down to the basket and over its top in the groove, and its tail runs
+# under the beam to an eye: gap 1's west to the wall brace, gap 2's east to the post. (RoyalKitchenTimes: SheaveR, SheaveX)
+SHEAVE_R = .24                       # the groove's bottom, where the rope lies
+SHEAVE_SIDE = (-1, 1)                # the sheave's centre from the gap's line, in SHEAVE_R: gap 1 west of it, gap 2 east
+TAIL_TO = (-35.0, POST_X - .22)      # where each tail ends
 POST_FOOT = (10.7, 7.4, 4.4)         # east board 2 / 3 tops, the tiled screen's
 
 
@@ -147,17 +156,54 @@ def hoist(m, row):
     # the post on the east board (or the screen), a cap where the beam rests
     box(m, (POST_X - .2, POST_FOOT[row], -.2), (POST_X + .2, BEAM_Y0, .2), w.OAK)
     box(m, (POST_X - .3, BEAM_Y0 - .25, -.3), (POST_X + .3, BEAM_Y0, .3), w.OAK)
-    # the pulley blocks: an iron strap round the beam, a hook down, the oak cheeks and the iron sheave
-    for gx in GAP_X:
-        box(m, (gx - .3, BEAM_Y0 - .05, -.28), (gx - .22, BEAM_Y1 + .05, .28), w.IRON)
-        box(m, (gx + .22, BEAM_Y0 - .05, -.28), (gx + .3, BEAM_Y1 + .05, .28), w.IRON)
-        bar(m, (gx, BEAM_Y0, 0), (gx, BEAM_Y0 - .25, 0), .05)
-        cy = PULLEY_Y + .3
-        for side in (-1, 1):
-            box(m, (gx - .2, cy - .32, side * .12 - .04), (gx + .2, cy + .32, side * .12 + .04), w.OAK)
-        sheave = k.lathe([(.05, -.06), (.28, -.06), (.24, 0), (.28, .06), (.05, .06)], segments=16, close_top=False,
-                         close_bottom=False)
-        w.add_bm(m, sheave, w.IRON, Matrix.Translation(B((gx, cy, 0))) @ Matrix.Rotation(math.pi * .5, 4, "X"), smooth=True)
+    # the pulley blocks: an iron strap round the beam, a hook down to the block, the oak cheeks round the sheave (its own
+    # model, rk_k1_sheave) with the axle bolt through them; the rope over the sheave's top in its groove, its tail along
+    # the beam's underside to an eye
+    cy = PULLEY_Y
+    top = cy + SHEAVE_R + .03
+    for gx, side, tail in zip(GAP_X, SHEAVE_SIDE, TAIL_TO):
+        sx = gx + side * SHEAVE_R
+        box(m, (sx - .3, BEAM_Y0 - .05, -.28), (sx - .22, BEAM_Y1 + .05, .28), w.IRON)
+        box(m, (sx + .22, BEAM_Y0 - .05, -.28), (sx + .3, BEAM_Y1 + .05, .28), w.IRON)
+        bar(m, (sx, BEAM_Y0 + .02, .2), (sx, cy + .4, .2), .04)
+        bar(m, (sx, BEAM_Y0 + .02, -.2), (sx, cy + .4, -.2), .04)
+        box(m, (sx - .1, cy + .36, -.22), (sx + .1, cy + .44, .22), w.IRON)
+        for zs in (-1, 1):
+            # an iron fork strap (narrow, so the turning spokes show from the side)
+            cheek = k.prism([(-.06, -.1), (-.03, -.13), (.03, -.13), (.06, -.1), (.06, .42), (-.06, .42)], 0, .04)
+            w.add_bm(m, cheek, w.IRON, Matrix.Translation(B((sx, cy, zs * .1 + (.04 if zs > 0 else 0)))) @
+                     Matrix.Rotation(math.pi * .5, 4, "X"), smooth=False)
+        bar(m, (sx, cy, -.17), (sx, cy, .17), .045)
+        for zs in (-1, 1):
+            nut = k.lathe([(.0, -.03), (.08, -.03), (.08, .03), (.0, .03)], segments=6, close_top=True, close_bottom=True)
+            w.add_bm(m, nut, w.IRON, Matrix.Translation(B((sx, cy, zs * .17))) @ Matrix.Rotation(math.pi * .5, 4, "X"),
+                     smooth=False)
+        # the rope over the top: from the gap's side of the rim (level with the axle) up round to the top, in the groove
+        pts = []
+        for i in range(9):
+            a = math.pi * .5 * i / 8
+            pts.append((sx - side * SHEAVE_R * math.cos(a), cy + SHEAVE_R * math.sin(a), 0))
+        for a, b in zip(pts, pts[1:]):
+            bar(m, a, b, .03, w.LEATHER, seg=6)
+        # ... and its tail under the beam to an eye bolt (gap 2's on the post's west face)
+        ty = cy + SHEAVE_R
+        bar(m, (sx, ty, 0), (tail, ty, 0), .03, w.LEATHER, seg=6)
+        eye = k.lathe([(.05, -.03), (.09, -.03), (.09, .03), (.05, .03)], segments=10, close_top=False, close_bottom=False)
+        w.add_bm(m, eye, w.IRON, Matrix.Translation(B((tail, ty, 0))) @ Matrix.Rotation(math.pi * .5, 4, "Y"), smooth=True)
+        bar(m, (tail, ty + .05, 0), (tail, BEAM_Y0 + .02, 0) if side < 0 else (tail + .2, ty, 0), .025)
+
+
+def sheave(m):
+    """The pulley's wheel about its axle (origin), turning in its x-y plane (axis z): a grooved iron rim, five spokes, a hub."""
+    R = SHEAVE_R
+    rim = k.lathe([(R - .05, -.06), (R + .04, -.06), (R + .04, -.035), (R, -.01), (R, .01), (R + .04, .035), (R + .04, .06),
+                   (R - .05, .06), (R - .05, -.06)], segments=24, close_top=False, close_bottom=False)
+    w.add_bm(m, rim, w.IRON, Matrix.Rotation(math.pi * .5, 4, "X"), smooth=True)
+    hub = k.lathe([(.0, -.07), (.08, -.07), (.08, .07), (.0, .07)], segments=12, close_top=True, close_bottom=True)
+    w.add_bm(m, hub, w.IRON, Matrix.Rotation(math.pi * .5, 4, "X"), smooth=True)
+    for s in range(5):
+        a = 2 * math.pi * s / 5 + .3
+        bar(m, (.07 * math.cos(a), .07 * math.sin(a), 0), ((R - .04) * math.cos(a), (R - .04) * math.sin(a), 0), .025)
 
 
 def make(name, fn, *args):
@@ -282,6 +328,16 @@ def stills(objs):
         ob.hide_render = True
     hm2 = objs["rk_k1_hoist_1"]
     hm2.hide_render = False
+    for gx, side in zip(GAP_X, SHEAVE_SIDE):   # 12-20: the pulleys close up, from under, south west
+        sv = objs["rk_k1_sheave"].copy()
+        bpy.context.scene.collection.objects.link(sv)
+        sv.location = B((gx + side * SHEAVE_R, PULLEY_Y, 0))
+        sv.hide_render = False
+    rp = objs["rk_k1_rope"].copy()
+    bpy.context.scene.collection.objects.link(rp)
+    rp.location, rp.scale, rp.hide_render = B((GAP_X[0], PULLEY_Y, 0)), (1, 1, 2.5), False
+    d0 = render(os.path.join(OUT, "hoist_pulley.png"), (-32.6, 0.0, 20.3), 215, -18, 2.4)
+    d1 = render(os.path.join(OUT, "hoist_pulley_2.png"), (-29.4, 0.0, 20.3), 160, 10, 2.4)
     c = render(os.path.join(OUT, "hoist_beam.png"), (-32.5, 0.0, 18.0), 30, 20, 22)
     hm2.hide_render = True
     bpy.data.objects["still handful"].hide_render = True
@@ -292,12 +348,13 @@ def stills(objs):
             mx, mz, _ = SHARD_INFO[(v, j)]
             ob.location = (mx * 1.25 + (v - 1) * 1.9, mz * 1.25, 0.0)
     d = render(os.path.join(OUT, "hoist_shards.png"), (0.0, 0.0, 0.0), 25, 28, 3.6)
-    print("[k1 hoist] stills", a, b, c, d, flush=True)
+    print("[k1 hoist] stills", a, b, c, d0, d, flush=True)
 
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    parts = [("rk_k1_basket", basket, ()), ("rk_k1_hook", hook, ()), ("rk_k1_rope", rope, ()), ("rk_k1_plate", plate, ())]
+    parts = [("rk_k1_basket", basket, ()), ("rk_k1_hook", hook, ()), ("rk_k1_rope", rope, ()), ("rk_k1_plate", plate, ()),
+             ("rk_k1_sheave", sheave, ())]
     parts += [("rk_k1_hoist_%d" % (r + 1), hoist, (r,)) for r in range(3)]
     parts += [("rk_k1_shard_%d_%d" % (v + 1, j + 1), shard, (v, j)) for v in range(SHARD_SETS) for j in range(SHARD_PIECES)]
     cols, objs = {}, {}

@@ -121,9 +121,9 @@ namespace ChessFight.PawnRush.Editor
                 if (k.name.Contains("smoke")) smoke = k.RespawnDelay;
                 if (k.name.Contains("ash pit")) pit = k.RespawnDelay;
             }
-            // R1097 12-17: and one box in front of each spit rack (5 s) for whoever a loose roast throws off to the left.
-            Check("E4 the floors that end a run (deep, pit, 2 pots, burners, 2 cooks' floor, smoke, 5 in front of the spit racks): the smoke 5 s (R1097 plan A, was 3 s), the pit 1.5 s",
-                  kills.Count == 8 + T.RoastGapX0.Length && Mathf.Abs(smoke - 5f) < .01f && Mathf.Abs(pit - 1.5f) < .01f, kills.Count + " - smoke " + F(smoke) + " s, pit " + F(pit) + " s");
+            // R1097 12-17: and one box in front of each spit rack (2 s since 12-20) for whoever a loose roast throws off to the left.
+            Check("E4 the floors that end a run (deep, pit, 2 pots, burners, 2 cooks' floor, smoke, 5 in front of the spit racks): the smoke 2 s (12-20 user '2초로 바꿔'; plan A 4 s, then 5 s, then 3 s), the pit 1.5 s",
+                  kills.Count == 8 + T.RoastGapX0.Length && Mathf.Abs(smoke - T.SmokeDelay) < .01f && Mathf.Abs(T.SmokeDelay - 2f) < .01f && Mathf.Abs(pit - 1.5f) < .01f, kills.Count + " - smoke " + F(smoke) + " s, pit " + F(pit) + " s");
             // R1097 12-17: whoever a loose roast throws off to the left (hips 0.9 m over its top, T.RoastThrow, gravity, no drag
             // - a hand model, a ragdoll slows) clears the front roast (from the back lane) and is inside the box in front of
             // its rack before falling 8 m under the roast's top (the 8 m rule would bring him back at once).
@@ -153,7 +153,7 @@ namespace ChessFight.PawnRush.Editor
                     else throwWhy += " rack " + (g + 1) + (lane == 0 ? " front" : " back") + ": " + why + ";";
                 }
             }
-            Check("E7 a loose roast's rider thrown off to the left clears the front roast and is caught in front of its rack (5 s) before the 8 m rule",
+            Check("E7 a loose roast's rider thrown off to the left clears the front roast and is caught in front of its rack (2 s) before the 8 m rule",
                   caught.Count == T.RoastGapX0.Length && throwsOk == 2 * T.RoastGapX0.Length, caught.Count + " boxes, " + throwsOk + " of 10 throws caught" + throwWhy);
             var ring = content.GetComponentInChildren<PumpHandle>().GetComponentsInChildren<GrabOnlySurface>(true);
             Check("E5 the pump's ring is held with the grab button only (GrabOnlySurface)", ring.Length == 1, ring.Length + " grab-only colliders on the handle");

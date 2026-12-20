@@ -3,4 +3,4 @@ ct_z3_all.blend Z3 well kerbs and walks' rails: 38528 -> 34574 {"ratio": 0.9, "s
 ct_z3_all.blend Z3 row beams and hinges: 21544 -> 17184 {"small": [0.15, 0.04]}
 ct_z3_all.blend Z3 exit gate: 22410 -> 21780 {"small": [0.15, 0.04]}
 ct_z3_all.blend Z3 net frame: 2928 -> 2920 {"small": [0.15, 0.04]}
-ct_z3_all.blend: whole 465178 -> 456202; far level 50 objects, 427738 -> 213857 (LOD1 x0.50) -> ct_z3_all_lite.blend
+ct_z3_all.blend: whole 474114 -> 465138; far level 56 objects, 445218 -> 222597 (LOD1 x0.50) -> ct_z3_all_lite.blend

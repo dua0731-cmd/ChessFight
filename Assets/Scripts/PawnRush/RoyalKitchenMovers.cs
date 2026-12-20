@@ -77,6 +77,8 @@ namespace ChessFight.PawnRush
         //    over the hover line). The basket's frame: its origin on the plates' foot middle (the handful stands in it as in
         //    the gap, HandfulRest), open to the south; its ring BasketRing over the origin; row 1's hook hinged on its front
         //    top edge (BasketTop, BasketFront). Raised, it hangs with its bottom at ParkY.
+        // 12-20 ("접시 연결부 상호작용 하게 모델링 해"): the sheave (rk_k1_sheave) turns about its axle at PulleyY, SheaveR off the rope (gap 1 west, gap 2 east)
+        public const float SheaveR = .24f;
         public const float PulleyY = 20.3f, ParkY = 16.2f, BasketRing = 3.55f, BasketTop = 2.92f, BasketFront = -.74f;
         //  - Hover: over the drop just north of the gap, its bottom HoverY over the tier's top (over a pawn's head: whoever
         //    comes out of the gap passes under it; over the cubby front of the rack below too), HoverZ north of the rack's
@@ -361,7 +363,7 @@ namespace ChessFight.PawnRush
         // ⑤ The loose roasts (RoyalKitchenRoasts): five spit racks cut into the mantel (6 m), two roasts each (5 m long, 2 m
         //    thick) on spits 0.7 m under the shelf, front (z 101) and back (z 103). One of each two is loose: once someone
         //    stands on its middle 4 m (all but 0.5 m at each end) it swings round its spit at once (0.05 s, then 0.4 s) and drops him
-        //    into the smoke over the fire (5 s: "5초로 늘려", a wrong pick about 6.9 s). R1097 12-17 (user: "A안으로"): it was the middle 2 m for 0.25 s and 3 s - a sprint
+        //    into the smoke over the fire (2 s since 12-20 - the user: "3초로 줄여", after "데드존 시간이 긴거 같은데", then "2초로 바꿔"; it was 5 s, "5초로 늘려" - a wrong pick about 3.8 s). R1097 12-17 (user: "A안으로"): it was the middle 2 m for 0.25 s and 3 s - a sprint
         //    jump (2.5 - 3.1 m) from a roast's end cleared the middle 2 m, and a hop sideways onto the other roast within 0.25 s
         //    cost under 1 s, so a good leader never paid.
         public static readonly float[] RoastGapX0 = { 24f, 16f, 8f, 0f, -8f };   // each rack x0 .. x0 + RoastGap
@@ -371,12 +373,12 @@ namespace ChessFight.PawnRush
         public static float SpitY => B.MantleY - SpitDrop;                       // 11.1
         public static float RoastTop => SpitY + RoastD * .5f;                    // 12.1
         public static float RoastX(int gap) => RoastGapX0[gap] + RoastGap * .5f;
-        public const float SmokeTop = 8.8f, SmokeDelay = 5f, Respawn = 1.5f;
+        public const float SmokeTop = 8.8f, SmokeDelay = 2f, Respawn = 1.5f;
         // R1097 12-17 (the user: "바닥으로 떨어지는 것보다 왼쪽으로 돌려서 왼쪽 바닥으로 떨어지게 해"): a loose roast rolls its top
         // south - left, walking west along the mantel - and throws whoever is on it off that way, onto the cooks' floor in
         // front of the hearth (m/s, up and south, per lane: the back one's has to clear the front roast, 3 m of it). A box in
         // front of each rack (RoastCatchZ0 .. the mantel's front, up to 1.5 m under its top) catches the fall before the 8 m
-        // rule and keeps SmokeDelay, so a wrong pick still costs about 6.9 s; he lies on the floor till then.
+        // rule and keeps SmokeDelay, so a wrong pick still costs about 3.8 s (12-20, 2 s); he lies on the floor till then.
         public static readonly Vector2[] RoastThrow = { new Vector2(3f, 4.5f), new Vector2(4f, 7.5f) };
         public const float RoastThrowDown = 1.2f, RoastCatchZ0 = 92f;
     }
@@ -403,6 +405,7 @@ namespace ChessFight.PawnRush
         [SerializeField] Transform[] baskets = new Transform[0];    // [row * 2 + gap]: the wire basket that brings its wet plates
         [SerializeField] Transform[] ropes = new Transform[0];      // its rope (pulley to ring, PlateRacks stretches it)
         [SerializeField] Transform[] hooks = new Transform[0];      // row 1's baskets' hooks (null below)
+        [SerializeField] Transform[] sheaves = new Transform[0];    // 12-20: its pulley's wheel, turned by the rope's run
         [SerializeField] float push = 4f, lift = 1f;
 
         readonly Collider[] near = new Collider[32];
@@ -425,7 +428,7 @@ namespace ChessFight.PawnRush
 
         public void Configure(Collider[] handfulColliders, Transform[] handfulPictures, Renderer[] plateRenderers, Transform[] fallPictures,
                               Renderer[] fallRenderers, Renderer[] shardRenderers, Transform[] plateBaskets, Transform[] basketRopes,
-                              Transform[] basketHooks, Material dryPlates, Material wetPlates)
+                              Transform[] basketHooks, Material dryPlates, Material wetPlates, Transform[] pulleySheaves = null)
         {
             shards = shardRenderers;
             handfuls = handfulColliders;
@@ -436,6 +439,7 @@ namespace ChessFight.PawnRush
             baskets = plateBaskets;
             ropes = basketRopes;
             hooks = basketHooks;
+            sheaves = pulleySheaves ?? new Transform[0];
             dry = dryPlates;
             wet = wetPlates;
         }
@@ -563,7 +567,10 @@ namespace ChessFight.PawnRush
                     baskets[k].localRotation = turn;
                 }
                 if (k < hooks.Length && hooks[k] != null) hooks[k].localRotation = Quaternion.AngleAxis(95f * fold, Vector3.right);
-                if (k < ropes.Length && ropes[k] != null) Rope(ropes[k], foot, at + turn * RingLocal);
+                float run = k < ropes.Length && ropes[k] != null ? Rope(ropes[k], foot, at + turn * RingLocal) : 0f;
+                // 12-20: the wheel turns as the rope runs off it (gap 1's rope on its east rim, gap 2's on its west)
+                if (k < sheaves.Length && sheaves[k] != null)
+                    sheaves[k].localRotation = Quaternion.Euler(0f, 0f, (k % 2 == 0 ? -1f : 1f) * run / T.SheaveR * Mathf.Rad2Deg);
                 Held(k, s, v, foot, at, turn);
                 if (k < falls.Length && falls[k] != null) Fallen(k, v, falls[k].localPosition);
             }
@@ -667,7 +674,7 @@ namespace ChessFight.PawnRush
 
         // A rope from its pulley (over the place's hover line) to the basket's ring: the host turned along it, every child
         // (the grey line's holder, the hung model) stretched to its length (each is a metre down -y).
-        static void Rope(Transform rope, Vector3 foot, Vector3 ring)
+        static float Rope(Transform rope, Vector3 foot, Vector3 ring)
         {
             var pulley = new Vector3(foot.x, T.PulleyY, foot.z + T.HoverZ);
             Vector3 d = ring - pulley;
@@ -675,6 +682,7 @@ namespace ChessFight.PawnRush
             rope.localRotation = Quaternion.FromToRotation(Vector3.down, d);
             var stretch = new Vector3(1f, Mathf.Max(.05f, d.magnitude), 1f);
             for (int i = 0; i < rope.childCount; i++) rope.GetChild(i).localScale = stretch;
+            return d.magnitude;
         }
 
         // The plates in the gap or in the basket: gone from when the place opens till the basket comes down with the wet ones.
@@ -1095,9 +1103,14 @@ namespace ChessFight.PawnRush
 
         Rigidbody body;
         long thrownStroke = long.MinValue;
+        readonly HashSet<ICharacterDriver> holding = new HashSet<ICharacterDriver>(), held = new HashSet<ICharacterDriver>();
 
         public int Riders { get; private set; }
         public int Thrown { get; private set; }
+        // R1097 12-20 (its sounds): on this PC (the judging one) - someone took hold of the ring (B21), someone was thrown
+        // off it at the top (B19).
+        public event Action<Component> Gripped, Threw;
+        public Transform Ring => ring;
         public Rigidbody Body => body != null ? body : GetComponent<Rigidbody>();
 
         public void Configure(Transform ringOnTheEnd, Renderer[] pumpHands, Material restMaterial, Material warnMaterial)
@@ -1129,16 +1142,22 @@ namespace ChessFight.PawnRush
             bool top = T.PumpAtTop(now);
             long stroke = T.PumpStroke(now);
             Vector3 hit = StartRotation * new Vector3(0f, T.ThrowUp, T.ThrowNorth);
+            held.Clear();
             foreach (var driver in YardKit.CharactersNear(ring.position, T.RingW))
             {
                 if (YardKit.GripOn(driver, body) == null) continue;
                 Riders++;
+                held.Add(driver);
+                if (!holding.Contains(driver) && driver is Component taker) Gripped?.Invoke(taker);
                 if (!top || stroke == thrownStroke) continue;
                 var hits = (driver as Component)?.GetComponentInParent<IHitReceiver>();
                 if (hits == null) continue;
                 hits.ApplyHit(hit, 0f, 0f, true);
                 Thrown++;
+                if (driver is Component thrown) Threw?.Invoke(thrown);
             }
+            holding.Clear();
+            holding.UnionWith(held);
             if (top) thrownStroke = stroke;
         }
 
@@ -1196,6 +1215,9 @@ namespace ChessFight.PawnRush
         public int Wedged { get; private set; }     // pawns caught on the blade, all told
         public int ShakenOff { get; private set; }  // of them, shaken off at the pause's top
         public bool Holding => pins.Count > 0;
+        // R1097 12-20 (its sounds): on this PC (the judging one) - whom a stroke grazed (0) or wedged (1), and who was
+        // shaken off at the pause's top (2), and where.
+        public event Action<Component, Vector3, int> Struck;
 
         public void Configure(int i, Renderer[] armPictures, Material restMaterial, Material warnMaterial)
         {
@@ -1257,6 +1279,7 @@ namespace ChessFight.PawnRush
                 if (driver != null && OnTheEdge(driver, x) && Wedge(driver, now)) continue;
                 actor.AddObstacleHit(hit, knockdown);
                 Hits++;
+                if (actor.gameObject != null) Struck?.Invoke(actor.gameObject.transform, actor.Position, 0);
             }
         }
 
@@ -1287,6 +1310,7 @@ namespace ChessFight.PawnRush
             float ride = Mathf.Max(0f, T.ChopBusy + .3f * T.ChopPause - u);
             hits.ApplyHit(Vector3.zero, ride + knockdown, 0f, true);
             Wedged++;
+            Struck?.Invoke(owner, body.position, 1);
             return true;
         }
 
@@ -1299,7 +1323,13 @@ namespace ChessFight.PawnRush
                 var hipsOwner = pin.driver as Component;
                 if (pin.body == null || pin.joint == null || hipsOwner == null || !hipsOwner.gameObject.activeInHierarchy
                     || (pin.body.position - transform.TransformPoint(pin.local)).sqrMagnitude > 4f) { Drop(pin, false); continue; }
-                if (state == 0 && h >= T.ChopHighH - .05f) { Drop(pin, true); ShakenOff++; }
+                if (state == 0 && h >= T.ChopHighH - .05f)
+                {
+                    Vector3 at = pin.body.position;
+                    Drop(pin, true);
+                    ShakenOff++;
+                    Struck?.Invoke(hipsOwner, at, 2);
+                }
             }
         }
 
@@ -1434,6 +1464,8 @@ namespace ChessFight.PawnRush
 
         public int Index => index;
         public int Tossed { get; private set; }
+        // R1097 12-20 (its sounds): on this PC (the judging one) - whom the flick tossed, and where.
+        public event Action<Component, Vector3> Flung;
 
         public void Configure(int i, Renderer[] rimPictures, Material restMaterial, Material warnMaterial)
         {
@@ -1486,6 +1518,7 @@ namespace ChessFight.PawnRush
                 if (off.magnitude > T.PanD * .5f + .2f || !tossed.Add(actor)) continue;
                 actor.AddObstacleHit(off * outwards + Vector3.up * up, knockdown);
                 Tossed++;
+                if (actor.gameObject != null) Flung?.Invoke(actor.gameObject.transform, actor.Position);
             }
         }
 

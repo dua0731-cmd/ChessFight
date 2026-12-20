@@ -257,6 +257,46 @@ def crop(src, box, out, pad=8):
 
 # ------------------------------------------------------------------ UVs
 
+# CT_Stone's drawn stones (pixels of the 1024 tile, top-left origin; the tile 3 m) - ct_z2_common's table
+STONE_SLOT = "CT | stone"
+_STONE_PX = [(30, 12, 355, 246), (372, 12, 697, 246), (712, 12, 1016, 246), (166, 268, 508, 503), (522, 268, 835, 503),
+             (24, 522, 355, 758), (368, 522, 690, 758), (702, 522, 1016, 758), (154, 778, 480, 1013),
+             (494, 778, 828, 1013)]
+STONE_RECTS = [(x0 / 1024 * 3.0, (1 - y1 / 1024) * 3.0, x1 / 1024 * 3.0, (1 - y0 / 1024) * 3.0) for x0, y0, x1, y1 in _STONE_PX]
+
+
+def stone_part_uvs(part, uv, mw, n3, rnd):
+    """(12-20, the user: "여기 뭔가 텍스쳐만 붙여 놓은 것 같아") A stone part onto ONE drawn stone of CT_Stone, as the
+    Z1 / Z2 stones are - not metre UVs, whose drawn joints and rims fell across the modelled stones. A block (a box up to
+    1.3 m) takes the whole drawn stone, its rims on its own edges; a bigger or a shaped part (a slab, a scrolled corbel,
+    a roll) only the drawn stone's middle, plain grain without a joint. Side faces keep v up (courses level)."""
+    pts = [mw @ v.co for f in part for v in f.verts]
+    lo = Vector([min(p[i] for p in pts) for i in range(3)])
+    hi = Vector([max(p[i] for p in pts) for i in range(3)])
+    ext = hi - lo
+    area = sum(f.calc_area() for f in part) or 1.0
+    square = sum(f.calc_area() for f in part if max(abs(c) for c in (n3 @ f.normal).normalized()) > .97)
+    block = max(ext) <= 1.3 and square / area > .8
+    fill = .94 if block else .5
+    r = STONE_RECTS[rnd.randrange(len(STONE_RECTS))]
+    flip = rnd.random() < .5
+    for f in part:
+        n = (n3 @ f.normal).normalized()
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        if ax == 2:
+            a, b = (0, 1) if ext[0] >= ext[1] else (1, 0)
+        else:
+            a, b = 1 - ax, 2
+        for l in f.loops:
+            p = mw @ l.vert.co
+            s = (p[a] - lo[a]) / max(ext[a], 1e-6)
+            tt = (p[b] - lo[b]) / max(ext[b], 1e-6)
+            if flip:
+                s = 1 - s
+            s, tt = .5 + (s - .5) * fill, .5 + (tt - .5) * fill
+            l[uv].uv = (r[0] + s * (r[2] - r[0]), r[1] + tt * (r[3] - r[1]))
+
+
 def uvs(ob, salt=0, spread=3.7):
     """Metre UVs: vertical faces u along the face, v up (courses stay level); flat faces x, y. Each connected part gets
     its own offset so repeated blocks do not show the same grain."""
@@ -283,6 +323,10 @@ def uvs(ob, salt=0, spread=3.7):
         c = sum((mw @ f.calc_center_median() for f in part), Vector()) / len(part)
         r = random.Random(hash((round(c.x, 1), round(c.y, 1), round(c.z, 1), salt)))
         ou, ov = r.random() * spread, r.random() * spread
+        mats = [m_.name if m_ else "" for m_ in me.materials]
+        if all(f.material_index < len(mats) and mats[f.material_index] == STONE_SLOT for f in part):
+            stone_part_uvs(part, uv, mw, mw.to_3x3(), r)
+            continue
         for f in part:
             n = (mw.to_3x3() @ f.normal).normalized()
             if abs(n.z) > .72:
@@ -637,6 +681,9 @@ def auto_uvs(ob, salt=0):
         flat = len(part) <= 64 and all(abs((n3 @ f.normal).normalized().dot(ax)) < .05 or
                                        abs(abs((n3 @ f.normal).normalized().dot(ax)) - 1) < .05 for f in part[:1])
         flat = len(part) < 90
+        if all(f.material_index < len(mats) and mats[f.material_index] == STONE_SLOT for f in part):
+            stone_part_uvs(part, uv, mw, n3, rnd)
+            continue
         for f in part:
             name = mats[f.material_index] if f.material_index < len(mats) else ""
             n = (n3 @ f.normal).normalized()

@@ -67,13 +67,19 @@ def group(model, names):
 
 
 def main():
+    # -- model ...: export only those (12-20: the stair's slab stones; the other FBX stay as they were)
+    only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     done = []
     for model, names in STILL.items():
+        if only and model not in only:
+            continue
         col = group(model, names)
         done += k.export(col.name, model, ZONE)
         bpy.data.collections.remove(col)
     for model, (names, frame) in MOVING.items():
+        if only and model not in only:
+            continue
         col = group(model, names)
         done += k.export(col.name, model, ZONE, pivot=bpy.data.objects[frame])
         bpy.data.collections.remove(col)

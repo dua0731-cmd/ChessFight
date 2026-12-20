@@ -53,7 +53,7 @@ namespace ChessFight.PawnRush
             {
                 "CT gate tower west wall", "CT gate tower east wall", "CT gate tower south wall",
                 "CT gate tower south wall (over the porch)", "CT gate tower north wall (over the arch)",
-                "CT gate tower roof (west)", "CT gate tower roof (east)",
+                "CT gate tower roof*", "CT gate tower parapet*", "CT gate tower cap*", "CT gate tower finial",
             } },
             new Hang { zone = Z3, model = "z3_bridge", covers = new[]
             {

@@ -13,7 +13,7 @@ namespace ChessFight.PawnRush
     // same; one's twine has burnt through in the middle. Once someone stands on that one's middle 4 m (all but 0.5 m at each end: the walk along it has
     // to cross it; a hop onto its end tells nothing), 0.05 s later (at once) it swings round its spit (0.4 s) - its collider is gone
     // for 1 s and whoever was on it is thrown off to the left (south, R1097 12-17) onto the cooks' floor (caught on the way by a
-    // KillVolume with a 5 s delay, the same as the smoke under the fire, for whoever still drops in there: back on the mantel
+    // KillVolume with a 2 s delay (12-20, was 5 s), the same as the smoke under the fire, for whoever still drops in there: back on the mantel
     // piece he stood on). From then on it hangs pale side up for the round, and stays loose (whoever gets on it later turns
     // it a whole turn round, back to pale side up); the good one, once crossed (its west end stood on), is basted and shines. Which is which comes from the section's seed (OnSection): the same for the
     // whole round on every PC. The C# draw (SeededRandom) is not the layout script's Python one: the design's example
@@ -41,6 +41,8 @@ namespace ChessFight.PawnRush
         public int Thrown { get; private set; }
         public int Turns(int gap, int lane) { Ready(); return turns[gap * 2 + lane]; }
         public event Action<Vector3> Dropped;
+        // R1097 12-20 (sound ⑤): each character thrown off, as it is thrown (on the PC that judges it).
+        public event Action<Component, Vector3> Flung;
 
         public int LooseLane(int gap) { Ready(); return loose[gap]; }
         public bool Swung(int gap, int lane) { Ready(); return swung[gap * 2 + lane]; }
@@ -154,6 +156,7 @@ namespace ChessFight.PawnRush
                 foreach (var one in riders)
                 {
                     Dropped?.Invoke(one.LaunchFrom);
+                    if (one is Component c) Flung?.Invoke(c, one.LaunchFrom);
                     var hits = (one as Component)?.GetComponentInParent<IHitReceiver>();
                     if (hits == null) continue;
                     hits.ApplyHit(push, T.RoastThrowDown, 0f, true);

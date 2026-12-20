@@ -1367,8 +1367,8 @@ def inner_face(name, length, storeys, *, z0=DEEP, top=WALL_TOP, holes=(), window
     for za, zb, kind, bays in storeys:
         local = list(hs)
         if kind == "parapet":
-            ashlar(m, rng, 0.0, length, za, zb - .3, .45, .8, 1.5, front=0.0, holes=local, proud=.005, bev=.04,
-                   seg=1, joint=.015)
+            ashlar(m, rng, 0.0, length, za, zb - .3, .45, .8, 1.5, front=0.0, holes=local, proud=.02, bev=.07,
+                   seg=1, joint=.03)
             course_row(m, rng, -.02, length + .02, zb - .3, zb, -.04, 1.2, 2.0, depth=THICK + .08, bev=.06, holes=hs,
                        back=False)
             continue
@@ -1435,8 +1435,8 @@ def inner_face(name, length, storeys, *, z0=DEEP, top=WALL_TOP, holes=(), window
                 local.append(rect_hole(-1, length + 1, ztop, zb - .08))
             if kind == "niches":
                 pass
-        ashlar(m, rng, 0.0, length, za, zb, course, 1.3, 2.2, front=0.0, holes=local, proud=.005, bev=.04, seg=1,
-               joint=.015)
+        ashlar(m, rng, 0.0, length, za, zb, course, 1.3, 2.2, front=0.0, holes=local, proud=.02, bev=.07, seg=1,
+               joint=.03)
     if niches:
         core_cut(m, 0.0, length, z0, top, y=.12, holes=hs + niches, uv_scale=INNER_CORE_UV)
     else:

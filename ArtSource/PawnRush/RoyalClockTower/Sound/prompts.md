@@ -134,3 +134,25 @@ crossfade), the going train 3D at the escapement (4, 9.7, PivotZ), 2 - 12 m.
 | yard_tone | `CtYardTone` | 3 | 15 | 0.333 | D6 the clock yard (south of the tower) | A sunny castle courtyard on a festival day at noon: birdsong, distant festival drums, a far brass fanfare and church bells, light breeze over stone walls, no voices, no crowd, seamless loop, no music melody up close |
 | dial_wind | `CtDialWind` | 4 | 12 | 0.314 | D7 out on the north dial (over 12.8) | Strong wind high on the outside of a clock tower over a deep valley, gusts brushing a huge metal clock face, a hollow empty echo far below, seamless loop, no music, no voice |
 | bridge_tone | `CtBridgeTone` | 1 | 15 | 0.249 | D8 the porch, gate tower and bridge | Wind on a high stone bridge between palace towers, a hollow echo under a stone gate arch, distant festival drums and bells far away, no voices, seamless loop, no music, no voice |
+
+## C-1 놋쇠 받침 · 드럼 등 발소리, 다리 머리 처마 (12-20, 사용자: "같이 만들기" · "붙이기")
+
+쇠 받침의 놋쇠 뚜껑(`CT bearing block 1` · `2`, 목록의 "새 `MetalFloor`")과, 사용자가 목록 정할 것 2에서 고른 대로 감는 드럼 등(`CT winding drum 1 - 3 body`)이 제 테이크로 걷는다. 공용 코드는 안 바꿈: 왕궁 주방이 12-20에 더한 `CourseSurfaceSound.step`(주방 통 발소리와 같은 길) — `RoyalClockTowerSound.MarkMachineRoom`이 이미 있던 착지(`CtBrassLand0 - 2` · `CtDrumLand0 - 2`) 옆에 `step`(테이크 6, 크기 0.5)을 붙인다. 흐름은 위와 같고, 프롬프트마다 4테이크 · 4초 · prompt influence 0.5(주방 통 발소리 설정), 세션 id는 `sessionsC.txt`. `bake.py <이 폴더> <프로젝트 루트> steps`는 발소리만 자른다(다른 소리는 그대로): 주방의 걸음 자르기로 가장 또렷한 6개(0.1초 넘는 것만 — 그 하한 없이 돌렸더니 0.04 · 0.07초 조각이 끼었음), 각각 −20 dB(50 ms)로 맞춤. 숫자로 골랐고 아무도 안 들음.
+
+| 종류 | 파일 | 자른 테이크 | 길이 | 크기 | 어디 | 프롬프트 |
+|---|---|---|---|---|---|---|
+| brass_walk | `CtBrassStep0 - 5` | 2 · 4 · 4 · 3 · 2 · 1 (걸음 44개 중) | 0.22 | 0.5 (코드) | 쇠 받침 놋쇠 뚜껑 위 걷기 · 달리기 | Footsteps of a small light wooden figure walking on a thick polished brass plate set on a stone block: about eight separate steps, each a light bright metallic tap with a short clean ring, a faint dull stone thud under it, close-mic, dry, no music, no voice |
+| drum_walk | `CtDrumStep0 - 5` | 2 · 3 · 2 · 2 · 3 · 1 (걸음 40개 중) | 0.22 | 0.5 (코드) | 감는 드럼 등 위 걷기 · 달리기(`WoodFloor`보다 앞섬) | Footsteps of a small light wooden figure walking on the curved back of a huge hollow dry oak drum bound with iron hoops: about eight separate steps, each a boomy hollow wooden knock that resonates inside the empty drum, now and then a faint iron hoop ring, close-mic, dry, no music, no voice |
+
+목록 C5는 다리 머리 처마(`CT porch eave (west)` · `(east)`)도 적었는데, 목록과 코드를 맞춰 보니 표시가 없었다 — 이제 종 지붕처럼 착지가 슬레이트 미끄러짐(`CtRoofSlide0`, 새 테이크 없음).
+
+## E 지붕 위 까마귀 (12-20, 사용자: "옥상에 비둘기 같은 연출 메모 적어 둔거 있어 시작해")
+
+`PLAN.md` 17절 1안. 흐름은 위와 같고 세션 id는 `sessionsE.txt`. 울음은 네 테이크를 모두 쓴다(`SAME`으로 점수 순서 1 ~ 4등). D5는 같은 길이 · 설정으로 새 없는 테이크를 다시 받아 숫자로 골랐다(옛 테이크는 `raw/old/`). 아무도 안 들음.
+
+| 종류 | 파일 | 고른 테이크 | 길이 | 크기 | 어디 | 프롬프트 |
+|---|---|---|---|---|---|---|
+| crow_caw | `CtCrowCaw0 - 3` | 3 · 2 · 4 · 1 | 1.8 ~ 2.8 | 0.677 · 0.608 · 0.584 · 0.613 | 우는 까마귀 자리, 3D 6 ~ 75 m | A single large black crow perched on a high stone tower roof gives three or four loud harsh caws, open sky, a little natural outdoor reverb, no other birds, no music, no voice |
+| crow_takeoff | `CtCrowTakeOff` | 4 | 2.42 | 1.0 | 첫 까마귀 자리, 5 ~ 60 m | A small flock of six crows suddenly taking off together from a stone rooftop: a burst of heavy wing flaps, feathers rustling, the flapping fading quickly into the distance, one or two short caws as they leave, open air, no music, no voice |
+| crow_land | `CtCrowLand` | 2 | 0.83 | 0.524 | 앉는 자리, 3 ~ 35 m | One crow landing on a stone ledge: three soft wing flaps slowing down, then the wings folding with a short dry feather snap and a light claw scratch on stone, close, dry, no caw, no music, no voice |
+| belfry_wind | `CtBelfryWind` | 2 (새 테이크) | 12 | 0.314 | D5 (다시) | An open bell cote on top of a tower at noon: steady wind under open sky, small bronze bells faintly humming in the wind, no birds at all, no crows, no wing flaps, seamless loop, no music, no voice |

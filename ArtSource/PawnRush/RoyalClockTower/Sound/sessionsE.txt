@@ -1,0 +1,4 @@
+crow_caw (12-20, 지붕 위 까마귀 울음): yqC2o5HTZJV4Xd6003hY fqX6N2xifIDUKwVGOX7p jVRsbK9KpVaYQ4KvlvvV iRZWNIq0InY15FR727Vo
+crow_takeoff (12-20, 무리 날아오름): i2DDrr473w5FrXIQ2K9i RYz7utWku8j7gZB3fy2I d39kzSVyZj6RERkGeYHH C5TrvkQKfK5jeEOhcJ5P
+crow_land (12-20, 앉음): 8KfMC28ABbcuJEQclNo6 BgeOOr5prugUEvTiW4Gc h5KmBRrZFwh7TK0DqnbJ GHvLPYKXnD1xMgV6jhnA
+belfry_wind (12-20, 까마귀 없는 다시 테이크): Coq5b1Fiwbv31fhuzo3v OjlK5h1r8Wxemrm4WphM LL0PqJIo6U8ctmG8je8b 0kouotoZfjHXqmrR3bBX

@@ -3012,62 +3012,62 @@
  },
  "belfry_wind": {
   "file": "CtBelfryWind",
-  "picked": "belfry_wind_1",
+  "picked": "belfry_wind_2",
   "by": "numbers",
   "loop": true,
   "length": 12.0,
-  "loudness": -29.4,
+  "loudness": -20.0,
   "heard": -32,
-  "vol": 0.927,
+  "vol": 0.314,
   "lead": 0.0,
   "takes": [
    {
-    "peak": -14.306,
-    "rms": -42.707,
+    "peak": -17.006,
+    "rms": -40.31,
     "length": 12.0,
-    "rings": 0,
-    "spread": 3.936,
-    "seam": 0.207,
-    "jump": 0.001,
-    "centroid": 4332.026,
+    "rings": 3,
+    "spread": 4.948,
+    "seam": 0.62,
+    "jump": 0.004,
+    "centroid": 2041.443,
     "take": 1,
-    "score": 8.107
+    "score": 28.543
    },
    {
-    "peak": -13.225,
-    "rms": -42.925,
+    "peak": -27.38,
+    "rms": -43.017,
+    "length": 12.0,
+    "rings": 0,
+    "spread": 2.335,
+    "seam": 0.969,
+    "jump": 0.005,
+    "centroid": 1750.458,
+    "take": 2,
+    "score": 6.03
+   },
+   {
+    "peak": -26.218,
+    "rms": -42.231,
+    "length": 12.0,
+    "rings": 2,
+    "spread": 1.452,
+    "seam": 1.957,
+    "jump": 0.012,
+    "centroid": 2136.488,
+    "take": 3,
+    "score": 16.837
+   },
+   {
+    "peak": -29.493,
+    "rms": -43.766,
     "length": 12.0,
     "rings": 1,
-    "spread": 3.853,
-    "seam": 0.331,
-    "jump": 0.002,
-    "centroid": 4050.689,
-    "take": 2,
-    "score": 13.97
-   },
-   {
-    "peak": -29.399,
-    "rms": -47.441,
-    "length": 12.0,
-    "rings": 8,
-    "spread": 1.14,
-    "seam": 0.236,
+    "spread": 1.354,
+    "seam": 0.375,
     "jump": 0.014,
-    "centroid": 3423.71,
-    "take": 3,
-    "score": 51.538
-   },
-   {
-    "peak": -12.243,
-    "rms": -41.89,
-    "length": 12.0,
-    "rings": 0,
-    "spread": 4.509,
-    "seam": 0.644,
-    "jump": 0.001,
-    "centroid": 4085.477,
+    "centroid": 1825.565,
     "take": 4,
-    "score": 9.364
+    "score": 10.043
    }
   ]
  },
@@ -3253,5 +3253,435 @@
     "score": 6.389
    }
   ]
+ },
+ "crow_caw": {
+  "file": "CtCrowCaw0",
+  "picked": "crow_caw_3",
+  "by": "numbers",
+  "loop": false,
+  "length": 1.83,
+  "loudness": -14.7,
+  "heard": -20,
+  "vol": 0.677,
+  "lead": 0.38,
+  "takes": [
+   {
+    "peak": -19.871,
+    "rms": -37.361,
+    "length": 3.0,
+    "rings": 4,
+    "onset": 0.172,
+    "hit": 1.632,
+    "tail": 1.117,
+    "take": 1,
+    "score": 84.115
+   },
+   {
+    "peak": -12.47,
+    "rms": -31.189,
+    "length": 3.0,
+    "rings": 5,
+    "onset": 0.143,
+    "hit": 1.201,
+    "tail": 1.168,
+    "take": 2,
+    "score": 72.882
+   },
+   {
+    "peak": -7.14,
+    "rms": -26.215,
+    "length": 3.0,
+    "rings": 5,
+    "onset": 0.212,
+    "hit": 0.589,
+    "tail": 1.59,
+    "take": 3,
+    "score": 52.025
+   },
+   {
+    "peak": -13.195,
+    "rms": -30.665,
+    "length": 3.0,
+    "rings": 6,
+    "onset": 0.099,
+    "hit": 0.775,
+    "tail": 1.824,
+    "take": 4,
+    "score": 75.352
+   }
+  ]
+ },
+ "crow_caw1": {
+  "file": "CtCrowCaw1",
+  "picked": "crow_caw_2",
+  "by": "numbers",
+  "loop": false,
+  "length": 2.512,
+  "loudness": -13.7,
+  "heard": -20,
+  "vol": 0.608,
+  "lead": 1.062,
+  "takes": [
+   {
+    "peak": -19.871,
+    "rms": -37.361,
+    "length": 3.0,
+    "rings": 4,
+    "onset": 0.172,
+    "hit": 1.632,
+    "tail": 1.117,
+    "take": 1,
+    "score": 84.115
+   },
+   {
+    "peak": -12.47,
+    "rms": -31.189,
+    "length": 3.0,
+    "rings": 5,
+    "onset": 0.143,
+    "hit": 1.201,
+    "tail": 1.168,
+    "take": 2,
+    "score": 72.882
+   },
+   {
+    "peak": -7.14,
+    "rms": -26.215,
+    "length": 3.0,
+    "rings": 5,
+    "onset": 0.212,
+    "hit": 0.589,
+    "tail": 1.59,
+    "take": 3,
+    "score": 52.025
+   },
+   {
+    "peak": -13.195,
+    "rms": -30.665,
+    "length": 3.0,
+    "rings": 6,
+    "onset": 0.099,
+    "hit": 0.775,
+    "tail": 1.824,
+    "take": 4,
+    "score": 75.352
+   }
+  ]
+ },
+ "crow_caw2": {
+  "file": "CtCrowCaw2",
+  "picked": "crow_caw_4",
+  "by": "numbers",
+  "loop": false,
+  "length": 2.13,
+  "loudness": -13.4,
+  "heard": -20,
+  "vol": 0.584,
+  "lead": 0.68,
+  "takes": [
+   {
+    "peak": -19.871,
+    "rms": -37.361,
+    "length": 3.0,
+    "rings": 4,
+    "onset": 0.172,
+    "hit": 1.632,
+    "tail": 1.117,
+    "take": 1,
+    "score": 84.115
+   },
+   {
+    "peak": -12.47,
+    "rms": -31.189,
+    "length": 3.0,
+    "rings": 5,
+    "onset": 0.143,
+    "hit": 1.201,
+    "tail": 1.168,
+    "take": 2,
+    "score": 72.882
+   },
+   {
+    "peak": -7.14,
+    "rms": -26.215,
+    "length": 3.0,
+    "rings": 5,
+    "onset": 0.212,
+    "hit": 0.589,
+    "tail": 1.59,
+    "take": 3,
+    "score": 52.025
+   },
+   {
+    "peak": -13.195,
+    "rms": -30.665,
+    "length": 3.0,
+    "rings": 6,
+    "onset": 0.099,
+    "hit": 0.775,
+    "tail": 1.824,
+    "take": 4,
+    "score": 75.352
+   }
+  ]
+ },
+ "crow_caw3": {
+  "file": "CtCrowCaw3",
+  "picked": "crow_caw_1",
+  "by": "numbers",
+  "loop": false,
+  "length": 2.775,
+  "loudness": -13.8,
+  "heard": -20,
+  "vol": 0.613,
+  "lead": 1.463,
+  "takes": [
+   {
+    "peak": -19.871,
+    "rms": -37.361,
+    "length": 3.0,
+    "rings": 4,
+    "onset": 0.172,
+    "hit": 1.632,
+    "tail": 1.117,
+    "take": 1,
+    "score": 84.115
+   },
+   {
+    "peak": -12.47,
+    "rms": -31.189,
+    "length": 3.0,
+    "rings": 5,
+    "onset": 0.143,
+    "hit": 1.201,
+    "tail": 1.168,
+    "take": 2,
+    "score": 72.882
+   },
+   {
+    "peak": -7.14,
+    "rms": -26.215,
+    "length": 3.0,
+    "rings": 5,
+    "onset": 0.212,
+    "hit": 0.589,
+    "tail": 1.59,
+    "take": 3,
+    "score": 52.025
+   },
+   {
+    "peak": -13.195,
+    "rms": -30.665,
+    "length": 3.0,
+    "rings": 6,
+    "onset": 0.099,
+    "hit": 0.775,
+    "tail": 1.824,
+    "take": 4,
+    "score": 75.352
+   }
+  ]
+ },
+ "crow_takeoff": {
+  "file": "CtCrowTakeOff",
+  "picked": "crow_takeoff_4",
+  "by": "numbers",
+  "loop": false,
+  "length": 2.424,
+  "loudness": -28.6,
+  "heard": -22,
+  "vol": 1.0,
+  "lead": 0.369,
+  "takes": [
+   {
+    "peak": -13.357,
+    "rms": -37.165,
+    "length": 3.0,
+    "rings": 3,
+    "onset": 0.205,
+    "hit": 1.06,
+    "tail": 1.517,
+    "share": 1.0,
+    "take": 1,
+    "score": 32.263
+   },
+   {
+    "peak": -18.155,
+    "rms": -44.657,
+    "length": 3.0,
+    "rings": 0,
+    "onset": 0.509,
+    "hit": 1.56,
+    "tail": 0.569,
+    "share": 0.998,
+    "take": 2,
+    "score": 22.357
+   },
+   {
+    "peak": -13.667,
+    "rms": -42.56,
+    "length": 3.0,
+    "rings": 0,
+    "onset": 0.518,
+    "hit": 0.945,
+    "tail": 1.241,
+    "share": 0.992,
+    "take": 3,
+    "score": 0.242
+   },
+   {
+    "peak": -6.993,
+    "rms": -40.256,
+    "length": 3.0,
+    "rings": 0,
+    "onset": 0.579,
+    "hit": 0.945,
+    "tail": 1.159,
+    "share": 0.995,
+    "take": 4,
+    "score": 0.097
+   }
+  ]
+ },
+ "crow_land": {
+  "file": "CtCrowLand",
+  "picked": "crow_land_2",
+  "by": "numbers",
+  "loop": false,
+  "length": 0.835,
+  "loudness": -18.4,
+  "heard": -26,
+  "vol": 0.524,
+  "lead": 0.07,
+  "takes": [
+   {
+    "peak": -24.271,
+    "rms": -40.952,
+    "length": 1.48,
+    "rings": 1,
+    "onset": 0.152,
+    "hit": 0.635,
+    "tail": 0.721,
+    "take": 1,
+    "score": 27.69
+   },
+   {
+    "peak": -14.629,
+    "rms": -37.733,
+    "length": 1.48,
+    "rings": 0,
+    "onset": 0.419,
+    "hit": 0.486,
+    "tail": 0.354,
+    "take": 2,
+    "score": 1.338
+   },
+   {
+    "peak": -24.598,
+    "rms": -43.416,
+    "length": 1.48,
+    "rings": 3,
+    "onset": 0.185,
+    "hit": 0.59,
+    "tail": 0.799,
+    "take": 3,
+    "score": 37.997
+   },
+   {
+    "peak": -23.618,
+    "rms": -41.56,
+    "length": 1.48,
+    "rings": 3,
+    "onset": 0.162,
+    "hit": 0.671,
+    "tail": 0.471,
+    "take": 4,
+    "score": 38.397
+   }
+  ]
+ },
+ "brass_walk": {
+  "file": "CtBrassStep0..",
+  "kept": [
+   [
+    "brass_walk_2",
+    2.541,
+    0.223,
+    -20.0
+   ],
+   [
+    "brass_walk_4",
+    2.856,
+    0.223,
+    -20.0
+   ],
+   [
+    "brass_walk_4",
+    3.409,
+    0.223,
+    -20.0
+   ],
+   [
+    "brass_walk_3",
+    2.292,
+    0.223,
+    -20.0
+   ],
+   [
+    "brass_walk_2",
+    0.67,
+    0.223,
+    -20.0
+   ],
+   [
+    "brass_walk_1",
+    3.22,
+    0.223,
+    -20.0
+   ]
+  ],
+  "by": "numbers"
+ },
+ "drum_walk": {
+  "file": "CtDrumStep0..",
+  "kept": [
+   [
+    "drum_walk_2",
+    1.943,
+    0.223,
+    -20.0
+   ],
+   [
+    "drum_walk_3",
+    1.434,
+    0.223,
+    -20.0
+   ],
+   [
+    "drum_walk_2",
+    1.299,
+    0.223,
+    -20.0
+   ],
+   [
+    "drum_walk_2",
+    2.606,
+    0.223,
+    -20.0
+   ],
+   [
+    "drum_walk_3",
+    2.86,
+    0.223,
+    -20.0
+   ],
+   [
+    "drum_walk_1",
+    3.414,
+    0.223,
+    -20.0
+   ]
+  ],
+  "by": "numbers"
  }
 }

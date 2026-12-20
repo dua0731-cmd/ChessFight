@@ -10,5 +10,5 @@ Work directly in `C:\Users\dua07\GitHub\ChessFighter` on `main` for this workspa
 Do not create or use an additional Git worktree unless the user explicitly requests it.
 Preserve existing local edits with a backup before changing branches.
 
-Reply to the user in Korean. Code comments and commit messages are in English.
+Work in Korean (user 2026-12-20): every reply, progress line, question, task-list step, final report, document text and brief for another session or AI is in Korean. Only code, code comments, commit messages and identifiers/file names are in English.
 Never mark something as verified unless the user saw it working in Unity or Steam.

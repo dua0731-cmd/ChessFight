@@ -19,8 +19,9 @@ namespace ChessFight.PawnRush
     {
         const string Folder = "RoyalClockTowerSfx/";
         static readonly string[] Tones = { "CtPitTone", "CtMachineTone", "CtLoftTone", "CtBelfryWind", "CtYardTone", "CtDialWind", "CtBridgeTone" };
-        // the AudioSource volumes bake.py gives (ArtSource/PawnRush/RoyalClockTower/Sound; heard at the list's RMS)
-        static readonly float[] ToneGain = { .249f, .249f, .276f, .927f, .333f, .314f, .249f };
+        // the AudioSource volumes bake.py gives (ArtSource/PawnRush/RoyalClockTower/Sound; heard at the list's RMS) (12-20: CtBelfryWind re-taken with no birds in it -
+        // the crows on the roofs call by the tower clock now, RoyalClockTowerCrows)
+        static readonly float[] ToneGain = { .249f, .249f, .276f, .314f, .333f, .314f, .249f };
         const float TrainGain = .212f;
         const float FadeIn = 2f, Cross = 1.2f, TrainNear = 2f, TrainFar = 12f;
         const int Pit = 0, Machine = 1, Loft = 2, Belfry = 3, Yard = 4, Dial = 5, Bridge = 6;

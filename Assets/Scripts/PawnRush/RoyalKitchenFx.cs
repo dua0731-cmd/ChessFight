@@ -46,6 +46,8 @@ namespace ChessFight.PawnRush
     public sealed class RoyalKitchenFx : MonoBehaviour
     {
         public static bool Enabled = true;
+        // R1097 12-20 (D3): a log popped in the hearth here (world) - RoyalKitchenAmbience gives it its crack.
+        public static event System.Action<Vector3> HearthPopped;
 
         const string FireShader = "RoyalKitchenFx/KitchenFire";   // Resources, so a build keeps it
         const string SoupShader = "RoyalKitchenFx/KitchenSoup", GlintShader = "RoyalKitchenFx/KitchenGlint", ShadeShader = "RoyalKitchenFx/KitchenShade";
@@ -297,12 +299,21 @@ namespace ChessFight.PawnRush
             for (float z = B.HobZ0 + 4f; z < B.WoodZ0; z += 8f)
                 FireBox("RK fx burner fire", new Vector3(45f, B.HobY + .02f, z), new Vector3(3.4f, 2.6f, 3.4f), burner);
             // ④ under each pan its own fire, so its warning can make that one leap
-            //   - a ring licking up round the pan (its middle left out: the pan is not on fire)
-            const float panBox = 5.2f;
+            //   - a ring licking up round the pan (its middle left out: the pan is not on fire). R1097 12-20 (the user: "불은
+            //     전이 더 나은 것 같아 전에서 후라이팬에서는 안 닿게 해", then "후라이팬 아래에서 불이 나와야지"): the same
+            //     volume, but laid along the pan's wall (KitchenFire.shader's _Wall) - out from under its foot (the model's
+            //     wall: 1.58 m out at 0.1 m up, 1.72 m at the 0.6 m rim), up and out beside the wall, never drawing in over
+            //     the rim into the pan; and a gap where the handle goes out west over it (its strap and rivets reach 1.9 m)
+            const float panBox = 6f, slot = .45f;
             for (int i = 0; i < 3; i++)
             {
                 panFire[i] = FireMaterial("RK pan " + (i + 1) + " fire (fx)", .55f, .9f, true);
-                if (panFire[i] != null) panFire[i].SetFloat("_Hole", T.PanD * .5f / (panBox * .5f));
+                if (panFire[i] != null)
+                {
+                    panFire[i].SetFloat("_Hole", .5f);
+                    panFire[i].SetVector("_Wall", new Vector4(1.55f, 1.9f, T.PanRim, .6f));
+                    panFire[i].SetFloat("_Slot", slot);
+                }
                 FireBox("RK fx pan " + (i + 1) + " fire", new Vector3(T.PanX, B.HobY + .02f, T.PanZ[i]), new Vector3(panBox, 8f, panBox), panFire[i]);
             }
         }
@@ -387,11 +398,24 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // The sinks' water: dark, deep, glossy, its ripples drifting (the grey box's flat blue slab).
+        // The sinks' water: dark, deep, glossy, its ripples drifting (the grey box's flat blue slab). R1097 12-20 (the user,
+        // with a picture of it - a navy satin with long pale streaks: "물 넣어주고"): KitchenWater.shader - dishwater you
+        // see the stone through, murkier where deeper, the kitchen's fires and windows glinting on its ripples, soap scum
+        // drifting on it; the old lit slab only if that shader is missing.
+        const string WaterShader = "RoyalKitchenFx/KitchenWater";
         Material water;
+        bool waterShaded;
 
         Material SinkWater(Vector2 tiles)
         {
+            var shader = Resources.Load<Shader>(WaterShader) ?? Shader.Find("ChessFight/VFX/Kitchen Water");
+            if (shader != null)
+            {
+                waterShaded = true;
+                var w = new Material(shader) { name = "RK sink water" };
+                w.SetTexture("_Noise", Tex.Noise3);
+                return w;
+            }
             var m = LitMaterials.NewLit(new Color(.1f, .17f, .18f), .86f);
             m.name = "RK sink water";
             m.SetTexture("_BumpMap", Tex.Ripples);
@@ -515,7 +539,7 @@ namespace ChessFight.PawnRush
             Step(dt, ObstacleClock.Now, false);
             for (int i = 0; i < beds.Count; i++)
                 beds[i].SetColor("_EmissionColor", BedGlow * (.75f + .45f * Mathf.PerlinNoise(Time.time * .9f, i * 7.3f)));
-            if (water != null) water.SetTextureOffset("_BumpMap", new Vector2(Time.time * .013f, Time.time * .021f));
+            if (water != null && !waterShaded) water.SetTextureOffset("_BumpMap", new Vector2(Time.time * .013f, Time.time * .021f));
             Glint();
             KnifeCues(ObstacleClock.Now);
             SoupNow(ObstacleClock.Now);
@@ -572,6 +596,7 @@ namespace ChessFight.PawnRush
             {
                 popAt = Time.time + Random.Range(.4f, 1.1f);
                 Vector3 p = OnBed(.8f);
+                HearthPopped?.Invoke(p);
                 for (int i = 0; i < 14; i++) Spark(p, Kd(Spread(2.2f, 3f, 7f)), Random.Range(.8f, 1.8f), Random.Range(.08f, .15f));
             }
             // (its smoke and the smoke layer over it are in the fire's own volume: KitchenFire.shader)

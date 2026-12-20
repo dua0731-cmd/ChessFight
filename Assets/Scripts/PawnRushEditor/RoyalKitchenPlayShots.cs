@@ -156,6 +156,12 @@ namespace ChessFight.PawnRush.Editor
             S("rk_fx_pan_warning_early", "k2", .1, V(29f, 12f, 70f), V(36f, 7.8f, 77f), 55f),
             S("rk_fx_pan_warning", "k2", .35, V(29f, 12f, 70f), V(36f, 7.8f, 77f), 55f),
             S("rk_fx_pan_toss", "k2", .75, V(29f, 12f, 70f), V(36f, 8.5f, 77f), 55f),
+            // 12-20 (the user: "후라이팬 불이 ai 느낌" / "물 넣어주고"): a pan resting, close; the sinks from beside the drums
+            S("rk_fx_pan_calm", "k2", 2.5, V(29f, 12f, 70f), V(36f, 7.8f, 77f), 55f),
+            S("rk_fx_pan_side", "k2", 4.4, V(32.5f, 9.4f, 73f), V(36f, 7.6f, 79f), 55f),
+            S("rk_fx_pan_above", "k2", 2.5, V(44f, 17f, 73f), V(36f, 7.4f, 83f), 55f),
+            S("rk_fx_pan_above_warning", "k2", .35, V(44f, 17f, 73f), V(36f, 7.4f, 83f), 55f),
+            S("rk_fx_sink_water", "k1", 3.0, V(-31.6f, 6.2f, 27f), V(-36f, 4.2f, 35f), 60f),
             S("rk_fx_pots_steam", "k2", 3.0, V(30f, 17f, 50f), V(44f, 13f, 66f), 60f),
             S("rk_fx_board_tip", "k2", 8.25, V(30f, 18f, 50f), V(43f, 11.5f, 60f), 55f),
             S("rk_fx_wet_plates", "k1", 2.75, V(-30f, 14f, 5f), V(-31.5f, 10f, 12f), 60f),

@@ -24,7 +24,7 @@ namespace ChessFight.PawnRush
             // The clockmakers' floor (out of the way, nothing leads on from it): a clockmaker shows whoever lands there out.
             b.Trigger<KillVolume>("CT the clockmakers' floor (1.5 s)", V(ShaftX1 + .3f, MachineY, Z0), V(X1, MachineY + .8f, Z1)).SetRespawnDelay(T.Respawn);
             ProgressRoute(b);
-            Signs(b);
+            // (12-20, the user: "시계탑 글 안내 지워") no written signs any more
         }
 
         // ------------------------------------------------------------------ checkpoints
@@ -168,27 +168,7 @@ namespace ChessFight.PawnRush
             };
         }
 
-        // ------------------------------------------------------------------ signs and arrows
-
-        // "N. 장소: 할 일" signs over head height, no collider; each turned to whoever comes to it (yaw 0: read coming from
-        // -z, 90: coming from -x, -90: coming from +x, 180: coming from +z).
-        static void Signs(CourseBuilder b)
-        {
-            var at = b.parent;
-            Look.Sign(at, "왕실 시계탑", V((DoorX0 + DoorX1) * .5f, DoorH + 1.6f, Z0 - Wall - .1f), 2.2f);
-            Look.Sign(at, "1. 진자 구덩이: 진자가 반대쪽으로 넘어간 '똑'에 둑길을 건넌다 · 맞으면 모래로", V(CausewayX + 3.5f, 3.4f, PitZ0 + .5f), .8f);
-            Look.Sign(at, "서쪽 둑길로 돌아온다 · 이번에는 '딱'에", V(-CausewayX - 3f, 3.4f, PitZ1 - .5f), .8f, 180f);
-            Look.Sign(at, "계단으로 기계실까지", V(-10f, 3.6f, Flight2Z1 + 1.2f), .9f, 180f);
-            Look.Sign(at, "2. 감는 드럼: 시계공이 감는 동안 윗면이 동쪽으로 흐른다 · 거슬러 달리거나 쉴 때 건넌다", V(-9.6f, DeckY + 3.4f, T.DrumZ0 + .5f), .75f);
-            Look.Sign(at, "기름칠 사다리: 견습생이 있는 사다리는 피할 것", V(StoreX1 + .3f, LoftY + 1.6f, 52.7f), .7f, -90f);
-            Look.Sign(at, "3. 큰 종 울림: 망치가 두 칸 오르면 다음 '똑'에 댕 — 서 있으면 떨어진다 · 들보 옆에 매달려 버틸 것",
-                      V(X0 + .3f, BeamY + 3.2f, 30f), .75f, 180f);
-            Look.Sign(at, "덧살 창: 열렸을 때 오른다 · 빨개지면 곧 닫힌다", V(LouvreX0 - 3.4f, BeamY + 2.3f, Z0 + .1f), .6f, 180f);
-            Look.Sign(at, "4. 정오 종 망치: 줄마다 하나는 걸쇠가 얕다 · 한가운데를 지나면 내려친다 · 엎어진 망치와 금빛 걸쇠를 볼 것",
-                      V(0f, TopY + 3.6f, WalkZ1 + .4f), .8f);
-            Look.Sign(at, "5. 쫓아오는 바늘: 바늘이 놓인 턱에 서지 말 것 · 바늘 뒤는 안전", V(0f, TopY + 3f, Z1 + .2f), .8f);
-            Look.Sign(at, "윗궁 다리 → 출구", V((BridgeX0 + BridgeX1) * .5f, BridgeY + 4.3f, GateZ1 - .4f), 1f);
-        }
+        // ------------------------------------------------------------------ arrows
 
         // Gold arrows along the way at its turns (the rampart's ">").
         static void TheWay(CourseBuilder b)

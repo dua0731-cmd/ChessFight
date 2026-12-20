@@ -24,8 +24,8 @@ namespace ChessFight.PawnRush
     //                        its shaft; the pawl dropping as the crank is let go; in the rest a tooth's jolt back on each
     //                        tick and the clock barrel letting the weight down. The machine room's oak (its stairs,
     //                        landings, platforms and the clockmakers' floor) steps in wood and lands with the portrait
-    //                        gallery's board knock; the drums' backs step in wood and land with a hollow drum boom; the
-    //                        brass caps of the bearing blocks land with a clank (Gameplay.CourseSurfaceSound).
+    //                        gallery's board knock; the drums' backs step and land with a hollow drum boom; the brass caps
+    //                        of the bearing blocks step with a bright tap and land with a clank (Gameplay.CourseSurfaceSound).
     //   ②→③ the oiler       his foot set on a ladder (A3), his rungs and his can while he is on one, a pawn he knocks
     //                        off (every PC), his can's drops reaching the floor (each PC its own drops). His ladders climb
     //                        with the portrait gallery's ladder loop.
@@ -93,6 +93,13 @@ namespace ChessFight.PawnRush
         // ② The floors' landings (CourseSurfaceSound plays them: Resources paths and AudioSource volumes from bake.py).
         const string WoodLand = "PortraitGallerySfx/PgWoodLand", DrumLand = Folder + "CtDrumLand", BrassLand = Folder + "CtBrassLand";
         const float WoodLandGain = 1f, DrumLandGain = .58f, BrassLandGain = 1f;   // the drum: its three takes .69 · .53 · .52
+        // C-1 (12-20, the list's "새 MetalFloor" and its question 2, the user: "같이 만들기"): the bearing blocks' brass caps
+        //    and the drums' hollow backs step with their own takes (Gameplay.CourseSurfaceSound.step - the royal kitchen's
+        //    barrel steps' way, no shared code changed): six steps each, cut from the walking takes at one -20 dB (50 ms) by
+        //    bake.py `steps`; x0.5 sets them about the dry steps' -26 dB, walking or running.
+        const string BrassStep = Folder + "CtBrassStep", DrumStep = Folder + "CtDrumStep";
+        const int FloorSteps = 6;
+        const float FloorStepGain = .5f;
         static readonly string[] OakFloors =
         {
             "CT stair flight 1", "CT stair flight 2", "CT stair flight 3", "CT stair landing A", "CT machine room landing",
@@ -205,7 +212,7 @@ namespace ChessFight.PawnRush
                     for (int side = 0; side < 2; side++)
                         if (t.name == "CT chime lever " + (row + 1) + (side == 0 ? " west" : " east")) { leverPivots[row * 2 + side] = t; pivots++; }
             var climbClip = Clip("CtOilerClimb");
-            if (climbClip != null)
+            if (climbClip != null && oiler != null)
             {
                 var go = new GameObject("Clock tower sound: the oiler on his ladder");
                 go.transform.SetParent(transform, false);
@@ -249,13 +256,15 @@ namespace ChessFight.PawnRush
                     Climb(c, LadderClimb, LadderClimbGain);
                     ladders++;
                 }
-                else if (n.StartsWith("CT bell roof (", System.StringComparison.Ordinal))
+                // (12-20, the list's C5 checked against the code, the user: "붙이기") the bridge porch's eaves are steep
+                // slates too
+                else if (n.StartsWith("CT bell roof (", System.StringComparison.Ordinal) || n.StartsWith("CT porch eave (", System.StringComparison.Ordinal))
                 {
                     Land(c, RoofSlide, RoofSlideGain, 1);
                     roofs++;
                 }
             }
-            if (Application.isPlaying) Debug.Log($"[왕실 시계탑 소리] 종루 바닥: 참나무 {oak} · 종틀 들보 {beams} · 사다리 {ladders} · 종 지붕 {roofs}");
+            if (Application.isPlaying) Debug.Log($"[왕실 시계탑 소리] 종루 바닥: 참나무 {oak} · 종틀 들보 {beams} · 사다리 {ladders} · 종 지붕 · 다리 머리 처마 {roofs}");
         }
 
         // ④ The top (C-1, C2, C7): its walks, row beams, the louvres' bracket and the ten levers step in oak and land with
@@ -301,8 +310,8 @@ namespace ChessFight.PawnRush
 
         // ② The machine room's floors (C-1, C3, C4): the oak stairs, landings, platforms and the clockmakers' floor step
         //    in wood (WoodFloor) and land with a board knock - the portrait gallery's takes, one take for one thing; the
-        //    drums' backs step in wood and land with a hollow drum boom; the bearing blocks' brass caps land with a clank
-        //    (their steps stay the dry ones: a 1.2 m cap is landed on and left). Every PC marks its own copy.
+        //    drums' backs step and land with a hollow drum boom; the bearing blocks' brass caps step with a bright tap and
+        //    land with a clank (12-20: steps from the floors' own takes, CourseSurfaceSound.step). Every PC marks its own copy.
         void MarkMachineRoom()
         {
             int oak = 0, drums = 0, caps = 0;
@@ -319,11 +328,13 @@ namespace ChessFight.PawnRush
                 {
                     Wood(c);
                     Land(c, DrumLand, DrumLandGain);
+                    Steps(c, DrumStep);
                     drums++;
                 }
                 else if (n.StartsWith("CT bearing block ", System.StringComparison.Ordinal))
                 {
                     Land(c, BrassLand, BrassLandGain);
+                    Steps(c, BrassStep);
                     caps++;
                 }
             }
@@ -333,6 +344,15 @@ namespace ChessFight.PawnRush
         static void Wood(Collider c)
         {
             if (c.GetComponent<WoodFloor>() == null) c.gameObject.AddComponent<WoodFloor>();
+        }
+
+        static void Steps(Collider c, string clip)
+        {
+            var s = c.GetComponent<CourseSurfaceSound>();
+            if (s == null) s = c.gameObject.AddComponent<CourseSurfaceSound>();
+            s.step = clip;
+            s.stepTakes = FloorSteps;
+            s.stepGain = FloorStepGain;
         }
 
         static void Land(Collider c, string clip, float gain, int takes = 3)
@@ -447,6 +467,7 @@ namespace ChessFight.PawnRush
         //    foot as he starts up it (3.7) - a rung's creak, the can's slosh, its handle's rattle (A3).
         void Oiler(double from, double to)
         {
+            if (oiler == null) return;   // (12-20, the user: "기물 연출은 안할거야 있는 거 다 빼" -> "장애물째 빼기")
             float a = (float)T.Mod(from, T.OilerLoop), b = (float)T.Mod(to, T.OilerLoop);
             if (Crossed(a, b, 0f)) Play("CtOilerLadder", W(T.LadderFaceX, B.LoftY - .3f, T.LadderZ[0]), 2f, 16f);
             if (Crossed(a, b, T.OilerAcross)) Play("CtOilerLadder", W(T.LadderFaceX, B.DeckY + .3f, T.LadderZ[1]), 2f, 16f);

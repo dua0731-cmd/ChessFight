@@ -7,7 +7,7 @@
 # (RoyalKitchenSound.cs plays them) with a .meta beside each new clip (mono, PCM, preloaded, no import normalise). Every
 # take, trimmed the same way, goes to takes/ for listening. The list wants the warnings (A) picked by ear (section 6, 7).
 #   uv run --no-project --python <a uv Python 3.12> --with miniaudio --with numpy python -I bake.py <this folder> <project root>
-import os, sys, json, wave, hashlib, numpy as np, miniaudio
+import os, sys, io, time, json, wave, hashlib, numpy as np, miniaudio
 
 S, ROOT = sys.argv[1], sys.argv[2]
 sys.path.insert(0, os.path.join(ROOT, 'ArtSource/Loading/SwordPick/Sound'))
@@ -49,6 +49,68 @@ KINDS = {
     'brush_out':         ('RkBrushOut',        False, .5,  True,  False),
     'brush_hit':         ('RkBrushHit',        False, .35, False, True),
     'barrel_land':       ('RkBarrelLand',      False, .3,  False, True),
+    # ②→③ the pump handle (12-20, the user: "확인 다음 사운드"; design A5, B16 - B21)
+    'pump_low':          ('RkPumpLow',         False, .4,  False, True),
+    'pump_up':           ('RkPumpUp',          False, .5,  True,  True),
+    'pump_spout':        ('RkPumpSpout',       False, .5,  False, False),
+    'pump_top':          ('RkPumpTop',         False, .45, False, True),
+    'pump_throw':        ('RkPumpThrow',       False, .25, True,  False),
+    'pump_down':         ('RkPumpDown',        False, .5,  True,  True),
+    'ring_strap':        ('RkRingStrap',       False, .25, False, True),
+    # ③ the choppers (12-20; design A6, B22 - B27) and the worktable's chopping blocks (C2)
+    'knife_ring':        ('RkKnifeRing',       False, .6,  True,  True),
+    'chop':              ('RkChop',            False, .25, False, True),
+    'knife_lift':        ('RkKnifeLift',       False, .3,  True,  False),
+    'leek_sweep':        ('RkLeekSweep',       False, .5,  False, False),
+    'knife_graze':       ('RkKnifeGraze',      False, .35, False, True),
+    'knife_wedge':       ('RkKnifeWedge',      False, .4,  False, True),
+    'knife_shake':       ('RkKnifeShake',      False, .3,  True,  False),
+    'board_land':        ('RkBoardLand',       False, .25, False, True),
+    # ③→④ the carried boards (12-20; design A7, B28 - B34)
+    'board_grip':        ('RkBoardGrip',       False, .5,  False, True),
+    'board_lift':        ('RkBoardLift',       False, .8,  True,  False),
+    'board_carry':       ('RkBoardCarry',      False, 3.0, True,  False),
+    'board_rise':        ('RkBoardRise',       False, .7,  True,  False),
+    'board_tip':         ('RkBoardTip',        False, .8,  False, False),
+    'soup_splash':       ('RkSoupSplash',      False, .7,  False, False),
+    'pot_fall':          ('RkPotFall',         False, .6,  False, False),
+    # B44 - B46 (12-20): a pawn falling into the ash pit, onto the burners, into the smoke over the hearth / the box in front of a spit rack
+    'ash_fall':          ('RkAshPitFall',      False, .6,  False, False),
+    'burner_fall':       ('RkBurnerFall',      False, .5,  False, False),
+    'smoke_fall':        ('RkSmokeFall',       False, .6,  False, False),
+    'board_set_down':    ('RkBoardSetDown',    False, .35, False, True),
+    # ④ the pans (12-20; design A8, B35 - B39) and the range's iron plate (C1)
+    'pan_build':         ('RkPanBuild',        False, .3,  True,  False),
+    'pan_flick':         ('RkPanFlick',        False, .6,  False, False),
+    'pan_land':          ('RkPanLand',         False, .3,  False, True),
+    'pan_toss':          ('RkPanToss',         False, .4,  True,  False),
+    'pan_simmer':        ('RkPanSimmer',       True,  None, False, False),
+    'saucier_pan':       ('RkSaucierPan',      False, .5,  False, False),
+    'iron_land':         ('RkIronLand',        False, .3,  False, True),
+    # ⑤ the loose roasts (12-20; no warning - the list's B40 - B43) and the roasts' backs (C3)
+    'roast_swing':       ('RkRoastSwing',      False, .55, False, True),
+    'roast_throw':       ('RkRoastThrow',      False, .3,  True,  False),
+    'fire_flare':        ('RkFireFlare',       False, 1.2, True,  False),
+    'roast_baste':       ('RkRoastBaste',      False, .5,  False, False),
+    'roast_land':        ('RkRoastLand',       False, .3,  False, False),
+    # C (12-20): the copper pot stair's landing (its steps are cut out of copper_walk below) and the riser pipe's climbing loop
+    'copper_land':       ('RkCopperLand',      False, .4,  False, True),
+    'pipe_climb':        ('RkClimbPipe',       True,  None, False, False),
+    # D (12-20): the kitchen's bed of sound - loops, the hearth's pops, the two cooks' cycles and the serving lift
+    'kitchen_tone':      ('RkKitchenTone',     True,  None, False, False),
+    'hearth_roar':       ('RkHearthRoar',      True,  None, False, False),
+    'hearth_pop':        ('RkHearthPop',       False, .3,  False, False),
+    'fat_drip':          ('RkFatDrip',         True,  None, False, False),
+    'ash_loop':          ('RkAshPitLoop',      True,  None, False, False),
+    'stock_pot':         ('RkStockPot',        True,  None, False, False),
+    'sink_water':        ('RkSinkWater',       True,  None, False, False),
+    # 12-20 (the user: "설거지 하는 행동이랑 사운드가 안맞아"): his scrub and his rinse apart, each at its moment of the 4 s cycle
+    'washer_scrub':      ('RkWasherScrub',     False, 2.0, False, False),
+    'washer_rinse':      ('RkWasherRinse',     False, 1.2, False, False),
+    'keeper_rake':       ('RkKeeperRake',      False, 4.8, False, False),
+    'range_heat':        ('RkRangeHeat',       True,  None, False, False),
+    'serving_lift':      ('RkServingLift',     False, 2.0, False, False),
+    'banquet_above':     ('RkBanquetAbove',    True,  None, False, False),
 }
 DRAFTS = {'brush_scrub'}
 # kinds that must be one stroke: every separate loud burst past the first costs (the count is in the report)
@@ -61,9 +123,15 @@ OneShotPeak, LoopRms = -1.0, -20.0
 # One-shots kept whole up to this many seconds (each lasts its device's phase: the drip the warning's 0.6 s, the rolls
 # their roll): only their edges are faded, and the numbers only look for a faint take and a late start.
 WHOLE = {'wet_drip': .6, 'handful_pull': .5, 'plate_roll': .35, 'plate_roll_stone': .7,
-         'crank_swap': .8, 'brush_scrub': .8, 'brush_sweep': .8}   # ②: the swap the warning's 0.8 s, a scrub one swing (0.8 s) - each cut round its moment first (AROUND)
+         'crank_swap': .8, 'brush_scrub': .8, 'brush_sweep': .8,   # ②: the swap the warning's 0.8 s, a scrub one swing (0.8 s) - each cut round its moment first (AROUND)
+         'pump_up': 2.0, 'pump_spout': 2.6, 'pump_down': 1.0,      # ②→③: the handle's rise (2 s), the spout's pour (2.6 s), its fall (1 s)
+         'knife_ring': .7, 'leek_sweep': .7,       # ③: the blade's ring (the glint's 0.7 s), the sweep (0.7 s)
+         'board_carry': 3.2, 'board_tip': 1.0, 'board_lift': 1.0,   # ③→④: over the ash pit (3.2 s), the slide (1 s), the lift (1 s)
+         'pan_build': 1.7, 'saucier_pan': .5,                     # ④: the fire's swell (1.7 s, ending at its peak), the saucier's toss and catch
+         'fire_flare': 1.4,
+         'washer_scrub': 2.0, 'washer_rinse': 1.2, 'keeper_rake': 4.8, 'serving_lift': 2.0}   # D: the cooks' cycles kept whole (4 s, 4.8 s), the lift (2 s)                                       # ⑤: the hearth's flare (the effect's 1.4 s)
 # kinds kept as several takes, the best few by the numbers, each its own clip <File>0 .. (a landing that varies)
-MULTI = {'barrel_land': 3}
+MULTI = {'barrel_land': 3, 'chop': 4, 'board_land': 3, 'iron_land': 3, 'roast_land': 3, 'copper_land': 3, 'hearth_pop': 4}   # ③: four chops turned in a row of strokes
 HEAVY = {'drum_roll', 'crank_gear'}
 
 # How loud each is heard, close to it, at the settings' default effects volume (PAWN_RUSH_AUDIO.md section 0; the
@@ -72,7 +140,15 @@ EFFECTS = .8
 HEARD = dict(wet_drip=-24, plate_lean=-22, handful_pull=-23, handful_knock=-21, plate_crash=-20, plate_crash_stone=-20, plate_shatter_stone=-19,
              plate_roll=-24, plate_roll_stone=-24, plate_hit=-19, wet_plate_in=-21, wet_plate_push=-22,
              crank_swap=-21, brush_swing=-23, drum_roll=-30, drum_stop=-22, drum_start=-21, crank_gear=-32,
-             brush_scrub=-22, brush_sweep=-22, brush_out=-28, brush_hit=-19, barrel_land=-22)
+             brush_scrub=-22, brush_sweep=-22, brush_out=-28, brush_hit=-19, barrel_land=-22,
+             pump_low=-21, pump_up=-22, pump_spout=-24, pump_top=-19, pump_throw=-22, pump_down=-25, ring_strap=-26,
+             knife_ring=-22, chop=-20, knife_lift=-28, leek_sweep=-27, knife_graze=-19, knife_wedge=-19, knife_shake=-22, board_land=-22,
+             board_grip=-24, board_lift=-22, board_carry=-30, board_rise=-23, board_tip=-23, soup_splash=-20, pot_fall=-19, ash_fall=-19, burner_fall=-20, smoke_fall=-22, board_set_down=-24,
+             pan_build=-21, pan_flick=-19, pan_land=-23, pan_toss=-19, pan_simmer=-32, saucier_pan=-30, iron_land=-22,
+             roast_swing=-18, roast_throw=-22, fire_flare=-20, roast_baste=-26, roast_land=-22,
+             copper_land=-22, pipe_climb=-27,
+             kitchen_tone=-34, hearth_roar=-28, hearth_pop=-26, fat_drip=-32, ash_loop=-32, stock_pot=-30, sink_water=-34, washer_scrub=-31, washer_rinse=-29,
+             keeper_rake=-28, range_heat=-34, serving_lift=-30, banquet_above=-40)
 def loudness(y, loop):
     if loop: return db(np.sqrt((y * y).mean()))
     w = int(SR * .4)
@@ -222,9 +298,21 @@ def write_wav(p, y, sr=SR):
     if sr != SR:
         t = np.arange(0, len(y) * sr / SR) * SR / sr
         y = np.interp(t, np.arange(len(y)), y)
-    with wave.open(p, 'wb') as w:
+    buf = io.BytesIO()
+    with wave.open(buf, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
         w.writeframes((np.clip(y, -1, 1) * 32767).astype('<i2').tobytes())
+    data = buf.getvalue()
+    # 12-20: an open Unity re-importing the folder holds a file now and then (Errno 22) - a clip that has not changed is
+    # left alone, one that has is tried again for a few seconds
+    if os.path.exists(p) and open(p, 'rb').read() == data: return
+    for attempt in range(20):
+        try:
+            with open(p, 'wb') as f: f.write(data)
+            return
+        except OSError:
+            if attempt == 19: raise
+            time.sleep(.5)
 
 
 def meta(name, out_rel=OUT_REL):
@@ -394,11 +482,26 @@ def steps_in(m, longest):
     return out
 
 
-cuts = []
-for n in range(1, 9):
-    p = os.path.join(S, 'raw', f'barrel_walk_{n}.mp3')
-    if os.path.exists(p): cuts += [(n, t, y) for t, y in steps_in(load_mp3(p), STEP_LONGEST)]
-if cuts:
+# ④ (12-20) the range's front strip and the pans: steps on riveted iron plate (the list's C-1 IronFloor), cut the same way
+# out of the iron_walk takes -> RkIronStep0 .. (RoyalKitchenSound's IronStepGain).
+def high_pass(x, hz):
+    # the take's rumble under `hz` taken out (a 40 Hz-wide ramp, in the spectrum): some takes carry a slow offset that
+    # outweighs the steps and is what steps_in and short_db would find (⑤ roast_slap, 12-20: 93 - 99 % under 80 Hz)
+    X = np.fft.rfft(x - x.mean())
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    X *= np.clip((f - (hz - 40)) / 40, 0, 1)
+    return np.fft.irfft(X, len(x))
+
+
+def cut_steps(take, out, hp=0):
+    cuts = []
+    for n in range(1, 9):
+        p = os.path.join(S, 'raw', f'{take}_{n}.mp3')
+        if not os.path.exists(p): continue
+        x = load_mp3(p)
+        if hp: x = high_pass(x, hp)
+        cuts += [(n, t, y) for t, y in steps_in(x, STEP_LONGEST)]
+    if not cuts: return
     cuts.sort(key=lambda c: -short_db(c[2]))
     cuts = cuts[:BARREL_STEPS]
     kept = []
@@ -406,8 +509,47 @@ if cuts:
         y = y * 10 ** ((StepLoud - short_db(y)) / 20)
         top = np.abs(y).max()
         if top > 10 ** (OneShotPeak / 20): y *= 10 ** (OneShotPeak / 20) / top
-        write_wav(os.path.join(OUT, f'RkBarrelStep{i}.wav'), y)
-        kept.append([f'barrel_walk_{n}', round(t, 3), round(len(y) / SR, 3), round(short_db(y), 1)])
-        print(f"barrel_walk    take {n} at {t:.2f} s -> RkBarrelStep{i}.wav  {len(y) / SR:.2f} s  {short_db(y):.1f} dB  meta {meta(f'RkBarrelStep{i}')}")
-    report['barrel_walk'] = dict(file='RkBarrelStep0..', kept=kept, by='numbers')
+        write_wav(os.path.join(OUT, f'{out}{i}.wav'), y)
+        kept.append([f'{take}_{n}', round(t, 3), round(len(y) / SR, 3), round(short_db(y), 1)])
+        print(f"{take:14s} take {n} at {t:.2f} s -> {out}{i}.wav  {len(y) / SR:.2f} s  {short_db(y):.1f} dB  meta {meta(f'{out}{i}')}")
+    report[take] = dict(file=out + '0..', kept=kept, by='numbers')
+
+
+cut_steps('barrel_walk', 'RkBarrelStep')
+cut_steps('iron_walk', 'RkIronStep')
+cut_steps('copper_walk', 'RkCopperStep')   # C (12-20): the copper pot stair
+# ⑤ (12-20) the roasts' greasy backs (the list's C-1 RoastFloor). The user: "고기 밟았을 떄 풀 소리가 나" - the roast_walk
+# takes are 48 - 63 % over 4 kHz (a rustle: grass), the re-taken roast_slap ones have nothing between 80 and 1500 Hz but a
+# little hiss. The roast landings (roast_land) are a meaty thump, 37 - 86 % in 80 - 300 Hz as the barrel steps the user
+# took (81 %): each landing take's first StepHead s is one step -> RkRoastStep0 - 3.
+StepHead = .16
+
+
+def cut_heads(take, out):
+    kept = []
+    for n in range(1, 9):
+        p = os.path.join(S, 'raw', f'{take}_{n}.mp3')
+        if not os.path.exists(p): continue
+        x = high_pass(load_mp3(p), 60)
+        e = np.abs(x)
+        on = int(np.argmax(e > e.max() * .1))
+        y = x[max(0, on - int(.003 * SR)):on + int(StepHead * SR)].copy()
+        f = int(.05 * SR)
+        y[-f:] *= np.linspace(1, 0, f) ** 2
+        y[:int(.001 * SR)] *= np.linspace(0, 1, int(.001 * SR))
+        y = y * 10 ** ((StepLoud - short_db(y)) / 20)
+        top = np.abs(y).max()
+        if top > 10 ** (OneShotPeak / 20): y *= 10 ** (OneShotPeak / 20) / top
+        i = len(kept)
+        write_wav(os.path.join(OUT, f'{out}{i}.wav'), y)
+        kept.append([f'{take}_{n}', round(on / SR, 3), round(len(y) / SR, 3), round(short_db(y), 1)])
+        print(f"{take:14s} take {n} at {on / SR:.2f} s -> {out}{i}.wav  {len(y) / SR:.2f} s  {short_db(y):.1f} dB  meta {meta(f'{out}{i}')}")
+    report[out] = dict(file=out + '0..', kept=kept, by='the landing takes\' heads')
+
+
+cut_heads('roast_land', 'RkRoastStep')
+for i in range(4, 6):   # the six cut from roast_walk before
+    for ext in ('.wav', '.wav.meta'):
+        old = os.path.join(OUT, f'RkRoastStep{i}{ext}')
+        if os.path.exists(old): os.remove(old)
 json.dump(report, open(os.path.join(S, 'report.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

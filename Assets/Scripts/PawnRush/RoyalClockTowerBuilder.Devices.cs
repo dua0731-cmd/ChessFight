@@ -85,7 +85,7 @@ namespace ChessFight.PawnRush
                 YardKit.Cylinder(crank, "CT crank shaft " + (i + 1), V(x0 * .5f, 0f, 0f), Vector3.right, .2f, -x0, Iron, YardKit.Solid.None);
                 YardKit.Ring(crank, "CT crank wheel " + (i + 1), Vector3.zero, Vector3.right, .55f, .1f, .1f, 12, Iron, YardKit.Solid.None);
                 var handle = Picture(crank, "CT crank handle " + (i + 1), V(.25f, .55f, 0f), V(.45f, .22f, .22f), Look.Mover).GetComponent<Renderer>();
-                Person(g, "CT clockmaker " + (i + 1), V(ShaftX1 + 1.7f, MachineY, zc), 270f);
+                // (12-20, the user: "기물 연출은 안할거야 있는 거 다 빼") no figure stands here any more: the crank turns on its own
                 var drum = root.gameObject.AddComponent<WindingDrum>();
                 drum.Configure(i, bands, weight, handle, Look.Mover, Look.Rest, Look.Comb);
                 drum.Gearing(crank, rope, clockRope, sheave, barrel);
@@ -94,14 +94,7 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ ②→③ the oiler
 
-        static void Oiler(CourseBuilder b)
-        {
-            var g = b.Group("CT oiler");
-            T.Oiler(0.0, out Vector3 feet);
-            var figure = Person(g, "CT oiler's apprentice", feet, 270f, DarkWood);
-            YardKit.Cylinder(figure, "CT oil can", V(.45f, .9f, .1f), Vector3.up, .3f, .4f, Brass, YardKit.Solid.None);
-            g.gameObject.AddComponent<TowerOiler>().Configure(figure);
-        }
+        // (12-20, the user: "기물 연출은 안할거야 있는 거 다 빼" -> "장애물째 빼기") taken out with his figure: TowerOiler is no longer built.
 
         // ------------------------------------------------------------------ ③ the bell frame's walked beams and the hammer
 
@@ -157,9 +150,7 @@ namespace ChessFight.PawnRush
             }
             foreach (float x in new[] { LouvreX0 - .1f, LouvreX1 + .1f })
                 Picture(g, "CT louvre jamb", V(x, BeamY + h * .5f, LouvreZ1 - .05f), V(.2f, h, .3f), DarkWood);
-            // The ringer's boy on the top with the louvres' cord.
-            var boy = Person(g, "CT ringer's boy", V(LouvreX1 + 1.2f, TopY, TopGapZ1 + .6f), 250f, Carpet);
-            boy.localScale = Vector3.one * .8f;
+            // The louvres' cord (12-20, the user: "기물 연출은 안할거야 있는 거 다 빼") no figure stands here any more
             Picture(g, "CT louvre cord", V(LouvreX1 + .5f, TopY + .4f, TopGapZ1 - .2f), V(1.8f, .06f, .06f), Rope, Quaternion.Euler(0f, 30f, 20f));
             g.gameObject.AddComponent<LouvreWindow>().Configure(mark, slats, skins, Look.Climb, Look.Comb, Look.NoClimb,
                 V(xm, BeamY + h * .5f, LouvreZ1 + .45f), V((LouvreX1 - LouvreX0) * .5f + .1f, h * .5f + .2f, .5f), BeamY, TopY);

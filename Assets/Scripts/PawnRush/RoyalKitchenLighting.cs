@@ -70,7 +70,12 @@ namespace ChessFight.PawnRush
 
         [Header("The place (ZoneLight, for the pawns and the grey box)")]
         [Range(0f, 1f)] public float sunScale = 0f;
-        public float ambientScale = .85f;   // course 2's indoor share (Course2Default.Indoor), the light the pawns had before
+        [Range(0f, 1f)] public float flatSunScale = 1f;   // 12-20: the sun for the pieces' flat look (the upgrade off)
+        // 12-20, the user: "gfx on 하면 기물이 엄청 검게 변하는데 이 문제도 고쳐" - the walls and floors are lit by this shader's own
+        // fire, windows and hemisphere, the pieces only by URP's light: no sun down here and .85 of the sky's light left them
+        // at about half another hall's (GfxShots: white pawn 102, black pawn 39 of 255 in the scullery). Raised so a piece (2.2 gave a white pawn 140 against the grand stair hall's 114; 1.8: 129, black 50 against 39)
+        // reads as it does in the other halls; only what is still URP Lit (the pieces, the grey box, lit FX) sees it.
+        public float ambientScale = 1.8f;   // was .85: course 2's indoor share (Course2Default.Indoor)
         [Range(0f, 1f)] public float ambientNeutral = .7f;
         public Color ambientTint = new Color(1f, .88f, .74f);
         public bool haze = true;
@@ -152,7 +157,11 @@ namespace ChessFight.PawnRush
         {
             zone.KeepSun = true;      // the scene's own sun (its way and colour) ...
             zone.TurnSun = false;
-            zone.SunScale = sunScale; // ... put out: no sun reaches a cellar's floor
+            // ... put out: no sun reaches a cellar's floor. 12-20: but with the upgrade off (the editor's ` switch) the pieces
+            // wear the flat look (Look A), which is lit by the sun alone (its shade is the sun times a warm tint, the sky's light
+            // held to .3): with no sun they drew pitch black (GfxShots gfx=0: white pawn 23 of 255). The models here never see
+            // URP's sun (this shader), so only the pieces, the grey box and lit FX get it back.
+            zone.SunScale = GameGfx.Upgrade ? sunScale : flatSunScale;
             zone.SoftShadows = false;
             zone.AmbientScale = ambientScale;
             zone.AmbientNeutral = ambientNeutral;

@@ -24,6 +24,7 @@ namespace ChessFight.PawnRush
             var baskets = new Transform[n];
             var ropes = new Transform[n];
             var hooks = new Transform[n];
+            var sheaves = new Transform[n];
             for (int r = 0; r < 3; r++)
             {
                 float top = TierY[r], z1 = T.RackZ[r], z0 = z1 - T.Plate, zm = (z0 + z1) * .5f;
@@ -75,10 +76,13 @@ namespace ChessFight.PawnRush
                     baskets[k] = PlateBasket(g, "RK rack " + (r + 1) + " basket " + (gap + 1), V(gx, T.ParkY, zm + T.HoverZ),
                                              r == 0 ? "RK rack 1 hook " + (gap + 1) : null, out hooks[k]);
                     ropes[k] = BasketRope(g, "RK rack " + (r + 1) + " rope " + (gap + 1), V(gx, T.PulleyY, zm + T.HoverZ));
+                    sheaves[k] = new GameObject("RK rack " + (r + 1) + " sheave " + (gap + 1)).transform;   // 12-20: rk_k1_sheave, turned by PlateRacks
+                    sheaves[k].SetParent(g, false);
+                    sheaves[k].localPosition = V(gx + (gap == 0 ? -1f : 1f) * T.SheaveR, T.PulleyY, zm + T.HoverZ);
                 }
                 Hoist(g, r, zm + T.HoverZ);
             }
-            g.gameObject.AddComponent<PlateRacks>().Configure(colliders, pictures, plates, falls, fallen, shards, baskets, ropes, hooks, PlateWhite, Look.Comb);
+            g.gameObject.AddComponent<PlateRacks>().Configure(colliders, pictures, plates, falls, fallen, shards, baskets, ropes, hooks, PlateWhite, Look.Comb, sheaves);
         }
 
         // A handful's ten plates (two rows of five, as they stand in the gap), each a "RK moving plate" holder (no turn, no

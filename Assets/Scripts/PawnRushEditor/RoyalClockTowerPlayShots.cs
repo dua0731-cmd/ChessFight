@@ -6,6 +6,7 @@ using ChessFight.Gameplay;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using C = ChessFight.PawnRush.RoyalClockTowerCrows;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
@@ -98,6 +99,33 @@ namespace ChessFight.PawnRush.Editor
             S("ct_39_coils_and_clock_barrel_resting", "z2", 5.0, V(-10.6f, 9.7f, 25.6f), V(-7.8f, 8.2f, 28.3f), 55f),
             S("ct_36_clockmaker_at_crank_1", "z2", 1.0, V(4.5f, 10.4f, 18.6f), V(-2.5f, 8.2f, 21.2f), 60f),
             S("ct_33_bell_hammer", "z3", 1.0, V(-6.6f, 19.9f, 27.2f), V(-3.6f, 18.6f, 31f), 60f),
+            // 12-20 (R1098 sounds, the user: "사진찍어서 어디 확인 해야 되는 지 알려줘"): where the new floor sounds are - the
+            // bearing blocks' brass caps between the drums and the drums' backs (steps), the bridge porch's eaves (a slide).
+            S("ct_40_bearing_blocks_and_drum_backs", "z2", 1.0, V(1.5f, 14.5f, 26f), V(-6f, 10f, 34f), 66f),
+            S("ct_41_porch_eaves", "z3", 13.0, V(4.5f, 14f, 57.2f), V(-3.4f, 10.4f, 57.2f), 60f),
+            // 12-20 (the user's picture: "시계탑 앞에 구조물이 통과돼 판정 넣어"): the gate tower's top from the bridge
+            S("ct_42_gate_tower_top", "z3", 13.0, V(7f, 12f, 68f), V(0f, 17f, 59.5f), 60f),
+            // 12-20 (the user: "여기 구조적으로 바닥이 보여"): the gate tower parapet's corners from outside, under the cap
+            S("ct_43_gate_parapet_sw", "z3", 13.0, V(-6.6f, 17.6f, 56.4f), V(-4.6f, 19f, 58.6f), 60f),
+            S("ct_44_gate_parapet_se", "z3", 13.0, V(6.2f, 17.6f, 56.4f), V(4.2f, 19f, 58.6f), 60f),
+            S("ct_45_gate_parapet_nw", "z3", 13.0, V(-6.6f, 17.6f, 62.6f), V(-4.6f, 19f, 60.4f), 60f),
+            S("ct_46_gate_parapet_ne", "z3", 13.0, V(6.2f, 17.6f, 62.6f), V(4.2f, 19f, 60.4f), 60f),
+            S("ct_47_gate_attic_inside", "z3", 13.0, V(-3.6f, 17.3f, 58.9f), V(-6f, 19.3f, 57f), 70f),
+            S("ct_48_gate_attic_inside_n", "z3", 13.0, V(2.8f, 17.2f, 59.2f), V(4.6f, 19.2f, 61.2f), 70f),
+            // 12-20 (the user: "아니 여기 시계탑쪽 말고 외곽에"): the louvre window's bay from below, outside the south wall
+            S("ct_49_louvre_bay_below", "z1", 6.0, V(1f, 13.5f, 12.5f), V(6f, 17.5f, 16.5f), 60f),
+            S("ct_50_east_spire_below", "z1", 6.0, V(24f, 22f, 31f), V(17.2f, 30.5f, 37.5f), 60f),
+            S("ct_51_west_spire_below", "z1", 6.0, V(-24f, 22f, 31f), V(-17.2f, 30.5f, 37.5f), 60f),
+            // 12-20 (the user: "여기 뭔가 텍스쳐만 붙여 놓은 것 같아 원인 조사하고 고칠 점"): numeral III's ledge close
+            S("ct_52_numeral_ledge_close", "z3", 13.0, V(-4.3f, 12.7f, 58f), V(-6.8f, 13.5f, 55.8f), 60f),
+            // 12-20 (the user: "옥상에 비둘기 같은 연출 메모 적어 둔거 있어 시작해"): the crows on the roofs (RoyalClockTowerCrows,
+            // round 0 of their clock) - two sitting, the caller calling, the flock going, wheeling round the tower, one landing
+            S("ct_53_crow_perched", "z1 z3", 6.0, C.EyeOn(C.PerchAt(0, 0), 2.6f, .9f, 25f), C.PerchAt(0, 0) + V(0f, .3f, 0f), 45f),
+            S("ct_54_crow_perched_2", "z1 z3", 7.0, C.EyeOn(C.PerchAt(0, 1), 3.2f, 1.4f, -30f), C.PerchAt(0, 1) + V(0f, .3f, 0f), 45f),
+            S("ct_55_crow_calling", "z1 z3", C.CallTime(0) + .25, C.EyeOn(C.PerchAt(0, C.CallerOf(0)), 2.4f, .6f, 20f), C.PerchAt(0, C.CallerOf(0)) + V(0f, .35f, 0f), 45f),
+            S("ct_56_crows_going", "z1 z3", C.FirstGoes(0) + .9, C.EyeOn(C.PerchAt(0, C.CallerOf(0)), 9f, 3f, 30f), C.PerchAt(0, C.CallerOf(0)) + V(0f, 1.5f, 0f), 55f),
+            S("ct_57_crows_wheeling", "z1 z3", C.FirstGoes(0) + 5.0, V(0f, 14f, 78f), V(0f, 36f, 40f), 70f),
+            S("ct_58_crow_landing", "z1 z3", C.LandTime(0, 2) - .35, C.EyeOn(C.PerchAt(1, 2), 3.5f, 1.2f, 30f), C.PerchAt(1, 2) + V(0f, .6f, 0f), 50f),
             // 12-16 (the user: "z-fighting 있는 곳 많아서 없게 고쳐"): where the scan found the most faces over each other - run
             // with -ZFix (the pushes off) and without, to compare
             S("zf_west_window_reveals", "z1", 6.0, V(-11.5f, 12.9f, 35.2f), V(-16.25f, 12.9f, 38.5f), 55f),

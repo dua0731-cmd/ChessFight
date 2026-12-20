@@ -103,7 +103,10 @@ def colour_only(key, asset, lin, metal, rough, alpha=1.0):
         text = text.replace("  disabledShaderPasses:\n  - MOTIONVECTORS\n",
                             "  disabledShaderPasses:\n  - MOTIONVECTORS\n  - DepthOnly\n  - SHADOWCASTER\n")
         for was, now in (("_Surface: 0", "_Surface: 1"), ("_SrcBlend: 1", "_SrcBlend: 5"), ("_DstBlend: 0", "_DstBlend: 10"),
-                     ("_DstBlendAlpha: 0", "_DstBlendAlpha: 10"), ("_ZWrite: 1", "_ZWrite: 0"), ("_Cull: 2", "_Cull: 0")):
+                     ("_DstBlendAlpha: 0", "_DstBlendAlpha: 10"), ("_ZWrite: 1", "_ZWrite: 0"), ("_Cull: 2", "_Cull: 0"),
+                     # 12-20 (user: "렌즈 투명도 적용 해"): reflections fade with alpha too, or the sky in them
+                     # made the clear lens a white mirror
+                     ("_BlendModePreserveSpecular: 1", "_BlendModePreserveSpecular: 0")):
             assert "    - %s\n" % was in text, was
             text = text.replace("    - %s\n" % was, "    - %s\n" % now)
     assert "_NORMALMAP" not in text and "_Smoothness: 1\n" not in text

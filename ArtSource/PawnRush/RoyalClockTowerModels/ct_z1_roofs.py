@@ -155,6 +155,25 @@ def spire_on(s, col):
                      back=False)
         sub.bm.transform(R @ Matrix.Translation((0, -h, 0)))
         m.add(sub.bm, sub.uv)
+    # (12-20, the user's picture from the ground: "아니 여기 시계탑쪽 말고 외곽에" - the base hung 1.9 m out over the
+    # wall's face with no underside, the slates and the sky showing through it from below) a stone soffit under the whole
+    # base and stepped corbel courses carrying its overhang back into the wall, brackets at its two ends
+    xo, xe = s * (ref.X1 + ref.WALL), cx + s * h           # the wall's outer face, the base's outer face
+    out = abs(xe) - abs(xo)
+    rs = random.Random(71 + s)                              # its own: the pyramid's slates stay as they were
+    w.block(m, cx - h - .05, cx + h + .05, SPIRE_BASE0 - .32, SPIRE_BASE0 + .02, cy - h - .05, cy + h + .05,
+            rng=rs, bev=.06, back=False)
+    for (za, zz, reach, inset) in ((SPIRE_BASE0 - .92, SPIRE_BASE0 - .32, .7, .35),
+                                   (SPIRE_BASE0 - 1.52, SPIRE_BASE0 - .92, .4, .65)):
+        xa, xb = sorted((xo - s * .3, xo + s * out * reach))
+        ys = w._fill(rs, cy - h + inset, cy + h - inset, .8, 1.3)
+        for p, q in zip(ys, ys[1:]):
+            w.block(m, xa, xb, za + w.JOINT * .4, zz - w.JOINT * .4, p + w.JOINT * .5, q - w.JOINT * .5, rng=rs,
+                    bev=.08, back=False)
+    for y in (cy - h + .02, cy + h - .5):
+        for (za, zz, reach) in ((SPIRE_BASE0 - 1.52, SPIRE_BASE0 - .32, .95), (SPIRE_BASE0 - 2.2, SPIRE_BASE0 - 1.52, .55)):
+            xa, xb = sorted((xo - s * .3, xo + s * out * reach))
+            w.block(m, xa, xb, za + w.JOINT * .4, zz - w.JOINT * .4, y, y + .48, rng=rs, bev=.08, back=False)
     w.pyramid(m, rng, cx, cy, SPIRE_BASE1, h + .05, SPIRE_APEX, overhang=.3, dormer="-y")
     return [m.obj("Z1 spire (%s)" % ("west" if s < 0 else "east"), col)]
 

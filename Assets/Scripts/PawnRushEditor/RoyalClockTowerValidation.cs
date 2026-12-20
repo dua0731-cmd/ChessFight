@@ -101,7 +101,7 @@ namespace ChessFight.PawnRush.Editor
             }
             Count<TowerPendulum>("pendulum", 1);
             Count<WindingDrum>("winding drums", T.Drums);
-            Count<TowerOiler>("oiler", 1);
+            Count<TowerOiler>("oiler (taken out 12-20)", 0);
             Count<BellRing>("bell ring", 1);
             Count<LouvreWindow>("louvres", 1);
             Count<ChimeHammers>("noon chime hammers", 1);
@@ -164,6 +164,10 @@ namespace ChessFight.PawnRush.Editor
             Face("N16 the clockmakers' rail from the shaft", V(-3.5f, 8.2f, 30f), Vector3.right, false);
             Face("N17 the pendulum's lens", V(0f, T.PivotY - T.Rod, 34f), Vector3.forward, false);
             Face("N18 the bell well's kerb from a lever", V(1f, B.TopY + .6f, 25.5f), Vector3.right, false);
+            // 12-20 ("시계탑 앞에 구조물이 통과돼 판정 넣어"): the gate tower's dressed top is solid, not held
+            Face("N19 the gate tower's parapet from II's height", V(-1f, 17.8f, 56.6f), Vector3.forward, false);
+            Face("N20 a gate tower corner finial", V(-6.5f, 19.4f, B.PorchZ1 + .2f), Vector3.right, false);
+            Face("N21 the gate tower's pyramid from above", V(1f, 24f, 59.5f), Vector3.down, false);
 
             Log("");
             Log("== Top-outs (where the climb over the face's top lands)");
@@ -728,13 +732,10 @@ namespace ChessFight.PawnRush.Editor
                   && Distinct(pendEast, t => T.PendulumSweep(t)), Hits(pendEast));
             Check("P11 and on the west causeway", pendWest.Hits.Count >= 4 && pendWest.Hits.TrueForAll(h => h.down > 0f) && Distinct(pendWest, t => T.PendulumSweep(t)), Hits(pendWest));
             Check("P12 6 m along the causeway the lens does not reach", pendFar.Hits.Count == 0, Hits(pendFar));
-            Check("P13 the oiler coming down ladder 1 steps on whoever is on it: a 'let go' hit east, once a pass (0 - 2.2 s, 10.1 - 12.3 s)",
-                  onLadder1.Hits.Count >= 1 && onLadder1.Hits.Count <= 2 && onLadder1.Hits.TrueForAll(h => h.drop && h.push.x > 2f && T.Mod(h.at, T.OilerLoop) < T.OilerDown + .05)
-                  && Distinct(onLadder1, t => T.OilerLap(t)), Hits(onLadder1));
+            // (12-20, the user: "기물 연출은 안할거야 있는 거 다 빼" -> "장애물째 빼기") nothing knocks anyone off the oil store's ladders any more
+            Check("P13 whoever is half way up ladder 1 is left alone (no oiler)", onLadder1.Hits.Count == 0, Hits(onLadder1));
             Check("P14 whoever stands at the ladder's foot is left alone", atLadderFoot.Hits.Count == 0, Hits(atLadderFoot));
-            Check("P15 the oiler going up ladder 2 shoulders off whoever is on it, once a pass (3.7 - 6.6 s)",
-                  onLadder2.Hits.Count >= 1 && onLadder2.Hits.TrueForAll(h => h.drop && h.push.x > 2f && T.Mod(h.at, T.OilerLoop) >= T.OilerAcross - .05 && T.Mod(h.at, T.OilerLoop) < T.OilerUp + .05)
-                  && Distinct(onLadder2, t => T.OilerLap(t)), Hits(onLadder2));
+            Check("P15 and on ladder 2", onLadder2.Hits.Count == 0, Hits(onLadder2));
             Check("P16 the ring shakes whoever stands on the west beam off across it, once a strike (5.4 s, 12.9 s)",
                   beamStand.Hits.Count == 2 && beamStand.Hits.TrueForAll(h => h.down > 0f && Mathf.Abs(h.push.x) > 2.5f && Mathf.Abs(h.push.z) < .01f && T.Ringing(h.at, out _))
                   && Distinct(beamStand, t => { T.Ringing(t, out long k); return k; }), Hits(beamStand));

@@ -111,6 +111,7 @@ namespace ChessFight.PawnRush
             if (Application.isPlaying) content.AddComponent<RoyalKitchenDressing>();   // R1097 (12-14): the Blender models over the graybox
             if (Application.isPlaying) content.AddComponent<CameraShells>();   // 12-16: the models as walls for the follow camera only
             if (Application.isPlaying) content.AddComponent<RoyalKitchenSound>();   // 12-19: the devices' sounds (beat ① first)
+            if (Application.isPlaying) content.AddComponent<RoyalKitchenAmbience>();   // 12-20: the room tones, the fires, the cooks (D)
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 

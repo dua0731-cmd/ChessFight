@@ -131,8 +131,8 @@
 | 층계참 `CT stair landing A` · `CT machine room landing` · 드럼 남쪽 받침 `CT drums' south platform` · 북쪽 받침 `CT drums' north platform` · 다락 계단 머리 `CT loft stair's head` | 참나무 덱(판자 + 금 리벳 테) | 나무 | 표시만 |
 | 시계공 바닥 `CT clockmakers' floor (*)` (내려서면 1.5초 체크포인트) | 참나무 판자 | 나무 | 표시만 |
 | 기름 창고 지붕 `CT oil store` 윗면(13.5) | 덮개돌 테 안의 참나무 판자 | 나무 | 표시만 |
-| **감는 드럼 등** `CT winding drum 1 ~ 3 body` (구르는 등, 지름 3 m) | 나무 통널 여덟 + 쇠 테(`z2_drum_staves`) | **속 빈 큰 통** — '둥 둥' 울리는 나무 + 통널 이음 | 나무로 시작. 더 '통'이길 원하면 새 `DrumFloor`(정할 것 2) |
-| **쇠 받침** `CT bearing block 1` · `2` (드럼 사이 1.2 m 네모) | 돌 받침대 위 **놋쇠 뚜껑**(`ct_z2_machine.py` `bearing` — 윗면이 걷는 면) | **놋쇠 판** — 맑은 쇠 '탱' | **새 `MetalFloor`** |
+| **감는 드럼 등** `CT winding drum 1 ~ 3 body` (구르는 등, 지름 3 m) | 나무 통널 여덟 + 쇠 테(`z2_drum_staves`) | **속 빈 큰 통** — '둥 둥' 울리는 나무 + 통널 이음 | 나무로 시작. 더 '통'이길 원하면 새 `DrumFloor`(정할 것 2) → **12-20 사용자 "같이 만들기": 통 발소리 `CtDrumStep0 ~ 5`**(새 표시 없이 `CourseSurfaceSound.step`) |
+| **쇠 받침** `CT bearing block 1` · `2` (드럼 사이 1.2 m 네모) | 돌 받침대 위 **놋쇠 뚜껑**(`ct_z2_machine.py` `bearing` — 윗면이 걷는 면) | **놋쇠 판** — 맑은 쇠 '탱' | **새 `MetalFloor`** → 12-20 놋쇠 발소리 `CtBrassStep0 ~ 5`(새 표시 없이 `CourseSurfaceSound.step`) |
 | 종틀 걷는 들보 일곱 `CT bell frame west beam (*)` · `south beam (*)` · `tie beam (*)` | 꿀색 참나무 각재(폭 1.2 m) + 금 이음판 | 나무(통나무라 판자보다 둔탁) | 표시만(판자와 같은 소리로 충분) |
 | 덧살 앞 받침 `CT louvres' bracket` | 참나무 판자 | 나무 | 표시만 |
 | 창턱 `CT louvre window's sill` (22 m) | 돌 창턱(ct-shell) | 기본 | 그대로 |
@@ -185,6 +185,7 @@
 - 돌벽 등불(빛이 들어오면) — 작은 불꽃 타닥(마구간 D13 `KsLantern`과 같은 테이크).
 - 축제 깃발 · 천 — 천 펄럭(마구간 D12 `KsBannerFlap`과 같은 테이크).
 - 지붕 위 까마귀(12-19 메모, 사용자 "1로 해서 메모만 해" — `ArtSource/PawnRush/RoyalClockTowerModels/PLAN.md` 17절) — '까악' 한 마리 3 ~ 4개 · 무리 날아오름 · 앉음 · 종종걸음, 탑 시계에 맞춰 모든 PC가 같은 순간에. 그때 D5 `CtBelfryWind`는 까마귀가 안 들어간 테이크로 다시 고른다(지금 들리는 까마귀는 그 테이크에 섞인 것으로 보임).
+  - 12-20 만듦(사용자 "시작해"): `CtCrowCaw0 - 3`(울음 한 마리 네 테이크, 우는 까마귀 자리에서 3D 6 ~ 75 m), `CtCrowTakeOff`(첫 까마귀 자리, 5 ~ 60 m), `CtCrowLand`(앉는 자리마다, 3 ~ 35 m) — `RoyalClockTowerCrows`가 탑 시계로 냄. D5 `CtBelfryWind`는 새 없는 테이크(2번)로 바꿈. 숫자로 골랐고 아무도 안 들음.
 
 ## E. 이미 있는 공용 소리 — 새로 만들지 않는다
 
@@ -314,3 +315,9 @@
 D(공간음) 들어감(2026-12-19, 사용자 "확인 다음 사운드" — ⑤ 다음; ⑥ 윗궁 다리는 장치가 없어 공간음 D8만): D1 ~ D8 여덟 개를 ElevenLabs 반복 모드로 4개씩 만들어 숫자로 골랐다(기계실은 넷째가 덜 끝나 셋 중에서). `RoyalClockTowerAmbience`(새 파일, 빌더가 붙임): 카메라가 있는 곳의 공간음 하나만 2D로 틀고 나머지는 1.2초에 걸쳐 끈다 — 1층 진자 구덩이(높이 6.5 아래) · 기계실(6.5 ~ 13) · 종루(13 ~ 21.5) · 꼭대기 종각과 덧살 창턱(21.5 위) · 시계 마당(탑 남쪽) · 문자판 밖(탑 북쪽 12.8 위) · 다리 머리 · 문루 · 다리(탑 북쪽 그 아래). 탈진기 톱니 윙윙(D3)은 탈진기 바퀴 자리에서 3D로 2 ~ 12 m. 사본 Play ALL PASS, "공간음 7/7 · 탈진기 톱니 1". 구역이 바뀔 때 소리가 바뀌는 것은 코드로만 봄. 등불 · 축제 깃발(나중 둘)은 게임에 들어오면. **사용자가 아직 듣지 않음.**
 
 **12-19 사용자 "지금까지 한 건 다 확인 했어"** — 여기까지 넣은 것 모두 사용자 확인. 게임 소리(`Assets/Resources`) · 굽는 스크립트 · 이 문서는 main에 커밋 · 푸시, ElevenLabs 테이크(`raw` · `takes`)는 이 PC에만(git 밖).
+
+C-1 놋쇠 받침 · 드럼 등 발소리 들어감(2026-12-20, 놋쇠는 ②에서 뺀 것 — 왕궁 주방이 12-20 공용 `CourseSurfaceSound`에 `step`을 더해 공용 코드를 고치지 않고 됨; 드럼 등은 정할 것 2에 사용자 "같이 만들기"): 쇠 받침 `CT bearing block 1` · `2`에 놋쇠 발소리 `CtBrassStep0 ~ 5`, 감는 드럼 등 `CT winding drum 1 ~ 3 body`에 속 빈 통 발소리 `CtDrumStep0 ~ 5`(나무 표시보다 앞섬) — 걷기 · 달리기 같은 테이크, 착지는 있던 `CtBrassLand` · `CtDrumLand` 그대로(`RoyalClockTowerSound.MarkMachineRoom`). ElevenLabs 4초 걷기 테이크 넷씩에서 걸음을 잘라(주방 통 발소리와 같은 법, `bake.py … steps`) 숫자로 6개씩 골랐다. 이어서 목록 ↔ 코드 점검에서 빠진 것 하나: C5의 다리 머리 처마 `CT porch eave (west)` · `(east)` — 사용자 "붙이기"로 종 지붕과 같은 슬레이트 미끄러짐 착지(`CtRoofSlide0`). **아무도 안 들음, Unity에서 안 봄.**
+
+목록 ↔ 코드 · 파일 점검(2026-12-20, 마구간 · 회랑과 같은 방식): A1 ~ A6 · B1 ~ B27 · C1 ~ C8 · D1 ~ D8이 모두 코드(`RoyalClockTowerSound` · `RoyalClockTowerAmbience`)에 있고, 코드가 부르는 이름 ↔ `Assets/Resources/RoyalClockTowerSfx` 파일 ↔ .meta가 빠짐없이 맞는다(이번 12개 포함 wav 67개, .meta 짝 없는 것 0). 같이 쓰는 것: 회랑 `PgWoodLand0 ~ 2` · `PgClimbLadder`, 공용 모래 `SandWalk` · `SandRun` · `SandLand`(`SandFloor`). 이름이 목록과 다른 것: B23 `CtChimeNote1 ~ 5` → 테이크 하나 `CtChime`을 다섯 음높이로(정할 것 4), C5 `CtRoofSlide` → `CtRoofSlide0`, C6 `ClimbLadder` → 회랑 `PgClimbLadder`, C1 → 공용 모래. 남은 것은 목록이 "게임에 들어오면"이라 한 등불 · 축제 깃발 공간음, 까마귀(PLAN §17, 메모만)뿐. 다리 카펫 띠(정할 것 7)는 권한 대로 기본 돌 발소리.
+
+**12-20 사용자 "이 세션 전부 확인 했고 main에 커밋 푸쉬 해"** — 12-20에 넣은 것 모두 사용자 확인. 게임 파일(`Assets`) · 굽는 스크립트 · 메모 · 이 문서는 main에 커밋 · 푸시, ElevenLabs 테이크(`raw` · `takes`)는 이 PC에만(git 밖).

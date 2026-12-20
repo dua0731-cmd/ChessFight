@@ -119,7 +119,24 @@ def ledges(col):
         bm = bmesh.new()
         x0, x1, y0, y1 = nx - LedgeHalf, nx + LedgeHalf, DialZ0, LedgeZ1
         z0, z1 = ny - LedgeThick, ny
-        box(bm, x0 + .02, x1 - .02, y0, y1 - .02, z0, z1 - .1, .05, 2, STONE)          # the slab
+        # the slab (12-20, the user: "그렇게 해" - laid as stones, not one block): two courses, joints broken
+        rs = random.Random(70 + kk)
+        prev = []
+        for c in range(2):
+            za, zb = z0 + (z1 - .1 - z0) * c / 2, z0 + (z1 - .1 - z0) * (c + 1) / 2
+            xs = [x0 + .02]
+            while x1 - .02 - xs[-1] > .85:
+                xn = xs[-1] + rs.uniform(.5, .8)
+                if any(abs(xn - q) < .18 for q in prev):
+                    xn += .2
+                xs.append(min(xn, x1 - .02))
+            if x1 - .02 - xs[-1] > .05:
+                xs.append(x1 - .02)
+            else:
+                xs[-1] = x1 - .02
+            for a, b in zip(xs, xs[1:]):
+                box(bm, a + .01, b - .01, y0, y1 - .02, za + .01, zb - .01, .045, 2, STONE)
+            prev = xs[1:-1]
         for i in range(4):                                                               # the top stones
             for j in range(2):
                 ya = FACE + .05 + (y1 - FACE - .05) * j / 2

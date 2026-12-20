@@ -86,17 +86,26 @@ KINDS = {
     'yard_tone':        ('CtYardTone',        True,  None, False, False),
     'dial_wind':        ('CtDialWind',        True,  None, False, False),
     'bridge_tone':      ('CtBridgeTone',      True,  None, False, False),
+    # E the crows on the roofs (12-20, PLAN.md 17: "옥상에 비둘기 같은 연출 메모 적어 둔거 있어 시작해"; RoyalClockTowerCrows):
+    # one crow's caw (all four takes: the crow that calls picks one), the flock's take-off, one crow landing.
+    'crow_caw':         ('CtCrowCaw0',        False, 1.2, False, False),
+    'crow_caw1':        ('CtCrowCaw1',        False, 1.2, False, False),
+    'crow_caw2':        ('CtCrowCaw2',        False, 1.2, False, False),
+    'crow_caw3':        ('CtCrowCaw3',        False, 1.2, False, False),
+    'crow_takeoff':     ('CtCrowTakeOff',     False, 2.5, False, False),
+    'crow_land':        ('CtCrowLand',        False, .6,  False, False),
 }
 DRAFTS = set()
 # A kind baked from another kind's takes: (that kind, its rank by the numbers - 0 the best).
-SAME = {'drum_land1': ('drum_land', 1), 'drum_land2': ('drum_land', 2), 'brass_land1': ('brass_land', 1), 'brass_land2': ('brass_land', 2), 'net_land1': ('net_land', 1), 'net_land2': ('net_land', 2)}
+SAME = {'drum_land1': ('drum_land', 1), 'drum_land2': ('drum_land', 2), 'brass_land1': ('brass_land', 1), 'brass_land2': ('brass_land', 2), 'net_land1': ('net_land', 1), 'net_land2': ('net_land', 2),
+        'crow_caw1': ('crow_caw', 1), 'crow_caw2': ('crow_caw', 2), 'crow_caw3': ('crow_caw', 3)}
 STEPS = set()
 # Every one-shot is peak-normalised to this and every loop's RMS to LoopRms (its peak no higher than OneShotPeak);
 # how loud each is heard is the code's (RoyalClockTowerSound's volumes).
 OneShotPeak, LoopRms = -1.0, -20.0
 # Kept whole for this many seconds from the first sound: the wind and the weight's rise last the 4 s wind, its fall the 2 s rest;
 # the bell rings on to the next strike (7.5 s), the roof's slide is the slate scrape until the pawn is off it.
-WHOLE = {'drum_wind': 4.0, 'weight_rise': 4.0, 'weight_lower': 2.0, 'bell_strike': 7.0, 'roof_slide': 1.2, 'chime': 6.0}
+WHOLE = {'crow_takeoff': 2.8, 'drum_wind': 4.0, 'weight_rise': 4.0, 'weight_lower': 2.0, 'bell_strike': 7.0, 'roof_slide': 1.2, 'chime': 6.0}
 # Steady sounds: no loudest moment is wanted early.
 STEADY = {'drum_wind', 'weight_rise', 'weight_lower', 'roof_slide'}
 # A swelling sound's build-up kept no longer than this (s before its loudest point; faded in): the draught over the sand
@@ -120,7 +129,7 @@ HEARD = dict(tick=-20, tock=-20, lens_swoosh=-24, sand_draught=-28, lens_hit=-18
              catch_slip=-21, lever_swing=-23, chime=-19, catch_gold=-26, net_land=-23, net_land1=-23, net_land2=-23,
              hand_warn=-21, hand_step=-21, spade_scrape=-22, hand_swept=-19,
              pit_tone=-34, machine_tone=-34, going_train=-36, loft_tone=-34, belfry_wind=-32, yard_tone=-34, dial_wind=-32,
-             bridge_tone=-34)
+             bridge_tone=-34, crow_caw=-20, crow_caw1=-20, crow_caw2=-20, crow_caw3=-20, crow_takeoff=-22, crow_land=-26)
 def loudness(y, loop):
     if loop: return db(np.sqrt((y * y).mean()))
     w = int(SR * .4)
@@ -308,7 +317,9 @@ picks_path = os.path.join(S, 'picks.json')
 # picks.json: kind -> a take of its own ("3") or of another kind ("door_settle_2"); a kind left out is picked by the numbers.
 chosen = json.load(open(picks_path)) if os.path.exists(picks_path) else {}
 measured = {}
-for kind in KINDS:
+# `steps` as the third argument (12-20): cut the floors' steps only (below), leaving every other clip as it is.
+STEPS_ONLY = len(sys.argv) > 3 and sys.argv[3] == 'steps'
+for kind in ({} if STEPS_ONLY else KINDS):
     for n in range(1, 9):
         p = os.path.join(S, 'raw', f'{kind}_{n}.mp3')
         if not os.path.exists(p): continue
@@ -318,8 +329,9 @@ for kind in KINDS:
         m['score'] = round(score(m, kind), 3)
         measured[f'{kind}_{n}'] = (m, x)
         write_wav(os.path.join(TAKES, f'{kind}_{n}.wav'), trim(x, m, kind), 22050)
-report = {}
-for kind, (name, loop, _, _, _) in KINDS.items():
+report_path = os.path.join(S, 'report.json')
+report = json.load(open(report_path, encoding='utf-8')) if STEPS_ONLY and os.path.exists(report_path) else {}
+for kind, (name, loop, _, _, _) in ({} if STEPS_ONLY else KINDS).items():
     base, rank = SAME.get(kind, (kind, 0))
     rows = [measured[k] for k in measured if k.rsplit('_', 1)[0] == base]
     if not rows and kind not in chosen: continue
@@ -338,4 +350,70 @@ for kind, (name, loop, _, _, _) in KINDS.items():
                         takes=[{k: (round(v, 3) if isinstance(v, float) else v) for k, v in r[0].items()} for r in rows])
     print(f"{kind:14s} {source:16s} {report[kind]['by']:7s} {len(y) / SR:6.2f} s  vol {vol:.3f}  lead {lead:.3f}  meta {meta(name)}  " +
           '  '.join(f"{r[0]['take']}:{r[0]['score']:.2f}" for r in rows))
+
+
+# C-1 (12-20, the royal kitchen's CourseSurfaceSound.step): the floors' own steps, cut one by one out of the walking takes
+# (raw/brass_walk_<n>.mp3 - the bearing blocks' brass caps; raw/drum_walk_<n>.mp3 - the winding drums' hollow backs) as
+# ArtSource/PawnRush/RoyalKitchen/Sound/bake.py cuts its barrel steps: the STEP_COUNT that stand out most kept, each
+# matched to one 50 ms loudness (StepLoud; RoyalClockTowerSound's step gain 0.5 sets them about the dry steps' -26 dB)
+# -> CtBrassStep0 .. / CtDrumStep0 .. (PawnRushStepSfx plays them walking and running).
+STEP_COUNT, STEP_LONGEST, STEP_SHORTEST, StepLoud = 6, .22, .1, -20.0
+STEP_KINDS = {'brass_walk': 'CtBrassStep', 'drum_walk': 'CtDrumStep'}
+
+
+def short_db(y, span=.05):
+    k = int(span * SR)
+    if len(y) <= k: return db(np.sqrt((y ** 2).mean()))
+    return 10 * np.log10(np.convolve(y ** 2, np.ones(k) / k, 'valid').max() + 1e-12)
+
+
+def steps_in(m, longest):
+    hop = int(.005 * SR)
+    e = np.array([np.sqrt((m[i:i + hop] ** 2).mean()) for i in range(0, len(m) - hop, hop)])
+    d = 20 * np.log10(e + 1e-9)
+    floor = np.percentile(d, 20)
+    peaks = []
+    for i in range(8, len(d) - 1):
+        lo, hi = max(0, i - 16), min(len(d), i + 17)
+        if d[i] < d[lo:hi].max() or d[i] < floor + 10: continue
+        if d[max(0, i - 8):i].min() > d[i] - 6: continue
+        if peaks and i - peaks[-1] < 16: continue
+        peaks.append(i)
+    onsets = []
+    for p in peaks:
+        j = p
+        while j > 0 and d[j - 1] > d[p] - 20 and p - j < 12: j -= 1
+        onsets.append(j * hop)
+    out = []
+    for n, on in enumerate(onsets):
+        nxt = onsets[n + 1] if n + 1 < len(onsets) else len(m)
+        a = max(0, on - int(.003 * SR))
+        b = min(nxt - int(.01 * SR), on + int(longest * SR))
+        if b - a < int(.04 * SR): continue
+        y = m[a:b].copy()
+        f = min(len(y) // 3, int(.04 * SR))
+        y[-f:] *= np.linspace(1, 0, f) ** 2
+        y[:int(.001 * SR)] *= np.linspace(0, 1, int(.001 * SR))
+        out.append((a / SR, y))
+    return out
+
+
+for walk, stem in STEP_KINDS.items():
+    cuts = []
+    for n in range(1, 9):
+        p = os.path.join(S, 'raw', f'{walk}_{n}.mp3')
+        if os.path.exists(p): cuts += [(n, t, y) for t, y in steps_in(load_mp3(p), STEP_LONGEST)]
+    cuts = [c for c in cuts if len(c[2]) >= STEP_SHORTEST * SR]   # a cut cut short by the next onset is a fragment
+    if not cuts: continue
+    cuts.sort(key=lambda c: -short_db(c[2]))
+    kept = []
+    for i, (n, t, y) in enumerate(cuts[:STEP_COUNT]):
+        y = y * 10 ** ((StepLoud - short_db(y)) / 20)
+        top = np.abs(y).max()
+        if top > 10 ** (OneShotPeak / 20): y *= 10 ** (OneShotPeak / 20) / top
+        write_wav(os.path.join(OUT, f'{stem}{i}.wav'), y)
+        kept.append([f'{walk}_{n}', round(t, 3), round(len(y) / SR, 3), round(short_db(y), 1)])
+        print(f"{walk:14s} take {n} at {t:.2f} s -> {stem}{i}.wav  {len(y) / SR:.2f} s  {short_db(y):.1f} dB  meta {meta(f'{stem}{i}')}")
+    print(f"{walk:14s} {len(cuts)} steps found in the takes")
+    report[walk] = dict(file=stem + '0..', kept=kept, by='numbers')
 json.dump(report, open(os.path.join(S, 'report.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

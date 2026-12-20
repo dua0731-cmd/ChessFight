@@ -120,7 +120,7 @@ namespace ChessFight.PawnRush
             Bridge(b);
             Pendulum(b);
             Drums(b);
-            Oiler(b);
+            // (12-20, the user: "기물 연출은 안할거야 있는 거 다 빼" -> "장애물째 빼기") no oiler: his two ladders stay, free to climb
             Bell(b);
             Louvres(b);
             Hammers(b);
@@ -144,6 +144,63 @@ namespace ChessFight.PawnRush
         // A face that cannot be held (slate), x0..x1, y0..y1, z0..z1.
         static GameObject Block(CourseBuilder b, string name, float x0, float x1, float y0, float y1, float z0, float z1) =>
             YardKit.Span(b.parent, name, V(x0, y0, z0), V(x1, y1, z1), Look.NoClimb, YardKit.Solid.NoClimb);
+
+        // The gate tower's top as the dressing draws it (z3_gate_tower, ct_z3_bridge.py: the slotted parapet standing 0.32 out
+        // of the walls to 18.4 under a cap 0.45 out to 18.8, a gold finial on each corner, the slated pyramid from 18.25 to
+        // its apex at 23.4 under a gold collar and the tall finial). Until 12-20 only two gable slabs (16.5 to the ridge at
+        // 21) stood in it and the user went through the parapet ("시계탑 앞에 구조물이 통과돼 판정 넣어"): now every part
+        // of it is solid, none held. The cap is still over a jump from II (17.4 + 0.87), the pyramid steeper than the slabs.
+        public const float GateParapetTop = 18.4f, GateCapTop = 18.8f, GateRoofFoot = 18.25f, GateApex = 23.4f;
+        static void GateTowerTop(CourseBuilder b)
+        {
+            const float x0 = -4.95f, x1 = 4.55f, z0 = PorchZ1, z1 = GateZ1;   // the dressed tower's outer faces
+            const float ix0 = BridgeX0, ix1 = BridgeX1, iz0 = PorchZ1 + .3f, iz1 = GateZ1 - .3f;   // the walls' inner faces
+            foreach (var (o, y0, y1, tag) in new[] { (.32f, GateTop, GateParapetTop, "parapet"), (.45f, GateParapetTop, GateCapTop, "cap") })
+            {
+                Block(b, "CT gate tower " + tag + " (west)", x0 - o, ix0, y0, y1, z0 - o, z1 + o);
+                Block(b, "CT gate tower " + tag + " (east)", ix1, x1 + o, y0, y1, z0 - o, z1 + o);
+                Block(b, "CT gate tower " + tag + " (south)", ix0, ix1, y0, y1, z0 - o, iz0);
+                Block(b, "CT gate tower " + tag + " (north)", ix0, ix1, y0, y1, iz1, z1 + o);
+            }
+            // the corner finials (scale 0.75: a 0.93 m plinth, the bulb 0.72 wide, 1.32 m tall)
+            foreach (float x in new[] { x0 + .2f, x1 - .2f })
+                foreach (float z in new[] { z0 + .2f, z1 - .2f })
+                {
+                    Block(b, "CT gate tower finial", x - .46f, x + .46f, GateCapTop, GateCapTop + .23f, z - .46f, z + .46f);
+                    Block(b, "CT gate tower finial", x - .36f, x + .36f, GateCapTop + .23f, GateCapTop + 1.32f, z - .36f, z + .36f);
+                }
+            // the pyramid over the walls (0.3 in from the outer faces) and its collar and finial at the apex
+            float cx = (x0 + x1) * .5f, cz = (z0 + z1) * .5f;
+            Pyramid(b.parent, "CT gate tower roof", x0 + .3f, x1 - .3f, z0 + .3f, z1 - .3f, GateRoofFoot, GateApex);
+            Block(b, "CT gate tower roof's collar", cx - .62f, cx + .62f, GateApex - .9f, GateApex + .08f, cz - .62f, cz + .62f);
+            Block(b, "CT gate tower roof's finial", cx - .6f, cx + .6f, GateApex + .08f, GateApex + 2f, cz - .6f, cz + .6f);
+        }
+
+        // A four-sided pyramid on a level rectangle, solid and not held (a convex mesh collider).
+        static GameObject Pyramid(Transform parent, string name, float x0, float x1, float z0, float z1, float foot, float apex)
+        {
+            Vector3 a = V((x0 + x1) * .5f, apex, (z0 + z1) * .5f);
+            Vector3[] c = { V(x0, foot, z0), V(x1, foot, z0), V(x1, foot, z1), V(x0, foot, z1) };
+            var verts = new System.Collections.Generic.List<Vector3>();
+            for (int i = 0; i < 4; i++) { verts.Add(c[i]); verts.Add(a); verts.Add(c[(i + 1) % 4]); }
+            verts.AddRange(new[] { c[0], c[1], c[2], c[0], c[2], c[3] });
+            var tris = new int[verts.Count];
+            for (int i = 0; i < tris.Length; i++) tris[i] = i;
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = Look.NoClimb;
+            var hull = go.AddComponent<MeshCollider>();
+            hull.sharedMesh = mesh;
+            hull.convex = true;
+            go.AddComponent<NoClimbSurface>();
+            return go;
+        }
 
         // A floor walked on whose edges cannot be held (a fall is a fall): grey, `thick` deep under `top`.
         static GameObject Deck(CourseBuilder b, string name, float x0, float x1, float z0, float z1, float top, float thick, Material material = null)
@@ -331,7 +388,6 @@ namespace ChessFight.PawnRush
             YardKit.Ring(b.parent, "CT escape wheel", V(4f, MachineY + 2.2f, 36f), Vector3.right, 1.5f, .25f, .2f, 20, Brass, YardKit.Solid.None);
             YardKit.Ring(b.parent, "CT centre wheel", V(6.4f, MachineY + 2.1f, 33f), Vector3.right, 1.8f, .25f, .2f, 24, Brass, YardKit.Solid.None);
             YardKit.Ring(b.parent, "CT striking wheel", V(6.4f, MachineY + 2.1f, 40f), Vector3.right, 1.8f, .25f, .2f, 24, Brass, YardKit.Solid.None);
-            Person(b.parent, "CT clockmaker at the escapement", V(11.5f, MachineY, 36f), 270f);
         }
 
         // ------------------------------------------------------------------ ②→③ the oil store, its ladders, the loft stair
@@ -427,8 +483,7 @@ namespace ChessFight.PawnRush
             var ropes = new GameObject("CT rope net (worked out)").transform;
             ropes.SetParent(b.parent, false);
             ropes.gameObject.AddComponent<RopeNet>();
-            Person(b.parent, "CT bell ringer", V(5f, TopY, 52.9f), 270f, Carpet);
-            Person(b.parent, "CT clockmaker setting the hands", V(-2.6f, TopY, 53.2f), 0f);
+            // (12-20, the user: "기물 연출은 안할거야 있는 거 다 빼") no figure stands here any more (the bell ringer, the clockmaker setting the hands, and the one at the escapement)
         }
 
         // ------------------------------------------------------------------ ⑤ the north dial (its minute hand: Hand, in Devices)
@@ -455,7 +510,7 @@ namespace ChessFight.PawnRush
 
         static void Bridge(CourseBuilder b)
         {
-            float mid = (PorchX0 + PorchX1) * .5f, pz = (LedgeZ1 + PorchZ1) * .5f, gz = (PorchZ1 + GateZ1) * .5f;
+            float mid = (PorchX0 + PorchX1) * .5f, pz = (LedgeZ1 + PorchZ1) * .5f;
             // The bridge's head under its eave: V's ledge leads into it; its walls and steep roof keep III and IV out.
             Deck(b, "CT bridge porch", PorchX0, PorchX1, LedgeZ1, PorchZ1, BridgeY, .5f);
             Block(b, "CT porch west wall", PorchX0 - .2f, PorchX0, BridgeY - .5f, PorchEave, LedgeZ1, PorchZ1);
@@ -470,8 +525,7 @@ namespace ChessFight.PawnRush
             Block(b, "CT gate tower south wall (over the porch)", BridgeX0, PorchX1, PorchEave, GateTop, PorchZ1, PorchZ1 + .3f);
             Block(b, "CT gate tower north wall (over the arch)", BridgeX0, BridgeX1, BridgeY + 3.5f, GateTop, GateZ1 - .3f, GateZ1);
             float ridge = (BridgeX0 + BridgeX1) * .5f;
-            YardKit.Slab(b.parent, "CT gate tower roof (west)", V(BridgeX0 - .2f, GateTop, gz), V(ridge, GateRidge, gz), GateZ1 - PorchZ1, .25f, Look.NoClimb, YardKit.Solid.NoClimb);
-            YardKit.Slab(b.parent, "CT gate tower roof (east)", V(BridgeX1 + .2f, GateTop, gz), V(ridge, GateRidge, gz), GateZ1 - PorchZ1, .25f, Look.NoClimb, YardKit.Solid.NoClimb);
+            GateTowerTop(b);
             // The bridge to the upper palace.
             Deck(b, "CT upper palace bridge", BridgeX0, BridgeX1, PorchZ1, ExitZ, BridgeY, 1f);
             Block(b, "CT bridge rail (west)", BridgeX0 - .2f, BridgeX0, BridgeY, BridgeY + Rail, GateZ1, ExitZ);

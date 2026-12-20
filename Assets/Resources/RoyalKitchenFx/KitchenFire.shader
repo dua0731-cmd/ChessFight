@@ -11,6 +11,12 @@
 //   along the box (m from its west end) where the fire leaps up for a moment (a roast turned over); _Round: a round bed (a
 //   burner, an ember heap) instead of a long one; _Hole: a round bed's middle left out (a ring of fire licking up round a
 //   pan, not burning in it).
+//   _Wall (m; w 0 off): a pan's ring laid out along its wall instead - x the ring's inside at the pan's foot, y at its
+//   rim, z the rim's height, w the ring's width - so the fire comes out from under the pan and follows its flaring wall
+//   up and out, never over the rim into it. _Slot: a gap that wide (m, each side of the middle) left out of the ring on its
+//   west side, where the pan's handle goes out over it. R1097 12-20 (the user, after hard-edged tongues on shells were
+//   tried: "불은 전이 더 나은 것 같아 전에서 후라이팬에서는 안 닿게 해"; then, the ring cleared 2.17 m out round the pan:
+//   "아니 이상해졌잖아 후라이팬 아래에서 불이 나와야지").
 //   _SmokeLow/_SmokeTop/_SmokeDensity: a layer of smoke in the same volume (the hearth's: its top is the KillVolume's top,
 //   so where a fall ends is the rolling top of the smoke) - dark, slow billows with gaps between them, their undersides lit
 //   orange by the fire under them (as far as no other smoke is in the way), their tops by the room; being in the same
@@ -30,6 +36,8 @@ Shader "ChessFight/VFX/Kitchen Fire"
         _FlareS ("Flares: places along the box (m)", Vector) = (0, 0, 0, 0)
         _FlareK ("Flares: strength 0..1", Vector) = (0, 0, 0, 0)
         _Hole ("A round bed's middle left out (0..1)", Float) = 0
+        _Wall ("A pan's ring along its wall (m: in at foot, in at rim, rim height, width; w 0 off)", Vector) = (0, 0, 0, 0)
+        _Slot ("A gap on the ring's west side (m each side, 0 none)", Float) = 0
         _SmokeLow ("Smoke layer: bottom (m over the bed)", Float) = 0
         _SmokeTop ("Smoke layer: top (m over the bed)", Float) = 0
         _SmokeDensity ("Smoke layer: density (0 none)", Float) = 0
@@ -59,6 +67,8 @@ Shader "ChessFight/VFX/Kitchen Fire"
                 float4 _FlareS, _FlareK;
                 half _Intensity, _Soot, _Speed, _Reach, _Power, _Round, _Hole;
                 float _SmokeLow, _SmokeTop, _SmokeDensity;
+                float4 _Wall;
+                float _Slot;
             CBUFFER_END
 
             struct Attributes
@@ -160,6 +170,16 @@ Shader "ChessFight/VFX/Kitchen Fire"
                     // a ring round the pan, drawing in over its rim as it rises
                     float in0 = _Hole * (1.0 - 0.3 * saturate(h * 0.7)), out0 = 0.92 - 0.3 * saturate(h * 0.7);
                     across = smoothstep(in0 - 0.04, in0 + 0.1, r) * (1.0 - smoothstep(out0 - 0.14, out0, r));
+                    if (_Wall.w > 0.0)
+                    {
+                        // out from under the pan's foot, up and out along its wall, a little further out above the rim
+                        float rm = length(pd - size.xz * 0.5);
+                        float inner = lerp(_Wall.x, _Wall.y, saturate(y / _Wall.z)) + 0.2 * saturate((y - _Wall.z) / 1.5);
+                        across = smoothstep(inner - 0.05, inner + 0.12, rm) * (1.0 - smoothstep(inner + _Wall.w * 0.6, inner + _Wall.w, rm));
+                    }
+                    // the handle's way (read where the flame stands, not where the sway moves it: it never reaches in)
+                    if (_Slot > 0.0 && s < size.x * 0.5)
+                        across *= smoothstep(_Slot, _Slot + 0.3, abs(p.z - size.z * 0.5));
                 }
                 else
                 {

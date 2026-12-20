@@ -300,6 +300,17 @@ def gate_tower():
         w.core(im, 0.0, Lf, BY, ZC, y=.1, holes=holes)
         im.bm.transform(w.frame(p0, p1))
         m.add(im.bm, im.uv)
+    # (12-20, the user's picture from inside the top: "여기 구조적으로 바닥이 보여") the attic over the ceiling, up to the
+    # pyramid's foot (18.25), closed all round: the parapet's merlons and slots had no inner face, so a camera in there saw
+    # the sky and the finials through them
+    for (p0, p1) in (((BX0, GY0 + .3), (BX0, GY1 - .3)), ((BX0, GY1 - .3), (BX1, GY1 - .3)),
+                     ((BX1, GY1 - .3), (BX1, GY0 + .3)), ((BX1, GY0 + .3), (BX0, GY0 + .3))):
+        im = w.Mesh()
+        Lf = (Vector(p1) - Vector(p0)).length
+        w.ashlar(im, rng, 0.0, Lf, ZC, Z_CAP[0] - .1, .72, .8, 1.4, back=.15, proud=.004, bev=.04)
+        w.core(im, 0.0, Lf, ZC, Z_CAP[0] - .1, y=.1)
+        im.bm.transform(w.frame(p0, p1))
+        m.add(im.bm, im.uv)
     im = w.Mesh()                     # the north wall from inside (viewer south): local x = X - BX0, its arch
     cxi = (TX1 + TX0) * .5 - BX0
     ring(im, rng, cxi, Z_SPRING, ARCH_R, ARCH_RING, 15, -.03, .2)

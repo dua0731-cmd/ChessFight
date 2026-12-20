@@ -45,20 +45,11 @@ def flight(m, foot, head, width, seed=0, stone_end=+1, slab=.5):
     hw = width / 2
     P = lambda t, u, h: F + a * t + s * u + Vector((0, 0, h))
     rng = random.Random(seed)
-    # the slab under the steps: a sloped stone beam, its top 0.3 under the slope, its soffit `slab` under it
+    # the slab under the steps: a sloped stone beam, its top 0.3 under the slope, its soffit `slab` under it. (12-20, the
+    # user: "여기 뭔가 텍스쳐만 붙여 놓은 것 같아") laid as real stones along the slope, 0.8 - 1.1 m each with a joint,
+    # each face on one drawn stone of CT_Stone - one beam under planar UVs showed the tile's drawn stones on the slant
+    slab_stones(m, F, a, s, L, rise, hw, slab, seed)
     import bmesh
-    bm = bmesh.new()
-    outline = [(0, -slab), (L, rise - slab), (L, rise - .28), (0, -.28)]
-    vs = []
-    for u in (-hw, hw):
-        vs.append([bm.verts.new(P(t, u, h)) for t, h in outline])
-    for i in range(4):
-        j = (i + 1) % 4
-        bm.faces.new((vs[0][i], vs[0][j], vs[1][j], vs[1][i]))
-    bm.faces.new(vs[0])
-    bm.faces.new(list(reversed(vs[1])))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    m.append(bm, "stone", "planar", grain=a)
     # the steps: a stone block under each, an oak tread on it across the whole width (12-16: the open side's stone now
     # is the string below; the treads' ends stopping 0.24 short read as thin slivers over pillow-like step ends)
     for i in range(n):
@@ -80,6 +71,46 @@ def flight(m, foot, head, width, seed=0, stone_end=+1, slab=.5):
         z.obox(m, c, (run + .03, width - .04, .06), "wood", mx_rot=rot, bev=.018, seg=2, grain=s)
     string(m, F, a, s, L, rise, hw, stone_end, slab, seed, dr)
     return F, a, s, L, rise
+
+
+SLAB_JOINT = .02
+
+
+def slab_stones(m, F, a, s, L, rise, hw, slab, seed):
+    """The sloped slab under a flight as stones along it (local x = t along the run, y = up, z = across)."""
+    import bmesh
+    rng = random.Random(seed * 53 + 3)
+    h = lambda t: t * rise / L
+    to_world = Matrix.Translation(F) @ Matrix((a, Vector((0, 0, 1)), s)).transposed().to_4x4()
+    cuts, t = [0.0], 0.0
+    while t < L - .05:
+        t = min(L, t + rng.uniform(.8, 1.1))
+        if L - t < .45:
+            t = L
+        cuts.append(t)
+    for ta, tb in zip(cuts, cuts[1:]):
+        ta2, tb2 = ta + (SLAB_JOINT * .5 if ta > 0 else 0.0), tb - (SLAB_JOINT * .5 if tb < L else 0.0)
+        outline = [(ta2, h(ta2) - slab), (tb2, h(tb2) - slab), (tb2, h(tb2) - .28), (ta2, h(ta2) - .28)]
+        bm = k.prism(outline, -hw, hw)
+        z.bevel_bm(bm, .035, 2, angle=30)
+        uvl = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+        r = z.STONE_RECTS[rng.randrange(len(z.STONE_RECTS))]
+        for f in bm.faces:
+            nz, ny = abs(f.normal.z), abs(f.normal.y)
+            for l in f.loops:
+                p = l.vert.co
+                su = (p.x - ta2) / max(tb2 - ta2, 1e-6)
+                if nz > .7:                                   # the sides: along the slope, up the slab's depth
+                    sv = (p.y - (h(p.x) - slab)) / max(slab - .28, 1e-6)
+                elif ny > .5:                                 # the soffit and the top: along, across
+                    sv = (p.z + hw) / max(2 * hw, 1e-6)
+                else:                                         # the ends
+                    su, sv = (p.z + hw) / max(2 * hw, 1e-6), (p.y - (h(p.x) - slab)) / max(slab - .28, 1e-6)
+                su, sv = .5 + (su - .5) * .95, .5 + (sv - .5) * .95
+                l[uvl].uv = (r[0] + su * (r[2] - r[0]), r[1] + sv * (r[3] - r[1]))
+        bm.transform(to_world)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        m.append(bm, "stone", "keep")
 
 
 STRING_T, STRING_JOINT = .05, .015

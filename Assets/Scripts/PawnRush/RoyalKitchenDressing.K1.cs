@@ -90,6 +90,7 @@ namespace ChessFight.PawnRush
                 {
                     list.Add(new Hang { zone = K1, model = "rk_k1_basket", on = "RK rack " + r + " basket " + g, covers = new[] { "RK basket *" } });
                     list.Add(new Hang { zone = K1, model = "rk_k1_rope", on = "RK rack " + r + " rope " + g, covers = new[] { "RK rope *" } });
+                    list.Add(new Hang { zone = K1, model = "rk_k1_sheave", on = "RK rack " + r + " sheave " + g });   // 12-20
                     if (r == 1)
                         list.Add(new Hang { zone = K1, model = "rk_k1_hook", on = "RK rack 1 hook " + g, covers = new[] { "RK hook *" } });
                 }
