@@ -127,13 +127,19 @@ namespace ChessFight.PawnRush
         int nx, ny, nz;
         // Per cell: bit 0 known, bits 1-2 room (0 free, 1 solid, 2 breakable only); comfort and floor in their own maps.
         readonly Dictionary<int, byte> room = new Dictionary<int, byte>();
-        readonly Dictionary<int, byte> roomLoose = new Dictionary<int, byte>();   // the same, moving things not counted
+        readonly Dictionary<int, byte> roomLoose = new Dictionary<int, byte>();
+        readonly Dictionary<int, byte> roomTight = new Dictionary<int, byte>();   // moving things by their bounds alone   // the same, moving things not counted
         // R1131 PC check (12-21): a hanging pawn was knocked off by what keeps moving (the yard's water wheel, the
         // kitchen's cooks, the vault's scales, the cabinet's shelves): what moves is kept clear of, by its bounds now
         // (round it when it is small enough to turn in them), unless a leg finds no way round it.
         struct Mover { public Bounds box; public Vector3 centre; public float radius; public bool round; }
         readonly List<Mover> movers = new List<Mover>();
         bool moversOn = true;
+        float moverMargin = MoverMargin;
+        // R1131 PC check 2: the gallery's way left by the side and flew round the outside wall. A section entered and left
+        // under a roof keeps its way under one: a cell with open sky over it costs Outdoors more.
+        bool indoors;
+        const float Outdoors = 3f;
         readonly Dictionary<int, float> extra = new Dictionary<int, float>();
         readonly Dictionary<int, byte> kinds = new Dictionary<int, byte>();   // collider instance id -> 0 ignore, 1 solid, 2 breakable
         readonly Collider[] hits = new Collider[64];
@@ -152,6 +158,16 @@ namespace ChessFight.PawnRush
             this.perFrame = perFrame;
             Movers();
             Bounds();
+            // Indoors: two thirds of the places it stops at (entry, checkpoints, exit) have a roof over them.
+            int places = 2, roofed = 0;
+            if (Roofed(section.EntryWorld.position + Vector3.up * 2f)) roofed++;
+            if (Roofed(section.ExitWorld.position + Vector3.up * 2f)) roofed++;
+            foreach (var cp in section.GetComponentsInChildren<CourseCheckpoint>(true))
+            {
+                places++;
+                if (Roofed(cp.transform.position + Vector3.up * 2f)) roofed++;
+            }
+            indoors = roofed * 3 >= places * 2;
         }
 
         // ------------------------------------------------------------------ the ways
@@ -240,7 +256,7 @@ namespace ChessFight.PawnRush
             route.Measure();
             for (int i = 0; i < stops.Count; i++)
                 route.Stops.Add(new CourseEagleRoute.Stop { s = route.AlongTo(stopPoint[i]), hover = stops[i].hover, name = stops[i].name, drop = stops[i].drop });
-            moversOn = true;
+            moversOn = true; moverMargin = MoverMargin;
             FindSmashes(route);
         }
 
@@ -256,10 +272,11 @@ namespace ChessFight.PawnRush
             var open = new Heap();
             bool found = false;
             int popped = 0;
-            for (int pass = 0; pass < 2 && !found; pass++)
+            for (int pass = 0; pass < 3 && !found; pass++)
             {
-            moversOn = pass == 0;
-            if (pass == 1)
+            moversOn = pass < 2;
+            moverMargin = pass == 0 ? MoverMargin : 0f;
+            if (pass > 0)
             {
                 if (movers.Count == 0) break;
                 nodes.Clear();
@@ -306,11 +323,12 @@ namespace ChessFight.PawnRush
                 }
                 popped = pops;
             }
-            if (found && pass == 1) route.Notes.Add($"{from:F0} → {to:F0}: 움직이는 장치를 비켜 갈 길이 없어 장치 곁을 지남");
+            if (found && pass == 1) route.Notes.Add($"{from:F0} → {to:F0}: 움직이는 장치의 여유 {MoverMargin} m 없이 지남");
+            if (found && pass == 2) route.Notes.Add($"{from:F0} → {to:F0}: 움직이는 장치를 비켜 갈 길이 없어 장치 곁을 지남");
             }
             if (!found)
             {
-                moversOn = true;
+                moversOn = true; moverMargin = MoverMargin;
                 // No room found: straight up, over and down (a pawn carried this way may be caught; it is let go then).
                 route.Unplanned++;
                 string why = start < 0 ? "출발 칸 없음" : goal < 0 ? "도착 칸 없음" : popped >= MaxPops ? "탐색 한도 " + MaxPops : "막힘(" + popped + "칸)";
@@ -519,7 +537,7 @@ namespace ChessFight.PawnRush
 
         byte Room(int cell)
         {
-            var map = moversOn ? room : roomLoose;
+            var map = !moversOn ? roomLoose : moverMargin > 0f ? room : roomTight;
             if (map.TryGetValue(cell, out byte r)) return r;
             r = RoomAt(Centre(cell));
             map[cell] = r;
@@ -546,7 +564,7 @@ namespace ChessFight.PawnRush
         bool NearMover(Vector3 p)
         {
             Vector3 top = p + Vector3.up * WingTop, bottom = p - Vector3.up * (HangDepth + .6f);
-            float reach = Girth + MoverMargin;
+            float reach = Girth + moverMargin;
             foreach (var m in movers)
             {
                 if (m.round)
@@ -570,15 +588,20 @@ namespace ChessFight.PawnRush
         void Movers()
         {
             var groups = new Dictionary<int, Bounds>();
+            double now = ObstacleClock.Now;
             foreach (var c in section.GetComponentsInChildren<Collider>(false))
             {
                 if (c == null || !c.enabled || c.isTrigger) continue;
                 if (c.GetComponentInParent<ICharacterDriver>() != null || c.GetComponentInParent<CourseEagleBird>() != null) continue;
-                Component owner = c.GetComponentInParent<Obstacle>();
+                var obstacle = c.GetComponentInParent<Obstacle>();
+                Component owner = obstacle;
                 if (owner == null) owner = c.attachedRigidbody;
                 if (owner == null) continue;
                 var b = c.bounds;
                 if (b.size.magnitude > 400f) continue;
+                // R1131 PC check 2: a pendulum's, a carried board's bounds now are far less than they sweep - an Obstacle
+                // is a function of the clock, so its colliders' corners are carried through the next SweepSeconds.
+                if (obstacle != null) b = Swept(obstacle, b, now);
                 int id = owner.GetInstanceID();
                 if (groups.TryGetValue(id, out var had)) { had.Encapsulate(b); groups[id] = had; }
                 else groups[id] = b;
@@ -588,6 +611,35 @@ namespace ChessFight.PawnRush
                 float radius = b.extents.magnitude;
                 movers.Add(new Mover { box = b, centre = b.center, radius = radius, round = radius <= 8f });
             }
+        }
+
+        const float SweepSeconds = 40f;
+        const int SweepSamples = 160;
+
+        static Bounds Swept(Obstacle obstacle, Bounds now, double clock)
+        {
+            var t = obstacle.transform;
+            Vector3 here = t.position;
+            Quaternion turn = t.rotation, back = Quaternion.Inverse(turn);
+            var local = new Vector3[8];
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = now.center + Vector3.Scale(now.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                local[i] = back * (corner - here);
+            }
+            var swept = now;
+            try
+            {
+                for (int s = 0; s <= SweepSamples; s++)
+                {
+                    obstacle.PoseAt(clock + SweepSeconds * s / SweepSamples, out Vector3 at, out Quaternion r);
+                    float far = (at - here).sqrMagnitude;
+                    if (float.IsNaN(far) || far > 250000f) continue;   // a far cut (a roaming plan)
+                    for (int i = 0; i < 8; i++) swept.Encapsulate(at + r * local[i]);
+                }
+            }
+            catch (System.Exception) { return now; }
+            return swept;
         }
 
         // A stop between walls on both sides (a passage in a wall, a doorway): looked for left-right and fore-aft, at the
@@ -627,8 +679,18 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < n; i++)
                 if (Kind(rays[i].collider) != 0 && (below < 0f || rays[i].distance < below)) below = rays[i].distance;
             if (below >= 0f) e += .08f * (Mathf.Max(0f, BandLow - below) + Mathf.Max(0f, below - BandHigh));
+            if (indoors && !Roofed(p)) e += Outdoors;
             extra[cell] = e;
             return e;
+        }
+
+        bool Roofed(Vector3 p)
+        {
+            int n = Physics.RaycastNonAlloc(p, Vector3.up, rays, 80f, ~0, QueryTriggerInteraction.Ignore);
+            Queries++; spent++;
+            for (int i = 0; i < n; i++)
+                if (Kind(rays[i].collider) != 0) return true;
+            return false;
         }
 
         bool Solid(Vector3 p, float radius)

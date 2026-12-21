@@ -44,6 +44,10 @@ namespace ChessFight.Gameplay
         // Where the obstacle is at this time. The only thing a new obstacle type writes.
         protected abstract void Evaluate(double time, out Vector3 position, out Quaternion rotation);
 
+        /// <summary>R1131: where the obstacle is at a clock time (the shared clock's value, its phase added here) - for
+        /// what plans round its whole sweep (the course eagles' ways). Evaluate is a pure function of the clock (rule 7).</summary>
+        public void PoseAt(double clock, out Vector3 position, out Quaternion rotation) => Evaluate(clock + phase, out position, out rotation);
+
         // True when the pose between these two clock times is a cut, not a motion: a piece of cargo that goes back
         // to the top of its chute (Royal Carriage Yard, 11-02). The step then puts the body there instead of sweeping
         // it through everything in between, and nobody standing on it is told it moved. Nothing else uses it.
