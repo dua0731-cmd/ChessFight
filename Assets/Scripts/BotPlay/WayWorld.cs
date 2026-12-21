@@ -500,6 +500,8 @@ namespace ChessFight.BotPlay
             return false;
         }
 
+        public static int Rewarmed;   // (R1128: maps warmed again after they fell behind the clock - the host's cost line)
+
         void Warm(double now)
         {
             for (int team = 0; team < 2; team++)
@@ -513,6 +515,15 @@ namespace ChessFight.BotPlay
                     // second game of 12-18: 왕실 금고실's was marked used here for 7.5 minutes while two bots stood within 25 s of
                     // 대연회장's end, and its decks' solve took 30-42 ms each second of it)
                     if (next.NoWay && next.PartialAt < 0f && !TickNoWay) continue;   // (-botWayPartial: one with a way to its break is planned on)
+                    // (R1128: one warmed long ago and then left - its team fell back from the section's end, no tick for 38 s or
+                    // more - has a window behind the clock, and its next tick would fill it all again at once: 4.1 s for 왕실
+                    // 금고실 in a 6v6 bench, 12-21. Warmed again a little at a time, from where its window stands)
+                    if (next.Warmed && next.Behind(now))
+                    {
+                        next.Unwarm();
+                        Rewarmed++;
+                        world.Line("way_rewarm")?.I("sec", section).I("team", team).End();
+                    }
                     if (next.Warmed) { used[next] = now; break; }
                     try
                     {
