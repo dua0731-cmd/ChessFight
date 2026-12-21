@@ -149,13 +149,14 @@ namespace ChessFight.PawnRush
                 if (r != null) r.localRotation = Quaternion.Euler(a, 0f, 0f);
         }
 
-        // The space in front of roller k's south face, from the belt up to the roller's top (the cabinet's frame).
+        // The space RollerReach deep in front of roller k's south face, from the belt up to the roller's top (the cabinet's
+        // frame). Under the roller itself nobody is thrown: who got under it lying is carried through by the belt.
         public static Vector3 FrontMiddle(int k)
         {
-            float r = H.RollerD * .5f, along = H.RollerAlong[k] - .1f - (r + H.RollerReach) * .5f;
+            float along = H.RollerAlong[k] - H.RollerD * .5f - H.RollerReach * .5f;
             return H.BeltAt(along) + H.BeltNormal * ((H.RollerGap + H.RollerD) * .5f);
         }
-        public static Vector3 FrontHalf => new Vector3(H.BeltHalf, (H.RollerGap + H.RollerD) * .5f, (H.RollerD * .5f + H.RollerReach) * .5f);
+        public static Vector3 FrontHalf => new Vector3(H.BeltHalf, (H.RollerGap + H.RollerD) * .5f, H.RollerReach * .5f);
 
         void FixedUpdate()
         {

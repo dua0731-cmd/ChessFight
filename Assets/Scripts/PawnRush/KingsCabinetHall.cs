@@ -89,12 +89,16 @@ namespace ChessFight.PawnRush
         // The rollers: 1.1 m under them was walked under ("현재 롤러는 다이빙 안해도 넘어가져", 12-21), and so was 0.61 m - the
         // ragdoll squeezes down to 0.57 m walking, the same as diving (measured in Unity 12-21), so no height parts the two.
         // So the rollers spin their faces up and back and throw back down the belt whoever comes at them standing
-        // (BeltRollers: not diving, not down - within RollerReach of the roller's south face). Only a dive goes under.
+        // (BeltRollers: not diving, not down - within RollerReach in front of the roller's south face; under the roller
+        // nobody is thrown, the belt carries them through). Only a dive goes under.
+        // (Checked in Unity 12-21 with 3.2 m between the rollers and a 0.5 m reach: a dive from 1.5 - 1.8 m before the first
+        // face passed, but past it the pawn stood 1 m from the second's reach with no run-up and was caught between the
+        // two. The second roller moved on to give 3 m to run, the punch after it, the reach to 0.35 m.)
         public const float BeltZ0 = FenceZ, BeltZ1 = 37f, BeltTop = 2.2f, BeltHalf = 1.6f, BeltSpeed = 1.3f, BeltT = .4f;
         public const float GuardT = .2f, GuardOver = 1f;
-        public static readonly float[] RollerAlong = { 3.6f, 6.8f };
-        public const float RollerD = .9f, RollerGap = .7f, RollerReach = .5f, RollerKick = 3.5f, RollerLift = 1.5f, RollerRest = .5f;
-        public const float PressAlong = 10.2f, PressLen = 1.2f, PressHigh = 2.6f, PressLow = .35f;
+        public static readonly float[] RollerAlong = { 3.6f, 9f };
+        public const float RollerD = .9f, RollerGap = .7f, RollerReach = .35f, RollerKick = 3.5f, RollerLift = 1.5f, RollerRest = .5f;
+        public const float PressAlong = 12.4f, PressLen = 1.2f, PressHigh = 2.6f, PressLow = .35f;
         public const float PressDrop = .15f, PressHold = .3f, PressRise = .8f, PressCycle = 3f, PressPush = 3.5f, PressKnock = .8f;
 
         public static float BeltLength => Mathf.Sqrt((BeltZ1 - BeltZ0) * (BeltZ1 - BeltZ0) + BeltTop * BeltTop);
