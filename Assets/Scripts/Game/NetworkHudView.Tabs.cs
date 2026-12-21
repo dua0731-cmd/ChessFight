@@ -170,8 +170,8 @@ namespace ChessFight.Game
             CloseRecordDetail();   // R742: a tab always opens on its own first view
             if (tab == LobbyTab.Record) { recordPageAt = 0; RefreshRecord(); }
             if (tab == LobbyTab.Rank) OpenRanking();
-            ShellOnTab(before, tab);   // R1129: the approved lobby's bodies, rail and slide (NetworkHudView.Shell.cs)
-            if (!force) TabChanged?.Invoke(tab);
+            if (!force) TabChanged?.Invoke(tab);   // Take the backdrop after hiding the outgoing figures.
+            ShellOnTab(before, tab);
         }
 
         // ---------- building helpers ----------
@@ -241,7 +241,7 @@ namespace ChessFight.Game
                 codexItems.Add((button, icon, sub));
             }
             Text(Loc.T("팀 색으로 보기"), "a-label cx-team-label", list);
-            var seg = Element("row", list);
+            var seg = Element("row cx-team-tabs", list);
             codexWhite = Pressable(Loc.T("백"), "cx-seg", seg, () => SetCodexTeam(0));
             codexBlack = Pressable(Loc.T("흑"), "cx-seg", seg, () => SetCodexTeam(1));
 
@@ -270,8 +270,9 @@ namespace ChessFight.Game
             });
             stage.RegisterCallback<PointerCaptureOutEvent>(_ => spinning = false);
 
-            // R740 (user 11-21: "기물 도감도 해", after the record's R739): a solid card, not the see-through glass.
             var panel = Element("lt-card cx-panel", codexPage, PickingMode.Position);
+            seg.RemoveFromHierarchy();
+            panel.Add(seg);
             cxEn = Text("", "a-kicker", panel);
             cxName = Text("", "cx-name", panel, true);
             cxWhere = Text("", "cx-where", panel);
@@ -392,7 +393,8 @@ namespace ChessFight.Game
             for (int i = 0; i < codexItems.Count; i++)
             {
                 codexItems[i].button.EnableInClassList("cx-item-on", i == codexAt);
-                SetIcon(codexItems[i].icon, CodexOrder[i], codexTeam);
+                if (codexTeam == 0) codexItems[i].icon.style.backgroundImage = new StyleBackground(LobbyArt.Court("piece" + i));
+                else SetIcon(codexItems[i].icon, CodexOrder[i], codexTeam);
             }
             codexWhite?.EnableInClassList("cx-seg-on", codexTeam == 0);
             codexBlack?.EnableInClassList("cx-seg-on", codexTeam == 1);

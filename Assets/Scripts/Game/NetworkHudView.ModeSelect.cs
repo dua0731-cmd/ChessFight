@@ -702,9 +702,9 @@ namespace ChessFight.Game
                 msBackdrop.style.backgroundImage = StyleKeyword.None;
                 return;
             }
-            const int w = 320;
+            const int w = 512;
             int h = Mathf.Clamp(Mathf.RoundToInt(w * (float)Screen.height / Screen.width), 120, 320) / 8 * 8;
-            var steps = new RenderTexture[4];
+            var steps = new RenderTexture[3];
             var target = lineupCamera.targetTexture;
             var active = RenderTexture.active;
             try

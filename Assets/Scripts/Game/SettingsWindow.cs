@@ -430,6 +430,8 @@ namespace ChessFight.Game
                         } },
                         new Section { Title = "기타", Items = new Item[]
                         {
+                            Bind(GameKey.Spray, "스프레이", "발밑에 장착한 스프레이를 남깁니다."),
+                            Bind(GameKey.YardRide, "탈것 타기 / 내리기", "연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다."),
                             Bind(GameKey.Chat, "채팅 열기", "채팅 입력창을 엽니다."),
                             Bind(GameKey.Sheet, "경기 명단 (기보지)", "경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다."),
                             Bind(GameKey.Talk, "누르고 말하기", "누르고 있는 동안 음성이 전송됩니다."),
@@ -599,22 +601,8 @@ namespace ChessFight.Game
             if (root == null) return;
             if (ownedPanel != null) { ownedPanel.sortingOrder = SortingOrder; ownedPanel.scale = 1f; }
 
-            var bg = root.Q<VisualElement>("s2-bg");
-            if (bg != null)
-            {
-                // Drawn on a worker thread since the game started; if it is not
-                // done yet the plain dark ground shows until it is.
-                IVisualElementScheduledItem wait = null;
-                bool Show()
-                {
-                    var picture = SettingsBackdrop.TryGet();
-                    if (picture == null) return false;
-                    bg.style.backgroundImage = new StyleBackground(picture);
-                    wait?.Pause();
-                    return true;
-                }
-                if (!Show()) wait = bg.schedule.Execute(() => Show()).Every(100);
-            }
+            LobbyArt.Type(root);
+            if (ownedPanel != null && ownedPanel.targetTexture != null) ownedPanel.colorClearValue = Color.clear;
             tabsBox = root.Q<VisualElement>("s2-tabs");
             subsBox = root.Q<VisualElement>("s2-subs");
             view = root.Q<VisualElement>("s2-view");

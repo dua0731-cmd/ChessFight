@@ -184,7 +184,7 @@ namespace ChessFight.RagdollLab
         {
             if (Now != Mode.Perched || Rider != null) return;
             var mine = course.Local;
-            if (mine.Ridden == null && InRing(mine))
+            if (!mine.Mounted && InRing(mine))
                 PracticeYardHud.Current?.Notice(Loc.F("{0} 키를 눌러 독수리에 올라타세요", "[" + GameSettings.KeyCap(GameKey.Use) + "]"), 0.25f);
         }
 

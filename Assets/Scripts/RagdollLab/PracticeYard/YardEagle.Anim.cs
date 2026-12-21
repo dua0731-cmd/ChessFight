@@ -120,7 +120,7 @@ namespace ChessFight.RagdollLab
 
             // The head: quick turns to somewhere new every second or two, held still between (a bird's look); a pawn
             // that comes near is watched.
-            var pawn = course != null && course.Ridden == null ? course.Pawn : null;
+            var pawn = course != null && !course.Local.Mounted ? course.Pawn : null;
             bool watching = false;
             if (pawn != null && pawn.Hips != null)
             {

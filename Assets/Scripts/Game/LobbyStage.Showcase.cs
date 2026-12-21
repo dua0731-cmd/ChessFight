@@ -9,9 +9,9 @@ namespace ChessFight.Game
     public sealed partial class LobbyStage
     {
         // About 1.9 m tall for a pawn, a head over the lineup's own player (1.3).
-        const float ShowcaseScale = 1.9f;
+        const float ShowcaseScale = 2.17f;
         // Where the piece's feet go on screen (from the bottom left): the gap between the HUD's list and panel.
-        static readonly Vector2 ShowcaseViewport = new Vector2(.415f, .27f);
+        static readonly Vector2 ShowcaseViewport = new Vector2(.265f, .285f);
         // Turning by itself (radians a second), and how long a drag holds it still after.
         const float ShowcaseTurn = .35f, ShowcaseHold = 2.5f;
 
@@ -31,13 +31,13 @@ namespace ChessFight.Game
             }
             if (piece == null)
             {
-                if (showcase != null) Destroy(showcase.Root);
+                if (showcase != null) { showcase.Root.SetActive(false); Destroy(showcase.Root); }
                 showcase = null;
                 showcaseTeam = -1;
                 return;
             }
             if (showcase != null && showcaseKind == piece.Value && showcaseTeam == team) return;
-            if (showcase != null) Destroy(showcase.Root);
+            if (showcase != null) { showcase.Root.SetActive(false); Destroy(showcase.Root); }
             showcaseKind = piece.Value;
             showcaseTeam = team;
             var at = ShowcaseSpot();
@@ -64,7 +64,7 @@ namespace ChessFight.Game
             if (!plane.Raycast(ray, out float distance)) return fallback;
             var local = transform.InverseTransformPoint(ray.GetPoint(distance));
             float edge = BoardSize * BoardScale * .5f - .6f * stageScale;   // QA 20: the hall's smaller board
-            local.x = Mathf.Clamp(local.x, -edge, edge);
+            local.x = Mathf.Clamp(local.x, -edge - .33f * stageScale, edge + .33f * stageScale);
             local.z = Mathf.Clamp(local.z, -edge, edge);
             local.y = Top;
             return local;
@@ -75,7 +75,7 @@ namespace ChessFight.Game
             if (showcase == null) return;
             if (Time.unscaledTime >= showcaseHeldUntil) showcaseYaw += ShowcaseTurn * dt;
             float b = Mathf.Max(0f, Mathf.Sin(t * 2.4f));
-            showcase.Pose(new FigurePose { Yaw = showcaseYaw, Jump = b * .05f, Squash = -.03f * b, Arm = .25f + .2f * Mathf.Sin(t * 2.4f) });
+            showcase.Pose(new FigurePose { Yaw = showcaseYaw, Jump = b * .05f, Squash = -.03f * b, ArmLeft = .27f + .12f * b, ArmRight = -.49f + .07f * b, ArmSwing = .38f });
         }
     }
 }

@@ -17,7 +17,7 @@ namespace ChessFight.RagdollLab.Editor
     /// </summary>
     public static partial class PracticeYardValidation
     {
-        sealed class FakeCarrier : IYardCarrier
+        internal sealed class FakeCarrier : IYardCarrier
         {
             public struct Packet { public ulong peer; public byte[] bytes; public bool reliable; public float at; }
             public ulong Self { get; set; } = 1000;

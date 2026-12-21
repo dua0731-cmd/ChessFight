@@ -89,3 +89,31 @@
 .name-start-text { color: rgb(255, 233, 184); letter-spacing: 4px; }
 .name-start-arrow { display: none; }
 .name-start:hover, .name-start:active { background-color: rgba(0, 0, 0, 0); }
+
+.court-name-screen .court-name-veil { position:absolute; left:0; top:0; right:0; bottom:0; background-color:rgba(44,21,8,.25); }
+.court-name-screen .name-pawn { left:166px; top:240px; width:430px; height:440px; -unity-background-scale-mode:scale-to-fit; }
+.court-name-screen .name-column { left:54%; width:480px; top:142px; padding:24px 26px 26px 26px;
+    background-color:rgba(60,32,16,.74); border-width:1px; border-color:rgba(255,225,178,.28); border-radius:4px; }
+.court-name-screen .court-name-logo { width:95px; height:57px; -unity-background-scale-mode:scale-to-fit; background-image:url("CourtUI/wordmark.png"); }
+.court-name-screen .court-name-title { margin:12px 0 8px 0; -unity-font-style:bold-and-italic; color:#fff4de;
+    -unity-text-align:middle-left; font-size:37px; white-space:nowrap; }
+.court-name-screen .name-kicker-note { margin-bottom:22px; color:#ffefd2; font-size:14px; white-space:normal; }
+.court-name-screen .name-field-box { height:56px; border-width:1px; background-color:rgba(39,18,6,.59);
+    border-radius:3px; border-color:rgba(255,225,181,.48); padding:0 8px 0 11px; }
+.court-name-screen .name-field-on { border-color:#ffd372; }
+.court-name-screen .name-field-bad { border-color:#ffaa97; }
+.court-name-screen .name-field .unity-text-field__input { font-size:19px; color:#fff4db; -unity-font-style:normal; }
+.court-name-screen .name-placeholder { font-size:17px; color:#dcc3a8; }
+.court-name-screen .name-counter { color:#fff1d9; }
+.court-name-screen .name-counter-bad { color:#ffb79c; }
+.court-name-screen .name-suggest { height:35px; padding:0 9px; background-color:rgba(192,133,76,.18); border-radius:2px; }
+.court-name-screen .name-suggest:hover { background-color:rgba(239,188,114,.28); }
+.court-name-screen .name-suggest-text { color:#fff0cd; font-size:13px; }
+.court-name-screen .name-start { height:54px; margin-top:19px; border-radius:3px; }
+.court-name-screen .name-start-text { font-size:18px; color:#331c0c; letter-spacing:0; }
+.court-name-screen .name-back { margin-top:12px; border-radius:3px; border-width:0; }
+.court-name-screen .name-back-text { color:#fff4e3; }
+.court-name-screen .name-keys { left:37px; bottom:30px; padding:6px 10px; border-radius:3px; background-color:rgba(58,31,16,.84); }
+.court-name-screen .name-key-text { color:#fff0d9; }
+.court-name-screen .name-esc-only { display:none; }
+.court-name-screen.name-renaming .name-esc-only { display:flex; }

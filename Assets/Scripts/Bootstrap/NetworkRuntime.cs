@@ -116,6 +116,8 @@ namespace ChessFight.Game
             // and only development builds may take bots into public matches - or, while TestRulesInEveryBuild
             // is on (R540), every build.
             Session = new SteamSession(BuildTag, TestRules);
+            CourtSignals.ReadPeer = Session.ReadCourtLook;
+            CourtCloset.InPrivateBuild = Session.OnJyBranch;
             // The name chosen on the name screen (R84), shown and published by the session.
             Session.LocalName = PlayerProfile.Name;
             // R502: the host writes the shared start ("go") on the same clock every PC starts by.
@@ -293,6 +295,9 @@ namespace ChessFight.Game
             }
             Session.ReportFrame(Time.unscaledDeltaTime * 1000f);
             Session.Tick();
+            if (Session.Online && (Session.YardScene ? Session.Yard : Session.Match) != 0)
+                Session.PublishCourtLook(CourtSignals.Local);
+            else Session.ResetCourtLook();
             // A successful Steam retry needs the movement layer built after the fact.
             if (Motion == null && Session.Online) Motion = new SteamMotion(Session);
             if (Voice == null && Session.Online) StartVoice();
@@ -527,6 +532,7 @@ namespace ChessFight.Game
 
         void OnDestroy()
         {
+            if (Instance == this) { CourtSignals.ReadPeer = null; CourtCloset.InPrivateBuild = null; }
             if (Instance != this) return;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             PlayerProfile.Changed -= OnNameChanged;

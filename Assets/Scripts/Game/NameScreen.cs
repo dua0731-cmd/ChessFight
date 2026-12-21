@@ -5,12 +5,10 @@ using UnityEngine.UIElements;
 
 namespace ChessFight.Game
 {
-    // The name screen (R84, Docs/Architecture/UI.md §15), shown the first time the
-    // game starts, between the title and the lobby: a walnut background with a
-    // pattern of little pieces, a glass pawn slowly turning on the right, and on
-    // the left one field. Beside the count "n / 12" sits "추천 이름"; it floats a
+    // The name field sits to the right of the original hall illustration.
+    // Beside the character count a suggestion action floats a
     // suggested name over the field, taken with a click. A name that may not be
-    // used shows why in place of the count (PlayerNames). Enter or the ivory
+    // used shows why in place of the count (PlayerNames). Enter or the gold
     // button confirms; the title screen's controller then runs the transition.
     // Built `renaming` (R85: the title screen's "이름 바꾸기" or the lobby's
     // own-name button, through NameChange) it says "이름 바꾸기", shows the
@@ -32,16 +30,10 @@ namespace ChessFight.Game
         // The plate's release plays before the transition starts.
         const float ConfirmDelay = .35f;
 
-        static readonly (float at, Color c)[] Silver =
-        {
-            (0f, Hex(0xFFFFFF)), (.28f, Hex(0xE4E9EE)), (.49f, Hex(0xA3AEB9)), (.53f, Hex(0x66707B)), (.76f, Hex(0xBCC5CE)), (1f, Hex(0xF2F5F8))
-        };
-        static readonly Color LineIdle = new Color(217 / 255f, 174 / 255f, 98 / 255f, .55f);
-
         public bool Ready { get; private set; }
         // Where the pawn stands, as a fraction of the screen (0..1 from the top left):
         // the transition closes its king-shaped hole there.
-        public Vector2 PawnAt => Fraction(pawnBox, new Vector2(250f, 270f));
+        public Vector2 PawnAt => Fraction(pawnBox, new Vector2(215f, 220f));
         public event Action<string> Confirmed;
         // "돌아가기" or Esc while renaming: the name stays as it was.
         public event Action Cancelled;
@@ -50,7 +42,6 @@ namespace ChessFight.Game
         VisualElement root, fieldBox, bubble, startButton, startArrow, suggestButton, pawnBox, dice, backButton;
         TextField field;
         Label placeholder, counter, bubbleText, startText;
-        GlassPawn pawn;
         readonly System.Random random = new System.Random();
         string suggestion = "";
         bool renaming, confirming, leaving, fromSuggestion;
@@ -86,26 +77,23 @@ namespace ChessFight.Game
             current = this;
 
             var backdrop = root.Q<VisualElement>("name-backdrop");
-            var picture = StreamingArt.Picture(StreamingArt.NameBackdrop);
+            LobbyArt.Type(root.Q(className: "name-column"));
+            var picture = LobbyArt.Court("hall") ?? StreamingArt.Picture(StreamingArt.NameBackdrop);
             if (backdrop != null && picture != null) backdrop.style.backgroundImage = new StyleBackground(picture);
             root.Q<VisualElement>("name-screen")?.EnableInClassList("name-renaming", renaming);
             string now = PlayerNames.Tidy(prefill ?? "");
             SetText("name-kicker-note", renaming ? (now != "" ? Loc.F("지금 이름 · {0}", now) : "") : Loc.T("나중에 언제든 바꿀 수 있어요"));
             SetText("name-key-enter", renaming ? Loc.T("바꾸기") : Loc.T("시작"));
-            SetText("name-key-esc", renaming ? Loc.T("돌아가기") : Loc.T("설정"));
-            var title = root.Q<VisualElement>("name-title");
-            title?.Add(SilverText(renaming ? Loc.T("이름 바꾸기") : Loc.T("이름을 정해 주세요"), 52f, 560f, 62f));
-            var rule = root.Q<VisualElement>("name-rule-silver");
-            if (rule != null) rule.style.backgroundImage = new StyleBackground(MenuArt.Line(new Color(.863f, .886f, .91f, 1f), new Color(.863f, .886f, .91f, 0f)));
-
-            pawn = new GlassPawn();
-            pawnBox.Add(pawn);
+            SetText("name-key-esc", Loc.T("돌아가기"));
+            var title = root.Q<Label>("name-title");
+            SetText("name-title", renaming ? Loc.T("이름 바꾸기") : Loc.T("이름 설정"));
+            LobbyArt.Lean(title, 12);
+            // The hall illustration already contains the character. Keep its anchor for transitions.
+            if (picture == null) pawnBox.style.backgroundImage = new StyleBackground(LobbyArt.Court("piece0"));
             dice.generateVisualContent += PaintDice;
             startArrow.generateVisualContent += PaintArrow;
             var backArrow = root.Q<VisualElement>("name-back-arrow");
             if (backArrow != null) backArrow.generateVisualContent += PaintBackArrow;
-            // 10-27 (승규 님): flat smoked glass with a thin gold edge, as the lobby (design A), no slab
-            GlassPlate.Button(startButton, 12f);
             ChunkyButtons.Springy(startButton);
             ChunkyButtons.Springy(suggestButton);
             ChunkyButtons.Springy(bubble);
@@ -141,7 +129,6 @@ namespace ChessFight.Game
             if (root == null) return;
             // Laid out and drawn once: the transition may open over it.
             if (!Ready && Time.frameCount > builtFrame + 1) Ready = true;
-            pawn?.MarkDirtyRepaint();
             AnimateDice();
 
             if (confirmAt >= 0)
@@ -265,7 +252,7 @@ namespace ChessFight.Game
             startButton.style.opacity = ok ? 1f : .45f;
             if (startText != null)
                 startText.text = renaming ? (confirming ? Loc.T("바꿨어요! 돌아가는 중") : Loc.T("이 이름으로 바꾸기"))
-                                          : (confirming ? Loc.T("좋아요! 로비로 가는 중") : Loc.T("이 이름으로 시작"));
+                                          : (confirming ? Loc.T("좋아요! 로비로 가는 중") : Loc.T("로비 입장"));
             if (startArrow != null) startArrow.style.display = confirming ? DisplayStyle.None : DisplayStyle.Flex;
 
             // The suggestion pops in.
@@ -280,38 +267,6 @@ namespace ChessFight.Game
             // A quarter turn springs past and settles, like the design's dice icon.
             diceShown = Mathf.Lerp(diceShown, diceTurn, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 14f));
             dice.style.rotate = new Rotate(new Angle(diceShown * 360f, AngleUnit.Degree));
-        }
-
-        // Text in the silver gradient: the label cut into horizontal bands, each
-        // coloured from the gradient at its height (as the result screen's title).
-        static VisualElement SilverText(string text, float size, float w, float h)
-        {
-            var box = new VisualElement { pickingMode = PickingMode.Ignore };
-            box.style.position = Position.Absolute;
-            box.style.left = 0; box.style.top = 0; box.style.width = w; box.style.height = h;
-            const int bands = 16;
-            for (int i = 0; i < bands; i++)
-            {
-                float y0 = h * i / bands, y1 = h * (i + 1) / bands;
-                var clip = new VisualElement { pickingMode = PickingMode.Ignore };
-                clip.style.position = Position.Absolute;
-                clip.style.left = 0; clip.style.top = y0; clip.style.width = w;
-                clip.style.height = y1 - y0 + (i < bands - 1 ? .5f : 0f);
-                clip.style.overflow = Overflow.Hidden;
-                var label = new Label(text) { pickingMode = PickingMode.Ignore };
-                RuntimePanels.Display(label);
-                label.style.position = Position.Absolute;
-                label.style.left = 0; label.style.top = -y0; label.style.width = w; label.style.height = h;
-                label.style.fontSize = size;
-                label.style.unityTextAlign = TextAnchor.MiddleLeft;
-                label.style.marginLeft = label.style.marginRight = label.style.marginTop = label.style.marginBottom = 0;
-                label.style.paddingLeft = label.style.paddingRight = label.style.paddingTop = label.style.paddingBottom = 0;
-                label.style.whiteSpace = WhiteSpace.NoWrap;
-                label.style.color = Sample(Silver, (y0 + y1) / 2f / h);
-                clip.Add(label);
-                box.Add(clip);
-            }
-            return box;
         }
 
         static void PaintDice(MeshGenerationContext context)
@@ -410,16 +365,6 @@ namespace ChessFight.Game
         {
             try { return Input.compositionString ?? ""; }
             catch (InvalidOperationException) { return ""; }
-        }
-
-        static Color Hex(int rgb) => new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
-
-        static Color Sample((float at, Color c)[] stops, float t)
-        {
-            if (t <= stops[0].at) return stops[0].c;
-            for (int i = 1; i < stops.Length; i++)
-                if (t <= stops[i].at) return Color.Lerp(stops[i - 1].c, stops[i].c, (t - stops[i - 1].at) / Mathf.Max(1e-5f, stops[i].at - stops[i - 1].at));
-            return stops[stops.Length - 1].c;
         }
 
         void OnDestroy()

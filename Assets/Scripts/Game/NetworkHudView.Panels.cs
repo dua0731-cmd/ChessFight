@@ -14,8 +14,8 @@ namespace ChessFight.Game
     //     social room), the mockup's note, and the old friend card's own actions kept under it: Steam 초대, 파티 번호 복사,
     //     번호로 참가, 파티 나가기.
     //   - 설정: the four lobby switches (LobbyPrefs), then 전체 설정 (the game's settings window, as Esc) and the version.
-    //   - 내 프로필: the name (이름 바꾸기, the old profile button's Rename) and the party; 장착 중 from the shop's sample
-    //     goods (LobbySample, marked so), and 보유 아이템 보기 (the shop, 보유만 보기).
+    //   - 내 프로필: the name (이름 바꾸기, the old profile button's Rename) and the party; 장착 중 from the local account's collection
+    //     goods (CourtCloset, marked so), and 보유 아이템 보기 (the shop, 보유만 보기).
     public sealed partial class NetworkHudView
     {
         enum LbSide { None, Profile, Social, Settings }
@@ -50,7 +50,7 @@ namespace ChessFight.Game
         // An Enter pressed while the Korean IME still holds a syllable commits it first (ChatBox's ImeWaitFrames).
         const int ChatImeWaitFrames = 30;
 
-        static readonly Color SideInk = SlantBox.Hex(0x0C1730);
+        static readonly Color SideInk = SlantBox.Hex(0x321F0D);
 
         bool SideOpen => lbSide != LbSide.None;
         bool SideIs(LbSide side) => lbSide == side;
@@ -74,7 +74,6 @@ namespace ChessFight.Game
             lbSidePanel.style.top = D(141.11f);
             lbSidePanel.style.paddingLeft = D(41.27f);
             lbSidePanel.style.paddingRight = D(52f);
-            lbSidePanel.style.backgroundImage = new StyleBackground(MenuArt.Ramp(false, (0f, SlantBox.Hex(0x152651)), (1f, SlantBox.Hex(0x0F1A38))));
             var head = Element("lb-side-head", lbSidePanel);
             lbSideTitle = Text("", "lb-side-title", head);
             var close = Pressable("", "lb-side-close snd-close", head, CloseSides);
@@ -167,7 +166,7 @@ namespace ChessFight.Game
 
             var heading = Element("lb-side-section-row", body);
             Text(Loc.T("장착 중"), "lb-side-section", heading);
-            Text(Loc.T("시안 예시"), "lb-sample-tag", heading);
+
             lbWornRows = Element("lb-worn-rows", body);
             var mine = Pressable("", "lb-side-wide lb-prof-owned snd-open", body, () =>
             {
@@ -274,7 +273,7 @@ namespace ChessFight.Game
             {
                 SetLabel(lbProfName, string.IsNullOrEmpty(m.PlayerName) ? "—" : m.PlayerName);
                 SetLabel(lbProfParty, party);
-                if (lbWornDrawn != LobbySample.Version) DrawWorn();
+                if (lbWornDrawn != CourtCloset.Version) DrawWorn();
             }
         }
 
@@ -300,18 +299,18 @@ namespace ChessFight.Game
 
         void DrawWorn()
         {
-            lbWornDrawn = LobbySample.Version;
+            lbWornDrawn = CourtCloset.Version;
             lbWornRows.Clear();
-            for (int kind = 0; kind < LobbySample.KindCount; kind++)
+            for (int kind = 0; kind < CourtCloset.KindCount; kind++)
             {
-                int item = LobbySample.WornIn(kind);
+                int item = CourtCloset.WornIn(kind);
                 var row = Element("lb-worn-row", lbWornRows);
                 var picture = Element("lb-img lb-worn-pic", row);
-                picture.style.backgroundImage = new StyleBackground(LobbyArt.Get(item >= 0 ? LobbySample.Picture(item) : "shirt"));
+                picture.style.backgroundImage = new StyleBackground(LobbyArt.Get(item >= 0 ? CourtCloset.Picture(item) : "shirt"));
                 picture.EnableInClassList("lb-worn-empty", item < 0);
                 var words = Element("lb-worn-words", row);
-                Text(LobbySample.KindName(kind), "lb-side-small", words);
-                Text(item >= 0 ? LobbySample.Name(item) : Loc.T("미장착"), "lb-side-name", words);
+                Text(CourtCloset.KindName(kind), "lb-side-small", words);
+                Text(item >= 0 ? CourtCloset.Name(item) : Loc.T("미장착"), "lb-side-name", words);
             }
         }
 

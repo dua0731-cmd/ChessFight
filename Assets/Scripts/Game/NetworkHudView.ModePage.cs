@@ -6,17 +6,7 @@ using UnityEngine.UIElements;
 
 namespace ChessFight.Game
 {
-    // R1129: the approved mode page (05_Claude_UI_Handoff 12_Mode) over the R1009 mode screen (NetworkHudView.ModeSelect.cs,
-    // which still opens it, shuts it and says when it may stay open; its own cards and chips are hidden under this page).
-    //   - two posters, every playable mode: its picture, name, tag and summary (the game's own words, GameModes), the one
-    //     picked ringed in yellow with a check;
-    //   - under them on the left 사용자 지정 경기 (the custom page: a room for friends, or a number to join) and 연습장 입장;
-    //     on the right 폰 러쉬's version (R1017: 기본 / 개선판) and size (3 대 3 / 6 대 6; Sword Fight's is never shown, R1011),
-    //     then 선택 완료.
-    // A pick is this page's own until 선택 완료 gives the party the mode and the size and goes back to the lobby (03_CHECKS:
-    // 돌아가기 or Esc leaves both as they were); matching starts from the lobby's 매칭 시작. Kept from R1009: the leader opens
-    // it over the random matching it started - the mode matched marked 매칭 중, the other shut, 연습장 입장 to wait there
-    // (the matching goes on), 매칭 취소 in 선택 완료's place - and rooms are three to six a side (방 생성's card).
+    // One selection draft. The party changes only on confirmation or when opening a custom game.
     public sealed partial class NetworkHudView
     {
         sealed class LmPoster
@@ -28,7 +18,7 @@ namespace ChessFight.Game
         }
 
         VisualElement lmPage, lmPicks, lmCustomPage, lmVersions, lmSizes, lmCoverArt, lmRoomSizes;
-        Button lmCustomBtn, lmYardBtn, lmConfirm, lmCreate, lmCodeBtn;
+        Button lmCustomBtn, lmQuickCode, lmYardBtn, lmConfirm, lmCreate, lmCodeBtn;
         Label lmConfirmText, lmNote, lmCoverName, lmCoverSize;
         readonly List<LmPoster> lmPosters = new List<LmPoster>();
         readonly Dictionary<int, Button> lmVersionButtons = new Dictionary<int, Button>();
@@ -42,11 +32,8 @@ namespace ChessFight.Game
         int lmCreatePending;
         float lmCreateUntil;
 
-        // A poster's summary line: 762 px of 29 px text at 1920 (WrapWords' units: a Hangul syllable two, anything else
-        // one), wrapped at words (style.css: word-break keep-all) and evened out.
-        const int PosterLineUnits = 54;
-
-        // ---------- build ----------
+        VisualElement lmQuickLinks;
+        Label lmChoice;
 
         void BuildModePage()
         {
@@ -56,36 +43,31 @@ namespace ChessFight.Game
             Element("lm-tint", lmPage);
 
             lmPicks = Element("lm-picks", lmPage);
-            float x = 76.8f;
+            var centre = Element("lm-centre", lmPicks);
+            var title = Text(Loc.T("게임 모드 선택"), "lm-title", centre);
+            LobbyArt.Lean(title, 14);
+            float x = 0;
             foreach (var mode in GameModes.All)
             {
                 if (!mode.Playable) continue;
                 var poster = BuildPoster(mode);
-                poster.Slot.style.left = D(x);
-                poster.Slot.style.top = D(176.63f);
-                poster.Slot.style.width = D(857.77f);
-                poster.Slot.style.height = D(647.22f);
-                lmPicks.Add(poster.Slot);
-                x += 857.77f + 50.87f;
+                Place(poster.Slot, x, 0, 467, 560);
+                centre.Add(poster.Slot);
+                x += 498;
             }
-
-            var bar = Element("lm-bar", lmPicks);
-            bar.style.left = D(76.8f);
-            bar.style.right = D(76.8f);
-            bar.style.top = D(877.59f);
-            bar.style.height = D(78.77f);
-            lmCustomBtn = Pressable("", "lm-subtle snd-open", bar, OpenCustomPage);
+            lmQuickLinks = Element("lm-links", centre);
+            Place(lmQuickLinks, 998, 0, 376, 560);
+            Text(Loc.T("사용자 지정 게임"), "lm-custom-head", lmQuickLinks);
+            lmCustomBtn = ModeLink("create", "방 생성", "친구끼리 팀을 나눠 대결해요.", OpenCustomPage);
             lmCustomBtn.name = "lm-custom";
-            Icon("shield", lmCustomBtn, D(31f)).AddToClassList("lm-subtle-icon");
-            Text(Loc.T("사용자 지정 경기"), "lm-subtle-text", lmCustomBtn);
-            lmYardBtn = Pressable("", "lm-subtle snd-confirm", bar, PressPageYard);
+            lmQuickCode = ModeLink("passkey", "번호로 참가", "받은 방 번호를 입력하세요.", () => Open(codeModal));
+            lmQuickCode.name = "lm-quick-code";
+            var bar = Element("lm-bar", lmPicks);
+            lmYardBtn = Pressable(Loc.T("연습장"), "court-btn lm-yard face-minor snd-confirm", bar, PressPageYard);
             lmYardBtn.name = "lm-yard";
-            Icon("speedMark", lmYardBtn, D(31f)).AddToClassList("lm-subtle-icon");
-            Text(Loc.T("연습장 입장"), "lm-subtle-text", lmYardBtn);
             lmNote = Text("", "lm-note", bar);
-
             var group = Element("lm-group", bar);
-            lmVersions = Element("lm-seg", group);
+            lmVersions = Element("lm-seg lm-version", centre);
             lmVersions.name = "lm-versions";
             var versions = GameModes.PawnRushVersions;
             for (int v = 0; v < versions.Length; v++)
@@ -94,17 +76,22 @@ namespace ChessFight.Game
                 lmVersionButtons[v] = Pressable(Loc.T(GameModes.VersionName(versions[v].Key)), "lm-seg-btn snd-toggle", lmVersions,
                                                 () => PickPageVersion(version));
             }
-            lmSizes = Element("lm-seg", group);
+            lmSizes = Element("lm-seg lm-sizes", centre);
             lmSizes.name = "lm-sizes";
             for (int n = MatchFormat.Smallest; n <= MatchFormat.Largest; n++)
             {
                 int size = n;
-                lmSizeButtons[n] = Pressable(Loc.F("{0} 대 {1}", n, n), "lm-seg-btn snd-toggle", lmSizes, () => PickPageSize(size));
+                lmSizeButtons[n] = Pressable(Loc.F("{0} 대 {1}", n, n), "lm-seg-btn snd-toggle", lmSizes, () =>
+                {
+                    if (MatchFormat.Fixed(lmMode) > 0) PickPoster(GameModes.KingRush.Key);
+                    PickPageSize(size);
+                });
             }
-            lmConfirm = Pressable("", "lm-action lm-confirm snd-confirm", group, PressPageConfirm);
+            lmChoice = Text("", "lm-choice", group);
+            lmConfirm = Pressable("", "lm-action lm-confirm face-primary snd-confirm", group, PressPageConfirm);
             lmConfirm.name = "lm-confirm";
             lmConfirmText = Text(Loc.T("선택 완료"), "lm-action-text", lmConfirm);
-            Icon("chevron", lmConfirm, D(26f)).AddToClassList("lm-action-icon");
+            CourtIcon("next", lmConfirm, 26f).AddToClassList("lm-action-icon");
 
             BuildCustomPage();
             Show(lmCustomPage, false);
@@ -114,37 +101,50 @@ namespace ChessFight.Game
 
         // A poster: the picture over its mode's colours, then the name with its tag and the summary on paper. The whole
         // poster is the click; the ring around it and the check say it is picked.
+        Button ModeLink(string icon, string title, string subtitle, Action action)
+        {
+            var link = Pressable("", "court-btn lm-link face-sideoption snd-open", lmQuickLinks, action);
+            CourtIcon(icon, link, 40).style.unityBackgroundImageTintColor = SlantBox.Hex(0xFFE098);
+            var words = Element("lm-link-words", link);
+            Text(Loc.T(title), "lm-link-title", words);
+            Text(Loc.T(subtitle), "lm-link-desc", words);
+            CourtIcon("next", link, 23);
+            return link;
+        }
+
         LmPoster BuildPoster(GameModeInfo mode)
         {
             var poster = new LmPoster { Card = GameModes.CardKey(mode.Key) };
             poster.Slot = Element("lm-poster-slot", null);
-            Element("lm-poster-ring", poster.Slot);
             string card = poster.Card;
             poster.Hit = Pressable("", "lm-poster snd-toggle", poster.Slot, () => PickPoster(card));
             poster.Hit.name = "lm-poster-" + card;
             bool duel = MatchFormat.Fixed(mode.Key) > 0;
             var art = Element("lm-poster-art", poster.Hit);
-            // style.css .poster .art: Pawn Rush's sky, Sword Fight's sunset.
-            art.style.backgroundImage = new StyleBackground(duel
-                ? MenuArt.Ramp(true, (0f, SlantBox.Hex(0xEFB898)), (1f, SlantBox.Hex(0xFFE7BE)))
-                : MenuArt.Ramp(true, (0f, SlantBox.Hex(0xB4D9E5)), (1f, SlantBox.Hex(0xEDF4E0))));
-            var picture = Element("lb-img lm-poster-pic", art);
-            picture.style.backgroundImage = new StyleBackground(LobbyArt.Get(duel ? "duel" : "rush"));
+            art.style.backgroundImage = new StyleBackground(LobbyArt.Court(duel ? "poster1" : "poster0"));
             var info = Element("lm-poster-info", poster.Hit);
             var head = Element("lm-poster-head", info);
-            Text(Loc.T(mode.Name), "lm-poster-name", head);
-            Text(Loc.T(mode.Tagline), "lm-poster-tag", head);
-            poster.Summary = Text(EvenWrap(Loc.T(mode.Summary), PosterLineUnits), "lm-poster-summary", info);
+            var caption = Text(Loc.T(mode.Name), "lm-poster-name", head);
+            caption.RegisterCallback<GeometryChangedEvent>(_ => FitPosterLabel(caption, duel ? 205 : 143));
+            int size = MatchFormat.Fixed(mode.Key);
+            if (duel) Text(Loc.F("{0} 대 {1}", size, size), "lm-fixed", head);
+            poster.Summary = Text(Loc.T(duel ? "상대를 체스판 밖으로 날려 점수를 따세요." : "팀원과 장애물을 넘어 왕좌를 차지하세요."), "lm-poster-summary", info);
             poster.Check = Element("lm-poster-check", poster.Hit);
-            Icon("ok", poster.Check, D(36f));
+            CourtIcon("check", poster.Check, 21);
+            Text(Loc.T("선택 중"), "lm-selected", poster.Check);
             poster.Flag = Text(Loc.T("매칭 중"), "lm-poster-flag", poster.Hit);
             lmPosters.Add(poster);
             return poster;
         }
 
-        // 사용자 지정 경기 (interactions.js custom(): the mode's cover on the left, 친구끼리 경기하기 on the right): 새 경기 makes
-        // a room for friends to split into two sides (방 생성's room, R1009: three to six a side, its size picked here) and
-        // 번호로 참가 opens the number window (the lobby's 코드로 참가).
+        static void FitPosterLabel(Label label, float available)
+        {
+            if (string.IsNullOrEmpty(label.text) || label.resolvedStyle.fontSize <= 0f) return;
+            float measured = label.MeasureTextSize(label.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+            if (measured > available)
+                label.style.fontSize = Mathf.Clamp(Mathf.Floor(label.resolvedStyle.fontSize * available / measured), 14, 23);
+        }
+
         void BuildCustomPage()
         {
             lmCustomPage = Element("lm-custom-page", lmPage);
@@ -377,20 +377,21 @@ namespace ChessFight.Game
                 Show(poster.Check, on && !matching);
                 Show(poster.Flag, on && matching);
                 // The version picked says its own summary (R1017: 개선판's).
-                var info = GameModes.Find(on ? shown : poster.Card) ?? GameModes.Find(poster.Card);
-                if (info != null) SetLabel(poster.Summary, EvenWrap(Loc.T(info.Summary), PosterLineUnits));
             }
 
+            var picked = GameModes.Find(shown);
+            int pickedSize = MatchFormat.Fixed(shown) > 0 ? MatchFormat.Fixed(shown) : lmSize;
+            SetLabel(lmChoice, picked == null ? "" : Loc.T(picked.Name) + "    " + Loc.F("{0} 대 {1}", pickedSize, pickedSize));
             bool versions = !matching && lmMode != null && GameModes.Versions(lmMode) != null;
             Show(lmVersions, versions);
             if (versions)
                 foreach (var pair in lmVersionButtons) pair.Value.EnableInClassList("lm-seg-on", GameModes.VersionOf(lmMode) == pair.Key);
-            int[] picks = matching || lmMode == null || MatchFormat.Fixed(lmMode) > 0 ? Array.Empty<int>() : MatchFormat.Picks(lmMode, false);
+            int[] picks = matching || lmMode == null ? Array.Empty<int>() : MatchFormat.Picks(MatchFormat.Fixed(lmMode) > 0 ? GameModes.KingRush.Key : lmMode, false);
             Show(lmSizes, picks.Length > 0);
             foreach (var pair in lmSizeButtons)
             {
                 Show(pair.Value, Array.IndexOf(picks, pair.Key) >= 0);
-                pair.Value.EnableInClassList("lm-seg-on", pair.Key == lmSize);
+                pair.Value.EnableInClassList("lm-seg-on", MatchFormat.Fixed(lmMode) == 0 && pair.Key == lmSize);
                 pair.Value.SetEnabled(pair.Key >= m.LeastMatchSize);
             }
 
@@ -398,7 +399,9 @@ namespace ChessFight.Game
             lmConfirm.EnableInClassList("lm-cancel", matching);
             lmConfirm.SetEnabled(matching ? m.CanCancel : PageReady(m));
             lmCustomBtn.SetEnabled(!matching && m.CanChangeMode && lmMode != null);
-            Show(lmYardBtn, m.CanBrowseYard);
+            lmQuickCode.SetEnabled(!matching && (m.CanJoinParty || m.CanJoinMatch));
+            Show(lmYardBtn, matching && m.CanBrowseYard);
+            lmConfirm.EnableInClassList("face-primary", !matching);
 
             // The line between: the matching's time while it goes on, else why 선택 완료 is off (R1011: a party too big for
             // Sword Fight's four a side).
@@ -412,7 +415,7 @@ namespace ChessFight.Game
         void RenderCustomPage(in HudModel m)
         {
             var info = GameModes.Resolve(lmMode);
-            lmCoverArt.style.backgroundImage = new StyleBackground(LobbyArt.Get(MatchFormat.Fixed(info.Key) > 0 ? "duel" : "rush"));
+            lmCoverArt.style.backgroundImage = new StyleBackground(LobbyArt.Court(MatchFormat.Fixed(info.Key) > 0 ? "poster1" : "poster0"));
             SetLabel(lmCoverName, GameModes.Versions(info.Key) != null && GameModes.VersionOf(info.Key) > 0
                                   ? Loc.T(info.Name) : Loc.T(GameModes.Find(GameModes.CardKey(info.Key))?.Name ?? info.Name));
             SetLabel(lmCoverSize, Loc.F("{0} 대 {1}", lmRoomSize, lmRoomSize));
@@ -431,7 +434,8 @@ namespace ChessFight.Game
             if (lbRail == null) return;
             bool modes = ModeSelectOpen && Tab == LobbyTab.Play;
             Show(lbRail, Tab != LobbyTab.Play || modes);
-            string words = modes ? (lmCustom ? Loc.T("사용자 지정 경기") : Loc.T("게임 모드 선택")) : RailWords(Tab);
+            string words = modes ? "" : RailWords(Tab);
+            Show(lbParty, !modes && Tab == LobbyTab.Play);
             SetLabel(lbRailWhere, words);
             lbRailWhere.EnableInClassList("lb-rail-note", !modes && Tab == LobbyTab.Shop);
         }

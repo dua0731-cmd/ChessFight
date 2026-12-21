@@ -37,6 +37,9 @@ namespace ChessFight.Game
         static float stageScale = 1f, stageBase = BaseHeight, stageFrame = FrameHeight;
         static float Top => stageBase + stageFrame + .005f;
         const float MeScale = 1.3f, MemberScale = 1.15f;
+        // Give a solo lobby's lead pawn a stronger silhouette, leaving the actual camera and walkout unchanged.
+        const float SoloScale = 1.52f;
+        static bool solo;
         const float InviteHeight = 1.15f;   // the "+" ring, above the brass ring
 
         // R581 (승규 "플레이 기물을 왼쪽 친구 초대에 넣어주고 친구 초대는 오른쪽에 1개만 있게 해주고 친구 1명이 추가 되면
@@ -167,13 +170,16 @@ namespace ChessFight.Game
         // does not make everyone else pop.
         public void Show(IReadOnlyList<LineupEntry> lineup)
         {
+            bool enlarge = hallStage && lineup != null && (lineup.Count == 1 || lineup.Count == 2 && lineup[1].Invite);
+            bool refreshLead = enlarge != solo;
+            solo = enlarge;
             for (int i = 0; i < Spots; i++)
             {
                 bool present = lineup != null && i < lineup.Count;
                 var next = present ? lineup[i] : default;
                 bool same = bodies[i] != null && present && shown[i].Id == next.Id && shown[i].Invite == next.Invite && shown[i].Bot == next.Bot;
-                if (same || (!present && bodies[i] == null)) continue;
-                if (bodies[i] != null) { Destroy(bodies[i]); bodies[i] = null; figures[i] = null; }
+                if ((same && !(refreshLead && i == 0)) || (!present && bodies[i] == null)) continue;
+                if (bodies[i] != null) { bodies[i].SetActive(false); Destroy(bodies[i]); bodies[i] = null; figures[i] = null; }
                 shown[i] = next;
                 if (present) Spawn(i, next);
             }
@@ -187,7 +193,7 @@ namespace ChessFight.Game
         }
 
         // Nameplates hang from here, just over the head.
-        public static Vector3 Anchor(int index) => SpotPosition(index) + Vector3.up * ((index == 0 ? 3.05f : 2.7f) * stageScale);
+        public static Vector3 Anchor(int index) => SpotPosition(index) + Vector3.up * ((index == 0 ? (solo ? 3.85f : 3.05f) : 2.7f) * stageScale);
 
         // The invite "+" floats over the brass ring.
         public static Vector3 InviteAnchor(int index) => InvitePosition(index) + Vector3.up * (InviteHeight * stageScale);
@@ -218,7 +224,7 @@ namespace ChessFight.Game
             var kind = PieceKind.Pawn;
             // Everyone faces the camera, a little towards the middle (me straight on).
             var lookAt = MenuArt.Web(Places[index].x * .5f, Top, 9f);
-            var figure = MenuArt.Figure(transform, kind, entry.Bot ? 1 : 0, at, lookAt, (index == 0 ? MeScale : MemberScale) * stageScale);
+            var figure = MenuArt.Figure(transform, kind, entry.Bot ? 1 : 0, at, lookAt, (index == 0 ? MeScale * (solo ? SoloScale : 1f) : MemberScale) * stageScale);
             homes[index] = (at, lookAt);
             figure.Root.name = "Lineup " + (entry.Bot ? "Bot " : "") + entry.Id;
             figures[index] = figure;
@@ -260,7 +266,17 @@ namespace ChessFight.Game
                     bodies[i].transform.localRotation = Quaternion.Euler(0, t * .8f * Mathf.Rad2Deg, 0);
                     bodies[i].transform.localScale = Vector3.one * (1 + .05f * Mathf.Sin(t * 3 + i));
                 }
-                else if (figures[i] != null) MenuArt.Idle(figures[i], t, i, .6f);
+                else if (figures[i] != null)
+                {
+                    if (!hallStage) { MenuArt.Idle(figures[i], t, i, .6f); continue; }
+                    float beat = Mathf.Sin(t * 2.4f + i * 1.3f);
+                    figures[i].Pose(new FigurePose
+                    {
+                        Jump = Mathf.Max(0f, beat) * .038f, Squash = -.023f * beat,
+                        ArmLeft = .41f + .11f * beat, ArmRight = -.54f + .074f * beat,
+                        ArmSwing = .58f, Yaw = .10f + .042f * beat
+                    });
+                }
             }
             for (int i = 0; i < beamMaterials.Count; i++)
             {

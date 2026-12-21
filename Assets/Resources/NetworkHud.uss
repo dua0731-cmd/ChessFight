@@ -1555,3 +1555,86 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 /* R1022: the mode screen's 연습장 card while a matching goes on - its tag brighter, the two lines under it in gold. */
 .ms-yard-waits .ms-tag { color: rgb(255, 222, 150); }
 .ms-summary.ms-yard-wait { margin-top: 14px; font-size: 12px; color: rgb(244, 216, 160); }
+
+/* Keep the six existing sections, their secondary pages and help text within a single centered shell. */
+.s2.court-settings-screen {
+    background-color:rgba(49,25,12,.39); justify-content:center; align-items:center;
+}
+.s2 .court-settings-inner {
+    width:1192px; height:635px; max-width:96%; max-height:95%;
+    border-width:1px; border-color:rgba(255,225,172,.48); border-radius:3px; background-color:rgba(75,44,23,.95);
+}
+.court-settings-inner .s2-top { height:68px; background-color:rgba(94,55,30,.38); border-color:rgba(255,227,180,.28); padding:0 22px; }
+.court-settings-inner .s2-brand { color:#fff1db; -unity-font-style:italic; font-size:24px; margin-right:16px; }
+.court-settings-inner .s2-tab { padding:11px 16px 12px; border-bottom-width:2px; }
+.court-settings-inner .s2-tab-text { color:#eddbc4; font-size:16px; }
+.court-settings-inner .s2-tab-on .s2-tab-text { color:#fff4da; }
+.court-settings-inner .s2-tab-on { border-color:#ffd476; }
+.court-settings-inner .s2-chip { background-color:rgba(48,25,12,.3); border-radius:2px; }
+.court-settings-inner .s2-avatar { background-color:#ffda82; border-radius:2px; }
+.court-settings-inner .s2-side { top:95px; left:20px; width:15%; }
+.court-settings-inner .s2-sub { border-radius:2px; background-color:rgba(65,35,15,.21); border-color:rgba(255,232,190,.18); }
+.court-settings-inner .s2-sub-on { background-color:#ffedc7; border-color:#fff2d4; color:#3c220e; }
+.court-settings-inner .s2-sub-on .s2-sub-text, .court-settings-inner .s2-sub-on:hover .s2-sub-text { color:#3c220e; }
+.court-settings-inner .s2-view { top:88px; left:18.5%; width:58%; height:auto; bottom:75px; }
+.court-settings-inner .s2-desc { top:120px; right:19px; width:20%; border-radius:3px; border-color:rgba(255,232,191,.31); background-color:rgba(54,29,14,.54); padding:15px; }
+.court-settings-inner .s2-desc-text { color:#f8e6d1; }
+.court-settings-inner .s2-desc-note { color:#dec3a4; }
+.court-settings-inner .s2-group { background-color:rgba(50,27,13,.45); border-radius:3px; border-color:rgba(255,230,184,.23); }
+.court-settings-inner .s2-row { padding:0 13px; border-color:rgba(255,228,180,.13); }
+.court-settings-inner .s2-lab-text { color:#fff1df; }
+.court-settings-inner .s2-section-title, .court-settings-inner .s2-kicker { color:#ffdb92; }
+.court-settings-inner .s2-foot { height:56px; padding:0 22px; background-color:rgba(61,32,14,.47); border-color:rgba(255,229,187,.25); }
+.court-settings-inner .s2-foot-btn, .court-settings-inner .s2-toggle, .court-settings-inner .s2-drop, .court-settings-inner .s2-bind { border-radius:3px; }
+.court-settings-inner .s2-saved { color:#f3dbc2; }
+.court-settings-inner .s2-quit { color:#ffdbc8; }
+.court-settings-inner .s2-cap { background-color:#ffe2b0; color:#3d240f; border-radius:2px; }
+
+
+.court-settings-inner .s2-sub-on:hover { background-color:#fff2cf; color:#392211; }
+
+/* Shared responsive plates for every NetworkTheme surface. */
+.face-queue { -unity-slice-left:15; -unity-slice-top:15; -unity-slice-right:15; -unity-slice-bottom:15;  }
+.face-queue { background-image:url("CourtUI/queue_normal.png"); }
+.face-queue:hover { background-image:url("CourtUI/queue_hover.png"); }
+.face-queue:active { background-image:url("CourtUI/queue_pressed.png"); }
+.face-queue:disabled { background-image:url("CourtUI/queue_disabled.png"); }
+.face-primary { -unity-slice-left:6; -unity-slice-top:6; -unity-slice-right:6; -unity-slice-bottom:6;  }
+.face-primary { background-image:url("CourtUI/primary_normal.png"); }
+.face-primary:hover { background-image:url("CourtUI/primary_hover.png"); }
+.face-primary:active { background-image:url("CourtUI/primary_pressed.png"); }
+.face-primary:disabled { background-image:url("CourtUI/primary_disabled.png"); }
+.face-minor { -unity-slice-left:6; -unity-slice-top:6; -unity-slice-right:6; -unity-slice-bottom:6;  }
+.face-minor { background-image:url("CourtUI/minor_normal.png"); }
+.face-minor:hover { background-image:url("CourtUI/minor_hover.png"); }
+.face-minor:active { background-image:url("CourtUI/minor_pressed.png"); }
+.face-minor:disabled { background-image:url("CourtUI/minor_disabled.png"); }
+
+/* Room controls retain seats, bots, spectators and all host controls. */
+.loading.load-room { background-image:url("CourtUI/arrival.png"); -unity-background-scale-mode:scale-and-crop; }
+.loading.load-room .load-stage, .loading.load-room .load-side { opacity:0; }
+.loading.load-room .load-shade { background-color:rgba(62,31,11,.57); -unity-background-image-tint-color:rgba(255,255,255,.33); }
+.load-room .load-seat-btn, .load-room .load-btn, .load-room .load-card, .load-room .load-card-btn,
+.load-room .load-spec-card, .load-room .load-room-copy, .load-room .load-rules, .load-room .load-rule-btn,
+.load-room .load-rules-close, .load-room .load-rules-open { border-radius:3px; }
+.load-room .load-roster { background-color:rgba(63,34,18,.78); padding:4px 9px 10px 9px; border-radius:3px; }
+.load-room .load-roster .load-roster-head { padding:0 5px; }
+.load-room .load-roster-black .load-card-on { background-color:rgba(49,27,15,.91); border-color:rgba(250,213,164,.31); }
+.load-room .load-roster-black .load-card { background-color:rgba(43,23,10,.58); border-color:rgba(255,219,164,.27); }
+.load-room .load-roster-white .load-card { background-color:rgba(230,188,130,.14); border-color:rgba(255,219,164,.32); }
+.load-room .load-roster-white .load-card-on { background-color:rgba(255,237,198,.96); border-color:#ffefce; }
+.load-room .load-roster-white .load-card-btn { background-color:rgba(76,42,22,.96); }
+.load-room .load-spec-count, .load-room .load-spec-hint { color:#fff1d7; }
+.load-room .load-spec-card { background-color:rgba(60,32,16,.9); border-color:rgba(255,219,164,.35); }
+.load-room .load-spec-name { color:#ffeac6; }
+.load-room .load-btn, .load-room .load-rules-open { background-color:rgba(69,36,17,.95); border-color:rgba(255,223,185,.46); }
+.load-room .load-btn:hover, .load-room .load-rules-open:hover { background-color:#864e2a; }
+.load-room .load-btn.load-start { background-color:#fed16f; color:#3d200e; border-color:#ffda87; min-width:178px; height:43px; }
+.load-room .load-btn.load-start .a-btn-text { color:#321d0c; font-size:18px; }
+.load-room .load-btn.load-start:hover { background-color:#ffe09a; }
+.load-room .load-btn.load-start:disabled { background-color:#af8656; opacity:.72; }
+.load-room .load-rules-shade { background-color:rgba(61,33,19,.69); }
+.load-room .load-rules { background-color:rgba(69,39,21,.98); border-color:rgba(254,217,157,.62); }
+.load-room .load-rule-btn { background-color:#5c3722; color:#ffefd5; }
+.load-room .load-rule-btn:hover { background-color:#895538; }
+.load-room .load-rule-btn.load-rule-on, .load-room .load-rule-btn.load-rule-on:hover { background-color:#fed16f; color:#391f0e; }

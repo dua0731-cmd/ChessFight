@@ -554,6 +554,7 @@ namespace ChessFight.RagdollLab.Net
             pawn.DisplayName = name;
             pawn.Team = team;
             pawn.IsSelf = id == session.Self;
+            if (!BotIdentity.IsBot(id)) CourtAppearance.Bind(pawn, pawn.IsSelf, id);
             MatchNameplate.Attach(pawn);
             pawn.skin.sharedMaterial = team == Teams.White ? white : black;
             var driver = pawn.GetComponent<RagdollDriver>();

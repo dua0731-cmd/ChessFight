@@ -44,8 +44,8 @@ namespace ChessFight.Game
 
         static readonly Color SideUs = MenuArt.Hex(0x1e78be), SideThem = MenuArt.Hex(0xc8283c), UsDeep = MenuArt.Hex(0x0c1824),
                               ThemDeep = MenuArt.Hex(0x240c0c), UsLight = MenuArt.Hex(0x6fb3e8), ThemLight = MenuArt.Hex(0xef7f8c),
-                              Gold = MenuArt.Hex(0xf5d180), CardFace = MenuArt.Hex(0x15110d), CardMarked = MenuArt.Hex(0x211a13),
-                              CardMine = MenuArt.Hex(0x2a2016),
+                              Gold = MenuArt.Hex(0xf5d180), CardFace = new Color(.285f, .164f, .095f, .91f), CardMarked = MenuArt.Hex(0x986027),
+                              CardMine = MenuArt.Hex(0x825125),
                               Flash = MenuArt.Hex(0xfff6e2), AutoTag = MenuArt.Hex(0x5a4630);
         static readonly Color InkSoft = new Color(239 / 255f, 230 / 255f, 210 / 255f, .72f);
 
@@ -235,8 +235,8 @@ namespace ChessFight.Game
         // the lineup (R637): the cards stand from LineupTop, LineupTall high, each side's within LineupWide of the
         // LineupMiddle-wide gap in the middle where the VS stands, at most CardWideMax across and LineupGap apart
         const float LineupTop = 222f, LineupTall = 300f, LineupWide = 500f, LineupMiddle = 170f, LineupGap = 14f,
-                     CardWideMax = 140f, CardLean = 14f, FoundVsScale = .66f;
-        static readonly Color NameZone = MenuArt.Hex(0x231a12);
+                     CardWideMax = 140f, CardLean = 2f, FoundVsScale = .66f;
+        static readonly Color NameZone = MenuArt.Hex(0x3e2519);
         // ② pick
         VisualElement pickGroup, pickConfirm, pickTitle;
         RSlant pickTimer;
@@ -321,10 +321,8 @@ namespace ChessFight.Game
             sword.name = "sword-pick";
             sword.style.display = DisplayStyle.None;
             swordDim = RLayer(sword);
-            var dark = RevealDim;
-            dark.a = .82f;
-            swordDim.style.backgroundColor = dark;
-            swordVignette = MenuMarks.Vignette(MenuArt.Hex(0x060403), .25f, .85f);
+            DressArrival(swordDim, "court2", .55f);
+            swordVignette = MenuMarks.Vignette(MenuArt.Hex(0x381c0d), .09f, .65f);
             RStretch(RLayer(swordDim), swordVignette);
 
             swordBox = RBox(sword, 0f, 0f, StageWide, StageTall);
@@ -453,7 +451,7 @@ namespace ChessFight.Game
             // cards (210 x 380 -> 236 x 424) across the stage, a bigger piece (160 -> 200), no rim line (SoftEdge instead).
             // R624 11-13 (사용자 "기물 선택 칸 옆으로 좀 더 넓게"): 236 -> 250 wide, 6 apart, the five across nearly all the
             // stage; the chips and the confirm button keep RowMargin from its sides.
-            const float cardW = 250f, cardH = 424f, cardStep = 256f, cardTop = 140f, cardLean = 34f, RowMargin = 48f;
+            const float cardW = 216f, cardH = 367f, cardStep = 230f, cardTop = 151f, cardLean = 2f, RowMargin = 48f;
             float cardsLeft = (StageWide - (cardStep * 4f + cardW)) / 2f;
             var pieces = SwordMatchRules.Pickable;
             for (int i = 0; i < pieces.Length; i++)
@@ -468,17 +466,17 @@ namespace ChessFight.Game
                 card.Face.Bar(cardH - 8f, 8f, Brass);
                 card.Root.Add(card.Face);
                 var number = Left(RLabel(card.Root, (i + 1).ToString(), 32f, Brass, false));
-                RPlace(number, 44f, 10f, 50f, 40f);
+                RPlace(number, 14f, 10f, 39f, 36f);
                 if (font != null) number.style.unityFont = font;
                 card.Tag = Bold(Right(RLabel(card.Root, "", 14f, Brass, false)));
                 RPlace(card.Tag, cardW - 156f, 18f, 136f, 20f);
-                card.Figure = RBox(card.Root, (cardW - 200f) / 2f, 40f, 200f, 200f);
-                var name = RLabel(card.Root, Loc.T(ChessPieces.Name(piece)), 36f, Ivory, true);
-                RPlace(name, 0f, 246f, cardW, 46f);
+                card.Figure = RBox(card.Root, (cardW - 178f) / 2f, 33f, 178f, 178f);
+                var name = RLabel(card.Root, Loc.T(ChessPieces.Name(piece)), 30f, Ivory, true);
+                RPlace(name, 0f, 214f, cardW, 42f);
                 var skill = Left(RLabel(card.Root, "F  " + Loc.T(SwordSkillNames.Skill(piece)), 15f, Ivory, false));
-                RPlace(skill, 24f, 306f, cardW - 36f, 24f);
+                RPlace(skill, 17f, 274f, cardW - 30f, 24f);
                 var edge = Left(RLabel(card.Root, "E  " + Loc.T(SwordSkillNames.Edge(piece)), 15f, Ivory, false));
-                RPlace(edge, 18f, 340f, cardW - 36f, 24f);
+                RPlace(edge, 17f, 308f, cardW - 30f, 24f);
                 card.Root.RegisterCallback<PointerDownEvent>(e =>
                 {
                     if (e.button != 0) return;
@@ -490,15 +488,15 @@ namespace ChessFight.Game
 
             for (int i = 0; i < LoadingStudio.PerTeam; i++)
             {
-                var chip = new Chip { Face = new RSlant(12f, CardFace) };
-                RPlace(chip.Face, RowMargin + 150f * i, 580f, 142f, 40f);
+                var chip = new Chip { Face = new RSlant(1f, CardFace) };
+                RPlace(chip.Face, RowMargin + 150f * i, 551f, 142f, 40f);
                 chip.Text = Bold(RLabel(chip.Face, "", 15f, Ivory, false));
                 RPlace(chip.Text, 0f, 0f, 142f, 40f);
                 pickGroup.Add(chip.Face);
                 pickChips.Add(chip);
             }
 
-            pickConfirm = RBox(pickGroup, StageWide - RowMargin - 210f, 574f, 210f, 52f);
+            pickConfirm = RBox(pickGroup, StageWide - RowMargin - 210f, 616f, 210f, 52f);
             pickConfirm.pickingMode = PickingMode.Position;
             var shadow = RBox(pickConfirm, 2f, 4f, 206f, 50f);
             shadow.style.backgroundColor = new Color(0f, 0f, 0f, .35f);
@@ -506,29 +504,24 @@ namespace ChessFight.Game
                 shadow.style.borderBottomLeftRadius = shadow.style.borderBottomRightRadius = 8f;
             var button = RBox(pickConfirm, 0f, 0f, 210f, 52f);
             button.name = "pick-confirm-face";
-            button.style.backgroundColor = MenuArt.Hex(0x25221e);
-            button.style.borderTopLeftRadius = button.style.borderTopRightRadius =
-                button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = 8f;
-            button.style.borderTopWidth = button.style.borderRightWidth = button.style.borderBottomWidth = button.style.borderLeftWidth = 1f;
-            var rim = new Color(Ivory.r, Ivory.g, Ivory.b, .18f);
-            button.style.borderTopColor = button.style.borderRightColor = button.style.borderBottomColor = button.style.borderLeftColor = rim;
-            var press = Left(RLabel(button, Loc.T("확정"), 22f, Ivory, true));
+            button.AddToClassList("face-queue");
+            var press = Left(RLabel(button, Loc.T("확정"), 22f, Ebony, true));
             RPlace(press, 22f, 0f, 84f, 52f);
             var key = RBox(button, 126f, 12f, 64f, 28f);
-            key.style.backgroundColor = new Color(Ivory.r, Ivory.g, Ivory.b, .07f);
+            key.style.backgroundColor = new Color(.21f, .08f, .02f, .13f);
             key.style.borderTopLeftRadius = key.style.borderTopRightRadius =
                 key.style.borderBottomLeftRadius = key.style.borderBottomRightRadius = 5f;
-            var shortcut = RLabel(key, "SPACE", 12f, InkSoft, false);
+            var shortcut = RLabel(key, "SPACE", 12f, Ebony, false);
             shortcut.style.letterSpacing = 1.2f;
             RPlace(shortcut, 0f, 0f, 64f, 28f);
             pickConfirm.RegisterCallback<PointerEnterEvent>(e =>
             {
-                button.style.backgroundColor = MenuArt.Hex(0x34302a);
+                button.style.backgroundImage = new StyleBackground(LobbyArt.Court("queue_hover"));
                 button.style.translate = new Translate(0f, -1f);
             });
             pickConfirm.RegisterCallback<PointerLeaveEvent>(e =>
             {
-                button.style.backgroundColor = MenuArt.Hex(0x25221e);
+                button.style.backgroundImage = StyleKeyword.Null;
                 button.style.translate = new Translate(0f, 0f);
             });
             pickConfirm.RegisterCallback<PointerDownEvent>(e =>
@@ -537,7 +530,7 @@ namespace ChessFight.Game
             });
 
             pickHint = RLabel(pickGroup, "", 16f, InkSoft, false);
-            RPlace(pickHint, 0f, 668f, StageWide, 26f);
+            RPlace(Left(pickHint), RowMargin, 626f, StageWide - 340f, 33f);
         }
 
         void BuildTeam(VisualElement box)
@@ -547,8 +540,8 @@ namespace ChessFight.Game
             for (int i = 0; i < LoadingStudio.PerTeam; i++)
             {
                 var card = new TeamCard { Root = RBox(teamGroup, 0f, 0f, 220f, 360f) };
-                card.Edge = new SoftEdge(card.Root, 24f);
-                card.Face = new RSlant(24f, CardFace);
+                card.Edge = new SoftEdge(card.Root, 2f);
+                card.Face = new RSlant(2f, CardFace);
                 card.Root.Add(card.Face);
                 card.Owner = Bold(Left(RLabel(card.Root, "", 14f, Brass, false)));
                 card.Tag = Bold(RLabel(card.Root, Loc.T("자동 배정"), 13f, Ivory, false));
@@ -774,7 +767,7 @@ namespace ChessFight.Game
                     string tag = me ? Loc.T("나") : i < State.Bots.Count && State.Bots[i] ? Loc.T("봇") : Loc.T("플레이어");
                     if (i == State.Manager) tag += " · " + Loc.T("방장");
                     Text(card.Tag, tag);
-                    card.Tag.style.color = me ? Ivory : Brass;
+                    card.Tag.style.color = me ? Ivory : Gold;
                     card.Edge.Set(me ? Ivory : Color.black);
                     // R645 (사용자 "실제 스팀 아이콘으로"): a player's Steam picture in the pawn's place, full strength and
                     // filling the square, in a thin brass frame; a bot (or a picture Steam has not sent yet) keeps the pawn.
@@ -883,11 +876,11 @@ namespace ChessFight.Game
                 card.Edge.Set(isMine ? Ivory : marked || pending ? Brass : Color.black);
                 card.Face.BarFill(isMine ? 1f : pending ? .7f : marked ? .35f : 0f);
                 Text(card.Tag, taken ? Loc.F("{0} 선택", holder) : isMine ? Loc.T("확정") : pending ? Loc.T("보내는 중") : marked ? Loc.T("선택됨") : "");
-                card.Tag.style.color = isMine ? Ivory : Brass;
+                card.Tag.style.color = isMine || taken ? Ivory : Gold;
                 float a = .05f * i, lift = isMine ? -14f : marked || pending ? -10f : 0f;
                 card.Root.style.translate = new Translate(0f, 60f * (1f - Eo3(Ph(t, a, .3f))) + lift);
-                card.Root.style.opacity = Ph(t, a, .12f) * (off ? .38f : 1f);
-                SetFigure(card.Figure, ref card.FigureKey, card.Piece, MyTeam());
+                card.Root.style.opacity = Ph(t, a, .12f) * (off ? .64f : 1f);
+                SetPortrait(card.Figure, ref card.FigureKey, card.Piece);
             }
 
             for (int k = 0; k < pickChips.Count; k++)
@@ -911,8 +904,8 @@ namespace ChessFight.Game
             // instructions - the cards and the confirm button already show how to pick.
             Text(pickHint, mine != PieceKind.Pawn ? Loc.T("팀원 대기 중")
                          : swordAsked.HasValue ? Loc.T("확정 중")
-                         : swordMarked.HasValue ? "SPACE  " + Loc.T("확정")
-                         : "");
+                         : swordMarked.HasValue ? Loc.T("두 번 클릭하거나 Enter로 확정하세요.")
+                : Loc.T("기물을 클릭하거나 숫자 1~5로 선택하세요."));
             if (!Hiding) SwordKeys();
         }
 
@@ -996,7 +989,7 @@ namespace ChessFight.Game
                 RPlace(card.Tag, cw - 96f, 12f, 76f, 22f);
                 float fig = cw * .72f;
                 RPlace(card.Figure, (cw - fig) / 2f, 40f, fig, fig);
-                SetFigure(card.Figure, ref card.FigureKey, piece, MyTeam());
+                SetPortrait(card.Figure, ref card.FigureKey, piece);
                 Text(card.Name, piece != PieceKind.Pawn ? Loc.T(ChessPieces.Name(piece)) : "");
                 card.Name.style.fontSize = me ? 38f : 30f;
                 RPlace(card.Name, 0f, 44f + fig, cw, 46f);
@@ -1336,6 +1329,18 @@ namespace ChessFight.Game
         static readonly Dictionary<string, Texture2D> icons = new Dictionary<string, Texture2D>();
 
         // A piece's chess icon on an element (white for the white team, black for the black), set only when it changes.
+        // Draft portraits match the illustrated codex. The clash keeps its actual team figures.
+        static void SetPortrait(VisualElement element, ref string key, PieceKind piece)
+        {
+            string id = piece == PieceKind.King ? "piece5" : piece == PieceKind.Queen ? "piece4"
+                : piece == PieceKind.Bishop ? "piece3" : piece == PieceKind.Knight ? "piece2"
+                : piece == PieceKind.Rook ? "piece1" : "piece0";
+            if (key == id) return;
+            key = id;
+            element.style.backgroundImage = new StyleBackground(LobbyArt.Court(id));
+            element.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+        }
+
         static void SetFigure(VisualElement element, ref string key, PieceKind piece, int team)
         {
             string want = piece == PieceKind.Pawn ? "" : piece + (team == 0 ? "_White" : "_Black");

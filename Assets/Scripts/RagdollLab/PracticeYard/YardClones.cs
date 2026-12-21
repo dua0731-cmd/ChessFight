@@ -173,7 +173,7 @@ namespace ChessFight.RagdollLab
             var hud = PracticeYardHud.Current;
             var pawn = course != null ? course.Pawn : null;
             if (phase != Phase.Idle || pawn == null) return false;
-            if (course.Ridden != null) { hud?.Notice(Loc.T("독수리에서 내린 뒤에 녹화할 수 있어요"), 2.5f); return false; }
+            if (course.Local.Mounted) { hud?.Notice(Loc.T("탈것에서 내린 뒤에 녹화할 수 있어요"), 2.5f); return false; }
             if (clones.Count >= L.MaxClones) { hud?.Notice(Loc.T("분신은 넷까지예요. 회색 발판에서 모두 보낸 뒤 다시 녹화하세요"), 3f); return false; }
             double now = Time.timeAsDouble;
             if (double.IsNaN(origin)) origin = now;   // the first recording sets the loop's clock going
@@ -274,7 +274,7 @@ namespace ChessFight.RagdollLab
             double now = Time.timeAsDouble;
             var hud = PracticeYardHud.Current;
             var pawn = course != null ? course.Pawn : null;
-            bool riding = course != null && course.Ridden != null;
+            bool riding = course != null && course.Local.Mounted;
             // R895: with other players in the yard the clones are this PC's own picture only - nobody bumps into them
             // (a clone the others cannot see would stop their pawns on the PC that simulates the yard).
             bool ghost = course != null && course.Online;

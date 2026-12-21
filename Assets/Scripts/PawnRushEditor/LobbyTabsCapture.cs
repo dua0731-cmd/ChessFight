@@ -30,7 +30,7 @@ namespace ChessFight.PawnRush.Editor
         // its 1280 x 720 reference, as in the game) and `-captureFolder <dir>` puts them there.
         static int Width = 1280, Height = 720;
         static string Folder = DefaultFolder;
-        const float RuntimeLimit = 300f;
+        const float RuntimeLimit = 650f;
 
         static LobbyStage stage;
         static NetworkHudView hud;
@@ -44,7 +44,24 @@ namespace ChessFight.PawnRush.Editor
         static readonly (string name, Action show)[] Shots =
         {
             ("1_play", () => hud.SetTab(LobbyTab.Play)),
-            ("2_codex_knight_white", () => { hud.SetTab(LobbyTab.Codex); hud.SelectCodex(PieceKind.Knight, 0); }),
+            ("1a_solo", () =>
+            {
+                var party = new List<LineupEntry>
+                {
+                    new LineupEntry { Id = 11, Name = "주영", Tag = "", Leader = true, Me = true },
+                    new LineupEntry { Invite = true },
+                };
+                stage.Show(party);
+                hud.SetLineup(party, stage.View);
+                hud.Render(new HudModel
+                {
+                    Online = true, PlayerName = "주영", FriendsOnline = 3, ModeKey = GameModes.KingRush.Key,
+                    CanChangeMode = true, Leader = true, PartySize = 1, MatchSize = 3, MatchSizes = MatchFormat.Sizes(false),
+                    LeastMatchSize = 1, CanChangeSize = true, RoomSeats = 6, CanPlay = true,
+                    CanCreateTest = true, CanInvite = true, CanJoinParty = true, CanBrowseYard = true,
+                });
+            }),
+            ("2_codex_knight_white", () => { DemoParty(); hud.Render(Picking(GameModes.KingRush.Key, 3, true)); hud.SetTab(LobbyTab.Codex); hud.SelectCodex(PieceKind.Knight, 0); }),
             ("3_codex_king_black", () => hud.SelectCodex(PieceKind.King, 1)),
             ("4_codex_pawn_white", () => hud.SelectCodex(PieceKind.Pawn, 0)),
             ("5_record_all", () => hud.SetTab(LobbyTab.Record)),
@@ -127,7 +144,7 @@ namespace ChessFight.PawnRush.Editor
                 hud.PreviewModeSelect(null, 0);
             }),
             // R1129: the approved lobby's 룸 입장 - the mode page's 사용자 지정 경기 straight away (돌아가기: the lobby).
-            ("12l_room_page", () =>
+            ("12l_yard_entry", () =>
             {
                 SettingsWindow.Close(); hud.SetTab(LobbyTab.Play);
                 hud.Render(Picking(GameModes.KingRush.Key, 3, true));
@@ -156,19 +173,152 @@ namespace ChessFight.PawnRush.Editor
             ("19_side_profile", () => hud.PreviewSide(1)),
             ("17_lobby_chat", () => hud.PreviewSide(4)),
             // R1129: 상점 (05_Shop) - 왕실 근위검 picked (not owned: 구매하기), its purchase asked, a ride worn, an emote.
-            ("05_shop", () => { hud.PreviewSide(0); hud.PreviewShop(1, false); }),
-            ("05b_shop_confirm", () => hud.PreviewShop(1, true)),
+            ("05_shop", () =>
+            {
+                hud.PreviewSide(0);
+                hud.Render(Picking(GameModes.KingRush.Key, 3, true));
+                MatchRecords.Preview(new RecordBook());
+                hud.PreviewShop(1, false);
+            }),
+            ("05b_shop_confirm", () => hud.PreviewShop(2, true)),
             ("05c_shop_ride", () => hud.PreviewShop(4, false)),
-            ("05d_shop_emote", () => hud.PreviewShop(11, false)),
+            ("05d_shop_emote", () => hud.PreviewPerformance(0, 1)),
+            ("05f_shop_rook", () => hud.PreviewPerformance(1, 2)),
+            ("05g_shop_knight", () => hud.PreviewPerformance(2, 3)),
+            ("05h_shop_bishop", () => hud.PreviewPerformance(3, 4)),
+            ("05i_shop_queen", () => hud.PreviewPerformance(4, 2)),
             // R1129: 도전과제 (03_Goals) - 첫 입수 picked (its reward, 상점에서 보기), then a goal not reached.
-            ("03_goals", () => hud.PreviewGoals(0)),
+            ("05j_shop_unlocked", () => { hud.PreviewPerformance(0, 2); if (!CourtCloset.InTest) hud.TestCollection(); }),
+            ("05k_shop_bound", () => { hud.PreviewPerformance(0, 2); if (!CourtCloset.InTest) hud.TestCollection(); CourtCloset.Assign(12, 2); hud.PreviewShop(12,false); }),
+            ("05e_shop_queue", () => { if (CourtCloset.InTest) hud.TestCollection(); hud.Render(MatchingCard()); hud.PreviewShop(5, false); }),
+            ("03_goals", () =>
+            {
+                hud.Render(Picking(GameModes.KingRush.Key, 3, true));
+                MatchRecords.Preview(Example());
+                hud.PreviewGoals(0);
+            }),
             ("03b_goals_open", () => hud.PreviewGoals(2)),
+            ("55_pause", () => PreviewMenu(0)),
+            ("58_leave", () => PreviewMenu(1)),
+            ("12yard_esc", () => PreviewMenu(2)),
+            ("13yard_queue", () => PreviewMenu(3)),
+            ("14yard_guest", () => PreviewMenu(4)),
+            ("15yard_full", () => PreviewMenu(5)),
+            ("16tutorial", () => PreviewMenu(6)),
         };
         // `-captureOnly 10,11`: only the pictures whose names start so (Run-LobbyTabsCapture.ps1 -Only).
         static (string name, Action show)[] run = Shots;
 
+        // Opt-in extras only. LoadingState here is a local fixture. No network runtime, lobby, player profile or saved name.
+        static readonly (string name, Action show)[] extra = {
+            ("court_hall", () => { SettingsWindow.Close(); ClearPauseCapture(); stage.Show(null); stage.Showcase(false, null, 0); }),
+            ("court_name", () => Auxiliary(1)),
+            ("court_rename", () => Auxiliary(2)),
+            ("court_room", () => Auxiliary(3)),
+            ("court_rule", () => Auxiliary(4)),
+            ("court_course", () => Auxiliary(5)),
+            ("court_found", () => Auxiliary(6)),
+            ("court_pick", () => Auxiliary(7)),
+            ("court_pick_on", () => {
+                Auxiliary(7);
+                typeof(LoadingScreenView).GetMethod("MarkPiece", MenuFields)?.Invoke(loading, new object[] { PieceKind.Bishop });
+            }),
+            ("court_team", () => Auxiliary(8)),
+            ("court_clash", () => Auxiliary(9))
+        };
+        static GameObject aux;
+        static LoadingScreenView loading;
+        static Camera titleEye;
+        static bool auxSword;
+
+        static void ClearPauseCapture()
+        {
+            if (pauseHost == null) return;
+            GameMenu.Close();
+            pauseHost.SetActive(false);
+            Object.Destroy(pauseHost);
+            pauseHost = null;
+            menu = null;
+        }
+
+        static void Auxiliary(int kind)
+        {
+            SettingsWindow.Close();
+            ClearPauseCapture();
+            if (aux != null && (loading == null ||  (kind >= 6) != auxSword))
+            {
+                aux.SetActive(false);
+                Object.Destroy(aux);
+                aux = null;
+                loading = null;
+            }
+            RuntimePanels.CaptureTarget = settings;
+            try
+            {
+                if (aux == null) aux = new GameObject("Local menu fixture " + kind);
+                if (kind <= 2)
+                {
+                    aux.AddComponent<NameScreen>().Build(kind == 2 ? "주영" : "", kind == 2);
+                    return;
+                }
+                int size = kind >= 6 ? 4 : 3;
+                if (loading == null)
+                {
+                    auxSword = kind >= 6;
+                    loading = aux.AddComponent<LoadingScreenView>();
+                    loading.Build(LoadingContent.For(auxSword ? GameModes.SwordFight : GameModes.KingRush, size));
+                }
+                var s = loading.State;
+                bool room = kind < 5;
+                s.Clear();
+                s.Me = s.Manager = s.Host = 0;
+                s.Expected = size * 2;
+                s.Room = s.Matching = s.ShowStart = s.CanStart = s.CanCancel = s.PawnRushRoom = room;
+                s.CanSetRules = s.ShowTeamBots = room;
+                s.CourseKnown = kind == 5;
+                s.CourseSeed = 42;
+                s.RoomCode = "643 175";
+                s.RoomNote = "연습 경기";
+                s.Clock = "00:11";
+                s.Percent = 72;
+                s.Step = Loc.T("경기장을 불러오는 중");
+                s.SwordPick = auxSword;
+                s.SwordAllPicked = kind >= 8;
+                s.Reveal = kind == 5 ? 4.3f : kind == 6 ? 3.4f : kind == 7 ? 9.2f :
+                    kind == 8 ? (float)SwordPickDraft.CloseAt + 1.8f : kind == 9 ? (float)SwordPickDraft.CloseAt + 5.5f : -1f;
+                for (int i = 0; i < 3; i++) s.CanSit[i] = true;
+                for (int i = 0; i < 2; i++) s.CanAddTeamBot[i] = s.CanRemoveTeamBot[i] = true;
+                var names = new [] { "주영", "밤톨", "선우", "모카", "재훈", "카스텔라", "에밀", "Robin" };
+                var pieces = new [] { PieceKind.Bishop, PieceKind.Rook, PieceKind.King, PieceKind.Knight };
+                for (int i = 0; i < (room ? 4 : size * 2); i++)
+                {
+                    s.Teams.Add(i < (room ? 2 : size) ? 0 : 1);
+                    s.Names.Add(names[i]);
+                    s.Bots.Add(false); s.Away.Add(false); s.Faces.Add(null); s.Joined.Add(true); s.Ready.Add(i < size);
+                    s.CanMove.Add(room); s.CanKick.Add(room && i > 0); s.CanGive.Add(room && i > 0);
+                    s.Picks.Add(kind >= 8 || (kind == 7 && i == 1) ? pieces[i % 4] : PieceKind.Pawn);
+                    s.PickAuto.Add(false);
+                    s.Keys.Add((ulong)(i + 1));
+                }
+                if (room) typeof(LoadingScreenView).GetMethod("ShowRules", MenuFields)?.Invoke(loading, new object[] { kind == 4 });
+            }
+            finally { RuntimePanels.CaptureTarget = null; }
+        }
+
         // R918, R1009: the leader of a party of two random matching for Pawn Rush three a side; the yard may be gone to
         // (the mode screen's 연습장 card).
+        static void DemoParty()
+        {
+            var party = new List<LineupEntry>
+            {
+                new LineupEntry { Id = 11, Name = "나이트메어", Tag = "파티장 · 2/6", Leader = true, Me = true },
+                new LineupEntry { Id = 12, Name = "龙骑士", Tag = "대기 중" },
+                new LineupEntry { Invite = true },
+            };
+            stage.Show(party);
+            hud.SetLineup(party, stage.View);
+        }
+
         static HudModel MatchingCard() => new HudModel
         {
             Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture", Leader = true,
@@ -300,6 +450,7 @@ namespace ChessFight.PawnRush.Editor
             errors.Clear();
             lines.Clear();
             index = held = 0;
+            pauseHost = null; menu = null;
             beganAt = EditorApplication.timeSinceStartup;
             ReadSizeAndFolder();
             Directory.CreateDirectory(Folder);
@@ -315,7 +466,8 @@ namespace ChessFight.PawnRush.Editor
             var argv = Environment.GetCommandLineArgs();
             int onlyAt = Array.IndexOf(argv, "-captureOnly");
             string[] only = onlyAt >= 0 && onlyAt + 1 < argv.Length ? argv[onlyAt + 1].Split(',') : null;
-            run = only == null ? Shots : Shots.Where(s => only.Any(p => p.Length > 0 && s.name.StartsWith(p))).ToArray();
+            aux = null; loading = null; titleEye = null;
+            run = only == null ? Shots : Shots.Concat(extra).Where(s => only.Any(p => p.Length > 0 && s.name.StartsWith(p))).ToArray();
             if (only != null) lines.Add("only the pictures starting " + string.Join(" / ", only) + ": " + run.Length);
             // R1129: the language is used with -captureOnly as well (it was dropped there).
             if (language.Length > 0)
@@ -362,14 +514,7 @@ namespace ChessFight.PawnRush.Editor
                 hud.CodexPiece += (kind, team) => { if (hud.Tab == LobbyTab.Codex) stage.Showcase(true, kind, team); };
                 hud.CodexSpin += degrees => stage.SpinShowcase(degrees);
 
-                var party = new List<LineupEntry>
-                {
-                    new LineupEntry { Id = 11, Name = "나이트메어", Tag = "파티장 · 2/6", Leader = true, Me = true },
-                    new LineupEntry { Id = 12, Name = "龙骑士", Tag = "대기 중" },
-                    new LineupEntry { Invite = true },
-                };
-                stage.Show(party);
-                hud.SetLineup(party, stage.View);
+                DemoParty();
                 hud.Render(new HudModel
                 {
                     Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture",
@@ -378,7 +523,11 @@ namespace ChessFight.PawnRush.Editor
                     // Pawn Rush's own sizes (MatchFormat.Picks: 3 and 6), as the approved lobby's ticket shows it.
                     MatchSize = 3, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, CanChangeSize = true, RoomSeats = 6,
                     CanPlay = true, CanCreateTest = true, CanInvite = true, CanJoinParty = true, CanLeaveParty = true, CanCopyParty = true,
+                    CanBrowseYard = true,
                 });
+                if (Array.IndexOf(argv, "-courtChecks") >= 0)
+                    Type.GetType("ChessFight.RagdollLab.Editor.CourtChecks, ChessFight.RagdollLab.Editor", true)
+                        .GetMethod("Run").Invoke(null, new object[] { hud, stage.View, Folder });
             }
             catch (Exception e)
             {
@@ -633,6 +782,106 @@ namespace ChessFight.PawnRush.Editor
             if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception) errors.Add(condition + "\n" + stack);
         }
 
+        static GameObject pauseHost;
+        static GameMenu menu;
+        static string menuMode;
+        static int menuSize;
+        static readonly System.Reflection.BindingFlags MenuFields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+
+        static void PreviewMenu(int which)
+        {
+            SettingsWindow.Close();
+            hud.SetTab(LobbyTab.Play);
+            stage.Showcase(true, null, 0);
+            if (pauseHost != null) { GameMenu.Close(); pauseHost.SetActive(false); Object.Destroy(pauseHost); }
+            pauseHost = new GameObject("Menu capture");
+            if (which < 2)
+                menu = GameMenu.Use(pauseHost, () => { }, true);
+            else if (which == 6)
+                menu = GameMenu.UseTutorial(pauseHost, () => { }, () => true, () => false, () => "3 / 5", () => "");
+            else
+            {
+                menuMode = GameModes.KingRush.Key;
+                menuSize = 3;
+                bool guest = which == 4;
+                menu = GameMenu.UseYard(pauseHost, _ => { }, () => { }, () => which == 3, () => !guest);
+                var people = new List<GameMenu.YardPlayer> {
+                    new GameMenu.YardPlayer { Name = "주영", Self = true, Owner = !guest, InParty = true },
+                    new GameMenu.YardPlayer { Name = "밤톨", InParty = true, Owner = guest },
+                    new GameMenu.YardPlayer { Name = "모카" },
+                };
+                if (which == 5) for (int i = 4; i <= 12; i++) people.Add(new GameMenu.YardPlayer { Name = "Pawn " + i });
+                menu.UseYardStart(new GameMenu.YardStart {
+                    Shown = () => !guest, Mode = () => menuMode, Size = () => menuSize, Least = () => 2,
+                    Sizes = () => new[] { 3, 6 }, Blocked = () => "", Start = () => { },
+                    CanInvite = () => which != 3, InviteParty = () => { }, Queue = () => Loc.T("폰 러쉬") + "    00:11",
+                    PickSize = n => menuSize = n, PickMode = k => menuMode = k, Players = () => people.ToArray(),
+                });
+            }
+            RuntimePanels.CaptureTarget = settings;
+            try { typeof(GameMenu).GetMethod("SetOpen", MenuFields).Invoke(menu, new object[] { true }); }
+            finally { RuntimePanels.CaptureTarget = null; }
+            if (which == 1)
+            {
+                typeof(GameMenu).GetField("confirm", MenuFields).SetValue(menu, true);
+                typeof(GameMenu).GetMethod("RebuildMenu", MenuFields).Invoke(menu, null);
+            }
+        }
+
+        static void TestMenu()
+        {
+            var buttons = (Dictionary<Button, Action>)typeof(GameMenu).GetField("clicks", MenuFields).GetValue(menu);
+            var doc = pauseHost.GetComponentInChildren<UIDocument>();
+            var root = doc.rootVisualElement;
+            var strip = root.Q(className: "cm-side");
+            var box = root.Q(className: "cm-pause");
+            float w = root.worldBound.width;
+            if (!GameMenu.IsOpen || !float.IsFinite(w) || w < 1f) throw new Exception("Menu did not open");
+            if (box != null && Mathf.Abs(box.worldBound.center.x - w * .5f) > 1f) throw new Exception("Match menu not centered");
+            if (strip != null && (strip.worldBound.xMin <= w * .5f || Mathf.Abs(strip.worldBound.xMax - w) > 1f)) throw new Exception("Yard menu not docked");
+            if (strip == null && box == null) throw new Exception("No menu layout");
+            foreach (var pair in buttons)
+            {
+                var r = pair.Key.worldBound;
+                if (!(r.height > 1 && r.xMin >= -1 && r.xMax <= w + 1 && r.yMin >= -1 && r.yMax <= root.worldBound.height + 1))
+                    throw new Exception("Menu bounds: " + pair.Key.name + " " + r);
+                VisualElement hit = root.panel.Pick(r.center);
+                if (hit != pair.Key && (hit == null || !pair.Key.Contains(hit))) throw new Exception("Menu hit test: " + pair.Key.name);
+            }
+            void Press(string id)
+            {
+                Action click = buttons.First(p => p.Key.name == "cm-" + id).Value;
+                click();
+            }
+            if (box != null && root.Q<Button>("cm-resume") != null)
+            {
+                if (buttons.Count != 3) throw new Exception("Unexpected menu items");
+                Press("leave");
+                Press("stay");
+                Press("resume");
+                if (GameMenu.IsOpen || Time.timeScale <= 0f) throw new Exception("Return from match menu");
+            }
+            else if (box != null) { Press("stay"); Press("resume"); }
+            else
+            {
+                if (root.Q<Button>("cm-next") != null) { Press("next"); Press("prev"); }
+                if (root.Q<Button>("cm-size-6") != null)
+                {
+                    Press("size-6");
+                    Press("mode-1");
+                    if (menuSize != 6 || GameModes.PawnRush(menuMode)) throw new Exception("Yard mode");
+                }
+                if (root.Q<Button>("cm-party") != null)
+                {
+                    Press("party");
+                    if ((bool)typeof(GameMenu).GetField("withParty", MenuFields).GetValue(menu)) throw new Exception("With party");
+                }
+                Press(root.Q<Button>("cm-cancel") != null ? "cancel" : "lobby");
+                if (GameMenu.IsOpen) throw new Exception("Yard leave");
+            }
+            lines.Add("PASS menu positions and actions");
+        }
+
         static void Tick()
         {
             if (!EditorApplication.isPlaying || hud == null) return;
@@ -651,6 +900,7 @@ namespace ChessFight.PawnRush.Editor
                 if (++held < (index == 0 ? FirstHold : HoldFrames)) return;
                 held = 0;
                 Save(run[index].name);
+                if (pauseHost != null) TestMenu();
                 index++;
             }
             catch (Exception e)
@@ -676,27 +926,25 @@ namespace ChessFight.PawnRush.Editor
         // The HUD (drawn see-through, its colour already weighed by its cover) over the stage.
         static void Save(string name)
         {
-            if (SettingsShots.Contains(name))
-            {
-                var shot = Read(settings);
-                for (int i = 0; i < shot.Length; i++) shot[i].a = 1f;
-                var own = new Texture2D(Width, Height, TextureFormat.RGB24, false);
-                own.SetPixels(shot);
-                own.Apply();
-                string at = Path.Combine(Folder, name + ".png");
-                File.WriteAllBytes(at, own.EncodeToPNG());
-                Object.DestroyImmediate(own);
-                lines.Add("picture " + at);
-                return;
-            }
-            if (stage.View != null) stage.View.Render();
+            if (titleEye != null) titleEye.Render();
+            else if (stage.View != null) stage.View.Render();
             var back = Read(scene);
-            var front = Read(ui);
+            var front = name == "court_hall" ? new Color[back.Length] : Read(pauseHost != null || aux != null ? settings : ui);
             for (int i = 0; i < back.Length; i++)
             {
                 var f = front[i];
                 float a = Mathf.Clamp01(f.a);
                 back[i] = new Color(Mathf.Clamp01(f.r + back[i].r * (1f - a)), Mathf.Clamp01(f.g + back[i].g * (1f - a)), Mathf.Clamp01(f.b + back[i].b * (1f - a)), 1f);
+            }
+            if (SettingsShots.Contains(name))
+            {
+                var overlay = Read(settings);
+                for (int i = 0; i < back.Length; i++)
+                {
+                    var ink = overlay[i];
+                    float a = Mathf.Clamp01(ink.a);
+                    back[i] = new Color(Mathf.Clamp01(ink.r + back[i].r * (1f - a)), Mathf.Clamp01(ink.g + back[i].g * (1f - a)), Mathf.Clamp01(ink.b + back[i].b * (1f - a)), 1f);
+                }
             }
             var output = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             output.SetPixels(back);
@@ -716,6 +964,7 @@ namespace ChessFight.PawnRush.Editor
             try { File.WriteAllLines(Path.Combine(Folder, "lobby_tabs.txt"), lines); } catch (Exception) { }
             SettingsWindow.Close();
             foreach (var t in new[] { scene, ui, settings }) if (t != null) t.Release();
+            GameMenu.Close(); pauseHost = null; menu = null;
             scene = ui = settings = null;
             hud = null;
             stage = null;

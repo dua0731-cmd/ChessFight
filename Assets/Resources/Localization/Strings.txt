@@ -1716,3 +1716,84 @@ Steam으로 초대	Invite via Steam	通过 Steam 邀请	Пригласить ч�
 체스판 청소부	Board sweeper	棋盘清道夫	Чистильщик доски
 소드 파이트에서 상대 30명 밀어내기	Push out 30 opponents in Sword Fight	在剑斗中推出 30 名对手	Вытолкните 30 соперников в «Бою на мечах»
 장외 메달	Ring-out medal	场外奖牌	Медаль за выталкивание
+왕관 {0}개	{0} crowns	{0} 个王冠	Корон · {0}
+발밑에 장착한 스프레이를 남깁니다.	Paint your equipped spray underfoot.	在脚下喷出已装备的涂鸦。	Нанести выбранный спрей под ногами.
+경기를 끝까지 마치면 왕관을 1개 받아요.	Finish a match to earn a crown.	完成一场比赛即可获得一个王冠。	За каждый завершённый матч вы получите корону.
+꾸미기	Customize	装扮	Облик
+사용자 지정 게임	Custom game	自定义游戏	Своя игра
+친구끼리 팀을 나눠 대결해요.	Split into teams with friends.	和好友分队对战。	Играйте с друзьями.
+받은 방 번호를 입력하세요.	Enter a room code.	输入房间号码。	Введите код комнаты.
+상대를 체스판 밖으로 날려 점수를 따세요.	Knock opponents off the board to score.	击飞对手，赢得分数。	Сбивайте соперников с доски.
+팀원과 장애물을 넘어 왕좌를 차지하세요.	Clear obstacles together and take the throne.	与队友一起跨越障碍，夺取王座。	Вместе преодолейте преграды и займите трон.
+선택 중	Selected	已选择	Выбрано
+{0} 장착 완료	{0} equipped	已装备{0}	Надето · {0}
+{0} 장착 해제	{0} unequipped	已卸下{0}	Снято · {0}
+{0} 획득	Unlocked {0}	已获得{0}	Получено · {0}
+왕관이 부족해요.	Not enough crowns.	王冠不足。	Недостаточно корон.
+장착 해제	Unequip	卸下	Снять
+도전과제 보기	View goal	查看挑战	К заданию
+구매 후 남는 왕관 {0}개	{0} crowns remaining after purchase	购买后剩余 {0} 个王冠	Остаток после покупки · {0}
+착용 모습 보기	Preview item	预览装备	Примерить
+기본 모습 보기	Compare	查看默认	Без предмета
+첫 대국	First match	首场比赛	Первый матч
+다섯 판의 우정	Five together	五场友谊	Пять матчей
+왕좌까지 한 걸음	One step to the throne	王座在望	Шаг до трона
+경기를 끝까지 한 판 플레이하기	Finish one match	完成一场比赛	Завершите один матч
+경기를 끝까지 다섯 판 플레이하기	Finish five matches	完成五场比赛	Завершите пять матчей
+소드 파이트에서 상대 3명 밀어내기	Score 3 knockouts in Sword Fight	在击剑对决中击飞三名敌人	Выбейте троих в бою на мечах
+꾸미기에서 보기	View item	查看装扮	К предмету
+연습장 멤버	Practice members	训练场成员	В тренировочной зоне
+계속하기	Resume	继续	Продолжить
+파티원	Party member	队员	В группе
+경기 완료 · 왕관 +{0}	Match complete · +{0} crowns	对局结束 · 王冠 +{0}	Матч окончен · Короны +{0}
+로비 입장	Enter lobby	进入大厅	Войти в лобби
+두 번 클릭하거나 Enter로 확정하세요.	Double-click or press Enter to confirm.	双击或按 Enter 键确认。	Дважды нажмите мышью или нажмите Enter для подтверждения.
+기물을 클릭하거나 숫자 1~5로 선택하세요.	Click a piece or press 1–5 to select.	点击棋子或按数字键 1~5 选择。	Выберите фигуру мышью или клавишами 1–5.
+탈것 타기 / 내리기	Mount / dismount	上车 / 下车	Сесть / слезть
+입수 시 자동 탑승	Auto on water	入水自动乘坐	Авто в воде
+연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다.	Get on or off your cart in the practice yard. The duck float opens in water.	在练习场骑上或离开坐骑。小鸭泳圈会在入水时自动展开。	Садитесь на транспорт и слезайте с него. Утка раскрывается в воде автоматически.
+사용 가능	Unlocked	可使用	Доступно
+도발	Taunt	挑衅	Насмешка
+기쁨	Joy	喜悦	Радость
+당황	Dismay	慌张	Смущение
+분노	Rage	愤怒	Гнев
+물 위에서 이동 · R로 출발점 복귀	Float on water · R to return	水面移动 · R 返回起点	Плывите · R для возврата
+W·S 전후진   A·D 조향   Shift 가속	W/S Drive   A/D Steer   Shift Boost	W/S 前后   A/D 转向   Shift 加速	W/S Ход   A/D Руль   Shift Разгон
+한 칸 행진	March	前进一格	Марш
+주먹 불끈	Fist pump	握拳示威	Кулак вверх
+깡충깡충 춤	Hop dance	蹦蹦舞	Прыжки
+눈 가리고 숨기	Hide away	掩面躲藏	Не смотрю
+땅 치며 울상	Tantrum	捶地大哭	Истерика
+직선 쿵쿵	Stomp	直线跺脚	Топот
+철벽 자랑	Wall flex	铜墙铁壁	Крепость
+성벽 축제	Castle party	城墙庆典	Фестиваль
+와르르	Collapse	轰然倒塌	Обвал
+전면 포격	Barrage	全面炮击	Залп
+ㄱ자 뜀	L jump	日字跳	Прыжок
+한 판 붙자	Bring it on	来战吧	На бой
+말발굽 탭댄스	Hoof tap	马蹄踢踏舞	Чечётка
+짚더미로 쏙	Hay dive	钻入草垛	В стог
+불타는 질주	Blazing dash	烈火疾驰	Огненный бег
+대각선 미끄러짐	Diagonal slide	斜线滑步	Скольжение
+한 수 아래	Outplayed	棋差一着	На ход впереди
+종소리 지그재그	Bell dance	铃声舞步	Перезвон
+들통	Caught	露馅	Попался
+벼락	Lightning	闪电	Молния
+사방 회전	Whirl	旋转	Вращение
+부채 너머로	Behind my fan	扇后挑衅	За веером
+여왕의 왈츠	Royal waltz	女王华尔兹	Вальс
+잠시 실례	Pardon me	失陪了	Простите
+여왕의 진노	Royal wrath	女王之怒	Гнев королевы
+빈칸	Empty	空位	Пусто
+Ctrl + {0}에 설정했어요.	Assigned to Ctrl + {0}.	已设为 Ctrl + {0}。	Назначено на Ctrl + {0}.
+단축키에서 해제했어요.	Shortcut cleared.	已清除快捷键。	Клавиша очищена.
+Ctrl + {0}에 설정	Assign to Ctrl + {0}	设置为 Ctrl + {0}	Назначить Ctrl + {0}
+사용할 칸 선택	Choose a slot	选择槽位	Выберите слот
+위에서 단축키를 고른 다음 설정하세요.	Choose a shortcut above, then confirm.	请先选择上方快捷键，再确认。	Выберите слот и подтвердите.
+구매한 뒤 원하는 단축키에 설정하세요.	Buy it, then choose a shortcut.	购买后请自行设置快捷键。	После покупки назначьте клавишу.
+개발자 체험 중 · 전체 해금	Test mode · All unlocked	测试模式 · 全部解锁	Тест · Всё открыто
+꾸미기에서 탈것을 먼저 장착하세요.	Equip a ride in Customize first.	请先在装扮中装备坐骑。	Сначала выберите транспорт в гардеробе.
+오리 둥둥 · 이동키로 헤엄치기   R 시작점	Duck float · Move to paddle   R to return	小鸭泳圈 · 方向键划水   R 回到起点	Утка · Клавиши движения для плавания   R на старт
+이동키로 운전   {0} 내리기   R 시작점	Move to drive   {0} to get off   R to return	方向键驾驶   {0} 离开   R 回到起点	Клавиши движения для езды   {0} слезть   R на старт
+평평한 땅에서 탈 수 있어요.	Get on while standing on level ground.	请在平地上乘坐。	Садитесь на ровной площадке.
+탈것에서 내린 뒤에 녹화할 수 있어요	Get off before recording.	下车后才可以录制。	Сначала слезьте, затем включите запись.

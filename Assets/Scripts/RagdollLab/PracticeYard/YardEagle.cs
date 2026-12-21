@@ -230,7 +230,7 @@ namespace ChessFight.RagdollLab
             if (course == null || mountFor < 0f) return;
             foreach (var s in course.Seats)
             {
-                if (s.Ridden != null || !s.Ready || !InRing(s)) continue;
+                if (s.Mounted || !s.Ready || !InRing(s)) continue;
                 if (s.Local)
                     PracticeYardHud.Current?.Notice(ChessFight.Network.Loc.F("{0} 키를 눌러 독수리에 올라타세요", "[" + GameSettings.KeyCap(GameKey.Use) + "]"), 0.25f);
                 if (s.UsePressed || (AutoBoardForTest && s.Local)) { Mount(s); return; }

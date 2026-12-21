@@ -6,104 +6,36 @@ using UnityEngine.UIElements;
 
 namespace ChessFight.Game
 {
-    // R1129: 상점, the approved lobby's fifth tab (05_Claude_UI_Handoff 05_Shop, interactions.js shop()). Left, the fitting
-    // room: the pawn using the item picked (a sword in hand, riding a ride, a spray beside it, an emote over it) on a lit
-    // plinth, the item's use and name, its try-out (휘둘러 보기 / 달려 보기 / 뿌려 보기 / 표정 짓기) and one button:
-    // 구매하기 → 취소 · 구매 확인, then 장착하기, then 장착 중. Right, the goods: 전체 and the four kinds, 보유만 보기, and the
-    // shelf of cards (price, 보유, 장착 중). A click on a card only tries it on (미리보기); wearing it is the button's.
-    // Everything sold here is LobbySample's: the mockup's examples, bought and worn for this run only, with no payment
-    // and no grant (the rail says 시안용 가격 · 실제 결제 없음).
+    // RagdollLab registers the game's animation players at startup. The UI owns their lifetime.
+    public interface ICourtPerformance : IDisposable
+    {
+        RenderTexture Texture { get; }
+        void Advance();
+    }
+
+    public static class CourtTheatre
+    {
+        public static Func<PieceKind, int, ICourtPerformance> Create;
+    }
+
     public sealed partial class NetworkHudView
     {
-        VisualElement shopPage, shopStage, shopGlow, shopPawn, shopGear, shopShelf, shopKinds, shopMineBox;
-        Label shopUse, shopName, shopActText, shopPrimaryText;
+        VisualElement shopPage, shopStage, shopGear, shopShelf, shopKinds, shopMineBox;
+        Label shopUse, shopName, shopActText, shopPrimaryText, shopBalance, shopHint;
         Button shopAct, shopPrimary, shopNevermind, shopMineBtn;
-        SlantBox shopPrimaryShape;
         readonly List<Button> shopKindButtons = new List<Button>();
-        readonly Dictionary<int, Texture2D> shopCardArt = new Dictionary<int, Texture2D>();
-        bool shopConfirming, shopMine;
+        bool shopConfirming, shopMine, shopCompare;
         int shopKind = -1, shopItem = 1, shopDrawn = -1, shopDrawnFor = -1;
-        float shopActAt = -1f;
-        const float ShopActSeconds = .7f;
-
+        string shopBuyer;
+        readonly List<Button> shopKeys = new List<Button>();
+        ICourtPerformance shopPlayer;
+        int shopPlaying = -1, shopKey, shopOffset;
+        const int PageSize = 12;
+        readonly List<int> stock = new List<int>();
+        readonly List<Label> slotNames = new List<Label>();
+        Button shopPrev, shopNext;
+        Label shopNumbers, shopDev;
         bool ShopConfirming => shopConfirming && Tab == LobbyTab.Shop;
-
-        void CancelShopConfirm()
-        {
-            shopConfirming = false;
-            RefreshShop();
-        }
-
-        // ---------- build ----------
-
-        void BuildShop()
-        {
-            if (lobbyRoot == null || shopPage != null) return;
-            shopPage = Element("lb-shop", null, PickingMode.Ignore);
-            int at = lbPageBack != null && lbPageBack.parent == lobbyRoot ? lobbyRoot.IndexOf(lbPageBack) + 1 : 0;
-            lobbyRoot.Insert(at, shopPage);
-
-            // The fitting room.
-            shopStage = Element("lb-shop-stage", shopPage);
-            Place(shopStage, 77f, 140f, 708f, 580f);
-            shopGlow = Element("lb-shop-glow", shopStage);
-            shopGlow.style.backgroundImage = new StyleBackground(ShopGlowArt());
-            Place(shopGlow, 20f, 10f, 640f, 560f);
-            var plinth = Element("lb-shop-plinth", shopStage);
-            plinth.style.backgroundImage = new StyleBackground(PlinthArt());
-            Place(plinth, 63f, 445f, 540f, 116f);
-            shopPawn = Element("lb-img lb-shop-pawn", shopStage);
-            shopPawn.style.backgroundImage = new StyleBackground(LobbyArt.Get("piece0"));
-            shopGear = Element("lb-img lb-shop-gear", shopStage);
-
-            shopUse = Text("", "lb-shop-use", shopPage);
-            Place(shopUse, 77f, 716f, 560f, 36f);
-            shopName = Text("", "lb-shop-name", shopPage);
-            Place(shopName, 77f, 748f, 540f, 70f);
-            shopAct = Pressable("", "lb-shop-act snd-confirm", shopPage, PlayShopAct);
-            shopAct.name = "lb-shop-try";
-            Place(shopAct, 560f, 762f, 225f, 46f);
-            Icon("replay", shopAct, D(27f));
-            shopActText = Text("", "lb-shop-act-text", shopAct);
-
-            shopPrimary = Pressable("", "lb-act lb-shop-buy snd-confirm", shopPage, PressShopPrimary);
-            shopPrimary.name = "lb-shop-buy";
-            shopPrimaryShape = new SlantBox(10f)
-            {
-                Fill = LbMain, Shadow = SlantBox.Hex(0xBA7413), ShadowOffset = new Vector2(0f, D(6.1f)),
-                Checker = SlantBox.Hex(0x131528, .17f), CheckerCell = D(37f), CheckerSpan = D(116f),
-            };
-            shopPrimary.Add(shopPrimaryShape);
-            var primaryRow = Element("lb-act-row", shopPrimary);
-            shopPrimaryText = Text("", "lb-shop-buy-text", primaryRow);
-            shopNevermind = Pressable(Loc.T("취소"), "lb-shop-nevermind snd-close", shopPage, CancelShopConfirm);
-            shopNevermind.name = "lb-shop-nevermind";
-            Place(shopNevermind, 77f, 840f, 210f, 100f);
-
-            // The goods.
-            shopKinds = Element("lb-shop-kinds", shopPage);
-            Place(shopKinds, 870f, 168f, 987f, 64f);
-            for (int kind = -1; kind < LobbySample.KindCount; kind++)
-            {
-                int k = kind;
-                var button = Pressable(k < 0 ? Loc.T("전체") : LobbySample.KindName(k), "lb-shop-kind snd-tab", shopKinds, () => PickShopKind(k));
-                shopKindButtons.Add(button);
-            }
-            Element("grow", shopKinds);
-            shopMineBtn = Pressable("", "lb-shop-mine snd-toggle", shopKinds, () => { shopMine = !shopMine; RefreshShop(); });
-            shopMineBtn.name = "lb-shop-mine";
-            shopMineBox = Element("lb-shop-mine-box", shopMineBtn);
-            Icon("ok", shopMineBox, D(22f));
-            Text(Loc.T("보유만 보기"), "lb-shop-mine-text", shopMineBtn);
-
-            shopShelf = Element("lb-shop-shelf", shopPage);
-            Place(shopShelf, 870f, 256f, 988f, 686f);
-
-            LobbyArt.Type(shopPage);
-            LobbyArt.Lean(shopPage, 0);
-            LobbyArt.Lean(shopPrimaryText, 9);
-            Show(shopPage, false);
-        }
 
         static void Place(VisualElement element, float x, float y, float w, float h)
         {
@@ -114,281 +46,370 @@ namespace ChessFight.Game
             element.style.height = D(h);
         }
 
-        // ---------- picks ----------
-
-        void PickShopKind(int kind)
+        VisualElement CourtPage(string classes)
         {
-            shopKind = kind;
+            var page = Element(classes, null);
+            int at = lbPageBack != null && lbPageBack.parent == lobbyRoot ? lobbyRoot.IndexOf(lbPageBack) + 1 : 0;
+            lobbyRoot.Insert(at, page);
+            LobbyArt.Type(page);
+            LobbyArt.Lean(page, 0);
+            Show(page, false);
+            return page;
+        }
+
+        void BuildShop()
+        {
+            if (lobbyRoot == null || shopPage != null) return;
+            shopPage = CourtPage("lb-shop");
+            shopStage = Element("court-display", shopPage);
+            Place(shopStage, 71, 158, 655, 565);
+            Element("court-base", shopStage);
+            shopGear = Element("lb-img court-preview", shopStage);
+            shopPage.RegisterCallback<DetachFromPanelEvent>(e => { if (e.target == shopPage) StopPerformance(); });
+            for (int i = 0; i < 4; ++i)
+            {
+                int key = i + 1;
+                var pick = Pressable("", "court-btn court-demo snd-toggle", shopPage, () => PickSlot(key));
+                pick.name = "lb-perform-" + i;
+                Place(pick, 84 + 159 * i, 640, 151, 76);
+                Text("Ctrl + " + key, "court-demo-key", pick);
+                slotNames.Add(Text("", "court-demo-name", pick));
+                shopKeys.Add(pick);
+                Show(pick, false);
+            }
+            shopUse = Text("", "court-use", shopPage);
+            Place(shopUse, 84, 736, 412, 40);
+            shopName = Text("", "court-name", shopPage);
+            Place(shopName, 84, 768, 430, 73);
+            LobbyArt.Lean(shopName, 14);
+            shopAct = Pressable("", "court-btn face-minor snd-toggle", shopPage, () =>
+            {
+                if (CourtCloset.Kind(shopItem) == CourtInventory.Emote) StopPerformance();
+                else shopCompare = !shopCompare;
+                ShowTryOn();
+            });
+            shopAct.name = "lb-shop-act";
+            Place(shopAct, 502, 763, 210, 60);
+            CourtIcon("switch", shopAct, 22);
+            shopActText = Text("", "court-act-label", shopAct);
+            shopNevermind = Pressable(Loc.T("취소"), "court-btn court-nevermind face-minor snd-close", shopPage, CancelShopConfirm);
+            shopNevermind.name = "lb-shop-cancel";
+            Place(shopNevermind, 84, 855, 176, 80);
+            shopPrimary = Pressable("", "court-btn face-primary snd-confirm", shopPage, PressShopPrimary);
+            shopPrimary.name = "lb-shop-primary";
+            shopPrimaryText = Text("", "court-primary", shopPrimary);
+            shopHint = Text("", "court-hint", shopPage);
+            Place(shopHint, 84, 937, 628, 33);
+
+            shopKinds = Element("court-kinds", shopPage);
+            for (int i = -1; i < CourtCloset.KindCount; i++)
+            {
+                int pick = i;
+                var btn = Pressable(i < 0 ? Loc.T("전체") : CourtCloset.KindName(i), "court-btn court-kind snd-toggle", shopKinds,
+                    () => { shopKind = pick; shopOffset = 0; shopItem = -1; CancelShopConfirm(); });
+                btn.name = "lb-shop-kind-" + i;
+                shopKindButtons.Add(btn);
+            }
+            var balance = Element("court-balance", shopPage);
+            CourtIcon("crown-solid", balance, 25).style.unityBackgroundImageTintColor = LbMain;
+            shopBalance = Text("", "court-funds", balance);
+            shopMineBtn = Pressable("", "court-btn court-filter snd-toggle", shopPage, () =>
+            {
+                shopMine = !shopMine;
+                shopOffset = 0;
+                CancelShopConfirm();
+            });
+            shopMineBtn.name = "lb-shop-mine";
+            shopMineBox = Element("court-box", shopMineBtn);
+            CourtIcon("check", shopMineBox, 19);
+            Text(Loc.T("보유만 보기"), "court-filter-text", shopMineBtn);
+            shopShelf = Element("court-shelf", shopPage);
+            Place(shopShelf, 786, 238, 1055, 711);
+            shopPrev = Pressable("", "court-btn face-minor snd-toggle", shopPage, () => MoveShop(-1));
+            shopNext = Pressable("", "court-btn face-minor snd-toggle", shopPage, () => MoveShop(1));
+            shopPrev.name = "lb-shop-prev";
+            shopNext.name = "lb-shop-next";
+            CourtIcon("back", shopPrev, 21);
+            CourtIcon("next", shopNext, 21);
+            Place(shopPrev, 1196, 969, 56, 48);
+            Place(shopNext, 1375, 969, 56, 48);
+            shopNumbers = Text("", "court-page-number", shopPage);
+            Place(shopNumbers, 1252, 969, 123, 48);
+            shopDev = Text("", "court-test", shopPage);
+            Place(shopDev, 80, 122, 632, 45);
+        }
+
+        void MoveShop(int direction)
+        {
+            int at = shopOffset + direction * PageSize;
+            if (at < 0 || at >= stock.Count) return;
+            shopOffset = at;
+            shopItem = stock[at];
+            shopKey = 0;
+            CancelShopConfirm();
+        }
+
+        void PickSlot(int key)
+        {
+            if (Tab != LobbyTab.Shop || CourtCloset.Kind(shopItem) != CourtInventory.Emote || !CourtCloset.Owned(shopItem)) return;
+            shopKey = key;
+            CancelShopConfirm();
+        }
+
+        void ShowSlots(int item)
+        {
+            for (int i = 0; i < shopKeys.Count; ++i)
+            {
+                var key = shopKeys[i];
+                bool live = CourtCloset.Kind(item) == CourtInventory.Emote;
+                Show(key, live);
+                if (!live) continue;
+                key.SetEnabled(CourtCloset.Owned(item));
+                int old = CourtCloset.Slot(item, i + 1);
+                SetLabel(slotNames[i], old < 0 ? Loc.T("빈칸") : CourtCloset.Name(old));
+                key.EnableInClassList("is-on", shopKey == i + 1);
+                key.EnableInClassList("has-clip", old >= 0);
+            }
+        }
+
+        public void TestCollection()
+        {
+            if (Tab != LobbyTab.Shop || !CourtCloset.TestingEnabled) return;
+            CourtCloset.ToggleTest();
+            shopKey = 0;
+            CancelShopConfirm();
+        }
+
+        void CancelShopConfirm()
+        {
             shopConfirming = false;
+            shopBuyer = null;
             RefreshShop();
         }
 
-        void PickShopItem(int item)
-        {
-            if (shopItem == item) return;
-            shopItem = item;
-            shopConfirming = false;
-            shopActAt = -1f;
-            RefreshShop();
-        }
-
-        // 내 프로필's 보유 아이템 보기: the shop with only what is owned.
         void ShowOwnedGoods()
         {
             if (ModeSelectOpen) CloseModeSelect(false);
             shopMine = true;
             shopKind = -1;
-            shopConfirming = false;
             SetTab(LobbyTab.Shop);
-            RefreshShop();
+            CancelShopConfirm();
         }
 
-        List<int> ShopStock()
-        {
-            var list = new List<int>();
-            foreach (int item in LobbySample.Order)
-                if ((shopKind < 0 || shopKind == LobbySample.Kind(item)) && (!shopMine || LobbySample.Owned(item))) list.Add(item);
-            return list;
-        }
-
-        // 구매하기 → (구매 확인) → 장착하기 → 장착 중.
         void PressShopPrimary()
         {
-            int item = shopItem;
-            if (item < 0) return;
-            if (LobbySample.Worn(item)) return;
-            if (LobbySample.Owned(item)) { LobbySample.Wear(item); RefreshShop(); return; }
-            if (!shopConfirming) { shopConfirming = true; RefreshShop(); return; }
-            LobbySample.Buy(item);
-            shopConfirming = false;
-            ShowToast(Loc.F("{0} 구매 완료 · 시안용 동작이라 실제 결제와 지급은 없어요", LobbySample.Name(item)), false);
-            RefreshShop();
+            int id = shopItem;
+            if (Tab != LobbyTab.Shop || CourtInventory.Kind(id) < 0) return;
+            CourtCloset.Refresh();
+            if (CourtCloset.Owned(id))
+            {
+                if (CourtCloset.Kind(id) == CourtInventory.Emote)
+                {
+                    if (shopKey <= 0) return;
+                    int next = CourtCloset.BoundTo(id) == shopKey ? 0 : shopKey;
+                    if (CourtCloset.Assign(id, next))
+                        ShowToast(next > 0 ? Loc.F("Ctrl + {0}에 설정했어요.", next) : Loc.T("단축키에서 해제했어요."), false);
+                    shopKey = next;
+                    CancelShopConfirm();
+                    return;
+                }
+                if (CourtCloset.Wear(id))
+                    ShowToast(Loc.F(CourtCloset.Worn(id) ? "{0} 장착 완료" : "{0} 장착 해제", CourtCloset.Name(id)), false);
+                CancelShopConfirm();
+                return;
+            }
+            int goal = CourtInventory.GoalFor(id);
+            if (goal >= 0) { goalPicked = goal; SetTab(LobbyTab.Goals); return; }
+            if (!shopConfirming || shopBuyer != MatchRecords.Owner)
+            {
+                shopBuyer = MatchRecords.Owner;
+                shopConfirming = true;
+                RefreshShop();
+                return;
+            }
+            if (CourtCloset.Buy(id)) ShowToast(Loc.F("{0} 획득", CourtCloset.Name(id)), false);
+            else ShowToast(Loc.T("왕관이 부족해요."), false);
+            CancelShopConfirm();
         }
-
-        void PlayShopAct()
-        {
-            shopActAt = Time.unscaledTime;
-        }
-
-        // ---------- refresh ----------
 
         void RefreshShop()
         {
             if (shopPage == null) return;
+            CourtCloset.Refresh();
             shopDrawn = -1;
             DrawShop();
         }
 
+        bool InStock(int item) => item >= 0 && (shopKind < 0 || CourtCloset.Kind(item) == shopKind) && (!shopMine || CourtCloset.Owned(item));
+
         void DrawShop()
         {
-            var list = ShopStock();
-            if (list.Count > 0 && !list.Contains(shopItem)) { shopItem = list[0]; shopConfirming = false; }
-            int stamp = LobbySample.Version * 1000 + (shopMine ? 500 : 0) + (shopKind + 1) * 50 + Mathf.Max(0, shopItem) + (shopConfirming ? 25 : 0);
-            if (stamp == shopDrawn) return;
-            shopDrawn = stamp;
-
-            for (int i = 0; i < shopKindButtons.Count; i++) shopKindButtons[i].EnableInClassList("lb-shop-kind-on", i - 1 == shopKind);
-            shopMineBtn.EnableInClassList("lb-shop-mine-on", shopMine);
-
-            // The shelf.
+            shopDrawn = CourtCloset.Version;
+            SetLabel(shopBalance, CourtCloset.Balance.ToString());
+            for (int i = 0; i < shopKindButtons.Count; i++) shopKindButtons[i].EnableInClassList("is-on", i - 1 == shopKind);
+            shopMineBtn.EnableInClassList("is-on", shopMine);
             foreach (var child in shopShelf.Children()) if (child is Button stale) actions.Remove(stale);
             shopShelf.Clear();
-            if (list.Count == 0) Text(Loc.T("보유한 아이템이 없어요."), "lb-shop-none", shopShelf);
-            for (int n = 0; n < list.Count; n++) shopShelf.Add(ShopCard(list[n], n));
-
-            // The fitting room.
-            int item = shopItem;
-            bool any = item >= 0 && list.Count > 0;
+            stock.Clear();
+            foreach (int item in CourtCloset.Order)
+                if (InStock(item)) stock.Add(item);
+            if (shopKind == CourtInventory.Emote) stock.Sort((x,y) => CourtInventory.Index(x).CompareTo(CourtInventory.Index(y)));
+            bool any = stock.Count != 0;
+            int selected = stock.IndexOf(shopItem);
+            if (selected < 0)
+            {
+                shopItem = any ? stock[0] : -1;
+                selected = 0;
+                shopKey = 0;
+                shopConfirming = false;
+            }
+            shopOffset = selected / PageSize * PageSize;
+            for (int n = shopOffset; n < Mathf.Min(shopOffset + PageSize, stock.Count); ++n)
+                ShopCard(stock[n], n - shopOffset);
+            bool pages = stock.Count > PageSize;
+            Show(shopPrev, pages); Show(shopNext, pages); Show(shopNumbers, pages);
+            shopPrev.SetEnabled(shopOffset > 0);
+            shopNext.SetEnabled(shopOffset + PageSize < stock.Count);
+            SetLabel(shopNumbers, (shopOffset / PageSize + 1) + "  /  " + Mathf.CeilToInt(stock.Count / (float)PageSize));
+            Show(shopDev, CourtCloset.InTest);
+            SetLabel(shopDev, Loc.T("개발자 체험 중 · 전체 해금") + "     Ctrl + Shift + F10");
+            if (!any) Text(Loc.T("보유한 아이템이 없어요."), "court-empty", shopShelf);
             Show(shopStage, any); Show(shopUse, any); Show(shopName, any); Show(shopAct, any); Show(shopPrimary, any);
-            if (!any) { Show(shopNevermind, false); return; }
-            int kind = LobbySample.Kind(item);
-            SetLabel(shopUse, LobbySample.Use(item));
-            SetLabel(shopName, LobbySample.Name(item));
-            SetLabel(shopActText, kind == 0 ? Loc.T("휘둘러 보기") : kind == 1 ? Loc.T("달려 보기") : kind == 2 ? Loc.T("뿌려 보기") : Loc.T("표정 짓기"));
-            shopGlow.style.unityBackgroundImageTintColor = LobbySample.Light(item);
-            shopGear.style.backgroundImage = new StyleBackground(LobbyArt.Get(LobbySample.Picture(item)));
-            if (shopDrawnFor != item) { shopDrawnFor = item; shopActAt = -1f; }
-            PoseShop(item, 0f);
-
-            bool worn = LobbySample.Worn(item), owned = LobbySample.Owned(item);
-            Show(shopNevermind, shopConfirming && !owned);
-            if (shopConfirming && !owned) Place(shopPrimary, 307f, 840f, 478f, 100f);
-            else Place(shopPrimary, 77f, 840f, 708f, 100f);
-            string words = worn ? "✓ " + Loc.T("장착 중") : owned ? Loc.T("장착하기")
-                         : shopConfirming ? Loc.T("구매 확인") + "   " + LobbySample.Price(item)
-                         : Loc.T("구매하기") + "   " + LobbySample.Price(item);
+            Show(shopHint, any);
+            if (!any)
+            {
+                StopPerformance();
+                foreach (var key in shopKeys) Show(key, false);
+                Show(shopNevermind, false);
+                return;
+            }
+            int id = shopItem;
+            if (shopDrawnFor != id) { shopDrawnFor = id; shopCompare = false; shopKey = CourtCloset.BoundTo(id); }
+            SetLabel(shopUse, CourtCloset.Use(id));
+            SetLabel(shopName, CourtCloset.Name(id));
+            ShowTryOn();
+            bool worn = CourtCloset.Worn(id), owned = CourtCloset.Owned(id);
+            int goal = CourtInventory.GoalFor(id);
+            bool shortfall = !owned && goal < 0 && CourtCloset.Balance < CourtInventory.Cost(id);
+            bool confirm = shopConfirming && !owned && goal < 0 && !shortfall && shopBuyer == MatchRecords.Owner;
+            shopConfirming = confirm;
+            Show(shopNevermind, confirm);
+            Place(shopPrimary, confirm ? 274 : 84, 855, confirm ? 438 : 628, 80);
+            string words = worn ? Loc.T(id == 0 ? "장착 중" : "장착 해제") : owned ? Loc.T("장착하기")
+                : goal >= 0 ? Loc.T("도전과제 보기") : Loc.T(confirm ? "구매 확인" : "구매하기") + "     " + CourtCloset.Price(id);
+            bool clip = CourtCloset.Kind(id) == CourtInventory.Emote;
+            bool clearing = clip && worn && CourtCloset.BoundTo(id) == shopKey;
+            if (owned && clip) words = clearing ? Loc.T("장착 해제") :
+                shopKey > 0 ? Loc.F("Ctrl + {0}에 설정", shopKey) : Loc.T("사용할 칸 선택");
             SetLabel(shopPrimaryText, words);
-            shopPrimary.EnableInClassList("lb-shop-settled", worn);
-            var fill = worn ? SlantBox.Hex(0x2C3F6B) : LbMain;
-            if (shopPrimaryShape.Fill != fill)
-            {
-                shopPrimaryShape.Fill = fill;
-                shopPrimaryShape.Shadow = worn ? SlantBox.Hex(0x16213F) : SlantBox.Hex(0xBA7413);
-                shopPrimaryShape.Checker = worn ? SlantBox.Hex(0xFFFFFF, .05f) : SlantBox.Hex(0x131528, .17f);
-                shopPrimaryShape.Redraw();
-            }
+            SetLabel(shopHint, shortfall ? Loc.T("왕관이 부족해요.") : goal >= 0 && !owned ? Loc.T(goalTasks[goal])
+                : confirm ? Loc.F("구매 후 남는 왕관 {0}개", CourtCloset.Balance - CourtInventory.Cost(id))
+                : clip ? Loc.T(owned ? "위에서 단축키를 고른 다음 설정하세요." : "구매한 뒤 원하는 단축키에 설정하세요.")
+                : CourtCloset.Kind(id) == CourtInventory.Ride ? (id == 5 ? Loc.T("물 위에서 이동 · R로 출발점 복귀") : Loc.T("W·S 전후진   A·D 조향   Shift 가속")) : "");
+            shopPrimary.SetEnabled(!shortfall && !(worn && id == 0) && !(owned && clip && shopKey == 0));
+            if (clip) worn = clearing;
+            shopPrimary.EnableInClassList("face-primary", !worn);
+            shopPrimary.EnableInClassList("face-minor", worn);
+            shopPrimaryText.EnableInClassList("is-worn", worn);
         }
 
-        Button ShopCard(int item, int index)
+        void StopPerformance()
         {
-            bool on = item == shopItem;
-            var card = Pressable("", "lb-shop-card snd-toggle", null, () => PickShopItem(item));
-            card.name = "lb-shop-card-" + item;
-            card.style.position = Position.Absolute;
-            card.style.left = D(index % 4 * 251.9f);
-            card.style.top = D(index / 4 * 235f);
-            card.style.width = D(231.6f);
-            card.style.height = D(213.5f);
-            if (!shopCardArt.TryGetValue(item, out var art) || art == null)
+            shopPlayer?.Dispose();
+            shopPlayer = null;
+            shopPlaying = -1;
+        }
+        void ShowTryOn()
+        {
+            bool clip = CourtCloset.Kind(shopItem) == CourtInventory.Emote;
+            ShowSlots(shopItem);
+            shopGear.style.bottom = clip ? D(85) : D(11);
+            if (clip)
             {
-                var light = LobbySample.Light(item); var deep = LobbySample.Deep(item);
-                art = MenuArt.Ramp(true, (0f, Color.Lerp(deep, light, .42f)), (.55f, Color.Lerp(deep, SlantBox.Hex(0x1B2550), .35f)),
-                                   (1f, SlantBox.Hex(0x18203F)));
-                shopCardArt[item] = art;
+                int native = CourtInventory.Native(shopItem) - 1;
+                int mark = shopItem;
+                if (shopPlaying != mark)
+                {
+                    StopPerformance();
+                    shopPlaying = mark;
+                    shopPlayer = CourtTheatre.Create?.Invoke(CourtInventory.Performer(shopItem), native);
+                }
+                SetLabel(shopActText, Loc.T("다시 보기"));
+                if (shopPlayer?.Texture != null)
+                {
+                    shopGear.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(shopPlayer.Texture));
+                    return;
+                }
             }
-            card.style.backgroundImage = new StyleBackground(art);
-            card.EnableInClassList("lb-shop-card-on", on);
-            var picture = Element("lb-img lb-shop-card-pic", card);
-            picture.style.backgroundImage = new StyleBackground(LobbyArt.Get(LobbySample.Picture(item)));
-            Text(LobbySample.Name(item), "lb-shop-card-name", card);
-            bool worn = LobbySample.Worn(item), owned = LobbySample.Owned(item);
-            var state = Element("lb-shop-card-state", card);
-            if (worn) Icon("ok", state, D(22f)).AddToClassList("lb-shop-card-ok");
-            var price = Text(worn ? Loc.T("장착 중") : owned ? Loc.T("보유") : LobbySample.Price(item), "lb-shop-card-price", state);
-            price.EnableInClassList("lb-shop-card-have", owned && !worn);
-            if (on)
+            else
             {
-                // The picked card's folded yellow corner.
-                var corner = new PolyMark(LbMain, 0f, 0f, 100f, 0f, 100f, 100f);
-                corner.AddToClassList("lb-shop-corner");
-                card.Add(corner);
+                StopPerformance();
+                SetLabel(shopActText, Loc.T(shopCompare ? "착용 모습 보기" : "기본 모습 보기"));
             }
-            return card;
+            shopGear.style.backgroundImage = new StyleBackground(LobbyArt.Court(!clip && shopCompare ? "piece0" : CourtCloset.Picture(shopItem)));
         }
 
-        // Where the pawn and the item stand for each kind, and the try-out's motion (t from 0 to 1, 0 at rest).
-        void PoseShop(int item, float t)
+        void ShopCard(int id, int n)
         {
-            int kind = LobbySample.Kind(item);
-            float wave = t <= 0f || t >= 1f ? 0f : Mathf.Sin(t * Mathf.PI);
-            shopPawn.style.rotate = new Rotate(0f);
-            shopGear.style.rotate = new Rotate(0f);
-            shopGear.style.scale = new Scale(Vector3.one);
-            shopGear.style.opacity = 1f;
-            shopPawn.style.translate = new Translate(0, 0);
-            shopGear.style.translate = new Translate(0, 0);
-            switch (kind)
+            var card = Pressable("", "court-btn court-card snd-toggle", shopShelf, () =>
             {
-                case 0:   // the sword in the right hand; 휘둘러 보기 swings it down and back
-                    Place(shopPawn, 60f, 85f, 430f, 430f);
-                    Place(shopGear, 360f, 40f, 300f, 300f);
-                    shopGear.style.transformOrigin = new TransformOrigin(Length.Percent(22f), Length.Percent(82f));
-                    shopGear.style.rotate = new Rotate(-6f + 62f * wave);
-                    shopPawn.style.rotate = new Rotate(4f * wave);
-                    break;
-                case 1:   // riding it; 달려 보기 runs it forward and back
-                    Place(shopGear, 110f, 185f, 440f, 380f);
-                    Place(shopPawn, 190f, 20f, 290f, 290f);
-                    float run = D(70f) * Mathf.Sin(t * Mathf.PI * 2f) * (t > 0f && t < 1f ? 1f : 0f);
-                    float bob = D(-14f) * Mathf.Abs(Mathf.Sin(t * Mathf.PI * 4f));
-                    shopGear.style.translate = new Translate(run, bob * .5f);
-                    shopPawn.style.translate = new Translate(run, bob);
-                    break;
-                case 2:   // the spray beside it; 뿌려 보기 puffs it
-                    Place(shopPawn, 40f, 85f, 430f, 430f);
-                    Place(shopGear, 380f, 150f, 280f, 280f);
-                    shopGear.style.scale = new Scale(Vector3.one * (1f + .22f * wave));
-                    shopGear.style.opacity = 1f - .25f * wave;
-                    break;
-                default:  // the emote over its shoulder; 표정 짓기 pops it
-                    Place(shopPawn, 40f, 95f, 420f, 420f);
-                    Place(shopGear, 360f, 0f, 270f, 270f);
-                    shopGear.style.transformOrigin = new TransformOrigin(Length.Percent(30f), Length.Percent(90f));
-                    shopGear.style.scale = new Scale(Vector3.one * (t > 0f && t < 1f ? .55f + .55f * Mathf.Min(1f, t * 2.4f) - .1f * wave : 1f));
-                    break;
+                shopItem = id;
+                CancelShopConfirm();
+            });
+            card.name = "lb-shop-item-" + id;
+            Place(card, n % 4 * 267.5f, n / 4 * 239.5f, 253, 225);
+            bool on = id == shopItem;
+            bool worn = CourtCloset.Worn(id), owned = CourtCloset.Owned(id);
+            bool prize = CourtInventory.GoalFor(id) >= 0;
+            card.EnableInClassList("is-on", on);
+            var field = Element("court-field tone-" + (id % 6), card);
+            Element("lb-img court-art", field).style.backgroundImage = new StyleBackground(LobbyArt.Court(CourtCloset.Picture(id)));
+            if (CourtCloset.Kind(id) == CourtInventory.Emote)
+            {
+                var piece = Text(Loc.T(ChessPieces.Name(CourtInventory.Performer(id))), "court-actor", field);
+                piece.pickingMode = PickingMode.Ignore;
             }
+            Text(CourtCloset.Name(id), "court-item", card);
+            var row = Element("court-caption", card);
+            if (worn || !owned)
+            {
+                var icon = CourtIcon(worn ? "check" : prize ? "trophy" : "crown-solid", row, 19);
+                icon.style.unityBackgroundImageTintColor = on ? LbDark : worn ? LbMint : LbMain;
+            }
+            var caption = Text(CourtCloset.BoundTo(id) > 0 ? "Ctrl + " + CourtCloset.BoundTo(id) : worn ? Loc.T("장착 중") : owned ? Loc.T("보유") : prize ? Loc.T("도전과제") : CourtCloset.Price(id), "court-state", row);
+            caption.EnableInClassList("is-equipped", worn);
         }
 
         void TickShop()
         {
             if (shopPage == null || Tab != LobbyTab.Shop) return;
-            DrawShop();
-            if (shopActAt < 0f || shopItem < 0) return;
-            float t = (Time.unscaledTime - shopActAt) / ShopActSeconds;
-            if (t >= 1f) { shopActAt = -1f; t = 1f; }
-            PoseShop(shopItem, t);
-        }
-
-        // ---------- art made here ----------
-
-        static Texture2D shopGlowTexture, plinthTexture;
-
-        // A soft round light (white; the item's light colour tints it).
-        static Texture2D ShopGlowArt()
-        {
-            if (shopGlowTexture != null) return shopGlowTexture;
-            const int size = 128;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "lb-shop-glow" };
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
+            if (!SideOpen && !ModeSelectOpen && !EmoteKeys.Blocked && EmoteKeys.CtrlHeld)
             {
-                float dx = (x + .5f) / size * 2f - 1f, dy = (y + .5f) / size * 2f - 1f;
-                float d = Mathf.Sqrt(dx * dx + dy * dy);
-                float a = Mathf.Clamp01(1f - d);
-                pixels[y * size + x] = new Color32(255, 255, 255, (byte)(255f * .38f * a * a));
+                if (LegacyKeys.Down(KeyCode.F10) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))) TestCollection();
+                else for (int k = 1; k <= 4; k++)
+                    if (LegacyKeys.Down(KeyCode.Alpha0 + k) || LegacyKeys.Down(KeyCode.Keypad0 + k)) PickSlot(k);
             }
-            texture.SetPixels32(pixels);
-            texture.Apply();
-            return shopGlowTexture = texture;
+            if (shopDrawn != CourtCloset.Version) DrawShop();
+            if (shopPlayer != null && shopPage.resolvedStyle.display != DisplayStyle.None) shopPlayer.Advance();
         }
 
-        // The fitting room's plinth: a pale blue disc seen from the side, two lit rims.
-        static Texture2D PlinthArt()
+        public void PreviewPerformance(int page, int index)
         {
-            if (plinthTexture != null) return plinthTexture;
-            const int w = 540, h = 116;
-            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "lb-shop-plinth" };
-            var pixels = new Color32[w * h];
-            var top = new Color(.34f, .47f, .74f, .62f);
-            var rim = new Color(.66f, .78f, 1f, .85f);
-            var side = new Color(.17f, .25f, .47f, .9f);
-            for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-            {
-                // Unity's rows go up from the bottom: the disc's face is the upper ellipse, its side the band under it.
-                float px = (x + .5f) / w * 2f - 1f;
-                float fy = (h - 1 - y + .5f);
-                float faceY = (fy - 44f) / 44f;          // the face: an ellipse 88 px tall at the top
-                float face = px * px + faceY * faceY;
-                float sideBottom = (fy - 72f) / 44f;      // the side: the same ellipse 28 px lower
-                float under = px * px + sideBottom * sideBottom;
-                Color c = Color.clear;
-                if (under <= 1f && fy > 44f) c = side;
-                if (face <= 1f)
-                {
-                    c = top;
-                    float inner = px * px / .72f + faceY * faceY / .72f;
-                    if (face > .93f || Mathf.Abs(inner - 1f) < .035f) c = rim;
-                }
-                pixels[y * w + x] = c;
-            }
-            texture.SetPixels32(pixels);
-            texture.Apply();
-            return plinthTexture = texture;
+            PreviewShop(CourtInventory.Show(page, index+1), false);
+            shopKind = CourtInventory.Emote;
+            shopKey = 0;
+            RefreshShop();
         }
 
-        // ---------- the capture tool's view ----------
-
-        // LobbyTabsCapture: the shop with this item picked (and its purchase asked when `confirm`).
         public void PreviewShop(int item, bool confirm)
         {
             if (!lbOn) return;
             if (ModeSelectOpen) CloseModeSelect(false);
             CloseSides();
             SetTab(LobbyTab.Shop);
-            shopKind = -1; shopMine = false;
-            shopItem = Mathf.Clamp(item, 0, LobbySample.Count - 1);
+            shopKind = -1; shopMine = false; shopDrawnFor = -1;
+            shopItem = Mathf.Clamp(item, 0, CourtCloset.Count - 1);
+            shopBuyer = MatchRecords.Owner;
             shopConfirming = confirm;
             RefreshShop();
         }

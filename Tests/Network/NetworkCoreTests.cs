@@ -508,6 +508,67 @@ public static class NetworkCoreTests
     {
         try
         {
+            Test("R1131 court inventory: currency, no wrong-slot equip, save and restore", () => {
+                var bag = CourtInventory.Read(null);
+                Check(bag.Balance == 3 && bag.Wearing(0) && bag.Wearing(6) && !bag.Wearing(7), "welcome and defaults");
+                Check(!bag.Equip(-1) && !bag.Purchase(200) && !bag.Equip(3) && !bag.Equip(5), "invalid or locked");
+                Check(!bag.Purchase(1) && !bag.Purchase(8) && bag.Balance == 3, "a prize and an expensive ride");
+                Check(bag.Purchase(2) && bag.Balance == 0 && !bag.Purchase(2), "buy once");
+                Check(!bag.Purchase(5) && bag.Equip(2) && bag.Equip(4) && !bag.Equip(7), "wear a blade and ride, expressions need a chosen slot");
+                var read = CourtInventory.Read(bag.Encode());
+                Check(read.Wearing(2) && read.Wearing(4) && read.Wearing(6) && !read.Wearing(7) && read.Balance == 0, "all slots and balance saved");
+                Check(read.Equip(4) && read.Equipped(1) == -1 && read.Equip(2) && read.Wearing(0), "back to original models");
+                Check(CourtInventory.Choice(0x1234, 2) == -1 && CourtInventory.Choice(-1, 0) == -1 && CourtInventory.Choice(0x10001, 0) == -1, "ignore invalid network values");
+                Check(CourtInventory.Read("bad data").Look == new CourtInventory().Look && !CourtInventory.Read("1:0:0:4:0:0").Wearing(3), "bad save and locked gear"); });
+            Test("R1131 court goals: the held record, rejoin, normal and custom play and all versions", () => {
+                var bag = new CourtInventory();
+                var book = new RecordBook();
+                var pr = GameModes.KingRush.Key;
+                var sf = GameModes.SwordFight.Key;
+                var hold = RecordBuild.Left(pr, PieceKind.Pawn, 3, 3); hold.Match = 1;
+                Check(book.Hold(hold) && !bag.Reconcile(book) && !bag.Owned(10) && bag.Balance == 3, "no credit on leaving");
+                var first = new MatchRecord { Match = 1, Mode = pr, Result = RecordResult.Win };
+                Check(book.Add(first) && bag.Reconcile(book) && bag.Owned(10) && bag.Balance == 4, "the completed match replaces the held record");
+                Check(!book.Add(first) && !bag.Reconcile(book) && !CourtInventory.Read(bag.Encode()).Reconcile(RecordBook.Decode(book.Encode())), "no double payment");
+                for (int i = 1; i < 10; i++)
+                    Check(book.Add(new MatchRecord { Match = (ulong)(1 + i), Custom = i % 2 == 0, Mode = GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, Result = RecordResult.Win }), "nine more wins");
+                Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(1) && bag.Owned(9) && !bag.Owned(3) && bag.Balance == 13, "complete all rush goals");
+                Check(book.Add(new MatchRecord { Match = 11, Mode = sf, Result = RecordResult.Loss, Knockouts = 2 }) && bag.Reconcile(book) && bag.Progress(3) == 2 && !bag.Owned(3), "loss counts");
+                Check(book.Add(new MatchRecord { Match = 12, Mode = sf, Result = RecordResult.Draw, Custom = true, Knockouts = 1 }) && bag.Reconcile(book) && bag.Owned(3), "custom draw counts");
+                Check(bag.Purchase(2) && bag.Purchase(5) && bag.Purchase(8) && bag.Balance == 4, "earn all three purchases");
+                for (int i = 0; i < CourtInventory.Count; i++) if (CourtInventory.Kind(i) != CourtInventory.Emote)
+                    Check(CourtInventory.Read(bag.Encode()).Owned(i), "all items survive reload");
+                for (int i = 0; i < RecordBook.Kept; i++) book.Add(new MatchRecord { Match = (ulong)(100 + i), Mode = sf, Result = RecordResult.Loss });
+                var reload = CourtInventory.Read(bag.Encode());
+                Check(reload.Reconcile(RecordBook.Decode(book.Encode())) && reload.Balance == 4 + RecordBook.Kept && !reload.Reconcile(book), "lifetime credit beyond recent list"); });
+            Test("R1131 individual original emotes have four empty keys per piece until explicitly assigned", () => {
+                var bag = new CourtInventory();
+                var book = new RecordBook();
+                for (int i = 0; i < 35; i++) book.Add(new MatchRecord { Match = (ulong)(i + 1), Mode = GameModes.KingRush.Key, Result = RecordResult.Loss });
+                bag.Reconcile(book);
+                int opening = bag.Balance;
+                for (int page = 0; page < CourtInventory.Pages; page++)
+                {
+                    int id = CourtInventory.Show(page,1);
+                    var piece = CourtInventory.Performer(id);
+                    for (int k = 1; k <= 4; k++) Check(bag.NativeKey(piece,k) == 0, "all four keys start empty");
+                    Check(bag.Owned(id) && !bag.Purchase(id) && !bag.Wearing(id), "original free action not equipped");
+                    for (int k = 1; k <= 4; k++)
+                    {
+                        int item = CourtInventory.Show(page,k+1);
+                        Check(!bag.Assign(item,k) && bag.Purchase(item) && !bag.Purchase(item) && !bag.Wearing(item), "individual purchase, no auto-equip");
+                        Check(bag.Assign(item,k) && bag.NativeKey(piece,k) == k+1, "use original action");
+                    }
+                    bag = CourtInventory.Read(bag.Encode());
+                    for (int k = 1; k <= 4; k++) Check(EmoteSlots.EmoteOf(bag.NativeKey(piece,k)) == k, "persistent slot");
+                    Check(bag.Assign(id,1) && bag.Assign(id,4) && bag.NativeKey(piece,1) == 0 && bag.NativeKey(piece,4) == 1, "replace and move");
+                    Check(bag.Assign(id,0) && !bag.Wearing(id) && !bag.Assign(id,5), "clear and reject fifth");
+                }
+                Check(bag.Balance == opening-20 && bag.NativeKey(PieceKind.King,1) == 0, "only individual performances are charged");
+                var bare = new CourtInventory();
+                var copy = bare.TestCopy();
+                for (int i=0; i<CourtInventory.Count; ++i) Check(copy.Owned(i), "test unlock");
+                Check(!bare.Owned(11) && !bare.Owned(8) && copy.Balance == bare.Balance && copy.NativeKey(PieceKind.Pawn,1) == 0, "test is isolated"); });
             Test("R1109 Sword Fight on the result stage: the ribbon is the falls caused, most first, the best decides; a side's count is its score", () => {
                 var r = new MatchResult { Sword = true, WinningTeam = 1 };
                 r.Score[0] = 3; r.Score[1] = 11;

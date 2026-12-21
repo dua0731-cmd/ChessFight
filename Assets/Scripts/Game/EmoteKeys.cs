@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChessFight.Game
 {
     /// <summary>
-    /// The emote keys (R967): Ctrl held and a number, Ctrl+1 .. Ctrl+<see cref="EmoteSlots.Count"/> (the number row or
+    /// The emote keys (R967): Ctrl held and a number, Ctrl+1 .. Ctrl+4 (the number row or
     /// the keypad), like League of Legends' Ctrl+1 .. 4. <see cref="Pressed"/> is read where the pawn's other keys are
     /// (LegacyMoveInputSource into MoveIntent.Emote), and says nothing while the keys or the mouse belong to something
     /// else: the chat or a name being typed, the menu, the settings, or any screen that takes the mouse - the skill tree
@@ -38,18 +38,23 @@ namespace ChessFight.Game
             ChatBox.KeysHeld || GameMenu.IsOpen || SettingsWindow.IsOpen || NameScreen.Showing || NameChange.Showing
             || GameSettings.PointerTaken;
 
-        /// <summary>The emote slot pressed this frame (1 .. EmoteSlots.Count), 0 for none. Every call in one frame gets the
+        /// <summary>The assigned native clip for Ctrl+1 through Ctrl+4, 0 if the pressed key has no binding. Every call in one frame gets the
         /// same answer (several readers may ask: the spawner, the practice yard, a match's link).</summary>
         public static int Pressed()
         {
             int fromEditor = Forwarded();
             if (Blocked) return 0;
-            if (fromEditor != 0) return fromEditor;
+            if (fromEditor != 0) return Resolve(fromEditor);
             if (!CtrlHeld) return 0;
-            for (int slot = 1; slot <= EmoteSlots.Count && slot <= 9; slot++)
-                if (LegacyKeys.Down(KeyCode.Alpha0 + slot) || LegacyKeys.Down(KeyCode.Keypad0 + slot)) return slot;
+            for (int slot = 1; slot <= CourtInventory.Buttons; slot++)
+                if (LegacyKeys.Down(KeyCode.Alpha0 + slot) || LegacyKeys.Down(KeyCode.Keypad0 + slot)) return Resolve(slot);
             return 0;
         }
+
+        // Only remap this player's input. Host requests, recordings, AI and the original
+        // animation/effect players all keep the original 1..5 native slot numbers.
+        public static System.Func<PieceKind> PlayerPiece;
+        public static int Resolve(int key) => CourtCloset.NativeKey(PlayerPiece?.Invoke() ?? PieceKind.Pawn, key);
 
         /// <summary>The editor's Ctrl+number in Play mode (PlayModeEmoteKeys), given to the game in the next frame that
         /// reads the keys, and in that frame only.</summary>

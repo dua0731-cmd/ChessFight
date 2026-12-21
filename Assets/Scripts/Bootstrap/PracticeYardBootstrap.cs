@@ -64,7 +64,31 @@ namespace ChessFight.Game
                 PickMode = PickMode,
                 PickSize = size => session.SetSize(size),
                 Start = StartMatching,
+                Players = OnFloor,
+                Queue = () => session == null ? "" : Loc.T((session.MatchMode ?? session.PartyMode).Name) + "    " + Clock(Time.unscaledTime),
+                CanInvite = () => session != null && session.Online && session.Party != 0 && !session.Busy,
+                InviteParty = () => session?.Invite(),
             });
+        }
+
+        // The yard and the party have different membership. Party invitations keep the lobby's existing rules.
+        GameMenu.YardPlayer[] OnFloor()
+        {
+            if (session == null || !session.Online || session.Yard == 0) return null;
+            var members = session.YardMembers();
+            var party = session.PartyMembers;
+            var owner = session.YardOwner();
+            var result = new GameMenu.YardPlayer[members.Count];
+            for (int i = 0; i < members.Count; i++)
+            {
+                var id = members[i];
+                result[i] = new GameMenu.YardPlayer
+                {
+                    Name = session.Name(id), Self = id == session.Self,
+                    InParty = Array.IndexOf(party, id) >= 0, Owner = owner == id,
+                };
+            }
+            return result;
         }
 
         // R1047: a random matching may be started from the yard by a player leading its party (a player alone leads a party

@@ -1265,7 +1265,7 @@ namespace ChessFight.Game
             if (root == null) return;
 
             // R736: matching, or waiting in a room, is the play tab's (its card cancels it): the other tabs give way and shut.
-            // R1129 (03_CHECKS, 16_QueueInShop): in the approved lobby a matching goes on under any tab (the rail's badge
+            // R1129 (03_CHECKS, 16_QueueInShop): in the approved lobby a matching goes on under any tab (the header badge
             // shows it and calls it off); only a room or a found match takes the lobby tab back.
             bool tabsShut = lbOn ? model.ShowMatch : model.Busy || model.ShowMatch;
             if (tabsShut && Tab != LobbyTab.Play) SetTab(LobbyTab.Play);

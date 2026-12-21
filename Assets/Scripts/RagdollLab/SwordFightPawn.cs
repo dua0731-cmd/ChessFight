@@ -63,6 +63,8 @@ namespace ChessFight.RagdollLab
         // Each piece's own sword (10-25, 승규 님: Tripo models refined in Blender, no colour yet), drawn in place of the three
         // boxes; the boxes stay (not drawn) for the tests and the effects that read them.
         Transform swordModel;
+        CourtProps equippedBlade;
+        int bladeId = -1;
         Material modelMaterial;
         int modelPiece = -1, modelTeam = -2, modelBuild;   // modelBuild counts model rebuilds (piece or team), so held copies rebuild too
         Color modelBase = ModelPlain;
@@ -486,10 +488,33 @@ namespace ChessFight.RagdollLab
         void UpdateSwordModel()
         {
             int piece = (int)Pawn.Piece;
-            if (piece == modelPiece && SwordLookTeam == modelTeam) return;
+            int pick = Pawn.Appearance != null ? CourtInventory.Choice(Pawn.Appearance.Look, CourtInventory.Blade) : 0;
+            if (piece == modelPiece && SwordLookTeam == modelTeam && bladeId == pick) return;
+            bladeId = pick;
             modelPiece = piece; modelTeam = SwordLookTeam; modelBuild++;
-            if (swordModel != null) Destroy(swordModel.gameObject);
+            if (equippedBlade != null)
+            {
+                equippedBlade.Dispose();
+                equippedBlade = null;
+                modelMaterial = null;
+            }
+            else if (swordModel != null) Destroy(swordModel.gameObject);
             swordModel = null;
+            if (pick > 0)
+            {
+                if (modelMaterial != null) Destroy(modelMaterial);
+                equippedBlade = CourtProps.Sword(pick, sword.gameObject.layer);
+                swordModel = equippedBlade.Root;
+                swordModel.SetParent(sword, false);
+                swordModel.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                modelMaterial = equippedBlade.Steel;
+                modelBase = modelMaterial.color;
+                modelScale = 1;
+                modelLift = 0;
+                hiltBack = .1f;
+                blade.forceRenderingOff = guard.forceRenderingOff = grip.forceRenderingOff = true;
+                return;
+            }
             var prefab = Resources.Load<GameObject>("SwordFightSwords/" + Pawn.Piece);
             foreach (var r in new[] { blade, guard, grip }) if (r != null) r.forceRenderingOff = prefab != null;
             hiltBack = .1f;
@@ -752,6 +777,12 @@ namespace ChessFight.RagdollLab
             if (chargeHooked || chargeKit != null) ChargeFxGone();   // JY-sword-rework: never made in Classic
             if (bladeCollider != null) RagdollPawn.ColliderOwner.Remove(bladeCollider);
             if (Pawn != null) { Pawn.PoseOverride = null; Pawn.FaceHoldRate = 0f; }
+            if (equippedBlade != null)
+            {
+                equippedBlade.Dispose();
+                equippedBlade = null;
+                modelMaterial = null;
+            }
             if (bladeMaterial != null) Destroy(bladeMaterial);
             if (hiltMaterial != null) Destroy(hiltMaterial);
             if (modelMaterial != null) Destroy(modelMaterial);

@@ -181,10 +181,9 @@ namespace ChessFight.Game
             reveal.style.display = DisplayStyle.None;
             // the study behind goes dark, deeper at the rim, as the reveal starts
             revealDim = RLayer(reveal);
-            var dark = RevealDim;
-            dark.a = .74f;
-            revealDim.style.backgroundColor = dark;
-            revealVignette = MenuMarks.Vignette(MenuArt.Hex(0x060403), .25f, .85f);
+            // This is a mood plate. Course, seed and player data are live elements above it.
+            DressArrival(revealDim, "court0", .59f);
+            revealVignette = MenuMarks.Vignette(MenuArt.Hex(0x371b0e), .08f, .64f);
             RStretch(RLayer(revealDim), revealVignette);
 
             revealBox = RBox(reveal, 0f, 0f, StageWide, StageTall);
@@ -619,6 +618,17 @@ namespace ChessFight.Game
             RPlace(e, x, y, w, h);
             parent?.Add(e);
             return e;
+        }
+
+        static void DressArrival(VisualElement layer, string id, float opacity)
+        {
+            var art = LobbyArt.Court(id);
+            if (art != null)
+            {
+                layer.style.backgroundImage = new StyleBackground(art);
+                layer.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
+            }
+            RLayer(layer).style.backgroundColor = new Color(.21f, .11f, .055f, opacity);
         }
 
         static VisualElement RLayer(VisualElement parent)
