@@ -44,7 +44,7 @@ namespace ChessFight.PawnRush.Editor
         static long round;   // the trip the stand-in rider boards
         static double began;
         static float worstOff, offFar;
-        static double farTime, lastClock;   // C2: how long (the obstacle clock's seconds) it hung over 0.9 m off - not editor updates, which run by the thousand
+        static double farTime, lastClock;   // C2: how long (the obstacle clock's seconds) it hung over 1.2 m off (a pawn trails its eagle about 1 m on turns, PC check 6) - not editor updates, which run by the thousand
         static readonly HashSet<int> lookedBack = new HashSet<int>();   // smashes pictured from behind, this trip
         static int farSteps, steps, drone;
         static Vector3 worstAt;
@@ -261,7 +261,7 @@ namespace ChessFight.PawnRush.Editor
                                 Vector3 want = at + Quaternion.Euler(0f, yaw, 0f) * Vector3.zero - Vector3.up * 1.34f;
                                 float off = Vector3.Distance(new Vector3(rider.body.position.x, 0f, rider.body.position.z), new Vector3(want.x, 0f, want.z));
                                 if (off > worstOff) { worstOff = off; worstAt = rider.body.position; }
-                                if (off > .9f) { farSteps++; farTime += ObstacleClock.Now - lastClock; }
+                                if (off > 1.2f) { farSteps++; farTime += ObstacleClock.Now - lastClock; }
                             }
                             lastClock = ObstacleClock.Now;
                             if (drone < Drones && tau > total * (drone + .5f) / (Drones + 1))
@@ -290,7 +290,7 @@ namespace ChessFight.PawnRush.Editor
                                       $"let go at {F(tau)} s of {F(total)} s, {F(left)} m from the exit, at {Vs(rider.body.position)}");
                                 bool kept = worstOff < 1.5f && farTime < 1.0;
                                 Check("C2 " + tag + " kept on the leg", kept,
-                                      $"worst {F(worstOff)} m off at {Vs(worstAt)}, {F(farTime)} s over 0.9 m ({farSteps} of {steps} editor updates), {rider.Hits} bumps (not its eagle's legs)");
+                                      $"worst {F(worstOff)} m off at {Vs(worstAt)}, {F(farTime)} s over 1.2 m ({farSteps} of {steps} editor updates), {rider.Hits} bumps (not its eagle's legs)");
                                 if (!there || !kept)
                                 {
                                     Log("        bumped (last): " + (rider.Bumped.Count == 0 ? "nothing" : string.Join(" | ", rider.Bumped)));

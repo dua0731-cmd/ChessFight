@@ -101,9 +101,10 @@ namespace ChessFight.PawnRush
 
         /// <summary>The search grid's cell (m).</summary>
         public const float StepCell = 2f;
-        /// <summary>The room the eagle needs: a capsule from WingTop above its middle down to HangDepth below it (the
-        /// pawn hanging from its legs), Girth round.</summary>
-        public const float WingTop = 0.6f, HangDepth = 2.3f, Girth = 1.0f;   // R1131 PC checks: girth 0.8 went through door frames, the telescope; depth 1.85 let the swinging pawn strike the library's giant chess pawn
+        /// <summary>The room the eagle needs: a capsule Girth round that reaches WingTop above its middle and HangDepth
+        /// below it (the pawn hanging from its legs) - the whole reach, the end balls included (R1131 PC check 6: before,
+        /// the balls' Girth came on top and the gallery's 5.5 m portrait rooms had no cell the search could use).</summary>
+        public const float WingTop = 0.6f, HangDepth = 2.8f, Girth = 1.0f;   // R1131 PC checks: girth 0.8 went through door frames, the telescope; depth 1.85 let the swinging pawn strike the library's giant chess pawn
         /// <summary>Its middle over the floor while it hovers at a stop (the legs' ends 1.83 m up - a pawn takes them
         /// standing, CourseEagleFlights.Talon).</summary>
         public const float HoverUp = 2.45f;
@@ -425,14 +426,14 @@ namespace ChessFight.PawnRush
         // eagle and the pawn under it - there or within `reach` (a ring of tries, nearer first, a little higher last).
         // (R1131 PC check 5: the room asked at a stop reached below the floor - the capsule's end ball, Girth round, under
         // HangDepth - so every stop failed and most checkpoints were flown past. Over a floor a pawn stands on it, it does
-        // not hang yet: the room reaches down to Girth + 0.15 m over the floor.)
+        // not hang yet: the room reaches down to 0.15 m over the floor.)
         float depthNow = HangDepth;
 
         bool FindHover(Vector3 spot, Vector3 ahead, float reach, out Vector3 hover)
         {
             Vector3 floor = Floor(spot + Vector3.up * .5f);
             hover = floor + Vector3.up * HoverUp;
-            if (RoomAt(hover, HoverUp - Girth - .15f) == 0) return true;
+            if (RoomAt(hover, HoverUp - .15f) == 0) return true;
             Vector3 f = ahead; f.y = 0f;
             f = f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.forward;
             Vector3 r = Vector3.Cross(Vector3.up, f);
@@ -445,7 +446,7 @@ namespace ChessFight.PawnRush
                         Vector3 fl = Floor(p + Vector3.up * .5f);
                         if (Mathf.Abs(fl.y - floor.y) > 1.2f) continue;   // not another floor
                         Vector3 h = fl + Vector3.up * (HoverUp + lift);
-                        if (RoomAt(h, HoverUp + lift - Girth - .15f) == 0) { hover = h; return true; }
+                        if (RoomAt(h, HoverUp + lift - .15f) == 0) { hover = h; return true; }
                     }
             return false;
         }
@@ -550,7 +551,7 @@ namespace ChessFight.PawnRush
                             int n = Index(i, j, k);
                             if (Room(n) != 0) continue;
                             float d = Vector3.Distance(Centre(n), world);
-                            if (d < bestD && Clear(world, Centre(n), false, HoverUp - Girth - .15f)) { bestD = d; best = n; }
+                            if (d < bestD && Clear(world, Centre(n), false, HoverUp - .15f)) { bestD = d; best = n; }
                         }
             return best;
         }
@@ -567,9 +568,19 @@ namespace ChessFight.PawnRush
         // 0 free, 1 something solid, 2 only something that may be broken.
         byte RoomAt(Vector3 p) => RoomAt(p, HangDepth);
 
+        // The capsule's two ball centres for a reach of WingTop up and `depth` down, Girth round.
+        static void Capsule(Vector3 p, float depth, out Vector3 top, out Vector3 bottom)
+        {
+            float up = WingTop - Girth, down = depth - Girth;
+            if (up < -down) up = -down;
+            top = p + Vector3.up * up;
+            bottom = p - Vector3.up * down;
+        }
+
         byte RoomAt(Vector3 p, float depth)
         {
-            int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * WingTop, p - Vector3.up * depth, Girth, hits, ~0, QueryTriggerInteraction.Ignore);
+            Capsule(p, depth, out Vector3 top, out Vector3 bottom);
+            int n = Physics.OverlapCapsuleNonAlloc(top, bottom, Girth, hits, ~0, QueryTriggerInteraction.Ignore);
             Queries++; spent++;
             byte worst = 0;
             for (int i = 0; i < n; i++)
@@ -586,7 +597,7 @@ namespace ChessFight.PawnRush
         // Whether the eagle's room at p (the hanging pawn swinging a little lower) comes within MoverMargin of a moving thing.
         bool NearMover(Vector3 p)
         {
-            Vector3 top = p + Vector3.up * WingTop, bottom = p - Vector3.up * (Mathf.Min(depthNow, HangDepth) + .6f);
+            Vector3 top = p + Vector3.up * WingTop, bottom = p - Vector3.up * Mathf.Min(depthNow, HangDepth);
             float reach = Girth + moverMargin;
             foreach (var m in movers)
             {
@@ -731,7 +742,8 @@ namespace ChessFight.PawnRush
         {
             if (outside.TryGetValue(cell, out bool o)) return o;
             Vector3 p = Centre(cell);
-            o = !Roofed(p) || OpenSides(p) >= 3;
+            // (PC check 6: the gallery's hall has no ceiling collider over its skylight - open sides alone say outside.)
+            o = OpenSides(p) >= 3;
             outside[cell] = o;
             return o;
         }
@@ -788,6 +800,10 @@ namespace ChessFight.PawnRush
         public bool Breakable(Transform t)
         {
             if (breakable == null) return false;
+            // (PC check 6: "PG portrait box floor" matched "portrait" - what is stood on or holds the room up is never broken.)
+            string own = t != null ? t.name.ToLowerInvariant() : "";
+            foreach (string keep in new[] { "floor", "wall", "mass", "rail", "deck", "ledge", "ceiling" })
+                if (own.Contains(keep)) return false;
             for (int up = 0; up < 4 && t != null && t != frame; up++, t = t.parent)
             {
                 string name = t.name.ToLowerInvariant();
@@ -813,7 +829,8 @@ namespace ChessFight.PawnRush
             for (float s = 0f; s <= route.Length; s += .5f)
             {
                 Vector3 p = route.At(s, out _);
-                int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * WingTop, p - Vector3.up * HangDepth, Girth + .3f, hits, ~0, QueryTriggerInteraction.Ignore);
+                Capsule(p, HangDepth, out Vector3 top, out Vector3 bottom);
+                int n = Physics.OverlapCapsuleNonAlloc(top, bottom, Girth + .3f, hits, ~0, QueryTriggerInteraction.Ignore);
                 Queries++;
                 for (int i = 0; i < n; i++)
                 {
