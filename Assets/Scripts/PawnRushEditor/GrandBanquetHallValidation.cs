@@ -1060,7 +1060,9 @@ namespace ChessFight.PawnRush.Editor
                 waiterTable = waiterCounter = liftSeen = gateSeen[0] = gateSeen[1] = "NOT seen";
                 bodyOff = 0f;
                 easyClock = ObstacleClock.Now;
+                SectionRelief.EasyWays = true;   // R1131: the game sends eagles instead; this checks the easy way itself
                 string what = SectionRelief.Apply(frame.GetComponent<PawnRushSection>());
+                SectionRelief.EasyWays = false;
                 Log("      " + (string.IsNullOrEmpty(what) ? "(nothing: the relief had been given)" : what));
                 easyAt = now;
                 easyStage = 1;

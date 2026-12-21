@@ -1550,7 +1550,9 @@ namespace ChessFight.BotPlay
             if (reliefGiven || !config.GardenPilot || config.PilotRelief < 0f || clock < config.PilotRelief) return;
             if (world == null || world.Garden == null || world.Garden.Section == null) return;
             reliefGiven = true;
+            SectionRelief.EasyWays = true;   // R1131: the bots walk the garden's easy way (they do not ride the eagles)
             string did = SectionRelief.Apply(world.Garden.Section);
+            SectionRelief.EasyWays = false;
             log?.Line("pilot_relief", clock).F("at", config.PilotRelief, "0.#").S("section", world.Garden.Section.DisplayName)
                .S("did", did).B("given", world.Garden.Relief).End();
         }

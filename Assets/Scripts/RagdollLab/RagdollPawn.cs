@@ -3037,6 +3037,7 @@ namespace ChessFight.RagdollLab
             RopeHangPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);
             EmotePose(ref armL, ref armR, ref chest, ref head);
             StatusPose(ref armL, ref armR, ref chest, ref head);
+            HangPose(ref armL, ref armR, ref chest, ref thighL, ref thighR, ref footL, ref footR);   // R1131: on the course eagle's legs
 
             SetPuppet(BodyId.Chest, chest);
             SetPuppet(BodyId.Head, head);

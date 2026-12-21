@@ -222,7 +222,7 @@ namespace ChessFight.PawnRush
             if (draw)
                 GUI.Label(new Rect(x0 + pad, y, w - 2f * pad, 80f),
                     "<b>Esc</b> 누르면 마우스가 풀려서 위 버튼으로 코스를 고를 수 있어요 (10번 넘는 코스도)" +
-                    "\nF8 다시 시작(새 씨앗) · F5 팀 전환 · F6 쉬운 길 열기(낙오자 구제)" + (SectionRelief.Given(section) ? " — <b>열림</b>" : "") +
+                    "\nF8 다시 시작(새 씨앗) · F5 팀 전환 · F6 독수리 부르기(낙오자 구제)" + (SectionRelief.Given(section) ? " — <b>열림</b>" : "") +
                     "\nF12 온라인 시계(장치를 경기와 같은 큰 시계 숫자로 돌려요)" + (onlineClock ? " — <b>켜짐</b>" : "") +
                     "\nPgUp / PgDn 앞뒤 코스 · R 체크포인트 · Backspace 처음 · F1 캐릭터 비행(개발) · F4 자유 카메라", style);
             return y + 80f + pad - y0;

@@ -1,0 +1,651 @@
+using System.Collections;
+using System.Collections.Generic;
+using ChessFight.Gameplay;
+using UnityEngine;
+
+namespace ChessFight.PawnRush
+{
+    // R1131 (the user 12-21: "모든 맵에 독수리가 지나갈 경로를 짠 뒤에 구현해줘. 일종의 드론 촬영 코스 느낌"): the course
+    // eagle's way through one obstacle section, worked out from the section as it is built - the same on every PC, so
+    // nothing is sent. Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md has the rules and each map's way.
+    //
+    //   Stops      the section's entry, then its checkpoints in order (the shared ones and one team's - a section
+    //              with team checkpoints gets one way per team), then the exit. At a stop the eagle hovers low over
+    //              the floor with its legs hanging to be taken; a checkpoint with no room over it for the eagle and
+    //              the pawn under it (in a wall passage, under a low ceiling) is flown past, not stopped at.
+    //   Between    a search through a grid of cells over the section (StepCell) for the room the eagle needs - its
+    //              body and a pawn hanging under it, a capsule from WingTop above its middle to HangDepth below -
+    //              among what stands still (walls, floors, roofs; whatever moves - a device, a pawn - is left out:
+    //              it is not where it is now on another PC). The cheapest way is the shortest, kept away from walls
+    //              (Comfort) and in a band of height over the floor below (Band) - a drone's shot down the course,
+    //              not a scrape along it. Then the corners are pulled straight where the room allows and rounded.
+    //   Smashing   where a section names what may be broken (CourseEagleHints - the portrait gallery's partitions
+    //              and portraits), the search may go through it at a price, and the eagle breaks it on its first pass
+    //              (CourseEagleFlights).
+    public sealed class CourseEagleRoute
+    {
+        public struct Stop
+        {
+            public float s;            // metres along the way
+            public Vector3 hover;      // the eagle's middle while it hovers there
+            public string name;
+            public bool drop;          // the exit: riders let go here
+        }
+
+        public sealed class Smash
+        {
+            public float s0, s1;       // where along the way it is broken through
+            public Vector3 at;
+            public readonly List<Collider> colliders = new List<Collider>();
+            public readonly List<Renderer> renderers = new List<Renderer>();
+        }
+
+        public int Team = Teams.None;
+        public readonly List<Vector3> Points = new List<Vector3>();
+        public readonly List<Stop> Stops = new List<Stop>();
+        public readonly List<Smash> Smashes = new List<Smash>();
+        public readonly List<string> Notes = new List<string>();
+        public float[] Along = new float[0];
+        public float Length;
+        public int Unplanned;          // legs the search could not find room for (flown straight over the top)
+        public int Skipped;            // checkpoints flown past
+
+        public void Measure()
+        {
+            Along = new float[Points.Count];
+            for (int i = 1; i < Points.Count; i++) Along[i] = Along[i - 1] + Vector3.Distance(Points[i - 1], Points[i]);
+            Length = Points.Count > 0 ? Along[Points.Count - 1] : 0f;
+        }
+
+        public float AlongTo(int point) => point >= 0 && point < Along.Length ? Along[point] : Length;
+
+        public Vector3 At(float s, out Vector3 dir)
+        {
+            dir = Vector3.forward;
+            int n = Points.Count;
+            if (n == 0) return Vector3.zero;
+            if (n == 1) return Points[0];
+            if (s <= 0f) { dir = (Points[1] - Points[0]).normalized; return Points[0]; }
+            if (s >= Length) { dir = (Points[n - 1] - Points[n - 2]).normalized; return Points[n - 1]; }
+            int lo = 0, hi = n - 1;
+            while (hi - lo > 1) { int mid = (lo + hi) / 2; if (Along[mid] <= s) lo = mid; else hi = mid; }
+            float span = Mathf.Max(1e-4f, Along[hi] - Along[lo]);
+            Vector3 d = Points[hi] - Points[lo];
+            dir = d.sqrMagnitude > 1e-8f ? d.normalized : dir;
+            return Vector3.Lerp(Points[lo], Points[hi], (s - Along[lo]) / span);
+        }
+    }
+
+    // What a section says about its eagle way (by section id).
+    public static class CourseEagleHints
+    {
+        // Names (part of a collider's or a picture's object name or of a parent's, lower case) the eagle may break
+        // through. Only the portrait gallery (the user 12-21: "중앙에 초상화를 뚫고 가는 코스의 경우엔 ... 벽 자체를 독수리가
+        // 부숴버리는 느낌이면 더 재밌을 것 같아"): its partitions across the hall and the portraits in their doors.
+        public static string[] Breakable(string sectionId) =>
+            sectionId == PortraitGallerySection.Id ? new[] { "partition", "portrait", "canvas", "chute", "door leaf", "torn" } : null;
+
+        // What breaking through costs the search, in metres of way (low in the gallery: it should rather break the
+        // portraits than thread the narrow doors beside them).
+        public static float BreakCost(string sectionId) => sectionId == PortraitGallerySection.Id ? 3f : 40f;
+    }
+
+    public sealed class CourseEaglePlanner
+    {
+        // ------------------------------------------------------------------ the numbers
+
+        /// <summary>The search grid's cell (m).</summary>
+        public const float StepCell = 2f;
+        /// <summary>The room the eagle needs: a capsule from WingTop above its middle down to HangDepth below it (the
+        /// pawn hanging from its legs), Girth round.</summary>
+        public const float WingTop = 0.6f, HangDepth = 1.85f, Girth = 0.8f;
+        /// <summary>Its middle over the floor while it hovers at a stop (the legs' ends 1.83 m up - a pawn takes them
+        /// standing, CourseEagleFlights.Talon).</summary>
+        public const float HoverUp = 2.45f;
+        /// <summary>The height band over the floor below that the way keeps to between stops (its middle, m).</summary>
+        public const float BandLow = 4.5f, BandHigh = 10f;
+        /// <summary>How far above the section's highest wall or roof the search may go, and round its sides.</summary>
+        const float OverTop = 12f, Beside = 4f;
+        /// <summary>A stop closer than this to the one before it is flown past.</summary>
+        const float StopSpacing = 7f;
+        /// <summary>The search's limit per leg (cells taken from the queue).</summary>
+        const int MaxPops = 60000;
+
+        readonly PawnRushSection section;
+        readonly Transform frame;
+        readonly string[] breakable;
+        readonly float breakCost;
+        readonly int perFrame;
+        int spent;
+
+        Vector3 gridMin;
+        int nx, ny, nz;
+        // Per cell: bit 0 known, bits 1-2 room (0 free, 1 solid, 2 breakable only); comfort and floor in their own maps.
+        readonly Dictionary<int, byte> room = new Dictionary<int, byte>();
+        readonly Dictionary<int, float> extra = new Dictionary<int, float>();
+        readonly Dictionary<int, byte> kinds = new Dictionary<int, byte>();   // collider instance id -> 0 ignore, 1 solid, 2 breakable
+        readonly Collider[] hits = new Collider[64];
+        readonly RaycastHit[] rays = new RaycastHit[32];
+
+        /// <summary>Physics queries made so far (for the check).</summary>
+        public int Queries { get; private set; }
+
+        /// <summary>perFrame: queries before the planning gives the frame back (0: all at once, the editor check).</summary>
+        public CourseEaglePlanner(PawnRushSection section, int perFrame)
+        {
+            this.section = section;
+            frame = section.transform;
+            breakable = CourseEagleHints.Breakable(section.Id);
+            breakCost = CourseEagleHints.BreakCost(section.Id);
+            this.perFrame = perFrame;
+            Bounds();
+        }
+
+        // ------------------------------------------------------------------ the ways
+
+        /// <summary>One way per team when the section has team checkpoints, else one for both.</summary>
+        public IEnumerator PlanAll(List<CourseEagleRoute> into)
+        {
+            bool teams = false;
+            foreach (var cp in section.GetComponentsInChildren<CourseCheckpoint>(true)) teams |= !cp.Shared;
+            int[] which = teams ? new[] { Teams.White, Teams.Black } : new[] { Teams.None };
+            foreach (int team in which)
+            {
+                var route = new CourseEagleRoute { Team = team };
+                var plan = Plan(route);
+                while (plan.MoveNext()) yield return plan.Current;
+                into.Add(route);
+            }
+        }
+
+        IEnumerator Plan(CourseEagleRoute route)
+        {
+            // The stops.
+            var stops = new List<(Vector3 hover, string name, bool drop)>();
+            Pose entry = section.EntryWorld, exit = section.ExitWorld;
+            if (FindHover(entry.position, entry.rotation * Vector3.forward, 4f, out Vector3 first)) stops.Add((first, "입구", false));
+            else
+            {
+                first = Floor(entry.position) + Vector3.up * HoverUp;
+                route.Notes.Add("입구 위에 자리가 없어 입구 높이 그대로 둠");
+                stops.Add((first, "입구", false));
+            }
+            var cps = new List<CourseCheckpoint>();
+            foreach (var cp in section.GetComponentsInChildren<CourseCheckpoint>(true))
+                if (cp.Shared || cp.Team == route.Team) cps.Add(cp);
+            cps.Sort((a, b) => a.Number != b.Number ? a.Number.CompareTo(b.Number) : a.Team.CompareTo(b.Team));
+            foreach (var cp in cps)
+            {
+                Vector3 spot = cp.SpotCount >= 4 ? (cp.SpotWorld(2) + cp.SpotWorld(3)) * .5f : cp.transform.position;
+                string name = "체크포인트 " + cp.Number;
+                if (!FindHover(spot, cp.transform.forward, 2.5f, out Vector3 hover))
+                {
+                    route.Skipped++;
+                    route.Notes.Add(name + ": 위에 독수리와 매달린 폰이 들어갈 자리가 없어 지나침");
+                    continue;
+                }
+                if (Vector3.Distance(hover, stops[stops.Count - 1].hover) < StopSpacing)
+                {
+                    route.Skipped++;
+                    route.Notes.Add(name + ": 앞 정류장과 " + StopSpacing + " m 안이라 지나침");
+                    continue;
+                }
+                stops.Add((hover, name, false));
+            }
+            Vector3 exitAhead = exit.rotation * Vector3.forward;
+            if (!FindHover(exit.position - exitAhead * 1.5f, exitAhead, 3f, out Vector3 drop))
+            {
+                drop = Floor(exit.position) + Vector3.up * HoverUp;
+                route.Notes.Add("출구 위에 자리가 없어 출구 높이 그대로 둠");
+            }
+            stops.Add((drop, "출구", true));
+
+            // The legs between them.
+            route.Points.Clear();
+            route.Points.Add(stops[0].hover);
+            var stopPoint = new List<int> { 0 };
+            for (int i = 1; i < stops.Count; i++)
+            {
+                var leg = new List<Vector3>();
+                var search = Leg(stops[i - 1].hover, stops[i].hover, leg, route);
+                while (search.MoveNext()) yield return search.Current;
+                for (int k = 1; k < leg.Count; k++) route.Points.Add(leg[k]);
+                stopPoint.Add(route.Points.Count - 1);
+            }
+            route.Measure();
+            for (int i = 0; i < stops.Count; i++)
+                route.Stops.Add(new CourseEagleRoute.Stop { s = route.AlongTo(stopPoint[i]), hover = stops[i].hover, name = stops[i].name, drop = stops[i].drop });
+            FindSmashes(route);
+        }
+
+        // ------------------------------------------------------------------ one leg
+
+        struct Node { public float g; public int parent; public bool shut; }
+
+        IEnumerator Leg(Vector3 from, Vector3 to, List<Vector3> leg, CourseEagleRoute route)
+        {
+            leg.Clear();
+            int start = NearestFree(from), goal = NearestFree(to);
+            var nodes = new Dictionary<int, Node>();
+            var open = new Heap();
+            bool found = false;
+            if (start >= 0 && goal >= 0)
+            {
+                Vector3 goalAt = Centre(goal);
+                nodes[start] = new Node { g = 0f, parent = -1 };
+                open.Push(start, Vector3.Distance(Centre(start), goalAt) * 1.4f);
+                int pops = 0;
+                while (open.Count > 0 && pops < MaxPops)
+                {
+                    int cell = open.Pop();
+                    var node = nodes[cell];
+                    if (node.shut) continue;
+                    node.shut = true;
+                    nodes[cell] = node;
+                    pops++;
+                    if (cell == goal) { found = true; break; }
+                    Split(cell, out int ci, out int cj, out int ck);
+                    Vector3 here = Centre(cell);
+                    for (int dk = -1; dk <= 1; dk++)
+                        for (int dj = -1; dj <= 1; dj++)
+                            for (int di = -1; di <= 1; di++)
+                            {
+                                if (di == 0 && dj == 0 && dk == 0) continue;
+                                int i = ci + di, j = cj + dj, k = ck + dk;
+                                if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue;
+                                int next = Index(i, j, k);
+                                if (nodes.TryGetValue(next, out var seen) && seen.shut) continue;
+                                byte r = Room(next);
+                                if (r == 1) continue;
+                                Vector3 there = Centre(next);
+                                float step = Vector3.Distance(here, there);
+                                float cost = step * (1f + Extra(next)) + (r == 2 ? breakCost : 0f) + (dj != 0 ? step * .15f : 0f);
+                                float g = node.g + cost;
+                                if (nodes.TryGetValue(next, out seen) && seen.g <= g) continue;
+                                nodes[next] = new Node { g = g, parent = cell };
+                                open.Push(next, g + Vector3.Distance(there, goalAt) * 1.4f);
+                            }
+                    if (perFrame > 0 && spent >= perFrame) { spent = 0; yield return null; }
+                }
+            }
+            if (!found)
+            {
+                // No room found: straight up, over and down (a pawn carried this way may be caught; it is let go then).
+                route.Unplanned++;
+                route.Notes.Add($"{from:F0} → {to:F0}: 길을 찾지 못해 위로 넘어감");
+                float top = frame.TransformPoint(gridMin + new Vector3(0f, (ny - 1) * StepCell, 0f)).y;
+                leg.Add(from);
+                leg.Add(new Vector3(from.x, top, from.z));
+                leg.Add(new Vector3(to.x, top, to.z));
+                leg.Add(to);
+                yield break;
+            }
+            // The cells back from the goal.
+            var cells = new List<int>();
+            for (int c = goal; c >= 0; c = nodes[c].parent) cells.Add(c);
+            cells.Reverse();
+            var raw = new List<Vector3> { from };
+            var breaks = new List<bool> { false };
+            foreach (int c in cells) { raw.Add(Centre(c)); breaks.Add(Room(c) == 2); }
+            raw.Add(to);
+            breaks.Add(false);
+            // Pulled straight where the room allows (through what may be broken only where the search went through it).
+            var pulled = new List<Vector3> { raw[0] };
+            var pulledBreak = new List<bool> { false };
+            int at = 0;
+            while (at < raw.Count - 1)
+            {
+                int far = at + 1;
+                bool any = breaks[far];
+                for (int j = raw.Count - 1; j > at + 1; j--)
+                {
+                    bool through = false;
+                    for (int q = at; q <= j; q++) through |= breaks[q];
+                    if (Clear(raw[at], raw[j], through)) { far = j; any = through; break; }
+                }
+                pulled.Add(raw[far]);
+                pulledBreak.Add(any);
+                at = far;
+            }
+            // Rounded: each corner cut twice (Chaikin), where the cut stays clear.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var round = new List<Vector3> { pulled[0] };
+                var roundBreak = new List<bool> { false };
+                for (int i = 1; i < pulled.Count - 1; i++)
+                {
+                    Vector3 a = Vector3.Lerp(pulled[i - 1], pulled[i], .75f), b = Vector3.Lerp(pulled[i], pulled[i + 1], .25f);
+                    bool through = pulledBreak[i] || pulledBreak[i + 1];
+                    if (Clear(round[round.Count - 1], a, through) && Clear(a, b, through))
+                    {
+                        round.Add(a); roundBreak.Add(pulledBreak[i]);
+                        round.Add(b); roundBreak.Add(pulledBreak[i + 1]);
+                    }
+                    else { round.Add(pulled[i]); roundBreak.Add(pulledBreak[i]); }
+                }
+                round.Add(pulled[pulled.Count - 1]);
+                roundBreak.Add(pulledBreak[pulledBreak.Count - 1]);
+                pulled = round;
+                pulledBreak = roundBreak;
+            }
+            leg.AddRange(pulled);
+        }
+
+        // A straight line has room all along it (every 0.6 m).
+        bool Clear(Vector3 a, Vector3 b, bool mayBreak)
+        {
+            float d = Vector3.Distance(a, b);
+            int n = Mathf.Max(1, Mathf.CeilToInt(d / .6f));
+            for (int i = 0; i <= n; i++)
+            {
+                byte r = RoomAt(Vector3.Lerp(a, b, i / (float)n));
+                if (r == 1 || r == 2 && !mayBreak) return false;
+            }
+            return true;
+        }
+
+        // ------------------------------------------------------------------ stops
+
+        // A place to hover over `spot` (on or just above a floor): the floor under it, HoverUp over it, with room for the
+        // eagle and the pawn under it - there or within `reach` (a ring of tries, nearer first, a little higher last).
+        bool FindHover(Vector3 spot, Vector3 ahead, float reach, out Vector3 hover)
+        {
+            Vector3 floor = Floor(spot + Vector3.up * .5f);
+            hover = floor + Vector3.up * HoverUp;
+            if (RoomAt(hover) == 0) return true;
+            Vector3 f = ahead; f.y = 0f;
+            f = f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.forward;
+            Vector3 r = Vector3.Cross(Vector3.up, f);
+            foreach (float lift in new[] { 0f, .5f })
+                for (float d = 1f; d <= reach + .01f; d += 1f)
+                    for (int a = 0; a < 8; a++)
+                    {
+                        float ang = a * Mathf.PI / 4f;
+                        Vector3 p = spot + (f * Mathf.Cos(ang) + r * Mathf.Sin(ang)) * d;
+                        Vector3 fl = Floor(p + Vector3.up * .5f);
+                        if (Mathf.Abs(fl.y - floor.y) > 1.2f) continue;   // not another floor
+                        Vector3 h = fl + Vector3.up * (HoverUp + lift);
+                        if (RoomAt(h) == 0) { hover = h; return true; }
+                    }
+            return false;
+        }
+
+        // The floor under a point (what stands still; the point itself when nothing is under it within 30 m).
+        Vector3 Floor(Vector3 p)
+        {
+            int n = Physics.RaycastNonAlloc(p, Vector3.down, rays, 30f, ~0, QueryTriggerInteraction.Ignore);
+            Queries++; spent++;
+            float best = float.MaxValue;
+            Vector3 at = p;
+            for (int i = 0; i < n; i++)
+            {
+                if (Kind(rays[i].collider) == 0 || rays[i].distance >= best) continue;
+                best = rays[i].distance;
+                at = rays[i].point;
+            }
+            return at;
+        }
+
+        // ------------------------------------------------------------------ what is there
+
+        void Bounds()
+        {
+            bool any = false;
+            Vector3 lo = Vector3.zero, hi = Vector3.zero;
+            foreach (var c in section.GetComponentsInChildren<Collider>(true))
+            {
+                if (c == null || !c.enabled || c.isTrigger || !c.gameObject.activeInHierarchy || Kind(c) == 0) continue;
+                var b = c.bounds;
+                if (b.size.magnitude > 800f) continue;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    Vector3 l = frame.InverseTransformPoint(corner);
+                    if (!any) { lo = hi = l; any = true; }
+                    else { lo = Vector3.Min(lo, l); hi = Vector3.Max(hi, l); }
+                }
+            }
+            // The stops are always inside.
+            foreach (var p in new[] { section.EntryLocal.position, section.ExitLocal.position })
+            {
+                if (!any) { lo = hi = p; any = true; }
+                lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p);
+            }
+            lo -= new Vector3(Beside, 2f, Beside);
+            hi += new Vector3(Beside, OverTop, Beside);
+            // A section that reaches far (a sky box, a far backdrop): only round its way.
+            Vector3 size = hi - lo;
+            if (size.x > 500f || size.z > 500f || size.y > 200f)
+            {
+                Vector3 a = section.EntryLocal.position, b = section.ExitLocal.position;
+                Vector3 l2 = Vector3.Min(a, b) - new Vector3(60f, 10f, 60f), h2 = Vector3.Max(a, b) + new Vector3(60f, 50f, 60f);
+                lo = Vector3.Max(lo, l2); hi = Vector3.Min(hi, h2);
+            }
+            gridMin = lo;
+            nx = Mathf.Max(1, Mathf.CeilToInt((hi.x - lo.x) / StepCell));
+            ny = Mathf.Max(1, Mathf.CeilToInt((hi.y - lo.y) / StepCell));
+            nz = Mathf.Max(1, Mathf.CeilToInt((hi.z - lo.z) / StepCell));
+        }
+
+        int Index(int i, int j, int k) => i + nx * (j + ny * k);
+
+        void Split(int cell, out int i, out int j, out int k)
+        {
+            i = cell % nx;
+            int rest = cell / nx;
+            j = rest % ny;
+            k = rest / ny;
+        }
+
+        Vector3 Centre(int cell)
+        {
+            Split(cell, out int i, out int j, out int k);
+            return frame.TransformPoint(gridMin + new Vector3((i + .5f) * StepCell, (j + .5f) * StepCell, (k + .5f) * StepCell));
+        }
+
+        int CellOf(Vector3 world)
+        {
+            Vector3 l = frame.InverseTransformPoint(world) - gridMin;
+            int i = Mathf.FloorToInt(l.x / StepCell), j = Mathf.FloorToInt(l.y / StepCell), k = Mathf.FloorToInt(l.z / StepCell);
+            if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) return -1;
+            return Index(i, j, k);
+        }
+
+        // The free cell nearest a point (within three cells), -1 for none.
+        int NearestFree(Vector3 world)
+        {
+            int c = CellOf(world);
+            if (c < 0) return -1;
+            Split(c, out int ci, out int cj, out int ck);
+            int best = -1;
+            float bestD = float.MaxValue;
+            for (int r = 0; r <= 3 && best < 0; r++)
+                for (int dk = -r; dk <= r; dk++)
+                    for (int dj = -r; dj <= r; dj++)
+                        for (int di = -r; di <= r; di++)
+                        {
+                            if (Mathf.Max(Mathf.Abs(di), Mathf.Max(Mathf.Abs(dj), Mathf.Abs(dk))) != r) continue;
+                            int i = ci + di, j = cj + dj, k = ck + dk;
+                            if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue;
+                            int n = Index(i, j, k);
+                            if (Room(n) != 0) continue;
+                            float d = Vector3.Distance(Centre(n), world);
+                            if (d < bestD && Clear(world, Centre(n), false)) { bestD = d; best = n; }
+                        }
+            return best;
+        }
+
+        byte Room(int cell)
+        {
+            if (room.TryGetValue(cell, out byte r)) return r;
+            r = RoomAt(Centre(cell));
+            room[cell] = r;
+            return r;
+        }
+
+        // 0 free, 1 something solid, 2 only something that may be broken.
+        byte RoomAt(Vector3 p)
+        {
+            int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * WingTop, p - Vector3.up * HangDepth, Girth, hits, ~0, QueryTriggerInteraction.Ignore);
+            Queries++; spent++;
+            byte worst = 0;
+            for (int i = 0; i < n; i++)
+            {
+                byte k = Kind(hits[i]);
+                if (k == 1) return 1;
+                if (k == 2) worst = 2;
+            }
+            return worst;
+        }
+
+        // How much a cell's way costs over its length: near walls, and out of the height band over the floor.
+        float Extra(int cell)
+        {
+            if (extra.TryGetValue(cell, out float e)) return e;
+            Vector3 p = Centre(cell);
+            e = 0f;
+            if (Solid(p, 2.6f)) e += 1f;
+            else if (Solid(p, 4.2f)) e += .35f;
+            int n = Physics.RaycastNonAlloc(p, Vector3.down, rays, 40f, ~0, QueryTriggerInteraction.Ignore);
+            Queries++; spent++;
+            float below = -1f;
+            for (int i = 0; i < n; i++)
+                if (Kind(rays[i].collider) != 0 && (below < 0f || rays[i].distance < below)) below = rays[i].distance;
+            if (below >= 0f) e += .08f * (Mathf.Max(0f, BandLow - below) + Mathf.Max(0f, below - BandHigh));
+            extra[cell] = e;
+            return e;
+        }
+
+        bool Solid(Vector3 p, float radius)
+        {
+            int n = Physics.OverlapSphereNonAlloc(p, radius, hits, ~0, QueryTriggerInteraction.Ignore);
+            Queries++; spent++;
+            for (int i = 0; i < n; i++)
+                if (Kind(hits[i]) != 0) return true;
+            return false;
+        }
+
+        // What a collider is to the eagle: 0 nothing (a trigger, a moving thing - it has a body or is a clock-driven
+        // Obstacle -, a character, an eagle's own leg), 1 solid, 2 breakable.
+        public byte Kind(Collider c)
+        {
+            if (c == null) return 0;
+            int id = c.GetInstanceID();
+            if (kinds.TryGetValue(id, out byte k)) return k;
+            k = 1;
+            if (!c.enabled || c.isTrigger || c.attachedRigidbody != null || c.GetComponentInParent<Obstacle>() != null ||
+                c.GetComponentInParent<ICharacterDriver>() != null || c.GetComponentInParent<CourseEagleBird>() != null) k = 0;
+            else if (Breakable(c.transform)) k = 2;
+            kinds[id] = k;
+            return k;
+        }
+
+        public bool Breakable(Transform t)
+        {
+            if (breakable == null) return false;
+            for (int up = 0; up < 4 && t != null && t != frame; up++, t = t.parent)
+            {
+                string name = t.name.ToLowerInvariant();
+                foreach (var b in breakable)
+                    if (name.Contains(b)) return true;
+            }
+            return false;
+        }
+
+        // ------------------------------------------------------------------ breaking through
+
+        // Along the finished way: what may be broken that it passes through, gathered into one smash per stretch, with the
+        // pictures round it (by name, or thin small boards - a dressing's model of the same wall).
+        void FindSmashes(CourseEagleRoute route)
+        {
+            if (breakable == null || route.Length <= 0f) return;
+            CourseEagleRoute.Smash current = null;
+            float lastIn = -10f;
+            for (float s = 0f; s <= route.Length; s += .5f)
+            {
+                Vector3 p = route.At(s, out _);
+                int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * WingTop, p - Vector3.up * HangDepth, Girth + .3f, hits, ~0, QueryTriggerInteraction.Ignore);
+                Queries++;
+                bool any = false;
+                for (int i = 0; i < n; i++)
+                {
+                    if (Kind(hits[i]) != 2) continue;
+                    if (current == null || s - lastIn > 3f)
+                    {
+                        current = new CourseEagleRoute.Smash { s0 = s, at = p };
+                        route.Smashes.Add(current);
+                    }
+                    if (!current.colliders.Contains(hits[i])) current.colliders.Add(hits[i]);
+                    any = true;
+                }
+                if (any) { lastIn = s; current.s1 = s; }
+            }
+            foreach (var smash in route.Smashes)
+            {
+                route.At((smash.s0 + smash.s1) * .5f, out _);
+                Vector3 a = route.At(smash.s0 - 1f, out _), b = route.At(smash.s1 + 1f, out _);
+                foreach (var r in section.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r is SkinnedMeshRenderer || r is ParticleSystemRenderer || r.GetComponentInParent<CourseEagleBird>() != null) continue;
+                    var box = r.bounds;
+                    Vector3 near = Closest(a, b, box.center);
+                    box.Expand(Girth * 2f + .6f);
+                    if (!box.Contains(near)) continue;
+                    Vector3 size = r.bounds.size;
+                    float small = Mathf.Min(size.x, Mathf.Min(size.y, size.z)), big = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
+                    if (Breakable(r.transform) || small < .9f && big < 9f) smash.renderers.Add(r);
+                }
+                smash.at = route.At(smash.s0, out _);
+            }
+            route.Notes.Add($"부수고 지나가는 곳 {route.Smashes.Count}");
+        }
+
+        static Vector3 Closest(Vector3 a, Vector3 b, Vector3 p)
+        {
+            Vector3 d = b - a;
+            float t = d.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(p - a, d) / d.sqrMagnitude) : 0f;
+            return a + d * t;
+        }
+
+        // A binary heap of cells by cost; ties go to the lower cell number (the same on every PC).
+        sealed class Heap
+        {
+            readonly List<(float f, int cell)> items = new List<(float, int)>();
+            public int Count => items.Count;
+
+            static bool Less((float f, int cell) a, (float f, int cell) b) => a.f < b.f || a.f == b.f && a.cell < b.cell;
+
+            public void Push(int cell, float f)
+            {
+                items.Add((f, cell));
+                int i = items.Count - 1;
+                while (i > 0)
+                {
+                    int p = (i - 1) / 2;
+                    if (!Less(items[i], items[p])) break;
+                    (items[i], items[p]) = (items[p], items[i]);
+                    i = p;
+                }
+            }
+
+            public int Pop()
+            {
+                int top = items[0].cell;
+                int last = items.Count - 1;
+                items[0] = items[last];
+                items.RemoveAt(last);
+                int i = 0;
+                while (true)
+                {
+                    int l = 2 * i + 1, r = l + 1, m = i;
+                    if (l < items.Count && Less(items[l], items[m])) m = l;
+                    if (r < items.Count && Less(items[r], items[m])) m = r;
+                    if (m == i) break;
+                    (items[i], items[m]) = (items[m], items[i]);
+                    i = m;
+                }
+                return top;
+            }
+        }
+    }
+}
