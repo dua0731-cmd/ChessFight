@@ -275,10 +275,12 @@ namespace ChessFight.Game
             // The wheel and the aim's close look come in at once.
             if (held > reach) held = reach;
             // R1127 ③ ("플레이어 캐릭터가 어느정도 보인다면 굳이 줌인으로 장애물과 캐릭터 안쪽으로 카메라를 이동시키지 않아도
-            // 괜찮아"): past that wall, as far out as the eye stands in the clear and sees enough of the piece - where it
-            // stands already, one point of it (CameraSight). Else in front of the wall, as before. R1127 ④: or where the
-            // piece is hidden only by things the round window cuts away (CameraSight.Windowed, CameraCutaway) - in a
-            // narrow way the camera stays out and shows the piece through the wall instead of coming in to it.
+            // 괜찮아"): past that wall, as far out as the eye stands in the clear and sees enough of the piece (CameraSight).
+            // Else in front of the wall, as before. R1127 ⑤ ("컷오프가 되는 기준을 명확히 해야 해"): seen counts what is seen
+            // in plain view or through the round window (CameraCutaway) - a point hidden only by obstacles (a column, a
+            // crate row, a shelf, a railing, a device) is seen, one hidden by a wall, a slab or the floor is not. So
+            // obstacles never bring the camera in, and a wall over the piece's middle does, from the start, without the
+            // window first; and a wall off the boom (or seen through a part the sweep passes) brings it in too.
             Vector3 right = rot * Vector3.right;
             float allowed = CameraSight.Farthest(pivot, back, safe, reach, collisionRadius, body, right, cut ? -1f : held, targetRoot, nearFound);
             float swept = allowed;
@@ -305,8 +307,8 @@ namespace ChessFight.Game
             if (calm < held)
             {
                 // R1127 ③: in for the view alone - the eye where it stands is still in the clear, only the piece went out
-                // of sight - after HideGrace of it: a frame, a worker or a crate's corner going by is waited out. In for
-                // the eye's sake (it would be in something) at once.
+                // of sight - after HideGrace of it (R1127 ⑤: what goes by now is seen through the window; only a wall's
+                // edge is waited out). In for the eye's sake (it would be in something) at once.
                 bool forView = !cut && CameraSight.Clear(pivot, pivot + back * held, collisionRadius, targetRoot, nearFound);
                 hideTime = forView ? hideTime + dt : HideGrace;
                 if (hideTime >= HideGrace) { held = calm; heldVelocity = 0f; holdLeft = HoldOut; hideTime = 0f; }
@@ -324,7 +326,7 @@ namespace ChessFight.Game
             // R1127 ②③: it stands at the wall at once only where easing would show - the wall is right at the aim point
             // (R1083's niche), or, once it is to come in (`held` under where it stands), the eye where it stands is lost:
             // within EyeClear of something (its near plane in the wall shows the inside of the model), inside something,
-            // or none of the piece in view, nor through the round window (CameraSight.Lost). Else it eases in: the piece was in view all the while. So
+            // or none of the piece shown, in plain view or through the round window (CameraSight.Lost). Else it eases in: the piece was in view all the while. So
             // does the step in front of a thin thing the lens would rest in (`swept`: the answer before that step).
             if (allowed < HardWithin || (held < standBack && swept < standBack
                                          && CameraSight.Lost(pivot, pivot + back * standBack, EyeClear, body, right, targetRoot, nearFound)))
@@ -348,7 +350,7 @@ namespace ChessFight.Game
             {
                 if (baseNear < 0f) baseNear = view.nearClipPlane;
                 view.nearClipPlane = NearFor(at, baseNear, view.fieldOfView, view.aspect, targetRoot, nearFound);
-                // R1127 ④: the round window through what hides the piece from here (CameraCutaway).
+                // R1127 ④ ⑤: the round window through the obstacles that hide the piece from here (CameraCutaway).
                 if (cutaway == null) cutaway = new CameraCutaway(view);
                 cutaway.Frame(at, body, right, targetRoot, dt);
             }
@@ -383,8 +385,8 @@ namespace ChessFight.Game
         float lensTime, lensCap, lastAllowed;
         bool lensIn;
         // R1127 ③: how long the piece must be out of sight from where the camera stands before it comes in for the view
-        // alone (s), and how long it has been.
-        const float HideGrace = .3f;
+        // alone (s), and how long it has been. R1127 ⑤: .3 -> .15 - only walls count now ("처음부터 가까워져야").
+        const float HideGrace = .15f;
         float hideTime;
         // R1118: how fast a cut pivot leg goes back out (1/s, as the pull-out), and how far along each leg it stands now.
         // R1127: and only after the leg has been clear for LegHold s (a beam or a wall beside the shoulder passing a frame

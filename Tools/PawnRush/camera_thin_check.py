@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # R1127: a check, without Unity, of what the follow camera's sweep counts as a wall and what it looks past
 # (Assets/Scripts/Game/CameraThin.cs: At / Wall / Sweep), and where it may stand past that wall while the piece is seen
-# (CameraSight.cs: Farthest - R1127 3), and what the round window may look through (CameraSight.Windowed - R1127 4).
-# The same arithmetic, run on boxes:
+# (CameraSight.cs: Farthest - R1127 3), and what the round window takes out and what never (CameraSight.Hit / Look -
+# R1127 5, which replaced 4's Windowed). The same arithmetic, run on boxes:
 # a ray that starts inside a box does not meet it (as in the engine), a ball swept along a line touches a box at the
 # box's nearest point. It proves the rule's geometry on the cases it was designed for, not how the game feels.
 # Usage: python3 Tools/PawnRush/camera_thin_check.py   (exit code 1 if a case comes out wrong)
@@ -21,9 +21,11 @@ def norm(a):
     return mul(a, 1 / l)
 
 class Box:
-    # centre, size, and a lean about the x axis (degrees, Unity's sense: the top goes towards +z)
-    def __init__(self, name, centre, size, lean=0.0):
+    # centre, size, and a lean about the x axis (degrees, Unity's sense: the top goes towards +z); R1127 5: `see` a part
+    # the camera passes through (CameraSeeThrough), `drawn` whether a model is drawn there (False: an invisible blocker)
+    def __init__(self, name, centre, size, lean=0.0, see=False, drawn=True):
         self.name, self.c, self.h = name, centre, mul(size, .5)
+        self.see, self.drawn = see, drawn
         t = math.radians(lean)
         self.axes = ((1, 0, 0), (0, math.cos(t), math.sin(t)), (0, -math.sin(t), math.cos(t)))
     def local(self, p):
@@ -204,22 +206,22 @@ case("a bot's looks up the face: each at most 0.08 m further than the last", max
 climber = (12.5, 8, on_ladder((12.5, 8, 69.34))[2] - .35)
 case("a climber's camera, behind it: stops at", sweep(w, add(climber, (.45, .6, 0)), BACK, 6)[1], None)
 
-print("-- R1127 3: past the wall the sweep met, while the piece is seen (CameraSight)")
-STEP, SPOTS, FLOOR_REACH, SKIN2, FACES = .3, 10, 40, .03, 10
+print("-- R1127 3 / 5: past the wall the sweep met, while the piece is shown (CameraSight)")
+STEP, SPOTS, FLOOR_REACH, SKIN2, FACES, CLOSEST = .3, 10, 40, .03, 10, .3
+SEEN_ENOUGH, SEEN_STAY = 3, 2          # R1127 5 (3 had 2 / 1)
 MARKS = [(0, .45), (0, .25), (0, .05), (0, -.17), (-.2, .25), (.2, .25)]
+FLOOR_UP, FEET_BELOW, MIN_DEPTH, CENTRE_UP = .15, .26, 1.2, .2
+WALL_SIDE, FLOOR_SKIP, SUPPORT_TOP, SUPPORT_REACH = 3.0, .05, .3, 1.2
+OPEN_CUTS, OPEN_CLEAR = 2, 3
+CLEAR, CUT, BLOCKED = 0, 1, 2
+WINDOW = [True]                         # CameraCutaway.Works (the URP and its shader there)
+
+def solid(world): return [b for b in world if not b.see]   # what the sweep, the eye's checks and Inside meet (Stops)
 
 def touching(world, eye, r):
-    return any(math.dist(eye, b.closest(eye)) <= r for b in world)
+    return any(math.dist(eye, b.closest(eye)) <= r for b in solid(world))
 
-def open_line(world, a, b):
-    d = sub(b, a); length = math.sqrt(dot(d, d)) - .05
-    if length <= 0: return True
-    return not line(world, a, norm(d), length)
-
-def seen_count(world, eye, body, right):
-    return sum(open_line(world, eye, add(add(body, mul(right, m[0])), (0, m[1], 0))) for m in MARKS)
-
-def under(world, eye): return line(world, eye, (0, -1, 0), FLOOR_REACH)
+def under(world, eye): return line(solid(world), eye, (0, -1, 0), FLOOR_REACH)
 
 def entered(world, a, b):
     d = sub(b, a); length = math.sqrt(dot(d, d))
@@ -227,147 +229,219 @@ def entered(world, a, b):
     d = mul(d, 1 / length); n, s = 0, 0.0
     for _ in range(FACES):
         if s >= length: break
-        hit = nearest(world, add(a, mul(d, s)), d, length - s)
+        hit = nearest(solid(world), add(a, mul(d, s)), d, length - s)
         if not hit: break
         n += 1; s += hit[0] + SKIN2
     return n
 
 def inside(world, pivot, eye): return entered(world, pivot, eye) - entered(world, eye, pivot)
 
-# R1127 4: the round window (CameraCutaway) and what it may look through (CameraSight.Windowed)
-CUT_AHEAD, FLOOR_UP, FEET_BELOW, MIN_DEPTH = .5, .15, .26, 1.2
-WINDOW_THINGS, WINDOW_SOLID, WINDOW_GAP = 3, 3.0, .1
+def sides(box): return [2 * box.h[k] for k in range(3)]
+def is_wall(box): return sorted(sides(box))[1] >= WALL_SIDE      # CameraSight.IsWall: both longer sides
+def extent(box, axis): return sum(abs(box.axes[k][axis]) * box.h[k] for k in range(3))
 
-def faces_along(world, a, d, length):
-    out, s = [], 0.0
-    for _ in range(FACES):
-        if s >= length: break
-        hit = nearest(world, add(a, mul(d, s)), d, length - s)
-        if not hit: break
-        out.append(s + hit[0]); s += hit[0] + SKIN2
-    return out
+def piece_at(world, body):
+    # PieceAt: the floor line and the point under the feet (anything but the piece: see-through parts too)
+    best = None
+    for b in world:
+        r = b.ray(add(body, (0, .05, 0)), (0, -1, 0), SUPPORT_REACH)
+        if r and (best is None or r[0] < best[0]): best = (r[0], add(add(body, (0, .05, 0)), (0, -r[0], 0)))
+    return {"floor": body[1] - FEET_BELOW + FLOOR_UP, "support": best[1] if best else None}
 
-def window_spans(world, eye, body, shells=()):
-    # colliders and the models' camera shells are paired each on their own (a shell's faces on its collider's would
-    # hide one another), then merged
-    chest = add(body, (0, MARKS[1][1], 0))
-    dv = sub(chest, eye); length = math.sqrt(dot(dv, dv))
-    if length < MIN_DEPTH: return None
-    d = mul(dv, 1 / length)
-    spans = []
-    for kind in (world, shells):
-        ins, outs = faces_along(kind, eye, d, length), faces_along(kind, chest, mul(d, -1), length)
-        if len(ins) != len(outs) or len(ins) >= FACES: return None
-        for i, a in enumerate(ins):
-            b = length - outs[len(ins) - 1 - i]
-            if b < a: return None
-            spans.append((a, b))
-    if not spans: return None
-    spans.sort()
-    merged = []
-    for a, b in spans:
-        if merged and a <= merged[-1][1] + SKIN2: merged[-1] = (merged[-1][0], max(merged[-1][1], b))
-        else: merged.append((a, b))
-    return merged, length, d
+def drawable(box, piece):
+    if not box.drawn: return False
+    top = box.c[1] + extent(box, 1)
+    if top <= piece["floor"] + FLOOR_SKIP: return False
+    sp = piece["support"]
+    if sp is not None and abs(top - sp[1]) < SUPPORT_TOP and abs(sp[0] - box.c[0]) <= extent(box, 0) + .1 and abs(sp[2] - box.c[2]) <= extent(box, 2) + .1:
+        return False
+    return True
 
-def windowed(world, eye, body):
-    got = window_spans(world, eye, body)
-    if got is None: return False
-    merged, length, d = got
-    solid, last = sum(b - a for a, b in merged), max(b for _, b in merged)
-    floor_line = body[1] - FEET_BELOW + FLOOR_UP
-    return (len(merged) <= WINDOW_THINGS and solid <= WINDOW_SOLID and last <= length - (CUT_AHEAD + WINDOW_GAP)
-            and eye[1] + d[1] * merged[0][0] >= floor_line)
+def hit_cover(box, point, piece):
+    # CameraSight.Hit (a box's own model is the box itself; nothing drawn there and the sections listed: Clear)
+    if point[1] < piece["floor"]: return BLOCKED
+    if not WINDOW[0]: return CLEAR if box.see else BLOCKED
+    if not box.see and is_wall(box): return BLOCKED
+    if drawable(box, piece): return CUT
+    return CLEAR
 
-def farthest(world, pivot, back, safe, reach, body, right, standing=-1, window=False):
-    if safe >= reach - .01: return safe
+def line_cover(world, a, b, piece, found=None):
+    d = sub(b, a); length = math.sqrt(dot(d, d))
+    if length <= .05: return CLEAR
+    d = mul(d, 1 / length); length -= .05
+    worst = CLEAR
+    for box in world:
+        r = box.ray(a, d, length)
+        if r is None: continue
+        cover = hit_cover(box, add(a, mul(d, r[0])), piece)
+        if cover == CUT and found is not None: found.append(box.name)
+        worst = max(worst, cover)
+    return worst
+
+def mark(body, right, m): return add(add(body, mul(right, m[0])), (0, m[1], 0))
+
+def look(world, eye, body, right, found=None):
+    piece = piece_at(world, body)
+    covers = [line_cover(world, eye, mark(body, right, m), piece, found) for m in MARKS]
+    return covers.count(CLEAR), covers.count(CUT), covers.count(BLOCKED)
+
+def shown_count(world, eye, body, right):
+    c, k, _ = look(world, eye, body, right)
+    return c + k
+
+def opens(world, eye, body, right):
+    c, k, _ = look(world, eye, body, right)
+    return k >= OPEN_CUTS or (k > 0 and c <= OPEN_CLEAR)
+
+def need(d, standing, step): return SEEN_STAY if d <= standing + step * .5 else SEEN_ENOUGH
+
+def farthest(world, pivot, back, safe, reach, body, right, standing=-1):
     step = max(STEP, (reach - safe) / SPOTS)
     d = reach
     while d > safe + step * .5:
         eye = add(pivot, mul(back, d))
-        if not touching(world, eye, RADIUS) and under(world, eye):
-            need = 1 if d <= standing + step * .5 else 2
-            view = seen_count(world, eye, body, right) >= need or (window and windowed(world, eye, body))
-            if view and inside(world, pivot, eye) == 0: return d
+        if not touching(world, eye, RADIUS) and shown_count(world, eye, body, right) >= need(d, standing, step) \
+                and under(world, eye) and inside(world, pivot, eye) == 0:
+            return d
         d -= step
-    return safe
+    # R1127 5: the sweep's answer if the piece is shown from there; else the furthest spot nearer that shows it
+    in_step = max(STEP, safe / SPOTS)
+    if safe <= CLOSEST + in_step * .5 or shown_count(world, add(pivot, mul(back, safe)), body, right) >= need(safe, standing, in_step):
+        return safe
+    some, d = -1, safe - in_step
+    while d >= CLOSEST:
+        seen = shown_count(world, add(pivot, mul(back, d)), body, right)
+        if seen >= need(d, standing, in_step): return d
+        if some < 0 and seen > 0: some = d
+        d -= in_step
+    return some if some > 0 else safe
 
-def camera(world, pitch=15, yaw=0, reach=6, standing=-1, window=False, body=(0, .256, 0)):
+def camera(world, pitch=15, yaw=0, reach=6, standing=-1, window=True, body=(0, .256, 0)):
+    WINDOW[0] = window
     t, y = math.radians(pitch), math.radians(yaw)
     right = (math.cos(y), 0, -math.sin(y))
     back = (-math.sin(y) * math.cos(t), math.sin(t), -math.cos(y) * math.cos(t))
     pivot = add(add(body, (0, .6, 0)), mul(right, .45))
-    safe = sweep(world, pivot, back, reach)[0]
-    return round(safe, 2), round(farthest(world, pivot, back, safe, reach, body, right, standing, window), 2)
+    safe = sweep(solid(world), pivot, back, reach)[0]
+    at = farthest(world, pivot, back, safe, reach, body, right, standing)
+    WINDOW[0] = True
+    return round(safe, 2), round(at, 2)
 
 def eye_of(pitch=15, d=6, body=(0, .256, 0)):
     t = math.radians(pitch)
     return add(add(add(body, (0, .6, 0)), (.45, 0, 0)), mul((0, math.sin(t), -math.cos(t)), d))
 
+BODY, RIGHT = (0, .256, 0), (1, 0, 0)
 ground = Box("floor", (0, -.5, 0), (60, 1, 60))
 crate = Box("crate", (1.3, 1.3, -2.5), (2, 2.6, 2))
-safe, at = camera([ground, crate])
-case("a crate's end beside the boom (the sweep stops at %.2f m): the camera stays out at" % safe, at, 6)
-case("  ... the piece is in view from there (of six points)", seen_count([ground, crate], add(add((0, .856, 0), (.45, 0, 0)), mul((0, math.sin(math.radians(15)), -math.cos(math.radians(15))), 6)), (0, .256, 0), (1, 0, 0)) >= 2, True)
 wall = Box("wall", (0, 1.5, -2.2), (8, 3, .4))
-safe, at = camera([ground, wall])
-case("a wall right behind the piece hides it: in front of the wall (%.2f m)" % safe, at, safe)
 crate_row = Box("crates", (0, 1.3, -3), (8, 2.6, 2))
-safe, at = camera([ground, crate_row], pitch=15)
-case("a row of crates behind, the camera low (15 degrees): hidden, in front of them", at, safe)
-safe, at = camera([ground, crate_row], pitch=50)
-case("  ... the camera looking down (50 degrees), over the crates: stays out at", at, 6)
 block = Box("block", (0, 2.5, -6), (8, 5, 2))
-safe, at = camera([ground, block])
+
+print("   (3's rules with the window off: whatever hides the piece is a wall)")
+safe, at = camera([ground, crate], window=False)
+case("a crate's end beside the boom (the sweep stops at %.2f m): the camera stays out at" % safe, at, 6)
+WINDOW[0] = False
+case("  ... the piece is shown from there (three of six or more)", shown_count([ground, crate], eye_of(), BODY, RIGHT) >= SEEN_ENOUGH, True)
+WINDOW[0] = True
+safe, at = camera([ground, wall], window=False)
+case("a wall right behind the piece hides it: in front of the wall (%.2f m)" % safe, at, safe)
+safe, at = camera([ground, crate_row], pitch=15, window=False)
+case("a row of crates behind, the camera low (15 degrees): hidden, in front of them", at, safe)
+safe, at = camera([ground, crate_row], pitch=50, window=False)
+case("  ... the camera looking down (50 degrees), over the crates: stays out at", at, 6)
+safe, at = camera([ground, block], window=False)
 case("a block where the eye would be: in front of it, as the sweep (%.2f m)" % safe, at, safe)
 door = [ground, Box("wall W", (-2.6, 1.5, -2.2), (4, 3, .4)), Box("wall E", (2.95, 1.5, -2.2), (4, 3, .4)), Box("lintel", (0, 2.75, -2.2), (8, .5, .4))]
-safe, at = camera(door)
+safe, at = camera(door, window=False)
 case("a door's jamb clipped by the boom, the piece seen through the door: stays out past it at", at, 6)
 edge = [Box("floor", (0, -.5, 4), (20, 1, 12)), crate]
-safe, at = camera(edge)
+safe, at = camera(edge, window=False)
 case("past the crate is the void round the course (no floor under the eye): in front of the crate", at, safe)
-EYE6 = add((.45, .856, 0), mul((0, math.sin(math.radians(15)), -math.cos(math.radians(15))), 6))
-one = None
-for k in range(200):
-    trial = [ground, Box("crate", (-1.2 + k * .01, 1.3, -2.5), (2, 2.6, 2))]
-    if seen_count(trial, EYE6, (0, .256, 0), (1, 0, 0)) == 1 and camera(trial)[0] < 5:
-        one = trial
-        break
-case("(a crate placed so that one point of six is seen from 6 m)", one is not None, True)
-safe, at = camera(one)
-case("  ... a new spot needs two: in front of the crate (%.2f m)" % safe, at < 6, True)
-safe, at = camera(one, standing=6)
-case("  ... where the camera stands already, one is enough: stays out at", at, 6)
+EYE6 = eye_of()
+low2 = [ground, Box("low crate", (-.8, .55, -2.5), (2, 1.1, 2))]
+WINDOW[0] = False
+case("(a low crate, 1.1 m, placed so that two points of six are shown from 6 m: the head over it and a shoulder)", shown_count(low2, EYE6, BODY, RIGHT), 2)
+WINDOW[0] = True
+safe, at = camera(low2, window=False)
+case("  ... after a cut a spot needs three (R1127 5): nearer (%.2f m)" % at, at < 6, True)
+safe, at = camera(low2, standing=6, window=False)
+case("  ... where the camera stands already, two are enough: stays out at", at, 6)
+low1 = [ground, Box("low crate", (0, .55, -2.5), (2, 1.1, 2))]
+WINDOW[0] = False
+case("(the low crate moved so that one point of six is shown)", shown_count(low1, EYE6, BODY, RIGHT), 1)
+WINDOW[0] = True
+safe, at = camera(low1, standing=6, window=False)
+case("  ... one is no longer enough where it stands (R1127 5; 3 stayed out): comes in (%.2f m)" % at, at < 6, True)
 
 big = Box("big", (0, 2, -6), (4, 4, 4))
 case("the line out to an eye inside a box meets one face more than the line back (inside)", inside([ground, big], (0, 1, 0), (0, 1.5, -6)), 1)
 case("  ... and none more for an eye past it", inside([ground, big], (0, 1, 0), (0, 1.5, -9)), 0)
 
-print("-- R1127 4: through the round window (CameraSight.Windowed; the window: CameraCutaway)")
-safe, at = camera([ground, wall], window=True)
-case("the wall right behind the piece (0.4 m, 2 m from it): the camera stays out at", at, 6)
-case("  ... from there the piece is hidden (of six seen; the window shows at 3 or fewer)", seen_count([ground, wall], eye_of(), (0, .256, 0), (1, 0, 0)) <= 3, True)
-safe, at = camera([ground, crate_row], pitch=15, window=True)
-case("the row of crates (2 m deep), the camera low: stays out at", at, 6)
-deep = Box("deep block", (0, 1.5, -4), (8, 3, 4))
-safe, at = camera([ground, deep], window=True)
-case("a block 4 m deep (more than %.0f m of solid to look through): in front of it (%.2f m)" % (WINDOW_SOLID, safe), at, safe)
-close = Box("panel at the back", (0, 1.5, -.55), (8, 3, .2))
-safe, at = camera([ground, close], window=True)
-case("a panel 0.45 m behind the piece (the window cuts nothing nearer it than %.1f m): in front of it" % CUT_AHEAD, at, safe)
-walls = [ground] + [Box("thin wall %d" % k, (0, 1.5, -1.2 - k * .9), (8, 3, .1)) for k in range(4)]
-case("four thin walls one behind the other (more than %d things): not through them from 6 m" % WINDOW_THINGS, windowed(walls, eye_of(), (0, .256, 0)), False)
-safe, at = camera(walls, window=True)
-case("  ... the camera comes in between them, to where %d are left (%.2f m)" % (WINDOW_THINGS, at), safe < at < 6, True)
-spans = window_spans([ground, Box("wall", (0, 1.5, -2.2), (8, 3, .4))], eye_of(), (0, .256, 0), [Box("its shell", (0, 1.5, -2.25), (8, 3, .5))])
-case("a wall and its model's shell (faces on one another) count as one thing, as thick as the shell", (len(spans[0]), round(spans[0][0][1] - spans[0][0][0], 2) >= .5), (1, True))
+print("-- R1127 5: what is a wall (both longer sides 3 m or more) and what an obstacle")
+for name, size, want in (("a hall's wall 20 x 4.4 x 0.5", (20, 4.4, .5), True), ("a corner wall 6 x 4 x 0.4", (6, 4, .4), True),
+                         ("a pier 3 x 6 x 3", (3, 6, 3), True), ("a ceiling 8 x 0.3 x 8", (8, .3, 8), True),
+                         ("a walkway 3 x 0.3 x 20", (3, .3, 20), True), ("a column 0.7 x 17 x 0.7", (.7, 17, .7), False),
+                         ("a row of crates 8 x 2.6 x 2", (8, 2.6, 2), False), ("a rolling shelf 1.94 x 2.4 x 5", (1.94, 2.4, 5), False),
+                         ("a railing 3 x 1 x 0.12", (3, 1, .12), False), ("a low partition 6 x 2.5 x 0.2", (6, 2.5, .2), False),
+                         ("a beam 0.5 x 0.5 x 6", (.5, .5, 6), False), ("a table 6 x 1 x 2", (6, 1, 2), False),
+                         ("a paternoster cabin's side 2.4 x 0.9 x 0.08", (2.4, .9, .08), False)):
+    case(name + ": a wall", is_wall(Box(name, (0, 0, 0), size)), want)
+ramp = Box("ramp", (0, 0, 0), (4, .4, 10), lean=30)
+case("a ramp 4 wide, 10 long, leaning 30 degrees: a wall (its own sides)", is_wall(ramp), True)
+case("a 6 m beam leaning 45 degrees: an obstacle (long in one way only)", is_wall(Box("brace", (0, 0, 0), (.5, .5, 6), lean=45)), False)
+
+print("-- R1127 5: the round window takes out obstacles, never walls, slabs or the floor (CameraSight.Hit, CameraCutaway)")
+pillar = Box("pillar", (.19, 3, -2.5), (.7, 6, .7))
+safe, at = camera([ground, pillar])
+case("a 0.7 m pillar hides the piece's middle (the sweep stops at %.2f m): an obstacle - the camera stays out at" % safe, at, 6)
+case("  ... and the window opens there", opens([ground, pillar], eye_of(), BODY, RIGHT), True)
+safe, at = camera([ground, crate_row], pitch=15)
+case("the row of crates 2.6 m high, the camera low: an obstacle - stays out at", at, 6)
+case("  ... the window opens", opens([ground, crate_row], eye_of(), BODY, RIGHT), True)
+safe, at = camera([ground, wall])
+case("the 3 m wall 2 m behind the piece: a wall - not cut, in front of it as before (%.2f m)" % safe, at, safe)
+case("  ... no window from 6 m", opens([ground, wall], eye_of(), BODY, RIGHT), False)
+corner = Box("corner wall", (-2.78, 2, -2.5), (6, 4, .4))     # its end 0.22 m right of the piece; the boom passes it
+safe, at = camera([ground, corner])
+case("a corner wall (6 x 4 m) over the piece's middle, off the boom (the sweep goes on to %.2f m): comes in from the start (%.2f m)" % (safe, at), at < safe, True)
+WINDOW[0] = True
+case("  ... no window there (only the right shoulder in view)", look([ground, corner], eye_of(), BODY, RIGHT), (1, 0, 5))
+case("  ... from where it comes in, the piece is shown", shown_count([ground, corner], eye_of(d=at), BODY, RIGHT) >= SEEN_STAY, True)
+low_wall = Box("crates at the corner", (-2.78, 1.3, -2.5), (6, 2.6, .4))
+safe, at = camera([ground, low_wall])
+case("the same corner as a row of crates 2.6 m high: an obstacle - cut, stays out at", at, 6)
+shelf = Box("rolling shelf", (.2, 1.2, -2), (1.94, 2.4, 5), see=True)
+safe, at = camera([ground, shelf])
+case("a rolling shelf the camera passes through (the cabinet's aisle): stays out at", at, 6)
+found = []
+look([ground, shelf], eye_of(), BODY, RIGHT, found)
+case("  ... it is cut, not skipped (R1127 4 skipped it: no window)", (opens([ground, shelf], eye_of(), BODY, RIGHT), "rolling shelf" in found), (True, True))
+rail = Box("tower railing", (0, .5, -.35), (3, 1, .12), see=True)
+case("a railing 0.35 m behind the piece (4's near cut could not reach it): cut, the window opens", (camera([ground, rail], pitch=5)[1], opens([ground, rail], eye_of(pitch=5), BODY, RIGHT)), (6, True))
+cabin_body = (0, 6 + .256, 0)
+cabin = [ground, Box("cabin floor", (0, 5.925, 0), (2.4, .15, 1.9), see=True)]
+safe, at = camera(cabin, pitch=-40, body=cabin_body)
+case("standing on a paternoster cabin's floor, the camera under it looking up (the sweep passes the floor: %.2f m): the floor is never cut - comes up to it (%.2f m)" % (safe, at), at < 2, True)
+case("  ... from there the piece is shown", shown_count(cabin, eye_of(pitch=-40, d=at, body=cabin_body), cabin_body, RIGHT) >= SEEN_STAY, True)
+balcony = Box("balcony", (0, 2.75, -5), (8, .3, 8))
+safe, at = camera([ground, balcony], pitch=50)
+case("a balcony slab (8 x 8 m) between the piece and the camera over it: a slab - not cut, under it (%.2f m)" % safe, at, safe)
+beam = Box("beam", (0, 2.75, -2.5), (8, .3, .5))
+safe, at = camera([ground, beam], pitch=50)
+case("  ... a 0.5 m beam in its place: an obstacle - stays out over it at", at, 6)
+ghost = Box("invisible crates", (0, 1.3, -3), (8, 2.6, 2), drawn=False)
+safe, at = camera([ground, ghost])
+case("an invisible blocker (nothing drawn; the sections listed their models): the piece is in plain view - stays out at", at, 6)
+case("  ... no window (nothing to take out)", opens([ground, ghost], eye_of(), BODY, RIGHT), False)
+wire = Box("rail across", (0, .88, -2), (8, .06, .06))     # across the line to the feet only
+case("a thin rail across one point only: no window", (look([ground, wire], eye_of(), BODY, RIGHT)[1], opens([ground, wire], eye_of(), BODY, RIGHT)), (1, False))
 top = (0, 1.256, 0)
 platform = [ground, Box("platform", (0, .5, 1), (8, 1, 6))]
 low_eye = add(top, (.45, -1.2, -5))
-case("the piece on a platform, the camera low: the line goes in through the platform's side", window_spans(platform, low_eye, top) is not None, True)
-case("  ... under the floor line (the window keeps the floor): not windowed", windowed(platform, low_eye, top), False)
-safe, at = camera([ground, wall], window=False)
-case("the window off (no URP, CameraCutaway.On false): in front of the wall as in 3 (%.2f m)" % safe, at, safe)
+case("the piece on a platform, the camera low: lines in through the platform's side are under the floor line - never cut", look(platform, low_eye, top, RIGHT)[1], 0)
+safe, at = camera([ground, crate_row], window=False)
+case("the window off (no URP, CameraCutaway.On false): the crates are a wall again, as in 3 (%.2f m)" % safe, at, safe)
 
 print()
 print("%d wrong" % len(FAILS) if FAILS else "all as designed")

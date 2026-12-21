@@ -118,7 +118,9 @@ namespace ChessFight.PawnRush
 
         static void Begin(ScriptableRenderContext context, Camera camera)
         {
-            if (camera == null || camera.cameraType != CameraType.Game) return;
+            // R1127 ⑤: not the follow camera's round window (CameraCutaway), which takes models out for its own frame - two
+            // scripts hiding and restoring the same model in one frame left it hidden
+            if (camera == null || camera.cameraType != CameraType.Game || ChessFight.Game.CameraCutaway.IsWindow(camera)) return;
             Vector3 eye = camera.transform.position;
             foreach (var h in all)
                 if (h != null && h.Holds(eye)) h.Hide();
