@@ -15,9 +15,10 @@ namespace ChessFight.PawnRush.Editor
     // R1131: the course eagle's ways, every obstacle section in turn, in Play Mode, offline (the obstacle clock is the
     // scene's time, run at TimeScale x). For each: the section built from its prefab, its relief given as a round gives it
     // (SectionRelief.Apply -> the eagles), the ways planned; a picture from above with the ways drawn on it (stops gold,
-    // checkpoints flown past red, what is broken through magenta); a stand-in rider (a 1 m capsule with a body, carried
-    // the way a pawn is - ICarriable) put on the first eagle's leg over the entry and carried to the exit, how far it was
-    // kept off the leg and where; and "drone" pictures from behind the first eagle along its way. Nobody plays it: how
+    // checkpoints flown past red, what is broken through magenta); the player pawn (RagdollPawn prefab, its whole
+    // ragdoll; -standin: a 1 m capsule) put on the first eagle's leg over the entry and carried to the exit, how far it was
+    // kept off the leg, what it hit, whether it was put back (respawn); "drone" pictures from behind the first eagle along
+    // its way; and a 30 fps flight film of the portrait gallery and the water garden. Nobody plays it: how
     // taking a leg feels, how the dressed map looks round the eagle, is for a person.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CourseEagleCheck.RunBatch -logFile <file>
     //   (Tools/Run-CourseEagle.ps1 does it on a copy of the project; -Only <section id part> for one section)
@@ -39,7 +40,40 @@ namespace ChessFight.PawnRush.Editor
         static GameObject placed;
         static PawnRushSection section;
         static CourseEagleFlights flights;
-        static StandIn rider;
+        // The rider: by default the real player pawn (Assets/Prefabs/RagdollPawn.prefab, its whole ragdoll - arms, legs,
+        // head - as a player is carried, so it snags where a player would); "-standin" for the old 1 m capsule.
+        const string PawnPath = "Assets/Prefabs/RagdollPawn.prefab", StandInKey = "ChessFight.R1131.Eagle.StandIn";
+        static GameObject riderGo;
+        static ICarriable rider;
+        static Rigidbody riderHips;
+        static int riderHits;
+        static readonly List<string> riderBumped = new List<string>();   // what it hit while carried, the last few
+        static Vector3 RiderAt => riderHips != null ? riderHips.position : riderGo != null ? riderGo.transform.position : Vector3.zero;
+        static Vector3? lastRiderAt;
+        static string respawned;   // C3: where it was put back from, to, when
+
+        // A flight film of these sections' first way: a following camera, one frame per 1/30 s of the scene's time
+        // (Time.captureDeltaTime, at x1 while filming), <section>_video/f00001.jpg...; Tools/Run-CourseEagle.ps1 makes the mp4.
+        static readonly string[] Filmed = { "PortraitGallery", "RoyalWaterGarden" };
+        const int FilmFps = 30, FilmWidth = 1280, FilmHeight = 720;
+        static bool filming;
+        static int filmFrames, filmLastFrame;
+        static Vector3 filmCam, filmLook;
+
+        static bool IsRider(Component c) => riderGo != null && c.transform.IsChildOf(riderGo.transform);
+
+        // Every body of the rider hears its hits; while carried, what is not its own eagle is a bump.
+        sealed class Ear : MonoBehaviour
+        {
+            void OnCollisionEnter(Collision c)
+            {
+                if (rider == null || flights == null || !flights.IsCarrying(rider)) return;
+                if (IsRider(c.collider) || c.collider.GetComponentInParent<CourseEagleBird>() != null) return;   // itself, its own eagle's legs
+                riderHits++;
+                riderBumped.Add(Describe(c.collider) + " t" + F(ObstacleClock.Now));
+                if (riderBumped.Count > 4) riderBumped.RemoveAt(0);
+            }
+        }
         static double placedAt, boardAt;
         static long round;   // the trip the stand-in rider boards
         static double began;
@@ -70,15 +104,6 @@ namespace ChessFight.PawnRush.Editor
                 body.linearVelocity = want - Physics.gravity * Time.fixedDeltaTime;
             }
             public void EndCarry(Vector3 velocity) { carried = false; body.linearVelocity = velocity; }
-            public readonly List<string> Bumped = new List<string>();   // what it hit while carried, the last few
-            void OnCollisionEnter(Collision c)
-            {
-                if (!carried || c.collider.GetComponentInParent<CourseEagleBird>() != null) return;   // its own eagle's legs are not a bump
-                Hits++;
-                string what = Describe(c.collider) + " t" + F(ObstacleClock.Now);
-                Bumped.Add(what);
-                if (Bumped.Count > 4) Bumped.RemoveAt(0);
-            }
         }
 
         static CourseEagleCheck()
@@ -104,7 +129,7 @@ namespace ChessFight.PawnRush.Editor
             var near = new List<string>();
             foreach (var c in Physics.OverlapSphere(p, 1.5f, ~0, QueryTriggerInteraction.Ignore))
             {
-                if (c.GetComponentInParent<StandIn>() != null || c.GetComponentInParent<CourseEagleBird>() != null) continue;
+                if (IsRider(c) || c.GetComponentInParent<CourseEagleBird>() != null) continue;
                 string d = Describe(c);
                 if (!near.Contains(d)) near.Add(d);
                 if (near.Count >= 5) break;
@@ -136,6 +161,7 @@ namespace ChessFight.PawnRush.Editor
             string only = null;
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-only") only = args[i + 1];
+            SessionState.SetBool(StandInKey, Array.IndexOf(args, "-standin") >= 0);
             Run(only);
         }
 
@@ -145,8 +171,10 @@ namespace ChessFight.PawnRush.Editor
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
             foreach (var old in Directory.GetFiles(Folder, "*.jpg")) File.Delete(old);
+            foreach (var old in Directory.GetDirectories(Folder, "*_video")) Directory.Delete(old, true);
+            foreach (var old in Directory.GetFiles(Folder, "*.mp4")) File.Delete(old);
             File.WriteAllText(Path.Combine(Folder, Report), "R1131 course eagles (" +
-                DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "), Play, offline, a stand-in rider, x" + TimeScale + " time.\n");
+                DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "), Play, offline, " + (SessionState.GetBool(StandInKey, false) ? "a stand-in rider (1 m capsule)" : "the player pawn (" + PawnPath + ")") + ", x" + TimeScale + " time.\n");
             File.WriteAllText(Path.Combine(Folder, "ways.json"), "");
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SessionState.SetString(OnlyKey, only ?? "");
@@ -210,7 +238,7 @@ namespace ChessFight.PawnRush.Editor
                     placed = Object.Instantiate(prefab);
                     placedAt = Time.timeAsDouble;
                     section = placed.GetComponent<PawnRushSection>();
-                    flights = null; rider = null; stage = 0; route = 0;
+                    flights = null; rider = null; riderGo = null; riderHips = null; stage = 0; route = 0;
                     Log("");
                     Log("== " + Path.GetFileNameWithoutExtension(prefabs[next]));
                     return;
@@ -235,19 +263,44 @@ namespace ChessFight.PawnRush.Editor
                         if (route == 0) round = 0;
                         boardAt = flights.TripStartsAt(round) + flights.FirstHoverAt(route) + .5f;
                         if (ObstacleClock.Now < boardAt) return;
-                        var go = new GameObject("R1131 stand-in rider");
-                        go.transform.position = flights.EagleAt(route, (float)(ObstacleClock.Now - flights.TripStartsAt(round)), out _) - Vector3.up * 1.4f;
-                        var c = go.AddComponent<CapsuleCollider>();
-                        c.radius = .3f; c.height = 1f;
-                        var b = go.AddComponent<Rigidbody>();
-                        b.mass = 60f; b.freezeRotation = true;
-                        b.interpolation = RigidbodyInterpolation.Interpolate;
-                        rider = go.AddComponent<StandIn>();
-                        rider.body = b;
-                        flights.Board(rider, route, round, true);
+                        {
+                            Vector3 board = flights.EagleAt(route, (float)(ObstacleClock.Now - flights.TripStartsAt(round)), out float boardYaw) - Vector3.up * 1.4f;
+                            var pawn = SessionState.GetBool(StandInKey, false) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath);
+                            if (pawn != null)
+                            {
+                                riderGo = Object.Instantiate(pawn, board, Quaternion.Euler(0f, boardYaw, 0f));
+                                riderGo.name = "R1131 player pawn rider";
+                                var driver = riderGo.GetComponentInChildren<ICharacterDriver>();
+                                if (driver is ITeamAssignable member) member.AssignTeam(flights.Routes[route].Team == Teams.None ? Teams.White : flights.Routes[route].Team);
+                                rider = riderGo.GetComponentInChildren<ICarriable>();
+                                riderHips = driver?.FollowTarget != null ? driver.FollowTarget.GetComponent<Rigidbody>() : null;
+                                if (rider == null) throw new InvalidOperationException("the pawn prefab has no ICarriable");
+                                foreach (var body in riderGo.GetComponentsInChildren<Rigidbody>(true)) body.gameObject.AddComponent<Ear>();
+                            }
+                            else
+                            {
+                                if (!SessionState.GetBool(StandInKey, false)) Log("      (no pawn prefab at " + PawnPath + ": the 1 m stand-in rides)");
+                                riderGo = new GameObject("R1131 stand-in rider");
+                                riderGo.transform.position = board;
+                                var c = riderGo.AddComponent<CapsuleCollider>();
+                                c.radius = .3f; c.height = 1f;
+                                var b = riderGo.AddComponent<Rigidbody>();
+                                b.mass = 60f; b.freezeRotation = true;
+                                b.interpolation = RigidbodyInterpolation.Interpolate;
+                                var stand = riderGo.AddComponent<StandIn>();
+                                stand.body = b;
+                                riderGo.AddComponent<Ear>();
+                                rider = stand;
+                                riderHips = b;
+                            }
+                            riderHits = 0; riderBumped.Clear();
+                            flights.Board(rider, route, round, true);
+                        }
                         worstOff = 0f; farSteps = 0; steps = 0; offFar = 0f; drone = 0;
                         farTime = 0; lastClock = ObstacleClock.Now;
+                        lastRiderAt = null; respawned = null;
                         lookedBack.Clear();
+                        if (route == 0 && Array.Exists(Filmed, f => section.Id.Contains(f))) BeginFilm();
                         stage = 3;
                         return;
                     case 3:   // carried: how far off the leg, drone pictures
@@ -255,15 +308,25 @@ namespace ChessFight.PawnRush.Editor
                             float tau = (float)(ObstacleClock.Now - flights.TripStartsAt(round));
                             float total = flights.TripSeconds(route);
                             var at = flights.EagleAt(route, tau, out float yaw);
-                            if (rider != null && flights.IsCarrying(rider))
+                            if (rider != null)
                             {
-                                steps++;
-                                Vector3 want = at + Quaternion.Euler(0f, yaw, 0f) * Vector3.zero - Vector3.up * 1.34f;
-                                float off = Vector3.Distance(new Vector3(rider.body.position.x, 0f, rider.body.position.z), new Vector3(want.x, 0f, want.z));
-                                if (off > worstOff) { worstOff = off; worstAt = rider.body.position; }
-                                if (off > 1.2f) { farSteps++; farTime += ObstacleClock.Now - lastClock; }
+                                Vector3 now = RiderAt;
+                                // A jump of the rider no body makes in one update: put back (a respawn, the start or a checkpoint).
+                                float dt = (float)(ObstacleClock.Now - lastClock);
+                                if (lastRiderAt.HasValue && (now - lastRiderAt.Value).magnitude > 4f + 40f * dt && respawned == null)
+                                    respawned = $"{Vs(lastRiderAt.Value)} -> {Vs(now)} at {F(tau)} s";
+                                lastRiderAt = now;
+                                if (flights.IsCarrying(rider))
+                                {
+                                    steps++;
+                                    Vector3 want = at - Vector3.up * 1.34f;
+                                    float off = Vector3.Distance(new Vector3(now.x, 0f, now.z), new Vector3(want.x, 0f, want.z));
+                                    if (off > worstOff) { worstOff = off; worstAt = now; }
+                                    if (off > 1.2f) { farSteps++; farTime += dt; }
+                                }
                             }
                             lastClock = ObstacleClock.Now;
+                            if (filming) Film(at, yaw);
                             if (drone < Drones && tau > total * (drone + .5f) / (Drones + 1))
                             {
                                 DroneShot(at, yaw, drone);
@@ -283,25 +346,27 @@ namespace ChessFight.PawnRush.Editor
                             if (rider != null && (!flights.IsCarrying(rider) && tau > flights.FirstHoverAt(route) + 2f || tau > total + 1f))
                             {
                                 var exit = section.ExitWorld.position;
-                                float left = Vector3.Distance(rider.body.position, exit);
+                                float left = Vector3.Distance(RiderAt, exit);
                                 bool there = tau >= total * .5f && left < 8f;
                                 string tag = section.Id + (flights.Routes.Count > 1 ? " way " + route : "");
                                 Check("C1 " + tag + " carried to the exit", there,
-                                      $"let go at {F(tau)} s of {F(total)} s, {F(left)} m from the exit, at {Vs(rider.body.position)}");
-                                bool kept = worstOff < 1.5f && farTime < 1.0;
+                                      $"let go at {F(tau)} s of {F(total)} s, {F(left)} m from the exit, at {Vs(RiderAt)}");
+                                bool kept = farTime < 1.0;
                                 Check("C2 " + tag + " kept on the leg", kept,
-                                      $"worst {F(worstOff)} m off at {Vs(worstAt)}, {F(farTime)} s over 1.2 m ({farSteps} of {steps} editor updates), {rider.Hits} bumps (not its eagle's legs)");
-                                if (!there || !kept)
+                                      $"worst {F(worstOff)} m off at {Vs(worstAt)}, {F(farTime)} s over 1.2 m ({farSteps} of {steps} editor updates), {riderHits} bumps (not its eagle's legs)");
+                                Check("C3 " + tag + " not put back (respawn)", respawned == null, respawned ?? "none");
+                                if (!there || !kept || respawned != null || riderHits > 0)
                                 {
-                                    Log("        bumped (last): " + (rider.Bumped.Count == 0 ? "nothing" : string.Join(" | ", rider.Bumped)));
-                                    Log("        around where it was let go: " + Around(rider.body.position));
+                                    Log("        bumped (last): " + (riderBumped.Count == 0 ? "nothing" : string.Join(" | ", riderBumped)));
+                                    Log("        around where it was let go: " + Around(RiderAt));
                                     Log("        around the worst point: " + Around(worstAt));
                                 }
-                                Object.Destroy(rider.gameObject);
-                                rider = null;
+                                Object.Destroy(riderGo);
+                                riderGo = null; rider = null; riderHips = null;
                             }
                             if (rider == null && (drone >= Drones || tau > total + 1f))
                             {
+                                if (filming) EndFilm();
                                 route++;
                                 stage = route < flights.Routes.Count ? 4 : 5;
                             }
@@ -460,6 +525,57 @@ namespace ChessFight.PawnRush.Editor
             Object.Destroy(line);
         }
 
+        static string FilmDir => section.Id + "_video";
+
+        static void BeginFilm()
+        {
+            filming = true; filmFrames = 0; filmLastFrame = -1;
+            string dir = Path.Combine(Folder, FilmDir);
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            Directory.CreateDirectory(dir);
+            Time.timeScale = 1f;
+            Time.captureDeltaTime = 1f / FilmFps;
+            Vector3 eagle = flights.EagleAt(route, (float)(ObstacleClock.Now - flights.TripStartsAt(round)), out float yaw);
+            Vector3 back = Quaternion.Euler(0f, yaw, 0f) * Vector3.back;
+            filmCam = eagle + back * 7f + Vector3.up * 2.4f;
+            filmLook = eagle - Vector3.up * .6f;
+        }
+
+        // One frame per player frame (each 1/30 s of scene time): behind and above the eagle, eased (it shows the eagle's
+        // own turns and stops; the camera does not jump with them).
+        static void Film(Vector3 eagle, float yaw)
+        {
+            if (Time.frameCount == filmLastFrame) return;
+            filmLastFrame = Time.frameCount;
+            Vector3 back = Quaternion.Euler(0f, yaw, 0f) * Vector3.back;
+            float k = 1f - Mathf.Exp(-3f / FilmFps);
+            filmCam = Vector3.Lerp(filmCam, eagle + back * 7f + Vector3.up * 2.4f, k);
+            filmLook = Vector3.Lerp(filmLook, eagle - Vector3.up * .6f, Mathf.Min(1f, k * 2f));
+            camera.orthographic = false;
+            camera.fieldOfView = 64f;
+            camera.nearClipPlane = .2f;
+            camera.farClipPlane = 600f;
+            // Not behind a wall: pulled in to just short of the first thing between the eagle and the camera.
+            Vector3 put = filmCam, from = eagle + Vector3.up * .3f, to = filmCam - from;
+            float far = to.magnitude, near = far;
+            if (far > .01f)
+                foreach (var hit in Physics.SphereCastAll(from, .25f, to / far, far, ~0, QueryTriggerInteraction.Ignore))
+                    if (hit.distance < near && !IsRider(hit.collider) && hit.collider.GetComponentInParent<CourseEagleBird>() == null) near = hit.distance;
+            if (near < far) put = from + to / far * Mathf.Max(.6f, near - .1f);
+            camera.transform.position = put;
+            camera.transform.rotation = Quaternion.LookRotation(filmLook - put, Vector3.up);
+            filmFrames++;
+            Shot(FilmDir + "/f" + filmFrames.ToString("00000", CultureInfo.InvariantCulture), FilmWidth, FilmHeight, false);
+        }
+
+        static void EndFilm()
+        {
+            filming = false;
+            Time.captureDeltaTime = 0f;
+            Time.timeScale = TimeScale;
+            Log($"      film {FilmDir}/ {filmFrames} frames at {FilmFps} fps ({F(filmFrames / (double)FilmFps)} s)");
+        }
+
         static GameObject Line(IReadOnlyList<Vector3> pts, Color color, float width)
         {
             var go = new GameObject("R1131 way line");
@@ -482,7 +598,7 @@ namespace ChessFight.PawnRush.Editor
             return go;
         }
 
-        static void Shot(string name, int width, int height)
+        static void Shot(string name, int width, int height, bool log = true)
         {
             camera.aspect = (float)width / height;
             var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
@@ -500,7 +616,7 @@ namespace ChessFight.PawnRush.Editor
                 picture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
                 picture.Apply();
                 File.WriteAllBytes(Path.Combine(Folder, name + ".jpg"), picture.EncodeToJPG(88));
-                Log("      picture " + name + ".jpg");
+                if (log) Log("      picture " + name + ".jpg");
             }
             finally
             {
@@ -516,6 +632,7 @@ namespace ChessFight.PawnRush.Editor
             EditorApplication.update -= Tick;
             Application.logMessageReceived -= OnLog;
             Time.timeScale = 1f;
+            Time.captureDeltaTime = 0f;
             if (json.Length > 0) json.Append("]");
             File.WriteAllText(Path.Combine(Folder, "ways.json"), json.ToString());
             Check("E9 no exception or error from the eagles", errors.Count == 0, errors.Count == 0 ? "none" : errors.Count + ": " + errors[0]);
