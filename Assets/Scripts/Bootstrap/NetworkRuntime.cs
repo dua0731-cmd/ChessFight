@@ -117,7 +117,6 @@ namespace ChessFight.Game
             // is on (R540), every build.
             Session = new SteamSession(BuildTag, TestRules);
             CourtSignals.ReadPeer = Session.ReadCourtLook;
-            CourtCloset.InPrivateBuild = Session.OnJyBranch;
             // The name chosen on the name screen (R84), shown and published by the session.
             Session.LocalName = PlayerProfile.Name;
             // R502: the host writes the shared start ("go") on the same clock every PC starts by.
@@ -532,7 +531,7 @@ namespace ChessFight.Game
 
         void OnDestroy()
         {
-            if (Instance == this) { CourtSignals.ReadPeer = null; CourtCloset.InPrivateBuild = null; }
+            if (Instance == this) CourtSignals.ReadPeer = null;
             if (Instance != this) return;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             PlayerProfile.Changed -= OnNameChanged;

@@ -12,12 +12,6 @@ namespace ChessFight.Network
         ulong courtRoom;
         int courtLast = -1;
 
-        public bool OnJyBranch()
-        {
-            return Online && SteamApps.GetCurrentBetaName(out string beta, 128)
-                && string.Equals(beta, "jy", System.StringComparison.OrdinalIgnoreCase);
-        }
-
         public void ResetCourtLook()
         {
             courtRoom = 0;

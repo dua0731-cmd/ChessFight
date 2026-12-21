@@ -36,11 +36,10 @@ namespace ChessFight.Game
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || CHESSFIGHT_JY
                 return true;
 #else
-                return InPrivateBuild?.Invoke() == true;
+                return false;
 #endif
             }
         }
-        public static System.Func<bool> InPrivateBuild;
 
         public static void ToggleTest()
         {
@@ -59,10 +58,10 @@ namespace ChessFight.Game
         static void Reset()
         {
             inventory = sandbox = null;
-            InPrivateBuild = null;
             generation = 0;
             receiptOwner = null;
-            pendingGifts = earnedInSession = 0;
+            pendingGifts = 0;
+            earnedInSession = 0;
             owner = null;
             preview = false;
             capture = null;
@@ -157,7 +156,8 @@ namespace ChessFight.Game
         public static string Picture(int item) => Kind(item) == CourtInventory.Emote
             ? "performance" + item
             : "gear" + item;
-        public static string Price(int item) => Loc.F("왕관 {0}개", CourtInventory.Cost(item));
+        public static string Price(int item) => CourtInventory.Cost(item) == 1
+            ? Loc.T("왕관 1개") : Loc.F("왕관 {0}개", CourtInventory.Cost(item));
 
         public static string Use(int item)
         {

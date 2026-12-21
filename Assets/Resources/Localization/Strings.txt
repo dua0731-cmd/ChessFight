@@ -1306,7 +1306,7 @@ Space · 더블클릭으로 확정	Space · double-click	Space · 双击确认	S
 연습장 입장	Enter Practice Yard	进入练习场	На тренировочный двор
 연습장에서 파티 합류	Join Party in Practice Yard	在练习场与队伍会合	К группе на тренировочный двор
 파티와 나가기	Leave with Party	与队伍一起离开	Выйти вместе с группой
-연습장	Practice Yard	练习场	Тренировочный двор
+연습장	Practice Yard	练习场	Тренировка
 연습장에서 할 것	Things to do here	练习场玩法	Чем заняться
 독수리 타기	Ride an eagle	骑乘雄鹰	Полёт на орле
 횃대 앞 금빛 고리에 서서 스킬 키를 누르면 독수리 등에 올라탑니다. 횃대는 마당 · 3 m 벽 위 · 5 m 단 위 세 곳.	Stand in the gold ring in front of a perch and press the Skill key to climb onto the eagle. There are three perches: in the yard, on the 3 m wall and on the 5 m platform.	站在栖架前的金色圆环里按技能键，即可骑上雄鹰。栖架共有三处：庭院、3 米墙顶和 5 米平台。	Встаньте в золотое кольцо перед насестом и нажмите клавишу навыка, чтобы сесть на орла. Насестов три: во дворе, на трёхметровой стене и на пятиметровой площадке.
@@ -1480,11 +1480,11 @@ Enter 보내기 · Esc 닫기	Enter send · Esc close	Enter 发送 · Esc 关闭
 아직 받은 로그 없음	No logs yet	尚未收到日志	Журналов пока нет
 {0}명 · {1}	{0} players · {1}	{0}人 · {1}	Игроков: {0} · {1}
 # --- R1017: 폰 러쉬 개선판 as its own mode (GameModes.PawnRushFun, NetworkHudView.ModeSelect.cs)
-폰 러쉬 · 개선판	Pawn Rush · Fun Test	兵卒冲锋 · 改进版	
-개선판	Fun Test	改进版	
-폰 러쉬 개선판	Pawn Rush Fun Test	兵卒冲锋改进版	
-버전과 인원을 고르세요	Pick a version and a size	请选择版本和人数	
-새 스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기까지 - 팀이 시험하는 폰 러쉬	New skill cooldowns and charges, passives, promotion counts and taunts - the Pawn Rush the team is testing	新的技能冷却与充能、被动、升变次数和嘲讽——团队正在测试的兵卒冲锋	
+폰 러쉬 · 개선판	Pawn Rush · Fun Test	兵卒冲锋 · 改进版	Пешечный рывок · Тест
+개선판	Fun Test	改进版	Тест
+폰 러쉬 개선판	Pawn Rush Fun Test	兵卒冲锋改进版	Пешечный рывок · Тест
+버전과 인원을 고르세요	Pick a version and a size	请选择版本和人数	Выберите версию и состав
+새 스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기까지 - 팀이 시험하는 폰 러쉬	New skill cooldowns and charges, passives, promotion counts and taunts - the Pawn Rush the team is testing	新的技能冷却与充能、被动、升变次数和嘲讽——团队正在测试的兵卒冲锋	Проверяем перезарядку и заряды умений, пассивные эффекты, число превращений и насмешки.
 # --- Game/NetworkHudView.Guide.cs, NetworkHudView.ModeSelect.cs, SettingsWindow.cs, PracticeYardHud.cs, Bootstrap/PracticeYardBootstrap.cs (R1022: the lobby's guided tours, the 연습장 card while matching, the yard's matching line and arrival notice)
 건너뛰기	Skip	跳过	Пропустить
 이전	Back	上一步	Назад
@@ -1634,7 +1634,7 @@ Enter 키로도 엽니다. Esc 키로 설정 창을 열고, 이 안내는 설정
 모드는 이전 화면에서 바꿀 수 있어요.	You can change the mode on the previous screen.	模式可以在上一个界面更改。	Режим можно сменить на предыдущем экране.
 폰 러쉬나 소드 파이트를 누릅니다. 노란 테두리가 고른 모드입니다.	Click Pawn Rush or Sword Fight. The yellow border marks the chosen mode.	点击兵卒冲锋或剑斗。黄色边框为所选模式。	Нажмите «Пешечный рывок» или «Бой на мечах». Жёлтая рамка — выбранный режим.
 버전과 인원	Version and size	版本与人数	Версия и состав
-폰 러쉬는 기본과 개선판, 3 대 3과 6 대 6 중에서 고릅니다.	For Pawn Rush, choose Standard or Improved, and 3 vs 3 up to 6 vs 6.	兵卒冲锋可选择基础版或改进版，以及 3 对 3 到 6 对 6。	Для «Пешечного рывка» выберите обычную или улучшенную версию и состав от 3 на 3 до 6 на 6.
+폰 러쉬는 기본과 개선판, 3 대 3과 6 대 6 중에서 고릅니다.	For Pawn Rush, choose Standard or Fun Test, then 3 vs 3 or 6 vs 6.	兵卒冲锋可选择基础版或改进版，队伍规模为 3 对 3 或 6 对 6。	В «Пешечном рывке» выберите обычную или тестовую версию и формат 3 на 3 или 6 на 6.
 고른 모드와 인원이 파티에 적용되고 로비로 돌아갑니다. 매칭은 로비의 매칭 시작으로 합니다.	The chosen mode and size apply to your party and you return to the lobby. Start matching from the lobby.	所选模式和人数将应用于队伍并返回大厅。请在大厅点击开始匹配。	Выбранный режим и состав применяются к группе, и вы возвращаетесь в лобби. Поиск запускается в лобби.
 친구끼리 팀을 나눠 하는 방을 만들거나, 받은 번호로 참가합니다.	Make a room where friends split into teams, or join with a number you received.	创建好友分队的房间，或用收到的号码加入。	Создайте комнату для игры друзей командами или войдите по номеру.
 파티와 함께 연습장에 들어갑니다. 매칭 중에도 들어가 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.	Enter the practice yard with your party. You can wait there while matching; when opponents are found you move to the match automatically.	与队伍一起进入练习场。匹配中也可以进入等待，找到对手后会自动进入对局。	Войдите на тренировочную площадку с группой. Можно ждать там во время поиска — при нахождении соперников вы автоматически перейдёте в матч.
@@ -1675,7 +1675,7 @@ Steam으로 초대	Invite via Steam	通过 Steam 邀请	Пригласить ч�
 뿌려 보기	Try a spray	试喷一下	Распылить
 표정 짓기	Try the emote	做个表情	Показать эмоцию
 장착하기	Equip	装备	Надеть
-구매 확인	Confirm purchase	确认购买	Подтвердить покупку
+구매 확인	Confirm purchase	确认购买	Подтвердить
 구매하기	Buy	购买	Купить
 보유	Owned	已拥有	Есть
 칼 스킨	Sword skin	剑皮肤	Облик меча
@@ -1718,7 +1718,7 @@ Steam으로 초대	Invite via Steam	通过 Steam 邀请	Пригласить ч�
 장외 메달	Ring-out medal	场外奖牌	Медаль за выталкивание
 왕관 {0}개	{0} crowns	{0} 个王冠	Корон · {0}
 발밑에 장착한 스프레이를 남깁니다.	Paint your equipped spray underfoot.	在脚下喷出已装备的涂鸦。	Нанести выбранный спрей под ногами.
-경기를 끝까지 마치면 왕관을 1개 받아요.	Finish a match to earn a crown.	完成一场比赛即可获得一个王冠。	За каждый завершённый матч вы получите корону.
+경기를 끝까지 마치면 왕관을 1개 받아요.	Finish a match to earn a crown.	完成一场比赛即可获得一个王冠。	За матч до конца — 1 корона.
 꾸미기	Customize	装扮	Облик
 사용자 지정 게임	Custom game	自定义游戏	Своя игра
 친구끼리 팀을 나눠 대결해요.	Split into teams with friends.	和好友分队对战。	Играйте с друзьями.
@@ -1732,7 +1732,7 @@ Steam으로 초대	Invite via Steam	通过 Steam 邀请	Пригласить ч�
 왕관이 부족해요.	Not enough crowns.	王冠不足。	Недостаточно корон.
 장착 해제	Unequip	卸下	Снять
 도전과제 보기	View goal	查看挑战	К заданию
-구매 후 남는 왕관 {0}개	{0} crowns remaining after purchase	购买后剩余 {0} 个王冠	Остаток после покупки · {0}
+구매 후 남는 왕관 {0}개	Crowns left after purchase · {0}	购买后剩余 {0} 个王冠	Остаток после покупки · {0}
 착용 모습 보기	Preview item	预览装备	Примерить
 기본 모습 보기	Compare	查看默认	Без предмета
 첫 대국	First match	首场比赛	Первый матч
@@ -1742,10 +1742,10 @@ Steam으로 초대	Invite via Steam	通过 Steam 邀请	Пригласить ч�
 경기를 끝까지 다섯 판 플레이하기	Finish five matches	完成五场比赛	Завершите пять матчей
 소드 파이트에서 상대 3명 밀어내기	Score 3 knockouts in Sword Fight	在击剑对决中击飞三名敌人	Выбейте троих в бою на мечах
 꾸미기에서 보기	View item	查看装扮	К предмету
-연습장 멤버	Practice members	训练场成员	В тренировочной зоне
+연습장 멤버	Practice members	练习场成员	На тренировке
 계속하기	Resume	继续	Продолжить
 파티원	Party member	队员	В группе
-경기 완료 · 왕관 +{0}	Match complete · +{0} crowns	对局结束 · 王冠 +{0}	Матч окончен · Короны +{0}
+경기 완료 · 왕관 +{0}	Match complete · Crowns +{0}	对局结束 · 王冠 +{0}	Матч окончен · Короны +{0}
 로비 입장	Enter lobby	进入大厅	Войти в лобби
 두 번 클릭하거나 Enter로 확정하세요.	Double-click or press Enter to confirm.	双击或按 Enter 键确认。	Дважды нажмите мышью или нажмите Enter для подтверждения.
 기물을 클릭하거나 숫자 1~5로 선택하세요.	Click a piece or press 1–5 to select.	点击棋子或按数字键 1~5 选择。	Выберите фигуру мышью или клавишами 1–5.
@@ -1797,3 +1797,7 @@ Ctrl + {0}에 설정	Assign to Ctrl + {0}	设置为 Ctrl + {0}	Назначит�
 이동키로 운전   {0} 내리기   R 시작점	Move to drive   {0} to get off   R to return	方向键驾驶   {0} 离开   R 回到起点	Клавиши движения для езды   {0} слезть   R на старт
 평평한 땅에서 탈 수 있어요.	Get on while standing on level ground.	请在平地上乘坐。	Садитесь на ровной площадке.
 탈것에서 내린 뒤에 녹화할 수 있어요	Get off before recording.	下车后才可以录制。	Сначала слезьте, затем включите запись.
+왕관 1개	1 crown	1 个王冠	1 корона
+게임 모드와 인원을 고릅니다. 파티에서는 파티장이 선택합니다. M 키로도 열 수 있어요.	Choose a mode and team size. The party leader chooses for the group. Press M to open this screen.	选择模式和队伍人数。组队时由队长选择。也可按 M 打开。	Выберите режим и размер команды. В группе выбирает её лидер. Экран открывается клавишей M.
+로비 · 기물 도감 · 도전과제 · 전적 · 꾸미기	Lobby · Codex · Challenges · History · Customize	大厅 · 棋子图鉴 · 挑战 · 战绩 · 装扮	Лобби · Справочник · Испытания · История · Облик
+기물별 스킬과 도전과제, 지난 경기를 확인할 수 있어요. 꾸미기에서 아이템을 사고 장착하세요. 로비를 누르면 여기로 돌아옵니다.	Review piece skills, challenges and past matches. Buy and equip items in Customize. Choose Lobby to return here.	可查看棋子技能、挑战和历史对局。在装扮中购买并装备物品。点击大厅回到这里。	Здесь собраны умения фигур, испытания и прошлые матчи. В разделе «Облик» можно покупать и надевать предметы. Чтобы вернуться, выберите «Лобби».

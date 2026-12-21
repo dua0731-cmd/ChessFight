@@ -32,7 +32,7 @@ namespace ChessFight.Editor
         const string PawnRushVictoryScene = "Assets/Scenes/PawnRushVictory.unity";
         const string PawnRushLoseScene = "Assets/Scenes/PawnRushLose.unity";
         // Everything a player can reach, in load order. RagdollTest is development only.
-        static readonly string[] ShippedScenes = { IntroScene, LobbyScene, PawnRushCourseScene, PawnRushRoundScene, "Assets/Scenes/SwordFight.unity", PawnRushVictoryScene, PawnRushLoseScene };
+        static readonly string[] ShippedScenes = { IntroScene, LobbyScene, "Assets/Scenes/Tutorial.unity", "Assets/Scenes/PracticeYard.unity", PawnRushCourseScene, PawnRushRoundScene, "Assets/Scenes/SwordFight.unity", PawnRushVictoryScene, PawnRushLoseScene };
 
         const string Steamworks = "com.rlabrecque.steamworks.net";
         const string SteamworksUrl = "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#c21a8f0e31c56ae8707130967faf491f7dd7c0d8";
@@ -132,6 +132,40 @@ namespace ChessFight.Editor
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EditorSceneManager.OpenScene(scene);
+        }
+
+        // Private PC test artifact only. The shop test key is deliberately absent
+        // from regular builds, independently of the user's Steam beta selection.
+        public static void BuildJyTest()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int arg = Array.IndexOf(args, "-jyOutput");
+            if (arg < 0 || arg + 1 >= args.Length) throw new ArgumentException("Missing -jyOutput <new folder>");
+            var folder = Path.GetFullPath(args[arg + 1]);
+            if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
+                throw new IOException("Use a new output folder for this build.");
+            if (!SteamworksInstalled) throw new InvalidOperationException("Steamworks.NET missing.");
+            foreach (var scene in ShippedScenes)
+                if (!File.Exists(scene)) throw new FileNotFoundException(scene);
+            Directory.CreateDirectory(folder);
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = ShippedScenes,
+                locationPathName = Path.Combine(folder, "ChessFight.exe"),
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.CompressWithLz4,
+                extraScriptingDefines = new[] { "CHESSFIGHT_JY" }
+            });
+            var s = report.summary;
+            Debug.Log($"[JY] {s.result} | {s.totalSize} bytes | {s.totalErrors} errors | {s.totalWarnings} warnings | {s.totalTime}");
+            if (s.result != BuildResult.Succeeded || s.totalErrors != 0)
+                throw new InvalidOperationException($"JY test build failed ({s.result}, {s.totalErrors} errors).");
+            // A full disk can leave an incomplete .tmp even when the tool reports success.
+            var data = Path.Combine(folder, "ChessFight_Data");
+            var archive = new FileInfo(Path.Combine(data, "data.unity3d"));
+            if (!File.Exists(Path.Combine(folder, "ChessFight.exe")) || !archive.Exists || archive.Length == 0 ||
+                File.Exists(archive.FullName + ".tmp"))
+                throw new IOException("Incomplete JY player data.");
         }
 
         [MenuItem("ChessFight/Development/Network/Build Windows development test")]

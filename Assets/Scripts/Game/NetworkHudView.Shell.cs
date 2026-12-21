@@ -198,7 +198,8 @@ namespace ChessFight.Game
             lbRoomBtn = Pressable("", "lb-act lb-room face-practice snd-open", lbStation, PressRoom);
             lbRoomBtn.name = "lb-room";
             lbRoomIcon = CourtIcon("practice", lbRoomBtn, 29);
-            Text(Loc.T("연습장"), "lb-room-text", lbRoomBtn);
+            var roomLabel = Text(Loc.T("연습장"), "lb-room-text", lbRoomBtn);
+            roomLabel.RegisterCallback<GeometryChangedEvent>(_ => FitCourtLabel(roomLabel, 93f, 12, 18));
 
             lbGoBtn = Pressable("", "lb-act lb-go face-queue snd-confirm", lbStation, PressGo);
             lbGoBtn.name = "lb-go";
@@ -393,14 +394,14 @@ namespace ChessFight.Game
             new GuideStep { Title = Loc.T("매칭 시작"), Targets = () => Named("lb-go"),
                             Body = Loc.T("고른 모드와 인원으로 상대를 찾습니다. 매칭 중에는 매칭 취소 버튼이 되고, 다른 탭으로 옮겨도 매칭은 계속됩니다. F 키로도 누릅니다.") },
             new GuideStep { Title = Loc.T("모드 변경"), Targets = () => Named("lb-ticket"),
-                            Body = Loc.T("게임 모드와 인원을 고르는 화면을 엽니다. 연습장도 여기서 갑니다. 파티원일 때는 파티장이 고릅니다. M 키로도 엽니다.") },
+                            Body = Loc.T("게임 모드와 인원을 고릅니다. 파티에서는 파티장이 선택합니다. M 키로도 열 수 있어요.") },
             new GuideStep { Title = Loc.T("연습장 입장"), Targets = () => Named("lb-room"),
                             Body = Loc.T("파티와 함께 연습장에 들어갑니다. 매칭 중에도 들어가 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.") },
             new GuideStep { Title = Loc.T("내 파티"), Targets = Plates,
                             Body = Loc.T("체스판 위의 기물이 지금 파티입니다. 친구 초대로 Steam 친구를 부르고, 다른 사람의 이름표를 누르면 그 사람의 음성을 끌 수 있습니다.") },
-            new GuideStep { Title = Loc.T("로비 · 기물 도감 · 도전과제 · 전적 · 상점"),
+            new GuideStep { Title = Loc.T("로비 · 기물 도감 · 도전과제 · 전적 · 꾸미기"),
                             Targets = () => Named("lb-tab-play", "lb-tab-codex", "lb-tab-goals", "lb-tab-record", "lb-tab-shop"),
-                            Body = Loc.T("기물 도감에서 기물마다 스킬을, 전적에서 지난 경기와 순위를, 상점에서 꾸미기 아이템을 봅니다. 로비를 누르면 이 화면으로 돌아옵니다.") },
+                            Body = Loc.T("기물별 스킬과 도전과제, 지난 경기를 확인할 수 있어요. 꾸미기에서 아이템을 사고 장착하세요. 로비를 누르면 여기로 돌아옵니다.") },
             new GuideStep { Title = Loc.T("프로필 · 친구 · 설정"), Targets = () => Named("lb-profile", "lb-friends", "lb-settings"),
                             Body = Loc.T("내 이름과 장착 중인 아이템, 친구와 파티, 로비 표시 설정을 엽니다.") },
             new GuideStep { Title = Loc.T("채팅"), Targets = () => Named("lb-chat"),

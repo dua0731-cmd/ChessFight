@@ -125,7 +125,7 @@ namespace ChessFight.Game
             var info = Element("lm-poster-info", poster.Hit);
             var head = Element("lm-poster-head", info);
             var caption = Text(Loc.T(mode.Name), "lm-poster-name", head);
-            caption.RegisterCallback<GeometryChangedEvent>(_ => FitPosterLabel(caption, duel ? 205 : 143));
+            caption.RegisterCallback<GeometryChangedEvent>(_ => FitCourtLabel(caption, duel ? 205 : 143, 14, 23));
             int size = MatchFormat.Fixed(mode.Key);
             if (duel) Text(Loc.F("{0} 대 {1}", size, size), "lm-fixed", head);
             poster.Summary = Text(Loc.T(duel ? "상대를 체스판 밖으로 날려 점수를 따세요." : "팀원과 장애물을 넘어 왕좌를 차지하세요."), "lm-poster-summary", info);
@@ -137,12 +137,12 @@ namespace ChessFight.Game
             return poster;
         }
 
-        static void FitPosterLabel(Label label, float available)
+        static void FitCourtLabel(Label label, float available, int minimum, int maximum)
         {
             if (string.IsNullOrEmpty(label.text) || label.resolvedStyle.fontSize <= 0f) return;
             float measured = label.MeasureTextSize(label.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
             if (measured > available)
-                label.style.fontSize = Mathf.Clamp(Mathf.Floor(label.resolvedStyle.fontSize * available / measured), 14, 23);
+                label.style.fontSize = Mathf.Clamp(Mathf.Floor(label.resolvedStyle.fontSize * available / measured), minimum, maximum);
         }
 
         void BuildCustomPage()
@@ -475,10 +475,8 @@ namespace ChessFight.Game
                             Body = Loc.T("폰 러쉬는 기본과 개선판, 3 대 3과 6 대 6 중에서 고릅니다.") },
             new GuideStep { Title = Loc.T("선택 완료"), Targets = () => Named("lm-confirm"),
                             Body = Loc.T("고른 모드와 인원이 파티에 적용되고 로비로 돌아갑니다. 매칭은 로비의 매칭 시작으로 합니다.") },
-            new GuideStep { Title = Loc.T("사용자 지정 경기"), Targets = () => Named("lm-custom"),
+            new GuideStep { Title = Loc.T("사용자 지정 게임"), Targets = () => Named("lm-custom", "lm-quick-code"),
                             Body = Loc.T("친구끼리 팀을 나눠 하는 방을 만들거나, 받은 번호로 참가합니다.") },
-            new GuideStep { Title = Loc.T("연습장 입장"), Targets = () => Named("lm-yard"),
-                            Body = Loc.T("파티와 함께 연습장에 들어갑니다. 매칭 중에도 들어가 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.") },
             new GuideStep { Title = Loc.T("돌아가기"), Targets = () => Named("lb-back"),
                             Body = Loc.T("바꾸지 않고 로비로 돌아갑니다. Esc 키도 같습니다.") },
         };

@@ -82,6 +82,7 @@ namespace ChessFight.Game
             shopName = Text("", "court-name", shopPage);
             Place(shopName, 84, 768, 430, 73);
             LobbyArt.Lean(shopName, 14);
+            shopName.RegisterCallback<GeometryChangedEvent>(_ => FitCourtLabel(shopName, D(399), 16, 34));
             shopAct = Pressable("", "court-btn face-minor snd-toggle", shopPage, () =>
             {
                 if (CourtCloset.Kind(shopItem) == CourtInventory.Emote) StopPerformance();
@@ -286,7 +287,14 @@ namespace ChessFight.Game
             int id = shopItem;
             if (shopDrawnFor != id) { shopDrawnFor = id; shopCompare = false; shopKey = CourtCloset.BoundTo(id); }
             SetLabel(shopUse, CourtCloset.Use(id));
-            SetLabel(shopName, CourtCloset.Name(id));
+            string title = CourtCloset.Name(id);
+            if (shopName.text != title)
+            {
+                SetLabel(shopName, title);
+                shopName.style.fontSize = StyleKeyword.Null;
+                // A new item can have a much longer name without changing the label's outer bounds.
+                shopName.schedule.Execute(() => FitCourtLabel(shopName, D(399), 16, 34));
+            }
             ShowTryOn();
             bool worn = CourtCloset.Worn(id), owned = CourtCloset.Owned(id);
             int goal = CourtInventory.GoalFor(id);
@@ -301,7 +309,13 @@ namespace ChessFight.Game
             bool clearing = clip && worn && CourtCloset.BoundTo(id) == shopKey;
             if (owned && clip) words = clearing ? Loc.T("장착 해제") :
                 shopKey > 0 ? Loc.F("Ctrl + {0}에 설정", shopKey) : Loc.T("사용할 칸 선택");
-            SetLabel(shopPrimaryText, words);
+            if (shopPrimaryText.text != words)
+            {
+                SetLabel(shopPrimaryText, words);
+                shopPrimaryText.style.fontSize = StyleKeyword.Null;
+                float limit = D(confirm ? 398 : 580);
+                shopPrimaryText.schedule.Execute(() => FitCourtLabel(shopPrimaryText, limit, 13, 20));
+            }
             SetLabel(shopHint, shortfall ? Loc.T("왕관이 부족해요.") : goal >= 0 && !owned ? Loc.T(goalTasks[goal])
                 : confirm ? Loc.F("구매 후 남는 왕관 {0}개", CourtCloset.Balance - CourtInventory.Cost(id))
                 : clip ? Loc.T(owned ? "위에서 단축키를 고른 다음 설정하세요." : "구매한 뒤 원하는 단축키에 설정하세요.")
