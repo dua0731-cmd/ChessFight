@@ -44,6 +44,7 @@ namespace ChessFight.PawnRush.Editor
         static long round;   // the trip the stand-in rider boards
         static double began;
         static float worstOff, offFar;
+        static double farTime, lastClock;   // C2: how long (the obstacle clock's seconds) it hung over 0.9 m off - not editor updates, which run by the thousand
         static int farSteps, steps, drone;
         static Vector3 worstAt;
         static Camera camera;
@@ -68,7 +69,15 @@ namespace ChessFight.PawnRush.Editor
                 body.linearVelocity = want - Physics.gravity * Time.fixedDeltaTime;
             }
             public void EndCarry(Vector3 velocity) { carried = false; body.linearVelocity = velocity; }
-            void OnCollisionEnter(Collision c) { if (carried) Hits++; }
+            public readonly List<string> Bumped = new List<string>();   // what it hit while carried, the last few
+            void OnCollisionEnter(Collision c)
+            {
+                if (!carried || c.collider.GetComponentInParent<CourseEagleBird>() != null) return;   // its own eagle's legs are not a bump
+                Hits++;
+                string what = Describe(c.collider) + " t" + F(ObstacleClock.Now);
+                Bumped.Add(what);
+                if (Bumped.Count > 4) Bumped.RemoveAt(0);
+            }
         }
 
         static CourseEagleCheck()
@@ -76,6 +85,30 @@ namespace ChessFight.PawnRush.Editor
             EditorApplication.playModeStateChanged += OnPlayMode;
             if (SessionState.GetBool(ExitKey, false) && !EditorApplication.isPlayingOrWillChangePlaymode)
                 EditorApplication.delayCall += Finish;
+        }
+
+        // A collider by its path under the section (the last three names), and what it is: a device (Obstacle), with a body.
+        static string Describe(Collider c)
+        {
+            if (c == null) return "?";
+            var names = new List<string>();
+            for (var t = c.transform; t != null && names.Count < 3; t = t.parent) names.Insert(0, t.name);
+            var device = c.GetComponentInParent<Obstacle>();
+            return string.Join("/", names) + (device != null ? " [장치 " + device.GetType().Name + "]" : "") + (c.attachedRigidbody != null ? " [body]" : "");
+        }
+
+        // What stands within 1.5 m of a point (not the rider, not an eagle).
+        static string Around(Vector3 p)
+        {
+            var near = new List<string>();
+            foreach (var c in Physics.OverlapSphere(p, 1.5f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (c.GetComponentInParent<StandIn>() != null || c.GetComponentInParent<CourseEagleBird>() != null) continue;
+                string d = Describe(c);
+                if (!near.Contains(d)) near.Add(d);
+                if (near.Count >= 5) break;
+            }
+            return near.Count == 0 ? "nothing" : string.Join("; ", near);
         }
 
         static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
@@ -212,6 +245,7 @@ namespace ChessFight.PawnRush.Editor
                         rider.body = b;
                         flights.Board(rider, route, round, true);
                         worstOff = 0f; farSteps = 0; steps = 0; offFar = 0f; drone = 0;
+                        farTime = 0; lastClock = ObstacleClock.Now;
                         stage = 3;
                         return;
                     case 3:   // carried: how far off the leg, drone pictures
@@ -219,20 +253,22 @@ namespace ChessFight.PawnRush.Editor
                             float tau = (float)(ObstacleClock.Now - flights.TripStartsAt(round));
                             float total = flights.TripSeconds(route);
                             var at = flights.EagleAt(route, tau, out float yaw);
-                            if (flights.IsCarrying(rider))
+                            if (rider != null && flights.IsCarrying(rider))
                             {
                                 steps++;
                                 Vector3 want = at + Quaternion.Euler(0f, yaw, 0f) * Vector3.zero - Vector3.up * 1.34f;
                                 float off = Vector3.Distance(new Vector3(rider.body.position.x, 0f, rider.body.position.z), new Vector3(want.x, 0f, want.z));
                                 if (off > worstOff) { worstOff = off; worstAt = rider.body.position; }
-                                if (off > .9f) farSteps++;
+                                if (off > .9f) { farSteps++; farTime += ObstacleClock.Now - lastClock; }
                             }
+                            lastClock = ObstacleClock.Now;
                             if (drone < Drones && tau > total * (drone + .5f) / (Drones + 1))
                             {
                                 DroneShot(at, yaw, drone);
                                 drone++;
                             }
-                            if (!flights.IsCarrying(rider) && tau > flights.FirstHoverAt(route) + 2f || tau > total + 1f)
+                            // The rider is judged when it is let go; the drone pictures go on to the trip's end (what was broken, behind).
+                            if (rider != null && (!flights.IsCarrying(rider) && tau > flights.FirstHoverAt(route) + 2f || tau > total + 1f))
                             {
                                 var exit = section.ExitWorld.position;
                                 float left = Vector3.Distance(rider.body.position, exit);
@@ -240,9 +276,20 @@ namespace ChessFight.PawnRush.Editor
                                 string tag = section.Id + (flights.Routes.Count > 1 ? " way " + route : "");
                                 Check("C1 " + tag + " carried to the exit", there,
                                       $"let go at {F(tau)} s of {F(total)} s, {F(left)} m from the exit, at {Vs(rider.body.position)}");
-                                Check("C2 " + tag + " kept on the leg", worstOff < 1.5f && farSteps < 25,
-                                      $"worst {F(worstOff)} m off at {Vs(worstAt)}, {farSteps} of {steps} steps over 0.9 m, {rider.Hits} bumps");
+                                bool kept = worstOff < 1.5f && farTime < 1.0;
+                                Check("C2 " + tag + " kept on the leg", kept,
+                                      $"worst {F(worstOff)} m off at {Vs(worstAt)}, {F(farTime)} s over 0.9 m ({farSteps} of {steps} editor updates), {rider.Hits} bumps (not its eagle's legs)");
+                                if (!there || !kept)
+                                {
+                                    Log("        bumped (last): " + (rider.Bumped.Count == 0 ? "nothing" : string.Join(" | ", rider.Bumped)));
+                                    Log("        around where it was let go: " + Around(rider.body.position));
+                                    Log("        around the worst point: " + Around(worstAt));
+                                }
                                 Object.Destroy(rider.gameObject);
+                                rider = null;
+                            }
+                            if (rider == null && (drone >= Drones || tau > total + 1f))
+                            {
                                 route++;
                                 stage = route < flights.Routes.Count ? 4 : 5;
                             }
@@ -323,7 +370,7 @@ namespace ChessFight.PawnRush.Editor
                 float w = bounds.size.x + 24f, d = bounds.size.z + 24f;
                 const int width = 1600, height = 1600;
                 camera.orthographicSize = Mathf.Max(w, d) * .5f;
-                camera.transform.position = new Vector3(bounds.center.x, bounds.max.y + 2.5f, bounds.center.z);
+                camera.transform.position = new Vector3(bounds.center.x, UnderRoof(bounds), bounds.center.z);
                 camera.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
                 camera.nearClipPlane = .1f;
                 camera.farClipPlane = 400f;
@@ -334,6 +381,33 @@ namespace ChessFight.PawnRush.Editor
             foreach (var go in lines) Object.Destroy(go);
             camera.orthographic = false;
             camera.clearFlags = CameraClearFlags.Skybox;
+        }
+
+        // The camera's height for the picture from above: just over the ways' highest point, or, where a roof or ceiling is
+        // over most of the way's points, just under the lowest of those (points over the roof - a leg flown over the top -
+        // are then above the camera and left out).
+        static float UnderRoof(Bounds bounds)
+        {
+            float over = bounds.max.y + 2.5f;
+            var ceilings = new List<float>();
+            int points = 0;
+            for (int r = 0; r < flights.Routes.Count; r++)
+                foreach (var p in flights.TripPoints(r))
+                {
+                    points++;
+                    float best = float.MaxValue;
+                    foreach (var hit in Physics.RaycastAll(p + Vector3.up * .3f, Vector3.up, 60f, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        if (hit.collider.attachedRigidbody != null || hit.collider.GetComponentInParent<CourseEagleBird>() != null) continue;
+                        best = Mathf.Min(best, hit.point.y);
+                    }
+                    if (best < float.MaxValue) ceilings.Add(best);
+                }
+            if (ceilings.Count < Mathf.Max(3, points / 3)) return over;
+            ceilings.Sort();
+            // The lowest ceiling over a tenth of the points (one low beam does not set it).
+            float roof = ceilings[Mathf.Min(ceilings.Count - 1, ceilings.Count / 10)];
+            return Mathf.Min(over, roof - .3f);
         }
 
         // From behind and above the first eagle, looking along its way (the ways drawn thin).
@@ -366,7 +440,7 @@ namespace ChessFight.PawnRush.Editor
         static GameObject Ball(Vector3 at, Color color, float size)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Object.Destroy(go.GetComponent<Collider>());
+            Object.DestroyImmediate(go.GetComponent<Collider>());   // not there for the roof's rays (UnderRoof)
             go.transform.position = at;
             go.transform.localScale = Vector3.one * size;
             go.GetComponent<Renderer>().sharedMaterial = Arena.Lit("M_R1131_Ball_" + ColorUtility.ToHtmlStringRGB(color), color, 1.5f);
