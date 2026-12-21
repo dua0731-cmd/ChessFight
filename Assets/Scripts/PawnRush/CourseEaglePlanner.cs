@@ -9,16 +9,20 @@ namespace ChessFight.PawnRush
     // eagle's way through one obstacle section, worked out from the section as it is built - the same on every PC, so
     // nothing is sent. Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md has the rules and each map's way.
     //
-    //   Stops      the section's entry, then its checkpoints in order (the shared ones and one team's - a section
-    //              with team checkpoints gets one way per team), then the exit. At a stop the eagle hovers low over
-    //              the floor with its legs hanging to be taken; a checkpoint with no room over it for the eagle and
-    //              the pawn under it (in a wall passage, under a low ceiling) is flown past, not stopped at.
+    //   Stops      the places the way passes over: the section's entry, then its checkpoints in order (the shared
+    //              ones and one team's - a section with team checkpoints gets one way per team), then the exit (low
+    //              over its floor: riders are let go there). Since 12-22 ("경로의 각 포인트마다 멈췄다가 이동하고있어
+    //              ... 멈추지 않고 쭉") nothing is stopped at: a checkpoint is passed over at cruise height (CruiseUp);
+    //              one with no room over it for the eagle and the pawn hanging under it (in a wall passage - Passage -,
+    //              under a low ceiling) is flown past by the open space beside it ("좁거나 높이가 낮거나 ... 과감히
+    //              버리고 넓은 공간으로").
     //   Between    a search through a grid of cells over the section (StepCell) for the room the eagle needs - its
-    //              body and a pawn hanging under it, a capsule from WingTop above its middle to HangDepth below -
-    //              among what stands still (walls, floors, roofs; whatever moves - a device, a pawn - is left out:
-    //              it is not where it is now on another PC). The cheapest way is the shortest, kept away from walls
-    //              (Comfort) and in a band of height over the floor below (Band) - a drone's shot down the course,
-    //              not a scrape along it. Then the corners are pulled straight where the room allows and rounded.
+    //              body and a pawn hanging under it, a capsule Girth round from WingTop above its middle to HangDepth
+    //              below - among what stands still (walls, floors, roofs), clear of what keeps moving after the relief
+    //              by its swept bounds (MoverMargin). The cheapest way is the shortest, kept away from walls and out of
+    //              narrow gaps (Comfort) and in a band of height over the floor below (Band) - a drone's shot down the
+    //              course, not a scrape along it. Then the corners are pulled straight where the room allows and
+    //              rounded; CourseEagleFlights flies it as one smooth curve (CourseEaglePath).
     //   Smashing   where a section names what may be broken (CourseEagleHints - the portrait gallery's partitions
     //              and portraits), the search may go through it at a price, and the eagle breaks it on its first pass
     //              (CourseEagleFlights).
@@ -104,7 +108,7 @@ namespace ChessFight.PawnRush
         /// <summary>The room the eagle needs: a capsule Girth round that reaches WingTop above its middle and HangDepth
         /// below it (the pawn hanging from its legs) - the whole reach, the end balls included (R1131 PC check 6: before,
         /// the balls' Girth came on top and the gallery's 5.5 m portrait rooms had no cell the search could use).</summary>
-        public const float WingTop = 0.6f, HangDepth = 2.8f, Girth = 1.0f;   // R1131 PC checks: girth 0.8 went through door frames, the telescope; depth 1.85 let the swinging pawn strike the library's giant chess pawn
+        public const float WingTop = 0.6f, HangDepth = 2.8f, Girth = 1.4f;   // R1131 PC checks: girth 0.8 went through door frames, the telescope; depth 1.85 let the swinging pawn strike the library's giant chess pawn; 12-22 the user: "플레이어 캐릭터가 잡혔을 때를 기준으로 크기를 고려해서 ... 여유롭게" (girth 1.0 -> 1.4: the pawn trails and swings out on turns)
         /// <summary>Its middle over the floor while it hovers at a stop (the legs' ends 1.83 m up - a pawn takes them
         /// standing, CourseEagleFlights.Talon).</summary>
         public const float HoverUp = 2.45f;
@@ -119,6 +123,9 @@ namespace ChessFight.PawnRush
         const float Passage = 4.5f;
         /// <summary>A stop closer than this to the one before it is flown past.</summary>
         const float StopSpacing = 7f;
+        /// <summary>(12-22) A checkpoint is a point the way passes over, not a stop: this high over its floor where there is
+        /// room (the eagle's middle, m), lower ones tried after.</summary>
+        static readonly float[] CruiseUp = { 6f, 5f, 4.2f, 3.5f };
         /// <summary>The search's limit per leg (cells taken from the queue).</summary>
         const int MaxPops = 250000;   // R1131 PC check: the library's 455 m way ran out at 60000
 
@@ -126,7 +133,8 @@ namespace ChessFight.PawnRush
         readonly Transform frame;
         readonly string[] breakable;
         readonly float breakCost;
-        readonly int perFrame;
+        int perFrame;
+        int popLimit = MaxPops;
         int spent;
 
         Vector3 gridMin;
@@ -217,7 +225,7 @@ namespace ChessFight.PawnRush
             {
                 Vector3 spot = cp.SpotCount >= 4 ? (cp.SpotWorld(2) + cp.SpotWorld(3)) * .5f : cp.transform.position;
                 string name = "체크포인트 " + cp.Number;
-                if (!FindHover(spot, cp.transform.forward, 2.5f, out Vector3 hover))
+                if (!FindCruise(spot, cp.transform.forward, 3f, out Vector3 hover))
                 {
                     route.Skipped++;
                     route.Notes.Add(name + ": 위에 독수리와 매달린 폰이 들어갈 자리가 없어 지나침");
@@ -300,7 +308,7 @@ namespace ChessFight.PawnRush
                 nodes[start] = new Node { g = 0f, parent = -1 };
                 open.Push(start, Vector3.Distance(Centre(start), goalAt) * 1.4f);
                 int pops = 0;
-                while (open.Count > 0 && pops < MaxPops)
+                while (open.Count > 0 && pops < popLimit)
                 {
                     int cell = open.Pop();
                     var node = nodes[cell];
@@ -346,7 +354,7 @@ namespace ChessFight.PawnRush
                 moversOn = true; moverMargin = MoverMargin; bodiesOnly = false;
                 // No room found: straight up, over and down (a pawn carried this way may be caught; it is let go then).
                 route.Unplanned++;
-                string why = start < 0 ? "출발 칸 없음" : goal < 0 ? "도착 칸 없음" : popped >= MaxPops ? "탐색 한도 " + MaxPops : "막힘(" + popped + "칸)";
+                string why = start < 0 ? "출발 칸 없음" : goal < 0 ? "도착 칸 없음" : popped >= popLimit ? "탐색 한도 " + popLimit : "막힘(" + popped + "칸)";
                 route.Notes.Add($"{from:F0} → {to:F0}: 길을 찾지 못해 위로 넘어감 ({why})");
                 float top = frame.TransformPoint(gridMin + new Vector3(0f, (ny - 1) * StepCell, 0f)).y;
                 leg.Add(from);
@@ -407,14 +415,14 @@ namespace ChessFight.PawnRush
         }
 
         // A straight line has room all along it (every 0.6 m).
-        bool Clear(Vector3 a, Vector3 b, bool mayBreak, float fromDepth = HangDepth)
+        bool Clear(Vector3 a, Vector3 b, bool mayBreak, float fromDepth = HangDepth, float toDepth = HangDepth)
         {
             float d = Vector3.Distance(a, b);
             int n = Mathf.Max(1, Mathf.CeilToInt(d / .6f));
             for (int i = 0; i <= n; i++)
             {
                 float t = i / (float)n;
-                byte r = RoomAt(Vector3.Lerp(a, b, t), Mathf.Lerp(fromDepth, HangDepth, t));
+                byte r = RoomAt(Vector3.Lerp(a, b, t), Mathf.Lerp(fromDepth, toDepth, t));
                 if (r == 1 || r == 2 && !mayBreak) return false;
             }
             return true;
@@ -449,6 +457,71 @@ namespace ChessFight.PawnRush
                         if (RoomAt(h, HoverUp + lift - .15f) == 0) { hover = h; return true; }
                     }
             return false;
+        }
+
+        // (12-22, the user: "경로의 각 포인트마다 멈췄다가 이동하고있어 ... 멈추지 않고 쭉") A checkpoint is passed over in
+        // flight: the highest of CruiseUp over its floor with room for the eagle and the pawn hanging under it, there or
+        // within `reach`.
+        bool FindCruise(Vector3 spot, Vector3 ahead, float reach, out Vector3 at)
+        {
+            Vector3 floor = Floor(spot + Vector3.up * .5f);
+            Vector3 f = ahead; f.y = 0f;
+            f = f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.forward;
+            Vector3 r = Vector3.Cross(Vector3.up, f);
+            foreach (float up in CruiseUp)
+            {
+                at = floor + Vector3.up * up;
+                if (RoomAt(at) == 0) return true;
+                for (float d = 1.5f; d <= reach + .01f; d += 1.5f)
+                    for (int a = 0; a < 8; a++)
+                    {
+                        float ang = a * Mathf.PI / 4f;
+                        Vector3 p = spot + (f * Mathf.Cos(ang) + r * Mathf.Sin(ang)) * d;
+                        Vector3 fl = Floor(p + Vector3.up * .5f);
+                        if (Mathf.Abs(fl.y - floor.y) > 1.2f) continue;
+                        at = fl + Vector3.up * up;
+                        if (RoomAt(at) == 0) return true;
+                    }
+            }
+            at = floor + Vector3.up * CruiseUp[0];
+            return false;
+        }
+
+        // ------------------------------------------------------------------ for the flights (12-22: each eagle fetches its pawn)
+
+        /// <summary>Room for the eagle with a pawn hanging under it.</summary>
+        public bool Free(Vector3 p) => RoomAt(p) == 0;
+
+        /// <summary>Room for the eagle over a pawn standing under it (down to 0.15 m over the floor).</summary>
+        public bool FreeOver(Vector3 p, float overFloor) => RoomAt(p, Mathf.Max(.5f, overFloor - .15f)) == 0;
+
+        /// <summary>The eagle with a pawn hanging can go straight from a to b (nothing broken on the way).</summary>
+        public bool ClearLine(Vector3 a, Vector3 b) => Clear(a, b, false);
+
+        /// <summary>As ClearLine, the room under it reaching depthA at a and depthB at b (low over a standing pawn).</summary>
+        public bool ClearLine(Vector3 a, Vector3 b, float depthA, float depthB) => Clear(a, b, false, depthA, depthB);
+
+        /// <summary>A hover over a spot (the floor under it, HoverUp over it) with room for the eagle over a standing pawn.</summary>
+        public bool HoverOver(Vector3 spot, Vector3 ahead, float reach, out Vector3 hover) => FindHover(spot, ahead, reach, out hover);
+
+        public Vector3 FloorUnder(Vector3 p) => Floor(p);
+
+        /// <summary>Within the cells the search may use.</summary>
+        public bool InBounds(Vector3 world) => CellOf(world) >= 0;
+
+        /// <summary>A way from a to b found now, in this frame (at most maxPops cells taken), or null.</summary>
+        public List<Vector3> LegNow(Vector3 a, Vector3 b, int maxPops)
+        {
+            int keepFrame = perFrame, keepLimit = popLimit;
+            perFrame = 0;
+            popLimit = maxPops;
+            var leg = new List<Vector3>();
+            var scratch = new CourseEagleRoute();
+            var work = Leg(a, b, leg, scratch);
+            while (work.MoveNext()) { }
+            perFrame = keepFrame;
+            popLimit = keepLimit;
+            return scratch.Unplanned > 0 ? null : leg;
         }
 
         // The floor under a point (what stands still; the point itself when nothing is under it within 30 m).
@@ -698,8 +771,8 @@ namespace ChessFight.PawnRush
             Vector3 low = p - Vector3.up * 1.3f;
             foreach (var at in new[] { p, low })
             {
-                if (Hits(at, Vector3.right, 2.5f) && Hits(at, Vector3.left, 2.5f)) return true;
-                if (Hits(at, Vector3.forward, 2.5f) && Hits(at, Vector3.back, 2.5f)) return true;
+                if (Hits(at, Vector3.right, 3f) && Hits(at, Vector3.left, 3f)) return true;
+                if (Hits(at, Vector3.forward, 3f) && Hits(at, Vector3.back, 3f)) return true;
             }
             return false;
         }

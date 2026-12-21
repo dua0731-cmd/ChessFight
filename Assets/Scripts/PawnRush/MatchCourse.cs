@@ -131,6 +131,8 @@ namespace ChessFight.PawnRush
                 block.At = start + part.NetBytes;   // exactly its bytes, whatever it wrote
             }
             state.PartsLength = block.Written;
+            // R1131: the course eagles (each pawn's, decided here).
+            CourseEagles.Write(round != null ? round.Sections : null, state);
         }
 
         public override void ApplyAfter(PawnRushNetState state)
@@ -153,6 +155,7 @@ namespace ChessFight.PawnRush
                 part.ReadNet(ref block);
                 block.At = start + part.NetBytes;
             }
+            CourseEagles.Read(round != null ? round.Sections : null, state);
         }
 
         public override void StartAt(double clock)

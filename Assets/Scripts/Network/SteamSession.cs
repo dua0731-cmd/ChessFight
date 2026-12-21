@@ -388,9 +388,10 @@ namespace ChessFight.Network
         // v90 (R1117, 2026-12-18, a room's course): a room a player made carries the sections its manager picked, slot by
         //      slot (room data "course", the manager's ask "course", PawnRushCoursePicks), drafts among them, and every PC
         //      pins them into the round's draw. A v89 PC would ignore them and build the seed's own draw - another course.
-        // v91 (R1131, 2026-12-21, the course eagle): an obstacle section's relief sends eagles along the section (their
-        //      timetable on the shared clock; the host carries the pawns that take their legs) instead of opening its easy
-        //      way. A v90 PC would open the easy way - other floors and machines - and draw no eagle.
+        // v91 (R1131, 2026-12-21, the course eagle): an obstacle section's relief sends eagles along the section instead
+        //      of opening its easy way; since 12-22 (not released between) each pawn's own eagle, which the host decides and
+        //      sends in the course state (CFP7: each eagle's section, number, seat and what it does), and carries the pawns
+        //      that take their legs. A v90 PC would open the easy way - other floors and machines - and draw no eagle.
         public const string Protocol = "chessfight.dua0731.network.v91";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).

@@ -11,90 +11,111 @@ namespace ChessFight.PawnRush
     // 잡으면 독수리가 해당 장애물 구간 끝까지 코스를 따라 자동으로 데려다주는 시스템"): a relieved obstacle section's eagles
     // (SectionRelief -> CourseEagles.Begin). Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md.
     //
-    // The eagles keep a timetable on the shared obstacle clock: from the first whole Period after the relief one eagle
-    // sets off along each of the section's ways (CourseEaglePlanner) every Period seconds. Each trip: it flies in from
-    // behind the entry, hovers FirstWait over the entry, flies the way stopping StopWait over each checkpoint it can
-    // reach, comes down over the exit, lets its riders go and flies on out. Where it is is a function of the clock's time
-    // alone, so every PC draws it alike and nothing is sent (HANDOFF section 4 rule 7).
+    // 12-22, after the user rode them ("독수리는 이전 쉬운길 코스가 열렸을 때의 조건 ... 을 달성했을 때를 기점으로 각
+    // 플레이어의 현재 위치로 소환되어야 해. 즉 독수리가 데리러 온다는 느낌", "멈추지 않고 쭉 자연스럽게", "15%정도만 줄여줘"):
+    // no timetable any more. From the relief on, every pawn in the section gets an eagle of its own:
     //
-    // A pawn that takes one of its legs with the grab button (the hand on the leg, or the button held with the hands at
-    // it) is carried hanging from that leg (ICarriable, IHangPose - the pawn's outer flight, as the King's cabinet's tubes)
-    // until the exit; one caught far off the leg for a while is let go. Only the PC that simulates the characters carries
-    // them (ObstacleClock.Authority: offline or the host); the others see the pawns where the snapshots put them.
-    // Where the way breaks through something (the portrait gallery), the first eagle breaks it as it comes, on every PC.
+    //   fetching   it appears ComeFrom metres back along the section's way (CourseEaglePlanner, made smooth -
+    //              CourseEaglePath) and flies the way up to where its pawn is, then down over the pawn's head with its
+    //              legs hanging to be taken, and keeps over it as it moves (where there is no room over the pawn - a wall
+    //              passage, under a low ceiling - it waits on the way nearest it).
+    //   carrying   the pawn takes a leg with the grab button: the eagle lifts it, joins the way ahead and flies it on
+    //              without a stop (CourseEagleRun: up to Speed as fast as Accel allows, slower round tight bends) to
+    //              the exit, letting go as it passes over it slowly. If a pawn hanging under it is held back (caught on
+    //              something) the eagle slows for it; one pulled off is fetched again. Another pawn may take the other
+    //              leg while it is still close (its own eagle then goes).
+    //   leaving    it flies on, climbing, and fades.
+    //
+    // Only the PC that simulates the characters decides (ObstacleClock.Authority: offline or the host): who gets an
+    // eagle, when a pawn takes a leg, where the carry goes. Online it sends each eagle's number, seat and what it does in
+    // the course state (PawnRushNetState eagles, CourseEagles.Write); the other PCs fly their own eagle to the same pawn
+    // and, while it carries, draw it where the pawn they are sent hangs from it. What the way breaks through (the
+    // portrait gallery) is broken as an eagle comes to it, on every PC.
     public sealed class CourseEagleFlights : MonoBehaviour
     {
-        /// <summary>An eagle sets off along each way every Period seconds.</summary>
-        public const float Period = 10f;
-        /// <summary>Flying speed (m/s) and how fast it gets up to it and stops (m/s²).</summary>
-        public const float Speed = 10f, Accel = 4f;
-        /// <summary>Hovering over the entry, over each checkpoint on the way, and over the exit letting go (s).</summary>
-        public const float FirstWait = 4f, StopWait = 2.2f, DropWait = 1.6f;
-        /// <summary>Coming in from behind the entry and going on out past the exit (m).</summary>
-        const float InRun = 16f, OutRun = 18f;
+        /// <summary>Carrying speed (m/s) and how fast it gets up to it (m/s²): 12-22 "속도를 ... 15%정도만 줄여줘" (10 -> 8.5).</summary>
+        public const float Speed = 8.5f, Accel = 3.4f;
+        /// <summary>Across the way in a bend, at most (m/s²): the tighter the bend the slower.</summary>
+        const float Lateral = 4f;
+        /// <summary>Fetching: how fast it flies to its pawn and how hard it turns its speed.</summary>
+        const float FetchSpeed = 9f, FetchAccel = 7f;
+        /// <summary>Where it appears: this far back along the way from its pawn, this much higher where there is room.</summary>
+        const float ComeFrom = 28f, ComeUp = 3f;
+        /// <summary>Over the exit it lets go at this speed; then it leaves for LeaveTime, fading over the last FadeOut.</summary>
+        const float DropSpeed = 2.4f, LeaveTime = 2.6f, FadeIn = .8f, FadeOut = 1f;
         /// <summary>A pawn's hips under the foot it holds, and its hands (m).</summary>
         public const float HipsUnder = .72f, HandsUnder = .05f;
-        const float CarryGain = 9f, LetGoOff = 2.6f, LetGoAfter = 1f, Rest = 1.5f, Reach = 1.1f;
+        /// <summary>Carrying: how hard the hips are steered onto their place; a rider this far off for this long is let go;
+        /// one more than Lag off slows the eagle, down to a crawl LagFull further.</summary>
+        const float CarryGain = 9f, LetGoOff = 2.6f, LetGoAfter = 1.2f, Lag = 1f, LagFull = 1.4f;
+        /// <summary>Looking for pawns, where the pawn is, a client's eagle the host no longer names, a delivered pawn's
+        /// rest before it may be fetched again (s).</summary>
+        const float ScanEvery = .5f, AimEvery = .2f, OutFor = 1f, Again = 6f;
+        /// <summary>A leg is taken within this of its middle; another pawn may take the other leg this long into a carry;
+        /// eagles keep this far apart; a smash goes off this near (m, s).</summary>
+        const float Reach = 1.1f, BoardLate = .8f, Apart = 3f, SmashReach = 4.5f;
+        /// <summary>The room an eagle flying alone needs under its middle (its legs).</summary>
+        const float AloneDepth = 1.2f;
+        public const int MaxEagles = 12;
         const int MaxRiders = 2;
 
-        sealed class Phase
-        {
-            public float t0, t1, s0, s1;
-            public int kind;           // 0 hover, 1 move (speed up, cruise, slow down), 2 come in (slowing), 3 go out (speeding up)
-            public int stop = -1;      // the stop it hovers at
-        }
+        public enum Doing : byte { None = 0, Fetching = 1, CarryingLeft = 2, CarryingRight = 3, Leaving = 4 }
 
-        sealed class Trip
-        {
-            public CourseEagleRoute route;
-            public readonly List<Vector3> points = new List<Vector3>();
-            public float[] along;
-            public float length;
-            public readonly List<Phase> phases = new List<Phase>();
-            public float duration, dropAt, letGoAt, smashLead;
-            public readonly List<(float t, CourseEagleRoute.Smash smash)> smashes = new List<(float, CourseEagleRoute.Smash)>();
-            public bool[] smashed = new bool[0];
-        }
-
-        sealed class Ride
+        sealed class Rider
         {
             public ICarriable carry;
             public IHangPose hang;
-            public object who;
-            public int trip;
-            public long round;
+            public byte seat;
             public bool left;
             public float off;
         }
 
+        sealed class Eagle
+        {
+            public byte id;
+            public ICarriable carry;             // the pawn it fetches (on a client while it carries: the one it carries)
+            public byte seat = MiniGameBase.NoSeat;
+            public int route;
+            public Doing doing = Doing.Fetching;
+            public readonly List<Rider> riders = new List<Rider>();
+            public bool arrived, aimOk, aimTrack, done;
+            public Vector3 pos, prev, vel, aim, lastHips, pawnVel, leaveDir;
+            public float age, carrot, sPawn, aimAt, seenAt, leaveT, runT, rate = 1f, arrivedAt = -1f;
+            public CourseEagleRun run;
+            public CourseEagleBird bird;
+            public bool Carrying => doing == Doing.CarryingLeft || doing == Doing.CarryingRight;
+        }
+
         PawnRushSection section;
-        double anchor;
+        CourseEaglePlanner planner;
         bool ready;
         readonly List<CourseEagleRoute> routes = new List<CourseEagleRoute>();
-        readonly List<Trip> trips = new List<Trip>();
-        readonly Dictionary<long, CourseEagleBird> flying = new Dictionary<long, CourseEagleBird>();
+        readonly List<CourseEaglePath> ways = new List<CourseEaglePath>();
+        readonly List<CourseEagleRun> wayRuns = new List<CourseEagleRun>();
+        readonly List<Eagle> eagles = new List<Eagle>();
         readonly Stack<CourseEagleBird> spare = new Stack<CourseEagleBird>();
-        readonly List<long> gone = new List<long>();
-        readonly List<Ride> rides = new List<Ride>();
         readonly Dictionary<object, float> doneAt = new Dictionary<object, float>();
-        CourseEaglePlanner planner;
+        readonly Dictionary<object, Eagle> lastEagle = new Dictionary<object, Eagle>();
+        readonly HashSet<CourseEagleRoute.Smash> broken = new HashSet<CourseEagleRoute.Smash>();
+        static readonly bool[] Legs = { true, false };
         Transform birds;
         AudioClip crash;
+        float scanAt;
+        int made;
 
         public bool Ready => ready;
-        public double Anchor => anchor;
+        public PawnRushSection Section => section;
         public IReadOnlyList<CourseEagleRoute> Routes => routes;
-        public int Riding => rides.Count;
         public int Carried { get; private set; }
         public int Delivered { get; private set; }
         public int Smashed { get; private set; }
-        public int Flying => flying.Count;
+        public int Lost { get; private set; }
+        public int Flying => eagles.Count;
 
-        /// <summary>The relief was given at `at` (the shared clock): plan the ways and keep the timetable from then.</summary>
+        /// <summary>The relief was given at `at` (the shared clock): plan the ways; eagles come as soon as they are.</summary>
         public void Begin(PawnRushSection owner, double at, bool atOnce)
         {
             section = owner;
-            anchor = System.Math.Ceiling((at + 1.0) / Period) * Period;
             birds = new GameObject("Course eagles").transform;
             birds.SetParent(transform, false);
             crash = Resources.Load<AudioClip>("TutorialSfx/EagleCrash");
@@ -109,405 +130,537 @@ namespace ChessFight.PawnRush
             float began = Time.realtimeSinceStartup;
             var all = planner.PlanAll(routes);
             while (all.MoveNext()) yield return all.Current;
-            foreach (var route in routes) trips.Add(Timetable(route));
-            ready = true;
-            foreach (var trip in trips)
+            foreach (var route in routes)
             {
-                var r = trip.route;
+                var way = CourseEaglePath.Smooth(route.Points);
+                ways.Add(way);
+                wayRuns.Add(CourseEagleRun.Plan(way, 0f, DropSpeed, Speed, Accel, Lateral));
+            }
+            ready = true;
+            for (int i = 0; i < routes.Count; i++)
+            {
+                var r = routes[i];
                 Debug.Log($"[PawnRush] 독수리 길 - {section.DisplayName}{(r.Team == Teams.None ? "" : " (" + Teams.Name(r.Team) + "팀)")}: " +
-                          $"{r.Length:0} m, 정류장 {r.Stops.Count}, 지나친 체크포인트 {r.Skipped}, 못 찾은 구간 {r.Unplanned}, 부수는 곳 {r.Smashes.Count}, " +
-                          $"한 번 {trip.duration:0.0}초, 짜는 데 {Time.realtimeSinceStartup - began:0.00}초 · 질의 {planner.Queries}" +
+                          $"{ways[i].Length:0} m, 처음부터 끝까지 {wayRuns[i].Total:0.0}초, 지나는 체크포인트 {r.Stops.Count - 2}, 지나친 체크포인트 {r.Skipped}, " +
+                          $"못 찾은 구간 {r.Unplanned}, 부수는 곳 {r.Smashes.Count}, 짜는 데 {Time.realtimeSinceStartup - began:0.00}초 · 질의 {planner.Queries}" +
                           (r.Notes.Count > 0 ? " - " + string.Join(" / ", r.Notes) : ""));
             }
         }
 
-        // ------------------------------------------------------------------ the timetable
+        // ------------------------------------------------------------------ whose eagle is whose
 
-        Trip Timetable(CourseEagleRoute route)
+        int RouteFor(int team)
         {
-            var trip = new Trip { route = route };
-            if (route.Points.Count < 1 || route.Stops.Count < 1) return trip;
-            // Coming in: from behind the entry, a little higher, as far back as the room allows.
-            Vector3 entry = route.Stops[0].hover;
-            Vector3 back = -(section.EntryWorld.rotation * Vector3.forward);
-            back.y = 0f;
-            back = back.sqrMagnitude > 1e-4f ? back.normalized : Vector3.back;
-            Vector3 from = entry;
-            foreach (float run in new[] { InRun, 11f, 6f })
-            {
-                Vector3 p = entry + back * run + Vector3.up * run * .25f;
-                if (Free(p, entry)) { from = p; break; }
-            }
-            Vector3 drop = route.Stops[route.Stops.Count - 1].hover;
-            Vector3 ahead = section.ExitWorld.rotation * Vector3.forward;
-            ahead.y = 0f;
-            ahead = ahead.sqrMagnitude > 1e-4f ? ahead.normalized : Vector3.forward;
-            Vector3 to = drop;
-            foreach (float run in new[] { OutRun, 12f, 6f })
-            {
-                Vector3 p = drop + ahead * run + Vector3.up * run * .3f;
-                if (Free(drop, p)) { to = p; break; }
-            }
-            if (from != entry) trip.points.Add(from);
-            trip.points.AddRange(route.Points);
-            if (to != drop) trip.points.Add(to);
-            trip.along = new float[trip.points.Count];
-            for (int i = 1; i < trip.points.Count; i++) trip.along[i] = trip.along[i - 1] + Vector3.Distance(trip.points[i - 1], trip.points[i]);
-            trip.length = trip.points.Count > 0 ? trip.along[trip.points.Count - 1] : 0f;
-            float lead = from != entry ? Vector3.Distance(from, entry) : 0f;
-            float t = 0f;
-            // In (slowing onto the entry), or appearing over it.
-            float tin = lead > .1f ? 2f * lead / Speed : .8f;
-            trip.phases.Add(new Phase { t0 = t, t1 = t + tin, s0 = 0f, s1 = lead, kind = 2 });
-            t += tin;
-            for (int i = 0; i < route.Stops.Count; i++)
-            {
-                var stop = route.Stops[i];
-                float s = lead + stop.s;
-                if (i > 0)
-                {
-                    float prev = lead + route.Stops[i - 1].s, len = s - prev;
-                    float tm = MoveTime(len);
-                    trip.phases.Add(new Phase { t0 = t, t1 = t + tm, s0 = prev, s1 = s, kind = 1 });
-                    t += tm;
-                }
-                float wait = i == 0 ? FirstWait : stop.drop ? DropWait : StopWait;
-                if (stop.drop) { trip.dropAt = t; trip.letGoAt = t + .5f; }
-                trip.phases.Add(new Phase { t0 = t, t1 = t + wait, s0 = s, s1 = s, kind = 0, stop = i });
-                t += wait;
-            }
-            float tail = trip.length - (lead + route.Stops[route.Stops.Count - 1].s);
-            float tout = tail > .1f ? 2f * tail / Speed : .8f;
-            trip.phases.Add(new Phase { t0 = t, t1 = t + tout, s0 = trip.length - tail, s1 = trip.length, kind = 3 });
-            t += tout;
-            trip.duration = t;
-            // Breaking through: just before the first eagle gets there.
-            foreach (var smash in route.Smashes)
-                trip.smashes.Add((TimeAt(trip, lead + smash.s0 - 1.2f), smash));
-            trip.smashed = new bool[trip.smashes.Count];
-            return trip;
+            for (int i = 0; i < routes.Count; i++) if (routes[i].Team == team) return i;
+            return 0;
         }
 
-        bool Free(Vector3 a, Vector3 b)
+        static int TeamOf(object carry)
         {
-            float d = Vector3.Distance(a, b);
-            int n = Mathf.Max(1, Mathf.CeilToInt(d / .6f));
-            for (int i = 0; i <= n; i++)
-            {
-                Vector3 p = Vector3.Lerp(a, b, i / (float)n);
-                var hits = Physics.OverlapCapsule(p + Vector3.up * CourseEaglePlanner.WingTop, p - Vector3.up * CourseEaglePlanner.HangDepth,
-                                                  CourseEaglePlanner.Girth, ~0, QueryTriggerInteraction.Ignore);
-                foreach (var h in hits) if (planner.Kind(h) != 0) return false;
-            }
-            return true;
+            var member = (carry as Component)?.GetComponentInParent<ITeamMember>();
+            return member != null ? member.Team : Teams.None;
         }
 
-        static float MoveTime(float len)
+        static bool Gone(ICarriable carry) => carry == null || carry is Object o && o == null;
+
+        static ICarriable CarryOf(byte seat)
         {
-            float d = Speed * Speed / Accel;   // speeding up and slowing down together
-            return len >= d ? len / Speed + Speed / Accel : 2f * Mathf.Sqrt(len / Accel);
+            var driver = seat != MiniGameBase.NoSeat && MiniGameBase.DriverOf != null ? MiniGameBase.DriverOf(seat) : null;
+            var c = driver as Component;
+            return c != null ? c.GetComponentInParent<ICarriable>() : null;
         }
 
-        // Metres along a move of `len` after `t` seconds, and the speed then.
-        static float MoveAt(float len, float t, out float v)
+        // In the section: within the search's cells, through the entry, not out through the exit, near the way and short
+        // of its end.
+        bool InSection(Vector3 hips, int route, out float s)
         {
-            float d = Speed * Speed / Accel;
-            if (len >= d)
-            {
-                float ta = Speed / Accel, tc = len / Speed - ta;   // the cruise's length in time
-                if (t < ta) { v = Accel * t; return .5f * Accel * t * t; }
-                if (t < ta + tc) { v = Speed; return .5f * Accel * ta * ta + Speed * (t - ta); }
-                float u = Mathf.Min(t - ta - tc, ta);
-                v = Speed - Accel * u;
-                return .5f * Accel * ta * ta + Speed * tc + Speed * u - .5f * Accel * u * u;
-            }
-            float th = Mathf.Sqrt(len / Accel);
-            if (t < th) { v = Accel * t; return .5f * Accel * t * t; }
-            float w = Mathf.Min(t - th, th);
-            v = Accel * (th - w);
-            return .5f * len + Accel * th * w - .5f * Accel * w * w;
+            s = 0f;
+            if (route >= ways.Count || ways[route].P.Count < 2 || !planner.InBounds(hips)) return false;
+            var entry = section.EntryWorld;
+            if ((Quaternion.Inverse(entry.rotation) * (hips - entry.position)).z < -.5f) return false;
+            var exit = section.ExitWorld;
+            Vector3 x = Quaternion.Inverse(exit.rotation) * (hips - exit.position);
+            if (x.z > -.5f && Mathf.Abs(x.x) < 14f && Mathf.Abs(x.y) < 7f) return false;
+            var way = ways[route];
+            s = way.Nearest(hips, out float off);
+            return off < 30f && s < way.Length - 3f;
         }
 
-        // Where a trip is `tau` seconds in: metres along its way, speed, the phase.
-        static float Along(Trip trip, float tau, out float v, out Phase phase)
+        // The eagle carrying a pawn.
+        Eagle Riding(object carry)
         {
-            v = 0f;
-            phase = null;
-            foreach (var p in trip.phases)
-            {
-                phase = p;
-                if (tau > p.t1) continue;
-                float u = Mathf.Max(0f, tau - p.t0), len = p.s1 - p.s0, dur = Mathf.Max(1e-3f, p.t1 - p.t0);
-                switch (p.kind)
-                {
-                    case 0: return p.s0;
-                    case 1: return p.s0 + MoveAt(len, u, out v);
-                    case 2: { float x = u / dur; v = 2f * len / dur * (1f - x); return p.s0 + len * (1f - (1f - x) * (1f - x)); }
-                    default: { float x = u / dur; v = 2f * len / dur * x; return p.s0 + len * x * x; }
-                }
-            }
-            return trip.length;
+            foreach (var e in eagles)
+                if (!e.done && e.Carrying)
+                    foreach (var r in e.riders) if (ReferenceEquals(r.carry, carry)) return e;
+            return null;
         }
 
-        static float TimeAt(Trip trip, float s)
+        // The eagle fetching a pawn.
+        Eagle Fetcher(object carry)
         {
-            float lo = 0f, hi = trip.duration;
-            for (int i = 0; i < 40; i++)
-            {
-                float mid = (lo + hi) * .5f;
-                if (Along(trip, mid, out _, out _) < s) lo = mid; else hi = mid;
-            }
-            return hi;
+            foreach (var e in eagles) if (!e.done && e.doing == Doing.Fetching && ReferenceEquals(e.carry, carry)) return e;
+            return null;
         }
 
-        static Vector3 PointAt(Trip trip, float s, out Vector3 dir)
+        Eagle Holding(object carry) => Riding(carry) ?? Fetcher(carry);
+
+        Eagle ById(byte id)
         {
-            var pts = trip.points;
-            dir = Vector3.forward;
-            int n = pts.Count;
-            if (n == 0) return Vector3.zero;
-            if (n == 1) return pts[0];
-            int lo = 0, hi = n - 1;
-            if (s <= 0f) { lo = 0; hi = 1; }
-            else if (s >= trip.length) { lo = n - 2; hi = n - 1; }
-            else while (hi - lo > 1) { int mid = (lo + hi) / 2; if (trip.along[mid] <= s) lo = mid; else hi = mid; }
-            Vector3 d = pts[hi] - pts[lo];
-            if (d.sqrMagnitude > 1e-8f) dir = d.normalized;
-            float span = Mathf.Max(1e-4f, trip.along[hi] - trip.along[lo]);
-            return Vector3.Lerp(pts[lo], pts[hi], Mathf.Clamp01((s - trip.along[lo]) / span));
+            foreach (var e in eagles) if (!e.done && e.id == id) return e;
+            return null;
         }
 
-        // Everything about an eagle `tau` seconds into its trip: its middle, the turn of its body (as drawn - the legs are
-        // where this puts the feet), how much it hovers, climbs and turns.
-        struct State
+        // ------------------------------------------------------------------ an eagle comes
+
+        // (The PC that decides.) Every pawn in the section without an eagle gets one.
+        void Scan(float time)
         {
-            public Vector3 pos, vel;
-            public float yaw, pitch, roll, hover, climb, turn, work, scale;
-            public Phase phase;
-        }
-
-        static State StateAt(Trip trip, float tau)
-        {
-            var st = new State();
-            float s = Along(trip, tau, out float v, out var phase);
-            st.phase = phase;
-            st.pos = PointAt(trip, s, out Vector3 dir);
-            // Heading: along the way; hovering, toward where it goes next (the way a few metres on).
-            Vector3 look = dir;
-            if (v < 1f) { PointAt(trip, s + 2f, out Vector3 next); look = next; }
-            Vector3 flat = new Vector3(look.x, 0f, look.z);
-            if (flat.sqrMagnitude < 1e-4f) flat = Vector3.forward;
-            st.yaw = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
-            PointAt(trip, s + 4f, out Vector3 later);
-            Vector3 laterFlat = new Vector3(later.x, 0f, later.z);
-            float turnDeg = laterFlat.sqrMagnitude > 1e-4f ? Vector3.SignedAngle(flat, laterFlat, Vector3.up) : 0f;
-            float fast = Mathf.Clamp01(v / Speed);
-            st.hover = 1f - Mathf.Clamp01(v / 4f);
-            st.climb = Mathf.Atan2(dir.y, Mathf.Max(.05f, new Vector2(dir.x, dir.z).magnitude)) * Mathf.Rad2Deg * fast;
-            st.turn = Mathf.Clamp(turnDeg / 30f, -1f, 1f) * fast;
-            st.pitch = -st.climb * .8f - 28f * st.hover;
-            st.roll = -st.turn * 32f;
-            st.work = phase != null && phase.kind == 1 && tau - phase.t0 < Speed / Accel ? 1f : phase != null && phase.kind == 3 ? 1f : .3f;
-            st.vel = dir * v;
-            st.scale = 1f;
-            if (phase != null && phase.kind == 2 && phase.s1 - phase.s0 < .1f) st.scale = Mathf.Clamp01((tau - phase.t0) / (phase.t1 - phase.t0));
-            if (phase != null && phase.kind == 3) st.scale = Mathf.Clamp01((phase.t1 - tau) / .6f);
-            if (tau >= trip.duration) st.scale = 0f;
-            return st;
-        }
-
-        static Quaternion Body(in State st) => Quaternion.Euler(0f, st.yaw, 0f) * Quaternion.Euler(st.pitch, 0f, st.roll);
-
-        static Vector3 Foot(in State st, bool left) => st.pos + Body(st) * CourseEagleBird.TalonLocal(left);
-
-        // ------------------------------------------------------------------ the trips in the air
-
-        long Key(int route, long round) => round * 8 + route;
-
-        double TripStart(long round) => anchor + round * (double)Period;
-
-        void LateUpdate()
-        {
-            if (!ready || section == null) return;
-            double now = ObstacleClock.Now;
-            gone.Clear();
-            foreach (var kv in flying) gone.Add(kv.Key);
-            for (int r = 0; r < trips.Count; r++)
+            foreach (var body in TeamBodies.All)
             {
-                var trip = trips[r];
-                if (trip.duration <= 0f) continue;
-                long last = (long)System.Math.Floor((now - anchor) / Period);
-                long firstRound = (long)System.Math.Ceiling((now - anchor - trip.duration) / Period);
-                for (long round = System.Math.Max(0, firstRound); round <= last; round++)
-                {
-                    float tau = (float)(now - TripStart(round));
-                    if (tau < 0f || tau >= trip.duration) continue;
-                    long key = Key(r, round);
-                    gone.Remove(key);
-                    if (!flying.TryGetValue(key, out var bird))
-                    {
-                        bird = spare.Count > 0 ? spare.Pop() : CourseEagleBird.Make(birds, "Course eagle");
-                        bird.NewTrip((int)(round % 97));
-                        var at = StateAt(trip, tau);
-                        bird.MoveLegs(Foot(at, true), Foot(at, false), true);
-                        bird.Show(true);
-                        flying[key] = bird;
-                    }
-                    var st = StateAt(trip, tau);
-                    bool carrying = false;
-                    foreach (var ride in rides) carrying |= ride.trip == r && ride.round == round;
-                    bird.Pose(st.pos, st.yaw, st.pitch, st.roll, st.hover, st.climb, st.turn, st.work, carrying, st.scale, Time.deltaTime);
-                    if (st.phase != null && st.phase.kind == 2 && tau > st.phase.t1 - .9f) bird.Cry();
-                }
-                // Breaking through: once, as the first eagle gets there.
-                for (int i = 0; i < trip.smashes.Count; i++)
-                {
-                    if (trip.smashed[i] || now < anchor + trip.smashes[i].t) continue;
-                    trip.smashed[i] = true;
-                    Smash(trip.smashes[i].smash);
-                }
-            }
-            foreach (long key in gone)
-            {
-                var bird = flying[key];
-                flying.Remove(key);
-                bird.Show(false);
-                spare.Push(bird);
-            }
-        }
-
-        // ------------------------------------------------------------------ the legs and the riders (physics)
-
-        void FixedUpdate()
-        {
-            if (!ready || section == null) return;
-            double now = ObstacleClock.Now;
-            // The legs where the feet are.
-            foreach (var kv in flying)
-            {
-                int r = (int)(kv.Key % 8);
-                long round = kv.Key / 8;
-                if (r >= trips.Count) continue;
-                float tau = (float)(now - TripStart(round));
-                var st = StateAt(trips[r], tau);
-                kv.Value.MoveLegs(Foot(st, true), Foot(st, false), false);
-            }
-            if (!ObstacleClock.Authority) return;
-            float time = Time.time, dt = Time.fixedDeltaTime;
-            // Taking a leg.
-            foreach (var kv in flying)
-            {
-                int r = (int)(kv.Key % 8);
-                long round = kv.Key / 8;
-                if (r >= trips.Count) continue;
-                var trip = trips[r];
-                float tau = (float)(now - TripStart(round));
-                if (tau >= trip.letGoAt - .2f) continue;   // over the exit already: nobody new
-                int riders = 0;
-                foreach (var ride in rides) if (ride.trip == r && ride.round == round) riders++;
-                if (riders >= MaxRiders) continue;
-                foreach (bool left in new[] { true, false })
-                {
-                    var leg = kv.Value.Leg(left);
-                    Vector3 grip = leg.position + Vector3.down * (CourseEagleBird.LegReach * .5f);
-                    foreach (var driver in YardKit.CharactersNear(grip, Reach))
-                    {
-                        if (riders >= MaxRiders) break;
-                        var c = driver as Component;
-                        if (c == null) continue;
-                        var carry = c.GetComponentInParent<ICarriable>();
-                        if (carry == null || IsRiding(carry) || doneAt.TryGetValue(carry, out float at) && time - at < Rest) continue;
-                        bool holds = YardKit.GripOn(driver, leg) != null;
-                        if (!holds)
-                        {
-                            // The grab button held with the hands at the leg (a little forgiving: the hands do not always
-                            // close round a thin moving leg).
-                            var pawn = c.GetComponentInParent<IMiniGamePawn>();
-                            if (pawn == null || !pawn.GrabHeld || pawn.Down) continue;
-                            Vector3 hips = carry.HipsPosition, foot = leg.position;
-                            Vector3 flat = hips - foot; flat.y = 0f;
-                            if (flat.magnitude > .9f || foot.y - hips.y > 1.6f || foot.y - hips.y < -.2f) continue;
-                        }
-                        rides.Add(new Ride { carry = carry, hang = c.GetComponentInParent<IHangPose>(), who = carry, trip = r, round = round, left = left });
-                        riders++;
-                        Carried++;
-                    }
-                }
-            }
-            // Carrying.
-            for (int i = rides.Count - 1; i >= 0; i--)
-            {
-                var ride = rides[i];
-                if (ride.carry == null || ride.carry is Object o && o == null) { rides.RemoveAt(i); continue; }
-                var trip = trips[ride.trip];
-                float tau = (float)(now - TripStart(ride.round));
-                var st = StateAt(trip, tau);
-                if (tau >= trip.letGoAt)
-                {
-                    Vector3 on = new Vector3(st.vel.x, 0f, st.vel.z);
-                    Vector3 fwd = Quaternion.Euler(0f, st.yaw, 0f) * Vector3.forward;
-                    LetGo(ride, fwd * 1.5f + on * .3f, time);
-                    rides.RemoveAt(i);
-                    Delivered++;
-                    continue;
-                }
-                Vector3 foot = Foot(st, ride.left);
-                Vector3 want = foot - Vector3.up * HipsUnder;
-                ride.off = (want - ride.carry.HipsPosition).sqrMagnitude > LetGoOff * LetGoOff ? ride.off + dt : 0f;
-                if (ride.off > LetGoAfter)
-                {
-                    LetGo(ride, st.vel * .3f, time);
-                    rides.RemoveAt(i);
-                    continue;
-                }
-                ride.carry.CarryTo(want, st.vel, CarryGain);
-                ride.hang?.HangFrom(foot - Vector3.up * HandsUnder);
+                if (eagles.Count >= MaxEagles) return;
+                var cols = body.Colliders;
+                if (cols == null || cols.Length == 0 || cols[0] == null) continue;
+                var carry = cols[0].GetComponentInParent<ICarriable>();
+                if (carry == null || Holding(carry) != null) continue;
+                if (doneAt.TryGetValue(carry, out float at) && time - at < Again) continue;
+                int route = RouteFor(body.Team);
+                if (!InSection(carry.HipsPosition, route, out float s)) continue;
+                var driver = cols[0].GetComponentInParent<ICharacterDriver>();
+                byte seat = driver != null && MiniGameBase.SeatOf != null ? MiniGameBase.SeatOf(driver) : MiniGameBase.NoSeat;
+                Spawn(carry, seat, route, s, (byte)(made % 250));
             }
             if (doneAt.Count > 64)
             {
                 var old = new List<object>();
-                foreach (var kv in doneAt) if (time - kv.Value > Rest + 5f) old.Add(kv.Key);
+                foreach (var kv in doneAt) if (time - kv.Value > Again + 5f) old.Add(kv.Key);
                 foreach (var k in old) doneAt.Remove(k);
             }
         }
 
-        bool IsRiding(ICarriable carry)
+        Eagle Spawn(ICarriable carry, byte seat, int route, float sPawn, byte id)
         {
-            foreach (var ride in rides) if (ride.carry == carry) return true;
-            return false;
+            var way = ways[route];
+            var e = new Eagle { id = id, carry = carry, seat = seat, route = route, sPawn = sPawn, seenAt = Time.time, aimAt = 0f };
+            e.lastHips = carry.HipsPosition;
+            float s0 = sPawn - ComeFrom;
+            Vector3 from;
+            if (s0 >= 0f)
+            {
+                from = way.At(s0);
+                Vector3 high = from + Vector3.up * ComeUp;
+                if (planner.ClearLine(high, way.At(s0 + 6f), AloneDepth, AloneDepth)) from = high;
+                e.carrot = s0;
+            }
+            else
+            {
+                // Behind the entry: back along the way's start, as far as there is room.
+                Vector3 start = way.At(0f), back = -way.Dir(0f);
+                back.y = 0f;
+                back = back.sqrMagnitude > 1e-4f ? back.normalized : -(section.EntryWorld.rotation * Vector3.forward);
+                from = start;
+                foreach (float run in new[] { -s0, -s0 * .6f, 6f })
+                {
+                    if (run < 1f) continue;
+                    Vector3 p = start + back * run + Vector3.up * run * .15f;
+                    if (planner.ClearLine(p, start, AloneDepth, AloneDepth)) { from = p; break; }
+                }
+                e.carrot = 0f;
+            }
+            e.pos = e.prev = from;
+            Vector3 toward = way.At(Mathf.Max(0f, s0) + 4f) - from;
+            if (toward.sqrMagnitude < .01f) toward = way.Dir(Mathf.Max(0f, s0));
+            e.vel = toward.normalized * FetchSpeed * .6f;
+            e.bird = spare.Count > 0 ? spare.Pop() : CourseEagleBird.Make(birds, "Course eagle");
+            e.bird.NewTrip(made * 37 + id);
+            e.bird.Show(true);
+            e.bird.Prime(e.vel, toward);
+            e.bird.MoveLegs(e.bird.Talon(e.pos, true), e.bird.Talon(e.pos, false), true);
+            made++;
+            eagles.Add(e);
+            return e;
         }
 
-        void LetGo(Ride ride, Vector3 velocity, float time)
+        // ------------------------------------------------------------------ each physics step
+
+        void FixedUpdate()
         {
-            ride.carry.EndCarry(velocity);
-            doneAt[ride.who] = time;
+            if (!ready || section == null) return;
+            float dt = Time.fixedDeltaTime, time = Time.time;
+            bool authority = ObstacleClock.Authority;
+            if (authority && time >= scanAt)
+            {
+                scanAt = time + ScanEvery;
+                Scan(time);
+            }
+            for (int i = 0; i < eagles.Count; i++)
+            {
+                var e = eagles[i];
+                if (e.done) continue;
+                e.prev = e.pos;
+                e.age += dt;
+                if (e.doing == Doing.Leaving) Away(e, dt);
+                else if (e.Carrying)
+                {
+                    if (authority) Ride(e, dt, time);
+                    else Follow(e, dt);
+                }
+                else Fetch(e, dt, time, authority);
+                if (e.done) continue;
+                if (e.doing != Doing.Leaving) SmashNear(e);
+                e.bird.MoveLegs(e.bird.Talon(e.pos, true), e.bird.Talon(e.pos, false), false);
+            }
+            // A client: an eagle the host has stopped naming has gone there.
+            if (!authority)
+                foreach (var e in eagles)
+                    if (!e.done && e.doing != Doing.Leaving && time - e.seenAt > OutFor) Leave(e);
+            for (int i = eagles.Count - 1; i >= 0; i--)
+            {
+                if (!eagles[i].done) continue;
+                eagles[i].bird.Show(false);
+                spare.Push(eagles[i].bird);
+                eagles.RemoveAt(i);
+            }
+        }
+
+        // To its pawn along the way, then over it.
+        void Fetch(Eagle e, float dt, float time, bool authority)
+        {
+            if (Gone(e.carry)) { Leave(e); return; }
+            var way = ways[e.route];
+            Vector3 hips = e.carry.HipsPosition;
+            if (e.age > dt * 1.5f) e.pawnVel = Vector3.Lerp(e.pawnVel, (hips - e.lastHips) / dt, 1f - Mathf.Exp(-8f * dt));
+            e.lastHips = hips;
+            // Along the way: a point a little ahead of where it is, toward its pawn's place on the way.
+            float sMe = way.Nearest(e.pos, out float offMe, e.carrot - 10f, e.carrot + 10f);
+            if (time >= e.aimAt)
+            {
+                e.aimAt = time + AimEvery;
+                e.sPawn = way.Nearest(hips, out _);
+                // Where to hover over it: looked for once it is near.
+                if (e.arrived || Mathf.Abs(e.sPawn - sMe) + offMe < 18f) Aim(e, hips);
+                else e.aimOk = false;
+            }
+            float goal = e.sPawn, lead = Mathf.Max(4f, e.vel.magnitude * .8f);
+            e.carrot = goal >= sMe ? Mathf.Min(goal, sMe + lead) : Mathf.Max(goal, sMe - lead);
+            float left = Mathf.Abs(goal - sMe) + offMe;
+            bool over = e.aimOk && (left < 14f || e.arrived);
+            Vector3 target;
+            float speed;
+            if (over)
+            {
+                target = e.aimTrack ? new Vector3(hips.x, e.aim.y, hips.z) : e.aim;
+                float d = Vector3.Distance(target, e.pos);
+                speed = Mathf.Min(FetchSpeed, Mathf.Sqrt(2f * FetchAccel * .6f * d), d * 2.5f);
+                if (!e.arrived && d < 1.2f)
+                {
+                    e.arrived = true;
+                    if (e.arrivedAt < 0f) e.arrivedAt = e.age;
+                    e.bird.Cry();
+                }
+            }
+            else
+            {
+                e.arrived = false;
+                target = way.At(e.carrot);
+                float d = Vector3.Distance(target, e.pos);
+                speed = Mathf.Min(FetchSpeed, Mathf.Sqrt(2f * FetchAccel * .6f * left), d * 2.5f);
+            }
+            Vector3 to = target - e.pos;
+            float dist = to.magnitude;
+            Vector3 want = dist > 1e-3f ? to / dist * speed : Vector3.zero;
+            // Keeping over a pawn that walks: its pace added as the eagle comes near.
+            if (over) want += new Vector3(e.pawnVel.x, 0f, e.pawnVel.z) * Mathf.Clamp01(1f - dist / 5f);
+            want += Spread(e);
+            e.vel = Vector3.MoveTowards(e.vel, want, FetchAccel * dt);
+            e.pos += e.vel * dt;
+            if (authority && e.age > FadeIn * .5f) TakeLegs(e);
+        }
+
+        // Where to hover for its pawn: over the floor under it (room for the eagle over a standing pawn), else a place
+        // near it; the way down to it clear for the eagle alone.
+        void Aim(Eagle e, Vector3 hips)
+        {
+            Vector3 floor = planner.FloorUnder(hips + Vector3.up * .2f);
+            if (hips.y - floor.y > 3f) floor = hips - Vector3.up * .5f;   // in the air (a jump, a fall): as if standing
+            Vector3 over = floor + Vector3.up * CourseEaglePlanner.HoverUp;
+            e.aimTrack = true;
+            bool ok = planner.FreeOver(over, CourseEaglePlanner.HoverUp);
+            if (!ok)
+            {
+                e.aimTrack = false;
+                ok = planner.HoverOver(hips, ways[e.route].Dir(e.sPawn), 3f, out over);
+            }
+            if (ok && (over - e.pos).sqrMagnitude > 4f) ok = planner.ClearLine(e.pos, over, AloneDepth, AloneDepth);
+            e.aimOk = ok;
+            if (ok) e.aim = over;
+        }
+
+        // Two eagles do not fly into each other (two pawns side by side): pushed apart, flat.
+        Vector3 Spread(Eagle e)
+        {
+            Vector3 push = Vector3.zero;
+            foreach (var o in eagles)
+            {
+                if (o == e || o.done || o.doing == Doing.Leaving) continue;
+                Vector3 d = e.pos - o.pos;
+                d.y = 0f;
+                float m = d.magnitude;
+                if (m >= Apart) continue;
+                Vector3 away = m > 1e-3f ? d / m : (e.id < o.id ? Vector3.right : Vector3.left);
+                push += away * (Apart - m) * 1.5f;
+            }
+            return push;
+        }
+
+        // (The PC that decides.) A pawn takes a leg: its hand closed on it, or the grab button held with the hands at it
+        // (a little forgiving: the hands do not always close round a thin moving leg).
+        void TakeLegs(Eagle e)
+        {
+            foreach (bool left in Legs)
+            {
+                if (e.riders.Count >= MaxRiders) return;
+                bool taken = false;
+                foreach (var r in e.riders) taken |= r.left == left;
+                if (taken) continue;
+                var leg = e.bird.Leg(left);
+                Vector3 grip = leg.position + Vector3.down * (CourseEagleBird.LegReach * .5f);
+                var near = YardKit.CharactersNear(grip, Reach);
+                for (int k = 0; k < near.Count; k++)
+                {
+                    var driver = near[k];
+                    var c = driver as Component;
+                    if (c == null) continue;
+                    var carry = c.GetComponentInParent<ICarriable>();
+                    if (carry == null || Riding(carry) != null) continue;
+                    if (YardKit.GripOn(driver, leg) == null)
+                    {
+                        var pawn = c.GetComponentInParent<IMiniGamePawn>();
+                        if (pawn == null || !pawn.GrabHeld || pawn.Down) continue;
+                        Vector3 hips = carry.HipsPosition, foot = leg.position;
+                        Vector3 flat = hips - foot;
+                        flat.y = 0f;
+                        if (flat.magnitude > .9f || foot.y - hips.y > 1.9f || foot.y - hips.y < -.2f) continue;
+                    }
+                    Board(e, carry, c.GetComponentInParent<IHangPose>(), driver, left);
+                    break;
+                }
+            }
+        }
+
+        void Board(Eagle e, ICarriable carry, IHangPose hang, ICharacterDriver driver, bool left)
+        {
+            byte seat = driver != null && MiniGameBase.SeatOf != null ? MiniGameBase.SeatOf(driver) : MiniGameBase.NoSeat;
+            // Another's eagle taken: its own goes.
+            foreach (var o in eagles)
+                if (o != e && !o.done && o.doing == Doing.Fetching && ReferenceEquals(o.carry, carry)) Leave(o);
+            e.riders.Add(new Rider { carry = carry, hang = hang, seat = seat, left = left });
+            lastEagle[carry] = e;
+            Carried++;
+            if (!e.Carrying)
+            {
+                e.doing = left ? Doing.CarryingLeft : Doing.CarryingRight;
+                Depart(e);
+            }
+        }
+
+        // The carry's line: up from where it took the pawn until there is room for the pawn hanging, onto the way a little
+        // ahead (straight where nothing is between, else a searched leg), then the way to its end - one smooth line,
+        // flown without a stop.
+        void Depart(Eagle e)
+        {
+            var way = ways[e.route];
+            Vector3 pickup = e.pos, lift = pickup + Vector3.up * 1.5f;
+            for (float h = .5f; h <= 5f; h += .5f)
+            {
+                Vector3 q = pickup + Vector3.up * h;
+                if (planner.Free(q)) { lift = q; break; }
+            }
+            float sNear = way.Nearest(lift, out _);
+            var knots = new List<Vector3> { pickup };
+            if ((lift - pickup).sqrMagnitude > .09f) knots.Add(lift);
+            float join = -1f, end = way.Length;
+            for (float sj = Mathf.Min(end, sNear + 4f); sj <= Mathf.Min(end, sNear + 40f) + .01f; sj += 2f)
+                if (planner.ClearLine(lift, way.At(sj))) { join = sj; break; }
+            if (join < 0f)
+            {
+                float to = Mathf.Min(end, sNear + 10f);
+                var leg = planner.LegNow(lift, way.At(to), 8000);
+                if (leg != null)
+                {
+                    for (int k = 1; k < leg.Count - 1; k++) knots.Add(leg[k]);
+                    join = to;
+                }
+                else
+                {
+                    join = Mathf.Min(end, sNear + 6f);
+                    Debug.Log($"[PawnRush] 독수리: {section.DisplayName}에서 폰을 잡은 곳({pickup}) 앞 길로 가는 빈 곳을 찾지 못해 곧장 길로 붙습니다.");
+                }
+            }
+            for (float s = join; s < end; s += 2f) knots.Add(way.At(s));
+            knots.Add(way.At(end));
+            var path = CourseEaglePath.Smooth(knots);
+            e.run = CourseEagleRun.Plan(path, Mathf.Min(e.vel.magnitude, 2f), DropSpeed, Speed, Accel, Lateral);
+            e.runT = 0f;
+            e.rate = 1f;
+        }
+
+        // (The PC that decides.) Along the carry's line; the riders steered under its feet.
+        void Ride(Eagle e, float dt, float time)
+        {
+            var run = e.run;
+            e.runT += dt * e.rate;
+            float s = run.SAt(e.runT, out float v);
+            e.pos = run.Path.At(s);
+            e.vel = run.Path.Dir(s) * (v * e.rate);
+            if (e.runT < BoardLate && e.riders.Count < MaxRiders) TakeLegs(e);
+            float worst = 0f;
+            for (int i = e.riders.Count - 1; i >= 0; i--)
+            {
+                var r = e.riders[i];
+                if (Gone(r.carry)) { e.riders.RemoveAt(i); continue; }
+                Vector3 foot = e.bird.Talon(e.pos, r.left);
+                Vector3 want = foot - Vector3.up * HipsUnder;
+                float off = Vector3.Distance(want, r.carry.HipsPosition);
+                r.off = off > LetGoOff ? r.off + dt : 0f;
+                if (r.off > LetGoAfter)
+                {
+                    r.carry.EndCarry(e.vel * .3f);
+                    e.riders.RemoveAt(i);
+                    Lost++;
+                    Debug.Log($"[PawnRush] 독수리: {section.DisplayName}에서 매달린 폰이 {off:0.0} m 떨어져 놓쳤습니다 ({r.carry.HipsPosition}). 다시 데리러 갑니다.");
+                    continue;
+                }
+                worst = Mathf.Max(worst, off);
+                r.carry.CarryTo(want, e.vel, CarryGain);
+                r.hang?.HangFrom(foot - Vector3.up * HandsUnder);
+            }
+            if (e.riders.Count == 0)
+            {
+                // Lost them all: back to fetching its own pawn, unless that one has another eagle now.
+                if (Gone(e.carry) || Holding(e.carry) != null) { Leave(e); return; }
+                e.doing = Doing.Fetching;
+                e.arrived = false;
+                e.aimAt = 0f;
+                e.carrot = ways[e.route].Nearest(e.pos, out _);
+                e.run = null;
+                return;
+            }
+            // Held back (caught on something): it slows for the rider, and speeds up again once it is under it.
+            float rateWant = worst <= Lag ? 1f : Mathf.Clamp(1f - (worst - Lag) / LagFull, .15f, 1f);
+            e.rate = Mathf.MoveTowards(e.rate, rateWant, (rateWant < e.rate ? 2.5f : .8f) * dt);
+            if (e.runT < run.Total) return;
+            // Over the exit: let go, a little forward.
+            Vector3 fwd = new Vector3(e.vel.x, 0f, e.vel.z);
+            fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : section.ExitWorld.rotation * Vector3.forward;
+            foreach (var r in e.riders)
+            {
+                r.carry.EndCarry(fwd * 1.5f + new Vector3(e.vel.x, 0f, e.vel.z) * .3f);
+                doneAt[r.carry] = time;
+                Delivered++;
+            }
+            e.riders.Clear();
+            Leave(e);
+        }
+
+        // (A client.) Carrying: drawn where the pawn it carries hangs from it (the host moves the pawn).
+        void Follow(Eagle e, float dt)
+        {
+            if (Gone(e.carry)) return;
+            Vector3 foot = e.carry.HipsPosition + Vector3.up * HipsUnder;
+            Vector3 mid = e.bird.MiddleFor(foot, e.doing == Doing.CarryingLeft);
+            e.pos = Vector3.Lerp(e.pos, mid, 1f - Mathf.Exp(-12f * dt));
+            e.vel = Vector3.Lerp(e.vel, (e.pos - e.prev) / dt, 1f - Mathf.Exp(-6f * dt));
+        }
+
+        void Leave(Eagle e)
+        {
+            if (e.doing == Doing.Leaving) return;
+            foreach (var r in e.riders) if (!Gone(r.carry)) r.carry.EndCarry(e.vel * .3f);
+            e.riders.Clear();
+            e.doing = Doing.Leaving;
+            e.leaveT = 0f;
+            Vector3 f = new Vector3(e.vel.x, 0f, e.vel.z);
+            if (f.sqrMagnitude < 1f) f = e.bird.Body * Vector3.forward;
+            f.y = 0f;
+            e.leaveDir = f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.forward;
+        }
+
+        // On, climbing, fading.
+        void Away(Eagle e, float dt)
+        {
+            e.leaveT += dt;
+            Vector3 want = e.leaveDir * Speed + Vector3.up * 2.2f;
+            e.vel = Vector3.MoveTowards(e.vel, want, Accel * 1.5f * dt);
+            e.pos += e.vel * dt;
+            if (e.leaveT >= LeaveTime) e.done = true;
         }
 
         void OnDisable()
         {
-            foreach (var ride in rides)
-                if (ride.carry != null && !(ride.carry is Object o && o == null)) ride.carry.EndCarry(Vector3.zero);
-            rides.Clear();
+            foreach (var e in eagles)
+            {
+                foreach (var r in e.riders) if (!Gone(r.carry)) r.carry.EndCarry(Vector3.zero);
+                e.riders.Clear();
+            }
+        }
+
+        // ------------------------------------------------------------------ drawn
+
+        void LateUpdate()
+        {
+            if (!ready) return;
+            // Between the last two physics steps, as the pawns' bodies are drawn (and the legs, which are bodies).
+            float alpha = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
+            float dt = Time.deltaTime;
+            foreach (var e in eagles)
+            {
+                if (e.done) continue;
+                Vector3 at = Vector3.LerpUnclamped(e.prev, e.pos, alpha);
+                float scale = Mathf.Clamp01(e.age / FadeIn);
+                if (e.doing == Doing.Leaving) scale *= 1f - Mathf.Clamp01((e.leaveT - (LeaveTime - FadeOut)) / FadeOut);
+                Vector3 face = e.vel;
+                if (e.doing == Doing.Fetching && (e.arrived || e.vel.sqrMagnitude < 4f))
+                {
+                    var way = ways[e.route];
+                    face = way.Dir(Mathf.Min(e.sPawn + 2f, way.Length));
+                }
+                e.bird.Fly(at, e.vel, face, e.Carrying, scale, dt);
+            }
         }
 
         // ------------------------------------------------------------------ breaking through
 
+        void SmashNear(Eagle e)
+        {
+            foreach (var route in routes)
+                foreach (var smash in route.Smashes)
+                    if (!broken.Contains(smash) && (smash.at - e.pos).sqrMagnitude < SmashReach * SmashReach)
+                    {
+                        broken.Add(smash);
+                        Smash(smash);
+                    }
+        }
+
         void Smash(CourseEagleRoute.Smash smash)
         {
             Material look = null;
+            int hidden = 0;
             foreach (var r in smash.renderers)
             {
                 if (r == null) continue;
                 if (look == null) look = r.sharedMaterial;
+                if (r.enabled) hidden++;
                 r.enabled = false;
             }
             foreach (var c in smash.colliders)
             {
                 if (c == null) continue;
                 if (look == null && c.TryGetComponent(out Renderer own)) look = own.sharedMaterial;
+                if (c.enabled) hidden++;
                 c.enabled = false;
                 if (c.TryGetComponent(out Renderer r)) r.enabled = false;
             }
+            if (hidden == 0) return;   // the other team's way broke it already
             Smashed++;
             CourseEagleShards.Burst(transform, smash.at, look, SeededSchedule.Hash(section.Seed, Smashed));
             if (crash != null)
@@ -528,36 +681,118 @@ namespace ChessFight.PawnRush
             Debug.Log($"[PawnRush] 독수리가 부수고 지나감 - {section.DisplayName}: 막는 것 {smash.colliders.Count} · 그림 {smash.renderers.Count}");
         }
 
-        // ------------------------------------------------------------------ for the check
+        // ------------------------------------------------------------------ online (CourseEagles, PawnRushNetState)
 
-        /// <summary>The check's rider: put on a leg of a trip at once, as if it had taken it (on the PC that carries).</summary>
-        public void Board(ICarriable carry, int route, long round, bool left)
+        /// <summary>(The host.) This section's eagles into the state: number, the seat it is for (carrying: its first
+        /// rider's), what it does.</summary>
+        public void Write(int slot, PawnRushNetState state)
         {
-            if (carry == null || route >= trips.Count || IsRiding(carry)) return;
-            rides.Add(new Ride { carry = carry, hang = (carry as Component)?.GetComponentInParent<IHangPose>(), who = carry, trip = route, round = round, left = left });
-            Carried++;
+            foreach (var e in eagles)
+            {
+                if (e.done || state.EagleCount >= PawnRushNetState.MaxEagles) continue;
+                byte seat = e.Carrying && e.riders.Count > 0 ? e.riders[0].seat : e.seat;
+                if (seat == MiniGameBase.NoSeat) continue;
+                int k = state.EagleCount++;
+                state.EagleSlot[k] = (byte)slot;
+                state.EagleId[k] = e.id;
+                state.EagleSeat[k] = seat;
+                state.EagleDoing[k] = (byte)e.doing;
+            }
         }
 
-        public bool IsCarrying(ICarriable carry) => IsRiding(carry);
+        /// <summary>(Another PC.) The host's word on this section's eagles: new ones come, the named ones fetch, carry or
+        /// leave as it says, the rest go.</summary>
+        public void Heard(int slot, PawnRushNetState state)
+        {
+            if (!ready || ObstacleClock.Authority) return;
+            float time = Time.time;
+            for (int k = 0; k < state.EagleCount && k < PawnRushNetState.MaxEagles; k++)
+            {
+                if (state.EagleSlot[k] != slot) continue;
+                byte id = state.EagleId[k], seat = state.EagleSeat[k];
+                var doing = (Doing)state.EagleDoing[k];
+                if (doing == Doing.None || state.EagleDoing[k] > (byte)Doing.Leaving) continue;
+                var e = ById(id);
+                if (e == null)
+                {
+                    if (doing == Doing.Leaving) continue;
+                    var carry = CarryOf(seat);
+                    if (carry == null) continue;
+                    int route = RouteFor(TeamOf(carry));
+                    Vector3 hips = carry.HipsPosition;
+                    if (!InSection(hips, route, out float s)) s = ways[route].Nearest(hips, out _);
+                    e = Spawn(carry, seat, route, s, id);
+                    if (doing != Doing.Fetching)
+                    {
+                        e.pos = e.prev = e.bird.MiddleFor(hips + Vector3.up * HipsUnder, doing == Doing.CarryingLeft);
+                        e.bird.MoveLegs(e.bird.Talon(e.pos, true), e.bird.Talon(e.pos, false), true);
+                    }
+                }
+                e.seenAt = time;
+                if (doing == Doing.Leaving) { Leave(e); continue; }
+                if (e.doing == Doing.Leaving) continue;
+                if (seat != e.seat)
+                {
+                    e.seat = seat;
+                    e.carry = CarryOf(seat) ?? e.carry;
+                }
+                if (doing == Doing.Fetching && e.Carrying)
+                {
+                    e.arrived = false;
+                    e.aimAt = 0f;
+                    e.carrot = ways[e.route].Nearest(e.pos, out _);
+                }
+                if (doing != Doing.Fetching) lastEagle[e.carry] = e;
+                e.doing = doing;
+            }
+        }
 
-        /// <summary>When trip `round` of a way starts (the shared clock), and when it hovers over its entry.</summary>
-        public double TripStartsAt(long round) => TripStart(round);
+        // ------------------------------------------------------------------ for the check (CourseEagleCheck)
 
-        public float FirstHoverAt(int route) => route < trips.Count && trips[route].phases.Count > 1 ? trips[route].phases[1].t0 : 0f;
+        Eagle Last(object carry) => Riding(carry) ?? Fetcher(carry) ?? (lastEagle.TryGetValue(carry, out var e) ? e : null);
 
-        /// <summary>The eagle's middle and heading on trip 0 of a way, `tau` seconds in.</summary>
-        public Vector3 EagleAt(int route, float tau, out float yaw)
+        /// <summary>An eagle is fetching or carrying this pawn.</summary>
+        public bool HasEagle(ICarriable carry) => carry != null && Holding(carry) != null;
+
+        /// <summary>Its eagle is over it, legs hanging to be taken; how long after it appeared it got there (s, -1 not yet).</summary>
+        public bool Arrived(ICarriable carry) => carry != null && Fetcher(carry) is Eagle e && e.arrived;
+        public float FetchedIn(ICarriable carry) => carry != null && Fetcher(carry) is Eagle e ? e.arrivedAt : -1f;
+
+        public bool IsCarrying(ICarriable carry) => carry != null && Riding(carry) != null;
+
+        /// <summary>The check's rider takes its eagle's leg at once, wherever the eagle is (on the PC that decides).</summary>
+        public bool Board(ICarriable carry, bool left)
+        {
+            var e = carry != null ? Fetcher(carry) : null;
+            if (e == null || !ObstacleClock.Authority) return false;
+            var c = carry as Component;
+            Board(e, carry, c != null ? c.GetComponentInParent<IHangPose>() : null, c != null ? c.GetComponentInParent<ICharacterDriver>() : null, left);
+            return true;
+        }
+
+        /// <summary>Its eagle's middle (fetching, carrying it, or the last that carried it), heading and speed.</summary>
+        public Vector3 EagleAt(ICarriable carry, out float yaw, out float speed)
         {
             yaw = 0f;
-            if (route >= trips.Count) return Vector3.zero;
-            var st = StateAt(trips[route], tau);
-            yaw = st.yaw;
-            return st.pos;
+            speed = 0f;
+            var e = carry != null ? Last(carry) : null;
+            if (e == null) return Vector3.zero;
+            Vector3 f = e.bird.Body * Vector3.forward;
+            yaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
+            speed = e.vel.magnitude;
+            return e.pos;
         }
 
-        public float TripSeconds(int route) => route < trips.Count ? trips[route].duration : 0f;
+        /// <summary>The carry so far and in all (s on its own clock, which runs slow while a rider is held back), and how
+        /// fast the clock runs now (1 not held back).</summary>
+        public float RideTime(ICarriable carry) => carry != null && Last(carry) is Eagle e && e.run != null ? e.runT : 0f;
+        public float RideSeconds(ICarriable carry) => carry != null && Last(carry) is Eagle e && e.run != null ? e.run.Total : 0f;
+        public float RideRate(ICarriable carry) => carry != null && Riding(carry) is Eagle e ? e.rate : 1f;
 
-        public IReadOnlyList<Vector3> TripPoints(int route) => route < trips.Count ? trips[route].points : null;
+        public IReadOnlyList<Vector3> WayPoints(int route) => route < ways.Count ? ways[route].P : null;
+        public IReadOnlyList<Vector3> RidePoints(ICarriable carry) => carry != null && Last(carry) is Eagle e && e.run != null ? e.run.Path.P : null;
+        /// <summary>The whole way flown from its start without a stop (s).</summary>
+        public float WaySeconds(int route) => route < wayRuns.Count ? wayRuns[route].Total : 0f;
     }
 
     // Splinters thrown off what the eagle breaks: small boards in its material, flung out ahead and falling, gone in two
