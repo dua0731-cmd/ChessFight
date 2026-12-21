@@ -2,7 +2,7 @@
 
 2026-12-20 · R1127 (④ · ⑤ 12-21) · 코드 `Assets/Scripts/Game/OrbitCamera.cs` · `CameraThin.cs` · `CameraSight.cs` · `CameraCutaway.cs` · `CameraVisuals.cs` · `CameraSolids.cs` · `CameraSeeThrough.cs`, 셰이더 `Assets/Resources/Gfx/CameraCutaway.shader`, `Assets/Scripts/PawnRush/CameraShells.cs` · `SectionCameraVisuals.cs`, 래그돌 쪽 연결 `Assets/Scripts/RagdollLab/LabCamera.cs`(`ShareSprint`).
 
-> **사람이 본 것은 ④까지다(12-21, 국왕 집무실 회색 상자, 스크린샷 일곱 장 — "되는 곳이 있고 안되는 곳이 있어").** ①~④는 12-21 main에 합쳐졌고, ⑤(이 문서의 4-4절, 컷오프 기준)는 브랜치 `claude/project-thread-qtqs0s`에 있다. 아래 숫자는 코드에서 읽은 값과 손계산 · 계산 시험(`Tools/PawnRush/camera_thin_check.py`)이고, 느낌은 사용자가 Unity에서 봐야 안다. 볼 것은 [VALIDATION R1127](../Network/VALIDATION.md).
+> **사람이 본 것은 ④까지다(12-21, 국왕 집무실 회색 상자, 스크린샷 일곱 장 — "되는 곳이 있고 안되는 곳이 있어").** ①~⑤ 모두 12-21 main에 들어갔다(⑤는 이 문서의 4-4절, 컷오프 기준 — 사용자는 아직 안 봄). 아래 숫자는 코드에서 읽은 값과 손계산 · 계산 시험(`Tools/PawnRush/camera_thin_check.py`)이고, 느낌은 사용자가 Unity에서 봐야 안다. 볼 것은 [VALIDATION R1127](../Network/VALIDATION.md).
 > 소드 파이트의 카메라(`LabCamera`)는 따로이고 이 문서의 규칙을 쓰지 않는다(바꾸지 않았다).
 
 ## 1. 요청과 목표

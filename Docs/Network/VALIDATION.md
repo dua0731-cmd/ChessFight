@@ -102,9 +102,9 @@ AI 검사: Unity 없는 곳에서 고침. 런타임 `ChessFight.PawnRush` Roslyn
 | 6 | 메뉴 ChessFight → Pawn Rush → Validate → Royal Wardrobe (Edit) · (Play)가 전처럼 통과 | Unity 편집기 | 미확인 |
 | 7 | 달려 본 느낌: 길을 헤매는 곳이 줄었는지, 아직 헤매는 곳이 어디인지 | 메인 기획자 플레이 | 미확인 |
 
-## R1127 · 폰 러쉬 카메라 벽 줌 · 벽타기 높이 다듬기 · 컷오프 기준 (2026-12-20 ~ 21, ①~④는 12-21 R1130에서 main에 합침, ⑤는 브랜치 `claude/project-thread-qtqs0s`, 프로토콜 · 패킷 그대로, 사용자가 ④만 봄)
+## R1127 · 폰 러쉬 카메라 벽 줌 · 벽타기 높이 다듬기 · 컷오프 기준 (2026-12-20 ~ 21, ①~⑤ 12-21 main(R1130 요청대로), 프로토콜 · 패킷 그대로, 사용자가 ④까지 봄)
 
-AI 검사: 리눅스 컴파일에서 바뀌기 전과 오류 목록이 같음. Unity에서 돌려 보지 않음. 먼저 최신 main(R1118 포함)에서 같은 자리를 보고, 그래도 이상할 때 이 브랜치를 본다. ②(6 ~ 13행, 사용자가 해 본 뒤 더한 것 — 기획 [CAMERA_FOLLOW](../Player/CAMERA_FOLLOW.md)) · ③(14 ~ 17행, ②를 해 본 뒤 영상으로) · ④(18 ~ 24행, 12-21 "카메라 컷오프가 필요할 것 같아" — 동그란 창, 기획 [CAMERA_FOLLOW 4-3절](../Player/CAMERA_FOLLOW.md)): 리눅스 컴파일 오류 목록 같음, 계산 시험 `python3 Tools/PawnRush/camera_thin_check.py` 72가지 설계대로(Unity 아님). ④의 URP 코드는 스텁으로만 컴파일, 셰이더는 클라우드에서 컴파일 못 함 — Unity 콘솔에 `[CameraCutaway]` 경고나 셰이더 오류가 나오는지 먼저 본다. ⑤(25 ~ 35행, 12-21 ④를 해 본 뒤 국왕 집무실 스크린샷 일곱 장 — "컷오프가 되는 기준을 명확히 해야 해", 기획 [CAMERA_FOLLOW 4-4절](../Player/CAMERA_FOLLOW.md)): 리눅스 컴파일 오류 목록이 main과 같음, URP 쪽 스텁 컴파일 통과, 계산 시험 100가지 설계대로(Unity 아님), 바꾼 셰이더는 클라우드에서 컴파일 못 함.
+AI 검사: 리눅스 컴파일에서 바뀌기 전과 오류 목록이 같음. Unity에서 돌려 보지 않음. ①~⑤ 모두 main에 있다(12-21) — 최신 main을 받아서 본다. ②(6 ~ 13행, 사용자가 해 본 뒤 더한 것 — 기획 [CAMERA_FOLLOW](../Player/CAMERA_FOLLOW.md)) · ③(14 ~ 17행, ②를 해 본 뒤 영상으로) · ④(18 ~ 24행, 12-21 "카메라 컷오프가 필요할 것 같아" — 동그란 창, 기획 [CAMERA_FOLLOW 4-3절](../Player/CAMERA_FOLLOW.md)): 리눅스 컴파일 오류 목록 같음, 계산 시험 `python3 Tools/PawnRush/camera_thin_check.py` 72가지 설계대로(Unity 아님). ④의 URP 코드는 스텁으로만 컴파일, 셰이더는 클라우드에서 컴파일 못 함 — Unity 콘솔에 `[CameraCutaway]` 경고나 셰이더 오류가 나오는지 먼저 본다. ⑤(25 ~ 35행, 12-21 ④를 해 본 뒤 국왕 집무실 스크린샷 일곱 장 — "컷오프가 되는 기준을 명확히 해야 해", 기획 [CAMERA_FOLLOW 4-4절](../Player/CAMERA_FOLLOW.md)): 리눅스 컴파일 오류 목록이 main과 같음, URP 쪽 스텁 컴파일 통과, 계산 시험 100가지 설계대로(Unity 아님), 바꾼 셰이더는 클라우드에서 컴파일 못 함.
 
 | # | 볼 것 | 어디서 | 결과 |
 |---|---|---|---|
