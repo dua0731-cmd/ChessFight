@@ -107,28 +107,15 @@ namespace ChessFight.PawnRush
             frame.SetParent(content.transform, false);
             var b = new CourseBuilder(Look.Kit, frame);
 
-            Yard(b);
-            Counter(b);
-            Reception(b);
-            Fan(b);
-            Scriptorium(b);
-            Partition(b);
-            Council(b);
-            Well(b);
-            KingsRoom(b);
-            Roof(b);   // the ceiling at 26 m, the front wall, the ranges, the pavilions and the crown tower (Roof.cs)
-            Lines(b);
-            Hatches(b);
-            Boards(b);
-            Ink(b);
-            Reels(b);
-            Baskets(b);
-            TheWay(b);
-            Course(b);
-            KingsCabinetLighting.Build(frame, root);   // the chandeliers and the place's light (R1126: the closed building was dark)
+            // R1126 (12-21, the user: "회색 상자로 인게임에 구현해줘"): the round registry hall and the document tower
+            // (KingsCabinetBuilder.Hall.cs) in place of structure B. B's and R1111's parts (Yard, Counter, Reception, Fan,
+            // Scriptorium, Partition, Council, Well, KingsRoom, Roof, Lines, Hatches, Boards, Ink, Reels, Baskets, TheWay,
+            // Course) are no longer built; they stay because the bots and the editor's checks read their constants.
+            Hall(b);
+            KingsCabinetLighting.Build(frame, root);   // the chandeliers and the place's light (R1126: a closed building is dark)
 
             cabinet.GetComponent<PawnRushSection>().Describe(KingsCabinetSection.Id, KingsCabinetSection.DisplayName,
-                PawnRushSection.SlotKind.Obstacle, KingsCabinetSection.Entry, KingsCabinetSection.Exit, 0f, Beats());
+                PawnRushSection.SlotKind.Obstacle, KingsCabinetSection.Entry, KingsCabinetSection.Exit, 0f, HallBeats());
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 

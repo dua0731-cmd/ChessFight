@@ -1,6 +1,8 @@
 # 국왕 집무실 개편 기획안 — 구조 세 안과 새 기계 장치 후보
 
-2026-12-20 · R1126(구조 B를 달려 본 뒤) · 장소 3-5 국왕 집무실(레벨 디자인 번호 R1111) · **사용자 선택 대기 — 아무것도 짓지 않았다.**
+2026-12-20 · R1126(구조 B를 달려 본 뒤) · 장소 3-5 국왕 집무실(레벨 디자인 번호 R1111)
+
+> **12-21 안 A로 회색 상자를 지었다** — 메인 기획자: "회색 상자로 인게임에 구현해줘." 구조는 권한 안 A, 장치는 아래 여덟 그대로(작업 브랜치, Unity 확인 전). 지은 것은 [설계서 맨 위 절 '안 A로 다시 지음'](PAWN_RUSH_KINGS_CABINET_DESIGN_v0.1.md). 아래 물음 2(장치) · 3(플레이타임)은 아직 답이 없다.
 
 메인 기획자(12-20 22:53, 작업 브랜치의 구조 B 회색 상자를 Unity에서 달려 보고): "집무실 코스는 개편이 많이 필요할 것 같아. 근본적으로 맵이 엄청 큰데, 크기에 비해 쓸데없는 공간이 너무 많고, 실질적으로 플레이어가 달리는 코스도 너무 단순하며 아무런 장애물 없이 달리기만 하는 길이가 너무 길어. 맵 사이즈를 줄이고, 장애물간의 간격도 줄여줘. 그리고 지금 재분류 통 장애물만 계속 나오고 다른 장애물들도 색다를게 없어. 싹 갈아엎어도 상관없으니 위에 내용을 토대로 기획안을 만들어서 보여줘."
 
@@ -116,4 +118,5 @@
 - 구조안의 숫자: `ArtSource/PawnRush/KingsCabinet/kings_cabinet_redesign_options.py` → `…_options.json` → `structure_sheet.py` → `Mockups/R1126_KingsCabinet_Redesign_Options.svg`.
 - 길의 띠 그림: `…/kings_cabinet_redesign_density.py`(지금 것은 빌더의 숫자, 안 A는 스케치의 길).
 - 장치 스케치: `…/kings_cabinet_redesign_devices.py <폴더> [svg]`.
+- 안 A의 회색 상자(12-21): `Assets/Scripts/PawnRush/KingsCabinetHall.cs`(숫자) · `KingsCabinetHallMovers.cs` · `KingsCabinetBuilder.Hall.cs`, 평면 · 손검사 `…/kings_cabinet_hall_plan.py` → `Mockups/R1126_KingsCabinet_Hall_A.svg`.
 - 안 A의 3D 스케치(12-20, 사용자 요청 "이 기획안대로 만들었을 때의 결과물을 시각자료로 먼저 만들어서 보여줘"): `…/redesign_A_3d/`(three.js 장면 `kcA.html`, 길 `kcA_route.json`, 장면 목록 `kcA_job.json`, 그리는 스크립트 `kcA_run.js`, 설명 판 `kcA_sheet.py`). 전경 · 지금 크기와의 비교 · 장면 열 장. 그림(JPG)은 저장소에 넣지 않았다. 게임 화면이 아니고 모양과 크기만 맞춘 스케치다. 스케치를 지으며 정한 것: 이동식 서가 높이 3 m(입구에서 탑과 순번판이 보이게), 문서 탑은 속이 보이는 쇠기둥 틀, 탑 허리 바닥은 고리 모양, 탑 꼭대기의 공기 펌프는 길 밖으로.

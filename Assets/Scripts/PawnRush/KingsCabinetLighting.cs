@@ -19,6 +19,9 @@ namespace ChessFight.PawnRush
     //           - kept for the flat look with the upgrade off, as the kitchen does. Faded by the camera's distance from
     //           the building's box over BlendMetres, so the open yard keeps its sun.
     // Pictures and light only: nothing a pawn meets changes.
+    // R1126 (12-21): moved to the round registry hall (option A, KingsCabinetHall): the place's box is the hall, the lamps hang
+    // over its way (shelves, abacus, number board, each ladder step, the gallery, round the tower, its top, the King's room)
+    // and the wash lights the number board instead of the ink wall.
     public sealed class KingsCabinetLighting : MonoBehaviour
     {
         public const string SectionKey = "3-5_KingsCabinet";
@@ -35,8 +38,10 @@ namespace ChessFight.PawnRush
         [Range(0f, 1f)] public float flatSunScale = 1f;   // with the upgrade off the pieces' flat look is lit by the sun alone
 
         const float BlendMetres = 10f;
-        // The building in the cabinet's frame: inside the counter wall to the north wall, up into the crown tower.
-        static readonly Bounds Area = new Bounds(new Vector3(0f, 22f, 71.2f), new Vector3(81f, 50f, 81.6f));
+        // The building in the cabinet's frame (R1126, 12-21: the round registry hall, KingsCabinetHall): the hall and its
+        // vestibule, floor to ceiling.
+        static readonly Bounds Area = new Bounds(new Vector3(KingsCabinetHall.CX, KingsCabinetHall.Top * .5f, KingsCabinetHall.CZ - 1.5f),
+                                                 new Vector3(2f * (KingsCabinetHall.R + 1f), KingsCabinetHall.Top + 2f, 2f * (KingsCabinetHall.R + 1f) + 3f));
 
         Transform frame;
         ZoneLight zone;
@@ -101,55 +106,45 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the chandeliers (built with the grey box)
 
-        // One chandelier: where its light hangs (the cabinet's frame) and the floor under it.
+        // One chandelier: where its light hangs (the cabinet's frame), the floor under it and what its chain hangs from.
         struct Lamp
         {
             public Vector3 at;
-            public float floor;
-            public Lamp(float x, float floor, float z, float over = 8.5f) { at = new Vector3(x, floor + over, z); this.floor = floor; }
+            public float floor, ceiling;
+            public Lamp(float x, float floor, float z, float over = 8.5f, float ceiling = KingsCabinetHall.Top)
+            {
+                at = new Vector3(x, floor + over, z);
+                this.floor = floor;
+                this.ceiling = ceiling;
+            }
+            public Lamp(Vector2 p, float floor, float over = 8.5f, float ceiling = KingsCabinetHall.Top) : this(p.x, floor, p.y, over, ceiling) { }
         }
 
         public const float LampIntensity = 30f, LampRange = 20f, LampAngle = 150f, LampInner = 100f;
         public static readonly Color LampColor = new Color(1f, .95f, .88f);
 
+        // R1126 (12-21): over the round registry hall's way - the shelves, the belt's landing and the abacus, the board's top,
+        // the ladder stages, the east gallery, round the tower (outside its columns: the waist and the top are lit from
+        // the sides), the top and the King's room.
         static List<Lamp> Lamps()
         {
+            const float Ceiling = KingsCabinetHall.Top;
             var list = new List<Lamp>
             {
-                // the reception (0)
-                new Lamp(-18f, 0f, 36.5f), new Lamp(-6f, 0f, 36.5f), new Lamp(6f, 0f, 36.5f),
-                // the fan's step 1 box
-                new Lamp(17.2f, KingsCabinetBuilder.Step1, 38f),
+                new Lamp(-6f, 0f, 9f), new Lamp(6f, 0f, 9f), new Lamp(-6f, 0f, 18f), new Lamp(6f, 0f, 18f),
+                new Lamp(0f, KingsCabinetHall.BeltTop, 41.5f, 7.5f), new Lamp(0f, KingsCabinetHall.BeltTop, 47.5f, 7.5f),
+                // under the King's room (its floor is 21.4 m up): short chains
+                new Lamp(5.5f, KingsCabinetHall.BoardTop, 53.8f, 6.5f, KingsCabinetHall.KingY - KingsCabinetHall.KingT),
             };
-            // round the fan (step 1 then step 2), over the way's middle
-            foreach (float a in new[] { 300f, 335f })
-            {
-                var p = KingsCabinetBuilder.Polar(KingsCabinetBuilder.FanX, KingsCabinetBuilder.FanZ, KingsCabinetBuilder.FanR, a);
-                list.Add(new Lamp(p.x, KingsCabinetBuilder.Step1, p.y));
-            }
-            foreach (float a in new[] { 15f, 48f, 80f })
-            {
-                var p = KingsCabinetBuilder.Polar(KingsCabinetBuilder.FanX, KingsCabinetBuilder.FanZ, KingsCabinetBuilder.FanR, a);
-                list.Add(new Lamp(p.x, KingsCabinetBuilder.Step2, p.y));
-            }
-            // the registry and scriptorium floor (4.4)
-            float zs = (KingsCabinetBuilder.ScribeZ0 + KingsCabinetBuilder.ScribeZ1) * .5f;
-            foreach (float x in new[] { 13f, 3f, -7f, -16f }) list.Add(new Lamp(x, KingsCabinetBuilder.LoftY, zs));
-            // the half-moon gallery (8.8)
-            foreach (float a in new[] { 245f, 212f, 180f, 148f, 115f })
-            {
-                var p = KingsCabinetBuilder.Polar(KingsCabinetBuilder.MoonX, KingsCabinetBuilder.MoonZ, KingsCabinetBuilder.MoonR, a);
-                list.Add(new Lamp(p.x, KingsCabinetBuilder.UpperY, p.y));
-            }
-            // the ministers' gallery
-            float zn = (KingsCabinetBuilder.NorthLegZ0 + KingsCabinetBuilder.NorthLegZ1) * .5f;
-            list.Add(new Lamp(-12f, KingsCabinetBuilder.UpperY, zn));
-            list.Add(new Lamp(-3f, KingsCabinetBuilder.UpperY, zn));
-            // the partition's top and the ledge (13.2), the sill (17.6), the King's room (22): under the crown tower
-            list.Add(new Lamp(6f, KingsCabinetBuilder.BenchY, 97f));
-            list.Add(new Lamp(25f, KingsCabinetBuilder.SillY, 95.5f));
-            list.Add(new Lamp(12f, KingsCabinetBuilder.KingY, 108f, 7f));
-            list.Add(new Lamp(26f, KingsCabinetBuilder.KingY, 108f, 7f));
+            for (int k = 0; k < 3; k++)
+                list.Add(new Lamp(KingsCabinetHall.At(23.4f, (KingsCabinetHall.StageCw[k] + KingsCabinetHall.StageCw[k + 1]) * .5f), KingsCabinetHall.StageY(k), 7.5f));
+            list.Add(new Lamp(KingsCabinetHall.At(23.5f, 84f), KingsCabinetHall.GalleryY, 7f));
+            foreach (float cw in new[] { 90f, 210f, 330f })
+                list.Add(new Lamp(KingsCabinetHall.At(11f, cw), KingsCabinetHall.WaistY, 8f));
+            foreach (float cw in new[] { 50f, 350f })
+                list.Add(new Lamp(KingsCabinetHall.At(5.4f, cw), KingsCabinetHall.TopY, 5.5f, Ceiling));
+            list.Add(new Lamp(-3.5f, KingsCabinetHall.KingY, 52.5f, 5.5f));
+            list.Add(new Lamp(3.5f, KingsCabinetHall.KingY, 52.5f, 5.5f));
             return list;
         }
 
@@ -175,16 +170,12 @@ namespace ChessFight.PawnRush
                     YardKit.Ball(c, "KC chandelier candle", new Vector3(Mathf.Cos(a) * .9f, .18f, Mathf.Sin(a) * .9f), .16f, glow, YardKit.Solid.None);
                 }
                 YardKit.Ball(c, "KC chandelier bowl", new Vector3(0f, -.2f, 0f), .55f, glow, YardKit.Solid.None);
-                // (the well and the King's room are open up into the crown tower: no ceiling at 26 m there)
-                bool tower = lamp.at.x > KingsCabinetBuilder.TowerX0 && lamp.at.x < KingsCabinetBuilder.TowerX1 && lamp.at.z > KingsCabinetBuilder.TowerZ0;
-                float ceiling = tower ? KingsCabinetBuilder.TowerTop : KingsCabinetBuilder.Ceiling;
+                float ceiling = lamp.ceiling;
                 YardKit.Cylinder(c, "KC chandelier chain", new Vector3(0f, (ceiling - lamp.at.y) * .5f, 0f), Vector3.up, .05f, ceiling - lamp.at.y,
                                  YardKit.Iron, YardKit.Solid.None);
             }
-            // The ink wall's face, washed from the scriptorium floor (the wall is the map's only climb: it must read).
-            float zs = (KingsCabinetBuilder.ScribeZ0 + KingsCabinetBuilder.ScribeZ1) * .5f;
-            Spot(group, "KC ink wall wash", new Vector3(KingsCabinetBuilder.InkWallX + 9f, KingsCabinetBuilder.LoftY + 6.5f, zs),
-                 new Vector3(-9f, -3.4f, 0f), 60f, 18f, 80f, 60f);
+            // The number board's face, washed from over the abacus (its flaps are the way up: they must read).
+            Spot(group, "KC number board wash", new Vector3(0f, 10f, 42f), new Vector3(0f, -5.6f, KingsCabinetHall.BoardZ - 42f), 60f, 18f, 80f, 60f);
             if (cabinetRoot != null && cabinetRoot.GetComponent<KingsCabinetLighting>() == null)
                 cabinetRoot.gameObject.AddComponent<KingsCabinetLighting>().Configure(parent);
             else if (cabinetRoot != null)
