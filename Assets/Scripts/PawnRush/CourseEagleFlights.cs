@@ -132,7 +132,11 @@ namespace ChessFight.PawnRush
             while (all.MoveNext()) yield return all.Current;
             foreach (var route in routes)
             {
-                var way = CourseEaglePath.Smooth(route.Points);
+                // Corners eased out where there is room (PC check 8: sharp ones slowed the eagle almost to a stop).
+                var eased = new List<Vector3>();
+                var relax = planner.Relax(route.Points, eased);
+                while (relax.MoveNext()) yield return relax.Current;
+                var way = CourseEaglePath.Smooth(eased);
                 ways.Add(way);
                 wayRuns.Add(CourseEagleRun.Plan(way, 0f, DropSpeed, Speed, Accel, Lateral));
             }
@@ -542,8 +546,7 @@ namespace ChessFight.PawnRush
                 e.arrived = false;
                 e.aimAt = 0f;
                 e.carrot = ways[e.route].Nearest(e.pos, out _);
-                e.run = null;
-                return;
+                return;   // (its carry kept: the check reads where it was lost)
             }
             // Held back (caught on something): it slows for the rider, and speeds up again once it is under it.
             float rateWant = worst <= Lag ? 1f : Mathf.Clamp(1f - (worst - Lag) / LagFull, .15f, 1f);

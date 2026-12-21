@@ -97,6 +97,13 @@ namespace ChessFight.PawnRush
         // outside wall, the cabinet's round its round hall and back in through a wall): outside costs more there.
         public static bool Indoors(string sectionId) =>
             sectionId == PortraitGallerySection.Id || sectionId == KingsCabinetSection.Id;
+
+        // R1131 PC checks 5-8: the library's giant chess goes on after the relief - a piece lands on another square as a
+        // 10 m wide, 32 m tall box (GiantChessCourse.BuildPiece, Land), and the pawn hanging under the eagle was struck by
+        // one ("WarRoomComplete/Pawn") every time. The pieces' names: the whole board they stand on (their boxes' union)
+        // is kept clear of, as a moving thing.
+        public static string[] MovingPieces(string sectionId) =>
+            sectionId == RoyalLibrarySection.Id ? new[] { "King", "Queen", "Rook", "Bishop", "Knight", "Pawn" } : null;
     }
 
     public sealed class CourseEaglePlanner
@@ -524,6 +531,40 @@ namespace ChessFight.PawnRush
             return scratch.Unplanned > 0 ? null : leg;
         }
 
+        // (12-22, P1 of PC check 8: the eagle slowed to 1.3 - 2 m/s in eight sections where two legs met at a checkpoint at
+        // an angle, or a leg turned sharply round a wall.) The way's corners eased out where the room allows: the way cut
+        // into even steps, each step moved halfway toward its neighbours' middle, again and again, only where the eagle
+        // and the pawn hanging under it still have room there and halfway to each neighbour (what is broken through, and
+        // the ends, stay where they are).
+        public IEnumerator Relax(IList<Vector3> points, List<Vector3> into, int rounds = 24, float step = 1.5f)
+        {
+            into.Clear();
+            if (points.Count < 3) { into.AddRange(points); yield break; }
+            into.Add(points[0]);
+            float carry = 0f;
+            for (int i = 1; i < points.Count; i++)
+            {
+                Vector3 a = points[i - 1], b = points[i];
+                float len = Vector3.Distance(a, b), at = step - carry;
+                while (at < len) { into.Add(Vector3.Lerp(a, b, at / len)); at += step; }
+                carry = len - (at - step);
+            }
+            if ((into[into.Count - 1] - points[points.Count - 1]).sqrMagnitude > .01f) into.Add(points[points.Count - 1]);
+            else into[into.Count - 1] = points[points.Count - 1];
+            for (int r = 0; r < rounds; r++)
+            {
+                for (int i = 1; i < into.Count - 1; i++)
+                {
+                    Vector3 p = into[i], mid = (into[i - 1] + into[i + 1]) * .5f;
+                    Vector3 cand = p + (mid - p) * .5f;
+                    if ((cand - p).sqrMagnitude < 1e-4f) continue;
+                    if (RoomAt(cand) == 0 && RoomAt((cand + into[i - 1]) * .5f) == 0 && RoomAt((cand + into[i + 1]) * .5f) == 0)
+                        into[i] = cand;
+                    if (perFrame > 0 && spent >= perFrame) { spent = 0; yield return null; }
+                }
+            }
+        }
+
         // The floor under a point (what stands still; the point itself when nothing is under it within 30 m).
         Vector3 Floor(Vector3 p)
         {
@@ -721,6 +762,21 @@ namespace ChessFight.PawnRush
                 var b = pair.Value;
                 float radius = b.extents.magnitude;
                 movers.Add(new Mover { box = b, centre = b.center, radius = radius, round = radius <= 8f, clocked = clocked.Contains(pair.Key) });
+            }
+            // A board whose pieces move (CourseEagleHints.MovingPieces): the box round all of them, up to their tops.
+            var pieces = CourseEagleHints.MovingPieces(section.Id);
+            if (pieces != null)
+            {
+                bool any = false;
+                var board = new Bounds();
+                foreach (var c in section.GetComponentsInChildren<Collider>(false))
+                {
+                    if (c == null || !c.enabled || c.isTrigger || c.attachedRigidbody != null) continue;
+                    if (System.Array.IndexOf(pieces, c.gameObject.name) < 0 || c.bounds.size.y < 8f) continue;
+                    if (!any) { board = c.bounds; any = true; }
+                    else board.Encapsulate(c.bounds);
+                }
+                if (any) movers.Add(new Mover { box = board, centre = board.center, radius = board.extents.magnitude, round = false, clocked = false });
             }
         }
 
