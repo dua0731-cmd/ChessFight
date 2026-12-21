@@ -231,7 +231,7 @@ namespace ChessFight.PawnRush
         {
             applied = true;
             lastApplied = -1f;
-            sky0Material = RenderSettings.skybox;
+            sky0Material = RoyalObservatorySky.DaySky;
             skyKind = SkyKind.None;
             if (skyInstance != null) Destroy(skyInstance);
             skyInstance = null;
@@ -298,7 +298,7 @@ namespace ChessFight.PawnRush
                     if (skyInstance.HasProperty(TintId)) skyInstance.SetColor(TintId, Color.Lerp(skyTint0, new Color(.44f, .53f, .68f), w));
                     if (skyInstance.HasProperty(ExposureId)) skyInstance.SetFloat(ExposureId, Mathf.Lerp(skyExposure0, Mathf.Max(skyExposure0, 1.2f), w));
                 }
-                if (RenderSettings.skybox != skyInstance) RenderSettings.skybox = skyInstance;
+                if (RoyalObservatorySky.DaySky != skyInstance) RoyalObservatorySky.DaySky = skyInstance;
             }
 
             if (grade != null) grade.Weight = w;
@@ -310,7 +310,7 @@ namespace ChessFight.PawnRush
             lastApplied = -1f;
             if (fillSky != null) fillSky.enabled = false;
             if (fillBounce != null) fillBounce.enabled = false;
-            if (skyInstance != null && RenderSettings.skybox == skyInstance) RenderSettings.skybox = sky0Material;
+            if (skyInstance != null && RoyalObservatorySky.DaySky == skyInstance) RoyalObservatorySky.DaySky = sky0Material;
             if (grade != null) grade.Weight = 0f;
         }
 
