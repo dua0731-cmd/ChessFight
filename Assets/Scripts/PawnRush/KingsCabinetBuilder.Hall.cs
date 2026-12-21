@@ -244,7 +244,7 @@ namespace ChessFight.PawnRush
             for (float a = .8f; a < length - .4f; a += 1.6f)
                 YardKit.Box(at, "KC belt's form", H.BeltAt(a) + n * .005f, V(.9f, .01f, 2.4f), Parchment, YardKit.Solid.None, turn);
 
-            // The pinch rollers: still colliders (1.1 m under them: a belly dive), turning pictures.
+            // The pinch rollers: still colliders (RollerGap under them), turning pictures; BeltRollers throws back whoever comes standing.
             var spinners = new List<Transform>();
             foreach (float a in H.RollerAlong)
             {
@@ -430,6 +430,15 @@ namespace ChessFight.PawnRush
             // the iron rings that tie the columns at the waist's and the top's heights
             HallArc(at, "KC tower ring", H.ColumnR - .1f, .2f, 0f, 360f, H.WaistY - 1.2f, H.WaistY - .9f, Iron);
             HallArc(at, "KC tower ring", H.ColumnR - .1f, .2f, 0f, 360f, H.TopY - .7f, H.TopY - .4f, Iron);
+            // The camera looks through the tower's columns, decks and railings (12-21: riding the paternoster up past the
+            // decks, the camera came in to 0.8 m; the user found it cramped). The air pump stays solid to it.
+            foreach (var c in b.parent.GetComponentsInChildren<Collider>(true))
+            {
+                string n = c.gameObject.name;
+                if ((n.StartsWith("KC tower") || n.StartsWith("KC paternoster landing") || n.StartsWith("KC carriers' landing"))
+                    && !c.TryGetComponent(out CameraSeeThrough _))
+                    c.gameObject.AddComponent<CameraSeeThrough>();
+            }
         }
 
         // ------------------------------------------------------------------ ⑥ the cash carriers

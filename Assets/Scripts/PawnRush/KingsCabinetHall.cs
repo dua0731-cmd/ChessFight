@@ -21,8 +21,10 @@ namespace ChessFight.PawnRush
     {
         // ------------------------------------------------------------------ the hall
         public const float CX = 0f, CZ = 30f, R = 26f, WallT = .6f, Top = 30f, CeilingT = .6f;
-        public const float DoorHalfDeg = 6f, DoorH = 4.4f;                 // the way in (south) and the King's door (north)
-        public const float VestHalf = 3f, VestZ1 = 4.6f;                   // the vestibule from the threshold to the hall
+        // The way in (south) and the King's door (north). The way in is 9 m high (12-21: at 4.4 m the camera behind a pawn
+        // just inside the hall hit the wall over the door and the vestibule's roof and came in to about 1 m).
+        public const float DoorHalfDeg = 8f, DoorH = 9f;
+        public const float VestHalf = 3.6f, VestZ1 = 4.6f;                 // the vestibule from the threshold to the hall
         public static readonly Vector3 Entry = Vector3.zero;
         public const float KingY = 22f, KingX = 7f, KingZ0 = 48.6f, KingT = .6f, KingRail = 1.2f, KingDoorH = 5f;
         public static readonly Vector3 Exit = new Vector3(CX, KingY, CZ + R + WallT);
@@ -82,13 +84,16 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ ② the intake belt through the tower's foot
         // A paper belt 3.2 m wide from the fence north up to the abacus's landing (2.2 m), feeding north at BeltSpeed; two
-        // pinch rollers with 0.62 m under them (a belly dive: the pawn stands 1.01 m, its dive 0.50 m - measured in Unity 12-21;
-        // 1.1 m was walked under, "현재 롤러는 다이빙 안해도 넘어가져") and a date punch that drops on the clock (it throws back down
-        // the belt whoever is under it). Guards nobody holds on both sides.
+        // pinch rollers that take only what lies flat, and a date punch that drops on the clock (it throws back down the belt
+        // whoever is under it). Guards nobody holds on both sides.
+        // The rollers: 1.1 m under them was walked under ("현재 롤러는 다이빙 안해도 넘어가져", 12-21), and so was 0.61 m - the
+        // ragdoll squeezes down to 0.57 m walking, the same as diving (measured in Unity 12-21), so no height parts the two.
+        // So the rollers spin their faces up and back and throw back down the belt whoever comes at them standing
+        // (BeltRollers: not diving, not down - within RollerReach of the roller's south face). Only a dive goes under.
         public const float BeltZ0 = FenceZ, BeltZ1 = 37f, BeltTop = 2.2f, BeltHalf = 1.6f, BeltSpeed = 1.3f, BeltT = .4f;
         public const float GuardT = .2f, GuardOver = 1f;
         public static readonly float[] RollerAlong = { 3.6f, 6.8f };
-        public const float RollerD = .9f, RollerGap = .62f;
+        public const float RollerD = .9f, RollerGap = .7f, RollerReach = .5f, RollerKick = 3.5f, RollerLift = 1.5f, RollerRest = .5f;
         public const float PressAlong = 10.2f, PressLen = 1.2f, PressHigh = 2.6f, PressLow = .35f;
         public const float PressDrop = .15f, PressHold = .3f, PressRise = .8f, PressCycle = 3f, PressPush = 3.5f, PressKnock = .8f;
 

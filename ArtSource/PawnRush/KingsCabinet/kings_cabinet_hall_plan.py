@@ -30,7 +30,7 @@ BANK_Z0 = (7.0, 15.5)
 SHELF_CYCLE, SHELF_HOLD, SHELF_CUE, SHELF_MOVE = 6.0, 3.6, 1.0, 1.4
 FENCE_Z = 23.0
 BELT_Z0, BELT_Z1, BELT_TOP, BELT_HALF, BELT_SPEED = 23.0, 37.0, 2.2, 1.6, 1.3
-ROLLER_ALONG, ROLLER_D, ROLLER_GAP = (3.6, 6.8), 0.9, 0.62
+ROLLER_ALONG, ROLLER_D, ROLLER_GAP, ROLLER_REACH = (3.6, 6.8), 0.9, 0.7, 0.5
 PRESS_ALONG, PRESS_CYCLE, PRESS_DOWN = 10.2, 3.0, 0.15 + 0.3 + 0.8
 LAND_HALF, SOUTH_LAND_Z1 = 5.2, 38.6
 RODS, ROD_Z0, ROD_EVERY, BEAD_W, BEAD_D, BEAD_X0, BEAD_PITCH = 8, 39.45, 1.5, 1.6, 0.9, -4.4, 3.0
@@ -171,8 +171,8 @@ def checks():
                f"cross aisle between the banks {BANK_Z0[1] - BANK_Z0[0] - BANK_D:.1f} m")
     # ② belt
     out.append(f"belt: {math.hypot(BELT_Z1 - BELT_Z0, BELT_TOP):.1f} m at {math.degrees(math.atan2(BELT_TOP, BELT_Z1 - BELT_Z0)):.1f} deg, "
-               f"rollers {ROLLER_GAP} m over it: a standing pawn (1.01 m) is stopped, a diving one (0.50 m) passes with "
-               f"{ROLLER_GAP - .5:.2f} m to spare; punch shut {PRESS_DOWN:.2f} s of {PRESS_CYCLE:.0f} s")
+               f"rollers {ROLLER_GAP} m over it (a dive 0.50 m passes with {ROLLER_GAP - .5:.2f} m to spare; a walking ragdoll squeezes to 0.57 m, "
+               f"so whoever comes within {ROLLER_REACH} m of a roller's face not diving is thrown back); punch shut {PRESS_DOWN:.2f} s of {PRESS_CYCLE:.0f} s")
     # ③ abacus: gaps between rows and bead overlap
     out.append(f"abacus: rows {ROD_EVERY - BEAD_D:.1f} m apart (hop), {RODS} rows; beads {BEAD_W} m wide with {BEAD_PITCH - BEAD_W:.1f} m between, "
                f"step {BEAD_STEP} s (slide {BEAD_STEP - BEAD_HOLD:.1f} s)")

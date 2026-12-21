@@ -129,10 +129,16 @@ namespace ChessFight.PawnRush
         }
     }
 
-    // ② The pinch rollers and the punch's cam turn on the clock (pictures; the rollers' colliders stand still).
+    // ② The pinch rollers turn on the clock (pictures; the rollers' colliders stand still), their south faces rolling up
+    //    and back. Whoever comes at a roller standing (not diving, not down) is thrown back down the belt; a dive goes
+    //    under. (12-21: a walking ragdoll squeezed under 0.61 m like a dive, so height alone could not part them.)
     public sealed class BeltRollers : MonoBehaviour
     {
         [SerializeField] Transform[] rollers = new Transform[0];
+
+        readonly Dictionary<ILaunchable, float> thrownAt = new Dictionary<ILaunchable, float>();
+
+        public int Thrown { get; private set; }
 
         public void Configure(Transform[] rollerPictures) => rollers = rollerPictures;
 
@@ -140,7 +146,33 @@ namespace ChessFight.PawnRush
         {
             float a = (float)T.Mod(ObstacleClock.Now * 240.0, 360.0);
             foreach (var r in rollers)
-                if (r != null) r.localRotation = Quaternion.Euler(-a, 0f, 0f);
+                if (r != null) r.localRotation = Quaternion.Euler(a, 0f, 0f);
+        }
+
+        // The space in front of roller k's south face, from the belt up to the roller's top (the cabinet's frame).
+        public static Vector3 FrontMiddle(int k)
+        {
+            float r = H.RollerD * .5f, along = H.RollerAlong[k] - .1f - (r + H.RollerReach) * .5f;
+            return H.BeltAt(along) + H.BeltNormal * ((H.RollerGap + H.RollerD) * .5f);
+        }
+        public static Vector3 FrontHalf => new Vector3(H.BeltHalf, (H.RollerGap + H.RollerD) * .5f, (H.RollerD * .5f + H.RollerReach) * .5f);
+
+        void FixedUpdate()
+        {
+            if (!ObstacleClock.Authority) return;
+            float now = Time.time;
+            Quaternion turn = transform.rotation * Quaternion.LookRotation(H.BeltDir, H.BeltNormal);
+            Vector3 back = transform.TransformDirection(-H.BeltDir * H.RollerKick + H.BeltNormal * H.RollerLift);
+            for (int k = 0; k < H.RollerAlong.Length; k++)
+                foreach (var who in CabinetReach.Launchables(transform.TransformPoint(FrontMiddle(k)), FrontHalf, turn))
+                {
+                    var pawn = who as IMiniGamePawn ?? (who as Component)?.GetComponentInParent<IMiniGamePawn>();
+                    if (pawn != null && (pawn.Diving || pawn.Down)) continue;
+                    if (thrownAt.TryGetValue(who, out float at) && now - at < H.RollerRest) continue;
+                    thrownAt[who] = now;
+                    who.Launch(back);
+                    Thrown++;
+                }
         }
     }
 
