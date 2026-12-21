@@ -1603,3 +1603,116 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 왕궁 주방	Palace Kitchen	王宫厨房	Дворцовая кухня
 국왕 집무실	King's Cabinet	国王办公室	Кабинет короля
 왕실 옷방	Royal Wardrobe	王室衣帽间	Королевская гардеробная
+# --- R1129 lobby redesign (NetworkHudView.Shell/ModePage/Panels/Shop/Goals.cs, LobbySample.cs)
+도전과제	Challenges	挑战	Испытания
+상점	Shop	商店	Магазин
+모드 변경	Change mode	更改模式	Сменить режим
+기본	Standard	基础版	Обычная
+전적 · 순위	History · Ranking	战绩 · 排名	История · Рейтинг
+시안용 가격 · 실제 결제 없음	Sample prices · no real payment	示例价格 · 不会实际付款	Примерные цены · без оплаты
+고른 모드와 인원으로 상대를 찾습니다. 매칭 중에는 매칭 취소 버튼이 되고, 다른 탭으로 옮겨도 매칭은 계속됩니다. F 키로도 누릅니다.	Finds opponents for the chosen mode and size. While matching it becomes Cancel, and matching goes on if you change tabs. The F key presses it too.	按所选模式和人数寻找对手。匹配中会变成取消匹配按钮，切换到其他标签页也会继续匹配。也可以按 F 键。	Ищет соперников для выбранного режима и состава. Во время поиска становится кнопкой отмены; поиск продолжается и на других вкладках. Также клавиша F.
+게임 모드와 인원을 고르는 화면을 엽니다. 연습장도 여기서 갑니다. 파티원일 때는 파티장이 고릅니다. M 키로도 엽니다.	Opens the screen to choose a game mode and size. The practice yard is here too. In a party, the leader chooses. The M key opens it too.	打开选择游戏模式和人数的界面。练习场也从这里进入。在队伍中时由队长选择。也可以按 M 键打开。	Открывает выбор режима и состава. Отсюда же — тренировочная площадка. В группе выбирает лидер. Также клавиша M.
+친구끼리 편을 나눠 하는 룸을 만들거나, 받은 번호로 참가합니다.	Make a room where friends split into teams, or join one with a number you received.	创建好友分队对战的房间，或用收到的号码加入。	Создайте комнату, где друзья делятся на команды, или войдите по полученному номеру.
+체스판 위의 기물이 지금 파티입니다. 친구 초대로 Steam 친구를 부르고, 다른 사람의 이름표를 누르면 그 사람의 음성을 끌 수 있습니다.	The pieces on the board are your party. Invite Steam friends with Invite friend, and click someone's nameplate to mute their voice.	棋盘上的棋子就是当前的队伍。用邀请好友叫来 Steam 好友，点击他人的名牌可以关闭其语音。	Фигуры на доске — ваша группа. Приглашайте друзей из Steam кнопкой приглашения; нажмите на табличку игрока, чтобы выключить его голос.
+로비 · 기물 도감 · 도전과제 · 전적 · 상점	Lobby · Codex · Challenges · History · Shop	大厅 · 棋子图鉴 · 挑战 · 战绩 · 商店	Лобби · Справочник · Испытания · История · Магазин
+기물 도감에서 기물마다 스킬을, 전적에서 지난 경기와 순위를, 상점에서 꾸미기 아이템을 봅니다. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills in the Codex, past matches and rankings in History, and cosmetic items in the Shop. Lobby brings you back here.	在棋子图鉴查看各棋子的技能，在战绩查看过往对局和排名，在商店查看装扮道具。点击大厅返回此界面。	В справочнике — навыки фигур, в истории — прошлые матчи и рейтинг, в магазине — предметы оформления. «Лобби» возвращает сюда.
+프로필 · 친구 · 설정	Profile · Friends · Settings	个人资料 · 好友 · 设置	Профиль · Друзья · Настройки
+내 이름과 장착 중인 아이템, 친구와 파티, 로비 표시 설정을 엽니다.	Opens your name and equipped items, friends and party, and lobby display settings.	打开我的名字和已装备道具、好友与队伍、大厅显示设置。	Открывает ваше имя и надетые предметы, друзей и группу, настройки лобби.
+Enter 키로도 엽니다. Esc 키로 설정 창을 열고, 이 안내는 설정 → 조작에서 다시 볼 수 있습니다.	Enter opens it too. Esc opens Settings, and you can see this guide again in Settings → Controls.	也可以按 Enter 键打开。按 Esc 键打开设置，此说明可在设置 → 操作中再次查看。	Также клавиша Enter. Esc открывает настройки; эту подсказку можно снова увидеть в Настройки → Управление.
+매칭을 취소해야 룸에 들어갈 수 있어요	Cancel matching to enter a room	取消匹配后才能进入房间	Отмените поиск, чтобы войти в комнату
+모드를 고르세요	Choose a mode	请选择模式	Выберите режим
+경기 준비 중	Getting the match ready	正在准备对局	Подготовка матча
+파티장이 선택	Leader chooses	由队长选择	Выбирает лидер
+사용자 지정 경기	Custom match	自定义对局	Свой матч
+선택 완료	Done	选择完成	Готово
+친구끼리 경기하기	Play with friends	和好友对战	Играть с друзьями
+새 경기	New match	新对局	Новый матч
+팀을 나눠 대결할 방을 만들어요.	Make a room to split into teams and play.	创建分队对战的房间。	Создайте комнату для игры командами.
+번호로 참가	Join by number	用号码加入	Войти по номеру
+친구에게 받은 여섯 자리 번호	The six-digit number from a friend	好友发来的六位号码	Шестизначный номер от друга
+번호 입력	Enter number	输入号码	Ввести номер
+모드는 이전 화면에서 바꿀 수 있어요.	You can change the mode on the previous screen.	模式可以在上一个界面更改。	Режим можно сменить на предыдущем экране.
+폰 러쉬나 소드 파이트를 누릅니다. 노란 테두리가 고른 모드입니다.	Click Pawn Rush or Sword Fight. The yellow border marks the chosen mode.	点击兵卒冲锋或剑斗。黄色边框为所选模式。	Нажмите «Пешечный рывок» или «Бой на мечах». Жёлтая рамка — выбранный режим.
+버전과 인원	Version and size	版本与人数	Версия и состав
+폰 러쉬는 기본과 개선판, 3 대 3과 6 대 6 중에서 고릅니다.	For Pawn Rush, choose Standard or Improved, and 3 vs 3 up to 6 vs 6.	兵卒冲锋可选择基础版或改进版，以及 3 对 3 到 6 对 6。	Для «Пешечного рывка» выберите обычную или улучшенную версию и состав от 3 на 3 до 6 на 6.
+고른 모드와 인원이 파티에 적용되고 로비로 돌아갑니다. 매칭은 로비의 매칭 시작으로 합니다.	The chosen mode and size apply to your party and you return to the lobby. Start matching from the lobby.	所选模式和人数将应用于队伍并返回大厅。请在大厅点击开始匹配。	Выбранный режим и состав применяются к группе, и вы возвращаетесь в лобби. Поиск запускается в лобби.
+친구끼리 팀을 나눠 하는 방을 만들거나, 받은 번호로 참가합니다.	Make a room where friends split into teams, or join with a number you received.	创建好友分队的房间，或用收到的号码加入。	Создайте комнату для игры друзей командами или войдите по номеру.
+파티와 함께 연습장에 들어갑니다. 매칭 중에도 들어가 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.	Enter the practice yard with your party. You can wait there while matching; when opponents are found you move to the match automatically.	与队伍一起进入练习场。匹配中也可以进入等待，找到对手后会自动进入对局。	Войдите на тренировочную площадку с группой. Можно ждать там во время поиска — при нахождении соперников вы автоматически перейдёте в матч.
+바꾸지 않고 로비로 돌아갑니다. Esc 키도 같습니다.	Returns to the lobby without changes. Esc does the same.	不做更改返回大厅。Esc 键效果相同。	Возврат в лобби без изменений. То же делает Esc.
+매칭은 그대로 계속됩니다. 연습장 입장을 누르면 파티와 함께 들어가 놀며 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.	Matching goes on. Enter the practice yard to play with your party while you wait; when opponents are found you move to the match automatically.	匹配会继续进行。点击进入练习场即可与队伍一起边玩边等，找到对手后会自动进入对局。	Поиск продолжается. Зайдите на тренировочную площадку, чтобы играть с группой во время ожидания; при нахождении соперников вы перейдёте в матч автоматически.
+버전을 고르세요	Choose a version	请选择版本	Выберите версию
+접속한 친구	Friends online	在线好友	Друзья в сети
+Steam으로 초대	Invite via Steam	通过 Steam 邀请	Пригласить через Steam
+파티 번호 복사	Copy party number	复制队伍号码	Копировать номер группы
+로비 표시	Lobby display	大厅显示	Отображение лобби
+기물 이름표	Piece nameplates	棋子名牌	Таблички фигур
+채팅 키 안내	Chat key hint	聊天按键提示	Подсказка клавиши чата
+모드 그림	Mode pictures	模式插图	Картинки режимов
+상단 메뉴 전환 효과	Top menu slide effect	顶部菜单切换效果	Анимация верхнего меню
+전체 설정	All settings	全部设置	Все настройки
+장착 중	Equipped	装备中	Надето
+시안 예시	Sample	示例	Пример
+보유 아이템 보기	View owned items	查看拥有的道具	Мои предметы
+파티 채팅	Party chat	队伍聊天	Чат группы
+메시지 입력	Type a message	输入消息	Введите сообщение
+친구와 파티	Friends and party	好友与队伍	Друзья и группа
+내 프로필	My profile	我的资料	Мой профиль
+내 파티 · {0}명	My party · {0}	我的队伍 · {0}人	Моя группа · {0}
+매칭 중에는 파티를 변경할 수 없어요.	You can't change the party while matching.	匹配中无法更改队伍。	Во время поиска группу менять нельзя.
+파티원과 같은 팀으로 매칭돼요. 대화로 1:1 채팅을 할 수 있어요.	Party members are matched on the same team. Use Chat for a one-on-one chat.	队员会被匹配到同一队。点击对话可以一对一聊天。	Участники группы попадают в одну команду. «Чат» — личная переписка.
+버전	Version	版本	Версия
+미장착	Not equipped	未装备	Не надето
+접속 중	Online	在线	В сети
+파티 초대	Invite to party	邀请入队	Пригласить в группу
+설정에서 채팅이 꺼져 있어요.	Chat is turned off in Settings.	设置中已关闭聊天。	Чат отключён в настройках.
+아직 메시지가 없어요.	No messages yet.	还没有消息。	Сообщений пока нет.
+파티 채팅에 연결되지 않았어요.	Not connected to party chat.	未连接到队伍聊天。	Нет подключения к чату группы.
+보유만 보기	Owned only	仅看已拥有	Только мои
+{0} 구매 완료 · 시안용 동작이라 실제 결제와 지급은 없어요	{0} bought · a sample only, nothing is charged or granted	已购买{0} · 这是示例操作，不会实际付款或发放	{0}: куплено · это пример, оплаты и выдачи нет
+보유한 아이템이 없어요.	You don't own any items.	没有拥有的道具。	У вас нет предметов.
+휘둘러 보기	Try a swing	试挥一下	Взмахнуть
+달려 보기	Try a ride	试跑一下	Прокатиться
+뿌려 보기	Try a spray	试喷一下	Распылить
+표정 짓기	Try the emote	做个表情	Показать эмоцию
+장착하기	Equip	装备	Надеть
+구매 확인	Confirm purchase	确认购买	Подтвердить покупку
+구매하기	Buy	购买	Купить
+보유	Owned	已拥有	Есть
+칼 스킨	Sword skin	剑皮肤	Облик меча
+탈것	Ride	坐骑	Транспорт
+스프레이	Spray	喷漆	Граффити
+감정표현	Emote	表情	Эмоция
+기본 검	Basic sword	基础剑	Обычный меч
+왕실 근위검	Royal guard sword	王室近卫剑	Меч королевской стражи
+장미 레이피어	Rose rapier	玫瑰细剑	Розовая рапира
+초승달 검	Crescent sword	新月剑	Меч-полумесяц
+태엽 목마	Clockwork horse	发条木马	Заводная лошадка
+오리 둥둥	Floating duck	漂浮小鸭	Плавучая уточка
+물방울 스프레이	Water drop spray	水滴喷漆	Граффити «Капли»
+메롱!	Bleh!	略略略！	Бе-бе-бе!
+대포 카트	Cannon cart	大炮车	Пушечная тележка
+체크메이트	Checkmate	将死	Шах и мат
+백기 투항	White flag	举白旗投降	Белый флаг
+하트 뿅	Heart pop	爱心砰	Сердечко
+내 도전과제	My challenges	我的挑战	Мои испытания
+상점에서 보기	View in shop	在商店查看	Смотреть в магазине
+{0} / {1} 달성	{0} / {1} done	已达成 {0} / {1}	Выполнено {0} / {1}
+획득한 보상	Reward earned	已获得奖励	Полученная награда
+달성 보상	Reward	达成奖励	Награда
+{0} 달성 완료	{0} complete	{0} 已达成	{0}: выполнено
+{0} · {1}회 남음	{0} · {1} to go	{0} · 还剩 {1} 次	{0} · осталось {1}
+달성 · 메달은 시안 예시예요	Done · the medal is a sample	已达成 · 奖牌为示例	Выполнено · медаль — пример
+미달성	Not done	未达成	Не выполнено
+예시	Sample	示例	Пример
+달성	Done	已达成	Выполнено
+첫 입수	First splash	首次落水	Первый всплеск
+상대를 처음으로 물에 빠뜨리기	Knock an opponent into the water for the first time	第一次把对手推入水中	Впервые столкните соперника в воду
+물귀신	Water ghost	水鬼	Водяной
+상대 100명을 물에 빠뜨리기	Knock 100 opponents into the water	把 100 名对手推入水中	Столкните в воду 100 соперников
+물귀신 메달	Water ghost medal	水鬼奖牌	Медаль водяного
+왕좌까지 한걸음	One step to the throne	离王座一步之遥	В шаге от трона
+폰 러쉬에서 10회 승리하기	Win 10 times in Pawn Rush	在兵卒冲锋中获胜 10 次	Победите 10 раз в «Пешечном рывке»
+왕관 메달	Crown medal	王冠奖牌	Медаль короны
+체스판 청소부	Board sweeper	棋盘清道夫	Чистильщик доски
+소드 파이트에서 상대 30명 밀어내기	Push out 30 opponents in Sword Fight	在剑斗中推出 30 名对手	Вытолкните 30 соперников в «Бою на мечах»
+장외 메달	Ring-out medal	场外奖牌	Медаль за выталкивание

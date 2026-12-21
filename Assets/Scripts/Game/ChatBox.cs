@@ -337,6 +337,14 @@ namespace ChessFight.Game
 
         bool Usable(ChatChannel c) => canUse != null && canUse(c);
 
+        // R1129: the approved lobby's 파티 채팅 panel (NetworkHudView.Panels.cs; 05_Claude_UI_Handoff 17_Chat). The lobby
+        // still keeps this strip hidden (10-17); the panel opens on its own button or Enter and reads and sends through
+        // the same log and the same call, so a line said there is the party's line everywhere.
+        public static ChatLog SharedLog => current != null ? current.log : null;
+        public static bool CanSay(ChatChannel c) => current != null && current.log != null && GameSettings.ChatOn && current.Usable(c);
+        public static string Say(ChatChannel c, string text) =>
+            current?.send?.Invoke(c, text) ?? Loc.T("채팅에 연결되지 않았어요.");
+
         static bool Blocked()
         {
             if (SettingsWindow.IsOpen) return true;

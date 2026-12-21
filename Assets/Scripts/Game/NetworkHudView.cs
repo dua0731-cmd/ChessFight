@@ -163,10 +163,10 @@ namespace ChessFight.Game
             get
             {
                 var focused = code?.panel?.focusController.focusedElement as VisualElement;
-                return focused != null && (focused == code || code.Contains(focused));
+                return (focused != null && (focused == code || code.Contains(focused))) || LobbyChatTyping;   // R1129: the lobby's 파티 채팅
             }
         }
-        public bool FriendsOpen => Visible(friendsPanel);
+        public bool FriendsOpen => Visible(friendsPanel) || (lbOn && SideIs(LbSide.Social));   // R1129: 친구와 파티 (NetworkHudView.Panels.cs)
 
         // The centre of my name top right, as a fraction of the screen from the top
         // left: the transition into the name screen closes there.
@@ -295,6 +295,7 @@ namespace ChessFight.Game
             BuildTabs();
             Dress();
             SetTab(LobbyTab.Play, true);
+            BuildShell();   // R1129: the approved PC lobby over the old HUD (NetworkHudView.Shell.cs)
             BuildGuide();   // R1022: the lobby's guided tours (NetworkHudView.Guide.cs), over everything else
             WireSounds();   // R738 (NetworkHudView.Sound.cs)
             // The chat (ChatBox, on the runtime) stays shut while the room-number
@@ -485,6 +486,7 @@ namespace ChessFight.Game
             // changes the name) and nothing here moves under a transition.
             bool covered = NameScreen.Showing || SceneTransition.Busy;
             StepGuide(covered);   // R1022
+            UpdateShell();        // R1129
             if (!ChatBox.KeysHeld && !covered) Shortcuts();
             FallbackClick(covered);
         }
@@ -495,6 +497,7 @@ namespace ChessFight.Game
         // start button is also Enter, the friend list F, the mode screen M (R1009; it was the mode picker).
         void Shortcuts()
         {
+            if (LobbyChatTyping) { LobbyChatKeys(); return; }   // R1129: the lobby's 파티 채팅 (NetworkHudView.Panels.cs)
             if (IsTyping)
             {
                 if (LegacyKeys.Down(KeyCode.Escape)) { Close(codeModal); root.Focus(); }
@@ -502,6 +505,8 @@ namespace ChessFight.Game
             }
             // R1022: a guided tour up takes every key (NetworkHudView.Guide.cs).
             if (guideTour != GuideTour.None) { GuideKeys(); return; }
+            // R1129: the approved lobby's own keys (NetworkHudView.Shell.cs): Enter the chat, F the big button, M the modes.
+            if (lbOn) { ShellKeys(); return; }
             // Esc closes the settings window, else the topmost lobby window, else
             // opens the settings window (R64). It never calls off matching: the
             // entrance screen's "매칭 취소" is click only.
@@ -718,6 +723,7 @@ namespace ChessFight.Game
             plateVoices.Add(voice);
             plateRings.Add(ring);
             plateRows.Add(row);
+            if (lbOn) PcNameplate(entry, row, plate);   // R1129: the approved plate (NetworkHudView.Shell.cs)
             // Another person's plate opens the mute menu; mine and the bots' do nothing.
             if (!entry.Me && !entry.Bot && entry.Id != 0)
             {
@@ -740,6 +746,7 @@ namespace ChessFight.Game
 
         VisualElement InviteSpot()
         {
+            if (lbOn) return ShellInviteSpot();   // R1129: the approved invite square
             var spot = new VisualElement { pickingMode = PickingMode.Ignore };
             spot.AddToClassList("invite-spot");
             // 10-17: one pill button "+ 친구 초대" (was a round "+" with a label under it)
@@ -757,6 +764,7 @@ namespace ChessFight.Game
         void PlaceLineup()
         {
             if (root?.panel == null || lineupCamera == null) return;
+            if (PlaceShellLineup()) return;   // R1129: the approved plates and invite squares (NetworkHudView.Shell.cs)
             for (int i = 0; i < plates.Count && i < lineup.Count; i++)
             {
                 bool invite = lineup[i].Invite;
@@ -1042,6 +1050,7 @@ namespace ChessFight.Game
             partyIds.Clear();
             if (party != null) foreach (ulong id in party) partyIds.Add(id);
             DrawFriends();
+            if (lbOn) DrawSideFriends();   // R1129: 친구와 파티 (NetworkHudView.Panels.cs)
         }
 
         void DrawFriends()
@@ -1256,7 +1265,9 @@ namespace ChessFight.Game
             if (root == null) return;
 
             // R736: matching, or waiting in a room, is the play tab's (its card cancels it): the other tabs give way and shut.
-            bool tabsShut = model.Busy || model.ShowMatch;
+            // R1129 (03_CHECKS, 16_QueueInShop): in the approved lobby a matching goes on under any tab (the rail's badge
+            // shows it and calls it off); only a room or a found match takes the lobby tab back.
+            bool tabsShut = lbOn ? model.ShowMatch : model.Busy || model.ShowMatch;
             if (tabsShut && Tab != LobbyTab.Play) SetTab(LobbyTab.Play);
             foreach (var pair in tabButtons) if (pair.Key != LobbyTab.Play) Enable(pair.Value, !tabsShut);
 
@@ -1359,6 +1370,7 @@ namespace ChessFight.Game
             Enable(friendsOpen, model.Online);
             if (!model.CanInvite) Close(friendsPanel);
             if (!model.CanJoinParty && !model.CanJoinMatch) Close(codeModal);
+            RenderShell(model);   // R1129
         }
 
         static void Fill(List<VisualElement> slots, int filled, int team)
@@ -1431,6 +1443,7 @@ namespace ChessFight.Game
             if (ChatBox.Blocker == chatBlocker) ChatBox.Blocker = null;
             if (SettingsWindow.LobbyGuideReplay != null && SettingsWindow.LobbyGuideReplay.Target == (object)this) SettingsWindow.LobbyGuideReplay = null;
             ReleaseModeSelect();   // R1009: the blurred lobby's texture
+            ReleaseShell();        // R1129
             MatchRecords.Changed -= OnRecordsChanged;
             Rankings.Changed -= OnRankingsChanged;
             if (ownedPanel != null) Destroy(ownedPanel);

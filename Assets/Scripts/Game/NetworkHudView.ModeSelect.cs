@@ -401,6 +401,7 @@ namespace ChessFight.Game
             Show(modeSelect, true);
             Show(bottomRight, false);
             RenderModeSelect(msModel);
+            if (lbOn) OpenModePage();   // R1129: the approved page over this screen (NetworkHudView.ModePage.cs)
         }
 
         // Back to the lobby (Esc, "ESC 이전으로", another tab, or the leader may pick no more).
@@ -411,6 +412,7 @@ namespace ChessFight.Game
             Show(modeSelect, false);
             Show(bottomRight, true);
             Close(codeModal);
+            if (lbOn) ClosedModePage();   // R1129
         }
 
         // The lobby's capture tool (LobbyTabsCapture: the AI's own look at the layout, not a user check): the mode screen
@@ -424,6 +426,7 @@ namespace ChessFight.Game
             msYardPicked = yard;
             msRoomPicked = false;
             RenderModeSelect(msModel);
+            if (lbOn) PreviewModePage(yard ? null : mode, yard ? 0 : size, false);   // R1129
         }
 
         // R1009: the capture tool's 방 생성 card, picked with this room mode and size (null / 0: not yet).
@@ -437,6 +440,7 @@ namespace ChessFight.Game
             msRoomMode = mode;
             msRoomSize = size;
             RenderModeSelect(msModel);
+            if (lbOn) PreviewModePage(mode, size, true);   // R1129: the custom page
         }
 
         // The screen's one button (Enter too): 매칭 시작, or 방 만들기 while 방 생성's card is picked (R1009).

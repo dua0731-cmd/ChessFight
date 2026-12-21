@@ -1,0 +1,554 @@
+/* R1129: the approved PC lobby (05_Claude_UI_Handoff). Added to the lobby HUD's root only (NetworkHudView.BuildShell), so
+   no other screen sees it. Sizes are panel pixels: the HUD lays out at 1280 x 720, the mockup is 1920 x 1080, so every
+   measured pixel is times 2/3 here (the same D() as the code). Colours: #FFE138 main, #111A36 dark, #131528 on main,
+   #FF6D36 accent, #91F2F6 party/size, #74F5DB worn. */
+
+.lb-attic { display: none; }
+.lb-home { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.lb-img { -unity-background-scale-mode: scale-to-fit; flex-shrink: 0; }
+.lb-icon { -unity-background-image-tint-color: rgb(255, 255, 255); }
+.lb-icon-on { -unity-background-image-tint-color: rgb(255, 225, 56); }
+
+/* The plain look of every button of the shell: no box of its own, the shapes are drawn (SlantBox). */
+.lb-tab, .lb-tool, .lb-profile, .lb-chat, .lb-ticket, .lb-act, .lb-side-square, .lb-back, .lb-queue-cancel {
+    margin: 0; padding: 0; border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0);
+    -unity-font-style: bold; color: rgb(255, 255, 255);
+}
+
+/* ---------- the top bar ---------- */
+
+.lb-top { position: absolute; left: 0; top: 0; right: 0; }
+.lb-tabs { position: absolute; }
+.lb-runner { position: absolute; top: 0; }
+.lb-runner-move { transition-property: left, width; transition-duration: 0.265s; transition-timing-function: ease-out-cubic; }
+.lb-tab { position: absolute; top: 0; height: 100%; flex-direction: row; align-items: center; justify-content: center; }
+.lb-tab-text {
+    font-size: 24.2px; -unity-font-style: normal; color: rgb(255, 255, 255); white-space: nowrap; letter-spacing: -0.3px;
+    text-shadow: 0 1.5px 2px rgba(9, 22, 48, 0.55); -unity-text-align: middle-center; padding: 0; margin: 0;
+}
+.lb-tab:hover .lb-tab-text { color: rgb(255, 225, 56); }
+/* The tab shown: dark and heavier on the yellow highlight (upright, as 01_Lobby and 14_Queue draw it). */
+.lb-tab-on .lb-tab-text, .lb-tab-on:hover .lb-tab-text {
+    color: rgb(19, 21, 40); -unity-font-style: bold; text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+.lb-tab:disabled .lb-tab-text { color: rgba(255, 255, 255, 0.42); }
+.lb-runmark { position: absolute; -unity-background-image-tint-color: rgb(255, 255, 255); }
+.lb-runner-spark { position: absolute; }
+
+.lb-tools { position: absolute; flex-direction: row; align-items: center; }
+.lb-tools .a-perf-rule { margin: 0 14px 0 0; background-color: rgba(255, 255, 255, 0.35); }
+.lb-tools .a-perf { margin-right: 18px; }
+.lb-profile { flex-direction: row; align-items: center; height: 100%; }
+.lb-portrait { position: relative; }
+.lb-face { position: absolute; left: 4px; top: 4px; right: 4px; bottom: 4px; }
+.lb-online {
+    position: absolute; right: -3px; bottom: -3px; border-radius: 6px; border-width: 1.5px;
+    border-color: rgb(18, 35, 68); background-color: rgb(114, 243, 172);
+}
+.lb-profile-name {
+    margin-left: 12px; font-size: 19.5px; -unity-font-style: bold; color: rgb(255, 255, 255); white-space: nowrap;
+    text-shadow: 0 2px 3px rgba(9, 22, 48, 0.6);
+}
+.lb-profile:hover .lb-profile-name { color: rgb(255, 225, 56); }
+.lb-tool-rule { width: 1px; background-color: rgba(255, 255, 255, 0.47); }
+.lb-tool { align-items: center; justify-content: center; }
+.lb-tool:hover .lb-icon { -unity-background-image-tint-color: rgb(255, 225, 56); }
+.lb-tool:disabled .lb-icon { -unity-background-image-tint-color: rgba(255, 255, 255, 0.4); }
+
+/* ---------- the lobby tab's body ---------- */
+
+/* 채팅, bottom left: the icon, the word, a line fading to the right under it (01_Lobby). */
+.lb-chat { position: absolute; flex-direction: row; align-items: center; }
+.lb-chat-text {
+    margin-left: 9.2px; font-size: 18.2px; -unity-font-style: normal; color: rgb(255, 255, 255); white-space: nowrap;
+    text-shadow: 0 2px 3px rgba(9, 22, 48, 0.62);
+}
+.lb-chat-line { position: absolute; }
+.lb-chat:hover .lb-chat-text { color: rgb(255, 225, 56); }
+.lb-chat:hover .lb-icon { -unity-background-image-tint-color: rgb(255, 225, 56); }
+
+/* A key's cap: off unless 설정 → 채팅 키 안내 (the code shows it). */
+.lb-key {
+    margin-left: 8px; padding: 1px 5px; border-width: 1px; border-radius: 3px; border-color: rgba(255, 255, 255, 0.55);
+    background-color: rgba(17, 26, 54, 0.55);
+}
+.lb-key-text { font-size: 10px; -unity-font-style: bold; color: rgb(255, 255, 255); white-space: nowrap; }
+.lb-key-dark { border-color: rgba(19, 21, 40, 0.5); background-color: rgba(19, 21, 40, 0.1); }
+.lb-key-dark .lb-key-text { color: rgb(19, 21, 40); }
+
+/* The station: the ticket (mode, size, 모드 변경, the mode's picture) over 룸 입장 and 매칭 시작. */
+.lb-station { position: absolute; }
+.lb-notes { position: absolute; right: 0; align-items: flex-end; }
+.lb-notes .rejoin-btn { margin-bottom: 8px; }
+.lb-ticket { position: absolute; left: 0; top: 0; right: 0; overflow: visible; }
+.lb-ticket-art {
+    position: absolute; right: -7.1px; bottom: 0.8px; width: 192px; height: 117.7px; rotate: 0.5deg;
+    transition-property: width, height; transition-duration: 0.2s;
+}
+.lb-wait .lb-ticket-art { width: 160.7px; height: 98.5px; }
+.lb-art-duel { right: 5.7px; bottom: 4.1px; width: 167.7px; height: 88.8px; }
+.lb-wait .lb-art-duel { width: 140px; height: 74.1px; }
+/* The ticket's two lines lean as the mockup's skew(-5deg) / skew(-8deg): their own font asset (LobbyArt.Lean), whose
+   synthesized bold adds no width, so these letter-spacings are the mockup's (-0.052em on the big line). Sizes from
+   style.css .sprint .tiletext (1.34 / 2.79 cqw) and, while matching, .sprint .station.wait .tiletext (1.17 / 2.13 cqw,
+   the small line at weight 720: plain Bold). The big line is set about 5 % smaller than the mockup's size: the synthesized
+   bold's dilation draws Pretendard Bold that much larger than the mockup's Black (measured on 01_Lobby and 14_Queue). */
+.lb-ticket-small {
+    position: absolute; left: 30px; top: 12.9px; font-size: 16.4px; -unity-font-style: bold-and-italic;
+    color: rgb(145, 242, 246); white-space: nowrap; letter-spacing: -0.3px;
+}
+.lb-wait .lb-ticket-small { left: 28.67px; top: 19.6px; font-size: 14.98px; -unity-font-style: italic; }
+.lb-change-rule { position: absolute; width: 1px; background-color: rgba(255, 255, 255, 0.38); }
+.lb-change-row { position: absolute; flex-direction: row; align-items: center; }
+.lb-ticket-change { font-size: 14.4px; -unity-font-style: normal; color: rgb(231, 238, 255); white-space: nowrap; }
+.lb-change-icon { margin-left: 5px; -unity-background-image-tint-color: rgb(231, 238, 255); }
+.lb-ticket:hover .lb-ticket-change { color: rgb(255, 225, 56); }
+.lb-ticket:hover .lb-change-icon { -unity-background-image-tint-color: rgb(255, 225, 56); }
+.lb-ticket-fixed .lb-ticket-change { color: rgba(231, 238, 255, 0.55); }
+.lb-ticket-big {
+    position: absolute; left: 25.3px; top: 32px; font-size: 33.6px; -unity-font-style: bold-and-italic;
+    color: rgb(255, 255, 255); white-space: nowrap; letter-spacing: -1.75px; text-shadow: 0 2px 2px rgba(6, 12, 34, 0.45);
+}
+.lb-wait .lb-ticket-big { left: 24.4px; top: 37.8px; font-size: 26px; letter-spacing: -1.42px; }
+
+.lb-act { position: absolute; align-items: center; justify-content: center; }
+.lb-act-row { flex-direction: row; align-items: center; justify-content: center; }
+.lb-room-text { margin-left: 8px; font-size: 21.1px; -unity-font-style: bold; color: rgb(255, 255, 255); white-space: nowrap; }
+.lb-act:hover .lb-room-text { color: rgb(255, 225, 56); }
+.lb-act:hover .lb-icon { -unity-background-image-tint-color: rgb(255, 225, 56); }
+.lb-act:disabled { opacity: 0.55; }
+.lb-go-text {
+    font-size: 27.8px; -unity-font-style: bold; color: rgb(19, 21, 40); white-space: nowrap; letter-spacing: -0.3px;
+    margin-left: -6px;
+}
+.lb-go-long { font-size: 22px; }
+.lb-go:hover .lb-go-text { color: rgb(19, 21, 40); }
+.lb-go:disabled { opacity: 0.8; }
+.lb-pressed { translate: 0 2px; }
+
+/* ---------- the player's nameplate and the side square (on the 3D stage, placed each frame) ---------- */
+
+.lb-v2 .plate.lb-plate { width: auto; height: auto; justify-content: flex-start; align-items: center; translate: -50% -100%; }
+.lb-v2 .lb-plate-row { position: relative; flex-direction: row; align-items: center; padding: 7.8px 20.5px 7.8px 13.8px; }
+.lb-plate-crown { width: 21px; height: 17.9px; margin-right: 7.7px; }
+.lb-v2 .lb-plate .plate-name {
+    font-size: 19.2px; -unity-font-style: bold; letter-spacing: 0; color: rgb(255, 255, 255); white-space: nowrap;
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+.lb-v2 .lb-plate .plate-voice { margin-right: 6px; }
+.lb-plate-tip { width: 15.4px; height: 7.8px; margin-top: -0.5px; }
+.lb-v2 .lb-plate .plate-tag { display: none; }
+
+.lb-invite-spot { position: absolute; flex-direction: column; align-items: center; translate: -50% 0; }
+.lb-side-square { position: relative; align-items: center; justify-content: center; overflow: visible; }
+.lb-side-shadow {
+    position: absolute; width: 100%; height: 100%; border-radius: 5.7px; background-color: rgb(21, 33, 80); rotate: -4deg;
+}
+.lb-side-face {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 5.7px; border-width: 3.2px;
+    border-color: rgb(16, 28, 70); background-color: rgb(255, 254, 241); rotate: -4deg;
+    transition-property: rotate, background-color, scale; transition-duration: 0.16s;
+}
+.lb-side-square:hover .lb-side-face { background-color: rgb(255, 225, 56); rotate: 3deg; }
+.lb-side-square:hover .lb-side-shadow { rotate: 3deg; }
+.lb-side-plus { -unity-background-image-tint-color: rgb(17, 26, 54); }
+.lb-side-spark { position: absolute; }
+.lb-side-words {
+    margin-top: 10px; font-size: 18.9px; -unity-font-style: bold; color: rgb(255, 255, 255); white-space: nowrap;
+    -unity-text-outline-width: 1.4px; -unity-text-outline-color: rgb(20, 34, 77);
+    text-shadow: 0.7px 1.1px 1.3px rgb(9, 22, 54);
+}
+
+/* ---------- the other tabs: a backdrop, and the rail at the bottom ---------- */
+
+.lb-page-back {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: scale-and-crop;
+    background-color: rgb(22, 30, 62); -unity-background-image-tint-color: rgb(85, 125, 255);   /* as .lm-screen's backdrop */
+}
+.lb-page-tint { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(14, 22, 54, 0.2); }
+.lb-rail {
+    position: absolute; bottom: 0; flex-direction: row; align-items: center; border-top-width: 1px;
+    border-color: rgba(255, 255, 255, 0.21);
+}
+.lb-back { flex-direction: row; align-items: center; height: 100%; padding-right: 12px; }
+.lb-back-text { font-size: 18.2px; -unity-font-style: bold; color: rgb(255, 255, 255); white-space: nowrap; }
+.lb-back:hover .lb-back-text { color: rgb(255, 225, 56); }
+.lb-back:hover .lb-icon { -unity-background-image-tint-color: rgb(255, 225, 56); }
+.lb-rail-where {
+    flex-grow: 1; -unity-text-align: middle-right; font-size: 16.8px; -unity-font-style: bold;
+    color: rgba(255, 255, 255, 0.72); white-space: nowrap;
+}
+.lb-queue {
+    flex-direction: row; align-items: center; margin-left: 18px; height: 36px; padding: 0 6px 0 14px;
+    background-color: rgba(255, 255, 255, 0.19); border-radius: 3px;
+}
+.lb-queue-tag { font-size: 14px; -unity-font-style: bold; color: rgb(145, 242, 246); white-space: nowrap; }
+.lb-queue-time { margin-left: 8px; font-size: 15px; -unity-font-style: bold; color: rgb(255, 255, 255); white-space: nowrap; min-width: 40px; }
+.lb-queue-cancel {
+    margin-left: 10px; height: 26px; padding: 0 12px; background-color: rgb(255, 255, 255); border-radius: 2px;
+    font-size: 13px; color: rgb(19, 21, 40); -unity-text-align: middle-center;
+}
+.lb-queue-cancel:hover { background-color: rgb(255, 225, 56); }
+
+/* The old pages under the new top bar and above the rail. */
+/* The old pages keep their places under the new top bar; what reached the screen's foot now ends above the rail
+   (976 at 1920: 651 here). */
+.lb-v2 .rc-list, .lb-v2 .rk-board, .lb-v2 .cx-panel { height: 556px; }
+.lb-v2 .cx-stage { bottom: 80px; }
+.lb-v2 .lt-shade { display: none; }
+
+/* ---------- the mode page (12_Mode; NetworkHudView.ModePage.cs). Sizes are the 1920 mockup's x 2/3. ---------- */
+.lm-screen > .topbar, .lm-screen > .ms-shade, .lm-screen > .ms-head, .lm-screen > .ms-cards, .lm-screen > .ms-chips,
+.lm-screen > .ms-actions, .lm-screen > .ms-hint, .lm-screen > .ms-back { display: none; }
+.lm-page, .lm-picks, .lm-custom-page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+/* style.css .pc .world:after over the blurred lobby: deep navy. The panel blends in linear space, where a tint over the
+   bright hall lets far more of it through than the browser does: the snapshot is darkened to navy first (a multiply),
+   then a light tint goes over it. */
+.lm-screen { background-color: rgb(22, 30, 62); }
+.lm-screen > .ms-backdrop { -unity-background-image-tint-color: rgb(85, 125, 255); }
+.lm-tint { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(14, 22, 54, 0.2); }
+
+.lm-poster-slot { position: absolute; }
+.lm-poster-ring {
+    position: absolute; left: -5.63px; top: -5.63px; right: -5.63px; bottom: -5.63px; display: none;
+    border-width: 5.63px; border-color: rgb(255, 226, 57); border-radius: 11.78px;
+}
+.lm-picked .lm-poster-ring { display: flex; }
+.lm-poster {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; padding: 0; border-width: 0; border-radius: 6.15px;
+    overflow: hidden; flex-direction: column; background-color: rgb(255, 244, 219);
+}
+.lm-poster-art {
+    flex-grow: 1; flex-shrink: 1; min-height: 0; padding: 12.8px 25.6px 8.2px 25.6px;
+    -unity-background-scale-mode: stretch-to-fill; border-bottom-width: 1px; border-color: rgba(24, 47, 69, 0.14);
+}
+.lm-poster-pic { flex-grow: 1; }
+.lm-poster-info { flex-shrink: 0; padding: 19.2px 32px 25.6px 32px; }
+.lm-poster-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 8.6px; }
+.lm-poster-name { white-space: nowrap; font-size: 33.3px; -unity-font-style: bold; color: rgb(24, 47, 69); letter-spacing: -1px; }
+.lm-poster-tag {
+    font-size: 17.15px; -unity-font-style: bold; color: rgb(255, 241, 207); background-color: rgb(34, 68, 99);
+    padding: 7.2px 12px; border-radius: 6.2px;
+}
+.lm-poster-summary { font-size: 19.45px; color: rgb(24, 47, 69); white-space: normal; letter-spacing: -0.4px; }
+.lm-poster-check {
+    position: absolute; top: 15.36px; right: 15.36px; padding: 7.42px; border-radius: 20px; background-color: rgb(255, 226, 57);
+}
+.lm-poster-check .lb-icon { -unity-background-image-tint-color: rgb(12, 23, 48); }
+.lm-poster-flag {
+    position: absolute; top: 15.36px; left: 15.36px; padding: 6px 12px; border-radius: 3.2px; background-color: rgb(255, 226, 57);
+    font-size: 17.15px; -unity-font-style: bold; color: rgb(12, 23, 48);
+}
+.lm-poster:hover .lm-poster-info { background-color: rgb(255, 249, 234); }
+.lm-shut { opacity: 0.42; }
+
+.lm-bar { position: absolute; flex-direction: row; align-items: center; }
+.lm-subtle {
+    flex-direction: row; align-items: center; height: 52.5px; margin: 0 26px 0 0; padding: 0; border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+.lm-subtle-icon { margin-right: 3px; }
+.lm-subtle-text { font-size: 19.45px; color: rgb(255, 252, 245); }
+.lm-subtle:hover .lm-subtle-text { color: rgb(249, 197, 99); }
+.lm-subtle:hover .lb-icon { -unity-background-image-tint-color: rgb(249, 197, 99); }
+.lm-subtle:disabled { opacity: 0.38; }
+.lm-note {
+    flex-grow: 1; flex-shrink: 1; margin: 0 16px; font-size: 16.26px; color: rgb(255, 187, 169); white-space: normal;
+    -unity-text-align: middle-right;
+}
+.lm-note-live { color: rgb(255, 226, 57); -unity-font-style: bold; }
+.lm-group { flex-direction: row; align-items: center; flex-shrink: 0; }
+.lm-seg { flex-direction: row; align-items: center; margin-right: 16.64px; }
+.lm-seg-btn {
+    width: 90.8px; height: 47px; margin: 0 0 0 4.27px; padding: 0; border-width: 0; border-radius: 2.7px;
+    background-color: rgba(0, 0, 0, 0); font-size: 19.6px; color: rgb(250, 250, 255); -unity-text-align: middle-center;
+}
+.lm-seg-btn:hover, .lm-seg-on { background-color: rgb(255, 226, 57); color: rgb(12, 23, 48); }
+.lm-seg-on { -unity-font-style: bold; }
+.lm-seg-btn:disabled { opacity: 0.35; }
+.lm-action {
+    flex-direction: row; align-items: center; justify-content: center; height: 49.96px; min-width: 204.8px; margin: 0;
+    padding: 0 20.3px; border-width: 0; border-radius: 3.2px; background-color: rgb(255, 226, 57);
+}
+.lm-action-text { font-size: 19.07px; -unity-font-style: bold; color: rgb(12, 23, 48); letter-spacing: -0.4px; }
+.lm-action .lb-icon { margin-left: 6px; -unity-background-image-tint-color: rgb(12, 23, 48); }
+.lm-action:hover { background-color: rgb(255, 236, 122); }
+.lm-action:disabled { background-color: rgba(16, 23, 46, 0.74); }
+.lm-action:disabled .lm-action-text { color: rgba(255, 255, 255, 0.82); }
+.lm-action:disabled .lb-icon { -unity-background-image-tint-color: rgba(255, 255, 255, 0.82); }
+.lm-cancel { background-color: rgb(255, 255, 255); }
+.lm-cancel:hover { background-color: rgb(237, 244, 255); }
+.lm-plain { background-color: rgb(237, 244, 255); }
+.lm-plain:hover { background-color: rgb(255, 255, 255); }
+
+/* 사용자 지정 경기 (interactions.js custom(): style.css .pc .folio, .cover, .listing, .entry) */
+.lm-cover { position: absolute; flex-direction: column; align-items: center; justify-content: center; }
+.lm-cover-art { margin: 21.76px 0; }
+.lm-cover-name { font-size: 35.07px; -unity-font-style: bold; color: rgb(255, 255, 255); letter-spacing: -1.2px; margin-bottom: 16.64px; }
+.lm-cover-size { font-size: 19.45px; color: rgb(228, 235, 241); }
+.lm-listing { position: absolute; flex-direction: column; justify-content: center; }
+.lm-listing-title { font-size: 24.32px; -unity-font-style: bold; color: rgb(255, 255, 255); letter-spacing: -0.8px; margin-bottom: 20.48px; }
+.lm-entries { border-top-width: 1px; border-color: rgba(255, 255, 255, 0.22); margin-bottom: 20.48px; }
+.lm-entry {
+    flex-direction: row; align-items: center; min-height: 89.2px; padding: 13.2px 0; border-bottom-width: 1px;
+    border-color: rgba(255, 255, 255, 0.22);
+}
+.lm-entry-words { flex-grow: 1; flex-shrink: 1; margin-right: 21.12px; }
+.lm-entry-title { font-size: 21.89px; -unity-font-style: bold; color: rgb(255, 255, 255); margin-bottom: 4px; }
+.lm-entry-sub { font-size: 17.15px; color: rgb(235, 241, 255); white-space: normal; }
+.lm-entry-action { min-width: 0; height: auto; padding: 9.7px 19.5px; }
+.lm-entry-action .lm-action-text { font-size: 17.5px; }
+.lm-room-sizes { margin: 10px 0 0 -4.27px; }
+.lm-room-size { width: 72px; height: 36px; font-size: 15.5px; }
+.lm-listing-note { font-size: 16.26px; color: rgb(235, 241, 255); opacity: 0.94; }
+
+/* ---------- the right-hand panels (13_Friends, 18_Settings, 19_Profile; NetworkHudView.Panels.cs) ---------- */
+.lb-side {
+    position: absolute; right: 0; bottom: 0; flex-direction: column; border-top-width: 3.4px; border-color: rgb(255, 225, 56);
+    padding-bottom: 26px;
+}
+.lb-side-head {
+    flex-direction: row; align-items: center; justify-content: space-between; height: 66.6px; flex-shrink: 0;
+    border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.24); margin-bottom: 25px;
+}
+.lb-side-title { font-size: 24.3px; -unity-font-style: bold; color: rgb(255, 255, 255); letter-spacing: -0.6px; }
+.lb-side-close {
+    width: 33px; height: 33px; margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0);
+    align-items: center; justify-content: center;
+}
+.lb-side-close:hover .lb-icon { -unity-background-image-tint-color: rgb(255, 225, 56); }
+.lb-side-body { flex-grow: 1; flex-direction: column; }
+.lb-side-block { margin-bottom: 30px; }
+.lb-side-small { font-size: 14px; color: rgb(146, 196, 255); }
+.lb-side-name { font-size: 18px; -unity-font-style: bold; color: rgb(255, 255, 255); white-space: normal; }
+.lb-side-section { font-size: 17.3px; -unity-font-style: bold; color: rgb(255, 225, 56); margin-bottom: 14px; }
+.lb-side-section-row { flex-direction: row; align-items: center; justify-content: space-between; }
+.lb-sample-tag {
+    font-size: 12px; color: rgb(255, 225, 56); border-width: 1px; border-color: rgba(255, 225, 56, 0.6); border-radius: 3px;
+    padding: 1px 6px; margin-bottom: 14px;
+}
+.lb-side-note { font-size: 14.7px; color: rgb(146, 196, 255); white-space: normal; margin-top: 8px; }
+.lb-side-empty { font-size: 15px; color: rgb(235, 241, 255); margin: 10px 0 18px 0; white-space: normal; }
+.lb-side-version { font-size: 12.5px; color: rgba(235, 241, 255, 0.6); margin-top: 10px; }
+
+/* 친구와 파티: a friend is 203 px tall at 1920 (face and words, then the two buttons) */
+.lb-friend { height: 135.6px; flex-direction: column; flex-shrink: 0; }
+.lb-friend-who { flex-direction: row; align-items: center; height: 59px; }
+.lb-friend-face {
+    width: 46.7px; height: 46.7px; border-radius: 24px; margin-right: 20.6px; align-items: center; justify-content: center;
+}
+.lb-friend-letter { font-size: 20px; -unity-font-style: bold; color: rgb(255, 255, 255); }
+.lb-friend-words { flex-grow: 1; flex-shrink: 1; }
+.lb-friend-buttons { flex-direction: row; justify-content: space-between; margin-top: 7px; }
+.lb-friend-btn {
+    width: 159.3px; height: 47px; margin: 0; padding: 0; border-width: 0; border-radius: 0; font-size: 16.6px;
+    -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(12, 23, 48); background-color: rgb(255, 225, 56);
+}
+.lb-friend-btn:hover { background-color: rgb(255, 236, 122); }
+.lb-friend-talk { background-color: rgb(37, 59, 98); color: rgb(255, 255, 255); }
+.lb-friend-talk:hover { background-color: rgb(52, 80, 128); }
+.lb-friend-btn:disabled { opacity: 0.4; }
+.lb-friend-badge {
+    position: absolute; right: 6px; top: 6px; font-size: 11px; -unity-font-style: bold; color: rgb(255, 255, 255);
+    background-color: rgb(255, 77, 98); border-radius: 8px; padding: 0 5px;
+}
+.lb-friend-pager { flex-direction: row; align-items: center; justify-content: center; margin-top: 2px; }
+.lb-pager-btn {
+    width: 34px; height: 30px; margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0);
+    align-items: center; justify-content: center;
+}
+.lb-pager-btn:disabled { opacity: 0.3; }
+.lb-flip { rotate: 180deg; }
+.lb-pager-text { font-size: 14px; color: rgb(235, 241, 255); margin: 0 10px; }
+.lb-side-tools { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding-top: 12px; }
+.lb-side-tool {
+    width: 159.3px; height: 34px; margin: 0 0 8px 0; padding: 0; border-width: 1px; border-color: rgba(146, 196, 255, 0.4);
+    border-radius: 3px; background-color: rgba(0, 0, 0, 0); font-size: 13.5px; -unity-font-style: bold; color: rgb(235, 241, 255);
+    -unity-text-align: middle-center;
+}
+.lb-side-tool:hover { background-color: rgba(146, 196, 255, 0.16); }
+.lb-side-tool:disabled { opacity: 0.38; }
+
+/* 설정 */
+.lb-switch-row { flex-direction: row; align-items: center; justify-content: space-between; height: 64.37px; }
+.lb-switch-words { font-size: 18.6px; -unity-font-style: bold; color: rgb(255, 255, 255); }
+.lb-switch {
+    width: 93.4px; height: 47px; margin: 0; padding: 0; border-width: 0; border-radius: 0; background-color: rgb(37, 59, 98);
+    align-items: center; justify-content: center;
+}
+.lb-switch-text { font-size: 16.6px; -unity-font-style: bold; color: rgb(255, 255, 255); }
+.lb-switch-on { background-color: rgb(255, 225, 56); }
+.lb-switch-on .lb-switch-text { color: rgb(12, 23, 48); }
+.lb-switch:hover { background-color: rgb(52, 80, 128); }
+.lb-switch-on:hover { background-color: rgb(255, 236, 122); }
+
+/* 내 프로필 */
+.lb-prof-me { flex-direction: row; align-items: center; margin-bottom: 36px; }
+.lb-prof-owned { margin-top: 24px; }
+.lb-prof-face { width: 66.7px; height: 66.7px; margin-right: 26px; }
+.lb-prof-words { flex-grow: 1; flex-shrink: 1; }
+.lb-prof-rename { width: auto; padding: 0 12px; margin: 0; }
+.lb-worn-row { flex-direction: row; align-items: center; height: 56px; }
+.lb-worn-pic { width: 50px; height: 50px; margin-right: 17px; }
+.lb-worn-empty { width: 30px; height: 30px; margin: 0 37px 0 10px; }
+
+/* the wide yellow button at a panel's foot (보유 아이템 보기; 전체 설정 in the plain colour) */
+.lb-side-wide {
+    flex-direction: row; align-items: center; justify-content: center; height: 47px; margin: 0; padding: 0; border-width: 0;
+    border-radius: 0; background-color: rgb(255, 225, 56); flex-shrink: 0;
+}
+.lb-side-wide:hover { background-color: rgb(255, 236, 122); }
+.lb-side-wide-text { font-size: 17.3px; -unity-font-style: bold; color: rgb(12, 23, 48); margin-right: 6px; }
+.lb-side-wide .lb-icon { -unity-background-image-tint-color: rgb(12, 23, 48); }
+.lb-side-plain { background-color: rgb(237, 244, 255); }
+.lb-side-plain:hover { background-color: rgb(255, 255, 255); }
+
+/* 파티 채팅 (17_Chat) */
+.lb-chat-panel {
+    position: absolute; flex-direction: column; background-color: rgb(12, 27, 58); border-left-width: 2.6px;
+    border-color: rgb(249, 225, 77); padding: 0 18px 0 20px;
+}
+.lb-chat-head {
+    flex-direction: row; align-items: center; justify-content: space-between; height: 55.5px; flex-shrink: 0;
+    border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.24);
+}
+.lb-chat-title { font-size: 17.5px; -unity-font-style: bold; color: rgb(255, 255, 255); }
+.lb-chat-lines { flex-grow: 1; justify-content: center; overflow: hidden; }
+.lb-chat-empty, .lb-chat-line { font-size: 16.3px; -unity-font-style: bold; color: rgb(255, 255, 255); white-space: nowrap; overflow: hidden; }
+.lb-chat-line { -unity-font-style: normal; text-overflow: ellipsis; }
+.lb-chat-mine { color: rgb(255, 225, 56); }
+.lb-chat-notice { color: rgb(146, 196, 255); }
+.lb-chat-send-row { flex-direction: row; align-items: center; height: 47px; margin-bottom: 19.5px; flex-shrink: 0; }
+.lb-chat-field { flex-grow: 1; height: 47px; margin: 0 13.6px 0 0; }
+.lb-chat-field .unity-text-field__input {
+    padding: 0 9px; border-width: 1.5px; border-radius: 0; border-color: rgb(12, 23, 48); background-color: rgb(255, 255, 255);
+    color: rgb(12, 23, 48); font-size: 17px; -unity-text-align: middle-left;
+}
+.lb-chat-field .unity-text-element { -unity-text-align: middle-left; }
+.lb-chat-field .unity-text-element--placeholder, .lb-chat-field .unity-base-text-field__input--placeholder { color: rgb(110, 118, 136); }
+.lb-chat-field:disabled { opacity: 0.55; }
+.lb-chat-send {
+    width: 93.4px; height: 47px; margin: 0; padding: 0; border-width: 0; border-radius: 0; background-color: rgb(255, 225, 56);
+    font-size: 16.3px; -unity-font-style: bold; color: rgb(12, 23, 48); -unity-text-align: middle-center;
+}
+.lb-chat-send:hover { background-color: rgb(255, 236, 122); }
+.lb-chat-send:disabled { opacity: 0.45; }
+.lb-chat-close { width: 30px; height: 30px; }
+.lb-side-up .lb-station { display: none; }
+
+/* ---------- 상점 (05_Shop; NetworkHudView.Shop.cs). Sizes are the 1920 mockup's x 2/3. ---------- */
+.lb-shop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.lb-shop-stage { overflow: hidden; }
+.lb-shop-glow, .lb-shop-plinth { position: absolute; -unity-background-scale-mode: stretch-to-fill; }
+.lb-shop-pawn, .lb-shop-gear { position: absolute; }
+.lb-shop-use { font-size: 16.6px; -unity-font-style: bold; color: rgb(127, 176, 255); }
+.lb-shop-name { font-size: 33.3px; -unity-font-style: bold; color: rgb(255, 255, 255); letter-spacing: -1px; -unity-text-align: middle-left; }
+.lb-shop-act {
+    flex-direction: row; align-items: center; justify-content: flex-end; margin: 0; padding: 0; border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+.lb-shop-act-text { font-size: 16.6px; -unity-font-style: bold; color: rgb(255, 255, 255); margin-left: 8px; }
+.lb-shop-act:hover .lb-shop-act-text { color: rgb(255, 225, 56); }
+.lb-shop-act:hover .lb-icon { -unity-background-image-tint-color: rgb(255, 225, 56); }
+.lb-shop-buy { position: absolute; }
+.lb-shop-buy-text {
+    font-size: 26.6px; -unity-font-style: bold-and-italic; color: rgb(19, 21, 40); letter-spacing: -0.6px; white-space: nowrap;
+}
+.lb-shop-settled .lb-shop-buy-text { color: rgb(255, 255, 255); }
+.lb-shop-nevermind {
+    position: absolute; margin: 0; padding: 0; border-width: 0; border-radius: 0; background-color: rgb(237, 244, 255);
+    font-size: 22px; -unity-font-style: bold; color: rgb(12, 23, 48); -unity-text-align: middle-center;
+}
+.lb-shop-nevermind:hover { background-color: rgb(255, 255, 255); }
+
+.lb-shop-kinds {
+    flex-direction: row; align-items: stretch; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.24);
+}
+.lb-shop-kind {
+    margin: 0 18px 0 0; padding: 0 10px; border-width: 0; border-bottom-width: 3px; border-color: rgba(0, 0, 0, 0);
+    border-radius: 0; background-color: rgba(0, 0, 0, 0); font-size: 19.4px; -unity-font-style: bold; color: rgb(255, 255, 255);
+    -unity-text-align: middle-center;
+}
+.lb-shop-kind:hover { color: rgb(255, 225, 56); }
+.lb-shop-kind-on { color: rgb(255, 225, 56); border-color: rgb(255, 225, 56); }
+.lb-shop-mine {
+    flex-direction: row; align-items: center; margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0);
+}
+.lb-shop-mine-box {
+    width: 18.7px; height: 18.7px; border-width: 1.5px; border-color: rgb(255, 255, 255); border-radius: 2px;
+    align-items: center; justify-content: center; margin-right: 9px;
+}
+.lb-shop-mine-box .lb-icon { display: none; -unity-background-image-tint-color: rgb(12, 23, 48); width: 14px; height: 14px; }
+.lb-shop-mine-on .lb-shop-mine-box { background-color: rgb(255, 225, 56); border-color: rgb(255, 225, 56); }
+.lb-shop-mine-on .lb-shop-mine-box .lb-icon { display: flex; }
+.lb-shop-mine-text { font-size: 19.4px; -unity-font-style: bold; color: rgb(255, 255, 255); }
+.lb-shop-mine:hover .lb-shop-mine-text { color: rgb(255, 225, 56); }
+
+.lb-shop-shelf { }
+.lb-shop-none { font-size: 18px; color: rgb(235, 241, 255); margin-top: 24px; }
+.lb-shop-card {
+    margin: 0; padding: 0; border-width: 0; border-radius: 3px; -unity-background-scale-mode: stretch-to-fill;
+    flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 12px; overflow: hidden;
+}
+.lb-shop-card:hover { -unity-background-image-tint-color: rgb(225, 232, 255); border-width: 1.5px; border-color: rgba(255, 255, 255, 0.5); }
+.lb-shop-card-on, .lb-shop-card-on:hover { border-width: 2.7px; border-color: rgb(255, 225, 56); }
+.lb-shop-card-pic { position: absolute; left: 22%; right: 22%; top: 6%; height: 63%; }
+.lb-shop-card-name { -unity-text-align: middle-center; font-size: 17.3px; -unity-font-style: bold; color: rgb(255, 255, 255); }
+.lb-shop-card-state { flex-direction: row; align-items: center; }
+.lb-shop-card-price { font-size: 16.6px; -unity-font-style: bold; color: rgb(255, 225, 56); }
+.lb-shop-card-have { color: rgb(255, 255, 255); }
+.lb-shop-card-ok { -unity-background-image-tint-color: rgb(255, 225, 56); margin-right: 3px; }
+.lb-shop-corner { position: absolute; right: 0; top: 0; width: 17px; height: 17px; }
+/* the shop's rail says its prices are the mockup's, left of the line (05_Shop) */
+.lb-rail-note { -unity-text-align: middle-left; margin-left: 12px; padding-left: 20px; border-left-width: 1px;
+    border-color: rgba(255, 255, 255, 0.3); height: 18px; color: rgb(255, 255, 255); }
+
+/* ---------- 도전과제 (03_Goals; NetworkHudView.Goals.cs) ---------- */
+.lb-goals { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.lb-goals-head { flex-direction: row; align-items: center; justify-content: space-between; }
+.lb-goals-title { font-size: 24.3px; -unity-font-style: bold; color: rgb(255, 255, 255); letter-spacing: -0.8px; }
+.lb-goals-tally { font-size: 16.7px; -unity-font-style: bold; color: rgb(255, 255, 255); }
+.lb-goal {
+    height: 104.7px; flex-shrink: 0; margin: 0 0 13px 0; padding: 0 18.7px 0 24.7px; border-width: 0; border-radius: 0;
+    background-color: rgba(10, 14, 36, 0.55); flex-direction: row; align-items: center;
+}
+.lb-goal:hover { background-color: rgba(30, 40, 80, 0.7); }
+.lb-goal-on, .lb-goal-on:hover { background-color: rgb(255, 225, 56); }
+.lb-goal-medal-icon { width: 43.3px; height: 50px; margin-right: 4px; flex-shrink: 0; }
+.lb-goal-words { flex-grow: 1; flex-shrink: 1; }
+.lb-goal-title-row { flex-direction: row; align-items: center; }
+.lb-goal-name { font-size: 21.3px; -unity-font-style: bold; color: rgb(255, 255, 255); letter-spacing: -0.6px; }
+.lb-goal-sample {
+    font-size: 11px; color: rgb(255, 225, 56); border-width: 1px; border-color: rgba(255, 225, 56, 0.6); border-radius: 3px;
+    padding: 0 5px; margin-left: 8px;
+}
+.lb-goal-task { font-size: 16px; -unity-font-style: bold; color: rgb(235, 241, 255); margin-top: 2px; }
+.lb-goal-track { width: 436.7px; height: 6.7px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.3); margin-top: 11px; overflow: hidden; }
+.lb-goal-fill { height: 100%; border-radius: 4px; background-color: rgb(255, 255, 255); }
+.lb-goal-amount { font-size: 20px; -unity-font-style: bold; color: rgb(255, 255, 255); flex-shrink: 0; margin-left: 12px; }
+.lb-goal-on .lb-goal-name, .lb-goal-on .lb-goal-task, .lb-goal-on .lb-goal-amount { color: rgb(24, 47, 69); }
+.lb-goal-on .lb-goal-sample { color: rgb(24, 47, 69); border-color: rgba(24, 47, 69, 0.5); }
+.lb-goal-on .lb-goal-track { background-color: rgba(24, 47, 69, 0.25); }
+.lb-goal-on .lb-goal-fill { background-color: rgb(24, 47, 69); }
+
+.lb-goal-hero { flex-direction: column; align-items: center; }
+.lb-goal-over { font-size: 16.7px; -unity-font-style: bold; color: rgb(239, 234, 255); margin-top: 6px; }
+.lb-goal-stage { width: 300px; height: 300px; margin: 22px 0 18px 0; align-items: center; justify-content: center; }
+.lb-goal-rays { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0.55; }
+.lb-goal-art { width: 270px; height: 270px; }
+.lb-goal-medal { width: 170px; height: 196px; }
+.lb-goal-gift { font-size: 36.7px; -unity-font-style: bold; color: rgb(255, 255, 255); letter-spacing: -1.2px; }
+.lb-goal-what { font-size: 17.3px; -unity-font-style: bold; color: rgb(229, 240, 255); margin-top: 8px; }
+.lb-goal-shop {
+    width: 203.3px; height: 48.7px; margin: 26px 0 0 0; padding: 0; border-width: 0; border-radius: 0;
+    background-color: rgb(255, 225, 56); font-size: 18px; -unity-font-style: bold; color: rgb(12, 23, 48);
+    -unity-text-align: middle-center;
+}
+.lb-goal-shop:hover { background-color: rgb(255, 236, 122); }
+.lb-goal-locked {
+    margin-top: 26px; height: 48.7px; padding: 0 22px; border-width: 1px; border-color: rgba(255, 255, 255, 0.35);
+    align-items: center; justify-content: center;
+}
+.lb-goal-locked-text { font-size: 16.7px; -unity-font-style: bold; color: rgb(235, 241, 255); }
+.lb-goal-locked-done { border-color: rgba(255, 225, 56, 0.6); }
+.lb-goal-locked-done .lb-goal-locked-text { color: rgb(255, 225, 56); }

@@ -8,7 +8,8 @@ using UnityEngine.UIElements;
 namespace ChessFight.Game
 {
     // The lobby's tabs at the top: 플레이 (the party, the modes, the start), 기물 도감, 전적 and (R743) 순위.
-    public enum LobbyTab { Play, Codex, Record, Rank }
+    // R1129: 도전과제 and 상점 (the approved PC lobby's top bar) come after the old four, which keep their numbers.
+    public enum LobbyTab { Play, Codex, Record, Rank, Goals, Shop }
 
     // R736 (user 11-21: "도감 A + 전적 A", the mock-up https://claude.ai/artifact/37oLnyQwLavWDdPo5x2ScH): the top bar's
     // 기물 도감 and 전적 open pages over the lobby in place of the play HUD (Docs/Architecture/UI.md §3-1).
@@ -142,6 +143,7 @@ namespace ChessFight.Game
         public void SetTab(LobbyTab tab, bool force = false)
         {
             if (Tab == tab && !force) return;
+            var before = Tab;
             Tab = tab;
             bool away = tab != LobbyTab.Play;
             lobbyRoot?.EnableInClassList("tab-away", away);
@@ -168,6 +170,7 @@ namespace ChessFight.Game
             CloseRecordDetail();   // R742: a tab always opens on its own first view
             if (tab == LobbyTab.Record) { recordPageAt = 0; RefreshRecord(); }
             if (tab == LobbyTab.Rank) OpenRanking();
+            ShellOnTab(before, tab);   // R1129: the approved lobby's bodies, rail and slide (NetworkHudView.Shell.cs)
             if (!force) TabChanged?.Invoke(tab);
         }
 

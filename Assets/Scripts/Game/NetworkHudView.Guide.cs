@@ -171,9 +171,10 @@ namespace ChessFight.Game
                 if (!ModeSelectOpen) guideModesAt = -1f;
                 else if (guideModesAt < 0f) guideModesAt = Time.unscaledTime + .4f;   // the cards finish moving in
                 if (!quiet || Time.unscaledTime < guideReadyAt) return;
-                if (LobbyGuideDue) StartGuide(GuideTour.Lobby, LobbySteps());
-                else if (ModesGuideDue) StartGuide(GuideTour.Modes, ModeSteps());
-                else if (YardWaitDue) StartGuide(GuideTour.YardWait, YardWaitSteps());
+                // R1129: the approved lobby's own buttons (NetworkHudView.Shell.cs, NetworkHudView.ModePage.cs).
+                if (LobbyGuideDue) StartGuide(GuideTour.Lobby, lbOn ? ShellLobbySteps() : LobbySteps());
+                else if (ModesGuideDue) StartGuide(GuideTour.Modes, lbOn ? ShellModeSteps() : ModeSteps());
+                else if (YardWaitDue) StartGuide(GuideTour.YardWait, lbOn ? ShellYardWaitSteps() : YardWaitSteps());
                 return;
             }
             if (!StillFits(guideTour, covered)) { EndGuide(false); return; }
@@ -181,7 +182,8 @@ namespace ChessFight.Game
         }
 
         bool LobbyGuideDue => !GameSettings.Bool(GuideLobbyKey, false) && Tab == LobbyTab.Play && !ModeSelectOpen && !msModel.Busy
-                              && !Visible(codeModal) && !Visible(friendsPanel) && !Visible(partyPanel) && !Visible(detailsPanel);
+                              && !Visible(codeModal) && !Visible(friendsPanel) && !Visible(partyPanel) && !Visible(detailsPanel)
+                              && !SideOpen;   // R1129: no side panel open
 
         bool ModesGuideDue => !GameSettings.Bool(GuideModesKey, false) && ModeSelectOpen && !MatchingNow(msModel)
                               && guideModesAt >= 0f && Time.unscaledTime >= guideModesAt && !Visible(codeModal);

@@ -24,8 +24,12 @@ namespace ChessFight.PawnRush.Editor
         const string ActiveKey = "ChessFight.R736.LobbyTabs.Capture";
         const string ExitKey = "ChessFight.R736.LobbyTabs.Exit";
         const string CodeKey = "ChessFight.R736.LobbyTabs.Code";
-        const string Folder = "Logs/LobbyTabsCapture";
-        const int Width = 1280, Height = 720, FirstHold = 90, HoldFrames = 25;
+        const string DefaultFolder = "Logs/LobbyTabsCapture";
+        const int FirstHold = 90, HoldFrames = 25;
+        // R1129 (lobby redesign): `-captureSize 1920x1080` takes the pictures at that size (the HUD still laid out for
+        // its 1280 x 720 reference, as in the game) and `-captureFolder <dir>` puts them there.
+        static int Width = 1280, Height = 720;
+        static string Folder = DefaultFolder;
         const float RuntimeLimit = 300f;
 
         static LobbyStage stage;
@@ -122,6 +126,43 @@ namespace ChessFight.PawnRush.Editor
                 hud.Render(MatchingCard());
                 hud.PreviewModeSelect(null, 0);
             }),
+            // R1129: the approved lobby's 룸 입장 - the mode page's 사용자 지정 경기 straight away (돌아가기: the lobby).
+            ("12l_room_page", () =>
+            {
+                SettingsWindow.Close(); hud.SetTab(LobbyTab.Play);
+                hud.Render(Picking(GameModes.KingRush.Key, 3, true));
+                hud.PreviewRoomPage();
+            }),
+            // R1129: the match banner's moments over the approved lobby (R693) - a match found as the party walks out,
+            // then a member back early waiting for the party.
+            ("15_lobby_found", () => { hud.PreviewModeSelect(null, 0); hud.Render(Found(false)); }),
+            ("15b_lobby_waiting", () => hud.Render(Found(true))),
+            // R1129: the approved lobby's right-hand panels and its party chat (13_Friends, 18_Settings, 19_Profile,
+            // 17_Chat); the friends are the capture's own (the bootstrap pushes Steam's while 친구와 파티 is open).
+            ("13_side_friends", () =>
+            {
+                SettingsWindow.Close(); hud.SetTab(LobbyTab.Play);
+                hud.Render(Picking(GameModes.KingRush.Key, 3, true));
+                hud.PreviewSide(2);
+                hud.SetFriends(new List<FriendInfo>
+                {
+                    new FriendInfo { Id = 76561190000000011UL, Name = "밤톨", Presence = FriendPresence.Online },
+                    new FriendInfo { Id = 76561190000000012UL, Name = "모카", Presence = FriendPresence.InGame, Detail = "폰 러쉬 경기 중" },
+                    new FriendInfo { Id = 76561190000000013UL, Name = "Alex", Presence = FriendPresence.Away },
+                    new FriendInfo { Id = 76561190000000014UL, Name = "주영", Presence = FriendPresence.Offline },
+                }, new ulong[0]);
+            }),
+            ("18_side_settings", () => hud.PreviewSide(3)),
+            ("19_side_profile", () => hud.PreviewSide(1)),
+            ("17_lobby_chat", () => hud.PreviewSide(4)),
+            // R1129: 상점 (05_Shop) - 왕실 근위검 picked (not owned: 구매하기), its purchase asked, a ride worn, an emote.
+            ("05_shop", () => { hud.PreviewSide(0); hud.PreviewShop(1, false); }),
+            ("05b_shop_confirm", () => hud.PreviewShop(1, true)),
+            ("05c_shop_ride", () => hud.PreviewShop(4, false)),
+            ("05d_shop_emote", () => hud.PreviewShop(11, false)),
+            // R1129: 도전과제 (03_Goals) - 첫 입수 picked (its reward, 상점에서 보기), then a goal not reached.
+            ("03_goals", () => hud.PreviewGoals(0)),
+            ("03b_goals_open", () => hud.PreviewGoals(2)),
         };
         // `-captureOnly 10,11`: only the pictures whose names start so (Run-LobbyTabsCapture.ps1 -Only).
         static (string name, Action show)[] run = Shots;
@@ -135,6 +176,7 @@ namespace ChessFight.PawnRush.Editor
             MatchSize = 3, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, RoomSeats = 6,   // R962: while matching the row is fixed
 
             Busy = true, Matching = true, BusyTitle = Loc.T("상대를 찾는 중"), BusySub = Loc.F("{0} 대 {1}", 3, 3) + " · 00:42", CanCancel = true,
+            MatchTimer = "00:42",   // R1129: the approved lobby's ticket and rail show it
             CanBrowseYard = true,
         };
         // R1009: the lobby idle, a party of two; the leader may pick (the mode screen) and go to the practice yard (its
@@ -146,6 +188,20 @@ namespace ChessFight.PawnRush.Editor
             MatchSize = size, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, CanChangeSize = leader, RoomSeats = size * 2,
             CanPlay = leader, CanCreateTest = leader, CanInvite = true, CanJoinParty = true, CanJoinMatch = leader, CanLeaveParty = true, CanCopyParty = true,
             CanBrowseYard = leader,
+        };
+        // The banner's model (LobbyBootstrap.BuildModel): a quick match found, three a side, or (waiting) a member out
+        // first while the party plays on.
+        static HudModel Found(bool waiting) => new HudModel
+        {
+            Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture", Leader = !waiting,
+            ModeKey = GameModes.KingRush.Key, PartySize = 2, PartyCode = "123456", Bots = "0",
+            MatchSize = 3, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, RoomSeats = 6,
+            Busy = true, ShowMatch = true, CanCancel = !waiting, CanLeaveParty = waiting,
+            BusyTitle = waiting ? Loc.T("파티원 경기 중") : Loc.T("상대를 찾았습니다"),
+            MatchKicker = "QUICK MATCH · " + Loc.T(GameModes.KingRush.Name),
+            MatchTitle = waiting ? Loc.T("파티원들이 경기를 마치기를 기다리는 중") : Loc.T("상대를 찾았습니다"),
+            MatchTimer = "01:12", MatchNote = waiting ? Loc.T("먼저 나왔어요 · 혼자 하려면 파티 나가기") : "",
+            OurTeam = 0, OursFilled = 3, TheirsFilled = waiting ? 0 : 3,
         };
         static readonly HashSet<string> SettingsShots = new HashSet<string>
         {
@@ -245,6 +301,7 @@ namespace ChessFight.PawnRush.Editor
             lines.Clear();
             index = held = 0;
             beganAt = EditorApplication.timeSinceStartup;
+            ReadSizeAndFolder();
             Directory.CreateDirectory(Folder);
             Application.logMessageReceived += OnLog;
             lines.Add("R736 lobby tabs capture: the lobby stage and HUD with no Steam, a made-up party and record book.");
@@ -260,7 +317,8 @@ namespace ChessFight.PawnRush.Editor
             string[] only = onlyAt >= 0 && onlyAt + 1 < argv.Length ? argv[onlyAt + 1].Split(',') : null;
             run = only == null ? Shots : Shots.Where(s => only.Any(p => p.Length > 0 && s.name.StartsWith(p))).ToArray();
             if (only != null) lines.Add("only the pictures starting " + string.Join(" / ", only) + ": " + run.Length);
-            else if (language.Length > 0)
+            // R1129: the language is used with -captureOnly as well (it was dropped there).
+            if (language.Length > 0)
             {
                 if (Loc.Use(language)) lines.Add("language " + Loc.Lang);
                 else errors.Add("the string table has no column '" + language + "'");
@@ -293,7 +351,7 @@ namespace ChessFight.PawnRush.Editor
                 try
                 {
                     hud = host.AddComponent<NetworkHudView>();
-                    hud.Build(Resources.Load<VisualTreeAsset>("NetworkHud"), Resources.Load<ThemeStyleSheet>("NetworkTheme"), null, new Vector2Int(Width, Height));
+                    hud.Build(Resources.Load<VisualTreeAsset>("NetworkHud"), Resources.Load<ThemeStyleSheet>("NetworkTheme"), null, new Vector2Int(1280, 720));
                     hud.GuidesOff = true;   // R1022: no guided tour over the pictures
                 }
                 finally { RuntimePanels.CaptureTarget = null; }
@@ -316,8 +374,9 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture",
                     ModeKey = GameModes.KingRush.Key, CanChangeMode = true, Leader = true, PartySize = 2, PartyCode = "123456", Bots = "0",
-                    // R962: the size row - four a side picked, a party of two (so every size offered can be picked).
-                    MatchSize = 4, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, CanChangeSize = true, RoomSeats = 8,
+                    // R962: the size row - a party of two (so every size offered can be picked). R1129: three a side, one of
+                    // Pawn Rush's own sizes (MatchFormat.Picks: 3 and 6), as the approved lobby's ticket shows it.
+                    MatchSize = 3, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, CanChangeSize = true, RoomSeats = 6,
                     CanPlay = true, CanCreateTest = true, CanInvite = true, CanJoinParty = true, CanLeaveParty = true, CanCopyParty = true,
                 });
             }
@@ -329,6 +388,22 @@ namespace ChessFight.PawnRush.Editor
             }
             EditorApplication.update -= Tick;
             EditorApplication.update += Tick;
+        }
+
+        static void ReadSizeAndFolder()
+        {
+            var argv = Environment.GetCommandLineArgs();
+            Width = 1280; Height = 720; Folder = DefaultFolder;
+            int at = Array.IndexOf(argv, "-captureSize");
+            if (at >= 0 && at + 1 < argv.Length)
+            {
+                var parts = argv[at + 1].ToLowerInvariant().Split('x');
+                if (parts.Length == 2 && int.TryParse(parts[0], out int w) && int.TryParse(parts[1], out int h) && w >= 320 && h >= 240)
+                { Width = w; Height = h; }
+            }
+            at = Array.IndexOf(argv, "-captureFolder");
+            if (at >= 0 && at + 1 < argv.Length && argv[at + 1].Length > 0) Folder = argv[at + 1];
+            lines.Add($"size {Width} x {Height}, folder {Folder}");
         }
 
         static string CaptureLanguage()
