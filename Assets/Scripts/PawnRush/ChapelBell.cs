@@ -14,41 +14,52 @@ namespace ChessFight.PawnRush
     // thrown on through where the glass was. The rope swings back and hangs still until the glass is whole again (GlassOpen
     // after it broke). Set off by someone: the authority judges and sends the bell's phase and the time since (2 bytes);
     // every PC swings the rope and shows the glass from those.
+    //   v2 (12-22): bridge 2 hangs three bells side by side over its glass, and the round's seed makes one of them the true
+    //   bell (RoyalChapelRules.TrueBell): only it rings - its wave, its glass, its ringer thrown through. A cracked one swings
+    //   just the same, rings nothing and at the swing's end throws whoever holds its rope back along the bridge, down
+    //   FalseDown. Whether a bell has been swung this round goes with its phase (the flag bit): its lamp then stays green
+    //   (true) or red (cracked) - every PC knows the seed, so every PC tells the true one alike.
     //   This object: the bell's pivot (section frame), turned to the bridge's heading (+z on along it). The rope: a
     //   kinematic body under it hanging down, swung about +x.
     public sealed class ChapelBell : MonoBehaviour, ISectionPart, ISectionNetPart
     {
-        [SerializeField] int bridge;
+        [SerializeField] int bell;                  // RoyalChapelRules' bell number (its bridge and rope)
         [SerializeField] Rigidbody rope;
         [SerializeField] Collider[] glass = new Collider[0];
         [SerializeField] Renderer[] glassPictures = new Renderer[0];
         [SerializeField] Transform wave;            // the wave's picture, at its front while it runs
 
-        int phase;
+        int phase, seed = 1;
         float phaseAt;
+        bool tried;
         double waveAt = double.NaN;                 // the front where the last step left it (s), or NaN
         readonly List<ICharacterDriver> found = new List<ICharacterDriver>();
         readonly List<ICharacterDriver> holders = new List<ICharacterDriver>();
         readonly HashSet<ICharacterDriver> struck = new HashSet<ICharacterDriver>();
 
-        public int Bridge => bridge;
+        public int BellIndex => bell;
+        public int Bridge => RC.BellBridge[bell];
+        public bool IsTrue => RC.TrueBell(seed, bell);
+        public bool Tried => tried;
         public Rigidbody Rope => rope;
         public Transform WavePicture => wave;
         public int Phase => phase;
         public float Since => phase == RC.BellIdle ? 0f : Time.time - phaseAt;
-        public bool GlassOpen => RC.GlassBroken(phase, Since);
-        public RC.Cue Cue => RC.BellCue(phase);
-        public RC.Cue GlassCue => RC.GlassCue(phase, Since);
-        // Rings, ringers thrown on and pawns the wave knocked back since the round began (on this PC).
+        public bool GlassOpen => IsTrue && RC.GlassBroken(phase, Since);
+        public RC.Cue Cue => RC.RopeCue(bell, phase, tried, IsTrue);
+        public RC.Cue GlassCue => IsTrue ? RC.GlassCue(phase, Since) : RC.Cue.Stop;
+        // Swings, ringers thrown on (the true bell) or back (a cracked one) and pawns the wave knocked back since the round
+        // began (on this PC).
         public int Rings { get; private set; }
         public int Ringers { get; private set; }
+        public int Kicked { get; private set; }
         public int Struck { get; private set; }
 
         Transform Frame => transform.parent != null ? transform.parent : transform;
 
-        public void Configure(int bridgeIndex, Rigidbody ropeBody, Collider[] glassSolids, Renderer[] glassLooks, Transform wavePicture)
+        public void Configure(int bellIndex, Rigidbody ropeBody, Collider[] glassSolids, Renderer[] glassLooks, Transform wavePicture)
         {
-            bridge = bridgeIndex;
+            bell = bellIndex;
             rope = ropeBody;
             glass = glassSolids;
             glassPictures = glassLooks;
@@ -59,8 +70,10 @@ namespace ChessFight.PawnRush
 
         public void OnSection(PawnRushSection section)
         {
+            seed = section.Seed;
+            tried = false;
             Enter(RC.BellIdle, Time.time);
-            Rings = Ringers = Struck = 0;
+            Rings = Ringers = Kicked = Struck = 0;
             Place(Time.time, true);
         }
 
@@ -80,6 +93,7 @@ namespace ChessFight.PawnRush
         {
             Enter(RC.BellSwing, now);
             Rings++;
+            tried = true;
             struck.Clear();
             waveAt = double.NaN;
         }
@@ -111,8 +125,8 @@ namespace ChessFight.PawnRush
                 return;
             }
             float since = now - phaseAt;
-            if (phase == RC.BellSwing) Wave(since);
-            else if (phase == RC.BellBack) Wave(RC.SwingOutSeconds + since);
+            if (IsTrue && phase == RC.BellSwing) Wave(since);
+            else if (IsTrue && phase == RC.BellBack) Wave(RC.SwingOutSeconds + since);
             double length = RC.BellPhaseSeconds(phase);
             if (since < length) return;
             if (phase == RC.BellSwing) Throw();
@@ -120,9 +134,19 @@ namespace ChessFight.PawnRush
             Enter(next, next == RC.BellIdle ? now : phaseAt + (float)length);
         }
 
-        // At the swing's end: whoever holds the rope is thrown on along the bridge.
+        // At the swing's end: whoever holds the true bell's rope is thrown on along the bridge, a cracked one's back.
         void Throw()
         {
+            if (!IsTrue)
+            {
+                Vector3 back = -transform.forward * (float)RC.FalseBack + Vector3.up * (float)RC.FalseUp;
+                foreach (var who in Holders())
+                {
+                    ChapelReach.Hit(who, this, back, (float)RC.FalseDown);
+                    Kicked++;
+                }
+                return;
+            }
             Vector3 v = transform.forward * (float)RC.FlingForward + Vector3.up * (float)RC.FlingUp;
             foreach (var who in Holders())
             {
@@ -134,6 +158,7 @@ namespace ChessFight.PawnRush
         // The wave from the last step's front to this one's: whoever stands on the floor it passes is knocked back.
         void Wave(double cycle)
         {
+            int bridge = Bridge;
             double front = RC.WaveFront(bridge, RC.BellSwing, cycle);   // `cycle`: seconds since the swing began
             if (double.IsNaN(front))
             {
@@ -168,14 +193,19 @@ namespace ChessFight.PawnRush
             float since = phase == RC.BellIdle ? 0f : at - phaseAt;
             since = Mathf.Min(since, (float)RC.BellPhaseSeconds(phase));
             float angle = (float)RC.RopeAngle(phase, since);
-            bool open = RC.GlassBroken(phase, since);
-            foreach (var c in glass)
-                if (c != null && c.enabled == open) c.enabled = !open;
-            foreach (var r in glassPictures)
-                if (r != null && r.enabled == open) r.enabled = !open;
+            // Only the true bell's swing touches the glass and shows the wave (a cracked one's never does).
+            bool isTrue = IsTrue, open = isTrue && RC.GlassBroken(phase, since);
+            if (isTrue)
+            {
+                foreach (var c in glass)
+                    if (c != null && c.enabled == open) c.enabled = !open;
+                foreach (var r in glassPictures)
+                    if (r != null && r.enabled == open) r.enabled = !open;
+            }
             if (wave != null)
             {
-                double front = RC.WaveFront(bridge, phase, since);
+                int bridge = Bridge;
+                double front = isTrue ? RC.WaveFront(bridge, phase, since) : double.NaN;
                 bool shown = !double.IsNaN(front);
                 if (wave.gameObject.activeSelf != shown) wave.gameObject.SetActive(shown);
                 if (shown)
@@ -196,7 +226,7 @@ namespace ChessFight.PawnRush
 
         public void WriteNet(ref NetBlock block)
         {
-            block.U8(RC.Code0(phase, 0));
+            block.U8(RC.Code0(phase, tried ? 1 : 0));
             block.U8(RC.SinceCode(Since));
         }
 
@@ -204,7 +234,8 @@ namespace ChessFight.PawnRush
 
         public void ReadNet(ref NetBlock block)
         {
-            int p = RC.CodePhase(block.ReadU8()), since = block.ReadU8();
+            int code0 = block.ReadU8(), p = RC.CodePhase(code0), since = block.ReadU8();
+            tried = RC.CodeFlag(code0) == 1;
             float at = Time.time - (float)RC.CodeSince(since);
             if (p != phase) Enter(p, p == RC.BellIdle ? Time.time : at);
             else if (p != RC.BellIdle && since < 255 && Mathf.Abs(phaseAt - at) > NetSlack) phaseAt = at;

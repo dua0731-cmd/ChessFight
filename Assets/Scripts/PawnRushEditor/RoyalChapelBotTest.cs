@@ -38,7 +38,7 @@ namespace ChessFight.PawnRush.Editor
         const float RuntimeLimit = 3600f, SettleSeconds = 1f, TraceStep = .25f;
 
         enum Policy { Run, Sprint, Careful }
-        enum Step { Pass, Drum, Pedal, Leaf, Bell }
+        enum Step { Pass, Drum, Pedal, Leaf, Pipes, Bell }
 
         struct Node
         {
@@ -96,6 +96,8 @@ namespace ChessFight.PawnRush.Editor
         static ChapelLeaf[] leaves;
         static ChapelBell[] bells;
         static ChapelWax wax;
+        static ChapelPipes pipes;
+        static bool[] seenTrue = new bool[RC.BellCount];   // a rope some bot has seen lit green this run (it stays green when still)
         static Camera captureCamera;
         static int phase, run, runs, seed, botCount, from;
         static float runLimit, runBegan, startAt, lastTick, nextTrace;
@@ -162,7 +164,7 @@ namespace ChessFight.PawnRush.Editor
                 phase = run = 0;
                 bots.Clear(); crossings.Clear(); errors.Clear(); anomalies.Clear(); falls.Clear(); hitsBy.Clear(); trace.Clear(); hitRows.Clear(); pictures.Clear(); checkpoints.Clear();
                 hitRows.Append("run,bot,policy,t,kind,down,push,x,y,z,beat\n");
-                trace.Append("bot,policy,t,x,y,z,beat,step,feet,waiting\n");
+                trace.Append("bot,policy,t,x,y,z,beat,step,feet,waiting,stamina,climbing\n");
                 nextTrace = lastTick = 0f;
                 stopping = false;
                 beganAt = EditorApplication.timeSinceStartup;
@@ -266,9 +268,10 @@ namespace ChessFight.PawnRush.Editor
             drums = root.GetComponentsInChildren<ChapelDrum>(true);
             pedals = root.GetComponentsInChildren<ChapelPedal>(true).OrderBy(p => p.Index).ToArray();
             leaves = root.GetComponentsInChildren<ChapelLeaf>(true).OrderBy(l => l.Index).ToArray();
-            bells = root.GetComponentsInChildren<ChapelBell>(true).OrderBy(b => b.Bridge).ToArray();
+            bells = root.GetComponentsInChildren<ChapelBell>(true).OrderBy(b => b.BellIndex).ToArray();
             wax = root.GetComponentInChildren<ChapelWax>(true);
-            if (drums.Length != RC.DrumCount || pedals.Length != RC.PedalCount || leaves.Length != RC.LeafCount || bells.Length != RC.BridgeCount || wax == null)
+            pipes = root.GetComponentInChildren<ChapelPipes>(true);
+            if (drums.Length != RC.DrumCount || pedals.Length != RC.PedalCount || leaves.Length != RC.LeafCount || bells.Length != RC.BellCount || wax == null || pipes == null)
                 throw new InvalidOperationException("the chapel's devices are not all there");
             Log("checkpoints " + string.Join(" ", checkpoints.Keys.OrderBy(k => k).Select(k => "CP" + k)));
             // Where bots that are through stand: off the course, behind the loft.
@@ -337,6 +340,7 @@ namespace ChessFight.PawnRush.Editor
                 bot.CheckAt = bot.Was = Local(bot.Hips.position);
             }
             Log("Run " + (run + 1) + " started (clock " + ObstacleClock.Now.ToString("0.0", CultureInfo.InvariantCulture) + ")");
+            seenTrue = new bool[RC.BellCount];
             if (run > 0 || NoCapture || from > 0) return;
             foreach (float at in new[] { 4f, 9f, 15f })
                 Later(at, "bots_" + at.ToString("00") + "s_drums", new Vector3(0f, 7f, -3f), new Vector3(0f, 0f, F(RC.ScreenZ) + 1f), 66f);
@@ -346,17 +350,19 @@ namespace ChessFight.PawnRush.Editor
                 Later(at, "bots_" + at.ToString("00") + "s_organ", new Vector3(11f, F(RC.NaveY) + 7f, F(RC.ForecourtZ0) - 2f), new Vector3(0f, F(RC.NaveY) + 3f, F(RC.OrganZ)), 66f);
             foreach (float at in new[] { 45f, 60f, 75f, 90f })
                 Later(at, "bots_" + at.ToString("00") + "s_book", new Vector3(-12f, 10f, F(RC.LeafZ0) - 5f), new Vector3(0f, 1.5f, F(RC.GutterZ1)), 62f);
-            foreach (float at in new[] { 65f, 85f, 105f, 125f })
+            foreach (float at in new[] { 45f, 55f, 65f, 80f })
+                Later(at, "bots_" + at.ToString("00") + "s_pipes", new Vector3(-6f, F(RC.NorthPageY) + 6f, F(RC.PipeWallZ) - 10f), new Vector3(0f, F(RC.PipeLedgeY), F(RC.PipeWallZ)), 66f);
+            foreach (float at in new[] { 65f, 80f, 95f, 110f })
             {
-                RC.BridgePoint(0, 2, 0, out double x, out double y, out double z);
+                RC.BridgePoint(0, 2, -6, out double x, out double y, out double z);
                 RC.BridgePoint(0, RC.GlassAlong + 2, 0, out double x2, out double y2, out double z2);
-                Later(at, "bots_" + at.ToString("000") + "s_bridge0", new Vector3(F(x) + 7f, F(y) + 7f, F(z)), new Vector3(F(x2), F(y2), F(z2)), 62f);
+                Later(at, "bots_" + at.ToString("000") + "s_bridge0", new Vector3(F(x), F(y) + 6f, F(z)), new Vector3(F(x2), F(y2), F(z2)), 62f);
             }
-            foreach (float at in new[] { 100f, 125f, 150f })
+            foreach (float at in new[] { 85f, 100f, 115f, 130f })
             {
-                RC.BridgePoint(1, 2, 0, out double x, out double y, out double z);
+                RC.BridgePoint(1, 2, 6, out double x, out double y, out double z);
                 RC.BridgePoint(1, RC.GlassAlong + 2, 0, out double x2, out double y2, out double z2);
-                Later(at, "bots_" + at.ToString("000") + "s_bridge1", new Vector3(F(x) - 7f, F(y) + 7f, F(z)), new Vector3(F(x2), F(y2), F(z2)), 62f);
+                Later(at, "bots_" + at.ToString("000") + "s_bridge1", new Vector3(F(x), F(y) + 6f, F(z)), new Vector3(F(x2), F(y2), F(z2)), 62f);
             }
         }
 
@@ -390,13 +396,22 @@ namespace ChessFight.PawnRush.Editor
             if (cp <= 2) Add(bot, Step.Leaf, bot.Index % RC.LeafCount);
             if (cp <= 3)
             {
-                Pass(bot, RC.BridgeX0[0] + spread * .5, RC.NorthPageY, RC.PlatformZ1 - 1.5, 1f);
-                Add(bot, Step.Bell, 0);
-                Pass(bot, RC.BridgeX1[0], RC.BridgeY1[0], RC.BridgeZ1[0] + 1.5, 1f);
+                Pass(bot, LaneSpot(bot), RC.NorthPageY, RC.PipeWallZ - 2.5, 1f);
+                Add(bot, Step.Pipes);
             }
             if (cp <= 4)
             {
-                Pass(bot, RC.BridgeX0[1] + spread * .5, RC.BridgeY0[1], RC.BridgeZ0[1] - 1.5, 1f);
+                // Off the rood loft east, back south down the east tribune to bridge 1, over it, onto the west tribune.
+                Pass(bot, RC.PipeHalf + .5, RC.RoodY, (RC.PipeWallZ2 + RC.RoodZ1) / 2, 1f);
+                Pass(bot, 15 + spread * .4, RC.TribuneY, RC.PipeWallZ + 2, 1f);
+                Pass(bot, 15 + spread * .4, RC.TribuneY, RC.BridgeZ0[0] + 1.5, 1f);
+                Add(bot, Step.Bell, 0);
+                Pass(bot, -15, RC.TribuneY, RC.BridgeZ0[0] + 2, 1f);
+            }
+            if (cp <= 5)
+            {
+                Pass(bot, -15 + spread * .3, RC.TribuneY, RC.WestCornerZ0, 1f);
+                Pass(bot, RC.BridgeX0[1] + spread * .4, RC.TribuneY, RC.BridgeZ0[1], 1f);
                 Add(bot, Step.Bell, 1);
             }
             Pass(bot, spread * .8, RC.BridgeY1[1], RC.StairsZ0 - .5, 1f);
@@ -446,7 +461,8 @@ namespace ChessFight.PawnRush.Editor
                 Watch(bot, p, now);
                 bot.Was = p;
                 if (tracing)
-                    trace.Append(string.Join(",", bot.Index + 1, bot.Policy, N(now - bot.Started), N(p.x), N(p.y), N(p.z), bot.Beat, step, bot.Feet ? 1 : 0, bot.Waiting ? bot.WaitKind : "")).Append('\n');
+                    trace.Append(string.Join(",", bot.Index + 1, bot.Policy, N(now - bot.Started), N(p.x), N(p.y), N(p.z), bot.Beat, step, bot.Feet ? 1 : 0, bot.Waiting ? bot.WaitKind : "",
+                                             bot.Mini != null ? N(bot.Mini.Stamina01) : "", PawnClimbing(bot) ? 1 : 0)).Append('\n');
                 if (p.z >= RC.ExitZ - 1.2 && p.y > RC.ExitY - .3)
                 {
                     bot.Done = true;
@@ -460,7 +476,7 @@ namespace ChessFight.PawnRush.Editor
         static bool Sprinting(Bot bot, Step step)
         {
             if (bot.Waiting || bot.Held || (bot.Mini != null && bot.Mini.Stamina01 < .12f)) return false;
-            if (bot.Policy == Policy.Run) return false;
+            if (bot.Policy == Policy.Run || step == Step.Pipes) return false;   // nobody sprints at the face it climbs
             if (bot.Policy == Policy.Sprint) return true;
             return step == Step.Pass || step == Step.Bell;
         }
@@ -479,6 +495,7 @@ namespace ChessFight.PawnRush.Editor
                 case Step.Drum: return Drum(bot, node.Which, p, now, ref dir);
                 case Step.Pedal: return Pedal(bot, node.Which, p, now, ref dir);
                 case Step.Leaf: return Leaf(bot, node.Which, p, now, ref dir, ref jump);
+                case Step.Pipes: return Pipes(bot, p, now, ref dir);
                 case Step.Bell: return Bell(bot, node.Which, p, now, ref dir, ref jump);
                 default:
                     if (bot.Next < bot.Route.Count - 1 && Flat(node.At - p).magnitude < node.Reach) return false;
@@ -583,9 +600,127 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
-        // ⑤ A belfry bridge: the glass is broken by ringing the bell (hanging on its rope, then thrown on) or by someone
-        // else's ring - then run through it, jumping the wave that runs on from the rope (but the Run temper). Whoever finds
-        // the bell busy waits behind the rope, where the wave does not reach.
+        // ⑤ The pipes' screen: to the foot of the bot's lane (the careful a silent one at an end, the others a speaking lane by
+        // their number), there till its breath is back, then up. On a speaking lane, just under its mouth's reach it hangs
+        // still until a climb past the mouth meets no breath - but the Run temper climbs blind until blown off three times (its
+        // tries came round in step with the tune and missed for good). Over the top; on the ledge,
+        // to the second face and the same again; done on the rood loft.
+        // Bots sharing a lane take its two halves, 1.1 m apart (the careful ones share a silent lane, 0.6 m apart, and queue).
+        static float LaneSpot(Bot bot)
+        {
+            if (bot.Policy == Policy.Careful)
+            {
+                int side = bot.Index % 2 == 0 ? -1 : 1, slot = bots.Count(o => o.Policy == Policy.Careful && o.Index < bot.Index && o.Index % 2 == bot.Index % 2);
+                return side * F(RC.PipeHalf - RC.SilentWide / 2 + (slot % 2 == 0 ? .3 : -.3));
+            }
+            int lane = (bot.Index + run) % RC.PipeLanes, mate = bots.Count(o => o.Policy != Policy.Careful && o.Index < bot.Index && (o.Index + run) % RC.PipeLanes == lane);
+            return F(RC.LaneX(lane)) + (mate % 2 == 0 ? -.55f : .55f);
+        }
+
+        static void LaneBounds(Bot bot, out float lo, out float hi)
+        {
+            float x = LaneSpot(bot), half = bot.Policy == Policy.Careful ? F(RC.SilentWide / 2) : F(RC.LaneWide / 2);
+            float mid = bot.Policy == Policy.Careful ? Mathf.Sign(x) * F(RC.PipeHalf - RC.SilentWide / 2) : F(RC.LaneX((bot.Index + run) % RC.PipeLanes));
+            lo = mid - half + .35f;
+            hi = mid + half - .35f;
+        }
+
+        // Another pawn between this one and the face it is about to grab (or shoulder to shoulder with it, the lower number
+        // going first): a grab would take hold of that pawn, not the wall.
+        static Bot InTheWay(Bot bot, Vector3 p, float face) => bots.FirstOrDefault(o =>
+        {
+            if (o == bot || !o.Running || o.Done || o.Hips == null) return false;
+            var q = Local(o.Hips.position);
+            return Mathf.Abs(q.x - p.x) < .75f && Mathf.Abs(q.y - p.y) < 1.5f && q.z < face + .5f && (q.z > p.z + .1f || (q.z > p.z - .35f && o.Index < bot.Index));
+        });
+
+        // A climber just over this one's head on the face.
+        static bool Above(Bot bot, Vector3 p) => bots.Any(o =>
+        {
+            if (o == bot || !o.Running || o.Done || o.Hips == null || !PawnClimbing(o)) return false;
+            var q = Local(o.Hips.position);
+            return Mathf.Abs(q.x - p.x) < .8f && q.y > p.y + .2f && q.y < p.y + 1.8f && Mathf.Abs(q.z - p.z) < .8f;
+        });
+
+        static bool Pipes(Bot bot, Vector3 p, float now, ref Vector3 dir)
+        {
+            float x = LaneSpot(bot);
+            // Caught hold of another pawn instead of the wall: let go a moment.
+            if (bot.Mini != null && (bot.Mini.Held(0) != null || bot.Mini.Held(1) != null)) bot.OpenHandsUntil = now + .6f;
+            if (PawnClimbing(bot))
+            {
+                bot.Grab = true;
+                int st = p.z < RC.PipeWallZ + .3 ? 0 : 1, lane = RC.LaneAt(p.x);
+                if (Above(bot, p))
+                {
+                    Wait(bot, "pipes (under another)", now);
+                    dir = Vector3.zero;
+                    return true;
+                }
+                float below = F(RC.MouthY[st] - RC.GustHalf) - .2f;
+                if (lane >= 0 && (bot.Policy != Policy.Run || bot.Hits >= 3) && p.y < below && p.y > below - .5f && !ClearPast(st, lane, p.y))
+                {
+                    Wait(bot, "pipes (mouth)", now);
+                    dir = Vector3.zero;
+                    return true;
+                }
+                dir = Vector3.forward + Vector3.right * Mathf.Clamp(x - p.x, -1f, 1f) * .4f;
+                return true;
+            }
+            if (bot.Feet && p.y > RC.RoodY - .5) return false;
+            if (!bot.Feet) return true;
+            int stage = p.y > RC.PipeLedgeY - .5 ? 1 : 0;
+            float face = F(RC.StageFace(stage));
+            LaneBounds(bot, out float lo, out float hi);
+            // In its lane a bot stays where it stands across it (it may have stepped aside); else to its own spot.
+            float sx = p.x > lo && p.x < hi && Mathf.Abs(p.z - (face - .55f)) < .6f ? p.x : x;
+            var spot = new Vector3(sx, 0f, face - .55f);
+            float far = Flat(spot - p).magnitude;
+            if (far > .3f) { dir = Toward(p, spot) * Mathf.Clamp(far * 2f, .35f, 1f); return true; }
+            var other = InTheWay(bot, p, face);
+            if (other != null)
+            {
+                float ox = Local(other.Hips.position).x, side = p.x >= ox ? 1f : -1f;
+                if (p.x + side * .3f > hi || p.x + side * .3f < lo) side = -side;
+                if (p.x + side * .3f <= hi && p.x + side * .3f >= lo) dir = Vector3.right * side * .6f;
+                Wait(bot, "pipes (queue)", now);
+                return true;
+            }
+            if (bot.Mini != null && bot.Mini.Stamina01 < .9f) { Wait(bot, "breath", now); return true; }
+            if (now < bot.OpenHandsUntil) { Wait(bot, "pipes (hands)", now); return true; }
+            bot.Grab = true;
+            dir = Vector3.forward;
+            return true;
+        }
+
+        // Whether a climb from hips at y past the top of the mouth's reach, at a little under a pawn's speed on a wall, ends
+        // before the lane's pipe speaks again (with 0.3 s to spare).
+        static bool ClearPast(int stage, int lane, float y)
+        {
+            double climb = (RC.MouthY[stage] + RC.GustHalf + .3 - y) / (RC.ClimbUp * .85);
+            return RC.PipeUntil(ObstacleClock.Now, stage, lane) > climb + .3;
+        }
+
+        // The bells over bridge k, by rope.
+        static ChapelBell[] BellsOn(int k) => bells.Where(b => b.Bridge == k).OrderBy(b => RC.BellRope[b.BellIndex]).ToArray();
+
+        // What a bot sees of a rope on bridge 2: its lamp green (the true one, found), red (cracked, found) or dark (amber
+        // while it swings - so the first swing tells nothing until it ends).
+        static bool Found(ChapelBell b) => b.Bridge == 1 && b.Cue == RC.Cue.Go;
+        static bool Cracked(ChapelBell b) => b.Bridge == 1 && b.Cue == RC.Cue.Stop;
+
+        // Jump the wave: it leaves the rope as the bell rings and runs at 14 m/s, so a pawn standing a few metres on jumps
+        // as it sets off (the hips stay over its height for about 0.7 s of the jump).
+        static bool JumpWave(int k, ChapelBell glassBell, double s)
+        {
+            double wave = RC.WaveFront(k, glassBell.Phase, glassBell.Since);
+            return !double.IsNaN(wave) && s - wave > 1.1 && s - wave < 7;
+        }
+
+        // ⑥ ⑦ A bridge's bell: to the rope (on bridge 2 the green one if someone found it, else one not known cracked - the
+        // bots spread over them by number), hang on it and ring it (joining a rope that has just begun to swing); whoever
+        // finds it busy waits just short of the glass and jumps the wave as the bell rings (the Run temper waits behind the
+        // rope, where the wave does not reach); when the glass breaks, through.
         static bool Bell(Bot bot, int k, Vector3 p, float now, ref Vector3 dir, ref bool jump)
         {
             RC.BridgeFrame(k, p.x, p.y, p.z, out double s, out double d, out double h);
@@ -595,8 +730,20 @@ namespace ChessFight.PawnRush.Editor
                 bot.Held = false;
                 return false;
             }
-            var bell = bells[k];
-            bool holds = Holds(bot, bell);
+            var mine = BellsOn(k);
+            var glassBell = mine.FirstOrDefault(b => b.IsTrue) ?? mine[0];
+            if (bot.Pick >= 0 && Cracked(bells[bot.Pick])) bot.Pick = -1;
+            foreach (var b in mine) if (Found(b)) seenTrue[b.BellIndex] = true;
+            var found = mine.FirstOrDefault(b => seenTrue[b.BellIndex]);
+            if (found != null) bot.Pick = found.BellIndex;
+            if (bot.Pick < 0)
+            {
+                var left = mine.Where(b => !Cracked(b)).ToArray();
+                bot.Pick = (left.Length > 0 ? left[(bot.Index + run) % left.Length] : mine[0]).BellIndex;
+            }
+            var bell = bells[bot.Pick];
+            double ropeD = RC.BellD[bot.Pick];
+            bool holds = mine.Any(b => Holds(bot, b));
             if (holds)
             {
                 if (!bot.Held) bot.Rang++;
@@ -617,26 +764,47 @@ namespace ChessFight.PawnRush.Editor
                 RC.BridgePoint(k, along, across, out double x, out double y, out double z);
                 return new Vector3(F(x), F(y), F(z));
             }
-            if (bell.GlassOpen)
+            if (glassBell.GlassOpen)
             {
                 dir = Toward(p, At(RC.GlassAlong + 3, Mathf.Clamp(F(d), -1.5f, 1.5f)));
-                double front = RC.WaveFront(k, bell.Phase, bell.Since);
-                float early = bot.Policy == Policy.Careful ? 1.3f : .7f;
-                if (bot.Policy != Policy.Run && !double.IsNaN(front) && front > s - .2 && front - s < early && bot.Feet) jump = true;
+                if (bot.Policy != Policy.Run && bot.Feet && JumpWave(k, glassBell, s)) jump = true;
                 return true;
             }
             bool busy = bell.Phase != RC.BellIdle || bots.Any(o => o != bot && o.Running && !o.Done && Holds(o, bell));
+            // A rope that has just begun to swing takes more hands: all who hold it at the swing's end go on together (on
+            // bridge 2 only a rope known true).
+            var grip = At(RC.RopeAlong - RC.RopeGripRadius - .25, ropeD);
+            if (bell.Phase == RC.BellSwing && bell.Since < RC.SwingOutSeconds - .4 && (k == 0 || seenTrue[bell.BellIndex])
+                && Flat(grip - p).magnitude < 1.4f && !letGo && now >= bot.OpenHandsUntil)
+            {
+                dir = Toward(p, At(RC.RopeAlong, ropeD)) * .5f;
+                bot.Grab = true;
+                if (bot.Feet && now - bot.LastJump > .5f) jump = true;
+                return true;
+            }
             if (busy || letGo)
             {
-                var behind = At(RC.RopeAlong - 2.2, Spread(bot) * .8f);
-                if (s > RC.RopeAlong - 1.2 || Flat(behind - p).magnitude > 1.2f) dir = Toward(p, behind);
+                // v2: the glass is open 2 s, too short from behind the rope. The careful and the sprinters wait just short of
+                // the glass and jump the wave as it comes; the Run temper waits behind the rope as in v1 (and mostly rings).
+                if (bot.Policy != Policy.Run)
+                {
+                    var near = At(RC.GlassAlong - 1.4, Spread(bot) * .9f);
+                    float gap = Flat(near - p).magnitude;
+                    if (gap > .4f) dir = Toward(p, near) * Mathf.Clamp01(gap);
+                    if (bot.Feet && JumpWave(k, glassBell, s)) jump = true;
+                }
+                else
+                {
+                    var behind = At(RC.RopeAlong - 2.2, ropeD + Spread(bot) * .5f);
+                    if (s > RC.RopeAlong - 1.2 || Flat(behind - p).magnitude > 1.2f) dir = Toward(p, behind);
+                }
                 Wait(bot, "bell (busy)", now);
                 return true;
             }
             // Stand just short of the grip (not under it, where a jump only bumps the head on it) and lean in as it jumps.
-            var rope = At(RC.RopeAlong - RC.RopeGripRadius - .25, 0);
+            var rope = At(RC.RopeAlong - RC.RopeGripRadius - .25, ropeD);
             float far = Flat(rope - p).magnitude;
-            dir = far > .3f ? Toward(p, rope) * Mathf.Clamp01(far) : Toward(p, At(RC.RopeAlong, 0)) * .3f;
+            dir = far > .3f ? Toward(p, rope) * Mathf.Clamp01(far) : Toward(p, At(RC.RopeAlong, ropeD)) * .3f;
             // Caught hold of another pawn at the rope instead: let go a moment and try again.
             if (bot.Mini != null && (bot.Mini.Held(0) != null || bot.Mini.Held(1) != null)) bot.OpenHandsUntil = now + .6f;
             if (far < 1.1f && now >= bot.OpenHandsUntil)
@@ -775,6 +943,8 @@ namespace ChessFight.PawnRush.Editor
             if (climbingInfo == null) throw new InvalidOperationException("RagdollPawn.Climbing not found");
         }
 
+        static bool PawnClimbing(Bot bot) => bot.Pawn != null && (bool)climbingInfo.GetValue(bot.Pawn);
+
         static bool OnFeet(Bot bot)
         {
             if (Mathf.Abs(bot.Hips.linearVelocity.y) > 2.5f || (bot.Mini != null && bot.Mini.Down)) return false;
@@ -900,8 +1070,8 @@ namespace ChessFight.PawnRush.Editor
             Log("Waits (mean seconds of those who waited there): " + string.Join(", ", crossings.SelectMany(c => c.WaitBy).GroupBy(w => w.Key).OrderBy(g => g.Key).Select(g => g.Key + " " + N(g.Average(w => w.Value)) + " (" + g.Count() + ")")));
             Log("Devices: drums turned " + string.Join("/", drums.Select(d => d.Turns)) + " (ejected " + drums.Sum(d => d.Ejected) + "); pedals blew " + string.Join("/", pedals.Select(p => p.Blown)) +
                 " (lifted " + pedals.Sum(p => p.Lifted) + "); leaves flipped " + string.Join("/", leaves.Select(l => l.Flips)) + " (flung " + leaves.Sum(l => l.Flung) + ", swatted " + leaves.Sum(l => l.Swatted) +
-                "); bells rang " + string.Join("/", bells.Select(b => b.Rings)) + " (ringers thrown " + bells.Sum(b => b.Ringers) + ", struck by the wave " + bells.Sum(b => b.Struck) + "); wax dripped on " +
-                wax.Dripped + ", wicks threw " + wax.Thrown);
+                "); bells swung " + string.Join("/", bells.Select(b => b.Rings + (b.IsTrue ? "" : "x"))) + " (x: cracked; ringers thrown on " + bells.Sum(b => b.Ringers) + ", back " +
+                bells.Sum(b => b.Kicked) + ", struck by the wave " + bells.Sum(b => b.Struck) + "); pipes blew " + pipes.Blown + " off the screen; wax dripped on " + wax.Dripped + ", wicks threw " + wax.Thrown);
             Log("Falls: " + falls.Count);
             foreach (var g in falls.GroupBy(f => f).OrderByDescending(g => g.Count())) Log("  " + g.Count() + " x " + g.Key);
             Log("Hits: " + string.Join(", ", hitsBy.OrderByDescending(h => h.Value).Select(h => h.Key + " " + h.Value)));

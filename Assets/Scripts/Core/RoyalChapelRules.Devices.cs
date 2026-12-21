@@ -3,12 +3,12 @@ using System;
 namespace ChessFight.Network
 {
     // The Royal Chapel's devices over time (R1131). Two kinds:
-    //   on the clock   the wax drips and the hot wicks: a pure function of the shared obstacle clock and the round's seed,
-    //                  the same on every PC with nothing sent.
+    //   on the clock   the wax drips, the hot wicks and the organ's tune on the screen: a pure function of the shared
+    //                  obstacle clock (and the round's seed), the same on every PC with nothing sent.
     //   set off        the drums, the pedals, the leaves and the bells start because someone kneels, stands, steps or grabs:
     //                  the authority judges and sends each one's phase and the time since it began in two bytes
-    //                  (Code0/SinceCode; a pedal at rest sends its charge instead), 20 bytes in all; every PC moves the
-    //                  pieces from those (the functions below).
+    //                  (Code0/SinceCode; a pedal at rest sends its charge instead; a bell's flag: swung this round), 24
+    //                  bytes in all; every PC moves the pieces from those (the functions below).
     public static partial class RoyalChapelRules
     {
         // ------------------------------------------------------------------ the state bytes
@@ -16,7 +16,7 @@ namespace ChessFight.Network
         // Byte 0: the phase (3 bits) and a flag (a drum's facing); byte 1: the time since the phase began in NetStep steps
         // (every timed phase is shorter than 255 steps).
         public const double NetStep = .02;
-        public const int NetBytes = 2 * (DrumCount + PedalCount + LeafCount + BridgeCount);
+        public const int NetBytes = 2 * (DrumCount + PedalCount + LeafCount + BellCount);
 
         public static int Code0(int phase, int flag) => (phase & 7) | (flag & 1) << 3;
         public static int CodePhase(int code0) => code0 & 7;
@@ -228,12 +228,14 @@ namespace ChessFight.Network
         // blinking. (Spec: ring at 20 degrees forward, wave 0.55 m tall at 14 m/s for 18 m, ground hit 9.5 m/s back,
         // glass broken 0.42 s after the ring, open 3.5 s, regen cue 0.5 s. Here the wave knocks back 6 m/s: at 9.5 a pawn
         // flew off the bridge's side; and the swing is the bell's own - the spec asked the ringer for v_fwd 5.5, which no
-        // pawn runs.)
+        // pawn runs. v2, 12-22: the glass is open 2 s, not 3.5 - at 3.5 the whole crowd waiting behind the rope ran through
+        // on one ring (R1131's bots: 11 of 12 within a second of each other), and the spec's ringer was to take it all; now
+        // he is thrown through, and only who waits between the rope and the glass and jumps the wave gets through with him.)
         public const int BellIdle = 0, BellSwing = 1, BellBack = 2, BellRest = 3;
         public const double BellPivotOver = 9.5, RopeLong = 8.4, RopeGrip = 1.6, RopeGripRadius = .45, SwingOut = 35, SwingOutSeconds = .9, RingAngle = 20,
                             SwingBackSeconds = 1.6, FlingForward = 5.5, FlingUp = 3, RingerUnder = .6,
                             WaveSpeed = 14, WaveReach = 18, WaveTall = .55, WaveBack = 6, WaveUp = 2, WaveDown = 1,
-                            GlassOpen = 3.5, GlassRegen = .5, GlassTall = 4.5, GlassThick = .3;
+                            GlassOpen = 2, GlassRegen = .5, GlassTall = 4.5, GlassThick = .3;
 
         // The rope's foot over the floor at rest.
         public static double RopeFoot => BellPivotOver - RopeLong;
@@ -330,6 +332,90 @@ namespace ChessFight.Network
                 RopeFootAt(SwingOut, out double ds, out _);
                 return SwingOutSeconds + (GlassAlong - RopeAlong - ds) / FlingForward;
             }
+        }
+
+        // ------------------------------------------------------------------ ⑦ bridge 2's true bell (the catch-up)
+
+        // Bridge 2 has three ropes side by side. The round's seed makes one the true bell's (TrueRope): it rings, its wave
+        // runs, the glass breaks, its ringer is thrown through. The other two hang from cracked bells: the swing rings
+        // nothing (no wave, the glass stays whole) and at its end throws whoever holds the rope back along the bridge
+        // (FalseBack, FalseUp), down FalseDown. Nothing shows which is which until someone swings one: then its lamp stays
+        // green (the true one) or red (cracked) for the round - the leaders find the true rope by trying, and whoever comes
+        // after goes straight to the green one.
+        public const double FalseBack = 4, FalseUp = 2.5, FalseDown = 1;
+        const int RopeSalt = 0x5C4;
+
+        public static int TrueRope(int seed, int bridge) => RopeCount(bridge) <= 1 ? 0 : (int)(Mix(seed, RopeSalt, bridge) % (uint)RopeCount(bridge));
+        public static bool TrueBell(int seed, int bell) => TrueRope(seed, BellBridge[bell]) == BellRope[bell];
+
+        // A rope's lamp: the one bell of bridge 1 as BellCue; on bridge 2 blinking while swung, dark until first swung, then
+        // green or red.
+        public static Cue RopeCue(int bell, int phase, bool tried, bool isTrue) =>
+            RopeCount(BellBridge[bell]) <= 1 ? BellCue(phase) : phase == BellSwing ? Cue.Warn : !tried ? Cue.Off : isTrue ? Cue.Go : Cue.Stop;
+
+        // Where a cracked bell's ringer, thrown back at the swing's end, comes down: s along the bridge and his fall speed.
+        public static double FalseLanding(int bridge, out double landS, out double fallSpeed)
+        {
+            RopeFootAt(SwingOut, out double ds, out double h);
+            double s0 = RopeAlong + ds, h0 = h - RingerUnder, rise = (BridgeY1[bridge] - BridgeY0[bridge]) / BridgeRun(bridge), t = 0;
+            while (t < 5)
+            {
+                t += .001;
+                double hh = h0 + FalseUp * t - Gravity / 2 * t * t + rise * FalseBack * t;
+                if (FalseUp - Gravity * t < 0 && hh <= PawnHips) break;
+            }
+            landS = s0 - FalseBack * t;
+            fallSpeed = Gravity * t - FalseUp;
+            return t;
+        }
+
+        // ------------------------------------------------------------------ ⑤ the organ's tune on the screen
+
+        // The organ plays a processional on the clock: on each stage of the screen one lane's pipe speaks at a time, for
+        // NoteSeconds, the lanes in the order of the stage's Tune, round and round every TunePeriod (stage 2 StageLag
+        // behind), the same in every round and on every PC (nothing sent). A speaking pipe's breath blows from its mouth -
+        // MouthY, a climbing pawn's hips as he passes it, GustHalf either way - out over GustReach in front of the face:
+        // whoever clings there is blown off the wall (GustOut away from it, GustUp; no knockdown) and falls back, to the
+        // page from stage 1 and onto the ledge from stage 2. NoteWarn before a pipe speaks its lamp blinks; between its
+        // notes a lane is quiet TunePeriod - NoteSeconds, time to climb past its mouth if one starts as it falls silent. The
+        // silent lanes at the face's ends never speak: safe, but one climber wide.
+        public static readonly int[][] Tune = { new[] { 0, 3, 1, 4, 2 }, new[] { 4, 1, 3, 0, 2 } };
+        public static readonly double[] MouthY = { 4.7, 9.7 }, StageLag = { 0, 2.5 };
+        public const double TunePeriod = 5, NoteSeconds = 1, NoteWarn = .8, GustHalf = 1, GustReach = .9, GustOut = .8, GustUp = .3;
+        public static double NoteGap => TunePeriod / PipeLanes;
+
+        // When lane's pipe on stage first spoke in the tune's round, seconds after the round's start.
+        static double NoteStart(int stage, int lane) => StageLag[stage] + Array.IndexOf(Tune[stage], lane) * NoteGap;
+
+        // Seconds since it last began to speak (0 .. TunePeriod), whether it speaks, seconds until it speaks next (0 while it
+        // does), and its note's number (a pawn is blown once a note).
+        public static double PipeSince(double t, int stage, int lane) => Wrap(t - NoteStart(stage, lane), TunePeriod);
+        public static bool PipeSounds(double t, int stage, int lane) => PipeSince(t, stage, lane) < NoteSeconds;
+        public static double PipeUntil(double t, int stage, int lane)
+        {
+            double since = PipeSince(t, stage, lane);
+            return since < NoteSeconds ? 0 : TunePeriod - since;
+        }
+        public static long PipeNote(double t, int stage, int lane) => (long)Math.Floor((t - NoteStart(stage, lane)) / TunePeriod);
+
+        public static Cue PipeCue(double t, int stage, int lane)
+        {
+            double until = PipeUntil(t, stage, lane);
+            return until <= 0 ? Cue.Stop : until <= NoteWarn ? Cue.Warn : Cue.Off;
+        }
+
+        // How long a pawn blown off a stage at the top of its mouth's reach falls before his hips are over the floor below
+        // (the ledge from stage 2, the page from stage 1), and how far out from the face he comes down.
+        public static double GustFall(int stage, out double outFromFace)
+        {
+            double h0 = MouthY[stage] + GustHalf, floor = StageFoot(stage) + PawnHips, t = 0;
+            while (t < 5)
+            {
+                t += .001;
+                if (GustUp - Gravity * t < 0 && h0 + GustUp * t - Gravity / 2 * t * t <= floor) break;
+            }
+            outFromFace = ClingOut + GustOut * t;
+            return t;
         }
     }
 }

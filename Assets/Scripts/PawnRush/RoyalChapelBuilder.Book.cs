@@ -6,8 +6,8 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 namespace ChessFight.PawnRush
 {
     // ④ The great book on the lectern (R1131): the deck runs on as its south page to the gutter (Organ builds that slab);
-    // the gutter, open down to the choir floor; the north page and the exit platform GutterRise higher, with their
-    // balustrades and the opening for the first belfry bridge; the lectern under it all and the spine down in the gutter
+    // the gutter, open down to the choir floor; the north page and its platform GutterRise higher, with their balustrades,
+    // up to the foot of the pipes' screen (Screen); the lectern under it all and the spine down in the gutter
     // (pictures); the two leaves (ChapelLeaf), each a kinematic body hinged on the gutter's south lip, its clasp (a picture
     // on its south end) and its lamp.
     public static partial class RoyalChapelBuilder
@@ -15,12 +15,10 @@ namespace ChessFight.PawnRush
         static void Book(CourseBuilder b)
         {
             float half = F(RC.BookHalf), north = F(RC.NorthPageY), g0 = F(RC.GutterZ0), g1 = F(RC.GutterZ1), z1 = F(RC.PlatformZ1), rail = F(RC.RailThick), deep = F(RC.DeepY);
-            float bridge = F(RC.BridgeHalf), south = F(RC.SouthPageY);
+            float south = F(RC.SouthPageY);
             Slab(b, Names.NorthPage, -half, half, g1, z1, north);
             Rail(b, "RC north page rail W", -half, -half + rail, g1, z1, north);
             Rail(b, "RC north page rail E", half - rail, half, g1, z1, north);
-            Rail(b, "RC platform rail NW", -half + rail, -bridge - .2f, z1 - rail, z1, north);
-            Rail(b, "RC platform rail NE", bridge + .2f, half - rail, z1 - rail, z1, north);
             // The lectern under the book, the spine down in the gutter, the pages' edges (pictures).
             Picture(b, "RC lectern", V(-3f, deep, F(RC.OrganBackZ) + 2f), V(3f, south - SlabDeep, z1 - 4f));
             YardKit.Cylinder(b.parent, "RC book spine", V(0f, south - 2.2f, (g0 + g1) * .5f), Vector3.right, 3f, half * 2f, Grey, Solid.None);

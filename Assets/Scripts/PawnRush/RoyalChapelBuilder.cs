@@ -14,10 +14,13 @@ namespace ChessFight.PawnRush
     //   ⓪ the west loft (CP0) -> ① the confessional screen: three revolving drums (ChapelDrum) -> ② the wax chute down into
     //   the nave, drips from the candle beams and two hot wicks (ChapelWax, ChapelWaxFlow) -> the nave (CP1) -> ③ the organ's
     //   three bellows pedals, whose updraft carries pawns up to the organ loft (ChapelPedal) -> the deck (CP2) -> ④ the great
-    //   book's two leaves flipping pawns over its gutter (ChapelLeaf) -> the north page (CP3) -> ⑤ two belfry bridges, each
-    //   shut by a glass screen a bell rung by its rope breaks (ChapelBell), the landing between them (CP4) -> the altar's
-    //   foot (CP5) -> ⑥ the altar steps, the crown arch, the gate.
-    //   Whoever falls (into the gutter, off a bridge or a ledge) drops more than FallRespawn and goes back to his checkpoint.
+    //   book's two leaves flipping pawns over its gutter (ChapelLeaf) -> the north page (CP3) -> (v2, 12-22) ⑤ the screen the
+    //   organ stands on, climbed in two stages while its pipes speak in turn and blow climbers off (ChapelPipes) -> the rood
+    //   loft (CP4) -> the fold: the east walkway and back south along the east tribune -> ⑥ bridge 1 across the hall, shut by a
+    //   glass screen its bell's wave breaks (ChapelBell) -> the west tribune (CP5) -> ⑦ bridge 2, three ropes of which the
+    //   round's seed makes one the true bell's -> the altar's foot (CP6) -> ⑧ the altar steps, the crown arch, the gate.
+    //   Whoever falls (into the gutter, off a tribune, a bridge or a ledge) drops more than FallRespawn and goes back to his
+    //   checkpoint.
     // Section frame: x across (east +), y up, +z the way on, metres; entry (0, 0, 0) in the middle of the loft's threshold,
     // exit (RC.ExitX, ExitY, ExitZ), exit yaw 0. Every extent and timing a device, a validator or a bot also reads is
     // RoyalChapelRules' (Core) and is never retyped here; what only the builder knows - the pictures' shapes - is written
@@ -25,20 +28,21 @@ namespace ChessFight.PawnRush
     //
     //   Late_3-6_RoyalChapel (RoyalChapelSection, PawnRushSection)
     //     Content (ChapelRound: the round's seed)   built inactive and switched on at the end (Build)
-    //       RC ...                 every solid and picture; every solid is NoClimb (nothing in the chapel is climbed)
+    //       RC ...                 every solid and picture; every solid is NoClimb but the screen's two stages (climbed)
     //       RC drum 0 .. 2         ChapelDrum: its rotor (a kinematic body: floor, grid wall, shell) and its static housing
     //       RC wax                 ChapelWax: the drips' drops and rings
     //       RC pedal 0 .. 2        ChapelPedal
     //       RC leaf 0 .. 1         ChapelLeaf: its hinge, the leaf (a kinematic body)
+    //       RC pipes               ChapelPipes: the breaths (red bands) and the lamps of the pipes on the screen
     //       RC bridge 0 .. 1       each bridge's floor, rails, ledges and glass, built in its own frame
-    //       RC bell 0 .. 1         ChapelBell: its pivot, the rope (a kinematic body)
+    //       RC bell 0 .. 3         ChapelBell: its pivot, the rope (a kinematic body) - one over bridge 1, three over bridge 2
     //       Cue ...                every gameplay cue (VaultCue lamps in the vault's cue red and green)
     //       Label ...              the signs
-    //       CP0 .. CP5, RC kill volume ..., ProgressPath, RC meant gap ..., Start
+    //       CP0 .. CP6, RC kill volume ..., ProgressPath, RC meant gap ..., Start
     //
     // The partials: this file (Build, the names, the shell, the vocabulary), Loft (⓪ ①), Nave (② ③: the chute, the wax, the
-    // nave, the organ and its pedals), Book (④), Belfry (⑤), Altar (⑥) and Course (checkpoints, kill volumes, the progress
-    // path, the beats, the signs).
+    // nave, the organ and its pedals), Book (④), Pipes (⑤ and the tribunes), Belfry (⑥ ⑦), Altar (⑧) and Course
+    // (checkpoints, kill volumes, the progress path, the beats, the signs).
     //
     // Grey-box: every model wears RoyalVaultLook.Greybox (the floors far below a darker grey); cues are separate
     // "Cue ..." objects. Every Configure runs while Content is inactive, so each device wakes with its final pose.
@@ -60,6 +64,7 @@ namespace ChessFight.PawnRush
             Nave(b, round);
             Organ(b);
             Book(b);
+            PipeScreen(b);
             Belfry(b);
             Altar(b);
             Course(b);
@@ -74,7 +79,9 @@ namespace ChessFight.PawnRush
         public static class Names
         {
             public const string Loft = "RC loft", NaveFloor = "RC nave floor", Chute = "RC wax chute", Deck = "RC organ deck", NorthPage = "RC north page",
-                                Landing = "RC belfry landing", AltarFoot = "RC altar foot", Steps = "RC altar steps", Platform = "RC exit platform", Wax = "RC wax";
+                                AltarFoot = "RC altar foot", Steps = "RC altar steps", Platform = "RC exit platform", Wax = "RC wax", Pipes = "RC pipes",
+                                EastWalkway = "RC east walkway", EastTribune = "RC east tribune", WestTribune = "RC west tribune";
+            public static string Screen(int stage) => "RC pipe screen " + stage;
             public static string Drum(int k) => "RC drum " + k;
             public static string Pedal(int k) => "RC pedal " + k;
             public static string Leaf(int k) => "RC leaf " + k;
