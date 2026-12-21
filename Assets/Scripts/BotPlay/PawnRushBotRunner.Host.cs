@@ -168,9 +168,13 @@ namespace ChessFight.BotPlay
         // second, as the bots were made and measured (the bot runs' -botFrame 30), not every frame - at 60 - 150 frames a
         // second that was 2 - 5 times the work. The bots' turns are spread over the frames (a 6v6's eleven bots: three or four
         // a frame at 100 fps). Between two thinks a bot's input stays as it was given (SetInput keeps the held keys; a press
-        // is one physics step's, RagdollPawn). -botHostEveryFrame: every frame, as before (to compare).
+        // is one physics step's, RagdollPawn).
+        // (12-21, once the lag was found to be the mind's clock (Mind.cs) and fixed, JY's Steam test: "이제 렉은 없는데, 너무
+        // 멍청해졌어. 훨씬 더 봇같아졌고" - every frame again, as R1124 shipped: a bot whose plan is due waits a frame for the
+        // budget (WayWorld.PlanRoom), not a think. The bench's 6v6 seed 1000: 58 downs, 34 falls, 22 lost with the slices and
+        // the small budgets against 40, 27, 13 without. -botHostThinkSlices: ThinkHz a second, to compare)
         const float ThinkHz = 30f;
-        static readonly bool HostEveryFrame = Array.IndexOf(BotPlayConfig.Args, "-botHostEveryFrame") >= 0;
+        static readonly bool HostEveryFrame = Array.IndexOf(BotPlayConfig.Args, "-botHostThinkSlices") < 0;
         readonly Dictionary<Bot, float> thinkAt = new Dictionary<Bot, float>(), thoughtAt = new Dictionary<Bot, float>();
 
         // This bot's turn this frame (and the time since its last one: its step's dt).
@@ -195,8 +199,10 @@ namespace ChessFight.BotPlay
         // R1128: the way's work a frame on a real match's host - lower than MakeEyes' for an offline real-time run (plans 5 ms,
         // builds 3, a map a bot waits for 8, warm / fresh / solve 3 a tick): the host plays the match too. Measured 12-21
         // (3v3 and 6v6, this PC's bench): 4 - 8 ms of bot work a frame for the race's first 40 s, 2 - 5 of it the maps'
-        // builds, 48 - 67 fps there against 80 - 95 after. -botHostBudgets: MakeEyes' own (to compare).
-        static readonly bool HostOldBudgets = Array.IndexOf(BotPlayConfig.Args, "-botHostBudgets") >= 0;
+        // builds, 48 - 67 fps there against 80 - 95 after.
+        // (12-21, as ThinkHz above: MakeEyes' own again - the plans, maps and dangers' batches as R1124 shipped; the bots were
+        // made with none at all, a simulated run's. -botHostSmallBudgets: these, to compare)
+        static readonly bool HostOldBudgets = Array.IndexOf(BotPlayConfig.Args, "-botHostSmallBudgets") < 0;
 
         void HostBudgets()
         {

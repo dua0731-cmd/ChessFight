@@ -27,6 +27,9 @@ namespace ChessFight.BotPlay
         // frames of 0.46 - 1.04 s, the mind 440 - 970 ms of each). Offline the gap is only the race's start, so it was cheap
         // there - and always true (the steps before the map's now count as clear). -botMindRaceClock: as before, to compare.
         static readonly bool MindRaceClock = MArg("-botMindRaceClock");
+        // (12-21, JY's Steam test after that fix: "너무 멍청해졌어" - the pace by the floor alone again, as the old call answered
+        // wherever the mind was made and played: its quiet test always passed. -botMindQuiet: the quiet 1.5 s as written)
+        static readonly bool MindQuiet = MArg("-botMindQuiet");
 
         // A play type: who it is. SkillWish is for later (skills are not in yet, JY): what it would pick.
         sealed class MindType
@@ -357,7 +360,7 @@ namespace ChessFight.BotPlay
             // (round 23: the pace only where nothing timed is near - WayPilot.Calm: on its floor, quiet around for 1.5 s, an
             // edge a metre off, no deck in its plan. r21-mr29 / r22-mr31 / mr32: with the body the clearing went from 34 - 36
             // rescues to 50 - 55 whatever the gaze; elsewhere it walks as the plan says)
-            if (!MindNoPace && (MindPaceAnywhere || wp.Calm(MindRaceClock ? clock : smart.Now)))
+            if (!MindNoPace && (MindPaceAnywhere || (MindRaceClock ? wp.Calm(clock) : wp.Calm(smart.Now, MindQuiet))))
             {
                 // the pace goes to the plan too (WayPilot.MindPace); the sprint stays the pilot's (its spells and the plan's
                 // speed go together), except that a bot in a hurry may hold it
