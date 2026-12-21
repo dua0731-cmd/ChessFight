@@ -35,6 +35,8 @@ namespace ChessFight.PawnRush
         }
 
         const float LidGap = .04f, LampDiameter = .4f, JudgeUnderRoof = .05f, PileBack = .15f, HatchOver = 1.1f;
+        // How wide a doorway robe is once it is gathered to the side.
+        const float RobeGathered = .22f;
 
         static void North(CourseBuilder b)
         {
@@ -121,9 +123,17 @@ namespace ChessFight.PawnRush
                                   V(ladder, roof + HatchOver, hatch - rung));
             // What it does now: green while it stands open, red while it spills.
             Lamp(root, "Cue wardrobe " + (k + 1) + "-" + (slot + 1), V(0f, clear - LampDiameter * .6f, -LampDiameter * .45f), LampDiameter, t => doors.Lamp(index));
-            // Robes hanging across the doorway hide what is inside (pictures: pawns walk through them).
+            // Robes hanging in the doorway (pictures: pawns walk through them). Five hung across it and hid the ladder until
+            // R1126; now the outer two hang as they did, the two next to them are gathered beside those, and the middle one
+            // is thrown up over the bar: the ladder shows from the gallery before a pawn has walked in.
+            float fifth = wide / 5f;
             for (int i = 0; i < 5; i++)
-                Part(root, "RW hanging robe", V(-wide * .5f + wide * (i + .5f) / 5f, clear - .85f, .4f + .18f * (i % 2)), V(wide / 5f - .12f, 1.5f, .08f), Solid.None);
+            {
+                float x = -wide * .5f + fifth * (i + .5f), z = .4f + .18f * (i % 2);
+                if (i == 0 || i == 4) Part(root, "RW hanging robe", V(x, clear - .85f, z), V(fifth - .12f, 1.5f, .08f), Solid.None);
+                else if (i == 2) Part(root, "RW hanging robe", V(x, clear - .3f, z), V(fifth * 3f - .12f, .4f, .08f), Solid.None);
+                else Part(root, "RW hanging robe", V(x + (i - 2) * (fifth * .5f - .06f - RobeGathered * .5f), clear - .85f, z), V(RobeGathered, 1.5f, .14f), Solid.None);
+            }
 
             // The roof door: a board in the gallery above, hinged on one edge (the root's z axis).
             var lid = Root(b, Names.Lid(k, slot), V(mid + hinge * ladder * .5f, y1, back - rung - (hatch - rung) * .5f));

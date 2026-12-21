@@ -104,8 +104,10 @@ namespace ChessFight.PawnRush
         // Each board: the turntable (this body: a disc flush with the floor) with the sprung board on it, the board's top
         // plank (the flap, a picture that kicks up at a snap) with its arrow, and the re-sort bin behind it (orange inside:
         // climbed out of).
-        // Which way each bin's label faces: to whoever comes to its board (90 read coming from -x, -90 from +x).
-        static readonly float[] BinSignYaw = { 90f, -90f, 90f };
+        // Which way each bin's label faces: to whoever comes to its board (0 read coming from -z, -90 from +x).
+        // Structure B (R1126): the boards stand on the reception floor and on the fan's two steps (T.BoardAt's heights), and
+        // so do their bins.
+        static readonly float[] BinSignYaw = { 0f, 0f, -90f };
 
         static void Boards(CourseBuilder b)
         {
@@ -136,25 +138,24 @@ namespace ChessFight.PawnRush
                     var arm = Quaternion.Euler(0f, s * 40f, 0f);
                     arrows.Add(Picture(flap, "KC board arrow", V(0f, .07f, T.BoardD * .5f + .1f) - arm * V(0f, 0f, .35f), V(.18f, .02f, .8f), Look.Rest, arm).GetComponent<Renderer>());
                 }
-                // The latch's chain up to the ceiling shaft (it cocks the board again while the table turns).
+                // The latch's chain up to the shaft 9 m over the board (it cocks the board again while the table turns).
                 Picture(t, "KC latch chain", V(0f, (T.BoardTop + 9f) * .5f, -T.BoardD * .5f), V(.05f, 9f - T.BoardTop, .05f), Iron);
                 // The re-sort bin behind the board (local -z), its walls 1.5 m: it is climbed out of over its two sides, orange
                 // and BinRim thick (the climb tops out where the climber's probe, 0.4 m past the face, finds the wall's top).
-                // Its back (0.9 m off the counter on the first board, between two hatches) and its front (2.5 cm off the
-                // turntable) are thin and grey: nothing to top out on there.
+                // Its back and its front (2.5 cm off the turntable) are thin and grey: nothing to top out on there.
                 Vector3 bin = at + turn * V(0f, 0f, -(T.BinNear + T.BinFar) * .5f);
                 float half = (T.BinFar - T.BinNear) * .5f;
                 var bins = new GameObject("KC re-sort bin " + (k + 1)).transform;
                 bins.SetParent(b.parent, false);
-                bins.localPosition = V(bin.x, 0f, bin.z);
+                bins.localPosition = V(bin.x, at.y, bin.z);
                 bins.localRotation = turn;
                 float inZ = half - T.BinWall * .5f, inX = T.BinHalf - T.BinWall * .5f, outX = inX + T.BinRim, endZ = inZ + T.BinWall;
                 YardKit.Span(bins, "KC bin wall (back)", V(-inX, 0f, -endZ), V(inX, T.BinH, -inZ), Look.NoClimb, YardKit.Solid.NoClimb);
                 YardKit.Span(bins, "KC bin wall (front)", V(-inX, 0f, inZ), V(inX, T.BinH, endZ), Look.NoClimb, YardKit.Solid.NoClimb);
                 YardKit.Span(bins, "KC bin wall (west side)", V(-outX, 0f, -endZ), V(-inX, T.BinH, endZ), Look.Climb);
                 YardKit.Span(bins, "KC bin wall (east side)", V(inX, 0f, -endZ), V(outX, T.BinH, endZ), Look.Climb);
-                Look.Sign(b.parent, "재분류 통", V(bin.x, T.BinH + .6f, bin.z), .6f, BinSignYaw[k]);
-                table.AddComponent<FlipBoard>().Configure(k, flap, arrows.ToArray(), Look.Rest, Look.Comb, T.LandAt[k], V(bin.x, 0f, bin.z), T.FlingTop[k]);
+                Look.Sign(b.parent, "재분류 통", V(bin.x, at.y + T.BinH + .6f, bin.z), .6f, BinSignYaw[k]);
+                table.AddComponent<FlipBoard>().Configure(k, flap, arrows.ToArray(), Look.Rest, Look.Comb, T.LandAt[k], V(bin.x, at.y, bin.z), T.FlingTop[k]);
             }
         }
 
@@ -169,7 +170,8 @@ namespace ChessFight.PawnRush
                 Vector3 mid = V((a.x + c.x) * .5f, T.RailY + .1f, (a.y + c.y) * .5f), d = V(c.x - a.x, 0f, c.y - a.y);
                 Picture(at, "KC rail", mid, V(.2f, .2f, d.magnitude + .2f), Iron, Quaternion.LookRotation(d.normalized, Vector3.up));
             }
-            YardKit.Cylinder(at, "KC ink tank", V(38.6f, LoftY + 1.6f, 59.2f), Vector3.up, 2f, 3.2f, InkWet, YardKit.Solid.NoClimb);
+            // The tank at the east end of the scribes' desks, by the rail's start.
+            YardKit.Cylinder(at, "KC ink tank", V(InkTankX, LoftY + 1.6f, InkTankZ), Vector3.up, 2f, 3.2f, InkWet, YardKit.Solid.NoClimb);
             // The cart: a hanger on the rail and the ink tub that tips forward at the wall end.
             var cart = new GameObject("KC ink cart").transform;
             cart.SetParent(b.parent, false);
@@ -190,33 +192,49 @@ namespace ChessFight.PawnRush
             }
             var works = new GameObject("KC ink cart works");
             works.transform.SetParent(b.parent, false);
-            works.AddComponent<InkCart>().Configure(cart, tank, patches, V(ScriptX0, LoftY - .2f, ScriptZ0), V(ScriptX1, LoftY + 2.2f, LoftWallZ));
+            works.AddComponent<InkCart>().Configure(cart, tank, patches, V(ScribeX0, LoftY - .2f, ScribeZ0), V(ScribeX1, LoftY + 2.2f, ScribeZ1));
 
-            // The loft wall: six columns of boards on the scriptorium loft's south face, held until inked.
+            // The ink wall: six columns of boards on the east face of the wall at the floor's west end (the whole 9 m of its
+            // width), held until inked. LoftWall works in its own frame - the wall's first column at its x 0, the climber's
+            // side its -z - so the wall, its blotter and its works are built in a frame turned to face east: its +x is the
+            // cabinet's north, its -z the cabinet's east (R1126; the wall was the scriptorium loft's south face).
+            var frame = b.Group("KC ink wall (its own frame: +x north along the wall, -z east out of its face)");
+            frame.localPosition = V(InkWallX, 0f, ScribeZ0);
+            frame.localRotation = Quaternion.Euler(0f, 270f, 0f);
             var marks = new NoClimbSurface[T.WallCols];
             var faces = new Renderer[T.WallCols];
             for (int c = 0; c < T.WallCols; c++)
             {
-                float x0 = LoftWallX0 + c * T.ColW;
-                var col = YardKit.Span(b.parent, "KC loft wall boards " + (c + 1), V(x0 + .02f, LoftY, LoftWallZ - .15f), V(x0 + T.ColW - .02f, UpperY, LoftWallZ),
+                float x0 = c * T.ColW;
+                var col = YardKit.Span(frame, "KC ink wall boards " + (c + 1), V(x0 + .02f, LoftY, -.15f), V(x0 + T.ColW - .02f, UpperY, 0f),
                                        Look.Climb, YardKit.Solid.Solid);
                 marks[c] = col.AddComponent<NoClimbSurface>();
                 marks[c].enabled = false;
                 faces[c] = col.GetComponent<Renderer>();
             }
-            var blot = b.Group("KC blotter");
-            PictureSpan(blot, "KC blotter rail", V(LoftWallX0, UpperY + 1.55f, LoftWallZ - .45f), V(LoftWallX1, UpperY + 1.65f, LoftWallZ - .35f), Iron);
-            var blotter = Picture(blot, "KC blotter (felt)", V((LoftWallX0 + LoftWallX1) * .5f, UpperY + 1.2f, LoftWallZ - .4f), V(1.8f, .5f, .2f), Felt).transform;
-            var wall = new GameObject("KC loft wall works");
-            wall.transform.SetParent(b.parent, false);
-            wall.AddComponent<LoftWall>().Configure(marks, faces, Look.Climb, InkWet, blotter, LoftWallX0, LoftWallZ - .15f, LoftY, UpperY);
+            float wide = T.WallCols * T.ColW;
+            var blot = b.Group("KC blotter", frame);
+            PictureSpan(blot, "KC blotter rail", V(0f, UpperY + 1.55f, -.45f), V(wide, UpperY + 1.65f, -.35f), Iron);
+            var blotter = Picture(blot, "KC blotter (felt)", V(wide * .5f, UpperY + 1.2f, -.4f), V(T.ColW - .2f, .5f, .2f), Felt).transform;
+            var wall = new GameObject("KC ink wall works");
+            wall.transform.SetParent(frame, false);
+            wall.AddComponent<LoftWall>().Configure(marks, faces, Look.Climb, InkWet, blotter, 0f, -.15f, LoftY, UpperY);
         }
 
         // ------------------------------------------------------------------ ⑤ the notice-scroll reels
 
+        // Structure B (R1126): the reels stand on the partition's top (13.2 m) and let their scrolls down over the east end
+        // of the ministers' gallery. They, their rods and their works are built with R1111's numbers (T.ReelX, T.ReelZ,
+        // BenchZ0, T.BenchLandZ) in a frame of their own, turned so that its +z is the cabinet's east: NoticeReel throws
+        // along its parent's z, and the bots stand in under a rod in the rods' parent's frame (SmartBot.Cabinet).
         static void Reels(CourseBuilder b)
         {
-            // Each reel on an arm out from the bench's edge, over the gallery: the scroll hangs straight from its drum.
+            var cabinet = b.parent;
+            var frame = b.Group("KC reels (their own frame: +z east onto the partition's top, +x south)");
+            frame.localPosition = ReelFrameAt;
+            frame.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            b.parent = frame;
+            // Each reel on an arm out from the partition's edge, over the gallery: the scroll hangs straight from its drum.
             float drumY = BenchY + 2.4f, drumZ = T.ReelZ;
             for (int i = 0; i < T.ReelX.Length; i++)
             {
@@ -235,6 +253,7 @@ namespace ChessFight.PawnRush
                     YardKit.Ball(rod.transform, "KC rod weight", V(s * (T.RodL * .5f + .08f), 0f, 0f), .22f, Brass, YardKit.Solid.None);
                 rod.AddComponent<NoticeReel>().Configure(i, scroll, new[] { ratchet.GetComponent<Renderer>() }, Iron, Look.Comb, drumY - .25f, BenchY, T.BenchLandZ);
             }
+            b.parent = cabinet;
         }
 
         // ------------------------------------------------------------------ ⑥ the department baskets

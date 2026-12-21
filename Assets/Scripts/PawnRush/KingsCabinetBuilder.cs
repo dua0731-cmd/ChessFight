@@ -6,22 +6,34 @@ using T = ChessFight.PawnRush.KingsCabinetTimes;
 
 namespace ChessFight.PawnRush
 {
-    // The King's cabinet (국왕 집무실, R1111: structure A "the document well", design v0.1, grey box), late obstacle section
-    // 3-3: the King's office on the day of petitions. The petition yard with its belt queue (open sky, floor 0) in front of
-    // the barred counter wall; behind its hatches the reception and sorting hall (floor 0) with two sorting rows; the
-    // registry loft (4.4 m) along its east side; the scriptorium (4.4 m) north of it round the scribes' desks, with its loft
-    // (8.8 m) up a boarded wall; through the partition the ministers' gallery (8.8 m) over the dark council chamber (floor
-    // 0), up to the ministers' bench (13.2 m); east of it the document well (void to the floor) with the ledge (13.2), the
-    // sill (17.6) and the King's room (22 m) on its north side, the exit in its north wall. Heights from the yard's floor,
-    // which is the section's frame (the entry's threshold is the origin); x east, z north (the way in).
-    // Every number is kings_cabinet_layout.py's (ArtSource/PawnRush/KingsCabinet) - the devices' in KingsCabinetTimes -
-    // and from now on these are the ones that count. Colours are meanings (RoyalClockTowerLook): orange held, slate not
-    // held, purple moving, green rest, red a signal, grey floor. No pieces anywhere (the user, 12-16): the machines are seen.
+    // The King's cabinet (국왕 집무실, R1111 design v0.1; R1126: structure B "the fan-shaped sorting hall and the half-moon
+    // gallery", mirrored east-west so that the document well, the King's room and the exit stay where they were built; grey
+    // box), late obstacle section 3-5: the King's office on the day of petitions. One big S under one roof, every part of
+    // it open to the next (the user, 12-18: "길을 헤매게 되는건 근본적으로 맵의 구조가 너무 복잡하고 불친절"):
+    //   - the petition yard with its belt queue (open sky, floor 0) and the barred counter wall, as built;
+    //   - behind the hatches the reception (floor 0), and east of it the fan-shaped sorting hall: a ring round the sorting
+    //     drum, climbed in three steps of 1.47 m on the flip boards while it turns north and then west;
+    //   - the registry and scriptorium floor (4.4 m) straight west under the ink cart's rail, to the ink wall (the map's
+    //     only climb by hand, 4.4 m);
+    //   - from the wall's top the half-moon gallery (8.8 m) round the west of the dark council chamber, turning north and
+    //     then east, and the ministers' gallery east to the notice-scroll reels;
+    //   - a scroll winds up onto the partition's top (13.2 m) by the document well: the ledge, the sill (17.6) and the
+    //     King's room (22 m) on the well's north side, the exit in its north wall, as built.
+    // Heights from the yard's floor, which is the section's frame (the entry's threshold is the origin); x east, z north
+    // (the way in). The numbers below are the ones that count (the devices' in KingsCabinetTimes); the layout script
+    // (kings_cabinet_layout.py) is the R1111 structure's and is stale. Colours are meanings (RoyalClockTowerLook): orange
+    // held, slate not held, purple moving, green rest, red a signal, grey floor. No pieces anywhere (the user, 12-16): the
+    // machines are seen.
     public static partial class KingsCabinetBuilder
     {
         public const string FrameName = "Cabinet (the yard's floor at section y 0)";
 
-        // ------------------------------------------------------------------ the place (kings_cabinet_layout.py)
+        // ------------------------------------------------------------------ the place
+        // The heights, the outer walls, the yard, the counter, the partition by the well, the well, the ledge, the sill, the
+        // King's room and the exit are as R1111 built them. The numbers of the rooms structure B replaced (the hall's rows
+        // and sacks, the loft, the scriptorium, the door, the old gallery and bench) are kept for the editor's checks and
+        // the bots that read them (KingsCabinetValidation, SmartBot.Cabinet / .Baskets): nothing is built from them now,
+        // except that the reels are built with the old gallery's and bench's numbers in a frame of their own (ReelFrameAt).
         public const float YardY = 0f, LoftY = 4.4f, UpperY = 8.8f, BenchY = 13.2f, SillY = 17.6f, KingY = 22f, Ceiling = 26f, Top = 30f;
         public const float RoomX0 = -40f, RoomX1 = 40f, RoomZ1 = 112f, Wall = .5f;
         public const float YardX0 = -24f, YardX1 = 24f, YardZ1 = 30f, EntryHalf = 6f, RailH = 1.4f, YardWallH = 4f;
@@ -43,6 +55,30 @@ namespace ChessFight.PawnRush
         public const float SillX0 = 21f, SillX1 = 29f, SillZ0 = 92f, SillZ1 = 99f;
         public const float KingX0 = 6f, KingX1 = 32f, KingZ0 = 104f, KingRail = 1.2f, LandingX0 = 23.5f, LandingX1 = 26.5f;
         public const float ExitX = 12f, ExitHalf = 6f, ExitH = 5f;
+
+        // ------------------------------------------------------------------ structure B (R1126)
+        // The fan-shaped sorting hall: a ring round the sorting drum (centre FanX, FanZ; the way's middle radius FanR, its
+        // half width WayHalf), from 270 degrees (due south of the drum) round the east to 90 (due north). Step 1 is the box
+        // west of the ring's start and the ring's first quarter, step 2 its second quarter.
+        public const float Step1 = LoftY / 3f, Step2 = LoftY * 2f / 3f;
+        public const float FanX = 21f, FanZ = 52f, FanR = 14f, WayHalf = 4.5f, FanIn = FanR - WayHalf, FanOut = FanR + WayHalf, FanWall = .4f;
+        public const float ReceptionX1 = 13.5f, ReceptionZ1 = FanZ - FanIn, ReceptionCounterD = .6f, ReceptionCounterH = 1.4f;
+        public const float StepBoxZ0 = FanZ - FanOut, EastWingZ1 = StepBoxZ0 - FanWall + .2f;
+        public const float SortDrumH = 3f, SortDrumRail = 1f, SortCounterH = 1.1f, SortCounterD = .8f;
+        // The registry and scriptorium floor (4.4 m): from the fan's end straight west to the ink wall.
+        public const float ScribeX0 = -20f, ScribeX1 = FanX, ScribeZ0 = FanZ + FanIn, ScribeZ1 = FanZ + FanOut;
+        public const float InkWallX = -18.5f, InkTankX = 15f, InkTankZ = 69.4f;
+        public const float DeskRowX0 = -8f, DeskRowX1 = 14f, DeskRowZ0 = 68.2f, DeskRowH = 1.2f, ShelvesZ1 = 75f, ScribeRail = 1.2f;
+        // The half-moon gallery (8.8 m): a ring round the west of the council chamber (centre MoonX, MoonZ), from 270
+        // degrees (the ink wall's top) round the west to 90; then the ministers' gallery east to the partition.
+        public const float MoonX = ScribeX0, MoonZ = 81f, MoonR = 15f, MoonIn = MoonR - WayHalf, MoonOut = MoonR + WayHalf;
+        public const float NorthLegZ0 = MoonZ + MoonIn, NorthLegZ1 = MoonZ + MoonOut;
+        // The reels' own frame (they are built with R1111's numbers in it): its +z is the cabinet's east, its +x the
+        // cabinet's south; the bench's face (its z BenchZ0) is the partition's west face, its x 0 the cabinet's z ReelFrameZ.
+        public const float ReelFrameZ = 94f;
+        public static Vector3 ReelFrameAt => new Vector3(PartX0 - BenchZ0, 0f, ReelFrameZ);
+        // Where a point of the reels' frame is in the cabinet's (the bots, the checks).
+        public static Vector3 FromReelFrame(Vector3 p) => new Vector3(ReelFrameAt.x + p.z, p.y, ReelFrameAt.z - p.x);
 
         // Grey-box pictures (no collider unless said).
         static Material Velvet => Arena.Lit("M_CabinetVelvet", Arena.Hex("#8E1F2C"), 0f, .9f);
@@ -71,26 +107,15 @@ namespace ChessFight.PawnRush
             frame.SetParent(content.transform, false);
             var b = new CourseBuilder(Look.Kit, frame);
 
-            Yard(b);
-            Counter(b);
+            // R1126 (12-21, the user: "회색 상자로 인게임에 구현해줘"): the round registry hall and the document tower
+            // (KingsCabinetBuilder.Hall.cs) in place of structure B. B's and R1111's parts (Yard, Counter, Reception, Fan,
+            // Scriptorium, Partition, Council, Well, KingsRoom, Roof, Lines, Hatches, Boards, Ink, Reels, Baskets, TheWay,
+            // Course) are no longer built; they stay because the bots and the editor's checks read their constants.
             Hall(b);
-            Scriptorium(b);
-            Partition(b);
-            Council(b);
-            Well(b);
-            KingsRoom(b);
-            Roof(b);   // the ceiling at 26 m, the front wall, the ranges, the pavilions and the crown tower (Roof.cs)
-            Lines(b);
-            Hatches(b);
-            Boards(b);
-            Ink(b);
-            Reels(b);
-            Baskets(b);
-            TheWay(b);
-            Course(b);
+            KingsCabinetLighting.Build(frame, root);   // the chandeliers and the place's light (R1126: a closed building is dark)
 
             cabinet.GetComponent<PawnRushSection>().Describe(KingsCabinetSection.Id, KingsCabinetSection.DisplayName,
-                PawnRushSection.SlotKind.Obstacle, KingsCabinetSection.Entry, KingsCabinetSection.Exit, 0f, Beats());
+                PawnRushSection.SlotKind.Obstacle, KingsCabinetSection.Entry, KingsCabinetSection.Exit, 0f, HallBeats());
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 
@@ -172,8 +197,10 @@ namespace ChessFight.PawnRush
                 x = hx + T.HatchW * .5f;
             }
             Block(b, "KC counter pier " + T.Hatches, x, YardX1, sill, top, CounterZ0, CounterZ1);
-            Block(b, "KC west counter wing", RoomX0, YardX0, 0f, WingH, CounterZ0, WingZ1);
-            Block(b, "KC east counter wing", YardX1, RoomX1, 0f, WingH, CounterZ0, WingZ1);
+            // West of the reception the counter house (shut), up to the scriptorium floor's line; east of it the wing, as
+            // far as the sorting hall's round wall.
+            Block(b, "KC counter house (shut)", RoomX0, YardX0, 0f, WingH, CounterZ0, ScribeZ0);
+            Block(b, "KC east counter wing", YardX1, RoomX1, 0f, WingH, CounterZ0, EastWingZ1);
             var at = b.Group("KC counter (pictures)");
             PictureSpan(at, "KC counter eave", V(YardX0 - 1f, CounterH, CounterZ0 - 1.8f), V(YardX1 + 1f, CounterH + .3f, CounterZ1), YardKit.Roof);
             for (int i = 0; i < T.Hatches; i++)
@@ -186,86 +213,126 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // ------------------------------------------------------------------ the reception and sorting hall (floor 0)
+        // ------------------------------------------------------------------ the reception (floor 0)
 
-        static void Hall(CourseBuilder b)
+        // Inside the hatches: the reception floor, 12 m deep, with the first flip board on it (KingsCabinetTimes.BoardAt).
+        // North of it the reception room is shut by its counter (1.4 m: not jumped, not held) and seen over - its floor ends
+        // a run (Course). West, mail sacks fill what the way does not use.
+        static void Reception(CourseBuilder b)
         {
-            Ground(b, "KC sorting hall floor", HallX0, HallX1, CounterZ1, HallZ1, 0f);
-            Block(b, "KC sorting hall's west wall", HallX0 - Wall, HallX0, 0f, WingH, WingZ1, HallZ1);
-            Block(b, "KC archive (shut)", RoomX0, HallX0 - Wall, 0f, WingH, WingZ1, HallZ1);
-            Block(b, "KC council's south wall", CouncilX0, PartX0, 0f, Ceiling, HallZ1, HallZ1 + Wall);
-            var at = b.Group("KC sorting rows (pictures)");
-            for (int r = 0; r < RowZ0.Length; r++)
+            Ground(b, "KC reception and sorting hall floor", HallX0, RoomX1, CounterZ1, ScribeZ0, 0f);
+            Block(b, "KC reception counter", HallX0, ReceptionX1, 0f, ReceptionCounterH, ReceptionZ1, ReceptionZ1 + ReceptionCounterD);
+            Block(b, "KC mail sacks", HallX0, -10f, 0f, SackH, 35.5f, ReceptionZ1).GetComponent<Renderer>().sharedMaterial = Sack;
+            // The sorting counter before step 1 (1.1 m, under the eye): the first board throws over it.
+            Block(b, "KC sorting counter 1", ReceptionX1 - SortCounterD, ReceptionX1, 0f, SortCounterH, StepBoxZ0 + .5f, ReceptionZ1 - .5f);
+            var at = b.Group("KC reception (pictures)");
+            for (float z = StepBoxZ0 + 1.2f; z < ReceptionZ1 - 1f; z += 1.6f)
+                Picture(at, "KC sorted letters", V(ReceptionX1 - SortCounterD * .5f, SortCounterH + .06f, z), V(.5f, .12f, 1f), Paper);
+            // The shut reception room's desks (pictures: whoever is thrown in there is taken back to a checkpoint).
+            for (float z = 47f; z < ScribeZ0 - 3f; z += 5f)
             {
-                // A sorting table (1.1 m) with its pigeonhole rack (3 m) on the table's middle: slate, not held.
-                float z0 = RowZ0[r], z1 = z0 + RowD, mid = (z0 + z1) * .5f;
-                Block(b, "KC sorting table " + (r + 1), HallX0, HallX1, 0f, TableH, z0, z1);
-                Block(b, "KC pigeonhole rack " + (r + 1), HallX0, HallX1, TableH, RackTop, mid - RackD * .5f, mid + RackD * .5f);
-                for (float x = HallX0 + 1f; x < HallX1; x += 2f)
-                    for (int side = -1; side <= 1; side += 2)
-                        Picture(at, "KC pigeonhole letters", V(x, TableH + 1.2f, mid + side * (RackD * .5f + .01f)), V(1.6f, 1.4f, .02f), Paper);
+                PictureSpan(at, "KC reception desk", V(HallX0 + 3f, 0f, z), V(8f, 1f, z + 1.4f), Wood);
+                for (float x = HallX0 + 5f; x < 7f; x += 4f)
+                    Picture(at, "KC reception desk paper", V(x, 1.03f, z + .7f), V(1.4f, .04f, 1f), Paper);
             }
-            for (int s = 0; s < Sacks.Length; s++)
-            {
-                var k = Sacks[s];
-                Block(b, "KC mail sacks " + (s + 1), k.x, k.y, 0f, SackH, k.z, k.w).GetComponent<Renderer>().sharedMaterial = Sack;
-            }
-            // The registry loft (4.4 m) along the hall's east side; its south part is the registry's shelves (shut).
-            Mass(b, "KC registry loft", LoftX0, LoftX1, 0f, LoftY, RegistryZ1, LoftZ1);
-            Block(b, "KC registry shelves (shut)", LoftX0, LoftX1, 0f, UpperY, LoftZ0, RegistryZ1);
+            PictureSpan(at, "KC reception counter top", V(HallX0, ReceptionCounterH, ReceptionZ1 - .1f), V(ReceptionX1, ReceptionCounterH + .06f, ReceptionZ1 + ReceptionCounterD + .1f), Wood);
         }
 
-        // ------------------------------------------------------------------ the scriptorium (4.4 m) and its loft (8.8 m)
+        // ------------------------------------------------------------------ the fan-shaped sorting hall (0 -> 4.4 m in three steps)
 
+        // A ring round the sorting drum, 9 m wide, from due south of the drum round the east to due north: step 1 (1.47 m)
+        // is the box at the ring's start and its first quarter, step 2 (2.93 m) its second quarter, and the scriptorium
+        // floor (4.4 m) stands at its end. Each riser is 1.47 m of slate (not jumped, not held): the flip boards are the only
+        // way up. The drum (3 m) is seen over from step 2 on; the hall's round wall is its outer side.
+        static void Fan(CourseBuilder b)
+        {
+            Mass(b, "KC sorting step 1 (west end)", ReceptionX1, FanX, 0f, Step1, StepBoxZ0, ReceptionZ1);
+            RingFloor(b, "KC sorting step 1", FanX, FanZ, FanIn, FanOut, 270f, 360f, 0f, Step1);
+            RingFloor(b, "KC sorting step 2", FanX, FanZ, FanIn, FanOut, 0f, 90f, 0f, Step2);
+            // The drum: its collider has 20 flat sides, so its diameter is the one whose flats touch the ring's inner edge.
+            float drumD = 2f * FanIn / Mathf.Cos(9f * Mathf.Deg2Rad);
+            YardKit.Cylinder(b.parent, "KC sorting drum", V(FanX, SortDrumH * .5f, FanZ), Vector3.up, drumD, SortDrumH, Look.NoClimb, YardKit.Solid.NoClimb);
+            ArcWall(b, "KC sorting drum's railing (step 2)", FanX, FanZ, FanIn - .15f, .15f, 0f, 90f, Step2, Step2 + SortDrumRail);
+            ArcWall(b, "KC sorting hall's round wall", FanX, FanZ, FanOut, FanWall, 270f, 450f, 0f, WingH);
+            // A sorting counter (1.1 m) at the foot of each riser, and one as step 1's railing over the shut reception room.
+            Block(b, "KC sorting counter 2", FanX + FanIn, FanX + FanOut, Step1, Step1 + SortCounterH, FanZ - SortCounterD, FanZ);
+            Block(b, "KC sorting counter 3", FanX, FanX + SortCounterD, Step2, Step2 + SortCounterH, ScribeZ0, ScribeZ1);
+            Block(b, "KC sorting step 1's counter (north edge)", ReceptionX1, FanX, Step1, Step1 + SortCounterH, ReceptionZ1 - .6f, ReceptionZ1);
+            // What is left of the building's corners outside the round wall.
+            Block(b, "KC registry stacks (shut, south-east)", 34.8f, RoomX1, 0f, WingH, EastWingZ1, 38.2f);
+            Block(b, "KC registry stacks (shut, north-east)", 34.8f, RoomX1, 0f, WingH, 65.8f, ScribeZ1 + FanWall + .2f);
+            var at = b.Group("KC sorting hall (pictures)");
+            for (float x = FanX + FanIn + 1f; x < FanX + FanOut - .5f; x += 1.6f)
+                Picture(at, "KC sorted letters", V(x, Step1 + SortCounterH + .06f, FanZ - SortCounterD * .5f), V(1f, .12f, .5f), Paper);
+            for (float z = ScribeZ0 + 1f; z < ScribeZ1 - .5f; z += 1.6f)
+                Picture(at, "KC sorted letters", V(FanX + SortCounterD * .5f, Step2 + SortCounterH + .06f, z), V(.5f, .12f, 1f), Paper);
+            // Pigeonholes round the drum (pictures on its face, seen from the steps).
+            for (float a = 200f; a < 520f; a += 12f)
+            {
+                Vector2 p = Polar(FanX, FanZ, FanIn + .12f, a);
+                Picture(at, "KC pigeonhole letters", V(p.x, SortDrumH - .7f, p.y), V(1.4f, .9f, .03f), Paper, Quaternion.Euler(0f, 90f - a, 0f));
+            }
+        }
+
+        // ------------------------------------------------------------------ the registry and scriptorium floor (4.4 m) and the ink wall
+
+        // Straight west from the fan's end, 9 m wide, the ink cart's rail over its middle (Devices). The scribes' desks stand
+        // along its north side (not jumped, not held) and the shelves behind them; where the desks end the council chamber
+        // is seen over a railing. At its west end the ink wall (Devices) up to 8.8 m: the wall's back is the half-moon
+        // gallery's first floor.
         static void Scriptorium(CourseBuilder b)
         {
-            Mass(b, "KC scriptorium floor", ScriptX0, ScriptX1, 0f, LoftY, ScriptZ0, ScriptZ1);
-            Block(b, "KC scribes' desks", ScriptX0, DeskX1, LoftY, LoftY + DeskH, ScriptZ0, DeskZ1);
-            Block(b, "KC press and shelves", PressX0, ScriptX1, LoftY, BenchY, PressZ0, ScriptZ1);
-            Mass(b, "KC scriptorium loft", LoftWallX0, LoftWallX1, LoftY, UpperY, LoftWallZ, ScriptZ1);
+            Mass(b, "KC registry and scriptorium floor", ScribeX0, ScribeX1, 0f, LoftY, ScribeZ0, ScribeZ1);
+            Mass(b, "KC ink wall's back", ScribeX0, InkWallX, LoftY, UpperY, ScribeZ0, ScribeZ1, Carpet);
+            Block(b, "KC scribes' desks", DeskRowX0, DeskRowX1, LoftY, LoftY + DeskRowH, DeskRowZ0, ScribeZ1).GetComponent<Renderer>().sharedMaterial = Wood;
+            Block(b, "KC scribes' shelves (shut)", DeskRowX0, ScribeX1, 0f, WingH, ScribeZ1, ShelvesZ1);
+            Block(b, "KC archive (shut)", PartX1, RoomX1, 0f, WingH, ShelvesZ1, WellZ0);
+            Block(b, "KC archive, east (shut)", ScribeX1, RoomX1, 0f, WingH, ScribeZ1 + FanWall + .2f, ShelvesZ1);
+            // Railings one sees through: over the shut reception room (south) and over the council chamber (north).
+            OpenRail(b, "KC scriptorium railing (south)", InkWallX + .15f, ScribeX1, LoftY, LoftY + ScribeRail, ScribeZ0, ScribeZ0 + .15f);
+            OpenRail(b, "KC scriptorium railing (north)", InkWallX + .15f, DeskRowX0, LoftY, LoftY + ScribeRail, ScribeZ1 - .15f, ScribeZ1);
+            Block(b, "KC ink wall top railing (south)", ScribeX0, InkWallX, UpperY, UpperY + GalleryRail, ScribeZ0, ScribeZ0 + .12f);
+            Block(b, "KC ink wall top railing (north)", ScribeX0, InkWallX, UpperY, UpperY + GalleryRail, ScribeZ1 - .12f, ScribeZ1);
             var at = b.Group("KC scriptorium (pictures)");
-            for (float x = ScriptX0 + 2f; x < DeskX1 - 1f; x += 4f)
-                for (float z = ScriptZ0 + 2f; z < DeskZ1 - 1f; z += 4f)
-                {
-                    Picture(at, "KC scribe's desk paper", V(x, LoftY + DeskH + .02f, z), V(1.6f, .04f, 1.1f), Paper);
-                    Picture(at, "KC inkwell", V(x + .6f, LoftY + DeskH + .12f, z + .35f), V(.18f, .2f, .18f), InkWet);
-                }
+            for (float x = DeskRowX0 + 1.5f; x < DeskRowX1 - 1f; x += 3f)
+            {
+                Picture(at, "KC scribe's desk paper", V(x, LoftY + DeskRowH + .02f, (DeskRowZ0 + ScribeZ1) * .5f), V(1.6f, .04f, 1.1f), Paper);
+                Picture(at, "KC inkwell", V(x + .9f, LoftY + DeskRowH + .1f, (DeskRowZ0 + ScribeZ1) * .5f + .4f), V(.18f, .2f, .18f), InkWet);
+            }
         }
 
-        // ------------------------------------------------------------------ the partition (13.2 m; to the ceiling by the rooms)
+        // ------------------------------------------------------------------ the partition (to the ceiling; 13.2 m by the well)
 
         static void Partition(CourseBuilder b)
         {
-            Block(b, "KC partition (south)", PartX0, PartX1, 0f, Ceiling, PartZ0, DoorZ0);
-            Block(b, "KC partition (under the door)", PartX0, PartX1, 0f, UpperY, DoorZ0, DoorZ1).AddComponent<CourseFloor>();
-            Block(b, "KC partition (over the door)", PartX0, PartX1, UpperY + DoorH, Ceiling, DoorZ0, DoorZ1);
-            Block(b, "KC partition (north of the door)", PartX0, PartX1, 0f, Ceiling, DoorZ1, PartTallZ1);
-            Mass(b, "KC partition (beside the well)", PartX0, PartX1, 0f, BenchY, PartTallZ1, PartZ1);
+            Block(b, "KC partition", PartX0, PartX1, 0f, Ceiling, ShelvesZ1, PartTallZ1);
+            // Its top beside the well is where the scrolls set their riders down (13.2 m), and the way to the ledge.
+            Mass(b, "KC partition (beside the well)", PartX0, PartX1, 0f, BenchY, PartTallZ1, PartZ1, Carpet);
         }
 
-        // ------------------------------------------------------------------ the council chamber, the gallery and the bench
+        // ------------------------------------------------------------------ the council chamber, the half-moon gallery and the ministers' gallery
 
+        // The council chamber is one dark hall (floor 0, it ends a run): seen from the scriptorium floor, from all of the
+        // gallery round it and from the ministers' gallery north of it. The half-moon gallery (8.8 m) is a ring 9 m wide
+        // round its west, from the ink wall's top (270 degrees) to the ministers' gallery (90), a low railing on its inner
+        // side and the building's wall on its outer; the ministers' gallery runs east to the partition, where the reels are.
         static void Council(CourseBuilder b)
         {
-            Ground(b, "KC council chamber floor (dark)", CouncilX0, PartX0, HallZ1, RoomZ1, 0f, Dark);
-            Block(b, "KC ministers' rooms (shut)", RoomX0, CouncilX0, 0f, CouncilTop, HallZ1, RoomZ1);
+            Ground(b, "KC council chamber floor (dark)", RoomX0, PartX0, ScribeZ1, NorthLegZ1, 0f, Dark);
+            Ground(b, "KC council chamber floor (dark, under the gallery's start)", RoomX0, MoonX, ScribeZ0, ScribeZ1, 0f, Dark);
+            Block(b, "KC ministers' rooms (shut)", RoomX0, PartX0, 0f, Ceiling, NorthLegZ1, RoomZ1);
+            Block(b, "KC council chamber's south-west corner (shut)", RoomX0, -34.6f, 0f, Ceiling, ScribeZ0, 66.4f);
+            Block(b, "KC council chamber's north-west corner (shut)", RoomX0, -34.6f, 0f, Ceiling, 95.6f, NorthLegZ1);
             var at = b.Group("KC council chamber (pictures)");
-            PictureSpan(at, "KC council table", V(-22f, 0f, 70f), V(-8f, 1f, 96f), Wood);
-            for (float z = 72f; z < 95f; z += 3f)
+            PictureSpan(at, "KC council table", V(-22f, 0f, MoonZ - 2f), V(-4f, 1f, MoonZ + 2f), Wood);
+            for (float x = -20.5f; x < -5f; x += 3f)
                 for (int side = -1; side <= 1; side += 2)
-                    Picture(at, "KC empty council chair", V(-15f + side * 8.2f, .9f, z), V(1f, 1.8f, 1f), Wood);
-            // The ministers' gallery (8.8 m) along the partition, a low railing over the dark.
-            Deck(b, "KC ministers' gallery", GalleryX0, PartX0, GalleryZ0, BenchZ0, UpperY, .4f, Carpet);
-            Block(b, "KC gallery railing", GalleryX0 - .12f, GalleryX0, UpperY, UpperY + GalleryRail, GalleryZ0, BenchZ0);
-            Block(b, "KC gallery's shut south end", GalleryX0, PartX0, UpperY, UpperY + 4f, GalleryZ0 - .4f, GalleryZ0);
-            // The ministers' bench (13.2 m), railed except where the scrolls come up.
-            Mass(b, "KC ministers' bench", BenchX0, PartX0, 0f, BenchY, BenchZ0, BenchZ1, Carpet);   // east of x 0: the partition's top
-            Mass(b, "KC ministers' bench (east end)", PartX0, BenchX1, 0f, BenchY, PartZ1, BenchZ1, Carpet);
-            Block(b, "KC bench railing (west)", BenchX0, BenchX0 + .15f, BenchY, BenchY + BenchRail, BenchZ0, BenchZ1);
-            Block(b, "KC bench railing (north)", BenchX0, BenchX1, BenchY, BenchY + BenchRail, BenchZ1 - .15f, BenchZ1);
-            Block(b, "KC bench railing (south, over the dark)", BenchX0, GalleryX0, BenchY, BenchY + BenchRail, BenchZ0, BenchZ0 + .15f);
-            for (float x = BenchX0 + 1.5f; x < GalleryX0 - .5f; x += 2f)
-                Picture(at, "KC minister's empty seat", V(x, BenchY + .5f, BenchZ1 - 1.2f), V(1.2f, 1f, 1f), Velvet);
+                    Picture(at, "KC empty council chair", V(x, .9f, MoonZ + side * 3f), V(1f, 1.8f, 1f), Wood);
+            RingFloor(b, "KC half-moon gallery", MoonX, MoonZ, MoonIn, MoonOut, 90f, 270f, UpperY - .4f, UpperY, Carpet);
+            ArcWall(b, "KC half-moon gallery's wall", MoonX, MoonZ, MoonOut, FanWall, 90f, 270f, 0f, Ceiling);
+            ArcWall(b, "KC half-moon gallery's railing", MoonX, MoonZ, MoonIn, .12f, 90f, 270f, UpperY, UpperY + GalleryRail);
+            Deck(b, "KC ministers' gallery", MoonX, PartX0, NorthLegZ0, NorthLegZ1, UpperY, .4f, Carpet);
+            Block(b, "KC ministers' gallery railing", MoonX, PartX0, UpperY, UpperY + GalleryRail, NorthLegZ0, NorthLegZ0 + .12f);
         }
 
         // ------------------------------------------------------------------ the document well, the ledge and the sill
@@ -276,7 +343,7 @@ namespace ChessFight.PawnRush
             Block(b, "KC well's south wall", WellX0, WellX1, 0f, KingY, WellZ0, WellZ0 + WellWall);
             Block(b, "KC secretary's office (shut)", WellX1, RoomX1, 0f, Top, WellZ0, WellZ1);
             Block(b, "KC secretary's office, north (shut)", KingX1, RoomX1, 0f, Top, WellZ1, RoomZ1);
-            Block(b, "KC pier west of the King's room", BenchX1, KingX0, 0f, Top, WellZ1, RoomZ1);
+            Block(b, "KC pier west of the King's room", PartX0, KingX0, 0f, Top, WellZ1, RoomZ1);
             Mass(b, "KC ledge", PartX1, LedgeX1, 0f, BenchY, LedgeZ0, LedgeZ1);   // (x 3 .. 4 is the partition's top)
             Mass(b, "KC sill", SillX0, SillX1, 0f, SillY, SillZ0, SillZ1);
             // The building's outer walls.

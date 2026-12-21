@@ -285,7 +285,7 @@ namespace ChessFight.RagdollLab
                     RenderSettings.fogMode = dimFogMode;
                     RenderSettings.fogDensity = dimFogDensity;
                 }
-                RenderSettings.ambientProbe = dimProbe;
+                ChessFight.Game.ZoneLight.PutBackAmbient(dimProbe);   // R1126: as it was read (ZoneLight.PutBackAmbient)
                 dimLights.Clear();
                 dimOn = dimFogAdded = false;
                 return;

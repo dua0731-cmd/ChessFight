@@ -58,7 +58,8 @@ namespace ChessFight.BotPlay
                 var q = Quaternion.Inverse(turn) * (f - KT.BoardAt[k]);
                 float landAhead = (Quaternion.Inverse(turn) * (KT.LandAt[k] - KT.BoardAt[k])).z;
                 // before it: in its aisle or on the table between it and its landing (not yet over)
-                if (q.z < -1.4f || q.z > landAhead - 2.5f || Mathf.Abs(q.x) > 3.2f || f.y < -.5f || f.y > KT.BackTop) continue;
+                // (heights from the board's own floor: structure B's boards stand on the fan's steps, R1126)
+                if (q.z < -1.4f || q.z > landAhead - 2.5f || Mathf.Abs(q.x) > 3.2f || q.y < -.5f || q.y > KT.BackTop) continue;
                 if (!pawn.Grounded) return false;
                 double t = ObstacleClock.Now + WayDangers.PhaseOf(board);
                 double cycle = KT.FlipCycle, u = KT.Mod(t - KT.FlipAt[k], cycle), fwdAt = KT.FlipTurn + KT.FlipFwd;

@@ -310,7 +310,7 @@ namespace ChessFight.Game
             RenderSettings.ambientEquatorColor = equator0;
             RenderSettings.ambientGroundColor = ground0;
             RenderSettings.ambientLight = flat0;
-            RenderSettings.ambientProbe = probe0;
+            ZoneLight.PutBackAmbient(probe0);   // R1126: the scene's light exactly, not 40 % less each time
             RestoreFog();
         }
 

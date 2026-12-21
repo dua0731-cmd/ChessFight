@@ -176,9 +176,54 @@ namespace ChessFight.PawnRush
         static GameObject Block(CourseBuilder b, string name, float x0, float x1, float y0, float y1, float z0, float z1) =>
             b.Box(name, V(x0, y0, z0), V(x1, y1, z1), b.kit.wallNoClimb, true);
 
-        // A rail RailTall over its floor, reaching a slab's depth under it.
-        static GameObject Rail(CourseBuilder b, string name, float x0, float x1, float z0, float z1, float floor) =>
-            Block(b, name, x0, x1, floor - SlabDeep, floor + F(R.RailTall), z0, z1);
+        // A rail RailTall over its floor, reaching a slab's depth under it. What stops a pawn is the same block as ever, but
+        // nobody sees it (R1126): what is drawn in its place is the floor's edge under it and a balustrade one sees the way
+        // on through, all within the block (pictures; the user got lost on the new maps, and a solid rail 1.2 m tall hid the
+        // next stretch from a pawn 1.02 m tall).
+        static GameObject Rail(CourseBuilder b, string name, float x0, float x1, float z0, float z1, float floor)
+        {
+            var rail = Unseen(Block(b, name, x0, x1, floor - SlabDeep, floor + F(R.RailTall), z0, z1));
+            b.Box(name + " foot", V(x0, floor - SlabDeep, z0), V(x1, floor, z1), b.kit.wallNoClimb, false, false);
+            Balustrade(b, name, x0, x1, floor, floor + F(R.RailTall), z0, z1);
+            return rail;
+        }
+
+        // A balustrade's picture: a plinth and a cap this tall, balusters this wide, one every BalusterPitch or so.
+        const float BalusterPlinth = .16f, BalusterCap = .12f, BalusterWide = .1f, BalusterPitch = .6f;
+
+        // A balustrade (pictures, in the marble of what cannot be climbed) filling the box x0..x1, y0..y1, z0..z1 along the
+        // longer of x and z: a plinth, a cap, and balusters between them - what a solid block is drawn as where the way on
+        // lies behind it (R1126). The block that stops a pawn is the caller's.
+        static void Balustrade(CourseBuilder b, string name, float x0, float x1, float y0, float y1, float z0, float z1)
+        {
+            float plinth = y0 + BalusterPlinth, cap = y1 - BalusterCap;
+            b.Box(name + " plinth", V(x0, y0, z0), V(x1, plinth, z1), b.kit.wallNoClimb, false, false);
+            b.Box(name + " cap", V(x0, cap, z0), V(x1, y1, z1), b.kit.wallNoClimb, false, false);
+            bool alongX = x1 - x0 >= z1 - z0;
+            float from = alongX ? x0 : z0, run = alongX ? x1 - x0 : z1 - z0, across = alongX ? (z0 + z1) * .5f : (x0 + x1) * .5f;
+            int bays = Mathf.Max(1, Mathf.RoundToInt(run / BalusterPitch));
+            for (int i = 0; i <= bays; i++)
+            {
+                // The end balusters stand whole within the block's ends.
+                float at = Mathf.Clamp(from + run * i / bays, from + BalusterWide * .5f, from + run - BalusterWide * .5f);
+                Vector3 mid = alongX ? V(at, (plinth + cap) * .5f, across) : V(across, (plinth + cap) * .5f, at);
+                YardKit.Box(b.parent, name + " baluster", mid, V(BalusterWide, cap - plinth, BalusterWide), b.kit.wallNoClimb, Solid.None);
+            }
+        }
+
+        // A strap lattice (pictures) filling a box on a moving root, across x: a strap along its top and its foot and one half
+        // way up, and uprights LatticePitch or so apart - a luggage net, and one sees through it (R1126).
+        static void Lattice(Transform parent, string name, Vector3 center, Vector3 size)
+        {
+            float deep = Mathf.Min(size.z, LatticeDeep);
+            foreach (float h in new[] { -.5f, 0f, .5f })
+                Part(parent, name, center + V(0f, h * (size.y - LatticeStrap), 0f), V(size.x, LatticeStrap, deep), Solid.None);
+            int bays = Mathf.Max(1, Mathf.RoundToInt(size.x / LatticePitch));
+            for (int i = 0; i <= bays; i++)
+                Part(parent, name, center + V(-size.x * .5f + LatticeStrap * .5f + (size.x - LatticeStrap) * i / bays, 0f, 0f), V(LatticeStrap, size.y, deep), Solid.None);
+        }
+
+        const float LatticeStrap = .1f, LatticePitch = .55f, LatticeDeep = .12f;
 
         // A picture: no collider.
         static GameObject Picture(CourseBuilder b, string name, Vector3 a, Vector3 c) => b.Box(name, a, c, Grey, false, false);

@@ -254,7 +254,7 @@ namespace ChessFight.Game
             RenderSettings.ambientSkyColor = sky;
             RenderSettings.ambientEquatorColor = equator;
             RenderSettings.ambientGroundColor = ground;
-            RenderSettings.ambientProbe = probe;
+            ChessFight.Game.ZoneLight.PutBackAmbient(probe);
             foreach (var light in off) if (light != null) light.enabled = true;
         }
     }
