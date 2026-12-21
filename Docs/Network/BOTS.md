@@ -148,11 +148,26 @@ JY 요청(12-21, 다른 계정 Claude의 인계 `RigWork/ai-bot-test/bot-lag-ono
 | 판(이 PC, 같은 빌드 7d6d4014, 각 한 판 180초) | 고친 뒤 | 예전(`-botMindRaceClock`) |
 |---|---|---|
 | 5 대 5 JY 판 그대로(봇 9, 씨앗 656008499), Steam 크기 시계(`-botOnlineSize -botOnlineClock`) | 0.1초 넘는 프레임 **0번**, 가장 긴 89 ms, 72.6 fps, 봇 일 2.73 ms/프레임(mind 0.01) | **60번(0.46 ~ 1.25초, 매번 mind 0.44 ~ 1.2초)**, 59.4 fps, 봇 일 6.04(mind 3.51) — JY Steam 판과 같은 모양 |
-| 같은 판의 봇 진행(봇마다 마지막 구간 + 그 구간 진행 p, 평균) | 0.95, 넘어짐 37(충격·낙하 10) | 0.54, 87(충격·낙하 60 — 긴 프레임 뒤 물리 따라잡기) |
-| 같은 판, 장면 시계(오프라인처럼) | 0번, 84.5 fps, 진행 1.02, 넘어짐 27 | 0번, 79.5 fps, 진행 0.85, 넘어짐 35 |
-| 6 대 6(봇 11, 씨앗 964761724, 300초), Steam 크기 시계 | 0.1초 넘는 프레임 0번, 가장 긴 81 ms(50 ms 넘은 것 6번), 91.9 fps, 봇 일 1.50 ms/프레임(mind 0.01), 진행 평균 1.29(한 봇은 4구간까지) | — |
+| 같은 판의 봇 진행(봇마다 마지막 진행 p — 구간 수 + 그 구간 안 진행, 평균) | 0.72, 넘어짐 37(충격·낙하 10) | 0.43, 87(충격·낙하 60 — 긴 프레임 뒤 물리 따라잡기) |
+| 같은 판, 장면 시계(오프라인처럼) | 0번, 84.5 fps, 진행 0.79, 넘어짐 27 | 0번, 79.5 fps, 진행 0.63, 넘어짐 35 |
+| 6 대 6(봇 11, 씨앗 964761724, 300초), Steam 크기 시계 | 0.1초 넘는 프레임 0번, 가장 긴 81 ms(50 ms 넘은 것 6번), 91.9 fps, 봇 일 1.50 ms/프레임(mind 0.01), 진행 p 평균 0.83 | — |
 
 고친 쪽이 오프라인(장면 시계)에서도 봇 진행이 나빠지지 않았다(한 판씩이라 흔들림 있음). 걸음 빠르기 조건의 '1.5초 조용함' 검사가 이제 실제로 된다(전엔 늘 참).
+
+**되돌림 — JY의 세 번째 Steam 시험(12-21, 7d6d4014, 5 대 5 봇 9) 뒤:** 260초 103.8 fps, 0.1초 넘는 프레임 0번(가장 긴 95 ms) — 렉은 없어졌으나 JY: "해봤어. 이제 렉은 없는데, 너무 멍청해졌어. 훨씬 더 봇같아졌고. 결국 렉은 고칠 수 없는거지?" 렉은 마음 시계였으니 위 '고친 것' 1 · 2 · 4번(생각 1초 30번, 작은 예산, 위험물 묶음 나눔)은 필요 없다. 기본을 R1124 그대로 되돌림(21d64ab2): 매 프레임 생각, `MakeEyes`의 실시간 예산(계획 5 ms · 짓기 3 · 원하는 지도 8 · 데우기 / fresh / solve 3), 위험물 묶음 한 번에. 비교 스위치만 남김: `-botHostThinkSlices`(1초 30번) · `-botHostSmallBudgets`(작은 예산 + 묶음 나눔). 마음의 걸음 빠르기 조건도 옛 답으로 — 옛 호출의 '1.5초 조용함' 검사는 어디서나 늘 참이었으니 바닥만 본다(`WayPilot.Calm(T, quiet: false)`, 값싸게; `-botMindQuiet`: 조용함 검사를 실제로). 3번(지도 나중에 다시 짓기)은 그대로(0.46초 멈춤). 봇은 시뮬레이션(30 프레임, 예산 없음)으로 만들어졌다 — 실제 경기의 예산은 그보다 늦고, 작은 예산 · 1초 30번은 더 늦었다(계획이 미뤄지면 봇은 다음 생각까지 기다림).
+
+| 6 대 6 씨앗 1000, 장면 시계, 300초(각 한 판) | 넘어짐 · 떨어짐 · 길 잃음(`lost`) | 진행 p 평균 |
+|---|---|---|
+| R1124 빌드(고치기 전) | 40 · 27 · 13 | 2.28 |
+| 생각 줄인 것(1초 30번 + 작은 예산 + 묶음 나눔) | 58 · 34 · 22 | 2.35 |
+| 되돌린 것 | 38 · 26 · 8 | 2.45 |
+| 되돌린 것 + 다시 데우기(아래), 330초 | 78 · 44 · 16 | 2.58 |
+
+같은 설정 두 판이 38 → 78번만큼 흔들려, 한 판씩으로는 생각 줄이기가 봇 실수를 늘렸다고 **단정할 수 없다**. 되돌린 까닭은 JY가 직접 본 것과, R1124 설정이 봇이 만들어진 조건(시뮬레이션 30 프레임, 예산 없음)에 더 가깝다는 것. 봇이 똑똑한지는 Steam에서 사람이 본다.
+
+Steam 크기 시계 5 대 5(JY 판 씨앗, 180초): 0.1초 넘는 프레임 0번, 가장 긴 59 ms, 77.1 fps, 봇 일 2.84 ms/프레임(줄인 것: 72.6 fps, 2.73 ms, 가장 긴 89 ms).
+
+**데운 지도가 시계에 뒤처진 채 남았다 — 4.1초 멈춤(되돌린 빌드의 6 대 6 측정에서 찾음, R1124부터 있던 것):** 291초에 한 프레임 4132 ms, `way_tick` 4121 ms(`way_spike sec 4` — 왕실 금고실, spots 1984 · hops 2111). 3구간(대무도회장)은 길 지도로 계획하지 않는 구간이라 `WayWorld.Warm`이 팀이 2구간 끝에 가까우면 4구간 지도를 미리 데운다. 데워진 지도는 `Warmed`가 계속 참이고, 앞 봇들이 떨어져 끝에서 멀어지면 아무도 그 지도를 틱하지 않는다(쓴 지 5초 넘은 지도는 틱 안 함). 38초 넘게 지나 다시 끝에 가까워지면 `Warmed`라서 바로 '씀'으로 표시 → 다음 틱의 `WayMap.Advance`가 창이 시계에 너무 뒤처졌다며 44초 창(440칸)을 한 번에 다시 채웠다. 고침: 데워진 지도가 그만큼 뒤처졌으면(`WayMap.Behind` — `Advance`와 같은 검사) `Unwarm` → 다시 조금씩 데움(`WarmBudgetMs`), `way_rewarm` 줄 · `WayWorld.Rewarmed` 수. 측정: 같은 6 대 6을 다시 330초(`-botHostBenchLog`): `way_rewarm` 한 번(4구간 팀 1, 319초 — R2에서 멈춘 바로 그 경우), 0.1초 넘는 프레임 0번, 가장 긴 83 ms, 79.5 fps, 봇 일 2.47 ms/프레임.
 
 **실제 경기에서 끈 것(오프라인 러너에만 있는 것):** 구조 순간이동(`Rescue` — 보는 사람에겐 치트, 진행 시계는 그대로 돎), 미니게임 대신 끝내기, 시간 제한 · 경기 끝내기, 결승 등록 · 재시작, 로그 · 기억 · 기록 파일과 오버레이(`BotPlayLog.Off` — 이름 · Steam ID가 어디에도 남지 않음), 음소거 · 프레임 · 화면 설정, 스킬 묶음 손대기, 씬 다시 불러오기.
 
@@ -165,5 +180,5 @@ JY 요청(12-21, 다른 계정 Claude의 인계 `RigWork/ai-bot-test/bot-lag-ono
 - 물리 담당이 바뀌면 새 PC가 두뇌를 새로 만든다(기억 · 경기 시계는 그 자리부터).
 - JY 문서와 다른 점: 소드 파이트 위치(위 표), 랭킹 파일엔 봇 처리가 이미 있음(R745), "성격 4가지"는 소드 파이트 놀이 유형 7가지로 바뀜.
 - `bot-cloud`를 main에 맞출 때 main의 BotPlay 변경(방장 모드 · 자리별 성격 `BotSeatTypes` · `HostTypes` · `FromText` · `BotPlayLog.Off` · `ForHost` · 호스트 기본 인자 · `Rescue` 막기 · `Boot` 첫 줄 · R1125 `SwordHostBots.PlayOf`와 `HostedBots`의 `MatchBotBrains.SwordPlayOf`)을 지킨다. 봇 걸음을 바꾸면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다.
-- **R1128에서 main이 바꾼 공용 BotPlay 파일(`bot-cloud`를 main에 맞출 때 지킬 것):** `WayWorld.cs`(`BuildJob.Old` · 완료 때 `SwapIn` · `SpikeNote`/`SpikeFrame`), `WayWorld.Rebuild.cs`(실시간이면 `RebuildLater`, `-botWayRebuildNow`), `SwordBotRunner.cs`(비용 줄), 새 파일 `HostBotCost.cs`(+ `HostFrameClock`) · `BotHostBench.cs`(+ `BenchOnlineClock`) · `PawnRushBotRunner.HostBench.cs`, `PawnRushBotRunner.Host.cs`(`ThinkDue` · `HostBudgets` · 비용 랩), `SwordHostBots.cs`(비용 줄). 새 인자 `-botHostBench` · `-botHostEveryFrame` · `-botHostBudgets` · `-botWayRebuildNow` · `-botOnlineClock` · `-botOnlineSize` · `-botMindRaceClock`. **`PawnRushBotRunner.Mind.cs`의 `MindStep` — `wp.Calm(smart.Now)`(경주 시계 아님, PITFALLS 167): `bot-cloud`도 꼭 가져갈 것(안 가져가면 Steam 판에서 봇마다 0.45초 멈춤이 돌아옴).** 오프라인 봇 실행의 동작은 지도 다시 짓기(실시간 실행이면 조금씩)와 걸음 빠르기 조건의 조용함 검사(이제 실제로 됨)만 달라졌다.
+- **R1128에서 main이 바꾼 공용 BotPlay 파일(`bot-cloud`를 main에 맞출 때 지킬 것):** `WayWorld.cs`(`BuildJob.Old` · 완료 때 `SwapIn` · `SpikeNote`/`SpikeFrame`), `WayWorld.Rebuild.cs`(실시간이면 `RebuildLater`, `-botWayRebuildNow`), `SwordBotRunner.cs`(비용 줄), 새 파일 `HostBotCost.cs`(+ `HostFrameClock`) · `BotHostBench.cs`(+ `BenchOnlineClock`) · `PawnRushBotRunner.HostBench.cs`, `PawnRushBotRunner.Host.cs`(`ThinkDue` · `HostBudgets` · 비용 랩), `SwordHostBots.cs`(비용 줄). 새 인자 `-botHostBench` · `-botHostThinkSlices` · `-botHostSmallBudgets`(처음엔 반대로 `-botHostEveryFrame` · `-botHostBudgets`) · `-botWayRebuildNow` · `-botOnlineClock` · `-botOnlineSize` · `-botMindRaceClock` · `-botMindQuiet` · `-botHostBenchLog`. `WayPilot.cs`(`Calm`의 `quiet`), `WayWorld.cs` · `WayMap.Warm.cs`(뒤처진 데운 지도 다시 데우기 — `Behind` · `Unwarm` · `way_rewarm`). **`PawnRushBotRunner.Mind.cs`의 `MindStep` — `wp.Calm(smart.Now)`(경주 시계 아님, PITFALLS 167): `bot-cloud`도 꼭 가져갈 것(안 가져가면 Steam 판에서 봇마다 0.45초 멈춤이 돌아옴).** 오프라인 봇 실행의 동작은 지도 다시 짓기(실시간 실행이면 조금씩)와 걸음 빠르기 조건의 조용함 검사(이제 실제로 됨)만 달라졌다.
 - 팀 확인 순서: [VALIDATION R1124](VALIDATION.md).

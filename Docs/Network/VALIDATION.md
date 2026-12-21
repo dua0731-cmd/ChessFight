@@ -2,7 +2,7 @@
 
 ## R1128 · 실제 경기 봇 렉 줄이기 · 봇 AI 켜고 끄기 (2026-12-21, 프로토콜 그대로(v90), Unity · Steam에서 아직 안 봄)
 
-AI 검사(7d6d4014에서 다시 돌림): `Test-NetworkCompile` 전 어셈블리 PASS, `Test-NetworkCore` 코어 305 · 모의 세션 182 PASS(새 시험 "R1128 a room's bots' AI switch", "R1128: the manager of a room a player made turns its bots' AI off and on …"). 플레이어 빌드 `C:\cf-gfx\proj\Builds\NetworkTest`(개발 빌드)로 이 PC에서 봇 비용만 측정(`-botHostBench`, Steam 없이) — 숫자는 [BOTS §7 R1128](BOTS.md). Steam 경기 · 방 설정 창 · 다른 PC는 아직 아무도 안 봄. 12-21 두 번째 Steam 시험(4d88cf42, 5 대 5 봇 9)의 0.46 ~ 1.04초 멈춤 31번 = 봇 마음의 시계(PITFALLS 167) → 7d6d4014에서 고침(같은 판 측정 60번 → 0번). **4 · 5는 7d6d4014 이후 빌드로, 방장 PC가 그 빌드여야 함.**
+AI 검사(7d6d4014에서 다시 돌림): `Test-NetworkCompile` 전 어셈블리 PASS, `Test-NetworkCore` 코어 305 · 모의 세션 182 PASS(새 시험 "R1128 a room's bots' AI switch", "R1128: the manager of a room a player made turns its bots' AI off and on …"). 플레이어 빌드 `C:\cf-gfx\proj\Builds\NetworkTest`(개발 빌드)로 이 PC에서 봇 비용만 측정(`-botHostBench`, Steam 없이) — 숫자는 [BOTS §7 R1128](BOTS.md). Steam 경기 · 방 설정 창 · 다른 PC는 아직 아무도 안 봄. 12-21 두 번째 Steam 시험(4d88cf42, 5 대 5 봇 9)의 0.46 ~ 1.04초 멈춤 31번 = 봇 마음의 시계(PITFALLS 167) → 7d6d4014에서 고침(같은 판 측정 60번 → 0번). 세 번째 시험(7d6d4014): 렉 없음, 그러나 "너무 멍청해졌어" → 봇 생각을 R1124 그대로 되돌림(21d64ab2). **4 · 5는 그 뒤 빌드로, 방장 PC가 그 빌드여야 함 — 렉과 함께 봇이 R1124처럼 움직이는지(넘어짐 · 장애물에 맞음 · 머뭇거림)도 봄.**
 
 | # | 볼 것 | 어디서 | 결과 |
 |---|---|---|---|
