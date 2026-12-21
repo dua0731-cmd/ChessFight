@@ -52,7 +52,7 @@ namespace ChessFight.PawnRush
         Target target;
         Bounds area;
         float blend;
-        bool always;
+        bool always, sharedDaylight;
         ZoneGrade grade;
         Light fillSky, fillBounce;
         readonly List<Lamp> lamps = new List<Lamp>();
@@ -64,7 +64,7 @@ namespace ChessFight.PawnRush
         // The yard's sun, ambient and haze in the mixer of every place's light (R734).
         ZoneLight zone;
         // The scene's sky, noted the moment the yard's light comes in.
-        bool applied;
+        bool applied, capturedGameSky;
         float weight, lastApplied = -1f;
         Material sky0Material, skyInstance;
         enum SkyKind { None, PawnRush, Procedural, Gfx }
@@ -87,6 +87,15 @@ namespace ChessFight.PawnRush
             area = localArea;
             blend = Mathf.Max(.5f, blendMetres);
             always = wholeMap;
+            // In a joined round, start losing the yard's fill before its gate. The
+            // existing temporal fade then finishes in the open passage at running speed.
+            sharedDaylight = !wholeMap && GameGfx.InScope(gameObject.scene);
+            if (sharedDaylight)
+            {
+                float inset = Mathf.Min(blend, Mathf.Min(SectionCorridor.Length * 1.5f, area.size.z * .25f));
+                area.max -= Vector3.forward * inset;
+                blend = Mathf.Min(blend, inset + SectionCorridor.Length * .25f);
+            }
             grade = zoneGrade;
             maxTier = Mathf.Clamp(tierCap, 0, 2);
             fillSky = skyLight;
@@ -217,7 +226,14 @@ namespace ChessFight.PawnRush
             }
             else
             {
+                // The editor comparison switch restores the scene sky. Never cover it
+                // with a stale yard copy or GameSky cannot recognise it on re-enable.
+                if (sharedDaylight && applied && capturedGameSky != GameSky.On) Restore();
                 if (!applied) Capture();
+                // The daylight grade spans the garden, courtyard and early games.
+                // Keep the yard's lamp and sky fade independent of the grade switch.
+                float gradeWeight = sharedDaylight && GameGfx.Upgrade ? 0f : weight;
+                if (grade != null && grade.Weight != gradeWeight) grade.Weight = gradeWeight;
                 var sun = ZoneLight.Sun;
                 var way = sun != null ? sun.transform.rotation : target.sunRotation;
                 if (Mathf.Abs(weight - lastApplied) > .0005f || Quaternion.Angle(way, lastSunWay) > .05f) Apply(weight, sun, way);
@@ -231,7 +247,8 @@ namespace ChessFight.PawnRush
         {
             applied = true;
             lastApplied = -1f;
-            sky0Material = RoyalObservatorySky.DaySky;
+            capturedGameSky = GameSky.On;
+            sky0Material = sharedDaylight && !capturedGameSky ? null : RoyalObservatorySky.DaySky;
             skyKind = SkyKind.None;
             if (skyInstance != null) Destroy(skyInstance);
             skyInstance = null;
@@ -300,8 +317,6 @@ namespace ChessFight.PawnRush
                 }
                 if (RoyalObservatorySky.DaySky != skyInstance) RoyalObservatorySky.DaySky = skyInstance;
             }
-
-            if (grade != null) grade.Weight = w;
         }
 
         void Restore()

@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using ChessFight.Game;
 using UnityEngine;
 using UnityEngine.Rendering;
+#if CF_URP
+using UnityEngine.Rendering.Universal;
+#endif
 
 namespace ChessFight.PawnRush
 {
@@ -191,7 +194,7 @@ namespace ChessFight.PawnRush
                 Concept = "the royal workshop: daylight pouring in from above as through a skylight, sawdust haze, warm work-lamp pools over the benches and the pit, warm light washing up the columns, walnut planks underfoot instead of the dark slate",
                 Look = new GameCourses.Look
                 {
-                    Name = "Repair wing", Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 28f, Saturation = 16f, ShaftIntensity = 1.6f, ShaftDensity = .045f,
+                    Name = "Repair wing", Gamma = .12f, Lift = .001f, Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 28f, Saturation = 16f, ShaftIntensity = 1.6f, ShaftDensity = .045f,
                 },
                 Rig = new Rig { FloorTo = "PR_Mid_WalnutFloor", FloorFrom = "PR_Mid_SlateFloor", FloorGloss = .75f, UplightMax = 20, UplightIntensity = 4f, Lid = false, FixtureBoost = 3f, FixtureReach = 1.6f, LampIntensity = 4f, GoalIntensity = 2.5f },
             },
@@ -201,7 +204,7 @@ namespace ChessFight.PawnRush
                 Concept = "the bright reading room: cream daylight from above between the bookshelf towers, warm reading lamps and sconces, warm light up the columns, a polished herringbone parquet holding the lamps",
                 Look = new GameCourses.Look
                 {
-                    Name = "Reading room", Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 26f, Saturation = 18f, ShaftIntensity = 1.8f, ShaftDensity = .05f,
+                    Name = "Reading room", Gamma = .12f, Lift = .001f, Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 26f, Saturation = 18f, ShaftIntensity = 1.8f, ShaftDensity = .05f,
                 },
                 Rig = new Rig { FloorTo = "PR_Mid_Parquet", FloorFrom = "PR_Mid_SlateFloor", FloorGloss = .75f, UplightMax = 20, UplightIntensity = 4f, Lid = false, FixtureBoost = 3f, FixtureReach = 1.6f, LampIntensity = 4f, GoalIntensity = 2.5f },
             },
@@ -211,7 +214,7 @@ namespace ChessFight.PawnRush
                 Concept = "the glamour ballroom: the chandeliers are the stars, great warm pools on the dance floor and sparkle, gold columns lit from below, cool daylight from above, polished cream marble doubling the lamps",
                 Look = new GameCourses.Look
                 {
-                    Name = "Ballroom", Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 24f, Saturation = 20f, BloomIntensity = .95f, BloomThreshold = .8f, ShaftIntensity = 1.2f,
+                    Name = "Ballroom", Gamma = .09f, Lift = .001f, Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 24f, Saturation = 20f, BloomIntensity = .95f, BloomThreshold = .8f, ShaftIntensity = 1.2f,
                 },
                 Rig = new Rig { FloorTo = "PR_Mid_BallroomMarble", FloorFrom = "PR_Mid_SlateFloor", FloorGloss = .85f, Lid = false, FixtureBoost = 4f, FixtureReach = 1.6f, LampIntensity = 4f, UplightIntensity = 4f, UplightMax = 20, GoalIntensity = 3f },
             },
@@ -242,7 +245,7 @@ namespace ChessFight.PawnRush
                 Concept = "the king's game: the board as a stage under one great pool of light, long window grids across it, the hall's edges falling away into shade",
                 Look = new GameCourses.Look
                 {
-                    Name = "King's chess hall", Indoor = .4f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 16f, BloomIntensity = .9f, BloomThreshold = .85f, Vignette = .22f,
+                    Name = "King's chess hall", Gamma = .075f, Lift = .001f, Indoor = .4f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 16f, BloomIntensity = .9f, BloomThreshold = .85f, Vignette = .22f,
                     ShaftIntensity = 2.2f, ShaftDensity = .05f,
                 },
                 Rig = new Rig { LampIntensity = 5f, UplightIntensity = 4f, UplightMax = 10, GoalIntensity = 4f, StageIntensity = 8f },
@@ -253,7 +256,7 @@ namespace ChessFight.PawnRush
                 Concept = "the royal bedchamber: an intimate room in deep plum and red, the canopy bed glowing warm at its heart, soft daylight through the curtained windows, the lasers bright in the dim",
                 Look = new GameCourses.Look
                 {
-                    Name = "Bedchamber", Indoor = .4f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 18f, BloomIntensity = 1f, BloomThreshold = .8f, Vignette = .25f,
+                    Name = "Bedchamber", Gamma = .10f, Lift = .001f, Indoor = .4f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 18f, BloomIntensity = 1f, BloomThreshold = .8f, Vignette = .25f,
                     ShaftIntensity = 1.6f, ShaftDensity = .045f,
                 },
                 Rig = new Rig { LampIntensity = 5f, GoalIntensity = 3f, HeartWord = "bed", HeartIntensity = 5f, HeartRange = 10f },
@@ -302,7 +305,7 @@ namespace ChessFight.PawnRush
                 Concept = "the war council before the end: a dark Gothic hall, lanterns marching along the bridge, cool light high through the lancets, the final golden door blazing",
                 Look = new GameCourses.Look
                 {
-                    Name = "War room", Indoor = .12f, SunInside = 0f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 16f, BloomIntensity = 1f, BloomThreshold = .8f, Vignette = .24f,
+                    Name = "War room", Gamma = .11f, Lift = .0007f, Indoor = .12f, SunInside = 0f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 16f, BloomIntensity = 1f, BloomThreshold = .8f, Vignette = .24f,
                     ShaftIntensity = 2.4f, ShaftDensity = .06f,
                 },
                 Rig = new Rig { FixtureBoost = .82f, FixtureReach = 1f, LampIntensity = 2f, GoalIntensity = 5f },
@@ -313,7 +316,7 @@ namespace ChessFight.PawnRush
                 Concept = "the night observatory (JY's own concept, 11-24): the runners' path lit from above like a stage under the night, the galleries round it as dark as a real night except where their lamps glow, and the starry dome itself the room's sky, its blue light falling over the whole hall",
                 Look = new GameCourses.Look
                 {
-                    Name = "Royal observatory", Indoor = 1f, Bounce = 0f, BounceTint = new Color(1f, 1f, 1f), Exposure = .15f, Contrast = 30f, Saturation = 14f, BloomIntensity = 1.1f, BloomThreshold = .75f, Vignette = .24f, ShaftIntensity = .45f, ShaftDensity = .012f, ShaftTint = new Color(.75f, .85f, 1f), Temperature = -18f, Tint = 6f, ShadowsLift = -.04f, BloomScatter = .78f, ShadowsTone = new Color(.86f, .9f, 1.12f), HighlightsTone = new Color(1.03f, 1f, .96f), BloomTint = new Color(.78f, .86f, 1f),
+                    Name = "Royal observatory", Indoor = 1f, Bounce = 0f, BounceTint = new Color(1f, 1f, 1f), Exposure = .15f, Contrast = 30f, Saturation = 14f, BloomIntensity = 1.1f, BloomThreshold = .75f, Vignette = .24f, ShaftIntensity = .45f, ShaftDensity = .012f, ShaftTint = new Color(.75f, .85f, 1f), Temperature = -18f, Tint = 6f, Gamma = .09f, Lift = .0022f, BloomScatter = .78f, ShadowsTone = new Color(.86f, .9f, 1.12f), HighlightsTone = new Color(1.03f, 1f, .96f), BloomTint = new Color(.78f, .86f, 1f),
                 },
                 Rig = new Rig { Lid = false, ClearGlass = true, FixtureBoost = 1f, FixtureReach = .7f, LampIntensity = 0f, UplightIntensity = 0f, GoalIntensity = 0f, StageIntensity = 0f, HeartIntensity = 0f, FloorGloss = 0f, AccentScale = .32f, OwnType = "RoyalObservatoryLighting", OwnSet = "moonIntensity=1.8;warmFill=0;ambientSky=.025|.03|.08;ambientEquator=.012|.015|.035;ambientGround=.006|.006|.015;hazeStart=30;hazeEnd=320;hazeColor=.01|.015|.04;shaftStrength=.08", OwnLightsOff = "Warm fill", ShadowsOn = true, GlowPart = "RoHall dome sky", GlowColor = new Color(1f, 1f, 1f), GlowIntensity = 2f, GlowMap = "Gfx/Glow/RO_DomeSky_Glow", Moon = true, MoonDistance = -2f, MoonSize = 9f, MoonIntensity = 2.5f, MoonColor = new Color(.86f, .92f, 1f) },
             },
@@ -718,6 +721,9 @@ namespace ChessFight.PawnRush
 
             // The map's light plan, line by line.
             Plan(box);
+#if CF_URP
+            if (section.TryGetComponent<GrandBanquetHallSection>(out _)) PrepareHallShadows(renderers);
+#endif
             LateUpdate();
         }
 
@@ -1262,7 +1268,59 @@ namespace ChessFight.PawnRush
         int hallRender = -1;
         bool hallReady;
 
-        void OnDisable() => ReleaseReflection();
+#if CF_URP
+        // The ceiling mask and high front wall can cast a 35 m shadow back into
+        // the preceding outdoor game. Keep these surfaces on the hall lights,
+        // outside the directional sun's layer. Pieces keep their own layer (bit 1).
+        const uint HallLayer = 1u << 2;
+        List<Renderer> hallShell;
+        List<UniversalAdditionalLightData> hallLights;
+        bool hallLayersOn;
+
+        void PrepareHallShadows(MeshRenderer[] parts)
+        {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) || !urp.useRenderingLayers) return;
+            hallShell = new List<Renderer>();
+            hallLights = new List<UniversalAdditionalLightData>();
+            if (lid != null && lid.renderingLayerMask == 1u) hallShell.Add(lid);
+            // At the round's morning elevation the shadow travels about one metre
+            // towards the entrance for each metre of height. Only isolate the shell
+            // whose projected footprint reaches beyond the 10 m entry corridor.
+            var sun = RenderSettings.sun;
+            var toSun = sun != null ? transform.InverseTransformDirection(-sun.transform.forward) : Vector3.one;
+            float reach = toSun.y > .1f ? Mathf.Max(0f, toSun.z / toSun.y) : 1f;
+            foreach (var r in parts)
+            {
+                if (r.renderingLayerMask != 1u || r.shadowCastingMode == ShadowCastingMode.Off) continue;
+                var b = Local(r.bounds);
+                if (b.min.z - b.max.y * reach < Ballroom.min.z - SectionCorridor.Length) hallShell.Add(r);
+            }
+            foreach (var lamp in GetComponentsInChildren<Light>(true))
+            {
+                if (lamp.type == LightType.Directional || lamp.renderingLayerMask != 1) continue;
+                var data = lamp.GetUniversalAdditionalLightData();
+                if (!data.customShadowLayers && (uint)data.renderingLayers == 1u) hallLights.Add(data);
+            }
+        }
+
+        void HallShadows(bool on)
+        {
+            if (hallShell == null || on == hallLayersOn) return;
+            hallLayersOn = on;
+            foreach (var r in hallShell)
+                if (r != null) r.renderingLayerMask = on ? HallLayer : 1u;
+            foreach (var l in hallLights)
+                if (l != null) l.renderingLayers = on ? (1u | HallLayer) : 1u;
+        }
+#endif
+
+        void OnDisable()
+        {
+#if CF_URP
+            HallShadows(false);
+#endif
+            ReleaseReflection();
+        }
 
         void ReleaseReflection()
         {
@@ -1368,6 +1426,9 @@ namespace ChessFight.PawnRush
             foreach (var (beam, light) in beams)
                 if (beam != null) beam.enabled = light != null && light.enabled;
             if (rig.BallroomReflection || hallProbe != null) BallroomReflection(on);
+#if CF_URP
+            HallShadows(on);
+#endif
             if (lid != null) lid.enabled = on && rig.Lid;
             Floors(on);
             foreach (var kv in floors)

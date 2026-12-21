@@ -41,9 +41,14 @@ namespace ChessFight.Game
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             profile.name = name;
             var colour = profile.Add<ColorAdjustments>(false);
-            colour.postExposure.Override(look.exposure);
-            colour.contrast.Override(look.contrast);
-            colour.saturation.Override(look.saturation);
+            bool course = GameGfx.InScope(host.scene);
+            if (course) GameGrade.CourseColour(colour, look.exposure, look.contrast, look.saturation);
+            else
+            {
+                colour.postExposure.Override(look.exposure);
+                colour.contrast.Override(look.contrast);
+                colour.saturation.Override(look.saturation);
+            }
             colour.colorFilter.Override(look.filter);
             var balance = profile.Add<WhiteBalance>(false);
             balance.temperature.Override(look.temperature);
@@ -57,11 +62,13 @@ namespace ChessFight.Game
             bloom.scatter.Override(look.bloomScatter);
             bloom.tint.Override(look.bloomTint);
             var vignette = profile.Add<Vignette>(false);
-            vignette.intensity.Override(look.vignette);
+            vignette.intensity.Override(course ? Mathf.Min(look.vignette, GameGrade.CourseVignetteLimit) : look.vignette);
             vignette.smoothness.Override(look.vignetteSmoothness);
             var volume = host.AddComponent<Volume>();
             volume.isGlobal = true;
-            volume.priority = Priority;
+            // The shared round grade is installed at priority 20. Apply this room
+            // consistently after it, independent of scene load order.
+            volume.priority = course ? GameGrade.Priority + 1f : Priority;
             volume.weight = 0f;
             volume.enabled = false;
             volume.sharedProfile = profile;

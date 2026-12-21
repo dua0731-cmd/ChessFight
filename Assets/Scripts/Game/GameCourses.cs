@@ -48,6 +48,8 @@ namespace ChessFight.Game
             /// highlights' tones (white: untouched; ShadowsLift raises the shadows), the bloom's spread (below 0: untouched)
             /// and tint (white: untouched).</summary>
             public float Temperature, Tint, ShadowsLift, BloomScatter = -1f;
+            // Give darker rooms some midtone separation without raising lamp peaks.
+            public float Lift, Gamma;
             public Color ShadowsTone = Color.white, HighlightsTone = Color.white, BloomTint = Color.white;
             /// <summary>
             /// R1052 (the user after the 12-09 build test: "특히 대연회장 같은 경우는 그 맵 안에서도 조명이 확 바뀌니까 어색했어"):
@@ -157,15 +159,21 @@ namespace ChessFight.Game
                 return profile;
             }
             var adjust = profile.Add<ColorAdjustments>(false);
-            adjust.postExposure.Override(look.Exposure + (ownLight ? 0f : ExposureLift));
-            adjust.contrast.Override(look.Contrast);
-            adjust.saturation.Override(look.Saturation + (ownLight ? 0f : SaturationLift));
+            GameGrade.CourseColour(adjust, look.Exposure + (ownLight ? 0f : ExposureLift),
+                look.Contrast, look.Saturation + (ownLight ? 0f : SaturationLift));
+            if (look.Gamma != 0f || look.Lift != 0f)
+            {
+                var range = profile.Add<LiftGammaGain>(false);
+                range.lift.Override(new Vector4(1f, 1f, 1f, look.Lift));
+                range.gamma.Override(new Vector4(1f, 1f, 1f, look.Gamma));
+            }
             var bloom = profile.Add<Bloom>(false);
             bloom.intensity.Override(look.BloomIntensity);
             bloom.threshold.Override(look.BloomThreshold);
             if (look.BloomScatter >= 0f) bloom.scatter.Override(look.BloomScatter);
             if (look.BloomTint != Color.white) bloom.tint.Override(look.BloomTint);
-            profile.Add<Vignette>(false).intensity.Override(look.Vignette * (ownLight ? 1f : VignetteScale));
+            float vignette = look.Vignette * (ownLight ? 1f : VignetteScale);
+            profile.Add<Vignette>(false).intensity.Override(Mathf.Min(vignette, GameGrade.CourseVignetteLimit));
             if (look.Temperature != 0f || look.Tint != 0f)
             {
                 var balance = profile.Add<WhiteBalance>(false);
