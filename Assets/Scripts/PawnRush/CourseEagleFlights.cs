@@ -98,7 +98,7 @@ namespace ChessFight.PawnRush
             birds = new GameObject("Course eagles").transform;
             birds.SetParent(transform, false);
             crash = Resources.Load<AudioClip>("TutorialSfx/EagleCrash");
-            planner = new CourseEaglePlanner(owner, atOnce ? 0 : 2500);
+            planner = new CourseEaglePlanner(owner, atOnce ? 0 : 4000);
             var work = Plan();
             if (atOnce) { while (work.MoveNext()) { } }
             else StartCoroutine(work);

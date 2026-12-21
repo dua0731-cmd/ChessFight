@@ -606,6 +606,7 @@ namespace ChessFight.PawnRush
             {
                 if (c == null || !c.enabled || c.isTrigger) continue;
                 if (c.GetComponentInParent<ICharacterDriver>() != null || c.GetComponentInParent<CourseEagleBird>() != null) continue;
+                if (c.GetComponentInParent<ChessFight.ProtectKing.HeadquartersPrivacyDoor>() != null) continue;   // held open (CourseEagles.Begin)
                 var obstacle = c.GetComponentInParent<Obstacle>();
                 Component owner = obstacle;
                 if (owner == null) owner = c.attachedRigidbody;
@@ -669,10 +670,21 @@ namespace ChessFight.PawnRush
             return false;
         }
 
-        bool Hits(Vector3 p, Vector3 dir)
+        bool Squeezed(Vector3 p)
+        {
+            Vector3 low = p - Vector3.up * 1.3f;
+            foreach (var at in new[] { p, low })
+            {
+                if (Hits(at, Vector3.right, 2.5f) && Hits(at, Vector3.left, 2.5f)) return true;
+                if (Hits(at, Vector3.forward, 2.5f) && Hits(at, Vector3.back, 2.5f)) return true;
+            }
+            return false;
+        }
+
+        bool Hits(Vector3 p, Vector3 dir, float reach = Passage)
         {
             dir = frame.TransformDirection(dir);
-            int n = Physics.RaycastNonAlloc(p, dir, rays, Passage, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.RaycastNonAlloc(p, dir, rays, reach, ~0, QueryTriggerInteraction.Ignore);
             Queries++; spent++;
             for (int i = 0; i < n; i++)
                 if (Kind(rays[i].collider) != 0) return true;
@@ -693,6 +705,9 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < n; i++)
                 if (Kind(rays[i].collider) != 0 && (below < 0f || rays[i].distance < below)) below = rays[i].distance;
             if (below >= 0f) e += .08f * (Mathf.Max(0f, BandLow - below) + Mathf.Max(0f, below - BandHigh));
+            // R1131 PC check 4: the cabinet's way threaded a gap between its hall wall's pieces and the pawn swinging
+            // under it struck them four times: a cell between walls on both sides within 2.5 m (a gap, a doorway) costs more.
+            if (Squeezed(p)) e += 3f;
             if (indoors && (!Roofed(p) || hinted && OpenSides(p) >= 3)) e += hinted ? OutdoorsHinted : Outdoors;
             extra[cell] = e;
             return e;
@@ -766,26 +781,36 @@ namespace ChessFight.PawnRush
         void FindSmashes(CourseEagleRoute route)
         {
             if (breakable == null || route.Length <= 0f) return;
-            CourseEagleRoute.Smash current = null;
-            float lastIn = -10f;
+            // R1131 PC check 4: the gallery's portrait rooms are 3.3 m deep, so one stretch took all four partitions at the
+            // first one's moment. Each broken thing now has its own moment (where the eagle first reaches it); things
+            // reached within 1 m of each other go together.
+            var first = new Dictionary<Collider, float>();
+            var last = new Dictionary<Collider, float>();
+            var order = new List<Collider>();
             for (float s = 0f; s <= route.Length; s += .5f)
             {
                 Vector3 p = route.At(s, out _);
                 int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * WingTop, p - Vector3.up * HangDepth, Girth + .3f, hits, ~0, QueryTriggerInteraction.Ignore);
                 Queries++;
-                bool any = false;
                 for (int i = 0; i < n; i++)
                 {
                     if (Kind(hits[i]) != 2) continue;
-                    if (current == null || s - lastIn > 3f)
-                    {
-                        current = new CourseEagleRoute.Smash { s0 = s, at = p };
-                        route.Smashes.Add(current);
-                    }
-                    if (!current.colliders.Contains(hits[i])) current.colliders.Add(hits[i]);
-                    any = true;
+                    if (!first.ContainsKey(hits[i])) { first[hits[i]] = s; order.Add(hits[i]); }
+                    last[hits[i]] = s;
                 }
-                if (any) { lastIn = s; current.s1 = s; }
+            }
+            order.Sort((x, y) => first[x] != first[y] ? first[x].CompareTo(first[y]) : x.GetInstanceID().CompareTo(y.GetInstanceID()));
+            CourseEagleRoute.Smash current = null;
+            foreach (var c in order)
+            {
+                float s = first[c];
+                if (current == null || s - current.s0 > 1f)
+                {
+                    current = new CourseEagleRoute.Smash { s0 = s, s1 = s, at = route.At(s, out _) };
+                    route.Smashes.Add(current);
+                }
+                current.colliders.Add(c);
+                current.s1 = Mathf.Max(current.s1, last[c]);
             }
             foreach (var smash in route.Smashes)
             {
@@ -798,9 +823,8 @@ namespace ChessFight.PawnRush
                     Vector3 near = Closest(a, b, box.center);
                     box.Expand(Girth * 2f + .6f);
                     if (!box.Contains(near)) continue;
-                    Vector3 size = r.bounds.size;
-                    float small = Mathf.Min(size.x, Mathf.Min(size.y, size.z)), big = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
-                    if (Breakable(r.transform) || small < .9f && big < 9f || InsideSmashed(r.bounds, smash.colliders)) smash.renderers.Add(r);
+                    // (Not thin things in general: the skylight's glass went with the partitions under it.)
+                    if (Breakable(r.transform) || InsideSmashed(r.bounds, smash.colliders)) smash.renderers.Add(r);
                 }
                 smash.at = route.At(smash.s0, out _);
             }

@@ -18,6 +18,9 @@ namespace ChessFight.PawnRush
         {
             if (!On || section == null || !Application.isPlaying && !atOnce) return null;
             if (section.TryGetComponent(out CourseEagleFlights already)) return already;
+            // The library's headquarters doors open for the pawns in their doorway; a pawn carried over it may not be
+            // seen, and the planned way goes through them: held open (PC check 4, 12-21).
+            foreach (var door in section.GetComponentsInChildren<ChessFight.ProtectKing.HeadquartersPrivacyDoor>(true)) door.HoldOpen();
             var flights = section.gameObject.AddComponent<CourseEagleFlights>();
             flights.Begin(section, ObstacleClock.Now, atOnce);
             return flights;
