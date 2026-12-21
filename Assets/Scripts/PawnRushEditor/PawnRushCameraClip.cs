@@ -261,7 +261,8 @@ namespace ChessFight.PawnRush.Editor
             float length = d.magnitude;
             if (length < 1e-4f) return to;
             d /= length;
-            float free = Free(from, d, length);
+            // R1127 ②: the game's own sweep (thin things standing free are looked past, CameraThin)
+            float free = OrbitCamera.Free(from, d, length, Radius, null, hits);
             return from + d * (free < length ? Mathf.Max(0f, free - .05f) : length);
         }
 
@@ -290,7 +291,9 @@ namespace ChessFight.PawnRush.Editor
             {
                 Vector3 head = Leg(p.body, focus);
                 p.pivot = Leg(head, head + side);
-                float allowed = Free(p.pivot, back, Reach);
+                // R1127 ②: where the game's camera comes to rest (OrbitCamera.Rest: thin things looked past, the lens not
+                // left in one); the old arithmetic above stays as it was, for the comparison
+                float allowed = OrbitCamera.Rest(p.pivot, back, Reach, Radius, null, hits, found, p.body, p.rot * Vector3.right);
                 p.eye = p.pivot + back * allowed;
                 p.near = NearFor(p.eye);
             }

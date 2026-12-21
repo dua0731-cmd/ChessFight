@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ChessFight.Gameplay;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -29,17 +30,23 @@ namespace ChessFight.PawnRush
                 {
                     // Built in the west wall's store door (FrameX0); CarriedFrame carries it east across the lane.
                     var root = Root(b, "PG carried frame " + (l + 1) + "-" + (j + 1), V(T.FrameX0, 0f, mid));
-                    YardKit.Box(root, "PG frame bottom bar", V(0f, T.FrameLow + bar * .5f, 0f), V(bar, bar, T.FrameW), Look.Mover, YardKit.Solid.NoClimb);
-                    YardKit.Box(root, "PG frame top bar", V(0f, T.FrameLow + T.FrameH - bar * .5f, 0f), V(bar, bar, T.FrameW), Look.Mover, YardKit.Solid.NoClimb);
+                    var solids = new List<GameObject>();
+                    solids.Add(YardKit.Box(root, "PG frame bottom bar", V(0f, T.FrameLow + bar * .5f, 0f), V(bar, bar, T.FrameW), Look.Mover, YardKit.Solid.NoClimb));
+                    solids.Add(YardKit.Box(root, "PG frame top bar", V(0f, T.FrameLow + T.FrameH - bar * .5f, 0f), V(bar, bar, T.FrameW), Look.Mover, YardKit.Solid.NoClimb));
                     foreach (float s in new[] { -1f, 1f })
                     {
-                        YardKit.Box(root, "PG frame post", V(0f, T.FrameLow + T.FrameH * .5f, s * (half - bar * .5f)), V(bar, T.FrameH, bar), Look.Mover, YardKit.Solid.NoClimb);
+                        solids.Add(YardKit.Box(root, "PG frame post", V(0f, T.FrameLow + T.FrameH * .5f, s * (half - bar * .5f)), V(bar, T.FrameH, bar), Look.Mover, YardKit.Solid.NoClimb));
                         // The worker at this end fills the rest of the lane: a body that pushes, a head (a picture).
                         float wz = s * (half + (lane - half) * .5f);
-                        YardKit.Box(root, "PG frame worker", V(0f, .85f, wz), V(.5f, 1.7f, lane - half), Figure, YardKit.Solid.NoClimb);
+                        solids.Add(YardKit.Box(root, "PG frame worker", V(0f, .85f, wz), V(.5f, 1.7f, lane - half), Figure, YardKit.Solid.NoClimb));
                         YardKit.Ball(root, "PG frame worker head", V(0f, 1.95f, wz), .4f, Figure, YardKit.Solid.None);
                         Picture(root, "PG frame carving", V(0f, T.FrameLow + T.FrameH, s * (half - .3f)), V(.2f, .25f, .5f), Gilt);
                     }
+                    // R1127 (the user 12-20, a frame being carried between the camera and the piece: "카메라가 플레이어 캐릭터에게
+                    // 급격히 가까워졌다 멀어졌다"): the camera looks through a frame and its two workers as they cross (R287's
+                    // rule for a part that only sweeps past) - the workers' boxes fill the lane, far wider than the men drawn.
+                    foreach (var solid in solids) solid.AddComponent<ChessFight.Game.CameraSeeThrough>();
+                    root.gameObject.AddComponent<ChessFight.Game.CameraSeeThrough>();   // (and no camera shell for the model hung under it: CameraShells)
                     root.gameObject.AddComponent<CarriedFrame>().Configure(l, j);
                 }
                 // The hanging places in the east wall (pictures: brackets) and the store doors' curtains.
@@ -124,7 +131,8 @@ namespace ChessFight.PawnRush
                 float reach = ladder ? .5f : T.EyeZone * .5f, drop = ladder ? .9f : 1.4f;
                 foreach (float s in new[] { -1f, 1f })
                     YardKit.Slab(beam, "PG eye beam", V(PassX0 + .05f, eyeY, z + s * .22f), V(PassX1, eyeY - drop, z + s * reach), .06f, .06f, Look.Comb, YardKit.Solid.None);
-                if (ladder) Picture(beam, "PG lit stretch", V(mx, 8.95f, LadderZ - .23f), V(2.2f, 1.9f, .02f), Look.Comb);
+                // (R1127: on the leaning ladder's face)
+                if (ladder) Picture(beam, "PG lit stretch", OnLadder(V(mx, 8.95f, LadderFace - .03f)), V(2.2f, 1.9f, .02f), Look.Comb, LadderTurn);
                 else YardKit.Slab(beam, "PG lit stretch", V(mx, StairY(z - reach) + .04f, z - reach), V(mx, StairY(z + reach) + .04f, z + reach),
                                   PassX1 - PassX0 - .1f, .02f, Look.Comb, YardKit.Solid.None);
                 beam.gameObject.SetActive(false);

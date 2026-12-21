@@ -29,7 +29,7 @@ namespace ChessFight.PawnRush
             "PG skylight doorstep W ledge", "PG portrait box floor", "PG servants' way floor",
         };
         static readonly string[] WoodStarts = { "PG beam board ", "PG louver floor " };
-        static readonly string[] LadderNames = { "PG stair ladder", "PG upper ladder" };
+        static readonly string[] LadderNames = { "PG stair ladder", "PG stair ladder lean", "PG upper ladder" };
         const string WayLadder = "PG servants' way ladder ", ChuteFoot = "PG servants' way floor";
         static readonly string[] MeshNames = { "PG rack mesh", "PG climbing rack mesh" };
 

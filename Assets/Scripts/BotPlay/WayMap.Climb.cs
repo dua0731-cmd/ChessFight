@@ -12,7 +12,7 @@ namespace ChessFight.BotPlay
     public sealed partial class WayMap
     {
         public const float ClimbPace = 1.15f, ClimbMost = 7.6f, ClimbLeast = .7f;
-        const float ClimbBodyUp = .5f;
+        const float ClimbBodyUp = .5f, LeanStep = .08f;
         static readonly RaycastHit[] climbHits = new RaycastHit[24];
         public const byte HopClimb = 3;
 
@@ -51,13 +51,22 @@ namespace ChessFight.BotPlay
             into.Normalize();
             if (Vector3.Dot(into, dir) < .9f) return false;
             wall = hit.distance * Vector3.Dot(into, dir);
+            // R1127 (the portrait gallery's stair ladder, whose climbing face leans as its model does): a face that leans
+            // away is followed up - `far`, how far it is at this height - as long as it goes back no more than LeanStep
+            // from one look to the next (0.2 m higher: some 20 degrees). A face set back by a ledge is not: as before, it
+            // must be within 0.4 m of where it was last met.
+            float far = wall;
             for (float y = ClimbBodyUp + .2f; y <= ClimbMost; y += .2f)
             {
-                int kind = Face(feet + up * y, into, wall + .4f, only, out var h);
-                if (kind == 1) continue;
+                int kind = Face(feet + up * y, into, far + .4f, only, out var h);
+                if (kind == 1)
+                {
+                    if (h.distance > far && h.distance - far <= LeanStep) far = h.distance;
+                    continue;
+                }
                 if (kind == 2) return false;
                 // the face has ended here: the floor over it, 0.4 m in from the lip
-                var over = feet + up * (y + .25f) + into * (wall + .42f);
+                var over = feet + up * (y + .25f) + into * (far + .42f);
                 int k = Physics.RaycastNonAlloc(new Ray(over, -up), climbHits, 1.1f, ~0, QueryTriggerInteraction.Ignore);
                 float best = float.MaxValue;
                 for (int i = 0; i < k; i++)

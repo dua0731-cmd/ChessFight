@@ -96,7 +96,7 @@ namespace ChessFight.PawnRush
             P(BeatDoor, 12.5f, 0f, 45.5f);
             P(BeatEyes, 12.5f, 0f, StairZ0);
             P(BeatEyes, 12.5f, StairTop, StairZ1);
-            P(BeatEyes, 12.5f, StairTop, LadderZ - .4f);
+            P(BeatEyes, 12.5f, StairTop, LadderFootZ - .3f);   // R1127: the leaning ladder's foot
             P(BeatEyes, 12.5f, BridgeY, LadderZ - .4f);
             P(BeatSeesaw, 12.5f, BridgeY, 74f);
             P(BeatSeesaw, BridgeE.x, BridgeY, BridgeE.z);
@@ -205,7 +205,7 @@ namespace ChessFight.PawnRush
             Vector2 Q(float x, float z) => new Vector2(x, z);
             yield return (0f, new[] { Q(0f, 1f), Q(0f, 8f), Q(-5f, 11f), Q(-5f, 17.4f), Q(5f, 17.4f), Q(5f, 25.2f), Q(-5f, 25.2f), Q(-5f, 33f), Q(5f, 33f), Q(5f, 40f), Q(9.5f, 43f) });
             yield return (0f, new[] { Q(12.5f, 45.2f), Q(12.5f, StairZ0) });
-            yield return (StairTop, new[] { Q(12.5f, StairZ1 + .2f), Q(12.5f, LadderZ - .3f) });
+            yield return (StairTop, new[] { Q(12.5f, StairZ1 + .2f), Q(12.5f, LadderFootZ - .1f) });
             yield return (BridgeY, new[] { Q(12.5f, LadderZ + .5f), Q(12.5f, 74f), Q(BridgeE.x + .2f, 74f) });
             yield return (BridgeY, new[] { Q(BridgeW.x - .2f, 80f), Q(-12.5f, 80f), Q(-12.5f, RampZ0) });
             yield return (BeamY, new[] { Q(-12.5f, StepZ + .5f), Q(-12.5f, BeamW.z), Q(BeamW.x + .2f, BeamW.z) });

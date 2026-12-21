@@ -100,15 +100,24 @@ namespace ChessFight.Game
         }
 
         // How far a sphere of `radius` goes from `from` along `dir` (unit) before a shell, up to `reach`; a shell the sphere
-        // already touches at `from` does not count (as OrbitCamera.Free).
-        public static float Free(Vector3 from, float radius, Vector3 dir, float reach)
+        // already touches at `from` does not count (as OrbitCamera.Free). R1127 ②: nor a thin part standing free - a
+        // post, a rail, a rung - and a model merged into one mesh is followed on past such a part to its first wall
+        // (CameraThin; `own`: the followed body, whose colliders are no wall behind a part either).
+        public static float Free(Vector3 from, float radius, Vector3 dir, float reach, Transform own = null)
         {
             if (!Enabled || shells.Count == 0 || !Live) return reach;
-            float allowed = reach;
             int n = physics.SphereCast(from, radius, dir, hits, reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
-                if (hits[i].distance > 0f && hits[i].distance < allowed && Front(hits[i], dir)) allowed = hits[i].distance;
-            return allowed;
+                if (hits[i].distance > 0f && !Front(hits[i], dir)) hits[i].distance = -1f;
+            return CameraThin.Sweep(hits, n, from, dir, reach, radius, own);
+        }
+
+        // Whether a line from `from` along `dir` (unit) meets a shell within `reach`, and where (CameraThin's lines).
+        public static bool Meets(Vector3 from, Vector3 dir, float reach, out RaycastHit hit)
+        {
+            hit = default;
+            return Enabled && shells.Count > 0 && Live && reach > 0f
+                && physics.Raycast(from, dir, out hit, reach, ~0, QueryTriggerInteraction.Ignore);
         }
 
         // A sweep meets a shell's faces from both sides. Seen from behind - the sweep starting inside the model, where a

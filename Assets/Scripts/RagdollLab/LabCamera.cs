@@ -61,6 +61,22 @@ namespace ChessFight.RagdollLab
             OrbitCamera.SprintShare = SprintOf;
             // R1118: and it looks through the pieces, as this camera does ("Pawns never block the view" below).
             OrbitCamera.LooksThrough = PieceBody;
+            // R1127: and follows the pawn's steady point (centre of mass, standing height - what this camera follows), not
+            // its hips, more softly in height while it climbs.
+            OrbitCamera.SteadyPoint = SteadyOf;
+            OrbitCamera.Climbs = ClimbsOf;
+        }
+
+        static Vector3? SteadyOf(Transform body)
+        {
+            var pawn = PawnOf(body);
+            return pawn != null ? pawn.CameraPoint : (Vector3?)null;
+        }
+
+        static bool ClimbsOf(Transform body)
+        {
+            var pawn = PawnOf(body);
+            return pawn != null && pawn.Climbing;
         }
 
         static bool PieceBody(Collider c) => c != null && RagdollPawn.ColliderOwner.ContainsKey(c);
@@ -70,12 +86,19 @@ namespace ChessFight.RagdollLab
 
         static float SprintOf(Transform body)
         {
+            var pawn = PawnOf(body);
+            return pawn != null && pawn.Sprinting ? 1f : 0f;
+        }
+
+        // The pawn a followed body belongs to, cached for the last body asked about.
+        static RagdollPawn PawnOf(Transform body)
+        {
             if (body != sprintBody || (sprintPawn == null && body != null))
             {
                 sprintBody = body;
                 sprintPawn = body != null ? body.GetComponentInParent<RagdollPawn>() : null;
             }
-            return sprintPawn != null && sprintPawn.Sprinting ? 1f : 0f;
+            return sprintPawn;
         }
 
         /// <summary>R997 (the user 12-03: "그 폰 러쉬 스킬 테스트를 조작감을 실제 인게임에 맞쳐"): the Pawn Rush match's own camera
