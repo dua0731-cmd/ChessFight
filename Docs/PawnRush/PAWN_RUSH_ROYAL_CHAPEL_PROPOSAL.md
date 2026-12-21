@@ -10,6 +10,8 @@
 
 ![구조 세 안](Mockups/R1131_RoyalChapel_Options.svg)
 
+구간별 컨셉 아트 프롬프트(전체 + 여섯 구간, 12-21): [`ArtSource/PawnRush/RoyalChapel/CONCEPT_PROMPTS_SECTIONS.md`](../../ArtSource/PawnRush/RoyalChapel/CONCEPT_PROMPTS_SECTIONS.md).
+
 숫자의 자료: `ArtSource/PawnRush/RoyalChapel/chapel_options.json`(구조 세 안 → `.claude/skills/pawn-rush-section-design/scripts/structure_sheet.py`) · `chapel_concept_sketch.py`(비트 · 시간 · 따라붙는 구간 · 흐름 모델 · 컨셉 그림을 한 곳에, 길은 json의 안 A를 읽는다) → 셈한 값 `chapel_concept_numbers.txt`. 움직임 숫자는 스킬의 `references/numbers.md`(2026-12-21)를 썼다.
 
 ## 0. 컨셉 한 장
@@ -213,7 +215,7 @@
 - 회랑 → 풀무 다락 → 연주대: 풀무 턱의 벽(1.8 · 2.4 m)과 대오르간의 앞면은 잡히지 않는다. 다락 앞은 난간.
 - 연주대 → 국왕석: 단의 벽은 손잡이 말고는 잡히지 않고, 국왕석의 받침과 옆면도 잡히지 않는다. 폰은 한 번에 9.6 m까지 오르므로 길 곁의 9.6 m 안쪽 면은 모두 잡히지 않게 한다.
 - 층 사이: 회랑(9 m)과 바닥은 8 m 규칙으로 떨어지면 체크포인트로 — 회랑에서 바닥으로 뛰어내려 앞서는 길은 없다(바닥은 이미 지나온 곳이다).
-- 그 밖의 넓은 곳: 남쪽 회랑 · 곁 경당 · 북쪽 회중석 · 제단 뒤 앱스는 닫거나 볼거리로. 길은 국왕의 길의 붉은 카펫 · 회랑의 금빛 난간 · 오르간 소리로 보인다.
+- 그 밖의 넓은 곳: 남쪽 회랑 · 곁 경당 · 북쪽 회중석 · 제단 뒤 앱스는 닫거나 볼거리로. 길은 국왕의 길의 보라 러너(윗궁 아트 기준) · 회랑의 황동 난간 · 오르간 소리로 보인다.
 - B · C가 자기 위를 지나는 곳(구조 시트의 경고): B는 위에서 떨어지면 지나온 곳으로 돌아갈 뿐이고, C는 아래 예배당의 천장이 막혀 있다.
 
 ### 자가 검수 (구조 단계)
