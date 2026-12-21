@@ -24,6 +24,7 @@ namespace ChessFight.Game
             public Vector3 position, scale;
             public Quaternion rotation;
             public int still, next;   // frames it has not moved; the frame it is looked at next
+            public int id;            // its collider's (R1127 ⑤: SourceOf)
         }
 
         static Scene scene;
@@ -31,12 +32,14 @@ namespace ChessFight.Game
         static readonly List<Shell> shells = new List<Shell>();
         static readonly RaycastHit[] hits = new RaycastHit[16];
         static readonly Collider[] found = new Collider[2];
+        // R1127 ⑤: each shell's model, by the shell's collider (the round window takes that model out of its picture)
+        static readonly Dictionary<int, Transform> sources = new Dictionary<int, Transform>();
         static int syncedFrame = -1;
 
         public static int Count => shells.Count;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { shells.Clear(); faces.Clear(); scene = default; Enabled = true; syncedFrame = -1; }
+        static void ResetStatics() { shells.Clear(); faces.Clear(); sources.Clear(); scene = default; Enabled = true; syncedFrame = -1; }
 
         // A loaded scene of its own; a single-mode scene load unloads it with the shells in it - made again on the next Add.
         static bool Live => scene.IsValid() && scene.isLoaded;
@@ -56,7 +59,10 @@ namespace ChessFight.Game
             var s = new Shell { source = source, body = go.transform, position = source.position, rotation = source.rotation, scale = source.lossyScale };
             go.transform.SetPositionAndRotation(s.position, s.rotation);
             go.transform.localScale = s.scale;
-            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            var collider = go.AddComponent<MeshCollider>();
+            collider.sharedMesh = mesh;
+            s.id = collider.GetInstanceID();
+            sources[s.id] = source;
             shells.Add(s);
             return go;
         }
@@ -78,9 +84,9 @@ namespace ChessFight.Game
             for (int i = shells.Count - 1; i >= 0; i--)
             {
                 var s = shells[i];
-                if (s.body == null) { shells.RemoveAt(i); continue; }
+                if (s.body == null) { sources.Remove(s.id); shells.RemoveAt(i); continue; }
                 if (frame < s.next) continue;
-                if (s.source == null) { Object.Destroy(s.body.gameObject); shells.RemoveAt(i); continue; }
+                if (s.source == null) { Object.Destroy(s.body.gameObject); sources.Remove(s.id); shells.RemoveAt(i); continue; }
                 Vector3 p = s.source.position;
                 Quaternion r = s.source.rotation;
                 if (p == s.position && r == s.rotation)
@@ -95,21 +101,39 @@ namespace ChessFight.Game
                 s.body.SetPositionAndRotation(p, r);
                 moved = true;
             }
-            if (shells.Count == 0) faces.Clear();   // the meshes went with their section
+            if (shells.Count == 0) { faces.Clear(); sources.Clear(); }   // the meshes went with their section
             if (moved) Physics.SyncTransforms();
         }
 
         // How far a sphere of `radius` goes from `from` along `dir` (unit) before a shell, up to `reach`; a shell the sphere
-        // already touches at `from` does not count (as OrbitCamera.Free).
-        public static float Free(Vector3 from, float radius, Vector3 dir, float reach)
+        // already touches at `from` does not count (as OrbitCamera.Free). R1127 ②: nor a thin part standing free - a
+        // post, a rail, a rung - and a model merged into one mesh is followed on past such a part to its first wall
+        // (CameraThin; `own`: the followed body, whose colliders are no wall behind a part either).
+        public static float Free(Vector3 from, float radius, Vector3 dir, float reach, Transform own = null)
         {
             if (!Enabled || shells.Count == 0 || !Live) return reach;
-            float allowed = reach;
             int n = physics.SphereCast(from, radius, dir, hits, reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
-                if (hits[i].distance > 0f && hits[i].distance < allowed && Front(hits[i], dir)) allowed = hits[i].distance;
-            return allowed;
+                if (hits[i].distance > 0f && !Front(hits[i], dir)) hits[i].distance = -1f;
+            return CameraThin.Sweep(hits, n, from, dir, reach, radius, own);
         }
+
+        // Whether a line from `from` along `dir` (unit) meets a shell within `reach`, and where (CameraThin's lines).
+        public static bool Meets(Vector3 from, Vector3 dir, float reach, out RaycastHit hit)
+        {
+            hit = default;
+            return Enabled && shells.Count > 0 && Live && reach > 0f
+                && physics.Raycast(from, dir, out hit, reach, ~0, QueryTriggerInteraction.Ignore);
+        }
+
+        // R1127 ⑤: every shell a line from `from` along `dir` (unit) meets within `reach` (where it enters each), into
+        // `into`; how many.
+        public static int All(Vector3 from, Vector3 dir, float reach, RaycastHit[] into) =>
+            Enabled && shells.Count > 0 && Live && reach > 0f ? physics.Raycast(from, dir, into, reach, ~0, QueryTriggerInteraction.Ignore) : 0;
+
+        // R1127 ⑤: the model a shell was made of (null: not a shell, or its model is gone).
+        public static Transform SourceOf(Collider shell) =>
+            shell != null && sources.TryGetValue(shell.GetInstanceID(), out var source) && source != null ? source : null;
 
         // A sweep meets a shell's faces from both sides. Seen from behind - the sweep starting inside the model, where a
         // piece stands inside a model wider than its collider - the face is the way out, not a wall: without this the camera

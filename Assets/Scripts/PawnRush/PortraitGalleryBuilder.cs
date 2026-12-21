@@ -57,6 +57,17 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ ② the servants' stair
         public const float PassX0 = 10.5f, PassX1 = 14.5f, StairZ0 = 49f, StairZ1 = 67f, LadderZ = 69.6f, StepZ1 = 77f, PassCeil = 13f;
         public const float BridgeOpenZ0 = 72f, BridgeOpenZ1 = 76.5f, LadderX0 = 11.5f, LadderX1 = 13.5f;
+        // R1127 (the user 12-20: "사다리에 콜라이더가 없어 뒤에 벽을 타게 되는데, 이 때 카메라가 사다리 때문에 플레이어 초근접 샷으로
+        // 왔다갔다 하는 현상이 생김. 사다리의 콜라이더를 넣는게 좋을듯"). The stair ladder's model leans (pg_ladder: turned about
+        // the doorstep's lip so that its foot stands LadderLean out on the landing - the user 12-12), while the orange plate
+        // that is climbed stood upright behind it: a piece walked into the model's foot and climbed the plate inside the
+        // model, the rungs between it and the camera. The climbing face leans with the model now - the plane of the rungs'
+        // fronts (LadderFace, before the lean) turned by LadderTurn about LadderLip; LadderFootZ: where it meets the landing.
+        public const float LadderLean = .6f, LadderFace = LadderZ - .26f, LadderFootZ = 68.73f;
+        public static readonly Vector3 LadderLip = new Vector3((LadderX0 + LadderX1) * .5f, BridgeY, LadderZ - .1f);
+        public static readonly Quaternion LadderTurn = Quaternion.Euler(Mathf.Asin(LadderLean / (BridgeY - StairTop)) * Mathf.Rad2Deg, 0f, 0f);
+        // A point given where the ladder would stand upright, where it is on the leaning one.
+        public static Vector3 OnLadder(Vector3 upright) => LadderLip + LadderTurn * (upright - LadderLip);
 
         // ------------------------------------------------------------------ ③ ⑤ ⑥ the three crossings
         public static readonly Vector3 BridgeE = new Vector3(10f, BridgeY, 74f), BridgeW = new Vector3(-10f, BridgeY, 80f);
@@ -182,6 +193,21 @@ namespace ChessFight.PawnRush
             float z = rungsSouth ? z0 - .04f : z1 + .04f;
             for (float y = y0 + .3f; y < y1 - .1f; y += .35f)
                 Picture(b.parent, name + " rung", V((x0 + x1) * .5f, y, z), V(x1 - x0 - .2f, .06f, .06f), Wood);
+        }
+
+        // R1127: the servants' stair's ladder, which leans (LadderLean). The upright plate stays behind it (the doorstep's
+        // lip is its top); the face that is climbed is a slab leaning as the model does, its front the rungs' fronts, from
+        // under the landing's floor to the lip, the wedge behind it filled. Every part's name starts "PG stair ladder": the
+        // dressing hides them all under pg_ladder.
+        static void StairLadder(CourseBuilder b)
+        {
+            const string name = "PG stair ladder";
+            YardKit.Span(b.parent, name, V(LadderX0, StairTop, LadderZ - .2f), V(LadderX1, BridgeY, LadderZ), Look.Climb, YardKit.Solid.Solid);
+            float mx = (LadderX0 + LadderX1) * .5f, y0 = StairTop - .25f, y1 = BridgeY - .03f, deep = .86f;
+            YardKit.Box(b.parent, name + " lean", OnLadder(V(mx, (y0 + y1) * .5f, LadderFace + deep * .5f)), V(LadderX1 - LadderX0, y1 - y0, deep),
+                        Look.Climb, YardKit.Solid.Solid, LadderTurn);
+            for (float y = StairTop + .3f; y < BridgeY - .1f; y += .35f)
+                Picture(b.parent, name + " rung", OnLadder(V(mx, y, LadderFace - .04f)), V(LadderX1 - LadderX0 - .2f, .06f, .06f), Wood, LadderTurn);
         }
 
         static GameObject Picture(Transform parent, string name, Vector3 centre, Vector3 size, Material material, Quaternion? turn = null) =>
@@ -343,7 +369,7 @@ namespace ChessFight.PawnRush
             Mass(b, "PG stair landing", PassX0, PassX1, 0f, StairTop, StairZ1, LadderZ);
             Mass(b, "PG bridge doorstep E", PassX0, PassX1, 0f, BridgeY, LadderZ, StepZ1, Look.Rest);
             Deck(b, "PG bridge doorstep E ledge", HallX - Ledge, PassX0, BridgeOpenZ0, BridgeOpenZ1, BridgeY, 1f, Look.Rest);
-            Ladder(b, "PG stair ladder", LadderX0, LadderX1, LadderZ - .2f, LadderZ, StairTop, BridgeY);
+            StairLadder(b);
             Block(b, "PG east wall N of the passage", HallX, WallX, 0f, CeilY, StepZ1, UpZ0);
 
             // The east upper floor: 14 m from the beam, a ladder to 17.5, a ramp to 18.5, the skylight walk's doorstep.

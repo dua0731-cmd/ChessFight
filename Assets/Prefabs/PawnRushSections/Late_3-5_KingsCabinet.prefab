@@ -49,7 +49,7 @@ MonoBehaviour:
   displayName: "국왕 집무실"
   kind: 0
   entry: {x: 0, y: 0, z: 0}
-  exit: {x: 12, y: 22, z: 112}
+  exit: {x: 0, y: 22, z: 56.6}
   exitYaw: 0
   beats: []
   slot: 0

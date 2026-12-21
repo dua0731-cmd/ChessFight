@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ChessFight.Game
 {
@@ -72,6 +73,14 @@ namespace ChessFight.Game
         // has done since Sword Fight's crowds). In a match the pieces running behind this one stood on the camera's line
         // all race: it snapped in to each and eased back out. Null: none.
         public static System.Func<Collider, bool> LooksThrough;
+        // R1127 (12-20, the user's recording of the portrait gallery's stairs and its climbing net: "벽에 따른 줌 인, 줌 아웃과
+        // 벽타기 시 카메라 틸 업, 틸 다운이 매끄럽지 못해"): a steady point to follow for a body, and whether it climbs. The
+        // followed transform is a ragdoll's hips, which bob on every stride and jerk on every pull up a wall; the camera
+        // carried all of it into the view. The ragdoll side sets both (LabCamera: RagdollPawn.CameraPoint - the body's
+        // centre of mass, standing height over the floor - and RagdollPawn.Climbing). Null, or a null answer: the
+        // transform itself, as before.
+        public static System.Func<Transform, Vector3?> SteadyPoint;
+        public static System.Func<Transform, bool> Climbs;
         const float AimReach = 2.3f, AimShoulder = 0.85f, AimFov = 10f;
         float aimK;
         const float SprintFov = 8f;
@@ -84,6 +93,12 @@ namespace ChessFight.Game
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { FlyKey = DefaultFlyKey; Widen = null; WidenEase = 2.5f; AimShare = null; }
+
+        void OnEnable()
+        {
+            RenderPipelineManager.beginCameraRendering += HideOwnBody;
+            RenderPipelineManager.endCameraRendering += ShowOwnBody;
+        }
 
         // Fly from a given place and view (the test scene's look over the whole map).
         public void FlyAt(Vector3 position, float yawDegrees, float pitchDegrees)
@@ -163,8 +178,19 @@ namespace ChessFight.Game
 
         void OnDisable()
         {
+            RenderPipelineManager.beginCameraRendering -= HideOwnBody;
+            RenderPipelineManager.endCameraRendering -= ShowOwnBody;
+            ShowOwnBody(default, null);
+            bodyClose = false;
+            cutaway?.Stop();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+        }
+
+        void OnDestroy()
+        {
+            cutaway?.Dispose();
+            cutaway = null;
         }
 
         void LateUpdate()
@@ -193,26 +219,39 @@ namespace ChessFight.Game
             }
             if (FreeFly)
             {
+                bodyClose = false;
                 if (view != null && baseNear > 0f) view.nearClipPlane = baseNear;
+                cutaway?.Stop();
                 Fly(dt);
                 return;
             }
-            if (target == null) return;
+            if (target == null) { cutaway?.Stop(); return; }
             CameraSolids.Sync();   // the models' camera-only shells after the models (12-16)
 
-            Vector3 want = target.position + Vector3.up * (lookHeight + 0.2f * aimK);
+            // R1127: the body's steady point (centre of mass, standing height), not the hips' own bob and sway.
+            Vector3? steady = SteadyPoint != null ? SteadyPoint(target) : null;
+            Vector3 body = steady ?? target.position;
+            Vector3 want = body + Vector3.up * (lookHeight + 0.2f * aimK);
             bool cut = !initialized || (want - focus).sqrMagnitude > 64f;
             if (cut)
             {
                 focus = want;
                 focusVelocity = Vector3.zero;
                 heightVelocity = 0f;
-                shown = distance;
+                shown = held = distance;
+                heldVelocity = 0f;
+                holdLeft = 0f;
+                lensTime = 0f;
+                lensIn = false;
+                hideTime = 0f;
                 initialized = true;
             }
+            // R1127: on a wall the body goes up in pulls (a hand, a lift, a hand): the height follows more softly then, so
+            // the view rises steadily instead of in steps; eased in and out so letting go is not a jolt either.
+            climbK = Mathf.MoveTowards(climbK, Climbs != null && Climbs(target) ? 1f : 0f, dt / .35f);
             Vector3 flat = Vector3.SmoothDamp(new Vector3(focus.x, 0f, focus.z), new Vector3(want.x, 0f, want.z),
-                ref focusVelocity, followTime, Mathf.Infinity, dt);
-            float y = Mathf.SmoothDamp(focus.y, want.y, ref heightVelocity, heightTime, Mathf.Infinity, dt);
+                ref focusVelocity, followTime * (1f + .6f * climbK), Mathf.Infinity, dt);
+            float y = Mathf.SmoothDamp(focus.y, want.y, ref heightVelocity, Mathf.Lerp(heightTime, ClimbHeightTime, climbK), Mathf.Infinity, dt);
             focus = new Vector3(flat.x, y, flat.z);
 
             Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
@@ -222,21 +261,79 @@ namespace ChessFight.Game
             // through the wall, showing the inside of the grey box.
             // R1118: each leg comes in at once and goes back out eased (as the pull-in below): cut at once by a beam or a
             // wall beside the shoulder, it no longer jumps back the frame the sphere is clear of it.
-            Vector3 pivot = EasedPivot(target.position, focus, rot * Vector3.right * Mathf.Lerp(shoulder, AimShoulder, aimK), cut, dt);
+            Vector3 pivot = EasedPivot(body, focus, rot * Vector3.right * Mathf.Lerp(shoulder, AimShoulder, aimK), cut, dt);
             Vector3 back = rot * Vector3.back;
             // Pull in in front of walls (quickly), ease back out (slowly). The character's
             // own colliders never count, nor a moving part that only sweeps past (CameraSeeThrough), nor the other pieces.
             float reach = Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y);
             reach = Mathf.Lerp(reach, Mathf.Min(reach, AimReach), aimK);
-            float allowed = Free(pivot, back, reach, collisionRadius, targetRoot, hits);
-            if (cut) shown = Mathf.Min(shown, allowed);   // a cut (a respawn, a teleport) starts in front of the wall
-            shown = Mathf.Lerp(shown, allowed, 1f - Mathf.Exp((allowed < shown ? -25f : -4f) * dt));
-            // Never further back than a wall close behind the aim point allows this frame (R1083): the 0.3 m least distance
-            // and the eased pull-in used to put the camera inside a wall just behind it (the back of a niche). R1118: only a
-            // wall that close - one further back is eased in to as before R1083 (and as LabCamera does): the hard snap to
-            // every model, step edge or post the sweep grazed for a frame made the view pump ("울렁거려 ... 걸리고").
+            // R1127 ②: thin things standing free (a post, a rail, a rung, a frame's bar) are looked past by the sweep
+            // (CameraThin); it stops at walls only.
+            CameraThin.Begin();
+            float safe = Free(pivot, back, reach, collisionRadius, targetRoot, hits);
+            float thin = CameraThin.End(safe);
+            // The wheel and the aim's close look come in at once.
+            if (held > reach) held = reach;
+            // R1127 ③ ("플레이어 캐릭터가 어느정도 보인다면 굳이 줌인으로 장애물과 캐릭터 안쪽으로 카메라를 이동시키지 않아도
+            // 괜찮아"): past that wall, as far out as the eye stands in the clear and sees enough of the piece (CameraSight).
+            // Else in front of the wall, as before. R1127 ⑤ ("컷오프가 되는 기준을 명확히 해야 해"): seen counts what is seen
+            // in plain view or through the round window (CameraCutaway) - a point hidden only by obstacles (a column, a
+            // crate row, a shelf, a railing, a device) is seen, one hidden by a wall, a slab or the floor is not. So
+            // obstacles never bring the camera in, and a wall over the piece's middle does, from the start, without the
+            // window first; and a wall off the boom (or seen through a part the sweep passes) brings it in too.
+            Vector3 right = rot * Vector3.right;
+            float allowed = CameraSight.Farthest(pivot, back, safe, reach, collisionRadius, body, right, cut ? -1f : held, targetRoot, nearFound);
+            float swept = allowed;
+            // The lens does not come to rest in a thin thing it looked past: resting in one for LensRest, the camera
+            // stands just in front of it (that thing is its wall then), until the place it would rest at has been clear
+            // of it for a while. Passing one on the move changes nothing. (Only in front of the sweep's wall: a spot past
+            // it is in the clear already.)
+            bool resting = allowed <= safe && LensIn(pivot, back, allowed, thin, targetRoot, nearFound);
+            lensTime = resting ? Mathf.Min(lensTime + dt, LensRest + LensKeep) : Mathf.Max(0f, lensTime - dt);
+            if (resting) lensCap = LensCap(allowed, thin);
+            if (lensTime >= LensRest) lensIn = true;
+            else if (lensTime <= 0f) lensIn = false;
+            if (lensIn && allowed <= safe) allowed = Mathf.Min(allowed, lensCap);
+            // A way that is shorter for one frame only (a part flying across the boom, a shell a frame behind its model)
+            // is not come in for: the frame before must agree. Not for a wall at the aim point, nor after a cut.
+            float calm = cut || allowed < HardWithin ? allowed : Mathf.Max(allowed, Mathf.Min(lastAllowed, held));
+            lastAllowed = allowed;
+            // R1127 ("벽에 따른 줌 인, 줌 아웃 ... 매끄럽지 못해"). The distance the camera may stand at is held (`held`): it
+            // comes in with the wall at once, and goes back out only after the way has been clear for HoldOut, then
+            // smoothly (OutTime). Before, every post, step edge, banister or stair tread the sweep met for a frame pulled
+            // the view in and let it straight back out at 4/s - in the gallery's stairwells and narrow passages that was
+            // a zoom in and out every few steps.
+            if (cut) { shown = Mathf.Min(shown, allowed); held = allowed; holdLeft = HoldOut; }
+            if (calm < held)
+            {
+                // R1127 ③: in for the view alone - the eye where it stands is still in the clear, only the piece went out
+                // of sight - after HideGrace of it (R1127 ⑤: what goes by now is seen through the window; only a wall's
+                // edge is waited out). In for the eye's sake (it would be in something) at once.
+                bool forView = !cut && CameraSight.Clear(pivot, pivot + back * held, collisionRadius, targetRoot, nearFound);
+                hideTime = forView ? hideTime + dt : HideGrace;
+                if (hideTime >= HideGrace) { held = calm; heldVelocity = 0f; holdLeft = HoldOut; hideTime = 0f; }
+            }
+            else
+            {
+                hideTime = 0f;
+                if (holdLeft > 0f) holdLeft -= dt;
+                else held = Mathf.SmoothDamp(held, calm, ref heldVelocity, OutTime, OutSpeed, dt);
+            }
+            // The camera comes in to it quickly but eased (InRate), no longer cut to it whenever the wall was within 2 m
+            // of the aim point (R1118): a cut from 6 m to 1.5 m in one frame was the jolt.
+            shown = held < shown ? Mathf.Lerp(shown, held, 1f - Mathf.Exp(-InRate * dt)) : held;
             float standBack = Mathf.Max(Mathf.Min(0.3f, allowed), shown);
-            if (allowed < HardWithin) standBack = Mathf.Min(standBack, allowed);
+            // R1127 ②③: it stands at the wall at once only where easing would show - the wall is right at the aim point
+            // (R1083's niche), or, once it is to come in (`held` under where it stands), the eye where it stands is lost:
+            // within EyeClear of something (its near plane in the wall shows the inside of the model), inside something,
+            // or none of the piece shown, in plain view or through the round window (CameraSight.Lost). Else it eases in: the piece was in view all the while. So
+            // does the step in front of a thin thing the lens would rest in (`swept`: the answer before that step).
+            if (allowed < HardWithin || (held < standBack && swept < standBack
+                                         && CameraSight.Lost(pivot, pivot + back * standBack, EyeClear, body, right, targetRoot, nearFound)))
+            {
+                shown = standBack = Mathf.Min(standBack, allowed);
+                if (allowed < held) { held = allowed; heldVelocity = 0f; holdLeft = HoldOut; }
+            }
             Vector3 at = pivot + back * standBack;
             if (FloorAt != null)
             {
@@ -244,22 +341,58 @@ namespace ChessFight.Game
                 if (at.y < floor) at.y = floor;
             }
             transform.SetPositionAndRotation(at, rot);
+            // R1127: with the camera in at the aim point (a stairwell's ceiling or a wall right behind), the followed
+            // body's own model filled the screen - a hand or the head at the lens. It is not drawn for this camera then
+            // (its shadow stays), and drawn again once the camera is back a little (hysteresis, no flicker).
+            float eyeGap = Vector3.Distance(at, pivot);
+            bodyClose = eyeGap < (bodyClose ? BodyShowAt : BodyHideAt);
             if (view != null)
             {
                 if (baseNear < 0f) baseNear = view.nearClipPlane;
                 view.nearClipPlane = NearFor(at, baseNear, view.fieldOfView, view.aspect, targetRoot, nearFound);
+                // R1127 ④ ⑤: the round window through the obstacles that hide the piece from here (CameraCutaway).
+                if (cutaway == null) cutaway = new CameraCutaway(view);
+                cutaway.Frame(at, body, right, targetRoot, dt);
             }
         }
 
         float baseNear = -1f;
         readonly Collider[] nearFound = new Collider[8];
+        // R1127 ④: the round window (made with the first frame that has a camera to draw it in).
+        CameraCutaway cutaway;
 
         // R1118: within this of the aim point a wall holds the camera in front of it at once (R1083's niche); further back
-        // the camera eases in to it.
-        const float HardWithin = 2f;
+        // the camera eases in to it. R1127: 2 m -> 0.8 m (the eye check below covers the rest).
+        const float HardWithin = .8f;
+        // R1127: the held distance - how long the way must be clear before the camera goes back out (s), how softly it
+        // then goes (SmoothDamp time, s; at most OutSpeed m/s), and how fast it comes in to a wall further back (1/s).
+        // R1127 ②: 16 -> 10/s - what is eased in to no longer blocks the view (Hidden), so there is no hurry.
+        const float HoldOut = .45f, OutTime = .45f, OutSpeed = 7f, InRate = 10f;
+        // R1127: the eye stands at the wall at once when a wall is within this of it (the near plane comes in to 0.1 m:
+        // its corners are 0.15 m off).
+        const float EyeClear = .15f;
+        // R1127: the height follow while climbing (s; heightTime elsewhere).
+        const float ClimbHeightTime = .5f;
+        // R1127: the own body is not drawn under BodyHideAt m from the aim point, and drawn again past BodyShowAt.
+        const float BodyHideAt = .7f, BodyShowAt = .95f;
+        float held, heldVelocity, holdLeft, climbK;
+        bool bodyClose;
+        // R1127 ②: the lens and a thin thing the sweep looked past (CameraThin). The lens counts as in it when something
+        // is within LensClear of the place it would rest at and the last thin thing passed was touched within LensZone
+        // before that place; after LensRest s of that the camera stands LensStep short of where the sweep touched that
+        // thing, and stays so until the resting place has been clear for as long again (at most LensKeep s more).
+        const float LensClear = .15f, LensZone = .9f, LensRest = .2f, LensKeep = .3f, LensStep = .05f;
+        float lensTime, lensCap, lastAllowed;
+        bool lensIn;
+        // R1127 ③: how long the piece must be out of sight from where the camera stands before it comes in for the view
+        // alone (s), and how long it has been. R1127 ⑤: .3 -> .15 - only walls count now ("처음부터 가까워져야").
+        const float HideGrace = .15f;
+        float hideTime;
         // R1118: how fast a cut pivot leg goes back out (1/s, as the pull-out), and how far along each leg it stands now.
-        const float LegEase = 4f;
-        float headShare = 1f, shoulderShare = 1f;
+        // R1127: and only after the leg has been clear for LegHold s (a beam or a wall beside the shoulder passing a frame
+        // at a time dropped and raised the view, which read as a tilt on a climb), more softly (4 -> 3/s).
+        const float LegEase = 3f, LegHold = .35f;
+        float headShare = 1f, shoulderShare = 1f, headHold, shoulderHold;
 
         // Pivot (R1083) with each leg's share eased out: never further along a leg than is free this frame (so never in a
         // wall), back out at LegEase when the wall is gone.
@@ -267,11 +400,84 @@ namespace ChessFight.Game
         {
             float ease = cut ? 1f : 1f - Mathf.Exp(-LegEase * dt);
             float a = LegShare(body, focus, collisionRadius, targetRoot, hits);
-            headShare = a < headShare ? a : Mathf.Lerp(headShare, a, ease);
+            headShare = EaseLeg(headShare, a, ref headHold, ease, cut, dt);
             Vector3 head = body + (focus - body) * headShare;
             float b = LegShare(head, head + shoulderOffset, collisionRadius, targetRoot, hits);
-            shoulderShare = b < shoulderShare ? b : Mathf.Lerp(shoulderShare, b, ease);
+            shoulderShare = EaseLeg(shoulderShare, b, ref shoulderHold, ease, cut, dt);
             return head + shoulderOffset * shoulderShare;
+        }
+
+        // A leg's share: in to `free` at once (never in a wall), back out after LegHold s clear.
+        static float EaseLeg(float share, float free, ref float hold, float ease, bool cut, float dt)
+        {
+            if (free < share) { hold = LegHold; return free; }
+            if (cut) { hold = 0f; return free; }
+            if (hold > 0f) { hold -= dt; return share; }
+            return Mathf.Lerp(share, free, ease);
+        }
+
+        // Whether the camera stops at a collider: not the followed body's own (under `own`), a part the camera looks
+        // through (CameraSeeThrough) or another piece (LooksThrough).
+        public static bool Stops(Collider collider, Transform own) =>
+            collider != null && (own == null || !collider.transform.IsChildOf(own)) && !CameraSeeThrough.Skips(collider)
+            && (LooksThrough == null || !LooksThrough(collider));
+
+        // Whether a collider the camera stops at or a model's camera shell is within `radius` of `at`.
+        internal static bool Touching(Vector3 at, float radius, Transform own, Collider[] found)
+        {
+            int n = Physics.OverlapSphereNonAlloc(at, radius, found, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (Stops(found[i], own)) return true;
+            return CameraSolids.Touches(at, radius);
+        }
+
+        // R1127 ②: whether the lens, resting `allowed` along the boom, would be in a thin thing the sweep looked past
+        // (`thin`: how far along that thing was touched, CameraThin.End; under zero: none), and where it stands instead.
+        static bool LensIn(Vector3 from, Vector3 dir, float allowed, float thin, Transform own, Collider[] found) =>
+            thin >= 0f && allowed - thin < LensZone && Touching(from + dir * allowed, LensClear, own, found);
+
+        static float LensCap(float allowed, float thin) => Mathf.Max(Mathf.Min(.3f, allowed), thin - LensStep);
+
+        // Where the camera comes to rest on its boom (the steady state of LateUpdate's distance: Free, past its wall as
+        // far as the piece at `body` is seen from - CameraSight, `right` the view's right - and not in a thin thing it
+        // looked past) - for the editor's camera scans, which place a camera without playing.
+        public static float Rest(Vector3 from, Vector3 dir, float reach, float radius, Transform own, RaycastHit[] hits, Collider[] found,
+                                 Vector3 body, Vector3 right)
+        {
+            CameraThin.Begin();
+            float safe = Free(from, dir, reach, radius, own, hits);
+            float thin = CameraThin.End(safe);
+            float allowed = CameraSight.Farthest(from, dir, safe, reach, radius, body, right, -1f, own, found);
+            if (allowed > safe) return allowed;
+            return LensIn(from, dir, allowed, thin, own, found) ? Mathf.Min(allowed, LensCap(allowed, thin)) : allowed;
+        }
+
+        // R1127: the followed body's own model, not drawn for this camera while the camera is in at the aim point.
+        readonly System.Collections.Generic.List<Renderer> ownViews = new System.Collections.Generic.List<Renderer>();
+        readonly System.Collections.Generic.List<Renderer> ownFound = new System.Collections.Generic.List<Renderer>();
+        readonly System.Collections.Generic.List<UnityEngine.Rendering.ShadowCastingMode> ownModes =
+            new System.Collections.Generic.List<UnityEngine.Rendering.ShadowCastingMode>();
+
+        void HideOwnBody(ScriptableRenderContext context, Camera camera)
+        {
+            if (!bodyClose || FreeFly || camera == null || camera != view || targetRoot == null || ownViews.Count > 0) return;
+            targetRoot.GetComponentsInChildren(ownFound);
+            foreach (var r in ownFound)
+            {
+                if (r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer || !r.enabled) continue;
+                if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) continue;
+                ownViews.Add(r);
+                ownModes.Add(r.shadowCastingMode);
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+            }
+        }
+
+        void ShowOwnBody(ScriptableRenderContext context, Camera camera)
+        {
+            for (int i = 0; i < ownViews.Count; i++)
+                if (ownViews[i] != null) ownViews[i].shadowCastingMode = ownModes[i];
+            ownViews.Clear();
+            ownModes.Clear();
         }
 
         // How far along from -> to (0..1) a sphere goes before a wall, stopped 5 cm short of it (as Leg).
@@ -286,21 +492,17 @@ namespace ChessFight.Game
 
         // How far a sphere of `radius` goes from `from` along `dir` (unit) before a wall, up to `reach`. A collider the
         // sphere already touches at `from` is not counted, nor the followed body's own (under `own`), nor a part the
-        // camera looks through (CameraSeeThrough).
+        // camera looks through (CameraSeeThrough), nor another piece. R1127 ②: nor a thin thing standing free - a post, a
+        // rail, a rung (CameraThin: the touches nearest first, up to the first that is a wall).
         public static float Free(Vector3 from, Vector3 dir, float reach, float radius, Transform own, RaycastHit[] hits)
         {
-            float allowed = reach;
             int n = Physics.SphereCastNonAlloc(from, radius, dir, hits, reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
-            {
-                var h = hits[i];
-                if (h.distance <= 0f || (own != null && h.collider.transform.IsChildOf(own)) || CameraSeeThrough.Skips(h.collider)
-                    || (LooksThrough != null && LooksThrough(h.collider))) continue;
-                allowed = Mathf.Min(allowed, h.distance);
-            }
+                if (!Stops(hits[i].collider, own)) hits[i].distance = -1f;
+            float allowed = CameraThin.Sweep(hits, n, from, dir, reach, radius, own);
             // 12-16 (R1072 · R1080 · R1097 · R1098 · R1083): and the camera-only shells of a map's models, which carry no
             // collider of the game's (CameraSolids, CameraShells)
-            return CameraSolids.Free(from, radius, dir, allowed);
+            return CameraSolids.Free(from, radius, dir, allowed, own);
         }
 
         // The point the camera is pulled back from: the body -> head high (focus) -> over the shoulder, each leg stopped
@@ -320,8 +522,7 @@ namespace ChessFight.Game
             float h = baseNear * Mathf.Tan(fov * .5f * Mathf.Deg2Rad), corner = Mathf.Sqrt(baseNear * baseNear + h * h * (1f + aspect * aspect));
             int n = Physics.OverlapSphereNonAlloc(eye, corner, found, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
-                if ((own == null || !found[i].transform.IsChildOf(own)) && !CameraSeeThrough.Skips(found[i])
-                    && (LooksThrough == null || !LooksThrough(found[i]))) return Mathf.Min(baseNear, close);
+                if (Stops(found[i], own)) return Mathf.Min(baseNear, close);
             return CameraSolids.Touches(eye, corner) ? Mathf.Min(baseNear, close) : baseNear;
         }
 

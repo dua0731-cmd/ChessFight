@@ -48,6 +48,9 @@ namespace ChessFight.PawnRush
 
         const float EndThick = .4f, PedestalIn = .3f, BoardThick = .3f, LidApex = 2.4f, LidLean = 105f, SlotCatch = 1.3f, OrbPit = .95f,
                     WingOut = .8f, FenceBase = .45f, DividerTall = 1.3f, CrownLead = 1.2f;
+        // The staff chest's hook rows: how far over the chests' floors, how far out of the wall, how far apart. The rod a
+        // trunk divider's lattice hangs from.
+        const float HookOver = .55f, HookProud = .08f, HookPitch = .55f, DividerRod = .16f;
         const int LidPlanks = 9;
 
         static void Chests(CourseBuilder b, WardrobeRound round)
@@ -136,14 +139,25 @@ namespace ChessFight.PawnRush
         }
 
         // An end wall of a chest, open `open` either side of its middle, from its floor (or `from`) up to its rim; on the staff
-        // chest with a ridge on top.
+        // chest with a ridge on top. The staff chest's south end is drawn as a balustrade (R1126): from the last hat box one
+        // sees the tray, the pit and the staff turning over it before stepping in; what stops a pawn is the same two blocks.
         static void EndWall(CourseBuilder b, int lane, int chest, bool north, float open, float from = float.NaN)
         {
             string name = Names.Chest(lane, chest) + (north ? " end N" : " end S");
             float mid = F(R.LaneMid(lane)), inside = F(R.ChestIn), y = F(R.ChestY), rim = y + RimOf(lane, chest), y0 = float.IsNaN(from) ? y : from;
             float z0 = north ? F(R.ChestZ1[lane][chest]) - EndThick : F(R.ChestZ0[lane][chest]);
-            LookThrough(Block(b, name + " W", mid - inside, mid - open, y0, rim, z0, z0 + EndThick));
-            LookThrough(Block(b, name + " E", mid + open, mid + inside, y0, rim, z0, z0 + EndThick));
+            if (IsStaffChest(lane, chest) && !north)
+            {
+                Unseen(Block(b, name + " W", mid - inside, mid - open, y0, rim, z0, z0 + EndThick));
+                Unseen(Block(b, name + " E", mid + open, mid + inside, y0, rim, z0, z0 + EndThick));
+                Balustrade(b, name + " W", mid - inside, mid - open, y0, rim, z0, z0 + EndThick);
+                Balustrade(b, name + " E", mid + open, mid + inside, y0, rim, z0, z0 + EndThick);
+            }
+            else
+            {
+                LookThrough(Block(b, name + " W", mid - inside, mid - open, y0, rim, z0, z0 + EndThick));
+                LookThrough(Block(b, name + " E", mid + open, mid + inside, y0, rim, z0, z0 + EndThick));
+            }
             if (!IsStaffChest(lane, chest)) return;
             foreach (int s in Sides)
                 Ridge(b, name + " " + Names.Side(s), Mathf.Min(mid + s * open, mid + s * inside), Mathf.Max(mid + s * open, mid + s * inside), rim, z0, z0 + EndThick);
@@ -162,6 +176,15 @@ namespace ChessFight.PawnRush
                 foreach (float a in new[] { z0, z1 - EndThick })
                     Block(b, name + " side" + side + " end", Mathf.Min(face, back), Mathf.Max(face, back), foot, top, a, a + EndThick);
                 b.Box(Names.StaffWall + side, V(Mathf.Min(face, back), foot, z0 + EndThick), V(Mathf.Max(face, back), top, z1 - EndThick), Grey, false, true);
+                // A row of robe hooks along the face that is climbed (pictures, R1126): it tells from the tray that the way
+                // is along the wall. HookProud of the wall, so the staff's heads (StaffReach from the middle) pass clear.
+                float hookY = F(R.ChestY) + HookOver;
+                b.Box("RW staff wall hook rail", V(Mathf.Min(face, face - s * HookProud * .5f), hookY - .04f, z0 + EndThick + .2f),
+                      V(Mathf.Max(face, face - s * HookProud * .5f), hookY + .04f, z1 - EndThick - .2f), Grey, false, false);
+                int hooks = Mathf.RoundToInt((z1 - z0 - EndThick * 2f - .8f) / HookPitch);
+                for (int i = 0; i <= hooks; i++)
+                    YardKit.Box(b.parent, "RW staff wall hook", V(face - s * HookProud * .5f, hookY - .08f, z0 + EndThick + .4f + (z1 - z0 - EndThick * 2f - .8f) * i / hooks),
+                                V(HookProud, .2f, .08f), Grey, Solid.None);
                 Ridge(b, name + side, Mathf.Min(face, outer), Mathf.Max(face, outer), top, z0, z1);
             }
         }
@@ -638,8 +661,11 @@ namespace ChessFight.PawnRush
             {
                 float outer = s * (half + inside) * .5f;
                 Part(shell, "RW trunk wall", V(outer, tall * .5f, 0f), V(half - inside, tall, length), Solid.None);
-                for (int e = -1; e <= 1; e += 2)
-                    Part(shell, "RW trunk end", V(s * (door + inside) * .5f, tall * .5f, e * (length - wall) * .5f), V(inside - door, tall, wall), Solid.None);
+                // The south end stands whole; the north end is whole as high as the dividers and a strap lattice over that
+                // (R1126): the landing shows from inside the trunk. Its top strap is where the lid shuts on, as before.
+                Part(shell, "RW trunk end", V(s * (door + inside) * .5f, tall * .5f, -(length - wall) * .5f), V(inside - door, tall, wall), Solid.None);
+                Part(shell, "RW trunk end", V(s * (door + inside) * .5f, DividerTall * .5f, (length - wall) * .5f), V(inside - door, DividerTall, wall), Solid.None);
+                Lattice(shell, "RW trunk end strap", V(s * (door + inside) * .5f, (DividerTall + tall) * .5f, (length - wall) * .5f), V(inside - door, tall - DividerTall, wall));
                 for (int k = 0; k < 4; k++)
                     Part(shell, "RW trunk strap", V(s * (half + .04f), tall * .5f, length * ((k + .5f) / 4f - .5f)), V(.08f, tall, .5f), Solid.None);
             }
@@ -650,8 +676,10 @@ namespace ChessFight.PawnRush
                 float from = mid - R.DividerSide(d) * inside, to = mid + R.DividerSide(d) * (inside - gap), zd = F(R.DividerZ[d]);
                 float a = Mathf.Min(from, to), c = Mathf.Max(from, to);
                 Unseen(Block(b, Names.Divider(d), a, c, y, y + DividerTall, zd - thick * .5f, zd + thick * .5f));
-                Part(shell, "RW trunk divider board", V((a + c) * .5f - mid, DividerTall * .5f, zd - zc), V(c - a, DividerTall, thick), Solid.None);
-                YardKit.Cylinder(shell, "RW trunk divider roll", V((a + c) * .5f - mid, DividerTall, zd - zc), Vector3.right, thick, c - a, Grey, Solid.None);
+                // Drawn as a strap lattice hung from a rod (R1126; a board with a roll on it before): the next room and its
+                // gap show through it. What stops a pawn is the same unseen block.
+                Lattice(shell, "RW trunk divider strap", V((a + c) * .5f - mid, DividerTall * .5f, zd - zc), V(c - a, DividerTall, thick));
+                YardKit.Cylinder(shell, "RW trunk divider roll", V((a + c) * .5f - mid, DividerTall, zd - zc), Vector3.right, DividerRod, c - a, Grey, Solid.None);
             }
 
             // The lid, hinged on the trunk's outer wall, with a board for either doorway.
