@@ -931,3 +931,8 @@ The first two queued batches check this round.
   rescues (banquet 16, observatory 13, wardrobe 11, carriage yard 11, grand stair 7, war room 5) - above every earlier run
   on this seed (31 - 53). The wider target costs clearing; r27-mr49 / mr50 (seed 50000 with and without) will say whether
   that holds on another seed before anything goes on by default.
+
+- 2026-12-21 15:05 KST (cloud) - r27-mr49 (seed 50000, `-botSocialWide`) came at 02:57: 12 crowns (white 9 / black 3), 62
+  rescues (banquet 18, wardrobe 16, garden 10), 20 falls of 743 within 6 s of a foe's knock-down. Nothing from the PC since
+  (r27-mr50, the same seed without the flag, is next in the queue). The cloud loop stops polling until the PC runs again;
+  the next session picks up at r27-mr50: compare it with r27-mr49 before `-botSocialWide` goes anywhere near default.
