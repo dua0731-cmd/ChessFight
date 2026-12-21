@@ -73,4 +73,4 @@
 
 ## 5. 상태
 
-삭제 대기 — 클라우드 세션은 원격 브랜치를 지울 수 없음(프록시가 브랜치 삭제 · 태그 푸시를 거절). 메인 기획자의 PC(Remote Control)나 GitHub 웹 화면에서 지움.
+**끝(12-21 16:3x KST).** 클라우드 세션은 원격 브랜치를 못 지워(프록시 거절) 메인 기획자 PC에서 Remote Control로 지움: 38개 모두 원격 끝이 위 커밋과 같을 때만(`--force-with-lease`) 삭제, 건너뜀 · 실패 0. §4의 9개는 지우기 전에 보관 태그 `archive/<브랜치>`를 올림 — 되살리기: `git push origin archive/<이름>:refs/heads/<이름>`. 남은 원격 브랜치: `main` · `seoungtest` · `bot-cloud` · `JY-UI_v0.5` · `pr/2`. PC 사본 목록: `C:\Users\dua07\Downloads\branch-cleanup-2026-12-21.txt`. PC 저장소 폴더는 지운 `claude/project-thread-pxgh1w`(로컬, main에 들어 있음)에 그대로 있음 — GitHub Desktop에서 main으로 바꾸면 됨.
