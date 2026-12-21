@@ -45,6 +45,7 @@ namespace ChessFight.PawnRush.Editor
         static double began;
         static float worstOff, offFar;
         static double farTime, lastClock;   // C2: how long (the obstacle clock's seconds) it hung over 0.9 m off - not editor updates, which run by the thousand
+        static readonly HashSet<int> lookedBack = new HashSet<int>();   // smashes pictured from behind, this trip
         static int farSteps, steps, drone;
         static Vector3 worstAt;
         static Camera camera;
@@ -246,6 +247,7 @@ namespace ChessFight.PawnRush.Editor
                         flights.Board(rider, route, round, true);
                         worstOff = 0f; farSteps = 0; steps = 0; offFar = 0f; drone = 0;
                         farTime = 0; lastClock = ObstacleClock.Now;
+                        lookedBack.Clear();
                         stage = 3;
                         return;
                     case 3:   // carried: how far off the leg, drone pictures
@@ -266,6 +268,16 @@ namespace ChessFight.PawnRush.Editor
                             {
                                 DroneShot(at, yaw, drone);
                                 drone++;
+                            }
+                            // Just past each place it breaks through: a picture back at it (is what was broken gone?).
+                            var smashes = flights.Routes[route].Smashes;
+                            for (int i = 0; i < smashes.Count; i++)
+                            {
+                                if (lookedBack.Contains(i)) continue;
+                                Vector3 past = flights.Routes[route].At(smashes[i].s1 + 3f, out _);
+                                if (Vector3.Distance(at, past) > 2.5f) continue;
+                                lookedBack.Add(i);
+                                BackShot(smashes[i], past, i);
                             }
                             // The rider is judged when it is let go; the drone pictures go on to the trip's end (what was broken, behind).
                             if (rider != null && (!flights.IsCarrying(rider) && tau > flights.FirstHoverAt(route) + 2f || tau > total + 1f))
@@ -408,6 +420,29 @@ namespace ChessFight.PawnRush.Editor
             // The lowest ceiling over a tenth of the points (one low beam does not set it).
             float roof = ceilings[Mathf.Min(ceilings.Count - 1, ceilings.Count / 10)];
             return Mathf.Min(over, roof - .3f);
+        }
+
+        // From just past a place the eagle broke through, looking back at it (no way drawn, so the broken wall is plain);
+        // also logs how many of its renderers and colliders are still on.
+        static void BackShot(CourseEagleRoute.Smash smash, Vector3 past, int n)
+        {
+            var way = flights.Routes[route];
+            Vector3 middle = way.At((smash.s0 + smash.s1) * .5f, out _);
+            Vector3 back = past - middle; back.y = 0f;
+            back = back.sqrMagnitude > 1e-4f ? back.normalized : Vector3.forward;
+            camera.orthographic = false;
+            camera.fieldOfView = 70f;
+            camera.nearClipPlane = .2f;
+            camera.farClipPlane = 600f;
+            camera.transform.position = past + back * 2.5f + Vector3.Cross(Vector3.up, back) * 2.2f + Vector3.up * 1.2f;   // a little aside: the eagle is at `past`
+            camera.transform.rotation = Quaternion.LookRotation(middle - camera.transform.position, Vector3.up);
+            int shown = 0, solid = 0;
+            foreach (var r in smash.renderers) if (r != null && r.enabled && r.gameObject.activeInHierarchy) shown++;
+            foreach (var c in smash.colliders) if (c != null && c.enabled && c.gameObject.activeInHierarchy) solid++;
+            Log($"      smash {n} at {Vs(smash.at)}: {shown} of {smash.renderers.Count} pictures still shown, {solid} of {smash.colliders.Count} colliders still on");
+            foreach (var c in smash.colliders) if (c != null) Log("        broken: " + Describe(c) + " " + Vs(c.bounds.size));
+            foreach (var r in smash.renderers) if (r != null) Log("        picture: " + r.name);
+            Shot(section.Id + (flights.Routes.Count > 1 ? "_way" + route : "") + "_smash" + (n + 1) + "_back", 1600, 900);
         }
 
         // From behind and above the first eagle, looking along its way (the ways drawn thin).
