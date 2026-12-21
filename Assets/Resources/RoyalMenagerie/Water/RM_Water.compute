@@ -1,0 +1,524 @@
+// R1121 12-21 · the royal menagerie's water, solved on the GPU (RoyalMenagerieWater.cs). Two bodies - the waterfall pool
+// sunk under the pit's floor and the crocodiles' pond the waterfall pours from - each a grid of cells over its rectangle
+// (cells outside its walls masked), with:
+//  - Waves: the surface's height by iWave (Tessendorf 2004): h(t+dt) = [h (2 - a dt) - h(t-dt) - g dt^2 (G * h)] / (1 + a dt),
+//    where G is the vertical derivative operator - its Fourier symbol the dispersion relation of water of this depth,
+//    w^2 / g = k tanh(k d) (1 + sigma k^2 / (rho g)) - as a kernel of the 113 cells within 6 of it, fitted to that
+//    relation by relative least squares over every wave the grid holds (RoyalMenagerieWater.Kernel: waves 0.17 - 1.4 m
+//    long run within 5 % of their true speed, the same every way; longer ones slower, the kernel's reach being short of
+//    the depth). Short ripples run slower than long waves, rings from a drop spread as a train, a moving body leaves a
+//    Kelvin wedge - none of it written in, all of it from that one relation. A touch of hyperviscosity (the
+//    biharmonic of the surface's velocity, VISCOSITY) takes the grid's own shortest waves away within a tenth of a
+//    second and barely touches waves over half a metre. Walls reflect (a wall's tap takes the cell's own height: no
+//    flow through it). Sources: drops landing (the particles' fixed-point impulses), the waterfall's churn (smooth noise
+//    in space and time, where Info.w), a body striking it (a push by its momentum, once: _Kicks), the wind (WindPush: its pressure flickering in eddies carried downwind, strong in the gusts that race
+//    over the water - RM_Gusts - so the waves it raises come and go in patches). Its strengths were set by running the same scheme offline round the plunge (12 s): the surface there
+//    3.5 cm rms (9 cm at the 99th percentile), 3.2 cm 1 - 2 m out, 1.6 cm 3 - 4 m, 0.8 cm 6 - 7 m, 0.4 cm 9 - 10 m.
+//  - Bodies on it (the crocodiles, anyone wading): their weight as a pressure on the surface. The restoring term works on
+//    h - d, d the dent each body would hold the surface in (_Movers: Gaussians), so the water settles into the dent under
+//    a body that stays and one that moves leaves the wake a moving pressure leaves (Kelvin's - a crocodile's head, a
+//    small sharp dent, makes it; its body's broad one barely does). Until 12-21 night the dent's change was added to the
+//    new height instead, a push on the water's velocity: smooth swimming was fine, but a crocodile out of the water for
+//    its bite came back as a kick of its whole dent, and one gliding to the deck at 4 m/s outran the waves - up to the
+//    0.6 m clamp, the pond 6.7 cm rms in the validation (offline, pond2.py: one bite, 49 cm; as a pressure, 2.5 cm).
+//  - Foam: carried by the current (semi-Lagrangian), plus a slowly changing turbulent drift - the gradient of a noise, so
+//    it converges into lines where foam gathers as on real water - made where the jet churns, gone in _Step.w seconds.
+//  - Caustics: sunlight through the moving surface focuses on the floor. A ray through the surface at x lands at
+//    x + kappa D grad h (kappa = 1 - 1/1.333, D the depth over the path's slant), so the light a patch of floor gets is
+//    1 / |det J|, J = I + kappa D Hess(h) (the refraction map's Jacobian): bright where the surface is a converging lens.
+//  - Particles: spray thrown up where the sheet strikes the pool, drops torn from the lower sheet, foam flecks riding the
+//    current, mist carried by the waterfall's wind - ballistic with quadratic drag toward each drop's terminal speed; a
+//    drop landing on the water dents it there (the waves above).
+#pragma kernel ClearBody
+#pragma kernel Waves
+#pragma kernel Foam
+#pragma kernel Caustics
+#pragma kernel Particles
+
+#include "RM_WaterCommon.hlsl"
+
+SamplerState sampler_LinearClamp;
+
+// ---------------------------------------------------------------- one body (set before each of its dispatches)
+int2 _N;                     // cells across x, z
+float4 _Grid;                // x0, z0, cell, 1 / cell
+float4 _Body;                // the water's level, its floor, g dt^2 of this step, the churn's push (m a step: its acceleration dt^2)
+float4 _Step;                // dt, time (s), frame, how long foam lasts (s)
+Texture2D<float2> _StateIn;  // h now, h a step ago
+RWTexture2D<float2> _StateOut;
+Texture2D<float4> _Info;     // water (1) or wall (0), damping (1/s), the still surface's offset from the level (m), churn
+Texture2D<float2> _Flow;     // the current, m/s (a coarser grid over the same rectangle)
+Texture2D<float> _FoamIn;
+RWTexture2D<float> _FoamOut;
+RWTexture2D<float> _CausticOut;
+float4 _Taps[128];           // the vertical derivative's kernel (RoyalMenagerieWater.Kernel): cell offset x, z, weight (1/m)
+int _TapCount;
+float _Wind;                 // the wind's push here (m a step, in a gust)
+RWStructuredBuffer<int> _Impulse;
+float4 _Movers[16];          // a body on the water: x, z, radius, the dent its weight holds the surface in (m, negative)
+float4 _Kicks[4];            // a body striking it, this step only: x, z, radius, the push (m a step, negative)
+int _MoverCount, _KickCount;
+float4 _Sun;                 // toward the sun (xyz); w: 1 / |cos| of the refracted ray (its slant through the water)
+
+[numthreads(8, 8, 1)]
+void ClearBody(uint3 id : SV_DispatchThreadID)
+{
+    int2 c = int2(id.xy);
+    if (any(c >= _N)) return;
+    _StateOut[c] = 0;
+    _FoamOut[c] = 0;
+    _CausticOut[c] = 1;
+}
+
+// ---------------------------------------------------------------- waves (iWave)
+
+#define TILE 16
+#define HALO 6                // the kernel's reach (RoyalMenagerieWater.KernelReach)
+#define SPAN (TILE + 2 * HALO)
+#define VISCOSITY 0.006       // a step's hyperviscosity: waves 2 cells long lose a tenth of their speed a step, half-metre ones 0.5 %
+groupshared float gH[SPAN * SPAN];
+groupshared float gU[SPAN * SPAN];   // the surface's velocity (m a step): h now - h a step ago
+groupshared float gM[SPAN * SPAN];
+groupshared float gD[SPAN * SPAN];   // the dent the bodies on the water hold it in
+
+// the wind on the water: its pressure flickering in eddies 0.3 m along it and 0.75 m across, carried downwind at 1 m/s
+// (the waves running at that speed grow most - Phillips' resonance: 0.64 m ones - with crests long across the wind), a
+// quarter as strong between the gusts. Offline (12-21, wind.py, a 12 m patch, all gust): 0.9 cm rms, slopes 0.07 rms,
+// waves 0.5 - 0.8 m long; no two places alike.
+float WindPush(float2 x, float t)
+{
+    float2 a = RM_WindFrame(x);
+    float along = a.x - 1.0 * t;
+    float p = RM_Noise3(float3(along / 0.3, a.y / 0.75, t / 1.5)) - 0.5
+            + 0.5 * (RM_Noise3(float3(along / 0.15 + 9.1, a.y / 0.375 + 9.1, t / 0.75 + 4.2)) - 0.5);
+    return p * (0.25 + 0.75 * RM_Gusts(x, t));
+}
+
+// the churn where the sheet strikes: smooth in space (22 and 65 cm) and in time (a tenth and a third of a second)
+float Boil(float2 x, float t)
+{
+    float a = RM_Noise3(float3(x / 0.22, t * 9.0)) - 0.5;
+    float b = RM_Noise3(float3(x / 0.65 + 17.3, t * 3.2)) - 0.5;
+    return a + 0.8 * b;
+}
+
+[numthreads(TILE, TILE, 1)]
+void Waves(uint3 id : SV_DispatchThreadID, uint3 gt : SV_GroupThreadID, uint3 gid : SV_GroupID)
+{
+    int2 origin = int2(gid.xy) * TILE - HALO;
+    for (uint k = gt.y * TILE + gt.x; k < SPAN * SPAN; k += TILE * TILE)
+    {
+        int2 cc = origin + int2(k % SPAN, k / SPAN);
+        bool inside = all(cc >= 0) && all(cc < _N);
+        float2 st = inside ? _StateIn[cc] : 0;
+        gH[k] = st.x;
+        gU[k] = st.x - st.y;
+        gM[k] = inside ? _Info[cc].x : 0;
+        float dent = 0;
+        float2 xc = _Grid.xy + (float2(cc) + 0.5) * _Grid.z;
+        for (int m = 0; m < _MoverCount; m++)
+        {
+            float4 mv = _Movers[m];
+            float2 dd = xc - mv.xy;
+            dent += mv.w * exp(-dot(dd, dd) / max(mv.z * mv.z, 1e-4));
+        }
+        gD[k] = dent;
+    }
+    GroupMemoryBarrierWithGroupSync();
+
+    int2 c = int2(id.xy);
+    if (any(c >= _N)) return;
+    int at = c.y * _N.x + c.x;
+    float4 info = _Info[c];
+    if (info.x < 0.5)
+    {
+        _StateOut[c] = 0;
+        _Impulse[at] = 0;
+        return;
+    }
+    int lc = (int(gt.y) + HALO) * SPAN + int(gt.x) + HALO;
+    float h = gH[lc], e = h - gD[lc];        // the height over the dent the bodies hold it in
+    float conv = 0;
+    for (int k2 = 0; k2 < _TapCount; k2++)
+    {
+        float4 tp = _Taps[k2];
+        int q = lc + int(tp.y) * SPAN + int(tp.x);
+        conv += tp.z * (gM[q] > 0.5 ? gH[q] - gD[q] : e);        // a wall's tap: the cell's own (no flow through it)
+    }
+    float2 s = _StateIn[c];
+    float dt = _Step.x, damp = info.y * dt;
+    float2 x = _Grid.xy + (float2(c) + 0.5) * _Grid.z;
+    float src = _Impulse[at] * (1.0 / RM_IMPULSE_SCALE);
+    _Impulse[at] = 0;
+    src += info.w * _Body.w * Boil(x, _Step.y);
+    src += _Wind * WindPush(x, _Step.y);
+    for (int kk = 0; kk < _KickCount; kk++)
+    {
+        float4 kv = _Kicks[kk];
+        float2 d0 = x - kv.xy;
+        src += kv.w * exp(-dot(d0, d0) / max(kv.z * kv.z, 1e-4));
+    }
+    // (- 0.15 dt (h - d): the mean level back to the still one - or the dent - over some seconds: drops add no water,
+    // they only push it about)
+    float hn = (h * (2 - damp) - s.y - _Body.z * conv) / (1 + damp) + src - 0.15 * dt * e;
+    // the biharmonic of the velocity (13 cells; a wall's cell takes this cell's own): 20 u - 8 edges + 2 corners + 1 two away
+    float u0 = gU[lc];
+    #define RM_U(ox, oz) (gM[lc + (oz) * SPAN + (ox)] > 0.5 ? gU[lc + (oz) * SPAN + (ox)] : u0)
+    float bih = 20 * u0 - 8 * (RM_U(1, 0) + RM_U(-1, 0) + RM_U(0, 1) + RM_U(0, -1))
+              + 2 * (RM_U(1, 1) + RM_U(-1, 1) + RM_U(1, -1) + RM_U(-1, -1))
+              + (RM_U(2, 0) + RM_U(-2, 0) + RM_U(0, 2) + RM_U(0, -2));
+    #undef RM_U
+    hn -= VISCOSITY * bih;
+    _StateOut[c] = float2(clamp(hn, -0.6, 0.6), h);
+}
+
+// ---------------------------------------------------------------- foam
+
+// a slowly changing potential whose gradient drifts the surface: where it converges, foam gathers into lines
+float TurbPot(float2 x, float t)
+{
+    return RM_Noise3(float3(x / 2.6, t * 0.11)) + 0.5 * RM_Noise3(float3(x / 1.1 + 5.1, t * 0.23 + 3.7));
+}
+
+float2 TurbDrift(float2 x, float t, out float divergence)
+{
+    const float e = 0.25;
+    float p0 = TurbPot(x, t);
+    float pe = TurbPot(x + float2(e, 0), t), pw = TurbPot(x - float2(e, 0), t);
+    float pn = TurbPot(x + float2(0, e), t), ps = TurbPot(x - float2(0, e), t);
+    divergence = (pe + pw + pn + ps - 4 * p0) / (e * e);
+    return float2(pe - pw, pn - ps) / (2 * e);
+}
+
+[numthreads(8, 8, 1)]
+void Foam(uint3 id : SV_DispatchThreadID)
+{
+    int2 c = int2(id.xy);
+    if (any(c >= _N)) return;
+    float4 info = _Info[c];
+    if (info.x < 0.5) { _FoamOut[c] = 0; return; }
+    float2 size = float2(_N) * _Grid.z;
+    float2 x = _Grid.xy + (float2(c) + 0.5) * _Grid.z;
+    float dt = _Step.x, t = _Step.y;
+    const float drift = 0.3;             // m^2/s
+    float div;
+    float2 u = _Flow.SampleLevel(sampler_LinearClamp, (x - _Grid.xy) / size, 0) + drift * TurbDrift(x, t, div);
+    float2 back = x - u * dt;
+    float f = _FoamIn.SampleLevel(sampler_LinearClamp, (back - _Grid.xy) / size, 0);
+    f *= exp(-dt / _Step.w) * saturate(1 - drift * div * dt);
+    f += info.w * info.w * dt * 5.0;        // (3 until 12-21 night: from the path the boil was a thin line at the sheet's foot)
+    _FoamOut[c] = min(f, 1.6);
+}
+
+// ---------------------------------------------------------------- caustics on the floor
+
+float SurfaceAt(int2 c, float fallback)
+{
+    c = clamp(c, int2(0, 0), _N - 1);
+    float4 i = _Info[c];
+    return i.x > 0.5 ? _StateIn[c].x + i.z : fallback;
+}
+
+[numthreads(8, 8, 1)]
+void Caustics(uint3 id : SV_DispatchThreadID)
+{
+    int2 c = int2(id.xy);
+    if (any(c >= _N)) return;
+    float4 info = _Info[c];
+    if (info.x < 0.5) { _CausticOut[c] = 1; return; }
+    float h = _StateIn[c].x + info.z;
+    // the curvature from two cells either side: blind to the grid's own two-cell ripple, which a one-cell lens made into
+    // rings of bright dots round every splash (12-21 night); waves under about four cells light the floor no sharper
+    float hE = SurfaceAt(c + int2(2, 0), h), hW = SurfaceAt(c - int2(2, 0), h);
+    float hN = SurfaceAt(c + int2(0, 2), h), hS = SurfaceAt(c - int2(0, 2), h);
+    float hNE = SurfaceAt(c + int2(2, 2), h), hNW = SurfaceAt(c + int2(-2, 2), h);
+    float hSE = SurfaceAt(c + int2(2, -2), h), hSW = SurfaceAt(c + int2(-2, -2), h);
+    float i2 = _Grid.w * _Grid.w * 0.25;
+    float hxx = (hE - 2 * h + hW) * i2, hzz = (hN - 2 * h + hS) * i2, hxz = (hNE - hNW - hSE + hSW) * 0.25 * i2;
+    float depth = max(_Body.x + h - _Body.y, 0.05);
+    float k = (1 - 1 / 1.333) * depth * _Sun.w;
+    float a = 1 + k * hxx, d = 1 + k * hzz, b = k * hxz;
+    float det = a * d - b * b;
+    _CausticOut[c] = min(1 / max(abs(det), 0.25), 3.5);     // (0.15, 5 until 12-21 night: sparkling dots round a splash)
+}
+
+// ---------------------------------------------------------------- particles
+
+RWStructuredBuffer<RM_Particle> _Particles;
+float4 _Counts;              // where the spray, the sheet's drops, the foam flecks and the mist end
+float4 _Fall, _Fall2;        // the sheet (RM_SheetAt)
+float4 _Plunge;              // radius where the sheet strikes the pool, the churn's half width, the waterfall's wind (m/s), its reach (m)
+float4 _PoolGrid, _PondGrid; // x0, z0, cell, 1 / cell
+int4 _Sizes;                 // the pool's cells across x, z; the pond's
+float4 _Levels;              // the pool's water, the pond's, the pool's floor, the pond's
+Texture2D<float2> _PoolState, _PondState;
+Texture2D<float4> _PoolInfo, _PondInfo;
+Texture2D<float2> _PoolFlow, _PondFlow;
+RWStructuredBuffer<int> _PoolImpulse, _PondImpulse;
+float4 _Grates;              // the pool's overflows: x of the west one, of the east one, the south face's z, half their width
+float4 _PondSpan;            // the pond: bearings b0, b1; radii r0 (its brink), r1
+float4 _Burst;               // a splash this frame (someone falling in): x, y, z, strength (0: none)
+float _BurstBody;            // 0 the pool, 1 the pond
+float4 _Clock;               // dt, time, frame
+float _Coping;               // how high a drop can fly over the walls and still be over stone (the pool's coping top)
+float _NorthFace;            // the tiers' faces round the pool's north (radius): a drop flying into them is gone
+float _Seeding;              // the first frame: foam flecks strewn over the whole water at every age, not all born at once
+
+float2 PoolUV(float2 xz) { return (xz - _PoolGrid.xy) * _PoolGrid.w / float2(_Sizes.xy); }
+float2 PondUV(float2 xz) { return (xz - _PondGrid.xy) * _PondGrid.w / float2(_Sizes.zw); }
+bool InUnit(float2 uv) { return all(uv > 0) && all(uv < 1); }
+
+// the water's surface under xz and whether there is water there (a wall or outside: 0)
+float SurfaceY(float body, float2 xz, out float water)
+{
+    if (body < 0.5)
+    {
+        float2 uv = PoolUV(xz);
+        float4 info = _PoolInfo.SampleLevel(sampler_LinearClamp, uv, 0);
+        water = InUnit(uv) ? info.x : 0;
+        return _Levels.x + _PoolState.SampleLevel(sampler_LinearClamp, uv, 0).x + info.z;
+    }
+    float2 uv2 = PondUV(xz);
+    float4 info2 = _PondInfo.SampleLevel(sampler_LinearClamp, uv2, 0);
+    water = InUnit(uv2) ? info2.x : 0;
+    return _Levels.y + _PondState.SampleLevel(sampler_LinearClamp, uv2, 0).x + info2.z;
+}
+
+float2 FlowAt(float body, float2 xz)
+{
+    return body < 0.5 ? _PoolFlow.SampleLevel(sampler_LinearClamp, PoolUV(xz), 0)
+                      : _PondFlow.SampleLevel(sampler_LinearClamp, PondUV(xz), 0);
+}
+
+// a drop landing: a crater of `amount` metres (negative) in the cell under it and its rim round it - as much water raised
+// round it as pushed down in it (a drop pushes the water about; it brings almost none)
+void Hit(float body, float2 xz, float amount)
+{
+    float4 grid = body < 0.5 ? _PoolGrid : _PondGrid;
+    int2 n = body < 0.5 ? _Sizes.xy : _Sizes.zw;
+    int2 c = int2(floor((xz - grid.xy) * grid.w));
+    if (any(c < 1) || any(c >= n - 1)) return;
+    int v = int(amount * RM_IMPULSE_SCALE), rim = -v / 8;
+    for (int j = -1; j <= 1; j++)
+        for (int i = -1; i <= 1; i++)
+        {
+            int at = (c.y + j) * n.x + c.x + i;
+            int add = (i == 0 && j == 0) ? v : rim;
+            if (body < 0.5) InterlockedAdd(_PoolImpulse[at], add);
+            else InterlockedAdd(_PondImpulse[at], add);
+        }
+}
+
+// the air the falling sheet drags down, spreading out over the pool from where it strikes and rising after
+float3 WindAt(float3 p)
+{
+    float b = RM_Bearing(p.xz), r = RM_Radius(p.xz);
+    float across = smoothstep(_Fall2.x - 7, _Fall2.x + 1, b) * smoothstep(_Fall2.y + 7, _Fall2.y - 1, b);
+    float d = _Plunge.x - r;                    // + toward the pool's middle
+    float up = max(p.y - _Levels.x, 0);
+    float w = _Plunge.z * across * exp(-max(d, 0) / _Plunge.w) * exp(-up / 2.4) * smoothstep(-0.8, 0.8, d);
+    float2 o = RM_Out(b);
+    return float3(-o.x * w, 0.3 * w * smoothstep(1.0, 4.0, d), -o.y * w);
+}
+
+// curl noise (a divergence-free swirl): the curl of three noises
+float3 Curl(float3 p)
+{
+    const float e = 0.2;
+    float3 dx = float3(e, 0, 0), dy = float3(0, e, 0), dz = float3(0, 0, e);
+    float3 o1 = float3(31.4, 0, 0), o2 = float3(0, 71.9, 13.1);
+    float3 c;
+    c.x = (RM_Noise3(p + o2 + dy) - RM_Noise3(p + o2 - dy)) - (RM_Noise3(p + o1 + dz) - RM_Noise3(p + o1 - dz));
+    c.y = (RM_Noise3(p + dz) - RM_Noise3(p - dz)) - (RM_Noise3(p + o2 + dx) - RM_Noise3(p + o2 - dx));
+    c.z = (RM_Noise3(p + o1 + dx) - RM_Noise3(p + o1 - dx)) - (RM_Noise3(p + dy) - RM_Noise3(p - dy));
+    return c / (2 * e);
+}
+
+void Fly(inout RM_Particle P, float dt, float dentScale)
+{
+    float3 w = WindAt(P.p);
+    float vt = min(9.0, 4.0 * sqrt(P.size * 1000));      // a drop's terminal speed (m/s) for its radius
+    float3 rel = P.v - w;
+    P.v += (float3(0, -RM_G, 0) - (RM_G / (vt * vt)) * length(rel) * rel) * dt;
+    P.p += P.v * dt;
+    P.age += dt;
+    float water;
+    float y = SurfaceY(P.body, P.p.xz, water);
+    if (water < 0.5)
+    {
+        float floorY = P.body < 0.5 ? _Coping : _Levels.y + 0.6;
+        if (P.p.y < floorY) P.age = P.life;                                    // on the stone: gone
+        if (P.body < 0.5 && RM_Radius(P.p.xz) > _NorthFace && P.p.z > 75) P.age = P.life;   // against the tiers
+    }
+    else if (P.p.y < y && P.v.y < 0)
+    {
+        float mm = P.size * 1000;
+        Hit(P.body, P.p.xz, -dentScale * mm * mm * min(-P.v.y / 4, 2.5));
+        P.age = P.life;
+    }
+}
+
+[numthreads(256, 1, 1)]
+void Particles(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= (uint)_Counts.w) return;
+    RM_Particle P = _Particles[i];
+    float dt = _Clock.x, t = _Clock.y;
+    uint frame = (uint)_Clock.z;
+    uint kind = i < (uint)_Counts.x ? 0u : i < (uint)_Counts.y ? 1u : i < (uint)_Counts.z ? 2u : 3u;
+    float u1 = RM_Rand(i, frame * 8u), u2 = RM_Rand(i, frame * 8u + 1u), u3 = RM_Rand(i, frame * 8u + 2u);
+    float u4 = RM_Rand(i, frame * 8u + 3u), u5 = RM_Rand(i, frame * 8u + 4u), u6 = RM_Rand(i, frame * 8u + 5u);
+    float u7 = RM_Rand(i, frame * 8u + 6u), u8 = RM_Rand(i, frame * 8u + 7u);
+    bool burst = kind == 0u && _Burst.w > 0 && (i % 61u) == 0u;
+    bool dead = P.age >= P.life;
+
+    if (kind == 0u)
+    {
+        if (burst)
+        {
+            // someone falls in: a crown of water round where they broke the surface
+            float az = u1 * 6.2831853, elev = radians(lerp(35, 82, u2));
+            float sp = lerp(1.5, 6.0, u3 * u3) * _Burst.w;
+            float rr = 0.25 + 0.3 * u4;
+            P.p = _Burst.xyz + float3(cos(az) * rr, 0.05, sin(az) * rr);
+            P.v = float3(cos(az) * cos(elev), sin(elev), sin(az) * cos(elev)) * sp;
+            P.size = 0.0006 * exp(u5 * log(5.0));
+            P.life = 3.0; P.age = 0; P.seed = u6; P.body = _BurstBody;
+        }
+        else if (dead)
+        {
+            // a drop thrown up where the sheet strikes: a crown 22 - 80 degrees up, most into the pool, some back at the
+            // wall, spread 55 degrees either side of straight out; 1.2 - 8.5 m/s (a tenth to two thirds of the 12.9 m/s
+            // the sheet strikes at), the slow ones many: half of them under 2.4 m/s; 0.4 - 2.4 mm. Offline (12-21): they
+            // fly 0.45 s on average and land within 2 m of the plunge, 470,000 a second.
+            // One in seven is the splash off the strands striking the boil (12-21 night): big drops, 1.8 - 3.6 mm (falling
+            // at 5.4 - 7.6 m/s, so the air slows them little), thrown 58 - 86 degrees up at 5.5 - 11 m/s - a splash's
+            // ejecta reach most of the impact speed. Height in still air with quadratic drag H = vt^2/2g ln(1 + v0^2/vt^2):
+            // 1 m for the slow small ones, 3.3 m for the fastest - over the plunge a white curtain a pawn sees from the
+            // course (until then the highest spray was 1.3 m and from 20 m off the plunge was a strip 11 pixels high)
+            bool jet = (i % 7u) == 3u;
+            float b = lerp(_Fall2.x + 0.2, _Fall2.y - 0.2, u1);
+            float r = _Plunge.x + (u2 - 0.5) * _Plunge.y;
+            float2 xz = RM_At(b, r);
+            float side = u3 < 0.72 ? 1.0 : -1.0;
+            float elev = jet ? radians(lerp(58, 86, u4)) : radians(lerp(22, 80, sqrt(u4)));
+            float az = radians((u5 - 0.5) * (jet ? 70 : 110));
+            float sp = jet ? lerp(5.5, 11.0, u6 * u6) : exp(lerp(log(1.2), log(8.5), pow(u6, 1.5)));
+            float2 o = RM_Out(b), tang = float2(o.y, -o.x);
+            float2 hd = -o * side * cos(az) + tang * sin(az);
+            P.p = float3(xz.x, _Levels.x + 0.04, xz.y);
+            P.v = float3(hd.x * cos(elev), sin(elev), hd.y * cos(elev)) * sp;
+            P.size = jet ? 0.0018 * exp(u7 * log(2.0)) : 0.0004 * exp(u7 * log(6.0));
+            P.life = 4.0; P.age = 0; P.seed = u8; P.body = 0;
+        }
+        else Fly(P, dt, (i % 7u) == 3u ? 0.0003 : 0.0011);     // a big drop's dent as two of the small ones', not its mass's 20
+    }
+    else if (kind == 1u)
+    {
+        if (dead)
+        {
+            // a drop torn from the lower sheet: on either face, a little off the sheet's own velocity; 1.2 - 4.2 mm
+            float tt = _Fall2.z * lerp(0.4, 0.97, sqrt(u1));
+            float b = lerp(_Fall2.x + 0.15, _Fall2.y - 0.15, u2);
+            float3 sp = RM_SheetAt(_Fall, b, tt), sv = RM_SheetVelocity(_Fall, b, tt);
+            float2 o = RM_Out(b);
+            float vy = _Fall.w + RM_G * tt;
+            float3 n = normalize(float3(-o.x * vy, _Fall.z, -o.y * vy));      // the sheet's normal, the pool's side
+            float3 tang = float3(o.y, 0, -o.x);
+            P.p = sp + n * (u3 - 0.5) * 0.05;
+            P.v = sv + n * (u4 - 0.5) * 0.8 + tang * (u5 - 0.5) * 0.45 + normalize(sv) * (u6 - 0.5) * 0.5;
+            P.size = 0.0012 * exp(u7 * log(3.5));
+            P.life = 2.5; P.age = 0; P.seed = u8; P.body = 0;
+        }
+        else Fly(P, dt, 0.000035);       // the sheet's own drops land in the plunge: little of their own
+    }
+    else if (kind == 2u)
+    {
+        if (dead)
+        {
+            bool pond = (i % 9u) == 0u;
+            if (!pond)
+            {
+                // born in the churn, mostly on the pool's side of the sheet
+                float b = lerp(_Fall2.x - 0.5, _Fall2.y + 0.5, u1);
+                float d = u2 < 0.82 ? u3 * u3 * 3.2 : -u3 * 0.8;
+                float2 xz = RM_At(b, _Plunge.x - d);
+                P.p = float3(xz.x, _Levels.x, xz.y);
+                P.body = 0;
+            }
+            else
+            {
+                // the pond: where its inlet wells up at the back, or anywhere it drifts
+                float b = lerp(_PondSpan.x + 0.4, _PondSpan.y - 0.4, u1);
+                float r = lerp(_PondSpan.z + 0.6, _PondSpan.w - 0.3, sqrt(u2));
+                float2 xz = RM_At(b, r);
+                P.p = float3(xz.x, _Levels.y, xz.y);
+                P.body = 1;
+            }
+            P.v = 0;
+            P.size = 0.005 + 0.013 * u4 * u4;       // (0.7 - 2.7 cm until 12-21 night: paper confetti on the water)
+            P.life = lerp(8, 45, u5);
+            P.age = 0;
+            P.seed = u7;
+            if (_Seeding > 0.5)
+            {
+                // anywhere on the water already, at any age (four tries to land on water; else where it would be born)
+                float4 grid = P.body < 0.5 ? _PoolGrid : _PondGrid;
+                float2 span = (P.body < 0.5 ? float2(_Sizes.xy) : float2(_Sizes.zw)) * grid.z;
+                for (uint tryN = 0u; tryN < 4u; tryN++)
+                {
+                    float2 xz = grid.xy + float2(RM_Rand(i, 977u + tryN * 2u), RM_Rand(i, 978u + tryN * 2u)) * span;
+                    float water;
+                    float y = SurfaceY(P.body, xz, water);
+                    if (water > 0.6)
+                    {
+                        P.p = float3(xz.x, y, xz.y);
+                        break;
+                    }
+                }
+                P.age = u8 * P.life * 0.9;
+            }
+        }
+        else
+        {
+            float div;
+            float2 u = FlowAt(P.body, P.p.xz) + 0.3 * TurbDrift(P.p.xz, t, div);
+            float2 jitter = (float2(u1, u2) - 0.5) * sqrt(dt) * 0.12;
+            P.p.xz += u * dt + jitter;
+            float water;
+            float y = SurfaceY(P.body, P.p.xz, water);
+            P.p.y = y + 0.004;
+            P.v = float3(u.x, 0, u.y);
+            P.age += dt;
+            if (water < 0.6) P.age = P.life;
+            if (P.body < 0.5 && P.p.z < _Grates.z + 0.6 && min(abs(P.p.x - _Grates.x), abs(P.p.x - _Grates.y)) < _Grates.w) P.age = P.life;
+            if (P.body > 0.5 && RM_Radius(P.p.xz) < _PondSpan.z + 0.05) P.age = P.life;     // over the brink
+        }
+    }
+    else
+    {
+        if (dead)
+        {
+            // mist: where the sheet strikes - born up to 2.45 m over it (the plunge's air thrown back up the sheet, as high
+            // as the splash reaches; 1.75 m until 12-21 night) - carried off by its wind, swirling, rising, spreading
+            float b = lerp(_Fall2.x, _Fall2.y, u1);
+            float d = (u2 - 0.3) * 2.2;
+            float2 xz = RM_At(b, _Plunge.x - d);
+            P.p = float3(xz.x, _Levels.x + 0.15 + u3 * u3 * 2.3, xz.y);
+            P.v = WindAt(P.p) + float3(0, 0.3, 0);
+            P.size = 0.22 + 0.2 * u4;
+            P.life = lerp(3.0, 7.5, u5);
+            P.age = 0; P.seed = u6; P.body = 0;
+        }
+        else
+        {
+            float3 target = WindAt(P.p) + float3(0, 0.32, 0) + 0.6 * Curl(P.p * 0.5 + float3(0, -t * 0.25, t * 0.1));
+            P.v = lerp(P.v, target, saturate(dt / 0.5));
+            P.p += P.v * dt;
+            P.size = min(P.size + dt * 0.11, 1.1);
+            P.age += dt;
+        }
+    }
+    _Particles[i] = P;
+}

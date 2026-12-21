@@ -1315,7 +1315,7 @@ namespace ChessFight.RagdollLab
             Vector3 ownAnchor = anchorVel - frame;
             upSettle = Mathf.Max(0f, upSettle - dt);
             float accel = (moving ? p.acceleration * RiseFactor() : StopDeceleration(p)) * (planted ? 1f : p.airControl)
-                          * CcAccelScale;   // the set 4판's slippery feet (PawnRushSkills/RagdollPawn.Cc.cs)
+                          * Mathf.Min(CcAccelScale, FloorSlipAccelScale);   // the set 4판's slippery feet (PawnRushSkills/RagdollPawn.Cc.cs), a slippery floor (RagdollPawn.FloorSlip.cs)
             // Push off in steps instead of gliding: thrust peaks as each foot takes weight.
             if (p.stanceThrust > 0f && planted && moving)
             {
