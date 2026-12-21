@@ -229,6 +229,7 @@ namespace ChessFight.PawnRush
             var nodes = new Dictionary<int, Node>();
             var open = new Heap();
             bool found = false;
+            int popped = 0;
             if (start >= 0 && goal >= 0)
             {
                 Vector3 goalAt = Centre(goal);
@@ -267,12 +268,14 @@ namespace ChessFight.PawnRush
                             }
                     if (perFrame > 0 && spent >= perFrame) { spent = 0; yield return null; }
                 }
+                popped = pops;
             }
             if (!found)
             {
                 // No room found: straight up, over and down (a pawn carried this way may be caught; it is let go then).
                 route.Unplanned++;
-                route.Notes.Add($"{from:F0} → {to:F0}: 길을 찾지 못해 위로 넘어감");
+                string why = start < 0 ? "출발 칸 없음" : goal < 0 ? "도착 칸 없음" : popped >= MaxPops ? "탐색 한도 " + MaxPops : "막힘(" + popped + "칸)";
+                route.Notes.Add($"{from:F0} → {to:F0}: 길을 찾지 못해 위로 넘어감 ({why})");
                 float top = frame.TransformPoint(gridMin + new Vector3(0f, (ny - 1) * StepCell, 0f)).y;
                 leg.Add(from);
                 leg.Add(new Vector3(from.x, top, from.z));

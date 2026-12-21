@@ -165,6 +165,7 @@ namespace ChessFight.PawnRush.Editor
         static void Tick()
         {
             if (!EditorApplication.isPlaying) return;
+            if (EditorApplication.isPaused) EditorApplication.isPaused = false;   // an error logged in Play pauses the editor (as the other checks)
             try
             {
                 if (EditorApplication.timeSinceStartup - began > Limit) throw new InvalidOperationException("ran over " + Limit + " s");
