@@ -182,8 +182,15 @@ namespace ChessFight.Game
             RenderPipelineManager.endCameraRendering -= ShowOwnBody;
             ShowOwnBody(default, null);
             bodyClose = false;
+            cutaway?.Stop();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+        }
+
+        void OnDestroy()
+        {
+            cutaway?.Dispose();
+            cutaway = null;
         }
 
         void LateUpdate()
@@ -214,10 +221,11 @@ namespace ChessFight.Game
             {
                 bodyClose = false;
                 if (view != null && baseNear > 0f) view.nearClipPlane = baseNear;
+                cutaway?.Stop();
                 Fly(dt);
                 return;
             }
-            if (target == null) return;
+            if (target == null) { cutaway?.Stop(); return; }
             CameraSolids.Sync();   // the models' camera-only shells after the models (12-16)
 
             // R1127: the body's steady point (centre of mass, standing height), not the hips' own bob and sway.
@@ -268,7 +276,9 @@ namespace ChessFight.Game
             if (held > reach) held = reach;
             // R1127 ③ ("플레이어 캐릭터가 어느정도 보인다면 굳이 줌인으로 장애물과 캐릭터 안쪽으로 카메라를 이동시키지 않아도
             // 괜찮아"): past that wall, as far out as the eye stands in the clear and sees enough of the piece - where it
-            // stands already, one point of it (CameraSight). Else in front of the wall, as before.
+            // stands already, one point of it (CameraSight). Else in front of the wall, as before. R1127 ④: or where the
+            // piece is hidden only by things the round window cuts away (CameraSight.Windowed, CameraCutaway) - in a
+            // narrow way the camera stays out and shows the piece through the wall instead of coming in to it.
             Vector3 right = rot * Vector3.right;
             float allowed = CameraSight.Farthest(pivot, back, safe, reach, collisionRadius, body, right, cut ? -1f : held, targetRoot, nearFound);
             float swept = allowed;
@@ -314,7 +324,7 @@ namespace ChessFight.Game
             // R1127 ②③: it stands at the wall at once only where easing would show - the wall is right at the aim point
             // (R1083's niche), or, once it is to come in (`held` under where it stands), the eye where it stands is lost:
             // within EyeClear of something (its near plane in the wall shows the inside of the model), inside something,
-            // or none of the piece in view (CameraSight.Lost). Else it eases in: the piece was in view all the while. So
+            // or none of the piece in view, nor through the round window (CameraSight.Lost). Else it eases in: the piece was in view all the while. So
             // does the step in front of a thin thing the lens would rest in (`swept`: the answer before that step).
             if (allowed < HardWithin || (held < standBack && swept < standBack
                                          && CameraSight.Lost(pivot, pivot + back * standBack, EyeClear, body, right, targetRoot, nearFound)))
@@ -338,11 +348,16 @@ namespace ChessFight.Game
             {
                 if (baseNear < 0f) baseNear = view.nearClipPlane;
                 view.nearClipPlane = NearFor(at, baseNear, view.fieldOfView, view.aspect, targetRoot, nearFound);
+                // R1127 ④: the round window through what hides the piece from here (CameraCutaway).
+                if (cutaway == null) cutaway = new CameraCutaway(view);
+                cutaway.Frame(at, body, right, targetRoot, dt);
             }
         }
 
         float baseNear = -1f;
         readonly Collider[] nearFound = new Collider[8];
+        // R1127 ④: the round window (made with the first frame that has a camera to draw it in).
+        CameraCutaway cutaway;
 
         // R1118: within this of the aim point a wall holds the camera in front of it at once (R1083's niche); further back
         // the camera eases in to it. R1127: 2 m -> 0.8 m (the eye check below covers the rest).
