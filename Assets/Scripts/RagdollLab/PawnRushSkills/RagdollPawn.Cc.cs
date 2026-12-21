@@ -21,7 +21,7 @@ namespace ChessFight.RagdollLab
     ///   묶임 (BoundHop)      legs tied: no walking, the jump key hops it 1.2 m (one every 0.5 s)
     ///   묶임 (BoundRoot)     feet stuck where it is (a pit, a pin): no walking, no jumping; the arms still work
     ///   미끌미끌 (Slippery)  speeding up, stopping and turning take only 20%
-    ///   쪼꼬미 (Tiny)        drawn at half size (PawnRushSkillFx), runs at 70%, jumps 60% as high, pushed twice as far
+    ///   쪼꼬미 (Tiny)        drawn at half size (PawnRushSkillFx), base match: move and jump speeds 50%, pushed twice as far
     ///
     /// Two more from the skills the user wrote (USER_SKILLS 3장, 11-26):
     ///
@@ -304,9 +304,13 @@ namespace ChessFight.RagdollLab
             var s = CcParams;
             float high = Mathf.Max(0.15f, FlatBaseTall * (s != null ? s.flatHigh : 0.25f));
             float wide = Mathf.Max(0.4f, FlatBaseWide * (s != null ? s.flatWide : 1.5f));
+            Vector3 at = new Vector3(bodies[0].position.x, FeetPoint.y + 0.02f, bodies[0].position.z);
+            Quaternion rotation = Quaternion.LookRotation(FlatDir(facing), Vector3.up);
             if (flatTop == null)
             {
                 flatTop = new GameObject("Flat top (납작이)");
+                // A kinematic first MovePosition from world zero can launch a piece standing on this box.
+                flatTop.transform.SetPositionAndRotation(at, rotation);
                 var rb = flatTop.AddComponent<Rigidbody>();
                 rb.isKinematic = true;
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
@@ -316,11 +320,11 @@ namespace ChessFight.RagdollLab
                 IgnoreBody(box, true);
                 foreach (var o in All)
                     if (o != null && o != this) IgnorePiece(o, true);
+                return;
             }
             var body = flatTop.GetComponent<Rigidbody>();
-            Vector3 feet = FeetPoint;
-            body.MovePosition(new Vector3(bodies[0].position.x, feet.y + 0.02f, bodies[0].position.z));
-            body.MoveRotation(Quaternion.LookRotation(FlatDir(facing), Vector3.up));
+            body.MovePosition(at);
+            body.MoveRotation(rotation);
         }
 
         /// <summary>Every step before anything else (RagdollPawn.FixedUpdate): a frozen piece keeps exactly its pose and
@@ -488,7 +492,7 @@ namespace ChessFight.RagdollLab
                 return PawnRushCcTuning.Felt(cc, cc switch   // (PawnRushCcTuning: ×1 by default)
                 {
                     Cc4.Heavy => s != null ? s.ccHeavyMove : 0.6f,
-                    Cc4.Tiny => s != null ? s.ccTinyMove : 0.7f,
+                    Cc4.Tiny => !ChessFight.Network.PawnRushFunTest.On ? PawnRushSkillParams.BaseTinyMove : (s != null ? s.ccTinyMove : 0.7f),
                     Cc4.Flat => s != null ? s.flatMove : 0.7f,
                     _ => 1f,
                 }) * (cc == Cc4.Tired ? PawnRushCcTuning.TiredRunScale : 1f);   // (지침's run: 1 by default)
@@ -506,7 +510,7 @@ namespace ChessFight.RagdollLab
                 {
                     Cc4.Tired => s != null ? s.ccTiredJump : 0.6f,
                     Cc4.Heavy => s != null ? s.ccHeavyJump : 0.5f,
-                    Cc4.Tiny => s != null ? s.ccTinyJump : 0.6f,
+                    Cc4.Tiny => !ChessFight.Network.PawnRushFunTest.On ? PawnRushSkillParams.BaseTinyJump : (s != null ? s.ccTinyJump : 0.6f),
                     Cc4.Flat => s != null ? s.flatJump : 0.3f,
                     _ => 1f,
                 });

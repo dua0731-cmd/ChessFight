@@ -5249,7 +5249,7 @@ public static class NetworkCoreTests
                 Check(PawnRushSkillIds.DiagHit==181&&PawnRushSkillIds.SetFour(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.SetFourJY(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.Grade4(PawnRushSkillIds.DiagHit)==1
                       &&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.DiagHit)&&!PawnRushSkillIds.SetFour(182)&&PawnRushSkillIds.SetFour(PawnRushSkillIds.WallBuild),"the diagonal hit, 181: a set 4판 skill of the user's, a basic");
                 int[] pawn={PawnRushSkillIds.StepsDiag,PawnRushSkillIds.DiagHit,PawnRushSkillIds.RopePassant}, knight={PawnRushSkillIds.JumpStomp,PawnRushSkillIds.BackKick4,PawnRushSkillIds.Neigh},
-                      bishop={PawnRushSkillIds.PinBeam,PawnRushSkillIds.HolyWater4,PawnRushSkillIds.Sermon,PawnRushSkillIds.CrossRope}, rook={PawnRushSkillIds.Strongman,PawnRushSkillIds.WallBuild,PawnRushSkillIds.Timber,PawnRushSkillIds.GatePig},
+                      bishop={PawnRushSkillIds.CrossRope,PawnRushSkillIds.HolyWater4,PawnRushSkillIds.Sermon,PawnRushSkillIds.PinBeam}, rook={PawnRushSkillIds.Strongman,PawnRushSkillIds.WallBuild,PawnRushSkillIds.Timber,PawnRushSkillIds.GatePig},
                       queen={PawnRushSkillIds.Insolent,PawnRushSkillIds.Procession,PawnRushSkillIds.QueenSac4};
                 Check(PawnRushSkillIds.Confirmed.Length==5&&PawnRushSkillIds.Confirmed[0].SequenceEqual(pawn)&&PawnRushSkillIds.Confirmed[1].SequenceEqual(knight)&&PawnRushSkillIds.Confirmed[2].SequenceEqual(bishop)
                       &&PawnRushSkillIds.Confirmed[3].SequenceEqual(rook)&&PawnRushSkillIds.Confirmed[4].SequenceEqual(queen),"the meeting's list, piece by piece");
@@ -5261,11 +5261,15 @@ public static class NetworkCoreTests
                 Check(game.system==PawnRushLoadout.Many&&game.slotCount==2&&game.NormalSlots==2&&!game.supportOn&&!game.ultOn&&game.unlockTiming==PawnRushLoadout.UnlockAtOnce&&game.cooldownStep==0&&!game.gaugeCheat&&!game.Plays(PawnRushLoadout.UltSlot),"two slots, no support, no ultimate, every slot open from the start, no cheat");
                 Check(game.Skill(PieceKind.Pawn,0)==PawnRushSkillIds.StepsDiag&&game.Skill(PieceKind.Pawn,1)==PawnRushSkillIds.DiagHit&&game.Raw(0,2)==PawnRushSkillIds.RopePassant&&game.Skill(PieceKind.Pawn,2)==0
                       &&game.Skill(PieceKind.Knight,0)==PawnRushSkillIds.JumpStomp&&game.Skill(PieceKind.Knight,1)==PawnRushSkillIds.BackKick4&&game.Raw(1,2)==0
-                      &&game.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.PinBeam&&game.Skill(PieceKind.Bishop,1)==PawnRushSkillIds.HolyWater4
+                      &&game.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.CrossRope&&game.Skill(PieceKind.Bishop,1)==PawnRushSkillIds.HolyWater4
                       &&game.Skill(PieceKind.Rook,0)==PawnRushSkillIds.Strongman&&game.Skill(PieceKind.Rook,1)==PawnRushSkillIds.WallBuild
                       &&game.Skill(PieceKind.Queen,0)==PawnRushSkillIds.Insolent&&game.Skill(PieceKind.Queen,1)==PawnRushSkillIds.Procession&&!game.KingSlots,"each piece's first two in F and E, the pawn's rope waiting in R");
                 Check(PawnRushLoadout.SystemOf(PawnRushLoadout.FirstPreset)==PawnRushLoadout.Many&&PawnRushLoadout.Presets==PawnRushLoadout.FirstPreset+1&&PawnRushLoadout.Decode(game.Encode()).Same(game),"the 1st confirmed loadout comes with the game, into a text and back");
                 var asChange=PawnRushLoadout.Preset(0); Check(asChange.Apply(PawnRushLoadout.OpPreset,PawnRushLoadout.FirstPreset)&&asChange.Raw(0,2)==PawnRushSkillIds.RopePassant&&asChange.Raw(4,1)==PawnRushSkillIds.Procession,"and as a change");
+                Check(asChange.system==PawnRushLoadout.One && asChange.Raw(2,0)==PawnRushSkillIds.CrossRope && asChange.Raw(2,1)==PawnRushSkillIds.HolyWater4,"the first preset fills both Bishop slots without changing the single-slot mode");
+                var previous=PawnRushLoadout.GameDefault();
+                previous.Set(PawnRushLoadout.Row(PieceKind.Bishop),0,PawnRushSkillIds.PinBeam);
+                Check(PawnRushLoadout.Decode(previous.Encode()).Same(previous) && previous.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.PinBeam && !previous.Same(game),"Pin remains selectable and old custom rooms still decode");
                 // The unlock timing: the pawn of three - F from the start, E after the opening mini-game, R after the middle one.
                 var three=PawnRushLoadout.GameDefault(); Check(three.Apply(PawnRushLoadout.OpUnlock,PawnRushLoadout.UnlockPawnThree),"the pawn of three picked");
                 Check(three.NormalSlotsOf(PieceKind.Pawn)==3&&three.NormalSlotsOf(PieceKind.Rook)==2&&three.Skill(PieceKind.Pawn,2)==PawnRushSkillIds.RopePassant&&three.SlotOf(PieceKind.Pawn,PawnRushSkillIds.RopePassant)==2

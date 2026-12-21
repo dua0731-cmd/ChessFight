@@ -223,14 +223,25 @@ namespace ChessFight.RagdollLab
                 if ((d.magnitude < 1.3f || JyTouches(t, Physics.OverlapSphereNonAlloc(Chest + skillDir * 0.35f, s.pawnHitRadius + 0.15f, skillOverlap, ~0, QueryTriggerInteraction.Ignore))
                     || (dashLeft <= dt && d.magnitude < 1.9f)) && InSight4(t))   // R1034 (§4-2): not through a thin wall
                 {
-                    // The headbutt: it flies a little and falls (physics, no hindrance).
+                    // The base headbutt applies a single held fall. The experimental spin keeps its own hit.
                     Vector3 contact = Vector3.Lerp(bodies[(int)BodyId.Head].position, t.bodies[(int)BodyId.Head].position, 0.5f);
                     if (!FunDiagHit(t))   // (12-05 fun test: up 1.5 m, 2 m to its side, spinning - RagdollPawn.FunNumbers.cs)
                     {
-                        SkillHit(t, Throw4(skillDir, 1), true, "대각선 공격");
+                        bool standing = t.State != PawnState.Ragdoll;
+                        SkillHit(t, Throw4(skillDir, 1), true, "대각선 공격",
+                            hold: PawnRushFunTest.On ? 0f : PawnRushSkillParams.DiagonalFlop, flop: !PawnRushFunTest.On);
                         // (STAGING_REVIEW 3.1: only the light 2 m - the lunge's bump added more.) R1034: only after a real hit
                         // (B3), and as far as a push for a hindered one (D9: 쪼꼬미 twice).
-                        if (skillHitFloored) t.Launch(t.CcThrow4(Throw4(skillDir, 1) * 0.6f));
+                        if (skillHitFloored)
+                        {
+                            t.Launch(t.CcThrow4(Throw4(skillDir, 1) * 0.6f));
+                            if (!PawnRushFunTest.On && standing && t.State == PawnState.Ragdoll) t.JyTipOver(skillDir);
+                        }
+                        else if (!PawnRushFunTest.On)
+                        {
+                            JyEndSteps(s);
+                            return;   // no knockout flash on a blocked hit
+                        }
                     }
                     Fx(SkillFxKind.JyStep, t, contact, skillDir, 2);
                     FeelHit(t, contact, skillDir, FeelHard);
@@ -241,6 +252,29 @@ namespace ChessFight.RagdollLab
             DriveDash(dt);
             dashLeft -= dt;
             if (dashLeft <= 0f || t == null) JyEndSteps(s);
+        }
+
+        // Launch sets the same speed on all limbs, which can leave a limp piece standing on both feet.
+        // Tip it about its centre of mass, without adding to the throw's straight-line momentum.
+        void JyTipOver(Vector3 direction)
+        {
+            Vector3 centre = Vector3.zero;
+            float mass = 0f;
+            foreach (var part in bodies)
+            {
+                if (part == null || part.isKinematic) continue;
+                centre += part.worldCenterOfMass * part.mass;
+                mass += part.mass;
+            }
+            if (mass <= 0f) return;
+            centre /= mass;
+            Vector3 spin = Vector3.Cross(Vector3.up, FlatDir(direction)) * 5.4f;
+            foreach (var part in bodies)
+            {
+                if (part == null || part.isKinematic) continue;
+                part.angularVelocity += spin;
+                part.linearVelocity += Vector3.Cross(spin, part.worldCenterOfMass - centre);
+            }
         }
 
         /// <summary>The first <paramref name="n"/> colliders of the last overlap include one of <paramref name="t"/>'s.</summary>
@@ -284,7 +318,7 @@ namespace ChessFight.RagdollLab
                     jyRopeCharge = 0f;
                     jyRopeSwinging = false;
                     jyRopeClick = jyRopeHeld = false;
-                    SkillDetail = "밧줄 (좌클릭 꾹 = 돌리기, 떼기 = 던지기, F = 넣기)";
+                    SkillDetail = "밧줄 (좌클릭 꾹 = 돌리기, 떼기 = 던지기, 다시 누르면 넣기)";
                     Fx(SkillFxKind.JyRope, null, Chest, FlatDir(facing), 0);
                     break;
                 case PlanPhase.Windup:
@@ -553,7 +587,7 @@ namespace ChessFight.RagdollLab
                     planTime = 0f;
                     planNote = JyUpNote;
                     planPoint = jyJumpFrom;
-                    SkillDetail = "점프 (공중에서 F = 밟기)";
+                    SkillDetail = "점프 (공중에서 다시 누르면 밟기)";
                     Fx(SkillFxKind.JyStomp, null, jyJumpFrom, FlatDir(facing), 1, up / Gravity4);
                     break;
                 }
@@ -637,6 +671,17 @@ namespace ChessFight.RagdollLab
                 if (i >= 60 || Flat(aim - jyJumpFrom).magnitude < 0.3f) return false;
                 if (!SolidRay(new Vector3(aim.x, top, aim.z), Vector3.down, top - bottom, out hit)) return false;
             }
+            // A camera ray aimed at a tall vertical face puts the mark flush against the wall.
+            // Leave enough room for the landing body and validate the new floor too.
+            if (!PawnRushFunTest.On && back.sqrMagnitude > 0.5f &&
+                SolidRay(hit.point + back * 0.65f + Vector3.up * 0.45f, -back, 1.1f, out var face) &&
+                Mathf.Abs(face.normal.y) < 0.3f)
+            {
+                Vector3 safe = face.point + back * 0.52f;
+                if (Vector3.Dot(Flat(safe - jyJumpFrom), -back) < 0.3f ||
+                    !SolidRay(new Vector3(safe.x, top, safe.z), Vector3.down, top - bottom, out hit) ||
+                    OnWall4(hit.point)) return false;
+            }
             if (hit.normal.y < s.jyFloorNormal || hit.point.y > jyJumpFrom.y + s.jyMarkAbove) return false;
             if (JyDeadly(hit.point)) return false;
             spot = hit.point;
@@ -671,6 +716,37 @@ namespace ChessFight.RagdollLab
         {
             jyDiveT += dt;
             float u = Mathf.Clamp01(jyDiveT / Mathf.Max(0.05f, s.jyDiveTime));
+            if (!PawnRushFunTest.On)
+            {
+                // Aim at the floor as before. If occupied, approach above the nearest head, not through the torso.
+                // Fly is consumed later in this same fixed step. Do not ask for one last high-speed step and then
+                // immediately cancel it (that leaves the preceding step's velocity on every limb).
+                var victim = JyStompTarget(s, jySpot);
+                Vector3 goal = jySpot + Vector3.up * standHeight;
+                if (victim != null)
+                {
+                    var head = victim.bodies[(int)BodyId.Head];
+                    var cap = head.GetComponent<Collider>();
+                    float top = cap != null ? cap.bounds.max.y : head.position.y + 0.12f;
+                    goal = new Vector3(head.position.x, top + standHeight + 0.035f, head.position.z);
+                }
+                skillGrace = Mathf.Max(skillGrace, 0.1f);
+                if (u >= 1f)
+                {
+                    // A solid wall can stop an early dive. Never hit a piece on its far side.
+                    if (victim != null && (!InSight4(victim) ||
+                        Flat(bodies[0].position - goal).sqrMagnitude > s.jyStompRadius * s.jyStompRadius))
+                        victim = null;
+                    JyStomp(s, jySpot, victim);
+                    return;
+                }
+                float along = Mathf.SmoothStep(0f, 1f, u);
+                Vector3 next = Vector3.Lerp(jyDiveFrom, goal, along);
+                next.y = Mathf.Lerp(jyDiveFrom.y, goal.y, u * u);
+                Fly(next, Vector3.zero, gain: 1f / Mathf.Max(0.001f, dt));
+                Face(goal - jyDiveFrom);
+                return;
+            }
             Vector3 onFloor = jySpot + Vector3.up * standHeight;
             Fly(Vector3.Lerp(jyDiveFrom, onFloor, u * u), (onFloor - jyDiveFrom) / Mathf.Max(0.05f, s.jyDiveTime), 0f, default, 30f);
             Face(onFloor - jyDiveFrom);
@@ -679,9 +755,8 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The hooves come down on the mark: the nearest enemy within jyStompRadius of it pressed flat (납작이) and the
         /// other enemies near that one tied (the fork); nobody there, a thud and dust.</summary>
-        void JyStomp(PawnRushSkillParams s, Vector3 at)
+        RagdollPawn JyStompTarget(PawnRushSkillParams s, Vector3 at)
         {
-            Vector3 dir = FlatDir(at - jyDiveFrom);
             RagdollPawn e = null;
             float best = s.jyStompRadius;
             foreach (var o in All)
@@ -689,10 +764,26 @@ namespace ChessFight.RagdollLab
                 if (!UltFoe(o) || o.SkillUntargetable || o.Floating) continue;
                 float dist = Flat(o.bodies[0].position - at).magnitude;
                 if (dist > best || Mathf.Abs(o.FeetPoint.y - at.y) > 1.5f) continue;
+                if (!PawnRushFunTest.On && !InSight4(o)) continue;
                 best = dist;
                 e = o;
             }
-            EndFlight();
+            return e;
+        }
+
+        void JyStomp(PawnRushSkillParams s, Vector3 at, RagdollPawn victim = null)
+        {
+            Vector3 dir = FlatDir(at - jyDiveFrom);
+            var e = PawnRushFunTest.On ? JyStompTarget(s, at) : victim;
+            if (PawnRushFunTest.On) EndFlight();
+            else
+            {
+                EndFlight(Vector3.zero);
+                launched = false;
+                carryVel = anchorVel = Vector3.zero;
+                skillAirSteer = 0f;
+                KeepSkillLandingSafe();
+            }
             JyHideSpot();
             planNote = (byte)((planNote & ~JyDiveNote) | JyStompedNote);
             planTime = 0f;
@@ -707,7 +798,12 @@ namespace ChessFight.RagdollLab
             Vector3 head = headBody.position;
             Vector3 hitAt = new Vector3(head.x, headCollider != null ? headCollider.bounds.max.y : head.y + 0.12f, head.z);
             // Pressed flat: 납작이.
-            e.GiveCc(Cc4.Flat, s.flatSeconds, this);
+            if (!e.GiveCc(Cc4.Flat, s.flatSeconds, this) && !PawnRushFunTest.On)
+            {
+                SkillDetail = "밟기: 효과 없음";
+                return;
+            }
+            if (!PawnRushFunTest.On) e.HoldFlatTop();   // support under the hooves in this physics step
             Fx(SkillFxKind.JyStomp, e, hitAt, dir, 4);
             FeelHit(e, hitAt, dir, FeelHard);
             // The fork: the other enemies near it, their ankles shackled.
@@ -722,7 +818,12 @@ namespace ChessFight.RagdollLab
                 Fx(SkillFxKind.JyStomp, o, o.FeetPoint, FlatDir(o.bodies[0].position - ground), 6, s.jyForkBind);
             }
             if (KnightForkHomeNow()) { SkillDetail = $"밟음! {e.DisplayName} 납작"; return; }   // 12-05 fun test: home in place of the bounce
-            // Off its back a metre up, to come down beside it.
+            if (!PawnRushFunTest.On)
+            {
+                SkillDetail = $"밟음! {e.DisplayName} 납작";
+                return;   // settle on the flat top without another launch
+            }
+            // Only the experimental kit without the return keeps its old bounce.
             Vector3 side = Vector3.Cross(Vector3.up, dir);
             Launch(side * 1.6f + dir * 0.6f + Vector3.up * Mathf.Sqrt(2f * Gravity4 * Mathf.Max(0.1f, s.jyStompBounce)));
             SkillDetail = $"밟음! {e.DisplayName} 납작";
@@ -754,7 +855,8 @@ namespace ChessFight.RagdollLab
                     input.shoveHeld = false;
                     break;
                 case PawnRushSkillIds.JumpStomp:
-                    if (planPhase == PlanPhase.Windup || (planPhase == PlanPhase.Active && (planNote & JyStompedNote) == 0))
+                    if (planPhase == PlanPhase.Windup || (planPhase == PlanPhase.Active &&
+                        ((planNote & JyStompedNote) == 0 || (!PawnRushFunTest.On && !Grounded && planTime < 0.25f))))
                     {
                         // Straight up and down: no steering, no dive, no grab on the way.
                         input.move = Vector3.zero;

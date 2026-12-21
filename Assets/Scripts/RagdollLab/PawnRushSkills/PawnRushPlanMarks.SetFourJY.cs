@@ -113,7 +113,7 @@ namespace ChessFight.RagdollLab
                 int turnsLeft = Mathf.Max(0, s.jyBuildTurns - me.PlanNote);
                 float w = 320f, h = 70f, x = (Screen.width - w) * 0.5f, y = Screen.height - h - 24f;
                 Panel(white, new Rect(x, y, w, h));
-                GUI.Label(new Rect(x, y + 2f, w, 24f), $"성벽 짓기 · W A S D = 꺾기 · F = 끝", jySmall);
+                GUI.Label(new Rect(x, y + 2f, w, 24f), $"성벽 짓기 · 이동 키로 꺾기 · {PawnRushCourseSkills.CourseKey(me.ActiveSlot)}로 끝내기", jySmall);
                 GUI.color = new Color(0.35f, 0.38f, 0.45f, 1f);
                 GUI.DrawTexture(new Rect(x + 20f, y + 32f, w - 40f, 8f), white);
                 GUI.color = new Color(0.95f, 0.8f, 0.45f, 1f);

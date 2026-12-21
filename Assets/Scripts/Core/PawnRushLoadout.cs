@@ -127,7 +127,7 @@ namespace ChessFight.Network
         {
             new[] { StepsDiag, DiagHit, RopePassant },            // the pawn
             new[] { JumpStomp, BackKick4, Neigh },                 // the knight
-            new[] { PinBeam, HolyWater4, Sermon, CrossRope },      // the bishop
+            new[] { CrossRope, HolyWater4, Sermon, PinBeam },      // the bishop
             new[] { Strongman, WallBuild, Timber, GatePig },       // the rook
             new[] { Insolent, Procession, QueenSac4 },             // the queen
         };
