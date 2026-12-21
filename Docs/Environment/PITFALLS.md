@@ -798,7 +798,7 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 
 - **증상:** "왕실 시계탑에서는 바닥에 데드 존이 없어" — 종틀에서 계단으로, 꼭대기에서 다리로 14 m 떨어져도 그냥 착지(방장 로그: 한 명은 50초를 잃음). 싱글에서도 같았다.
 - **까닭:** R69(10-07) 코스 01 v0.2가 캐릭터에 붙이던 `AddComponent<FallDistanceRespawn>()`가 R86(10-08) 코스 01 v0.4 재구성 때 빠졌고, 캐릭터 프리팹(`RagdollPawn.prefab`)에도 없었다. 듣는 쪽(`SteamPawnRushLink` · `PlaytestSpawner` · 낙하 알림 · 기록 · 탓)은 그대로라 오류가 없었다. 그 뒤 만든 구간들(대연회장 · 국왕 집무실 · 룩 성벽길 · 나이트 마구간 · 깃발 연무뜰 · 초상화 회랑 · 왕궁 주방 · 왕실 시계탑)의 주석이 "8 m 넘는 낙하는 캐릭터의 FallDistanceRespawn"이라 적었다. 금고실 재작업(11-25) 조사 문서와 대연회장 R1025는 이미 알아채고 낙하 상자로 갔다.
-- **이렇게 한다:** 이제 모든 폰이 규칙을 들고(`SteamPawnRushLink.Spawn` · `PlaytestSpawner`), 서 있던 바닥이 구간이 등록한 상자(`FallDistanceRespawn.Cover(구간, 상자)`) 안일 때만 잰다 — 지금은 왕실 시계탑만(`RoyalClockTowerSection.FallRuleArea`). 새 구간이 8 m 규칙을 믿으면 그 구간 루트의 `OnEnable` · `OnDisable`에서 `Cover` · `Uncover`를 부르고, 아니면 낙하 상자(`KillVolume`, 위에서 떨어진 것만 `CatchOnlyFallsFromAbove`)를 둔다. "캐릭터 컴포넌트가 한다"는 주석은 그 컴포넌트가 실제로 붙는 곳(프리팹 · `AddComponent`)을 찾아 확인한다.
+- **이렇게 한다:** 이제 모든 폰이 규칙을 들고(`SteamPawnRushLink.Spawn` · `PlaytestSpawner`), 서 있던 바닥이 구간이 등록한 상자(`FallDistanceRespawn.Cover(구간, 상자)`) 안일 때만 잰다 — 지금은 왕실 시계탑(`RoyalClockTowerSection.FallRuleArea`)과 왕실 예배당(`RoyalChapelSection.FallRuleArea`, R1131 12-22 — 홀 전체). 새 구간이 8 m 규칙을 믿으면 그 구간 루트의 `OnEnable` · `OnDisable`에서 `Cover` · `Uncover`를 부르고, 아니면 낙하 상자(`KillVolume`, 위에서 떨어진 것만 `CatchOnlyFallsFromAbove`)를 둔다. "캐릭터 컴포넌트가 한다"는 주석은 그 컴포넌트가 실제로 붙는 곳(프리팹 · `AddComponent`)을 찾아 확인한다.
 
 ## 163. 겹친 면 떼기 표(`zfix.txt`)만 커밋되고 굽는 도구는 GitHub Desktop stash로 갔다 — 모델이 바뀌자 표가 어긋났는데 다시 구울 스위치가 없었다 (R1072 · R1080, 12-18)
 
