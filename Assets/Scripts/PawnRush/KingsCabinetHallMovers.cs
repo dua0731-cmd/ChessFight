@@ -172,7 +172,7 @@ namespace ChessFight.PawnRush
 
         protected override void Local(double time, out Vector3 offset, out Quaternion turn)
         {
-            offset = Vector3.zero;
+            offset = new Vector3(0f, 0f, H.FlapIn * (1f - H.FlapDrawn(flap, time)));   // into its slot (+z: into the board)
             turn = Quaternion.Euler(-90f * (1f - H.FlapShown(flap, time)), 0f, 0f);
         }
     }
@@ -279,21 +279,38 @@ namespace ChessFight.PawnRush
         }
     }
 
-    // ⑧ The pneumatic tubes' works: whoever walks into a mouth is blown along its glass tube into the sorting box in the
-    //    air; the box blows them on by the mouth they came in at - the round's one right mouth to the King's room, the
-    //    other two to the reject balcony on the tower's waist. Which mouth is right comes from the round's seed (the same
-    //    on every PC, for the whole round); only the PC that simulates the characters throws them.
+    // ⑧ The pneumatic tubes' works: whoever walks into a mouth is carried inside its glass tube into the sorting box in the
+    //    air, waits there SortPause, and is carried on by the mouth they came in at - the round's one right mouth along the
+    //    tube into the King's room, the other two along the tube down to the reject balcony on the tower's waist - and let
+    //    go at the outlet. The rider's hips follow the tube's middle (ICarriable: the pawn's outer flight), so the pawn is
+    //    seen inside the glass all the way (12-21, the user: "캐릭터가 진짜 기송관을 타고 이동하는 것처럼"). Which mouth is
+    //    right comes from the round's seed (the same on every PC, for the whole round); only the PC that simulates the
+    //    characters carries them. A character that cannot be carried (not ICarriable) is steered along by launches.
     public sealed class TubeWorks : MonoBehaviour, ISectionPart
     {
         [SerializeField] Vector3[] mouths = new Vector3[0];   // each mouth's middle on the floor (the cabinet's frame)
         [SerializeField] float[] mouthYaw = new float[0];
 
+        sealed class Ride
+        {
+            public ILaunchable who;
+            public ICarriable carry;
+            public int mouth, leg;              // leg 0 in to the box, 1 waiting in it, 2 out of it
+            public Vector3[] way;               // the cabinet's frame
+            public float[] along;
+            public float s, wait, off;
+            public bool king;
+        }
+
         int right = 1;
-        readonly Dictionary<ILaunchable, int> pending = new Dictionary<ILaunchable, int>();
-        readonly Dictionary<ILaunchable, float> sentAt = new Dictionary<ILaunchable, float>();
+        Vector3[][] tubeIn;
+        Vector3[] toKing, toReject;
+        readonly List<Ride> rides = new List<Ride>();
+        readonly Dictionary<ILaunchable, float> doneAt = new Dictionary<ILaunchable, float>();
         readonly List<ILaunchable> stale = new List<ILaunchable>();
 
         public int Right => right;
+        public int Riding => rides.Count;
         public int ToKing { get; private set; }
         public int ToReject { get; private set; }
 
@@ -303,55 +320,154 @@ namespace ChessFight.PawnRush
             mouthYaw = yaws;
         }
 
+        void Awake()
+        {
+            tubeIn = new Vector3[H.MouthCw.Length][];
+            for (int m = 0; m < tubeIn.Length; m++) tubeIn[m] = H.TubeIn(m);
+            toKing = H.TubeToKing();
+            toReject = H.TubeToReject();
+        }
+
         public void OnSection(PawnRushSection section)
         {
             if (mouths.Length == 0) return;
             var rng = new SeededRandom(SeededSchedule.Hash(section.Seed, H.TubeSalt));
             right = (int)(rng.NextUInt() % (uint)mouths.Length);
-            pending.Clear();
-            sentAt.Clear();
+            doneAt.Clear();
         }
+
+        static float[] Along(Vector3[] way)
+        {
+            var along = new float[way.Length];
+            for (int i = 1; i < way.Length; i++) along[i] = along[i - 1] + (way[i] - way[i - 1]).magnitude;
+            return along;
+        }
+
+        // The point s metres along the way and its direction there.
+        static Vector3 At(Ride r, float s, out Vector3 dir)
+        {
+            var way = r.way;
+            int i = 1;
+            while (i < way.Length - 1 && r.along[i] < s) i++;
+            Vector3 a = way[i - 1], b = way[i];
+            float len = Mathf.Max(1e-4f, r.along[i] - r.along[i - 1]);
+            dir = (b - a) / len;
+            return Vector3.Lerp(a, b, Mathf.Clamp01((s - r.along[i - 1]) / len));
+        }
+
+        static Vector3[] From(Vector3 start, Vector3[] way)
+        {
+            var all = new Vector3[way.Length + 1];
+            all[0] = start;
+            way.CopyTo(all, 1);
+            return all;
+        }
+
+        bool IsRiding(ILaunchable who)
+        {
+            foreach (var r in rides)
+                if (r.who == who) return true;
+            return false;
+        }
+
+        Vector3 Hips(Ride r) => r.carry != null ? r.carry.HipsPosition : r.who.LaunchFrom + Vector3.up * H.HipsUp;
 
         void FixedUpdate()
         {
-            if (!ObstacleClock.Authority || mouths.Length == 0) return;
-            float now = Time.time, gravity = -Physics.gravity.y;
+            if (!ObstacleClock.Authority || mouths.Length == 0 || tubeIn == null) return;
+            float now = Time.time, dt = Time.fixedDeltaTime;
             var frame = transform;
-            Vector3 box = frame.TransformPoint(H.Manifold);
-            // Into a mouth: to the sorting box.
-            for (int m = 0; m < mouths.Length; m++)
+            // Into a mouth: in to the box.
+            for (int m = 0; m < mouths.Length && m < tubeIn.Length; m++)
             {
                 var turn = frame.rotation * Quaternion.Euler(0f, m < mouthYaw.Length ? mouthYaw[m] : 0f, 0f);
                 Vector3 centre = frame.TransformPoint(mouths[m] + Vector3.up * (H.MouthH * .5f));
                 Vector3 half = new Vector3(H.MouthW * .5f, H.MouthH * .5f, H.MouthD * .5f);
                 foreach (var who in CabinetReach.Launchables(centre, half, turn))
                 {
-                    if (sentAt.TryGetValue(who, out float at) && now - at < H.MouthRest) continue;
-                    sentAt[who] = now;
-                    pending[who] = m;
-                    who.Launch(LaunchPad.ArcVelocity(who.LaunchFrom, box, H.ToManifoldClear, gravity));
+                    if (IsRiding(who) || doneAt.TryGetValue(who, out float at) && now - at < H.MouthRest) continue;
+                    var ride = new Ride { who = who, carry = who as ICarriable, mouth = m };
+                    if (ride.carry == null) ride.carry = (who as Component)?.GetComponentInParent<ICarriable>();
+                    ride.way = From(frame.InverseTransformPoint(Hips(ride)), tubeIn[m]);
+                    ride.along = Along(ride.way);
+                    rides.Add(ride);
                 }
             }
-            // At the sorting box: on, by the mouth they came in at.
-            foreach (var who in CabinetReach.Launchables(box, Vector3.one * H.ManifoldHalf, frame.rotation))
+            // Along the tubes.
+            for (int i = rides.Count - 1; i >= 0; i--)
             {
-                if (!pending.TryGetValue(who, out int m)) continue;
-                pending.Remove(who);
-                bool king = m == right;
-                Vector3 to = frame.TransformPoint(king ? H.KingLand : H.RejectLand);
-                who.Launch(LaunchPad.ArcVelocity(who.LaunchFrom, to, king ? H.ToKingClear : H.ToRejectClear, gravity));
-                if (king) ToKing++;
-                else ToReject++;
+                var r = rides[i];
+                if (r.who == null || r.who is Object o && o == null)
+                {
+                    rides.RemoveAt(i);
+                    continue;
+                }
+                Vector3 target, velocity = Vector3.zero;
+                if (r.leg == 1)
+                {
+                    r.wait -= dt;
+                    target = H.SorterHips;
+                    if (r.wait <= 0f)
+                    {
+                        r.leg = 2;
+                        r.king = r.mouth == right;
+                        r.way = r.king ? toKing : toReject;
+                        r.along = Along(r.way);
+                        r.s = 0f;
+                    }
+                }
+                else
+                {
+                    r.s += H.TubeSpeed * dt;
+                    float end = r.along[r.along.Length - 1];
+                    if (r.s >= end)
+                    {
+                        if (r.leg == 0)
+                        {
+                            r.leg = 1;
+                            r.wait = H.SortPause;
+                            target = H.SorterHips;
+                        }
+                        else
+                        {
+                            Release(r, frame.TransformDirection(r.king ? H.KingOut : H.RejectOut), now);
+                            if (r.king) ToKing++;
+                            else ToReject++;
+                            rides.RemoveAt(i);
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        target = At(r, r.s, out Vector3 dir);
+                        velocity = dir * H.TubeSpeed;
+                    }
+                }
+                Vector3 want = frame.TransformPoint(target), wantVel = frame.TransformDirection(velocity);
+                Vector3 hips = Hips(r);
+                // Caught on something far off the tube's middle for a while: let go (it falls where it is).
+                r.off = (want - hips).sqrMagnitude > 2.5f * 2.5f ? r.off + dt : 0f;
+                if (r.off > .6f)
+                {
+                    Release(r, wantVel * .3f, now);
+                    rides.RemoveAt(i);
+                    continue;
+                }
+                if (r.carry != null) r.carry.CarryTo(want, wantVel, H.TubeGain);
+                else r.who.Launch(Vector3.ClampMagnitude(wantVel + (want - hips) * 8f, 20f) - Physics.gravity * dt);
             }
-            // Forget whoever never reached the box (knocked off the way) and the old entries.
+            // Forget the old let-go times.
             stale.Clear();
-            foreach (var kv in sentAt)
+            foreach (var kv in doneAt)
                 if (now - kv.Value > H.MouthRest + 2f) stale.Add(kv.Key);
-            foreach (var who in stale)
-            {
-                sentAt.Remove(who);
-                pending.Remove(who);
-            }
+            foreach (var who in stale) doneAt.Remove(who);
+        }
+
+        void Release(Ride r, Vector3 velocity, float now)
+        {
+            if (r.carry != null) r.carry.EndCarry(velocity);
+            else r.who.Launch(velocity);
+            doneAt[r.who] = now;
         }
     }
 }

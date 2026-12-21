@@ -1,8 +1,11 @@
 """King's cabinet as the round registry hall and the document tower (option A of the 12-20 redesign; grey box R1126, 12-21).
 
-Draws the plan and an unrolled section of the grey box as built, and runs hand checks of the throws, steps and timings.
+Draws the plan and an unrolled section of the grey box as built, and runs hand checks of the throws, steps, tubes and timings
+(after the user's run of 12-21: wider shelf aisles, lower rollers, flaps hidden when folded, carriers over the landing, open
+paternoster cabins, tubes ridden inside the glass).
 The numbers are hand-copied from Assets/Scripts/PawnRush/KingsCabinetHall.cs - that file counts; copy again when it
-changes. Not Unity: the throws use LaunchPad.ArcVelocity's formula with gravity 9.81.
+changes. Not Unity: the throws use LaunchPad.ArcVelocity's formula with gravity 9.81; the tubes copy TubeIn / TubeToKing /
+TubeToReject and Rounded.
 
     python3 kings_cabinet_hall_plan.py [out_dir]
 
@@ -22,12 +25,12 @@ from matplotlib.patches import Circle, Polygon, Rectangle, Wedge  # noqa: E402
 CX, CZ, R, TOP = 0.0, 30.0, 26.0, 30.0
 KING_Y, KING_X, KING_Z0 = 22.0, 7.0, 48.6
 EXIT = (0.0, 22.0, 56.6)
-BANK_X0, BANK_X1, BANK_D, SHELF_H, SHELF_GAP, SHELVES = -9.0, 9.0, 5.0, 3.0, 2.4, 11
-BANK_Z0 = (8.0, 15.0)
+BANK_X0, BANK_X1, BANK_D, SHELF_H, SHELF_GAP, SHELVES = -9.0, 9.0, 5.0, 2.4, 4.0, 7
+BANK_Z0 = (7.0, 15.5)
 SHELF_CYCLE, SHELF_HOLD, SHELF_CUE, SHELF_MOVE = 6.0, 3.6, 1.0, 1.4
 FENCE_Z = 23.0
 BELT_Z0, BELT_Z1, BELT_TOP, BELT_HALF, BELT_SPEED = 23.0, 37.0, 2.2, 1.6, 1.3
-ROLLER_ALONG, ROLLER_D, ROLLER_GAP = (3.6, 6.8), 1.0, 1.1
+ROLLER_ALONG, ROLLER_D, ROLLER_GAP = (3.6, 6.8), 0.9, 0.62
 PRESS_ALONG, PRESS_CYCLE, PRESS_DOWN = 10.2, 3.0, 0.15 + 0.3 + 0.8
 LAND_HALF, SOUTH_LAND_Z1 = 5.2, 38.6
 RODS, ROD_Z0, ROD_EVERY, BEAD_W, BEAD_D, BEAD_X0, BEAD_PITCH = 8, 39.45, 1.5, 1.6, 0.9, -4.4, 3.0
@@ -35,22 +38,25 @@ BEAD_STOPS, BEAD_STEP, BEAD_HOLD, ROD_LAG = (0, .9, 1.8, 2.7, 1.8, .9), 1.4, 1.0
 NORTH_LAND_Z0, NORTH_LAND_HALF = 50.8, 5.6
 BOARD_Z, BOARD_X0, BOARD_X1, BOARD_TOP, CREST_X1 = 52.4, -5.6, 8.2, 6.6, 2.9
 FLAPS, FLAP_W, FLAP_OUT, FLAP_RISE, FLAP_X0, FLAP_PITCH = 8, 1.1, 1.0, 0.55, -4.8, 1.2
-FLAP_EVERY, FLAP_STAY, FLAP_SLIDE, FLAP_CYCLE = 0.7, 2.6, 0.25, 9.0
+FLAP_EVERY, FLAP_STAY, FLAP_SLIDE, FLAP_CYCLE, FLAP_T, FLAP_IN = 0.7, 2.6, 0.25, 9.0, 0.15, 0.55
 STAGE_CW, STAGE_IN, STAGE_MID, GALLERY_Y = (14.0, 32.0, 50.0, 68.0), 22.6, 24.3, 11.0
 LADDER_FROM, LADDER_TO, LADDER_DWELL, LADDER_TRAVEL = 3.0, 15.0, 1.2, 2.4
 GALLERY_IN, GALLERY_CW0, GALLERY_CW1 = 21.0, 68.0, 100.0
-WIRE_Z, CARRIER_FROM, CARRIER_TO, HANDLE_OVER = (29.0, 31.0), 21.2, 9.8, 1.4
+WIRE_Z, CARRIER_FROM, CARRIER_TO, HANDLE_OVER = (29.0, 31.0), 21.2, 8.0, 1.4
 CARRIER_CYCLE, CARRIER_LAND_X, CARRIER_CLEAR = 8.0, 5.8, 0.6
 WAIST_Y, TOP_Y, TOWER_IN, WAIST_OUT, TOP_OUT, COLUMN_R, COLUMN_D = 11.0, 17.6, 4.4, 7.4, 7.8, 7.0, 0.7
 TOP_POLAR = (-20.0, 132.0)
 BALCONY = (-11.6, -7.2, 27.6, 32.4)
-LANDING = (7.0, 9.0, 28.4, 31.6)
-PATER_X0, PATER_X1, PATER_UP_Z, PATER_DOWN_Z, PATER_LOW, PATER_STEP, PATER_LEVELS = 2.4, 4.0, 29.2, 30.8, 6.6, 2.2, 7
+LANDING = (7.0, 10.6, 27.9, 32.1)
+PATER_X0, PATER_X1, PATER_UP_Z, PATER_DOWN_Z, PATER_LOW, PATER_STEP, PATER_LEVELS = 1.4, 3.8, 28.95, 31.05, 7.7, 3.3, 5
+CABIN_Z, CABIN_H = 1.9, 0.9
 PATER_DWELL, PATER_MOVE = 1.6, 1.4
-MOUTH_CW, MOUTH_R, MOUTH_W, MOUTH_D = (350.0, 4.0, 18.0), 7.2, 1.84, 1.4
-MANIFOLD, KING_LAND = (-15.0, 22.5, 38.0), (-2.5, 22.0, 51.0)
-REJECT_LAND = ((BALCONY[0] + BALCONY[1]) / 2, WAIST_Y, (BALCONY[2] + BALCONY[3]) / 2)
-TO_MANIFOLD, TO_KING, TO_REJECT = 1.5, 3.0, 0.3
+MOUTH_CW, MOUTH_R, MOUTH_W, MOUTH_D = (345.0, 2.0, 19.0), 7.2, 1.84, 1.4
+TUBE_D, TUBE_LIFT, HIPS_UP, TUBE_OUT, TUBE_SPEED, TUBE_TURN, SORT_PAUSE = 1.5, 0.25, 0.26, 8.9, 7.0, 1.2, 0.6
+SORTER_MIN, SORTER_MAX, SORTER_HIPS = (-3.8, 20.6, 42.6), (4.4, 23.6, 45.6), (0.3, 21.1, 44.1)
+KING_OUTLET, KING_LAND = (-2.3, KING_Y + .6, 50.2), (-2.3, KING_Y, 51.4)
+REJECT_OUTLET = (-9.4, WAIST_Y + 1.0, 31.2)
+KING_RAIL_X0, RAIL = -0.5, 1.0
 G = 9.81
 
 
@@ -77,6 +83,59 @@ def arc_points(frm, to, clear, n=60):
     return [(frm[0] + v[0] * s, frm[1] + v[1] * s - .5 * G * s * s, frm[2] + v[2] * s) for s in (t * i / n for i in range(n + 1))]
 
 
+def rounded(corners, radius, step=.3):
+    """KingsCabinetHall.Rounded: each inner corner rounded by a quadratic curve `radius` either side of it."""
+    pts = [corners[0]]
+
+    def line_to(to):
+        frm = pts[-1]
+        d = math.dist(frm, to)
+        if d < 1e-3:
+            return
+        n = max(1, math.ceil(d / step))
+        pts.extend(tuple(f + (t - f) * k / n for f, t in zip(frm, to)) for k in range(1, n + 1))
+
+    for i in range(1, len(corners)):
+        p = corners[i]
+        if i == len(corners) - 1:
+            line_to(p)
+            break
+        before, after = corners[i - 1], corners[i + 1]
+        r = min(radius, math.dist(p, before) * .5, math.dist(after, p) * .5)
+        a = tuple(q + (b - q) / math.dist(before, p) * r for q, b in zip(p, before))
+        c = tuple(q + (b - q) / math.dist(after, p) * r for q, b in zip(p, after))
+        line_to(a)
+        n = max(2, math.ceil(2 * r / step))
+        for k in range(1, n + 1):
+            u = k / n
+            pts.append(tuple((1 - u) ** 2 * aa + 2 * u * (1 - u) * pp + u * u * cc for aa, pp, cc in zip(a, p, c)))
+    return pts
+
+
+def at3(r, cw, y):
+    x, z = at(r, cw)
+    return (x, y, z)
+
+
+def tube_in(m):
+    a, b = at3(MOUTH_R, MOUTH_CW[m], TOP_Y + HIPS_UP), at3(TUBE_OUT, MOUTH_CW[m], TOP_Y + HIPS_UP + .2)
+    return rounded([a, b, (b[0], SORTER_HIPS[1], SORTER_MIN[2] - .4), (b[0], SORTER_HIPS[1], SORTER_HIPS[2] - .7), SORTER_HIPS], TUBE_TURN)
+
+
+def tube_to_king():
+    ko = KING_OUTLET
+    return rounded([SORTER_HIPS, (ko[0], SORTER_HIPS[1], SORTER_HIPS[2] + .8), (ko[0], SORTER_HIPS[1], SORTER_MAX[2]), (ko[0], ko[1], 47.2), ko], TUBE_TURN)
+
+
+def tube_to_reject():
+    ro = REJECT_OUTLET
+    return rounded([SORTER_HIPS, (ro[0], SORTER_HIPS[1], SORTER_HIPS[2]), (ro[0], ro[1] + 1.6, 33.8), ro], TUBE_TURN)
+
+
+def way_length(pts):
+    return sum(math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1))
+
+
 # ------------------------------------------------------------------ the way (the progress path's points)
 def route():
     pts = [(0, 0, 0), (0, 0, 6.5), (0, 0, 14), (0, 0, 21.5), (0, 0, FENCE_Z), (0, BELT_TOP, BELT_Z1),
@@ -95,7 +154,8 @@ def route():
         x, z = at(6, cw)
         pts.append((x, TOP_Y, z))
     x, z = at(MOUTH_R, MOUTH_CW[1])
-    pts += [(x, TOP_Y, z), MANIFOLD, KING_LAND, (0, KING_Y, 53.5), EXIT]
+    down = lambda p: (p[0], p[1] - HIPS_UP, p[2])  # noqa: E731
+    pts += [(x, TOP_Y, z), down(SORTER_HIPS), down(KING_OUTLET), KING_LAND, (0, KING_Y, 53.5), EXIT]
     return pts
 
 
@@ -105,21 +165,27 @@ def checks():
     length = sum(math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1))
     out.append(f"route (progress path, straight legs, flights included): {length:.0f} m")
     # ① shelves: crossing a bank's aisle
-    out.append(f"shelves: aisle {BANK_D:.0f} m long - running {BANK_D / 2.5:.1f} s, sprinting {BANK_D / 3.6:.1f} s; "
-               f"open {SHELF_HOLD + SHELF_CUE:.1f} s of each {SHELF_CYCLE:.0f} s (the last {SHELF_CUE:.0f} s with the wheels turning)")
+    out.append(f"shelves: {SHELVES} a bank, {(BANK_X1 - BANK_X0 - SHELF_GAP) / SHELVES:.2f} m wide, {SHELF_H} m high (pawn 1.01 m); the open aisle {SHELF_GAP:.0f} m wide "
+               f"and {BANK_D:.0f} m long - running {BANK_D / 2.5:.1f} s, sprinting {BANK_D / 3.6:.1f} s; "
+               f"open {SHELF_HOLD + SHELF_CUE:.1f} s of each {SHELF_CYCLE:.0f} s (the last {SHELF_CUE:.0f} s with the wheels turning); "
+               f"cross aisle between the banks {BANK_Z0[1] - BANK_Z0[0] - BANK_D:.1f} m")
     # ② belt
     out.append(f"belt: {math.hypot(BELT_Z1 - BELT_Z0, BELT_TOP):.1f} m at {math.degrees(math.atan2(BELT_TOP, BELT_Z1 - BELT_Z0)):.1f} deg, "
-               f"rollers {ROLLER_GAP} m over it (dive), punch shut {PRESS_DOWN:.2f} s of {PRESS_CYCLE:.0f} s")
+               f"rollers {ROLLER_GAP} m over it: a standing pawn (1.01 m) is stopped, a diving one (0.50 m) passes with "
+               f"{ROLLER_GAP - .5:.2f} m to spare; punch shut {PRESS_DOWN:.2f} s of {PRESS_CYCLE:.0f} s")
     # ③ abacus: gaps between rows and bead overlap
     out.append(f"abacus: rows {ROD_EVERY - BEAD_D:.1f} m apart (hop), {RODS} rows; beads {BEAD_W} m wide with {BEAD_PITCH - BEAD_W:.1f} m between, "
                f"step {BEAD_STEP} s (slide {BEAD_STEP - BEAD_HOLD:.1f} s)")
     # ④ flaps
     out.append(f"board: {FLAPS} flaps, each {FLAP_RISE} m up and {FLAP_PITCH} m east of the last (jump apex 0.87, step-up 0.6), "
-               f"flap k out from {FLAP_EVERY}k s for {FLAP_STAY} s; overlap with the next {FLAP_STAY - FLAP_EVERY:.1f} s")
+               f"flap k out from {FLAP_EVERY}k s for {FLAP_STAY} s; overlap with the next {FLAP_STAY - FLAP_EVERY:.1f} s; "
+               f"a folded flap hangs {FLAP_IN - .2:.2f} .. {FLAP_IN - .2 + FLAP_T:.2f} m behind the board's face (nothing to stand on)")
     # ⑤ ladders
     out.append(f"ladders: three steps of {stage_y(1) - stage_y(0):.2f} m (rook climbs 6.7 m in one go), ladder rolls {LADDER_TO - LADDER_FROM:.0f} deg "
                f"= {math.radians(LADDER_TO - LADDER_FROM) * STAGE_MID:.1f} m in {LADDER_TRAVEL} s, waits {LADDER_DWELL} s at each end")
-    # ⑥ carriers: throw from the hold point to the waist, between the columns
+    # ⑥ carriers: the handle stops over the landing; let go or be thrown to the waist, between the columns
+    out.append(f"carrier: the handle stops at x {CARRIER_TO} over the landing (x {LANDING[0]} .. {LANDING[1]}): "
+               f"{LANDING[1] - CARRIER_TO:.1f} m inside its edge, a hanging pawn's feet ~{HANDLE_OVER - .8:.1f} m over it")
     cols = [at(COLUMN_R, 22.5 + 45 * c) for c in range(8)]
     for z in WIRE_Z:
         frm = (CARRIER_TO, GALLERY_Y, z)
@@ -127,26 +193,28 @@ def checks():
         near = min(math.hypot(x - cx, zz - cz) for x, _, zz in p for cx, cz in cols) - COLUMN_D / 2
         out.append(f"carrier z {z}: throw {CARRIER_TO - CARRIER_LAND_X:.1f} m onto the waist, nearest column {near:.2f} m from the path")
     # ⑦ paternoster
-    out.append(f"paternoster: waist -> top {round((TOP_Y - WAIST_Y) / PATER_STEP)} steps x {PATER_DWELL + PATER_MOVE:.0f} s = "
-               f"{(TOP_Y - WAIST_Y) / PATER_STEP * (PATER_DWELL + PATER_MOVE):.0f} s; floors level {PATER_DWELL} s a step; "
-               f"a missed top: over and down to the top again {3 * (PATER_DWELL + PATER_MOVE):.0f} s later")
-    # ⑧ tubes
-    for cw in MOUTH_CW:
-        x, z = at(MOUTH_R, cw)
-        v, t = arc((x, TOP_Y, z), MANIFOLD, TO_MANIFOLD)
-        p = arc_points((x, TOP_Y, z), MANIFOLD, TO_MANIFOLD)
-        # height of the feet where the throw passes the platform's edge (r 7.8) and the top of the columns (r 7)
-        edge = next(y - TOP_Y for px, y, pz in p if math.hypot(px - CX, pz - CZ) > TOP_OUT)
-        out.append(f"tube from mouth cw {cw:.0f}: {t:.2f} s to the sorting box, feet {edge:.2f} m over the platform at its edge, "
-                   f"peak {max(q[1] for q in p):.1f} m")
-    p = arc_points(MANIFOLD, KING_LAND, TO_KING)
-    cross = next((q for q in p if q[2] >= KING_Z0), None)
-    out.append(f"sorting box -> King's room: crosses the room's front edge (z {KING_Z0}) at x {cross[0]:.1f} (open west of x -0.5), "
-               f"feet {cross[1] - KING_Y:.2f} m over the floor (railing 1.2 m east of it)")
-    p = arc_points(MANIFOLD, REJECT_LAND, TO_REJECT)
-    cross = next((q for q in p if q[2] <= BALCONY[3]), None)
-    out.append(f"sorting box -> reject balcony: crosses its north railing at height {cross[1] - WAIST_Y:.1f} m over the balcony "
-               f"(x {cross[0]:.1f}, inside {BALCONY[0]} .. {BALCONY[1]})")
+    out.append(f"paternoster: cabins {PATER_X1 - PATER_X0:.1f} x {CABIN_Z} m, no roof, rails {CABIN_H} m, {PATER_STEP} m apart "
+               f"({PATER_STEP - 1.01 - .15:.2f} m over a pawn's head); waist -> top {round((TOP_Y - WAIST_Y) / PATER_STEP)} steps x "
+               f"{PATER_DWELL + PATER_MOVE:.0f} s = {(TOP_Y - WAIST_Y) / PATER_STEP * (PATER_DWELL + PATER_MOVE):.0f} s; floors level {PATER_DWELL} s a step; "
+               f"a missed top: over and down to the top again {(2 * (PATER_LEVELS - 1 - round((TOP_Y - PATER_LOW) / PATER_STEP)) + 1) * (PATER_DWELL + PATER_MOVE):.0f} s later")
+    # ⑧ tubes: ridden inside the glass (hips on the tube's middle line)
+    for m, cw in enumerate(MOUTH_CW):
+        way = tube_in(m)
+        edge = next(q for q in way if math.hypot(q[0] - CX, q[2] - CZ) >= TOP_OUT)
+        out.append(f"tube {m + 1} (cw {cw:.0f}): {way_length(way):.1f} m to the sorting box = {way_length(way) / TUBE_SPEED:.1f} s, "
+                   f"feet {edge[1] - HIPS_UP - TOP_Y:.2f} m over the platform's edge, turns north at x {at(TUBE_OUT, cw)[0]:.1f}")
+    king, reject = tube_to_king(), tube_to_reject()
+    cross = next(q for q in king if q[2] >= KING_Z0)
+    out.append(f"box -> King's room: {way_length(king):.1f} m = {way_length(king) / TUBE_SPEED:.1f} s (+{SORT_PAUSE} s in the box), crosses the room's "
+               f"front edge at x {cross[0]:.1f} (railing east of x {KING_RAIL_X0}), feet {cross[1] - HIPS_UP - KING_Y:.2f} m over the floor, "
+               f"the glass's bottom {cross[1] + TUBE_LIFT - TUBE_D / 2 - KING_Y:.2f} m over it")
+    cross = next(q for q in reject if q[2] <= BALCONY[3])
+    out.append(f"box -> reject balcony: {way_length(reject):.1f} m = {way_length(reject) / TUBE_SPEED:.1f} s, crosses its north railing "
+               f"(top {WAIST_Y + RAIL:.1f}) with the feet at {cross[1] - HIPS_UP:.2f} (x {cross[0]:.1f}, inside {BALCONY[0]} .. {BALCONY[1]}); "
+               f"let go {REJECT_OUTLET[1] - HIPS_UP - WAIST_Y:.2f} m over the balcony")
+    lo = min(q[1] - HIPS_UP for q in king)
+    out.append(f"whole ride from the middle mouth: {(way_length(tube_in(1)) + way_length(king)) / TUBE_SPEED + SORT_PAUSE:.1f} s; "
+               f"lowest feet on the King's tube {lo:.2f}")
     # the overlapping floors (8 m rule: 9 m apart)
     out.append(f"floors over floors: waist {WAIST_Y} over the belt ~1-2 m: {WAIST_Y - 1.5:.1f} m; top {TOP_Y} over the waist: {TOP_Y - WAIST_Y:.1f} m "
                f"(a fall lands on the waist, the paternoster again); King's room {KING_Y} over the board's top: {KING_Y - BOARD_TOP:.1f} m")
@@ -206,26 +274,27 @@ def draw(path_svg):
     ax.add_patch(Rectangle((LANDING[0], LANDING[2]), LANDING[1] - LANDING[0], LANDING[3] - LANDING[2], fc="#c86a6a", ec=ink, lw=.6))
     for c in range(8):
         ax.add_patch(Circle(at(COLUMN_R, 22.5 + 45 * c), COLUMN_D / 2, fc=ink))
-    ax.add_patch(Rectangle((PATER_X0, PATER_UP_Z - .75), PATER_X1 - PATER_X0, 3.1, fc=mover, ec=ink, lw=.6))
+    for z in (PATER_UP_Z, PATER_DOWN_Z):
+        ax.add_patch(Rectangle((PATER_X0, z - CABIN_Z / 2), PATER_X1 - PATER_X0, CABIN_Z, fc=mover, ec=ink, lw=.6))
     for z in WIRE_Z:
         ax.plot([CARRIER_TO, R], [z, z], color=ink, lw=.8)
         ax.add_patch(Circle((CARRIER_FROM, z), .35, fc=held, ec=ink, lw=.5))
-    for cw in MOUTH_CW:
+    lo, hi = SORTER_MIN, SORTER_MAX
+    ax.add_patch(Rectangle((lo[0], lo[2]), hi[0] - lo[0], hi[2] - lo[2], fc="#c9a227", ec=ink, zorder=3))
+    for m, cw in enumerate(MOUTH_CW):
         x, z = at(MOUTH_R, cw)
-        ax.add_patch(Circle((x, z), .8, fc="#ffd45a", ec=ink, lw=.6))
-        p = arc_points((x, TOP_Y, z), MANIFOLD, TO_MANIFOLD)
-        ax.plot([q[0] for q in p], [q[2] for q in p], color="#4a9bc0", lw=2, alpha=.8)
-    for target, clear, col in ((KING_LAND, TO_KING, "#2e8b57"), (REJECT_LAND, TO_REJECT, "#c0392b")):
-        p = arc_points(MANIFOLD, target, clear)
-        ax.plot([q[0] for q in p], [q[2] for q in p], color=col, lw=2.2, ls="--")
-    ax.add_patch(Rectangle((MANIFOLD[0] - 1.4, MANIFOLD[2] - 1.4), 2.8, 2.8, fc="#c9a227", ec=ink))
+        ax.add_patch(Circle((x, z), .8, fc="#ffd45a", ec=ink, lw=.6, zorder=4))
+        p = tube_in(m)
+        ax.plot([q[0] for q in p], [q[2] for q in p], color="#4a9bc0", lw=5, alpha=.55, solid_capstyle="round", zorder=4)
+    for way, col in ((tube_to_king(), "#2e8b57"), (tube_to_reject(), "#c0392b")):
+        ax.plot([q[0] for q in way], [q[2] for q in way], color=col, lw=5, alpha=.7, solid_capstyle="round", zorder=4)
     king = [(-KING_X, KING_Z0), (KING_X, KING_Z0)] + [p for p in (at(R, a) for a in range(16, -17, -1)) if abs(p[0]) <= KING_X]
     ax.add_patch(Polygon(king, fc="none", ec="#2e8b57", lw=2, ls=":"))
     pts = route()
     ax.plot([p[0] for p in pts], [p[2] for p in pts], color="#ffd45a", lw=1.4, ls="-", alpha=.9, zorder=5)
     labels = [((0, 2.5), "입구"), ((0, 11.5), "① 이동식 서가"), ((4.2, 27.5), "② 접수 롤러"), ((-7.6, 44.5), "③ 주판 다리"),
               ((-9.8, 51.0), "④ 순번판"), ((14.5, 50.5), "⑤ 굴림 사다리"), ((16.0, 26.2), "⑥ 전표 운반차"), ((1.3, 34.8), "⑦ 파터노스터"),
-              ((-9.5, 40.6), "⑧ 기송관"), ((0, 55.2), "국왕의 방 22 m"), ((-11, 25.5), "반려 발코니 11 m"), ((19.5, 36.0), "벽 회랑 11 m"), ((-17.5, 15.5), "서류장 (막힘)"), ((17.5, 15.5), "서류장 (막힘)")]
+              ((9.6, 44.0), "⑧ 기송관 → 분류함"), ((0, 55.2), "국왕의 방 22 m"), ((-11, 25.5), "반려 발코니 11 m"), ((19.5, 36.0), "벽 회랑 11 m"), ((-17.5, 15.5), "서류장 (막힘)"), ((17.5, 15.5), "서류장 (막힘)")]
     for (x, z), t in labels:
         ax.text(x, z, t, ha="center", va="center", fontsize=9, color="w", fontweight="bold",
                 bbox=dict(boxstyle="round,pad=.2", fc=ink, ec="none", alpha=.75), zorder=6)

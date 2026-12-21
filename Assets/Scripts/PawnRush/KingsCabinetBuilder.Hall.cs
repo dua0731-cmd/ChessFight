@@ -94,21 +94,31 @@ namespace ChessFight.PawnRush
         static GameObject HallBox(Transform parent, string name, float r, float cw, float y, Vector3 size, Material material, YardKit.Solid solid) =>
             YardKit.Box(parent, name, H.At(r, cw, y), size, material, solid, Quaternion.Euler(0f, cw, 0f));
 
-        // A glass tube with brass hoops along the throw from `from` to `to` (feet), `lift` over the feet (pictures).
-        static void Tube(Transform parent, string name, Vector3 from, Vector3 to, float clearance, float lift)
+        // A glass tube with brass hoops round the hips' way `way` (its middle TubeLift over it; pictures): straight runs as
+        // one glass each, bends in short pieces, a hoop about every 2 m.
+        static void TubeAlong(Transform parent, string name, Vector3[] way)
         {
             var at = NewGroup(parent, name);
-            float g = Mathf.Max(.01f, -Physics.gravity.y);
-            Vector3 v = LaunchPad.ArcVelocity(from, to, clearance, g);
-            float seconds = LaunchPad.ArcSeconds(to.y - from.y, clearance, g);
-            const int Steps = 14;
-            Vector3 Point(float t) => from + v * t + Vector3.down * (.5f * g * t * t) + Vector3.up * lift;
-            for (int i = 0; i < Steps; i++)
+            Vector3 lift = Vector3.up * H.TubeLift;
+            float sinceHoop = 99f;
+            int i = 0;
+            while (i < way.Length - 1)
             {
-                Vector3 p0 = Point(seconds * i / Steps), p1 = Point(seconds * (i + 1) / Steps), d = p1 - p0;
-                if (d.sqrMagnitude < 1e-4f) continue;
-                YardKit.Cylinder(at, name + " glass", (p0 + p1) * .5f, d, H.TubeD, d.magnitude + .05f, TubeGlass, YardKit.Solid.None);
-                YardKit.Ring(at, name + " hoop", p0, d, H.TubeD * .5f + .03f, .06f, .12f, 12, Brass, YardKit.Solid.None);
+                Vector3 p0 = way[i], d0 = (way[i + 1] - p0).normalized;
+                int j = i + 1;
+                while (j < way.Length - 1 && Vector3.Angle(way[j + 1] - way[j], d0) < 3f && (way[j + 1] - p0).magnitude < 6f) j++;
+                Vector3 p1 = way[j], d = p1 - p0;
+                if (d.sqrMagnitude > 1e-4f)
+                {
+                    YardKit.Cylinder(at, name + " glass", (p0 + p1) * .5f + lift, d, H.TubeD, d.magnitude + .06f, TubeGlass, YardKit.Solid.None);
+                    sinceHoop += d.magnitude;
+                    if (sinceHoop >= 2f)
+                    {
+                        YardKit.Ring(at, name + " hoop", p1 + lift, d, H.TubeD * .5f + .03f, .06f, .12f, 14, Brass, YardKit.Solid.None);
+                        sinceHoop = 0f;
+                    }
+                }
+                i = j;
             }
         }
 
@@ -185,7 +195,8 @@ namespace ChessFight.PawnRush
                     shelf.transform.SetParent(b.parent, false);
                     shelf.transform.localPosition = V(H.BankX0 + (i + .5f) * H.ShelfW, 0f, z0 + H.BankD * .5f);
                     var t = shelf.transform;
-                    YardKit.Box(t, "KC shelf", V(0f, H.ShelfH * .5f, 0f), V(H.ShelfW - .06f, H.ShelfH, H.BankD), Look.Mover, YardKit.Solid.NoClimb);
+                    // (the camera looks through it: a 4 m aisle between moving shelves, 12-21)
+                    YardKit.Box(t, "KC shelf", V(0f, H.ShelfH * .5f, 0f), V(H.ShelfW - .06f, H.ShelfH, H.BankD), Look.Mover, YardKit.Solid.NoClimb).AddComponent<CameraSeeThrough>();
                     // its files (pictures on both faces) and its brass handwheel on the south face
                     for (float y = .5f; y < H.ShelfH - .3f; y += .7f)
                         foreach (float s in new[] { -1f, 1f })
@@ -391,9 +402,9 @@ namespace ChessFight.PawnRush
             Deck(b, "KC carriers' landing", H.WaistOut - .4f, H.LandingX1, H.LandingZ0, H.LandingZ1, H.WaistY, H.DeckT, Carpet);
             Deck(b, "KC paternoster landing (waist)", H.PaterX1, H.PaterDeckX1 + .3f, H.LandingZ0, H.LandingZ1, H.WaistY, H.DeckT, Carpet);
             Deck(b, "KC reject balcony", H.BalconyX0, H.BalconyX1, H.BalconyZ0, H.BalconyZ1, H.WaistY, H.DeckT);
-            ArcWall(b, "KC tower waist railing (inner)", H.CX, H.CZ, H.TowerIn, H.RailT, 25f, 335f, H.WaistY, H.WaistY + H.Rail);
-            ArcWall(b, "KC tower waist railing (outer, north)", H.CX, H.CZ, H.WaistOut - H.RailT, H.RailT, 15f, 160f, H.WaistY, H.WaistY + H.Rail);
-            ArcWall(b, "KC tower waist railing (outer, south)", H.CX, H.CZ, H.WaistOut - H.RailT, H.RailT, 200f, 345f, H.WaistY, H.WaistY + H.Rail);
+            ArcWall(b, "KC tower waist railing (inner)", H.CX, H.CZ, H.TowerIn, H.RailT, H.DeckGapPolar, 360f - H.DeckGapPolar, H.WaistY, H.WaistY + H.Rail);
+            ArcWall(b, "KC tower waist railing (outer, north)", H.CX, H.CZ, H.WaistOut - H.RailT, H.RailT, 18f, 160f, H.WaistY, H.WaistY + H.Rail);
+            ArcWall(b, "KC tower waist railing (outer, south)", H.CX, H.CZ, H.WaistOut - H.RailT, H.RailT, 200f, 342f, H.WaistY, H.WaistY + H.Rail);
             Block(b, "KC reject balcony railing (west)", H.BalconyX0, H.BalconyX0 + H.RailT, H.WaistY, H.WaistY + H.Rail, H.BalconyZ0, H.BalconyZ1);
             Block(b, "KC reject balcony railing (south)", H.BalconyX0, H.BalconyX1, H.WaistY, H.WaistY + H.Rail, H.BalconyZ0, H.BalconyZ0 + H.RailT);
             Block(b, "KC reject balcony railing (north)", H.BalconyX0, H.BalconyX1, H.WaistY, H.WaistY + H.Rail, H.BalconyZ1 - H.RailT, H.BalconyZ1);
@@ -401,7 +412,7 @@ namespace ChessFight.PawnRush
             // The top (17.6 m): a third of a ring north round from the paternoster to the tubes; the air pump closes its west end.
             RingFloor(b, "KC tower top", H.CX, H.CZ, H.TowerIn, H.TopOut, H.TopPolar0, H.TopPolar1, H.TopY - H.DeckT, H.TopY, Carpet);
             Deck(b, "KC paternoster landing (top)", H.PaterX1, H.PaterDeckX1 + .3f, H.LandingZ0, H.LandingZ1, H.TopY, H.DeckT, Carpet);
-            ArcWall(b, "KC tower top railing (inner)", H.CX, H.CZ, H.TowerIn, H.RailT, 25f, H.TopPolar1, H.TopY, H.TopY + H.Rail);
+            ArcWall(b, "KC tower top railing (inner)", H.CX, H.CZ, H.TowerIn, H.RailT, H.DeckGapPolar, H.TopPolar1, H.TopY, H.TopY + H.Rail);
             ArcWall(b, "KC tower top railing (outer)", H.CX, H.CZ, H.TopOut - H.RailT, H.RailT, H.TopPolar0, H.MouthGapPolar0, H.TopY, H.TopY + H.Rail);
             ArcWall(b, "KC tower top railing (outer, past the tubes)", H.CX, H.CZ, H.TopOut - H.RailT, H.RailT, H.MouthGapPolar1, H.TopPolar1, H.TopY, H.TopY + H.Rail);
             HallBox(b.parent, "KC tower top's end (south-east)", (H.TowerIn + H.TopOut) * .5f, H.Polar(H.TopPolar0) - .5f, H.TopY + H.Rail * .5f,
@@ -463,15 +474,21 @@ namespace ChessFight.PawnRush
                 cab.transform.SetParent(b.parent, false);
                 cab.transform.localPosition = V(x, slot.x, slot.y);
                 var t = cab.transform;
-                YardKit.Box(t, "KC cabin floor", V(0f, -H.CabinFloor * .5f, 0f), V(w, H.CabinFloor, d), Look.Mover, YardKit.Solid.NoClimb).AddComponent<CourseFloor>();
-                YardKit.Box(t, "KC cabin back", V(-w * .5f + .05f, H.CabinH * .5f, 0f), V(.1f, H.CabinH, d), Look.Mover, YardKit.Solid.NoClimb);
-                YardKit.Box(t, "KC cabin side", V(0f, H.CabinH * .5f, -d * .5f + .04f), V(w, H.CabinH, .08f), Look.Mover, YardKit.Solid.NoClimb);
-                YardKit.Box(t, "KC cabin side", V(0f, H.CabinH * .5f, d * .5f - .04f), V(w, H.CabinH, .08f), Look.Mover, YardKit.Solid.NoClimb);
-                YardKit.Box(t, "KC cabin roof", V(0f, H.CabinH - .03f, 0f), V(w, .06f, d), Look.Mover, YardKit.Solid.NoClimb);
+                // An open cabin: its floor and waist-high rails at the back and the sides, no roof (12-21: the user found the
+                // roofed 1.6 x 1.5 m cabins cramped and the camera pulled in). The camera looks through every part of it.
+                var floor = YardKit.Box(t, "KC cabin floor", V(0f, -H.CabinFloor * .5f, 0f), V(w, H.CabinFloor, d), Look.Mover, YardKit.Solid.NoClimb);
+                floor.AddComponent<CourseFloor>();
+                floor.AddComponent<CameraSeeThrough>();
+                YardKit.Box(t, "KC cabin back", V(-w * .5f + .05f, H.CabinH * .5f, 0f), V(.1f, H.CabinH, d), Look.Mover, YardKit.Solid.NoClimb).AddComponent<CameraSeeThrough>();
+                YardKit.Box(t, "KC cabin side", V(0f, H.CabinH * .5f, -d * .5f + .04f), V(w, H.CabinH, .08f), Look.Mover, YardKit.Solid.NoClimb).AddComponent<CameraSeeThrough>();
+                YardKit.Box(t, "KC cabin side", V(0f, H.CabinH * .5f, d * .5f - .04f), V(w, H.CabinH, .08f), Look.Mover, YardKit.Solid.NoClimb).AddComponent<CameraSeeThrough>();
+                // its hanging frame (pictures): two straps up to the chain over it
+                foreach (float s in new[] { -1f, 1f })
+                    Picture(t, "KC cabin strap", V(-w * .5f + .1f, H.PaterStep * .5f, s * (d * .5f - .1f)), V(.06f, H.PaterStep - .3f, .06f), Iron);
                 cab.AddComponent<PaternosterCabin>().Configure(i);
             }
             var at = b.Group("KC paternoster (pictures)");
-            float low = H.PaterLow - .6f, high = H.PaterSlot(H.PaterLevels - 1).x + H.CabinH + .6f;
+            float low = H.PaterLow - .6f, high = H.PaterSlot(H.PaterLevels - 1).x + H.PaterStep + .3f;
             foreach (float px in new[] { H.PaterX0 - .1f, H.PaterX1 + .1f })
                 foreach (float pz in new[] { H.PaterUpZ - d * .5f - .1f, H.PaterDownZ + d * .5f + .1f })
                     PictureSpan(at, "KC paternoster post", V(px - .06f, low, pz - .06f), V(px + .06f, high, pz + .06f), Iron);
@@ -487,6 +504,7 @@ namespace ChessFight.PawnRush
             var at = b.Group("KC pneumatic tubes (pictures)");
             var mouths = new Vector3[H.MouthCw.Length];
             var yaws = new float[H.MouthCw.Length];
+            float mid = H.HipsUp + H.TubeLift;   // the tube's middle over the floor
             for (int m = 0; m < H.MouthCw.Length; m++)
             {
                 float cw = H.MouthCw[m];
@@ -496,21 +514,31 @@ namespace ChessFight.PawnRush
                 mouth.SetParent(b.parent, false);
                 mouth.localPosition = mouths[m];
                 mouth.localRotation = Quaternion.Euler(0f, cw, 0f);   // local z out along the radius, x along the ring
-                // Pictures only: nothing may stand in the throw (the mouths tile the platform's edge between the railings,
-                // so whoever steps out there is taken by one of them).
-                YardKit.Ring(mouth, "KC mouth's bell", V(0f, H.MouthH * .5f + .1f, .35f), Vector3.forward, .85f, .14f, .4f, 20, Brass, YardKit.Solid.None);
+                // Pictures only: nothing may stand in the way in (the mouths tile the platform's edge between the railings,
+                // so whoever steps out there is taken by one of them). The bell faces the walkway; the glass starts in it.
+                YardKit.Ring(mouth, "KC mouth's bell", V(0f, mid, -.15f), Vector3.forward, H.TubeD * .5f + .14f, .18f, .4f, 20, Brass, YardKit.Solid.None);
                 PictureSpan(mouth, "KC mouth's grate", V(-H.MouthW * .5f, .005f, -H.MouthD * .5f), V(H.MouthW * .5f, .02f, H.MouthD * .5f), Iron);
-                Look.Sign(mouth, (m + 1).ToString(), V(0f, H.MouthH + 1f, .3f), .9f, 0f);
-                Tube(at, "KC tube " + (m + 1), mouths[m], H.Manifold, H.ToManifoldClear, .7f);
+                Look.Sign(mouth, (m + 1).ToString(), V(0f, mid + H.TubeD * .5f + .8f, -.1f), .9f, 0f);
+                TubeAlong(at, "KC tube " + (m + 1), H.TubeIn(m));
             }
             var works = new GameObject("KC pneumatic tubes' works");
             works.transform.SetParent(b.parent, false);
             works.AddComponent<TubeWorks>().Configure(mouths, yaws);
-            // The sorting box hung in the air (a picture: the tubes go into it and two come out of it).
-            Picture(at, "KC sorting box", H.Manifold + Vector3.up * .7f, V(2.8f, 2.4f, 2.8f), Brass);
-            PictureSpan(at, "KC sorting box's chain", H.Manifold + V(-.05f, 1.9f, -.05f), H.Manifold + V(.05f, H.Top - H.Manifold.y, .05f), Iron);
-            Tube(at, "KC tube to the King's room", H.Manifold, H.KingLand, H.ToKingClear, .7f);
-            Tube(at, "KC tube to the reject balcony", H.Manifold, H.RejectLand, H.ToRejectClear, .7f);
+            // The sorting box hung between the tower and the King's room (a picture: the three tubes go into it, two come out).
+            Vector3 lo = H.SorterMin, hi = H.SorterMax;
+            PictureSpan(at, "KC sorting box", lo, hi, Brass);
+            PictureSpan(at, "KC sorting box's band", V(lo.x - .03f, lo.y + 1.2f, lo.z - .03f), V(hi.x + .03f, lo.y + 1.5f, hi.z + .03f), Iron);
+            foreach (float x in new[] { lo.x + .6f, hi.x - .6f })
+                PictureSpan(at, "KC sorting box's chain", V(x - .05f, hi.y, (lo.z + hi.z) * .5f - .05f), V(x + .05f, H.Top, (lo.z + hi.z) * .5f + .05f), Iron);
+            Look.Sign(b.parent, "분류함", V((lo.x + hi.x) * .5f, hi.y + .7f, lo.z - .05f), .8f, 0f);
+            Vector3[] king = H.TubeToKing(), reject = H.TubeToReject();
+            TubeAlong(at, "KC tube to the King's room", king);
+            TubeAlong(at, "KC tube to the reject balcony", reject);
+            foreach (var way in new[] { king, reject })
+            {
+                Vector3 end = way[way.Length - 1], d = end - way[way.Length - 2];
+                YardKit.Ring(at, "KC tube's outlet", end + Vector3.up * H.TubeLift, d, H.TubeD * .5f + .14f, .18f, .4f, 20, Brass, YardKit.Solid.None);
+            }
         }
 
         // ------------------------------------------------------------------ the King's room (22 m)
@@ -529,7 +557,6 @@ namespace ChessFight.PawnRush
             var at = b.Group("KC King's room (pictures)");
             Picture(at, "KC the King's seal and papers", V(4.25f, H.KingY + 1.16f, 53.35f), V(2.4f, .1f, 1.1f), Paper);
             Picture(at, "KC the King's empty chair", V(4.25f, H.KingY + 1.4f, 54.8f), V(1.4f, 2.8f, .6f), Velvet);
-            Picture(at, "KC tube's outlet", V(-3.3f, H.KingY + 2.2f, H.KingZ0 + .4f), V(2.6f, .3f, 1.2f), Brass);
             Look.Sign(b.parent, "국왕의 방 → 출구", V(0f, H.KingY + 3.6f, H.CZ + H.R - .6f), .9f);
         }
 
@@ -607,10 +634,10 @@ namespace ChessFight.PawnRush
                 go.transform.localPosition = (min + max) * .5f;
                 go.AddComponent<IntendedGap>().Configure(max - min, why);
             }
-            Gap("KC the carriers' run", V(8f, 10f, 28f), V(21.5f, 15f, 32f), "전표 운반차에 매달려 벽 회랑(11 m)에서 탑 허리로");
-            Gap("KC the tubes to the sorting box", V(-16.5f, 17f, 34.5f), V(3.5f, 26f, 39.5f), "기송관에 빨려 공중의 분류함으로");
-            Gap("KC the tube to the King's room", V(-16.5f, 21f, 36.5f), V(-2f, 27f, 52f), "분류함에서 국왕의 방(22 m)으로");
-            Gap("KC the tube to the reject balcony", V(-16.5f, 10.5f, 29f), V(-8f, 24f, 39.5f), "분류함에서 반려 발코니(11 m)로");
+            Gap("KC the carriers' run", V(H.LandingX1, 10f, 28f), V(21.5f, 15f, 32f), "전표 운반차에 매달려 벽 회랑(11 m)에서 탑 허리로");
+            Gap("KC the tubes to the sorting box", V(-4f, 17f, 36.5f), V(4.6f, 24f, H.SorterMax.z), "기송관을 타고 공중의 분류함으로");
+            Gap("KC the tube to the King's room", V(-3.5f, 20.5f, 42.5f), V(0f, 24f, H.KingLand.z), "분류함에서 관을 타고 국왕의 방(22 m)으로");
+            Gap("KC the tube to the reject balcony", V(-10.5f, 10.5f, 29.5f), V(0f, 23f, 45f), "분류함에서 관을 타고 반려 발코니(11 m)로");
             HallRoute(b);
         }
 
@@ -653,7 +680,8 @@ namespace ChessFight.PawnRush
             P(HallBeatTubes, H.At(6f, 50f, H.TopY));
             P(HallBeatTubes, H.At(6f, 20f, H.TopY));
             P(HallBeatTubes, H.At(H.MouthR, H.MouthCw[1], H.TopY));
-            P(HallBeatTubes, H.Manifold);
+            P(HallBeatTubes, H.SorterHips - Vector3.up * H.HipsUp);
+            P(HallBeatKing, H.KingOutlet - Vector3.up * H.HipsUp);
             P(HallBeatKing, H.KingLand);
             P(HallBeatKing, V(0f, H.KingY, 53.5f));
             P(HallBeatKing, H.Exit);
