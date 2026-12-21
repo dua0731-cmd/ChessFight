@@ -28,6 +28,12 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (2026-12-01 ~)
 
+> **R1131 · 2026-12-22 · JY-steam PC 통합** · [사용법과 재현 절차](Docs/Project/JY_STEAM_R1131.md) · [사람이 확인할 항목](Docs/Network/VALIDATION.md)
+>
+> 사용자가 지정한 `chess5555/ChessFight` 로비에 팀 `main`(`788234b3`)과 스킬·맵 작업을 모았다. 이번 전달 대상은 사용자가 지정한 GitHub `JY-steam`이다. 타이틀과 로비 카메라를 유지한다. 꾸미기에서 낱개 구매, 도전과제 보상, 원래 감정표현 배정, 탈것과 스프레이를 쓸 수 있다.
+> `cd3f441f` 팀 main 통합, `da21ddb1` PC UI·꾸미기·연습장, `6510ee1b` 폰 러쉬 스킬, `cc81e2db` 조립 맵, `6cafef69` Windows 빌드와 번역, `645d5b93` 최종 후처리.
+> 코어 308건, 모의 세션 182건, Unity 꾸미기·카메라 43건, 연습장·소드 파이트 46건, 폰 러쉬 스킬 57건과 시연 영상 5개가 자동 검사를 통과했다. 최종 조립 38판에서 인접 구간 66종을 모두 지나며 11,161회 측정했다. Windows 시험 빌드 오류 0건, 경고 15건. Steam을 끈 상태에서 기동했다. 사용자 직접 확인과 실제 Steam 멀티플레이는 남아 있다.
+
 > **R1130 · 2026-12-21 · 스레드 브랜치를 main에 합치고 낡은 브랜치 정리 (병합 · 문서, main 커밋 · 푸시, 규칙 · 프로토콜 그대로):** 메인 기획자: "지금 여러 스레드에서 작업한 내용들이 각각의 다른 브런치로 나뉘어져있는데, 메인브런치 하나로 통합시켜줘. 그리고 최근 한 달 내에 안쓰는 브런치들은 내용 확인 후 구 버전이면 전부 없애줘."
 > - **합침:** `claude/project-thread-pxgh1w`(R1126 옷방 · 국왕 집무실 안 A · 주변광 고침)와 `claude/project-thread-qtqs0s`(R1127 카메라 ① ~ ④)를 main에(`c124d55b`). 충돌은 문서 맨 위 기록뿐, 둘 다 살림. 카메라 쪽 PITFALLS는 **§165**로 번호를 옮김. 이제 R1126 · R1127은 main에 있다 — 두 일의 다음 작업도 main에서. 같은 날 R1127 ⑤(컷오프 기준)를 위해 다시 생긴 `claude/project-thread-qtqs0s`(main + 커밋 하나)도 main에 앞당겨 넣음(`ce2f5279`) — 그 브랜치는 main에 다 들어 있어 지울 대상.
 > - **검사:** 리눅스 컴파일(Unity 6 UI API 스텁 사본)에서 합치기 전 main과 오류 목록이 같음 — 새로 생긴 것은 R1126 편집기 도구 `CabinetLightLeakCheck`의 RenderRequest 세 줄(예전부터 2021 참조 DLL에 없는 Unity 6 API, 다른 파일과 같은 종류). `camera_thin_check.py` 설계대로. Unity에서 본 것은 없음.
@@ -1168,6 +1174,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
+| R1131 · JY-steam 별도 통합본 | 원본 타이틀, 고정된 로비 탭 전환, 꾸미기 35종, 도전과제 4개, 폰 러쉬 기본판 스킬 17개, 여섯 공간 마감과 조립 후처리. [재현](Docs/Project/JY_STEAM_R1131.md) · [남은 확인](Docs/Network/VALIDATION.md). 실제 결제는 미연동. |
 | 새 맵 소리 R1072 · R1083 · R1097 · R1098 (프로토콜 그대로, 사용자 확인 12-19, main 커밋됨(12-19 기준)) | 나이트 마구간 · 초상화 회랑은 소리 목록 전부 넣고 끝(사용자 "끝났어"), 왕궁 주방은 ① · ② · (12-20, 사용자 확인 12-20, main 커밋됨(12-20 기준)) ②→③ 펌프 · ③ 칼 · ③→④ 도마 · ④ 팬, 왕실 시계탑은 ① ~ ⑤ · 공간음까지. 테이크는 ElevenLabs(git 밖), 게임 소리는 `Assets/Resources/<맵>Sfx`, 바닥 재질 소리는 공용 `PawnRushStepSfx`(짚 · 건초 · 모래 · 안장 · 나무 등) |
 | 12-18 Steam 빌드 시험 뒤 온라인 고치기 R1118 · R1072 · R1080 · R1083 · R1097 · R1098 (프로토콜 v90 그대로, 커밋 안 함) | 판 전체 어둠(로딩 화면 · 대결 소개가 남긴 주변광 프로브), 카메라 울렁임(다른 폰 · 한 프레임 스침 · GPU 메시 가짜 벽), 2판 메모리 부족(`GfxMapLights` 거대 상자), 새 맵 다섯의 온라인 시계 float 버그(깃발 연무뜰 10.2초 전원 날아감 · 시계탑 분침 · 드럼 등), 조명 볼륨 점선 띠, 시계탑 8 m 낙하 규칙(구간 등록식, 시계탑만)을 고침. 사용자 Steam 확인 전 — [VALIDATION R1118 표](Docs/Network/VALIDATION.md) |
 | seoungtest → main 병합 R1112 (프로토콜 **v88** 그대로) | seoungtest(`96915f85`)의 새 맵 다섯(나이트 마구간 · 깃발 연무뜰 · 초상화 회랑 · 왕궁 주방 · 왕실 시계탑) 레벨 디자인 · 모델 · 조명 · 효과, 국왕 집무실 회색 상자, 금고실 정밀 모델링, 모든 맵 물보라 입자가 main에 — 새 맵은 모두 코스 시험 `drafts`(경기 판엔 안 나옴). Assets 밖 원본 3,844개는 main에서도 지움(사용자 결정), 코스 시험 번호 키는 seoungtest 방식(1 ~ 0 · PgUp / PgDn · 버튼). 머지 커밋만, **푸시는 사용자가 GitHub Desktop으로**, 컴파일 · Core 297 · 모의 세션 179 PASS, Unity 확인 전 ([VALIDATION R1112](Docs/Network/VALIDATION.md)) |
@@ -1238,6 +1245,8 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 2. 무엇이 되고 무엇이 안 되는가
 
+- **R1131 별도 통합본** · 시험용 왕관과 장비를 전적 소유자별로 로컬에 저장한다. 기물별 단축키는 처음에 네 칸 모두 빈칸이다. 지상 탈것은 연습장에서만 쓰며 오리 튜브는 물에서 작동한다. 실제 Steam 결제·Steam 도전과제·클라우드 저장은 별도 범위다.
+
 - R1128: 방장 PC 봇 비용은 `Player.log`의 `[BotPlay] host cost (R1128)`(10초마다)와 `host slow frame`(0.1초 넘는 프레임마다 — 물리 루프 · 봇 일 · 나머지 · GC)으로 본다. Steam 없이는 `-botHostBench`(+ `-botOnlineClock`)로 잰다([BOTS §7 R1128](Docs/Network/BOTS.md)). 봇 AI 스위치는 방 데이터 `botai` → Core `BotSeatPicks.AiOn`. **실제 Steam 판의 0.5 ~ 1.9초 멈춤(12-21)은 같은 PC 측정에서 안 나와 원인을 모른다**(PITFALLS 168).
 - R1034: 폰 러쉬 스킬의 '만났을 때' 규칙은 `RagdollPawn.SkillPriority.cs` 한 파일에 모여 있다(표는 [스킬 우선순위 §7](Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md)). **새 스킬을 넣거나 고칠 때 같이 볼 것:** ① 대상을 고르는 곳에서 벽 가림 `InSight4`와 보호 `SkillUntargetable`을 본다 ② 상태는 `GiveCc`로만 걸고, 돌려주는 `bool`(걸렸는지)을 보고 뒤따르는 것(추가 날리기 · '한 번' 차감 · 알림)을 준다 ③ 몸이 나가는 스킬이면 `MovesBody4`에, 서서 유지하는 스킬이면 `HoldBreaks4`의 끊김에 넣는다 ④ 속도를 직접 정해 날리면 `CcThrow4` · `CapAmplified4`를 거친다(쪼꼬미 2배 · 12 m 상한) ⑤ 바닥에 까는 것은 `OnWall4` · `AimFloor4(…, true)`로 벽 위를 피한다 ⑥ 화면 쪽(`PawnRushSkillFx`)이 대상을 따로 골라 그리는 표시는 판정과 같은 조건을 보게 한다(힘세지기의 '들 수 있음' 칸 ↔ `RagdollPawn.JyLiftBarred4` — 판정만 고치고 표시를 두면 못 드는 적 밑에 칸이 깔린다). 부활 경로를 새로 만들면 `RagdollPawn.RespawnGuard()`를 부른다(지금 넷: `SteamPawnRushLink.CheckRespawn` · `PutBack`, `RagdollDriver`, `LabGame.Respawn`) — 깜빡임은 그 순간(`SkillFxKind.RespawnGuard`)을 받은 화면이 스스로 한다. 몸을 숨기는 새 효과는 `forceRenderingOff`를 쓴다: 깜빡임이 `Renderer.enabled`를 쓰므로 서로 되돌리지 않는다. 규칙을 바꾸면 방장과 참가자의 판정이 갈리므로 `SteamSession.Protocol`을 올린다(지금 v75).
 - R694(로비 시스템 2단계)에서 한 것: 방 화면 = `MatchLoader.RoomScreen` + `LoadingScreenView.Room.cs`(상태 `LoadingState.Room` · `CanSit` · `CanMove` · `Spec*`), 자리 = `SteamSession.TakeSeat` · `MovePlayer` · `SeatNow`(방 채팅 요청 `seat` · `move`), 관전자 = `spectators` · 방 데이터 `spec`(명단 밖, 대기실에서만), 나눠 앉히기 = `SeatApart`. **3단계(경기 관전)를 할 때**: 관전자를 경기 패킷을 받는 사람에 넣고(지금은 명단 기준), 로딩 대기(`load`) · 시작 멤버(`starters`) · 결과 화면에서 빼거나 따로 다루고, 폰 없는 관전 카메라를 만들고, `HostCanStart` · `SeesRoomReady`의 '관전자가 있으면 시작 안 함'을 푼다. 방 화면 위에 채팅 창을 띄우는 것도 남았다.
@@ -1281,7 +1290,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-- **R1129 PC 로비 개편(12-21, 커밋 전(사용자 확인 대기), Unity · Steam 미확인) — 다음 할 일:** ① 사용자가 Unity에서 [UI §3-5](Docs/Architecture/UI.md)와 인계 폴더 `03_CHECKS.md`를 본다(탭 전환 · Esc · 모드 확정 · 매칭 중 탭 이동 · 상점 확인/장착 · 채팅 한글) ② 실제 아이템 · 인벤토리 · 도전과제 서비스가 생기면 `LobbySample`과 `Goals.cs`의 예시 숫자를 바꾼다 ③ 시안의 소셜 룸 · 룸 칩은 이 게임 방 구조(R782)와 달라 사용자 결정 필요 ④ 여러 PC에서 파티 · 초대 · 매칭 중 탭 이동 확인.
+- **R1131 다음 확인** · [실기 확인표](Docs/Network/VALIDATION.md) 순서대로 타이틀과 화면, 구매 후 재시작, 두 PC의 장착·연습장 충돌·호스트 이관, 매칭, 경기 보상과 그래픽 전환을 본다. 시험 빌드의 전체 해제 키는 판매용 빌드에서 제외한다.
 - **R1128 봇 렉 · 봇 AI 스위치(12-21, main 푸시 전(사용자 확인 대기), Unity · Steam 미확인, 프로토콜 그대로) — 다음 할 일:** ① 사용자가 되돌린 빌드(21d64ab2 이후, 방장 PC)로 봇이 R1124처럼 움직이는지 · 렉이 없는지 보고(JY 세 번째 시험: 렉은 없으나 "너무 멍청해졌어"), 그다음 [VALIDATION R1128 표](Docs/Network/VALIDATION.md)를 본다(스위치 · AI 꺼짐 두 모드 · 5 대 5 · 6 대 6 렉) — JY: 렉이 안 풀리면 "다른 계정에서 이전에 진행했던 맵을 학습시키는 방법으로"(사용자 결정) ② 멈춤이 남으면 방장 `Player.log`의 `host slow frame` 줄(숫자 합계만)로 물리 · 봇 · 나머지를 가린다 ③ JY(봇 두뇌): `bot-cloud`를 main에 맞출 때 R1128의 BotPlay 변경을 지킨다 — **특히 `MindStep`의 `Calm` 시계(PITFALLS 169)**, 봇 측정은 `-botOnlineSize`로(BOTS §7 목록), 실제 시간 시계에서 봇이 마차뜰에서 더 넘어진다(측정) ④ 남은 봇 조각(측정): 지도 조각 `b_table` 20 ~ 40 ms, 길 찾기 프레임 ~ 65 ms, 출발 순간 55 ~ 256 ms.
 - **R1125 소드 파이트 움직임 기록(12-20, main `c02666a9`, Unity · Steam 미확인) — 다음 할 일:** ① 사용자가 Unity에서 소드 파이트 한 판 → `Logs\PlayRecords\sf_…_host.jsonl.gz`가 생기고 줄이 [PLAY_RECORDS §7](Docs/Network/PLAY_RECORDS.md)대로인지 본다. ② 팀 시험(봇 넣은 방)에서 [VALIDATION R1125 표](Docs/Network/VALIDATION.md) 4 ~ 8번, 특히 6번(처음부터 끈 손님 — 폰 러쉬도). ③ 모인 `sf_*`를 JY에게 넘겨 봇 기록 `sw_*`와 비교(JY 쪽 읽는 스크립트는 아직 없음).
 - **R1124 멀티 판 봇 두뇌(12-20, main `c02666a9`, Unity · Steam 미확인, 프로토콜 그대로) — 다음 할 일:** ① 사용자 · 팀이 이 코드의 빌드로 [VALIDATION R1124 표](Docs/Network/VALIDATION.md)를 차례로 본다(혼자 + 봇 다섯 폰 러쉬 → 혼자 + 봇 소드 파이트 → 팀원 2 ~ 3명 + 봇 두 모드 → 봇 많이 · 팀원 나감 · 물리 담당 나감 → 결과 · 랭킹 제외) ② 사용자 결정: 왕관 과반에 봇을 셀지(지금 사람만), 봇 낀 판 랭킹(지금 제외 R745), 출시 때 매치 봇 ③ ~~물리 담당 PC의 봇 비용 측정~~ → R1128에서 잼 ④ JY에게: `bot-cloud`를 main에 맞출 때 main의 BotPlay 변경을 지킬 것, 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고칠 것.
@@ -1411,6 +1420,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 
 | 작업 | 먼저 읽을 것 | 그다음 코드 |
 |---|---|---|
+| JY-steam 로비·상점·도전과제·탈것·맵·스킬 | [R1131](Docs/Project/JY_STEAM_R1131.md) · [UI §3-6](Docs/Architecture/UI.md) · [검사](Docs/Network/VALIDATION.md) | CourtInventory, LobbySample, NetworkHudView.Shop, YardRide, CourtAppearance, GameGrade, GfxMapLights, NetworkSetup.BuildJyTest |
 | 무엇이든 처음 | 이 파일 → [REQUIREMENTS](Docs/Project/REQUIREMENTS.md)·[DECISIONS](Docs/Project/DECISIONS.md)·[PITFALLS](Docs/Environment/PITFALLS.md) | 현재 main의 관련 파일만 |
 | 멀티 판 봇 두뇌(R1124, JY의 `bot-cloud` 봇 코드를 실제 경기에) · **방장 봇 비용 · 렉 · 봇 AI 스위치(R1128)** | [BOTS §7](Docs/Network/BOTS.md)(R1128 절: 재는 법 · 숫자 · 스위치) → JY의 `docs/bot-status.md`(`bot-cloud`) | `RagdollLab/MatchBotBrains.cs` · `RagdollLabSteam/SteamPawnRushLink.Bots.cs` · `RagdollLab/Net/LabNetLink.Sword.cs`(`SyncSwordBots`) · `BotPlay/HostedBots.cs` · `PawnRushBotRunner.Host.cs`(R1128 `ThinkDue` · `HostBudgets`) · `SwordHostBots.cs` · `BotPlayConfig.ForHost` · R1128 `BotPlay/HostBotCost.cs`(비용 줄 · `HostFrameClock`) · `WayWorld.Rebuild.cs`(`RebuildLater`) · `BotHostBench.cs` · `PawnRushBotRunner.HostBench.cs`(`-botHostBench`) · 스위치 Core `BotSeatPicks.AiOn` · `SteamSession.SetBotAi` · `LoadingScreenView.RoomBots.cs` |
 | 새 맵 다섯(나이트 마구간 · 깃발 연무뜰 · 초상화 회랑 · 시계탑 · 주방)에 **쉬운 길 · 새 조각 모델링** — 그 맵과 같은 재질 쓰기(R1060, 12-14 · 12-17 최신화 — 마구간 · 연무뜰 벽은 코드가 쌓는 돌: 문서 3-1절, 쉬운 길 판에 고를 재질: 3-2절) | [NEW_MAP_MATERIALS](Docs/PawnRush/NEW_MAP_MATERIALS.md) → 목록 `Docs/PawnRush/NEW_MAP_MATERIALS.json` → 그 맵의 설계서 · `PLAN.md` | `Tools/PawnRush/new_map_materials.py`(목록 다시 쓰기) · `Tools/PawnRush/map_materials_blender.py`(Blender 재질) · 각 맵 `*Dressing`(`Library()` · `Slots`) |
