@@ -103,7 +103,7 @@ namespace ChessFight.PawnRush
         public const float StepCell = 2f;
         /// <summary>The room the eagle needs: a capsule from WingTop above its middle down to HangDepth below it (the
         /// pawn hanging from its legs), Girth round.</summary>
-        public const float WingTop = 0.6f, HangDepth = 1.85f, Girth = 1.0f;   // R1131 PC check: 0.8 went through door frames, the telescope
+        public const float WingTop = 0.6f, HangDepth = 2.3f, Girth = 1.0f;   // R1131 PC checks: girth 0.8 went through door frames, the telescope; depth 1.85 let the swinging pawn strike the library's giant chess pawn
         /// <summary>Its middle over the floor while it hovers at a stop (the legs' ends 1.83 m up - a pawn takes them
         /// standing, CourseEagleFlights.Talon).</summary>
         public const float HoverUp = 2.45f;
@@ -322,6 +322,9 @@ namespace ChessFight.PawnRush
                                 byte r = Room(next);
                                 if (r == 1) continue;
                                 Vector3 there = Centre(next);
+                                // R1131 PC check 5: the cabinet's way still went round outside its hall at any cost: in a hinted
+                                // indoor section the outside is shut, but for 12 m round the leg's ends (an entry in the yard).
+                                if (hinted && Outside(next) && (there - from).sqrMagnitude > 144f && (there - to).sqrMagnitude > 144f) continue;
                                 float step = Vector3.Distance(here, there);
                                 float cost = step * (1f + Extra(next)) + (r == 2 ? breakCost : 0f) + (dj != 0 ? step * .15f : 0f);
                                 float g = node.g + cost;
@@ -403,13 +406,14 @@ namespace ChessFight.PawnRush
         }
 
         // A straight line has room all along it (every 0.6 m).
-        bool Clear(Vector3 a, Vector3 b, bool mayBreak)
+        bool Clear(Vector3 a, Vector3 b, bool mayBreak, float fromDepth = HangDepth)
         {
             float d = Vector3.Distance(a, b);
             int n = Mathf.Max(1, Mathf.CeilToInt(d / .6f));
             for (int i = 0; i <= n; i++)
             {
-                byte r = RoomAt(Vector3.Lerp(a, b, i / (float)n));
+                float t = i / (float)n;
+                byte r = RoomAt(Vector3.Lerp(a, b, t), Mathf.Lerp(fromDepth, HangDepth, t));
                 if (r == 1 || r == 2 && !mayBreak) return false;
             }
             return true;
@@ -419,11 +423,16 @@ namespace ChessFight.PawnRush
 
         // A place to hover over `spot` (on or just above a floor): the floor under it, HoverUp over it, with room for the
         // eagle and the pawn under it - there or within `reach` (a ring of tries, nearer first, a little higher last).
+        // (R1131 PC check 5: the room asked at a stop reached below the floor - the capsule's end ball, Girth round, under
+        // HangDepth - so every stop failed and most checkpoints were flown past. Over a floor a pawn stands on it, it does
+        // not hang yet: the room reaches down to Girth + 0.15 m over the floor.)
+        float depthNow = HangDepth;
+
         bool FindHover(Vector3 spot, Vector3 ahead, float reach, out Vector3 hover)
         {
             Vector3 floor = Floor(spot + Vector3.up * .5f);
             hover = floor + Vector3.up * HoverUp;
-            if (RoomAt(hover) == 0) return true;
+            if (RoomAt(hover, HoverUp - Girth - .15f) == 0) return true;
             Vector3 f = ahead; f.y = 0f;
             f = f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.forward;
             Vector3 r = Vector3.Cross(Vector3.up, f);
@@ -436,7 +445,7 @@ namespace ChessFight.PawnRush
                         Vector3 fl = Floor(p + Vector3.up * .5f);
                         if (Mathf.Abs(fl.y - floor.y) > 1.2f) continue;   // not another floor
                         Vector3 h = fl + Vector3.up * (HoverUp + lift);
-                        if (RoomAt(h) == 0) { hover = h; return true; }
+                        if (RoomAt(h, HoverUp + lift - Girth - .15f) == 0) { hover = h; return true; }
                     }
             return false;
         }
@@ -541,7 +550,7 @@ namespace ChessFight.PawnRush
                             int n = Index(i, j, k);
                             if (Room(n) != 0) continue;
                             float d = Vector3.Distance(Centre(n), world);
-                            if (d < bestD && Clear(world, Centre(n), false)) { bestD = d; best = n; }
+                            if (d < bestD && Clear(world, Centre(n), false, HoverUp - Girth - .15f)) { bestD = d; best = n; }
                         }
             return best;
         }
@@ -556,9 +565,11 @@ namespace ChessFight.PawnRush
         }
 
         // 0 free, 1 something solid, 2 only something that may be broken.
-        byte RoomAt(Vector3 p)
+        byte RoomAt(Vector3 p) => RoomAt(p, HangDepth);
+
+        byte RoomAt(Vector3 p, float depth)
         {
-            int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * WingTop, p - Vector3.up * HangDepth, Girth, hits, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * WingTop, p - Vector3.up * depth, Girth, hits, ~0, QueryTriggerInteraction.Ignore);
             Queries++; spent++;
             byte worst = 0;
             for (int i = 0; i < n; i++)
@@ -567,6 +578,7 @@ namespace ChessFight.PawnRush
                 if (k == 1) return 1;
                 if (k == 2) worst = 2;
             }
+            depthNow = depth;
             if (moversOn && NearMover(p)) return 1;
             return worst;
         }
@@ -574,7 +586,7 @@ namespace ChessFight.PawnRush
         // Whether the eagle's room at p (the hanging pawn swinging a little lower) comes within MoverMargin of a moving thing.
         bool NearMover(Vector3 p)
         {
-            Vector3 top = p + Vector3.up * WingTop, bottom = p - Vector3.up * (HangDepth + .6f);
+            Vector3 top = p + Vector3.up * WingTop, bottom = p - Vector3.up * (Mathf.Min(depthNow, HangDepth) + .6f);
             float reach = Girth + moverMargin;
             foreach (var m in movers)
             {
@@ -708,9 +720,20 @@ namespace ChessFight.PawnRush
             // R1131 PC check 4: the cabinet's way threaded a gap between its hall wall's pieces and the pawn swinging
             // under it struck them four times: a cell between walls on both sides within 2.5 m (a gap, a doorway) costs more.
             if (Squeezed(p)) e += 3f;
-            if (indoors && (!Roofed(p) || hinted && OpenSides(p) >= 3)) e += hinted ? OutdoorsHinted : Outdoors;
+            if (indoors && (hinted ? Outside(cell) : !Roofed(p))) e += hinted ? OutdoorsHinted : Outdoors;
             extra[cell] = e;
             return e;
+        }
+
+        readonly Dictionary<int, bool> outside = new Dictionary<int, bool>();
+
+        bool Outside(int cell)
+        {
+            if (outside.TryGetValue(cell, out bool o)) return o;
+            Vector3 p = Centre(cell);
+            o = !Roofed(p) || OpenSides(p) >= 3;
+            outside[cell] = o;
+            return o;
         }
 
         // Of eight level directions, how many meet nothing within 60 m (outside a building, along its outer wall: half).
@@ -832,7 +855,7 @@ namespace ChessFight.PawnRush
         }
 
         // R1131 PC check 3: the gallery's dressed partition (a model over the grey block, neither thin nor named) stood
-        // after its collider was broken: a picture that is mostly (80 %) within what is broken goes with it.
+        // after its collider was broken: a picture that is mostly (60 %) within what is broken goes with it.
         static bool InsideSmashed(Bounds picture, List<Collider> smashed)
         {
             float volume = picture.size.x * picture.size.y * picture.size.z;
@@ -843,7 +866,7 @@ namespace ChessFight.PawnRush
                 box.Expand(.6f);
                 Vector3 lo = Vector3.Max(box.min, picture.min), hi = Vector3.Min(box.max, picture.max);
                 Vector3 d = Vector3.Max(Vector3.zero, hi - lo);
-                if (d.x * d.y * d.z >= .8f * volume) return true;
+                if (d.x * d.y * d.z >= .6f * volume) return true;   // PC check 5: 80 % left partition 4's model standing
             }
             return false;
         }
