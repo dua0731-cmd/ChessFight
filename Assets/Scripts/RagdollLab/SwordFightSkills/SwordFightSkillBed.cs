@@ -45,6 +45,9 @@ namespace ChessFight.RagdollLab
         [Tooltip("경기 HUD로 보기 (R1039 이어서): 궁극기 도장 · 시계판 밑 궁극기 판 · 오른쪽 아래 스킬 칸과 조작 줄을 경기와 똑같이. 끄면 예전 시험 카드와 폰 러쉬 궁극기 화면")]
         public bool matchHud = true;
 
+        [Tooltip("칼 스킨: 0 기본 칼 · 1 조선 나전칠기, Y로 차례로. 에디터에서만 보이고, 모양만 바뀌며 공격 범위 · 판정은 기본 칼 그대로")]
+        [Min(0)] public int swordSkin = 1;
+
         public static readonly PieceKind[] Pieces = { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight, PieceKind.Pawn };
         /// <summary>The platform's half width (SwordFightBuilder: 14 m × 14 m).</summary>
         public const float Half = 7f;
@@ -111,8 +114,14 @@ namespace ChessFight.RagdollLab
             // Statics outlive the scene; a new scene's match may already have set its own (its Awake can come first).
             DropRush();
             if (SwordReworkNow.Settings == rules) SwordReworkNow.Clear();
+            SwordFightPawn.SkinSet = 0;
         }
         static void OnLog(SwordFightSkills s, string line) => Report(line);
+        void NextSkin()
+        {
+            swordSkin = (Mathf.Clamp(swordSkin, 0, SwordFightPawn.SkinSetCount) + 1) % (SwordFightPawn.SkinSetCount + 1);
+            Report("칼 스킨: " + SwordFightPawn.SkinSetTitle(swordSkin));
+        }
 
         void Start()
         {
@@ -127,6 +136,8 @@ namespace ChessFight.RagdollLab
 
         void Update()
         {
+            // The sword skins on every sword drawn here (SwordFightPawn.UpdateSwordModel swaps them in and back).
+            SwordFightPawn.SkinSet = swordSkin;
             if (Game == null) return;
             foreach (var f in Game.Fighters.Values)
             {
@@ -172,6 +183,7 @@ namespace ChessFight.RagdollLab
                 else Home();
             }
             if (Input.GetKeyDown(KeyCode.F10)) showPanel = !showPanel;
+            if (Input.GetKeyDown(KeyCode.Y)) NextSkin();
         }
 
         // ---------------------------------------------------------------- the respawn protection's bubble (R1028)
@@ -866,7 +878,7 @@ namespace ChessFight.RagdollLab
             // R1026: the locked rules' sections made the panel longer than a small window: it scrolls (Esc frees the mouse).
             panelScroll = GUILayout.BeginScrollView(panelScroll);
             GUILayout.Label("소드 파이트 스킬 시험 (R91 · R102 · R103 · R1026 확정판 규칙)", header);
-            GUILayout.Label("1 킹 · 2 퀸 · 3 룩 · 4 비숍 · 5 나이트 · 6 폰  (Z ◀ ▶ X)\n스킬: <b>F</b> 조준 → <b>좌클릭</b> 발동 · <b>우클릭</b>(또는 F) 취소 · F7 시험 배치 · F8 더미가 와서 벰 · F9 더미 원위치 · F10 창 숨김\n가장자리 스킬: <b>E</b> · Shift+F7 시험 배치 · Shift+F8 도우미\n확정판: <b>Q</b> 궁극기 · <b>우클릭 꾹</b> 모아 베기 · G 게이지 채우기 · H 피해 비우기 · F6 칼 조작 바꾸기", small);
+            GUILayout.Label("1 킹 · 2 퀸 · 3 룩 · 4 비숍 · 5 나이트 · 6 폰  (Z ◀ ▶ X)\n스킬: <b>F</b> 조준 → <b>좌클릭</b> 발동 · <b>우클릭</b>(또는 F) 취소 · F7 시험 배치 · F8 더미가 와서 벰 · F9 더미 원위치 · F10 창 숨김\n가장자리 스킬: <b>E</b> · Shift+F7 시험 배치 · Shift+F8 도우미\n확정판: <b>Q</b> 궁극기 · <b>우클릭 꾹</b> 모아 베기 · G 게이지 채우기 · H 피해 비우기 · F6 칼 조작 바꾸기 · Y 칼 스킨 바꾸기", small);
             GUILayout.BeginHorizontal();
             foreach (var kind in Pieces)
                 if (GUILayout.Button(ChessPieces.Name(kind), me.Pawn.Piece == kind ? selected : button, GUILayout.Height(24f))) SetPiece(me, kind);
@@ -887,6 +899,7 @@ namespace ChessFight.RagdollLab
                 if (Sfx != null && GUILayout.Button(Sfx.sound ? "소리 켜짐" : "소리 꺼짐", Sfx.sound ? selected : button)) Sfx.sound = !Sfx.sound;
                 GUILayout.EndHorizontal();
             }
+            if (GUILayout.Button($"칼 스킨: {SwordFightPawn.SkinSetTitle(swordSkin)}  (Y로 바꾸기 · 에디터에서만)", swordSkin > 0 ? selected : button)) NextSkin();
             bool online = LabNetLink.SwordOnline;
             if (online) GUILayout.Label("<b>온라인 시험</b>: 더미 없이 사람끼리 (팀은 방장이 무작위로, F5로 다시 섞기) · F7~F9 도우미 꺼짐", small);
             else

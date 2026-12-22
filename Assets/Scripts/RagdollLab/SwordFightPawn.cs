@@ -65,6 +65,38 @@ namespace ChessFight.RagdollLab
         Transform swordModel;
         Material modelMaterial;
         int modelPiece = -1, modelTeam = -2, modelBuild;   // modelBuild counts model rebuilds (piece or team), so held copies rebuild too
+        string modelSkin;
+        /// <summary>Which sword skins every sword on this PC wears: 0 none (the default swords), 1 on = SkinSets[n - 1]. Only
+        /// the skill arena sets it (SwordFightSkillBed.swordSkin, every frame; cleared when it goes): matches do not show
+        /// skins yet (12-17, the user: "인 게임은 적용 시키지 말고 스킬 아레나에서만").</summary>
+        public static int SkinSet;
+        /// <summary>The sword skins: a set's name on the test panel, and each piece's model under Assets/Art/SwordFightSkins
+        /// (its material has the same name) with its knob - the hand's height above the model's lowest point (a skin is
+        /// fitted to the default sword's tip and hand, so its pommel hangs lower). Najeon: ArtSource/SwordFight/Skins/Set3,
+        /// build_skin3.py prints the knobs.</summary>
+        static readonly (string Title, Dictionary<PieceKind, (string Name, float Knob)> Swords)[] SkinSets =
+        {
+            ("조선 나전칠기", new()
+            {
+                { PieceKind.King, ("KingSkin_SunMoonPeaks", .1424f) },
+                { PieceKind.Queen, ("QueenSkin_PhoenixPeony", .0788f) },
+                { PieceKind.Rook, ("RookSkin_HaetaeGate", .1264f) },
+                { PieceKind.Bishop, ("BishopSkin_CraneCloud", .1256f) },
+                { PieceKind.Knight, ("KnightSkin_Cheollima", .1318f) },
+            }),
+        };
+        public static int SkinSetCount => SkinSets.Length;
+        public static string SkinSetTitle(int set) => set >= 1 && set <= SkinSets.Length ? SkinSets[set - 1].Title : "기본 칼";
+        /// <summary>The skins load in the editor only (12-17, the user: "에디터 전용으로"): not under Resources, so no build
+        /// carries them, and in a build every sword stays the default.</summary>
+        static T SkinAsset<T>(string name, string ext) where T : UnityEngine.Object
+        {
+#if UNITY_EDITOR
+            return UnityEditor.AssetDatabase.LoadAssetAtPath<T>("Assets/Art/SwordFightSkins/" + name + ext);
+#else
+            return null;
+#endif
+        }
         Color modelBase = ModelPlain;
         /// <summary>Test key B (10-29, 승규 님): this pawn's sword wears the black team's look whatever its team.</summary>
         public bool BlackSwordTest;
@@ -486,11 +518,14 @@ namespace ChessFight.RagdollLab
         void UpdateSwordModel()
         {
             int piece = (int)Pawn.Piece;
-            if (piece == modelPiece && SwordLookTeam == modelTeam) return;
-            modelPiece = piece; modelTeam = SwordLookTeam; modelBuild++;
+            // A skin is drawing only: the cut's reach, timing and hit shapes stay the default sword's (BladeLength).
+            var skin = SkinSet >= 1 && SkinSet <= SkinSets.Length && SkinSets[SkinSet - 1].Swords.TryGetValue(Pawn.Piece, out var worn) ? worn : default;
+            if (piece == modelPiece && SwordLookTeam == modelTeam && skin.Name == modelSkin) return;
+            modelPiece = piece; modelTeam = SwordLookTeam; modelSkin = skin.Name; modelBuild++;
             if (swordModel != null) Destroy(swordModel.gameObject);
             swordModel = null;
-            var prefab = Resources.Load<GameObject>("SwordFightSwords/" + Pawn.Piece);
+            var prefab = skin.Name != null ? SkinAsset<GameObject>(skin.Name, ".fbx") : null;
+            if (prefab == null) { skin = default; prefab = Resources.Load<GameObject>("SwordFightSwords/" + Pawn.Piece); }
             foreach (var r in new[] { blade, guard, grip }) if (r != null) r.forceRenderingOff = prefab != null;
             hiltBack = .1f;
             if (prefab == null) return;
@@ -508,7 +543,7 @@ namespace ChessFight.RagdollLab
             var mf = prefab.GetComponentInChildren<MeshFilter>();
             float below = mf != null && mf.sharedMesh != null ? -mf.sharedMesh.bounds.min.y : .1f;
             // 10-27: the rook's new fortress sword ends in a tower base ~12 cm tall, so its hand sits just above that.
-            float knob = Pawn.Piece == PieceKind.Rook ? .14f : .095f;
+            float knob = skin.Name != null ? skin.Knob : Pawn.Piece == PieceKind.Rook ? .14f : .095f;
             float up = Mathf.Max(0f, below - knob) * size;
             hiltBack = Mathf.Max(.06f, below * size - up);
             modelLift = up; modelScale = size;
@@ -520,7 +555,9 @@ namespace ChessFight.RagdollLab
             foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
             // 10-29 (승규 님: "백팀과 흑팀 칼을 다르게"): a piece with a painted look per team (Resources/SwordFightSwords/
             // Team/<piece>_<White|Black>, baked in Blender) wears it; the rest stay plain grey.
-            var look = Resources.Load<Material>("SwordFightSwords/Team/" + Pawn.Piece + (modelTeam == Gameplay.Teams.Black ? "_Black" : "_White"));
+            // A skin wears its own colours, whatever the team.
+            var look = skin.Name != null ? SkinAsset<Material>(skin.Name, ".mat")
+                : Resources.Load<Material>("SwordFightSwords/Team/" + Pawn.Piece + (modelTeam == Gameplay.Teams.Black ? "_Black" : "_White"));
             if (modelMaterial != null) Destroy(modelMaterial);
             if (look != null) modelMaterial = new Material(look);
             else

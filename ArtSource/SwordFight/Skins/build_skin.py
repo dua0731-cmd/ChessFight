@@ -43,6 +43,10 @@ SHEET = {"Bishop": dict(front="bishop_skin_front.png", back="bishop_skin_back.pn
 # (12-04, the king: "시트랑 비교해가면서 계속 맞춰" - the frets and seal blocks stay crisp after decimation; the rook
 # and knight followed: castle bricks, frost leaves, lightning inlay and mane).
 NORMAL_FROM_HIGH = PIECE in ("King", "Rook", "Knight")
+# 2026-12-22: every painted blend is now cut from its sheets by the new paint_skin.py and carries the sheets' colours itself,
+# so the bishop is baked like the others instead of having its pictures projected here (that path expects Tripo part numbers).
+# Not run yet with the new models: check the fit line, the face count and the bake before exporting (SET1_README.md).
+if SHEET: SHEET, NORMAL_FROM_HIGH = None, True
 # Clean parts made by paint_skin.py (not Tripo's) kept whole in the game mesh instead of decimated with the rest
 # (12-05, the king's blade 99: decimated, its long triangles baked the jade / silver line as a staircase).
 KEEP = {"King": (99,)}.get(PIECE, ())

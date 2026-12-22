@@ -1,3 +1,5 @@
+# SUPERSEDED 2026-12-22 by ../paint_skin.py (-- Queen), which cuts the queen from its sheets; running this file would write the old
+# Tripo version over queen_skin_painted.blend. Kept for reference.
 # Queen sword skin "Constellation Strike": paint the Tripo parts (queen_skin_A_tripo.glb) by part.
 # Run: blender -b --python paint_queen_skin.py   -> queen_skin_painted.blend + preview renders
 import bpy, bmesh, math, mathutils, os
