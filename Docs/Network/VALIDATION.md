@@ -1,6 +1,6 @@
 # Network 구현 검증 기록
 
-## R1127 ⑥ · 폰 러쉬 카메라 컷오프를 동그란 창 대신 실루엣으로 (2026-12-22, 프로토콜 · 패킷 · 판정 그대로, 스레드 브랜치 `claude/project-thread-qtqs0s` — main 합침은 메인 기획자 확인 뒤, Unity · Steam에서 아직 안 봄)
+## R1127 ⑥ · 폰 러쉬 카메라 컷오프를 동그란 창 대신 실루엣으로 (2026-12-22, 프로토콜 · 패킷 · 판정 그대로, 12-22 main(`fbc84608`, 메인 기획자 카드 선택), Unity · Steam에서 아직 안 봄)
 
 AI 검사: 리눅스 컴파일 오류 목록이 main(`b2fb0c21`)과 같음(112줄, 모두 옛 것 — 새 `CameraSilhouette`를 넣은 Game 컴파일됨). 계산 시험 `python3 Tools/PawnRush/camera_thin_check.py` 103가지 설계대로(상자 모형에 같은 계산 — Unity 아님). 셰이더는 클라우드에서 컴파일 못 함 — Unity 콘솔에 `[CameraSilhouette]` 경고나 셰이더 오류가 나오는지 먼저 본다. Unity에서 돌려 보지 않음. 기획 [CAMERA_FOLLOW 4-3절](../Player/CAMERA_FOLLOW.md). 아래 R1127 표에서 창을 보는 행은 이 표로 바뀜 — 카메라가 머물고 다가오는 쪽(27 · 29 · 30)은 그대로 보고, 그 행의 '창'은 '실루엣'으로 읽는다.
 
