@@ -22,7 +22,7 @@ namespace ChessFight.PawnRush.Editor
     // pawn's silhouette (CameraSilhouette) really on the screen, where and as big as the hidden pawn? The first version
     // drew it at a hundredth of its size and nothing had ever looked at the picture. This does: the course prefab test
     // scene in Play as the user opens it, its own pawn and follow camera (OrbitCamera), and in one frame, after the camera
-    // is placed and before the frame's Graphics.DrawMesh calls are cleared (a step put into the player loop there: from
+    // is placed and before the frame is drawn and its Graphics.DrawMesh calls are cleared (a step put into the player loop there: from
     // EditorApplication.update the silhouette is gone already), the camera's view taken
     //   - as the game shows it (post-processing, SMAA), with the silhouette and without it: the pictures;
     //   - and as masks: the pawn alone on nothing (all its pixels), the pawn in the scene (its pixels in plain view), the
@@ -174,6 +174,7 @@ namespace ChessFight.PawnRush.Editor
         static void Tick()
         {
             if (!EditorApplication.isPlaying) return;
+            if (EditorApplication.isPaused) EditorApplication.isPaused = false;   // an error logged in Play pauses the editor (as the other checks)
             if (!over && EditorApplication.timeSinceStartup - began > Limit)
             {
                 Check("T1 in time", false, "ran over " + F(Limit) + " s");
@@ -219,8 +220,9 @@ namespace ChessFight.PawnRush.Editor
                 list.RemoveAll(s => s.type == typeof(Photographer) || s.type == typeof(Walker));
                 if (on && part.type == typeof(UnityEngine.PlayerLoop.PostLateUpdate))
                 {
-                    int at = list.FindIndex(s => s.type == typeof(UnityEngine.PlayerLoop.PostLateUpdate.ClearImmediateRenderers));
-                    if (at < 0) throw new InvalidOperationException("no PostLateUpdate.ClearImmediateRenderers in the player loop");
+                    // before the frame is drawn (FinishFrameRendering): just before ClearImmediateRenderers LateUpdate's DrawMesh calls are gone already
+                    int at = list.FindIndex(s => s.type == typeof(UnityEngine.PlayerLoop.PostLateUpdate.FinishFrameRendering));
+                    if (at < 0) throw new InvalidOperationException("no PostLateUpdate.FinishFrameRendering in the player loop");
                     list.Insert(at, new PlayerLoopSystem { type = typeof(Photographer), updateDelegate = Frame });
                 }
                 // after every script's Update: PlaytestSpawner's own command (no keys in batch mode) comes first
@@ -596,6 +598,9 @@ namespace ChessFight.PawnRush.Editor
                     with = Render(w, h);
                     Paint(Ink.None);
                     without = Render(w, h);
+                    // A render request uses up the frame's DrawMesh calls: `with`, the first, had the game's own from
+                    // LateUpdate; the mask asks for them again (without a picture the mask is the first and has the game's own).
+                    if (silhouette != null) silhouette.Frame(view.transform.position, spawner.Driver.FollowTarget.position, root);
                 }
                 Post(false);
                 Paint(Ink.Flat);
@@ -644,15 +649,18 @@ namespace ChessFight.PawnRush.Editor
                 else if (plain) seen.over++;
                 else seen.covers++;
             }
+            int shown = 0;      // the game's own silhouette in the picture itself
+            for (int i = 0; picture && i < with.Length; i++) if (Differ(with[i], without[i])) shown++;
             float gap = Vector3.Distance(view.transform.position, spawner.Driver.FollowTarget.position);
             string told = title + " - camera " + F(gap) + " m off; pawn " + seen.pawn + " px, plain " + seen.plain + ", hidden " + seen.hidden + " (" + Share(seen.hidden, seen.pawn)
                           + "), drawn " + seen.drawn + ": covers " + Share(seen.covers, seen.hidden) + " of the hidden, on " + Share(seen.over, seen.plain) + " of the plain, "
                           + Share(seen.outside, seen.drawn) + " of it off the pawn; boxes pawn " + Size(x0, x1, y0, y1) + ", silhouette " + Size(sx0, sx1, sy0, sy1)
+                          + (picture ? "; the picture itself changes by " + shown + " px with it" : "")
                           + (fill == null ? "; NO SILHOUETTE MADE by the camera" : "");
             bool much = seen.hidden * 5 >= seen.pawn && seen.pawn > 0;
             if (want == Want.None) Check(key, seen.pawn > 0 && seen.drawn * 50 <= seen.pawn, told);
             else if (want == Want.Shown && much)
-                Check(key, seen.covers * 10 >= seen.hidden * 8 && seen.over * 100 <= seen.plain * 3 && seen.outside * 100 <= seen.drawn * 3, told);
+                Check(key, (!picture || shown * 2 >= seen.hidden) && seen.covers * 10 >= seen.hidden * 8 && seen.over * 100 <= seen.plain * 3 && seen.outside * 100 <= seen.drawn * 3, told);
             else if (want == Want.Shown && key.StartsWith("yard", StringComparison.Ordinal)) Check(key, false, "not hidden as laid out: " + told);
             else Log("      " + key + ": " + told);
             if (picture)
