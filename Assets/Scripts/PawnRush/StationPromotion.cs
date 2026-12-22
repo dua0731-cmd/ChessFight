@@ -157,6 +157,9 @@ namespace ChessFight.PawnRush
             used = spent;
             standing = null;
             standFor = 0f;
+            // R1134: this PC may be the host before the choice is made: the time it leaves for it then counts from here (it stood
+            // at 0, and the new host picked at random at once).
+            if (chooser != null && choosing != chooser) chooseUntil = Time.time + PawnRushPromotion.ChooseSeconds;
             choosing = chooser;
             if (chooser != null) PromotionChooser.Ensure();
             Refresh();

@@ -158,7 +158,7 @@ namespace ChessFight.RagdollLab
         // R1028: these are all made in code, so Sword Fight plays none of them (PawnRushSkillFx.SwordLook.cs).
         void UltClip(UltClipId id, float level, float pitch = 1f, float delay = 0f)
         {
-            if (!SwordLook) UltClipPlay(id, level, pitch, delay);
+            if (!SwordLook && !hush) UltClipPlay(id, level, pitch, delay);
         }
 
         void UltBed(UltClipId id, float level, float pitch = 1f)

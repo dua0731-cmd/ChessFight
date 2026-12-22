@@ -1320,9 +1320,26 @@ namespace ChessFight.RagdollLab
             ApplyGaugeNet(in s);
         }
 
+        /// <summary>Client (R1134): the first slot's cooldown and its whole. One longer than the packet carries is counted here
+        /// (PawnRushSkillTiming.Seen); with charges both are as told.</summary>
+        void SeeFirstCooldown(float left, float total)
+        {
+            if (total >= PawnRushSkillTiming.WireSecondsMax - 0.05f && SlotChargesMax(0) <= 1)
+            {
+                float full = ChargeSecondsHere(0);
+                left = PawnRushSkillTiming.Seen(slotCd[0], left, full);
+                total = Mathf.Max(total, full);
+            }
+            slotCd[0] = left;
+            slotCdTotal[0] = total;
+        }
+
         void SeeSlotCooldown(int slot, float left)
         {
             if (SeeChargedCooldown(slot, left)) return;   // a skill with charges: one charge's seconds from the table (RagdollPawn.SkillCharges.cs)
+            // R1134: longer than the packet carries, it is counted here (the Q slot's view does not run on between packets,
+            // AdvanceSlotView: that one stays as told).
+            if (slot < 3 && left >= PawnRushSkillTiming.WireSecondsMax - 0.05f) left = PawnRushSkillTiming.Seen(slotCd[slot], left, ChargeSecondsHere(slot));
             slotCd[slot] = left;
             if (left <= 0f) slotCdTotal[slot] = 0f;
             else if (left > slotCdTotal[slot]) slotCdTotal[slot] = left;

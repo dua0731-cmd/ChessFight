@@ -299,7 +299,9 @@ namespace ChessFight.Network
     public static class PlayLogPace
     {
         public enum Mode : byte { Paused, Busy, Idle }
-        public const int BusyPiece = 16 * 1024, IdlePiece = PlayLogWire.MaxPiece;
+        // R1134: 4 KB, not 16: Steam paces a connection at 256 KB a second, so a piece holds up the game's packets behind it for
+        // its size over that - 16 KB for 62 ms, longer than a client's playback delay at 60 snapshots a second (37 ms).
+        public const int BusyPiece = 4 * 1024, IdlePiece = PlayLogWire.MaxPiece;
         public const float BusyGap = .25f;
         /// <summary>In a match, the next piece only while less than this waits in Steam's queue to that player.</summary>
         public const int BusyQueue = 1024;

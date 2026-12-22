@@ -163,6 +163,7 @@ namespace ChessFight.RagdollLab
             if (!effects) return;
             stopBy = e.by;
             stopTarget = e.target;
+            hush = e.Old;
             // R1036 (Sword Fight): everything this moment makes is its caster's - red on the other side's screens
             // (PawnRushSkillFx.SwordLook.cs). Pawn Rush: the moment as it is.
             if (SwordLook && e.by != null)
@@ -175,7 +176,17 @@ namespace ChessFight.RagdollLab
             SkillFxMoment(e);
         }
 
+        // R1134: this moment is told long after (SkillFxEvent.Old): what stands is drawn, but it stood already - no sound, shake,
+        // dust or splash of its beginning now.
+        bool hush;
+
         void SkillFxMoment(SkillFxEvent e)
+        {
+            try { SkillFxMomentNow(e); }
+            finally { hush = false; }
+        }
+
+        void SkillFxMomentNow(SkillFxEvent e)
         {
             switch (e.kind)
             {
@@ -1260,7 +1271,7 @@ namespace ChessFight.RagdollLab
             // Settings → 카메라 흔들림 / 화면 흔들림 줄이기 (R77).
             amplitude *= ChessFight.Game.GameSettings.ShakeScale;
             if (amplitude <= 0f) return;
-            if (!shake) return;
+            if (!shake || hush) return;
             float now = shakeTotal > 0f ? shakeAmp * Mathf.Clamp01(shakeLeft / shakeTotal) : 0f;
             if (amplitude < now) return;
             shakeAmp = amplitude;
@@ -1313,6 +1324,7 @@ namespace ChessFight.RagdollLab
 
             ShineToon();
             WatchPieces();
+            WatchCcLooks(dt);   // R1134: a hindrance no moment told of (PawnRushSkillFx.SetFour.cs)
             RespawnBlinkStep();   // R1034: a respawn's guard blinking on the enemies' screens (PawnRushSkillFx.RespawnBlink.cs)
 
             sparks.Step(showDt);

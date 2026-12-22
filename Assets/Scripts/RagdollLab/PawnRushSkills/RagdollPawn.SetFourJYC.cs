@@ -394,7 +394,7 @@ namespace ChessFight.RagdollLab
                     planTime += dt;
                     HoldStill(0.05f);
                     if (planTime < s.jyTWallPrep) break;
-                    JyStartLeg(s, FeetPoint + planDir * 0.8f, planDir, s.jyTWallLength, s.jyTWallSpeed, s.jyTWallHigh, s.jyTWallThick);
+                    planPoint = JyStartLeg(s, FeetPoint + planDir * 0.8f, planDir, s.jyTWallLength, s.jyTWallSpeed, s.jyTWallHigh, s.jyTWallThick).a;
                     planPhase = PlanPhase.Active;
                     planTime = 0f;
                     SkillDetail = "성벽이 뻗어요 (F = 가르기)";
@@ -415,6 +415,7 @@ namespace ChessFight.RagdollLab
                         bool blocked = SolidRay(head + Vector3.up * 1f, stem.dir, s.jyTWallSpeed * dt + 0.4f, out _)
                                        || !SolidRay(head + stem.dir * 0.6f + Vector3.up * 1.5f, Vector3.down, 3.5f, out _);
                         if (!blocked) JyGrowLeg(s, stem, s.jyTWallSpeed * dt);
+                        planPoint = stem.a + stem.dir * stem.len;   // R1134: how far, for the other PCs' pictures (JyWallLegFx)
                         if (press || blocked || stem.len >= stem.max - 0.01f)
                         {
                             // The split: both ways at its head.
@@ -434,6 +435,7 @@ namespace ChessFight.RagdollLab
                         var w = jyLegs[i];
                         if (w.done) continue;
                         JyGrowLeg(s, w, s.jyTWallSpeed * dt);
+                        if (i == 1) planPoint = w.a + w.dir * w.len;
                         if (w.len >= w.max - 0.01f) JyEndLeg(w, s.jyTWallSeconds);
                         else growing = true;
                     }

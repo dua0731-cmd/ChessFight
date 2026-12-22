@@ -113,6 +113,8 @@ namespace ChessFight.Network
         }
         ulong roundRoom;
         int seenRound;
+        // R1134: on a waiting room's host: who is still on the last match's result or only just back, its lobby loading.
+        readonly ReturnGrace returning = new ReturnGrace();
         public void Update(float x, float z, bool jump)
         {
             if (session.Match == 0) return;
@@ -131,8 +133,8 @@ namespace ChessFight.Network
             if (started && !wasStarted) { listed = false; Health = LinkHealth.Ok; Silence = 0; lostNoted = false; }
             wasStarted = started;
             // R1048: a room opened again after its match (SteamSession.Again.cs) is a new waiting room: who was heard in it
-            // before the match says nothing now. A player still on the result (Sword Fight's runs no stream) would
-            // otherwise have its seat given up for a silence that began when the match did.
+            // before the match says nothing now. A player whose result is not up yet (this stream runs in the result's
+            // scenes, not in the match's) would otherwise have its seat given up for a silence that began when the match did.
             int round = session.RoomRound;
             if (session.Match != roundRoom || round != seenRound)
             {
@@ -200,10 +202,15 @@ namespace ChessFight.Network
             // R644: a waiting room's host tells the session how long each seated player it has heard has been
             // silent (clients send an input every step, moving or not): one silent for SteamSession.PeerLostAfter
             // gives up its seat - a PC that lost power stays in Steam's room for a long while. Players this host has
-            // never heard are left alone (their link may still be coming up).
+            // never heard are left alone (their link may still be coming up). R1134: and one on its way back from the last
+            // match's result, its lobby loading, has longer (ReturnGrace).
             if (session.IsHost && !started)
+            {
+                if (round != 0)
+                    foreach (ulong id in session.Roster.Keys) returning.Note(id, session.InRoomNow(id), now);
                 foreach (var heard in lastInput)
-                    if (heard.Key != session.Self) session.ReportPeerSilence(heard.Key, now - heard.Value);
+                    if (heard.Key != session.Self) session.ReportPeerSilence(heard.Key, returning.Silence(heard.Key, now - heard.Value, now));
+            }
             if (session.IsHost && now >= nextSnapshot)
             {
                 // On a schedule, not "50 ms since the last send": that drifted to
@@ -388,8 +395,12 @@ namespace ChessFight.Network
         {
             foreach (ulong id in connected.ToArray()) Close(id);
             States.Clear(); inputs.Clear(); lastInput.Clear(); consumedJumps.Clear(); jumpBaseline.Clear(); unacknowledged.Clear(); bots.Clear();
-            delayedOut.Clear(); delayedIn.Clear(); response.Clear();
-            accumulator = 0; nextSnapshot = 0; sequence = tick = lastSnapshot = 0; jumps = 0; jumpQueued = listed = heardHost = lostNoted = wasStarted = false;
+            delayedOut.Clear(); delayedIn.Clear(); response.Clear(); returning.Clear();
+            // R1134: what this PC sends keeps its numbers (its inputs, its snapshots). They began at 1 again here, and a room a
+            // player made is come back to under the same number (R1048): the room's host had gone on taking a player's inputs
+            // while that one looked at the result, turned the new ones away as old ones, and 3 s later gave the seat away -
+            // whoever came back a few seconds after the host was put out of the room.
+            accumulator = 0; nextSnapshot = 0; lastSnapshot = 0; jumps = 0; jumpQueued = listed = heardHost = lostNoted = wasStarted = false;
             lastReceive = Time.realtimeSinceStartup; ConnectionStatus = ""; Health = LinkHealth.Ok; Silence = 0; PingMs = -1;
             reconnectingWith = 0;
         }
@@ -402,7 +413,7 @@ namespace ChessFight.Network
             float now = Time.realtimeSinceStartup;
             CloseChannel(previous);
             inputs.Clear(); lastInput.Clear(); jumpBaseline.Clear(); unacknowledged.Clear(); bots.Clear();
-            delayedIn.Clear(); response.Clear();
+            delayedIn.Clear(); response.Clear(); returning.Clear();
             accumulator = 0; nextSnapshot = 0;
             listed = false; lastReceive = now; Health = LinkHealth.Ok; Silence = 0; PingMs = -1;
             heardHost = lostNoted = false;

@@ -39,30 +39,35 @@ namespace ChessFight.RagdollLab
                     break;
                 case SkillFxKind.KitWall:
                     // The host's own wall is solid already; another PC stands a picture of it.
-                    if (e.by == null || !e.by.NetworkPuppet) break;
-                    var s = e.by.PawnRushSkills;
+                    if (!e.DrawnOnly) break;
+                    var s = e.by != null ? e.by.PawnRushSkills : null;
                     PawnRushKitWall.Raise(e.count, e.by, e.at, e.normal, s != null ? s.wallHeight : 1.2f, s != null ? s.wallThick : 0.45f,
                         Mathf.Max(0.1f, e.size), s != null ? s.wallRise : 0.2f, false);
                     break;
                 case SkillFxKind.KitRankWall:
                 {
-                    if (e.by == null || !e.by.NetworkPuppet) break;
-                    var rs = e.by.PawnRushSkills;
+                    if (!e.DrawnOnly) break;
+                    var rs = e.by != null ? e.by.PawnRushSkills : null;
                     PawnRushKitWall.Raise(e.count, e.by, e.at, e.normal, rs != null ? rs.rankHeight : 2.5f, rs != null ? rs.rankThick : 0.5f,
                         Mathf.Max(0.1f, e.size), rs != null ? rs.ultWarn : 1f, false);
                     break;
                 }
                 case SkillFxKind.KitTeamWall:
                 {
-                    if (e.by == null || !e.by.NetworkPuppet) break;
-                    var ts = e.by.PawnRushSkills;
+                    if (!e.DrawnOnly) break;
+                    var ts = e.by != null ? e.by.PawnRushSkills : null;
                     PawnRushKitWall.Raise(e.count, e.by, e.at, e.normal, ts != null ? ts.teamWallHeight : 3f, ts != null ? ts.teamWallThick : 0.6f,
                         Mathf.Max(0.1f, e.size), 0.3f, false);
                     break;
                 }
                 case SkillFxKind.KitWallBreak:
-                    if (e.by != null && e.by.NetworkPuppet) PawnRushKitWall.Find(e.count)?.Break();
+                {
+                    var broken = e.DrawnOnly ? PawnRushKitWall.Find(e.count) : null;
+                    if (broken == null) break;
+                    if (e.Old) broken.Hidden = true;   // R1134: it tumbled long ago
+                    broken.Break();
                     break;
+                }
                 case SkillFxKind.KitCrown:
                     // The host hid its own crown; another PC is told which.
                     if (e.by != null && e.by.NetworkPuppet) PawnRushGaugeCrown.Find(e.count)?.Take(e.size);

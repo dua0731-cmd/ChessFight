@@ -725,6 +725,9 @@ namespace ChessFight.RagdollLab
         {
             float wide = Params != null ? Params.liftWide : 3f, tall = Params != null ? Params.liftTall : 4f, rise = Params != null ? Params.liftRise : 0.5f;
             float stand = Mathf.Max(0.3f, e.size), delay = Mathf.Max(0f, e.normal.x);   // (9.1: up once the rook is aside)
+            // R1134: told late, it is as high as the host's solid one is by now, and gone with it.
+            float gone = e.late, whole = delay + rise * 2f + stand + 0.2f;
+            if (gone >= whole) return;
             Vector3 foot = e.at;
             var tower = CmProp(S4cCylinderMesh(), CmSand, "Lift tower", 0.02f);   // (STAGING_REVIEW 3.2: the walls' stone)
             const int N = 12;   // (USER_SKILLS 9.1: the battlements wall the top in; they rise as it does)
@@ -740,9 +743,9 @@ namespace ChessFight.RagdollLab
             Shake(0.06f, 10f * Frame);
             UltClip(UltClipId.Castle, 0.8f * lvl, 0.7f);
             bool sinking = false;
-            var f = kit.Run(delay + rise * 2f + stand + 0.2f, (fx, d) =>
+            var f = kit.Run(whole - gone, (fx, d) =>
             {
-                float age = Mathf.Max(0f, fx.age - delay);
+                float age = Mathf.Max(0f, fx.age + gone - delay);
                 float top = PawnRushLiftTower.TopAt(age, rise, stand, tall);
                 if (!sinking && age > rise + stand)
                 {

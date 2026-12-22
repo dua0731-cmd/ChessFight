@@ -124,7 +124,7 @@ public static class NetworkCoreTests
         for (int st = 0; st < s.StationCount; st++)
         {
             s.Game[st] = (sbyte)(st == 3 ? -1 : st);
-            s.Progress[st] = st * 0.3f;
+            s.Progress[st] = st * 0.31f;   // (R1134: not 0.3 - 0.3 x 65535 is a half, which Mono and .NET round apart)
             s.Completed[st] = st == 1;
             s.BlockLength[st] = st * 9;
             for (int k = 0; k < s.BlockLength[st]; k++) s.Block[st][k] = (byte)(st * 50 + k * 7);
@@ -164,7 +164,9 @@ public static class NetworkCoreTests
     // slots' cooldowns (3d8feeaec99034d7 before).
     // R1131: the two course states (the sixth and the seventh) are CFP7's - a new magic and an eagle count in the header
     // (d8194986b34e5938 6aa7acd5e02fe864 before).
-    const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 3b192f31aeaa8e6c cc6ec05c55530027 "
+    // R1134: the sixth again - its progress no longer lies on a rounding half, which came out as 3b192f31aeaa8e6c with one
+    // runtime and as ff0482567a48188d with another.
+    const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 ae3f5c09b1460a97 cc6ec05c55530027 "
                           + "27e6017943dc857c 0a5aaf2e798a59b6 52d23acd7ef29404";
     // The Royal Carriage Yard's four roaming carriages as RoyalCarriageYard and CarriageFleet build them (R286, R287):
     // RoamingFleet.Yard, the yard the seeds are vetted on; the map checks its own fleet against it.
@@ -5474,6 +5476,21 @@ public static class NetworkCoreTests
                 Check(w.Changed(4, false), "and handed on");
                 var late = new HostWatch();
                 Check(!late.Changed(5, true) && late.Changed(5, false), "the role alone"); });
+            Test("Back from the result (R1134): a PC on its way back to its room is not silent while its lobby loads", () => {
+                var g = new ReturnGrace();
+                Func<float, bool, float, float> at = (now, back, silence) => { g.Note(7, back, now); return g.Silence(7, silence, now); };
+                Check(at(10, true, 3.5f) == 3.5f, "never away: as before");
+                Check(at(20, false, .1f) == 0 && at(28, false, 8f) == 0, "its lobby loading, the room not told yet that it is back");
+                Check(at(32, false, 12f) == 12f && at(40, false, 20f) == 20f, "its game gone on the result: its seat after twelve seconds");
+                Check(at(50, true, .1f) == 0 && at(53.5f, true, 3.5f) == 0 && at(61.9f, true, 11.9f) == 0, "back, its lobby loading");
+                Check(at(55, true, 12f) == 12f && at(62, true, 4f) == 4f && at(80, true, .1f) == .1f && at(84, true, 4f) == 4f, "after that as before");
+                Check(g.Silence(8, 5f, 51) == 5f, "one that was not away");
+                Check(at(100, false, .1f) == 0 && at(130, true, 8f) == 0 && at(142, true, 5f) == 5f, "and after the next match again");
+                g.Note(9, false, 200); g.Clear();
+                Check(g.Silence(9, 4f, 202) == 4f, "another room, another host: afresh");
+                g.Note(9, false, 210); g.Note(9, true, 211); g.Clear();
+                Check(g.Silence(9, 4f, 212) == 4f, "and one just back");
+                Check(ReturnGrace.Seconds >= LinkMonitor.LostAfter, "no shorter than a match's host may be silent"); });
             Test("Response time measures send to acknowledgement and ignores stale acks", () => {
                 var t=new ResponseTimer(); Check(t.Milliseconds<0,"empty");
                 for(uint s=1;s<=5;s++) t.Sent(s,s*0.033);
@@ -6193,6 +6210,140 @@ public static class NetworkCoreTests
                 // R112: 18..39 never came (22), and 16, 17 and 30 came again or too late (3).
                 Check(inbox.Missed==22&&inbox.Repeats==3,$"counted {inbox.Missed} missed, {inbox.Repeats} repeats");
                 inbox.Clear(); Check(inbox.Missed==0&&inbox.Repeats==0,"cleared"); });
+            Test("Skill moments (R1134): one of a wall that stands is told for longer than the others - each client gives up on the holes between, not on it", () => {
+                var log=new SkillEventLog();
+                ushort wall=log.Add(new SkillWireEvent{Kind=1,KeepMs=15000},1000);
+                for(uint t=1100;t<=5000;t+=100) log.Add(new SkillWireEvent{Kind=2},t);   // 2..41
+                log.Expire(5000);
+                Check(wall==1&&log.Count==17&&log.First==1&&log.Next==42,$"kept {log.Count} from {log.First}, next {log.Next}");
+                var batch=new List<SkillWireEvent>(); log.After(0,99,batch);
+                Check(batch[0].Seq==1&&batch[1].Seq==26&&batch[16].Seq==41,"the wall's, then those of the last 1.5 s");
+                Check(log.FirstAfter(0)==1&&log.FirstAfter(1)==26&&log.FirstAfter(30)==31&&log.FirstAfter(41)==42,"the oldest still coming to each");
+                // One that came in now: the wall's at once, confirmed; the next packet closes the hole.
+                var inbox=new SkillEventInbox(); inbox.Window(log.FirstAfter(0));
+                foreach(var e in batch) Check(inbox.Accept(e.Seq),"new to it");
+                Check(inbox.Acked==1,"confirmed up to the hole: "+inbox.Acked);
+                inbox.Window(log.FirstAfter(inbox.Acked)); Check(inbox.Acked==41,"past the hole: "+inbox.Acked);
+                foreach(var e in batch) Check(!inbox.Accept(e.Seq),"none twice");
+                // As the link takes them (AcceptNext): a number missing between two of a packet's is one the host has let go.
+                var next=new SkillEventInbox(); next.Window(log.FirstAfter(0));
+                foreach(var e in batch) Check(next.AcceptNext(e.Seq),"new to it");
+                Check(next.Acked==41&&next.Missed==24,"the whole packet confirmed at once, past its hole: "+next.Acked+", "+next.Missed);
+                foreach(var e in batch) Check(!next.AcceptNext(e.Seq),"none twice");
+                var none=new SkillEventInbox(); Check(!none.AcceptNext(0)||none.Acked==0,"before any window");
+                // One that had the wall's: not told again.
+                log.After(20,99,batch); Check(batch[0].Seq==26,"not again: "+batch[0].Seq);
+                log.Expire(16000); Check(log.Count==1&&log.First==1,"the wall's alone"); log.Expire(16001);
+                Check(log.Count==0&&log.First==42&&log.FirstAfter(7)==42,"gone in its turn");
+                // A moment a little ahead of the clock it is asked by is not old.
+                log.Add(new SkillWireEvent{Kind=2},16010); log.Expire(16005); Check(log.Count==1,"not old"); });
+            Test("Skill moments (R1134): a wall that went up while a client was cut off, or before another came in, reaches both once within a moment; nothing comes twice, nobody is held up", () => {
+                foreach(int skip in new[]{0,65330})   // (and over the numbers' end)
+                {
+                    var log=new SkillEventLog(); for(int i=0;i<skip;i++) { log.Add(new SkillWireEvent{Kind=9},0); if(i%400==0) log.Expire(60000); } log.Expire(60000);
+                    const uint T0=60000; const int N=3;   // 0 steady over 10% loss, 1 cut off 10.0 to 12.4 s, 2 in from 14 s
+                    var down=new LinkSimulator<byte[]>[N]; var up=new LinkSimulator<ushort>[N]; var inbox=new SkillEventInbox[N]; var ack=new ushort[N]; var ackSet=new bool[N];
+                    var got=new Dictionary<ushort,int>[N]; var at=new Dictionary<ushort,double>[N]; var walls=new List<ushort>(); var wallsSent=new int[N]; var rng=new Random(4);
+                    var raised=new Dictionary<ushort,double>();
+                    for(int c=0;c<N;c++) { down[c]=new LinkSimulator<byte[]>(31+c){Profile=new LinkProfile{RoundTripMs=60,LossPercent=c==0?10:2,JitterMs=10}}; up[c]=new LinkSimulator<ushort>(41+c){Profile=down[c].Profile}; inbox[c]=new SkillEventInbox(); got[c]=new Dictionary<ushort,int>(); at[c]=new Dictionary<ushort,double>(); }
+                    var batch=new List<SkillWireEvent>(); var packet=new SkillWirePacket(); var read=new SkillWirePacket(); int most=0;
+                    for(int tick=0;tick<60*32;tick++)
+                    {
+                        double now=tick/60.0; uint ms=T0+(uint)(tick*1000/60);
+                        void Add(uint keep) { ushort n=log.Add(new SkillWireEvent{Kind=1,KeepMs=keep},ms); raised[n]=now; if(keep>0) walls.Add(n); }
+                        if(rng.Next(3)==0&&now<30) for(int i=0,n=1+rng.Next(2);i<n;i++) Add(0);
+                        if(tick==626||tick==650||tick==680||tick==740) Add(15000);   // three legs in the cut and the first one's end
+                        bool Off(int c) => c==1&&now>=10&&now<12.4||c==2&&now<14;
+                        if(tick%2==0)
+                        {
+                            log.Expire(ms); most=Math.Max(most,log.Count);
+                            for(int c=0;c<N;c++)
+                            {
+                                ushort acked=ackSet[c]?ack[c]:unchecked((ushort)(log.First-1));
+                                log.After(acked,12,batch); packet.Clear(); packet.HostTimeMs=ms; packet.FirstSeq=log.FirstAfter(acked); packet.Events.AddRange(batch);
+                                if(Off(c)) continue;
+                                foreach(var e in batch) if(walls.Contains(e.Seq)) wallsSent[c]++;
+                                var m=new System.IO.MemoryStream(); var w=new System.IO.BinaryWriter(m); SkillWire.Write(w,packet); w.Flush(); down[c].Push(m.ToArray(),now);
+                            }
+                        }
+                        for(int c=0;c<N;c++)
+                        {
+                            int me=c;
+                            down[c].Release(now,b => {
+                                if(Off(me)) return;
+                                Check(SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(b)),b.Length,read),"read back"); inbox[me].Window(read.FirstSeq);
+                                foreach(var e in read.Events) if(inbox[me].AcceptNext(e.Seq)) { got[me][e.Seq]=got[me].TryGetValue(e.Seq,out int g)?g+1:1; at[me][e.Seq]=now; } });
+                            if(inbox[c].Started&&!Off(c)) up[c].Push(inbox[c].Acked,now);
+                            up[c].Release(now,a => SkillWire.TakeAck(a,ref ack[me],ref ackSet[me]));
+                        }
+                    }
+                    Check(walls.Count==4,"four of the walls'");
+                    for(int c=0;c<N;c++)
+                    {
+                        Check(got[c].Values.All(n=>n==1),$"client {c}: one came twice");
+                        foreach(ushort n in walls) Check(got[c].ContainsKey(n),$"client {c}: the wall's {n} never came");
+                        Check(unchecked((ushort)(inbox[c].Acked+1))==log.Next,$"client {c}: held up at {inbox[c].Acked}, next {log.Next}");
+                    }
+                    foreach(ushort n in walls) { Check(at[1][n]<12.4+0.8,$"cut off: told at {at[1][n]:0.00}"); Check(at[2][n]<14+0.25,$"came in: told at {at[2][n]:0.00}"); Check(at[0][n]-raised[n]<0.3,$"steady: told {at[0][n]-raised[n]:0.00} s later"); }
+                    // The steady one got every moment; the others only the walls' of what was over 1.5 s old.
+                    Check(raised.Keys.All(n=>got[0].ContainsKey(n)),"steady: every moment");
+                    Check(got[1].Keys.All(n=>at[1][n]-raised[n]<1.7||walls.Contains(n))&&got[2].Keys.All(n=>at[2][n]-raised[n]<1.7||walls.Contains(n)),"no other that old");
+                    Check(wallsSent[0]<=4*8,$"steady: the walls' were sent {wallsSent[0]} times");
+                    Check(most<100&&log.Count==0||log.Count<60,$"kept {most} at most");
+                } });
+            Test("Skill moments (R1134): on a course where three walls of five legs stand among a full match's other moments, a player who comes in has every leg within half a second, and nothing of its first seconds comes later than that", () => {
+                foreach(int seed in new[]{1,2,3,4,5,6})
+                {
+                    // Three rooks' builds, four turns each: a leg's beginning and end, a turn's flourish between them, every leg's end again; nine other moments a second.
+                    var rng=new Random(seed); var plan=new List<KeyValuePair<double,uint>>(); const double inAt=20;
+                    for(int rook=0;rook<3;rook++)
+                    {
+                        double t=10+rook*2.6+rng.NextDouble();
+                        for(int leg=0;leg<5;leg++) { plan.Add(new KeyValuePair<double,uint>(t,15000)); plan.Add(new KeyValuePair<double,uint>(t,0)); t+=0.5; plan.Add(new KeyValuePair<double,uint>(t,15000)); }
+                        for(int leg=0;leg<5;leg++) plan.Add(new KeyValuePair<double,uint>(t,15000));
+                    }
+                    for(double t=0;t<inAt+5;t+=-Math.Log(1-rng.NextDouble())/9) plan.Add(new KeyValuePair<double,uint>(t,0));
+                    plan=plan.OrderBy(p=>p.Key).ToList();
+                    var log=new SkillEventLog(); var happened=new Dictionary<ushort,double>(); var standing=new HashSet<ushort>(); var got=new Dictionary<ushort,double>();
+                    var down=new LinkSimulator<byte[]>(70+seed){Profile=new LinkProfile{RoundTripMs=80,LossPercent=1,JitterMs=6}}; var up=new LinkSimulator<ushort>(80+seed){Profile=down.Profile};
+                    var inbox=new SkillEventInbox(); ushort ack=0; bool ackSet=false; var batch=new List<SkillWireEvent>(); var packet=new SkillWirePacket(); var read=new SkillWirePacket(); int next=0;
+                    for(int tick=0;tick<60*30;tick++)
+                    {
+                        double now=tick/60.0; uint ms=(uint)(100000+tick*1000/60);
+                        while(next<plan.Count&&plan[next].Key<=now) { ushort n=log.Add(new SkillWireEvent{Kind=1,KeepMs=plan[next].Value},ms); happened[n]=now; if(plan[next].Value>0&&now<inAt) standing.Add(n); next++; }
+                        if(tick%2==0&&now>=inAt)
+                        {
+                            log.Expire(ms); ushort acked=ackSet?ack:unchecked((ushort)(log.First-1)); log.After(acked,16,batch);
+                            packet.Clear(); packet.HostTimeMs=ms; packet.FirstSeq=log.FirstAfter(acked); packet.Events.AddRange(batch);
+                            var m=new System.IO.MemoryStream(); var w=new System.IO.BinaryWriter(m); SkillWire.Write(w,packet); w.Flush(); down.Push(m.ToArray(),now);
+                        }
+                        down.Release(now,b => {
+                            Check(SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(b)),b.Length,read),"read back"); inbox.Window(read.FirstSeq);
+                            foreach(var e in read.Events) if(inbox.AcceptNext(e.Seq)) { Check(!got.ContainsKey(e.Seq),"twice"); got[e.Seq]=now; } });
+                        if(inbox.Started) up.Push(inbox.Acked,now);
+                        up.Release(now,a => SkillWire.TakeAck(a,ref ack,ref ackSet));
+                    }
+                    Check(standing.Count==45,"what stands: "+standing.Count);
+                    foreach(ushort n in standing) Check(got.ContainsKey(n)&&got[n]<inAt+0.5,$"seed {seed}: a leg's {n} came {(got.ContainsKey(n)?got[n]-inAt:-1):0.00} s after it");
+                    foreach(var x in happened) if(x.Value>=inAt&&x.Value<inAt+4) Check(got.ContainsKey(x.Key)&&got[x.Key]-x.Value<0.6,$"seed {seed}: {x.Key} of its first seconds {(got.ContainsKey(x.Key)?got[x.Key]-x.Value:-1):0.00} s late");
+                } });
+            Test("Skill moments (R1134): one told late is shown as if now up to a second, then not at all - that of something that stands on the course a while, as far on as it is, from 50 ms to its fifteen seconds", () => {
+                foreach(double late in new[]{-20.0,0,16,50}) Check(!SkillEventAge.Gone(0,late)&&!SkillEventAge.Gone(15000,late)&&!SkillEventAge.CatchesUp(0,late)&&!SkillEventAge.CatchesUp(15000,late),late+" ms: on time");
+                foreach(double late in new[]{51.0,500,1000}) Check(!SkillEventAge.Gone(0,late)&&!SkillEventAge.CatchesUp(0,late)&&!SkillEventAge.Gone(15000,late)&&SkillEventAge.CatchesUp(15000,late),late+" ms: a hit is drawn now, a wall as long as it is by now");
+                foreach(double late in new[]{1001.0,8000,15000}) Check(SkillEventAge.Gone(0,late)&&!SkillEventAge.CatchesUp(0,late)&&!SkillEventAge.Gone(15000,late)&&SkillEventAge.CatchesUp(15000,late),late+" ms: a hit is over, a wall still told");
+                Check(SkillEventAge.Gone(15000,15001)&&!SkillEventAge.CatchesUp(15000,15001),"nothing stands longer"); });
+            Test("Inputs begun anew (R1134): a game that starts again counts from 1 - taken after a silence and a long way back; an overtaken packet never is", () => {
+                Check(InputRestart.Is(1,36000,12)&&InputRestart.Is(1,122,1)&&InputRestart.Is(35000,36000,1),"begun anew");
+                Check(!InputRestart.Is(1,121,60)&&!InputRestart.Is(35880,36000,60),"not far enough back: the numbers pass the old ones in two seconds");
+                Check(!InputRestart.Is(1,36000,0.99)&&!InputRestart.Is(35000,36000,0),"heard a moment ago: overtaken");
+                Check(!InputRestart.Is(36000,36000,60)&&!InputRestart.Is(36001,36000,60)&&!InputRestart.Is(uint.MaxValue,5,60),"the same or a newer one is not anew");
+                // The host's own rule with it, from a match's 36,000 inputs: the new count is taken from its first packet on, whatever is lost or overtaken.
+                var rng=new Random(3); uint last=36000; double at=0; int refused=0,restarts=0; var way=new List<KeyValuePair<double,uint>>();
+                for(uint n=1;n<=600;n++) if(rng.Next(10)>0) way.Add(new KeyValuePair<double,uint>(9+n/60.0+rng.NextDouble()*0.05,n));
+                foreach(var p in way.OrderBy(x=>x.Key)) {
+                    if(!(unchecked((int)(p.Value-last))>0)) { if(!InputRestart.Is(p.Value,last,p.Key-at)) { refused++; continue; } restarts++; }
+                    last=p.Value; at=p.Key; }
+                Check(restarts==1&&last>=590&&refused<way.Count/2,"taken from the first: "+restarts+", "+refused+" overtaken, "+last); });
             Test("Skills packet: twelve busy pieces, twelve wires and a burst of moments fit in 1024 bytes (C12)", () => {
                 const int header=4+1+8;   // the ragdoll protocol's magic, type and match id
                 int fit=SkillWire.EventsThatFit(1024-header,12,12,4,999);
@@ -6521,6 +6672,371 @@ public static class NetworkCoreTests
                 var later=new List<LinkLoad>{new LinkLoad{Id=1,PingMs=120,Delivered=1f}};
                 Check(zero.Check(2,later,true)==0&&zero.Check(2.5,later,true)==0&&!zero.Slow,"a zero ping is not learned as the best");
                 Check(unknown.Check(6,new List<LinkLoad>(),true)==0&&unknown.Check(6.5,null,true)==0&&!unknown.Slow,"nobody to send to"); });
+            Test("Snapshot rate (R1134): Pawn Rush's budget sends its whole 6 v 6 at 60, a thirteenth person watching puts it at 30; the other budgets stay", () => {
+                Check(11L*SnapshotRate.SnapshotBytes(12)*60==550440&&550440<=SnapshotRate.PawnRushBudgetBytes&&SnapshotRate.PawnRushBudgetBytes==573440,"6 v 6: 538 KB/s of 560");
+                for(int players=2;players<=12;players++) Check(SnapshotRate.Interval(players-1,players,SnapshotRate.PawnRushBudgetBytes)==SnapshotRate.Fast,players+" players: 60");
+                for(int people=2;people<=12;people++) Check(SnapshotRate.Interval(people-1,12,SnapshotRate.PawnRushBudgetBytes)==SnapshotRate.Fast,people+" people and bots up to twelve: 60");
+                for(int watching=1;watching<=4;watching++) Check(SnapshotRate.Interval(11+watching,12,SnapshotRate.PawnRushBudgetBytes)==SnapshotRate.Normal,"6 v 6 and "+watching+" watching: 30");
+                Check(SnapshotRate.FastBudgetBytes==128*1024&&SnapshotRate.SwordBudgetBytes==256*1024,"the lab's, the yard's and Sword Fight's as before");
+                for(int people=2;people<=6;people++) Check(SnapshotRate.Interval(people-1,people)==SnapshotRate.Fast,people+" players: the shared budget has them at 60 already"); });
+            Test("Send order (R1134): every tick starts three players further on - each is sent to once a tick, takes every place equally, is never last twice running", () => {
+                for(int n=1;n<=23;n++) {
+                    var last=new int[n]; var place=new int[n,n]; int before=-1;
+                    for(uint t=0;t<(uint)n*4;t++) {
+                        var seen=new HashSet<int>();
+                        for(int i=0;i<n;i++) { int p=SendOrder.At(t,i,n); Check(p>=0&&p<n&&seen.Add(p),n+" players, tick "+t+": each once"); place[p,i]++; if(i==n-1) { last[p]++; Check(n==1||p!=before,n+" players: last twice running"); before=p; } }
+                    }
+                    for(int p=0;p<n;p++) { Check(last[p]==4,n+" players: last once a round"); for(int i=0;i<n;i++) Check(place[p,i]==4,"every place alike"); }
+                    for(int i=0;i<n;i++) Check(SendOrder.At(0,i,n)==i,"tick 0: the list's own order"); }
+                Check(SendOrder.Step(11)==3&&SendOrder.Step(10)==3&&SendOrder.Step(3)==4&&SendOrder.Step(9)==4&&SendOrder.Step(6)==5&&SendOrder.Step(12)==5&&SendOrder.Step(2)==3&&SendOrder.Step(1)==1&&SendOrder.Step(0)==1&&SendOrder.Step(-1)==1,"three places, or the next that shares nothing with the count");
+                // The last four places of eleven lost every tick (a thin line's queue full): nobody misses more than two in a row.
+                var row=new int[11]; int most=0; for(uint t=0;t<400;t++) for(int i=0;i<11;i++) { int p=SendOrder.At(t,i,11); row[p]=i>=7?row[p]+1:0; most=Math.Max(most,row[p]); }
+                Check(most==2,"four of eleven lost: "+most+" in a row");
+                for(uint t=uint.MaxValue-12;t!=5;t++) { var seen=new HashSet<int>(); for(int i=0;i<11;i++) Check(seen.Add(SendOrder.At(t,i,11)),"the tick wrapping round"); Check(seen.Count==11,"all of them"); }
+                Check(SendOrder.At(7,3,0)==0&&SendOrder.At(7,-2,5)==SendOrder.At(7,0,5),"nobody, an odd place"); });
+            Test("Skills' turn (R1134): at 60 a second by Pawn Rush's budget the skills and the course state take turns, 30 a second each; a new moment, a slow host or any other match sends them every time", () => {
+                foreach(double fps in new[]{30.0,36,45,60,75,100,144,240}) {
+                    var turn=new SkillsTurn(); var snapshots=new SendSchedule(); var states=new SendSchedule(); var rng=new Random(7);
+                    int ticks=0, skills=0, both=0; double lastSkills=-1, longest=0;
+                    for(double t=1;t<21;t+=1/fps*(1+(rng.NextDouble()-0.5)*0.04)) {
+                        if(!snapshots.Due(t,SnapshotRate.Fast)) continue;
+                        ticks++;
+                        bool state=states.Due(t,1.0/30), skill=turn.Due(t,true,state,5);
+                        Check(state||skill,fps+" fps: something always follows the snapshot");
+                        if(skill) { if(lastSkills>0) longest=Math.Max(longest,t-lastSkills); lastSkills=t; skills++; if(state) both++; } }
+                    Check(skills/20.0>=Math.Min(28.5,ticks/20.0-0.1),fps+" fps: "+(skills/20.0)+" skills' packets a second of "+(ticks/20.0));
+                    Check(longest<0.05,fps+" fps: "+longest*1000+" ms without one");
+                    if(fps>=59) Check(skills<ticks*(fps==75?0.72:0.53)&&both<ticks*(fps==75?0.22:0.02),fps+" fps: "+skills+" of "+ticks+", "+both+" beside the state"); }
+                var a=new SkillsTurn();
+                Check(a.Due(1,true,true,1),"the first");
+                Check(!a.Due(1.0167,true,true,1)&&a.Due(1.0167,true,false,1),"beside the state: the next tick's");
+                Check(a.Due(1.034,true,true,2)&&!a.Due(1.0507,true,true,2),"a new moment goes at once, once");
+                Check(a.Due(1.062,true,true,2),"25 ms since the last");
+                Check(a.Due(1.063,false,true,2)&&a.Due(1.064,false,true,2),"no turns: every tick");
+                a.Reset(); Check(a.Due(1.065,true,true,2),"another host: at once"); });
+            Test("Jump cut (R1134): a teleport's flag is on half a second of snapshots at any rate; it is drawn as a cut once, the flagged ones after it blended", () => {
+                Check(JumpCut.Snapshots(SnapshotRate.Normal)==15&&JumpCut.Snapshots(SnapshotRate.Fast)==30&&JumpCut.Snapshots(0)==30&&JumpCut.Snapshots(1)==4,"15 at 30, 30 at 60, never under the four of before");
+                double fast=1000.0/60, slow=1000.0/30;
+                Check(JumpCut.Cuts(false,true,300,fast)&&JumpCut.Cuts(false,true,0.1,fast)&&JumpCut.Cuts(false,true,300,2000),"where the flag begins: a cut, however far");
+                Check(!JumpCut.Cuts(true,true,0.16,fast)&&!JumpCut.Cuts(true,true,1.9,fast)&&!JumpCut.Cuts(true,true,0,0),"flagged to flagged, running on: blended");
+                Check(JumpCut.Cuts(true,true,40,fast)&&JumpCut.Cuts(true,true,2.5,slow)&&!JumpCut.Cuts(true,true,2.5,100),"put away a second time within the half second: a cut");
+                Check(!JumpCut.Cuts(true,false,300,fast)&&!JumpCut.Cuts(false,false,300,fast)&&!JumpCut.Cuts(false,false,3.4,slow),"no flag: blended, as ever (the king's call flies at 100 m/s)");
+                // Drawn: a pawn walking at 6 m/s, put 60 m away at 1 s, with every snapshot of 'burst' ms after it lost. Never between the two places.
+                foreach(double hz in new[]{30.0,60.0}) foreach(int burst in new[]{0,70,140,300,450}) {
+                    int flag=JumpCut.Snapshots(1/hz); double ax=0, at=0; bool aFlag=false; int left=0, cuts=0;
+                    for(int i=1;i<(int)(2.2*hz);i++) {
+                        double t=i*1000.0/hz; bool gone=t>=1000; double x=gone?60+(t-1000)*0.006:t*0.006;
+                        if(gone&&left==0&&cuts==0&&!aFlag&&t-1000<1000.0/hz) left=flag;
+                        bool flagged=left>0; if(left>0) left--;
+                        if(t>=1000&&t<1000+burst) continue;
+                        if(JumpCut.Cuts(aFlag,flagged,Math.Abs(x-ax),t-at)) cuts++;
+                        else for(double u=0;u<=1;u+=0.1) { double shown=ax+(x-ax)*u; Check(shown<6.7||shown>59.9,hz+" a second, "+burst+" ms lost: drawn at "+shown); }
+                        ax=x; at=t; aFlag=flagged; }
+                    Check(cuts==1,hz+" a second, "+burst+" ms lost: "+cuts+" cuts"); } });
+            Test("Fast snapshot guard (R1134), Pawn Rush's: only what it reads while they go at 60 makes a trip; then 30 until a minute without a bad reading; the second, whenever it comes, keeps the match at 30", () => {
+                // Eleven players: the first 'bad' of them with this many bytes waiting.
+                Func<int,List<LinkLoad>> links=bad=>{
+                    var l=new List<LinkLoad>();
+                    for(int i=0;i<11;i++) l.Add(new LinkLoad{Id=(ulong)(100+i),PingMs=40,QueuedBytes=i<bad?20000:0,QueueMs=i<bad?200:3,Delivered=0.99f,Lost=0f});
+                    return l; };
+                var calm=links(0); var queue=links(6); const double step=FastSnapshotGuard.PawnRushCheckSeconds;
+                var g=FastSnapshotGuard.ForPawnRush(); double t=0;
+                Check(step==0.25&&!g.Slow&&!g.Stays&&g.Hold==60&&g.Reason=="","as it starts");
+                Check(g.Check(t+=step,new List<LinkLoad>(),false)==0&&g.Check(t+=step,null,false)==0&&g.Check(t+=step,null,true)==0,"nobody to send to");
+                for(int i=0;i<40;i++) Check(g.Check(t+=step,queue,false)==0&&!g.Slow&&g.Trips==0,"at 30 a queue is no trip");
+                Check(g.Check(t+=step,queue,true)==0&&g.Check(t+=step,calm,true)==0&&!g.Slow,"nor do those at 30 count once they go at 60: one bad reading alone");
+                for(int i=0;i<240;i++) Check(g.Check(t+=step,i%2==0?calm:queue,true)==0,"a minute at 60, never two bad ones in a row");
+                g.Check(t+=step,calm,true);
+                Check(g.Check(t+=step,queue,true)==0&&g.Check(t+=step,queue,true)==-1&&g.Slow&&g.Trips==1&&g.Hold==60&&!g.Stays&&g.TripReason.Contains("6/11"),"half a second of it: 30 - "+g.TripReason);
+                for(int i=0;i<100;i++) Check(g.Check(t+=step,calm,false)==0&&g.Slow,"held "+i);
+                Check(g.Check(t+=step,queue,false)==0,"bad again");
+                for(int i=0;i<239;i++) Check(g.Check(t+=step,calm,false)==0&&g.Slow,"a minute from there "+i);
+                Check(g.Check(t+=step,calm,false)==1&&!g.Slow&&g.Trips==1,"the minute is over");
+                for(int i=0;i<2400;i++) Check(g.Check(t+=step,calm,i>20)==0,"ten more minutes");
+                g.Check(t+=step,queue,true);
+                Check(g.Check(t+=step,queue,true)==-1&&g.Trips==2&&g.Stays,"a second trip, however late: 30 to the end");
+                for(int i=0;i<2400;i++) Check(g.Check(t+=step,calm,false)==0&&g.Slow,"stays");
+                g.Reset();
+                Check(!g.Slow&&!g.Stays&&g.Trips==0&&g.Hold==60&&g.Reason==""&&g.TripReason=="","another PC hosts: from the start");
+                // Sword Fight's as it was: twice a second, those at 30 count too, 15 s, and its third trip is the one that stays.
+                var sword=new FastSnapshotGuard(); Check(sword.Hold==15&&FastSnapshotGuard.CheckSeconds==0.5,"Sword Fight's");
+                t=0; sword.Check(t+=0.5,queue,false); sword.Check(t+=0.5,queue,false); Check(sword.Check(t+=0.5,queue,true)==-1,"a line bad all along: 30 at once");
+                for(int trip=1;trip<=3;trip++) { while(sword.Slow||sword.Trips<trip) { sword.Check(t+=0.5,sword.Slow?calm:queue,true); if(sword.Stays) break; } Check(sword.Trips==trip&&sword.Stays==(trip==3),"trip "+trip); } });
+            Test("Fast snapshot guard (R1134): the round trip the players' own games measure counts like Steam's ping, a player once, and a smaller rise of the ping when it stays for 2 s; Sword Fight's goes by its 80 ms alone", () => {
+                // Eleven players: the first 'some' of them say 'theirs', the others 'others'; Steam's ping is 40 for all but the last 'pinged'.
+                Func<int,int,int,int,int,List<LinkLoad>> links=(some,theirs,others,pinged,ping)=>{
+                    var l=new List<LinkLoad>();
+                    for(int i=0;i<11;i++) l.Add(new LinkLoad{Id=(ulong)(100+i),PingMs=i>=11-pinged?ping:40,QueueMs=3,Delivered=0.99f,Lost=0f,TripMs=i<some?theirs:others});
+                    return l; };
+                Func<FastSnapshotGuard> at60=()=>{ var g=FastSnapshotGuard.ForPawnRush(); double t=-5; for(int i=0;i<12;i++) g.Check(t+=0.25,links(0,0,60,0,0),false); g.Check(0,links(0,0,60,0,0),true); return g; };
+                var a=at60();
+                for(int i=1;i<20;i++) Check(a.Check(i*0.25,links(11,119,60,0,0),true)==0,"59 ms over its lowest: no trip");
+                Check(a.TripReason==""&&a.Check(5,links(6,120,60,0,0),true)==0&&a.TripReason==""&&a.Check(5.25,links(6,120,60,0,0),true)==-1&&a.Reason.Contains("6/11"),"six of eleven 60 ms over theirs, Steam's ping still the same: "+a.Reason);
+                string tripped=a.TripReason; Check(tripped==a.Reason,"why it went back");
+                Check(a.Check(5.5,links(9,150,60,0,0),false)==0&&a.Reason.Contains("9/11")&&a.TripReason==tripped,"a bad reading while at 30 is not why: "+a.TripReason);
+                var b=at60();
+                for(int i=1;i<40;i++) Check(b.Check(i*0.25,links(5,900,60,0,0),true)==0,"five of eleven: their own links");
+                var both=at60();
+                for(int i=1;i<40;i++) { var l=links(5,900,60,0,0); for(int k=0;k<5;k++) { var x=l[k]; x.PingMs=300; l[k]=x; } Check(both.Check(i*0.25,l,true)==0,"both risen at the same five: still five"); }
+                var either=at60();
+                Check(either.Check(1,links(3,900,60,3,90),true)==0&&either.Check(1.25,links(3,900,60,3,90),true)==-1,"three by one, three more by the other (50 ms): six");
+                var unknown=at60();
+                for(int i=1;i<40;i++) Check(unknown.Check(i*0.25,links(11,0,0,0,0),true)==0,"0: not known, no round trip of 0 ms");
+                Check(unknown.Check(10,links(11,119,0,0,0),true)==0&&unknown.Check(10.25,links(11,119,0,0,0),true)==0&&unknown.Check(10.5,links(11,120,0,0,0),true)==0&&unknown.Check(10.75,links(11,120,0,0,0),true)==-1,"measured from the lowest it ever was");
+                // 40 ms more: not for a moment, but for two seconds.
+                var slow=at60(); int at=0; for(int i=1;i<=20&&at==0;i++) if(slow.Check(i*0.25,links(0,0,60,6,80),true)<0) at=i;
+                Check(at==8&&slow.TripReason.Contains("이어짐"),"six of eleven 40 ms up all along: after 2 s - "+at+" "+slow.TripReason);
+                var short6=at60(); for(int i=1;i<60;i++) Check(short6.Check(i*0.25,links(0,0,60,i%7==0?5:6,80),true)==0,"six readings of it, then not: no trip");
+                var less=at60(); for(int i=1;i<60;i++) Check(less.Check(i*0.25,links(0,0,60,11,79),true)==0,"39 ms: no trip");
+                var sword=new FastSnapshotGuard(); sword.Check(-1,links(0,0,0,0,0),true);
+                for(int i=0;i<40;i++) Check(sword.Check(i*0.5,links(0,0,0,11,119),true)==0,"Sword Fight's: 79 ms for as long as it likes");
+                Check(sword.Check(20,links(0,0,0,4,120),true)==0&&sword.Check(20.5,links(0,0,0,6,120),true)==0&&sword.Check(21,links(0,0,0,6,120),true)==-1,"80 ms from six: as before"); });
+            Test("Line trial (R1134): after a calm second the copies grow to everybody's snapshot twice over in 4 s, more than a second full of skills adds at 60; then the line holds that many bytes, until more players come or it trips", () => {
+                // n players at 30 snapshots a second from 'from' to 'to' (s), all well; how many copies went out.
+                Func<LineTrial,int,double,double,int> go=(x,n,from,to)=>{
+                    int sent=0; for(int k=(int)Math.Round(from*30);k<(int)Math.Round(to*30);k++) { var l=new List<LinkLoad>(); for(int i=0;i<n;i++) l.Add(new LinkLoad{Id=(ulong)(100+i),PingMs=40,Delivered=-1f,TripMs=60,Lost=0f}); sent+=x.Step(k/30.0,n,n*SnapshotRate.SnapshotBytes(12),l); }
+                    return sent; };
+                int one=SnapshotRate.SnapshotBytes(12); var a=new LineTrial();
+                Check(!a.Holds(1)&&!a.Ramping&&!a.GivenUp&&a.Reason=="","nothing tried yet");
+                Check(go(a,11,0,1.1)==0&&a.Ramping,"a calm second first");
+                int early=go(a,11,1.1,2); go(a,11,2,4); int late=go(a,11,4,5);
+                Check(early>0&&early<80&&late>540&&late<=660,"copies a second, slowly more: "+early+", at the end "+late);
+                Check(late*one/11.0>30*one+30*(13+SkillWire.HeaderBytes+12*SkillWire.StateBytes+SkillWire.EventBytes/2.0),"as much more as the fullest second at 60 for each: "+late*one/11);
+                Check(!a.Holds(11*one)&&go(a,11,5,5.5)==0&&a.Holds(11*one)&&a.Holds(10*one)&&!a.Ramping&&a.Fails==0&&a.Voids==0,"it has passed");
+                Check(!a.Holds(12*one)&&go(a,12,60,65.5)>1200&&a.Holds(12*one)&&a.Holds(11*one),"one more to send to: tried again for that");
+                a.Again(); Check(!a.Holds(1),"it did not hold after all");
+                Check(go(a,12,66,71.5)>1200&&a.Holds(12*one),"and passes again");
+                a.Reset(); Check(!a.Holds(1)&&a.Fails==0&&a.Voids==0,"another host's line");
+                var alone=new LineTrial(); Check(go(alone,1,0,5.5)>50&&alone.Holds(one),"one player alone"); });
+            Test("Line trial (R1134): half the players' round trips up 20 ms, or their losses 3%, stop it at once; ten seconds later once more, and that is all", () => {
+                Func<LineTrial,double,double,Func<double,int,LinkLoad>,int> go=(x,from,to,who)=>{
+                    int sent=0; for(int k=(int)Math.Round(from*30);k<(int)Math.Round(to*30);k++) { var l=new List<LinkLoad>(); for(int i=0;i<11;i++) { var p=who(k/30.0,i); p.Id=(ulong)(100+i); l.Add(p); } sent+=x.Step(k/30.0,11,11*834,l); }
+                    return sent; };
+                Func<int,int,float,LinkLoad> says=(trip,ping,lost)=>new LinkLoad{PingMs=ping,Delivered=-1f,TripMs=trip,Lost=lost};
+                Func<double,int,LinkLoad> well=(t,i)=>says(60,40,0f);
+                foreach(var sign in new Func<double,int,LinkLoad>[]{ (t,i)=>says(t>=3&&i<6?80:60,40,0f), (t,i)=>says(60,t>=3&&i<6?60:40,0f), (t,i)=>says(60,40,t>=3&&i<6?0.03f:0f), (t,i)=>says(t>=3&&i<2?80:60,t>=3&&i>=2&&i<4?60:40,t>=3&&i>=9?0.03f:0f) }) {
+                    var a=new LineTrial();
+                    Check(go(a,0,3,sign)>0&&a.Ramping&&a.Fails==0,"growing");
+                    go(a,3,3.1,sign); Check(a.Fails==1&&!a.Ramping&&!a.GivenUp&&!a.Holds(1)&&a.Reason.Contains("6/11"),"stopped within a tenth of a second: "+a.Reason);
+                    Check(go(a,3.1,13,sign)==0,"nothing for ten seconds");
+                    Check(go(a,13,18.7,well)>1200&&a.Holds(11*834)&&a.Voids==0,"once more, and now it has the room"); }
+                var b=new LineTrial(); Func<double,int,LinkLoad> thin=(t,i)=>says(t>=3&&t<13||t>=15?90:60,40,0f);
+                go(b,0,15.2,thin); Check(b.Fails==2&&b.GivenUp&&!b.Holds(1),"twice: given up");
+                Check(go(b,15.2,700,well)==0&&!b.Holds(1),"to the end of the match");
+                b.Reset(); Check(!b.GivenUp&&go(b,800,805.5,well)>1200&&b.Holds(1),"but another host's line is tried"); });
+            Test("Line trial (R1134): it does not take a player's own link, a wobble or a host standing still for a thin line, and never runs without knowing the players", () => {
+                Func<LineTrial,int,double,double,Func<double,int,LinkLoad>,int> go=(x,n,from,to,who)=>{
+                    int sent=0; for(int k=(int)Math.Round(from*30);k<(int)Math.Round(to*30);k++) { var l=new List<LinkLoad>(); for(int i=0;i<n;i++) { var p=who(k/30.0,i); p.Id=(ulong)(100+i); l.Add(p); } sent+=x.Step(k/30.0,11,11*834,l); }
+                    return sent; };
+                Func<int,int,float,LinkLoad> says=(trip,ping,lost)=>new LinkLoad{PingMs=ping,Delivered=-1f,TripMs=trip,Lost=lost};
+                Action<string,Func<double,int,LinkLoad>> passes=(what,who)=>{ var x=new LineTrial(); go(x,11,0,5.5,who); Check(x.Holds(11*834)&&x.Fails==0&&x.Voids==0,what); };
+                passes("five of eleven far up: their own links",(t,i)=>says(t>=3&&i<5?500:60,t>=3&&i<5?400:40,t>=3&&i<5?0.5f:0f));
+                passes("19 ms, 2%",(t,i)=>says(t>=3?79:60,t>=3?59:40,t>=3?0.02f:0f));
+                passes("everybody up for one snapshot",(t,i)=>says(Math.Abs(t-3)<0.02?200:60,40,0f));
+                passes("everybody up for two",(t,i)=>says(t>2.99&&t<3.05?200:60,40,0f));
+                passes("a ping that wobbled in the calm second says nothing",(t,i)=>says(60,t<1?40+(int)(t*30)%2*30:90,0f));
+                passes("five players' round trips all over the place",(t,i)=>says(i<5?60+(int)(t*30)%2*300:60,40,0f));
+                passes("losses that were there before",(t,i)=>says(60,40,0.04f));
+                // The host stands still for 0.3 s: everybody's round trip goes up with it.
+                var stood=new LineTrial(); Func<double,int,LinkLoad> after=(t,i)=>says(t>=3&&t<3.6?250:60,40,0f);
+                go(stood,11,0,3,after); Check(stood.Ramping,"growing"); go(stood,11,3.3,10,after);
+                Check(stood.Fails==0&&stood.Voids==1&&stood.Holds(11*834),"void, and over again: "+stood.Voids);
+                Action<string,Func<double,int,LinkLoad>> never=(what,who)=>{ var x=new LineTrial(); Check(go(x,11,0,60,who)==0&&!x.Holds(1)&&x.Fails==0,what); };
+                never("nobody's round trip steady",(t,i)=>says(60+(int)(t*30)%2*30,40,0f));
+                never("six of eleven not heard",(t,i)=>says(i<6?0:60,40,0f));
+                never("a line that loses 6% already",(t,i)=>says(60,40,0.06f));
+                var few=new LineTrial(); Check(go(few,10,0,60,(t,i)=>says(60,40,0f))==0&&!few.Holds(1),"one of the eleven not connected");
+                // Everybody's PC stops as the shared start comes, 1.5 s before it: told of it, the trial begins anew; untold it is the line's.
+                Func<double,int,LinkLoad> start=(t,i)=>says(t>=3.1&&t<3.4?130:60,40,0f);
+                foreach(bool told in new[]{true,false}) {
+                    var x=new LineTrial(); go(x,11,0,3,start); Check(x.Ramping,"growing"); if(told) x.Anew(); Check(x.Ramping==!told&&x.Voids==(told?1:0),"stopped at once: "+x.Voids);
+                    go(x,11,3,3.4,start); Check(x.Fails==(told?0:1),(told?"told":"not told")+": "+x.Fails);
+                    if(told) { Check(go(x,11,3.4,4.3,start)==0&&!x.Ramping,"another calm second first"); go(x,11,4.3,10.2,start); Check(x.Holds(11*834)&&x.Fails==0&&x.Voids==1,"and through"); x.Anew(); Check(x.Holds(11*834)&&x.Voids==1,"what has passed stays passed"); } }
+                { var x=new LineTrial(); x.Anew(); Check(x.Voids==0&&!x.Ramping&&go(x,11,0,5.5,(t,i)=>says(60,40,0f))>1200&&x.Holds(1),"told before anything began"); }
+                { var x=new LineTrial(); go(x,11,0,3.1,(t,i)=>says(t>=3&&i<6?80:60,40,0f)); Check(x.Fails==1,"failed"); x.Anew(); Check(go(x,11,3.1,12.9,(t,i)=>says(60,40,0f))==0&&go(x,11,12.9,18.8,(t,i)=>says(60,40,0f))>1200&&x.Holds(1),"the ten seconds after a failure stay ten"); }
+                var quiet=new LineTrial(); go(quiet,11,0,3,(t,i)=>says(60,40,0f)); Check(quiet.Ramping,"growing"); go(quiet,11,3,3.1,(t,i)=>says(0,40,0f)); Check(!quiet.Ramping&&quiet.Voids==1&&quiet.Fails==0,"players gone quiet in the middle: void");
+                var nobody=new LineTrial(); for(int k=0;k<200;k++) Check(nobody.Step(k/30.0,0,0,new List<LinkLoad>())==0&&nobody.Step(k/30.0,3,2502,null)==0,"nobody to send to"); });
+            Test("Fast snapshot guard (R1134): what the players say they missed counts against what it was at 30 a second; not known is not bad", () => {
+                Func<int,int,float,float,List<LinkLoad>> links=(n,some,theirs,others)=>{
+                    var l=new List<LinkLoad>();
+                    for(int i=0;i<n;i++) l.Add(new LinkLoad{Id=(ulong)(100+i),PingMs=40,QueueMs=3,Delivered=0.99f,Lost=i<some?theirs:others});
+                    return l; };
+                Func<List<LinkLoad>,FastSnapshotGuard> at60=before=>{ var g=FastSnapshotGuard.ForPawnRush(); double t=-5; for(int i=0;i<12;i++) g.Check(t+=0.25,before,false); g.Check(0,before,true); return g; };
+                var a=at60(links(11,0,0f,0f));
+                for(int i=1;i<20;i++) Check(a.Check(i*0.25,links(11,11,0.09f,0f),true)==0,"9% more: no trip");
+                Check(a.Check(5,links(11,6,0.11f,0f),true)==0&&a.Check(5.25,links(11,6,0.11f,0f),true)==-1&&a.Reason.Contains("놓친"),"six of eleven miss 11%: the host's line - "+a.Reason);
+                var b=at60(links(11,0,0f,0f));
+                for(int i=1;i<40;i++) Check(b.Check(i*0.25,links(11,5,0.9f,0f),true)==0,"five of eleven: their own links");
+                var wireless=at60(links(11,11,0.12f,0f));
+                for(int i=1;i<40;i++) Check(wireless.Check(i*0.25,links(11,11,0.15f,0f),true)==0,"12% missed at 30 as well: a wireless that loses at any rate");
+                Check(wireless.Check(10,links(11,11,0.23f,0f),true)==0&&wireless.Check(10.25,links(11,11,0.23f,0f),true)==-1,"11 points more than at 30: a trip");
+                var settling=at60(links(11,11,0.4f,0f));   // the loading's burst still in the average as 60 starts
+                for(int i=1;i<20;i++) Check(settling.Check(i*0.25,links(11,11,Math.Max(0f,0.4f-i*0.05f),0f),true)==0,"falling: no trip");
+                Check(settling.Check(5,links(11,11,0.11f,0f),true)==0&&settling.Check(5.25,links(11,11,0.11f,0f),true)==-1,"measured from the lowest since");
+                var unknown=at60(links(11,11,-1f,-1f));
+                for(int i=1;i<40;i++) Check(unknown.Check(i*0.25,links(11,11,-1f,-1f),true)==0,"not known");
+                Check(unknown.Check(10,links(11,11,0.05f,0f),true)==0&&unknown.Check(10.25,links(11,11,0.05f,0f),true)==0,"5% from a player first heard at 60");
+                var sword=new FastSnapshotGuard();
+                for(int i=0;i<40;i++) Check(sword.Check(i*0.5,links(7,7,-1f,-1f),true)==0,"Sword Fight's link does not fill it in"); });
+            Test("Playback delay (R1134): a host that keeps stopping raises the floor of 60 a second to its second longest stop of a minute, never past 30 a second's; one stop, or the switch off, changes nothing", () => {
+                // Snapshots every 'interval' ms of the host's clock, a stop of 'extra' ms more at the given times (ms); how it ends.
+                Func<bool,double,double,int[],int,PlaybackDelay> run=(rides,interval,extra,stops,length)=>{
+                    var d=new PlaybackDelay{RidesStops=rides}; double host=0; int next=0;
+                    while(host<length) { host+=interval; if(next<stops.Length&&host>=stops[next]) { host+=extra; next++; } uint h=(uint)Math.Round(host); d.Arrived(1000+h,h); }
+                    return d; };
+                double sixty=1000.0/60;
+                var none=run(true,sixty,40,new int[0],10000);
+                Check(none.StopsFloorMs==0&&Math.Abs(none.Milliseconds-37.33)<0.5,"no stops: "+none.Milliseconds);
+                var one=run(true,sixty,40,new[]{8000},10000);
+                Check(one.StopsFloorMs==0&&Math.Abs(one.Milliseconds-37.33)<0.5,"one stop: "+one.Milliseconds);
+                var two=run(true,sixty,40,new[]{6000,8000},10000);
+                Check(Math.Abs(two.StopsFloorMs-61)<1.6&&Math.Abs(two.Milliseconds-two.StopsFloorMs)<0.5,"two of 57 ms: 61 - "+two.Milliseconds);
+                var off=run(false,sixty,40,new[]{6000,8000},10000);
+                Check(off.StopsFloorMs==0&&Math.Abs(off.Milliseconds-37.33)<0.5,"switched off: "+off.Milliseconds);
+                var kept=run(true,sixty,40,new[]{2000,4000},61000); Check(kept.StopsFloorMs>59,"most of a minute later: "+kept.Milliseconds);
+                var old=run(true,sixty,40,new[]{2000,4000},63000);
+                Check(old.StopsFloorMs==0&&Math.Abs(old.Milliseconds-37.33)<0.5,"a minute after the first of them: "+old.Milliseconds);
+                var longer=run(true,sixty,120,new[]{6000,8000},10000);
+                Check(longer.StopsFloorMs==PlaybackDelay.MinMs&&longer.Milliseconds==PlaybackDelay.MinMs,"two of 137 ms: 30 a second's 70 and no more - "+longer.Milliseconds);
+                var many=run(true,sixty,30,Enumerable.Range(2,30).Select(i=>i*500).ToArray(),17000);
+                Check(Math.Abs(many.StopsFloorMs-50.7)<1.6,"more than it keeps: "+many.StopsFloorMs);
+                var thirty=run(true,1000.0/30,60,new[]{6000,7000,8000},10000); var thirtyOff=run(false,1000.0/30,60,new[]{6000,7000,8000},10000);
+                Check(thirty.Milliseconds==thirtyOff.Milliseconds&&thirty.Milliseconds==PlaybackDelay.MinMs&&thirty.StopsFloorMs==0,"at 30 a second nothing changes: "+thirty.Milliseconds);
+                // The loading's long frames, at 30 a second, are no stops of the match's.
+                var loading=new PlaybackDelay{RidesStops=true}; double clock=0;
+                for(int i=0;i<150;i++) { clock+=i%10==0?180:1000.0/30; uint h=(uint)Math.Round(clock); loading.Arrived(1000+h,h); }
+                for(int i=0;i<180;i++) { clock+=sixty; uint h=(uint)Math.Round(clock); loading.Arrived(1000+h,h); }
+                Check(loading.StopsFloorMs==0&&Math.Abs(loading.Milliseconds-37.33)<0.6,"60 a second after a loading at 30: "+loading.Milliseconds);
+                // A host whose every frame is slow has no stops: the floor already follows its interval.
+                var slowHost=run(true,22,0,new int[0],10000); Check(slowHost.StopsFloorMs==0&&Math.Abs(slowHost.Milliseconds-48)<0.6,"45 fps: "+slowHost.Milliseconds);
+                // One or two lost snapshots are no stop of the host's.
+                var lossy=new PlaybackDelay{RidesStops=true}; uint at=0; for(int i=0;i<600;i++) { at+=(uint)(i%3==0?16:17); if(i%40<2) continue; lossy.Arrived(1000+at,at,i%40==2?2:0); }
+                Check(lossy.StopsFloorMs==0,"two lost in a row: "+lossy.StopsFloorMs);
+                // On and off are the same number to the last bit while nothing stops, whatever the arrivals do.
+                var x=new PlaybackDelay{RidesStops=true}; var y=new PlaybackDelay(); var rng=new Random(33); uint hx=0;
+                for(int i=0;i<4000;i++) { hx+=(uint)(i%3==0?16:17); int lost=rng.Next(12)==0?1:0; if(lost>0) hx+=17; double local=1000+hx+rng.NextDouble()*rng.Next(1,25); x.Arrived(local,hx,lost); y.Arrived(local,hx,lost); Check(x.Milliseconds==y.Milliseconds&&x.JitterMs==y.JitterMs&&x.LossShare==y.LossShare&&x.IntervalMs==y.IntervalMs,"arrival "+i); }
+                two.Reset(); Check(two.StopsFloorMs==0&&two.Milliseconds==PlaybackDelay.MinMs&&two.RidesStops,"reset");
+                // Switched off, it forgets them at once: on again, it starts from none.
+                var again=run(true,sixty,40,new[]{6000,8000},10000); Check(again.StopsFloorMs>59,"they are in it: "+again.StopsFloorMs);
+                again.RidesStops=false; Check(again.StopsFloorMs==0,"off: "+again.StopsFloorMs); again.RidesStops=true; Check(again.StopsFloorMs==0,"on again: "+again.StopsFloorMs);
+                uint later=(uint)Math.Round(10000+sixty); for(int i=0;i<5;i++) { later+=17; again.Arrived(1000+later,later); }
+                Check(again.StopsFloorMs==0&&Math.Abs(again.Milliseconds-37.33)<0.6,"and stays there: "+again.Milliseconds); });
+            Test("Playback delay (R1134): a line that holds the snapshots back a moment raises the floor like a host that stops, by when they reached this PC - its own long frame, lost ones and a match's loading do not", () => {
+                // 60 a second; 'held': the times (ms) at which the line keeps them back for 'patch' ms and then lets them all go;
+                // this PC reads them in frames of 'frame' ms, one of 'own' ms more at each of 'mine'.
+                Func<double,int[],double,int[],int,bool,PlaybackDelay> run=(patch,held,own,mine,length,known)=>{
+                    var d=new PlaybackDelay{RidesStops=true}; var at=new List<KeyValuePair<double,uint>>(); double host=0;
+                    while(host<length) { host+=1000.0/60; double there=host+30; foreach(int h in held) if(host>=h&&host<h+patch) there=h+patch+30; at.Add(new KeyValuePair<double,uint>(there,(uint)Math.Round(host))); }
+                    double now=0; int k=0,next=0;
+                    while(k<at.Count) { now+=1000.0/60; if(next<mine.Length&&now>=mine[next]) { now+=own; next++; } while(k<at.Count&&at[k].Key<=now) { d.Arrived(now,at[k].Value,0,known?at[k].Key:-1); k++; } }
+                    return d; };
+                var none=new int[0];
+                var calm=run(0,none,0,none,10000,true); Check(calm.StopsFloorMs==0,"a calm line");
+                var once=run(60,new[]{8000},0,none,10000,true); Check(once.StopsFloorMs==0,"once: "+once.StopsFloorMs);
+                var twice=run(60,new[]{6000,8000},0,none,10000,true);
+                Check(twice.StopsFloorMs>60&&twice.StopsFloorMs<=PlaybackDelay.MinMs&&twice.Milliseconds>=twice.StopsFloorMs,"held back 60 ms twice: "+twice.StopsFloorMs);
+                var unknown=run(60,new[]{6000,8000},0,none,10000,false); Check(unknown.StopsFloorMs==0,"when it came is not known: as before");
+                var mineOnly=run(0,none,120,new[]{5000,6000,7000,8000},10000,true); Check(mineOnly.StopsFloorMs==0,"its own frames of 137 ms: "+mineOnly.StopsFloorMs);
+                var old=run(60,new[]{2000,4000},0,none,64100,true); Check(old.StopsFloorMs==0,"a minute later: "+old.StopsFloorMs);
+                // The line away for two seconds, twice: what was lost is no stop, neither the host's nor the line's.
+                var away=new PlaybackDelay{RidesStops=true}; uint h2=0; int gone=0;
+                for(int i=0;i<1500;i++) { h2+=(uint)(i%3==0?16:17); if((i>=300&&i<420)||(i>=900&&i<1020)) { gone++; continue; } away.Arrived(1000+h2,h2,gone,1000+h2); gone=0; }
+                Check(away.StopsFloorMs==0,"away for two seconds twice: "+away.StopsFloorMs);
+                // The loading at 60 a second (three a side), its frames long: the link counts none before they run, and starts afresh from there.
+                var small=new PlaybackDelay(); double clock=0;
+                for(int i=0;i<600;i++) { clock+=i%10==0?60:1000.0/60; uint h=(uint)Math.Round(clock); small.Arrived(1000+h,h,0,1000+h); }
+                small.RidesStops=true;
+                for(int i=0;i<120;i++) { clock+=1000.0/60; uint h=(uint)Math.Round(clock); small.Arrived(1000+h,h,0,1000+h); }
+                Check(small.StopsFloorMs==0&&Math.Abs(small.Milliseconds-37.33)<0.6,"after such a loading: "+small.Milliseconds); });
+            Test("Playback delay (R1134): three and more snapshots lost in a row, now and then, are a silence of the line's like any other; one or two, or losses all along, are the loss share's", () => {
+                // 60 a second; 'burst' lost in a row every 'every' snapshots, and each of the others with 'even'.
+                Func<int,int,double,PlaybackDelay> run=(burst,every,even)=>{
+                    var d=new PlaybackDelay{RidesStops=true}; var rng=new Random(12); double host=0; int gone=0;
+                    for(int i=0;i<3000;i++) { host+=1000.0/60; uint h=(uint)Math.Round(host); if(i%every>=every-burst||rng.NextDouble()<even) { gone++; continue; } d.Arrived(1000+h,h,gone,1000+h); gone=0; }
+                    return d; };
+                foreach(int burst in new[]{3,4,5,8}) { var d=run(burst,300,0); Check(d.StopsFloorMs==PlaybackDelay.MinMs&&d.Milliseconds>=PlaybackDelay.MinMs,burst+" in a row every 5 s: "+d.StopsFloorMs+", "+d.Milliseconds); }
+                foreach(int burst in new[]{1,2}) { var d=run(burst,300,0); Check(d.StopsFloorMs==0,burst+" in a row every 5 s: "+d.StopsFloorMs); }
+                Check(run(20,300,0).StopsFloorMs==0,"a third of a second away: longer than a delay can ride");
+                foreach(double even in new[]{0.02,0.05,0.08,0.12}) { var d=run(0,300,even); var plain=new PlaybackDelay(); Check(d.StopsFloorMs<=PlaybackDelay.MinMs&&(even<0.08||d.StopsFloorMs==0),"losses all along, "+even+": "+d.StopsFloorMs); }
+                // What it is for: the time drawn standing still, on a line that drops 60 ms every 4 s.
+                Func<bool,double> still=rides=>{
+                    var d=new PlaybackDelay{RidesStops=rides}; double play=0,newest=0,stood=0; int next=0,gone=0; const double way=30;
+                    for(int frame=0;frame<60*60;frame++) {
+                        double now=frame*1000.0/60;
+                        while(next*1000.0/60+way<=now) { double h=next*1000.0/60; next++; if(h%4000<60&&h>1000) { gone++; continue; } newest=h; d.Arrived(now,(uint)Math.Round(h),gone,h+way); gone=0; }
+                        double was=play; if(play<=0) play=newest-d.Milliseconds; play=PlaybackDelay.Advance(play,newest-d.Milliseconds,newest,1000.0/60,out _,out _);
+                        if(frame>600&&play-was<1000.0/60*0.5) stood+=1000.0/60-(play-was); }
+                    return stood; };
+                double with=still(true),without=still(false); Check(with<without*0.25&&without>50,"stood still "+with.ToString("0")+" ms of 50 s, without it "+without.ToString("0")); });
+            Test("A cooldown longer than the packet's 25.5 s (R1134): a client counts its first seconds from the skill's own whole cooldown; one the packet carries whole is what it is told", () => {
+                // A cooldown as the skills packet itself carries it.
+                Func<float,float> told=left=>{
+                    var packet=new SkillWirePacket(); packet.States.Add(new SkillWireState{Pawn=1,Cooldown=left,CooldownTotal=left});
+                    var ms=new System.IO.MemoryStream(); var w=new System.IO.BinaryWriter(ms); SkillWire.Write(w,packet); w.Flush(); var bytes=ms.ToArray();
+                    var read=new SkillWirePacket(); Check(SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(bytes)),bytes.Length,read),"read back"); return read.States[0].Cooldown; };
+                Check(told(30f)==PawnRushSkillTiming.WireSecondsMax&&told(25.4f)==25.4f,"the packet's most: "+told(30f));
+                // The host counts 'whole' s down from a moment on, 30 packets a second; the client's view runs on between them.
+                Func<float,float,float[]> run=(whole,full)=>{
+                    var seen=new List<float>(); float shown=0f; double host=whole; double t=0;
+                    for(int frame=0;frame<60*34;frame++) { t+=1/60.0; shown-=1/60f; host=whole-t; if(frame%2==0) shown=PawnRushSkillTiming.Seen(shown,told((float)Math.Max(0,host)),full); seen.Add(shown); }
+                    return seen.ToArray(); };
+                var high=run(30f,30f);
+                Check(Math.Abs(high[0]-30f)<0.05f,"it starts at 30: "+high[0]);
+                for(int i=1;i<high.Length;i++) Check(high[i]<=high[i-1]+0.11f&&high[i]>=high[i-1]-0.16f&&(i>=60*30||Math.Abs(high[i]-(30f-i/60f))<0.2f),"frame "+i+": "+high[i-1]+" to "+high[i]);
+                Check(high[60*4]<26.1f&&high[60*2]>27.8f,"no standing still at 26: "+high[60*2]+", "+high[60*4]);
+                // Twice as long (a room's option), a skill whose own number this PC takes for shorter than it is, and none longer than the packet.
+                var room=run(60f,60f); Check(Math.Abs(room[60*20]-40f)<0.2f,"60 s: "+room[60*20]);
+                Check(PawnRushSkillTiming.Seen(0f,25.5f,25.5f)==25.5f&&PawnRushSkillTiming.Seen(0f,25.5f,12f)==25.5f&&PawnRushSkillTiming.Seen(0f,25.5f,0f)==25.5f,"a whole not longer than the packet's: as told");
+                foreach(float left in new[]{0f,0.1f,6f,12f,20f,25.4f}) Check(PawnRushSkillTiming.Seen(29f,left,30f)==left&&PawnRushSkillTiming.Seen(0f,left,30f)==left,"told "+left+": that");
+                Check(PawnRushSkillTiming.Seen(25.3f,25.5f,30f)==25.5f&&PawnRushSkillTiming.Seen(24.3f,25.5f,30f)==25.5f&&PawnRushSkillTiming.Seen(20f,25.5f,30f)==25.5f,"ahead of the host: no second start");
+                // Packets held back 1.5 s as the host passes 26: the last "or longer" ones come late to a number that ran on.
+                { float shown=0f,was=99f; for(int frame=0;frame<60*12;frame++) { double t=frame/60.0; shown-=1/60f; if(!(t>=3&&t<4.6)&&frame%2==0) shown=PawnRushSkillTiming.Seen(shown,told((float)(30-(t>=4.6&&t<5?t-1.5:t))),30f); if(frame>0) Check(shown<was+1.7f,"at "+t.ToString("0.00")+": "+was+" to "+shown); was=shown; } }
+                Check(PawnRushSkillTiming.Seen(3f,25.5f,30f)==30f,"used again: from the whole"); });
+            Test("Pawn Rush's sending (R1134), eleven clients on one line from the race's first moment: one without the room for 60 stays at 30, one that has it goes at 60 within 6 s; one that falls to 4.9 Mbps goes back to 30 within 3 s; nobody ever stands still, nor waits long for the skills or the course's state", () => {
+                // The host's line, the router's queue in front of it dropping what does not fit, and the game's own order, turns, trial, guard and delay, as SteamPawnRushLink sends.
+                Func<double,double,double,double,double,double,double,(double gap,double rest,double first,double down,double back,int fails,int trips,double rate,double delay,string why)> run=(fps,lineKB,dipKB,dipFrom,dipTo,end,bufferMs)=>{
+                    const int n=11; const double rtt=30, overhead=60, state=190; int load=n*SnapshotRate.SnapshotBytes(12), copies=0;
+                    var trial=new LineTrial(); var guard=FastSnapshotGuard.ForPawnRush(); var send=new SendSchedule(); var states=new SendSchedule(); var turn=new SkillsTurn(); var rng=new Random(5);
+                    var delay=Enumerable.Range(0,n).Select(_=>new PlaybackDelay{RidesStops=true}).ToArray(); var lastAt=new double[n]; var missed=new int[n]; var trip=new double[n]; var links=new List<LinkLoad>();
+                    double t=0, cap=1, free=0, interval=SnapshotRate.Normal, guardAt=0, copiesAt=0, ping=rtt, gap=0, rest=0, first=-1, down=-1, back=-1; uint tick=0; var restAt=new double[2,n];
+                    // The skills (0) or the course's state (1) went out to a player: how long it had none.
+                    Action<int,int,bool> got=(kind,k,ok)=>{ if(ok) { rest=Math.Max(rest,t-restAt[kind,k]); restAt[kind,k]=t; } };
+                    // What the line does with a packet: how long it waits (ms), or none of it (-1).
+                    Func<double,double> put=bytes=>{ if(free-t>bufferMs) return -1; free+=bytes/cap; return free-t; };
+                    for(;t<end*1000;t+=1000.0/fps*(1+(rng.NextDouble()-0.5)*0.06)) {
+                        cap=(t/1000>=dipFrom&&t/1000<dipTo?dipKB:lineKB)*1.024; free=Math.Max(free,t);   // bytes a ms
+                        if(copies>0&&t>=copiesAt) { for(int i=0;i<copies;i++) put(SnapshotRate.SnapshotBytes(12)+overhead); copies=0; }
+                        if(!send.Due(t/1000,interval)) continue;
+                        ping+=(rtt+free-t-ping)*(1-Math.Exp(-interval*1000/700));
+                        tick++; bool fast=interval<SnapshotRate.Normal, held=fast||trial.Ramping, withState=!fast||states.Due(t/1000,SnapshotRate.Normal), withSkills=turn.Due(t/1000,fast,withState,0);
+                        double skills=13+SkillWire.HeaderBytes+12*SkillWire.StateBytes;
+                        for(int i=0;i<n;i++) {
+                            int k=held?SendOrder.At(tick,i,n):i; double all=SnapshotRate.SnapshotBytes(12)+(held&&withSkills?skills:0)+(held&&withState?state:0);
+                            double wait=put(Math.Min(all,1200)+overhead); bool whole=(all<=1200||put(all-1200+overhead)>=0)&&wait>=0; if(held) { if(withSkills) got(0,k,whole); if(withState) got(1,k,whole); }
+                            if(wait<0) { missed[k]++; continue; }
+                            double at=t+wait+rtt/2; if(lastAt[k]>0) gap=Math.Max(gap,at-lastAt[k]);
+                            trip[k]+=(rtt+12+wait-trip[k])*(trip[k]>0?0.2:1); delay[k].Arrived(at,(uint)t,missed[k],at); missed[k]=0; lastAt[k]=at; }
+                        if(!held) for(int i=0;i<n;i++) { int k=SendOrder.At(tick,i,n); bool ok=put(skills+state+overhead)>=0; got(0,k,ok); got(1,k,ok); }   // the two of them in one packet
+                        links.Clear(); for(int k=0;k<n;k++) links.Add(new LinkLoad{Id=(ulong)(k+1),PingMs=(int)ping,TripMs=(int)trip[k],Delivered=-1f,Lost=(float)Math.Round(delay[k].LossShare,2)});
+                        if(t>=guardAt) {
+                            guardAt=t+FastSnapshotGuard.PawnRushCheckSeconds*1000; int c=guard.Check(t/1000,links,fast);
+                            if(c<0) { trial.Again(); if(down<0) down=t/1000; }
+                            if(c>0) back=t/1000; }
+                        if(!guard.Slow&&!trial.Holds(load)) copies=trial.Step(t/1000,n,load,links);
+                        interval=trial.Holds(load)&&!guard.Slow?SnapshotRate.Fast:SnapshotRate.Normal;
+                        if(first<0&&interval<SnapshotRate.Normal) first=t/1000;
+                        copiesAt=t+interval*500-4; }
+                    for(int k=0;k<n;k++) { gap=Math.Max(gap,end*1000-lastAt[k]); for(int kind=0;kind<2;kind++) rest=Math.Max(rest,end*1000-restAt[kind,k]); }
+                    return (gap,rest,first,down,back,trial.Fails,guard.Trips,1/interval,delay.Max(d=>d.Milliseconds),trial.Reason+guard.TripReason); };
+                foreach(double fps in new[]{60.0,90,144}) foreach(double buffer in new[]{40.0,100.0,250.0}) {
+                    string at=fps+" fps, "+buffer+" ms of queue: ";
+                    var good=run(fps,4000,0,0,0,30,buffer); Check(good.first>5&&good.first<6&&good.fails==0&&good.trips==0&&good.rate>59&&good.gap<60&&good.rest<80&&good.delay<41,at+"a good line: "+good);
+                    var thin=run(fps,700,0,0,0,60,buffer); Check(thin.first<0&&thin.fails==2&&thin.trips==0&&thin.rate<31,at+"5.7 Mbps, both tries: "+thin); Check(thin.gap<100&&thin.rest<120,at+"5.7 Mbps, nobody stands still or waits for a gate: "+thin);
+                    var dip=run(fps,4000,600,40,60,140,buffer);
+                    Check(dip.trips==1&&dip.down>40&&dip.down<43,at+"a fall in the race: "+dip); Check(dip.gap<100&&dip.rest<200,at+"nobody stands still: "+dip); Check(dip.rate>59&&dip.fails==0&&dip.back>100&&dip.back<125&&dip.delay<71,at+"60 again a minute after: "+dip);
+                    // A queue with no room for a tick's packets (12 KB): it was the course's state that found none, for many seconds.
+                    var small=run(fps,600,0,0,0,60,20); Check(small.rest<350&&small.gap<120,at+"4.9 Mbps behind 20 ms: "+small);
+                    var stays=run(fps,4000,600,40,1000,180,buffer); Check(stays.trips==1&&stays.rate<31&&stays.gap<110&&stays.rest<200&&stays.fails>=1,at+"a line that stays thin: "+stays); } });
             Test("Playback delay (R1054): back from 60 to 30, three longer gaps take the new interval at once - one late send or lost snapshots do not", () => {
                 var d=new PlaybackDelay(); uint h=0; double local=1000;
                 Action<int> send=gap=>{ h+=(uint)gap; local+=gap; d.Arrived(local,h); };
@@ -7829,7 +8345,7 @@ public static class NetworkCoreTests
                       && NetHealth.Snapshots(0, 30) == NetGrade.Bad && NetHealth.Snapshots(5, 0) == NetGrade.None, "30 aimed at: green from 27; no rate is grey");
                 Check(NetHealth.Pace(1.0) == NetGrade.Good && NetHealth.Pace(0.9) == NetGrade.Warn && NetHealth.Pace(0.5) == NetGrade.Bad
                       && NetHealth.Pace(-1) == NetGrade.None, "physics against real time: 95% and 80%");
-                Check(NetHealth.Upload(261) == NetGrade.Good && NetHealth.Upload(500) == NetGrade.Warn && NetHealth.Upload(900) == NetGrade.Bad, "upload: 350 and 700 KB/s");
+                Check(NetHealth.Upload(261) == NetGrade.Good && NetHealth.Upload(790) == NetGrade.Good && NetHealth.Upload(1000) == NetGrade.Warn && NetHealth.Upload(1300) == NetGrade.Bad, "upload: 900 and 1200 KB/s");
                 Check(NetHealth.Worse(NetGrade.None, NetGrade.Good) == NetGrade.Good && NetHealth.Worse(NetGrade.Warn, NetGrade.Good) == NetGrade.Warn
                       && NetHealth.Worse(NetGrade.Warn, NetGrade.Bad) == NetGrade.Bad, "the head shows the worst; grey counts for nothing");
                 Check(NetHealth.AtMost(double.NaN, 1, 2) == NetGrade.None && NetHealth.AtLeast(double.NaN, 2, 1) == NetGrade.None, "NaN is not measured"); });
@@ -7853,8 +8369,9 @@ public static class NetworkCoreTests
                 Check(NetHealth.Snapshots(slow, slow) == NetGrade.Good && NetHealth.RateWarn < slow, "the slow rate itself is green, and its shortfall orange before red");
                 Check(NetHealth.LossWarn <= PlaybackDelay.LossyShare, "red by the time the jitter buffer waits a snapshot more for losses");
                 Check(NetHealth.JitterGood > PlaybackDelay.FreeJitterMs, "the jitter that costs nothing is green");
-                double twelve = SnapshotRate.SnapshotBytes(12) * (1 / SnapshotRate.Normal) * 11 / 1024.0;
-                Check(twelve < NetHealth.UploadGood && twelve > NetHealth.UploadGood / 2, "twelve players at 30 a second (" + twelve.ToString("0") + " KB/s) are green, not far under the line");
+                // R1134: a full Pawn Rush match goes at 60 snapshots a second.
+                double twelve = SnapshotRate.SnapshotBytes(12) / SnapshotRate.Interval(11, 12, SnapshotRate.PawnRushBudgetBytes) * 11 / 1024.0;
+                Check(twelve < NetHealth.UploadGood && twelve > NetHealth.UploadGood / 2, "twelve players at 60 a second (" + twelve.ToString("0") + " KB/s) are green, not far under the line");
                 Check(NetHealth.FpsGood <= 1 / SnapshotRate.Fast, "60 frames a second is green");
                 var none = RouteSummary.None;
                 Check(!none.Known && none.PingMs < 0, "no route known yet");
@@ -8740,7 +9257,7 @@ public static class NetworkCoreTests
                 Check(!PlayLogPace.MaySend(PlayLogPace.Mode.Paused, 99f, 0) && !PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .1f, 0)
                       && !PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .3f, 2000) && PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .3f, 0)
                       && PlayLogPace.MaySend(PlayLogPace.Mode.Idle, 0f, 1 << 20), "the pace");
-                Check(PlayLogPace.Piece(PlayLogPace.Mode.Busy) == 16 * 1024 && PlayLogPace.Piece(PlayLogPace.Mode.Idle) == PlayLogWire.MaxPiece, "piece sizes"); });
+                Check(PlayLogPace.Piece(PlayLogPace.Mode.Busy) == 4 * 1024 && PlayLogPace.Piece(PlayLogPace.Mode.Idle) == PlayLogWire.MaxPiece, "piece sizes"); });
             Test("R1013 play logs: a log goes across in pieces, keeps up as it grows, goes on after a lost piece and with a new collector", () => {
                 string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cf_r1012_" + Guid.NewGuid().ToString("N"));
                 System.IO.Directory.CreateDirectory(dir);

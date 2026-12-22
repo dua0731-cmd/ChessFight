@@ -537,8 +537,12 @@ namespace ChessFight.RagdollLab
         /// <summary>It stands <paramref name="seconds"/> from now (the run is over).</summary>
         public void Stand(float seconds) => left = Mathf.Max(left, seconds);
 
-        /// <summary>It stands exactly <paramref name="seconds"/> more (a growing wall raised for long, its time told at last).</summary>
-        public void StandFor(float seconds) => left = Mathf.Max(0.05f, seconds);
+        /// <summary>It stands exactly <paramref name="seconds"/> more (a growing wall raised for long, its time told at last) -
+        /// R1134: not one that was broken meanwhile: it would be drawn standing with nothing solid in it.</summary>
+        public void StandFor(float seconds)
+        {
+            if (Standing) left = Mathf.Max(0.05f, seconds);
+        }
 
         /// <summary>Taken down at once: it sinks away.</summary>
         public void Break()

@@ -221,6 +221,13 @@ namespace ChessFight.Game
             loading = false;
             Attach(scene);
             loader?.SceneLoaded(scene.name);
+            // R1134: the match's scene has come up after its room opened again (SteamSession.Again.cs): the match was decided and
+            // its host back in the room while this PC was still loading. Nothing runs that scene (the links are made for a
+            // started match only): the player was left in a course without its piece, and the room could not start its next
+            // match ("결과를 보는 1명"). Back to the room's screen at once. Only here, as the scene comes up: one that played on
+            // to the end has its own end and result to see.
+            if (inMatchScene && scene.name == matchScene && Session != null && Session.AwayInResult)
+                Session.Cancel("경기 씬이 켜지기 전에 경기가 끝나고 방이 다시 열려 있어 돌아감");
         }
 
         void Attach(Scene scene)

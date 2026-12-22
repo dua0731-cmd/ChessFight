@@ -43,6 +43,7 @@
 | `down` | 넘어진 순간 | bot, cause(게임의 원인 말 "다이빙 태클" · "회전 봉" · "캐릭터 충돌" · "충격·낙하" …), by(부딪친 폰의 자리), what(부딪친 물체 이름), diving(제 다이브 중이었나), pos, section, beat |
 | `fall` | 떨어짐(킬 볼륨 · 물 · 낙하 거리) | bot, cause(kill/water/drop), section · beat(**마지막으로 서 있던** 비트), pos(그 자리), at(떨어진 자리), into(떨어진 곳의 비트) |
 | `net` | 초당 1번, 원격 플레이어마다 | bot, age(최신 입력이 몇 초 전 것), stale(0.35초 넘어 방장이 빈 입력을 쓰는 중), rtt, delay, loss |
+| `send` | 초당 1번, 방장 파일 (R1134) | target(고른 초당 횟수), sent(보낸 스냅샷), to(받는 사람), bytes(그 1초에 보낸 바이트), held(60번 대상인데 지금 30번인지), fails(회선 시험 실패), trips(60 → 30으로 내려간 횟수), why(까닭) |
 | `fx` | 스킬 효과 | kind, by, on, at |
 | `cam` | pc 파일, 초당 20번 | oc, bot, cam 행, fps |
 | `join` · `left` · `consent` · `host_change` | 그때 | bot / on / from · to |

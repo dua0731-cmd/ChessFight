@@ -207,7 +207,7 @@ namespace ChessFight.RagdollLab
         // The Queen of the Hill round's opened sections (PioneerCourse.Encode), host to clients.
         public const byte TypeMatch = 3;
         // The piece skills (R111): every busy piece's state, the bishops' wires, the barricades and the moments a client
-        // has not confirmed yet (SkillWire), host to each client with every snapshot.
+        // has not confirmed yet (SkillWire), host to each client with every snapshot (a big match of Pawn Rush's: SkillsTurn).
         public const byte TypeSkills = 4;
         // A development command to a loopback test client (LoopbackLabLink only; a Steam match drops it).
         public const byte TypeDev = 5;

@@ -31,7 +31,7 @@ namespace ChessFight.Network
         /// got (its Steam's report). False while there is no connected session.</summary>
         public static bool Load(ulong id, out LinkLoad load)
         {
-            load = new LinkLoad { Id = id, PingMs = -1, QueuedBytes = 0, QueueMs = -1, Delivered = -1f };
+            load = new LinkLoad { Id = id, PingMs = -1, QueuedBytes = 0, QueueMs = -1, Delivered = -1f, Lost = -1f };
             if (id == 0) return false;
             var remote = new SteamNetworkingIdentity();
             remote.SetSteamID64(id);
@@ -99,6 +99,10 @@ namespace ChessFight.Network
                                       | Constants.k_nSteamNetworkingSend_AutoRestartBrokenSession;
         public const int Reliable = Constants.k_nSteamNetworkingSend_Reliable | Constants.k_nSteamNetworkingSend_NoNagle
                                     | Constants.k_nSteamNetworkingSend_AutoRestartBrokenSession;
+        /// <summary>R1134: an unreliable message with another to the same player right behind it: Steam holds it for that one
+        /// (at most its Nagle time, 5 ms) and puts both in one packet. The last one goes with NoNagle, which sends them all -
+        /// a packet's own bytes (some 60 to 80 of headers, relay and encryption) once instead of each time.</summary>
+        public const int Held = Constants.k_nSteamNetworkingSend_Unreliable | Constants.k_nSteamNetworkingSend_AutoRestartBrokenSession;
         public static int Flags(bool reliable) => reliable ? Reliable : Unreliable;
     }
 }

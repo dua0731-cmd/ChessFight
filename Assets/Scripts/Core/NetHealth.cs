@@ -32,9 +32,11 @@ namespace ChessFight.Network
         public const int RateWarn = 20;
         /// <summary>The host's physics steps against real time. Behind it the whole match runs slow for everyone.</summary>
         public const double PaceGood = 0.95, PaceWarn = 0.8;
-        /// <summary>The host's upload, KB a second. Twelve players at 30 snapshots a second are about 261 and the skills' packets
-        /// some 10 to 40 more (HOST_AUTHORITY §6): over 350 it sends more than a full match should.</summary>
-        public const double UploadGood = 350, UploadWarn = 700;
+        /// <summary>The host's upload, KB a second. R1134: a full Pawn Rush match goes at 60 snapshots a second, about 540; the
+        /// course state and the skills' packets make it 640 to 760, the last second of a try of its line (LineTrial) 820 to
+        /// 940 (HOST_AUTHORITY §14): over 900 for longer it sends more than a full match should. (350 and 700 while twelve
+        /// players went at 30.)</summary>
+        public const double UploadGood = 900, UploadWarn = 1200;
 
         /// <summary>Lower is better: good up to <paramref name="good"/>, borderline up to <paramref name="warn"/>. A negative or
         /// NaN value is not measured yet.</summary>

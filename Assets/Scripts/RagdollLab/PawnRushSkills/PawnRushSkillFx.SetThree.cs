@@ -796,16 +796,20 @@ namespace ChessFight.RagdollLab
         {
             if (kit == null) return;
             Vector3 at = Ground(e.at) + Vector3.up * 0.012f;
-            float radius = Mathf.Max(0.3f, e.size), seconds = lasts > 0f ? lasts : Params != null ? Params.waterSeconds : 4f;
+            float radius = Mathf.Max(0.3f, e.size), seconds = (lasts > 0f ? lasts : Params != null ? Params.waterSeconds : 4f) - e.late;
+            if (seconds < 0.1f) return;   // R1134: told of it only now, and it has dried
             if (HolyOf(e.by) is HolyWater holy)
             {
                 HolyPuddle(e.by, holy, at, radius, seconds);
                 return;
             }
             // The bottle breaks: a splash of drops and a pop of water.
-            kit.Drops(at + Vector3.up * 0.3f, Vector3.up, CmWater, 6, 6f);
-            CmFlash(at + Vector3.up * 0.3f, 0.55f, 8, CmWater);
-            CmPoof(at + Vector3.up * 0.1f, CmWater, 7, radius * 0.75f, 0.36f, 0.42f, 0.5f);
+            if (!hush)
+            {
+                kit.Drops(at + Vector3.up * 0.3f, Vector3.up, CmWater, 6, 6f);
+                CmFlash(at + Vector3.up * 0.3f, 0.55f, 8, CmWater);
+                CmPoof(at + Vector3.up * 0.1f, CmWater, 7, radius * 0.75f, 0.36f, 0.42f, 0.5f);
+            }
             var pool = CmProp(CmPuddleMesh(), CmWater, "Holy puddle", 0.006f);
             float nextRipple = 0.25f, nextGlint = 0.12f, spin = Random.Range(0f, 360f);
             var f = kit.Run(seconds + 0.4f, (fx, d) =>

@@ -2435,6 +2435,111 @@ public static class SessionFlowTests
                 Check(RoomData(clients[0],"phase")=="waiting"&&RoomData(clients[0],"round")=="1"&&clients.All(x=>x.Match==room&&!x.Started&&x.Roster.Count==2&&x.Error=="")&&
                       clients.Count(x=>x.IsHost)==1&&clients.Any(x=>x.CanStartGame),
                       "the room did not open again under the next PC: phase "+RoomData(clients[0],"phase")+" "+string.Join(" ",clients.Select(x=>x.Match+"/"+x.Roster.Count+"/"+x.IsHost+"/"+x.Error)));});
+            // ---- R1134 (found beside the 60 a second): the second match of a room a player made.
+            Test("R1134: players back from the result after the room had opened again do not mark the next match as over: a new host goes on with it, a player who falls out of it may come back",()=>{
+                Room(new[]{500,400,300,350});var maker=clients[0];ulong room=maker.Match;
+                playOut(maker,room);
+                var host=clients.First(x=>x.IsHost);var late=clients.Where(x=>x!=host).ToList();
+                As(host,host.Cancel);Step(20);
+                Check(RoomData(host,"round")=="1"&&late.All(x=>x.AwayInResult),"setup: the room is open and the others are on their result");
+                foreach(var x in late)As(x,x.Cancel);Step(20);
+                Check(clients.All(x=>x.AwayCount==0&&x.BackInRoom&&x.Match==room)&&maker.CanStartGame,"setup: everyone is back: "+maker.Error);
+                As(maker,maker.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                Check(clients.All(x=>x.Started&&x.Match==room&&!x.MatchEnded),"setup: the next match: "+maker.Error);
+                var second=clients.First(x=>x.IsHost);
+                FakeSteam.Crash(second.Self);clients.Remove(second);
+                for(int t=0;t<120&&!clients.Any(x=>x.IsHost);t++)Step(1);
+                Step(20);
+                Check(clients.Count(x=>x.IsHost)==1&&RoomData(clients[0],"ended")==""&&clients.All(x=>x.Started&&x.Match==room&&!x.MatchEnded&&x.Error==""),
+                      "the new host ended the running match: ended '"+RoomData(clients[0],"ended")+"' "+string.Join(" ",clients.Select(x=>x.Started+"/"+x.MatchEnded)));
+                // One of them leaves the running match: out of it, not back to its room's screen, and with a way back in.
+                var leaver=clients.First(x=>!x.IsHost);
+                As(leaver,leaver.Cancel);Step(5);
+                Check(leaver.Match==0&&!leaver.BackInRoom&&leaver.CanRejoin&&leaver.RejoinMatch==room,"the leaver: match "+leaver.Match+" back "+leaver.BackInRoom+" may return "+leaver.CanRejoin);
+                As(leaver,leaver.Rejoin);for(int t=0;t<60&&!leaver.Started;t++)Step(1);
+                Check(leaver.Match==room&&leaver.Started&&!leaver.MatchEnded,"it did not come back: "+leaver.Error);});
+            Test("R1134: a player who leaves its result in the very moment the room opens again is back in it, and the next match starts",()=>{
+                Room(new[]{500,400,300});var maker=clients[0];ulong room=maker.Match;
+                playOut(maker,room);
+                var host=clients.First(x=>x.IsHost);var others=clients.Where(x=>x!=host).ToList();
+                As(host,host.Cancel);
+                // The host's PC opens the room; the others have not looked at it since.
+                for(int t=0;t<40&&RoomData(host,"round")!="1";t++){UnityEngine.Time.realtimeSinceStartup+=.3f;As(host,host.Tick);}
+                Check(RoomData(host,"round")=="1"&&RoomData(host,"phase")=="waiting"&&others.All(x=>x.Started),"setup: the room is open, the others still in the last match: "+RoomData(host,"round"));
+                foreach(var x in others)As(x,x.Cancel);
+                Step(20);
+                Check(clients.All(x=>x.AwayCount==0&&x.BackInRoom&&!x.RoomReopening&&x.Match==room&&x.Error=="")&&maker.CanStartGame,
+                      "everyone went back and the room cannot start: "+string.Join(" ",clients.Select(x=>x.AwayCount+"/"+x.RoomReopening))+" "+maker.Error);
+                As(maker,maker.StartGame);Step(40);
+                Check(clients.All(x=>x.Started&&x.Match==room&&!x.MatchEnded&&x.Error==""),"the next match did not start: "+string.Join(" ",clients.Select(x=>x.Started+"/"+x.Error)));});
+            Test("R1134: a player who left the room for good after its match and comes back by its number plays the next one like anyone",()=>{
+                Room(new[]{500,400,300});var maker=clients[0];ulong room=maker.Match;
+                playOut(maker,room);
+                var host=clients.First(x=>x.IsHost);var gone=clients.First(x=>x!=host&&x!=maker);
+                As(gone,gone.LeaveRoom);Step(5);Check(gone.Match==0,"setup: it left the room");
+                foreach(var x in clients.Where(x=>x!=gone).ToList())As(x,x.Cancel);Step(30);
+                As(gone,()=>gone.JoinPrivateMatch(room));Step(20);
+                Check(clients.All(x=>x.Match==room&&x.Roster.Count==3&&x.AwayCount==0)&&maker.CanStartGame,"setup: it is in the room again: "+gone.Error+maker.Error);
+                As(maker,maker.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                Check(clients.All(x=>x.Started&&x.Match==room&&!x.MatchEnded),"setup: the next match: "+maker.Error);
+                As(gone,gone.Cancel);Step(5);
+                Check(gone.Match==0&&!gone.BackInRoom&&gone.CanRejoin&&gone.RejoinMatch==room,"its result was taken for seen already: match "+gone.Match+" back "+gone.BackInRoom+" may return "+gone.CanRejoin);});
+            Test("R1134: a room opened again and left by its host before the next PC had looked at it once goes on under that PC, whoever Steam gives the room to",()=>{
+                // (the next in line by its machine is the second or the third who came: Steam's new owner is the one or the other)
+                foreach(var fit in new[]{new[]{900,800,300},new[]{900,300,800}})foreach(bool crash in new[]{false,true}){
+                    Room(fit);var maker=clients.First(x=>x.IsManager);ulong room=maker.Match;string how=" ("+string.Join("/",fit)+(crash?", crashed)":", left)");
+                    playOut(maker,room);
+                    var host=clients.First(x=>x.IsHost);var next=clients.Where(x=>x!=host).OrderByDescending(x=>x.LocalFitness).First();var third=clients.First(x=>x!=host&&x!=next);
+                    As(host,host.Cancel);
+                    // The next one's frame hangs meanwhile (its lobby loads, or its window is held).
+                    for(int t=0;t<40&&RoomData(host,"round")!="1";t++){UnityEngine.Time.realtimeSinceStartup+=.3f;As(host,host.Tick);As(third,third.Tick);}
+                    Check(RoomData(host,"round")=="1"&&RoomData(host,"phase")=="waiting","setup: the room is open again"+how);
+                    for(int t=0;t<3;t++){UnityEngine.Time.realtimeSinceStartup+=.3f;As(host,host.Tick);As(third,third.Tick);}
+                    if(crash)FakeSteam.Crash(host.Self);else As(host,host.LeaveRoom);
+                    clients.Remove(host);
+                    Step(5);foreach(var x in clients.ToArray())As(x,x.Cancel);
+                    int waited=0;for(;waited<200&&!clients.Any(x=>x.CanStartGame);waited++)Step(1);
+                    Check(clients.All(x=>x.Match==room&&x.Error==""&&x.Roster.Count==2)&&clients.Count(x=>x.IsHost)==1&&clients.Any(x=>x.CanStartGame),
+                          "the room did not go on"+how+": "+string.Join(" ",clients.Select(x=>x.Match+"/"+x.Roster.Count+"/"+x.IsHost+"/"+x.Status+"/"+x.Error)));
+                    var starts=clients.First(x=>x.CanStartGame);
+                    As(starts,starts.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                    Check(clients.All(x=>x.Started&&x.Match==room),"the next match did not start"+how+": "+starts.Error);
+                    foreach(var x in clients.ToArray())As(x,x.Dispose);}});
+            Test("R1134: a player whose match is over as it comes back into it goes back to the room's screen like the others, before the room is open again or after",()=>{
+                foreach(bool opened in new[]{false,true}){
+                    Room(new[]{900,500,300,400});var mgr=clients.First(x=>x.IsManager);ulong room=mgr.Match;
+                    As(mgr,mgr.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);
+                    Check(clients.All(x=>x.Started),"setup: the match");
+                    var host=clients.First(x=>x.IsHost);var late=clients.First(x=>x!=host&&x!=mgr);
+                    As(late,late.LeaveByChoice);Step(3);Check(late.CanRejoin,"setup: it may go back");
+                    As(late,late.Rejoin);for(int t=0;t<60&&!late.Started;t++)Step(1);
+                    Check(late.Started&&late.Match==room&&!late.MatchEnded,"setup: it is back in its seat and its scene loads");
+                    foreach(var x in clients)if(x!=late)As(x,x.SawResult);
+                    As(host,host.EndMatch);Step(5);
+                    // What its scene link reads then (SteamPawnRushLink.OverWithoutUs): the match is over, and once the room is open again
+                    // this PC is one still on its result.
+                    Check(late.Started&&late.MatchEnded,"the late one does not see that the match is over");
+                    if(opened){foreach(var x in clients.ToArray())if(x!=late)As(x,x.Cancel);Step(12);Check(RoomData(mgr,"round")=="1"&&late.AwayInResult&&!late.Started&&!clients.Any(x=>x.CanStartGame),"setup: the room waits for it");}
+                    As(late,()=>late.Cancel("the race ended without this PC"));Step(3);
+                    Check(late.Match==room&&late.BackInRoom&&!late.Started&&late.Error=="","it is not on the room's screen: "+late.Match+" "+late.Error);
+                    if(!opened){foreach(var x in clients.ToArray())if(x!=late)As(x,x.Cancel);}
+                    Step(20);
+                    Check(clients.All(x=>x.Match==room&&x.AwayCount==0&&x.Error=="")&&clients.Any(x=>x.CanStartGame),"the room cannot start again: "+string.Join(" ",clients.Select(x=>x.AwayCount+"/"+x.Error)));
+                    foreach(var x in clients.ToArray())As(x,x.Dispose);}});
+            Test("R1134: every PC notes when it saw each match of a room start - later than anything of the match before it, and not again while it runs",()=>{
+                Room(new[]{500,400,300});var maker=clients[0];ulong room=maker.Match;
+                Check(clients.All(x=>x.StartedHere==0),"before any match");
+                float before=UnityEngine.Time.realtimeSinceStartup;
+                As(maker,maker.StartGame);Step(40);
+                var first=clients.ToDictionary(x=>x.Self,x=>x.StartedHere);
+                Check(clients.All(x=>x.Started&&first[x.Self]>=before&&first[x.Self]<=UnityEngine.Time.realtimeSinceStartup-6),"the first start: "+string.Join(" ",first.Values)+" from "+before);
+                Step(200);Check(clients.All(x=>x.StartedHere==first[x.Self]),"it moved while the match ran");
+                var host=clients.First(x=>x.IsHost);foreach(var x in clients)As(x,x.SawResult);As(host,host.EndMatch);Step(5);
+                foreach(var x in clients.ToArray())As(x,x.Cancel);Step(30);
+                Check(clients.All(x=>!x.Started&&x.StartedHere==first[x.Self])&&maker.CanStartGame,"back in the room: "+maker.Error);
+                float over=UnityEngine.Time.realtimeSinceStartup;
+                As(maker,maker.StartGame);Step(40);
+                Check(clients.All(x=>x.Started&&x.Match==room&&x.StartedHere>=over),"the second start: "+string.Join(" ",clients.Select(x=>x.StartedHere))+" from "+over);});
             // ---- R1052 (the 12-09 test with 11 PCs): a player left, its host left 8 s later and handed the running match to
             // that player - still in the host's Steam list - and three PCs took the match over within a second. A host's link
             // reports how long it has not heard each player (ReportPeerSilence); a PC's Steam list may lag (FakeSteam.Unseen).

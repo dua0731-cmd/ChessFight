@@ -181,6 +181,26 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>R1134: this PC stops running the piece (another is the host): the tower round it, solid here alone, goes -
+        /// it stood here unseen, and fell on the piece when the role came back.</summary>
+        void DropTrapTower()
+        {
+            if (trapTower == null) return;
+            Destroy(trapTower);
+            trapTower = null;
+            trapLeft = 0f;
+            trapBy = null;
+        }
+
+        /// <summary>R1134: the solid things of the skills that stand beside this piece and go with it (OnDestroy): a tower round
+        /// it, a flat one's top. A player that left in one left an unseen block on the course for the rest of the match.</summary>
+        void DropSkillSolids()
+        {
+            if (trapTower != null) Destroy(trapTower);
+            if (flatTop != null) Destroy(flatTop);
+            trapTower = flatTop = null;
+        }
+
         /// <summary>A new round (the course's, the test bed's start): no puddle is left.</summary>
         public static void ResetSetThree() => puddles.Clear();
 
@@ -697,7 +717,11 @@ namespace ChessFight.RagdollLab
             {
                 var kitWall = hit.collider.GetComponentInParent<PawnRushKitWall>();
                 var barricade = hit.collider.GetComponentInParent<SkillBarricade>();
-                if (kitWall != null) kitWall.Break();
+                if (kitWall != null)
+                {
+                    kitWall.Break();
+                    TellWallBroken(kitWall);   // R1134: it stood on, on the other PCs, and pieces went through it
+                }
                 else if (barricade != null) barricade.Break(s.rrRegrow);
                 else
                 {
@@ -947,7 +971,9 @@ namespace ChessFight.RagdollLab
             caught.trapBy = this;
             caught.MakeTower(s);
             PopOver(caught, PopTrap);
-            Fx(SkillFxKind.S3Tower, caught, caught.FeetPoint, planDir, 0, s.towerSeconds);
+            // (R1134: a frozen piece's clock stands still - its tower stays solid for the rest of the freeze as well.)
+            float stands = s.towerSeconds + (caught.CurrentCc == Cc4.Frozen ? caught.ccLeft : 0f);
+            Fx(SkillFxKind.S3Tower, caught, caught.FeetPoint, planDir, 0, stands);
             FeelHit(caught, caught.FeetPoint, planDir, FeelHard);
             Log($"탑 가두기 → {caught.DisplayName}: 돌탑에 {s.towerSeconds:0.#}초 갇힘");
         }

@@ -27,6 +27,26 @@ namespace ChessFight.Network
         }
     }
 
+    /// <summary>
+    /// R1134: a player's numbered inputs begun anew. The host takes only a number newer than the last (one overtaken on the way is
+    /// stale), and a game that starts again counts from 1: a player whose game had died while Steam still listed it in the
+    /// room, back in its seat, stood still until its numbers passed the old ones - as long as it had played.
+    /// </summary>
+    public static class InputRestart
+    {
+        /// <summary>Silent this long before it (s), and this many numbers back (2 s of them): no packet of the same game is
+        /// both.</summary>
+        public const double SilentSeconds = 1;
+        public const uint BackBy = 120;
+
+        /// <summary>Whether number <paramref name="fresh"/> begins a new count after <paramref name="last"/>, heard
+        /// <paramref name="silent"/> s ago.</summary>
+        public static bool Is(uint fresh, uint last, double silent)
+        {
+            return silent >= SilentSeconds && fresh < last && last - fresh > BackBy;
+        }
+    }
+
     /// <summary>One piece's skill as the others need to draw it (its warnings, cooldown, aim). The
     /// slots mean different things per mode (RagdollPawn.SkillNet maps them); on the wire they are
     /// quantised: times to 1/100 s or 1/10 s, points as WirePoint (1 mm across, 1 cm up, R541), directions to a byte per axis.</summary>
@@ -68,6 +88,9 @@ namespace ChessFight.Network
         public byte Count;
         public float Size;                 // m or s, 0..655
         public ushort Source;              // the thing it belongs to (a wire's id), 0 = none
+        /// <summary>Not sent (R1134): the host tells the moment again for this long (ms) where that is over
+        /// SkillWire.EventLifeMs - one of something that stands on the course for a while.</summary>
+        public uint KeepMs;
     }
 
     /// <summary>A bishop's crossed tripwire, the whole of it, in every packet while it lasts: a
@@ -412,6 +435,9 @@ namespace ChessFight.Network
     /// is EventLifeMs old; each client is sent the ones after the number it last confirmed (its input
     /// packets carry that), so a moment keeps coming until it has arrived. Over 10% loss that is "once,
     /// late by a packet" instead of the three-times rule of thumb, which still lost one in a thousand.
+    /// R1134: the moment of something that stands on the course a while is kept longer
+    /// (<see cref="SkillWireEvent.KeepMs"/>), so the numbers kept may have holes, and each client is told the oldest one
+    /// still coming to it (<see cref="FirstAfter"/>): it gives up on those between.
     /// </summary>
     public sealed class SkillEventLog
     {
@@ -422,6 +448,17 @@ namespace ChessFight.Network
 
         /// <summary>The oldest number still kept (the next one when there is none).</summary>
         public ushort First { get { return log.Count > 0 ? log[0].Seq : next; } }
+
+        /// <summary>The number the next moment gets.</summary>
+        public ushort Next { get { return next; } }
+
+        /// <summary>The oldest number kept after <paramref name="acked"/> (<see cref="Next"/> when there is none).</summary>
+        public ushort FirstAfter(ushort acked)
+        {
+            for (int i = 0; i < log.Count; i++)
+                if (SkillWire.Newer(log[i].Seq, acked)) return log[i].Seq;
+            return next;
+        }
 
         public ushort Add(SkillWireEvent e, uint nowMs)
         {
@@ -434,9 +471,14 @@ namespace ChessFight.Network
 
         public void Expire(uint nowMs)
         {
-            int n = 0;
-            while (n < log.Count && nowMs - log[n].TimeMs > SkillWire.EventLifeMs) n++;
-            if (n > 0) log.RemoveRange(0, n);
+            int kept = 0;
+            for (int i = 0; i < log.Count; i++)
+            {
+                if (unchecked((int)(nowMs - log[i].TimeMs)) > (int)Math.Max(SkillWire.EventLifeMs, log[i].KeepMs)) continue;
+                if (kept < i) log[kept] = log[i];
+                kept++;
+            }
+            if (kept < log.Count) log.RemoveRange(kept, log.Count - kept);
             // Never more than a few hundred, whatever happens (a burst of hits with nobody confirming).
             if (log.Count > 512) log.RemoveRange(0, log.Count - 512);
         }
@@ -453,6 +495,25 @@ namespace ChessFight.Network
         {
             log.Clear();
         }
+    }
+
+    /// <summary>
+    /// R1134: what a PC does with a moment told after the poses it goes with (its line stood still, or the player came in
+    /// later). Up to a second late it is shown as if it were now, later not at all - but that of something which stands on
+    /// the course a while (<see cref="SkillWireEvent.KeepMs"/>) is drawn as far on as the thing is by then: a wall begun while
+    /// a line stood still for half a second kept 5 m behind the host's solid one until it was built.
+    /// </summary>
+    public static class SkillEventAge
+    {
+        /// <summary>A moment later than <see cref="StaleMs"/> is over; one up to <see cref="CatchUpMs"/> late is on time (a slow
+        /// frame draws any that late).</summary>
+        public const double StaleMs = 1000, CatchUpMs = 50;
+
+        /// <summary>Too late to be shown.</summary>
+        public static bool Gone(uint keepMs, double lateMs) { return lateMs > Math.Max(StaleMs, keepMs); }
+
+        /// <summary>To be shown as far on as it is by now.</summary>
+        public static bool CatchesUp(uint keepMs, double lateMs) { return keepMs > 0 && lateMs > CatchUpMs && !Gone(keepMs, lateMs); }
     }
 
     /// <summary>
@@ -509,6 +570,17 @@ namespace ChessFight.Network
             return true;
         }
 
+        /// <summary>R1134: <see cref="Accept"/>, for a packet's moments in the order they stand in it. The host lists all it
+        /// still keeps from the window's start, so a number missing between two of them is one it has let go
+        /// (<see cref="SkillWireEvent.KeepMs"/>: the standing ones are kept longer) and will never come. Waited for, each such
+        /// hole held the confirming, and with it the moments past the packet's room, until the host moved the window on: a
+        /// player who came in while a wall of many legs stood saw one leg after another, over a second late.</summary>
+        public bool AcceptNext(ushort seq)
+        {
+            Window(seq);
+            return Accept(seq);
+        }
+
         void Advance()
         {
             while (ahead.Remove(unchecked((ushort)(acked + 1)))) acked = unchecked((ushort)(acked + 1));
@@ -561,6 +633,34 @@ namespace ChessFight.Network
         int longerRun;
         bool lossy;
         uint lastHost;
+        /// <summary>R1134: at 60 a second the floor (37 ms) rides out a silence of 37 ms, at 30 (70 ms) one of 70: a host that
+        /// keeps stopping, or a line that holds the snapshots back a moment and lets them go together (a Wi-Fi), showed more.
+        /// With this on (Pawn Rush's link, in a match that 60 is new to, once they run; off elsewhere), once it has been silent
+        /// longer than two intervals twice within <see cref="StopsKeptMs"/>, the floor covers the second longest of those
+        /// silences, up to the <see cref="MinMs"/> of 30 a second - so it shows about what it did at 30, and a screen at 60 frames
+        /// waits no longer than then (one at 30 frames reads two snapshots at once, which counts as jitter on top: some 20 ms
+        /// longer on such a line, for a picture that no longer stops). One alone changes nothing; switched off, it forgets
+        /// them.</summary>
+        public bool RidesStops
+        {
+            get { return ridesStops; }
+            set
+            {
+                if (ridesStops && !value) { stops = 0; stopsFloor = 0; }
+                ridesStops = value;
+            }
+        }
+        bool ridesStops;
+        public const double StopsKeptMs = 60000;
+        /// <summary>R1134: this many lost in a row are a silence, not single losses (<see cref="Arrived"/>).</summary>
+        public const int BurstLost = 3;
+        readonly double[] stopMs = new double[16];
+        readonly uint[] stopAt = new uint[16];
+        int stops;
+        double stopsFloor;
+        double lastReceived = -1;
+        /// <summary>R1134: what those silences ask of the floor now (ms), 0 for none.</summary>
+        public double StopsFloorMs { get { return stopsFloor; } }
         public double Milliseconds { get; private set; }
         public double JitterMs { get { return jitter; } }
         public double LossShare { get { return loss; } }
@@ -597,8 +697,10 @@ namespace ChessFight.Network
         }
 
         /// <summary>A snapshot stamped <paramref name="hostMs"/> by the host arrived at <paramref name="localMs"/>, after
-        /// <paramref name="lostBefore"/> lost ones (a gap in the snapshot numbers).</summary>
-        public void Arrived(double localMs, uint hostMs, int lostBefore = 0)
+        /// <paramref name="lostBefore"/> lost ones (a gap in the snapshot numbers). R1134: <paramref name="receivedMs"/> is when
+        /// it reached this PC, for <see cref="RidesStops"/> - Steam's time for it, not the frame that read it, so this PC's own
+        /// long frame is no silence (below 0: not known).</summary>
+        public void Arrived(double localMs, uint hostMs, int lostBefore = 0, double receivedMs = -1)
         {
             // R1054: the slow averages go by time, not by snapshots: at 60 a second a bad patch used to wear off, and the loss
             // share forget, twice as fast as at 30 (Sword Fight's 4 v 4 went to 60).
@@ -611,6 +713,15 @@ namespace ChessFight.Network
                 jitter += (d - jitter) * (d > jitter ? 0.25 : fade);
                 // R306: the host's interval, a lost snapshot's gap shared with it.
                 double gap = hostGap / (double)(Math.Max(0, lostBefore) + 1);
+                // R1134: how long it was silent, by the host's stamps or on this end. One or two lost are the loss share's to
+                // ride out, so their part comes off - but three and more in a row, on a line that loses few otherwise, are a
+                // silence like any other (a line that drops 40 ~ 80 ms at a time stood still twice as long as at 30 a second).
+                if (RidesStops)
+                {
+                    double silent = Math.Max(hostGap, lastReceived >= 0 && receivedMs >= 0 ? receivedMs - lastReceived : 0);
+                    bool burst = lostBefore >= BurstLost && silent <= LongestGapMs && loss < LossyOffShare;
+                    NoteStop(burst ? silent : silent / (Math.Max(0, lostBefore) + 1), hostMs);
+                }
                 if (gap > 0 && gap <= LongestGapMs)
                 {
                     longerRun = gap >= interval * LongerGap ? longerRun + 1 : 0;
@@ -625,11 +736,44 @@ namespace ChessFight.Network
             if (loss > LossyShare) lossy = true;
             else if (loss < LossyOffShare) lossy = false;
             lastLocal = localMs;
+            lastReceived = receivedMs;
             lastHost = hostMs;
             // Lossy: one snapshot more (at most the 33 ms it was at 30 a second).
-            double floor = FloorMs;
+            double floor = Math.Max(FloorMs, stopsFloor);
             double ms = floor + 2.5 * Math.Max(0, jitter - FreeJitterMs) + (lossy ? Math.Min(DefaultIntervalMs, interval) : 0);
             Milliseconds = Math.Max(floor, Math.Min(MaxMs, ms));
+        }
+
+        /// <summary>R1134: how long it was silent (ms) before the snapshot stamped <paramref name="hostMs"/>: a stop when that
+        /// is longer than two intervals and the slack, at more than 30 a second. The last sixteen are kept, each for
+        /// <see cref="StopsKeptMs"/>.</summary>
+        void NoteStop(double gap, uint hostMs)
+        {
+            int kept = 0;
+            for (int i = 0; i < stops; i++)
+            {
+                if (unchecked(hostMs - stopAt[i]) > StopsKeptMs) continue;
+                stopMs[kept] = stopMs[i];
+                stopAt[kept++] = stopAt[i];
+            }
+            stops = kept;
+            if (interval < 0.75 * DefaultIntervalMs && gap > 2 * interval + FloorSlackMs)
+            {
+                if (stops == stopMs.Length)
+                {
+                    for (int i = 1; i < stops; i++) { stopMs[i - 1] = stopMs[i]; stopAt[i - 1] = stopAt[i]; }
+                    stops--;
+                }
+                stopMs[stops] = gap;
+                stopAt[stops++] = hostMs;
+            }
+            double longest = 0, second = 0;
+            for (int i = 0; i < stops; i++)
+            {
+                if (stopMs[i] > longest) { second = longest; longest = stopMs[i]; }
+                else if (stopMs[i] > second) second = stopMs[i];
+            }
+            stopsFloor = second > 0 ? Math.Min(MinMs, second + FloorSlackMs) : 0;
         }
 
         /// <summary>R1054: an average's step for one snapshot <paramref name="intervalMs"/> apart, from its step at 30 a
@@ -643,13 +787,15 @@ namespace ChessFight.Network
 
         public void Reset()
         {
-            lastLocal = -1;
+            lastLocal = lastReceived = -1;
             jitter = 0;
             loss = 0;
             lossy = false;
             interval = DefaultIntervalMs;
             longerRun = 0;
             longerMs = 0;
+            stops = 0;
+            stopsFloor = 0;
             Milliseconds = MinMs;
         }
     }
