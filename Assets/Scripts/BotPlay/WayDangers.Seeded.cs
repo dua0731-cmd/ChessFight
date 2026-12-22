@@ -168,7 +168,8 @@ namespace ChessFight.BotPlay
             int n = WayDangers.Samples(half, speed, .5f);
             for (int i = 0; i < n; i++)
             {
-                float age = (float)WayDangers.SampleAt(t, half, i, n) - (float)e.Time;
+                // Match RollingSpawner: subtract first. Float Unix timestamps put a moving roll at its hole for the whole flight.
+                float age = (float)(WayDangers.SampleAt(t, half, i, n) - e.Time);
                 if (age < -emerge || age > End) continue;
                 float z = holeZ - Mathf.Max(0f, age) * speed, y;
                 if (age < 0f) y = Profile(holeZ) - r - .1f + Mathf.Clamp01(1f + age / Mathf.Max(.01f, emerge)) * (2f * r + .1f);
@@ -291,10 +292,8 @@ namespace ChessFight.BotPlay
         }
     }
 
-    // RoamingCarriage: its body (the hit shell, reaching ahead while it charges) while it turns, stands with its lamps red,
-    // charges and rests - each leg known from the start of its turn (the red strip on the floor), never before. The plan
-    // (RoamingFleet) plans legs as At is asked, so a copy of it is made here from the same seed and start (the fleet's own
-    // Plan, or a lone carriage's Alone) and followed instead.
+    // A leg only becomes visible when its turn starts. Read the shared fleet's existing legs.
+    // Replaying a copy of the entire fleet for each carriage used to stall the host at first sight.
     public sealed partial class CarriageDanger : SeededDanger<RoamingFleet.Leg>
     {
         readonly RoamingCarriage carriage;
@@ -303,7 +302,7 @@ namespace ChessFight.BotPlay
         readonly Vector3 shellC, shellH;
         readonly Quaternion shellR;
         readonly float topSpeed;
-        RoamingFleet game, copy;
+        RoamingFleet game;
         double lastStart = double.NegativeInfinity;
         float phase;
         Vector3 startP;
@@ -333,9 +332,9 @@ namespace ChessFight.BotPlay
                 shellH = new Vector3(RoamingCarriage.WidthOf(look), RoamingCarriage.HeightOf(look), RoamingCarriage.LengthOf(look)) * .5f;
             }
             Refresh();
-            topSpeed = copy != null ? (float)copy.TopSpeed(index) : 10f;
+            topSpeed = game != null ? (float)game.TopSpeed(index) : 10f;
             // the whole area the plan may put its centre in, and the body round it
-            var plan = copy ?? game;
+            var plan = game;
             float far = shellC.magnitude + shellH.magnitude + RoamingCarriage.Lead;
             if (plan != null)
             {
@@ -350,7 +349,7 @@ namespace ChessFight.BotPlay
             else Box = WayDangers.Around(c.transform.position, far);
         }
 
-        // The game's plan, and a copy of it when it is new (a match hands the start and seed: StartAt).
+        // Refresh when the round installs a new plan (a match hands the start and seed: StartAt).
         void Refresh()
         {
             phase = WayDangers.PhaseOf(carriage);
@@ -365,21 +364,7 @@ namespace ChessFight.BotPlay
             var now = fleet != null ? fleet.Fleet : WayDangers.Read<RoamingFleet>(carriage, "own");
             if (now == game) return;
             game = now;
-            copy = null;
             lastStart = double.NegativeInfinity;
-            if (game == null) return;
-            if (fleet != null)
-            {
-                var plan = typeof(CarriageFleet).GetMethod("Plan", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (plan == null) throw new MissingMethodException("CarriageFleet", "Plan");
-                copy = (RoamingFleet)plan.Invoke(fleet, new object[] { game.StartTime });
-            }
-            else
-            {
-                var alone = typeof(RoamingCarriage).GetMethod("Alone", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (alone == null) throw new MissingMethodException("RoamingCarriage", "Alone");
-                copy = (RoamingFleet)alone.Invoke(carriage, new object[] { game.StartTime });
-            }
         }
 
         public override int Fresh(double now)
@@ -387,13 +372,11 @@ namespace ChessFight.BotPlay
             Begin();
             if (Off) return 0;
             Refresh();
-            if (copy == null || copy.Held) return 0;
+            if (game == null || game.Held) return 0;
             double clock = now + phase;
-            copy.Advance(clock);
-            copy.Prune(clock - 30.0);
-            for (int i = 0; i < copy.LegCount(index); i++)
+            for (int i = 0; i < game.LegCount(index); i++)
             {
-                var leg = copy.LegAt(index, i);
+                var leg = game.LegAt(index, i);
                 if (leg.Start > clock) break;
                 if (leg.Start <= lastStart) continue;
                 lastStart = leg.Start;
@@ -406,8 +389,8 @@ namespace ChessFight.BotPlay
         // A plan held at home (a match not started yet): the body stands there.
         public override void Mark(IWayMarks into, double t, double half)
         {
-            if (Off || copy == null || !copy.Held) return;
-            var p = copy.At(index, t + phase);
+            if (Off || game == null || !game.Held) return;
+            var p = game.At(index, t + phase);
             Body(into, p, 0f);
         }
 
@@ -429,7 +412,7 @@ namespace ChessFight.BotPlay
             for (int i = 0; i < n; i++)
             {
                 double at = Math.Min(Math.Max(WayDangers.SampleAt(t, half, i, n) + phase, leg.Start), leg.End);
-                var p = copy.At(index, at);
+                var p = game.PoseOn(leg, at);
                 float ahead = p.Stage == RoamingFleet.Stage.Charging
                     ? Mathf.Clamp(new Vector2((float)(p.ToX - p.X), (float)(p.ToZ - p.Z)).magnitude, 0f, RoamingCarriage.Lead - .25f) : 0f;
                 Body(into, p, ahead);

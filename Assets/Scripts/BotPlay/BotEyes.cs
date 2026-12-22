@@ -667,7 +667,11 @@ namespace ChessFight.BotPlay
 
         void TickInner(List<SmartBot> bots)
         {
-            double now = ObstacleClock.Now, fixedNow = Time.fixedTimeAsDouble;
+            // A Steam host already samples its obstacle clock on the physics step (HostObstacleTime).
+            // Use that same timeline for observations and pose checks. Comparing a scene-time prediction
+            // to a Unix-time body incorrectly rejects moving platforms and extrapolates years ahead.
+            double now = ObstacleClock.Now;
+            double fixedNow = ObstacleClock.Shared ? now : Time.fixedTimeAsDouble + ObstacleClock.SceneOffset;
             if (now >= nextNear) { nextNear = now + NearEvery; MarkNear(bots, now); }
             for (int i = 0; i < Movers.Count; i++)
             {

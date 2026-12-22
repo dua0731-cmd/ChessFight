@@ -108,6 +108,9 @@ namespace ChessFight.BotPlay
             public Vector3 Start;
             public double FloorMs, Ms, Began;
             public bool Done, Back;      // (Back: a back map - its floor is all of it)
+            public WayMap Old;           // R1128: a map made again in real time - the one it takes the place of when done (Rebuild.cs)
+            public double CatchMs;       // R1128: its catch-up to the clock after the build (way_caught)
+            public int CatchCalls;
         }
 
         // A map's pieces: its floor, then its timetable, dangers and field from the moment the floor is done (less to catch up).
@@ -186,8 +189,13 @@ namespace ChessFight.BotPlay
                 double cms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
                 buildMs += cms;
                 PlanSpent(cms);
+                job.CatchMs += cms;
+                job.CatchCalls++;
                 if (!caught) return false;
+                world.Line("way_caught")?.I("sec", job.Section).I("team", job.Team).F("ms", (float)job.CatchMs, "0").I("calls", job.CatchCalls)
+                     .I("again", job.Old != null ? 1 : 0).F("build_s", (float)(ObstacleClock.Now - job.Began), "0.#").End();
                 job.Map.Building = false;
+                if (job.Old != null) SwapIn(job);   // R1128 (WayWorld.Rebuild.cs)
                 return true;
             }
             bool done;
@@ -220,7 +228,7 @@ namespace ChessFight.BotPlay
             BuiltLater++;
             Built(job);
             job.Done = true;
-            if (job.Map.Wanted && budgetMs > 0) return false;   // (CatchUp next)
+            if ((job.Map.Wanted || job.Old != null) && budgetMs > 0) return false;   // (CatchUp next; a map made again too, R1128)
             job.Map.Building = false;
             return true;
         }
@@ -249,8 +257,25 @@ namespace ChessFight.BotPlay
                 }
             }
             buildSkips = 0;
-            if (RunJob(job, room)) jobs.Remove(job);
+            // (R1128: a call over 20 ms - a piece far over its room - logged, and named in the host's slow-frame line)
+            string what = job.Done ? "catch_up" : job.Back ? "back" : "build";
+            bool again = job.Old != null, wanted = job.Map.Wanted;
+            long s0 = Stopwatch.GetTimestamp();
+            Array.Copy(WayMap.Spent, spentBefore, spentBefore.Length);
+            bool done = RunJob(job, room);
+            double ms = (Stopwatch.GetTimestamp() - s0) * 1000.0 / Stopwatch.Frequency;
+            if (ms > 20.0 && buildSpikes < 200)
+            {
+                buildSpikes++;
+                string parts = SpentParts();
+                world.Line("way_build_spike")?.I("sec", job.Section).I("team", job.Team).S("what", what).F("ms", (float)ms, "0")
+                     .F("room", (float)room, "0.#").I("wanted", wanted ? 1 : 0).I("again", again ? 1 : 0).S("parts", parts).End();
+                NoteSpike("way_build sec " + job.Section + " " + what + (again ? " (made again)" : wanted ? " (wanted)" : "") + " "
+                          + ms.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms" + (parts.Length > 0 ? " (" + parts + ")" : ""));
+            }
+            if (done) jobs.Remove(job);
         }
+        int buildSpikes;
 
         // Real time: the first section's map is made a piece at a time too (WantedBuildMs a frame), and the bots walk its route
         // until it is done (Unready; the runner's RouteOnly): its 2 s at the go stopped every match there (12-18). 8 ms a
@@ -475,6 +500,8 @@ namespace ChessFight.BotPlay
             return false;
         }
 
+        public static int Rewarmed;   // (R1128: maps warmed again after they fell behind the clock - the host's cost line)
+
         void Warm(double now)
         {
             for (int team = 0; team < 2; team++)
@@ -488,6 +515,15 @@ namespace ChessFight.BotPlay
                     // second game of 12-18: 왕실 금고실's was marked used here for 7.5 minutes while two bots stood within 25 s of
                     // 대연회장's end, and its decks' solve took 30-42 ms each second of it)
                     if (next.NoWay && next.PartialAt < 0f && !TickNoWay) continue;   // (-botWayPartial: one with a way to its break is planned on)
+                    // (R1128: one warmed long ago and then left - its team fell back from the section's end, no tick for 38 s or
+                    // more - has a window behind the clock, and its next tick would fill it all again at once: 4.1 s for 왕실
+                    // 금고실 in a 6v6 bench, 12-21. Warmed again a little at a time, from where its window stands)
+                    if (next.Warmed && next.Behind(now))
+                    {
+                        next.Unwarm();
+                        Rewarmed++;
+                        world.Line("way_rewarm")?.I("sec", section).I("team", team).End();
+                    }
                     if (next.Warmed) { used[next] = now; break; }
                     try
                     {
@@ -532,13 +568,11 @@ namespace ChessFight.BotPlay
                     if (ms > 25.0 && spikes < 200)
                     {
                         spikes++;
-                        string parts = "";
-                        for (int i = 0; i < spentBefore.Length; i++)
-                        {
-                            double p = (WayMap.Spent[i] - spentBefore[i]) * 1000.0 / Stopwatch.Frequency;
-                            if (p >= 1.0) parts += (parts.Length > 0 ? " " : "") + WayMap.SpentName(i) + "=" + p.ToString("0");
-                        }
+                        string parts = SpentParts();
                         world.Line("way_spike")?.I("sec", kv.Key.Section).F("ms", (float)ms, "0").S("parts", parts).End();
+                        // (R1128: the host's slow-frame line says it too - a hosted world writes no log)
+                        NoteSpike("way_spike sec " + kv.Key.Section + " " + ms.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                                  + " ms" + (parts.Length > 0 ? " (" + parts + ")" : ""));
                     }
                 }
                 catch (Exception e)
@@ -556,6 +590,30 @@ namespace ChessFight.BotPlay
         }
 
         double errorAt;
+
+        // R1128: the last map tick over 25 ms (its section, its milliseconds, its parts) and the frame it was in, for the
+        // host's slow-frame line (HostBotCost.SlowNote).
+        public static string SpikeNote;
+        public static int SpikeFrame = -1;
+
+        static void NoteSpike(string note)
+        {
+            int frame = UnityEngine.Time.frameCount;
+            SpikeNote = SpikeFrame == frame && SpikeNote != null ? SpikeNote + "; " + note : note;
+            SpikeFrame = frame;
+        }
+
+        // The pieces' parts since spentBefore was taken, 1 ms and over ("floor=12 hops=30").
+        string SpentParts()
+        {
+            string parts = "";
+            for (int i = 0; i < spentBefore.Length; i++)
+            {
+                double p = (WayMap.Spent[i] - spentBefore[i]) * 1000.0 / Stopwatch.Frequency;
+                if (p >= 1.0) parts += (parts.Length > 0 ? " " : "") + WayMap.SpentName(i) + "=" + p.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+            }
+            return parts;
+        }
 
         // The milliseconds spent so far on the maps' ticks and on the pilots' plans (frame_stats' way_parts).
         public double TickMs => tickMs;
