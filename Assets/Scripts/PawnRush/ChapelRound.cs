@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChessFight.PawnRush
 {
     // The round's seed for the Royal Chapel's clock devices (R1131): PawnRushSection hands it over when the section is
-    // configured (ISectionPart), and the wax drips and the wicks (ChapelWax) read it from here. It sits on Content, whose
+    // configured (ISectionPart), and the font, the wax and the rose window read it from here. It sits on Content, whose
     // frame is the section's (RoyalChapelRules' x, y, z).
     public sealed class ChapelRound : MonoBehaviour, ISectionPart
     {
@@ -58,6 +58,24 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < n; i++)
             {
                 var one = near[i].GetComponentInParent<ICharacterDriver>();
+                if (one == null || one is Object o && o == null || one.FollowTarget == null || into.Contains(one)) continue;
+                into.Add(one);
+            }
+            return into;
+        }
+
+        // The characters whose bodies come within `radius` of a point, into `into` (cleared first): the font's, with a dozen
+        // ragdolls among its dishes and its rim in reach at once, so its own large buffer, and nothing without a body asked.
+        static readonly Collider[] wide = new Collider[1024];
+
+        public static List<ICharacterDriver> Near(Vector3 centre, float radius, List<ICharacterDriver> into)
+        {
+            into.Clear();
+            int n = Physics.OverlapSphereNonAlloc(centre, radius, wide, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                if (wide[i].attachedRigidbody == null) continue;
+                var one = wide[i].GetComponentInParent<ICharacterDriver>();
                 if (one == null || one is Object o && o == null || one.FollowTarget == null || into.Contains(one)) continue;
                 into.Add(one);
             }

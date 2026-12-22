@@ -1,25 +1,38 @@
 ﻿param(
-    [Parameter(Mandatory = $true)][ValidateSet('ValidateEdit', 'Validate', 'Bots')][string]$What,
+    [Parameter(Mandatory = $true)][ValidateSet('ValidateEdit', 'Validate', 'Bots', 'Jet', 'Elbows')][string]$What,
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
     [switch]$NoCapture,
     [int]$Bots = 12,
-    [int]$Seconds = 300
+    [int]$Seconds = 300,
+    [int]$Runs = 2,
+    [int]$Seed = 7,
+    [int]$From = 0,
+    [int]$Split = 0
 )
 # R1131: the Royal Chapel's (왕실 예배당) checks on a copy of this project, so the Editor can keep the original open. Brings
 # the copy up to date with this folder (robocopy: the first time everything with the Library, later only what changed and
-# never the copy's own Library), then runs one of them in batch mode there with a graphics device (pictures):
+# never the copy's own Library, nor its UserSettings, the window layout of whoever opens it), then runs one of them in
+# batch mode there with a graphics device (pictures):
 #   -What ValidateEdit  RoyalChapelValidation.RunEditBatch: the prefab, the chapel built in Edit mode, E0-E6 and the
 #                       section checks (SectionValidator)
 #   -What Validate      RoyalChapelValidation.RunPlayBatch: the chapel alone in Play Mode, every device set off and
 #                       watched, P1-P9 and the pictures
-#   -What Bots          RoyalChapelBotTest.RunBatch: -Bots bots (12) run the chapel for up to -Seconds (300)
+#   -What Bots          RoyalChapelBotTest.RunBatch: -Bots bots (12) run the chapel for up to -Seconds (300) a run, -Runs
+#                       runs (2) with -Seed (7) and one more each run, from checkpoint -From (0: the entry); -Split 3 starts
+#                       half of them from checkpoint 3, so a run of 100 s measures both halves of the course
+#   -What Jet           the same test, no run: pawns put round the font's angel as its jet comes (standing, against its
+#                       plinth, running, diving, knocked down, twelve at once), where it puts each down; a minute of play
+#   -What Elbows        the same test, no run: pawns in heaps in the font's water, knocked down, all climbing the same dish as
+#                       soon as they are up; nobody may be thrown (ChapelElbows). Then pawns that catch a dish's rim as they fall
+#                       past it, alone, under others, shoved back once: all must get up; two minutes of play
 # -NoCapture: no pictures. Every batch method exits by itself (never -quit). Results: <copy>/Logs/RoyalChapelValidation
 # (chapel.txt, the last run; chapel_edit.txt and chapel_play.txt each mode's last; *.png), <copy>/Logs/RoyalChapelBots
 # (bots.txt), Unity's log <copy>/Logs/royalchapel_unity.log. Not a play test with people and not online.
 #   ./Tools/Run-RoyalChapel.ps1 -What ValidateEdit
 #   ./Tools/Run-RoyalChapel.ps1 -What Validate
 #   ./Tools/Run-RoyalChapel.ps1 -What Bots
+#   ./Tools/Run-RoyalChapel.ps1 -What Bots -Split 3 -Runs 1 -Seconds 100
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 # A Unity still open on the copy (the Editor, or a batch run that never exited) holds its lock file and would refuse this
@@ -29,7 +42,7 @@ if (Test-Path -LiteralPath $lock) {
     try { [System.IO.File]::Open($lock, 'Open', 'ReadWrite', 'None').Dispose() }
     catch { throw "A Unity is still open on the copy ($lock is locked): close it or end the leftover Unity.exe, then run again." }
 }
-$skipDirs = @('.git', 'Temp', 'Logs', 'obj', '.vs', '.vscode')
+$skipDirs = @('.git', 'Temp', 'Logs', 'obj', '.vs', '.vscode', 'UserSettings')
 $skipFiles = @('*.csproj', '*.sln', '*.slnx')
 if (!(Test-Path -LiteralPath (Join-Path $Copy 'Library'))) {
     Write-Host "Making the copy (first time, with the Library): $Copy"
@@ -56,11 +69,23 @@ switch ($What) {
         $method = 'RoyalChapelValidation.RunPlayBatch'
         if ($NoCapture) { $extra += '-chapelNoCapture' }
     }
+    'Elbows' {
+        $method = 'RoyalChapelBotTest.RunBatch'
+        $results = 'RoyalChapelBots'
+        $reportName = 'bots.txt'
+        $extra += @('-chapelElbows', '-chapelNoCapture', '-chapelSeed', "$Seed")
+    }
+    'Jet' {
+        $method = 'RoyalChapelBotTest.RunBatch'
+        $results = 'RoyalChapelBots'
+        $reportName = 'bots.txt'
+        $extra += @('-chapelJet', '-chapelNoCapture', '-chapelSeed', "$Seed")
+    }
     'Bots' {
         $method = 'RoyalChapelBotTest.RunBatch'
         $results = 'RoyalChapelBots'
         $reportName = 'bots.txt'
-        $extra += @('-chapelBots', "$Bots", '-chapelSeconds', "$Seconds")
+        $extra += @('-chapelBots', "$Bots", '-chapelSeconds', "$Seconds", '-chapelRuns', "$Runs", '-chapelSeed', "$Seed", '-chapelFrom', "$From", '-chapelSplit', "$Split")
         if ($NoCapture) { $extra += '-chapelNoCapture' }
     }
 }

@@ -8,41 +8,43 @@ using VaultCueState = ChessFight.Network.RoyalVaultRules.Cue;
 
 namespace ChessFight.PawnRush
 {
-    // The Royal Chapel (왕실 예배당), late obstacle draft 3-6, grey-box (R1131), built from code to the user's level design
-    // specification v1.0 (12-22) with its numbers fitted to Pawn Rush (Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md)
-    // - one way north through a chapel:
-    //   ⓪ the west loft (CP0) -> ① the confessional screen: three revolving drums (ChapelDrum) -> ② the wax chute down into
-    //   the nave, drips from the candle beams and two hot wicks (ChapelWax, ChapelWaxFlow) -> the nave (CP1) -> ③ the organ's
-    //   three bellows pedals, whose updraft carries pawns up to the organ loft (ChapelPedal) -> the deck (CP2) -> ④ the great
-    //   book's two leaves flipping pawns over its gutter (ChapelLeaf) -> the north page (CP3) -> (v2, 12-22) ⑤ the screen the
-    //   organ stands on, climbed in two stages while its pipes speak in turn and blow climbers off (ChapelPipes) -> the rood
-    //   loft (CP4) -> the fold: the east walkway and back south along the east tribune -> ⑥ bridge 1 across the hall, shut by a
-    //   glass screen its bell's wave breaks (ChapelBell) -> the west tribune (CP5) -> ⑦ bridge 2, three ropes of which the
-    //   round's seed makes one the true bell's -> the altar's foot (CP6) -> ⑧ the altar steps, the crown arch, the gate.
-    //   Whoever falls (into the gutter, off a tribune, a bridge or a ledge) drops more than FallRespawn and goes back to his
-    //   checkpoint.
-    // Section frame: x across (east +), y up, +z the way on, metres; entry (0, 0, 0) in the middle of the loft's threshold,
-    // exit (RC.ExitX, ExitY, ExitZ), exit yaw 0. Every extent and timing a device, a validator or a bot also reads is
+    // The Royal Chapel (왕실 예배당), late obstacle draft 3-6, grey-box (R1131), built from code. v3 (12-23): the structure the
+    // user chose of three proposed round their own two courses ("가안으로", Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md 3;
+    // PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md) - one way through three rooms, the nave crossed twice, as an X:
+    //   ① the baptistery: the entry balcony (CP0), the font's two rings of candle dishes and the angel's jet (ChapelDish,
+    //   ChapelFont), the east landing and the stair, the north balcony (CP1) -> ② the confessional screen: three revolving
+    //   drums (ChapelDrum) -> ③ the wax chute down across the nave to the north-west (ChapelWax, ChapelWaxFlow) -> the nave's
+    //   floor (CP2) -> ④ the organ on the west wall, climbed in two stages while its pipes speak in turn (ChapelPipes) -> the
+    //   west gallery (CP3) -> ⑤ the bridge of light back over the nave to the north-east, its panes solid only where the rose
+    //   window's light falls (ChapelRose), an island half way (CP4) -> the east gallery (CP5) -> ⑥ the bell bridge into the
+    //   belfry, two glass screens, three ropes at each of which the round's seed makes one the true bell's (ChapelBell) -> the
+    //   altar's foot (CP6) -> ⑦ the altar steps, the crown arch, the gate.
+    //   Whoever falls into the font is carried round by its water and climbs a dish again; whoever falls elsewhere drops more
+    //   than FallRespawn and goes back to his checkpoint.
+    // Section frame: x across (east +), y up, +z north, metres; entry (0, 0, 0) in the middle of the threshold, exit
+    // (RC.ExitX, ExitY, ExitZ), exit yaw 0. Every extent and timing a device, a validator or a bot also reads is
     // RoyalChapelRules' (Core) and is never retyped here; what only the builder knows - the pictures' shapes - is written
-    // where it is used.
+    // where it is used. What stands across the plan (the chute, the organ, the light, the bell bridge) is built in a root of
+    // its own turned as the Rules' frame is.
     //
     //   Late_3-6_RoyalChapel (RoyalChapelSection, PawnRushSection)
     //     Content (ChapelRound: the round's seed)   built inactive and switched on at the end (Build)
-    //       RC ...                 every solid and picture; every solid is NoClimb but the screen's two stages (climbed)
+    //       RC ...                 every solid and picture; every solid is NoClimb but the organ's two stages and the dishes
+    //       RC font                ChapelFont; under it RC dish 0 .. 17 (ChapelDish, kinematic bodies)
     //       RC drum 0 .. 2         ChapelDrum: its rotor (a kinematic body: floor, grid wall, shell) and its static housing
-    //       RC wax                 ChapelWax: the drips' drops and rings
-    //       RC pedal 0 .. 2        ChapelPedal
-    //       RC leaf 0 .. 1         ChapelLeaf: its hinge, the leaf (a kinematic body)
-    //       RC pipes               ChapelPipes: the breaths (red bands) and the lamps of the pipes on the screen
-    //       RC bridge 0 .. 1       each bridge's floor, rails, ledges and glass, built in its own frame
-    //       RC bell 0 .. 3         ChapelBell: its pivot, the rope (a kinematic body) - one over bridge 1, three over bridge 2
-    //       Cue ...                every gameplay cue (VaultCue lamps in the vault's cue red and green)
+    //       RC chute frame         the chute; RC wax (ChapelWax): the drips' drops and rings
+    //       RC organ frame         the organ; RC pipes (ChapelPipes): the breaths (red bands) and the lamps of its pipes
+    //       RC light bridge        ChapelRose: the lattice, its panes, the light's patches and rays
+    //       RC rose window         the window's pictures and its wheel of shutters
+    //       RC bell bridge         the bridge's floor, rails and glass, built in its own frame
+    //       RC bell 0 .. 5         ChapelBell: its pivot, the rope (a kinematic body), three over each glass
+    //       Cue ...                every gameplay cue (VaultCue lamps in the vault's cue red and green; the light, the water)
     //       Label ...              the signs
     //       CP0 .. CP6, RC kill volume ..., ProgressPath, RC meant gap ..., Start
     //
-    // The partials: this file (Build, the names, the shell, the vocabulary), Loft (⓪ ①), Nave (② ③: the chute, the wax, the
-    // nave, the organ and its pedals), Book (④), Pipes (⑤ and the tribunes), Belfry (⑥ ⑦), Altar (⑧) and Course
-    // (checkpoints, kill volumes, the progress path, the beats, the signs).
+    // The partials: this file (Build, the names, the vocabulary), Font (①), Loft (②, the porch), Nave (③, the nave), Pipes
+    // (④), Light (⑤ and the galleries), Belfry (⑥), Altar (⑦) and Course (checkpoints, kill volumes, the progress path, the
+    // beats, the signs).
     //
     // Grey-box: every model wears RoyalVaultLook.Greybox (the floors far below a darker grey); cues are separate
     // "Cue ..." objects. Every Configure runs while Content is inactive, so each device wakes with its final pose.
@@ -60,14 +62,16 @@ namespace ChessFight.PawnRush
             var b = new CourseBuilder(RoyalVaultLook.Kit, content.transform);
 
             Shell(b);
+            Baptistery(b, round);
             Loft(b);
             Nave(b, round);
             Organ(b);
-            Book(b);
-            PipeScreen(b);
+            WestGallery(b);
+            LightBridge(b, round);
+            EastGallery(b);
             Belfry(b);
             Altar(b);
-            Course(b);
+            Course(b, round);
 
             // 12-22, the user: the hall's own shadows left parts of the map too dark to see ("예배당 맵 프리팹만"). Nothing
             // the chapel builds casts a shadow; it still receives the pawns' shadows.
@@ -83,40 +87,56 @@ namespace ChessFight.PawnRush
 
         public static class Names
         {
-            public const string Loft = "RC loft", NaveFloor = "RC nave floor", Chute = "RC wax chute", Deck = "RC organ deck", NorthPage = "RC north page",
-                                AltarFoot = "RC altar foot", Steps = "RC altar steps", Platform = "RC exit platform", Wax = "RC wax", Pipes = "RC pipes",
-                                EastWalkway = "RC east walkway", EastTribune = "RC east tribune", WestTribune = "RC west tribune";
-            public static string Screen(int stage) => "RC pipe screen " + stage;
+            public const string Balcony = "RC entry balcony", Pool = "RC pool floor", Rim = "RC font rim", Landing = "RC east landing", Stair = "RC baptistery stair",
+                                NorthBalcony = "RC north balcony", Font = "RC font", Basin = "RC angel basin", Loft = "RC loft", Porch = "RC porch",
+                                NaveFloor = "RC nave floor", ChuteFrame = "RC chute frame", Chute = "RC wax chute", Wax = "RC wax", OrganFrame = "RC organ frame",
+                                Pipes = "RC pipes", WestGallery = "RC west gallery", Light = "RC light bridge", Rose = "RC rose window", EastGallery = "RC east gallery",
+                                Bridge = "RC bell bridge", AltarFoot = "RC altar foot", Steps = "RC altar steps", Platform = "RC exit platform";
+            public static string Dish(int k) => "RC dish " + k;
+            public static string Organ(int stage) => "RC organ stage " + stage;
+            public static string Pane(int k) => "RC light pane " + k;
             public static string Drum(int k) => "RC drum " + k;
-            public static string Pedal(int k) => "RC pedal " + k;
-            public static string Leaf(int k) => "RC leaf " + k;
-            public static string Bridge(int k) => "RC bridge " + k;
             public static string Bell(int k) => "RC bell " + k;
             public static string Glass(int k) => "RC glass " + k;
         }
 
         // ------------------------------------------------------------------ the shell
 
-        // The hall: HallHalf either side of the middle line from the loft's 12 m threshold, under its lintel, to the north
-        // wall with the gate over the altar's platform; the nave's floor from the threshold to the organ; the choir's
-        // floor far below the book and the belfry; a shadowless roof. Where the map test drops the pawn: "Start".
+        // The rooms behind the baptistery (its own walls: Font): the nave, the belfry and the altar's room - their outer walls,
+        // the wall with the arch between the nave and the belfry, their floors (the belfry's far below its bridge), a
+        // shadowless roof over everything. Where the map test drops the pawn: "Start".
         static void Shell(CourseBuilder b)
         {
-            float half = F(RC.HallHalf), wall = F(RC.WallThick), top = F(RC.ShellTop), deep = F(RC.DeepY), entry = F(RC.EntryHalf), z1 = F(RC.ExitZ);
-            float gate = F(RC.GateHalf), sill = F(RC.ExitY), organ = F(RC.OrganZ);
-            Block(b, "RC wall S-W", -half - wall, -entry, deep, top, -wall, 0f);
-            Block(b, "RC wall S-E", entry, half + wall, deep, top, -wall, 0f);
-            Block(b, "RC entrance lintel", -entry, entry, F(RC.EntryLintelY), top, -wall, 0f);
-            Block(b, "RC entrance foot", -entry, entry, deep, F(RC.Ground) - SlabDeep, -wall, 0f);
-            Block(b, "RC wall W", -half - wall, -half, deep, top, 0f, z1);
-            Block(b, "RC wall E", half, half + wall, deep, top, 0f, z1);
-            Block(b, "RC wall N-W", -half, -gate, deep, top, z1, z1 + wall);
-            Block(b, "RC wall N-E", gate, half, deep, top, z1, z1 + wall);
-            Block(b, "RC gate lintel", -gate, gate, sill + F(RC.GateTall), top, z1, z1 + wall);
-            Block(b, "RC gate foot", -gate, gate, deep, sill - SlabDeep, z1, z1 + wall);
-            Slab(b, Names.NaveFloor, -half, half, 0f, organ, F(RC.NaveY)).GetComponent<MeshRenderer>().sharedMaterial = Deep;
-            Slab(b, "RC choir floor", -half, half, organ, z1, deep).GetComponent<MeshRenderer>().sharedMaterial = Deep;
-            Shadowless(Picture(b, "RC roof", V(-half - wall, top, -wall), V(half + wall, top + .5f, z1 + wall)));
+            float wall = F(RC.WallThick), top = F(RC.ShellTop), deep = F(RC.DeepY), nave = F(RC.NaveY), under = deep - SlabDeep;
+            float nx0 = F(RC.NaveX0), nx1 = F(RC.NaveX1), nz0 = F(RC.NaveZ0), nz1 = F(RC.NaveZ1), loft = F(RC.LoftHalf);
+            float bx0 = F(RC.BelfryX0), bx1 = F(RC.BelfryX1), bz1 = F(RC.BelfryZ1), ax0 = F(RC.AltarX - RC.AltarRoomHalf), ax1 = F(RC.AltarX + RC.AltarRoomHalf), az1 = F(RC.ExitZ);
+            // The nave (the porch's own wall closes its south-east corner: Loft).
+            Slab(b, Names.NaveFloor, nx0, loft, nz0 - wall, nz1, nave).GetComponent<MeshRenderer>().sharedMaterial = Deep;
+            Block(b, "RC nave wall S", nx0 - wall, -loft, nave - SlabDeep, top, nz0 - wall, nz0);
+            Block(b, "RC nave wall W", nx0 - wall, nx0, nave - SlabDeep, top, nz0, nz1);
+            Block(b, "RC nave wall E", nx1, nx1 + wall, nave - SlabDeep, top, PorchWallZ - .5f, nz1);
+            // Between the nave and the belfry: the arch the bell bridge goes through.
+            float a0 = F(RC.ArchX0), a1 = F(RC.ArchX1), sill = F(RC.GalleryY) - 2.4f, arch = F(RC.ArchTop);
+            Block(b, "RC nave wall N-W", nx0 - wall, a0, under, top, nz1, nz1 + wall);
+            Block(b, "RC nave wall N-E", a1, nx1 + wall, under, top, nz1, nz1 + wall);
+            Block(b, "RC nave wall N-under", a0, a1, under, sill, nz1, nz1 + wall);
+            Block(b, "RC nave wall N-lintel", a0, a1, arch, top, nz1, nz1 + wall);
+            // The belfry and the altar's room behind it.
+            Slab(b, "RC belfry floor", bx0, bx1, nz1 + wall, az1, deep).GetComponent<MeshRenderer>().sharedMaterial = Deep;
+            Block(b, "RC belfry wall W", bx0 - wall, bx0, under, top, nz1 + wall, bz1);
+            Block(b, "RC belfry wall E", bx1, bx1 + wall, under, top, nz1 + wall, bz1);
+            Block(b, "RC belfry wall N-W", bx0 - wall, ax0, under, top, bz1, bz1 + wall);
+            Block(b, "RC belfry wall N-E", ax1, bx1 + wall, under, top, bz1, bz1 + wall);
+            Block(b, "RC altar wall W", ax0 - wall, ax0, under, top, bz1 + wall, az1);
+            Block(b, "RC altar wall E", ax1, ax1 + wall, under, top, bz1 + wall, az1);
+            float g0 = F(RC.AltarX - RC.GateHalf), g1 = F(RC.AltarX + RC.GateHalf), exit = F(RC.ExitY);
+            Block(b, "RC wall N-W", ax0 - wall, g0, under, top, az1, az1 + wall);
+            Block(b, "RC wall N-E", g1, ax1 + wall, under, top, az1, az1 + wall);
+            Block(b, "RC gate lintel", g0, g1, exit + F(RC.GateTall), top, az1, az1 + wall);
+            Block(b, "RC gate foot", g0, g1, under, exit - SlabDeep, az1, az1 + wall);
+            float room = F(RC.RoomIn) + wall;
+            Shadowless(Picture(b, "RC roof S", V(-room, top, -wall), V(room, top + .5f, nz0 - wall)));
+            Shadowless(Picture(b, "RC roof N", V(nx0 - wall, top, nz0 - wall), V(loft + wall, top + .5f, az1 + wall)));
 
             var start = new GameObject("Start").transform;
             start.SetParent(b.parent, false);
@@ -224,6 +244,35 @@ namespace ChessFight.PawnRush
         // A box on a root, in the root's frame, in the grey-box material.
         static GameObject Part(Transform parent, string name, Vector3 center, Vector3 size, Solid solid, Quaternion? turn = null) =>
             YardKit.Box(parent, name, center, size, Grey, solid, turn);
+
+        // A part with a mesh of its own (ChapelMesh), in `parent`'s frame.
+        static GameObject Shape(Transform parent, string name, Mesh mesh, Vector3 at, Solid solid, Material material = null)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = at;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material != null ? material : Grey;
+            if (solid == Solid.None) return go;
+            var collider = go.AddComponent<MeshCollider>();
+            collider.convex = true;
+            collider.sharedMesh = mesh;
+            if (solid == Solid.NoClimb) go.AddComponent<NoClimbSurface>();
+            return go;
+        }
+
+        // A builder in a frame of the Rules' (section heights kept): a root at its origin, turned as it is.
+        static CourseBuilder Framed(CourseBuilder b, string name, RC.Turned frame) =>
+            new CourseBuilder(b.kit, Root(b, name, V(F(frame.X), 0f, F(frame.Z)), F(frame.Yaw)));
+
+        // A rail along a line of the plan, its thickness to the right of the way from p to q (side 1) or to the left (-1).
+        static void RailLine(CourseBuilder b, string name, Vector2 p, Vector2 q, float floor, int side)
+        {
+            var way = q - p;
+            var along = new CourseBuilder(b.kit, Root(b, name, V(p.x, 0f, p.y), Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg));
+            float t = F(RC.RailThick);
+            Rail(along, name, side > 0 ? 0f : -t, side > 0 ? t : 0f, 0f, way.magnitude, floor);
+        }
 
         // An empty root at a section point.
         static Transform Root(CourseBuilder b, string name, Vector3 at, float yaw = 0f)

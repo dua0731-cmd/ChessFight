@@ -6,7 +6,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // ① One of the Royal Chapel's confessional drums (R1131; the spec's revolving confessionals): a round booth standing in
+    // ② One of the Royal Chapel's confessional drums (R1131; the spec's revolving confessionals): a round booth standing in
     // the screen, split by a grid wall into two compartments, one open to the loft and one to the porch. Whoever kneels on
     // the cushion at the back of the loft's compartment sets it off (RoyalChapelRules.DrumWarn): its lamp blinks
     // DrumWarnSeconds - the others in there may still jump out, or shove the kneeler off - then the rotor (floor, grid

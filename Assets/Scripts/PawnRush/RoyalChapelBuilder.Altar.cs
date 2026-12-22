@@ -4,21 +4,26 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ⑥ The altar (R1131): the second bridge's landing at the altar's foot (CP5), the altar steps up to the exit platform
-    // between balustrades, the crown arch over the platform, the gate in the north wall (Shell) with the rose window over
-    // it; either side of the steps a tall altar candlestick on its plinth (in place of the spec's bishop statues: no chess
-    // piece's shape - the upper palace shows no pieces standing about).
+    // ⑦ The altar (R1131; v3 12-23: on the belfry's far side, its middle at AltarX): the altar's foot where the bell bridge
+    // ends (CP6), the altar steps up to the exit platform between balustrades, the crown arch over the platform, the gate in
+    // the north wall (Shell); either side of the steps a tall altar candlestick on its plinth (in place of the spec's bishop
+    // statues: no chess piece's shape - the upper palace shows no pieces standing about). Built about its own middle line.
     public static partial class RoyalChapelBuilder
     {
-        static void Altar(CourseBuilder b)
+        static void Altar(CourseBuilder section)
         {
-            float foot = F(RC.BridgeY1[1]), z0 = F(RC.BridgeZ1[1]), s0 = F(RC.StairsZ0), s1 = F(RC.StairsZ1), top = F(RC.ExitY), z1 = F(RC.ExitZ);
-            float half = F(RC.AltarHalf), plat = F(RC.PlatformHalf), rail = F(RC.RailThick), bridge = F(RC.BridgeHalf), deep = F(RC.DeepY);
+            var b = new CourseBuilder(section.kit, Root(section, "RC altar", V(F(RC.AltarX), 0f, 0f)));
+            float foot = F(RC.AltarY), z0 = F(RC.AltarZ0), s0 = F(RC.StairsZ0), s1 = F(RC.StairsZ1), top = F(RC.ExitY), z1 = F(RC.ExitZ);
+            float half = F(RC.AltarHalf), plat = F(RC.PlatformHalf), rail = F(RC.RailThick), deep = F(RC.DeepY);
             Slab(b, Names.AltarFoot, -half, half, z0, s0, foot);
             Rail(b, "RC altar foot rail W", -half, -half + rail, z0, s0, foot);
             Rail(b, "RC altar foot rail E", half - rail, half, z0, s0, foot);
-            Rail(b, "RC altar foot rail SW", -half + rail, -bridge - .3f, z0, z0 + rail, foot);
-            Rail(b, "RC altar foot rail SE", bridge + .3f, half - rail, z0, z0 + rail, foot);
+            // Its south edge either side of the bridge's head (which comes in aslant).
+            RC.BridgeFrame.To(-RC.BridgeHalf, RC.BridgeRun, out double wx, out double wz);
+            RC.BridgeFrame.To(RC.BridgeHalf, RC.BridgeRun, out double ex, out double ez);
+            float w = F(wx - RC.AltarX - (RC.AltarZ0 - wz) * System.Math.Tan(-RC.BridgeYaw / RC.Rad)), e = F(ex - RC.AltarX + (ez - RC.AltarZ0) * System.Math.Tan(-RC.BridgeYaw / RC.Rad));
+            Rail(b, "RC altar foot rail SW", -half + rail, w - .1f, z0, z0 + rail, foot);
+            Rail(b, "RC altar foot rail SE", e + .1f, half - rail, z0, z0 + rail, foot);
             var steps = b.Ramp(Names.Steps, -half, half, s0, s1, foot, top, 3f);
             Walkable(steps, true);
             // The treads (pictures on the ramp).
@@ -35,8 +40,8 @@ namespace ChessFight.PawnRush
                 // A tall altar candlestick on its plinth beside the steps (pictures on a solid plinth). The spec's bishop
                 // statues are left out: a robed figure in grey (a cone and a ball) reads as a chess pawn, and the upper
                 // palace shows no pieces standing about.
-                float x = s * (half + 2.2f), z = (s0 + s1) * .5f, stand = top - 1f;
-                Block(b, "RC candlestick plinth " + n, x - .9f, x + .9f, deep, stand, z - .9f, z + .9f);
+                float x = s * (half + 1f), z = (s0 + s1) * .5f, stand = top - 1f;
+                Block(b, "RC candlestick plinth " + n, x - .7f, x + .7f, deep, stand, z - .7f, z + .7f);
                 YardKit.Cylinder(b.parent, "RC candlestick foot " + n, V(x, stand + .15f, z), Vector3.up, 1.3f, .3f, Grey, Solid.None);
                 YardKit.Cylinder(b.parent, "RC candlestick shaft " + n, V(x, stand + 1.9f, z), Vector3.up, .28f, 3.2f, Grey, Solid.None);
                 for (int i = 0; i < 3; i++)
@@ -58,13 +63,6 @@ namespace ChessFight.PawnRush
             {
                 float a = (i - 2) * 18f * Mathf.Deg2Rad;
                 YardKit.Ball(b.parent, "RC crown point", V(Mathf.Sin(a) * .9f, top + at + 1.85f, az), .22f, Grey, Solid.None);
-            }
-            // The rose window over the gate.
-            YardKit.Ring(b.parent, "RC rose window", V(0f, top + F(RC.GateTall) + 6f, z1 - .05f), Vector3.forward, 4.2f, .35f, .2f, 32, Grey, Solid.None);
-            for (int i = 0; i < 8; i++)
-            {
-                float a = i * 22.5f;
-                Part(b.parent, "RC rose window tracery", V(0f, top + F(RC.GateTall) + 6f, z1 - .1f), V(8.2f, .15f, .1f), Solid.None, Quaternion.Euler(0f, 0f, a));
             }
         }
     }

@@ -6,14 +6,15 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // ② The Royal Chapel's wax (R1131): the drips from the candle beams over the chute and the basin, and the two hot
+    // ③ The Royal Chapel's wax (R1131): the drips from the candle beams over the chute and its foot, and the two hot
     // wicks standing up out of the wax. All on the shared clock and the round's seed (RoyalChapelRules: DripUntil,
     // WickLit), so nothing is sent; every PC draws them alike, and the PC that simulates the characters judges them:
     //   a drop lands: whoever is within DripRadius of where it lands, on the floor or just over it, loses footing
     //                 DripStagger (IStatusReceiver.Stagger) and is pushed a little away from it.
     //   a lit wick:   whoever steps on it is thrown on down the chute (WickUp, WickForward), not again for WickRest.
     // Pictures: each beam's falling drop (a ball) and its ring on the floor (shown while the drop falls, a splash after);
-    // each wick's flame (a lamp, RoyalChapelRules.WickCue). Content's frame is the section's.
+    // each wick's flame (a lamp, RoyalChapelRules.WickCue). This object's parent is the chute's frame (x across it, z down
+    // it, y the section's height).
     public sealed class ChapelWax : MonoBehaviour
     {
         [SerializeField] ChapelRound round;
@@ -59,7 +60,7 @@ namespace ChessFight.PawnRush
                 bool falling = until <= RC.DripWarn;
                 bool splash = !falling && now - RC.DripLands(last, seed, beam) < RC.DripSplash;
                 if (splash) candle = RC.DripCandle(seed, beam, last);
-                float x = (float)RC.CandleX[candle], z = (float)RC.BeamZ[beam], floor = (float)RC.ChuteY(RC.BeamZ[beam]), top = (float)RC.BeamY(beam) - .5f;
+                float x = (float)RC.CandleX[candle], z = (float)RC.BeamOn[beam], floor = (float)RC.ChuteY(RC.BeamOn[beam]), top = (float)RC.BeamY(beam) - .5f;
                 if (drops[beam] != null)
                 {
                     float y = floor + .2f + (top - floor - .2f) * (float)RC.DripHeight(until);
@@ -94,7 +95,7 @@ namespace ChessFight.PawnRush
         void Drip(int beam, int candle)
         {
             var frame = Frame;
-            Vector3 at = frame.TransformPoint(new Vector3((float)RC.CandleX[candle], (float)RC.ChuteY(RC.BeamZ[beam]), (float)RC.BeamZ[beam]));
+            Vector3 at = frame.TransformPoint(new Vector3((float)RC.CandleX[candle], (float)RC.ChuteY(RC.BeamOn[beam]), (float)RC.BeamOn[beam]));
             float r = (float)RC.DripRadius;
             bool any = false;
             foreach (var who in ChapelReach.In(at + Vector3.up * 1.1f, new Vector3(r, 1.2f, r), frame.rotation, found))
@@ -119,8 +120,8 @@ namespace ChessFight.PawnRush
             for (int w = 0; w < RC.WickCount; w++)
             {
                 if (!RC.WickLit(now, seed, w)) continue;
-                float floor = (float)RC.ChuteY(RC.WickZ[w]);
-                Vector3 at = frame.TransformPoint(new Vector3((float)RC.WickX[w], floor, (float)RC.WickZ[w]));
+                float floor = (float)RC.ChuteY(RC.WickOn[w]);
+                Vector3 at = frame.TransformPoint(new Vector3((float)RC.WickX[w], floor, (float)RC.WickOn[w]));
                 foreach (var who in ChapelReach.In(at + Vector3.up * .6f, new Vector3(r, .6f, r), frame.rotation, found))
                 {
                     var flat = ChapelReach.Hips(who) - at;

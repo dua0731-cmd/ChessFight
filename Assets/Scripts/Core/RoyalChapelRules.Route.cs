@@ -2,29 +2,25 @@ using System;
 
 namespace ChessFight.Network
 {
-    // The Royal Chapel's layout (R1131): every floor, wall and device position, the checkpoints, the progress route and the
-    // beats. What each device does over time is RoyalChapelRules.Devices.cs.
-    //   The specification's coordinates are kept where they work (the screen at z 15, the organ at z 70, the book); where
-    //   they do not, ours, and why, is said where the number is. North of the book the way is v2's (12-22, the user: "길을
-    //   늘리고 코스도 새롭게 구성해도 되니까 ... 레벨디자인적으로 충분히 고민하고 구현해봐"): up the organ's pipes on the screen,
-    //   back south along the east tribune, across the hall on bridge 1, north along the west tribune, bridge 2's three
-    //   ropes, the altar - the exit (0, 17, 175).
+    // The Royal Chapel's layout (R1131 v3, 12-23, structure 가 "신랑을 X자로"): every room, floor, wall and device position but
+    // the font's and the light's (their own files), the checkpoints, the progress route and the beats. What each device does
+    // over time is RoyalChapelRules.Devices.cs.
+    //   The nave is crossed twice, as an X: down on the wax chute from the loft in the south-east to the organ in the north-
+    //   west, and back over it from the west gallery in the south-west to the east gallery in the north-east on the light.
     public static partial class RoyalChapelRules
     {
-        // ------------------------------------------------------------------ the shell
+        // ------------------------------------------------------------------ the levels
 
-        // The north wall with the exit gate in it (its sill is the exit platform).
-        public const double ExitX = 0, ExitY = 17, ExitZ = 175, GateHalf = 4, GateTall = 6;
-        // The choir's floor under the lectern and the belfry: nobody comes down here alive (spec: decorative floor -18,
-        // FallKillY -16.5). The kill volumes reach up to KillTop.
-        public const double DeepY = -18, KillTop = -16.5;
+        // The entry at Ground; the north balcony, the loft and the porch at LoftY; the nave's floor at NaveY; both galleries,
+        // the bridge of light and the bell bridge's start at GalleryY; the altar's foot, the gate; the belfry's floor far below
+        // the bell bridge, where nobody comes down alive (its kill volume reaches up to KillTop).
+        public const double LoftY = 5, NaveY = -3, GalleryY = 7.4, AltarY = 10.4, ExitY = 12.4, DeepY = -8, KillTop = -6.5;
 
-        // ------------------------------------------------------------------ ⓪ the west loft and ① the confessional screen
+        // ------------------------------------------------------------------ ② the loft and the confessional screen
 
-        // The screen stands across the hall at ScreenZ (spec 15): ScreenTall, never climbed. In it three confessional drums
-        // (spec: x -5, 0, +5, r 2.2, h 3.2 - set a little apart and a little wider here so a static housing fits between
-        // neighbours and a half-drum holds three or four pawns): each DrumRadius, turning about its upright axis.
-        public const double ScreenZ = 15, ScreenThick = .3, ScreenTall = 8;
+        // Behind the baptistery's north wall the loft, LoftHalf either side; the screen across it at ScreenZ, ScreenTall over
+        // the loft, never climbed. In it three confessional drums: each DrumRadius, turning about its upright axis.
+        public const double LoftHalf = 9, ScreenZ = 40, ScreenThick = .3, ScreenTall = 8;
         public const int DrumCount = 3;
         public static readonly double[] DrumX = { -5.8, 0, 5.8 };
         // The drum: a floor disc DrumFloorTop over the loft (a step), a grid wall across its middle (the confessional's
@@ -36,207 +32,217 @@ namespace ChessFight.Network
         // The cushion: whoever kneels on it (stands within it, at the back of the compartment facing the loft, against the
         // grid wall) turns the drum. CushionHalf either side of the drum's middle, CushionDeep from the grid wall.
         public const double CushionHalf = 1.2, CushionDeep = 1.0;
-        // The loft: BalconyNarrowHalf either side for its first BalconyNarrowZ1 (the spec's 12 m entry), then BalconyHalf to
-        // the screen; behind the screen the porch, as wide, to the chute's mouth.
-        public const double BalconyNarrowZ1 = 6, BalconyNarrowHalf = 6, BalconyHalf = 9;
 
-        // ------------------------------------------------------------------ ② the wax chute and the nave
+        // ------------------------------------------------------------------ ③ the wax chute
 
-        // The chute: from the porch at ChuteZ0 down to the nave floor at ChuteZ1, ChuteHalf either side between walls
-        // ChuteSide tall. The spec's chute dropped 8 m over 20 m (21.8 degrees) and made it slippery (friction 0.04); a pawn
-        // cannot stand on a floor steeper than WalkSlopeMax, and a frictionless slide would leave the bottom at about 12 m/s
-        // into the crowd. Ours: 8 m over 23.5 m (18.8 degrees, still a pawn's floor), and the wax runs (WaxFlow down the
-        // slope, ChapelWaxFlow), so a pawn on it slides down at its own pace plus the wax's, steers round the drips, and
-        // cannot walk back up.
-        public const double ChuteZ0 = 21, ChuteZ1 = 44.5, ChuteHalf = 5, ChuteSide = 1.4, WaxFlow = 3.0;
-        // The nave: its floor runs the hall from the threshold to the organ (under the loft and the chute too, where nobody
-        // goes); the way across it is the basin under the chute's foot (BasinHalf), then the forecourt before the organ
-        // (ForecourtHalf), where the pews stand aside.
-        public const double BasinHalf = 6, ForecourtZ0 = 54, ForecourtHalf = 8;
+        // From the porch behind the screen down across the nave to the north-west: ChuteFrame's origin is the middle of its
+        // mouth, `on` down its middle line. ChuteRun long on the plan, 8 m down (18.8 degrees, still a pawn's floor),
+        // ChuteHalf either side between walls ChuteSide tall. The wax runs (WaxFlow down the slope, ChapelWaxFlow): a pawn on
+        // it slides down at its own pace plus the wax's, steers round the drips, and cannot walk back up.
+        public const double ChuteX = 0, ChuteZ = 49, ChuteYaw = -45, ChuteRun = 23.5, ChuteHalf = 5, ChuteSide = 1.4, WaxFlow = 3.0;
+        public static readonly Turned ChuteFrame = new Turned(ChuteX, ChuteZ, ChuteYaw);
+        // The porch reaches the mouth: its straight part ends level with the mouth's west corner, the rest with the mouth.
+        public static double PorchZ1 => ChuteZ - ChuteHalf * Sin(45);
+        public static double ChuteSlopeDegrees => Math.Atan2(LoftY - NaveY, ChuteRun) * Rad;
 
-        public static double ChuteSlopeDegrees => Math.Atan2(Ground - NaveY, ChuteZ1 - ChuteZ0) * Rad;
+        // The floor's height `on` metres down the chute (the porch before it, the nave's floor after it).
+        public static double ChuteY(double on) => on <= 0 ? LoftY : on >= ChuteRun ? NaveY : LoftY + (NaveY - LoftY) * on / ChuteRun;
 
-        // The floor's height on the loft, the chute and the nave, at z.
-        public static double ChuteY(double z) =>
-            z <= ChuteZ0 ? Ground : z >= ChuteZ1 ? NaveY : Ground + (NaveY - Ground) * (z - ChuteZ0) / (ChuteZ1 - ChuteZ0);
+        // ------------------------------------------------------------------ the nave
 
-        // ------------------------------------------------------------------ ③ the organ
+        // NaveX0 .. NaveX1 across, NaveZ0 .. NaveZ1 along; its east wall carries the rose window, its west wall the organ. At
+        // its south-east corner it opens to the porch, whose floor stands LoftY over it.
+        public const double NaveX0 = -29, NaveX1 = 5, NaveZ0 = 45.4, NaveZ1 = 92;
 
-        // The organ case's face at OrganZ (spec 70), NaveY up to the loft deck at DeckY (spec +1): 9 m, never climbed.
-        // The case is solid from the choir floor to the deck as far as OrganBackZ; the deck runs on to the book. (The spec
-        // also stood an 18 x 16 m organ wall at z 70, in front of its own deck; here the pipes stand as towers either side
-        // of the deck, OrganHalf .. PipeOut, up to PipeTop.)
-        public const double OrganZ = 70, OrganBackZ = 82, DeckY = 1, DeckHalf = 8, PipeOut = 12, PipeTop = 17;
-        // The three bellows pedals in front of the case (spec: the sides 3.8 x 5.5 at x +-5.5, the middle 2.8 x 5.0), each
-        // PedalLift over the nave floor.
-        public const int PedalCount = 3;
-        public static readonly double[] PedalX = { -5.5, 0, 5.5 }, PedalHalfX = { 1.9, 1.4, 1.9 }, PedalZ0 = { 63, 63.25, 63 }, PedalZ1 = { 68.5, 68.25, 68.5 };
-        public const double PedalLift = .12;
-        // Where each pedal's updraft sets its riders down on the deck (spec: the sides (+-4.5, 1, 73.5), the middle
-        // (0, 1, 80.5) - 7 m further on for a pedal that fills a second slower).
-        public static readonly double[] LandX = { -4.5, 0, 4.5 }, LandZ = { 73.5, 80.5, 73.5 };
+        // ------------------------------------------------------------------ ④ the organ's pipes on the west wall
 
-        // ------------------------------------------------------------------ ④ the great book on the lectern
-
-        // The deck goes on as the book's south page (DeckY) to the gutter at GutterZ0; the north page lies GutterRise higher
-        // from GutterZ1 to BookZ1, and its platform on to PlatformZ1 (spec CP3 113), where the pipes' screen stands. The spec's gutter was 3.5 m with
-        // the spine's hinge in the middle of it: a leaf hinged there cannot reach across. Ours: the leaves are hinged on the
-        // south lip, and the gutter is wider than any leap (6 m and 1.2 m up; a sprint, a jump and a dive reach about 4.3).
-        public const double GutterZ0 = 93, GutterZ1 = 99, NorthPageY = 2.2, BookZ1 = 108, PlatformZ1 = 114, BookHalf = 8;
-        public const double SouthPageY = DeckY, GutterRise = NorthPageY - SouthPageY;
-        // The two leaves (spec: 6 x 8 at x [-6.4, -0.4] and [0.4, 6.4]): lying flat on the south page up to the gutter's lip,
-        // LeafLong, LeafThick thick; the clasp at each one's south end, ClaspHalf either side of its middle, ClaspLong.
-        public const int LeafCount = 2;
-        public static readonly double[] LeafX0 = { -6.4, .4 }, LeafX1 = { -.4, 6.4 };
-        public const double LeafLong = 8, LeafThick = .15, ClaspHalf = 1.25, ClaspLong = 2;
-        public static double LeafMid(int leaf) => (LeafX0[leaf] + LeafX1[leaf]) / 2;
-        public static double LeafZ0 => GutterZ0 - LeafLong;
-        // The hinge's axis (x across): on the gutter's south lip, at the leaf's middle height lying flat.
-        public static double HingeY => SouthPageY + LeafThick / 2;
-
-        // ------------------------------------------------------------------ ⑤ the organ's pipes on the screen (v2, 12-22)
-
-        // The north page ends at the pulpitum, the stone screen across the hall that carries the organ (as a cathedral's
-        // choir screen does). Its face is climbed in two stages: from the page (NorthPageY) to the ledge at PipeLedgeY,
-        // PipeLedgeDeep deep, then from the ledge to the rood loft on its top (RoodY, its north edge RoodZ1) - each a climb a
-        // rook makes in one breath (numbers.md: no more than 80 % of its 6.7 m), so nobody needs a ledge he does not get. The
-        // face is PipeHalf either side (the page's width): its middle PipeLanes lanes, LaneWide each, are the organ's speaking
-        // pipes (RoyalChapelRules.Devices: the tune), and the SilentWide lane at either end is plain stone - safe, one climber
-        // wide. Behind the loft the organ's case rises to OrganCaseTop (its back OrganCaseZ1), and the west tower (WestTowerX0
-        // .. -PipeHalf, as tall) shuts the loft's west end: the one way off the loft is east, over the east pier (PipeHalf ..
-        // EastPierX1, which also ends the ledge) onto the east walkway and the east tribune.
-        public const double PipeWallZ = PlatformZ1, PipeLedgeY = 7, PipeLedgeDeep = 1.6, RoodY = 12, RoodZ1 = 119.6, OrganCaseZ1 = 120.6, OrganCaseTop = 24,
-                            PipeHalf = BookHalf, SilentWide = 1.5, WestTowerX0 = -13, EastPierX1 = 9;
-        public const int PipeLanes = 5, PipeStages = 2;
-        public static double PipeWallZ2 => PipeWallZ + PipeLedgeDeep;
+        // The organ stands against the west wall, climbed in two stages: from the nave's floor (NaveY) to its ledge at
+        // PipeLedgeY, PipeLedgeDeep deep, then from the ledge to the west gallery (GalleryY) - each a climb a rook makes in one
+        // breath. OrganFrame faces it: `on` into the face (its stage 1 face at 0), `right` north along it. The face is PipeHalf
+        // either side: its middle PipeLanes lanes, LaneWide each, are the organ's speaking pipes (the tune: .Devices.cs), the
+        // SilentWide lane at either end plain stone - safe, one climber wide. A tower ends the ledge at both ends, TowerWide
+        // wide, TowerOut before the face and up to TowerTop, so nobody goes round the ends - or leaps from the top's south end
+        // to the bridge of light's side.
+        public const double OrganX = -23.4, OrganZ = 71.7, PipeLedgeY = 2.2, PipeLedgeDeep = 1.8, PipeHalf = 6.7, SilentWide = 1.5, TowerWide = 1.5, TowerOut = .4, TowerTop = 12;
+        public const int PipeLanes = 4, PipeStages = 2;
+        public static readonly Turned OrganFrame = new Turned(OrganX, OrganZ, -90);
         public static double SoundingHalf => PipeHalf - SilentWide;
         public static double LaneWide => 2 * SoundingHalf / PipeLanes;
         public static double LaneX(int lane) => -SoundingHalf + LaneWide * (lane + .5);
-        // A stage's foot, top and face.
-        public static double StageFoot(int stage) => stage == 0 ? NorthPageY : PipeLedgeY;
-        public static double StageTop(int stage) => stage == 0 ? PipeLedgeY : RoodY;
-        public static double StageFace(int stage) => stage == 0 ? PipeWallZ : PipeWallZ2;
+        // A stage's foot, top and face (OrganFrame's `on`).
+        public static double StageFoot(int stage) => stage == 0 ? NaveY : PipeLedgeY;
+        public static double StageTop(int stage) => stage == 0 ? PipeLedgeY : GalleryY;
+        public static double StageFace(int stage) => stage == 0 ? 0 : PipeLedgeDeep;
 
-        // The speaking lane x lies in, or -1 (a silent lane, or off the face).
+        // The speaking lane x along the face lies in, or -1 (a silent lane, or off the face).
         public static int LaneAt(double x) => Math.Abs(x) >= SoundingHalf ? -1 : Math.Min(PipeLanes - 1, (int)Math.Floor((x + SoundingHalf) / LaneWide));
 
-        // ------------------------------------------------------------------ the tribunes and ⑥ ⑦ the belfry bridges
+        // ------------------------------------------------------------------ the galleries
 
-        // The tribunes run along the side walls at RoodY, from TribuneIn to the hall's wall. The east one runs from bridge 1
-        // north to the east walkway (EastTribuneZ1), which joins it to the rood loft; the west one from bridge 1 north to
-        // WestTribuneZ1, its corner landing reaching in to WestCornerX1 from WestCornerZ0, where bridge 2 leaves. This is the
-        // fold: back south along the east tribune and across the hall over the north page, more than FallRespawn + 1 over it,
-        // looking down on the pack at the book and on the pipes. Nothing up here is within a leap of the rood loft but the
-        // east walkway (the organ's case and the west tower stand between), so the fold is never cut short.
-        public const double TribuneY = RoodY, TribuneIn = 13, EastTribuneZ1 = RoodZ1, WestTribuneZ1 = 128, WestCornerX1 = -6, WestCornerZ0 = 122;
-        public static double TribuneZ0 => BridgeZ0[0] - BridgeHalf;
+        // The west gallery runs along the west wall from the organ's top south to the nave's south wall, out to GalleryX1: its
+        // open edge there, from the south corner's slanting end to where the lattice's side leaves it (WestOpenZ1), is where
+        // one reads the window and steps onto the light. North of that a rail, up to the organ's south tower.
+        public const double GalleryX1 = -25;
+        public static double WestOpenZ1 => LightZ0 + LightHalf * Math.Sqrt(2);
+        // The corner before the lattice's start line, east of the gallery's edge: its far point.
+        public static void WestCorner(out double x, out double z) => LightFrame.To(LightHalf, 0, out x, out z);
 
-        // Two bridges with a bell and a glass screen each (spec ⑤: two bridges zigzagging up through the crossing tower).
-        // Bridge 1 crosses the hall east to west, tribune to tribune; bridge 2 leaves the west tribune's corner for the altar's
-        // foot, 3 m up. BridgeHalf either side (wide enough for bridge 2's three ropes).
-        public const int BridgeCount = 2;
-        public static readonly double[] BridgeX0 = { TribuneIn, -10 }, BridgeY0 = { TribuneY, TribuneY }, BridgeZ0 = { 101, 125 },
-                                        BridgeX1 = { -TribuneIn, 0 }, BridgeY1 = { TribuneY, 15 }, BridgeZ1 = { 101, 156 };
-        public const double BridgeHalf = 3.4;
-        // On each bridge, s metres along it (flat): the ropes at RopeAlong, the glass screen at GlassAlong (spec: the rope 6 m
-        // before the glass). Round the glass's ends a ledge LedgeWide outside the rail, LedgeHalfLong either side of the glass,
-        // reached through a gap LedgeGap long in the rail at either end: a narrow way round with nothing on its far side.
-        public const double RopeAlong = 12.5, GlassAlong = 18.5, LedgeWide = .9, LedgeHalfLong = 2, LedgeGap = 1.2;
-        // The bells (BellD to the right of the bridge's middle line): two across bridge 1, both true - either rope rings it and
-        // breaks the one glass; three across bridge 2, of which the round's seed makes one the true bell
-        // (RoyalChapelRules.Devices: TrueRope) - bridge 2 is the catch-up. (12-22, the user: "다리 1 먼저 손봐": with one rope
-        // twelve bots queued at bridge 1 for half a minute - one ring a 3 s cycle lets the ringer and a jumper or two
-        // through; two ropes ring twice as often, and bridge 1 now shows the ropes that bridge 2 then makes a riddle of.)
-        public const int BellCount = 5;
-        public static readonly int[] BellBridge = { 0, 0, 1, 1, 1 }, BellRope = { 0, 1, 0, 1, 2 };
-        public static readonly double[] BellD = { -1.7, 1.7, -2.2, 0, 2.2 };
-        public static int RopeCount(int bridge) => bridge == 0 ? 2 : 3;
-
-        // Whether every rope of the bridge rings its bell (bridge 1) or the seed picks one (bridge 2).
-        public static bool AllTrue(int bridge) => bridge == 0;
-
-        public static double BridgeRun(int bridge)
+        // The east gallery, between the lattice's end line, the east wall and the bell bridge's start: its four corners, round
+        // the way the clock goes from the lattice's left corner.
+        public static void EastGallery(double[] x, double[] z)
         {
-            double dx = BridgeX1[bridge] - BridgeX0[bridge], dz = BridgeZ1[bridge] - BridgeZ0[bridge];
-            return Math.Sqrt(dx * dx + dz * dz);
+            LightFrame.To(-LightHalf, LightLong, out x[0], out z[0]);
+            BridgeFrame.To(-BridgeHalf, 0, out x[1], out z[1]);
+            BridgeFrame.To((NaveX1 - BridgeX0) / BridgeFrame.Fz, 0, out x[2], out z[2]);
+            LightFrame.To((NaveX1 - LightX0 - LightFrame.Fx * LightLong) / LightFrame.Fz, LightLong, out x[3], out z[3]);
         }
 
-        // Degrees: its heading (0 north, + east) and its rise.
-        public static double BridgeYaw(int bridge) => Math.Atan2(BridgeX1[bridge] - BridgeX0[bridge], BridgeZ1[bridge] - BridgeZ0[bridge]) * Rad;
-        public static double BridgeSlope(int bridge) => Math.Atan2(BridgeY1[bridge] - BridgeY0[bridge], BridgeRun(bridge)) * Rad;
+        // ------------------------------------------------------------------ ⑥ the bell bridge
 
-        // The point s metres along a bridge's middle line, `d` to its right (east of its heading), on its floor.
-        public static void BridgePoint(int bridge, double s, double d, out double x, out double y, out double z)
+        // From the east gallery north-west through the nave's north wall into the belfry and up 3 m to the altar's foot:
+        // BridgeHalf either side between rails, nothing under it. GateCount glass screens shut it (GateGlass metres along),
+        // RopesPerGate ropes before each (GateRope; RopeD to the right of its middle line), one of them the true bell's
+        // (.Devices.cs). BridgeFrame: s along it, d to its right.
+        public const double BridgeX0 = .5, BridgeZ0 = 87, BridgeX1 = -12, BridgeZ1 = 117, BridgeHalf = 3.4;
+        public const int GateCount = 2, RopesPerGate = 3, BellCount = GateCount * RopesPerGate;
+        public static readonly double[] GateRope = { 4.5, 16 }, GateGlass = { 10.5, 22 }, RopeD = { -2.2, 0, 2.2 };
+        public static readonly Turned BridgeFrame = new Turned(BridgeX0, BridgeZ0, Math.Atan2(BridgeX1 - BridgeX0, BridgeZ1 - BridgeZ0) * Rad);
+        public static double BridgeRun => Math.Sqrt((BridgeX1 - BridgeX0) * (BridgeX1 - BridgeX0) + (BridgeZ1 - BridgeZ0) * (BridgeZ1 - BridgeZ0));
+        public static double BridgeYaw => BridgeFrame.Yaw;
+        public static double BridgeSlope => Math.Atan2(AltarY - GalleryY, BridgeRun) * Rad;
+        public static double BridgeY(double s) => GalleryY + (AltarY - GalleryY) * Math.Max(0, Math.Min(BridgeRun, s)) / BridgeRun;
+        public static int BellGate(int bell) => bell / RopesPerGate;
+        public static int BellRope(int bell) => bell % RopesPerGate;
+
+        // The point s metres along the bridge's middle line, d to its right, on its floor.
+        public static void BridgePoint(double s, double d, out double x, out double y, out double z)
         {
-            double run = BridgeRun(bridge), fx = (BridgeX1[bridge] - BridgeX0[bridge]) / run, fz = (BridgeZ1[bridge] - BridgeZ0[bridge]) / run;
-            x = BridgeX0[bridge] + fx * s + fz * d;
-            z = BridgeZ0[bridge] + fz * s - fx * d;
-            y = BridgeY0[bridge] + (BridgeY1[bridge] - BridgeY0[bridge]) * s / run;
+            BridgeFrame.To(d, s, out x, out z);
+            y = BridgeY(s);
         }
 
-        // A section point in a bridge's frame: s along, d to the right, h over its floor there.
-        public static void BridgeFrame(int bridge, double x, double y, double z, out double s, out double d, out double h)
+        // A section point in the bridge's frame: s along, d to the right, h over its floor there.
+        public static void OnBridge(double x, double y, double z, out double s, out double d, out double h)
         {
-            double run = BridgeRun(bridge), fx = (BridgeX1[bridge] - BridgeX0[bridge]) / run, fz = (BridgeZ1[bridge] - BridgeZ0[bridge]) / run;
-            double px = x - BridgeX0[bridge], pz = z - BridgeZ0[bridge];
-            s = px * fx + pz * fz;
-            d = px * fz - pz * fx;
-            h = y - (BridgeY0[bridge] + (BridgeY1[bridge] - BridgeY0[bridge]) * Math.Max(0, Math.Min(run, s)) / run);
+            BridgeFrame.From(x, z, out d, out s);
+            h = y - BridgeY(s);
         }
 
-        // ------------------------------------------------------------------ ⑧ the altar
+        // The belfry round it: from the nave's north wall to the altar's room.
+        public const double BelfryX0 = -22, BelfryX1 = NaveX1, BelfryZ1 = 115, ArchX0 = -7.4, ArchX1 = 4.4, ArchTop = 24;
 
-        // From the altar's foot (bridge 2's end .. StairsZ0) the altar steps (spec: 9 m, +3 m, 18.4 degrees, 10 m wide; here
-        // 6 m and +2 m - the way has climbed enough by now) to the exit platform, the crown arch over it at ArchZ (spec
-        // 8 x 6), the rose window over the gate.
-        public const double StairsZ0 = 160, StairsZ1 = 166, AltarHalf = 5, PlatformHalf = 6, ArchZ = 171, ArchHalf = 4, ArchTall = 6;
-        public static double StairsSlopeDegrees => Math.Atan2(ExitY - BridgeY1[1], StairsZ1 - StairsZ0) * Rad;
+        // ------------------------------------------------------------------ ⑦ the altar
+
+        // From the altar's foot (the bridge's end .. StairsZ0) the altar steps to the exit platform, the crown canopy over it at
+        // ArchZ, the gate in the north wall.
+        public const double AltarX = BridgeX1, AltarZ0 = BridgeZ1, StairsZ0 = 121, StairsZ1 = 127, AltarHalf = 5, PlatformHalf = 6, AltarRoomHalf = 7,
+                            ArchZ = 132, ArchHalf = 4, ArchTall = 6;
+        public const double ExitX = AltarX, ExitZ = 136, GateHalf = 4, GateTall = 6;
+        public static double StairsSlopeDegrees => Math.Atan2(ExitY - AltarY, StairsZ1 - StairsZ0) * Rad;
 
         // ------------------------------------------------------------------ checkpoints
 
-        // CP0 the loft, CP1 the nave before the organ, CP2 the organ deck, CP3 the north page before the pipes, CP4 the rood
-        // loft (facing east, the one way off it), CP5 the west tribune past bridge 1, CP6 the altar's foot. The floor each
-        // one's trigger covers is CheckpointFloor*.
-        public static readonly double[] CheckpointX = { 0, 0, 0, 0, 0, -15, 0 },
-                                        CheckpointY = { Ground, NaveY, DeckY, NorthPageY, RoodY, TribuneY, 15 },
-                                        CheckpointZ = { 3, 58, 76, 111, 117.6, 107, 158 },
-                                        CheckpointYaw = { 0, 0, 0, 0, 90, 0, 0 },
-                                        CheckpointWidth = { 12, 16, 16, 16, 4, 4, 10 },
-                                        CheckpointFloorX0 = { -BalconyNarrowHalf, -ForecourtHalf, -DeckHalf, -BookHalf, -PipeHalf, -HallHalf, -AltarHalf },
-                                        CheckpointFloorX1 = { BalconyNarrowHalf, ForecourtHalf, DeckHalf, BookHalf, PipeHalf, -TribuneIn, AltarHalf },
-                                        CheckpointFloorZ0 = { 0, ForecourtZ0, OrganZ, 100, 115.6, 104.4, 156 },
-                                        CheckpointFloorZ1 = { BalconyNarrowZ1, 62, 84, PlatformZ1, RoodZ1, 112, StairsZ0 };
+        // CP0 the entry balcony, CP1 the north balcony, CP2 the nave before the organ, CP3 the west gallery (facing the light),
+        // CP4 the island half way over the bridge of light, CP5 the east gallery, CP6 the altar's foot. Each one's trigger
+        // covers the floor given in its own frame (right0 .. right1 across its way, on0 .. on1 along it); the island's reaches
+        // across the whole bridge, so whoever runs past beside it has come half way too.
+        public static readonly double[] CheckpointX = { 0, -.8, -21.2, -27, LightX0 + 18 * Diagonal, 1.2, AltarX },
+                                        CheckpointY = { Ground, LoftY, NaveY, GalleryY, GalleryY - PaneUnder, GalleryY, AltarY },
+                                        CheckpointZ = { 3, 33.4, OrganZ, 57, LightZ0 + 18 * Diagonal, 82.6, 119 },
+                                        CheckpointYaw = { 0, 0, -90, 90, LightYaw, -22.62, 0 },
+                                        CheckpointWidth = { 12, 7, 9, 9, 4, 6, 10 };
+        public static readonly double[] CheckpointRight0 = { -6, -5.7, -9, -6.5, -LightHalf, -5.2, -5 }, CheckpointRight1 = { 6, 3.7, 9, 11.6, LightHalf, 6, 5 },
+                                        CheckpointOn0 = { -3, -3.4, -4, -2, -2, -.5, -2 }, CheckpointOn1 = { 3, 3.6, 2.2, 2, 2, 3.4, 2 };
+        const double Diagonal = .70710678118654752;   // a metre along a 45 degree way, on either axis
+        // CP4's spots stand on the light's island, not on a floor of the building.
+        public const int IslandCheckpoint = 4;
 
         // ------------------------------------------------------------------ the route and the beats
 
-        // The progress route, one way for both teams: through the middle drum, down the chute's middle, up the west pedal's
-        // updraft onto the deck, over the west leaf, up the pipes' middle lane, east off the rood loft and back south along
-        // the east tribune, west over bridge 1, north along the west tribune, up bridge 2 past its glass, up the altar steps.
-        public static readonly double[] RouteX = { 0, 0, 0, 0, 0, 0, 0, -5.5, -5.5, -4.5, -3.4, -3.4, -3.4, 0, 0, 0, 0, 0, 15, 15, TribuneIn, -TribuneIn, -15, -15, -10, 0, 0, 0, 0 },
-                                        RouteY = { Ground, Ground, Ground, Ground, NaveY, NaveY, NaveY, NaveY, DeckY + 2.4, DeckY, DeckY, DeckY, NorthPageY, NorthPageY, NorthPageY, PipeLedgeY,
-                                                   RoodY, RoodY, RoodY, TribuneY, TribuneY, TribuneY, TribuneY, TribuneY, TribuneY, 15, 15, ExitY, ExitY },
-                                        RouteZ = { 0, 12, 18, ChuteZ0, ChuteZ1, 58, 62, 65.75, 66, 73.5, 80, 89, 103, 111, 113.6, 114.8, 116.4, 117.6, 117.6, 101, 101, 101, 101, 124, 125,
-                                                   156, StairsZ0, StairsZ1, ExitZ };
+        // The progress route, one way for both teams: round the font on the outer dishes to the east landing, up the stair,
+        // through the middle drum, down the chute's middle, up the organ's middle, along the west gallery, up the bridge of
+        // light on its right side (the panes of that side make an unbroken row), the east gallery, the bell bridge, the altar.
+        public static readonly double[] RouteX, RouteY, RouteZ;
         // Each leg's beat (leg i runs from point i to point i + 1).
-        public static readonly int[] RouteLeg = { 0, 1, 1, 2, 3, 3, 4, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 11, 12, 12, 12 };
+        public static readonly int[] RouteLeg;
 
-        public const int BeatLoft = 0, BeatDrums = 1, BeatChute = 2, BeatNave = 3, BeatPedals = 4, BeatDeck = 5, BeatBook = 6, BeatPipes = 7, BeatEastTribune = 8,
-                         BeatBridge1 = 9, BeatWestTribune = 10, BeatBridge2 = 11, BeatAltar = 12;
-        public static readonly string[] BeatLabel = { "서쪽 발코니", "고해실 회전 드럼", "촛농 미끄럼길", "신랑", "오르간 풀무 페달", "오르간 다락", "성경책 투석기",
-                                                      "오르간 파이프 벽", "동쪽 회랑", "종탑 다리 1", "서쪽 회랑", "종탑 다리 2 · 진짜 종", "장미창 제단" };
-        // The beats' boxes, first match wins.
-        public static readonly double[] BeatX0 = { -HallHalf, -HallHalf, -HallHalf, -HallHalf, -HallHalf, -HallHalf, -HallHalf, -PipeHalf - 1, -PipeHalf - 1, -HallHalf, -HallHalf, -HallHalf, -HallHalf },
-                                        BeatX1 = { HallHalf, HallHalf, HallHalf, HallHalf, HallHalf, HallHalf, HallHalf, PipeHalf + 1, HallHalf, HallHalf, WestCornerX1, HallHalf, HallHalf },
-                                        BeatY0 = { -3, -3, -10, -10, -10, -2, -2, 1, RoodY - .5, RoodY - 4, RoodY - 4, RoodY - 4, RoodY },
-                                        BeatY1 = { 6, 6, 6, 6, 8, 8, 8, RoodY - .5, RoodY + 4, RoodY + 6, RoodY + 6, 21, 24 },
-                                        BeatZ0 = { 0, 12.5, ChuteZ0, ChuteZ1, 62, OrganZ, 85, PipeWallZ - 1, 104.4, 94, 104.4, 121, 156 },
-                                        BeatZ1 = { 12.5, ChuteZ0, ChuteZ1, 62, OrganZ, 85, PipeWallZ - 1, OrganCaseZ1, 121, 104.4, WestTribuneZ1 + 1, 156, ExitZ };
+        public const int BeatFont = 0, BeatStair = 1, BeatDrums = 2, BeatChute = 3, BeatPipes = 4, BeatWest = 5, BeatLight = 6, BeatEast = 7, BeatBells = 8, BeatAltar = 9;
+        public static readonly string[] BeatLabel = { "세례반 소용돌이", "세례당 층계", "고해실 회전 드럼", "촛농 미끄럼길", "오르간 파이프 벽", "서쪽 회랑", "장미창 빛다리",
+                                                      "동쪽 회랑", "종탑 · 진짜 종", "왕관 제단" };
+
+        static RoyalChapelRules()
+        {
+            var x = new System.Collections.Generic.List<double>();
+            var y = new System.Collections.Generic.List<double>();
+            var z = new System.Collections.Generic.List<double>();
+            var legs = new System.Collections.Generic.List<int>();
+            void To(int beat, double px, double py, double pz)
+            {
+                if (x.Count > 0) legs.Add(beat);
+                x.Add(px);
+                y.Add(py);
+                z.Add(pz);
+            }
+            void Ring(int beat, double a, double r, double py)
+            {
+                FontPoint(a, r, out double px, out double pz);
+                To(beat, px, py, pz);
+            }
+            void On(int beat, Turned frame, double right, double on, double py)
+            {
+                frame.To(right, on, out double px, out double pz);
+                To(beat, px, py, pz);
+            }
+            To(BeatFont, 0, Ground, 0);
+            To(BeatFont, 0, Ground, BalconyZ1 - .4);
+            for (int a = 180; a <= 450; a += 30) Ring(BeatFont, a, OuterR, DishTop);
+            Ring(BeatFont, 93, StairIn, LandingY);
+            for (int i = 0; i <= 4; i++)
+            {
+                double a = StairA0 + (StairA1 - StairA0) * i / 4;
+                Ring(BeatStair, a, StairMid, StairY(a));
+            }
+            To(BeatDrums, 0, LoftY, 32.6);
+            To(BeatDrums, 0, LoftY, 36.4);
+            To(BeatDrums, 0, LoftY, PorchZ1);
+            To(BeatChute, ChuteX, LoftY, ChuteZ);
+            On(BeatChute, ChuteFrame, 0, ChuteRun, NaveY);
+            On(BeatPipes, OrganFrame, 0, -.6, NaveY);
+            On(BeatPipes, OrganFrame, 0, .1, PipeLedgeY);
+            On(BeatPipes, OrganFrame, 0, PipeLedgeDeep - .1, PipeLedgeY);
+            On(BeatPipes, OrganFrame, 0, PipeLedgeDeep + .1, GalleryY);
+            To(BeatWest, -27, GalleryY, OrganZ - 1.6);
+            To(BeatWest, -27, GalleryY, 53);
+            On(BeatLight, LightFrame, 3, 0, GalleryY);
+            On(BeatLight, LightFrame, 3, 31, GalleryY);
+            On(BeatLight, LightFrame, 1, 34, GalleryY);
+            On(BeatLight, LightFrame, 0, LightLong, GalleryY);
+            To(BeatEast, 1.2, GalleryY, 82.6);
+            To(BeatEast, BridgeX0, GalleryY, BridgeZ0);
+            To(BeatBells, BridgeX1, AltarY, BridgeZ1);
+            To(BeatAltar, AltarX, AltarY, StairsZ0);
+            To(BeatAltar, AltarX, ExitY, StairsZ1);
+            To(BeatAltar, ExitX, ExitY, ExitZ);
+            RouteX = x.ToArray();
+            RouteY = y.ToArray();
+            RouteZ = z.ToArray();
+            RouteLeg = legs.ToArray();
+        }
+
+        // The beats' boxes (a beat may have more than one), first match wins.
+        public static readonly int[] BoxBeat = { BeatStair, BeatStair, BeatDrums, BeatFont, BeatWest, BeatPipes, BeatEast, BeatLight, BeatChute, BeatPipes, BeatAltar, BeatBells };
+        public static readonly double[] BoxX0 = { 11.3, 2.2, -LoftHalf, -17.5, NaveX0, NaveX0, -2.6, GalleryX1, -20.4, NaveX0, -19, BelfryX0 },
+                                        BoxX1 = { 17.5, 17.5, LoftHalf, 17.5, GalleryX1, -20.4, NaveX1, NaveX1, LoftHalf, NaveX1, -5, BelfryX1 },
+                                        BoxY0 = { LandingY - .1, 1.2, LoftY - .5, -3, GalleryY - .3, NaveY - 1, GalleryY - .5, GalleryY - 1.6, NaveY - 1, NaveY - 1, AltarY - 1, GalleryY - 9 },
+                                        BoxY1 = { 10, 10, LoftY + 5, 12, GalleryY + 6, GalleryY - .1, GalleryY + 6, GalleryY + 6, LoftY + 3, GalleryY - 2, ExitY + 8, AltarY + 12 },
+                                        BoxZ0 = { 12, 25, 29.8, 0, NaveZ0, 62, 80, NaveZ0, 42, NaveZ0, AltarZ0, 80 },
+                                        BoxZ1 = { FontZ + RoomIn, FontZ + RoomIn, 45.5, FontZ + RoomIn, 81, 80.5, 88.9, 86, 68, NaveZ1, ExitZ, AltarZ0 + 2 };
 
         // The beat a section point is in, or -1.
         public static int BeatAt(double x, double y, double z)
         {
-            for (int i = 0; i < BeatLabel.Length; i++)
-                if (x >= BeatX0[i] && x <= BeatX1[i] && y >= BeatY0[i] && y <= BeatY1[i] && z >= BeatZ0[i] && z <= BeatZ1[i]) return i;
+            for (int i = 0; i < BoxBeat.Length; i++)
+                if (x >= BoxX0[i] && x <= BoxX1[i] && y >= BoxY0[i] && y <= BoxY1[i] && z >= BoxZ0[i] && z <= BoxZ1[i]) return BoxBeat[i];
             return -1;
         }
     }

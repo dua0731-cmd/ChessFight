@@ -6,18 +6,19 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // ⑤ The organ's pipes on the screen (R1131 v2, 12-22). The organ plays its processional on the shared clock
-    // (RoyalChapelRules.PipeSounds: on each stage of the screen one lane's pipe at a time, in the stage's tune), so nothing is
+    // ④ The organ's pipes on the nave's west wall (R1131 v2, 12-22). The organ plays its processional on the shared clock
+    // (RoyalChapelRules.PipeSounds: on each stage of its front one lane's pipe at a time, in the stage's tune), so nothing is
     // sent; every PC shows it alike, and the PC that simulates the characters judges it: while a lane's pipe speaks, whoever
     // clings to the face in front of its mouth (his hips within GustHalf of MouthY, within GustReach of the face) is blown
     // off the wall (IHitReceiver: let go, GustOut away from the face and GustUp, no knockdown) - once a note. Pictures: each
     // lane's breath, a red band on the face over its mouth while it speaks; the lamps are VaultCue's (RoyalChapelRules.PipeCue).
-    // Content's frame is the section's.
+    // This object's parent is the organ's frame (x along its face, z into it, y the section's height).
     public sealed class ChapelPipes : MonoBehaviour
     {
         [SerializeField] Renderer[] breaths = new Renderer[0];     // [stage * PipeLanes + lane]
 
-        readonly List<ICharacterDriver> found = new List<ICharacterDriver>();
+        readonly ChapelElbows elbows = new ChapelElbows();
+        readonly List<ICharacterDriver> found = new List<ICharacterDriver>(), climbers = new List<ICharacterDriver>();
         readonly HashSet<ICharacterDriver>[] blown = new HashSet<ICharacterDriver>[RC.PipeStages * RC.PipeLanes];
         readonly long[] note = new long[RC.PipeStages * RC.PipeLanes];
 
@@ -25,6 +26,7 @@ namespace ChessFight.PawnRush
 
         // Climbers blown off since the round began (on this PC).
         public int Blown { get; private set; }
+        public int Softened => elbows.Softened;
 
         public void Configure(Renderer[] breathLooks) => breaths = breathLooks;
 
@@ -37,6 +39,8 @@ namespace ChessFight.PawnRush
                 note[i] = long.MinValue;
             }
         }
+
+        void OnDisable() => elbows.Clear();
 
         void Update()
         {
@@ -55,6 +59,9 @@ namespace ChessFight.PawnRush
             double now = ObstacleClock.Now;
             var frame = Frame;
             float reach = (float)RC.GustReach, band = (float)RC.GustHalf, half = (float)RC.LaneWide / 2f;
+            // Everyone at the organ's front: whoever starts up it does not kick the one beside him.
+            float low = (float)RC.NaveY, high = (float)RC.GalleryY, wide = (float)RC.PipeHalf + 1f;
+            elbows.Step(ChapelReach.Near(frame.TransformPoint(new Vector3(0f, (low + high) * .5f, 0f)), new Vector2(wide, (high - low) * .5f + 1f).magnitude, climbers));
             for (int s = 0; s < RC.PipeStages; s++)
                 for (int l = 0; l < RC.PipeLanes; l++)
                 {

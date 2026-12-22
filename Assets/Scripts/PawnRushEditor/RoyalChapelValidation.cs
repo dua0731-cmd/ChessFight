@@ -15,17 +15,17 @@ using RC = ChessFight.Network.RoyalChapelRules;
 namespace ChessFight.PawnRush.Editor
 {
     // R1131: the Royal Chapel's own checks (왕실 예배당), on the wardrobe's framework (RoyalWardrobeValidation), for the grey
-    // box of the user's level design specification v1.0. Two runs, both on a copy of the project in batch mode
-    // (Tools/Run-RoyalChapel.ps1):
+    // box of v3 (12-23, the structure the user chose round their two courses). Two runs, both on a copy of the project in batch
+    // mode (Tools/Run-RoyalChapel.ps1):
     //   Edit  the prefab's stored values and the section set's draft entry; the chapel built by RoyalChapelBuilder in a
-    //         scratch scene without waking: what is there and the state bytes (E2), that every solid is unclimbable (E3),
-    //         the section checks (SectionValidator, E5), and rays with the section at the origin (E6): the drums' openings
-    //         and shells, the screen, the wax's flow, the organ's face, a leaf on the south page and the open gutter, the
-    //         glass across each bridge and its ledges.
-    //   Play  the chapel alone in Play Mode: every body kinematic and the seed through (P1); each device set off by hand and
-    //         watched through its phases - a drum turns half round, a pedal blows and rests, a leaf flips, lies as a bridge
-    //         and comes back, a bell breaks its glass and it is whole again (P2-P5); bridge 1's second rope alone breaks
-    //         the glass both its bells hold and it is whole again (P6); no error logged (P9); pictures.
+    //         scratch scene without waking: what is there and the state bytes (E2), what may be climbed (E3), the section
+    //         checks (SectionValidator, E5), and rays with the section at the origin (E6): the font's dishes, water and rim,
+    //         the jet's way up, the drums' openings and shells, the wax's flow, the organ's faces and towers, every pane of
+    //         the bridge of light and the holes where there is none, the glass across the bell bridge and its ropes.
+    //   Play  the chapel alone in Play Mode: every body kinematic and the seed through (P1); the drums and the bells set off
+    //         by hand and watched through their phases - a drum turns half round, a true bell breaks its glass for good and
+    //         rings no more, a cracked one leaves it whole (P2, P5); at several moments of the clock every dish where the
+    //         Rules have it and every pane solid exactly while its light holds it (P3, P4); no error logged (P9); pictures.
     // Every timing and layout number comes from RoyalChapelRules or the built geometry; the tolerances are the checks' own.
     // Not a play test with people and not online (the bots are RoyalChapelBotTest).
     [InitializeOnLoad]
@@ -210,15 +210,13 @@ namespace ChessFight.PawnRush.Editor
         // E2: the devices, the checkpoints, the course parts; the state bytes; every body kinematic.
         static void E2Inventory()
         {
-            int drums = content.GetComponentsInChildren<ChapelDrum>(true).Length, pedals = content.GetComponentsInChildren<ChapelPedal>(true).Length;
-            int leaves = content.GetComponentsInChildren<ChapelLeaf>(true).Length, bells = content.GetComponentsInChildren<ChapelBell>(true).Length;
-            int wax = content.GetComponentsInChildren<ChapelWax>(true).Length, flows = content.GetComponentsInChildren<ChapelWaxFlow>(true).Length;
-            int pipes = content.GetComponentsInChildren<ChapelPipes>(true).Length;
-            int cps = content.GetComponentsInChildren<CourseCheckpoint>(true).Length, kills = content.GetComponentsInChildren<KillVolume>(true).Length;
-            int paths = content.GetComponentsInChildren<ProgressPath>(true).Length, gaps = content.GetComponentsInChildren<IntendedGap>(true).Length;
-            Check(drums == RC.DrumCount && pedals == RC.PedalCount && leaves == RC.LeafCount && bells == RC.BellCount && wax == 1 && flows == 1 && pipes == 1,
-                  "E2 devices: " + drums + " drums, " + pedals + " pedals, " + leaves + " leaves, " + bells + " bells, " + wax + " wax, " + flows + " flows, " + pipes + " pipes");
-            Check(cps == RC.CheckpointX.Length && kills >= 1 && paths == 1 && gaps == 3, "E2 course: " + cps + " checkpoints, " + kills + " kill volumes, " + paths + " progress paths, " + gaps + " meant gaps");
+            int Count<T>() where T : Component => content.GetComponentsInChildren<T>(true).Length;
+            int drums = Count<ChapelDrum>(), bells = Count<ChapelBell>(), dishes = Count<ChapelDish>();
+            int fonts = Count<ChapelFont>(), roses = Count<ChapelRose>(), wax = Count<ChapelWax>(), flows = Count<ChapelWaxFlow>(), pipes = Count<ChapelPipes>();
+            int cps = Count<CourseCheckpoint>(), kills = Count<KillVolume>(), paths = Count<ProgressPath>(), gaps = Count<IntendedGap>();
+            bool all = drums == RC.DrumCount && bells == RC.BellCount && dishes == RC.DishCount && fonts == 1 && roses == 1 && wax == 1 && flows == 1 && pipes == 1;
+            Check(all, "E2 devices: " + drums + " drums, " + bells + " bells, " + dishes + " dishes, " + fonts + " fonts, " + roses + " rose windows, " + wax + " wax, " + flows + " flows, " + pipes + " pipes");
+            Check(cps == RC.CheckpointX.Length && kills == 3 && paths == 1 && gaps == 3, "E2 course: " + cps + " checkpoints, " + kills + " kill volumes, " + paths + " progress paths, " + gaps + " meant gaps");
             int bytes = section.GetComponentsInChildren<ISectionNetPart>(true).Sum(p => p.NetBytes);
             Check(bytes == RC.NetBytes, "E2 the state takes " + bytes + " bytes, the Rules " + RC.NetBytes);
             int bodies = 0, loose = 0;
@@ -230,24 +228,27 @@ namespace ChessFight.PawnRush.Editor
             Check(loose == 0, "E2 " + loose + " of " + bodies + " bodies are not kinematic");
             Check(content.GetComponent<ChapelRound>() != null, "E2 no ChapelRound on Content");
             int renderers = content.GetComponentsInChildren<MeshRenderer>(true).Length, colliders = content.GetComponentsInChildren<Collider>(true).Count(c => !c.isTrigger);
-            if (drums == RC.DrumCount && pedals == RC.PedalCount && leaves == RC.LeafCount && bells == RC.BellCount && pipes == 1 && bytes == RC.NetBytes && loose == 0)
-                Pass("E2 3 drums, 3 pedals, 2 leaves, 5 bells, the wax and its flow, the pipes; 7 checkpoints, " + kills + " kill volumes, the progress path, 3 meant gaps; " +
-                     bytes + " state bytes; " + bodies + " bodies all kinematic; " + renderers + " pictures, " + colliders + " solids");
+            if (all && bytes == RC.NetBytes && loose == 0)
+                Pass("E2 " + drums + " drums, " + bells + " bells, the font with " + dishes + " dishes, the rose window, the wax and its flow, the pipes; " + cps + " checkpoints, " + kills +
+                     " kill volumes, the progress path, " + gaps + " meant gaps; " + bytes + " state bytes; " + bodies + " bodies all kinematic; " + renderers + " pictures, " + colliders + " solids");
         }
 
-        // E3: every solid is unclimbable (NoClimbSurface), but the bells' grips, which are held (GrabOnlySurface), and the pipes'
-        // screen's two stages, which are climbed (v2).
+        // E3: every solid is unclimbable (NoClimbSurface), but the bells' grips, which are held (GrabOnlySurface), the organ's two
+        // stages and the font's dishes, which are climbed.
         static void E3NoClimb()
         {
             int solids = 0, grips = 0, climbed = 0;
             var bad = new List<string>();
+            var climbable = new HashSet<string>();
+            for (int st = 0; st < RC.PipeStages; st++) climbable.Add(N.Organ(st));
+            for (int k = 0; k < RC.DishCount; k++) climbable.Add(N.Dish(k) + " plate");
             foreach (var c in content.GetComponentsInChildren<Collider>(true))
             {
                 if (c.isTrigger) continue;
                 solids++;
                 if (c.GetComponent<GrabOnlySurface>() != null) { grips++; continue; }
                 bool noClimb = c.GetComponent<NoClimbSurface>() != null;
-                if (c.name == N.Screen(0) || c.name == N.Screen(1))
+                if (climbable.Contains(c.name))
                 {
                     if (noClimb) bad.Add(c.name + " (should be climbed)");
                     else climbed++;
@@ -256,9 +257,9 @@ namespace ChessFight.PawnRush.Editor
                 if (!noClimb) bad.Add(c.name);
             }
             Check(bad.Count == 0, "E3 " + bad.Count + " solid(s) climbable where they should not be (or not where they should): " + string.Join(", ", bad.Take(8)));
-            Check(grips == RC.BellCount && climbed == RC.PipeStages, "E3 " + grips + " grips, one a bell; " + climbed + " climbed stages");
-            if (bad.Count == 0 && grips == RC.BellCount && climbed == RC.PipeStages)
-                Pass("E3 all " + solids + " solids are unclimbable but the " + grips + " bell grips (held, never climbed) and the screen's " + climbed + " stages (climbed)");
+            Check(grips == RC.BellCount && climbed == climbable.Count, "E3 " + grips + " grips, one a bell; " + climbed + " climbed of " + climbable.Count);
+            if (bad.Count == 0 && grips == RC.BellCount && climbed == climbable.Count)
+                Pass("E3 all " + solids + " solids are unclimbable but the " + grips + " bell grips (held, never climbed), the organ's " + RC.PipeStages + " stages and the " + RC.DishCount + " dishes (climbed)");
         }
 
         // E5: the section checks every section passes.
@@ -275,89 +276,243 @@ namespace ChessFight.PawnRush.Editor
         static bool Ray(Vector3 from, Vector3 dir, float reach, out RaycastHit hit) =>
             Physics.Raycast(W(from), frame.TransformDirection(dir), out hit, reach, ~0, QueryTriggerInteraction.Ignore);
 
+        // Straight down from `over` metres above a point: the first solid's height, NaN if none within `reach`.
+        static float Down(double x, double y, double z, float over, float reach, out string name)
+        {
+            bool hit = Ray(V(x, y + over, z), Vector3.down, reach, out var h);
+            name = hit ? h.collider.name : "nothing";
+            return hit ? L(h.point).y : float.NaN;
+        }
+
         static void E6Rays()
         {
+            E6Font();
+            E6Loft();
+            E6Organ();
+            E6Light();
+            E6Bridge();
+        }
+
+        // The font: every dish's top, the water open round them, the rim over a jump from beside it, the landing and the stair;
+        // the angel's jet's way up to the north balcony clear.
+        static void E6Font()
+        {
             int before = failures.Count;
-            float ground = F(RC.Ground), screen = F(RC.ScreenZ);
+            for (int k = 0; k < RC.DishCount; k++)
+            {
+                RC.DishPoint(0, 0, k, out double x, out double z);
+                float y = Down(x, RC.DishTop, z, 1.5f, 4f, out string n);
+                Check(n == N.Dish(k) + " plate" && Mathf.Abs(y - F(RC.DishTop)) < .02f, "E6 dish " + k + "'s top: " + n + " at " + D(y));
+            }
+            // Between the balcony and the ring, between the two rings and round the basin: the pool.
+            foreach (double r in new[] { 10.6, 6.55, 2.3 })
+                for (int a = 0; a < 360; a += 15)
+                {
+                    if (r > 10 && a > 80 && a < 110 || r < 3 && a % 60 != 0) continue;
+                    RC.FontPoint(a, r, out double x, out double z);
+                    float y = Down(x, 0, z, 1f, 4f, out string n);
+                    Check(n == N.Pool && Mathf.Abs(y - F(RC.PoolY)) < .02f, "E6 the pool at " + a + " degrees, " + D(F(r)) + " m out: " + n + " at " + D(y));
+                }
+            for (int a = 2; a < 360; a += 10)   // not on the seams between its pieces
+            {
+                if (a > 145 && a < 215 || a >= 80 && a <= 110) continue;   // the entry balcony, the landing
+                RC.FontPoint(a, RC.WaterR + .6, out double x, out double z);
+                float y = Down(x, RC.RimY, z, .5f, 3f, out string n);
+                Check(n.StartsWith(N.Rim, StringComparison.Ordinal) && Mathf.Abs(y - F(RC.RimY)) < .02f, "E6 the rim at " + a + " degrees: " + n + " at " + D(y));
+            }
+            RC.FontPoint(96, 12.5, out double lx, out double lz);
+            float land = Down(lx, RC.LandingY, lz, 1f, 3f, out string ln);
+            Check(ln == N.Landing && Mathf.Abs(land - F(RC.LandingY)) < .02f, "E6 the east landing: " + ln + " at " + D(land));
+            for (int i = 0; i <= 12; i++)
+            {
+                double a = RC.StairA0 - 1 + (RC.StairA1 - RC.StairA0 + 2) * i / 12.0;
+                RC.FontPoint(a, RC.StairMid, out double x, out double z);
+                float y = Down(x, RC.StairY(a), z, 1f, 3f, out string n);
+                Check(n == N.Stair && Mathf.Abs(y - F(RC.StairY(a))) < .12f, "E6 the stair at " + D(F(a)) + " degrees: " + n + " at " + D(y) + ", the Rules " + D(F(RC.StairY(a))));
+            }
+            // The jet: a pawn's width clear from the basin to the balcony, from every side of the angel, off it and against it.
+            for (int k = 0; k < 16; k++)
+            {
+                double out1 = k < 8 ? 1.2 : .62;
+                double ax = RC.FontX + out1 * RC.Sin(45 * k), az = RC.FontZ + out1 * RC.Cos(45 * k), ay = RC.BasinTop + RC.PawnHips;
+                double t = RC.JetRide(ax, ay, az, out double toX, out double toZ, out _);
+                for (double u = .12; u < t - .12; u += .03)
+                {
+                    RC.JetAt(ax, ay, az, u, out double ux, out double uy, out double uz);
+                    var at = V(ux, uy, uz);
+                    var hit = Physics.OverlapSphere(W(at + Vector3.up * .25f), .42f, ~0, QueryTriggerInteraction.Ignore).FirstOrDefault();
+                    if (hit == null) continue;
+                    Check(false, "E6 the jet's way from " + 45 * k + " degrees meets " + hit.name + " at " + Fmt(at) + " after " + D(F(u)) + " s");
+                    break;
+                }
+                float y = Down(toX, RC.LoftY, toZ, 1f, 2f, out string n);
+                Check(n == N.NorthBalcony && Mathf.Abs(y - F(RC.LoftY)) < .02f, "E6 the jet's landing from " + 45 * k + " degrees: " + n + " at " + D(y));
+            }
+            if (failures.Count == before)
+                Pass("E6 the font: " + RC.DishCount + " dish tops, the pool open between the balcony, the rings and the basin, the rim " + D(F(RC.RimY)) + " m up all round, the landing, the stair; the angel's jet clear from 8 sides to the north balcony, against the angel too");
+        }
+
+        // The drums, the screen beside them, the chute's wax.
+        static void E6Loft()
+        {
+            int before = failures.Count;
+            float ground = F(RC.LoftY), screen = F(RC.ScreenZ);
             // The drums: a ray into the middle of each one's loft opening runs into its grid wall; one just inside its shell
             // meets the shell short of the grid; beside the drums the screen.
             for (int k = 0; k < RC.DrumCount; k++)
             {
                 float x = F(RC.DrumX[k]);
                 bool hitGrid = Ray(V(x, ground + .6, screen - 5), Vector3.forward, 8f, out var h);
-                Check(hitGrid && h.collider.name.EndsWith(" grid") && Mathf.Abs(L(h.point).z - (screen - F(RC.DrumGridThick) / 2)) < .05f,
+                Check(hitGrid && h.collider.name.EndsWith(" grid", StringComparison.Ordinal) && Mathf.Abs(L(h.point).z - (screen - F(RC.DrumGridThick) / 2)) < .05f,
                       "E6 a ray into drum " + k + "'s opening hits " + (hitGrid ? h.collider.name + " at " + Fmt(L(h.point)) : "nothing") + ", not its grid wall");
                 bool hitShell = Ray(V(x + 2.1, ground + .6, screen - 5), Vector3.forward, 8f, out h);
                 Check(hitShell && L(h.point).z < screen - .4f, "E6 a ray just inside drum " + k + "'s shell hits " + (hitShell ? h.collider.name + " at " + Fmt(L(h.point)) : "nothing"));
             }
-            bool hitScreen = Ray(V(12, ground + 1, screen - 4), Vector3.forward, 8f, out var s);
+            bool hitScreen = Ray(V(RC.LoftHalf - .2, ground + 1, screen - 4), Vector3.forward, 8f, out var s);
             Check(hitScreen && Mathf.Abs(L(s.point).z - (screen - F(RC.ScreenThick) / 2)) < .05f, "E6 beside the drums a ray hits " + (hitScreen ? s.collider.name : "nothing") + ", not the screen");
-            // The wax runs down the chute.
+            // The porch and the chute: a floor all the way down its middle and near its sides, and the wax running down it.
+            for (double on = -4; on <= RC.ChuteRun + 3; on += .5)
+                foreach (double right in new[] { -RC.ChuteHalf + .6, 0, RC.ChuteHalf - .6 })
+                {
+                    if (on < -1 && right != 0) continue;
+                    RC.ChuteFrame.To(right, on, out double x, out double z);
+                    float y = Down(x, RC.ChuteY(on), z, 1f, 3f, out string n);
+                    Check(Mathf.Abs(y - F(RC.ChuteY(on))) < .06f, "E6 the chute " + D(F(on)) + " m down, " + D(F(right)) + " across: " + n + " at " + D(y) + ", the Rules " + D(F(RC.ChuteY(on))));
+                }
             var flow = content.GetComponentInChildren<ChapelWaxFlow>(true);
-            float zm = F((RC.ChuteZ0 + RC.ChuteZ1) / 2);
-            Vector3 v = flow != null ? frame.InverseTransformDirection(flow.PointVelocity(W(V(0, RC.ChuteY(zm) + .01, zm)))) : Vector3.zero;
-            Check(Mathf.Abs(v.magnitude - F(RC.WaxFlow)) < .05f && v.z > 0f && v.y < 0f, "E6 the wax on the chute's middle runs at " + Fmt(v));
-            Vector3 side = flow != null ? flow.PointVelocity(W(V(0, RC.ChuteY(zm) - 2, zm))) : Vector3.one;
-            Check(side == Vector3.zero, "E6 under the chute's top the wax does not run");
-            // The organ's face, the leaf on the south page, the open gutter.
-            bool hitOrgan = Ray(V(0, RC.NaveY + 1, RC.OrganZ - 5), Vector3.forward, 8f, out var o);
-            Check(hitOrgan && Mathf.Abs(L(o.point).z - F(RC.OrganZ)) < .05f, "E6 the organ's face: " + (hitOrgan ? o.collider.name + " at " + Fmt(L(o.point)) : "nothing"));
-            for (int k = 0; k < RC.LeafCount; k++)
-            {
-                bool hitLeaf = Ray(V(RC.LeafMid(k), RC.SouthPageY + 3, RC.GutterZ0 - 3), Vector3.down, 5f, out var l);
-                Check(hitLeaf && l.collider.name == N.Leaf(k) + " page" && Mathf.Abs(L(l.point).y - F(RC.SouthPageY + RC.LeafThick)) < .03f,
-                      "E6 leaf " + k + " on the south page: " + (hitLeaf ? l.collider.name + " at " + Fmt(L(l.point)) : "nothing"));
-            }
-            bool gutterFloor = Ray(V(0, RC.SouthPageY + 3, (RC.GutterZ0 + RC.GutterZ1) / 2), Vector3.down, F(RC.SouthPageY - RC.DeepY) + 4f, out var g);
-            Check(gutterFloor && L(g.point).y < F(RC.DeepY) + .1f, "E6 the gutter is open to the choir's floor: " + (gutterFloor ? g.collider.name + " at " + Fmt(L(g.point)) : "nothing"));
-            // Each bridge: its glass across it, its ledges round the glass, its floor under the rope.
-            for (int k = 0; k < RC.BridgeCount; k++)
-            {
-                RC.BridgePoint(k, RC.GlassAlong - 3, 0, out double x, out double y, out double z);
-                RC.BridgePoint(k, RC.GlassAlong - 2.9, 0, out double x2, out double y2, out double z2);
-                var dir = (V(x2, y2, z2) - V(x, y, z)).normalized;
-                bool hitGlass = Ray(V(x, y + 1, z), dir, 6f, out var gl);
-                Check(hitGlass && gl.collider.name == N.Glass(k) && Mathf.Abs(gl.distance - 3f) < .3f, "E6 bridge " + k + "'s glass: " + (hitGlass ? gl.collider.name + " at " + D(gl.distance) + " m" : "nothing"));
-                foreach (int sd in new[] { -1, 1 })
-                {
-                    RC.BridgePoint(k, RC.GlassAlong, sd * (RC.BridgeHalf + RC.RailThick + RC.LedgeWide / 2), out x, out y, out z);
-                    bool ledge = Ray(V(x, y + 2, z), Vector3.down, 3f, out var le);
-                    Check(ledge && le.collider.name.Contains(" ledge ") && Mathf.Abs(L(le.point).y - F(y)) < .15f, "E6 bridge " + k + "'s ledge " + sd + ": " + (ledge ? le.collider.name + " at " + Fmt(L(le.point)) : "nothing"));
-                    RC.BridgePoint(k, RC.GlassAlong, sd * (RC.BridgeHalf + RC.RailThick + RC.LedgeWide + .4), out x, out y, out z);
-                    bool beyond = Ray(V(x, y + 2, z), Vector3.down, 8f, out var be);
-                    Check(!beyond, "E6 bridge " + k + ": beyond its ledge " + sd + " there is " + (beyond ? be.collider.name : "nothing"));
-                }
-                // Each of its ropes: nothing to run into at walking height along the bridge, its own grip at a jump's height across.
-                for (int i = 0; i < RC.BellCount; i++)
-                {
-                    if (RC.BellBridge[i] != k) continue;
-                    RC.BridgePoint(k, RC.RopeAlong, RC.BellD[i], out x, out y, out z);
-                    RC.BridgePoint(k, RC.RopeAlong, RC.BellD[i] + .1, out double ax, out _, out double az);
-                    var across = new Vector3(F(ax - x), 0f, F(az - z)).normalized;
-                    var on = new Vector3(across.z, 0f, -across.x);
-                    if (Vector3.Dot(on, dir) < 0) on = -on;
-                    bool rope = Ray(V(x, y + .3, z) - on * 2f, on, 4f, out var ro);
-                    Check(!rope || !ro.collider.name.EndsWith(" grip"), "E6 bell " + i + "'s grip hangs at walking height (a pawn would run into it)");
-                    bool jump = Ray(V(x, y + RC.RopeFoot + .3, z) - across * .9f, across, 1.8f, out var ju);
-                    Check(jump && ju.collider.name == N.Bell(i) + " grip", "E6 a jump's height at bell " + i + "'s rope finds " + (jump ? ju.collider.name : "nothing") + ", not its grip");
-                }
-            }
-            // The screen (v2): its two faces where the Rules put them, climbed; the rood loft shut west and north.
-            for (int st = 0; st < RC.PipeStages; st++)
-            {
-                bool face = Ray(V(0, (RC.StageFoot(st) + RC.StageTop(st)) / 2, RC.StageFace(st) - 2), Vector3.forward, 3f, out var fa);
-                Check(face && fa.collider.name == N.Screen(st) && Mathf.Abs(L(fa.point).z - F(RC.StageFace(st))) < .05f,
-                      "E6 stage " + st + "'s face: " + (face ? fa.collider.name + " at " + Fmt(L(fa.point)) : "nothing"));
-            }
-            bool west = Ray(V(-RC.PipeHalf + 1, RC.RoodY + 1, (RC.PipeWallZ2 + RC.RoodZ1) / 2), Vector3.left, 8f, out var we);
-            Check(west && we.collider.name == "RC west tower", "E6 west of the rood loft: " + (west ? we.collider.name : "nothing") + ", not the west tower");
-            bool north = Ray(V(0, RC.RoodY + 1, RC.PipeWallZ2 + 1), Vector3.forward, 8f, out var no);
-            Check(north && no.collider.name == "RC organ case", "E6 north of the rood loft: " + (north ? no.collider.name : "nothing") + ", not the organ's case");
-            bool east = Ray(V(RC.PipeHalf - 1, RC.RoodY + 1, (RC.PipeWallZ2 + RC.RoodZ1) / 2), Vector3.right, F(RC.TribuneIn - RC.PipeHalf + 1), out var ea);
-            Check(!east, "E6 east of the rood loft the way is open, not " + (east ? ea.collider.name : ""));
+            double half = RC.ChuteRun / 2;
+            RC.ChuteFrame.To(0, half, out double mx, out double mz);
+            Vector3 v = flow != null ? frame.InverseTransformDirection(flow.PointVelocity(W(V(mx, RC.ChuteY(half) + .01, mz)))) : Vector3.zero;
+            float down = v.x * F(RC.ChuteFrame.Fx) + v.z * F(RC.ChuteFrame.Fz);
+            Check(Mathf.Abs(v.magnitude - F(RC.WaxFlow)) < .05f && down > 0f && v.y < 0f, "E6 the wax on the chute's middle runs at " + Fmt(v));
+            Vector3 under = flow != null ? flow.PointVelocity(W(V(mx, RC.ChuteY(half) - 2, mz))) : Vector3.one;
+            Check(under == Vector3.zero, "E6 under the chute's top the wax does not run");
             if (failures.Count == before)
-                Pass("E6 rays: the drums' openings lead to their grid walls and their shells close the rest, the screen beside them; the wax runs " + D(F(RC.WaxFlow)) +
-                     " m/s down the chute's top; the organ's face; both leaves on the south page over the open gutter; each bridge's glass, its two ledges with nothing beyond, each rope's grip at a jump's height; the screen's two faces, the rood loft shut west and north and open east");
+                Pass("E6 the drums' openings lead to their grid walls and their shells close the rest, the screen beside them; the chute's floor all the way down, its wax running " + D(F(RC.WaxFlow)) + " m/s down it");
+        }
+
+        // The organ: its two faces where the Rules put them, a tower at either end of its ledge, its top open to the west gallery
+        // on the south only.
+        static void E6Organ()
+        {
+            int before = failures.Count;
+            Vector3 At(double right, double y, double on)
+            {
+                RC.OrganFrame.To(right, on, out double x, out double z);
+                return V(x, y, z);
+            }
+            Vector3 into = At(0, 0, 1) - At(0, 0, 0), north = At(1, 0, 0) - At(0, 0, 0);
+            for (int st = 0; st < RC.PipeStages; st++)
+                foreach (double right in new[] { -RC.PipeHalf + .3, 0, RC.PipeHalf - .3 })
+                {
+                    bool face = Ray(At(right, (RC.StageFoot(st) + RC.StageTop(st)) / 2, RC.StageFace(st) - 1.5), into, 3f, out var h);
+                    Check(face && h.collider.name == N.Organ(st) && Mathf.Abs(h.distance - 1.5f) < .05f, "E6 stage " + st + "'s face at " + D(F(right)) + ": " + (face ? h.collider.name + " after " + D(h.distance) + " m" : "nothing"));
+                }
+            foreach (int s in new[] { -1, 1 })
+            {
+                bool tower = Ray(At(s * (RC.PipeHalf - 1), RC.PipeLedgeY + 1, RC.PipeLedgeDeep / 2), north * s, 3f, out var h);
+                Check(tower && h.collider.name == "RC organ tower " + (s < 0 ? "S" : "N") && Mathf.Abs(h.distance - 1f) < .05f, "E6 the ledge's end " + s + ": " + (tower ? h.collider.name + " after " + D(h.distance) + " m" : "nothing"));
+            }
+            bool shut = Ray(At(RC.PipeHalf - 1, RC.GalleryY + 1, 3.6), north, 3f, out var no);
+            Check(shut && no.collider.name == "RC organ tower N", "E6 north of the organ's top: " + (shut ? no.collider.name : "nothing"));
+            bool open = Ray(At(-RC.PipeHalf + 1, RC.GalleryY + 1, 3.6), -north, 6f, out var so);
+            Check(!open, "E6 south of the organ's top the gallery is open, not " + (open ? so.collider.name : ""));
+            if (failures.Count == before) Pass("E6 the organ's two faces, its towers at both ends, its top open only to the west gallery");
+        }
+
+        // The bridge of light: every pane that can ever be lit has its solid, flush with the galleries; under every other the
+        // nave, more than FallRespawn down or a kill volume first; the galleries meet its ends; the kill volume clear of the
+        // chute's pawns.
+        static void E6Light()
+        {
+            int before = failures.Count, held = 0, dark = 0;
+            for (int p = 0; p < RC.PaneCount; p++)
+            {
+                double s = RC.PaneS(p / RC.PaneRows), d = RC.PaneD(p % RC.PaneRows);
+                RC.LightFrame.To(d, s, out double x, out double z);
+                float y = Down(x, RC.GalleryY, z, 1f, 5f, out string n);
+                bool floor = n.StartsWith(N.WestGallery, StringComparison.Ordinal) || n.StartsWith(N.EastGallery, StringComparison.Ordinal);
+                if (RC.KindOf(p) == RC.PaneKind.Dark)
+                {
+                    dark++;
+                    Check(float.IsNaN(y) || floor, "E6 the hole at pane " + p + " (" + D(F(s)) + " along, " + D(F(d)) + " right): " + n + " at " + D(y));
+                    continue;
+                }
+                held++;
+                Check((n == N.Pane(p) || floor) && Mathf.Abs(y - F(RC.GalleryY)) < .04f, "E6 pane " + p + " (" + D(F(s)) + " along, " + D(F(d)) + " right): " + n + " at " + D(y));
+            }
+            // Off either gallery onto the lattice: no gap at its two ends.
+            for (double d = -RC.LightHalf + .3; d < RC.LightHalf; d += .5)
+                foreach (double s in new[] { -.25, .05, RC.LightLong - .05, RC.LightLong + .25 })
+                {
+                    if (d < -1 && s < 1) continue;   // the lattice's left corner lies over the west gallery
+                    RC.LightFrame.To(d, s, out double x, out double z);
+                    int pane = RC.PaneAt(s, d);
+                    if (pane >= 0 && RC.KindOf(pane) == RC.PaneKind.Dark) continue;
+                    float y = Down(x, RC.GalleryY, z, 1f, 3f, out string n);
+                    Check(Mathf.Abs(y - F(RC.GalleryY)) < .04f, "E6 the lattice's end at " + D(F(s)) + " along, " + D(F(d)) + " right: " + n + " at " + D(y));
+                }
+            // The chute's pawns pass under the kill volume, a jump off a wick's throw and all.
+            for (double on = 0; on <= RC.ChuteRun + 4; on += .5)
+                foreach (double right in new[] { -RC.ChuteHalf, 0, RC.ChuteHalf })
+                {
+                    RC.ChuteFrame.To(right, on, out double x, out double z);
+                    var at = W(V(x, RC.ChuteY(on) + RC.PawnTall + RC.JumpRise + .2, z));
+                    var kill = Physics.OverlapSphere(at, .05f, ~0, QueryTriggerInteraction.Collide).FirstOrDefault(c => c.GetComponent<KillVolume>() != null);
+                    Check(kill == null, "E6 the chute " + D(F(on)) + " m down, " + D(F(right)) + " across: a jumping pawn's head is in " + (kill != null ? kill.name : ""));
+                }
+            // Under the holes the kill volume waits.
+            for (int col = 0; col < RC.PaneCols; col++)
+                foreach (double d in new[] { -RC.LightHalf - .3, 0, RC.LightHalf + .3 })
+                {
+                    RC.LightFrame.To(d, RC.PaneS(col), out double x, out double z);
+                    bool under = Physics.OverlapSphere(W(V(x, (RC.LightKillY0 + RC.LightKillY1) / 2, z)), .05f, ~0, QueryTriggerInteraction.Collide).Any(c => c.GetComponent<KillVolume>() != null);
+                    Check(under, "E6 no kill volume under the bridge of light at " + D(F(RC.PaneS(col))) + " along, " + D(F(d)) + " right");
+                }
+            if (failures.Count == before)
+                Pass("E6 the bridge of light: " + held + " panes solid and flush with the galleries, " + dark + " holes open, its ends on both galleries, the kill volume under all of it and over the chute's pawns");
+        }
+
+        // The bell bridge: its glass across it, its rails, its floor under every rope, nothing under it.
+        static void E6Bridge()
+        {
+            int before = failures.Count;
+            Vector3 At(double along, double right, double over)
+            {
+                RC.BridgePoint(along, right, out double x, out double y, out double z);
+                return V(x, y + over, z);
+            }
+            var on = (At(1, 0, 0) - At(0, 0, 0)).normalized;
+            var across = (At(0, 1, 0) - At(0, 0, 0)).normalized;
+            for (double s = .5; s < RC.BridgeRun + 1.5; s += .5)
+                foreach (double d in new[] { -RC.BridgeHalf + .5, 0, RC.BridgeHalf - .5 })
+                {
+                    if (Math.Abs(s - RC.GateGlass[0]) < .4 || Math.Abs(s - RC.GateGlass[1]) < .4) continue;
+                    bool floor = Ray(At(s, d, .8), Vector3.down, 1.2f, out var h);
+                    Check(floor && Mathf.Abs(L(h.point).y - F(RC.BridgeY(s))) < (h.collider.name == N.AltarFoot ? .12f : .06f), "E6 the bell bridge " + D(F(s)) + " m along, " + D(F(d)) + " right: " + (floor ? h.collider.name + " at " + D(L(h.point).y) : "nothing"));
+                }
+            for (int g = 0; g < RC.GateCount; g++)
+            {
+                bool glass = Ray(At(RC.GateGlass[g] - 3, 0, 1), on, 6f, out var h);
+                Check(glass && h.collider.name == N.Glass(g) && Mathf.Abs(h.distance - 3f) < .3f, "E6 gate " + g + "'s glass: " + (glass ? h.collider.name + " at " + D(h.distance) + " m" : "nothing"));
+                foreach (int side in new[] { -1, 1 })
+                {
+                    bool post = Ray(At(RC.GateGlass[g], side * (RC.BridgeHalf + RC.RailThick + 1.5), 1), across * -side, 3f, out var po);
+                    Check(post && po.collider.name.StartsWith(N.Glass(g) + " post", StringComparison.Ordinal), "E6 beside gate " + g + "'s glass on side " + side + ": " + (post ? po.collider.name : "nothing") + ", not its post");
+                    bool beyond = Ray(At(RC.GateGlass[g], side * (RC.BridgeHalf + RC.RailThick + .5), 2), Vector3.down, 9f, out var be);
+                    Check(!beyond, "E6 beyond gate " + g + "'s post " + side + " there is " + (beyond ? be.collider.name : "nothing"));
+                }
+            }
+            // Each rope: nothing to run into at walking height along the bridge, its own grip at a jump's height across.
+            for (int i = 0; i < RC.BellCount; i++)
+            {
+                double s = RC.GateRope[RC.BellGate(i)], d = RC.RopeD[RC.BellRope(i)];
+                bool rope = Ray(At(s - 2, d, .5), on, 4f, out var ro);
+                Check(!rope || !ro.collider.name.EndsWith(" grip", StringComparison.Ordinal), "E6 bell " + i + "'s grip hangs at walking height (a pawn would run into it)");
+                bool jump = Ray(At(s, d - .9, RC.RopeFoot + .3), across, 1.8f, out var ju);
+                Check(jump && ju.collider.name == N.Bell(i) + " grip", "E6 a jump's height at bell " + i + "'s rope finds " + (jump ? ju.collider.name : "nothing") + ", not its grip");
+            }
+            if (failures.Count == before) Pass("E6 the bell bridge: its floor all the way up to the altar's foot, both glasses across it between their posts with nothing beyond, each rope's grip at a jump's height");
         }
 
         // ------------------------------------------------------------------ Play
@@ -368,8 +523,8 @@ namespace ChessFight.PawnRush.Editor
         public static void RunPlayBatch()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            Header("Play", "the chapel alone in Play Mode at " + Fmt(PlayEntry) + ", seed " + PlaySeed + ": P1 every body kinematic, P2-P5 each device set off by hand " +
-                   "and watched through its phases, P6 bridge 1's second rope alone breaks its shared glass, P9 no error logged, and pictures.\nNot a play test with people and not online.");
+            Header("Play", "the chapel alone in Play Mode at " + Fmt(PlayEntry) + ", seed " + PlaySeed + ": P1 every body kinematic, P2 and P5 the drums and the bells set off by hand " +
+                   "and watched through their phases, P3 and P4 the dishes and the panes against the clock, P9 no error logged, and pictures.\nNot a play test with people and not online.");
             AssetDatabase.ImportAsset(SectionPrefab, ImportAssetOptions.ForceUpdate);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SessionState.SetBool(ActiveKey, true);
@@ -428,10 +583,14 @@ namespace ChessFight.PawnRush.Editor
             if (change == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(ExitKey, false)) CompleteExit();
         }
 
+        const int Looks = 8;
+        const float LookPause = 1.7f;
+
         static ChapelDrum[] drums;
-        static ChapelPedal[] pedals;
-        static ChapelLeaf[] leaves;
         static ChapelBell[] bells;
+        static ChapelFont font;
+        static ChapelRose rose;
+        static int looks, panesUp, panesDown;
 
         static void Next(int to)
         {
@@ -466,14 +625,12 @@ namespace ChessFight.PawnRush.Editor
                     case 2:
                         // Set off every device at once.
                         foreach (var d in drums) d.SetOff();
-                        foreach (var p in pedals) p.Fill();
-                        foreach (var l in leaves) l.SetOff();
                         foreach (var b in bells) b.SetOff();
                         Next(3);
                         return;
                     case 3:
-                        // Mid-way: a drum turning, a leaf lying as a bridge, the glass broken, a pedal blowing.
-                        if (Waited < F(RC.LeafWarnSeconds + RC.LeafFlipSeconds) + .4f) return;
+                        // Mid-way: the drums turning, the true bells' glass broken.
+                        if (Waited < MidwayAt) return;
                         Midway();
                         Next(4);
                         return;
@@ -483,21 +640,14 @@ namespace ChessFight.PawnRush.Editor
                         Next(5);
                         return;
                     case 5:
-                        // Bridge 1's second rope alone: the one glass both its bells hold.
-                        bells.First(b => b.BellIndex == 1).SetOff();
-                        Next(6);
+                        // The clock's devices, looked at again and again as the ring and the wheel go round.
+                        if (Waited < LookPause) return;
+                        OnTheClock();
+                        looks++;
+                        Next(looks < Looks ? 5 : 6);
                         return;
                     case 6:
-                        if (Waited < F(RC.BreakSince) + .5f) return;
-                        SharedGlass(true);
-                        Next(7);
-                        return;
-                    case 7:
-                        if (Waited < F(RC.SwingOutSeconds + RC.SwingBackSeconds + RC.BellRestSeconds) + .3f) return;
-                        SharedGlass(false);
-                        Next(8);
-                        return;
-                    case 8:
+                        ClockDone();
                         Finish();
                         return;
                 }
@@ -531,14 +681,13 @@ namespace ChessFight.PawnRush.Editor
             if (content == null) throw new InvalidOperationException("the chapel did not build its " + RoyalChapelSection.ContentName);
             foreach (var renderer in content.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (renderer.name == "RC roof") renderer.enabled = false;
-                else if (renderer.name.StartsWith("RC wall", StringComparison.Ordinal) || renderer.name.Contains("lintel") || renderer.name.StartsWith("RC organ screen", StringComparison.Ordinal))
-                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                if (renderer.name.StartsWith("RC roof", StringComparison.Ordinal)) renderer.enabled = false;
             }
             drums = content.GetComponentsInChildren<ChapelDrum>();
-            pedals = content.GetComponentsInChildren<ChapelPedal>();
-            leaves = content.GetComponentsInChildren<ChapelLeaf>();
             bells = content.GetComponentsInChildren<ChapelBell>();
+            font = content.GetComponentInChildren<ChapelFont>();
+            rose = content.GetComponentInChildren<ChapelRose>();
+            looks = panesUp = panesDown = 0;
             Log("Placed at " + Fmt(PlayEntry) + ", slot " + (LateSlot + 1) + ", seed " + PlaySeed);
         }
 
@@ -554,72 +703,39 @@ namespace ChessFight.PawnRush.Editor
             Check(loose == 0, "P1 " + loose + " of " + bodies + " bodies are not kinematic");
             var round = content.GetComponent<ChapelRound>();
             Check(round != null && round.Seed == PlaySeed, "P1 the chapel's seed is " + (round != null ? round.Seed : -1) + ", the round's " + PlaySeed);
-            Check(drums.Length == RC.DrumCount && pedals.Length == RC.PedalCount && leaves.Length == RC.LeafCount && bells.Length == RC.BellCount, "P1 the devices woke");
-            Check(bells.Where(b => b.Bridge == 0).All(b => b.IsTrue) && bells.Where(b => b.Bridge == 1).Count(b => b.IsTrue) == 1, "P1 both of bridge 1's bells true, one of bridge 2's");
-            Check(drums.All(d => d.Phase == RC.DrumIdle) && pedals.All(p => p.Phase == RC.PedalIdle) && leaves.All(l => l.Phase == RC.LeafIdle && l.Solid) && bells.All(b => b.Phase == RC.BellIdle && !b.GlassOpen),
-                  "P1 every device at rest at the start");
+            Check(drums.Length == RC.DrumCount && bells.Length == RC.BellCount && font != null && rose != null, "P1 the devices woke");
+            for (int g = 0; g < RC.GateCount; g++) Check(bells.Count(b => b.Gate == g && b.IsTrue) == 1, "P1 gate " + g + " has " + bells.Count(b => b.Gate == g && b.IsTrue) + " true bells");
+            Check(drums.All(d => d.Phase == RC.DrumIdle) && bells.All(b => b.Phase == RC.BellIdle && !b.GlassOpen), "P1 every device at rest at the start");
             if (failures.Count == 0) Pass("P1 all " + bodies + " bodies kinematic; the seed " + PlaySeed + " through; every device at rest, the glass whole");
         }
 
-        // P2-P5 mid-way: about 1.45 s after they were set off.
+        const float MidwayAt = 1.45f;
+
+        static Collider GlassOf(int gate)
+        {
+            var glass = content.Find(N.Bridge + "/" + N.Glass(gate));
+            return glass != null ? glass.GetComponent<Collider>() : null;
+        }
+
+        // P2, P5 mid-way: MidwayAt after they were set off.
         static void Midway()
         {
             int before = failures.Count;
             foreach (var d in drums) Check(d.Phase == RC.DrumTurning, "P2 drum " + d.name + " should be turning, it is in phase " + d.Phase);
-            foreach (var p in pedals) Check(p.Phase == RC.PedalUpdraft, "P3 pedal " + p.Index + " should be blowing, it is in phase " + p.Phase);
-            foreach (var l in leaves)
+            foreach (var b in bells) Check(b.GlassOpen == b.IsTrue && b.Tried, "P5 bell " + b.BellIndex + (b.IsTrue ? " (true)" : " (cracked)") + ": its glass open " + b.GlassOpen + ", swung " + b.Tried);
+            for (int g = 0; g < RC.GateCount; g++)
             {
-                Check(l.Phase == RC.LeafHold && l.Solid, "P4 leaf " + l.Index + " should lie as a bridge, it is in phase " + l.Phase);
-                var body = l.GetComponentInChildren<Rigidbody>();
-                float angle = Quaternion.Angle(l.transform.rotation, body.rotation);
-                Check(Mathf.Abs(angle - F(RC.LeafRest)) < 1f, "P4 leaf " + l.Index + " is turned " + D(angle) + " degrees, the Rules " + D(F(RC.LeafRest)));
+                var glass = GlassOf(g);
+                Check(glass != null && !glass.enabled, "P5 gate " + g + "'s glass still stops pawns while broken");
             }
-            foreach (var b in bells)
-            {
-                if (!b.IsTrue)
-                {
-                    Check(!b.GlassOpen && b.Tried, "P5 cracked bell " + b.BellIndex + " opened its glass, or was not swung");
-                    continue;
-                }
-                Check(b.GlassOpen, "P5 bell " + b.BellIndex + "'s glass should be broken " + D(b.Since) + " s into its swing");
-                var glass = content.Find(N.Bridge(b.Bridge) + "/" + N.Glass(b.Bridge));
-                Check(glass != null && !glass.GetComponent<Collider>().enabled, "P5 bell " + b.BellIndex + "'s glass still stops pawns while broken");
-            }
-            if (failures.Count == before) Pass("P2-P5 mid-way (" + D(Waited) + " s after): the drums turning, the pedals blowing, the leaves lying as bridges at " + D(F(RC.LeafRest)) + " degrees, the glass broken and open");
-            Picture("mid_drums", V(0, 4, RC.ScreenZ - 9), V(0, 1, RC.ScreenZ), 60f);
-            Picture("mid_organ", V(0, RC.NaveY + 4, RC.ForecourtZ0 - 2), V(0, RC.DeckY, RC.OrganZ), 65f);
-            Picture("mid_book", V(-9, 8, RC.LeafZ0 - 6), V(0, 1.5, RC.GutterZ1), 60f);
-            RC.BridgePoint(0, RC.RopeAlong - 8, 0, out double x, out double y, out double z);
-            RC.BridgePoint(0, RC.GlassAlong + 2, 0, out double x2, out double y2, out double z2);
-            Picture("mid_bell0", V(x, y + 3.5, z), V(x2, y2 + 1.5, z2), 60f);
+            if (failures.Count == before) Pass("P2, P5 mid-way (" + D(Waited) + " s after): the drums turning, both true bells' glass broken and open");
+            Picture("mid_drums", V(0, RC.LoftY + 4, RC.ScreenZ - 5), V(0, RC.LoftY + 1, RC.ScreenZ), 75f);
+            RC.BridgePoint(RC.GateRope[0] - 6, 0, out double x, out double y, out double z);
+            RC.BridgePoint(RC.GateGlass[0] + 2, 0, out double x2, out double y2, out double z2);
+            Picture("mid_bells", V(x, y + 3.5, z), V(x2, y2 + 1.5, z2), 65f);
         }
 
-        // P6: bridge 1's second bell rung alone breaks the glass its first bell also holds, and the first, still at rest,
-        // does not shut it again (12-22, "다리 1 먼저 손봐": two true ropes over one glass); then the glass is whole.
-        static void SharedGlass(bool open)
-        {
-            int before = failures.Count;
-            var first = bells.First(b => b.BellIndex == 0);
-            var second = bells.First(b => b.BellIndex == 1);
-            var glass = content.Find(N.Bridge(0) + "/" + N.Glass(0));
-            Check(glass != null, "P6 bridge 1's glass is missing");
-            if (glass == null) return;
-            bool stops = glass.GetComponent<Collider>().enabled;
-            if (open)
-            {
-                Check(first.Phase == RC.BellIdle && second.Phase != RC.BellIdle, "P6 the first bell is in phase " + first.Phase + ", the second in " + second.Phase);
-                Check(!stops && first.BridgeGlassOpen && second.BridgeGlassOpen, "P6 the second rope's ring left bridge 1's glass " + (stops ? "whole" : "broken") + " (the first bell sees it " + (first.BridgeGlassOpen ? "broken" : "whole") + ")");
-                if (failures.Count == before) Pass("P6 bridge 1's second rope alone broke the glass both its bells hold, " + D(Waited) + " s after; the first bell, at rest, left it broken");
-            }
-            else
-            {
-                Check(second.Phase == RC.BellIdle && second.Rings == 2 && first.Rings == 1, "P6 the second bell: phase " + second.Phase + ", rings " + second.Rings + "; the first rings " + first.Rings);
-                Check(stops && !first.BridgeGlassOpen, "P6 bridge 1's glass is still broken " + D(Waited) + " s after the second rope's ring");
-                if (failures.Count == before) Pass("P6 bridge 1's glass whole again " + D(Waited) + " s after, the second bell at rest");
-            }
-        }
-
-        // About 8.45 s after: every device back at rest, and how it got there.
+        // About 8.5 s after: every device back at rest, the glass open for good, and a true bell rings no more.
         static void AllBack()
         {
             int before = failures.Count;
@@ -630,42 +746,88 @@ namespace ChessFight.PawnRush.Editor
                 float turned = Quaternion.Angle(d.transform.rotation, rotor.rotation);
                 Check(Mathf.Abs(turned - 180f) < 1f, "P2 drum " + d.name + " rests turned " + D(turned) + " degrees");
             }
-            foreach (var p in pedals) Check(p.Phase == RC.PedalIdle && p.Charge == 0 && p.Blown == 1, "P3 pedal " + p.Index + ": phase " + p.Phase + ", charge " + p.Charge + ", blown " + p.Blown);
-            foreach (var l in leaves)
-            {
-                Check(l.Phase == RC.LeafIdle && l.Solid && l.Flips == 1, "P4 leaf " + l.Index + ": phase " + l.Phase + ", flips " + l.Flips);
-                var body = l.GetComponentInChildren<Rigidbody>();
-                Check(Quaternion.Angle(l.transform.rotation, body.rotation) < 1f, "P4 leaf " + l.Index + " is back on the south page");
-            }
             foreach (var b in bells)
-                Check(b.Phase == RC.BellIdle && !b.GlassOpen && b.Rings == 1 && b.Tried && b.Cue == (b.Bridge == 0 ? RC.Cue.Go : b.IsTrue ? RC.Cue.Go : RC.Cue.Stop),
+                Check(b.Phase == RC.BellIdle && b.GlassOpen == b.IsTrue && b.Rings == 1 && b.Tried && b.Cue == (b.IsTrue ? RC.Cue.Go : RC.Cue.Stop),
                       "P5 bell " + b.BellIndex + ": phase " + b.Phase + ", glass open " + b.GlassOpen + ", rings " + b.Rings + ", lamp " + b.Cue);
+            for (int g = 0; g < RC.GateCount; g++) Check(!GlassOf(g).enabled, "P5 gate " + g + "'s glass is whole again");
+            foreach (var b in bells)
+                if (b.IsTrue) b.SetOff();
+            foreach (var b in bells) Check(b.Phase == RC.BellIdle, "P5 bell " + b.BellIndex + " swings again after its gate is open");
             if (failures.Count == before)
-                Pass("P2-P5 " + D(Waited + F(RC.LeafWarnSeconds + RC.LeafFlipSeconds) + .4f) + " s after they were set off: every drum turned once and rests turned half round, every pedal blew once and is empty, every leaf flipped once and lies on the south page, every bell rang once and its glass is whole");
+                Pass("P2, P5 " + D(Waited + MidwayAt) + " s after they were set off: every drum turned once and rests turned half round; every bell rang once, both gates stay open, their true bells swing no more");
+        }
+
+        // P3, P4: every dish where the clock has it, every pane solid exactly while its light holds it.
+        static void OnTheClock()
+        {
+            double now = ObstacleClock.Now;
+            for (int k = 0; k < RC.DishCount; k++)
+            {
+                RC.DishPoint(now, PlaySeed, k, out double x, out double z);
+                var at = L(font.Dish(k).GetComponent<Rigidbody>().position);
+                float off = (at - V(x, RC.DishTop, z)).magnitude;
+                Check(off < .1f, "P3 dish " + k + " is " + D(off) + " m from where the clock has it");
+                Check(font.Dish(k).Lean.magnitude < .01f, "P3 dish " + k + " leans with nobody on it");
+            }
+            for (int i = 0; i < rose.PaneCount; i++)
+            {
+                int pane = rose.PaneOf(i);
+                bool then = RC.PaneHolds(now - .05, PlaySeed, pane), soon = RC.PaneHolds(now + .05, PlaySeed, pane);
+                if (rose.Holds(i)) panesUp++;
+                else panesDown++;
+                if (then != soon) continue;   // changing just now
+                Check(rose.Holds(i) == then, "P4 pane " + pane + " is " + (rose.Holds(i) ? "solid" : "open") + ", the Rules say " + (then ? "solid" : "open"));
+            }
+            LightPicture("light_" + looks);
+        }
+
+        static void ClockDone()
+        {
+            int bad = failures.Count(f => f.StartsWith("P3", StringComparison.Ordinal) || f.StartsWith("P4", StringComparison.Ordinal));
+            if (bad == 0)
+                Pass("P3, P4 at " + Looks + " moments " + D(LookPause) + " s apart: all " + RC.DishCount + " dishes within 0.1 m of the clock's places; all " + rose.PaneCount +
+                     " panes solid exactly while their light holds them (" + panesUp + " solid, " + panesDown + " open; pattern " + RC.ShutterPattern(PlaySeed) + ", way " + RC.ShutterWay(PlaySeed) + ")");
+        }
+
+        // From the west gallery's edge, at a pawn's camera, up the bridge at the window.
+        static void LightPicture(string name)
+        {
+            if (looks % 2 != 0) return;
+            RC.LightFrame.To(1, -4.5, out double x, out double z);
+            RC.LightFrame.To(0, 24, out double x2, out double z2);
+            Picture(name, V(x, RC.GalleryY + 3.4, z), V(x2, RC.GalleryY + 2.6, z2), 70f);
         }
 
         // The pictures at rest: the chapel from above in three stretches and from its ways.
         static void Overview()
         {
-            Top("top_loft_nave", F(RC.OrganZ) * .5f, 40f);
-            Top("top_book_belfry", F(RC.OrganZ + RC.ExitZ) * .5f - 30f, 42f);
-            Top("top_altar", F(RC.ExitZ) - 30f, 32f);
-            Picture("view_loft", V(0, 3, -1), V(0, 1, RC.ScreenZ), 70f);
-            Picture("view_chute", V(0, 4, RC.ChuteZ0 - 1), V(0, RC.NaveY, RC.ChuteZ1), 70f);
-            Picture("view_nave", V(0, RC.NaveY + 3, RC.ChuteZ1 + 1), V(0, RC.NaveY + 3, RC.OrganZ), 70f);
-            Picture("view_deck", V(0, RC.DeckY + 3, RC.OrganZ + 2), V(0, RC.DeckY, RC.GutterZ1 + 4), 70f);
-            RC.BridgePoint(0, -2, 0, out double x, out double y, out double z);
-            RC.BridgePoint(0, 20, 0, out double x2, out double y2, out double z2);
-            Picture("view_bridge0", V(x, y + 3, z), V(x2, y2 + 1.5, z2), 70f);
-            RC.BridgePoint(1, -2, 0, out x, out y, out z);
-            RC.BridgePoint(1, 20, 0, out x2, out y2, out z2);
-            Picture("view_bridge1", V(x, y + 3, z), V(x2, y2 + 1.5, z2), 70f);
-            Picture("view_altar", V(0, RC.BridgeY1[1] + 3, RC.BridgeZ1[1] - 3), V(0, RC.ExitY + 2, RC.ExitZ), 70f);
-            Picture("view_pipes", V(0, RC.NorthPageY + 2.5, RC.PipeWallZ - 9), V(0, RC.PipeLedgeY + 1, RC.PipeWallZ), 75f);
-            Picture("view_fold", V(15, RC.TribuneY + 2.5, RC.PipeWallZ + 2), V(0, RC.NorthPageY, 100), 75f);
-            Picture("view_west_tribune", V(-15, RC.TribuneY + 2.5, 104), V(-6, RC.TribuneY + 1, 135), 75f);
-            Picture("long_south", V(0, 27, 1.5), V(0, -6, 95), 72f);
-            Picture("long_north", V(10, 28, RC.ExitZ - 2), V(-2, 0, 110), 72f);
+            Top("top_baptistery", 0f, 20f, 27f);
+            Top("top_nave", F(RC.NaveX0 + RC.NaveX1) * .5f, F(RC.NaveZ0 + RC.NaveZ1) * .5f, 30f);
+            Top("top_belfry", F(RC.AltarX) * .5f, 112f, 28f);
+            Picture("view_entry", V(0, 3.4, .6), V(0, -1, RC.FontZ), 75f);
+            Picture("view_font_high", V(-10, 9, 6), V(2, -1.5, RC.FontZ + 1), 70f);
+            RC.FontPoint(100, 15.4, out double x, out double z);
+            RC.FontPoint(45, 14.5, out double x2, out double z2);
+            Picture("view_stair", V(x, 3.2, z), V(x2, 2.6, z2), 70f);
+            Picture("view_north_balcony", V(-4.5, RC.LoftY + 3, RC.NorthZ0 + .8), V(1, RC.LoftY + 1, RC.ScreenZ), 75f);
+            Picture("view_loft", V(0, RC.LoftY + 3.2, RC.RoomZ1 + .8), V(0, RC.LoftY + 1, RC.ScreenZ), 80f);
+            Vector3 In(RC.Turned f, double right, double on, double y)
+            {
+                f.To(right, on, out double px, out double pz);
+                return V(px, y, pz);
+            }
+            Picture("view_chute", In(RC.ChuteFrame, 0, -3, RC.LoftY + 3.4), In(RC.ChuteFrame, 0, 20, RC.NaveY + 1), 70f);
+            Picture("view_chute_foot", In(RC.ChuteFrame, 3, RC.ChuteRun - 6, 2.8), In(RC.OrganFrame, 0, 0, 1.5), 75f);
+            Picture("view_organ", In(RC.OrganFrame, 1, -9, RC.NaveY + 3), In(RC.OrganFrame, 0, 1, 3.4), 75f);
+            Picture("view_west_gallery", V(-27.4, RC.GalleryY + 3, RC.OrganZ - 3), V(-25.5, RC.GalleryY + .5, 54), 75f);
+            Picture("view_light_side", V(1, 17, 50), V(-12, RC.GalleryY - 1, 67), 75f);
+            Picture("view_light_back", In(RC.LightFrame, 0, RC.LightLong + 1.5, RC.GalleryY + 3.4), In(RC.LightFrame, 0, 14, RC.GalleryY), 75f);
+            Picture("view_east_gallery", In(RC.LightFrame, 1, RC.LightLong - 5, RC.GalleryY + 3.4), In(RC.BridgeFrame, 0, 6, RC.GalleryY + 1), 75f);
+            Picture("view_bridge", In(RC.BridgeFrame, 0, -4, RC.GalleryY + 3.4), In(RC.BridgeFrame, 0, 20, RC.BridgeY(20) + 1.5), 70f);
+            Picture("view_altar", In(RC.BridgeFrame, 0, RC.BridgeRun - 4, RC.AltarY + 3.2), V(RC.AltarX, RC.ExitY + 2, RC.ExitZ), 70f);
+            Picture("long_nave_south", V(3.5, 26, 47), V(-15, 0, 72), 78f);
+            Picture("long_nave_north", V(-27.5, 27, 90.5), V(-6, 0, 62), 78f);
+            Picture("long_belfry", V(3.5, 25, 94), V(-11, 8, 122), 75f);
         }
 
         // ------------------------------------------------------------------ pictures
@@ -676,11 +838,11 @@ namespace ChessFight.PawnRush.Editor
             pictures.Enqueue(() => CaptureView(name, eye, target, Vector3.up, fieldOfView, false, 1536, 1024));
         }
 
-        static void Top(string name, float z, float half)
+        static void Top(string name, float x, float z, float half)
         {
             if (NoCapture) return;
-            var middle = new Vector3(0f, 0f, z);
-            pictures.Enqueue(() => CaptureView(name, middle + Vector3.up * 150f, middle, Vector3.forward, half, true, 1024, 1536));
+            var middle = new Vector3(x, 0f, z);
+            pictures.Enqueue(() => CaptureView(name, middle + Vector3.up * 150f, middle, Vector3.forward, half, true, 1280, 1280));
         }
 
         static void CaptureView(string name, Vector3 eye, Vector3 target, Vector3 up, float fieldOfView, bool flat, int width, int height)

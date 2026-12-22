@@ -5,40 +5,54 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ⓪ The west loft and ① the confessional screen (R1131): the loft's floor (12 m wide at the threshold, BalconyHalf on
-    // from BalconyNarrowZ1) over a solid mass down to the nave, its balustrades, the screen across the hall at ScreenZ
-    // with the three drums standing in it, and the porch behind the screen up to the chute's mouth.
+    // ② The loft and the confessional screen (R1131; v3 12-23: behind the baptistery's door, LoftY up): the loft's room, the
+    // screen across it at ScreenZ with the three drums standing in it, and the porch behind the screen up to the wax chute's
+    // mouth, which turns to the north-west with it.
     public static partial class RoyalChapelBuilder
     {
+        // Where the porch's own wall, along the chute's right side, meets the nave's east wall.
+        static float PorchWallZ => F(RC.ChuteZ + RC.ChuteHalf * System.Math.Sqrt(2) - RC.NaveX1);
+
         static void Loft(CourseBuilder b)
         {
-            float ground = F(RC.Ground), narrow = F(RC.BalconyNarrowHalf), turn = F(RC.BalconyNarrowZ1), wide = F(RC.BalconyHalf), z1 = F(RC.ChuteZ0);
-            float rail = F(RC.RailThick), chute = F(RC.ChuteHalf), nave = F(RC.NaveY);
-            Slab(b, Names.Loft, -narrow, narrow, 0f, turn, ground);
-            Slab(b, Names.Loft + " wide", -wide, wide, turn, z1, ground);
-            Block(b, "RC loft mass", -wide, wide, nave, ground - SlabDeep, 0f, z1);
-            Rail(b, "RC loft rail W", -narrow, -narrow + rail, 0f, turn, ground);
-            Rail(b, "RC loft rail E", narrow - rail, narrow, 0f, turn, ground);
-            Rail(b, "RC loft rail SW", -wide, -narrow, turn, turn + rail, ground);
-            Rail(b, "RC loft rail SE", narrow, wide, turn, turn + rail, ground);
-            Rail(b, "RC loft rail W2", -wide, -wide + rail, turn, z1, ground);
-            Rail(b, "RC loft rail E2", wide - rail, wide, turn, z1, ground);
-            // The porch's north edge either side of the chute's mouth.
-            Rail(b, "RC porch rail NW", -wide, -chute, z1 - rail, z1, ground);
-            Rail(b, "RC porch rail NE", chute, wide, z1 - rail, z1, ground);
+            float y = F(RC.LoftY), half = F(RC.LoftHalf), z0 = F(RC.RoomZ1), z1 = F(RC.PorchZ1), wall = F(RC.WallThick), top = F(RC.ShellTop), rail = F(RC.RailThick);
+            float nave = F(RC.NaveY), mouth = F(RC.ChuteHalf), corner = F(RC.ChuteX) - mouth * Mathf.Sqrt(.5f), back = PorchBack;
+            Slab(b, Names.Loft, -half, half, z0, z1, y);
+            Block(b, "RC loft mass", -half, half, nave - SlabDeep, y - SlabDeep, z0 + wall, z1);
+            Block(b, "RC loft wall W", -half - wall, -half, nave - SlabDeep, top, z0 + wall, z1);
+            // The porch turned with the chute, a finger's breadth lower where it lies over the loft's floor.
+            var c = Framed(b, "RC porch frame", RC.ChuteFrame);
+            FloorNC(c, Names.Porch, -mouth, mouth, y - SlabDeep, y - .01f, back, 0f);
+            Block(c, "RC porch mass", -mouth, mouth, nave - SlabDeep, y - SlabDeep, back, 0f);
+            Block(b, "RC loft wall E", half, half + wall, nave - SlabDeep, top, z0 + wall, F(RC.ChuteZ + RC.ChuteHalf * System.Math.Sqrt(2)) - half + .3f);
+            // Its right side: a wall as far as the nave's east wall, then a rail to the mouth.
+            RC.ChuteFrame.From(RC.NaveX1, PorchWallZ, out _, out double on);
+            Block(c, "RC porch wall", mouth, mouth + wall, nave - SlabDeep, top, back - .3f, F(on));
+            Rail(c, "RC porch rail E", mouth - rail, mouth, F(on), 0f, y);
+            Rail(b, "RC porch rail W", -half, corner, z1 - rail, z1, y);
             Screen(b);
             for (int k = 0; k < RC.DrumCount; k++) Drum(b, k);
+        }
+
+        // How far back along the chute's frame the turned porch reaches: past the corner of the loft's floor at its east wall.
+        static float PorchBack
+        {
+            get
+            {
+                RC.ChuteFrame.From(RC.LoftHalf, RC.PorchZ1, out _, out double on);
+                return F(on) - .1f;
+            }
         }
 
         // The screen: never climbed, ScreenTall; beside the drums and between them up to the drums' tops, a lintel over
         // them; lattice pictures over the lintel's face (a confessional screen's grille).
         static void Screen(CourseBuilder b)
         {
-            float z = F(RC.ScreenZ), t = F(RC.ScreenThick) * .5f, half = F(RC.HallHalf), tall = F(RC.ScreenTall), nave = F(RC.NaveY), ground = F(RC.Ground);
+            float z = F(RC.ScreenZ), t = F(RC.ScreenThick) * .5f, half = F(RC.LoftHalf), ground = F(RC.LoftY), tall = ground + F(RC.ScreenTall);
             float outR = F(RC.HousingOut), drumTop = ground + F(RC.DrumTall) + .2f;
             float west = F(RC.DrumX[0]) - outR, east = F(RC.DrumX[RC.DrumCount - 1]) + outR;
-            Block(b, "RC screen W", -half, west + .02f, nave, tall, z - t, z + t);
-            Block(b, "RC screen E", east - .02f, half, nave, tall, z - t, z + t);
+            Block(b, "RC screen W", -half, west + .02f, ground, tall, z - t, z + t);
+            Block(b, "RC screen E", east - .02f, half, ground, tall, z - t, z + t);
             Block(b, "RC screen lintel", west, east, drumTop, tall, z - t, z + t);
             for (int k = 0; k + 1 < RC.DrumCount; k++)
                 Block(b, "RC screen post " + k, F(RC.DrumX[k]) + outR - .05f, F(RC.DrumX[k + 1]) - outR + .05f, ground, drumTop, z - t, z + t);
@@ -50,7 +64,7 @@ namespace ChessFight.PawnRush
         // (pictures); the static housing outside the shell east and west; its lamp on the lintel over its loft side.
         static void Drum(CourseBuilder b, int k)
         {
-            float ground = F(RC.Ground), r = F(RC.DrumRadius), tall = F(RC.DrumTall), floorTop = F(RC.DrumFloorTop), shell = F(RC.DrumShellThick);
+            float ground = F(RC.LoftY), r = F(RC.DrumRadius), tall = F(RC.DrumTall), floorTop = F(RC.DrumFloorTop), shell = F(RC.DrumShellThick);
             float open = F(RC.DrumOpenHalf), grid = F(RC.DrumGridThick), house = F(RC.HousingHalf);
             var root = Root(b, Names.Drum(k), V(F(RC.DrumX[k]), ground, F(RC.ScreenZ)));
             var drum = root.gameObject.AddComponent<ChapelDrum>();
