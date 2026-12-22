@@ -21,10 +21,10 @@ namespace ChessFight.Game
     //      round the fill, on what hides the piece only. The light fill reads on dark walls and wood, the dark line on
     //      bright marble and the pale devices, where the fill alone was faint (12-22, the pictures from Unity).
     // All three are pulled towards the eye along their line of sight (they keep their place on the screen, only their depth
-    // changes): what stands less than that in front of the piece does not hide it. With nothing of the place in front of it
-    // that is Pull, for all that lies on it: the floor its feet sink a little into, a rope or a chain a skill winds round it.
-    // With something of the place there (CameraSight.Covered, and CoverHold longer: no flicker running along posts) it is
-    // PullLow at its lowest part and PullHigh over it, so a rail or a board it is pressed against hides it too.
+    // changes): what stands less than that in front of the piece does not hide it. That is Pull, for all that lies on it: the
+    // floor its feet sink a little into, a rope or a chain a skill winds round it. With something of the place right in front
+    // of it (CameraSight.Covered within CoverNear, and CoverHold longer: no flicker running along posts) it is PullLow at its
+    // lowest part and PullHigh over it, so a rail or a board it is pressed against hides it too.
     // The draws are asked for as the camera's frame begins, not in LateUpdate: a draw asked for lasts for one render only
     // (12-22 in Unity: one render request took LateUpdate's), and so it is there too when a paused Editor draws the view again.
     // Every pixel of the piece that something hides shows. Which hiding things bring the camera in is CameraSight's
@@ -44,11 +44,12 @@ namespace ChessFight.Game
         public const float EdgeWidth = 2.5f;
 
         // The nearest the camera may be (m). How far in front of the piece's surface a thing must stand to hide it (m): Pull;
-        // with something of the place in front of it PullLow up to LowTo above its lowest point, PullHigh from HighFrom up,
-        // in between by height. How long that goes on after the place has left its sight lines (s).
+        // with something of the place right in front of it PullLow up to LowTo above its lowest point, PullHigh from HighFrom
+        // up, in between by height. Right in front: beginning within CoverNear of its middle (its body reaches 0.3 m out, so
+        // what begins further off hides it by Pull too). How long that goes on once the place has left its sight lines (s).
         // (Pull: the skills' ropes and chains lie up to 0.36 m from the piece's middle; worked out on the pawn's mesh, at
         // 0.25 m the sides of its body still showed through them, at 0.4 m next to nothing does.)
-        public const float MinDepth = 1.2f, Pull = .4f, PullLow = .25f, PullHigh = .05f, LowTo = .06f, HighFrom = .14f, CoverHold = .3f;
+        public const float MinDepth = 1.2f, Pull = .4f, PullLow = .25f, PullHigh = .05f, LowTo = .06f, HighFrom = .14f, CoverNear = .8f, CoverHold = .3f;
         // The stencil bits (URP leaves the low four to the user; the motion vectors' pass for XR takes 1): the piece seen,
         // the silhouette drawn. The render queues: after the sky (the opaque range ends at 2500), before the transparent
         // things (3000), so glass and effects still lie over it.
@@ -112,8 +113,8 @@ namespace ChessFight.Game
         readonly List<Stand> stands = new List<Stand>();
         readonly List<Vector3> points = new List<Vector3>();
         int takenIn = -1;
-        // Whether something of the place is in front of the piece (last seen there at `coveredAt`), and the height of the
-        // piece's lowest point then (world, m).
+        // Whether something of the place is right in front of the piece (last seen there at `coveredAt`), and the height of
+        // the piece's lowest point then (world, m).
         bool covered;
         float coveredAt = float.NegativeInfinity, low;
 
@@ -132,7 +133,7 @@ namespace ChessFight.Game
             if (view == null || own == null || !Works || (eye - body).sqrMagnitude < MinDepth * MinDepth) return;
             if (own != root || Time.unscaledTime >= listedAt + Relist) List(own);
             if (mark == null) Make();
-            if (CameraSight.Covered(eye, body, view.transform.right, own)) coveredAt = Time.time;
+            if (CameraSight.Covered(eye, body, view.transform.right, own, CoverNear)) coveredAt = Time.time;
             covered = Time.time - coveredAt < CoverHold;
             low = float.PositiveInfinity;
             foreach (var r in models)

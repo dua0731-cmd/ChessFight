@@ -144,13 +144,17 @@ namespace ChessFight.Game
         public static int ShownCount(Vector3 eye, Vector3 body, Vector3 right, Transform own) =>
             Count(eye, body, right, PieceAt(body, own), Marks.Length, false);
 
-        // R1127 ⑥: whether anything of the place stands on one of the six lines from `eye` (CameraSilhouette). The other
-        // pieces do not count, nor what has no collider: a rope or a chain wound round the piece.
-        public static bool Covered(Vector3 eye, Vector3 body, Vector3 right, Transform own)
+        // R1127 ⑥: whether something of the place begins on one of the six lines from `eye` in its last `within` metres
+        // before the piece's middle (CameraSilhouette). The other pieces do not count, nor what has no collider: a rope or a
+        // chain wound round the piece.
+        public static bool Covered(Vector3 eye, Vector3 body, Vector3 right, Transform own, float within)
         {
             var p = PieceAt(body, own);
             foreach (var m in Marks)
-                if (Line(eye, body + right * m.x + Vector3.up * m.y, p) != Cover.Clear) return true;
+            {
+                var to = body + right * m.x + Vector3.up * m.y;
+                if (Line(Vector3.MoveTowards(to, eye, within), to, p) != Cover.Clear) return true;
+            }
             return false;
         }
 

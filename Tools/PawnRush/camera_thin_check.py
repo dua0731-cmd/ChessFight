@@ -213,9 +213,10 @@ STEP, SPOTS, FLOOR_REACH, SKIN2, FACES, CLOSEST = .3, 10, 40, .03, 10, .3
 SEEN_ENOUGH, SEEN_STAY = 3, 2          # R1127 5 (3 had 2 / 1)
 MARKS = [(0, .45), (0, .25), (0, .05), (0, -.17), (-.2, .25), (.2, .25)]
 FLOOR_UP, FEET_BELOW, WALL_SIDE = .15, .26, 3.0
-# CameraSilhouette's: what stands nearer than this in front of the piece does not hide it - with nothing of the place in
-# front of it; else at its lowest part, and above it (the heights over its lowest point between the two)
-PULL, PULL_LOW, PULL_HIGH, LOW_TO, HIGH_FROM = .4, .25, .05, .06, .14
+# CameraSilhouette's: what stands nearer than this in front of the piece does not hide it - with nothing of the place
+# beginning within COVER_NEAR of its middle; else at its lowest part, and above it (the heights over its lowest point
+# between the two)
+PULL, PULL_LOW, PULL_HIGH, LOW_TO, HIGH_FROM, COVER_NEAR = .4, .25, .05, .06, .14, .8
 CLEAR, BEHIND, BLOCKED = 0, 1, 2
 SILHOUETTE = [True]                     # CameraSilhouette.Works (the URP and its shader there)
 
@@ -274,7 +275,12 @@ def shown_count(world, eye, body, right):
     c, k, _ = look(world, eye, body, right)
     return c + k
 
-def covered(world, eye, body, right): return look(world, eye, body, right)[0] < len(MARKS)      # CameraSight.Covered
+def covered(world, eye, body, right):
+    # CameraSight.Covered
+    def near(to):
+        d = sub(eye, to); length = math.sqrt(dot(d, d))
+        return add(to, mul(d, min(COVER_NEAR, length) / length))
+    return any(line_cover(world, near(mark(body, right, m)), mark(body, right, m), body) != CLEAR for m in MARKS)
 
 def pull_at(world, eye, point, body, right):
     # CameraSilhouette.Reach (the piece's lowest point: its feet, on the floor)
@@ -420,8 +426,12 @@ case("a railing 0.35 m behind the piece (4's near cut could not reach it): stays
 board = Box("board", (0, .9, -.33), (2, 1.2, .06))
 back = (0, .45, -.2)     # a point on the piece's back
 case("a board 0.1 m behind its back: the silhouette shows over it", silhouette_at([ground, board], eye_of(), back), True)
-rope = [Box("rope", (0, .45, -.36), (.6, .06, .04), met=False), Box("rope's side", (.3, .3, 0), (.04, .06, .5), met=False)]
-case("a rope a skill winds round it, 0.36 m from its middle (drawn only): no silhouette over it", [silhouette_at([ground] + rope, eye_of(), p) for p in (back, (0, .3, -.2), (.2, .4, 0), (-.2, .4, 0))], [False] * 4)
+rope = [Box("rope", (0, .36, -.36), (.72, .06, .04), met=False)]     # its near side; the points behind it: its back, its two sides
+behind_rope = [(0, .3, -.2), (-.2, .25, -.1), (.2, .25, -.1)]
+case("a rope a skill winds round it, 0.36 m from its middle (drawn only): in front of its back and both sides", all(nearest(rope, eye_of(), mul(sub(p, eye_of()), 1 / math.dist(p, eye_of())), math.dist(p, eye_of())) for p in behind_rope), True)
+case("  ... no silhouette over it", [silhouette_at([ground] + rope, eye_of(), p) for p in behind_rope], [False] * 3)
+aside = Box("pillar aside", (.62, 2, -2), (.7, 4, .7))
+case("  ... nor beside a pillar 2 m off that hides its right side - which shows over the pillar", [silhouette_at([ground, aside] + rope, eye_of(), p) for p in behind_rope], [False, False, True])
 cabin_body = (0, 6 + .256, 0)
 cabin = [ground, Box("cabin floor", (0, 5.925, 0), (2.4, .15, 1.9), see=True)]
 safe, at = camera(cabin, pitch=-40, body=cabin_body)

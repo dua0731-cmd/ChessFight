@@ -7,7 +7,7 @@
 // The pull (the same for the three) moves each vertex towards the eye along its line of sight (its place on the screen
 // stays, only its depth changes): what stands less than that in front of the piece's surface does not hide it. _Pull at
 // the piece's lowest part (below _Rise.x, a world height) - the floor its feet sink into - and _PullHigh from _Rise.y up
-// (the two are the same with nothing of the place in front of it).
+// (the two are the same with nothing of the place right in front of it).
 Shader "Hidden/ChessFight/Camera Silhouette"
 {
     Properties

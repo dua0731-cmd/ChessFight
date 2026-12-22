@@ -35,7 +35,8 @@ namespace ChessFight.PawnRush.Editor
     // The places: a yard 400 m off the course with one thing at a time between the camera and the pawn (nothing, a pillar, a
     // low and a high crate row, a crate row as bright as lit marble and one as pale as the King's Cabinet's devices, a shelf
     // the camera passes through, a railing, a board right at its back, a rope and a chain wound round it as the skills lay
-    // them (no cover: nothing may be drawn), a wall's end, a wall, running past a row of pillars and along a railing right
+    // them (no cover: nothing may be drawn), the rope again beside a pillar over its side (the pillar's part shows, the rope
+    // stays bare), a wall's end, a wall, running past a row of pillars and along a railing right
     // behind it; and in plain view, where nothing may be drawn: running, seen low and from above, and climbing a wall),
     // then places near the checkpoints of six courses where the resting camera has something in front of the pawn.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CameraSilhouetteCheck.RunBatch
@@ -443,6 +444,20 @@ namespace ChessFight.PawnRush.Editor
                 Clear();
                 yield return null;
             }
+
+            // a pillar 2 m off over its right side, then the rope round its waist as well: the silhouette stays on the pillar
+            Box("pillar", new Vector3(.62f, 2f, -2f), new Vector3(.7f, 4f, .7f), stone);
+            Physics.SyncTransforms();
+            Put(Yard, 0f);
+            yield return 1.5f;
+            var bare = Measure("yard_pillar_side", "a pillar 2 m behind its right side", Want.Told, true);
+            Coil(.36f, .31f, 0f, 1f, .07f, dark);
+            yield return .1f;
+            var bound = Measure("yard_rope_pillar", "the same with a rope round its waist (drawn only)", Want.Told, true);
+            Check("yard_rope_pillar: the pillar's part shows and the rope stays bare", bare.drawn * 20 >= bare.pawn && bound.hidden > bare.hidden && Mathf.Abs(bound.drawn - bare.drawn) * 50 <= bare.pawn,
+                "hidden " + bare.hidden + " px without the rope, " + bound.hidden + " with it; drawn " + bare.drawn + " and " + bound.drawn);
+            Clear();
+            yield return null;
 
             // running along a row of pillars between it and the camera (the silhouette on the pose of the same frame), then
             // along a railing 0.2 m behind its back, the posts going by its sight lines (no flicker; the posts' feet, over its
