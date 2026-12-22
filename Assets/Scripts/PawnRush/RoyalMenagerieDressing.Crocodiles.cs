@@ -17,21 +17,44 @@ namespace ChessFight.PawnRush
 
     // A crocodile's swim and hunt (R1121, 12-22: baked by the crocodile's rigging session from its Blender tests -
     // ArtSource/PawnRush/RoyalMenagerieModels/animals/crocodile/NOTES.md 'Unity 클립'), sampled, never played. The clips are
-    // in place: BridgeCrocodile carries it (place and yaw). On its loop it swims AN_Crocodile_Swim_In (crocodiles 0, 1) or
-    // _Swim_Out (2, 3) at its place on the loop (the body bending through the half turns); when it starts to track someone
-    // it plays AN_Crocodile_Hunt_R or _L once from that moment - the side the ring is on - rearing onto the deck, biting,
-    // falling back with the catch and rolling; then it swims straight (AN_Crocodile_Swim) until it is back on its loop.
-    // The hunt clips hold the body's own pitch and roll, so the device's pitch is taken off the model while one plays.
-    // Crossfaded: 0.2 s into a hunt, 0.5 s back onto the loop.
+    // in place: BridgeCrocodile carries the model (its point and its yaw), the clips bend it.
+    // 12-22 again, the user's video review ("악어도 마찬가지로 지금 애니메이션이 덜 된 부분이 중간중간 있어 동영상을 보고 중간에
+    // 튀는 부분 전부 자연스럽게 다듬어 프레임별로"): the model keeps no path of its own any more - the device swims one body
+    // all the way and the model sits on it. On its loop: AN_Crocodile_Swim_In (crocodiles 0, 1) or _Swim_Out (2, 3) at its
+    // place on the loop. Off it (Track, Return): AN_Crocodile_Swim, its tail beat run on by how fast it swims (and drawn
+    // onto the loop's beat on the way home, so the loop's clip takes over in step), its body bent into a C by how fast it
+    // turns. On the hunt test's path (Lock, Bite, Recover): AN_Crocodile_Hunt_R or _L - _R_Miss / _L_Miss once the bite
+    // found nobody (the same frames up to the bite) - at the device's path time, on the path pose the device gives for
+    // that very clock time. Every crossfade runs on the device's clock.
     [DefaultExecutionOrder(1090)]
     public sealed class CrocodileMotion : MonoBehaviour
     {
         const string Swim = "AN_Crocodile_Swim", SwimIn = "AN_Crocodile_Swim_In", SwimOut = "AN_Crocodile_Swim_Out",
-                     HuntR = "AN_Crocodile_Hunt_R", HuntL = "AN_Crocodile_Hunt_L";
-        static readonly string[] Inputs = { Swim, SwimIn, SwimOut, HuntR, HuntL };
-        const float IntoHunt = .2f, OntoLoop = .5f, Else = .15f;
+                     HuntR = "AN_Crocodile_Hunt_R", HuntL = "AN_Crocodile_Hunt_L", MissR = "AN_Crocodile_Hunt_R_Miss", MissL = "AN_Crocodile_Hunt_L_Miss";
+        // 12-22, third pass: each hunt clip's deep twin (DeepOf inputs on), blended with it by how deep the bite is
+        // (BridgeCrocodile.Deep), as the device blends their paths
+        const string DeepR = "AN_Crocodile_HuntDeep_R", DeepL = "AN_Crocodile_HuntDeep_L", DeepMissR = "AN_Crocodile_HuntDeep_R_Miss", DeepMissL = "AN_Crocodile_HuntDeep_L_Miss";
+        static readonly string[] Inputs = { Swim, SwimIn, SwimOut, HuntR, HuntL, MissR, MissL, DeepR, DeepL, DeepMissR, DeepMissL };
+        const int SwimAt = 0, LoopIn = 1, LoopOut = 2, FirstHunt = 3, DeepOf = 4;
+        // crossfades (clock seconds): into a hunt, onto the loop, off the loop, anything else (the same pose both ends)
+        const float IntoHunt = .25f, OntoLoop = .5f, OffLoop = .3f, Else = .15f;
+        // the hunt clip's first frame (the Lock's) taken while it glides in, its tail still: from Poise m before its
+        // Track's end (back to the swim past Unpoise, planned again further off). A crossfade into the hunt while it
+        // climbs blended the swim's folded arms with arms swinging forward and flipped them in a frame (12-22: 6,510
+        // deg/s at 0.74 s); this way the crossfade is done before the Lock, between two folded swims.
+        const float Poise = .6f, Unpoise = 1.2f;
+        // the straight swim: one tail beat a clip at the loop's speed (59 frames at 30); off the loop it beats between
+        // BeatMin and BeatMax a second, drawn onto the loop's beat (LoopBeats a loop, rm_bake_crocodile_clips.py) at most
+        // BeatPull a second on the way home
+        const float Stride = 59f / 30f * T.CrocV, BeatMin = .35f, BeatMax = 1.5f, BeatPull = .3f;
+        static readonly int[] LoopBeats = { 6, 6, 9, 9 };
+        // the C a turn bends it into: degrees a bone at TurnFull degrees a second (head's chain, tail's), eased over BendLag s
+        const float TurnFull = 90f, HeadBend = 5f, TailBend = 4.5f, BendLag = .15f;
+        static readonly string[] HeadChain = { "spine_02", "spine_03", "neck_01", "head" };
+        static readonly string[] TailChain = { "tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06", "tail_07", "tail_08" };
 
         public static bool PoseUnseen;   // a check poses it whether or not a camera sees it
+        public static bool Measure;      // a check measures every bone and the root frame to frame (never set in a game)
 
         BridgeCrocodile croc;
         Transform model, pivot;
@@ -40,19 +63,22 @@ namespace ChessFight.PawnRush
         Dictionary<string, AnimationClip> clips = new Dictionary<string, AnimationClip>();
         Transform[] bones = Array.Empty<Transform>();
         Quaternion[] rest = Array.Empty<Quaternion>();
+        Transform[] headChain = Array.Empty<Transform>(), tailChain = Array.Empty<Transform>();
 
         PlayableGraph graph;
         AnimationMixerPlayable mixer;
         readonly AnimationClipPlayable[] players = new AnimationClipPlayable[Inputs.Length];
 
-        // the hunt in hand: the clock time its Track began and its clip
-        double huntAt = double.NaN;
-        int huntIn = -1;
-        // the crossfade: what plays now and what it came from (inputs, -1 none), each one's start (clock, for a hunt),
-        // switched at (real time) over `fade`
+        // the crossfade: what plays now and what it came from (inputs, -1 none), switched at (clock) over `fade`
         int curIn = -1, prevIn = -1;
-        double curAt, prevAt;
-        float switchedAt, fade;
+        double switchedAt, lastT = double.NaN;
+        float fade, beat, bend;
+        bool poised;
+        // 12-22, 4th pass (run14: 3,194 deg/s on tail_08 as one gave up a runner): the hunt clip held on its Lock frame
+        // (poised) and left before the Lock - given up, or planned again further off - fades out from that frame, not
+        // its last one (the end of a bite's Recover)
+        bool fromPoise;
+        BridgeCrocodile.Does was = BridgeCrocodile.Does.Idle;
 
         public int Clips => clips.Count;
         public bool Live { get; private set; }
@@ -61,6 +87,14 @@ namespace ChessFight.PawnRush
         public float Swing { get; private set; }      // the most any bone has turned from its rest (degrees)
         public string SwingBone { get; private set; }
         public string Now => curIn >= 0 ? Inputs[curIn] : "-";
+        public int OnPath { get; private set; }       // frames posed on the test's path
+        public float Reared { get; private set; }     // the highest the root rose over the water on the path (m)
+        public float Bent { get; private set; }       // the most its turn bent it (degrees, the whole C)
+        // for a check's pictures: how far into the hunt test it is (s, -1 off its path), and the model's pivot
+        public float HuntAge => croc != null ? croc.PathTime(croc.Clock) : -1f;
+        public Transform Pivot => pivot;
+        public int Index => croc != null ? croc.Index : 0;
+        public BridgeCrocodile Device => croc;
         public readonly SortedSet<string> Played = new SortedSet<string>(StringComparer.Ordinal);
 
         public void Configure(BridgeCrocodile c, Transform m, AnimationClip[] all)
@@ -77,6 +111,19 @@ namespace ChessFight.PawnRush
             rest = new Quaternion[restOf.Count];
             int at = 0;
             foreach (var kv in restOf) { bones[at] = kv.Key; rest[at] = kv.Value; at++; }
+            headChain = Chain(HeadChain);
+            tailChain = Chain(TailChain);
+        }
+
+        Transform[] Chain(string[] names)
+        {
+            var found = new List<Transform>();
+            foreach (var n in names)
+            {
+                var b = Array.Find(bones, x => x != null && x.name == n);
+                if (b != null) found.Add(b);
+            }
+            return found.ToArray();
         }
 
         void OnDestroy()
@@ -87,59 +134,66 @@ namespace ChessFight.PawnRush
         void LateUpdate()
         {
             if (croc == null || model == null || clips.Count < Inputs.Length) return;
-            double t = croc.Clock;
-            // a new hunt: its Track has begun (it starts over if one comes while the last still plays)
-            if (croc.Doing == BridgeCrocodile.Does.Track && croc.Since != huntAt)
+            // the device's interpolated pose is one physics step behind the clock: the model keeps to that time
+            double t = croc.Clock - Time.fixedDeltaTime;
+            float dt = double.IsNaN(lastT) ? 0f : Mathf.Clamp((float)(t - lastT), 0f, .25f);
+            lastT = t;
+            var does = croc.Doing;
+            float h = croc.PathTime(t);
+            // the pivot: on the device - or, on the test's path, where the path puts it at this very clock time
+            if (croc.PathPose(t, out var p, out float yaw))
             {
-                huntAt = croc.Since;
-                // the ring on its right (its model faces the device's +z): the hunt as tested, else the mirror
-                var frame = croc.transform;
-                Vector3 ring = frame.InverseTransformPoint(frame.parent.TransformPoint(croc.RingAt));
-                huntIn = Array.IndexOf(Inputs, ring.x >= 0f ? HuntR : HuntL);
-                Hunts++;
+                var parent = croc.transform.parent;
+                pivot.SetPositionAndRotation(parent.TransformPoint(p), parent.rotation * Quaternion.Euler(0f, yaw, 0f) * facing);
+                OnPath++;
+                Reared = Mathf.Max(Reared, p.y - T.PoolWater);
             }
+            else
+            {
+                pivot.localPosition = Vector3.zero;
+                pivot.localRotation = facing;
+            }
+            Beat(does, t, dt);
+            if (does == BridgeCrocodile.Does.Track && was != BridgeCrocodile.Does.Track) Hunts++;
+            was = does;
+            bend += (Mathf.Clamp(croc.TurnRate / TurnFull, -1.3f, 1.3f) - bend) * (dt > 0f ? 1f - Mathf.Exp(-dt / BendLag) : 0f);
+
             bool seen = PoseUnseen;
             if (!seen) foreach (var r in drawn) if (r != null && r.isVisible) { seen = true; break; }
-            if (!seen)
-            {
-                pivot.localRotation = facing;
-                return;
-            }
-            if (!graph.IsValid() && !Build()) return;
+            if (!seen || !graph.IsValid() && !Build()) return;
 
-            int wantIn;
-            double wantAt = 0.0;
-            if (huntIn >= 0 && t - huntAt >= 0.0 && t - huntAt < players[huntIn].GetAnimationClip().length)
+            if (does != BridgeCrocodile.Does.Track) poised = false;
+            else if (croc.Left < Poise) poised = true;
+            else if (croc.Left > Unpoise) poised = false;
+            if (h >= 0f) fromPoise = false;
+            else if (poised) fromPoise = true;
+            int want = h >= 0f || poised ? Hunt() : does == BridgeCrocodile.Does.Idle ? (croc.Index < 2 ? LoopIn : LoopOut) : SwimAt;
+            if (want != curIn)
             {
-                wantIn = huntIn;
-                wantAt = huntAt;
+                // the hunt and the miss are one up to the bite: the miss takes over where it is
+                bool same = curIn >= FirstHunt && want >= FirstHunt && (curIn - FirstHunt) % 2 == (want - FirstHunt) % 2;
+                prevIn = same ? -1 : curIn;
+                fade = curIn < 0 || same ? 0f : want >= FirstHunt ? IntoHunt : want == SwimAt ? (curIn >= FirstHunt ? Else : OffLoop) : OntoLoop;
+                curIn = want;
+                switchedAt = t;
             }
-            else wantIn = Array.IndexOf(Inputs, croc.OnItsLoop ? (croc.Index < 2 ? SwimIn : SwimOut) : Swim);
-            if (wantIn != curIn || wantAt != curAt)
-            {
-                prevIn = curIn == wantIn ? -1 : curIn;   // the same clip again starts over without a blend
-                prevAt = curAt;
-                fade = curIn < 0 ? 0f : wantIn >= 3 ? IntoHunt : Inputs[wantIn] == Swim ? Else : OntoLoop;
-                curIn = wantIn;
-                curAt = wantAt;
-                switchedAt = Time.time;
-            }
-            float a = fade > 0f ? Mathf.Clamp01((Time.time - switchedAt) / fade) : 1f;
+            float a = fade > 0f ? Mathf.Clamp01((float)(t - switchedAt) / fade) : 1f;
             if (a >= 1f) prevIn = -1;
             for (int i = 0; i < players.Length; i++) mixer.SetInputWeight(i, 0f);
-            mixer.SetInputWeight(curIn, prevIn >= 0 ? a : 1f);
-            players[curIn].SetTime(TimeOf(curIn, t, curAt));
-            if (prevIn >= 0)
-            {
-                mixer.SetInputWeight(prevIn, 1f - a);
-                players[prevIn].SetTime(TimeOf(prevIn, t, prevAt));
-            }
+            Weigh(curIn, prevIn >= 0 ? a : 1f, t, h);
+            if (prevIn >= 0) Weigh(prevIn, 1f - a, t, h);
             graph.Evaluate(0f);
             Played.Add(Inputs[curIn]);
-            // the hunt clips carry their own pitch: the device's comes off the model as much as a hunt plays
-            float hunting = (curIn >= 3 ? (prevIn >= 0 ? a : 1f) : 0f) + (prevIn >= 3 ? 1f - a : 0f);
-            pivot.localRotation = Quaternion.Euler(-croc.Pitch * hunting, 0f, 0f) * facing;
+            if (curIn >= FirstHunt && croc.Deep > .01f) Played.Add(Inputs[curIn + DeepOf]);
+            // the C of its turn, as much as the straight swim plays
+            float swimming = (curIn == SwimAt ? (prevIn >= 0 ? a : 1f) : 0f) + (prevIn == SwimAt ? 1f - a : 0f);
+            Bend(bend * swimming);
             Live = true;
+            if (Measure)
+            {
+                Gauge(t, dt, does, h);
+                BiteHead(t, h);
+            }
             if (PoseUnseen)
                 for (int i = 0; i < bones.Length; i++)
                 {
@@ -148,13 +202,61 @@ namespace ChessFight.PawnRush
                 }
         }
 
-        // a clip's time now: a hunt from its start, a loop at its place on the loop, the straight swim on the clock
-        double TimeOf(int input, double t, double at)
+        int Hunt() => FirstHunt + (croc.Judged && !croc.Caught ? 2 : 0) + (croc.HuntRight ? 0 : 1);
+
+        // An input at weight w, at its time now: a hunt clip shared with its deep twin by how deep the bite is.
+        void Weigh(int input, float w, double t, float h)
+        {
+            if (input >= FirstHunt && input < FirstHunt + DeepOf)
+            {
+                float d = Mathf.Clamp01(croc.Deep);
+                mixer.SetInputWeight(input, w * (1f - d));
+                mixer.SetInputWeight(input + DeepOf, w * d);
+                players[input].SetTime(TimeOf(input, t, h));
+                players[input + DeepOf].SetTime(TimeOf(input + DeepOf, t, h));
+                return;
+            }
+            mixer.SetInputWeight(input, w);
+            players[input].SetTime(TimeOf(input, t, h));
+        }
+
+        // The straight swim's tail beat (0 .. 1) off the loop: run on by its speed, drawn onto the loop's on the way home;
+        // the loop's own as a Track begins, 0 where a hunt clip ends (its last frame is the swim's first).
+        void Beat(BridgeCrocodile.Does does, double t, float dt)
+        {
+            if (does == BridgeCrocodile.Does.Track && was == BridgeCrocodile.Does.Idle) beat = LoopBeat(t);
+            if (does == BridgeCrocodile.Does.Return && was == BridgeCrocodile.Does.Recover) beat = 0f;
+            if (does != BridgeCrocodile.Does.Track && does != BridgeCrocodile.Does.Return) return;
+            float hz = Mathf.Clamp(Mathf.Abs(croc.Speed) / Stride, BeatMin, BeatMax);
+            if (does == BridgeCrocodile.Does.Return) hz += Mathf.Clamp(Mathf.DeltaAngle(beat * 360f, LoopBeat(t) * 360f) / 360f, -BeatPull, BeatPull);
+            beat = Mathf.Repeat(beat + hz * dt, 1f);
+        }
+
+        // where the loop's clip is in its tail beat at clock t (its beats start with the loop)
+        float LoopBeat(double t)
+        {
+            int k = croc.Index;
+            float loop = T.CrocLoopLength(k), u = (float)T.Mod(t * T.CrocV + (k < 2 ? 0.0 : loop * .5), loop);
+            return Mathf.Repeat(LoopBeats[k] * u / loop, 1f);
+        }
+
+        // the C: the head's chain into the turn, the tail's after it (about the body's up)
+        void Bend(float k)
+        {
+            if (Mathf.Abs(k) < 1e-3f) return;
+            Vector3 up = pivot.up;
+            foreach (var b in headChain) b.rotation = Quaternion.AngleAxis(HeadBend * k, up) * b.rotation;
+            foreach (var b in tailChain) b.rotation = Quaternion.AngleAxis(-TailBend * k, up) * b.rotation;
+            Bent = Mathf.Max(Bent, Mathf.Abs(k) * (HeadBend * headChain.Length + TailBend * tailChain.Length));
+        }
+
+        // a clip's time now: the swim at its beat, a loop at its place on the loop, a hunt at the path's time (the Lock's
+        // first frame gliding in, its end once off the path)
+        double TimeOf(int input, double t, float h)
         {
             float length = players[input].GetAnimationClip().length;
-            string name = Inputs[input];
-            if (name == HuntR || name == HuntL) return Math.Max(0.0, Math.Min(t - at, length));
-            if (name == Swim) return T.Mod(t, length);
+            if (input == SwimAt) return beat * length;
+            if (input >= FirstHunt) return h >= 0f ? Mathf.Min(h, length) : poised || fromPoise ? T.CrocLockH : length;
             // RoyalMenagerieTimes.Croc's u, wound in double and then float (PITFALLS 158), over its loop
             int k = croc.Index;
             float loop = T.CrocLoopLength(k);
@@ -185,6 +287,128 @@ namespace ChessFight.PawnRush
             output.SetSourcePlayable(mixer);
             graph.Play();
             return true;
+        }
+
+        // ------------------------------------------------------------------ a check's measures (Measure only)
+        // Frame to frame on the device's clock: how fast every bone moves (m/s) and turns (deg/s), how fast the root does
+        // and how hard it speeds up or slows (m/s2), and how fast its shoulders slide sideways while it swims (m/s).
+        // Frames under MeasureMin or over MeasureMax apart are skipped (a long batch frame is no motion).
+        const float MeasureMin = .004f, MeasureMax = .1f;
+        Vector3[] boneWas = Array.Empty<Vector3>();
+        Quaternion[] boneTurnWas = Array.Empty<Quaternion>();
+        Vector3 rootWas, rootVel;
+        Quaternion rootTurnWas;
+        bool measured, rootVelKnown;
+        public float BoneFastest { get; private set; }
+        public string BoneFastestAt { get; private set; } = "-";
+        public float BoneTurnFastest { get; private set; }
+        public string BoneTurnFastestAt { get; private set; } = "-";
+        public float RootFastest { get; private set; }
+        public string RootFastestAt { get; private set; } = "-";
+        public float RootHardest { get; private set; }
+        public string RootHardestAt { get; private set; } = "-";
+        public float RootTurnFastest { get; private set; }
+        public string RootTurnFastestAt { get; private set; } = "-";
+        public float Slip { get; private set; }
+        public string SlipAt { get; private set; } = "-";
+        public int Measured { get; private set; }
+
+        // (12-22, third pass: the ring is where the jaws shut) the head bone against the hunt test's at the bite
+        // (T.CrocBiteHead / CrocBiteSnout, blended by how deep the bite is), put back to the bite's moment between the two
+        // frames round it: its base's distance, and how far its line turned (the bone's local axis nearest the test's).
+        public int BitesPosed { get; private set; }
+        public float BiteHeadOff { get; private set; }
+        public float BiteHeadTurn { get; private set; }
+        public string BiteHeadAt { get; private set; } = "-";
+        Transform headBone;
+        float headWasH = -1f;
+        Vector3 headWas;
+        Quaternion headWasTurn;
+        double headWasT;
+        static readonly Vector3[] Axes = { Vector3.up, Vector3.down, Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
+        static readonly string[] AxisNames = { "up", "down", "right", "left", "forward", "back" };
+
+        void BiteHead(double t, float h)
+        {
+            if (headBone == null) headBone = Array.Find(bones, x => x != null && x.name == "head");
+            if (headBone == null) return;
+            const float at = 38f / 30f;   // the dump's frame for the bite (T.CrocBiteH 1.27)
+            Vector3 p = headBone.position;
+            Quaternion r = headBone.rotation;
+            if (headWasH >= 0f && headWasH < at && h >= at && h - headWasH < .15f)
+            {
+                float k = (at - headWasH) / (h - headWasH), d = Mathf.Clamp01(croc.Deep);
+                double tAt = headWasT + (t - headWasT) * k;
+                Vector3 posed = Vector3.Lerp(headWas, p, k);
+                Quaternion turned = Quaternion.Slerp(headWasTurn, r, k);
+                var parent = croc.transform.parent;
+                Vector3 baseAt = parent.TransformPoint(croc.TestPoint(tAt, Vector3.Lerp(T.CrocBiteHead[0], T.CrocBiteHead[1], d)));
+                Vector3 snoutAt = parent.TransformPoint(croc.TestPoint(tAt, Vector3.Lerp(T.CrocBiteSnout[0], T.CrocBiteSnout[1], d)));
+                float off = (posed - baseAt).magnitude, turn = 180f;
+                string axis = "-";
+                for (int i = 0; i < Axes.Length; i++)
+                {
+                    float a = Vector3.Angle(turned * Axes[i], snoutAt - baseAt);
+                    if (a < turn) { turn = a; axis = AxisNames[i]; }
+                }
+                BitesPosed++;
+                BiteHeadTurn = Mathf.Max(BiteHeadTurn, turn);
+                if (off >= BiteHeadOff)
+                {
+                    BiteHeadOff = off;
+                    BiteHeadAt = "deep " + d.ToString("0.00") + ", " + (croc.HuntRight ? "R" : "L") + ", clock " + tAt.ToString("0.00") + ", its " + axis + " " + turn.ToString("0.0") + " deg off the snout's line";
+                }
+            }
+            headWasH = h;
+            headWas = p;
+            headWasTurn = r;
+            headWasT = t;
+        }
+
+        void Gauge(double t, float dt, BridgeCrocodile.Does does, float h)
+        {
+            if (boneWas.Length != bones.Length)
+            {
+                boneWas = new Vector3[bones.Length];
+                boneTurnWas = new Quaternion[bones.Length];
+            }
+            Vector3 root = pivot.position;
+            Quaternion turn = pivot.rotation * Quaternion.Inverse(facing);
+            string where = does + (h >= 0f ? " " + h.ToString("0.00") + " s in" : "") + " at " + t.ToString("0.00");
+            if (measured && dt >= MeasureMin && dt <= MeasureMax)
+            {
+                Measured++;
+                for (int i = 0; i < bones.Length; i++)
+                {
+                    float v = (bones[i].position - boneWas[i]).magnitude / dt, w = Quaternion.Angle(boneTurnWas[i], bones[i].rotation) / dt;
+                    if (v > BoneFastest) { BoneFastest = v; BoneFastestAt = bones[i].name + ", " + where; }
+                    if (w > BoneTurnFastest) { BoneTurnFastest = w; BoneTurnFastestAt = bones[i].name + ", " + where; }
+                }
+                Vector3 vel = (root - rootWas) / dt;
+                if (vel.magnitude > RootFastest) { RootFastest = vel.magnitude; RootFastestAt = where; }
+                if (rootVelKnown && (vel - rootVel).magnitude / dt > RootHardest) { RootHardest = (vel - rootVel).magnitude / dt; RootHardestAt = where; }
+                float spin = Quaternion.Angle(rootTurnWas, turn) / dt;
+                if (spin > RootTurnFastest) { RootTurnFastest = spin; RootTurnFastestAt = where; }
+                if (does == BridgeCrocodile.Does.Track || does == BridgeCrocodile.Does.Return)
+                {
+                    // its shoulders' sideways speed: the root's plus the turn's at the shoulders, across the way it faces
+                    Vector3 fwd = turn * Vector3.forward, across = Vector3.Cross(Vector3.up, fwd).normalized;
+                    Vector3 shoulderWas = rootWas + rootTurnWas * Vector3.forward * T.CrocShoulder, shoulder = root + fwd * T.CrocShoulder;
+                    float slide = Mathf.Abs(Vector3.Dot((shoulder - shoulderWas) / dt, across));
+                    if (slide > Slip) { Slip = slide; SlipAt = where; }
+                }
+                rootVel = vel;
+                rootVelKnown = true;
+            }
+            else rootVelKnown = false;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                boneWas[i] = bones[i].position;
+                boneTurnWas[i] = bones[i].rotation;
+            }
+            rootWas = root;
+            rootTurnWas = turn;
+            measured = true;
         }
     }
 }

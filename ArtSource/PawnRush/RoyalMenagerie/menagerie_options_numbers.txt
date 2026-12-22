@@ -1,0 +1,35 @@
+안 A — 구덩이를 건너 맞은편 단으로
+  way 232 m; top 13.2 m; highest climb in one go 4.4 m; walking with the exit behind (>120 deg off north) 0 % of the way
+  easy way 231 m; legs over 13 deg: 3
+    48 deg from (33.73, 0, 60.33) to (37.6, 4.4, 60.87)
+    26 deg from (36.33, 4.4, 71.68) to (31.37, 8.8, 79.45)
+    62 deg from (-16.44, 8.8, 90.91) to (-18.63, 13.2, 89.98)
+  입구       heading   0 | observatory base IN  (-14 side, +6 up), top IN  (-14 side, +11 up) | next (고슴도치, 28 m) IN (-26 side)
+  고슴도치     heading 333 | observatory base IN  (+17 side, +8 up), top OUT (+17 side, +15 up) | next (코끼리, 23 m) IN (+7 side)
+  코끼리      heading  77 | observatory base OUT (-74 side, +12 up), top OUT (-74 side, +22 up) | next (캥거루, 65 m) IN (-11 side)
+  캥거루      heading 338 | observatory base OUT (-48 side, +5 up), top OUT (-48 side, +12 up) | next (기린, 15 m) IN (-11 side)
+  기린       heading 317 | observatory base IN  (-37 side, +1 up), top IN  (-37 side, +10 up) | next (게와 하마, 11 m) IN (-8 side)
+  게와 하마    heading 305 | observatory base IN  (-32 side, +2 up), top IN  (-32 side, +12 up) | next (오랑우탄, 26 m) IN (-21 side)
+  오랑우탄     heading 267 | observatory base IN  (-9 side, +3 up), top OUT (-9 side, +22 up)
+안 B — 둘레 4분의 1 바퀴 + 가운데 섬
+  way 251 m; top 13.2 m; highest climb in one go 4.4 m; walking with the exit behind (>120 deg off north) 20 % of the way
+  easy way 260 m; legs over 13 deg: 2
+    21 deg from (-35.41, 4.4, 81.91) to (-25.8, 8.8, 88.7)
+    40 deg from (9.19, 8.8, 49.5) to (4.18, 13.2, 50.87)
+  입구       heading   0 | observatory base IN  (+0 side, +10 up), top OUT (+0 side, +19 up) | next (고슴도치, 22 m) OUT (-48 side)
+  고슴도치     heading 291 | observatory base OUT (+86 side, +12 up), top OUT (+86 side, +24 up) | next (코끼리, 45 m) IN (+32 side)
+  코끼리      heading  23 | observatory base OUT (+54 side, +7 up), top OUT (+54 side, +19 up) | next (캥거루, 33 m) IN (-6 side)
+  캥거루      heading  37 | observatory base OUT (+83 side, +7 up), top OUT (+83 side, +21 up) | next (기린, 17 m) OUT (+43 side)
+  기린       heading 131 | observatory base IN  (+13 side, +2 up), top OUT (+13 side, +18 up) | next (게와 하마, 16 m) IN (+11 side)
+  게와 하마    heading 146 | observatory base IN  (-0 side, +4 up), top OUT (-0 side, +30 up) | next (오랑우탄, 23 m) IN (-11 side)
+  오랑우탄     heading 196 | observatory base OUT (+60 side, +7 up), top OUT (+60 side, +49 up)
+안 C — 부채꼴, 모든 우리가 북쪽 전망대를 본다
+  way 245 m; top 13.2 m; highest climb in one go 4.4 m; walking with the exit behind (>120 deg off north) 8 % of the way
+  easy way 290 m; legs over 13 deg: 0
+  입구       heading   0 | observatory base IN  (+0 side, +7 up), top OUT (+0 side, +12 up) | next (고슴도치, 14 m) IN (-7 side)
+  고슴도치     heading 335 | observatory base IN  (+24 side, +8 up), top OUT (+24 side, +15 up) | next (코끼리, 43 m) IN (-36 side)
+  코끼리      heading 351 | observatory base OUT (+46 side, +9 up), top OUT (+46 side, +16 up) | next (캥거루, 36 m) OUT (+80 side)
+  캥거루      heading 103 | observatory base OUT (-87 side, +8 up), top OUT (-87 side, +19 up) | next (기린, 36 m) IN (-34 side)
+  기린       heading 330 | observatory base IN  (-14 side, +8 up), top OUT (-14 side, +19 up) | next (게와 하마, 13 m) OUT (-36 side)
+  게와 하마    heading 237 | observatory base OUT (+81 side, +3 up), top OUT (+81 side, +20 up) | next (오랑우탄, 25 m) IN (+24 side)
+  오랑우탄     heading 290 | observatory base OUT (+82 side, +3 up), top OUT (+82 side, +20 up)

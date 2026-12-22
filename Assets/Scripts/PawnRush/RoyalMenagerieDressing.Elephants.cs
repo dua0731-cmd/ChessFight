@@ -12,30 +12,88 @@ namespace ChessFight.PawnRush
     {
         AnimationClip[] elephantClips;
 
-        // the elephant FBX's own clips (AN_Elephant_Idle, AN_Elephant_Hunt: its takes)
+        // the elephant FBX's own clips (AN_Elephant_Idle, _Graze, _Walk, _Turn, _WalkTurnL, _WalkTurnR, _Grab, _Miss: its takes)
         AnimationClip[] ElephantClips => elephantClips ??= Resources.LoadAll<AnimationClip>(AnimalFolder + "Elephant");
     }
 
-    // An elephant's stance and hunt (R1121, 12-22: baked from its Blender test - ArtSource/PawnRush/RoyalMenagerieModels/
-    // animals/elephant/NOTES.md 'Unity에 넣음'), sampled, never played. HuntingElephant carries it (its spot, its turn) and
-    // judges every grab as before; this only draws it. Out of a hunt it holds AN_Elephant_Idle on its clock (12 s: breathing,
-    // the weight shifting, the ears fanning, the trunk swaying), each elephant at its own place in it (a fixed hash). When
-    // its Track begins it plays AN_Elephant_Hunt from that moment: the device's own beats (Track 1 s, Lock 0.55 s, Recover
-    // 1.5 s with the lift in its first 0.55 s) - ears out, head up, two steps in place, the reach, the lift, a toss and a
-    // trumpet. The trunk is not in the clip from the reach to the toss: it is fitted to a path each frame (the Blender test's
-    // '길 따라 맞추기', rm_motion_elephant.coil_path / fit_path) - from its root down to the ring and round whoever stands
-    // in it (90 deg as the lock closes), winding tighter round them as they go up (260 deg at the top of the lift, the lift
-    // point the device throws them to), then pulled off as they are tossed (the coil unwinding as u^2), then the clip's
-    // trunk again. Out of the trunk's reach it stretches up to 1.2 x and stops short (Miss). The wall elephant (no device)
-    // holds the idle on the shared clock.
+    // An elephant's stance, walk, turns and catch (R1121; 12-22 the user: "코끼리는 4마리로 줄이고 플레이어를 따라가는 추적을
+    // 넣은 뒤, 휘두르는게 아니라 코로 잡고 코로 감싸면서 돌릴거야", then "장치 판정 변경하고 남은 점 보완"), baked from its Blender
+    // test (ArtSource/PawnRush/RoyalMenagerieModels/animals/elephant/NOTES.md '장치 바꿈 (12-22)'), sampled, never played.
+    // HuntingElephant carries it (where it stands, where it faces) and judges every catch; this only draws it:
+    //  - AN_Elephant_Idle (12 s) on its clock, each elephant at its own place in it (a fixed hash), while it stands;
+    //    AN_Elephant_Graze (6 s) from when it began grazing, faded in and out (12-22, "계속 자연스럽게 움직이다가": at rest
+    //    it ambles, turns and grazes by HuntingElephant's rest plan);
+    //  - after someone (Track, Lock) its head comes up and round toward them and its trunk forward, eased in over AlertIn
+    //    and out over AlertOut (12-22: "타겟을 포작하면 자연스럽게 타겟쪽으로"), handed over to the reach's clip as it fades in;
+    //  - AN_Elephant_Walk (a stride, the lateral sequence) by the metres it has walked: phase = walked / Stride (2.2 m), so
+    //    a planted foot stays where it is at any pace; AN_Elephant_Turn (60 deg a cycle, feet stepping round) by the
+    //    degrees it has turned - turning is done by its steps, both ways (the clip runs back for the other way);
+    //    AN_Elephant_WalkTurnL / _R (a stride round the device's walking curve, T.CurvePerM) by the metres walked like the
+    //    walk, shared with it by how much of that curve it walks (12-22: the walk and the turn mixed slid a planted foot
+    //    0.56 m/s); the turn on the spot only for what turning is beyond the curve (standing);
+    //  - AN_Elephant_Grab from its reach (the device's Lock: the reach, the lift, held before its eyes, the unwind, the
+    //    trumpet) or AN_Elephant_Miss (the reach, then bowed and blank over the trunk wound round the air).
+    // The trunk is not in the clips from the reach to the unwind: it is fitted to a path each frame (the test's '길 따라
+    // 맞추기', rm_motion_elephant.coil_path / fit_path) - from its root down to the ring and round the one caught (90 deg at
+    // the grab), winding tighter as they go up (260 at the top, the coil's middle where the device carries them), then
+    // pulled off as u^2 as they are set down spinning; or round the air before its eyes when it caught nobody. The wall
+    // elephant (no device) holds the idle on the shared clock.
     [DefaultExecutionOrder(1090)]
     public sealed class ElephantMotion : MonoBehaviour
     {
-        const string IdleClip = "AN_Elephant_Idle", HuntClip = "AN_Elephant_Hunt";
-        const float IntoHunt = .25f, BackToIdle = .4f;
-        // the coil (rm_motion_elephant.py): the waist of whoever is caught above the ring, the coil's middle radius, the
-        // wraps at the grab and at the top of the lift, the most the trunk stretches, the pull and the settling back (s)
-        const float Waist = .65f, CoilR = .27f, CoilGrab = 90f, CoilFull = 260f, MaxStretch = 1.2f, PullT = .35f, SettleT = .25f;
+        const string IdleClip = "AN_Elephant_Idle", WalkClip = "AN_Elephant_Walk", TurnClip = "AN_Elephant_Turn",
+                     GrabClip = "AN_Elephant_Grab", MissClip = "AN_Elephant_Miss",
+                     CurveLClip = "AN_Elephant_WalkTurnL", CurveRClip = "AN_Elephant_WalkTurnR", GrazeClip = "AN_Elephant_Graze";
+        // the turn clip turns the model left by TurnPerCycle each cycle; Unity's yaw is + to the right
+        const float TurnPerCycle = 60f, TurnClipSign = -1f, FootRadius = 1.5f;
+        const float IntoAction = .25f, OutOfAction = .4f, MoveSmooth = .12f, MoveFull = .3f;
+        // the walking turn's side (left / right clip) eased over this when the turn changes sides (12-22 Play: swapped in one
+        // frame, the trunk tip jumped 0.27 m as it went after someone the other way)
+        const float SideSwap = .35f;
+        // the walk / walking turn / turn shares and how much it moves change by at most 1 / ShareSwap a second: the walk's,
+        // the walking turn's and the turn's cycles are each in their own step, so a fast change of their shares swept a
+        // planted foot from one clip's place to the other's (12-22 Play: 4.8 -> 7.2 m/s, then held - 553 m/s2); the feet's
+        // lock and steps take up what the slower change leaves behind
+        const float ShareSwap = .4f;
+        // the feet's lock: a foot the blended clips put down stays where it went down (a two-bone IK on its leg) until they
+        // lift it, then eases back onto the clip over LockRelease; never more than LockDrift off the clip's own foot
+        const float LockRelease = .18f, LockDrift = .45f, LockDown = .015f, SoftReach = .95f;
+        // a held foot the clip's own foot has left StepAt behind (the blends between clips out of step - setting off from a
+        // turn, stopping into one - slide a planted foot 0.3 - 0.5 m) steps after it: lifted StepLift, eased onto the clip's
+        // foot over StepT, held there again if it is down (12-22 Play: held feet dragged at LockDrift, 2.7 - 7.8 m/s)
+        const float StepAt = .25f, StepT = .3f, StepLift = .1f;
+        // a foot set down takes hold over LockSet (eased), not in one frame: a clip's foot that came down still moving
+        // stopped dead (12-22 Play: 4.7 -> 0 m/s in a frame, 425 m/s2)
+        const float LockSet = .08f;
+        // walking (from T.TurnClipFade m/s), up to T.TurnHoldPerM deg/s a m/s of turning beyond the walking turn's curve is the feet's
+        // lock's, not the turn clip's (12-22 Play: the on-the-spot turn, stepping on the degrees turned, against the walking
+        // turn, stepping on the metres walked, put the feet down out of step - the soles slid 0.4 - 0.7 m/s in that blend;
+        // all of it the lock's, a slow pivoting walk dragged its locked feet 0.8 m/s). By the speed: a slow walk's long stance
+        // turns a planted foot further (the device turns no faster than that walking: T.TurnCap)
+        // the graze faded in and out (s); after someone: the head up (deg), the trunk forward (deg a bone, its first five),
+        // the head round toward them (at most AlertLook), in and out (s)
+        // AlertTrunk per trunk bone (five): 40 deg forward in all, the clips' walk no longer raising it (W_UP .1, 12-22)
+        const float GrazeIn = .8f, GrazeOut = .5f, AlertPitch = 9f, AlertTrunk = 8f, AlertLook = 25f, AlertIn = .6f, AlertOut = 1.2f;
+        // the head turns toward them at most LookRate deg/s, and keeps its side while they are behind (past LookBehind: the
+        // bearing flipping +-180 swung the head 50 deg in a frame and the trunk's tip 1 m, Play 12-22)
+        const float LookRate = 60f, LookBehind = 150f;
+        // the empty coil: closed on nothing into a big upright loop (EmptyR, wound EmptyWrap: more than once round) held out
+        // before its eyes (EmptyAhead of the trunk's root, EmptyDrop below it), its plane turned from the floor's to upright
+        // as it closes; held while it stares (EmptyStare), let go (12-22: a small horizontal curl under its face did not read;
+        // 0.34 m round left the trunk 0.06 m short of reaching it; 0.30 m round was a blob, the trunk as thick as the hole:
+        // a spiral, EmptyR round at its start to EmptyShrink of that at the tip - the hole shows inside, the trunk's length
+        // still reaches it)
+        const float EmptyShrink = .4f;
+        const float EmptyR = .42f, EmptyWrap = 362f, EmptyClose = .5f, EmptyStare = .9f, EmptyLetGo = .6f, EmptyAhead = .5f, EmptyDrop = .5f;
+        // the unwound trunk eased from before its eyes back onto the clip's from halfway through the let-go, over this (12-22
+        // Play: over SettleT 0.3 s after it, its tip dropped 18 m/s), all of it by the empty coil's end (EmptyT; 0.8 s ran
+        // past it - the last 16 % jumped in a frame, the tip 23 m/s, once its bend was held through the let-go)
+        const float EmptySettle = T.EmptyT - EmptyClose - EmptyStare - .5f * EmptyLetGo;
+        // the coil (rm_motion_elephant.py): its middle radius, the most the trunk stretches, the settling back (s)
+        const float CoilR = .27f, MaxStretch = 1.2f, SettleT = .3f;
+        const float BendRate = 6f;     // Fit: the most the found bend changes a second (a reach's first frame takes it as found)
+        bool bendFresh = true;
+        float fitDt;
         const float TipOverTrunk10 = .319f / .167f;   // the tip bone's length over trunk_10's (Elephant_rig: no child to measure)
         const int Arc = 48;
 
@@ -51,26 +109,103 @@ namespace ChessFight.PawnRush
         readonly Transform[] trunk = new Transform[11];
         readonly Quaternion[] clipTurn = new Quaternion[11], pathTurn = new Quaternion[11];
         readonly Vector3[] clipPlace = new Vector3[11];
+        // the trunk bones' own lengths: the clips hold them constant, so Unity drops those curves and nothing writes the places
+        // back; the stretch is undone here every frame
+        readonly Vector3[] trunkPlace = new Vector3[11];
         Vector3 tipAxis;                       // the tip's length axis in its own frame (trunk_10's, the same bone axes)
+        // the feet (hand_l, hand_r, foot_l, foot_r), for the check's slide measure
+        readonly Transform[] feet = new Transform[4];
+        readonly Vector3[] footWas = new Vector3[4];
+        readonly float[] footLow = { float.MaxValue, float.MaxValue, float.MaxValue, float.MaxValue };
+        readonly bool[] footDown = new bool[4];
+        float frameGap;
+        float slideSum, slideTime, turnSum, turnTime, walkSum, walkTime, curveSum, curveTime, mixSum, mixTime;
+        readonly Vector3[] soleAt = new Vector3[4];   // each foot's sole under its ankle, in the foot bone's frame (at rest)
+        // the legs' two-bone chains (upperarm / thigh, forearm / shin, the foot) and each foot's lock (in the zoo's frame)
+        readonly Transform[] upper = new Transform[4], lower = new Transform[4];
+        readonly Vector3[] lockAt = new Vector3[4];
+        readonly float[] lockWeight = new float[4], clipLow = { float.MaxValue, float.MaxValue, float.MaxValue, float.MaxValue };
+        readonly bool[] locked = new bool[4];
+        readonly float[] clipOver = new float[4];         // (the check's note: the clip's foot over its lowest this frame)
+        float stepK = 1f;                                 // where between the last two physics steps the body is drawn
+        readonly string[] lockNote = { "", "", "", "" }, lockNoteWas = { "", "", "", "" };   // the check's: each foot's lock this frame and the last
+        readonly Vector3[] drawnAt = new Vector3[4], stepFrom = new Vector3[4];
+        readonly float[] stepU = { -1f, -1f, -1f, -1f };   // how far through a step each foot is (-1: none)      // where the lock put each foot last frame (the zoo's frame)
+        readonly float[] bendSide = new float[4];         // which way each leg's middle joint bends (about the body's right)
+        Vector3[] boneWas;
+        float[] boneSpeedWas, boneSpeedWas2;
+        Quaternion[] spinWas;
+        double boneAt = double.NaN;
+        Vector3 rootWas;
+        float rootYawWas, rootSpeedWas = float.NaN;
+        Transform neck, head;
+        float grazeW, alertW, lookNow;
+        double grazeFrom = double.NaN;
+        bool posedLast;
 
         PlayableGraph graph;
         AnimationMixerPlayable mixer;
-        AnimationClipPlayable idle, hunt;
+        AnimationClipPlayable idle, walk, turn, grab, miss, curveL, curveR, graze;
 
-        // the hunt in hand: when its Track began (its clock), the hunt clip's weight as it began (a hunt straight after one)
-        double huntAt = double.NaN, lastAt = double.NaN;
-        float carry;
+        double actionSeen = double.NaN, lastFrame = double.NaN;
+        float carry, moveSpeed, moveTurn, lastCurve, lastWalk = 1f;
+        bool lastLeft;
+        float leftW, walkW = 1f, curveW, movingW;
 
         readonly List<Vector3> path = new List<Vector3>(256), approach = new List<Vector3>(Arc + 1);
 
         public int Clips => clips.Count;
         public bool Live { get; private set; }
         public bool Wall => elephant == null;
-        public int Hunts { get; private set; }
+        public int Actions { get; private set; }     // reaches it has drawn
         public int Fits { get; private set; }        // frames the trunk was fitted to the coil's path
-        public float Coil { get; private set; }      // the most it has wound (degrees)
+        public float Coil { get; private set; }      // the most it has wound round someone (degrees)
+        public float EmptyCoil { get; private set; } // the most it has wound round the air
+        public float EmptyFullMost { get; private set; }   // the longest the empty loop stood wound more than once round (s)
+        public Vector3 CoilMiddle { get; private set; }      // the last coil's middle and axis (world; the check's pictures)
+        public Vector3 CoilAxis { get; private set; } = Vector3.up;
+        double emptyFrom = double.NaN;
         public float Miss { get; private set; }      // the most the trunk fell short of the coil's start (m), stretched
+        public string MissWhere { get; private set; } = "";   // where the coil's middle was then (the check's line)
         public float Stretched { get; private set; } // the most it stretched
+        public float WalkShareMost { get; private set; }
+        public float TurnShareMost { get; private set; }
+        public float FootSlide { get; private set; }         // the fastest a planted foot slid (m/s), walking or turning
+        public float FootSlideMean => slideTime > 0f ? slideSum / slideTime : 0f;
+        public float SlideTime => slideTime;                 // planted-foot seconds measured
+        public float TurnSlideMean => turnTime > 0f ? turnSum / turnTime : 0f;   // of those turning on the spot (turn clip alone)
+        public float TurnSlideTime => turnTime;
+        public float WalkSlideMean => walkTime > 0f ? walkSum / walkTime : 0f;   // of those walking straight (walk clip alone)
+        public float WalkSlideTime => walkTime;
+        public float CurveSlideMean => curveTime > 0f ? curveSum / curveTime : 0f;   // walking round its curve (that clip alone)
+        public float CurveSlideTime => curveTime;
+        public float MixSlideMean => mixTime > 0f ? mixSum / mixTime : 0f;   // every other moving moment (the blends between)
+        public float MixSlideTime => mixTime;
+        public float CurveShareMost { get; private set; }
+        public string SlideWorst { get; private set; } = "";   // the check's note of the fastest slide: which foot, what it played
+        public string MixWorst { get; private set; } = "";     // the same of the fastest in the blends, with the foot's lock
+        float mixWorstV;
+        string weights = "";
+        public float BoneJump { get; private set; }          // the fastest a bone moved between two poses (m/s of clock)
+        public string BoneJumpWhat { get; private set; } = "";
+        public float BoneSpin { get; private set; }          // the fastest a bone turned between two poses (deg/s of clock)
+        public string BoneSpinWhat { get; private set; } = "";
+        public float BoneKick { get; private set; }          // the most a bone's speed changed between two close frames (m/s2)
+        public string BoneKickWhat { get; private set; } = "";
+        string weightsWas = "";
+        public float RootSpeed { get; private set; }         // the body's fastest (m/s), turn (deg/s), speed change (m/s^2)
+        public float RootTurn { get; private set; }
+        public float RootAccel { get; private set; }
+        public string RootWhat { get; private set; } = "";
+        public float GrazeMost { get; private set; }         // the most the graze clip has weighed
+        public float AlertMost { get; private set; }         // the most the head has come up after someone
+        public float GrazeWeight => grazeW;
+        public float AlertWeight => alertW;
+        public bool Missed => elephant != null && elephant.Missed;
+        public float ActionAge => elephant != null && !double.IsNaN(elephant.ActionAt) ? (float)(elephant.Clock - elephant.ActionAt) : -1f;
+        public HuntingElephant Device => elephant;
+        public Transform Model => model;
+        public Transform TrunkRoot => trunk[0];
         public float Swing { get; private set; }     // the most any bone has turned from its rest (degrees)
         public string SwingBone { get; private set; }
         public string Now { get; private set; } = "-";
@@ -85,7 +220,20 @@ namespace ChessFight.PawnRush
             var byName = new Dictionary<string, Transform>();
             foreach (var t in m.GetComponentsInChildren<Transform>(true)) if (!byName.ContainsKey(t.name)) byName[t.name] = t;
             for (int i = 0; i < 11; i++) byName.TryGetValue(i < 10 ? "trunk_" + (i + 1).ToString("00") : "trunk_tip", out trunk[i]);
+            string[] footNames = { "hand_l", "hand_r", "foot_l", "foot_r" };
+            byName.TryGetValue("neck_01", out neck);
+            byName.TryGetValue("head", out head);
+            string[] upperNames = { "upperarm_l", "upperarm_r", "thigh_l", "thigh_r" }, lowerNames = { "forearm_l", "forearm_r", "shin_l", "shin_r" };
+            for (int i = 0; i < 4; i++)
+            {
+                byName.TryGetValue(upperNames[i], out upper[i]);
+                byName.TryGetValue(lowerNames[i], out lower[i]);
+                byName.TryGetValue(footNames[i], out feet[i]);
+                // the sole's middle on the floor under the ankle as it comes in: the slide is measured there (the ankle rolls)
+                if (feet[i] != null) soleAt[i] = feet[i].InverseTransformPoint(new Vector3(feet[i].position.x, m.position.y, feet[i].position.z));
+            }
             if (trunk[10] != null) tipAxis = trunk[10].localPosition.normalized;
+            for (int i = 0; i < 11; i++) if (trunk[i] != null) trunkPlace[i] = trunk[i].localPosition;
             var restOf = MenagerieRest.Local(MenagerieRest.Full(m));
             bones = new Transform[restOf.Count];
             rest = new Quaternion[restOf.Count];
@@ -98,103 +246,536 @@ namespace ChessFight.PawnRush
             if (graph.IsValid()) graph.Destroy();
         }
 
+        bool HasClips => clips.ContainsKey(IdleClip) && clips.ContainsKey(WalkClip) && clips.ContainsKey(TurnClip) && clips.ContainsKey(GrabClip) && clips.ContainsKey(MissClip)
+                                && clips.ContainsKey(CurveLClip) && clips.ContainsKey(CurveRClip) && clips.ContainsKey(GrazeClip);
+
+        float ActionLength => T.LockT + (Missed ? T.EmptyT : T.HoldT);
+
         void LateUpdate()
         {
-            if (model == null || !clips.ContainsKey(IdleClip) || !clips.ContainsKey(HuntClip)) return;
+            if (model == null || !HasClips) return;
             double t = elephant != null ? elephant.Clock : ObstacleClock.Now;
-            float huntLength = clips[HuntClip].length;
-            // a new hunt: its Track has begun (if the last one still shows, it goes on from its weight now)
-            if (elephant != null && elephant.Doing == HuntingElephant.Does.Track && elephant.Since != huntAt)
+            float dt = double.IsNaN(lastFrame) ? 0f : Mathf.Clamp((float)(t - lastFrame), 0f, .1f);
+            frameGap = double.IsNaN(lastFrame) ? 0f : (float)(t - lastFrame);
+            lastFrame = t;
+            float action = 0f, a = -1f;
+            float walkShare = 0f, turnShare = 0f, moving = 0f, walkedM = 0f, turnedDeg = 0f, curveShare = 0f;
+            bool curveLeft = false;
+            float leftShare = 0f;
+            if (elephant != null)
             {
-                carry = double.IsNaN(huntAt) ? 0f : HuntWeight(elephant.Since - huntAt, huntLength, carry);
-                lastAt = huntAt;
-                huntAt = elephant.Since;
-                Hunts++;
+                // a new reach: the action clip starts from its weight now (a catch straight after one)
+                if (!double.IsNaN(elephant.ActionAt) && elephant.ActionAt != actionSeen)
+                {
+                    carry = double.IsNaN(actionSeen) ? 0f : ActionWeight((float)(elephant.ActionAt - actionSeen), carry);
+                    actionSeen = elephant.ActionAt;
+                    Actions++;
+                    bendFresh = true;
+                }
+                if (!double.IsNaN(actionSeen))
+                {
+                    a = (float)(t - actionSeen);
+                    action = ActionWeight(a, carry);
+                }
+                // the feet's motion: walked metres and turned degrees where the body is drawn (between two physics steps)
+                float k = Time.fixedDeltaTime > 0f ? Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime) : 1f;
+                stepK = k;
+                walkedM = elephant.WalkedAt(k);
+                turnedDeg = elephant.TurnedAt(k);
+                float s = dt > 0f ? 1f - Mathf.Exp(-dt / MoveSmooth) : 1f;
+                moveSpeed += (elephant.Speed - moveSpeed) * s;
+                moveTurn += (elephant.TurnRate - moveTurn) * s;
+                // walking it turns along its curve (the walking turn's clips, by the share of the curve it walks); only the turning
+                // beyond the curve (on the spot, standing) is the turn clip's. Smoothed (no pop as it changes); standing still the
+                // shares keep their last values. What the blends still slide (the clips' planted feet differ at one phase) the
+                // feet's lock takes up (LockFeet)
+                float spd = Mathf.Abs(moveSpeed), trn = Mathf.Abs(moveTurn);
+                float along = T.CurvePerM * spd, beyond = Mathf.Max(0f, trn - along);
+                float absorb = T.TurnHoldPerM * Mathf.Min(spd, T.WalkV) * T.Ease(spd / T.TurnClipFade);
+                float byWalk = spd, byTurn = Mathf.Max(0f, beyond - absorb) * Mathf.Deg2Rad * FootRadius;
+                if (byWalk + byTurn > 1e-3f)
+                {
+                    lastCurve = along > 1e-4f ? Mathf.Clamp01((trn - beyond) / along) : 0f;
+                    lastWalk = byWalk / (byWalk + byTurn);
+                    if (trn > 1e-2f) lastLeft = moveTurn < 0f;   // Unity's yaw is + to the right
+                }
+                float swap = ShareSwap > 0f ? dt / ShareSwap : 1f;
+                curveW = Mathf.MoveTowards(curveW, lastCurve, swap);
+                curveShare = curveW;
+                curveLeft = lastLeft;
+                leftW = Mathf.MoveTowards(leftW, lastLeft ? 1f : 0f, SideSwap > 0f ? dt / SideSwap : 1f);
+                leftShare = T.Ease(leftW);
+                walkW = Mathf.MoveTowards(walkW, lastWalk, swap);
+                walkShare = walkW;
+                turnShare = 1f - walkShare;
+                movingW = Mathf.MoveTowards(movingW, T.Ease((byWalk + byTurn) / MoveFull), swap);
+                moving = movingW;
+                // grazing (from its start, faded) and after someone (the head up, faded)
+                bool grazeNow = elephant.Grazing, alertNow = elephant.Alert;
+                if (grazeNow && grazeW <= 0f) grazeFrom = t;
+                grazeW = Mathf.MoveTowards(grazeW, grazeNow ? 1f : 0f, dt / (grazeNow ? GrazeIn : GrazeOut));
+                alertW = Mathf.MoveTowards(alertW, alertNow ? 1f : 0f, dt / (alertNow ? AlertIn : AlertOut));
+                float off = Mathf.DeltaAngle(elephant.Yaw, elephant.Aim), lookWant = Mathf.Clamp(off, -AlertLook, AlertLook);
+                if (Mathf.Abs(off) > LookBehind && Mathf.Abs(lookNow) > 1f) lookWant = Mathf.Sign(lookNow) * AlertLook;
+                if (!alertNow) lookWant = 0f;
+                lookNow = Mathf.MoveTowards(lookNow, lookWant, LookRate * dt);
             }
             bool seen = PoseUnseen;
             if (!seen) foreach (var r in drawn) if (r != null && r.isVisible) { seen = true; break; }
-            if (!seen) return;
+            if (!seen) { posedLast = false; return; }
             if (!graph.IsValid() && !Build()) return;
 
             float idleLength = clips[IdleClip].length;
             // its place in the idle: its clock plus its own offset (a hash), wound in double and then float (PITFALLS 158)
             float idleAt = (float)T.Mod(t + MenagerieHash.Hash01(seed, 7) * idleLength, idleLength);
-            double h = double.IsNaN(huntAt) ? double.PositiveInfinity : t - huntAt;
-            float w = double.IsInfinity(h) ? 0f : HuntWeight(h, huntLength, carry);
             idle.SetTime(idleAt);
-            hunt.SetTime(Math.Max(0.0, Math.Min(h, huntLength)));
-            mixer.SetInputWeight(0, 1f - w);
-            mixer.SetInputWeight(1, w);
+            float walkLength = clips[WalkClip].length, turnLength = clips[TurnClip].length;
+            float stride = Mathf.Repeat(walkedM / T.Stride, 1f);
+            walk.SetTime(stride * walkLength);
+            curveL.SetTime(stride * clips[CurveLClip].length);
+            curveR.SetTime(stride * clips[CurveRClip].length);
+            turn.SetTime(Mathf.Repeat(TurnClipSign * turnedDeg / TurnPerCycle, 1f) * turnLength);
+            graze.SetTime(double.IsNaN(grazeFrom) ? 0f : (float)T.Mod(t - grazeFrom, clips[GrazeClip].length));
+            float at = Mathf.Clamp(a, 0f, ActionLength + OutOfAction);
+            grab.SetTime(Mathf.Min(at, clips[GrabClip].length));
+            miss.SetTime(Mathf.Min(at, clips[MissClip].length));
+            float m = Missed && a >= 0f ? T.Ease((a - T.LockT) / .2f) : 0f;
+            float body = 1f - action, g = T.Ease(grazeW);
+            mixer.SetInputWeight(0, body * (1f - moving) * (1f - g));
+            mixer.SetInputWeight(7, body * (1f - moving) * g);
+            float walking = body * moving * walkShare;
+            mixer.SetInputWeight(1, walking * (1f - curveShare));
+            mixer.SetInputWeight(2, body * moving * turnShare);
+            mixer.SetInputWeight(3, action * (1f - m));
+            mixer.SetInputWeight(4, action * m);
+            mixer.SetInputWeight(5, walking * curveShare * leftShare);
+            mixer.SetInputWeight(6, walking * curveShare * (1f - leftShare));
             graph.Evaluate(0f);
-            Now = w > .5f ? HuntClip + " at " + ((float)h).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s"
-                          : IdleClip + " at " + idleAt.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s";
-            if (elephant != null && !double.IsInfinity(h)) Wrap((float)h);
+            for (int i = 1; i < 11; i++) if (trunk[i] != null) trunk[i].localPosition = trunkPlace[i];
+            if (elephant != null)
+            {
+                LockFeet(dt);
+                Alert(body);
+            }
+            posedLast = true;
+            GrazeMost = Mathf.Max(GrazeMost, body * (1f - moving) * g);
+            AlertMost = Mathf.Max(AlertMost, T.Ease(alertW) * body);
+            WalkShareMost = Mathf.Max(WalkShareMost, walking);
+            CurveShareMost = Mathf.Max(CurveShareMost, walking * curveShare);
+            if (PoseUnseen)
+            {
+                string W(float v) => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+                weightsWas = weights;
+                weights = "idle " + W(body * (1f - moving)) + " walk " + W(walking * (1f - curveShare)) + " curve " + W(walking * curveShare) + " turn " + W(body * moving * turnShare)
+                          + " at " + W(moveSpeed) + " m/s " + W(moveTurn) + " deg/s (device " + W(elephant != null ? elephant.Speed : 0f) + ", " + W(elephant != null ? elephant.TurnRate : 0f) + ")"
+                          + " left " + W(leftShare) + " graze " + W(g) + " alert " + W(T.Ease(alertW)) + " look " + W(lookNow);
+            }
+            TurnShareMost = Mathf.Max(TurnShareMost, body * moving * turnShare);
+            string F(float v) => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            Now = action > .5f ? (m > .5f ? MissClip : GrabClip) + " at " + F(a) + " s"
+                : moving > .5f ? (walkShare >= .5f ? (curveShare >= .5f ? (curveLeft ? CurveLClip : CurveRClip) : WalkClip) + " at " + F(walkedM) + " m walked" : TurnClip + " at " + F(turnedDeg) + " deg turned")
+                : g > .5f ? GrazeClip + " at " + F((float)T.Mod(t - grazeFrom, clips[GrazeClip].length)) + " s"
+                : IdleClip + " at " + F(idleAt) + " s";
+            if (elephant != null && a >= 0f && action > 0f)
+            {
+                fitDt = dt;
+                Wrap(a, t);
+            }
             Live = true;
             if (PoseUnseen)
+            {
                 for (int i = 0; i < bones.Length; i++)
                 {
                     float d = Quaternion.Angle(rest[i], bones[i].localRotation);
                     if (d > Swing) { Swing = d; SwingBone = bones[i].name; }
                 }
+                // by what it mostly plays (12-22: following someone it always turns a little, so the walk alone never played)
+                if (elephant != null) MeasureFeet(action, moving, walking * (1f - curveShare) > .7f, walking * curveShare > .7f, body * moving * turnShare > .7f);
+                MeasureJumps(t, a, action);
+            }
         }
 
-        // the hunt clip's weight `h` s after its Track began: in over IntoHunt (from `from`), out over BackToIdle at its end
-        static float HuntWeight(double h, float length, float from)
+        // The action clip's weight `a` s after its reach began: in over IntoAction (from `from`), out over OutOfAction at its end.
+        float ActionWeight(float a, float from)
         {
-            if (h < 0.0) return 0f;
-            if (h < length) return Mathf.Lerp(from, 1f, T.Ease((float)(h / IntoHunt)));
-            return 1f - T.Ease((float)((h - length) / BackToIdle));
+            if (a < 0f) return 0f;
+            float length = ActionLength;
+            if (a < length) return Mathf.Lerp(from, 1f, T.Ease(a / IntoAction));
+            return 1f - T.Ease((a - length) / OutOfAction);
         }
 
-        // The trunk round whoever is in the ring, `h` s after the Track began (the device's beats).
-        void Wrap(float h)
+        // The feet's lock (12-22, "걸으며 돌 때 발 미끄러짐"): the walk, the walking turn, the turn and the stance blended put a
+        // planted foot in slightly different places as their shares change; a foot the blend has down (its ankle at the
+        // lowest it goes) is held where it went down by its leg's two bones (the middle joint bent about the body's right the
+        // way the clips bend it, the foot's own turn kept), let go as the blend lifts it, eased back onto the clip over
+        // LockRelease. (12-22 Play: bent in the plane the near-straight leg happened to have, the knee flipped sides - the
+        // forearm 23 m/s in a frame; swung whole from the shoulder, the foot sank; a foot set down again while still easing
+        // off jumped to the clip's - now held from where it is drawn.)
+        void LockFeet(float dt)
         {
-            float lockAt = T.TrackT, grabAt = T.TrackT + T.LockT, tossAt = grabAt + T.LiftT;
-            if (h < lockAt || h >= tossAt + PullT + SettleT) return;
+            var frame = elephant.transform.parent;
+            if (!posedLast)
+                for (int i = 0; i < 4; i++) { locked[i] = false; lockWeight[i] = 0f; stepU[i] = -1f; }
+            Vector3 across = elephant.transform.right;
+            // the ground under the clips' feet from frames that play one clip (every clip stands its feet at one height): a
+            // blend of two bends the legs between and dips a planted foot under it - the lowest of every frame then stood
+            // under the ground, and a foot standing on it no longer counted as down (12-22 Play: after a catch the feet
+            // stood free in the blends, 0.45 - 1.2 m/s on the ground)
+            float most = 0f;
+            for (int j = 0; j < mixer.GetInputCount(); j++) most = Mathf.Max(most, mixer.GetInputWeight(j));
+            bool oneClip = most > .98f;
+            for (int i = 0; i < 4; i++)
+            {
+                if (feet[i] == null || upper[i] == null || lower[i] == null) continue;
+                if (PoseUnseen) lockNoteWas[i] = lockNote[i];   // (the check's notes: only while it runs)
+                string note = "";
+                Vector3 clip = frame.InverseTransformPoint(feet[i].position);
+                if (oneClip || clipLow[i] == float.MaxValue) clipLow[i] = Mathf.Min(clipLow[i], clip.y);
+                clipOver[i] = clip.y - clipLow[i];
+                // down below LockDown over its lowest, up again only past twice that (no flicker at the edge)
+                bool down = locked[i] ? clip.y < clipLow[i] + 2f * LockDown : clip.y < clipLow[i] + LockDown;
+                // a held foot the clip's foot has left behind steps after it
+                if (stepU[i] < 0f && locked[i] && lockWeight[i] >= 1f && new Vector2(lockAt[i].x - clip.x, lockAt[i].z - clip.z).magnitude > StepAt)
+                {
+                    stepU[i] = 0f;
+                    stepFrom[i] = drawnAt[i];
+                    locked[i] = false;
+                    note = "steps";
+                }
+                if (stepU[i] >= 0f)
+                {
+                    stepU[i] = Mathf.Min(1f, stepU[i] + (StepT > 0f ? dt / StepT : 1f));
+                    float u = stepU[i];
+                    Vector3 to = Vector3.Lerp(stepFrom[i], clip, T.Ease(u)) + Vector3.up * (StepLift * Mathf.Sin(Mathf.PI * u));
+                    if (u >= 1f)
+                    {
+                        stepU[i] = -1f;
+                        to = clip;
+                        lockAt[i] = clip;
+                        locked[i] = down;
+                        lockWeight[i] = down ? (LockSet > 0f ? Mathf.Min(1f, dt / LockSet) : 1f) : 0f;
+                        if (note.Length == 0) note = down ? "stepped, set down" : "stepped";
+                    }
+                    if (PoseUnseen) lockNote[i] = (stepU[i] >= 0f ? "stepping (" + stepU[i].ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ")" : "held") + (note.Length > 0 ? " " + note : "");
+                    drawnAt[i] = to;
+                    Reach(upper[i], lower[i], feet[i], frame.TransformPoint(to), across, ref bendSide[i]);
+                    continue;
+                }
+                if (down && !locked[i])
+                {
+                    // held from where it is drawn now (still easing off an earlier lock: no snap to the clip's foot)
+                    if (PoseUnseen) note = lockWeight[i] > 0f ? "set down again while letting go" : "set down";
+                    bool fresh = lockWeight[i] <= 0f;
+                    lockAt[i] = fresh ? clip : drawnAt[i];
+                    locked[i] = true;
+                    lockWeight[i] = fresh ? (LockSet > 0f ? Mathf.Min(1f, dt / LockSet) : 1f) : 1f;
+                }
+                else if (down && lockWeight[i] < 1f)
+                    lockWeight[i] = Mathf.Min(1f, lockWeight[i] + (LockSet > 0f ? dt / LockSet : 1f));
+                else if (!down)
+                {
+                    if (locked[i] && PoseUnseen) note = "lifted";
+                    locked[i] = false;
+                    lockWeight[i] = Mathf.Max(0f, lockWeight[i] - (LockRelease > 0f ? dt / LockRelease : 1f));
+                }
+                if (lockWeight[i] <= 0f) { if (PoseUnseen) lockNote[i] = note.Length > 0 ? note + ", let go" : "free"; continue; }
+                Vector3 off = lockAt[i] - clip;
+                if (new Vector2(off.x, off.z).magnitude > LockDrift)
+                {
+                    Vector2 h = new Vector2(off.x, off.z).normalized * LockDrift;
+                    off = new Vector3(h.x, off.y, h.y);
+                    lockAt[i] = clip + off;
+                    if (PoseUnseen) note += (note.Length > 0 ? ", " : "") + "dragged";
+                }
+                if (PoseUnseen)
+                {
+                    string W2(float v) => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+                    lockNote[i] = (locked[i] ? "held" : "letting go") + " (weight " + W2(lockWeight[i]) + ", " + W2(off.magnitude) + " m off the clip's foot)" + (note.Length > 0 ? " " + note : "");
+                }
+                Vector3 want = clip + off * T.Ease(lockWeight[i]);
+                drawnAt[i] = want;
+                Reach(upper[i], lower[i], feet[i], frame.TransformPoint(want), across, ref bendSide[i]);
+            }
+        }
+
+        // After someone: the head up and round toward them, the trunk forward (about the body's own axes), by the alert's
+        // weight times the body's (the reach's clip takes over as it fades in).
+        void Alert(float body)
+        {
+            float w = T.Ease(alertW) * body;
+            if (w <= 1e-3f || neck == null || head == null) return;
+            Vector3 right = elephant.transform.right, up = elephant.transform.up;
+            float look = lookNow * w;
+            neck.rotation = Quaternion.AngleAxis(look * .4f, up) * Quaternion.AngleAxis(-AlertPitch * .4f * w, right) * neck.rotation;
+            head.rotation = Quaternion.AngleAxis(look * .6f, up) * Quaternion.AngleAxis(-AlertPitch * .6f * w, right) * head.rotation;
+            Vector3 across = Quaternion.AngleAxis(look, up) * right;
+            for (int i = 0; i < 5; i++) if (trunk[i] != null) trunk[i].rotation = Quaternion.AngleAxis(-AlertTrunk * w, across) * trunk[i].rotation;
+        }
+
+        // Two-bone IK: the leg a-b-c's middle joint bent (about the body's right, `across`, the way the clips bend it: `side`,
+        // taken once from the first frame it is clearly bent - a leg bends one way; read every frame, a near-straight leg
+        // flipped it and the forearm jumped 8 m/s in a frame, Play 12-22) by as much as reaching `target` needs more than
+        // reaching where the clip put c (nothing when the target is the clip's foot: no snap as a lock lets go), then swung
+        // from a onto it; c's own world turn kept.
+        static void Reach(Transform a, Transform b, Transform c, Vector3 target, Vector3 across, ref float side)
+        {
+            Quaternion endTurn = c.rotation;
+            Vector3 A = a.position, B = b.position, C = c.position;
+            float l1 = (B - A).magnitude, l2 = (C - B).magnitude;
+            if (l1 < 1e-4f || l2 < 1e-4f || (target - A).sqrMagnitude < 1e-8f) return;
+            float along = Vector3.Dot(Vector3.Cross(A - B, C - B), across) / (l1 * l2);
+            if (side == 0f && Mathf.Abs(along) > .1f) side = Mathf.Sign(along);
+            if (side != 0f)
+            {
+                // soft near full stretch: an elephant's leg stands near straight, where the bend's angle runs away with the
+                // reach's length (12-22 Play: the forearm 2 -> 9.7 m/s in one frame, turning on the spot); past SoftReach of
+                // the leg's length the reach is eased in, never quite straight (the foot a little short of its mark)
+                float full = l1 + l2, soft = SoftReach * full;
+                float Opening(float d)
+                {
+                    if (d > soft) d = soft + (full - soft) * (1f - Mathf.Exp(-(d - soft) / (full - soft)));
+                    d = Mathf.Clamp(d, Mathf.Abs(l1 - l2) + 1e-3f, full - 1e-3f);
+                    return Mathf.Acos(Mathf.Clamp((l1 * l1 + l2 * l2 - d * d) / (2f * l1 * l2), -1f, 1f)) * Mathf.Rad2Deg;
+                }
+                float more = Opening((target - A).magnitude) - Opening((C - A).magnitude);
+                b.rotation = Quaternion.AngleAxis(more, across * side) * b.rotation;
+            }
+            C = c.position;
+            a.rotation = Quaternion.FromToRotation(C - A, target - A) * a.rotation;   // (its length as bent above)
+            c.rotation = endTurn;
+        }
+
+        // The check's note on the leg a bone is in: its foot's lock now and the frame before.
+        string LegNote(Transform bone)
+        {
+            for (int k = 0; k < 4; k++)
+                if (bone == upper[k] || bone == lower[k] || bone == feet[k] || (feet[k] != null && bone.IsChildOf(feet[k])))
+                    return "; its foot " + feet[k].name + ": " + lockNote[k] + " (the frame before: " + lockNoteWas[k] + ")";
+            return "";
+        }
+
+        // The check's measure: the fastest any bone moved between two poses, by the clock (a snap of the trunk or a leg).
+        void MeasureJumps(double t, float a, float action)
+        {
+            if (boneWas == null || boneWas.Length != bones.Length)
+            {
+                boneWas = new Vector3[bones.Length];
+                boneSpeedWas = new float[bones.Length];
+                boneSpeedWas2 = new float[bones.Length];
+                for (int i = 0; i < bones.Length; i++) boneSpeedWas[i] = boneSpeedWas2[i] = float.NaN;
+                spinWas = new Quaternion[bones.Length];
+                boneAt = double.NaN;
+            }
+            float gap = double.IsNaN(boneAt) ? 0f : (float)(t - boneAt);
+            boneAt = t;
+            string doing = (elephant != null ? elephant.Doing.ToString() : "wall") + " " + (a >= 0f ? a.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s into its reach (action " + action.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ")" : "") + ", " + Now + " [" + weights + "]";
+            if (elephant != null)
+            {
+                // the body: how fast it goes and turns, and how fast its speed changes (close frames only)
+                Vector3 rp = elephant.transform.position;
+                float ry = elephant.transform.eulerAngles.y;
+                if (gap > 1e-3f && gap <= .05f)
+                {
+                    float v = (rp - rootWas).magnitude / gap, w = Mathf.Abs(Mathf.DeltaAngle(rootYawWas, ry)) / gap;
+                    float acc = float.IsNaN(rootSpeedWas) ? 0f : Mathf.Abs(v - rootSpeedWas) / gap;
+                    if (v > RootSpeed || w > RootTurn || acc > RootAccel)
+                        RootWhat = "body " + v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " m/s, " + w.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " deg/s, "
+                                   + acc.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m/s2 over " + gap.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " s, " + doing;
+                    RootSpeed = Mathf.Max(RootSpeed, v);
+                    RootTurn = Mathf.Max(RootTurn, w);
+                    RootAccel = Mathf.Max(RootAccel, acc);
+                    rootSpeedWas = v;
+                }
+                else rootSpeedWas = float.NaN;
+                rootWas = rp;
+                rootYawWas = ry;
+            }
+            for (int i = 0; i < bones.Length; i++)
+            {
+                Vector3 p = bones[i].position;
+                Quaternion r = bones[i].rotation;
+                if (gap > 1e-3f)
+                {
+                    float w = Quaternion.Angle(spinWas[i], r) / gap;
+                    if (w > BoneSpin)
+                    {
+                        BoneSpin = w;
+                        BoneSpinWhat = bones[i].name + " " + w.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " deg/s over " + gap.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " s, " + doing;
+                    }
+                }
+                spinWas[i] = r;
+                if (gap > 1e-3f)
+                {
+                    float v = (p - boneWas[i]).magnitude / gap;
+                    if (v > BoneJump)
+                    {
+                        BoneJump = v;
+                        BoneJumpWhat = bones[i].name + " " + v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m/s over "
+                                       + gap.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " s, " + doing;
+                    }
+                    // a jump is a speed that comes from nowhere: how much it changed from the frame before (a fast but smooth
+                    // swing - the trunk's strike - gathers its speed over several frames)
+                    if (gap <= .05f && !float.IsNaN(boneSpeedWas[i]))
+                    {
+                        float kick = Mathf.Abs(v - boneSpeedWas[i]) / gap;
+                        if (kick > BoneKick)
+                        {
+                            BoneKick = kick;
+                            BoneKickWhat = bones[i].name + " " + boneSpeedWas2[i].ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " -> " + boneSpeedWas[i].ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " -> "
+                                           + v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m/s over " + gap.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)
+                                           + " s, " + doing + " (the frame before [" + weightsWas + "])" + LegNote(bones[i]);
+                        }
+                    }
+                    boneSpeedWas2[i] = boneSpeedWas[i];
+                    boneSpeedWas[i] = gap <= .05f ? v : float.NaN;
+                }
+                boneWas[i] = p;
+            }
+        }
+
+        // The check's measure: how fast a planted foot's sole slides over the floor while it walks or turns (no action blended
+        // in), by what it plays: the walk alone, the walking turn alone, the turn on the spot alone, or blends of them. Only
+        // between two close frames with the foot down at both (a batch run's long frames would count a whole step).
+        void MeasureFeet(float action, float moving, bool straight, bool curving, bool turning)
+        {
+            float dt = frameGap;
+            var frame = elephant.transform.parent;
+            for (int i = 0; i < 4; i++)
+            {
+                if (feet[i] == null) continue;
+                Vector3 p = frame.InverseTransformPoint(feet[i].TransformPoint(soleAt[i]));
+                // down by the ankle's height (the sole's point swings out with the foot's pitch as it lifts)
+                float ankle = frame.InverseTransformPoint(feet[i].position).y;
+                footLow[i] = Mathf.Min(footLow[i], ankle);
+                bool planted = ankle < footLow[i] + .01f;
+                bool wasDown = footDown[i];
+                footDown[i] = planted;
+                if (planted && wasDown && dt > 0f && dt <= .05f && action <= 0f && moving > .5f)
+                {
+                    Vector3 d = p - footWas[i];
+                    d.y = 0f;
+                    float v = d.magnitude / dt;
+                    if (v < 20f)
+                    {
+                        string what = feet[i].name + " " + v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " m/s over " + dt.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " s: " + weights;
+                        if (v > FootSlide) SlideWorst = what;
+                        if (!turning && !straight && !curving && v > mixWorstV) { mixWorstV = v; MixWorst = what + "; its lock " + lockNote[i] + " (the frame before: " + lockNoteWas[i] + "); the clip's foot " + clipOver[i].ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " m over its ground, the drawn one " + (ankle - footLow[i]).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture); }
+                        FootSlide = Mathf.Max(FootSlide, v);
+                        slideSum += v * dt;
+                        slideTime += dt;
+                        if (turning) { turnSum += v * dt; turnTime += dt; }
+                        else if (straight) { walkSum += v * dt; walkTime += dt; }
+                        else if (curving) { curveSum += v * dt; curveTime += dt; }
+                        else { mixSum += v * dt; mixTime += dt; }
+                    }
+                }
+                footWas[i] = p;
+            }
+        }
+
+        // The coil drawn `u` s after the grab: T.Coil (pulled off as u^2) until PullEase of the pull is left, then no faster
+        // and slowing evenly to a stop - its last ~30 deg slip off 0.09 s after the caught one is let go (12-22 Play: at
+        // full pace to the last frame the trunk's end went 5.9 -> 0.7 m/s in a frame, 477 m/s2; its quickest pace, at the
+        // pull's end, turned a bone 1,535 deg/s). The caught one's own spin (T.Spin) keeps the string's.
+        const float PullEase = .2f;
+
+        static float CoilDrawn(float u)
+        {
+            float k = (u - T.LiftT - T.StareT) / T.PullT, k0 = 1f - PullEase;
+            if (k <= k0) return T.Coil(u);
+            float pace = 2f * k0, stop = PullEase * (2f - PullEase) / k0, h = Mathf.Min(k - k0, stop);
+            return T.CoilFull * Mathf.Max(0f, 1f - (k0 * k0 + pace * h - .5f * pace / stop * h * h));
+        }
+
+        // The empty coil's wraps `u` s after the miss: closed on the air, held while it stares, let go.
+        static float EmptyTheta(float u)
+        {
+            float close = T.Smoother((u - .1f) / EmptyClose), go = T.Ease((u - EmptyClose - EmptyStare) / EmptyLetGo);
+            return Mathf.Lerp(T.CoilGrab, EmptyWrap, close) * (1f - go);
+        }
+
+        // The trunk round the one caught (or the air), `a` s after the reach began (the device's beats).
+        void Wrap(float a, double t)
+        {
+            bool empty = Missed;
+            float u = a - T.LockT;
+            float done = empty ? T.EmptyT : T.LiftT + T.StareT + T.PullT + SettleT;
+            if (u >= done) return;
             for (int i = 0; i < 11; i++) if (trunk[i] == null) return;
             var frame = elephant.transform.parent;
-            Vector3 ring = frame.TransformPoint(elephant.RingAt), up = frame.up;
-            Vector3 home = frame.TransformPoint(T.ElephantSpot(elephant.Index));
-            float k, theta, settle = 0f;
-            Vector3 centre;
+            Vector3 up = frame.up;
+            // where the coil closed (the device's): round the caught one's neck, or the air it followed into
+            Vector3 closedCentre = frame.TransformPoint(elephant.ClosedAt);
+            float k, theta, settle = 0f, coilR = CoilR, shrink = 1f;
+            Vector3 centre, axis = up;
             bool search = true;   // the curve's bend found so the coil gets its share (the reach, the lift)
-            if (h < grabAt)
+            float bendFrom = T.LiftT + T.StareT;   // after that, the bend last found eased back to the clip's over BendBack
+            // still the reach until the device has caught or missed (its step after LockT): a frame past LockT with nobody
+            // decided snapped the tip 0.8 m toward the last catch's hold and back (Play P40, 12-22)
+            if (u < 0f || elephant.Doing == HuntingElephant.Does.Lock)
             {
                 // the reach: from the clip's trunk onto the path as the lock closes, the end hooking round (90 deg)
-                k = Smoother((h - lockAt) / T.LockT);
-                theta = CoilGrab * T.Ease((h - lockAt - .15f) / (T.LockT - .15f));
-                centre = ring + up * Waist;
+                k = T.Smoother(Mathf.Min(a / T.LockT, 1f));
+                theta = T.CoilGrab * T.Ease((a - .15f) / (T.LockT - .15f));
+                // after the one in the ring (12-22): the device's reach, drawn where the body is (between two physics steps)
+                centre = frame.TransformPoint(elephant.ReachPoint(stepK));
             }
-            else if (h < tossAt)
+            else if (empty)
             {
-                // the lift: the coil's middle where the device throws them (up LiftH, a little toward the spot), winding tighter
-                float u = h - grabAt;
+                // nobody in it: the coil closes on the air (a loop you can see), brought up before its eyes, held while it
+                // stares, then let go slowly
+                float close = T.Smoother((u - .1f) / EmptyClose), go = T.Ease((u - EmptyClose - EmptyStare) / EmptyLetGo);
                 k = 1f;
-                theta = Mathf.Lerp(CoilGrab, CoilFull, Smoother(u / T.LiftT));
-                Vector3 toward = home - ring;
-                toward -= Vector3.Dot(toward, up) * up;
-                toward = toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.zero;
-                centre = ring + up * (Waist + T.LiftH * Mathf.Sin(Mathf.PI * .5f * u / T.LiftT)) + toward * .6f * u;
+                coilR = Mathf.Lerp(CoilR, EmptyR, close);
+                shrink = Mathf.Lerp(1f, EmptyShrink, close);
+                theta = EmptyTheta(u);
+                // its bend found while it closes and stares, then held and eased back as it lets go (as a catch's)
+                search = u < EmptyClose + EmptyStare;
+                bendFrom = EmptyClose + EmptyStare;
+                Vector3 root = trunk[0].position;
+                Vector3 ahead = elephant.transform.forward;
+                ahead -= Vector3.Dot(ahead, up) * up;
+                ahead.Normalize();
+                // held out before its eyes, upright: the loop's axis turned from the floor's up to its side as it closes
+                Vector3 look = root + ahead * EmptyAhead - up * EmptyDrop;
+                float rise = T.Smoother(u / (EmptyClose + .15f));
+                centre = Vector3.Lerp(closedCentre, look, rise);
+                axis = Vector3.Slerp(up, Vector3.Cross(up, ahead).normalized, rise);
+                settle = T.Ease((u - EmptyClose - EmptyStare - .5f * EmptyLetGo) / EmptySettle);
+                EmptyCoil = Mathf.Max(EmptyCoil, theta);
+                // how long it stands wound more than once round, from its own curve (12-22: measured between frames a
+                // check's pictures made 0.3 s long, it read 0.33 - 0.87 s run to run for the same 0.92 s)
+                if (theta >= 355f)
+                {
+                    if (double.IsNaN(emptyFrom))
+                    {
+                        emptyFrom = t;
+                        float first = float.NaN, last = 0f;
+                        for (float v = 0f; v <= T.EmptyT; v += .001f)
+                            if (EmptyTheta(v) >= 355f) { if (float.IsNaN(first)) first = v; last = v; }
+                        if (!float.IsNaN(first)) EmptyFullMost = Mathf.Max(EmptyFullMost, last - first);
+                    }
+                }
+                else emptyFrom = double.NaN;
             }
             else
             {
-                // the toss: the coil pulled off as u^2 (the test's top string), then back to the clip's trunk
-                float u = Mathf.Clamp01((h - tossAt) / PullT);
+                // the catch: wound tighter as they go up (the device carries them round the coil's middle), held, pulled off
+                // as u^2 as they spin down; from where it closed onto the hold in the first quarter second
                 k = 1f;
-                theta = CoilFull * (1f - u * u);
-                Vector3 toward = home - ring;
-                toward -= Vector3.Dot(toward, up) * up;
-                toward = toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.zero;
-                centre = ring + up * (Waist + T.LiftH) + toward * .6f * T.LiftT;
-                settle = T.Ease((h - tossAt - PullT) / SettleT);
-                search = false;
+                theta = CoilDrawn(u);
+                centre = Vector3.Lerp(closedCentre, frame.TransformPoint(elephant.CoilCentre(t)), T.Ease(u / .25f));
+                search = u < T.LiftT + T.StareT;
+                settle = T.Ease((u - T.LiftT - T.StareT - T.PullT) / SettleT);
             }
             for (int i = 0; i < 11; i++)
             {
                 clipTurn[i] = trunk[i].localRotation;
                 clipPlace[i] = trunk[i].localPosition;
             }
-            float got = Fit(centre, up, theta, search ? (float?)null : 1f, k);
+            CoilMiddle = centre;
+            CoilAxis = axis;
+            float got = Fit(centre, axis, theta, search ? (float?)null : Mathf.Lerp(foundBend, 1f, T.Ease((u - bendFrom) / BendBack)), k, coilR, up, shrink);
             for (int i = 0; i < 11; i++)
             {
                 pathTurn[i] = trunk[i].localRotation;
@@ -203,14 +784,26 @@ namespace ChessFight.PawnRush
                 if (i > 0) trunk[i].localPosition = Vector3.Lerp(clipPlace[i], trunk[i].localPosition, toPath);
             }
             Fits++;
-            Coil = Mathf.Max(Coil, got);
+            if (!empty && u >= 0f) Coil = Mathf.Max(Coil, got);
         }
 
-        // The path (rm_motion_elephant.coil_path): from the trunk's root a curve down to the coil's start beside the waist,
+        // The path (rm_motion_elephant.coil_path): from the trunk's root a curve down to the coil's start beside the middle,
         // round it CCW `theta` deg, then straight on; the trunk's bones turned onto it (fit_path). `bend` null: the curve's
         // bend found so the coil gets `theta` of the trunk; else that bend. Returns the wraps it got (degrees).
-        float Fit(Vector3 centre, Vector3 up, float theta, float? bend, float k)
+        // `up` is the coil's axis; `hang` the floor's up the approach hangs by (the same but for the empty upright loop).
+        // (`shrink`: the coil's radius after EmptyWrap deg over at its start - a spiral, its radius by the angle wound, so
+        // the loop let go unwinds from its inner end; 1 a circle. 12-22 Play: by the share of the turn wound now, a loop
+        // let go to a sliver still ran in to 0.4 of its radius - 0.25 m in no angle - and lost it as it reached 0: the trunk's
+        // middle 3.7 -> 16 m/s, a bone 2,000 - 4,000 deg/s in a frame)
+        float foundBend = 1f;   // the bend the last search found, eased to 1 over BendBack s after it (12-22 Play: the switch to
+                                // bend 1 as the unwind began snapped a trunk bone 5 cm in a frame once the coil sat lower,
+                                // CoilAbove 0.58; held all through the unwind the trunk's end turned 1,535 deg/s)
+        const float BendBack = .2f;
+        float Fit(Vector3 centre, Vector3 up, float theta, float? bend, float k, float coilR, Vector3 hang, float shrink = 1f)
         {
+            const float SpiralTurn = EmptyWrap * Mathf.Deg2Rad;
+            // the spiral's mean radius over the turn wound
+            float mean = coilR * (1f - (1f - shrink) * Mathf.Min(theta * Mathf.Deg2Rad, SpiralTurn) / (2f * SpiralTurn));
             Vector3 root = trunk[0].position;
             float total = 0f;
             for (int i = 0; i < 10; i++) total += (trunk[i + 1].position - trunk[i].position).magnitude;
@@ -218,12 +811,21 @@ namespace ChessFight.PawnRush
             total += tip;
             Vector3 away = root - centre;
             away -= Vector3.Dot(away, up) * up;
-            if (away.sqrMagnitude < 1e-6f) return 0f;
-            away.Normalize();
+            float far = away.magnitude;
+            if (far < 1e-3f) return 0f;
+            away /= far;
             Vector3 side = Vector3.Cross(up, away).normalized;
-            Vector3 start = centre + side * CoilR;
+            // the coil's start where the trunk from its root meets it tangent, acos(r / d) round from the root's side (12-22:
+            // at 90 deg the trunk ran r^2 / d farther, and following a runner to the side of its face it fell 5 cm short of
+            // the coil); round the floor's up only, so the empty loop held upright before its eyes keeps its start at 90
+            float meet = Mathf.Lerp(90f, Mathf.Acos(Mathf.Clamp01(coilR / far)) * Mathf.Rad2Deg, Mathf.Clamp01(Vector3.Dot(up, hang)));
+            float meetCos = Mathf.Cos(meet * Mathf.Deg2Rad), meetSin = Mathf.Sin(meet * Mathf.Deg2Rad);
+            Vector3 meetSide = meetCos * away + meetSin * side;
+            away = meetSin * away - meetCos * side;   // the coil's way on from its start is -away (tangent)
+            side = meetSide;
+            Vector3 start = centre + side * coilR;
             // stretched (up to MaxStretch, with the reach) when the coil's start is beyond the trunk at its own length
-            float th = theta * Mathf.Deg2Rad, need = (start - root).magnitude + th * CoilR;
+            float th = theta * Mathf.Deg2Rad, need = (start - root).magnitude + th * mean;
             float stretch = Mathf.Lerp(1f, Mathf.Clamp(need / total * 1.02f, 1f, MaxStretch), k);
             if (stretch > 1.0001f)
             {
@@ -232,30 +834,45 @@ namespace ChessFight.PawnRush
                 tip *= stretch;
             }
             Stretched = Mathf.Max(Stretched, stretch);
-            float coilLength = th * CoilR;
+            float coilLength = th * mean;
             float lo = .05f, hi = 4f;
             if (bend == null)
             {
                 for (int n = 0; n < 30; n++)
                 {
                     float mid = (lo + hi) * .5f;
-                    if (Approach(root, start, away, up, mid) < total - coilLength) lo = mid;
+                    if (Approach(root, start, away, hang, mid) < total - coilLength) lo = mid;
                     else hi = mid;
                 }
-                Approach(root, start, away, up, (lo + hi) * .5f);
+                // eased toward the bend that fits, at most BendRate a second: near straight the trunk's sag grows as the root
+                // of its slack, and a reach at the edge of its length threw the trunk's middle 15 cm in a frame (12-22 Play,
+                // following a runner: trunk_05 2.6 -> 10.2 -> 2.1 m/s); what the eased bend leaves over goes to the coil
+                float found = (lo + hi) * .5f;
+                foundBend = bendFresh || fitDt <= 0f ? found : Mathf.MoveTowards(foundBend, found, BendRate * fitDt);
+                bendFresh = false;
+                Approach(root, start, away, hang, foundBend);
             }
-            else Approach(root, start, away, up, bend.Value);
+            else Approach(root, start, away, hang, bend.Value);
             float approachLength = Length(approach);
             float left = total - approachLength;
-            if (left < coilLength) th = Mathf.Max(0f, left / CoilR);
-            if (bend == null) Miss = Mathf.Max(Miss, Mathf.Max(0f, approachLength - total) * k);
+            if (left < coilLength) th = Mathf.Max(0f, left / mean);
+            if (bend == null && Mathf.Max(0f, approachLength - total) * k > Miss)
+            {
+                Miss = Mathf.Max(0f, approachLength - total) * k;
+                Vector3 rc = root - centre, lc = elephant.transform.InverseTransformPoint(centre);
+                float down = Vector3.Dot(rc, hang);
+                MissWhere = " (" + elephant.Doing + ": the coil's middle " + (rc - down * hang).magnitude.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+                            + " m from its root flat, " + down.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " under it; "
+                            + lc.z.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " ahead of its middle, "
+                            + lc.x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " to its side)";
+            }
             path.Clear();
             path.AddRange(approach);
             int steps = Mathf.Max(2, (int)(th * Mathf.Rad2Deg / 6f));
             for (int i = 1; i <= steps; i++)
             {
-                float a = th * i / steps;
-                path.Add(centre + (Mathf.Cos(a) * side - Mathf.Sin(a) * away) * CoilR + up * (.05f * a / (2f * Mathf.PI)));
+                float a = th * i / steps, r = coilR * (1f - (1f - shrink) * Mathf.Min(a / SpiralTurn, 1f));
+                path.Add(centre + (Mathf.Cos(a) * side - Mathf.Sin(a) * away) * r + up * (.05f * a / (2f * Mathf.PI)));
             }
             Vector3 last = -Mathf.Sin(th) * side - Mathf.Cos(th) * away;
             path.Add(path[path.Count - 1] + last * Mathf.Max(.05f, total));
@@ -307,12 +924,6 @@ namespace ChessFight.PawnRush
             return pts[pts.Count - 1] + d * (s - acc);
         }
 
-        static float Smoother(float x)
-        {
-            x = Mathf.Clamp01(x);
-            return x * x * x * (x * (6f * x - 15f) + 10f);
-        }
-
         bool Build()
         {
             var animator = model.GetComponent<Animator>();
@@ -324,14 +935,22 @@ namespace ChessFight.PawnRush
             graph = PlayableGraph.Create("RM elephant " + seed);
             graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             var output = AnimationPlayableOutput.Create(graph, "elephant", animator);
-            mixer = AnimationMixerPlayable.Create(graph, 2);
+            mixer = AnimationMixerPlayable.Create(graph, 8);
             idle = AnimationClipPlayable.Create(graph, clips[IdleClip]);
-            hunt = AnimationClipPlayable.Create(graph, clips[HuntClip]);
-            foreach (var p in new[] { idle, hunt }) p.SetApplyFootIK(false);
-            graph.Connect(idle, 0, mixer, 0);
-            graph.Connect(hunt, 0, mixer, 1);
-            mixer.SetInputWeight(0, 1f);
-            mixer.SetInputWeight(1, 0f);
+            walk = AnimationClipPlayable.Create(graph, clips[WalkClip]);
+            turn = AnimationClipPlayable.Create(graph, clips[TurnClip]);
+            grab = AnimationClipPlayable.Create(graph, clips[GrabClip]);
+            miss = AnimationClipPlayable.Create(graph, clips[MissClip]);
+            curveL = AnimationClipPlayable.Create(graph, clips[CurveLClip]);
+            curveR = AnimationClipPlayable.Create(graph, clips[CurveRClip]);
+            graze = AnimationClipPlayable.Create(graph, clips[GrazeClip]);
+            var all = new[] { idle, walk, turn, grab, miss, curveL, curveR, graze };
+            for (int i = 0; i < all.Length; i++)
+            {
+                all[i].SetApplyFootIK(false);
+                graph.Connect(all[i], 0, mixer, i);
+                mixer.SetInputWeight(i, i == 0 ? 1f : 0f);
+            }
             output.SetSourcePlayable(mixer);
             graph.Play();
             return true;

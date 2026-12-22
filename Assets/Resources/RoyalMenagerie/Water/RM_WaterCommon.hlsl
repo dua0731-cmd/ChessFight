@@ -95,6 +95,34 @@ float3 RM_SheetVelocity(float4 fall, float b, float t)
     return float3(-o.x * fall.z, -fall.w - RM_G * t, -o.y * fall.z);
 }
 
+// a line of smooth values, 0..1
+float RM_Line(float x, uint seed)
+{
+    float i = floor(x), f = x - i;
+    f = f * f * (3 - 2 * f);
+    return lerp(RM_Rand((uint)(int)i, seed), RM_Rand((uint)(int)(i + 1), seed), f);
+}
+
+// The falling water gathered in ropes standing side by side: round backs with sharp hollows between them - half
+// cylinders about `width` apart, each wandering slowly along the brink, its girth swelling and thinning as the water
+// (t0 = when it left the brink) rides down it. x the height 0..1, y its slope along the brink (1/m).
+float2 RM_Ropes(float s, float t0, float width, uint seed)
+{
+    float x = s / width, cell = floor(x);
+    float2 best = 0;
+    for (int k = -1; k <= 1; k++)
+    {
+        uint id = RM_Hash((uint)(int)(cell + k) * 7919u + seed);
+        float c = cell + k + 0.5 + (RM_Rand(id, 1u) - 0.5) * 0.5 + 0.3 * (RM_Line(t0 * 1.3, id + 2u) - 0.5);
+        float w = 0.62 + 0.3 * RM_Rand(id, 3u);
+        float d = (x - c) / w;
+        if (abs(d) >= 1) continue;
+        float up = 0.5 + 0.5 * RM_Line(t0 * 2.6, id + 4u), rise = sqrt(1 - d * d);
+        if (up * rise > best.x) best = float2(up * rise, -up * d / (max(rise, 0.2) * w * width));
+    }
+    return best;
+}
+
 // The wind over the menagerie's water - the hill's grass bends to the same wind (WindDir, 26 deg from east). It comes in
 // gusts: patches some metres across racing over the water at 2.4 m/s and ruffling it, the water between them nearly
 // glassy - what makes real water look real: calm and ruffled at once, the reflections whole in one patch and broken in

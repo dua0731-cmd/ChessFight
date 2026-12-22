@@ -1,0 +1,27 @@
+1-7 Royal Menagerie (R1121) - device step, structure A. Hand reckoning; nobody has run any of this.
+
+Recommended set, one ordinary runner (run 2.5 m/s; extra = a guess for a dense first graybox):
+  입구         run  30.3 m =  12.1 s  up  0.0 s  extra  0.0 s  ->  12.1 s   
+  ① 고슴도치     run  36.6 m =  14.6 s  up  0.0 s  extra  9.0 s  ->  23.6 s   가 굴러와 웅크리는 고슴도치
+  ② 코끼리      run  58.6 m =  23.4 s  up  5.9 s  extra 10.0 s  ->  39.3 s   다 대각 코끼리 · 그물 오르기
+  동쪽 단       run  15.5 m =   6.2 s  up  0.0 s  extra  0.0 s  ->   6.2 s   
+  ③ 캥거루      run   0.0 m =   0.0 s  up  2.7 s  extra  3.5 s  ->   6.2 s   바 주머니 다이빙
+  ④ 기린       run  16.8 m =   6.7 s  up  0.0 s  extra  4.0 s  ->  10.7 s   아 숙인 목 다리
+  ⑤ 게와 하마    run  26.4 m =  10.5 s  up  0.0 s  extra 15.0 s  ->  25.5 s   차 게 모래톱 · 하마 등
+  ⑥ 오랑우탄     run   9.0 m =   3.6 s  up 13.2 s  extra  4.0 s  ->  20.8 s   따라붙는 구간 ㄱ
+  출구         run  14.4 m =   5.8 s  up  0.0 s  extra  0.0 s  ->   5.8 s   
+  total: run 208 m = 83.0 s, up 21.8 s, extra 45.5 s -> 150.3 s one runner; x1.12 -> 168.4 s twelve
+  catch-up, the leader alone: + 14.0 s on average (9 % of the section)
+
+Catch-up follow-through (two runners, leader 10 s ahead on entering):
+  ㄱ which hand, 4 orangutans x 2 hands, wrong 7 s: gap out 1.38 s, caught 69 %, clean run 6.2 %, leader loses 14.0 s
+     (5 orangutans: gap 0.78 s, caught 81 %, leader 17.5 s; 3 orangutans: gap 2.38 s, caught 50 %)
+  ㄴ three orangutans x two tables, wrong 8 s: gap out 1.56 s, caught 67 %, clean run 11.1 %, leader loses 16.0 s
+  ㄷ climbing frame, 3 columns x 2 rows, wrong 6 s: gap out 2.00 s, caught 67 %, clean run 11.1 %, leader loses 12.0 s
+
+Flow model, candidate ㄱ (400 rounds, medians; entry spread 3 s, course 1 starts the round):
+  12 players hidden    section 150.9 s | 1st-2nd at stair  3.6 s -> out  3.3 s | pack at stair 35.0 s -> out 28.8 s | stair leader stays 1st  36 % | hand wait 0.6 s (max 11.3) | stair leader wrong 1.42
+  12 players open      section 149.4 s | 1st-2nd at stair  3.5 s -> out  4.1 s | pack at stair 35.6 s -> out 36.9 s | stair leader stays 1st  96 % | hand wait 0.3 s (max 9.0) | stair leader wrong 0.00
+   6 players hidden    section 151.1 s | 1st-2nd at stair  4.7 s -> out  3.6 s | pack at stair 27.2 s -> out 19.6 s | stair leader stays 1st  41 % | hand wait 0.2 s (max 8.5) | stair leader wrong 1.53
+   6 players open      section 149.4 s | 1st-2nd at stair  4.3 s -> out  4.5 s | pack at stair 27.7 s -> out 28.6 s | stair leader stays 1st  97 % | hand wait 0.1 s (max 5.7) | stair leader wrong 0.00
+  twelve arriving at once at one known hand: the last waits about 18 s

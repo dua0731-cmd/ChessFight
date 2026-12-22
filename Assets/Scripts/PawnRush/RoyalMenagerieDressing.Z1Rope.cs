@@ -11,8 +11,9 @@ namespace ChessFight.PawnRush
     // pieces: from the winch, WinchR - 0.6, down to the post by the rail) and redrawn each frame from the lump: from the
     // winch it rises out of the groove to the lashing on the lump's bone (rm_z1_tigers.py "RM meat lashing"), runs through
     // the ham to the rope ring's underside and goes on along the ground to the post; and its lay runs with the lump (the
-    // texture slides as far as the lump moves), so the lump is towed by it. While a tiger has the lump in its mouth the
-    // rope lies in its groove. A picture of the clock-driven lump only: nothing to send online, no colliders.
+    // texture slides as far as the lump moves), so the lump is towed by it. While a tiger has the meat (its copy in the
+    // mouth or under its paws, TigerMotion's Holder - 12-22: the rope ran on to the hidden lump) the rope is tied to that;
+    // when neither shows it lies in its groove. A picture of the clock-driven lump only: nothing to send online, no colliders.
     public sealed partial class RoyalMenagerieDressing
     {
         static readonly Action<RoyalMenagerieDressing> TigerZoneRopes = d =>
@@ -32,8 +33,9 @@ namespace ChessFight.PawnRush
             }
         };
 
-        // One line's rope (see above). Runs after the tiger has placed the lump and the lump's stand has turned it.
-        [DefaultExecutionOrder(200)]
+        // One line's rope (see above). Runs after the lump's stand has turned it (MeatLumpFacing, 100) and the tiger has
+        // placed the meat it holds (TigerMotion, 1090; at 200 the rope came a frame behind it, 12-22).
+        [DefaultExecutionOrder(1095)]
         public sealed class MeatLineRope : MonoBehaviour
         {
             const float Radius = .035f, Step = .2f, Lift = .03f;
@@ -46,6 +48,9 @@ namespace ChessFight.PawnRush
 
             int line;
             Transform meat, stand;
+
+            // The stand of the meat a tiger has (TigerMotion sets it each frame before this runs), or null.
+            public Transform Holder { get; set; }
             Mesh mesh;
             MeshRenderer view;
             Vector3[] ground, centres, verts, normals;
@@ -107,31 +112,36 @@ namespace ChessFight.PawnRush
             {
                 if (mesh == null || meat == null) return;
                 Array.Copy(ground, centres, ground.Length);
-                if (meat.gameObject.activeInHierarchy)
+                bool held = Holder != null && Holder.gameObject.activeInHierarchy;
+                if (held || meat.gameObject.activeInHierarchy)
                 {
                     if (stand == null) stand = meat.Find("RM meat stand " + line);
                     var host = transform.parent;
-                    Vector3 lump = meat.localPosition;
+                    var tie = held ? Holder : stand;
+                    Vector3 lump = held ? host.InverseTransformPoint(Holder.position) : meat.localPosition;
                     float m = T.Radius(lump);
                     Vector3 w, r;
-                    if (stand != null)
+                    if (tie != null)
                     {
-                        w = host.InverseTransformPoint(stand.TransformPoint(TieWinch));
-                        r = host.InverseTransformPoint(stand.TransformPoint(TieRail));
+                        w = host.InverseTransformPoint(tie.TransformPoint(TieWinch));
+                        r = host.InverseTransformPoint(tie.TransformPoint(TieRail));
                     }
                     else
                     {
                         w = T.LineGround(line, m + TieGap, .23f);
                         r = T.LineGround(line, m, Lift);
                     }
+                    int knot = 0;                 // the rope's point nearest the tie
                     for (int i = 0; i < radii.Length; i++)
                     {
                         float ri = radii[i];
+                        if (Mathf.Abs(ri - (m + TieGap)) < Mathf.Abs(radii[knot] - (m + TieGap))) knot = i;
                         if (ri > m + TieGap + RiseWinch || ri < m - RiseRail) continue;
                         if (ri > m + TieGap) centres[i] = Vector3.Lerp(ground[i], w, Smooth((m + TieGap + RiseWinch - ri) / RiseWinch));
                         else if (ri >= m) centres[i] = Vector3.Lerp(r, w, (ri - m) / TieGap);
                         else centres[i] = Vector3.Lerp(ground[i], r, Smooth((ri - (m - RiseRail)) / RiseRail));
                     }
+                    centres[knot] = w;            // tied there, not up to half a step short of it (12-22)
                     lastOff = -T.LineDistance(line, m);
                 }
                 Rings();

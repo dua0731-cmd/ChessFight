@@ -106,9 +106,10 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ ② elephants hunting on the board
 
-        // Nine elephants on a 3 x 3 grid over the board, each turning on its spot and hunting with its trunk (HuntingElephant).
-        // Its body is a hidden box the height of its back (nobody climbs it or passes under it); the trunk's ring on the floor
-        // is the tell.
+        // Four elephants on the board (R1121 12-22, the user: "코끼리는 4마리로 줄이고 플레이어를 따라가는 추적"), each walking
+        // after whoever is nearest from its home and winding its trunk round them (HuntingElephant). Its body is a hidden box
+        // the height of its back (nobody climbs it or passes under it; it walks, so it shoulders pawns aside); the trunk's ring
+        // on the floor is the tell.
         static void Elephants(CourseBuilder b)
         {
             var at = b.Group("RM ② elephants hunting on the board");
@@ -238,14 +239,18 @@ namespace ChessFight.PawnRush
             var at = b.Group("RM ④ giraffes in the pen");
             for (int i = 0; i < T.NeckR.Length; i++)
             {
-                Vector3 rump = T.Rump(i), foot = T.NeckFoot(i), tip = T.NeckTip(i);
+                Vector3 rump = T.Rump(i), foot = T.NeckFoot(i);
                 Vector3 along = foot - rump, flat = along;
                 flat.y = 0f;
                 flat.Normalize();
                 Vector3 side = Vector3.Cross(Vector3.up, flat);
-                // Its back: a floor (the tier's edge to its withers, rising GirWithers), its belly under it.
-                var back = YardKit.Slab(at, "RM giraffe's back", rump, foot, T.GirBackW, 1.7f, Giraffe, YardKit.Solid.NoClimb);
-                back.AddComponent<CourseFloor>();
+                // Its back: a floor (the tier's edge to its withers, rising GirWithers) along the model's own back (12-22,
+                // GirBackLine: straight pieces on its skin), its belly under it.
+                for (int k = 0; k + 1 < T.GirBackLine[i].Length; k++)
+                {
+                    var back = YardKit.Slab(at, "RM giraffe's back", T.GirBackPoint(i, k), T.GirBackPoint(i, k + 1), T.GirBackW, 1.7f, Giraffe, YardKit.Solid.NoClimb);
+                    back.AddComponent<CourseFloor>();
+                }
                 Vector3 mid = (rump + foot) * .5f;
                 var turn = Quaternion.LookRotation(along.normalized, Vector3.up);
                 Egg(at, "RM giraffe's belly", mid + Vector3.up * -1.15f, V(1.8f, 1.6f, T.GirBack + .5f), Giraffe, turn);
@@ -266,18 +271,28 @@ namespace ChessFight.PawnRush
                 Bar(at, "RM giraffe's tail", rump - flat * .1f + Vector3.up * -.4f, rump - flat * .45f + Vector3.up * -2f, .12f, Giraffe);
                 YardKit.Ball(at, "RM giraffe's tail tuft", rump - flat * .47f + Vector3.up * -2.1f, .3f, Stripe, YardKit.Solid.None);
 
-                // The neck: the pivot at the withers, turned to face along the neck; its top runs to the trough when down.
-                float span = T.NeckLength(i);
+                // The neck: the pivot at the withers, level, turned GirNeckYaw right of the back (the model's neck); its top
+                // (12-22: GirNeckLine, straight pieces on the lowered model's neck) runs to where the head begins; the head
+                // eats from the trough beside that end. It rises NeckUpDeg about the pivot's x.
+                var line = T.GirNeckLine[i];
+                Vector3 end = line[line.Length - 1];
+                float span = end.z;
                 var pivot = Root(at, "RM giraffe " + i + "'s neck", foot);
-                pivot.localRotation = Quaternion.LookRotation((tip - foot).normalized, Vector3.up);
-                var neck = YardKit.Box(pivot, "RM giraffe's neck", V(0f, -T.NeckT * .5f, span * .5f), V(T.NeckW, T.NeckT, span), Giraffe, YardKit.Solid.NoClimb);
-                neck.AddComponent<CourseFloor>();
+                pivot.localRotation = T.GirNeckFrame(i);
+                for (int k = 0; k + 1 < line.Length; k++)
+                {
+                    var neck = YardKit.Slab(pivot, "RM giraffe's neck", line[k], line[k + 1], T.NeckW, T.NeckT, Giraffe, YardKit.Solid.NoClimb);
+                    neck.AddComponent<CourseFloor>();
+                }
                 for (int s = 0; s < 5; s++)
-                    Picture(pivot, "RM giraffe's spot", V(0f, .01f, 1.2f + s * (span - 2.4f) / 4f), V(T.NeckW * .6f, .02f, .5f), GiraffeSpot);
-                Picture(pivot, "RM giraffe's mane", V(0f, .05f, span * .5f), V(.18f, .1f, span - .6f), GiraffeSpot);
-                Egg(pivot, "RM giraffe's head", V(0f, -.15f, span + .45f), V(.75f, .7f, 1.15f), Giraffe);
-                Egg(pivot, "RM giraffe's muzzle", V(0f, -.3f, span + .95f), V(.55f, .45f, .45f), GiraffeSpot);
-                var ears = Root(pivot, "RM giraffe's ears", V(0f, .3f, span + .2f));
+                {
+                    float z = 1.2f + s * (span - 2.4f) / 4f;
+                    Picture(pivot, "RM giraffe's spot", NeckTop(line, z) + V(0f, .01f, 0f), V(T.NeckW * .6f, .02f, .5f), GiraffeSpot);
+                }
+                Picture(pivot, "RM giraffe's mane", NeckTop(line, span * .5f) + V(0f, .05f, 0f), V(.18f, .1f, span - .6f), GiraffeSpot);
+                Egg(pivot, "RM giraffe's head", end + V(-.45f, -.15f, .2f), V(.75f, .7f, 1.15f), Giraffe);
+                Egg(pivot, "RM giraffe's muzzle", end + V(-1.3f, -.4f, .25f), V(.55f, .45f, .45f), GiraffeSpot);
+                var ears = Root(pivot, "RM giraffe's ears", end + V(0f, .3f, .2f));
                 Picture(ears, "RM giraffe's ears", Vector3.zero, V(1.2f, .12f, .22f), GiraffeSpot);
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -291,6 +306,15 @@ namespace ChessFight.PawnRush
             }
             // The pen's back bars (outer side) - its floor ends a run (Course).
             BarsRing(b, "RM giraffe pen's back bars", T.PenB0, T.PenB1, RowR1, 0f, T.L2 + 1.2f, 1.2f, false);
+        }
+
+        // The lowered neck's top `z` m along its frame (GirNeckLine, between its knots).
+        static Vector3 NeckTop(Vector3[] line, float z)
+        {
+            for (int k = 0; k + 1 < line.Length; k++)
+                if (z <= line[k + 1].z || k + 2 == line.Length)
+                    return Vector3.Lerp(line[k], line[k + 1], Mathf.InverseLerp(line[k].z, line[k + 1].z, z));
+            return line[0];
         }
 
         // ------------------------------------------------------------------ ⑤ crabs on the beach
@@ -405,8 +429,9 @@ namespace ChessFight.PawnRush
                 }
                 // Its ring on the deck (in the frame): ripples while it aims, red once it stops.
                 var ring = Root(at, "RM crocodile " + k + "'s ring", reference);
-                var ripple = Disc(ring, "RM ring's ripple", Vector3.zero, 2f * T.SnapHitR, Ripple);
-                var danger = Disc(ring, "RM ring's danger", Vector3.zero, 2f * T.SnapHitR, Danger);
+                // as wide as the jaws take someone (T.CrocGripR, 12-22 third pass: the ring is the bite)
+                var ripple = Disc(ring, "RM ring's ripple", Vector3.zero, 2f * T.CrocGripR, Ripple);
+                var danger = Disc(ring, "RM ring's danger", Vector3.zero, 2f * T.CrocGripR, Danger);
                 ring.gameObject.SetActive(false);
                 var mover = croc.gameObject.AddComponent<BridgeCrocodile>();
                 mover.Configure(k, reference, head, jaw, ring, ripple, danger);

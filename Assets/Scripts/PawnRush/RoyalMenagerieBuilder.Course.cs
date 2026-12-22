@@ -104,8 +104,10 @@ namespace ChessFight.PawnRush
             At(BeatTigers, T.P(T.GateB, T.RailR));
             P(BeatBoard, -20.5f, 0f, T.CZ);
             P(BeatBoard, T.BoardX0, 0f, T.CZ);
-            P(BeatBoard, -5.6f, 0f, 48.4f);
-            P(BeatBoard, 5.6f, 0f, 48.4f);
+            // R1121 12-22: the four elephants' slalom (RoyalMenagerieTimes ②) - between their homes, north and south by turns
+            P(BeatBoard, -8.4f, 0f, T.CZ - .8f);
+            P(BeatBoard, 0f, 0f, T.CZ + .8f);
+            P(BeatBoard, 8.4f, 0f, T.CZ + .4f);
             P(BeatBoard, T.BoardX1 + .7f, 0f, T.CZ);
             P(BeatBoard, 28f, 0f, 58.6f);
             P(BeatBoard, 31.2f, 0f, 58.62f);

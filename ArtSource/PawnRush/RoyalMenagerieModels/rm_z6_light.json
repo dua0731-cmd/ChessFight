@@ -1,0 +1,20 @@
+{
+ "rm_z6_cage.blend": {
+  "RM z6 cage": {
+   "planar": 0
+  },
+  "RM z6 gate": {
+   "ratio": 0.95
+  },
+  "RM z6 floor": {
+   "planar": 0
+  },
+  "RM z6 carpets": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  }
+ }
+}

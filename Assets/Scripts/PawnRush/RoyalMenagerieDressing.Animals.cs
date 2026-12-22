@@ -169,16 +169,18 @@ namespace ChessFight.PawnRush
 
         AnimalPose Giraffe(Transform pen, int i, Transform neck)
         {
-            // Standing on the pen's floor below, its withers (neck_01's root) on the grey withers, facing along its back.
+            // Standing on the pen's floor below (its hooves on PenFloor), its withers' top on the grey withers, facing along
+            // its back (12-22 판정 맞춤: the judged back and neck are read off this placing - GirBackLine / GirNeckLine).
             Vector3 rump = T.Rump(i), foot = T.NeckFoot(i), flat = foot - rump;
             flat.y = 0f;
             var pose = Animal(pen, "Giraffe", foot, flat.normalized, "RM_A_Giraffe " + i);
             if (pose == null) return null;
             float k = GiraffeNeckScale[Mathf.Min(i, GiraffeNeckScale.Length - 1)];
             pose.SpaceChain(k, "neck_02", "neck_03", "neck_04", "neck_05", "neck_06", "neck_07", "neck_08", "head");
-            // the withers on the grey withers: move the pivot so neck_01 lands on `foot`
+            // the withers on the grey withers: move the pivot so neck_01 lands where it sits under the withers' top
+            // (GirNeckRoot: 0.27 m down, 0.22 m ahead; it was put on the top itself before, the model 0.27 m in the air)
             var withers = pose.Bone("neck_01");
-            if (withers != null) pose.transform.position += pen.TransformPoint(foot) - withers.position;
+            if (withers != null) pose.transform.position += pen.TransformPoint(foot + T.GirBodyTurn(i) * T.GirNeckRoot) - withers.position;
             // its neck cycle from its clip where the grey neck is in it (.Giraffes.cs; no longer reaching along the grey neck)
             var device = neck != null ? neck.GetComponent<GiraffeNeck>() : null;
             if (device != null && pose.Model != null) pose.gameObject.AddComponent<GiraffeMotion>().Configure(device, pose.Model, GiraffeClips);

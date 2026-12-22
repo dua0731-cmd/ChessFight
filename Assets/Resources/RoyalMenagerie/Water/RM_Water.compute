@@ -26,14 +26,16 @@
 //  - Caustics: sunlight through the moving surface focuses on the floor. A ray through the surface at x lands at
 //    x + kappa D grad h (kappa = 1 - 1/1.333, D the depth over the path's slant), so the light a patch of floor gets is
 //    1 / |det J|, J = I + kappa D Hess(h) (the refraction map's Jacobian): bright where the surface is a converging lens.
-//  - Particles: spray thrown up where the sheet strikes the pool, drops torn from the lower sheet, foam flecks riding the
-//    current, mist carried by the waterfall's wind - ballistic with quadratic drag toward each drop's terminal speed; a
-//    drop landing on the water dents it there (the waves above).
+//  - Particles: spray thrown up where the sheet strikes the pool and the rocks in its way (RoyalMenagerieWaterCourse.cs),
+//    drops torn from the lower sheet, foam flecks riding the current, mist carried by the waterfall's wind - ballistic with
+//    quadratic drag toward each drop's terminal speed; a drop landing on the water dents it there (the waves above), one
+//    that meets a rock ends there.
 #pragma kernel ClearBody
 #pragma kernel Waves
 #pragma kernel Foam
 #pragma kernel Caustics
 #pragma kernel Particles
+#pragma kernel CloudNoise
 
 #include "RM_WaterCommon.hlsl"
 
@@ -247,7 +249,8 @@ void Caustics(uint3 id : SV_DispatchThreadID)
 RWStructuredBuffer<RM_Particle> _Particles;
 float4 _Counts;              // where the spray, the sheet's drops, the foam flecks and the mist end
 float4 _Fall, _Fall2;        // the sheet (RM_SheetAt)
-float4 _Plunge;              // radius where the sheet strikes the pool, the churn's half width, the waterfall's wind (m/s), its reach (m)
+float4 _Plunge;              // radius where the sheet strikes the pool, how far out its foot goes (m), the waterfall's wind (m/s), its reach (m)
+float4 _Slab;                // the falling body: thick at the brink (m), at the pool (m), how it grows (RM_Waterfall.shader _Body)
 float4 _PoolGrid, _PondGrid; // x0, z0, cell, 1 / cell
 int4 _Sizes;                 // the pool's cells across x, z; the pond's
 float4 _Levels;              // the pool's water, the pond's, the pool's floor, the pond's
@@ -263,6 +266,16 @@ float4 _Clock;               // dt, time, frame
 float _Coping;               // how high a drop can fly over the walls and still be over stone (the pool's coping top)
 float _NorthFace;            // the tiers' faces round the pool's north (radius): a drop flying into them is gone
 float _Seeding;              // the first frame: foam flecks strewn over the whole water at every age, not all born at once
+// the waterfall over its rocks (RoyalMenagerieWaterCourse.cs)
+Texture2D<float> _Rocks;     // the rocks' face: how far before the brink it stands (m), by bearing and height
+Texture2D<float4> _Course;   // how much water passes (1: as without them), how far out (m), aside (m), late (s)
+Texture2D<float2> _Land;     // along the bearings: how much lands, how far out of the free fall's foot (m)
+StructuredBuffer<float4> _Strikes;   // two each: bearing, height, radius, speed into the rock; its normal (along, up, toward the pit), speed along it
+int _StrikeCount;
+float4 _RockSpan, _CourseSpan;       // each map's first bearing, 1 / their span, lowest height, 1 / their span
+float RockFace(float b, float y) { return _Fall.x - _Rocks.SampleLevel(sampler_LinearClamp, float2((b - _RockSpan.x) * _RockSpan.y, (y - _RockSpan.z) * _RockSpan.w), 0); }
+float4 CourseAt(float b, float y) { return _Course.SampleLevel(sampler_LinearClamp, float2((b - _CourseSpan.x) * _CourseSpan.y, (y - _CourseSpan.z) * _CourseSpan.w), 0); }
+float2 LandAt(float b) { return _Land.SampleLevel(sampler_LinearClamp, float2((b - _CourseSpan.x) * _CourseSpan.y, 0.5), 0); }
 
 float2 PoolUV(float2 xz) { return (xz - _PoolGrid.xy) * _PoolGrid.w / float2(_Sizes.xy); }
 float2 PondUV(float2 xz) { return (xz - _PondGrid.xy) * _PondGrid.w / float2(_Sizes.zw); }
@@ -344,6 +357,11 @@ void Fly(inout RM_Particle P, float dt, float dentScale)
     P.age += dt;
     float water;
     float y = SurfaceY(P.body, P.p.xz, water);
+    [branch] if (P.body < 0.5 && P.age > 0.03)
+    {
+        float r = RM_Radius(P.p.xz);
+        if (r > 31.5 && r > RockFace(RM_Bearing(P.p.xz), P.p.y) + 0.05) P.age = P.life;      // against the rocks: gone
+    }
     if (water < 0.5)
     {
         float floorY = P.body < 0.5 ? _Coping : _Levels.y + 0.6;
@@ -356,6 +374,34 @@ void Fly(inout RM_Particle P, float dt, float dentScale)
         Hit(P.body, P.p.xz, -dentScale * mm * mm * min(-P.v.y / 4, 2.5));
         P.age = P.life;
     }
+}
+
+// The spray cloud's billows (RM_SprayCloud.shader), once as the water is made: a volume that tiles, 64 cells a side - round
+// puffs heaped on each other, three sizes of them (1 less the distance to the nearest of a point strewn in each cell).
+RWTexture3D<float> _CloudOut;
+float Puffs(float3 p, int cells, uint seed)
+{
+    float3 q = p * cells;
+    int3 c = (int3)floor(q);
+    float best = 9;
+    for (int z = -1; z <= 1; z++)
+        for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++)
+            {
+                int3 at = c + int3(x, y, z), w = (at + cells) % cells;
+                uint id = (uint)(w.x + cells * (w.y + cells * w.z));
+                float3 d = at + 0.15 + 0.7 * float3(RM_Rand(id, seed), RM_Rand(id, seed + 1u), RM_Rand(id, seed + 2u)) - q;
+                best = min(best, dot(d, d));
+            }
+    return saturate(1 - sqrt(best) * 0.95);
+}
+
+[numthreads(4, 4, 4)]
+void CloudNoise(uint3 id : SV_DispatchThreadID)
+{
+    float3 p = (id + 0.5) / 64.0;
+    float v = Puffs(p, 4, 11u) * 0.52 + Puffs(p, 8, 23u) * 0.31 + Puffs(p, 17, 37u) * 0.17;
+    _CloudOut[id] = saturate((v - 0.16) / 0.5);
 }
 
 [numthreads(256, 1, 1)]
@@ -398,10 +444,27 @@ void Particles(uint3 id : SV_DispatchThreadID)
             // 1 m for the slow small ones, 3.3 m for the fastest - over the plunge a white curtain a pawn sees from the
             // course (until then the highest spray was 1.3 m and from 20 m off the plunge was a strip 11 pixels high)
             bool jet = (i % 7u) == 3u;
-            float b = lerp(_Fall2.x + 0.2, _Fall2.y - 0.2, u1);
-            float r = _Plunge.x + (u2 - 0.5) * _Plunge.y;
-            float2 xz = RM_At(b, r);
-            float side = u3 < 0.72 ? 1.0 : -1.0;
+            // where the water lands (the rocks throw it out and part it): a place it does not reach is drawn again, twice
+            float b = lerp(_Fall2.x - 1, _Fall2.y + 1, u1);
+            float2 land = LandAt(b);
+            for (uint again = 0u; again < 2u && RM_Rand(i, frame * 8u + 977u + again) > land.x * 1.6; again++)
+            {
+                b = lerp(_Fall2.x - 1, _Fall2.y + 1, RM_Rand(i, frame * 8u + 991u + again));
+                land = LandAt(b);
+            }
+            // round the foot of the body (12-22; a line under the one sheet until then): most along its front, an eighth
+            // behind it, an eighth round its two ends
+            uint where_ = (i / 7u) % 8u;
+            float r = _Plunge.x - lerp(0.05, _Plunge.y, u2), side = u3 < 0.86 ? 1.0 : -1.0;
+            if (where_ == 0u) { r = _Plunge.x + _Slab.y + 0.35 * (u2 - 0.4); side = u3 < 0.8 ? -1.0 : 1.0; }
+            else if (where_ == 1u)
+            {
+                float past = 0.1 + 0.5 * u1;
+                b = u2 < 0.5 ? _Fall2.x - degrees(past / _Plunge.x) : _Fall2.y + degrees(past / _Plunge.x);
+                r = _Plunge.x + lerp(-0.35, _Slab.y, u3);
+                side = u4 < 0.6 ? 1.0 : -1.0;
+            }
+            float2 xz = RM_At(b, r - land.y);
             float elev = jet ? radians(lerp(58, 86, u4)) : radians(lerp(22, 80, sqrt(u4)));
             float az = radians((u5 - 0.5) * (jet ? 70 : 110));
             float sp = jet ? lerp(5.5, 11.0, u6 * u6) : exp(lerp(log(1.2), log(8.5), pow(u6, 1.5)));
@@ -411,6 +474,22 @@ void Particles(uint3 id : SV_DispatchThreadID)
             P.v = float3(hd.x * cos(elev), sin(elev), hd.y * cos(elev)) * sp;
             P.size = jet ? 0.0018 * exp(u7 * log(2.0)) : 0.0004 * exp(u7 * log(6.0));
             P.life = 4.0; P.age = 0; P.seed = u8; P.body = 0;
+            // one in five where the water strikes a rock on its way down (12-22): thrown off it round its normal, at up to
+            // three quarters of the speed it struck with, the slow ones many, and carried along with the water running off
+            [branch] if (_StrikeCount > 0 && (RM_Hash(i) % 5u) == 0u)
+            {
+                uint k = min((uint)(u1 * _StrikeCount), (uint)_StrikeCount - 1u);
+                float4 at = _Strikes[k * 2u], off = _Strikes[k * 2u + 1u];
+                float2 ob = RM_Out(at.x);
+                float3 n = float3(ob.y, 0, -ob.x) * off.x + float3(0, off.y, 0) + float3(-ob.x, 0, -ob.y) * off.z;
+                float3 t1 = normalize(cross(n, abs(n.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0))), t2 = cross(n, t1);
+                float round_ = u2 * 6.2831853, rise = lerp(0.2, 0.97, u3);
+                float3 dir = n * rise + (t1 * cos(round_) + t2 * sin(round_)) * sqrt(1 - rise * rise);
+                float2 at2 = RM_At(at.x + (u4 - 0.5) * 0.1, at.z);
+                P.p = float3(at2.x, at.y, at2.y) + n * 0.06;
+                P.v = dir * at.w * lerp(0.1, 0.75, u6 * u6) + float3(-ob.x * 0.8, -0.6, -ob.y * 0.8);
+                P.size = 0.0005 * exp(u7 * log(5.0));
+            }
         }
         else Fly(P, dt, (i % 7u) == 3u ? 0.0003 : 0.0011);     // a big drop's dent as two of the small ones', not its mass's 20
     }
@@ -423,11 +502,35 @@ void Particles(uint3 id : SV_DispatchThreadID)
             float b = lerp(_Fall2.x + 0.15, _Fall2.y - 0.15, u2);
             float3 sp = RM_SheetAt(_Fall, b, tt), sv = RM_SheetVelocity(_Fall, b, tt);
             float2 o = RM_Out(b);
+            // where the rocks let it pass, and as far out as they threw it (a place in their lee is drawn again, twice)
+            float4 course = CourseAt(b, sp.y);
+            for (uint again = 0u; again < 2u && RM_Rand(i, frame * 8u + 977u + again) > course.x * 1.6; again++)
+            {
+                b = lerp(_Fall2.x + 0.15, _Fall2.y - 0.15, RM_Rand(i, frame * 8u + 991u + again));
+                sp = RM_SheetAt(_Fall, b, tt); sv = RM_SheetVelocity(_Fall, b, tt);
+                o = RM_Out(b);
+                course = CourseAt(b, sp.y);
+            }
+            sp -= float3(o.x, 0, o.y) * course.y;
             float vy = _Fall.w + RM_G * tt;
             float3 n = normalize(float3(-o.x * vy, _Fall.z, -o.y * vy));      // the sheet's normal, the pool's side
             float3 tang = float3(o.y, 0, -o.x);
-            P.p = sp + n * (u3 - 0.5) * 0.05;
-            P.v = sv + n * (u4 - 0.5) * 0.8 + tang * (u5 - 0.5) * 0.45 + normalize(sv) * (u6 - 0.5) * 0.5;
+            // off the body's skin (12-22; the one sheet's until then): three quarters its front, the rest its ends and back
+            float down = tt / _Fall2.z, thick = lerp(_Slab.x, _Slab.y, pow(down, _Slab.z));
+            // (one in thirty-two off each end: with a quarter of them there they stood beside the fall as two dotted columns)
+            uint where_ = i % 32u;
+            float off = lerp(0.05, 0.42, down) * (0.35 + 0.75 * u3), out_ = u4 * 0.7, aside = (u5 - 0.5) * 0.45;
+            if (where_ < 4u) { off = -thick - 0.06; out_ = -u4 * 0.5; }
+            else if (where_ < 6u)
+            {
+                bool east = where_ == 5u;
+                sp += tang * ((east ? _Fall2.y - b : _Fall2.x - b) * 0.0174533 * _Fall.x + (east ? 0.05 : -0.05));
+                off = -thick * u3 + 0.1;
+                aside = (east ? 1.0 : -1.0) * (0.1 + 1.6 * u5 * u5);
+                out_ = (u4 - 0.5) * 0.4;
+            }
+            P.p = sp + n * off;
+            P.v = sv + n * out_ + tang * aside + normalize(sv) * (u6 - 0.5) * 0.5;
             P.size = 0.0012 * exp(u7 * log(3.5));
             P.life = 2.5; P.age = 0; P.seed = u8; P.body = 0;
         }
@@ -443,7 +546,7 @@ void Particles(uint3 id : SV_DispatchThreadID)
                 // born in the churn, mostly on the pool's side of the sheet
                 float b = lerp(_Fall2.x - 0.5, _Fall2.y + 0.5, u1);
                 float d = u2 < 0.82 ? u3 * u3 * 3.2 : -u3 * 0.8;
-                float2 xz = RM_At(b, _Plunge.x - d);
+                float2 xz = RM_At(b, _Plunge.x - LandAt(b).y - d);
                 P.p = float3(xz.x, _Levels.x, xz.y);
                 P.body = 0;
             }
@@ -510,6 +613,17 @@ void Particles(uint3 id : SV_DispatchThreadID)
             P.size = 0.22 + 0.2 * u4;
             P.life = lerp(3.0, 7.5, u5);
             P.age = 0; P.seed = u6; P.body = 0;
+            // half of it where the water breaks on a rock: small puffs falling along with it, gone in a second or two
+            [branch] if (_StrikeCount > 0 && (i & 1u) == 0u)
+            {
+                uint k = min((uint)(u1 * _StrikeCount), (uint)_StrikeCount - 1u);
+                float4 at = _Strikes[k * 2u], off = _Strikes[k * 2u + 1u];
+                float2 ob = RM_Out(at.x), at2 = RM_At(at.x, at.z - 0.15);
+                P.p = float3(at2.x, at.y + 0.1, at2.y);
+                P.v = float3(ob.y, 0, -ob.x) * off.x * 1.5 + float3(-ob.x, 0, -ob.y) * 1.2 + float3(0, -1.5 - 2.5 * u4, 0);
+                P.size = 0.12 + 0.16 * u4;
+                P.life = lerp(0.5, 1.4, u5);
+            }
         }
         else
         {

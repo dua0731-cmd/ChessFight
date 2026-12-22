@@ -126,19 +126,22 @@ Shader "ChessFight/Royal Menagerie Water Particles"
                     float2 rq = float2(q.x * cos(ang) - q.y * sin(ang), q.x * sin(ang) + q.y * cos(ang));
                     posWS = centre + (right * rq.x + up * rq.y) * sz;
                     float near = saturate((eye - 1.0) / 2.5);
-                    float onScreen = sz * pxPerM;                     // its radius in pixels: past 360 it is not drawn
-                    float fade = saturate(P.age / 0.3) * saturate((P.life - P.age) / (0.5 * P.life)) * near * saturate((360 - onScreen) / 180);
+                    float onScreen = sz * pxPerM;                     // its radius in pixels: past 300 it is not drawn
+                    float fade = saturate(P.age / 0.3) * saturate((P.life - P.age) / (0.5 * P.life)) * near * saturate((300 - onScreen) / 160);
                     // light through it: Henyey-Greenstein (g 0.55) against the even scatter of a cloud (1 / 4 pi)
                     const float g = 0.55;
                     float cosT = dot(-V, sun.direction);
-                    float hg = (1 - g * g) / pow(1 + g * g - 2 * g * cosT, 1.5);
+                    float hg = min((1 - g * g) / pow(max(1 + g * g - 2 * g * cosT, 0.2), 1.5), 1.6);
                     // young, it is the plunge's spray cloud: dense, white with the light scattered over and over in it; then it
                     // thins to a haze lit by single scattering
                     // (the dense cloud as white as foam - its light scattered many times, no longer by the one-bounce phase - so
                     // the boil under it still reads white; 12-21 night it was the haze's blue-grey and hid the boil)
                     float young = exp(-P.age / 0.9);
-                    half3 haze = sky * 0.9 + sun.color * (0.25 + 0.35 * hg) * lerp(0.35, 1, shadow);
-                    half3 cloud = sky * 1.0 + sun.color * (0.45 + 0.4 * saturate(sun.direction.y)) * lerp(0.4, 1, shadow);
+                    // (little more sun out of the fall's shade than in it, and none of its colour, 12-22: what rises out of the
+                    // blue shade, plain white by the numbers, stood beside it as a yellow blot)
+                    half3 white = lerp(sun.color, Luminance(sun.color), 0.75);
+                    half3 haze = sky * 0.95 + white * (0.25 + 0.35 * hg) * lerp(0.35, 0.55, shadow);
+                    half3 cloud = sky * 1.05 + white * (0.45 + 0.4 * saturate(sun.direction.y)) * lerp(0.4, 0.6, shadow);
                     c = _MistColor.rgb * lerp(haze, cloud, young);
                     alpha = _MistAlpha * fade * lerp(0.6, 1.0, P.seed) * (1 + 3 * young);
                 }
@@ -154,7 +157,9 @@ Shader "ChessFight/Royal Menagerie Water Particles"
                     posWS = centre + along * q.x * (sz + sp * _Shutter * 0.5) + side * q.y * sz;
                     float fade = saturate(P.age / 0.04);
                     half through = pow(saturate(dot(-V, sun.direction)), 6);
-                    c = _SprayColor.rgb * (sky * 1.1 + sun.color * (0.45 + 1.6 * through) * shadow) * lerp(0.85, 1.1, P.seed);
+                    // (in the shade it keeps a third of the sun, as the white water it comes from does - RM_Waterfall.shader; the
+                    // sky's blue alone made the foot of the fall a blue grain, 12-22)
+                    c = _SprayColor.rgb * (sky * 1.1 + sun.color * (0.6 + 1.6 * through) * lerp(0.35, 1, shadow)) * lerp(0.85, 1.1, P.seed);
                     float stretch = sz / (sz + sp * _Shutter * 0.5);
                     alpha = (kind == 0u ? _SprayAlpha : _DropAlpha) * fade * lerp(0.45, 1.0, stretch);
                 }

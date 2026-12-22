@@ -20,11 +20,13 @@ namespace ChessFight.PawnRush
     // ArtSource/PawnRush/RoyalMenagerieModels/animals/crab/NOTES.md, 'Unity 클립'), sampled, never played. Crab k walks
     // AN_Crab_Walk<k> at the shared clock's time in its 10 s file cycle (frame 0 = setting out; BeachCrab carries it), and
     // its gestures - feeding, looking round, a claw at a neighbour - come from a hash of (crab, cycle, slot), so every PC
-    // sees the same crab do the same thing at the same moment. Its threat display and its pinch follow the pawns this PC
-    // sees (no bytes online): both claws or the near one up when a pawn comes within 2 m of the point 1.25 m before it,
-    // down when it goes, and the pinch with the throw toward the pond when one is in the box BeachCrab judges with. The
-    // gestures ride a layer masked to the claws, eyestalks and mouth parts over the walk, crossfaded in 0.1 s; a pinch
-    // cuts a display, a display cuts a hashed gesture.
+    // sees the same crab do the same thing at the same moment. Its grip (12-22, '집게 판정') is BeachCrab's: the strike, the
+    // lift, the toss or the miss it does now, from when it began, the body turned as it says (the model turns about the
+    // crab's middle). Its threat display follows the pawns this PC sees (no bytes online): both claws or the near one up
+    // when a pawn comes within 2 m of the point 1.25 m before it, down when it goes. The gestures ride a layer masked to
+    // the claws, eyestalks and mouth parts over the walk, crossfaded in 0.1 s (a grip clip that carries on from the last
+    // one - the strike's close into its lift or miss, the lift into the toss - without one); a grip cuts a display, a
+    // display cuts a hashed gesture.
     [DefaultExecutionOrder(1090)]
     public sealed class CrabMotion : MonoBehaviour
     {
@@ -39,19 +41,25 @@ namespace ChessFight.PawnRush
             "claw_merus_l", "claw_propodus_l", "claw_dactyl_l", "claw_merus_r", "claw_propodus_r", "claw_dactyl_r",
             "eyestalk_l", "eyestalk_r", "mouth_l", "mouth_r",
         };
-        // the crossfade; the display's point before the crab (its pinch box's front), in and out (a little apart, so a
-        // pawn on the line does not flicker the claws); how far round from straight back a throw is still 'Back'
-        const float Fade = .1f, DisplayAhead = 1.25f, DisplayIn = 2f, DisplayOut = 2.25f, ThrowSplit = 30f;
+        // the crossfade; the display's point before the crab, in and out (a little apart, so a pawn on the line does not
+        // flicker the claws)
+        const float Fade = .1f, DisplayAhead = 1.25f, DisplayIn = 2f, DisplayOut = 2.25f;
 
         public static bool PoseUnseen;   // a check poses it whether or not a camera sees it
+        // a check's pictures: its gesture clock moved on by this (s; 0 in the game, where nothing sets it)
+        public static double CheckShift;
+        public static bool CheckQuiet;   // a check's: no pawn sets anything off and its grip is not drawn (its own gestures only)
 
         enum Show { None, Up, Down }
 
         BeachCrab crab;
         Transform model, leg;
-        Quaternion legRest;
+        Quaternion legRest, turnRest = Quaternion.identity;
+        Vector3 placeRest;
+        bool placed;
         Renderer[] drawn = Array.Empty<Renderer>();
         readonly Dictionary<string, AnimationClip> clips = new Dictionary<string, AnimationClip>();
+        readonly Dictionary<string, Transform> bones = new Dictionary<string, Transform>();
 
         PlayableGraph graph;
         AnimationLayerMixerPlayable layers;
@@ -68,9 +76,7 @@ namespace ChessFight.PawnRush
         // what this PC's pawns set off
         Show show;
         string showSide;
-        double showAt, pinchAt = double.NegativeInfinity;
-        string pinchClip;
-        readonly Dictionary<ILaunchable, double> pinchedAt = new Dictionary<ILaunchable, double>();
+        double showAt;
 
         // the layer's crossfade: what plays now and what it came from (inputs, -1 none), started at (clock), switched at (real)
         int curIn = -1, prevIn = -1;
@@ -81,6 +87,18 @@ namespace ChessFight.PawnRush
         public bool Live { get; private set; }
         public float LegSwing { get; private set; }   // the most a walking leg has turned from its rest (degrees)
         public string Now => curIn >= 0 ? gestureClips[curIn].GetAnimationClip().name : "walk";
+        // how far the model was moved and turned onto the device's frame (its claw shoulders onto CrabGrip's), m and deg
+        public float SetOff { get; private set; }
+        public float SetTurn { get; private set; }
+
+        // the last pose: clock time, the grip clip drawn without a blend (null: none), s into it, the body's turn (deg) and
+        // step (its crab's frame, m)
+        public double PosedAt { get; private set; }
+        public string PosedGrip { get; private set; }
+        public double PosedGripAt { get; private set; }
+        public float PosedYaw { get; private set; }
+        public Vector3 PosedLunge { get; private set; }
+        public float PosedRaise { get; private set; }
 
         public void Configure(BeachCrab c, Transform m, AnimationClip[] all)
         {
@@ -96,7 +114,36 @@ namespace ChessFight.PawnRush
             }
             drawn = m.GetComponentsInChildren<Renderer>(true);
             foreach (var t in m.GetComponentsInChildren<Transform>(true))
-                if (t.name == "leg2_merus_l") { leg = t; legRest = t.localRotation; break; }
+                if (!bones.ContainsKey(t.name)) bones[t.name] = t;
+            if (bones.TryGetValue("leg2_merus_l", out leg)) legRest = leg.localRotation;
+            Place();
+        }
+
+        // The model onto the device's frame: its claw shoulders at rest (from the skin's bind poses; the FBX comes in
+        // standing in its first take's first frame) where CrabGrip has them - the facing the dressing gave it from its
+        // shoulders leaves it about 5 degrees off (they are not mirror images), and its strikes are judged in this frame.
+        void Place()
+        {
+            var host = transform.parent;
+            var skin = MenagerieRest.Full(model);
+            if (host == null || skin == null) return;
+            var rest = MenagerieRest.World(skin);
+            Transform l = Bone("claw_merus_l"), r = Bone("claw_merus_r");
+            if (l == null || r == null || !rest.TryGetValue(l, out var lm) || !rest.TryGetValue(r, out var rm)) return;
+            Quaternion inv = Quaternion.Inverse(host.rotation);
+            Vector3 la = inv * ((Vector3)lm.GetColumn(3) - host.position), ra = inv * ((Vector3)rm.GetColumn(3) - host.position);
+            Vector3 have = la - ra, want = CrabGrip.ShoulderL - CrabGrip.ShoulderR;
+            have.y = want.y = 0f;
+            float turn = Vector3.SignedAngle(have, want, Vector3.up);
+            var spin = Quaternion.AngleAxis(turn, Vector3.up);
+            Vector3 mid = spin * ((la + ra) * .5f), wantMid = (CrabGrip.ShoulderL + CrabGrip.ShoulderR) * .5f;
+            transform.localRotation = Quaternion.AngleAxis(turn, Vector3.up) * transform.localRotation;
+            transform.position += host.rotation * (wantMid - mid);
+            turnRest = transform.localRotation;
+            placeRest = transform.localPosition;
+            placed = true;
+            SetTurn = turn;
+            SetOff = (wantMid - mid).magnitude;
         }
 
         void OnDestroy()
@@ -107,7 +154,7 @@ namespace ChessFight.PawnRush
         void LateUpdate()
         {
             if (crab == null || model == null || clips.Count == 0) return;
-            double t = crab.Clock;
+            double t = crab.Clock + CheckShift;
             bool seen = PoseUnseen;
             if (!seen) foreach (var r in drawn) if (r != null && r.isVisible) { seen = true; break; }
             if (!seen)
@@ -116,16 +163,22 @@ namespace ChessFight.PawnRush
                 return;
             }
             if (!graph.IsValid() && !Build()) return;
-            Sense(t);
-            Want(t, out string want, out double wantAt);
+            bool grip = !CheckQuiet && crab.Does != BeachCrab.Act.Walk;
+            if (CheckQuiet || grip) show = Show.None;
+            else Sense(t);
+            Want(t, grip, out string want, out double wantAt);
             int wantIn = want != null && inputOf.TryGetValue(want, out int w) ? w : -1;
             if (wantIn != curIn || wantIn >= 0 && wantAt != curAt)
             {
-                prevIn = curIn == wantIn ? -1 : curIn;   // the same clip again starts over without a blend
+                // a grip clip that carries on from the last (the close into the lift or the miss, the lift into the toss)
+                // starts where that one stopped: no blend
+                bool carriesOn = wantIn >= 0 && curIn >= 0 && CrabGrip.IsGrip(want) && !want.StartsWith("AN_Crab_Strike_", StringComparison.Ordinal)
+                                 && CrabGrip.IsGrip(gestureClips[curIn].GetAnimationClip().name);
+                prevIn = curIn == wantIn || carriesOn ? -1 : curIn;   // the same clip again starts over without a blend
                 prevAt = curAt;
                 curIn = wantIn;
                 curAt = wantAt;
-                switchedAt = Time.time;
+                switchedAt = carriesOn ? Time.time - Fade : Time.time;
             }
             float a = Mathf.Clamp01((Time.time - switchedAt) / Fade);
 
@@ -154,8 +207,43 @@ namespace ChessFight.PawnRush
             if (prevIn >= 0) gestureClips[prevIn].SetTime(Held(prevIn, t - prevAt));
             layers.SetInputWeight(1, layer);
             graph.Evaluate(0f);
+            // the body's turn (its aim, the toss's way) about the crab's middle, and its step toward its aim
+            float yaw = grip ? crab.YawAt(t) : 0f;
+            Vector3 lunge = grip ? crab.LungeAt(t) : Vector3.zero;
+            transform.localRotation = Quaternion.AngleAxis(-yaw, Vector3.up) * turnRest;
+            if (placed) transform.localPosition = placeRest + lunge;
+            // the striking arm raised at its shoulder toward the neck's height (12-22 3rd; CrabGrip.Raised - the same turn)
+            float raise = grip ? crab.RaiseAt(t) : 0f;
+            Transform shoulder = raise != 0f ? Bone(crab.Side == 0 ? "claw_merus_l" : "claw_merus_r") : null;
+            if (shoulder != null && transform.parent != null)
+            {
+                Vector3 axis = transform.parent.rotation * CrabGrip.Turned(CrabGrip.RaiseAxis(crab.Side, crab.Reach), yaw);
+                shoulder.rotation = Quaternion.AngleAxis(raise, axis) * shoulder.rotation;
+            }
+            PosedAt = t;
+            PosedYaw = yaw;
+            PosedLunge = lunge;
+            PosedRaise = shoulder != null ? raise : 0f;
+            bool clean = grip && curIn >= 0 && prevIn < 0 && a >= 1f;
+            PosedGrip = clean ? want : null;
+            PosedGripAt = clean ? wantAt : 0.0;
             Live = true;
             if (leg != null) LegSwing = Mathf.Max(LegSwing, Quaternion.Angle(legRest, leg.localRotation));
+        }
+
+        // ---- for a check (12-22): its gestures by the same hash, its bones, a point in its crab's frame
+
+        public int Index => crab != null ? crab.Index : -1;
+        public double CheckClock => crab != null ? crab.Clock + CheckShift : 0.0;
+        public float ClipLength(string clip) => Length(clip);
+        public static string GestureOf(int crab, int n, int slot, out double start) => Pick(crab, n, slot, out start);
+        public Transform Bone(string name) => name != null && bones.TryGetValue(name, out var b) ? b : null;
+
+        // a world point in its crab's frame (metres from its middle on the beach; +x its claws' way, +z its left), as drawn now
+        public Vector3 InCrab(Vector3 world)
+        {
+            var host = crab != null ? crab.transform : transform.parent;
+            return Quaternion.Inverse(host.rotation) * (world - host.position);
         }
 
         double Held(int input, double s) => Math.Max(0.0, Math.Min(s, gestureClips[input].GetAnimationClip().length));
@@ -222,28 +310,10 @@ namespace ChessFight.PawnRush
             return path;
         }
 
-        // the pawns this PC sees: one in the pinch box sets off a pinch (once in PinchAgain each, as BeachCrab throws), one
-        // near the box's front raises the claws until none is
+        // the pawns this PC sees: one near the front raises the claws until none is
         void Sense(double t)
         {
             var frame = crab.transform;
-            bool pinching = t - pinchAt < Length(pinchClip);
-            crab.PinchBox(out var centre, out var half);
-            foreach (var one in MenagerieReach.Launchables(centre, half, frame.rotation))
-            {
-                if (pinchedAt.TryGetValue(one, out double at) && t - at < T.PinchAgain) continue;
-                pinchedAt[one] = t;
-                if (pinching && t - pinchAt < .6) continue;            // still closing on the last one
-                Vector3 p = frame.InverseTransformPoint(one.LaunchFrom);
-                Vector3 q = frame.InverseTransformPoint(crab.ThrowTo);
-                float toward = Mathf.Atan2(q.z, -q.x) * Mathf.Rad2Deg;   // from straight back, toward its left (+z)
-                string dir = Mathf.Abs(toward) <= ThrowSplit ? "Back" : toward > 0f ? "Left" : "Right";
-                pinchClip = "AN_Crab_Pinch_" + (p.z > 0f ? "L" : "R") + "_" + dir;
-                pinchAt = t;
-                pinching = true;
-                show = Show.None;
-            }
-            if (pinching) return;
             float nearest = float.MaxValue, side = 0f;
             Vector3 front = frame.TransformPoint(new Vector3(DisplayAhead, T.CrabH * .5f, 0f));
             foreach (var one in MenagerieReach.Launchables(front, new Vector3(DisplayOut, 1.6f, DisplayOut), frame.rotation))
@@ -268,9 +338,9 @@ namespace ChessFight.PawnRush
         }
 
         // what the gesture layer plays now and since when (clock time), or null
-        void Want(double t, out string clip, out double at)
+        void Want(double t, bool grip, out string clip, out double at)
         {
-            if (t - pinchAt < Length(pinchClip)) { clip = pinchClip; at = pinchAt; return; }
+            if (grip) { clip = crab.Clip; at = crab.DoesAt; return; }
             if (show == Show.Up) { clip = "AN_Crab_Display_" + showSide + "_Up"; at = showAt; return; }
             if (show == Show.Down) { clip = "AN_Crab_Display_" + showSide + "_Down"; at = showAt; return; }
             int n = (int)Math.Floor(t / T.CrabCycle);
