@@ -117,12 +117,43 @@ namespace ChessFight.PawnRush
             Carts(b);
             Grindstones(b);
             Prisms(b);
+            Props(b);
             TheWay(b);
             Course(b);
 
             workshop.GetComponent<PawnRushSection>().Describe(RoyalJewelWorkshopSection.Id, RoyalJewelWorkshopSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalJewelWorkshopSection.Entry, RoyalJewelWorkshopSection.Exit, 0f, Beats());
+            if (Application.isPlaying) content.AddComponent<RoyalJewelWorkshopDressing>();   // R1123 (12-22): the Blender models over the grey box
             content.SetActive(true);   // the movers wake here with their pose on the clock
+        }
+
+        // ------------------------------------------------------------------ the benches and cases along the walls
+
+        // R1123 (12-22, the user: "그래" to "벽 쪽 소품을 기물이 부딪히도록 막을까요?"): what jw_map.py's dressing() stands along the
+        // walls is solid - x0, x1, z0, z1, floor, height of each, out to the wall so nobody gets behind one. Not held (slate);
+        // the models cover the boxes. Kept off the prisms' rings, the rides' landings, the respawn spots and the carts' lanes
+        // (the validation's E10): move a model in dressing() and its box here together.
+        public const string PropName = "JW wall prop: ";
+        public static readonly (string name, float x0, float x1, float z0, float z1, float floor, float height)[] WallProps =
+        {
+            ("stool 1", 30.95f, HallX1, 43.45f, 44.15f, SawY, .62f),
+            ("bench 1", 31.1f, HallX1, 44.4f, 46.8f, SawY, 1f),
+            ("tumbling barrel 1", 30.7f, HallX1, 63.6f, 65.45f, SawY, 1.65f),
+            ("tumbling barrel 2", 30.7f, HallX1, GrindZ0, 75.75f, GrindY, 1.65f),
+            ("raw stone 1", 31.2f, HallX1, 104.65f, 105.75f, PolishY, 1.1f),
+            ("stool 2", 30.9f, HallX1, 106.5f, 107.3f, PolishY, .62f),
+            ("bench 2", 31.1f, HallX1, 108f, 110.4f, PolishY, 1f),
+            ("jointed mirror", 30.95f, HallX1, 111.15f, 112.1f, PolishY, 1.85f),
+            ("bench 3", 31.1f, HallX1, 113f, 115.4f, PolishY, 1f),
+            ("raw stone 2", 31.15f, HallX1, 129.7f, 131.1f, ShelfY, 1.4f),
+            ("display case 1", 30.95f, HallX1, 132.4f, 133.6f, ShelfY, 1.75f),
+            ("raw stone 3", 31.15f, HallX1, 135.2f, 136.6f, ShelfY, 1.4f),
+            ("display case 2", 3.4f, 4.6f, 136f, HallZ1, StandY, 1.75f),
+        };
+
+        static void Props(CourseBuilder b)
+        {
+            foreach (var p in WallProps) Block(b, PropName + p.name, p.x0, p.x1, p.floor, p.floor + p.height, p.z0, p.z1);
         }
 
         // ------------------------------------------------------------------ helpers
