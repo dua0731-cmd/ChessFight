@@ -34,8 +34,9 @@ namespace ChessFight.PawnRush.Editor
     // colours, a pale fill alone, came to about .07 on bright marble.)
     // The places: a yard 400 m off the course with one thing at a time between the camera and the pawn (nothing, a pillar, a
     // low and a high crate row, a crate row as bright as lit marble and one as pale as the King's Cabinet's devices, a shelf
-    // the camera passes through, a railing, a wall's end, a wall, running past a row of pillars), then places near the
-    // checkpoints of six courses where the resting camera has something in front of the pawn.
+    // the camera passes through, a railing, a board right at its back, a wall's end, a wall, running past a row of pillars;
+    // and in plain view, where nothing may be drawn: running, seen low and from above, and climbing a wall), then places
+    // near the checkpoints of six courses where the resting camera has something in front of the pawn.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CameraSilhouetteCheck.RunBatch
     //         -logFile <file> [-only yard|courses]          (Tools/Run-CameraSilhouette.ps1 does it on a copy)
     // Results: Logs/CameraSilhouette/report.txt, <place>.jpg (as the game shows it), sheet.jpg (each place cut out,
@@ -93,6 +94,7 @@ namespace ChessFight.PawnRush.Editor
         static Camera view;
         static Transform root;
         static Vector3 walk;
+        static bool grab;
         static Material flat;
 
         static FieldInfo Private(Type type, string name) => type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
@@ -163,6 +165,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 failures.Clear(); errors.Clear(); cells.Clear(); models.Clear(); built.Clear();
                 walk = Vector3.zero;
+                grab = false;
                 wakeAt = 0f;
                 over = false;
                 began = EditorApplication.timeSinceStartup;
@@ -251,7 +254,7 @@ namespace ChessFight.PawnRush.Editor
         static void Walk()
         {
             if (walk == Vector3.zero || spawner == null || spawner.Driver == null || orbit == null) return;
-            spawner.Driver.SetCommand(new CharacterCommand { Move = walk, Aim = orbit.AimForward });
+            spawner.Driver.SetCommand(new CharacterCommand { Move = walk, Grab = grab, Aim = orbit.AimForward });
         }
 
         // One frame of the check: its next step, unless it waits (s of the player's own time).
@@ -373,8 +376,13 @@ namespace ChessFight.PawnRush.Editor
         static void Put(Vector3 floor, float yaw)
         {
             spawner.SetStart(floor, Quaternion.Euler(0f, yaw, 0f));
+            Look(yaw, Pitch);
+        }
+
+        static void Look(float yaw, float pitch)
+        {
             YawField.SetValue(orbit, yaw);
-            PitchField.SetValue(orbit, Pitch);
+            PitchField.SetValue(orbit, pitch);
             orbit.Cut();
         }
 
@@ -402,6 +410,8 @@ namespace ChessFight.PawnRush.Editor
                     Box("rail", new Vector3(0f, .85f, -.7f), new Vector3(4f, .12f, .12f), stone);
                     for (int i = -6; i <= 6; i++) Box("post", new Vector3(i * .3f, .42f, -.7f), new Vector3(.14f, .8f, .14f), stone);
                 }),
+                ("yard_board", "a board 6 cm thick 0.1 m behind its back (drawn only)", Want.Shown, () =>
+                    Object.DestroyImmediate(Box("board", new Vector3(0f, .9f, -.4f), new Vector3(2f, 1.2f, .06f), wood).GetComponent<Collider>())),
                 ("yard_wall_end", "a wall's end over its right side", Want.Told, () => Box("wall", new Vector3(3.2f, 2f, -1.2f), new Vector3(6f, 4f, .3f), stone)),
                 ("yard_wall", "a wall 6 x 4 m: the camera comes in front of it", Want.None, () => Box("wall", new Vector3(0f, 2f, -2f), new Vector3(6f, 4f, .3f), stone)),
             };
@@ -446,6 +456,42 @@ namespace ChessFight.PawnRush.Editor
                 counted + " looks with a fifth or more hidden; covers at least " + least + "% of the hidden part, lies on at most " + most + "% of the plain part");
             Clear();
             Cost();
+
+            // in plain view: its feet on the floor, its hands and belly on a wall are no silhouette
+            var plain = new (string key, string title, float yaw, float pitch, bool climb)[]
+            {
+                ("yard_plain_low", "running, seen 4 degrees down", 0f, 4f, false),
+                ("yard_plain_high", "running, seen 35 degrees down", 0f, 35f, false),
+                ("yard_climb", "climbing a wall, seen from behind", 0f, 5f, true),
+                ("yard_climb_side", "climbing a wall, seen along it", 65f, 5f, true),
+            };
+            foreach (var look in plain)
+            {
+                if (look.climb) Box("climbed", new Vector3(0f, 5f, 1.4f), new Vector3(8f, 10f, 1f), stone);
+                Physics.SyncTransforms();
+                Put(Yard, 0f);
+                Look(look.yaw, look.pitch);
+                yield return 1f;
+                walk = look.climb ? Vector3.forward : Vector3.right;
+                grab = look.climb;
+                yield return look.climb ? 1.2f : .4f;
+                int worst = 0, looks = 0;
+                float from = spawner.Driver.FollowTarget.position.y;
+                for (int i = 0; i < 8; i++)
+                {
+                    var seen = Measure(look.key + "_" + (i + 1), look.title, Want.Told, false);
+                    if (seen.pawn > 0) { looks++; worst = Mathf.Max(worst, 1000 * seen.drawn / seen.pawn); }
+                    yield return .15f;
+                }
+                Measure(look.key + "_picture", look.title, Want.Told, true);
+                float up = spawner.Driver.FollowTarget.position.y - from, over = spawner.Driver.FollowTarget.position.y - Yard.y;
+                walk = Vector3.zero;
+                grab = false;
+                Check("S8 " + look.key + ": nothing drawn in plain view", looks >= 6 && worst <= 20 && (!look.climb || over > 1f),
+                    looks + " looks; drawn at most " + F(worst / 10f) + "% of the pawn" + (look.climb ? "; hips " + F(over) + " m over the floor, " + F(up) + " m higher than at the first look" : ""));
+                Clear();
+                yield return .3f;
+            }
             Object.Destroy(floor);
             yield return .2f;
         }

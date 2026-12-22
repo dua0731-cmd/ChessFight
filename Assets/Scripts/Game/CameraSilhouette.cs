@@ -14,9 +14,10 @@ namespace ChessFight.Game
     // that camera), after the opaque things and the sky, before the transparent ones, with Resources/Gfx/CameraSilhouette:
     //   1. mark (queue MarkQueue): no colour; where the piece's own surface is the nearest thing (depth test LessEqual,
     //      pulled MarkPull towards the eye against the bake's rounding), stencil bit SeenBit - its visible pixels;
-    //   2. fill (queue FillQueue): the colour Tint where the piece is behind something (depth test Greater, pulled Pull
+    //   2. fill (queue FillQueue): the colour Tint where the piece is behind something (depth test Greater, pulled a little
     //      towards the eye along its line of sight, so it keeps its place on the screen and only its depth changes: what
-    //      stands less than Pull in front of the piece's surface does not count - the floor its feet sink a little into),
+    //      stands less than that in front of the piece's surface does not count - Pull at its lowest part, for the floor its
+    //      feet sink a little into, PullHigh above it, so a rail or a board it is pressed against still hides it),
     //      not on its visible pixels (SeenBit) and once a pixel (DrawnBit): its parts behind one another are one shape;
     //   3. edge (queue EdgeQueue): the same rule, grown EdgeWidth out along its normals on the screen: a thin dark line
     //      round the fill, on what hides the piece only. The light fill reads on dark walls and wood, the dark line on
@@ -38,9 +39,9 @@ namespace ChessFight.Game
         // How far the edge is grown out, in pixels of a screen 1080 high (the line it leaves is about 2 wide).
         public const float EdgeWidth = 2.5f;
 
-        // The nearest the camera may be (m); how far in front of the piece's surface a thing must stand to hide it (m);
-        // the mark's own pull (m).
-        public const float MinDepth = 1.2f, Pull = .25f, MarkPull = .02f;
+        // The nearest the camera may be (m); how far in front of the piece's surface a thing must stand to hide it (m): at
+        // its lowest part (up to LowTo above its lowest point) and from HighFrom up, in between by height; the mark's own (m).
+        public const float MinDepth = 1.2f, Pull = .25f, PullHigh = .08f, LowTo = .06f, HighFrom = .14f, MarkPull = .02f;
         // The stencil bits (URP leaves the low four to the user; the motion vectors' pass for XR takes 1): the piece seen,
         // the silhouette drawn. The render queues: after the sky (the opaque range ends at 2500), before the transparent
         // things (3000), so glass and effects still lie over it.
@@ -51,6 +52,8 @@ namespace ChessFight.Game
 
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int PullId = Shader.PropertyToID("_Pull");
+        static readonly int PullHighId = Shader.PropertyToID("_PullHigh");
+        static readonly int RiseId = Shader.PropertyToID("_Rise");
         static readonly int GrowId = Shader.PropertyToID("_Grow");
         static readonly int ZTestId = Shader.PropertyToID("_ZTest");
         static readonly int ColorMaskId = Shader.PropertyToID("_ColorMask");
@@ -100,7 +103,10 @@ namespace ChessFight.Game
         readonly Dictionary<SkinnedMeshRenderer, Mesh> baked = new Dictionary<SkinnedMeshRenderer, Mesh>();
         // What stands for the silhouette, and the frame it was taken in.
         readonly List<Stand> stands = new List<Stand>();
+        readonly List<Vector3> points = new List<Vector3>();
         int takenIn = -1;
+        // The height of the piece's lowest point (world, m).
+        float low;
 
         public CameraSilhouette(Camera view)
         {
@@ -117,6 +123,7 @@ namespace ChessFight.Game
             if (view == null || own == null || !Works || (eye - body).sqrMagnitude < MinDepth * MinDepth) return;
             if (own != root || Time.unscaledTime >= listedAt + Relist) List(own);
             if (mark == null) Make();
+            low = float.PositiveInfinity;
             foreach (var r in models)
             {
                 if (r == null || !r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy
@@ -145,12 +152,18 @@ namespace ChessFight.Game
                     // here too and drew the silhouette a hundredth of the piece's size (12-22, "아예 컷오프 기능이 사라졌는데?").
                     skin.BakeMesh(mesh, true);
                     matrix = skin.transform.localToWorldMatrix;
+                    // its lowest point, of every fourth vertex (they lie a centimetre or two apart)
+                    mesh.GetVertices(points);
+                    Vector4 up = matrix.GetRow(1);
+                    for (int i = 0; i < points.Count; i += 4)
+                        low = Mathf.Min(low, up.x * points[i].x + up.y * points[i].y + up.z * points[i].z + up.w);
                 }
                 else
                 {
                     if (!r.TryGetComponent(out MeshFilter filter) || filter.sharedMesh == null) continue;
                     mesh = filter.sharedMesh;
                     matrix = r.localToWorldMatrix;
+                    low = Mathf.Min(low, r.bounds.min.y);
                 }
                 stands.Add(new Stand { mesh = mesh, matrix = matrix, layer = r.gameObject.layer });
             }
@@ -162,6 +175,10 @@ namespace ChessFight.Game
             if (camera != view || stands.Count == 0 || takenIn != Time.frameCount) return;
             fill.SetColor(ColorId, Tint);
             edge.SetColor(ColorId, Edge);
+            // where the pull goes from the low one to the high one (world heights)
+            var rise = new Vector4(low + LowTo, low + HighFrom, 0f, 0f);
+            fill.SetVector(RiseId, rise);
+            edge.SetVector(RiseId, rise);
             foreach (var one in stands)
             {
                 if (one.mesh == null) continue;
@@ -219,6 +236,7 @@ namespace ChessFight.Game
         {
             mark = new Material(shader) { name = "Camera silhouette (mark)", hideFlags = HideFlags.HideAndDontSave, renderQueue = MarkQueue };
             mark.SetFloat(PullId, MarkPull);
+            mark.SetFloat(PullHighId, MarkPull);
             mark.SetFloat(ZTestId, (float)CompareFunction.LessEqual);
             mark.SetFloat(ColorMaskId, 0f);
             mark.SetFloat(RefId, SeenBit);
@@ -235,6 +253,7 @@ namespace ChessFight.Game
         {
             var m = new Material(shader) { name = "Camera silhouette (" + part + ")", hideFlags = HideFlags.HideAndDontSave, renderQueue = queue };
             m.SetFloat(PullId, Pull);
+            m.SetFloat(PullHighId, PullHigh);
             m.SetFloat(GrowId, grow);
             m.SetFloat(ZTestId, (float)CompareFunction.Greater);
             m.SetFloat(ColorMaskId, 15f);
