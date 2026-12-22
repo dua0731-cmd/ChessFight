@@ -82,7 +82,8 @@ Shader "ChessFight/Flag Drill Yard Lit"
         TEXTURE2D(_MetallicGlossMap);
         TEXTURE2D(_EmissionMap);
         TEXTURE2D(_TopMap);           SAMPLER(sampler_TopMap);
-        TEXTURE2D(_TopNormalMap);
+        // The DepthNormals pass strips the top albedo, so its sampler cannot be reused here.
+        TEXTURE2D(_TopNormalMap);     SAMPLER(sampler_TopNormalMap);
 
         struct FDYAttributes
         {
@@ -209,7 +210,7 @@ Shader "ChessFight/Flag Drill Yard Lit"
 
             // Each plane's tangent normal tipped onto its world axes and added to the face's normal.
             half4 mX = SAMPLE_TEXTURE2D_GRAD(_BumpMap, sampler_BumpMap, uvX, qX.gx, qX.gy);
-            half4 mY = top ? SAMPLE_TEXTURE2D_GRAD(_TopNormalMap, sampler_TopMap, uvY, qY.gx, qY.gy)
+            half4 mY = top ? SAMPLE_TEXTURE2D_GRAD(_TopNormalMap, sampler_TopNormalMap, uvY, qY.gx, qY.gy)
                            : SAMPLE_TEXTURE2D_GRAD(_BumpMap, sampler_BumpMap, uvY, qY.gx, qY.gy);
             half4 mZ = SAMPLE_TEXTURE2D_GRAD(_BumpMap, sampler_BumpMap, uvZ, qZ.gx, qZ.gy);
             half3 tX = mX.rgb * 2.0 - 1.0, tY = mY.rgb * 2.0 - 1.0, tZ = mZ.rgb * 2.0 - 1.0;

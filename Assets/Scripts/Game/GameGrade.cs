@@ -22,7 +22,7 @@ namespace ChessFight.Game
     {
         public static bool On = true;
         public static TonemappingMode Tone = TonemappingMode.Neutral;
-        public static float Exposure = .3f, Contrast = 32f, Saturation = 30f, Temperature = -2f, Tint = 0f;
+        public static float Exposure = .3f, Contrast = 28f, Saturation = 26f, Temperature = -2f, Tint = 0f;
         public static float BloomThreshold = 1f, BloomIntensity = .25f, BloomScatter = .65f, Vignette = 0f;
         public static Color ShadowTone = new Color(.5f, .5f, .52f), HighlightTone = new Color(.5f, .5f, .5f);
         /// <summary>The light shafts (GameShafts): how bright, how thick the air, how much they lean toward the sun, how
@@ -83,6 +83,17 @@ namespace ChessFight.Game
             foreach (var v in volumes) v.enabled = on;
             GameLook.RefreshColourAid();
         }
+
+        // Give adjoining courses one contrast curve and colour range. Preserve most
+        // of the authored exposure adjustment so the palace and night sky stay distinct.
+        internal static void CourseColour(ColorAdjustments colour, float exposure, float contrast, float saturation)
+        {
+            colour.postExposure.Override(Mathf.Lerp(Exposure, exposure, .7f));
+            colour.contrast.Override(Mathf.Lerp(Contrast, contrast, .32f));
+            colour.saturation.Override(Mathf.Lerp(Saturation, saturation, .4f));
+        }
+
+        internal const float CourseVignetteLimit = .14f;
 
         public static VolumeProfile Profile()
         {
