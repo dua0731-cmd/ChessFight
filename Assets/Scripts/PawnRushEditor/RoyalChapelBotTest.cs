@@ -98,6 +98,7 @@ namespace ChessFight.PawnRush.Editor
         static ChapelWax wax;
         static ChapelPipes pipes;
         static bool[] seenTrue = new bool[RC.BellCount];   // a rope some bot has seen lit green this run (it stays green when still)
+        static float[] lastRing = new float[RC.BridgeCount]; // when a bell over the bridge last swung or rested (this run's clock)
         static Camera captureCamera;
         static int phase, run, runs, seed, botCount, from;
         static float runLimit, runBegan, startAt, lastTick, nextTrace;
@@ -341,6 +342,7 @@ namespace ChessFight.PawnRush.Editor
             }
             Log("Run " + (run + 1) + " started (clock " + ObstacleClock.Now.ToString("0.0", CultureInfo.InvariantCulture) + ")");
             seenTrue = new bool[RC.BellCount];
+            for (int k = 0; k < lastRing.Length; k++) lastRing[k] = -100f;
             if (run > 0 || NoCapture || from > 0) return;
             foreach (float at in new[] { 4f, 9f, 15f })
                 Later(at, "bots_" + at.ToString("00") + "s_drums", new Vector3(0f, 7f, -3f), new Vector3(0f, 0f, F(RC.ScreenZ) + 1f), 66f);
@@ -701,6 +703,9 @@ namespace ChessFight.PawnRush.Editor
             return RC.PipeUntil(ObstacleClock.Now, stage, lane) > climb + .3;
         }
 
+        // A bell swinging or resting, or one another bot hangs on.
+        static bool Busy(Bot bot, ChapelBell bell) => bell.Phase != RC.BellIdle || bots.Any(o => o != bot && o.Running && !o.Done && Holds(o, bell));
+
         // The bells over bridge k, by rope.
         static ChapelBell[] BellsOn(int k) => bells.Where(b => b.Bridge == k).OrderBy(b => RC.BellRope[b.BellIndex]).ToArray();
 
@@ -731,8 +736,9 @@ namespace ChessFight.PawnRush.Editor
                 return false;
             }
             var mine = BellsOn(k);
-            var glassBell = mine.FirstOrDefault(b => b.IsTrue) ?? mine[0];
-            if (bot.Pick >= 0 && Cracked(bells[bot.Pick])) bot.Pick = -1;
+            bool glassOpen = mine.Any(b => b.GlassOpen), waveComing = mine.Any(b => b.IsTrue && JumpWave(k, b, s));
+            if (mine.Any(b => b.Phase != RC.BellIdle)) lastRing[k] = now;
+            if (bot.Pick >= 0 && (Cracked(bells[bot.Pick]) || RC.BellBridge[bot.Pick] != k)) bot.Pick = -1;
             foreach (var b in mine) if (Found(b)) seenTrue[b.BellIndex] = true;
             var found = mine.FirstOrDefault(b => seenTrue[b.BellIndex]);
             if (found != null) bot.Pick = found.BellIndex;
@@ -740,6 +746,23 @@ namespace ChessFight.PawnRush.Editor
             {
                 var left = mine.Where(b => !Cracked(b)).ToArray();
                 bot.Pick = (left.Length > 0 ? left[(bot.Index + run) % left.Length] : mine[0]).BellIndex;
+            }
+            // Bridge 1's two ropes both ring it: a bot whose rope is busy takes the other if it hangs still and free.
+            if (RC.AllTrue(k) && !Holds(bot, bells[bot.Pick]) && Busy(bot, bells[bot.Pick]))
+            {
+                var other = mine.FirstOrDefault(b => b.BellIndex != bot.Pick && !Busy(bot, b));
+                if (other != null) bot.Pick = other.BellIndex;
+            }
+            // Two at one rope's grip catch hold of each other: the one farther from it takes the other rope if no one is at it.
+            if (RC.AllTrue(k) && !mine.Any(b => Holds(bot, b)))
+            {
+                Vector3 GripOf(int i) => At(RC.RopeAlong - RC.RopeGripRadius - .25, RC.BellD[i]);
+                float mineFar = Flat(GripOf(bot.Pick) - p).magnitude;
+                var other = mine.FirstOrDefault(b => b.BellIndex != bot.Pick);
+                if (mineFar < 2.5f && other != null && !Busy(bot, other)
+                    && bots.Any(o => o != bot && o.Running && !o.Done && Flat(GripOf(bot.Pick) - o.Was).magnitude < mineFar)
+                    && !bots.Any(o => o != bot && o.Running && !o.Done && Flat(GripOf(other.BellIndex) - o.Was).magnitude < 2.5f))
+                    bot.Pick = other.BellIndex;
             }
             var bell = bells[bot.Pick];
             double ropeD = RC.BellD[bot.Pick];
@@ -764,13 +787,17 @@ namespace ChessFight.PawnRush.Editor
                 RC.BridgePoint(k, along, across, out double x, out double y, out double z);
                 return new Vector3(F(x), F(y), F(z));
             }
-            if (glassBell.GlassOpen)
+            if (glassOpen)
             {
                 dir = Toward(p, At(RC.GlassAlong + 3, Mathf.Clamp(F(d), -1.5f, 1.5f)));
-                if (bot.Policy != Policy.Run && bot.Feet && JumpWave(k, glassBell, s)) jump = true;
+                if (bot.Policy != Policy.Run && bot.Feet && waveComing) jump = true;
                 return true;
             }
-            bool busy = bell.Phase != RC.BellIdle || bots.Any(o => o != bot && o.Running && !o.Done && Holds(o, bell));
+            bool busy = Busy(bot, bell);
+            // On bridge 1 (both ropes ring it) one who already waits between the ropes and the glass stays there while the
+            // bells are being rung, rather than run back to a rope that has just come free - the first run with two ropes
+            // had the careful and the sprinters running to and fro through the waves (82 knocked back, bridge 1 53 s).
+            bool stay = RC.AllTrue(k) && bot.Policy != Policy.Run && s > RC.RopeAlong + .8 && now - lastRing[k] < 3f;
             // A rope that has just begun to swing takes more hands: all who hold it at the swing's end go on together (on
             // bridge 2 only a rope known true).
             var grip = At(RC.RopeAlong - RC.RopeGripRadius - .25, ropeD);
@@ -782,7 +809,7 @@ namespace ChessFight.PawnRush.Editor
                 if (bot.Feet && now - bot.LastJump > .5f) jump = true;
                 return true;
             }
-            if (busy || letGo)
+            if (busy || letGo || stay)
             {
                 // v2: the glass is open 2 s, too short from behind the rope. The careful and the sprinters wait just short of
                 // the glass and jump the wave as it comes; the Run temper waits behind the rope as in v1 (and mostly rings).
@@ -791,7 +818,7 @@ namespace ChessFight.PawnRush.Editor
                     var near = At(RC.GlassAlong - 1.4, Spread(bot) * .9f);
                     float gap = Flat(near - p).magnitude;
                     if (gap > .4f) dir = Toward(p, near) * Mathf.Clamp01(gap);
-                    if (bot.Feet && JumpWave(k, glassBell, s)) jump = true;
+                    if (bot.Feet && waveComing) jump = true;
                 }
                 else
                 {

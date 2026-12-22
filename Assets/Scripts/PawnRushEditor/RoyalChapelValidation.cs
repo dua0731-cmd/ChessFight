@@ -24,7 +24,8 @@ namespace ChessFight.PawnRush.Editor
     //         glass across each bridge and its ledges.
     //   Play  the chapel alone in Play Mode: every body kinematic and the seed through (P1); each device set off by hand and
     //         watched through its phases - a drum turns half round, a pedal blows and rests, a leaf flips, lies as a bridge
-    //         and comes back, a bell breaks its glass and it is whole again (P2-P5); no error logged (P9); pictures.
+    //         and comes back, a bell breaks its glass and it is whole again (P2-P5); bridge 1's second rope alone breaks
+    //         the glass both its bells hold and it is whole again (P6); no error logged (P9); pictures.
     // Every timing and layout number comes from RoyalChapelRules or the built geometry; the tolerances are the checks' own.
     // Not a play test with people and not online (the bots are RoyalChapelBotTest).
     [InitializeOnLoad]
@@ -230,7 +231,7 @@ namespace ChessFight.PawnRush.Editor
             Check(content.GetComponent<ChapelRound>() != null, "E2 no ChapelRound on Content");
             int renderers = content.GetComponentsInChildren<MeshRenderer>(true).Length, colliders = content.GetComponentsInChildren<Collider>(true).Count(c => !c.isTrigger);
             if (drums == RC.DrumCount && pedals == RC.PedalCount && leaves == RC.LeafCount && bells == RC.BellCount && pipes == 1 && bytes == RC.NetBytes && loose == 0)
-                Pass("E2 3 drums, 3 pedals, 2 leaves, 4 bells, the wax and its flow, the pipes; 7 checkpoints, " + kills + " kill volumes, the progress path, 3 meant gaps; " +
+                Pass("E2 3 drums, 3 pedals, 2 leaves, 5 bells, the wax and its flow, the pipes; 7 checkpoints, " + kills + " kill volumes, the progress path, 3 meant gaps; " +
                      bytes + " state bytes; " + bodies + " bodies all kinematic; " + renderers + " pictures, " + colliders + " solids");
         }
 
@@ -326,11 +327,20 @@ namespace ChessFight.PawnRush.Editor
                     bool beyond = Ray(V(x, y + 2, z), Vector3.down, 8f, out var be);
                     Check(!beyond, "E6 bridge " + k + ": beyond its ledge " + sd + " there is " + (beyond ? be.collider.name : "nothing"));
                 }
-                RC.BridgePoint(k, RC.RopeAlong, 0, out x, out y, out z);
-                bool rope = Ray(V(x, y + .3, z - 2), Vector3.forward, 4f, out var ro);
-                Check(!rope || !ro.collider.name.EndsWith(" grip"), "E6 bridge " + k + ": the bell's grip hangs at walking height (a pawn would run into it)");
-                bool jump = Ray(V(x - 1.5, y + RC.RopeFoot + .3, z), Vector3.right, 3f, out var ju);
-                Check(jump && ju.collider.name.EndsWith(" grip"), "E6 bridge " + k + ": a jump's height at the rope finds " + (jump ? ju.collider.name : "nothing") + ", not its grip");
+                // Each of its ropes: nothing to run into at walking height along the bridge, its own grip at a jump's height across.
+                for (int i = 0; i < RC.BellCount; i++)
+                {
+                    if (RC.BellBridge[i] != k) continue;
+                    RC.BridgePoint(k, RC.RopeAlong, RC.BellD[i], out x, out y, out z);
+                    RC.BridgePoint(k, RC.RopeAlong, RC.BellD[i] + .1, out double ax, out _, out double az);
+                    var across = new Vector3(F(ax - x), 0f, F(az - z)).normalized;
+                    var on = new Vector3(across.z, 0f, -across.x);
+                    if (Vector3.Dot(on, dir) < 0) on = -on;
+                    bool rope = Ray(V(x, y + .3, z) - on * 2f, on, 4f, out var ro);
+                    Check(!rope || !ro.collider.name.EndsWith(" grip"), "E6 bell " + i + "'s grip hangs at walking height (a pawn would run into it)");
+                    bool jump = Ray(V(x, y + RC.RopeFoot + .3, z) - across * .9f, across, 1.8f, out var ju);
+                    Check(jump && ju.collider.name == N.Bell(i) + " grip", "E6 a jump's height at bell " + i + "'s rope finds " + (jump ? ju.collider.name : "nothing") + ", not its grip");
+                }
             }
             // The screen (v2): its two faces where the Rules put them, climbed; the rood loft shut west and north.
             for (int st = 0; st < RC.PipeStages; st++)
@@ -347,7 +357,7 @@ namespace ChessFight.PawnRush.Editor
             Check(!east, "E6 east of the rood loft the way is open, not " + (east ? ea.collider.name : ""));
             if (failures.Count == before)
                 Pass("E6 rays: the drums' openings lead to their grid walls and their shells close the rest, the screen beside them; the wax runs " + D(F(RC.WaxFlow)) +
-                     " m/s down the chute's top; the organ's face; both leaves on the south page over the open gutter; each bridge's glass, its two ledges with nothing beyond, its rope's grip at a jump's height; the screen's two faces, the rood loft shut west and north and open east");
+                     " m/s down the chute's top; the organ's face; both leaves on the south page over the open gutter; each bridge's glass, its two ledges with nothing beyond, each rope's grip at a jump's height; the screen's two faces, the rood loft shut west and north and open east");
         }
 
         // ------------------------------------------------------------------ Play
@@ -359,7 +369,7 @@ namespace ChessFight.PawnRush.Editor
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Header("Play", "the chapel alone in Play Mode at " + Fmt(PlayEntry) + ", seed " + PlaySeed + ": P1 every body kinematic, P2-P5 each device set off by hand " +
-                   "and watched through its phases, P9 no error logged, and pictures.\nNot a play test with people and not online.");
+                   "and watched through its phases, P6 bridge 1's second rope alone breaks its shared glass, P9 no error logged, and pictures.\nNot a play test with people and not online.");
             AssetDatabase.ImportAsset(SectionPrefab, ImportAssetOptions.ForceUpdate);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SessionState.SetBool(ActiveKey, true);
@@ -473,6 +483,21 @@ namespace ChessFight.PawnRush.Editor
                         Next(5);
                         return;
                     case 5:
+                        // Bridge 1's second rope alone: the one glass both its bells hold.
+                        bells.First(b => b.BellIndex == 1).SetOff();
+                        Next(6);
+                        return;
+                    case 6:
+                        if (Waited < F(RC.BreakSince) + .5f) return;
+                        SharedGlass(true);
+                        Next(7);
+                        return;
+                    case 7:
+                        if (Waited < F(RC.SwingOutSeconds + RC.SwingBackSeconds + RC.BellRestSeconds) + .3f) return;
+                        SharedGlass(false);
+                        Next(8);
+                        return;
+                    case 8:
                         Finish();
                         return;
                 }
@@ -530,7 +555,7 @@ namespace ChessFight.PawnRush.Editor
             var round = content.GetComponent<ChapelRound>();
             Check(round != null && round.Seed == PlaySeed, "P1 the chapel's seed is " + (round != null ? round.Seed : -1) + ", the round's " + PlaySeed);
             Check(drums.Length == RC.DrumCount && pedals.Length == RC.PedalCount && leaves.Length == RC.LeafCount && bells.Length == RC.BellCount, "P1 the devices woke");
-            Check(bells.Count(b => b.IsTrue) == RC.BridgeCount && bells.Where(b => b.Bridge == 1).Count(b => b.IsTrue) == 1, "P1 one true bell a bridge");
+            Check(bells.Where(b => b.Bridge == 0).All(b => b.IsTrue) && bells.Where(b => b.Bridge == 1).Count(b => b.IsTrue) == 1, "P1 both of bridge 1's bells true, one of bridge 2's");
             Check(drums.All(d => d.Phase == RC.DrumIdle) && pedals.All(p => p.Phase == RC.PedalIdle) && leaves.All(l => l.Phase == RC.LeafIdle && l.Solid) && bells.All(b => b.Phase == RC.BellIdle && !b.GlassOpen),
                   "P1 every device at rest at the start");
             if (failures.Count == 0) Pass("P1 all " + bodies + " bodies kinematic; the seed " + PlaySeed + " through; every device at rest, the glass whole");
@@ -567,6 +592,31 @@ namespace ChessFight.PawnRush.Editor
             RC.BridgePoint(0, RC.RopeAlong - 8, 0, out double x, out double y, out double z);
             RC.BridgePoint(0, RC.GlassAlong + 2, 0, out double x2, out double y2, out double z2);
             Picture("mid_bell0", V(x, y + 3.5, z), V(x2, y2 + 1.5, z2), 60f);
+        }
+
+        // P6: bridge 1's second bell rung alone breaks the glass its first bell also holds, and the first, still at rest,
+        // does not shut it again (12-22, "다리 1 먼저 손봐": two true ropes over one glass); then the glass is whole.
+        static void SharedGlass(bool open)
+        {
+            int before = failures.Count;
+            var first = bells.First(b => b.BellIndex == 0);
+            var second = bells.First(b => b.BellIndex == 1);
+            var glass = content.Find(N.Bridge(0) + "/" + N.Glass(0));
+            Check(glass != null, "P6 bridge 1's glass is missing");
+            if (glass == null) return;
+            bool stops = glass.GetComponent<Collider>().enabled;
+            if (open)
+            {
+                Check(first.Phase == RC.BellIdle && second.Phase != RC.BellIdle, "P6 the first bell is in phase " + first.Phase + ", the second in " + second.Phase);
+                Check(!stops && first.BridgeGlassOpen && second.BridgeGlassOpen, "P6 the second rope's ring left bridge 1's glass " + (stops ? "whole" : "broken") + " (the first bell sees it " + (first.BridgeGlassOpen ? "broken" : "whole") + ")");
+                if (failures.Count == before) Pass("P6 bridge 1's second rope alone broke the glass both its bells hold, " + D(Waited) + " s after; the first bell, at rest, left it broken");
+            }
+            else
+            {
+                Check(second.Phase == RC.BellIdle && second.Rings == 2 && first.Rings == 1, "P6 the second bell: phase " + second.Phase + ", rings " + second.Rings + "; the first rings " + first.Rings);
+                Check(stops && !first.BridgeGlassOpen, "P6 bridge 1's glass is still broken " + D(Waited) + " s after the second rope's ring");
+                if (failures.Count == before) Pass("P6 bridge 1's glass whole again " + D(Waited) + " s after, the second bell at rest");
+            }
         }
 
         // About 8.45 s after: every device back at rest, and how it got there.

@@ -19,6 +19,8 @@ namespace ChessFight.PawnRush
     //   just the same, rings nothing and at the swing's end throws whoever holds its rope back along the bridge, down
     //   FalseDown. Whether a bell has been swung this round goes with its phase (the flag bit): its lamp then stays green
     //   (true) or red (cracked) - every PC knows the seed, so every PC tells the true one alike.
+    //   Bridge 1 hangs two bells over its glass, both true (12-22, "다리 1 먼저 손봐"): the glass is broken while either
+    //   one's ring has it broken - each bell knows its mates and every true one sets the glass alike.
     //   This object: the bell's pivot (section frame), turned to the bridge's heading (+z on along it). The rope: a
     //   kinematic body under it hanging down, swung about +x.
     public sealed class ChapelBell : MonoBehaviour, ISectionPart, ISectionNetPart
@@ -28,6 +30,7 @@ namespace ChessFight.PawnRush
         [SerializeField] Collider[] glass = new Collider[0];
         [SerializeField] Renderer[] glassPictures = new Renderer[0];
         [SerializeField] Transform wave;            // the wave's picture, at its front while it runs
+        [SerializeField] ChapelBell[] mates = new ChapelBell[0];   // the other bells over the same glass
 
         int phase, seed = 1;
         float phaseAt;
@@ -46,6 +49,8 @@ namespace ChessFight.PawnRush
         public int Phase => phase;
         public float Since => phase == RC.BellIdle ? 0f : Time.time - phaseAt;
         public bool GlassOpen => IsTrue && RC.GlassBroken(phase, Since);
+        // The bridge's glass: broken by this bell's ring or a mate's.
+        public bool BridgeGlassOpen => BrokenAt(Time.time) || MateBroken(Time.time);
         public RC.Cue Cue => RC.RopeCue(bell, phase, tried, IsTrue);
         public RC.Cue GlassCue => IsTrue ? RC.GlassCue(phase, Since) : RC.Cue.Stop;
         // Swings, ringers thrown on (the true bell) or back (a cracked one) and pawns the wave knocked back since the round
@@ -57,13 +62,28 @@ namespace ChessFight.PawnRush
 
         Transform Frame => transform.parent != null ? transform.parent : transform;
 
-        public void Configure(int bellIndex, Rigidbody ropeBody, Collider[] glassSolids, Renderer[] glassLooks, Transform wavePicture)
+        public void Configure(int bellIndex, Rigidbody ropeBody, Collider[] glassSolids, Renderer[] glassLooks, Transform wavePicture, ChapelBell[] glassMates = null)
         {
             bell = bellIndex;
             rope = ropeBody;
             glass = glassSolids;
             glassPictures = glassLooks;
             wave = wavePicture;
+            mates = glassMates ?? new ChapelBell[0];
+        }
+
+        // Whether this bell's ring has the glass broken at `at` (a cracked bell's never does).
+        bool BrokenAt(float at)
+        {
+            if (phase == RC.BellIdle || !IsTrue) return false;
+            return RC.GlassBroken(phase, Mathf.Min(at - phaseAt, (float)RC.BellPhaseSeconds(phase)));
+        }
+
+        bool MateBroken(float at)
+        {
+            foreach (var m in mates)
+                if (m != null && m.BrokenAt(at)) return true;
+            return false;
         }
 
         void Awake() => Place(Time.time, true);
@@ -193,8 +213,9 @@ namespace ChessFight.PawnRush
             float since = phase == RC.BellIdle ? 0f : at - phaseAt;
             since = Mathf.Min(since, (float)RC.BellPhaseSeconds(phase));
             float angle = (float)RC.RopeAngle(phase, since);
-            // Only the true bell's swing touches the glass and shows the wave (a cracked one's never does).
-            bool isTrue = IsTrue, open = isTrue && RC.GlassBroken(phase, since);
+            // Only a true bell's swing touches the glass and shows the wave (a cracked one's never does); the glass is broken
+            // while this ring or a mate's has it broken.
+            bool isTrue = IsTrue, open = isTrue && (RC.GlassBroken(phase, since) || MateBroken(at));
             if (isTrue)
             {
                 foreach (var c in glass)

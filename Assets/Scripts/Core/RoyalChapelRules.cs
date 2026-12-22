@@ -26,7 +26,7 @@ namespace ChessFight.Network
     //   time    `t` is ObstacleClock time at Unix scale; all the maths is in double. What a round's seed changes (when each
     //           candle beam drips and over which candle, which wick burns first) comes from an integer hash of the seed and
     //           the part's own number. What people set off (the drums, the pedals, the leaves, the bells) is state the
-    //           authority judges and sends (ISectionNetPart): 2 bytes each, 24 in all. The organ's tune is on the clock.
+    //           authority judges and sends (ISectionNetPart): 2 bytes each, 26 in all. The organ's tune is on the clock.
     // The devices are RoyalChapelRules.Devices.cs; the way, the checkpoints and the beats .Route.cs.
     public static partial class RoyalChapelRules
     {

@@ -142,12 +142,18 @@ namespace ChessFight.Network
         // before the glass). Round the glass's ends a ledge LedgeWide outside the rail, LedgeHalfLong either side of the glass,
         // reached through a gap LedgeGap long in the rail at either end: a narrow way round with nothing on its far side.
         public const double RopeAlong = 12.5, GlassAlong = 18.5, LedgeWide = .9, LedgeHalfLong = 2, LedgeGap = 1.2;
-        // The bells: one over bridge 1's middle line; three across bridge 2 (BellD to the right of its middle line), of which
-        // the round's seed makes one the true bell (RoyalChapelRules.Devices: TrueRope) - bridge 2 is the catch-up.
-        public const int BellCount = 4;
-        public static readonly int[] BellBridge = { 0, 1, 1, 1 }, BellRope = { 0, 0, 1, 2 };
-        public static readonly double[] BellD = { 0, -2.2, 0, 2.2 };
-        public static int RopeCount(int bridge) => bridge == 0 ? 1 : 3;
+        // The bells (BellD to the right of the bridge's middle line): two across bridge 1, both true - either rope rings it and
+        // breaks the one glass; three across bridge 2, of which the round's seed makes one the true bell
+        // (RoyalChapelRules.Devices: TrueRope) - bridge 2 is the catch-up. (12-22, the user: "다리 1 먼저 손봐": with one rope
+        // twelve bots queued at bridge 1 for half a minute - one ring a 3 s cycle lets the ringer and a jumper or two
+        // through; two ropes ring twice as often, and bridge 1 now shows the ropes that bridge 2 then makes a riddle of.)
+        public const int BellCount = 5;
+        public static readonly int[] BellBridge = { 0, 0, 1, 1, 1 }, BellRope = { 0, 1, 0, 1, 2 };
+        public static readonly double[] BellD = { -1.7, 1.7, -2.2, 0, 2.2 };
+        public static int RopeCount(int bridge) => bridge == 0 ? 2 : 3;
+
+        // Whether every rope of the bridge rings its bell (bridge 1) or the seed picks one (bridge 2).
+        public static bool AllTrue(int bridge) => bridge == 0;
 
         public static double BridgeRun(int bridge)
         {

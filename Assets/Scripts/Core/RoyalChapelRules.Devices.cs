@@ -345,13 +345,13 @@ namespace ChessFight.Network
         public const double FalseBack = 4, FalseUp = 2.5, FalseDown = 1;
         const int RopeSalt = 0x5C4;
 
-        public static int TrueRope(int seed, int bridge) => RopeCount(bridge) <= 1 ? 0 : (int)(Mix(seed, RopeSalt, bridge) % (uint)RopeCount(bridge));
-        public static bool TrueBell(int seed, int bell) => TrueRope(seed, BellBridge[bell]) == BellRope[bell];
+        // The seed's true rope of a bridge whose ropes are not all true (bridge 2).
+        public static int TrueRope(int seed, int bridge) => (int)(Mix(seed, RopeSalt, bridge) % (uint)RopeCount(bridge));
+        public static bool TrueBell(int seed, int bell) => AllTrue(BellBridge[bell]) || TrueRope(seed, BellBridge[bell]) == BellRope[bell];
 
-        // A rope's lamp: the one bell of bridge 1 as BellCue; on bridge 2 blinking while swung, dark until first swung, then
-        // green or red.
+        // A rope's lamp: bridge 1's two as BellCue; on bridge 2 blinking while swung, dark until first swung, then green or red.
         public static Cue RopeCue(int bell, int phase, bool tried, bool isTrue) =>
-            RopeCount(BellBridge[bell]) <= 1 ? BellCue(phase) : phase == BellSwing ? Cue.Warn : !tried ? Cue.Off : isTrue ? Cue.Go : Cue.Stop;
+            AllTrue(BellBridge[bell]) ? BellCue(phase) : phase == BellSwing ? Cue.Warn : !tried ? Cue.Off : isTrue ? Cue.Go : Cue.Stop;
 
         // Where a cracked bell's ringer, thrown back at the swing's end, comes down: s along the bridge and his fall speed.
         public static double FalseLanding(int bridge, out double landS, out double fallSpeed)

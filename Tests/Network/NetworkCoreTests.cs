@@ -9021,8 +9021,8 @@ public static class NetworkCoreTests
                     RC.BridgePoint(1, RC.BridgeRun(1), sd * RC.BridgeHalf, out cx, out cy, out cz);
                     Check(Math.Abs(cx) < RC.AltarHalf + .5 && cz < RC.StairsZ0, "bridge 2 ends at the altar's foot");
                 }
-                Check(RC.BellCount == RC.BellBridge.Length && RC.BellRope.Length == RC.BellCount && RC.BellD.Length == RC.BellCount && RC.RopeCount(0) == 1 && RC.RopeCount(1) == 3,
-                      "one bell over bridge 1, three over bridge 2");
+                Check(RC.BellCount == RC.BellBridge.Length && RC.BellRope.Length == RC.BellCount && RC.BellD.Length == RC.BellCount && RC.RopeCount(0) == 2 && RC.RopeCount(1) == 3
+                      && RC.AllTrue(0) && !RC.AllTrue(1), "two bells over bridge 1 (both true), three over bridge 2");
                 for (int bell = 0; bell < RC.BellCount; bell++)
                     Check(Math.Abs(RC.BellD[bell]) + RC.RopeGripRadius < RC.BridgeHalf - .5 && (bell == 0 || Math.Abs(RC.BellD[bell] - RC.BellD[bell - 1]) > 2 * RC.RopeGripRadius + 1 || RC.BellBridge[bell] != RC.BellBridge[bell - 1]),
                           "rope " + bell + " over its bridge, apart from its neighbour");
@@ -9144,15 +9144,17 @@ public static class NetworkCoreTests
                 var trueRopes = new int[3];
                 for (int seed = 1; seed <= 90; seed++)
                 {
-                    Check(RC.TrueRope(seed, 0) == 0, "bridge 1's one rope is always the true one");
+                    Check(Enumerable.Range(0, RC.BellCount).Where(bell => RC.BellBridge[bell] == 0).All(bell => RC.TrueBell(seed, bell)), "both of bridge 1's ropes ring its bell");
                     int tr = RC.TrueRope(seed, 1);
                     Check(tr >= 0 && tr < 3 && RC.TrueRope(seed, 1) == tr, "the same true rope on every PC");
                     trueRopes[tr]++;
                     Check(Enumerable.Range(0, RC.BellCount).Count(bell => RC.BellBridge[bell] == 1 && RC.TrueBell(seed, bell)) == 1, "one true bell on bridge 2");
                 }
                 Check(trueRopes.All(n => n >= 15), "the seed spreads the true rope over all three");
-                Check(RC.RopeCue(0, RC.BellIdle, false, true) == RC.Cue.Go && RC.RopeCue(1, RC.BellIdle, false, false) == RC.Cue.Off && RC.RopeCue(1, RC.BellIdle, true, false) == RC.Cue.Stop
-                      && RC.RopeCue(2, RC.BellRest, true, true) == RC.Cue.Go && RC.RopeCue(3, RC.BellSwing, false, false) == RC.Cue.Warn, "a rope's lamp: dark till swung, then green or red");
+                Check(RC.RopeCue(0, RC.BellIdle, false, true) == RC.Cue.Go && RC.RopeCue(1, RC.BellIdle, false, true) == RC.Cue.Go && RC.RopeCue(1, RC.BellSwing, true, true) == RC.Cue.Warn,
+                      "bridge 1's ropes: lit while still, amber while swung");
+                Check(RC.RopeCue(2, RC.BellIdle, false, false) == RC.Cue.Off && RC.RopeCue(2, RC.BellIdle, true, false) == RC.Cue.Stop
+                      && RC.RopeCue(3, RC.BellRest, true, true) == RC.Cue.Go && RC.RopeCue(4, RC.BellSwing, false, false) == RC.Cue.Warn, "bridge 2's ropes: dark till swung, then green or red");
                 for (int st = 0; st < RC.PipeStages; st++)
                 {
                     Check(RC.Tune[st].OrderBy(l => l).SequenceEqual(Enumerable.Range(0, RC.PipeLanes)), "stage " + st + "'s tune plays every lane once a round");
@@ -9175,7 +9177,7 @@ public static class NetworkCoreTests
                 Check((2 * RC.GustHalf + RC.PawnTall) / RC.ClimbUp < RC.TunePeriod - RC.NoteSeconds - .5 && RC.NoteSeconds <= RC.NoteGap + 1e-9, "a lane is quiet long enough to climb past its mouth");
                 Check(double.IsNaN(RC.WaveFront(0, RC.BellIdle, 0)) && double.IsNaN(RC.WaveFront(0, RC.BellSwing, RC.RingSince - .01))
                       && Math.Abs(RC.WaveFront(0, RC.BellSwing, RC.RingSince) - RC.RopeAlong) < 1e-9, "the wave starts at the rope when the bell rings");
-                Check(RC.MaxTimedPhase < 255 * RC.NetStep && RC.NetBytes == 24, "every set-off device's state fits its two bytes: 24 in all");
+                Check(RC.MaxTimedPhase < 255 * RC.NetStep && RC.NetBytes == 26, "every set-off device's state fits its two bytes: 26 in all");
                 for (int ph = 0; ph < 8; ph++)
                     for (int f = 0; f < 2; f++) Check(RC.CodePhase(RC.Code0(ph, f)) == ph && RC.CodeFlag(RC.Code0(ph, f)) == f, "phase and flag in a byte");
                 Check(Math.Abs(RC.CodeSince(RC.SinceCode(1.234)) - 1.22) < 1e-9 && RC.SinceCode(99) == 255 && RC.SinceCode(-1) == 0, "the time since in a byte");

@@ -5,8 +5,8 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ⑥ ⑦ The belfry (R1131; v2 12-22: bridge 1 across the hall from tribune to tribune, bridge 2's three ropes, no
-    // landing between): two bridges, each built in its own frame (x across, y up from its floor, z up along it): its floor,
+    // ⑥ ⑦ The belfry (R1131; v2 12-22: bridge 1 across the hall from tribune to tribune with two true ropes, bridge 2's
+    // three ropes, no landing between): two bridges, each built in its own frame (x across, y up from its floor, z up along it): its floor,
     // its balustrades with a gap either side of the glass, the ledges round the glass's ends, the glass screen (an unseen
     // solid and a leaded lattice, both gone while it is broken) on its posts with their lamps; its bells (ChapelBell: each
     // one's pivot turned to the bridge's heading, the rope a kinematic body with its GrabOnly grip) on their beam, and
@@ -49,17 +49,25 @@ namespace ChessFight.PawnRush
             var glass = Unseen(Block(bb, Names.Glass(k), -half, half, 0f, tall, zg - thick * .5f, zg + thick * .5f));
             var panes = Lattice(root, Names.Glass(k) + " pane", V(0f, tall * .5f, zg), V(half * 2f, tall, .1f));
             Picture(bb, Names.Glass(k) + " header", V(-half - rail, tall, zg - .2f), V(half + rail, tall + .35f, zg + .2f));
-            // Every bell of the bridge holds its glass; only the true one (the round's seed) ever breaks it.
+            // Every bell of the bridge holds its glass and knows the others over it; only a true one (both of bridge 1's, the
+            // round's seed's on bridge 2) ever breaks it.
             foreach (var bell in bells)
-                bell.Configure(bell.BellIndex, bell.Rope, new[] { glass.GetComponent<Collider>() }, panes.ToArray(), bell.WavePicture);
+                bell.Configure(bell.BellIndex, bell.Rope, new[] { glass.GetComponent<Collider>() }, panes.ToArray(), bell.WavePicture,
+                               bells.FindAll(o => o != bell).ToArray());
         }
 
-        // The glass's lamps show the true bell's glass.
+        // The glass's lamps: open (green) while any true bell's ring has it broken, blinking in the last of it, else red.
         static RC.Cue GlassCueOf(List<ChapelBell> bells)
         {
+            var cue = RC.Cue.Stop;
             foreach (var bell in bells)
-                if (bell.IsTrue) return bell.GlassCue;
-            return RC.Cue.Stop;
+            {
+                if (!bell.IsTrue) continue;
+                var c = bell.GlassCue;
+                if (c == RC.Cue.Go) return c;
+                if (c == RC.Cue.Warn) cue = c;
+            }
+            return cue;
         }
 
         // Bridge k's bell beam: across the bridge at its ropes, over their pivots, from wall pier to wall pier (a picture).

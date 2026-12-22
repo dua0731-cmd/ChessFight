@@ -104,7 +104,7 @@ namespace ChessFight.PawnRush
                 RC.BridgePoint(k, RC.RopeAlong - 5, 0, out double x, out double y, out double z);
                 var sign = Root(b, "RC sign " + Names.Bridge(k), V(F(x), F(y), F(z)), F(RC.BridgeYaw(k)));
                 RoyalVaultLook.Sign(sign, RC.BeatLabel[k == 0 ? RC.BeatBridge1 : RC.BeatBridge2], V(0f, 4.6f, 0f), .9f);
-                RoyalVaultLook.Sign(sign, k == 0 ? "줄에 매달리면 종이 울린다 · 울림이 유리를 깨고 바닥의 폰을 밀어낸다(점프·다이빙으로 피한다) · 유리는 2초 뒤 닫힌다"
+                RoyalVaultLook.Sign(sign, k == 0 ? "두 줄 다 진짜 — 매달리면 종이 울린다 · 울림이 유리를 깨고 바닥의 폰을 밀어낸다(점프·다이빙으로 피한다) · 유리는 2초 뒤 닫힌다"
                                                  : "세 줄 가운데 진짜 종은 하나 · 금 간 종은 매달린 폰을 뒤로 던진다 · 한 번 당긴 줄은 초록(진짜)·빨강(가짜)으로 남는다", V(0f, 3.9f, 0f), .5f);
             }
         }
