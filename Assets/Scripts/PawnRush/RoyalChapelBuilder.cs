@@ -69,6 +69,11 @@ namespace ChessFight.PawnRush
             Altar(b);
             Course(b);
 
+            // 12-22, the user: the hall's own shadows left parts of the map too dark to see ("예배당 맵 프리팹만"). Nothing
+            // the chapel builds casts a shadow; it still receives the pawns' shadows.
+            foreach (var r in content.GetComponentsInChildren<Renderer>(true))
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
             chapel.GetComponent<PawnRushSection>().Describe(RoyalChapelSection.Id, RoyalChapelSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalChapelSection.Entry, RoyalChapelSection.Exit, 0f, Beats());
             content.SetActive(true);   // the devices wake here with their final world pose
