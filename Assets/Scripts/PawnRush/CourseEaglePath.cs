@@ -141,6 +141,28 @@ namespace ChessFight.PawnRush
             return run;
         }
 
+        /// <summary>(For the log and the check) where the planned speed drops under `under` m/s more than `after` seconds
+        /// from the start and `before` seconds from the end: the slowest point of each such place (3 m apart at least), as
+        /// indices into Path.P.</summary>
+        public List<int> SlowSpots(float under, float after, float before)
+        {
+            var spots = new List<int>();
+            int n = V.Length;
+            for (int i = 1; i < n - 1; i++)
+            {
+                if (V[i] >= under || V[i] > V[i - 1] || V[i] > V[i + 1]) continue;
+                if (T[i] <= after || T[i] >= Total - before) continue;
+                int last = spots.Count - 1;
+                if (last >= 0 && Path.S[i] - Path.S[spots[last]] < 3f)
+                {
+                    if (V[i] < V[spots[last]]) spots[last] = i;
+                    continue;
+                }
+                spots.Add(i);
+            }
+            return spots;
+        }
+
         /// <summary>Metres along the line `t` seconds in, and the speed then.</summary>
         public float SAt(float t, out float v)
         {

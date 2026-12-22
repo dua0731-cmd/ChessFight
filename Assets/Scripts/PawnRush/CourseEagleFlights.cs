@@ -148,6 +148,36 @@ namespace ChessFight.PawnRush
                           $"{ways[i].Length:0} m, 처음부터 끝까지 {wayRuns[i].Total:0.0}초, 지나는 체크포인트 {r.Stops.Count - 2}, 지나친 체크포인트 {r.Skipped}, " +
                           $"못 찾은 구간 {r.Unplanned}, 부수는 곳 {r.Smashes.Count}, 짜는 데 {Time.realtimeSinceStartup - began:0.00}초 · 질의 {planner.Queries}" +
                           (r.Notes.Count > 0 ? " - " + string.Join(" / ", r.Notes) : ""));
+                LogSlow(wayRuns[i], r, float.MaxValue, "길");
+            }
+        }
+
+        // R1131 PC check 9: four sections still slowed to 1.5 - 1.9 m/s mid-carry and the check could not say where. Each
+        // place on a planned line slower than SlowNote (P1's 2 m/s and a little) is written to the log: where, how sharply
+        // the line turns there, the stop nearest it. `upTo`: metres along the line after which it is left out (Depart: the
+        // way's own part, already written when it was planned).
+        const float SlowNote = 2.4f;
+
+        void LogSlow(CourseEagleRun run, CourseEagleRoute route, float upTo, string part)
+        {
+            var spots = run.SlowSpots(SlowNote, 2f, 3f);
+            var path = run.Path;
+            foreach (int i in spots)
+            {
+                if (path.S[i] > upTo) continue;
+                Vector3 at = path.P[i];
+                Vector3 din = at - path.P[Mathf.Max(0, i - 6)], dout = path.P[Mathf.Min(path.P.Count - 1, i + 6)] - at;
+                string near = "-";
+                float nearD = float.MaxValue;
+                if (route != null)
+                    foreach (var stop in route.Stops)
+                    {
+                        float d = Vector3.Distance(stop.hover, at);
+                        if (d < nearD) { nearD = d; near = stop.name; }
+                    }
+                Debug.Log($"[PawnRush] 독수리 느린 굽이 - {section.DisplayName} ({part}): {run.V[i]:0.00} m/s, {path.S[i]:0} m / {path.Length:0} m, " +
+                          $"{at} (구간 {section.transform.InverseTransformPoint(at)}), 앞뒤 3 m {Vector3.Angle(din, dout):0}° 꺾임 " +
+                          $"(들어옴 {din.normalized}, 나감 {dout.normalized}), 가까운 곳 {near} {nearD:0.0} m");
             }
         }
 
@@ -500,10 +530,14 @@ namespace ChessFight.PawnRush
                     Debug.Log($"[PawnRush] 독수리: {section.DisplayName}에서 폰을 잡은 곳({pickup}) 앞 길로 가는 빈 곳을 찾지 못해 곧장 길로 붙습니다.");
                 }
             }
+            float joined = 0f;   // metres along the knots to where they meet the way
+            for (int k = 1; k < knots.Count; k++) joined += Vector3.Distance(knots[k - 1], knots[k]);
+            joined += Vector3.Distance(knots[knots.Count - 1], way.At(join));
             for (float s = join; s < end; s += 2f) knots.Add(way.At(s));
             knots.Add(way.At(end));
             var path = CourseEaglePath.Smooth(knots);
             e.run = CourseEagleRun.Plan(path, Mathf.Min(e.vel.magnitude, 2f), DropSpeed, Speed, Accel, Lateral);
+            LogSlow(e.run, e.route < routes.Count ? routes[e.route] : null, joined + 6f, "잡은 곳에서 길로 붙는 데");
             e.runT = 0f;
             e.rate = 1f;
         }

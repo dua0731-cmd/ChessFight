@@ -156,6 +156,14 @@ namespace ChessFight.PawnRush
         // (round it when it is small enough to turn in them), unless a leg finds no way round it.
         struct Mover { public Bounds box; public Vector3 centre; public float radius; public bool round, clocked; }
         readonly List<Mover> movers = new List<Mover>();
+        // R1131 PC check 9: in the library's south hall the way went down between the tables, 12 m under the floor, and the
+        // pawn hanging under the eagle came into the kill box under them and was put back on checkpoint 2 - the search read
+        // triggers as nothing. A kill box (KillVolume: the course puts the pawn back) is solid to the eagle's room while it
+        // carries (the whole HangDepth; not to the lower room it hovers in over a stop or a pawn - many sections lay low kill
+        // boxes on the floor beside where pawns stand), KillMargin more round its sides (the pawn swings out) and KillUnder
+        // under the room's foot, and its top counts as a floor for the height band.
+        readonly List<Bounds> kills = new List<Bounds>();
+        const float KillMargin = 1f, KillUnder = .4f;
         bool moversOn = true;
         float moverMargin = MoverMargin;
         bool bodiesOnly;
@@ -182,6 +190,7 @@ namespace ChessFight.PawnRush
             this.perFrame = perFrame;
             Movers();
             Bounds();
+            Kills();
             // Indoors: two thirds of the places it stops at (entry, checkpoints, exit) have a roof over them.
             int places = 2, roofed = 0;
             if (Roofed(section.EntryWorld.position + Vector3.up * 2f)) roofed++;
@@ -583,6 +592,41 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ what is there
 
+        // The kill boxes over the section's grid (its own and the course's under it), as world boxes (KillVolume reads its
+        // box axis-aligned).
+        void Kills()
+        {
+            kills.Clear();
+            var lo = Vector3.positiveInfinity; var hi = Vector3.negativeInfinity;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = frame.TransformPoint(gridMin + Vector3.Scale(new Vector3(nx, ny, nz) * StepCell,
+                                                                         new Vector3(i & 1, (i >> 1) & 1, (i >> 2) & 1)));
+                lo = Vector3.Min(lo, corner); hi = Vector3.Max(hi, corner);
+            }
+            var grid = new Bounds((lo + hi) * .5f, hi - lo);
+            foreach (var kill in Object.FindObjectsByType<KillVolume>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                var c = kill.GetComponent<Collider>();
+                if (c == null || !c.enabled || !kill.isActiveAndEnabled) continue;
+                var b = c.bounds;
+                if (b.Intersects(grid)) kills.Add(b);
+            }
+        }
+
+        // Whether the eagle's room (its capsule's two ball centres, same x and z) comes within Girth + KillMargin of a kill box
+        // sideways, Girth + KillUnder up and down.
+        bool InKill(Vector3 top, Vector3 bottom)
+        {
+            float side = Girth + KillMargin, up = Girth + KillUnder;
+            foreach (var b in kills)
+            {
+                if (top.x < b.min.x - side || top.x > b.max.x + side || top.z < b.min.z - side || top.z > b.max.z + side) continue;
+                if (top.y + up > b.min.y && bottom.y - up < b.max.y) return true;
+            }
+            return false;
+        }
+
         void Bounds()
         {
             bool any = false;
@@ -703,6 +747,7 @@ namespace ChessFight.PawnRush
                 if (k == 1) return 1;
                 if (k == 2) worst = 2;
             }
+            if (depth >= HangDepth - .01f && InKill(top, bottom)) return 1;
             depthNow = depth;
             if (moversOn && NearMover(p)) return 1;
             return worst;
@@ -856,6 +901,9 @@ namespace ChessFight.PawnRush
             float below = -1f;
             for (int i = 0; i < n; i++)
                 if (Kind(rays[i].collider) != 0 && (below < 0f || rays[i].distance < below)) below = rays[i].distance;
+            foreach (var kb in kills)
+                if (p.x > kb.min.x && p.x < kb.max.x && p.z > kb.min.z && p.z < kb.max.z && p.y > kb.max.y && (below < 0f || p.y - kb.max.y < below))
+                    below = p.y - kb.max.y;
             if (below >= 0f) e += .08f * (Mathf.Max(0f, BandLow - below) + Mathf.Max(0f, below - BandHigh));
             // R1131 PC check 4: the cabinet's way threaded a gap between its hall wall's pieces and the pawn swinging
             // under it struck them four times: a cell between walls on both sides within 2.5 m (a gap, a doorway) costs more.
