@@ -675,13 +675,17 @@ namespace ChessFight.PawnRush.Editor
                 camera.fieldOfView = 60f;
                 camera.nearClipPlane = .2f;
                 camera.farClipPlane = 600f;
-                Vector3 up = Clear(slowAt + Vector3.up * .5f, slowAt + Vector3.up * 18f, 3f);
+                Vector3 up = Clear(slowAt + Vector3.up * .5f, slowAt + Vector3.up * 18f, .3f);   // under a ceiling, just under it (not in it)
                 camera.transform.position = up;
                 camera.transform.rotation = Quaternion.LookRotation(Vector3.down, Quaternion.Euler(0f, slowYaw, 0f) * Vector3.forward);
                 Shot(name + "_above", 1600, 900);
                 Vector3 side = Quaternion.Euler(0f, slowYaw + 90f, 0f) * Vector3.forward;
-                Vector3 from = Clear(slowAt, slowAt + side * 12f + Vector3.up * 2f, 3f);
-                if ((from - slowAt).magnitude < 4f) from = Clear(slowAt, slowAt - side * 12f + Vector3.up * 2f, 3f);
+                Vector3 from = Clear(slowAt, slowAt + side * 12f + Vector3.up * 2f, .5f);
+                if ((from - slowAt).magnitude < 4f)
+                {
+                    Vector3 other = Clear(slowAt, slowAt - side * 12f + Vector3.up * 2f, .5f);
+                    if ((other - slowAt).magnitude > (from - slowAt).magnitude) from = other;
+                }
                 camera.transform.position = from;
                 camera.transform.rotation = Quaternion.LookRotation(slowAt - from, Vector3.up);
                 Shot(name + "_side", 1600, 900);
