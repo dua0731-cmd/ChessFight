@@ -18,11 +18,12 @@ namespace ChessFight.PawnRush
             } },
             // The ice house (the user "확정" 12-21, after "시트처럼 다듬어" on A02's ice pen and the straw left on the slabs):
             // its stone, stairs, hatch timbers, tank and ice piles on the frame (ip_z3_icehouse.py). Left grey: the tank's
-            // water, the hatches' mist and the footprints (IceHouseMats switches them).
+            // water. (12-22: the straw mats and their two models are gone - the roof's boards and the
+            // avalanche's snow lie over the hatch timbers: RoyalIcePondSlide.cs.)
             new Hang { zone = Z3, model = "ip_z3_icehouse", under = "IP ice house", covers = new[]
             {
                 "IP ice house pond wall", "IP ice house drift wall", "IP ice house end wall*", "IP ice house tank floor",
-                "IP ice block", "IP ice house rib*", "IP straw mat*", "IP ice house side stair", "IP ice house steps (north-west)",
+                "IP ice block", "IP ice house rib*", "IP ice house side stair", "IP ice house steps (north-west)",
             } },
             // The glazed arch bridge (the user "확정" 12-21): paving, kerbs, the side walls with five arches over the water
             // (ip_z3_bridge.py). Left grey here: the glaze patches (GlazeBridge switches them), the carts and their rails.
@@ -44,19 +45,5 @@ namespace ChessFight.PawnRush
             new Hang { zone = Z3, model = "ip_z3_cart_sand", on = "IP sand cart", index = 0, under = "IP glaze (sprinkler and sand cart)",
                        covers = new[] { "IP sand cart" } },
         };
-
-        // Every straw mat rides its own grey mat: one that sags into its hatch takes its model with it.
-        static readonly Hang[] Z3Mats = IceHouseMatHangs();
-
-        static Hang[] IceHouseMatHangs()
-        {
-            var hangs = new Hang[RoyalIcePondTimes.Rows * 2];
-            for (int row = 0; row < RoyalIcePondTimes.Rows; row++)
-            {
-                hangs[row * 2] = new Hang { zone = Z3, model = "ip_z3_mat_pond", on = "IP straw mat " + (row + 1) + " (pond side)" };
-                hangs[row * 2 + 1] = new Hang { zone = Z3, model = "ip_z3_mat_drift", on = "IP straw mat " + (row + 1) + " (drift side)" };
-            }
-            return hangs;
-        }
     }
 }

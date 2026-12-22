@@ -154,14 +154,13 @@ namespace ChessFight.PawnRush
             FloorSector(at, "IP east bank strip", T.StripR0, T.StripR1, T.VaultA1, 72f, T.BankY, 1f, Stone);
         }
 
-        // ------------------------------------------------------------------ ⑥ the ice house: ribs, mats, the block chute
+        // ------------------------------------------------------------------ ⑥ the ice house: ribs, boards, the avalanche's wedge
 
         static void IceHouse(CourseBuilder b)
         {
             var at = b.Group("IP ice house");
             float a0 = T.VaultA0, a1 = T.VaultA1, top = T.VaultY, low = T.TankFloorY, end = T.Deg(.3f);
-            // The walls: the pond side (into the water, not held), the drift side, the two ends (no door: whoever drops through
-            // a hatch falls into the tank's ice water and comes back at checkpoint 7, the way the pond's water does).
+            // The walls: the pond side (into the water, not held), the drift side, the two ends (no door).
             Sector(at, "IP ice house pond wall", T.StripR0, T.StripR0 + .5f, a0, a1, low, top, Look.NoClimb, YardKit.Solid.NoClimb, 2f);
             Sector(at, "IP ice house drift wall", T.StripR1 - .5f, T.StripR1, a0, a1, low, top, Look.NoClimb, YardKit.Solid.NoClimb, 2f);
             Sector(at, "IP ice house end wall (south-east)", T.StripR0, T.StripR1, a0 - end, a0, low, top, Look.NoClimb, YardKit.Solid.NoClimb);
@@ -173,7 +172,7 @@ namespace ChessFight.PawnRush
             for (int k = 0; k < 4; k++)
                 Picture(at, "IP ice block", T.P(45f + .9f * (k % 2), a0 + T.Deg(4f + 4.5f * k), T.TankY + .1f), V(.8f, .7f, .8f), Ice, Ring(a0 + T.Deg(4f + 4.5f * k)));
 
-            // The roof: six stone ribs and five rows of two straw mats (IceHouseMats: one of each row lies over a hatch).
+            // The roof: six stone ribs and five rows of boards between them.
             for (int k = 0; k <= T.Rows; k++)
             {
                 float am = T.RibA(k) + T.Deg(T.RibD * .5f);
@@ -181,38 +180,28 @@ namespace ChessFight.PawnRush
                                       V(T.StripR1 - T.StripR0, T.RoofThick, T.RibD + .06f), Stone, YardKit.Solid.NoClimb, Ring(am));
                 rib.AddComponent<CourseFloor>();
             }
-            var inner = new GameObject[T.Rows];
-            var outer = new GameObject[T.Rows];
-            var mist = new GameObject[T.Rows * 2];
-            var prints = new GameObject[T.Rows * 2];
-            float half = (T.StripR1 - T.StripR0) * .5f;
+            // (R1120 12-22: whole boards from wall to wall where the hatches and their straw mats were.)
             for (int row = 0; row < T.Rows; row++)
             {
                 float am = T.RowA(row) + T.Deg(T.MatD * .5f);
-                for (int side = 0; side < 2; side++)
-                {
-                    float r = T.StripR0 + half * (side + .5f);
-                    var mat = YardKit.Box(at, "IP straw mat " + (row + 1) + (side == 0 ? " (pond side)" : " (drift side)"), T.P(r, am, top - .06f),
-                                          V(half - .04f, .2f, T.MatD * r / T.BankRun + .12f), Straw, YardKit.Solid.NoClimb, Ring(am));
-                    mat.AddComponent<CourseFloor>();
-                    if (side == 0) inner[row] = mat;
-                    else outer[row] = mat;
-                    var column = Picture(at, "IP hatch's cold mist", T.P(r, am, top + 1.8f), V(half - .9f, 3.6f, T.MatD - .4f), Mist, Ring(am));
-                    column.SetActive(false);
-                    mist[row * 2 + side] = column;
-                    var feet = new GameObject("IP footprints");
-                    feet.transform.SetParent(at, false);
-                    feet.transform.localPosition = T.P(r, am, top + .05f);
-                    feet.transform.localRotation = Ring(am);
-                    for (int f = 0; f < 4; f++)
-                        Picture(feet.transform, "IP footprint", V((f % 2 == 0 ? -.25f : .25f) + (f - 1.5f) * .3f, 0f, (f - 1.5f) * .55f), V(.22f, .02f, .34f), StrawDark);
-                    feet.SetActive(false);
-                    prints[row * 2 + side] = feet;
-                }
+                var boards = YardKit.Box(at, "IP ice house roof boards " + (row + 1), T.P(T.BankRun, am, top - .06f),
+                                         V(T.StripR1 - T.StripR0, .2f, T.MatD * T.StripR1 / T.BankRun + .12f), Snow, YardKit.Solid.NoClimb, Ring(am));
+                boards.AddComponent<CourseFloor>();
             }
-            var mats = new GameObject("IP ice house mats");
-            mats.transform.SetParent(at, false);
-            mats.AddComponent<IceHouseMats>().Configure(inner, outer, mist, prints);
+            // The avalanche off the drift (RoofAvalanche, at the pond's middle on the ice) and the log wedge up the drift that
+            // parts it and keeps the middle of the roof clear.
+            var slide = new GameObject("IP roof avalanche");
+            slide.transform.SetParent(at, false);
+            slide.transform.localPosition = V(T.C.x, 0f, T.C.y);
+            slide.AddComponent<RoofAvalanche>();
+            float half = (T.SlideS0[1] - T.SlideS1[0]) * .5f, mid = (T.SlideS0[1] + T.SlideS1[0]) * .5f;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector3 foot = T.P(WedgeFoot, T.VaultA0 + T.Deg(mid + side * (half - .15f)), T.VaultY), tip = T.P(WedgeTip, T.VaultA0 + T.Deg(mid + side * .12f), T.VaultY);
+                foot.y += (WedgeFoot - T.StripR1) * Mathf.Tan(DriftDeg * Mathf.Deg2Rad);
+                tip.y += (WedgeTip - T.StripR1) * Mathf.Tan(DriftDeg * Mathf.Deg2Rad);
+                YardKit.Slab(at, "IP avalanche wedge", foot + Vector3.up * WedgeHigh, tip + Vector3.up * WedgeHigh, .3f, WedgeHigh + .4f, Wood, YardKit.Solid.NoClimb);
+            }
 
             // The side stair up to rib 1's drift end (south-east): nine steps outward, 0.3 - 3.3 m in front of the end wall, so
             // nobody runs at the mats - they step onto rib 1 from its side.

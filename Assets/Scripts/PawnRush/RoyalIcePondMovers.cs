@@ -6,8 +6,8 @@ using T = ChessFight.PawnRush.RoyalIcePondTimes;
 
 namespace ChessFight.PawnRush
 {
-    // The royal ice pond's machines (왕실 얼음 연못, R1120 design v0.1 ① - ⑤ and ⑦; ⑥ the ice house's mats are in
-    // RoyalIcePondHatches.cs). Every machine here runs on the shared obstacle clock - the same on every PC, no bytes online -
+    // The royal ice pond's machines (왕실 얼음 연못, R1120 design v0.1 ① - ⑤ and ⑦; ⑥ the ice house's avalanche is in
+    // RoyalIcePondSlide.cs). Every machine here runs on the shared obstacle clock - the same on every PC, no bytes online -
     // and every number is royal_ice_pond_layout.py's (ArtSource/PawnRush/RoyalIcePond), copied here when the grey box was
     // built; from now on these are the ones that count. Heights are the design's: the ice at 0, the bank at 4.4 (the builder
     // puts its frame 4.4 m under the section's, so the entry's threshold is the section's origin). What a machine does to a
@@ -59,6 +59,14 @@ namespace ChessFight.PawnRush
             return RailLen - SawV * (u - 2f * SawPause - run);
         }
 
+        // How hard saw i cuts (0 standing at an end, 1 under way): pictures.
+        public static float SawCutting(double t, int i)
+        {
+            float u = (float)Mod(t - SawShift[i], SawCycle), run = RailLen / SawV;
+            float into = u < 2f * SawPause + run ? u - SawPause : u - 2f * SawPause - run;
+            return Mathf.Clamp01(Mathf.Min(into, run - into) / .2f);
+        }
+
         // Seconds since saw i's cart last went over the point `s` metres out along its rail.
         public static float SincePass(double t, int i, float s)
         {
@@ -107,6 +115,9 @@ namespace ChessFight.PawnRush
         public static readonly float[] RingR = { 10f, 7f };
         public static readonly int[] RingN = { 10, 7 };
         public static readonly float[] RingV = { -.8f, .8f };   // m/s, - = clockwise
+        // R1120 user 12-22 "빙판에 착지 하면 빙판이 살짝 가라앉음": how far a floe sits down under one pawn and each one more, the
+        // most it ever goes (its top stays over the water), its bob (s) and how fast that dies, a landing's push.
+        public const float FloeDip = .045f, FloeDipMore = .02f, FloeDipMost = .13f, FloeBob = .9f, FloeBobDamping = .32f, LandPush = .075f, LandPushMost = .5f;
         public const float SnowR = 3.8f, SnowTurn = 6f, SnowFall = .4f, SnowSpan = 360f / SnowTurn * SnowFall;
         // R1120 user 12-21 "가운데를 더 높게 만들어줘서 움직이는 재설차랑 레이어를 확실히 구분": inside the cart's lane the roof
         // rises to a crown (a steeper cone from PavCrownR up to PavCrownTop); the lane and its rail keep the 12° cone.
@@ -125,7 +136,12 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ ⑤ the glazed bridge (the sprinkler and the sand cart)
         public const float BridgeA = 14f, BridgeW = 4f, GlazeR0 = 14f, GlazeR1 = 22f, GlazeY0 = 3.8f;
-        public const float GlazeCycle = 10f, GlazeHold = 4f, SheetV = 8f, SandV = 8f, GlazePush = 2.5f, GlazeSlip = .3f;
+        public const float GlazeSlip = .3f;
+        // 12-22, the user: "이 부분은 시간 타이밍 판정을 바꿔도 되니 극한의 효율로 연출을 해봐" - before: every 10 s, 4 s of ice, both at 8 m/s,
+        // one push of 2.5 m/s all over it. Now a wave comes down first (GlazeWave m deep, it shoves; jumped over it does nothing),
+        // the ice behind it pushes less, the sand breaks it off: at any spot 3.6 s slippery, 5.4 s safe (3 : 2 as before).
+        public const float GlazeCycle = 9f, GlazeHold = 3.6f, SheetV = 6f, SandV = 6f, GlazePush = 2.2f, GlazeWave = .9f, WavePush = 5f, WaveTop = .42f;
+        public const float CartWait = .4f, CartBack = 2.6f, CartWarn = .8f;
         public static readonly Vector2[] Bridge = { new Vector2(RPav, EaveY), new Vector2(GlazeR0, GlazeY0), new Vector2(GlazeR1, CrownY), new Vector2(RBank + .5f, BankY) };
         public static float GlazeLen => GlazeR1 - GlazeR0;
 
@@ -142,6 +158,25 @@ namespace ChessFight.PawnRush
         public static float SprayAt(double t) { double u = Mod(t, GlazeCycle); return u < GlazeLen / SheetV ? (float)(u * SheetV) : -1f; }
         public static float SandAt(double t) { double u = Mod(t, GlazeCycle) - GlazeHold; return u >= 0.0 && u < GlazeLen / SandV ? (float)(u * SandV) : -1f; }
 
+        // The wave's own shove: its first GlazeWave metres.
+        public static bool GlazeWaveAt(double t, float d)
+        {
+            double m = Mod(t, GlazeCycle) * SheetV - d;
+            return m >= 0.0 && m < GlazeWave;
+        }
+
+        // Where a cart stands on its rail, metres below the crown, `u` seconds after it set off: down, a rest, wound up again.
+        public static float CartAt(double u, float speed)
+        {
+            double run = GlazeLen / speed;
+            if (u < run) return (float)(u * speed);
+            float back = Ease((float)((u - run - CartWait) / CartBack));
+            return GlazeLen * (1f - back);
+        }
+
+        // 0 - 1 in the last CartWarn seconds before a cart sets off (it shudders on its brake).
+        public static float CartReady(double u) => Mathf.Clamp01(1f - (float)(GlazeCycle - u) / CartWarn);
+
         // The bridge's deck height `r` metres out from the pavilion's middle.
         public static float BridgeY(float r)
         {
@@ -150,16 +185,42 @@ namespace ChessFight.PawnRush
             return Bridge[Bridge.Length - 1].y;
         }
 
-        // ------------------------------------------------------------------ ⑥ the ice house (numbers here; the mats in RoyalIcePondHatches)
-        public const float VaultMid = 44f, MatD = 2.6f, MatW = 3.5f, RibD = .8f, Pitch = MatD + RibD, Field = Rows * Pitch + RibD;
+        // ------------------------------------------------------------------ ⑥ the ice house (numbers here; the avalanche in RoyalIcePondSlide)
+        public const float VaultMid = 44f, MatD = 2.6f, RibD = .8f, Pitch = MatD + RibD, Field = Rows * Pitch + RibD;
         public const int Rows = 5;
-        public const float Sag = .3f, StripR0 = 43f, StripR1 = 50f, RoofThick = .25f, TankY = 2.6f, TankFloorY = .4f;
+        public const float StripR0 = 43f, StripR1 = 50f, RoofThick = .25f, TankY = 2.6f, TankFloorY = .4f;
         public static float Deg(float metres) => metres / BankRun * Mathf.Rad2Deg;
         public static float VaultA0 => VaultMid - Deg(Field * .5f);
         public static float VaultA1 => VaultMid + Deg(Field * .5f);
         public static float StairDeg => Deg(3f);
         public static float RibA(int k) => VaultA0 + Deg(k * Pitch);
         public static float RowA(int row) => VaultA0 + Deg(RibD + row * Pitch);
+
+        // R1120 12-22, the user: "마지막 건초 떨어지는 장애물 빼주고 산사태 느낌이나게 입자로 진행해줘" - the straw mats over the hatches are
+        // gone and the roof is whole; the snow of the drift behind it comes down over it into the pond instead, in two lanes by
+        // turns. Between them the roof stays clear (SlideS1[0] .. SlideS0[1]): one can wait there. s: metres along the roof from
+        // its south-east end (at r BankRun). Seconds since a lane let go -> where its snow is; IP_SlideCommon.hlsl has the same.
+        public static readonly float[] SlideS0 = { .3f, 10.3f }, SlideS1 = { 7.5f, 17.5f }, SlideShift = { 0f, 4f };
+        public const float SlideCycle = 8f, SlidePull = 7.5f, SlideSpeed = 8.5f, SlideToe0 = 50.2f, SlideTail0 = 54.8f, SlideLag = .25f,
+                           SlideWarn = 1.3f, SlideOver = 2.6f, SlideFall = 1.19f;
+
+        public static float SlideSince(double t, int lane) => (float)Mod(t - SlideShift[lane], SlideCycle);
+
+        public static float SlideRun(float u)
+        {
+            u = Mathf.Max(0f, u);
+            const float full = SlideSpeed / SlidePull;
+            return u < full ? .5f * SlidePull * u * u : SlideSpeed * (u - .5f * full);
+        }
+
+        public static float SlideGoes(float u) => Mathf.Min(SlidePull * Mathf.Max(0f, u), SlideSpeed);
+        public static float SlideToeR(float u) => SlideToe0 - SlideRun(u);
+        public static float SlideTailR(float u) => SlideTail0 - SlideRun(u - SlideLag);
+        public static float SlideS(Vector3 p) => ((float)Mod(Angle(p) - VaultA0 + 180.0, 360.0) - 180f) * Mathf.Deg2Rad * BankRun;
+
+        // The moving snow is over this place of the roof (or of the drift) now: what carries a pawn off.
+        public static bool SlideOverIt(float u, int lane, float s, float r) =>
+            u < SlideOver && s > SlideS0[lane] + .1f && s < SlideS1[lane] - .1f && r > StripR0 - .3f && r > SlideToeR(u) + .15f && r < SlideTailR(u) - .9f;
 
         // ------------------------------------------------------------------ ⑦ the tower lattice
         public const float TowerX0 = -6f, TowerX1 = 6f, TowerZ0 = 110f, TowerZ1 = 122f, LatticeX0 = 2f, LatticeX1 = 5f;
@@ -270,13 +331,27 @@ namespace ChessFight.PawnRush
 
     // ④ A floe (this body, built at the pond's middle, unturned): it goes round its ring on the clock, turned along it.
     //    Two or more standing on it tip it towards them (each PC counts what it sees: nothing is sent).
+    //    R1120 12-22: it sits down in the water under whoever is on it, and a landing pushes it down and lets it bob - the
+    //    collider with the picture, so the feet stay on it. StateDrivenMover: like the tipping, from the pawns this PC sees and
+    //    this PC's own physics steps, never the clock (offline it counts from 0, online it is the Unix time: the same here).
     public sealed class PondFloe : RampartMover
     {
         [SerializeField] int ring, index;
 
         float tilt;
         Vector3 tiltAxis = Vector3.forward;
-        float nextLook;
+        float nextLook, nextFeet;
+        float dip, dipV, load;             // m down, m/s down, what the ones on it press it to
+        readonly Dictionary<ICharacterDriver, Vector4> feetWere = new Dictionary<ICharacterDriver, Vector4>();   // height over it, down speed, on it, when
+        static readonly List<ICharacterDriver> gone = new List<ICharacterDriver>();
+
+        const float FloeTop = .05f;        // the builder's: its top over this body
+
+        public float Dip => dip;
+        public float DipSpeed => dipV;
+        public int OnIt { get; private set; }
+        public int Landings { get; private set; }
+        public float LastLanding { get; private set; } = float.NegativeInfinity;   // Time.time
 
         public int Ring => ring;
         public int Index => index;
@@ -292,7 +367,7 @@ namespace ChessFight.PawnRush
         protected override void Local(double time, out Vector3 offset, out Quaternion turn)
         {
             float a = T.FloeAngle(time, ring, index);
-            offset = T.Dir(a) * T.RingR[ring];
+            offset = T.Dir(a) * T.RingR[ring] + Vector3.down * dip;
             // Local z along the ring (the way it goes round), x out from the middle.
             turn = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a * Mathf.Deg2Rad), 0f, Mathf.Cos(a * Mathf.Deg2Rad)), Vector3.up)
                  * Quaternion.AngleAxis(tilt, tiltAxis);
@@ -323,7 +398,47 @@ namespace ChessFight.PawnRush
             }
             float want = Standing >= 2 ? T.TiltMax : 0f;
             tilt = Mathf.MoveTowards(tilt, want, T.TiltMax / T.TiltEase * Time.fixedDeltaTime);
+            if (Time.time >= nextFeet) Feet();
+            const float w = 2f * Mathf.PI / T.FloeBob;
+            dipV += (w * w * (load - dip) - 2f * T.FloeBobDamping * w * dipV) * Time.fixedDeltaTime;
+            dip += dipV * Time.fixedDeltaTime;
+            if (dip > T.FloeDipMost) { dip = T.FloeDipMost; dipV = Mathf.Min(dipV, 0f); }
+            else if (dip < -.03f) { dip = -.03f; dipV = Mathf.Max(dipV, 0f); }
             base.FixedUpdate();
+        }
+
+        // Who is on it now, and who has just come down on it (how fast: from their feet's height a look before).
+        void Feet()
+        {
+            float time = Time.time;
+            nextFeet = time + .035f;
+            Vector3 centre = transform.position + transform.up * 1f, half = new Vector3(T.Floe * .5f + .05f, 1.4f, T.Floe * .5f + .05f);
+            OnIt = 0;
+            foreach (var driver in IcePondReach.Drivers(centre, half, transform.rotation))
+            {
+                var local = transform.InverseTransformPoint(IcePondReach.Feet(driver));
+                if (Mathf.Abs(local.x) > T.Floe * .5f + .15f || Mathf.Abs(local.z) > T.Floe * .5f + .15f) continue;
+                bool had = feetWere.TryGetValue(driver, out var was) && time - was.w < .2f;
+                float height = local.y - FloeTop, down = had && time > was.w ? (was.x - height) / (time - was.w) : 0f;
+                bool wasOn = had && was.z > .5f, on = height > -.35f && height < (wasOn ? .28f : .14f);
+                if (on)
+                {
+                    OnIt++;
+                    float fell = Mathf.Max(down, was.y);
+                    if (!wasOn && had && fell > .6f)
+                    {
+                        dipV += Mathf.Min(fell * T.LandPush + .12f, T.LandPushMost);
+                        Landings++;
+                        LastLanding = time;
+                    }
+                }
+                feetWere[driver] = new Vector4(height, down, on ? 1f : 0f, time);
+            }
+            load = OnIt == 0 ? 0f : T.FloeDip + T.FloeDipMore * (OnIt - 1);
+            if (feetWere.Count == 0) return;
+            gone.Clear();
+            foreach (var kv in feetWere) if (time - kv.Value.w > 1f) gone.Add(kv.Key);
+            foreach (var g in gone) feetWere.Remove(g);
         }
     }
 
@@ -406,6 +521,7 @@ namespace ChessFight.PawnRush
         [SerializeField] float rise;                              // the glaze's rise over its length
 
         public int Pushes { get; private set; }
+        public int Waves { get; private set; }         // of them, the wave's own
         public int Slips { get; private set; }
 
         public void Configure(Renderer[] glazePatches, Transform sprinkler, Transform sander, float glazeRise)
@@ -431,8 +547,10 @@ namespace ChessFight.PawnRush
                 if (feet.y < deck - .3f || feet.y > deck + .7f) continue;   // in the air or off the deck
                 float d = len - feet.z;
                 if (!T.Glazed(now, d)) continue;
+                bool wave = T.GlazeWaveAt(now, d);
+                if (feet.y > deck + (wave ? T.WaveTop : .3f)) continue;   // jumped over it
                 var wind = IcePondReach.Wind(driver);
-                if (wind != null && wind.Blow(transform.TransformDirection(-up) * T.GlazePush)) Pushes++;
+                if (wind != null && wind.Blow(transform.TransformDirection(-up) * (wave ? T.WavePush : T.GlazePush))) { Pushes++; if (wave) Waves++; }
                 var slip = IcePondReach.Slips(driver);
                 if (slip != null && slip.FloorSlip(T.GlazeSlip)) Slips++;
             }
@@ -440,21 +558,35 @@ namespace ChessFight.PawnRush
 
         void LateUpdate() => PosePicture(ObstacleClock.Now);
 
+        // The glaze is drawn by RoyalIcePondWorks (the same stretch of deck, T.Glazed): the grey patches go.
+        public void HidePatches()
+        {
+            foreach (var p in patches) if (p != null) p.enabled = false;
+            patches = new Renderer[0];
+        }
+
+        public float Rise => rise;
+        public Transform SprayCart => sprayCart;
+        public Transform SandCart => sandCart;
+
         public void PosePicture(double time)
         {
             float len = T.GlazeLen;
             for (int k = 0; k < patches.Length; k++)
                 if (patches[k] != null) patches[k].enabled = T.Glazed(time, Mathf.Min(k + .5f, len));
-            Place(sprayCart, T.SprayAt(time), len, T.BridgeW * .5f + .55f);
-            Place(sandCart, T.SandAt(time), len, T.BridgeW * .5f + 1.35f);
+            double water = T.Mod(time, T.GlazeCycle), sand = T.Mod(time - T.GlazeHold, T.GlazeCycle);
+            Place(sprayCart, T.CartAt(water, T.SheetV), len, T.BridgeW * .5f + .55f, T.CartReady(water), water);
+            Place(sandCart, T.CartAt(sand, T.SandV), len, T.BridgeW * .5f + 1.35f, T.CartReady(sand), sand);
         }
 
-        // A cart `d` metres under the crown on its rail `x` beside the deck's middle; parked at the crown (d < 0).
-        void Place(Transform cart, float d, float len, float x)
+        // A cart `d` metres under the crown on its rail `x` beside the deck's middle; it shudders before it sets off.
+        void Place(Transform cart, float d, float len, float x, float ready, double u)
         {
             if (cart == null) return;
             float z = len - Mathf.Max(0f, d);
-            cart.localPosition = new Vector3(x, rise * z / len + .1f, z);
+            float shake = ready * Mathf.Sin((float)(u * 71.0));
+            cart.localPosition = new Vector3(x, rise * z / len + .1f + .018f * Mathf.Abs(shake), z);
+            cart.localRotation = Quaternion.Euler(0f, 0f, 2.2f * shake);
         }
     }
 

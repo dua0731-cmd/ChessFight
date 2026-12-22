@@ -129,7 +129,7 @@ namespace ChessFight.PawnRush
         public float BodyFastest { get; private set; }
         public string BodyFastestWhere { get; private set; } = "-";
         Vector3[] boneAt;
-        double boneClock = double.NaN;
+        double boneClock = double.NaN, boneFrom = double.NaN;
         bool meatSeenBefore;
         Vector3 meatSeenAt;
         Transform meatSeenWhat;
@@ -347,7 +347,11 @@ namespace ChessFight.PawnRush
             if (realStand == null)
             {
                 var facing = lump.GetComponentInChildren<RoyalMenagerieDressing.MeatLumpFacing>(true);
-                if (facing != null) realStand = facing.transform;
+                if (facing != null)
+                {
+                    realStand = facing.transform;
+                    facing.Settle(LumpAt(T.HillR));
+                }
             }
             if (!shown && realStand != null && realHidden.Count == 0 && lump.gameObject.activeInHierarchy)
             {
@@ -425,19 +429,21 @@ namespace ChessFight.PawnRush
         }
 
         // A check's (12-22, the user's "튀는 곳"): every bone's fastest move from one frame to the next on the device clock
-        // (m/s; frames the clock skipped - a picture taken - are left out), and the body's, where.
+        // (m/s; frames the clock skipped - a picture taken - are left out, and so is the first tenth of a second it is there:
+        // physics has not stepped it yet), and the body's, where.
         void WatchBones(T.TigerDoes does, float u, double now)
         {
+            if (double.IsNaN(boneFrom)) boneFrom = now + .1;
             if (boneAt == null || boneAt.Length != bones.Length + 1) { boneAt = new Vector3[bones.Length + 1]; boneClock = double.NaN; }
             double dt = now - boneClock;
-            bool timed = dt > 1e-4 && dt < .05;
+            bool timed = dt > 1e-4 && dt < .05 && now > boneFrom;
             for (int i = 0; i <= bones.Length; i++)
             {
                 Vector3 p = i < bones.Length ? bones[i].position : tiger.transform.position;
                 if (timed)
                 {
                     float v = (float)((p - boneAt[i]).magnitude / dt);
-                    if (i == bones.Length) { if (v > BodyFastest) { BodyFastest = v; BodyFastestWhere = does + " at " + u.ToString("F2") + " s"; } }
+                    if (i == bones.Length) { if (v > BodyFastest) { BodyFastest = v; BodyFastestWhere = "tiger " + (tiger.Index + 1) + " " + does + " at " + u.ToString("F2") + " s, clock " + now.ToString("F2") + ", over " + (dt * 1000).ToString("F1") + " ms"; } }
                     else if (v > BoneFastest)
                     {
                         BoneFastest = v;

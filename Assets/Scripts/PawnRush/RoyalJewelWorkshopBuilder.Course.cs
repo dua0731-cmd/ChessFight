@@ -142,7 +142,7 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ beats
 
-        public const string BeatSieves = "1 흔들 체", BeatClaws = "1 원석 집게", BeatPedestal = "2 빛 1", BeatCarts = "3 원석 톱 수레", BeatMirror = "4 빛 2",
+        public const string BeatSieves = "1 흔들 체", BeatClaws = "1 뽑기 집게", BeatPedestal = "2 빛 1", BeatCarts = "3 원석 톱 수레", BeatMirror = "4 빛 2",
                             BeatStones = "5 숫돌 줄", BeatLoop = "5 빛 3", BeatPrism1 = "6 프리즘 1", BeatPrism2 = "7 프리즘 2",
                             BeatCrown = "7 왕관 진열대";
 
@@ -175,8 +175,8 @@ namespace ChessFight.PawnRush
             Look.Sign(at, "왕실 세공실 · 새 왕관의 원석을 자르는 날", V(0f, EntryLid + 1.4f, .6f), 1.3f);
             Look.Sign(at, "1. 흔들 체: 이웃한 체는 서로 반대로 흔들린다 · 틈이 좁아질 때 건너뛸 것 · 떨어지면 줄 처음의 비탈로",
                       V(1.5f, 3.4f, Heaps[0].z - .2f), .75f);
-            Look.Sign(at, "1. 원석 집게: 바닥에 빨간 표시가 뜨고 집게가 벌어지며 내려오는 자리를 피할 것 · 집히면 구덩이에 버려진다",
-                      V(T.ClawX, 3.6f, Pits[1].z - .8f), .75f);
+            Look.Sign(at, "1. 뽑기 집게: 머리 위로 따라오다 멈춰서 떨어진다\n멈추면 그림자 밖으로 — 뽑히면 구덩이에 버려진다",
+                      V(T.ClawX, 3.6f, Pits[1].z - .8f), .6f);
             Look.Sign(at, "2. 빛 타기: 보석 앞 금빛 고리에 들어서면 빛을 타고 날아간다 · 탄 채로 A · D 옆으로 · Shift 질주 · 클릭 밀치기 · 빛 밖으로 밀리면 떨어진다",
                       V(Plate1.x - 4f, 3.6f, YardZ1 - .4f), .75f, 90f);
             Look.Sign(at, "3. 원석 톱 수레: 돌아오는 수레 앞에 서 있으면 난간 밖으로 밀린다 · 수레 뒤를 따라 건널 것",

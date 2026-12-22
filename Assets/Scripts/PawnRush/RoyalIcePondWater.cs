@@ -69,17 +69,17 @@ namespace ChessFight.PawnRush
         const string Folder = "RoyalIcePond/Water/", MoatWater = "PawnRushMiniGames/Early/R502/PR_Early_MoatWater";
         const float MaxSpeed = 2f, Courant = .4f, FarAway = 160f, LongestFrame = 1f / 20f;
         const float JumpDistance = .3f;     // a floe that moves this far in one frame jumped (they go 0.8 m/s)
-        const int MostSubsteps = 8, Obstacles = 64;
+        const int MostSubsteps = 8, Obstacles = 80;
 
         ComputeShader cs;
         RenderTexture qa, qb, sa, sb, push, pushWas, gen, edges;
         Texture2D mask;
         byte[] wetCells;                   // the mask (1 byte a cell), kept for the drawn sheet
-        ComputeBuffer particles, stats;
+        ComputeBuffer particles, stats, reseatBy;   // reseatBy: what a reseat would add to the water, given back evenly
         Material water, dots;
         Mesh sheetMesh, dotsMesh;
         MeshRenderer sheet, dotsRenderer;
-        int kClear, kEdges, kPaint, kStep, kSlush, kParticles, kStats, kReseat, kProbe;
+        int kClear, kEdges, kPaint, kStep, kSlush, kParticles, kStats, kReseat, kReseatSum, kProbe;
         float dx, dtMax, simTime;
         uint frame;
         Transform pond;                    // the builder's frame
@@ -96,6 +96,11 @@ namespace ChessFight.PawnRush
         readonly Collider[] wide = new Collider[512];    // the whole pond: its ice, piers and floes too
 
         public bool Ready { get; private set; }
+        // 12-22: what the saws' broken ice (RoyalIcePondSaws) floats on - the solved surface over its bed, what presses on it
+        public Texture State => qa;
+        public Texture Push => push;
+        public static bool RunUnseen;      // the checks: run whether or not a camera sees it
+        EaveSnow sweep;
         public const float FloeBow = .45f;   // white water along a floe's leading side at 0.8 m/s (1/s)
         int[] floeSlot = Array.Empty<int>();   // a floe (in floes) -> its place in what floats this frame (-1: none)
         int floesAdded;
@@ -128,7 +133,7 @@ namespace ChessFight.PawnRush
                 return null;
             }
             // a kernel that did not compile would run the water from garbage (12-21: Clear lost its numthreads - 140 cm waves)
-            foreach (var kernel in new[] { "Clear", "Edges", "Paint", "Step", "Slush", "Particles", "Stats", "Reseat", "Probe" })
+            foreach (var kernel in new[] { "Clear", "Edges", "Paint", "Step", "Slush", "Particles", "Stats", "Reseat", "ReseatSum", "Probe" })
                 if (!compute.HasKernel(kernel) || !compute.IsSupported(compute.FindKernel(kernel)))
                 {
                     Debug.LogWarning("[왕실 얼음 연못 물] 계산 셰이더의 " + kernel + "이(가) 컴파일되지 않음: 회색 상자 물 그대로");
@@ -170,6 +175,7 @@ namespace ChessFight.PawnRush
             kParticles = cs.FindKernel("Particles");
             kStats = cs.FindKernel("Stats");
             kReseat = cs.FindKernel("Reseat");
+            kReseatSum = cs.FindKernel("ReseatSum");
             kProbe = cs.FindKernel("Probe");
             qa = Grid(RenderTextureFormat.ARGBFloat, "IP pond water A");
             qb = Grid(RenderTextureFormat.ARGBFloat, "IP pond water B");
@@ -183,10 +189,12 @@ namespace ChessFight.PawnRush
             particles = new ComputeBuffer(ParticleCount, ParticleStride);
             particles.SetData(new float[ParticleCount * ParticleStride / 4]);   // all dead: born where the slush is
             stats = new ComputeBuffer(3, 16);
+            reseatBy = new ComputeBuffer(1, 16);
             floes = pond.GetComponentsInChildren<PondFloe>(true);
             floeSlot = new int[floes.Length];
             if (SystemInfo.supportsAsyncGPUReadback && floes.Length > 0) probe = new ComputeBuffer(Obstacles, 16);
             strips = pond.GetComponentsInChildren<IceSawStrip>(true);
+            sweep = pond.GetComponentInChildren<EaveSnow>(true);
 
             cs.SetInt("_N", Cells);
             cs.SetFloat("_Dx", dx);
@@ -205,7 +213,7 @@ namespace ChessFight.PawnRush
             cs.SetVectorArray("_ObB", obB);
             cs.SetVectorArray("_ObC", obC);
             cs.SetVectorArray("_ObD", obD);
-            foreach (var k in new[] { kClear, kEdges, kPaint, kStep, kSlush, kParticles, kStats, kReseat })
+            foreach (var k in new[] { kClear, kEdges, kPaint, kStep, kSlush, kParticles, kStats, kReseat, kReseatSum })
                 cs.SetTexture(k, "_Mask", mask);
             cs.SetTexture(kEdges, "_EdgeOut", edges);
             cs.Dispatch(kEdges, Groups(Cells), Groups(Cells), 1);
@@ -484,8 +492,11 @@ namespace ChessFight.PawnRush
                 var up = pond.InverseTransformDirection(t.up);
                 var g = new Vector2(up.x, up.z) / Mathf.Max(up.y, .3f);
                 float tip = Mathf.Abs(f.Tilt) / T.TiltMax;
-                Add(mid, along, T.Floe * .5f, T.Floe * .5f, FloeDraft, 1f, vel, new Vector2(Vector2.Dot(g, along), Vector2.Dot(g, across)),
-                    .25f * tip + .08f * Mathf.Clamp01(vel.magnitude - .3f), .012f, FloeSoft, FloeBow * Mathf.Clamp01(vel.magnitude / .8f));
+                // 12-22: sitting down under a pawn it presses the water out by as much; a landing rings out and breaks white round it
+                float landed = Mathf.Clamp01(1f - (Time.time - f.LastLanding) / .35f);
+                Add(mid, along, T.Floe * .5f, T.Floe * .5f, FloeDraft + f.Dip * 3f + .10f * landed, 1f, vel, new Vector2(Vector2.Dot(g, along), Vector2.Dot(g, across)),
+                    .25f * tip + .08f * Mathf.Clamp01(vel.magnitude - .3f) + 1.5f * landed + .6f * Mathf.Clamp01(Mathf.Abs(f.DipSpeed) - .08f), .012f + .05f * landed,
+                    FloeSoft, FloeBow * Mathf.Clamp01(vel.magnitude / .8f));
             }
             floesAdded = obCount;
             foreach (var s in strips)
@@ -499,11 +510,98 @@ namespace ChessFight.PawnRush
                 var radial = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
                 var mid = Grid(T.RailPoint(s.Rail, s.Along));
                 float moving = Mathf.Abs(open - was) * inv;
-                // shut: its slab floats with its draft; tipping under, the water closes over it (no head) - and it breaks up
+                // shut: its slab floats with its draft; tipping under, the water closes over it (no head) - and it breaks up. Its
+                // white water is held down (less than 0) over what the steep sides make by themselves: the open water shows dark.
                 Add(mid, radial, .5f, T.Strip * .5f, SlabDraft * (1f - open), 1f - open, Vector2.zero, Vector2.zero,
-                    .6f * Mathf.Clamp01(moving), .25f * Mathf.Clamp01(moving) + .01f * open, SlabSoft);
+                    -.85f * Mathf.Clamp01(open * 3f) + .1f * Mathf.Clamp01(moving), open > was ? .03f : open < was ? -1.6f : .004f * open, SlabSoft);   // the slab coming up freezes its slush in
             }
+            SawChurn(now);
+            SnowSplash(now);
+            SlideSplash(now);
+            GlazeSplash(now);
             Pawns(inv);
+        }
+
+        // 12-22, the user: "빙판 갈려나가는 연출 그에 따른 물과 상호작용". Behind a cart under way the water it has just opened boils: the
+        // blade's wash thrown back along the cut, heaving under the broken panes.
+        void SawChurn(double now)
+        {
+            for (int i = 0; i < T.Rails.Length; i++)
+            {
+                float cut = T.SawCutting(now, i);
+                if (cut <= 0f) continue;
+                float s = T.SawAt(now, i), way = T.SawAt(now + .05, i) >= s ? 1f : -1f;
+                var dir3 = T.Dir(T.Rails[i]);
+                var dir = new Vector2(dir3.x, dir3.z);
+                for (int k = 0; k < 2; k++)
+                {
+                    float at = s - way * (1.35f + 1.5f * k);
+                    if (at < .3f || at > T.RailLen - .3f) continue;
+                    float beat = (float)Math.Sin(T.Mod(now * (2.7 + k), 1.0) * 2.0 * Math.PI);
+                    Add(Grid(T.RailPoint(i, at)), dir, .55f, .6f, cut * (.05f + .09f * beat) / (1 + k), .5f * cut, -dir * (way * .9f), Vector2.zero,
+                        (k == 0 ? .28f : .08f) * cut, .02f * cut, .35f);
+                }
+            }
+        }
+
+        // The snow the sweep cart pushes over the pavilion's eave (EaveSnow, RoyalIcePondSnow) comes down in the moat.
+        void SnowSplash(double now)
+        {
+            if (sweep == null) return;
+            float mid = T.SnowAngle(now) + T.SnowSpan * .5f;
+            var out3 = T.Dir(mid);
+            var along = new Vector2(-out3.z, out3.x);
+            Add(Grid(T.P(T.RPav + .95f, mid)), along, T.SnowSpan * .5f * Mathf.Deg2Rad * (T.RPav + .95f), .45f, .035f, 0f, Vector2.zero, Vector2.zero, .7f, .02f, .4f);
+        }
+
+        // What runs and is thrown off the glazed bridge's two sides comes down beside it: water first, then the ice.
+        void GlazeSplash(double now)
+        {
+            double u = T.Mod(now, T.GlazeCycle);
+            float down = Mathf.Sqrt(2f * (T.GlazeY0 + 1f - T.WaterY) / 9.81f);
+            foreach (var (from, speed, hard, foam) in new[] { (0f, T.SheetV, .05f, 1.6f), (T.GlazeHold + .5f, T.SandV, .13f, 2.6f) })
+            {
+                float d = (float)(u - from - down) * speed;
+                if (d < 0f || d > T.GlazeLen) continue;
+                var way = T.Dir(T.BridgeA);
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    var at = T.P(T.GlazeR1 - d, T.BridgeA) + new Vector3(way.z, 0f, -way.x) * (s * (T.BridgeW * .5f + 1.2f));
+                    Add(Grid(at), new Vector2(way.x, way.z), .9f, .6f, hard, .3f, Vector2.zero, Vector2.zero, foam, hard * .3f, .6f);
+                }
+            }
+        }
+
+        static Vector2 Turned(Vector2 v, int k) { float r = k * 1.9f, c = Mathf.Cos(r), s = Mathf.Sin(r); return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c); }
+
+        // The ice house's avalanche (RoyalIcePondSlide) coming down in the pond, SlideFall after it went over the roof's edge:
+        // a heave driven out towards the middle, white water, slush that melts before the next one.
+        void SlideSplash(double now)
+        {
+            for (int lane = 0; lane < T.SlideS0.Length; lane++)
+            {
+                float u = T.SlideSince(now, lane);
+                float a = T.VaultA0 + T.Deg((T.SlideS0[lane] + T.SlideS1[lane]) * .5f);
+                var in3 = -T.Dir(a);
+                var way = new Vector2(in3.x, in3.z);
+                float wide = (T.SlideS1[lane] - T.SlideS0[lane]) * .5f, x = (u - 2.35f) / 1.25f;
+                if (x > 0f && x < 1f)
+                {
+                    float hard = Mathf.Sin(x * Mathf.PI), beat = .8f + .2f * (float)Math.Sin(T.Mod(now * 3.1, 1.0) * 2.0 * Math.PI);
+                    Add(Grid(T.P(Mathf.Lerp(37f, 34f, x), a)), way, 1.9f, wide * .85f, .30f * hard * beat, .35f * hard, way * (2f * hard), Vector2.zero, 3f * hard, .30f * hard, .7f);
+                    // white in patches all round it, each boiling up in its own time
+                    for (int k = 0; k < 9; k++)
+                    {
+                        float q = (float)T.Mod(k * .618 + lane * .37, 1.0), own = Mathf.Sin(Mathf.Clamp01(x * 1.5f - q * .5f) * Mathf.PI);
+                        if (own <= .02f) continue;
+                        float size = .55f + .75f * (float)T.Mod(k * .414, 1.0);
+                        Add(Grid(T.P(36.4f - 5.6f * (float)T.Mod(k * .755 + .1, 1.0), a + T.Deg((k / 8f * 2f - 1f) * (wide + .3f)))), Turned(way, k), size * 1.5f, size,
+                            0f, .2f * own, Vector2.zero, Vector2.zero, 3f * own, .05f * own, 1.1f);
+                    }
+                }
+                else if (u > 4.4f)
+                    Add(Grid(T.P(33f, a)), way, 6f, wide + 2f, 0f, 0f, Vector2.zero, Vector2.zero, 0f, -.35f, 1f);
+            }
         }
 
         // anyone in the water: a crater as they fall in (deeper the faster), white water, then floating there until the
@@ -586,6 +684,7 @@ namespace ChessFight.PawnRush
 
         bool Seen()
         {
+            if (RunUnseen) return true;
             if (!sheet.isVisible && !dotsRenderer.isVisible) return false;
             var eye = Camera.main;
             if (eye == null) return true;
@@ -603,6 +702,12 @@ namespace ChessFight.PawnRush
             {
                 Graphics.CopyTexture(push, pushWas);
                 Paint();
+                cs.SetTexture(kReseatSum, "_State", qa);
+                cs.SetTexture(kReseatSum, "_PushWas", pushWas);
+                cs.SetTexture(kReseatSum, "_Push", push);
+                cs.SetBuffer(kReseatSum, "_StatsOut", reseatBy);
+                cs.Dispatch(kReseatSum, 1, 1, 1);
+                cs.SetBuffer(kReseat, "_ReseatBy", reseatBy);
                 cs.SetTexture(kReseat, "_PushWas", pushWas);
                 cs.SetTexture(kReseat, "_Push", push);
                 cs.SetTexture(kReseat, "_Qrw", qa);
@@ -917,6 +1022,7 @@ namespace ChessFight.PawnRush
             probe = null;
             particles?.Release();
             stats?.Release();
+            reseatBy?.Release();
             foreach (var t in new[] { qa, qb, sa, sb, push, pushWas, gen, edges })
                 if (t != null) { t.Release(); Gone(t); }
             Gone(mask);

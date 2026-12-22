@@ -11,7 +11,7 @@ namespace ChessFight.PawnRush
     // past the trolley hidden), their jaws (they turn on their hinge at the hub's edge, by the grey jaw's angle), and the
     // catching frames, gold or dark as their grey bars are painted.
     //
-    // Kept grey on purpose: the lights and their ends, the frames' tip lamps, the claws' red marks, the signs, the way's
+    // Kept grey on purpose: the lights and their ends, the frames' tip lamps, the signs, the way's
     // arrows (the user's staging and light stages) and the crown (the user's own model comes there).
     public sealed partial class RoyalJewelWorkshopDressing
     {
@@ -50,7 +50,10 @@ namespace ChessFight.PawnRush
                 covers = new[] { "JW jewel", "JW jewel stand", "JW notched pedestal", "JW mirror counterweight", "JW mirror pulley", "JW polishing arm's rod",
                                  "JW polishing arm's axle", "JW light's end hoop", "JW chain-loop hoop", "JW prism stand", "JW prism" },
                 off = new[] { "JW jewel plate", "JW light's ring*", "JW mirror rope", "JW mirror counterweight rope", "JW chain (*", "JW chain sprocket", "JW prism ring*",
-                              "JW prism branch's channel", "JW catching frame wall" },
+                              "JW prism branch's channel", "JW catching frame wall",
+                              // not `covers`: the map lights (GfxMapLights, ClearGlass) turn a glass piece's shadow off every frame,
+                              // which draws a piece that was left to its shadow again - over the model's own mirror
+                              "JW mirror glass" },
             },
             new Hang { zone = "Static", model = "JW_Dressing", off = new[] { RoyalJewelWorkshopBuilder.PropName + "*" } },
         };
@@ -66,7 +69,6 @@ namespace ChessFight.PawnRush
             Mover("JW_SieveStones4", "JW sieve 1-4"), Mover("JW_SieveStones5", "JW sieve 1-5"),
             Mover("JW_ClawTrolley", "JW claw trolley", -1, null, "JW claw trolley", "JW claw rope"),
             Mover("JW_ClawHub", "JW claw hub", -1, null, "JW claw hub (box)", "JW claw jaw (*"),
-            Mover("JW_ClawStone", "JW raw stone (in the jaws)", -1, null, "JW raw stone (in the jaws)"),
             Mover("JW_SawCart", "JW saw cart 1"), Mover("JW_SawCart", "JW saw cart 2"),
             Mover("JW_SawCart", "JW saw cart 3", -1, null, "JW cart post", "JW cart beam", "JW cart cross beam", "JW raw stone (slung)", "JW stone sling"),
             Mover("JW_SawBlade", "JW round saw 1"), Mover("JW_SawBlade", "JW round saw 2"),
@@ -85,7 +87,7 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the claws
 
-        const float ChainPiece = .6f, ChainFoot = .3f, ChainTop = RoyalJewelWorkshopTimes.ClawRailY - .1f;
+        const float ChainPiece = .6f, ChainFoot = .3f, ChainTop = RoyalJewelWorkshopTimes.ClawTrolleyY + .1f;
         const int ChainPieces = 11;
         static readonly Vector3 JawHinge = new Vector3(0f, -.18f, .45f);
 
@@ -119,12 +121,63 @@ namespace ChessFight.PawnRush
             }
         };
 
+        // 12-22: the claws run both ways now, so the crane has two runways and a bridge a claw. Their model is the standing
+        // gantry's own beam (claw gantry 2 of JW_Machines), stretched to each: the same steel and brass. The piles the claws
+        // used to pick from (JW_Machines' "machines small -2_*": nothing else is in those parts) are not drawn any more.
+        static readonly Action<RoyalJewelWorkshopDressing> ClawCrane = d =>
+        {
+            Renderer beam = null;
+            foreach (var model in d.FindAll("JW_Machines (model)"))
+                foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.name == "claw gantry 2") beam = r;
+                    else if (r.name.StartsWith("machines small -2_", StringComparison.Ordinal)) r.enabled = false;
+                }
+            if (beam == null) return;
+            foreach (var runway in d.FindAll("JW claw runway")) d.BeamOver(beam, runway.GetComponent<Renderer>(), true);
+            foreach (var bridge in d.FindAll("JW claw bridge (beam)")) d.BeamOver(beam, bridge.GetComponent<Renderer>(), false);
+        };
+
+        // The gantry's beam copied over a grey bar (it lies along the frame's x, or z if `along`), which stops drawing.
+        void BeamOver(Renderer beam, Renderer bar, bool along)
+        {
+            if (bar == null) return;
+            var frame = Frame;
+            var mesh = beam.GetComponent<MeshFilter>().sharedMesh.bounds;
+            // the beam's size and middle in the frame (its own turns are quarter ones)
+            Vector3 min = Vector3.one * float.MaxValue, max = -min;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = mesh.center + Vector3.Scale(mesh.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1));
+                var p = frame.InverseTransformPoint(beam.transform.TransformPoint(corner));
+                min = Vector3.Min(min, p);
+                max = Vector3.Max(max, p);
+            }
+            var pivot = new GameObject("JW_ClawBeam (model)").transform;
+            pivot.SetParent(frame, false);
+            pivot.localPosition = (min + max) * .5f;
+            var copy = Instantiate(beam.gameObject, beam.transform.position, beam.transform.rotation, pivot);
+            copy.transform.localScale = beam.transform.lossyScale;
+            foreach (var group in copy.GetComponentsInChildren<LODGroup>(true)) Destroy(group);
+            var view = copy.GetComponent<Renderer>();
+            view.enabled = true;
+            view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Vector3 size = max - min, to = bar.transform.localScale;
+            if (along) to = new Vector3(to.z, to.y, to.x);
+            pivot.localScale = new Vector3(to.x / size.x, to.y / size.y, to.z / size.z);
+            pivot.SetParent(bar.transform.parent, false);
+            pivot.localPosition = bar.transform.localPosition;
+            pivot.localRotation = along ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
+            Covered.Add(bar);
+            bar.enabled = false;
+        }
+
         void PoseClaws()
         {
             foreach (var claw in claws)
             {
                 if (claw.hub == null) continue;
-                float up = ChainTop - claw.hub.localPosition.y;
+                float up = (ChainTop - claw.hub.localPosition.y) / Mathf.Max(.5f, claw.hub.localRotation.w * claw.hub.localRotation.w * 2f - 1f);
                 for (int i = 0; i < claw.chain.Length; i++)
                 {
                     bool on = ChainFoot + ChainPiece * i < up;

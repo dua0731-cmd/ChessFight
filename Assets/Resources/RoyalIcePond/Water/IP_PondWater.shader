@@ -211,9 +211,13 @@ Shader "ChessFight/Royal Ice Pond Water"
                 // slush and white water, drifting with the current (the same two phases)
                 half slushG = lerp(Fbm(a1 / 0.35 + 3.1), Fbm(a0 / 0.35), w0);
                 half cover = smoothstep(0.32, 0.62, sl.x * 1.25 + (slushG - 0.5) * 0.7);
-                half bubbles = lerp(1 - Cells(a1 / 0.09 + 5.3), 1 - Cells(a0 / 0.09), w0);
+                // froth: bubbles of two sizes, pulled out of round, torn into lace where it is thin
+                float2 pull = (float2(Noise(i.xz / 0.17), Noise(i.xz / 0.17 + 31.7)) - 0.5) * 1.5;
+                half bubbles = lerp(1 - Cells(a1 / 0.075 + 5.3 + pull), 1 - Cells(a0 / 0.075 + pull), w0) * 0.55
+                             + lerp(1 - Cells(a1 / 0.031 + 2.9 + pull), 1 - Cells(a0 / 0.031 + pull), w0) * 0.45;
+                half lace = lerp(Fbm(a1 / 0.24 + 17.3), Fbm(a0 / 0.24 + 11.9), w0);
                 half clumps = lerp(Noise(a1 / 0.6 + 9.7), Noise(a0 / 0.6), w0);
-                half foam = saturate((sl.y * 1.5 + clumps * 0.35 - 0.45) * 2.2) * smoothstep(0.35, 0.75, bubbles + sl.y * 0.3);
+                half foam = saturate((sl.y * 1.5 + clumps * 0.35 - 0.45) * 2.2) * smoothstep(0.35, 0.75, bubbles + sl.y * 0.3) * smoothstep(0.30, 0.62, lace + sl.y * 0.28);
 
                 half2 ripple = (lerp(r1, r0, w0) + 0.6 * lerp(f1, f0, w0));
                 ripple *= _RippleStrength * (0.25 + 0.9 * gust) * (1 - 0.9 * cover);

@@ -1,0 +1,181 @@
+// R1120 12-22 - 200,000 grains of snow over the pavilion (RoyalIcePondSnow.cs). The user: "눈 입자 10만개~20만개가 위에서 계속
+// 나와 눈을 치운다". [0, _Falling) fall from above without a stop, swaying, settle on the snow (IP_SnowCommon.hlsl's depth) or
+// slip down the crown; the rest are what the plough moves: rolling before it, thrown out along its blade, over the eave and
+// down the wall behind the cart - where and while EaveSnow knocks climbers off - into the moat, with powder in the air.
+#pragma kernel Snow
+#include "IP_SnowCommon.hlsl"
+
+RWStructuredBuffer<IP_Flake> _Flakes;
+int _Count, _Falling;
+uint _Frame;
+float _FrameDt;
+
+uint Hash(uint v)
+{
+    uint s = v * 747796405u + 2891336453u;
+    uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
+    return (w >> 22u) ^ w;
+}
+float Rand(inout uint s) { s = Hash(s); return (s & 0x00FFFFFFu) / 16777216.0; }
+
+#define TOP 11.5
+#define SPREAD 6.3
+
+void Fall(inout IP_Flake P, inout uint rng, float dt)
+{
+    if (P.age >= P.life)
+    {
+        bool first = P.life <= 0;
+        float a = Rand(rng) * 2 * SNOW_PI, r = SPREAD * sqrt(Rand(rng));
+        r = min(r, SPREAD * (0.55 + 0.45 * Rand(rng)) + 0.4);          // thinner towards its edge
+        P.seed = Rand(rng);
+        P.kind = 0;
+        P.rest = 0;
+        P.size = 0.006 + 0.013 * pow(Rand(rng), 3);
+        float down = 1.25 + 0.9 * Rand(rng) + 14 * P.size;
+        P.v = float3(0, -down, 0);
+        float y = first ? lerp(-0.2, TOP, Rand(rng)) : TOP - down * dt * Rand(rng);
+        P.p = float3(cos(a) * r, y, sin(a) * r);
+        P.p.xz -= _Fall.yz * (y - 3.6) / down;                          // it comes down over the roof, whatever the wind
+        P.life = 14;
+        P.age = first ? 1 : 0;
+        return;
+    }
+    P.age += dt;
+    float2 roof = RoofAt(P.p.xz);
+    float r = length(P.p.xz);
+    if (P.rest > 0.5)
+    {
+        // lying: taken by the plough, or sinking into the snow; slipping down the steep crown
+        float ang = atan2(P.p.z, P.p.x);
+        if (BehindPlough(ang) * r < 0.15 && r > LANE_IN && r < LANE_OUT) P.age = P.life;
+        if (r < 3.0) { P.p.xz *= 1 + 0.12 * dt * (0.4 + P.seed) / max(r, 0.3); }
+        P.p.y = roof.x + SnowDepth(P.p.xz) + P.size * 0.3 * saturate((P.life - P.age) * 2);
+        return;
+    }
+    float t = _Fall.w + P.seed * 50, sway = 0.35 + 0.5 * frac(P.seed * 13.7);
+    float2 gust = _Fall.yz * (0.8 + 0.4 * sin(t * 0.7 + P.p.y * 0.5));
+    float2 swirl = float2(sin(t * 1.9 + P.seed * 40), cos(t * 1.6 + P.seed * 23)) * sway;
+    P.v.xz = lerp(P.v.xz, gust + swirl, saturate(3 * dt));
+    P.p += P.v * dt;
+    float2 under = RoofAt(P.p.xz);
+    if (under.y > 0.5)
+    {
+        float top = under.x + SnowDepth(P.p.xz);
+        if (P.p.y < top + 0.01 && P.p.y > under.x - 0.6)
+        {
+            P.p.y = top;
+            P.rest = 1;
+            P.life = P.age + 0.5 + 0.9 * P.seed;
+        }
+    }
+    if (P.p.y < -0.25) P.age = P.life;
+}
+
+void Plough(uint i, inout IP_Flake P, inout uint rng, float dt)
+{
+    if (P.age < P.life)
+    {
+        P.age += dt;
+        if (P.kind > 1.5 && P.kind < 2.5)
+        {
+            float t = _Fall.w * 1.3 + P.seed * 30;
+            float3 air = float3(_Fall.y + 0.45 * sin(t + P.p.y * 2), -0.28, _Fall.z + 0.45 * cos(t * 0.9 + P.p.x));
+            P.v += (air - P.v) * saturate(2.4 * dt);
+            P.p += P.v * dt;
+            float2 roof = RoofAt(P.p.xz);
+            if (roof.y > 0.5 && P.p.y < roof.x + 0.05) { P.p.y = roof.x + 0.05; P.v.y = abs(P.v.y) * 0.2; }
+            if (P.p.y < -0.2) P.v.y = 0;
+            return;
+        }
+        // heavy wet snow: comes off the eave as a slide
+        P.v.y -= 14 * dt;
+        P.v *= exp(-0.35 * dt);
+        P.p += P.v * dt;
+        float2 roof = RoofAt(P.p.xz);
+        if (roof.y > 0.5)
+        {
+            float r = length(P.p.xz);
+            float2 out_ = P.p.xz / max(r, 0.1);
+            float ground = roof.x + max(SnowDepth(P.p.xz), 0) * (P.seed < 0.5 ? 0.9 : 0.5) + P.size * 0.4;
+            if (P.p.y < ground)
+            {
+                P.p.y = ground;
+                // rolls on, bumping, down the roof's slope
+                P.v.y = max(P.v.y, 0) + (0.25 + 1.0 * Rand(rng)) * step(Rand(rng), 9 * dt);
+                P.v.xz += out_ * 3.4 * dt;
+            }
+        }
+        else if (P.p.y < 3.05 && P.p.y > 0)
+        {
+            // past the eave it keeps to the wall's foot, not out over the floes
+            float r = length(P.p.xz);
+            float2 out_ = P.p.xz / max(r, 0.1);
+            float going = dot(P.v.xz, out_);
+            P.v.xz -= out_ * max(going - 0.75, 0) * saturate(9 * dt);
+        }
+        if (P.p.y < -0.29)
+        {
+            // in the moat: a few float a moment
+            if (P.rest < 0.5 && P.seed > 0.55 && P.kind < 1.5) { P.rest = 1; P.life = P.age + 0.5 + P.seed; P.v = float3(P.v.x * 0.15, 0, P.v.z * 0.15); }
+            else if (P.rest < 0.5) P.age = P.life;
+            P.p.y = -0.29;
+            P.v.y = 0;
+        }
+        return;
+    }
+    // born at the plough
+    if (Rand(rng) >= (i % 16u == 0u ? 0.7 : 3.2) * dt) return;
+    float a = Rand(rng), b = Rand(rng), c = Rand(rng), d = Rand(rng), e = Rand(rng);
+    P.seed = Rand(rng);
+    P.age = 0;
+    P.rest = 0;
+    float A = _Sweep.x + _Sweep.y * dt * Rand(rng);
+    bool puff = i % 16u == 0u, over = !puff && i % 8u < 5u;
+    float r = over ? lerp(4.05, 5.1, a) : LANE_IN + 0.05 + (LANE_OUT - LANE_IN) * sqrt(a);
+    float ahead = over ? 0.02 + 0.42 * b : 0.02 + 0.5 * b * b;            // m before its face
+    float ang = A - (PLOUGH + ahead) / _Sweep.w;
+    float2 out2 = float2(cos(ang), sin(ang)), on2 = float2(sin(ang), -cos(ang));   // outward, the way the cart goes
+    float speed = _Sweep.y * _Sweep.w;
+    P.p.xz = out2 * r;
+    float2 roof = RoofAt(P.p.xz);
+    P.p.y = roof.x + max(SnowDepth(P.p.xz), 0) * (0.4 + 0.7 * c) + 0.01;
+    if (puff)
+    {
+        P.kind = 2;
+        P.v = float3(0, 0.5 + 1.0 * c, 0);
+        P.v.xz = out2 * (1.0 + 2.4 * d) + on2 * speed * (0.25 + 0.5 * e);
+        P.size = 0.09 + 0.17 * e * e;
+        P.life = 0.8 + 1.1 * d;
+        return;
+    }
+    // most are grains; one in five a soft lump of the sliding mass, that fills between them
+    bool mass = i % 5u == 3u;
+    P.kind = mass ? 3 : 1;
+    float k = Rand(rng);
+    P.size = mass ? 0.030 + 0.060 * k * k * k : 0.006 + 0.010 * k + 0.034 * pow(k, 10);
+    if (over)
+    {
+        P.v = float3(0, 0.2 + 1.1 * c * c, 0);
+        P.v.xz = out2 * (2.6 + 2.2 * d) + on2 * speed * (0.15 + 0.4 * e);
+        P.life = 1.7;
+    }
+    else
+    {
+        P.v = float3(0, 0.3 + 1.9 * c * c, 0);
+        P.v.xz = out2 * (0.8 + 1.8 * d) + on2 * speed * (0.75 + 0.5 * e);
+        P.life = 0.5 + 1.0 * e;
+    }
+}
+
+[numthreads(256, 1, 1)]
+void Snow(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= (uint)_Count) return;
+    IP_Flake P = _Flakes[i];
+    uint rng = Hash(i * 9781u + _Frame * 6271u + 77u);
+    if (i < (uint)_Falling) Fall(P, rng, _FrameDt);
+    else Plough(i, P, rng, _FrameDt);
+    _Flakes[i] = P;
+}

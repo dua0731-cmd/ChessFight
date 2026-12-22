@@ -1,5 +1,8 @@
 """rm_anim_crab_acts.py - the crab's claws, eyes and mouth on top of its sideways walk (R1121, beat 5), the second test.
 
+(Its "pinch" is the first design, a box in front of the crab and a throw into the pond: in the game a claw has to shut
+round a piece since 12-22 - rm_crab_grip.py - and shakes it up and down instead of throwing it - rm_crab_shake.py.)
+
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python rm_anim_crab_acts.py
         -- [--check] [--stills] [--video] [--samples=N]
     "C:/Program Files/Blender Foundation/Blender 5.2/5.2/python/bin/python.exe" -I rm_anim_crab_acts.py --sim

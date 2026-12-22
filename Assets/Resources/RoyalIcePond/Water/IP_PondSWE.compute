@@ -42,6 +42,7 @@
 #pragma kernel Particles
 #pragma kernel Stats
 #pragma kernel Reseat
+#pragma kernel ReseatSum
 #pragma kernel Probe
 
 #include "IP_PondCommon.hlsl"
@@ -50,7 +51,7 @@
 #define THETA 1.3
 #define UMAX 4.0
 #define MANNING 0.02
-#define OBSTACLES 64
+#define OBSTACLES 80
 
 int _N;
 float _Dx;
@@ -124,10 +125,13 @@ void Beyond(int2 c, int2 dir, int axis, float3 q0, float b0, out float3 q1, out 
     }
     else
     {
+        // both cells mirrored (12-22: the second was the first's copy, so the two sides of a wall's face were not each
+        // other's image and water could go through it)
         q1 = Mirror(q0, axis);
         b1 = b0;
-        q2 = q1;
-        b2 = b0;
+        int2 back = c - dir;
+        if (Wet(back)) { q2 = Mirror(Load(back), axis); b2 = BedC(back); }
+        else { q2 = q0; b2 = b0; }
     }
 }
 
@@ -224,7 +228,9 @@ void Edges(uint3 id : SV_DispatchThreadID)
 // Something floating jumped (the obstacle clock was set, the water had not been run while out of sight, a long hitch): the
 // water under where it was rises back and where it is now sinks, so the surface seen (h - depth + P) stays as it was -
 // rather than a 0.4 m hole and mound that slosh for a minute (12-21: the pictures' clock set to 3 s raised 65 cm waves).
-// The flow keeps its velocity.
+// The flow keeps its velocity. 12-22: what this adds or takes in all (ReseatSum) is given back evenly over the pond - a saw
+// strip's water flows in as it opens but was wiped out as it froze over again, and the pond sank 1 cm a minute.
+StructuredBuffer<float4> _ReseatBy;     // [0]: the volume the reseat would add (m of depth, summed over the cells), wet cells
 [numthreads(8, 8, 1)]
 void Reseat(uint3 id : SV_DispatchThreadID)
 {
@@ -232,7 +238,7 @@ void Reseat(uint3 id : SV_DispatchThreadID)
     int2 c = int2(id.xy);
     if (!Wet(c)) return;
     float4 q = _Qrw[c];
-    float h = max(q.x + _PushWas[c].x - _Push[c].x, 0);
+    float h = max(max(q.x + _PushWas[c].x - _Push[c].x, 0) - _ReseatBy[0].x / max(_ReseatBy[0].y, 1), 0);
     float k = q.x > 1e-3 ? h / q.x : 0;
     _Qrw[c] = float4(h, q.yz * k, q.w);
 }
@@ -692,4 +698,28 @@ void Stats(uint3 id : SV_GroupThreadID)
         GroupMemoryBarrierWithGroupSync();
     }
     if (t == 0) { _StatsOut[0] = gsA[0]; _StatsOut[1] = gsB[0]; _StatsOut[2] = gsC[0]; }
+}
+
+// what Reseat would add to the water in all, before it runs
+[numthreads(256, 1, 1)]
+void ReseatSum(uint3 id : SV_GroupThreadID)
+{
+    uint t = id.x;
+    float4 a = 0;
+    for (uint k = t; k < (uint)(_N * _N); k += 256)
+    {
+        int2 c = int2(k % (uint)_N, k / (uint)_N);
+        if (!Wet(c)) continue;
+        float h = _State[c].x;
+        a.x += max(h + _PushWas[c].x - _Push[c].x, 0) - h;
+        a.y += 1;
+    }
+    gsA[t] = a;
+    GroupMemoryBarrierWithGroupSync();
+    for (uint span = 128; span > 0; span >>= 1)
+    {
+        if (t < span) gsA[t] += gsA[t + span];
+        GroupMemoryBarrierWithGroupSync();
+    }
+    if (t == 0) _StatsOut[0] = gsA[0];
 }

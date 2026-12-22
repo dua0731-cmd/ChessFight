@@ -6,15 +6,21 @@
 
 ## 1. 한눈에
 
-| 동물 | 상태 | 다음 할 일 |
-|---|---|---|
-| 호랑이 | 끝남 | 사용자가 Unity에서 보기 |
-| 게 | 끝남 | 사용자가 Unity에서 보기(집게 팔을 살짝 드는 모습) |
-| 기린 | 끝남 | 사용자가 Unity에서 보기 |
-| 캥거루 | 끝남 | 사용자가 Unity에서 보기 |
-| 악어 | **하던 중** — 입이 닿을 때만 물고, 물린 폰을 입에 매달아 물로 끌고 들어감. 보통 판은 통과, 온라인 시계 판과 달리는 폰 판에서 P37 실패 | 꼬리 튐 · 온라인 옆 미끄러짐 고치기, 달리는 사람을 몸 가운데로 물게(6절) |
-| 코끼리 | **거의 끝** — 코가 닿을 때만 잡힘, 달리는 폰 판까지 통과 | 가운데 · 가장자리 폰 판 다시 돌리기, 여유 만들기(6절) |
-| 오랑우탄 | **보류 — 건드리지 않는다**(사용자 결정, 손바닥 거리) | 사용자가 정할 때까지 그대로 |
+**12-22 밤 기준: 여섯 종은 끝났고 오랑우탄은 다듬는 중이다.** 일곱 종 모두 작업한 PC의 Unity에서 돌고 자동 검사를 통과했다. 사용자가 Unity에서 본 것은 아직 없고, 실제 두 PC(Steam)로도 안 봤다.
+
+**주의 — 다른 PC에서는 게와 오랑우탄이 제대로 안 움직인다.** 이 커밋에는 사용자 말("LFS파일 제외하고")대로 LFS 파일을 넣지 않았다. 새 게 · 오랑우탄 모델(`RM_A_Crab.fbx` · `RM_A_Orangutan.fbx`), 네모 판 `RM_Z5_Square.fbx`, 벽 이음매를 고친 먼 모델 셋은 작업한 PC에만 있다(7절).
+
+| 동물 | 클립 | 상태 | 다음 할 일 |
+|---|---|---|---|
+| 호랑이 6마리 | 10 | 끝남 — 달리기 · 엉덩이 흔들기 · 물기 · 난간에서 먹기 · 돌아서기 | 사용자가 Unity에서 보기 |
+| 코끼리 4마리(+ 벽 뒤) | 8 | 끝남 — 풀 뜯기 · 거닐기 · 따라가기 · 코로 감아 돌리기 · 빈 코. 고개 숙임을 더해 코 여유가 생김 | 사용자가 Unity에서 보기 |
+| 캥거루 3마리 | 3 | 끝남 — 뒷발 구르기 · 포물선 뜀 | 사용자가 Unity에서 보기 |
+| 기린 2마리 | 2 | 끝남 — 목 숙이기 · 여물 먹기 | 사용자가 Unity에서 보기 |
+| 게 4마리 | 33 | 끝남 — 집게로 목을 잡아 위아래로 흔든 뒤 게 앞 모래에 내려놓기 | 사용자가 Unity에서 보기(흔드는 길이 · 내려놓는 자리 · 집게 팔) |
+| 악어 4마리 | 11 | 끝남 — 꼬리 튐 · 옆 미끄러짐 · 달리는 사람 물기를 고침 | 사용자가 Unity에서 보기 |
+| 오랑우탄 4마리 | 27 | **하던 중** — 보류를 풀고 새로 만듦: 제자리 장난, 네모로 다가와 손으로 떠 올려 옮기기, 빈손, 웃기게 돌아가기 네 가지. 게임에 든 18:41 판은 검사 통과, 그 뒤 고친 동작은 아직 안 넣음 | 이웃끼리 겹침 없애기 → 다시 굽기 → 전체 검사(6절) |
+
+`animals/<동물>/NOTES.md`에 남은 '커밋 안 함'은 12-22 밤 커밋 전의 기록이다.
 
 ## 2. 사용자가 원하는 것 (말 그대로)
 
@@ -38,7 +44,7 @@
 2. Unity **6000.3.11f1**, Blender **5.2**(`C:/Program Files/Blender Foundation/Blender 5.2/`). 경로가 다르면 `Tools/Run-RoyalMenagerie.ps1`의 `-UnityEditor`, 스크립트 첫머리의 실행 줄을 바꾼다.
 3. **동물 원본 묶음**을 옮긴다: `RM_animals_sources_2026-12-22.zip`(이 폴더에 있고 git에는 안 올라감). 이 폴더(`ArtSource/PawnRush/RoyalMenagerieModels/`)에 그대로 푼다. 리그 `.blend` · `_rig.fbx` · 텍스처 · 동작 원본 · 사용자 Tripo 모델이 들어 있다.
    - 없어도 되는 일: C# 고치기, Unity 검사, 이미 구운 클립(`Assets/Resources/RoyalMenagerie/Animals/RM_A_*.fbx`) 쓰기.
-   - 있어야 하는 일: 클립을 다시 굽기(`rm_bake_*_clips.py`, `rm_crab_grip.py`, `rm_anim_*`).
+   - 있어야 하는 일: 클립을 다시 굽기(`rm_bake_*_clips.py`, `rm_crab_grip.py`, `rm_anim_*`). 게의 흔들기 클립만은 Blender 없이 굽는다(`python animals/crab/rm_crab_shake.py`, 약 6초) — 게를 blend에서 다시 구웠으면 그 뒤에 꼭 돌린다.
 4. 검사용 Unity 사본은 첫 실행 때 스스로 만들어진다(기본 `C:\유니티\ChessFight_TestCopy`, Library까지 복사해 수십 GB). 다른 자리는 `-Copy <경로>`. 한 사본은 한 번에 한 검사만 돈다(뒤에 온 것은 기다린다).
 
 ## 4. 검사 돌리는 법
@@ -51,17 +57,22 @@ PowerShell, 저장소 폴더에서:
 | Play | `./Tools/Run-RoyalMenagerie.ps1 -Play` | `play.txt` + 사진 `rm_play_*.png` |
 | 온라인 시계 | `./Tools/Run-RoyalMenagerie.ps1 -Play -Online` | `play_online.txt` |
 
-한 번에 4 ~ 5분. 사진과 결과는 다음 실행이 덮어쓴다 — 볼 것은 먼저 따로 복사한다.
+사진과 결과는 사본의 다음 실행이 덮어쓴다. `-Out <폴더>`를 붙이면 그 판의 글 · 사진 · 로그를 다음 판이 덮기 전에 그 폴더로 복사한다.
+
+- **한 사본은 한 번에 한 판만 돈다.** 여러 세션이 함께 써도 스크립트가 차례를 지킨다(`-WaitMinutes`, 기본 40분). 이 저장소의 코드는 **제 차례가 온 순간** 사본으로 복사된다. 그러니 고치는 파일은 한 번에 저장하고 컴파일을 확인한 뒤에 차례를 건다. 반쯤 고친 코드가 복사되면 다른 세션의 판까지 실패한다.
+- **온라인 시계 판은 120 Hz로도 돌린다**(`RM_CRAB_HZ=120`). 게임이 120 Hz이고, 온라인 시계는 판마다 시작 시각이 달라서 50 Hz 한 번으로는 안 보이던 실패가 여럿 나왔다. 한 번 통과로 끝내지 말고 두 번은 돌린다.
 
 앞에 환경 변수를 켜면(끝나면 지운다):
 
 | 변수 | 하는 일 |
 |---|---|
 | `RM_CRAB_HZ=120` | 물리를 게임과 같은 120 Hz로(기본 검사는 50 Hz). 폰이 0.02 ~ 0.04 m 높아져 잡는 장치의 결과가 달라진다 |
+| `RM_CRAB_FILM=30` | 게의 잡힘을 초당 30장으로 옆 · 앞 · 집게 가까이에서 찍음(`rm_crab_*.jpg` · `crab_film.txt`; 대신 게의 큰 사진은 안 찍음) |
 | `RM_CROC_REALPAWN=1` · `=run` | 악어 앞에 진짜 폰을 세움 · 달리게 함(`animals/crocodile/check/play_run.ps1 -Real 1` · `-Real run`이 대신 켜 줌) |
+| `RM_ORANG_FILM=<n>` · `RM_ORANG_VIEW=1` · `2` · `RM_ORANG_ALONE=1` | 오랑우탄을 초당 n장으로 찍음 · 위에서 / 손 가까이에서 · 아무도 안 올 때의 장난만(나머지 스위치는 `RoyalMenagerieOrangutanCheck.cs` 첫머리) |
 | `RM_ELE_REALPAWN=1` + `RM_ELE_REALMODE=centre` · `edge` · `run` | 코끼리 고리 가운데 · 가장자리에 세움 · 달리게 함(`animals/elephant/rm_elephant_real_pawn_runs.sh`가 대신 켜 줌) |
 
-검사 이름: P33 · P16 · P16b · P16c · P16d · P17 게, P34 캥거루, P35 오랑우탄, P36 호랑이, P37 · P37b · P22 · P2 악어, P38 · P38b 코끼리, P39 · P39a · P39b 기린, P40 전체(2초 넘게 다 멈춘 동물 없음, 초당 40 m 넘게 움직인 뼈 없음), P8 오류 0. **기준을 늦춰서 통과시키지 않는다.**
+검사 이름: P33 · P16 · P16b · P16c · P16d · P16e(발) · P16f(튐) · P16g(다른 PC) · P17 게, P34 캥거루, P35 · P35b · P35c · P35d · P18 · P20 오랑우탄, P36 호랑이, P37 · P37b · P22 · P2 악어, P38 · P38b 코끼리, P39 · P39a · P39b 기린, P40 전체(2초 넘게 다 멈춘 동물 없음, 초당 40 m 넘게 움직인 뼈 없음), P8 오류 0. **기준을 늦춰서 통과시키지 않는다.**
 
 ## 5. 코드 지도
 
@@ -69,9 +80,10 @@ PowerShell, 저장소 폴더에서:
 |---|---|
 | `RoyalMenagerieTimes.cs` | 모든 시각 · 거리 · 빠르기와 순수 함수(장치 시계 → 자리) |
 | `RoyalMenagerieMovers.cs` | 장치와 판정: `BeachCrab` · `HuntingElephant` · `BridgeCrocodile` · 호랑이 · 캥거루 |
-| `RoyalMenagerieCrabGrip.cs` · `CrabGripTable.cs` | 게 집게가 집는 점(표는 `animals/crab/rm_crab_grip.py`가 씀, 손으로 고치지 않는다), 폰의 목 자리 `CrabGrip.Neck` |
+| `RoyalMenagerieCrabGrip.cs` · `CrabGripTable.cs` | 게 집게가 집는 점과 한 번 잡힘의 전체 움직임 `CrabGrip.Hold`(표는 `animals/crab/rm_crab_shake.py`가 씀, 손으로 고치지 않는다), 폰의 목 자리 `CrabGrip.Neck` |
+| `RoyalMenagerieHands.cs` | 오랑우탄: 몸 `OrangutanBody`(무엇을 할지, 동작이 이어지는 순서) · 손 `OrangutanHand` · 판의 답 `OrangutanHands` |
 | `RoyalMenagerieDressing.<동물>.cs` | 모델 자세: 장치 시계로 클립을 샘플하고 발 · 코 · 목을 맞춤 |
-| `../PawnRushEditor/RoyalMenagerieValidation.cs` | 위 검사 전부. 진짜 폰 세우기: `CrabRealPlace` · `CrabRunPut`(달리기) · `CrocRealPlace` · `RealPawnPlace` |
+| `../PawnRushEditor/RoyalMenagerieValidation.cs` | 위 검사 전부(게 검사는 12-22 밤부터 옆 파일 `RoyalMenagerieCrabCheck.cs`, 오랑우탄은 `RoyalMenagerieOrangutanCheck.cs`). 진짜 폰 세우기: `CrabRealPlace` · `CrabRunPut`(달리기) · `CrocRealPlace` · `RealPawnPlace` |
 
 지킬 것:
 
@@ -82,30 +94,16 @@ PowerShell, 저장소 폴더에서:
 
 ## 6. 남은 일
 
-순서대로:
+1. **오랑우탄 마무리.** 이웃한 둘이 함께 옮길 때 겹침(21:03 풀이에서 최대 약 0.4 m, 아래 마리가 올리고 위 마리가 내릴 때 0.2 m 넘게 겹친 시간이 길면 약 3초)을 없앤다 → `python rm_bake_orangutan_moves.py --install`로 다시 굽는다 → Play 50 · 120 Hz · 온라인 · 편집 검사. 자세한 것은 `animals/orangutan/NOTES.md` 5절 '남은 것'.
+2. **사용자가 Unity에서 일곱 종을 본다.** 볼 것은 [VALIDATION](../../../Docs/Network/VALIDATION.md)의 'R1121 동물 장치 · 애니메이션' 표. 말한 곳만 다듬는다.
+3. **실제 두 PC(Steam)로 안 봤다.** 다른 PC의 모습은 한 PC 안에서 흉내 내어 쟀다.
+4. 아래 '사용자가 정할 것'의 답을 받는다.
 
-1. **악어 P37 — 꼬리가 한 프레임 튐.** 악어 1 `tail_08`, 시계 0.51초, 뼈 회전 2,988°/s(기준 1,500), 뼈 빠르기 26 m/s. 달리는 폰 판(`RM_CROC_REALPAWN=run`)에서만 세 번 똑같이 나왔다. 시작하자마자 쫓다가 0.08초 만에 그만둔 직후다. 의심: `RoyalMenagerieDressing.Crocodiles.cs`의 `LateUpdate`가 섞는 도중에 또 바뀌면 앞 섞임의 나머지를 한 프레임에 버린다(코드만 읽은 추정, 확인 안 함).
-2. **악어가 온라인 시계에서 옆으로 미끄러진다.** `-Play -Online`에서 P37 어깨 옆 미끄러짐 0.98 m/s(기준 0.3, 악어 1 · Track, 시계 1797907563.18), 악어 3은 0.747. 같은 코드의 보통 판은 0.052라 통과한다. 원인은 아직 안 봤다. 먼저 볼 것: 온라인 시계 때문인지(큰 시각을 float로 바꾸는 곳, PITFALLS 158) 그 판에서만 나온 사냥 길 때문인지 — 온라인 판을 두 번 더 돌려 되풀이되는지부터.
-3. **악어가 달리는 폰을 몸 앞쪽에서 문다.** 가슴과 무는 점이 0.311 m(기준 0.35 안). 사진에서 턱 끝이 몸 앞쪽에 닿을 뿐이다. 서 있는 폰은 0.011 m · 0.001 m로 잘 문다. 일어서는 때(`CrocAimEarly` · `CrocLead`)를 시뮬(`animals/crocodile/check/bridge_sim.py`) → 진짜 폰 순으로 맞춘다.
-4. **악어 지금 코드로 서 있는 폰 판을 다시 돌린다.** 보통 판은 11:50에 통과했다.
-5. **코끼리 가운데 · 가장자리 폰 판을 다시 돌린다.** 마지막 두 손질 뒤로는 달리는 폰 판만 돌렸다(ALL PASS). 명령은 `animals/elephant/NOTES.md` 마지막 절.
-6. **코끼리 P38 여유 만들기.** 코가 고리에 모자란 거리 0.047 m(기준 0.05), 코 늘림 ×1.20(기준 1.21). 판마다 흔들려 다음에 넘을 수 있다. 먼저 해 볼 것: 코가 모자랄 때 머리를 몇 도 숙이기(그림만).
-7. **편집 · Play · 온라인 검사를 모두 통과시키고, 사진을 직접 본 뒤 사용자에게 Unity로 보여 준다.**
+12-22 낮에 남아 있던 일은 그날 끝났다: 악어 꼬리 튐 · 온라인 옆 미끄러짐 · 달리는 사람 물기(`animals/crocodile/NOTES.md` 5차 절), 코끼리 코 여유 · 가운데와 가장자리 폰 판(`animals/elephant/NOTES.md` '이어받아 한 일'), 게 흔들기(`animals/crab/NOTES.md` 맨 끝).
 
-악어와 코끼리의 원인 · 해 본 것 · 만질 함수는 각 `NOTES.md` 맨 끝 '이어서 할 사람에게 (12-22)' 절에 더 자세히 있다.
+**이번에 사진에서 본 다른 것(12-22 다른 세션이 고침, 사용자 확인 전 — 얇은 데칼 상자 `WayDecalBox.cs`, 렌더링 레이어는 쓰지 않음, PITFALLS §164):** 바닥 길 안내 금빛 화살표(URP 데칼, `RoyalMenagerieWayDecals.cs`)가 그 위에 선 폰과 악어 몸에도 비쳤다. 같은 데칼을 쓰는 맵 일곱을 함께 고쳤다.
 
-**이번에 사진에서 본 다른 것(고치지 않음):** 바닥 길 안내 금빛 화살표(URP 데칼, `RoyalMenagerieWayDecals.cs`)가 그 위에 선 폰과 악어 몸에도 비친다. 바닥에만 그리려면 렌더링 레이어로 나눠야 한다. 같은 데칼을 쓰는 다른 맵도 볼 것.
-
-**마지막 검사 (12-22, 멈춘 코드 그대로, 사본 Unity)**
-
-| 검사 | 결과 |
-|---|---|
-| 편집 모드 11:45 | 122개 모두 통과 |
-| Play 11:50(보통 판, 50 Hz) | 모두 통과(ALL PASS), 오류 0 |
-| Play 온라인 시계 11:48 | **실패 1** — P37 악어 어깨 옆 미끄러짐 0.98 m/s(기준 0.3), 악어 1이 Track일 때. 악어 3도 0.747 |
-| Play 달리는 진짜 폰 120 Hz 11:30(악어 작업자) | **실패 1** — P37 꼬리 튐(위 1번) |
-
-결과 원문: `Docs/PawnRush/Checks/R1121_RoyalMenagerie/`. 12:01(폭포와 합친 상태) Play 49개 · 12:02 편집 모드 122개도 모두 통과했다. 온라인 시계 판은 폭포를 합친 뒤 다시 안 돌렸다.
+마지막 Unity 검사(12-22, 사본 Unity): Play 50 Hz 20:28 · 120 Hz 20:31 · 온라인 시계 50 Hz 20:33 · 온라인 시계 120 Hz 20:34 · 편집 모드 20:35 모두 ALL PASS. 그 뒤로 바뀐 동물원 게임 코드는 안내판 6의 글과 자리뿐이고 Unity 검사는 다시 안 돌렸다. 커밋 전에 코어 · 모의 세션 181 · 전체 컴파일 PASS.
 
 **사용자가 정할 것**
 
@@ -113,8 +111,8 @@ PowerShell, 저장소 폴더에서:
 2. **코끼리의 어려움** — 빨간 고리에 늘 반응하는 사람도 이제 21 %는 잡힌다(전에는 0 %). 코가 닿는 사람만 잡게 하면서 빨간 시간을 0.6 → 0.45초로 줄였기 때문이다. 6명이 건널 때 잡히는 비율은 28.6 %.
 3. **코끼리 구간에서 먼저 간 사람이 덜 잃는다** — 첫 사람 1.09초, 마지막 2.03초. 고칠 길 셋이 설계서 코끼리 절 '남은 점 — 선두가 덜 잃는다'에 있다.
 4. **악어가 전보다 덜 덤빈다** — 물속에서 헤엄쳐 와야 해서다. 심심하면 악어 수를 늘린다.
-5. **게는 뛰어서 피하기가 쉬워졌다** — 목을 집어야 잡히기 때문이다.
-6. **오랑우탄 손바닥 거리** — 보류 중.
+5. **게는 뛰어서 피하기가 쉬워졌다** — 목을 집어야 잡히기 때문이다. 집혀도 이제 약 3초만 잃는다(전에는 연못에 빠져 약 8초).
+6. ~~오랑우탄 손바닥 거리~~ — 풀림: 손이 멀리 뻗는 대신 오랑우탄이 네모까지 걸어온다.
 
 숫자는 모두 시뮬레이션이다. 사람이 달려 본 값이 아니다.
 
@@ -122,18 +120,13 @@ PowerShell, 저장소 폴더에서:
 
 ## 7. 저장소 상태
 
-- 브랜치 `seoungtest`, 바탕 커밋 `ed28e6212`(GitHub과 같음). 12-22 낮에 사용자 말로 동물과 폭포를 묶어 한 번에 커밋했다. 확인: 다른 PC에서 `git log -1 -- ArtSource/PawnRush/RoyalMenagerieModels/ANIMALS_HANDOFF.md`에 커밋이 나오면 올라간 것이다.
-- 동물 작업에 필요한 것은 동물원 파일 전부다. 나눠 올리면 컴파일이 깨진다(같은 파일에 폭포 세션의 물 코드가 섞여 있음):
-  - `Assets/Scripts/PawnRush/RoyalMenagerie*.cs`, `Assets/Scripts/PawnRushEditor/RoyalMenagerie*.cs`(검사 코드 · 처음 올라감), `Assets/Resources/RoyalMenagerie/`
-  - `Tools/Run-RoyalMenagerie.ps1`(처음 올라감)
-  - `ArtSource/PawnRush/RoyalMenagerie/` · `RoyalMenagerieModels/`의 스크립트 · json · 메모(약 5 MB, 그림 · blend · fbx는 빠짐)
-  - `Docs/PawnRush/PAWN_RUSH_ROYAL_MENAGERIE_*.md` · `Mockups/R1121_*.svg`, `HANDOFF.md` · `Docs/Project/*` · `Docs/Network/VALIDATION.md`의 R1121 부분
+- 브랜치 `seoungtest`. 12-22 낮에 한 번(`862687c3`), 밤에 나머지 전부를 다른 맵(얼음 연못 · 세공실 · 길 안내 데칼)과 함께 커밋했다(사용자 "모든 작업 파일 커밋 푸쉬"). 다른 PC에서는 `git pull` 뒤 `git lfs pull`.
+- **LFS 파일은 안 올라갔다:** 이 커밋에는 사용자 말("LFS파일 제외하고")대로 LFS 파일을 넣지 않았다. 새 게 · 오랑우탄 모델(`RM_A_Crab.fbx` · `RM_A_Orangutan.fbx`), 네모 판 `RM_Z5_Square.fbx`, 벽 이음매를 고친 먼 모델 셋은 작업한 PC에만 있다. 함께 남긴 것: `RM_A_Orangutan.fbx.meta` · `RM_Z5_Square.fbx.meta`. 이것 없이 받은 PC에서는 옛 모델에 새 코드가 붙어 오랑우탄이 서 있기만 하고(클립 27개가 없으면 움직임을 건너뜀), 게는 새 흔들기 클립이 없고, 네모는 회색 판으로 보인다. 작업한 PC에서 이 파일들을 지우거나 되돌리지 말 것 — 저장소에 사본이 없다.
 - git에 안 올라가는 것(이 PC에만): 동물 원본 묶음 `RM_animals_sources_2026-12-22.zip`(146.5 MB, 82개 파일, 이 폴더). 검사 사진과 옛 판 백업은 묶지 않았다.
-- 같은 작업 트리에 다른 맵(얼음 연못 · 연금술실 · 세공실)의 커밋 안 한 일이 함께 있었다. 섞어 올리지 않는다.
 
 ## 8. 새 세션에 붙여 넣을 말
 
 ```
 HANDOFF.md를 읽고, seoungtest 브랜치에서 ArtSource/PawnRush/RoyalMenagerieModels/ANIMALS_HANDOFF.md를 읽은 뒤
-6절 '남은 일'부터 이어서 해. 오랑우탄은 건드리지 말고, 카메라 뚫림 검사는 하지 마. 커밋 · 푸시는 내가 말할 때만 해.
+6절 '남은 일'부터 이어서 해. 카메라 뚫림 검사는 하지 마. 커밋 · 푸시는 내가 말할 때만 해.
 ```

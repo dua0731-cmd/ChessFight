@@ -445,66 +445,73 @@ namespace ChessFight.PawnRush
         {
             var at = b.Group("RM ⑥ orangutans on the chess table");
             var hands = new List<OrangutanHand>();
+            var apes = new List<OrangutanBody>();
             for (int o = 0; o < T.Orangs; o++)
             {
-                float y = T.StepY[o], mid = (T.StepB0[o] + T.StepB1[o]) * .5f;
-                // The orangutan sitting at its step's outer end, facing the cage's middle (its local +z): a hidden box
-                // (not held) under rounded pictures - folded legs, a big belly, broad shoulders, a head with cheek pads.
-                var ape = Root(at, "RM orangutan " + o, T.P(mid, T.OrangR, y));
-                ape.localRotation = Quaternion.Euler(0f, T.YawIn(mid), 0f);
-                Hidden(ape, "RM orangutan's body", V(0f, 1.8f, -.2f), V(3f, 3.6f, 2.6f));
+                // Its home at its step's outer end, facing the cage's middle (its local +z): what it does (OrangutanBody), and
+                // its rigged model.
+                var ape = Root(at, "RM orangutan " + o, T.P(T.LaneB[o], T.HomeR, T.StepY[o]));
+                ape.localRotation = T.OrangTurn(o);
+                var body = ape.gameObject.AddComponent<OrangutanBody>();
+                // Its trunk, which walks: a hidden box (not held) that pushes whoever is in its way, under rounded pictures -
+                // folded legs, a big belly, broad shoulders, a head with cheek pads.
+                var trunk = Root(at, "RM orangutan " + o + "'s trunk", ape.localPosition);
+                trunk.localRotation = ape.localRotation;
+                Hidden(trunk, "RM orangutan's body", V(0f, 1.6f, -.1f), V(1.9f, 3f, 1.8f));
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Egg(ape, "RM orangutan's leg", V(side * .75f, .35f, .35f), V(.95f, .7f, 1.5f), Orang, Quaternion.Euler(0f, -side * 25f, 0f));
-                    YardKit.Ball(ape, "RM orangutan's shoulder", V(side * 1.3f, 3.55f, .55f), .85f, Orang, YardKit.Solid.None);
-                    YardKit.Ball(ape, "RM orangutan's eye", V(side * .17f, 4.05f, .78f), .12f, Stripe, YardKit.Solid.None);
+                    Egg(trunk, "RM orangutan's leg", V(side * .75f, .35f, .35f), V(.95f, .7f, 1.5f), Orang, Quaternion.Euler(0f, -side * 25f, 0f));
+                    YardKit.Ball(trunk, "RM orangutan's shoulder", V(side * 1.15f, 3.3f, .3f), .85f, Orang, YardKit.Solid.None);
+                    YardKit.Ball(trunk, "RM orangutan's eye", V(side * .17f, 4.05f, .78f), .12f, Stripe, YardKit.Solid.None);
                 }
-                Egg(ape, "RM orangutan's body", V(0f, 1.5f, -.2f), V(2.6f, 2.9f, 2.1f), Orang);
-                Egg(ape, "RM orangutan's shoulders", V(0f, 2.8f, -.15f), V(3f, 1.4f, 1.7f), Orang);
+                Egg(trunk, "RM orangutan's body", V(0f, 1.5f, -.2f), V(2.6f, 2.9f, 2.1f), Orang);
+                Egg(trunk, "RM orangutan's shoulders", V(0f, 2.8f, -.15f), V(3f, 1.4f, 1.7f), Orang);
                 for (int side = -1; side <= 1; side += 2)
-                    Egg(ape, "RM orangutan's long hair", V(side * 1.15f, 2.1f, -.25f), V(.7f, 2f, 1.4f), Orang, Quaternion.Euler(0f, 0f, side * 10f));
-                Egg(ape, "RM orangutan's throat sac", V(0f, 3.2f, .55f), V(1.05f, .75f, .6f), Orang);
-                Egg(ape, "RM orangutan's head", V(0f, 3.95f, .2f), V(1.15f, 1.15f, 1.05f), Orang);
-                Egg(ape, "RM orangutan's cheek pads", V(0f, 3.9f, .58f), V(1.8f, 1.1f, .3f), OrangSkin);
-                Egg(ape, "RM orangutan's face", V(0f, 3.9f, .72f), V(.75f, .8f, .14f), Hay);
-                Picture(ape, "RM orangutan's hair", V(0f, 4.5f, .05f), V(.6f, .2f, .5f), Orang);
+                    Egg(trunk, "RM orangutan's long hair", V(side * 1.15f, 2.1f, -.25f), V(.7f, 2f, 1.4f), Orang, Quaternion.Euler(0f, 0f, side * 10f));
+                Egg(trunk, "RM orangutan's throat sac", V(0f, 3.2f, .55f), V(1.05f, .75f, .6f), Orang);
+                Egg(trunk, "RM orangutan's head", V(0f, 3.95f, .2f), V(1.15f, 1.15f, 1.05f), Orang);
+                Egg(trunk, "RM orangutan's cheek pads", V(0f, 3.9f, .58f), V(1.8f, 1.1f, .3f), OrangSkin);
+                Egg(trunk, "RM orangutan's face", V(0f, 3.9f, .72f), V(.75f, .8f, .14f), Hay);
+                Picture(trunk, "RM orangutan's hair", V(0f, 4.5f, .05f), V(.6f, .2f, .5f), Orang);
 
+                // Its two squares on the step before it (0 the farther) and the hand in under whoever stands in one: a floor that
+                // is there, with low walls round it, only while it carries.
+                var pair = new OrangutanHand[2];
+                float half = T.Palm * .5f;
                 for (int h = 0; h < 2; h++)
                 {
-                    Vector3 home = T.PalmHome(o, h), shoulder = T.Shoulder(o, h);
-                    // The scratch point: the palm beside its head on that hand's side.
-                    Vector3 head = T.P(mid, T.OrangR - .3f, y + 4.7f) + T.Ahead(T.YawUp(mid)) * (h == 0 ? -1.4f : 1.4f);
-                    var hand = Root(at, "RM orangutan " + o + "'s hand " + h, home);
-                    var palm = Root(hand, "RM palm", Vector3.zero);
-                    palm.localRotation = Quaternion.Euler(0f, T.YawDown(T.PalmB[o]), 0f);
-                    var floor = YardKit.Span(palm, "RM palm's floor", V(-T.Palm * .5f, -.2f, -T.Palm * .5f), V(T.Palm * .5f, 0f, T.Palm * .5f), Look.Mover, YardKit.Solid.NoClimb);
+                    var square = Root(at, "RM orangutan " + o + "'s square " + h, T.PalmHome(o, h));
+                    square.localRotation = T.OrangTurn(o);
+                    Picture(square, "RM square's mat", V(0f, .01f, 0f), V(T.Palm, .02f, T.Palm), Look.Mover);
+                    var hand = Root(at, "RM orangutan " + o + "'s hand " + h, T.PalmHome(o, h));
+                    hand.localRotation = T.OrangTurn(o);
+                    var floor = YardKit.Span(hand, "RM palm's floor", V(-half, -.2f, -half), V(half, 0f, half), Look.Mover, YardKit.Solid.NoClimb);
                     floor.AddComponent<CourseFloor>();
-                    // A lip of 0.08 round the open palm (no leg up), fingers 0.9 that close up only on a trip.
                     var rims = new List<Collider>();
-                    var fingers = new List<Renderer>();
-                    for (int side = 0; side < 4; side++)
+                    var grey = new List<Renderer> { floor.GetComponent<Renderer>() };
+                    for (int side = 0; side < 4; side++)   // right, left, ahead, behind (OrangutanHand closes them in)
                     {
-                        bool alongX = side < 2;
-                        float sign = side % 2 == 0 ? -1f : 1f;
-                        Vector3 c = alongX ? V(0f, 0f, sign * (T.Palm * .5f + .06f)) : V(sign * (T.Palm * .5f + .06f), 0f, 0f);
-                        Vector3 s = alongX ? V(T.Palm + .24f, 0f, .12f) : V(.12f, 0f, T.Palm + .24f);
-                        Picture(palm, "RM palm's lip", c + V(0f, .04f, 0f), s + V(0f, .08f, 0f), Orang);
-                        var finger = YardKit.Box(palm, "RM hand's finger", c + V(0f, T.HandRim * .5f, 0f), s + V(0f, T.HandRim, 0f), Orang, YardKit.Solid.NoClimb);
+                        float sign = side % 2 == 0 ? 1f : -1f;
+                        Vector3 c = side < 2 ? V(sign * (half + .06f), 0f, 0f) : V(0f, 0f, sign * (half + .06f));
+                        Vector3 s = side < 2 ? V(.12f, 0f, T.Palm + .24f) : V(T.Palm + .24f, 0f, .12f);
+                        Picture(square, "RM square's edge", c + V(0f, .02f, 0f), s + V(0f, .04f, 0f), Orang);
+                        var finger = YardKit.Box(hand, "RM hand's finger", c + V(0f, T.HandRim * .5f, 0f), s + V(0f, T.HandRim, 0f), Orang, YardKit.Solid.NoClimb);
                         rims.Add(finger.GetComponent<Collider>());
-                        fingers.Add(finger.GetComponent<Renderer>());
+                        grey.Add(finger.GetComponent<Renderer>());
                     }
-                    // Its arm (pictures, in the frame): upper arm and forearm from the shoulder to the palm, round (a unit
-                    // cylinder along the bar's z, which the hand stretches from joint to joint).
-                    var upper = Limb(at, "RM orangutan " + o + "'s upper arm " + h);
-                    var fore = Limb(at, "RM orangutan " + o + "'s forearm " + h);
-                    var hm = hand.gameObject.AddComponent<OrangutanHand>();
-                    hm.Configure(o, h, palm, floor.GetComponent<Collider>(), rims.ToArray(), fingers.ToArray(), home, head, shoulder, upper, fore);
-                    hm.PosePicture(0.0);
-                    hands.Add(hm);
+                    pair[h] = hand.gameObject.AddComponent<OrangutanHand>();
+                    pair[h].Configure(o, h, floor.GetComponent<Collider>(), rims.ToArray(), grey.ToArray(), square);
+                    hands.Add(pair[h]);
                 }
+                body.Configure(o, pair[0], pair[1]);
+                apes.Add(body);
+                // Its arm (pictures, in the frame): upper arm and forearm from the shoulder to the hand that is out, round (a
+                // unit cylinder along the bar's z, stretched from joint to joint).
+                var mover = trunk.gameObject.AddComponent<OrangutanTrunk>();
+                mover.Configure(body, Limb(at, "RM orangutan " + o + "'s upper arm"), Limb(at, "RM orangutan " + o + "'s forearm"));
+                mover.PosePicture(0.0);
             }
-            var all = at.gameObject.AddComponent<OrangutanHands>();
-            all.Configure(hands.ToArray());
+            at.gameObject.AddComponent<OrangutanHands>().Configure(hands.ToArray(), apes.ToArray());
         }
     }
 }

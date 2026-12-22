@@ -6,8 +6,8 @@ namespace ChessFight.PawnRush
     // Docs/PawnRush/PAWN_RUSH_ROYAL_ICE_POND_DESIGN_v0.1.md; Assets/Prefabs/PawnRushSections/Early_1-6_RoyalIcePond.prefab): a
     // draft for the early obstacle slot (slot 1's drafts), grey-box. The palace's winter festival on the frozen pond: the
     // pawn sleds down onto the ice, crosses the band the ice saws are cutting, rides the skating carousel over the cut lane,
-    // hops the drifting floes to the pavilion and climbs its eave, runs up the glazed arch bridge to the east bank, picks its
-    // way over the ice house's straw mats and climbs the slide tower's lattice to the exit. No pieces appear: every device is
+    // hops the drifting floes to the pavilion and climbs its eave, runs up the glazed arch bridge to the east bank, crosses
+    // the ice house's roof between the avalanches off its drift (12-22; straw mats before) and climbs the slide tower's lattice to the exit. No pieces appear: every device is
     // a machine you can see. The prefab holds only the root (PawnRushSection + this); Awake builds the content
     // (RoyalIcePondBuilder) when it is empty, as the other grey boxes do. Nobody has run it yet.
     [RequireComponent(typeof(PawnRushSection))]

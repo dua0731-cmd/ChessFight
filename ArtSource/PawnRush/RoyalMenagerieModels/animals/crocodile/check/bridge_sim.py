@@ -25,8 +25,10 @@ PLAN_STEP, PLAN_MAX = .05, 320
 P = dict(STALK_LANE=EDGE + 1.95, STALK_T=.8, STALK_RS=(1.5, 1.0, .6), STALK_MAX=10.0, COMMIT_TAU=1.8, COMMIT_MAX=2.4,
          STALK_GAIN=1.2, AMBUSH=1.0, PRED_SLACK=.4, PRED_FROM=6.0,
          STILL_V=.5, AMB_NEAR=.5, AMB_STEP=.4, AMB_TRIES=16, AMB_MAX=4.0, AMB_LATE=.2, AMB_TRACK=6.0, AMB_EARLY=.3,
-         AMB_LATE_M=2.5, AMB_SLOW=.5, AMB_PACE=1.6, RETURN_HUNTS=True, RETURN_SETTLE=.5, EARLIEST=False, RUN_EST=False, TURN_FLOOR=True, HOLD_MAX=1.0, STALK=False, LEAD_M=3.0, FOLLOW_LANE=EDGE + 2.4, FOLLOW_MAX=10.0, AHEAD=8.0, AHEAD_MIN=4.0, STALK_PER_SIDE=True, START_BACK=7.0, WATCH_BACK=4.0, RING_DEEP=True, ACROSS=False, FAR_WAIT=.4, LURK_V=.4, GRIP=False, GRIP_R=.35, NEAR=1.0, FAR=1.6, LEAD=False, LEAD_EARLY=.1, STILL_NEAR=1.0, RECHOOSE_M=1.0, REACH_ONLY=False, STILL_RECHOOSE=False, SNAP=False, HOLD=.1)
+         AMB_LATE_M=2.5, AMB_SLOW=.5, AMB_PACE=1.6, RETURN_HUNTS=True, RETURN_SETTLE=.5, EARLIEST=False, RUN_EST=False, TURN_FLOOR=True, HOLD_MAX=1.0, STALK=False, LEAD_M=3.0, FOLLOW_LANE=EDGE + 2.4, FOLLOW_MAX=10.0, AHEAD=8.0, AHEAD_MIN=4.0, STALK_PER_SIDE=True, START_BACK=7.0, WATCH_BACK=4.0, RING_DEEP=True, ACROSS=False, FAR_WAIT=.4, LURK_V=.4, GRIP=False, GRIP_R=.35, NEAR=1.0, FAR=1.6, LEAD=False, LEAD_EARLY=.1, STILL_NEAR=1.0, RECHOOSE_M=1.0, REACH_ONLY=False, STILL_RECHOOSE=False, SNAP=False, HOLD=.1,
+         GATE=0.0, SHIFT=0.0, SPARE=0.0, SHIFT_FROM=.1, REAR_LATE=99.0, FOLLOW_T=0.0, FOLLOW_M=0.0, VARY=0.0, BOB=0.0)   # FOLLOW_T s into its rearing the spot still goes with them, at most FOLLOW_M; SPARE s it is at its spot before it must rear; REAR_LATE m past its spot it no longer rears but chooses again; VARY, BOB: the runners' pace slowly up and down, and with each stride (parts of it). 12-22 5th pass: GATE deg/s its loop may turn as a hunt begins (0 any); SHIFT m a rearing's spot goes to where they will be
 BOARD = {}
+OFFS = []   # how far past its ring (along, the way they go) the one it hunts was as each pair of jaws shut
 
 def load_paths(path):
     txt = open(path, encoding="utf-8-sig").read()
@@ -274,6 +276,7 @@ class Croc:
             s.stalk_tick(now, crocs)
             return s.move(now)
         if s.does == "Idle" or s.does == "Return" and s.rule == "amb" and P["RETURN_HUNTS"] and u > P["RETURN_SETTLE"]:
+            if s.does == "Idle" and P["GATE"] and s.loop_turn(now) > P["GATE"]: return s.move(now)
             if now - s.tried >= .1 and s.rule == "amb":
                 s.tried = now
                 for one in sorted((p for p in pawns if p.live and watched(p)), key=lambda p: norm(sub(p.pos, s.at))):
@@ -332,12 +335,17 @@ class Croc:
             else:
                 s.stalk_step(now, p)
         elif s.does == "Lock":
+            if P["FOLLOW_M"] and u <= P["FOLLOW_T"] and s.target is not None and abs(s.target.va) >= P["STILL_V"]:
+                lo, hi = reach(s.k); to = s.target.pos[1] + s.target.va * (SNAP_LOCK + LUNGE_T - u)
+                to = clamp(clamp(to, s.plan_along - P["FOLLOW_M"], s.plan_along + P["FOLLOW_M"]), lo, hi)
+                s.ring = (s.ring[0], to); s.frame_along = to
             if u >= SNAP_LOCK: s.does, s.since = "Bite", now
         elif s.does == "Bite":
             if u >= LUNGE_T:
                 s.caught = False
                 if P["GRIP"]:     # 12-22 third pass, 4th order: the nearest body between the jaws only
                     near = [(norm(sub(p.pos, s.ring)), i) for i, p in enumerate(pawns) if p.live and norm(sub(p.pos, s.ring)) <= SNAP_HIT_R]
+                    if s.target is not None: OFFS.append((s.target.pos[1] - s.ring[1]) * (math.copysign(1.0, s.target.va) if abs(s.target.va) > .5 else 1.0))
                     if near:
                         pawns[min(near)[1]].bitten(now); s.caught = True; s.bites += 1
                 else:
@@ -358,11 +366,16 @@ class Croc:
             elif now > s.join_at + .4 or s.join_at - now < .3 and s.left > 1.2 or s.follow() > .35: s.plan_join(now)
         s.move(now)
 
+    def loop_turn(s, now): return abs(dang(croc_loop(s.k, now - DT)[1], croc_loop(s.k, now)[1])) / DT
+
     def at_lock(s, u):
         g, gy = s.lock_pose(s.plan_along); off = norm(sub(s.at, g)); gap = abs(dang(gy, s.yaw))
         return off < .15 and gap < 10 and s.speed < .6 or u >= TRACK_MAX and off < .5 and gap < 30
 
     def rear(s, now, along):
+        if P["SHIFT"] and s.target is not None and s.amb_dir and (s.target.pos[1] + s.target.va * (SNAP_LOCK + LUNGE_T) - along) * s.amb_dir > P["SHIFT_FROM"]:
+            lo, hi = reach(s.k); lead = SNAP_LOCK + LUNGE_T
+            along = clamp(clamp(s.target.pos[1] + s.target.va * lead, along - P["SHIFT"], along + P["SHIFT"]), lo, hi)
         s.frame_along = along; a0, a1 = stretch(s.k)
         s.path_dir = 1.0 if (a0 + a1) * .5 >= along else -1.0
         s.ring = (s.ring[0], along); s.locks += 1; s.does, s.since = "Lock", now; s.closing = False
@@ -430,6 +443,9 @@ class Croc:
             lead = SNAP_LOCK + LUNGE_T if P["LEAD"] and s.amb_dir else 0.0
             gap = (a + va * lead - s.plan_along) * (s.amb_dir or 1.0) if s.amb_dir else -abs(a - s.plan_along)
             s.held = getattr(s, "held", 0.0)
+            if gap > P["REAR_LATE"] and s.amb_dir:
+                if not s.choose_lock(now, p, max(P["AMB_TRACK"] - u, .6)): s.home(now, True)
+                return
             if gap >= -(P["LEAD_EARLY"] if lead else P["AMB_EARLY"]) or abs(va) < P["STILL_V"] and abs(a - s.plan_along) < P["STILL_NEAR"] or now - (getattr(s, "arrived", None) or now) >= P["HOLD_MAX"]:
                 if abs(a - s.plan_along) <= P["AMB_LATE_M"]: s.rear(now, s.plan_along); return
                 s.home(now, True); return
@@ -440,7 +456,7 @@ class Croc:
 
     def want_amb(s, now):
         w = min(SWIM_MAX, math.sqrt(2 * BRAKE * max(0.0, s.left - .02)))
-        rem = s.due - now
+        rem = s.due - now - P["SPARE"]
         if rem > .2 and s.amb_dir: w = min(w, max(P["AMB_SLOW"], P["AMB_PACE"] * s.left / rem))
         return w
 
@@ -598,6 +614,10 @@ class Pawn:
         if not s.live: return
         t = now - s.start
         x = t * s.v - P["START_BACK"]
+        if P["VARY"] or P["BOB"]:
+            if not hasattr(s, "ph"): s.ph = (random.Random(int(s.start * 1000)).uniform(0, 6.28), random.Random(int(s.off * 1000)).uniform(1.2, 2.6))
+            w, wb = 2 * math.pi / s.ph[1], 2 * math.pi / .35
+            x += s.v * (P["VARY"] * (math.sin(w * t + s.ph[0]) - math.sin(s.ph[0])) / w + P["BOB"] * math.sin(wb * t) / wb)
         for a, d in sorted(s.stops):
             if x > a: x -= min(d, (x - a) / s.v) * s.v
         s.prev = s.pos; s.pos = (s.off, x)
@@ -623,6 +643,7 @@ def run(rule, n_pawns, stops, seed, t0, gap=.6):
     return crocs, pawns
 
 def summary(rule, n_pawns, stops, trials):
+    OFFS.clear()
     S = L = B = G = C = U = 0; spot = 9.0; vmax = 0.0; tt = 0.0; FR = 0
     for tr in range(trials):
         rnd = random.Random(1000 + tr)
@@ -632,8 +653,9 @@ def summary(rule, n_pawns, stops, trials):
         C += sum(c.follows for c in crocs); U += sum(c.uncommits for c in crocs); tt += sum(c.track_time for c in crocs)
         spot = min(spot, min(c.spot_min for c in crocs)); vmax = max(vmax, max(c.max_speed for c in crocs))
     n = trials * n_pawns
-    return "%-5s %d %-8s: per pawn hunts %.2f, rears %.2f, bites %.2f, gave up %.2f (follows %.2f, uncommits %.2f); per hunt %.1f s; slowest turning >60 deg/s %.2f m/s, fastest %.1f m/s; rears on someone over 1.2 m in %.0f %%" % (
-        rule, n_pawns, "stopping" if stops else "running", S / n, L / n, B / n, G / n, C / n, U / n, tt / max(S, 1), spot, vmax, 100.0 * FR / max(L, 1))
+    return "%-5s %d %-8s: per pawn hunts %.2f, rears %.2f, bites %.2f, gave up %.2f (follows %.2f, uncommits %.2f); per hunt %.1f s; slowest turning >60 deg/s %.2f m/s, fastest %.1f m/s; rears on someone over 1.2 m in %.0f %%; off along at the bite: mean %.2f, |off| median %.2f, 90 %% %.2f" % (
+        rule, n_pawns, "stopping" if stops else "running", S / n, L / n, B / n, G / n, C / n, U / n, tt / max(S, 1), spot, vmax, 100.0 * FR / max(L, 1),
+        sum(OFFS) / max(len(OFFS), 1), *(sorted(abs(o) for o in OFFS)[int(q * (len(OFFS) - 1))] if OFFS else -1.0 for q in (.5, .9)))
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if "=" not in a]

@@ -1,0 +1,122 @@
+// R1120 12-22 - what an ice saw throws up (RoyalIcePondSaws.cs). The user: "빙판 갈려나가는 연출 그에 따른 물과 상호작용".
+// Chips and frost fly off the teeth where they come up out of the ice, fan out beside the cut, bounce and slide on the ice
+// and lie there a moment; where the strip breaks open behind the cart, water is thrown up with bits of ice. What comes down
+// on open water floats and melts. The rail's frame (IP_SawCommon.hlsl).
+#pragma kernel Chips
+#include "IP_SawCommon.hlsl"
+
+RWStructuredBuffer<IP_Chip> _Chips;
+int _Count;
+uint _Frame;
+float _FrameDt;
+float _CartV;      // the cart's velocity along the rail now (m/s)
+
+uint Hash(uint v)
+{
+    uint s = v * 747796405u + 2891336453u;
+    uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
+    return (w >> 22u) ^ w;
+}
+float Rand(inout uint s) { s = Hash(s); return (s & 0x00FFFFFFu) / 16777216.0; }
+
+[numthreads(256, 1, 1)]
+void Chips(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= (uint)_Count) return;
+    IP_Chip P = _Chips[i];
+    uint rng = Hash(i * 9781u + _Frame * 6271u + 31u);
+    float dt = _FrameDt;
+    if (P.age < P.life)
+    {
+        P.age += dt;
+        bool puff = P.kind > 1.5;
+        if (P.rest > 0.5)
+        {
+            // sliding to a stop on the ice; carried off when the strip under it breaks; bobbing on the water
+            P.v.xz *= exp(-(P.rest > 1.5 ? 2.0 : 3.5) * dt);
+            P.p.xz += P.v.xz * dt;
+            bool open = abs(P.p.x) < SAW_HALF && P.p.z > 0 && P.p.z < _Rail1.y && SawOpen(P.p.z) > 0.4;
+            if (P.rest < 1.5 && open) { P.rest = 0; P.v = float3(P.v.x, 0.2, P.v.z); }
+            if (P.rest > 1.5) P.p.y = SAW_WATER + 0.01 + 0.012 * sin(P.age * 5 + P.seed * 40);
+        }
+        else
+        {
+            P.v.y -= (puff ? 0.6 : 9.81) * dt;
+            P.v *= exp(-(puff ? 2.6 : P.kind > 0.5 ? 0.35 : 0.8) * dt);
+            P.p += P.v * dt;
+            bool strip = abs(P.p.x) < SAW_HALF && P.p.z > 0 && P.p.z < _Rail1.y;
+            bool water = P.p.z < 0 || P.p.z > _Rail1.y || (strip && SawOpen(P.p.z) > 0.4);
+            float ground = water ? SAW_WATER : 0;
+            if (P.v.y < 0 && P.p.y < ground + P.size * 0.4)
+            {
+                P.p.y = ground + (puff ? 0.02 : P.size * 0.4);
+                if (puff) P.v.y = 0;
+                else if (water)
+                {
+                    if (P.kind > 0.5) P.age = P.life;
+                    else { P.rest = 2; P.v *= 0.25; P.life = min(P.life, P.age + 0.7 + P.seed); }
+                }
+                else if (P.kind > 0.5) P.age = P.life;
+                else if (P.v.y < -1.3) { P.v.y *= -0.28; P.v.xz *= 0.6; }
+                else { P.rest = 1; P.v.y = 0; }
+            }
+        }
+    }
+    else
+    {
+        float cut = _Rail2.z;
+        // 1 in 14 a puff, 1 in 3 thrown up where the strip breaks, the rest off the teeth
+        bool puff = i % 9u == 0u, breaks = !puff && i % 3u == 1u;
+        float way = _Rail2.y;
+        float blade = _Rail2.x + _Rail2.w, brk = _Rail2.x - way * _Rail1.x * (_Rail1.z + 0.08);
+        float at = breaks ? brk : blade;
+        bool on = at > 0.1 && at < _Rail1.y - 0.1;
+        float rate = puff ? 1.6 : breaks ? 1.5 : 2.2;
+        if (!on || Rand(rng) >= rate * cut * dt) { _Chips[i] = P; return; }
+        float a = Rand(rng), b = Rand(rng), c = Rand(rng), d = Rand(rng), e = Rand(rng);
+        P.seed = Rand(rng);
+        P.age = 0;
+        P.rest = 0;
+        if (puff)
+        {
+            float side = a < 0.5 ? -1 : 1;
+            P.kind = 2;
+            P.p = float3(side * 0.05, 0.05, blade + 0.1 * (b - 0.5));
+            P.v = float3(side * (0.5 + 1.6 * c), 0.4 + 1.1 * d, _CartV * 0.55 + 1.4 * e);
+            P.size = 0.06 + 0.14 * b * b;
+            P.life = 0.5 + 0.7 * c;
+        }
+        else if (breaks)
+        {
+            float x = (a * 2 - 1) * 0.94;
+            P.kind = b < 0.62 ? 1 : 0;
+            P.p = float3(x, SAW_WATER + 0.06, at + 0.5 * (c - 0.5));
+            float up = 1.5 + 2.6 * d * d;
+            P.v = float3((e - 0.5) * 1.5 + x * 0.35, up, _CartV * 0.12 + (Rand(rng) - 0.5) * 1.3);
+            P.size = P.kind > 0.5 ? 0.005 + 0.012 * e * e : 0.006 + 0.034 * pow(e, 6);
+            P.life = 0.7 + 1.0 * c;
+        }
+        else
+        {
+            P.kind = 0;
+            P.p = float3((a - 0.5) * 0.06, 0.01, blade + 0.12 + 0.16 * (b - 0.5));
+            if (c < 0.62)
+            {
+                // off the teeth as they come up at the front: a tall narrow fan
+                float ang = radians(28 + 46 * d), sp = 2.2 + 4.0 * e;
+                P.v = float3((Rand(rng) - 0.5) * 1.5, sin(ang) * sp, cos(ang) * sp * 0.75 + _CartV * 0.6);
+            }
+            else
+            {
+                // beside the cut, low
+                float side = a < 0.5 ? -1 : 1, sp = 1.2 + 2.8 * e * e;
+                P.v = float3(side * sp, 0.7 + 1.7 * d, _CartV * 0.6 + (b - 0.3) * 1.6);
+            }
+            float k = Rand(rng);
+            P.size = 0.003 + 0.006 * k + 0.026 * pow(k, 9);
+            P.life = 0.9 + 2.2 * Rand(rng);
+        }
+    }
+    _Chips[i] = P;
+}

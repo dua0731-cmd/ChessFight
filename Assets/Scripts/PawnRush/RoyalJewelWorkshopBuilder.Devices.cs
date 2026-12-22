@@ -56,23 +56,28 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ ① the raw-stone claws (the west row)
 
-        // Over the causeway beside dust pit 2: per claw a gantry from the west wall (hung from the ceiling), the pile of raw
-        // stones it picks from (pictures, walked through) and the claw itself - trolley, rope, hub, three jaws, the stone in
-        // its jaws and the red mark on the floor under it (posed on the clock: RawStoneClaw).
+        // ① The claws that pick players (R1123, 12-22; RawStoneClaw, JewelClawRules): the gantries over the causeway (standing),
+        // two runways under them along it, and a claw's bridge, trolley, rope, hub and jaws (pictures, posed by RawStoneClaw).
+        // No mark on the floor: the claw's shadow and its own body warn (RoyalJewelWorkshopFx).
         static void Claws(CourseBuilder b)
         {
             var at = b.Group("JW claw gantries (pictures)");
-            for (int k = 0; k < T.ClawZ.Length; k++)
+            foreach (float z in T.ClawZ)
             {
-                float z = T.ClawZ[k];
                 PictureSpan(at, "JW claw gantry", V(HallX0, T.ClawRailY, z - .2f), V(T.CauseX1 + 1f, T.ClawRailY + .4f, z + .2f), Iron);
                 foreach (float x in new[] { HallX0 + .5f, T.CauseX1 + .5f })
                     Picture(at, "JW claw gantry hanger", V(x, (T.ClawRailY + .4f + Ceiling) * .5f, z), V(.2f, Ceiling - T.ClawRailY - .4f, .2f), Iron);
-                for (int i = 0; i < 4; i++)
-                    Picture(at, "JW raw-stone pile", V(T.ClawX + (i % 2 - .5f) * .7f, .2f + (i / 3) * .25f, z + (i / 2 - .5f) * .6f), V(.6f, .4f, .5f), Heap,
-                            Quaternion.Euler(0f, 31f * i, 6f));
+            }
+            foreach (float x in T.ClawRunX)
+                PictureSpan(b.parent, "JW claw runway", V(x - .13f, T.ClawRunTop - T.ClawRunH, T.ClawRunZ0), V(x + .13f, T.ClawRunTop, T.ClawRunZ1), Iron);
+            for (int k = 0; k < T.ClawZ.Length; k++)
+            {
                 var claw = new GameObject("JW raw-stone claw " + (k + 1)).transform;
                 claw.SetParent(b.parent, false);
+                var bridge = new GameObject("JW claw bridge").transform;
+                bridge.SetParent(claw, false);
+                PictureSpan(bridge, "JW claw bridge (beam)", V(T.ClawRunX[0] - .35f, T.ClawBridgeY - T.ClawBridgeH * .5f, -.16f),
+                            V(T.ClawRunX[1] + .2f, T.ClawBridgeY + T.ClawBridgeH * .5f, .16f), Look.Mover);
                 var trolley = Picture(claw, "JW claw trolley", Vector3.zero, V(1f, .5f, .8f), Look.Mover).transform;
                 var rope = Picture(claw, "JW claw rope", Vector3.zero, V(.08f, 1f, .08f), Iron).transform;
                 var hub = new GameObject("JW claw hub").transform;
@@ -86,9 +91,7 @@ namespace ChessFight.PawnRush
                     Picture(jaws[j], "JW claw jaw (prong)", V(0f, -T.ClawJaw * .5f, .4f), V(.18f, T.ClawJaw, .14f), Look.Mover);
                     Picture(jaws[j], "JW claw jaw (tip)", V(0f, -T.ClawJaw + .05f, .28f), V(.18f, .14f, .3f), Look.Mover);
                 }
-                var stone = Picture(hub, "JW raw stone (in the jaws)", V(0f, -.8f, 0f), V(.8f, .6f, .7f), Heap).transform;
-                var mark = YardKit.Cylinder(claw, "JW claw's red mark", V(T.ClawX, YardY + .03f, z), Vector3.up, T.ClawGrabR * 2f, .03f, Look.Comb, YardKit.Solid.None).transform;
-                claw.gameObject.AddComponent<RawStoneClaw>().Configure(k, trolley, rope, hub, jaws, stone, mark);
+                claw.gameObject.AddComponent<RawStoneClaw>().Configure(k, bridge, trolley, rope, hub, jaws);
             }
         }
 

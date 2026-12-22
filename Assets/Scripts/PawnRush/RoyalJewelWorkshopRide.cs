@@ -375,6 +375,12 @@ namespace ChessFight.PawnRush
         Transform far;
         Renderer farShown;
 
+        // Where the whole light runs (its parent's frame) and what draws its two pieces (RoyalJewelWorkshopLight).
+        public Vector3 From => a;
+        public Vector3 To => b;
+        public Renderer Shown => shown != null ? shown : (shown = GetComponent<Renderer>());
+        public Renderer FarShown => farShown;
+
         public void Set(Vector3 from, Vector3 to, float thickness)
         {
             a = from;

@@ -1,0 +1,142 @@
+// R1123 12-22 · the light a cut jewel lets out (RoyalJewelWorkshopGems.cs): photons followed through its facets, the same way
+// JewelGem.shader follows sight, and counted by where they go - an octahedral map of the directions round the jewel, laid on
+// whatever stands there by JewelCast.shader. From a jewel's heart they start every way; onto a prism they fall as the light
+// that comes down on it. One colour each, so a facet throws a small spectrum, not a white patch.
+#pragma kernel Trace
+#pragma kernel Resolve
+#define FACETS 128
+#define BOUNCES 8
+
+int _Size, _Photons, _FacetCount;
+uint _Frame;
+float4 _Facets[FACETS];
+float4 _Absorb, _Ior;
+float4 _Source;            // where the light is (the jewel's frame), how wide
+float4 _Fall;              // the way it falls (unit) onto it from outside, 1; or 0
+float4 _Stand;             // the stand under it: how far down it begins, its radius there
+float _Blend, _Shell;      // how much of the map is new; how far off (m) the map is true
+RWStructuredBuffer<uint> _Counts;
+StructuredBuffer<uint> _CountsIn;
+RWTexture2D<float4> _Map;
+
+uint Hash(uint v)
+{
+    uint state = v * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+float Rand(inout uint s) { s = Hash(s); return (s & 0x00FFFFFFu) / 16777216.0; }
+
+float FresnelIn(float c, float ior)
+{
+    float g = sqrt(max(ior * ior - 1 + c * c, 0));
+    float a = (g - c) / (g + c), b = (c * (g + c) - 1) / (c * (g - c) + 1);
+    return saturate(0.5 * a * a * (1 + b * b));
+}
+
+float2 Octa(float3 n)
+{
+    n /= abs(n.x) + abs(n.y) + abs(n.z);
+    float2 p = n.xz;
+    if (n.y < 0) p = (1 - abs(p.yx)) * float2(p.x >= 0 ? 1 : -1, p.y >= 0 ? 1 : -1);
+    return p * 0.5 + 0.5;
+}
+
+[numthreads(256, 1, 1)]
+void Trace(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)_Photons) return;
+    uint rng = Hash(id.x * 9781u + _Frame * 6271u + 11u);
+    float hue = Rand(rng), a = Rand(rng), b = Rand(rng), c = Rand(rng);
+    float ior = hue < 0.5 ? lerp(_Ior.x, _Ior.y, hue * 2) : lerp(_Ior.y, _Ior.z, hue * 2 - 1);
+    float3 w = 3 * max(1 - abs(hue - float3(1, 3, 5) / 6) * 3, 0) * float3(1.143, 1, 1.143);
+    float3 absorb = _Absorb.xyz, o, d;
+    float ang = a * 6.2831853, z = 1 - 2 * b;
+    float3 ball = float3(sqrt(max(1 - z * z, 0)) * float2(cos(ang), sin(ang)), z).xzy;
+    if (_Fall.w > 0.5)
+    {
+        // onto it from outside: where it meets the facets, bent in
+        float3 along = _Fall.xyz, s1 = normalize(cross(along, abs(along.x) < 0.7 ? float3(1, 0, 0) : float3(0, 0, 1))), s2 = cross(along, s1);
+        float r = _Source.w * sqrt(b);
+        o = _Source.xyz - along * 2 + (s1 * cos(ang) + s2 * sin(ang)) * r;
+        float tIn = -1e3, tOut = 1e3;
+        float3 n = 0;
+        for (int i = 0; i < _FacetCount; i++)
+        {
+            float4 f = _Facets[i];
+            float dn = dot(f.xyz, along), t = (f.w - dot(f.xyz, o)) / (abs(dn) < 1e-5 ? 1e-5 : dn);
+            if (dn < 0) { if (t > tIn) { tIn = t; n = f.xyz; } }
+            else tOut = min(tOut, t);
+        }
+        if (tIn > tOut) return;
+        o += along * tIn;
+        if (Rand(rng) < FresnelIn(saturate(-dot(along, n)), ior)) d = 0;
+        else d = refract(along, n, 1 / ior);
+        if (dot(d, d) < 0.5) { d = reflect(along, n); o += n * 1e-4; b = -1; }      // mirrored off it at once
+        else o -= n * 1e-4;
+    }
+    else
+    {
+        o = _Source.xyz + ball.zxy * _Source.w * c;
+        d = ball;
+    }
+    bool outside = b < 0;
+    [loop] for (int k = 0; k < BOUNCES && !outside; k++)
+    {
+        float t = 1e3;
+        float3 m = 0;
+        for (int i = 0; i < _FacetCount; i++)
+        {
+            float4 f = _Facets[i];
+            float dn = dot(f.xyz, d);
+            if (dn < 1e-4) continue;
+            float ti = (f.w - dot(f.xyz, o)) / dn;
+            if (ti < t) { t = ti; m = f.xyz; }
+        }
+        t = clamp(t, 0, 2);
+        w *= exp(-absorb * t);
+        o += d * t;
+        float3 leave = refract(d, -m, ior);
+        if (dot(leave, leave) > 0.5 && Rand(rng) > FresnelIn(saturate(dot(leave, m)), ior)) { d = leave; outside = true; }
+        else { d = reflect(d, m); o -= m * 1e-4; }
+    }
+    if (!outside) return;
+    // its own stand is in the way
+    if (d.y < -0.05)
+    {
+        float t = (-_Stand.x - o.y) / d.y;
+        float2 q = o.xz + d.xz * max(t, 0);
+        if (dot(q, q) < _Stand.y * _Stand.y) return;
+    }
+    // where it is on a shell round the jewel
+    float od = dot(o, d), far = -od + sqrt(max(od * od - dot(o, o) + _Shell * _Shell, 0));
+    int2 cell = min(int2(Octa(normalize(o + d * far)) * _Size), _Size - 1);
+    uint at = (cell.y * _Size + cell.x) * 3;
+    uint3 add = (uint3)(w * 256 + 0.5);
+    InterlockedAdd(_Counts[at], add.x);
+    InterlockedAdd(_Counts[at + 1], add.y);
+    InterlockedAdd(_Counts[at + 2], add.z);
+}
+
+float3 CountAt(int2 c)
+{
+    c = clamp(c, 0, _Size - 1);
+    uint at = (c.y * _Size + c.x) * 3;
+    return float3(_CountsIn[at], _CountsIn[at + 1], _CountsIn[at + 2]);
+}
+
+[numthreads(8, 8, 1)]
+void Resolve(uint3 id : SV_DispatchThreadID)
+{
+    int2 c = int2(id.xy);
+    if (c.x >= _Size || c.y >= _Size) return;
+    float3 sum = 4 * CountAt(c) + 2 * (CountAt(c + int2(1, 0)) + CountAt(c - int2(1, 0)) + CountAt(c + int2(0, 1)) + CountAt(c - int2(0, 1)))
+               + CountAt(c + 1) + CountAt(c - 1) + CountAt(c + int2(1, -1)) + CountAt(c + int2(-1, 1));
+    // 1 = as much as a bare light would send there: a cell's solid angle in an octahedral map goes with 1 / |p|^3
+    float2 p = (c + 0.5) / _Size * 2 - 1;
+    float3 n = float3(p.x, 1 - abs(p.x) - abs(p.y), p.y);
+    if (n.y < 0) n.xz = (1 - abs(n.zx)) * float2(p.x >= 0 ? 1 : -1, p.y >= 0 ? 1 : -1);
+    float len = length(n), solid = 4.0 / (_Size * _Size) / (len * len * len);
+    float3 e = sum / 16 / 256 / _Photons * 12.566371 / solid;
+    _Map[c] = float4(lerp(_Map[c].rgb, e, _Blend), 1);
+}

@@ -50,8 +50,22 @@ namespace ChessFight.PawnRush
         public sealed class MeatLumpFacing : MonoBehaviour
         {
             public Transform winch;
+            const float TurnMost = 240f;     // deg/s: eased to a new way (12-22: it turned 28.6 deg in one frame as the wiggle let it down)
             Vector3 last;
-            bool started;
+            bool started, settled;           // it has moved (or been level) once; it is turned the way it lies
+            Quaternion aim = Quaternion.identity;
+
+            // Before the lump first shows (12-22: its tiger was already eating as the map began): turned level toward the
+            // winch as if at p, so the copy the tiger puts down lies as the lump will - it turned 148 deg in one frame.
+            public void Settle(Vector3 p)
+            {
+                if (started || winch == null) return;
+                Vector3 d = winch.position - p;
+                d.y = 0f;
+                if (d.sqrMagnitude <= 1e-6f) return;
+                transform.rotation = aim = Quaternion.LookRotation(d.normalized, Vector3.up) * Quaternion.Euler(0f, -90f, 0f);
+                settled = true;
+            }
 
             void LateUpdate()
             {
@@ -60,12 +74,13 @@ namespace ChessFight.PawnRush
                 Vector3 d;
                 if (started && (p - last).sqrMagnitude > 1e-6f) d = p - last;
                 else if (!started) { d = up; d.y = 0f; }
-                else return;
+                else d = Vector3.zero;       // not moved: on toward the way it last took
+                if (d != Vector3.zero) last = p;
                 started = true;
-                last = p;
                 if (Vector3.Dot(d, up) < 0f) d = -d;
-                if (d.sqrMagnitude < 1e-8f) return;
-                transform.rotation = Quaternion.LookRotation(d.normalized, Vector3.up) * Quaternion.Euler(0f, -90f, 0f);
+                if (d.sqrMagnitude > 1e-8f) aim = Quaternion.LookRotation(d.normalized, Vector3.up) * Quaternion.Euler(0f, -90f, 0f);
+                transform.rotation = settled && Application.isPlaying ? Quaternion.RotateTowards(transform.rotation, aim, TurnMost * Time.deltaTime) : aim;
+                settled = true;
             }
         }
     }

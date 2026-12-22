@@ -179,8 +179,8 @@ namespace ChessFight.PawnRush
             Look.Sign(at, "3. 캥거루: 벌린 주머니에 다이빙 · 한 마리에 한 명 · 꼬리를 두 번 치면 뛴다", T.P(70f, 44f, T.L1 + 3.2f), .7f, T.YawDown(70f));
             Look.Sign(at, "4. 기린: 기린 등을 지나 숙인 목을 건넌다 · 귀를 털면 곧 든다", T.P(44.5f, 47f, T.L2 + 3f), .7f, T.YawDown(44.5f));
             Look.Sign(at, "5. 게 · 악어 다리: 게 줄의 틈으로 · 다리의 악어 앞 고리가 빨개지면 뛰어넘거나 비켜라", T.P(29f, 47.5f, T.L2 + 3f), .7f, T.YawDown(29f));
-            Look.Sign(at, "6. 어느 손?: 맞는 손은 한 단 위로, 틀린 손은 한 단 아래로 · 한 번 내려놓은 오랑우탄은 맞는 손만 내민다",
-                      T.P(-5f, 48f, T.L2 + 3.4f), .65f, T.YawDown(-5f));
+            Look.Sign(at, "6. 어느 손?: 네모에 서면 오랑우탄이 와서 떠 올린다 · 맞는 칸은 한 단 위로, 틀린 칸은 한 단 아래로 · 한 번 내려놓으면 맞는 칸만 남는다",
+                      T.P(-3f, 46f, T.L2 + 3.4f), .65f, T.YawDown(-3f));   // over the bridge's end: orangutan 1 dances beyond it
             Look.Sign(at, "전망대 → 출구", V(T.Exit.x, T.L3 + 3.6f, 97f), .9f);
 
             // Carpets on the floors walked: the forecourt and the lane, the saddle and the east tier, the north-east tier, the

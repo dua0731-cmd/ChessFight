@@ -161,7 +161,7 @@ namespace ChessFight.PawnRush
         public const float MastR = 36.5f, MastA = 179.2f, MastH = 9f;
 
         public const string Beat1 = "1 썰매 언덕", Beat2 = "2 얼음 톱", Beat3 = "3 스케이트 회전 틀", BeatRest = "쉼 스케이트 마당",
-                            Beat4 = "4 얼음 조각 · 처마", Beat5 = "5 빙판 다리", Beat6 = "6 빙고 거적", Beat7 = "7 탑 격자";
+                            Beat4 = "4 얼음 조각 · 처마", Beat5 = "5 빙판 다리", Beat6 = "6 빙고 눈사태", Beat7 = "7 탑 격자";
 
         // Areas for the HUD, the CSV and the loading camera, in the section's frame (4.4 m over the pond's); the first that
         // holds a pawn wins.
@@ -194,8 +194,8 @@ namespace ChessFight.PawnRush
             Look.Sign(at, "2. 얼음 톱: 톱이 지나간 띠는 4초 동안 갈라진다 — 다시 붙으면 건넌다", T.P(T.RRun - 3f, 252f, 3.2f), .8f, -72f);
             Look.Sign(at, "3. 회전 틀: 손잡이를 잡고(우클릭) 매달려 건너편 얼음 위에서 놓는다", V(T.Grab.x, 3.6f, T.Grab.z - 1.5f), .8f);
             Look.Sign(at, "4. 얼음 조각: 조각을 갈아타 정자 벽을 오른다 · 눈이 쏟아진 직후에", T.P(T.RIceIn + 3f, T.JettyA, 3.2f), .8f, 175f);
-            Look.Sign(at, "5. 빙판 다리: 물을 뿌리면 미끄럽다 — 모래가 깔린 직후 뛰어오른다", T.P(T.GlazeR0 - 1.5f, T.BridgeA, T.GlazeY0 + 3f), .8f, 90f - T.BridgeA);
-            Look.Sign(at, "6. 빙고 거적: 줄마다 거적 둘 중 하나는 구멍 — 김이 나는 쪽은 피한다", T.P(T.BankRun, T.VaultA0 - 5f, T.BankY + 3.2f), .8f, -(T.VaultA0 - 5f));
+            Look.Sign(at, "5. 빙판 다리: 물마루는 뛰어넘고, 얼음이 깨져 모래가 깔리면 오른다", T.P(T.GlazeR0 - 1.5f, T.BridgeA, T.GlazeY0 + 3f), .8f, 90f - T.BridgeA);
+            Look.Sign(at, "6. 빙고 눈사태: 비탈에 금이 가면 곧 쏟아진다 — 가운데에서 기다렸다 뛴다", T.P(T.BankRun, T.VaultA0 - 5f, T.BankY + 3.2f), .8f, -(T.VaultA0 - 5f));
             Look.Sign(at, "7. 탑 격자: 격자를 잡고(우클릭) 갑판까지 오른다", V((T.LatticeX0 + T.LatticeX1) * .5f, T.BankY + 3.4f, T.TowerZ0 - 2.5f), .8f);
             Look.Sign(at, "출구", V(0f, T.DeckY + 3f, T.ExitZ - .3f), 1f);
         }

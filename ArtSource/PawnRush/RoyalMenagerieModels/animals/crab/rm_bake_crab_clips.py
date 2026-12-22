@@ -21,10 +21,11 @@ Clips (NOTES.md "Unity 클립" has the table with the map clock):
   AN_Crab_Strike_<L|R>_<Near|Far>   that claw raised, opened wide and lunged at a point 1.30 / 1.65 m out, snapped
                                     onto the grip (0.43 s; the catch is decided on its last frame)
   AN_Crab_Lift_<L|R>_<Near|Far>     the caught piece carried up in front of the face (0.47 s)
-  AN_Crab_Toss_<L|R>_<Back|Left|Right>   swung and let go toward the pond, back to guard (1.3 s)
   AN_Crab_Miss_<L|R>_<Near|Far>     the empty claw snapped shut twice, back to guard (1.1 s)
-  and claw_table.json + Assets/Scripts/PawnRush/RoyalMenagerieCrabGripTable.cs: the grip point G (and the hinge J,
-  the propodus head E) on every frame of those clips, which BeachCrab judges with.
+  and claw_table.json: the grip point G (and the hinge J, the propodus head E) on every frame of those clips.
+  Not made here (12-22 night; the throw's clips are gone): AN_Crab_Shake_<L|R>_<3|4|5>, the caught piece shaken up and
+  down and set down - after this bake and the export to RM_A_Crab.fbx run rm_crab_shake.py, which puts them into that
+  file and writes Assets/Scripts/PawnRush/RoyalMenagerieCrabGripTable.cs, which BeachCrab judges with.
 The body's raise in display / pinch / spar and its tip in feed (the Blender test) are left out: they would lift the
 legs off the sand without the leg solver, which Unity does not have.
 """
@@ -54,20 +55,9 @@ FPS = 30
 FBX_OUT = os.path.join(HERE, "Crab_anim.fbx")
 BAKE_BLEND = os.path.join(HERE, "rm_bake_crab_clips.blend")
 SHEET = os.path.join(R.STILLS, "crab_clips_sheet.png")
-TABLE_CS = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "..", "Assets", "Scripts", "PawnRush",
-                                         "RoyalMenagerieCrabGripTable.cs"))
 
 GESTURE_BONES = ([R.bone_name("claw", s, g) for s in "lr" for g in ("merus", "propodus", "dactyl")]
                  + [R.bone_name("eyestalk", s, "") for s in "lr"] + [R.bone_name("mouth", s, "") for s in "lr"])
-
-# Where the catch goes, by direction from the crab (the pond is behind crab 0 and toward the right of crabs 1 .. 3 -
-# NOTES.md): the pinching claw's hinge over the shoulder, left side, mirrored for the right claw. "out" is the
-# claw's own side, "in" across over the shell. (The toss clips, rm_crab_grip.py, swing onto these.)
-A.CLAW_POSES.update({
-    "toss_back": ((0.52, -0.12, 1.32), (1.0, -0.6, 0.2)),
-    "toss_out": ((1.02, -0.40, 1.18), (1.0, -0.3, -0.2)),
-    "toss_in": ((0.22, -0.30, 1.30), (1.0, -0.6, 0.4)),
-})
 
 
 def log(*a):
@@ -366,7 +356,7 @@ def sheet(rig, low):
     sc.camera = cam
     shots = [("AN_Crab_Feed_L", 19), ("AN_Crab_Look", 24), ("AN_Crab_Spar_L", 16), ("AN_Crab_Display_L_Up", 11),
              ("AN_Crab_Strike_L_Near", GR.WIND), ("AN_Crab_Strike_L_Near", GR.LUNGE), ("AN_Crab_Strike_L_Near", GR.SNAP),
-             ("AN_Crab_Lift_L_Near", GR.HELD_F), ("AN_Crab_Toss_L_Back", GR.RELEASE_F), ("AN_Crab_Strike_R_Far", GR.SNAP),
+             ("AN_Crab_Lift_L_Near", GR.HELD_F), ("AN_Crab_Strike_R_Far", GR.SNAP),
              ("AN_Crab_Miss_R_Far", 3), ("AN_Crab_Walk0", 150)]
     ad = rig.animation_data
     for t in ad.nla_tracks: t.mute = True
@@ -376,7 +366,7 @@ def sheet(rig, low):
         sc.frame_set(f)
         loc, at = Vector((2.4, -3.6, 1.9)), Vector((0.0, -0.3, 0.75))
         if "_R_" in name: loc, at = Vector((-2.4, -3.6, 1.9)), Vector((-0.2, -0.5, 0.75))
-        if "Lift" in name or "Toss" in name: loc, at = Vector((2.6, -3.2, 2.4)), Vector((0.0, -0.3, 1.0))
+        if "Lift" in name: loc, at = Vector((2.6, -3.2, 2.4)), Vector((0.0, -0.3, 1.0))
         cam.location = loc; cam.data.lens = 32
         cam.rotation_euler = (at - loc).to_track_quat('-Z', 'Y').to_euler()
         p = os.path.join(R.STILLS, "_tmp_sheet_%02d.png" % i)
@@ -417,7 +407,7 @@ def main():
     geo, claws = GR.setup(rig, low)
     clips = clip_list()
     rows = bake(rig, clips, claws, geo)
-    GR.write_table(rows, geo, TABLE_CS)
+    GR.write_table(rows, geo)
     export(rig, low)
     if "sheet" in OPT: sheet(rig, low)
     bpy.ops.wm.save_as_mainfile(filepath=BAKE_BLEND)

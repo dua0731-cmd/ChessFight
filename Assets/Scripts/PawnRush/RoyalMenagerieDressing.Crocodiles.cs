@@ -69,8 +69,11 @@ namespace ChessFight.PawnRush
         AnimationMixerPlayable mixer;
         readonly AnimationClipPlayable[] players = new AnimationClipPlayable[Inputs.Length];
 
-        // the crossfade: what plays now and what it came from (inputs, -1 none), switched at (clock) over `fade`
-        int curIn = -1, prevIn = -1;
+        // the crossfade: what plays now (-1 none), switched at (clock) over `fade` from the weights every input had then.
+        // 12-22, 5th pass: from all of them, not from one: a hunt given up 0.08 s in went loop -> swim -> loop inside the
+        // first fade, and the loop clip's 72 % left was dropped in one frame (2,988 deg/s on tail_08, runs 13 - 15).
+        int curIn = -1;
+        readonly float[] weights = new float[Inputs.Length], from = new float[Inputs.Length];
         double switchedAt, lastT = double.NaN;
         float fade, beat, bend;
         bool poised;
@@ -141,10 +144,8 @@ namespace ChessFight.PawnRush
             var does = croc.Doing;
             float h = croc.PathTime(t);
             // the pivot: on the device - or, on the test's path, where the path puts it at this very clock time
-            if (croc.PathPose(t, out var p, out float yaw))
+            if (Place(t, out var p))
             {
-                var parent = croc.transform.parent;
-                pivot.SetPositionAndRotation(parent.TransformPoint(p), parent.rotation * Quaternion.Euler(0f, yaw, 0f) * facing);
                 OnPath++;
                 Reared = Mathf.Max(Reared, p.y - T.PoolWater);
             }
@@ -155,6 +156,8 @@ namespace ChessFight.PawnRush
             }
             Beat(does, t, dt);
             if (does == BridgeCrocodile.Does.Track && was != BridgeCrocodile.Does.Track) Hunts++;
+            if (Measure && croc.Judged && !judgedWas) Bites++;
+            judgedWas = croc.Judged;
             was = does;
             bend += (Mathf.Clamp(croc.TurnRate / TurnFull, -1.3f, 1.3f) - bend) * (dt > 0f ? 1f - Mathf.Exp(-dt / BendLag) : 0f);
 
@@ -172,34 +175,57 @@ namespace ChessFight.PawnRush
             {
                 // the hunt and the miss are one up to the bite: the miss takes over where it is
                 bool same = curIn >= FirstHunt && want >= FirstHunt && (curIn - FirstHunt) % 2 == (want - FirstHunt) % 2;
-                prevIn = same ? -1 : curIn;
-                fade = curIn < 0 || same ? 0f : want >= FirstHunt ? IntoHunt : want == SwimAt ? (curIn >= FirstHunt ? Else : OffLoop) : OntoLoop;
+                if (same)
+                {
+                    // its share and whatever still fades under it go on
+                    from[want] += from[curIn];
+                    from[curIn] = 0f;
+                }
+                else
+                {
+                    fade = curIn < 0 ? 0f : want >= FirstHunt ? IntoHunt : want == SwimAt ? (curIn >= FirstHunt ? Else : OffLoop) : OntoLoop;
+                    Array.Copy(weights, from, from.Length);
+                    switchedAt = t;
+                }
                 curIn = want;
-                switchedAt = t;
             }
-            float a = fade > 0f ? Mathf.Clamp01((float)(t - switchedAt) / fade) : 1f;
-            if (a >= 1f) prevIn = -1;
-            for (int i = 0; i < players.Length; i++) mixer.SetInputWeight(i, 0f);
-            Weigh(curIn, prevIn >= 0 ? a : 1f, t, h);
-            if (prevIn >= 0) Weigh(prevIn, 1f - a, t, h);
-            graph.Evaluate(0f);
+            if (Measure) BiteHead(t, h);   // (poses it at the bite; this frame's own pose follows)
+            Pose(t, h);
             Played.Add(Inputs[curIn]);
             if (curIn >= FirstHunt && croc.Deep > .01f) Played.Add(Inputs[curIn + DeepOf]);
-            // the C of its turn, as much as the straight swim plays
-            float swimming = (curIn == SwimAt ? (prevIn >= 0 ? a : 1f) : 0f) + (prevIn == SwimAt ? 1f - a : 0f);
-            Bend(bend * swimming);
             Live = true;
-            if (Measure)
-            {
-                Gauge(t, dt, does, h);
-                BiteHead(t, h);
-            }
+            if (Measure) Gauge(t, dt, does, h);
             if (PoseUnseen)
                 for (int i = 0; i < bones.Length; i++)
                 {
                     float d = Quaternion.Angle(rest[i], bones[i].localRotation);
                     if (d > Swing) { Swing = d; SwingBone = bones[i].name; }
                 }
+        }
+
+        // The pivot where the test's path has it at clock t; false (untouched) off the path.
+        bool Place(double t, out Vector3 p)
+        {
+            if (!croc.PathPose(t, out p, out float yaw)) return false;
+            var parent = croc.transform.parent;
+            pivot.SetPositionAndRotation(parent.TransformPoint(p), parent.rotation * Quaternion.Euler(0f, yaw, 0f) * facing);
+            return true;
+        }
+
+        // The bones at clock t, h s into the hunt test (-1 off its path): every input at its share and its time, and the C of
+        // its turn, as much as the straight swim plays.
+        void Pose(double t, float h)
+        {
+            float a = fade > 0f ? Mathf.Clamp01((float)(t - switchedAt) / fade) : 1f;
+            for (int i = 0; i < weights.Length; i++)
+            {
+                weights[i] = (1f - a) * from[i] + (i == curIn ? a : 0f);
+                mixer.SetInputWeight(i, 0f);
+            }
+            for (int i = 0; i < FirstHunt + DeepOf; i++)
+                if (weights[i] > 0f) Weigh(i, weights[i], t, h);
+            graph.Evaluate(0f);
+            Bend(bend * weights[SwimAt]);
         }
 
         int Hunt() => FirstHunt + (croc.Judged && !croc.Caught ? 2 : 0) + (croc.HuntRight ? 0 : 1);
@@ -221,14 +247,19 @@ namespace ChessFight.PawnRush
         }
 
         // The straight swim's tail beat (0 .. 1) off the loop: run on by its speed, drawn onto the loop's on the way home;
-        // the loop's own as a Track begins, 0 where a hunt clip ends (its last frame is the swim's first).
+        // the loop's own as a Track begins, 0 where a hunt clip ends (its last frame is the swim's first). On the loop it
+        // beats on with the loop while the swim still fades out (12-22, 5th pass: it stood still there, and jumped onto
+        // the loop's beat when a hunt began inside that fade), and is the loop's own once it is gone.
         void Beat(BridgeCrocodile.Does does, double t, float dt)
         {
-            if (does == BridgeCrocodile.Does.Track && was == BridgeCrocodile.Does.Idle) beat = LoopBeat(t);
+            bool fading = weights[SwimAt] > 0f;
+            if (does == BridgeCrocodile.Does.Track && was == BridgeCrocodile.Does.Idle && !fading) beat = LoopBeat(t);
             if (does == BridgeCrocodile.Does.Return && was == BridgeCrocodile.Does.Recover) beat = 0f;
-            if (does != BridgeCrocodile.Does.Track && does != BridgeCrocodile.Does.Return) return;
+            bool idle = does == BridgeCrocodile.Does.Idle;
+            if (idle && !fading) beat = LoopBeat(t);
+            if (does != BridgeCrocodile.Does.Track && does != BridgeCrocodile.Does.Return && !(idle && fading)) return;
             float hz = Mathf.Clamp(Mathf.Abs(croc.Speed) / Stride, BeatMin, BeatMax);
-            if (does == BridgeCrocodile.Does.Return) hz += Mathf.Clamp(Mathf.DeltaAngle(beat * 360f, LoopBeat(t) * 360f) / 360f, -BeatPull, BeatPull);
+            if (does != BridgeCrocodile.Does.Track) hz += Mathf.Clamp(Mathf.DeltaAngle(beat * 360f, LoopBeat(t) * 360f) / 360f, -BeatPull, BeatPull);
             beat = Mathf.Repeat(beat + hz * dt, 1f);
         }
 
@@ -250,13 +281,24 @@ namespace ChessFight.PawnRush
             Bent = Mathf.Max(Bent, Mathf.Abs(k) * (HeadBend * headChain.Length + TailBend * tailChain.Length));
         }
 
+        // (12-22, 5th pass) as it hauls its catch over the edge the shallow bite's clip whips a foreleg round at 1,515 deg/s
+        // for an instant (1.35 s in; between its 30 fps keys, so only some frames showed it: 1,418 .. 1,488 in 33 runs, the
+        // check's most 1,500). The hunt clips play a tenth slower just there and make it up on either side - at most 2 ms
+        // off the device's clock - which leaves the foreleg at 1,402 and the whole hunt at 1,423.
+        const float HaulAt = 1.35f, HaulEase = .1f, HaulWide = .05f;
+        static float HaulEased(float h)
+        {
+            float x = h - HaulAt;
+            return h - HaulEase * x * Mathf.Exp(-x * x / (HaulWide * HaulWide));
+        }
+
         // a clip's time now: the swim at its beat, a loop at its place on the loop, a hunt at the path's time (the Lock's
         // first frame gliding in, its end once off the path)
         double TimeOf(int input, double t, float h)
         {
             float length = players[input].GetAnimationClip().length;
             if (input == SwimAt) return beat * length;
-            if (input >= FirstHunt) return h >= 0f ? Mathf.Min(h, length) : poised || fromPoise ? T.CrocLockH : length;
+            if (input >= FirstHunt) return h >= 0f ? Mathf.Min(HaulEased(h), length) : poised || fromPoise ? T.CrocLockH : length;
             // RoyalMenagerieTimes.Croc's u, wound in double and then float (PITFALLS 158), over its loop
             int k = croc.Index;
             float loop = T.CrocLoopLength(k);
@@ -292,13 +334,18 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ a check's measures (Measure only)
         // Frame to frame on the device's clock: how fast every bone moves (m/s) and turns (deg/s), how fast the root does
         // and how hard it speeds up or slows (m/s2), and how fast its shoulders slide sideways while it swims (m/s).
-        // Frames under MeasureMin or over MeasureMax apart are skipped (a long batch frame is no motion).
-        const float MeasureMin = .004f, MeasureMax = .1f;
+        // Frames under MeasureMin or over MeasureMax apart are skipped (a long batch frame is no motion), and so are the first
+        // MeasureFrom s it is there: until physics has stepped it, it stands where it woke, and is then at its loop's speed
+        // (12-22: 137 m/s2 at 0.03 s in a run of steady 1/60 s frames; the others began with a frame too long to count).
+        const float MeasureMin = .004f, MeasureMax = .1f, MeasureFrom = .1f;
+        double gaugeFrom = double.NaN;
         Vector3[] boneWas = Array.Empty<Vector3>();
         Quaternion[] boneTurnWas = Array.Empty<Quaternion>();
         Vector3 rootWas, rootVel;
         Quaternion rootTurnWas;
         bool measured, rootVelKnown;
+        float rootDt;                                // how long the frame rootVel was measured over was (s)
+        BridgeCrocodile.Does gaugeNow, gaugeBefore;   // the stage it is in and the one before (a slide's moment)
         public float BoneFastest { get; private set; }
         public string BoneFastestAt { get; private set; } = "-";
         public float BoneTurnFastest { get; private set; }
@@ -314,17 +361,19 @@ namespace ChessFight.PawnRush
         public int Measured { get; private set; }
 
         // (12-22, third pass: the ring is where the jaws shut) the head bone against the hunt test's at the bite
-        // (T.CrocBiteHead / CrocBiteSnout, blended by how deep the bite is), put back to the bite's moment between the two
-        // frames round it: its base's distance, and how far its line turned (the bone's local axis nearest the test's).
+        // (T.CrocBiteHead / CrocBiteSnout, blended by how deep the bite is): its base's distance, and how far its line turned
+        // (the bone's local axis nearest the test's). (12-22, the user: "고치기", "바꾸기") in the pose worked out for the bite's own
+        // moment, however far apart the frames round it are: put back between those two by a straight line it cut the
+        // corner the jaws turn at - by up to 0.13 m over a 0.1 s frame (Play online, a picture just before the bite: 0.111 m).
+        // Bites: how often the device's jaws shut while measured; BitesPosed: how many of them were measured.
+        public int Bites { get; private set; }
         public int BitesPosed { get; private set; }
         public float BiteHeadOff { get; private set; }
         public float BiteHeadTurn { get; private set; }
         public string BiteHeadAt { get; private set; } = "-";
+        bool judgedWas;
         Transform headBone;
         float headWasH = -1f;
-        Vector3 headWas;
-        Quaternion headWasTurn;
-        double headWasT;
         static readonly Vector3[] Axes = { Vector3.up, Vector3.down, Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
         static readonly string[] AxisNames = { "up", "down", "right", "left", "forward", "back" };
 
@@ -333,36 +382,30 @@ namespace ChessFight.PawnRush
             if (headBone == null) headBone = Array.Find(bones, x => x != null && x.name == "head");
             if (headBone == null) return;
             const float at = 38f / 30f;   // the dump's frame for the bite (T.CrocBiteH 1.27)
-            Vector3 p = headBone.position;
-            Quaternion r = headBone.rotation;
-            if (headWasH >= 0f && headWasH < at && h >= at && h - headWasH < .15f)
-            {
-                float k = (at - headWasH) / (h - headWasH), d = Mathf.Clamp01(croc.Deep);
-                double tAt = headWasT + (t - headWasT) * k;
-                Vector3 posed = Vector3.Lerp(headWas, p, k);
-                Quaternion turned = Quaternion.Slerp(headWasTurn, r, k);
-                var parent = croc.transform.parent;
-                Vector3 baseAt = parent.TransformPoint(croc.TestPoint(tAt, Vector3.Lerp(T.CrocBiteHead[0], T.CrocBiteHead[1], d)));
-                Vector3 snoutAt = parent.TransformPoint(croc.TestPoint(tAt, Vector3.Lerp(T.CrocBiteSnout[0], T.CrocBiteSnout[1], d)));
-                float off = (posed - baseAt).magnitude, turn = 180f;
-                string axis = "-";
-                for (int i = 0; i < Axes.Length; i++)
-                {
-                    float a = Vector3.Angle(turned * Axes[i], snoutAt - baseAt);
-                    if (a < turn) { turn = a; axis = AxisNames[i]; }
-                }
-                BitesPosed++;
-                BiteHeadTurn = Mathf.Max(BiteHeadTurn, turn);
-                if (off >= BiteHeadOff)
-                {
-                    BiteHeadOff = off;
-                    BiteHeadAt = "deep " + d.ToString("0.00") + ", " + (croc.HuntRight ? "R" : "L") + ", clock " + tAt.ToString("0.00") + ", its " + axis + " " + turn.ToString("0.0") + " deg off the snout's line";
-                }
-            }
+            bool shut = headWasH >= 0f && headWasH < at && h >= at;
             headWasH = h;
-            headWas = p;
-            headWasTurn = r;
-            headWasT = t;
+            double tAt = t - (h - at);
+            if (!shut || !Place(tAt, out _)) return;
+            Pose(tAt, at);
+            float d = Mathf.Clamp01(croc.Deep);
+            var parent = croc.transform.parent;
+            Vector3 baseAt = parent.TransformPoint(croc.TestPoint(tAt, Vector3.Lerp(T.CrocBiteHead[0], T.CrocBiteHead[1], d)));
+            Vector3 snoutAt = parent.TransformPoint(croc.TestPoint(tAt, Vector3.Lerp(T.CrocBiteSnout[0], T.CrocBiteSnout[1], d)));
+            float off = (headBone.position - baseAt).magnitude, turn = 180f;
+            string axis = "-";
+            for (int i = 0; i < Axes.Length; i++)
+            {
+                float a = Vector3.Angle(headBone.rotation * Axes[i], snoutAt - baseAt);
+                if (a < turn) { turn = a; axis = AxisNames[i]; }
+            }
+            BitesPosed++;
+            BiteHeadTurn = Mathf.Max(BiteHeadTurn, turn);
+            if (off >= BiteHeadOff)
+            {
+                BiteHeadOff = off;
+                BiteHeadAt = "deep " + d.ToString("0.00") + ", " + (croc.HuntRight ? "R" : "L") + ", clock " + tAt.ToString("0.00") + ", its " + axis + " " + turn.ToString("0.0") + " deg off the snout's line";
+            }
+            Place(t, out _);
         }
 
         void Gauge(double t, float dt, BridgeCrocodile.Does does, float h)
@@ -374,8 +417,10 @@ namespace ChessFight.PawnRush
             }
             Vector3 root = pivot.position;
             Quaternion turn = pivot.rotation * Quaternion.Inverse(facing);
+            if (does != gaugeNow) { gaugeBefore = gaugeNow; gaugeNow = does; }
             string where = does + (h >= 0f ? " " + h.ToString("0.00") + " s in" : "") + " at " + t.ToString("0.00");
-            if (measured && dt >= MeasureMin && dt <= MeasureMax)
+            if (double.IsNaN(gaugeFrom)) gaugeFrom = t + MeasureFrom;
+            if (measured && t > gaugeFrom && dt >= MeasureMin && dt <= MeasureMax)
             {
                 Measured++;
                 for (int i = 0; i < bones.Length; i++)
@@ -386,7 +431,10 @@ namespace ChessFight.PawnRush
                 }
                 Vector3 vel = (root - rootWas) / dt;
                 if (vel.magnitude > RootFastest) { RootFastest = vel.magnitude; RootFastestAt = where; }
-                if (rootVelKnown && (vel - rootVel).magnitude / dt > RootHardest) { RootHardest = (vel - rootVel).magnitude / dt; RootHardestAt = where; }
+                // (12-22, 5th pass) over the time between the two speeds, the middles of their two frames: over this frame
+                // alone uneven frames blew it up - 86 m/s2 read as 132 with frames 5 .. 12 ms apart
+                float hard = rootVelKnown ? (vel - rootVel).magnitude / ((dt + rootDt) * .5f) : 0f;
+                if (hard > RootHardest) { RootHardest = hard; RootHardestAt = where; }
                 float spin = Quaternion.Angle(rootTurnWas, turn) / dt;
                 if (spin > RootTurnFastest) { RootTurnFastest = spin; RootTurnFastestAt = where; }
                 if (does == BridgeCrocodile.Does.Track || does == BridgeCrocodile.Does.Return)
@@ -395,9 +443,15 @@ namespace ChessFight.PawnRush
                     Vector3 fwd = turn * Vector3.forward, across = Vector3.Cross(Vector3.up, fwd).normalized;
                     Vector3 shoulderWas = rootWas + rootTurnWas * Vector3.forward * T.CrocShoulder, shoulder = root + fwd * T.CrocShoulder;
                     float slide = Mathf.Abs(Vector3.Dot((shoulder - shoulderWas) / dt, across));
-                    if (slide > Slip) { Slip = slide; SlipAt = where; }
+                    if (slide > Slip)
+                    {
+                        Slip = slide;
+                        SlipAt = where + ", " + (t - croc.Since).ToString("0.000") + " s into it after " + gaugeBefore + ", its root turning " + spin.ToString("0")
+                                 + " deg/s, joined its loop " + (t - croc.MergedAt).ToString("0.00") + " s before (over " + croc.MergeFor.ToString("0.00") + " s)";
+                    }
                 }
                 rootVel = vel;
+                rootDt = dt;
                 rootVelKnown = true;
             }
             else rootVelKnown = false;

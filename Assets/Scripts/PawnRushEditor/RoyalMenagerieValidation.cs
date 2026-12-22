@@ -107,6 +107,8 @@ namespace ChessFight.PawnRush.Editor
             Count<GiraffeNeck>("giraffes' necks", T.NeckR.Length);
             Count<BeachCrab>("crabs", 4);
             Count<BridgeCrocodile>("crocodiles beside the bridge", T.Crocs);
+            Count<OrangutanBody>("orangutans", T.Orangs);
+            Count<OrangutanTrunk>("the orangutans' trunks", T.Orangs);
             Count<OrangutanHand>("orangutans' hands", T.Orangs * 2);
             Count<OrangutanHands>("the hands' draw", 1);
             Count<CourseCheckpoint>("checkpoints", 7);
@@ -366,6 +368,7 @@ namespace ChessFight.PawnRush.Editor
             // The crab file: its ends behind the rock piles.
             float inner0 = T.CrabMiddleR(0) - T.CrabW * .5f, outer0 = T.CrabMiddleR(3) + T.CrabW * .5f;
             float innerOpen = inner0 + T.CrabSwing - T.RockIn, outerOpen = T.RockOut - outer0;
+            RoyalMenagerieCrabCourse.Run(Check);
             Check("E3 the crab file: its inner end always in the inner rock pile, its outer end opens at most 1.5 m",
                   innerOpen <= 0f && outerOpen <= 1.5f && outer0 + T.CrabSwing <= T.TierR1 + .25f,
                   "inner end " + F(inner0) + " .. " + F(inner0 + T.CrabSwing) + " m (pile to " + F(T.RockIn) + "), outer end " + F(outer0) + " .. " +
@@ -431,7 +434,7 @@ namespace ChessFight.PawnRush.Editor
         {
             foreach (var m in frame.GetComponentsInChildren<RampartMover>(true))
             {
-                if (m is GiraffeNeck || m is OrangutanHand) continue;
+                if (m is GiraffeNeck || m is OrangutanHand || m is OrangutanTrunk) continue;
                 Vector3 q = frame.InverseTransformPoint(m.transform.position) - p;
                 if (Mathf.Abs(q.y) > 4f) continue;
                 q.y = 0f;
@@ -459,8 +462,9 @@ namespace ChessFight.PawnRush.Editor
                 Under("E4 floor where orangutan " + (o + 1) + "'s right hand sets down", T.RightDrop(o) + Vector3.up * .5f, T.RightDrop(o).y);
                 Under("E4 floor where orangutan " + (o + 1) + "'s wrong hand sets down", T.WrongDrop(o) + Vector3.up * .5f, T.WrongDrop(o).y);
                 for (int h = 0; h < 2; h++)
-                    Under("E4 orangutan " + (o + 1) + "'s palm " + h + " flush with its step", T.PalmHome(o, h) + Vector3.up * .5f, T.StepY[o]);
+                    Under("E4 the floor of orangutan " + (o + 1) + "'s square " + h, T.PalmHome(o, h) + Vector3.up * .5f, T.StepY[o]);
             }
+            HandWays();
             for (int i = 0; i < T.RooR.Length; i++)
                 Under("E4 floor where kangaroo " + (i + 1) + " tips its rider", T.RooDrop(i) + Vector3.up * .5f, T.L2);
             Under("E4 the wall elephant's saddle (4.4)", V(33.7f, 5f, 58.6f), T.L1);
@@ -530,6 +534,27 @@ namespace ChessFight.PawnRush.Editor
             bool hit = Physics.Raycast(o, Vector3.down, out var floor, 40f, ~0, QueryTriggerInteraction.Ignore);
             float at = hit ? frame.InverseTransformPoint(floor.point).y : float.NaN;
             Check(name, hit && Mathf.Abs(at - expect) < .1f, hit ? floor.collider.name + " at y " + F(at) : "nothing under " + Vs(from));
+        }
+
+        // ⑥ What each orangutan's hand carries, all the way (12-22: from both its squares, up a step and down one): nothing of the
+        // course in that space - the riser it goes over, the plinth, the dome's bars, the next orangutan's home.
+        static void HandWays()
+        {
+            var hits = new SortedSet<string>(StringComparer.Ordinal);
+            int looked = 0;
+            for (int o = 0; o < T.Orangs; o++)
+                for (int h = 0; h < 2; h++)
+                    foreach (var way in new[] { T.OrangWay.Up, T.WayOf(o, false) })
+                        for (float u = .4f; u < T.HandOpen(way); u += .02f)
+                        {
+                            Vector3 p = T.HandAt(way, h, u, out float turn);
+                            var q = T.OrangTurn(o) * Quaternion.Euler(0f, turn, 0f);
+                            looked++;
+                            foreach (var c in Physics.OverlapBox(frame.TransformPoint(T.ByOrang(o, p.x, p.z, p.y + .55f)), V(.76f, .5f, .76f), frame.rotation * q, ~0, QueryTriggerInteraction.Ignore))
+                                if (c.GetComponentInParent<OrangutanHand>() == null)
+                                    hits.Add("orangutan " + (o + 1) + " square " + h + " " + way + ": " + c.name);
+                        }
+            Check("E4 nothing in the way of what the orangutans' hands carry", hits.Count == 0, looked + " places looked at" + (hits.Count > 0 ? "; " + string.Join(" | ", hits) : ""));
         }
 
         static void Ahead(string name, Vector3 from, Vector3 dir, float distance, bool expectHit)
@@ -776,8 +801,8 @@ namespace ChessFight.PawnRush.Editor
             var crocodiles = frame.GetComponentsInChildren<BridgeCrocodile>(true);
             HuntingElephant Elephant(int e) => Array.Find(elephants, x => x.Index == e);
             BridgeCrocodile Crocodile(int k) => Array.Find(crocodiles, x => x.Index == k);
-            // Every hand open (their fingers down) as in Play when nobody is in them.
-            for (int k = 0; k < hands.Count; k++) hands[k].PretendForPicture(-1f, 1.0, false);
+            // The orangutans at home, no hand out, as in Play when nobody comes.
+            hands.PretendClear();
             Shot("rm_00_overview", 1.0, V(0f, 160f, 53.9f), V(0f, 0f, 54f), 50f);   // north up
             Shot("rm_01_from_the_south", 1.0, V(30f, 70f, -45f), V(0f, 4f, 56f), 55f);
             // The game camera at each beat's start (the camera the sight measure uses).
@@ -823,17 +848,16 @@ namespace ChessFight.PawnRush.Editor
             double crabAt = 2.0;
             Vector3 crab = T.P(T.CrabB, T.CrabMiddleR(1), T.L2) + Quaternion.Euler(0f, T.CrabB, 0f) * V(0f, 0f, T.CrabShift(crabAt));
             Shot("rm_20_crab_close", crabAt, T.P(T.CrabB + 8f, T.Radius(crab) - 1f, T.L2 + 2.4f), crab + V(0f, .6f, 0f), 45f);
-            // The chess table as if a round were on: orangutan 1's right hand half way up with its rider, orangutan 2 having
-            // shown its answer (its wrong hand at its head).
+            // The chess table as if a round were on: orangutan 1 holding someone from its right square up before its face,
+            // orangutan 2 having shown its answer (its wrong square gone), orangutan 3 about to set someone down a step.
             double when = 50.0;
-            int right0 = hands.RightOf(0);
-            hands[right0].PretendForPicture(T.HandJoin + T.HandPass * .5f, when, false);
+            hands.Body(0).PretendForPicture(T.HandMove(T.OrangWay.Up, hands.RightOf(0)), 1.6f, when);
             hands.PretendShown(1, when);
+            hands.Body(2).PretendForPicture(T.HandMove(T.OrangWay.Down, 1 - hands.RightOf(2)), 2.6f, when);
             Shot("rm_16_orangutans_hands", when, T.P(2f, 40f, T.L2 + 5f), T.P(-16f, 45f, T.StepY[1]), 64f);
-            Shot("rm_19_orangutan_close", when, T.P(-9f, 41.5f, T.L2 + 3.5f), T.P(-8f, T.OrangR, T.L2 + 2.6f), 50f);
+            Shot("rm_19_orangutan_close", when, T.ByOrang(0, -4f, 10f, 4f), T.ByOrang(0, 0f, 1.5f, 1.8f), 50f);
             Shot("rm_17_observatory_exit", when, T.P(-8f, 40f, T.L3 + 6f), T.Exit + V(0f, 2f, 0f), 62f);
             hands.PretendClear();
-            for (int k = 0; k < hands.Count; k++) hands[k].PretendForPicture(-1f, when, false);
             Object.DestroyImmediate(camera.gameObject);
             Object.DestroyImmediate(sun.gameObject);
         }
@@ -877,12 +901,12 @@ namespace ChessFight.PawnRush.Editor
     // where the clock puts it, and stand-ins (StandIn: a body that can be driven, hit and thrown) where each animal should or
     // should not reach them - on tiger 1's line in the lane and between two lines, walkers before two elephants on the board
     // (one caught, one sprinting out of the red ring), a corner out of every elephant's sight and just out of the east gate, two in kangaroo 1's pouch, on the crab file's line and beside
-    // it, on the bridge's deck by a crocodile and on the beach beside the bridge's end, in orangutan 1's two palms. Still
-    // nobody runs it.
+    // it, on the bridge's deck by a crocodile and on the beach beside the bridge's end; and three real pawns on the chess table's
+    // steps, from square to square (RoyalMenagerieOrangutanCheck.cs). Still nobody runs it.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.RoyalMenageriePlayCheck.RunPlayBatch -logFile <file>
     // Results: Logs/RoyalMenagerieValidation/play.txt.
     [InitializeOnLoad]
-    public static class RoyalMenageriePlayCheck
+    public static partial class RoyalMenageriePlayCheck
     {
         const string ActiveKey = "ChessFight.R1121.Menagerie.Play", ExitKey = "ChessFight.R1121.Menagerie.Exit", BadKey = "ChessFight.R1121.Menagerie.Bad";
         // 12-22 -rmOnline: the same run on the prefab tests' online clock (F12, ObstacleClock.UseOnlineSize: a match's Unix seconds)
@@ -895,11 +919,9 @@ namespace ChessFight.PawnRush.Editor
         static Transform zoo;
         static double began, placedAt, placedClock;   // placed: scene time and the obstacle clock (12-22: they differ by a match's size on -rmOnline)
         static int steps;
-        static StandIn onLine, betweenLines, inHole, outEast, pouchA, pouchB, onFile, offFile, onBridge, byBridge, inRight, inWrong;
+        static StandIn onLine, betweenLines, inHole, outEast, pouchA, pouchB, onFile, offFile, onBridge, byBridge;
         static int crocAimed = -1;
         static CrocDodger crocDodger;
-        static OrangutanHand rightHand, wrongHand, idleHand;
-        static float rightOff = -1f, wrongOff = -1f;
 
         sealed class StandIn : MonoBehaviour, ICharacterDriver, IHitReceiver, ILaunchable
         {
@@ -1122,10 +1144,11 @@ namespace ChessFight.PawnRush.Editor
                 stillShift = 0.0;
                 stillShiftAt = double.NegativeInfinity;
                 steps = 0;
-                rightOff = wrongOff = -1f;
-                onLine = betweenLines = inHole = outEast = pouchA = pouchB = onFile = offFile = onBridge = byBridge = inRight = inWrong = null;
+                onLine = betweenLines = inHole = outEast = pouchA = pouchB = onFile = offFile = onBridge = byBridge = null;
+                OrangClear();
                 crocAimed = -1;
                 crocDodger = null;
+                CrocCalmReset();
                 crocShots.Clear();
                 crocWas.Clear();
                 crocHow.Clear();
@@ -1148,22 +1171,7 @@ namespace ChessFight.PawnRush.Editor
                 dropClear = float.MaxValue;
                 earGap = float.MaxValue;
                 idleTrunk = 0f;
-                crabStage = 0;
-                CrabMotion.CheckShift = 0.0;
-                CrabMotion.CheckQuiet = false;
-                crabPawn = null;
-                GripTimeBack();
-                gripArmed = false;
-                gripStrips.Clear();
-                gripShuts.Clear();
-                gripCaught.Clear();
-                gripBoneSamples = 0;
-                gripBoneOff = gripBoneRaise = 0f;
-                gripBoneWorst = "";
-                CrabRealGone();
-                CrabRunGone();
-                CrabPhysicsBack();
-                rightHand = wrongHand = idleHand = null;
+                CrabClear();
                 began = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update -= Tick;
@@ -1223,46 +1231,27 @@ namespace ChessFight.PawnRush.Editor
                     // from it), and on the beach beside the bridge's beach end.
                     crocAimed = 0;
                     T.CrocStretch(0, out float a0, out float a1);
-                    onBridge = Place("on the bridge's deck by crocodile 1's stretch", at, T.BridgeAt((a0 + a1) * .5f, .3f));
+                    // (12-22, 5th pass) on the online clock, its start another every run, 0.8 m in from crocodile 1's edge, out
+                    // of crocodile 3's reach: at 0.3 crocodile 3 kept it to itself for the whole check in 2 runs of 8 (the
+                    // sim: 15 of 120 starts; at 0.6 crocodile 1 bites it within 15 s from every one).
+                    onBridge = Place("on the bridge's deck by crocodile 1's stretch", at, T.BridgeAt((a0 + a1) * .5f, HasArg("-rmOnline") ? .6f : .3f));
                     // 12-22 (the crocodiles' review): one on the deck's outer half between the beach end and crocodile 1's
                     // stand-in that steps 3 m along the deck out of the red ring whenever a crocodile rears at it (the
                     // bite shuts on nothing: the miss), more than 4.8 m from crocodile 2's loop. (12-22, third pass: 0.8 m
                     // in from the left edge, in the left crocodiles' jaws' reach - 0.5 m was in nobody's)
                     crocDodger = Dodger("on the deck's outer half, stepping out of the red ring", at, 5f, 2f, -.6f);
                     byBridge = Place("on the beach just off the bridge's end", at, T.P(21.4f, 50.5f, T.L2));
-                    if (Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") is "1" or "run") CrocRealPlace(at);
+                    if (Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") is "1" or "run" or "runup") CrocRealPlace(at);
                     // Two in kangaroo 1's pouch (they ride along: children of it): one seat, so one is thrown and one bounced.
                     var roo = placed.GetComponentsInChildren<PouchKangaroo>()[0].transform;
                     pouchA = Place("in kangaroo 1's pouch (left)", roo, V(-.3f, .15f, .95f), 1.2f);
                     pouchB = Place("in kangaroo 1's pouch (right)", roo, V(.3f, .15f, .95f), 1.2f);
-                    // 12-22 '집게 판정': one 1.2 m before the crab file's line where crab 1's claws reach as it walks by (a
-                    // pawn-sized stand-in a claw can hang from), one 0.85 m behind the line (inside the old pinch box, out of
-                    // every claw's reach) and one 2.4 m before the file at r 45 (beside it, out of reach). 12-22 2nd: a real
-                    // pawn 4.5 m out from the first, where crab 2's claws pass as crab 1's pass it; the grip's pictures of both.
-                    var fileTurn = Quaternion.Euler(0f, T.CrabB, 0f);
-                    crabPawn = PlaceCrabPawn("before the crab file's line", at, T.P(T.CrabB, 41.5f, T.L2) + fileTurn * V(1.2f, 0f, 0f));
-                    onFile = Place("behind the crab file's line", at, T.P(T.CrabB, 41.5f, T.L2) + fileTurn * V(-.85f, 0f, 0f));
-                    offFile = Place("beside the crab file", at, T.P(T.CrabB + 3f, 45f, T.L2));
-                    CrabRealPlace(at, T.P(T.CrabB, 41.5f + 4.5f, T.L2) + fileTurn * V(1.2f, 0f, 0f), Quaternion.LookRotation(fileTurn * Vector3.left));
-                    CrabRunPlan();
-                    gripStrips.Add(new GripStrip { Prefix = "rm_play_crab_grip", Who = "the stand-in before its file", One = () => crabPawn, Throws = () => crabPawn != null ? crabPawn.Launches.Count : 0 });
-                    if (crabRealOne != null)
-                        gripStrips.Add(new GripStrip { Prefix = "rm_play_crab_real", Who = "the real pawn before its file", One = () => crabRealOne, Throws = () => crabRealThrows, Extra = CrabRealNow });
+                    CrabPlace(at);                            // RoyalMenagerieCrabCheck.cs
                     return;
                 }
-                if (rightHand == null)
-                {
-                    // After the hands' draw: one in each of orangutan 1's palms (they ride along: children of the palm).
-                    var hands = placed.GetComponentInChildren<OrangutanHands>();
-                    rightHand = hands[hands.RightOf(0)];
-                    wrongHand = hands[1 - hands.RightOf(0)];
-                    idleHand = hands[2 * 2];
-                    inRight = Place("in orangutan 1's right palm", rightHand.transform.Find("RM palm"), Vector3.zero, 1.2f);
-                    inWrong = Place("in orangutan 1's wrong palm", wrongHand.transform.Find("RM palm"), Vector3.zero, 1.2f);
-                    return;
-                }
+                if (orangHands == null) { OrangPlace(zoo); return; }   // after the hands' draw
                 Sample();
-                if (Time.timeAsDouble - placedAt < Watch) return;
+                if (Time.timeAsDouble - placedAt < WatchFor) return;
                 Judge();
             }
             catch (Exception e)
@@ -1333,7 +1322,11 @@ namespace ChessFight.PawnRush.Editor
         // far they went; where it is let go. Five pictures: the lunge, the jaws shut from the side and from above, carried,
         // in the water. RM_CROC_REALPAWN=run instead: one running (the crab's work, 12-22: a running pawn's body leads its
         // feet by 0.11 .. 0.14 m) along the deck ReachNear .. ReachFar in, to and fro over crocodile 4's stretch until a
-        // bite: the chest body against the grip point as the jaws shut, its speed then.
+        // bite: the chest body against the grip point as the jaws shut, its speed then. =runup (12-22, 5th pass): the same, at
+        // RunUpPace of its run until a crocodile has been after it for RunUpAfter s, then at full - it gets to the crocodile's
+        // spot before it: the late rearing, whose spot goes on with it (T.CrocAimShift).
+        const float RunUpPace = .8f, RunUpAfter = .3f;
+        static bool CrocRealRunUp => Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") == "runup";
         const string CrocRealPath = "Assets/Prefabs/RagdollPawn.prefab";
         static readonly (float at, string name)[] CrocRealMoments = { (-.1f, "1_lunge"), (0f, "2_shut_side"), (0f, "3_shut_top"), (.35f, "4_carried"), (1.07f, "5_water") };
         sealed class CrocRealPawn
@@ -1366,7 +1359,7 @@ namespace ChessFight.PawnRush.Editor
             if (prefab == null) { Log("      no real pawn for the crocodiles: nothing at " + CrocRealPath); return; }
             T.CrocReach(3, out float lo, out float hi);
             float side = T.CrocSide(3);
-            bool running = Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") == "run";
+            bool running = Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") is "run" or "runup";
             var spots = running ? new[] { ("run", -1f / (hi - lo), T.ReachNear) } : new[] { ("shallow", 1f / 3f, T.ReachNear), ("deep", 2f / 3f, T.ReachFar) };
             foreach (var (spot, k, depth) in spots)
             {
@@ -1413,7 +1406,13 @@ namespace ChessFight.PawnRush.Editor
             Vector3 move = T.BridgeHeading(b.x) * r.way + T.BridgeSide(b.x) * Mathf.Clamp((r.lane - b.y) * 2f, -.5f, .5f);
             move = zoo.TransformDirection(move);
             move.y = 0f;
-            r.driver.SetCommand(new CharacterCommand { Move = r.turns >= 4 ? Vector3.zero : move.normalized });
+            float pace = 1f;
+            if (CrocRealRunUp)
+            {
+                pace = RunUpPace;
+                foreach (var c in r.hunters) if (r.huntFrom.TryGetValue(c, out double from) && c.Clock - from > RunUpAfter) pace = 1f;
+            }
+            r.driver.SetCommand(new CharacterCommand { Move = r.turns >= 4 ? Vector3.zero : move.normalized * pace });
         }
 
         static void CrocRealShots()
@@ -1521,7 +1520,16 @@ namespace ChessFight.PawnRush.Editor
             var body = r.driver.FollowTarget.GetComponent<Rigidbody>();
             Vector3 v = body != null ? body.linearVelocity : Vector3.zero, d = chest - r.one.LaunchFrom;
             v.y = d.y = 0f;
-            return "; running " + F(v.magnitude) + " m/s (pass " + (r.turns + 1) + "), its chest " + F(v.sqrMagnitude > .01f ? Vector3.Dot(d, v.normalized) : 0f) + " m ahead of its feet";
+            return "; " + CrocRealGap(r, chest) + "running " + F(v.magnitude) + " m/s (pass " + (r.turns + 1) + "), its chest " + F(v.sqrMagnitude > .01f ? Vector3.Dot(d, v.normalized) : 0f) + " m ahead of its feet";
+        }
+
+        // The body against the grip point split along the bridge (+ past it, the way it runs) and across it, with the pace the
+        // crocodile saw as it reared (12-22: to tell a late rearing from a wrong pace).
+        static string CrocRealGap(CrocRealPawn r, Vector3 chest)
+        {
+            if (r.by == null) return "";
+            Vector2 c = T.BridgeLocal(zoo.InverseTransformPoint(chest)), g = T.BridgeLocal(r.by.GripAt(r.bitAt)), feet = T.BridgeLocal(zoo.InverseTransformPoint(r.one.LaunchFrom));
+            return "the body " + F((c.x - g.x) * r.way) + " m past it along the bridge (feet " + F((feet.x - g.x) * r.way) + "), " + F(c.y - g.y) + " m across; it reared " + r.by.RearNote + "; ";
         }
 
         static void CrocRealTimeBack()
@@ -1592,1034 +1600,6 @@ namespace ChessFight.PawnRush.Editor
                     Log("      tiger " + (mover != null ? mover.Index : -1) + " " + does + " at " + F(tm.StageAge) + " s (" + name + "): " + tm.Now);
                 }
             }
-        }
-
-        // 12-22, the crabs' open points: a chorus and a spar seen (their gesture clock moved on to the next of each, the
-        // walk by the same amount); and (12-22, '집게 판정') a crab's grip on the stand-in before its file, frame by frame:
-        // its claw winding up, lunging, shut round it, lifting it, holding it up, letting go in the swing, the throw, after
-        static int crabStage, sparA;
-        static double crabNext;
-        const double CrabSettle = .35;   // s from moving the gesture clock on to its picture (the blends done)
-
-        // a pawn-sized stand-in (1 m, a pawn's shape drawn) before the file that a crab's claw can hang from (IMachineCarry)
-        // and throw; and the grip's pictures and the claws' bones against the grip table
-        static CrabStandIn crabPawn;
-        static bool gripArmed;
-        static double gripArmedAt;
-        static float gripMaxDelta = -1f;
-        const double GripArm = 8.0;   // s in Play
-        // s after the strike began: the claw wound up (its peak, frame 5), lunging open (10), just shut (13), lifting, held up,
-        // just let go in the swing, thrown, after
-        static readonly (double at, string name)[] GripMoments =
-        {
-            (.17, "wind"), (.33, "lunge"), (.45, "shut"), (.70, "lift"), (.88, "held"), (1.04, "let_go"), (1.25, "thrown"), (1.70, "after"),
-        };
-        // the camera's places from the pawn: (across the claw's way, + on its front side, along the claw's way from the
-        // crab, up) m, so that the claw shutting on it is seen from the side; first from the file's back side (the giraffes'
-        // trough box stands on the front side)
-        static readonly Vector3[] GripEyes = { new Vector3(-2.9f, 0f, 2.1f), new Vector3(-2.4f, -.3f, 2f), new Vector3(2.3f, .3f, 1.5f), new Vector3(2.6f, 1f, 1.8f) };
-        static float gripBoneOff, gripBoneRaise;
-        static int gripBoneSamples;
-        static string gripBoneWorst = "";
-        // 12-22 2nd: every shut on someone as it happened (crab, whom, m from their middle, m over their feet, clock)
-        static readonly List<(int crab, ILaunchable one, float off, float above, double at)> gripShuts = new List<(int, ILaunchable, float, float, double)>();
-        static readonly Dictionary<BeachCrab, int> gripCaught = new Dictionary<BeachCrab, int>();
-        // a standing pawn's middle within this of the grip point as the jaws close (12-22 2nd, the coordinator's measure)
-        const float GripStandR = .05f;
-
-        // One pawn's strip of pictures (the stand-in's and the real pawn's): the first strike at it from GripArm on, from a
-        // camera fixed beside it, at the GripMoments; the shut also from above.
-        sealed class GripStrip
-        {
-            public string Prefix, Who;
-            public Func<ILaunchable> One;
-            public Func<int> Throws;
-            public Func<BeachCrab, string> Extra;
-            public int Stage, Shot, Runs;
-            public BeachCrab Crab;
-            public double At;
-            public Vector3 Eye, Look, Top;
-            public double From = double.NaN;   // strikes from this clock on (NaN: from when the frames are held at GripArm)
-            public bool Done => Runs >= 2;
-        }
-        static readonly List<GripStrip> gripStrips = new List<GripStrip>();
-
-        sealed class CrabStandIn : MonoBehaviour, ICharacterDriver, IHitReceiver, ILaunchable, IMachineCarry
-        {
-            public float feet;
-            public Vector3 home;
-            public readonly List<(double at, Vector3 hips)> Carries = new List<(double, Vector3)>();
-            public readonly List<(double at, Vector3 velocity)> Drops = new List<(double, Vector3)>();
-            public readonly List<(double at, Vector3 velocity)> Launches = new List<(double, Vector3)>();
-            Vector3 flying;
-            float flyUntil;
-            public void SetCommand(in CharacterCommand command) { }
-            public Transform FollowTarget => transform;
-            public void Teleport(Vector3 position, Quaternion rotation) { }
-            public void ApplyHit(Vector3 push, float knockdownSeconds, float staminaDamage, bool dropFromWallOrRide) { }
-            public Vector3 LaunchFrom => transform.position + Vector3.down * feet;
-            // thrown: flies its arc (no physics) a moment, then stands back at home
-            public void Launch(Vector3 velocity)
-            {
-                Launches.Add((ObstacleClock.Now, velocity));
-                flying = velocity;
-                flyUntil = Time.time + .9f;
-            }
-            public bool Carry(Vector3 hips, Vector3 velocity, Vector3 facing, float lean)
-            {
-                Carries.Add((ObstacleClock.Now, hips));
-                transform.position = hips;
-                return true;
-            }
-            public void Drop(Vector3 velocity) => Drops.Add((ObstacleClock.Now, velocity));
-            public Vector3 CarryMove => Vector3.zero;
-            public bool CarrySprint(float dt) => false;
-            public bool CarryShove => false;
-            void FixedUpdate()
-            {
-                if (flyUntil <= 0f) return;
-                if (Time.time < flyUntil)
-                {
-                    transform.position += flying * Time.fixedDeltaTime;
-                    flying += Physics.gravity * Time.fixedDeltaTime;
-                    return;
-                }
-                flyUntil = 0f;
-                transform.localPosition = home;
-            }
-        }
-
-        static CrabStandIn PlaceCrabPawn(string name, Transform parent, Vector3 feetAt)
-        {
-            const float height = 1f;
-            var go = new GameObject("R1121 stand-in " + name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = feetAt + Vector3.up * (height * .5f);
-            go.AddComponent<BoxCollider>().size = new Vector3(.4f, height, .4f);
-            // drawn as a pawn: its base, body, collar and head (no colliders)
-            void Part(PrimitiveType type, float y, Vector3 size)
-            {
-                var p = GameObject.CreatePrimitive(type);
-                Object.Destroy(p.GetComponent<Collider>());
-                p.transform.SetParent(go.transform, false);
-                p.transform.localPosition = new Vector3(0f, y - height * .5f, 0f);
-                p.transform.localScale = size;
-            }
-            Part(PrimitiveType.Cylinder, .05f, new Vector3(.6f, .05f, .6f));
-            Part(PrimitiveType.Cylinder, .38f, new Vector3(.3f, .22f, .3f));
-            Part(PrimitiveType.Cylinder, .61f, new Vector3(.4f, .025f, .4f));
-            Part(PrimitiveType.Sphere, .78f, new Vector3(.34f, .34f, .34f));
-            var s = go.AddComponent<CrabStandIn>();
-            s.feet = height * .5f;
-            s.home = go.transform.localPosition;
-            return s;
-        }
-
-        // 12-22 2nd (the coordinator: the user looks at the real pawn): a RagdollPawn (Assets/Prefabs/RagdollPawn.prefab, the
-        // elephant check's way: no physics profile, the scene's 50 Hz) 1.2 m before the file 4.5 m out from the stand-in,
-        // where crab 2's claws pass as crab 1's pass the stand-in. Each shut on it, where its hips hang against where the claw
-        // hangs them, how far it leans, whether it digs into the crab, where it comes down (the pond's water: put back home
-        // at once, before a crocodile minds it); its shape round the grip point's heights.
-        const string CrabRealPath = "Assets/Prefabs/RagdollPawn.prefab";
-        // its hips from where the claw hangs them: held up (the lift, after AlignT) and in the swing before the claw lets go
-        // (the claw then moves about 5 m/s: at the scene's 50 Hz a physics step is 0.1 m of it)
-        const float RealFollowMost = .06f, RealSwingMost = .15f, RealLeanMost = 30f, RealDigMost = .05f;
-        // where the jaws shut on it, its skin at most this far out from its middle (the shut fingers' round 0.155 and 2 cm squeezed)
-        const float RealGirthMost = .175f;
-        // 12-22 3rd: at the check scene's 50 Hz a thrown pawn comes down 0.8 .. 1.3 m short of the aim (one on the pond's
-        // edge); at the game's 120 Hz (RM_CRAB_HZ=120) every throw lands 0.12 .. 0.37 m from it, in the water. Below 100 Hz
-        // a dry landing this near the aim is written down as short, not failed.
-        const float RealShortMost = 1.5f;
-        static GameObject crabReal;
-        static ICharacterDriver crabRealDriver;
-        static ILaunchable crabRealOne;
-        static Transform crabRealHead;
-        static Vector3 crabRealHome;            // its feet, the zoo's frame
-        static Quaternion crabRealFacing = Quaternion.identity;
-        static BeachCrab crabRealBy;            // the crab holding it now
-        static double crabRealHeldAt, crabRealLetAt = double.NaN, crabRealWetAt = double.NaN;
-        static Vector3 crabRealWetPos;
-        static bool crabRealProfiled, crabRealSplashShot;
-        static int crabRealCatches, crabRealThrows, crabRealInPond, crabRealDry, crabRealShort, crabRealHeld;
-        static float crabRealFollow, crabRealFollowIn, crabRealSwing, crabRealLean, crabRealDig, crabRealSink = float.NaN, gripStandFollow, crabRealShutGirth = float.NaN;
-        static string crabRealDigBy = "", crabRealFollowWhen = "", crabRealSwingWhen = "";
-        static readonly List<string> crabRealNotes = new List<string>();
-
-        static void CrabRealPlace(Transform frame, Vector3 feet, Quaternion facing)
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CrabRealPath);
-            if (prefab == null) { Log("      no real pawn for the crab: nothing at " + CrabRealPath); return; }
-            crabRealHome = feet;
-            crabRealFacing = facing;
-            crabReal = Object.Instantiate(prefab, frame.TransformPoint(feet), frame.rotation * facing);
-            crabReal.name = "R1121 real pawn before the crab file";
-            crabRealDriver = crabReal.GetComponentInChildren<ICharacterDriver>();
-            crabRealOne = crabRealDriver as ILaunchable;
-            if (crabRealOne == null) crabRealOne = crabReal.GetComponentInChildren<ILaunchable>();
-            if (crabRealDriver is ITeamAssignable member) member.AssignTeam(0);
-            crabRealDriver?.SetCommand(default);
-            foreach (var t in crabReal.GetComponentsInChildren<Transform>(true))
-                if (t.name == "P_Head") { crabRealHead = t; break; }
-            WaterZone.Touched -= CrabRealDips;
-            WaterZone.Touched += CrabRealDips;
-            Log("      a real pawn (" + CrabRealPath + ") stands 1.2 m before the crab file, 4.5 m out from the stand-in" + (crabRealDriver == null ? " - no ICharacterDriver on it" : ""));
-        }
-
-        static void CrabRealGone()
-        {
-            WaterZone.Touched -= CrabRealDips;
-            if (crabReal != null) Object.Destroy(crabReal);
-            crabReal = null;
-            crabRealDriver = null;
-            crabRealOne = null;
-            crabRealHead = null;
-            crabRealBy = null;
-            crabRealHeldAt = 0.0;
-            crabRealLetAt = crabRealWetAt = double.NaN;
-            crabRealProfiled = crabRealSplashShot = false;
-            crabRealCatches = crabRealThrows = crabRealInPond = crabRealDry = crabRealShort = crabRealHeld = 0;
-            crabRealFollow = crabRealFollowIn = crabRealSwing = crabRealLean = crabRealDig = gripStandFollow = 0f;
-            crabRealSink = crabRealShutGirth = float.NaN;
-            crabRealDigBy = crabRealFollowWhen = crabRealSwingWhen = "";
-            crabRealNotes.Clear();
-        }
-
-        static void CrabRealDips(ICharacterDriver driver, WaterZone zone, Collider first)
-        {
-            if (crabRealDriver == null || !ReferenceEquals(driver, crabRealDriver) || zone == null || !zone.name.StartsWith("RM pond", StringComparison.Ordinal)) return;
-            if (!double.IsNaN(crabRealWetAt)) return;
-            crabRealWetAt = ObstacleClock.Now;
-            crabRealWetPos = first != null ? first.transform.position : crabRealOne.LaunchFrom;
-        }
-
-        // The body's line at a height (world): from its hips up toward its head body, level there.
-        static Vector3 CrabRealAxis(float y)
-        {
-            Vector3 hips = crabRealDriver.FollowTarget.position;
-            if (crabRealHead == null || Mathf.Abs(crabRealHead.position.y - hips.y) < .05f) return new Vector3(hips.x, y, hips.z);
-            Vector3 p = Vector3.LerpUnclamped(hips, crabRealHead.position, (y - hips.y) / (crabRealHead.position.y - hips.y));
-            p.y = y;
-            return p;
-        }
-
-        // Its skin as drawn (every part it draws, skinned ones baked; world): the most it reaches out level from its body's
-        // line within 2 cm of each height, and which part reaches that far.
-        static float[] CrabRealGirth(float[] heights) => CrabRealGirth(heights, null);
-
-        static float[] CrabRealGirth(float[] heights, string[] by)
-        {
-            var girth = new float[heights.Length];
-            var axis = new Vector3[heights.Length];
-            for (int k = 0; k < heights.Length; k++) axis[k] = CrabRealAxis(heights[k]);
-            foreach (var r in crabReal.GetComponentsInChildren<Renderer>())
-            {
-                if (!r.enabled) continue;
-                Vector3[] vs = null;
-                Matrix4x4 at = r.transform.localToWorldMatrix;
-                if (r is SkinnedMeshRenderer skin)
-                {
-                    if (skin.sharedMesh == null) continue;
-                    var baked = new Mesh();
-                    skin.BakeMesh(baked, true);
-                    vs = baked.vertices;
-                    Object.Destroy(baked);
-                    if (vs.Length == 0) continue;
-                    // BakeMesh's space (with or without the renderer's scale) differs between Unity versions: the frame
-                    // whose box matches the drawn one (the giraffe floor check's way)
-                    var noScale = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
-                    float bestOff = float.PositiveInfinity;
-                    foreach (var cand in new[] { noScale, skin.transform.localToWorldMatrix })
-                    {
-                        var box = new Bounds(cand.MultiplyPoint3x4(vs[0]), Vector3.zero);
-                        for (int i = 1; i < vs.Length; i += 7) box.Encapsulate(cand.MultiplyPoint3x4(vs[i]));
-                        float off = (box.center - skin.bounds.center).magnitude + (box.size - skin.bounds.size).magnitude;
-                        if (off < bestOff) { bestOff = off; at = cand; }
-                    }
-                }
-                else if (r is MeshRenderer)
-                {
-                    var mf = r.GetComponent<MeshFilter>();
-                    if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
-                    vs = mf.sharedMesh.vertices;
-                }
-                if (vs == null) continue;
-                foreach (var v in vs)
-                {
-                    Vector3 w = at.MultiplyPoint3x4(v);
-                    for (int k = 0; k < heights.Length; k++)
-                        if (Mathf.Abs(w.y - heights[k]) <= .02f)
-                        {
-                            float d = new Vector2(w.x - axis[k].x, w.z - axis[k].z).magnitude;
-                            if (d > girth[k]) { girth[k] = d; if (by != null) by[k] = r.name; }
-                        }
-                }
-            }
-            return girth;
-        }
-
-        // Each frame: the real pawn against the crab holding it.
-        static void CrabRealSample(BeachCrab[] crabs)
-        {
-            if (crabReal == null || crabRealDriver == null || crabRealDriver.FollowTarget == null) return;
-            double inPlay = Time.timeAsDouble - placedAt;
-            Transform hipsT = crabRealDriver.FollowTarget;
-            float ground = zoo.TransformPoint(crabRealHome).y;
-            if (!crabRealProfiled && inPlay >= .8 && crabRealCatches == 0 && crabRealBy == null)
-            {
-                crabRealProfiled = true;
-                // over its feet (LaunchFrom), every 4 cm
-                float feetY = crabRealOne.LaunchFrom.y;
-                var hs = new float[24];
-                for (int i = 0; i < hs.Length; i++) hs[i] = .06f + .04f * i;
-                var world = new float[hs.Length];
-                for (int i = 0; i < hs.Length; i++) world[i] = feetY + hs[i];
-                var who = new string[hs.Length];
-                float[] girth = CrabRealGirth(world, who);
-                var parts = new List<string>();
-                for (int i = 0; i < hs.Length; i++) parts.Add(F(hs[i]) + " " + F(girth[i]) + (who[i] != null && (i == 0 || who[i] != who[i - 1]) ? " (" + who[i] + ")" : ""));
-                float top = float.NegativeInfinity;
-                foreach (var r in crabReal.GetComponentsInChildren<Renderer>()) if (r.enabled) top = Mathf.Max(top, r.bounds.max.y);
-                crabRealNotes.Add("standing: its hips " + F(hipsT.position.y - ground) + " m over the beach, its feet (LaunchFrom) " + F(crabRealOne.LaunchFrom.y - ground)
-                    + " m, its top " + F(top - ground) + " m; its girth (m out from its body's line) at heights over its feet: " + string.Join(", ", parts));
-                Log("      the real pawn " + crabRealNotes[crabRealNotes.Count - 1]);
-            }
-            BeachCrab by = null;
-            foreach (var bc in crabs) if (ReferenceEquals(bc.Held, crabRealOne)) { by = bc; break; }
-            // the physics' last step (the hips' body, not its drawn place): where the crab's clock was as it stepped
-            var hipsBody = hipsT.GetComponent<Rigidbody>();
-            Vector3 hipsAt = hipsBody != null ? hipsBody.position : hipsT.position;
-            double stepped = Time.timeAsDouble - Time.fixedTimeAsDouble - Time.fixedDeltaTime;
-            if (by != null && crabRealBy == null)
-            {
-                crabRealCatches++;
-                double since = by.Does == BeachCrab.Act.Lift ? by.Clock - by.DoesAt : double.PositiveInfinity;
-                crabRealHeldAt = by.Clock - (double.IsInfinity(since) ? 0.0 : since);
-                string shut = "crab " + by.Index + " shut at clock " + F((float)crabRealHeldAt) + " s: " + F(by.LastGripOff) + " m from its middle (its hips' line), " + F(by.LastGripAbove) + " m over its feet (LaunchFrom)";
-                if (since <= .05)
-                {
-                    // the shape there, while it still stands (seen within 0.05 s of the shut)
-                    Vector3 g = by.transform.position + by.transform.rotation * by.ClawLocal(by.DoesAt, CrabGrip.Part.G);
-                    Vector3 feet = crabRealOne.LaunchFrom, axis = CrabRealAxis(g.y);
-                    float sink = ground - feet.y;
-                    crabRealSink = float.IsNaN(crabRealSink) ? sink : Mathf.Max(crabRealSink, sink);
-                    float girth = CrabRealGirth(new[] { g.y })[0];
-                    crabRealShutGirth = float.IsNaN(crabRealShutGirth) ? girth : Mathf.Max(crabRealShutGirth, girth);
-                    shut += ", " + F(g.y - ground) + " m over the beach (its feet " + F(sink) + " m under it); the grip point " + F(new Vector2(g.x - axis.x, g.z - axis.z).magnitude)
-                        + " m from its body's line there, its girth there " + F(girth) + " m (the shut fingers' round 0.155 m), leaning " + F(Vector3.Angle(hipsT.up, Vector3.up)) + " deg";
-                }
-                else shut += " (seen " + (double.IsInfinity(since) ? "after the lift" : F((float)since) + " s after it") + ": its shape there not measured)";
-                crabRealNotes.Add(shut);
-                Log("      the real pawn: " + shut);
-            }
-            if (by != null)
-            {
-                crabRealHeld++;
-                double c = by.Clock - stepped;
-                float d = (hipsAt - by.HangAt(c)).magnitude;
-                string when = by.Does + " " + F((float)(c - by.DoesAt)) + " s in, the claw at " + F((by.HangAt(c + .01) - by.HangAt(c - .01)).magnitude / .02f) + " m/s";
-                if (by.Does == BeachCrab.Act.Toss) { if (d > crabRealSwing) { crabRealSwing = d; crabRealSwingWhen = when; } }
-                else if (c - crabRealHeldAt >= CrabGrip.AlignT) { if (d > crabRealFollow) { crabRealFollow = d; crabRealFollowWhen = when; } }
-                else crabRealFollowIn = Mathf.Max(crabRealFollowIn, d);
-                crabRealLean = Mathf.Max(crabRealLean, Vector3.Angle(hipsT.up, Vector3.up));
-                var own = by.GetComponentsInChildren<Collider>();
-                foreach (var a in crabReal.GetComponentsInChildren<Collider>())
-                {
-                    if (!a.enabled || a.isTrigger) continue;
-                    foreach (var b in own)
-                    {
-                        if (b == null || !b.enabled || b.isTrigger) continue;
-                        if (Physics.ComputePenetration(a, a.transform.position, a.transform.rotation, b, b.transform.position, b.transform.rotation, out _, out float depth) && depth > crabRealDig)
-                        {
-                            crabRealDig = depth;
-                            crabRealDigBy = a.name + " in " + b.name;
-                        }
-                    }
-                }
-            }
-            if (by == null && crabRealBy != null)
-            {
-                crabRealThrows++;
-                crabRealLetAt = ObstacleClock.Now;
-                crabRealWetAt = double.NaN;
-                crabRealSplashShot = false;
-            }
-            crabRealBy = by;
-            if (double.IsNaN(crabRealLetAt)) return;
-            bool wet = !double.IsNaN(crabRealWetAt);
-            if (!wet && ObstacleClock.Now - crabRealLetAt < 3.0) return;
-            Vector3 to = crabs.Length > 0 ? zoo.InverseTransformPoint(crabs[0].ThrowTo) : Vector3.zero;
-            Vector3 at = zoo.InverseTransformPoint(wet ? crabRealWetPos : hipsT.position);
-            var strip = gripStrips.Find(s => s.Prefix == "rm_play_crab_real");
-            if (wet)
-            {
-                // the splash, once, after the strip's throw; put back once the strip's pictures are taken
-                if (strip != null && strip.Crab != null && !crabRealSplashShot && ObstacleClock.Now - strip.At < 5.0)
-                {
-                    crabRealSplashShot = true;
-                    Vector3 c = zoo.InverseTransformPoint(strip.Crab.transform.position), away = at - c;
-                    away.y = 0f;
-                    away = away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.forward;
-                    var cam = new GameObject("Crab real pawn camera").AddComponent<Camera>();
-                    try { PlayShot(cam, "rm_play_crab_real_9_splash", at - away * 2.5f + Vector3.up * 3.5f, at, 50f); }
-                    finally { Object.Destroy(cam.gameObject); }
-                }
-                if (strip != null && strip.Stage == 1) return;
-                crabRealInPond++;
-            }
-            else if (Time.fixedDeltaTime > 1f / 100f && new Vector2(at.x - to.x, at.z - to.z).magnitude <= RealShortMost) crabRealShort++;
-            else crabRealDry++;
-            crabRealNotes.Add((wet ? "into the pond's water " + F((float)(crabRealWetAt - crabRealLetAt)) + " s after the throw" : "not in the pond 3 s after the throw")
-                + " at " + at.ToString("0.0") + " (aimed " + to.ToString("0.0") + ", " + F(new Vector2(at.x - to.x, at.z - to.z).magnitude) + " m off level)");
-            Log("      the real pawn: " + crabRealNotes[crabRealNotes.Count - 1] + "; put back before the file");
-            crabRealDriver.Teleport(zoo.TransformPoint(crabRealHome), zoo.rotation * crabRealFacing);
-            crabRealDriver.SetCommand(default);
-            crabRealLetAt = crabRealWetAt = double.NaN;
-        }
-
-        // the real pawn now, for the strip's lines: its hips in the crab's frame, its lean, and how far from where the claw
-        // hangs them (while held)
-        static string CrabRealNow(BeachCrab crab)
-        {
-            if (crabRealDriver == null || crabRealDriver.FollowTarget == null) return "";
-            Transform hipsT = crabRealDriver.FollowTarget;
-            var hipsBody = hipsT.GetComponent<Rigidbody>();
-            Vector3 hipsAt = hipsBody != null ? hipsBody.position : hipsT.position;
-            double stepped = Time.timeAsDouble - Time.fixedTimeAsDouble - Time.fixedDeltaTime;
-            Vector3 hips = Quaternion.Inverse(crab.transform.rotation) * (hipsAt - crab.transform.position);
-            string s = "its hips " + hips.ToString("0.00") + ", leaning " + F(Vector3.Angle(hipsT.up, Vector3.up)) + " deg";
-            if (ReferenceEquals(crab.Held, crabRealOne)) s += ", " + F((hipsAt - crab.HangAt(crab.Clock - stepped)).magnitude) + " m from where the claw hangs them";
-            return s;
-        }
-
-        // 12-22 3rd (the coordinator: most players run past): real pawns (the same prefab, put down and taken away here)
-        // that run at the file straight across crab 3's reach from the giraffes' side (-x in the file's frame, a run: 2.5
-        // m/s), on its right claw's lane (RunLane inward of its middle as the jaws should close): "jump" jumps 0.15 s into
-        // crab 3's strike at it (clock about 1.5), "dodge" turns back 0.2 s into it (both misses), "run" runs on (the catch);
-        // the strips' pictures of each. While they run on, their neck against their feet's line (LaunchFrom: the line under
-        // their hips): how far ahead of it, how high. The frames are held to 1/60 s while one is out.
-        sealed class CrabRunner
-        {
-            public string Mode;
-            public double Shut, Start, StruckAt = double.NaN, ShutAt = double.NaN, LetAt = double.NaN, EndAt = double.NaN;
-            public float Lane, Beach;
-            public Vector3 Way;
-            public GameObject Go;
-            public ICharacterDriver Driver;
-            public ILaunchable One;
-            public Rigidbody Hips, Head;
-            public GripStrip Strip;
-            public bool Jumped, Caught, Wet, Shifted, Done, Stood, Shot;
-            public int Throws;
-            public double TrailAt;
-            public readonly List<string> Trail = new List<string>();
-        }
-        static readonly List<CrabRunner> crabRunners = new List<CrabRunner>();
-        static readonly List<string> crabRunNotes = new List<string>();
-        static int crabRunSamples;
-        static float crabRunAheadSum, crabRunAheadMost, crabRunOutMost, crabRunFeetLow, crabRunFeetHigh, crabRunFeetSum, crabRunBeachLow, crabRunBeachHigh, crabRunBeachSum, crabRunLeanMost, crabRunSpeedSum;
-        static string crabRunStanding = "";
-        static bool crabRunHeld;
-        const float RunLane = -.55f, RunFrom = 3.2f, RunPast = -1.2f, RunLead = 1.15f;
-        // 12-22 3rd (the coordinator): a run with RM_CRAB_HZ=120 steps the physics at the game's rate (PhysicsProfile in the
-        // course scenes: 120 Hz, 24 solver iterations) instead of the scene's 50 Hz, for the crab's numbers; put back at the end.
-        static float crabHzStep = -1f;
-        static int crabHzIterations, crabHzVelocityIterations;
-
-        static void CrabPhysicsRate()
-        {
-            CrabPhysicsBack();
-            if (!int.TryParse(Environment.GetEnvironmentVariable("RM_CRAB_HZ"), out int hz) || hz <= 0) return;
-            crabHzStep = Time.fixedDeltaTime;
-            crabHzIterations = Physics.defaultSolverIterations;
-            crabHzVelocityIterations = Physics.defaultSolverVelocityIterations;
-            Time.fixedDeltaTime = 1f / hz;
-            Physics.defaultSolverIterations = 24;
-            Physics.defaultSolverVelocityIterations = 6;
-            Log("      the physics at " + hz + " Hz for this run (RM_CRAB_HZ, 24 solver iterations; the scene's " + F(1f / crabHzStep) + " Hz put back at the end)");
-        }
-
-        static void CrabPhysicsBack()
-        {
-            if (crabHzStep <= 0f) return;
-            Time.fixedDeltaTime = crabHzStep;
-            Physics.defaultSolverIterations = crabHzIterations;
-            Physics.defaultSolverVelocityIterations = crabHzVelocityIterations;
-            crabHzStep = -1f;
-        }
-
-        static void CrabRunPlan()
-        {
-            CrabRunGone();
-            var three = Array.Find(placed.GetComponentsInChildren<BeachCrab>(), x => x.Index == 3);
-            if (three == null) { crabRunNotes.Add("no crab 3"); return; }
-            double now = three.Clock, cycle = Math.Floor(now / T.CrabCycle) * T.CrabCycle;
-            void Plan(string mode, double shut)
-            {
-                float middle = T.CrabMiddleR(3) + T.CrabShift(shut);
-                var r = new CrabRunner { Mode = mode, Shut = shut, Start = shut - RunLead, Lane = middle + RunLane };
-                r.Strip = new GripStrip { Prefix = "rm_play_crab_" + mode, Who = "the pawn running at the file (" + mode + ")", One = () => r.One, Throws = () => r.Throws, Extra = b => CrabRunNow(r, b), From = r.Start - .5 };
-                crabRunners.Add(r);
-                Log("      a real pawn to run at crab 3 (" + mode + "): its lane r " + F(r.Lane) + ", off at clock " + F((float)r.Start) + " s for the jaws to close about " + F((float)shut) + " s (crab 3's middle then at r " + F(middle) + ")");
-            }
-            // crab 3 going out (its middle r 48.25 + the file's shift), then coming back, then going out again (the frames held)
-            Plan("jump", now + 1.9);
-            Plan("dodge", cycle + 9.0);
-            Plan("run", cycle + 11.2);
-            WaterZone.Touched -= CrabRunDips;
-            WaterZone.Touched += CrabRunDips;
-        }
-
-        static void CrabRunGone()
-        {
-            WaterZone.Touched -= CrabRunDips;
-            foreach (var r in crabRunners) if (r.Go != null) Object.Destroy(r.Go);
-            crabRunners.Clear();
-            crabRunNotes.Clear();
-            crabRunSamples = 0;
-            crabRunAheadSum = crabRunAheadMost = crabRunOutMost = crabRunFeetSum = crabRunBeachSum = crabRunLeanMost = crabRunSpeedSum = 0f;
-            crabRunFeetLow = crabRunBeachLow = float.MaxValue;
-            crabRunFeetHigh = crabRunBeachHigh = float.MinValue;
-            crabRunStanding = "";
-            if (crabRunHeld) { crabRunHeld = false; GripTimeBack(); }
-        }
-
-        static void CrabRunDips(ICharacterDriver driver, WaterZone zone, Collider first)
-        {
-            if (driver == null || zone == null || !zone.name.StartsWith("RM pond", StringComparison.Ordinal)) return;
-            foreach (var r in crabRunners)
-            {
-                if (r.Wet || double.IsNaN(r.LetAt) || !ReferenceEquals(driver, r.Driver)) continue;
-                r.Wet = true;
-                var crab = placed != null ? placed.GetComponentInChildren<BeachCrab>() : null;
-                Vector3 at = zoo.InverseTransformPoint(first != null ? first.transform.position : r.One.LaunchFrom), to = crab != null ? zoo.InverseTransformPoint(crab.ThrowTo) : at;
-                crabRunNotes.Add(r.Mode + ": into the pond's water " + F((float)(ObstacleClock.Now - r.LetAt)) + " s after the throw, " + F(new Vector2(at.x - to.x, at.z - to.z).magnitude) + " m off level from where it was aimed");
-                Log("      the running pawn " + crabRunNotes[crabRunNotes.Count - 1]);
-            }
-        }
-
-        static void CrabRunPut(CrabRunner r, Quaternion fileTurn)
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CrabRealPath);
-            if (prefab == null) { crabRunNotes.Add(r.Mode + ": no real pawn at " + CrabRealPath); return; }
-            Vector3 feet = T.P(T.CrabB, r.Lane, T.L2) + fileTurn * V(RunFrom, 0f, 0f);
-            r.Way = zoo.TransformDirection(fileTurn * Vector3.left);
-            r.Way.y = 0f;
-            r.Way.Normalize();
-            r.Beach = zoo.TransformPoint(feet).y;
-            r.Go = Object.Instantiate(prefab, zoo.TransformPoint(feet), Quaternion.LookRotation(r.Way));
-            r.Go.name = "R1121 real pawn running at the crab file (" + r.Mode + ")";
-            r.Driver = r.Go.GetComponentInChildren<ICharacterDriver>();
-            r.One = r.Driver as ILaunchable;
-            if (r.One == null) r.One = r.Go.GetComponentInChildren<ILaunchable>();
-            if (r.Driver == null || r.One == null || r.Driver.FollowTarget == null)
-            {
-                crabRunNotes.Add(r.Mode + ": no driver on the real pawn");
-                Object.Destroy(r.Go);
-                r.Go = null;
-                return;
-            }
-            if (r.Driver is ITeamAssignable member) member.AssignTeam(0);
-            r.Driver.SetCommand(default);
-            Transform hips = r.Driver.FollowTarget, head = hips.parent != null ? hips.parent.Find("Head") : null;
-            r.Hips = hips.GetComponent<Rigidbody>();
-            r.Head = head != null ? head.GetComponent<Rigidbody>() : null;
-        }
-
-        // Each frame: the running pawns put down, sent off, their neck while they run, the shut on them, their pictures.
-        static void CrabRunSample(BeachCrab[] crabs, bool drawn)
-        {
-            if (crabRunners.Count == 0 || zoo == null) return;
-            double inPlay = Time.timeAsDouble - placedAt;
-            var fileTurn = Quaternion.Euler(0f, T.CrabB, 0f);
-            var three = Array.Find(crabs, x => x.Index == 3);
-            double now = three != null ? three.Clock : ObstacleClock.Now;
-            double stepped = Time.timeAsDouble - Time.fixedTimeAsDouble - Time.fixedDeltaTime;
-            bool live = false;
-            foreach (var r in crabRunners)
-            {
-                if (r.Done) continue;
-                if (r.Go == null)
-                {
-                    if (!double.IsNaN(r.EndAt)) { r.Done = true; continue; }
-                    if (now < r.Start - .8) continue;
-                    if (inPlay > Watch - 1.5) { r.Done = true; crabRunNotes.Add(r.Mode + ": not run (too late)"); continue; }
-                    CrabRunPut(r, fileTurn);
-                    if (r.Go == null) { r.Done = true; continue; }
-                }
-                live = true;
-                BeachCrab by = null;
-                foreach (var bc in crabs) if (bc.Does != BeachCrab.Act.Walk && ReferenceEquals(bc.Aimed, r.One)) { by = bc; break; }
-                if (by != null && by.Does == BeachCrab.Act.Strike && double.IsNaN(r.StruckAt)) r.StruckAt = by.DoesAt;
-                bool held = by != null && ReferenceEquals(by.Held, r.One);
-                if (by != null && double.IsNaN(r.ShutAt) && (by.Does == BeachCrab.Act.Lift || by.Does == BeachCrab.Act.Miss))
-                {
-                    r.ShutAt = by.DoesAt;
-                    r.Caught = held;
-                    CrabRunShut(r, by, stepped);
-                }
-                if (r.Caught && !held && double.IsNaN(r.LetAt))
-                {
-                    r.LetAt = ObstacleClock.Now;
-                    r.Throws++;
-                    r.TrailAt = r.LetAt - .25;
-                }
-                // its flight after the throw: its hips every 0.25 s (the file's frame of its lane: x before the file, z out)
-                if (!double.IsNaN(r.LetAt) && !r.Wet && ObstacleClock.Now - r.TrailAt >= .25 && r.Hips != null)
-                {
-                    r.TrailAt = ObstacleClock.Now;
-                    Vector3 q = Quaternion.Inverse(fileTurn) * (zoo.InverseTransformPoint(r.Hips.position) - T.P(T.CrabB, r.Lane, T.L2));
-                    r.Trail.Add(F((float)(r.TrailAt - r.LetAt)) + " s " + q.ToString("0.0"));
-                }
-                // its command: stands until it is off, runs on its lane, stops past the file; the dodge turns back
-                Vector3 feet = r.One.LaunchFrom;
-                float x = (Quaternion.Inverse(fileTurn) * (zoo.InverseTransformPoint(feet) - T.P(T.CrabB, r.Lane, T.L2))).x;
-                double since = now - r.StruckAt;
-                Vector3 move = Vector3.zero;
-                bool jump = false;
-                if (!held && double.IsNaN(r.LetAt) && now >= r.Start)
-                {
-                    move = r.Way;
-                    if (r.Mode == "dodge" && since >= .2) move = since < 1.0 ? -r.Way : Vector3.zero;
-                    if (r.Mode == "jump" && since >= .15 && !r.Jumped) { jump = true; r.Jumped = true; }
-                    if (x < RunPast) move = Vector3.zero;
-                }
-                if (!held) r.Driver.SetCommand(new CharacterCommand { Move = move, Jump = jump });
-                // its neck from its feet's line: standing just before it is off, and while it runs on before a strike at it
-                Vector3 v = r.Hips != null ? r.Hips.linearVelocity : Vector3.zero;
-                v.y = 0f;
-                // (running on until the jaws close: the run's and the jump's before it jumps; the dodge's until it turns)
-                if (!held && double.IsNaN(r.ShutAt) && !r.Jumped && !(r.Mode == "dodge" && since >= .2) && r.Hips != null)
-                {
-                    Vector3 neck = CrabGrip.Neck(r.One, out Vector3 up), d = neck - feet;
-                    float ahead = Vector3.Dot(new Vector3(d.x, 0f, d.z), r.Way), off = new Vector2(d.x, d.z).magnitude, lean = Vector3.Angle(up, Vector3.up);
-                    if (!r.Stood && now < r.Start && now >= r.Start - .15 && crabRunStanding.Length == 0)
-                    {
-                        r.Stood = true;
-                        crabRunStanding = "standing: its neck " + F(d.y) + " m over its feet, " + F(neck.y - r.Beach) + " m over the beach, " + F(off) + " m off its feet's line, its body leaning " + F(lean) + " deg";
-                    }
-                    if (now >= r.Start && v.magnitude >= 2f)
-                    {
-                        crabRunSamples++;
-                        crabRunSpeedSum += v.magnitude;
-                        crabRunAheadSum += ahead;
-                        crabRunAheadMost = Mathf.Max(crabRunAheadMost, ahead);
-                        crabRunOutMost = Mathf.Max(crabRunOutMost, off);
-                        crabRunFeetLow = Mathf.Min(crabRunFeetLow, d.y);
-                        crabRunFeetHigh = Mathf.Max(crabRunFeetHigh, d.y);
-                        crabRunFeetSum += d.y;
-                        crabRunBeachLow = Mathf.Min(crabRunBeachLow, neck.y - r.Beach);
-                        crabRunBeachHigh = Mathf.Max(crabRunBeachHigh, neck.y - r.Beach);
-                        crabRunBeachSum += neck.y - r.Beach;
-                        crabRunLeanMost = Mathf.Max(crabRunLeanMost, lean);
-                    }
-                }
-                // its pictures (the frames held; not while the crabs' gestures are held for the chorus / spar)
-                if (drawn && r.Strip != null && !r.Strip.Done)
-                {
-                    GripStripStep(r.Strip, crabs);
-                    if (r.Strip.Stage == 1 && !r.Shifted && r.Strip.Crab != null)
-                    {
-                        // the camera on where the jaws will close: on by its run's lead
-                        r.Shifted = true;
-                        float left = Mathf.Max(0f, (float)(r.Strip.At + CrabGrip.StrikeT - r.Strip.Crab.Clock));
-                        Vector3 lead = zoo.InverseTransformVector(Vector3.ClampMagnitude(v * left, CrabGrip.LeadMost));
-                        if (r.Mode == "dodge") lead *= .5f;
-                        r.Strip.Eye += lead;
-                        r.Strip.Look += lead;
-                        r.Strip.Top += lead;
-                    }
-                }
-                // taken away: once in the pond (or 3 s after the throw), 1.6 s after a miss, 2.5 s after it should have been struck
-                if (double.IsNaN(r.EndAt))
-                {
-                    bool late = !double.IsNaN(r.LetAt) && ObstacleClock.Now - r.LetAt > 3.0;
-                    if ((r.Wet || late) && !r.Shot && r.Strip != null && r.Hips != null && drawn)
-                    {
-                        // where it came down, from over it on the crab's side
-                        r.Shot = true;
-                        Vector3 at = zoo.InverseTransformPoint(r.Hips.position), c = r.Strip.Crab != null ? zoo.InverseTransformPoint(r.Strip.Crab.transform.position) : at + Vector3.forward, away = at - c;
-                        away.y = 0f;
-                        away = away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.forward;
-                        var cam = new GameObject("Crab running pawn camera").AddComponent<Camera>();
-                        try { PlayShot(cam, "rm_play_crab_" + r.Mode + "_9_landed", at - away * 2.5f + Vector3.up * 3.5f, at, 50f); }
-                        finally { Object.Destroy(cam.gameObject); }
-                    }
-                    if (r.Wet) r.EndAt = now;
-                    else if (late)
-                    {
-                        r.EndAt = now;
-                        var crab = placed.GetComponentInChildren<BeachCrab>();
-                        Vector3 to = crab != null ? Quaternion.Inverse(fileTurn) * (zoo.InverseTransformPoint(crab.ThrowTo) - T.P(T.CrabB, r.Lane, T.L2)) : Vector3.zero;
-                        crabRunNotes.Add(r.Mode + ": not in the pond 3 s after the throw (aimed " + to.ToString("0.0") + " in its lane's frame; its hips " + string.Join(", ", r.Trail) + ")");
-                    }
-                    else if (!double.IsNaN(r.ShutAt) && !r.Caught) r.EndAt = r.ShutAt + 1.6;
-                    else if (double.IsNaN(r.StruckAt) && now > r.Shut + 2.5) { r.EndAt = now; crabRunNotes.Add(r.Mode + ": no strike at it (passed the file at x " + F(x) + ")"); }
-                }
-                if (!double.IsNaN(r.EndAt) && now >= r.EndAt && !held && (r.Strip == null || r.Strip.Stage == 0))
-                {
-                    Object.Destroy(r.Go);
-                    r.Go = null;
-                    r.Done = true;
-                }
-            }
-            if (live && inPlay < Watch - .3)
-            {
-                if (gripMaxDelta < 0f)
-                {
-                    gripMaxDelta = Time.maximumDeltaTime;
-                    Time.maximumDeltaTime = 1f / 60f;
-                }
-                crabRunHeld = true;
-            }
-            else if (crabRunHeld)
-            {
-                crabRunHeld = false;
-                if (!gripArmed || inPlay > Watch - .3) GripTimeBack();
-            }
-        }
-
-        // The shut on a running pawn: where its neck was (its bodies' last step, put back to the shut by their speed) against
-        // the grip point; and what the old rule (the line up from its feet, the grip point 0.52 - 0.64 m over them) said.
-        static void CrabRunShut(CrabRunner r, BeachCrab by, double stepped)
-        {
-            float back = (float)(by.Clock - stepped - by.DoesAt);
-            Vector3 g = by.GripAt(by.DoesAt), neck = CrabGrip.Neck(r.One, out Vector3 up), feet = r.One.LaunchFrom;
-            Vector3 hips = r.Hips != null ? r.Hips.position : r.Driver.FollowTarget.position;
-            if (back > 0f && back < .1f)
-            {
-                Vector3 vNeck = r.Head != null ? r.Head.linearVelocity : Vector3.zero, vHips = r.Hips != null ? r.Hips.linearVelocity : Vector3.zero;
-                neck -= vNeck * back;
-                feet -= vHips * back;
-                hips -= vHips * back;
-            }
-            Vector3 d = g - neck, lvl = neck - feet;
-            float along = Vector3.Dot(d, up), across = (d - up * along).magnitude;
-            if (r.Caught) { across = by.LastGripOff; along = by.LastGripAlong; }
-            float oldOff = new Vector2(g.x - feet.x, g.z - feet.z).magnitude, oldUp = g.y - feet.y;
-            bool oldCaught = oldOff <= CrabGrip.GripR && oldUp >= .52f && oldUp <= .64f;
-            string s = r.Mode + ": crab " + by.Index + " " + by.Clip + " shut at clock " + F((float)by.DoesAt) + " s (seen " + F(back) + " s on, put back by their speed): " + (r.Caught ? "caught" : "missed")
-                + "; the grip point " + F(across) + " m from its neck across its body, " + F(along) + " m along it, " + F(g.y - r.Beach) + " m over the beach (the arm raised " + F(by.RaiseAt(by.DoesAt)) + " deg); its neck " + F(neck.y - r.Beach) + " m over the beach, "
-                + F(Vector3.Dot(new Vector3(lvl.x, 0f, lvl.z), r.Way)) + " m ahead of its feet's line (" + F(new Vector2(lvl.x, lvl.z).magnitude) + " m off it), its body leaning " + F(Vector3.Angle(up, Vector3.up)) + " deg"
-                + "; its hips " + F(hips.y - r.Beach) + " m over the beach (standing 0.232), its feet (LaunchFrom) " + F(feet.y - r.Beach) + " m (standing -0.024)"
-                + "; the old rule (its feet's line): " + F(oldOff) + " m off, " + F(oldUp) + " m up - " + (oldCaught ? "caught" : "missed") + (oldCaught != r.Caught ? " (differs)" : "")
-                + (r.Mode == "jump" ? (r.Jumped ? "; it jumped " + F((float)(by.DoesAt - r.StruckAt - .15)) + " s before" : "; it had not jumped") : "")
-                + "; its run " + F((r.Hips != null ? Vector3.ProjectOnPlane(r.Hips.linearVelocity, Vector3.up).magnitude : 0f)) + " m/s";
-            crabRunNotes.Add(s);
-            Log("      the running pawn " + s);
-        }
-
-        // a running pawn now, for its strip's lines: its neck against its feet's line and the grip point
-        static string CrabRunNow(CrabRunner r, BeachCrab crab)
-        {
-            if (r.One == null || r.One is Object o && o == null) return "";
-            Vector3 neck = CrabGrip.Neck(r.One, out Vector3 up), feet = r.One.LaunchFrom, lvl = neck - feet;
-            string s = "its neck " + F(neck.y - r.Beach) + " m over the beach, " + F(Vector3.Dot(new Vector3(lvl.x, 0f, lvl.z), r.Way)) + " m ahead of its feet's line";
-            if (crab.Does != BeachCrab.Act.Walk)
-            {
-                Vector3 d = crab.GripAt(crab.Clock) - neck;
-                float along = Vector3.Dot(d, up);
-                s += "; the grip point " + F((d - up * along).magnitude) + " m from it across, " + F(along) + " m along";
-            }
-            return s;
-        }
-
-        static string CrabRunSummary()
-        {
-            if (crabRunSamples == 0) return "no running samples" + (crabRunStanding.Length > 0 ? "; " + crabRunStanding : "");
-            float n = crabRunSamples;
-            return crabRunSamples + " frames running (" + F(crabRunSpeedSum / n) + " m/s on average): its neck ahead of its feet's line " + F(crabRunAheadSum / n) + " m on average, at most " + F(crabRunAheadMost)
-                + " m (off it at most " + F(crabRunOutMost) + " m), " + F(crabRunFeetLow) + " .. " + F(crabRunFeetHigh) + " m over its feet (" + F(crabRunFeetSum / n) + " on average), " + F(crabRunBeachLow) + " .. " + F(crabRunBeachHigh)
-                + " m over the beach (" + F(crabRunBeachSum / n) + " on average), its body leaning at most " + F(crabRunLeanMost) + " deg; " + crabRunStanding;
-        }
-
-        // Each frame: the claws' bones against the grip table where a grip clip is drawn without a blend (dactyl head J,
-        // propodus head E, in the crab's frame), every shut, the real pawn, and the grip's pictures.
-        static void CrabGripSample()
-        {
-            if (zoo == null) return;
-            // while the chorus / spar pictures hold the crabs' drawn gestures (CheckQuiet) no grip is drawn: the bones and the
-            // strips wait, but the device still grips, so its shuts and the real pawn are followed all the same
-            bool drawn = !CrabMotion.CheckQuiet;
-            if (drawn) foreach (var cm in zoo.GetComponentsInChildren<CrabMotion>())
-            {
-                var beach = cm.GetComponentInParent<BeachCrab>();
-                string clip = cm.PosedGrip;
-                if (beach == null || clip == null) continue;
-                string side = clip.Contains("_L_") ? "l" : "r";
-                double u = cm.PosedAt - cm.PosedGripAt;
-                foreach (var (bone, part) in new[] { ("claw_dactyl_", CrabGrip.Part.J), ("claw_propodus_", CrabGrip.Part.E) })
-                {
-                    var b = cm.Bone(bone + side);
-                    if (b == null) continue;
-                    Vector3 raised = CrabGrip.Raised(CrabGrip.Table(clip, u, part), side == "l" ? 0 : 1, beach.Reach, cm.PosedRaise);
-                    Vector3 want = CrabGrip.Turned(CrabGrip.Swayed(beach.Index, cm.PosedAt, raised), cm.PosedYaw) + cm.PosedLunge;
-                    float off = (cm.InCrab(b.position) - want).magnitude;
-                    gripBoneSamples++;
-                    if (Mathf.Abs(cm.PosedRaise) > gripBoneRaise) gripBoneRaise = Mathf.Abs(cm.PosedRaise);
-                    if (off > gripBoneOff)
-                    {
-                        gripBoneOff = off;
-                        gripBoneWorst = "crab " + beach.Index + " " + clip + " " + F((float)u) + " s, " + bone + side;
-                    }
-                }
-            }
-            var crabs = zoo.GetComponentsInChildren<BeachCrab>();
-            double stepBack = Time.timeAsDouble - Time.fixedTimeAsDouble - Time.fixedDeltaTime;
-            foreach (var bc in crabs)
-            {
-                // the stand-in hangs where the claw puts it, by the same reading of the physics' last step as the real pawn's
-                if (crabPawn != null && ReferenceEquals(bc.Held, crabPawn))
-                    gripStandFollow = Mathf.Max(gripStandFollow, (crabPawn.transform.position - bc.HangAt(bc.Clock - stepBack)).magnitude);
-                gripCaught.TryGetValue(bc, out int had);
-                if (bc.Catches > had && bc.Held != null) gripShuts.Add((bc.Index, bc.Held, bc.LastGripOff, bc.LastGripAbove, bc.Clock));
-                gripCaught[bc] = bc.Catches;
-            }
-            CrabRealSample(crabs);
-            CrabRunSample(crabs, drawn);
-            if (!drawn || gripStrips.Count == 0) return;
-            double inPlay = Time.timeAsDouble - placedAt;
-            if (inPlay > Watch - .3 || gripStrips.TrueForAll(s => s.Done) && !crabRunHeld)
-            {
-                GripTimeBack();
-                return;
-            }
-            // The strips wait for crab 1's (and crab 2's) third strike (clock about 10.5 s: the same pass as their first, at
-            // the Play's start), and meanwhile no frame moves the scene on more than 1/60 s (a picture takes a few tenths of a
-            // second, which would leave the strip's moments behind): armed from 8 s in.
-            if (inPlay < GripArm) return;
-            if (!gripArmed)
-            {
-                gripArmed = true;
-                if (gripMaxDelta < 0f) gripMaxDelta = Time.maximumDeltaTime;
-                Time.maximumDeltaTime = 1f / 60f;
-                gripArmedAt = ObstacleClock.Now;
-            }
-            foreach (var s in gripStrips) GripStripStep(s, crabs);
-        }
-
-        static void GripStripStep(GripStrip s, BeachCrab[] crabs)
-        {
-            if (s.Done) return;
-            var one = s.One();
-            if (one == null || one is Object o && o == null)
-            {
-                s.Runs = 2;
-                return;
-            }
-            if (s.Stage == 0)
-            {
-                foreach (var beach in crabs)
-                {
-                    if (beach.Does != BeachCrab.Act.Strike || !ReferenceEquals(beach.Aimed, one) || beach.DoesAt < (double.IsNaN(s.From) ? gripArmedAt : s.From)) continue;
-                    s.Crab = beach;
-                    s.At = beach.DoesAt;
-                    s.Stage = 1;
-                    s.Shot = 0;
-                    // a fixed camera for the strip, low before the crab and to the pawn's side, from the first of a few
-                    // places with a clear line (no other animal's bone within 0.45 m of it, no small thing's box on it); and
-                    // one over the pawn, a little toward the crab, for the shut from above
-                    Vector3 c = zoo.InverseTransformPoint(beach.transform.position), feet = zoo.InverseTransformPoint(one.LaunchFrom);
-                    Vector3 claws = zoo.InverseTransformDirection(beach.transform.right);
-                    Vector3 way = feet - c;
-                    way.y = 0f;
-                    way.Normalize();
-                    Vector3 across = Vector3.Cross(Vector3.up, way);
-                    if (Vector3.Dot(across, claws) < 0f) across = -across;
-                    s.Look = feet + Vector3.up * .6f - way * .25f;
-                    s.Top = feet + Vector3.up * 2.8f - way * .5f;
-                    var blocked = new List<string>();
-                    s.Eye = Vector3.zero;
-                    var skip = (one as Component) != null ? ((Component)one).transform : null;
-                    foreach (var t in GripEyes)
-                    {
-                        Vector3 eye = feet + across * t.x + way * t.y + Vector3.up * t.z;
-                        string by = GripBlocked(zoo.TransformPoint(eye), zoo.TransformPoint(s.Look), beach, skip);
-                        if (by == null) { s.Eye = eye; break; }
-                        blocked.Add(t.ToString("0.0") + " by " + by);
-                    }
-                    if (s.Eye == Vector3.zero) s.Eye = feet + across * GripEyes[0].x + way * GripEyes[0].y + Vector3.up * GripEyes[0].z;
-                    Log("      crab " + beach.Index + " strikes at " + s.Who + " (clock " + F((float)s.At) + " s): " + beach.Clip + ", turned " + F(beach.YawAt(s.At + CrabGrip.StrikeT))
-                        + " deg, stepping " + F(beach.LungeAt(s.At + CrabGrip.StrikeT).magnitude) + " m; the camera " + (blocked.Count > 0 ? "after " + string.Join(", ", blocked) : "at its first place")
-                        + " (frames held to 1/60 s from clock " + F((float)gripArmedAt) + " s)");
-                    break;
-                }
-                return;
-            }
-            if (s.Crab == null || s.Shot >= GripMoments.Length)
-            {
-                s.Stage = 0;
-                s.Runs += s.Throws() > 0 ? 2 : 1;   // a second strip only after a miss
-                return;
-            }
-            var (at, name) = GripMoments[s.Shot];
-            if (s.Crab.Clock < s.At + at) return;
-            string shot = s.Prefix + (s.Runs > 0 ? "2" : "") + "_" + (s.Shot + 1) + "_" + name;
-            var cam = new GameObject("Crab grip camera").AddComponent<Camera>();
-            try
-            {
-                PlayShot(cam, shot, s.Eye, s.Look, 50f);
-                if (name == "shut") PlayShot(cam, s.Prefix + (s.Runs > 0 ? "2" : "") + "_" + (s.Shot + 1) + "t_shut_top", s.Top, s.Look, 40f);
-            }
-            finally { Object.Destroy(cam.gameObject); }
-            Vector3 g = s.Crab.Does != BeachCrab.Act.Walk ? s.Crab.ClawLocal(s.Crab.Clock, CrabGrip.Part.G) : Vector3.zero;
-            Vector3 mid = Quaternion.Inverse(s.Crab.transform.rotation) * (one.LaunchFrom - s.Crab.transform.position);
-            string extra = s.Extra != null ? s.Extra(s.Crab) : "";
-            Log("      " + shot + ": " + F((float)(s.Crab.Clock - s.At)) + " s after the strike began, crab " + s.Crab.Index + " " + s.Crab.Does + " " + (s.Crab.Clip ?? "walk") + " "
-                + F((float)(s.Crab.Clock - s.Crab.DoesAt)) + " s in, turned " + F(s.Crab.YawAt(s.Crab.Clock)) + " deg, stepped " + F(s.Crab.LungeAt(s.Crab.Clock).magnitude) + " m; grip point " + g.ToString("0.00")
-                + ", " + s.Who + ": feet " + mid.ToString("0.00") + " (its frame), held " + (ReferenceEquals(s.Crab.Held, one) ? "yes" : "no") + ", throws " + s.Throws() + (extra.Length > 0 ? "; " + extra : ""));
-            s.Shot++;
-        }
-
-        // the frames' longest step back as it was
-        static void GripTimeBack()
-        {
-            if (gripMaxDelta < 0f) return;
-            Time.maximumDeltaTime = gripMaxDelta;
-            gripMaxDelta = -1f;
-        }
-
-        // what is on the line from the eye to 0.5 m short of the look point: another animal's bone within 0.45 m of it, or a
-        // small thing's (under 4 m) box; null if nothing
-        static string GripBlocked(Vector3 eye, Vector3 look, BeachCrab beach, Transform skip)
-        {
-            Vector3 to = look - (look - eye).normalized * .5f;
-            foreach (var r in placed.GetComponentsInChildren<Renderer>())
-            {
-                if (!r.enabled || r.transform.IsChildOf(beach.transform) || skip != null && r.transform.IsChildOf(skip)) continue;
-                if (r is SkinnedMeshRenderer skin)
-                {
-                    foreach (var bone in skin.bones)
-                    {
-                        if (bone == null) continue;
-                        Vector3 ab = to - eye;
-                        float s = Mathf.Clamp01(Vector3.Dot(bone.position - eye, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
-                        if (Vector3.Distance(eye + ab * s, bone.position) < .45f) return r.name + " " + bone.name;
-                    }
-                    continue;
-                }
-                var box = r.bounds;
-                if (box.size.x > 4f || box.size.y > 4f || box.size.z > 4f) continue;
-                for (int i = 0; i <= 12; i++)
-                    if (box.Contains(Vector3.Lerp(eye, to, i / 12f))) return r.name;
-            }
-            return null;
-        }
-
-        static void CrabShots()
-        {
-            CrabGripSample();
-            double real = Time.timeAsDouble;
-            if (real < crabNext || crabStage > 3) return;
-            var crabs = new List<CrabMotion>(placed.GetComponentsInChildren<CrabMotion>());
-            crabs.Sort((a, b) => a.Index.CompareTo(b.Index));
-            if (crabs.Count != 4) { crabStage = 7; return; }
-            double clock = ObstacleClock.Now;
-            switch (crabStage)
-            {
-                case 0:
-                case 2:
-                    if (real - placedAt < 6.0 || gripStrips.Exists(s => s.Stage == 1)) return;   // after the grip's pictures (they draw its acts)
-                    bool chorus = crabStage == 0;
-                    CrabMotion.CheckShift = 0.0;
-                    if (FindCrabMoment(chorus, clock, out double when, out string what))
-                    {
-                        CrabMotion.CheckShift = when - clock - CrabSettle;   // the picture is taken CrabSettle on
-                        CrabMotion.CheckQuiet = true;
-                        Log("      crabs: the next " + (chorus ? "chorus" : "spar") + " " + F((float)(when - clock)) + " s on (" + what + ")");
-                        crabStage++;
-                    }
-                    else
-                    {
-                        Log("      crabs: no " + (chorus ? "chorus" : "spar") + " in the next 4000 cycles");
-                        crabStage += 2;
-                        if (crabStage > 3) CrabMotion.CheckQuiet = false;
-                    }
-                    crabNext = real + CrabSettle;
-                    return;
-                default:
-                {
-                    string name = crabStage == 1 ? "chorus" : "spar";
-                    Vector3 mid = Vector3.zero;
-                    foreach (var cm in crabs) mid += zoo.InverseTransformPoint(cm.transform.position);
-                    mid /= crabs.Count;
-                    Vector3 file = zoo.InverseTransformPoint(crabs[3].transform.position) - zoo.InverseTransformPoint(crabs[0].transform.position);
-                    file.y = 0f;
-                    // from before them (their claws' way), off crab 0's end, looking down the file
-                    var body0 = crabs[0].GetComponentInParent<BeachCrab>();
-                    Vector3 claws = body0 != null ? zoo.InverseTransformDirection(body0.transform.right) : Vector3.right;
-                    claws.y = 0f;
-                    claws.Normalize();
-                    Vector3 end0 = zoo.InverseTransformPoint(crabs[0].transform.position);
-                    var cam = new GameObject("Crab camera").AddComponent<Camera>();
-                    if (name == "spar")
-                    {
-                        // the pair close, from before them
-                        Vector3 a2 = zoo.InverseTransformPoint(crabs[sparA].transform.position), b2 = zoo.InverseTransformPoint(crabs[sparA + 1].transform.position);
-                        Vector3 pair = (a2 + b2) * .5f;
-                        try { PlayShot(cam, "rm_play_crab_spar", pair + claws * 4.2f + Vector3.up * 1.8f, pair + Vector3.up * .4f, 60f); }
-                        finally { Object.Destroy(cam.gameObject); }
-                    }
-                    else
-                    try { PlayShot(cam, "rm_play_crab_" + name, end0 - file.normalized * 3f + claws * 3.2f + Vector3.up * 2.6f, mid + Vector3.up * .3f, 60f); }
-                    finally { Object.Destroy(cam.gameObject); }
-                    var now = new List<string>();
-                    foreach (var cm in crabs) now.Add("crab " + cm.Index + " " + cm.Now);
-                    Log("      " + name + ": " + string.Join(", ", now));
-                    crabStage++;
-                    if (crabStage > 3)
-                    {
-                        CrabMotion.CheckShift = 0.0;
-                        CrabMotion.CheckQuiet = false;
-                    }
-                    crabNext = real + .1;
-                    return;
-                }
-            }
-        }
-
-        // the next chorus (all four in one slot, all still playing) or spar (two neighbours together): when (clock), what
-        static bool FindCrabMoment(bool chorus, double clock, out double when, out string what)
-        {
-            when = 0.0;
-            what = null;
-            var probe = placed.GetComponentInChildren<CrabMotion>();
-            int n0 = (int)Math.Floor(clock / T.CrabCycle);
-            var names = new string[4];
-            var starts = new double[4];
-            for (int n = n0 + 1; n < n0 + 4000; n++)
-                for (int slot = 0; slot < 2; slot++)
-                {
-                    int got = 0;
-                    for (int k = 0; k < 4; k++)
-                    {
-                        names[k] = CrabMotion.GestureOf(k, n, slot, out starts[k]);
-                        if (names[k] != null) got++;
-                    }
-                    if (chorus)
-                    {
-                        if (got < 4) continue;
-                        double from = double.MinValue, to = double.MaxValue;
-                        for (int k = 0; k < 4; k++)
-                        {
-                            from = Math.Max(from, starts[k]);
-                            to = Math.Min(to, starts[k] + probe.ClipLength(names[k]));
-                        }
-                        if (to - from < .5) continue;
-                        when = n * (double)T.CrabCycle + (from + to) * .5;
-                        what = string.Join(", ", names);
-                        return true;
-                    }
-                    for (int k = 0; k < 3; k++)
-                        if (names[k] != null && names[k + 1] != null && names[k].StartsWith("AN_Crab_Spar") && names[k + 1].StartsWith("AN_Crab_Spar")
-                            && Math.Abs(starts[k] - starts[k + 1]) < 1e-9)
-                        {
-                            when = n * (double)T.CrabCycle + starts[k] + probe.ClipLength(names[k]) * .45;
-                            what = "crabs " + k + " and " + (k + 1) + ": " + names[k] + ", " + names[k + 1];
-                            sparA = k;
-                            return true;
-                        }
-                }
-            return false;
         }
 
         // 12-22 (R1121, the elephants changed - the user "코끼리는 4마리로 줄이고 플레이어를 따라가는 추적을 넣은 뒤, 휘두르는게
@@ -3046,7 +2026,9 @@ namespace ChessFight.PawnRush.Editor
                     string first = System.Environment.GetEnvironmentVariable("RM_ELE_FIRST");
                     var want = first == "stroll" ? T.ElephantRest.Stroll : first == "look" ? T.ElephantRest.Look : first == "stand" ? T.ElephantRest.Stand : T.ElephantRest.Graze;
                     int skip = int.TryParse(System.Environment.GetEnvironmentVariable("RM_ELE_SKIP"), out int sk) ? Mathf.Max(0, sk) : 0;
-                    long b0 = (long)Math.Floor(he.Clock / T.IdleBeat);
+                    // (12-22: with under 4.5 s of its beat left as the check begins, the next one - it saw 0.65 s of grazing of
+                    // the 4 it asks for on the online clock)
+                    long b0 = (long)Math.Floor((he.Clock + 4.5) / T.IdleBeat);
                     for (int n = 0; n < 256; n++)
                         if (T.RestPlan(0, b0 + n, out _, out _) == want && skip-- == 0) { HuntingElephant.CheckRestBeats = n; break; }
                     Log("      the rest plans moved on " + HuntingElephant.CheckRestBeats + " beats (the north-west elephant " + want + " first)");
@@ -3247,6 +2229,37 @@ namespace ChessFight.PawnRush.Editor
                 still.Count + " models, longest all still " + F(worst) + " s (" + who + "), fastest bone " + F(worstJump) + " m/s (" + whoJump + ")");
         }
 
+        // (12-22, 5th pass) every crocodile until it first leaves its loop (a hunt, or letting go of the loop for one), each
+        // frame against the clock: the look at the end alone had nobody to look at when all four had hunted by then.
+        static readonly bool[] crocCalmOver = new bool[T.Crocs];
+        static int crocCalmSamples;
+        static float crocCalmMost;
+        static string crocCalmWhere = "";
+
+        static void CrocCalmReset()
+        {
+            Array.Clear(crocCalmOver, 0, crocCalmOver.Length);
+            crocCalmSamples = 0;
+            crocCalmMost = 0f;
+            crocCalmWhere = "";
+        }
+
+        static void CrocCalmSample()
+        {
+            foreach (var c in placed.GetComponentsInChildren<BridgeCrocodile>())
+            {
+                if (crocCalmOver[c.Index]) continue;
+                if (c.Snaps > 0 || !c.OnItsLoop) { crocCalmOver[c.Index] = true; continue; }
+                Vector3 at = zoo.InverseTransformPoint(c.transform.position);
+                float off = float.PositiveInfinity;
+                for (double d = 0; d <= .06; d += .005) off = Mathf.Min(off, (at - T.Croc(c.Index, c.Clock - d, out _)).magnitude);
+                crocCalmSamples++;
+                if (off <= crocCalmMost) continue;
+                crocCalmMost = off;
+                crocCalmWhere = "crocodile " + (c.Index + 1) + " at " + F((float)(Time.timeAsDouble - placedAt)) + " s in";
+            }
+        }
+
         static void Sample()
         {
             steps++;
@@ -3255,11 +2268,9 @@ namespace ChessFight.PawnRush.Editor
             GiraffeFloorSample();
             CrabShots();
             TigerShots();
+            CrocCalmSample();
             StillSample();
-            float Off(OrangutanHand h, Vector3 to) => (zoo.InverseTransformPoint(h.transform.position) - to).magnitude;
-            float r = Off(rightHand, rightHand.Drop), w = Off(wrongHand, T.WrongDrop(0));
-            rightOff = rightOff < 0f ? r : Mathf.Min(rightOff, r);
-            wrongOff = wrongOff < 0f ? w : Mathf.Min(wrongOff, w);
+            OrangSample();
         }
 
         static void Judge()
@@ -3271,8 +2282,8 @@ namespace ChessFight.PawnRush.Editor
             var movers = placed.GetComponentsInChildren<RampartMover>();
             int loose = 0;
             foreach (var m in movers) if (!m.GetComponent<Rigidbody>().isKinematic) loose++;
-            int want = T.LineB.Length + T.Elephants + T.RooR.Length + T.NeckR.Length + 4 + T.Crocs + T.Orangs * 2;
-            Check("P1 every animal woken kinematic (6 tigers, 4 elephants, 3 kangaroos, 2 necks, 4 crabs, 4 crocodiles, 8 hands)",
+            int want = T.LineB.Length + T.Elephants + T.RooR.Length + T.NeckR.Length + 4 + T.Crocs + T.Orangs * 3;
+            Check("P1 every animal woken kinematic (6 tigers, 4 elephants, 3 kangaroos, 2 necks, 4 crabs, 4 crocodiles, 4 orangutans and their 8 hands)",
                   movers.Length == want && loose == 0, movers.Length + " movers, " + loose + " not kinematic");
             // (The movers step in FixedUpdate: compare with the clock up to 0.06 s back.)
             var tiger = placed.GetComponentsInChildren<MeatLineTiger>()[0];
@@ -3318,8 +2329,11 @@ namespace ChessFight.PawnRush.Editor
             Vector3 cAt = zoo.InverseTransformPoint(croc.transform.position);
             float cOff = float.PositiveInfinity;
             for (double d = 0; d <= .06; d += .005) cOff = Mathf.Min(cOff, (cAt - T.Croc(croc.Index, now - d, out _)).magnitude);
-            Check("P2 a crocodile nobody came near where the clock puts it (never hunted)", cOff < .2f && (croc.Snaps == 0 || backInstead) && croc.OnItsLoop,
-                  "crocodile " + (croc.Index + 1) + ": " + F(cOff) + " m off, hunted " + croc.Snaps + " times"
+            // (12-22, 5th pass) every one until it first hunted, all along; and at the end one that never did, if there is one.
+            Check("P2 a crocodile nobody came near where the clock puts it (every one until its first hunt, each frame; at the end one that never hunted)",
+                  crocCalmSamples >= 100 && crocCalmMost < .2f && (!calmFound && !backInstead || cOff < .2f && (croc.Snaps == 0 || backInstead) && croc.OnItsLoop),
+                  crocCalmSamples + " looks before their first hunts, at most " + F(crocCalmMost) + " m off (" + crocCalmWhere + "); at the end crocodile " + (croc.Index + 1) + ": " + F(cOff) + " m off, hunted " + croc.Snaps + " times"
+                  + (calmFound || backInstead ? "" : " (every crocodile hunted in this run)")
                   + (backInstead ? " (every crocodile hunted, a real pawn on the deck: the first back on its loop)" : ""));
 
             Log("");
@@ -3401,60 +2415,7 @@ namespace ChessFight.PawnRush.Editor
             int bounced = pouchA.Hits.Count + pouchB.Hits.Count;
             Check("P15 a full pouch bounces the second one off (dropped, pushed back toward the east tier), at most once a second",
                   bounced >= 1 && roo.Bounced >= 1 && MinHitGap(pouchA) >= .95 && MinHitGap(pouchB) >= .95, bounced + " hits, " + roo.Bounced + " bounces");
-            Vector3 pool = zoo.TransformPoint(T.P(T.PinchB, T.PinchR, T.PoolWater)) - zoo.TransformPoint(T.P(T.CrabB, 41.5f, T.L2));
-            pool.y = 0f;
-            // 12-22 '집게 판정': gripped only by a claw shut round its middle, hung from it, thrown as the claw swings
-            int crabStrikes = 0, crabCatches = 0, crabMisses = 0, crabCarried = 0, crabThrown = 0;
-            var gripNotes = new List<string>();
-            foreach (var bc in placed.GetComponentsInChildren<BeachCrab>())
-            {
-                crabStrikes += bc.Strikes;
-                crabCatches += bc.Catches;
-                crabMisses += bc.Misses;
-                crabCarried += bc.Carried;
-                crabThrown += bc.Pinched;
-                if (bc.Catches > 0) gripNotes.Add("crab " + bc.Index + " last shut " + F(bc.LastGripOff) + " m from the middle, " + F(bc.LastGripAbove) + " m over the feet");
-            }
-            double pawnGap = double.PositiveInfinity;
-            if (crabPawn != null)
-                for (int i = 1; i < crabPawn.Launches.Count; i++) pawnGap = Math.Min(pawnGap, crabPawn.Launches[i].at - crabPawn.Launches[i - 1].at);
-            var pawnThrows = new List<string>();
-            if (crabPawn != null) foreach (var l in crabPawn.Launches) pawnThrows.Add("clock " + F((float)l.at) + " s " + l.velocity.ToString("0.0"));
-            string Shuts(List<(int crab, ILaunchable one, float off, float above, double at)> list) =>
-                string.Join(", ", list.ConvertAll(x => "crab " + x.crab + " clock " + F((float)x.at) + " s " + F(x.off) + " m off, " + F(x.above) + " m up"));
-            var standShuts = gripShuts.FindAll(x => crabPawn != null && ReferenceEquals(x.one, crabPawn));
-            Check("P16 a crab grips the stand-in before its file only with a claw: shut round its middle (caught within " + F(CrabGrip.GripR) + " m of the grip point; standing, every shut within " + F(GripStandR) + " m), hung from the claw as it lifts, let go in the swing and thrown into the pond, once in 2 s at most",
-                  crabPawn != null && crabPawn.Launches.Count >= 1 && crabPawn.Carries.Count >= 10 && crabPawn.Drops.Count == crabPawn.Launches.Count
-                      && crabPawn.Launches.TrueForAll(l => Vector3.Dot(new Vector3(l.velocity.x, 0f, l.velocity.z), pool) > 0f) && pawnGap >= T.PinchAgain - .05
-                      && standShuts.Count >= 1 && standShuts.TrueForAll(x => x.off <= GripStandR),
-                  (crabPawn == null ? "no stand-in" : crabPawn.Carries.Count + " steps hung, " + crabPawn.Drops.Count + " let go, " + crabPawn.Launches.Count + " throws" + (pawnThrows.Count > 0 ? ": " + string.Join(", ", pawnThrows) : ""))
-                      + "; shut on it: " + Shuts(standShuts) + "; it hung at most " + F(gripStandFollow) + " m from where the claw hangs it (read at the physics' last step)"
-                      + "; all crabs: " + crabStrikes + " strikes, " + crabCatches + " caught, " + crabMisses + " missed, " + crabCarried + " steps carried, " + crabThrown + " thrown; " + string.Join("; ", gripNotes));
-            var realShuts = gripShuts.FindAll(x => crabRealOne != null && ReferenceEquals(x.one, crabRealOne));
-            Check("P16c the same with a real pawn (RagdollPawn, 4.5 m out, crab 2): every shut within " + F(GripStandR) + " m of its middle, its hips on the claw while it hangs (held up at most " + F(RealFollowMost)
-                  + " m from where the claw hangs them from " + F(CrabGrip.AlignT) + " s after the shut, in the swing before the claw lets go at most " + F(RealSwingMost) + " m), not dug into the crab (at most " + F(RealDigMost) + " m) nor bent over (at most " + F(RealLeanMost)
-                  + " deg), every throw into the pond's water (below 100 Hz one short of it by at most " + F(RealShortMost) + " m written down, not failed); where the jaws shut (seen as they shut) its skin at most " + F(RealGirthMost) + " m out from its middle (the shut fingers' round 0.155 m)",
-                  crabReal != null && realShuts.Count >= 1 && realShuts.TrueForAll(x => x.off <= GripStandR) && crabRealThrows >= 1 && crabRealInPond >= 1 && crabRealDry == 0
-                      && !float.IsNaN(crabRealShutGirth) && crabRealShutGirth <= RealGirthMost
-                      && crabRealFollow <= RealFollowMost && crabRealSwing <= RealSwingMost && crabRealDig <= RealDigMost && crabRealLean <= RealLeanMost,
-                  crabReal == null ? "no real pawn" : realShuts.Count + " shut: " + Shuts(realShuts) + "; " + crabRealThrows + " throws, " + crabRealInPond + " into the pond, " + crabRealShort + " short of it (" + F(1f / Time.fixedDeltaTime) + " Hz), " + crabRealDry + " not; hung "
-                      + crabRealHeld + " frames, its hips held up at most " + F(crabRealFollow) + " m from where the claw hangs them (" + crabRealFollowWhen + "), in the swing " + F(crabRealSwing) + " m (" + crabRealSwingWhen
-                      + "), " + F(crabRealFollowIn) + " m while brought on; its skin where the jaws shut at most " + (float.IsNaN(crabRealShutGirth) ? "(not seen)" : F(crabRealShutGirth) + " m") + " out; leaning at most " + F(crabRealLean)
-                      + " deg, dug in at most " + F(crabRealDig) + " m" + (crabRealDigBy.Length > 0 ? " (" + crabRealDigBy + ")" : "") + "; " + string.Join("; ", crabRealNotes));
-            // 12-22 3rd: pawns running at the file (crab 3)
-            var runOn = crabRunners.Find(x => x.Mode == "run");
-            var runBack = crabRunners.Find(x => x.Mode == "dodge");
-            // (where crab 3's throw comes down is written, not checked: from the file's far end it falls short, 12-22 3rd)
-            Check("P16d real pawns running at the file (crab 3's right claw's lane, a run): judged at their neck (their chest and head bodies): the one running on caught and thrown, the one turning back 0.2 s into the strike missed (physics " + F(1f / Time.fixedDeltaTime) + " Hz)",
-                  crabRunSamples >= 20 && runOn != null && runOn.Caught && runOn.Throws >= 1 && runBack != null && !double.IsNaN(runBack.ShutAt) && !runBack.Caught,
-                  CrabRunSummary() + "; " + string.Join("; ", crabRunNotes));
-            var placedNotes = new List<string>();
-            foreach (var cm in placed.GetComponentsInChildren<CrabMotion>()) placedNotes.Add("crab " + cm.Index + " set " + F(cm.SetTurn) + " deg, " + F(cm.SetOff) + " m");
-            Check("P16b the claws' bones are where the grip table has them (dactyl and propodus heads, every grip clip drawn without a blend; the arm's raise at its shoulder counted), within 5 cm",
-                  gripBoneSamples >= 20 && gripBoneOff <= .05f,
-                  gripBoneSamples + " samples, the most " + F(gripBoneOff) + " m (" + gripBoneWorst + "), the arm raised at most " + F(gripBoneRaise) + " deg; the models onto the table's frame: " + string.Join(", ", placedNotes));
-            Check("P17 nobody is gripped where no claw shuts: 0.85 m behind the file's line (inside the old pinch box) and beside the file",
-                  onFile.Launches.Count == 0 && offFile.Launches.Count == 0, "behind: " + Launches(onFile) + "; beside: " + Launches(offFile));
+            CrabJudge();   // P16 .. P17 (RoyalMenagerieCrabCheck.cs)
             if (onBridge != null)
             {
                 var aimer = Array.Find(crocodiles, x => x.Index == crocAimed);
@@ -3481,15 +2442,7 @@ namespace ChessFight.PawnRush.Editor
                           + ", thrown " + crocDodger.Launches.Count + " times; the crocodiles missed " + misses + " times, gave up " + gaveUp + " tracks");
             }
             Check("P23 on the beach just off the bridge's end (between it and the crab file): nothing", byBridge.Launches.Count == 0, Launches(byBridge));
-            var hands = placed.GetComponentInChildren<OrangutanHands>();
-            Check("P18 orangutan 1's right hand carries its rider a step up (" + rightHand.Drop + ")", rightHand.Trips >= 1 && rightOff < .3f && rightHand.Right,
-                  rightHand.Trips + " trips, came within " + F(rightOff) + " m");
-            Check("P19 the wrong hand carries its rider a step down (" + T.WrongDrop(0) + ")", wrongHand.Trips >= 1 && wrongOff < .3f && !wrongHand.Right,
-                  wrongHand.Trips + " trips, came within " + F(wrongOff) + " m");
-            Check("P20 once orangutan 1 has set someone down it holds out only its right hand (the wrong one at its head)",
-                  hands.Shown(0) && wrongHand.Withdrawn && !rightHand.Withdrawn && !hands.Shown(1) && !hands.Shown(2) && !hands.Shown(3),
-                  "shown " + hands.Shown(0) + ", wrong hand withdrawn " + wrongHand.Withdrawn);
-            Check("P21 a hand nobody is in stays on its step", idleHand.Trips == 0 && !idleHand.Moving, idleHand.Trips + " trips");
+            OrangJudge();
             Dressing();
             ZFight();
             foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
@@ -3545,8 +2498,8 @@ namespace ChessFight.PawnRush.Editor
         };
 
         // zones 2 - 6: five, four, six (the waterfall pool's basin since 12-21, the rocks behind the fall since 12-22), four
-        // and four models (rm_export.py), each once in the section's frame
-        const int ZoneModels = 5 + 4 + 6 + 4 + 4;
+        // and four models (rm_export.py), each once in the section's frame; and the orangutans' eight squares (12-22)
+        const int ZoneModels = 5 + 4 + 6 + 4 + 4 + 8;
 
         static void Dressing()
         {
@@ -3698,8 +2651,8 @@ namespace ChessFight.PawnRush.Editor
                     orangNow.Add(om.Now + " (most turned " + om.SwingBone + " " + F(om.Swing) + " deg)");
                     orangPlayed.UnionWith(om.Played);
                 }
-            Check("P35 every orangutan sits and works its hands from its clips (9) on its grey hands' clocks, its bones turning",
-                  orangMotions == 4 && orangLive == 4 && orangClips == 9 && orangSwing > 10f,
+            Check("P35 every orangutan drawn from its clips (one a move, " + T.OrangFor.Length + ") as its body goes, its bones turning",
+                  orangMotions == 4 && orangLive == 4 && orangClips == T.OrangFor.Length && orangSwing > 10f,
                   orangMotions + " orangutans, " + orangLive + " posed, " + orangClips + " clips; now " + string.Join("; ", orangNow)
                       + "; played " + string.Join(", ", orangPlayed));
             // the tigers' and the crocodiles' clips (12-22, .Tigers.cs / .Crocodiles.cs), sampled on the device clocks
@@ -3894,12 +2847,13 @@ namespace ChessFight.PawnRush.Editor
                     float across = mf.sharedMesh.bounds.size.x * mf.transform.lossyScale.x;
                     discOff = Mathf.Max(discOff, Mathf.Abs(across - 2f * T.CrocGripR));
                 }
-            int bitesPosed = 0;
+            int bites = 0, bitesPosed = 0;
             float headOff = 0f, headTurn = 0f;
             string headAt = "-";
             if (zoo != null)
                 foreach (var cm in zoo.GetComponentsInChildren<CrocodileMotion>(true))
                 {
+                    bites += cm.Bites;
                     bitesPosed += cm.BitesPosed;
                     if (cm.BitesPosed > 0 && cm.BiteHeadOff >= headOff) { headOff = cm.BiteHeadOff; headAt = "crocodile " + (cm.Index + 1) + ", " + cm.BiteHeadAt; }
                     headTurn = Mathf.Max(headTurn, cm.BiteHeadTurn);
@@ -3907,17 +2861,17 @@ namespace ChessFight.PawnRush.Editor
             Check("P37b a crocodile's ring is where its jaws shut: the ring's middle on the grip point at the bite (someone " + F(T.ReachNear - T.CrocGripR) + " - " + F(T.ReachFar + T.CrocGripR)
                   + " m in: the shallow bite's line " + F(T.ReachNear) + " m in or the deep one's " + F(T.ReachFar) + ", never between), the ring "
                   + F(2f * T.CrocGripR) + " m across (the bite's reach), the model's head where the test has it as the jaws shut",
-                  ringOff < .03f && between == 0 && ringHigh > .2f && ringLow < .5f && discs == T.Crocs && discOff < .02f && headOff < .1f && headTurn < 8f,
+                  ringOff < .03f && between == 0 && ringHigh > .2f && ringLow < .5f && discs == T.Crocs && discOff < .02f && headOff < .1f && headTurn < 8f && (bitesPosed > 0 || bites == 0),
                   "the ring's middle at most " + F(ringOff) + " m off the grip point, " + between + " bites between the clips, the grip point " + F(ringHigh) + " - " + F(ringLow) + " m over the deck; " + discs + " red discs, at most "
-                      + F(discOff) + " m off " + F(2f * T.CrocGripR) + " m across; " + bitesPosed + " bites posed: the head's base at most " + F(headOff) + " m off the test's (" + headAt
-                      + "), its line at most " + F(headTurn) + " deg off" + (bitesPosed == 0 ? " (no bite posed in this run: the model's part unseen)" : ""));
+                      + F(discOff) + " m off " + F(2f * T.CrocGripR) + " m across; " + bites + " bites, " + bitesPosed + " of them measured at their own moment: the head's base at most " + F(headOff) + " m off the test's (" + headAt
+                      + "), its line at most " + F(headTurn) + " deg off" + (bites == 0 ? " (no bite in this run: the model's part unseen)" : bitesPosed == 0 ? " (NOT ONE BITE MEASURED: a failure)" : ""));
             // the elephants' and the giraffes' clips (12-22, .Elephants.cs / .Giraffes.cs), sampled on the device clocks: the
             // elephants' feet by the metres walked and the degrees turned, their trunks fitted round the one caught or the
             // air from the reach to the let-go; LOD1 skinned by hand on the posed bones
             int eleMotions = 0, eleLive = 0, eleClips = 0, eleActions = 0, eleFits = 0, eleWall = 0;
             float eleSwing = float.MaxValue, eleCoil = 0f, eleEmpty = 0f, eleMiss = 0f, eleStretch = 1f, eleLod = 0f, eleWalk = 0f, eleTurn = 0f, eleSlide = 0f, eleSlideSum = 0f, eleSlideTime = 0f, eleTurnSum = 0f, eleTurnTime = 0f, eleWalkSum = 0f, eleWalkTime = 0f, eleJump = 0f,
                   eleCurveSum = 0f, eleCurveTime = 0f, eleMixSum = 0f, eleMixTime = 0f, eleCurve = 0f,
-                  eleSpin = 0f, eleRootV = 0f, eleRootW = 0f, eleRootA = 0f, eleGraze = 0f, eleAlert = 0f, eleEmptyFull = 0f, eleKick = 0f;
+                  eleSpin = 0f, eleRootV = 0f, eleRootW = 0f, eleRootA = 0f, eleGraze = 0f, eleAlert = 0f, eleEmptyFull = 0f, eleKick = 0f, eleBow = 0f;
             string eleJumpWhat = "", eleSpinWhat = "", eleRootWhat = "", eleKickWhat = "", eleMissWhere = "";
             var eleNow = new List<string>();
             if (zoo != null)
@@ -3934,6 +2888,7 @@ namespace ChessFight.PawnRush.Editor
                     eleEmpty = Mathf.Max(eleEmpty, em.EmptyCoil);
                     eleEmptyFull = Mathf.Max(eleEmptyFull, em.EmptyFullMost);
                     if (em.Miss > eleMiss) eleMissWhere = em.MissWhere;
+                    eleBow = Mathf.Max(eleBow, em.Bowed);
                     eleMiss = Mathf.Max(eleMiss, em.Miss);
                     eleStretch = Mathf.Max(eleStretch, em.Stretched);
                     eleWalk = Mathf.Max(eleWalk, em.WalkShareMost);
@@ -3971,7 +2926,7 @@ namespace ChessFight.PawnRush.Editor
             float eleCurveSlide = eleCurveTime > 0f ? eleCurveSum / eleCurveTime : 0f, eleMixSlide = eleMixTime > 0f ? eleMixSum / eleMixTime : 0f;
             Log("      elephant bones: the fastest " + eleJumpWhat + "; the fastest turning " + eleSpinWhat + "; the body at its most " + eleRootWhat);
             Log("      elephant bones: the sharpest change of speed " + F(eleKick) + " m/s2: " + eleKickWhat);
-            Log("      elephant trunk: short of the coil by up to " + F(eleMiss) + " m" + eleMissWhere);
+            Log("      elephant trunk: short of the coil by up to " + F(eleMiss) + " m" + eleMissWhere + "; its neck after a far reach by up to " + F(eleBow) + " deg");
             Check("P38 every elephant stands, grazes, walks, turns and catches from its clips (8: idle, graze, walk, turn, walking turn left / right, grab, miss) on its own clock (the wall one stands): at rest it grazes and strolls, after someone its head comes up; frame by frame on its clock no bone faster than "
                   + F(EleBoneMost) + " m/s, changing speed by more than " + F(EleKickMost) + " m/s2 between two frames or turning faster than " + F(EleSpinMost) + " deg/s, its body under " + F(EleRootMost) + " m/s, " + F(EleRootTurnMost) + " deg/s and " + F(EleRootAccelMost) + " m/s2 of speed change; its feet by the metres walked and the degrees turned, a planted foot's sole hardly sliding (under 0.3 m/s on average) walking straight, walking round its curve, turning on the spot and in the blends between them, and in all; its trunk wound round the one caught (90 to 260 deg) or round the air when it catches no one",
                   eleMotions == T.Elephants + 1 && eleLive == eleMotions && eleWall == 1 && eleClips == 8 && eleSwing > 3f && eleActions > 0 && eleFits > 0
@@ -4470,11 +3425,10 @@ namespace ChessFight.PawnRush.Editor
             CrabMotion.PoseUnseen = false;
             CrabMotion.CheckShift = 0.0;
             CrabMotion.CheckQuiet = false;
-            CrabRealGone();
-            CrabRunGone();
-            CrabPhysicsBack();
+            CrabClear();
             KangarooMotion.PoseUnseen = false;
             OrangutanMotion.PoseUnseen = false;
+            OrangClear();
             TigerMotion.PoseUnseen = false;
             CrocodileMotion.PoseUnseen = false;
             CrocodileMotion.Measure = false;

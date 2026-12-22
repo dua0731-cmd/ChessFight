@@ -4,7 +4,9 @@
 Not run on its own: rm_bake_crab_clips.py imports it for the strike clips and the claw table.
 
 The old pinch threw whoever stood in a 2.4 x 2.8 m box in front of a crab, wherever its claws were. Now a crab strikes
-with one claw at one pawn and the catch is decided by the claw itself:
+with one claw at one pawn and the catch is decided by the claw itself. (12-22 night, the user: "게가 집게로 던지는 게
+아니라 집게로 플레이어를 잡고 위 아래로 흔드는 애니메이션을 넣어" - the throw is gone: what follows the lift, the shake
+and the set-down, is rm_crab_shake.py's, which works on the finished FBX without Blender. Run it after this bake.)
 
   the grip point G   a point fixed in the propodus (the palm and the fixed finger): the middle of the largest round
                      body the jaws close on at GRIP_GAPE (measured from the game mesh below: 0.15 m). The device
@@ -15,9 +17,8 @@ with one claw at one pawn and the catch is decided by the claw itself:
                      middle) with the jaws flat (the fingers close sideways round an upright piece), and snaps shut to
                      GRIP_GAPE at SNAP. The body's yaw (BeachCrab, at most CrabGrip.TurnMost) aims it.
   then               caught (a pawn's upright axis within GripR of G, G at its waist): Lift - G carried up and in to
-                     the held point over the shoulder, the gape kept at the piece's width - then Toss_<Back|Left|Right>
-                     - the swing, the jaws opening at RELEASE, back to guard; or missed: Recoil - the empty claw snaps
-                     shut (SHUT_GAPE) and goes back.
+                     the held point over the shoulder, the gape kept at the piece's width - then the shake
+                     (rm_crab_shake.py); or missed: Recoil - the empty claw snaps shut (SHUT_GAPE) and goes back.
 
 Everything is in the rig's frame (front -Y, left +X, up +Z, origin on the sand under the shell's middle); the body
 stands at the walk's mean height (W.DROP), as the gestures are baked. The table also carries the merus head S, the
@@ -39,7 +40,6 @@ W, R = A.W, A.R
 
 FPS = 30
 TABLE_JSON = os.path.join(HERE, "claw_table.json")
-TABLE_CS = os.path.join(HERE, "claw_table_cs.txt")
 
 GRIP_GAPE = 40.0       # deg past the bind's gape: the inscribed round body is 0.15 m (grip_geometry prints it)
 OPEN_GAPE = 66.0       # the strike's open claw: tips 0.58 m apart
@@ -51,11 +51,8 @@ REACH = {"Near": (1.30, 25.0), "Far": (1.65, 50.0)}
 # lunged by LUNGE, shut on the grip at SNAP (its last frame - the catch is decided there)
 WIND, LUNGE, SNAP = 5, 10, 13
 LIFT_F, HELD_F = 10, 14         # Lift: G carried to the held point by LIFT_F, still to HELD_F (the clip's last frame)
-SWING_F, RELEASE_F = 9, 3       # Toss: swung onto the throw's pose by SWING_F, the jaws opening from RELEASE_F (let go
-                                # while the piece is still clear of the shell's hidden box, the claw well under way)
-TOSS_HOLD_F, TOSS_F = 17, 39    # held out there to TOSS_HOLD_F, back at guard at TOSS_F
 MISS_F = 33                     # Miss: two empty snaps, back at guard
-# where G is held up before the toss (left claw; the right mirrored): searched among these for the flattest jaws and
+# where G is held up before the shake (left claw; the right mirrored): searched among these for the flattest jaws and
 # the least turn of the wrist from the strike, in front of the face, the piece clear of the shell's hidden box (0.6 m
 # ahead of the middle, 1 m high: its base 0.3 m round, its feet GRIP_H under G)
 HELD_XS, HELD_YS, HELD_ZS = (0.45, 0.55, 0.65, 0.75, 0.85), (-1.0, -1.1, -1.2, -1.3), (0.85, 0.95, 1.05, 1.15, 1.25)
@@ -292,22 +289,12 @@ def setup(rig, low):
         log("%s held: G %s, roll %.0f, jaws %.0f deg off flat, wrist %.0f deg from the strike's" % (
             s, tuple(round(x, 2) for x in Gh), held_roll, sh["tilt"],
             math.degrees((sh["Q"] @ near_q.inverted()).to_quaternion().angle)))
-        # the throw's poses keep the held wrist turn until the piece is gone (the swing back to guard turns it back)
-        for name in ("toss_back", "toss_out", "toss_in"):
-            J, pole = A.Claws.target(claws, s, name, Matrix.Identity(4))
-            claws.explicit[(s, name)] = (J, pole, held_roll)
     return geo, claws
 
 
 # ----------------------------------------------------------------------------------------------- the clips
 
 EYE0 = A.EYE0
-TOSS_EYES = {"Back": (0.0, -45.0), "Left": (45.0, -30.0), "Right": (-45.0, -30.0)}
-
-
-def toss_pose(side, direction):
-    if direction == "Back": return "toss_back"
-    return "toss_out" if (side == "l") == (direction == "Left") else "toss_in"
 
 
 def strike_eyes(side):
@@ -341,21 +328,6 @@ def lift_tracks(side, reach):
             "mouth": [(0.0, 0.0), (f(LIFT_F), 12.0)]}
 
 
-def toss_tracks(side, direction):
-    """The swing has one ease from the held point to the throw's pose; the jaws open on their own keys (let go at
-    RELEASE_F, nearly the swing's fastest), so the claw is moving when the piece leaves it."""
-    other = "r" if side == "l" else "l"
-    turn, up = TOSS_EYES[direction]
-    tp = toss_pose(side, direction)
-    return {"claw_" + side: dict(swing=[(0.0, "held"), (f(SWING_F), tp), (f(TOSS_HOLD_F), tp), (f(TOSS_F), "guard")],
-                                 gape=[(0.0, GRIP_GAPE), (f(RELEASE_F), GRIP_GAPE), (f(RELEASE_F + 3), 50.0),
-                                       (f(TOSS_HOLD_F), 45.0), (f(TOSS_F), 10.0)]),
-            "claw_" + other: [(0.0, ("ready", 20)), (f(TOSS_HOLD_F), ("ready", 20)), (f(TOSS_F), ("guard", 10))],
-            "eyes": [(0.0, up_eyes(side)), (f(SWING_F + 3), (up, 6.0, turn, turn, 0.0)),
-                     (f(TOSS_HOLD_F + 12), (up, 6.0, turn, turn, 0.0)), (f(TOSS_F), EYE0)],
-            "mouth": [(0.0, 12.0), (f(TOSS_HOLD_F), 0.0)]}
-
-
 def miss_tracks(side, reach):
     """The empty claw: snapped shut, opened a little and snapped again, then back to guard."""
     other = "r" if side == "l" else "l"
@@ -368,26 +340,14 @@ def miss_tracks(side, reach):
 
 
 def clip_list():
-    """(name, spec, frames): the strike's 18 clips. spec: dict(kind="grip", tracks=..., side=...)."""
+    """(name, spec, frames): the strike's 12 clips. spec: dict(kind="grip", tracks=..., side=...)."""
     out = []
     for s, S in (("l", "L"), ("r", "R")):
         for reach in REACH:
             out.append(("AN_Crab_Strike_%s_%s" % (S, reach), dict(kind="grip", side=s, tracks=strike_tracks(s, reach)), SNAP))
             out.append(("AN_Crab_Lift_%s_%s" % (S, reach), dict(kind="grip", side=s, tracks=lift_tracks(s, reach)), HELD_F))
             out.append(("AN_Crab_Miss_%s_%s" % (S, reach), dict(kind="grip", side=s, tracks=miss_tracks(s, reach)), MISS_F))
-        for d in ("Back", "Left", "Right"):
-            out.append(("AN_Crab_Toss_%s_%s" % (S, d), dict(kind="grip", side=s, tracks=toss_tracks(s, d)), TOSS_F))
     return [(n, spec, list(range(0, last + 1))) for n, spec, last in out]
-
-
-def claw_value(track, t):
-    """A claw track's value at t for GripClaws.pose: plain keys, or the toss's swing / gape pair."""
-    if isinstance(track, dict):
-        p0, p1, u = A.track(track["swing"], t)
-        g0, g1, v = A.track(track["gape"], t)
-        g = g0 + (g1 - g0) * v
-        return (p0, g), (p1, g), u
-    return A.track(track, t)
 
 
 def pose_grip(rig, claws, spec, t):
@@ -402,7 +362,7 @@ def pose_grip(rig, claws, spec, t):
     A.apply_mouth(rig, m)
     for side in "lr":
         key = "claw_" + side
-        claws.pose(side, claw_value(tr[key], t) if key in tr else (("guard", 10), ("guard", 10), 0.0), delta)
+        claws.pose(side, A.track(tr[key], t) if key in tr else (("guard", 10), ("guard", 10), 0.0), delta)
 
 
 # ----------------------------------------------------------------------------------------------- the table
@@ -412,12 +372,12 @@ def to_host(v):
     return (-v[1], v[2], v[0])
 
 
-def write_table(rows, geo, cs_path):
-    """rows: [(clip, [(G, J, E, N), ...])] in the rig's frame. Writes claw_table.json and the C# table (host frame)."""
+def write_table(rows, geo):
+    """rows: [(clip, [(G, J, E, N), ...])] in the rig's frame. Writes claw_table.json (host frame); rm_crab_shake.py adds
+    the shakes' rows to it and writes RoyalMenagerieCrabGripTable.cs."""
     data = dict(fps=FPS, frame="BeachCrab local: x front, y up, z the crab's left (rig: -Y, +Z, +X)",
                 grip_gape=GRIP_GAPE, open_gape=OPEN_GAPE, grip_h=GRIP_H, reach=REACH,
-                frames=dict(wind=WIND, lunge=LUNGE, snap=SNAP, lift=LIFT_F, held=HELD_F, swing=SWING_F,
-                            release=RELEASE_F, toss=TOSS_F, miss=MISS_F),
+                frames=dict(wind=WIND, lunge=LUNGE, snap=SNAP, lift=LIFT_F, held=HELD_F, miss=MISS_F),
                 grip=dict((s, dict(radius=round(geo[s]["radius"], 4), tips=round(geo[s]["tips"], 4))) for s in "lr"),
                 walk=dict(drop=W.DROP, bob=W.BOB, tilt=W.TILT, yaw=W.YAW, duty=W.DUTY, body_head=0.5944,
                           crabs=[dict(M=c["M"], phi0=c["phi0"]) for c in W.CRABS]),
@@ -429,30 +389,4 @@ def write_table(rows, geo, cs_path):
                                    N=[[round(x, 5) for x in to_host(r[3])] for r in frames])
     with open(TABLE_JSON, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(data, fh, indent=1)
-    lines = ["// <auto-generated> by ArtSource/PawnRush/RoyalMenagerieModels/animals/crab/rm_bake_crab_clips.py",
-             "// (rm_crab_grip.write_table): do not edit by hand - bake again. claw_table.json is the same table.",
-             "namespace ChessFight.PawnRush",
-             "{",
-             "    static partial class CrabGrip",
-             "    {",
-             "        // the strike clips, in the order of TableStart; per frame (30 fps) the grip point G, the hinge J, the",
-             "        // propodus head E (x, y, z in BeachCrab's frame, the body at the walk's mean height) and the jaws' normal N",
-             "        static readonly string[] TableClips =",
-             "        {"]
-    names = [n for n, _ in rows]
-    for n in names: lines.append('            "%s",' % n)
-    lines += ["        };", "", "        static readonly int[] TableStart =", "        {"]
-    at, starts = 0, []
-    for _, frames in rows:
-        starts.append(at); at += len(frames)
-    starts.append(at)
-    lines.append("            " + ", ".join(str(x) for x in starts) + ",")
-    lines += ["        };", "", "        static readonly float[] TableData =", "        {"]
-    for name, frames in rows:
-        lines.append("            // %s" % name)
-        for r in frames:
-            lines.append("            " + ", ".join("%.5ff" % x for v in r for x in to_host(v)) + ",")
-    lines += ["        };", "    }", "}", ""]
-    with open(cs_path, "w", encoding="utf-8", newline="") as fh:
-        fh.write("\r\n".join(lines))
-    log("table: %d clips, %d frames -> %s, %s" % (len(rows), at, TABLE_JSON, cs_path))
+    log("table: %d clips, %d frames -> %s; now rm_crab_shake.py" % (len(rows), sum(len(r) for _, r in rows), TABLE_JSON))

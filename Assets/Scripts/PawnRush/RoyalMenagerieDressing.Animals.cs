@@ -17,7 +17,6 @@ namespace ChessFight.PawnRush
     public sealed partial class RoyalMenagerieDressing
     {
         public static bool AnimalsOn = true;
-        public static bool OrangutanArmsReach;   // the orangutans' arms reaching for the grey palms over their clips (off)
 
         const string AnimalFolder = "RoyalMenagerie/Animals/RM_A_";
 
@@ -84,35 +83,19 @@ namespace ChessFight.PawnRush
                         pose.gameObject.AddComponent<CrocodileMotion>().Configure(t.GetComponent<BridgeCrocodile>(), pose.Model, CrocodileClips);
                     HideUnder(t);
                 }
-                else if (n.StartsWith("RM orangutan ", StringComparison.Ordinal) && t.parent != null && t.parent.GetComponent<OrangutanHands>() != null
-                         && t.GetComponent<OrangutanHand>() == null && !n.Contains("arm"))
+                else if (t.GetComponent<OrangutanTrunk>() != null)
                 {
-                    var pose = Animal(t, "Orangutan", Vector3.zero, Vector3.forward);
-                    int o = int.Parse(n.Substring("RM orangutan ".Length).Split(' ')[0]);
-                    if (pose != null)
+                    // its moves from its clips (.Orangutans.cs) at its home, the root walking in them; the grey trunk that walks,
+                    // the arm and the carried floor's pictures off
+                    var trunk = t.GetComponent<OrangutanTrunk>();
+                    var pose = Animal(trunk.Body.transform, "Orangutan", Vector3.zero, Vector3.forward);
+                    if (pose != null && pose.Model != null)
                     {
-                        var palms = new List<Transform>();
-                        var grey = new OrangutanHand[2];
-                        for (int h = 0; h < 2; h++)
-                        {
-                            var hand = t.parent.Find("RM orangutan " + o + "'s hand " + h);
-                            if (hand == null) continue;
-                            palms.Add(hand);
-                            grey[h] = hand.GetComponent<OrangutanHand>();
-                        }
-                        // its hands from its clips on the grey hands' clocks (.Orangutans.cs). The arms no longer reach for the
-                        // grey palms (5.1 / 11.1 m ahead, beyond the model's 2.7 m): the clips' hands work within reach
-                        // (orangutan/NOTES.md 'Unity 클립'); OrangutanArmsReach puts the old reach back over the clips.
-                        if (OrangutanArmsReach) pose.Arms(palms);
-                        if (pose.Model != null) pose.gameObject.AddComponent<OrangutanMotion>().Configure(o, grey[0], grey[1], pose.Model, OrangutanClips);
+                        pose.gameObject.AddComponent<OrangutanMotion>().Configure(trunk.Body, pose.Model, OrangutanClips);
+                        for (int h = 0; h < 2; h++) trunk.Body.Hand(h).Dressed();
                     }
                     HideUnder(t);
-                    for (int h = 0; h < 2; h++)
-                        foreach (var arm in new[] { "'s upper arm ", "'s forearm " })
-                        {
-                            var limb = t.parent.Find("RM orangutan " + o + arm + h);
-                            if (limb != null) HideUnder(limb);
-                        }
+                    foreach (var bar in trunk.Arm) if (bar != null) HideUnder(bar);
                 }
             }
             // The giraffes: pictures in the frame (the back is a floor), the neck a pivot of its own at the withers.

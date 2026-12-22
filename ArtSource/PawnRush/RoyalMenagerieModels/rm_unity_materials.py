@@ -27,6 +27,10 @@ RES_REL = "Assets/Resources/RoyalMenagerie"
 MAT_REL = RES_REL + "/Materials"
 SMALL = {"RM_Mint", "RM_Lavender", "RM_Stripes", "RM_Iron"}   # plain surfaces: 512 is enough
 CUTOUT = set()
+# The bevelled masonry wears Assets/Shaders/URP/LitSteady.shader: URP Lit whose reflections do not sparkle on bevels thinner
+# than a pixel (12-22: the wall joints were bright broken lines from afar, PLAN.md 16-8)
+STEADY = {"RM_Panel", "RM_Marble", "RM_Stone", "RM_Mint", "RM_Inset"}
+STEADY_GUID = "6469a8ad18f90ca343efde3ec28482cb"
 SKIP = {"RM_Water"}
 LENS_ALPHA = .22
 SLOTS_CS = "Assets/Scripts/PawnRush/RoyalMenagerieDressing.Slots.cs"
@@ -80,6 +84,9 @@ def library(info):
         text = ru.material(name, ga, gn, spec["tile"], spec["metallic"])
         if name in CUTOUT or spec.get("cutout"):
             text = _cutout(text, spec["smoothness"])
+        if name in STEADY:
+            assert text.count(ru.LIT_GUID) == 1, name
+            text = text.replace(ru.LIT_GUID, STEADY_GUID)
         ru.write(rel, text)
         mat_meta(rel)
         print("RM_MAT", name, "tile", spec["tile"], "metallic", spec["metallic"], "max", size,

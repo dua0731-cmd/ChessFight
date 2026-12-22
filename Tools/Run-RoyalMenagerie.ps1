@@ -8,7 +8,8 @@
     [switch]$Outside,
     [switch]$Online,
     [string[]]$Leave = @(),
-    [int]$WaitMinutes = 40
+    [int]$WaitMinutes = 40,
+    [string]$Out = ''
 )
 # R1121: the royal menagerie's (왕실 동물원) grey-box checks on a copy of this project, so the Editor can keep the original
 # open (Run-KingsCabinet.ps1's way). Brings the copy up to date with this folder (never the copy's own Library), then runs
@@ -28,6 +29,12 @@
 #   ./Tools/Run-RoyalMenagerie.ps1 -Dump
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+# 12-22 (several sessions, one copy): one run at a time from bringing the copy up to date to copying the results out - Unity's
+# own lock only covers Unity itself. -Out <folder>: this run's reports, pictures and log copied there before the next run may
+# overwrite them. Other programs' runs wait here (up to -WaitMinutes).
+$turn = New-Object System.Threading.Mutex($false, ('ChessFightCheck_' + ($Copy.ToLowerInvariant() -replace '[^0-9a-z]', '_')))
+try { $mine = $turn.WaitOne([TimeSpan]::FromMinutes($WaitMinutes)) } catch [System.Threading.AbandonedMutexException] { $mine = $true }
+if (!$mine) { throw "Another check still has its turn on $Copy after $WaitMinutes minutes." }
 $lock = Join-Path $Copy 'Temp/UnityLockfile'
 $until = (Get-Date).AddMinutes($WaitMinutes)
 while (Test-Path -LiteralPath $lock) {
@@ -38,7 +45,14 @@ while (Test-Path -LiteralPath $lock) {
         Start-Sleep -Seconds 30
     }
 }
+# ... and its Unity gone altogether: one still closing (its lock already let go) made the next quit at once, with no report.
+while (@(Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($Copy) }).Count -gt 0) {
+    if ((Get-Date) -gt $until) { throw "A Unity still runs on the copy after $WaitMinutes minutes." }
+    Start-Sleep -Seconds 3
+}
 $skipDirs = @('.git', 'Temp', 'Logs', 'obj', '.vs', '.vscode')
+# The player builds and play logs (over 13 GB on one PC, 12-22) are not part of the check: neither copied nor purged there.
+$skipDirs += @((Join-Path $root 'Builds'), (Join-Path $Copy 'Builds'))
 $skipFiles = @('*.csproj', '*.sln', '*.slnx') + $Leave
 if (!(Test-Path -LiteralPath (Join-Path $Copy 'Library'))) {
     Write-Host "Making the copy (first time, with the Library): $Copy"
@@ -73,7 +87,11 @@ if ($Outside) { $arguments += '-rmOutside' }
 if ($Online) { $arguments += '-rmOnline' }
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
-$unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
+# (not -Wait: that waits for every program Unity started as well, and after a compile error the compiler's server
+# stays on for ten minutes, with everyone else's turn)
+$unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -PassThru
+$null = $unity.Handle      # kept, or ExitCode reads empty
+$unity.WaitForExit()
 if ($Dump) {
     $dumped = Join-Path $Copy 'ArtSource/PawnRush/RoyalMenagerieModels/rm_blockout.json'
     if ((Test-Path -LiteralPath $dumped) -and (Get-Item -LiteralPath $dumped).LastWriteTime -ge $started) {
@@ -81,6 +99,7 @@ if ($Dump) {
         Write-Host "Dumped: ArtSource/PawnRush/RoyalMenagerieModels/rm_blockout.json"
     } else { Write-Host 'No dump from this run'; if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 } }
     Write-Host "Unity exit code $($unity.ExitCode)"
+    $turn.ReleaseMutex()
     exit $unity.ExitCode
 }
 $zfixMade = Join-Path $logs 'RoyalMenagerieValidation/zfix.txt'
@@ -95,5 +114,12 @@ if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWr
     Write-Host "No report from this run at $report; the end of Unity's log:"
     if (Test-Path -LiteralPath $unityLog) { Get-Content -LiteralPath $unityLog -Tail 40 -Encoding UTF8 }
 }
+if ($Out) {
+    New-Item -ItemType Directory -Path $Out -Force | Out-Null
+    Get-ChildItem -LiteralPath (Join-Path $logs 'RoyalMenagerieValidation') -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.LastWriteTime -ge $started } | Copy-Item -Destination $Out -Force
+    Copy-Item -LiteralPath $unityLog -Destination $Out -Force -ErrorAction SilentlyContinue
+}
+$turn.ReleaseMutex()
 Write-Host "Unity exit code $($unity.ExitCode); results in $(Join-Path $logs 'RoyalMenagerieValidation'), Unity's log $unityLog"
 exit $unity.ExitCode

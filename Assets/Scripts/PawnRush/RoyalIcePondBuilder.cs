@@ -23,7 +23,7 @@ namespace ChessFight.PawnRush
         public const string FrameName = "Ice pond (the ice at section y -4.4)";
 
         // ------------------------------------------------------------------ the place (royal_ice_pond_layout.py)
-        public const float SlopeDeg = 26f, DriftDeg = 35f, SlopeRun = 12.3f, RimY = T.BankY + 6f;
+        public const float SlopeDeg = 26f, DriftDeg = 35f, SlopeRun = 12.3f, WedgeFoot = 50.35f, WedgeTip = 53.9f, WedgeHigh = 1.15f, RimY = T.BankY + 6f;
         public const float YardX = 18f, YardZ1 = 21f, HillX = 4.5f, HillZ0 = 12f, HillZ1 = 18f, RampZ0 = 5f, RampHalf = 1.5f;
         public const float WalkSide = .9f, WalkPier = 1.1f;   // the walk's stone sides and the piers at its foot (outward)
         public const float ChuteHalf = 1.5f, ChuteRail = 1.2f, ChuteRailZ1 = 29f;
@@ -41,8 +41,6 @@ namespace ChessFight.PawnRush
         // Grey-box pictures (no collider unless said).
         static Material Ice => Arena.Lit("M_PondIce", Arena.Hex("#CFE8F3"), 0f, .92f);
         static Material Snow => Arena.Lit("M_PondSnow", Arena.Hex("#F3F6F8"), 0f, .3f);
-        static Material Straw => Arena.Lit("M_PondStraw", Arena.Hex("#C9A75A"), 0f, .95f);
-        static Material StrawDark => Arena.Lit("M_PondStrawDark", Arena.Hex("#7A6230"), 0f, .95f);
         static Material Stone => Arena.Lit("M_PondStone", Arena.Hex("#9C968C"), 0f, .85f);
         static Material Glaze => Arena.Lit("M_PondGlaze", Arena.Hex("#8FD3F2"), .1f, .05f);
         static Material Sand => Arena.Lit("M_PondSand", Arena.Hex("#C8A86A"), 0f, .95f);
@@ -53,7 +51,7 @@ namespace ChessFight.PawnRush
         static Material Iron => YardKit.Iron;
 
         static Material mist;
-        // The hatches' cold mist (a see-through white column; the dressing's steam comes from code later).
+        // The pavilion's falling snow (a see-through white sheet; the grains of RoyalIcePondSnow stand for it in Play).
         static Material Mist
         {
             get

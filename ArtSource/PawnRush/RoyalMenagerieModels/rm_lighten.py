@@ -21,6 +21,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -38,6 +39,7 @@ LOD_SHARP = 30.0
 LOD_DIST = 32.0             # metres: the gallery's 20 m switch at scale 1, x1.6 for the PC
 RENDER_SAMPLES = 16         # the user (12-14): "1개씩 진행해 느려진다" - see also `many`
 ROOM_MID = (0.0, 54.0)      # Blender x, y of the cage's middle (Unity (0, 0, 54)): lodshot looks from there
+PANEL_BEVEL = .032          # metres: a wall panel's bevel reaches this far from its box's corner (1.8 cm on three sides)
 LOD_SKIP = ("animal",)      # the animals come from the user's Tripo and get their own LOD with the rigging
 
 
@@ -462,6 +464,80 @@ def _people(o):
     return any(s in o.name for s in LOD_SKIP) or any(any(s in c.name for s in LOD_SKIP) for c in o.users_collection)
 
 
+def _panels(ob):
+    """A far copy's wall panels (rm_rings.panels: butted boxes, 6 cm deep, 1.8 cm bevels), taken out of ob and given
+    their boxes back, without the bevel: beyond LOD_DIST it is thinner than a pixel, and halved with the rest it left
+    slits of up to 12 mm between the panels and side faces that shone in the sky's light - bright broken lines on every
+    joint (R1121, 2026-12-22, PLAN.md 16-8). -> their mesh, or None."""
+    slots = {i for i, m in enumerate(ob.data.materials) if m and m.name.split(".")[0] == "RM | panel"}
+    if not slots:
+        return None
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    seen, boxes, weld = set(), [], {}
+    for f0 in bm.faces:
+        if f0 in seen:
+            continue
+        piece, todo = [f0], [f0]
+        seen.add(f0)
+        while todo:
+            for e in todo.pop().edges:
+                for f in e.link_faces:
+                    if f not in seen:
+                        seen.add(f)
+                        piece.append(f)
+                        todo.append(f)
+        if any(f.material_index not in slots for f in piece):
+            continue
+        vs = list({v for f in piece for v in f.verts})
+        at = [ob.matrix_world @ v.co for v in vs]
+        a = [math.atan2(c.x - ROOM_MID[0], c.y - ROOM_MID[1]) for c in at]
+        r = [math.hypot(c.x - ROOM_MID[0], c.y - ROOM_MID[1]) for c in at]
+        z = [c.z for c in at]
+        if max(a) - min(a) > .2 or not .05 < max(r) - min(r) < .07 or max(z) - min(z) < .3:
+            continue
+        back = ob.matrix_world.inverted()
+        # (most are bent once in the middle, to follow the ring)
+        corners = [back @ Vector((ROOM_MID[0] + q * math.sin(b), ROOM_MID[1] + q * math.cos(b), h))
+                   for b in (min(a), (min(a) + max(a)) / 2, max(a)) for q in (min(r), max(r)) for h in (min(z), max(z))]
+        scale = ob.matrix_world.median_scale
+        near = [min(range(12), key=lambda i, v=v: (v.co - corners[i]).length_squared) for v in vs]
+        if any((v.co - corners[i]).length * scale > PANEL_BEVEL for v, i in zip(vs, near)) or len(set(near)) not in (8, 12):
+            continue
+        first = {}
+        for v, i in zip(vs, near):
+            v.co = corners[i]
+            if first.setdefault(i, v) is not v:
+                weld[v] = first[i]
+        boxes += piece
+    if not boxes:
+        bm.free()
+        return None
+    bm.faces.index_update()
+    mine = {f.index for f in boxes}
+    others = [f for f in bm.faces if f.index not in mine]
+    rest = bm.copy()                                  # the same faces in the same order
+    rest.faces.ensure_lookup_table()
+    bmesh.ops.delete(rest, geom=[rest.faces[i] for i in mine], context="FACES")
+    rest.to_mesh(ob.data)
+    rest.free()
+    bmesh.ops.delete(bm, geom=others, context="FACES")
+    bmesh.ops.weld_verts(bm, targetmap=weld)
+    me = ob.data.copy()
+    bm.to_mesh(me)
+    bm.free()
+    return me
+
+
+def _add(ob, me):
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.from_mesh(me)
+    bm.to_mesh(ob.data)
+    bm.free()
+    bpy.data.meshes.remove(me)
+
+
 def lite(zone):
     table = json.load(open(os.path.join(HERE, "rm_%s_light.json" % zone), encoding="utf-8"))
     lines = []
@@ -495,11 +571,15 @@ def lite(zone):
             else:
                 c.data = o.data.copy()
                 _bake(c)
+                boxes = _panels(c)
                 d = c.modifiers.new("LOD1", "DECIMATE")
                 d.decimate_type, d.ratio, d.use_collapse_triangulate = "COLLAPSE", LOD_RATIO, True
                 with bpy.context.temp_override(object=c, active_object=c, selected_objects=[c],
                                                selected_editable_objects=[c]):
                     bpy.ops.object.modifier_apply(modifier=d.name)
+                    if boxes:
+                        print("[rm lite] %s: %d triangles of wall panels as plain boxes" % (o.name, sum(len(p.vertices) - 2 for p in boxes.polygons)), flush=True)
+                        _add(c, boxes)
                     if c.data.has_custom_normals:
                         bpy.ops.mesh.customdata_custom_splitnormals_clear()
                     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(LOD_SHARP))

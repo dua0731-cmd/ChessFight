@@ -90,6 +90,10 @@ namespace ChessFight.PawnRush
                            TigVBank = 7.5f, TigCatchTop = .4f, TigEatTop = 1.4f;
         public const float TigVFrom = 3f, TigAccelDown = 18f, TigAccelUp = 12f, TigBrakeDown = 12f, TigBrakeUp = 10f;
         public const float TigVCatch = 4.5f, TigCatchSlide = .9f, TigVCatchTop = 3f, TigCatchTopSlide = .45f;
+        // (12-22, 5th pass) from the meal's crouch into the wiggle's and out of that into the sprint its middle's height
+        // changes over TigLieFor s: in one step (0.16 m and 0.11 m) the picture, lifted back by the same, jumped with it
+        // whenever a frame and a step did not line up (the body at 15.8 m/s on the online clock at 120 Hz).
+        public const float TigLieFor = .3f;
         public const float TigRiseFor = .3f, TigTurnFrom = .25f, TigTurnFor = .6f;
         public const float TigBeat = .3f, TigSwayMin = .25f, TigSwayMost = .9f, TigSwayBent = .7f, TigEasy = .7f;
         // Grey box: a running tiger bowls over whoever it meets (6 m/s along its run, 2 up, down 1.6 s: with rolling and getting
@@ -421,7 +425,7 @@ namespace ChessFight.PawnRush
             if (u < wiggle)
             {
                 age = u; length = wiggle;
-                r = TigTop; lie = .25f; OwnPose(k, r, true, out yaw, out pitch);
+                r = TigTop; lie = Mathf.Lerp(.6f, .25f, Ease(u / TigLieFor)); OwnPose(k, r, true, out yaw, out pitch);
                 meat = Mathf.Max(LumpRail, HillR - u * MeatVDown);     // from under its chin, where it dropped it
                 return TigerDoes.Wiggle;
             }
@@ -429,6 +433,7 @@ namespace ChessFight.PawnRush
             if (u < TigRunDownOf[k])
             {
                 age = u; length = TigRunDownOf[k];
+                lie = .25f * (1f - Ease(u / TigLieFor));
                 r = TrackRadius(k, turn, false, RunDistance(DownTime[k], TigRunDownLength[k], u) / TigRunDownLength[k]);
                 RunPose(k, turn, false, r, out side, out yaw, out pitch);
                 meat = Mathf.Max(LumpRail, Mathf.Min(HillR - (wiggle + u) * MeatVDown, r - TigNose - MeatLead));
@@ -941,12 +946,13 @@ namespace ChessFight.PawnRush
         // CrabV: CrabSwing one way, a short stop, back. Grey box: the beach between two rock piles (r 38.5 .. 51); the file
         // (16 m) is longer than the open beach, so its inner end runs r 33.5 .. 38 always inside the inner pile, which juts
         // out over the tier's edge, and its outer end opens at most 1.5 m before the outer pile. Each faces whoever comes
-        // from the giraffes with its two claws; whoever its body or claws meet (CrabReach in front) is pinched and thrown
-        // into the pond, inward of the bridge's beach end (PinchB, PinchR).
+        // from the giraffes with its two claws; whoever a claw shuts round is shaken up and down by the neck and set down on
+        // the sand before it (12-22 night, the user; thrown into the pond before that - CrabGrip.Hold), and left alone by
+        // every crab for PinchAgain after.
         public const float CrabB = 23.5f, CrabW = 2.5f, CrabGap = 2f, CrabDepth = 1.2f, CrabH = 1.2f, CrabV = 1f, CrabSwing = 4.5f, CrabStop = .5f;
         public const float CrabR0 = 33.5f, RockIn = 38.5f, RockOut = 51f, BeachB0 = 20f, BeachB1 = 28f, CrabReach = 1.05f;
         public const float CrabCycle = 2f * (CrabSwing / CrabV + CrabStop);
-        public const float PinchB = 18f, PinchR = 38.2f, PinchClear = 1.5f, PinchAgain = 2f;
+        public const float PinchAgain = 2f;
 
         public static float CrabShift(double t)
         {
@@ -1176,9 +1182,15 @@ namespace ChessFight.PawnRush
         // the even pace, no slower than CrocAimSlow). It rears as they come within CrocAimEarly of the spot (standing,
         // within a metre), or after waiting CrocHold; more than CrocAimMiss off, it gives up. Someone standing: as before.
         // Track lasts CrocAimTrack at most; swimming home it may hunt again after CrocHomeSettle. Each turn it swims at
-        // least as fast as a CrocPlanR circle takes (no turning on the spot).
+        // least as fast as a CrocPlanR circle takes (no turning on the spot). (12-22, fifth pass: CrocAimLate .2 before - it
+        // reared up to .2 s late, someone running then .5 m past its spot, its jaws behind them.)
         public const float CrocWatch = 4f, CrocPaceT = .2f, CrocStill = .5f, CrocAimNear = .5f, CrocAimStep = .4f, CrocAimMax = 4f;
-        public const float CrocAimLate = .2f, CrocAimPace = 1.6f, CrocAimSlow = .5f, CrocAimEarly = .1f, CrocHold = 1f, CrocAimMiss = 2.5f;
+        public const float CrocAimLate = .05f, CrocAimPace = 1.6f, CrocAimSlow = .5f, CrocAimEarly = .1f, CrocHold = 1f, CrocAimMiss = 2.5f;
+        // (12-22, 5th pass) it rears late (someone sped up on its way, more than CrocAimShiftFrom past its spot as its jaws
+        // would shut): its spot goes on with them by as much, at most CrocAimShift, its ring sliding there over CrocRingSlide
+        // s - the jaws shut .55 s later.
+        // More than CrocAimPast past it, it does not rear: it chooses again, or gives up.
+        public const float CrocAimShiftFrom = .1f, CrocAimShift = .4f, CrocRingSlide = .12f, CrocAimPast = 1f;
         // (12-22, third pass: the bite only between the jaws) it rears CrocLead s before someone going gets to its spot -
         // the jaws shut on them there, not a step behind (0: as they get there, the Track before); someone standing it
         // rears at only within CrocStillNear of its spot (further, it chooses again); it hunts only someone its jaws
@@ -1192,6 +1204,13 @@ namespace ChessFight.PawnRush
             return d >= ReachNear - CrocGripR - slack && d <= ReachFar + CrocGripR + slack;
         }
         public const float CrocAimTrack = 6f, CrocHomeSettle = .5f;
+        // (12-22, 5th pass) it leaves its loop only while its shoulders go the way it faces: on the loop its root is led
+        // round the turns (its shoulders swing out at 1.1 m/s), off it its shoulders lead, so a hunt begun on a turn - or
+        // with the gap it joined its loop with still closing - kicked it sideways in one step (0.98 m/s, on the online
+        // clock). Up to CrocHandSlip m/s it may; else it lets go of its loop first, its shoulders' swing (CrocSlipBrake)
+        // and its turn dying down as it swims ahead, about 0.2 s, then looks again and hunts. (It first swam on until its
+        // loop ran straight: 30 .. 40 % of the time, up to 2.6 s, it could not hunt anyone.)
+        public const float CrocHandSlip = .2f, CrocSlipBrake = 5f;
         public const int CrocAimTries = 16;
 
         // Someone at p (the section's frame) going `pace` m/s along the bridge is watched by the crocodiles: on its deck,
@@ -1256,27 +1275,119 @@ namespace ChessFight.PawnRush
             return CrocTestPoint(deep, h, g, along, pathDir, side);
         }
 
-        // Catmull-Rom through the frames (k numbers each): its speed changes smoothly between them as well (a straight line
-        // from one to the next would change it at every frame, 30 times a second); the shallow table and the deep one's
-        // blended `deep`.
+        // A natural cubic spline through the frames (k numbers each): its speed and its acceleration change smoothly between
+        // them as well (a straight line from one to the next would change its speed at every frame, 30 times a second; the
+        // Catmull-Rom before 12-22's fifth pass its acceleration - at the yank after the bite up to 154 m/s2 drawn 240 times
+        // a second, 114 at 60; now 116 and 106, under 3 mm off it); the shallow table and the deep one's blended `deep`.
         static Vector4 PathSample(float[] shallow, float[] deepOne, int k, float deep, float h)
         {
             Vector4 r = default;
-            for (int c = 0; c < k; c++) r[c] = PathAt(shallow, k, h, c);
+            var fit = FitPath(shallow, k);
+            for (int c = 0; c < k; c++) r[c] = PathAt(fit.at, fit.bend, k, h, c);
             if (deep <= 0f) return r;
             Vector4 d = default;
-            for (int c = 0; c < k; c++) d[c] = PathAt(deepOne, k, h, c);
+            fit = FitPath(deepOne, k);
+            for (int c = 0; c < k; c++) d[c] = PathAt(fit.at, fit.bend, k, h, c);
             return Vector4.LerpUnclamped(r, d, Mathf.Min(deep, 1f));
         }
 
-        static float PathAt(float[] t, int k, float h, int c)
+        // The root's tables smoothed a little (12-22, 5th pass: the frames' own jitter made 120 m/s2 at the deep bite's
+        // frame 32, 98 at most now, no frame moved over 8 mm) and the spline's second differences, worked out once: a
+        // smoothing spline (Reinsch, CrocPathSmooth its weight). The miss's is the hunt's up to where the two part - the
+        // device goes over from one to the other there - and eases back onto its own over CrocPathEase frames.
+        const double CrocPathSmooth = .05;
+        const int CrocPathEase = 8;
+        static readonly System.Collections.Generic.Dictionary<float[], (float[] at, float[] bend)> pathFits = new System.Collections.Generic.Dictionary<float[], (float[], float[])>();
+
+        static (float[] at, float[] bend) FitPath(float[] t, int k)
+        {
+            if (pathFits.TryGetValue(t, out var fit)) return fit;
+            bool root = t == CrocHuntPath || t == CrocHuntDeepPath || t == CrocMissPath || t == CrocMissDeepPath;
+            var at = root ? Smoothed(t, k) : t;
+            var with = t == CrocMissPath ? CrocHuntPath : t == CrocMissDeepPath ? CrocHuntDeepPath : null;
+            if (with != null)
+            {
+                var hunt = FitPath(with, k).at;
+                int same = 0;
+                while ((same + 1) * k <= t.Length && (same + 1) * k <= with.Length && SameFrame(t, with, k, same)) same++;
+                for (int c = 0; c < k && same > 0; c++)
+                {
+                    float off = hunt[(same - 1) * k + c] - at[(same - 1) * k + c];
+                    for (int i = 0; i * k < at.Length; i++)
+                        at[i * k + c] = i < same ? hunt[i * k + c] : at[i * k + c] + off * (1f - Ease((i - same + 1) / (float)CrocPathEase));
+                }
+            }
+            return pathFits[t] = (at, PathBend(at, k));
+        }
+
+        static bool SameFrame(float[] a, float[] b, int k, int i)
+        {
+            for (int c = 0; c < k; c++)
+                if (a[i * k + c] != b[i * k + c]) return false;
+            return true;
+        }
+
+        static float[] Smoothed(float[] t, int k)
+        {
+            int n = t.Length / k, m = n - 2;
+            var to = new float[t.Length];
+            var piv = new double[m];
+            var u1 = new double[m];
+            var u2 = new double[m];
+            var x = new double[n + 2];        // the second differences, 0 at both ends (x[i + 1] the inner frame i's)
+            for (int i = 0; i < m; i++)
+            {
+                piv[i] = 2.0 / 3.0 + 6.0 * CrocPathSmooth - (i > 0 ? piv[i - 1] * u1[i - 1] * u1[i - 1] : 0.0) - (i > 1 ? piv[i - 2] * u2[i - 2] * u2[i - 2] : 0.0);
+                u1[i] = (1.0 / 6.0 - 4.0 * CrocPathSmooth - (i > 0 ? piv[i - 1] * u1[i - 1] * u2[i - 1] : 0.0)) / piv[i];
+                u2[i] = CrocPathSmooth / piv[i];
+            }
+            for (int c = 0; c < k; c++)
+            {
+                for (int i = 0; i < m; i++)
+                    x[i + 1] = (double)t[(i + 2) * k + c] - 2.0 * t[(i + 1) * k + c] + t[i * k + c] - (i > 0 ? u1[i - 1] * x[i] : 0.0) - (i > 1 ? u2[i - 2] * x[i - 1] : 0.0);
+                x[n - 1] = 0.0;
+                x[n] = 0.0;
+                for (int i = m - 1; i >= 0; i--)
+                    x[i + 1] = x[i + 1] / piv[i] - u1[i] * x[i + 2] - (i + 3 < n ? u2[i] * x[i + 3] : 0.0);
+                for (int i = 0; i < n; i++)
+                    to[i * k + c] = (float)(t[i * k + c] - CrocPathSmooth * ((i > 0 ? x[i - 1] : 0.0) - 2.0 * x[i] + (i < n - 1 ? x[i + 1] : 0.0)));
+            }
+            return to;
+        }
+
+        // The spline's second differences at a table's frames (0 at its ends).
+        static float[] PathBend(float[] t, int k)
+        {
+            int n = t.Length / k;
+            var m = new float[t.Length];
+            var up = new double[n];
+            var rest = new double[n];
+            for (int c = 0; c < k; c++)
+            {
+                for (int i = 1; i < n - 1; i++)
+                {
+                    double by = 4.0 - up[i - 1];
+                    up[i] = 1.0 / by;
+                    rest[i] = (6.0 * ((double)t[(i + 1) * k + c] - 2.0 * t[i * k + c] + t[(i - 1) * k + c]) - rest[i - 1]) / by;
+                }
+                double next = 0.0;
+                for (int i = n - 2; i > 0; i--)
+                {
+                    next = rest[i] - up[i] * next;
+                    m[i * k + c] = (float)next;
+                }
+            }
+            return m;
+        }
+
+        static float PathAt(float[] t, float[] bend, int k, float h, int c)
         {
             int n = t.Length / k;
             float f = Mathf.Clamp(h * CrocPathFps, 0f, n - 1);
             int i = Mathf.Min((int)f, n - 2);
-            float s = f - i;
-            float p0 = t[Mathf.Max(i - 1, 0) * k + c], p1 = t[i * k + c], p2 = t[(i + 1) * k + c], p3 = t[Mathf.Min(i + 2, n - 1) * k + c];
-            return .5f * (2f * p1 + (p2 - p0) * s + (2f * p0 - 5f * p1 + 4f * p2 - p3) * s * s + (3f * (p1 - p2) + p3 - p0) * s * s * s);
+            float s = f - i, r = 1f - s;
+            int a = i * k + c, b = a + k;
+            return r * t[a] + s * t[b] + ((r * r * r - r) * bend[a] + (s * s * s - s) * bend[b]) / 6f;
         }
 
         // At the bite (frame 38, rm_dump_hunt_path.py) the head bone's two ends, its base and the snout (the test's frame;
@@ -1993,52 +2104,242 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ ⑥ the orangutans: "which hand?" (ㄱ)
 
         // Four orangutans, one at the outer end of each step of the stepped chess table (the plate 8.8 and rows 9.9, 11.0,
-        // 12.1), each holding two cupped palms out on its step. A palm shuts on whoever is in it HandJoin after the first gets
-        // in, lifts and over HandPass sets them down - the right hand a step up (the fourth onto the observatory), the wrong
-        // hand a step down (the first at the plate's pool end) - and opens. Which is right: the round's seed (OrangutanHands).
-        // Once an orangutan has set someone down it holds out only its right hand and scratches its head with the other.
+        // 12.1). 12-22, the user ("평소에 가만히 있는게 아니라 제자리에서 다리 손 몸 웃기게 움직이면서 타겟 구역까지 다가갈 때
+        // 자연스러운 움직임으로 ... 타겟 구역까지 가면 오랑우탄이 가까이 가면서 올려주고 다시 되돌아가 갈때도 웃기게 되돌아가게"):
+        // it plays about at home; before it two squares lie on its step, one behind the other. Whoever stands in one makes it
+        // come on its knuckles, slide its open right hand in under them, lift them to its chin for a look and swing them over -
+        // from the right square a step up (the fourth onto the observatory), from the wrong one a step down (the first: along
+        // the plate). Both leave the step straight up: which one it is shows after 1.25 s. Then it goes home, making fun of it.
+        // Which is right: the round's seed (OrangutanHands). Once it has set someone down only its right square is left.
+        // The moves are baked clips made from the same numbers (ArtSource/PawnRush/RoyalMenagerieModels/animals/orangutan/
+        // rm_orang_moves.py, rm_orang_acts.py: change them there too): the hand's skin lies under this floor wherever it is.
         public const int Orangs = 4;
         public static readonly float[] StepB0 = { -4f, -12f, -16.5f, -21f };
         public static readonly float[] StepB1 = { -12f, -16.5f, -21f, -25.5f };
         public static readonly float[] StepY = { L2, L2 + 1.1f, L2 + 2.2f, L2 + 3.3f };
-        public static readonly float[] PalmB = { -9.8f, -14.25f, -18.75f, -23.25f };
-        public static readonly float[] PalmR = { 39.5f, 45.5f };   // hand 0 is the one nearer the cage's middle
-        public const float TableR1 = 50f, Palm = 1.6f, HandRim = .9f, HandOver = 2f;
-        public const float HandJoin = .5f, HandPass = 3.6f, HandReopen = .4f, HandBack = 1.2f;
-        public const float HandTrip = HandJoin + HandPass + HandReopen + HandBack;
-        public const float OrangR = 50.6f;   // grey box: where each sits (its middle), at its step's outer end
+        // Its lane, along a radius: the step's middle, OrangEdge degrees from the next one up. The fourth's is a quarter of a degree
+        // on: it sets them down 0.7 m in from the rim of the observatory's round base, and its thumb still passes by that. It lives
+        // at HomeR, stands at StandR to lift from the nearer square, OrangGap further in for the farther one; a square's middle is
+        // OrangNear ahead of where it stands for it.
+        public static readonly float[] LaneB = { -9.75f, -14.25f, -18.75f, -23.5f };
+        public const float OrangEdge = 2.25f;
+        public const float HomeR = 50.9f, StandR = 48.3f, OrangNear = 4.2f, OrangGap = 1.7f;
+        public const float Palm = 1.4f, HandRim = .9f, HandLip = .02f;   // the floor carried, its rims, how far it lies under the step's
         public static readonly Vector3 Observatory = new Vector3(-24.6f, L3, 90.48f);
         public const float ObsBaseR = 6.5f, ObsDeckR = 5f, ObsTop = 22f;
         public static readonly Vector3 Exit = new Vector3(-24.6f, L3, 102.5f);
 
-        public static Vector3 PalmHome(int o, int hand) => P(PalmB[o], PalmR[hand], StepY[o]);
-        public static Vector3 RightDrop(int o) => o < Orangs - 1 ? P(PalmB[o + 1], 42f, StepY[o + 1]) : P(-29f, 42f, L3);
-        public static Vector3 WrongDrop(int o) => o > 0 ? P(PalmB[o - 1], 42f, StepY[o - 1]) : P(-5f, 42f, L2);
-        // Where its shoulders are (its hands' arms start there), hand 0 on its right as it faces the cage's middle.
-        public static Vector3 Shoulder(int o, int hand)
+        public static Quaternion OrangTurn(int o) => Quaternion.Euler(0f, YawIn(LaneB[o]), 0f);
+        // A point by orangutan o's lane: right (toward the next step up), ahead (to the cage's middle) and up of where it stands to lift.
+        public static Vector3 ByOrang(int o, float right, float ahead, float up) =>
+            P(LaneB[o], StandR, StepY[o]) + OrangTurn(o) * new Vector3(right, up, ahead);
+        // where a leg of its starts: 0 home, 1 its stand for the nearer square, 2 for the farther (metres ahead of home)
+        public static float OrangAt(int place) => place == 0 ? 0f : HomeR - StandR + (place == 2 ? OrangGap : 0f);
+        // square 1 is the nearer to it, square 0 the farther: 1.7 m on, toward the cage's middle
+        public static Vector3 PalmHome(int o, int square) => ByOrang(o, 0f, OrangNear + (square == 0 ? OrangGap : 0f), 0f);
+
+        // Which way a hand takes them: a step up, a step down, or (the first one's wrong square) along the plate.
+        public enum OrangWay { Up, Down, Flat }
+
+        // Its moves: AN_Orangutan_<name>, each with its length. The first row standing where it is, the second lying down or
+        // turned away (only with nobody near); then coming (1 the nearer square, 0 the farther), carrying, an empty hand, going home.
+        public enum OrangMove
         {
-            float mid = (StepB0[o] + StepB1[o]) * .5f;
-            return P(mid, OrangR - .6f, StepY[o] + 3.6f) + Ahead(YawUp(mid)) * (hand == 0 ? -1.3f : 1.3f);
+            Rest, Drum, Disco, Hula, Nose, Peek, Scratch, Hey,
+            Sit, Roll, Bum,
+            Come1, Come0, Fwd, Dip,
+            Up1, Up0, Down1, Down0, Flat1, Flat0,
+            Miss1, Miss0,
+            BackWave, BackMoon, BackTurn, BackLaugh,
         }
 
-        // Where a hand's palm floor middle is u seconds into a trip: at home while it shuts, up and over to the drop in
-        // HandPass, there while it opens, back the same way.
-        public static Vector3 HandPath(Vector3 home, Vector3 drop, float u)
+        public static readonly float[] OrangFor =
         {
-            if (u < HandJoin) return home;
-            u -= HandJoin;
-            if (u < HandPass) return HandLeg(u / HandPass, home, drop);
-            u -= HandPass;
-            if (u < HandReopen) return drop;
-            u -= HandReopen;
-            return HandLeg(Mathf.Clamp01(u / HandBack), drop, home);
+            3f, 4.1f, 5.5f, 5.4f, 5f, 5f, 4.2f, 3.4f,
+            5f, 6.2f, 5.7f,
+            1.45f, 2.2f, 1.25f, .75f,
+            4.6f, 4.6f, 4.8f, 4.8f, 4.5f, 4.5f,
+            3f, 3f,
+            3.1f, 3.6f, 4.65f, 3.7f,
+        };
+
+        // Where a move starts (OrangAt's places). The acts on its feet are also played by its squares (1).
+        public static int OrangFrom(OrangMove m) =>
+            m < OrangMove.Fwd ? 0 : m == OrangMove.Up0 || m == OrangMove.Down0 || m == OrangMove.Flat0 || m == OrangMove.Miss0 ? 2 : 1;
+
+        // An act left off u seconds in: -1 it may set off from there; else how far in it goes on, to get up (0: not just now, it goes on
+        // as it is). Picked by measuring every tenth of a second of the three lying ones (animals/orangutan/check/orang_over.py).
+        public static float OrangRise(OrangMove m, float u)
+        {
+            switch (m)
+            {
+                case OrangMove.Sit: return u < .35f || u >= 4.45f ? -1f : u < .55f ? 3.96f : u < 3.45f ? 3.54f : 0f;
+                case OrangMove.Roll: return u < .35f || u >= 5.65f ? -1f : u < .85f ? 4.48f : u < 4.25f ? 4.36f : 0f;
+                case OrangMove.Bum: return u < .3f || u >= 5.25f ? -1f : u < .5f ? 5.1f : u < .8f ? 0f : u < 3.45f ? 3.55f : 0f;
+                default: return -1f;
+            }
         }
 
-        static Vector3 HandLeg(float k, Vector3 from, Vector3 to)
+        // How far into coming its left (0) and right (1) hand is first put down: Come1, Come0, Fwd, Dip.
+        static readonly float[] orangLands = { .56f, .60f, .54f, .58f, .48f, .52f, .52f, .69f };
+        public static float OrangLands(OrangMove m, int side) =>
+            m >= OrangMove.Come1 && m <= OrangMove.Dip ? orangLands[2 * (m - OrangMove.Come1) + side] : 0f;
+
+        // A value over time through keys (time, value, ...): a monotone cubic - no overshoot, still at its peaks and ends, held
+        // outside (rm_orang_rig.Track; two keys: a smoothstep).
+        sealed class Keys
         {
-            float high = Mathf.Max(from.y, to.y) + HandOver, s = Ease(k), q = 1f - s;
-            Vector3 p1 = new Vector3(from.x, high, from.z), p2 = new Vector3(to.x, high, to.z);
-            return q * q * q * from + 3f * q * q * s * p1 + 3f * q * s * s * p2 + s * s * s * to;
+            readonly float[] t, v, m;
+
+            public Keys(params float[] q)
+            {
+                int n = q.Length / 2;
+                t = new float[n]; v = new float[n]; m = new float[n];
+                for (int i = 0; i < n; i++) { t[i] = q[2 * i]; v[i] = q[2 * i + 1]; }
+                for (int i = 1; i < n - 1; i++)
+                {
+                    float h0 = t[i] - t[i - 1], h1 = t[i + 1] - t[i], a = (v[i] - v[i - 1]) / h0, b = (v[i + 1] - v[i]) / h1;
+                    if (a * b <= 0f) continue;
+                    float w1 = 2f * h1 + h0, w2 = h1 + 2f * h0;
+                    m[i] = (w1 + w2) / (w1 / a + w2 / b);
+                }
+            }
+
+            public float At(float x)
+            {
+                int n = t.Length;
+                if (x <= t[0]) return v[0];
+                if (x >= t[n - 1]) return v[n - 1];
+                int j = 0;
+                while (j < n - 2 && t[j + 1] <= x) j++;
+                float h = t[j + 1] - t[j], s = (x - t[j]) / h, q = 1f - s;
+                return (1f + 2f * s) * q * q * v[j] + s * q * q * h * m[j] + s * s * (3f - 2f * s) * v[j + 1] - s * s * q * h * m[j + 1];
+            }
+        }
+
+        // The carried floor's middle seconds after the hand starts in, by the lane from where it stands (ByOrang), and its turn to
+        // the right: [way] right, [way][square] ahead, [way] up, [way] turn. From the farther square it walks back OrangGap meanwhile.
+        public const float StepUp = 1.1f;            // a riser
+        const float HandFree = .7f;                  // the floor over the step it is set down on (the hand's own thickness)
+        static readonly Keys[] handRight =
+        {
+            new Keys(1.25f, 0f, 2.7f, 2.55f), new Keys(1.25f, 0f, 2.6f, -2.95f, 3.08f, -3.4f), new Keys(1.25f, 0f, 2.8f, -3.4f),
+        };
+        static readonly Keys[][] handAhead =
+        {
+            new[] { new Keys(.25f, OrangNear + OrangGap, 1.45f, 2.7f + .45f * OrangGap, 2.7f, 3.05f), new Keys(.25f, OrangNear, 1.45f, 2.7f, 2.7f, 3.05f) },
+            new[] { new Keys(.25f, OrangNear + OrangGap, 1.45f, 2.7f + .45f * OrangGap, 3.08f, 2.05f), new Keys(.25f, OrangNear, 1.45f, 2.7f, 3.08f, 2.05f) },
+            new[] { new Keys(.25f, OrangNear + OrangGap, 1.45f, 2.7f + .45f * OrangGap, 2.8f, 2.2f), new Keys(.25f, OrangNear, 1.45f, 2.7f, 2.8f, 2.2f) },
+        };
+        static readonly Keys[] handUp =
+        {
+            new Keys(.07f, 0f, .17f, .15f, .27f, .36f, .4f, .58f, 1.1f, 1.86f, 1.45f, 2.3f, 1.7f, 2.3f, 2.7f, StepUp + HandFree, 3f, StepUp + HandFree - .06f),
+            new Keys(.07f, 0f, .17f, .15f, .27f, .36f, .4f, .58f, 1.1f, 1.86f, 1.45f, 2.3f, 1.62f, 2.3f, 2.2f, 1.66f, 2.7f, .62f, 3f, 0f, 3.12f, -.1f),   // by its step's edge, its fingers hanging down to the lower one
+            new Keys(.07f, 0f, .17f, .15f, .27f, .36f, .4f, .58f, 1.1f, 1.86f, 1.45f, 2.3f, 1.7f, 2.3f, 2.8f, HandFree, 3.1f, HandFree - .06f),
+        };
+        static readonly Keys[] handTurn = { new Keys(1.25f, 0f, 2.7f, 38f), new Keys(1.25f, 0f, 3f, -66f), new Keys(1.25f, 0f, 2.75f, -64f) };
+
+        // Its hand goes out from under them (the rims with it); their floor goes; the whole of it, back on its fists.
+        public static float HandOut(OrangWay w) => w == OrangWay.Up ? 2.68f : w == OrangWay.Down ? 3.08f : 2.78f;
+        public static float HandOpen(OrangWay w) => w == OrangWay.Up ? 2.98f : w == OrangWay.Down ? 3.36f : 3.08f;
+        public static float HandTrip(OrangWay w) => w == OrangWay.Up ? 4.6f : w == OrangWay.Down ? 4.8f : 4.5f;
+        public static OrangMove HandMove(OrangWay w, int square) =>
+            (w == OrangWay.Up ? OrangMove.Up1 : w == OrangWay.Down ? OrangMove.Down1 : OrangMove.Flat1) + (square == 0 ? 1 : 0);
+
+        // The floor's middle u seconds into a carry (right, up, ahead of where it stands to lift) and its turn (degrees to the
+        // right). At rest and until it lifts it lies HandLip under the step's own floor.
+        public static Vector3 HandAt(OrangWay w, int square, float u, out float turn)
+        {
+            int k = (int)w;
+            turn = handTurn[k].At(u);
+            return new Vector3(handRight[k].At(u), handUp[k].At(u) - HandLip * (1f - Ease((u - .07f) / .1f)), handAhead[k][square].At(u));
+        }
+
+        // Where whoever it carries drops off its fingers, on the floor there.
+        public static Vector3 SetDownAt(int o, OrangWay w, int square)
+        {
+            Vector3 p = HandAt(w, square, HandOpen(w), out _);
+            return ByOrang(o, p.x, p.z, w == OrangWay.Up ? StepUp : w == OrangWay.Down ? -StepUp : 0f);
+        }
+
+        public static OrangWay WayOf(int o, bool right) => right ? OrangWay.Up : o == 0 ? OrangWay.Flat : OrangWay.Down;
+        public static Vector3 RightDrop(int o) => SetDownAt(o, OrangWay.Up, 1);
+        public static Vector3 WrongDrop(int o) => SetDownAt(o, WayOf(o, false), 1);
+
+        // How far ahead of where a move starts its feet have it u seconds in (the clips' own root tracks): its body's way.
+        static readonly Keys come1 = new Keys(0f, 0f, .4f, .5f, .651f, 1.508f, .902f, 2.34f, 1.23f, 2.62f, 1.45f, 2.6f),
+                             come0 = new Keys(0f, 0f, .361f, .473f, .588f, 1.247f, .815f, 1.935f, 1.201f, 2.623f, 1.428f, 3.397f, 1.655f, 4.085f, 1.98f, 4.32f, 2.2f, 4.3f),
+                             fwd = new Keys(0f, 0f, .314f, .374f, .511f, .986f, .708f, 1.53f, 1.03f, 1.72f, 1.25f, 1.7f),
+                             carryBack = new Keys(.75f, 0f, 2.35f, -OrangGap), missBack = new Keys(.55f, 0f, 2.45f, -OrangGap),
+                             waveBack = new Keys(.26f, 0f, .64f, -.52f, 1.02f, -1.04f, 1.4f, -1.56f, 1.78f, -2.08f, 2.16f, -2.6f),
+                             moonBack = new Keys(.46f, 0f, .98f, -.65f, 1.5f, -1.3f, 2.02f, -1.95f, 2.54f, -2.6f),
+                             turnBack = new Keys(.06f, 0f, 1.26f, -.2f, 2.82f, -2.4f, 4.08f, -2.6f),
+                             laughBack = new Keys(.62f, 0f, 1.036f, -.52f, 1.452f, -1.04f, 1.868f, -1.56f, 2.284f, -2.08f, 2.7f, -2.6f);
+
+        public static float OrangAhead(OrangMove m, float u)
+        {
+            switch (m)
+            {
+                case OrangMove.Come1: return come1.At(u);
+                case OrangMove.Come0: return come0.At(u);
+                case OrangMove.Fwd: return fwd.At(u);
+                case OrangMove.Up0: case OrangMove.Down0: case OrangMove.Flat0: return carryBack.At(u);
+                case OrangMove.Miss0: return missBack.At(u);
+                case OrangMove.BackWave: return waveBack.At(u);
+                case OrangMove.BackMoon: return moonBack.At(u);
+                case OrangMove.BackTurn: return turnBack.At(u);
+                case OrangMove.BackLaugh: return laughBack.At(u);
+                default: return 0f;
+            }
+        }
+
+        // What it plays at home while nobody comes: a pure function of the clock, so every PC sees the same. Round after round of
+        // all ten acts, each round in an order of its own, a moment on its fists after the 2nd, 5th, 7th and 10th; every one of the
+        // four at another place in it.
+        const int OrangActs = 10;
+        static readonly OrangMove[] orangActs =
+        {
+            OrangMove.Drum, OrangMove.Disco, OrangMove.Hula, OrangMove.Nose, OrangMove.Peek, OrangMove.Scratch, OrangMove.Hey,
+            OrangMove.Sit, OrangMove.Roll, OrangMove.Bum,
+        };
+        static readonly int[] orangOrder = new int[OrangActs], orangBefore = new int[OrangActs];
+        static bool RestAfter(int k) => k == 1 || k == 4 || k == 6 || k == 9;
+
+        static void OrangRound(int o, long round, int[] order)
+        {
+            for (int i = 0; i < OrangActs; i++) order[i] = i;
+            for (int i = OrangActs - 1; i > 0; i--)
+            {
+                int j = Math.Min(i, (int)(MenagerieHash.Hash01(1121, 6, o, round, i) * (i + 1)));
+                (order[i], order[j]) = (order[j], order[i]);
+            }
+        }
+
+        // The act at clock time t: which, and when it began.
+        public static OrangMove OrangPlays(int o, double t, out double since)
+        {
+            double whole = 0.0;
+            foreach (var m in orangActs) whole += OrangFor[(int)m];
+            whole += 4 * OrangFor[(int)OrangMove.Rest];
+            double at = t + whole * MenagerieHash.Hash01(1121, 6, o, 77);
+            long round = (long)Math.Floor(at / whole);
+            double u = at - round * whole, began = 0.0;
+            OrangRound(o, round, orangOrder);
+            OrangRound(o, round - 1, orangBefore);
+            if (orangBefore[OrangActs - 1] == orangOrder[0]) (orangOrder[0], orangOrder[1]) = (orangOrder[1], orangOrder[0]);
+            for (int k = 0; k < OrangActs; k++)
+            {
+                var m = orangActs[orangOrder[k]];
+                double ends = began + OrangFor[(int)m];
+                if (u < ends || k == OrangActs - 1 && !RestAfter(k)) { since = t - (u - began); return m; }
+                began = ends;
+                if (!RestAfter(k)) continue;
+                ends = began + OrangFor[(int)OrangMove.Rest];
+                if (u < ends || k == OrangActs - 1) { since = t - (u - began); return OrangMove.Rest; }
+                began = ends;
+            }
+            since = t;
+            return OrangMove.Rest;
         }
     }
 }
