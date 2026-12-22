@@ -126,6 +126,8 @@ namespace ChessFight.PawnRush
         /// <summary>How far round a moving thing (it keeps moving after the relief: wheels, cooks, scales) the way keeps
         /// (m, over the eagle's and the hanging pawn's room).</summary>
         const float MoverMargin = 1.2f;
+        /// <summary>Room wanted over the eagle's wings, and what a cell with less costs (in cells' length).</summary>
+        const float HeadRoom = 2f, Ceilinged = 1f;
         /// <summary>A checkpoint stop with walls on both sides within this (m) is in a passage and is flown past.</summary>
         const float Passage = 4.5f;
         /// <summary>A stop closer than this to the one before it is flown past.</summary>
@@ -319,8 +321,10 @@ namespace ChessFight.PawnRush
             FindSmashes(route);
         }
 
-        /// <summary>A checkpoint the way turns back over by more than this (degrees, over TurnSpan m each side) is flown past.</summary>
-        const float TurnBack = 95f, TurnSpan = 6f;
+        /// <summary>A checkpoint the way turns back over by more than this (degrees, over TurnSpan m each side) is flown past.
+        /// (PC check 11 at 95: every corner smooth, but checkpoints of plain corners went too - flights 60 % as long, the banquet
+        /// hall's first half skipped - and the user asked for a tour along the walking course; the slow ones were 124 - 178.)</summary>
+        const float TurnBack = 115f, TurnSpan = 6f;
         const int MaxTurnBackRounds = 4;
         readonly List<string> skippedNotes = new List<string>();
 
@@ -953,6 +957,13 @@ namespace ChessFight.PawnRush
             // R1131 PC check 4: the cabinet's way threaded a gap between its hall wall's pieces and the pawn swinging
             // under it struck them four times: a cell between walls on both sides within 2.5 m (a gap, a doorway) costs more.
             if (Squeezed(p)) e += 3f;
+            // R1131 PC check 11: the library's way ran 260 m under the table tops a hand over the floor, the banquet hall's
+            // along under its ceiling - no drone shot. A cell with something solid within HeadRoom over the eagle's wings costs
+            // Ceilinged more (in a low room every cell does, and nothing changes there).
+            int over = Physics.RaycastNonAlloc(p, Vector3.up, rays, WingTop + HeadRoom, ~0, QueryTriggerInteraction.Ignore);
+            Queries++; spent++;
+            for (int i = 0; i < over; i++)
+                if (Kind(rays[i].collider) != 0) { e += Ceilinged; break; }
             if (indoors && (hinted ? Outside(cell) : !Roofed(p))) e += hinted ? OutdoorsHinted : Outdoors;
             extra[cell] = e;
             return e;
