@@ -1,13 +1,13 @@
 // R1127 6 The followed piece's silhouette (ChessFight.Game CameraSilhouette): its models drawn three times more in the
 // follow camera's own frame (Graphics.DrawMesh for that camera), after the opaque things and the sky, before the
 // transparent ones. One pass, three materials set up in code:
-//   mark - no colour, depth test LessEqual: stencil bit 8 where the piece's own surface is the nearest thing;
+//   mark - no colour, depth test LessEqual: stencil bit 8 where nothing hides the piece's nearest surface;
 //   fill - the colour, depth test Greater: where the piece is behind something, not on bit 8, once a pixel (bit 4);
 //   edge - the same rule after the fill, grown _Grow pixels out: a thin line round the fill, on what hides the piece.
-// The pull moves each vertex towards the eye along its line of sight (its place on the screen stays, only its depth
-// changes): what stands less than that in front of the piece's surface does not hide it. _Pull at the piece's lowest
-// part (below _Rise.x, a world height) - the floor its feet sink into - and _PullHigh from _Rise.y up (the two are the
-// same with nothing of the place in front of it).
+// The pull (the same for the three) moves each vertex towards the eye along its line of sight (its place on the screen
+// stays, only its depth changes): what stands less than that in front of the piece's surface does not hide it. _Pull at
+// the piece's lowest part (below _Rise.x, a world height) - the floor its feet sink into - and _PullHigh from _Rise.y up
+// (the two are the same with nothing of the place in front of it).
 Shader "Hidden/ChessFight/Camera Silhouette"
 {
     Properties

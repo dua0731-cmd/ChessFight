@@ -12,17 +12,19 @@ namespace ChessFight.Game
     // for the frame - the pose is final by then, RagdollVisualSync runs before the camera - and any plain mesh under it).
     // As that camera's own frame begins to be drawn they are drawn three times more in it alone (Graphics.DrawMesh with
     // that camera), after the opaque things and the sky, before the transparent ones, with Resources/Gfx/CameraSilhouette:
-    //   1. mark (queue MarkQueue): no colour; where the piece's own surface is the nearest thing (depth test LessEqual,
-    //      pulled MarkPull towards the eye against the bake's rounding), stencil bit SeenBit - its visible pixels;
-    //   2. fill (queue FillQueue): the colour Tint where the piece is behind something (depth test Greater, pulled a little
-    //      towards the eye along its line of sight, so it keeps its place on the screen and only its depth changes: what
-    //      stands less than that in front of the piece's surface does not count - Pull: the floor its feet sink a little
-    //      into, a rope or a chain wound round it. With something of the place in front of it (CameraSight.Covered) only
-    //      its lowest part keeps that and the rest has PullHigh, so a rail or a board it is pressed against hides it too),
-    //      not on its visible pixels (SeenBit) and once a pixel (DrawnBit): its parts behind one another are one shape;
+    //   1. mark (queue MarkQueue): no colour; where nothing hides the piece's nearest surface (depth test LessEqual),
+    //      stencil bit SeenBit;
+    //   2. fill (queue FillQueue): the colour Tint where the piece is behind something (depth test Greater), not on SeenBit
+    //      (else its far parts - the other arm, behind what lies on the near one - were painted there) and once a pixel
+    //      (DrawnBit): its parts behind one another are one shape;
     //   3. edge (queue EdgeQueue): the same rule, grown EdgeWidth out along its normals on the screen: a thin dark line
     //      round the fill, on what hides the piece only. The light fill reads on dark walls and wood, the dark line on
     //      bright marble and the pale devices, where the fill alone was faint (12-22, the pictures from Unity).
+    // All three are pulled towards the eye along their line of sight (they keep their place on the screen, only their depth
+    // changes): what stands less than that in front of the piece does not hide it. With nothing of the place in front of it
+    // that is Pull, for all that lies on it: the floor its feet sink a little into, a rope or a chain a skill winds round it.
+    // With something of the place there (CameraSight.Covered, and CoverHold longer: no flicker running along posts) it is
+    // PullLow at its lowest part and PullHigh over it, so a rail or a board it is pressed against hides it too.
     // The draws are asked for as the camera's frame begins, not in LateUpdate: a draw asked for lasts for one render only
     // (12-22 in Unity: one render request took LateUpdate's), and so it is there too when a paused Editor draws the view again.
     // Every pixel of the piece that something hides shows. Which hiding things bring the camera in is CameraSight's
@@ -41,10 +43,12 @@ namespace ChessFight.Game
         // How far the edge is grown out, in pixels of a screen 1080 high (the line it leaves is about 2 wide).
         public const float EdgeWidth = 2.5f;
 
-        // The nearest the camera may be (m); how far in front of the piece's surface a thing must stand to hide it (m), and
-        // how far with something of the place in front of it: Pull up to LowTo above its lowest point, PullHigh from
-        // HighFrom up, in between by height; the mark's own (m).
-        public const float MinDepth = 1.2f, Pull = .25f, PullHigh = .05f, LowTo = .06f, HighFrom = .14f, MarkPull = .02f;
+        // The nearest the camera may be (m). How far in front of the piece's surface a thing must stand to hide it (m): Pull;
+        // with something of the place in front of it PullLow up to LowTo above its lowest point, PullHigh from HighFrom up,
+        // in between by height. How long that goes on after the place has left its sight lines (s).
+        // (Pull: the skills' ropes and chains lie up to 0.36 m from the piece's middle; worked out on the pawn's mesh, at
+        // 0.25 m the sides of its body still showed through them, at 0.4 m next to nothing does.)
+        public const float MinDepth = 1.2f, Pull = .4f, PullLow = .25f, PullHigh = .05f, LowTo = .06f, HighFrom = .14f, CoverHold = .3f;
         // The stencil bits (URP leaves the low four to the user; the motion vectors' pass for XR takes 1): the piece seen,
         // the silhouette drawn. The render queues: after the sky (the opaque range ends at 2500), before the transparent
         // things (3000), so glass and effects still lie over it.
@@ -108,9 +112,10 @@ namespace ChessFight.Game
         readonly List<Stand> stands = new List<Stand>();
         readonly List<Vector3> points = new List<Vector3>();
         int takenIn = -1;
-        // Whether something of the place is in front of the piece, and the height of its lowest point then (world, m).
+        // Whether something of the place is in front of the piece (last seen there at `coveredAt`), and the height of the
+        // piece's lowest point then (world, m).
         bool covered;
-        float low;
+        float coveredAt = float.NegativeInfinity, low;
 
         public CameraSilhouette(Camera view)
         {
@@ -127,7 +132,8 @@ namespace ChessFight.Game
             if (view == null || own == null || !Works || (eye - body).sqrMagnitude < MinDepth * MinDepth) return;
             if (own != root || Time.unscaledTime >= listedAt + Relist) List(own);
             if (mark == null) Make();
-            covered = CameraSight.Covered(eye, body, view.transform.right, own);
+            if (CameraSight.Covered(eye, body, view.transform.right, own)) coveredAt = Time.time;
+            covered = Time.time - coveredAt < CoverHold;
             low = float.PositiveInfinity;
             foreach (var r in models)
             {
@@ -176,6 +182,7 @@ namespace ChessFight.Game
             if (camera != view || stands.Count == 0 || takenIn != Time.frameCount) return;
             fill.SetColor(ColorId, Tint);
             edge.SetColor(ColorId, Edge);
+            Reach(mark);
             Reach(fill);
             Reach(edge);
             foreach (var one in stands)
@@ -190,10 +197,12 @@ namespace ChessFight.Game
             }
         }
 
-        // How near a thing may stand and still hide the piece: the pull above its lowest part, and the world heights it goes
-        // over from the one to the other.
+        // How near a thing may stand and still hide the piece: the pull at its lowest part and above it, and the world
+        // heights it goes over from the one to the other. The same for all three, so that the mark and the fill part the
+        // piece's nearest surface between them.
         void Reach(Material m)
         {
+            m.SetFloat(PullId, covered ? PullLow : Pull);
             m.SetFloat(PullHighId, covered ? PullHigh : Pull);
             m.SetVector(RiseId, covered ? new Vector4(low + LowTo, low + HighFrom, 0f, 0f) : new Vector4(0f, 1f, 0f, 0f));
         }
@@ -234,6 +243,7 @@ namespace ChessFight.Game
             {
                 foreach (var mesh in baked.Values) Gone(mesh);
                 baked.Clear();
+                coveredAt = float.NegativeInfinity;
             }
             root = own;
             listedAt = Time.unscaledTime;
@@ -257,8 +267,6 @@ namespace ChessFight.Game
         void Make()
         {
             mark = new Material(shader) { name = "Camera silhouette (mark)", hideFlags = HideFlags.HideAndDontSave, renderQueue = MarkQueue };
-            mark.SetFloat(PullId, MarkPull);
-            mark.SetFloat(PullHighId, MarkPull);
             mark.SetFloat(ZTestId, (float)CompareFunction.LessEqual);
             mark.SetFloat(ColorMaskId, 0f);
             mark.SetFloat(RefId, SeenBit);
@@ -274,7 +282,6 @@ namespace ChessFight.Game
         static Material Behind(string part, int queue, float grow)
         {
             var m = new Material(shader) { name = "Camera silhouette (" + part + ")", hideFlags = HideFlags.HideAndDontSave, renderQueue = queue };
-            m.SetFloat(PullId, Pull);
             m.SetFloat(GrowId, grow);
             m.SetFloat(ZTestId, (float)CompareFunction.Greater);
             m.SetFloat(ColorMaskId, 15f);

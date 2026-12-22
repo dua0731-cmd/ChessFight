@@ -34,10 +34,10 @@ namespace ChessFight.PawnRush.Editor
     // colours, a pale fill alone, came to about .07 on bright marble.)
     // The places: a yard 400 m off the course with one thing at a time between the camera and the pawn (nothing, a pillar, a
     // low and a high crate row, a crate row as bright as lit marble and one as pale as the King's Cabinet's devices, a shelf
-    // the camera passes through, a railing, a board right at its back, bands wound round it (no cover: nothing may be
-    // drawn), a wall's end, a wall, running past a row of pillars;
-    // and in plain view, where nothing may be drawn: running, seen low and from above, and climbing a wall), then places
-    // near the checkpoints of six courses where the resting camera has something in front of the pawn.
+    // the camera passes through, a railing, a board right at its back, a rope and a chain wound round it as the skills lay
+    // them (no cover: nothing may be drawn), a wall's end, a wall, running past a row of pillars and along a railing right
+    // behind it; and in plain view, where nothing may be drawn: running, seen low and from above, and climbing a wall),
+    // then places near the checkpoints of six courses where the resting camera has something in front of the pawn.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CameraSilhouetteCheck.RunBatch
     //         -logFile <file> [-only yard|courses]          (Tools/Run-CameraSilhouette.ps1 does it on a copy)
     // Results: Logs/CameraSilhouette/report.txt, <place>.jpg (as the game shows it), sheet.jpg (each place cut out,
@@ -366,6 +366,22 @@ namespace ChessFight.PawnRush.Editor
             return go;
         }
 
+        // What a skill winds round a piece: turns of it, `radius` from the pawn's middle, from `low` over the floor up by
+        // `rise`, `thick` across; drawn only, as the skills' are (no colliders).
+        static void Coil(float radius, float low, float rise, float turns, float thick, Color color)
+        {
+            const int Round = 24;
+            int parts = Mathf.CeilToInt(Round * turns);
+            for (int i = 0; i < parts; i++)
+            {
+                float along = (i + .5f) / parts, turn = along * turns * 360f;
+                var at = Quaternion.Euler(0f, turn, 0f) * new Vector3(0f, 0f, radius) + Vector3.up * (low + along * rise);
+                var part = Box("coil", at, new Vector3(2f * Mathf.PI * radius / Round * 1.1f, thick, thick), color);
+                part.transform.rotation = Quaternion.Euler(0f, turn, 0f);
+                Object.DestroyImmediate(part.GetComponent<Collider>());
+            }
+        }
+
         static void Clear()
         {
             foreach (var go in built)
@@ -412,10 +428,8 @@ namespace ChessFight.PawnRush.Editor
                     for (int i = -6; i <= 6; i++) Box("post", new Vector3(i * .3f, .42f, -.7f), new Vector3(.14f, .8f, .14f), stone);
                 }),
                 ("yard_board", "a board 6 cm thick 0.1 m behind its back", Want.Shown, () => Box("board", new Vector3(0f, .9f, -.4f), new Vector3(2f, 1.2f, .06f), wood)),
-                ("yard_bound", "three bands round it, 0.3 m from its middle, as a skill's chains (drawn only)", Want.None, () =>
-                {
-                    for (int i = 0; i < 3; i++) Object.DestroyImmediate(Box("band", new Vector3(0f, .3f + .15f * i, -.3f), new Vector3(.5f, .05f, .05f), dark).GetComponent<Collider>());
-                }),
+                ("yard_rope", "a rope round its waist, 0.36 m from its middle, as the pawn's lasso lies (drawn only)", Want.None, () => Coil(.36f, .31f, 0f, 1f, .07f, dark)),
+                ("yard_chain", "a chain coiled round it from under its hips to its chest, 0.3 m from its middle, as the bishop's (drawn only)", Want.None, () => Coil(.3f, .11f, .48f, 1.75f, .1f, dark)),
                 ("yard_wall_end", "a wall's end over its right side", Want.Told, () => Box("wall", new Vector3(3.2f, 2f, -1.2f), new Vector3(6f, 4f, .3f), stone)),
                 ("yard_wall", "a wall 6 x 4 m: the camera comes in front of it", Want.None, () => Box("wall", new Vector3(0f, 2f, -2f), new Vector3(6f, 4f, .3f), stone)),
             };
@@ -430,35 +444,50 @@ namespace ChessFight.PawnRush.Editor
                 yield return null;
             }
 
-            // running along a row of pillars between it and the camera: the silhouette on the pose of the same frame
-            for (int i = 0; i < 18; i++) Box("pillar", new Vector3(-1f + i * 1.5f, 2f, -2f), new Vector3(.6f, 4f, .6f), stone);
-            Physics.SyncTransforms();
-            Put(Yard + new Vector3(-3f, 0f, 0f), 0f);
-            yield return 1f;
-            walk = Vector3.right;
-            yield return .4f;
-            int least = 100, most = 0, counted = 0, pictures = 0;
-            for (int i = 0; i < 14; i++)
+            // running along a row of pillars between it and the camera (the silhouette on the pose of the same frame), then
+            // along a railing 0.2 m behind its back, the posts going by its sight lines (no flicker; the posts' feet, over its
+            // own, may stay bare)
+            var runs = new (string key, string title, int least, int hides, Action build)[]
             {
-                var seen = Measure("yard_run_" + (i + 1), "running past pillars", Want.Told, false);
-                if (seen.hidden > seen.pawn / 5)
+                ("yard_run", "running past pillars", 80, 20, () => { for (int i = 0; i < 18; i++) Box("pillar", new Vector3(-1f + i * 1.5f, 2f, -2f), new Vector3(.6f, 4f, .6f), stone); }),
+                ("yard_run_rail", "running along a railing 0.2 m behind it", 75, 10, () =>
                 {
-                    counted++;
-                    least = Mathf.Min(least, 100 * seen.covers / seen.hidden);
-                    if (seen.plain > 0) most = Mathf.Max(most, 100 * seen.over / seen.plain);
-                    if (pictures < 2)
+                    Box("rail", new Vector3(10f, .85f, -.5f), new Vector3(30f, .06f, .06f), stone);
+                    for (int i = 0; i < 90; i++) Box("post", new Vector3(-4f + i * .33f, .42f, -.5f), new Vector3(.08f, .8f, .06f), stone);
+                }),
+            };
+            foreach (var run in runs)
+            {
+                run.build();
+                Physics.SyncTransforms();
+                Put(Yard + new Vector3(-3f, 0f, 0f), 0f);
+                yield return 1f;
+                walk = Vector3.right;
+                yield return .4f;
+                int least = 100, most = 0, counted = 0, pictures = 0;
+                for (int i = 0; i < 14; i++)
+                {
+                    var seen = Measure(run.key + "_" + (i + 1), run.title, Want.Told, false);
+                    if (seen.pawn > 0 && seen.hidden * 100 > seen.pawn * run.hides)
                     {
-                        pictures++;
-                        yield return .1f;
-                        Measure("yard_run_picture_" + pictures, "running past pillars", Want.Told, true);
+                        counted++;
+                        least = Mathf.Min(least, 100 * seen.covers / seen.hidden);
+                        if (seen.plain > 0) most = Mathf.Max(most, 100 * seen.over / seen.plain);
+                        if (pictures < 2)
+                        {
+                            pictures++;
+                            yield return .1f;
+                            Measure(run.key + "_picture_" + pictures, run.title, Want.Told, true);
+                        }
                     }
+                    yield return .12f;
                 }
-                yield return .12f;
+                walk = Vector3.zero;
+                Check("S9 " + run.key + ": the silhouette stays on the pawn", counted >= 3 && least >= run.least && most <= 3,
+                    counted + " looks with " + run.hides + "% or more hidden; covers at least " + least + "% of the hidden part, lies on at most " + most + "% of the plain part");
+                Clear();
+                yield return null;
             }
-            walk = Vector3.zero;
-            Check("S9 running: the silhouette stays on the pawn", counted >= 3 && least >= 80 && most <= 3,
-                counted + " looks with a fifth or more hidden; covers at least " + least + "% of the hidden part, lies on at most " + most + "% of the plain part");
-            Clear();
             Cost();
 
             // in plain view: its feet on the floor, its hands and belly on a wall are no silhouette
