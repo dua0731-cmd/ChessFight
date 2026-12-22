@@ -392,7 +392,11 @@ namespace ChessFight.Network
         //      of opening its easy way; since 12-22 (not released between) each pawn's own eagle, which the host decides and
         //      sends in the course state (CFP7: each eagle's section, number, seat and what it does), and carries the pawns
         //      that take their legs. A v90 PC would open the easy way - other floors and machines - and draw no eagle.
-        public const string Protocol = "chessfight.dua0731.network.v91";
+        // v92 (R1134, 2026-12-22, big matches at 60 snapshots a second): no packet changed, but a v91 PC among v92 ones would
+        //      show the others standing still at each of the host's long frames (it waits 37 ms at 60 a second whatever the
+        //      host does, PlaybackDelay.RidesStops), a piece brought back to its checkpoint in steps for half a second
+        //      (JumpCut), and no wall to a player who came while a rook's skill had one standing (SkillFxEvent.KeepMs).
+        public const string Protocol = "chessfight.dua0731.network.v92";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -408,7 +412,15 @@ namespace ChessFight.Network
         public ulong Host { get; private set; }
         public bool Online { get; private set; }
         public bool Searching { get; private set; }
-        public bool Started { get; private set; }
+        public bool Started
+        {
+            get { return started; }
+            private set { if (value && !started) StartedHere = Time.realtimeSinceStartup; started = value; }
+        }
+        bool started;
+        // R1134: when this PC saw the match start (Time.realtimeSinceStartup). A room that opens again (R1048) keeps its number,
+        // so what reached this PC before that is another match's: the match's link leaves it.
+        public float StartedHere { get; private set; }
         public bool IsHost => Match != 0 && Host == Self;
         // R533 (user 11-10, rule 4: "게임 관리 권한이 있는 방장 PC와 … 물리연산을 담당하는 PC를 구분"): the room's manager -
         // who may start it, put a player out of it and hand the role on - is no longer its host. The host is the PC
@@ -3846,6 +3858,7 @@ namespace ChessFight.Network
             Match = Host = 0; Started = admitted = seenRoster = false; invalidHostSince = -1; Roster.Clear(); reservations.Clear();
             rejoining = false;
             playedIn = roundRoom = backRoom = 0; wentBack = false;
+            resultSeen = 0;   // R1134: the room may be come back to for its next match
             loadPercent = 0; publishedLoad = -1; readySince = -1;
             ResetHostState();
             SessionChanged?.Invoke();

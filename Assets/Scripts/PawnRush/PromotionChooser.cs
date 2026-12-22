@@ -36,6 +36,14 @@ namespace ChessFight.PawnRush
         StationPromotion pad;
         float openedAt, askedAt = -10f;
         PieceKind asked;
+        // R1134: the choice under way - its pad from the first moment to the last, the cards up or an answer on its way -, since
+        // when, and how many more times its answer is sent again.
+        StationPromotion choice;
+        float choiceAt;
+        bool answered;
+        int again;
+        const float AnswerWait = 1.5f;
+        const int Again = 6;
         bool cursorTaken;
         CursorLockMode savedLock;
         bool savedVisible;
@@ -48,8 +56,28 @@ namespace ChessFight.PawnRush
         void Update()
         {
             var now = Mine();
+            if (now != choice)
+            {
+                choice = now;
+                choiceAt = Time.time;
+                answered = false;
+                again = Again;
+            }
             // A client's answer is on its way: hide the cards until the host's state catches up.
-            if (now != null && Time.time - askedAt < 1.5f) now = null;
+            if (now != null && answered)
+            {
+                if (Time.time - askedAt < AnswerWait) now = null;
+                // R1134: not taken - it went with a host that has gone (the next one never heard it): said again, to whoever
+                // hosts now, this PC perhaps. The cards came up a second time with ten new seconds on them while the pad's own ran
+                // out, and a piece at random came of the choice. (A piece refused for good is not offered any more: the cards.)
+                else if (again > 0 && PawnRushPromoTeam.Offered(now, asked))
+                {
+                    again--;
+                    Answer(asked);
+                    now = null;
+                }
+                else answered = false;
+            }
             if (now != pad)
             {
                 pad = now;
@@ -67,17 +95,20 @@ namespace ChessFight.PawnRush
         void Pick(PieceKind piece)
         {
             if (pad == null) return;
-            if (MiniGameBase.Remote)
-            {
-                Asked?.Invoke(piece);
-                askedAt = Time.time;
-                asked = piece;
-            }
-            else StationPromotion.Choose(MiniGameBase.LocalDriver, piece);
+            Answer(piece);
             // 11-22 (user "기물 바뀌는 소리도 지금 차오르는 소리랑 맞춰 동전 소리 말고"): the change, in the charge's voice
             ArenaFx.Sfx("sfx_promo_change", pad.transform.position, twoD: true);
             pad = null;
             GiveCursorBack();
+        }
+
+        void Answer(PieceKind piece)
+        {
+            if (!MiniGameBase.Remote) { StationPromotion.Choose(MiniGameBase.LocalDriver, piece); return; }
+            Asked?.Invoke(piece);
+            askedAt = Time.time;
+            asked = piece;
+            answered = true;
         }
 
         // A free mouse while the cards are up (so they can be clicked), given back as it was.
@@ -138,7 +169,7 @@ namespace ChessFight.PawnRush
             GUI.color = new Color(0f, 0f, 0f, .45f * t);
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), white);
             GUI.color = new Color(1f, 1f, 1f, t);
-            float left = Mathf.Max(0f, PawnRushPromotion.ChooseSeconds - (Time.time - openedAt));
+            float left = Mathf.Max(0f, PawnRushPromotion.ChooseSeconds - (Time.time - choiceAt));
             GUI.Label(new Rect(0, y - 70, Screen.width, 40), "<b>" + Loc.T("승격! 원하는 기물을 고르세요") + "</b>", title);
             GUI.Label(new Rect(0, y - 36, Screen.width, 28), Loc.F("1~4 키 또는 클릭 · {0}초 뒤 무작위", Mathf.CeilToInt(left)), line);
             // 12-05 fun test (PawnRushPromoFun): the pieces the team holds are shut until it holds all four.

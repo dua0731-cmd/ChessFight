@@ -104,23 +104,57 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the walls on other PCs
 
-        sealed class JyRemoteLeg { public PawnRushKitWall wall; public Vector3 a, dir; public float speed, max, born; public bool done; }
+        sealed class JyRemoteLeg { public PawnRushKitWall wall; public Vector3 a, dir; public float speed, max, born, len; public bool done; }
         readonly Dictionary<int, JyRemoteLeg> jyRemoteLegs = new Dictionary<int, JyRemoteLeg>();
 
-        /// <summary>Another PC's: a picture of the host's growing wall, grown at its speed until its end is told.</summary>
+        /// <summary>Another PC's: a picture of the host's growing wall, grown at its speed until its end is told - and as far as
+        /// the host's is, give or take (R1134: a rook held still by 멈춤 mid-build builds on after it, while the picture went on
+        /// to its whole length: a wall one could see and run through; and after a long frame of this PC's, whose effects go on
+        /// by 0.1 s at most, the picture stayed behind the solid one).</summary>
         void JyWallLegFx(SkillFxEvent e)
         {
             var by = e.by;
             UltClip(UltClipId.Tap, 0.35f * S3Heard(e.at), 0.7f);   // ("두두두두")
-            if (by == null || !by.NetworkPuppet) return;
+            if (!e.DrawnOnly) return;
             float high = e.normal.y > 0f ? e.normal.y : 2f, thick = e.normal.z > 0f ? e.normal.z : 0.6f;
             var w = PawnRushKitWall.Raise(e.count, by, e.at, e.at + FlatDirOr(e.dir) * 0.05f, high, thick, 60f, 0.15f, false);
-            var leg = new JyRemoteLeg { wall = w, a = e.at, dir = FlatDirOr(e.dir), speed = Mathf.Max(1f, e.size), max = Mathf.Max(0.3f, e.normal.x), born = Clock };
+            var leg = new JyRemoteLeg { wall = w, a = e.at, dir = FlatDirOr(e.dir), speed = Mathf.Max(1f, e.size), max = Mathf.Max(0.3f, e.normal.x), born = Clock - e.late };
             jyRemoteLegs[e.count] = leg;
             kit.Run(30f, (fx, d) =>
             {
-                if (leg.wall == null || leg.done) return false;
-                float len = Mathf.Min(leg.max, leg.speed * (Clock - leg.born));
+                if (leg.wall == null || leg.done || !leg.wall.Standing) return false;
+                float len = Mathf.Min(leg.max, leg.speed * (Clock - leg.born)), least = 0f, most = len;
+                int skill = by != null ? by.ActiveSkill : PawnRushSkillIds.None;
+                if (skill == PawnRushSkillIds.WallBuild || skill == PawnRushSkillIds.TWall)
+                {
+                    // Where the host's ends, by the rook's newest state (the T wall's two wings grow alike, it tells of one).
+                    // That comes sooner than the moments are drawn, by the playback's delay: up to four metres of wall.
+                    float along = Vector3.Dot(Flat(by.PlanPoint - leg.a), leg.dir);
+                    float head = Mathf.Clamp(skill == PawnRushSkillIds.TWall ? Mathf.Abs(along) : along, 0.05f, leg.max);
+                    bool still = by.CurrentCc == Cc4.Frozen;
+                    bool drawnStill = ccLooks.TryGetValue(by, out var look) && look.kind == Cc4.Frozen && Clock < look.until;
+                    if (still)
+                    {
+                        // 멈춤 holds the rook and its wall with it: this one grows on to where that stopped, and is just as long
+                        // while the freeze is drawn.
+                        most = head;
+                        least = drawnStill ? head : skill == PawnRushSkillIds.WallBuild ? head - 1.5f : 0f;
+                    }
+                    else if (drawnStill) most = leg.len > 0f ? leg.len : head;   // (let go there, not yet here)
+                    else if (skill == PawnRushSkillIds.WallBuild)
+                    {
+                        // Between a metre and a half behind it and half a one over, a build under way is left alone.
+                        least = head - 1.5f;
+                        most = head + 0.5f;
+                    }
+                }
+                float held = Mathf.Clamp(len, Mathf.Min(least, most), most);
+                if (held != len)
+                {
+                    leg.born += (len - held) / leg.speed;
+                    len = held;
+                }
+                leg.len = len;
                 leg.wall.SetLine(leg.a, leg.a + leg.dir * Mathf.Max(0.05f, len));
                 return true;
             });
@@ -133,7 +167,8 @@ namespace ChessFight.RagdollLab
             if (leg.wall != null)
             {
                 leg.wall.SetLine(leg.a, e.at);
-                leg.wall.StandFor(Mathf.Max(0.1f, e.size));
+                if (e.Old && e.size <= e.late) leg.wall.Hidden = true;   // R1134: told of it only now, and it is gone
+                leg.wall.StandFor(Mathf.Max(0.1f, e.size - e.late));
             }
         }
 

@@ -1,3 +1,4 @@
+using ChessFight.Network;
 using ChessFight.RagdollLab;
 using UnityEngine;
 
@@ -27,6 +28,23 @@ namespace ChessFight.RagdollLab.Net
             /// <summary>The newest input's sequence number and the client's clock when it sent it (ms).</summary>
             public uint Sequence, ClientTimeMs;
         }
+
+        /// <summary>R1134: what the host sent in its last whole second: the snapshots it aims at and those that went, to how
+        /// many players and all the bytes; whether it is at 30 for its line (LineTrial has not passed, or FastSnapshotGuard put
+        /// it back), how often the one failed and the other put it back this match, and why the last time.</summary>
+        internal struct RecordSend
+        {
+            public int Target, Snapshots, Receivers, Bytes, Fails, Trips;
+            public bool Held;
+            public string Why;
+        }
+
+        internal RecordSend Sending => new RecordSend
+        {
+            Target = Mathf.RoundToInt((float)(1d / snapshotInterval)), Snapshots = snapshotOutRate, Receivers = snapshotReceivers, Bytes = sentRate,
+            Fails = lineTrial.Fails, Trips = fastGuard.Trips, Held = ownBudget && snapshotInterval >= SnapshotRate.Normal,
+            Why = fastGuard.Trips > 0 ? fastGuard.TripReason : lineTrial.Reason,
+        };
 
         internal bool Authority => authority;
 

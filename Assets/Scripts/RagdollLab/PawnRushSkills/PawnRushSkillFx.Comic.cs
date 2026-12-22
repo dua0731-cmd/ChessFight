@@ -38,7 +38,7 @@ namespace ChessFight.RagdollLab
         /// not stone.</summary>
         void CmPoof(Vector3 at, Kit.Palette p, int n, float radius, float size, float life = 0.45f, float up = 0.35f, Vector3 bias = default)
         {
-            if (kit == null) return;
+            if (kit == null || hush) return;
             for (int i = 0; i < n; i++)
             {
                 float a = (i + Random.value * 0.7f) / n * Mathf.PI * 2f;
@@ -63,7 +63,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A white ball that pops at a point for a few frames and is eaten away: the "펑" of a hit.</summary>
         void CmFlash(Vector3 at, float size, int frames = 8, Kit.Palette? colors = null)
         {
-            if (kit == null) return;
+            if (kit == null || hush) return;
             var ball = new Kit.Puff(kit, colors ?? CmWhite) { lump = 0.04f, ink = 0.22f };
             float life = frames * Frame;
             var f = kit.Run(life, (fx, d) =>

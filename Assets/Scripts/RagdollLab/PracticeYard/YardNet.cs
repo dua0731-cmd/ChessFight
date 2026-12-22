@@ -156,7 +156,6 @@ namespace ChessFight.RagdollLab
 
         // R1043: the pieces' skills, as a match sends them (SteamPawnRushLink): the simulating PC's moments and what it
         // sends; every other PC's moments heard, waiting for their time, and the states applied.
-        const double StaleEventMs = 1000;
         /// <summary>A practice bot's skill reference: this plus its number (a player's is its place in the member list).</summary>
         const int BotRefBase = 64;
         readonly SkillEventLog eventLog = new SkillEventLog();
@@ -385,6 +384,14 @@ namespace ChessFight.RagdollLab
         void Remove(ulong id)
         {
             if (!runners.TryGetValue(id, out var r)) return;
+            // R1134: its skills end first, as in a match (SteamPawnRushLink.Remove): whoever it held is let go, and nothing
+            // solid of its stays. (The other PCs are not told of it - it is off the list their numbers come from - but the
+            // yard's people are pawns, whose skills leave nothing standing.)
+            if (Authority && r.Pawn != null && r.Pawn.PawnRushSkills != null)
+            {
+                try { r.Pawn.ResetSkill(); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
             runners.Remove(id);
             if (r.Driver != null) byDriver.Remove(r.Driver);
             course.RemoveSeat(r.Seat);
@@ -411,6 +418,11 @@ namespace ChessFight.RagdollLab
             }
             Authority = mine;
             ownerId = owner;
+            // R1134: the walls standing in the yard go with the PC that ran it, on every one: only its were solid, and whoever
+            // comes in now is not told of those already up. (One left alone, who ran it, keeps its own.)
+            if (!was || !mine || owner != 0)
+                foreach (var wall in PawnRushKitWall.All) if (wall != null) wall.Break();
+            if (!mine) RagdollPawn.ResetSetThree();
             var own = course.Pawn;
             var practice = course.Bots;
             if (mine && !was)
@@ -584,7 +596,6 @@ namespace ChessFight.RagdollLab
             eventLog.Expire(stamp);
             skillOut.Clear();
             skillOut.HostTimeMs = stamp;
-            skillOut.FirstSeq = eventLog.First;
             foreach (var pawn in EveryPawn())
             {
                 if (pawn.SkillNetIdle || skillOut.States.Count >= SkillWire.MaxStates) continue;
@@ -599,6 +610,7 @@ namespace ChessFight.RagdollLab
             {
                 ushort acked = r.AckSet ? r.EventAck : unchecked((ushort)(eventLog.First - 1));
                 eventLog.After(acked, fit, eventBatch);
+                skillOut.FirstSeq = eventLog.FirstAfter(acked);   // R1134: what stands on the course is kept longer
                 skillOut.Events.Clear();
                 skillOut.Events.AddRange(eventBatch);
                 Carrier.Send(r.Id, RagdollNetProtocol.Skills(matchId, skillOut), false);
@@ -654,6 +666,7 @@ namespace ChessFight.RagdollLab
                     X = e.at.x, Y = e.at.y, Z = e.at.z, Dx = e.dir.x, Dy = e.dir.y, Dz = e.dir.z,
                     Ux = e.normal.x, Uy = e.normal.y, Uz = e.normal.z,
                     Count = (byte)Mathf.Clamp(e.count, 0, 255), Size = e.size,
+                    KeepMs = SkillFxEvent.KeepMs(e.kind),
                 }, NowMs());
                 return;
             }
@@ -894,7 +907,7 @@ namespace ChessFight.RagdollLab
             inbox.Window(skillIn.FirstSeq);
             foreach (var e in skillIn.Events)
             {
-                if (!inbox.Accept(e.Seq)) continue;
+                if (!inbox.AcceptNext(e.Seq)) continue;
                 int at = eventQueue.Count;
                 while (at > 0 && unchecked((int)(eventQueue[at - 1].TimeMs - e.TimeMs)) > 0) at--;
                 eventQueue.Insert(at, e);
@@ -912,15 +925,18 @@ namespace ChessFight.RagdollLab
             eventQueue.RemoveRange(0, n);
             foreach (var w in eventBatch)
             {
-                if (playback - w.TimeMs > StaleEventMs || w.Mode != SkillWire.ModePawnRush) continue;
+                if (w.Mode != SkillWire.ModePawnRush) continue;
+                double late = playback - w.TimeMs;
                 replaying = true;
                 try
                 {
-                    RagdollPawn.RaiseSkillFx(new SkillFxEvent
+                    var fx = new SkillFxEvent
                     {
                         kind = (SkillFxKind)w.Kind, by = PawnOfRef(w.By), target = PawnOfRef(w.Target), at = new Vector3(w.X, w.Y, w.Z),
                         dir = new Vector3(w.Dx, w.Dy, w.Dz), normal = new Vector3(w.Ux, w.Uy, w.Uz), count = w.Count, size = w.Size,
-                    });
+                    };
+                    if (!fx.Told(late)) continue;   // (over a second late - but something still standing, as far on as it is: R1134)
+                    RagdollPawn.RaiseSkillFx(fx);
                     SkillMomentsPlayed++;
                 }
                 catch (Exception ex) { Debug.LogException(ex); }

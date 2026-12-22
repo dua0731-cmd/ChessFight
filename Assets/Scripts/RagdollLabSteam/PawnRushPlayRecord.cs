@@ -647,10 +647,18 @@ namespace ChessFight.RagdollLab.Net
 
         // Once a second, each remote player's link as the host sees it: how old its newest input is (over the timeout the
         // host plays an empty input - lag, not a player standing still), and the round trip, delay and loss it reports.
+        // R1134: and what the host sent (SteamPawnRushLink.Sending).
         void Net()
         {
             var link = SteamPawnRushLink.Live;
             if (!going || link == null) return;
+            if (link.Authority)
+            {
+                var send = link.Sending;
+                Begin("send").Int("target", send.Target).Int("sent", send.Snapshots).Int("to", send.Receivers).Int("bytes", send.Bytes)
+                    .Bool("held", send.Held).Int("fails", send.Fails).Int("trips", send.Trips).Str("why", send.Why);
+                End();
+            }
             foreach (var s in seats)
             {
                 if (s.Bot || s.Self || s.OptOut || s.Pawn == null || !link.RecordPeerOf(s.Pawn, out var peer)) continue;

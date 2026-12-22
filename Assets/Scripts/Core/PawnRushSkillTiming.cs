@@ -39,6 +39,20 @@ namespace ChessFight.Network
         /// <summary>The longest cooldown the skill state packet carries (a byte of tenths, SkillSync.Tenth).</summary>
         public const float WireSecondsMax = 25.5f;
 
+        /// <summary>R1134: a client's number for a cooldown the host tells it of (seconds left): what is told, but the packet's
+        /// most (<see cref="WireSecondsMax"/>) says no more than "that or longer", and the 상급 skills' is 30 s - a client's
+        /// number stood at 26 for its first 4.5 s. So from its beginning this PC counts <paramref name="full"/>, the skill's
+        /// whole cooldown, down by itself (<paramref name="shown"/>: what it shows now) until the host's own number comes
+        /// below that. A cooldown the packet carries whole is what is told, as before.</summary>
+        public static float Seen(float shown, float told, float full)
+        {
+            if (told < WireSecondsMax - 0.05f || full <= WireSecondsMax) return told;
+            // (Half of the packet's most: well under anything counted from the whole, and a new cooldown begins from none left. At
+            // a second under it, the last packets that still say "or longer" took a number a little ahead of the host's for a
+            // new one: 24, 30, 25.)
+            return shown < WireSecondsMax / 2 ? full : Math.Max(told, shown);
+        }
+
         /// <summary>One skill's line: its number (PawnRushSkillIds), its own cooldown (<see cref="ByGrade"/>: as it is) and
         /// its charges (1: as it is).</summary>
         public struct Row

@@ -544,6 +544,7 @@ namespace ChessFight.RagdollLab
             All.Remove(this);
             TeamBodies.Remove(this);
             if (landingMarker != null) Destroy(landingMarker.gameObject);
+            DropSkillSolids();   // R1134
             foreach (var c in own)
                 if (c != null && ColliderOwner.TryGetValue(c, out var o) && o == this) ColliderOwner.Remove(c);
             if (ownFootMaterial != null) Destroy(ownFootMaterial);
@@ -3683,6 +3684,12 @@ namespace ChessFight.RagdollLab
         {
             if (NetworkPuppet == on) return;
             NetworkPuppet = on;
+            if (on)
+            {
+                // R1134: the new host's piece has no tower round it, and nothing it laid.
+                DropTrapTower();
+                DropLaid();
+            }
             handL.Release();
             handR.Release();
             for (int i = 0; i < Count; i++)

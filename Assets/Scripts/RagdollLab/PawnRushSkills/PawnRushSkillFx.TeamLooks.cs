@@ -171,10 +171,13 @@ namespace ChessFight.RagdollLab
         /// </summary>
         void HolyPuddle(RagdollPawn by, HolyWater holy, Vector3 at, float radius, float seconds)
         {
-            kit.Drops(at + Vector3.up * 0.3f, Vector3.up, holy.flask, 6, 6f);
-            CmFlash(at + Vector3.up * 0.3f, 0.55f, 8, holy.middle);
-            CmPoof(at + Vector3.up * 0.1f, holy.flask, 7, radius * 0.75f, 0.36f, 0.42f, 0.5f);
-            for (int i = 0; i < 3; i++)
+            if (!hush)
+            {
+                kit.Drops(at + Vector3.up * 0.3f, Vector3.up, holy.flask, 6, 6f);
+                CmFlash(at + Vector3.up * 0.3f, 0.55f, 8, holy.middle);
+                CmPoof(at + Vector3.up * 0.1f, holy.flask, 7, radius * 0.75f, 0.36f, 0.42f, 0.5f);
+            }
+            for (int i = 0; i < 3 && !hush; i++)
             {
                 Vector2 r = Random.insideUnitCircle * radius * 0.5f;
                 kit.Glint(at + new Vector3(r.x, 0.35f + 0.2f * i, r.y), 0.34f, holy.sparkle, 0.05f * i);

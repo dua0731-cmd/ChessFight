@@ -261,7 +261,9 @@ namespace ChessFight.PawnRush
                 if (!InSection(carry.HipsPosition, route, out float s)) continue;
                 var driver = cols[0].GetComponentInParent<ICharacterDriver>();
                 byte seat = driver != null && MiniGameBase.SeatOf != null ? MiniGameBase.SeatOf(driver) : MiniGameBase.NoSeat;
-                Spawn(carry, seat, route, s, (byte)(made % 250));
+                byte id = (byte)(made % 250);
+                while (ById(id) != null) id = (byte)((id + 1) % 250);   // R1134: a new host's count is not the old one's
+                Spawn(carry, seat, route, s, id);
             }
             if (doneAt.Count > 64)
             {
@@ -335,8 +337,14 @@ namespace ChessFight.PawnRush
                 if (e.doing == Doing.Leaving) Away(e, dt);
                 else if (e.Carrying)
                 {
-                    if (authority) Ride(e, dt, time);
-                    else Follow(e, dt);
+                    if (!authority)
+                    {
+                        // R1134: the host flies it and holds its riders - no line or rider left from when this PC was the host.
+                        e.run = null;
+                        e.riders.Clear();
+                        Follow(e, dt);
+                    }
+                    else if (e.run != null || TakeOver(e)) Ride(e, dt, time);
                 }
                 else Fetch(e, dt, time, authority);
                 if (e.done) continue;
@@ -495,6 +503,20 @@ namespace ChessFight.PawnRush
                 e.doing = left ? Doing.CarryingLeft : Doing.CarryingRight;
                 Depart(e);
             }
+        }
+
+        // R1134 (the PC that has just become the host): an eagle that was carrying when the old host went has no line here -
+        // it threw at every physics step, and no eagle of the section moved again. It takes its pawn on from where both are
+        // drawn, on a line of this PC's own; a second rider falls, and gets an eagle of its own. False: it went.
+        bool TakeOver(Eagle e)
+        {
+            var c = e.carry as Component;
+            if (c == null) { Leave(e); return false; }
+            e.riders.Clear();
+            e.riders.Add(new Rider { carry = e.carry, hang = c.GetComponentInParent<IHangPose>(), seat = e.seat, left = e.doing == Doing.CarryingLeft });
+            lastEagle[e.carry] = e;
+            Depart(e);
+            return true;
         }
 
         // The carry's line: up from where it took the pawn until there is room for the pawn hanging, onto the way a little

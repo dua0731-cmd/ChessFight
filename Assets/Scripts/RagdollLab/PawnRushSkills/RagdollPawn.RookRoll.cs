@@ -176,7 +176,11 @@ namespace ChessFight.RagdollLab
             {
                 var kitWall = hit.collider.GetComponentInParent<PawnRushKitWall>();
                 var barricade = hit.collider.GetComponentInParent<SkillBarricade>();
-                if (kitWall != null) kitWall.Break();
+                if (kitWall != null)
+                {
+                    kitWall.Break();
+                    TellWallBroken(kitWall);   // R1134: it stood on, on the other PCs, and pieces went through it
+                }
                 else if (barricade != null) barricade.Break(s.rrRegrow);
                 else if (hit.rigidbody != null && !hit.rigidbody.isKinematic)
                     hit.rigidbody.AddForce((planDir * 0.8f + Vector3.up * 0.4f) * rrSpeed * hit.rigidbody.mass, ForceMode.Impulse);

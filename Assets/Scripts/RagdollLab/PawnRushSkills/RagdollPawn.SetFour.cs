@@ -721,6 +721,26 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>R1134: this PC stops running the piece (another is the host): what it had laid on the course goes with the
+        /// role. The new host knows nothing of it; its seconds stood still here, and what was left of them ran on, seen by
+        /// nobody, once the role came back.</summary>
+        void DropLaid()
+        {
+            bricks4.Clear();
+            pits4.Clear();
+            waters4.Clear();
+            crowns4.Clear();
+            pitOuts4.Clear();
+            poison4 = null;
+            marchers4.Clear();
+            clouds4.Clear();
+            smoke4.Clear();
+            censerLeft4 = 0f;
+            bells4.Clear();
+            ramparts4.Clear();
+            carpet4 = null;
+        }
+
         void ClearSetFourStates()
         {
             CancelReturn4();   // (a reset: no way back)
