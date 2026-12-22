@@ -544,6 +544,8 @@ namespace ChessFight.RagdollLab
             All.Remove(this);
             TeamBodies.Remove(this);
             if (landingMarker != null) Destroy(landingMarker.gameObject);
+            // This temporary floor lives outside the pawn hierarchy. A despawn can skip the CC timer's cleanup.
+            if (flatTop != null) Destroy(flatTop);
             foreach (var c in own)
                 if (c != null && ColliderOwner.TryGetValue(c, out var o) && o == this) ColliderOwner.Remove(c);
             if (ownFootMaterial != null) Destroy(ownFootMaterial);

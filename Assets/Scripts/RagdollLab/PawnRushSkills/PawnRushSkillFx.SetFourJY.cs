@@ -705,7 +705,10 @@ namespace ChessFight.RagdollLab
                     {
                         if (by == null) return false;
                         Vector3 right = Vector3.Cross(Vector3.up, FlatDir(by.Facing));
-                        WantPose(by, Quaternion.AngleAxis(360f * Mathf.SmoothStep(0f, 1f, fx.age / dive), right), true);
+                        // Land hooves first. The original full somersault belongs to the experimental bounce.
+                    float u = Mathf.Clamp01(fx.age / dive);
+                    float lean = PawnRushFunTest.On ? 360f * Mathf.SmoothStep(0f, 1f, u) : -18f * Mathf.Sin(Mathf.PI * u);
+                    WantPose(by, Quaternion.AngleAxis(lean, right), true);
                         return true;
                     });
                     CmStreak(by, CmShoe, dive + 0.1f, 0.24f, 0.2f, TeamCore(by, CmShoe.light));
@@ -983,7 +986,7 @@ namespace ChessFight.RagdollLab
             var stamp = CmProp(SkillMeshes.Horseshoe(), CmShoe, "Flat stamp", 0.01f);
             float born = Clock, high = Params != null ? Params.flatHigh : 0.25f, wide = Params != null ? Params.flatWide : 1.5f;
             int need = Params != null ? Mathf.Max(1, Params.flatPresses) : 5;
-            float dipUntil = -1f, baseH = -1f;
+            float baseH = -1f;
             var f = kit.Run(Mathf.Max(0.3f, look.until - Clock) + 0.2f, (fx, d) =>
             {
                 if (who == null || Clock > look.until) return false;
@@ -997,9 +1000,9 @@ namespace ChessFight.RagdollLab
                 {
                     if (o == null || o == who) continue;
                     Vector3 off = o.FeetPoint - who.FeetPoint;
-                    if (Flat(off).magnitude < 0.55f * w && off.y > 0.1f && off.y < 0.9f) dipUntil = Clock + 0.15f;
+                    if (Flat(off).magnitude < 0.55f * w && off.y > 0.1f && off.y < 0.9f) look.occupiedUntil = Clock + 0.15f;
                 }
-                if (Clock < dipUntil) h *= 0.95f;
+                if (Clock < look.occupiedUntil) h *= 0.95f;
                 WantStretch(who, new Vector3(w, h, w));
                 if (who.HorizontalSpeed > 0.8f) WantPose(who, Quaternion.AngleAxis(7f * Mathf.Sin(t * 11f), FlatDir(who.Facing)), false);
                 if (baseH < 0f) baseH = Mathf.Max(0.8f, GiantBaseHeight(who));
