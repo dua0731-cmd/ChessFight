@@ -225,7 +225,7 @@ for row in wrap(data.get("subtitle", "장애물은 아직 없다 — 방의 배�
     text(40, y, row, 12)
     y += 17
 y += 6
-lx, low = 40.0, 0.0
+lx, low = 40.0, min([0.0] + [p[1] for o in options for p in o["way"]])      # a way that goes below the entry says so
 
 
 def room_for(width):
