@@ -128,8 +128,6 @@ namespace ChessFight.PawnRush
             Apply();
             // R529: the section's sounds are heard only inside it (SectionSoundGate).
             SectionSoundGate.GateAll(transform);
-            // R1127 ⑤: its drawn models, for the follow camera's round window (SectionCameraVisuals).
-            if (Application.isPlaying && !TryGetComponent(out SectionCameraVisuals _)) gameObject.AddComponent<SectionCameraVisuals>();
         }
 
         void OnEnable() => SectionSoundGate.Register(this);
