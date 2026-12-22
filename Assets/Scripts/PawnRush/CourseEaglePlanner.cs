@@ -275,23 +275,68 @@ namespace ChessFight.PawnRush
             }
             stops.Add((drop, "출구", true));
 
-            // The legs between them.
-            route.Points.Clear();
-            route.Points.Add(stops[0].hover);
-            var stopPoint = new List<int> { 0 };
-            for (int i = 1; i < stops.Count; i++)
+            // The legs between them. R1131 PC check 10: every slow place left (1.5 - 2 m/s in five sections) was within 5 m
+            // of a checkpoint the way came to and went back from (124 - 175 degrees) - a switchback of the walking course. A
+            // checkpoint the way turns back over by more than TurnBack is flown past and the legs are searched again
+            // ("좁거나 … 날기에 부적합하다고 판단되는 경로는 과감히 버리고").
+            var stopPoint = new List<int>();
+            int unplanned = route.Unplanned, notes = route.Notes.Count;
+            for (int round = 0; ; round++)
             {
-                var leg = new List<Vector3>();
-                var search = Leg(stops[i - 1].hover, stops[i].hover, leg, route);
-                while (search.MoveNext()) yield return search.Current;
-                for (int k = 1; k < leg.Count; k++) route.Points.Add(leg[k]);
-                stopPoint.Add(route.Points.Count - 1);
+                route.Unplanned = unplanned;
+                if (route.Notes.Count > notes) route.Notes.RemoveRange(notes, route.Notes.Count - notes);
+                route.Points.Clear();
+                route.Points.Add(stops[0].hover);
+                stopPoint.Clear();
+                stopPoint.Add(0);
+                for (int i = 1; i < stops.Count; i++)
+                {
+                    var leg = new List<Vector3>();
+                    var search = Leg(stops[i - 1].hover, stops[i].hover, leg, route);
+                    while (search.MoveNext()) yield return search.Current;
+                    for (int k = 1; k < leg.Count; k++) route.Points.Add(leg[k]);
+                    stopPoint.Add(route.Points.Count - 1);
+                }
+                route.Measure();
+                if (round >= MaxTurnBackRounds) break;
+                int worst = -1;
+                float worstTurn = TurnBack;
+                for (int i = 1; i < stops.Count - 1; i++)
+                {
+                    float turn = TurnAt(route, stopPoint[i], TurnSpan);
+                    if (turn > worstTurn) { worstTurn = turn; worst = i; }
+                }
+                if (worst < 0) break;
+                route.Skipped++;
+                skippedNotes.Add($"{stops[worst].name}: 지나가면 길이 {worstTurn:0}° 되돌아 나가 지나침");
+                stops.RemoveAt(worst);
             }
-            route.Measure();
+            route.Notes.AddRange(skippedNotes);
+            skippedNotes.Clear();
             for (int i = 0; i < stops.Count; i++)
                 route.Stops.Add(new CourseEagleRoute.Stop { s = route.AlongTo(stopPoint[i]), hover = stops[i].hover, name = stops[i].name, drop = stops[i].drop });
             moversOn = true; moverMargin = MoverMargin; bodiesOnly = false;
             FindSmashes(route);
+        }
+
+        /// <summary>A checkpoint the way turns back over by more than this (degrees, over TurnSpan m each side) is flown past.</summary>
+        const float TurnBack = 95f, TurnSpan = 6f;
+        const int MaxTurnBackRounds = 4;
+        readonly List<string> skippedNotes = new List<string>();
+
+        // How far the way turns at one of its points (degrees): between where it comes from `span` metres before and where
+        // it goes `span` metres after.
+        static float TurnAt(CourseEagleRoute route, int point, float span)
+        {
+            var pts = route.Points;
+            if (point <= 0 || point >= pts.Count - 1) return 0f;
+            float here = route.AlongTo(point);
+            int a = point, b = point;
+            while (a > 0 && here - route.AlongTo(a) < span) a--;
+            while (b < pts.Count - 1 && route.AlongTo(b) - here < span) b++;
+            Vector3 din = pts[point] - pts[a], dout = pts[b] - pts[point];
+            if (din.sqrMagnitude < 1e-4f || dout.sqrMagnitude < 1e-4f) return 0f;
+            return Vector3.Angle(din, dout);
         }
 
         // ------------------------------------------------------------------ one leg
