@@ -85,7 +85,8 @@ namespace ChessFight.PawnRush.Editor
             }
         }
         static double placedAt, boardAt, riderAt, arrivedAt;
-        static float slowest, slowedFor;   // P1: the eagle's slowest speed mid-carry, and how long it slowed for the rider (s)
+        static float slowest, slowedFor, slowYaw, slowTau;
+        static Vector3 slowAt;   // P1: the eagle's slowest speed mid-carry, where (its heading, the carry clock then), how long it slowed for the rider (s)
         static double began;
         static float worstOff, offFar;
         static double farTime, lastClock;   // C2: how long (the obstacle clock's seconds) it hung over 1.2 m off (a pawn trails its eagle about 1 m on turns, PC check 6) - not editor updates, which run by the thousand
@@ -214,6 +215,8 @@ namespace ChessFight.PawnRush.Editor
                 began = EditorApplication.timeSinceStartup;
                 Time.timeScale = TimeScale;
                 Application.logMessageReceived += OnLog;
+                Application.logMessageReceivedThreaded -= OnLogThreaded;
+                Application.logMessageReceivedThreaded += OnLogThreaded;
                 camera = new GameObject("R1131 check camera").AddComponent<Camera>();
                 camera.enabled = false;
                 sun = new GameObject("R1131 check sun").AddComponent<Light>();
@@ -225,6 +228,21 @@ namespace ChessFight.PawnRush.Editor
                 EditorApplication.update += Tick;
             }
             if (change == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(ExitKey, false)) Finish();
+        }
+
+        // The eagles' own "slow corner" lines (the planner and Board log where the carry slows under 2.4 m/s), from any
+        // thread: kept here and written into the report on the next Tick, under the section they belong to.
+        const string SlowPrefix = "[PawnRush] 독수리 느린 굽이";
+        static readonly Queue<string> slowLines = new Queue<string>();
+        static void OnLogThreaded(string condition, string stack, LogType type)
+        {
+            if (condition == null || !condition.StartsWith(SlowPrefix)) return;
+            lock (slowLines) slowLines.Enqueue(condition);
+        }
+        static void DrainSlow()
+        {
+            lock (slowLines)
+                while (slowLines.Count > 0) Log("      " + slowLines.Dequeue().Replace("[PawnRush] ", ""));
         }
 
         static void OnLog(string condition, string stack, LogType type)
@@ -240,6 +258,7 @@ namespace ChessFight.PawnRush.Editor
             if (EditorApplication.isPaused) EditorApplication.isPaused = false;   // an error logged in Play pauses the editor (as the other checks)
             try
             {
+                DrainSlow();
                 if (EditorApplication.timeSinceStartup - began > Limit) throw new InvalidOperationException("ran over " + Limit + " s");
                 if (placed == null)
                 {
@@ -380,7 +399,7 @@ namespace ChessFight.PawnRush.Editor
                                     float off = Vector3.Distance(new Vector3(now.x, 0f, now.z), new Vector3(want.x, 0f, want.z));
                                     if (off > worstOff) { worstOff = off; worstAt = now; }
                                     if (off > 1.2f) { farSteps++; farTime += dt; }
-                                    if (tau > 2f && tau < total - 3f) slowest = Mathf.Min(slowest, speed);
+                                    if (tau > 2f && tau < total - 3f && speed < slowest) { slowest = speed; slowAt = at; slowYaw = yaw; slowTau = tau; }
                                     if (flights.RideRate(rider) < .9f) slowedFor += dt;
                                 }
                             }
@@ -436,7 +455,10 @@ namespace ChessFight.PawnRush.Editor
                                 Check("C3 " + tag + " not put back (respawn)", respawned == null, respawned ?? "none");
                                 bool flowing = slowest >= 2f || slowest == float.MaxValue;
                                 Check("P1 " + tag + " flown without a stop", flowing,
-                                      $"slowest mid-carry {(slowest == float.MaxValue ? "-" : F(slowest))} m/s, slowed for the rider {F(slowedFor)} s");
+                                      $"slowest mid-carry {(slowest == float.MaxValue ? "-" : F(slowest))} m/s" +
+                                      (slowest == float.MaxValue ? "" : $" at {Vs(slowAt)} (in the section {Vs(section.transform.InverseTransformPoint(slowAt))}), {F(slowTau)} s into the carry") +
+                                      $", slowed for the rider {F(slowedFor)} s");
+                                if (!flowing) SlowShots(tag);
                                 if (!there || !kept || respawned != null || riderHits > 0)
                                 {
                                     Log("        bumped (last): " + (riderBumped.Count == 0 ? "nothing" : string.Join(" | ", riderBumped)));
@@ -637,6 +659,36 @@ namespace ChessFight.PawnRush.Editor
             Object.Destroy(line);
         }
 
+        // P1 failed: the slowest place, from above (looking straight down) and from the side (across its heading), the
+        // way drawn on and a ball where the eagle was.
+        static void SlowShots(string tag)
+        {
+            var marks = new List<GameObject>
+            {
+                Line((rider != null ? flights.RidePoints(rider) : null) ?? flights.WayPoints(route), new Color(.1f, .85f, 1f), .25f),
+                Ball(slowAt, new Color(1f, .25f, .1f), 1.2f),
+            };
+            string name = section.Id + (flights.Routes.Count > 1 ? "_way" + route : "") + "_slow";
+            try
+            {
+                camera.orthographic = false;
+                camera.fieldOfView = 60f;
+                camera.nearClipPlane = .2f;
+                camera.farClipPlane = 600f;
+                Vector3 up = Clear(slowAt + Vector3.up * .5f, slowAt + Vector3.up * 18f, 3f);
+                camera.transform.position = up;
+                camera.transform.rotation = Quaternion.LookRotation(Vector3.down, Quaternion.Euler(0f, slowYaw, 0f) * Vector3.forward);
+                Shot(name + "_above", 1600, 900);
+                Vector3 side = Quaternion.Euler(0f, slowYaw + 90f, 0f) * Vector3.forward;
+                Vector3 from = Clear(slowAt, slowAt + side * 12f + Vector3.up * 2f, 3f);
+                if ((from - slowAt).magnitude < 4f) from = Clear(slowAt, slowAt - side * 12f + Vector3.up * 2f, 3f);
+                camera.transform.position = from;
+                camera.transform.rotation = Quaternion.LookRotation(slowAt - from, Vector3.up);
+                Shot(name + "_side", 1600, 900);
+            }
+            finally { foreach (var m in marks) Object.Destroy(m); }
+        }
+
         static string FilmDir => section.Id + "_video";
 
         static void BeginFilm()
@@ -756,6 +808,8 @@ namespace ChessFight.PawnRush.Editor
         {
             EditorApplication.update -= Tick;
             Application.logMessageReceived -= OnLog;
+            Application.logMessageReceivedThreaded -= OnLogThreaded;
+            DrainSlow();
             Time.timeScale = 1f;
             Time.captureDeltaTime = 0f;
             if (json.Length > 0) json.Append("]");
