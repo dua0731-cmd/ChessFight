@@ -61,6 +61,14 @@ namespace ChessFight.PawnRush.Editor
         static bool filming;
         static int filmFrames, filmLastFrame;
         static Vector3 filmCam, filmLook;
+        static Vector3? filmPut;   // where the film's camera was last frame
+
+        // Pulled off the leg on the way: its eagle comes back for it (Arrived), it takes the leg again a second later and
+        // goes on; C1 is where it is finally let go. The whole carry may take RideSeconds x 3 + 40 s.
+        static int losses;
+        static readonly List<string> lossNotes = new List<string>();
+        static bool refetchFailed;
+        static double lostAt;
 
         static bool IsRider(Component c) => riderGo != null && c.transform.IsChildOf(riderGo.transform);
 
@@ -313,6 +321,7 @@ namespace ChessFight.PawnRush.Editor
                         farTime = 0; lastClock = ObstacleClock.Now;
                         lastRiderAt = null; respawned = null;
                         slowest = float.MaxValue; slowedFor = 0f;
+                        losses = 0; lossNotes.Clear(); refetchFailed = false;
                         lookedBack.Clear();
                         if (route == 0 && Array.Exists(Filmed, f => section.Id.Contains(f))) BeginFilm();
                         stage = 6;
@@ -392,8 +401,25 @@ namespace ChessFight.PawnRush.Editor
                                 lookedBack.Add(i);
                                 BackShot(smashes[i], past, i);
                             }
-                            // The rider is judged when it is let go (or long after the carry should have ended).
-                            bool over = ObstacleClock.Now - boardAt > total * 3f + 20f;
+                            // Pulled off on the way: noted, and its eagle is waited for (stage 7) to take it on again.
+                            bool over = ObstacleClock.Now - boardAt > total * 3f + 40f;
+                            if (rider != null && !flights.IsCarrying(rider) && !over && !refetchFailed)
+                            {
+                                float away = Vector3.Distance(RiderAt, section.ExitWorld.position);
+                                if (!(tau >= total - .5f && away < 8f))
+                                {
+                                    losses++;
+                                    string note = $"lost {losses} at {F(tau)} s of {F(total)} s (carry clock; {F(ObstacleClock.Now - boardAt)} s in all), at {Vs(RiderAt)}, " +
+                                                  $"{F(away)} m from the exit; bumped (last): " + (riderBumped.Count == 0 ? "nothing" : string.Join(" | ", riderBumped));
+                                    lossNotes.Add(note);
+                                    Log("      " + note);
+                                    riderBumped.Clear();
+                                    arrivedAt = -1; lostAt = ObstacleClock.Now;
+                                    stage = 7;
+                                    return;
+                                }
+                            }
+                            // The rider is judged when it is let go at the end (or long after the carry should have ended).
                             if (rider != null && (!flights.IsCarrying(rider) || over))
                             {
                                 var exit = section.ExitWorld.position;
@@ -401,8 +427,9 @@ namespace ChessFight.PawnRush.Editor
                                 bool there = tau >= total - .5f && left < 8f;
                                 string tag = section.Id + (flights.Routes.Count > 1 ? " way " + route : "");
                                 Check("C1 " + tag + " carried to the exit", there,
-                                      $"let go at {F(tau)} s of {F(total)} s (carry clock; {F(ObstacleClock.Now - boardAt)} s in all), {F(left)} m from the exit, at {Vs(RiderAt)}" +
-                                      (flights.Lost > 0 ? $", pulled off {flights.Lost} times in this section" : ""));
+                                      $"let go at {F(tau)} s of {F(total)} s (carry clock; {F(ObstacleClock.Now - boardAt)} s in all, at most {F(total * 3f + 40f)}), {F(left)} m from the exit, at {Vs(RiderAt)}" +
+                                      $", lost {losses} times" + (refetchFailed ? " (not taken on again)" : "") + (flights.Lost > 0 ? $", the section's eagles counted {flights.Lost} pulled off" : ""));
+                                foreach (var note in lossNotes) Log("        " + note);
                                 bool kept = farTime < 1.0;
                                 Check("C2 " + tag + " kept on the leg", kept,
                                       $"worst {F(worstOff)} m off at {Vs(worstAt)}, {F(farTime)} s over 1.2 m ({farSteps} of {steps} editor updates), {riderHits} bumps (not its eagle's legs)");
@@ -426,6 +453,36 @@ namespace ChessFight.PawnRush.Editor
                                 route++;
                                 stage = route < flights.Routes.Count ? 4 : 5;
                             }
+                            return;
+                        }
+                    case 7:   // pulled off: its eagle comes back over it, it takes the leg again a second later
+                        {
+                            float total = flights.RideSeconds(rider);
+                            bool over = ObstacleClock.Now - boardAt > total * 3f + 40f;
+                            if (filming && flights.HasEagle(rider))
+                            {
+                                var e = flights.EagleAt(rider, out float fyaw, out _);
+                                Film(e, fyaw);
+                            }
+                            if (riderGo != null)
+                            {
+                                Vector3 now = RiderAt;
+                                float dt = (float)(ObstacleClock.Now - lastClock);
+                                if (lastRiderAt.HasValue && (now - lastRiderAt.Value).magnitude > 4f + 40f * dt && respawned == null)
+                                    respawned = $"{Vs(lastRiderAt.Value)} -> {Vs(now)} while waiting to be taken on again";
+                                lastRiderAt = now;
+                            }
+                            lastClock = ObstacleClock.Now;
+                            if (over) { refetchFailed = true; stage = 3; return; }   // judged there: not carried, over time
+                            if (arrivedAt < 0 && flights.Arrived(rider))
+                            {
+                                arrivedAt = ObstacleClock.Now;
+                                Log($"      taken on again: its eagle over it {F(arrivedAt - lostAt)} s after it was lost");
+                            }
+                            if (arrivedAt < 0 || ObstacleClock.Now - arrivedAt < 1.0) return;
+                            if (!flights.Board(rider, true)) { refetchFailed = true; Log("      Board refused after the eagle came back"); }
+                            lastClock = ObstacleClock.Now;
+                            stage = 3;
                             return;
                         }
                     case 4:   // the next way
@@ -584,7 +641,7 @@ namespace ChessFight.PawnRush.Editor
 
         static void BeginFilm()
         {
-            filming = true; filmFrames = 0; filmLastFrame = -1;
+            filming = true; filmFrames = 0; filmLastFrame = -1; filmPut = null;
             string dir = Path.Combine(Folder, FilmDir);
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
             Directory.CreateDirectory(dir);
@@ -612,17 +669,28 @@ namespace ChessFight.PawnRush.Editor
             camera.fieldOfView = 64f;
             camera.nearClipPlane = .2f;
             camera.farClipPlane = 600f;
-            // Not behind a wall: pulled in to just short of the first thing between the eagle and the camera.
-            Vector3 put = filmCam, from = eagle + Vector3.up * .3f, to = filmCam - from;
-            float far = to.magnitude, near = far;
-            if (far > .01f)
-                foreach (var hit in Physics.SphereCastAll(from, .25f, to / far, far, ~0, QueryTriggerInteraction.Ignore))
-                    if (hit.distance < near && !IsRider(hit.collider) && hit.collider.GetComponentInParent<CourseEagleBird>() == null) near = hit.distance;
-            if (near < far) put = from + to / far * Mathf.Max(.6f, near - .1f);
+            // Not behind a wall: pulled in to just short of the first thing between the eagle and the camera; and the
+            // camera never moves through a wall from where it was (out of a room through its wall, the eagle seen
+            // through the door from outside).
+            Vector3 from = eagle + Vector3.up * .3f;
+            Vector3 put = Clear(from, filmCam, .6f);
+            if (filmPut.HasValue) put = Clear(from, Clear(filmPut.Value, put, 0f), .6f);
+            filmPut = put;
             camera.transform.position = put;
             camera.transform.rotation = Quaternion.LookRotation(filmLook - put, Vector3.up);
             filmFrames++;
             Shot(FilmDir + "/f" + filmFrames.ToString("00000", CultureInfo.InvariantCulture), FilmWidth, FilmHeight, false);
+        }
+
+        // From a to b, stopped just short of the first thing in the way (not the rider, not an eagle), at least `least` from a.
+        static Vector3 Clear(Vector3 a, Vector3 b, float least)
+        {
+            Vector3 to = b - a;
+            float far = to.magnitude, near = far;
+            if (far < .01f) return b;
+            foreach (var hit in Physics.SphereCastAll(a, .25f, to / far, far, ~0, QueryTriggerInteraction.Ignore))
+                if (hit.distance < near && !IsRider(hit.collider) && hit.collider.GetComponentInParent<CourseEagleBird>() == null) near = hit.distance;
+            return near < far ? a + to / far * Mathf.Max(least, near - .1f) : b;
         }
 
         static void EndFilm()
