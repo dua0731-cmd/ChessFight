@@ -6,14 +6,15 @@
 //   edge - the same rule after the fill, grown _Grow pixels out: a thin line round the fill, on what hides the piece.
 // The pull moves each vertex towards the eye along its line of sight (its place on the screen stays, only its depth
 // changes): what stands less than that in front of the piece's surface does not hide it. _Pull at the piece's lowest
-// part (below _Rise.x, a world height) - the floor its feet sink into - and _PullHigh from _Rise.y up.
+// part (below _Rise.x, a world height) - the floor its feet sink into - and _PullHigh from _Rise.y up (the two are the
+// same with nothing of the place in front of it).
 Shader "Hidden/ChessFight/Camera Silhouette"
 {
     Properties
     {
         _Color ("Colour", Color) = (0.3, 0.68, 1, 0.75)
         _Pull ("Pull towards the eye, lowest part (m)", Float) = 0.25
-        _PullHigh ("Pull towards the eye, above it (m)", Float) = 0.08
+        _PullHigh ("Pull towards the eye, above it (m)", Float) = 0.05
         _Rise ("From, to: world heights between the two (m)", Vector) = (0, 1, 0, 0)
         _Grow ("Grown out along the normals (pixels of a screen 1080 high)", Float) = 0
         [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Depth test", Float) = 5

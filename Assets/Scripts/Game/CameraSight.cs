@@ -144,6 +144,16 @@ namespace ChessFight.Game
         public static int ShownCount(Vector3 eye, Vector3 body, Vector3 right, Transform own) =>
             Count(eye, body, right, PieceAt(body, own), Marks.Length, false);
 
+        // R1127 ⑥: whether anything of the place stands on one of the six lines from `eye` (CameraSilhouette). The other
+        // pieces do not count, nor what has no collider: a rope or a chain wound round the piece.
+        public static bool Covered(Vector3 eye, Vector3 body, Vector3 right, Transform own)
+        {
+            var p = PieceAt(body, own);
+            foreach (var m in Marks)
+                if (Line(eye, body + right * m.x + Vector3.up * m.y, p) != Cover.Clear) return true;
+            return false;
+        }
+
         // The six points' lines from `eye`, counted until `enough` are shown or can no longer be (`any`: until one is
         // shown, then).
         static int Count(Vector3 eye, Vector3 body, Vector3 right, in Piece p, int enough, bool any)

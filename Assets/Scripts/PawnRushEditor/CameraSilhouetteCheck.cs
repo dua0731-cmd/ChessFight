@@ -34,7 +34,8 @@ namespace ChessFight.PawnRush.Editor
     // colours, a pale fill alone, came to about .07 on bright marble.)
     // The places: a yard 400 m off the course with one thing at a time between the camera and the pawn (nothing, a pillar, a
     // low and a high crate row, a crate row as bright as lit marble and one as pale as the King's Cabinet's devices, a shelf
-    // the camera passes through, a railing, a board right at its back, a wall's end, a wall, running past a row of pillars;
+    // the camera passes through, a railing, a board right at its back, bands wound round it (no cover: nothing may be
+    // drawn), a wall's end, a wall, running past a row of pillars;
     // and in plain view, where nothing may be drawn: running, seen low and from above, and climbing a wall), then places
     // near the checkpoints of six courses where the resting camera has something in front of the pawn.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CameraSilhouetteCheck.RunBatch
@@ -410,8 +411,11 @@ namespace ChessFight.PawnRush.Editor
                     Box("rail", new Vector3(0f, .85f, -.7f), new Vector3(4f, .12f, .12f), stone);
                     for (int i = -6; i <= 6; i++) Box("post", new Vector3(i * .3f, .42f, -.7f), new Vector3(.14f, .8f, .14f), stone);
                 }),
-                ("yard_board", "a board 6 cm thick 0.1 m behind its back (drawn only)", Want.Shown, () =>
-                    Object.DestroyImmediate(Box("board", new Vector3(0f, .9f, -.4f), new Vector3(2f, 1.2f, .06f), wood).GetComponent<Collider>())),
+                ("yard_board", "a board 6 cm thick 0.1 m behind its back", Want.Shown, () => Box("board", new Vector3(0f, .9f, -.4f), new Vector3(2f, 1.2f, .06f), wood)),
+                ("yard_bound", "three bands round it, 0.3 m from its middle, as a skill's chains (drawn only)", Want.None, () =>
+                {
+                    for (int i = 0; i < 3; i++) Object.DestroyImmediate(Box("band", new Vector3(0f, .3f + .15f * i, -.3f), new Vector3(.5f, .05f, .05f), dark).GetComponent<Collider>());
+                }),
                 ("yard_wall_end", "a wall's end over its right side", Want.Told, () => Box("wall", new Vector3(3.2f, 2f, -1.2f), new Vector3(6f, 4f, .3f), stone)),
                 ("yard_wall", "a wall 6 x 4 m: the camera comes in front of it", Want.None, () => Box("wall", new Vector3(0f, 2f, -2f), new Vector3(6f, 4f, .3f), stone)),
             };
@@ -487,7 +491,7 @@ namespace ChessFight.PawnRush.Editor
                 float up = spawner.Driver.FollowTarget.position.y - from, over = spawner.Driver.FollowTarget.position.y - Yard.y;
                 walk = Vector3.zero;
                 grab = false;
-                Check("S8 " + look.key + ": nothing drawn in plain view", looks >= 6 && worst <= 20 && (!look.climb || over > 1f),
+                Check("S8 " + look.key + ": nothing drawn in plain view", looks >= 6 && worst <= 20 && (!look.climb || up > .3f),
                     looks + " looks; drawn at most " + F(worst / 10f) + "% of the pawn" + (look.climb ? "; hips " + F(over) + " m over the floor, " + F(up) + " m higher than at the first look" : ""));
                 Clear();
                 yield return .3f;

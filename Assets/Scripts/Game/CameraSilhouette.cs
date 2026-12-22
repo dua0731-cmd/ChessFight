@@ -16,8 +16,9 @@ namespace ChessFight.Game
     //      pulled MarkPull towards the eye against the bake's rounding), stencil bit SeenBit - its visible pixels;
     //   2. fill (queue FillQueue): the colour Tint where the piece is behind something (depth test Greater, pulled a little
     //      towards the eye along its line of sight, so it keeps its place on the screen and only its depth changes: what
-    //      stands less than that in front of the piece's surface does not count - Pull at its lowest part, for the floor its
-    //      feet sink a little into, PullHigh above it, so a rail or a board it is pressed against still hides it),
+    //      stands less than that in front of the piece's surface does not count - Pull: the floor its feet sink a little
+    //      into, a rope or a chain wound round it. With something of the place in front of it (CameraSight.Covered) only
+    //      its lowest part keeps that and the rest has PullHigh, so a rail or a board it is pressed against hides it too),
     //      not on its visible pixels (SeenBit) and once a pixel (DrawnBit): its parts behind one another are one shape;
     //   3. edge (queue EdgeQueue): the same rule, grown EdgeWidth out along its normals on the screen: a thin dark line
     //      round the fill, on what hides the piece only. The light fill reads on dark walls and wood, the dark line on
@@ -40,9 +41,10 @@ namespace ChessFight.Game
         // How far the edge is grown out, in pixels of a screen 1080 high (the line it leaves is about 2 wide).
         public const float EdgeWidth = 2.5f;
 
-        // The nearest the camera may be (m); how far in front of the piece's surface a thing must stand to hide it (m): at
-        // its lowest part (up to LowTo above its lowest point) and from HighFrom up, in between by height; the mark's own (m).
-        public const float MinDepth = 1.2f, Pull = .25f, PullHigh = .08f, LowTo = .06f, HighFrom = .14f, MarkPull = .02f;
+        // The nearest the camera may be (m); how far in front of the piece's surface a thing must stand to hide it (m), and
+        // how far with something of the place in front of it: Pull up to LowTo above its lowest point, PullHigh from
+        // HighFrom up, in between by height; the mark's own (m).
+        public const float MinDepth = 1.2f, Pull = .25f, PullHigh = .05f, LowTo = .06f, HighFrom = .14f, MarkPull = .02f;
         // The stencil bits (URP leaves the low four to the user; the motion vectors' pass for XR takes 1): the piece seen,
         // the silhouette drawn. The render queues: after the sky (the opaque range ends at 2500), before the transparent
         // things (3000), so glass and effects still lie over it.
@@ -106,7 +108,8 @@ namespace ChessFight.Game
         readonly List<Stand> stands = new List<Stand>();
         readonly List<Vector3> points = new List<Vector3>();
         int takenIn = -1;
-        // The height of the piece's lowest point (world, m).
+        // Whether something of the place is in front of the piece, and the height of its lowest point then (world, m).
+        bool covered;
         float low;
 
         public CameraSilhouette(Camera view)
@@ -124,6 +127,7 @@ namespace ChessFight.Game
             if (view == null || own == null || !Works || (eye - body).sqrMagnitude < MinDepth * MinDepth) return;
             if (own != root || Time.unscaledTime >= listedAt + Relist) List(own);
             if (mark == null) Make();
+            covered = CameraSight.Covered(eye, body, view.transform.right, own);
             low = float.PositiveInfinity;
             foreach (var r in models)
             {
@@ -153,11 +157,7 @@ namespace ChessFight.Game
                     // here too and drew the silhouette a hundredth of the piece's size (12-22, "아예 컷오프 기능이 사라졌는데?").
                     skin.BakeMesh(mesh, true);
                     matrix = skin.transform.localToWorldMatrix;
-                    // its lowest point, of every fourth vertex (they lie a centimetre or two apart)
-                    mesh.GetVertices(points);
-                    Vector4 up = matrix.GetRow(1);
-                    for (int i = 0; i < points.Count; i += 4)
-                        low = Mathf.Min(low, up.x * points[i].x + up.y * points[i].y + up.z * points[i].z + up.w);
+                    if (covered) low = Mathf.Min(low, Lowest(mesh, matrix.GetRow(1)));
                 }
                 else
                 {
@@ -176,10 +176,8 @@ namespace ChessFight.Game
             if (camera != view || stands.Count == 0 || takenIn != Time.frameCount) return;
             fill.SetColor(ColorId, Tint);
             edge.SetColor(ColorId, Edge);
-            // where the pull goes from the low one to the high one (world heights)
-            var rise = new Vector4(low + LowTo, low + HighFrom, 0f, 0f);
-            fill.SetVector(RiseId, rise);
-            edge.SetVector(RiseId, rise);
+            Reach(fill);
+            Reach(edge);
             foreach (var one in stands)
             {
                 if (one.mesh == null) continue;
@@ -190,6 +188,29 @@ namespace ChessFight.Game
                     if (Edge.a > 0f) Graphics.DrawMesh(one.mesh, one.matrix, edge, one.layer, view, s, null, false, false, false);
                 }
             }
+        }
+
+        // How near a thing may stand and still hide the piece: the pull above its lowest part, and the world heights it goes
+        // over from the one to the other.
+        void Reach(Material m)
+        {
+            m.SetFloat(PullHighId, covered ? PullHigh : Pull);
+            m.SetVector(RiseId, covered ? new Vector4(low + LowTo, low + HighFrom, 0f, 0f) : new Vector4(0f, 1f, 0f, 0f));
+        }
+
+        // The height of a baked skin's lowest point (`up`: its matrix's row for y), of every fourth vertex - they lie a
+        // centimetre or two apart.
+        float Lowest(Mesh mesh, Vector4 up)
+        {
+            mesh.GetVertices(points);
+            float least = float.PositiveInfinity;
+            for (int i = 0; i < points.Count; i += 4)
+            {
+                var v = points[i];
+                float y = up.x * v.x + up.y * v.y + up.z * v.z;
+                if (y < least) least = y;
+            }
+            return least + up.w;
         }
 
         public void Dispose()
@@ -254,7 +275,6 @@ namespace ChessFight.Game
         {
             var m = new Material(shader) { name = "Camera silhouette (" + part + ")", hideFlags = HideFlags.HideAndDontSave, renderQueue = queue };
             m.SetFloat(PullId, Pull);
-            m.SetFloat(PullHighId, PullHigh);
             m.SetFloat(GrowId, grow);
             m.SetFloat(ZTestId, (float)CompareFunction.Greater);
             m.SetFloat(ColorMaskId, 15f);
