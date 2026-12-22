@@ -453,7 +453,13 @@ namespace ChessFight.PawnRush
 
         readonly Dictionary<ICharacterDriver, float> hitAt = new Dictionary<ICharacterDriver, float>();
 
+        // the paddle wheels: degrees a second about their axles (local z, out from the pavilion), eight paddles to PaddleReach
+        // (ip_z2_pavilion.py's paddle(): at 0, 45 ... 315 degrees in the wheel's local x-y plane, 0.26 m wide along the axle)
+        public const float PaddleTurn = 40f, PaddleReach = .45f, PaddleRoot = .09f, PaddleWidth = .26f;
+        public const int PaddleCount = 8;
+
         public int Knocked { get; private set; }
+        public IReadOnlyList<Transform> Paddles => paddles;
 
         public void Configure(Transform sweepCart, Transform snowCurtain, Transform windVane, Transform[] paddleWheels)
         {
@@ -504,7 +510,7 @@ namespace ChessFight.PawnRush
             }
             if (vane != null) vane.localRotation = Quaternion.Euler(0f, -a, 0f);
             foreach (var p in paddles)
-                if (p != null) p.localRotation = Quaternion.Euler(0f, 0f, (float)T.Mod(time * 40.0, 360.0));
+                if (p != null) p.localRotation = Quaternion.Euler(0f, 0f, (float)T.Mod(time * PaddleTurn, 360.0));
         }
     }
 

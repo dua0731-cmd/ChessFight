@@ -11,8 +11,11 @@
 //  - what is over it mirrored in it: the reflected ray marched through the scene's depth (screen space) - the bank wall,
 //    the pavilion, the bridge, the floes - and where it leaves the screen the sky and the reflection probes; by
 //    Schlick's fresnel; the sun's glint (with its shadow);
-//  - slush (a matte, porridge-grey skin, granular) and white water (bubbly) where the solver carries them, drifting with
-//    the current.
+//  - slush (a matte, porridge-grey skin, granular) and white water where the solver carries them, drifting with the
+//    current. 12-22, the user: "흰색 기포 … 약간만 해주고 … 그래픽을 더 좋게" - white water was a scatter of blurred blobs;
+//    now froth (Froth): loose bubbles where it is thin, clumps, torn sheets with holes where the water is really white;
+//    and a few bubbles lapping at the waterline of what floats;
+//  - rings where the paddle wheels' drops fall back and where the paddles go in (_Drips, 12-22).
 // Needs URP's depth and opaque textures (both on in PC_RPAsset). Writes its own colour; the particles draw after it.
 Shader "ChessFight/Royal Ice Pond Water"
 {
@@ -67,6 +70,8 @@ Shader "ChessFight/Royal Ice Pond Water"
                 float4 _Absorb, _PondSize, _WindDir;
                 float _RippleTile, _RippleStrength, _Refraction, _Reflection, _Mirror, _Glint, _GlintSharpness;
             CBUFFER_END
+            float4 _Drips[4];                   // where drops fall: the middle (x, z), how far round it (m), how many (0 - 1)
+            float _DripCount;
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings
@@ -114,20 +119,82 @@ Shader "ChessFight/Royal Ice Pond Water"
                 return 0.5 * Noise(p) + 0.3 * Noise(p * 2.31 + 7.3) + 0.2 * Noise(p * 5.17 + 13.1);
             }
 
-            // the distance to the nearest of points scattered one a cell (Worley): bubbles
-            float Cells(float2 p)
+            float2 Hash2(float2 p)
+            {
+                return frac(sin(float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)))) * 43758.5453);
+            }
+
+            // the nearest of points scattered one a cell (Worley): how far (x) and which (y, 0 - 1): small bubbles
+            float2 Nearest(float2 p)
             {
                 float2 i = floor(p), f = frac(p);
-                float d = 8;
+                float2 best = float2(8, 0);
                 [unroll] for (int y = -1; y <= 1; y++)
                     [unroll] for (int x = -1; x <= 1; x++)
                     {
-                        float2 g = float2(x, y);
-                        float2 h = float2(dot(i + g, float2(127.1, 311.7)), dot(i + g, float2(269.5, 183.3)));
-                        float2 r = g + frac(sin(h) * 43758.5453) - f;
-                        d = min(d, dot(r, r));
+                        float2 h = Hash2(i + float2(x, y));
+                        float2 r = float2(x, y) + h - f;
+                        float d = dot(r, r);
+                        if (d < best.x) best = float2(d, frac(h.x * 57.3 + h.y * 13.7));
                     }
-                return sqrt(d);
+                return float2(sqrt(best.x), best.y);
+            }
+
+            float Ridge(float n) { return 1 - abs(2 * n - 1); }
+
+            // white water at p (m), `thick` 0 - 1, px a pixel (m): a few loose bubbles (a ring each), then small clumps, then
+            // torn sheets with holes; where it lies it is made of bubbles. (Tried and seen: a net of cells read as a net, and
+            // the sheets' thin crests alone, where it is thin, as hair.)
+            half Froth(float2 p, float thick, float px)
+            {
+                float2 w = float2(Noise(p / 0.21), Noise(p / 0.21 + 31.7)) - 0.5;
+                float torn = smoothstep(0.3, 0.65, thick);
+                float2 x = p + (0.05 + 0.09 * torn) * w;
+                w = float2(Noise(x / 0.06 + float2(5.2, 0)), Noise(x / 0.06 + float2(0, 9.4))) - 0.5;
+                x += 0.035 * w;
+                float n1 = Noise(x / 0.17), n2 = Noise(x / 0.07 + float2(3.1, 8.3)), patch = Noise(p / 0.3 + float2(11.3, 4.7));
+                float clump = 0.5 * n2 + 0.32 * Noise(x / 0.032 + float2(1.7, 6.1)) + 0.3 * n1 + 0.25 * patch;
+                float sheet = 0.5 * Ridge(n1) + 0.3 * Ridge(n2) + 0.35 * patch;
+                float s = lerp(clump, sheet, torn);
+                float cut = 1.0 - 0.85 * thick;
+                float body = smoothstep(cut, cut + 0.28, s);
+                float2 b = Nearest(p / 0.021 + 0.35 * w);
+                float near = saturate(1.6 - px / 0.005);            // far off its bubbles are under a pixel: their average
+                body *= lerp(0.93, 0.78 + 0.22 * smoothstep(0.1, 0.2 + 0.35 * b.y, b.x), near);
+                float r = 0.12 + 0.16 * b.y, e = 0.05 + px / 0.021 * 0.5;
+                float ring = saturate(1 - abs(b.x - r) / e) * step(0.45, frac(b.y * 7.7));
+                float loose = smoothstep(cut - 0.22, cut, s) * (1 - body) * lerp(0.1, 0.5 * ring, near);
+                return max(body, loose);
+            }
+
+            // the slope of the rings drops make round where they fall: one drop at most a cell and a round, more of them
+            // towards the middle of each place drops fall
+            float2 Rings(float2 xz, float t)
+            {
+                float2 sum = 0;
+                [loop] for (int z = 0; z < 4; z++)
+                {
+                    if (z >= (int)_DripCount) break;
+                    float4 d = _Drips[z];
+                    if (distance(xz, d.xy) > d.z + 0.16) continue;
+                    const float size = 0.1, period = 0.7;
+                    float2 i = floor(xz / size);
+                    [unroll] for (int y = -1; y <= 1; y++)
+                        [unroll] for (int x = -1; x <= 1; x++)
+                        {
+                            float2 c = i + float2(x, y);
+                            float turn = t / period + Hash2(c).x * 7.3, turnNo = floor(turn), age = frac(turn) * period;
+                            float2 h = Hash2(c + turnNo * 3.7);
+                            float2 at = (c + 0.15 + 0.7 * h) * size;
+                            float chance = d.w * smoothstep(d.z, d.z * 0.3, distance(at, d.xy));
+                            if (Hash2(c * 1.3 + turnNo * 5.1).y > chance) continue;
+                            float2 r = xz - at;
+                            float rl = max(length(r), 1e-4);
+                            float k = (rl - age * 0.2) / 0.011;
+                            sum += r / rl * k * exp(-k * k) * (1 - age / period) * (1 - age / period);
+                        }
+                }
+                return sum;
             }
 
             float2 ScreenOf(float3 positionWS, out float eye)
@@ -209,18 +276,23 @@ Shader "ChessFight/Royal Ice Pond Water"
                 float2 gp = i.xz / 9.0 - windDir * t * _WindDir.z / 9.0;
                 half gust = saturate(Noise(gp) * 1.3 - 0.25) * 0.75 + 0.25 * Noise(gp * 2.7 + 5.1);
                 // slush and white water, drifting with the current (the same two phases)
+                // (12-22: the skin only where the slush lies really thick - thinner, it was a blurred white cloud on the water)
                 half slushG = lerp(Fbm(a1 / 0.35 + 3.1), Fbm(a0 / 0.35), w0);
-                half cover = smoothstep(0.32, 0.62, sl.x * 1.25 + (slushG - 0.5) * 0.7);
-                // froth: bubbles of two sizes, pulled out of round, torn into lace where it is thin
-                float2 pull = (float2(Noise(i.xz / 0.17), Noise(i.xz / 0.17 + 31.7)) - 0.5) * 1.5;
-                half bubbles = lerp(1 - Cells(a1 / 0.075 + 5.3 + pull), 1 - Cells(a0 / 0.075 + pull), w0) * 0.55
-                             + lerp(1 - Cells(a1 / 0.031 + 2.9 + pull), 1 - Cells(a0 / 0.031 + pull), w0) * 0.45;
-                half lace = lerp(Fbm(a1 / 0.24 + 17.3), Fbm(a0 / 0.24 + 11.9), w0);
+                half cover = smoothstep(0.5, 0.95, sl.x * 1.25 + (slushG - 0.5) * 0.7);
                 half clumps = lerp(Noise(a1 / 0.6 + 9.7), Noise(a0 / 0.6), w0);
-                half foam = saturate((sl.y * 1.5 + clumps * 0.35 - 0.45) * 2.2) * smoothstep(0.35, 0.75, bubbles + sl.y * 0.3) * smoothstep(0.30, 0.62, lace + sl.y * 0.28);
+                float white = saturate(sl.y * 1.3 + (clumps - 0.5) * 0.4 * saturate(sl.y * 6));
+                // the waterline of what floats (its head comes up from 0 across its soft edge): a few bubbles lapping there
+                float press = SAMPLE_TEXTURE2D(_Push, sampler_Push, uv).x;
+                float lap = smoothstep(0.08, 0.2, press) * smoothstep(0.35, 0.75, Noise(i.xz / 0.3 + float2(t * 0.35, -t * 0.28)));
+                float thick = max(white, lap * 0.2);
+                float px = max(fwidth(i.xz.x) + fwidth(i.xz.y), 1e-4) * 0.5;   // a pixel on the water (m)
+                half foam = 0;
+                [branch] if (thick > 0.02)
+                    foam = lerp(Froth(a1 + 5.3, thick, px), Froth(a0, thick, px), w0) * smoothstep(0, 0.12, thick) * (0.6 + 0.35 * thick);
 
                 half2 ripple = (lerp(r1, r0, w0) + 0.6 * lerp(f1, f0, w0));
                 ripple *= _RippleStrength * (0.25 + 0.9 * gust) * (1 - 0.9 * cover);
+                ripple += Rings(i.xz, t) * 0.55;
                 float3 nOS = normalize(nSolved + float3(ripple.x, 0, ripple.y));
                 float3 n = normalize(TransformObjectToWorldNormal(nOS));
                 float3 up = normalize(TransformObjectToWorldNormal(float3(0, 1, 0)));
@@ -261,7 +333,7 @@ Shader "ChessFight/Royal Ice Pond Water"
                 slushLit *= lerp(0.82, 1.06, slushG);
                 col = lerp(col, lerp(body, slushLit, 0.85), cover * 0.9);
                 half3 foamLit = _FoamColor.rgb * (skyLight + sun.color * (0.25 + 0.75 * saturate(dot(n, sun.direction))) * lit);
-                col = lerp(col, foamLit, foam * 0.9);
+                col = lerp(col, foamLit, foam);
 
                 col = MixFog(col, i.fog);
                 return half4(col, 1);

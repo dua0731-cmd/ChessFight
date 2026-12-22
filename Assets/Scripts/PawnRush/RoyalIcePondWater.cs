@@ -69,7 +69,7 @@ namespace ChessFight.PawnRush
         const string Folder = "RoyalIcePond/Water/", MoatWater = "PawnRushMiniGames/Early/R502/PR_Early_MoatWater";
         const float MaxSpeed = 2f, Courant = .4f, FarAway = 160f, LongestFrame = 1f / 20f;
         const float JumpDistance = .3f;     // a floe that moves this far in one frame jumped (they go 0.8 m/s)
-        const int MostSubsteps = 8, Obstacles = 80;
+        const int MostSubsteps = 8, Obstacles = 82;
 
         ComputeShader cs;
         RenderTexture qa, qb, sa, sb, push, pushWas, gen, edges;
@@ -101,7 +101,11 @@ namespace ChessFight.PawnRush
         public Texture Push => push;
         public static bool RunUnseen;      // the checks: run whether or not a camera sees it
         EaveSnow sweep;
-        public const float FloeBow = .45f;   // white water along a floe's leading side at 0.8 m/s (1/s)
+        // white water along a floe's leading side at 0.8 m/s (1/s). 12-22, the user: "빙판이 움직일 때 주변에 흰색 기포가
+        // 있는데 이걸 약간만 해주고 흰색 기포 그래픽을 더 좋게 해" - 0.45 kept the white water round every floe going by at
+        // some 0.6, which threw spray and bubbles all the time: now a few loose bubbles along the bow (IP_PondWater's
+        // Froth, and at the waterline of what floats) and no spray.
+        public const float FloeBow = .16f, FloeSlush = .004f;
         int[] floeSlot = Array.Empty<int>();   // a floe (in floes) -> its place in what floats this frame (-1: none)
         int floesAdded;
         ComputeBuffer probe;                   // what Probe reads under the floes (null: no readback on this machine)
@@ -195,8 +199,19 @@ namespace ChessFight.PawnRush
             if (SystemInfo.supportsAsyncGPUReadback && floes.Length > 0) probe = new ComputeBuffer(Obstacles, 16);
             strips = pond.GetComponentsInChildren<IceSawStrip>(true);
             sweep = pond.GetComponentInChildren<EaveSnow>(true);
+            if (sweep != null)
+            {
+                var found = new List<Transform>();
+                foreach (var p in sweep.Paddles) if (p != null) found.Add(p);
+                wheels = found.ToArray();
+            }
 
             cs.SetInt("_N", Cells);
+            cs.SetInt("_EmitCount", 0);
+            cs.SetVectorArray("_EmA", emA);
+            cs.SetVectorArray("_EmB", emB);
+            cs.SetVectorArray("_EmC", emC);
+            cs.SetVectorArray("_EmD", emD);
             cs.SetFloat("_Dx", dx);
             cs.SetFloat("_Damp", Damp);
             // the wind's stress (rho_air C_d U^2 / rho_water) and the grains' windage (3 % of the wind)
@@ -495,7 +510,7 @@ namespace ChessFight.PawnRush
                 // 12-22: sitting down under a pawn it presses the water out by as much; a landing rings out and breaks white round it
                 float landed = Mathf.Clamp01(1f - (Time.time - f.LastLanding) / .35f);
                 Add(mid, along, T.Floe * .5f, T.Floe * .5f, FloeDraft + f.Dip * 3f + .10f * landed, 1f, vel, new Vector2(Vector2.Dot(g, along), Vector2.Dot(g, across)),
-                    .25f * tip + .08f * Mathf.Clamp01(vel.magnitude - .3f) + 1.5f * landed + .6f * Mathf.Clamp01(Mathf.Abs(f.DipSpeed) - .08f), .012f + .05f * landed,
+                    .25f * tip + .02f * Mathf.Clamp01(vel.magnitude - .3f) + 1.5f * landed + .6f * Mathf.Clamp01(Mathf.Abs(f.DipSpeed) - .08f), FloeSlush + .05f * landed,
                     FloeSoft, FloeBow * Mathf.Clamp01(vel.magnitude / .8f));
             }
             floesAdded = obCount;
@@ -515,11 +530,122 @@ namespace ChessFight.PawnRush
                 Add(mid, radial, .5f, T.Strip * .5f, SlabDraft * (1f - open), 1f - open, Vector2.zero, Vector2.zero,
                     -.85f * Mathf.Clamp01(open * 3f) + .1f * Mathf.Clamp01(moving), open > was ? .03f : open < was ? -1.6f : .004f * open, SlabSoft);   // the slab coming up freezes its slush in
             }
+            Wheels(now);
             SawChurn(now);
             SnowSplash(now);
             SlideSplash(now);
             GlazeSplash(now);
             Pawns(inv);
+        }
+
+        // ------------------------------------------------------------------ the paddle wheels in the water
+
+        // 12-22, the user: "물레방아가 물이랑 상호작용임 안됨". The two wheels under the pavilion (EaveSnow turns them on the
+        // clock, PaddleTurn degrees a second; their axles 0.2 m over the still water, so a paddle's outer 0.25 m goes in)
+        // now work the water they turn in:
+        //  - the solver: where the paddles are in, the water is pressed (a little, and a slap each time one goes in: the
+        //    rings it sends out) and driven along with the paddles at the bottom (the wake running off round the
+        //    pavilion), with white water churned there (WheelChurn, a burst as each paddle slaps in);
+        //  - the particles: drops off each paddle for a second after it comes up out of the water (most at first), and a
+        //    few thrown up as one slaps in (emitters for IP_PondSWE's spray);
+        //  - the drawn water: rings where the drops fall back and where the paddles go in (IP_PondWater's _Drips).
+        // All of it from the wheels' pose on the clock, the same on every machine; a picture (nothing pushes anyone).
+        public const float WheelPress = .015f, WheelSlap = .045f, WheelChurn = .2f, WheelSlapFoam = 1f, WheelDrag = .7f;
+        public const float DripRate = 130f, DripFor = .45f, DripLast = 1.5f, SlapDrops = 260f, SlapFor = .16f, DripSize = .0065f;
+        const int Emitters = 16, DripZones = 4;
+
+        Transform[] wheels = Array.Empty<Transform>();
+        readonly Vector4[] emA = new Vector4[Emitters], emB = new Vector4[Emitters], emC = new Vector4[Emitters], emD = new Vector4[Emitters];
+        readonly Vector4[] drips = new Vector4[DripZones];
+        int emCount, dripCount;
+
+        void Wheels(double now)
+        {
+            emCount = 0;
+            dripCount = 0;
+            if (wheels.Length == 0) return;
+            float spinDeg = (float)T.Mod(now * EaveSnow.PaddleTurn, 360.0);
+            float omega = EaveSnow.PaddleTurn * Mathf.Deg2Rad;
+            float reach = EaveSnow.PaddleReach;
+            foreach (var w in wheels)
+            {
+                if (w == null) continue;
+                // the wheel as EaveSnow poses it now (its axle's frame, turned about z), in the water's frame
+                var axleFrame = w.parent != null ? w.parent.rotation : w.rotation;
+                var spin = axleFrame * Quaternion.Euler(0f, 0f, spinDeg);
+                Vector3 hub = transform.InverseTransformPoint(w.position);
+                Vector3 axle = transform.InverseTransformDirection(spin * Vector3.forward).normalized;
+                float hubOver = hub.y;                                   // the axle over the still water (m)
+                if (hubOver >= reach) continue;                          // out of the water altogether
+                float inAt = Mathf.Acos(Mathf.Clamp(hubOver / reach, -1f, 1f)) * Mathf.Rad2Deg;   // from straight down
+                // the bottom paddle's way (the wake's) and the chord the paddles sweep in the water
+                var bottomWay = Vector3.Cross(axle, Vector3.down);
+                var way = new Vector2(bottomWay.x, bottomWay.z);
+                if (way.sqrMagnitude < 1e-6f) continue;
+                way.Normalize();
+                float chord = Mathf.Sqrt(Mathf.Max(reach * reach - hubOver * hubOver, 0f));
+                float slaps = 0f, dripsNow = 0f;
+                Vector3 dripMid = Vector3.zero;
+                for (int k = 0; k < EaveSnow.PaddleCount; k++)
+                {
+                    float a = k * 360f / EaveSnow.PaddleCount * Mathf.Deg2Rad;
+                    Vector3 dir = transform.InverseTransformDirection(spin * new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f)).normalized;
+                    Vector3 moving = Vector3.Cross(axle, dir);          // the way its blade goes (the wheel turns + about z)
+                    float fromDown = Vector3.Angle(dir, Vector3.down);
+                    bool rising = moving.y > 0f;
+                    if (!rising && fromDown <= inAt)
+                    {
+                        // in, going down to the bottom: the slap as it went in, fading
+                        float since = (inAt - fromDown) / EaveSnow.PaddleTurn;
+                        slaps += Mathf.Exp(-since / .2f);
+                        if (since < SlapFor && emCount < Emitters)
+                        {
+                            // thrown up off its face as it slaps in, where it meets the water
+                            Vector3 entry = hub + dir * (hubOver / Mathf.Max(-dir.y, .2f));
+                            Emit(entry + Vector3.up * .01f, entry + dir * .08f + Vector3.up * .01f,
+                                 SlapDrops * (1f - since / SlapFor), .5f, Vector3.up * 1.2f - moving * .3f, EaveSnow.PaddleWidth * .5f,
+                                 axle, DripSize * 1.3f);
+                        }
+                    }
+                    else if (rising && fromDown > inAt)
+                    {
+                        // out and coming up: the water running off it, most at first
+                        float since = (fromDown - inAt) / EaveSnow.PaddleTurn;
+                        if (since > DripLast) continue;
+                        float rate = DripRate * Mathf.Exp(-since / DripFor);
+                        Vector3 root = hub + dir * (EaveSnow.PaddleRoot + .1f), tip = hub + dir * reach;
+                        Emit(root, tip, rate, .05f, moving * omega * reach * .7f, EaveSnow.PaddleWidth * .5f, axle, DripSize);
+                        dripsNow += rate;
+                        dripMid += (root + tip) * .5f * rate;
+                    }
+                }
+                // the water: pressed where the paddles are in, a slap as each goes in; driven along at the bottom; churned
+                var mid = new Vector2(hub.x, hub.z);
+                float bottomSpeed = omega * (reach + hubOver) * .5f;   // the immersed part's middle
+                Add(mid, way, chord, EaveSnow.PaddleWidth * .5f, WheelPress + WheelSlap * Mathf.Min(slaps, 1.5f), WheelDrag,
+                    way * bottomSpeed, Vector2.zero, WheelChurn + WheelSlapFoam * Mathf.Min(slaps, 1f), .002f, .2f);
+                // where its drops fall back (the rings), and where the paddles go in
+                if (dripsNow > 1f && dripCount < DripZones)
+                {
+                    var c = dripMid / dripsNow;
+                    drips[dripCount++] = new Vector4(c.x, c.z, .24f, Mathf.Clamp01(dripsNow / DripRate));
+                }
+                if (dripCount < DripZones)
+                {
+                    var c = new Vector2(hub.x, hub.z) - way * chord;
+                    drips[dripCount++] = new Vector4(c.x, c.y, .16f, .25f + .75f * Mathf.Clamp01(slaps));
+                }
+            }
+        }
+
+        void Emit(Vector3 from, Vector3 to, float rate, float scatter, Vector3 velocity, float halfWidth, Vector3 across, float size)
+        {
+            if (emCount >= Emitters || rate <= 0f) return;
+            emA[emCount] = new Vector4(from.x, from.y, from.z, rate);
+            emB[emCount] = new Vector4(to.x, to.y, to.z, scatter);
+            emC[emCount] = new Vector4(velocity.x, velocity.y, velocity.z, halfWidth);
+            emD[emCount] = new Vector4(across.x, across.y, across.z, size);
+            emCount++;
         }
 
         // 12-22, the user: "빙판 갈려나가는 연출 그에 따른 물과 상호작용". Behind a cart under way the water it has just opened boils: the
@@ -743,7 +869,17 @@ namespace ChessFight.PawnRush
             cs.Dispatch(kSlush, g, g, 1);
             (sa, sb) = (sb, sa);
             water.SetTexture("_Slush", sa);
+            water.SetVectorArray("_Drips", drips);
+            water.SetFloat("_DripCount", dripCount);
             if (!withParticles) return;
+            cs.SetInt("_EmitCount", emCount);
+            if (emCount > 0)
+            {
+                cs.SetVectorArray("_EmA", emA);
+                cs.SetVectorArray("_EmB", emB);
+                cs.SetVectorArray("_EmC", emC);
+                cs.SetVectorArray("_EmD", emD);
+            }
             cs.SetInt("_Frame", (int)frame++);
             cs.SetTexture(kParticles, "_State", qa);
             cs.SetTexture(kParticles, "_SlushTex", sa);
@@ -810,11 +946,12 @@ namespace ChessFight.PawnRush
         public struct Numbers
         {
             public float volume, speed, slush, highest, nextToFloats, fastest;
+            public Vector2 at;                                   // where the highest is, from the pond's middle (m)
             public int grains, bubbles, spray;
         }
 
         string Waves(Numbers n) => "가장 높은 물결 " + (n.highest * 100f).ToString("0.0") + " cm(얼음 조각 · 톱 띠 둘레 " + (n.nextToFloats * 100f).ToString("0.0")
-                                   + " cm), 평균 흐름 " + (n.speed * 100f).ToString("0.0") + " cm/s(가장 빠른 곳 " + (n.fastest * 100f).ToString("0") + " cm/s)";
+                                   + " cm), 평균 흐름 " + (n.speed * 100f).ToString("0.0") + " cm/s(가장 빠른 곳 " + (n.fastest * 100f).ToString("0") + " cm/s), 가장 높은 곳 (" + n.at.x.ToString("0.0") + ", " + n.at.y.ToString("0.0") + ")";
 
         // the water now (the log): the volume over the still level (0 in a closed pond: the scheme keeps it), the mean
         // speed and slush over the open water, the highest wave away from what floats, the live particles of each kind
@@ -840,6 +977,8 @@ namespace ChessFight.PawnRush
             r.spray = Mathf.RoundToInt(v[1].w);
             r.nextToFloats = v[2].x;
             r.fastest = v[2].y;
+            int cell = (int)(v[2].z % 131072f);
+            r.at = new Vector2((cell % Cells + .5f) * dx - Half, (cell / Cells + .5f) * dx - Half);
             return r;
         }
 

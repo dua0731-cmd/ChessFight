@@ -51,7 +51,7 @@
 #define THETA 1.3
 #define UMAX 4.0
 #define MANNING 0.02
-#define OBSTACLES 80
+#define OBSTACLES 82
 
 int _N;
 float _Dx;
@@ -68,6 +68,14 @@ float4 _ObC[OBSTACLES];    // its velocity (x, z), the head's slope along, acros
 float4 _ObD[OBSTACLES];    // white water made in it (1/s), slush made in it (1/s), its edge's softness (m), white water
                            // along its leading side as it goes (1/s)
 int _ParticleCount, _SlushCount, _BubbleEnd;   // [0, slush) grains, [slush, bubble end) bubbles, the rest spray
+// (12-22) where spray is let go from as well as from white water: the paddle wheels' drips off the paddles that have come
+// up out of the water and the splash of one going in (RoyalIcePondWater.Wheels). Born along a segment, spread across it.
+#define EMITTERS 16
+int _EmitCount;
+float4 _EmA[EMITTERS];     // the segment's start (x, y, z: the pond's frame), drops a second
+float4 _EmB[EMITTERS];     // its end (x, y, z), how fast they scatter (m/s)
+float4 _EmC[EMITTERS];     // their velocity (x, y, z), half the width across the segment (m)
+float4 _EmD[EMITTERS];     // across the segment (unit x, y, z), the drops' size (m)
 
 Texture2D<float> _Mask;    // 1 water, 0 a wall (ice, the island, the jetty, the bank)
 RWTexture2D<float4> _EdgeOut;
@@ -524,8 +532,10 @@ void Particles(uint3 id : SV_DispatchThreadID)
             float2 surf = 18.0 * (q.x - IP_DEPTH + pu.x) * u;
             float sl = length(surf);
             move += sl > 0.4 ? surf * (0.4 / sl) : surf;
-            // what floats shoulders it aside: out from under its edge, at least as fast as that comes on (they pile at a
-            // floe's bow and slide off along its sides; the lane behind fills again). 12-21: it swallowed them there.
+            // what floats shoulders it aside: out from under its edge, at least as fast as that comes on (they slide off
+            // along its sides; the lane behind fills again). 12-21: it swallowed them there. 12-22, the user: "빙판이 움직일
+            // 때 주변에 흰색 기포가 있는데 이걸 약간만 해주고" - they piled into a white collar round every floe going by: now
+            // a grain it shoulders is pushed under the ice's edge and goes in 0.8 s (the slush rides under the floe).
             if (pu.x > 0.1)
             {
                 float2 ex = float2(_Dx, 0), ez = float2(0, _Dx);
@@ -534,8 +544,9 @@ void Particles(uint3 id : SV_DispatchThreadID)
                 if (gl > 1e-5)
                 {
                     float2 away = -gh / gl;
-                    move += away * (max(dot(pu.yz - move, away), 0) + 0.8 * saturate((pu.x - 0.1) / 0.1));
+                    move += away * (max(dot(pu.yz - move, away), 0) + 0.4 * saturate((pu.x - 0.1) / 0.1));
                 }
+                if (grain) P.life = min(P.life, P.age + 0.8);
             }
             float2 to = x + move * dt;
             // held back by the ice: a grain against an edge stays there (they pile along it)
@@ -577,6 +588,27 @@ void Particles(uint3 id : SV_DispatchThreadID)
         dt *= 4;
         for (int t = 0; t < 1; t++)
         {
+            // (12-22) a drop off a paddle wheel: one emitter in turn, as likely as its rate over all the spray's places
+            // (about a quarter of them try each frame, nearly all dead)
+            if (!rides && _EmitCount > 0)
+            {
+                uint k = Hash(rng ^ 0x9E3779B9u) % (uint)_EmitCount;
+                float4 ea = _EmA[k], eb = _EmB[k], ec = _EmC[k], ed = _EmD[k];
+                float chance = ea.w * dt * _EmitCount / max((float)(_ParticleCount - _BubbleEnd), 1.0);
+                if (Rand(rng) < chance)
+                {
+                    float u = Rand(rng), w = Rand(rng) * 2 - 1;
+                    float3 jitter = float3(Rand(rng), Rand(rng), Rand(rng)) * 2 - 1;
+                    P.p = lerp(ea.xyz, eb.xyz, u) + ed.xyz * w * ec.w;
+                    P.v = ec.xyz + jitter * eb.w;
+                    P.slope = 0;
+                    P.age = 0;
+                    P.life = 0.4 + 1.2 * Rand(rng);
+                    P.size = ed.w * (0.6 + 0.8 * Rand(rng));
+                    P.shade = Rand(rng);
+                    break;
+                }
+            }
             float2 xz = float2(Rand(rng), Rand(rng)) * L;
             if (!WetAt(xz)) continue;
             float head = HeadAt(xz);
@@ -588,21 +620,24 @@ void Particles(uint3 id : SV_DispatchThreadID)
             float surface = q.x - IP_DEPTH + head;
             if (grain)
             {
-                // born at a rate per second where there is slush: how many are alive follows how much slush there is
-                if (r >= saturate(sf.x * sf.x * 10.0 * dt)) continue;
+                // born at a rate per second where there is slush: how many are alive follows how much slush there is.
+                // (12-22 "흰색 기포 … 약간만": 10 -> 4.5 a second, and smaller - the 6 cm plates read as white flakes)
+                if (r >= saturate(sf.x * sf.x * 4.5 * dt)) continue;
                 float a = Rand(rng);
                 P.p = float3(xz.x, surface, xz.y);
                 P.v = 0;
                 P.slope = 0;
                 P.age = 0;
                 P.life = 15.0 + 45.0 * Rand(rng);
-                P.size = 0.012 + 0.05 * a * a * a;        // mostly a centimetre or two, a few plates of five or six
+                P.size = 0.01 + 0.032 * a * a * a;        // mostly a centimetre or two, a few chips of three or four
                 P.shade = Rand(rng);
                 break;
             }
             if (bubble)
             {
-                if (r >= saturate(sf.y * 6.0)) continue;
+                // (12-22: from thin white water on - sf.y * 6 - a floe's bow lace kept a cloud of them round it; now where
+                // the white water is thick: a fall, a landing, a paddle slapping in)
+                if (r >= saturate(sf.y * sf.y * 4.0)) continue;
                 float a = Rand(rng);
                 P.p = float3(xz.x, surface, xz.y);
                 P.v = 0;
@@ -615,7 +650,7 @@ void Particles(uint3 id : SV_DispatchThreadID)
             }
             else
             {
-                if (r >= saturate(sf.y * 3.2 - 0.5)) continue;
+                if (r >= saturate((sf.y - 0.4) * 2.5)) continue;   // (12-22: was from 0.16 on - every floe's bow)
                 float a = Rand(rng), b = Rand(rng);
                 float up = (0.6 + 2.4 * a * a) * (0.4 + sf.y);
                 float ang = Rand(rng) * 6.2831853;
@@ -678,6 +713,8 @@ void Stats(uint3 id : SV_GroupThreadID)
         if (P < 0.005) b.x = max(b.x, abs(q.x - IP_DEPTH));
         else c4.x = max(c4.x, abs(q.x - IP_DEPTH + P));
         c4.y = max(c4.y, length(Vel(q)));
+        // where the highest is: its cm and its cell in one number a float holds exactly (the log)
+        c4.z = max(c4.z, floor(min(abs(q.x - IP_DEPTH + P) * 100, 120)) * 131072.0 + k);
     }
     for (uint m = t; m < (uint)_ParticleCount; m += 256)
     {
