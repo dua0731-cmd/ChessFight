@@ -10,7 +10,7 @@ Shader "Hidden/ChessFight/Camera Silhouette"
 {
     Properties
     {
-        _Color ("Colour", Color) = (0.45, 0.8, 1, 0.75)
+        _Color ("Colour", Color) = (0.3, 0.68, 1, 0.75)
         _Pull ("Pull towards the eye (m)", Float) = 0.25
         _Grow ("Grown out along the normals (pixels of a screen 1080 high)", Float) = 0
         [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Depth test", Float) = 5
