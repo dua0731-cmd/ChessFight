@@ -1,3 +1,4 @@
+# SUPERSEDED 2026-12-22: ../build_skin.py builds the queen too (this one expects the old Tripo parts).
 # Queen sword skin "Constellation Strike": game model from the painted Tripo parts.
 # Needs queen_skin_painted.blend (paint_queen_skin.py). Run: blender -b --python build_queen_skin.py
 # Out (Export/): QueenSkin_Constellation.fbx + _Albedo.png + _MetalSmooth.png (metal in RGB, smoothness in A),

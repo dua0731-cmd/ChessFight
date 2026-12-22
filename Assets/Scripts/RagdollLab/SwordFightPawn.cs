@@ -72,11 +72,27 @@ namespace ChessFight.RagdollLab
         public static int SkinSet;
         /// <summary>The sword skins: a set's name on the test panel, and each piece's model under Assets/Art/SwordFightSkins
         /// (its material has the same name) with its knob - the hand's height above the model's lowest point (a skin is
-        /// fitted to the default sword's tip and hand, so its pommel hangs lower). Najeon: ArtSource/SwordFight/Skins/Set3,
-        /// build_skin3.py prints the knobs.</summary>
+        /// fitted to the default sword's tip and hand, so its pommel hangs lower). Made in ArtSource/SwordFight/Skins (set 1),
+        /// Skins/Set2 and Skins/Set3, whose build scripts print the knobs.</summary>
         static readonly (string Title, Dictionary<PieceKind, (string Name, float Knob)> Swords)[] SkinSets =
         {
-            ("조선 나전칠기", new()
+            ("세트 1", new()
+            {
+                { PieceKind.King, ("KingSkin_JadeSeal", .1715f) },
+                { PieceKind.Queen, ("QueenSkin_Constellation", .2021f) },
+                { PieceKind.Rook, ("RookSkin_FrostCitadel", .2530f) },
+                { PieceKind.Bishop, ("BishopSkin_StainedGlass", .1200f) },
+                { PieceKind.Knight, ("KnightSkin_ForkedLightning", .1859f) },
+            }),
+            ("세트 2", new()
+            {
+                { PieceKind.King, ("KingSkin_WhiteLion", .1579f) },
+                { PieceKind.Queen, ("QueenSkin_MorphoWing", .1693f) },
+                { PieceKind.Rook, ("RookSkin_PorcelainCitadel", .1650f) },
+                { PieceKind.Bishop, ("BishopSkin_AmethystMitre", .0862f) },
+                { PieceKind.Knight, ("KnightSkin_PegasusWing", .1520f) },
+            }),
+            ("세트 3 · 조선 나전칠기", new()
             {
                 { PieceKind.King, ("KingSkin_SunMoonPeaks", .1424f) },
                 { PieceKind.Queen, ("QueenSkin_PhoenixPeony", .0788f) },

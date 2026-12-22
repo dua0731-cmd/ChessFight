@@ -45,7 +45,7 @@ namespace ChessFight.RagdollLab
         [Tooltip("경기 HUD로 보기 (R1039 이어서): 궁극기 도장 · 시계판 밑 궁극기 판 · 오른쪽 아래 스킬 칸과 조작 줄을 경기와 똑같이. 끄면 예전 시험 카드와 폰 러쉬 궁극기 화면")]
         public bool matchHud = true;
 
-        [Tooltip("칼 스킨: 0 기본 칼 · 1 조선 나전칠기, Y로 차례로. 에디터에서만 보이고, 모양만 바뀌며 공격 범위 · 판정은 기본 칼 그대로")]
+        [Tooltip("칼 스킨: 0 기본 칼 · 1 세트 1 · 2 세트 2 · 3 세트 3(조선 나전칠기), Y로 차례로. 에디터에서만 보이고, 모양만 바뀌며 공격 범위 · 판정은 기본 칼 그대로")]
         [Min(0)] public int swordSkin = 1;
 
         public static readonly PieceKind[] Pieces = { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight, PieceKind.Pawn };

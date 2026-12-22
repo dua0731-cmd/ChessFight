@@ -6,20 +6,33 @@
 
 ## 지금 상태
 
-- Unity에 들어간 스킨: **조선 나전칠기** 다섯 자루(폰은 소드 파이트에 없음).
+- Unity에 들어간 스킨: **세트 1 · 세트 2 · 세트 3(조선 나전칠기)**, 다섯 자루씩 열다섯 자루(폰은 소드 파이트에 없음).
 - 보이는 곳: **스킬 시험 씬에서만, 에디터에서만.** 실제 경기 · 로비 · 빌드에는 나오지 않는다(사용자 12-17 "인 게임은 적용 시키지 말고 스킬 아레나에서만", "에디터 전용으로").
-- 사용자가 원본 모델을 보고 "충분해 유니티에 넣어"(12-22). Unity 화면은 아직 사용자가 보지 않았다.
+- 사용자가 원본 모델을 보고 "충분해 유니티에 넣어"(세트 3), "잠깐 칼 완료된 최종본 스킬 아레나에 넣어"(세트 1 · 2)라고 했다(12-22). Unity 화면은 아직 사용자가 보지 않았다.
 
 ## 보는 법
 
 1. 메뉴 `ChessFight → Sword Fight → Open Skill Test` → Play.
-2. `1` ~ `5`로 기물을 고른다. 처음부터 나전칠기를 들고 있다.
-3. `Y`(또는 왼쪽 창의 "칼 스킨" 버튼)로 기본 칼과 나전칠기를 바꾼다.
+2. `1` ~ `5`로 기물을 고른다. 처음에는 세트 1을 들고 있다.
+3. `Y`(또는 왼쪽 창의 "칼 스킨" 버튼)로 기본 칼 → 세트 1 → 세트 2 → 세트 3을 차례로 바꾼다.
 
-## 다섯 자루
+## 열다섯 자루
 
 | 기물 | 무늬 | 파일 이름 | 손 위치 값 |
 |---|---|---|---|
+| **세트 1** | | | |
+| 킹 | 옥새 | `KingSkin_JadeSeal` | 0.1715 |
+| 퀸 | 별자리 | `QueenSkin_Constellation` | 0.2021 |
+| 룩 | 서리 성채 | `RookSkin_FrostCitadel` | 0.2530 |
+| 비숍 | 스테인드글라스 | `BishopSkin_StainedGlass` | 0.1200 |
+| 나이트 | 번개 | `KnightSkin_ForkedLightning` | 0.1859 |
+| **세트 2** | | | |
+| 킹 | 백사자 | `KingSkin_WhiteLion` | 0.1579 |
+| 퀸 | 모르포 나비 날개 | `QueenSkin_MorphoWing` | 0.1693 |
+| 룩 | 청화백자 성채 | `RookSkin_PorcelainCitadel` | 0.1650 |
+| 비숍 | 자수정 주교관 | `BishopSkin_AmethystMitre` | 0.0862 |
+| 나이트 | 천마의 날개 | `KnightSkin_PegasusWing` | 0.1520 |
+| **세트 3 · 조선 나전칠기** | | | |
 | 킹 | 일월오봉 | `KingSkin_SunMoonPeaks` | 0.1424 |
 | 퀸 | 봉황과 모란 | `QueenSkin_PhoenixPeony` | 0.0788 |
 | 룩 | 해태와 성문 | `RookSkin_HaetaeGate` | 0.1264 |
@@ -37,6 +50,8 @@
 - 확인 사진: `Tools/Run-SwordSkinShot.ps1`(사본에서 스킬 시험 씬을 돌려 기본 칼과 스킨을 나란히 찍고, 텍스처와 칼끝 · 손 자리가 기본 칼과 같은지 검사).
 
 ## 원본과 다시 만들기
+
+세트 1은 [SET1_README](../../../ArtSource/SwordFight/Skins/SET1_README.md), 세트 2는 [Set2 README](../../../ArtSource/SwordFight/Skins/Set2/README.md)에 명령과 남은 흠이 있다. 아래는 세트 3이다.
 
 `ArtSource/SwordFight/Skins/Set3/`(`Export/` · `*_game.blend` · `check/` · `work/`는 커밋하지 않음 — 아래 순서로 다시 만든다. [README](../../../ArtSource/SwordFight/Skins/Set3/README.md)).
 
