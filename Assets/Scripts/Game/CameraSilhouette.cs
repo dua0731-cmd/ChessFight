@@ -117,10 +117,11 @@ namespace ChessFight.Game
                         mesh.MarkDynamic();
                         baked[skin] = mesh;
                     }
-                    // baked in the renderer's own place, its scale in (so drawn with its place and turn alone)
+                    // Baked in the renderer's own space, its scale left out of the vertices, so drawn with its whole matrix:
+                    // the pieces' renderers are scaled 100 (a rig in centimetres). The first version left the scale out
+                    // here too and drew the silhouette a hundredth of the piece's size (12-22, "아예 컷오프 기능이 사라졌는데?").
                     skin.BakeMesh(mesh, true);
-                    var t = skin.transform;
-                    matrix = Matrix4x4.TRS(t.position, t.rotation, Vector3.one);
+                    matrix = skin.transform.localToWorldMatrix;
                 }
                 else
                 {

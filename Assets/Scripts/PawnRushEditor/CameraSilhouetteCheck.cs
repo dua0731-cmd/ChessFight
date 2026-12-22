@@ -1,0 +1,775 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using ChessFight.Game;
+using ChessFight.Gameplay;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.LowLevel;
+using UnityEngine.Rendering;
+#if CF_URP
+using UnityEngine.Rendering.Universal;
+#endif
+using Object = UnityEngine.Object;
+
+namespace ChessFight.PawnRush.Editor
+{
+    // R1127 6 (12-22, the user after the merge: "아예 컷오프 기능이 사라졌는데? 메인 브런치 다시 확인해줘"): is the followed
+    // pawn's silhouette (CameraSilhouette) really on the screen, where and as big as the hidden pawn? The first version
+    // drew it at a hundredth of its size and nothing had ever looked at the picture. This does: the course prefab test
+    // scene in Play as the user opens it, its own pawn and follow camera (OrbitCamera), and in one frame, after the camera
+    // is placed and before the frame's Graphics.DrawMesh calls are cleared (a step put into the player loop there: from
+    // EditorApplication.update the silhouette is gone already), the camera's view taken
+    //   - as the game shows it (post-processing, SMAA), with the silhouette and without it: the pictures;
+    //   - and as masks: the pawn alone on nothing (all its pixels), the pawn in the scene (its pixels in plain view), the
+    //     silhouette alone. Hidden = all less plain. The silhouette must cover the hidden pixels, stay off the plain ones
+    //     and stay inside the pawn's outline.
+    // The places: a yard 400 m off the course with one thing at a time between the camera and the pawn (nothing, a pillar, a
+    // low and a high crate row, a shelf the camera passes through, a railing, a wall's end, a wall, running past a row of
+    // pillars), then places near the checkpoints of six courses where the resting camera has something in front of the pawn.
+    //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CameraSilhouetteCheck.RunBatch
+    //         -logFile <file> [-only yard|courses]          (Tools/Run-CameraSilhouette.ps1 does it on a copy)
+    // Results: Logs/CameraSilhouette/report.txt, <place>.jpg (as the game shows it), sheet.jpg (each place cut out,
+    // without | with the silhouette, in the report's order). Nobody plays it: how it feels in play is for a person.
+    [InitializeOnLoad]
+    public static class CameraSilhouetteCheck
+    {
+        const string ActiveKey = "ChessFight.R1127.Silhouette.Play", ExitKey = "ChessFight.R1127.Silhouette.Exit",
+                     BadKey = "ChessFight.R1127.Silhouette.Bad", OnlyKey = "ChessFight.R1127.Silhouette.Only";
+        const string Folder = "Logs/CameraSilhouette", Report = "report.txt";
+        const int Width = 1600, Height = 900, RunWidth = 800, RunHeight = 450;
+        const double Limit = 1200;
+        static readonly string[] CourseKeys = { "KingsCabinet", "PortraitGallery", "RoyalCarriageYard", "GrandBanquetHall", "RoyalVault", "RoyalWaterGarden" };
+        const int PlacesPerCourse = 3;
+        // The yard, off every course; the game camera's own numbers there (OrbitCamera: pitch, over the pawn, shoulder, reach).
+        static readonly Vector3 Yard = new Vector3(400f, 0f, 0f);
+        const float Pitch = 15f, LookHeight = .6f, Shoulder = .45f, Reach = 6f, Ball = .2f, HipsUp = .26f;
+        // A spare layer for the pawn alone on nothing.
+        const int Alone = 31;
+
+        // What is asked of a place: the silhouette covers what is hidden; no silhouette at all; only told.
+        enum Want { Shown, None, Told }
+        enum Ink { Own, Flat, None }
+        enum Dress { Own, Flat, Gone }
+
+        static readonly FieldInfo YawField = Private(typeof(OrbitCamera), "yaw"), PitchField = Private(typeof(OrbitCamera), "pitch"),
+                                  SilhouetteField = Private(typeof(OrbitCamera), "silhouette"), FillField = Private(typeof(CameraSilhouette), "fill"),
+                                  EntriesField = Private(typeof(CoursePrefabTest), "entries");
+        static readonly int ColorId = Shader.PropertyToID("_Color"), ColorMaskId = Shader.PropertyToID("_ColorMask");
+
+        static readonly List<string> failures = new List<string>();
+        static readonly List<string> errors = new List<string>();
+        static readonly List<Renderer> models = new List<Renderer>();
+        static readonly List<Cell> cells = new List<Cell>();
+        static readonly List<GameObject> built = new List<GameObject>();
+        static readonly RaycastHit[] hits = new RaycastHit[32];
+        static readonly Collider[] touched = new Collider[16];
+
+        struct Cell { public Color32[] without, with; }
+
+        static IEnumerator steps;
+        static float wakeAt;
+        static double began;
+        static bool over;
+        static CoursePrefabTest test;
+        static PlaytestSpawner spawner;
+        static OrbitCamera orbit;
+        static Camera view;
+        static Transform root;
+        static Vector3 walk;
+        static Material flat;
+
+        static FieldInfo Private(Type type, string name) => type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+
+        static CameraSilhouetteCheck()
+        {
+            EditorApplication.playModeStateChanged += OnPlayMode;
+            if (SessionState.GetBool(ExitKey, false) && !EditorApplication.isPlayingOrWillChangePlaymode)
+                EditorApplication.delayCall += Finish;
+        }
+
+        static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+        static string Vs(Vector3 v) => "(" + v.x.ToString("0.###", CultureInfo.InvariantCulture) + ", " + v.y.ToString("0.###", CultureInfo.InvariantCulture)
+                                       + ", " + v.z.ToString("0.###", CultureInfo.InvariantCulture) + ")";
+        static string Share(int part, int whole) => whole > 0 ? F(100.0 * part / whole) + "%" : "-";
+
+        static void Log(string value)
+        {
+            Directory.CreateDirectory(Folder);
+            File.AppendAllText(Path.Combine(Folder, Report), value + "\n");
+            Debug.Log("[CameraSilhouetteCheck] " + value);
+        }
+
+        static void Check(string name, bool ok, string detail)
+        {
+            Log((ok ? "PASS  " : "FAIL  ") + name + ": " + detail);
+            if (!ok) failures.Add(name);
+        }
+
+        [MenuItem("ChessFight/Pawn Rush/Validate/Camera Silhouette Check (Play)", false, 241)]
+        public static void RunMenu()
+        {
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) Run("");
+        }
+
+        public static void RunBatch()
+        {
+            string only = "";
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < args.Length; i++)
+                if (args[i] == "-only") only = args[i + 1];
+            Run(only);
+        }
+
+        static void Run(string only)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(Path.Combine(Folder, Report), "R1127 6 camera silhouette check (" +
+                DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "), course prefab test scene in Play, offline, nobody playing.\n" +
+                "pixels: pawn = all of it, plain = in plain view, hidden = pawn - plain, drawn = the silhouette's\n");
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(CoursePrefabMenu.TestScene) == null) CoursePrefabMenu.BuildScene();
+            EditorSceneManager.OpenScene(CoursePrefabMenu.TestScene, OpenSceneMode.Single);
+            EditorSceneManager.playModeStartScene = null;
+            SessionState.SetString(OnlyKey, only ?? "");
+            SessionState.SetInt(BadKey, 1);
+            SessionState.SetBool(ExitKey, false);
+            SessionState.SetBool(ActiveKey, true);
+            EditorApplication.isPlaying = true;
+        }
+
+        static void OnPlayMode(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
+            {
+                failures.Clear(); errors.Clear(); cells.Clear(); models.Clear(); built.Clear();
+                walk = Vector3.zero;
+                wakeAt = 0f;
+                over = false;
+                began = EditorApplication.timeSinceStartup;
+                steps = Steps(SessionState.GetString(OnlyKey, ""));
+                Application.logMessageReceived += OnLog;
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = 60;
+                Install(true);
+                EditorApplication.update -= Tick;
+                EditorApplication.update += Tick;
+            }
+            if (change == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(ExitKey, false)) Finish();
+        }
+
+        static void OnLog(string condition, string stack, LogType type)
+        {
+            if ((type == LogType.Error || type == LogType.Exception || type == LogType.Assert || condition.StartsWith("[CameraSilhouette]", StringComparison.Ordinal))
+                && errors.Count < 60)
+                errors.Add(type + ": " + condition + (type == LogType.Exception ? " @ " + stack.Split('\n')[0] : ""));
+        }
+
+        // Ends the run from outside the player loop (Frame only marks it over), and ends one that hangs.
+        static void Tick()
+        {
+            if (!EditorApplication.isPlaying) return;
+            if (!over && EditorApplication.timeSinceStartup - began > Limit)
+            {
+                Check("T1 in time", false, "ran over " + F(Limit) + " s");
+                over = true;
+            }
+            if (over) Stop();
+        }
+
+        static void Stop()
+        {
+            EditorApplication.update -= Tick;
+            Application.logMessageReceived -= OnLog;
+            Install(false);
+            steps = null;
+            SessionState.SetInt(BadKey, failures.Count);
+            SessionState.SetBool(ActiveKey, false);
+            SessionState.SetBool(ExitKey, true);
+            EditorApplication.isPlaying = false;
+        }
+
+        static void Finish()
+        {
+            if (!SessionState.GetBool(ExitKey, false)) return;
+            SessionState.SetBool(ExitKey, false);
+            int bad = SessionState.GetInt(BadKey, 1);
+            Log(bad == 0 ? "ALL PASS" : bad + " FAILED");
+            if (Application.isBatchMode) EditorApplication.Exit(bad == 0 ? 0 : 1);
+        }
+
+        // ------------------------------------------------------------------ in the player loop
+
+        sealed class Photographer { }
+        sealed class Walker { }
+
+        static void Install(bool on)
+        {
+            var loop = PlayerLoop.GetCurrentPlayerLoop();
+            for (int i = 0; i < loop.subSystemList.Length; i++)
+            {
+                var part = loop.subSystemList[i];
+                if (part.subSystemList == null) continue;
+                var list = new List<PlayerLoopSystem>(part.subSystemList);
+                list.RemoveAll(s => s.type == typeof(Photographer) || s.type == typeof(Walker));
+                if (on && part.type == typeof(UnityEngine.PlayerLoop.PostLateUpdate))
+                {
+                    int at = list.FindIndex(s => s.type == typeof(UnityEngine.PlayerLoop.PostLateUpdate.ClearImmediateRenderers));
+                    if (at < 0) throw new InvalidOperationException("no PostLateUpdate.ClearImmediateRenderers in the player loop");
+                    list.Insert(at, new PlayerLoopSystem { type = typeof(Photographer), updateDelegate = Frame });
+                }
+                // after every script's Update: PlaytestSpawner's own command (no keys in batch mode) comes first
+                if (on && part.type == typeof(UnityEngine.PlayerLoop.Update))
+                    list.Add(new PlayerLoopSystem { type = typeof(Walker), updateDelegate = Walk });
+                part.subSystemList = list.ToArray();
+                loop.subSystemList[i] = part;
+            }
+            PlayerLoop.SetPlayerLoop(loop);
+        }
+
+        static void Walk()
+        {
+            if (walk == Vector3.zero || spawner == null || spawner.Driver == null || orbit == null) return;
+            spawner.Driver.SetCommand(new CharacterCommand { Move = walk, Aim = orbit.AimForward });
+        }
+
+        // One frame of the check: its next step, unless it waits (s of the player's own time).
+        static void Frame()
+        {
+            if (over || steps == null || !Application.isPlaying || Time.unscaledTime < wakeAt) return;
+            try
+            {
+                if (!steps.MoveNext()) { over = true; return; }
+                if (steps.Current is float wait) wakeAt = Time.unscaledTime + wait;
+            }
+            catch (Exception e)
+            {
+                Check("T2 the check runs through", false, e.GetType().Name + ": " + e.Message + "\n" + e.StackTrace);
+                over = true;
+            }
+        }
+
+        static IEnumerator Steps(string only)
+        {
+            yield return 3f;    // the scene up, its first course built, the pawn on its floor
+            test = Object.FindFirstObjectByType<CoursePrefabTest>();
+            spawner = Object.FindFirstObjectByType<PlaytestSpawner>();
+            orbit = spawner != null ? spawner.Orbit : null;
+            view = orbit != null ? orbit.GetComponent<Camera>() : null;
+            if (test == null || view == null || spawner.Driver == null) throw new InvalidOperationException("no course test, pawn or follow camera in " + CoursePrefabMenu.TestScene);
+            root = ((Component)spawner.Driver).transform.root;
+            view.aspect = (float)Width / Height;
+            flat = LitMaterials.NewUnlit(Color.magenta);
+            Log("follow camera: " + orbit.name + ", fov " + F(view.fieldOfView) + ", near " + F(view.nearClipPlane) + "; pipeline "
+                + (GraphicsSettings.currentRenderPipeline != null ? GraphicsSettings.currentRenderPipeline.name : "none") + ", " + SystemInfo.graphicsDeviceType
+                + "; CameraSilhouette.Works " + CameraSilhouette.Works);
+            Models();
+            Sizes();
+            if (only != "courses") for (var s = InYard(); s.MoveNext();) yield return s.Current;
+            if (only != "yard") for (var s = InCourses(); s.MoveNext();) yield return s.Current;
+            Sheet();
+            Shaders();
+            var own = errors.FindAll(e => e.Contains("Silhouette") || e.Contains("OrbitCamera") || e.Contains("CameraSight") || e.Contains("BakeMesh"));
+            Check("E1 nothing logged against the silhouette or the camera", own.Count == 0, own.Count == 0 ? "none" : own.Count + ": " + own[0]);
+            Log("other errors in the console: " + (errors.Count - own.Count) + (errors.Count > own.Count ? ", the first: " + errors.Find(e => !own.Contains(e)) : ""));
+        }
+
+        // ------------------------------------------------------------------ the pawn's models
+
+        static void Models()
+        {
+            models.Clear();
+            foreach (var r in root.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!(r is SkinnedMeshRenderer || r is MeshRenderer) || !r.enabled || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) continue;
+                bool opaque = r.sharedMaterials.Length > 0;
+                foreach (var m in r.sharedMaterials) opaque &= m != null && m.renderQueue <= 2500;
+                if (!opaque) continue;
+                models.Add(r);
+                Log("   model " + r.name + " (" + r.GetType().Name + "), scale " + Vs(r.transform.lossyScale) + ", " + r.sharedMaterial.shader.name + " queue " + r.sharedMaterial.renderQueue);
+            }
+            Check("M1 the pawn has a model to draw", models.Count > 0, models.Count + " under " + root.name);
+        }
+
+        // The mistake of the first version in numbers: the baked skin drawn with its renderer's whole matrix (the pawn's
+        // size) and with its place and turn alone (what it did).
+        static void Sizes()
+        {
+            foreach (var r in models)
+            {
+                if (!(r is SkinnedMeshRenderer skin)) continue;
+                var mesh = new Mesh();
+                skin.BakeMesh(mesh, true);
+                var points = mesh.vertices;
+                var whole = Span(points, skin.transform.localToWorldMatrix);
+                var bare = Span(points, Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one));
+                var kept = mesh.bounds.size;
+                var real = Span(points, Matrix4x4.identity);
+                Check("Z1 " + skin.name + " baked is the pawn's size", whole.y > .5f && whole.y < 2f,
+                    points.Length + " vertices; with the renderer's whole matrix " + Vs(whole) + " m, with its place and turn alone (the first version) " + Vs(bare)
+                    + " m; the renderer's own box " + Vs(skin.bounds.size));
+                // the frustum test takes the mesh's own box
+                Check("Z2 " + skin.name + " baked keeps its box", (kept - real).magnitude < .25f * real.magnitude, "box " + Vs(kept * 100f) + " cm of its units, vertices " + Vs(real * 100f));
+                Object.Destroy(mesh);
+            }
+        }
+
+        static Vector3 Span(Vector3[] points, Matrix4x4 by)
+        {
+            if (points.Length == 0) return Vector3.zero;
+            Vector3 min = by.MultiplyPoint3x4(points[0]), max = min;
+            foreach (var p in points)
+            {
+                var q = by.MultiplyPoint3x4(p);
+                min = Vector3.Min(min, q);
+                max = Vector3.Max(max, q);
+            }
+            return max - min;
+        }
+
+        // ------------------------------------------------------------------ the yard
+
+        static GameObject Box(string name, Vector3 at, Vector3 size, Color color, bool through = false)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "Silhouette check " + name;
+            go.transform.position = Yard + at;
+            go.transform.localScale = size;
+            go.GetComponent<Renderer>().sharedMaterial = Arena.Lit("M_Silhouette_" + name, color);
+            if (through) go.AddComponent<CameraSeeThrough>();
+            built.Add(go);
+            return go;
+        }
+
+        static void Clear()
+        {
+            foreach (var go in built)
+                if (go != null) { go.SetActive(false); Object.Destroy(go); }
+            built.Clear();
+        }
+
+        // The pawn at a place (its floor), the camera behind it along `yaw`.
+        static void Put(Vector3 floor, float yaw)
+        {
+            spawner.SetStart(floor, Quaternion.Euler(0f, yaw, 0f));
+            YawField.SetValue(orbit, yaw);
+            PitchField.SetValue(orbit, Pitch);
+            orbit.Cut();
+        }
+
+        // The pawn stands at the yard's middle facing +z, so the camera is about (.45, 2.4, -5.8) and looks down past z -2 at
+        // 1.5 m (the pawn's head) to 1.1 m (its feet's line).
+        static IEnumerator InYard()
+        {
+            Color wood = new Color(.45f, .3f, .18f), stone = new Color(.62f, .6f, .56f), dark = new Color(.2f, .22f, .28f);
+            Log("");
+            Log("== the yard");
+            var floor = Box("floor", new Vector3(0f, -.5f, 0f), new Vector3(60f, 1f, 60f), new Color(.55f, .55f, .5f));
+            built.Remove(floor);
+            var places = new (string key, string title, Want want, Action build)[]
+            {
+                ("yard_open", "nothing in between", Want.None, () => { }),
+                ("yard_pillar", "a pillar 0.7 m thick", Want.Shown, () => Box("pillar", new Vector3(.15f, 2f, -2f), new Vector3(.7f, 4f, .7f), stone)),
+                ("yard_crates_low", "a crate row 2.6 m long, 1.0 m high (its head shows over it)", Want.Shown, () => Box("crates", new Vector3(.1f, .5f, -1.5f), new Vector3(2.6f, 1f, 1f), wood)),
+                ("yard_crates_high", "a crate row 1.8 m high (all of it hidden)", Want.Shown, () => Box("crates", new Vector3(.1f, .9f, -1.5f), new Vector3(2.6f, 1.8f, 1f), wood)),
+                ("yard_shelf", "a shelf the camera passes through (CameraSeeThrough)", Want.Shown, () => Box("shelf", new Vector3(.1f, 1.5f, -2.2f), new Vector3(2.4f, 3f, .4f), dark, true)),
+                ("yard_railing", "a railing 0.7 m behind it", Want.Shown, () =>
+                {
+                    Box("rail", new Vector3(0f, .85f, -.7f), new Vector3(4f, .12f, .12f), stone);
+                    for (int i = -6; i <= 6; i++) Box("post", new Vector3(i * .3f, .42f, -.7f), new Vector3(.14f, .8f, .14f), stone);
+                }),
+                ("yard_wall_end", "a wall's end over its right side", Want.Told, () => Box("wall", new Vector3(3.2f, 2f, -1.2f), new Vector3(6f, 4f, .3f), stone)),
+                ("yard_wall", "a wall 6 x 4 m: the camera comes in front of it", Want.None, () => Box("wall", new Vector3(0f, 2f, -2f), new Vector3(6f, 4f, .3f), stone)),
+            };
+            foreach (var place in places)
+            {
+                place.build();
+                Physics.SyncTransforms();
+                Put(Yard, 0f);
+                yield return 1.5f;
+                Measure(place.key, place.title, place.want, true);
+                Clear();
+                yield return null;
+            }
+
+            // running along a row of pillars between it and the camera: the silhouette on the pose of the same frame
+            for (int i = 0; i < 18; i++) Box("pillar", new Vector3(-1f + i * 1.5f, 2f, -2f), new Vector3(.6f, 4f, .6f), stone);
+            Physics.SyncTransforms();
+            Put(Yard + new Vector3(-3f, 0f, 0f), 0f);
+            yield return 1f;
+            walk = Vector3.right;
+            yield return .4f;
+            int least = 100, most = 0, counted = 0, pictures = 0;
+            for (int i = 0; i < 14; i++)
+            {
+                var seen = Measure("yard_run_" + (i + 1), "running past pillars", Want.Told, false);
+                if (seen.hidden > seen.pawn / 5)
+                {
+                    counted++;
+                    least = Mathf.Min(least, 100 * seen.covers / seen.hidden);
+                    if (seen.plain > 0) most = Mathf.Max(most, 100 * seen.over / seen.plain);
+                    if (pictures < 2)
+                    {
+                        pictures++;
+                        yield return .1f;
+                        Measure("yard_run_picture_" + pictures, "running past pillars", Want.Told, true);
+                    }
+                }
+                yield return .12f;
+            }
+            walk = Vector3.zero;
+            Check("S9 running: the silhouette stays on the pawn", counted >= 3 && least >= 80 && most <= 3,
+                counted + " looks with a fifth or more hidden; covers at least " + least + "% of the hidden part, lies on at most " + most + "% of the plain part");
+            Clear();
+            Cost();
+            Object.Destroy(floor);
+            yield return .2f;
+        }
+
+        // What a frame of it costs on the processor (the skin baked, the draws asked for).
+        static void Cost()
+        {
+            const int Times = 200;
+            var probe = new CameraSilhouette(view);
+            try
+            {
+                Vector3 eye = view.transform.position, body = spawner.Driver.FollowTarget.position;
+                probe.Frame(eye, body, root);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                for (int i = 0; i < Times; i++) probe.Frame(eye, body, root);
+                Log("   a frame of it: " + (clock.Elapsed.TotalMilliseconds / Times).ToString("0.000", CultureInfo.InvariantCulture) + " ms on the processor (the Editor, " + Times + " times)");
+            }
+            finally { probe.Dispose(); }
+        }
+
+        // ------------------------------------------------------------------ the courses
+
+        struct Place { public Vector3 floor; public float yaw; public int hidden; public string by; }
+
+        static IEnumerator InCourses()
+        {
+            foreach (string key in CourseKeys)
+            {
+                Log("");
+                int index = Find(key);
+                if (index < 0) { Log("== " + key + ": NOT RUN, not in the section set"); continue; }
+                test.Select(index);
+                yield return 5f;
+                var places = Places();
+                Log("== " + key + ": " + places.Count + " places near its checkpoints with something between the resting camera and the pawn");
+                for (int i = 0; i < places.Count; i++)
+                {
+                    Put(places[i].floor, places[i].yaw);
+                    yield return 1f;
+                    // (its devices go on moving: what hides the pawn may have gone by then, or the pawn been pushed)
+                    Measure(key + "_" + (i + 1), "behind " + places[i].by + " at " + Vs(places[i].floor) + " yaw " + F(places[i].yaw), Want.Shown, true);
+                    yield return null;
+                }
+            }
+        }
+
+        static int Find(string key)
+        {
+            var entries = EntriesField.GetValue(test) as IList;
+            for (int i = 0; entries != null && i < entries.Count; i++)
+            {
+                var prefab = entries[i].GetType().GetField("prefab").GetValue(entries[i]) as GameObject;
+                if (prefab != null && prefab.name.Contains(key)) return i;
+            }
+            return -1;
+        }
+
+        // Round each checkpoint (8 m, 2 m apart) and in eight directions: where the game's camera, at rest, has the most of
+        // the pawn behind something; one place a checkpoint, the most hidden first.
+        static List<Place> Places()
+        {
+            var places = new List<Place>();
+            if (test.Current == null) return places;
+            foreach (var checkpoint in test.Current.GetComponentsInChildren<Checkpoint>())
+            {
+                Place best = default;
+                for (int x = -4; x <= 4; x++)
+                    for (int z = -4; z <= 4; z++)
+                    {
+                        var from = checkpoint.RespawnPosition + new Vector3(2f * x, 1.8f, 2f * z);
+                        if (!Physics.Raycast(from, Vector3.down, out var under, 4f, ~0, QueryTriggerInteraction.Ignore) || under.normal.y < .97f) continue;
+                        if (Physics.CheckCapsule(under.point + Vector3.up * .45f, under.point + Vector3.up * .9f, .35f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        for (int turn = 0; turn < 8; turn++)
+                        {
+                            var body = under.point + Vector3.up * HipsUp;
+                            var rot = Quaternion.Euler(Pitch, turn * 45f, 0f);
+                            Vector3 right = rot * Vector3.right, back = rot * Vector3.back;
+                            var pivot = OrbitCamera.Pivot(body, body + Vector3.up * LookHeight, right * Shoulder, Ball, root, hits);
+                            float rest = OrbitCamera.Rest(pivot, back, Reach, Ball, root, hits, touched, body, right);
+                            if (rest < 2.5f) continue;
+                            int hidden = Hidden(pivot + back * rest, body, right, out string by);
+                            if (hidden > best.hidden) best = new Place { floor = under.point, yaw = turn * 45f, hidden = hidden, by = by };
+                        }
+                    }
+                if (best.hidden >= 3) places.Add(best);
+            }
+            places.Sort((a, b) => b.hidden.CompareTo(a.hidden));
+            if (places.Count > PlacesPerCourse) places.RemoveRange(PlacesPerCourse, places.Count - PlacesPerCourse);
+            return places;
+        }
+
+        // Of five points on the pawn, how many have a collider in front of them.
+        static int Hidden(Vector3 eye, Vector3 body, Vector3 right, out string by)
+        {
+            by = "-";
+            int count = 0;
+            for (int i = 0; i < 5; i++)
+            {
+                var at = body + Vector3.up * (i < 3 ? .5f - .3f * i : .25f) + right * (i == 3 ? -.2f : i == 4 ? .2f : 0f);
+                var d = at - eye;
+                int n = Physics.RaycastNonAlloc(eye, d.normalized, hits, d.magnitude - .1f, ~0, QueryTriggerInteraction.Ignore);
+                for (int k = 0; k < n; k++)
+                    if (!hits[k].collider.transform.IsChildOf(root)) { count++; by = hits[k].collider.name; break; }
+            }
+            return count;
+        }
+
+        // ------------------------------------------------------------------ one look
+
+        struct Seen
+        {
+            public int pawn, plain, hidden, drawn;
+            public int covers;    // of the hidden pixels, those the silhouette is on
+            public int over;      // of the plain ones
+            public int outside;   // of the silhouette's, those off the pawn's outline
+        }
+
+        static Seen Measure(string key, string title, Want want, bool picture)
+        {
+            var silhouette = SilhouetteField.GetValue(orbit) as CameraSilhouette;
+            var fill = silhouette != null ? FillField.GetValue(silhouette) as Material : null;
+            int w = picture ? Width : RunWidth, h = picture ? Height : RunHeight;
+            var own = new Material[models.Count][];
+            var blocks = new MaterialPropertyBlock[models.Count];
+            var shadows = new ShadowCastingMode[models.Count];
+            var layers = new int[models.Count];
+            for (int i = 0; i < models.Count; i++)
+            {
+                own[i] = models[i].sharedMaterials;
+                shadows[i] = models[i].shadowCastingMode;
+                layers[i] = models[i].gameObject.layer;
+                if (models[i].HasPropertyBlock()) models[i].GetPropertyBlock(blocks[i] = new MaterialPropertyBlock());
+            }
+            void Wear(Dress how)
+            {
+                for (int i = 0; i < models.Count; i++)
+                {
+                    var r = models[i];
+                    r.forceRenderingOff = how == Dress.Gone;
+                    r.shadowCastingMode = how == Dress.Own ? shadows[i] : ShadowCastingMode.Off;
+                    if (how == Dress.Flat)
+                    {
+                        var all = new Material[own[i].Length];
+                        for (int m = 0; m < all.Length; m++) all[m] = flat;
+                        r.sharedMaterials = all;
+                        r.SetPropertyBlock(null);
+                    }
+                    else { r.sharedMaterials = own[i]; r.SetPropertyBlock(blocks[i]); }
+                }
+            }
+            void Paint(Ink ink)
+            {
+                if (fill == null) return;
+                fill.SetFloat(ColorMaskId, ink == Ink.None ? 0f : 15f);
+                fill.SetColor(ColorId, ink == Ink.Flat ? Color.magenta : CameraSilhouette.Tint);
+            }
+
+            Color32[] with = null, without = null, ink1, ink0, plain1, plain0, alone1, alone0;
+            int mask = view.cullingMask;
+            var clear = view.clearFlags;
+            var ground = view.backgroundColor;
+            try
+            {
+                if (picture)
+                {
+                    Post(true);
+                    with = Render(w, h);
+                    Paint(Ink.None);
+                    without = Render(w, h);
+                }
+                Post(false);
+                Paint(Ink.Flat);
+                ink1 = Render(w, h);
+                Paint(Ink.None);
+                ink0 = Render(w, h);
+                Wear(Dress.Flat);
+                plain1 = Render(w, h);
+                Wear(Dress.Gone);
+                plain0 = Render(w, h);
+                view.cullingMask = 1 << Alone;
+                view.clearFlags = CameraClearFlags.SolidColor;
+                view.backgroundColor = Color.black;
+                for (int i = 0; i < models.Count; i++) models[i].gameObject.layer = Alone;
+                alone0 = Render(w, h);
+                Wear(Dress.Flat);
+                alone1 = Render(w, h);
+            }
+            finally
+            {
+                view.cullingMask = mask;
+                view.clearFlags = clear;
+                view.backgroundColor = ground;
+                for (int i = 0; i < models.Count; i++) models[i].gameObject.layer = layers[i];
+                Wear(Dress.Own);
+                Paint(Ink.Own);
+                Post(true);
+            }
+
+            var seen = new Seen();
+            int x0 = w, x1 = -1, y0 = h, y1 = -1;       // the pawn's box
+            int sx0 = w, sx1 = -1, sy0 = h, sy1 = -1;   // the silhouette's
+            for (int i = 0; i < alone1.Length; i++)
+            {
+                bool pawn = Differ(alone1[i], alone0[i]), plain = pawn && Differ(plain1[i], plain0[i]), drawn = Differ(ink1[i], ink0[i]);
+                if (pawn)
+                {
+                    seen.pawn++;
+                    if (plain) seen.plain++; else seen.hidden++;
+                    Grow(i % w, i / w, ref x0, ref x1, ref y0, ref y1);
+                }
+                if (!drawn) continue;
+                seen.drawn++;
+                Grow(i % w, i / w, ref sx0, ref sx1, ref sy0, ref sy1);
+                if (!pawn) seen.outside++;
+                else if (plain) seen.over++;
+                else seen.covers++;
+            }
+            float gap = Vector3.Distance(view.transform.position, spawner.Driver.FollowTarget.position);
+            string told = title + " - camera " + F(gap) + " m off; pawn " + seen.pawn + " px, plain " + seen.plain + ", hidden " + seen.hidden + " (" + Share(seen.hidden, seen.pawn)
+                          + "), drawn " + seen.drawn + ": covers " + Share(seen.covers, seen.hidden) + " of the hidden, on " + Share(seen.over, seen.plain) + " of the plain, "
+                          + Share(seen.outside, seen.drawn) + " of it off the pawn; boxes pawn " + Size(x0, x1, y0, y1) + ", silhouette " + Size(sx0, sx1, sy0, sy1)
+                          + (fill == null ? "; NO SILHOUETTE MADE by the camera" : "");
+            bool much = seen.hidden * 5 >= seen.pawn && seen.pawn > 0;
+            if (want == Want.None) Check(key, seen.pawn > 0 && seen.drawn * 50 <= seen.pawn, told);
+            else if (want == Want.Shown && much)
+                Check(key, seen.covers * 10 >= seen.hidden * 8 && seen.over * 100 <= seen.plain * 3 && seen.outside * 100 <= seen.drawn * 3, told);
+            else if (want == Want.Shown && key.StartsWith("yard", StringComparison.Ordinal)) Check(key, false, "not hidden as laid out: " + told);
+            else Log("      " + key + ": " + told);
+            if (picture)
+            {
+                Save(with, w, h, key);
+                if (x1 >= 0) cells.Add(new Cell { without = Cut(without, w, h, x0, x1, y0, y1), with = Cut(with, w, h, x0, x1, y0, y1) });
+            }
+            return seen;
+        }
+
+        static bool Differ(Color32 a, Color32 b) => Math.Abs(a.r - b.r) + Math.Abs(a.g - b.g) + Math.Abs(a.b - b.b) > 60;
+
+        static void Grow(int x, int y, ref int x0, ref int x1, ref int y0, ref int y1)
+        {
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+        }
+
+        static string Size(int x0, int x1, int y0, int y1) => x1 < 0 ? "none" : (x1 - x0 + 1) + " x " + (y1 - y0 + 1) + " px";
+
+        // As the game's own frames are finished (GameLook), or raw for the masks.
+        static void Post(bool on)
+        {
+#if CF_URP
+            var data = view.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = on;
+            data.antialiasing = on ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.None;
+            data.antialiasingQuality = AntialiasingQuality.High;
+#endif
+        }
+
+        static Color32[] Render(int w, int h)
+        {
+            var texture = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            var before = RenderTexture.active;
+            Texture2D picture = null;
+            try
+            {
+                texture.Create();
+                var request = new RenderPipeline.StandardRequest { destination = texture };
+                if (!RenderPipeline.SupportsRenderRequest(view, request)) throw new InvalidOperationException("the pipeline takes no render request");
+                RenderPipeline.SubmitRenderRequest(view, request);
+                RenderTexture.active = texture;
+                picture = new Texture2D(w, h, TextureFormat.RGB24, false);
+                picture.ReadPixels(new Rect(0f, 0f, w, h), 0, 0);
+                return picture.GetPixels32();
+            }
+            finally
+            {
+                RenderTexture.active = before;
+                if (picture != null) Object.DestroyImmediate(picture);
+                texture.Release();
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        static void Save(Color32[] px, int w, int h, string name)
+        {
+            var t = new Texture2D(w, h, TextureFormat.RGB24, false);
+            try
+            {
+                t.SetPixels32(px);
+                t.Apply();
+                File.WriteAllBytes(Path.Combine(Folder, name + ".jpg"), t.EncodeToJPG(88));
+            }
+            finally { Object.DestroyImmediate(t); }
+        }
+
+        // ------------------------------------------------------------------ the sheet
+
+        const int CellSide = 300, PairsAcross = 3;
+
+        // The pawn's box with as much again round it, square, to CellSide pixels.
+        static Color32[] Cut(Color32[] px, int w, int h, int x0, int x1, int y0, int y1)
+        {
+            float side = Mathf.Max(90f, 2f * Mathf.Max(x1 - x0, y1 - y0)), cx = (x0 + x1) * .5f, cy = (y0 + y1) * .5f;
+            var cut = new Color32[CellSide * CellSide];
+            for (int y = 0; y < CellSide; y++)
+                for (int x = 0; x < CellSide; x++)
+                {
+                    float fx = Mathf.Clamp(cx + ((x + .5f) / CellSide - .5f) * side, 0f, w - 1.001f), fy = Mathf.Clamp(cy + ((y + .5f) / CellSide - .5f) * side, 0f, h - 1.001f);
+                    int ix = (int)fx, iy = (int)fy;
+                    int right = Mathf.Min(ix + 1, w - 1), up = Mathf.Min(iy + 1, h - 1);
+                    cut[y * CellSide + x] = Color32.Lerp(Color32.Lerp(px[iy * w + ix], px[iy * w + right], fx - ix), Color32.Lerp(px[up * w + ix], px[up * w + right], fx - ix), fy - iy);
+                }
+            return cut;
+        }
+
+        // Every pictured place in the report's order, left to right and down: without | with the silhouette.
+        static void Sheet()
+        {
+            if (cells.Count == 0) return;
+            int rows = (cells.Count + PairsAcross - 1) / PairsAcross, w = PairsAcross * 2 * CellSide, h = rows * CellSide;
+            var sheet = new Color32[w * h];
+            for (int i = 0; i < cells.Count; i++)
+                for (int half = 0; half < 2; half++)
+                {
+                    int left = (i % PairsAcross * 2 + half) * CellSide, low = (rows - 1 - i / PairsAcross) * CellSide;
+                    var from = half == 0 ? cells[i].without : cells[i].with;
+                    for (int y = 0; y < CellSide; y++)
+                        for (int x = 0; x < CellSide; x++)
+                            sheet[(low + y) * w + left + x] = x == 0 && half == 0 || y == CellSide - 1 ? new Color32(255, 255, 255, 255) : from[y * CellSide + x];
+                }
+            Save(sheet, w, h, "sheet");
+            Log("");
+            Log("sheet.jpg: " + cells.Count + " places in this order, " + PairsAcross + " a row, each without | with the silhouette");
+        }
+
+        static void Shaders()
+        {
+            var shader = Resources.Load<Shader>("Gfx/CameraSilhouette");
+            string said = "";
+            if (shader != null)
+                foreach (var m in ShaderUtil.GetShaderMessages(shader)) said += " | " + m.severity + " " + m.platform + " line " + m.line + ": " + m.message;
+            Check("G1 the silhouette's shader compiles", shader != null && shader.isSupported && !ShaderUtil.ShaderHasError(shader), shader == null ? "missing" : said.Length > 0 ? said.Substring(3) : "no messages");
+        }
+    }
+}
