@@ -8,16 +8,21 @@ namespace ChessFight.Game
     // 하는 식으로 수정해줘"). Replaces the round window of ④ ⑤ (CameraCutaway, gone): what stands between the follow camera
     // and the piece stays as it is, and the piece is drawn again over it as one flat, see-through shape - its silhouette.
     //
-    // How: each frame, once the follow camera is placed, the piece's models (its skinned mesh baked for the frame - the
-    // pose is final by then, RagdollVisualSync runs before the camera - and any plain mesh under it) are drawn twice more,
-    // in the follow camera's own frame only (Graphics.DrawMesh with that camera), after the opaque things and the sky,
-    // before the transparent ones, with Resources/Gfx/CameraSilhouette:
+    // How: each frame, once the follow camera is placed, the piece's models are taken as they stand (its skinned mesh baked
+    // for the frame - the pose is final by then, RagdollVisualSync runs before the camera - and any plain mesh under it).
+    // As that camera's own frame begins to be drawn they are drawn three times more in it alone (Graphics.DrawMesh with
+    // that camera), after the opaque things and the sky, before the transparent ones, with Resources/Gfx/CameraSilhouette:
     //   1. mark (queue MarkQueue): no colour; where the piece's own surface is the nearest thing (depth test LessEqual,
     //      pulled MarkPull towards the eye against the bake's rounding), stencil bit SeenBit - its visible pixels;
     //   2. fill (queue FillQueue): the colour Tint where the piece is behind something (depth test Greater, pulled Pull
     //      towards the eye along its line of sight, so it keeps its place on the screen and only its depth changes: what
     //      stands less than Pull in front of the piece's surface does not count - the floor its feet sink a little into),
-    //      not on its visible pixels (SeenBit) and once a pixel (DrawnBit): its parts behind one another are one shape.
+    //      not on its visible pixels (SeenBit) and once a pixel (DrawnBit): its parts behind one another are one shape;
+    //   3. edge (queue EdgeQueue): the same rule, grown EdgeWidth out along its normals on the screen: a thin dark line
+    //      round the fill, on what hides the piece only. The light fill reads on dark walls and wood, the dark line on
+    //      bright marble and the pale devices, where the fill alone was faint (12-22, the pictures from Unity).
+    // The draws are asked for as the camera's frame begins, not in LateUpdate: a draw asked for lasts for one render only
+    // (12-22 in Unity: one render request took LateUpdate's), and so it is there too when a paused Editor draws the view again.
     // Every pixel of the piece that something hides shows. Which hiding things bring the camera in is CameraSight's
     // (R1127 ⑤'s rule kept: walls, broad slabs and the floor do; obstacles do not - the silhouette shows the piece).
     // Not with the camera nearer the piece than MinDepth (its body is not drawn for the camera within 0.7 m).
@@ -25,8 +30,13 @@ namespace ChessFight.Game
     {
         // Off: no silhouette, and the camera comes in to whatever hides the piece, as in R1127 ③ (a switch for comparing).
         public static bool On = true;
-        // The silhouette's colour; its alpha is how much it covers what hides the piece.
-        public static Color Tint = new Color(.55f, .85f, 1f, .6f);
+        // The silhouette's colour and its edge's; the alpha is how much each covers what hides the piece (an edge of alpha 0:
+        // none). 12-22: chosen on ten backgrounds of the game (dark and pale devices, wood, gold, marble in light and shade).
+        // (The two readonly ones come first: static fields are set in the order they are written.)
+        static readonly Color FirstTint = new Color(.45f, .8f, 1f, .75f), FirstEdge = new Color(.03f, .08f, .2f, .85f);
+        public static Color Tint = FirstTint, Edge = FirstEdge;
+        // How far the edge is grown out, in pixels of a screen 1080 high (the line it leaves is about 2 wide).
+        public const float EdgeWidth = 2.5f;
 
         // The nearest the camera may be (m); how far in front of the piece's surface a thing must stand to hide it (m);
         // the mark's own pull (m).
@@ -34,13 +44,14 @@ namespace ChessFight.Game
         // The stencil bits (URP leaves the low four to the user; the motion vectors' pass for XR takes 1): the piece seen,
         // the silhouette drawn. The render queues: after the sky (the opaque range ends at 2500), before the transparent
         // things (3000), so glass and effects still lie over it.
-        const int SeenBit = 8, DrawnBit = 4, MarkQueue = 2990, FillQueue = 2995, OpaqueLast = 2500;
+        const int SeenBit = 8, DrawnBit = 4, MarkQueue = 2990, FillQueue = 2994, EdgeQueue = 2997, OpaqueLast = 2500;
         // How often the piece's models are listed again (s): a piece's model swapped in, a marker added.
         const float Relist = 1f;
         const string ShaderPath = "Gfx/CameraSilhouette";
 
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int PullId = Shader.PropertyToID("_Pull");
+        static readonly int GrowId = Shader.PropertyToID("_Grow");
         static readonly int ZTestId = Shader.PropertyToID("_ZTest");
         static readonly int ColorMaskId = Shader.PropertyToID("_ColorMask");
         static readonly int RefId = Shader.PropertyToID("_StencilRef");
@@ -55,7 +66,8 @@ namespace ChessFight.Game
         static void ResetStatics()
         {
             On = true;
-            Tint = new Color(.55f, .85f, 1f, .6f);
+            Tint = FirstTint;
+            Edge = FirstEdge;
             warnedUnreadable = false;
         }
 
@@ -76,24 +88,35 @@ namespace ChessFight.Game
             }
         }
 
+        // A model of the piece as it stands in this frame.
+        struct Stand { public Mesh mesh; public Matrix4x4 matrix; public int layer; }
+
         readonly Camera view;
-        Material mark, fill;
+        Material mark, fill, edge;
         Transform root;
         float listedAt = float.NegativeInfinity;
         readonly List<Renderer> found = new List<Renderer>();
         readonly List<Renderer> models = new List<Renderer>();
         readonly Dictionary<SkinnedMeshRenderer, Mesh> baked = new Dictionary<SkinnedMeshRenderer, Mesh>();
+        // What stands for the silhouette, and the frame it was taken in.
+        readonly List<Stand> stands = new List<Stand>();
+        int takenIn = -1;
 
-        public CameraSilhouette(Camera view) { this.view = view; }
+        public CameraSilhouette(Camera view)
+        {
+            this.view = view;
+            RenderPipelineManager.beginCameraRendering += Draw;
+        }
 
-        // Each frame, once the follow camera is placed at `eye`: the piece (`body`: its steady point; `own`: its root)
-        // drawn again for the silhouette.
+        // Each frame, once the follow camera is placed at `eye`: the piece (`body`: its steady point; `own`: its root) as it
+        // stands, for the silhouette drawn in this frame. A frame without this call has none.
         public void Frame(Vector3 eye, Vector3 body, Transform own)
         {
+            stands.Clear();
+            takenIn = Time.frameCount;
             if (view == null || own == null || !Works || (eye - body).sqrMagnitude < MinDepth * MinDepth) return;
             if (own != root || Time.unscaledTime >= listedAt + Relist) List(own);
             if (mark == null) Make();
-            fill.SetColor(ColorId, Tint);
             foreach (var r in models)
             {
                 if (r == null || !r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy
@@ -129,20 +152,36 @@ namespace ChessFight.Game
                     mesh = filter.sharedMesh;
                     matrix = r.localToWorldMatrix;
                 }
-                int layer = r.gameObject.layer;
-                for (int s = 0; s < mesh.subMeshCount; s++)
+                stands.Add(new Stand { mesh = mesh, matrix = matrix, layer = r.gameObject.layer });
+            }
+        }
+
+        // The follow camera's frame begins to be drawn: the silhouette asked for in it.
+        void Draw(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != view || stands.Count == 0 || takenIn != Time.frameCount) return;
+            fill.SetColor(ColorId, Tint);
+            edge.SetColor(ColorId, Edge);
+            foreach (var one in stands)
+            {
+                if (one.mesh == null) continue;
+                for (int s = 0; s < one.mesh.subMeshCount; s++)
                 {
-                    Graphics.DrawMesh(mesh, matrix, mark, layer, view, s, null, false, false, false);
-                    Graphics.DrawMesh(mesh, matrix, fill, layer, view, s, null, false, false, false);
+                    Graphics.DrawMesh(one.mesh, one.matrix, mark, one.layer, view, s, null, false, false, false);
+                    Graphics.DrawMesh(one.mesh, one.matrix, fill, one.layer, view, s, null, false, false, false);
+                    if (Edge.a > 0f) Graphics.DrawMesh(one.mesh, one.matrix, edge, one.layer, view, s, null, false, false, false);
                 }
             }
         }
 
         public void Dispose()
         {
+            RenderPipelineManager.beginCameraRendering -= Draw;
+            stands.Clear();
             Gone(mark);
             Gone(fill);
-            mark = fill = null;
+            Gone(edge);
+            mark = fill = edge = null;
             foreach (var mesh in baked.Values) Gone(mesh);
             baked.Clear();
             models.Clear();
@@ -186,16 +225,25 @@ namespace ChessFight.Game
             mark.SetFloat(ReadId, 255f);
             mark.SetFloat(WriteId, SeenBit);
             mark.SetFloat(CompId, (float)CompareFunction.Always);
-            fill = new Material(shader) { name = "Camera silhouette (fill)", hideFlags = HideFlags.HideAndDontSave, renderQueue = FillQueue };
-            fill.SetFloat(PullId, Pull);
-            fill.SetFloat(ZTestId, (float)CompareFunction.Greater);
-            fill.SetFloat(ColorMaskId, 15f);
+            fill = Behind("fill", FillQueue, 0f);
+            edge = Behind("edge", EdgeQueue, EdgeWidth);
+        }
+
+        // Drawn where the piece is behind something, once a pixel, not on its visible ones: the fill, and the edge grown
+        // round it (it comes after, so it is drawn only outside the fill).
+        static Material Behind(string part, int queue, float grow)
+        {
+            var m = new Material(shader) { name = "Camera silhouette (" + part + ")", hideFlags = HideFlags.HideAndDontSave, renderQueue = queue };
+            m.SetFloat(PullId, Pull);
+            m.SetFloat(GrowId, grow);
+            m.SetFloat(ZTestId, (float)CompareFunction.Greater);
+            m.SetFloat(ColorMaskId, 15f);
             // drawn where neither bit is set: (ref & read) = DrawnBit > (stencil & read) only for 0, as SeenBit > DrawnBit
-            fill.SetFloat(RefId, DrawnBit);
-            fill.SetFloat(ReadId, SeenBit | DrawnBit);
-            fill.SetFloat(WriteId, DrawnBit);
-            fill.SetFloat(CompId, (float)CompareFunction.Greater);
-            fill.SetColor(ColorId, Tint);
+            m.SetFloat(RefId, DrawnBit);
+            m.SetFloat(ReadId, SeenBit | DrawnBit);
+            m.SetFloat(WriteId, DrawnBit);
+            m.SetFloat(CompId, (float)CompareFunction.Greater);
+            return m;
         }
 
         static void Gone(Object o)

@@ -19,22 +19,28 @@ using Object = UnityEngine.Object;
 namespace ChessFight.PawnRush.Editor
 {
     // R1127 6 (12-22, the user after the merge: "아예 컷오프 기능이 사라졌는데? 메인 브런치 다시 확인해줘"): is the followed
-    // pawn's silhouette (CameraSilhouette) really on the screen, where and as big as the hidden pawn? The first version
-    // drew it at a hundredth of its size and nothing had ever looked at the picture. This does: the course prefab test
-    // scene in Play as the user opens it, its own pawn and follow camera (OrbitCamera), and in one frame, after the camera
-    // is placed and before the frame is drawn and its Graphics.DrawMesh calls are cleared (a step put into the player loop there: from
-    // EditorApplication.update the silhouette is gone already), the camera's view taken
-    //   - as the game shows it (post-processing, SMAA), with the silhouette and without it: the pictures;
+    // pawn's silhouette (CameraSilhouette) really on the screen, where and as big as the hidden pawn, and does it stand
+    // out? The first version drew it at a hundredth of its size and nothing had ever looked at the picture. This does: the
+    // course prefab test scene in Play as the user opens it, its own pawn and follow camera (OrbitCamera), and in one
+    // frame, after the camera is placed and before the frame is drawn (a step put into the player loop there: the
+    // silhouette is the frame's own), the camera's view taken
+    //   - as the game shows it (post-processing, SMAA), with the silhouette, without it and with the first version's
+    //     colours: the pictures;
     //   - and as masks: the pawn alone on nothing (all its pixels), the pawn in the scene (its pixels in plain view), the
-    //     silhouette alone. Hidden = all less plain. The silhouette must cover the hidden pixels, stay off the plain ones
-    //     and stay inside the pawn's outline.
+    //     silhouette's fill alone, its edge alone. Hidden = all less plain. The fill must cover the hidden pixels, stay
+    //     off the plain ones and stay inside the pawn's outline.
+    // How it reads: how far apart the pictures with and without it look where the fill is and where its edge is (OKLab:
+    // black to white is 1, about .02 is just seen); the greater of the two must be ReadsFrom or more. (12-22: the first
+    // colours, a pale fill alone, came to about .07 on bright marble.)
     // The places: a yard 400 m off the course with one thing at a time between the camera and the pawn (nothing, a pillar, a
-    // low and a high crate row, a shelf the camera passes through, a railing, a wall's end, a wall, running past a row of
-    // pillars), then places near the checkpoints of six courses where the resting camera has something in front of the pawn.
+    // low and a high crate row, a crate row as bright as lit marble and one as pale as the King's Cabinet's devices, a shelf
+    // the camera passes through, a railing, a wall's end, a wall, running past a row of pillars), then places near the
+    // checkpoints of six courses where the resting camera has something in front of the pawn.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CameraSilhouetteCheck.RunBatch
     //         -logFile <file> [-only yard|courses]          (Tools/Run-CameraSilhouette.ps1 does it on a copy)
     // Results: Logs/CameraSilhouette/report.txt, <place>.jpg (as the game shows it), sheet.jpg (each place cut out,
-    // without | with the silhouette, in the report's order). Nobody plays it: how it feels in play is for a person.
+    // without | with the silhouette, in the report's order), looks.jpg (without | the first colours | the game's). Nobody
+    // plays it: how it feels in play is for a person.
     [InitializeOnLoad]
     public static class CameraSilhouetteCheck
     {
@@ -50,16 +56,22 @@ namespace ChessFight.PawnRush.Editor
         const float Pitch = 15f, LookHeight = .6f, Shoulder = .45f, Reach = 6f, Ball = .2f, HipsUp = .26f;
         // A spare layer for the pawn alone on nothing.
         const int Alone = 31;
+        // The least it must stand out by, and the first version's colour (no edge).
+        const float ReadsFrom = .2f;
+        static readonly Color First = new Color(.55f, .85f, 1f, .6f);
 
         // What is asked of a place: the silhouette covers what is hidden; no silhouette at all; only told.
         enum Want { Shown, None, Told }
-        enum Ink { Own, Flat, None }
+        // The silhouette as the game draws it; its fill or its edge alone in one flat colour (the masks); none; the first
+        // version's colours.
+        enum Ink { Own, Fill, Edge, None, First }
         enum Dress { Own, Flat, Gone }
 
         static readonly FieldInfo YawField = Private(typeof(OrbitCamera), "yaw"), PitchField = Private(typeof(OrbitCamera), "pitch"),
                                   SilhouetteField = Private(typeof(OrbitCamera), "silhouette"), FillField = Private(typeof(CameraSilhouette), "fill"),
+                                  EdgeField = Private(typeof(CameraSilhouette), "edge"),
                                   EntriesField = Private(typeof(CoursePrefabTest), "entries");
-        static readonly int ColorId = Shader.PropertyToID("_Color"), ColorMaskId = Shader.PropertyToID("_ColorMask");
+        static readonly int ColorMaskId = Shader.PropertyToID("_ColorMask");
 
         static readonly List<string> failures = new List<string>();
         static readonly List<string> errors = new List<string>();
@@ -69,7 +81,7 @@ namespace ChessFight.PawnRush.Editor
         static readonly RaycastHit[] hits = new RaycastHit[32];
         static readonly Collider[] touched = new Collider[16];
 
-        struct Cell { public Color32[] without, with; }
+        struct Cell { public Color32[] without, first, with; }
 
         static IEnumerator steps;
         static float wakeAt;
@@ -132,7 +144,9 @@ namespace ChessFight.PawnRush.Editor
             Directory.CreateDirectory(Folder);
             File.WriteAllText(Path.Combine(Folder, Report), "R1127 6 camera silhouette check (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "), course prefab test scene in Play, offline, nobody playing.\n" +
-                "pixels: pawn = all of it, plain = in plain view, hidden = pawn - plain, drawn = the silhouette's\n");
+                "pixels: pawn = all of it, plain = in plain view, hidden = pawn - plain, drawn = the silhouette's fill\n" +
+                "reads: how far the picture with it is from the one without it, on its fill and on its edge (0 the same, 1 black to white); from "
+                + F(ReadsFrom) + " it passes. first = the first version's colours\n");
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(CoursePrefabMenu.TestScene) == null) CoursePrefabMenu.BuildScene();
             EditorSceneManager.OpenScene(CoursePrefabMenu.TestScene, OpenSceneMode.Single);
             EditorSceneManager.playModeStartScene = null;
@@ -220,7 +234,7 @@ namespace ChessFight.PawnRush.Editor
                 list.RemoveAll(s => s.type == typeof(Photographer) || s.type == typeof(Walker));
                 if (on && part.type == typeof(UnityEngine.PlayerLoop.PostLateUpdate))
                 {
-                    // before the frame is drawn (FinishFrameRendering): just before ClearImmediateRenderers LateUpdate's DrawMesh calls are gone already
+                    // after LateUpdate (the camera placed, the silhouette taken) and before the frame is drawn
                     int at = list.FindIndex(s => s.type == typeof(UnityEngine.PlayerLoop.PostLateUpdate.FinishFrameRendering));
                     if (at < 0) throw new InvalidOperationException("no PostLateUpdate.FinishFrameRendering in the player loop");
                     list.Insert(at, new PlayerLoopSystem { type = typeof(Photographer), updateDelegate = Frame });
@@ -274,7 +288,7 @@ namespace ChessFight.PawnRush.Editor
             Sizes();
             if (only != "courses") for (var s = InYard(); s.MoveNext();) yield return s.Current;
             if (only != "yard") for (var s = InCourses(); s.MoveNext();) yield return s.Current;
-            Sheet();
+            Sheets();
             Shaders();
             var own = errors.FindAll(e => e.Contains("Silhouette") || e.Contains("OrbitCamera") || e.Contains("CameraSight") || e.Contains("BakeMesh"));
             Check("E1 nothing logged against the silhouette or the camera", own.Count == 0, own.Count == 0 ? "none" : own.Count + ": " + own[0]);
@@ -368,7 +382,8 @@ namespace ChessFight.PawnRush.Editor
         // 1.5 m (the pawn's head) to 1.1 m (its feet's line).
         static IEnumerator InYard()
         {
-            Color wood = new Color(.45f, .3f, .18f), stone = new Color(.62f, .6f, .56f), dark = new Color(.2f, .22f, .28f);
+            Color wood = new Color(.45f, .3f, .18f), stone = new Color(.62f, .6f, .56f), dark = new Color(.2f, .22f, .28f),
+                  marble = new Color(.95f, .94f, .92f), pale = new Color(.72f, .68f, .92f);
             Log("");
             Log("== the yard");
             var floor = Box("floor", new Vector3(0f, -.5f, 0f), new Vector3(60f, 1f, 60f), new Color(.55f, .55f, .5f));
@@ -379,6 +394,8 @@ namespace ChessFight.PawnRush.Editor
                 ("yard_pillar", "a pillar 0.7 m thick", Want.Shown, () => Box("pillar", new Vector3(.15f, 2f, -2f), new Vector3(.7f, 4f, .7f), stone)),
                 ("yard_crates_low", "a crate row 2.6 m long, 1.0 m high (its head shows over it)", Want.Shown, () => Box("crates", new Vector3(.1f, .5f, -1.5f), new Vector3(2.6f, 1f, 1f), wood)),
                 ("yard_crates_high", "a crate row 1.8 m high (all of it hidden)", Want.Shown, () => Box("crates", new Vector3(.1f, .9f, -1.5f), new Vector3(2.6f, 1.8f, 1f), wood)),
+                ("yard_marble", "the same crate row, as bright as lit marble", Want.Shown, () => Box("marble", new Vector3(.1f, .9f, -1.5f), new Vector3(2.6f, 1.8f, 1f), marble)),
+                ("yard_pale", "the same crate row, as pale as the King's Cabinet's devices", Want.Shown, () => Box("pale", new Vector3(.1f, .9f, -1.5f), new Vector3(2.6f, 1.8f, 1f), pale)),
                 ("yard_shelf", "a shelf the camera passes through (CameraSeeThrough)", Want.Shown, () => Box("shelf", new Vector3(.1f, 1.5f, -2.2f), new Vector3(2.4f, 3f, .4f), dark, true)),
                 ("yard_railing", "a railing 0.7 m behind it", Want.Shown, () =>
                 {
@@ -544,12 +561,14 @@ namespace ChessFight.PawnRush.Editor
             public int covers;    // of the hidden pixels, those the silhouette is on
             public int over;      // of the plain ones
             public int outside;   // of the silhouette's, those off the pawn's outline
+            public float reads;   // how far it stands out from what is behind it (the pictures only)
         }
 
         static Seen Measure(string key, string title, Want want, bool picture)
         {
             var silhouette = SilhouetteField.GetValue(orbit) as CameraSilhouette;
             var fill = silhouette != null ? FillField.GetValue(silhouette) as Material : null;
+            var edge = silhouette != null ? EdgeField.GetValue(silhouette) as Material : null;
             int w = picture ? Width : RunWidth, h = picture ? Height : RunHeight;
             var own = new Material[models.Count][];
             var blocks = new MaterialPropertyBlock[models.Count];
@@ -579,14 +598,18 @@ namespace ChessFight.PawnRush.Editor
                     else { r.sharedMaterials = own[i]; r.SetPropertyBlock(blocks[i]); }
                 }
             }
+            // (the silhouette takes its two colours at every render)
+            Color tint = CameraSilhouette.Tint, line = CameraSilhouette.Edge;
             void Paint(Ink ink)
             {
-                if (fill == null) return;
-                fill.SetFloat(ColorMaskId, ink == Ink.None ? 0f : 15f);
-                fill.SetColor(ColorId, ink == Ink.Flat ? Color.magenta : CameraSilhouette.Tint);
+                if (fill == null || edge == null) return;
+                fill.SetFloat(ColorMaskId, ink == Ink.None || ink == Ink.Edge ? 0f : 15f);
+                edge.SetFloat(ColorMaskId, ink == Ink.Own || ink == Ink.Edge ? 15f : 0f);
+                CameraSilhouette.Tint = ink == Ink.Fill ? Color.magenta : ink == Ink.First ? First : tint;
+                CameraSilhouette.Edge = ink == Ink.Edge ? Color.magenta : line;
             }
 
-            Color32[] with = null, without = null, ink1, ink0, plain1, plain0, alone1, alone0;
+            Color32[] with = null, without = null, first = null, ink1, ink2 = null, ink0, plain1, plain0, alone1, alone0;
             int mask = view.cullingMask;
             var clear = view.clearFlags;
             var ground = view.backgroundColor;
@@ -596,15 +619,19 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Post(true);
                     with = Render(w, h);
+                    Paint(Ink.First);
+                    first = Render(w, h);
                     Paint(Ink.None);
                     without = Render(w, h);
-                    // A render request uses up the frame's DrawMesh calls: `with`, the first, had the game's own from
-                    // LateUpdate; the mask asks for them again (without a picture the mask is the first and has the game's own).
-                    if (silhouette != null) silhouette.Frame(view.transform.position, spawner.Driver.FollowTarget.position, root);
                 }
                 Post(false);
-                Paint(Ink.Flat);
+                Paint(Ink.Fill);
                 ink1 = Render(w, h);
+                if (picture)
+                {
+                    Paint(Ink.Edge);
+                    ink2 = Render(w, h);
+                }
                 Paint(Ink.None);
                 ink0 = Render(w, h);
                 Wear(Dress.Flat);
@@ -649,29 +676,59 @@ namespace ChessFight.PawnRush.Editor
                 else if (plain) seen.over++;
                 else seen.covers++;
             }
-            int shown = 0;      // the game's own silhouette in the picture itself
-            for (int i = 0; picture && i < with.Length; i++) if (Differ(with[i], without[i])) shown++;
+            int shown = 0, rim = 0;                         // the pixels of the picture itself that change with it; its edge's
+            float onFill = 0f, onEdge = 0f, before = 0f;    // how far it stands out on its fill and its edge; the first colours
+            for (int i = 0; picture && i < with.Length; i++)
+            {
+                if (Differ(with[i], without[i])) shown++;
+                if (Differ(ink1[i], ink0[i]))
+                {
+                    onFill += Apart(with[i], without[i]);
+                    before += Apart(first[i], without[i]);
+                }
+                else if (Differ(ink2[i], ink0[i]))
+                {
+                    onEdge += Apart(with[i], without[i]);
+                    rim++;
+                }
+            }
+            onFill /= Mathf.Max(1, seen.drawn);
+            before /= Mathf.Max(1, seen.drawn);
+            onEdge /= Mathf.Max(1, rim);
+            seen.reads = Mathf.Max(onFill, onEdge);
             float gap = Vector3.Distance(view.transform.position, spawner.Driver.FollowTarget.position);
             string told = title + " - camera " + F(gap) + " m off; pawn " + seen.pawn + " px, plain " + seen.plain + ", hidden " + seen.hidden + " (" + Share(seen.hidden, seen.pawn)
                           + "), drawn " + seen.drawn + ": covers " + Share(seen.covers, seen.hidden) + " of the hidden, on " + Share(seen.over, seen.plain) + " of the plain, "
                           + Share(seen.outside, seen.drawn) + " of it off the pawn; boxes pawn " + Size(x0, x1, y0, y1) + ", silhouette " + Size(sx0, sx1, sy0, sy1)
                           + (picture ? "; the picture itself changes by " + shown + " px with it" : "")
+                          + (picture && seen.drawn > 0 ? "; reads " + F(seen.reads) + " (fill " + F(onFill) + ", edge " + F(onEdge) + " on " + rim + " px; first " + F(before) + ")" : "")
                           + (fill == null ? "; NO SILHOUETTE MADE by the camera" : "");
             bool much = seen.hidden * 5 >= seen.pawn && seen.pawn > 0;
             if (want == Want.None) Check(key, seen.pawn > 0 && seen.drawn * 50 <= seen.pawn, told);
             else if (want == Want.Shown && much)
-                Check(key, (!picture || shown * 2 >= seen.hidden) && seen.covers * 10 >= seen.hidden * 8 && seen.over * 100 <= seen.plain * 3 && seen.outside * 100 <= seen.drawn * 3, told);
+                Check(key, (!picture || shown * 2 >= seen.hidden && seen.reads >= ReadsFrom) && seen.covers * 10 >= seen.hidden * 8 && seen.over * 100 <= seen.plain * 3 && seen.outside * 100 <= seen.drawn * 3, told);
             else if (want == Want.Shown && key.StartsWith("yard", StringComparison.Ordinal)) Check(key, false, "not hidden as laid out: " + told);
             else Log("      " + key + ": " + told);
             if (picture)
             {
                 Save(with, w, h, key);
-                if (x1 >= 0) cells.Add(new Cell { without = Cut(without, w, h, x0, x1, y0, y1), with = Cut(with, w, h, x0, x1, y0, y1) });
+                if (x1 >= 0) cells.Add(new Cell { without = Cut(without, w, h, x0, x1, y0, y1), first = Cut(first, w, h, x0, x1, y0, y1), with = Cut(with, w, h, x0, x1, y0, y1) });
             }
             return seen;
         }
 
         static bool Differ(Color32 a, Color32 b) => Math.Abs(a.r - b.r) + Math.Abs(a.g - b.g) + Math.Abs(a.b - b.b) > 60;
+
+        // How far apart two colours look (their distance in OKLab).
+        static float Apart(Color32 a, Color32 b) => a.r == b.r && a.g == b.g && a.b == b.b ? 0f : Vector3.Distance(Lab(a), Lab(b));
+
+        static Vector3 Lab(Color32 c)
+        {
+            float r = Mathf.GammaToLinearSpace(c.r / 255f), g = Mathf.GammaToLinearSpace(c.g / 255f), b = Mathf.GammaToLinearSpace(c.b / 255f);
+            float l = Mathf.Pow(.4122f * r + .5363f * g + .0515f * b, 1f / 3f), m = Mathf.Pow(.2119f * r + .6807f * g + .1074f * b, 1f / 3f),
+                  s = Mathf.Pow(.0883f * r + .2817f * g + .63f * b, 1f / 3f);
+            return new Vector3(.2105f * l + .7936f * m - .0041f * s, 1.978f * l - 2.4286f * m + .4506f * s, .0259f * l + .0783f * m - .8087f * s);
+        }
 
         static void Grow(int x, int y, ref int x0, ref int x1, ref int y0, ref int y1)
         {
@@ -733,7 +790,7 @@ namespace ChessFight.PawnRush.Editor
 
         // ------------------------------------------------------------------ the sheet
 
-        const int CellSide = 300, PairsAcross = 3;
+        const int CellSide = 300;
 
         // The pawn's box with as much again round it, square, to CellSide pixels.
         static Color32[] Cut(Color32[] px, int w, int h, int x0, int x1, int y0, int y1)
@@ -751,24 +808,33 @@ namespace ChessFight.PawnRush.Editor
             return cut;
         }
 
-        // Every pictured place in the report's order, left to right and down: without | with the silhouette.
-        static void Sheet()
+        // Every pictured place in the report's order, left to right and down: without | with the silhouette (sheet.jpg), and
+        // without | with the first version's colours | with the game's (looks.jpg).
+        static void Sheets()
         {
             if (cells.Count == 0) return;
-            int rows = (cells.Count + PairsAcross - 1) / PairsAcross, w = PairsAcross * 2 * CellSide, h = rows * CellSide;
+            Sheet("sheet", 3, c => new[] { c.without, c.with });
+            Sheet("looks", 2, c => new[] { c.without, c.first, c.with });
+            Log("");
+            Log("sheet.jpg: " + cells.Count + " places in this order, 3 a row, each without | with the silhouette; looks.jpg: 2 a row, each without | the first colours | the game's");
+        }
+
+        static void Sheet(string name, int across, Func<Cell, Color32[][]> pictures)
+        {
+            int each = pictures(cells[0]).Length, rows = (cells.Count + across - 1) / across, w = across * each * CellSide, h = rows * CellSide;
             var sheet = new Color32[w * h];
             for (int i = 0; i < cells.Count; i++)
-                for (int half = 0; half < 2; half++)
+            {
+                var from = pictures(cells[i]);
+                for (int k = 0; k < each; k++)
                 {
-                    int left = (i % PairsAcross * 2 + half) * CellSide, low = (rows - 1 - i / PairsAcross) * CellSide;
-                    var from = half == 0 ? cells[i].without : cells[i].with;
+                    int left = (i % across * each + k) * CellSide, low = (rows - 1 - i / across) * CellSide;
                     for (int y = 0; y < CellSide; y++)
                         for (int x = 0; x < CellSide; x++)
-                            sheet[(low + y) * w + left + x] = x == 0 && half == 0 || y == CellSide - 1 ? new Color32(255, 255, 255, 255) : from[y * CellSide + x];
+                            sheet[(low + y) * w + left + x] = x == 0 && k == 0 || y == CellSide - 1 ? new Color32(255, 255, 255, 255) : from[k][y * CellSide + x];
                 }
-            Save(sheet, w, h, "sheet");
-            Log("");
-            Log("sheet.jpg: " + cells.Count + " places in this order, " + PairsAcross + " a row, each without | with the silhouette");
+            }
+            Save(sheet, w, h, name);
         }
 
         static void Shaders()
