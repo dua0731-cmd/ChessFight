@@ -827,7 +827,7 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** 카메라 컷오프를 실루엣으로 바꿔 main에 합친 뒤 사용자 "아예 컷오프 기능이 사라졌는데? 메인 브런치 다시 확인해줘". 코드 · 셰이더는 main에 있었고 콘솔도 조용했는데, 실루엣이 폰의 1/100(약 1 cm)로 그려지고 있었다.
 - **까닭:** 기물 모델은 센티미터 리그라 스킨 렌더러의 배율이 100이다. `SkinnedMeshRenderer.BakeMesh(mesh, true)`는 정점을 **렌더러 자신의 공간**(배율을 나눈 값)으로 내놓는데, `CameraSilhouette`가 그것을 `TRS(자리, 방향, 1)`로 그렸다. `true`를 '배율을 넣어 준다'로 거꾸로 읽었다.
 - **이렇게 한다:** `BakeMesh(mesh, true)`로 구웠으면 렌더러의 `transform.localToWorldMatrix`로(오브젝트로 세우면 `localScale = lossyScale`) 그린다. 배율 1로 세울 것이면 `BakeMesh(mesh, false)`로 굽는다. 11-24에도 같은 일이 있었다(`PawnRushSkillFx.BakeSkin`의 주석 — 구운 룩이 1/100).
-- **더 큰 배움:** 그리기 코드는 컴파일과 계산 시험이 다 통과해도 화면에 아무것도 없을 수 있다. main에 올리기 전에 Unity에서 그려진 그림을 본다. 실루엣은 `Tools/Run-CameraSilhouette.ps1`이 폰의 가려진 화소와 실루엣 화소를 견준다. `Graphics.DrawMesh`로 그린 것은 그 프레임에 한 번 그려지면 사라진다: `EditorApplication.update`에서 찍으면 이미 없으니 플레이어 루프의 `PostLateUpdate.FinishFrameRendering` **앞**에서 찍고(뒤인 `ClearImmediateRenderers` 앞에서도 이미 없었다), 렌더 요청 한 번이 그 프레임 것을 다 쓰므로 두 장째부터는 다시 그려 달라고 해야 한다(12-22 PC에서 확인).
+- **더 큰 배움:** 그리기 코드는 컴파일과 계산 시험이 다 통과해도 화면에 아무것도 없을 수 있다. main에 올리기 전에 Unity에서 그려진 그림을 본다. 실루엣은 `Tools/Run-CameraSilhouette.ps1`이 폰의 가려진 화소와 실루엣 화소를 견준다. `Graphics.DrawMesh`로 그린 것은 그 프레임에 한 번 그려지면 사라진다: `EditorApplication.update`에서 찍으면 이미 없으니 플레이어 루프의 `PostLateUpdate.FinishFrameRendering` **앞**에서 찍고(뒤인 `ClearImmediateRenderers` 앞에서도 이미 없었다), 렌더 요청 한 번이 그 프레임 것을 다 쓰므로 두 장째부터는 다시 그려 달라고 해야 한다(12-22 PC에서 확인). 실루엣은 그래서 `LateUpdate`가 아니라 그 카메라가 그려지기 시작할 때(`RenderPipelineManager.beginCameraRendering`)마다 부탁한다.
 
 ## 167. 방장 PC에만 서는 단단한 것을 짧은 순간 신호로만 알렸다 — 안 보이는 벽 (R1134, 12-22, 코드 · 모의로 찾음)
 
