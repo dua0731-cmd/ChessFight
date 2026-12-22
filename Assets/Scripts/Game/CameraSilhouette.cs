@@ -32,9 +32,10 @@ namespace ChessFight.Game
         // Off: no silhouette, and the camera comes in to whatever hides the piece, as in R1127 ③ (a switch for comparing).
         public static bool On = true;
         // The silhouette's colour and its edge's; the alpha is how much each covers what hides the piece (an edge of alpha 0:
-        // none). 12-22: chosen on ten backgrounds of the game (dark and pale devices, wood, gold, marble in light and shade).
+        // none). 12-22: chosen on ten backgrounds of the game (dark and pale devices, wood, gold, marble in light and shade) and
+        // seen in Unity: a paler fill was lost on a sunlit white railing and stood out like a sticker on dark shelves.
         // (The two readonly ones come first: static fields are set in the order they are written.)
-        static readonly Color FirstTint = new Color(.45f, .8f, 1f, .75f), FirstEdge = new Color(.03f, .08f, .2f, .85f);
+        static readonly Color FirstTint = new Color(.3f, .68f, 1f, .75f), FirstEdge = new Color(.03f, .08f, .2f, .85f);
         public static Color Tint = FirstTint, Edge = FirstEdge;
         // How far the edge is grown out, in pixels of a screen 1080 high (the line it leaves is about 2 wide).
         public const float EdgeWidth = 2.5f;

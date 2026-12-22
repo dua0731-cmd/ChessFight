@@ -11,7 +11,7 @@ Shader "Hidden/ChessFight/Camera Silhouette"
 {
     Properties
     {
-        _Color ("Colour", Color) = (0.45, 0.8, 1, 0.75)
+        _Color ("Colour", Color) = (0.3, 0.68, 1, 0.75)
         _Pull ("Pull towards the eye, lowest part (m)", Float) = 0.25
         _PullHigh ("Pull towards the eye, above it (m)", Float) = 0.08
         _Rise ("From, to: world heights between the two (m)", Vector) = (0, 1, 0, 0)
