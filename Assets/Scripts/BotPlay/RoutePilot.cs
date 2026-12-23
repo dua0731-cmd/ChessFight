@@ -104,6 +104,21 @@ namespace ChessFight.BotPlay
             nextThink = 0;
         }
 
+        // Another course: its pieces have numbers of their own, so nothing kept by the last one's goes along (12-24: a bot
+        // stepping aside in the observatory by a piece of the stair hall it had come from asked past the end of the list).
+        void NewCourse(RouteCourse c)
+        {
+            course = c;
+            clip = about = berthOf = null;
+            ride = null;
+            going = leaping = dove = hanging = scaling = false;
+            TurnReset();
+            bad.Clear();
+            dodgeTill = -1;
+            cameFrom = -1;
+            Reset("section");
+        }
+
         void Drop(string why)
         {
             Drops++;
@@ -160,7 +175,7 @@ namespace ChessFight.BotPlay
             var input = new PawnInput();
             Waiting = false;
             now = T;
-            if (c != course) { course = c; clip = null; Reset("section"); leastLeft = float.MaxValue; leastAt = T; leastDrops = Drops; }
+            if (c != course) { NewCourse(c); leastLeft = float.MaxValue; leastAt = T; leastDrops = Drops; }
             hips = pawn.Hips.position;
             vel = pawn.Hips.linearVelocity;
             ground = pawn.Grounded;

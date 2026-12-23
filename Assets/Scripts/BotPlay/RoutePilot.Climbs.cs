@@ -110,9 +110,11 @@ namespace ChessFight.BotPlay
                 if (T - leapAt > .1 && a.What == RouteBook.Do.Jump) { input.jump = true; jumped = true; }   // (it did not take: again)
                 return true;
             }
-            if (hips.y < wall.y - 1.3f || T - scaleSince > 4.0)
+            if (hips.y < wall.y - 1.3f || T - scaleSince > 4.0
+                || a.What != RouteBook.Do.Climb && T - leapAt > .35 && q.magnitude > .9f && moves.sqrMagnitude > .4f * .4f)
             {
-                // (down beside it, or the hands never found it)
+                // (down beside it, or the hands never found it; or it walks off: bots ran after a waiter whose plates they had
+                // missed and off the end of the counter, 12-24)
                 EndScale("no_hold");
                 Misses++;
                 Drop("missed");
