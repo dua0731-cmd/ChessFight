@@ -627,20 +627,55 @@ namespace ChessFight.BotPlay
                 foreach (var c in all)
                     for (int i = 0; i < c.Next.Length; i++) (into[c.Next[i]] = into[c.Next[i]] ?? new List<(int, float)>()).Add((c.Index, c.Link[i]));
             }
+            Reckon(0f);
+            if (Enters()) return;
+            // No chain of pieces gets through as this match is (the stair hall's glass, 12-24: 68 of its 128 patterns had none,
+            // and all twelve bots lost their way wherever they were the moment the sixth square was known). The pieces up to
+            // the hole still count: whatever is shut is reckoned as if it could be gone at Hole seconds more, but nobody takes
+            // it - there the live ways get the bot over, and it joins the pieces again behind.
+            Reckon(Hole);
+            for (int i = 0; i < all.Length; i++) if (Shut(all[i])) toGo[i] = None;
+            if (!holed) { holed = true; world.Line("route_hole")?.I("sec", Section).End(); }
+        }
+
+        const float Hole = 20f;
+        bool holed;
+        List<int> entry;                               // the pieces that set off where the course begins
+
+        bool Shut(Clip c) => Out(c) || GlassOf(c) != null && Gives(asks[c.Index], 0) || ShutRide(c);
+
+        // Is there a chain from the course's beginning to its end?
+        bool Enters()
+        {
+            if (entry == null)
+            {
+                entry = new List<int>();
+                float z = float.MaxValue;
+                foreach (var c in Book.Clips) z = Mathf.Min(z, c.R[0].P.z);
+                foreach (var c in Book.Clips) if (c.R[0].P.z < z + 5f) entry.Add(c.Index);
+            }
+            foreach (int i in entry) if (toGo[i] < None) return true;
+            return false;
+        }
+
+        // over: s more for a piece that is shut (0: it is not counted at all).
+        void Reckon(float over)
+        {
+            var all = Book.Clips;
             for (int i = 0; i < toGo.Length; i++) toGo[i] = None;
             heap.Clear();
-            bool Shut(Clip c) => Out(c) || GlassOf(c) != null && Gives(asks[c.Index], 0) || ShutRide(c);
-            foreach (var c in all) if (c.Goal && !Shut(c)) { toGo[c.Index] = 0f; Push(Whole(c), c.Index); }
+            float Cost(Clip c) => Whole(c) + (over > 0f && Shut(c) ? over : 0f);
+            foreach (var c in all) if (c.Goal && (over > 0f || !Shut(c))) { toGo[c.Index] = 0f; Push(Cost(c), c.Index); }
             while (heap.Count > 0)
             {
                 var (s, i) = Pop();
-                if (s > Whole(all[i]) + toGo[i] + .001f || into[i] == null) continue;
+                if (s > Cost(all[i]) + toGo[i] + .001f || into[i] == null) continue;
                 foreach (var (from, link) in into[i])
                 {
                     var e = all[from];
-                    if (e.Goal || s + link >= toGo[from] || Shut(e) || walks.TryGetValue(((long)from << 32) | (uint)i, out bool over) && !over) continue;
+                    if (e.Goal || s + link >= toGo[from] || over <= 0f && Shut(e) || walks.TryGetValue(((long)from << 32) | (uint)i, out bool can) && !can) continue;
                     toGo[from] = s + link;
-                    Push(toGo[from] + Whole(e), from);
+                    Push(toGo[from] + Cost(e), from);
                 }
             }
         }
