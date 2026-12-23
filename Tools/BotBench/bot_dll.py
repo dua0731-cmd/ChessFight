@@ -77,7 +77,7 @@ def compile_dll(unity, managed, src, out):
     version = os.path.basename(os.path.dirname(os.path.normpath(unity)))
     major = version.split(".")[0]
     defines = ["UNITY_STANDALONE", "UNITY_STANDALONE_WIN", "UNITY_64", "ENABLE_MONO", "PLATFORM_STANDALONE", "PLATFORM_STANDALONE_WIN",
-               "NET_STANDARD", "NET_STANDARD_2_0", "NET_STANDARD_2_1", "CSHARP_7_3_OR_NEWER"]
+               "NET_STANDARD", "NET_STANDARD_2_0", "NET_STANDARD_2_1", "CSHARP_7_3_OR_NEWER", "STEAMWORKS_NET"]
     defines += [f"UNITY_{y}_{m}_OR_NEWER" for y in range(2017, 2024) for m in range(1, 5)]
     defines += ["UNITY_6000", "UNITY_6000_0_OR_NEWER"] + [f"UNITY_6000_{m}_OR_NEWER" for m in range(1, int(version.split(".")[1]) + 1)] if major == "6000" else []
     refs = [r for r in glob.glob(managed + "/*.dll") if os.path.basename(r) != "ChessFight.BotPlay.dll"]
