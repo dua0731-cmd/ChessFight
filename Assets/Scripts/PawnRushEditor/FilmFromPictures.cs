@@ -8,8 +8,8 @@ using UnityEngine;
 namespace ChessFight.PawnRush.Editor
 {
     /// <summary>
-    /// R1152: the pictures of a folder (every *.jpg by name, all of one size - what -botFilm writes) made into one H.264
-    /// .mp4 with Unity's own encoder, on a PC without ffmpeg:
+    /// R1152: the pictures of a folder (every .jpg and .png by name, all of one size - what -botFilm and -ragdollGripCue
+    /// write) made into one H.264 .mp4 with Unity's own encoder, on a PC without ffmpeg:
     ///
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.PawnRush.Editor.FilmFromPictures.RunBatch
     ///         -filmFolder &lt;folder&gt; [-filmOut &lt;file.mp4&gt;] [-filmFps 30] -logFile &lt;file&gt;
@@ -40,7 +40,7 @@ namespace ChessFight.PawnRush.Editor
 
         public static int Make(string folder, string to, int fps)
         {
-            var files = Directory.GetFiles(folder, "*.jpg");
+            var files = Array.FindAll(Directory.GetFiles(folder), f => f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".png", StringComparison.OrdinalIgnoreCase));
             if (files.Length == 0) throw new FileNotFoundException("no pictures in " + folder);
             Array.Sort(files, StringComparer.Ordinal);
             var read = new Texture2D(2, 2);
