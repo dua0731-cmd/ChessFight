@@ -22,6 +22,8 @@ namespace ChessFight.BotPlay
         int helpSection = -1;
         double helpSince, helpLook, helpAgain = -1;
         float helpUnder;                              // s left to the end by the book under which the pieces have it again
+        float helpFrom;                               // the same where it was when it had to be helped: enough after a while
+        const double HelpLong = 25.0;
         readonly Dictionary<int, RouteCourse.Spot> helpNear = new Dictionary<int, RouteCourse.Spot>();
         public int Helps { get; private set; }
         public float HelpSeconds { get; private set; }
@@ -35,10 +37,12 @@ namespace ChessFight.BotPlay
             if (T - helpSince > HelpMost) return true;
             var at = pawn.Hips.position;
             course.Round(at, 1.5f, helpNear);
+            // (one that fell far back is not led all the way to where it once was: 93 s of the banquet hall, 12-24)
+            float under = T - helpSince > HelpLong ? Mathf.Max(helpUnder, helpFrom - 3f) : helpUnder;
             foreach (var s in helpNear.Values)
             {
                 var c = course.Book.Clips[s.Clip];
-                if (course.ToGo(c) > 9000f || c.ToGo + (c.R.Length - 1 - s.Row) * RouteBook.Step >= helpUnder) continue;
+                if (course.ToGo(c) > 9000f || c.ToGo + (c.R.Length - 1 - s.Row) * RouteBook.Step >= under) continue;
                 if (course.Walk(at, course.Place(c, s.Row, T))) return true;
             }
             return false;
@@ -79,6 +83,7 @@ namespace ChessFight.BotPlay
                 if (m != null && (!m.NoWay || m.PartialAt >= 0f))
                 {
                     helping = true;
+                    helpFrom = prepared.Left < 0f ? float.MaxValue : prepared.Left;
                     helpSection = section;
                     helpSince = helpLook = T;
                     Helps++;

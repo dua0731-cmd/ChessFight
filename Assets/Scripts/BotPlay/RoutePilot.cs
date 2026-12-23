@@ -192,9 +192,12 @@ namespace ChessFight.BotPlay
         double leastAt;
         int leastDrops;
 
+        // Seconds it has left to the end by the book, from where it is on a piece now (-1: on none).
+        public float Left => clip != null ? going ? clip.ToGo + (clip.R.Length - 1 - row) * Step : -1f : stood != null ? stood.ToGo : -1f;
+
         void Mark(double T)
         {
-            float left = clip != null ? going ? clip.ToGo + (clip.R.Length - 1 - row) * Step : -1f : stood != null ? stood.ToGo : -1f;
+            float left = Left;
             if (left < 0f || left > leastLeft - 1f) return;
             leastLeft = left;
             leastAt = T;
@@ -217,6 +220,7 @@ namespace ChessFight.BotPlay
         public void Helped(double T)
         {
             Reset("helped");
+            leastLeft = float.MaxValue;
             leastAt = T;
             leastDrops = Drops;
         }
@@ -1124,7 +1128,7 @@ namespace ChessFight.BotPlay
 
         // ------------------------------------------------------------------ what next
 
-        struct Node { public Clip C; public int From, Up, Deep; public double T0; public float F, Extra; public bool Done; }   // (Extra: what the pieces so far cost over their time)
+        struct Node { public Clip C; public int From, Up, Deep; public double T0; public float F, Extra; public bool Done, No; }   // (Extra: what the pieces so far cost over their time)
         struct Cand { public Clip C; public int From; public float Link; }
         // How a piece was looked at in this search already: its starts from..to, the first that goes (NaN: none).
         struct Seen { public double From, To, At; }
@@ -1160,7 +1164,11 @@ namespace ChessFight.BotPlay
             long spent = RouteCourse.Looks;
             for (int i = 0; i < 400 && searching && RouteCourse.Room() && RouteCourse.Looks - spent < Own; i++)
                 if (settling >= 0) Settle(T); else Expand(T);
-            if (searching && T - searchFrom > 4.0) { if (plan.Count > 0) End(T); else Failed(T); }
+            if (searching && T - searchFrom > 4.0)
+            {
+                if (plan.Count == 0 && Partly(out int far)) Found(far, T);
+                if (searching) { if (plan.Count > 0) End(T); else Failed(T); }
+            }
         }
 
         void From(Clip c, double end, double T)
@@ -1245,7 +1253,7 @@ namespace ChessFight.BotPlay
             {
                 int best = -1;
                 for (int i = 0; i < nodes.Count; i++) if (!nodes[i].Done && (best < 0 || nodes[i].F < nodes[best].F)) best = i;
-                if (best < 0) { Failed(T); return; }
+                if (best < 0) { if (nodes.Count > Most && Partly(out best)) Found(best, T); else Failed(T); return; }
                 var n = nodes[best];
                 n.Done = true;
                 nodes[best] = n;
@@ -1256,7 +1264,7 @@ namespace ChessFight.BotPlay
                 // A place to stop at is an end only if it is further on: pieces that only change places on one landing are
                 // quicker than any boat, and bots went round on them for ever instead of waiting for it (12-23).
                 if (!root && (n.C.Goal || still && course.ToGo(n.C) <= rootGo - Mathf.Min(1.2f, rootGo * .6f) && course.ClearAt(n.C, last, end, 1.5f) >= 1.5f)) { Found(best, T); return; }
-                if (n.Deep >= 9 || nodes.Count > 160) return;
+                if (n.Deep >= 9 || nodes.Count > Most) return;
                 cands.Clear();
                 for (int i = 0; i < n.C.Next.Length; i++) cands.Add(new Cand { C = course.Book.Clips[n.C.Next[i]], Link = n.C.Link[i] });
                 open = best;
@@ -1298,7 +1306,9 @@ namespace ChessFight.BotPlay
                 if (tryTimed || !course.Plain(c.C)) tryAt = Math.Ceiling(tryAt / RouteCourse.Tick - .3) * RouteCourse.Tick;
                 tryTo = Math.Max(holdTo, tryAt);
                 if (open < 0) tryTo = tryAt + Mathf.Max(.1f, course.ClearAt(c.C, c.From, tryAt, 8f) - .2f);
-                if (c.From == 0 && !tryTimed && seen.TryGetValue(c.C.Index, out var was))
+                // (what crosses the steps there is another matter from every piece before; that it went, and when, is not. Asked
+                // again each time, pieces over one landing opened each other round and round till the search was full, 12-24)
+                if (c.From == 0 && seen.TryGetValue(c.C.Index, out var was) && (!tryTimed || !double.IsNaN(was.At)))
                 {
                     // gone along from another way already: again only for an earlier start, or one further on than was asked
                     bool goesThere = !double.IsNaN(was.At);
@@ -1329,10 +1339,32 @@ namespace ChessFight.BotPlay
             if (tryAt > tryTo) Asked(c, tryTo, double.NaN);
         }
 
+        const int Most = 160;                         // ways looked at in one search
+
+        // The search is full and none gets as far as it should: the best of them that gets on at all and ends where it can stand.
+        bool Partly(out int best)
+        {
+            best = -1;
+            for (int tries = 0; tries < 12; tries++)
+            {
+                int k = -1;
+                for (int i = rootClip != null ? 1 : 0; i < nodes.Count; i++)
+                    if (!nodes[i].No && nodes[i].C.R[nodes[i].C.R.Length - 1].Kind == On.Ground && course.ToGo(nodes[i].C) < rootGo - .3f
+                        && (k < 0 || course.ToGo(nodes[i].C) < course.ToGo(nodes[k].C))) k = i;
+                if (k < 0) return false;
+                var n = nodes[k];
+                int last = n.C.R.Length - 1;
+                if (course.ClearAt(n.C, last, n.T0 + last * Step, 1.5f) >= 1.5f) { best = k; return true; }
+                n.No = true;
+                nodes[k] = n;
+            }
+            return false;
+        }
+
         // One candidate is done with: starts up to `to` asked, `at` goes.
         void Asked(in Cand c, double to, double at)
         {
-            if (c.From == 0 && !tryTimed)
+            if (c.From == 0 && (!tryTimed || !double.IsNaN(at)))
             {
                 bool had = seen.TryGetValue(c.C.Index, out var was);
                 if (!had || !double.IsNaN(at)) was = new Seen { From = had ? Math.Min(was.From, tryFrom) : tryFrom, To = to, At = at };
