@@ -47,7 +47,9 @@ def leg(siege):
     """a piece of the siege tower's free-standing post, 1.05 m of it, its middle at x = z = 0, 1 x 1 across: what every beam is made of"""
     s = siege.cut(0, -2.55, -1).cut(2, -2.6, -1).cut(1, 1.05, -1)
     lo, hi = s.box()
-    return S.Soup((s.P - np.array([(lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2], np.float32)) / np.array([hi[0] - lo[0], 1, hi[2] - lo[2]], np.float32), s.N, s.UV)
+    return S.Soup(
+        (s.P - np.array([(lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2], np.float32)) / np.array([hi[0] - lo[0], 1, hi[2] - lo[2]], np.float32), s.N, s.UV
+    )
 
 
 def timber(leg, length, w, d, piece=1.5):
@@ -187,14 +189,23 @@ def ledge(merlon, x0, x1, y0, y1, z0, z1, n=5):
     """the banner's ledge, n slabs of stone side by side along z (z south): a merlon's upper half and the same turned upside down"""
     m = merlon.cut(1, 0.75, 1).slab(0, -1.3, 1.3)
     lo, hi = m.box()
-    m = S.Soup((m.P - np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2], np.float32)) / np.array([hi[0] - lo[0], (hi[1] - lo[1]) * 2, hi[2] - lo[2]], np.float32), m.N, m.UV)
+    m = S.Soup(
+        (m.P - np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2], np.float32))
+        / np.array([hi[0] - lo[0], (hi[1] - lo[1]) * 2, hi[2] - lo[2]], np.float32),
+        m.N,
+        m.UV,
+    )
     m = joined([m, flipped(m, 1)])
     m = D.turned(m, 90)
     out = []
     d = (z1 - z0) / n
     for i in range(n):
         t = flipped(m, 2) if i % 2 else m
-        out.append(S.Soup(t.P * np.array([x1 - x0, y1 - y0, d * 1.05], np.float32) + np.array([(x0 + x1) / 2, (y0 + y1) / 2, z0 + (i + 0.5) * d], np.float32), t.N, t.UV))
+        out.append(
+            S.Soup(
+                t.P * np.array([x1 - x0, y1 - y0, d * 1.05], np.float32) + np.array([(x0 + x1) / 2, (y0 + y1) / 2, z0 + (i + 0.5) * d], np.float32), t.N, t.UV
+            )
+        )
     return joined(out)
 
 
@@ -214,7 +225,7 @@ def devices(have):
             "siege_bridge": [("planks", boards(planks, -1.7, 1.7, -3.6, 0.0, sets=2))],
             "trapdoor": [("planks", boards(planks, -1.46, 1.46, -2.94, -0.02, 0.025, 0.07))],
             "drill_rook": [("rook", rook(t, 1.42, 4.2))],
-            "defender_rook": [("rook", rook(have["tower"]["far"], 0.86, 2.81, seed=5))],
+            "defender_rook": [("rook", rook(t, 0.86, 2.81, seed=5))],
             "crane_rook": [("rook", crane_rook(t))],
             "knight": [("knight", g("knight"))],
             "treadwheel": [("wheel", g("wheel"))],

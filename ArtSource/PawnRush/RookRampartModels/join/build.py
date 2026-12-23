@@ -60,6 +60,30 @@ def both(a):
     return a + [r.turned() for r in a]
 
 
+def core(lo, hi, uv):
+    """a plain box of one stone's colour (one point of the picture) inside a hollow piece, so that a gap shows stone and not the inside"""
+    P = np.array([(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])], np.float32)
+    quads = [
+        ((0, 1, 3, 2), (-1, 0, 0)),
+        ((4, 6, 7, 5), (1, 0, 0)),
+        ((0, 4, 5, 1), (0, -1, 0)),
+        ((2, 3, 7, 6), (0, 1, 0)),
+        ((0, 2, 6, 4), (0, 0, -1)),
+        ((1, 5, 7, 3), (0, 0, 1)),
+    ]
+    t = np.array([k for (a, b, c, d), _ in quads for k in ((a, b, c), (a, c, d))])
+    n = np.repeat(np.array([n for _, n in quads], np.float32), 2, 0)
+    return S.Soup(P[t], np.repeat(n[:, None], 3, 1), np.broadcast_to(np.float32(uv), (12, 3, 2)).copy())
+
+
+def plain(m):
+    """a point of the picture in the middle of a merlon's face: nothing but stone"""
+    front = m.N.mean(1)[:, 2] > 0.9
+    c = m.P.mean(1)
+    i = int(np.argmin(np.where(front, np.hypot(c[:, 0], c[:, 1] - 0.8), 99)))
+    return m.UV[i].mean(0)
+
+
 def along(p, q):
     """length and yaw of a face that runs from p to q (seen by who looks at it: left to right)"""
     d = np.array(q, float) - np.array(p, float)
@@ -86,6 +110,7 @@ class Kit:
     def __init__(self, near, far):
         self.near, self.far = ({k: both(d[k]) for k in ("foot", "courses", "collar")} for d in (near, far))
         self.merlons, self.merlons_far = near["merlons"], far["merlons"]
+        self.plain = plain(near["merlons"][0])
 
 
 class Mason:
@@ -179,7 +204,9 @@ class Mason:
         m = m.mirrored() if k % 2 else m
         if abs(long - MERLON) > 0.02:
             m = K.spread(m, 0, [-PITCH / 2, -MERLON / 2, MERLON / 2, PITCH / 2], [-PITCH / 2, -long / 2, long / 2, PITCH / 2])
-        return moved(m, x, y, 0)
+        lo, hi = m.box()
+        d = 0.14  # deeper than a rounded corner is cut
+        return moved(joined([m, core((-long / 2 + d, 0, lo[2] + d), (long / 2 - d, hi[1] - d, hi[2] - d), self.kit.plain)]), x, y, 0)
 
     def inside(self, x0, x1, floor, deep=PARAPET, high=None, corners=(False, False)):
         """the roll on the parapet's inner side, from the floor up to the slab"""
@@ -192,6 +219,9 @@ class Mason:
         """parapet between x0 and x1 on a wall whose walk lies at `floor`: collar, slab, merlons (their middles), the roll inside"""
         out = [self.row("collar", x0, x1, floor + SILL - LIP - COLLAR, COLLAR, corners), self.inside(x0, x1, floor)]
         x, y = x0, floor + SILL - LIP
+        # what lies between the slab and the roll inside: the parapet's own top
+        i = [(0.3 if c else 0.0) for c in corners]
+        out.append(core((x0 + i[0], floor - 0.02, -PARAPET + 0.2), (x1 - i[1], y - 0.04, FACE - 0.1), self.kit.plain))
         m = [q for q in merlons if x0 + MERLON / 2 - 0.05 <= q <= x1 - MERLON / 2 + 0.05]
         for i, q in enumerate(m):
             a, b = max(q - PITCH / 2, x), min(q + PITCH / 2, x1)
@@ -281,18 +311,39 @@ class Castle:
         else:
             self.out[name] = (material, s)
 
-    def curtain(self, name, p, q, first, bottom, floor, seed, inside_bottom, belts=(), inside_belts=(), bank=None, gap=None, bare=None, close=(-99.0, 99.0)):
+    def curtain(
+        self,
+        name,
+        p,
+        q,
+        first,
+        bottom,
+        floor,
+        seed,
+        inside_bottom,
+        belts=(),
+        inside_belts=(),
+        bank=None,
+        gap=None,
+        bare=None,
+        close=(-99.0, 99.0),
+        reach=(0.3, 0.3),
+        stop=99.0,
+    ):
         """one curtain wall: its face from `bottom`, the parapet, the walk, the face to the yard behind it from `inside_bottom`.
+        reach: how far the face under the parapet runs on at its two ends, into what stands there. stop: x where the next wall's parapet takes over.
         gap: x between which there is no parapet at all; bare: x west of which the parapet has no merlons"""
         length, _ = along(p, q)
         e = (np.array(q) - np.array(p)) / length
         m = Mason(self.kit, seed, close)
         x0, x1 = -0.3, length + 0.3
+        a, b = -reach[0], length + reach[1]
         low = floor - COLLAR
         if bank:  # the foot roll lies on the bank of earth, a hand deep in it
-            s = joined([m.row("foot", x0, x1, bank - FOOT + 0.86, FOOT), m.face(x0, x1, bank + 0.86, low, foot=False, belts=belts)])
+            under = m.row("courses", length - 1.6, b, 0.0, bank - FOOT + 0.86) if reach[1] > 1 else None  # where the bank ends beside the gate
+            s = joined([under, m.row("foot", a, b, bank - FOOT + 0.86, FOOT), m.face(a, b, bank + 0.86, low, foot=False, belts=belts)])
         else:
-            s = m.face(x0, x1, bottom, low, belts=belts)
+            s = m.face(a, b, bottom, low, belts=belts)
         self.add(name, "wall", stand(s, p, q))
         spans, doors = [(x0, x1)], []
         if gap:
@@ -301,13 +352,13 @@ class Castle:
         merlons = np.arange(first, length - 1.2 + 0.01, PITCH)
         for a, b in spans:
             y = floor + SILL - LIP - COLLAR
-            s = [m.row("courses", a, b, low, y - low)]
+            s = [m.row("courses", a - (reach[0] - 0.3) * (a == x0), b + (reach[1] - 0.3) * (b == x1), low, y - low)]
             mm = [x for x in merlons if not (bare is not None and p[0] + e[0] * x < bare)]
-            s.append(m.battlement(a, b, floor, mm))
+            s.append(m.battlement(a, min(b, stop), floor, mm))
             self.add(name, "wall", stand(joined(s), p, q))
         for a, b in doors:
             self.add(name, "wall", stand(m.edge(a, b, floor), p, q))
-        self.add(name + " walk", "slabs", walk(p, q, floor + 0.01, 0.35 if gap else PARAPET))
+        self.add(name + " walk", "slabs", walk(p, q, floor + 0.01, 0.35))  # it runs on under the parapet
         self.add(name + " back", "dark", backing(p, q, bottom - 1, floor + 0.9 if not gap else floor - 0.1))
         # the side to the yard
         b, a = inward(p, q, THICK)
@@ -328,8 +379,9 @@ class Castle:
         s = joined(out)
         self.add(name, "tower", S.Soup(s.P * np.float32(k) + np.array([x, foot, -z], np.float32), s.N, s.UV))
 
-    def box(self, name, x0, x1, z0, z1, bottom, top, seed, belts=(), faces="SENW", foot=True, close=None):
-        """the outside of a square building up to `top`; -> its masons, for what stands on it. The corners' stones are whole"""
+    def box(self, name, x0, x1, z0, z1, bottom, top, seed, belts=(), faces="SENW", foot=True, close=None, back=None):
+        """the outside of a square building up to `top`; -> its masons, for what stands on it. The corners' stones are whole. back: how high the dark
+        plane behind it goes, if not as high"""
         at = dict(S=((x0, z0), (x1, z0)), E=((x1, z0), (x1, z1)), N=((x1, z1), (x0, z1)), W=((x0, z1), (x0, z0)))
         made = {}
         for i, f in enumerate("SENW"):
@@ -339,20 +391,24 @@ class Castle:
             length, _ = along(p, q)
             m = Mason(self.kit, seed + i, close.get(f) if close else None)
             self.add(name, "wall", stand(m.face(0, length, bottom, top, (True, True), belts=belts, foot=foot), p, q))
-            self.add(name + " back", "dark", backing(p, q, bottom - 1, top))
+            self.add(name + " back", "dark", backing(p, q, bottom - 1, back or top))
             made[f] = (m, p, q, length)
         return made
 
     def outer(self):
         for i, (n, (p, q, first)) in enumerate(OUTER.items()):
-            self.curtain(n, p, q, first, 0.0, W1, 11 + i, 0.0, bank=1.5 if n == "outer W" else None)
-        # over the gate: the parapet before the trapdoors, and the passage's walls under them
-        p, q = (0.0, 16.5), (15.0, 16.5)
+            # the gate block's sides stand back from its rolls: the two walls beside it run on to them
+            reach = (0.3, 1.4) if n == "outer W" else (1.4, 0.3) if n == "outer E" else (0.3, 0.3)
+            self.curtain(n, p, q, first, 0.0, W1, 11 + i, 0.0, bank=1.5 if n == "outer W" else None, reach=reach, stop=34.0 if n == "outer W" else 99.0)
+        # over the gate: the parapet before the trapdoors (from 2 m before it, so that the merlon at its corner is one piece), and the passage's walls
+        # under them
+        p, q = (-2.0, 16.5), (14.72, 16.5)
         m = Mason(self.kit, 21)
-        s = m.battlement(0, 15, W1, [0.0 + 1.2, 4.0, 8.0, 12.0])
+        s = m.battlement(0, 16.72, W1, [2.0, 6.0, 10.0, 14.0])
         self.add("outer gate parapet", "wall", stand(s, p, q))
+        self.add("gate passage back", "dark", backing(p, q, 3.0, W1 + 0.8, 0.9))
         for i, (a, b) in enumerate((((15.0, 18.0), (0.0, 18.0)), ((0.0, 18.0), (0.0, 27.0)), ((15.0, 27.0), (15.0, 18.0)))):
-            m = Mason(self.kit, 25 + i, None)
+            m = Mason(self.kit, 25 + i)  # who falls through the trapdoors stands before them
             d = along(a, b)[0]
             self.add("gate passage", "wall", stand(joined([m.face(0, d, 0.0, W1 - 0.25 - COLLAR), m.edge(0, d, W1 - 0.25)]), a, b))
             self.add("gate passage back", "dark", backing(a, b, -1, W1 - 0.3))
@@ -372,7 +428,7 @@ class Castle:
     def inner(self):
         for i, (n, (p, q, first)) in enumerate(INNER.items()):
             west = n == "inner W"
-            self.curtain(n, p, q, first, DITCH, W3, 41 + i, BAILEY, belts=(0.0, 7.0, 14.0), gap=DOOR if west else None, close=(17.0 if west else 21.0, 99.0))
+            self.curtain(n, p, q, first, DITCH, W3, 41 + i, BAILEY, belts=(0.0, 7.0, 14.0), gap=DOOR if west else None, close=(9.5 if west else 21.0, 99.0))
 
     def towers(self):
         for i, (x, z, r, top, foot) in enumerate(TOWERS):
@@ -382,7 +438,7 @@ class Castle:
     def great(self):
         x0, x1, z0, z1, top, rim = GREAT
         low = W2 + 0.4
-        made = self.box("great tower", x0, x1, z0, z1, 0.0, low, 51, belts=(6.2,), close={f: (13.0, 99.0) for f in "SENW"})
+        made = self.box("great tower", x0, x1, z0, z1, 0.0, low, 51, belts=(6.2,), close={f: (13.0, 99.0) for f in "SENW"}, back=W2 - 0.1)
         d = self.box("great tower foot", x0 - 0.3, x1 + 0.3, z0 + 6.0, z1 + 0.3, DITCH, -COLLAR, 61, faces="ENW")
         for f, (m, p, q, length) in d.items():
             self.add("great tower foot", "wall", stand(m.edge(0, length, 0.0, (True, True)), p, q))
@@ -394,13 +450,19 @@ class Castle:
                 ways = [(0.0, a), (b, length)]
                 # the way through the parapet: the floor's edge
                 self.add("great tower", "wall", stand(joined([m.edge(a, b, W2)]), p, q))
+                u, v = GREAT_WAYS[f]
+                x = (x1 - rim - 0.1, x1 + 0.9) if f == "E" else (x0 - 0.9, x0 + rim + 0.1)
+                self.add("great tower ways", "slabs", flat(*x, u - 0.1, v + 0.1, W2 + 0.006, 4.0))
             for a, b in ways:
                 c = (a == 0.0, b == length)
+                e = [(0.3 if q else 0.03) for q in c]
                 s = joined(
                     [
                         m.row("collar", a, b, low, COLLAR, c),
                         m.sill(a, b, low + COLLAR, top - low - COLLAR, rim, c),
                         m.inside(a, b, W2, rim, low + COLLAR - W2, (False, False)),
+                        core((a + e[0], W2 - 0.02, -rim + 0.2), (b - e[1], low + COLLAR - 0.04, -0.2), self.kit.plain),
+                        core((a + e[0], low + COLLAR - 0.04, -rim - FACE + 0.06), (b - e[1], top - 0.06, FACE - 0.06), self.kit.plain),
                     ]
                 )
                 self.add("great tower", "wall", stand(s, p, q))

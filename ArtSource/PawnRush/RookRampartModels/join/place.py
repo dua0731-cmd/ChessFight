@@ -20,7 +20,6 @@ import build as B  # noqa: E402
 import colour as C  # noqa: E402
 import ground as G  # noqa: E402
 import outfit as O  # noqa: E402
-import soup as S  # noqa: E402
 
 MOUND = (-30.0, -2.0, 7.5, 16.5, 1.5)  # x0, x1, z0, z1, top; its ramp starts 5 m farther out
 GROUND = {"grass.png": (0.125, 0.182, 0.038), "earth.png": (0.375, 0.215, 0.115)}  # mean colour, linear: the game's grass, the concept's earth
@@ -137,7 +136,9 @@ def scene(st, folder, stone=C.STONE, light=False):
     """-> triangles of every material"""
     import greybox
 
-    have = {n: pickle.load(open(os.path.join(folder, n + ".pkl"), "rb")) for n in ("wall", "tower", "gate", "ladder", "siege", "knight", "wheel", "planks", "roof")}
+    have = {
+        n: pickle.load(open(os.path.join(folder, n + ".pkl"), "rb")) for n in ("wall", "tower", "gate", "ladder", "siege", "knight", "wheel", "planks", "roof")
+    }
     meadow(st, folder)
     greybox.gorges(st)
     hidden = lambda n: (n.startswith(COVERED) and not n.startswith(SEEN)) or "lower ward" in n  # noqa: E731

@@ -60,7 +60,10 @@ def write(path, data):
 def meta(path, template=None, **changes):
     """the .meta beside a file (template: another's, with its own guid), or a folder's"""
     if template is None:
-        text = "fileFormatVersion: 2\nguid: %s\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n" % guid(path)
+        text = (
+            "fileFormatVersion: 2\nguid: %s\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n"
+            % guid(path)
+        )
     else:
         lines = open(os.path.join(REPO, template), encoding="utf-8").read().split("\n")
         assert lines[1].startswith("guid: ")
@@ -234,7 +237,9 @@ def lawn():
         if xb > xa:
             s = sheet([xa, xb], [bank[3], za], flat, LAWN)
             if zb != za:
-                s = s.moved(lambda p: np.stack([p[:, 0], p[:, 1], np.where(p[:, 2] < -bank[3] - 0.1, -(za + (zb - za) * (p[:, 0] - xa) / (xb - xa)), p[:, 2])], 1))  # noqa: B023
+                s = s.moved(
+                    lambda p: np.stack([p[:, 0], p[:, 1], np.where(p[:, 2] < -bank[3] - 0.1, -(za + (zb - za) * (p[:, 0] - xa) / (xb - xa)), p[:, 2])], 1)
+                )  # noqa: B023
                 s.N[:] = (0, 1, 0)
                 s.UV = np.stack([(s.P[:, :, 0] - a) / (b - a), (-s.P[:, :, 2] - c) / (LAWN["z"][1] - c)], -1).astype(np.float32)
             out.append(s)
@@ -317,7 +322,9 @@ def pictures(folder, have):
 
 if __name__ == "__main__":
     folder, *what = sys.argv[1:]
-    have = {n: pickle.load(open(os.path.join(folder, n + ".pkl"), "rb")) for n in ("wall", "tower", "gate", "ladder", "siege", "knight", "wheel", "planks", "roof")}
+    have = {
+        n: pickle.load(open(os.path.join(folder, n + ".pkl"), "rb")) for n in ("wall", "tower", "gate", "ladder", "siege", "knight", "wheel", "planks", "roof")
+    }
     if not what or "pictures" in what:
         pictures(folder, have)
     if not what or "models" in what:
