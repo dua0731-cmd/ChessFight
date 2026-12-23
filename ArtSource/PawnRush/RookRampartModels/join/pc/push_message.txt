@@ -1,0 +1,8 @@
+R1153: the rook rampart's models, pictures and materials
+
+Nine generated pieces (concept A, "the castle that looks like a rook"), made light by the map skill's steps and joined by rule into the walls, towers
+and devices on the grey box's own numbers. Written by ArtSource/PawnRush/RookRampartModels/join/export.py. In Play only, over the grey box
+(RookRampartDressing); not yet seen by the user in Unity.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa4SF25jinyGQtikQDpbEo

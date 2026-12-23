@@ -1,0 +1,70 @@
+# R1153 (rook rampart): commits the rampart's models, pictures and materials to the work branch from this PC, because the cloud container cannot
+# reach GitHub's LFS check. Works in a small worktree of its own without a checkout; the project folder's own files, branch and index stay as they are.
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_push.ps1            (-Dry: everything but the push)
+param([switch]$Dry)
+$ErrorActionPreference = 'Stop'
+$root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight'
+$here = Join-Path $root 'Logs\rampart_unity'
+$tree = 'C:\cf-rr-push'
+$branch = 'claude/project-thread-kmc770'
+$own = '^(Assets/Resources/RookRampart(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/))'
+$message = Join-Path $here 'push_message.txt'
+
+# git with its messages as plain lines; a failure stops the script.
+function Run([string[]]$a) {
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $lines = & git.exe $a 2>&1 | ForEach-Object { "$_" }
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $old
+    if ($code -ne 0) { throw ('git ' + ($a -join ' ') + ' ended with ' + $code + ': ' + (($lines | Select-Object -Last 6) -join ' / ')) }
+    $lines
+}
+
+if (Test-Path -LiteralPath $tree) { throw ($tree + ' is already there') }
+if (((Get-PSDrive C).Free / 1GB) -lt 3.5) { throw 'Too little room on C:' }
+if (-not (Test-Path -LiteralPath $message)) { throw 'push_message.txt is missing' }
+$env:GIT_LFS_SKIP_SMUDGE = '1'
+Run @('-C', $root, 'fetch', 'origin', $branch) | Select-Object -Last 1
+$base = Run @('-C', $root, 'rev-parse', 'FETCH_HEAD')
+Write-Output ('on top of ' + $base)
+Run @('-C', $root, 'worktree', 'add', '--no-checkout', '--detach', $tree, $base) | Select-Object -Last 1
+try {
+    Run @('-C', $tree, 'read-tree', 'HEAD')
+    Run @('-C', $tree, 'checkout-index', '-f', '.gitattributes')
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $names = @()
+    foreach ($zip in @(Get-ChildItem -LiteralPath $here -Filter '*.zip' | Sort-Object Name)) {
+        $z = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
+        try {
+            foreach ($e in $z.Entries) {
+                if ($e.FullName -notmatch $own) { continue }
+                $to = Join-Path $tree ($e.FullName -replace '/', '\')
+                New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
+                [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $to, $true)
+                $names += $e.FullName
+            }
+        } finally { $z.Dispose() }
+    }
+    $names = @($names | Sort-Object -Unique)
+    Write-Output ('files: ' + $names.Count)
+    Run @('-C', $tree, 'add', '--', 'Assets/Resources/RookRampart', 'Assets/Resources/RookRampart.meta', 'Assets/Art/RookRampart', 'Assets/Art/RookRampart.meta') | Select-Object -Last 1
+    $staged = @(Run @('-C', $tree, 'diff', '--cached', '--name-only'))
+    Write-Output ('staged: ' + $staged.Count)
+    $strange = @($staged | Where-Object { $_ -notmatch $own })
+    if ($strange.Count -gt 0) { throw ('strange files staged: ' + (($strange | Select-Object -First 5) -join ', ')) }
+    Run @('-C', $tree, '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'commit', '-q', '-F', $message)
+    # Models and pictures must have gone in as LFS pointers.
+    $big = @($names | Where-Object { $_ -match '\.(fbx|png)$' })
+    $pointers = @(Run @('-C', $tree, 'lfs', 'ls-files', '--name-only', 'HEAD') | Where-Object { $_ -match $own })
+    Write-Output ('models and pictures: ' + $big.Count + ', as LFS: ' + $pointers.Count)
+    if ($big.Count -ne $pointers.Count) { throw 'Some models or pictures are not LFS pointers: nothing pushed.' }
+    Write-Output ('commit ' + (Run @('-C', $tree, 'rev-parse', '--short', 'HEAD')))
+    if (-not $Dry) {
+        Run @('-C', $tree, 'push', 'origin', ('HEAD:refs/heads/' + $branch)) | Select-Object -Last 4
+        Write-Output 'pushed'
+    }
+} finally {
+    & git.exe -C $root worktree remove --force $tree
+    Write-Output ('worktree gone: ' + (-not (Test-Path -LiteralPath $tree)))
+}

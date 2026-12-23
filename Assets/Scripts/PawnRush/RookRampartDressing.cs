@@ -217,7 +217,11 @@ namespace ChessFight.PawnRush
             string name = "";
             foreach (var word in slot.Substring(2).Split(new[] { ' ', '_', '|' }, StringSplitOptions.RemoveEmptyEntries))
                 name += char.ToUpperInvariant(word[0]) + word.Substring(1);
-            return materials[slot] = Resources.Load<Material>(MaterialFolder + name);
+            var found = Resources.Load<Material>(MaterialFolder + name);
+            // A far copy may have a material of its own (without a normal picture); without one it is drawn like the near copy.
+            if (found == null && name.EndsWith("Far", StringComparison.Ordinal))
+                found = Resources.Load<Material>(MaterialFolder + name.Substring(0, name.Length - 3));
+            return materials[slot] = found;
         }
 
         static long Triangles(Renderer r)
