@@ -104,7 +104,7 @@ namespace ChessFight.RagdollLab
                         stageTime = 0f;
                         skillGrabLatch = skillGrabRaw;
                         lassoDir = LassoAim(s);
-                        SkillDetail = Loc.T("조준 (마우스로 방향 · 좌클릭 밧줄 던지기 · 우클릭/F 취소)");
+                        SkillDetail = Loc.T("조준 (마우스로 방향, 좌클릭으로 밧줄 던지기, 우클릭이나 F로 취소)");
                     }
                     break;
                 case SkillStage.Windup:
@@ -318,7 +318,7 @@ namespace ChessFight.RagdollLab
             lassoStretch = 0f;
             lassoWheel = 0f;
             lassoTip = target.LassoBelly;
-            SkillDetail = Loc.T("밧줄 걸림 — WASD로 끌고 다니기 · 휠↑ 느슨하게 · 휠↓ 팽팽하게 · F/우클릭 놓기");
+            SkillDetail = Loc.T("밧줄 걸림! WASD로 끌고 다니고, 휠을 올리면 느슨하게, 내리면 팽팽하게, F나 우클릭으로 놓기");
             Fx(SkillFxKind.BishopRopeHook, target, target.LassoBelly, Flat(target.bodies[0].position - bodies[0].position), 0, lassoRest);
             Log($"비숍 밧줄 → {target.DisplayName}: 허리에 걸림 (길이 {lassoRest:0.0} m, {s.bishopRopeHold:0.#}초)");
         }
@@ -394,7 +394,7 @@ namespace ChessFight.RagdollLab
                 lassoFlinchAt = Time.time + s.bishopRopeFlinchEvery;
                 AddVelocity(Flat(along).normalized * s.bishopRopeFlinch);
             }
-            SkillDetail = yanking ? Loc.T("끌려감! F로 밧줄 놓기") : Loc.T("밧줄 걸림 — WASD로 끌고 다니기 · 휠↑ 느슨하게 · 휠↓ 팽팽하게 · F/우클릭 놓기");
+            SkillDetail = yanking ? Loc.T("끌려감! F로 밧줄 놓기") : Loc.T("밧줄 걸림! WASD로 끌고 다니고, 휠을 올리면 느슨하게, 내리면 팽팽하게, F나 우클릭으로 놓기");
             if (cancel || press)
             {
                 // (Dragged along, or the piece in the air: let go without throwing it back - a falling piece is not saved.)

@@ -16,8 +16,11 @@ namespace ChessFight.Game
     //   - A party member sees the leader's pick on the card, not to be pressed, over one button that is off, "파티장이
     //     고르는 중" - or takes it to its party in the yard (연습장에서 파티 합류).
     //   - Sword Fight's size is nowhere (the user 12-05: "소드 파이트는 4대4 고정 글씨 띄우지 마").
-    // Over it the way back into a left match (R538), under it the reason. The card's picture place (lb-art) stays empty
-    // until the user's own shots of the game are in.
+    // Keys work but no button writes its key, here or on any screen (the user 2026-12-23: "모드 변경 키 m,enter은 안보이게해야 하고", "버튼
+    // 안에 키 레이어가 보이는데 이런 부분 있으면 다 지워").
+    // While matching the block stands at the top centre (NetworkHudView.StationMove.cs).
+    // All of them lean as one block (R1140, SlantPlate.cs; the measures that keep them in line are in NetworkHud.uss).
+    // Over it the way back into a left match (R538), under it the reason. The card's picture: LobbyArt.ModeEmblem.
     public sealed partial class NetworkHudView
     {
         // A press right after the row changed under the pointer is the last press's second half, not an answer to the new
@@ -26,7 +29,8 @@ namespace ChessFight.Game
 
         Button modeCard, yardButton;
         Label cardSize, cardMore, cardName, playText;
-        VisualElement cardLine, cardKey, cardNext, playKey;
+        VisualElement cardLine, cardNext;
+        StartShow startNet, swordCut;
         bool stationBusy, stationSeen;
         // The two lines whose breaks are worked out here, and what they were worked out from.
         string noteFor, rejoinFor;
@@ -41,20 +45,30 @@ namespace ChessFight.Game
             KeepIn(cardName, 190f, 26f, 15f);   // up to the medallion
             KeepRowIn(cardName?.parent.Q(className: "lb-small"), 210f);
             cardLine = root.Q<VisualElement>("lb-line");
-            cardKey = root.Q<VisualElement>("lb-key");
             if (modeCard != null)
             {
                 cardNext = new MenuMarks.IconMark(MenuMarks.Icon.Next, 2.6f);
                 cardNext.AddToClassList("lb-next");
                 modeCard.Add(cardNext);
+                SlantPlate.On(modeCard, true);
             }
             yardButton = Bind(root, "yard", () => BrowseYard?.Invoke());
             AddIcon(yardButton, MenuMarks.Icon.Rook);
             play = Bind(root, "play", PressPlay);
             playText = play?.Q<Label>(className: "fb-text");
-            playKey = root.Q<VisualElement>("play-key");
             start = Bind(root, "start", () => StartGame?.Invoke());
             cancel = Bind(root, "cancel", () => Cancel?.Invoke());
+            foreach (var button in new[] { yardButton, play, start, cancel })
+            {
+                var plate = SlantPlate.On(button);
+                if (plate != null && button == play) plate.Chequered = true;
+            }
+            var row = root.Q("lb-row");
+            if (row?.parent != null) 
+            {
+                row.parent.Add(startNet = new StartNet(row, modeCard, yardButton, play, start, cancel));
+                row.parent.Add(swordCut = new SwordCut(row, modeCard, yardButton, play, start, cancel));
+            }
         }
 
         // A line icon before a flat button's words.
@@ -66,11 +80,11 @@ namespace ChessFight.Game
             button.Insert(0, mark);
         }
 
-        // "폰 러쉬 · 나갔던 경기가 … · 내 자리로 …" on one line if it fits, or broken at its last dot.
+        // "나갔던 폰 러쉬 경기가 …. 내 자리로 …" on one line if it fits, or a sentence a line.
         static string TwoLines(string text, int units)
         {
-            int dot = Units(text) > units ? text.LastIndexOf(" · ", System.StringComparison.Ordinal) : -1;
-            return dot < 0 ? text : text.Substring(0, dot) + "\n" + text.Substring(dot + 3);
+            int stop = Units(text) > units ? Mathf.Max(text.LastIndexOf(". ", System.StringComparison.Ordinal), text.LastIndexOf('。')) : -1;
+            return stop < 0 ? text : text.Substring(0, stop + 1) + "\n" + text.Substring(stop + 1).TrimStart();
         }
 
         static void Say(Label label, string text)
@@ -91,20 +105,20 @@ namespace ChessFight.Game
         // The size the party's matching would look for just now: the pick, or the next one the party fits in.
         static int StartSize(in HudModel model) => MatchFormat.Queue(model.ModeKey, model.MatchSize, model.LeastMatchSize);
 
-        // "3 대 3"; nothing for a mode of one size.
+        // "5 대 5"; nothing for a mode of one size.
         static string SizeWords(string mode, int size) => MatchFormat.Fixed(mode) > 0 ? "" : Loc.F("{0} 대 {1}", size, size);
 
-        // R1011: a party bigger than Sword Fight's side does not match into it.
+        // R1011: a party bigger than the mode's largest side (Sword Fight four, Pawn Rush five, R1147) does not match into it.
         static bool CanStartMatching(in HudModel model) =>
             model.Online && model.Leader && !model.Busy && model.CanPlay && !MatchFormat.TooBig(model.ModeKey, model.LeastMatchSize);
 
-        // Why it is off, "" when it is on or the button itself says so: a party too big for Sword Fight, a deserter's stop,
+        // Why it is off, "" when it is on or the button itself says so: a party too big for the mode, a deserter's stop,
         // a left match still running, a member still in one, bots in the party.
         static string WhyNotStart(in HudModel model)
         {
             if (!model.Online || model.Busy) return "";
             if (model.Leader && MatchFormat.TooBig(model.ModeKey, model.LeastMatchSize))
-                return Loc.F(MatchFormat.FixedSizeMessage, MatchFormat.Fixed(model.ModeKey));
+                return Loc.F(MatchFormat.TooBigMessage(model.ModeKey), MatchFormat.MostParty(model.ModeKey));
             if (!string.IsNullOrEmpty(model.PlayNote)) return model.PlayNote;
             return model.Leader && !model.CanPlay ? model.BotsNote ?? "" : "";
         }
@@ -118,7 +132,19 @@ namespace ChessFight.Game
             if (!CanStartMatching(msModel)) return;
             int size = StartSize(msModel);
             if (size != msModel.MatchSize) PickSize?.Invoke(size);
+            var show = ShowOf(msModel.ModeKey);
+            if (show != null) { show.Throw(); thrownAt = Time.unscaledTime; }
             Play?.Invoke();
+        }
+
+        // R1140: what the start sets off, a net in 폰 러쉬 and two swords' cuts in 소드 파이트.
+        StartShow ShowOf(string mode) => GameModes.Sword(mode) ? swordCut : GameModes.PawnRush(mode) ? startNet : null;
+
+        // The shown mode's held at a moment, for LobbyTabsCapture's pictures (less than 0: away).
+        public void PreviewStartShow(float seconds)
+        {
+            ShowOf(msModel.ModeKey)?.Hold(seconds);
+            HoldStation(seconds);
         }
 
         // ---------- refresh ----------
@@ -128,22 +154,22 @@ namespace ChessFight.Game
             bool busy = model.Busy, member = model.Online && !model.Leader, toYard = MemberToYard(model);
             bool opens = Tab == LobbyTab.Play && CanOpenModeSelect(model);
             if (stationSeen && busy != stationBusy) stationGuardUntil = Time.unscaledTime + StationGuard;
+            // While the banner over the hall says it (a match found, waiting for the party) the card has nothing to add.
+            bool told = busy && model.ShowMatch;
+            SeatStation(busy, told, stationSeen);
             stationSeen = true;
             stationBusy = busy;
+            Show(modeCard, !told);
 
             var mode = GameModes.Find(model.ModeKey) ?? GameModes.Default;
-            // While the banner over the hall says it (a match found, waiting for the party), the card says only what is played.
-            bool told = busy && model.ShowMatch;
             string name = Loc.T(mode.Name), small = busy && !told ? model.BusySub ?? "" : SizeWords(mode.Key, StartSize(model));
             Say(cardSize, small);
             Say(cardMore, busy ? name : Loc.T("모드 변경"));
             Show(cardMore, busy ? !told : opens);
             Show(cardLine, small != "" && (busy ? !told : opens));
-            Show(cardKey, opens);
             Show(cardNext, opens);
             string big = busy && !told ? model.BusyTitle : name;
             Say(cardName, big);
-            Show(spinner, busy);
             Enable(modeCard, opens);
 
             Show(yardButton, !busy && !member);
@@ -156,12 +182,12 @@ namespace ChessFight.Game
             play?.EnableInClassList("lb-long", Units(words) > (member ? 24 : 13));
             play?.EnableInClassList("lb-longer", !member && Units(words) > 16);
             bool starts = toYard || CanStartMatching(model);
-            Show(playKey, starts);
             Show(play, !busy);
             Enable(play, starts);
-            Show(cancel, busy);
+            // R1148: not once the match has started - pressing it then left the match just found
+            Show(cancel, busy && !model.Found);
             Enable(cancel, model.CanCancel);
-            Show(start, busy && model.ShowStart);
+            Show(start, busy && model.ShowStart && !model.Found);
             Enable(start, model.CanStart);
             // A room's two share the row.
             string leave = busy && !model.Matching && model.ShowStart ? Loc.T("방 나가기") : Loc.T("매칭 취소");

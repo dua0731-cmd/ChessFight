@@ -49,7 +49,7 @@ namespace ChessFight.Game
         public event Action Cancelled;
 
         PanelSettings ownedPanel;
-        VisualElement root, fieldBox, bubble, startButton, startKey, suggestButton, pawnBox, dice, backButton, ribbon;
+        VisualElement root, fieldBox, bubble, startButton, suggestButton, pawnBox, dice, backButton, ribbon;
         TextField field;
         Label placeholder, counter, bubbleText, startText, ribbonText;
         NameStage stage;
@@ -85,7 +85,6 @@ namespace ChessFight.Game
             bubbleText = root.Q<Label>("name-bubble-text");
             startButton = root.Q<VisualElement>("name-start");
             startText = root.Q<Label>("name-start-text");
-            startKey = root.Q<VisualElement>("name-start-key");
             ribbon = root.Q<VisualElement>("name-ribbon");
             ribbonText = root.Q<Label>("name-ribbon-text");
             pawnBox = root.Q<VisualElement>("name-pawn");
@@ -99,7 +98,7 @@ namespace ChessFight.Game
             if (backdrop != null && picture != null) backdrop.style.backgroundImage = new StyleBackground(picture);
             root.Q<VisualElement>("name-screen")?.EnableInClassList("name-renaming", renaming);
             string now = PlayerNames.Tidy(prefill ?? "");
-            SetText("name-note", renaming ? (now != "" ? Loc.F("지금 이름 · {0}", now) : "") : Loc.T("나중에 언제든 바꿀 수 있어요"));
+            SetText("name-note", renaming ? (now != "" ? Loc.F("지금 이름: {0}", now) : "") : Loc.T("나중에 언제든 바꿀 수 있어요"));
             var title = root.Q<VisualElement>("name-title");
             title?.Add(SilverText(renaming ? Loc.T("이름 바꾸기") : Loc.T("이름을 정해 주세요"), 52f, 560f, 62f));
             var rule = root.Q<VisualElement>("name-rule-silver");
@@ -297,9 +296,8 @@ namespace ChessFight.Game
             if (startText != null)
                 startText.text = renaming ? (confirming ? Loc.T("바꿨어요! 돌아가는 중") : Loc.T("이 이름으로 바꾸기"))
                                           : (confirming ? Loc.T("좋아요! 로비로 가는 중") : Loc.T("이 이름으로 시작"));
-            if (startKey != null) startKey.style.display = confirming ? DisplayStyle.None : DisplayStyle.Flex;
 
-            // The name as the lobby will show it, on its ribbon over the pawn: it pops up with the first letter.
+            // The name as the lobby will show it over the pawn: it pops up with the first letter.
             if (ribbon != null && ribbonText != null)
             {
                 string shown = PlayerNames.Tidy(value + Composition());
@@ -412,7 +410,7 @@ namespace ChessFight.Game
 
         // ---------- the pawn ----------
 
-        // Its picture as sharp as the window; the ribbon a little over its head. False until the screen is laid out.
+        // Its picture as sharp as the window; the name a little over its head. False until the screen is laid out.
         bool ShowPawn()
         {
             float wide = pawnBox.resolvedStyle.width, high = pawnBox.resolvedStyle.height, all = root.worldBound.width;

@@ -229,7 +229,7 @@ namespace ChessFight.RagdollLab
             if (Model("RlChessArch", transform, new Vector3(0, 0, tileSize * 8 + 12), Vector3.one)) foreach (var part in archParts) Hide(part);
             var sign = new GameObject("Exit sign"); sign.transform.SetParent(transform, false);
             sign.transform.localPosition = new Vector3(0, 10, tileSize * 8 + 10.9f);
-            var label = sign.AddComponent<TextMesh>(); label.text = "다음 구간 · EXIT"; label.fontSize = 48; label.characterSize = .18f;
+            var label = sign.AddComponent<TextMesh>(); label.text = "다음 구간 EXIT"; label.fontSize = 48; label.characterSize = .18f;
             label.anchor = TextAnchor.MiddleCenter; label.font = RuntimePanels.KoreanFont;
             if (label.font) sign.GetComponent<Renderer>().sharedMaterial = label.font.material;
             for (int side = 0; side < 2; side++) BuildGiant(side);

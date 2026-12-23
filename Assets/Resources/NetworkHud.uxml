@@ -45,10 +45,11 @@
                     <ui:Button name="ms-room" class="fb fb-wood ms-side-btn">
                         <ui:VisualElement class="ms-side-words" picking-mode="Ignore">
                             <ui:Label text="방 생성" class="ms-side-name" picking-mode="Ignore" />
-                            <ui:Label text="친구끼리 팀을 나눠 대결합니다" class="ms-side-sub" picking-mode="Ignore" />
+                            <ui:Label text="고른 모드로 친구끼리 대결합니다" class="ms-side-sub" picking-mode="Ignore" />
                         </ui:VisualElement>
                     </ui:Button>
-                    <!-- 방 생성 pressed: the room's mode and size (3 대 3 to 6 대 6), made by the button bottom right. -->
+                    <!-- 방 생성 pressed: how many a side (3 대 3 to 6 대 6) and the seats that makes; the room's mode is the card's
+                         (R1147). Made by the button bottom right. -->
                     <ui:VisualElement name="ms-room-setup" class="ms-room-setup" />
                     <ui:Button name="ms-code" class="fb fb-wood ms-side-btn">
                         <ui:VisualElement class="ms-side-words" picking-mode="Ignore">
@@ -60,13 +61,11 @@
             </ui:VisualElement>
             <ui:Button name="ms-back" class="fb fb-wood fb-sm ms-back">
                 <ui:Label text="돌아가기" picking-mode="Ignore" />
-                <ui:Label text="Esc" class="a-cap fb-cap" picking-mode="Ignore" />
             </ui:Button>
             <ui:VisualElement class="row ms-foot" picking-mode="Ignore">
                 <ui:Label name="ms-note" class="ms-note" picking-mode="Ignore" />
                 <ui:Button name="ms-done" class="fb fb-gold ms-done">
                     <ui:Label text="선택 완료" class="fb-text" picking-mode="Ignore" />
-                    <ui:Label text="Enter" class="a-cap fb-cap" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="ms-cancel" class="fb fb-red ms-done">
                     <ui:Label text="매칭 취소" class="fb-text" picking-mode="Ignore" />
@@ -94,32 +93,20 @@
                 <ui:Button name="tab-dress" text="꾸미기" class="a-tab a-tab-btn" />
             </ui:VisualElement>
             <ui:VisualElement class="grow" picking-mode="Ignore" />
-            <!-- 10-17: the party (count, code, bots, join by code, private room, leave) opens from here. -->
-            <ui:Button name="party-open" text="파티" class="a-btn a-top" />
-            <ui:Button name="friends-open" text="친구" class="a-btn a-top" />
-            <ui:Button name="details-open" text="정보" class="a-btn a-top" />
-            <ui:VisualElement class="a-top-rule" picking-mode="Ignore" />
-            <!-- R1135: my crowns, what 꾸미기 is paid with; pressing them opens it. -->
-            <ui:Button name="purse-open" class="a-btn a-top a-purse">
-                <ui:VisualElement name="purse-crown" class="a-crown" picking-mode="Ignore" />
-                <ui:Label name="purse" text="0" class="a-btn-text" picking-mode="Ignore" />
-            </ui:Button>
-            <!-- My name, with the piece I play most; pressing it changes the name (R85, NameChange). -->
+            <!-- 2026-12-23 (the user's picture): my piece and name, a rule, the friends, the settings - nothing else. The party's card
+                 opens from the friends' one, my crowns are in 꾸미기, the connection card and the FPS are gone. -->
+            <!-- My name, with the piece I play most and a dot, green while Steam is there; pressing it changes the name (R85, NameChange). -->
             <ui:Button name="profile-open" class="a-btn a-top a-profile">
                 <ui:VisualElement class="a-face" picking-mode="Ignore">
                     <ui:VisualElement name="profile-face" class="a-face-icon" picking-mode="Ignore" />
+                    <ui:VisualElement name="profile-dot" class="a-face-dot" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:Label name="profile" text="—" class="a-btn-text" picking-mode="Ignore" />
             </ui:Button>
-            <!-- R1100: my FPS after my name (settings → 정보 표시 → FPS 표시; NetworkHudView.ShowPerf). The performance line
-                 top right (ScreenOverlay) stays off while the lobby is up, so it no longer covers the name. -->
-            <ui:VisualElement name="perf-rule" class="a-perf-rule" picking-mode="Ignore" />
-            <ui:VisualElement name="perf-chip" class="a-perf" picking-mode="Ignore">
-                <ui:Label name="perf-key" class="perf-key" picking-mode="Ignore" />
-                <ui:Label name="perf-fps" text="—" class="perf-val" picking-mode="Ignore" />
-            </ui:VisualElement>
+            <ui:VisualElement class="a-top-rule" picking-mode="Ignore" />
+            <ui:Button name="friends-open" text="친구" class="a-btn a-top a-mark" />
             <!-- R1135: the settings window, as Esc opens it. The window plays its own sound (snd-none). -->
-            <ui:Button name="settings-open" text="설정" class="a-btn a-top a-gear snd-none" />
+            <ui:Button name="settings-open" text="설정" class="a-btn a-top a-mark snd-none" />
         </ui:VisualElement>
 
         <!-- Top centre: short notices, the offline banner and the matchmaking panel. -->
@@ -174,37 +161,40 @@
              time and only 매칭 취소 is under it (the user 12-05: "상대를 찾는 중 이랑 취소 버튼만 남기고"); the leader's card
              opens the mode screen then too, where the way into the yard is. lb-art: the place for the mode's picture, its
              medallion before a castle until the user's shots are in (LobbyArt.ModeEmblem). The view puts the way back into a
-             left match over it and why the start is off under it (NetworkHudView.Station.cs). -->
+             left match over it and why the start is off under it (NetworkHudView.Station.cs). 2026-12-23: while matching all of
+             it stands at the top centre (NetworkHudView.StationMove.cs). -->
         <ui:VisualElement name="bottom-right" class="bottom-right" picking-mode="Ignore">
-            <ui:Button name="mode-card" class="fb fb-card lb-card">
-                <ui:VisualElement name="lb-art" class="lb-art" picking-mode="Ignore" />
-                <ui:VisualElement class="row lb-small" picking-mode="Ignore">
-                    <ui:Label name="lb-size" class="lb-size" picking-mode="Ignore" />
-                    <ui:VisualElement name="lb-line" class="lb-line" picking-mode="Ignore" />
-                    <ui:Label name="lb-more" text="모드 변경" class="lb-more" picking-mode="Ignore" />
-                    <ui:Label name="lb-key" text="M" class="a-cap fb-cap lb-key" picking-mode="Ignore" />
+            <!-- the block itself: SwordCut shakes this one; lb-mask shuts and opens it on its way up and back, and its place is the outer
+                 one's (NetworkHudView.StationMove.cs) -->
+            <ui:VisualElement name="lb-mask" picking-mode="Ignore">
+            <ui:VisualElement name="lb-block" class="lb-block" picking-mode="Ignore">
+                <ui:Button name="mode-card" class="fb fb-card lb-card">
+                    <ui:VisualElement name="lb-art" class="lb-art" picking-mode="Ignore" />
+                    <ui:VisualElement class="row lb-small" picking-mode="Ignore">
+                        <ui:Label name="lb-size" class="lb-size" picking-mode="Ignore" />
+                        <ui:VisualElement name="lb-line" class="lb-line" picking-mode="Ignore" />
+                        <ui:Label name="lb-more" text="모드 변경" class="lb-more" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="lb-name" class="lb-name" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:VisualElement name="lb-row" class="row lb-row" picking-mode="Ignore">
+                    <ui:Button name="yard" class="fb fb-dark lb-btn lb-yard">
+                        <ui:Label text="연습장" class="fb-text" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="play" class="fb fb-gold lb-btn lb-play">
+                        <ui:Label text="매칭 시작" class="fb-text" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="cancel" class="fb fb-red lb-btn lb-play">
+                        <ui:Label text="매칭 취소" class="fb-text" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="start" class="fb fb-gold lb-btn lb-play lb-start">
+                        <ui:Label text="경기 시작" class="fb-text" picking-mode="Ignore" />
+                    </ui:Button>
                 </ui:VisualElement>
-                <ui:Label name="lb-name" class="lb-name" picking-mode="Ignore" />
-                <ui:VisualElement name="spinner" class="spinner lb-spinner" picking-mode="Ignore" />
-            </ui:Button>
-            <ui:VisualElement name="lb-row" class="row lb-row" picking-mode="Ignore">
-                <ui:Button name="yard" class="fb fb-dark lb-btn lb-yard">
-                    <ui:Label text="연습장" class="fb-text" picking-mode="Ignore" />
-                </ui:Button>
-                <ui:Button name="play" class="fb fb-gold lb-btn lb-play">
-                    <ui:Label text="매칭 시작" class="fb-text" picking-mode="Ignore" />
-                    <ui:Label name="play-key" text="Enter" class="a-cap fb-cap" picking-mode="Ignore" />
-                </ui:Button>
-                <ui:Button name="cancel" class="fb fb-red lb-btn lb-play">
-                    <ui:Label text="매칭 취소" class="fb-text" picking-mode="Ignore" />
-                </ui:Button>
-                <ui:Button name="start" class="fb fb-gold lb-btn lb-play lb-start">
-                    <ui:Label text="경기 시작" class="fb-text" picking-mode="Ignore" />
-                    <ui:Label text="Enter" class="a-cap fb-cap" picking-mode="Ignore" />
-                </ui:Button>
+            </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-        <!-- R1135: bottom left, the challenge nearest its end with what it gives (NetworkHudView.Front.cs); opens 도전과제 on it. -->
+        <!-- R1142: bottom left, only for a few seconds after a match that brought a challenge on (NetworkHudView.GoalShow.cs); opens 도전과제 on it. -->
         <ui:Button name="next-goal" class="fb fb-card ng-card play-only">
             <ui:VisualElement name="ng-pic" class="ng-pic" picking-mode="Ignore" />
             <ui:VisualElement class="ng-texts" picking-mode="Ignore">
@@ -224,6 +214,7 @@
              every card that opens over the lobby (.cp), as wide as the mode card under it, with the pages' flat buttons. -->
         <ui:VisualElement name="party-card" class="side-card party-card cp">
             <ui:VisualElement class="row panel-head">
+                <ui:Button name="party-friends" text="친구" class="panel-tab" />
                 <ui:Label text="파티" class="panel-title" />
                 <ui:Label name="party-count" text="1/6" class="panel-count" />
                 <ui:VisualElement class="grow" picking-mode="Ignore" />
@@ -249,24 +240,12 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Developer details, toggled from the top bar. R999: the status line, a hairline, then the details as
-             label / value rows (NetworkHudView.DrawDetails splits the "details" text; that label stays hidden). -->
-        <ui:VisualElement name="details-card" class="side-card details-card cp">
-            <ui:VisualElement class="row panel-head">
-                <ui:Label text="연결 정보" class="panel-title" />
-                <ui:VisualElement class="grow" picking-mode="Ignore" />
-                <ui:Button name="details-close" text="✕" class="panel-x" />
-            </ui:VisualElement>
-            <ui:Label name="status" class="status" />
-            <ui:Label name="details" class="details" />
-            <ui:VisualElement name="details-rows" class="details-rows" />
-        </ui:VisualElement>
-
         <!-- The friends. Paged, not searched: a panel driven by the fallback click router receives no keystrokes, so nothing
              here needs typing. The pager only when there is a second page (R999). -->
         <ui:VisualElement name="friends" class="side-card friends-card cp">
             <ui:VisualElement class="row panel-head">
-                <ui:Label text="친구" class="panel-title" />
+                <ui:Label text="친구" class="panel-title panel-title-first" />
+                <ui:Button name="party-open" text="파티" class="panel-tab" />
                 <ui:Label name="friends-info" class="panel-count" />
                 <ui:VisualElement class="grow" picking-mode="Ignore" />
                 <ui:Button name="friends-close" text="✕" class="panel-x" />
@@ -310,11 +289,9 @@
                 <ui:VisualElement class="row modal-row">
                     <ui:Button name="join-party" class="fb modal-btn">
                         <ui:Label text="파티 참가" class="fb-text" picking-mode="Ignore" />
-                        <ui:Label text="Enter" class="a-cap fb-cap" picking-mode="Ignore" />
                     </ui:Button>
                     <ui:Button name="join-test" class="fb modal-btn modal-btn-last">
                         <ui:Label text="비공개 방 참가" class="fb-text" picking-mode="Ignore" />
-                        <ui:Label text="Enter" class="a-cap fb-cap" picking-mode="Ignore" />
                     </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>

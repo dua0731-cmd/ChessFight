@@ -57,15 +57,15 @@ namespace ChessFight.RagdollLab
         /// <summary>Paint the broken part red and the rest of its quads blue (to see where it is drawn).</summary>
         public static bool BreachDebug;
 
-        Material matBreach;
+        Material matBreach, matBreachDepth;
         bool breachLooked;
 
         sealed class Breach
         {
             public SwordFightSkills king;
             public int uses;
-            public GameObject face, top;
-            public MeshRenderer rf, rt;
+            public GameObject face, top, faceDepth, topDepth;
+            public MeshRenderer rf, rt, rfd, rtd;
             public readonly MaterialPropertyBlock b = new MaterialPropertyBlock();
             public Vector3 at, outward;
             public float topY, bottomY, seed;
@@ -73,7 +73,15 @@ namespace ChessFight.RagdollLab
             public float released = -1f;
             /// <summary>Healed and gone (what lies round it goes with it).</summary>
             public bool gone;
-            public Renderer blade, guard;
+            /// <summary>R1144: the sword he carries, drawn once more where the stone is broken (a child of its model, so it goes
+            /// with it), and its look on the render queue after the crater's depth.</summary>
+            public GameObject sword;
+            public Transform swordOf;
+            public readonly List<Material> steel = new List<Material>();
+            /// <summary>The model drawn back along its blade while it is in the stone (SlideStuckSword): which one, how far now,
+            /// and where it belongs along the sword.</summary>
+            public Transform slid;
+            public float slide, slidHome;
             public float trickle;
             /// <summary>R196 (E1): the stab's effect, whose glow its cracks take (<see cref="KingStabVfx"/>); null: none.</summary>
             public VfxCrackGlow gild;
@@ -89,6 +97,9 @@ namespace ChessFight.RagdollLab
                 var s = Shader.Find("ChessFight/Skill Breach");
                 if (s == null) s = Resources.Load<Shader>("SwordFightSkillFx/SkillBreach");
                 if (s != null && s.isSupported) matBreach = new Material(s) { hideFlags = HideFlags.HideAndDontSave };
+                var d = Shader.Find("ChessFight/Skill Breach Depth");
+                if (d == null) d = Resources.Load<Shader>("SwordFightSkillFx/SkillBreachDepth");
+                if (d != null && d.isSupported) matBreachDepth = new Material(d) { hideFlags = HideFlags.HideAndDontSave };
             }
             return matBreach != null;
         }
@@ -98,12 +109,92 @@ namespace ChessFight.RagdollLab
             foreach (var g in breaches)
             {
                 g.gone = true;
-                if (g.face != null) Destroy(g.face);
-                if (g.top != null) Destroy(g.top);
+                DropBreach(g);
             }
             breaches.Clear();
             if (matBreach != null) Destroy(matBreach);
+            if (matBreachDepth != null) Destroy(matBreachDepth);
         }
+
+        static void DropBreach(Breach g)
+        {
+            foreach (var go in new[] { g.face, g.top, g.faceDepth, g.topDepth }) if (go != null) Destroy(go);
+            DropStuckSword(g);
+            if (g.slid != null) PlaceAlong(g.slid, g.slidHome);
+            g.slid = null;
+        }
+
+        static void PlaceAlong(Transform model, float z)
+        {
+            var p = model.localPosition;
+            model.localPosition = new Vector3(p.x, p.y, z);
+        }
+
+        /// <summary>The model's hilt is longer than the prototype's boxes the stab was measured with, so where the hand holds it
+        /// (just above the pommel) its guard went 17 cm into the stone and the grip stood in the wall. While it is stuck the
+        /// drawn model sits further back: the guard at the wall's face, the blade in the stone, the hand under the guard.
+        /// Let go, it slides home as he springs. The drawing only: the hilt an enemy can strike (Hilt) stays.</summary>
+        void SlideStuckSword(Breach g, bool on)
+        {
+            if (on && g.slid == null && g.king != null && g.king.Fighter != null && g.king.Fighter.SwordModel != null)
+            {
+                g.slid = g.king.Fighter.SwordModel;
+                g.slidHome = g.slid.localPosition.z;
+                g.slide = Mathf.Max(0f, g.slidHome + GuardUp * g.king.Fighter.SwordModelScale - GuardAtFace);
+            }
+            if (g.slid == null) return;
+            if (!on) g.slide = Mathf.MoveTowards(g.slide, 0f, Time.deltaTime / .8f);
+            PlaceAlong(g.slid, g.slidHome - g.slide);
+            if (!on && g.slide <= 0f) g.slid = null;
+        }
+
+        /// <summary>The guards of the sword models sit 0.09 m up from their origin (SwordFightPawn.UpdateSwordModel); the wall's
+        /// face is about 0.19 m ahead of the hand on the stuck sword (Hilt is 0.18 m out).</summary>
+        const float GuardUp = .09f, GuardAtFace = .19f;
+
+        static void DropStuckSword(Breach g)
+        {
+            if (g.sword != null) Destroy(g.sword);
+            foreach (var m in g.steel) if (m != null) Destroy(m);
+            g.steel.Clear();
+            g.sword = null; g.swordOf = null;
+        }
+
+        /// <summary>R1144 (사용자 12-23: "킹e 왕의 귀환 칼 박을 때 우리가 쓰는 모델링 칼이 아니라 아주 예전에 프로토타입 칼이야"): the
+        /// sword in the stone is the one he carries, his skin's too. The wall hides the model from its face on, so a copy of it is
+        /// drawn after the crater's own depth is in (SkillBreachDepth): it stands in the break down to where the stone takes it.
+        /// The boxes SkillBreach drew there are gone.</summary>
+        void KeepStuckSword(Breach g, bool on)
+        {
+            var model = on && matBreachDepth != null ? g.king.Fighter.SwordModel : null;
+            if (model == null || !model.gameObject.activeInHierarchy)
+            {
+                if (g.swordOf != null || g.sword != null) DropStuckSword(g);
+                return;
+            }
+            if (g.swordOf != model || g.sword == null)
+            {
+                DropStuckSword(g);
+                g.swordOf = model;
+                g.sword = Instantiate(model.gameObject, model, false);
+                g.sword.name = "Sword in the stone";
+                g.sword.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                g.sword.transform.localScale = Vector3.one;
+                foreach (var r in g.sword.GetComponentsInChildren<Renderer>(true))
+                {
+                    var m = new Material(r.sharedMaterial) { hideFlags = HideFlags.HideAndDontSave, renderQueue = StuckSwordQueue };
+                    r.sharedMaterial = m;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    g.steel.Add(m);
+                }
+            }
+            // The sword's colour as it is now (a skill's tint).
+            var worn = model.GetComponentInChildren<Renderer>();
+            if (worn != null) foreach (var m in g.steel) m.color = worn.sharedMaterial.color;
+        }
+
+        /// <summary>After the crater (2501) and its depth (2502), before every other transparent thing.</summary>
+        const int StuckSwordQueue = 2503;
 
         /// <summary>How far a breach has healed: 0 while the sword is in and a while after, 1 gone.</summary>
         float BreachHealed(Breach g)
@@ -152,14 +243,6 @@ namespace ChessFight.RagdollLab
             var g = new Breach { king = s, uses = s.EdgeUses, at = at, outward = o, topY = top, bottomY = floor.Bottom, seed = Random.Range(0f, 40f) };
             if (brass) { g.b.SetColor("_Inside", new Color(wood.r, wood.g, wood.b, 1f)); g.b.SetFloat("_Skin", 0.06f); }
             else { g.b.SetColor("_Inside", new Color(1f, 1f, 1f, 0f)); g.b.SetFloat("_Skin", 0f); }
-            if (s.Fighter != null && s.Fighter.SwordBody != null)
-            {
-                var sw = s.Fighter.SwordBody.transform;
-                var b = sw.Find("Blade");
-                var gd = sw.Find("Guard");
-                g.blade = b != null ? b.GetComponent<Renderer>() : null;
-                g.guard = gd != null ? gd.GetComponent<Renderer>() : null;
-            }
             if (BreachReady())
             {
                 float half = BreachRadius * 1.2f + BreachCracks + 0.08f;
@@ -170,6 +253,16 @@ namespace ChessFight.RagdollLab
                 Vector3 lipTop = new Vector3(at.x, top + 0.002f, at.z);
                 g.top.transform.SetPositionAndRotation(lipTop - o * (half * 0.5f), Quaternion.LookRotation(Vector3.up, -o));
                 g.top.transform.localScale = new Vector3(2f * half, half, 1f);
+                if (matBreachDepth != null)
+                {
+                    g.faceDepth = BreachQuad("King breach (face depth)", out g.rfd, matBreachDepth);
+                    g.topDepth = BreachQuad("King breach (top depth)", out g.rtd, matBreachDepth);
+                    foreach (var (from, to) in new[] { (g.face, g.faceDepth), (g.top, g.topDepth) })
+                    {
+                        to.transform.SetPositionAndRotation(from.transform.position, from.transform.rotation);
+                        to.transform.localScale = from.transform.localScale;
+                    }
+                }
             }
             breaches.Add(g);
 
@@ -189,13 +282,13 @@ namespace ChessFight.RagdollLab
             kit.Run(60f, (f, dt) => StepBreach(g, f.age, dt));
         }
 
-        GameObject BreachQuad(string name, out MeshRenderer r)
+        GameObject BreachQuad(string name, out MeshRenderer r, Material look = null)
         {
             var go = new GameObject(name);
             go.transform.SetParent(kit.root, false);
             go.AddComponent<MeshFilter>().sharedMesh = kit.meshQuad;
             r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = matBreach;
+            r.sharedMaterial = look != null ? look : matBreach;
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
             r.enabled = false;
@@ -228,8 +321,7 @@ namespace ChessFight.RagdollLab
             if (heal >= 1f || age > 59f)
             {
                 g.gone = true;
-                if (g.face != null) Destroy(g.face);
-                if (g.top != null) Destroy(g.top);
+                DropBreach(g);
                 breaches.Remove(g);
                 return false;
             }
@@ -262,21 +354,14 @@ namespace ChessFight.RagdollLab
                 b.SetFloat("_GlowInside", inside);
                 b.SetFloat("_Debug", BreachDebug ? 1f : 0f);
                 bool blade = inStone && alive && s.Fighter != null && s.Fighter.SwordBody != null && s.SwordAt != null;
-                b.SetFloat("_BladeOn", blade ? 1f : 0f);
-                if (blade)
-                {
-                    var sw = s.Fighter.SwordBody.transform;
-                    b.SetVector("_BladePos", sw.position);
-                    b.SetVector("_BladeX", sw.right);
-                    b.SetVector("_BladeY", sw.up);
-                    b.SetVector("_BladeZ", sw.forward);
-                    if (g.blade != null) b.SetColor("_BladeColor", g.blade.sharedMaterial.color);
-                    if (g.guard != null) b.SetColor("_GuardColor", g.guard.sharedMaterial.color);
-                }
+                SlideStuckSword(g, blade);
+                KeepStuckSword(g, blade);
                 b.SetFloat("_Surface", 0f);
                 g.rf.SetPropertyBlock(b);
+                if (g.rfd != null) { g.rfd.SetPropertyBlock(b); g.rfd.enabled = true; }
                 b.SetFloat("_Surface", 1f);
                 g.rt.SetPropertyBlock(b);
+                if (g.rtd != null) { g.rtd.SetPropertyBlock(b); g.rtd.enabled = true; }
                 g.rf.enabled = g.rt.enabled = true;
             }
             // While he hangs, grit trickles out of the rim.

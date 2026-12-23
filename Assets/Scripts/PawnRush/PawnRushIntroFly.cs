@@ -22,7 +22,7 @@ namespace ChessFight.PawnRush
         /// <summary>The fly-over's length (s), added before the bar's countdown in an online round. Every PC must use the
         /// same number (SteamSession.Protocol v83 on main - R1051; the 12.9-test build's v80).</summary>
         public const float FlySeconds = 7f;
-        const float BlendSeconds = 1.1f, GoShown = .8f;
+        const float BlendSeconds = 1.1f;
         const float Height = 16f, Behind = 15f, LookAhead = 18f;
 
         static PawnRushIntroFly current;
@@ -31,13 +31,13 @@ namespace ChessFight.PawnRush
         readonly List<float> along = new List<float>();
         float length;
         bool built, flew, instantHeld;
-        GUIStyle numberStyle;
 
         /// <summary>Once per online round, when its start bar is set to the shared clock.</summary>
         public static void Ensure()
         {
             if (current != null) return;
             current = new GameObject("Pawn Rush intro fly-over").AddComponent<PawnRushIntroFly>();
+            MatchCount.Warm(Loc.T("출발!"));
         }
 
         void OnDestroy()
@@ -65,6 +65,7 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
+            Count();
             float left = Remaining;
             if (left < 0f || LoadingScreenView.Showing) { HoldInstant(false); return; }
             float flyLeft = left - Countdown;
@@ -142,38 +143,14 @@ namespace ChessFight.PawnRush
             return path[path.Count - 1];
         }
 
-        // 3, 2, 1 over the bar's last seconds, "출발!" as it sinks.
-        void OnGUI()
+        // 3, 2, 1 over the bar's last seconds, "출발!" as it sinks (R1148: MatchCount, the same in both modes).
+        void Count()
         {
-            if (Event.current == null || Event.current.type != EventType.Repaint) return;
             if (StartBar.Current == null || !StartBar.Current.Clocked || LoadingScreenView.Showing || SettingsWindow.IsOpen) return;
             float left = StartBar.Current.Remaining;
-            float since = -(float)(StartBar.Current.ReleaseClock - Gameplay.ObstacleClock.Now);
-            string text;
-            float age;
-            if (left > 0f && left <= Countdown) { int n = Mathf.CeilToInt(left); text = n.ToString(); age = n - left; }
-            else if (left <= 0f && since >= 0f && since < GoShown) { text = Loc.T("출발!"); age = since; }
-            else return;
-            float h = Screen.height;
-            if (numberStyle == null)
-            {
-                numberStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow, fontStyle = FontStyle.Bold };
-                var font = RuntimePanels.TitleFont != null ? RuntimePanels.TitleFont : RuntimePanels.KoreanFont;
-                if (font != null) numberStyle.font = font;
-            }
-            // each number slams in from 1.6x and fades over its second
-            float pop = 1f + .6f * Mathf.Pow(1f - Mathf.Clamp01(age / .18f), 3f);
-            float alpha = 1f - Mathf.Clamp01((age - .7f) / .3f);
-            numberStyle.fontSize = Mathf.RoundToInt(h * (text.Length > 1 ? .13f : .22f) * pop);
-            var box = new Rect(0f, h * .18f, Screen.width, h * .32f);
-            var old = GUI.color;
-            numberStyle.normal.textColor = Color.white;
-            float off = Mathf.Max(2f, h * .006f);
-            GUI.color = new Color(.55f, .38f, .12f, .95f * alpha);   // the entrance screen's hard brass shadow
-            GUI.Label(new Rect(box.x + off, box.y + off, box.width, box.height), text, numberStyle);
-            GUI.color = new Color(1f, .97f, .9f, alpha);
-            GUI.Label(box, text, numberStyle);
-            GUI.color = old;
+            if (left <= 0f) left = (float)(StartBar.Current.ReleaseClock - Gameplay.ObstacleClock.Now);
+            if (left > Countdown || left < -MatchCount.GoSeconds) return;
+            MatchCount.Show(left, Countdown, Loc.T("출발!"));
         }
     }
 }

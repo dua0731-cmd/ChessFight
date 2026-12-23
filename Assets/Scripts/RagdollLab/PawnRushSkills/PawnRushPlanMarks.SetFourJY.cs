@@ -111,7 +111,7 @@ namespace ChessFight.RagdollLab
             {
                 float built = Mathf.Min(s.jyBuildLength, me.PlanTime * s.jyBuildSpeed), share = 1f - built / Mathf.Max(1f, s.jyBuildLength);
                 int turnsLeft = Mathf.Max(0, s.jyBuildTurns - me.PlanNote);
-                string keys = Loc.F("성벽 짓기 · 이동 키: 꺾기 · {0}: 끝내기", JySkillKey(me));
+                string keys = Loc.F("성벽 짓기    이동 키로 꺾기    {0} 키로 끝내기", JySkillKey(me));
                 float w = Mathf.Max(320f, jySmall.CalcSize(new GUIContent(keys)).x + 40f), h = 70f;
                 float x = (Screen.width - w) * 0.5f, y = Screen.height - h - 24f;
                 Panel(white, new Rect(x, y, w, h));
@@ -174,7 +174,7 @@ namespace ChessFight.RagdollLab
                 swordAiming = false;
                 float w = 380f, h = 40f, x = (Screen.width - w) * 0.5f, y = Screen.height - h - 150f;
                 Panel(white, new Rect(x, y, w, h));
-                GUI.Label(new Rect(x, y + 2f, w, h - 4f), "성검 · 좌클릭 꾹 = 겨누기 · F = 넣기", jySmall);
+                GUI.Label(new Rect(x, y + 2f, w, h - 4f), "성검    좌클릭 꾹 눌러 겨누기    F로 넣기", jySmall);
                 return;
             }
             Vector3 aim = cam.transform.forward, flatAim = new Vector3(aim.x, 0f, aim.z);
@@ -245,7 +245,7 @@ namespace ChessFight.RagdollLab
             GUI.color = Color.white;
             float w2 = 420f, h2 = 40f, x2 = (Screen.width - w2) * 0.5f, y2 = Screen.height - h2 - 150f;
             Panel(white, new Rect(x2, y2, w2, h2));
-            GUI.Label(new Rect(x2, y2 + 2f, w2, h2 - 4f), swordSide > 0f ? "→ 오른쪽으로 휘어요 · 떼면 던지기" : "← 왼쪽으로 휘어요 · 떼면 던지기", jySmall);
+            GUI.Label(new Rect(x2, y2 + 2f, w2, h2 - 4f), swordSide > 0f ? "→ 오른쪽으로 휘어요. 떼면 던지기" : "← 왼쪽으로 휘어요. 떼면 던지기", jySmall);
         }
 
         static void Panel(Texture2D white, Rect r)

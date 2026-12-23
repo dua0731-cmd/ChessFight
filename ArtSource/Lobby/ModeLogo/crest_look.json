@@ -1,0 +1,4 @@
+{
+  "PawnRush": {"key": "#FFEFD2", "keyPower": 1.0, "glow": "#F0A030", "glowPower": 0.8, "sky": "#B89468", "skyPower": 1.15, "ground": "#A8662C", "groundPower": 0.75},
+  "SwordFight": {"key": "#EAF2FF", "keyPower": 1.0, "glow": "#5E92E0", "glowPower": 0.85, "sky": "#8C9AB4", "skyPower": 1.2, "ground": "#4A4E68", "groundPower": 0.7}
+}

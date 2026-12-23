@@ -167,7 +167,7 @@ namespace ChessFight.RagdollLab
         // 1 / struggleTaps (times the bonuses), it drains when the clicks stop, and full = free. The
         // grip itself no longer breaks from a thrash (pawnGrabBreakForce is only a safety valve).
         [Tunable(GroupAction, "버둥 탈출 연타 수 (가만히)")] [Range(2f, 60f)] public float struggleTaps = 24f;
-        // R1139: each further piece holding the same pawn makes a click worth less: 1 + struggleCrowd per extra captor, up to the cap.
+        // R1149: each further piece holding the same pawn makes a click worth less: 1 + struggleCrowd per extra captor, up to the cap.
         [Tunable(GroupAction, "여럿이 잡을 때 한 명마다 더 어려움 (배 추가)")] [Range(0f, 2f)] public float struggleCrowd = 0.5f;
         [Tunable(GroupAction, "여럿이 잡을 때 어려움 상한 (배)")] [Range(1f, 5f)] public float struggleCrowdMax = 2.5f;
         [Tunable(GroupAction, "버둥 게이지 감소 (1/초)")] [Range(0f, 2f)] public float struggleDecay = 0.3f;

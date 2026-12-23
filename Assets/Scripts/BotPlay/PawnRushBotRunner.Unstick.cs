@@ -7,7 +7,7 @@ using PawnState = ChessFight.RagdollLab.PawnState;
 
 namespace ChessFight.BotPlay
 {
-    // R1140 (dy 12-23: the bots stay in, their big faults fixed - getting lost first): a bot that is stuck gets itself out,
+    // R1150 (dy 12-23: the bots stay in, their big faults fixed - getting lost first): a bot that is stuck gets itself out,
     // on a real match's host too, where nothing did (R1124: no rescue teleport there, and the progress clock did not run).
     //  - Pinned (Core BotUnstick: it pushes and stays within a metre): it backs off, goes round one side, then the other,
     //    then walks the route for a while instead of the planner's way; if it is still held there it asks the host to be put

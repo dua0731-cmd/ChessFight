@@ -1,7 +1,7 @@
 namespace ChessFight.Network
 {
     /// <summary>
-    /// R1140: what a bot does when its body is pinned - it pushes and stays within a metre of one place, StuckWatch's own
+    /// R1150: what a bot does when its body is pinned - it pushes and stays within a metre of one place, StuckWatch's own
     /// rule for people. One thing after another at the same spot: back off, go round one side, go round the other, take the
     /// other way of walking for a while, and only then ask to be put back, as a person holding R does and no sooner than a
     /// person could (StuckWatch: 5 s of pushing, 2 s of the key; the host's 30 s between two). No Unity, so it is tested.

@@ -1542,7 +1542,7 @@ namespace ChessFight.RagdollLab
                         skillStage = SkillStage.Windup;
                         stageTime = 0f;
                         skillGrabLatch = skillGrabRaw;
-                        SkillDetail = Loc.T("조준 (마우스로 위치 · 좌클릭 설치 · 우클릭/F 취소)");
+                        SkillDetail = Loc.T("조준 (마우스로 위치, 좌클릭으로 설치, 우클릭이나 F로 취소)");
                         BishopAim(s);
                     }
                     break;

@@ -139,7 +139,7 @@ namespace ChessFight.RagdollLab
                 bool mine = me == null || (e.Credit != 0 && e.Credit == game.LocalId) || e.Victim == game.LocalId;
                 if (mine)
                 {
-                    string who = e.Credit == 0 ? Loc.F("{0} — 스스로", NameOf(e.Victim)) : Loc.F("{0} ← {1}의 {2}", NameOf(e.Victim), NameOf(e.Credit), CauseShown(e));
+                    string who = e.Credit == 0 ? Loc.F("{0} 스스로 떨어짐", NameOf(e.Victim)) : Loc.F("{0} ← {1}의 {2}", NameOf(e.Victim), NameOf(e.Credit), CauseShown(e));
                     // JY-sword-rework: "+2" for a fall in a LateDouble match's last seconds (never in Classic).
                     string chip = two ? (IsWhite(1 - e.VictimTeam) ? Loc.T("백팀 +2") : Loc.T("흑팀 +2"))
                                       : IsWhite(1 - e.VictimTeam) ? Loc.T("백팀 +1") : Loc.T("흑팀 +1");
@@ -165,7 +165,7 @@ namespace ChessFight.RagdollLab
                 // JY-sword-rework: a time match has no target, and the clock ends a version's match at its own length.
                 string how = view.Phase == SwordPhase.Result && settings.Target > 0 && view.Clock < settings.Duration - 0.01 ? Loc.F("먼저 {0}점", settings.Target)
                     : view.Clock > settings.Duration + 0.01 ? Loc.T("서든데스") : settings.Rework ? EndAtText() : Loc.T("4:00 종료");
-                Stamp(view.Winner < 0 ? Loc.T("무승부") : IsWhite(view.Winner) ? Loc.T("백팀 승리") : Loc.T("흑팀 승리"), $"{view.White} : {view.Black} · {how}", 3.6f, 0.05f);
+                Stamp(view.Winner < 0 ? Loc.T("무승부") : IsWhite(view.Winner) ? Loc.T("백팀 승리") : Loc.T("흑팀 승리"), $"{view.White} : {view.Black} ({how})", 3.6f, 0.05f);
                 // R679: the winners' or the losers' music from the result on (a draw has none; nothing until its file exists)
                 var self = game.Local;
                 if (view.Winner >= 0 && self != null && self.Pawn != null)
@@ -357,13 +357,6 @@ namespace ChessFight.RagdollLab
             {
                 // R624: a lobby match picked on the entrance screen; the scene's cards are for offline and the lab rooms.
                 case SwordPhase.Pick: if (!PicksBefore) DrawPick(w, h, ui, myTeam); break;
-                case SwordPhase.Countdown:
-                    double count = CountTime;
-                    if (count >= 0) BandStamp(w, h, Mathf.Clamp(3 - (int)count, 1, 3).ToString(), null, (float)(count % 1.0), null, 0);
-                    break;
-                case SwordPhase.Playing:
-                    if (view.Clock < 1.0 && PhaseTime < 1.0) BandStamp(w, h, Loc.T("시작!"), null, (float)PhaseTime, null, 0);
-                    break;
             }
             if (Time.time - stampAt < stampLen) BandStamp(w, h, stampTitle, stampSub, (Time.time - stampAt) / stampLen, stampChip, stampChipTeam);
             if (debugView) Text(new Rect(14f, 70f * ui, 600f, 22f), "F12 판정 표시: 칼 원뿔(노랑) · 장외 선(빨강) · 떨어지기 시작(머리 위)", bodyStyle, Mathf.RoundToInt(13 * ui), Color.yellow, TextAnchor.MiddleLeft);
@@ -505,7 +498,7 @@ namespace ChessFight.RagdollLab
                 // The ultimate's key is Q whatever the settings bind (SwordFightMatch.cs, LabNetLink.Sword.cs); its name as the
                 // dock's Q slot shows it (SwordFightMatch.ReworkHud.cs UltName: the deep ones in 확장판).
                 if (ultLine) SkillLine(new Rect(cr.x + 14f * ui, cr.y + 196f * ui, cw - 28f * ui, 24f * ui), "Q", Loc.T(UltName(p)), chosen, ui);
-                string foot = takenBy != 0 ? Loc.F("{0} 고름", NameOf(takenBy)) : mineNow ? Loc.T("골랐어요") : chosen ? Loc.T("Space · 더블클릭으로 확정") : hot ? Loc.T("클릭해서 선택") : "";
+                string foot = takenBy != 0 ? Loc.F("{0} 고름", NameOf(takenBy)) : mineNow ? Loc.T("골랐어요") : chosen ? Loc.T("Space나 더블클릭으로 확정") : hot ? Loc.T("클릭해서 선택") : "";
                 if (foot != "") Text(new Rect(cr.x, cr.yMax - footUp * ui, cw, 22f * ui), foot, bodyStyle, Mathf.RoundToInt(12 * ui), takenBy != 0 ? Muted : Amber);
                 GUI.color = old;
                 // One click marks the card, a double click sends it (Enter sends the marked one: PickKeys).
@@ -525,14 +518,14 @@ namespace ChessFight.RagdollLab
             GUI.color = Color.white;
             Text(new Rect(x, ly, 70f * ui, 32f * ui), Loc.T("우리 팀"), bodyStyle, Mathf.RoundToInt(13 * ui), Amber, TextAnchor.MiddleLeft);
             float cx = x + 74f * ui;
-            if (mine.HasValue) cx = TeamChip(cx, ly, mine.Value.Picked ? Loc.F("나 · {0}", Loc.T(ChessPieces.Name(mine.Value.Piece))) : Loc.T("나 · 고르는 중"), true, ui);
+            if (mine.HasValue) cx = TeamChip(cx, ly, mine.Value.Picked ? Loc.F("나 ({0})", Loc.T(ChessPieces.Name(mine.Value.Piece))) : Loc.T("나 (고르는 중)"), true, ui);
             foreach (var f in view.Fighters)
             {
                 if (f.Id == game.LocalId || !game.Fighters.TryGetValue(f.Id, out var o) || o == null || o.Pawn.Team != myTeam) continue;
                 if (cx > x + iw * 0.5f) break;   // leave room for the hint on the right
-                cx = TeamChip(cx, ly, f.Picked ? $"{NameOf(f.Id)} · {Loc.T(ChessPieces.Name(f.Piece))}" : Loc.F("{0} · 고르는 중", NameOf(f.Id)), false, ui);
+                cx = TeamChip(cx, ly, f.Picked ? $"{NameOf(f.Id)} ({Loc.T(ChessPieces.Name(f.Piece))})" : Loc.F("{0} (고르는 중)", NameOf(f.Id)), false, ui);
             }
-            string waiting = picked ? Loc.T("골랐어요. 다른 사람을 기다리는 중") : pickAsked.HasValue ? Loc.T("방장에게 보내는 중") : pickChosen.HasValue ? Loc.F("{0} 선택 · Space나 더블클릭으로 확정", Loc.T(ChessPieces.Name(pickChosen.Value))) : Loc.T("클릭 · 1~5로 선택, Space나 더블클릭으로 확정");
+            string waiting = picked ? Loc.T("골랐어요. 다른 사람을 기다리는 중") : pickAsked.HasValue ? Loc.T("방장에게 보내는 중") : pickChosen.HasValue ? Loc.F("{0} 선택, Space나 더블클릭으로 확정", Loc.T(ChessPieces.Name(pickChosen.Value))) : Loc.T("클릭이나 1~5로 선택, Space나 더블클릭으로 확정");
             Text(new Rect(x, ly, iw, 32f * ui), waiting, bodyStyle, Mathf.RoundToInt(13 * ui), Muted, TextAnchor.MiddleRight);
         }
 

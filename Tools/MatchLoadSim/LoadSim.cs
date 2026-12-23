@@ -7,7 +7,7 @@
 //   LoadSim.exe <name> key=value ...      one run; prints a summary and appends one JSON line to out=<file>
 //   LoadSim.exe table <file.jsonl>        the runs of a file as a Markdown table
 // Keys: players, over (seconds they come over), rate (players a second; then players = rate * for), for (seconds run on
-// after the last arrival), pr (share of parties on 폰 러쉬), pr3 (share of 폰 러쉬 parties left at 3 대 3), yard, crash
+// after the last arrival), pr (share of parties on 폰 러쉬), pr5 (share of 폰 러쉬 parties at 5 대 5), yard, crash
 // (chance a queued player's game dies, per minute), patience (mean seconds before a party gives up a search, 0 never),
 // requeue, mix (party sizes 1..6, e.g. 50,25,12,8,3,2), seed, order (oldest|newest|random), cap, data, mdata, owner,
 // view, lag (Steam delays in seconds), warm (seconds before waits count), out.
@@ -29,7 +29,7 @@ public static class LoadSim
         public string Name = "run";
         public int Players = 600;
         public double Over = 60, Rate = 0, RunFor = 240, Warm = 0;
-        public double PawnRushShare = 0.6, PawnRush3Share = 0, YardShare = 0.4, CrashPerMinute = 0.002, Patience = 300, Requeue = 0.7;
+        public double PawnRushShare = 0.6, PawnRush5Share = 1, YardShare = 0.4, CrashPerMinute = 0.002, Patience = 300, Requeue = 0.7;
         public double[] Mix = { 50, 25, 12, 8, 3, 2 };
         public int Seed = 1, MaxAlive = 0;
         public string Out = "";
@@ -119,7 +119,7 @@ public static class LoadSim
                 case "for": c.RunFor = d(); break;
                 case "warm": c.Warm = d(); break;
                 case "pr": c.PawnRushShare = d(); break;
-                case "pr3": c.PawnRush3Share = d(); break;
+                case "pr5": c.PawnRush5Share = d(); break;
                 case "yard": c.YardShare = d(); break;
                 case "crash": c.CrashPerMinute = d(); break;
                 case "patience": c.Patience = d(); break;
@@ -212,9 +212,11 @@ public static class LoadSim
             double r = rng.NextDouble() * sum; int size = 1;
             for (int i = 0; i < cfg.Mix.Length; i++) { r -= cfg.Mix[i]; if (r < 0) { size = i + 1; break; } }
             if (total + size > target) size = target - total;
+            // R1147: 폰 러쉬 takes parties of five at most for now (MatchFormat.PawnRushSix).
+            size = Math.Min(size, MatchFormat.MostParty(GameModes.KingRush.Key));
             bool pr = size > MatchFormat.SwordFightSize || rng.NextDouble() < cfg.PawnRushShare;
             string mode = pr ? GameModes.KingRush.Key : GameModes.SwordFight.Key;
-            int teamSize = pr ? (rng.NextDouble() < cfg.PawnRush3Share && size <= 3 ? 3 : 6) : MatchFormat.SwordFightSize;
+            int teamSize = pr ? (rng.NextDouble() < cfg.PawnRush5Share && size <= 5 ? 5 : 6) : MatchFormat.SwordFightSize;
             double at;
             if (cfg.Rate > 0) { t += -Math.Log(1 - rng.NextDouble()) * mean / cfg.Rate; at = t; }
             else at = cfg.Over <= 0 ? 0 : rng.NextDouble() * cfg.Over;

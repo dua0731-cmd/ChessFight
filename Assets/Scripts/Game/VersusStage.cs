@@ -6,12 +6,14 @@ using UnityEngine.Rendering;
 namespace ChessFight.Game
 {
     // R625, second look (11-13; the user on the first, flat panels with a drawn pawn icon: "뭔가 사진으로 그냥 가져다 붙여
-    // 놓은 거 같은 느낌이야 퀄리티가 부족해"): the versus scene's 3D stage. The players' own pawns (the match's model and
-    // colours, LastSceneFigure.WearPawnRushLook) stand in one row on a maple and walnut board, white's turned toward black's,
-    // under a warm key light that throws their shadows on the board, each with a rim light in its team's colour behind it
-    // (cool for white, amber for black). One camera draws the row into Texture, laid out as the versus scene's 1280 x 720
-    // stage: Stand puts a pawn's feet at a stage point, so each slanted panel shows its own player through its part of the
-    // picture (LoadingScreenView.Versus.cs), and the whole picture, dimmed, fills the screen behind the panels.
+    // 놓은 거 같은 느낌이야 퀄리티가 부족해"): the versus scene's 3D pawns - the players' own (the match's model and colours,
+    // LastSceneFigure.WearPawnRushLook), one row of them turned toward the other side, under a warm key light with a rim
+    // light behind each. One camera draws the row into Texture, laid out as the versus scene's 1280 x 720 stage: Stand puts
+    // a pawn's feet at a stage point, so each card shows its own player through its part of the picture
+    // (LoadingScreenView.Versus.cs).
+    //
+    // R1148 (12-23): the picture is clear round the pawns - they stand on the players' cards, over the hall - and the maple
+    // and walnut board they stood on before is gone.
     //
     // Like LoadingStudio it lives far below the scenes and draws only when asked (Render), with its own light, haze and
     // ambient swapped in around the draw and the scene's directional lights switched off for it.
@@ -26,12 +28,12 @@ namespace ChessFight.Game
         public const float PawnPixels = 160f;
         // The camera's eye and aim heights, in pawn heights.
         const float EyeHeight = .7f, AimHeight = .5f;
-        static readonly Color Clear = new Color(.043f, .031f, .024f);
+        static readonly Color Clear = new Color(.12f, .08f, .055f, 0f);
         // The rim behind each pawn, stronger behind black's (their dark slate would sink into the dark otherwise).
-        static readonly Color RimWhite = new Color(.72f, .82f, 1f), RimBlack = new Color(1f, .68f, .32f);
+        static readonly Color RimWhite = new Color(1f, .92f, .78f), RimBlack = new Color(1f, .74f, .5f);
         static readonly float[] RimIntensity = { 6f, 13f }, PoolIntensity = { 7f, 10.5f };
         const float RimRange = 2.1f;
-        // A warm spot over each pawn: a pool of light on the board around its feet and light on its head.
+        // A warm spot over each pawn: light on its head and shoulders.
         static readonly Color PoolColor = new Color(1f, .87f, .66f);
         const float PoolRange = 6f, PoolAngle = 38f;
         // The pawn's height as it shows, over the renderers' bounds (the skinned model stands a little taller than its
@@ -48,8 +50,6 @@ namespace ChessFight.Game
         readonly LastSceneFigure[] figures = new LastSceneFigure[PerTeam * 2];
         readonly Light[] rims = new Light[PerTeam * 2], pools = new Light[PerTeam * 2];
         readonly List<Light> hidden = new List<Light>();
-        Texture2D boardTexture;
-        Material boardMaterial;
         float pawnHeight = 2f;
         int sceneHandle = -1;
 
@@ -89,31 +89,17 @@ namespace ChessFight.Game
                     pool.enabled = false;
                     pools[team * PerTeam + i] = pool;
                 }
+            // R1148: smooth at once (the sweep comes by once a second, and until then their faces showed)
+            GameCharacters.SweepSkinned();
             pawnHeight = Height(figures[0]);
 
-            // the board: maple and walnut squares of one unit, fading into the dark behind
-            boardTexture = BoardTexture();
-            boardMaterial = LastSceneArt.Textured("versus board", boardTexture, .55f, new Vector2(30f, 30f));
-            var board = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            board.name = "Board";
-            Object.Destroy(board.GetComponent<Collider>());
-            board.transform.SetParent(t, false);
-            // 60 x 60 units: from far behind the row to under the camera, so the screen's foot is board too
-            board.transform.localPosition = Vector3.zero;
-            board.transform.localScale = new Vector3(6f, 1f, 6f);
-            var boardRenderer = board.GetComponent<MeshRenderer>();
-            boardRenderer.sharedMaterial = boardMaterial;
-            boardRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            boardRenderer.receiveShadows = true;
-
-            // the key: warm, from the upper left in front, with soft shadows
+            // the key: warm, from the upper left in front
             key = new GameObject("Key").AddComponent<Light>();
             key.transform.SetParent(t, false);
             key.type = LightType.Directional;
             key.color = new Color(1f, .9f, .77f);
             key.intensity = 1.05f;
-            key.shadows = LightShadows.Soft;
-            key.shadowStrength = .8f;
+            key.shadows = LightShadows.None;
             key.transform.rotation = Quaternion.LookRotation(new Vector3(-.45f, -.75f, -.5f));
             key.enabled = false;
 
@@ -169,7 +155,7 @@ namespace ChessFight.Game
             }
         }
 
-        // Stands a team's `index`-th pawn with its feet on the board at stage point `feet` (pixels of the 1280 x 720
+        // Stands a team's `index`-th pawn with its feet at stage point `feet` (pixels of the 1280 x 720
         // stage, y down), turned `yaw` (radians) from facing the camera, `scale` times its size.
         public void Stand(int team, int index, Vector2 feet, float yaw, float scale)
         {
@@ -179,7 +165,7 @@ namespace ChessFight.Game
             if (figure == null) return;
             var ray = camera.ViewportPointToRay(new Vector3(feet.x / StageWide, 1f - feet.y / StageTall, 0f));
             var t = root.transform;
-            // where the ray meets the board (y = 0 in the stage's space)
+            // where the ray meets the ground (y = 0 in the stage's space)
             Vector3 from = t.InverseTransformPoint(ray.origin), along = t.InverseTransformDirection(ray.direction);
             float s = along.y < -1e-4f ? -from.y / along.y : 0f;
             var spot = from + along * s;
@@ -216,9 +202,6 @@ namespace ChessFight.Game
                     if (light.type == LightType.Directional && !light.transform.IsChildOf(root.transform)) hidden.Add(light);
             }
             bool fog = RenderSettings.fog;
-            var fogMode = RenderSettings.fogMode;
-            var fogColor = RenderSettings.fogColor;
-            float fogStart = RenderSettings.fogStartDistance, fogEnd = RenderSettings.fogEndDistance;
             var ambientMode = RenderSettings.ambientMode;
             Color sky = RenderSettings.ambientSkyColor, equator = RenderSettings.ambientEquatorColor, ground = RenderSettings.ambientGroundColor;
             var ambientLight = RenderSettings.ambientLight;
@@ -231,16 +214,11 @@ namespace ChessFight.Game
             foreach (var light in hidden)
                 if (light != null && light.enabled) { light.enabled = false; on.Add(light); }
 
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Clear;
-            float distance = camera.transform.localPosition.z;
-            RenderSettings.fogStartDistance = distance + 2f;
-            RenderSettings.fogEndDistance = distance + 20f;
+            RenderSettings.fog = false;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.30f, .25f, .21f);
-            RenderSettings.ambientEquatorColor = new Color(.17f, .13f, .10f);
-            RenderSettings.ambientGroundColor = new Color(.05f, .04f, .03f);
+            RenderSettings.ambientSkyColor = new Color(.40f, .35f, .30f);
+            RenderSettings.ambientEquatorColor = new Color(.28f, .23f, .19f);
+            RenderSettings.ambientGroundColor = new Color(.14f, .11f, .08f);
             RenderSettings.reflectionIntensity = .35f;
             key.enabled = true;
             foreach (var rim in rims) if (rim != null && rim.gameObject.activeSelf) rim.enabled = true;
@@ -252,10 +230,6 @@ namespace ChessFight.Game
 
             foreach (var light in on) light.enabled = true;
             RenderSettings.fog = fog;
-            RenderSettings.fogMode = fogMode;
-            RenderSettings.fogColor = fogColor;
-            RenderSettings.fogStartDistance = fogStart;
-            RenderSettings.fogEndDistance = fogEnd;
             RenderSettings.ambientMode = ambientMode;
             RenderSettings.ambientSkyColor = sky;
             RenderSettings.ambientEquatorColor = equator;
@@ -271,37 +245,6 @@ namespace ChessFight.Game
             root = null;
             camera = null;
             if (Texture != null) { Texture.Release(); Object.Destroy(Texture); Texture = null; }
-            if (boardTexture != null) Object.Destroy(boardTexture);
-            boardTexture = null;
-        }
-
-        // Two squares of maple and walnut a side, each with a fine seam and a faint grain, for a board tiled under the row.
-        static Texture2D BoardTexture()
-        {
-            const int size = 256, half = 128;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true)
-            {
-                wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8, name = "Versus board"
-            };
-            Color maple = LastSceneArt.Hex(0xC9A57A), walnut = LastSceneArt.Hex(0x4E3220), seam = LastSceneArt.Hex(0x241710);
-            var pixels = new Color[size * size];
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    int cx = x / half, cy = y / half, lx = x % half, ly = y % half;
-                    bool light = (cx + cy) % 2 == 0;
-                    Color c = light ? maple : walnut;
-                    // grain: soft streaks along the square, turned square by square like an inlaid board
-                    float along = light ? lx : ly, across = light ? ly : lx;
-                    float grain = Mathf.Sin(across * .35f + Mathf.Sin(along * .05f + across * .02f) * 2.2f) * .5f + .5f;
-                    c = Color.Lerp(c, c * .82f, grain * .35f);
-                    if (lx < 2 || ly < 2 || lx > half - 3 || ly > half - 3) c = Color.Lerp(c, seam, .6f);
-                    c.a = 1f;
-                    pixels[y * size + x] = c;
-                }
-            texture.SetPixels(pixels);
-            texture.Apply(true);
-            return texture;
         }
     }
 }

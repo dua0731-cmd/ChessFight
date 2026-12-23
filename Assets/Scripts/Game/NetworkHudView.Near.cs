@@ -81,7 +81,6 @@ namespace ChessFight.Game
             var back = Pressable("", "fb fb-wood fb-sm ms-back lt-back", nearPage, CloseNear);
             back.name = "lt-back";
             Text(Loc.T("돌아가기"), "fb-text", back);
-            Text("Esc", "a-cap fb-cap", back);
             AddIcon(back, MenuMarks.Icon.Back);
 
             Label Key(string cap, string does)
@@ -197,7 +196,7 @@ namespace ChessFight.Game
         {
             if (dsShown.Count == 0) return;
             int at = dsShown.IndexOf(dressItem), to = at < 0 ? 0 : (at + by + dsShown.Count) % dsShown.Count;
-            dressPageAt = to / GoodsPerPage;
+            dressPageAt = PageOf(dsShown[to]);
             PickGood(dsShown[to]);
         }
 

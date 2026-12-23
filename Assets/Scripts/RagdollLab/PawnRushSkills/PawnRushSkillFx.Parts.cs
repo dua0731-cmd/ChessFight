@@ -7,6 +7,27 @@ using Random = UnityEngine.Random;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
+    /// R1135 ⑤: the dots of the pictures and the waves of the sounds the effects make by code, remembered from one making to the
+    /// next. The codex's stage makes the effects anew for every skill, and working them out again stopped the lobby at every press.
+    /// Off until a skill has been shown there: worked out as the effects are made, as before. The same either way: none of them
+    /// hangs on anything but its place or its time.
+    /// </summary>
+    internal static class FxPixels
+    {
+        public static bool Remember;
+        static readonly Dictionary<string, object> kept = new Dictionary<string, object>();
+
+        public static T Of<T>(string what, Func<T> make) where T : class
+        {
+            if (!Remember) return make();
+            if (kept.TryGetValue(what, out var had)) return (T)had;
+            var made = make();
+            kept[what] = made;
+            return made;
+        }
+    }
+
+    /// <summary>
     /// The parts the skill effects are built from (R79): everything is made in code at start, no art files. One
     /// material (<c>ChessFight/Skill Glow</c>, HDR light that the camera's bloom spreads) on a few meshes (an open
     /// cylinder for walls and beams, a sphere for shells of light, a square, a box of four walls) and on three
@@ -87,14 +108,18 @@ namespace ChessFight.RagdollLab
         static Color32 White(float a) => new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a) * 255f));
         static Color32 Grey(float g) { byte b = (byte)(Mathf.Clamp01(g) * 255f); return new Color32(b, b, b, 255); }
 
-        static Texture2D Tex(int w, int h, TextureWrapMode wrap, Func<float, float, Color32> f)
+        static Texture2D Tex(int w, int h, TextureWrapMode wrap, Func<float, float, Color32> f,
+            [System.Runtime.CompilerServices.CallerFilePath] string file = null, [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
         {
             var t = new Texture2D(w, h, TextureFormat.RGBA32, true) { wrapMode = wrap, filterMode = FilterMode.Bilinear, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave };
-            var px = new Color32[w * h];
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                    px[y * w + x] = f((x + 0.5f) / w, (y + 0.5f) / h);
-            t.SetPixels32(px);
+            t.SetPixels32(FxPixels.Of(file + ":" + line, () =>
+            {
+                var px = new Color32[w * h];
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        px[y * w + x] = f((x + 0.5f) / w, (y + 0.5f) / h);
+                return px;
+            }));
             t.Apply(true, true);
             return t;
         }

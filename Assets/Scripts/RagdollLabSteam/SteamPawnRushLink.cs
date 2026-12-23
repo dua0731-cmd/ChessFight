@@ -862,6 +862,7 @@ namespace ChessFight.RagdollLab.Net
             SyncObstacleClock();
             ArmStartBar();
             ArmMatchStart();
+            CountIn();
             // R514: shown from the shared start on (before it the loading screen is up), until the race is decided.
             // QA 24 (2026-12-09: "스테미너 바 업데이트된게 반영되지 않았음"): R1010's bar in every match - the skill system's
             // match (SkillTree) showed the skill lab's old ring beside the piece instead (the skill bar left the bottom
@@ -1006,7 +1007,8 @@ namespace ChessFight.RagdollLab.Net
             if (pilot != null) return Piloted();
             bool blocked = runtime.InputBlocked || !Application.isFocused || (orbit != null && orbit.FreeFly);
             LocalKeys = intent.Move;   // R1116: the play recorder's "cam" row - the raw keys and whether they were held back
-            LocalBlocked = blocked;
+            bool waiting = CountingIn;
+            LocalBlocked = blocked || waiting;
             bool use = !blocked && intent.Interact;
             bool skill = use && !useWasDown;
             useWasDown = use;
@@ -1023,7 +1025,8 @@ namespace ChessFight.RagdollLab.Net
             };
             // 12-05, the tease loop: the tease key (C) rides the emote ask (PawnRushTease.Ask), so it goes the emotes' way.
             if (intent.Emote == 0) local.emote = PawnRushTease.AskFor(intent.Tease && CourseSkills.SkillTree);
-            return local;
+            // R1148: until the start only looking round and the emotes
+            return waiting ? new PawnInput { aim = local.aim, emote = local.emote } : local;
         }
 
         // R297: the autopilot's keys in place of the player's - a walk against the orbit camera, a sprint, a jump, a click
@@ -1031,7 +1034,7 @@ namespace ChessFight.RagdollLab.Net
         PawnInput Piloted()
         {
             var f = pilot.Step(Time.unscaledDeltaTime);
-            if (runtime.InputBlocked) return default;
+            if (runtime.InputBlocked || CountingIn) return default;
             Vector3 move = orbit != null ? orbit.FlatRight * f.MoveX + orbit.FlatForward * f.MoveY : new Vector3(f.MoveX, 0f, f.MoveY);
             return new PawnInput
             {
@@ -1147,7 +1150,7 @@ namespace ChessFight.RagdollLab.Net
             if (watchText == null) watchText = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, alignment = TextAnchor.MiddleCenter, richText = false, wordWrap = false };
             watchText.fontSize = Mathf.Max(11, Mathf.RoundToInt(22f * unit));
             watchText.fontStyle = FontStyle.Bold;
-            string line = $"관전 중 · {r.Pawn.DisplayName} ({(r.Team == Teams.White ? "백팀" : "흑팀")}) · ◀ A / D ▶ 보는 사람 바꾸기";
+            string line = $"관전 중: {r.Pawn.DisplayName} ({(r.Team == Teams.White ? "백팀" : "흑팀")})    A 키와 D 키로 보는 사람 바꾸기";
             var box = new Rect(Screen.width * .5f - 420f * unit, Screen.height - 96f * unit, 840f * unit, 44f * unit);
             var was = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, .55f);
@@ -1978,6 +1981,21 @@ namespace ChessFight.RagdollLab.Net
             // build's v80): a v82 PC sinks it sooner.
             StartBar.Current.ReleaseAtClock(SharedStart + PawnRushIntroFly.FlySeconds + StartBar.Current.Countdown);
             PawnRushIntroFly.Ensure();
+        }
+
+        // R1148: the shared start is known and still ahead: the screen has opened for the 3, 2, 1 (MatchStart.OpensAhead) and this
+        // PC's player stands. Each PC holds its own, as its loading screen did until the start: nothing on the wire. (A match
+        // whose start never came - 0 - holds nobody.)
+        bool CountingIn => SharedStart > 0 && sharedClock != null && sharedClock() < SharedStart;
+
+        // 3, 2, 1 and "출발!" over the match, where no start bar does it (PawnRushIntroFly; a match's course has none).
+        void CountIn()
+        {
+            if (StartBar.Current != null || SharedStart <= 0 || sharedClock == null || ended) return;
+            double left = SharedStart - sharedClock();
+            if (left > 0) MatchCount.Warm(Loc.T("출발!"));
+            if (left > MatchStart.CountSeconds || left <= -MatchCount.GoSeconds || LoadingScreenView.Showing || SettingsWindow.IsOpen) return;
+            MatchCount.Show((float)left, (float)MatchStart.CountSeconds, Loc.T("출발!"));
         }
 
         // R508: the round's sections count from the lobby's go once it is known (before the race: the mini-games are

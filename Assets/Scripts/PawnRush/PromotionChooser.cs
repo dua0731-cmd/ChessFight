@@ -171,7 +171,7 @@ namespace ChessFight.PawnRush
             GUI.color = new Color(1f, 1f, 1f, t);
             float left = Mathf.Max(0f, PawnRushPromotion.ChooseSeconds - (Time.time - choiceAt));
             GUI.Label(new Rect(0, y - 70, Screen.width, 40), "<b>" + Loc.T("승격! 원하는 기물을 고르세요") + "</b>", title);
-            GUI.Label(new Rect(0, y - 36, Screen.width, 28), Loc.F("1~4 키 또는 클릭 · {0}초 뒤 무작위", Mathf.CeilToInt(left)), line);
+            GUI.Label(new Rect(0, y - 36, Screen.width, 28), Loc.F("1~4 키나 클릭으로 고르기 ({0}초 뒤 무작위)", Mathf.CeilToInt(left)), line);
             // 12-05 fun test (PawnRushPromoFun): the pieces the team holds are shut until it holds all four.
             bool someShut = false;
             for (int i = 0; i < n; i++) someShut |= !PawnRushPromoTeam.Offered(pad, PawnRushPromotion.Pieces[i]);

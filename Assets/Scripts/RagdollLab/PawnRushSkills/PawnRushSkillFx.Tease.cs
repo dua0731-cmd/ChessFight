@@ -27,7 +27,7 @@ namespace ChessFight.RagdollLab
         /// <paramref name="ink"/>, for <paramref name="life"/> seconds, at <paramref name="scale"/> (1, or a half).</summary>
         public void TeaseBubble(RagdollPawn who, string word, Color ink, float life, float scale)
         {
-            if (who == null || font == null || kit == null || string.IsNullOrEmpty(word)) return;
+            if (NoWords || who == null || font == null || kit == null || string.IsNullOrEmpty(word)) return;
             if (teasePops.TryGetValue(who, out var last)) last.done = true;
             var st = teasePops[who] = new TeasePop();
             var b = new Bubble4();

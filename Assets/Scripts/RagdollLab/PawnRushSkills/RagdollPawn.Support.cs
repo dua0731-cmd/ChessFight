@@ -91,7 +91,7 @@ namespace ChessFight.RagdollLab
         };
 
         /// <summary>When any support goes (the skill tree's description).</summary>
-        public const string SupportRule = "팀 선두만 · 꼴찌가 다른 구간에 있을 때 · 구간마다 한 번 · 꼴찌는 F로 받아요 · 도착하면 둘 다 잠깐 빨라져요";
+        public const string SupportRule = "꼴찌가 다른 구간에 있을 때 팀 선두만, 구간마다 한 번 쓸 수 있어요. 꼴찌는 F로 받아요. 도착하면 둘 다 잠깐 빨라져요";
 
         /// <summary>Which section of the race this piece is in now.</summary>
         public int SectionNow => RaceSection != null ? RaceSection(this)

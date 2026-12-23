@@ -535,7 +535,7 @@ namespace ChessFight.RagdollLab
                 var c = Cell(floor);
                 if (sword) NmSwordMiss(u, floor);
                 else SquareMark(u, c, MissGreyTone, 0f, 0f, MissGreyTone, 1.2f, null, 0.5f, null, floor.y);
-                if (Viewer == u.by) UltPopWord(floor + Vector3.up * 1.4f, $"빈 칸 · {(Params != null ? Params.nmRange0 : 40f):0} m", new Color(0.72f, 0.72f, 0.76f), 0.45f, 0.9f);
+                if (Viewer == u.by) UltPopWord(floor + Vector3.up * 1.4f, $"빈 칸 {(Params != null ? Params.nmRange0 : 40f):0} m", new Color(0.72f, 0.72f, 0.76f), 0.45f, 0.9f);
                 UltClip(UltClipId.Tock, 0.6f * UltAudience(u, floor), 0.7f);
                 if (sword) NkSound(NkSnd.Miss, 0.75f * UltAudience(u, floor));   // R1038 ③
                 else UltSound(UltSfx.Off, floor);
@@ -631,7 +631,7 @@ namespace ChessFight.RagdollLab
                 return (n & RagdollPawn.NmSnapped) != 0 && Params != null && Params.nmHoldOn
                     ? "붙은 적을 따라 내려가요 (빨간 원에서 적이 비키면 놓쳐요)"
                     : "이동 키 = 착지점 조금 고치기 (빨간 원에서 적이 비키면 놓쳐요)";
-            if (u.state is NmFx f && f.blocked) return "하늘이 막힌 곳 — 다른 데를 봐요";
+            if (u.state is NmFx f && f.blocked) return "하늘이 막힌 곳이에요. 다른 데를 봐요";
             if ((n & RagdollPawn.NmRiding) != 0) return "머리 위! 좌클릭 = 다음 도약";
             return "좌클릭 = 보는 곳으로 도약 (빨간 표식 가까이면 그 적에게 붙어요)";
         }
@@ -639,14 +639,14 @@ namespace ChessFight.RagdollLab
         string NmLine(UltShow u)
         {
             float reach = Params != null && u.by != null ? RagdollPawn.NmRange(Params, u.by.PlanNote & RagdollPawn.NmLevelMask) : 40f;
-            return $"도약 {reach:0} m  ·  밟은 적 {u.struckSet.Count}";
+            return $"도약 {reach:0} m, 밟은 적 {u.struckSet.Count}";
         }
 
         string NmWarning(UltShow u, RagdollPawn me)
         {
             if (u.by == null || me == null || !NmFlyingNow(u)) return null;
             float radius = (Params != null ? Params.nmStomp : 3f) + 1f;
-            return Flat(me.Hips.position - u.by.PlanPoint).magnitude <= radius ? "나이트가 내려와요 — 빨간 원에서 비켜요!" : null;
+            return Flat(me.Hips.position - u.by.PlanPoint).magnitude <= radius ? "나이트가 내려와요. 빨간 원에서 비켜요!" : null;
         }
     }
 }

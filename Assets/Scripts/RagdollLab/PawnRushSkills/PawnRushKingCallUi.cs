@@ -332,7 +332,7 @@ namespace ChessFight.RagdollLab
             }
 
             // The keys.
-            Chips(s, (Loc.T("좌클릭 · 고르기"), false), (Loc.T("F · 부르기"), true), (Loc.T("우클릭 · 취소"), false));
+            Chips(s, (Loc.T("좌클릭으로 고르기"), false), (Loc.T("F로 부르기"), true), (Loc.T("우클릭으로 취소"), false));
         }
 
         /// <summary>D's king screen after the call (Flow 1 and 4): each place's time left, then how it went.</summary>
@@ -433,7 +433,7 @@ namespace ChessFight.RagdollLab
             Fill(who, Cell, 10f * s);
             // Who called: the chess king (no label, no crown, R146).
             Write(new Rect(who.x, who.y + 4f * s, who.width, 74f * s), KingIcon, glyphs, 62f * s, Cream, TextAnchor.MiddleCenter);
-            Write(new Rect(who.x, who.y + 80f * s, who.width, 26f * s), Loc.F("{0} · 킹", callerName), label, 20f * s, Cream, TextAnchor.UpperCenter, true);
+            Write(new Rect(who.x, who.y + 80f * s, who.width, 26f * s), Loc.F("킹 {0}", callerName), label, 20f * s, Cream, TextAnchor.UpperCenter, true);
             if (going)
             {
                 Fill(time, Gold, 10f * s);

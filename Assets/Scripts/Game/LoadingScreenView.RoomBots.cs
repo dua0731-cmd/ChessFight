@@ -5,103 +5,72 @@ using UnityEngine.UIElements;
 
 namespace ChessFight.Game
 {
-    // R1124 follow-up (the user 2026-12-20: "방 생성에서 방 설정 누르면 봇 성격 고르는 걸로 해서 만들어"): the room's settings
-    // window gets two tabs, "규칙 · 코스" (the flow rules and the course, as before) and "봇 성격": the room's bots as
-    // buttons ("모든 봇" first, then each bot by side and number with its pick), and under them the play types and the
-    // levels for the one picked - "무작위" first (drawn as every match does). Pawn Rush rooms offer its seven types, Sword
-    // Fight rooms theirs (BotSeatPicks). Only the manager's clicks count (BotPickRequested: the seat or AllSeats, a level
-    // or a type, the value); the room keeps the picks ("botpicks") and the physics host's bots play them.
+    // R1124 follow-up (the user 2026-12-20: "방 생성에서 방 설정 누르면 봇 성격 고르는 걸로 해서 만들어"): the bots' page of the
+    // room's settings (.RoomSettings.cs). R1147: which bot it is about is one row turned with two arrows ("모든 봇" first,
+    // then each bot in the room), and under it the play types and the levels for that one - "무작위" first (drawn as every
+    // match does). Pawn Rush rooms offer its seven types, Sword Fight rooms theirs (BotSeatPicks). Only the manager's
+    // clicks count (BotPickRequested: the seat or AllSeats, a level or a type, the value); the room keeps the picks
+    // ("botpicks") and the physics host's bots play them.
     public sealed partial class LoadingScreenView
     {
         public event Action<int, bool, int> BotPickRequested;
 
-        VisualElement rulesPage, botsPage, rulesTabs;
-        Button rulesTab, botsTab;
-        bool botsTabOn;
-        // The bot buttons: [0] 모든 봇, [1 + seat] that seat's bot (shown when a bot sits there).
-        readonly Button[] botChips = new Button[BotSeatPicks.Seats + 1];
         readonly Button[] typeChips = new Button[BotSeatPicks.TypeCount + 1];
         readonly Button[] levelChips = new Button[BotSeatPicks.LevelCount + 1];
-        Label botsNote, botsEmpty;
+        bool levelsFitted;
+        Label botName, botNow;
+        Button botBefore, botAfter;
         int botPicked = BotSeatPicks.AllSeats;
         bool typesSword;
 
-        // The tabs in the window's head, after the title (no line of their own: the Pawn Rush window is tall already), and
-        // the page the rules and the course go on (BuildRules).
-        void BuildRuleTabs(VisualElement head)
-        {
-            rulesTabs = Box("load-rules-tabs");
-            rulesTab = Small(Loc.T("규칙 · 코스"), "load-rule-btn");
-            rulesTab.AddToClassList("load-rules-tab");
-            rulesTab.style.display = DisplayStyle.Flex;
-            rulesTab.clicked += () => botsTabOn = false;
-            botsTab = Small(Loc.T("봇 성격"), "load-rule-btn");
-            botsTab.AddToClassList("load-rules-tab");
-            botsTab.style.display = DisplayStyle.Flex;
-            botsTab.clicked += () => botsTabOn = true;
-            rulesTabs.Add(rulesTab);
-            rulesTabs.Add(botsTab);
-            head.Insert(Math.Min(1, head.childCount), rulesTabs);
-            rulesPage = Box("load-rules-page");
-            rulesBox.Add(rulesPage);
-        }
-
         void BuildBots()
         {
-            botsPage = Box("load-bots");
-            var head = Box("load-course-head");
-            head.Add(Text(Loc.T("봇"), "load-rules-label"));
-            var gap = new VisualElement { pickingMode = PickingMode.Ignore };
-            gap.AddToClassList("grow");
-            head.Add(gap);
-            botsNote = Text("", "load-rules-note");
-            head.Add(botsNote);
-            botsPage.Add(head);
+            botsPage = Box("rm-page");
+            botsPage.Add(Text(Loc.T("바꿀 봇"), "rm-label"));
+            var which = Box("rm-bot-which");
+            var words = Box("rm-slot-words");
+            botName = Text("", "rm-bot-name");
+            words.Add(botName);
+            botNow = Text("", "rm-bot-now");
+            words.Add(botNow);
+            which.Add(words);
+            botBefore = Stepper(MenuMarks.Icon.Prev, () => TurnBot(-1));
+            botAfter = Stepper(MenuMarks.Icon.Next, () => TurnBot(1));
+            which.Add(botBefore);
+            which.Add(botAfter);
+            botsPage.Add(which);
 
-            var chips = Box("load-bots-row");
-            for (int i = 0; i <= BotSeatPicks.Seats; i++)
-            {
-                int seat = i == 0 ? BotSeatPicks.AllSeats : i - 1;
-                var chip = Small(i == 0 ? Loc.T("모든 봇") : "", "load-rule-btn");
-                chip.AddToClassList("load-bot-chip");
-                chip.clicked += () => botPicked = seat;
-                botChips[i] = chip;
-                chips.Add(chip);
-            }
-            botsPage.Add(chips);
-            botsEmpty = Text(Loc.T("봇이 없습니다 · 팀 이름 옆의 봇 +로 넣을 수 있습니다"), "load-bots-hint");
-            botsPage.Add(botsEmpty);
-
-            botsPage.Add(Text(Loc.T("성격"), "load-rules-label"));
-            var types = Box("load-course-row");
+            string toggle = "rm-chip " + MenuSound.SoundClass(MenuSound.Kind.Toggle);
+            botsPage.Add(Text(Loc.T("성격"), "rm-label"));
+            VisualElement line = null;
             for (int c = 0; c <= BotSeatPicks.TypeCount; c++)
             {
+                if (c % 2 == 0) { line = Box("rm-picks-row"); botsPage.Add(line); }
                 int choice = c;
-                var chip = Small(Loc.T("무작위"), "load-rule-btn");
-                chip.AddToClassList("load-course-btn");
-                chip.style.display = DisplayStyle.Flex;
-                chip.clicked += () => { if (State.CanSetRules) BotPickRequested?.Invoke(botPicked, false, choice); };
-                typeChips[c] = chip;
-                types.Add(chip);
+                typeChips[c] = Press(Loc.T("무작위"), toggle, () => { if (State.CanSetRules) BotPickRequested?.Invoke(botPicked, false, choice); });
+                line.Add(typeChips[c]);
             }
-            botsPage.Add(types);
 
-            botsPage.Add(Text(Loc.T("수준"), "load-rules-label"));
-            var levels = Box("load-rules-row");
+            botsPage.Add(Text(Loc.T("수준"), "rm-label"));
+            line = Box("rm-picks-row");
             for (int c = 0; c <= BotSeatPicks.LevelCount; c++)
             {
                 int choice = c;
-                var chip = Small(c == 0 ? Loc.T("무작위") : Loc.T(BotSeatPicks.LevelNames[c - 1]), "load-rule-btn");
-                chip.style.display = DisplayStyle.Flex;
-                if (c == BotSeatPicks.LevelCount) chip.style.marginRight = 0;
-                chip.clicked += () => { if (State.CanSetRules) BotPickRequested?.Invoke(botPicked, true, choice); };
-                levelChips[c] = chip;
-                levels.Add(chip);
+                levelChips[c] = Press(c == 0 ? Loc.T("무작위") : Loc.T(BotSeatPicks.LevelNames[c - 1]), toggle,
+                                      () => { if (State.CanSetRules) BotPickRequested?.Invoke(botPicked, true, choice); });
+                line.Add(levelChips[c]);
             }
-            botsPage.Add(levels);
-            botsPage.Add(Text(Loc.T("무작위는 평소처럼 섞입니다 · 사람이 앉은 자리에는 쓰지 않습니다"), "load-bots-hint"));
-            rulesBox.Add(botsPage);
+            botsPage.Add(line);
+            settingsBox.Add(botsPage);
             SetTypeWords(false);
+        }
+
+        // The next bot in the room, 모든 봇 between the last and the first.
+        void TurnBot(int by)
+        {
+            var order = new List<int> { BotSeatPicks.AllSeats };
+            for (int seat = 0; seat < BotSeatPicks.Seats; seat++) if (State.BotSeats.Contains(seat)) order.Add(seat);
+            botPicked = order[Mod(Math.Max(0, order.IndexOf(botPicked)) + by, order.Count)];
         }
 
         // The type buttons' words for the room's mode.
@@ -113,62 +82,41 @@ namespace ChessFight.Game
         }
 
         string TypeWords(int type) =>
-            type == BotSeatPicks.Random ? Loc.T("무작위") : Loc.T((typesSword ? BotSeatPicks.SwordNames : BotSeatPicks.RushNames)[type - 1]);
+            type == BotSeatPicks.Random ? Loc.T("무작위") : Loc.T((State.SwordRoom ? BotSeatPicks.SwordNames : BotSeatPicks.RushNames)[type - 1]);
 
-        // Whether the window is wide: the course rows (Pawn Rush), or the tabs in its head (a room with bots' types).
-        bool RulesWide => State.PawnRushRoom || BotRoom;
-        bool BotRoom => State.PawnRushRoom || State.SwordRoom;
+        // What a bot's row says of it: its picks, nothing while both are drawn.
+        string BotWords(int seat)
+        {
+            string picks = State.BotPicks ?? "";
+            int type = BotSeatPicks.Type(picks, seat), level = BotSeatPicks.Level(picks, seat);
+            string words = type == BotSeatPicks.Random ? "" : TypeWords(type);
+            if (level == BotSeatPicks.Random) return words;
+            return (words == "" ? "" : words + ", ") + Loc.T(BotSeatPicks.LevelNames[level - 1]);
+        }
 
         void SyncBots()
         {
-            if (botsPage == null) return;
-            bool botRoom = BotRoom;
-            if (!botRoom) botsTabOn = false;
-            Shown(rulesTabs, botRoom);
-            Shown(rulesPage, !botsTabOn);
-            Shown(botsPage, botsTabOn);
-            string rulesWords = State.PawnRushRoom ? Loc.T("규칙 · 코스") : Loc.T("규칙");
-            if (rulesTab.text != rulesWords) rulesTab.text = rulesWords;
-            rulesTab.EnableInClassList("load-rule-on", !botsTabOn);
-            botsTab.EnableInClassList("load-rule-on", botsTabOn);
-            if (!botsTabOn) return;
-
             if (typesSword != State.SwordRoom) SetTypeWords(State.SwordRoom);
             string picks = State.BotPicks ?? "";
             var seats = State.BotSeats;
             if (botPicked != BotSeatPicks.AllSeats && !seats.Contains(botPicked)) botPicked = BotSeatPicks.AllSeats;
-            string note = !State.CanSetRules ? Loc.T("방장이 정해요") : Loc.T("눌러서 바꾸기");
-            if (botsNote.text != note) botsNote.text = note;
-            Shown(botsEmpty, seats.Count == 0);
-
-            botChips[0].style.display = DisplayStyle.Flex;
-            botChips[0].EnableInClassList("load-rule-on", botPicked == BotSeatPicks.AllSeats);
-            for (int seat = 0; seat < BotSeatPicks.Seats; seat++)
-            {
-                var chip = botChips[seat + 1];
-                bool there = seats.Contains(seat);
-                Shown(chip, there);
-                if (!there) continue;
-                int type = BotSeatPicks.Type(picks, seat), level = BotSeatPicks.Level(picks, seat);
-                string words = Loc.F("{0} BOT {1}", Loc.T(BotSeatPicks.TeamOf(seat) == 0 ? "백" : "흑"), BotSeatPicks.SlotOf(seat) + 1)
-                             + " · " + TypeWords(type) + (level == BotSeatPicks.Random ? "" : " · " + Loc.T(BotSeatPicks.LevelNames[level - 1]));
-                if (chip.text != words) chip.text = words;
-                chip.EnableInClassList("load-rule-on", botPicked == seat);
-            }
+            bool all = botPicked == BotSeatPicks.AllSeats;
+            Say(botName, all ? Loc.T("모든 봇") : Loc.F("{0} BOT {1}", Loc.T(BotSeatPicks.TeamOf(botPicked) == 0 ? "백" : "흑"), BotSeatPicks.SlotOf(botPicked) + 1));
+            string now = all ? "" : BotWords(botPicked);
+            Say(botNow, seats.Count == 0 ? Loc.T("봇이 없습니다") : all ? Loc.T("한꺼번에 바꾸기") : now == "" ? Loc.T("무작위") : now);
+            Shown(botBefore, seats.Count > 0);
+            Shown(botAfter, seats.Count > 0);
 
             // The picked one's type and level lit; for 모든 봇, the one its bots share (every seat, with no bot in the room).
             int sharedType = Shared(picks, seats, false), sharedLevel = Shared(picks, seats, true);
-            for (int c = 0; c < typeChips.Length; c++)
+            for (int c = 0; c < typeChips.Length; c++) Picked(typeChips[c], c == sharedType, State.CanSetRules);
+            for (int c = 0; c < levelChips.Length; c++) Picked(levelChips[c], c == sharedLevel, State.CanSetRules);
+            // four in a row: another language's longer words in a smaller letter, once the page has been laid out
+            float chip = levelChips[0].layout.width;
+            if (!levelsFitted && chip > 0f && levelChips[0].resolvedStyle.fontSize > 0f)
             {
-                bool on = c == sharedType;
-                typeChips[c].EnableInClassList("load-rule-on", on);
-                typeChips[c].SetEnabled(State.CanSetRules || on);
-            }
-            for (int c = 0; c < levelChips.Length; c++)
-            {
-                bool on = c == sharedLevel;
-                levelChips[c].EnableInClassList("load-rule-on", on);
-                levelChips[c].SetEnabled(State.CanSetRules || on);
+                levelsFitted = true;
+                foreach (var button in levelChips) Fit(button, button.text, 14f, chip - 12f, 12f);
             }
         }
 

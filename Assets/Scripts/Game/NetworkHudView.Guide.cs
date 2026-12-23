@@ -65,10 +65,10 @@ namespace ChessFight.Game
             guideTitle = Text("", "lg-title", guideCard);
             guideBody = Text("", "lg-body", guideCard);
             var row = Element("row lg-buttons", guideCard);
-            guideSkip = GuideButton(Loc.T("건너뛰기"), "fb-wood", "Esc", row, () => EndGuide(true));
+            guideSkip = GuideButton(Loc.T("건너뛰기"), "fb-wood", row, () => EndGuide(true));
             Element("grow", row);
-            guideBack = GuideButton(Loc.T("이전"), "fb-wood", null, row, () => MoveGuide(-1));
-            guideNext = GuideButton(Loc.T("다음"), "fb-gold lg-next", "Enter", row, () => MoveGuide(1));
+            guideBack = GuideButton(Loc.T("이전"), "fb-wood", row, () => MoveGuide(-1));
+            guideNext = GuideButton(Loc.T("다음"), "fb-gold lg-next", row, () => MoveGuide(1));
             Show(guideLayer, false);
 
             // The settings window's "로비 안내 다시 보기": the three tours again, the lobby's from the next idle moment.
@@ -76,11 +76,10 @@ namespace ChessFight.Game
             guideReadyAt = Time.unscaledTime + 1.2f;   // the lobby's stage and layout settle first
         }
 
-        Button GuideButton(string text, string kind, string key, VisualElement row, Action does)
+        Button GuideButton(string text, string kind, VisualElement row, Action does)
         {
             var button = Pressable("", "fb fb-sm snd-none lg-btn " + kind, row, does);
             Text(text, "fb-text", button);
-            if (key != null) Text(key, "a-cap fb-cap", button);
             return button;
         }
 
@@ -133,17 +132,13 @@ namespace ChessFight.Game
                             Body = Loc.T("체스판 위의 기물이 지금 파티입니다. 빈자리의 '+ 친구 초대'로 Steam 친구를 부르고, 다른 사람의 이름표를 누르면 그 사람의 음성을 끌 수 있습니다.") },
             new GuideStep { Title = Loc.T("위쪽 메뉴"), Targets = () => Named("tab-play", "tab-codex", "tab-goals", "tab-record", "tab-dress"),
                             Body = Loc.T("기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 꾸미기에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.") },
-            new GuideStep { Title = Loc.T("파티"), Targets = () => Named("party-open"),
-                            Body = Loc.T("파티 코드를 복사해 친구에게 보내거나, 친구의 코드로 참가하거나, AI 봇을 넣고 뺍니다. 파티 나가기도 여기 있습니다.") },
             new GuideStep { Title = Loc.T("친구"), Targets = () => Named("friends-open"),
-                            Body = Loc.T("Steam 친구 목록입니다. 파티에 초대하거나 1:1 대화를 보낼 수 있습니다. F 키로도 엽니다.") },
-            new GuideStep { Title = Loc.T("정보"), Targets = () => Named("details-open"),
-                            Body = Loc.T("Steam 연결 상태를 봅니다. 연결에 문제가 있을 때 확인하세요.") },
+                            Body = Loc.T("Steam 친구를 파티에 초대하거나 1:1 대화를 보냅니다. 그 옆의 '파티'에서 파티 코드 복사, 코드로 참가, AI 봇, 파티 나가기를 합니다. F 키로도 엽니다.") },
             new GuideStep { Title = Loc.T("내 이름"), Targets = () => Named("profile-open"),
                             Body = Loc.T("누르면 게임에서 쓰는 이름을 바꿀 수 있습니다.") },
             // (No word of the chat: there is none in the lobby since 10-17, and Enter is 매칭 시작 here.)
             new GuideStep { Title = Loc.T("설정"), Targets = () => Named("settings-open"),
-                            Body = Loc.T("톱니바퀴나 Esc 키로 설정 창을 열어 화면 · 소리 · 조작 키를 바꿉니다. 튜토리얼과 이 안내는 설정 → 조작에서 다시 볼 수 있습니다.") },
+                            Body = Loc.T("톱니바퀴나 Esc 키로 설정 창을 열어 화면, 소리, 조작 키를 바꿉니다. 튜토리얼과 이 안내는 설정의 조작 탭에서 다시 볼 수 있습니다.") },
         };
 
         GuideStep[] ModeSteps() => new[]
@@ -192,14 +187,14 @@ namespace ChessFight.Game
         }
 
         bool LobbyGuideDue => !GameSettings.Bool(GuideLobbyKey, false) && Tab == LobbyTab.Play && !ModeSelectOpen && !msModel.Busy
-                              && !Visible(codeModal) && !Visible(friendsPanel) && !Visible(partyPanel) && !Visible(detailsPanel);
+                              && !Visible(codeModal) && !Visible(friendsPanel) && !Visible(partyPanel);
 
         bool ModesGuideDue => !GameSettings.Bool(GuideModesKey, false) && ModeSelectOpen && !MatchingNow(msModel)
                               && guideModesAt >= 0f && Time.unscaledTime >= guideModesAt && !Visible(codeModal);
 
         // R1135: matching starts in the lobby now, so the tip comes there (or on the mode screen, opened over it first).
         bool YardWaitDue => !GameSettings.Bool(GuideYardWaitKey, false) && Tab == LobbyTab.Play && MatchingNow(msModel)
-                            && msModel.CanBrowseYard && !Visible(codeModal) && !Visible(friendsPanel) && !Visible(partyPanel) && !Visible(detailsPanel);
+                            && msModel.CanBrowseYard && !Visible(codeModal) && !Visible(friendsPanel) && !Visible(partyPanel);
 
         bool StillFits(GuideTour tour, bool covered)
         {

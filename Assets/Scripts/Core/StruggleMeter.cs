@@ -3,7 +3,7 @@ using System;
 namespace ChessFight.Network
 {
     /// <summary>
-    /// R1139: the arithmetic of mashing out of a grab, apart from the physics so it can be checked without Unity. The
+    /// R1149: the arithmetic of mashing out of a grab, apart from the physics so it can be checked without Unity. The
     /// numbers themselves are tunables (RagdollTuning, struggle*); RagdollPawn.Struggle asks here what one click is worth.
     /// </summary>
     public static class StruggleMeter

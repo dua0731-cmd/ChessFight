@@ -71,6 +71,9 @@ namespace ChessFight.RagdollLab
         GameObject skinLoaded;
         /// <summary>The skin's model in the hand, null for the piece's own sword: a skill that draws the sword anew draws this.</summary>
         public GameObject Skin { get; private set; }
+        /// <summary>That skin's number (CourtInventory; -1: the piece's own sword). What a skin changes beside the model - effects of its
+        /// own, say - goes by this: it is the same in a match and in the lobby's 기물 도감, whose piece is one of these.</summary>
+        public int SkinItem => Skin != null ? modelSkin : -1;
         Color modelBase = ModelPlain;
         /// <summary>Test key B (10-29, 승규 님): this pawn's sword wears the black team's look whatever its team.</summary>
         public bool BlackSwordTest;

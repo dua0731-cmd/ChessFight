@@ -804,10 +804,10 @@ namespace ChessFight.RagdollLab
             if (u.by == null) return null;
             byte n = u.by.PlanNote;
             if ((n & RagdollPawn.RrAir) != 0) return "공중!";
-            return (n & RagdollPawn.RrJumped) != 0 ? "이동 키 = 몰기 (곧게 가면 빨라지고, 꺾으면 느려져요)" : "이동 키 = 몰기  ·  점프 = 크게 튀기 (한 번)";
+            return (n & RagdollPawn.RrJumped) != 0 ? "이동 키로 몰기 (곧게 가면 빨라지고, 꺾으면 느려져요)" : "이동 키로 몰기, 점프로 크게 튀기 (한 번)";
         }
 
-        string RrLine(UltShow u) => $"빠르기 {RrSpeedOf(u.by, Params):0} m/s  ·  쓰러뜨린 적 {u.struckSet.Count}";
+        string RrLine(UltShow u) => $"빠르기 {RrSpeedOf(u.by, Params):0} m/s, 쓰러뜨린 적 {u.struckSet.Count}";
 
         string RrWarning(UltShow u, RagdollPawn me)
         {
@@ -815,7 +815,7 @@ namespace ChessFight.RagdollLab
             if (u.by == null || me == null || s == null || !(u.state is RrFx f) || !f.rolling || f.stood) return null;
             Vector3 d = Flat(me.Hips.position - u.by.Hips.position), dir = Flat(u.by.PlanDir).normalized;
             float along = Vector3.Dot(d, dir), across = Mathf.Abs(Vector3.Dot(d, new Vector3(dir.z, 0f, -dir.x)));
-            return along > 0f && along < 30f && across < s.rrLength * 0.5f + 1f ? "룩이 굴러와요 — 옆으로 비켜요!" : null;
+            return along > 0f && along < 30f && across < s.rrLength * 0.5f + 1f ? "룩이 굴러와요. 옆으로 비켜요!" : null;
         }
 
         /// <summary>Before the key: enemies in the lane straight ahead along the camera's way (60 m), on the rook's screen.</summary>

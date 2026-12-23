@@ -518,7 +518,7 @@ namespace ChessFight.RagdollLab
                     planPoint = jyClone;
                     HaltDash();
                     JyStartLeg(s, jyClone, jyCloneDir, s.jyBuildLength, s.jyBuildSpeed, s.jyWallHigh, s.jyWallThick);
-                    SkillDetail = Loc.T("성벽 짓기 (이동 키: 꺾기 · 스킬 키: 끝내기)");   // (R1138: the same)
+                    SkillDetail = Loc.T("성벽 짓기 (이동 키로 꺾고 스킬 키로 끝내기)");   // (R1138: the same)
                     Fx(SkillFxKind.JyBuild, null, jyClone, jyCloneDir, 0, s.jyBuildLength);
                     break;
                 case PlanPhase.Active:

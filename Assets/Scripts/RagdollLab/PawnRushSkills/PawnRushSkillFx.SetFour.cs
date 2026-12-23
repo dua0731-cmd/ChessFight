@@ -258,6 +258,7 @@ namespace ChessFight.RagdollLab
         /// wobbling, rising a little, popping out.</summary>
         void SayBubble(RagdollPawn who, string word, float life, float height = 0.26f)
         {
+            if (NoWords) return;
             var b = MakeBubble(word, height);
             float wob = Random.value * 6f;
             var f = kit.Run(life, (fx, d) =>
@@ -403,6 +404,7 @@ namespace ChessFight.RagdollLab
 
         void CcLabel(CcLook look, float seconds)
         {
+            if (NoWords) return;
             if (look.who != null) ccLabelled.Add(look.who);
             if (font == null) return;
             var who = look.who;
@@ -1043,7 +1045,7 @@ namespace ChessFight.RagdollLab
             // R996 (design §4-3): the caster's team's bishop - ivory inked navy, ebony inked gold - or the old purple (no team).
             bool dressed = Dress(e.by) != null;
             var mini = CmProp(mesh, TeamPaint(e.by, Kit.Bishop), "Sermon bishop", dressed ? 0.016f : 0.012f);
-            Bubble4 blah = font != null ? MakeBubble("블라블라~", 0.14f) : null, ahem = font != null ? MakeBubble("어흠!", 0.14f) : null;
+            Bubble4 blah = font != null && !NoWords ? MakeBubble("블라블라~", 0.14f) : null, ahem = blah != null ? MakeBubble("어흠!", 0.14f) : null;
             Vector3 from = e.at;
             float born = Clock;
             const float Hop = 0.35f;

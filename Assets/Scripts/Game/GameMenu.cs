@@ -508,7 +508,7 @@ namespace ChessFight.Game
                 if (hit && !on) Call(yardStart.PickMode, m.Key);
             }
             y += StartChip + StartGap;
-            // Pawn Rush's sizes (3 대 3 · 6 대 6); a mode played at one size has none.
+            // Pawn Rush's sizes (5 대 5 · 6 대 6); a mode played at one size has none.
             if (sizes != null && sizes.Length > 0)
             {
                 int size = 0, least = 0;

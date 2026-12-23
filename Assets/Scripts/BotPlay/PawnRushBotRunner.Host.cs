@@ -16,7 +16,7 @@ namespace ChessFight.BotPlay
     // the round, the pawns, the checkpoints and the respawns, the mini-games' end, the crown, the result. So hosted:
     //  - no scene load, no spawn, no finish.Register, no respawn teleport (the link puts a bot back and says so: Respawned);
     //  - no rescue teleport (a cheat to anyone watching a real match; JY's handoff 4.3): a stuck bot works itself free and at
-    //    the last asks for a person's R (R1140, .Unstick.cs); the safety net only keeps its progress clock. No stand-ins for
+    //    the last asks for a person's R (R1150, .Unstick.cs); the safety net only keeps its progress clock. No stand-ins for
     //    the mini-games, no time limit, no end of match;
     //  - no files: the log writes nowhere (BotPlayLog.Off), no memory on disk, no record, no overlay;
     //  - nothing of the host's own game touched: its sound, frame rate, screen overlay and settings stay as they are.
@@ -334,7 +334,7 @@ namespace ChessFight.BotPlay
             t = cost.Lap(CMind, t);
             HumanTouch(b, clock, dt, ref input);
             SkillStep(b, clock, ref input);
-            UnstickStep(b, now, dt, ref input);   // (R1140: .Unstick.cs)
+            UnstickStep(b, now, dt, ref input);   // (R1150: .Unstick.cs)
             HumanStill(b, dt, input);
             t = cost.Lap(CHuman, t);
             b.Pawn.SetInput(input);

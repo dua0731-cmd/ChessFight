@@ -45,6 +45,14 @@ namespace ChessFight.PawnRush.Editor
             ("2_codex_knight_white", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(0); hud.SelectCodex(PieceKind.Knight, 0); }),
             // R1135: the same piece in 소드 파이트, its sword in its hand; the king and the pawn each play one mode only.
             ("2b_codex_knight_sword", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Knight, 0); }),
+            // The skin worn in 꾸미기 is in its hand here too, and its own sword again once it is taken off.
+            ("2c_codex_rook_skin", () => { if (!CourtCloset.Worn(37)) CourtCloset.Wear(37); hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Rook, 0); }),
+            ("2d_codex_rook_own", () => { Is("도감: the skin worn, in the hand", InHand("Skin Sword")); if (CourtCloset.Worn(37)) CourtCloset.Wear(37); hud.SelectCodex(PieceKind.Rook, 0); }),
+            ("2e_codex_rook_after", () => Is("도감: taken off, its own sword", InHand("Own Sword") && !InHand("Skin Sword"))),
+            // R1135 ⑤: a skill's card pressed, the piece doing it on the left (a picture every 25 frames); then its stand again.
+            ("2f_codex_show", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Queen, 0); Press("cx-skill", 0); }),
+            ("2g_codex_show", () => { }), ("2h_codex_show", () => { }), ("2i_codex_show", () => { }), ("2j_codex_show", () => { }),
+            ("2k_codex_show_off", () => hud.SelectCodex(PieceKind.Queen, 1)),
             ("3_codex_king_black", () => { hud.SetTab(LobbyTab.Codex); hud.SelectCodex(PieceKind.King, 1); }),
             ("4_codex_pawn_white", () => { hud.SetTab(LobbyTab.Codex); hud.SelectCodex(PieceKind.Pawn, 0); }),
             // R1135: 도전과제 (one reached, one on its way), 꾸미기: a sword won, one to buy, a ride, a spray, an emote; its pages; and
@@ -107,8 +115,18 @@ namespace ChessFight.PawnRush.Editor
             // the search and 매칭 취소 only (R918's yard row - the leader's button, a member's line or button - is gone;
             // the yard's Esc menu is IMGUI, which batch mode does not draw: YardMenuCapture).
             // R1135: the lobby's bottom right - matching, its leader's card (it opens the mode screen again).
+            ("10_0_lobby", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); }),   // (the page has its size after the first picture)
             ("10_lobby_matching", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); hud.Render(MatchingCard()); Stand(false); }),
             // R1135: another page while matching runs, its time under 로비; a match found brings the lobby back.
+            // 2026-12-23: the block at the top centre against all the rest there can be meanwhile (Clear): six long names, the
+            // notices, the party's card beside it.
+            ("10p_matching_six", () => { hud.SetTab(LobbyTab.Play); Crowd(true); hud.Render(MatchingCard()); }),
+            ("10q_matching_notices", () => { hud.Render(MatchingCard()); hud.SetInvite("체크메이트", 99, 2); hud.ShowToast(Loc.T("파티에 참가했습니다.")); }),
+            ("10r_matching_party_card", () => { hud.SetInvite("", 0); hud.Render(MatchingCard()); Press("friends-open"); }),
+            // (the chat has a panel of its own: Clear measures against where it stands, FriendChat.uss)
+            ("10r2_matching_chat", () => { Press("party-close"); hud.ChattingWith = 12; }),
+            ("10r3_matching_settled", () => hud.ChattingWith = 0),   // the six names have found their lines by now
+            ("10s_matching_waiting", () => { Crowd(false); Stand(false); var m = Found(Loc.T("파티원들이 경기를 마치기를 기다리는 중"), Loc.T("먼저 나왔어요. 혼자 하려면 파티를 나가세요")); m.BusyTitle = Loc.T("파티원 경기 중"); m.RejoinNote = Loc.F("나갔던 {0} 경기가 아직 진행 중이에요. 내 자리로 돌아갈 수 있어요", Loc.T(GameModes.KingRush.Name)); hud.Render(m); }),
             ("10b_matching_closet", () => { hud.SetTab(LobbyTab.Dress); hud.Render(MatchingCard()); Is("꾸미기 while matching", hud.Tab == LobbyTab.Dress); }),
             ("10c_matching_found", () =>
             {
@@ -120,58 +138,91 @@ namespace ChessFight.PawnRush.Editor
             // R1135: the idle leader's (폰 러쉬 with its size, 소드 파이트 without one, the long version's name), a party too big
             // for Sword Fight, the way back into a left match, a member's, a member whose party is in the practice yard,
             // offline, a room of one's own being made.
-            ("12_lobby_pawnrush", () => hud.Render(Picking(GameModes.KingRush.Key, 3, true))),
+            ("12_lobby_pawnrush", () => hud.Render(Picking(GameModes.KingRush.Key, 5, true))),
             ("12b_lobby_sword", () => hud.Render(Picking(GameModes.SwordFight.Key, 4, true))),
+            // R1140: 매칭 시작's net in 폰 러쉬, at a few of its moments over the matching card (12n*).
+            ("12n1_net", () => { hud.Render(MatchingCard()); hud.PreviewStartShow(.06f); }), ("12n2_net", () => hud.PreviewStartShow(.16f)), ("12n3_net", () => hud.PreviewStartShow(.28f)),
+            ("12n4_net", () => hud.PreviewStartShow(.4f)), ("12n5_net", () => hud.PreviewStartShow(.55f)), ("12n6_net", () => hud.PreviewStartShow(.7f)), ("12n7_net", () => hud.PreviewStartShow(.85f)),
+            ("12n8_net_away", () => hud.PreviewStartShow(-1f)),
+            // and 소드 파이트's cuts; then the ring round the medallion, a few pictures of it as it goes (12s*)
+            ("12s0_sword_start", () => hud.Render(Picking(GameModes.SwordFight.Key, 4, true))),
+            ("12s1_cut", () => { var m = MatchingCard(); m.ModeKey = GameModes.SwordFight.Key; m.MatchSize = 4; m.BusySub = "00:42"; hud.Render(m); hud.PreviewStartShow(.07f); }),
+            ("12s2_cut", () => hud.PreviewStartShow(.15f)), ("12s3_cut", () => hud.PreviewStartShow(.2f)), ("12s4_cut", () => hud.PreviewStartShow(.26f)),
+            ("12s5_cut", () => hud.PreviewStartShow(.36f)), ("12s6_cut", () => hud.PreviewStartShow(.5f)), ("12s7_cut", () => hud.PreviewStartShow(.7f)),
+            ("12s8_ring", () => hud.PreviewStartShow(-1f)), ("12s9_ring", () => { }), ("12sa_ring", () => { }), ("12sb_ring", () => { }),
+            // R1146: 소드 파이트's card, as 폰 러쉬's (10p on), against all the rest there can be meanwhile (Clear), and as it runs
+            ("12t1_film_six", () => { Crowd(true); hud.Render(SwordCard()); }),
+            ("12t2_film_notices", () => { hud.Render(SwordCard()); hud.SetInvite("체크메이트", 99, 2); hud.ShowToast(Loc.T("파티에 참가했습니다.")); }),
+            ("12t3_film_party_card", () => { hud.SetInvite("", 0); hud.Render(SwordCard()); Press("friends-open"); }),
+            ("12t4_film_chat", () => { Press("party-close"); hud.ChattingWith = 12; }),
+            ("12t5_film_settled", () => hud.ChattingWith = 0),
+            ("12t6_film", () => { Crowd(false); Stand(false); hud.Render(SwordCard()); }), ("12t7_film", () => { }), ("12t8_film", () => { }), ("12t9_film", () => { }),
+            // its two fights take turns, and either may come first: opened with the second, round the end of the file into the first, and opened with the first
+            ("12u0_rush_between", () => hud.Render(Picking(GameModes.KingRush.Key, 5, true))),
+            ("12u1_second_first", () => { FightFirst(true); hud.Render(Picking(GameModes.SwordFight.Key, 4, true)); }), ("12u2_second", () => { }), ("12u3_second", () => { }), ("12u4_second", () => { }),
+            ("12u5_second", () => { long at = FightFrame(); lines.Add("opened with the second fight: frame " + at); Is("the second fight came first", at >= 725 && at < 1439); }),
+            ("12u6_round", () => FightTo(1400)), ("12u7_round", () => { }), ("12u8_round", () => { }), ("12u9_round", () => { }), ("12ua_round", () => { }), ("12ub_round", () => { }),
+            ("12uc_round", () => { long at = FightFrame(); lines.Add("round the end: frame " + at); Is("the first fight follows the second", at >= 0 && at < 725); }),
+            ("12ud_rush_between", () => hud.Render(Picking(GameModes.KingRush.Key, 5, true))),
+            ("12ue_first_first", () => { FightFirst(false); hud.Render(SwordCard()); }), ("12uf_first", () => { }), ("12ug_first", () => { }), ("12uh_first", () => { }),
+            ("12ui_first", () => { long at = FightFrame(); lines.Add("opened with the first fight: frame " + at); Is("the first fight came first", at >= 0 && at < 725); }),
+            ("12uj_toss", () => { int two = Tosses(40); lines.Add("40 openings: the second fight first in " + two); Is("either fight comes first by chance", two > 5 && two < 35); }),
             ("12c_lobby_version", () => hud.Render(Picking(GameModes.PawnRushFun.Key, 6, true))),
             ("12d_lobby_too_big", () => { var m = Picking(GameModes.SwordFight.Key, 5, true); m.LeastMatchSize = m.PartySize = 5; hud.Render(m); }),
-            ("12e_lobby_member", () => hud.Render(Picking(GameModes.KingRush.Key, 3, false))),
+            ("12e_lobby_member", () => hud.Render(Picking(GameModes.KingRush.Key, 5, false))),
             ("12f_lobby_member_yard", () =>
             {
-                var model = Picking(GameModes.KingRush.Key, 3, false);
+                var model = Picking(GameModes.KingRush.Key, 5, false);
                 model.CanBrowseYard = true;
                 model.BrowseYardLabel = Loc.T("연습장에서 파티 합류");
                 hud.Render(model);
             }),
             ("12g_lobby_rejoin", () =>
             {
-                var model = Picking(GameModes.KingRush.Key, 3, true);
+                var model = Picking(GameModes.KingRush.Key, 5, true);
                 model.CanChangeMode = model.CanChangeSize = model.CanPlay = model.CanBrowseYard = false;
-                model.RejoinNote = Loc.F("{0} · 나갔던 경기가 아직 진행 중이에요 · 내 자리로 돌아가요", Loc.T(GameModes.KingRush.Name));
+                model.RejoinNote = Loc.F("나갔던 {0} 경기가 아직 진행 중이에요. 내 자리로 돌아갈 수 있어요", Loc.T(GameModes.KingRush.Name));
                 model.PlayNote = Loc.T("진행 중인 경기가 끝나기 전에는 새 경기를 시작할 수 없어요");
                 hud.Render(model);
             }),
-            ("12h_lobby_offline", () => hud.Render(new HudModel { PlayerName = "나이트메어", Version = "capture", ModeKey = GameModes.KingRush.Key, MatchSize = 3, LeastMatchSize = 1,
+            ("12h_lobby_offline", () => hud.Render(new HudModel { PlayerName = "나이트메어", Version = "capture", ModeKey = GameModes.KingRush.Key, MatchSize = 5, LeastMatchSize = 1,
                                                                   CanRetry = true })),
             ("12i_lobby_room", () =>
             {
                 var model = MatchingCard();
                 model.Matching = model.CanBrowseYard = false;
                 model.BusyTitle = Loc.T("비공개 방");
-                model.BusySub = "00:12 · 2/12";
+                model.BusySub = "00:12   2/12";
                 model.ShowStart = model.CanStart = true;
                 hud.Render(model);
             }),
             // The longest names there can be, whole on the ribbons and in the top bar (WholeNames).
-            ("12k_longest_names", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); var m = Picking(GameModes.KingRush.Key, 3, true); m.PlayerName = Longest[0]; hud.Render(m); Names(true); }),
-            // R1135: the mode screen - 폰 러쉬 three a side, its 개선판 six a side, 소드 파이트, one too big for it, 방 생성's setup
-            // (폰 러쉬, then 소드 파이트 five a side), and over a matching (폰 러쉬's, then 소드 파이트's).
-            ("13_mode_pawnrush", () => { hud.SetTab(LobbyTab.Play); hud.Render(Picking(GameModes.KingRush.Key, 3, true)); hud.PreviewModeSelect(GameModes.KingRush.Key, 3); }),
-            ("13b_mode_version", () => hud.PreviewModeSelect(GameModes.PawnRushFun.Key, 6)),
-            ("13c_mode_sword", () => hud.PreviewModeSelect(GameModes.SwordFight.Key, 3)),
-            ("13d_mode_too_big", () => { var m = Picking(GameModes.KingRush.Key, 6, true); m.LeastMatchSize = m.PartySize = 5; hud.Render(m); hud.PreviewModeSelect(GameModes.SwordFight.Key, 3); }),
-            ("13e_mode_room", () => { hud.Render(Picking(GameModes.KingRush.Key, 3, true)); hud.PreviewRoomSetup(GameModes.PawnRushFun.Key, 3); }),
+            ("12k_longest_names", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); var m = Picking(GameModes.KingRush.Key, 5, true); m.PlayerName = Longest[0]; hud.Render(m); Names(true); }),
+            // R1135: the mode screen - 폰 러쉬, its 개선판, 소드 파이트, a party too big for it, 방 생성's setup under the picked card
+            // (폰 러쉬 개선판 three a side, then 소드 파이트 four, R1147), and over a matching (폰 러쉬's, then 소드 파이트's).
+            ("13_mode_pawnrush", () => { hud.SetTab(LobbyTab.Play); hud.Render(Picking(GameModes.KingRush.Key, 5, true)); hud.PreviewModeSelect(GameModes.KingRush.Key, 5); }),
+            ("13b_mode_version", () => hud.PreviewModeSelect(GameModes.PawnRushFun.Key, 5)),
+            ("13c_mode_sword", () => hud.PreviewModeSelect(GameModes.SwordFight.Key, 5)),
+            ("13d_mode_too_big", () => { var m = Picking(GameModes.KingRush.Key, 6, true); m.LeastMatchSize = m.PartySize = 5; hud.Render(m); hud.PreviewModeSelect(GameModes.SwordFight.Key, 5); }),
+            ("13e_mode_room", () => { hud.Render(Picking(GameModes.KingRush.Key, 5, true)); hud.PreviewRoomSetup(GameModes.PawnRushFun.Key, 3); }),
             ("13f_mode_room_sword", () => hud.PreviewRoomSetup(GameModes.SwordFight.Key, 4)),
-            ("13g_mode_matching", () => { hud.Render(Picking(GameModes.KingRush.Key, 3, true)); hud.PreviewModeSelect(GameModes.KingRush.Key, 3); hud.Render(MatchingCard()); }),
+            // R1143: the pointer over a corner of each card: its crest leans that way and the light follows (CrestArt).
+            ("13i_mode_hover", () => { hud.PreviewModeSelect(GameModes.KingRush.Key, 5); Over("ms-card", 0, .92f, .2f); }),
+            ("13j_mode_hover", () => { }),
+            ("13k_mode_hover_sword", () => Over("ms-card", 1, .1f, .3f)),
+            ("13l_mode_hover_sword", () => { }),
+            ("13g_mode_matching", () => { hud.Render(Picking(GameModes.KingRush.Key, 5, true)); hud.PreviewModeSelect(GameModes.KingRush.Key, 5); hud.Render(MatchingCard()); }),
             ("13h_mode_matching_sword", () => { var m = MatchingCard(); m.ModeKey = GameModes.SwordFight.Key; m.MatchSize = 4; m.BusySub = "00:42"; hud.Render(m); }),
             // R1135: the buttons pressed as a player would (Press: what the pointer would hit, then its action), with a stand-in
             // for the party that takes what the HUD sends (Party). A step a picture; what each must send is checked.
             // The tab pressed shuts the mode screen a picture before left open.
-            ("14a_press_card", () => { PartyBegin(GameModes.KingRush.Key, 3); hud.Render(Party()); if (hud.ModeSelectOpen) Press("tab-play"); }),
+            ("14a_press_card", () => { PartyBegin(GameModes.KingRush.Key, 5); hud.Render(Party()); if (hud.ModeSelectOpen) Press("tab-play"); }),
             ("14b_press_draft", () => { Press("mode-card"); Sent("mode screen", ""); }),
             ("14c_press_back", () => { Press("ms-card", 1); Press("ms-back"); Sent("돌아가기 leaves the party's pick", ""); }),
             ("14d_press_open", () => Press("mode-card")),
-            ("14e_press_size", () => { Press("6 대 6"); Sent("a pick is a draft", ""); }),
-            ("14f_press_done", () => { Press("ms-done"); Sent("선택 완료", "size 6"); }),
+            // (R1147: Pawn Rush's random match is five a side only; its room still takes six)
+            ("14e_press_size", () => { Press("5 대 5"); Sent("a pick is a draft", ""); }),
+            ("14f_press_done", () => { Press("ms-done"); Sent("선택 완료", ""); }),
             ("14g_press_open", () => Press("mode-card")),
             ("14h_press_sword", () => { Press("ms-card", 1); Press("ms-done"); Sent("소드 파이트 picked", "mode swordfight"); }),
             ("14i_press_play", () => { Press("play"); Sent("매칭 시작", "size 4|play"); hud.Render(Party()); Guarded("cancel"); }),
@@ -180,9 +231,9 @@ namespace ChessFight.PawnRush.Editor
             ("14l_press_cancel", () => { Press("ms-cancel"); Sent("매칭 취소", "cancel"); }),
             // The search called off in the mode screen: it stays, to pick again.
             ("14n_press_room", () => { Press("ms-room"); Sent("방 생성 opens", ""); }),
-            ("14o_press_room_size", () => { Press("5 대 5"); Press("폰 러쉬"); }),
+            ("14o_press_room_size", () => { Press("5 대 5", 1); Press("ms-card", 0); }),
             ("14p_press_make", () => { Press("ms-done"); Sent("방 만들기", "mode kingrush|room 5"); }),
-            ("14q_press_yard", () => { PartyBegin(GameModes.KingRush.Key, 3); hud.PreviewModeSelect(GameModes.KingRush.Key, 3); Press("ms-back"); }),
+            ("14q_press_yard", () => { PartyBegin(GameModes.KingRush.Key, 5); hud.PreviewModeSelect(GameModes.KingRush.Key, 5); Press("ms-back"); }),
             ("14r_press_yard", () => { Press("yard"); Sent("연습장", "yard"); PartyEnd(); }),
             // R1135: the top bar and the 전적 page, pressed: the list's filter, a match and back, 순위 and back, the gear.
             ("15a_press_record", () => { MatchRecords.Preview(Example()); PreviewBoards(true, true); hud.SelectRecordFilter(0); hud.SetTab(LobbyTab.Play); Press("tab-record"); Is("전적", hud.Tab == LobbyTab.Record); }),
@@ -203,9 +254,11 @@ namespace ChessFight.PawnRush.Editor
             }),
             // The lobby's tour on the top bar: the three tabs, the gear (NetworkHudView.Guide.cs, LobbySteps).
             ("16_guide_tabs", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Record); hud.SetTab(LobbyTab.Play); hud.Render(Picking(GameModes.KingRush.Key, 6, true)); hud.PreviewGuide(5); }),
-            ("16b_guide_gear", () => hud.PreviewGuide(10)),
+            ("16b_guide_gear", () => hud.PreviewGuide(8)),
             // The cards of the top bar's buttons, an invite, joining by code, the short notices.
-            ("17_party_card", () => { Ask("EndGuide", false); hud.SetTab(LobbyTab.Record); hud.SetTab(LobbyTab.Play); var m = Picking(GameModes.KingRush.Key, 3, true); m.CanAddBot = m.CanRemoveBot = true; m.Bots = "1"; m.BotsNote = Loc.T("봇 포함 시 비공개 방 전용"); hud.Render(m); Press("party-open"); }),
+            // (a card is pressed in the picture after the one it opens in: a button not laid out yet cannot be)
+            ("17_friends_open", () => { Ask("EndGuide", false); hud.SetTab(LobbyTab.Record); hud.SetTab(LobbyTab.Play); var m = Picking(GameModes.KingRush.Key, 5, true); m.CanAddBot = m.CanRemoveBot = true; m.Bots = "1"; m.BotsNote = Loc.T("봇 포함 시 비공개 방 전용"); hud.Render(m); Press("friends-open"); }),
+            ("17_party_card", () => Press("party-open")),
             ("17b_friends_card", () =>
             {
                 hud.SetFriends(new List<FriendInfo>
@@ -215,10 +268,9 @@ namespace ChessFight.PawnRush.Editor
                     new FriendInfo { Id = 13, Name = "Endgame", Presence = FriendPresence.Away },
                     new FriendInfo { Id = 14, Name = "폰스타", Presence = FriendPresence.Offline },
                 }, new ulong[] { 11 });
-                Press("friends-open");
+                Press("party-friends");
             }),
-            ("17c_info_card", () => { var m = Picking(GameModes.KingRush.Key, 3, true); m.Status = Loc.T("파티 준비 완료. 파티장을 기다리는 중."); m.Details = "Steam: " + Loc.T("연결됨") + "\n" + Loc.T("버전") + ": 0.92"; hud.Render(m); Press("details-open"); }),
-            ("17d_code_window", () => { Press("details-close"); Ask("OpenCode", false); }),
+            ("17d_code_window", () => { Press("friends-close"); Ask("OpenCode", false); }),
             ("17d2_code_room", () => { Ask("OpenCode", true); Type("code", "42 6890 6151"); }),
             ("17d3_code_wrong", () => { Ask("OpenCode", true); Type("code", "abc 6890"); }),
             ("17e_invite", () => { Press("code-close"); hud.SetInvite("체크메이트", 99); }),
@@ -227,11 +279,11 @@ namespace ChessFight.PawnRush.Editor
             // A name pressed: a member's voice off. A match found; a member back first; the way back into a match.
             ("17h_voice_menu", () => { VoiceBoard.Running = true; Ask("ToggleVoiceMenu", 1); }),
             ("17i_match_found", () => { Stand(false); Ask("CloseVoiceMenu"); VoiceBoard.Running = false; hud.Render(Found(Loc.T("상대를 찾았습니다"), "")); }),
-            ("17j_match_waiting", () => { Stand(false); var m = Found(Loc.T("파티원들이 경기를 마치기를 기다리는 중"), Loc.T("먼저 나왔어요 · 혼자 하려면 파티 나가기")); m.BusyTitle = Loc.T("파티원 경기 중"); hud.Render(m); }),
+            ("17j_match_waiting", () => { Stand(false); var m = Found(Loc.T("파티원들이 경기를 마치기를 기다리는 중"), Loc.T("먼저 나왔어요. 혼자 하려면 파티를 나가세요")); m.BusyTitle = Loc.T("파티원 경기 중"); hud.Render(m); }),
             // Windows with a panel of their own over the lobby: a friend's 1:1 chat beside the friends' card.
             ("18_friend_chat", () =>
             {
-                hud.Render(Picking(GameModes.KingRush.Key, 3, true));
+                hud.Render(Picking(GameModes.KingRush.Key, 5, true));
                 Press("friends-open");
                 Over(() =>
                 {
@@ -256,7 +308,7 @@ namespace ChessFight.PawnRush.Editor
             ("19c_name_idea", () => Name("폰", false, "Suggest")),
             ("19d_name_longest", () => Name(Longest[0], true, null)),
             // R1135: the keys, down the way they come from the keyboard (LegacyKeys.Pretend). Each looks at what the last one did.
-            ("20a_key_mode", () => { MatchRecords.Preview(Example()); Ask("EndGuide", false); PartyBegin(GameModes.KingRush.Key, 3); hud.SetTab(LobbyTab.Codex); hud.SetTab(LobbyTab.Play); Key(KeyCode.M); }),
+            ("20a_key_mode", () => { MatchRecords.Preview(Example()); Ask("EndGuide", false); PartyBegin(GameModes.KingRush.Key, 5); hud.SetTab(LobbyTab.Codex); hud.SetTab(LobbyTab.Play); Key(KeyCode.M); }),
             ("20b_key_done", () => { Is("M: the mode screen", hud.ModeSelectOpen); Key(KeyCode.Return); }),
             ("20c_key_mode", () => { Is("Enter: 선택 완료", !hud.ModeSelectOpen); sent.Clear(); Key(KeyCode.M); }),
             ("20d_key_back", () => { Is("M again", hud.ModeSelectOpen); Key(KeyCode.Escape); }),
@@ -266,8 +318,8 @@ namespace ChessFight.PawnRush.Editor
             ("20h_key_settings", () => { Is("Esc: the settings", SettingsWindow.IsOpen); Key(KeyCode.Escape); }),
             ("20i_key_card", () => { Is("Esc: the settings shut", !SettingsWindow.IsOpen); hud.SetTab(LobbyTab.Dress); hud.PreviewDress(Peek<List<int>>("dsShown")[0]); Key(KeyCode.RightArrow); }),
             ("20j_key_row", () => { Is("→: the next card", Card() == 1); Key(KeyCode.DownArrow); }),
-            ("20k_key_left", () => { Is("↓: the row below", Card() == 5); Key(KeyCode.LeftArrow); }),
-            ("20l_key_up", () => { Is("←: the one before", Card() == 4); Key(KeyCode.UpArrow); }),
+            ("20k_key_left", () => { Is("↓: the row below", Card() == 4); Key(KeyCode.LeftArrow); }),
+            ("20l_key_up", () => { Is("←: the one before", Card() == 3); Key(KeyCode.UpArrow); }),
             ("20m_key_stop", () => { Is("↑: the row above", Card() == 0); hud.OpenNear(); Key(KeyCode.Space); }),
             ("20n_key_turn", () => { Is("Space on 크게 보기: it stands", hud.NearOpen && stage.GoodStill); Key(KeyCode.Space); }),
             ("20o_key_next", () => { Is("Space: it turns", !stage.GoodStill); Key(KeyCode.RightArrow); }),
@@ -288,7 +340,7 @@ namespace ChessFight.PawnRush.Editor
             ("20zc_key_out", () => { Is("Enter there calls nothing off", hud.ModeSelectOpen); Sent("nothing", ""); Key(KeyCode.Escape); }),
             ("20zd_key_end", () => { Is("Esc: the lobby, still matching", !hud.ModeSelectOpen && partyBusy); partyBusy = false; hud.Render(Party()); PartyEnd(); }),
             // R1135: a double click is one press of what it is on, not a second one of what comes there (NetworkHudView.SecondHalf).
-            ("21a_click", () => { MatchRecords.Preview(Example()); Ask("EndGuide", false); PartyBegin(GameModes.KingRush.Key, 3); hud.SetTab(LobbyTab.Codex); hud.SetTab(LobbyTab.Play); }),
+            ("21a_click", () => { MatchRecords.Preview(Example()); Ask("EndGuide", false); PartyBegin(GameModes.KingRush.Key, 5); hud.SetTab(LobbyTab.Codex); hud.SetTab(LobbyTab.Play); }),
             ("21b_click_tab", () => { Click("tab-dress"); Is("one click: 꾸미기", hud.Tab == LobbyTab.Dress); }),
             ("21c_twice_back", () => { Click("lt-back", 0, 2); Is("돌아가기 twice: the lobby, not 다음 도전과제", hud.Tab == LobbyTab.Play); }),
             ("21d_mode", () => { Click("mode-card"); Is("the mode screen", hud.ModeSelectOpen); }),
@@ -315,9 +367,79 @@ namespace ChessFight.PawnRush.Editor
             ("21n_notice_record", () => { hud.SetTab(LobbyTab.Record); hud.ShowToast(Loc.T("파티 코드를 복사했어요")); }),
             ("21o_notice_mode", () => { hud.SetTab(LobbyTab.Play); Press("mode-card"); hud.ShowToast(Loc.T("파티 코드를 복사했어요")); }),
             ("21p_notice_end", () => { Press("ms-back"); PartyEnd(); }),
+            // R1142: the medal banner coming, up, turning over to a second prize, the longest names, going; the card at the bottom left.
+            ("30_goal_coming", () => { hud.SetTab(LobbyTab.Play); hud.Render(Picking(GameModes.KingRush.Key, 5, true)); hud.PreviewGoalBanner(new[] { 0, 3 }, .4f); }),
+            ("30b_goal", () => hud.PreviewGoalBanner(new[] { 0, 3 }, 2f)),
+            ("30c_goal_turning", () => hud.PreviewGoalBanner(new[] { 0, 3 }, 4.52f)),
+            ("30d_goal_turning", () => hud.PreviewGoalBanner(new[] { 0, 3 }, 4.78f)),
+            ("30e_goal_second", () => hud.PreviewGoalBanner(new[] { 0, 3 }, 6.5f)),
+            ("30f_goal_going", () => hud.PreviewGoalBanner(new[] { 0, 3 }, 8.85f)),
+            ("30g_goal_blade", () => { hud.PreviewGoalBanner(null, -1f); hud.PreviewGoalBanner(new[] { 1 }, 2f); }),
+            ("30ga_invite", () => { hud.PreviewGoalBanner(null, -1f); hud.SetInvite("체크메이트", 99, 0); }),
+            ("30h_goal_invite", () => hud.PreviewGoalBanner(new[] { 2 }, 2f)),
+            ("30i_goal_notice", () => { hud.SetInvite("", 0); hud.ShowToast(Loc.T("파티 코드를 복사했어요")); hud.PreviewGoalBanner(new[] { 2 }, 2f); }),
+            ("30j_card_coming", () => { hud.PreviewGoalBanner(null, -1f); hud.PreviewGoalCard(1, 3, 4, .22f); }),
+            ("30k_card_filling", () => hud.PreviewGoalCard(1, 3, 4, 1.1f)),
+            ("30l_card", () => hud.PreviewGoalCard(1, 3, 4, 3f)),
+            ("30m_card_away", () => hud.PreviewGoalCard(1, 3, 4, -1f)),
+            // The same by itself, from matches written into the book as the game does it.
+            ("31_match_done", () =>
+            {
+                MatchRecords.Preview(new RecordBook());
+                hud.Render(Picking(GameModes.SwordFight.Key, 3, true));
+                Is("a new player: nothing at the bottom left, no dot", !Up("next-goal") && !Up("goal-banner") && !CourtCloset.UnseenNews);
+                Ask("StepGoalShow", true);   // as the lobby comes back from the match
+                Played(GameModes.SwordFight.Key, RecordResult.Loss, 3);
+                if (CourtCloset.TryTakeReceipt(out string crowns)) hud.ShowReceipt(crowns); else errors.Add("no crowns for a match");
+                Ahead(.3f);
+                Is("the lobby stands a moment first", !Up("goal-banner"));
+                Ahead(1.6f);
+                Is("the first medal, the crowns' line waiting", Up("goal-banner") && Peek<int>("bannerFace") == 0 && Peek<string>("receipt") != null);
+            }),
+            ("31b_second", () => { Ahead(3.6f); Is("the second in its place", Up("goal-banner") && Peek<int>("bannerFace") == 3); }),
+            ("31c_card", () => { Ahead(5f); Is("then the card and the crowns' line; the dot stays", !Up("goal-banner") && Up("next-goal") && Up("toast") && Peek<string>("receipt") == null && Peek<int>("goalShown") == 1 && Seen(Peek<VisualElement>("goalDot"))); }),
+            ("31d_after", () => { Ahead(5f); Is("and the lobby is empty again", !Up("next-goal") && !Up("goal-banner")); }),
+            ("31e_goals_opened", () => { hud.OpenGoal(0); Ahead(.1f); Is("도전과제 opened: no dot", !CourtCloset.UnseenNews); }),
+            ("31f_cut", () =>
+            {
+                hud.SetTab(LobbyTab.Play);
+                for (int i = 0; i < 4; i++) Played(GameModes.KingRush.Key, RecordResult.Win, 0);
+                Ahead(1.4f);
+                Is("five matches over a rematch", Up("goal-banner") && Peek<int>("bannerFace") == 1);
+                hud.Render(MatchingCard());
+                Ahead(.6f);
+                Is("matching began: it goes", !Up("goal-banner") && !Up("next-goal"));
+            }),
+            ("31g_again", () => { hud.Render(Picking(GameModes.KingRush.Key, 5, true)); Ahead(3f); Is("not read yet, so it comes again", Up("goal-banner") && Peek<int>("bannerFace") == 1); }),
+            ("31h_pressed", () => { Click("goal-banner"); Is("pressed: 꾸미기 on its prize, no dot", hud.Tab == LobbyTab.Dress && Peek<int>("dressItem") == CourtInventory.Prize(1)); }),
+            ("31i_back", () => { Is("and it is told", !CourtCloset.UnseenNews); hud.SetTab(LobbyTab.Play); Ahead(1.2f); Is("then only what came on", !Up("goal-banner") && Up("next-goal") && Peek<int>("goalShown") == 2); }),
+            ("31j_end", () => { Ahead(6f); MatchRecords.Preview(Example()); Ahead(1f); Is("another's book: nothing to tell", !Up("next-goal") && !Up("goal-banner")); }),
         };
         static bool worn;
         static float hold;
+
+        // R1142: a match into the book on show, as MatchRecords.Finish does it (a book on show is never saved).
+        static ulong playedMatch = 9000;
+
+        static void Played(string mode, RecordResult result, int knockouts)
+        {
+            CourtCloset.Refresh();
+            MatchRecords.Book.Add(new MatchRecord { Match = ++playedMatch, Mode = mode, Result = result, Knockouts = knockouts, Piece = PieceKind.Rook, Ours = 5, Theirs = 5, CountsToWin = result == RecordResult.Win, When = DateTimeOffset.UtcNow.ToUnixTimeSeconds() });
+            CourtCloset.OnMatchSaved();
+        }
+
+        // The banner and the card run on that far now; each step takes this frame's time.
+        static void Ahead(float seconds)
+        {
+            float step = Mathf.Clamp(Time.unscaledDeltaTime, .001f, .05f);
+            for (int i = Mathf.CeilToInt(seconds / step); i > 0; i--) Ask("StepGoalShow", false);
+        }
+
+        static bool Up(string name)
+        {
+            var e = hud.GetComponent<UIDocument>().rootVisualElement.Q(name);
+            return e != null && e.style.display.keyword == StyleKeyword.Undefined && e.style.display.value != DisplayStyle.None;
+        }
 
         // The pointer itself on a button's middle, `times` quickly one after another, as from the mouse: the panel finds what is there.
         static void Click(string what, int nth = 0, int times = 1)
@@ -340,11 +462,44 @@ namespace ChessFight.PawnRush.Editor
             using (e) top.SendEvent(e);
         }
 
+        // The pointer moved to a share of a button's width and height.
+        static void Over(string what, int nth, float across, float down)
+        {
+            var button = Find(what, nth);
+            if (button == null) { errors.Add("over: no button on the screen: " + what); return; }
+            var box = button.worldBound;
+            Point(EventType.MouseMove, new Vector2(box.x + box.width * across, box.y + box.height * down), 0);
+        }
+
         // Down for the whole of the next frame.
         static void Key(KeyCode key)
         {
             LegacyKeys.Pretend = key;
             LegacyKeys.PretendFrame = Time.frameCount + 1;
+        }
+
+        // ModeFilm's own: which fight comes first when the sword film is opened next, where the film is, and to go there.
+        const System.Reflection.BindingFlags Kept = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        static void FightFirst(bool second) => typeof(ModeFilm).GetField("second", Kept).SetValue(null, second);
+        static UnityEngine.Video.VideoPlayer FightPlayer()
+        {
+            var film = (ModeFilm)typeof(ModeFilm).GetField("current", Kept).GetValue(null);
+            return film == null ? null : film.GetComponent<UnityEngine.Video.VideoPlayer>();
+        }
+        static long FightFrame() { var player = FightPlayer(); return player == null ? -1 : player.frame; }
+        static void FightTo(long at) { var player = FightPlayer(); if (player != null) player.frame = at; }
+        // The film opened and let go so many times: how often the second fight would have come first.
+        static int Tosses(int times)
+        {
+            int two = 0;
+            for (int i = 0; i < times; i++)
+            {
+                var player = FightPlayer();
+                if (player != null) Object.DestroyImmediate(player.gameObject);
+                if ((bool)typeof(ModeFilm).GetField("second", Kept).GetValue(null)) two++;
+                ModeFilm.Show(ModeFilm.SwordVideo);
+            }
+            return two;
         }
 
         // The lobby's own field.
@@ -356,17 +511,18 @@ namespace ChessFight.PawnRush.Editor
         // `-captureOnly 10,11`: only the pictures whose names start so (Run-LobbyTabsCapture.ps1 -Only).
         static (string name, Action show)[] run = Shots, picked = Shots;
 
-        // The leader of a party of two random matching for Pawn Rush three a side; the yard may be gone to (the mode
+        // The leader of a party of two random matching for Pawn Rush five a side; the yard may be gone to (the mode
         // screen's 연습장).
         static HudModel MatchingCard() => new HudModel
         {
             Online = true, PlayerName = "나이트메어", FriendsOnline = 3, Version = "capture", Leader = true,
             ModeKey = GameModes.KingRush.Key, PartySize = 2, PartyCode = "123456", Bots = "0",
-            MatchSize = 3, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, RoomSeats = 6,   // R962: while matching the row is fixed
+            MatchSize = 5, MatchSizes = MatchFormat.Sizes(false), LeastMatchSize = 2, RoomSeats = 10,   // R962: while matching the row is fixed
 
-            Busy = true, Matching = true, BusyTitle = Loc.T("상대를 찾는 중"), BusySub = Loc.F("{0} 대 {1}", 3, 3) + " · 00:42", MatchTimer = "00:42", CanCancel = true,
+            Busy = true, Matching = true, BusyTitle = Loc.T("상대를 찾는 중"), BusySub = Loc.F("{0} 대 {1}", 5, 5) + "   00:42", MatchTimer = "00:42", CanCancel = true,
             CanBrowseYard = true,
         };
+        static HudModel SwordCard() { var m = MatchingCard(); m.ModeKey = GameModes.SwordFight.Key; m.MatchSize = 4; m.BusySub = "00:42"; return m; }
         // The lobby idle, a party of two; the leader may pick and go to the practice yard, a member may not.
         static HudModel Picking(string mode, int size, bool leader) => new HudModel
         {
@@ -420,7 +576,7 @@ namespace ChessFight.PawnRush.Editor
             var model = partyBusy ? MatchingCard() : Picking(partyMode, partySize, true);
             model.ModeKey = partyMode;
             model.MatchSize = partySize;
-            if (partyBusy) model.BusySub = MatchFormat.Fixed(partyMode) > 0 ? "00:42" : Loc.F("{0} 대 {1}", partySize, partySize) + " · 00:42";
+            if (partyBusy) model.BusySub = MatchFormat.Fixed(partyMode) > 0 ? "00:42" : Loc.F("{0} 대 {1}", partySize, partySize) + "   00:42";
             return model;
         }
 
@@ -437,6 +593,13 @@ namespace ChessFight.PawnRush.Editor
         {
             if (so) lines.Add("press " + step + ": as it should");
             else errors.Add("press " + step + ": did not happen");
+        }
+
+        // Whether the piece on the page's stand holds that sword (LobbyStage.SkinSword / OwnSword name them).
+        static bool InHand(string sword)
+        {
+            var stage = LobbyStage.Current;
+            return stage != null && stage.GetComponentsInChildren<Transform>().Any(t => t.name == sword);
         }
 
         // The button by its name, by its words (the current language's), or the `nth` of a class; shown ones only.
@@ -506,6 +669,85 @@ namespace ChessFight.PawnRush.Editor
             hud.SetLineup(party, stage.View);
         }
 
+        // A full party, its names as long as they can be; or the usual two again.
+        static void Crowd(bool six)
+        {
+            party.RemoveAll(p => p.Id > 12 || p.Invite);
+            if (six) for (ulong id = 13; id <= 16; id++) party.Add(new LineupEntry { Id = id, Name = Longest[id % 2] });
+            spot = six;   // a full party has no empty spot; so the next pictures leave it standing (DropOver) and its names settle
+            stage.Show(party);
+            hud.SetLineup(party, stage.View);
+        }
+
+        // ---------- the matching's block at the top centre (NetworkHudView.StationMove.cs) ----------
+
+        static bool Seen(VisualElement element)
+        {
+            for (var e = element; e != null; e = e.parent)
+                if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.visibility != Visibility.Visible || e.resolvedStyle.opacity < .02f) return false;
+            return element.worldBound.width > 0f && element.worldBound.height > 0f;
+        }
+
+        // Where a text's letters are, not its box.
+        static Rect Letters(TextElement text)
+        {
+            var box = text.contentRect;
+            var full = text.MeasureTextSize(text.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
+            bool wraps = text.resolvedStyle.whiteSpace == WhiteSpace.Normal && full.x > box.width;
+            bool cut = text.resolvedStyle.textOverflow == TextOverflow.Ellipsis && full.x > box.width;
+            float w = wraps || cut ? box.width : full.x, h = wraps ? box.height : full.y;
+            string align = text.resolvedStyle.unityTextAlign.ToString();
+            float x = align.EndsWith("Left") ? box.x : align.EndsWith("Right") ? box.xMax - w : box.center.x - w * .5f;
+            float y = align.StartsWith("Upper") ? box.y : align.StartsWith("Lower") ? box.yMax - h : box.center.y - h * .5f;
+            return text.LocalToWorld(new Rect(x, y, w, h));
+        }
+
+        // The user 2026-12-23: "크기 다른 UI글을 가리는 지 검증해". Whenever the block is at the top: it is inside the window, no words
+        // of anything else are under or over it (4 px round it), and its own words are inside its plates.
+        static void Clear(string picture)
+        {
+            var root = hud.GetComponent<UIDocument>().rootVisualElement;
+            var block = root.Q("bottom-right");
+            if (block == null || !Peek<bool>("stationUp") || Peek<float>("glideHeld") >= 0f || !Seen(block)) return;
+            var plates = block.Query<Button>().ToList().Where(Seen).ToList();
+            if (plates.Count == 0) return;
+            var page = root.worldBound;
+            string nearest = "";
+            float gap = float.MaxValue;
+            int looked = 0;
+            foreach (var plate in plates)
+            {
+                var at = plate.worldBound;
+                if (at.xMin < page.xMin || at.xMax > page.xMax || at.yMin < page.yMin || at.yMax > page.yMax) errors.Add($"{picture}: {plate.name} is out of the window {at}");
+                if (hud.ChattingWith != 0 && at.xMax > page.xMax - 374f) errors.Add($"{picture}: {plate.name} is under the 1:1 chat {at}");
+            }
+            foreach (var text in root.Query<TextElement>().ToList())
+            {
+                if (string.IsNullOrWhiteSpace(text.text) || !Seen(text)) continue;
+                var letters = Letters(text);
+                if (block.Contains(text))
+                {
+                    var home = plates.FirstOrDefault(p => p.Contains(text));
+                    if (home == null || home == text) continue;
+                    var inside = home.worldBound;
+                    if (letters.xMin < inside.xMin || letters.xMax > inside.xMax || letters.yMin < inside.yMin - 1f || letters.yMax > inside.yMax + 1f)
+                        errors.Add($"{picture}: '{text.text}' runs out of {home.name}: {letters} in {inside}");
+                    continue;
+                }
+                looked++;
+                foreach (var plate in plates)
+                {
+                    var at = plate.worldBound;
+                    float dx = Mathf.Max(0f, Mathf.Max(at.xMin - letters.xMax, letters.xMin - at.xMax)), dy = Mathf.Max(0f, Mathf.Max(at.yMin - letters.yMax, letters.yMin - at.yMax));
+                    float far = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (far < gap) { gap = far; nearest = text.text.Replace("\n", " "); }
+                    if (far < 4f) errors.Add($"{picture}: '{text.text}' {letters} meets {plate.name} {at}");
+                }
+            }
+            var whole = block.worldBound;
+            lines.Add($"clear {picture} {Width}x{Height}@{menuSize} {Loc.Lang}: the block {whole.width:0}x{whole.height:0} at ({whole.x:0}, {whole.y:0}) of {page.width:0}x{page.height:0}; {looked} other texts, the nearest '{nearest}' {gap:0} px away");
+        }
+
         // Two names of twelve Korean letters on the board, or the usual ones.
         static readonly string[] Usual = { "나이트메어", "龙骑士" }, Longest = { "가나다라마바사아자차카타", "폰러쉬를사랑하는기사단장" };
         static bool longest;
@@ -556,17 +798,18 @@ namespace ChessFight.PawnRush.Editor
         // The moment a match is found, as the lobby's model has it.
         static HudModel Found(string title, string note)
         {
-            var m = Picking(GameModes.KingRush.Key, 3, true);
+            var m = Picking(GameModes.KingRush.Key, 5, true);
             m.Busy = m.ShowMatch = true;
+            m.Found = note == "";
             m.BusyTitle = Loc.T("상대를 찾았습니다");
-            m.BusySub = "00:42 · 6/6";
-            m.MatchKicker = Loc.T("랜덤 매칭") + " · " + Loc.T(GameModes.KingRush.Name);
+            m.BusySub = "00:42   10/10";
+            m.MatchKicker = Loc.F("{0} 랜덤 매칭", Loc.T(GameModes.KingRush.Name));
             m.MatchTitle = title;
             m.MatchNote = note;
             m.MatchTimer = "00:42";
-            m.RoomSeats = 6;
-            m.OursFilled = 3;
-            m.TheirsFilled = note == "" ? 3 : 0;
+            m.RoomSeats = 10;
+            m.OursFilled = 5;
+            m.TheirsFilled = note == "" ? 5 : 0;
             return m;
         }
 
@@ -690,7 +933,7 @@ namespace ChessFight.PawnRush.Editor
             var argv = Environment.GetCommandLineArgs();
             int onlyAt = Array.IndexOf(argv, "-captureOnly");
             string[] only = onlyAt >= 0 && onlyAt + 1 < argv.Length ? argv[onlyAt + 1].Split(',') : null;
-            run = picked = only == null ? Shots : Shots.Where(s => only.Any(p => p.Length > 0 && s.name.StartsWith(p))).ToArray();
+            run = picked = only == null ? Shots : Shots.Concat(Films()).Concat(FoundFilms()).Where(s => only.Any(p => p.Length > 0 && s.name.StartsWith(p))).ToArray();
             if (only != null) lines.Add("only the pictures starting " + string.Join(" / ", only) + ": " + run.Length);
             // R1135: `-captureLanguage ko,en,ru` takes the pictures again in each, the HUD built anew (its layout is translated
             // once, as it is built), into a folder of its own; one Unity start for them all.
@@ -774,6 +1017,7 @@ namespace ChessFight.PawnRush.Editor
 
         static void BuildHud()
         {
+            CrestArt.WindowWide = Width;
             RuntimePanels.CaptureTarget = ui;
             var host = new GameObject("Lobby HUD");
             try
@@ -798,7 +1042,9 @@ namespace ChessFight.PawnRush.Editor
                 new LineupEntry { Id = 12, Name = Usual[1] },
                 new LineupEntry { Invite = true },
             };
-            stage.Showcase(false, null, 0);   // the HUD before this one may have left the party off the board
+            // The HUD alone brings the hall and the party back, as in the game (2026-12-23: a new lobby came up blurred and empty,
+            // and a Showcase(false) here hid it from these pictures).
+            Is("a new lobby: the party on the board, the hall sharp", !stage.PartyOut);
             stage.Show(party);
             hud.SetLineup(party, stage.View);
             hud.Render(new HudModel
@@ -1061,7 +1307,7 @@ namespace ChessFight.PawnRush.Editor
             if (EditorApplication.isPaused) EditorApplication.isPaused = false;
             try
             {
-                if (EditorApplication.timeSinceStartup - beganAt > RuntimeLimit) throw new InvalidOperationException("capture took too long");
+                if (EditorApplication.timeSinceStartup - beganAt > (run.Any(s => Filmed(s.name)) ? RuntimeLimit * 2f : RuntimeLimit)) throw new InvalidOperationException("capture took too long");
                 if (index >= run.Length)
                 {
                     if (languages.Count == 0) { Finish(errors.Count == 0 ? 0 : 1); return; }
@@ -1076,11 +1322,13 @@ namespace ChessFight.PawnRush.Editor
                     else errors.Add("the string table has no column '" + switchTo + "'");
                     switchTo = null;
                 }
-                if (held == 0) { DropOver(run[index].name); run[index].show(); }
-                if (++held < (index == 0 ? FirstHold : HoldFrames)) return;
+                if (held == 0) { DropOver(run[index].name); run[index].show(); hud.SettleStation(); }
+                if (++held < (index == 0 ? FirstHold : Filmed(run[index].name) ? FilmHold : HoldFrames)) return;
                 held = 0;
+                if (Filmed(run[index].name)) { Save(run[index++].name); return; }
                 misfits.Clear();
                 FindMisfits(run[index].name);
+                Clear(run[index].name);
                 foreach (var m in misfits) lines.Add("does not fit: " + m);
                 Save(run[index].name);
                 index++;
@@ -1120,7 +1368,7 @@ namespace ChessFight.PawnRush.Editor
                 lines.Add("picture " + at);
                 return;
             }
-            if (stage.View != null) stage.View.Render();
+            if (stage.Seen != null) stage.Seen.Render();   // R1135 ⑤: a skill of 기물 도감 is seen by its own camera
             string path = Path.Combine(folder, name + ".png");
             Compose(path, OverShots.Contains(name));
             lines.Add("picture " + path);
@@ -1156,10 +1404,12 @@ namespace ChessFight.PawnRush.Editor
             }
             Lay(front);
             if (withOver) Lay(Read(settings));
-            var output = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            var output = new Texture2D(Width, Height, TextureFormat.RGBA32, false);   // (as the film's encoder wants it)
             output.SetPixels32(back);
             output.Apply();
-            File.WriteAllBytes(path, output.EncodeToPNG());
+            string name = Path.GetFileNameWithoutExtension(path);
+            if (Filmed(name)) FilmFrame(name, output);
+            if (!Filmed(name) || index % 3 == 0) File.WriteAllBytes(path, output.EncodeToPNG());
             Object.DestroyImmediate(output);
         }
 
@@ -1180,6 +1430,7 @@ namespace ChessFight.PawnRush.Editor
         {
             EditorApplication.update -= Tick;
             Application.logMessageReceived -= OnLog;
+            FilmEnd();
             PartyEnd();
             foreach (var e in errors) lines.Add("ERROR " + e);
             lines.Add(code == 0 ? "PASS: pictures taken, no errors logged" : "FAIL: see the errors above");

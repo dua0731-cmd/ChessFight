@@ -173,7 +173,7 @@ namespace ChessFight.PawnRush
                 }
                 float fade = Mathf.Clamp01((BackSeconds - back) / .4f);
                 Shadowed(new Rect(0, Screen.height * .3f + 14 * unit, Screen.width, 40 * unit),
-                    Loc.T(backCause == Cause.Zone ? "상대 진영입니다 · 체크포인트에서 다시 출발!" : "체크포인트에서 다시 출발!"), line, Ivory, fade);
+                    Loc.T(backCause == Cause.Zone ? "상대 진영입니다. 체크포인트에서 다시 출발!" : "체크포인트에서 다시 출발!"), line, Ivory, fade);
             }
             GUI.color = old;
         }

@@ -251,7 +251,7 @@ namespace ChessFight.RagdollLab
                 bool leap = id == PawnRushSkillIds.Smother || id == PawnRushSkillIds.QueenSac;
                 if (phase != PlanPhase.Windup && !(leap && phase == PlanPhase.Active && p.PlanTime < 1.2f)) continue;
                 float f = RagdollPawn.Comeback(p.Team);
-                line = $"{ChessFight.Gameplay.Teams.Name(p.Team)} {ChessPieces.Name(p.Piece)} — {PawnRushSkillBook.Name(id)}!"
+                line = $"{ChessFight.Gameplay.Teams.Name(p.Team)} {ChessPieces.Name(p.Piece)}: {PawnRushSkillBook.Name(id)}!"
                        + (PawnRushSkillIds.TeamUltimate(id) && Mathf.Abs(f - 1f) > 0.01f ? $"  ×{f:0.#}" : "");
                 break;
             }

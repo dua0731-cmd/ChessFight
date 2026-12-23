@@ -27,7 +27,7 @@ namespace ChessFight.BotPlay
         BotPlayLog() { Path = ""; }
 
         // R1124 (bots in a real match, PawnRushBotRunner.Host.cs): a log that writes nowhere: no file and no player's name
-        // is kept on the host. R1140: nor is a line built to be dropped (its strings were garbage in the host's frames).
+        // is kept on the host. R1150: nor is a line built to be dropped (its strings were garbage in the host's frames).
         public static BotPlayLog Off() => new BotPlayLog();
 
         public BotPlayLog Line(string ev, float t)

@@ -129,12 +129,12 @@ namespace ChessFight.Game
             float swapHalf = TitleSwap / 2f;
             Add("RevealTitle", TitleSwapAt + swapHalf + swapHalf * backLands, LeadTitle, .5f, StagePan(200f));
             foreach (var p in revealPanels)
-                Add("RevealSlam", VersusMerge, LeadSlam, .6f, StagePan(PanelX(p.Index) + PanelWide / 2f));
+                Add("RevealSlam", VersusMerge, LeadSlam, .6f, StagePan(RevealX(p.Index) + RevealWide / 2f));
 
             foreach (var p in revealPanels)
             {
                 int i = p.Index;
-                float pan = StagePan(PanelX(i) + PanelWide / 2f);
+                float pan = StagePan(RevealX(i) + RevealWide / 2f);
                 if (p.Names.Length == 0 || p.Pick < 0) continue;
                 int last = p.Hops.Length - 1;
                 for (int j = 0; j < last; j++)
@@ -148,7 +148,7 @@ namespace ChessFight.Game
             }
             for (int k = 0; k < DotAt.Length && k < PawnRushSections.SlotCount; k++)
                 if (PawnRushSections.Kind[k] != PawnRushSections.KindMiniGame)
-                    Add("RevealDot", O + DotAt[k] - DotFill + .012f, LeadSharp, .4f, StagePan(DotLeft + k * DotStep + DotWide / 2f), 1f, true);
+                    Add("RevealDot", O + DotAt[k] - DotFill + .012f, LeadSharp, .4f, StagePan(StepX(k) + StepWide / 2f), 1f, true);
             // QA 16 (2026-12-09): no 3, 2, 1 on the entrance screen (the match counts after its fly-over), so none of its sounds.
             if (revealCountMoved) Add("RevealCountIn", O + CountAt[0] - CountIn, LeadCountIn, .5f);
             // the drone's hit is its end, on the 1, so it starts its own length before (from the number's first showing)

@@ -203,8 +203,8 @@ namespace ChessFight.PawnRush
             var c = Current();
             c.warnAt = -1;
             // R1131: the eagles (CourseEagles) - what to do with them.
-            c.line = CourseEagles.On ? Loc.F("{0} · 독수리가 데리러 옵니다 · 머리 위 독수리의 다리를 잡으면 구간 끝까지 데려다줍니다", Loc.T(sectionName))
-                                     : Loc.F("{0} · 쉬운 길이 열리고 장애물이 꺼졌습니다", Loc.T(sectionName));
+            c.line = CourseEagles.On ? Loc.F("{0}에 독수리가 데리러 옵니다. 머리 위 독수리의 다리를 잡으면 구간 끝까지 데려다줍니다", PawnRushSections.Words(Loc.T(sectionName)))
+                                     : Loc.F("{0}에 쉬운 길이 열리고 장애물이 꺼졌습니다", PawnRushSections.Words(Loc.T(sectionName)));
             c.until = Time.unscaledTime + Seconds;
         }
 
@@ -227,8 +227,8 @@ namespace ChessFight.PawnRush
             if (warnAt >= 0)
             {
                 int seconds = Mathf.Max(1, Mathf.CeilToInt((float)(warnAt - ObstacleClock.Now)));
-                line = CourseEagles.On ? Loc.F("{0} · {1}초 뒤 독수리가 데리러 옵니다", Loc.T(warnName), seconds)
-                                       : Loc.F("{0} · {1}초 뒤 쉬운 길이 열립니다", Loc.T(warnName), seconds);
+                line = CourseEagles.On ? Loc.F("{1}초 뒤 {0}에 독수리가 데리러 옵니다", PawnRushSections.Words(Loc.T(warnName)), seconds)
+                                       : Loc.F("{1}초 뒤 {0}에 쉬운 길이 열립니다", PawnRushSections.Words(Loc.T(warnName)), seconds);
                 alpha = 1f;
             }
             float size = 16f * s, need = HudGlass.Width(line, HudGlass.Body, size, true) + 48f * s;

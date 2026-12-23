@@ -74,7 +74,7 @@ namespace ChessFight.BotPlay
             return true;
         }
 
-        // R1140: how long each bot got no further, whatever kept it (seconds: the longest stretch, all of it past LongIdle).
+        // R1150: how long each bot got no further, whatever kept it (seconds: the longest stretch, all of it past LongIdle).
         const float LongIdle = 20f;
         readonly Dictionary<Bot, Vector2> benchIdle = new Dictionary<Bot, Vector2>();
 
@@ -101,13 +101,13 @@ namespace ChessFight.BotPlay
                 var u = b.Unstick;
                 float p = b.Section + (b.RouteLength > 0f ? Mathf.Clamp01(b.Along / b.RouteLength) : 0f);
                 int tried = u.Did[1] + u.Did[2] + u.Did[3];
-                Debug.Log($"[BotPlay] host bench bot (R1140): {b.Name} at {p:0.00}, longest without progress {pair.Value.x:0} s, past {LongIdle:0} s {pair.Value.y:0} s in all; "
+                Debug.Log($"[BotPlay] host bench bot (R1150): {b.Name} at {p:0.00}, longest without progress {pair.Value.x:0} s, past {LongIdle:0} s {pair.Value.y:0} s in all; "
                           + $"back {u.Did[1]} round {u.Did[2]} round_other {u.Did[3]} other_way {u.Did[4]} lost {u.LostWays} R {u.Backs}; falls {b.Falls} downs {b.Downs} respawns {b.Respawns}");
                 n++; way += p; worst = Mathf.Max(worst, pair.Value.x); over += pair.Value.y;
                 falls += b.Falls; downs += b.Downs; back += u.Backs; ways += u.Did[4] + u.LostWays; tries += tried;
             }
             if (n > 0)
-                Debug.Log($"[BotPlay] host bench total (R1140{(NoUnstick ? ", -botNoUnstick" : "")}): {n} bots, mean way {way / n:0.00}, longest without progress {worst:0} s, "
+                Debug.Log($"[BotPlay] host bench total (R1150{(NoUnstick ? ", -botNoUnstick" : "")}): {n} bots, mean way {way / n:0.00}, longest without progress {worst:0} s, "
                           + $"past {LongIdle:0} s {over:0} bot seconds; tries {tries} other ways {ways} R {back}; falls {falls} downs {downs}");
         }
 
@@ -135,7 +135,7 @@ namespace ChessFight.BotPlay
                 int r0 = b.Respawns;
                 CheckRespawn(b, clock);
                 if (b.Respawns != r0) benchRace.Respawned(s.Id);
-                // (R1140: a pinned bot's R, as SteamPawnRushLink.StepUnstuck takes it, on its last checkpoint)
+                // (R1150: a pinned bot's R, as SteamPawnRushLink.StepUnstuck takes it, on its last checkpoint)
                 else if (b.RespawnTime < 0f && benchRace.WantsBack(s.Id))
                 {
                     b.RespawnTime = Time.time + ChessFight.Network.StuckWatch.BackDelay;

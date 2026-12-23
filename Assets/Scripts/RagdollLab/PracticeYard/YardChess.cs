@@ -297,7 +297,7 @@ namespace ChessFight.RagdollLab
                     {
                         asking = false;
                         NewGame(chosen);
-                        hud.Notice(Loc.F("난이도 {0} · 백으로 시작합니다", LevelName(chosen)), 2.5f);
+                        hud.Notice(Loc.F("난이도 {0}, 백으로 시작합니다", LevelName(chosen)), 2.5f);
                     });
                 });
             });
@@ -307,17 +307,17 @@ namespace ChessFight.RagdollLab
 
         string Words()
         {
-            if (seeking) return Loc.F("함께 둘 플레이어를 기다리고 있습니다 · {0} 키로 취소", "[" + GameSettings.KeyCap(GameKey.Grab) + "]");
+            if (seeking) return Loc.F("함께 둘 플레이어를 기다리고 있습니다 ({0} 키로 취소)", "[" + GameSettings.KeyCap(GameKey.Grab) + "]");
             if (Watching) return Loc.F("{0} 님(백)과 {1} 님(흑)의 대국", NameOf(duelWhite), NameOf(duelBlack));
             if (duelEnd != 0) return Loc.T("상대가 대국을 떠났습니다");
             switch (ended)
             {
                 // The side to move is the one mated.
                 case ChessPosition.End.Checkmate: return position.White == PlaysWhite ? Loc.T("체크메이트… 졌습니다") : Loc.T("체크메이트! 이겼습니다");
-                case ChessPosition.End.Stalemate: return Loc.T("스테일메이트 · 무승부입니다");
-                case ChessPosition.End.FiftyMoves: return Loc.T("50수 규칙 · 무승부입니다");
-                case ChessPosition.End.Repetition: return Loc.T("같은 자리 세 번 · 무승부입니다");
-                case ChessPosition.End.Material: return Loc.T("기물 부족 · 무승부입니다");
+                case ChessPosition.End.Stalemate: return Loc.T("스테일메이트로 무승부입니다");
+                case ChessPosition.End.FiftyMoves: return Loc.T("50수 규칙으로 무승부입니다");
+                case ChessPosition.End.Repetition: return Loc.T("같은 자리가 세 번 나와 무승부입니다");
+                case ChessPosition.End.Material: return Loc.T("기물이 부족해 무승부입니다");
             }
             if (InDuel)
             {

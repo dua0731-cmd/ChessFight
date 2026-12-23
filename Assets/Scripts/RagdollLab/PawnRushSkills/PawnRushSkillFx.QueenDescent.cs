@@ -1108,17 +1108,17 @@ namespace ChessFight.RagdollLab
             if (stage == RagdollPawn.QdDive) return (u.by.PlanNote & RagdollPawn.QdSacrifice) != 0 ? "퀸 희생!!" : "내리꽂기!";
             if (stage == RagdollPawn.QdRise) return "솟는 중…";
             if (stage == RagdollPawn.QdDown) return "내려서는 중";
-            if (u.state is QdFx f && f.blocked) return "지붕 밑에는 못 내리꽂아요 — 다른 데를 봐요";
-            return dives > 0 ? "이동 키 = 날기  ·  좌클릭 = 보는 곳에 내리꽂기  ·  우클릭 = 퀸 희생 (16 m, 퀸은 잡혀요)" : "내리꽂기를 다 썼어요";
+            if (u.state is QdFx f && f.blocked) return "지붕 밑에는 못 내리꽂아요. 다른 데를 봐요";
+            return dives > 0 ? "이동 키로 날기, 좌클릭으로 보는 곳에 내리꽂기, 우클릭으로 퀸 희생 (16 m, 퀸은 잡혀요)" : "내리꽂기를 다 썼어요";
         }
 
-        string QdLine(UltShow u) => $"내리꽂기 {(u.by != null ? u.by.PlanNote & RagdollPawn.QdDivesMask : 0)}번  ·  날린 적 {u.struckSet.Count}";
+        string QdLine(UltShow u) => $"내리꽂기 {(u.by != null ? u.by.PlanNote & RagdollPawn.QdDivesMask : 0)}번, 날린 적 {u.struckSet.Count}";
 
         string QdWarning(UltShow u, RagdollPawn me)
         {
             if (u.by == null || me == null || QdStageOf(u.by) != RagdollPawn.QdDive || Params == null) return null;
             float r = (u.by.PlanNote & RagdollPawn.QdSacrifice) != 0 ? Params.qdSacRadius : Params.qdRadius;
-            return Flat(me.Hips.position - u.by.PlanPoint).magnitude <= r + 1f ? "퀸이 내리꽂아요 — 그림자에서 흩어져요!" : null;
+            return Flat(me.Hips.position - u.by.PlanPoint).magnitude <= r + 1f ? "퀸이 내리꽂아요. 그림자에서 흩어져요!" : null;
         }
 
         /// <summary>Before the key: the enemies within the dive's reach under open sky, on the queen's screen.</summary>

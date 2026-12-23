@@ -525,7 +525,7 @@ namespace ChessFight.RagdollLab
 
         void OnGUI()
         {
-            if (!effects || Event.current.type != EventType.Repaint) return;
+            if (!effects || NoGui || Event.current.type != EventType.Repaint) return;
             SupportGuiFrame();   // the support slot's words, with or without an ultimate (PawnRushSkillFx.Support.cs)
             if (ults.Count == 0) return;
             // R1039: Sword Fight's match draws the ultimates in its own glass (SwordHud, PawnRushSkillFx.SwordLook.cs) -
@@ -606,7 +606,7 @@ namespace ChessFight.RagdollLab
                 GUI.DrawTexture(new Rect(x, y, w * k, h), Texture2D.whiteTexture);
                 var st = new GUIStyle(ultSub) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
                 GUI.color = Color.white;
-                Outlined(new Rect(x - 100f, y - 32f, w + 200f, 28f), $"{u.title}  {left:0.0}초  ·  {DriveLine(u)}", st, new Color(0.9f, 1f, 0.97f), 1.5f);
+                Outlined(new Rect(x - 100f, y - 32f, w + 200f, 28f), $"{u.title}  {left:0.0}초    {DriveLine(u)}", st, new Color(0.9f, 1f, 0.97f), 1.5f);
                 return;
             }
         }
@@ -619,7 +619,7 @@ namespace ChessFight.RagdollLab
             var me = Viewer;
             bool ally = me == null || me.Team == u.by.Team || me == u.by;
             string title = $"{Teams.Name(u.by.Team)}팀 {PieceName(u.by.Piece)}   {u.title}!!";
-            string sub = ally ? $"{u.by.DisplayName} · {UltBannerNota(u)}" : u.Driven ? DriveEnemyLine(u.skill) : (u.Fork ? "포크 칸에서 벗어나요!" : "머리 위를 조심해요!");
+            string sub = ally ? $"{u.by.DisplayName}  {UltBannerNota(u)}" : u.Driven ? DriveEnemyLine(u.skill) : (u.Fork ? "포크 칸에서 벗어나요!" : "머리 위를 조심해요!");
             bool face = pipShow == u && pipTex != null && pipCam != null && pipCam.enabled;
             const float faceW = 150f;
             var tw = ultTitle.CalcSize(new GUIContent(title)).x;
@@ -685,9 +685,9 @@ namespace ChessFight.RagdollLab
                 if (u.by == me)
                 {
                     text = u.Driven ? DriveHint(u)
-                         : u.Fork ? "이동 키 = 착지 칸 옮기기  ·  내려올 때 고리가 청록이면 Q"
+                         : u.Fork ? "이동 키로 착지 칸 옮기기, 내려올 때 고리가 청록이면 Q"
                          : u.finalAt >= 0f ? "이동 키 = 착지 칸 옮기기"
-                         : "카메라로 다음 머리 고르기  ·  고리가 청록일 때 Q";
+                         : "카메라로 다음 머리 고르기, 고리가 청록일 때 Q";
                     color = new Color(0.85f, 1f, 0.97f);
                 }
                 else if (Teams.AreEnemies(me.Team, u.by.Team))
@@ -696,7 +696,7 @@ namespace ChessFight.RagdollLab
                     else
                     {
                         bool aimed = u.Tour ? u.by.PlanTarget == me : u.Fork && UltOnForkSquare(u, me);
-                        if (aimed) text = u.Fork ? "포크 칸이에요 — 비켜요!" : "나이트가 머리를 노려요 — 비켜요!";
+                        if (aimed) text = u.Fork ? "포크 칸이에요. 비켜요!" : "나이트가 머리를 노려요. 비켜요!";
                     }
                     color = new Color(1f, 0.35f, 0.35f);
                 }
@@ -725,8 +725,12 @@ namespace ChessFight.RagdollLab
         static AudioClip Synth(string name, float seconds, Func<float, float> f)
         {
             int n = Mathf.CeilToInt(seconds * Rate);
-            var data = new float[n];
-            for (int i = 0; i < n; i++) data[i] = Mathf.Clamp(f(i / (float)Rate), -1f, 1f);
+            var data = FxPixels.Of(name, () =>
+            {
+                var made = new float[n];
+                for (int i = 0; i < n; i++) made[i] = Mathf.Clamp(f(i / (float)Rate), -1f, 1f);
+                return made;
+            });
             var clip = AudioClip.Create(name, n, 1, Rate, false);
             clip.SetData(data, 0);
             clip.hideFlags = HideFlags.HideAndDontSave;

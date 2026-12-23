@@ -73,7 +73,7 @@ namespace ChessFight.RagdollLab
                 _ => null,
             };
             if (data == null) return null;
-            tex = BuildIcon(data, out var outline);
+            tex = BuildIcon(kind, data, out var outline);
             tex.name = $"Skill icon ({kind})";
             iconTextures[kind] = tex;
             var mesh = BuildIconMesh(outline);
@@ -166,7 +166,28 @@ namespace ChessFight.RagdollLab
         /// <summary>The traced icon as two signed distance fields (r: inside its outlines, g: inside its dark shape, by
         /// even-odd over every contour), ±<see cref="IconSpread"/> icon heights mapped to 0..1; and the outline's field
         /// unrounded, in icon heights, for the token's walls (R108).</summary>
-        static Texture2D BuildIcon(short[][] data, out float[] outlineField)
+        static Texture2D BuildIcon(PieceKind kind, short[][] data, out float[] outlineField)
+        {
+            var dots = FxPixels.Of("icon " + kind, () => IconPixels(data));
+            outlineField = dots.outline;
+            var tex = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, true, true)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Trilinear,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
+            tex.SetPixels32(dots.pixels);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        sealed class IconDots
+        {
+            public Color32[] pixels;
+            public float[] outline;
+        }
+
+        static IconDots IconPixels(short[][] data)
         {
             var polys = new List<Vector2[]>();
             var depth = new List<int>();
@@ -186,7 +207,7 @@ namespace ChessFight.RagdollLab
                 boxes.Add(Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y));
             }
             var px = new Color32[IconSize * IconSize];
-            outlineField = new float[IconSize * IconSize];
+            var outlineField = new float[IconSize * IconSize];
             float step = 2f * IconHalf / IconSize;
             for (int y = 0; y < IconSize; y++)
                 for (int x = 0; x < IconSize; x++)
@@ -224,15 +245,7 @@ namespace ChessFight.RagdollLab
                     float g = 0.5f + (inShape ? dShape : -dShape) / (2f * IconSpread);
                     px[y * IconSize + x] = new Color32((byte)(Mathf.Clamp01(r) * 255f + 0.5f), (byte)(Mathf.Clamp01(g) * 255f + 0.5f), 0, 255);
                 }
-            var tex = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, true, true)
-            {
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Trilinear,
-                hideFlags = HideFlags.HideAndDontSave,
-            };
-            tex.SetPixels32(px);
-            tex.Apply(true, true);
-            return tex;
+            return new IconDots { pixels = px, outline = outlineField };
         }
 
         static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)

@@ -45,14 +45,5 @@ namespace ChessFight.Game
             }
             friendButtons.Add(button);
         }
-
-        // The "친구" button's words: the friends online, and a red count of unread friend lines after them.
-        string FriendsButtonText(bool online, int friendsOnline)
-        {
-            if (!online) return Loc.T("친구");
-            string text = Loc.T("친구") + $" <color=#E2B866><b>{friendsOnline}</b></color>";
-            if (FriendUnreadTotal > 0) text += $" <color=#FF4D62><b>●{(FriendUnreadTotal > 99 ? "99+" : FriendUnreadTotal.ToString())}</b></color>";
-            return text;
-        }
     }
 }

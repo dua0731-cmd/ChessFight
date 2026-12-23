@@ -526,6 +526,34 @@ public static class NetworkCoreTests
                 Check(CourtInventory.Choice(0x1234, CourtInventory.Spray) == -1 && CourtInventory.Choice(-1, CourtInventory.Ride) == -1 && CourtInventory.Choice(1 << CourtInventory.LookBits | 5, CourtInventory.Ride) == -1, "junk from the network");
                 Check(CourtInventory.SwordOf(-1, PieceKind.King) == -1 && CourtInventory.SwordOf(0xF00, PieceKind.King) == -1 && CourtInventory.SwordOf(1 << CourtInventory.LookBits | 0x100, PieceKind.King) == -1, "junk for a sword too");
                 Check(CourtInventory.Read("bad data").Look == new CourtInventory().Look && !CourtInventory.Read("4:0:0:256:0:0:10001000100010001000").Wearing(35), "a broken save; an item not owned"); });
+            Test("R1142 what the matches did for the challenges: reached ones in order, once; the one that came on, over a rematch too", () => {
+                var book = new RecordBook();
+                var bag = new CourtInventory();
+                var news = new GoalNews();
+                ulong match = 0;
+                void Play(string mode, RecordResult result, int knockouts)
+                {
+                    var was = GoalNews.Read(bag);
+                    Check(book.Add(new MatchRecord { Match = ++match, Mode = mode, Result = result, Knockouts = knockouts, Ours = 5, Theirs = 5, When = match }), "a record");
+                    bag.Reconcile(book);
+                    news.Note(was, bag);
+                }
+                Check(!news.TakeStep(out _, out _, out _) && news.Reached.Count == 0, "nothing played, nothing to tell");
+                Play(GameModes.SwordFight.Key, RecordResult.Loss, 3);
+                Check(news.Reached.SequenceEqual(new[] { 0, 3 }), "the first match with three knocked out reaches two");
+                Check(news.TakeStep(out int goal, out int from, out int to) && goal == 1 && from == 0 && to == 1, "and the five matches come on");
+                Check(!news.TakeStep(out _, out _, out _), "told once");
+                news.Told(0);
+                Play(GameModes.KingRush.Key, RecordResult.Win, 0);
+                Play(GameModes.KingRush.Key, RecordResult.Win, 0);
+                Check(news.Reached.SequenceEqual(new[] { 3 }), "what is not told stays; what was told does not come back");
+                Check(news.TakeStep(out goal, out from, out to) && goal == 1 && from == 1 && to == 3, "two matches before the lobby are one step, of the one nearest its end");
+                Play(GameModes.KingRush.Key, RecordResult.Win, 0);
+                Play(GameModes.KingRush.Key, RecordResult.Win, 0);
+                Check(news.Reached.SequenceEqual(new[] { 1, 3 }), "reached over a rematch");
+                Check(news.TakeStep(out goal, out from, out to) && goal == 2 && from == 2 && to == 4, "a reached one is no step");
+                Play(GameModes.SwordFight.Key, RecordResult.Loss, 1);
+                Check(!news.TakeStep(out _, out _, out _), "a match that brought nothing on"); });
             Test("R1135 the cards' files: a picture of every item but the sprays and of the twelve pieces, a model of each sword skin", () => {
                 string resources = null;
                 for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && resources == null; dir = dir.Parent)
@@ -712,7 +740,7 @@ public static class NetworkCoreTests
                 // R679: a section round's briefing line for every game, two clauses, and no count in it (R543 sizes the games)
                 Check(PawnRushMissions.HowTo.Length == PawnRushMissions.Count, "a briefing line for every game");
                 foreach (var how in PawnRushMissions.HowTo)
-                    Check(how.Split(new[] { " · " }, StringSplitOptions.None).Length == 2 && !System.Text.RegularExpressions.Regex.IsMatch(how, "(?<!×)[0-9]+(칸|개|장|바퀴|번| m)"), "two clauses and no count (H's 3×3 is a shape): " + how);
+                    Check(how.Split('\n').Length == 2 && !System.Text.RegularExpressions.Regex.IsMatch(how, "(?<!×)[0-9]+(칸|개|장|바퀴|번| m)"), "two clauses and no count (H's 3×3 is a shape): " + how);
                 int last1 = -1, last2 = -1;
                 for (int seed = 0; seed < 1000; seed++)
                 {
@@ -5119,16 +5147,16 @@ public static class NetworkCoreTests
                 Check(PawnRushRules.Decode(new PawnRushRules{Skills=PawnRushRules.SkillsChessMoves}.Encode()).Skills==1&&PawnRushRules.Decode(32).Skills==1&&PawnRushRules.Decode(64).Skills==PawnRushRules.SkillsTree&&PawnRushRules.Decode(96).Skills==0&&new PawnRushRules{Skills=PawnRushRules.SkillsTree}.Encode()==64&&new PawnRushRules{Skills=2,EndingMap=3}.Encode()==64,"the skill plan and the skill tree (JY-skill-lab)");
                 Check(PawnRushRules.GateDelay==20,"the gate's delay"); });
             Test("R962: a match's size - what a party may pick, never fewer than its members; a room seats its size a side and is ready when both sides are full", () => {
-                Check(MatchFormat.Sizes(false).SequenceEqual(new[]{3,4,5,6})&&MatchFormat.Sizes(true).SequenceEqual(new[]{1,2,3,4,5,6})&&MatchFormat.Default==3,"the sizes offered");
+                Check(MatchFormat.Sizes(false).SequenceEqual(new[]{3,4,5,6})&&MatchFormat.Sizes(true).SequenceEqual(new[]{1,2,3,4,5,6})&&MatchFormat.Default==5,"the sizes offered");
                 Check(MatchFormat.Allowed(3,false)&&MatchFormat.Allowed(6,false)&&!MatchFormat.Allowed(2,false)&&!MatchFormat.Allowed(7,false)&&MatchFormat.Allowed(1,true)&&!MatchFormat.Allowed(0,true),"what may be picked");
-                Check(MatchFormat.For("4",1,false)==4&&MatchFormat.For("",1,false)==3&&MatchFormat.For("x",2,false,6)==6&&MatchFormat.For("3",5,false)==5&&MatchFormat.For("1",1,false)==3&&MatchFormat.For("1",1,true)==1&&MatchFormat.For("2",9,true)==6&&MatchFormat.For("9",1,false)==3,"a party's size");
+                Check(MatchFormat.For("4",1,false)==4&&MatchFormat.For("",1,false)==5&&MatchFormat.For("x",2,false,6)==6&&MatchFormat.For("3",5,false)==5&&MatchFormat.For("1",1,false)==3&&MatchFormat.For("1",1,true)==1&&MatchFormat.For("2",9,true)==6&&MatchFormat.For("9",1,false)==5,"a party's size");
                 Check(MatchFormat.Room("")==6&&MatchFormat.Room("2")==2&&MatchFormat.Room("0")==6&&MatchFormat.Room("7")==6&&MatchFormat.Room("-1")==6&&MatchFormat.Format(4)=="4","a room's size as it says it");
-                // R1009: the lobby's mode screen - Pawn Rush offers 3 or 6 a side, Sword Fight plays 4 a side (never fewer than the party)
-                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{3,6})&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
+                // R1009, R1141: the lobby's mode screen - Pawn Rush offers 5 a side (3 or 6 before R1141, 5 or 6 before R1147: PawnRushSix), Sword Fight plays 4 a side (never fewer than the party)
+                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{5})&&MatchFormat.Picks(GameModes.PawnRushFun.Key,false).SequenceEqual(new[]{5})&&!MatchFormat.PawnRushSix&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
                 Check(MatchFormat.Fixed(GameModes.SwordFight.Key)==4&&MatchFormat.Fixed(GameModes.KingRush.Key)==0&&MatchFormat.Fit(4,2)==4&&MatchFormat.Fit(4,5)==5&&MatchFormat.Fit(3,9)==6&&MatchFormat.Allowed(MatchFormat.SwordFightSize,false),"a fixed size fitted to the party");
                 // R1135: what the lobby's 매칭 시작 looks for - one of the mode's sizes, under neither the pick nor the party
-                Check(MatchFormat.Queue(GameModes.KingRush.Key,3,1)==3&&MatchFormat.Queue(GameModes.KingRush.Key,3,4)==6&&MatchFormat.Queue(GameModes.KingRush.Key,4,1)==6&&MatchFormat.Queue(GameModes.KingRush.Key,0,2)==3
-                      &&MatchFormat.Queue(GameModes.PawnRushFun.Key,6,1)==6&&MatchFormat.Queue(GameModes.SwordFight.Key,6,1)==4&&MatchFormat.Queue(GameModes.SwordFight.Key,3,6)==4,"the size the lobby's start button looks for");
+                Check(MatchFormat.Queue(GameModes.KingRush.Key,5,1)==5&&MatchFormat.Queue(GameModes.KingRush.Key,5,5)==5&&MatchFormat.Queue(GameModes.KingRush.Key,5,6)==5&&MatchFormat.Queue(GameModes.KingRush.Key,3,1)==5&&MatchFormat.Queue(GameModes.KingRush.Key,0,2)==5
+                      &&MatchFormat.Queue(GameModes.PawnRushFun.Key,6,1)==5&&MatchFormat.Queue(GameModes.SwordFight.Key,6,1)==4&&MatchFormat.Queue(GameModes.SwordFight.Key,3,6)==4,"the size the lobby's start button looks for");
                 // R1023: a room a player made keeps its size for a party of people bigger than a side (spectators' seats).
                 Check(MatchFormat.RoomFit(3,5,0)==3&&MatchFormat.RoomFit(3,4,0)==3&&MatchFormat.RoomFit(1,6,0)==1&&MatchFormat.RoomFit(1,7,0)==2
                       &&MatchFormat.RoomFit(3,3,1)==4&&MatchFormat.RoomFit(3,6,1)==6&&MatchFormat.LeastRoom(5,0)==1&&MatchFormat.LeastRoom(3,1)==4
@@ -5172,7 +5200,11 @@ public static class NetworkCoreTests
                 var kept=new TeamReservations{Rebalance=true}; kept.Restore(moving.Groups); Check(kept.Used(0)==6&&kept.Used(1)==6&&kept.Count==12,"a new host lost a seat");
                 // Sword Fight's random matching: four a side, no party bigger than that (방 생성 still seats it: Fit).
                 Check(!MatchFormat.TooBig(GameModes.SwordFight.Key,4)&&MatchFormat.TooBig(GameModes.SwordFight.Key,5)&&MatchFormat.TooBig(GameModes.SwordFight.Key,6)
-                      &&!MatchFormat.TooBig(GameModes.KingRush.Key,6)&&!MatchFormat.TooBig("other",6)&&MatchFormat.Fit(4,5)==5,"what Sword Fight's random matching takes");
+                      &&!MatchFormat.TooBig("other",6)&&MatchFormat.Fit(4,5)==5,"what Sword Fight's random matching takes");
+                // R1147 (the user 2026-12-23: "폰러쉬 5대5 6대6 고르는 거 일단 5대5로 해놔"): Pawn Rush's takes five at most for now.
+                Check(!MatchFormat.TooBig(GameModes.KingRush.Key,5)&&MatchFormat.TooBig(GameModes.KingRush.Key,6)&&MatchFormat.TooBig(GameModes.PawnRushFun.Key,6)&&MatchFormat.Allowed(6,false)
+                      &&string.Format(MatchFormat.TooBigMessage(GameModes.KingRush.Key),MatchFormat.MostParty(GameModes.KingRush.Key))=="폰 러쉬 매칭은 5명까지인 파티만 할 수 있습니다."
+                      &&MatchFormat.TooBigMessage(GameModes.SwordFight.Key)==MatchFormat.FixedSizeMessage&&MatchFormat.MostParty(GameModes.SwordFight.Key)==4,"what Pawn Rush's random matching takes");
                 Check(string.Format(MatchFormat.FixedSizeMessage,MatchFormat.Fixed(GameModes.SwordFight.Key))=="소드 파이트 매칭은 4명까지인 파티만 할 수 있습니다.","the line a party too big reads"); });
             Test("JY-audience-hall: the ending map packs beside the other rules (bits 8-10) and pins the last slot alike in the round and the course table", () => {
                 for (int map=0; map<=PawnRushRules.MapLast; map++) {
@@ -6730,7 +6762,7 @@ public static class NetworkCoreTests
                 Check(SkillLag.Seconds(-5,-5)==0f,"nonsense is no look-back");
                 // a runner at the sprint speed (3.6 m/s, RagdollTuning.asset) is this far past the picture a 40 ms / 70 ms client aimed at
                 float gap=3.6f*SkillLag.Seconds(40,70); Check(gap>0.45f&&gap<0.52f,"the gap the look-back closes: "+gap); });
-            Test("R1140 a pinned bot: back, round, round the other side, the other way, then a person's R and no sooner", () => {
+            Test("R1150 a pinned bot: back, round, round the other side, the other way, then a person's R and no sooner", () => {
                 const float dt=.02f; var u=new BotUnstick(); var did=new List<BotUnstick.Move>(); float now=0f, busy=-1f, asked=-1f;
                 for(;now<14f;now+=dt){ var m=u.Step(dt,now,5,1,5,true,false,now<busy); if(m!=BotUnstick.Move.None){did.Add(m); busy=now+1f;} if(asked<0f&&u.WantsBack) asked=now; }
                 Check(string.Join(",",did)=="Back,Round,RoundOther,OtherWay","wedged for good: "+string.Join(",",did));
@@ -6743,7 +6775,7 @@ public static class NetworkCoreTests
                 Func<float,BotUnstick.Move> pin=x=>{ got=BotUnstick.Move.None; for(int i=0;i<400&&got==BotUnstick.Move.None;i++){now+=dt; got=u.Step(dt,now,x,1,0,true,false,false);} return got; };
                 Check(pin(0)==BotUnstick.Move.Back,"first"); now+=dt; u.Step(dt,now,-2f,1,0,true,false,false);
                 Check(pin(0)==BotUnstick.Move.Round,"pinned there again"); Check(pin(20)==BotUnstick.Move.Back,"another place"); });
-            Test("R1139 struggle: a steady masher needs about 3 s, more captors make it longer, a slow tap never gets out", () => {
+            Test("R1149 struggle: a steady masher needs about 3 s, more captors make it longer, a slow tap never gets out", () => {
                 // The numbers of Assets/Settings/RagdollTuning.asset (struggle*), read from the file so a retune is seen here.
                 string path = null;
                 for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
@@ -9088,7 +9120,7 @@ public static class NetworkCoreTests
                 var won = RecordBuild.PawnRush(result);
                 Check(won != null && won.Mode == pr && won.Result == RecordResult.Win && won.Piece == PieceKind.Knight, "a win as the knight");
                 Check(won.Place == 2 && won.CountsToWin && won.Ours == 2 && won.Theirs == 2, "second, counted, 2 a side");
-                Check(RecordText.Headline(won) == "2위 · 4:21" && RecordText.Sub(won) == "", "its lines, place and time only (R804): " + RecordText.Headline(won));
+                Check(RecordText.Headline(won) == "2위  4:21" && RecordText.Sub(won) == "", "its lines, place and time only (R804): " + RecordText.Headline(won));
                 result.Players[1].FinishSeconds = -1; result.Players[1].MetersLeft = 41.4f; result.WinningTeam = 1;
                 var lost = RecordBuild.PawnRush(result);
                 Check(lost.Result == RecordResult.Loss && lost.Place == 0 && RecordText.Headline(lost) == "도착 못 함" && RecordText.Sub(lost) == "", "a loss off the platform, no distance (R741)");
@@ -9099,8 +9131,8 @@ public static class NetworkCoreTests
                 Check(duel.Result == RecordResult.Win && duel.ScoreOurs == 10 && duel.ScoreTheirs == 7 && duel.End == SwordEnd.Target, "black won 10 : 7");
                 Check(RecordBuild.SwordFight(0, 8, 9, 1, 240, 240, PieceKind.Queen, 6, 6, 1, 2).End == SwordEnd.TimeUp, "the clock ran out");
                 Check(RecordBuild.SwordFight(0, 5, 5, -1, 300, 240, PieceKind.Queen, 6, 6, 1, 2).Result == RecordResult.Draw, "a draw");
-                Check(RecordText.Headline(RecordBuild.SwordFight(0, 8, 9, 1, 240, 240, PieceKind.Queen, 6, 6, 1, 2)) == "8 : 9 · 시간 종료", "the time-up line");
-                Check(RecordText.Sub(duel) == "내가 떨어뜨림 4 · 떨어짐 1", "falls caused and taken");
+                Check(RecordText.Headline(RecordBuild.SwordFight(0, 8, 9, 1, 240, 240, PieceKind.Queen, 6, 6, 1, 2)) == "8 : 9 (시간 종료)", "the time-up line");
+                Check(RecordText.Sub(duel) == "내가 떨어뜨림 4, 떨어짐 1", "falls caused and taken");
                 // The book.
                 var book = new RecordBook();
                 won.Match = 11; won.FinishSeconds = 261.4; won.When = 1000;
@@ -9198,9 +9230,9 @@ public static class NetworkCoreTests
                 int today = RankRules.Day(1795200000);
                 Check(!RankRules.Resting(today - 29, today) && RankRules.Resting(today - 30, today) && !RankRules.Resting(0, today), "30 days rest; an unknown day never rests");
                 Check(RankText.Last(today, today) == "오늘" && RankText.Last(today - 1, today) == "어제" && RankText.Last(today - 3, today) == "3일 전" &&
-                      RankText.Last(today - 35, today) == "쉬는 중 · 35일 전" && RankText.Last(0, today) == "", "the last match");
+                      RankText.Last(today - 35, today) == "35일째 쉬는 중" && RankText.Last(0, today) == "", "the last match");
                 Check(RankText.Top(128, 712) == "상위 18%" && RankText.Top(1, 712) == "상위 1%" && RankText.Top(0, 712) == "", "the top share");
-                Check(RankText.Games(62, 32) == "62판 · 32승" && RankText.Progress(6, 20) == "6/20판", "matches and wins, matches so far");
+                Check(RankText.Games(62, 32) == "62판 32승" && RankText.Progress(6, 20) == "6/20판", "matches and wins, matches so far");
                 // A line's details (R745, version 2: the ranked matches of the board's mode).
                 var d = RankDetails.Pack(new RankEntry { Games = 62, Wins = 32, LastDay = today - 2, Piece = PieceKind.Knight }, "나이트메어");
                 var e = RankDetails.Read(7, 128, RankRules.Score(62, 32), d, d.Length);
@@ -9520,6 +9552,52 @@ public static class NetworkCoreTests
                 finally { Loc.Changed -= counted; Loc.Load(StringTable.Empty); }
                 Check(Loc.Lang == "ko" && Loc.T("언어") == "언어", "back to nothing"); });
             // R747: the table the game ships (found up from the test's folder, Temp/...), read with no problems.
+            // R1145 (user 12-23: "로비에 있는 모든 UI 설정창 나이트 . 칼 스킨 같이 .(중앙)에 들어간 부분 ai가 티나는 부분 글을 찾아서 수정해"):
+            // the lobby's and the settings window's words are sentences, commas or labels of their own - no middle dots, no dashes.
+            // Later the same day: "나머지도 고쳐줘", "되도록 . /는 쓰지마" - the room, the loading screen, the matches, the results and the yard
+            // too, and no slash between two words.
+            Test("R1145: no middle dots, dashes or slashes joining the words on screen", () => {
+                var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());
+                while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "Game"))) dir = dir.Parent;
+                Check(dir != null, "Assets/Scripts/Game not found");
+                string game = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "Game"), boot = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "Bootstrap"),
+                       core = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "Core"), res = System.IO.Path.Combine(dir.FullName, "Assets", "Resources");
+                var files = System.IO.Directory.GetFiles(game, "NetworkHudView*.cs").ToList();
+                foreach (var name in new[] { "CourtCloset.cs", "NameScreen.cs", "ChatBox.cs", "FriendChatWindow.cs", "SettingsWindow.cs" }) files.Add(System.IO.Path.Combine(game, name));
+                foreach (var name in new[] { "LobbyBootstrap.cs", "LobbyFriendChat.cs", "ChatRouter.cs" }) files.Add(System.IO.Path.Combine(boot, name));
+                foreach (var name in new[] { "ChatCommands.cs", "GameModes.cs", "MatchRecords.cs", "Ranking.cs" }) files.Add(System.IO.Path.Combine(core, name));
+                foreach (var name in new[] { "LoadingContent.cs", "PawnRushResultHud.cs", "SwordFightHud.cs", "VoiceHud.cs" }) files.Add(System.IO.Path.Combine(game, name));
+                files.AddRange(System.IO.Directory.GetFiles(game, "LoadingScreenView*.cs"));
+                foreach (var name in new[] { "IntroController.cs", "MatchLoader.cs" }) files.Add(System.IO.Path.Combine(boot, name));
+                files.Add(System.IO.Path.Combine(core, "PawnRushMissions.cs"));
+                string scripts = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts"), lab = System.IO.Path.Combine(scripts, "RagdollLab"), course = System.IO.Path.Combine(scripts, "PawnRush"), skills = System.IO.Path.Combine(lab, "PawnRushSkills");
+                foreach (var name in new[] { "BanquetWaltzCoach.cs", "CrownFinish.cs", "MiniGameSection.Guidance.cs", "MiniGameSection.Rules.cs", "PawnRushFallNotice.cs", "PawnRushPromoCountText.cs", "PawnRushStandingsHud.cs", "PawnRushTeaseHud.cs", "PromotionChooser.cs", "StationPromotion.cs" }) files.Add(System.IO.Path.Combine(course, name));
+                foreach (var name in new[] { "SwordFightMatch.Glass.cs", "SwordFightMatch.Hud.cs", "SwordFightMatch.Result.cs", "SwordFightMatch.ReworkHud.cs", "Tutorial/TutorialCourse.cs", "PracticeYard/YardChess.cs", "PracticeYard/YardChess.Duel.cs", "PracticeYard/YardClones.cs", "PracticeYard/YardPiano.cs", "PracticeYard/YardRide.cs" }) files.Add(System.IO.Path.Combine(lab, name));
+                foreach (var name in new[] { "PawnRushChainPrompt.cs", "PawnRushKingCallUi.cs", "PawnRushPlanMarks.cs", "PawnRushPlanMarks.KitTwo.cs", "PawnRushPlanMarks.SetFourJY.cs", "PawnRushSkillFx.GreatDiagonal.cs", "PawnRushSkillFx.HolyDescent.cs", "PawnRushSkillFx.Hud.cs", "PawnRushSkillFx.KingWalk.cs", "PawnRushSkillFx.Nightmare.cs", "PawnRushSkillFx.PromotionRun.cs", "PawnRushSkillFx.QueenDescent.cs", "PawnRushSkillFx.RookRoll.cs", "PawnRushSkillFx.Support.cs", "PawnRushSkillFx.UltScreen.cs" }) files.Add(System.IO.Path.Combine(skills, name));
+                var slash = new System.Text.RegularExpressions.Regex("[가-힣] ?/ ?[가-힣]");
+                var found = new List<string>();
+                foreach (var file in files)
+                    foreach (var line in System.IO.File.ReadAllLines(file, System.Text.Encoding.UTF8))
+                    {
+                        // Comments and logs are not on screen; a place's name saved with " · " is shown without it.
+                        if (line.TrimStart().StartsWith("//", StringComparison.Ordinal) || line.Contains("Debug.Log") || line.Contains(".Replace(\" · \"") || line.Contains("F12 판정 표시")) continue;
+                        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(line, "//|\"(?:[^\"\\\\]|\\\\.)*\""))
+                        {
+                            if (m.Value == "//") break;
+                            string text = m.Value.Trim('"');
+                            if (text != "···" && (text.Contains("·") || (text.Contains("—") && text.Trim().Length > 1) || slash.IsMatch(text))) found.Add(System.IO.Path.GetFileName(file) + ": " + text);
+                        }
+                    }
+                foreach (var name in new[] { "NetworkHud.uxml", "NameHud.uxml", "ChatHud.uxml", "SettingsHud.uxml", "LoadingHud.uxml", "MatchHud.uxml", "SwordFightHud.uxml" })
+                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(System.IO.File.ReadAllText(System.IO.Path.Combine(res, name), System.Text.Encoding.UTF8), "text=\"([^\"]*[·—][^\"]*)\""))
+                        if (m.Groups[1].Value.Length > 1) found.Add(name + ": " + m.Groups[1].Value);
+                // A Korean line without the dot has none in the other languages either.
+                foreach (var row in System.IO.File.ReadAllLines(System.IO.Path.Combine(res, "Localization", "Strings.txt"), System.Text.Encoding.UTF8))
+                {
+                    int tab = row.IndexOf('\t');
+                    if (tab > 0 && !row.StartsWith("#", StringComparison.Ordinal) && row.IndexOf('·') > tab && !row.Contains("···")) found.Add("Strings.txt: " + row);
+                }
+                Check(found.Count == 0, string.Join(" | ", found)); });
             Test("localization: the shipped table", () => {
                 string path = null;
                 for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
@@ -9546,12 +9624,12 @@ public static class NetworkCoreTests
                 Check(Languages.Choose("ko", Languages.FromSteam("english"), "", table) == "ko", "the settings' pick wins over Steam");
                 // R865: the rank tab's rules carry values (Loc.F) and are built once; after a change of language they are
                 // made again from what is on screen (Loc.Again -> Refill), in the order languages are switched in game.
-                string rule = string.Format("· 모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다", 20);
+                string rule = string.Format("모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다.", 20);
                 string en = table.Refill(rule, "ko", "en"), zh = table.Refill(en, "en", "zh-Hans"), ru = table.Refill(zh, "zh-Hans", "ru");
-                Check(en == string.Format(table.Get("· 모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다", "en"), 20) && en.Contains("20") && en != rule, "a rule with a value: Korean to English: " + en);
+                Check(en == string.Format(table.Get("모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다.", "en"), 20) && en.Contains("20") && en != rule, "a rule with a value: Korean to English: " + en);
                 Check(zh != null && zh.Contains("20") && ru != null && ru.Contains("20") && table.Refill(ru, "ru", "ko") == rule, "on to Chinese, Russian and back to Korean");
-                string vs = string.Format("· 순위 판: 랜덤 매칭 · 봇 없음 · {0} 대 {0} 이상", 2);
-                Check(table.Refill(vs, "ko", "en") == string.Format(table.Get("· 순위 판: 랜덤 매칭 · 봇 없음 · {0} 대 {0} 이상", "en"), 2), "one value used twice"); });
+                string vs = string.Format("봇 없는 {0} 대 {0} 이상의 랜덤 매칭이 순위 판입니다.", 2);
+                Check(table.Refill(vs, "ko", "en") == string.Format(table.Get("봇 없는 {0} 대 {0} 이상의 랜덤 매칭이 순위 판입니다.", "en"), 2), "one value used twice"); });
             // R1013: the play-log share of test builds (Core PlayLogShare, Docs/Network/PLAY_LOGS.md).
             Test("R1013 play logs: messages read back, and nothing else does", () => {
                 byte[] offer = PlayLogWire.Offer("20261207-213015-ab12_Player.log", 123456789012L, "트레푸스");

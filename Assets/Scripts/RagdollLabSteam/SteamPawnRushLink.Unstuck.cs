@@ -42,7 +42,7 @@ namespace ChessFight.RagdollLab.Net
             if (authority)
                 foreach (var r in runners.Values)
                 {
-                    // R1140: a bot too, by its brain's keys and the same rule; one with no brain only stands.
+                    // R1150: a bot too, by its brain's keys and the same rule; one with no brain only stands.
                     if (r.Pawn == null || (r.Bot && !BotDriven(r.Id))) continue;
                     bool pushing = r.Bot ? Flat(r.Pawn.GivenMove) : r.Id == session.Self ? Flat(local.move) : r.Input.move.sqrMagnitude > .04f;
                     var hips = r.Pawn.Hips.position;

@@ -1887,7 +1887,7 @@ namespace ChessFight.RagdollLab
         /// <summary>
         /// Thrashing out of a grab: a meter, so it takes a readable number of clicks every time. Each
         /// left click fills it by 1 / struggleTaps - 24 clicks standing still, about 3 s of hard mashing
-        /// (R1139; 9 before, 1 s) - and pulling away from the captor (struggleAwayBonus) or jumping as you
+        /// (R1149; 9 before, 1 s) - and pulling away from the captor (struggleAwayBonus) or jumping as you
         /// click (struggleJumpBonus) fills it faster, down to about 17 with both. Each further piece holding
         /// on makes a click worth less (struggleCrowd). It leaks away when the clicks stop, so a slow tap
         /// never gets out. When it is full every hand on the pawn lets go, the two are pushed apart,
@@ -1950,7 +1950,7 @@ namespace ChessFight.RagdollLab
             if (escapeProgress >= 1f - 1e-4f) BreakFree(p, away);
         }
 
-        /// <summary>How many different pawns have a hand on this one (R1139). Simulating PC only, as the meter is.</summary>
+        /// <summary>How many different pawns have a hand on this one (R1149). Simulating PC only, as the meter is.</summary>
         int Captors()
         {
             int n = 0;

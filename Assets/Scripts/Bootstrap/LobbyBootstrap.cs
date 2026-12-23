@@ -86,7 +86,7 @@ namespace ChessFight.Game
             // R1009: the mode screen's 방 생성 card - a room of that many a side (it was always six before).
             hud.CreateRoom += size => { session.FindMatch(true, size); refreshAt = 0; };
             hud.StartGame += () => session.StartGame();
-            hud.Cancel += () => { session.Cancel(); refreshAt = 0; };
+            hud.Cancel += () => { if (!session.Started) session.Cancel(); refreshAt = 0; };   // R1148: the button is gone by then; a press in between is not a leave
             // R870: "미니게임 둘러보기" on the matching card - the practice yard while the matching goes on (LobbyBootstrap.Yard).
             hud.BrowseYard += OnBrowseYard;
             hud.LeaveParty += () => session.LeaveParty();
@@ -179,8 +179,9 @@ namespace ChessFight.Game
             stage.Show(lineup);
             hud.SetLineup(lineup, stage.View);
             hud.Render(in model);
-            // R1135: what the match just played brought (crowns, a challenge's prize), once, in the lobby it came back to.
-            if (!SceneTransition.Busy && CourtCloset.TryTakeReceipt(out string receipt)) hud.ShowToast(receipt);
+            // R1135: the crowns the match just played brought, once, in the lobby it came back to. What it did for the challenges the
+            // HUD tells itself, before this line (R1142, NetworkHudView.GoalShow.cs).
+            if (!SceneTransition.Busy && CourtCloset.TryTakeReceipt(out string receipt)) hud.ShowReceipt(receipt);
             Yard(in model);   // R870: the matching clock carried to and from the practice yard (LobbyBootstrap.Yard)
             // R529: the newest party invite this PC received (the session keeps a few, each for a while).
             var invites = session.Invites;
@@ -317,11 +318,7 @@ namespace ChessFight.Game
                 PlayerName = session.Online ? session.Name(session.Self) : OfflineName(Loc.T("오프라인")),
                 // R865: the session keeps its line in the language it was set in; Again shows it in the one picked since.
                 Status = Loc.Again(session.Online ? session.Status : (string.IsNullOrEmpty(session.Error) ? session.Status : session.Error)),
-                Details = "Steam: " + (session.Online ? Loc.T("연결됨") : Loc.T("연결 안 됨 - Steam 실행 후 다시 연결")) + "\n" +
-                          Line(Loc.Again(motion?.ConnectionStatus)) + Line(motion?.QualityLine) +
-                          (Debug.isDebugBuild ? Loc.F("입력: {0}", Loc.T(runtime.Controls?.DisplayName)) + "\n" : "") + Loc.T("버전") + ": " + session.Build +
-                          (Debug.isDebugBuild ? "\n" + Loc.T("F8 지연 시뮬레이터 · F9 탈주 기록 지우기") : NetworkRuntime.TestRules ? "\n" + Loc.T("F9 탈주 기록 지우기") : ""),
-                Version = $"v{session.Build} · STEAM",
+                Version = $"v{session.Build}  STEAM",
                 FriendsOnline = friendsOnline,
 
                 ModeKey = mode.Key,
@@ -353,7 +350,7 @@ namespace ChessFight.Game
                 // so it does while a member is still in the last match.
                 PlayNote = stop != "" ? stop : session.CanRejoin && !session.Busy ? Loc.T("진행 중인 경기가 끝나기 전에는 새 경기를 시작할 수 없어요")
                          : idleLeader && session.PartyStillPlaying ? Loc.T(SteamSession.PartyPlayingMessage) : "",
-                RejoinNote = session.CanRejoin ? Loc.F("{0} · 나갔던 경기가 아직 진행 중이에요 · 내 자리로 돌아가요", Loc.T(session.RejoinMode.Name)) : "",
+                RejoinNote = session.CanRejoin ? Loc.F("나갔던 {0} 경기가 아직 진행 중이에요. 내 자리로 돌아갈 수 있어요", Loc.T(session.RejoinMode.Name)) : "",
                 BusyTitle = waiting ? Loc.T("파티원 경기 중")
                           : following ? Loc.T("파티장을 따라가는 중")
                           : inRoom && session.Started ? (session.PrivateRoom ? Loc.T("경기 시작!") : Loc.T("상대를 찾았습니다"))
@@ -361,9 +358,11 @@ namespace ChessFight.Game
                           : inRoom && session.PrivateRoom ? Loc.T("비공개 방")
                           : Loc.T("상대를 찾는 중"),
                 // R962: a random match's card says the size it looks for beside the time (R1009: not Sword Fight's).
-                BusySub = quick ? (MatchFormat.Fixed(mode.Key) > 0 ? Clock(now) : Loc.F("{0} 대 {1}", session.QueueSize, session.QueueSize) + " · " + Clock(now))
-                        : $"{Clock(now)} · {(inRoom ? roomCount : party)}/{session.QueueSize * 2}",
-                CanCancel = session.Busy && !waiting,
+                BusySub = quick ? (MatchFormat.Fixed(mode.Key) > 0 ? Clock(now) : Loc.F("{0} 대 {1}", session.QueueSize, session.QueueSize) + "   " + Clock(now))
+                        : $"{Clock(now)}   {(inRoom ? roomCount : party)}/{session.QueueSize * 2}",
+                // R1148: not once the match has started (the party is walking out of the lobby): Cancel would leave that match.
+                CanCancel = session.Busy && !waiting && !session.Started,
+                Found = busy && !waiting && session.Started,
                 ShowStart = inRoom && session.PrivateRoom && session.IsManager,
                 // Mirrors StartGame's real rules, so the button is never a no-op.
                 CanStart = session.CanStartGame,
@@ -373,7 +372,7 @@ namespace ChessFight.Game
                 // R782 (user 11-23: "어짜피 방 들어가는 거잖아"): not over a room either - the room screen (MatchLoader.RoomScreen)
                 // already has the number, the seats and the manager's buttons; a private room keeps it only to rejoin.
                 ShowMatch = busy && (waiting || session.Started || (session.PrivateRoom && session.JoiningLive)),
-                MatchKicker = (session.PrivateRoom ? Loc.T("비공개 방") : Loc.T("랜덤 매칭")) + " · " + Loc.T(mode.Name),
+                MatchKicker = session.PrivateRoom ? Loc.F("{0} 비공개 방", Loc.T(mode.Name)) : Loc.F("{0} 랜덤 매칭", Loc.T(mode.Name)),
                 MatchTitle = !inRoom ? (waiting ? Loc.T("파티원들이 경기를 마치기를 기다리는 중") : following ? Loc.T("파티장이 방을 찾는 중...") : Loc.T("상대 팀 찾는 중"))
                            : session.Started ? (session.PrivateRoom ? Loc.T("경기를 시작합니다!") : Loc.T("상대를 찾았습니다"))
                            : session.JoiningLive ? Loc.T("나갔던 경기로 돌아가는 중...")
@@ -381,9 +380,9 @@ namespace ChessFight.Game
                            : session.PrivateRoom ? (session.IsManager ? Loc.T("방 번호를 친구에게 알려 주세요") : Loc.T("방장이 시작하기를 기다리는 중"))
                            : Loc.T("상대 팀 찾는 중"),
                 MatchTimer = Clock(now),
-                MatchNote = waiting ? Loc.T("먼저 나왔어요 · 혼자 하려면 파티 나가기")
+                MatchNote = waiting ? Loc.T("먼저 나왔어요. 혼자 하려면 파티를 나가세요")
                           : session.JoiningLive ? Loc.T("내 자리와 체크포인트로 돌아가요")
-                          : dummyRoom ? Loc.T("12명 없이 시작 가능") : session.AllowPublicBots ? Loc.T("시험 규칙 · 1 대 1부터 · 봇 허용") : "",
+                          : dummyRoom ? Loc.T("12명 없이 시작 가능") : session.AllowPublicBots ? Loc.T("시험 규칙: 1 대 1부터, 봇 허용") : "",
                 OurTeam = ourTeam, OursFilled = ours, TheirsFilled = theirs,
                 ShowRoomTools = inRoom && (session.PrivateRoom || session.CanUseRoomBots),
                 RoomCode = Loc.F("방 번호  {0}", StreamerMode.Code(Spaced(session.Match))),   // R792
@@ -397,7 +396,7 @@ namespace ChessFight.Game
                 CanRemoveAlly = dummyRoom && session.CanEditTestBots && session.TestBots(ourTeam) > 0,
                 CanRemoveEnemy = dummyRoom && session.CanEditTestBots && session.TestBots(1 - ourTeam) > 0,
                 TestHint = !session.IsManager ? Loc.T("방장만 더미 수를 변경하고 시작할 수 있어요.")
-                    : Loc.T("이동·공격 없는 더미 · 팀당 최대 6명 (나 포함)") + "\n" +
+                    : Loc.T("움직이거나 공격하지 않는 더미예요. 나를 포함해 팀당 최대 6명이에요.") + "\n" +
                       (roomCount < 2 ? Loc.T("아군이나 적군 더미를 1명 이상 추가하세요.")
                        : session.PartyBots > 0 ? Loc.T("파티 더미는 유지됩니다. −는 이 방에서 추가한 더미만 제거해요.")
                        : Loc.T("준비되면 오른쪽 아래 테스트 시작을 누르세요.")),
@@ -423,8 +422,6 @@ namespace ChessFight.Game
 
         // Steam lobby IDs are 17-18 digits; only their lower 10 are shown, in fours (LobbyCode, R737).
         static string Spaced(ulong id) => LobbyCode.Format(id);
-
-        static string Line(string text) => string.IsNullOrEmpty(text) ? "" : text + "\n";
 
         // Offline there is no Steam name, but the chosen one still shows (R85).
         static string OfflineName(string otherwise) => PlayerProfile.HasName ? PlayerProfile.Name : otherwise;

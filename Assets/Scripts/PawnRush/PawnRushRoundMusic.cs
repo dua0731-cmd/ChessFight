@@ -63,7 +63,7 @@ namespace ChessFight.PawnRush
         {
             var finish = round.Finish;
             bool racing = round.HasBuilt && !LoadingScreenView.Showing
-                          && (finish == null || finish.Winner == PawnRushFinish.None);
+                          && (finish == null || finish.Winner == PawnRushFinish.None && !finish.CountingIn);   // R1148: from "출발!"
             if (racing && !started)
             {
                 started = true;

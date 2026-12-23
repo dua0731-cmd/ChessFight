@@ -230,6 +230,9 @@ namespace ChessFight.RagdollLab
             return null;
         }
 
+        /// <summary>R1135 ⑤: the effects it goes with, where they are made anew for each skill and the sounds stay (CodexSkillShow).</summary>
+        internal void Follow(SwordFightSkillFx effects) => fx = effects;
+
         void Awake()
         {
             Current = this;

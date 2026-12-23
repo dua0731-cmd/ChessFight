@@ -63,6 +63,7 @@ namespace ChessFight.Game
             if (goodItem >= 0) DropFigure();   // its bearer or rider
             if (ownSword != null) Destroy(ownSword);
             ownSword = null;
+            armLoading = null;
             goodItem = goodKind = -1;
             goodLoading = null;
             goodMade = false;
@@ -357,6 +358,15 @@ namespace ChessFight.Game
             var sword = SwordSkins.Stand(prefab, root.transform, kind, -1);
             var steel = Resources.Load<Material>(OwnSwords + "Team/" + kind + (team == 1 ? "_Black" : "_White"));
             if (steel != null) foreach (var r in sword.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = steel;
+            PartyLook(root);
+            return root;
+        }
+
+        // A sword skin the same way, in its own colours whatever the team, as in a match.
+        GameObject SkinSword(GameObject model, PieceKind kind, int skin)
+        {
+            var root = LastSceneArt.Group(transform, "Skin Sword", Vector3.zero);
+            SwordSkins.Stand(model, root.transform, kind, skin);
             PartyLook(root);
             return root;
         }

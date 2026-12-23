@@ -7,7 +7,6 @@
 .grow { flex-grow: 1; }
 .kicker { font-size: 9px; -unity-font-style: bold; letter-spacing: 1px; color: rgb(250, 208, 60); }
 .status { font-size: 13px; color: rgb(210, 228, 248); white-space: normal; }
-.details { font-size: 11px; color: rgb(160, 176, 198); white-space: normal; margin-top: 6px; }
 
 .btn { min-height: 30px; margin: 3px; padding: 4px 12px; border-width: 0; border-radius: 8px; font-size: 13px;
        background-color: rgb(44, 58, 84); color: rgb(240, 246, 255); -unity-text-align: middle-center; flex-shrink: 0; }
@@ -130,26 +129,30 @@
 .topbar .a-top:active:enabled { background-color: rgba(255, 236, 200, 0.05); }
 .topbar .a-top.a-top-on, .topbar .a-top.a-top-on:hover:enabled { background-color: rgba(255, 236, 200, 0.05); color: rgb(255, 255, 255); }
 .topbar .a-top:disabled { opacity: 0.4; }
-.a-top-rule { width: 1px; height: 20px; margin: 0 8px 0 10px; flex-shrink: 0; background-color: rgba(217, 174, 98, 0.4); }
-#details-open, #settings-open { width: auto; }
-#details-open .a-btn-text, #settings-open .a-btn-text { display: none; }
-#details-open .a-icon, #settings-open .a-icon { margin-right: 0; width: 18px; height: 18px; }
-#settings-open .a-icon { width: 21px; height: 21px; }
-.a-crown { width: 20px; height: 15px; margin-right: 7px; flex-shrink: 0; }
-.a-purse .a-btn-text { font-size: 15px; color: rgb(255, 226, 160); }
+.a-top-rule { width: 1px; height: 22px; margin: 0 8px 0 10px; flex-shrink: 0; background-color: rgba(255, 240, 214, 0.34); }
+/* a mark alone: the friends, the settings */
+.topbar .a-mark { width: 40px; padding: 0; justify-content: center; }
+.a-mark .a-btn-text { display: none; }
+.a-mark .a-icon { margin-right: 0; width: 22px; height: 22px; }
+/* the friends' lines not read yet */
+.a-unread { display: none; position: absolute; right: 1px; top: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; -unity-font-style: bold;
+            -unity-text-align: middle-center; color: rgb(255, 255, 255); background-color: rgb(214, 52, 72); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+.a-crown { width: 24px; height: 18px; margin-right: 9px; flex-shrink: 0; }
 .topbar .a-profile { flex-shrink: 1; padding: 0 10px 0 6px; }
-.a-face { width: 27px; height: 27px; margin-right: 8px; flex-shrink: 0; border-width: 1px; border-radius: 14px; border-color: rgb(217, 177, 92);
-          background-color: rgb(58, 39, 25); }
+.a-face { width: 30px; height: 30px; margin-right: 10px; flex-shrink: 0; border-width: 1px; border-radius: 7px; border-color: rgb(168, 132, 82);
+          background-color: rgb(38, 28, 21); }   /* ebony, as the menus' panels (the user, 2026-12-23) */
+.a-face-dot { position: absolute; right: -5px; bottom: -4px; width: 12px; height: 12px; border-width: 2px; border-radius: 6px; border-color: rgb(24, 18, 14);
+              background-color: rgb(128, 120, 110); }
+.a-face-dot-on { background-color: rgb(92, 214, 116); }
 .a-face-icon { position: absolute; left: 3px; top: 2px; right: 3px; bottom: 2px; -unity-background-scale-mode: scale-to-fit; }
-.a-profile .a-btn-text { flex-shrink: 1; font-size: 14px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left; }
+.a-profile .a-btn-text { flex-shrink: 1; font-size: 15px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left; }
 /* a menu drawn bigger (메뉴 크기) or a 4:3 window leaves less room across (NetworkHudView.FitPages) */
 .lobby-narrow .a-logo { margin-right: 20px; }
 .lobby-narrow .a-tab-box { margin-right: 18px; }
 .lobby-narrow .a-tab { font-size: 15px; }
-.lobby-narrow .topbar .a-top { padding: 0 7px; }
 .lobby-narrow .topbar .a-profile { padding: 0 7px 0 4px; }
 .lobby-narrow .a-top-rule { margin: 0 4px 0 6px; }
-.lobby-narrow #friends-open .a-icon { display: none; }
+.lobby-narrow .topbar .a-mark { width: 36px; padding: 0; }
 
 /* ---------- top centre: notices and the matchmaking banner ---------- */
 .top-center { position: absolute; left: 0; right: 0; top: 80px; bottom: 0; align-items: center; }
@@ -235,41 +238,102 @@
 .fb-wood { border-radius: 3px; border-color: rgb(154, 123, 84); background-color: rgba(64, 41, 24, 0.94); }
 .fb-wood:hover:enabled { background-color: rgba(91, 60, 37, 0.95); }
 .fb-wood:active:enabled { background-color: rgba(107, 73, 46, 0.96); }
-.fb-cap { flex-shrink: 0; margin: 0 0 0 10px; padding: 1px 6px 3px 6px; border-color: rgba(201, 154, 69, 0.7); font-size: 11px; }
 
 /* ---------- bottom right: the mode card, 연습장 and 매칭 시작 (R1135) ---------- */
-.bottom-right { position: absolute; right: 24px; bottom: 24px; width: 382px; align-items: stretch; }
-.lb-card { height: 84px; overflow: hidden; }
+.bottom-right { position: absolute; right: 24px; bottom: 24px; width: 390px; flex-shrink: 0; align-items: stretch; }
+/* while matching (NetworkHudView.StationMove.cs): the last in the top centre's column, under the banner of a match found */
+.bottom-right.st-top { position: relative; right: auto; bottom: auto; }
+.st-told .lb-row { margin-left: 6px; margin-right: 6px; }
+/* a low, wide window (21:9): the card and 매칭 취소 in one row, over the names (NetworkHudView.StationMove.cs, InRow) */
+.bottom-right.st-row { width: 566px; margin-top: -8px; }
+.st-row .lb-block { flex-direction: row; }
+.st-row .lb-card { width: 386px; flex-shrink: 0; margin-left: 0; }
+.st-row .lb-row { flex-grow: 1; margin: 0 0 0 -5px; }
+.st-row .lb-btn { height: 84px; padding: 0 16px; }
+.st-row .lb-btn .fb-text { white-space: normal; flex-shrink: 1; -unity-text-align: middle-center; }   /* English, Russian: two lines */
+/* the notices then come at the screen's foot: over it they would push it about, under it lie on the names */
+.matching .toast, .matching .invite-card { position: absolute; bottom: 16px; margin-bottom: 0; }
+.matching .invite-card { bottom: 64px; }
+.tab-away .invite-card { position: relative; bottom: auto; margin-bottom: 8px; }
+/* R1140 (the user 2026-12-23: "모양만 이런식으로", "모서리 부분은 아주 약간만 뭉툭하게"): the three lean as one block. SlantPlate.cs draws the
+   leaning face and edge: the face's colour is the image tint here, the edge's border-color at no width. A side leans .13 px for each
+   pixel of height, so 11 on the card (84), 7 on a button (56) and 1 over the 9 between them: the card begins 8 further right than the
+   row, the row ends 12 before the card, and 2 between two buttons' boxes is 9 between their faces. */
+.lb-slant { border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0);
+            transition-property: translate, scale, -unity-background-image-tint-color, border-color; }
+.lb-slant:hover:enabled, .lb-slant:active:enabled, .lb-slant:disabled { background-color: rgba(0, 0, 0, 0); }
+.lb-slant.fb-gold { -unity-background-image-tint-color: rgb(209, 162, 74); }
+.lb-slant.fb-gold:hover:enabled { -unity-background-image-tint-color: rgb(223, 177, 88); }
+.lb-slant.fb-gold:active:enabled { -unity-background-image-tint-color: rgb(233, 188, 99); }
+.lb-slant.fb-gold:disabled { -unity-background-image-tint-color: rgba(58, 46, 30, 0.96); }
+.lb-slant.fb-red { -unity-background-image-tint-color: rgba(106, 32, 26, 0.98); }
+.lb-slant.fb-red:hover:enabled { -unity-background-image-tint-color: rgba(128, 44, 36, 0.98); }
+.lb-slant.fb-red:active:enabled { -unity-background-image-tint-color: rgba(142, 54, 45, 0.98); }
+.lb-slant.fb-red:disabled { -unity-background-image-tint-color: rgba(62, 30, 25, 0.96); }
+.lb-slant.fb-dark { -unity-background-image-tint-color: rgba(28, 26, 29, 0.94); }
+.lb-slant.fb-dark:hover:enabled { -unity-background-image-tint-color: rgba(44, 41, 45, 0.95); }
+.lb-slant.fb-dark:active:enabled { -unity-background-image-tint-color: rgba(56, 53, 57, 0.96); }
+.lb-slant.fb-card { -unity-background-image-tint-color: rgba(25, 21, 24, 0.96); }
+.lb-slant.fb-card:hover:enabled { -unity-background-image-tint-color: rgba(40, 35, 38, 0.96); }
+.lb-slant.fb-card:active:enabled { -unity-background-image-tint-color: rgba(51, 45, 48, 0.96); }
+.lb-card { height: 84px; margin-left: 8px; overflow: hidden; }
 .lb-card:disabled { opacity: 1; }   /* a party member's, or a card that cannot open the mode screen now: still what is picked */
 .lb-art { position: absolute; right: 0; top: 0; bottom: 0; width: 62%; }
-.lb-emblem-quiet { opacity: 0.3; }   /* while matching: the time and the spinner are what counts */
-.lb-small { position: absolute; left: 16px; top: 14px; height: 20px; align-items: center; }
+.lb-small { position: absolute; left: 24px; top: 14px; height: 20px; align-items: center; }
 .lb-size { font-size: 14px; color: rgb(255, 220, 152); }
 .lb-line { width: 1px; height: 13px; margin: 1px 10px 0 10px; background-color: rgba(255, 239, 215, 0.4); }
 .lb-more { font-size: 14px; color: rgb(255, 247, 230); }
 .lb-card:hover:enabled .lb-more { color: rgb(255, 219, 139); }
-.lb-key { margin-left: 7px; padding: 0 5px 2px 5px; font-size: 10px; }
-.lb-name { position: absolute; left: 15px; top: 39px; height: 34px; font-size: 26px; color: rgb(255, 247, 234); -unity-font-style: bold-and-italic; -unity-text-align: middle-left;
+.lb-name { position: absolute; left: 20px; top: 39px; height: 34px; font-size: 26px; color: rgb(255, 247, 234); -unity-font-style: bold-and-italic; -unity-text-align: middle-left;
            text-shadow: 0 2px 2px rgba(28, 12, 5, 0.69); }
-.lb-next { position: absolute; right: 12px; top: 33px; width: 17px; height: 17px; }
-.spinner { width: 26px; height: 26px; border-width: 4px; border-radius: 13px; }   /* its colours: below, design A */
-.lb-spinner { position: absolute; right: 65px; top: 7px; width: 68px; height: 68px; border-width: 3px; border-radius: 34px; }   /* round the medallion's pieces */
-.lb-row { margin-top: 9px; }
+.lb-next { position: absolute; right: 16px; top: 33px; width: 17px; height: 17px; }
+.lb-row { margin-top: 9px; margin-right: 12px; }
 .lb-btn { height: 56px; }
-.lb-yard { width: 132px; margin-right: 9px; font-size: 15px; }
+.lb-yard { width: 134px; margin-right: 2px; font-size: 15px; }
 .lb-yard .fb-text { white-space: normal; flex-shrink: 1; }
 .lb-yard .fb-icon { width: 18px; height: 18px; margin-right: 7px; }
 .fb-icon { flex-shrink: 0; }
 .lb-play { flex-grow: 1; flex-basis: 0; font-size: 22px; -unity-font-style: bold-and-italic; }
-.lb-start { margin-left: 8px; }
+.lb-start { margin-left: 2px; }
 .lb-long { font-size: 16px; }   /* words too long for the button at its own size (English, Russian): set by the view */
 .lb-yard.lb-long { font-size: 12px; }
 /* longer still (Russian): the yard's two words on two lines, the longer one whole beside the mark */
 .lb-longer { font-size: 15px; }
-.lb-yard.lb-longer { width: 136px; padding: 0 5px 0 7px; font-size: 11px; }
+.lb-yard.lb-longer { width: 144px; padding: 0 9px 0 11px; font-size: 11px; }
 .lb-yard.lb-longer .fb-icon { width: 16px; height: 16px; margin-right: 4px; }
 
-/* ---------- R1135: bottom left, the challenge nearest its end (NetworkHudView.Front.cs) ---------- */
+/* ---------- R1142: a challenge reached, the medal banner at the top centre (NetworkHudView.GoalShow.cs moves it, GoalMedal.cs draws
+   the light and the medal's face). The plate is solid: words over the hall's bright floor. ---------- */
+.gb { position: absolute; top: 0; width: 560px; height: 242px; margin: -8px 0 0 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); flex-shrink: 0; }
+.gb-body { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transform-origin: center top; }
+/* the medal's middle: 280, 74 (GoalMedal draws it 150 from the top of its light) */
+.gb-light { position: absolute; left: -40px; top: -76px; width: 640px; height: 340px; -unity-background-scale-mode: stretch-to-fill; }
+.gb-plate { position: absolute; left: 0; top: 92px; width: 560px; height: 150px; -unity-background-scale-mode: stretch-to-fill; }
+.gb-line { position: absolute; left: 0; right: 0; top: 0; height: 2px; -unity-background-scale-mode: stretch-to-fill; }
+.gb-line-low { top: auto; bottom: 0; }
+.gb-words { position: absolute; left: 0; right: 0; top: 61px; align-items: center; }
+.gb-row { flex-direction: row; align-items: center; height: 20px; }
+.gb-cap { font-size: 14px; -unity-font-style: bold; color: rgb(255, 214, 140); white-space: nowrap; margin-right: 9px; }
+.gb-goal { font-size: 14px; -unity-font-style: bold; color: rgb(244, 230, 206); white-space: nowrap; }
+.gb-name { height: 40px; font-size: 30px; -unity-font-style: bold-and-italic; -unity-text-align: middle-center; color: rgb(255, 250, 240); white-space: nowrap; }
+.gb-kind { font-size: 14px; -unity-font-style: bold; color: rgb(232, 217, 192); white-space: nowrap; }
+.gb-bar { width: 1px; height: 12px; margin: 0 12px; background-color: rgba(255, 220, 152, 0.35); }
+.gb-look { font-size: 14px; -unity-font-style: bold; color: rgb(255, 214, 140); white-space: nowrap;
+           transition-property: color; transition-duration: 0.12s; }
+.gb:hover .gb-look { color: rgb(255, 250, 240); }
+.gb-medal { position: absolute; left: 160px; top: 0; width: 240px; height: 148px; }
+.gb-disc { position: absolute; left: 46px; top: 0; width: 148px; height: 148px; -unity-background-scale-mode: stretch-to-fill; }
+/* where the shader does not run */
+.gb-disc.gb-flat { border-width: 9px; border-radius: 74px; border-color: rgb(220, 174, 85); background-color: rgb(52, 74, 112); }
+.gb-pic { position: absolute; left: 2px; top: 6px; width: 236px; height: 136px; -unity-background-scale-mode: scale-to-fit; }
+.gb-pic-shadow { left: 4px; top: 11px; -unity-background-image-tint-color: rgba(0, 0, 0, 0.5); }
+/* a short notice meanwhile comes at the screen's foot, as while matching */
+.goal-told .toast { position: absolute; bottom: 16px; margin-bottom: 0; }
+/* by 도전과제 in the top bar: a prize not looked at yet */
+.a-tab-dot { position: absolute; right: -11px; top: 19px; width: 8px; height: 8px; border-radius: 4px; background-color: rgb(255, 206, 96); }
+
+/* ---------- R1135: bottom left, the challenge a match brought on (NetworkHudView.GoalShow.cs) ---------- */
+.ng-plus { position: absolute; right: 14px; top: 14px; font-size: 16px; -unity-font-style: bold; color: rgb(255, 220, 152); }
 .ng-card { position: absolute; left: 24px; bottom: 24px; width: 296px; height: 72px; padding: 0 14px 0 9px; justify-content: flex-start; }
 .ng-pic { width: 74px; height: 54px; margin-right: 12px; flex-shrink: 0; border-radius: 6px; border-width: 1px; border-color: rgba(255, 226, 170, 0.03);
           background-color: rgba(255, 226, 170, 0.016); -unity-background-scale-mode: scale-to-fit; }
@@ -286,28 +350,22 @@
 
 
 /* ---------- lineup nameplates, positioned over the 3D pieces from code ----------
-   R1135: cloth ribbons (Resources/Menu/Ribbon_*, three pixels a unit, both ends kept and the middle stretched): mine crimson, the
-   others' walnut. .plate's size is NetworkHudView.PlateWide x PlateTall. What each one holds lies in the ribbon's band: the
-   paddings are the picture's own. The widest holds a name of twelve Korean letters with the crown and the loudspeaker. */
+   Plain white letters with a dark shadow and nothing behind them, as before R1135 put them on cloth ribbons (the user 2026-12-23:
+   "이름 표는 전이 더 나아"). .plate's size is NetworkHudView.PlateWide x PlateTall. */
 .plate { position: absolute; width: 384px; height: 220px; align-items: center; justify-content: flex-end; }
 .plate-face { flex-shrink: 0; }
-.plate-row { flex-direction: row; align-items: center; justify-content: center; min-width: 78px; max-width: 280px; height: 38px; padding: 4px 23px 10px 23px;
-             background-image: resource("Menu/Ribbon_Party"); -unity-slice-left: 102; -unity-slice-right: 102; -unity-slice-top: 0;
-             -unity-slice-bottom: 0; -unity-slice-scale: 0.3333px; }
-.plate-me .plate-row { min-width: 100px; max-width: 364px; height: 48px; padding: 5px 29px 12px 29px; background-image: resource("Menu/Ribbon_Me");
-                       -unity-slice-left: 126; -unity-slice-right: 126; }
-.plate-crown { width: 16px; height: 12px; margin-right: 6px; flex-shrink: 0; }
-.plate-me .plate-crown { width: 20px; height: 15px; margin-right: 8px; }
-.plate-name { flex-shrink: 1; font-size: 14px; -unity-font-style: bold; color: rgb(246, 233, 210); white-space: nowrap; overflow: hidden;
-              text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
-.plate-me .plate-name { font-size: 19px; color: rgb(255, 247, 234); }
-.plate-tag { margin: -4px 0 6px 0; padding: 1px 9px 3px 9px; border-radius: 9px; font-size: 11px; -unity-font-style: bold; color: rgb(240, 224, 194);
-             background-color: rgba(20, 13, 9, 0.9); white-space: nowrap; }
-.plate-me .plate-tag { margin-top: -6px; }
+.plate-row { flex-direction: row; align-items: center; justify-content: center; padding: 0 2px; }
+.plate-crown { width: 18px; height: 13px; margin-right: 8px; flex-shrink: 0; }
+.plate-name { font-size: 20px; -unity-font-style: bold; letter-spacing: 0.5px; color: rgb(243, 235, 221); white-space: nowrap;
+              text-shadow: 0 1.5px 4px rgba(0, 0, 0, 0.95); }
+/* a full party with long names, stacked up to the block at the top centre while matching: shorter ones (SettlePlates) */
+.names-tight .plate-name { font-size: 16px; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+.plate-tag { margin-top: 5px; padding-top: 4px; border-top-width: 2px; border-color: rgb(217, 177, 92); font-size: 11px;
+             -unity-font-style: bold; letter-spacing: 1px; color: rgb(243, 235, 221); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); white-space: nowrap; }
 .plate-stem { width: 2px; flex-shrink: 0; background-color: rgba(214, 172, 100, 0.55); }   /* under a name that had to go higher */
 /* Voice chat on the nameplates (R131): the loudspeaker before the name, its spreading ring while the
    member talks, the invisible button over another member's plate, and its one-button mute menu. */
-.plate-voice { width: 15px; height: 15px; margin-right: 7px; flex-shrink: 0; }
+.plate-voice { width: 17px; height: 17px; margin-right: 8px; flex-shrink: 0; }
 .plate-voice-icon { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .plate-voice-ring { position: absolute; left: -3px; top: -3px; right: -3px; bottom: -3px; border-width: 2px; border-radius: 12px;
                     border-color: rgba(0, 0, 0, 0); }
@@ -344,6 +402,13 @@
 .side-card { display: none; position: absolute; right: 24px; top: 78px; width: 382px; padding: 14px 17px 17px 17px; }
 .panel-head { align-items: center; height: 32px; margin-bottom: 13px; }
 .panel-title { font-size: 23px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); white-space: nowrap; }
+/* the friends' card and the party's are one: the other's name beside its own */
+.panel-title-first { margin-right: 20px; }
+.panel-tab { height: 32px; margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); font-size: 23px; -unity-font-style: bold-and-italic; white-space: nowrap;
+             color: rgb(150, 131, 106); transition-property: color; transition-duration: 0.12s; }
+.panel-tab:hover:enabled { color: rgb(232, 214, 184); }
+.panel-tab:disabled { opacity: 0.5; }
+.party-card .panel-tab { margin-right: 20px; }
 .panel-count { margin: 4px 0 0 12px; font-size: 14px; -unity-font-style: bold; color: rgb(255, 220, 152); white-space: nowrap; }
 .panel-x { width: 32px; height: 32px; margin: 0 -6px 0 0; padding: 0; border-width: 0; border-radius: 6px; font-size: 15px; -unity-text-align: middle-center;
            color: rgb(214, 194, 162); background-color: rgba(0, 0, 0, 0); transition-property: scale, background-color, color; transition-duration: 0.12s; }
@@ -399,13 +464,6 @@
 .friends-overlay { flex-grow: 1; }
 .friends-pager { align-items: center; margin-left: 9px; }
 
-/* the connection info card: the status sentence, then label / value rows */
-.details-card .status { padding-bottom: 12px; margin-bottom: 8px; border-bottom-width: 1px; border-color: rgb(74, 57, 41);
-                        font-size: 15px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: normal; }
-.details-card .details { display: none; }
-.details-row { flex-direction: row; justify-content: space-between; align-items: center; min-height: 29px; }
-.details-key { font-size: 13px; color: rgb(214, 194, 162); margin-right: 14px; flex-shrink: 0; }
-.details-value { font-size: 13px; -unity-font-style: bold; color: rgb(243, 232, 212); -unity-text-align: middle-right; white-space: normal; flex-shrink: 1; }
 .link { border-width: 0; padding: 2px 0; margin: 0; font-size: 12px; -unity-font-style: bold;
         color: rgb(220, 200, 172); background-color: rgba(0, 0, 0, 0); }
 .link:hover { color: rgb(255, 201, 61); }
@@ -548,10 +606,6 @@
 .perf-val { font-size: 13px; -unity-font-style: bold; color: rgb(243, 235, 221); white-space: nowrap; }
 .perf-unit { font-size: 9px; color: rgba(243, 235, 221, 0.55); margin-left: 2px; margin-top: 2px; }
 .perf-sep { width: 1px; height: 12px; margin: 0 8px; background-color: rgba(217, 174, 98, 0.4); }
-/* R1100: the lobby's FPS after my name (the same switch); the line above stays off while the lobby is up. */
-/* R1135: no box of its own, as the rest of the bar */
-.a-perf-rule { display: none; width: 1px; height: 20px; margin: 0 10px 0 10px; flex-shrink: 0; background-color: rgba(217, 174, 98, 0.4); }
-.a-perf { display: none; height: 24px; padding: 0 4px; flex-direction: row; align-items: center; flex-shrink: 0; }
 
 /* Chat text size (settings → 채팅). */
 .chat-size-0 .chat-name, .chat-size-0 .chat-text, .chat-size-0 .chat-notice { font-size: 12px; }
@@ -758,7 +812,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .chat-close { flex-shrink: 0; min-height: 28px; margin: 0 0 0 6px; padding: 3px 6px 3px 10px; border-width: 1px;
               border-radius: 0; border-color: rgba(217, 174, 98, 0.4); background-color: rgba(86, 54, 32, 0.95); }
 .chat-close:hover { background-color: rgba(120, 78, 46, 0.95); }
-.chat-close-text { margin-right: 6px; font-size: 11px; -unity-font-style: bold; color: rgb(246, 236, 223); }
+.chat-close-text { margin-right: 4px; font-size: 11px; -unity-font-style: bold; color: rgb(246, 236, 223); }
 .chat-lines { flex-grow: 1; padding: 8px 14px 6px 10px; justify-content: flex-end; overflow: hidden; }
 
 /* one line, in the panel or floating */
@@ -876,7 +930,6 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .a-cta:active { translate: 0 0; scale: 0.98 0.98; }
 .a-cta-text { -unity-font-style: bold; letter-spacing: 6px; color: rgb(255, 233, 184); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
 .a-cta-sm .a-cta-text { letter-spacing: 3px; }
-.spinner { border-color: rgba(233, 198, 122, 0.16); border-top-color: rgb(255, 226, 160); }
 .a-kicker-wide { letter-spacing: 5px; }
 
 /* the entrance screen: glass seats with a team line, a dashed edge for an empty one, a gold VS between hairlines */
@@ -1119,22 +1172,28 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .ms-card:disabled { opacity: 0.4; }
 .ms-card.ms-card-on:disabled { opacity: 1; }   /* the mode being matched */
 .ms-ring { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-width: 2px; border-radius: 3px; border-color: rgb(255, 218, 139); }
-.ms-art { position: absolute; left: 0; top: 0; right: 0; height: 276px; border-bottom-width: 1px; border-color: rgba(255, 234, 196, 0.12);
-          background-color: rgba(255, 236, 200, 0.012); }
+/* R1140 (the user 2026-12-23: "전에 있던 이거 다듬어서 사용하자"): R1009's card - the crowned crest over the name in the title face, the kind
+   of match between two hairlines, the words and the sizes, all down the middle. The crest and the light behind it
+   are CrestArt's (R1143), drawn this large and this far down. */
+.ms-crest-art { position: absolute; left: 0; top: 0; right: 0; height: 340px; --crest-size: 204; --crest-top: 29; }
 .ms-tag { position: absolute; left: 12px; top: 12px; padding: 4px 9px 5px 9px; border-radius: 3px; font-size: 13px; -unity-font-style: bold;
           color: rgb(255, 236, 179); background-color: rgba(45, 26, 14, 0.94); }
 .ms-versions { position: absolute; right: 12px; top: 12px; }
-.ms-name { position: absolute; left: 13px; top: 288px; height: 27px; -unity-text-align: middle-left; font-size: 20px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; }
-.ms-sizes { position: absolute; right: 11px; top: 289px; }
-.ms-summary { position: absolute; left: 13px; right: 11px; top: 321px; font-size: 12px; -unity-font-style: normal; color: rgb(243, 226, 201);
-              white-space: normal; -unity-text-align: upper-left; }
-/* a mode told in three lines (English, Russian): both cards' words start higher and their picture places end sooner */
-.ms-tall .ms-art { height: 260px; }
-.ms-tall .ms-name { top: 271px; }
-.ms-tall .ms-name.ms-long { top: 274px; }
-.ms-tall .ms-sizes { top: 272px; }
-.ms-tall .ms-summary { top: 304px; }
-/* a small pick: a card's size and version, a room's mode and size */
+.ms-name { position: absolute; left: 0; right: 0; top: 212px; height: 36px; padding: 0; font-size: 27px; -unity-text-align: middle-center; color: rgb(251, 239, 213); white-space: nowrap;
+           text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7); }
+.ms-kind { position: absolute; left: 0; right: 0; top: 250px; height: 18px; justify-content: center; align-items: center; }
+.ms-kind-line { width: 26px; height: 1px; background-color: rgba(233, 198, 122, 0.5); }
+.ms-kind-text { margin: 0 9px 0 11px; font-size: 13px; -unity-font-style: bold; letter-spacing: 2px; color: rgb(240, 205, 130); white-space: nowrap; }
+.ms-summary { position: absolute; left: 13px; right: 13px; top: 278px; font-size: 12px; -unity-font-style: normal; color: rgb(236, 220, 196);
+              white-space: normal; -unity-text-align: upper-center; }
+.ms-sizes { position: absolute; left: 0; right: 0; bottom: 16px; justify-content: center; }
+.ms-sizes .ms-pick { min-width: 84px; height: 30px; margin: 0 4px; }
+/* a mode told in three lines (English, Russian): both cards' crests are smaller and their words start higher */
+.ms-tall .ms-crest-art { --crest-size: 178; --crest-top: 33; }
+.ms-tall .ms-name { top: 199px; }
+.ms-tall .ms-kind { top: 236px; }
+.ms-tall .ms-summary { top: 262px; }
+/* a small pick: a card's size and version */
 .ms-pick { height: 27px; min-width: 50px; margin: 0 0 0 5px; padding: 0 8px; border-width: 1px; border-radius: 3px; font-size: 13px;
            -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; color: rgb(255, 247, 234);
            border-color: rgb(118, 100, 84); background-color: rgb(43, 24, 14);
@@ -1154,13 +1213,22 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .ms-side-name.ms-long { font-size: 13px; }
 .ms-side-sub { margin-top: 3px; font-size: 12px; -unity-font-style: normal; color: rgb(239, 219, 193); -unity-text-align: middle-left; white-space: normal; }
 .ms-side-on { border-color: rgb(255, 218, 139); }
-.ms-room-setup { margin: -8px 0 14px 0; padding: 9px 7px 3px 7px; border-width: 1px; border-radius: 3px; border-color: rgb(118, 96, 68);
-                 background-color: rgba(30, 17, 9, 0.96); }
-.ms-room-row { flex-direction: row; margin-bottom: 7px; }
-.ms-room-row .ms-pick { flex-grow: 1; flex-basis: 0; min-width: 0; margin: 0 2px; padding: 0 2px; font-size: 12px; }
-/* the two modes: side by side, or one under the other when their names are too long for that */
-.ms-room-row.ms-room-modes { flex-wrap: wrap; margin-bottom: 2px; }
-.ms-room-modes .ms-pick { flex-basis: auto; min-width: 46%; margin-bottom: 5px; padding: 0 5px; }
+.ms-room-setup { margin: -8px 0 14px 0; padding: 9px; border-width: 1px; border-radius: 4px; border-color: rgb(92, 69, 48);
+                 background-color: rgba(43, 30, 21, 0.96); }
+/* R1147: the sizes in one bar, the seats a team under them */
+.ms-room-sizes { flex-direction: row; height: 34px; padding: 3px; border-width: 1px; border-radius: 6px; border-color: rgb(92, 69, 48); background-color: rgb(24, 15, 10); }
+.ms-room-size { flex-grow: 1; flex-basis: 0; margin: 0; padding: 0; border-width: 0; border-radius: 4px; font-size: 13px; -unity-font-style: bold;
+                -unity-text-align: middle-center; white-space: nowrap; color: rgb(236, 220, 197); background-color: rgba(0, 0, 0, 0);
+                transition-property: background-color; transition-duration: 0.12s; }
+.ms-room-size:hover:enabled { background-color: rgba(154, 123, 84, 0.35); }
+.ms-room-size:disabled { opacity: 0.4; }
+.ms-room-size.ms-room-size-on, .ms-room-size.ms-room-size-on:hover:enabled { color: rgb(54, 31, 17); background-color: rgb(249, 226, 178); }
+.ms-room-team { flex-direction: row; align-items: center; height: 38px; margin-top: 7px; padding: 0 8px; border-radius: 4px; color: rgb(54, 31, 17);
+                background-color: rgb(222, 206, 178); }
+.ms-room-black { margin-top: 5px; color: rgb(255, 247, 234); background-color: rgb(18, 12, 9); }
+.ms-room-side { width: 24px; font-size: 14px; -unity-font-style: bold; white-space: nowrap; }
+.ms-room-seat { width: 27px; height: 27px; margin-left: 3px; -unity-background-scale-mode: scale-to-fit; }
+.ms-room-watch { margin-top: 7px; font-size: 12px; -unity-font-style: normal; color: rgb(214, 196, 170); -unity-text-align: middle-right; }
 .ms-back { position: absolute; left: 24px; bottom: 24px; height: 34px; padding: 0 12px; font-size: 13px; }
 .ms-back .fb-icon { width: 15px; height: 15px; margin-right: 7px; }
 .ms-foot { position: absolute; right: 24px; bottom: 24px; height: 46px; align-items: center; }
@@ -1169,158 +1237,135 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .ms-note.ms-note-warn { color: rgb(255, 190, 176); }
 .ms-done { min-width: 178px; height: 46px; padding: 0 16px; border-radius: 3px; font-size: 18px; }
 
-/* ---------- R694: the room a player made (LoadingScreenView.Room.cs) ----------
-   The entrance screen's root gets "load-room" while it is such a room's waiting room: the two sides' lists meet in the
-   middle with VS between, the spectators' seats in a row below, the room's number under the title. */
-.load-room-head { position: absolute; left: 0; right: 0; top: 92px; flex-direction: row; align-items: center; justify-content: center; display: none; }
-.load-room .load-room-head { display: flex; }
-.load-room-label { font-size: 13px; color: rgb(207, 198, 176); margin-right: 8px; }
-.load-room-code { font-size: 17px; -unity-font-style: bold; letter-spacing: 1px; color: rgb(233, 198, 122); margin-right: 10px; }
-.load-room-copy { height: 24px; padding: 0 10px; font-size: 12px; }
-.load-room-vs { position: absolute; left: 0; right: 0; top: 268px; font-size: 40px; -unity-text-align: middle-center; color: rgba(251, 239, 213, 0.9);
-                text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8); display: none; }
-.load-room .load-room-vs { display: flex; }
-.load-room .load-stage { opacity: 0.32; }
-.load-room .load-roster { width: 440px; top: 126px; }
-.load-room .load-roster-white { left: 154px; }
-.load-room .load-roster-black { right: 154px; }
-.load-room .load-card { height: 44px; margin-top: 6px; }
-.load-room .load-allin-row { display: none; }
-.load-team-bot { height: 22px; padding: 0 8px; margin: 0 3px; font-size: 11px; }
-.load-seat-btn { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; padding: 0; border-width: 0; border-radius: 10px;
-                 background-color: rgba(0, 0, 0, 0); }
-.load-seat-btn:hover { background-color: rgba(233, 198, 122, 0.14); }
-.load-seat-btn:active { background-color: rgba(233, 198, 122, 0.24); }
-.load-spec { position: absolute; left: 154px; right: 154px; top: 474px; display: none; }
-.load-room .load-spec { display: flex; }
-.load-spec-head { flex-direction: row; align-items: flex-end; padding: 0 6px 4px 6px; }
-.load-spec-count { font-size: 14px; -unity-font-style: bold; color: rgb(200, 184, 230); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
-.load-spec-hint { font-size: 11px; color: rgba(243, 235, 221, 0.6); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
-.load-spec-row { flex-direction: row; }
-.load-spec-card { flex-grow: 1; flex-basis: 0; height: 42px; margin-right: 8px; padding: 0 12px; flex-direction: row; align-items: center; border-radius: 10px; }
-.load-spec-name { font-size: 15px; color: rgba(255, 255, 255, 0.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
-.load-spec-on .load-spec-name { color: rgb(251, 239, 213); }
-.load-spec-on.load-me .load-spec-name { color: rgb(255, 217, 143); }
-.load-room-note { position: absolute; left: 0; right: 0; bottom: 160px; font-size: 13px; -unity-text-align: middle-center; color: rgb(207, 198, 176);
-                  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); display: none; }
-.load-room .load-room-note { display: flex; }
+/* ---------- R694, R1147: the room a player made (LoadingScreenView.Room.cs, .RoomSettings.cs, .RoomBots.cs) ----------
+   Its own screen since R1147 (the user 2026-12-23: "방 생성은 추천대로 해주고"), in the lobby's look: walnut rows and cream for
+   what is picked, one gold button, on a 1280 x 720 stage the code scales to fit. The dark fills' alphas are the mock-up's bent for
+   linear-space blending, as the buttons' above. */
+.rm-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+.rm-stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; color: rgb(255, 247, 234); font-size: 14px; white-space: nowrap; }
+.rm-top { position: absolute; left: 0; right: 0; top: 0; height: 64px; padding: 0 40px 0 31px; flex-direction: row; align-items: center; }
+.rm-logo { width: 70px; height: 49px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
+.rm-mode { margin-left: 29px; font-size: 22px; -unity-font-style: bold-and-italic; }
+.rm-bar { width: 1px; height: 18px; margin: 0 12px; background-color: rgba(255, 247, 234, 0.35); }
+.rm-size { font-size: 16px; -unity-font-style: bold; color: rgb(233, 188, 99); }
+.rm-code-label { color: rgb(214, 196, 170); }
+.rm-code { margin-left: 12px; font-size: 24px; -unity-font-style: bold; letter-spacing: 1px; }
+.rm-copy { min-width: 58px; height: 32px; margin-left: 14px; padding: 0 14px; font-size: 14px; }
 
-/* ---------- R695: the room read against the stage ----------
-   The user's first look in Unity (2026-11-17): "UI가 배경과 유사색이라서 가시성이 떨어져. 특히 관전자석이 잘 안보여. 분위기는
-   유지하되, 가시성만". The stage steps further back, every seat stands on a dark plate with an edge in its side's colour,
-   an empty seat's words are bright enough to read, and the spectators' seats get a plate and an edge of their own. */
-.load-room .load-stage { opacity: 0.14; }
-.load-room .load-card { background-color: rgba(9, 7, 5, 0.74); border-width: 1px; border-color: rgba(233, 198, 122, 0.3); }
-.load-room .load-roster-white .load-card { border-color: rgba(127, 223, 255, 0.5); }
-.load-room .load-roster-black .load-card { border-color: rgba(255, 138, 152, 0.5); }
-.load-room .load-card-on { background-color: rgba(18, 14, 10, 0.92); }
-.load-room .load-roster-white .load-card-on { border-color: rgb(127, 223, 255); }
-.load-room .load-roster-black .load-card-on { border-color: rgb(255, 138, 152); }
-.load-room .load-card .load-name { color: rgba(255, 255, 255, 0.7); }
-.load-room .load-card-on .load-name { color: rgb(255, 246, 226); }
-.load-room .load-card-on.load-me .load-name { color: rgb(255, 217, 143); }
-.load-room .load-state { color: rgb(240, 208, 136); font-size: 12px; }
-.load-room .load-team { font-size: 20px; }
-.load-room .load-count { font-size: 13px; }
-.load-room .load-seat-btn:hover { background-color: rgba(233, 198, 122, 0.2); }
-.load-spec-card { background-color: rgba(30, 22, 48, 0.9); border-width: 1px; border-color: rgba(206, 190, 240, 0.75); }
-.load-spec-on { background-color: rgba(46, 36, 72, 0.96); border-color: rgb(222, 208, 250); }
-.load-spec-name { font-size: 15px; color: rgba(232, 222, 250, 0.9); }
-.load-spec-on .load-spec-name { color: rgb(255, 246, 226); }
-.load-spec-count { font-size: 17px; color: rgb(222, 208, 250); }
-.load-spec-hint { font-size: 12px; color: rgba(243, 235, 221, 0.86); }
-/* The lists and the spectators' row a little higher, so the line over the buttons clears the row. */
-.load-room .load-roster { top: 122px; }
-.load-spec { top: 456px; }
-.load-room-note { left: 330px; right: 330px; bottom: 160px; padding: 3px 0 4px 0; border-radius: 12px; color: rgb(243, 235, 221);
-                  background-color: rgba(9, 7, 5, 0.78); }
-.load-room-label { color: rgb(243, 235, 221); }
+.rm-teams { position: absolute; left: 40px; top: 84px; width: 816px; height: 380px; flex-direction: row; justify-content: space-between; }
+.rm-team { width: 400px; height: 380px; }
+.rm-team-head { height: 46px; flex-shrink: 0; padding: 0 10px 0 16px; flex-direction: row; align-items: center; border-width: 1px; border-radius: 4px;
+                border-color: rgb(236, 223, 198); background-color: rgb(236, 223, 198); color: rgb(44, 27, 14); }
+.rm-team-black .rm-team-head { border-color: rgb(112, 95, 82); background-color: rgb(18, 12, 9); color: rgb(255, 247, 234); }
+.rm-team-name { font-size: 21px; -unity-font-style: bold-and-italic; }
+.rm-team-count { margin-left: 12px; font-size: 15px; -unity-font-style: bold; }
+.rm-bots { flex-direction: row; align-items: center; flex-shrink: 0; }
+.rm-bots-label { margin-right: 10px; font-size: 14px; -unity-font-style: bold; }
+.rm-bots-count { width: 28px; font-size: 16px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.rm-bot-btn { width: 30px; height: 28px; border-radius: 3px; font-size: 18px; border-color: rgb(160, 136, 100); background-color: rgb(214, 196, 164); color: rgb(44, 27, 14); }
+.rm-bot-btn:hover:enabled { background-color: rgb(228, 212, 182); border-color: rgb(104, 78, 46); }
+.rm-bot-mark { width: 13px; height: 13px; }
+.rm-bot-btn:disabled { color: rgba(44, 27, 14, 0.4); border-color: rgba(160, 136, 100, 0.6); }
+.rm-team-black .rm-bot-btn { border-color: rgb(118, 100, 84); background-color: rgb(43, 30, 21); color: rgb(255, 247, 234); }
+.rm-team-black .rm-bot-btn:hover:enabled { background-color: rgb(64, 45, 31); border-color: rgb(234, 223, 183); }
+.rm-team-black .rm-bot-btn:disabled { color: rgba(255, 247, 234, 0.35); border-color: rgba(118, 100, 84, 0.5); }
 
-/* ---------- R696: the room's sides are white and black ----------
-   The user (2026-11-17): "폰러시는 흑/백팀으로 나뉘는데 방에서는 블루/레드팀으로 보이는게 어색해. 흑/백팀으로 보일 수 있게".
-   In the room layout the white side's cards are ivory with dark words and the black side's are black with ivory words
-   (the smoked glass is not drawn there: LoadingScreenView.RoomSeat), an empty seat a see-through plate of its side's
-   colour; the side washes change in code (LoadingScreenView.Room.cs). The entrance screen outside the room keeps its
-   blue and red. */
-.load-room .load-roster-white .load-card { background-color: rgba(243, 235, 221, 0.16); border-color: rgba(243, 235, 221, 0.62); }
-.load-room .load-roster-white .load-card-on { background-color: rgba(241, 232, 214, 0.96); border-color: rgb(255, 251, 240); }
-.load-room .load-roster-white .load-card .load-name { color: rgba(243, 235, 221, 0.88); }
-.load-room .load-roster-white .load-card-on .load-name { color: rgb(38, 28, 18); }
-.load-room .load-roster-white .load-card-on.load-me .load-name { color: rgb(146, 82, 0); }
-.load-room .load-roster-white .load-card-on .load-sub { color: rgba(66, 50, 32, 0.82); }
-.load-room .load-roster-white .load-card-on .load-sub-role { color: rgb(146, 82, 0); }
-.load-room .load-roster-white .load-card-on .load-state { color: rgb(96, 70, 34); }
-.load-room .load-roster-white .load-card-on .load-card-bar { background-color: rgb(146, 112, 60); }
-.load-room .load-roster-white .load-card-on .load-avatar { background-color: rgb(255, 252, 244); border-color: rgb(146, 112, 60); }
-.load-room .load-roster-white .load-card-btn { background-color: rgba(30, 22, 14, 0.94); }
-.load-room .load-roster-white .load-count { color: rgb(243, 235, 221); }
-.load-room .load-roster-black .load-card { background-color: rgba(0, 0, 0, 0.6); border-color: rgba(156, 156, 168, 0.62); }
-.load-room .load-roster-black .load-card-on { background-color: rgba(3, 3, 5, 0.97); border-color: rgb(176, 176, 188); }
-.load-room .load-roster-black .load-card .load-name { color: rgba(214, 214, 224, 0.82); }
-.load-room .load-roster-black .load-card-on .load-name { color: rgb(246, 240, 228); }
-.load-room .load-roster-black .load-card-on.load-me .load-name { color: rgb(255, 217, 143); }
-.load-room .load-roster-black .load-card-on .load-state { color: rgb(204, 204, 214); }
-.load-room .load-roster-black .load-card-on .load-card-bar { background-color: rgb(176, 176, 188); }
-.load-room .load-roster-black .load-card-on .load-avatar { background-color: rgb(40, 40, 48); border-color: rgb(176, 176, 188); }
-.load-room .load-roster-black .load-count { color: rgb(196, 196, 208); }
+.rm-row { flex-grow: 1; flex-shrink: 1; flex-basis: 0; max-height: 66px; margin: 6px 0 0 0; padding: 0 10px; flex-direction: row; align-items: center;
+          border-width: 1px; border-radius: 4px; border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.98); color: rgb(255, 247, 234);
+          transition-property: background-color, border-color; transition-duration: 0.12s; }
+.rm-row-box { width: 38px; height: 38px; flex-shrink: 0; margin-right: 12px; align-items: center; justify-content: center; border-radius: 4px; background-color: rgb(24, 15, 10); }
+.rm-row-icon { width: 32px; height: 32px; -unity-background-scale-mode: scale-to-fit; }
+.rm-row-name { flex-shrink: 1; min-width: 0; font-size: 16px; -unity-font-style: bold; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left; }
+.rm-row-tag { flex-shrink: 0; margin-left: 8px; padding: 1px 7px 2px 7px; border-radius: 3px; font-size: 12px; -unity-font-style: bold; background-color: rgb(24, 15, 10); color: rgb(249, 226, 178); }
+.rm-row-note { flex-shrink: 0; margin-left: 8px; font-size: 13px; color: rgb(202, 184, 158); }
+.rm-row-actions { flex-direction: row; flex-shrink: 0; }
+.rm-act { height: 28px; margin-left: 5px; padding: 0 10px; border-radius: 3px; font-size: 13px; border-color: rgb(118, 100, 84); background-color: rgb(43, 24, 14); }
+.rm-acts-tight .rm-act { margin-left: 3px; padding: 0 5px; font-size: 12px; }
+.rm-act:hover:enabled { background-color: rgb(64, 38, 23); }
+.rm-act-red { border-color: rgb(150, 72, 60); background-color: rgb(106, 32, 26); }
+.rm-act-red:hover:enabled { background-color: rgb(128, 44, 36); }
+.rm-act.rm-armed, .rm-act.rm-armed:hover:enabled { border-color: rgb(249, 226, 178); background-color: rgb(209, 162, 74); color: rgb(44, 27, 14); }
+.rm-act-red.rm-armed, .rm-act-red.rm-armed:hover:enabled { border-color: rgb(255, 196, 180); background-color: rgb(176, 52, 40); color: rgb(255, 247, 234); }
+.rm-row-me { border-color: rgb(233, 188, 99); background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
+.rm-row-me .rm-row-box { background-color: rgb(226, 196, 138); }
+.rm-row-me .rm-row-tag { background-color: rgb(54, 31, 17); }
+.rm-row-me .rm-row-note { color: rgb(98, 66, 38); }
+.rm-row-empty { border-color: rgba(118, 100, 84, 0.6); background-color: rgba(20, 13, 9, 0.62); color: rgb(214, 196, 170); }
+.rm-row-empty .rm-row-box { border-width: 1px; border-color: rgba(118, 100, 84, 0.6); background-color: rgba(0, 0, 0, 0); }
+.rm-row-empty .rm-row-name { font-size: 15px; -unity-font-style: normal; }
+.rm-row-sit:hover { border-color: rgb(234, 223, 183); background-color: rgba(64, 45, 31, 0.9); color: rgb(255, 247, 234); }
+.rm-row-sit:active { background-color: rgba(84, 60, 40, 0.94); }
 
-/* ---------- R698: the chat over the room screen ----------
-   The user (2026-11-17): "방 화면 채팅". ChatBox.Layout.Room: the match chat's look ("chat-match" stays on), bottom left
-   in the strip the room's lists, note and progress line leave free (x 0 to 330 of 1280, under the spectators' row), and
-   a panel short enough to stay under that row while it is open. */
-.chat-room { left: 14px; right: auto; bottom: 12px; width: 308px; }
+.rm-spec { position: absolute; left: 40px; top: 480px; width: 816px; }
+.rm-spec-head { flex-direction: row; align-items: flex-end; }
+.rm-spec-title { font-size: 15px; -unity-font-style: bold; }
+.rm-spec-count { margin-left: 10px; font-size: 14px; color: rgb(214, 196, 170); }
+.rm-spec-row { margin-top: 7px; flex-direction: row; }
+.rm-row.rm-spec-seat { height: 42px; margin: 0 0 0 8px; padding: 0 12px; }
+.rm-spec-seat .rm-row-name { font-size: 15px; }
+.rm-spec-seat.rm-row-empty { justify-content: center; }
+.rm-spec-seat.rm-row-empty .grow { display: none; }
+.rm-spec-seat.rm-row-empty .rm-row-name { font-size: 14px; }
+
+.rm-panel { position: absolute; left: 880px; top: 84px; width: 360px; height: 544px; padding: 14px 18px; border-width: 1px; border-radius: 6px;
+            border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.98); }
+.rm-panel-head { flex-direction: row; align-items: center; }
+.rm-panel-title { font-size: 20px; -unity-font-style: bold-and-italic; }
+.rm-panel-note { font-size: 13px; color: rgb(214, 196, 170); }
+.rm-tabs { height: 40px; flex-shrink: 0; margin-top: 11px; padding: 3px; flex-direction: row; border-width: 1px; border-radius: 8px; border-color: rgb(92, 69, 48); background-color: rgb(24, 15, 10); }
+.rm-tab { flex-grow: 1; flex-basis: auto; padding: 0 6px; border-width: 0; border-radius: 5px; font-size: 15px; background-color: rgba(0, 0, 0, 0); }
+.rm-tab:hover:enabled { translate: 0 0; background-color: rgb(52, 37, 26); }
+.rm-tab.rm-tab-on, .rm-tab.rm-tab-on:hover:enabled { background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
+.rm-label { margin-top: 15px; font-size: 15px; -unity-font-style: bold; }
+.rm-picks { margin-top: 2px; }
+.rm-pick { height: 49px; margin-top: 6px; padding: 0 12px; flex-direction: column; align-items: flex-start; border-radius: 4px; border-color: rgb(92, 69, 48); background-color: rgb(31, 23, 17); }
+.rm-pick-name { font-size: 15px; -unity-font-style: bold; }
+.rm-pick-text { margin-top: 1px; font-size: 13px; -unity-font-style: normal; color: rgb(202, 184, 158); }
+.rm-picks-row { margin: 0 -3px; flex-direction: row; }
+.rm-chip { flex-grow: 1; flex-basis: 0; height: 42px; margin: 6px 3px 0 3px; border-radius: 4px; font-size: 14px; border-color: rgb(92, 69, 48); background-color: rgb(31, 23, 17); }
+.rm-pick:hover:enabled, .rm-chip:hover:enabled { background-color: rgb(52, 37, 26); }
+.rm-pick:disabled, .rm-chip:disabled { border-color: rgb(92, 69, 48); color: rgb(255, 247, 234); }
+.rm-pick.rm-on, .rm-pick.rm-on:hover:enabled, .rm-pick.rm-on:disabled, .rm-chip.rm-on, .rm-chip.rm-on:hover:enabled, .rm-chip.rm-on:disabled {
+    border-color: rgb(233, 188, 99); background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
+.rm-on .rm-pick-text { color: rgb(98, 66, 38); }
+.rm-course { margin-top: 6px; }
+.rm-slot, .rm-bot-which { height: 58px; margin-top: 8px; padding-right: 5px; flex-direction: row; align-items: center; border-width: 1px; border-radius: 4px; overflow: hidden;
+                          border-color: rgb(92, 69, 48); background-color: rgb(31, 23, 17); }
+.rm-slot-on, .rm-bot-which { border-color: rgb(233, 188, 99); }
+.rm-slot-picture { width: 86px; height: 56px; flex-shrink: 0; -unity-background-scale-mode: scale-and-crop; }
+.rm-slot-words { flex-grow: 1; flex-shrink: 1; min-width: 0; padding-left: 12px; }
+.rm-slot-line { flex-direction: row; align-items: center; }
+.rm-slot-kind, .rm-bot-now { font-size: 13px; color: rgb(214, 190, 150); }
+.rm-slot-draft { margin-left: 8px; padding: 0 6px 1px 6px; border-radius: 3px; font-size: 12px; -unity-font-style: bold; background-color: rgb(106, 32, 26); }
+.rm-slot-name { margin-top: 1px; font-size: 15px; -unity-font-style: bold; overflow: hidden; text-overflow: ellipsis; }
+.rm-slot-on .rm-slot-name, .rm-bot-name { color: rgb(249, 226, 178); }
+.rm-bot-name { font-size: 16px; -unity-font-style: bold; }
+.rm-step { width: 32px; height: 36px; margin-right: 5px; border-radius: 3px; border-color: rgb(118, 100, 84); background-color: rgb(43, 24, 14); }
+.rm-step:hover:enabled { background-color: rgb(64, 38, 23); }
+.rm-step-mark { width: 14px; height: 14px; }
+
+.rm-leave { position: absolute; left: 40px; top: 662px; min-width: 110px; height: 34px; padding: 0 18px; font-size: 14px; }
+.rm-note { position: absolute; right: 234px; top: 650px; width: 420px; height: 46px; font-size: 14px; white-space: normal; -unity-text-align: middle-right; color: rgb(236, 220, 197);
+           text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.rm-note-told { -unity-font-style: bold; color: rgb(233, 188, 99); }
+.rm-start { position: absolute; right: 40px; top: 650px; width: 178px; height: 46px; border-radius: 3px; font-size: 19px; }
+
+/* ---------- R698: the chat over the room's screen ----------
+   The user (2026-11-17): "방 화면 채팅". ChatBox.Layout.Room: the match chat's look ("chat-match" stays on), at the stage's foot
+   beside 방 나가기 (R1147: ChatBox places and scales it with the stage, LoadingScreenView.RoomChatLeft), and a panel short
+   enough to stay under the spectators' row while it is open. */
+.chat-room { left: 162px; right: auto; bottom: 24px; width: 420px; transform-origin: 0 100%; }
 /* The open panel (lines, entry and tabs) reaches up to just under the spectators' row; the key hints do not fit beside
    the tabs at this width. */
-.chat-room .chat-panel { height: 176px; }
-.chat-room .chat-tab-text { white-space: nowrap; }
-.chat-room .chat-entry { height: 38px; margin-top: 6px; }
-.chat-room .chat-line, .chat-room .chat-recent-line { background-color: rgba(9, 7, 5, 0.84); }
-
-/* ---------- R703: the room's flow rules ----------
-   The manager's panel of a room a player made (LoadingScreenView.Room.cs, BuildRules), bottom right in the strip the
-   room's lists leave free (the chat stands bottom left): a row a setting, a button a choice, the room's choice gold. */
-/* QA 19 (2026-12-09: "방 설정은 별도 UI로 … 방 설정 버튼을 누를 시 설정 창이 화면 중앙에서"): the panel is a window in the
-   middle of the screen over a dark shade (.load-rules-shade, shown with .load-rules-shown), opened by "방 설정" bottom right
-   (.load-rules-open) where the panel stood, closed by "닫기" or a click on the shade. */
-.load-rules-open { position: absolute; right: 14px; bottom: 12px; width: 160px; height: 40px; font-size: 15px; }
-.load-rules-open .a-btn-text { font-size: 15px; }
-.load-rules-shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center;
-                    background-color: rgba(0, 0, 0, 0.62); }
-.load-room .load-rules-shade.load-rules-shown { display: flex; }
-.load-rules { width: 560px; padding: 20px 26px 22px 26px; border-radius: 14px;
-              border-width: 1px; border-color: rgba(233, 198, 122, 0.75); background-color: rgb(16, 12, 9); }
-.load-rules-close { display: flex; align-self: center; width: 180px; height: 38px; margin-top: 18px; font-size: 14px; }
-.load-rules-head { flex-direction: row; align-items: flex-end; margin-bottom: 8px; padding-bottom: 10px; border-bottom-width: 1px; border-color: rgba(233, 198, 122, 0.35); }
-.load-rules-title { font-size: 22px; -unity-font-style: bold; color: rgb(255, 233, 184); }
-.load-rules-note { font-size: 12px; color: rgba(243, 235, 221, 0.75); }
-.load-rules-label { font-size: 13px; -unity-font-style: bold; color: rgb(233, 198, 122); margin-top: 12px; margin-bottom: 6px; }
-.load-rules-row { flex-direction: row; }
-.load-rule-btn { flex-grow: 1; flex-basis: 0; height: 34px; margin: 0 6px 0 0; padding: 0 4px; font-size: 13px; border-width: 1px; border-radius: 8px;
-                 color: rgb(207, 198, 176); background-color: rgba(30, 22, 14, 0.9); border-color: rgba(233, 198, 122, 0.3); white-space: nowrap; }
-.load-rule-btn .a-btn-text { font-size: 13px; }
-.load-rule-btn.load-rule-on, .load-rule-btn.load-rule-on:hover, .load-rule-btn.load-rule-on:disabled {
-    color: rgb(34, 24, 12); background-color: rgb(233, 198, 122); border-color: rgb(255, 233, 184); opacity: 1; }
-.load-rule-btn.load-rule-on .a-btn-text { color: rgb(34, 24, 12); }
-.load-rule-btn:disabled { opacity: 0.45; }
-/* R1117 (the user 2026-12-18: "방생성에서 현재 있는 모든 코스 맵이랑 미니게임을 선택 할 수 있게"): the course under the flow
-   rules (LoadingScreenView.Room.cs, BuildCourse) - a row a slot, 무작위 and every section, four to a line; the window is
-   wider while they show (a Pawn Rush room). A draft (a new map still a gray box) reads "*" and a cooler edge. */
-.load-rules.load-rules-wide { width: 880px; }
-.load-course-head { flex-direction: row; align-items: flex-end; margin-top: 8px; padding-top: 6px; border-top-width: 1px; border-color: rgba(233, 198, 122, 0.35); }
-.load-course-label { margin-top: 8px; margin-bottom: 4px; font-size: 12px; }
-.load-course-row { flex-direction: row; flex-wrap: wrap; }
-.load-rule-btn.load-course-btn { flex-grow: 0; flex-basis: auto; width: 196px; height: 30px; margin: 0 6px 6px 0; font-size: 12px; }
-.load-course-btn .a-btn-text { font-size: 12px; }
-.load-rule-btn.load-course-draft { border-color: rgba(150, 178, 214, 0.55); }
-/* R1124 follow-up (the user 2026-12-20: "방 설정 누르면 봇 성격 고르는 걸로"): the window's two tabs in its head, after
-   the title (LoadingScreenView.RoomBots.cs) - 규칙 · 코스 and 봇 성격; the window is wide with them - and the bot page: the
-   room's bots as buttons, three to a line, then the types (four to a line, as the course) and the levels (one row). */
-.load-rules-tabs { flex-direction: row; margin-left: 18px; align-self: flex-end; }
-.load-rule-btn.load-rules-tab { flex-grow: 0; flex-basis: auto; width: 150px; height: 30px; }
-.load-bots-row { flex-direction: row; flex-wrap: wrap; margin-top: 4px; }
-.load-rule-btn.load-bot-chip { flex-grow: 0; flex-basis: auto; width: 266px; height: 30px; margin: 0 6px 6px 0; font-size: 12px; }
-.load-bot-chip .a-btn-text { font-size: 12px; }
-.load-bots-hint { font-size: 12px; color: rgba(243, 235, 221, 0.75); margin-top: 8px; }
+.chat-room .chat-panel { height: 138px; }
+.chat-room .chat-tabs { height: 32px; padding: 0 4px; }
+.chat-room .chat-tab { min-height: 26px; padding: 2px 0 3px 0; }
+.chat-room .chat-tab-text { font-size: 14px; white-space: nowrap; }
+.chat-room .chat-lines { padding: 0 0 2px 0; }
+.chat-room .chat-recent { max-height: 90px; justify-content: flex-end; overflow: hidden; }
+.chat-room .chat-entry { height: 34px; margin: 4px 0 0 0; }
+.chat-room .chat-closed { height: 34px; margin-top: 6px; padding: 0 12px 0 8px; border-width: 1px; border-radius: 3px; border-color: rgb(92, 69, 48); background-color: rgba(20, 13, 9, 0.9); }
+.chat-room .chat-line, .chat-room .chat-recent-line { margin-top: 2px; background-color: rgba(9, 7, 5, 0.7); }
 
 /* ---------- R736: the lobby's 기물 도감 and 전적 tabs (NetworkHudView.Tabs.cs; mock-up A, 11-21) ----------
    The tab names are buttons now; another tab hides the play HUD (.play-only) by visibility, so the view's own
@@ -1372,8 +1417,8 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .pg-card.pg-on, .pg-card.pg-on:hover:enabled { border-color: rgb(233, 188, 99); background-color: rgb(249, 226, 178); background-image: resource("Menu/Cream");
            -unity-background-scale-mode: stretch-to-fill; }
 
-/* 기물 도감: the piece on its stand over the six of them on the left; the right what it is and does */
-.cx-stage { position: absolute; left: 60px; top: 132px; width: 516px; height: 364px; }
+/* 기물 도감: the piece on its stand, or doing a skill, over the six of them on the left (.cx-stage takes the mouse); on the right its skills */
+.cx-stage { position: absolute; left: 40px; top: 132px; width: 568px; height: 372px; }
 .cx-hint { position: absolute; left: 71px; top: 507px; width: 494px; font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(240, 224, 196);
            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
 .cx-team { position: absolute; left: 71px; top: 90px; }
@@ -1387,54 +1432,25 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .cx-right { position: absolute; left: 623px; top: 86px; width: 587px; height: 562px; }
 .cx-head { height: 46px; align-items: center; }
 .cx-name { flex-shrink: 0; font-size: 38px; }
-.cx-chips { flex-direction: row; flex-shrink: 0; }
-.cx-two .cx-head { height: 74px; align-items: flex-start; }
-.cx-two .cx-name { height: 46px; }
-.cx-two .cx-chips { position: absolute; left: 0; top: 47px; }
-.cx-two .cx-chip-first { margin-left: 2px; }
 .cx-grow { flex-grow: 1; }
 .cx-rule { margin-top: 9px; flex-shrink: 0; }
-.cx-top { flex-direction: row; flex-shrink: 0; margin-top: 12px; }
-.cx-film { width: 352px; height: 198px; margin-right: 22px; flex-shrink: 0; border-width: 1px; border-radius: 6px; border-color: rgb(118, 92, 62); background-color: rgb(20, 14, 10); overflow: hidden; }
-.cx-two .cx-film { width: 304px; height: 171px; }   /* what the second line took */
-.cx-clip { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-.cx-film-name { position: absolute; left: 0; bottom: 0; padding: 3px 12px 4px 11px; border-top-right-radius: 6px; font-size: 12px; -unity-font-style: bold; white-space: nowrap;
-                color: rgb(255, 232, 190); background-color: rgba(20, 13, 9, 0.9); }
-.cx-stats { flex-grow: 1; flex-shrink: 1; flex-basis: 0; justify-content: space-around; }
-.cx-stat-words { flex-direction: row; justify-content: space-between; align-items: flex-end; }
-.cx-stat-label { font-size: 14px; -unity-font-style: bold; color: rgb(240, 220, 186); white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
-.cx-stat-value { font-size: 19px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
-.cx-stat-track { height: 7px; margin-top: 6px; border-radius: 4px; background-color: rgba(28, 20, 15, 0.9); overflow: hidden; }
-.cx-stat-fill { height: 7px; border-radius: 4px; background-color: rgb(233, 188, 99); }
 /* QA 13: the skills, scrolled by the wheel when they do not fit */
 .cx-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; margin: 14px 0 12px 0; overflow: hidden; }
 .cx-scroll-body { position: absolute; left: 0; right: 0; top: 0; }
 .cx-scrolls .cx-scroll-body { right: 14px; }
 .cx-scroll-bar { position: absolute; right: 0; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background-color: rgba(28, 20, 15, 0.9); }
 .cx-scroll-thumb { position: absolute; left: 0; right: 0; border-radius: 2px; background-color: rgb(233, 188, 99); }
-.cx-skill { justify-content: flex-start; min-height: 96px; margin-bottom: 9px; padding: 8px 18px 8px 16px; border-radius: 6px; border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.96); }
+.cx-skill { justify-content: flex-start; min-height: 132px; margin-bottom: 12px; padding: 12px 22px 12px 20px; border-radius: 6px; border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.96); }
 .cx-skill:hover:enabled { translate: 0 0; background-color: rgba(66, 47, 32, 0.97); }
 .cx-skill:active:enabled { background-color: rgba(78, 56, 39, 0.98); }
 .cx-skill.cx-skill-on, .cx-skill.cx-skill-on:hover:enabled { border-color: rgb(233, 188, 99); background-color: rgba(74, 52, 34, 0.98); }
-.cx-logo { width: 64px; height: 64px; margin-right: 18px; flex-shrink: 0; border-radius: 8px; -unity-background-scale-mode: scale-to-fit; }
+.cx-logo { width: 88px; height: 88px; margin-right: 22px; flex-shrink: 0; border-radius: 10px; -unity-background-scale-mode: scale-to-fit; }
 .cx-skill-texts { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .cx-skill-first { align-items: center; }
-.cx-key { margin: 0 9px 0 0; padding: 1px 7px 3px 7px; border-radius: 4px; font-size: 13px; }
-.cx-skill-name { flex-shrink: 1; font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 247, 234); }
+.cx-key { margin: 0 11px 0 0; padding: 2px 9px 4px 9px; border-radius: 4px; font-size: 15px; }
+.cx-skill-name { flex-shrink: 1; font-size: 24px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 247, 234); }
 .cx-skill-chip { height: 22px; margin: 1px 0 0 10px; padding: 0 8px 1px 8px; font-size: 11px; }
-.cx-skill-line { margin-top: 6px; font-size: 15px; -unity-text-align: middle-left; white-space: normal; color: rgb(240, 224, 196); }
-.cx-many .cx-skill { min-height: 72px; }
-.cx-many .cx-logo { width: 48px; height: 48px; }
-/* 소드 파이트: no clips yet - the numbers in a row, the room to the skills */
-.cx-noclip .cx-film { display: none; }
-.cx-noclip .cx-stats { flex-direction: row; justify-content: space-between; }
-.cx-noclip .cx-stat { width: 30%; }
-.cx-noclip .cx-skill { min-height: 104px; }
-.cx-record { height: 44px; padding: 0 14px 0 18px; border-radius: 6px; justify-content: space-between; }
-.cx-record-text { flex-grow: 1; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 247, 234); white-space: nowrap; }
-.cx-record-go { margin-right: 6px; font-size: 14px; -unity-font-style: bold; color: rgb(255, 220, 152); white-space: nowrap; }
-.cx-record-next { width: 15px; height: 15px; color: rgb(255, 220, 152); }
-.cx-record-next > * { flex-grow: 1; }
+.cx-skill-line { margin-top: 8px; font-size: 16px; -unity-text-align: middle-left; white-space: normal; color: rgb(240, 224, 196); }
 
 /* 도전과제: the four on the left, the picked one's prize on its stand on the right */
 .gl-stage { position: absolute; left: 730px; top: 84px; width: 486px; height: 372px; }
@@ -1498,6 +1514,9 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .ds-cancel { width: 116px; height: 54px; margin-left: 9px; border-radius: 8px; font-size: 17px; }
 .ds-hint { position: absolute; left: 57px; top: 623px; width: 460px; font-size: 13px; -unity-font-style: bold; -unity-text-align: upper-left; color: rgb(240, 220, 186); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
 .ds-hint-bad { color: rgb(255, 178, 150); }
+/* my crowns, what everything here is paid with */
+.ds-purse { position: absolute; left: 58px; top: 91px; height: 32px; align-items: center; }
+.ds-purse-count { font-size: 19px; -unity-font-style: bold; color: rgb(255, 226, 160); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
 .ds-side { position: absolute; left: 524px; top: 88px; width: 704px; height: 580px; }
 .ds-bar { height: 40px; align-items: center; justify-content: space-between; }
 .ds-owned { flex-direction: row; align-items: center; height: 34px; margin: 0; padding: 0 8px; border-width: 0; border-radius: 6px; background-color: rgba(0, 0, 0, 0); }
@@ -1507,9 +1526,20 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .ds-box > * { flex-grow: 1; }
 .ds-owned-on .ds-box { border-color: rgb(233, 188, 99); background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
 .ds-owned-text { font-size: 14px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
-.ds-grid { flex-direction: row; flex-wrap: wrap; margin-top: 14px; width: 730px; }   /* four cards and some room: at 90 % sizes round up */
-.ds-card { width: 168px; height: 150px; margin: 0 10.6px 10px 0; overflow: hidden; }
-.ds-art { height: 97px; overflow: hidden; }
+.ds-grid { margin-top: 14px; width: 704px; }
+/* a row is one piece's (or the rides, or the sprays): a frame of its own, whose it is on the plate before its cards */
+.ds-row { flex-direction: row; align-items: center; height: 150px; margin-bottom: 10px; border-width: 1px; border-radius: 8px; border-color: rgb(118, 92, 62);
+          background-color: rgba(28, 20, 15, 0.88); }
+.ds-plate { width: 90px; height: 148px; margin-right: 8px; flex-shrink: 0; align-items: center; justify-content: center; border-right-width: 1px; border-color: rgba(233, 188, 99, 0.6);
+            border-top-left-radius: 7px; border-bottom-left-radius: 7px; background-color: rgb(88, 60, 36); }
+.ds-plate-mark { width: 54px; height: 54px; margin-bottom: 5px; -unity-background-scale-mode: scale-to-fit; }
+.ds-plate-name { font-size: 18px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 247, 234); white-space: nowrap; }
+.ds-plate-kind { margin-top: 2px; font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 214, 138); white-space: nowrap; }
+.ds-card { width: 194px; height: 134px; margin-right: 6px; overflow: hidden; }
+.ds-narrow .ds-card { width: 114px; }   /* an emote: five in a row, its picture's empty sides cut */
+.ds-narrow .ds-pic { left: -20px; right: -20px; }
+.ds-narrow .ds-card-name, .ds-narrow .ds-state { margin-left: 8px; }
+.ds-art { height: 85px; overflow: hidden; }
 .ds-glow { position: absolute; left: 14px; right: 14px; top: -22px; bottom: -30px; background-image: resource("Menu/Glow"); -unity-background-scale-mode: stretch-to-fill; }
 .ds-pic { position: absolute; left: 4px; right: 4px; top: 4px; bottom: 3px; -unity-background-scale-mode: scale-to-fit; }
 /* each kind on a cloth of its own */
@@ -1521,11 +1551,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .ds-kind-2 .ds-glow { -unity-background-image-tint-color: rgba(246, 204, 142, 0.6); }
 .ds-kind-3 { background-color: rgb(112, 66, 56); }
 .ds-kind-3 .ds-glow { -unity-background-image-tint-color: rgba(244, 180, 156, 0.58); }
-/* whose it is: a sword skin and an emote are one piece's */
-.ds-badge { position: absolute; left: 6px; top: 6px; width: 28px; height: 28px; border-radius: 14px; border-width: 1px; border-color: rgba(233, 188, 99, 0.55);
-            background-color: rgba(28, 20, 15, 0.86); align-items: center; justify-content: center; }
-.ds-badge-mark { width: 21px; height: 21px; -unity-background-scale-mode: scale-to-fit; }
-.ds-card-name { height: 19px; margin: 5px 0 0 11px; font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 247, 234); white-space: nowrap; }
+.ds-card-name { height: 19px; margin: 4px 0 0 11px; font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 247, 234); white-space: nowrap; }
 .ds-state { height: 18px; margin: 0 0 0 11px; align-items: center; }
 .ds-mark { width: 13px; height: 13px; margin-right: 5px; color: rgb(236, 219, 190); }
 .ds-card-coin { width: 15px; height: 11px; margin: 1px 5px 0 0; }
@@ -1682,7 +1708,9 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rd-back .nr-arrow { width: 16px; height: 16px; }
 .rd-mode { flex-direction: row; align-items: center; margin-right: 12px; }
 .rd-mode-name { font-size: 15px; -unity-font-style: bold; color: rgb(255, 247, 234); }
-.rd-meta { font-size: 13px; color: rgb(214, 196, 166); }
+.rd-meta { flex-direction: row; align-items: center; }
+.rd-meta-text { font-size: 13px; color: rgb(214, 196, 166); }
+.rd-meta-bar { width: 1px; height: 11px; margin: 1px 9px 0 9px; background-color: rgba(214, 196, 166, 0.45); }
 .rd-hero { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; padding: 13px 26px 12px 26px; }
 .rd-hero-text { flex-shrink: 1; }
 .rd-big { align-items: center; height: 42px; }
@@ -1853,5 +1881,4 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .lg-body { margin-top: 8px; font-size: 14px; color: rgb(232, 217, 192); white-space: normal; }
 .lg-buttons { margin-top: 16px; align-items: center; }
 .lg-btn { height: 36px; padding: 0 12px 0 13px; font-size: 14px; }
-.lg-btn .fb-cap { margin-left: 8px; }
 .lg-next { margin-left: 8px; }

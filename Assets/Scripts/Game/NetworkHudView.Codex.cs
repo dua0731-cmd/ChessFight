@@ -8,10 +8,12 @@ using UnityEngine.UIElements;
 namespace ChessFight.Game
 {
     // 기물 도감 (R736, 2026-11-21; since R1135, 2026-12-23, in JY's layout and the lobby's own materials). The picked piece stands
-    // on the page's stand - for 소드 파이트 with its own sword - over the six of them, and a drag turns it. On the right its name
-    // and where it plays, the mode, the clip of the skill under the pointer beside the piece's numbers, its skills in that mode
-    // and this player's matches with it. A piece that does not play the mode wanted shows the one it does; the next piece goes
-    // back to the wanted one.
+    // on the page's stand - for 소드 파이트 with the sword skin worn for it in 꾸미기, else its own sword - over the six of them, and a drag turns it.
+    // R1135 ⑤ (the user, 2026-12-23: "오른쪽에는 스킬만 표시"): on the right its name, its modes and its skills, nothing else. A press
+    // on a skill, its key (F · E · Q) or a click on the piece itself has it do that skill right there on its stand, in the game's own
+    // body and effects (SkillTheatre; "동영상 말고 3d로"): the camera leaves the stand, goes with it and comes back. A click on the piece
+    // takes the next one each time; while it goes on a drag looks at it from another side and the wheel goes nearer or
+    // further. A mode the piece does not play has no button; the next piece goes back to the mode wanted.
     public sealed partial class NetworkHudView
     {
         // In the chess value order.
@@ -23,19 +25,18 @@ namespace ChessFight.Game
             public Button Root;
             public VisualElement Logo;
             public Label Key, Name, Chip, Line;
-            public CodexSkillMedia.Clip Clip;
         }
 
         int codexAt, codexTeam, codexMode, codexWanted;   // team: 0 백, 1 흑; mode: 0 폰 러쉬, 1 소드 파이트
         readonly List<(Button button, VisualElement picture)> codexItems = new List<(Button, VisualElement)>();
         readonly SkillCard[] cxCards = new SkillCard[SkillCards];
-        readonly List<(VisualElement fill, Label value)> cxBars = new List<(VisualElement, Label)>();
         Button codexWhite, codexBlack, cxRush, cxSword;
-        Label cxName, cxWhere, cxImmune, cxClipName, cxRecord;
+        Label cxName;
         VisualElement cxRight;
-        UnityEngine.UIElements.Image cxClip;
+        // R1135 ⑤: the skill shown on the left, and the card it came from; what a click on the piece takes next.
+        ISkillShow skillShow;
         SkillCard cxPlaying;
-        float cxClipSince;
+        int cxCount, cxNext;
         // QA 13: the skills' view, what it scrolls and the bar's thumb; how far it is scrolled (px)
         VisualElement cxView, cxBody, cxThumb;
         float cxScroll;
@@ -45,11 +46,26 @@ namespace ChessFight.Game
 
         Vector3 CodexStand() => StandAt(318f, 484f, 137f);
 
+        // Where the pieces of a skill keep to: left of the skills, between 백 / 흑 and the six pieces.
+        Rect CodexSpace()
+        {
+            Vector3 low = StandAt(40f, 520f, 1f), high = StandAt(608f, 96f, 1f);
+            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+        }
+
         void BuildCodex()
         {
-            // The stage shows through; a drag across it turns the piece.
-            Turnable(Element("cx-stage", codexPage, PickingMode.Position));
-            Text(Loc.T("드래그해서 돌려 보기"), "cx-hint", codexPage);
+            // The stage shows through; a drag across it turns the piece, a click has it do its next skill.
+            var stage = Element("cx-stage", codexPage, PickingMode.Position);
+            Turnable(stage, PlayNext, TurnShow);
+            stage.RegisterCallback<WheelEvent>(e =>
+            {
+                if (skillShow == null || !skillShow.Playing) return;
+                skillShow.Zoom(e.delta.y > 0f ? 1.1f : 1f / 1.1f);
+                e.StopPropagation();
+            });
+            stage.schedule.Execute(StepShow).Every(50);
+            Text(Loc.T("드래그하면 돌아가고, 클릭하면 스킬을 보여 줍니다"), "cx-hint", codexPage);
             var seg = Element("pg-seg cx-team", codexPage);
             codexWhite = Pressable(Loc.T("백"), "pg-pick cx-team-pick", seg, () => SetCodexTeam(0));
             codexBlack = Pressable(Loc.T("흑"), "pg-pick cx-team-pick", seg, () => SetCodexTeam(1));
@@ -67,33 +83,11 @@ namespace ChessFight.Game
             cxRight = Element("cx-right", codexPage);
             var head = Element("row cx-head", cxRight);
             cxName = Text("", "pg-title cx-name", head);
-            var chips = Element("cx-chips", head);
-            cxWhere = Text("", "pg-chip cx-chip-first", chips);
-            cxImmune = Text(Loc.T("눌림 · 비틀거림 면역"), "pg-chip", chips);
             Element("cx-grow", head);
             var modes = Element("pg-seg", head);
-            // What does not fit beside the name (Russian) stands on a line of its own under it.
-            EventCallback<GeometryChangedEvent> fit = _ =>
-                cxRight.EnableInClassList("cx-two", cxName.layout.width + chips.layout.width + modes.layout.width + 10f > head.layout.width);
-            foreach (var part in new VisualElement[] { head, cxName, chips, modes }) part.RegisterCallback(fit);
             cxRush = Pressable(Loc.T("폰 러쉬"), "pg-pick", modes, () => SetCodexMode(0));
             cxSword = Pressable(Loc.T("소드 파이트"), "pg-pick", modes, () => SetCodexMode(1));
             Element("pg-rule cx-rule", cxRight);
-
-            var top = Element("cx-top", cxRight);
-            var film = Element("cx-film", top);
-            cxClip = ClipView(film, () => cxPlaying?.Clip);
-            cxClipName = Text("", "cx-film-name", film);
-            var stats = Element("cx-stats", top);
-            foreach (var label in new[] { Loc.T("무게"), Loc.T("이동"), Loc.T("오르기") })
-            {
-                var stat = Element("cx-stat", stats);
-                var words = Element("cx-stat-words", stat);
-                Text(label, "cx-stat-label", words);
-                var value = Text("", "cx-stat-value", words);
-                var fill = Element("cx-stat-fill", Element("cx-stat-track", stat));
-                cxBars.Add((fill, value));
-            }
 
             // QA 13 (2026-12-09: "기물 도감의 설명 텍스트들이 길면 하단이 잘림. 스크롤 도입 필요"): the skills sit in a view the mouse
             // wheel scrolls when they do not fit. Plain VisualElements, as the settings window's own scroller (no ScrollView: the
@@ -115,14 +109,7 @@ namespace ChessFight.Game
                 card.Name = Text("", "cx-skill-name", first);
                 card.Chip = Text(Loc.T("궁극기"), "pg-chip cx-skill-chip", first);
                 card.Line = Text("", "cx-skill-line", texts);
-                card.Root.RegisterCallback<PointerEnterEvent>(_ => PlaySkill(card));
             }
-
-            var record = Pressable("", "fb fb-wood cx-record", cxRight, () => SetTab(LobbyTab.Record));
-            cxRecord = Text("", "cx-record-text", record);
-            // R802 (user: "줄이 넘어가서 보기 안좋아 그냥 내 기록, 자세히 보기만 해"): short words that fit one line
-            Text(Loc.T("자세히 보기"), "cx-record-go", record);
-            Element("cx-record-next", record).Add(new MenuMarks.IconMark(MenuMarks.Icon.Next));
             BackButton(codexPage);
         }
 
@@ -161,9 +148,11 @@ namespace ChessFight.Game
             if (Tab == LobbyTab.Codex) SetStage();
         }
 
-        // ← → the piece before and after.
+        // ← → the piece before and after; F · E · Q its skills.
         void CodexKeys()
         {
+            for (int i = 0; i < cxCount; i++)
+                if (LegacyKeys.Down(KeyOf(cxCards[i].Key.text))) { MenuSound.Play(MenuSound.Kind.Confirm); PlaySkill(cxCards[i]); return; }
             int by = LegacyKeys.Down(KeyCode.RightArrow) ? 1 : LegacyKeys.Down(KeyCode.LeftArrow) ? -1 : 0;
             if (by == 0) return;
             MenuSound.Play(MenuSound.Kind.Piece);
@@ -185,16 +174,9 @@ namespace ChessFight.Game
             Lit(codexBlack, codexTeam == 1);
             Lit(cxRush, codexMode == 0);
             Lit(cxSword, codexMode == 1);
-            Enable(cxRush, rush);
-            Enable(cxSword, sword);
-
-            var stats = ChessPieces.Stats(kind);
+            Show(cxRush, rush);
+            Show(cxSword, sword);
             cxName.text = Loc.T(ChessPieces.Name(kind));
-            cxWhere.text = kind == PieceKind.Pawn ? Loc.T("폰 러쉬 시작 기물") : rush && sword ? Loc.T("두 모드") : sword ? Loc.T("소드 파이트 전용") : Loc.T("폰 러쉬 전용");
-            Show(cxImmune, stats.StatusImmune);
-            Bar(0, stats.Weight, 3f);
-            Bar(1, stats.Move, 1f);
-            Bar(2, stats.Climb, 1f);
 
             int n = 0;
             if (codexMode == 0)
@@ -206,81 +188,89 @@ namespace ChessFight.Game
                 var files = PawnRushPromotion.DefaultFiles?.Invoke(kind);
                 for (int i = 0; i < rows.Length; i++)
                 {
+                    if (KeyOf(rows[i].Item1) == KeyCode.None) continue;   // R1135 ⑤: skills only (the rook's "+", how fast it climbs, is none)
                     string file = files != null && i < files.Length ? files[i] : null;
-                    Skill(n++, rows[i].Item1, rows[i].Item2, rows[i].Item3, CodexSkillMedia.PawnRushIcon(file), CodexSkillMedia.PawnRushClip(file));
+                    Skill(n++, rows[i].Item1, rows[i].Item2, rows[i].Item3, CodexSkillMedia.PawnRushIcon(file));
                 }
             }
             else
             {
-                Skill(n++, "F", SwordSkillNames.Skill(kind), SwordSkillNames.SkillLine(kind), CodexSkillMedia.SwordIcon(kind, false, codexTeam), CodexSkillMedia.SwordClip(kind, false));
-                Skill(n++, "E", SwordSkillNames.Edge(kind), SwordSkillNames.EdgeLine(kind), CodexSkillMedia.SwordIcon(kind, true, codexTeam), CodexSkillMedia.SwordClip(kind, true));
+                Skill(n++, "F", SwordSkillNames.Skill(kind), SwordSkillNames.SkillLine(kind), CodexSkillMedia.SwordIcon(kind, false, codexTeam));
+                Skill(n++, "E", SwordSkillNames.Edge(kind), SwordSkillNames.EdgeLine(kind), CodexSkillMedia.SwordIcon(kind, true, codexTeam));
                 var ult = SwordSkillNames.Ultimate?.Invoke(kind) ?? default;
                 if (!string.IsNullOrEmpty(ult.name))
-                    Skill(n++, "Q", ult.name, SwordSkillNames.UltimateLine(kind), CodexSkillMedia.PawnRushIcon(ult.file), null);
+                    Skill(n++, "Q", ult.name, SwordSkillNames.UltimateLine(kind), CodexSkillMedia.PawnRushIcon(ult.file));
             }
             for (int i = 0; i < SkillCards; i++) Show(cxCards[i].Root, i < n);
-            cxPlaying = null;
-            for (int i = 0; i < n && cxPlaying == null; i++) if (cxCards[i].Clip != null) PlaySkill(cxCards[i]);
-            if (cxPlaying == null) PlaySkill(null);
-            // Without a clip to show, the numbers go in a row and the skills get the room.
-            cxRight.EnableInClassList("cx-noclip", cxPlaying == null);
-            cxRight.EnableInClassList("cx-many", n > (cxPlaying == null ? 3 : 2));
+            cxCount = Mathf.Min(n, SkillCards);
+            cxNext = 0;
+            StopShow();   // another piece, team or mode: the one doing its skill is not the one picked any more
             cxScroll = 0f;   // QA 13: a new piece starts at its top
             CodexScrollTo(0f);
-
-            var book = MatchRecords.Book;
-            int games = book.PieceGames[(int)kind], wins = book.PieceWins[(int)kind];
-            cxRecord.text = games > 0 ? Loc.F("내 기록 · <color=#E2B866>{0}판 {1}승</color>", games, wins) : Loc.T("내 기록");
         }
 
-        void Skill(int at, string key, string name, string line, Texture2D logo, CodexSkillMedia.Clip clip)
+        void Skill(int at, string key, string name, string line, Texture2D logo)
         {
             if (at >= SkillCards) return;
             var card = cxCards[at];
             card.Key.text = key;
             card.Name.text = Loc.T(name);
             card.Line.text = Loc.T(line);
-            card.Clip = clip;
             Show(card.Chip, key == "Q");
             // R1110: the skill's logo
             card.Logo.style.backgroundImage = logo != null ? new StyleBackground(logo) : new StyleBackground(StyleKeyword.None);
             Show(card.Logo, logo != null);
         }
 
-        // The skill whose clip runs beside the numbers: the one under the pointer, or pressed.
+        static KeyCode KeyOf(string key) => key switch { "F" => KeyCode.F, "E" => KeyCode.E, "Q" => KeyCode.Q, "R" => KeyCode.R, _ => KeyCode.None };
+
+        // The piece does this skill (R1135 ⑤).
         void PlaySkill(SkillCard card)
         {
-            if (card != null && (card.Clip == null || card == cxPlaying)) return;
+            int at = Array.IndexOf(cxCards, card);
+            if (card == null || at < 0 || at >= cxCount) return;
+            if (skillShow == null) skillShow = SkillTheatre.Open?.Invoke(CodexSpace);
+            if (skillShow == null) return;
             cxPlaying = card;
-            cxClipSince = Time.realtimeSinceStartup;
-            foreach (var each in cxCards) each.Root.EnableInClassList("cx-skill-on", card != null && each == card);
-            if (card != null) cxClipName.text = card.Name.text;
+            cxNext = (at + 1) % cxCount;
+            foreach (var each in cxCards) each.Root.EnableInClassList("cx-skill-on", each == card);
+            skillShow.Play(CodexKind, codexTeam, codexMode == 1, card.Key.text);
         }
 
-        // R1110: a 16:9 box that loops the clip `current` gives (the sheets of Tools/Make-SkillGifSheets.ps1), about 30 frames a second.
-        // An Image with a moving uv, not an IMGUIContainer: Unity refuses IMGUIContainer in a runtime panel (the box stayed blank).
-        UnityEngine.UIElements.Image ClipView(VisualElement parent, Func<CodexSkillMedia.Clip> current)
+        void PlayNext()
         {
-            var view = new UnityEngine.UIElements.Image { scaleMode = ScaleMode.ScaleToFit };
-            view.AddToClassList("cx-clip");
-            view.pickingMode = PickingMode.Ignore;
-            parent.Add(view);
-            view.schedule.Execute(() =>
-            {
-                if (Tab != LobbyTab.Codex) return;
-                var clip = current();
-                if (clip == null || clip.Sheet == null) { view.image = null; return; }
-                view.image = clip.Sheet;
-                view.uv = clip.Frame(Time.realtimeSinceStartup - cxClipSince);
-            }).Every(33);
-            return view;
+            if (cxCount == 0) return;
+            MenuSound.Play(MenuSound.Kind.Confirm);
+            PlaySkill(cxCards[Mathf.Clamp(cxNext, 0, cxCount - 1)]);
         }
 
-        void Bar(int i, float value, float max)
+        // A drag while it goes on looks at it from another side; else it turns the piece on its stand.
+        bool TurnShow(Vector2 by)
         {
-            if (i >= cxBars.Count) return;
-            cxBars[i].fill.style.width = Length.Percent(Mathf.Clamp01(value / max) * 100f);
-            cxBars[i].value.text = "×" + value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            if (skillShow == null || !skillShow.Playing) return false;
+            skillShow.Turn(by.x * .35f, by.y * .3f);
+            return true;
+        }
+
+        // The piece is back on its stand: its card is let go.
+        void StepShow()
+        {
+            if (cxPlaying != null && (skillShow == null || !skillShow.Playing)) StopShow();
+        }
+
+        void StopShow()
+        {
+            if (skillShow != null && skillShow.Playing) skillShow.Stop();
+            cxPlaying = null;
+            foreach (var each in cxCards) each?.Root.RemoveFromClassList("cx-skill-on");
+        }
+
+        // The page is left (another tab, the way into a match, the lobby gone): nothing of it stays.
+        void CloseShow()
+        {
+            StopShow();
+            skillShow?.Dispose();
+            skillShow = null;
         }
 
         void CodexScrollTo(float to)

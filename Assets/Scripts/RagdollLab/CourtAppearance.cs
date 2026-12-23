@@ -39,6 +39,13 @@ namespace ChessFight.RagdollLab
             return view;
         }
 
+        // R1135 ⑤: a piece nobody plays (the lobby's codex) wears this look; it reads no keys and asks nobody for it.
+        public static void Dress(RagdollPawn actor, int look)
+        {
+            var view = Bind(actor, false, ulong.MaxValue);
+            if (view != null) view.Look = look;
+        }
+
         bool Ready => pawn != null && pawn.bodies != null && pawn.bodies.Length > (int)BodyId.Head &&
             pawn.bodies[(int)BodyId.Head] != null && pawn.Hips != null;
 

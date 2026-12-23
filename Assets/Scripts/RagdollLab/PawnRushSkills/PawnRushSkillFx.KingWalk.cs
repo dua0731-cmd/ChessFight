@@ -1131,7 +1131,7 @@ namespace ChessFight.RagdollLab
         {
             if (u.by == null) return null;
             int waves = u.by.PlanNote & RagdollPawn.KwWavesMask;
-            return waves > 0 ? "이동 키 = 행진 (카펫에 선 우리 편은 행렬로)  ·  좌클릭 = 왕관 충격파" : "이동 키 = 행진 (카펫에 선 우리 편은 행렬로)";
+            return waves > 0 ? "이동 키로 행진 (카펫에 선 우리 편은 행렬로), 좌클릭으로 왕관 충격파" : "이동 키로 행진 (카펫에 선 우리 편은 행렬로)";
         }
 
         string KwLine(UltShow u)
@@ -1139,14 +1139,14 @@ namespace ChessFight.RagdollLab
             if (u.by == null) return "";
             int train = (u.by.PlanNote >> RagdollPawn.KwTrainShift) & RagdollPawn.KwTrainMask, waves = u.by.PlanNote & RagdollPawn.KwWavesMask;
             bool grown = (u.by.PlanNote & RagdollPawn.KwGrown) != 0;
-            return $"행렬 {train + 1}명{(grown ? " (과반!)" : "")}  ·  충격파 {waves}번  ·  날린 적 {u.struckSet.Count}";
+            return $"행렬 {train + 1}명{(grown ? " (과반!)" : "")}, 충격파 {waves}번, 날린 적 {u.struckSet.Count}";
         }
 
         string KwWarning(UltShow u, RagdollPawn me)
         {
             if (u.by == null || me == null) return null;
             Vector3 d = Flat(me.Hips.position - u.by.Hips.position);
-            return d.magnitude < 6f && Vector3.Dot(d, Flat(u.by.PlanDir)) > 0f ? "커진 킹이 걸어와요 — 비켜요!" : null;
+            return d.magnitude < 6f && Vector3.Dot(d, Flat(u.by.PlanDir)) > 0f ? "커진 킹이 걸어와요. 비켜요!" : null;
         }
 
         // ---------------------------------------------------------------- R1028 ③ the king's own ultimate sounds

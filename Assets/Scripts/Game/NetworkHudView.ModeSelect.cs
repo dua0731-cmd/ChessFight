@@ -9,12 +9,14 @@ namespace ChessFight.Game
     // R1135 (2026-12-22, the user: JY's mode screen with main's press; it took the place of R1009's four cards and step
     // chips): the screen the lobby's mode card opens (NetworkHud.uxml mode-select), under the top bar, over the lobby's
     // stage blurred and darkened (one frame of the lobby camera).
-    //   - Two big cards, one a mode: the place for its picture (empty until the user's shots of the game are in), its name,
-    //     what one does in it, and for 폰 러쉬 the size (3 대 3 / 6 대 6) and, picked, its version (기본 / 개선판, R1017).
+    //   - Two big cards, one a mode: its crowned crest (R1140, R1009's cards made finer; lit, R1143), its name, the kind of match, what
+    //     one does in it, and for 폰 러쉬 the size (5 대 5; 6 대 6 beside it with MatchFormat.PawnRushSix, R1147) and,
+    //     picked, its version (기본 / 개선판, R1017).
     //     Sword Fight plays four a side, which is never written (the user 12-05: "소드 파이트는 4대4 고정 글씨 띄우지 마").
-    //   - 사용자 지정 게임: 방 생성 (a room for friends: pressed, it asks for the room's mode and size under it, three to six
-    //     a side) and 방 번호로 참가 (the code window). The two cards and the room are one choice: picking a card shuts the
-    //     room's setup.
+    //   - 사용자 지정 게임: 방 생성 (a room for friends) and 방 번호로 참가 (the code window). The room is made in the mode of the
+    //     card picked (R1147, the user: "게임 모드 선택에서 폰 러쉬 소드 파이트는 고를 수 있으니 ... 하나를 선택 후 방 생성이
+    //     만들어지게"), its version too: pressed, 방 생성 asks only how many a side, three to six, and shows the seats. The
+    //     card stays lit, and another card picked meanwhile is the room's mode.
     //   - 돌아가기 (Esc) bottom left; bottom right what is picked and one button (Enter): 선택 완료, or 방 만들기 with the
     //     room's setup open.
     // A pick is only a draft until that button: 선택 완료 gives the mode and size to the party (PickMode, PickSize), saves
@@ -34,11 +36,12 @@ namespace ChessFight.Game
         Button msRoom, msCode, msYard, msDone, msCancel;
         Label msSideHead, msNote, msDoneText;
         readonly List<ModeCard> msCards = new List<ModeCard>();
-        readonly Dictionary<string, Button> msRoomModes = new Dictionary<string, Button>();
         readonly Dictionary<int, Button> msRoomSizes = new Dictionary<int, Button>();
+        readonly VisualElement[][] msRoomSeats = new VisualElement[2][];
         // The draft: the mode's key (a version's own, R1017) and how many a side; whether a size was pressed on this visit
-        // (only a pressed one is saved for the next time). The room's own two, while its setup is open.
-        string msMode, msRoomMode;
+        // (only a pressed one is saved for the next time). The room's own size, while its setup is open: 0 until one is
+        // pressed, the picked mode's own till then.
+        string msMode;
         int msSize, msRoomSize;
         bool msSizePressed, msRoomOpen;
         // The last refresh's model: the picks are checked against it.
@@ -95,14 +98,16 @@ namespace ChessFight.Game
             var card = new ModeCard { Key = mode.Key, Version = mode.Key, SummaryKey = mode.Key, Playable = mode.Playable };
             // The whole card is the button; its size and version buttons lie on it and take their own press.
             card.Root = Pressable("", "ms-card", null, () => PickCard(card));
-            // The mode's picture: its medallion before a castle until the user's shots of the game are in.
-            var emblem = new LobbyArt.ModeEmblem(false);
-            emblem.Show(mode.Key);
-            Element("ms-art", card.Root).Add(emblem);
-            card.Root.RegisterCallback<PointerEnterEvent>(_ => emblem.Over = card.Root.enabledInHierarchy);
-            card.Root.RegisterCallback<PointerLeaveEvent>(_ => emblem.Over = false);
+            // Down its middle, as R1009's: the crowned crest, the name, what kind of match it is, what one does in it, the sizes.
+            card.Root.Add(new CrestArt(card.Root, mode.Key));
             bool sized = MatchFormat.Fixed(mode.Key) == 0;
-            KeepIn(Text(Loc.T(mode.Name), "ms-name", card.Root), sized ? 140f : 284f, 20f, 13f);   // beside the two sizes
+            var name = Text(Loc.T(mode.Name), "ms-name", card.Root, true);
+            if (!DisplayGlyphs.Covers(name.text)) name.style.unityFontStyleAndWeight = FontStyle.Bold;   // Russian: the body font, as heavy
+            KeepIn(name, 270f, 27f, 16f);
+            var kind = Element("row ms-kind", card.Root);
+            Element("ms-kind-line", kind);
+            Text(Loc.T(mode.Tagline), "ms-kind-text", kind);
+            Element("ms-kind-line", kind);
             card.Summary = Text(EvenWrap(Loc.T(mode.Summary), CardLineUnits), "ms-summary", card.Root);
             if (sized)
             {
@@ -130,22 +135,28 @@ namespace ChessFight.Game
         }
 
         // R1009 (the user 12-05: "친구끼리 6대6을 할 수도 있고 4대4 이런식으로 다양하게 할 수 있는 구조로 만들어주고"): a room for
-        // friends to split into two sides (the room screen, R694): its mode, and three to six a side.
+        // friends to split into two sides (the room screen, R694), three to six a side. R1147: its mode is the card's; under
+        // the sizes the seats it will have, a row a team.
         void BuildRoomSetup()
         {
-            var modes = Element("ms-room-row ms-room-modes", msRoomSetup);
-            foreach (var mode in GameModes.All)
-            {
-                if (!mode.Playable) continue;
-                string key = mode.Key;
-                msRoomModes[key] = Pressable(Loc.T(mode.Name), "ms-pick", modes, () => PickRoomMode(key));
-            }
-            var sizes = Element("ms-room-row", msRoomSetup);
+            var sizes = Element("ms-room-sizes", msRoomSetup);
             for (int n = MatchFormat.Smallest; n <= MatchFormat.Largest; n++)
             {
                 int size = n;
-                msRoomSizes[n] = Pressable(Loc.F("{0} 대 {1}", n, n), "ms-pick", sizes, () => PickRoomSize(size));
+                msRoomSizes[n] = Pressable(Loc.F("{0} 대 {1}", n, n), "ms-room-size", sizes, () => PickRoomSize(size));
             }
+            for (int team = 0; team < 2; team++)
+            {
+                var row = Element(team == 0 ? "ms-room-team" : "ms-room-team ms-room-black", msRoomSetup);
+                Text(team == 0 ? Loc.T("백") : Loc.T("흑"), "ms-room-side", row);
+                msRoomSeats[team] = new VisualElement[MatchFormat.Largest];
+                for (int i = 0; i < MatchFormat.Largest; i++)
+                {
+                    var seat = msRoomSeats[team][i] = Element("ms-room-seat", row);
+                    SetIcon(seat, PieceKind.Pawn, team);
+                }
+            }
+            Text(Loc.F("관전석 {0}자리", MatchFormat.SpectatorSeats), "ms-room-watch", msRoomSetup);
         }
 
         // WrapWords at the narrowest width that needs no more lines than the full one, so the lines come out
@@ -179,7 +190,6 @@ namespace ChessFight.Game
             CloseVoiceMenu();
             Close(friendsPanel);
             Close(partyPanel);
-            Close(detailsPanel);
             Close(codeModal);
             Show(modeSelect, true);
             Turned();
@@ -191,7 +201,6 @@ namespace ChessFight.Game
             if (!soft) SnapBackdrop();
             Enter(msCentre);
             Show(bottomRight, false);
-            ShowGoalCard();
             FitSideCards(bottomRight);
             RenderModeSelect(msModel);
         }
@@ -202,6 +211,7 @@ namespace ChessFight.Game
             msSize = size;
             msSizePressed = false;
             msRoomOpen = false;
+            msRoomSize = 0;
             foreach (var card in msCards) card.Version = GameModes.CardKey(mode) == card.Key ? mode : card.Key;
         }
 
@@ -218,7 +228,6 @@ namespace ChessFight.Game
                 SetStage();
             }
             Show(bottomRight, true);
-            ShowGoalCard();
             Close(codeModal);
         }
 
@@ -231,12 +240,13 @@ namespace ChessFight.Game
             RenderModeSelect(msModel);
         }
 
-        // The capture tool's 방 생성, its setup open with this room mode and size.
+        // The capture tool's 방 생성, its setup open for this mode and size.
         public void PreviewRoomSetup(string mode, int size)
         {
             if (!ModeSelectOpen) OpenModeSelect();
-            Draft(mode, size);
+            Draft(mode, 0);
             OpenRoomSetup();
+            msRoomSize = size;
             RenderModeSelect(msModel);
         }
 
@@ -246,13 +256,12 @@ namespace ChessFight.Game
 
         // How many a side the draft would match at: the size pressed, or the next one the party fits in.
         int DraftSize => MatchFormat.Queue(msMode, msSize, msModel.LeastMatchSize);
-        int RoomSize => Mathf.Clamp(msRoomSize, Mathf.Min(LeastRoom(msModel), MatchFormat.Largest), MatchFormat.Largest);
+        int RoomSize => Mathf.Clamp(msRoomSize > 0 ? msRoomSize : DraftSize, Mathf.Min(LeastRoom(msModel), MatchFormat.Largest), MatchFormat.Largest);
 
         void PickCard(ModeCard card)
         {
             if (!CanPick || !card.Playable) return;
-            msRoomOpen = false;
-            msMode = card.Version;
+            msMode = card.Version;   // R1147: the room's too, while its setup is open
             RenderModeSelect(msModel);
         }
 
@@ -261,6 +270,7 @@ namespace ChessFight.Game
             if (!CanPick || !card.Playable || size < msModel.LeastMatchSize) return;
             msSize = size;
             msSizePressed = true;
+            msRoomOpen = false;   // the matching's size: back to it
             PickCard(card);
         }
 
@@ -272,7 +282,7 @@ namespace ChessFight.Game
             PickCard(card);
         }
 
-        // 방 생성: its setup under it, begun from what the cards had; pressed again it shuts and the cards' pick is back.
+        // 방 생성: its setup under it; pressed again it shuts and the button is the matching's 선택 완료 again.
         void PressRoom()
         {
             if (!CanPick) return;
@@ -284,28 +294,8 @@ namespace ChessFight.Game
         {
             msRoomOpen = true;
             Turned();
-            msRoomMode = msMode;
-            msRoomSize = DraftSize;
+            msRoomSize = 0;
         }
-
-        void PickRoomMode(string key)
-        {
-            if (!CanPick || !msRoomOpen) return;
-            // R1017: 폰 러쉬's button pressed again goes on to the next version (폰 러쉬 > 폰 러쉬 개선판 > 폰 러쉬; its words say
-            // which); pressed first it keeps the version its card has.
-            var versions = GameModes.Versions(key);
-            if (versions != null)
-            {
-                if (GameModes.CardKey(msRoomMode) == key) key = versions[(GameModes.VersionOf(msRoomMode) + 1) % versions.Length].Key;
-                else foreach (var card in msCards) if (card.Key == key) { key = card.Version; break; }
-            }
-            msRoomMode = key;
-            RenderModeSelect(msModel);
-        }
-
-        // R1017: the words on the room's 폰 러쉬 button for a version.
-        static string RoomPawnRushLabel(int version) =>
-            version == 1 ? Loc.T("폰 러쉬 개선판") : Loc.T(GameModes.KingRush.Name);
 
         void PickRoomSize(int size)
         {
@@ -314,7 +304,7 @@ namespace ChessFight.Game
             RenderModeSelect(msModel);
         }
 
-        // 선택 완료 (Enter too): the draft goes to the party and the lobby is back; or 방 만들기: the room's mode to the party,
+        // 선택 완료 (Enter too): the draft goes to the party and the lobby is back; or 방 만들기: the picked mode to the party,
         // then the room (its size goes with the room only, not to the party's matching).
         void PressDone()
         {
@@ -323,7 +313,7 @@ namespace ChessFight.Game
             {
                 if (!msModel.CanCreateTest) return;
                 int seats = RoomSize;
-                if (msRoomMode != msModel.ModeKey) PickMode?.Invoke(msRoomMode);
+                if (msMode != msModel.ModeKey) PickMode?.Invoke(msMode);
                 CreateRoom?.Invoke(seats);
                 return;   // the screen shuts as the room comes up (RenderModeSelect); refused, it stays with the notice
             }
@@ -349,12 +339,12 @@ namespace ChessFight.Game
 
             bool matching = MatchingNow(model);
             if (matching) msRoomOpen = false;
-            string shown = matching ? model.ModeKey : msRoomOpen ? null : msMode;
+            string shown = matching ? model.ModeKey : msMode;
             int size = matching ? model.MatchSize : DraftSize;
 
             foreach (var card in msCards)
             {
-                bool on = shown != null && card.Key == GameModes.CardKey(shown);
+                bool on = card.Key == GameModes.CardKey(shown);
                 card.Root.EnableInClassList("ms-card-on", on);
                 card.Root.SetEnabled(card.Playable && !matching);
                 Show(card.Ring, on);
@@ -362,7 +352,7 @@ namespace ChessFight.Game
                 Say(card.Tag, !card.Playable ? Loc.T("준비 중") : matching ? Loc.T("매칭 중") : Loc.T("선택 중"));
                 foreach (var pair in card.SizeButtons)
                 {
-                    pair.Value.EnableInClassList("ms-pick-on", on && pair.Key == size);
+                    pair.Value.EnableInClassList("ms-pick-on", on && !msRoomOpen && pair.Key == size);
                     pair.Value.SetEnabled(!matching && pair.Key >= model.LeastMatchSize);
                 }
                 string key = on ? shown : card.Version;
@@ -395,40 +385,33 @@ namespace ChessFight.Game
             Enable(msCode, model.CanJoinParty || model.CanJoinMatch);
             if (msRoomOpen)
             {
-                foreach (var pair in msRoomModes)
-                {
-                    bool on = pair.Key == GameModes.CardKey(msRoomMode);
-                    pair.Value.EnableInClassList("ms-pick-on", on);
-                    if (!GameModes.PawnRush(pair.Key)) continue;
-                    string label = RoomPawnRushLabel(on ? GameModes.VersionOf(msRoomMode) : 0);
-                    if (pair.Value.text != label) pair.Value.text = label;
-                }
                 foreach (var pair in msRoomSizes)
                 {
-                    pair.Value.EnableInClassList("ms-pick-on", pair.Key == RoomSize);
+                    pair.Value.EnableInClassList("ms-room-size-on", pair.Key == RoomSize);
                     pair.Value.SetEnabled(pair.Key >= LeastRoom(model));
                 }
+                foreach (var seats in msRoomSeats)
+                    for (int i = 0; i < seats.Length; i++) Show(seats[i], i < RoomSize);
             }
 
             // The foot: what is picked, or in red why it cannot be; the search with its size and time while matching.
             bool tooBig = !matching && !msRoomOpen && MatchFormat.TooBig(msMode, model.LeastMatchSize);
             bool noRoom = msRoomOpen && !model.CanCreateTest;
             string note = matching ? (string.IsNullOrEmpty(model.BusyTitle) ? Loc.T("상대를 찾는 중") : model.BusyTitle) + "  " + model.BusySub
-                        : tooBig ? Loc.F(MatchFormat.FixedSizeMessage, MatchFormat.Fixed(msMode))
+                        : tooBig ? Loc.F(MatchFormat.TooBigMessage(msMode), MatchFormat.MostParty(msMode))
                         : noRoom && !string.IsNullOrEmpty(model.PlayNote) ? model.PlayNote
-                        : msRoomOpen ? PickWords(msRoomMode, Loc.F("{0} 대 {1}", RoomSize, RoomSize))
+                        : msRoomOpen ? PickWords(msMode, Loc.F("{0} 대 {1}", RoomSize, RoomSize))
                         : PickWords(msMode, SizeWords(msMode, size));
             Say(msNote, note);
             msNote?.EnableInClassList("ms-note-warn", tooBig || noRoom);
             Say(msDoneText, msRoomOpen ? Loc.T("방 만들기") : Loc.T("선택 완료"));
             Show(msDone, !matching);
             Enable(msDone, !tooBig && !noRoom);
-            Show(msDone?.Q(className: "fb-cap"), !tooBig && !noRoom);
             Show(msCancel, matching);
             Enable(msCancel, model.CanCancel);
         }
 
-        // "폰 러쉬  3 대 3"
+        // "폰 러쉬  5 대 5"
         static string PickWords(string mode, string size)
         {
             var info = GameModes.Find(mode) ?? GameModes.Default;

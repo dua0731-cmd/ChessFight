@@ -128,7 +128,7 @@ namespace ChessFight.PawnRush
                         s.Length[team] = s.Path[team] != null ? ProgressPath.Length(s.Path[team]) : 0f;
                     }
                     bool mini = s.Mini != null || (section != null && section.Kind == PawnRushSection.SlotKind.MiniGame);
-                    s.Label = mini ? Loc.T("미니게임") : section != null ? Loc.T(section.DisplayName) : "";
+                    s.Label = mini ? Loc.T("미니게임") : section != null ? PawnRushSections.Words(Loc.T(section.DisplayName)) : "";
                     weights[i] = PawnRushStandings.Weight(mini, s.Length[0]);
                     segments.Add(s);
                 }

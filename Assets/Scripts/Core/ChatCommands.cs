@@ -34,8 +34,8 @@ namespace ChessFight.Network
         // The help notice, one line per command (Strings.txt has each).
         public static readonly string[] HelpLines =
         {
-            "/w 친구이름 할 말 — 친구에게 귓속말 (Steam 친구 메시지)",
-            "/r 할 말 — 마지막으로 말을 건 친구에게 답장",
+            "/w 친구이름 할 말: 친구에게 귓속말을 보냅니다 (Steam 친구 메시지)",
+            "/r 할 말: 마지막으로 말을 건 친구에게 답장합니다",
             "Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 말합니다",
         };
 

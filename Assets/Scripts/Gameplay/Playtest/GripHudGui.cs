@@ -12,7 +12,7 @@ namespace ChessFight.Gameplay
     //   held     over this PC's own pawn's head (where its name tag sits, above the tag when it shows): a drawn mouse
     //            with its left button lit and two tick marks, "연타" in Black Han Sans, gold, and the way-out bar under
     //            them. It pops in.
-    //            R1139 (승규 님 12-23, "연타하는 맛"): every click answers at once, on this PC, before the host's meter comes
+    //            R1149 (승규 님 12-23, "연타하는 맛"): every click answers at once, on this PC, before the host's meter comes
     //            back: the mouse is pressed down and tilts the other way each time, a ring and sparks fly off it, and the
     //            bar jumps. Clicking fast builds heat: warmer gold, a little bigger, trembling. What the meter gained
     //            shows ivory first and turns gold. Getting free ends in a burst where the cue was.
@@ -26,7 +26,7 @@ namespace ChessFight.Gameplay
         static bool wasHeld, wasHolding;
         static float heldSince, holdingSince;
 
-        // The feel of the mash (R1139). Seconds and shares; the escape itself is RagdollTuning struggle*.
+        // The feel of the mash (R1149). Seconds and shares; the escape itself is RagdollTuning struggle*.
         const float PressFor = .13f;     // the mouse down and back up
         const float RingFor = .3f;       // the ring and sparks off one click
         const float HeatPerClick = .15f, HeatLoss = .55f;   // about 4 clicks a second holds it, 8 fill it in a second and a half

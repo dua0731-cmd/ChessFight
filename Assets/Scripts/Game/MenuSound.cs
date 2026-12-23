@@ -19,9 +19,10 @@ namespace ChessFight.Game
     // found (MatchFound: NetworkRuntime, as the match starts loading from the lobby or the yard), a chat or friend line
     // while that chat is shut (Message: ChatBox, LobbyFriendChat) and a party invite card coming up (Invite:
     // NetworkHudView.SetInvite). The user's ElevenLabs takes, cut by ArtSource/Lobby/UiSound/bake_notify.py.
+    // R1142: Goal, a challenge reached, as its medal comes up in the lobby (NetworkHudView.GoalShow.cs).
     public static class MenuSound
     {
-        public enum Kind { Hover, Click, Tab, Open, Close, Toggle, Confirm, Piece, Page, MatchFound, Message, Invite, None }
+        public enum Kind { Hover, Click, Tab, Open, Close, Toggle, Confirm, Piece, Page, MatchFound, Message, Invite, Goal, None }
 
         // A class on a button that says which sound its click makes ("snd-none": it plays its own, or none).
         public static string SoundClass(Kind kind) => "snd-" + kind.ToString().ToLowerInvariant();

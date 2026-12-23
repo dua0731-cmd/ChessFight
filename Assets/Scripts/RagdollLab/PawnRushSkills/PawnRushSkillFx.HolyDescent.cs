@@ -1971,7 +1971,7 @@ namespace ChessFight.RagdollLab
         string HdWarning(UltShow u, RagdollPawn me)
         {
             if (!(u.state is HdFx f) || me == null || !f.bound.Contains(me) || f.blowAt >= 0f) return null;
-            return "사슬에 묶였어요 — 성검이 내려와요!";
+            return "사슬에 묶였어요. 성검이 내려와요!";
         }
 
         /// <summary>R1033 (UltFlow.cs): the bishop's has its own blow - none of the common red capture marks or judgement pillars.</summary>

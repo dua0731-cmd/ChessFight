@@ -296,6 +296,15 @@ namespace ChessFight.RagdollLab
             StepBoxPictures(); // 2026-12-06 (UltBox): the boxes, the items, who holds one (SwordFightMatch.Box.cs)
             StepClockSound();
             StepMusic();
+            StepCount();
+        }
+
+        // R1148: 3, 2, 1 and the start's word, the same in both modes (MatchCount; they were the HUD's band stamps).
+        void StepCount()
+        {
+            string go = Loc.T("시작!");
+            if (view.Phase == SwordPhase.Countdown && CountTime >= 0) ChessFight.Game.MatchCount.Show(Mathf.Max(.001f, 3f - (float)CountTime), 3f, go);
+            else if (view.Phase == SwordPhase.Playing && view.Clock < 1.0 && PhaseTime < 1.0) ChessFight.Game.MatchCount.Show(-(float)PhaseTime, 3f, go);
         }
 
         SwordMatchState HostView()

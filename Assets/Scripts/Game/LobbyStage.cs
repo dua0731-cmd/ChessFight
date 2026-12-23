@@ -206,10 +206,10 @@ namespace ChessFight.Game
         // R595 (승규 "친구초대 살짝만 오른쪽으로 옮겨 빛 안닿게"): in the kingdom hall the rose window's light lands on the
         // board left of the middle, so an invite spot in the front row moves right until its ring (0.47 m) is out of it.
         // R1135: with the board nearer the camera and the sun lower (LobbyStage.Hall.Sunset.cs) the light's right edge there
-        // is at x -0.2 m. The third place's ring goes the other way a little, clear of the mode card at the bottom right.
+        // is at x -0.15 m. The third place's ring goes the other way a little, clear of the mode card at the bottom right.
         // R1135: a place in the back row is seen between the pieces in front, and the pill there lay on a face. With the front row
         // full the pill goes on at its right, as before it, and the ring stays away (the mode card would cover it).
-        const float HallInviteClearX = .3f, HallInviteLastX = .86f, HallInviteEndX = 2.05f;
+        const float HallInviteClearX = .34f, HallInviteLastX = .86f, HallInviteEndX = 2.05f;
         static bool hallStage;
         static bool FrontRowFull(int index) => hallStage && index >= 3;
         public static Vector3 InvitePosition(int index)
