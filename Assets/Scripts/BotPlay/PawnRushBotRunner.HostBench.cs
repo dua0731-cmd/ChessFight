@@ -51,6 +51,7 @@ namespace ChessFight.BotPlay
         }
 
         internal bool BenchReady => !hosted && round != null && racing && !ending && bots.Count > 0;
+        internal float BenchStand => bots.Count > 0 && bots[0].Pawn != null ? bots[0].Pawn.standHeight : 0f;   // (RouteAnnotator)
 
         sealed class BenchSeat
         {

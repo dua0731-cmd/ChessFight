@@ -1,0 +1,220 @@
+"""The eagle's bones posed from numbers, as the game does it (EagleRig.Apply and the R1151 feathers): each bone's turn is about
+the model's own axes from the rest pose, a child's on top of its parent's. For the pictures, and the model the C# follows."""
+import numpy as np
+from shapes import V, unit, turn, lerp, smooth
+import eagle_gen as G
+
+FWD, UP, LEFT = V(0, -1, 0), V(0, 0, 1), V(1, 0, 0)
+
+
+def swing(a, b, deg):
+    """Turns a toward b."""
+    return turn(np.cross(a, b), deg)
+
+
+def quat(m):
+    t = np.trace(m)
+    if t > 0:
+        s = np.sqrt(t + 1) * 2
+        q = [.25 * s, (m[2, 1] - m[1, 2]) / s, (m[0, 2] - m[2, 0]) / s, (m[1, 0] - m[0, 1]) / s]
+    else:
+        i = int(np.argmax(np.diag(m)))
+        j, k = (i + 1) % 3, (i + 2) % 3
+        s = np.sqrt(max(1e-12, 1 + m[i, i] - m[j, j] - m[k, k])) * 2
+        q = [0, 0, 0, 0]
+        q[0] = (m[k, j] - m[j, k]) / s
+        q[1 + i], q[1 + j], q[1 + k] = .25 * s, (m[j, i] + m[i, j]) / s, (m[k, i] + m[i, k]) / s
+    return np.array(q)
+
+
+def mat(q):
+    w, x, y, z = q / np.linalg.norm(q)
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def slerp(a, b, t):
+    qa, qb = quat(a), quat(b)
+    d = np.dot(qa, qb)
+    if d < 0:
+        qb, d = -qb, -d
+    if d > .9995:
+        return mat(qa + (qb - qa) * t)
+    th = np.arccos(np.clip(d, -1, 1))
+    return mat((np.sin((1 - t) * th) * qa + np.sin(t * th) * qb) / np.sin(th))
+
+
+class Bird(dict):
+    """Degrees, 0 unless set. The names of EagleRig.Bird; plus the feathers' own (spread, tail, face)."""
+    def __missing__(self, k):
+        return 0.0
+
+
+LEGS = {"tucked": (62, -118, 50), "reach": (58, -22, -30), "stand": (34, -56, 22), "squat": (62, -112, 50), "hang": (38, -64, 6), "rest": (0, 0, 0)}
+
+
+def legs(b, name, other=None, x=0.0):
+    a = LEGS[name]
+    if other:
+        a = tuple(lerp(p, q, x) for p, q in zip(a, LEGS[other]))
+    for k, v in zip(("thigh", "shank", "foot"), a):
+        b[k + "L"] = b[k + "R"] = v
+
+
+def glide(b, air=0.0):
+    b["raiseL"] = b["raiseR"] = 9 + 1.5 * air
+    b["handRaiseL"] = b["handRaiseR"] = 7
+    b["sweep"], b["elbow"], b["handSweep"], b["twist"] = 4, -6, 6, 2
+
+
+def fold(b, x):
+    """The wings folded against the body, x 0..1: first drawn in level (the Z of a bird's arm), then laid on the flank."""
+    p, r = float(smooth(0, .85, x)), float(smooth(.35, 1, x))
+    for s in "LR":
+        b["raise" + s] = lerp(b["raise" + s], FOLD["raise"], r)
+        b["handRaise" + s] = lerp(b["handRaise" + s], FOLD["handRaise"], p)
+    for k in ("sweep", "elbow", "handSweep", "twist", "elbowRaise", "handTwist"):
+        b[k] = lerp(b[k], FOLD[k], p)
+    b["fold"] = x
+
+
+FOLD = dict(raise_=0)
+FOLD = {"raise": -66, "sweep": 66, "elbow": -112, "handSweep": 124, "twist": 0, "elbowRaise": 0, "handRaise": 0, "handTwist": 0}
+DOWN = .56
+
+
+def beat(b, phase, w, mid=6.0, reach=31.0):
+    """One wing beat (EagleRig.Beat's shape, fuller with the wrist leading): returns the body's rise (m) and nod (degrees)."""
+    p = phase % 1.0
+    if p < DOWN:
+        x = p / DOWN
+        ang, speed = np.cos(x * np.pi), -np.sin(x * np.pi)
+    else:
+        x = (p - DOWN) / (1 - DOWN)
+        ang, speed = -np.cos(x * np.pi), np.sin(x * np.pi)
+    # the hand runs behind the arm: its own phase a little later
+    ph = (p - .055) % 1.0
+    hs = -np.sin(ph / DOWN * np.pi) if ph < DOWN else np.sin((ph - DOWN) / (1 - DOWN) * np.pi)
+    us, ds, uh, dh = max(0, speed), max(0, -speed), max(0, hs), max(0, -hs)
+    for s in "LR":
+        b["raise" + s] = lerp(b["raise" + s], mid + reach * ang, w)
+        b["handRaise" + s] = lerp(b["handRaise" + s], 15 * dh - 26 * uh, w)
+    b["sweep"] = lerp(b["sweep"], 16 * us - 5 * ds, w)
+    b["twist"] = lerp(b["twist"], 9 * ds - 14 * us, w)
+    b["elbow"] = lerp(b["elbow"], -34 * us - 2 * ds, w)
+    b["elbowRaise"] = lerp(b["elbowRaise"], 5 * ds - 9 * us, w)
+    b["handSweep"] = lerp(b["handSweep"], 58 * uh, w)
+    b["handTwist"] = lerp(b["handTwist"], 9 * dh - 16 * uh, w)
+    b["spread"] = lerp(b["spread"], 4 * dh - 8 * uh, w)
+    b["load"] = speed * w                                           # (the air on the feathers: - pressing them up on the way down)
+    return -.085 * np.cos((p - .3) * 2 * np.pi) * w, -2.4 * speed * w
+
+
+REST = G.all_bones()
+FLIGHT = {n: (par, root, ang, ln) for n, par, root, ang, ln, _ in G.flights()}
+
+
+def solve(b, body=None):
+    """Every bone's turn from rest and its joint's place, in the model's frame (body: a turn of the whole bird)."""
+    D, P = {}, {}
+    B0 = np.eye(3) if body is None else body
+
+    def put(name, d, parent=None):
+        h, _, par = REST[name]
+        par = parent or par
+        D[name] = d
+        P[name] = h.copy() if par is None else P[par] + D[par] @ (h - REST[par][0])
+    put("Body", B0)
+    put("Chest", B0 @ swing(FWD, UP, b["breath"]))
+
+    def wing_turn(out, raise_, sweep, twist):
+        return swing(out, UP, raise_) @ swing(out, -FWD, sweep) @ swing(FWD, -UP, twist)
+    for s, out in (("L", LEFT), ("R", -LEFT)):
+        r = b["raise" + s]
+        qh = B0 @ wing_turn(out, r, b["sweep"] + b["sweep" + s], b["twist"] + b["twist" + s])
+        put("Humerus_" + s, qh)
+        qf = qh @ wing_turn(out, b["elbowRaise"], b["elbow"] + b["elbow" + s], 0)
+        put("Forearm_" + s, qf)
+        hs = b["handSweep"] + b["handSweep" + s]
+        q3 = qf @ wing_turn(out, b["handRaise" + s], hs, b["handTwist"])
+        put("Hand_" + s, q3)
+        inner = B0 @ wing_turn(out, r, 0, (b["twist"] + b["twist" + s]) * .5)
+        f = b["fold"]
+        for n, (par, root, ang, ln) in FLIGHT.items():
+            share = float(np.clip((91.0 - ang) / 82.0, 0, 1))
+            d = slerp(inner, q3, share)
+            fan = -b["spread"] * (share - .15) * (1 if s == "L" else 1)          # (opened: the outer ones further forward)
+            extra = fan + f * FOLD_FAN(share)
+            m = np.array([1.0 if s == "L" else -1.0, 1, 1])
+            dir0 = G.plane_dir(ang) * m
+            flex = b["flex" + s][n] if isinstance(b["flex" + s], dict) else 0.0
+            d = d @ swing(out, -FWD, extra) @ swing(dir0, UP, flex * .35)
+            name = n + "_" + s
+            put(name, d, par[:-1] + s)
+            if n[0] == "P":
+                put(n + "t_" + s, d @ swing(dir0, UP, flex))
+        t = b["thigh" + s]
+        d = B0 @ swing(-UP, FWD, t)
+        put("Thigh_" + s, d)
+        d = d @ swing(-UP, FWD, b["shank" + s])
+        put("Shank_" + s, d)
+        d = d @ swing(-UP, FWD, b["foot" + s])
+        put("Foot_" + s, d)
+        for i, (yaw, _) in enumerate(G.TOES):
+            m = np.array([1.0 if s == "L" else -1.0, 1, 1])
+            td = (turn(UP, yaw) @ FWD) * m
+            c = b["toes" + s] + b["toes"]
+            put(f"Toe{i + 1}_{s}", d @ swing(td, -UP, c * .55))
+            put(f"Claw{i + 1}_{s}", D[f"Toe{i + 1}_{s}"] @ swing(td, -UP, c))
+    # neck, head and face
+    d = B0 @ swing(FWD, LEFT, b["neckYaw"])
+    put("Neck1", d)
+    d = d @ swing(FWD, -UP, b["neckPitch"] * .65)
+    put("Neck2", d)
+    d = d @ swing(FWD, LEFT, b["headYaw"]) @ swing(FWD, -UP, b["neckPitch"] * .35 + b["headPitch"]) @ swing(UP, LEFT, b["headRoll"])
+    put("Head", d)
+    H = d
+    put("Jaw", H @ swing(FWD, -UP, b["jaw"]))
+    put("CrestMid", H @ swing(-FWD, UP, b["crest"]))
+    for s, m in (("L", np.array([1.0, 1, 1])), ("R", np.array([-1.0, 1, 1]))):
+        out = LEFT if s == "L" else -LEFT
+        gz = G.GAZE * m
+        up_ = unit(UP - gz * np.dot(gz, UP))
+        put("Eye_" + s, H @ swing(FWD, LEFT, b["lookYaw"]) @ swing(FWD, UP, b["lookPitch"]))
+        put("LidUp_" + s, H @ swing(up_, gz, b["lid"] + b["lid" + s]))
+        put("LidLo_" + s, H @ swing(-up_, gz, b["under"] + b["under" + s]))
+        put("Brow_" + s, H @ swing(UP, out, b["brow"] + b["brow" + s]))          # (+ : the outer end down, a worried brow)
+        P["Brow_" + s] = P["Brow_" + s] + H @ (UP * (b["browUp"] + b["browUp" + s]) * .001)
+        put("Mouth_" + s, H)
+        P["Mouth_" + s] = P["Mouth_" + s] + H @ (UP * b["mouth"] * .001)
+        put("Crest_" + s, H @ swing(-FWD, UP, b["crest"]) @ swing(-FWD, out, b["crest"] * .35))
+    d = B0 @ swing(-FWD, -LEFT, b["tailYaw"]) @ swing(-FWD, UP, b["tailPitch"]) @ swing(UP, LEFT, b["tailRoll"])
+    put("Tail", d)
+    for k in range(-3, 4):
+        put(f"TailF{k + 4}", d @ swing(-FWD, LEFT, k * b["tailSpread"]) @ swing(UP, LEFT, k * b["tailCup"]))
+    if "medal" in b:
+        put("Medal", b["medal"])
+    else:
+        put("Medal", D["Chest"])
+    return D, P
+
+
+def FOLD_FAN(share):
+    return -FAN_IN * (1 - share) - FAN_OUT * share
+
+
+FAN_IN, FAN_OUT = 16.0, 2.0
+
+
+def skinned(parts, D, P):
+    """The parts' points as the pose bends them (the game's own way: up to four bones a point, mixed)."""
+    out = []
+    for p in parts:
+        v = np.zeros_like(p.v)
+        tot = np.zeros(len(p.v))
+        for bone, w in p.w.items():
+            w = np.broadcast_to(np.asarray(w, dtype=float), (len(p.v),))
+            v += w[:, None] * ((p.v - REST[bone][0]) @ D[bone].T + P[bone])
+            tot += w
+        out.append(v / tot[:, None])
+    return out

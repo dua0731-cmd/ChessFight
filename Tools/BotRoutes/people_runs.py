@@ -3,13 +3,14 @@
   python people_runs.py <folder> [<folder> ...] --out people_runs.jsonl.gz
 
 Reads every pr_*_host*.jsonl(.gz) below the folders (Docs/Network/PLAY_RECORDS.md) and writes one line a visit: one
-person in one course, in the course's own frame, with the inputs. No name, no key, no seat code, no time of day: a match
-is a number, a person in it a number. A seat whose player did not agree to records has no rows in the files, and has
+person in one course, in the course's own frame, with the inputs. No name, no key, no seat code: a match is a number, a
+person in it a number. (start_clock and oc0 stay: the obstacles' places are functions of that clock. In an online match it
+is Steam's server time, so the file tells when the match was: one more reason it never leaves the team.) A seat whose player did not agree to records has no rows in the files, and has
 none here. Every course is laid with yaw 0 one behind the other (PawnRushRound.Build), so its place in a match follows
 from the courses before it (sections.json: entry and exit out of the prefabs) - checked against the records' own section
 numbers: the table's `entry z` says how far from the entry plane the records change to the course.
 """
-import argparse, collections, glob, gzip, hashlib, json, os, statistics, sys
+import argparse, bisect, collections, glob, gzip, hashlib, json, os, statistics, sys
 
 CORRIDOR = 10.0
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,6 +45,35 @@ def places(names, sections):
     return out
 
 
+def trace(path):
+    """Where the people of a file went: seat -> (seconds, the places at 20 evenly spaced times). For telling one match
+    written by two recorders (the bot build's own and the game's, with other gaps between rows) from two of one seed."""
+    codes, people, way = [], set(), collections.defaultdict(list)
+    for l in lines(path):
+        ev = l.get("ev")
+        if ev == "seat_info" and l.get("human"):
+            people.add(l.get("bot"))
+        elif ev == "rec_info":
+            codes = l.get("seats") or codes
+        elif ev == "rec":
+            for i, r in enumerate(l.get("p") or []):
+                if r and i < len(codes) and codes[i] in people:
+                    way[codes[i]].append((l["t"], r[0], r[2]))
+    out = {}
+    for c, w in way.items():
+        times = [x[0] for x in w]
+        span = times[-1] - times[0]
+        if len(w) > 20:
+            out[c] = span, [w[min(bisect.bisect_left(times, times[0] + j * span / 19), len(w) - 1)][1:] for j in range(20)]
+    return out
+
+
+def same_way(a, b):
+    both = set(a) & set(b)
+    return bool(both) and all(abs(a[c][0] - b[c][0]) < 6 and
+                              sum(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p, q in zip(a[c][1], b[c][1])) / 20 < 3 for c in both)
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("folders", nargs="+")
@@ -61,10 +91,25 @@ def main():
         head = next(iter(lines(f)), None)
         if not head or head.get("ev") != "match_start":
             continue
-        key = (head.get("seed"), round(float(head.get("start_clock") or 0), 1), head.get("match"))
+        # (the bot build's own recorder numbers its matches from 0 in every run and writes no start_clock: a seed played
+        # again had the same key, and only its longest play was kept)
+        key = (head.get("seed"), round(float(head.get("start_clock") or 0), 1), head.get("match")) if head.get("kind") else (os.path.basename(f).replace(".gz", ""),)
         size = sum(1 for _ in lines(f))
         if key not in best or size > best[key][0]:
             best[key] = (size, f, head)
+    seeds, twice = collections.defaultdict(list), 0      # one match, two recorders: the game's own file stays
+    for key, v in best.items():
+        seeds[(v[2].get("seed"), tuple(v[2].get("sections") or []))].append((not v[2].get("kind"), -v[0], key))
+    for group in seeds.values():
+        if len(group) > 1 and any(g[0] for g in group):
+            kept = []
+            for own, _, key in sorted(group, key=lambda g: g[:2]):
+                w = trace(best[key][1])
+                if own and any(same_way(w, k) for k in kept):
+                    del best[key]
+                    twice += 1
+                else:
+                    kept.append(w)
     out = gzip.open(a.out, "wt", encoding="utf-8", compresslevel=9)
     table = collections.OrderedDict()
     visits = 0
@@ -146,7 +191,7 @@ def main():
     print("|---|---|---|---|---|---|")
     for k, r in sorted(table.items()):
         print(f"| {k} | {r['n']} | {r['through']} | {r['min']:.0f} | {statistics.median(r['z']):.1f}, {max(r['z'], key=abs):.1f} | {max(r['x']):.1f} |")
-    print(f"{len(best)} matches, {visits} visits, {os.path.getsize(a.out)} bytes, sha256 "
+    print(f"{len(best)} matches ({twice} written twice left out), {visits} visits, {os.path.getsize(a.out)} bytes, sha256 "
           + hashlib.sha256(open(a.out, "rb").read()).hexdigest()[:12])
 
 
