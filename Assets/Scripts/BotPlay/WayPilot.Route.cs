@@ -24,6 +24,8 @@ namespace ChessFight.BotPlay
         float helpUnder;                              // s left to the end by the book under which the pieces have it again
         float helpFrom;                               // the same where it was when it had to be helped: enough after a while
         const double HelpLong = 25.0;
+        bool helpAway;                                // the pieces round here did not get it going at all: some way on first
+        Vector3 helpAt;
         readonly Dictionary<int, RouteCourse.Spot> helpNear = new Dictionary<int, RouteCourse.Spot>();
         public int Helps { get; private set; }
         public float HelpSeconds { get; private set; }
@@ -36,6 +38,7 @@ namespace ChessFight.BotPlay
             if (T - helpSince < 1.0 || !pawn.Grounded || leap != null || deck != null || ropeOn != null || holding) return false;
             if (T - helpSince > HelpMost) return true;
             var at = pawn.Hips.position;
+            if (helpAway && T - helpSince < 10.0 && (at - helpAt).sqrMagnitude < 25f) return false;
             course.Round(at, 1.5f, helpNear);
             // (one that fell far back is not led all the way to where it once was: 93 s of the banquet hall, 12-24)
             float under = T - helpSince > HelpLong ? Mathf.Max(helpUnder, helpFrom - 3f) : helpUnder;
@@ -86,6 +89,8 @@ namespace ChessFight.BotPlay
                     helpFrom = prepared.Left < 0f ? float.MaxValue : prepared.Left;
                     helpSection = section;
                     helpSince = helpLook = T;
+                    helpAway = why == "stuck" && helpUnder > 9000f;
+                    helpAt = hips;
                     Helps++;
                     world.Line("route_help")?.S("bot", name).I("sec", section).S("why", why).F("under", Mathf.Min(helpUnder, 9999f), "0.#").V("pos", hips).End();
                     prepared.Reset("help");
@@ -95,6 +100,7 @@ namespace ChessFight.BotPlay
                 }
                 if (m != null) helpAgain = T + 30.0;
             }
+            prepared.Wriggle(ref input, T, ref jumped);
             Lost = prepared.Lost;
             LostWhy = prepared.LostWhy;
             Intent = prepared.Intent;

@@ -254,12 +254,13 @@
 | `-botRoutes <폴더>` | 게임 안의 파일 대신 그 폴더의 파일로(그 폴더에 있는 코스는 모두) |
 | `-botRouteNoHelp` | 길 셈의 도움을 받지 않는다(조각만으로 어디까지 가는지 볼 때) |
 
-`-botHostBenchLog`가 있으면 `host_world.jsonl`에 남는다: `route_piece`(조각을 시작) · `route_miss`(뛰었는데 다른 데 내림, 까닭과 거리) · `route_drop`(떨어짐) · `route_lost`(줄에서 밀려남) · `route_none`(이어 갈 조각 없음) · `route_help` / `route_help_end`(길 셈이 이어받음 / 돌려줌) · `route_rope` · `route_climb*` · `route_door` · `route_glass` · `route_walks` · `route_hole` · `cloth_hop` · `way_error`(오류). `Tools/BotBench/route_log.py`가 어디서 무엇이 가장 많이 잘못됐는지 모아 준다.
+`-botHostBenchLog`가 있으면 `host_world.jsonl`에 남는다: `route_piece`(조각을 시작) · `route_miss`(뛰었는데 다른 데 내림, 까닭과 거리) · `route_drop`(떨어짐) · `route_lost`(줄에서 밀려남) · `route_none`(이어 갈 조각 없음) · `route_help` / `route_help_end`(길 셈이 이어받음 / 돌려줌) · `route_held`(아무것도 기다리지 않는데 10초 동안 제자리: 이리저리 걷고 뛰어 빠져나온다) · `route_rope` · `route_climb*` · `route_door` · `route_glass` · `route_walks` · `route_hole` · `cloth_hop` · `way_error`(오류). `Tools/BotBench/route_log.py`가 어디서 무엇이 가장 많이 잘못됐는지 모아 준다.
 
 ### 9-6. 알아 둘 것
 
 - **길 파일 공개 허락은 여섯 맵까지다**(dy 12-24 00:15 "1번, 6개만"): 심사용 여섯 맵의 `.bytes`만. 다른 맵의 길 파일, 원본 기록, 점수 표(`*.tries.json`)는 올리기 전에 dy에게 다시 묻는다.
 - **길 파일이 없는 코스가 뽑히면 방장 PC의 봇 비용은 전과 같다.** 같은 측정에서 준비된 길 코스는 한 프레임 평균 1 ~ 2 ms인데, 길 셈 코스가 이어지면 4 ms대로 오르고 가장 나쁜 순간은 33 ms였다(3-4 왕실 의상실은 지도를 두 번 만든다).
+- **멈춤 막기 (12-24)**: 측정 72판 가운데 한 판에서 봇 하나가 도움을 받고 돌아온 뒤 4분 동안 서 있었다. 그래서 조각의 첫 자리에 6초 안에 못 가면 그 조각을 놓고(`route_drop`의 `no_start`), 도움을 받고 돌아온 봇도 25 ~ 70초 동안 나아가지 못하면 다시 도움을 받고, 10초 동안 제자리면 이리저리 움직인다. 움직여도 못 나오면 원래 있던 막힘 풀기(R1156)가 이어받는다.
 - 천문대에서 지금 봇이 쓰러지는 까닭의 대부분은 별똥별이고, 예고는 사람이 보는 것과 같다. 일부러 다 피하게 하지는 않았다.
 - 봇의 실력 · 성격 · 스킬 · 몸싸움은 그대로 `SmartBot`이 맡는다. 준비된 길은 "어디로 어떻게 가나"만 바꾼다. 봇마다 조각을 고르는 취향이 조금씩 달라 한 줄로 서지 않는다.
 - 측정은 화면 없이 게임 시간으로 한 것이다. **사람이 Unity나 Steam에서 본 것은 아직 없다**([VALIDATION R1152](VALIDATION.md)).

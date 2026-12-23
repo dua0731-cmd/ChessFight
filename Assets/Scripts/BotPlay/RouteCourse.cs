@@ -986,6 +986,7 @@ namespace ChessFight.BotPlay
                 if (!eyes.StaticFloor(q, out float f) || f > y + .32f || f < y - .5f) return false;
                 y = f;
             }
+            if (toHips.y - Book.Stand > y + .8f) return false;   // (up there: nobody walks onto it from here)
             if (len < .6f) return true;
             var dir = new Vector3(d.x, 0f, d.z) / len;
             return !Physics.SphereCast(a + Vector3.up * .75f, .2f, dir, out var hit, len, ~0, QueryTriggerInteraction.Ignore)

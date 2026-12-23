@@ -58,6 +58,7 @@ namespace ChessFight.BotPlay
         double berthClear, berthLook;                 // till when nothing comes over it; when it is looked at again
         bool Berthed => berthOf != null && berthOf == stood;
         double heldFrom = -1, tiredFrom = -1;         // since when it lets somebody out of the way of a dive first, gets its breath back
+        double lateFrom = -1;                         // since when it has been late at the piece's first place
 
         struct Leg { public Clip C; public int From; public double T0; }
         readonly List<Leg> legs = new List<Leg>();
@@ -125,7 +126,7 @@ namespace ChessFight.BotPlay
             if (clip != null && course != null)
             {
                 // (fallen on the way to its start or waiting for it: that is what the piece costs from here, too)
-                float cost = going || leaping || why == "fall" || why == "respawn" ? Cost(why) : 0f;
+                float cost = going || leaping || why == "fall" || why == "respawn" || why == "no_start" ? Cost(why) : 0f;
                 if (cost > 0f)
                 {
                     bad.TryGetValue(clip.Index, out float b);
@@ -160,7 +161,7 @@ namespace ChessFight.BotPlay
             {
                 case "fall": case "respawn": case "fell": case "missed": case "long_fall": return 2.5f;
                 case "off_line": case "slow": case "no_rope": return 1.5f;
-                case "blocked": return 1f;
+                case "blocked": case "no_start": return 1f;
                 case "aside": case "down": return .3f;
                 case "closed": return .2f;
                 default: return 0f;
@@ -175,7 +176,7 @@ namespace ChessFight.BotPlay
             var input = new PawnInput();
             Waiting = false;
             now = T;
-            if (c != course) { NewCourse(c); leastLeft = float.MaxValue; leastAt = T; leastDrops = Drops; }
+            if (c != course) { NewCourse(c); leastLeft = float.MaxValue; leastAt = T; leastDrops = Drops; back = false; }
             hips = pawn.Hips.position;
             vel = pawn.Hips.linearVelocity;
             ground = pawn.Grounded;
@@ -207,6 +208,7 @@ namespace ChessFight.BotPlay
         float leastLeft = float.MaxValue;             // the least it had left to the end so far, by the book's own seconds
         double leastAt;
         int leastDrops;
+        bool back;                                    // helped, and on its way along no piece since
 
         // Seconds it has left to the end by the book, from where it is on a piece now (-1: on none).
         public float Left => clip != null ? going ? clip.ToGo + (clip.R.Length - 1 - row) * Step : -1f : stood != null ? stood.ToGo : -1f;
@@ -218,6 +220,7 @@ namespace ChessFight.BotPlay
             leastLeft = left;
             leastAt = T;
             leastDrops = Drops;
+            back = false;
         }
 
         // Somebody else should have it a while: no piece near, or one place too many times (`under`: the seconds it should
@@ -228,7 +231,12 @@ namespace ChessFight.BotPlay
             under = float.MaxValue;
             if (clip != null && (leaping || hanging || turning) || gate != null || Lost && LostWhy == "goal") return false;
             if (clip == null && Lost && LostWhy == "no_piece" && idleSince >= 0 && T - idleSince > 1.7) { why = "no_piece"; return true; }
-            if (leastLeft < 9000f && (T - leastAt > StuckFor && Drops - leastDrops >= StuckDrops || T - leastAt > StuckLong)) { why = "stuck"; under = leastLeft - 3f; }
+            // (one that got going nowhere since it was helped has no least to be measured by: it was never helped again, 12-24)
+            if ((leastLeft < 9000f || back) && (T - leastAt > StuckFor && Drops - leastDrops >= StuckDrops || T - leastAt > StuckLong))
+            {
+                why = "stuck";
+                if (leastLeft < 9000f) under = leastLeft - 3f;
+            }
             return why != null;
         }
 
@@ -239,6 +247,41 @@ namespace ChessFight.BotPlay
             leastLeft = float.MaxValue;
             leastAt = T;
             leastDrops = Drops;
+            back = true;
+            Lost = false;                             // (found again, or lost again and said so)
+        }
+
+        // Nobody has moved it for a while and it waits for nothing (wedged between things, or on a place no piece and no map
+        // knows): a step and a hop to one side after another, as anyone would try.
+        const double HeldFor = 10.0, HeldTurn = 1.5;
+        Vector3 heldAt;
+        double heldSince = -1;
+        public int Wriggles;
+
+        public void Wriggle(ref PawnInput input, double T, ref bool jumped)
+        {
+            if (heldSince < 0 || Waiting || leaping || hanging || turning || scaling || gate != null || Lost && LostWhy == "goal" || (hips - heldAt).sqrMagnitude > .5f)
+            {
+                heldAt = hips;
+                heldSince = T;
+                return;
+            }
+            double over = T - heldSince - HeldFor;
+            if (over < 0.0) return;
+            int k = (int)(over / HeldTurn);
+            bool first = over - k * HeldTurn < .1;
+            if (k == 0 && first && now > nextLine)
+            {
+                Wriggles++;
+                nextLine = T + 4.0;
+                world.Line("route_held")?.S("bot", name).S("intent", Intent).B("ground", ground).B("lost", Lost).I("piece", clip != null ? clip.Index : -1).B("going", going)
+                     .I("near", spots.Count).V("pos", hips - course.Origin).End();
+            }
+            float turn = (seed % 360 + k * 137.5f) * Mathf.Deg2Rad;
+            Intent = "빠져나오기";
+            input = new PawnInput { move = new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn)) };
+            input.aim = input.move;
+            if (first && ground) { input.jump = true; jumped = true; }
         }
 
         // Nothing to go along yet: still, or back on the place it means to go on from.
@@ -318,6 +361,8 @@ namespace ChessFight.BotPlay
             }
         }
 
+        const double LateMost = 6.0;                  // s after its time that it still tries to get to a piece's first place
+
         // To the piece's first place, and there till it is time. One that starts at a run and leaves the ground soon after:
         // its run-up first, from as far back as there is floor.
         void Approach(ref PawnInput input, double T, float dt)
@@ -360,6 +405,9 @@ namespace ChessFight.BotPlay
                 }
                 if (left < -.15f)
                 {
+                    // (not for ever: one that had come down beside what its piece starts on pushed at it for four minutes, 12-24)
+                    if (lateFrom < 0) lateFrom = T;
+                    else if (T - lateFrom > LateMost) { Drop("no_start"); return; }
                     // (late: when it will be there)
                     t0 = T + d / 2.8 - row * Step;
                     if (!course.Still(clip, row, t0)) { Closed++; Drop("late_start"); return; }
@@ -853,6 +901,7 @@ namespace ChessFight.BotPlay
             leaping = dove = hopped = false;
             stroll = -1;
             heldFrom = -1;
+            lateFrom = -1;
             ride = null;
             hanging = false;
             TurnReset();
@@ -1484,6 +1533,6 @@ namespace ChessFight.BotPlay
 
         public void Summary(BotPlayLog line) =>
             line.I("rt_pieces", Pieces).I("rt_leaps", Leaps).I("rt_dives", Dives).I("rt_misses", Misses).I("rt_drops", Drops).I("rt_joins", Joins)
-                .I("rt_dodges", Dodges).I("rt_halts", Halts).I("rt_walls", Walls).I("rt_walls_up", WallsDone).I("rt_doors", Doors).I("rt_slips", Slips).I("rt_closed", Closed).I("rt_plans", Plans).I("rt_fails", Fails).F("rt_wait_s", WaitSeconds, "0.#").F("rt_lost_s", LostSeconds, "0.#").F("rt_settled_s", Settled, "0.#");
+                .I("rt_dodges", Dodges).I("rt_halts", Halts).I("rt_walls", Walls).I("rt_walls_up", WallsDone).I("rt_doors", Doors).I("rt_slips", Slips).I("rt_wriggles", Wriggles).I("rt_closed", Closed).I("rt_plans", Plans).I("rt_fails", Fails).F("rt_wait_s", WaitSeconds, "0.#").F("rt_lost_s", LostSeconds, "0.#").F("rt_settled_s", Settled, "0.#");
     }
 }
