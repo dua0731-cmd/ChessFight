@@ -16,10 +16,10 @@ namespace ChessFight.RagdollLab.Editor
 {
     /// <summary>
     /// R1151: a film of the practice yard's eagle as the game draws it, for a look at the model and its motions without
-    /// anybody playing: on its perch with a pawn in front (it answers the pawn's five emotes), its faces close up, the pawn
-    /// getting on, the flight (the beat from the side and from ahead, the glide, a hard turn, a climb, a dive and out of
-    /// it, a hover, the surge and the cry) and the landing. No key is pressed: the pawn is placed, the eagle flown by
-    /// YardEagle.DriveForTest, as PracticeYardValidation does.
+    /// anybody playing: on its perch with a pawn in front (its feet and a folded wing close up, then what it answers the
+    /// pawn's five emotes), its faces close up, the pawn getting on, the flight (the beat from the side, from ahead and from
+    /// below, the glide, a hard turn, a climb, a dive and out of it, a hover, the surge and the cry) and the landing. No key
+    /// is pressed: the pawn is placed, the eagle flown by YardEagle.DriveForTest, as PracticeYardValidation does.
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.RagdollLab.Editor.EagleFilm.RunBatch -logFile &lt;file&gt;
     /// Results: Logs/EagleFilm/eagle.mp4 (H.264, Unity's own encoder, 30 a second of the scene's time), a picture from
     /// the middle of every part (NN_name.jpg) and film.txt (when each part begins). It needs a graphics device.
@@ -184,6 +184,8 @@ namespace ChessFight.RagdollLab.Editor
                 Stand(.25f);
             });
             Add("perch", 3f, null, t => See(Eagle.Home + ahead * 4.4f - right * (2.6f - .25f * t) + Vector3.up * .9f, Eagle.Home + Vector3.up * .25f, 38f));
+            Add("feet", 2f, null, t => See(Eagle.Home + ahead * 2f - right * (1.45f - .15f * t) - Vector3.up * .3f, Eagle.Home + ahead * .12f - Vector3.up * .55f, 36f));
+            Add("folded_wing", 2f, null, t => See(Eagle.Home + ahead * (.75f - .3f * t) - right * 3f + Vector3.up * .45f, Eagle.Home - ahead * .15f - right * .15f + Vector3.up * .05f, 42f));
 
             // The pawn's five emotes and what the eagle answers (basic, taunt, joy, dismay, rage).
             string[] answers = { "greet", "refuse", "dance", "droop", "flare" };
@@ -220,6 +222,7 @@ namespace ChessFight.RagdollLab.Editor
             Unseen("up to speed", 2.4f, () => Fly(new Vector3(-46f, 10f, -8f), 90f, L.LevelPitch, new Vector2(0f, 1f)));
             Add("beat_side", 3f, null, t => Chase(Eagle, new Vector3(5.6f, .5f, .6f), 46f, .1f, 90f));
             Add("beat_ahead", 2.4f, null, t => Chase(Eagle, new Vector3(1.4f, .9f, 6.2f), 46f, .1f, 90f));
+            Add("beat_below", 2.4f, null, t => Chase(Eagle, new Vector3(1.7f, -1.9f, 4.4f), 44f, .1f, 90f));
             Add("glide", 2f, () => Eagle.DriveForTest(Vector2.zero), t => Chase(Eagle, new Vector3(-3.6f, 2.2f, 4.2f), 48f, .12f, 90f));
             Unseen("up to speed", 2.2f, () => Fly(new Vector3(-30f, 11f, 10f), 90f, L.LevelPitch, new Vector2(0f, 1f)));
             Add("turn", 2f, null, t => { if (t > .3f) Look(180f, L.LevelPitch); Chase(Eagle, new Vector3(-1.5f, 3f, -6.4f), 52f, .2f, Eagle.Heading); });
