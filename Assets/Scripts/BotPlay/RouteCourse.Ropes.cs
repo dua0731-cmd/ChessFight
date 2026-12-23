@@ -82,7 +82,14 @@ namespace ChessFight.BotPlay
                     if (ride != null) best = ride;
                 }
                 if (best == null) { if (!FindTurn(c, h) && (held > 12 || ropes.Count > 0 && to - from > 24)) a.Out = true; continue; }
-                for (int j = best.Off; j <= best.Off + 3 && j < h.B; j++) best.Jump |= (c.R[j].Keys & RouteBook.Jump) != 0;
+                // (off it by a jump: gone on that very look, though the button stays down a little longer and the body beside the rope)
+                for (int j = Mathf.Min(best.Off + 3, h.B - 1); j > best.On + 6; j--)
+                {
+                    if ((c.R[j].Keys & RouteBook.Jump) == 0 || (c.R[j - 1].Keys & RouteBook.Jump) != 0) continue;
+                    best.Off = j;
+                    best.Jump = true;
+                    break;
+                }
                 for (int k = 0; chandeliers != null && k < chandeliers.Ranks; k++)
                     if (chandeliers.Loose(k) == best.Rope || chandeliers.Fast(k) == best.Rope) best.Rank = k;
                 if (a.Rides == null) a.Rides = new List<Ride>();

@@ -767,6 +767,7 @@ namespace ChessFight.BotPlay
             rowSince = T;
             asideSince = -1;
             startRun = 0f;
+            heads = 0;
             if (berthOf != stood) berthOf = null;
             going = T >= t0 + row * Step - .02 && Flat(course.Place(clip, row, T) - hips).magnitude < 1.1f;
             if (!going && t0 + row * Step - T > .5) RunUp();
@@ -831,8 +832,20 @@ namespace ChessFight.BotPlay
             }
             if (ground && T - leapAt > .24)
             {
-                Landed(T);
-                return false;
+                if (!OnSomebody(pawn) || T - leapAt > 2.0)
+                {
+                    Landed(T);
+                    return false;
+                }
+                // (on somebody's head: that is no floor - on from there with another jump)
+                if (heads < 3 && !a.Climbs && a.What != Do.Dive && leapRow < a.Row + 1f)
+                {
+                    heads++;
+                    Leave(leapAct, T);
+                    r = leapRow;
+                    input.jump = true;
+                    jumped = true;
+                }
             }
             if (T - leapAt > 3.5) { Misses++; Drop("long_fall"); return true; }
             if (ground && T - leapAt > .1 && a.What == Do.Jump && leapRow < a.Row + 1f) { input.jump = true; jumped = true; }   // (it did not take: again)
@@ -857,6 +870,12 @@ namespace ChessFight.BotPlay
                 int i = Mathf.Clamp(Mathf.CeilToInt(r), 1, clip.R.Length - 2);
                 want = Flat(course.At(clip, i + 1, t0) - course.At(clip, i - 1, t0)) / (2f * Step) + Flat(course.At(clip, i, t0) - hips) * 2.5f;
             }
+            else if (ride != null && !hanging && ride.On > leapRow && ride.On < a.Land)
+            {
+                // (to where the hands take the rope, as it comes there)
+                float rem = Mathf.Max(.1f, (float)(RouteCourse.TakeAt(ride, t0 + ride.On * Step) - T));
+                want = Flat(course.At(clip, ride.On, t0) - hips) / rem;
+            }
             else
             {
                 int land = Mathf.Min(a.Land, clip.R.Length - 1);
@@ -869,6 +888,24 @@ namespace ChessFight.BotPlay
             Move(ref input, ask, ask.magnitude > 2.4f);
             if (own.sqrMagnitude > .04f) input.aim = own.normalized;
             return true;
+        }
+
+        static readonly RaycastHit[] below = new RaycastHit[12];
+        int heads;                                    // jumps on off somebody's head on this piece
+
+        // What is under its feet is a body, not the floor.
+        bool OnSomebody(RagdollPawn pawn)
+        {
+            int n = Physics.SphereCastNonAlloc(hips, .16f, Vector3.down, below, course.Book.Stand + .2f, ~0, QueryTriggerInteraction.Ignore);
+            float floor = float.MaxValue, body = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                var who = below[i].collider.GetComponentInParent<RagdollPawn>();
+                if (who == pawn) continue;
+                if (who != null) body = Mathf.Min(body, below[i].distance);
+                else floor = Mathf.Min(floor, below[i].distance);
+            }
+            return body < floor;
         }
 
         // On its feet again: at the look of the record nearest to where it came down.
@@ -925,7 +962,8 @@ namespace ChessFight.BotPlay
         // go at; from there a flight like any other. True: nothing else steers now.
         bool Hang(ref PawnInput input, RagdollPawn pawn, double T, ref bool dived, ref bool jumped)
         {
-            if (!hanging && (ride == null || ride.Off <= row)) ride = course.RideAfter(clip, row);
+            // (off a rope the look goes back to the leap's own till it lands: not that same rope again)
+            if (!hanging && (ride == null || ride.Off <= row)) ride = course.RideAfter(clip, leaping ? Mathf.Max(row, (int)leapRow) : row);
             if (ride == null) return false;
             if (pawn.OnRope)
             {
@@ -949,6 +987,9 @@ namespace ChessFight.BotPlay
                 input.move = Vector3.zero;
                 input.aim = Way(clip, ride.On);
                 input.grab = T < offAt || ride.Jump;
+                // (up or down to where the person's hands were: half a metre lower the flight off it ends short)
+                float low = pawn.RopeDown - ride.S;
+                if (T < offAt - .1 && pawn.HeldRope == ride.Rope && (low > .12f && pawn.Stamina > .15f || low < -.25f)) input.move = input.aim * Mathf.Sign(low);
                 if (T >= offAt && ride.Jump) { input.jump = true; jumped = true; }
                 return true;
             }

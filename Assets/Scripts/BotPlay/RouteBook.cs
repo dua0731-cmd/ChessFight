@@ -90,7 +90,7 @@ namespace ChessFight.BotPlay
         public static bool Rides => Array.IndexOf(BotPlayConfig.Args, "-botRouteAnnotate") >= 0 || Steer && For("Final_WarRoom") != null;
 
         // The courses whose prepared ways steer in the game: where they did better on the bench than the planner's live ways
-        // (Docs/Bots/BOTS.md). On any other the planner goes on as before, whether there is a file or not; -botAllRoutes takes
+        // (Docs/Network/BOTS.md). On any other the planner goes on as before, whether there is a file or not; -botAllRoutes takes
         // every file there is, -botRoutes <folder> the ones of that folder.
         static readonly HashSet<string> InUse = new HashSet<string> { "early_1-1", "early_1-2", "mid_2-1" };
         static readonly bool All = Array.IndexOf(BotPlayConfig.Args, "-botAllRoutes") >= 0;
