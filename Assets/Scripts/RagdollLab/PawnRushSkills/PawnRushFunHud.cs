@@ -175,6 +175,8 @@ namespace ChessFight.RagdollLab
         public static PawnRushLoadout GameLoadout()
         {
             var loadout = PawnRushLoadout.GameDefault();
+            // Keep the previous Bishop opener in the separate fun variant.
+            if (PawnRushFunTest.On) loadout.Set(PawnRushLoadout.Row(PieceKind.Bishop), 0, PawnRushSkillIds.PinBeam);
             if (!OldStepOn) return loadout;
             int row = Array.IndexOf(PawnRushLoadout.RowPieces, PieceKind.Pawn);
             if (row >= 0 && loadout.Raw(row, 0) == PawnRushSkillIds.StepsDiag) loadout.Set(row, 0, PawnRushSkillIds.TwoSteps);

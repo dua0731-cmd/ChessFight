@@ -38,6 +38,7 @@ namespace ChessFight.BotPlay
         {
             readonly PawnRushBotRunner runner;
             public HostRace(PawnRushBotRunner runner) { this.runner = runner; }
+            public PawnRushBotRunner Runner => runner;   // (R1128: the bench's world log, PawnRushBotRunner.HostBench.cs)
             public void Join(ulong id, RagdollPawn pawn, RagdollDriver driver, int team, int slot, bool bot)
             { if (runner != null) runner.HostJoin(id, pawn, driver, team, slot, bot); }
             public void Leave(ulong id) { if (runner != null) runner.HostLeave(id); }
@@ -131,6 +132,8 @@ namespace ChessFight.BotPlay
             if (b.Driver != null) byDriver.Remove(b.Driver);
             if (b.Smart != null && world != null) world.Bots.Remove(b.Smart);
             hostFailed.Remove(b);
+            thinkAt.Remove(b);
+            thoughtAt.Remove(b);
         }
 
         // The link put the seat back on its checkpoint. A fall a trigger reported was noted then (Schedule → NoteFall); one
@@ -151,6 +154,63 @@ namespace ChessFight.BotPlay
             catch (Exception) { return false; }
         }
 
+        // R1128: what the loop below costs the host's frames, a line every 10 s in the Player.log (HostBotCost.cs). The parts:
+        const int CRoles = 0, CEyes = 1, CWayTick = 2, CNav = 3, CThink = 4, CRooms = 5, CMind = 6, CHuman = 7, CInput = 8,
+                  CPeople = 9, CBuilds = 10;
+        static readonly string[] CostParts =
+            { "roles", "eyes", "way_tick", "nav", "think", "rooms", "mind", "human", "input", "people", "way_build" };
+        const int CPlan = 0, CSocial = 1;   // inside think: the way's plans and the social layer (their own counters)
+        HostBotCost cost;
+        int costSteps;
+        double costPlan0, costSocial0;
+
+        // R1128 (user 12-21, JY's 3v3 on a Steam host lagged; measured first, HostBotCost): each bot thinks ThinkHz times a
+        // second, as the bots were made and measured (the bot runs' -botFrame 30), not every frame - at 60 - 150 frames a
+        // second that was 2 - 5 times the work. The bots' turns are spread over the frames (a 6v6's eleven bots: three or four
+        // a frame at 100 fps). Between two thinks a bot's input stays as it was given (SetInput keeps the held keys; a press
+        // is one physics step's, RagdollPawn).
+        // (12-21, once the lag was found to be the mind's clock (Mind.cs) and fixed, JY's Steam test: "이제 렉은 없는데, 너무
+        // 멍청해졌어. 훨씬 더 봇같아졌고" - every frame again, as R1124 shipped: a bot whose plan is due waits a frame for the
+        // budget (WayWorld.PlanRoom), not a think. The bench's 6v6 seed 1000: 58 downs, 34 falls, 22 lost with the slices and
+        // the small budgets against 40, 27, 13 without. -botHostThinkSlices: ThinkHz a second, to compare)
+        const float ThinkHz = 30f;
+        static readonly bool HostEveryFrame = Array.IndexOf(BotPlayConfig.Args, "-botHostThinkSlices") < 0;
+        readonly Dictionary<Bot, float> thinkAt = new Dictionary<Bot, float>(), thoughtAt = new Dictionary<Bot, float>();
+
+        // This bot's turn this frame (and the time since its last one: its step's dt).
+        bool ThinkDue(Bot b, float now, ref float dt)
+        {
+            if (HostEveryFrame) return true;
+            const float gap = 1f / ThinkHz;
+            if (!thinkAt.TryGetValue(b, out float at)) at = now;   // (joined since the go: at once)
+            if (now < at)
+            {
+                cost.Skips++;
+                return false;
+            }
+            dt = thoughtAt.TryGetValue(b, out float last) ? Mathf.Clamp(now - last, .001f, .25f) : gap;
+            thoughtAt[b] = now;
+            at += gap;
+            if (at <= now) at = now + gap * .5f;   // (a slow frame: back in step, not a run of catch-up thinks)
+            thinkAt[b] = at;
+            return true;
+        }
+
+        // Spread floor construction and hazard refresh over frames. Keep full-rate motor input
+        // and the regular search budget, since missing a takeoff is more expensive than steering.
+        static readonly bool SmallHostBudgets = Array.IndexOf(BotPlayConfig.Args, "-botHostSmallBudgets") >= 0;
+        void HostBudgets()
+        {
+            if (world.Way == null) return;
+            if (SmallHostBudgets) WayWorld.PlanBudgetMs = 2.5;
+            if (WayWorld.BuildBudgetMs > 0) WayWorld.BuildBudgetMs = 1.5;
+            WayWorld.WantedBuildMs = 3.0;
+            WayWorld.WarmBudgetMs = 1.5;
+            WayMap.FreshBudgetMs = 1.5;
+            WayMap.SolveBudgetMs = SmallHostBudgets ? 1.5 : 2.0;
+            WayMap.FreshCapMs = 4.0;
+        }
+
         // Update's bot loop on a real match's host.
         void HostedUpdate()
         {
@@ -162,44 +222,79 @@ namespace ChessFight.BotPlay
                 foreach (var b in bots) if (!b.IsSeat && b.Pawn != null) b.Pawn.SetInput(default);
                 return;
             }
+            if (cost == null)
+                cost = new HostBotCost("pawnrush", CostParts, new[] { "way plans", "social" })
+                {
+                    SlowNote = f => WayWorld.SpikeFrame == f ? WayWorld.SpikeNote : null
+                };
             if (!racing)
             {
                 racing = true;
                 raceAt = now;
                 if (config.Eyes && config.Smart && !eyesMade)
                 {
+                    long e0 = HostBotCost.Now;
                     MakeEyes();
+                    HostBudgets();
                     eyesMade = true;
+                    cost.Once("race start: the eyes and the way maps", (HostBotCost.Now - e0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
                 }
-                foreach (var b in bots) b.ProgressAt = now;
+                // (the turns spread over one think's frames from the go)
+                for (int i = 0; i < bots.Count; i++)
+                {
+                    bots[i].ProgressAt = now;
+                    thinkAt[bots[i]] = now + i / ThinkHz / Math.Max(1, bots.Count);
+                }
+                costSteps = fixedSteps;
                 return;
             }
             float clock = RaceClock;
-            float dt = Time.deltaTime;
+            long t = HostBotCost.Now;
             world.Clock = clock;
             world.Roles(ObstacleClock.Now);
+            t = cost.Lap(CRoles, t);
             if (world.Eyes != null) world.Eyes.Tick(world.Bots);
+            t = cost.Lap(CEyes, t);
             if (world.Way != null) world.Way.Tick();
+            t = cost.Lap(CWayTick, t);
             // (as Update, round 26: the order turns by one each physics step, so no team always plans and claims first;
             // -botFixedOrder: one order)
-            int nBots = bots.Count, turn = FixedOrder || nBots == 0 ? 0 : fixedSteps % nBots;
+            int nBots = bots.Count, turn = FixedOrder || nBots == 0 ? 0 : fixedSteps % nBots, nSeats = 0;
             for (int bi = 0; bi < nBots; bi++)
             {
                 var b = bots[(bi + turn) % nBots];
+                if (b.IsSeat) nSeats++;
                 if (b.Pawn == null || hostFailed.Contains(b)) continue;
-                try { HostStep(b, now, clock, dt); }
+                float dt = Time.deltaTime;
+                if (!ThinkDue(b, now, ref dt)) continue;
+                try { t = HostStep(b, now, clock, dt, t); }
                 catch (Exception e)
                 {
                     // One bot's brain failing stops that bot (it stands), not the match or the other bots.
                     hostFailed.Add(b);
                     Debug.LogWarning($"[BotPlay] host: {b.Name} stopped - {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
                     if (!b.IsSeat && b.Pawn != null) b.Pawn.SetInput(default);
+                    t = HostBotCost.Now;
                 }
             }
             if (world.Way != null) world.Way.Builds();
+            cost.Lap(CBuilds, t);
+            CostFrame(nBots - nSeats, nSeats);
         }
 
-        void HostStep(Bot b, float now, float clock, float dt)
+        // The frame's physics steps and the counters kept elsewhere (the plans, the social layer), into the cost.
+        void CostFrame(int nBots, int nSeats)
+        {
+            cost.Seats(nBots, nSeats);
+            for (; costSteps < fixedSteps; costSteps++) cost.Step();
+            double plan = world.Way != null ? world.Way.PlanMs : 0.0, social = SmartBot.SocialMs;
+            cost.Extra(CPlan, plan - costPlan0);
+            cost.Extra(CSocial, social - costSocial0);
+            costPlan0 = plan;
+            costSocial0 = social;
+        }
+
+        long HostStep(Bot b, float now, float clock, float dt, long t)
         {
             HostFallWatch(b);
             NotePlace(b, now);
@@ -211,9 +306,11 @@ namespace ChessFight.BotPlay
                 // A person: only seen (its own PC gives its input).
                 b.Smart?.Observe(b.Pawn, clock, dt);
                 WatchState(b, clock);
-                return;
+                return cost.Lap(CPeople, t);
             }
+            t = cost.Lap(CNav, t);
             var input = b.Smart != null ? b.Smart.Step(b.Pawn, target, wait, clock, dt) : b.Brain.Step(b.Pawn, target, wait, clock, dt);
+            t = cost.Lap(CThink, t);
             if (!StablesStep(b, clock, ref input) && !RampartTowerStep(b, clock, ref input) && !RampartCraneStep(b, clock, ref input)) RouteClimbStep(b, clock, ref input);
             KnightStep(b, clock, ref input);
             VaultCoinsStep(b, clock, ref input);
@@ -221,12 +318,17 @@ namespace ChessFight.BotPlay
             VaultClimbStep(b, clock, ref input);
             VaultScalesStep(b, clock, ref input);
             if (!PadStep(b, clock, ref input)) MiniGameStep(b, clock, ref input);   // (a promotion pad first: .Pads.cs)
+            t = cost.Lap(CRooms, t);
             MindStep(b, clock, dt, ref input);
+            t = cost.Lap(CMind, t);
             HumanTouch(b, clock, dt, ref input);
+            SkillStep(b, clock, ref input);
             HumanStill(b, dt, input);
+            t = cost.Lap(CHuman, t);
             b.Pawn.SetInput(input);
             WatchState(b, clock);
             Promote(b, now, clock);
+            return cost.Lap(CInput, t);
         }
 
         // CheckRespawn's look without its teleport: a body below the world, not finite or flung is the link's to put back

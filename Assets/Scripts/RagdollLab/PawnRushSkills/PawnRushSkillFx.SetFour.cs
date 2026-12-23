@@ -49,6 +49,7 @@ namespace ChessFight.RagdollLab
             public RagdollPawn who, by;
             public Cc4 kind;
             public float until;
+            public float occupiedUntil;
             // R1034 (skill priority §4-4 rule 5): a freeze's - the hindrance it came over and that one's giver; and a look a
             // freeze came over, held (it ends with no show: the piece is still that, under the freeze).
             public Cc4 under;
@@ -424,6 +425,12 @@ namespace ChessFight.RagdollLab
                 float s = Mathf.Max(0.01f, Kit.EaseOutBack(Mathf.Clamp01(fx.age / 0.16f)) * (1f - outk)) * PawnRushCcTuning.LabelScale;
                 if (S4cHidden(who)) s = 0.01f;   // (swallowed: out of sight)
                 Vector3 at = DrawnHead(who) + Vector3.up * (0.7f + 0.34f * PawnRushCcTuning.LabelScale * CcLabelRank(who));
+                // The flattened piece owns the label. Keep it beside the feet of anyone standing on it.
+                if (look.kind == Cc4.Flat && Clock < look.occupiedUntil)
+                {
+                    float side = cam.WorldToViewportPoint(at).x > 0.78f ? -1f : 1f;
+                    at += cam.transform.right * (side * (0.58f + 0.5f * PawnRushCcTuning.LabelScale)) - Vector3.up * 0.55f;
+                }
                 if (JyWordNear(at, 2.5f)) s = 0.01f;   // (STAGING_REVIEW 공3: a word up here goes first)
                 if (CcNamePopUp(who)) s = 0.01f;   // (its big name is up over it: PawnRushSkillFx.CcNamePop.cs)
                 text.Place(at, cam, s, 1f);

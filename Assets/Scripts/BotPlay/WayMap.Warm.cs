@@ -12,6 +12,10 @@ namespace ChessFight.BotPlay
     {
         bool warmStarted;
         public bool Warmed { get; private set; }
+        // R1128: Advance's own test for a window too far behind to go on with (it fills it all again, at once), and a warmed
+        // map so far behind warmed again (WayWorld.Warm).
+        public bool Behind(double now) => (long)Math.Floor(now / Dt) > KTop - 60;
+        public void Unwarm() => Warmed = false;
         public bool Warming => warmStarted && !Warmed;
 
         // A map just made a piece at a time for a bot waiting at its section (WayWorld.Unready): its window, made from the build's

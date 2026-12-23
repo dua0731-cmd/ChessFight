@@ -219,11 +219,12 @@ namespace ChessFight.BotPlay
 
         // Its way is calm: on the map's floor, not jumping, riding, holding or roped, nothing timed in its plan, and nothing
         // coming over where it stands for 2 s.
-        public bool Calm(double T)
+        // (quiet false: the floor alone, no look at the dangers - the runner's mind, R1128)
+        public bool Calm(double T, bool quiet = true)
         {
             if (Lost || map == null || node < 0 || deck != null || leap != null || holding || ropeOn != null || leapRunning || resting) return false;
             if (plan.Ok && plan.Boards) return false;
-            return map.Edge[node] >= 1f && map.QuietAt(node, T, 1.5);
+            return map.Edge[node] >= 1f && (!quiet || map.QuietAt(node, T, 1.5));
         }
 
         // In the middle of something its way times or holds: a deck, a leap, a hold, a rope, a rest, a boarding planned.
@@ -771,8 +772,8 @@ namespace ChessFight.BotPlay
                 ahead += (map.P[plan.Path[i].Node] - map.P[plan.Path[i - 1].Node]).magnitude;
             }
             if (ahead < 3f || !map.QuietAt(node, T, 2.0)) return target;
-            float t = (float)T;
-            float off = lineLean + .45f * Mathf.Sin(t * 6.283f / linePeriodA + linePhaseA) + .3f * Mathf.Sin(t * 6.283f / linePeriodB + linePhaseB);
+            float off = lineLean + .45f * (float)Math.Sin(T * 6.283 / linePeriodA + linePhaseA)
+                                 + .3f * (float)Math.Sin(T * 6.283 / linePeriodB + linePhaseB);
             float room = Mathf.Min(1.4f, map.Edge[node] - 1f);
             off = Mathf.Clamp(off, -room, room);
             if (Mathf.Abs(off) < .15f) return target;
