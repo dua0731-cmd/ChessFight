@@ -5,6 +5,9 @@
   ChessFight.exe -batchmode -nographics -botMatch pawnrush -botBrain route -botPilot <key>
         -botRouteAnnotate <work>/<key>.visits.txt <work>/<key>.marks.txt
         what people stood on, what met them and how long each spot stayed clear, at the recorded match's seed and clock
+  python build_routes.py check <work folder> [--maps ...]
+        are the marks right: what share of the steps stood on something the marks know, which moving parts "met" a person
+        who walked on untouched
   python build_routes.py make <work folder> --out <Assets/Resources/BotRoutes> [--maps ...]
         <out>/<key>.bytes : the clips a bot plays (no person, no match, no time in them)
 """
@@ -54,16 +57,81 @@ def prep(a):
         print(k, count[k], "visits")
 
 
+def read_marks(path):
+    """visit index -> (movers [(type, how, m/s, path)], rows [(support, lx, ly, lz, hit, clear)])"""
+    out, rows, stand = {}, None, 0.
+    with open(path, encoding="utf-8") as f:
+        for l in f:
+            c = l.split()
+            if c[0] == "H":
+                stand = float(c[1])
+            elif c[0] == "V":
+                rows = []
+                movers = []
+                out[int(c[1])] = movers, rows
+            elif c[0] == "M":
+                movers.append((c[2], c[3], float(c[4]), " ".join(c[5:])))
+            elif c[0] != "END":
+                rows.append(tuple(map(int, c)))
+    return stand, out
+
+
+def read_visits(path):
+    out, v = {}, None
+    with open(path, encoding="ascii") as f:
+        for l in f:
+            c = l.split()
+            if c[0] == "V":
+                v = []
+                out[int(c[1])] = c, v
+            else:
+                v.append(tuple(map(int, c)))
+    return out
+
+
+def check(a):
+    for k in a.maps:
+        m = os.path.join(a.work, k + ".marks.txt")
+        if not os.path.exists(m):
+            print(k, "no marks")
+            continue
+        stand, marks = read_marks(m)
+        visits = read_visits(os.path.join(a.work, k + ".visits.txt"))
+        sup, met, on, lost = collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()
+        up = rows = 0
+        for i, (movers, r) in marks.items():
+            for row, w in zip(visits[i][1], r):
+                rows += 1
+                fl, st = row[4], row[5]
+                if st == 0 and fl & 1 and not fl & 2:
+                    up += 1
+                    sup["still" if w[0] == -1 else "nothing" if w[0] < 0 else "moving"] += 1
+                    if w[0] >= 0:
+                        on[movers[w[0]][0]] += 1
+                    if w[0] == -3:
+                        lost[(round(row[1] / 100), round((row[2]) / 100, 1), round(row[3] / 100))] += 1
+                    if w[4] >= 0:
+                        met[movers[w[4]][0] + " " + movers[w[4]][1]] += 1
+        print(f"== {k}: {len(marks)} of {len(visits)} visits, {rows} rows, hips {stand} m over the floor; on their feet {up}: "
+              + ", ".join(f"{n} {100 * c / max(1, up):.1f}%" for n, c in sup.most_common()))
+        print("   stood on:", ", ".join(f"{n} {c}" for n, c in on.most_common(12)))
+        print("   met while on their feet:", ", ".join(f"{n} {c}" for n, c in met.most_common(12)))
+        print("   nothing known under them, most:", ", ".join(f"{p} {c}" for p, c in lost.most_common(12)))
+
+
 def main():
     p = argparse.ArgumentParser()
     s = p.add_subparsers(dest="cmd", required=True)
     q = s.add_parser("prep")
     q.add_argument("runs")
     q.add_argument("work")
-    q.add_argument("--maps", default=",".join(SIX))
+    q = s.add_parser("check")
+    q.add_argument("work")
+    for q in s.choices.values():
+        q.add_argument("--maps", default=",".join(SIX))
     a = p.parse_args()
     a.maps = a.maps.split(",")
-    prep(a)
+    {"prep": prep, "check": check}[a.cmd](a)
 
 
 if __name__ == "__main__":

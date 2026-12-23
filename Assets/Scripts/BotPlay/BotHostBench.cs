@@ -20,10 +20,17 @@ namespace ChessFight.BotPlay
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (PawnRushBotRunner.BenchSeconds <= 0f || !BotPlayConfig.Current.Active) return;
+            var marks = BotPlayConfig.Current.Active ? RouteAnnotator.Asked() : null;   // (R1152, -botRouteAnnotate: no bench)
+            if (marks == null && (PawnRushBotRunner.BenchSeconds <= 0f || !BotPlayConfig.Current.Active)) return;
             var go = new GameObject("BotPlay Host Bench");
             DontDestroyOnLoad(go);
-            go.AddComponent<BotHostBench>();
+            var bench = go.AddComponent<BotHostBench>();
+            if (marks != null)
+            {
+                bench.enabled = false;
+                bench.StartCoroutine(marks.Run());
+                return;
+            }
             // -botOnlineSize: the obstacles' clock at a Steam match's size (today's Unix seconds, as Steam's server time) - the
             // bots' clock with it (GardenModel.Now). With -botOnlineClock it runs on real time from there.
             if (Array.IndexOf(BotPlayConfig.Args, "-botOnlineSize") >= 0)

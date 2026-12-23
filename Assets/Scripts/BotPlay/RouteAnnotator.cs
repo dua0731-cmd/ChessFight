@@ -15,21 +15,23 @@ namespace ChessFight.BotPlay
     // there and then - what they stood on and where on it, whether a moving part met them, how long the spot stayed clear.
     // The moving parts are functions of the match's seed and its clock, so the course is set to the recorded match's and asked.
     // Nothing a match does; the game quits when it is through.
-    public sealed class RouteAnnotator : MonoBehaviour
+    // Run on the bench's component (BotHostBench.Boot: a player built before this file knows no new boot method of a
+    // swapped bot DLL).
+    public sealed class RouteAnnotator
     {
-        string from, to;
+        readonly string from, to;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Boot()
+        RouteAnnotator(string from, string to)
+        {
+            this.from = from;
+            this.to = to;
+        }
+
+        public static RouteAnnotator Asked()
         {
             var a = BotPlayConfig.Args;
             int i = Array.IndexOf(a, "-botRouteAnnotate");
-            if (i < 0 || i + 2 >= a.Length || !BotPlayConfig.Current.Active) return;
-            var go = new GameObject("BotPlay Route Annotator");
-            DontDestroyOnLoad(go);
-            var r = go.AddComponent<RouteAnnotator>();
-            r.from = a[i + 1];
-            r.to = a[i + 2];
+            return i < 0 || i + 2 >= a.Length ? null : new RouteAnnotator(a[i + 1], a[i + 2]);
         }
 
         sealed class Visit
@@ -73,7 +75,7 @@ namespace ChessFight.BotPlay
             return all;
         }
 
-        IEnumerator Start()
+        public IEnumerator Run()
         {
             PawnRushBotRunner runner = null;
             while (runner == null || !runner.BenchReady)
