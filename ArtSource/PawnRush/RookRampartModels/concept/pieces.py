@@ -75,6 +75,37 @@ RULES
 STONE = "The stone is a few very big blocks with generously rounded, soft edges and shallow seams that are really cut into it, and smooth faces with a faint hand-painted mottling. One warm sandstone colour on the whole object, about #EBCB9B."
 WOOD = "Soft rounded edges, smooth faces, one warm brown, about #A5672F."
 
+# Second round: the first pictures with one thing changed. name: (order, the picture it starts from, the picture that shows the thing, shape)
+FIX = {
+    "wall": (
+        """Image 1 is a finished model sheet picture of a piece of castle wall. Make exactly this picture again: the same camera, the same size in the frame, the same foot roll, the same collar roll, the same three merlons, the same white background. Change only the blocks.
+
+THE BLOCKS: today there are only three or four long blocks in a course. They are too long. Make SIX blocks in every one of the four courses, so that a block is only about TWICE as long as it is high. The blocks are not all alike: the shortest is one and a half times, the longest two and a half times as long as it is high. The upright joints of one course stand over the middle of the blocks below. The first and the last block of every course are whole blocks as well, no thin slivers at the ends.
+THE ROLLS: five long rounded stones in each roll, no thin slivers at the ends.
+
+Image 2 shows the whole castle: its wall has blocks of the right length. Image 3 is a tower of the same castle: take the colour of the stone from it, exactly.
+
+The four courses stay equally high and perfectly level, the front stays perfectly flat. Soft light from everywhere, no cast shadows. No text, nothing else in the picture.
+""",
+        "out/wall_b.png",
+        "ref/castle_near.png",
+        "Landscape format, 3:2.",
+    ),
+    "gate": (
+        """Image 1 is a finished model sheet picture of the square gate block of a castle. Make exactly this picture again: the same camera, the same arch and portcullis in the same size, the same two foot rolls, the same collar and flat roof, the same height, the same depth, the same white background. Change only this:
+
+The front is a little too narrow. Make the walls to the left and to the right of the arch each about one and a half metres wider, by one more big block in every course, so that the front of the building is nearly TWICE as wide as it is high. The arch stays in the middle. Move the camera back a little so that the whole block still fits in the picture.
+
+Image 2 shows the whole castle with this gate. Image 3 is a tower of the same castle: take the colour of the stone from it, exactly.
+
+Soft light from everywhere, no cast shadows. No merlons, no text, nothing else in the picture.
+""",
+        "out/gate_a.png",
+        "ref/castle_near.png",
+        "Landscape format, 3:2.",
+    ),
+}
+
 GROUND_HEAD = """A seamless, tileable square ground texture for a cheerful party game, seen exactly straight from above and filling the whole picture edge to edge.
 
 Image 1 is a finished picture of the place it belongs to: take the ground from there, its colour and its calm. Image 2 shows samples of the game's own surfaces, only for the finish.
@@ -106,6 +137,11 @@ if __name__ == "__main__":
                 "refs": ["ref/castle_near.png", "ref/castle_far.png", "ref/finish.png"],
                 "shape": shape,
             }
+    for name, (text, start, shows, shape) in FIX.items():
+        with open(os.path.join(folder, "prompts", name + "_fix.txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        for take in "de":
+            jobs[f"{name}_{take}"] = {"prompt": f"prompts/{name}_fix.txt", "refs": [start, shows, "out/tower_c.png"], "shape": shape}
     for name, text in GROUND.items():
         with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write(GROUND_HEAD + text + GROUND_TAIL)
