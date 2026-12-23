@@ -121,7 +121,7 @@ def load(path):
     def local(m):
         t, r, s, pre = (0, 0, 0), (0, 0, 0), (1, 1, 1), (0, 0, 0)
         p70 = kid(m, "Properties70")
-        for p in (p70[2] if p70 else []):
+        for p in p70[2] if p70 else []:
             if p[1][0] == "Lcl Translation":
                 t = p[1][4:7]
             elif p[1][0] == "Lcl Rotation":

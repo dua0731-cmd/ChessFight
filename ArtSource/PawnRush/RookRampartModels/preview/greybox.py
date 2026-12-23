@@ -1,20 +1,28 @@
-"""The same place as the grey box: every shape of dy's own list of the level, drawn plainly."""
+"""The rampart's grey box in plain colours, out of dy's own list of the level (rr_layout.py): the layout pictures a concept order is painted over.
+
+python3 greybox.py draft|final <view> [<view> ...]
+"""
 
 import math
 import os
 import sys
 
 import numpy as np
-
 from paths import REPO
 from paths import out as outfile
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(REPO, "Docs/절차적맵/02_코드/blender/rampart"))
 import rr_layout as rl  # noqa: E402
+from stage import F, Stage, ico  # noqa: E402
 
-from rampart import VIEWS  # noqa: E402
-from stage import F, Stage  # noqa: E402
+# view -> (eye, look at, degrees)
+VIEWS = dict(
+    over=((-116, 46, -50), (-15, 3, 55), 40),  # the whole place from its front left corner
+    wall=((-31, 2.6, -7.5), (-15.2, 5.0, 17), 58),  # the outer wall and its ladders from the meadow
+)
+# Map art has no figures: people, workers and chess pieces stay out, and so do the marks on the ground.
+FIGURES = ("person", "crew", "worker", "rook defender", "drill rook", "drill line", "landing mark")
 
 HEX = dict(
     stone="dccfb9",
@@ -101,8 +109,6 @@ def draw(st, keep=lambda s: True):
             b = np.array(s["base"])
             ring(b, b + [0, s["h"], 0], s["d"] / 2, 0.01, c)
         elif k == "ball":
-            from stage import ico
-
             V, T = ico(3)
             S.add((np.array(s["c"]) + V * s["d"] / 2) * F, T, m, N=V * F, color=c)
         elif k == "slab":
@@ -131,10 +137,35 @@ def draw(st, keep=lambda s: True):
             )
 
 
+def place(s):
+    """a shape of the place itself: no figure, no mark"""
+    return s["tag"] not in ("figure", "way") and not any(f in s["name"] for f in FIGURES)
+
+
+def gorges(st):
+    """the land around the spur, which the layout does not have: a river to the left and right, meadows beyond, the ground before and behind"""
+    m = st.S.mat(rough=0.95, spec=0.1, plainb=0.8)
+    water = tuple(_l(v / 255) for v in (70, 150, 190))
+    edge, far = rl.SPUR_X + 1.5, 112
+
+    def box(x0, x1, y0, y1, z0, z1, c):
+        P = np.array([(x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))], float)
+        S = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+        st.S.add(P * F, [t for a, b, c_, d in S for t in ((a, b, c_), (a, c_, d))], m, color=c)
+
+    for s in (-1, 1):
+        box(*sorted((s * far, s * 420)), -40, -5, -320, 520, COL["rock"])
+        box(*sorted((s * far, s * 420)), -5, -4, -320, 520, COL["grass"])
+        box(*sorted((s * edge, s * far)), -40, -37, -320, 520, water)
+    for z0, z1, top in ((-320, -18, 0.0), (rl.KEEP_Z + 3, 520, rl.BAILEY_Y)):
+        box(-edge, edge, -40, top - 1, z0, z1, COL["rock"])
+        box(-edge, edge, top - 1, top, z0, z1, COL["grass"])
+
+
 if __name__ == "__main__":
     st = Stage()
-    draw(st)
-    size, spp = ((960, 540), 10) if sys.argv[1] == "draft" else ((1920, 1080), 16)
-    print(st.S.tris())
+    draw(st, place)
+    gorges(st)
+    size, spp = ((768, 512), 6) if sys.argv[1] == "draft" else ((1536, 1024), 24)
     for v in sys.argv[2:]:
         st.shoot(outfile("grey_" + v), *VIEWS[v], size, spp)

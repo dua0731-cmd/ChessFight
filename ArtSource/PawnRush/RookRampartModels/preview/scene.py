@@ -5,10 +5,9 @@ import struct
 import subprocess
 
 import numpy as np
-from PIL import Image
-
 from paths import HERE, WORK
 from paths import out as outfile
+from PIL import Image
 
 
 def renderer():
@@ -98,6 +97,9 @@ class Scene:
         skyrot=0.0,
         skygain=1.0,
         seegain=1.0,
+        grade=False,
+        fill=(0, 1, 0),
+        fillc=(0, 0, 0),
         ss=2,
     ):
         """ss: drawn that many times larger with as many rays in all, then brought down: clean edges"""
@@ -105,7 +107,7 @@ class Scene:
         f = out + ".bin"
         with open(f, "wb") as h:
             h.write(struct.pack("<8i", size[0], size[1], spp, bounce, self.tris(), len(self.M), len(self.T), passes))
-            g = [*eye, *target, fov, *sun, *sunc, sunr, *top, *hor, *gnd, clouds, expo, fogd, *fogc, seed, seegain]
+            g = [*eye, *target, fov, *sun, *sunc, sunr, *top, *hor, *gnd, clouds, expo, fogd, *fogc, seed, seegain, float(grade), *fill, *fillc]
             h.write(np.array(g + [0.0] * (40 - len(g)), np.float32).tobytes())
             for L in (self.P, self.N, self.C, self.UV):
                 h.write(np.concatenate(L).astype(np.float32).tobytes())

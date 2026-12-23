@@ -5,7 +5,6 @@ import struct
 import zlib
 
 import numpy as np
-
 from paths import WORK, asset
 
 
@@ -55,6 +54,14 @@ def read(path):
                 out[n][y - y0 + l] = np.frombuffer(d, "<f2" if t == 1 else "<f4", W, p)
                 p += w
     return np.dstack([out[k] for k in "RGB"])
+
+
+def morning():
+    """the round's own sky (Resources/Gfx/Sky/sky.exr, drawn with the game's sun), turned to this renderer's way round (skyrot -.25)"""
+    f = os.path.join(WORK, "morning.npy")
+    if not os.path.exists(f):
+        np.save(f, read(asset("Assets/Resources/Gfx/Sky/sky.exr"))[::2, ::-2].astype(np.float32))
+    return np.load(f)
 
 
 def sky():

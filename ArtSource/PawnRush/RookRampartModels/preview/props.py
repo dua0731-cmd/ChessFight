@@ -3,9 +3,8 @@
 import os
 import re
 
-import numpy as np
-
 import fbxread
+import numpy as np
 from paths import REPO
 from paths import asset as get
 
