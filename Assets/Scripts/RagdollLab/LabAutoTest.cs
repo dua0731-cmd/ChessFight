@@ -1111,7 +1111,7 @@ namespace ChessFight.RagdollLab
             });
             bool stillHeld = victim.BeingHeld;
 
-            // Phase 2: mash it standing still, one click every 0.12 s. It should take 5-10 clicks.
+            // Phase 2: mash it standing still, one click every 0.12 s. It should take 22-27 clicks (R1139).
             int plain = -1;
             float highest = 0f;
             yield return MashOut(holder, victim, Vector3.zero, false, n => plain = n, y => highest = Mathf.Max(highest, y));
@@ -1127,8 +1127,8 @@ namespace ChessFight.RagdollLab
             regrabbed &= victim.BeingHeld;
             int power = -1;
             yield return MashOut(holder, victim, Vector3.forward, true, n => power = n, y => highest = Mathf.Max(highest, y));
-            Report("버둥대기: 가만히 5~10번, 당기며 점프하면 더 빨리, 천천히 누르면 못 빠져나감",
-                caught && stillHeld && regrabbed && plain >= 5 && plain <= 10 && power >= 3 && power < plain
+            Report("버둥대기: 가만히 22~27번, 당기며 점프하면 더 빨리, 천천히 누르면 못 빠져나감",
+                caught && stillHeld && regrabbed && plain >= 22 && plain <= 27 && power >= 14 && power < plain
                 && slow < 0 && slowHeld && highest < 1.2f,
                 $"잡힘 {caught}, 1초 가만히 둔 뒤에도 잡힘 {stillHeld}, 다시 잡힘 {regrabbed}, 탈출까지 클릭: 가만히 {plain}번 / 당기며 점프 {power}번 / "
                 + $"0.6초 간격 20초 {(slow < 0 ? "못 빠져나감" : slow + "번")} (끝까지 잡혀 있음 {slowHeld}), 버둥대는 동안 골반 최고 {highest:F2} m (튀어 오름 없음)");
@@ -1138,7 +1138,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Click every <paramref name="every"/> s until the victim is free; reports the clicks it took
         /// (-1 if still held after <paramref name="limit"/> s).</summary>
         IEnumerator MashOut(RagdollPawn holder, RagdollPawn victim, Vector3 pull, bool jump, Action<int> clicks,
-                            Action<float> height, float every = 0.12f, float limit = 4f)
+                            Action<float> height, float every = 0.12f, float limit = 6f)
         {
             float t = 0f, next = 0f;
             int n = 0, escapesBefore = victim.Escapes;

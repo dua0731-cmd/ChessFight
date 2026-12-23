@@ -6730,6 +6730,30 @@ public static class NetworkCoreTests
                 Check(SkillLag.Seconds(-5,-5)==0f,"nonsense is no look-back");
                 // a runner at the sprint speed (3.6 m/s, RagdollTuning.asset) is this far past the picture a 40 ms / 70 ms client aimed at
                 float gap=3.6f*SkillLag.Seconds(40,70); Check(gap>0.45f&&gap<0.52f,"the gap the look-back closes: "+gap); });
+            Test("R1139 struggle: a steady masher needs about 3 s, more captors make it longer, a slow tap never gets out", () => {
+                // The numbers of Assets/Settings/RagdollTuning.asset (struggle*), read from the file so a retune is seen here.
+                string path = null;
+                for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
+                {
+                    var p = System.IO.Path.Combine(dir.FullName, "Assets", "Settings", "RagdollTuning.asset");
+                    if (System.IO.File.Exists(p)) path = p;
+                }
+                Check(path != null, "Assets/Settings/RagdollTuning.asset not found");
+                string asset = System.IO.File.ReadAllText(path);
+                Func<string, float> v = name => float.Parse(System.Text.RegularExpressions.Regex.Match(asset, @"\b" + name + @": ([0-9.]+)").Groups[1].Value,
+                    System.Globalization.CultureInfo.InvariantCulture);
+                float taps = v("struggleTaps"), away = v("struggleAwayBonus"), jump = v("struggleJumpBonus"), grace = v("struggleGrace"), decay = v("struggleDecay");
+                Func<int, float, float, int> clicks = (captors, boost, every) => StruggleMeter.Clicks(
+                    StruggleMeter.Gain(taps, boost, StruggleMeter.Grip(captors, v("struggleCrowd"), v("struggleCrowdMax")), false), every, grace, decay);
+                Check(clicks(1, 1f, .125f) == 24, "standing " + clicks(1, 1f, .125f));
+                Check(clicks(1, away, .125f) == 20, "pulling " + clicks(1, away, .125f));
+                Check(clicks(1, away * jump, .125f) == 17, "pulling and jumping " + clicks(1, away * jump, .125f));
+                Check(clicks(2, 1f, .125f) == 36 && clicks(3, 1f, .125f) == 48 && clicks(4, 1f, .125f) == 60, "two, three, four captors");
+                Check(clicks(9, 1f, .125f) == 60, "the crowd is capped");
+                Check(clicks(0, 1f, .125f) == 24, "no known captor (the eagle) counts as one");
+                Check(clicks(1, 1f, .3f) == 24, "three clicks a second still gets out");
+                Check(clicks(1, 1f, .6f) == -1, "a slow tap does not");
+            });
             Test("R1137 skill picture: a trail says how far back it goes, and one that only the picture has may not have gone far", () => {
                 const int wide=13; var t=new SkillTrail(48,wide); var row=new float[wide]; var got=new float[wide];
                 Check(!t.Covers(0)&&!t.Covers(1e9),"an empty trail goes back to nothing");

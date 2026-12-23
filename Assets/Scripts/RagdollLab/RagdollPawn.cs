@@ -1886,9 +1886,10 @@ namespace ChessFight.RagdollLab
 
         /// <summary>
         /// Thrashing out of a grab: a meter, so it takes a readable number of clicks every time. Each
-        /// left click fills it by 1 / struggleTaps - about nine clicks standing still - and pulling
-        /// away from the captor (struggleAwayBonus) or jumping as you click (struggleJumpBonus) fills
-        /// it faster, down to about five with both. It leaks away when the clicks stop, so a slow tap
+        /// left click fills it by 1 / struggleTaps - 24 clicks standing still, about 3 s of hard mashing
+        /// (R1139; 9 before, 1 s) - and pulling away from the captor (struggleAwayBonus) or jumping as you
+        /// click (struggleJumpBonus) fills it faster, down to about 17 with both. Each further piece holding
+        /// on makes a click worth less (struggleCrowd). It leaks away when the clicks stop, so a slow tap
         /// never gets out. When it is full every hand on the pawn lets go, the two are pushed apart,
         /// and nobody can grab it again for struggleFreeTime.
         ///
@@ -1930,7 +1931,8 @@ namespace ChessFight.RagdollLab
             bool jumping = sinceJumpPress < 0.25f;
             float boost = (pulling ? p.struggleAwayBonus : 1f) * (jumping ? p.struggleJumpBonus : 1f);
             // Out of stamina it still works, at half the rate: being stuck for good is no fun.
-            escapeProgress += boost / Mathf.Max(1f, p.struggleTaps) * (stamina > 0f ? 1f : 0.5f);
+            float grip = ChessFight.Network.StruggleMeter.Grip(Captors(), p.struggleCrowd, p.struggleCrowdMax);
+            escapeProgress += ChessFight.Network.StruggleMeter.Gain(p.struggleTaps, boost, grip, stamina <= 0f);
 
             // The shake, through the part being held, so the grip takes it rather than the skirt.
             // It gets wilder as the meter fills, so the escape is something both players see coming.
@@ -1946,6 +1948,15 @@ namespace ChessFight.RagdollLab
             if (holder != null) holder.bodies[(int)BodyId.Chest].AddForce(-side * 0.35f, ForceMode.Impulse);
 
             if (escapeProgress >= 1f - 1e-4f) BreakFree(p, away);
+        }
+
+        /// <summary>How many different pawns have a hand on this one (R1139). Simulating PC only, as the meter is.</summary>
+        int Captors()
+        {
+            int n = 0;
+            foreach (var other in All)
+                if (other != null && other != this && other.GripAgeOn(this) >= 0f) n++;
+            return n;
         }
 
         /// <summary>Free: every hand on this pawn lets go, both are pushed apart, and it cannot be grabbed

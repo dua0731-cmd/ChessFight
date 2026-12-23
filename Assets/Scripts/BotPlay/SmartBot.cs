@@ -1444,12 +1444,11 @@ namespace ChessFight.BotPlay
             return input;
         }
 
-        // Held: a moment's surprise (0.6-1.8 s), then a click every 1-1.5 TapEvery with a jump every third one, pulling away
+        // Held: a moment's surprise (0.6-1.8 s), then a click every 0.65-0.95 TapEvery with a jump every third one, pulling away
         // from the captor - or against the way it hauls when that is toward the water (TutorialBots.cs:133-146; the struggle
-        // counts both as pulling, RagdollPawn.cs:1916-1921). The game's meter (9 clicks, x1.35 pulling, x1.3 jumping, leaks
-        // 0.6/s after 0.25 s without one) then reaches the captor's let-go (0.7) ~1.6-2.6 s after the grab for a good bot,
-        // ~2.2-3.2 s average, ~3.4-4.9 s novice: people were held 1-5 s. (At the old 0.3-0.7 s and a click every
-        // 0.8-1.2 TapEvery with every other a jump it took ~1.0-1.3 s, and 114 of 118 s2_a_v1 holds ended by 2 s.)
+        // counts both as pulling, RagdollPawn.cs:1916-1921). R1139: the game's meter is 24 clicks now (x1.25 pulling, x1.15
+        // jumping, was 9), so bots click at a person's mashing rate (5-7 a second; it was 1-1.5 TapEvery) or they would hang
+        // on for 5-8 s. Worked out, not measured: free of a person ~3-4 s after the grab for a good bot, ~5-6 s a novice.
         PawnInput Struggle()
         {
             var input = default(PawnInput);
@@ -1475,7 +1474,7 @@ namespace ChessFight.BotPlay
             if (T - heldSince < heldDelay) return input;
             if (T >= nextTap)
             {
-                nextTap = T + P.TapEvery * (1.0 + .5 * rng.NextDouble());
+                nextTap = T + P.TapEvery * (.65 + .3 * rng.NextDouble());
                 tapCount++;
                 input.shove = true;
                 input.jump = tapCount % 3 == 0;

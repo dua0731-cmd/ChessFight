@@ -213,7 +213,7 @@ namespace ChessFight.BotPlay
             if (T - heldSince < heldDelay) return input;
             if (T >= nextTap)
             {
-                nextTap = T + P.TapEvery * (1.0 + .5 * rng.NextDouble());
+                nextTap = T + P.TapEvery * (.65 + .3 * rng.NextDouble());
                 tapCount++;
                 input.shove = true;
                 input.jump = tapCount % 3 == 0;
