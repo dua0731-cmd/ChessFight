@@ -227,10 +227,10 @@ def islands(place):
     """{name: Skin}: every piece's skin, at the size it needs on the sheet (about 500 points a metre)."""
     o = {}
     for i in range(3):
-        o[f"prim{i}"] = feather(136, 560, BROWN, 10 + i * 7, root=.30, quill=.88, barbs=4)
-        o[f"sec{i}"] = feather(128, 420, BROWN, 40 + i * 7, root=.42, quill=.84, barbs=3)
+        o[f"prim{i}"] = feather(136, 560, BROWN, 10 + i * 7, root=.30, quill=.88)
+        o[f"sec{i}"] = feather(128, 420, BROWN, 40 + i * 7, root=.42, quill=.84)
         o[f"back{i}"] = feather(184, 220, BACK, 100 + i * 7, root=.40, quill=.70)
-        o[f"tail{i}"] = feather(144, 460, CREAM, 130 + i * 7, root=.38, quill=.86, barbs=3, shade=.40)
+        o[f"tail{i}"] = feather(144, 460, CREAM, 130 + i * 7, root=.38, quill=.86, barbs=2, shade=.40)
         o[f"arm{i}"] = arm(200, 220, 160 + i * 7) if i < 3 else None
     for i in range(4):
         o[f"cov{i}"] = feather(132, 256, BROWN, 70 + i * 7, root=.36, quill=.76)

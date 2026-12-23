@@ -284,6 +284,9 @@ def build():
     for j, az in enumerate([72, 104, 138, 180]):
         w = {"Neck1": .30, "Neck2": .45, "Head": .25} if az > 130 else None
         lock(f"Hood{j}", on_head(az, .50 + (.06 if az > 130 else 0)) * (V(0, 1, 1) if az == 180 else V(1, 1, 1)), V(0, .55 if az < 120 else .1, -1), .36 + (.13 if az > 130 else 0), .27 + (.03 if az > 130 else 0), lift1=.05, curl=.01, w=w)
+    # (the nape stretches when the bird sits up straight: a row of its own over the seam, on the neck's bones)
+    for j, (az, z, w) in enumerate([(159, .37, {"Neck1": .35, "Body": .65}), (163, .52, {"Neck1": .45, "Neck2": .40, "Body": .15})]):
+        lock(f"Seam{j}", on_head(az, z), V(.05, .30, -1), .46, .30, lift0=-.02, lift1=.030, w=w)
     for j, (az, z, dy, dz, l) in enumerate([(66, .66, 1.0, -.70, .40), (98, .70, .9, -.75, .38), (134, .71, .5, -1.0, .36)]):
         lock(f"Temple{j}", on_head(az, z), V(.1, dy, dz), l, .25, lift1=.05, curl=.015)
     for j, (az, z, l) in enumerate([(163, .72, .37), (146, .86, .36)]):
@@ -331,7 +334,7 @@ def build():
     top = curve([(0, 1.02, .700), (.16, 1.12, .692), (.36, 1.232, .648), (.55, 1.312, .566), (.72, 1.346, .470), (.87, 1.340, .378), (1, 1.314, .300)])
     low = curve([(0, .945, .505), (.16, 1.03, .470), (.36, 1.135, .450), (.55, 1.218, .440), (.72, 1.270, .408), (.87, 1.298, .354), (1, 1.314, .300)])
     wid = curve([(0, .186), (.10, .182), (.22, .160), (.38, .134), (.55, .106), (.72, .073), (.87, .040), (1, .012)])
-    seg = 14
+    seg = 18
     an = np.linspace(0, 2 * np.pi, seg, endpoint=False)
     pts, uv = [], []
     us = np.array([0, .08, .18, .29, .40, .51, .62, .72, .81, .89, .955])
@@ -438,13 +441,17 @@ def build():
         nxt = flights()[idx + 1] if idx + 1 < len(flights()) else None
         mid_r = (root + nxt[2]) * .5 if nxt else root - V(.05, .0, 0)
         mid_a = (ang + nxt[3]) * .5 if nxt else ang + 2
+        # (as high as the arm is thick where they grow: over the hand's thin end they lie low)
+        n_ = int(name[1:])
+        thick_ = lerp(.092, .045, P_AT[PRIMARIES - n_]) if prim else lerp(.118, .092, S_AT[n_ - 1]) if name[0] == "S" else lerp(.150, .118, T_AT[n_ - 1])
+        l1, l2 = .36 * thick_ + .005, .62 * thick_
         for side_, sgn in (("U", 1), ("D", -1)):
             c1l = (.50 if prim else .435) * (1.0 - .04 * (idx % 2)) * (1.06 if name in ("P4", "P3") else 1.0)
             c1 = under(blade("covert", c1l, .205, .046, n=5, camber=.030 + .01 * sgn, bow=bow * .4, ring=RING4), sgn)
-            add(f"Cv1{side_}_{name}", lay_blade(c1, mid_r + V(0, -.02, 0), mid_a, 10, 3.0 * sgn, sgn * .040), f"cov{(idx + (sgn < 0)) % 4}", {name + "_L": 1.0}, "wing", both=True)
+            add(f"Cv1{side_}_{name}", lay_blade(c1, mid_r + V(0, -.02, 0), mid_a, 10, 3.0 if sgn > 0 else -1.0, sgn * l1), f"cov{(idx + (sgn < 0)) % 4}", {name + "_L": 1.0}, "wing", both=True)
             c2l = (.30 if prim else .285) * (1.0 + .05 * (idx % 2))
             c2 = under(blade("covert", c2l, .195, .042, n=4, camber=.030 + .008 * sgn, ring=RING4), sgn)
-            add(f"Cv2{side_}_{name}", lay_blade(c2, root + V(0, -.03, 0), ang + (4 if prim else 0), 9, 6.0 * sgn, sgn * .070), f"cov{(idx + 2 + (sgn < 0)) % 4}", {name + "_L": 1.0}, "wing", both=True)
+            add(f"Cv2{side_}_{name}", lay_blade(c2, root + V(0, .005 if prim else -.02, 0), ang + (4 if prim else 0), 9, 6.0 * sgn, sgn * l2), f"cov{(idx + 2 + (sgn < 0)) % 4}", {name + "_L": 1.0}, "wing", both=True)
 
     # the arm: three carved sleeves on ball joints, wing-shaped across: a full round leading edge, thin over the feathers' roots
     def sleeve(name, a_, b_, sa, sb, bone, isl, cap_a=1.0, cap_b=1.0, seg=18):
@@ -490,7 +497,7 @@ def build():
     al = blade("covert", .40, .15, .05, n=6, camber=.0, bow=-.02)
     d0 = plane_dir(-4)
     m = np.stack([np.cross(d0, V(0, 0, 1)), d0, V(0, 0, 1)], 1)
-    add("Alula", (al[0] @ (turn(d0, -14) @ m).T + WRIST + V(.02, -.035, .055), al[1], al[2]), "cov1", {"Hand_L": 1.0}, "wing", both=True)
+    add("Alula", (al[0] @ (turn(d0, -14) @ m).T + WRIST + V(-.06, -.028, .030), al[1], al[2]), "cov1", {"Hand_L": 1.0}, "wing", both=True)
 
     # ---- the tail
     for k in range(-3, 4):
@@ -573,7 +580,7 @@ def build():
 
 
 BONES_AT = {}
-LID_REST = {"LidUp": 40.0, "LidLo": -50.0}          # degrees from shut to the rest pose, about the lids' hinge
+LID_REST = {"LidUp": 40.0, "LidLo": -62.0}          # degrees from shut to the rest pose, about the lids' hinge
 
 
 def all_bones():
