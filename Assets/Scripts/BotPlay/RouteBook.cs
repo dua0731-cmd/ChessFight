@@ -53,6 +53,7 @@ namespace ChessFight.BotPlay
             public Row[] R;
             public float ToGo, Behind;  // s from its end to the course's end by the best chain; s slower than the best from its place
             public bool Goal;
+            public float More;          // s it cost the bots over that when they tried it (Tools/BotRoutes/score_routes.py; 0: not tried)
             public int[] Next;           // the pieces that go on from its end, the best first
             public float[] Link;        // s between its end and the next one's start
             public Hop[] Hops;
@@ -135,7 +136,8 @@ namespace ChessFight.BotPlay
         {
             using (var r = new BinaryReader(new MemoryStream(data)))
             {
-                if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "CFR1") return null;
+                var mark = Encoding.ASCII.GetString(r.ReadBytes(4));
+                if (mark != "CFR1" && mark != "CFR2") return null;
                 var b = new RouteBook { Stand = r.ReadSingle(), ExitZ = r.ReadSingle() };
                 int parts = r.ReadUInt16();
                 b.Parts = new string[parts];
@@ -149,6 +151,7 @@ namespace ChessFight.BotPlay
                     c.Next = new int[n];
                     c.Link = new float[n];
                     for (int j = 0; j < n; j++) { c.Next[j] = r.ReadUInt16(); c.Link[j] = r.ReadByte() * .01f; }
+                    if (mark == "CFR2") c.More = r.ReadSingle();
                     for (int j = 0; j < c.R.Length; j++)
                     {
                         Row x = default;

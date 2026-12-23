@@ -56,7 +56,7 @@ namespace ChessFight.BotPlay
             float eagerness = b.Smart != null ? Mathf.Clamp01(b.Smart.P.SkillPress) : .5f;
             turn.CheckAt = clock + Mathf.Lerp(.31f, .14f, eagerness);
             var pilot = b.Smart?.WayPilotOf;
-            if (pilot != null && (pilot.Queued || pilot.HasLeap || pilot.InHands)) return;
+            if (pilot != null && (pilot.Prepared != null ? pilot.Prepared.Careful : pilot.Queued || pilot.HasLeap || pilot.InHands)) return;
             minds.TryGetValue(b, out var mind);
             bool cautious = mind != null && (mind.Intent == "careful" || mind.Intent == "keep_lead");
             bool racing = mind != null && (mind.Intent == "catch_up" || mind.Type.SkillWish == "speed");
