@@ -114,10 +114,15 @@ def solids():
 
 # ---------------------------------------------------------------- what follows what
 
+BEHIND = .36
+
+
 def neck(p):
     """Head, the neck's two bones and the body share the ruff by how far a point is above the ruff's rim, which lies low on the
     breast and high on the back: the rim stays on the body whichever way the head turns."""
     h = ((p[:, 2] + .20) - (p[:, 1] + .90) * .62) / 1.177
+    # (behind, more of it: drawn back, the neck would push the leaves' middles under the back and leave their tips out)
+    h = h - BEHIND * smooth(-.36, .02, p[:, 1])
     head = smooth(.20, .50, h)
     n2 = smooth(.06, .34, h) * (1 - head)
     n1 = smooth(-.04, .18, h) * (1 - head - n2)

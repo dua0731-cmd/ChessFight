@@ -1,4 +1,5 @@
 using ChessFight.Game;
+using ChessFight.Gameplay;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -29,7 +30,8 @@ namespace ChessFight.PawnRush
         AudioClip wing, cry;
         float beatPhase, lastBeat;
         int beatCount;
-        bool cried;
+        bool cried, carried;
+        float criedAt = -100f, toesNow = 22f;
 
         public Rigidbody Leg(bool left) => left ? legL : legR;
         public bool Whole => rig != null && rig.Whole;
@@ -135,7 +137,7 @@ namespace ChessFight.PawnRush
         {
             beatPhase = (seed % 7) * .13f;
             glideSeed = (seed % 11) * .71f;
-            cried = false;
+            cried = carried = false;
             beatCount = 0;
             primed = false;
         }
@@ -154,6 +156,7 @@ namespace ChessFight.PawnRush
         //   beat / glide beating when it works (speeding up, climbing, hovering, a pawn on its legs a little), else
         //                gliding - wings flat and rocking, the hands bent up by the air - with a few beats now and then
         //   hover        reared back, the wings sculling, the tail spread down, the legs hanging to be taken
+        //   the face     (R1151) its eyes on its pawn as it comes, pleased while it carries one, a wink as it lets go
         float yawNow, yawVel, bankNow2, climbNow, hoverNow, effortNow, flapNow, tuckNow, lastSpeed, glideSeed;
         bool primed;
         Quaternion body = Quaternion.identity;
@@ -232,17 +235,19 @@ namespace ChessFight.PawnRush
             flapNow = Mathf.MoveTowards(flapNow, flapWant, 1.4f * dt);
             tuckNow = Mathf.MoveTowards(tuckNow, down * fast * .35f, .8f * dt);
 
-            beatPhase += dt * (Mathf.Lerp(2f, 3.3f, hover) + .7f * effortNow + (carrying ? .25f : 0f));
+            // (R1151, dy 12-23: a bird this big beats slowly)
+            beatPhase += dt * (Mathf.Lerp(1.3f, 2.2f, hover) + .45f * effortNow + (carrying ? .15f : 0f));
             var b = new CourseEagleRig.Bird();
             CourseEagleRig.Glide(ref b, air);
             b.handRaiseL += 4f * fast; b.handRaiseR += 4f * fast;
+            b.load -= .14f * fast;
             float mid = Mathf.Lerp(8f, 18f, hover) + 5f * up;
             float span = Mathf.Lerp(32f + 8f * Mathf.Max(effortNow, up), 44f, hover);
             CourseEagleRig.Beat(ref b, beatPhase, flapNow, mid, span, out float rise, out float kick);
             float scull = Mathf.Sin(beatPhase * Mathf.PI * 2f) * hover * flapNow;
             b.sweep -= 13f * scull;
             b.twist -= 9f * scull;
-            CourseEagleRig.Fold(ref b, tuckNow);
+            CourseEagleRig.Tuck(ref b, tuckNow);
             // The turn: the inner wing drawn in and low, the outer one out and high.
             float open = 1f - tuckNow;
             float inR = Mathf.Max(0f, bank) * open, inL = Mathf.Max(0f, -bank) * open;
@@ -254,6 +259,8 @@ namespace ChessFight.PawnRush
             // The legs: hanging to be taken (swinging a little under a hover); drawn up a little round what they hold.
             var legs = carrying ? Clutching : Vector3.Lerp(Clutching, Hanging, Mathf.Max(hover, .6f));
             b.Legs(legs.x, legs.y, legs.z);
+            b.toes = Mathf.MoveTowards(toesNow, carrying ? 46f : Mathf.Lerp(22f, -8f, hover), 160f * dt);
+            toesNow = b.toes;
             float dangle = hover * (carrying ? .3f : 1f);
             b.shankL += 6f * dangle * Mathf.Sin(beatPhase * Mathf.PI * 2f + .6f);
             b.shankR += 6f * dangle * Mathf.Sin(beatPhase * Mathf.PI * 2f + 1.4f);
@@ -270,6 +277,16 @@ namespace ChessFight.PawnRush
             b.neckYaw = Mathf.Clamp(bank * 26f, -32f, 32f);
             b.headYaw = Mathf.Clamp(bank * 8f, -10f, 10f);
             b.headPitch = 6f * down * (1f - hover);
+            // The face: set on its way to its pawn, its eyes on it; pleased with one on its legs, a wink as that one lets go.
+            if (carried && !carrying) rig.Show(EagleMood.Wink, 1.3f);
+            carried = carrying;
+            rig.Mood = carrying ? EagleMood.Happy : hover > .5f ? EagleMood.Calm : EagleMood.Keen;
+            Vector3 there = new Vector3(face.x, 0f, face.z);
+            if (!carrying && there.sqrMagnitude > .01f)
+                b.eyeYaw = Mathf.Clamp(Mathf.DeltaAngle(yawNow, Mathf.Atan2(there.x, there.z) * Mathf.Rad2Deg), -40f, 40f) * .5f;
+            float called = Mathf.Clamp01((Time.time - criedAt) / .8f), call = Mathf.Sin(Mathf.Sqrt(called) * Mathf.PI);
+            b.jaw += 27f * call; b.crest += 15f * call;
+            b.neckPitch -= 16f * call;
             model.localScale = Vector3.one * Mathf.Max(.01f, scale);
             riseNow = rise;
             body = Quaternion.Euler(0f, yawNow, 0f) * Quaternion.Euler(pitch, 0f, roll);
@@ -294,7 +311,14 @@ namespace ChessFight.PawnRush
         {
             if (cried) return;
             cried = true;
+            criedAt = Time.time;
             if (cry != null) voice.PlayOneShot(cry, .8f);
+        }
+
+        /// <summary>Shows something on its face for so many seconds (on this screen only).</summary>
+        public void Feel(EagleMood mood, float seconds)
+        {
+            if (rig != null) rig.Show(mood, seconds);
         }
 
         public Vector3 Head => rig != null && rig.Whole ? rig.Head : transform.position;

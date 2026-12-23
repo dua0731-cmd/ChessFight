@@ -1,4 +1,5 @@
 using ChessFight.Game;
+using ChessFight.Gameplay;
 using UnityEngine;
 using L = ChessFight.RagdollLab.PracticeYardLayout;
 
@@ -9,7 +10,7 @@ namespace ChessFight.RagdollLab
     /// every bone posed from code each frame (EagleRig), one motion laid over another. Each has its own part below:
     ///   on the perch   breathing, weight from foot to foot, the head looking about in quick turns and at a pawn that
     ///                  comes near, a shake of the feathers now and then; after a landing the legs give and the wings
-    ///                  close arm first
+    ///                  are drawn in, then laid on the flanks; left alone for long it dozes off
     ///   getting on     (R882) it sinks on its legs while the pawn hops up onto its back
     ///   the take-off   a crouch with the wings lifted, the leap off straightened legs on the first hard stroke, the legs
     ///                  trailing and then drawn up
@@ -27,6 +28,8 @@ namespace ChessFight.RagdollLab
     ///   the skim       (R873) legs down to the moat's water, the feet bent back by it
     ///   the talons     (R877) thrown down open to take a pawn, closed round the one it carries
     ///   the wind       (R875) coming down in a dive, a streak of cut air off each wing tip
+    ///   the face       (R1151) what it is doing shows on it: pleased when someone gets on, set on a surge, startled and
+    ///                  then dazed by a bump, sleepy left alone; standing, it answers the emotes a pawn does near it
     /// The numbers are in this file beside what they move (degrees, seconds); PracticeYardLayout keeps the lengths of the
     /// motions the flying itself waits for (the crouch).
     /// </summary>
@@ -85,28 +88,27 @@ namespace ChessFight.RagdollLab
         {
             skim = Mathf.MoveTowards(skim, 0f, 4f * dt);
             float settle = Mathf.Clamp01((Time.time - settleAt) / SettleTime);   // 1: long landed
-            float breath = Mathf.Sin(t * 2.2f);
+            float breath = Mathf.Sin(t * Mathf.Lerp(2.2f, 1.3f, doze));
 
-            // The wings: just landed they are still half open and close arm first, the hands a moment later.
+            // The wings: just landed they are still half open; drawn in, then laid on the flanks (EagleBody.Fold).
             EagleRig.Glide(ref b, air);
-            float arm = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.6f, settle)), hand = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 1f, settle));
-            var open = b;
-            EagleRig.Fold(ref b, 1f);
-            b.raiseL = b.raiseR = Mathf.Lerp(open.raiseL + 26f, b.raiseL, arm);
-            b.sweep = Mathf.Lerp(open.sweep, b.sweep, arm);
-            b.elbow = Mathf.Lerp(open.elbow - 20f, b.elbow, arm);
-            b.handSweep = Mathf.Lerp(open.handSweep + 20f, b.handSweep, hand);
-            b.handRaiseL = b.handRaiseR = Mathf.Lerp(open.handRaiseL, b.handRaiseL, hand);
+            b.raiseL += 26f; b.raiseR += 26f;
+            b.elbow -= 20f; b.handSweep += 20f;
+            EagleRig.Fold(ref b, settle);
+            float arm = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.6f, settle));
             // A shake of the feathers now and then (each eagle at its own time): the wings lifted off the body and
             // shivered, the tail wagged, the body puffed up.
             float every = 9f + 2.3f * Index;
-            float rouse = Mathf.Repeat(t, every) < 1.1f && settle >= 1f ? Mathf.Sin(Mathf.Repeat(t, every) / 1.1f * Mathf.PI) : 0f;
+            bool busy = rig.Gesture != EagleGesture.None;
+            float rouse = Mathf.Repeat(t, every) < 1.1f && settle >= 1f && !busy && doze < 0.1f ? Mathf.Sin(Mathf.Repeat(t, every) / 1.1f * Mathf.PI) : 0f;
             float shiver = Mathf.Sin(t * 41f);
-            b.raiseL += rouse * (13f + 4f * shiver) + 1.5f * breath;
-            b.raiseR += rouse * (13f - 4f * shiver) + 1.5f * breath;
-            b.elbow += rouse * 26f;
-            b.handSweep -= rouse * 34f;
+            b.raiseL += rouse * (24f + 5f * shiver) + 1f * breath;
+            b.raiseR += rouse * (24f - 5f * shiver) + 1f * breath;
+            b.elbow += rouse * 20f;
+            b.handSweep -= rouse * 24f;
             b.tailYaw = rouse * 11f * Mathf.Sin(t * 27f);
+            b.tailSpread += rouse * 3f;
+            b.breath = 1.1f * breath;
 
             // The legs: giving under it as it lands and coming up again; then the weight from one foot to the other.
             float give = settle < 1f ? Mathf.Sin(Mathf.Clamp01(settle * 2.4f) * Mathf.PI) * (1f - settle) : 0f;
@@ -137,7 +139,16 @@ namespace ChessFight.RagdollLab
                     }
                 }
             }
-            if (!watching && Time.time >= lookNextAt)
+            Doze(dt, watching || busy || settle < 1f || board > 0f);
+            if (answerTo != null && answerTo.Hips != null && Time.time < answerLookTill)
+            {
+                Vector3 to = answerTo.Hips.position - rig.Head;
+                watching = true;
+                lookWantYaw = Mathf.Clamp(Mathf.DeltaAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg), -80f, 80f);
+                lookWantPitch = Mathf.Clamp(-Mathf.Atan2(to.y, Mathf.Max(0.3f, new Vector2(to.x, to.z).magnitude)) * Mathf.Rad2Deg, -25f, 35f);
+            }
+            if (doze > 0.5f) { lookWantYaw = lookWantPitch = 0f; }
+            else if (!watching && Time.time >= lookNextAt)
             {
                 lookNextAt = Time.time + Random.Range(0.9f, 2.6f);
                 lookWantYaw = Random.Range(-70f, 70f);
@@ -148,18 +159,26 @@ namespace ChessFight.RagdollLab
             // R1105: the carved eagle's neck lies inside its hood, so a look down bends the head on the collar itself;
             // 0.6 of the look (0.35 + 0.25) keeps the lowest one (35 degrees, a pawn at its feet) within 45 degrees of
             // the body's line - at the whole look the beak dug into the collar (the user saw the head bent too far).
-            b.neckPitch = 24f + lookPitch * 0.35f - 10f * rouse;
+            b.neckPitch = 24f + lookPitch * 0.35f - 10f * rouse + 10f * doze;
             b.curl = 22f - 6f * rouse + 8f * give;
             b.neckYaw = lookYaw * 0.8f;
             b.headYaw = lookYaw * 0.2f + 4f * rouse * shiver;
             b.headPitch = lookPitch * 0.25f;
-            b.headRoll = (watching ? 10f * Mathf.Sin(t * 0.7f) : 5f * Mathf.Sin(t * 0.9f)) + 6f * rouse * shiver;
+            b.headRoll = ((watching ? 10f * Mathf.Sin(t * 0.7f) : 5f * Mathf.Sin(t * 0.9f)) + 6f * rouse * shiver) * (1f - doze);
+            // (the eyes there before the head; dozing, the lids go all the way down and half up again)
+            b.eyeYaw = Mathf.Clamp((lookWantYaw - lookYaw) * 0.5f, -24f, 24f);
+            b.lid = 9f * doze * (1f + Mathf.Sin(t * 0.8f));
             b.tailPitch = 14f + 10f * give - 6f * rouse;
 
             float pitch = -30f + 1.2f * breath + 9f * give - 4f * rouse - 10f * (1f - arm);
             float roll = 2.2f * shift + 2f * rouse * shiver;
+            float lift = 0.01f * breath - 0.17f * give + 0.02f * rouse;
+            if (Now == Mode.Boarding) rig.StopGesture();
+            else if (answer != EagleGesture.None && Time.time >= answerAt) { rig.Play(answer); answer = EagleGesture.None; if (answerCry) Play(cryClip, CryVolume * 0.7f); }
+            rig.AddGesture(ref b, ref lift, ref pitch, ref roll);
             riderDrop = 0f;
-            rig.Apply(pos + Vector3.up * (0.01f * breath - 0.17f * give + 0.02f * rouse), yaw, pitch, roll, b);
+            rig.Mood = Mood();
+            rig.Apply(pos + Vector3.up * lift, yaw, pitch, roll, b);
         }
 
         // ------------------------------------------------------------------ the take-off
@@ -181,6 +200,7 @@ namespace ChessFight.RagdollLab
                 EagleRig.Legs(ref b, EagleRig.Standing, EagleRig.Squatting, crouch);
                 pitch = Mathf.Lerp(-30f, -14f, crouch);
                 drop = 0.2f * crouch;
+                b.spread = 5f * crouch;
                 b.neckPitch = Mathf.Lerp(24f, 4f, crouch);
                 b.curl = Mathf.Lerp(22f, 4f, crouch);
                 b.tailPitch = Mathf.Lerp(14f, 26f, crouch);
@@ -193,12 +213,15 @@ namespace ChessFight.RagdollLab
                 float push = Mathf.Clamp01(leap / 0.22f), draw = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 1f, leap));
                 var legs = Vector3.Lerp(Vector3.Lerp(EagleRig.Squatting, Trailing, push), EagleRig.Tucked, draw);
                 b.Legs(legs.x, legs.y, legs.z);
+                b.toes = 34f * Mathf.Max(draw, 0.6f * push);
                 pitch = Mathf.Lerp(-26f, -8f, Mathf.SmoothStep(0f, 1f, leap)) + kick * 1.5f;
                 drop = 0.2f * (1f - push);
                 b.neckPitch = -pitch * 0.7f;
                 b.tailPitch = Mathf.Lerp(30f, 8f, leap);
             }
             riderDrop = -0.7f * rise;
+            rig.StopGesture();
+            rig.Mood = Mood();
             rig.Apply(pos + Vector3.up * (rise - drop), yaw, pitch, 0f, b);
         }
 
@@ -230,6 +253,7 @@ namespace ChessFight.RagdollLab
             b.handRaiseL += 4f * fast + 16f * lift; b.handRaiseR += 4f * fast + 16f * lift;
             b.raiseL += 5f * lift; b.raiseR += 5f * lift;
             b.twist -= 4f * lift;
+            b.load -= 0.14f * fast + 0.6f * lift;
             // The beat: deeper and higher the harder it works; hovering (and braking onto the perch) high short strokes.
             float mid = Mathf.Lerp(8f, 18f, hover) + 5f * up + 9f * reach;
             float span = Mathf.Lerp(31f + 9f * work, 44f, hover);
@@ -250,15 +274,18 @@ namespace ChessFight.RagdollLab
                 b.elbow = Mathf.Lerp(b.elbow, -26f * lifted, w);
                 b.handRaiseL = b.handRaiseR = Mathf.Lerp(b.handRaiseL, 28f * struck - 20f * lifted, w);
                 b.handSweep = Mathf.Lerp(b.handSweep, 30f * lifted, w);
+                b.load = Mathf.Lerp(b.load, 0.7f * lifted - 1.2f * struck, w);
+                b.spread += 6f * struck;
                 surgePitch = -11f * struck + 4f * lifted;
                 kickBack = struck;
                 rise += 0.09f * struck - 0.05f * lifted;
             }
             // The dive: tucked, and at speed shaking in the wind.
-            EagleRig.Fold(ref b, tuck);
+            EagleRig.Tuck(ref b, tuck);
             float shake = (tuck > 0f ? tuck / 0.78f : 0f) * Mathf.InverseLerp(L.FlapSpeed, L.DiveSpeed, flatSpeed);
             b.twist += 1.6f * shake * Mathf.Sin(t * 33f);
             b.handRaiseL += 2.5f * shake * Mathf.Sin(t * 29f); b.handRaiseR += 2.5f * shake * Mathf.Sin(t * 31f + 1f);
+            b.load += 0.35f * shake * Mathf.Sin(t * 37f);
             // The turn (and a slide sideways): the inner wing drawn in and low, the outer one out and high.
             float open = 1f - tuck;
             float inR = Mathf.Max(0f, bank) * open, inL = Mathf.Max(0f, -bank) * open;
@@ -275,8 +302,11 @@ namespace ChessFight.RagdollLab
             b.handRaiseL += 14f * flare; b.handRaiseR += 14f * flare;
             b.elbow = Mathf.Lerp(b.elbow, -6f, flare);
             b.handSweep = Mathf.Lerp(b.handSweep, 6f, flare);
+            b.spread += 6f * flare;
 
             // --- the legs ---
+            // The toes: curled against the belly, loose under a hover, open for the perch and to take.
+            b.toes = Mathf.Lerp(Mathf.Lerp(35f, 14f, hover), -14f, Mathf.Max(reach, 0.7f * flare));
             // Drawn up in flight; hanging under a hover; reaching for the perch; kicked back in a surge; out at a bump.
             var legs = Vector3.Lerp(EagleRig.Tucked, Hanging, 0.8f * hover * (1f - reach));
             legs = Vector3.Lerp(legs, EagleRig.Reaching, Mathf.Max(reach, 0.7f * flare));
@@ -293,6 +323,7 @@ namespace ChessFight.RagdollLab
             {
                 legs = Vector3.Lerp(new Vector3(b.thighL, b.shankL, b.footL), Carried != null ? Clutching : Snatching, grip);
                 b.Legs(legs.x, legs.y, legs.z);
+                b.toes = Mathf.Lerp(b.toes, Carried != null ? 46f : -18f, grip);
             }
             bool low = (Now == Mode.Flying || Now == Mode.Returning) && overWater && HeightAboveFloor < L.SkimFrom && Carried == null;
             skim = Mathf.MoveTowards(skim, low ? 1f : 0f, (low ? 2.5f : 4f) * dt);
@@ -300,6 +331,7 @@ namespace ChessFight.RagdollLab
             {
                 legs = Vector3.Lerp(new Vector3(b.thighL, b.shankL, b.footL), L.SkimLegs, Mathf.SmoothStep(0f, 1f, skim));
                 b.Legs(legs.x, legs.y, legs.z);
+                b.toes = Mathf.Lerp(b.toes, 16f, skim);
                 float water = drag * fast;
                 float fl = 0.5f + 0.5f * Mathf.Sin(t * 17f), fr = 0.5f + 0.5f * Mathf.Sin(t * 14.3f + 1.9f);
                 b.footL -= water * (L.SkimFootBend + 16f * fl); b.footR -= water * (L.SkimFootBend + 16f * fr);
@@ -336,11 +368,64 @@ namespace ChessFight.RagdollLab
                 b.headYaw += 3.5f * tremble;
                 b.headRoll += 3f * tremble;
                 b.raiseL += 2.5f * tremble * open; b.raiseR -= 2.5f * tremble * open;
+                b.jaw += 27f * call;
+                b.crest += 15f * call;
             }
             b.neckPitch += 16f * flare;   // the head drawn back from the wall
 
             riderDrop = -0.7f * rise;
+            rig.StopGesture();
+            rig.Mood = Mood();
             rig.Apply(pos + Vector3.up * rise, yaw, pitch, roll, b);
+        }
+
+        // ------------------------------------------------------------------ what it feels (R1151: its face and its emotes)
+
+        // All of it worked out on each screen from what that screen sees of it; nothing is sent (YardEagle.Net.cs).
+        const float DozeAfter = 40f, AnswerWithin = 8f;
+        float doze, quietFor;                    // 0 awake .. 1 dozing; s with nobody about
+        EagleGesture answer;                     // the emote it is about to do, when, and to whom
+        float answerAt, answerLookTill;
+        bool answerCry;
+        RagdollPawn answerTo;
+
+        // Nobody near for long and nothing going on: it dozes off; someone coming wakes it with a start.
+        void Doze(float dt, bool awake)
+        {
+            quietFor = awake ? 0f : quietFor + dt;
+            if (awake && doze > 0.6f) rig.Show(EagleMood.Surprised, 0.7f);
+            doze = Mathf.MoveTowards(doze, quietFor > DozeAfter + 6f * Index ? 1f : 0f, (awake ? 4f : 0.4f) * dt);
+        }
+
+        EagleMood Mood()
+        {
+            float bumped = Time.time - bumpAt, cried = Time.time - cryAt, surged = Time.time - surgeAt, landed = Time.time - settleAt;
+            if (bumped < 0.45f) return EagleMood.Surprised;
+            if (bumped < 2.1f) return EagleMood.Dazed;
+            if (cried < CryTime) return EagleMood.Angry;
+            switch (Now)
+            {
+                case Mode.Boarding: return EagleMood.Happy;
+                case Mode.TakeOff: return EagleMood.Keen;
+                case Mode.Perched: return doze > 0.5f ? EagleMood.Sleepy : landed < 2.6f ? EagleMood.Happy : EagleMood.Calm;
+                default: return surged < 0.9f || tuck > 0.3f || grip > 0.3f ? EagleMood.Keen : EagleMood.Calm;
+            }
+        }
+
+        // A pawn did an emote (GameEmotes, on every screen alike): standing near it, the eagle looks at it and answers in
+        // kind - a wave for its basic one, a shake of the head for a taunt, a dance for a dance, a droop for dismay, its
+        // wings thrown wide for rage.
+        void AnswerEmote(RagdollPawn by, int emote)
+        {
+            if (Now != Mode.Perched || by == null || by.Hips == null || rig == null || !rig.Whole) return;
+            Vector3 to = by.Hips.position - pos;
+            if (new Vector2(to.x, to.z).magnitude > AnswerWithin || Mathf.Abs(to.y) > 4f) return;
+            answerTo = by;
+            answer = (EagleGesture)(1 + Mathf.Clamp(emote, 0, 4));
+            answerAt = Time.time + 0.55f + 0.2f * (Index % 3);
+            answerLookTill = Time.time + 5f;
+            answerCry = answer == EagleGesture.Flare;
+            quietFor = 0f;
         }
 
         // ------------------------------------------------------------------ the wind off the wing tips (R875)
@@ -446,5 +531,8 @@ namespace ChessFight.RagdollLab
         /// <summary>The check's bump (as a wall met nose first).</summary>
         public void BumpForTest() => StartBump();
         public void CryForTest() => StartCry();
+        /// <summary>Its face and its gesture now (R1151).</summary>
+        public EagleMood Feeling => rig != null ? rig.Shown : EagleMood.Calm;
+        public EagleGesture Answering => rig != null ? rig.Gesture : EagleGesture.None;
     }
 }
