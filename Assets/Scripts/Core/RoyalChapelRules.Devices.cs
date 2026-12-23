@@ -2,14 +2,15 @@ using System;
 
 namespace ChessFight.Network
 {
-    // The Royal Chapel's drums and wax over time (R1131); the font's, the light's, the organ's and the censers' devices have
-    // files of their own. Two kinds:
-    //   on the clock   the wax drips and the hot wicks (and the dishes' ways, the shutters, the organ, the censers): a pure
-    //                  function of the shared obstacle clock and the round's seed, the same on every PC with nothing sent.
+    // The Royal Chapel's drums over time (R1131), and what is sent; the font's, the votive candles', the organ's, the light's and the
+    // censers' devices have files of their own. Two kinds:
+    //   on the clock   the dishes' ways, the shutters, the organ, the censers: a pure function of the shared obstacle clock and
+    //                  the round's seed, the same on every PC with nothing sent (which votive candles are missing: the seed's).
     //   set off        the drums start because someone kneels: the authority judges and sends each one's phase and the time
     //                  since it began in two bytes (Code0/SinceCode); every PC moves the pieces from those (the functions
     //                  below). The dishes' lean is a byte each, the angel's jet two (.Font.cs).
-    //   v4 (12-23) drops the true and cracked bells, their ropes and glass, and the wall of speaking pipes.
+    //   v4 (12-23) dropped the true and cracked bells, their ropes and glass, and the wall of speaking pipes; v5 (12-24) the wax
+    //   drips and the hot wicks, the rising pipes and the two lines of swinging plates.
     public static partial class RoyalChapelRules
     {
         // ------------------------------------------------------------------ the state bytes
@@ -56,85 +57,5 @@ namespace ChessFight.Network
         public static double DrumRimSpeed => 1.5 * Math.PI / DrumTurnSeconds * DrumRadius;
 
         public static Cue DrumCue(int phase) => phase == DrumIdle ? Cue.Go : phase == DrumWarn ? Cue.Warn : Cue.Stop;
-
-        // ------------------------------------------------------------------ ③ the wax drips
-
-        // Over the chute and its foot hang BeamCount candle beams BeamOn metres down it (ChuteFrame), each with CandleCount
-        // candles across, BeamOver over the wax - the two that hang under the bridge of light lower, from its frame. Every
-        // DripPeriod one candle of each beam lets fall a drop of wax: its ring shows DripWarn before, round where it lands;
-        // whoever is in the ring when it lands loses footing DripStagger and is pushed a little on (IStatusReceiver.Stagger: on
-        // its feet, but no moving). Each beam's beat and the candle of each drop come from the round's seed.
-        public const int BeamCount = 6, CandleCount = 5;
-        public static readonly double[] BeamOn = { 3.5, 7.5, 11.5, 15.5, 19.5, 26.5 }, BeamOver = { 6.5, 6.5, 6.5, 4.6, 4.6, 6.5 }, CandleX = { -3.6, -1.8, 0, 1.8, 3.6 };
-        public const double DripPeriod = 3.2, DripWarn = .7, DripRadius = 1.6, DripStagger = 1.2, DripPush = 1.2, DripSplash = .6, BeamReach = 5.1;
-        const int DripSalt = 0x5C1, CandleSalt = 0x5C2, WickSalt = 0x5C3;
-
-        public static double BeamY(int beam) => ChuteY(BeamOn[beam]) + BeamOver[beam];
-
-        // Whether a beam hangs under the bridge of light (from its frame, not from the roof).
-        public static bool BeamUnderLight(int beam)
-        {
-            ChuteFrame.To(0, BeamOn[beam], out double x, out double z);
-            LightFrame.From(x, z, out double d, out _);
-            return Math.Abs(d) < LightHalf;
-        }
-
-        public static double DripOffset(int seed, int beam) => Share(seed, DripSalt, beam) * DripPeriod;
-
-        // The beam's drop that landed last at or before t (its number), and when one lands.
-        public static long DripCycle(double t, int seed, int beam) => (long)Math.Floor((t - DripOffset(seed, beam)) / DripPeriod);
-        public static double DripLands(long cycle, int seed, int beam) => cycle * DripPeriod + DripOffset(seed, beam);
-        public static int DripCandle(int seed, int beam, long cycle) => (int)(Mix(seed, CandleSalt, beam * 100003L + cycle) % CandleCount);
-
-        // Seconds until the beam's next drop lands (0 .. DripPeriod], and its candle.
-        public static double DripUntil(double t, int seed, int beam, out int candle)
-        {
-            long c = DripCycle(t, seed, beam) + 1;
-            candle = DripCandle(seed, beam, c);
-            return DripLands(c, seed, beam) - t;
-        }
-
-        // A candle's cue: Warn while its drop is coming (the ring), Stop a moment after it landed (the splash), Off.
-        public static Cue DripCue(double t, int seed, int beam, int candle)
-        {
-            if (DripUntil(t, seed, beam, out int next) <= DripWarn && next == candle) return Cue.Warn;
-            long last = DripCycle(t, seed, beam);
-            return t - DripLands(last, seed, beam) < DripSplash && DripCandle(seed, beam, last) == candle ? Cue.Stop : Cue.Off;
-        }
-
-        // Where the falling drop is: 1 at its candle, 0 on the floor (it falls through the warning).
-        public static double DripHeight(double until) => until >= DripWarn ? 1 : 1 - (1 - until / DripWarn) * (1 - until / DripWarn);
-
-        // ------------------------------------------------------------------ ③ the hot wicks
-
-        // Two wicks stand up out of the wax (WickX to the right, WickOn down the chute), WickBurn each by turns, which first
-        // from the seed. A lit one throws whoever steps on it on down the chute (WickUp, WickForward; no knockdown) over the
-        // next beam's drips; WickWarn before it lights its lamp blinks.
-        public const int WickCount = 2;
-        public static readonly double[] WickX = { -2.2, 2.2 }, WickOn = { 6, 13.5 };
-        public const double WickRadius = .8, WickBurn = 4, WickWarn = .6, WickUp = 3.2, WickForward = 7.5, WickRest = 1;
-
-        public static int WickFirst(int seed) => (int)(Mix(seed, WickSalt, 0) & 1);
-
-        public static bool WickLit(double t, int seed, int wick) => (Wrap(t, 2 * WickBurn) < WickBurn ? WickFirst(seed) : 1 - WickFirst(seed)) == wick;
-
-        public static Cue WickCue(double t, int seed, int wick) =>
-            WickLit(t, seed, wick) ? Cue.Go : WickBurn - Wrap(t, WickBurn) <= WickWarn ? Cue.Warn : Cue.Off;
-
-        // Where a pawn thrown from a wick comes down on the chute (its hips over the floor again), how fast it falls then,
-        // and when: stepped on the chute's slope.
-        public static double WickLanding(int wick, out double landOn, out double fallSpeed)
-        {
-            double z0 = WickOn[wick], y0 = ChuteY(z0) + PawnHips, t = 0, step = .001;
-            while (t < 5)
-            {
-                t += step;
-                double y = y0 + WickUp * t - Gravity / 2 * t * t, z = z0 + WickForward * t;
-                if (WickUp - Gravity * t < 0 && y <= ChuteY(z) + PawnHips) break;
-            }
-            landOn = z0 + WickForward * t;
-            fallSpeed = Gravity * t - WickUp;
-            return t;
-        }
     }
 }

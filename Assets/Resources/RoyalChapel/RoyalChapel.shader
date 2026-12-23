@@ -349,6 +349,19 @@ Shader "ChessFight/Royal Chapel"
                 return c;
             }
 
+            // A votive candle's glass, lit from within: deep at its foot, light towards the flame, its edges dark where one looks
+            // through the thick of it, a streak where it shines. uv.y runs up it, _Size.z its height.
+            half3 Votive(float2 uv, float3 nws, float3 ws)
+            {
+                float3 eye = normalize(_WorldSpaceCameraPos - ws), v = normalize(mul((float3x3)UNITY_MATRIX_V, nws));
+                float h = saturate(uv.y / _Size.z), facing = saturate(abs(dot(nws, eye)));
+                float flicker = 1 + 0.05 * sin(_Time.y * 7 + ws.x * 3) + 0.03 * sin(_Time.y * 19 + ws.z * 2);
+                half3 c = lerp(_ColorB.rgb, _BaseColor.rgb, saturate(smoothstep(0.12, 0.95, h) * flicker));
+                c = lerp(_ColorB.rgb * 0.82, c, smoothstep(0.05, 0.62, facing));
+                float shine = smoothstep(0.90, 0.985, dot(normalize(v.xz), normalize(float2(-0.55, 0.83)))) * smoothstep(0.04, 0.12, h) * smoothstep(0.96, 0.86, h);
+                return lerp(c, _ColorC.rgb, shine * 0.55);
+            }
+
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
@@ -367,6 +380,7 @@ Shader "ChessFight/Royal Chapel"
                 else if (kind == 10) c = Water(i.p);
                 else if (kind == 11) c = Wax(i.p);
                 else if (kind == 12) c = Mosaic(i.p);
+                else if (kind == 14) c = Votive(i.uv, nws, i.ws);
                 else if (kind == 13) c = lerp(_BaseColor.rgb, _ColorB.rgb, noise(i.p.xz * 7 + _Time.y * 0.7) * 0.6 + 0.4 * noise(i.p.zx * 3 - _Time.y * 0.4));
                 c *= i.color.rgb;
                 // Shade: up 1, sideways a little less (walls that meet differ), down least - never darker than that.

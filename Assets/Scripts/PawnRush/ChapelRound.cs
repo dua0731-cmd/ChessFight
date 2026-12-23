@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChessFight.PawnRush
 {
     // The round's seed for the Royal Chapel's clock devices (R1131): PawnRushSection hands it over when the section is
-    // configured (ISectionPart), and the font, the wax and the rose window read it from here. It sits on Content, whose
+    // configured (ISectionPart), and the font, the votive candles, the organ and the rose window read it from here. It sits on Content, whose
     // frame is the section's (RoyalChapelRules' x, y, z).
     public sealed class ChapelRound : MonoBehaviour, ISectionPart
     {
@@ -16,7 +16,7 @@ namespace ChessFight.PawnRush
         public void OnSection(PawnRushSection section) => seed = section.Seed;
     }
 
-    // A piece of the chapel moved by the shared clock and the round's seed (R1131 v4): a dish, an organ pipe, a censer.
+    // A piece of the chapel moved by the shared clock and the round's seed (R1131 v4): a dish, an organ's key, a censer.
     public abstract class ChapelMover : Obstacle
     {
         [SerializeField] protected ChapelRound round;
@@ -42,25 +42,28 @@ namespace ChessFight.PawnRush
     // The wax running down the chute (R1131): the chute's slab does not move but says it does (IMovingSurface), so a pawn
     // standing on it is carried down at `speed` along this object's local z (the slope's way down, CourseBuilder.SlopeBetween)
     // over and above its own steps - and cannot walk back up. Only over the slab's top, within EdgeMargin of its sides
-    // (ConveyorBeltSurface's R685 rule: a hand on the side or a ray catching the edge is not carried). This object is the
-    // slab's box, scaled to its size: local -0.5 .. 0.5.
+    // (ConveyorBeltSurface's R685 rule: a hand on the side or a ray catching the edge is not carried), and not down in a socket.
+    // This object is the slope's frame: x across it, z down along it from its mouth, its top at y 0; metres (v5: the slab is
+    // one pierced sheet, ChapelMesh.Pierced, no longer a scaled box).
     public sealed class ChapelWaxFlow : MonoBehaviour, IMovingSurface
     {
-        [SerializeField] float speed = 3f;
+        [SerializeField] float speed = 3f, half = 5f, run = 24f;
 
         public float Speed => speed;
 
-        public void Configure(float flow) => speed = flow;
+        public void Configure(float flow, float halfWide, float along)
+        {
+            speed = flow;
+            half = halfWide;
+            run = along;
+        }
 
         const float EdgeMargin = .06f, TopBand = .12f;
 
         public Vector3 PointVelocity(Vector3 worldPoint)
         {
             var p = transform.InverseTransformPoint(worldPoint);
-            var size = transform.lossyScale;
-            float halfWidth = .5f - EdgeMargin / Mathf.Max(.01f, Mathf.Abs(size.x));
-            float low = .5f - TopBand / Mathf.Max(.01f, Mathf.Abs(size.y));
-            bool onTop = Mathf.Abs(p.x) <= halfWidth && p.y >= low && Mathf.Abs(p.z) <= .5f;
+            bool onTop = Mathf.Abs(p.x) <= half - EdgeMargin && p.y >= -TopBand && p.z >= 0f && p.z <= run;
             return onTop ? transform.forward * speed : Vector3.zero;
         }
 
@@ -101,6 +104,39 @@ namespace ChessFight.PawnRush
                 var one = wide[i].GetComponentInParent<ICharacterDriver>();
                 if (one == null || one is Object o && o == null || one.FollowTarget == null || into.Contains(one)) continue;
                 into.Add(one);
+            }
+            return into;
+        }
+
+        // A character some part of whose body comes close to an upright round thing: that part's nearest point.
+        public struct Touch
+        {
+            public ICharacterDriver Who;
+            public Vector3 At;
+            public float Off;
+        }
+
+        // The characters any part of whose body comes within `radius` of the line from `foot` up to `tall` along `up`, each with its
+        // nearest point to it, into `into` (cleared first). `turn` is a frame whose y is `up`.
+        public static List<Touch> Round(Vector3 foot, Vector3 up, float tall, float radius, Quaternion turn, List<Touch> into)
+        {
+            into.Clear();
+            int n = Physics.OverlapBoxNonAlloc(foot + up * (tall * .5f), new Vector3(radius, tall * .5f, radius), near, turn, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var part = near[i];
+                if (part.attachedRigidbody == null) continue;
+                var one = part.GetComponentInParent<ICharacterDriver>();
+                if (one == null || one is Object o && o == null || one.FollowTarget == null) continue;
+                var axis = foot + up * Mathf.Clamp(Vector3.Dot(part.bounds.center - foot, up), 0f, tall);
+                var at = part.ClosestPoint(axis);
+                var off = at - axis;
+                off -= up * Vector3.Dot(off, up);
+                float far = off.magnitude;
+                if (far > radius) continue;
+                int seen = into.FindIndex(t => ReferenceEquals(t.Who, one));
+                if (seen < 0) into.Add(new Touch { Who = one, At = at, Off = far });
+                else if (far < into[seen].Off) into[seen] = new Touch { Who = one, At = at, Off = far };
             }
             return into;
         }

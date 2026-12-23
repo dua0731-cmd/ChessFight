@@ -6,75 +6,146 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ④ The organ on the nave's west wall (R1131 v4, 12-23). Act 1, in its own frame (x north along its front, z into the wall): the
-    // three ranks of rising pipes (ChapelPipe, kinematic bodies nobody climbs: square wooden pipes, a gilded mouth, a lip that
-    // tells what it is about to do, a plume as it blows), the fillers at the ends of the short rank, the ledge behind and the
-    // walk along their south side (CP3). Act 2, in the section's frame: six trumpets out of the case over the pit
-    // (ChapelTrumpets: what is stood on is still, its picture trembles), the case they stick out of, the grille beyond the last.
-    // What the organ looks like above that - its walnut front, the great tin pipes, its crown - is the dresser's (Dress.Nave).
+    // ④ The organ on the nave's west wall (R1131 v4, 12-23; act 1 anew in v5, 12-24). Act 1, in its own frame (x north along its front, z
+    // into the wall): three keyboards of eight white keys, black ones on five of them (ChapelKey, kinematic bodies nobody climbs:
+    // tall wooden bodies under ivory tops), what they tell - amber on the key about to sound, green round the one that is down and an
+    // arrow up over it (ChapelKeyboards) -, between them the strips that never move, the case's cheeks at both ends, the ledge behind and the walk along their south side
+    // (CP4). Act 2, in the section's frame: six trumpets out of the case over the pit (ChapelTrumpets: what is stood on is still,
+    // its picture trembles), the case they stick out of, the grille beyond the last. What the organ looks like above that - its
+    // walnut front, its stops, the great tin pipes, its crown - is the dresser's (DressOrgan).
     public static partial class RoyalChapelBuilder
     {
         static void Organ(CourseBuilder b, ChapelRound round)
         {
-            RisingPipes(b, round);
+            Keyboards(b, round);
             Trumpets(b, round);
         }
 
-        static void RisingPipes(CourseBuilder b, ChapelRound round)
+        // A cheek of the case stands this much over the keyboard beside it: higher than a jump.
+        const float CheekOver = .95f;
+
+        static void Keyboards(CourseBuilder b, ChapelRound round)
         {
             var o = Framed(b, Names.OrganFrame, RC.OrganFrame);
-            float half = F(RC.PipesHalf), walk = F(RC.LedgeWalk), on = F(RC.LedgeOn), back = F(RC.LedgeOn + RC.LedgeDeep), top = F(RC.LedgeY), under = F(RC.NaveY) - SlabDeep;
-            float deep = F(RC.PipeDeep), north = F(RC.NaveZ1 - RC.OrganZ), rail = F(RC.RailThick), over = top + F(RC.RailTall);
-            for (int i = 0; i < RC.PipeCount; i++) Pipe(o, round, i);
-            // The short rank's ends: too high to step onto from any pipe or from the ledge.
-            float side = half - F(RC.PipeWide) * RC.PipeColumns[1] * .5f, gap = F(RC.PipeGap) * .5f;
-            foreach (int s in new[] { -1, 1 })
-                Block(o, "RC organ filler " + (s < 0 ? "S" : "N"), s < 0 ? -half : half - side + gap, s < 0 ? -half + side - gap : half, under, over, deep, deep * 2f);
-            Block(o, "RC organ north end", half + gap, north, under, over, 0f, back);
-            // The ledge and the walk, on their mass.
-            Slab(o, Names.OrganLedge, -half - walk, half + gap, on, back, top);
-            Slab(o, Names.OrganLedge + " walk", -half - walk, -half - gap, 0f, on, top);
-            Block(o, "RC organ mass ledge", -half - walk, half + gap, under, top - SlabDeep, on + gap, back);
-            Block(o, "RC organ mass walk", -half - walk, -half - gap, under, top - SlabDeep, 0f, on);
-            // Rails: over the drop to the front, and between the walk and the pipes below it; to the south one leaps from between
-            // the case and the front rail's corner.
-            Rail(o, "RC organ rail E", -half - walk, -half - gap, 0f, rail, top);
-            Rail(o, "RC organ rail N", -half - gap - rail, -half - gap, rail, on - .5f, top);
+            float half = F(RC.OrganHalf), walk = F(RC.LedgeWalk), walkOn = F(RC.WalkOn), back = F(RC.LedgeOn + RC.LedgeDeep), top = F(RC.LedgeY), under = F(RC.NaveY) - SlabDeep;
+            float deep = F(RC.KeyDeep), gap = F(RC.KeyGap) * .5f, north = F(RC.NaveZ1 - RC.OrganZ), rail = F(RC.RailThick), edge = F(RC.StripOn(RC.KeyboardCount - 1));
+            var next = new Renderer[RC.AllKeys];
+            var down = new Renderer[RC.AllKeys];
+            for (int i = 0; i < RC.AllKeys; i++) Key(o, round, i, out next[i], out down[i]);
+            // The case's cheeks: to the north, rising with the keyboards, to the nave's wall; to the south, before the walk.
+            for (int m = 0; m < RC.KeyboardCount; m++)
+            {
+                bool last = m == RC.KeyboardCount - 1;
+                Block(o, "RC organ cheek N " + m, half + gap, north, under, last ? top + F(RC.RailTall) : F(RC.KeyRestY(m)) + CheekOver, m * deep, last ? back : (m + 1) * deep);
+            }
+            Block(o, "RC organ cheek S", -half - walk, -half - gap, under, F(RC.KeyRestY(0)) + CheekOver, 0f, walkOn);
+            // What never moves: a strip between a keyboard and the next one, level with its keys at rest; behind the last one the
+            // ledge, and the walk, on their mass.
+            for (int m = 0; m + 1 < RC.KeyboardCount; m++)
+                Walkable(Block(o, Names.OrganStrip + " " + m, -half - gap, half + gap, under, F(RC.KeyRestY(m)), F(RC.StripOn(m)), (m + 1) * deep));
+            Slab(o, Names.OrganLedge, -half - walk, half + gap, edge, back, top);
+            Slab(o, Names.OrganLedge + " walk", -half - walk, -half - gap, walkOn, edge, top);
+            Block(o, "RC organ mass ledge", -half - walk, half + gap, under, top - SlabDeep, edge + gap, back);
+            Block(o, "RC organ mass walk", -half - walk, -half - gap, under, top - SlabDeep, walkOn, edge);
+            // Rails: over the drop to the front, and between the walk and the two lower keyboards (the highest is level with it); to
+            // the south one leaps from between the case and the front rail's corner.
+            Rail(o, "RC organ rail E", -half - walk, -half - gap, walkOn, walkOn + rail, top);
+            Rail(o, "RC organ rail N", -half - gap - rail, -half - gap, walkOn + rail, 2f * deep + .3f, top);
             float corner = F(RC.OrganX) - F(RC.TrumpetEnd(0)) - .5f;
-            Rail(o, "RC organ rail S", -half - walk, -half - walk + rail, rail, corner, top);
+            Rail(o, "RC organ rail S", -half - walk, -half - walk + rail, walkOn + rail, corner, top);
+            // The great pipe over each place of the keyboards, once more in green.
+            var pipes = new Renderer[RC.KeyCount];
+            for (int k = 0; k < pipes.Length; k++)
+            {
+                KeyPipe(k, out var foot, out float tall, out float r);
+                var look = new GameObject("Cue organ pipe " + k).transform;
+                look.SetParent(b.parent, false);
+                var m = new ChapelMason(look, "Cue organ pipe " + k);
+                m.Lathe(ChapelLook.CueGreen, foot, Vector3.up, 12, new Vector2(r * .27f, 0f), new Vector2(r * 1.05f, r * 3f), new Vector2(r * 1.05f, tall - r * 1.3f));
+                m.Raise();
+                pipes[k] = look.GetComponentInChildren<Renderer>();
+                pipes[k].enabled = false;
+            }
+            o.parent.gameObject.AddComponent<ChapelKeyboards>().Configure(round, next, down, pipes);
         }
 
-        // Pipe i: a body whose origin is the middle of its top; the solid, boards round it, a gilded mouth on its front, its lip (a
-        // frame on its top: the cue) and the plume of its breath.
-        static void Pipe(CourseBuilder o, ChapelRound round, int i)
+        // Key i: a body whose origin is the middle of its top: ivory over a tall wooden body, a black key on it where it has one; what tells
+        // that it is about to go down (its front framed in amber with an arrow down, its top framed), and that it is down (its top
+        // framed in green, on the wall behind it a green frame and an arrow up).
+        static void Key(CourseBuilder o, ChapelRound round, int i, out Renderer next, out Renderer down)
         {
-            int rank = RC.PipeRank(i);
-            float wide = F(RC.PipeWide - RC.PipeGap), deep = F(RC.PipeDeep - RC.PipeGap), low = F(RC.PipeLowY(rank)), tall = low - F(RC.PipeFoot);
-            var body = Body(o.parent, Names.Pipe(i));
-            body.transform.localPosition = V(F(RC.PipeX(rank, RC.PipeColumn(i))), low, F(RC.PipeOn(rank)));
-            var solid = YardKit.Box(body.transform, Names.Pipe(i) + " body", V(0f, -tall * .5f, 0f), V(wide, tall, deep), ChapelLook.WoodOwn, Solid.NoClimb);
-            Walkable(solid);
-            // Its top: a pale sheet a pawn stands on, round it a gilded edge, and on that the lip.
-            var look = new ChapelMason(body.transform, Names.Pipe(i) + " look");
-            look.Box(ChapelLook.Marble, V(-wide * .5f + .2f, -.02f, -deep * .5f + .2f), V(wide * .5f - .2f, .008f, deep * .5f - .2f));
-            foreach (int s in new[] { -1, 1 })
+            int board = RC.KeyBoard(i), place = RC.KeyPlace(i);
+            float x = F(RC.KeyWide - RC.KeyGap) * .5f, z = F(RC.KeyLong - RC.KeyGap) * .5f, tall = F(RC.KeyLowY(board) - RC.KeyFoot), lift = F(RC.KeyLift);
+            const float ivory = .42f;
+            var body = Body(o.parent, Names.Key(i));
+            body.transform.localPosition = V(F(RC.KeyX(place)), F(RC.KeyRestY(board)), F(RC.KeyOn(board)));
+            Walkable(Unseen(YardKit.Box(body.transform, Names.Key(i) + " body", V(0f, -tall * .5f, 0f), V(2f * x, tall, 2f * z), Grey, Solid.NoClimb)));
+            var look = new ChapelMason(body.transform, Names.Key(i) + " look");
+            look.Box(ChapelLook.Ivory, V(-x, -ivory, -z), V(x, 0f, z));
+            look.Box(ChapelLook.WoodOwn, V(-x, -tall, -z), V(x, -ivory, z));
+            look.Box(ChapelLook.Gold, V(-x + .1f, -lift + .26f, -z - .015f), V(x - .1f, -lift + .33f, -z));
+            if (RC.KeyBlack(place))
             {
-                look.Box(ChapelLook.Gold, V(s * (wide * .5f - .02f), -.09f, 0f), V(.05f, .2f, deep + .02f), Quaternion.identity);
-                look.Box(ChapelLook.Gold, V(0f, -.09f, s * (deep * .5f - .02f)), V(wide + .02f, .2f, .05f), Quaternion.identity);
+                float bx1 = x - .04f, bx0 = bx1 - F(RC.BlackWide), bz1 = z - .02f, bz0 = bz1 - F(RC.BlackDeep), high = F(RC.BlackTall);
+                Walkable(Unseen(YardKit.Box(body.transform, Names.Key(i) + " black", V((bx0 + bx1) * .5f, high * .5f, (bz0 + bz1) * .5f), V(bx1 - bx0, high, bz1 - bz0), Grey, Solid.NoClimb)));
+                look.Box(ChapelLook.Ebony, V(bx0, 0f, bz0), V(bx1, high - .04f, bz1));
+                look.Box(ChapelLook.Ebony, V(bx0 + .03f, high - .04f, bz0 + .05f), V(bx1 - .03f, high, bz1));
             }
-            // The mouth: a gilded sheet on its front, a dark slot under it.
-            var front = V(0f, 0f, -deep * .5f);
-            var mouth = new List<Vector2> { new Vector2(-.55f, -1.15f), new Vector2(-.55f, -.75f), new Vector2(0f, -.35f), new Vector2(.55f, -.75f), new Vector2(.55f, -1.15f) };
-            look.Fill(ChapelLook.Gold, front, Vector3.right, Vector3.back, mouth, .012f);
-            look.Box(ChapelLook.VelvetDeep, front + V(0f, -1.27f, 0f), V(1.1f, .2f, .03f), Quaternion.identity);
             look.Raise();
-            var lipMason = ChapelMesh.Frame("Cue pipe lip", wide - .02f, deep - .02f, .17f, .012f, .05f);
-            var lip = Shape(body.transform, "Cue pipe lip " + i, lipMason, Vector3.zero, Solid.None, ChapelLook.CueGreen).GetComponent<Renderer>();
-            lip.enabled = false;
-            // Its breath: a puff that swells and curls as it goes up.
-            var plume = Turned(body.transform, "Cue pipe breath " + i, Vector3.zero, Vector3.up, 18, new Vector2(.75f, .02f), new Vector2(.95f, .35f), new Vector2(.72f, .75f), new Vector2(1.08f, 1.25f), new Vector2(.8f, 1.7f), new Vector2(1.0f, 2.1f), new Vector2(.62f, 2.55f), new Vector2(0f, 2.75f));
-            plume.enabled = false;
-            body.gameObject.AddComponent<ChapelPipe>().Configure(round, i, lip, plume);
+            // About to go down.
+            var amber = Told(body.transform, "Cue key next " + i, ChapelLook.CueAmber, m =>
+            {
+                float f = -z - .02f;
+                m.Box(ChapelLook.CueAmber, V(-x, -ivory, f), V(x, -.01f, -z));
+                foreach (int s in new[] { -1, 1 }) m.Box(ChapelLook.CueAmber, V(s > 0 ? x - .1f : -x, -lift + .04f, f), V(s > 0 ? x : -x + .1f, -ivory, -z));
+                m.Box(ChapelLook.CueAmber, V(-x, -lift + .04f, f), V(x, -lift + .14f, -z));
+                Arrow(m, ChapelLook.CueAmber, V(0f, -lift * .56f, f), Vector3.right, Vector3.back, -1f, .5f);
+                Border(m, ChapelLook.CueAmber, x, z, .11f, .022f);
+            });
+            // Down: step on.
+            var green = Told(body.transform, "Cue key down " + i, ChapelLook.CueGreen, m =>
+            {
+                float w = z - .012f, high = lift - ivory - .05f;
+                Border(m, ChapelLook.CueGreen, x, z, .13f, .024f);
+                foreach (int s in new[] { -1, 1 }) m.Box(ChapelLook.CueGreen, V(s > 0 ? x - .08f : -x, 0f, w), V(s > 0 ? x : -x + .08f, high, z));
+                m.Box(ChapelLook.CueGreen, V(-x, high - .08f, w), V(x, high, z));
+                Arrow(m, ChapelLook.CueGreen, V(0f, lift * .47f, w), Vector3.right, Vector3.back, 1f, .5f);
+            });
+            next = amber;
+            down = green;
+            body.gameObject.AddComponent<ChapelKey>().Configure(round, i);
+        }
+
+        // One of a device's tellings: its shapes in one material, out of sight until it is told.
+        static Renderer Told(Transform parent, string name, Material material, System.Action<ChapelMason> shape)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            var m = new ChapelMason(root, name);
+            shape(m);
+            m.Raise();
+            var look = root.GetComponentInChildren<Renderer>();
+            look.enabled = false;
+            return look;
+        }
+
+        // A border `bar` wide round a level top, half its size x by z, `high` over it.
+        static void Border(ChapelMason m, Material material, float x, float z, float bar, float high)
+        {
+            m.Box(material, V(-x, .002f, -z), V(x, high, -z + bar));
+            m.Box(material, V(-x, .002f, z - bar), V(x, high, z));
+            m.Box(material, V(-x, .002f, -z + bar), V(-x + bar, high, z - bar));
+            m.Box(material, V(x - bar, .002f, -z + bar), V(x, high, z - bar));
+        }
+
+        // An arrow on a wall that faces `outward`, up (1) or down (-1), `size` from its middle to its tip.
+        static void Arrow(ChapelMason m, Material material, Vector3 at, Vector3 right, Vector3 outward, float up, float size)
+        {
+            Vector3 Put(float x, float y) => at + right * x * size + Vector3.up * y * up * size + outward * .004f;
+            Vector3 tip = Put(0f, 1f), l = Put(-.72f, .1f), r = Put(.72f, .1f), a = Put(-.28f, .1f), b = Put(.28f, .1f), c = Put(.28f, -.8f), d = Put(-.28f, -.8f);
+            // Seen from outside the way the clock goes, whichever way it points.
+            if (up > 0f) { m.Face(material, l, tip, r); m.Face(material, d, a, b, c); }
+            else { m.Face(material, r, tip, l); m.Face(material, a, d, c, b); }
         }
 
         // A breath: a shape turned on an axis, white and half seen through.

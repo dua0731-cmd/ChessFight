@@ -2,108 +2,141 @@ using System;
 
 namespace ChessFight.Network
 {
-    // ④ The organ on the nave's west wall, in two acts (R1131 v4, 12-23). The user on the wall of speaking pipes it replaces:
-    // "그냥 위험한 벽을 그때그때 피해서 벽을 오르기만 하는 구조인 게 윗궁이라는 … 난이도가 높아야 되는 맵으로서는 조금
-    // 부족하지 않나"; the two acts were proposed (proposal 3.13) and chosen ("그렇게 지어보고").
-    //   act 1, the rising pipes   three ranks of square wooden pipes, one behind the other, each sliding up and down PipeLift:
-    //                             a rank's highest is the next one's lowest. Nothing here is climbed: one rides a pipe up and
-    //                             steps over onto the pipe behind that has just come down. At its top a pipe speaks, and its
-    //                             breath throws whoever still stands on it back off the front; then it sinks.
-    //   act 2, the trumpets       from the organ's ledge south to the west gallery, TrumpetCount trumpets stick out of the case
-    //                             over the pit, each a step higher: one jumps from one to the next. The organ plays a score
-    //                             on them: a trumpet trembles TrumpetWarn, then blares and throws whoever stands on it off.
+    // ④ The organ on the nave's west wall, in two acts (R1131 v4, 12-23; act 1 made anew in v5, 12-24). The user on v4's first act,
+    // eleven wooden pipes rising and sinking: "이 계단같이 생긴 이 구간이 대체 뭘 나타내고 싶은 건지 모르겠어"; of what was proposed
+    // (3.14) they chose the thing everybody knows an organ by ("권장안으로 지어"):
+    //   act 1, the keyboards     KeyboardCount keyboards, each above and behind the one before, as at an organist's bench: KeyCount
+    //                            white keys each, black ones on five of them. The organ plays by itself. A key that sounds goes down
+    //                            as far as the keyboard below; whoever steps onto it there rides up with it. Nothing here throws:
+    //                            one is only shoved off it, a tier down.
+    //   act 2, the trumpets      from the organ's ledge south to the west gallery, TrumpetCount trumpets stick out of the case
+    //                            over the pit, each a step higher: one jumps from one to the next. The organ plays a score
+    //                            on them: a trumpet trembles TrumpetWarn, then blares and throws whoever stands on it off.
     // All of it is the shared clock's and the seed's: nothing is sent.
-    //   OrganFrame: `on` into the case from the front of the first rank, `right` north along it.
+    //   OrganFrame: `on` into the case from the front of the lowest keyboard, `right` north along it: its keys go up from left to
+    //   right.
     public static partial class RoyalChapelRules
     {
         // ------------------------------------------------------------------ act 1's place
 
-        public const double OrganX = -20, OrganZ = 86.6;
+        public const double OrganX = -18.2, OrganZ = 86.6;
         public static readonly Turned OrganFrame = new Turned(OrganX, OrganZ, -90);
-        // Ranks PipeDeep deep each: PipeWide wide pipes, PipeColumns of them, the second rank's half a pipe across, so that
-        // each pipe's back touches two of the next rank's. PipeGap between neighbours: a pawn's hand does not fit in it.
-        public const int PipeRanks = 3, PipeCount = 11;
-        public static readonly int[] PipeColumns = { 4, 3, 4 };
-        public const double PipeWide = 2.4, PipeDeep = 2.2, PipeGap = .06, PipeLift = 2.65, PipeLow = NaveY + .1, PipeFoot = NaveY - 2.7;
-        public static double PipesHalf => PipeWide * PipeColumns[0] / 2;
-        // The ledge behind the last rank as high as that rank goes, LedgeDeep to the wall, and along the pipes' south side
-        // LedgeWalk wide out over the whole front: from there one looks down the trumpets.
-        public const double LedgeY = PipeLow + PipeRanks * PipeLift, LedgeDeep = 2.4, LedgeWalk = 1.5;
-        public static double LedgeOn => PipeRanks * PipeDeep;
-        public static double LedgeSouth => OrganZ - PipesHalf - LedgeWalk;
+        // A keyboard every KeyDeep: KeyCount keys KeyWide wide and KeyLong deep, KeyGap between neighbours (a pawn's hand does not
+        // fit in it). At rest the lowest one's tops lie KeyLift over KeyLow, a step over the floor; every next keyboard KeyLift
+        // higher. A key goes down KeyLift: level with the keyboard before it. Under its top it is a tall wooden body, KeyFoot deep.
+        // Behind the keys, KeySlip deep up to the next keyboard's front, lies a strip that never moves, level with them at rest -
+        // the strip of felt behind a real organ's keys. There one waits for the next keyboard's key (12-24: bots that waited on
+        // the keys themselves went down with them again and again, three times the seconds meant).
+        public const int KeyboardCount = 3, KeyCount = 8, AllKeys = KeyboardCount * KeyCount;
+        public const double KeyWide = 1.2, KeyDeep = 3, KeySlip = .7, KeyLong = KeyDeep - KeySlip, KeyGap = .06, KeyLift = 2.65, KeyLow = NaveY + .1, KeyFoot = NaveY - 2.7, OrganHalf = KeyWide * KeyCount / 2;
+        // The black keys: on the right of the white keys that have one, at the back, no higher than a pawn steps by itself.
+        public const double BlackWide = .5, BlackDeep = 1.3, BlackTall = .24;
+        public static bool KeyBlack(int key) => key == 0 || key == 1 || key == 3 || key == 4 || key == 5;
+        // The ledge behind the last keyboard, level with it, its strip and LedgeDeep more to the wall; along the keyboards' south side, from WalkOn,
+        // a walk LedgeWalk wide as high as the ledge: from there one looks down the trumpets.
+        public const double LedgeY = KeyLow + KeyboardCount * KeyLift, LedgeOn = KeyboardCount * KeyDeep, LedgeDeep = 1.8, LedgeWalk = 1.5, WalkOn = 1.8;
+        public static double LedgeSouth => OrganZ - OrganHalf - LedgeWalk;
 
-        public static int PipeIndex(int rank, int column) => column + (rank > 0 ? PipeColumns[0] : 0) + (rank > 1 ? PipeColumns[1] : 0);
-        public static int PipeRank(int pipe) => pipe < PipeColumns[0] ? 0 : pipe < PipeColumns[0] + PipeColumns[1] ? 1 : 2;
-        public static int PipeColumn(int pipe) => pipe - PipeIndex(PipeRank(pipe), 0);
-        public static double PipeX(int rank, int column) => (column - (PipeColumns[rank] - 1) * .5) * PipeWide;
-        public static double PipeOn(int rank) => (rank + .5) * PipeDeep;
-        public static double PipeLowY(int rank) => PipeLow + rank * PipeLift;
+        public static int KeyIndex(int board, int key) => board * KeyCount + key;
+        public static int KeyBoard(int index) => index / KeyCount;
+        public static int KeyPlace(int index) => index % KeyCount;
+        public static double KeyX(int key) => (key + .5) * KeyWide - OrganHalf;
+        // The middle of a keyboard's keys, and where the strip behind them begins.
+        public static double KeyOn(int board) => board * KeyDeep + KeyLong / 2;
+        public static double StripOn(int board) => board * KeyDeep + KeyLong;
+        // Where a keyboard's keys go down to, and where they rest.
+        public static double KeyLowY(int board) => KeyLow + board * KeyLift;
+        public static double KeyRestY(int board) => KeyLow + (board + 1) * KeyLift;
 
-        // The pipe a point of the front (right, on) lies over, or -1.
-        public static int PipeAt(double right, double on)
+        // The key a point of the front (right, on) lies over, or -1: beside them, or on a strip.
+        public static int KeyAt(double right, double on)
         {
-            int rank = (int)Math.Floor(on / PipeDeep);
-            if (rank < 0 || rank >= PipeRanks) return -1;
-            int column = (int)Math.Floor(right / PipeWide + PipeColumns[rank] * .5);
-            return column < 0 || column >= PipeColumns[rank] ? -1 : PipeIndex(rank, column);
+            int board = (int)Math.Floor(on / KeyDeep), key = (int)Math.Floor((right + OrganHalf) / KeyWide);
+            return board < 0 || board >= KeyboardCount || on > StripOn(board) || key < 0 || key >= KeyCount ? -1 : KeyIndex(board, key);
         }
 
         // ------------------------------------------------------------------ act 1's tune
 
-        // A pipe's round, PipePeriod: down PipeRest, up in PipeRise, up there PipeHold - its last PipeWarn its lip blinks, and in
-        // the last PipeBlow of that it blows - and down again in PipeSink.
-        public const double PipeRest = 1.3, PipeRise = 1.7, PipeHold = 1.4, PipeSink = 1.6, PipePeriod = PipeRest + PipeRise + PipeHold + PipeSink, PipeWarn = .8, PipeBlow = .2;
-        // Its breath: back off the front and up, no knockdown.
-        public const double PipeBack = 3.4, PipeUp = 3.2;
-        // The next rank's pipe comes to rest PipeLate after the one before it has come up.
-        public const double PipeLate = .1;
-        const int PipeSalt = 0x5C8;
-
-        // When each pipe comes down to rest, seconds into the round, by seed. The first rank comes down by turns, every other pipe
-        // half a round apart. Behind it each pipe of the next rank waits for one of the two it touches; three pipes cannot wait for
-        // four, so one pipe of the first rank leads nowhere (its rider sees both pipes behind it up, and is blown back to the
-        // floor), and one of the last rank's four waits for nobody.
-        static double[] PipeTimes(int seed)
+        // One key of a keyboard sounds at a time: it goes down in KeySink, stays down KeyStay (the higher the keyboard, the
+        // quicker its tune) and comes up in KeyRise; as it leaves, the next one goes down. KeyGlow before that the next one lights
+        // up: one is told where to be while the last one is still down.
+        public const double KeySink = .3, KeyRise = 1.2;
+        public static readonly double[] KeyStay = { 1.25, 1, .8 }, KeyGlow = { .8, .7, .6 };
+        public static double KeyBeat(int board) => KeySink + KeyStay[board];
+        // Loops of TuneNotes notes, read from left to right or mirrored: a key is never more than three from the last one, comes back after
+        // two others at the soonest (it has come up by then), and within five notes both ends of the keyboard have their turn.
+        static readonly int[][] Tunes =
         {
-            uint h = Mix(seed, PipeSalt, 0);
-            int alone = (int)(h & 3), spare = (int)(h >> 2 & 3), first = (int)(h >> 4 & 1);
-            var at = new double[PipeCount];
-            const double next = PipeRest + PipeRise + PipeLate;
-            for (int c = 0; c < 4; c++) at[c] = (c + first & 1) * PipePeriod / 2;
-            for (int j = 0; j < 3; j++) at[4 + j] = Wrap(at[j < alone ? j : j + 1] + next, PipePeriod);
-            for (int k = 0; k < 4; k++) at[7 + k] = Wrap((k == spare ? at[4 + Math.Min(k, 2)] + PipePeriod / 2 : at[4 + (k < spare ? k : k - 1)]) + next, PipePeriod);
-            return at;
+            new[] { 2, 3, 6, 4, 7, 5, 2, 0, 1, 3, 5, 4 },
+            new[] { 1, 4, 6, 5, 3, 2, 4, 7, 5, 3, 0, 2 },
+            new[] { 6, 4, 1, 0, 2, 5, 7, 6, 4, 2, 3, 5 },
+            new[] { 6, 4, 2, 0, 1, 4, 3, 5, 7, 6, 3, 5 },
+        };
+        public const int TuneNotes = 12;
+        const int KeySalt = 0x5C8;
+
+        public static int TuneCount => Tunes.Length * 2;
+        // Each keyboard's own tune, no two alike.
+        public static int TuneOf(int seed, int board) => (int)((Mix(seed, KeySalt, 0) + (uint)board * 3) % (uint)TuneCount);
+        // Note n of a keyboard: its key.
+        public static int TuneKey(int seed, int board, long n)
+        {
+            int tune = TuneOf(seed, board), key = Tunes[tune / 2][(int)(((n % TuneNotes) + TuneNotes) % TuneNotes)];
+            return (tune & 1) == 0 ? key : KeyCount - 1 - key;
         }
 
-        static double[] pipeTimes;
-        static int pipeSeed = int.MinValue;
-
-        // Seconds since the pipe last came to rest, 0 .. PipePeriod.
-        public static double PipeSince(double t, int seed, int pipe)
+        // The note a keyboard plays at t, and how long ago its key began to go down.
+        public static long KeyNote(double t, int seed, int board, out double into)
         {
-            if (pipeTimes == null || pipeSeed != seed)
-            {
-                pipeTimes = PipeTimes(seed);
-                pipeSeed = seed;
-            }
-            return Wrap(t + Share(seed, PipeSalt, 1) * PipePeriod - pipeTimes[pipe], PipePeriod);
+            double beat = KeyBeat(board), at = t + Share(seed, KeySalt, 1 + board) * beat * TuneNotes;
+            double n = Math.Floor(at / beat);
+            into = at - n * beat;
+            return (long)n;
         }
 
-        // How far up it is, 0 .. 1.
-        public static double PipeRaised(double since) =>
-            since < PipeRest ? 0 : since < PipeRest + PipeRise ? Smooth((since - PipeRest) / PipeRise) : since < PipePeriod - PipeSink ? 1 : 1 - Smooth((since - PipePeriod + PipeSink) / PipeSink);
-
-        public static double PipeTop(double t, int seed, int pipe) => PipeLowY(PipeRank(pipe)) + PipeLift * PipeRaised(PipeSince(t, seed, pipe));
-
-        public static bool PipeBlows(double since) => since >= PipePeriod - PipeSink - PipeBlow && since < PipePeriod - PipeSink;
-        // Its round's number (a pawn is blown off once a round).
-        public static long PipeRound(double t, int seed, int pipe) => (long)Math.Round((t + Share(seed, PipeSalt, 1) * PipePeriod - PipeSince(t, seed, pipe)) * 1000);
-
-        // Its lip: green while it rests and takes riders, amber before it blows, red as it does and while it sinks.
-        public static Cue PipeCue(double since)
+        // How far up a key is, 0 .. 1, `since` seconds after it began to go down. It is quick to go up and slow to stop: a rider keeps
+        // his feet (no more than 6 m/s2 less than he weighs).
+        public static double KeyRaised(double since, int board)
         {
-            double top = PipePeriod - PipeSink;
-            return since < PipeRest ? Cue.Go : since < top - PipeWarn ? Cue.Off : since < top - PipeBlow ? Cue.Warn : Cue.Stop;
+            if (since < 0) return 1;
+            if (since < KeySink) return 1 - Smooth(since / KeySink);
+            double u = (since - KeyBeat(board)) / KeyRise;
+            return u <= 0 ? 0 : u >= 1 ? 1 : u < KeyHaste ? u * u / KeyHaste : 1 - (1 - u) * (1 - u) / (1 - KeyHaste);
+        }
+        const double KeyHaste = .35;
+
+        // Seconds since the key last began to go down; what sounds longer ago than its way back up counts as up.
+        public static double KeySince(double t, int seed, int index)
+        {
+            int board = KeyBoard(index), key = KeyPlace(index);
+            long n = KeyNote(t, seed, board, out double into);
+            for (int back = 0; back < 3; back++)
+                if (TuneKey(seed, board, n - back) == key) return into + back * KeyBeat(board);
+            return double.PositiveInfinity;
+        }
+
+        public static double KeyTop(double t, int seed, int index)
+        {
+            int board = KeyBoard(index);
+            return KeyLowY(board) + KeyLift * KeyRaised(KeySince(t, seed, index), board);
+        }
+
+        // What a key says: Go (green) as soon as it is nearly down and as long as it stays there, Warn (amber) before it goes down.
+        public static Cue KeyCue(double t, int seed, int index)
+        {
+            int board = KeyBoard(index);
+            double since = KeySince(t, seed, index);
+            if (since >= KeySink * .8 && since < KeyBeat(board)) return Cue.Go;
+            long n = KeyNote(t, seed, board, out double into);
+            return KeyBeat(board) - into <= KeyGlow[board] && TuneKey(seed, board, n + 1) == KeyPlace(index) ? Cue.Warn : Cue.Off;
+        }
+
+        // Whether any keyboard's key in this place sounds now: its pipe over the keyboards lights up.
+        public static bool PipeSounds(double t, int seed, int place)
+        {
+            for (int board = 0; board < KeyboardCount; board++)
+                if (KeyCue(t, seed, KeyIndex(board, place)) == Cue.Go) return true;
+            return false;
         }
 
         // ------------------------------------------------------------------ act 2's place

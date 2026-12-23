@@ -42,10 +42,10 @@ namespace ChessFight.PawnRush
             // The confessional screen.
             W("RC screen grille", () => ChapelLook.Gold), W("RC screen", () => ChapelLook.Wood), W("RC drum 0 grille", () => ChapelLook.Gold), W("RC drum 1 grille", () => ChapelLook.Gold), W("RC drum 2 grille", () => ChapelLook.Gold),
             // The wax chute.
-            W("RC wax chute", () => ChapelLook.Wax), W("RC chute wall", () => ChapelLook.Marble), W("RC candle beam chain", () => ChapelLook.Gold), W("RC candle beam", () => ChapelLook.Wood),
-            W("RC candle ", () => ChapelLook.Candle), W("RC wick plate", () => ChapelLook.Gold), W("RC wick", () => ChapelLook.Candle), W("RC pew", () => ChapelLook.Wood),
+            W("RC wax chute", () => ChapelLook.Wax), W("RC chute wall", () => ChapelLook.Marble), W("RC chute mass", () => ChapelLook.Marble), W("RC votive", () => ChapelLook.Votive(0, F(RC.VotiveTall))),
+            W("RC pew", () => ChapelLook.Wood),
             // The organ.
-            W("RC organ mass", () => ChapelLook.Wood), W("RC organ filler", () => ChapelLook.Wood), W("RC organ north end", () => ChapelLook.Wood), W("RC trumpet case", () => ChapelLook.Wood),
+            W("RC organ mass", () => ChapelLook.Wood), W("RC organ cheek", () => ChapelLook.Wood), W("RC organ strip", () => ChapelLook.Wood), W("RC trumpet case", () => ChapelLook.Wood),
             W("RC organ rail", () => ChapelLook.Marble), W("RC organ ledge", () => ChapelLook.Floor), W("RC organ grille foot", () => ChapelLook.Wall),
             // The bridge of light and its window.
             W("RC lattice bar", () => ChapelLook.Iron), W("RC rose", () => ChapelLook.Marble), W("RC shutter spoke", () => ChapelLook.Gold), W("RC shutter tooth", () => ChapelLook.Gold),
@@ -276,34 +276,145 @@ namespace ChessFight.PawnRush
             float outer = F(RC.PetalOut) + .55f;
             m.Moulding(ChapelLook.Gold, rose, RightOf(West), West, ChapelMason.Circle(Vector2.zero, outer, 56), .14f, .36f, true);
             // The arch into the crossing: pointed, within its square opening.
-            float a0 = F(RC.ArchX0), a1 = F(RC.ArchX1), sill = gallery - 2.4f, aHalf = (a1 - a0) * .5f;
-            Spandrel(m, V((a0 + a1) * .5f, sill, z1 + F(RC.WallThick) * .5f), Vector3.right, South, aHalf - .02f, 12.6f, 8.2f, aHalf - .02f, F(RC.ArchTop) - sill + .05f, F(RC.WallThick) + .04f);
-            // The chute's side walls gilded along their tops; its beams tipped with gold.
+            float a0 = F(RC.ArchX0), a1 = F(RC.ArchX1), sill = F(RC.ArchSill), aHalf = (a1 - a0) * .5f;
+            Spandrel(m, V((a0 + a1) * .5f, sill, z1 + F(RC.WallThick) * .5f), Vector3.right, South, aHalf - .02f, 17.6f - sill, 8.2f, aHalf - .02f, F(RC.ArchTop) - sill + .05f, F(RC.WallThick) + .04f);
+            // The chute's side walls gilded along their tops.
             m.At = Matrix4x4.TRS(V(F(RC.ChuteX), 0f, F(RC.ChuteZ)), Quaternion.Euler(0f, F(RC.ChuteYaw), 0f), Vector3.one);
             float run = F(RC.ChuteRun), w = F(RC.ChuteHalf) + .15f, side = F(RC.ChuteSide), slope = F(RC.ChuteSlopeDegrees);
             foreach (int s in new[] { -1, 1 })
                 m.Rod(ChapelLook.Gold, V(s * w, F(RC.LoftY) + side / Mathf.Cos(slope * Mathf.Deg2Rad) + .04f, 0f), V(s * w, nave + side / Mathf.Cos(slope * Mathf.Deg2Rad) + .04f, run), .11f);
-            for (int k = 0; k < RC.BeamCount; k++)
-                foreach (int s in new[] { -1, 1 })
-                {
-                    float z = F(RC.BeamOn[k]), y = F(RC.BeamY(k)), reach = F(RC.BeamReach);
-                    m.Box(ChapelLook.Gold, V(s * reach - .1f, y - .05f, z - .25f), V(s * reach + .1f, y + .4f, z + .25f));
-                }
             m.At = Matrix4x4.identity;
             m.Raise();
         }
 
         // ------------------------------------------------------------------ ④ the organ's front
 
+        // The organ's case hangs over the ledge from CaseZ0 to CaseZ1; its pipes stand on it: GreatPipes rising to the middle, and in a
+        // tower at each end three (points of the section).
+        const int GreatPipes = 15, TowerPipes = 3;
+        const float TowerWide = 2.1f, CaseDeep = 1.25f;
+        static float CaseFoot => F(RC.LedgeY) + 2.7f;
+        static float CaseZ0 => Bays[2] + .7f;
+        static float CaseZ1 => F(RC.NaveZ1) - .4f;
+
+        static void GreatPipe(int i, out Vector3 foot, out float tall, out float r)
+        {
+            float u = (i + .5f) / GreatPipes, up = 1f - Mathf.Abs(u * 2f - 1f);
+            foot = V(F(RC.NaveX0) + .62f, CaseFoot + 1.04f, Mathf.Lerp(CaseZ0 + 2.5f, CaseZ1 - 2.5f, u));
+            tall = 7.6f + 8.2f * Mathf.Pow(up, .8f);
+            r = .33f + .08f * up;
+        }
+
+        static void TowerPipe(int side, int k, out Vector3 foot, out float tall, out float r)
+        {
+            foot = V(F(RC.NaveX0) + .86f, CaseFoot + 1.04f, (side < 0 ? CaseZ0 : CaseZ1 - TowerWide) + .52f + .53f * k);
+            tall = 9.6f + (k == 1 ? 1.6f : 0f);
+            r = .24f;
+        }
+
+        // The pipe that speaks for a place of the keyboards: the one nearest over it.
+        static void KeyPipe(int place, out Vector3 foot, out float tall, out float r)
+        {
+            RC.OrganFrame.To(RC.KeyX(place), 0, out _, out double z);
+            GreatPipe(0, out foot, out tall, out r);
+            for (int i = 0; i < GreatPipes + TowerPipes; i++)
+            {
+                Vector3 at;
+                float high, wide;
+                if (i < GreatPipes) GreatPipe(i, out at, out high, out wide);
+                else TowerPipe(1, i - GreatPipes, out at, out high, out wide);
+                if (Mathf.Abs(at.z - F(z)) >= Mathf.Abs(foot.z - F(z))) continue;
+                foot = at;
+                tall = high;
+                r = wide;
+            }
+        }
+
+        // An organist's bench as great as a hall: the keyboards' cheeks with their stops, music on the desk, pedals on the floor before them.
+        static void DressConsole(Transform parent)
+        {
+            var gold = ChapelLook.Gold;
+            var m = new ChapelMason(parent, "RC dress console") { At = Matrix4x4.TRS(V(F(RC.OrganX), 0f, F(RC.OrganZ)), Quaternion.Euler(0f, F(RC.OrganFrame.Yaw), 0f), Vector3.one) };
+            float half = F(RC.OrganHalf), gap = F(RC.KeyGap) * .5f, north = F(RC.NaveZ1 - RC.OrganZ), south = -half - F(RC.LedgeWalk), deep = F(RC.KeyDeep), floor = F(RC.NaveY), ledge = F(RC.LedgeY);
+            // A stop: an ivory knob, its name plate purple or blue by turns.
+            void Stop(float x, float y, float z, int k)
+            {
+                m.Lathe(ChapelLook.Ivory, V(x, y, z), Vector3.back, 16, new Vector2(.11f, 0f), new Vector2(.11f, .08f), new Vector2(.2f, .1f), new Vector2(.2f, .19f), new Vector2(.2f, .19f), new Vector2(0f, .22f));
+                m.Lathe(k % 2 == 0 ? ChapelLook.VelvetDeep : ChapelLook.Blue, V(x, y, z - .2f), Vector3.back, 14, new Vector2(.115f, .02f), new Vector2(0f, .035f));
+            }
+            // North of the keyboards a cheek to each, one over the other; south of them one before the walk, and the walk's own front.
+            float from = floor;
+            for (int k = 0; k < RC.KeyboardCount; k++)
+            {
+                bool last = k == RC.KeyboardCount - 1;
+                float top = last ? ledge + F(RC.RailTall) : F(RC.KeyRestY(k)) + CheekOver, z = k * deep;
+                m.Box(gold, V(half + gap - .02f, top, z - .06f), V(north, top + .07f, last ? F(RC.LedgeOn + RC.LedgeDeep) : z + deep));
+                for (float y = from + .75f; y < top - .3f; y += .62f) Stop((half + north) * .5f + .02f, y, z, Mathf.RoundToInt((y - from) / .62f) + k);
+                from = top;
+            }
+            float cheek = F(RC.KeyRestY(0)) + CheekOver, on = F(RC.WalkOn), walk = ledge - SlabDeep;
+            m.Box(gold, V(south - .02f, cheek, -.06f), V(-half - gap + .02f, cheek + .07f, on));
+            for (int side = 0; side < 2; side++)
+            {
+                float x = Mathf.Lerp(south, -half, side == 0 ? .3f : .7f);
+                for (float y = floor + .75f; y < cheek - .3f; y += .62f) Stop(x, y, 0f, side + Mathf.RoundToInt((y - floor) / .62f));
+                for (float y = cheek + .7f; y < walk - .4f; y += .62f) Stop(x, y, on, side + Mathf.RoundToInt((y - floor) / .62f));
+            }
+            // The pedals: wooden slats on the floor before the lowest keyboard, black ones between them; drawn flat, run over.
+            m.Box(ChapelLook.Wood, V(-half - .1f, floor + .002f, -2.95f), V(half + .1f, floor + .008f, -.12f));
+            const int slats = 15;
+            float pitch = 2f * half / slats;
+            for (int k = 0; k < slats; k++)
+            {
+                float x = -half + (k + .5f) * pitch;
+                m.Box(ChapelLook.WoodPale, V(x - pitch * .36f, floor + .008f, -2.85f), V(x + pitch * .36f, floor + .014f, -.2f));
+                if (k + 1 < slats && k % 7 != 2 && k % 7 != 6) m.Box(ChapelLook.Ebony, V(x + pitch * .5f - .1f, floor + .014f, -1.6f), V(x + pitch * .5f + .1f, floor + .02f, -.2f));
+            }
+            // On what never moves runners of velvet between gold lines: on the strips behind the keys, as the felt at an organ, and on
+            // the ledge; the strips' edge gilded, over the wall one sees where a key is down.
+            void Runner(float y, float z0, float z1, float line)
+            {
+                m.Box(ChapelLook.Velvet, V(-half + .1f, y, z0), V(half - .1f, y + .012f, z1));
+                foreach (float z in new[] { z0 + .1f, z1 - .1f }) m.Box(gold, V(-half + .1f, y + .012f, z - line), V(half - .1f, y + .02f, z + line));
+            }
+            for (int k = 0; k < RC.KeyboardCount; k++)
+            {
+                float y = F(RC.KeyRestY(k)), z0 = F(RC.StripOn(k));
+                m.Box(gold, V(-half, y - .12f, z0 - .012f), V(half, y + .014f, z0 + .03f));
+                if (k + 1 < RC.KeyboardCount) Runner(y, z0 + .06f, z0 + F(RC.KeySlip) - .05f, .025f);
+                else Runner(ledge, z0 + .35f, F(RC.LedgeOn + RC.LedgeDeep) - .45f, .04f);
+            }
+            // Behind it, up to the case: walnut, a music desk with an open book in the middle, gilded stars either side.
+            float back = F(RC.LedgeOn + RC.LedgeDeep), desk = ledge + .45f;
+            m.Box(ChapelLook.Wood, V(-half, ledge, back - .12f), V(north, CaseFoot, back));
+            m.Box(gold, V(-1.95f, desk - .1f, back - .42f), V(1.95f, desk, back - .12f));
+            foreach (int s in new[] { -1, 1 })
+            {
+                m.Box(ChapelLook.Paper, V(s > 0 ? .03f : -1.75f, desk, back - .22f), V(s > 0 ? 1.75f : -.03f, desk + 1.95f, back - .12f));
+                for (int staff = 0; staff < 3; staff++)
+                {
+                    float y = desk + 1.62f - staff * .6f, x0 = s > 0 ? .2f : -1.58f, x1 = x0 + 1.38f;
+                    for (int l = 0; l < 5; l++) m.Box(ChapelLook.Ebony, V(x0, y - l * .075f - .006f, back - .228f), V(x1, y - l * .075f + .006f, back - .22f));
+                    for (int n = 0; n < 6; n++)
+                    {
+                        float x = x0 + .14f + n * .22f, at = y - .075f * (1f + (n * 5 + staff * 3 + s + 1) % 7 * .45f);
+                        m.Box(ChapelLook.Ebony, V(x, at, back - .23f), V(.095f, .065f, .012f), Quaternion.Euler(0f, 0f, 18f));
+                        m.Box(ChapelLook.Ebony, V(x + .036f, at, back - .234f), V(x + .05f, at + .24f, back - .228f));
+                    }
+                }
+            }
+            foreach (int s in new[] { -1, 1 })
+                foreach (float x in new[] { 2.75f, 4f }) Star(m, V(s * x, ledge + 1.4f, back - .12f), Vector3.right, Vector3.back, .32f);
+            m.Raise();
+        }
+
         static void DressOrgan(Transform parent)
         {
+            DressConsole(parent);
             var m = new ChapelMason(parent, "RC dress organ");
-            float wall = F(RC.NaveX0), z0 = Bays[2] + .7f, z1 = F(RC.NaveZ1) - .4f, mid = (z0 + z1) * .5f, foot = F(RC.LedgeY) + 2.7f, deep = 1.25f;
+            float wall = F(RC.NaveX0), z0 = CaseZ0, z1 = CaseZ1, mid = (z0 + z1) * .5f, foot = CaseFoot, deep = CaseDeep;
             var wood = ChapelLook.Wood;
             var gold = ChapelLook.Gold;
-            // Behind the ledge, up to the case: walnut panels with a gilded star each.
-            m.Box(wood, V(wall, F(RC.LedgeY), F(RC.OrganZ - RC.PipesHalf)), V(wall + .12f, foot, z1 + .4f));
-            for (int k = 0; k < 5; k++) Star(m, V(wall + .12f, F(RC.LedgeY) + 1.45f, F(RC.OrganZ) + (k - 2) * 1.9f), RightOf(East), East, .34f);
             // The case's foot and its two towers.
             m.Box(wood, V(wall, foot, z0), V(wall + deep, foot + .9f, z1));
             m.Box(gold, V(wall, foot + .9f, z0 - .05f), V(wall + deep + .1f, foot + 1.04f, z1 + .05f));
@@ -311,22 +422,24 @@ namespace ChessFight.PawnRush
             float stand = foot + 1.04f;
             foreach (int s in new[] { -1, 1 })
             {
-                float z = s < 0 ? z0 : z1 - 2.1f, high = foot + 13.5f;
-                m.Box(wood, V(wall, stand, z), V(wall + .5f, high, z + 2.1f));
+                float z = s < 0 ? z0 : z1 - TowerWide, high = foot + 13.5f;
+                m.Box(wood, V(wall, stand, z), V(wall + .5f, high, z + TowerWide));
                 foreach (float e in new[] { z, z + 1.92f }) m.Box(wood, V(wall + .5f, stand, e), V(wall + deep, high, e + .18f));
                 m.Box(gold, V(wall, high, z - .1f), V(wall + deep + .12f, high + .2f, z + 2.2f));
                 m.Box(wood, V(wall, high + .2f, z), V(wall + deep, high + .6f, z + 2.1f));
                 m.Lathe(ChapelLook.Blue, V(wall + deep * .5f, high + .6f, z + 1.05f), Vector3.up, 8, new Vector2(1.05f, 0f), new Vector2(.62f, 1.1f), new Vector2(.12f, 3f), new Vector2(0f, 3.05f));
                 m.Ball(gold, V(wall + deep * .5f, high + 3.75f, z + 1.05f), .22f);
-                for (int k = 0; k < 3; k++) m.OrganPipe(V(wall + .86f, stand, z + .52f + .53f * k), 9.6f + (k == 1 ? 1.6f : 0f), .24f, East);
+                for (int k = 0; k < TowerPipes; k++)
+                {
+                    TowerPipe(s, k, out var at, out float tall, out float r);
+                    m.OrganPipe(at, tall, r, East);
+                }
             }
             // The great pipes between them, rising to the middle.
-            const int count = 15;
-            float from = z0 + 2.5f, to = z1 - 2.5f;
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < GreatPipes; i++)
             {
-                float u = (i + .5f) / count, up = 1f - Mathf.Abs(u * 2f - 1f);
-                m.OrganPipe(V(wall + .62f, stand, Mathf.Lerp(from, to, u)), 7.6f + 8.2f * Mathf.Pow(up, .8f), .33f + .08f * up, East);
+                GreatPipe(i, out var at, out float tall, out float r);
+                m.OrganPipe(at, tall, r, East);
             }
             // A sun behind their heads, a crown over them.
             m.Glory(V(wall, 22.6f, mid), RightOf(East), East, 1.6f, 4.6f, 30);

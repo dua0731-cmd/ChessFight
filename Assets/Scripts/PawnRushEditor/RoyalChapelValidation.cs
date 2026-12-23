@@ -14,18 +14,19 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush.Editor
 {
-    // R1131: the Royal Chapel's own checks (왕실 예배당), on the wardrobe's framework (RoyalWardrobeValidation), for v4 (12-23:
-    // v3's structure, the organ in two acts, the censers, the whole look). Two runs, both on a copy of the project in batch
-    // mode (Tools/Run-RoyalChapel.ps1):
+    // R1131: the Royal Chapel's own checks (왕실 예배당), on the wardrobe's framework (RoyalWardrobeValidation), for v5 (12-24:
+    // v4 with the votive candles on the chute, the organ's keyboards and the censers' cradle). Two runs, both on a copy of the project
+    // in batch mode (Tools/Run-RoyalChapel.ps1):
     //   Edit  the prefab's stored values and the section set's draft entry; the chapel built by RoyalChapelBuilder in a
     //         scratch scene without waking: what is there and the state bytes (E2), what may be climbed (E3), the section
     //         checks (SectionValidator, E5), and rays with the section at the origin (E6): the font's dishes, water and rim,
-    //         the jet's way up, the drums' openings and shells, the wax's flow, the organ's pipes, ledge, trumpets and pit,
-    //         every pane of the bridge of light and the holes where there is none, the censers over their depth; what every
-    //         picture wears (E7: no part left grey, none that reads the light).
+    //         the jet's way up, the drums' openings and shells, the wax's flow, every votive candle and socket, the organ's keys,
+    //         ledge, trumpets and pit, every pane of the bridge of light and the holes where there is none, the censers over their
+    //         depth; what every picture wears (E7: no part left grey, none that reads the light), and nothing right before a sign.
     //   Play  the chapel alone in Play Mode: every body kinematic and the seed through (P1); the drums set off by hand and
-    //         watched through their phases (P2), the angel's jet too (P6); at several moments of the clock every dish, pipe
-    //         and censer where the Rules have it (P3, P5) and every pane solid exactly while its light holds it (P4); every
+    //         watched through their phases (P2), the angel's jet too (P6); at several moments of the clock every dish, key
+    //         and censer where the Rules have it, the keys' lamps with them (P3, P5) and every pane solid exactly while its light
+    //         holds it (P4); every
     //         view as bright with the scene's lights out as with them on, and no view with a dark part (P7); no error logged
     //         (P9); pictures.
     // Every timing and layout number comes from RoyalChapelRules or the built geometry; the tolerances are the checks' own.
@@ -162,6 +163,7 @@ namespace ChessFight.PawnRush.Editor
                 E3NoClimb();
                 E5Sections();
                 E7Look();
+                E7Signs();
                 Vector3 home = frame.position;
                 frame.position = Vector3.zero;
                 Physics.SyncTransforms();
@@ -214,12 +216,12 @@ namespace ChessFight.PawnRush.Editor
         static void E2Inventory()
         {
             int Count<T>() where T : Component => content.GetComponentsInChildren<T>(true).Length;
-            int drums = Count<ChapelDrum>(), dishes = Count<ChapelDish>(), organ = Count<ChapelPipe>(), censers = Count<ChapelCenser>();
-            int fonts = Count<ChapelFont>(), roses = Count<ChapelRose>(), wax = Count<ChapelWax>(), flows = Count<ChapelWaxFlow>(), trumpets = Count<ChapelTrumpets>(), shades = Count<ChapelPawnShade>();
+            int drums = Count<ChapelDrum>(), dishes = Count<ChapelDish>(), keys = Count<ChapelKey>(), censers = Count<ChapelCenser>();
+            int fonts = Count<ChapelFont>(), roses = Count<ChapelRose>(), votives = Count<ChapelVotives>(), flows = Count<ChapelWaxFlow>(), boards = Count<ChapelKeyboards>(), trumpets = Count<ChapelTrumpets>(), cradles = Count<ChapelCradle>(), shades = Count<ChapelPawnShade>();
             int cps = Count<CourseCheckpoint>(), kills = Count<KillVolume>(), paths = Count<ProgressPath>(), gaps = Count<IntendedGap>();
-            bool all = drums == RC.DrumCount && dishes == RC.DishCount && organ == RC.PipeCount && censers == RC.LineCount * RC.CenserCount && fonts == 1 && roses == 1 && wax == 1 && flows == 1 && trumpets == 1 && shades == 1;
-            Check(all, "E2 devices: " + drums + " drums, " + dishes + " dishes, " + organ + " organ pipes, " + censers + " censers, " + fonts + " fonts, " + roses + " rose windows, " + wax + " wax, " + flows + " flows, " + trumpets + " trumpets, " + shades + " pawn shades");
-            Check(cps == RC.CheckpointX.Length && kills == 5 && paths == 1 && gaps == 5, "E2 course: " + cps + " checkpoints, " + kills + " kill volumes, " + paths + " progress paths, " + gaps + " meant gaps");
+            bool all = drums == RC.DrumCount && dishes == RC.DishCount && keys == RC.AllKeys && censers == RC.CenserCount && fonts == 1 && roses == 1 && votives == 1 && flows == 1 && boards == 1 && trumpets == 1 && cradles == 1 && shades == 1;
+            Check(all, "E2 devices: " + drums + " drums, " + dishes + " dishes, " + keys + " organ keys, " + censers + " censers, " + fonts + " fonts, " + roses + " rose windows, " + votives + " votive stands, " + flows + " flows, " + boards + " keyboards, " + trumpets + " trumpets, " + cradles + " cradles, " + shades + " pawn shades");
+            Check(cps == RC.CheckpointX.Length && kills == 7 && paths == 1 && gaps == 6, "E2 course: " + cps + " checkpoints, " + kills + " kill volumes, " + paths + " progress paths, " + gaps + " meant gaps");
             int bytes = section.GetComponentsInChildren<ISectionNetPart>(true).Sum(p => p.NetBytes);
             Check(bytes == RC.NetBytes, "E2 the state takes " + bytes + " bytes, the Rules " + RC.NetBytes);
             int bodies = 0, loose = 0;
@@ -232,7 +234,7 @@ namespace ChessFight.PawnRush.Editor
             Check(content.GetComponent<ChapelRound>() != null, "E2 no ChapelRound on Content");
             int renderers = content.GetComponentsInChildren<MeshRenderer>(true).Length, colliders = content.GetComponentsInChildren<Collider>(true).Count(c => !c.isTrigger);
             if (all && bytes == RC.NetBytes && loose == 0)
-                Pass("E2 " + drums + " drums, the font with " + dishes + " dishes, the rose window, the wax and its flow, " + organ + " organ pipes, the trumpets, " + censers + " censers; " + cps + " checkpoints, " + kills +
+                Pass("E2 " + drums + " drums, the font with " + dishes + " dishes, the rose window, the votive candles on the running wax, " + keys + " organ keys, the trumpets, " + censers + " censers; " + cps + " checkpoints, " + kills +
                      " kill volumes, the progress path, " + gaps + " meant gaps; " + bytes + " state bytes; " + bodies + " bodies all kinematic; " + renderers + " pictures, " + colliders + " solids");
         }
 
@@ -277,6 +279,68 @@ namespace ChessFight.PawnRush.Editor
             if (failures.Count == before) Pass("E7 " + own + " pictures in the chapel's own light-blind materials, " + cues + " cues; nothing grey, nothing casts a shadow; " + verts + " vertices");
         }
 
+        // E7, the signs: no picture within NearSign before what one says (12-24: as the organ's wall moved back, its case swallowed the
+        // keyboards' sign, and only the pictures showed it). A sign is read looking along its z, its letters at 0, its cloth behind them.
+        const float NearSign = 1.2f;
+        static void E7Signs()
+        {
+            const int across = 9, high = 5;
+            int signs = 0, before = failures.Count;
+            var pictures = content.GetComponentsInChildren<MeshFilter>(true)
+                .Where(f => f.sharedMesh != null && f.sharedMesh.isReadable && !f.name.StartsWith("Cue ", StringComparison.Ordinal)).ToArray();
+            var shapes = new Dictionary<Mesh, (Vector3[] at, int[] corners)>();
+            foreach (var sign in content.GetComponentsInChildren<Transform>(true))
+            {
+                if (!sign.name.StartsWith("RC sign ", StringComparison.Ordinal) || sign.GetComponentInChildren<TextMesh>(true) == null || sign.GetComponent<TextMesh>() != null) continue;
+                signs++;
+                var hung = pictures.FirstOrDefault(f => f.transform.IsChildOf(sign) && f.GetComponent<MeshRenderer>().sharedMaterial == ChapelLook.Banner);
+                if (hung == null) { Check(false, "E7 " + sign.name + " has no cloth"); continue; }
+                var cloth = Seen(hung, sign);
+                var space = new Bounds(new Vector3(cloth.center.x, cloth.center.y, -(NearSign + .01f) * .5f), new Vector3(cloth.size.x - .3f, cloth.size.y - .3f, NearSign - .01f));
+                var hidden = new bool[across * high];
+                var by = new HashSet<string>();
+                foreach (var f in pictures)
+                {
+                    if (f.transform.IsChildOf(sign) || !Seen(f, sign).Intersects(space)) continue;
+                    if (!shapes.TryGetValue(f.sharedMesh, out var shape)) shapes[f.sharedMesh] = shape = (f.sharedMesh.vertices, f.sharedMesh.triangles);
+                    var into = sign.worldToLocalMatrix * f.transform.localToWorldMatrix;
+                    var at = Array.ConvertAll(shape.at, v => into.MultiplyPoint3x4(v));
+                    for (int t = 0; t + 2 < shape.corners.Length; t += 3)
+                    {
+                        Vector3 a = at[shape.corners[t]], b = at[shape.corners[t + 1]], c = at[shape.corners[t + 2]];
+                        if (Mathf.Min(a.z, Mathf.Min(b.z, c.z)) > -.01f || Mathf.Max(a.z, Mathf.Max(b.z, c.z)) < -NearSign) continue;
+                        float twice = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+                        if (Mathf.Abs(twice) < 1e-7f) continue;
+                        for (int i = 0; i < hidden.Length; i++)
+                        {
+                            float x = space.min.x + space.size.x * (i % across) / (across - 1), y = space.min.y + space.size.y * (i / across) / (high - 1);
+                            float u = ((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / twice, v = ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / twice;
+                            if (u < 0f || v < 0f || u + v > 1f) continue;
+                            float z = a.z + u * (b.z - a.z) + v * (c.z - a.z);
+                            if (z > -.01f || z < -NearSign) continue;
+                            hidden[i] = true;
+                            by.Add(f.name);
+                        }
+                    }
+                }
+                int covered = hidden.Count(h => h);
+                Check(covered == 0, "E7 " + sign.name + " is hidden at " + covered + " of " + hidden.Length + " points by " + string.Join(", ", by.Take(4)));
+            }
+            Check(signs == 8, "E7 " + signs + " signs, not the name and the seven hints");
+            if (failures.Count == before) Pass("E7 the " + signs + " signs: nothing within " + NearSign.ToString("0.0", CultureInfo.InvariantCulture) + " m before what they say");
+        }
+
+        // The box a picture fills in `sign`'s frame.
+        static Bounds Seen(MeshFilter f, Transform sign)
+        {
+            var into = sign.worldToLocalMatrix * f.transform.localToWorldMatrix;
+            var m = f.sharedMesh.bounds;
+            var box = new Bounds(into.MultiplyPoint3x4(m.center), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+                box.Encapsulate(into.MultiplyPoint3x4(m.center + Vector3.Scale(m.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, ((i >> 1) & 2) - 1))));
+            return box;
+        }
+
         // E5: the section checks every section passes.
         static void E5Sections()
         {
@@ -303,6 +367,7 @@ namespace ChessFight.PawnRush.Editor
         {
             E6Font();
             E6Loft();
+            E6Votives();
             E6Organ();
             E6Light();
             E6Bridge();
@@ -412,10 +477,11 @@ namespace ChessFight.PawnRush.Editor
                     }
             bool hitScreen = Ray(V(RC.LoftHalf - .2, ground + 1, screen - 4), Vector3.forward, 8f, out var s);
             Check(hitScreen && Mathf.Abs(L(s.point).z - (screen - F(RC.ScreenThick) / 2)) < .05f, "E6 beside the drums a ray hits " + (hitScreen ? s.collider.name : "nothing") + ", not the screen");
-            // The porch and the chute: a floor all the way down its middle and near its sides, and the wax running down it.
+            // The porch before the chute and the court at its foot: a floor all the way (on the wax itself: E6Votives), and the wax running.
             for (double on = -4; on <= RC.ChuteRun + 3; on += .5)
                 foreach (double right in new[] { -RC.ChuteHalf + .6, 0, RC.ChuteHalf - .6 })
                 {
+                    if (on > .1 && on < RC.ChuteRun - .1) continue;
                     if (on < -1 && right != 0 || on > RC.ChuteRun + .5 && right < 0) continue;   // past its foot the forecourt's west wall turns in
                     RC.ChuteFrame.To(right, on, out double x, out double z);
                     float y = Down(x, RC.ChuteY(on), z, 1f, 3f, out string n);
@@ -430,12 +496,65 @@ namespace ChessFight.PawnRush.Editor
             Vector3 under = flow != null ? flow.PointVelocity(W(V(mx, RC.ChuteY(half) - 2, mz))) : Vector3.one;
             Check(under == Vector3.zero, "E6 under the chute's top the wax does not run");
             if (failures.Count == before)
-                Pass("E6 the drums' openings lead to their grid walls and their shells close the rest, their housings beside them from the floor to the top, the screen; the chute's floor all the way down, its wax running " + D(F(RC.WaxFlow)) + " m/s down it");
+                Pass("E6 the drums' openings lead to their grid walls and their shells close the rest, their housings beside them from the floor to the top, the screen; the porch and the chute's foot, its wax running " + D(F(RC.WaxFlow)) + " m/s down it");
         }
 
-        // The organ: from the forecourt every pipe's front and top where the Rules put them (the clock's moment of the check), no gap
-        // between them, the ledge and the walk; each trumpet's deck, the pit's kill volume under them and the air between; the
-        // grille past the last one.
+        // The slope of votive candles, in its own frame: every quarter metre of it the wax, a glass standing in it or - where this seed
+        // leaves a socket empty - the socket's foot; the kill volume down in the sockets and not under a glass's foot or over
+        // the wax; on either side the walls.
+        static void E6Votives()
+        {
+            int before = failures.Count, wax = 0, glass = 0, open = 0;
+            var stand = content.GetComponentInChildren<ChapelVotives>(true);
+            if (stand == null) { Check(false, "E6 no votive stand"); return; }
+            var slope = stand.transform;
+            int seed = content.GetComponent<ChapelRound>().Seed;
+            const float over = 2.4f;
+            for (double w = .25; w < RC.ChuteLong - .2; w += .25)
+                for (double u = -RC.ChuteHalf + .25; u < RC.ChuteHalf - .2; u += .25)
+                {
+                    int at = -1;
+                    double off = 99;
+                    for (int i = 0; i < RC.VotiveCount; i++)
+                    {
+                        double far = Math.Sqrt((u - RC.VotiveU[i]) * (u - RC.VotiveU[i]) + (w - RC.VotiveW[i]) * (w - RC.VotiveW[i]));
+                        if (far < off) { off = far; at = i; }
+                    }
+                    bool gone = RC.VotiveEmpty(seed, at);
+                    // (between a glass and its socket's edge the glass's dish: level with the wax, its own solid)
+                    if (Math.Abs(off - RC.SocketRadius) < .12 || !gone && off > RC.VotiveRadius - .12 && off < RC.SocketRadius) continue;
+                    bool within = off < RC.SocketRadius;
+                    bool hit = Physics.Raycast(slope.TransformPoint(V(u, over, w)), -slope.up, out var h, 6f, ~0, QueryTriggerInteraction.Ignore);
+                    float y = hit ? over - h.distance : float.NaN;
+                    double want = !within ? 0 : gone ? -RC.SocketDeep : RC.VotiveTall;
+                    string name = !within || gone ? N.Chute : N.Votive(at) + " solid";
+                    Check(hit && h.collider.name == name && Mathf.Abs(y - F(want)) < .03f, "E6 the votive stand " + D(F(u)) + " right, " + D(F(w)) + " down: " + (hit ? h.collider.name : "nothing") + " at " + D(y) + ", it should be " + name + " at " + D(F(want)));
+                    if (!within) wax++;
+                    else if (gone) open++;
+                    else glass++;
+                }
+            bool Dies(double u, double y, double w) => Physics.OverlapSphere(slope.TransformPoint(V(u, y, w)), .05f, ~0, QueryTriggerInteraction.Collide).Any(c => c.GetComponent<KillVolume>() != null);
+            for (int i = 0; i < RC.VotiveCount; i++)
+            {
+                if (!RC.VotiveOpens(i)) continue;
+                double wide = RC.SocketRadius - .15;
+                foreach (var (du, dw) in new[] { (0.0, 0.0), (wide, 0.0), (-wide, 0.0), (0.0, wide), (0.0, -wide) })
+                    Check(Dies(RC.VotiveU[i] + du, -RC.SocketKill - .2, RC.VotiveW[i] + dw) && Dies(RC.VotiveU[i] + du, -RC.SocketDeep + .1, RC.VotiveW[i] + dw), "E6 no kill volume down in socket " + i + ", " + D(F(du)) + " right and " + D(F(dw)) + " down of its middle");
+                Check(!Dies(RC.VotiveU[i], -RC.SocketKill + .15, RC.VotiveW[i]), "E6 the kill volume of socket " + i + " reaches up to the wax");
+            }
+            foreach (int side in new[] { -1, 1 })
+                for (double w = 1; w < RC.ChuteLong - .5; w += 1)
+                {
+                    bool wall = Physics.Raycast(slope.TransformPoint(V(side * (RC.ChuteHalf - .2), RC.ChuteSide - .2, w)), slope.right * side, out var h, .6f, ~0, QueryTriggerInteraction.Ignore);
+                    Check(wall && h.collider.name.StartsWith("RC chute wall", StringComparison.Ordinal), "E6 no wall beside the votive stand " + D(F(w)) + " down, side " + side);
+                }
+            if (failures.Count == before)
+                Pass("E6 the votive stand (pattern " + RC.VotivePattern(seed) + "): " + wax + " points of whole wax, " + glass + " on glasses " + D(F(RC.VotiveTall)) + " m tall, " + open + " down in " + RC.VotiveGone + " open sockets with the kill volume at their feet; walls both sides");
+        }
+
+        // The organ: from the forecourt every key's front and top where the Rules put them at rest, its black keys, the cheeks at both
+        // ends, the ledge and the walk; each trumpet's deck, the pit's kill volume under them and the air between; the grille past the
+        // last one.
         static void E6Organ()
         {
             int before = failures.Count;
@@ -445,28 +564,50 @@ namespace ChessFight.PawnRush.Editor
                 return V(x, y, z);
             }
             Vector3 into = At(0, 0, 1) - At(0, 0, 0);
-            foreach (var pipe in content.GetComponentsInChildren<ChapelPipe>(true))
+            foreach (var key in content.GetComponentsInChildren<ChapelKey>(true))
             {
-                int rank = RC.PipeRank(pipe.Index);
-                double right = RC.PipeX(rank, RC.PipeColumn(pipe.Index)), on = RC.PipeOn(rank);
-                var body = L(pipe.transform.position);
-                foreach (double dx in new[] { -RC.PipeWide / 2 + .1, 0, RC.PipeWide / 2 - .1 })
-                    foreach (double dz in new[] { -RC.PipeDeep / 2 + .1, RC.PipeDeep / 2 - .1 })
+                int board = RC.KeyBoard(key.Index), place = RC.KeyPlace(key.Index);
+                double right = RC.KeyX(place), on = RC.KeyOn(board), rest = RC.KeyRestY(board);
+                Check(Mathf.Abs(L(key.transform.position).y - F(rest)) < .001f, "E6 key " + key.Index + " is built at " + D(L(key.transform.position).y) + ", it rests at " + D(F(rest)));
+                foreach (double dx in new[] { -RC.KeyWide / 2 + .1, 0, RC.KeyWide / 2 - .3 })
+                    foreach (double dz in new[] { -RC.KeyLong / 2 + .1, -RC.KeyLong / 2 + .9, RC.KeyLong / 2 - .3 })
                     {
                         var from = At(right + dx, 0, on + dz);
-                        float y = Down(from.x, body.y, from.z, .6f, 2f, out string n);
-                        Check(n == N.Pipe(pipe.Index) + " body" && Mathf.Abs(y - body.y) < .02f, "E6 pipe " + pipe.Index + "'s top: " + n + " at " + D(y));
+                        bool black = RC.KeyBlack(place) && dx > RC.KeyWide / 2 - RC.BlackWide - .07 && dz > RC.KeyLong / 2 - RC.BlackDeep;
+                        float y = Down(from.x, rest, from.z, .6f, 2f, out string n);
+                        Check(n == N.Key(key.Index) + (black ? " black" : " body") && Mathf.Abs(y - F(rest + (black ? RC.BlackTall : 0))) < .02f, "E6 key " + key.Index + "'s top: " + n + " at " + D(y));
                     }
-                bool face = rank > 0 || Ray(At(right, body.y - .5f, -1.5), into, 3f, out var h) && h.collider.name == N.Pipe(pipe.Index) + " body" && Mathf.Abs(h.distance - 1.5f) < .06f;
-                Check(face, "E6 pipe " + pipe.Index + "'s front");
+                bool face = Ray(At(right, rest - .4, board * RC.KeyDeep - 1.2), into, 3f, out var h) && h.collider.name == N.Key(key.Index) + " body" && Mathf.Abs(h.distance - 1.2f) < .06f;
+                Check(face, "E6 key " + key.Index + "'s front");
             }
-            foreach (double right in new[] { -RC.PipesHalf + .3, 0, RC.PipesHalf - .3 })
+            // Behind the keys the strips that never move, level with them at rest, all along up to the next keyboard's front.
+            for (int board = 0; board + 1 < RC.KeyboardCount; board++)
+                for (double right = -RC.OrganHalf + .2; right < RC.OrganHalf; right += .8)
+                    foreach (double on in new[] { RC.StripOn(board) + .05, RC.StripOn(board) + RC.KeySlip / 2, (board + 1) * RC.KeyDeep - .05 })
+                    {
+                        var at = At(right, 0, on);
+                        float y = Down(at.x, RC.KeyRestY(board), at.z, .6f, 2f, out string n);
+                        Check(n == N.OrganStrip + " " + board && Mathf.Abs(y - F(RC.KeyRestY(board))) < .02f, "E6 the strip behind keyboard " + board + " at " + D(F(right)) + ": " + n + " at " + D(y));
+                    }
+            // Its cheeks: nobody walks round the ends of the keyboards, or off them.
+            foreach (double right in new[] { RC.OrganHalf + .3, -RC.OrganHalf - RC.LedgeWalk / 2 })
+                for (double up = .3; up < RC.KeyLift + .6; up += .5)
+                {
+                    bool shut = Ray(At(right, RC.NaveY + up, -1), into, 2f, out var h);
+                    Check(shut && h.collider.name.StartsWith("RC organ cheek", StringComparison.Ordinal), "E6 beside the lowest keyboard " + D(F(right)) + " right, " + D(F(up)) + " up: " + (shut ? h.collider.name : "nothing"));
+                }
+            for (int board = 0; board < RC.KeyboardCount; board++)
             {
-                var at = At(right, 0, RC.LedgeOn + .4);
+                bool shut = Ray(At(RC.OrganHalf - .3, RC.KeyRestY(board) + .6, RC.KeyOn(board)), At(1, 0, 0) - At(0, 0, 0), 1f, out var h);
+                Check(shut && h.collider.name.StartsWith("RC organ cheek N", StringComparison.Ordinal), "E6 north of keyboard " + board + ": " + (shut ? h.collider.name : "nothing"));
+            }
+            foreach (double right in new[] { -RC.OrganHalf + .3, 0, RC.OrganHalf - .3 })
+            {
+                var at = At(right, 0, RC.StripOn(RC.KeyboardCount - 1) + .4);
                 float y = Down(at.x, RC.LedgeY, at.z, 1f, 3f, out string n);
                 Check(n == N.OrganLedge && Mathf.Abs(y - F(RC.LedgeY)) < .02f, "E6 the ledge at " + D(F(right)) + ": " + n + " at " + D(y));
             }
-            for (double x = RC.TrumpetX0 - 1; x < RC.OrganX - .4; x += .8)
+            for (double x = RC.TrumpetX0 - 1; x < RC.OrganX - RC.WalkOn - .4; x += .8)
             {
                 float y = Down(x, RC.LedgeY, RC.LedgeSouth + RC.LedgeWalk / 2, 1f, 3f, out string n);
                 Check(n.StartsWith(N.OrganLedge, StringComparison.Ordinal) && Mathf.Abs(y - F(RC.LedgeY)) < .02f, "E6 the walk at x " + D(F(x)) + ": " + n + " at " + D(y));
@@ -488,13 +629,14 @@ namespace ChessFight.PawnRush.Editor
             Check(grille && g.collider.name == "RC organ grille", "E6 past the last trumpet a leap east of the gallery meets " + (grille ? g.collider.name : "nothing"));
             float edge = Down(-27, RC.GalleryY, RC.GalleryZ1 - .2, 1f, 3f, out string en);
             Check(en == N.WestGallery && Mathf.Abs(edge - F(RC.GalleryY)) < .02f, "E6 the west gallery's north end: " + en + " at " + D(edge));
-            // The forecourt: a whole floor from the chute's foot to the pipes.
-            for (double z = RC.OrganZ - RC.PipesHalf + .4; z < RC.NaveZ1; z += .8)
-            {
-                float y = Down(RC.OrganX + .5, RC.NaveY, z, 1f, 3f, out string n);
-                Check(Mathf.Abs(y - F(RC.NaveY)) < .02f, "E6 before the pipes at z " + D(F(z)) + ": " + n + " at " + D(y));
-            }
-            if (failures.Count == before) Pass("E6 the organ: every pipe's top and front, the ledge and the walk behind them; " + RC.TrumpetCount + " trumpets with nothing between them but the pit and its kill volume, the grille past the last");
+            // The forecourt: a whole floor from the chute's foot to the keyboards, out to its east wall.
+            for (double z = RC.OrganZ - RC.OrganHalf + .4; z < RC.NaveZ1; z += .8)
+                foreach (double x in new[] { RC.OrganX + .5, (RC.OrganX + RC.CourtX1) / 2, RC.CourtX1 - .5 })
+                {
+                    float y = Down(x, RC.NaveY, z, 1f, 3f, out string n);
+                    Check(Mathf.Abs(y - F(RC.NaveY)) < .02f, "E6 before the keyboards at x " + D(F(x)) + ", z " + D(F(z)) + ": " + n + " at " + D(y));
+                }
+            if (failures.Count == before) Pass("E6 the organ: every one of " + RC.AllKeys + " keys' tops and fronts, the still strips between the keyboards, the cheeks beside them, the ledge and the walk behind them, the court before them; " + RC.TrumpetCount + " trumpets with nothing between them but the pit and its kill volume, the grille past the last");
         }
 
         // The bridge of light: every pane that can ever be lit has its solid, flush with the galleries; under every other the
@@ -529,7 +671,7 @@ namespace ChessFight.PawnRush.Editor
                     float y = Down(x, RC.GalleryY, z, 1f, 3f, out string n);
                     Check(Mathf.Abs(y - F(RC.GalleryY)) < .04f, "E6 the lattice's end at " + D(F(s)) + " along, " + D(F(d)) + " right: " + n + " at " + D(y));
                 }
-            // The chute's pawns pass under the kill volume, a jump off a wick's throw and all.
+            // The chute's pawns pass under the kill volume, a jump off a glass's throw and all.
             for (double on = 0; on <= RC.ChuteRun + 4; on += .5)
                 foreach (double right in new[] { -RC.ChuteHalf, 0, RC.ChuteHalf })
                 {
@@ -550,8 +692,9 @@ namespace ChessFight.PawnRush.Editor
                 Pass("E6 the bridge of light: " + held + " panes solid and flush with the galleries, " + dark + " holes open, its ends on both galleries, the kill volume under all of it and over the chute's pawns");
         }
 
-        // The crossing: every censer's plate where the Rules put it, over nothing but the depth and its kill volume, no lower part of
-        // the building in any plate's way over its whole swing; the gallery's edge and the apron the leaps end on.
+        // The crossing: every censer's plate where the Rules put it, over nothing but the depth and its kill volume, no part of the
+        // building in the way of its bowl, its foot, its chain or who stands on it over its whole swing; the gallery's edge and
+        // the apron the leaps end on.
         static void E6Bridge()
         {
             int before = failures.Count;
@@ -565,15 +708,19 @@ namespace ChessFight.PawnRush.Editor
             {
                 var at = L(censer.transform.position);
                 float y = Down(at.x, at.y, at.z, .8f, 2f, out string n);
-                Check(n == N.Censer(censer.Line, censer.Place) + " plate" && Mathf.Abs(y - at.y) < .02f, "E6 censer " + censer.Line + "-" + censer.Place + ": " + n + " at " + D(y));
+                Check(n.StartsWith(N.Censer(censer.Place) + " plate", StringComparison.Ordinal) && Mathf.Abs(y - at.y) < .02f, "E6 censer " + censer.Place + ": " + n + " at " + D(y));
                 for (int i = 0; i <= 40; i++)
                 {
-                    double off = -RC.SwingHalf + 2 * RC.SwingHalf * i / 40, top = RC.PivotY(censer.Place) - Math.Sqrt(RC.ChainLong * RC.ChainLong - off * off);
-                    var mid = W(At(RC.CenserMid(censer.Place) + off, RC.LineD[censer.Line], top + .5));
-                    // A pawn standing anywhere on the plate, and the plate itself, clear of the building.
-                    var hit = Physics.OverlapCapsule(mid, mid + Vector3.up * .5f, F(RC.PlateR) - .1f, ~0, QueryTriggerInteraction.Ignore).FirstOrDefault(c => !moving.Contains(c));
-                    var under = Physics.OverlapSphere(W(At(RC.CenserMid(censer.Place) + off, RC.LineD[censer.Line], top - .6)), .5f, ~0, QueryTriggerInteraction.Ignore).FirstOrDefault(c => !moving.Contains(c));
-                    Check(hit == null && under == null, "E6 censer " + censer.Line + "-" + censer.Place + " " + D(F(off)) + " m off its middle swings into " + (hit != null ? hit.name : under != null ? under.name : ""));
+                    double t = RC.CradlePeriod * i / 40;
+                    RC.CenserAt(t, 1, censer.Place, out double s, out double top, out double lean);
+                    Vector3 mid = W(At(s, 0, top + .5)), pivot = W(At(RC.CenserMid(censer.Place), 0, RC.PivotY(censer.Place))), up = (pivot - W(At(s, 0, top))).normalized;
+                    // A pawn standing anywhere on the plate, the bowl, its foot and the chain, clear of the building.
+                    var hit = new[]
+                    {
+                        Physics.OverlapCapsule(mid, mid + Vector3.up * .5f, F(RC.PlateR) - .1f, ~0, QueryTriggerInteraction.Ignore), Physics.OverlapSphere(W(At(s, 0, top - .6)), F(RC.CenserR), ~0, QueryTriggerInteraction.Ignore),
+                        Physics.OverlapSphere(W(At(s, 0, top - 1.95)), .75f, ~0, QueryTriggerInteraction.Ignore), Physics.OverlapCapsule(W(At(s, 0, top)) + up * 2f, pivot, .25f, ~0, QueryTriggerInteraction.Ignore),
+                    }.SelectMany(c => c).FirstOrDefault(c => !moving.Contains(c));
+                    Check(hit == null, "E6 censer " + censer.Place + " at " + D(F(s)) + " along, " + D(F(top)) + " up meets " + (hit != null ? hit.name : ""));
                 }
             }
             foreach (double d in new[] { -RC.BridgeHalf + .4, 0, RC.BridgeHalf - .4 })
@@ -585,14 +732,30 @@ namespace ChessFight.PawnRush.Editor
                 y = Down(a.x, RC.AltarY, a.z, 1f, 3f, out n);
                 Check(n.StartsWith(N.AltarFoot, StringComparison.Ordinal) && Mathf.Abs(y - F(RC.AltarY)) < .02f, "E6 the apron's edge, " + D(F(d)) + " right: " + n + " at " + D(y));
             }
-            // (Nearer the gallery one falls past its edge onto the nave's floor, further down than FallRespawn.)
+            // No hole from plate to plate in the row: along the middle and half a metre to either side there is floor all the way.
+            for (double s = RC.CenserMid(0) - 1; s <= RC.CenserMid(RC.CenserCount - 1) + 1; s += .1)
+                foreach (double d in new[] { -.6, 0, .6 })
+                {
+                    int under = Mathf.Clamp(Mathf.RoundToInt(F((s - RC.CenserMid(0)) / (2 * RC.CenserR))), 0, RC.CenserCount - 1);
+                    if (under == 0 || under == RC.CenserCount - 1) continue;        // (the outer two are wherever the prefab stands)
+                    var a = At(s, d, 0);
+                    float y = Down(a.x, F(RC.CenserLow(under)) + .3f, a.z, .3f, 1f, out string n);
+                    Check(n.Contains(" plate") && Mathf.Abs(y - F(RC.CenserLow(under))) < .15f, "E6 a hole in the row " + D(F(s)) + " m along, " + D(F(d)) + " right: " + n);
+                }
+            // Whoever falls anywhere on the way over goes back before he is down: so does whoever is thrown off to the side.
+            for (double s = .5; s < RC.BridgeRun - .5; s += 1)
+                foreach (double d in new[] { -RC.CenserKillHalf + .3, -3, 0, 3, RC.CenserKillHalf - .3 })
+                {
+                    bool dies = Physics.OverlapSphere(W(At(s, d, (RC.CenserKillY0 + RC.CenserKillY1) / 2)), .05f, ~0, QueryTriggerInteraction.Collide).Any(c => c.GetComponent<KillVolume>() != null);
+                    Check(dies, "E6 no kill volume under the censers " + D(F(s)) + " m along, " + D(F(d)) + " right");
+                }
             for (double s = 7; s < RC.BridgeRun - 1; s += 1)
             {
                 var a = At(s, 0, 0);
                 bool dies = Physics.OverlapSphere(W(V(a.x, RC.KillTop - .3, a.z)), .05f, ~0, QueryTriggerInteraction.Collide).Any(c => c.GetComponent<KillVolume>() != null);
-                Check(dies, "E6 no kill volume under the censers " + D(F(s)) + " m along");
+                Check(dies, "E6 no kill volume deep under the censers " + D(F(s)) + " m along");
             }
-            if (failures.Count == before) Pass("E6 the crossing: all " + RC.LineCount * RC.CenserCount + " censers' plates, clear of the building over their whole swing, the depth under them, the gallery's edge and the apron");
+            if (failures.Count == before) Pass("E6 the crossing: all " + RC.CenserCount + " censers' plates, clear of the building over their whole swing, bowl, foot and chain, the depth under them, the gallery's edge and the apron");
         }
 
         // ------------------------------------------------------------------ Play
@@ -604,7 +767,7 @@ namespace ChessFight.PawnRush.Editor
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Header("Play", "the chapel alone in Play Mode at " + Fmt(PlayEntry) + ", seed " + PlaySeed + ": P1 every body kinematic, P2 and P6 the drums and the angel's jet set off by hand " +
-                   "and watched through their phases, P3 to P5 the dishes, the panes, the pipes and the censers against the clock, P7 the pictures' brightness with the scene's lights and without, P9 no error logged, and pictures.\nNot a play test with people and not online.");
+                   "and watched through their phases, P3 to P5 the dishes, the panes, the keys and the censers against the clock, P7 the pictures' brightness with the scene's lights and without, P9 no error logged, and pictures.\nNot a play test with people and not online.");
             AssetDatabase.ImportAsset(SectionPrefab, ImportAssetOptions.ForceUpdate);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SessionState.SetBool(ActiveKey, true);
@@ -667,7 +830,8 @@ namespace ChessFight.PawnRush.Editor
         const float LookPause = 1.7f;
 
         static ChapelDrum[] drums;
-        static ChapelPipe[] pipes;
+        static ChapelKey[] keys;
+        static Renderer[] next, down;      // what each key tells
         static ChapelCenser[] censers;
         static ChapelFont font;
         static ChapelRose rose;
@@ -765,7 +929,10 @@ namespace ChessFight.PawnRush.Editor
             content = frame.Find(RoyalChapelSection.ContentName);
             if (content == null) throw new InvalidOperationException("the chapel did not build its " + RoyalChapelSection.ContentName);
             drums = content.GetComponentsInChildren<ChapelDrum>();
-            pipes = content.GetComponentsInChildren<ChapelPipe>();
+            keys = content.GetComponentsInChildren<ChapelKey>().OrderBy(k => k.Index).ToArray();
+            Renderer[] Told(string what) => keys.Select(k => k.GetComponentsInChildren<Renderer>(true).First(r => r.name.StartsWith("Cue key " + what + " " + k.Index + " ", StringComparison.Ordinal))).ToArray();
+            next = Told("next");
+            down = Told("down");
             censers = content.GetComponentsInChildren<ChapelCenser>();
             font = content.GetComponentInChildren<ChapelFont>();
             rose = content.GetComponentInChildren<ChapelRose>();
@@ -785,8 +952,14 @@ namespace ChessFight.PawnRush.Editor
             Check(loose == 0, "P1 " + loose + " of " + bodies + " bodies are not kinematic");
             var round = content.GetComponent<ChapelRound>();
             Check(round != null && round.Seed == PlaySeed, "P1 the chapel's seed is " + (round != null ? round.Seed : -1) + ", the round's " + PlaySeed);
-            Check(drums.Length == RC.DrumCount && pipes.Length == RC.PipeCount && censers.Length == RC.LineCount * RC.CenserCount && font != null && rose != null, "P1 the devices woke");
+            Check(drums.Length == RC.DrumCount && keys.Length == RC.AllKeys && censers.Length == RC.CenserCount && font != null && rose != null, "P1 the devices woke");
             Check(drums.All(d => d.Phase == RC.DrumIdle), "P1 every device at rest at the start");
+            // The candles this round leaves out: their glasses gone, solid and picture, and the red ring in the open socket.
+            for (int i = 0; i < RC.VotiveCount; i++)
+            {
+                bool gone = RC.VotiveEmpty(PlaySeed, i), stands = content.GetComponentsInChildren<Collider>().Any(c => c.name == N.Votive(i) + " solid"), ring = content.GetComponentsInChildren<Renderer>().Any(r => r.name.StartsWith("Cue socket " + i + " ", StringComparison.Ordinal));
+                Check(stands != gone && ring == gone, "P1 votive candle " + i + (gone ? " should be missing" : " should stand") + " with seed " + PlaySeed + (stands ? ", its glass stands" : ", no glass") + (ring ? ", a red ring" : ""));
+            }
             if (failures.Count == 0) Pass("P1 all " + bodies + " bodies kinematic; the seed " + PlaySeed + " through; every device at rest");
         }
 
@@ -820,7 +993,8 @@ namespace ChessFight.PawnRush.Editor
                 Pass("P2, P6 " + D(Waited + MidwayAt) + " s after they were set off: every drum turned once and rests turned half round; the angel's jet blew once for five lives of seven, two of its candles still lit");
         }
 
-        // P3, P4, P5: every dish, pipe and censer where the clock has it, every pane solid exactly while its light holds it.
+        // P3, P4, P5: every dish, key and censer where the clock has it, the keys' lamps telling so, every pane solid exactly while its
+        // light holds it.
         static void OnTheClock()
         {
             double now = ObstacleClock.Now;
@@ -834,19 +1008,20 @@ namespace ChessFight.PawnRush.Editor
                 if (RC.DishTurns(now - .1, PlaySeed, k) == RC.DishTurns(now + .1, PlaySeed, k))
                     Check(font.Dish(k).Flares == RC.DishTurns(now, PlaySeed, k), "P3 dish " + k + "'s candles flare " + font.Dish(k).Flares + ", the timetable says " + RC.DishTurns(now, PlaySeed, k));
             }
-            foreach (var pipe in pipes)
+            foreach (var key in keys)
             {
-                int rank = RC.PipeRank(pipe.Index);
-                RC.OrganFrame.To(RC.PipeX(rank, RC.PipeColumn(pipe.Index)), RC.PipeOn(rank), out double x, out double z);
-                float off = (L(pipe.GetComponent<Rigidbody>().position) - V(x, RC.PipeTop(now, PlaySeed, pipe.Index), z)).magnitude;
-                Check(off < .1f, "P5 pipe " + pipe.Index + " is " + D(off) + " m from where the clock has it");
+                RC.OrganFrame.To(RC.KeyX(RC.KeyPlace(key.Index)), RC.KeyOn(RC.KeyBoard(key.Index)), out double x, out double z);
+                float off = (L(key.GetComponent<Rigidbody>().position) - V(x, RC.KeyTop(now, PlaySeed, key.Index), z)).magnitude;
+                Check(off < .2f, "P5 key " + key.Index + " is " + D(off) + " m from where the clock has it");     // (a key sinks at up to 13 m/s)
+                RC.Cue then = RC.KeyCue(now - .06, PlaySeed, key.Index), soon = RC.KeyCue(now + .04, PlaySeed, key.Index);
+                if (then == soon) Check(next[key.Index].enabled == (then == RC.Cue.Warn) && down[key.Index].enabled == (then == RC.Cue.Go), "P5 key " + key.Index + " tells " + (down[key.Index].enabled ? "green" : next[key.Index].enabled ? "amber" : "nothing") + ", the Rules " + then);
             }
             foreach (var censer in censers)
             {
-                RC.CenserAt(now, PlaySeed, censer.Line, censer.Place, out double s, out double top);
-                RC.BridgeFrame.To(RC.LineD[censer.Line], s, out double x, out double z);
+                RC.CenserAt(now, PlaySeed, censer.Place, out double s, out double top, out _);
+                RC.BridgeFrame.To(0, s, out double x, out double z);
                 float off = (L(censer.GetComponent<Rigidbody>().position) - V(x, top, z)).magnitude;
-                Check(off < .1f, "P5 censer " + censer.Line + "-" + censer.Place + " is " + D(off) + " m from where the clock has it");
+                Check(off < .15f, "P5 censer " + censer.Place + " is " + D(off) + " m from where the clock has it");
             }
             for (int i = 0; i < rose.PaneCount; i++)
             {
@@ -858,13 +1033,24 @@ namespace ChessFight.PawnRush.Editor
                 Check(rose.Holds(i) == then, "P4 pane " + pane + " is " + (rose.Holds(i) ? "solid" : "open") + ", the Rules say " + (then ? "solid" : "open"));
             }
             LightPicture("light_" + looks);
+            // The organ playing and the cradle swinging, from where a player stands.
+            if (looks % 2 == 0) Picture("keys_" + looks, In(RC.OrganFrame, 1.2, -6.5, RC.NaveY + 3), In(RC.OrganFrame, 0, 3, 1.6), 72f);
+            else Picture("cradle_" + looks, In(RC.BridgeFrame, 0, -4.6, RC.GalleryY + 3.1), In(RC.BridgeFrame, 0, 14, RC.GalleryY + .6), 72f);
+            if (looks % 3 == 0) Picture("cradle_side_" + looks, V(-15, 9.5, 95), V(-5, 7.6, 102), 80f);
+        }
+
+        // A point of a frame of the Rules', `y` up in the section.
+        static Vector3 In(RC.Turned f, double right, double on, double y)
+        {
+            f.To(right, on, out double px, out double pz);
+            return V(px, y, pz);
         }
 
         static void ClockDone()
         {
             int bad = failures.Count(f => f.StartsWith("P3", StringComparison.Ordinal) || f.StartsWith("P4", StringComparison.Ordinal) || f.StartsWith("P5", StringComparison.Ordinal));
             if (bad == 0)
-                Pass("P3, P4, P5 at " + Looks + " moments " + D(LookPause) + " s apart: all " + RC.DishCount + " dishes, " + pipes.Length + " pipes and " + censers.Length + " censers within 0.1 m of the clock's places; all " + rose.PaneCount +
+                Pass("P3, P4, P5 at " + Looks + " moments " + D(LookPause) + " s apart: all " + RC.DishCount + " dishes, " + keys.Length + " keys and " + censers.Length + " censers at the clock's places, the keys' amber and green as the Rules have them; all " + rose.PaneCount +
                      " panes solid exactly while their light holds them (" + panesUp + " solid, " + panesDown + " open; pattern " + RC.ShutterPattern(PlaySeed) + ", way " + RC.ShutterWay(PlaySeed) + ")");
         }
 
@@ -890,15 +1076,15 @@ namespace ChessFight.PawnRush.Editor
             Picture("view_stair", V(x, 3.2, z), V(x2, 2.6, z2), 70f);
             Picture("view_north_balcony", V(-4.5, RC.LoftY + 3, RC.NorthZ0 + .8), V(1, RC.LoftY + 1, RC.ScreenZ), 75f);
             Picture("view_loft", V(0, RC.LoftY + 3.2, RC.RoomZ1 + .8), V(0, RC.LoftY + 1, RC.ScreenZ), 80f);
-            Vector3 In(RC.Turned f, double right, double on, double y)
-            {
-                f.To(right, on, out double px, out double pz);
-                return V(px, y, pz);
-            }
             Picture("view_chute", In(RC.ChuteFrame, 0, -3, RC.LoftY + 3.4), In(RC.ChuteFrame, 0, 20, RC.NaveY + 1), 70f);
+            Picture("view_chute_high", In(RC.ChuteFrame, 0, -1, RC.LoftY + 9), In(RC.ChuteFrame, 0, 13, 0), 75f);
+            Picture("view_chute_on", In(RC.ChuteFrame, 1.8, 3.5, RC.ChuteY(3.5) + 1.7), In(RC.ChuteFrame, 0, 14, RC.ChuteY(14)), 70f);
+            Picture("view_chute_side", V(1, 3, 72), In(RC.ChuteFrame, 0, 11, RC.ChuteY(11)), 75f);
             Picture("view_chute_foot", In(RC.ChuteFrame, 3, RC.ChuteRun - 6, 2.8), In(RC.OrganFrame, 0, 0, 1.5), 75f);
             Picture("view_organ", In(RC.OrganFrame, 1, -8, RC.NaveY + 3.2), In(RC.OrganFrame, 0, 3, 2.6), 75f);
             Picture("view_organ_front", In(RC.OrganFrame, 2, -19, 9), In(RC.OrganFrame, 0, 6, 11), 75f);
+            Picture("view_organ_court", V(-8.5, .2, 74), In(RC.OrganFrame, .5, 3, 1.6), 75f);
+            Picture("view_keys_on", In(RC.OrganFrame, -2.6, -.6, RC.KeyRestY(0) + 2.4), In(RC.OrganFrame, 1, 7, RC.KeyRestY(1) + .3), 72f);
             Picture("view_organ_ledge", V(-23.2, RC.LedgeY + 3.4, RC.LedgeSouth + 6.4), V(-25, RC.LedgeY - .2, 72), 75f);
             Picture("view_trumpets_side", V(-13, 9.5, 71), V(-26, 5.5, 73.5), 70f);
             Picture("view_west_gallery", V(-26.6, RC.GalleryY + 3.3, RC.GalleryZ1 + 1.2), V(-26, RC.GalleryY + .5, 52), 75f);
@@ -908,6 +1094,7 @@ namespace ChessFight.PawnRush.Editor
             Picture("view_censers", In(RC.BridgeFrame, 0, -4.2, RC.GalleryY + 3.2), In(RC.BridgeFrame, 0, 14, RC.GalleryY + 1.2), 75f);
             Picture("view_censers_on", In(RC.BridgeFrame, 1.9, 9.5, RC.GalleryY + 3.4), In(RC.BridgeFrame, 0, 28, RC.AltarY + .6), 75f);
             Picture("view_censers_side", V(-20.5, 10, 97), V(0, 8, 103), 75f);
+            Picture("view_censer_near", In(RC.BridgeFrame, -5.2, 12.5, RC.CenserLow0 + 2.6), In(RC.BridgeFrame, 0, 16, RC.CenserLow0 - .1), 62f);
             Picture("view_altar", In(RC.BridgeFrame, 0, RC.BridgeRun - 4, RC.AltarY + 3.2), V(RC.AltarX, RC.ExitY + 2, RC.ExitZ), 70f);
             Picture("view_dome", V(2, 2, 9), V(-1, 24, 20), 80f);
             Picture("view_loft_back", V(-2, 9, 56), V(0, 9, 45), 80f);

@@ -10,7 +10,7 @@ namespace ChessFight.PawnRush
     // ("맵이 조명의 영향을 받지 않고 모든 구간이 어둡지 않게"). Without the shader each falls back to a plain lit colour.
     public static class ChapelLook
     {
-        public enum Kind { Plain, Ashlar, Marble, Checker, Wood, Metal, Velvet, Stars, Glass, Sky, Water, Wax, Mosaic, Coals }
+        public enum Kind { Plain, Ashlar, Marble, Checker, Wood, Metal, Velvet, Stars, Glass, Sky, Water, Wax, Mosaic, Coals, Votive }
 
         static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
         static Shader shader;
@@ -68,6 +68,10 @@ namespace ChessFight.PawnRush
         public static Material Tin => Make("M_ChapelTin", Kind.Metal, "#E9EFF6", "#AEBCD0", "#FFFFFF");
         public static Material Iron => Make("M_ChapelIron", Kind.Metal, "#8E93A8", "#6A6F86", "#D5DAEA");
 
+        // The organ's keys.
+        public static Material Ivory => Make("M_ChapelIvory", Kind.Plain, "#FFFBF0", null, null, 1f, 1f, 0f, false, .1f);
+        public static Material Ebony => Make("M_ChapelEbony", Kind.Plain, "#3A3550", null, null, 1f, 1f, 0f, false, .1f);
+
         // ------------------------------------------------------------------ what glows by itself, what flows
 
         // Stained glass for a light `wide` across, `tall` high, a medallion every `pitch`.
@@ -79,11 +83,21 @@ namespace ChessFight.PawnRush
         public static Material Candle => Make("M_ChapelCandle", Kind.Plain, "#FFF6E2", null, null, 1f, 1f, 0f, false, .5f);
         public static Material Coals => Make("M_ChapelCoals", Kind.Coals, "#FFB24A", "#FF7A3C", null, 1f, 1f, 0f, false, 1f);
         public static Material Paper => Make("M_ChapelPaper", Kind.Plain, "#FFFBF0", null, null, 1f, 1f, 0f, false, .3f);
+        // A candle's flame: pale, so that the strong gold stays the rose window's.
+        public static Material Flame => Make("M_ChapelFlame", Kind.Plain, "#FFF0A8", null, null, 1f, 1f, 0f, false, 1f);
+        // A votive candle's glass, `tall` high and lit from within: ruby, sapphire, amber, amethyst (no green: that is a cue).
+        static readonly string[] VotiveNames = { "Ruby", "Sapphire", "Amber", "Amethyst" }, VotiveLight = { "#FF9AA6", "#93D2FF", "#FFD98A", "#D7B4FF" }, VotiveDeep = { "#D83A5C", "#3E74DE", "#E08A35", "#8447C9" };
+        public static Material Votive(int k, float tall) =>
+            Make("M_ChapelVotive" + VotiveNames[k & 3] + (tall == 1.25f ? "" : " " + tall.ToString("0.00")), Kind.Votive, VotiveLight[k & 3], VotiveDeep[k & 3], "#FFFDF2", 1f, 1f, tall, false, .9f);
+        // What is dark: down in an open socket, a wick.
+        public static Material Pit => Make("M_ChapelPit", Kind.Plain, "#3B2A45", null, null, 1f, 1f, 0f, false, .4f);
         // The rose window's light in its glass and on the panes it holds: the one strong gold in the chapel.
         public static Material Sunlit => Make("M_ChapelSunlit", Kind.Plain, "#FFC93C", null, null, 1f, 1f, 0f, false, 1f);
         // The cues: they glow by themselves too, so that red is red and green green in any light.
         public static Material CueRed => Make("M_ChapelCueRed", Kind.Plain, "#FF4335", null, null, 1f, 1f, 0f, false, 1f);
         public static Material CueGreen => Make("M_ChapelCueGreen", Kind.Plain, "#46E46A", null, null, 1f, 1f, 0f, false, 1f);
+        // The key that sounds next.
+        public static Material CueAmber => Make("M_ChapelCueAmber", Kind.Plain, "#FF9A1F", null, null, 1f, 1f, 0f, false, 1f);
     }
 
     // One of the chapel's lamps (R1131 v4): off, green, red, or blinking red as a machine is about to move - the vault's vocabulary

@@ -1,5 +1,5 @@
 ﻿param(
-    [Parameter(Mandatory = $true)][ValidateSet('ValidateEdit', 'Validate', 'Bots', 'Jet')][string]$What,
+    [Parameter(Mandatory = $true)][ValidateSet('ValidateEdit', 'Validate', 'Bots', 'Jet', 'Pins')][string]$What,
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
     [switch]$NoCapture,
@@ -8,7 +8,8 @@
     [int]$Runs = 2,
     [int]$Seed = 7,
     [int]$From = 0,
-    [int]$Split = 0
+    [int]$Split = 0,
+    [int]$PinSeconds = 15
 )
 # R1131: the Royal Chapel's (왕실 예배당) checks on a copy of this project, so the Editor can keep the original open. Brings
 # the copy up to date with this folder (robocopy: the first time everything with the Library, later only what changed and
@@ -24,6 +25,8 @@
 #   -What Jet           the same test, no run: five pawns dropped into the font's water one after another, each one life, the
 #                       fifth sends the angel's jet up; then pawns put round the angel as its jet comes (standing, against its
 #                       plinth, running, diving, knocked down, twelve at once), where it puts each down; a minute of play
+#   -What Pins          the same test, no run: -Bots bots go down the votive candles again and again, -PinSeconds (15) for each of
+#                       the six patterns of empty sockets: how long, how often thrown, how many end in a socket; three minutes
 # -NoCapture: no pictures. Every batch method exits by itself (never -quit). Results: <copy>/Logs/RoyalChapelValidation
 # (chapel.txt, the last run; chapel_edit.txt and chapel_play.txt each mode's last; *.png), <copy>/Logs/RoyalChapelBots
 # (bots.txt), Unity's log <copy>/Logs/royalchapel_unity.log. Not a play test with people and not online.
@@ -72,6 +75,13 @@ switch ($What) {
         $results = 'RoyalChapelBots'
         $reportName = 'bots.txt'
         $extra += @('-chapelJet', '-chapelNoCapture', '-chapelSeed', "$Seed")
+    }
+    'Pins' {
+        $method = 'RoyalChapelBotTest.RunBatch'
+        $results = 'RoyalChapelBots'
+        $reportName = 'bots.txt'
+        $extra += @('-chapelPins', '-chapelBots', "$Bots", '-chapelSeconds', "$PinSeconds", '-chapelSeed', "$Seed")
+        if ($NoCapture) { $extra += '-chapelNoCapture' }
     }
     'Bots' {
         $method = 'RoyalChapelBotTest.RunBatch'

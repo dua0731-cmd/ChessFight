@@ -570,3 +570,16 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 - **MenuMatchFound** (1초, 다시 쓴 것): `A bright clean match-found UI notification: a quick rising three-note glassy chime arpeggio with a soft shimmering sparkle on top, light and airy, crisp attack, uplifting and exciting, about 0.8 seconds, short natural ring-out, no thud, no wood, no low end, no voice, no music`
 - **MenuMessage** (0.5초): `A soft short message notification ping: one gentle wooden marimba tap with a tiny glassy chime on top, friendly and unobtrusive, not alarming, about 0.3 seconds, dry, no voice, no music`
 - **MenuInvite** (1초): `A friendly invitation notification: a quick two-note brass and bell flourish like a tiny royal herald, warm and inviting, about 0.7 seconds, clean, dry, no voice`
+
+## 21. 왕실 예배당의 새 세 코스 — 코드로 만든 임시 소리 (R1131 v5, 2026-12-24)
+
+봉헌초 핀볼 · 오르간 건반 · 향로 요람의 규칙이 소리를 말하는데("소리 나는 건반은 내려온다", "'딱!'에는 뛰어 있어야 한다") 소리가 없으면 다시 움직이는 상자로만 보여, 파일 없이 코드가 만드는 합성음을 넣었다(`RoyalChapelSound.cs`). **아무도 들어 보지 않았다** — 크기는 §0의 기준으로 셈한 것이다. 녹음(또는 ElevenLabs) 소리가 생기면 바꾼다.
+
+| 소리 | 언제 | 크기 |
+|---|---|---|
+| 오르간 파이프(반복, 단마다 한 목소리) | 건반이 내려와 있는 동안, 그 건반의 음. 다장조 도 ~ 높은 도, 한 단 위는 한 옥타브 위 | RMS −25 / −26.5 / −28 dB |
+| 나팔 | 2막의 나팔이 위의 폰을 날리는 순간(여섯이 팡파르의 여섯 음) | −23 dB |
+| 유리 울림 | 누가 초에 닿아 튕기는 순간 | −22 dB |
+| 사슬 둘 → '딱!' | 향로가 부딪치기 0.9초 · 0.45초 전, 그리고 부딪치는 순간 | −23 · −23 · −17 dB |
+
+모두 `SectionSoundGate`를 지나 효과음 음량을 따르고, 시계와 판의 씨앗에서 나와 온라인으로 보내는 것이 없다. 끄려면 `RoyalChapelBuilder.Build`에서 `RoyalChapelSound`를 붙이는 줄을 뺀다. 예배당의 다른 구간(세례반 · 드럼 · 빛다리 · 제단)에는 아직 소리가 없다.

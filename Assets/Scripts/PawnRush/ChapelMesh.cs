@@ -5,8 +5,9 @@ namespace ChessFight.PawnRush
 {
     // Meshes for the Royal Chapel's shapes that are neither boxes nor cylinders (R1131 v3): a convex slab on the plan whose top
     // may lean (the stair's wedges, the font's rim, the galleries' corners), a flat piece of a ring (the rose window's
-    // shutters, the wax round a dish), a star-shaped sheet (the water) and flat ribbons (the whirl's marks). On the plan a
-    // point is (x, z). Every face has its own corners, so the edges read hard.
+    // shutters, the wax round a dish), a star-shaped sheet (the water), flat ribbons (the whirl's marks) and a sheet pierced by
+    // round sockets (v5: the chute of the votive candles). On the plan a point is (x, z). Every face has its own corners, so the
+    // edges read hard.
     static class ChapelMesh
     {
         sealed class Faces
@@ -111,6 +112,127 @@ namespace ChessFight.PawnRush
                 faces.Add(At(rOut, n, y0), At(rIn, n, y0), At(rIn, n, y1), At(rOut, n, y1));
             }
             return faces.Make(name);
+        }
+
+        // A level sheet at y 0, `half` either side and `run` long from z 0, with round sockets `r` at `holes`: submesh 0 the
+        // sheet, submesh 1 the sockets' sides and feet `deep` down. One sheet on a grid of `step` whose corners every
+        // neighbour shares, a square of some steps either way round each socket (they stand on the grid's crossings, no two
+        // squares overlapping): a body sliding over it meets no seam. Not convex.
+        public static Mesh Pierced(string name, float half, float run, float step, IList<Vector2> holes, float r, float deep)
+        {
+            const int sides = 32;
+            var points = new List<Vector3>();
+            var normals = new List<Vector3>();
+            List<int> top = new List<int>(), inside = new List<int>();
+            int nx = Mathf.RoundToInt(2f * half / step), nz = Mathf.CeilToInt(run / step - 1e-4f);
+            for (int k = 0; k <= nz; k++)
+                for (int i = 0; i <= nx; i++)
+                {
+                    points.Add(new Vector3(-half + i * step, 0f, Mathf.Min(run, k * step)));
+                    normals.Add(Vector3.up);
+                }
+            int At(int i, int k) => k * (nx + 1) + i;
+            void Up(int a, int b, int c)
+            {
+                bool turned = Vector3.Cross(points[b] - points[a], points[c] - points[a]).y < 0f;
+                top.Add(a);
+                top.Add(turned ? c : b);
+                top.Add(turned ? b : c);
+            }
+            var taken = new bool[nx, nz];
+            int s = Mathf.CeilToInt((r + .1f) / step);
+            foreach (var hole in holes)
+            {
+                int ci = Mathf.RoundToInt((hole.x + half) / step), ck = Mathf.RoundToInt(hole.y / step);
+                for (int i = ci - s; i < ci + s; i++)
+                    for (int k = ck - s; k < ck + s; k++) taken[i, k] = true;
+                // The square's corners, round from +x towards +z, and the socket's rim the same way.
+                var outer = new List<int>();
+                for (int k = 0; k < s; k++) outer.Add(At(ci + s, ck + k));
+                for (int i = s; i > -s; i--) outer.Add(At(ci + i, ck + s));
+                for (int k = s; k > -s; k--) outer.Add(At(ci - s, ck + k));
+                for (int i = -s; i < s; i++) outer.Add(At(ci + i, ck - s));
+                for (int k = -s; k < 0; k++) outer.Add(At(ci + s, ck + k));
+                var middle = new Vector3(hole.x, 0f, hole.y);
+                int rim = points.Count;
+                for (int j = 0; j < sides; j++)
+                {
+                    float a = j * 2f * Mathf.PI / sides;
+                    points.Add(middle + new Vector3(r * Mathf.Cos(a), 0f, r * Mathf.Sin(a)));
+                    normals.Add(Vector3.up);
+                }
+                float Turn(int v)
+                {
+                    var d = points[v] - middle;
+                    float a = Mathf.Atan2(d.z, d.x);
+                    return a < -1e-4f ? a + 2f * Mathf.PI : a;
+                }
+                int p = 0, q = 0, n = outer.Count;
+                while (p < n || q < sides)
+                {
+                    float next = p + 1 >= n ? 2f * Mathf.PI : Turn(outer[p + 1]), rimNext = (q + 1) * 2f * Mathf.PI / sides;
+                    if (q >= sides || p < n && next <= rimNext)
+                    {
+                        Up(outer[p % n], outer[(p + 1) % n], rim + q % sides);
+                        p++;
+                    }
+                    else
+                    {
+                        Up(rim + q % sides, outer[p % n], rim + (q + 1) % sides);
+                        q++;
+                    }
+                }
+                // Its sides, facing its middle, and its foot.
+                int wall = points.Count;
+                for (int j = 0; j <= sides; j++)
+                {
+                    float a = j * 2f * Mathf.PI / sides;
+                    var way = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    points.Add(middle + way * r);
+                    points.Add(middle + way * r - Vector3.up * deep);
+                    normals.Add(-way);
+                    normals.Add(-way);
+                }
+                for (int j = 0; j < sides; j++)
+                {
+                    int a = wall + 2 * j;
+                    foreach (var t in new[] { new[] { a, a + 2, a + 3 }, new[] { a, a + 3, a + 1 } })
+                    {
+                        bool turned = Vector3.Dot(Vector3.Cross(points[t[1]] - points[t[0]], points[t[2]] - points[t[0]]), normals[a]) < 0f;
+                        inside.Add(t[0]);
+                        inside.Add(turned ? t[2] : t[1]);
+                        inside.Add(turned ? t[1] : t[2]);
+                    }
+                }
+                int foot = points.Count;
+                for (int j = 0; j < sides; j++)
+                {
+                    float a = j * 2f * Mathf.PI / sides;
+                    points.Add(middle + new Vector3(r * Mathf.Cos(a), -deep, r * Mathf.Sin(a)));
+                    normals.Add(Vector3.up);
+                }
+                for (int j = 1; j + 1 < sides; j++)
+                {
+                    inside.Add(foot);
+                    inside.Add(foot + j + 1);
+                    inside.Add(foot + j);
+                }
+            }
+            for (int i = 0; i < nx; i++)
+                for (int k = 0; k < nz; k++)
+                {
+                    if (taken[i, k]) continue;
+                    Up(At(i, k), At(i, k + 1), At(i + 1, k + 1));
+                    Up(At(i, k), At(i + 1, k + 1), At(i + 1, k));
+                }
+            var mesh = new Mesh { name = name, subMeshCount = 2 };
+            mesh.SetVertices(points);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, points.ConvertAll(v => new Vector2(v.x, v.z)));
+            mesh.SetTriangles(top, 0);
+            mesh.SetTriangles(inside, 1);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         // A flat frame round a wide by deep top, `bar` wide, from y0 to y1.

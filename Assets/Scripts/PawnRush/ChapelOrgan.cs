@@ -6,82 +6,69 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // ④ The organ, act 1 (R1131 v4, 12-23): one of its rising pipes. It slides up and down on the shared clock
-    // (RoyalChapelRules.PipeTop) and carries whoever stands on it (IMovingSurface); at the top its breath throws whoever is still
-    // on it back off the front (IHitReceiver, no knockdown) - judged where the characters are simulated, once a round of the
-    // pipe. Its lip (a frame on its top) is green while it rests and takes riders, blinks red before it blows and burns red until
-    // it is down; its breath is a plume over it.
-    //   The body's origin is the middle of the pipe's top; its parent is the organ's frame (x along the front, z into the case).
-    public sealed class ChapelPipe : ChapelMover
+    // ④ The organ, act 1 (R1131 v5, 12-24): one white key of its three keyboards, with the black key that stands on it. It goes down
+    // when its note sounds and comes up again on the shared clock and the round's seed (RoyalChapelRules.KeyTop), carrying whoever
+    // stands on it (IMovingSurface). Nothing else: what it tells and how it sounds is the keyboards' (ChapelKeyboards).
+    //   The body's origin is the middle of its top; its parent is the organ's frame (x along the keyboards, z into the case).
+    public sealed class ChapelKey : ChapelMover
     {
-        [SerializeField] int pipe;
-        [SerializeField] Renderer lip, plume;
+        [SerializeField] int key;
 
-        readonly List<ICharacterDriver> found = new List<ICharacterDriver>();
-        readonly HashSet<ICharacterDriver> blown = new HashSet<ICharacterDriver>();
-        long blew = long.MinValue;
-        RC.Cue shown = (RC.Cue)(-1);
+        public int Index => key;
 
-        public int Index => pipe;
-        // Riders thrown off since the round began (on this PC).
-        public int Blown { get; private set; }
-        public double Since => RC.PipeSince(ObstacleClock.Now, Seed, pipe);
-
-        public void Configure(ChapelRound seed, int index, Renderer lipLook, Renderer plumeLook)
+        public void Configure(ChapelRound seed, int index)
         {
             round = seed;
-            pipe = index;
-            lip = lipLook;
-            plume = plumeLook;
+            key = index;
         }
 
         protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)
         {
             var frame = transform.parent;
-            int rank = RC.PipeRank(pipe);
-            var local = new Vector3((float)RC.PipeX(rank, RC.PipeColumn(pipe)), (float)RC.PipeTop(time, Seed, pipe), (float)RC.PipeOn(rank));
+            var local = new Vector3((float)RC.KeyX(RC.KeyPlace(key)), (float)RC.KeyTop(time, Seed, key), (float)RC.KeyOn(RC.KeyBoard(key)));
             position = frame != null ? frame.TransformPoint(local) : local;
             rotation = frame != null ? frame.rotation : Quaternion.identity;
         }
+    }
 
-        void Update()
+    // ④ What the keyboards tell (R1131 v5): the key about to sound wears amber - on its front down to where one will step on, and round
+    // its top for whoever stands there -, the one that is down green, and while a key is down the great pipe over it glows green
+    // too. All of it from the shared clock and the round's seed, on every PC.
+    public sealed class ChapelKeyboards : MonoBehaviour
+    {
+        [SerializeField] ChapelRound round;
+        [SerializeField] Renderer[] next = new Renderer[0], down = new Renderer[0];   // per key
+        [SerializeField] Renderer[] pipes = new Renderer[0];                          // per place on a keyboard
+
+        int Seed => round != null ? round.Seed : 1;
+
+        public void Configure(ChapelRound seed, Renderer[] aboutToSound, Renderer[] sounding, Renderer[] overThem)
         {
-            double now = ObstacleClock.Now, since = Since;
-            var cue = RC.PipeCue(since);
-            if (lip != null)
-            {
-                if (cue != shown)
-                {
-                    shown = cue;
-                    if (cue != RC.Cue.Off) lip.sharedMaterial = cue == RC.Cue.Go ? ChapelLook.CueGreen : ChapelLook.CueRed;
-                }
-                bool drawn = cue == RC.Cue.Go || cue == RC.Cue.Stop || cue == RC.Cue.Warn && RoyalVaultRules.Blink(now);
-                if (lip.enabled != drawn) lip.enabled = drawn;
-            }
-            bool blows = RC.PipeBlows(since);
-            if (plume != null && plume.enabled != blows) plume.enabled = blows;
+            round = seed;
+            next = aboutToSound;
+            down = sounding;
+            pipes = overThem;
+            Show();
         }
 
-        protected override void FixedUpdate()
+        void OnEnable() => Show();
+        void Update() => Show();
+
+        void Show()
         {
-            base.FixedUpdate();
-            if (!ObstacleClock.Authority) return;
             double now = ObstacleClock.Now;
-            if (!RC.PipeBlows(RC.PipeSince(now, Seed, pipe))) return;
-            long round = RC.PipeRound(now, Seed, pipe);
-            if (blew != round)
+            for (int i = 0; i < next.Length; i++)
             {
-                blew = round;
-                blown.Clear();
+                var cue = RC.KeyCue(now, Seed, i);
+                Draw(next[i], cue == RC.Cue.Warn);
+                Draw(down[i], cue == RC.Cue.Go);
             }
-            var half = new Vector3((float)RC.PipeWide * .5f, .55f, (float)RC.PipeDeep * .5f);
-            foreach (var who in ChapelReach.In(transform.TransformPoint(new Vector3(0f, half.y + .02f, 0f)), half, transform.rotation, found))
-            {
-                var at = transform.InverseTransformPoint(ChapelReach.Hips(who));
-                if (Mathf.Abs(at.x) > half.x || Mathf.Abs(at.z) > half.z || at.y < -.1f || at.y > .9f || !blown.Add(who)) continue;
-                ChapelReach.Hit(who, this, transform.TransformDirection(new Vector3(0f, (float)RC.PipeUp, -(float)RC.PipeBack)), 0f);
-                Blown++;
-            }
+            for (int k = 0; k < pipes.Length; k++) Draw(pipes[k], RC.PipeSounds(now, Seed, k));
+        }
+
+        static void Draw(Renderer look, bool drawn)
+        {
+            if (look != null && look.enabled != drawn) look.enabled = drawn;
         }
     }
 
