@@ -387,6 +387,7 @@ namespace ChessFight.BotPlay
             HumanTouch(b, clock, dt, ref input);
             SkillStep(b, clock, ref input);
             UnstickStep(b, now, dt, ref input);   // (R1156: .Unstick.cs)
+            HopOffTheCloth(b, ref input);         // (R1156: .Cloth.cs)
             HumanStill(b, dt, input);
             t = cost.Lap(CHuman, t);
             b.Pawn.SetInput(input);

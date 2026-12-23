@@ -17,6 +17,8 @@ namespace ChessFight.BotPlay
         readonly Dictionary<int, WayMap> maps = new Dictionary<int, WayMap>();
         readonly Dictionary<WayMap, double> used = new Dictionary<WayMap, double>();
         List<WayDanger> dangers;
+        /// <summary>Every danger of the round's sections (found when they are first asked for).</summary>
+        public List<WayDanger> Dangers => dangers ?? (dangers = WayDangers.Build(round, world));
         public readonly List<WayPilot> Pilots = new List<WayPilot>();
         public int Only = -1;                                            // a pilot's one section (no map of the next ones); -1: all
         double tickMs;

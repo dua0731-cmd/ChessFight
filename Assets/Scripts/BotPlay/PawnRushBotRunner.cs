@@ -700,6 +700,7 @@ namespace ChessFight.BotPlay
                 if (!b.IsSeat) HumanTouch(b, clock, dt, ref input);   // (the look of a person: .Human.cs)
                 if (!b.IsSeat && RlBody == null) SkillStep(b, clock, ref input);
                 UnstickStep(b, now, dt, ref input);   // (R1156: pinned or lost: .Unstick.cs)
+                HopOffTheCloth(b, ref input);         // (R1156: the banquet's cloth as it is pulled: .Cloth.cs)
                 if (!b.IsSeat) HumanStill(b, dt, input);
                 if (b.IsSeat || Recording) NoteInput(b, input);
                 b.Pawn.SetInput(input);

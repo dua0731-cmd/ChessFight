@@ -1047,11 +1047,12 @@ namespace ChessFight.BotPlay
         // ------------------------------------------------------------------ on a rope
 
         // Is the piece's rope the one the hands would take now (RagdollPawn.TryTakeRope: the nearest)? The rope before the
-        // banquet's last one swings as far as there, and eight of 45 took that and were carried back (12-24).
-        bool Ours(RagdollPawn pawn, double T)
+        // banquet's last one swings as far as there, and eight of 45 took that and were carried back (12-24). mine: how far
+        // the hands are from it.
+        bool Ours(RagdollPawn pawn, double T, out float mine)
         {
             var hands = hips + Vector3.up * WayMap.RopeHang + Flat(pawn.Facing).normalized * WayMap.RopeBack;
-            float mine = ride.Rope.Distance(hands, T, out _);
+            mine = ride.Rope.Distance(hands, T, out _);
             foreach (var o in RopeLine.All)
                 if (o != null && o != ride.Rope && o.isActiveAndEnabled && o.Distance(hands, T, out _) < mine) return false;
             return true;
@@ -1118,7 +1119,9 @@ namespace ChessFight.BotPlay
                 Drop("no_rope");
                 return true;
             }
-            input.grab = until < .3 && !pawn.Grabbing && Ours(pawn, T);
+            // (in the air it is taken whenever it comes by: .7 s ahead of the beat it passed 0.12 m from the hands and was let go
+            // by, all eight times on one of the banquet's, 12-24 - it hangs that much longer then)
+            input.grab = !pawn.Grabbing && Ours(pawn, T, out float near) && (until < .3 || leaping && near < .7f);
             return false;
         }
 
