@@ -217,3 +217,18 @@ ArtSource/PawnRush/PortraitGalleryModels/stills/**/*.png
 # Unity's generated ones); restore output from before it built into Temp/ stays out.
 !/Tools/WaterSplash/SplashCalibrate.csproj
 /Tools/WaterSplash/obj/
+
+# 12-23 (user: pictures and other files the game does not need stay out of git; scripts, notes and design drawings go in).
+# Local only from here on; what is already tracked stays tracked. "git add -f" adds one on purpose.
+/ArtSource/SwordFight/Skins/**/*.png
+/ArtSource/SwordFight/Skins/**/*.blend
+/ArtSource/SwordFight/Skins/**/*.fbx
+/ArtSource/SwordFight/Skins/**/*.glb
+/ArtSource/SwordFight/Skins/**/*.npz
+/ArtSource/SwordFight/Skins/**/partmap/labels_*.tsv
+/ArtSource/SwordFight/Skins/**/inspect*/
+/ArtSource/SwordFight/Skins/**/_greek_rejected/
+/ArtSource/**/stills/zones/*.svg
+/ArtSource/**/stills/lighten/
+/ArtSource/**/stills/lod/lod_report.txt
+__pycache__/

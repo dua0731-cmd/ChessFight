@@ -23,6 +23,8 @@
 | 왕궁 주방 | `Run-RoyalKitchen.ps1 -Play / -Shots [-Pick k1] [-Grey] / -NoLod / -ZFight / -ZFix` |
 | 왕실 시계탑 | `Run-RoyalClockTower.ps1 -Play / -Shots [-Pick z1,ct_04] [-Grey] [-NoLod] / -LightWalk / -ZFight / -ZFix` |
 | 국왕 집무실 | `Run-KingsCabinet.ps1 [-Play]` |
+| 왕실 얼음 연못 | `Run-RoyalIcePond.ps1 -Play / -Shots [-Pick ip_e02] [-Grey] [-NoLod] [-ZFight] [-ZFix]` (12-21) |
+| 왕실 세공실 | `Run-RoyalJewelWorkshop.ps1 -Play / -Shots [-Pick jw_start] [-Grey] [-NoLod] [-Fps] [-ZFight] [-ZFix]` (12-22, `-Fps`는 진행 길을 날며 1080p 프레임 시간. `-ZFight`는 겹친 면 목록에 더해 화면마다 실제로 떨리는 점을 세고 `flicker_*.png`로 남긴다) |
 
 새 맵은 시계탑 스크립트를 본떠 `Run-<맵>.ps1`을 만든다. 스위치가 바뀌면 이 표를 고친다.
 

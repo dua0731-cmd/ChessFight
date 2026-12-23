@@ -4,7 +4,7 @@ R1060 · 2026-12-14. 사용자: "다른 기획자가 이 맵들에서 쉬운길 
 
 **12-17 최신화** — 사용자: "쉬운 길 기획자가 맵 벽 재질이랑 다른 재질을 써야 해서 … 깃발 연무뜰 작업 이라던가 벽 재질이 그때랑 달라졌어 조사 하고 쉬운 길 기획자가 기획을 할 때 자동으로 읽히게 최신화를 해줘". 12-14 뒤로 **마구간 · 연무뜰의 벽은 재질 한 장이 아니라 코드가 그 위에 쌓는 돌**이 됐다(3-1절). 쉬운 길 판에 맞출 재질은 3-2절, 12-14 뒤에 바뀐 것만 모은 표는 6절. 이 문서는 `pawn-rush-section-design` 스킬(쉬운 길 기획)과 `HANDOFF.md` 6절이 새 맵 다섯의 쉬운 길에서 먼저 읽게 가리킨다.
 
-이 다섯 맵(1-4 나이트 마구간 · 1-3 깃발 연무뜰 · 2-2 왕실 초상화 회랑 · 2-2 왕실 시계탑 · 2-5 왕궁 주방)에 **쉬운 길(낙오자 구제 코스)**이나 새 조각을 더할 때, 그 맵과 같은 재질을 손으로 맞추지 않고 바로 읽어 쓰는 법이다. 레벨 디자인 순서 자체는 `pawn-rush-section-design` 스킬과 각 맵 설계서(R1060)를 따른다 — 회색 상자(판정)를 먼저, 모델은 겉만.
+이 다섯 맵(1-4 나이트 마구간 · 1-3 깃발 연무뜰 · 2-6 왕실 초상화 회랑 · 2-2 왕실 시계탑 · 2-5 왕궁 주방)에 **쉬운 길(낙오자 구제 코스)**이나 새 조각을 더할 때, 그 맵과 같은 재질을 손으로 맞추지 않고 바로 읽어 쓰는 법이다. 레벨 디자인 순서 자체는 `pawn-rush-section-design` 스킬과 각 맵 설계서(R1060)를 따른다 — 회색 상자(판정)를 먼저, 모델은 겉만.
 
 ## 1. 한 줄 요약
 
@@ -28,7 +28,7 @@ R1060 · 2026-12-14. 사용자: "다른 기획자가 이 맵들에서 쉬운길 
 |---|---:|---|---|---|
 | 2-2 왕실 시계탑 (R1098) | 17 | `CT \| <칸>` → `Resources/RoyalClockTower/Materials/<파일>` | 모델로 덮음 (회색 상자 벽은 그대로 회색) | brass → CT_Brass, bronze → CT_Bronze, enamel → CT_Enamel, glass → CT_Glass, gold → CT_Gold, ink → CT_Ink, iron → CT_Iron, ivory → CT_Ivory, lens → CT_Lens, mortar → CT_Mortar, net → CT_Net, rope → CT_Rope, sand → CT_Sand, slate → CT_Slate, stone → CT_Stone, walnut → CT_Walnut, wood → CT_Wood |
 | 2-5 왕궁 주방 (R1097) | 43 | `RK \| <칸>` → `Resources/RoyalKitchen/Materials/<파일>` | 모델로 덮음 (회색 상자 벽은 그대로 회색) | apron → RK_Apron, blade → RK_Blade, brass → RK_Brass, brick → RK_Brick, (칸 없음) → RK_Cook_Bishop, (칸 없음) → RK_Cook_King, (칸 없음) → RK_Cook_Knight, (칸 없음) → RK_Cook_Rook, copper → RK_Copper, ebony → RK_Ebony, flagstone → RK_Flagstone, food → RK_Food, glaze → RK_Glaze, gold → RK_Gold, iron → RK_Iron, ivory → RK_Ivory, k2 cabbage → RK_K2_Cabbage, k2 cabbage leaf → RK_K2_CabbageLeaf, k2 cabbage outer → RK_K2_CabbageOuter, k2 cane → RK_K2_Cane, k2 crust → RK_K2_Crust, k2 flour → RK_K2_Flour, k2 garlic → RK_K2_Garlic, k2 ham cut → RK_K2_HamCut, k2 ham skin → RK_K2_HamSkin, k2 herb leaf → RK_K2_HerbLeaf, k2 lavender → RK_K2_Lavender, k2 leek → RK_K2_Leek, k2 leek cut → RK_K2_LeekCut, k2 leek skin → RK_K2_LeekSkin, k2 leek white → RK_K2_LeekWhite, k2 onion → RK_K2_Onion, k2 soup → RK_K2_Soup, k2 wicker → RK_K2_Wicker, leather → RK_Leather, leek → RK_Leek, oak → RK_Oak, plaster → RK_Plaster, roast → RK_Roast, soot → RK_Soot, stone → RK_Stone, twine → RK_Twine, wetstone → RK_WetStone |
-| 2-2 왕실 초상화 회랑 (R1083) | 28 | `PG \| <칸>` → `Resources/PortraitGallery/Materials/<파일>` | 모델로 덮음 (회색 상자 벽은 그대로 회색) | brass → PG_Brass, canvas → PG_Canvas, carpet → PG_Carpet, cloth → PG_Cloth, crate_iron → PG_CrateIron, crate_wood → PG_CrateWood, ebony → PG_Ebony, fabric → PG_Fabric, floor → PG_Floor, floor_border → PG_FloorBorder, glass → PG_Glass, gold → PG_Gold, iron → PG_Iron, ivory → PG_Ivory, mesh → PG_Mesh, paint → PG_Paint, people → PG_People, people_dark → PG_PeopleDark, people_rook → PG_PeopleRook, plaster → PG_Plaster, sandstone → PG_Sandstone, shavings → PG_Shavings, steel → PG_Steel, stone → PG_Stone, wall → PG_Wall, wall_cloth → PG_WallCloth, walnut → PG_Walnut, wood → PG_Wood |
+| 2-6 왕실 초상화 회랑 (R1083) | 28 | `PG \| <칸>` → `Resources/PortraitGallery/Materials/<파일>` | 모델로 덮음 (회색 상자 벽은 그대로 회색) | brass → PG_Brass, canvas → PG_Canvas, carpet → PG_Carpet, cloth → PG_Cloth, crate_iron → PG_CrateIron, crate_wood → PG_CrateWood, ebony → PG_Ebony, fabric → PG_Fabric, floor → PG_Floor, floor_border → PG_FloorBorder, glass → PG_Glass, gold → PG_Gold, iron → PG_Iron, ivory → PG_Ivory, mesh → PG_Mesh, paint → PG_Paint, people → PG_People, people_dark → PG_PeopleDark, people_rook → PG_PeopleRook, plaster → PG_Plaster, sandstone → PG_Sandstone, shavings → PG_Shavings, steel → PG_Steel, stone → PG_Stone, wall → PG_Wall, wall_cloth → PG_WallCloth, walnut → PG_Walnut, wood → PG_Wood |
 | 1-4 나이트 마구간 (R1072) | 10 | 칸 없음 — 모델마다 자기 텍스처, 바닥 · 벽은 이름으로 `Resources.Load<Material>` | 코드가 돌을 쌓음 — `Stone()`(PR_CreamAshlar) 상자에 KS_CastleStone · KS_CastleMortar | `PR_CreamAshlar`, `PR_KS_Floor_AisleSand`, `PR_KS_Floor_AisleStraw`, `PR_KS_Floor_LoftPlanks`, `PR_KS_Floor_YardPaving`, `PR_KS_Floor_Z3GateFlags`, `PR_KS_Floor_Z3StepSlab`, `PR_KS_Floor_Z3TowerWalk`, `KnightStables/Materials/KS_CastleMortar`, `KnightStables/Materials/KS_CastleStone` |
 | 1-3 깃발 연무뜰 (R1080) | 2 | 칸 없음 — 모델마다 자기 텍스처, 바닥 · 벽은 이름으로 `Resources.Load<Material>` | 코드가 입힘 — NoClimb 상자(0.6 m 이상)에 FDY_Wall + 판석 윗면 + 갓돌 · 모서리돌 | `FlagDrillYard/FDY_Wall`, `FlagDrillYard/Z3/FDY_Z3_Sand` |
 <!-- /AUTO -->
@@ -66,7 +66,7 @@ R1060 · 2026-12-14. 사용자: "다른 기획자가 이 맵들에서 쉬운길 
 - 어느 상자에: 모델 밖의 켜진 `Cube`, 재질 `M_ClockNoClimb`(`RoyalClockTowerLook.NoClimb` = 빌더의 `Look.NoClimb`), 높이 0.6 m 이상. 원기둥 · 경사 · 0.6 m 미만은 슬레이트 그대로, 기운 상자는 그림만(갓돌 없음). 콜라이더 · 크기 · NoClimb은 빌더 그대로.
 - **쉬운 길 주의**(코드에서 읽은 것 — 게임에서 확인한 것은 아니다): 갓돌 · 모서리돌 메시는 상자가 아니라 입히기 뿌리에 붙는다. 그래서 움직이는 상자를 따라가지 않고, 입히기가 돌 때 이미 있는 상자라면 꺼져(비활성) 있어도 깔린다. 쉬운 길이 열릴 때 나타나거나 움직이는 조각은 `Look.NoClimb` 0.6 m 이상 상자로 짓지 말고 3-2절의 재질을 직접 준다.
 
-**2-2 시계탑 · 2-5 주방 · 2-2 초상화 회랑 — 방식은 12-14 그대로**
+**2-2 시계탑 · 2-5 주방 · 2-6 초상화 회랑 — 방식은 12-14 그대로**
 
 - 벽은 키트 모델로 덮는다. 회색 상자 벽에 코드가 입히는 것은 없다 — 쉬운 길의 벽도 모델(`Hang.covers`)이나 칸 재질로.
 - 늘어난 재질만 있다: 시계탑 칸 `mortar → CT_Mortar`, 주방 `RK_Cook_Bishop · King · Knight · Rook`(요리사 몸 — 사람 전용이라 칸이 없다, 판에 쓰지 말 것).
@@ -81,7 +81,7 @@ R1060 · 2026-12-14. 사용자: "다른 기획자가 이 맵들에서 쉬운길 
 | 1-3 깃발 연무뜰 | `FlagDrillYard/FDY_Wall`(윗면 판석까지 원하면 `Walls`처럼 복사본에 `_UseTop`), 바닥 `PR_KS_Floor_YardPaving`(빌림) | `PR_KS_Floor_LoftPlanks`(빌림) | 맵 재질 없음 — 모델 그림뿐. 빌린다면 `CT_Gold` · `CT_Iron` | 모래 `FlagDrillYard/Z3/FDY_Z3_Sand` |
 | 2-2 왕실 시계탑 | `RoyalClockTower/Materials/` `CT_Stone` · `CT_Mortar` · `CT_Slate` · `CT_Sand` | `CT_Wood` · `CT_Walnut` | `CT_Gold` · `CT_Brass` · `CT_Bronze` · `CT_Iron` | `CT_Rope` · `CT_Net` · `CT_Enamel` |
 | 2-5 왕궁 주방 | `RoyalKitchen/Materials/` `RK_Flagstone` · `RK_Stone` · `RK_Brick` · `RK_Plaster` · `RK_WetStone` | `RK_Oak` · `RK_Ebony` | `RK_Gold` · `RK_Brass` · `RK_Copper` · `RK_Iron` | `RK_Leather` · `RK_Apron` · `RK_Twine` |
-| 2-2 왕실 초상화 회랑 | `PortraitGallery/Materials/` `PG_Floor` · `PG_FloorBorder` · `PG_Stone` · `PG_Sandstone` · `PG_Wall` · `PG_Plaster` | `PG_Wood` · `PG_Walnut` · `PG_Ebony` | `PG_Gold` · `PG_Brass` · `PG_Iron` · `PG_Steel` | `PG_Carpet` · `PG_WallCloth` · `PG_Fabric` · `PG_Cloth` |
+| 2-6 왕실 초상화 회랑 | `PortraitGallery/Materials/` `PG_Floor` · `PG_FloorBorder` · `PG_Stone` · `PG_Sandstone` · `PG_Wall` · `PG_Plaster` | `PG_Wood` · `PG_Walnut` · `PG_Ebony` | `PG_Gold` · `PG_Brass` · `PG_Iron` · `PG_Steel` | `PG_Carpet` · `PG_WallCloth` · `PG_Fabric` · `PG_Cloth` |
 
 ## 4. 새 모델을 맵에 거는 곳
 
@@ -107,4 +107,4 @@ R1060 · 2026-12-14. 사용자: "다른 기획자가 이 맵들에서 쉬운길 
 | 1-3 깃발 연무뜰 (R1080) | `FDY_Wall` 그림을 시트의 돌로 새로, `PR_WorldTiled`에 `_RowShift` · `_Parallax` · `_HeightAO` · `_Patches` · `_UseTop` 손잡이, 윗면 판석 `FDY_WallTop_Albedo · _Normal`, 갓돌 · 모서리돌 아틀라스 `FDY_Stone_Albedo`, 모델 그림 여럿(사람 포함) | `FlagDrillYardDressing.cs` · `FlagDrillYardStones.cs` |
 | 2-2 왕실 시계탑 (R1098) | 칸 `mortar → CT_Mortar` 더함 | `RoyalClockTowerDressing.Slots.cs` |
 | 2-5 왕궁 주방 (R1097) | `RK_Cook_*` 넷(요리사, 칸 없음) · 그 그림, `RK_Roast_Albedo` 다시 그림, 효과 셰이더 넷(`RoyalKitchenFx`) | — |
-| 2-2 왕실 초상화 회랑 (R1083) | 재질 파일은 그대로(모델 그림 몇 장만) | — |
+| 2-6 왕실 초상화 회랑 (R1083) | 재질 파일은 그대로(모델 그림 몇 장만) | — |

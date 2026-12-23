@@ -1,0 +1,39 @@
+{
+ "ways": {
+  "walk causeway": [
+   "JW claw pile 1-0",
+   "JW claw pile 1-1",
+   "JW claw pile 1-2",
+   "JW claw pile 1-3",
+   "JW claw pile 2-0",
+   "JW claw pile 2-1"
+  ],
+  "walk cutting": [
+   "JW saw cart 1",
+   "JW saw cart 2",
+   "JW saw cart 3"
+  ],
+  "walk grinding": [
+   "JW light 2 end hoop"
+  ],
+  "walk polishing": [
+   "JW light 3 end hoop"
+  ],
+  "ride light 1": [
+   "JW parapet east"
+  ],
+  "ride light 2a": [
+   "JW mirror 1"
+  ],
+  "ride light 2b": [
+   "JW mirror 1"
+  ],
+  "ride light 3a": [
+   "JW mirror 2"
+  ],
+  "ride light 3b": [
+   "JW mirror 2",
+   "JW polishing arm.001"
+  ]
+ }
+}
