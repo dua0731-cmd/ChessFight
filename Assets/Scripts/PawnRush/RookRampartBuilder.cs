@@ -157,6 +157,8 @@ namespace ChessFight.PawnRush
 
             rampart.GetComponent<PawnRushSection>().Describe(RookRampartSection.Id, RookRampartSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RookRampartSection.Entry, RookRampartSection.Exit, 0f, Beats());
+            // R1153: the models over the grey box, in Play only (RookRampartDressing); the grey box keeps every collider.
+            if (Application.isPlaying) content.AddComponent<RookRampartDressing>();
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 

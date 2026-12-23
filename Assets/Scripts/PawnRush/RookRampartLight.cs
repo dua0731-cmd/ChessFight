@@ -1,0 +1,69 @@
+using ChessFight.Game;
+using UnityEngine;
+
+namespace ChessFight.PawnRush
+{
+    // The rook rampart's own share of the light (R1153): the round's sun, sky light, fog and grade stay as they are (JY: "1코스,
+    // 2코스, 3코스 다 시간은 그냥 아침이야. 맵을 진행할수록 해 위치가 변하는 기믹은 없어"), but the way goes north and the walls it climbs face
+    // south, away from that sun, so they stood in one flat shade. A second light without shadows from where the runner comes
+    // brings their stones out, as the carriage yard's fill does (YardAtmosphere). It fades in and out with the camera like
+    // every place's light (ZoneLight, R734). Pictures only.
+    public sealed class RookRampartLight : MonoBehaviour
+    {
+        public static bool Enabled = true;
+
+        [Tooltip("The fill's colour (linear) at full weight")]
+        public Color fill = new Color(.80f, .66f, .50f);
+        [Tooltip("Where it comes from, in the section's frame (x east, y up, z north)")]
+        public Vector3 from = new Vector3(-.55f, .42f, -.72f);
+        [Range(0f, 2f)] public float strength = 1f;
+
+        const float BlendMetres = 24f;   // P62: every place fades over 24 m from its box
+        // The section in its frame: the gorges' edges, the ditch to the keep's top, the glacis to the keep.
+        static readonly Bounds Area = new Bounds(new Vector3(0f, 19f, 67.5f), new Vector3(138f, 50f, 171f));
+
+        ZoneLight zone;
+        Light lamp;
+
+        public float Weight { get; private set; }
+
+        public static void AddTo(GameObject content)
+        {
+            if (Enabled && content.GetComponent<RookRampartLight>() == null) content.AddComponent<RookRampartLight>();
+        }
+
+        void Start()
+        {
+            lamp = new GameObject("Rook rampart fill").AddComponent<Light>();
+            lamp.transform.SetParent(transform, false);
+            lamp.type = LightType.Directional;
+            lamp.shadows = LightShadows.None;
+            lamp.enabled = false;
+            ZoneLight.Own(lamp);   // never taken for the round's sun
+            zone = ZoneLight.Add("Rook rampart");
+            zone.KeepSun = true;
+            zone.AmbientScale = 1f;   // the sky's own light, unchanged
+        }
+
+        void LateUpdate()
+        {
+            if (zone == null) return;
+            Weight = zone.Ease(ZoneLight.Inside(transform, Area, BlendMetres));
+            float now = Weight * strength;
+            bool on = now > .002f;
+            if (lamp.enabled != on) lamp.enabled = on;
+            if (!on) return;
+            lamp.color = fill.gamma;
+            lamp.intensity = now;
+            lamp.transform.localRotation = Quaternion.LookRotation(-from.normalized);
+        }
+
+        void OnDisable()
+        {
+            if (zone != null) zone.Weight = 0f;
+            if (lamp != null) lamp.enabled = false;
+        }
+
+        void OnDestroy() => zone?.Remove();
+    }
+}

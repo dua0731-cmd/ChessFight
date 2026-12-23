@@ -1,0 +1,305 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ChessFight.PawnRush
+{
+    // The rook rampart's models laid over the grey box in Play (R1153, 2026-12-24; the user picked concept A, "룩을 닮은 성", and
+    // said "룩 성벽이랑 옷방 ... 괜찮으면 그거 그냥 그대로 쭉 진행해도 괜찮을 것 같은데", "괜찮아. 근데 색은 이것보다 살짝 더 흰색이나
+    // 회색에 가까웠으면 좋겠어"; ArtSource/PawnRush/RookRampartModels/PLAN.md). RookRampartBuilder adds this to the built Content
+    // (Play only). Every position, collider, pivot, timing and online byte stays the builder's: a covered grey piece only stops
+    // drawing (its renderer off, its collider kept). The clock tower's way (RoyalClockTowerDressing, R1098).
+    //
+    // The models are nine generated pieces (the map pipeline: concept picture, 3D by AI, made light), joined by rule into the
+    // long walls, towers and devices on the grey box's own numbers: ArtSource/PawnRush/RookRampartModels/join (export.py wrote
+    // everything under Resources/RookRampart and Art/RookRampart). A Hang names an FBX under Resources/RookRampart/Models/, the
+    // built object it hangs under (null: Content itself; else every object of that name, a trailing '*' any that starts so, and
+    // the model moves with it) and the grey pieces it covers (a name, or a name's start then '*').
+    //
+    // Materials: an FBX slot "RR | board light" (Unity imports it as "RR _ board light") is drawn with
+    // Resources/RookRampart/Materials/RR_BoardLight; an unknown slot keeps the FBX's own material, so a gap shows.
+    //
+    // Weight: every object of a model with a far copy (<folder>/LOD/<model>_LOD1, the same objects with a third of the
+    // triangles) changes to it LodSwitch metres away times the LOD bias; what is small on the screen is not drawn at all.
+    [DefaultExecutionOrder(1000)]
+    public sealed class RookRampartDressing : MonoBehaviour
+    {
+        const string ModelFolder = "RookRampart/Models/", MaterialFolder = "RookRampart/Materials/RR_";
+
+        // Off: the grey box as the builder made it (a switch for comparing). LodOn off: every model drawn whole.
+        public static bool Enabled = true, LodOn = true;
+        // A part changes to its far copy when it is this far, at LOD bias 1 (PC quality: bias 2, so about 40 m).
+        public static float LodSwitch = 20f;
+        // The part's height on the screen (a share of the screen's) under which it is not drawn, before the LOD bias.
+        public static float CullBelow = .012f;
+        const float LodFov = 60f;
+
+        public readonly struct Hang
+        {
+            public readonly string model, on;
+            public readonly string[] covers;
+
+            public Hang(string model, string on, params string[] covers)
+            {
+                this.model = model;
+                this.on = on;
+                this.covers = covers;
+            }
+        }
+
+        // "RR siege tower A" and "B": the same pieces under two names.
+        static IEnumerable<Hang> SiegeTower(string name)
+        {
+            // Its floors and inner ladders are in the model; the crew pushing inside stays the builder's.
+            yield return new Hang("devices/siege_tower", name, name + " floor*", name + " ladder*", name + " hide*", name + " roof", name + " post");
+            yield return new Hang("devices/siege_wheel", name + " wheel", name + " wheel");
+            yield return new Hang("devices/siege_bridge", name + " bridge", name + " bridge plank");
+        }
+
+        static IEnumerable<Hang> Hangs()
+        {
+            // What stands still, in the section's frame.
+            yield return new Hang("castle/outer", null, "RR outer wall*", "RR outer gate*", "RR round tower*");
+            yield return new Hang("castle/middle", null, "RR middle wall*", "RR great tower*");
+            yield return new Hang("castle/inner", null, "RR inner wall*", "RR inner gatehouse*", "RR gatehouse*", "RR keep*", "RR gantry*", "RR banner ledge");
+            yield return new Hang("castle/flat", null, "RR board square");
+            yield return new Hang("ground/ground", null, "RR glacis and lower ward", "RR lower ward by the middle wall", "RR ditch floor", "RR inner bailey",
+                                  "RR siege mound*");
+            // The devices.
+            for (int i = 1; i <= RookRampartTimes.Ladders.Length; i++)
+                yield return new Hang(i % 2 == 1 ? "devices/ladder_a" : "devices/ladder_b", "RR siege ladder " + i,
+                                      "RR siege ladder face", "RR siege ladder rail", "RR siege ladder rung");
+            foreach (var t in new[] { "RR siege tower A", "RR siege tower B" })
+                foreach (var h in SiegeTower(t)) yield return h;
+            yield return new Hang("devices/trapdoor", "RR trapdoor lid", "RR trapdoor lid plank");
+            yield return new Hang("devices/defender_rook", "RR rook defender*", "RR rook defender body", "RR rook defender crown", "RR rook defender merlon");
+            for (int i = 1; i <= RookRampartBuilder.DrillFile.Length; i++)
+                yield return new Hang("devices/drill_rook", "RR drill rook " + i + "*", "RR drill rook body", "RR drill rook crown", "RR drill rook merlon");
+            yield return new Hang("devices/crane_rook", "RR rook crane", "RR rook crane crown", "RR rook crane merlon", "RR rook crane body");
+            yield return new Hang("devices/trolley", "RR rook crane trolley", "RR rook crane trolley");
+            yield return new Hang("devices/knight", "RR knight crane", "RR knight base", "RR knight body", "RR knight neck", "RR knight head", "RR knight ear",
+                                  "RR knight mane");
+            yield return new Hang("devices/trolley", "RR knight crane trolley", "RR knight crane trolley");
+            yield return new Hang("devices/treadwheel", "RR treadwheel wheel", "RR treadwheel rim", "RR treadwheel spoke");
+        }
+
+        readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+        Material darkLid;
+
+        /// <summary>The grey pieces a model covered, in the order they were found, and the parts with a far copy.</summary>
+        public readonly List<Renderer> Covered = new List<Renderer>();
+        public readonly List<LODGroup> Lods = new List<LODGroup>();
+        public int Models { get; private set; }
+        public string Missing { get; private set; } = "";
+        /// <summary>One of everything as hung, near and far, in triangles.</summary>
+        public long Near { get; private set; }
+        public long Far { get; private set; }
+
+        void Start()
+        {
+            if (!Enabled) return;
+            var darkLids = DarkLids();
+            foreach (var hang in Hangs())
+            {
+                var fbx = Resources.Load<GameObject>(ModelFolder + hang.model);
+                if (fbx == null)   // the grey pieces stay in sight
+                {
+                    if (!Missing.Contains(hang.model)) Missing += " " + hang.model;
+                    continue;
+                }
+                var far = LodOn ? Resources.Load<GameObject>(FarOf(hang.model)) : null;
+                var hosts = new List<Transform>();
+                if (hang.on == null) hosts.Add(transform); else Find(transform, hang.on, hosts);
+                foreach (var host in hosts)
+                {
+                    HangOn(host, fbx, far);
+                    foreach (var pattern in hang.covers) Cover(host, pattern, Covered);
+                }
+            }
+            foreach (var lid in darkLids) Tint(lid);
+            Portcullis();
+            Debug.Log("[룩 성벽길 입히기] 모델 " + Models + "개 · 덮은 회색 상자 " + Covered.Count + "개 · 삼각형 " + Near.ToString("N0") + " (멀리서 " + Far.ToString("N0")
+                      + ")" + (Missing.Length > 0 ? " · 없는 FBX:" + Missing : ""));
+            RookRampartLight.AddTo(gameObject);
+        }
+
+        void OnDestroy()
+        {
+            if (darkLid != null) Destroy(darkLid);
+        }
+
+        static string FarOf(string model)
+        {
+            int slash = model.LastIndexOf('/');
+            return ModelFolder + model.Substring(0, slash) + "/LOD" + model.Substring(slash) + "_LOD1";
+        }
+
+        // ------------------------------------------------------------------ hanging
+
+        void HangOn(Transform host, GameObject fbx, GameObject far)
+        {
+            // The FBX is written -Z forward, Y up: a half turn about y lands Blender's x, y, z on Unity's x, z, y. A scaled host
+            // (a wheel's cylinder, a trolley's box) is undone, so the model keeps its metres.
+            var pivot = new GameObject(fbx.name + " (model)").transform;
+            pivot.SetParent(host, false);
+            pivot.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            var s = host.lossyScale;
+            pivot.localScale = new Vector3(1f / Safe(s.x), 1f / Safe(s.y), 1f / Safe(s.z));
+            var near = Copy(fbx, pivot);
+            Models++;
+            var views = new Dictionary<string, Renderer>();
+            foreach (var r in near.GetComponentsInChildren<Renderer>(true))
+            {
+                views[r.name] = r;
+                Near += Triangles(r);
+            }
+            if (far == null)
+            {
+                foreach (var r in views.Values)
+                {
+                    Far += Triangles(r);
+                    // Flat ground and paving throw no shadow worth drawing; the dark planes behind the stones keep the sun out.
+                    bool dark = r.sharedMaterial != null && r.sharedMaterial.name.EndsWith("Dark", StringComparison.Ordinal) && !r.name.Contains("square");
+                    if (host == transform && !dark) r.shadowCastingMode = ShadowCastingMode.Off;
+                }
+                return;
+            }
+            var copy = Copy(far, pivot);
+            foreach (var r in copy.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!views.TryGetValue(r.name, out var view)) { r.enabled = false; continue; }
+                r.transform.SetParent(view.transform, true);
+                Far += Triangles(r);
+                var group = view.gameObject.AddComponent<LODGroup>();
+                group.SetLODs(new[] { new LOD(.5f, new[] { view }), new LOD(CullBelow, new[] { r }) });
+                group.RecalculateBounds();
+                // Unity weighs the group's local size by its largest scale (FBX parts come in at 0.01 or 100).
+                var scale = view.transform.lossyScale;
+                float size = group.size * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+                float height = size / (2f * LodSwitch * Mathf.Tan(LodFov * .5f * Mathf.Deg2Rad));
+                group.SetLODs(new[] { new LOD(Mathf.Clamp(height, CullBelow + .001f, .99f), new[] { view }), new LOD(CullBelow, new[] { r }) });
+                Lods.Add(group);
+            }
+        }
+
+        GameObject Copy(GameObject fbx, Transform under)
+        {
+            var model = Instantiate(fbx, under, false);
+            model.name = fbx.name;
+            foreach (var c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);   // the builder keeps the colliders
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true)) Paint(r);
+            return model;
+        }
+
+        static float Safe(float v) => Mathf.Abs(v) < 1e-5f ? 1f : v;
+
+        void Paint(Renderer r)
+        {
+            var mats = r.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                var ours = mats[i] != null ? Library(mats[i].name) : null;
+                if (ours != null) mats[i] = ours;
+            }
+            r.sharedMaterials = mats;
+        }
+
+        // "RR _ board light", "RR | board light" -> RR_BoardLight.
+        Material Library(string slot)
+        {
+            slot = slot.Replace(" (Instance)", "").Trim();
+            if (!slot.StartsWith("RR", StringComparison.Ordinal)) return null;
+            if (materials.TryGetValue(slot, out var m)) return m;
+            string name = "";
+            foreach (var word in slot.Substring(2).Split(new[] { ' ', '_', '|' }, StringSplitOptions.RemoveEmptyEntries))
+                name += char.ToUpperInvariant(word[0]) + word.Substring(1);
+            return materials[slot] = Resources.Load<Material>(MaterialFolder + name);
+        }
+
+        static long Triangles(Renderer r)
+        {
+            var filter = r.GetComponent<MeshFilter>();
+            var mesh = filter != null ? filter.sharedMesh : null;
+            if (mesh == null) return 0;
+            long n = 0;
+            for (int i = 0; i < mesh.subMeshCount; i++) n += mesh.GetIndexCount(i) / 3;
+            return n;
+        }
+
+        // ------------------------------------------------------------------ finding and covering
+
+        static bool IsModel(Transform t) => t.name.EndsWith(" (model)", StringComparison.Ordinal);
+
+        static bool Fits(string name, string pattern) =>
+            pattern.EndsWith("*", StringComparison.Ordinal)
+                ? name.Length >= pattern.Length - 1 && string.CompareOrdinal(name, 0, pattern, 0, pattern.Length - 1) == 0
+                : name == pattern;
+
+        // The outermost objects of that name, never inside a hung model.
+        static void Find(Transform t, string pattern, List<Transform> into)
+        {
+            if (IsModel(t)) return;
+            if (Fits(t.name, pattern)) { into.Add(t); return; }
+            for (int i = 0; i < t.childCount; i++) Find(t.GetChild(i), pattern, into);
+        }
+
+        // A matching piece stops drawing with everything under it; hung models are never touched.
+        static void Cover(Transform t, string pattern, List<Renderer> into)
+        {
+            if (IsModel(t)) return;
+            if (Fits(t.name, pattern)) { Hide(t, into); return; }
+            for (int i = 0; i < t.childCount; i++) Cover(t.GetChild(i), pattern, into);
+        }
+
+        static void Hide(Transform t, List<Renderer> into)
+        {
+            if (IsModel(t)) return;
+            if (t.TryGetComponent<MeshRenderer>(out var r) && r.enabled) { r.enabled = false; into.Add(r); }
+            for (int i = 0; i < t.childCount; i++) Hide(t.GetChild(i), into);
+        }
+
+        // ------------------------------------------------------------------ small things of its own
+
+        // The trapdoors' chequer (light and dark lids) is the builder's; the dark ones are the same planks, darker.
+        List<Transform> DarkLids()
+        {
+            var lids = new List<Transform>();
+            Find(transform, "RR trapdoor lid", lids);
+            lids.RemoveAll(lid => lid.childCount == 0 || !lid.GetChild(0).TryGetComponent<Renderer>(out var r) || r.sharedMaterial == null
+                                  || !r.sharedMaterial.name.Contains("Dark"));
+            return lids;
+        }
+
+        void Tint(Transform lid)
+        {
+            foreach (var r in lid.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.sharedMaterial == null || !r.sharedMaterial.name.StartsWith("RR_Planks", StringComparison.Ordinal)) continue;
+                if (darkLid == null)
+                {
+                    darkLid = new Material(r.sharedMaterial) { name = "RR_Planks dark" };
+                    darkLid.SetColor("_BaseColor", new Color(.46f, .37f, .33f));
+                }
+                r.sharedMaterial = darkLid;
+            }
+        }
+
+        // The builder's portcullis is a picture of ten bars across the gate block's face; the gate's arch is narrower and
+        // deeper: the bars that stand in it move back into it, the others go.
+        void Portcullis()
+        {
+            var bars = new List<Transform>();
+            Find(transform, "RR portcullis bar", bars);
+            foreach (var bar in bars)
+            {
+                var at = bar.localPosition;
+                bool inside = at.x > ArchX0 && at.x < ArchX1;
+                if (bar.TryGetComponent<Renderer>(out var r)) r.enabled = inside;
+                if (inside) bar.localPosition = at + new Vector3(0f, 0f, ArchDeep);
+            }
+        }
+
+        const float ArchX0 = 4.1f, ArchX1 = 11.1f, ArchDeep = .9f;
+    }
+}
