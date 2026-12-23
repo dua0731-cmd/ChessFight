@@ -332,18 +332,19 @@ namespace ChessFight.RagdollLab
         void HindKick(PawnRushSkillParams s)
         {
             Vector3 me = bodies[0].position, back = -planDir;
-            float half = s.kickCone * 0.5f;
             int n = 0;
+            bool look = SeenSelf4(out var was);   // R1137 (S1): online, behind it in its player's picture counts too
             foreach (var other in All)
             {
                 if (!UltFoe(other) || other.NetworkPuppet) continue;
-                Vector3 to = other.bodies[0].position - me;
-                if (Mathf.Abs(to.y) > 1.2f) continue;
-                Vector3 flat = Flat(to);
+                Vector3 to = other.bodies[0].position - me, flat = Flat(to);
                 float d = flat.magnitude;
-                if (d > s.kickReach + 0.3f) continue;   // (to its middle: the reach and half a body)
-                if (d > 0.05f && Vector3.Angle(back, flat) > half) continue;
-                if (!InSight4(other)) continue;   // R1034 (skill priority §4-2): not through a wall
+                if (KickReaches(s, back, to))
+                {
+                    if (!InSight4(other)) continue;   // R1034 (skill priority §4-2): not through a wall
+                }
+                else if (look && KickSeen(s, back, was, other)) SeenNote4("뒷발차기", other);
+                else continue;
                 n++;
                 Vector3 away = d > 0.05f ? flat / d : back;
                 // The set 4판's (11-26, ROUND1 4.2): a bang over no edge guard, and 헤롱헤롱 on top (RagdollPawn.SetFour.cs).
@@ -366,6 +367,26 @@ namespace ChessFight.RagdollLab
             bodies[(int)BodyId.FootL].linearVelocity += back * s.kickLegs + Vector3.up * 1.5f;
             bodies[(int)BodyId.FootR].linearVelocity += back * s.kickLegs + Vector3.up * 1.5f;
             Fx(SkillFxKind.S3Kick, null, FeetPoint, planDir, Mathf.Min(254, n) + 1);
+        }
+
+        /// <summary>The hind legs reach one <paramref name="to"/> from the knight's hips, <paramref name="back"/> the way they kick.</summary>
+        static bool KickReaches(PawnRushSkillParams s, Vector3 back, Vector3 to)
+        {
+            if (Mathf.Abs(to.y) > 1.2f) return false;
+            Vector3 flat = Flat(to);
+            float d = flat.magnitude;
+            if (d > s.kickReach + 0.3f) return false;   // (to its middle: the reach and half a body)
+            return d <= 0.05f || Vector3.Angle(back, flat) <= s.kickCone * 0.5f;
+        }
+
+        /// <summary>R1137 (S1): one the hind legs reached in the picture of the knight's player (RagdollPawn.SkillLag.cs), still
+        /// about there, and no more than 30 degrees outside the fan by now (a knight that has turned round meanwhile kicks
+        /// nobody in front of it).</summary>
+        bool KickSeen(PawnRushSkillParams s, Vector3 back, in Look4 was, RagdollPawn o)
+        {
+            if (!SeenOn4(o, out var it) || !StillThere4(o, s.kickReach + 0.3f + SkillLag.FartherNow, 1.2f)) return false;
+            if (!KickReaches(s, -was.face, it.hips - was.hips) || !InSight4(was.chest, it.chest)) return false;
+            return Vector3.Angle(back, Flat(o.bodies[0].position - bodies[0].position)) <= s.kickCone * 0.5f + 30f;
         }
 
         /// <summary>The recoil: a low hop that goes kickBounce metres further than the run alone would carry it, short of an

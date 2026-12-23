@@ -22,8 +22,8 @@ namespace ChessFight.RagdollLab
     ///          splits both ways at its head (4 m each): a T, 2 m high, 5 s
     ///   성벽 짓기 (상급): a clone slides along the aim (10 m/s, keeping its height) raising a wall behind it; the rook stays
     ///          put and the camera follows the clone; W, A, S or D turns it to that side (the nearest right angle; not ahead
-    ///          or back), at most four times, 0.5 s apart; 24 m of wall, a wall in its way or the key again ends it; the
-    ///          rook knocked over or hindered meanwhile ends it too; no wall over a drop
+    ///          or back), at most four times, 0.5 s apart; 24 m of its way (R1138: over a drop too), a wall in it or the key
+    ///          again ends it; the rook knocked over or hindered meanwhile ends it too; no wall over a drop
     /// </summary>
     public partial class RagdollPawn
     {
@@ -44,6 +44,7 @@ namespace ChessFight.RagdollLab
         RagdollPawn jyHeld, jyThrown, jyUnignore;
         float jyHeldFor, jyThrownFor, jyUnignoreFor;
         bool jyGrabKey, jyThrowKey;
+        float jyGrabFor;   // R1137: how long the right button has been down since the skill's key (s; its 0.3 s windup is longer than any look-back)
         readonly HashSet<RagdollPawn> jyThrownHit = new HashSet<RagdollPawn>();
         // The walls: the T's legs, the clone's legs.
         readonly List<JyLeg> jyLegs = new List<JyLeg>();
@@ -57,8 +58,21 @@ namespace ChessFight.RagdollLab
         public bool JyGiantNow => PlanSkill == PawnRushSkillIds.Giant && planPhase == PlanPhase.Active;
         /// <summary>A strongman now (heavy and slow).</summary>
         public bool JyStrongNow => PlanSkill == PawnRushSkillIds.Strongman && planPhase == PlanPhase.Active;
-        /// <summary>The enemy a strongman holds over its head (its PlanTarget while the hold note is up), or null.</summary>
-        public RagdollPawn JyHolding => JyStrongNow && (planNote & JyHoldNote) != 0 ? planTarget : null;
+        /// <summary>The enemy a strongman holds over its head (its PlanTarget while the hold note is up), or null. For the screens
+        /// (the rules go by jyHeld). R1138: nobody while 멈춤 has the rook - its hands carry no one then, the one it held fell at
+        /// once, and the note goes only at the thaw (JyHoldStep): that one was drawn lying and kicking as it walked away.</summary>
+        public RagdollPawn JyHolding => JyStrongNow && (planNote & JyHoldNote) != 0 && CurrentCc != Cc4.Frozen ? planTarget : null;
+        /// <summary>R1138: the strongman whose hands carry this piece now, or null: its own hands lift nobody meanwhile. By
+        /// JyHolding, so nobody's once 멈춤 has that strongman (this one fell free then), and the same on every PC.</summary>
+        RagdollPawn CarriedBy4
+        {
+            get
+            {
+                foreach (var o in All)
+                    if (o != null && o != this && o.JyHolding == this) return o;
+                return null;
+            }
+        }
         /// <summary>Building walls: the camera follows the clone (any PC: the plan point is the clone).</summary>
         public bool JyBuilding => PlanSkill == PawnRushSkillIds.WallBuild && planPhase == PlanPhase.Active;
 
@@ -176,7 +190,9 @@ namespace ChessFight.RagdollLab
                 {
                     planTime += dt;
                     if (jyHeld != null) JyHoldStep(s, dt);
-                    else if (jyGrabKey && !HoldBreaks4)   // (R1034 §4-6: flat or bound, its hands lift nobody)
+                    // (R1034 §4-6: flat or bound, its hands lift nobody. R1138: nor lifted itself ("들린 적은 버둥거리기만 한다"): two
+                    // strongmen running at each other lifted one another in the same step, each then drawn up over the other's head.)
+                    else if (jyGrabKey && !HoldBreaks4 && CarriedBy4 == null)
                     {
                         var o = JyLiftable(s);
                         if (o != null)
@@ -213,15 +229,33 @@ namespace ChessFight.RagdollLab
         /// <summary>The enemy in front it can lift: within jyStrongReach, in front (60° either side), nearest the aim.</summary>
         RagdollPawn JyLiftable(PawnRushSkillParams s)
         {
-            Vector3 me = bodies[0].position, face = FlatDir(facing), aim = AimFlat();
+            // R1137 (S1): online, the button just gone down (no longer ago than the picture is old) and another one in front on its
+            // player's screen: the one of the two that was the nearer to the aim there - the screen's only if it is still about
+            // there, not behind its back and not in another rook's hands since. (With one enemy about, that is the one over the
+            // red cell there: PawnRushSkillFx.JyStrongRunFx.) Held on, whoever comes in front is taken as they do, on every screen.
+            var now = LookNow4();
+            var here = JyLiftable(s, false, now);
+            if (jyGrabFor > skillViewLag || !SeenSelf4(out var was)) return here;
+            var seen = JyLiftable(s, true, was);
+            if (seen == here || !NearerAim4(was, seen, here) || seen.LiftedBy4 != null
+                || !StillThere4(seen, s.jyStrongReach + 0.3f + SkillLag.FartherNow, 1.3f)
+                || Vector3.Angle(now.face, Flat(seen.bodies[0].position - now.hips)) > 90f) return here;
+            SeenNote4("힘세지기 (들기)", seen);
+            return seen;
+        }
+
+        RagdollPawn JyLiftable(PawnRushSkillParams s, bool seen, in Look4 me)
+        {
+            Vector3 aim = AimFlat();
             RagdollPawn best = null;
             float bestA = float.MaxValue;
             foreach (var o in All)
             {
                 if (!UltFoe(o) || o.CurrentCc == Cc4.Frozen || o.JyGiantNow) continue;
-                Vector3 d = o.bodies[0].position - me;
-                if (Flat(d).magnitude > s.jyStrongReach + 0.3f || Mathf.Abs(d.y) > 1.3f || Vector3.Angle(face, Flat(d)) > 60f) continue;
-                if (!InSight4(o)) continue;   // R1034 (skill priority §4-2): no hands through a wall
+                if (!LookAt4(o, seen, out var it)) continue;
+                Vector3 d = it.hips - me.hips;
+                if (Flat(d).magnitude > s.jyStrongReach + 0.3f || Mathf.Abs(d.y) > 1.3f || Vector3.Angle(me.face, Flat(d)) > 60f) continue;
+                if (!InSight4(me.chest, it.chest)) continue;   // R1034 (skill priority §4-2): no hands through a wall
                 float a = Vector3.Angle(aim, Flat(d));
                 if (a < bestA)
                 {
@@ -235,8 +269,10 @@ namespace ChessFight.RagdollLab
         /// <summary>The view's side of JyLiftable (the cell under the one it could lift, PawnRushSkillFx.JyStrongRunFx): what
         /// keeps one in reach out of its hands - frozen, a giant, a wall between the two. R1034 (skill priority §4-2, §4-3;
         /// seen in the skill test scene, 12-09: the cell lay under the enemy behind a wall while the hands took the one in
-        /// the open).</summary>
-        public bool JyLiftBarred4(RagdollPawn o) => o == null || o.CurrentCc == Cc4.Frozen || o.JyGiantNow || !InSight4(o);
+        /// the open). R1138: nor any while its own hands lift nobody (멈춤; flat, bound or
+        /// carried itself, as in UpdateStrongman).</summary>
+        public bool JyLiftBarred4(RagdollPawn o) =>
+            o == null || o.CurrentCc == Cc4.Frozen || o.JyGiantNow || CurrentCc == Cc4.Frozen || HoldBreaks4 || CarriedBy4 != null || !InSight4(o);
 
         /// <summary>Held over its head, kicking: thrown on the left button, slipping out after jyStrongEscape.</summary>
         void JyHoldStep(PawnRushSkillParams s, float dt)
@@ -397,7 +433,7 @@ namespace ChessFight.RagdollLab
                     planPoint = JyStartLeg(s, FeetPoint + planDir * 0.8f, planDir, s.jyTWallLength, s.jyTWallSpeed, s.jyTWallHigh, s.jyTWallThick).a;
                     planPhase = PlanPhase.Active;
                     planTime = 0f;
-                    SkillDetail = "성벽이 뻗어요 (F = 가르기)";
+                    SkillDetail = Loc.T("성벽이 뻗어요 (스킬 키: 가르기)");   // (R1138: "F" was wrong in the second slot, or bound anew)
                     break;
                 case PlanPhase.Active:
                 {
@@ -478,7 +514,7 @@ namespace ChessFight.RagdollLab
                     planPoint = jyClone;
                     HaltDash();
                     JyStartLeg(s, jyClone, jyCloneDir, s.jyBuildLength, s.jyBuildSpeed, s.jyWallHigh, s.jyWallThick);
-                    SkillDetail = "성벽 짓기 (W A S D = 꺾기, F = 끝내기)";
+                    SkillDetail = Loc.T("성벽 짓기 (이동 키: 꺾기 · 스킬 키: 끝내기)");   // (R1138: the same)
                     Fx(SkillFxKind.JyBuild, null, jyClone, jyCloneDir, 0, s.jyBuildLength);
                     break;
                 case PlanPhase.Active:
@@ -541,11 +577,10 @@ namespace ChessFight.RagdollLab
                         jyBuildGap = false;
                         cur = JyStartLeg(s, jyClone, jyCloneDir, s.jyBuildLength - jyBuildBuilt, s.jyBuildSpeed, s.jyWallHigh, s.jyWallThick);
                     }
-                    if (!jyBuildGap && cur != null && !cur.done)
-                    {
-                        JyGrowLeg(s, cur, step);
-                        jyBuildBuilt += step;
-                    }
+                    if (!jyBuildGap && cur != null && !cur.done) JyGrowLeg(s, cur, step);
+                    // R1138: the way over a drop counts as well (still no wall there), so the build is over as its bar runs out:
+                    // a clone past an edge never came to its length, and flew on until the key or a wall ahead.
+                    jyBuildBuilt += step;
                     if (jyBuildBuilt >= s.jyBuildLength) JyBuildOver(s, true);
                     break;
                 }
@@ -613,6 +648,7 @@ namespace ChessFight.RagdollLab
             switch (activeSkill)
             {
                 case PawnRushSkillIds.Strongman:
+                    jyGrabFor = input.grab ? jyGrabFor + Time.fixedDeltaTime : 0f;
                     if (planPhase != PlanPhase.Active) break;
                     // The right button lifts (no plain grab meanwhile); with one held, the left button throws (no dive).
                     jyGrabKey = input.grab;
@@ -664,6 +700,9 @@ namespace ChessFight.RagdollLab
         {
             if (NetworkPuppet) return;   // (the host's: its moments tell the other PCs)
             if (jyHeld != null) JyDropHeld(false);
+            // R1138: cut short, a strongman tells its end as at its own (which has left Active by now: never twice). Nothing
+            // was told, and every screen drew the rook big for the rest of its 15 s, its arms up until its next grab.
+            if (JyStrongNow) Fx(SkillFxKind.JyStrong, null, FeetPoint, FlatDir(facing), 5);
             if (planPhase == PlanPhase.Windup && activeSkill == PawnRushSkillIds.RopePassant)
             {
                 jyRopeSwinging = false;

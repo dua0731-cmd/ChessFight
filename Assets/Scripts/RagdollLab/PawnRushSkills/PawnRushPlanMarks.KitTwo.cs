@@ -72,6 +72,10 @@ namespace ChessFight.RagdollLab
                     // The host hid its own crown; another PC is told which.
                     if (e.by != null && e.by.NetworkPuppet) PawnRushGaugeCrown.Find(e.count)?.Take(e.size);
                     break;
+                case SkillFxKind.S4Flat:
+                    // R1138: a flattened player's press, for the dots on its own PC (the last one pops it back: no dots then).
+                    if (e.DrawnOnly && e.target != null && e.count < Mathf.RoundToInt(e.size)) e.target.SeeFlatPress(e.count);
+                    break;
             }
         }
 

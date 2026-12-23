@@ -126,6 +126,8 @@ namespace ChessFight.PawnRush
         const float CreakVolume = .42f, StrainVolume = .5f, WinchVolume = .6f;
         Material ropeMat, ropeHeld, lampOn, lampOff;
         bool slammed;
+        bool heard;              // another PC: the host's length came at least once (R1138)
+        const float DrawnSpeed = .6f;   // metres of rope a second the bridge follows the length by; hauling is at most MaxSpeed
 
         public float Pulled => pulled;
 
@@ -325,8 +327,12 @@ namespace ChessFight.PawnRush
         {
             if (station == null) return;
             if (!Completed && !Remote) Pull();
-            if (Remote) shown = Mathf.MoveTowards(shown, pulled, Time.fixedDeltaTime * .6f);
-            else shown = pulled;
+            // R1138: done without being hauled down - the gate opened late for the slower team (R703) - the bridge comes down
+            // all the same, on the host as on the PCs that hear from it. Those saw it lie there (ApplyRemote) while the host's
+            // still stood up: whoever walked onto it fell into the moat. shown follows at the one speed on every PC; hauled, the
+            // host's is always at pulled as before, and a new host's goes on from where it was drawn instead of jumping.
+            if (Completed) pulled = DrawbridgeRope.Length;
+            shown = Mathf.MoveTowards(shown, pulled, Time.fixedDeltaTime * DrawnSpeed);
             if (palaceFront) Lift();
             Pose(shown);
         }
@@ -901,7 +907,9 @@ namespace ChessFight.PawnRush
 
         public override void WriteNet(ref NetBlock block)
         {
-            block.Unit16(pulled, DrawbridgeRope.Length);
+            // R1138: once done, how far it is down (a hauled bridge is all the way: the same number) - for whoever comes back into
+            // the match while a late one is still on its way.
+            block.Unit16(Completed ? shown : pulled, DrawbridgeRope.Length);
             block.U8(Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(0f, net) * 20f), 0, 255));
             int p = Mathf.FloorToInt(pulled / DrawbridgeRope.Length * 4f + 1e-4f);
             block.U8((Completed ? 1 : 0) | Mathf.Min(3, p) << 1);
@@ -914,6 +922,14 @@ namespace ChessFight.PawnRush
             net = block.ReadU8() / 20f;
             block.ReadU8();   // done and the latch: both follow from the length
             knotBits = block.ReadU8();
+            // R1138: the first word of a bridge already on its way (someone back in the match): there it is, without a sound. It
+            // came down from the top, up to 11.7 s, with the others walking over it in the air.
+            if (heard) return;
+            heard = true;
+            if (pulled <= shown) return;
+            shown = pulled;
+            clicks = Mathf.FloorToInt(shown + 1e-3f);
+            slammed |= shown >= DrawbridgeRope.Length - .01f;
         }
 
         public override void ApplyRemote(float progress, bool completed)
@@ -927,7 +943,7 @@ namespace ChessFight.PawnRush
             base.ResetGame();
             pulled = shown = net = 0f;
             knotBits = clicks = 0;
-            slammed = false;
+            slammed = heard = false;
             slamAt = -1f;
             if (hinge != null) hinge.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             Pose(0f);

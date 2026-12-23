@@ -244,6 +244,7 @@ namespace ChessFight.RagdollLab
             // JY-skill-lab: the 2.0 skill plan prototypes' lines and rings (plan 1-나, RagdollPawn.SkillPlans.cs).
             var marks = gameObject.AddComponent<PawnRushPlanMarks>();
             marks.Viewer = () => Viewer;
+            marks.KeyName = CourseKey;
             // JY-skill-lab: the developers' skill tree - under the skill system (R965: every Pawn Rush round) for the room's
             // manager alone (offline: the one playing), who changes everything in it for everyone; the match link carries it.
             window = gameObject.AddComponent<PawnRushSkillWindow>();

@@ -86,6 +86,12 @@ namespace ChessFight.Network
         // R508: a match's round seed, the same on every PC without a packet - from the match's number, which every
         // member of the match room holds.
         public static int MatchSeed(ulong match) => unchecked((int)SeededSchedule.Hash(unchecked((int)(match ^ (match >> 32))), 0x4D41));
+
+        // R1138 (R2: a room that played on drew the same "random" course every time): a room opens again under the same
+        // number after its match (R1048), so the room's round (SteamSession.RoomRound: how many times it has been opened
+        // again, room data every PC reads alike) goes into the seed too. A room's first match (0) keeps the seed it had.
+        public static int MatchSeed(ulong match, int round) =>
+            round <= 0 ? MatchSeed(match) : unchecked((int)SeededSchedule.Hash(MatchSeed(match), 0x5244 + round));
     }
 
     // Grand stair hall team-size rules (level design v0.3 §6): with three or four a side only one wing opens

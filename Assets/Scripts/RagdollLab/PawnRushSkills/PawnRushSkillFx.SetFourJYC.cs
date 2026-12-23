@@ -354,6 +354,11 @@ namespace ChessFight.RagdollLab
                 case 0:
                 {
                     if (by == null) return;
+                    if (jyStrongs.TryGetValue(by, out var before))
+                    {
+                        before.phase = 2;   // (R1138: used again before the last one's end was seen - a change of host)
+                        before.held = null;
+                    }
                     var look = new JyStrongLook { phase = 0 };
                     jyStrongs[by] = look;
                     SayBubble(by, "으랏차!", 0.9f);
@@ -387,7 +392,7 @@ namespace ChessFight.RagdollLab
                     var who = e.target;
                     kit.Run(Mathf.Max(0.5f, e.size) + 0.5f, (fx, d) =>
                     {
-                        if (who == null || look.held != who) return false;
+                        if (by == null || who == null || look.held != who) return false;
                         // On its back over the head, kicking, sweat flying.
                         Vector3 side = Vector3.Cross(Vector3.up, FlatDir(by.Facing));
                         WantPose(who, Quaternion.AngleAxis(90f, side) * Quaternion.Euler(0f, 0f, 18f * Mathf.Sin(fx.age * 22f)), true);
@@ -432,22 +437,31 @@ namespace ChessFight.RagdollLab
                     if (by != null) SayBubble(by, "?", 0.5f);
                     break;
                 case 5:
-                {
-                    if (by == null) return;
-                    if (jyStrongs.TryGetValue(by, out var l5)) l5.phase = 2;
-                    StrongArmsLetGo(by);
-                    UltClip(UltClipId.Wind, 0.5f * lvl, 1.8f);   // ("푸쉬—")
-                    CmPoof(DrawnHead(by), CmSteam, 3, 0.4f, 0.24f, 0.5f, 0.4f);
-                    kit.Run(0.5f, (fx, d) =>
-                    {
-                        if (by == null) return false;
-                        WantGiant(by, Mathf.Lerp(big, 1f, fx.age / 0.5f), 60f);
-                        WantPose(by, Quaternion.AngleAxis(10f * Mathf.Sin(fx.age / 0.5f * Mathf.PI), Vector3.Cross(Vector3.up, FlatDir(by.Facing))), false);
-                        return true;
-                    });
+                    JyStrongOver(by, big, lvl);
                     break;
-                }
             }
+        }
+
+        /// <summary>The strongman over: its hands empty and down, a puff of steam, back to its size in half a second. Told (JyStrong
+        /// 5: its time run out or, R1138, cut short) or, no word of it reaching this PC, seen in the rook's state (JyStrongRunFx):
+        /// whichever is first, once a use.</summary>
+        void JyStrongOver(RagdollPawn by, float big, float lvl)
+        {
+            if (by == null) return;
+            StrongArmsLetGo(by);
+            if (!jyStrongs.TryGetValue(by, out var look)) return;
+            look.held = null;
+            if (look.phase >= 2) return;
+            look.phase = 2;
+            UltClip(UltClipId.Wind, 0.5f * lvl, 1.8f);   // ("푸쉬—")
+            CmPoof(DrawnHead(by), CmSteam, 3, 0.4f, 0.24f, 0.5f, 0.4f);
+            kit.Run(0.5f, (fx, d) =>
+            {
+                if (by == null) return false;
+                WantGiant(by, Mathf.Lerp(big, 1f, fx.age / 0.5f), 60f);
+                WantPose(by, Quaternion.AngleAxis(10f * Mathf.Sin(fx.age / 0.5f * Mathf.PI), Vector3.Cross(Vector3.up, FlatDir(by.Facing))), false);
+                return true;
+            });
         }
 
         /// <summary>Strong for its seconds: drawn big, a ring over its head running down, thudding steps, a red cell under the
@@ -460,10 +474,23 @@ namespace ChessFight.RagdollLab
             var timer = new Kit.Strip(kit, paint) { core = PaintCore(by) ?? Color.white, coreShare = 0.3f, inkShare = 0.25f };
             var cell = new Kit.Tile(kit, "Liftable");
             var pts = new List<Vector3>(34);
-            float nextStep = 0f, reach = Params != null ? Params.jyStrongReach : 2f;
-            var f = kit.Run(seconds + 0.2f, (fx, d) =>
+            float nextStep = 0f, reach = Params != null ? Params.jyStrongReach : 2f, over = 0f;
+            // (R1138: 0.6 s over its time, not 0.2: an end told late, or never, is seen to by the state below - it stopped short
+            // of a late one, and was then drawn shrinking from big again.)
+            var f = kit.Run(seconds + 0.6f, (fx, d) =>
             {
                 if (by == null || look.phase >= 2) return false;
+                // R1138: it is over by the rook's state (newer than the moments drawn here, by the playback's delay) and no end
+                // is told: the PC that ran the match left in the middle of it, and nobody tells the others.
+                over = by.JyStrongNow ? 0f : over + d;
+                if (over > 0.5f)
+                {
+                    JyStrongOver(by, big, S3Heard(by.FeetPoint));
+                    return false;
+                }
+                // R1138: 멈춤 stops the rook's own time, so its ring and its size wait too: they were gone as much too early (핀!
+                // is 2 s), the rook as strong as before.
+                if (by.CurrentCc == Cc4.Frozen) fx.age -= d;
                 WantGiant(by, big, 60f);
                 float k = GiantScaleOf(by);
                 Vector3 c = DrawnHead(by) + Vector3.up * (0.55f * k);
@@ -486,18 +513,29 @@ namespace ChessFight.RagdollLab
                     CmPoof(by.FeetPoint + Vector3.up * 0.05f, CmDust, 1, 0.3f, 0.2f, 0.35f, 0.15f);
                 }
                 if (Random.value < 0.03f) CmStreak(by, paint, 0.25f, 0.2f, 0.16f, PaintCore(by));
-                // The enemy it could lift: a red cell under it.
+                // The enemy it could lift: a red cell under it. R1138: on its own player's screen the one its hands would take
+                // (RagdollPawn.JyLiftable: of those in front of its body, standing and not just respawned, the nearest to the aim,
+                // where the camera looks) - it went by the body's facing alone, and with two in reach the cell lay under one
+                // while the hands took the other. On another screen, which knows no aim, by the facing as before.
                 RagdollPawn best = null;
-                float bestA = 60f;
+                bool mine = by == Viewer;
+                Vector3 face = FlatDir(by.Facing), aim = face;
+                if (mine && cam != null)
+                {
+                    Vector3 view = Flat(ViewAim(cam));
+                    if (view.sqrMagnitude > 1e-4f) aim = view.normalized;
+                }
+                float bestA = float.MaxValue;
                 if (look.held == null)
                 {
                     foreach (var o in RagdollPawn.All)
                     {
                         if (o == null || o == by || o.Team == by.Team) continue;
                         Vector3 dd = o.Hips.position - by.Hips.position;
-                        if (Flat(dd).magnitude > reach + 0.3f || Mathf.Abs(dd.y) > 1.3f) continue;
+                        if (Flat(dd).magnitude > reach + 0.3f || Mathf.Abs(dd.y) > 1.3f || Vector3.Angle(face, Flat(dd)) > 60f) continue;
+                        if (mine && (o.State != PawnState.Active || respawnBlinks.ContainsKey(o))) continue;
                         if (by.JyLiftBarred4(o)) continue;   // R1034 (skill priority §4-2, §4-3): no cell under one its hands cannot take
-                        float a = Vector3.Angle(FlatDir(by.Facing), Flat(dd));
+                        float a = Vector3.Angle(aim, Flat(dd));
                         if (a < bestA)
                         {
                             bestA = a;
@@ -604,8 +642,9 @@ namespace ChessFight.RagdollLab
         /// standing <paramref name="seconds"/>, then tumbling with the wall. R996 (design §4-4): <paramref name="by"/>'s
         /// team's - limestone with silver battlements and an ivory flag with the navy pawn crest, basalt with gold
         /// battlements and an ebony flag with the gold crest, its metal twinkling as it goes up - or the sand one with the
-        /// red flag (no team).</summary>
-        void JyTowerFx(Vector3 at, Vector3 dir, float seconds, bool flag, float lvl, RagdollPawn by = null)
+        /// red flag (no team). R1138: one on the end of <paramref name="wall"/> tumbles as that does - its time told at
+        /// last, or broken - and stands <paramref name="seconds"/> at the most.</summary>
+        void JyTowerFx(Vector3 at, Vector3 dir, float seconds, bool flag, float lvl, RagdollPawn by = null, PawnRushKitWall wall = null)
         {
             var dress = Dress(by);
             bool black = dress != null && by.Team == Teams.Black;
@@ -616,9 +655,15 @@ namespace ChessFight.RagdollLab
             var crest = dress != null && flag ? new Kit.Tile(kit, "Flag crest") : null;
             Color crestFill = black ? dress.Value.metal.main : BNavy, crestInk = black ? dress.Value.metal.deep : BNavy;
             float high = (Params != null ? Params.jyWallHigh : 2f) + 0.6f;
-            bool twinkled = false;
+            bool twinkled = false, tied = wall != null;
             var f = kit.Run(seconds + 0.4f, (fx, d) =>
             {
+                if (tied && (wall == null || !wall.Standing))
+                {
+                    tied = false;
+                    seconds = Mathf.Min(seconds, fx.age);
+                }
+                if (fx.age > seconds + 0.4f) return false;
                 float rise = Kit.EaseOutBack(Mathf.Clamp01(fx.age / 0.25f)), fall = Mathf.Clamp01((fx.age - seconds) / 0.35f);
                 float h = high * rise * (1f - fall * fall);
                 CmPlace(drum, at, Quaternion.identity, new Vector3(0.6f, Mathf.Max(0.02f, h), 0.6f));
@@ -658,6 +703,14 @@ namespace ChessFight.RagdollLab
             if (crest != null) f.tiles.Add(crest);
         }
 
+        /// <summary>R1138: the leg of <paramref name="by"/>'s wall that has come to <paramref name="at"/> (its newest one standing),
+        /// or null: over a drop there is none, and no tower either.</summary>
+        static PawnRushKitWall JyWallAt(RagdollPawn by, Vector3 at)
+        {
+            var wall = by != null ? PawnRushKitWall.OwnedBy(by) : null;
+            return wall != null && wall.FlatDistance(at) < 0.3f ? wall : null;
+        }
+
         // ---------------------------------------------------------------- 성벽 짓기
 
         sealed class JyBuildLook { public int phase; }
@@ -678,10 +731,14 @@ namespace ChessFight.RagdollLab
                     break;
                 }
                 case 1:
-                    // A turn: a squeal, a little tower at the corner.
+                {
+                    // A turn: a squeal, a little tower at the corner. (R1138: it stood its 11 s from the turn, up to six longer
+                    // than the wall: it goes with the leg that ends there now.)
                     UltClip(UltClipId.Wah, 0.4f * lvl, 2.4f);   // ("끽!")
-                    JyTowerFx(Ground(e.at + Vector3.up * 0.5f), FlatDirOr(e.dir), (Params != null ? Params.jyBuildSeconds : 5f) + 6f, false, lvl, by);
+                    var leg = JyWallAt(by, e.at);
+                    if (leg != null) JyTowerFx(Ground(e.at + Vector3.up * 0.5f), FlatDirOr(e.dir), (Params != null ? Params.jyBuildSeconds : 5f) + 6f, false, lvl, by, leg);
                     break;
+                }
                 case 2:
                 {
                     // Shut in: the floor under it flashes red, "!" over its head.
@@ -700,8 +757,9 @@ namespace ChessFight.RagdollLab
                     Vector3 at = Ground(e.at + Vector3.up * 0.5f);
                     if (done)
                     {
-                        // A flag on the last piece; the clone gone in sparkles.
-                        JyTowerFx(at, FlatDirOr(e.dir), Params != null ? Params.jyBuildSeconds : 5f, true, lvl, by);
+                        // A flag on the last piece (R1138: none over a drop); the clone gone in sparkles.
+                        var last = JyWallAt(by, e.at);
+                        if (last != null) JyTowerFx(at, FlatDirOr(e.dir), Params != null ? Params.jyBuildSeconds : 5f, true, lvl, by, last);
                         // R996: the sparkles in the team's metal (silver, gold) with its twinkles; teal for no team.
                         var sparkle = TeamMetal(by, CmTeal);
                         CmPoof(at + Vector3.up * 1f, sparkle, 5, 0.8f, 0.24f, 0.5f, 0.5f);

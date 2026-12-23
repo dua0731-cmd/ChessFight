@@ -69,6 +69,8 @@ namespace ChessFight.RagdollLab
             public YardInput Input;
             public uint Sequence;
             public float InputAt = -1f, RespawnAt = -1f;
+            // R1138 (Y5): how old the picture was that its player pressed these keys on (s, YardPicture).
+            public float ViewLag;
             public bool Synced;
             public byte Jumps, Shoves, Skills, Abilities, Homes;
             public int Jump, Shove, Skill, Ability, Home;
@@ -136,6 +138,9 @@ namespace ChessFight.RagdollLab
         ulong lastWordTo;
         float lastWordUntil, lastWordNext;
         bool adoptedPlayers, adoptedBots, adoptedEagles;
+        // R1138 (Y1): whether the yard here had been this room's for a while (YardRun), up to the last frame.
+        readonly YardRun run = new YardRun();
+        bool settled;
         readonly List<RagdollPose> outgoing = new List<RagdollPose>();
         readonly Dictionary<ulong, RagdollPose> poses = new Dictionary<ulong, RagdollPose>();
         readonly Dictionary<ulong, int> snaps = new Dictionary<ulong, int>();
@@ -150,6 +155,10 @@ namespace ChessFight.RagdollLab
         readonly RagdollPose blend = new RagdollPose();
         readonly PlaybackDelay delay = new PlaybackDelay();
         double playback;
+        // R1138 (Y2): the yard's time (YardTime): what the snapshots drawn here say of it, this PC's own offset from its scene
+        // time, and the yard's time of the picture on this screen (0: none yet).
+        readonly HostObstacleClock heardTime = new HostObstacleClock();
+        double timeOffset, drawnTime;
         uint lastPlayers, lastBots, lastEagles, inputSequence;
         float nextInput;
         byte myJumps, myShoves, mySkills, myAbilities, myHomes;
@@ -183,6 +192,7 @@ namespace ChessFight.RagdollLab
             WaterZone.Entered += OnWater;
             KillVolume.Entered += OnKill;
             RagdollPawn.SkillFx += OnFx;
+            foreach (var bar in FindObjectsByType<SpinningBar>(FindObjectsSortMode.None)) bar.Clock = YardTime;
         }
 
         void OnDestroy()
@@ -196,6 +206,12 @@ namespace ChessFight.RagdollLab
         }
 
         static uint NowMs() => (uint)(Time.realtimeSinceStartupAsDouble * 1000d);
+
+        // R1138 (Y2): the time the sweeping bar turns by, on every PC of the yard the same (SpinningBar.Clock): the physics clock
+        // of the PC that simulates it, and on the others what its snapshots carry for the moment drawn, as a match's obstacles
+        // (SteamPawnRushLink.MatchObstacleTime). Each PC turned the bar by its own seconds in the yard, and a player was hit by a
+        // bar its screen had somewhere else. A yard of one's own goes by the scene's time, as ever.
+        double YardTime() => !Authority && heardTime.HasSample ? heardTime.Now(Time.timeAsDouble) : Time.fixedTimeAsDouble + timeOffset;
 
         // ------------------------------------------------------------------ who is who
 
@@ -271,6 +287,7 @@ namespace ChessFight.RagdollLab
             bool on = mine != null && c != null && c.Match != 0 && c.Owner != 0 && members != null && members.Count >= 2
                       && Has(members, c.Self) && Has(members, c.Owner);
             People = on ? members.Count : 1;
+            settled = run.Step(c != null ? c.Match : 0, Online || (c != null && c.Owner != 0 && c.Owner == c.Self), Time.realtimeSinceStartupAsDouble);
             if (!on)
             {
                 if (Online) GoOffline();
@@ -284,8 +301,9 @@ namespace ChessFight.RagdollLab
                 course.Online = true;
                 matchId = c.Match;
                 ownerId = 0;
-                // A PC that simulated this yard on its own until now may hand it over (Adopt).
-                tookOverAt = Time.realtimeSinceStartup;
+                // A PC that simulated this yard on its own until now may hand it over (Adopt). R1138: not to the one whose yard
+                // is the room's already - that one goes on as it is, whatever somebody coming in had going alone.
+                tookOverAt = settled ? -100f : Time.realtimeSinceStartup;
                 adoptedPlayers = adoptedBots = adoptedEagles = false;
                 Debug.Log("[PracticeYard] 연습장 온라인: 같은 대기방의 " + members.Count + "명이 연습장에 있습니다.");
             }
@@ -316,12 +334,15 @@ namespace ChessFight.RagdollLab
                 Playback();
                 if (lastWord.Count > 0)
                 {
-                    if (players.Count > 0 || now > lastWordUntil || lastWordTo != ownerId) lastWord.Clear();
-                    else if (now >= lastWordNext)
+                    // R1138 (Y1): and once more as the new one is first heard. One that had not yet read who is here dropped what
+                    // came before (Nothing); one that has it already takes nothing twice (Adopt).
+                    bool heard = players.Count > 0, over = now > lastWordUntil || lastWordTo != ownerId;
+                    if (!over && (heard || now >= lastWordNext))
                     {
                         lastWordNext = now + 0.5f;
                         foreach (var word in lastWord) c.Send(lastWordTo, word, true);
                     }
+                    if (over || heard) lastWord.Clear();
                 }
             }
         }
@@ -405,9 +426,11 @@ namespace ChessFight.RagdollLab
         void SetAuthority(bool mine, ulong owner)
         {
             bool was = Authority;
-            // The last word of a PC that stops simulating, to the one that starts.
+            double shownTime = YardTime();
+            // The last word of a PC that stops simulating, to the one that starts. R1138 (Y1): only of this room's yard - run with
+            // the others here (ownerId), or alone for a while (settled); one that has just come in has only had its own.
             lastWord.Clear();
-            if (was && !mine && Online && owner != 0 && Carrier != null)
+            if (was && !mine && Online && owner != 0 && Carrier != null && (ownerId != 0 || settled))
             {
                 keeping = lastWord;
                 SendAll(owner, true);
@@ -416,8 +439,18 @@ namespace ChessFight.RagdollLab
                 lastWordUntil = Time.realtimeSinceStartup + 6f;
                 lastWordNext = Time.realtimeSinceStartup + 0.5f;
             }
+            bool handsOver = was && !mine && (ownerId != 0 || settled);
             Authority = mine;
             ownerId = owner;
+            // R1138 (Y2): the bar goes on from where this screen had it: a jump here would sweep it through whoever is near. On the
+            // PC that hands the yard over (not one just come in) it stands with everything else until the new one's pictures come
+            // up to it, as a match's obstacles do (HostObstacleClock.Hold): run on meanwhile, it leapt back an eighth of a turn.
+            if (mine != was)
+            {
+                if (mine) timeOffset = shownTime - Time.timeAsDouble;
+                if (handsOver) heardTime.Hold(shownTime, Time.timeAsDouble); else heardTime.Clear();
+            }
+            drawnTime = 0d;
             // R1134: the walls standing in the yard go with the PC that ran it, on every one: only its were solid, and whoever
             // comes in now is not told of those already up. (One left alone, who ran it, keeps its own.)
             if (!was || !mine || owner != 0)
@@ -534,6 +567,7 @@ namespace ChessFight.RagdollLab
             foreach (var r in runners.Values)
             {
                 if (r.Pawn == null) continue;
+                r.Pawn.SkillViewLag = 0f;
                 if (r.Seat.Mounted)
                 {
                     // On an eagle: the keys are the eagle's (a press that got it on is not the pawn's skill too).
@@ -543,6 +577,9 @@ namespace ChessFight.RagdollLab
                 }
                 if (r.InputAt < 0f || now - r.InputAt > InputTimeout) { r.Pawn.SetInput(default); continue; }
                 var i = r.Input;
+                // R1138 (Y5): its skills go by the picture it pressed them on too, as in a match (R819, R1137): by where the
+                // others were by now alone, they missed whoever ran.
+                r.Pawn.SkillViewLag = r.ViewLag;
                 Vector3 move = Quaternion.Euler(0f, i.camYaw, 0f) * new Vector3(i.move.x, 0f, i.move.y);
                 r.Pawn.SetInput(new PawnInput
                 {
@@ -577,7 +614,7 @@ namespace ChessFight.RagdollLab
             outgoing.Clear();
             AddPose(c.Self, course.Pawn);
             foreach (var r in runners.Values) AddPose(r.Id, r.Pawn);
-            Broadcast(RagdollNetProtocol.Snapshot(matchId, tick, stamp, outgoing), to, reliable);
+            Broadcast(RagdollNetProtocol.Snapshot(matchId, tick, stamp, outgoing, YardTime()), to, reliable);
             var practice = course.Bots;
             if (practice != null && practice.Count > 0)
             {
@@ -817,7 +854,7 @@ namespace ChessFight.RagdollLab
         void HearInput(ulong from, byte[] bytes)
         {
             if (!runners.TryGetValue(from, out var r)) return;
-            if (!YardWire.ReadInput(bytes, matchId, out uint sequence, out _, out var fresh)) return;
+            if (!YardWire.ReadInput(bytes, matchId, out uint sequence, out uint picture, out var fresh)) return;
             if (r.Sequence != 0 && !RagdollNetProtocol.Newer(sequence, r.Sequence)) return;
             if (!r.Synced)
             {
@@ -831,6 +868,7 @@ namespace ChessFight.RagdollLab
             r.Home = Mathf.Min(2, r.Home + PressCount.Take(fresh.homes, ref r.Homes));
             SkillWire.TakeAck(fresh.eventAck, ref r.EventAck, ref r.AckSet);
             r.Input = fresh;
+            r.ViewLag = YardPicture.Lag(YardTime(), picture);
             r.Sequence = sequence;
             r.InputAt = Time.realtimeSinceStartup;
             InputsHeard++;
@@ -857,7 +895,7 @@ namespace ChessFight.RagdollLab
                 eventAck = inbox.Started ? inbox.Acked : (ushort)0,   // R1043
             };
             // Unreliable: a lost packet only delays a press (the counts carry it), never drops it.
-            Carrier.Send(ownerId, YardWire.Input(matchId, ++inputSequence, NowMs(), i), false);
+            Carrier.Send(ownerId, YardWire.Input(matchId, ++inputSequence, YardPicture.Stamp(drawnTime), i), false);
             InputsSent++;
         }
 
@@ -868,8 +906,8 @@ namespace ChessFight.RagdollLab
             var newest = players[players.Count - 1];
             double target = newest.hostTimeMs - delay.Milliseconds;
             if (playback <= 0d) playback = target;
-            playback = PlaybackDelay.Advance(playback, target, newest.hostTimeMs, Time.unscaledDeltaTime * 1000d, out _, out _);
-            Draw(players);
+            playback = PlaybackDelay.Advance(playback, target, newest.hostTimeMs, Time.unscaledDeltaTime * 1000d, out double rate, out _);
+            Draw(players, rate);
             if (bots.Count > 0) Draw(bots);
             DispatchEvents();
             if (eagleFrames.Count > 0)
@@ -972,7 +1010,8 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        void Draw(List<RagdollSnapshot> stream)
+        // rate: how fast the playback runs, for the stream the yard's time is taken from (the players').
+        void Draw(List<RagdollSnapshot> stream, double rate = 0d)
         {
             RagdollSnapshot from = stream[0], to = from;
             foreach (var snapshot in stream)
@@ -982,6 +1021,11 @@ namespace ChessFight.RagdollLab
                 from = snapshot;
             }
             float t = Mathf.Clamp01((float)((playback - from.hostTimeMs) / Math.Max(1d, (double)to.hostTimeMs - from.hostTimeMs)));
+            if (rate > 0d && from.obstacleTime > 0d && to.obstacleTime > 0d)
+            {
+                drawnTime = HostObstacleClock.Interpolate(from.obstacleTime, to.obstacleTime, t);
+                heardTime.Sample(drawnTime, Time.timeAsDouble, rate);
+            }
             for (int i = 0; i < to.count; i++)
             {
                 var b = to.At(i);

@@ -60,6 +60,8 @@ namespace ChessFight.PawnRush
         const int MaxRiders = 2;
 
         public enum Doing : byte { None = 0, Fetching = 1, CarryingLeft = 2, CarryingRight = 3, Leaving = 4 }
+        // R1138: in the course state only (Write, Heard): fetching, and over its pawn already, its legs there to be taken.
+        const byte OverPawn = 5;
 
         sealed class Rider
         {
@@ -419,8 +421,8 @@ namespace ChessFight.PawnRush
         }
 
         // Where to hover for its pawn: over the floor under it (room for the eagle over a standing pawn), else a place
-        // near it; the way down to it clear for the eagle alone.
-        void Aim(Eagle e, Vector3 hips)
+        // near it; the way down to it clear for the eagle alone (R1138: not asked when it is there already, PutOver).
+        void Aim(Eagle e, Vector3 hips, bool there = false)
         {
             Vector3 floor = planner.FloorUnder(hips + Vector3.up * .2f);
             if (hips.y - floor.y > 3f) floor = hips - Vector3.up * .5f;   // in the air (a jump, a fall): as if standing
@@ -432,7 +434,7 @@ namespace ChessFight.PawnRush
                 e.aimTrack = false;
                 ok = planner.HoverOver(hips, ways[e.route].Dir(e.sPawn), 3f, out over);
             }
-            if (ok && (over - e.pos).sqrMagnitude > 4f) ok = planner.ClearLine(e.pos, over, AloneDepth, AloneDepth);
+            if (ok && !there && (over - e.pos).sqrMagnitude > 4f) ok = planner.ClearLine(e.pos, over, AloneDepth, AloneDepth);
             e.aimOk = ok;
             if (ok) e.aim = over;
         }
@@ -689,18 +691,18 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ breaking through
 
-        void SmashNear(Eagle e)
+        void SmashNear(Eagle e, bool quiet = false)
         {
             foreach (var route in routes)
                 foreach (var smash in route.Smashes)
                     if (!broken.Contains(smash) && (smash.at - e.pos).sqrMagnitude < SmashReach * SmashReach)
                     {
                         broken.Add(smash);
-                        Smash(smash);
+                        Smash(smash, quiet);
                     }
         }
 
-        void Smash(CourseEagleRoute.Smash smash)
+        void Smash(CourseEagleRoute.Smash smash, bool quiet)
         {
             Material look = null;
             int hidden = 0;
@@ -721,6 +723,7 @@ namespace ChessFight.PawnRush
             }
             if (hidden == 0) return;   // the other team's way broke it already
             Smashed++;
+            if (quiet) return;   // (R1138: BrokeBefore)
             CourseEagleShards.Burst(transform, smash.at, look, SeededSchedule.Hash(section.Seed, Smashed));
             if (crash != null)
             {
@@ -755,7 +758,7 @@ namespace ChessFight.PawnRush
                 state.EagleSlot[k] = (byte)slot;
                 state.EagleId[k] = e.id;
                 state.EagleSeat[k] = seat;
-                state.EagleDoing[k] = (byte)e.doing;
+                state.EagleDoing[k] = e.doing == Doing.Fetching && e.arrived ? OverPawn : (byte)e.doing;
             }
         }
 
@@ -769,8 +772,9 @@ namespace ChessFight.PawnRush
             {
                 if (state.EagleSlot[k] != slot) continue;
                 byte id = state.EagleId[k], seat = state.EagleSeat[k];
-                var doing = (Doing)state.EagleDoing[k];
-                if (doing == Doing.None || state.EagleDoing[k] > (byte)Doing.Leaving) continue;
+                bool over = state.EagleDoing[k] == OverPawn;
+                var doing = over ? Doing.Fetching : (Doing)state.EagleDoing[k];
+                if (doing == Doing.None || doing > Doing.Leaving) continue;
                 var e = ById(id);
                 if (e == null)
                 {
@@ -779,13 +783,19 @@ namespace ChessFight.PawnRush
                     if (carry == null) continue;
                     int route = RouteFor(TeamOf(carry));
                     Vector3 hips = carry.HipsPosition;
-                    if (!InSection(hips, route, out float s)) s = ways[route].Nearest(hips, out _);
+                    if (!InSection(hips, route, out float s))
+                    {
+                        s = ways[route].Nearest(hips, out _);
+                        over = false;
+                    }
                     e = Spawn(carry, seat, route, s, id);
+                    if (over || doing != Doing.Fetching) BrokeBefore(e);
                     if (doing != Doing.Fetching)
                     {
                         e.pos = e.prev = e.bird.MiddleFor(hips + Vector3.up * HipsUnder, doing == Doing.CarryingLeft);
                         e.bird.MoveLegs(e.bird.Talon(e.pos, true), e.bird.Talon(e.pos, false), true);
                     }
+                    else if (over) PutOver(e, hips);
                 }
                 e.seenAt = time;
                 if (doing == Doing.Leaving) { Leave(e); continue; }
@@ -804,6 +814,42 @@ namespace ChessFight.PawnRush
                 if (doing != Doing.Fetching) lastEagle[e.carry] = e;
                 e.doing = doing;
             }
+        }
+
+        // R1138 (a client): what the host's eagle broke through on its way to where it is (the gallery's partitions) goes here as
+        // well, quietly. This PC did not see it fly there: it would keep them standing on its screen - and, once it was the host,
+        // in everyone's way, unseen.
+        void BrokeBefore(Eagle e)
+        {
+            Vector3 at = e.pos;
+            for (float s = Mathf.Max(0f, e.sPawn - ComeFrom); s < e.sPawn; s += 2f)
+            {
+                e.pos = ways[e.route].At(s);
+                SmashNear(e, true);
+            }
+            e.pos = at;
+        }
+
+        // R1138 (a client): the host has it over its pawn already when this PC first hears of it - it has just come back into the
+        // match, or was still planning its ways: put there as well (no room over the pawn as it is drawn here: on the way
+        // nearest it, as Fetch waits), instead of ComeFrom back along the way, seconds behind the one that can be taken. No
+        // clear line from the way is asked for: the host's found one from further back, or came in under a roof with its
+        // pawn - here it would have waited over a balcony for as long as the pawn stood under it.
+        void PutOver(Eagle e, Vector3 hips)
+        {
+            var way = ways[e.route];
+            e.pos = way.At(e.sPawn);
+            Aim(e, hips, true);
+            if (e.aimOk)
+            {
+                e.pos = e.aim;
+                e.arrived = true;
+            }
+            e.prev = e.pos;
+            e.vel = Vector3.zero;
+            e.carrot = e.sPawn;
+            e.bird.Prime(e.vel, way.Dir(Mathf.Min(e.sPawn + 2f, way.Length)));
+            e.bird.MoveLegs(e.bird.Talon(e.pos, true), e.bird.Talon(e.pos, false), true);
         }
 
         // ------------------------------------------------------------------ for the check (CourseEagleCheck)

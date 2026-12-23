@@ -39,13 +39,28 @@ namespace ChessFight.PawnRush
                 if (sections[slot] != null && sections[slot].TryGetComponent(out CourseEagleFlights flights)) flights.Write(slot, state);
         }
 
-        /// <summary>(Another PC.) The host's eagles, to each section that has given its relief here too (one that has not
-        /// yet hears them in a later state - every state carries them all).</summary>
+        /// <summary>(Another PC.) The host's eagles, to each section (one still planning its ways hears them in a later state
+        /// - every state carries them all).</summary>
         public static void Read(IReadOnlyList<PawnRushSection> sections, PawnRushNetState state)
         {
             if (sections == null) return;
             for (int slot = 0; slot < sections.Count && slot < 255; slot++)
-                if (sections[slot] != null && sections[slot].TryGetComponent(out CourseEagleFlights flights)) flights.Heard(slot, state);
+            {
+                var section = sections[slot];
+                if (section == null) continue;
+                // R1138: eagles there, so the host has given its relief: given here at once as well. A PC that had come back into
+                // the match (or a spectator come late) first counted the notice's 5 s from its own first look, its obstacles
+                // still going and no eagle drawn, while the host's was over the pawn and could be taken.
+                if (On && !SectionRelief.Given(section) && Named(slot, state)) SectionRelief.Apply(section);
+                if (section.TryGetComponent(out CourseEagleFlights flights)) flights.Heard(slot, state);
+            }
+        }
+
+        static bool Named(int slot, PawnRushNetState state)
+        {
+            for (int k = 0; k < state.EagleCount && k < PawnRushNetState.MaxEagles; k++)
+                if (state.EagleSlot[k] == slot) return true;
+            return false;
         }
     }
 }

@@ -98,6 +98,7 @@ namespace ChessFight.RagdollLab
             public RagdollVisualSync sync;
             public System.Action hook;
             public bool running;
+            public float emptyFor;   // R1138: s the rook's state has said these hands hold nobody
         }
 
         readonly Dictionary<RagdollPawn, StrongArms> strongArms = new Dictionary<RagdollPawn, StrongArms>();
@@ -123,6 +124,7 @@ namespace ChessFight.RagdollLab
             a.held = held;
             a.grabAt = Clock;
             a.throwAt = a.letGoAt = -1e9f;
+            a.emptyFor = 0f;
             RunStrongArms(a);
         }
 
@@ -152,6 +154,18 @@ namespace ChessFight.RagdollLab
             kit.Run(30f, (fx, d) =>
             {
                 var by = a.by;
+                if (by != null && a.throwAt < a.grabAt && a.letGoAt < a.grabAt)
+                {
+                    // R1138: hands that opened without a word (a rope or a flattening on the rook, the water or a respawn's guard
+                    // on the one held; a change of host): the rook's state tells whom it holds. A throw's word, or a slip's, is
+                    // here sooner than this: at most 0.41 s after the state (PlaybackDelay.MaxMs and JumpBehindMs).
+                    a.emptyFor = a.held != null && by.JyHolding == a.held ? 0f : a.emptyFor + d;
+                    if (a.emptyFor > 0.5f)
+                    {
+                        a.letGoAt = Clock;
+                        if (jyStrongs.TryGetValue(by, out var look)) look.held = null;   // (the one it held stops kicking)
+                    }
+                }
                 float w = StrongArmsWeight(a, out float lean);
                 if (by == null || a.sync == null || w <= 0f && Clock - Mathf.Max(a.throwAt, a.letGoAt) > 0.2f && Clock - a.grabAt > 0.5f)
                 {

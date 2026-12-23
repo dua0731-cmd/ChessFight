@@ -125,7 +125,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.TWall, "벨코즈 q 성벽", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Place | SkillTag.Block,
                 "키 = 내 자리에서 겨눈 쪽으로 성벽이 뻗어 나감 (초속 20 m, 10 m까지) · 키 한 번 더 (또는 10 m) = 끝에서 좌우 4 m씩 갈라져 T자\n높이 2 m, 5초 · 적은 못 지나감 (우리 편은 지나감) · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.WallBuild, "성벽 짓기", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Place | SkillTag.Block,
-                "키 = 분신이 겨눈 쪽으로 곧게 가며 벽을 세움 (초속 10 m, 카메라는 분신을 따라감) · W A S D = 직각으로 꺾기 (네 번, 꺾기 쿨 0.5초)\n벽 24 m면 끝 (다시 키 = 일찍 끝) · 끝나면 제자리의 룩으로 돌아옴 · 상급 · 쿨 30초"),
+                "키 = 분신이 겨눈 쪽으로 곧게 가며 벽을 세움 (초속 10 m, 카메라는 분신을 따라감) · 이동 키 = 직각으로 꺾기 (네 번, 꺾기 쿨 0.5초)\n분신이 24 m 이동하면 끝 (다시 키 = 일찍 끝) · 끝나면 제자리의 룩으로 돌아옴 · 상급 · 쿨 30초"),
             Made(PawnRushSkillIds.Trip4, "앙파상!", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Block,
                 "키 = 0.6초 동안 양옆으로 발을 쭉 (달리면서 됨)\n좌우 2 m (양쪽 60° 부채꼴)의 적이 걸려 엎어짐: 콰당! 1.5초, 머리 위 \"홀리 헬!\" · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.PawnStorm, "폰 폭풍", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Block | SkillTag.Place,

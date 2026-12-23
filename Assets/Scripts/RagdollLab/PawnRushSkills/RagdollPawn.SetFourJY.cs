@@ -120,16 +120,13 @@ namespace ChessFight.RagdollLab
                 case PlanPhase.None:
                 {
                     if (!press || !CanStartSkill()) break;   // (on the floor only)
-                    int cells = JyDiagCells(s, out var left, out var right);
-                    if (cells == 0)
+                    var t = JyDiagTarget(s, out int cells, out Vector3 face);
+                    if (t == null)
                     {
                         Fx(SkillFxKind.JyStep, null, FeetPoint, FlatDir(facing), 1, 0.6f);
                         SkipNoTarget4("대각선 공격");
                         break;
                     }
-                    var t = left != null && right != null
-                        ? (Vector3.Angle(AimFlat(), Flat(left.bodies[0].position - bodies[0].position)) <= Vector3.Angle(AimFlat(), Flat(right.bodies[0].position - bodies[0].position)) ? left : right)
-                        : left ?? right;
                     SkillUses++;
                     skillHitSet.Clear();
                     planTarget = t;
@@ -141,8 +138,10 @@ namespace ChessFight.RagdollLab
                     planDir = skillDir;
                     Fx(SkillFxKind.JyStep, null, FeetPoint, FlatDir(facing), 1, s.jyDiagLunge + 0.3f);
                     Fx(SkillFxKind.JyStep, null, FeetPoint, FlatDir(facing), 10 + cells);
-                    funDiagFace = FlatDir(facing);   // (12-05 fun test: its side is reckoned from here - the lunge turns it, RagdollPawn.FunNumbers.cs)
-                    StartDash(Mathf.Max(2f, (d.magnitude - 0.3f) / Mathf.Max(0.05f, s.jyDiagLunge)), s.jyDiagLunge + 0.1f);
+                    funDiagFace = face;   // (12-05 fun test: its side is reckoned from here - the lunge turns it, RagdollPawn.FunNumbers.cs)
+                    // (R1137: one picked in the picture may be past the reach by now: no faster than onto one at it, on the way a
+                    // little longer - 2.1 m at most with 135 ms, 1.7 m before - and always at the one it was aimed at.)
+                    StartDash(Mathf.Max(2f, (Mathf.Min(d.magnitude, s.jyDiagReach) - 0.3f) / Mathf.Max(0.05f, s.jyDiagLunge)), s.jyDiagLunge + 0.1f);
                     SkillDetail = $"대각선 공격 → {t.DisplayName}";
                     break;
                 }
@@ -181,36 +180,60 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>Enemies on the two diagonal cells in front (bit 1 left, 2 right).</summary>
-        int JyDiagCells(PawnRushSkillParams s, out RagdollPawn left, out RagdollPawn right)
+        /// <summary>Whom the headbutt goes for (JyDiagPick), and the facing the cells lie before. R1137 (S1): online, when its
+        /// player's screen gave another one (RagdollPawn.SkillLag.cs), the one of the two that was the nearer to the aim there -
+        /// the screen's only if it is still about there.</summary>
+        RagdollPawn JyDiagTarget(PawnRushSkillParams s, out int cells, out Vector3 face)
         {
-            left = right = null;
-            Vector3 me = bodies[0].position, face = FlatDir(facing);
+            var now = LookNow4();
+            var here = JyDiagPick(s, false, now, out cells);
+            face = now.face;
+            if (!SeenSelf4(out var was)) return here;
+            var seen = JyDiagPick(s, true, was, out int then);
+            if (seen == here || !NearerAim4(was, seen, here) || !StillThere4(seen, s.jyDiagReach + SkillLag.FartherNow, 1.2f)) return here;
+            SeenNote4("대각선 공격", seen);
+            cells = then;
+            face = was.face;
+            return seen;
+        }
+
+        /// <summary>The enemy on the two diagonal cells in front (<paramref name="cells"/>: bit 1 left, 2 right) - the nearest on
+        /// each, both taken the one nearer the aim.</summary>
+        RagdollPawn JyDiagPick(PawnRushSkillParams s, bool seen, in Look4 me, out int cells)
+        {
+            RagdollPawn left = null, right = null;
+            Vector3 toLeft = Vector3.zero, toRight = Vector3.zero;
             float bestL = float.MaxValue, bestR = float.MaxValue;
             foreach (var o in All)
             {
                 if (!UltFoe(o) || o.State == PawnState.Ragdoll) continue;
-                Vector3 d = o.bodies[0].position - me;
+                if (!LookAt4(o, seen, out var it)) continue;
+                Vector3 d = it.hips - me.hips;
                 if (Mathf.Abs(d.y) > 1.2f) continue;
                 Vector3 f = Flat(d);
                 float dist = f.magnitude;
                 if (dist > s.jyDiagReach || dist < 0.2f) continue;
-                float angle = Vector3.SignedAngle(face, f, Vector3.up);
+                float angle = Vector3.SignedAngle(me.face, f, Vector3.up);
                 float a = Mathf.Abs(angle);
                 if (a < s.jyDiagInner || a > s.jyDiagOuter) continue;
-                if (!InSight4(o)) continue;   // R1034 (skill priority §4-2): one behind a wall is no target (its cell stays dark)
+                if (!InSight4(me.chest, it.chest)) continue;   // R1034 (skill priority §4-2): one behind a wall is no target (its cell stays dark)
                 if (angle < 0f && dist < bestL)
                 {
                     bestL = dist;
                     left = o;
+                    toLeft = f;
                 }
                 else if (angle > 0f && dist < bestR)
                 {
                     bestR = dist;
                     right = o;
+                    toRight = f;
                 }
             }
-            return (left != null ? 1 : 0) | (right != null ? 2 : 0);
+            cells = (left != null ? 1 : 0) | (right != null ? 2 : 0);
+            return left != null && right != null
+                ? (Vector3.Angle(AimFlat(), toLeft) <= Vector3.Angle(AimFlat(), toRight) ? left : right)
+                : left ?? right;
         }
 
         void JyLungeStep(PawnRushSkillParams s, float dt)

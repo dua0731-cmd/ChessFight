@@ -80,6 +80,12 @@ namespace ChessFight.PawnRush
             {
                 // R1025 (the 12-07 test: "나올 때 예고 후 나오기"): said on every screen first, then given.
                 var before = SectionBefore();
+                // R1138: given already, by the host's eagles there (CourseEagles.Read: this PC came late): no "in 5 seconds".
+                if (SectionRelief.Given(before))
+                {
+                    relieved = true;
+                    return;
+                }
                 if (reliefAt < 0)
                 {
                     reliefAt = ObstacleClock.Now + SectionRelief.WarnSeconds;

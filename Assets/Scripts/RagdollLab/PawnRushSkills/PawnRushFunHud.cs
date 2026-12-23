@@ -227,7 +227,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.HolyWater4, "{0}: 겨눈 곳에 덫" },
             { PawnRushSkillIds.Sermon, "{0}: 앞의 적 설교" },
             { PawnRushSkillIds.Strongman, "{0} 뒤 우클릭: 들기" },
-            { PawnRushSkillIds.WallBuild, "{0} 뒤 WASD: 꺾기" },
+            { PawnRushSkillIds.WallBuild, "{0} 뒤 이동 키: 꺾기" },
             { PawnRushSkillIds.Insolent, "{0}: 앞에 호통" },
             { PawnRushSkillIds.Procession, "{0}: 카펫 굴리기" },
         };

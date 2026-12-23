@@ -196,6 +196,7 @@ namespace ChessFight.Game
             // R1108: a book edited outside the game, or one that grew more than this PC played, sends nothing.
             if (!Trusted(book)) { due = false; return; }
             var progress = RankProgress.From(book);
+            MatchRecords.Sending();   // R1138: a match armed from here on is not in this count (Sent)
             if (progress.Games > 0 && Send(RankRules.ProgressBoard, SentKey + session.Self + ".p", progress.Score, progress.Pack(name), c =>
                 {
                     // R1108: Steam keeps this count now; the book grows from here.

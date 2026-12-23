@@ -147,7 +147,7 @@ namespace ChessFight.RagdollLab.Net
                 round.SetTeamSize(teamSize);
                 int scale = MiniGameScale.Clamp(teamSize);   // one or two a side (a test) plays three a side's games
                 Debug.Log($"[ChessFight] 폰 러쉬: 시작 인원 {teamSize} 대 {teamSize} - 미니게임은 {scale} 대 {scale} 규모로 만듭니다 (방 기록 seats \"{session.StartSeats}\").");
-                round.BuildForMatch(PawnRushSections.MatchSeed(session.Match),
+                round.BuildForMatch(PawnRushSections.MatchSeed(session.Match, session.RoomRound),
                                     session.StartAt > 0 ? session.StartAt : ObstacleClock.Now + ProvisionalStart);
             }
             var go = new GameObject("ChessFight Pawn Rush Net");
@@ -1987,6 +1987,7 @@ namespace ChessFight.RagdollLab.Net
             if (matchStartSet || match == null || SharedStart <= 0) return;
             matchStartSet = true;
             match.StartAt(SharedStart);
+            if (finish != null) finish.StartAtClock(SharedStart);   // R1138: the race's clock counts from here too, not from the scene's start
             lineTrial.Anew();   // R1134: every PC stops for a moment to build them, and nobody's round trip is the line's then
         }
 

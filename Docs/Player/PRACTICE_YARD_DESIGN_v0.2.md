@@ -337,7 +337,7 @@
 | `Resources/Localization/Strings.txt` | 새 문구 3줄(영어 · 중국어 · 러시아어 포함) |
 | 시험: `Tests/Network/FakeSteam.cs` · `SessionFlowTests.cs` · `NetworkCoreTests.cs` · `Tools/Test-NetworkCore.ps1` · `run-tests-linux.sh` | 가짜 Steam에 Invisible 방과 "검색은 한 번에 하나(새 검색이 앞 검색을 지우면 앞 검색은 답이 없음)"를 넣고, 모든 세션 시험 끝에 검색이 겹친 적 없는지 확인. 새 세션 시험 33개 · 코어 시험 3개 |
 
-**방의 데이터(전부 새, 매칭 프로토콜 v63은 그대로 · 연습장 버전 `yardv`=1):**
+**방의 데이터(전부 새, 매칭 프로토콜 v63은 그대로 · 연습장 버전 `yardv`=1, R1138(12-23)부터 2):**
 
 | 어디 | 키 | 값 |
 |---|---|---|

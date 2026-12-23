@@ -91,6 +91,7 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- a player's keys
 
+        // R1138: timeMs - the yard's time of the picture this player sees (YardPicture.Stamp; 0: it has drawn none yet).
         public static byte[] Input(ulong match, uint sequence, uint timeMs, in YardInput i)
         {
             var w = Begin(TypeInput, match);

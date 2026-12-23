@@ -34,7 +34,7 @@ namespace ChessFight.RagdollLab.Net
                 if (!anyBot) return;
                 botBrainsAsked = true;
                 botSeats.Clear();
-                try { botBrains = MatchBotBrains.Race(PawnRushSections.MatchSeed(session.Match), BotsLive); }
+                try { botBrains = MatchBotBrains.Race(PawnRushSections.MatchSeed(session.Match, session.RoomRound), BotsLive); }
                 catch (Exception e) { Debug.LogException(e); botBrains = null; }
                 if (botBrains == null) return;
                 Debug.Log("[PawnRush] 봇 두뇌 연결 (R1124): 이 PC가 방장, 봇이 직접 움직인다");

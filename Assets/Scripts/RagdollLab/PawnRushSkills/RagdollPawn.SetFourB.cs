@@ -212,7 +212,7 @@ namespace ChessFight.RagdollLab
                 case PlanPhase.None:
                 {
                     if (!press || !CanStartSkill()) break;
-                    var aimed = AimedFoe4(s.neighRange, 120f, chestSight: true);   // R1034: only one it can see
+                    var aimed = AimedFoe4(s.neighRange, 120f, chestSight: true, picture: "히힝!", aside: true);   // R1034: only one it can see
                     if (aimed == null)
                     {
                         SkipNoTarget4("히힝!");

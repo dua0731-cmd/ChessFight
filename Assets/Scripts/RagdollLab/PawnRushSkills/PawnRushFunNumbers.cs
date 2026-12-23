@@ -306,8 +306,8 @@ namespace ChessFight.RagdollLab
                 {
                     bool walk = PawnRushQueenRookFun.WallWalk, top = PawnRushQueenRookFun.WallNoStand;
                     if (!walk && !top) return null;
-                    return "키 = 분신이 겨눈 쪽으로 곧게 가며 벽을 세움 (초속 10 m, 카메라는 분신을 따라감) · W A S D = 직각으로 꺾기 (꺾기 쿨 0.5초)\n"
-                           + "벽 24 m면 끝 (다시 키 = 일찍 끝)"
+                    return "키 = 분신이 겨눈 쪽으로 곧게 가며 벽을 세움 (초속 10 m, 카메라는 분신을 따라감) · 이동 키 = 직각으로 꺾기 (꺾기 쿨 0.5초)\n"
+                           + "분신이 24 m 이동하면 끝 (다시 키 = 일찍 끝)"
                            + (walk ? " · 그동안 룩은 벽 옆을 따라 저절로 걸음 (벽 반대쪽 키 = 섬, 낭떠러지 앞에선 멈춤)" : " · 끝나면 제자리의 룩으로 돌아옴")
                            + (top ? " · 벽 위에 올라선 적은 미끄러져 내려감" : "");
                 }

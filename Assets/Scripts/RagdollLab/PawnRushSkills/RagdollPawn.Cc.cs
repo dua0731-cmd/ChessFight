@@ -51,6 +51,13 @@ namespace ChessFight.RagdollLab
         /// <summary>The jump presses a flattened piece has made towards popping back (0..5).</summary>
         public int FlatPresses => cc == Cc4.Flat && ccLeft > 0f ? flatPresses : 0;
 
+        /// <summary>R1138: on a PC that only draws this piece, the presses its host has counted (each S4Flat moment tells): its
+        /// player's dots stayed empty. Never back to fewer, whatever is late or missing.</summary>
+        public void SeeFlatPress(int presses)
+        {
+            if (NetworkPuppet && cc == Cc4.Flat && ccLeft > 0f) flatPresses = Mathf.Max(flatPresses, presses);
+        }
+
         /// <summary>The hindrance on this piece now (None when there is none).</summary>
         public Cc4 CurrentCc => ccLeft > 0f ? cc : Cc4.None;
         public float CcLeft => Mathf.Max(0f, ccLeft);
@@ -567,11 +574,13 @@ namespace ChessFight.RagdollLab
                 if (ccLeft > 0f) LeaveCcBody();
                 ccLeft = 0f;
                 cc = Cc4.None;
+                flatPresses = 0;
                 return;
             }
             if (cc != kind || ccLeft <= 0f)
             {
                 if (ccLeft > 0f) LeaveCcBody();
+                if (kind == Cc4.Flat && cc != Cc4.Frozen) flatPresses = 0;   // (R1138: one a 멈춤 held goes on from its presses, Thaw4)
                 cc = kind;
                 ccPhase = 0f;
                 ccLeft = ccTotal = 3f;   // (this PC's own count until the host's state says it is over)

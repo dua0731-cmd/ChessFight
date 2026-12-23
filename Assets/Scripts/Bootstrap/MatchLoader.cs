@@ -140,7 +140,7 @@ namespace ChessFight.Game
             if (view == null) return;
             var session = runtime.Session;
             view.State.CourseKnown = session.Match != 0;
-            view.State.CourseSeed = PawnRushSections.MatchSeed(session.Match);
+            view.State.CourseSeed = PawnRushSections.MatchSeed(session.Match, session.RoomRound);
             view.State.Reveal = RevealTime(session);
             // R624: Sword Fight's found / pick / team / clash screens (not for a player coming back into a running match)
             view.State.SwordPick = content.SwordPick && !revealSkip;

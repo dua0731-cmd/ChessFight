@@ -1079,9 +1079,13 @@ Ctrl+1~5 감정표현 · {0} 메롱	Ctrl+1-5 emotes · {0} nyah	Ctrl+1~5 表情 
 {0}: 겨눈 곳에 덫	{0}: trap where you aim	{0}：在瞄准处设陷阱	{0}: ловушка туда, куда целитесь
 {0}: 앞의 적 설교	{0}: preach at the enemy ahead	{0}：对前方的敌人说教	{0}: проповедь врагу впереди
 {0} 뒤 우클릭: 들기	{0}, then right-click: lift	{0} 后右键：举起	{0}, затем ПКМ: поднять
-{0} 뒤 WASD: 꺾기	{0}, then WASD: turn	{0} 后 WASD：转向	{0}, затем WASD: поворот
+{0} 뒤 이동 키: 꺾기	{0}, then move keys: turn	{0} 后移动键：转向	{0}, затем клавиши движения: поворот
 {0}: 앞에 호통	{0}: shout ahead	{0}：向前方怒喝	{0}: окрик вперёд
 {0}: 카펫 굴리기	{0}: roll the carpet	{0}：滚出地毯	{0}: раскатать ковёр
+# (R1138: what the keys do while a rook raises its walls; {0}: the key of the skill's slot)
+성벽 짓기 · 이동 키: 꺾기 · {0}: 끝내기	Wall building · Move keys: turn · {0}: finish	筑城墙 · 移动键：转向 · {0}：结束	Постройка стены · Клавиши движения: поворот · {0}: закончить
+성벽 짓기 (이동 키: 꺾기 · 스킬 키: 끝내기)	Wall building (move keys: turn · Skill key: finish)	筑城墙（移动键：转向 · 技能键：结束）	Постройка стены (клавиши движения: поворот · клавиша навыка: закончить)
+성벽이 뻗어요 (스킬 키: 가르기)	The wall is extending (Skill key: split it)	城墙正在延伸（技能键：分叉）	Стена растёт (клавиша навыка: разделить)
 금빛 킹에게 다이빙하거나 질주하세요	Dive or sprint into the golden king	向金色的王飞扑或冲刺	Нырком или бегом врежьтесь в золотого короля
 킹의 퇴로를 막아 체크하세요	Block the king's escape to check it	堵住王的退路将军	Перекройте королю отход, чтобы дать шах
 킹 포획   {0} / {1}	Kings caught   {0} / {1}	捕获王   {0} / {1}	Пойманные короли   {0} / {1}

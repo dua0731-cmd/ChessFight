@@ -20,6 +20,9 @@ namespace ChessFight.RagdollLab
         /// <summary>The pawn played at this PC.</summary>
         public Func<RagdollPawn> Viewer;
 
+        /// <summary>R1138: this PC's key of a skill slot, as the skill window names it (PawnRushSkillWindow.KeyName).</summary>
+        public Func<int, string> KeyName;
+
         static readonly Color Red = new Color(1f, 0.22f, 0.18f);
         static readonly Color Violet = new Color(0.74f, 0.52f, 1f);
         static readonly Color White = Color.white;

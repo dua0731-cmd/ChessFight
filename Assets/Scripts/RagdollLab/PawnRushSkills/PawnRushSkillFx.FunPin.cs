@@ -27,7 +27,6 @@ namespace ChessFight.RagdollLab
         }
 
         readonly Dictionary<RagdollPawn, FunPinLook> funPins = new Dictionary<RagdollPawn, FunPinLook>();
-        static readonly RaycastHit[] funBeamHits = new RaycastHit[24];
 
         /// <summary>The fun test's part of 핀!'s moments (JyBeamFx asks first): true when it drew the moment (the rubber
         /// pin's own counts); false: JyBeamFx draws it as before (count 0 gets the floor line here as well).</summary>
@@ -91,8 +90,14 @@ namespace ChessFight.RagdollLab
                 if (by == null) return false;
                 float turn = Vector3.SignedAngle(face0, FlatDir(by.Facing), Vector3.up);
                 Vector3 dir = Quaternion.AngleAxis(turn, Vector3.up) * aim0;
-                Vector3 from = ChestOf(by) + Vector3.up * 0.25f + dir * 0.35f;
-                float len = FunBeamReach(from, dir, range) * Kit.EaseOut(Mathf.Clamp01(fx.age / (prep * 0.5f)));
+                // R1138 (S24): the pawn's own reckoning, as the shot will go (its own team's wall let through, no longer than it is).
+                float reach = by.JyBeamReach(s, range, dir, out Vector3 from);
+                if (reach <= 0f)
+                {
+                    line.Hide();
+                    return true;
+                }
+                float len = reach * Kit.EaseOut(Mathf.Clamp01(fx.age / (prep * 0.5f)));
                 int n = Mathf.Clamp(Mathf.CeilToInt(len / 0.5f), 1, 40);
                 pts.Clear();
                 for (int i = 0; i <= n; i++) pts.Add(Ground(from + dir * (len * i / n)) + Vector3.up * 0.04f);
@@ -102,23 +107,6 @@ namespace ChessFight.RagdollLab
                 return true;
             });
             f.strips.Add(line);
-        }
-
-        /// <summary>How far the beam would go before a wall (pieces and moving bodies do not stop it), as the host's
-        /// JyBeamLength reckons it.</summary>
-        static float FunBeamReach(Vector3 from, Vector3 dir, float range)
-        {
-            int n = Physics.RaycastNonAlloc(from, dir, funBeamHits, range, ~0, QueryTriggerInteraction.Ignore);
-            float best = range;
-            for (int i = 0; i < n; i++)
-            {
-                var h = funBeamHits[i];
-                if (h.collider == null || h.collider.GetComponentInParent<RagdollPawn>() != null) continue;
-                var rb = h.collider.attachedRigidbody;
-                if (rb != null && !rb.isKinematic) continue;
-                if (h.distance < best) best = h.distance;
-            }
-            return Mathf.Max(0.5f, best);
         }
 
         /// <summary>Caught: "핀!", the pin stuck in the floor where it stood and the band to its hips while this PC sees it

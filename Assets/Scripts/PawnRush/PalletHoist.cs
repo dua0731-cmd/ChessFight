@@ -76,15 +76,17 @@ namespace ChessFight.PawnRush
             Down = down, Move = move, Low = low, High = high, Phase = k == 0 ? 0.0 : down + move,
         };
 
-        // R1057 (the user's pick of R1055, 12-12: the easy way of beat 6, "판이 바닥 · 위에서 4초씩 머묾"): from the
-        // obstacle-clock moment `clock` on, both pallets sit `seconds` at each end instead of `down`, carrying on from where
-        // they are with no jump and still half a period apart (SortingYardRules.Eased). Once.
+        // R1057 (the user's pick of R1055, 12-12: the easy way of beat 6, "판이 바닥 · 위에서 4초씩 머묾"): given at the
+        // obstacle-clock moment `clock`, both pallets sit `seconds` at each end instead of `down`, still half a period apart
+        // (SortingYardRules.Eased). Once. R1138: from the first moment after it at which they sit where that beat has them
+        // too (EasedFrom; half a period apart in both beats, one moment is right for both) - no jump, and the same beat as on
+        // every other PC, whenever each gave it.
         public void Ease(double clock, double seconds)
         {
             if (eased.Length > 0) return;
             eased = new SortingYardRules.Hoist[2];
-            for (int k = 0; k < 2; k++) eased[k] = SortingYardRules.Eased(Normal(k), clock, seconds);
-            easedFrom = clock;
+            for (int k = 0; k < 2; k++) eased[k] = SortingYardRules.Eased(Normal(k), seconds);
+            easedFrom = SortingYardRules.EasedFrom(Normal(0), eased[0], clock);
         }
 
         public bool Eased => eased.Length > 0;

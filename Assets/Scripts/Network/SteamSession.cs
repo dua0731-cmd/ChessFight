@@ -396,7 +396,9 @@ namespace ChessFight.Network
         //      show the others standing still at each of the host's long frames (it waits 37 ms at 60 a second whatever the
         //      host does, PlaybackDelay.RidesStops), a piece brought back to its checkpoint in steps for half a second
         //      (JumpCut), and no wall to a player who came while a rook's skill had one standing (SkillFxEvent.KeepMs).
-        public const string Protocol = "chessfight.dua0731.network.v92";
+        // v93 (R1138, 2026-12-23, the bug list's high and middle ones): the course a room draws when it plays on goes by the
+        //      room's round as well (PawnRushSections.MatchSeed). A v92 PC would build another course than everyone else.
+        public const string Protocol = "chessfight.dua0731.network.v93";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -1058,7 +1060,11 @@ namespace ChessFight.Network
         float adoptedUntil = -1;
         // R1037: when this PC's Steam last listed each member of the waiting room it is in (HoldAdoptedSeats).
         readonly Dictionary<ulong, float> lastListed = new Dictionary<ulong, float>();
-        ulong listedRoom;
+        ulong listedRoom; float listedAt;
+        // R1138 (gap P): who this PC saw come into that room while its roster had them already (a player that had left that seat
+        // is back), when, and the answer the room had for them then: another one since means its host has heard them. See
+        // HoldingUnlistedSeat.
+        readonly Dictionary<ulong, KeyValuePair<float, string>> cameBack = new Dictionary<ulong, KeyValuePair<float, string>>();
         // R644: the waiting room this party member left on its own (0: none): it follows its party again once the
         // party moves on from that room.
         ulong leftRoom;
@@ -1091,6 +1097,11 @@ namespace ChessFight.Network
         int generation;
         float nextPoll, nextSearch, deadline, nextRequest, mergeAt, invalidHostSince = -1;
         int emptySearches;
+        // R1138: a searching party's leader in a room whose host has not answered its request yet, and until when it waits for
+        // that answer although the room's roster has it on already (PollMatch).
+        bool AwaitsAnswer => IsLeader && Searching && !rejoining && !admitted;
+        public const float AnswerWait = 10f;
+        float answerBy; ulong answerOwner;
 
         // "reserve": a party's seats (ticket, party, members). "manage" (R533): the manager's ask of the host (op, and
         // for some a target player or a team; seq numbers the ask, so one sent a few times over is done once).
@@ -1268,16 +1279,26 @@ namespace ChessFight.Network
         // hold lasts (lastListed, kept while this PC is in the waiting room) - that player left. A room whose host changed
         // again and again (a better PC came in every few seconds) started the hold afresh each time, so a leaver stayed
         // on its roster for many seconds: a seat nobody could have, and a player on two rooms' rosters.
+        // R1138 (gap P): unless its party's leader is in the room (LeaderHere).
         void HoldAdoptedSeats(float now)
         {
             adoptedSeats.Clear();
-            foreach (ulong id in Roster.Keys)
-                if (id != Self && !BotIdentity.IsBot(id) && !(lastListed.TryGetValue(id, out float seen) && now - seen > AdoptedSeatHold)) adoptedSeats.Add(id);
-            adoptedUntil = now + AdoptedSeatHold;
             var listed = Members(Match);
+            foreach (ulong id in Roster.Keys)
+                if (id != Self && !BotIdentity.IsBot(id) && (LeaderHere(id, listed) || !(lastListed.TryGetValue(id, out float seen) && now - seen > AdoptedSeatHold))) adoptedSeats.Add(id);
+            adoptedUntil = now + AdoptedSeatHold;
             var unlisted = adoptedSeats.Where(id => !listed.Contains(id)).ToList();
             if (unlisted.Count > 0)
                 Diagnose($"넘겨받은 대기실: Steam 목록에 지금 없는 {string.Join(", ", unlisted.Select(Who))} 님의 자리를 {AdoptedSeatHold:0}초 지킴");
+        }
+        // R1138 (gap P): this player is gone and its party's leader is in the room: they may have left it together, and the
+        // leader came back while the room changed hosts and nobody could answer it. It asks for its party's seats every two
+        // seconds (SeatParty); given up before the new host has heard it, they went to others, and the room filled up and
+        // started with the leader alone.
+        bool LeaderHere(ulong id, HashSet<ulong> listed)
+        {
+            var g = reservations.Find(id);
+            return g != null && g.Leader != id && g.Leader != Self && listed.Contains(g.Leader);
         }
         // R1037 (gap K of the 12-09 matchmaking load simulation, SESSION §15): while those seats are held, one of them is
         // for somebody this PC's Steam does not list - still on its way into this PC's view (what R689 holds the seat
@@ -1285,14 +1306,25 @@ namespace ChessFight.Network
         // counted as in the room, the last seat filled, and the room started with the leaver among its starters - a side
         // one short (7 ~ 24 times a 6,000-player run). The room does not start meanwhile (HostCanStart): at most
         // AdoptedSeatHold later the player is listed, or its seat goes and the room is no longer full.
+        // R1138 (gap P): or for a party's leader that left and came back while nobody could hear it (it asks for its party's
+        // seats every two seconds, SeatParty): the room had started by the time it was heard, with the leader in its old
+        // seat, alone. A public room gives whoever came back to such a seat (cameBack) as long, to ask.
         bool HoldingUnlistedSeat
         {
             get
             {
-                if (Match == 0 || Started || adoptedSeats.Count == 0 || Time.realtimeSinceStartup >= adoptedUntil) return false;
-                var listed = Members(Match);
+                if (Match == 0 || Started || adoptedSeats.Count == 0) return false;
+                float now = Time.realtimeSinceStartup, adopted = adoptedUntil - AdoptedSeatHold;
+                // R1138: Steam's list is read only while a seat can still hold the room: the screens ask this every frame.
+                HashSet<ulong> listed = null;
                 foreach (ulong id in adoptedSeats)
-                    if (id != ghost && !lostPeers.Contains(id) && !listed.Contains(id) && reservations.Find(id) != null) return true;
+                {
+                    bool asks = !privateRoom && cameBack.TryGetValue(id, out var back) && back.Key > adopted - AnswerWait &&
+                                now < Math.Max(back.Key, adopted) + AdoptedSeatHold && Data(Match, "grant_" + id) == back.Value;
+                    if (now >= adoptedUntil && !asks || id == ghost || lostPeers.Contains(id) || reservations.Find(id) == null) continue;
+                    if (listed == null) listed = Members(Match);
+                    if (listed.Contains(id) ? asks : now < adoptedUntil) return true;
+                }
                 return false;
             }
         }
@@ -1918,6 +1950,18 @@ namespace ChessFight.Network
                     else wepoch = Math.Max(1, ParseInt(Data(Match, "wepoch")));
                     admitted = seenRoster = false; Started = false; privateRoom = Data(Match, "private") == "1";
                     deadline = Time.realtimeSinceStartup + 28; nextRequest = 0;
+                    answerBy = Time.realtimeSinceStartup + AnswerWait;
+                    // R1138: a waiting room's record can still name this PC its host: it left the room a moment ago and what it
+                    // wrote on its way out was lost, or is on its way. It takes the role as one that is handed it does
+                    // (ChangeWaitingHost; EnterRound, R1134) until the next host's record or claim reaches it. With no books
+                    // it answered nobody, and closed the room under everybody once Steam gave it the room.
+                    if (IsHost && !Live(Match))
+                    {
+                        ReadRoster();
+                        adoptReservations = true;
+                        ownWClaim = wepoch;
+                        SteamMatchmaking.SetLobbyMemberData(Id(Match), "wclaim", ownWClaim.ToString(CultureInfo.InvariantCulture));
+                    }
                     // R503 [7]: a public room's number is no way round M6 (public matches are people only).
                     if (joinedByNumber && !privateRoom && BotsBlockPublicMatch) { Fail(Loc.T(BotsInPublicMessage)); return; }
                     // R533: nor round a matchmaking stop (LeavePenalty).
@@ -2055,7 +2099,7 @@ namespace ChessFight.Network
                     // whose owner's PC died stays listed until Steam lets go of it, and took the search back in each time).
                     if (avoidRooms.TryGetValue(l, out float until) && Time.realtimeSinceStartup < until) continue;
                     // R1011: a room that seats the whole party, moving parties across if it must ("fit").
-                    if (Fits(l) >= queuedMembers.Length) found.Add(l);
+                    if (Fits(l) >= queuedMembers.Length || KeepsOurSeats(l)) found.Add(l);
                 }
                 // (R1037: nor when the room changed while the search was on its way.)
                 if (merge && (found.Count == 0 || !MayMoveParty || roomChangedAt > asked || !RoomSettled)) return;
@@ -2080,6 +2124,20 @@ namespace ChessFight.Network
             : int.TryParse(Data(l, "free0"), out int a) && int.TryParse(Data(l, "free1"), out int b) ? Math.Max(a, b) : -1;
         static int PeopleIn(ulong l) => int.TryParse(Data(l, "free0"), out int a) && int.TryParse(Data(l, "free1"), out int b)
             ? 2 * MatchFormat.Room(Data(l, "size")) - a - b : 0;
+        // R1138: the room holds seats for this very party already ("resv"): it was called off before all of it had come in,
+        // and they wait out their 25 s. It has them when it asks again (SeatParty); counted as anyone's they kept it out of
+        // a room that was full but for them, and it opened one of its own.
+        bool KeepsOurSeats(ulong l)
+        {
+            string text = Data(l, "resv");
+            if (string.IsNullOrEmpty(text) || text.Length > 8000 || !text.Contains(Self.ToString(CultureInfo.InvariantCulture))) return false;
+            try
+            {
+                var kept = JsonUtility.FromJson<ReservationData>(text)?.groups;
+                return kept != null && kept.Any(r => r != null && !r.committed && r.leader == Self && r.members != null && r.members.SequenceEqual(queuedMembers));
+            }
+            catch (ArgumentException) { return false; }
+        }
         // A party that sits whole in a public waiting room it found by matching may move on into an older room it fits
         // (R503 merged only a host alone with its own party). One with the room's host or Steam's owner of it in it moves
         // on only from a room nobody else sits in: a host that leaves others behind hands the room on, and under Steam's
@@ -2236,8 +2294,15 @@ namespace ChessFight.Network
             else { ghost = 0; strandedSince = -1; }
             // R1037: who this PC's Steam lists in the waiting room, and when it last did (HoldAdoptedSeats).
             // R1052: in a running match as well (LineHeirs).
-            if (listedRoom != Match) { listedRoom = Match; lastListed.Clear(); }
-            foreach (ulong id in Members(Match)) lastListed[id] = now;
+            bool newRoom = listedRoom != Match;
+            if (newRoom) { listedRoom = Match; lastListed.Clear(); cameBack.Clear(); }
+            foreach (ulong id in Members(Match))
+            {
+                if (!newRoom && Roster.ContainsKey(id) && !(lastListed.TryGetValue(id, out float seen) && seen == listedAt))
+                    cameBack[id] = new KeyValuePair<float, string>(now, Data(Match, "grant_" + id));
+                lastListed[id] = now;
+            }
+            listedAt = now;
             var present = PresentNow();
             FollowManager(present);
             PublishFitness(now);
@@ -2263,6 +2328,22 @@ namespace ChessFight.Network
                     {
                         // R689: the seats as the last host left them stand a moment for those Steam does not list here yet.
                         if (adoptReservations) { LoadReservations(); adoptReservations = false; HoldAdoptedSeats(now); present = PresentNow(); }
+                        // R1138: this PC came for its party's seats and has the room itself before anyone answered it: it
+                        // answers its own request as it would another party's, and then calls its party in.
+                        if (AwaitsAnswer)
+                        {
+                            bool? seated = KickedIds(Match).Overlaps(queuedMembers) ? false :
+                                           SeatParty(Self, new Request { kind = "reserve", ticket = ticket, party = Party, members = queuedMembers });
+                            if (seated == null && now < answerBy) return;
+                            if (seated == false)
+                            {
+                                RetryAdmission(Loc.T("파티 전체가 들어갈 자리가 없습니다. 다시 찾는 중..."), Loc.T("이 방에는 파티 전체가 들어갈 자리가 없습니다."));
+                                return;
+                            }
+                            admitted = seenRoster = true;
+                            Set(Party, "route", Match.ToString());
+                            present = PresentNow();
+                        }
                         foreach (var removed in reservations.Reconcile(present, now))
                         {
                             Diagnose(removed.Committed ? $"자리 정리: {Who(removed.Leader)} 님 파티가 모두 방을 나감"
@@ -2322,6 +2403,9 @@ namespace ChessFight.Network
             }
             else
             {
+                // R1138: only the room's owner can answer. One that has just got the room (the last one's PC had died) is given the
+                // time to: the leader took the roster a moment before it was heard, and the next host gave up the seats of its party.
+                if (AwaitsAnswer && Owner(Match) != answerOwner) { answerOwner = Owner(Match); answerBy = Math.Max(answerBy, now + AnswerWait / 2); }
                 // R538: a player coming back asks for its own seat itself, whoever leads its party, and leaves the
                 // party's route alone (its party did not come with it).
                 if ((IsLeader || rejoining) && !admitted)
@@ -2361,9 +2445,16 @@ namespace ChessFight.Network
                     // found itself there, stopped asking for its seat, and the next host's first roster - without it, as
                     // it had been away - threw it out ("예약이 해제되었거나 파티원 연결이 끊겼습니다"). Now it goes on
                     // asking until the host, the room's owner by then, seats it.
-                    if (!rejoining || admitted) { admitted = true; seenRoster = true; }
+                    // R1138 (gap P of the 12-22 matchmaking load simulation, SESSION §18): so is a party's leader that comes into
+                    // a waiting room. One that called its matching off and searched again at once came back into the same
+                    // room, whose roster still had it (what the room's last host wrote on its way out was lost); it took that
+                    // for its seat and called its party in, the next host gave up the old seats of those not back yet, and
+                    // the leader went into the match without them. After AnswerWait without an answer (a room nobody can
+                    // write) the roster counts as before.
+                    bool waits = rejoining ? !admitted : AwaitsAnswer && !live && now < answerBy;
+                    if (!waits) { admitted = true; seenRoster = true; }
                     // Steam can deliver roster and grant metadata in either order.
-                    if (IsLeader && !rejoining && Route(Party) != Match.ToString()) Set(Party, "route", Match.ToString());
+                    if (!waits && IsLeader && !rejoining && Route(Party) != Match.ToString()) Set(Party, "route", Match.ToString());
                 }
                 if (!seenRoster && now > deadline) { RetryAdmission(Loc.T("입장 승인이 시간 초과되었습니다.")); return; }
                 if (seenRoster && !Roster.ContainsKey(Self) && !watching)
@@ -2642,6 +2733,9 @@ namespace ChessFight.Network
         void ElectWaiting(HashSet<ulong> present, float now)
         {
             if (now < nextWaitElect || now - lastHandoff < WaitingHandoffCooldown || startWanted) return;
+            // R1138: nor with a spectator still on its way in (SeatApart): since when its seat waits only this PC knows
+            // (spectatorSince), and the next host gave the seat up at once (KeepSpectators).
+            if (spectators.Any(spectatorSince.ContainsKey)) return;
             nextWaitElect = now + 1;
             // R1048: nor to a PC still on the last match's result (it is not running the room's stream yet).
             var candidates = Candidates(present).Where(c => c.Id == Self || (Seated(c.Id, present) && InRoomNow(c.Id) && !(c.Id == unanswered && now - unansweredAt < UnansweredFor))).ToList();
@@ -3250,11 +3344,42 @@ namespace ChessFight.Network
             if (!privateRoom && !AllowPublicBots && request.members != null && request.members.Any(BotIdentity.IsBot))
             { Set(Match, "grant_" + sender.m_SteamID, request.ticket + "|bots"); return; }
             if (Started) { SeatLate(sender.m_SteamID, request); return; }
-            bool ok = reservations.Reserve(sender.m_SteamID, request.party, request.ticket, request.members, Time.realtimeSinceStartup, out _);
+            bool? ok = SeatParty(sender.m_SteamID, request);
+            if (ok == null) return;
+            Set(Match, "grant_" + sender.m_SteamID, request.ticket + (ok == true ? "|ok" : "|full"));
+            // R1138: the books go out with the answer (they followed at the next poll): a host that took the room over in
+            // between had the seats the party had left before.
+            if (ok == true) { PublishRoster(); PublishReservations(false); }
+        }
+        // The waiting room's host seats a party that asks (its own as well, PollMatch). Null: not yet - it asks again in two
+        // seconds.
+        bool? SeatParty(ulong sender, Request request)
+        {
+            float now = Time.realtimeSinceStartup;
+            // R1138 (gap P, TeamReservations.CameBack): the sender has left this room and come back, and the books still have the
+            // seats it left. Those go first, and the party is seated like any other that comes in. (Its answer already in
+            // the room: the same request again - a party seated apart sits under other tickets than its own.)
+            if (Data(Match, "grant_" + sender) != request.ticket + "|ok" && (reservations.CameBack(sender, request.ticket) || spectators.Contains(sender)) &&
+                TeamReservations.ValidRequest(sender, request.party, request.ticket, request.members) && !reservations.CoolingDown(sender, now))
+            {
+                // One of its people is still in the room, on its way out: it would count as arrived in the new seat and lose
+                // that one as it goes.
+                var here = Members(Match);
+                if (request.members.Any(id => id != sender && here.Contains(id))) return null;
+                if (reservations.LetGo(sender, request.party, request.ticket, request.members))
+                {
+                    Diagnose($"돌아온 파티의 옛 자리를 거두고 다시 앉힘: {Who(sender)} 님 파티 {request.members.Length}명");
+                    // They left: nobody's Steam is late in listing them (HoldAdoptedSeats).
+                    adoptedSeats.ExceptWith(request.members);
+                    if (spectators.RemoveAll(id => Array.IndexOf(request.members, id) >= 0) > 0)
+                    {
+                        foreach (ulong id in request.members) spectatorSince.Remove(id);
+                        PublishSpectators();
+                    }
+                }
+            }
             // R694: a room a player made takes a party apart rather than turn it away, and past twelve as spectators.
-            if (!ok && privateRoom) ok = SeatApart(sender.m_SteamID, request, Time.realtimeSinceStartup);
-            Set(Match, "grant_" + sender.m_SteamID, request.ticket + (ok ? "|ok" : "|full"));
-            if (ok) PublishRoster();
+            return reservations.Reserve(sender, request.party, request.ticket, request.members, now, out _) || (privateRoom && SeatApart(sender, request, now));
         }
         void PublishRoster()
         {
@@ -3812,7 +3937,10 @@ namespace ChessFight.Network
                     ulong next = 0;
                     List<ulong> ranked = null;
                     bool handed = false;
-                    if (Started)
+                    // R1138: a room played in and not open again yet (HeldOut) is handed on like its match: a PC that took
+                    // the match over midway never had the seats in its books (they come as the room opens), found nobody to
+                    // hand them to and closed the room under everybody.
+                    if (Started || (HeldOut && reservations.Groups.Count == 0))
                     {
                         var inRoom = Members(Match);
                         // R533: a manager that hosts names the next manager before the room goes to the next host.

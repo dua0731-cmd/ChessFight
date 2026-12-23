@@ -106,14 +106,16 @@ namespace ChessFight.RagdollLab
                 }
                 break;
             }
-            // 성벽 짓기: my own build - the wall left, the turns left, W A S D.
+            // 성벽 짓기: my own build - the way left, the turns left, its keys (R1138: "F" was wrong in the second slot, or bound anew).
             if (me.JyBuilding)
             {
                 float built = Mathf.Min(s.jyBuildLength, me.PlanTime * s.jyBuildSpeed), share = 1f - built / Mathf.Max(1f, s.jyBuildLength);
                 int turnsLeft = Mathf.Max(0, s.jyBuildTurns - me.PlanNote);
-                float w = 320f, h = 70f, x = (Screen.width - w) * 0.5f, y = Screen.height - h - 24f;
+                string keys = Loc.F("성벽 짓기 · 이동 키: 꺾기 · {0}: 끝내기", JySkillKey(me));
+                float w = Mathf.Max(320f, jySmall.CalcSize(new GUIContent(keys)).x + 40f), h = 70f;
+                float x = (Screen.width - w) * 0.5f, y = Screen.height - h - 24f;
                 Panel(white, new Rect(x, y, w, h));
-                GUI.Label(new Rect(x, y + 2f, w, 24f), $"성벽 짓기 · W A S D = 꺾기 · F = 끝", jySmall);
+                GUI.Label(new Rect(x, y + 2f, w, 24f), keys, jySmall);
                 GUI.color = new Color(0.35f, 0.38f, 0.45f, 1f);
                 GUI.DrawTexture(new Rect(x + 20f, y + 32f, w - 40f, 8f), white);
                 GUI.color = new Color(0.95f, 0.8f, 0.45f, 1f);
@@ -144,6 +146,16 @@ namespace ChessFight.RagdollLab
             // 성검 던지기 (2026-11-27): held - what the keys do; aiming (my own left click held) - a sight and the sword's way.
             if (me.JySwordHolding) DrawSwordAim(me, s, white);
             else swordAiming = false;
+        }
+
+        /// <summary>R1138: this PC's key of the slot the skill under way is in (without the window's note after it: "R (…)").</summary>
+        string JySkillKey(RagdollPawn me)
+        {
+            int slot = Mathf.Max(0, me.ActiveSlot);
+            string key = KeyName != null ? KeyName(slot)
+                : ChessFight.Game.GameSettings.KeyCap(slot == 0 ? ChessFight.Game.GameKey.Use : ChessFight.Game.GameKey.Skill);
+            int note = key.IndexOf(" (", System.StringComparison.Ordinal);
+            return note > 0 ? key.Substring(0, note) : key;
         }
 
         // The aim as this PC sees it, worked out as the host works it out (RagdollPawn.JySwordAimPoint, the side by the

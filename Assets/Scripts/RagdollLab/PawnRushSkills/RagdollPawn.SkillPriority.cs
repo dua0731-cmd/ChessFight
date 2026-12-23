@@ -55,6 +55,15 @@ namespace ChessFight.RagdollLab
             return !SolidRay(from, to / d, Mathf.Max(0f, d - 0.2f), out _);
         }
 
+        /// <summary>R1137: the same between two chests as a picture has them (RagdollPawn.SkillLag.cs).</summary>
+        bool InSight4(Vector3 from, Vector3 to)
+        {
+            Vector3 way = to - from;
+            float d = way.magnitude;
+            if (d < 0.05f) return true;
+            return !SolidRay(from, way / d, Mathf.Max(0f, d - 0.2f), out _);
+        }
+
         /// <summary>How far before a rook wall's face a holy water's puddle or a knight's mark keeps (m).</summary>
         const float WallKeepOff4 = 0.35f;
 

@@ -608,7 +608,8 @@ namespace ChessFight.RagdollLab
                     // The beam: out in 0.1 s, a white core in a gold glow, 0.25 s; diamond cells along the floor under it.
                     Vector3 from = e.at, dir = FlatDirOr(e.dir);
                     Vector3 full = e.dir.sqrMagnitude > 1e-6f ? e.dir.normalized : dir;
-                    float len = Mathf.Max(0.5f, e.size);
+                    // R1138 (S24): as long as it was (0.5 m at least before: through the wall a bishop stood at); that short, no cells.
+                    float len = Mathf.Max(0.05f, e.size);
                     // R996: the beam's core and the diamond cells in the bishop's team (white, ebony core; ivory cells
                     // with a silver line, ebony with a gold one - a moment, not a warning: the same on every screen),
                     // a twinkle in its metal where it ends.
@@ -616,7 +617,7 @@ namespace ChessFight.RagdollLab
                     var glow = new Kit.Strip(kit, CmGold) { core = TeamCore(by, Color.white), coreShare = 0.35f, inkShare = 0.05f };
                     var pts = new List<Vector3>(2);
                     var cells = new List<Kit.Tile>();
-                    int n = Mathf.Clamp(Mathf.FloorToInt(len / 1.6f), 1, 20);
+                    int n = len < 0.5f ? 0 : Mathf.Clamp(Mathf.FloorToInt(len / 1.6f), 1, 20);
                     for (int i = 0; i < n; i++) cells.Add(new Kit.Tile(kit, "Beam cell"));
                     if (dressed) kit.Glint(from + full * len, 0.42f, TeamMetal(by, BGold), 0.1f);
                     UltClip(UltClipId.Whoosh, 0.8f * lvl, 2.6f);   // ("피융!")
