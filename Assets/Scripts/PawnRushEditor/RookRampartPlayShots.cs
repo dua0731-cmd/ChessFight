@@ -39,11 +39,13 @@ namespace ChessFight.PawnRush.Editor
             public readonly string name;
             public readonly double time;
             public readonly Vector3 eye, target;
-            public readonly float fov;
+            public readonly float fov, run;
             public readonly int width, height;
 
-            public Shot(string name, double time, Vector3 eye, Vector3 target, float fov, int width = 1600, int height = 900)
+            // run: the clock and the particles run for this many seconds up to the picture's time; else both stand still.
+            public Shot(string name, double time, Vector3 eye, Vector3 target, float fov, int width = 1600, int height = 900, float run = 0f)
             {
+                this.run = run;
                 this.name = name;
                 this.time = time;
                 this.eye = eye;
@@ -65,6 +67,7 @@ namespace ChessFight.PawnRush.Editor
             new Shot("climb", 2.0, V(-20f, 4.4f, 9.6f), V(-15.5f, 6.4f, 17f), 60f),
             new Shot("walk", 2.0, V(-28f, 8.6f, 22.2f), V(0f, 6.2f, 21.5f), 60f),
             new Shot("holes", .3, V(-4.5f, 9f, 22.6f), V(8f, 5.6f, 22.4f), 60f),
+            new Shot("dust", 3.15, V(-4.5f, 9f, 22.6f), V(8f, 5.6f, 22.4f), 60f, run: 1.6f),   // half the lids fell shut a second ago, the others rattle
             new Shot("join", 2.0, V(-52f, 5.5f, 9f), V(-47f, 4.2f, 26f), 50f),
             new Shot("yard", 2.0, V(8f, 9f, 20f), V(24f, 9f, 60f), 60f),
             new Shot("siege", 8.0, V(24.5f, 8.4f, 21.6f), V(24.6f, 9.6f, 40f), 66f),
@@ -74,6 +77,8 @@ namespace ChessFight.PawnRush.Editor
             new Shot("knight", 4.0, V(-32.5f, 16.6f, 80f), V(-37.5f, 14.4f, 90f), 58f),
             new Shot("house", 4.0, V(-40f, 25.5f, 109f), V(-13f, 26.5f, 112f), 60f),
             new Shot("banner", 4.0, V(-23f, 24.2f, 108.5f), V(-15f, 26.4f, 112f), 60f),
+            new Shot("gust", 5.0, V(-23f, 24.2f, 108.5f), V(-15f, 26.4f, 112f), 60f),
+            new Shot("roof", 5.0, V(-27f, 35f, 88f), V(-4f, 36f, 108f), 60f),
             new Shot("keep", 4.0, V(-5f, 33f, 112f), V(0f, 32f, 147f), 60f),
             new Shot("back", 4.0, V(2f, 41f, 143f), V(-6f, 8f, 40f), 60f),
         };
@@ -174,6 +179,14 @@ namespace ChessFight.PawnRush.Editor
                     var target = new RenderTexture(shot.width, shot.height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
                     target.Create();
                     GameProbes.Now(cam);
+                    if (shot.run > 0f)
+                    {
+                        Time.captureDeltaTime = 1f / 30f;
+                        Time.timeScale = 1f;
+                        for (int i = Mathf.RoundToInt(shot.run * 30f); i >= 0; i--) { at = shot.time - i / 30.0; Draw(target); yield return null; }
+                        Time.timeScale = 0f;
+                        Time.captureDeltaTime = 0f;
+                    }
                     // A few frames at the place: the devices, the zone lights, the shadow cascades settle.
                     for (int i = 0; i < 8; i++) { Draw(target); yield return null; }
                     Save(target, Path.Combine(Folder, "rr_" + shot.name + (grey ? "_grey" : "") + ".png"));

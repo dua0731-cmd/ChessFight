@@ -10,12 +10,13 @@ import numpy as np
 import parts as K
 import soup as S
 import tower as T
-from build import joined, moved
+from build import capped, joined, moved
 
 BAND = (0.21, 0.335)  # the planks' iron bands lie at these x, both ways
 FLOORS = [6.0, 9.0333, 12.0667, 15.1]  # the siege tower's floors
 RUNGS = (0.2756, 0.2965)  # the long ladder's lowest rung and the step between two of them (prepare.ladder)
 HATCH = [-1.5, 1.5, -1.5]  # x of the ladders up to floors 2, 3, 4; each through a hatch 1.3 m wide, 1.0 .. 2.6 m south of the middle
+ROOF = dict(x=9.75, y=33.45, z=105.0, pole=2.9, top=44.2)  # the gatehouse's two blue roofs; the pennants' poles on them end at `top` (RookRampartFlags.cs)
 CRANE = dict(crown=3.75, floor=0.95, merlon=1.2, body=2.15, foot=2.6, low=-7.0)  # the ridden rook: its floor lies at y 0
 
 
@@ -213,6 +214,20 @@ def ledge(merlon, x0, x1, y0, y1, z0, z1, n=5):
     return joined(out)
 
 
+def rail(ladder, length, thick):
+    """one rail of the ladder alone, a round pole along y from 0 to length, `thick` of its own thickness; closed where the rungs sat, they lay toward -x"""
+    at = 0.205  # just inside the rail's round
+    s = ladder.cut(0, at, 1)
+    a = np.linalg.norm(np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0]), axis=1)
+    uv = s.UV[a.argmax()].mean(0)
+    lo, hi = s.box()
+    first, step = RUNGS
+    out = [s] + [capped(s.slab(1, y - step / 2, y + step / 2), at, -1, uv) for y in np.arange(first, hi[1], step)]
+    s = joined([t for t in out if t is not None])
+    mid = np.float32([(at + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2])
+    return S.Soup((s.P - mid) * np.float32([thick, length / hi[1], thick]), s.N, s.UV)
+
+
 def lighter(have):
     """still lighter copies of three pieces, for what hangs or stands in great numbers. pieces.npz brings them along: making them needs more than Blender"""
     return dict(
@@ -245,6 +260,9 @@ def devices(have):
             "knight": [("knight", g("knight"))],
             "treadwheel": [("wheel", g("wheel"))],
             "trolley": [("planks", boards(planks, -2.5, 2.5, -1.1, 1.1, 0.35, 0.7))],
+            # the king's banner hangs from a pole along z, where its rungs sat turned to the wall; the pennants' poles stand
+            "banner_rod": [("ladder", moved(D.axes(rail(ladder, 5.8, 0.8), [[-1, 0, 0], [0, 0, 1], [0, 1, 0]]), z=-2.9))],
+            "pennant_pole": [("ladder", moved(D.axes(rail(ladder, 3.6, 0.6), [[-1, 0, 0], [0, 1, 0], [0, 0, -1]]), y=-1.8))],
         }
         return out
 
@@ -275,9 +293,10 @@ def statics(have, far=False):
     """what stands still beside the castle, in the section's frame (z south): name -> (material, soup)"""
     g = lambda n: have[n]["far" if far else "soup"]  # noqa: E731
     out = {}
-    for i, x in enumerate((-9.75, 9.75)):
+    for i, x in enumerate((-ROOF["x"], ROOF["x"])):
         r = D.turned(g("roof"), 40.0 * i)
-        out["gatehouse roof %d" % (i + 1)] = ("roof", moved(r, x, 33.45, -105.0))
+        out["gatehouse roof %d" % (i + 1)] = ("roof", moved(r, x, ROOF["y"], -ROOF["z"]))
+        out["roof pole %d" % (i + 1)] = ("ladder", moved(rail(g("ladder"), ROOF["pole"], 0.75), x, ROOF["top"] - ROOF["pole"], -ROOF["z"]))
     post = leg(have["siege"]["soup"])
     if far:
         post = (have.get("lighter") or lighter(have))["post"]

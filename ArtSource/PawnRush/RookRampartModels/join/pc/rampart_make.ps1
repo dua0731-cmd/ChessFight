@@ -1,7 +1,9 @@
 # R1153 (rook rampart): lays the castle's models on this PC with Blender, out of the prepared pieces on the work branch (join/pieces.npz), and packs them
-# as pass<N>_files_1.zip for rampart_pass.ps1. Writes only under Logs\rampart_unity.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_make.ps1 -Pass 4 [-Grass "1.125 1.337 0.86"]
-param([string]$Pass = '4', [string]$Grass = '', [int]$Minutes = 10)
+# as pass<N>_files_1.zip for rampart_pass.ps1, with the scripts and materials of that branch beside them as pass<N>_code.zip.
+# Writes only under Logs\rampart_unity.
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_make.ps1 -Pass 5 [-Banner <Codex's picture>] [-Grass "1.125 1.337 0.86"]
+# -Grass makes the lawn lighter once more each time: only for a new wish.
+param([string]$Pass = '5', [string]$Banner = '', [string]$Grass = '', [int]$Minutes = 10)
 $ErrorActionPreference = 'Stop'
 $root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight'
 $here = Join-Path $root 'Logs\rampart_unity'
@@ -29,8 +31,17 @@ $source = Join-Path $make 'source.zip'
 Git-Do @('archive', '--format=zip', '-o', $source, 'FETCH_HEAD', 'ArtSource/PawnRush/RookRampartModels/join', 'ArtSource/PawnRush/RookRampartModels/preview', 'ArtSource/Common/ModelImportTemplate.fbx.meta')
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::ExtractToDirectory($source, $repo)
+$code = Join-Path $here ('pass' + $Pass + '_code.zip')
+if (Test-Path -LiteralPath $code) { Remove-Item -LiteralPath $code -Force }
+$words = @('Dressing', 'Light', 'WayDecals', 'Flags', 'Fx' | ForEach-Object { 'Assets/Scripts/PawnRush/RookRampart' + $_ + '.cs'; 'Assets/Scripts/PawnRush/RookRampart' + $_ + '.cs.meta' })
+$words += @('Assets/Scripts/PawnRushEditor/RookRampartPlayShots.cs', 'Assets/Scripts/PawnRushEditor/RookRampartPlayShots.cs.meta', 'Assets/Resources/RookRampart/Materials', 'Assets/Art/RookRampart/Textures/RR_Banner_Albedo.png.meta')
+Git-Do (@('archive', '--format=zip', '-o', $code, 'FETCH_HEAD') + $words)
 
 $more = @()
+if ($Banner) {
+    if (-not (Test-Path -LiteralPath $Banner)) { throw ('There is no ' + $Banner) }
+    $more += ('"banner=' + $Banner + '"')
+}
 if ($Grass) {  # the lawn's picture as it went into the copy last
     $lawn = Join-Path $make 'lawn.png'
     foreach ($z in @(Get-ChildItem -LiteralPath $here -Filter '*.zip' | Where-Object { $_.FullName -ne $zip } | Sort-Object Name)) {
@@ -40,7 +51,7 @@ if ($Grass) {  # the lawn's picture as it went into the copy last
             if ($e) { [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $lawn, $true); Say ('the lawn as it is: ' + $z.Name) }
         } finally { $a.Dispose() }
     }
-    $more = @(('"' + $lawn + '"')) + ($Grass -split ' ')
+    $more += @(('"lawn=' + $lawn + '"')) + ($Grass -split ' ')
 }
 $env:RR_REPO = $repo
 $env:RR_WORK = Join-Path $make 'work'
@@ -54,6 +65,6 @@ $null = $p.Handle
 if (-not $p.WaitForExit($Minutes * 60000)) { & taskkill.exe /PID $p.Id /T /F | Out-Null; throw ('Blender took more than ' + $Minutes + ' minutes') }
 $p.WaitForExit()
 Say ('Blender done, exit code ' + $p.ExitCode + ', ' + [int]((Get-Date) - $began).TotalSeconds + ' s, C: ' + (Free) + ' GB free')
-Select-String -LiteralPath $log -Pattern 'triangles|packed|Error|Traceback' | ForEach-Object { $_.Line.Trim() }
+Select-String -LiteralPath $log -Pattern 'triangles|packed|picture|Error|Traceback' | ForEach-Object { $_.Line.Trim() }
 if ($p.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $zip)) { Get-Content -LiteralPath ($log + '.err') -Tail 15; throw 'The models were not made.' }
 Say ((Get-Item -LiteralPath $zip).Name + ' ' + [math]::Round((Get-Item -LiteralPath $zip).Length / 1MB, 1) + ' MB')

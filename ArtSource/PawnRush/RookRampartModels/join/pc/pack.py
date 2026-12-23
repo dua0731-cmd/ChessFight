@@ -1,6 +1,7 @@
 """Run by Blender after export.py on the PC (rampart_make.ps1): packs what it wrote under RR_REPO into one zip for rampart_pass.ps1.
 
-... --python export.py --python pack.py -- pieces.npz models <the zip to write> [<the lawn's picture as it is> <r> <g> <b>]
+... --python export.py --python pack.py -- pieces.npz models <the zip to write> [banner=<Codex's picture of the king's banner>]
+    [lawn=<the lawn's picture as it is> <r> <g> <b>]
 
 r g b: how many times lighter the grass of that picture becomes in each colour (linear); its earth stays.
 """
@@ -13,6 +14,7 @@ import bpy
 import numpy as np
 
 LAWN = "Assets/Art/RookRampart/Textures/RR_Lawn_Albedo.png"
+BANNER = "Assets/Art/RookRampart/Textures/RR_Banner_Albedo.png"
 
 
 def grass(path, to, times):
@@ -32,6 +34,15 @@ def grass(path, to, times):
     im.save()
 
 
+def banner(path, to):
+    im = bpy.data.images.load(path)
+    print("the banner's picture:", *im.size, flush=True)
+    im.scale(1024, 2048)  # powers of two, for its smaller copies
+    os.makedirs(os.path.dirname(to), exist_ok=True)
+    im.filepath_raw, im.file_format = to, "PNG"
+    im.save()
+
+
 def pack(root, to):
     n = 0
     with zipfile.ZipFile(to, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as z:
@@ -45,7 +56,10 @@ def pack(root, to):
 
 if __name__ == "__main__":
     repo = os.environ["RR_REPO"]
-    more = sys.argv[sys.argv.index("--") + 1 :][2:]
-    if len(more) > 1:
-        grass(more[1], os.path.join(repo, LAWN), [float(v) for v in more[2:5]])
-    pack(repo, more[0])
+    to, *more = sys.argv[sys.argv.index("--") + 1 :][2:]
+    for i, word in enumerate(more):
+        if word.startswith("banner="):
+            banner(word[7:], os.path.join(repo, BANNER))
+        elif word.startswith("lawn="):
+            grass(word[5:], os.path.join(repo, LAWN), [float(v) for v in more[i + 1 : i + 4]])
+    pack(repo, to)

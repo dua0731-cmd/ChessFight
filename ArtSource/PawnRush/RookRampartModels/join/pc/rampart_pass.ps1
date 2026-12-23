@@ -15,7 +15,7 @@ $out = Join-Path $here ('out\pass' + $Pass)
 $backup = Join-Path $here 'backup'
 $list = Join-Path $here 'added.txt'
 $builder = 'Assets/Scripts/PawnRush/RookRampartBuilder.cs'
-$own = '^(Assets/Resources/RookRampart(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/)|Assets/Scripts/PawnRush/RookRampart(Dressing|Light|WayDecals)\.cs(\.meta)?$|Assets/Scripts/PawnRushEditor/RookRampartPlayShots\.cs(\.meta)?$)'
+$own = '^(Assets/Resources/RookRampart(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/)|Assets/Scripts/PawnRush/RookRampart(Dressing|Light|WayDecals|Flags|Fx)\.cs(\.meta)?$|Assets/Scripts/PawnRushEditor/RookRampartPlayShots\.cs(\.meta)?$)'
 New-Item -ItemType Directory -Force -Path $out, $backup | Out-Null
 
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }

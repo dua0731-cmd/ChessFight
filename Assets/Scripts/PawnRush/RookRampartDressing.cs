@@ -20,7 +20,7 @@ namespace ChessFight.PawnRush
     // Materials: an FBX slot "RR | board light" (Unity imports it as "RR _ board light") is drawn with
     // Resources/RookRampart/Materials/RR_BoardLight; an unknown slot keeps the FBX's own material, so a gap shows.
     //
-    // Weight: every object of a model with a far copy (<folder>/LOD/<model>_LOD1, the same objects with a third of the
+    // Weight: every object of a model with a far copy (<folder>/LOD/<model>_LOD1, the same objects with about half of the
     // triangles) changes to it LodSwitch metres away times the LOD bias; what is small on the screen is not drawn at all.
     [DefaultExecutionOrder(1000)]
     public sealed class RookRampartDressing : MonoBehaviour
@@ -82,6 +82,8 @@ namespace ChessFight.PawnRush
                                   "RR knight mane");
             yield return new Hang("devices/trolley", "RR knight crane trolley", "RR knight crane trolley");
             yield return new Hang("devices/treadwheel", "RR treadwheel wheel", "RR treadwheel rim", "RR treadwheel spoke");
+            foreach (var part in new[] { "lower", "upper" }) yield return new Hang("devices/banner_rod", "RR king's banner " + part + " rod", "RR king's banner " + part + " rod");
+            yield return new Hang("devices/pennant_pole", "RR pennant pole", "RR pennant pole");
         }
 
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
@@ -123,7 +125,23 @@ namespace ChessFight.PawnRush
             Debug.Log("[룩 성벽길 입히기] 모델 " + Models + "개 · 덮은 회색 상자 " + Covered.Count + "개 · 삼각형 " + Near.ToString("N0") + " (멀리서 " + Far.ToString("N0")
                       + ")" + (Missing.Length > 0 ? " · 없는 FBX:" + Missing : ""));
             RookRampartLight.AddTo(gameObject);
-            if (Models > 0) RookRampartWayDecals.AddTo(gameObject);
+            if (Models == 0) return;
+            RookRampartWayDecals.AddTo(gameObject);
+            Flags();
+            if (RookRampartFx.Enabled)
+            {
+                Cover(transform, RookRampartFx.Covers, Covered);
+                RookRampartFx.AddTo(gameObject);
+            }
+        }
+
+        // The banner's and the pennants' cloth, once their picture is there (else the grey box's stay).
+        void Flags()
+        {
+            var cloth = RookRampartFlags.Enabled ? Library("RR | banner") : null;
+            if (cloth == null || cloth.mainTexture == null) return;
+            RookRampartFlags.AddTo(gameObject, cloth);
+            foreach (var pattern in RookRampartFlags.Covers) Cover(transform, pattern, Covered);
         }
 
         void OnDestroy()

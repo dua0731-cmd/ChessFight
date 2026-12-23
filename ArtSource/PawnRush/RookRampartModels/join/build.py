@@ -132,9 +132,10 @@ def stand(s, p, q):
     return S.Soup(s.P @ M.T + np.array([p[0], 0, -p[1]], np.float32), s.N @ M.T, s.UV)
 
 
-def capped(s, x, side, uv, e=0.004):
-    """the flat end of a roll that was cut at x: plain stone from its rim to the middle of its back. side: 1 = its right end"""
-    d = s.P[:, :, 0] - (x - side * e)
+def capped(s, x, side, uv, e=0.004, axis=0):
+    """the flat end of a roll that was cut at x: plain stone from its rim to the middle of its back. side: 1 = its right end. axis 1: the underside (side
+    -1) of a stone that was cut at the height x, from its rim to its middle"""
+    d = s.P[:, :, axis] - (x - side * e)
     k = (d.min(1) < 0) & (d.max(1) > 0)
     P, d = s.P[k], d[k]
     rim = []
@@ -147,11 +148,12 @@ def capped(s, x, side, uv, e=0.004):
     if not len(rim):
         return None
     lo, hi = rim.reshape(-1, 3).min(0), rim.reshape(-1, 3).max(0)
-    c = np.broadcast_to(np.float32([x - side * e, (lo[1] + hi[1]) / 2, lo[2]]), (len(rim), 3))
+    c = [x - side * e, (lo[1] + hi[1]) / 2, lo[2]] if axis == 0 else [(lo[0] + hi[0]) / 2, x - side * e, (lo[2] + hi[2]) / 2]
+    c = np.broadcast_to(np.float32(c), (len(rim), 3))
     T = np.stack([rim[:, 0], rim[:, 1], c], 1).astype(np.float32)
-    turn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])[:, 0] * side < 0
+    turn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])[:, axis] * side < 0
     T[turn] = T[turn][:, ::-1]
-    N = np.broadcast_to(np.float32([side, 0, 0]), T.shape).copy()
+    N = np.broadcast_to(np.eye(3, dtype=np.float32)[axis] * side, T.shape).copy()
     return S.Soup(T, N, np.broadcast_to(np.float32(uv), (len(T), 3, 2)).copy())
 
 
@@ -316,11 +318,15 @@ class Mason:
         to the right"""
         M = self.kit.merlons if self.near(y0) else self.kit.merlons_far
         k = int(self.rng.integers(len(M)))
-        m = joined([M[k].cut(1, LIP + 0.1, 1).slab(0, -1.32, 1.32), self.kit.hearts[k].cut(1, LIP + 0.1, 1)])
+        m, heart = M[k].cut(1, LIP + 0.1, 1).slab(0, -1.32, 1.32), self.kit.hearts[k].cut(1, LIP + 0.1, 1)
         lo, hi = m.box()
+        mid, h = np.float32([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]), heart.box()[1][1] - lo[1]
+        inset = np.float32([0.94, (h - 0.06) / h, 0.88])  # the turned stone is thinner: its plain inside must not show at the round corners
+        m = joined([m, S.Soup((heart.P - mid) * inset + mid, heart.N, heart.UV)])
         n = (hi - lo).astype(float)
         m = m.moved(lambda p: (p - [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]) / n)  # 1 x 1 x 1, standing on y 0
-        m = m.moved(lambda p: np.stack([p[:, 2] * side * wide, y0 + p[:, 1] * (y1 - y0), -p[:, 0] * side * (z1 - z0)], 1))
+        m = m.moved(lambda p: np.stack([p[:, 2] * side * wide, y0 + p[:, 1] * (y1 - y0), -p[:, 0] * side * abs(z1 - z0)], 1))  # a turn, never a mirror image
+        m = joined([m, capped(m, y0, -1, self.kit.plain, axis=1)])  # it stands out over the wall's face
         return moved(m, x - side * (wide / 2 - 0.02), 0, (z0 + z1) / 2)
 
     def inside(self, x0, x1, floor, deep=PARAPET, high=None, corners=(False, False)):
@@ -600,8 +606,8 @@ class Castle:
                 a, b = GREAT_WAYS[f]
                 a, b = (a - z0, b - z0) if f == "E" else (z1 - b, z1 - a)
                 ways = [(0.0, a), (b, length)]
-                # the way through the parapet: the floor's edge
-                self.add("great tower", "wall", put(m.edge(a, b, W2, caps=True)))
+                # the way through the parapet: the floor's edge, its uneven top under the slabs
+                self.add("great tower", "wall", put(m.edge(a, b, W2 - 0.05, caps=True)))
                 u, v = GREAT_WAYS[f]
                 x = (x1 - rim - 0.1, x1 + 0.9) if f == "E" else (x0 - 0.9, x0 + rim + 0.1)
                 self.add("great tower ways", "slabs", flat(*x, u - 0.1, v + 0.1, W2 - 0.015, 4.0))  # a finger under the wall's own walk
@@ -625,8 +631,8 @@ class Castle:
             near = s.P.mean(1)
             k = (near[:, 0] > 16.0) if f == "E" else (near[:, 0] < -16.0)
             side, rest = s.pick(k), s.pick(~k)
-            above = side.cut(1, W2 + 0.005, 1)
-            s = joined([rest, side.cut(1, W2 + 0.005, -1), above.cut(2, -a, 1), above.cut(2, -b, -1)])
+            above = side.cut(1, W2 - 0.03, 1)
+            s = joined([rest, side.cut(1, W2 - 0.03, -1), above.cut(2, -a, 1), above.cut(2, -b, -1)])
         self.out["great tower"] = ("wall", joined([s] + parapet))
         for x, z, sx, sz in ((x1, z0, 1, -1), (x1, z1, 1, 1), (x0, z1, -1, 1), (x0, z0, -1, -1)):
             self.post("great tower", x, z, sx, sz, low, low + COLLAR - 0.04)
@@ -710,7 +716,8 @@ class Castle:
             )
             self.add("keep bridge", "wall", stand(s, a, b))
         self.add("keep bridge walk", "slabs", flat(-BRIDGE + 0.3, BRIDGE - 0.3, zs[0], zs[1] + 3.0, ROOF + 0.015, 4.0))
-        self.add("keep bridge back", "dark", flat(-BRIDGE + 0.4, BRIDGE - 0.4, zs[1], zs[0], ROOF - 1.4, 1.0))
+        under = flat(-BRIDGE + 0.4, BRIDGE - 0.4, zs[1], zs[0], ROOF - 1.4, 1.0)  # seen from below
+        self.add("keep bridge back", "dark", S.Soup(under.P, -under.N, under.UV))
         for i, zp in enumerate(np.arange(zs[0] + 6.0, zs[1] - 3.0, 9.0)):
             self.box("keep bridge pier %d" % (i + 1), -BRIDGE + 0.1, BRIDGE - 0.1, zp - 1.4, zp + 1.4, BAILEY, ROOF - 1.4, 111 + 4 * i)
 

@@ -7,6 +7,7 @@ $root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight'
 $here = Join-Path $root 'Logs\rampart_unity'
 $tree = 'C:\cf-rr-push'
 $branch = 'claude/project-thread-kmc770'
+$mine = 'claude/project-thread-dxcij1'
 $own = '^(Assets/Resources/RookRampart(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/))'
 $message = Join-Path $here 'push_message.txt'
 
@@ -21,12 +22,21 @@ function Run([string[]]$a) {
     $lines
 }
 
+# This PC pushes to a branch of its own; the work branch takes it over afterwards. One of the two always contains the other: go on from that one.
+function Newest {
+    $tips = @($branch, $mine | ForEach-Object { Run @('-C', $root, 'fetch', 'origin', $_) | Out-Null; Run @('-C', $root, 'rev-parse', 'FETCH_HEAD') })
+    & git.exe -C $root merge-base --is-ancestor $tips[0] $tips[1]
+    if ($LASTEXITCODE -eq 0) { return $tips[1] }
+    & git.exe -C $root merge-base --is-ancestor $tips[1] $tips[0]
+    if ($LASTEXITCODE -eq 0) { return $tips[0] }
+    throw ($branch + ' and ' + $mine + ' have grown apart')
+}
+
 if (Test-Path -LiteralPath $tree) { throw ($tree + ' is already there') }
 if (((Get-PSDrive C).Free / 1GB) -lt 3.5) { throw 'Too little room on C:' }
 if (-not (Test-Path -LiteralPath $message)) { throw 'push_message.txt is missing' }
 $env:GIT_LFS_SKIP_SMUDGE = '1'
-Run @('-C', $root, 'fetch', 'origin', $branch) | Select-Object -Last 1
-$base = Run @('-C', $root, 'rev-parse', 'FETCH_HEAD')
+$base = Newest
 Write-Output ('on top of ' + $base)
 Run @('-C', $root, 'worktree', 'add', '--no-checkout', '--detach', $tree, $base) | Select-Object -Last 1
 try {
@@ -38,7 +48,7 @@ try {
         $z = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
         try {
             foreach ($e in $z.Entries) {
-                if ($e.FullName -notmatch $own) { continue }
+                if ($e.FullName.EndsWith('/') -or $e.FullName -notmatch $own) { continue }
                 $to = Join-Path $tree ($e.FullName -replace '/', '\')
                 New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
                 [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $to, $true)
@@ -61,7 +71,7 @@ try {
     if ($big.Count -ne $pointers.Count) { throw 'Some models or pictures are not LFS pointers: nothing pushed.' }
     Write-Output ('commit ' + (Run @('-C', $tree, 'rev-parse', '--short', 'HEAD')))
     if (-not $Dry) {
-        Run @('-C', $tree, 'push', 'origin', ('HEAD:refs/heads/' + $branch)) | Select-Object -Last 4
+        Run @('-C', $tree, 'push', 'origin', ('HEAD:refs/heads/' + $mine)) | Select-Object -Last 4
         Write-Output 'pushed'
     }
 } finally {

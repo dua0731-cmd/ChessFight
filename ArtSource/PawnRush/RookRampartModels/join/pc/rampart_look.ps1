@@ -1,12 +1,13 @@
 # R1153 (rook rampart): puts one pass's Unity pictures (as JPG) on the work branch, in Docs/PawnRush/Checks like the other maps' check pictures.
 # Works in a small worktree of its own without a checkout; the project folder's own files, branch and index stay as they are.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_look.ps1 -Pass 3
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_look.ps1 -Pass 5
 param([Parameter(Mandatory = $true)][string]$Pass)
 $ErrorActionPreference = 'Stop'
 $root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight'
 $here = Join-Path $root 'Logs\rampart_unity'
 $tree = 'C:\cf-rr-look'
 $branch = 'claude/project-thread-kmc770'
+$mine = 'claude/project-thread-dxcij1'
 $folder = 'Docs/PawnRush/Checks/RookRampart_2026-12-24'
 $shots = Join-Path $here ('out\pass' + $Pass + '\shots')
 
@@ -21,13 +22,22 @@ function Run([string[]]$a) {
     $lines
 }
 
+# This PC pushes to a branch of its own; the work branch takes it over afterwards. One of the two always contains the other: go on from that one.
+function Newest {
+    $tips = @($branch, $mine | ForEach-Object { Run @('-C', $root, 'fetch', 'origin', $_) | Out-Null; Run @('-C', $root, 'rev-parse', 'FETCH_HEAD') })
+    & git.exe -C $root merge-base --is-ancestor $tips[0] $tips[1]
+    if ($LASTEXITCODE -eq 0) { return $tips[1] }
+    & git.exe -C $root merge-base --is-ancestor $tips[1] $tips[0]
+    if ($LASTEXITCODE -eq 0) { return $tips[0] }
+    throw ($branch + ' and ' + $mine + ' have grown apart')
+}
+
 if (Test-Path -LiteralPath $tree) { throw ($tree + ' is already there') }
 if (((Get-PSDrive C).Free / 1GB) -lt 3.5) { throw 'Too little room on C:' }
 $pictures = @(Get-ChildItem -LiteralPath $shots -Filter 'rr_*.png' | Sort-Object Name)
 if ($pictures.Count -eq 0) { throw ('no pictures in ' + $shots) }
 $env:GIT_LFS_SKIP_SMUDGE = '1'
-Run @('-C', $root, 'fetch', 'origin', $branch) | Select-Object -Last 1
-$base = Run @('-C', $root, 'rev-parse', 'FETCH_HEAD')
+$base = Newest
 Write-Output ('on top of ' + $base)
 Run @('-C', $root, 'worktree', 'add', '--no-checkout', '--detach', $tree, $base) | Select-Object -Last 1
 try {
@@ -60,7 +70,7 @@ try {
     Write-Output ('pictures: ' + $pictures.Count + ', as LFS: ' + $pointers.Count)
     if ($pointers.Count -lt $pictures.Count) { throw 'Some pictures are not LFS pointers: nothing pushed.' }
     Write-Output ('commit ' + (Run @('-C', $tree, 'rev-parse', '--short', 'HEAD')))
-    Run @('-C', $tree, 'push', 'origin', ('HEAD:refs/heads/' + $branch)) | Select-Object -Last 4
+    Run @('-C', $tree, 'push', 'origin', ('HEAD:refs/heads/' + $mine)) | Select-Object -Last 4
     Write-Output 'pushed'
 } finally {
     & git.exe -C $root worktree remove --force $tree
