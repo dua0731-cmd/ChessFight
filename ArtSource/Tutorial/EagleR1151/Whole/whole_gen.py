@@ -101,8 +101,11 @@ def all_bones():
 
 # ---------------------------------------------------------------- the leaves
 
-def row(root, along, out, length, width, kind="scallop", lift0=-.010, lift1=.032, dome=.010, thick=.09, soft=.016, camber=0., free=0., tilt=0., bow=0., twin=None, skin=0, seed=0):
-    """One leaf's numbers (forms.py): its frame is made square from `along` and `out`."""
+def row(root, along, out, length, width, kind="scallop", lift0=-.010, lift1=.032, dome=.010, thick=.09, soft=.016, camber=0., free=0., tilt=0., bow=0., twin=None, skin=0, seed=0, sink=None):
+    """One leaf's numbers (forms.py): its frame is made square from `along` and `out`. sink: how deep a plank's root goes
+    down (free; its own thickness and a little if not said)."""
+    if free:
+        lift1 = thick * 1.1 if sink is None else sink
     a = unit(along)
     n = unit(np.asarray(out, dtype=float) - a * np.dot(out, a))
     s = np.cross(a, n)
@@ -226,10 +229,10 @@ def wing_leaves():
     own coverts over the long feathers' roots."""
     out, back = [], V(0, .02, 0)
 
-    def plank(root, ang, ln, w, th, kind, tilt, dip, up, seed, soft=.018, bow=0.):
+    def plank(root, ang, ln, w, th, kind, tilt, dip, up, seed, soft=.018, bow=0., sink=None):
         d = plane_dir(ang)
         n = turn(np.cross(V(0, 0, 1), d), dip) @ V(0, 0, up)                # its tip dips toward the sheet
-        out.append(row(root, d + V(0, 0, -np.sin(np.radians(dip)) * up), n, ln, w, kind=kind, free=1., thick=th, soft=soft, camber=.030, dome=.005, tilt=tilt * up, bow=bow * up, twin=0., skin=6, seed=seed))
+        out.append(row(root, d + V(0, 0, -np.sin(np.radians(dip)) * up), n, ln, w, kind=kind, free=1., thick=th, soft=soft, camber=.030, dome=.005, tilt=tilt * up, bow=bow * up, twin=0., skin=6, seed=seed, sink=sink))
     hind = [(lerp(SHOULDER, ELBOW, .20), 99.5, .60), (lerp(SHOULDER, ELBOW, .58), 97, .64), (lerp(SHOULDER, ELBOW, .97), 94, .68),
             (lerp(ELBOW, WRIST, .34), 91, .715), (lerp(ELBOW, WRIST, .69), 88, .745), (lerp(ELBOW, WRIST, .99), 83.5, .755)]
     for i, (r, ang, ln) in enumerate(hind):
@@ -247,10 +250,11 @@ def wing_leaves():
             r = r - V(np.sin(np.radians(ang)), -np.cos(np.radians(ang)), 0) * (.0, .045, .085, .085)[i]
             plank(r + plane_dir(ang) * (.055 if up > 0 else .10) + V(0, 0, up * .034), ang, ln * (.90 if up > 0 else .68), .295, .050, "covert", .09, 2.5, up, 120 + i + (20 if up < 0 else 0))
         if up > 0:
-            # (between the hand's upper and lower ones, where their roots would gape in front)
+            # (between the hand's upper and lower ones, where their roots would gape in front; laid level: a root that went
+            # down like the others' came out underneath)
             for i, (r, ang, ln) in enumerate(hand[1:]):
                 r = r - V(np.sin(np.radians(ang)), -np.cos(np.radians(ang)), 0) * (.045, .085, .085)[i]
-                plank(r + plane_dir(ang) * .02, ang, ln * .80, .275, .058, "covert", 0., 0., up, 150 + i)
+                plank(r + plane_dir(ang) * .02, ang, ln * .80, .275, .058, "covert", 0., 0., up, 150 + i, sink=0.)
             for i, (r, ang, ln) in enumerate(small):
                 plank(r + back * .5 + V(0, 0, .086), ang, ln, .300, .054, "covert", .09, 9.0, up, 140 + i)
     return np.array(out)
@@ -317,9 +321,12 @@ def pieces():
             continue
         d_ = plane_dir(ang)
         v, f, t = blade("flight", length, width, .056, n=10, camber=.052, bow=(-.10, -.085, -.065, -.045, -.03)[k])
+        along = v[:, 1] / length
+        quill = smooth(0, .26, along)                                      # (thin at the root: it turns in the hand and never shows an end)
+        v[:, 0] *= lerp(.35, 1, quill)
+        v[:, 2] *= lerp(.40, 1, quill)
         x = np.cross(d_, V(0, 0, 1))
         m = turn(d_, -9) @ np.stack([x, d_, V(0, 0, 1)], 1)                # its outer edge up: each inner one lies over the next
-        along = v[:, 1] / length
         tip = smooth(.34, .68, along)
         add("Long_" + name, (v @ m.T + root + V(0, 0, -.006 + .004 * k), f, t), f"long{k % 3}", {name + "_L": 1 - tip, name + "t_L": tip}, "wing", both=True)
         k += 1
