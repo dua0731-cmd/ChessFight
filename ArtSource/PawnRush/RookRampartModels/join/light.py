@@ -9,6 +9,8 @@ import bpy
 import numpy as np
 import soup as S
 
+import bmesh  # comes with bpy, after it
+
 
 def _mesh(name, s, uv=True):
     n = len(s)
@@ -51,6 +53,49 @@ def _pixels(im):
     return (a.reshape(im.size[1], im.size[0], 4)[::-1, :, :3].clip(0, 1) * 255 + 0.5).astype(np.uint8)
 
 
+def _soup(o):
+    me = o.data
+    me.calc_loop_triangles()
+    n = len(me.loop_triangles)
+    tl, tv = np.empty(3 * n, np.int32), np.empty(3 * n, np.int32)
+    me.loop_triangles.foreach_get("loops", tl)
+    me.loop_triangles.foreach_get("vertices", tv)
+    v = np.empty(3 * len(me.vertices), np.float32)
+    me.vertices.foreach_get("co", v)
+    uv = np.empty(2 * len(me.loops), np.float32)
+    me.uv_layers[0].data.foreach_get("uv", uv)
+    cn = np.empty(3 * len(me.loops), np.float32)
+    me.corner_normals.foreach_get("vector", cn)
+    return S.Soup(v.reshape(-1, 3)[tv].reshape(-1, 3, 3), cn.reshape(-1, 3)[tl].reshape(-1, 3, 3), uv.reshape(-1, 2)[tl].reshape(-1, 3, 2))
+
+
+def _smooth(o, angle):
+    o.data.polygons.foreach_set("use_smooth", np.ones(len(o.data.polygons), bool))
+    o.data.set_sharp_from_angle(angle=np.radians(angle))
+
+
+def half(light, ratio=0.5, crease=40, weld=3e-4):
+    """the far copy of a light soup (LOD1): half its triangles, its own UV and pictures kept. weld: cuts leave points a hair apart, which would hold
+    the mesh together like seams"""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    o = _mesh("far", light)
+    b = bmesh.new()
+    b.from_mesh(o.data)
+    bmesh.ops.remove_doubles(b, verts=b.verts, dist=weld)
+    bmesh.ops.dissolve_degenerate(b, edges=b.edges, dist=1e-4)
+    bmesh.ops.triangulate(b, faces=b.faces)
+    bmesh.ops.split_edges(b, edges=[e for e in b.edges if len(e.link_faces) > 2])  # where three faces meet nothing would be reduced
+    b.to_mesh(o.data)
+    b.free()
+    _only(o)
+    m = o.modifiers.new("d", "DECIMATE")
+    m.ratio = ratio
+    m.use_collapse_triangulate = True
+    bpy.ops.object.modifier_apply(modifier="d")
+    _smooth(o, crease * 2)
+    return _soup(o)
+
+
 def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, samples=4):
     """high: a dense soup with `base` (PIL) on it -> (light soup, colour picture, normal picture of half the size (OpenGL, tangent space))"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -74,9 +119,8 @@ def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, sample
     bpy.ops.uv.average_islands_scale()
     bpy.ops.uv.pack_islands(margin=6 / size, margin_method="FRACTION", rotate=True)
     bpy.ops.object.mode_set(mode="OBJECT")
-    for o in (hi, lo):
-        o.data.polygons.foreach_set("use_smooth", np.ones(len(o.data.polygons), bool))
-        o.data.set_sharp_from_angle(angle=np.radians(180 if o is hi else crease * 2))
+    _smooth(hi, 180)
+    _smooth(lo, crease * 2)
     im = bpy.data.images.new("base", base.width, base.height)
     im.pixels.foreach_set((np.asarray(base.convert("RGBA"), np.float32)[::-1] / 255).ravel())
     im.pack()
@@ -103,17 +147,4 @@ def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, sample
             nt.links.new(b.outputs[0], out.inputs[0])
         bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=3 * reach, margin=8, margin_type="EXTEND")
         pics.append(_pixels(node.image))
-    me = lo.data
-    me.calc_loop_triangles()
-    n = len(me.loop_triangles)
-    tl, tv = np.empty(3 * n, np.int32), np.empty(3 * n, np.int32)
-    me.loop_triangles.foreach_get("loops", tl)
-    me.loop_triangles.foreach_get("vertices", tv)
-    v = np.empty(3 * len(me.vertices), np.float32)
-    me.vertices.foreach_get("co", v)
-    uv = np.empty(2 * len(me.loops), np.float32)
-    me.uv_layers[0].data.foreach_get("uv", uv)
-    cn = np.empty(3 * len(me.loops), np.float32)
-    me.corner_normals.foreach_get("vector", cn)
-    s = S.Soup(v.reshape(-1, 3)[tv].reshape(-1, 3, 3), cn.reshape(-1, 3)[tl].reshape(-1, 3, 3), uv.reshape(-1, 2)[tl].reshape(-1, 3, 2))
-    return s, *pics
+    return _soup(lo), *pics

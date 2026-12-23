@@ -108,14 +108,16 @@ def turned(s, a, mirror=False):
     return S.Soup(s.P @ M.T, s.N @ M.T, s.UV)
 
 
-def stack(foot, courses, crown, height, seed=0):
-    """foot, crown: soups from y 0; courses: [(soup, height, joint angles)]. -> (soup, how much the courses were made higher)"""
+def stack(foot, courses, crown, height, seed=0, far=None, near=None):
+    """foot, crown (None: a drum without one): soups from y 0; courses: [(soup, height, joint angles)]. -> (soup, how much the courses were made higher).
+    far: (foot, courses, crown) with fewer triangles, taken wherever near(height) is not true"""
     rng = np.random.default_rng(seed)
-    fh, ch = foot.box()[1][1], crown.box()[1][1]
+    fh, ch = foot.box()[1][1], crown.box()[1][1] if crown else 0.0
     h = np.mean([c[1] for c in courses])
     n = max(1, int(round((height - fh - ch) / h)))
     k = (height - fh - ch) / (n * h)
-    out, y, below, last = foot, fh, None, -1
+    low = lambda y: far is not None and not near(y)  # noqa: E731
+    out, y, below, last = far[0] if low(fh / 2) else foot, fh, None, -1
     for _ in range(n):
         i = int(rng.choice([j for j in range(len(courses)) if j != last or len(courses) == 1]))
         s, hh, J = courses[i]
@@ -127,9 +129,11 @@ def stack(foot, courses, crown, height, seed=0):
             if best is None or d > best[0]:
                 best = (d, a, m, t)
         _, a, m, below = best
-        t = turned(s, a, m)
+        t = turned(far[1][i][0] if low(y + k * h / 2) else s, a, m)
         t.P = t.P * np.array([1, k * h / hh, 1], np.float32) + np.array([0, y, 0], np.float32)
         out, y, last = out + t, y + k * h, i
-    crown = turned(crown, rng.uniform(-np.pi, np.pi))
+    if crown is None:
+        return out, k
+    crown = turned(far[2] if low(y) else crown, rng.uniform(-np.pi, np.pi))
     crown.P = crown.P + np.array([0, y, 0], np.float32)
     return out + crown, k

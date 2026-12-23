@@ -40,7 +40,7 @@ CLOTHES = """THE CLOTHES are the heart of the hall: big, simple, beautifully cut
 - The king's: long heavy mantles with a broad white ermine collar; coats with two rows of gold buttons; plain gold crowns with a small cross on top, each on a cushion.
 - The queen's: wide bell-shaped ball gowns with puffed sleeves and a broad sash; coronets set with round pearls.
 - The bishops': long straight copes with one broad gold band down the front; tall pointed mitres with a slit.
-- The knights': short dress uniforms with gold epaulettes and a sash; helmets with a horse's head as their crest.
+- The knights': short dress uniforms with gold epaulettes and a broad sash, hung on open hangers whose hook and empty collar are in plain sight, like every other piece of clothing here. Nothing is worn above a collar: no helmets, no armour, no heads.
 - The rooks': square-cut coats whose collars are cut like battlements; round flat-topped hats like a tower's crown.
 Boots and shoes stand in pairs below them, hat boxes and folded cloth lie on the shelves.
 

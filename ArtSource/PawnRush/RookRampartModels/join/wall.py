@@ -91,11 +91,11 @@ def row(s, y0, y1, name, least=0.012, apart=0.6, r=0.14, given=None):
     return Run(t.moved(f), to, name)
 
 
-def lay(runs, x0, x1, below=(), used=(), rng=None, gap=0.32, again=8.0, tries=400):
+def lay(runs, x0, x1, below=(), used=(), rng=None, gap=0.32, again=8.0, tries=400, whole=False):
     """stones from x0 to x1: [(run, first joint, last joint, dx)], and the x of all their joints. below: the joints of the row under it, which no joint
     may come near; used: [(stone, x)] of the rows near by: no stone is seen twice within `again` metres"""
     rng = rng or np.random.default_rng(0)
-    out, J, mine, x = [], [], [], x0 - rng.uniform(0, 1.5)
+    out, J, mine, x = [], [], [], x0 - (0.0 if whole else rng.uniform(0, 1.5))
     below = np.asarray(sorted(below))
     J.append(x)
     while x < x1:

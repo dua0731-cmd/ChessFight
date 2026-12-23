@@ -106,6 +106,53 @@ Soft light from everywhere, no cast shadows. No merlons, no text, nothing else i
     ),
 }
 
+# The rest of the map's things (12-24, dy: "괜찮아", run on to the end): wood, a roof, the knight on the crane. name: (shape, text, finish)
+DEVICES = {
+    "siege": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: one wooden siege tower, the one behind the outer wall in image 2, alone and WITHOUT its wheels. It is a tall, narrow, square wooden box on four short legs, six metres wide, six metres deep and seventeen metres high, with perfectly upright walls and square corners.
+From the bottom up:
+- four thick upright corner beams that run from the ground to the top; under the walls they stand free for one metre and a half, with nothing but open space between them: no wheels, no axles;
+- on the front, the left and the right side: closed walls of broad upright planks between the four thick corner beams, with four thick level beams across them, one at every floor, evenly spaced, and one big diagonal cross of beams in the lowest field; a few big round iron nail heads where the beams meet;
+- on top a flat, slightly overhanging wooden roof of broad planks. Nothing stands on it.
+The walls are plain and closed, without windows, doors or bridge.
+CAMERA: three quarters from the front left and from slightly above, so that the front, the left side and the roof can be seen. A very long lens, almost no perspective. The whole tower is in the picture with a small margin all round.
+""",
+        "WOOD",
+    ),
+    "knight": (
+        "Square format, 1:1.",
+        """THE OBJECT: one giant wooden chess knight, carved from one big block of warm brown wood, complete with its round foot: the head and the strong curved neck of a friendly horse on a round chess foot with two fat rings. It is six metres high. It looks straight to the LEFT.
+- a broad, flat, thick mane of five big rounded steps runs down the back of the neck from between the ears to the foot; it is painted in a lighter honey colour;
+- two short thick upright ears, a big blunt muzzle, a simple closed eye like a carved half moon;
+- one broad iron band with a thick iron ring round the upper neck, by which a crane carries it.
+CAMERA: straight from the side, turned only a little, and from slightly above. A very long lens, almost no perspective. The whole knight is in the picture with a small margin all round.
+""",
+        "WOOD",
+    ),
+    "wheel": (
+        "Square format, 1:1.",
+        """THE OBJECT: one big wooden treadwheel of the crane, alone, a wheel in which a man could walk: two round wooden rims side by side, each made of fat curved beams, joined all round by broad flat treads, with eight thick spokes on each side that meet in a thick round hub. It is four metres high and one metre wide, chunky and strong, and stands perfectly upright. A few big round iron nail heads.
+CAMERA: straight at the round side of the wheel, turned a little so that the treads can just be seen. A very long lens, almost no perspective. The whole wheel is in the picture with a small margin all round.
+""",
+        "WOOD",
+    ),
+    "planks": (
+        "Landscape format, 3:2.",
+        """THE OBJECT: one square wooden trapdoor, three metres long and three metres wide and a hand thick, lying flat: six broad thick planks side by side with generously rounded edges, and across them two broad dark iron straps with big round nail heads. Plain, without ring, handle or hole.
+CAMERA: three quarters from above, so that the whole upper side and two edges can be seen. A very long lens, almost no perspective. The whole trapdoor is in the picture with a small margin all round.
+""",
+        "WOOD",
+    ),
+    "roof": (
+        "Square format, 1:1.",
+        """THE OBJECT: one of the two pointed blue tower roofs of image 2, alone, taken off its tower: a round cone, twelve and a half metres wide at the eaves and seven metres high, covered with seven rows of big rounded overlapping roof tiles in royal blue, about #2F55C8; the lowest row overhangs a little and has one fat round wooden ring under it. At the tip a short wooden post with a golden ball. No flag.
+CAMERA: from the side and slightly from above. A very long lens, almost no perspective. The whole roof is in the picture with a small margin all round.
+""",
+        "The tiles are a few big, thick, soft-edged pieces with smooth faces and a faint hand-painted mottling.",
+    ),
+}
+
 GROUND_HEAD = """A seamless, tileable square ground texture for a cheerful party game, seen exactly straight from above and filling the whole picture edge to edge.
 
 Image 1 is a finished picture of the place it belongs to: take the ground from there, its colour and its calm. Image 2 shows samples of the game's own surfaces, only for the finish.
@@ -146,5 +193,14 @@ if __name__ == "__main__":
         with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write(GROUND_HEAD + text + GROUND_TAIL)
         jobs[name] = {"prompt": f"prompts/{name}.txt", "refs": ["ref/castle_near.png", "ref/finish.png"], "shape": "Square format, 1:1."}
+    for name, (shape, text, stuff) in DEVICES.items():
+        with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(HEAD.replace("same stone, ", "same wood and stone, ") + text + TAIL.format(stuff=WOOD if stuff == "WOOD" else stuff))
+        for take in "ab":
+            jobs[f"{name}_{take}"] = {
+                "prompt": f"prompts/{name}.txt",
+                "refs": ["ref/castle_near.png", "ref/castle_far.png", "ref/finish.png"],
+                "shape": shape,
+            }
     with open(os.path.join(folder, "jobs.json"), "w", encoding="utf-8") as f:
         json.dump(jobs, f, indent=1)
