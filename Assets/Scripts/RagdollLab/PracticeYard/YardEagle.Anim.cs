@@ -534,5 +534,9 @@ namespace ChessFight.RagdollLab
         /// <summary>Its face and its gesture now (R1151).</summary>
         public EagleMood Feeling => rig != null ? rig.Shown : EagleMood.Calm;
         public EagleGesture Answering => rig != null ? rig.Gesture : EagleGesture.None;
+        /// <summary>The check's and the film's: a face for a while, and where its head is.</summary>
+        public void FeelForTest(EagleMood mood, float seconds) => rig?.Show(mood, seconds);
+        public Vector3 HeadNow => rig != null && rig.Whole ? rig.Head : pos;
+        public bool HasFace => rig != null && rig.HasFace;
     }
 }

@@ -835,6 +835,8 @@ namespace ChessFight.RagdollLab.Editor
             AddStepSixSteps();
             // R967: the emote keys offline (PracticeYardValidation.Emote.cs; its online part is in AddNetSteps).
             AddEmoteSteps();
+            // R1151: the eagle's face, and its answers to a pawn's emotes (PracticeYardValidation.Eagle.cs).
+            AddEagleAnswerSteps();
             // R1135: 꾸미기's rides and sprays (PracticeYardValidation.Ride.cs; the online part in AddNetSteps).
             AddRideSteps();
             // R895: the online yard (PracticeYardValidation.Net.cs); its last step gives the shared settings back.
