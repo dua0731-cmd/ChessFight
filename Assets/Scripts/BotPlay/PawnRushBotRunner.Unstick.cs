@@ -179,5 +179,14 @@ namespace ChessFight.BotPlay
         // Metres free that way at the hips, up to 2. (It starts outside its own body: that is no wall.)
         static float Room(Vector3 at, Vector3 dir) =>
             Physics.Raycast(at + dir * .45f, dir, out var hit, 2f, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : 2f;
+
+        // The bench's bench.json (.HostBenchBook.cs): what each bot did to get itself out.
+        partial void BenchMore(Bot host, System.Text.StringBuilder o)
+        {
+            if (host == null) return;
+            var u = host.Unstick;
+            o.Append(",\"unstick\":[").Append(u.Did[1]).Append(',').Append(u.Did[2]).Append(',').Append(u.Did[3]).Append(',').Append(u.Did[4])
+             .Append(',').Append(u.LostWays).Append(']');
+        }
     }
 }

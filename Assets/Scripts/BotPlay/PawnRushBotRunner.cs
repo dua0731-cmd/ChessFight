@@ -620,7 +620,7 @@ namespace ChessFight.BotPlay
         {
             // R1124: on a real match's host, the bots' loop only (PawnRushBotRunner.Host.cs; keep its loop in step with the
             // one below).
-            if (hosted) { HostedUpdate(); return; }
+            if (hosted) { HostedFrame(); return; }   // (HostedUpdate, timed in a bench)
             Mute(config);
             FrameStats();
             // The skills: the game's default loadout (PawnRushLoadout.GameDefault, as a random match plays it) on every PC.
