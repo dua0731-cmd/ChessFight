@@ -1497,7 +1497,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 
 ## 8. 작업 종료 체크리스트
 
-1. Windows는 `Tools/Test-NetworkCore.ps1`, 필요하면 `Tools/Test-NetworkCompile.ps1 -SteamRuntimeSources <Runtime 경로>`를 실행한다. Linux는 `Tools/run-tests-linux.sh --compile`을 따른다.
+1. Windows는 `Tools/Test-NetworkCore.ps1`, 필요하면 `Tools/Test-NetworkCompile.ps1 -SteamRuntimeSources <Runtime 경로>`를 실행한다. URP 참조(`#if CF_URP` 안의 코드도 검사한다)는 스크립트가 이 폴더나 같은 저장소의 다른 worktree의 `Library/ScriptAssemblies`에서 스스로 찾고, 못 찾으면 `-UrpAssemblies <폴더>`로 알려 준다(2026-12-23). Linux는 `Tools/run-tests-linux.sh --compile`을 따른다.
 2. 요청은 [REQUIREMENTS](Docs/Project/REQUIREMENTS.md)에 날짜·내용·결과·커밋·상태로 기록한다.
 3. 새 결정은 [DECISIONS](Docs/Project/DECISIONS.md), 실제 겪은 함정은 [PITFALLS](Docs/Environment/PITFALLS.md)에 남긴다.
 4. 변경 분야의 상세 문서와 실제 코드·파일·메뉴·리소스 경로를 맞춘다.
