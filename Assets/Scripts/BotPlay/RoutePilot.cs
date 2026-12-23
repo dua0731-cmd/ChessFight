@@ -666,7 +666,7 @@ namespace ChessFight.BotPlay
         }
 
         // The speed of what a look stands on.
-        Vector3 Carry(int r, double T) => clip.R[r].Kind != On.Mover ? Vector3.zero : Flat(course.Place(clip, r, T + .05) - course.Place(clip, r, T)) / .05f;
+        Vector3 Carry(int r, double T) => course.Carries(clip, r, T);
 
         // The own speed (over what it stands on) that has it where the piece is `j` looks in, `secs` from now.
         Vector3 Toward(float j, float secs, double T)

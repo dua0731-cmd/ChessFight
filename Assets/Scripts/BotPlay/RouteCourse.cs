@@ -45,6 +45,7 @@ namespace ChessFight.BotPlay
             public List<(Square q, int row)> Glass;    // the guessing squares it treads on, and its last look there
             public List<Ride> Rides;                   // the ropes it swings on (RouteCourse.Ropes.cs)
             public List<Turn> Turns;                   // the wheels that carry it over (RouteCourse.Wheels.cs)
+            public Dictionary<int, int> Same;          // its parts that look the same a part of a turn on: how many times in one (RouteCourse.Cogs.cs)
             public bool Plain;                         // nothing ever comes near it and it rides nothing: any time will do
             public double FreshAt = double.NegativeInfinity;   // when something over it last showed its warning
             public long[] When;
@@ -115,11 +116,12 @@ namespace ChessFight.BotPlay
                     list.Add(new Spot { Clip = c.Index, Row = r });
                 }
             }
+            FindCogs();
             toGo = new float[book.Clips.Length];
             more = new float[book.Clips.Length];
             for (int i = 0; i < more.Length; i++) more[i] = book.Clips[i].More;
             Reckon();
-            Debug.Log($"[BotPlay] prepared ways: {book.Key}, {book.Clips.Length} pieces ({Missing} left out{(rides.Count > 0 ? $", {rides.Count} rides on {ropes.Count} ropes" : "")}{(turns > 0 ? $", {turns} on {wheels.Count} wheels" : "")}{(gates.Count > 0 ? $", {gates.Count} gates" : "")}), {parts.Length} moving parts ({lost} not found{(lost > 0 ? ": " + first + " ..." : "")}), {dangers.Count} dangers");
+            Debug.Log($"[BotPlay] prepared ways: {book.Key}, {book.Clips.Length} pieces ({Missing} left out{(rides.Count > 0 ? $", {rides.Count} rides on {ropes.Count} ropes" : "")}{(turns > 0 ? $", {turns} on {wheels.Count} wheels" : "")}{(gates.Count > 0 ? $", {gates.Count} gates" : "")}{(Cogs > 0 ? $", {Cogs} more ways over gears" : "")}), {parts.Length} moving parts ({lost} not found{(lost > 0 ? ": " + first + " ..." : "")}), {dangers.Count} dangers");
         }
 
         public const float Accel = 11f;                // m/s2 a pawn gets up to its run by
@@ -205,7 +207,7 @@ namespace ChessFight.BotPlay
         {
             if (c.R[r].Kind != On.Mover) return Origin + c.R[r].P;
             var p = eyes.PoseAt(parts[c.R[r].Part], t, out _);
-            return p.position + p.rotation * c.R[r].L;
+            return p.position + p.rotation * Local(c, r, p);
         }
 
         // The same, a step aside of it in the part's directions.
@@ -213,7 +215,7 @@ namespace ChessFight.BotPlay
         {
             if (c.R[r].Kind != On.Mover) return Origin + c.R[r].P + aside;
             var p = eyes.PoseAt(parts[c.R[r].Part], t, out _);
-            return p.position + p.rotation * (c.R[r].L + aside);
+            return p.position + p.rotation * (Local(c, r, p) + aside);
         }
 
         // Where the hips are at any look, the piece's first at t0. Between two supports the record's own flight, drawn over to
@@ -740,7 +742,7 @@ namespace ChessFight.BotPlay
             int last = c.R.Length - 1;
             var part = parts[c.R[last].Part];
             var pose = eyes.PoseAt(part, t, out _);
-            var mid = pose.position + pose.rotation * c.R[last].L;
+            var mid = pose.position + pose.rotation * Local(c, last, pose);
             float best = -Taken(mid, who, hips);
             var at = Vector3.zero;
             if (best > -.3f) return at;
@@ -889,9 +891,9 @@ namespace ChessFight.BotPlay
             foreach (var s in list)
             {
                 var c = Book.Clips[s.Clip];
-                var q = c.R[s.Row].L - l;
+                var q = Local(c, s.Row, p) - l;
                 if (Mathf.Abs(q.y) > .6f || q.x * q.x + q.z * q.z > reach * reach) continue;
-                if (into.TryGetValue(s.Clip, out var had) && Mathf.Abs((c.R[had.Row].L - l).magnitude) <= q.magnitude) continue;
+                if (into.TryGetValue(s.Clip, out var had) && (Local(c, had.Row, p) - l).magnitude <= q.magnitude) continue;
                 into[s.Clip] = s;
             }
         }
@@ -903,6 +905,7 @@ namespace ChessFight.BotPlay
         public bool Over(Clip from, Clip to)
         {
             int last = from.R.Length - 1;
+            if (SameCog(from, to, out bool meet)) return meet;
             if (from.R[last].Kind != On.Ground || to.R[0].Kind != On.Ground) return true;
             var d = to.R[0].P - from.R[last].P;
             if (d.x * d.x + d.z * d.z < .5f * .5f) return true;

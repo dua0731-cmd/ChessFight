@@ -76,6 +76,7 @@ namespace ChessFight.BotPlay
         public float Stand, ExitZ;
         public string[] Parts, Types;
         public Clip[] Clips;
+        public bool Cogged;             // the pieces over turning gears are joined tooth to tooth (RouteCourse.Cogs.cs)
 
         // 'Early_1-1_RoyalWaterGarden' -> 'early_1-1'.
         public static string KeyOf(string id)
