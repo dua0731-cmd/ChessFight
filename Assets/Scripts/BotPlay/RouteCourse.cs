@@ -1,0 +1,409 @@
+using System;
+using System.Collections.Generic;
+using ChessFight.Gameplay;
+using ChessFight.PawnRush;
+using UnityEngine;
+using On = ChessFight.BotPlay.RouteBook.On;
+using Clip = ChessFight.BotPlay.RouteBook.Clip;
+
+namespace ChessFight.BotPlay
+{
+    // A course's prepared ways in this match (R1152): its moving parts found by their names, and the one question every bot
+    // asks - can this piece be gone along if it starts then? A piece was gone along once, at that match's clock; here the
+    // parts stand elsewhere. The parts are functions of the clock, so the piece is looked at at the time asked: is the
+    // platform it jumps to where the jump can reach it, and does nothing meet the body on the way. An answer holds for every
+    // bot (kept by piece and tenth of a second).
+    public sealed class RouteCourse
+    {
+        public const float Tick = .1f;                 // starts are asked for at these steps
+        const int Kept = 192;                          // steps of answers a piece keeps (19 s)
+        const float Late = .14f;                       // and once more this much later: nobody is on time to the frame
+
+        public readonly RouteBook Book;
+        public readonly int Section;
+        public readonly Vector3 Origin;
+        readonly BotWorld world;
+        readonly BotEyes eyes;
+        readonly BotEyes.Mover[] parts;
+        readonly List<WayDanger> dangers = new List<WayDanger>();
+        readonly Ask[] asks;
+        readonly Dictionary<long, List<Spot>> grid = new Dictionary<long, List<Spot>>();   // the still floor people stood on
+        public int Missing;                            // pieces with a part that is not there
+
+        public struct Spot { public int Clip, Row; }
+
+        // What a piece needs looked at.
+        sealed class Ask
+        {
+            public bool Ready, Out;                    // (Out: a part of it is not in this match)
+            public readonly List<BotEyes.Mover> Near = new List<BotEyes.Mover>();
+            public readonly List<WayDanger> Threats = new List<WayDanger>();
+            public bool Plain;                         // nothing ever comes near it and it rides nothing: any time will do
+            public long[] When;
+            public byte[] Is;
+        }
+
+        // The frame's room for looking, in looks at one place (about 1.5 us each): the same in a simulated run and a real one.
+        public static int FrameLooks = 900;
+        static int roomFrame = -1, room;
+        public static long Looks;                      // (all of them, for the bench)
+
+        public static bool Room()
+        {
+            if (roomFrame != Time.frameCount) { roomFrame = Time.frameCount; room = FrameLooks; }
+            return room > 0;
+        }
+
+        static void Spend(int n)
+        {
+            Room();
+            room -= n;
+            Looks += n;
+        }
+
+        public RouteCourse(BotWorld world, PawnRushRound round, int section, RouteBook book, List<WayDanger> all)
+        {
+            this.world = world;
+            eyes = world.Eyes;
+            Section = section;
+            Book = book;
+            Origin = round.Sections[section].transform.position;
+            var byName = new Dictionary<string, BotEyes.Mover>();
+            var mine = new List<BotEyes.Mover>();
+            eyes.InSection(section, mine);
+            foreach (var m in mine) byName[eyes.PathOf(m) + "|" + m.Type] = m;
+            parts = new BotEyes.Mover[book.Parts.Length];
+            int lost = 0;
+            string first = "";
+            for (int i = 0; i < parts.Length; i++)
+                if (!byName.TryGetValue(book.Parts[i] + "|" + book.Types[i], out parts[i])) { lost++; if (first.Length == 0) first = book.Parts[i]; }
+            foreach (var d in all) if (d.Section == section) dangers.Add(d);
+            asks = new Ask[book.Clips.Length];
+            for (int i = 0; i < asks.Length; i++) asks[i] = new Ask();
+            foreach (var c in book.Clips)
+            {
+                foreach (var x in c.R) if (x.Kind == On.Mover && (x.Part < 0 || parts[x.Part] == null || !parts[x.Part].Exact)) { asks[c.Index].Out = true; break; }
+                if (asks[c.Index].Out) { Missing++; continue; }
+                for (int r = 0; r < c.R.Length - 1; r += 4)
+                {
+                    if (c.R[r].Kind != On.Ground || c.R[r].Clear < 3f) continue;
+                    long key = Cell(c.R[r].P.x, c.R[r].P.z);
+                    if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<Spot>();
+                    list.Add(new Spot { Clip = c.Index, Row = r });
+                }
+            }
+            Debug.Log($"[BotPlay] prepared ways: {book.Key}, {book.Clips.Length} pieces ({Missing} left out), {parts.Length} moving parts ({lost} not found{(lost > 0 ? ": " + first + " ..." : "")}), {dangers.Count} dangers");
+        }
+
+        static long Cell(float x, float z) => ((long)Mathf.FloorToInt(x) << 32) ^ (uint)Mathf.FloorToInt(z);
+
+        public BotEyes.Mover Part(int i) => i >= 0 ? parts[i] : null;
+        public bool Out(Clip c) => asks[c.Index].Out;
+        public bool Plain(Clip c) => Ready(c).Plain;
+        public List<BotEyes.Mover> Near(Clip c) => Ready(c).Near;
+
+        // Where the hips are at a look that stands: on a part, where the part is at that time.
+        public Vector3 Place(Clip c, int r, double t)
+        {
+            if (c.R[r].Kind != On.Mover) return Origin + c.R[r].P;
+            var p = eyes.PoseAt(parts[c.R[r].Part], t, out _);
+            return p.position + p.rotation * c.R[r].L;
+        }
+
+        // Where the hips are at any look, the piece's first at t0. Between two supports the record's own flight, drawn over to
+        // where the two are now.
+        public Vector3 At(Clip c, int r, double t0)
+        {
+            int h = c.HopAt[r];
+            if (h < 0) return Place(c, r, t0 + r * RouteBook.Step);
+            var hop = c.Hops[h];
+            if (!hop.Moving) return Origin + c.R[r].P;
+            var a = Place(c, hop.A, t0 + hop.A * RouteBook.Step) - Origin - c.R[hop.A].P;
+            var b = Place(c, hop.B, t0 + hop.B * RouteBook.Step) - Origin - c.R[hop.B].P;
+            return Origin + c.R[r].P + Vector3.Lerp(a, b, (r - hop.A) / (float)(hop.B - hop.A));
+        }
+
+        Ask Ready(Clip c)
+        {
+            var a = asks[c.Index];
+            if (a.Ready) return a;
+            a.Ready = true;
+            if (a.Out) return a;
+            bool rides = false;
+            var box = new Bounds();
+            bool any = false;
+            void Take(Vector3 p) { if (any) box.Encapsulate(p); else { box = new Bounds(p, Vector3.zero); any = true; } }
+            foreach (var x in c.R)
+            {
+                if (x.Kind == On.Mover) { rides = true; Take(parts[x.Part].Swept.min); Take(parts[x.Part].Swept.max); }
+                else Take(Origin + x.P);
+            }
+            box.Expand(new Vector3(1.6f, 1.6f, 1.6f));
+            foreach (var m in eyes.Movers)
+            {
+                if (m.Section != Section || m.Dead || !m.HasSwept || m.Shapes.Length == 0 || !m.Swept.Intersects(box)) continue;
+                // (near one of its looks, not only its box; a piece on a part: the box will do)
+                bool near = rides;
+                for (int r = 0; r < c.R.Length && !near; r += 2) near = m.Swept.SqrDistance(Origin + c.R[r].P - Vector3.up * (Book.Stand - .5f)) < .8f * .8f;
+                if (near) a.Near.Add(m);
+            }
+            foreach (var d in dangers)
+            {
+                if (!d.Box.Intersects(box)) continue;
+                bool near = rides;
+                for (int r = 0; r < c.R.Length && !near; r += 2) near = d.Box.SqrDistance(Origin + c.R[r].P) < 1.2f * 1.2f;
+                if (near) a.Threats.Add(d);
+            }
+            a.Plain = !rides && a.Near.Count == 0 && a.Threats.Count == 0;
+            if (!a.Plain) { a.When = new long[Kept]; a.Is = new byte[Kept]; for (int i = 0; i < Kept; i++) a.When[i] = long.MinValue; }
+            return a;
+        }
+
+        // Can the piece be gone along with its first look at t0 (to the tenth of a second)?
+        public bool Open(Clip c, double t0)
+        {
+            var a = Ready(c);
+            if (a.Out) return false;
+            if (a.Plain) return true;
+            long k = (long)Math.Round(t0 / Tick);
+            int i = (int)(k % Kept);
+            if (a.When[i] == k) return a.Is[i] == 1;
+            bool yes = Look(c, a, 0, k * (double)Tick) && Look(c, a, 0, k * (double)Tick + Late);
+            a.When[i] = k;
+            a.Is[i] = (byte)(yes ? 1 : 0);
+            return yes;
+        }
+
+        // The rest of it from look `from` on, `most` looks at the most (a bot under way that is off its time).
+        public bool Still(Clip c, int from, double t0, int most = 1000)
+        {
+            var a = Ready(c);
+            return !a.Out && (a.Plain || Look(c, a, from, t0, most) && Look(c, a, from, t0 + .08, most));
+        }
+
+        // Is the next support where the jump of the record comes down?
+        public bool Fits(Clip c, in RouteBook.Hop h, double t0)
+        {
+            if (!h.Moving) return true;
+            var rec = c.R[h.B].P - c.R[h.A].P;
+            var d = Place(c, h.B, t0 + h.B * RouteBook.Step) - Place(c, h.A, t0 + h.A * RouteBook.Step) - rec;
+            float up = d.y;
+            d.y = 0f;
+            rec.y = 0f;
+            if (!h.Jumps) return d.magnitude < .28f && Mathf.Abs(up) < .22f;
+            float len = rec.magnitude;
+            if (up > .2f || up < -1.2f) return false;
+            if (len < .6f) return d.magnitude < .45f;
+            var dir = rec / len;
+            float on = Vector3.Dot(d, dir), side = (d - dir * on).magnitude;
+            return on < .3f && on > -Mathf.Min(1f, len * .45f) && side < Mathf.Min(.7f, len * .3f);
+        }
+
+        bool Look(Clip c, Ask a, int from, double t0, int most = 1000)
+        {
+            int looks = 0;
+            foreach (var h in c.Hops)
+            {
+                if (h.B <= from) continue;
+                if (h.B > from + most) break;
+                looks++;
+                if (!Fits(c, h, t0)) { Spend(looks); return false; }
+            }
+            int end = Mathf.Min(c.R.Length, from + most);
+            for (int r = from + (from & 1); r < end; r += 2)
+            {
+                looks++;
+                var kind = c.R[r].Kind;
+                double t = t0 + r * RouteBook.Step;
+                var feet = At(c, r, t0) - Vector3.up * Book.Stand;
+                bool low = kind == On.Dive || kind == On.Up;
+                var on = kind == On.Mover ? parts[c.R[r].Part] : null;
+                var m = a.Near.Count > 0 ? eyes.Meets(a.Near, feet, t, BotEyes.RouteRadius, low ? BotEyes.DiveHeight : BotEyes.BodyHeight, on) : null;
+                if (m != null && !Harmless(c, r, m)) { Spend(looks); return false; }
+                if (a.Threats.Count > 0 && Threat(a, c, r, feet, t)) { Spend(looks); return false; }
+            }
+            Spend(looks);
+            return true;
+        }
+
+        // The part that touched the person at that moment too, and did nothing: what is stepped over, leant on, landed on.
+        bool Harmless(Clip c, int r, BotEyes.Mover m)
+        {
+            for (int j = Mathf.Max(0, r - 3); j <= r + 3 && j < c.R.Length; j++)
+            {
+                if (c.R[j].Hit >= 0 && parts[c.R[j].Hit] == m) return true;
+                if (c.R[j].Kind == On.Mover && parts[c.R[j].Part] == m) return true;
+            }
+            return false;
+        }
+
+        // ------------------------------------------------------------------ what has no collider to run into (WayDanger)
+
+        sealed class SpotMarks : IWayMarks
+        {
+            public Vector3 Feet;
+            public bool High, Hit;                     // (High: in a jump, over what a jump clears)
+            const float Body = .3f;
+            public void Disc(Vector3 centre, float radius, float up, float down, bool low, float inner = 0f)
+            {
+                if (Hit || (low && High) || Feet.y < centre.y - down || Feet.y > centre.y + up) return;
+                float x = Feet.x - centre.x, z = Feet.z - centre.z, d = Mathf.Sqrt(x * x + z * z);
+                Hit = d < radius + Body && (inner <= 0f || d > inner - Body);
+            }
+            public void Box(Vector3 centre, Quaternion rotation, Vector3 half, bool low)
+            {
+                if (Hit || (low && High)) return;
+                var l = Quaternion.Inverse(rotation) * (Feet + Vector3.up * .5f - centre);
+                Hit = Mathf.Abs(l.x) < half.x + Body && Mathf.Abs(l.y) < half.y + .45f && Mathf.Abs(l.z) < half.z + Body;
+            }
+            public void Ball(Vector3 centre, float radius, bool low)
+            {
+                if (Hit || (low && High)) return;
+                float y = Mathf.Clamp(centre.y, Feet.y + .2f, Feet.y + .9f);
+                Hit = (new Vector3(Feet.x, y, Feet.z) - centre).magnitude < radius + Body;
+            }
+            public void Where(Bounds area, Func<Vector3, bool> hit, bool low)
+            {
+                if (Hit || (low && High) || !area.Contains(Feet)) return;
+                Hit = hit(Feet);
+            }
+        }
+
+        readonly SpotMarks spot = new SpotMarks();
+
+        bool Threat(Ask a, Clip c, int r, Vector3 feet, double t)
+        {
+            spot.Feet = feet;
+            spot.Hit = false;
+            spot.High = false;
+            int h = c.HopAt[r];
+            if (h >= 0) spot.High = feet.y - Mathf.Min(c.R[c.Hops[h].A].P.y, c.R[c.Hops[h].B].P.y) - Origin.y + Book.Stand > .6f;
+            foreach (var d in a.Threats)
+            {
+                if (d.Box.SqrDistance(feet) > .5f) continue;
+                try
+                {
+                    d.Mark(spot, t, .06);
+                    if (!spot.Hit && d.FreshUntil >= t) d.MarkFresh(spot, t, .06);
+                }
+                catch (Exception e) { Broken(d, e); return false; }
+                if (spot.Hit) return true;
+            }
+            return false;
+        }
+
+        double brokenAt = double.NegativeInfinity;
+        void Broken(WayDanger d, Exception e)
+        {
+            double now = ObstacleClock.Now;
+            if (now < brokenAt + 5.0) return;
+            brokenAt = now;
+            Debug.LogWarning("[BotPlay] prepared ways: " + d.Type + " " + d.Name + ": " + e.GetType().Name + ": " + e.Message);
+        }
+
+        double nextFresh = double.NegativeInfinity;
+
+        // Every 0.1 s: what has just shown its warning. The answers of the pieces under it are asked again.
+        public void Watch(double now)
+        {
+            if (now < nextFresh && now > nextFresh - 1.0) return;
+            nextFresh = now + .1;
+            foreach (var d in dangers)
+            {
+                int n;
+                try { n = d.Fresh(now); }
+                catch (Exception e) { Broken(d, e); continue; }
+                if (n <= 0) continue;
+                foreach (var a in asks)
+                    if (a.Ready && a.Threats.Contains(d)) for (int i = 0; i < Kept; i++) a.When[i] = long.MinValue;
+            }
+        }
+
+        // ------------------------------------------------------------------ standing and waiting
+
+        // Seconds the spot of a look stays clear from t on (`most` at the most): the longest wait there.
+        public float ClearAt(Clip c, int r, double t, float most)
+        {
+            var a = Ready(c);
+            if (a.Out) return 0f;
+            if (a.Near.Count == 0 && a.Threats.Count == 0) return most;
+            var on = c.R[r].Kind == On.Mover ? parts[c.R[r].Part] : null;
+            for (float s = 0f; s < most; s += .2f)
+            {
+                Spend(1);
+                var feet = Place(c, r, t + s) - Vector3.up * Book.Stand;
+                if (eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, on) != null || Threat(a, c, r, feet, t + s)) return s;
+            }
+            return most;
+        }
+
+        // The places of the still floor people stood on round a point (hips), nearest first by the piece.
+        public void Round(Vector3 hips, float reach, Dictionary<int, Spot> into)
+        {
+            into.Clear();
+            var p = hips - Origin;
+            int n = Mathf.CeilToInt(reach);
+            int cx = Mathf.FloorToInt(p.x), cz = Mathf.FloorToInt(p.z);
+            for (int ix = cx - n; ix <= cx + n; ix++)
+                for (int iz = cz - n; iz <= cz + n; iz++)
+                {
+                    if (!grid.TryGetValue(((long)ix << 32) ^ (uint)iz, out var list)) continue;
+                    foreach (var s in list)
+                    {
+                        var q = Book.Clips[s.Clip].R[s.Row].P - p;
+                        if (Mathf.Abs(q.y) > .6f || q.x * q.x + q.z * q.z > reach * reach) continue;
+                        // (of one piece the place that leaves the least to do: near, and far along)
+                        if (into.TryGetValue(s.Clip, out var had))
+                        {
+                            var w = Book.Clips[s.Clip].R[had.Row].P - p;
+                            float a = Mathf.Sqrt(q.x * q.x + q.z * q.z) / 3f - s.Row * RouteBook.Step, b = Mathf.Sqrt(w.x * w.x + w.z * w.z) / 3f - had.Row * RouteBook.Step;
+                            if (b <= a) continue;
+                        }
+                        into[s.Clip] = s;
+                    }
+                }
+        }
+
+        // Floor all along between two places at about one height, and nothing solid in between.
+        public bool Walk(Vector3 fromHips, Vector3 toHips)
+        {
+            var a = fromHips - Vector3.up * Book.Stand;
+            var d = toHips - fromHips;
+            float len = Mathf.Sqrt(d.x * d.x + d.z * d.z);
+            int n = Mathf.CeilToInt(len / .35f);
+            float y = a.y;
+            for (int i = 1; i < n; i++)
+            {
+                var q = a + d * (i / (float)n);
+                q.y = y;
+                Spend(1);
+                if (!eyes.StaticFloor(q, out float f) || f > y + .32f || f < y - .5f) return false;
+                y = f;
+            }
+            if (len < .6f) return true;
+            var dir = new Vector3(d.x, 0f, d.z) / len;
+            return !Physics.SphereCast(a + Vector3.up * .75f, .2f, dir, out var hit, len, ~0, QueryTriggerInteraction.Ignore)
+                   || hit.collider == null || hit.collider.GetComponentInParent<ChessFight.RagdollLab.RagdollPawn>() != null || hit.rigidbody != null;
+        }
+
+        // ------------------------------------------------------------------ who goes when
+
+        struct Go { public int Clip; public double At; public object Who; }
+        readonly List<Go> goes = new List<Go>();
+
+        public void Gone(Clip c, double at, object who)
+        {
+            goes.RemoveAll(g => g.Who == who && g.At > at - 1.0 || g.At < at - 4.0);
+            goes.Add(new Go { Clip = c.Index, At = at, Who = who });
+        }
+
+        // Seconds a start is put off by another bot's on the same piece at about the same time.
+        public float Crowd(Clip c, double at, object who)
+        {
+            float worst = 0f;
+            foreach (var g in goes)
+                if (g.Who != who && g.Clip == c.Index) worst = Mathf.Max(worst, .5f - Mathf.Abs((float)(g.At - at)));
+            return worst;
+        }
+    }
+}

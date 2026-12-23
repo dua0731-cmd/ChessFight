@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ChessFight.Gameplay;
+using ChessFight.PawnRush;
 using UnityEngine;
 
 namespace ChessFight.BotPlay
@@ -49,6 +50,30 @@ namespace ChessFight.BotPlay
                 }
             }
             return got;
+        }
+
+        // The war room's carriage (LibraryShuttleDriver): where it is at any time is known, so it is stood on and jumped to as
+        // the other platforms are. Only with prepared ways on (RouteBook.Rides): the way planner's maps stay as they were.
+        void Shuttles(HashSet<int> taken)
+        {
+            foreach (var d in round.GetComponentsInChildren<LibraryShuttleDriver>(true))
+            {
+                if (d == null || d.Carriage == null || !d.CarriageAt(0.0, out _)) continue;
+                var body = d.Carriage.GetComponentInParent<Rigidbody>(true);
+                var m = NewMover(Kind.Shuttle, d.Carriage, body, null, "LibraryShuttle");
+                m.Shuttle = d;
+                if (m.Shapes.Length == 0) continue;
+                if (body != null) taken.Add(body.GetInstanceID());
+                Activate(m);
+            }
+        }
+
+        // The boxes the movers of a section keep to from one time to another (the annotator: a whole visit's).
+        public void Widen(int section, double from, double to)
+        {
+            foreach (var m in Movers)
+                if (m.Section == section && m.Exact && m.Present && m.Shapes.Length > 0)
+                    for (double t = from; t <= to; t += .25) Grow(m, Exact(m, t));
         }
 
         // The first mover that meets a body with its feet at `feet` at time t (`skip`: what it stands on).

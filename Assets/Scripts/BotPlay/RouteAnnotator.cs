@@ -112,6 +112,36 @@ namespace ChessFight.BotPlay
             Application.Quit(0);
         }
 
+        // How far the record's clock and its places are apart. A guest's file has the platforms at the match's clock and the
+        // pawns as its own screen showed them, a snapshot or two old: the time at which most steps off the still floor stand
+        // on something is the right one.
+        static double Offset(BotEyes eyes, List<BotEyes.Mover> near, Visit v, Transform root, float stand, int section, out string how)
+        {
+            const int Steps = 24;   // each side, 0.05 s apart
+            var ok = new int[2 * Steps + 1];
+            int asked = 0;
+            eyes.Widen(section, v.Start + v.T[0] / 1000.0 - 1.5, v.Start + v.T[v.N - 1] / 1000.0 + 1.5);
+            for (int i = 0; i < v.N; i += 2)
+            {
+                if ((v.Fl[i] & 1) == 0 || (v.Fl[i] & 2) != 0 || v.St[i] != 0) continue;
+                var feet = root.TransformPoint(new Vector3(v.X[i], v.Y[i], v.Z[i]) * .01f) - Vector3.up * stand;
+                near.Clear();
+                if (eyes.Under(near, feet, 0.0, .3f, out _, out _) != BotEyes.Ground.None) continue;
+                eyes.Near(feet, 1f, near);
+                if (near.Count == 0) continue;
+                asked++;
+                for (int k = -Steps; k <= Steps; k++)
+                    if (eyes.Under(near, feet, v.Start + k * .05 + v.T[i] / 1000.0, .3f, out _, out _) == BotEyes.Ground.Mover) ok[k + Steps]++;
+            }
+            int best = Steps;
+            for (int k = 0; k < ok.Length; k++)
+                if (ok[k] > ok[best] || ok[k] == ok[best] && Mathf.Abs(k - Steps) < Mathf.Abs(best - Steps)) best = k;
+            // (a handful more is chance)
+            if (ok[best] < ok[Steps] + 5) best = Steps;
+            how = $"{((best - Steps) * 50).ToString(CultureInfo.InvariantCulture)} {ok[Steps]} {ok[best]} {asked}";
+            return (best - Steps) * .05;
+        }
+
         static void Mark(StreamWriter o, Visit v, PawnRushSection section, PawnRushRound round, float stand)
         {
             var inv = CultureInfo.InvariantCulture;
@@ -127,11 +157,14 @@ namespace ChessFight.BotPlay
                 ids[m] = k;
                 return k;
             }
+            int index = 0;
+            for (int i = 0; i < round.Sections.Count; i++) if (round.Sections[i] == section) index = i;
+            double off = Offset(eyes, near, v, root, stand, index, out string how);
             for (int i = 0; i < v.N; i++)
             {
                 var hips = root.TransformPoint(new Vector3(v.X[i], v.Y[i], v.Z[i]) * .01f);
                 var feet = hips - Vector3.up * stand;
-                double t = v.Start + v.T[i] / 1000.0;
+                double t = v.Start + off + v.T[i] / 1000.0;
                 if (i % 5 == 0) eyes.Near(feet, 6f, near);
                 bool ground = (v.Fl[i] & 1) != 0, dive = (v.Fl[i] & 2) != 0 || v.St[i] != 0;
                 BotEyes.Mover on = null;
@@ -154,7 +187,7 @@ namespace ChessFight.BotPlay
                 // (how long one could stand here: every fifth, on still ground only)
                 rows.Append(' ').Append(i % 5 == 0 && sup == -1 ? Mathf.RoundToInt(eyes.ClearFor(near, feet, t, 30f, .35f) * 10f) : -1).Append('\n');
             }
-            o.Write("V " + v.Index.ToString(inv) + " " + v.N.ToString(inv) + " " + ids.Count.ToString(inv) + "\n");
+            o.Write("V " + v.Index.ToString(inv) + " " + v.N.ToString(inv) + " " + ids.Count.ToString(inv) + " " + how + "\n");
             var names = new BotEyes.Mover[ids.Count];
             foreach (var kv in ids) names[kv.Value] = kv.Key;
             for (int k = 0; k < names.Length; k++)

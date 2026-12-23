@@ -26,11 +26,11 @@ namespace ChessFight.BotPlay
     //  ask      BotEyes.Query.cs: Overlap, FloorAt, InZone, Carry, Near.
     public sealed partial class BotEyes
     {
-        public enum Kind { Obstacle, Motion, Body, Transform, Dynamic }
+        public enum Kind { Obstacle, Motion, Body, Transform, Dynamic, Shuttle }
 
         public static string KindName(Kind k) =>
             k == Kind.Obstacle ? "exact_obstacle" : k == Kind.Motion ? "exact_motion" : k == Kind.Body ? "watched_body"
-            : k == Kind.Transform ? "watched_transform" : "watched_dynamic";
+            : k == Kind.Transform ? "watched_transform" : k == Kind.Shuttle ? "exact_shuttle" : "watched_dynamic";
 
         // The two Obstacle types whose Evaluate changes their own state (reports/eyes_step1.md, the Evaluate audit).
         static readonly HashSet<string> UnsafeEvaluate = new HashSet<string> { "RoamingCarriage", "TimedGate" };
@@ -63,6 +63,7 @@ namespace ChessFight.BotPlay
             public Collider Single;          // a watched transform's own collider
             public Obstacle Obs;
             public ObstacleMotion Motion;
+            internal LibraryShuttleDriver Shuttle;   // (R1152: the war room's carriage, where the prepared ways ride it)
             public float Phase;
             public Shape[] Shapes = new Shape[0];
             internal Shape[] BoundOf;        // (the shapes ShapeReach was measured for)
@@ -75,7 +76,7 @@ namespace ChessFight.BotPlay
             public bool Active, Present = true, Near, Dead, Stationary, Prepared;
             public Vector3 BaseP;
             public Quaternion BaseR;
-            public bool Exact => K == Kind.Obstacle || K == Kind.Motion;
+            public bool Exact => K == Kind.Obstacle || K == Kind.Motion || K == Kind.Shuttle;
             // poses asked for, at 0.05 s steps (a direct-mapped cache)
             internal long[] CQ;
             internal int[] CV;
@@ -152,6 +153,7 @@ namespace ChessFight.BotPlay
                 if (body != null) taken.Add(body.GetInstanceID());
                 Activate(m);
             }
+            if (RouteBook.Rides) Shuttles(taken);   // (BotEyes.Route.cs)
             foreach (int id in taken) bodiesSeen.Add(id);
             // water and kill volumes: where a ride ends (a boat sinking at its tunnel)
             foreach (var w in round.GetComponentsInChildren<WaterZone>(true))
@@ -168,6 +170,7 @@ namespace ChessFight.BotPlay
             foreach (var c in round.GetComponentsInChildren<Collider>(true))
             {
                 if (c == null || c.isTrigger || c.GetComponentInParent<Rigidbody>(true) != null || Pawnish(c.transform)) continue;
+                if (byCollider.ContainsKey(c.GetInstanceID())) continue;
                 statics.Add(new StaticWatch { C = c, P = c.transform.position, R = c.transform.rotation });
             }
             double now = ObstacleClock.Now;
@@ -481,6 +484,7 @@ namespace ChessFight.BotPlay
                 else InvokeObs(m.Obs, at, out p, out r);
                 return new Pose(p, r);
             }
+            if (m.Shuttle != null) return m.Shuttle.CarriageAt(t, out var at3) ? new Pose(at3, m.BaseR) : new Pose(m.Root.position, m.Root.rotation);
             if (motionEval != null) return motionEval(m.Motion, t);
             args1[0] = t;
             return (Pose)motionEvalMI.Invoke(m.Motion, args1);
