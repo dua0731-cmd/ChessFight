@@ -540,7 +540,7 @@ namespace ChessFight.BotPlay
                     {
                         if (side > .9f || on > 1.3f) { Drop("off_line"); return; }
                         // (a gap a sprint is needed for, and it has hardly any speed: not into the water, another go at it)
-                        if (a.Land <= last && a.What == Do.Jump && fast < Wanted(a, T) - 1.9f && slowTries < 2 && course.ClearSpot(clip, hips, T, 1.5f) >= 1.5f) { slowTries++; Drop("slow"); return; }
+                        if (a.Land <= last && a.What == Do.Jump && !ForRope(a) && fast < Wanted(a, T) - 1.9f && slowTries < 2 && course.ClearSpot(clip, hips, T, 1.5f) >= 1.5f) { slowTries++; Drop("slow"); return; }
                         slowTries = 0;
                         Leave(act, T);
                         if (a.What == Do.Jump)
@@ -596,6 +596,14 @@ namespace ChessFight.BotPlay
                 return true;
             }
             return false;
+        }
+
+        // A jump whose flight is a ride on a rope: where it lands says nothing of the speed it takes - the person hopped a metre
+        // to the rope (17 bots let go before the banquet's last one, 12-24).
+        bool ForRope(in Act a)
+        {
+            var r = course.RideAfter(clip, a.Row);
+            return r != null && r.On <= a.Land;
         }
 
         // The own speed a jump of the piece has to leave the floor at.
