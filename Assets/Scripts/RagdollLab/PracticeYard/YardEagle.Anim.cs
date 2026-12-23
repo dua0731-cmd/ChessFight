@@ -46,6 +46,7 @@ namespace ChessFight.RagdollLab
         float pull, lastVy;           // > 0 pulling out of a dive, < 0 pushing over
         float tuck;                   // how tight the wings are tucked in a dive (0..1)
         float bankNow;                // the bank shown, -1 .. 1 (right)
+        Vector3 standsAt;             // the stone under its middle where it stands, or stood last
         float surgeAt = -100f, cryAt = -100f, bumpAt = -100f, settleAt = -100f;
         // The perched head: where it looks (degrees right of the body, degrees down), and when it looks elsewhere.
         float lookYaw, lookPitch, lookWantYaw, lookWantPitch, lookNextAt;
@@ -115,10 +116,12 @@ namespace ChessFight.RagdollLab
             // A pawn getting on (R882): it sinks on its legs to take the weight, and stays down for the crouch that follows.
             float board = BoardShare;
             give = Mathf.Max(give, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.7f, board)));
+            // (the feet flat on the stone and still, the legs bending with the body: EagleBody.Stand)
             EagleRig.Legs(ref b, EagleRig.Standing, EagleRig.Squatting, 0.75f * give);
+            standsAt = pos - Vector3.up * EagleRig.StandHeight;
+            b.ground = standsAt;
+            b.stand = Mathf.SmoothStep(0f, 1f, (Time.time - settleAt) / 0.15f);
             float shift = Mathf.Sin(t * 0.43f);
-            b.thighL += 3.5f * shift; b.shankL -= 5f * shift;
-            b.thighR -= 3.5f * shift; b.shankR += 5f * shift;
 
             // The head: quick turns to somewhere new every second or two, held still between (a bird's look); a pawn
             // that comes near is watched.
@@ -178,7 +181,8 @@ namespace ChessFight.RagdollLab
             rig.AddGesture(ref b, ref lift, ref pitch, ref roll);
             riderDrop = 0f;
             rig.Mood = Mood();
-            rig.Apply(pos + Vector3.up * lift, yaw, pitch, roll, b);
+            Vector3 over = Quaternion.Euler(0f, yaw, 0f) * Vector3.left * (0.018f * shift);     // (the weight over the lower side's foot)
+            rig.Apply(pos + Vector3.up * lift + over, yaw, pitch, roll, b);
         }
 
         // ------------------------------------------------------------------ the take-off
@@ -189,6 +193,7 @@ namespace ChessFight.RagdollLab
             float crouch = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(since / L.CrouchTime));
             float leap = Mathf.Clamp01((since - L.CrouchTime) / TakeOffLeap);       // 0 still crouching .. 1 flying
             EagleRig.Glide(ref b, air);
+            b.ground = standsAt;
             float pitch, drop;
             if (leap <= 0f)
             {
@@ -198,6 +203,7 @@ namespace ChessFight.RagdollLab
                 b.raiseL = b.raiseR = Mathf.Lerp(b.raiseL, 46f, crouch);
                 b.handRaiseL = b.handRaiseR = Mathf.Lerp(b.handRaiseL, 12f, crouch);
                 EagleRig.Legs(ref b, EagleRig.Standing, EagleRig.Squatting, crouch);
+                b.stand = 1f;
                 pitch = Mathf.Lerp(-30f, -14f, crouch);
                 drop = 0.2f * crouch;
                 b.spread = 5f * crouch;
@@ -213,6 +219,7 @@ namespace ChessFight.RagdollLab
                 float push = Mathf.Clamp01(leap / 0.22f), draw = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 1f, leap));
                 var legs = Vector3.Lerp(Vector3.Lerp(EagleRig.Squatting, Trailing, push), EagleRig.Tucked, draw);
                 b.Legs(legs.x, legs.y, legs.z);
+                b.stand = 1f - push;
                 b.toes = 34f * Mathf.Max(draw, 0.6f * push);
                 pitch = Mathf.Lerp(-26f, -8f, Mathf.SmoothStep(0f, 1f, leap)) + kick * 1.5f;
                 drop = 0.2f * (1f - push);

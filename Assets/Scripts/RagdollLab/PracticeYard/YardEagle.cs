@@ -87,6 +87,7 @@ namespace ChessFight.RagdollLab
             rig = new EagleRig(transform);
             if (!rig.Whole) Debug.LogWarning("[PracticeYard] 독수리 뼈대를 찾지 못해 움직이지 않습니다: " + name);
             pos = Home;
+            standsAt = Home - Vector3.up * EagleRig.StandHeight;
             yaw = perch.yaw;
             LoadSounds();
             Pose(0f);

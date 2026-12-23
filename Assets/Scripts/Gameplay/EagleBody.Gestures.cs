@@ -79,8 +79,8 @@ namespace ChessFight.Gameplay
                     Unfold(ref b, false, w, 8f + 26f * Mathf.Max(0f, -step) + 9f * flap, 0.62f);
                     lift += 0.075f * hop * w;
                     roll += 9f * step * w;
-                    b.thighL += 20f * Mathf.Max(0f, -step) * w; b.shankL -= 34f * Mathf.Max(0f, -step) * w;
-                    b.thighR += 20f * Mathf.Max(0f, step) * w; b.shankR -= 34f * Mathf.Max(0f, step) * w;
+                    b.stepL += 0.12f * Mathf.Max(0f, -step) * w;      // (the foot on the high side comes up)
+                    b.stepR += 0.12f * Mathf.Max(0f, step) * w;
                     b.neckYaw = Mathf.Lerp(b.neckYaw, 20f * step, w);
                     b.headRoll += 13f * step * w;
                     b.neckPitch += (-8f + 12f * hop) * w;
@@ -112,7 +112,7 @@ namespace ChessFight.Gameplay
                     b.headYaw += 2.5f * tremble * w;
                     b.tailSpread += 4f * w;
                     pitch += 9f * w;
-                    lift += 0.04f * w;
+                    lift += 0.03f * w;
                     break;
                 }
             }

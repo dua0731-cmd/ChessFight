@@ -492,6 +492,8 @@ namespace ChessFight.RagdollLab
                 b.raiseL += 9f * shiver; b.raiseR -= 9f * shiver; b.elbow += 10f * Mathf.Abs(shiver);
                 Legs(ref b, Trailing, Squatting, gather);
                 Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Standing, up01);
+                b.ground = stop;                                       // the feet under it, flat on the floor, before it pushes up
+                b.stand = gather;
                 float lifted = Smooth(0.45f, 1.15f, s);
                 float shake = Window(s, 1.35f, 1.95f, 0.12f);
                 b.toes = 24f * (1f - gather);
@@ -535,6 +537,8 @@ namespace ChessFight.RagdollLab
                 Legs(ref b, Standing, Squatting, open);
                 Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Pushing, Smooth(0f, 0.16f, fly));
                 Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Tucked, Smooth(0.35f, 1.1f, fly));
+                b.ground = stop;
+                b.stand = 1f - Smooth(0f, 0.12f, fly);
                 b.toes = 35f * Smooth(0f, 0.5f, fly);
                 eagle.Mood = EagleMood.Keen;
                 b.neckPitch = -pitch * 0.8f;

@@ -61,6 +61,33 @@ def legs(b, name, other=None, x=0.0):
         b[k + "L"] = b[k + "R"] = v
 
 
+# Standing: the body's middle over the ground, the feet ahead of it, their joints over the ground (m; EagleBody.StandHeight,
+# FeetAhead, SoleUnder).
+STAND, AHEAD, SOLE = .84, .08, .22
+
+
+def plant(b, nose, lift=0.0):
+    """Both feet flat on the ground under a body that points its nose `nose` degrees down (- up), its middle `lift` m over
+    where it usually stands (EagleBody.Stand). Returns the body's turn."""
+    body = turn(LEFT, nose)
+    hip, knee, ankle = (REST[n + "_L"][0] for n in ("Thigh", "Shank", "Foot"))
+    a, c = knee - hip, ankle - knee
+    l1, l2 = np.hypot(a @ FWD, a @ UP), np.hypot(c @ FWD, c @ UP)
+    r1, r2 = np.degrees(np.arctan2(a @ FWD, -a @ UP)), np.degrees(np.arctan2(c @ FWD, -c @ UP))
+    h = body @ hip + V(0, 0, STAND + lift)
+    to = body.T @ (V(h[0], -AHEAD, SOLE) - h)
+    ahead, below = to @ FWD, -to @ UP
+    far = np.clip(np.hypot(ahead, below), abs(l1 - l2) + .01, l1 + l2 - .002)
+    line = np.degrees(np.arctan2(ahead, below))
+    bend = np.degrees(np.arccos((l1 * l1 + far * far - l2 * l2) / (2 * l1 * far)))
+    back = np.degrees(np.arccos((l2 * l2 + far * far - l1 * l1) / (2 * l2 * far)))
+    thigh = line + bend - r1
+    shank = line - back - r2 - thigh
+    for k, v in zip(("thigh", "shank", "foot"), (thigh, shank, nose - thigh - shank)):
+        b[k + "L"] = b[k + "R"] = v
+    return body
+
+
 def glide(b, air=0.0):
     b["raiseL"] = b["raiseR"] = 10 + 1.5 * air
     b["handRaiseL"] = b["handRaiseR"] = 9
@@ -78,8 +105,8 @@ def fold(b, x):
     b["fold"] = x
 
 
-FOLD = dict(raise_=0)
-FOLD = {"raise": -66, "sweep": 66, "elbow": -112, "handSweep": 124, "twist": 0, "elbowRaise": 0, "handRaise": 0, "handTwist": 0}
+# (a tighter Z, 66, -112, 124, crumples the wing's skin at the elbow)
+FOLD = {"raise": -66, "sweep": 52, "elbow": -82, "handSweep": 118, "twist": 0, "elbowRaise": 0, "handRaise": 0, "handTwist": 0}
 DOWN = .56
 
 
