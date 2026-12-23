@@ -1,4 +1,9 @@
-"""Make a generated piece light enough for the game: a mesh of few triangles, with the dense model's colour and shape baked into two pictures (needs bpy)."""
+"""Make a generated piece light enough for the game the way the map skill does it (references/modeling.md section 6, lighten-lod-export.md): weld, collapse to a
+few triangles, a new UV, the generated colour and shape baked into two pictures. No light or shadow goes into the colour. Needs bpy.
+
+How few: the carriage yard's castle, whose finish is the measure, has 11 to 26 triangles a square metre (gatehouse 15,000, a 7 m wall 4,792, a tower 2,106),
+its pictures are 2048 (colour) and 1024 (normals), its LOD1 is half of that.
+"""
 
 import bpy
 import numpy as np
@@ -46,9 +51,8 @@ def _pixels(im):
     return (a.reshape(im.size[1], im.size[0], 4)[::-1, :, :3].clip(0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, samples=4, hollow=0.35, ao_samples=24):
-    """high: a dense soup with `base` (PIL) on it -> (light soup, colour picture, normal picture (OpenGL, tangent space), hollows picture:
-    how open every spot lies within `hollow` metres, 255 = quite open)"""
+def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, samples=4):
+    """high: a dense soup with `base` (PIL) on it -> (light soup, colour picture, normal picture of half the size (OpenGL, tangent space))"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -92,12 +96,8 @@ def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, sample
     ml.node_tree.nodes.active = node
     _only(hi, lo)
     pics = []
-    lo.visible_diffuse = lo.visible_shadow = lo.visible_glossy = False
-    sc.world = bpy.data.worlds.new("w")
-    sc.world.light_settings.distance = hollow
-    for kind, srgb in (("EMIT", True), ("NORMAL", False), ("AO", False)):
-        node.image = _picture(kind, size, srgb)
-        sc.cycles.samples = ao_samples if kind == "AO" else samples
+    for kind, srgb in (("EMIT", True), ("NORMAL", False)):
+        node.image = _picture(kind, size if srgb else size // 2, srgb)
         if kind == "NORMAL":  # the dense mesh's shape, not its flat emission
             b = nt.nodes.new("ShaderNodeBsdfDiffuse")
             nt.links.new(b.outputs[0], out.inputs[0])

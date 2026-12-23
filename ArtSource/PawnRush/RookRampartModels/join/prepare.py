@@ -1,6 +1,6 @@
 """From the four generated models to parts the rules can lay: turn and scale them, pull their seams level, find their joints, lighten them, take them apart.
 
-    python3 prepare.py <tower | wall | gate | ladder> <its .glb> <where the parts go (.pkl)> [draft]
+    python3 prepare.py <tower | wall | gate | ladder> <its .glb> <where the parts go (.pkl)>
 
 What only an eye can tell about a model (which way it faces, about how high its seams lie) stands in MODELS; the rest is measured.
 Frame of all parts: x to the viewer's right, y up, z toward the viewer; the grey box's surface that the part covers is z = 0 (towers: radius R).
@@ -70,7 +70,7 @@ def lifted(s, dx, dy, dz=0.0):
     return S.Soup(s.P + np.array([dx, dy, dz], np.float32), s.N, s.UV)
 
 
-def wall(path, quarter, seams, tris=11000, size=4096):
+def wall(path, quarter, seams, tris=8000, size=2048):
     s, pic = S.load(path)
     s = facing(s, quarter)
     lo, hi = s.box()
@@ -116,7 +116,7 @@ def wall(path, quarter, seams, tris=11000, size=4096):
     return dict(parts=out, pics=pics, tris=len(l))
 
 
-def tower(path, seams, tris=16000, size=4096, height=None, rings=2, courses=4):
+def tower(path, seams, tris=9000, size=2048, rings=2, courses=4):
     """foot (its rings), courses, crown (collar ring, floor, merlons) of the generated tower, scaled so that its body lies just inside the radius R"""
     s, pic = S.load(path)
     s, fit = T.upright(s)
@@ -133,8 +133,8 @@ def tower(path, seams, tris=16000, size=4096, height=None, rings=2, courses=4):
     to = [0.0] + [float(l.mean()) for l in L] + [float(s.box()[1][1])]
     print("seams at", np.round(to, 2), "crooked by", np.round([np.ptp(l) for l in L], 2))
     s = T.bend(s, R, [even(0)] + [over(x, l) for l in L] + [even(to[-1])], to)
-    J = [T.joints(T.ring(s, to[i], to[i + 1]), R) for i in range(rings, n - 1 + 1) if i < n]
-    J = J[: courses if len(to) - 2 == n else len(J)]
+    J = [T.joints(T.ring(s, to[i], to[i + 1]), R) for i in range(rings, n)]
+    J = [j if len(j) else np.arange(9) * 2 * np.pi / 9 for j in J]
     l, *pics = light.lighten(s, pic["base"], tris, size)
     C = [(T.ring(l, to[i], to[i + 1]), to[i + 1] - to[i], j) for i, j in zip(range(rings, n), J)]
     for i, q in enumerate(C):
@@ -142,7 +142,7 @@ def tower(path, seams, tris=16000, size=4096, height=None, rings=2, courses=4):
     return dict(foot=T.ring(l, 0, to[rings]), courses=C, crown=T.ring(l, to[n], to[-1] + 0.01), body=R + float(c[0]), pics=pics, tris=len(l))
 
 
-def gate(path, quarter, arch, tris=12000, size=4096):
+def gate(path, quarter, arch, tris=12000, size=2048):
     """arch: (left, right) of the arch with its ring of stones, as parts of the front's width; the wall beside it takes up the difference to GATE"""
     s, pic = S.load(path)
     s = facing(s, quarter)
@@ -171,8 +171,7 @@ def ladder(path, quarter, tris=1400, size=1024, width=0.85, length=6.45):
 
 if __name__ == "__main__":
     name, path, to = sys.argv[1:4]
-    more = dict(size=1024 if name == "ladder" else 2048) if "draft" in sys.argv[4:] else {}
-    made = globals()[name](path, **MODELS[name], **more)
+    made = globals()[name](path, **MODELS[name])
     with open(to, "wb") as f:
         pickle.dump(made, f)
     print(name, made["tris"], "triangles ->", to)
