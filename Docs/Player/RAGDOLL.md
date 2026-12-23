@@ -437,6 +437,7 @@ Blender 렌더(달리는 자세 · 무게 색)로 전후를 비교했다. 다리
 
 - 스킬이 몸을 나르는 동안의 점프(폰 F 다음 Space 등, `BodyCarried`)는 예전 그대로다. 그 점프가 마차뜰 3.4 m 틈을 다이빙 없이 넘는 문제는 [ROYAL_CARRIAGE_YARD](../PawnRush/ROYAL_CARRIAGE_YARD.md) §13 결정 3(사용자 결정 대기).
 - 소드 파이트(공유 튜닝)도 질주 출렁임이 같아서 질주 점프가 같은 원인으로 낮다: 같은 랩 빌드의 공유 점검 `SprintJump`가 질주 0.24 m(제자리 0.69 · 달리기 0.72)로 실패하고, 고치기 전 코드에서도 똑같이 실패한다("보정한 스텝 0" — 첫 스텝의 큰 손실로 보정이 포기). 공유 물리라 이번에는 바꾸지 않았다(위 "전력질주 점프" 절의 "원인을 하나로 짚지 못했다"가 이것으로 보임). 같은 실행의 `DiveTackle`(공유)도 전 · 후 똑같이 실패한다(태클이 상대를 못 넘어뜨림, 이번 변경과 무관).
+- **랩 점검 전체를 돌리면 이 둘 말고도 여섯 줄이 떨어진다**(12-23 `1056d726`에서 두 번 확인, R1151 ~ R1156 전부터): `Status` 셋은 바라는 값이 옛 속도에 맞춰져 있다(달리던 속도 4 m/s 넘게 — R88부터 달리기는 2.5 m/s, 벽에서 0.3 m 넘게 떨어지기). `Mechanics` M3(벽에 매달린 지 0.25초 뒤의 피격) · `Hook` M5(던지고 0.2초 뒤 원격 화면) · `Launch` M7(달려서 올라타면 넘어짐)은 까닭을 보지 않았다. 새로 떨어진 줄을 찾을 때 이 여덟 줄은 빼고 본다.
 - 다시 재기: 프로젝트 사본에서 랩 빌드(`RagdollLabBuilder.BuildPlayerBatch`) → `RagdollLab.exe -batchmode -nographics -ragdollAutoTest r.txt -ragdollOnly PawnRushMove`([AI_WORKFLOW](../Environment/AI_WORKFLOW.md) 래그돌 물리 줄). 고치기 전 기록을 위해 가장 낮은 점프의 첫 0.5초(골반 높이 · 몸 위아래 속도 · 보정 횟수)도 남긴다.
 - 네트워크: 방장이 물리를 돌리므로 프로토콜 변경 없음(v28 그대로).
 - **Unity 미확인**(사용자). 확인 목록은 [VALIDATION](../Network/VALIDATION.md) 최상단 R513 표.
