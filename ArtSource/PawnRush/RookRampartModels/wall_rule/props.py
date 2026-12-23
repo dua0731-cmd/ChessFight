@@ -16,6 +16,18 @@ SRC = dict(
     crate=(A + "Resources/KnightStables/Models/Z1/Z1_A09_crate/Z1_A09_crate.fbx", None),
     butt=(A + "Resources/FlagDrillYard/Models/Z1/Z1_A05_archery_butt/Z1_A05_archery_butt.fbx", None),
     rack=(A + "Resources/FlagDrillYard/Models/Z1/Z1_A06_weapon_rack/Z1_A06_weapon_rack.fbx", None),
+    pennant=(A + "Resources/KnightStables/Models/Z3/Z3_B22_pennant/Z3_B22_pennant.fbx", None),
+    lantern=(
+        A + "Resources/KnightStables/Models/Z3/Z3_A10_wall_lantern/Z3_A10_wall_lantern.fbx",
+        A + "Resources/KnightStables/Models/Z3/Z3_A10_wall_lantern/Z3_A10_wall_lantern_trellis_BaseColor.png",
+    ),
+    roof=(
+        A + "Resources/KnightStables/Models/Z3/Z3_A08_gate_tower_top/Z3_A08_gate_tower_top.fbx",
+        A + "Resources/KnightStables/Models/Z3/Z3_A08_gate_tower_top/Z3_A08_gate_tower_top_trellis_BaseColor.png",
+    ),
+    hay=(A + "Resources/KnightStables/Models/Z1/Z1_A01_hay_bale/Z1_A01_hay_bale.fbx", None),
+    banner=(A + "Art/PawnRushMap/Kit/PR_BannerNavy.fbx", dict(Banner_Navy=(0.030, 0.062, 0.200), Gold=(0.80, 0.42, 0.075))),
+    grate=(A + "Art/PawnRushMap/Kit/PR_Portcullis_4.fbx", dict(Iron=(0.055, 0.052, 0.055), Gold=(0.80, 0.42, 0.075))),
     rook=(A + "Art/Pieces/Rook/Rook_Rigged.fbx", A + "Art/Pieces/Rook/Rook_Albedo.png"),
     pawn=(A + "Art/Pawn/Pawn.fbx", A + "Art/Pawn/PawnAlbedo.jpg"),
     bush=(
@@ -36,7 +48,7 @@ _c, _s = {}, {}
 
 def shells(o):
     """vertex -> number of the separate shell it belongs to (vertices in one place count as one)"""
-    _, inv = np.unique(np.round(o["P"] / o["P"][:, 1].max(), 4), axis=0, return_inverse=True)
+    _, inv = np.unique(np.round(o["P"] / np.ptp(o["P"], axis=0).max(), 4), axis=0, return_inverse=True)
     inv = inv.ravel()
     par = np.arange(inv.max() + 1)
 
@@ -69,7 +81,8 @@ def load(name):
             if isinstance(tx, str):
                 f = get(tx)
             elif isinstance(tx, dict):
-                f = get(tx[m]) if m in tx else None
+                f = tx.get(m)
+                f = get(f) if isinstance(f, str) else f  # a picture, or a plain colour
             else:
                 p = os.path.join(os.path.dirname(path), re.sub(r"\.\d+$", "", m) + ".png")
                 f = get(p) if os.path.exists(os.path.join(REPO, p)) else None
@@ -82,4 +95,4 @@ def load(name):
 if __name__ == "__main__":
     for n in SRC:
         p, s = load(n)
-        print(n, s.round(2), [(len(x[0]), os.path.basename(x[3] or "-"), x[4]) for x in p])
+        print(n, s.round(2), [(len(x[0]), os.path.basename(x[3]) if isinstance(x[3], str) else x[3], x[4]) for x in p])

@@ -11,10 +11,10 @@ from paths import out as outfile
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(REPO, "Docs/절차적맵/02_코드/blender/rampart"))
-import rr_layout as rl
+import rr_layout as rl  # noqa: E402
 
-from rampart import VIEWS
-from stage import F, Stage
+from rampart import VIEWS  # noqa: E402
+from stage import F, Stage  # noqa: E402
 
 HEX = dict(
     stone="dccfb9",

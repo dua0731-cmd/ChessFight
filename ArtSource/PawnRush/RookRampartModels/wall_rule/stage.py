@@ -17,11 +17,13 @@ from stonework import Work, flat, h01, lay
 s2l = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 F = np.array([1.0, 1.0, -1.0])
 FACE1, W1, SILL, MER, PAR = 16.5, 6.0, 1.1, 2.4, 1.5  # RookRampartBuilder: the outer wall's face, its walk, sill, tooth and parapet
-GRASS, SOIL, BLADES = (
+GRASS, EARTH, BLADES = (
     "Assets/Art/Tutorial/Textures/TU_Grass_BaseColor.png",
-    "Assets/Art/PawnRushCarriageYard/Textures/RCY_Soil_Albedo.png",
+    "Assets/Art/PawnRushMap/Textures/KS_AisleSand_Albedo.png",
     "Assets/Art/Tutorial/Textures/TU_GrassBlades_BaseColor.png",
 )
+SAND = "Assets/Resources/FlagDrillYard/Z3/FDY_Z3_Sand_"
+MORTAR_TONE = np.array([0.46, 0.44, 0.43])
 
 
 def rot(axis, deg):
@@ -31,146 +33,244 @@ def rot(axis, deg):
 
 
 class Stage:
-    def __init__(self, base=(0.66, 0.585, 0.475), rule=None, seed=11):
+    def __init__(self, base=(0.92, 0.69, 0.475), rule=None, seed=11, age=None):
         self.S = Scene()
         self.base = np.array(base)
         self.seed = seed
         self.rule = dict(RULE, **(rule or {}))
-        self.W = Work()
+        self.W = Work(age)
         self.mats = {}
-        self.wk = self.rule.get("wonk", 1.0)
-        self.stone = self.S.mat(
-            rough=0.82, spec=0.45, tex=self.S.tex(outfile("atlas_col.png")), ntex=self.S.tex(outfile("atlas_nor.png"), False), plainb=0.7
-        )
+        self.wk = self.rule["wonk"]
+        t = lambda f, srgb=True: self.S.tex(outfile(f), srgb)
+        self.stone = self.S.mat(rough=0.80, spec=0.5, tex=t("lib_col.png"), ntex=t("lib_nor.png", False), plainb=0.7)
+        self.loose = self.S.mat(rough=0.80, spec=0.5, tex=t("lib_col.png"), ntex=t("lib_grain.png", False), plainb=0.7)
         self.plain = self.S.mat(rough=0.9, spec=0.25, plainb=0.7)
+        a = np.asarray(Image.open(asset(SAND + "Albedo.png")).convert("RGB").resize((64, 64)), np.float32) / 255
+        self.sand = s2l(a).reshape(-1, 3).mean(0)
+        self.mortar = self.S.mat(
+            rough=0.95,
+            spec=0.2,
+            tex=self.S.tex(asset(SAND + "Albedo.png")),
+            ntex=self.S.tex(asset(SAND + "Normal.png"), False),
+            nscale=1.6,
+            plainb=0.7,
+        )
 
     # ---------------------------------------------------------------- stone
-    def run(self, p, q, y0, y1, seed, beds=None, keep=None, mortar=True):
+    def fill(self, place, L, y0, y1, seed, step=0.25):
+        """the joints' filling: a sheet of gritty mortar a little behind the stones' faces, not quite even"""
+        nx, ny = max(2, int(L / step) + 1), max(2, int((y1 - y0) / step) + 1)
+        U, V = np.meshgrid(np.linspace(0, L, nx), np.linspace(y0, y1, ny))
+        d = sw.MORTAR + 0.012 * np.sin(U * 2.3 + seed) * np.sin(V * 3.1 + seed * 2) + 0.008 * np.sin(U * 7.1) * np.sin(V * 6.3)
+        P, N = place(U.ravel(), V.ravel(), d.ravel())
+        a = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)).ravel()
+        T = np.concatenate([np.stack([a, a + 1, a + nx + 1], 1), np.stack([a, a + nx + 1, a + nx], 1)])
+        C = np.broadcast_to(self.base * MORTAR_TONE, P.shape).copy()
+        if self.W.age is not None:
+            C = C * self.W.age(P, N)
+        self.S.add(P * F, T, self.mortar, N=N * F, UV=np.stack([U.ravel() / 1.6, V.ravel() / 1.6], 1), C=C / self.sand)
+
+    def run(self, p, q, y0, y1, seed, beds=None, lod=2, mortar=True, foot=0.0):
+        """a straight wall; foot: how far the lowest course stands out"""
         place, L, d, n = flat(p, q)
         for it in lay(L, y0, y1, seed, self.rule, beds):
-            if keep is None or keep(it["q"]):
-                self.W.stone(it["q"], it["key"], place, self.base, self.rule)
+            self.W.stone(it["q"], it["key"], place, self.base, self.rule, lod, lift=foot if it["k"] == 0 else 0.0)
         if mortar:
-            c = np.array([(0, y0), (L, y0), (L, y1), (0, y1)], float)
-            P, N = place(c[:, 0], c[:, 1], np.full(4, -0.17))
-            self.S.add(P * F, [(0, 1, 2), (0, 2, 3)], self.plain, color=self.base * 0.28, N=N * F)
+            self.fill(place, L, y0, y1, seed, 0.25 if lod else 2.0)
         return place, L, d, n
 
-    def battlement(self, p, q, walk, first, seed, over=0.17, skip=(), sill=SILL, mer=MER, ml=2.4, pitch=4.0, depth=PAR):
-        """one row of long sill stones that stand out a little, fat teeth on it, each its own size and lean"""
-        place, L, d, n = flat(p, q)
-        ax = np.array([[d[0], 0, d[1]], [0, 1, 0], [n[0], 0, n[1]]])
-        at = lambda s, o, y: (p[0] + d[0] * s + n[0] * o, y, p[1] + d[1] * s + n[1] * o)
+    def row(self, at, ax, L, y, h, z0, z1, seed, wl=(0.9, 1.7), r=0.05, wonk=0.016, faces="+x-x+y-y+z", gap=0.016, var=1.0, tilt=0.0, cuts=3):
+        """loose stones side by side along a line: from y up to y + h, from z0 (inside) to z1 (outside) of the wall's face"""
         s, k = 0.0, 0
-        while s < L - 0.05:
-            w = 2.1 + 2.6 * h01(seed, 1, k)
-            w = L - s if L - s - w < 1.2 else w
+        while s < L - 0.02:
+            w = wl[0] + (wl[1] - wl[0]) * h01(seed, 1, k)
+            if L - s - w < wl[0] * 0.75:
+                w = L - s if L - s < wl[1] * 1.15 else (L - s) / 2
+            a = math.radians((h01(seed, 7, k) - 0.5) * 2 * tilt)
+            R = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]]) @ ax
             self.W.block(
-                at(s + w / 2, -(depth - over) / 2 + over / 2, walk + sill / 2 + 0.01 * (h01(seed, 2, k) - 0.5)),
-                ax,
-                (w - 0.02, sill, depth + over),
+                at(s + w / 2, (z0 + z1) / 2 + (h01(seed, 2, k) - 0.5) * wonk, y + h / 2),
+                R,
+                (w - 2 * gap, h - gap, z1 - z0),
                 (seed, 100 + k),
                 self.base,
-                r=0.20,
-                wonk=0.045 * self.wk,
-                fat=0.03,
+                r=r,
+                wonk=wonk,
+                faces=faces,
+                var=var,
+                cuts=cuts,
             )
             s += w
             k += 1
+
+    def tooth(self, c, ax, ml, h, depth, key, lean=1.0):
+        """a merlon: two courses and a capstone that stands out all round; c = middle of its foot"""
+        wk = self.wk
+        a = (h01(*key, 3) - 0.5) * 3.6 * wk * lean
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        R = np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]]) @ np.asarray(ax, float)
+        at = lambda x, y, z=0.0: np.asarray(c, float) + x * R[0] + y * R[1] + z * R[2]
+        cap = 0.25 + 0.05 * (h01(*key, 5) - 0.5) * wk
+        body = h - cap
+        h1 = body * (0.52 + 0.10 * (h01(*key, 4) - 0.5) * wk)
+        kw = dict(r=0.05, wonk=0.018 + 0.016 * wk, faces="+x-x+y-y+z-z", cuts=4)
+        y = 0.0
+        for row, hh in enumerate((h1, body - h1)):
+            two = h01(*key, 10 + row) < (0.80 if row == 0 else 0.55)
+            m = ml * (0.5 + (0.26 * (h01(*key, 12 + row) - 0.5) + (0.07 if row else -0.07)))
+            for i, (x0, x1) in enumerate(((0, m), (m, ml)) if two else ((0, ml),)):
+                o = (h01(*key, 14 + row, i) - 0.5) * 0.06 * wk
+                self.W.block(
+                    at((x0 + x1) / 2 - ml / 2, y + hh / 2, o), R, (x1 - x0 - 0.03, hh - 0.022, depth), (*key, 20 + 2 * row + i), self.base, **kw
+                )
+            y += hh
+        t = math.radians((h01(*key, 6) - 0.5) * 3.0 * wk)
+        C = np.array([[math.cos(t), math.sin(t), 0], [-math.sin(t), math.cos(t), 0], [0, 0, 1]]) @ R
+        o = (h01(*key, 8) - 0.5) * 0.07 * wk
+        self.W.block(
+            at(o, y + cap / 2 + abs(math.sin(t)) * ml * 0.2),
+            C,
+            (ml + 0.15, cap, depth + 0.15),
+            (*key, 30),
+            self.base * 1.05,
+            **dict(kw, r=0.075, var=0.6)
+        )
+
+    def battlement(self, p, q, walk, first, seed, skip=(), sill=SILL, mer=MER, ml=2.4, pitch=4.0, depth=PAR, over=0.15, back=False):
+        """a string course that stands out, a course of parapet, its coping, and the teeth: each its own stones, size and lean"""
+        place, L, d, n = flat(p, q)
+        ax = np.array([[d[0], 0, d[1]], [0, 1, 0], [n[0], 0, n[1]]])
+        at = lambda s, o, y: (p[0] + d[0] * s + n[0] * o, y, p[1] + d[1] * s + n[1] * o)
+        wk = self.wk
+        self.row(at, ax, L, walk - 0.17, 0.30, -0.35, over, seed + 1, (0.85, 1.9), 0.055, 0.012 + 0.012 * wk, tilt=0.5 * wk, var=0.8)
+        top = 0.20
+        self.row(
+            at,
+            ax,
+            L,
+            walk + 0.13,
+            sill - 0.13 - top,
+            -depth,
+            0.0,
+            seed + 2,
+            (0.7, 1.75),
+            0.055,
+            0.012 + 0.014 * wk,
+            tilt=0.5 * wk,
+            faces="+x-x+y-y+z-z",
+        )
+        self.row(
+            at,
+            ax,
+            L,
+            walk + sill - top,
+            top,
+            -depth - 0.03,
+            0.055,
+            seed + 3,
+            (0.8, 1.7),
+            0.045,
+            0.008 + 0.010 * wk,
+            tilt=0.4 * wk,
+            faces="+x-x+y-y+z-z",
+            var=0.7,
+        )
         core = [
             at(a, -o, y)
-            for y in (walk, walk + sill - 0.1)
-            for a, o in ((0.05, 0.06), (L - 0.05, 0.06), (L - 0.05, depth - 0.06), (0.05, depth - 0.06))
+            for y in (walk - 0.1, walk + sill - 0.06)
+            for a, o in ((0.05, 0.07), (L - 0.05, 0.07), (L - 0.05, depth - 0.07), (0.05, depth - 0.07))
         ]
         self.S.add(
             np.array(core) * F,
             [(0, 1, 5), (0, 5, 4), (2, 3, 7), (2, 7, 6), (4, 5, 6), (4, 6, 7), (1, 2, 6), (1, 6, 5), (3, 0, 4), (3, 4, 7)],
             self.plain,
-            color=self.base * 0.28,
+            color=self.base * 0.30,
         )
         s, k = first, 0
         while s <= L - ml * 0.5 + 0.01:
             if k not in skip and s >= -ml * 0.5:
-                a = (h01(seed, 3, k) - 0.5) * 5.0 * self.wk
-                dw, dh = (h01(seed, 4, k) - 0.5) * 0.34 * self.wk, (h01(seed, 5, k) - 0.5) * 0.30 * self.wk
-                R = (
-                    np.array(
-                        [
-                            [math.cos(math.radians(a)), math.sin(math.radians(a)), 0],
-                            [-math.sin(math.radians(a)), math.cos(math.radians(a)), 0],
-                            [0, 0, 1],
-                        ]
-                    )
-                    @ ax
-                )
-                self.W.block(
-                    at(s, -depth / 2 + 0.04 * h01(seed, 6, k), walk + sill + (mer - sill + dh) / 2 - 0.03),
-                    R,
-                    (ml + dw, mer - sill + dh, depth - 0.06),
-                    (seed, 200 + k),
-                    self.base,
-                    r=0.26,
-                    wonk=0.10 * self.wk,
-                    fat=0.05,
+                self.tooth(
+                    at(s, -depth / 2 + 0.04 * (h01(seed, 6, k) - 0.5) * wk, walk + sill - 0.01), ax, ml, mer - sill, depth - 0.10, (seed, 200 + k)
                 )
             s += pitch
             k += 1
 
-    def tower(self, cx, cz, r, y0, top, seed, crown=0.55, teeth=10, th=1.2, taper=0.42):
-        cs = top - 2.0
+    def tower(self, cx, cz, r, y0, top, seed, crown=0.55, teeth=10, th=1.2, taper=0.30, lod=2, corbels=None, crownh=1.9):
+        """a round tower: a foot that spreads, a shaft that narrows, corbels, and a crown that stands out on them with its own teeth"""
+        cs = top - crownh  # where the crown begins
 
         def fl(y):
             y = np.asarray(y, float)
-            t = np.clip((y - cs + 0.75) / 0.75, 0, 1)
-            f = np.clip((y - y0 - 1.0) / max(cs - 0.75 - y0 - 1.0, 0.1), 0, 1)
-            return (crown + taper) * t - taper * f
+            f = np.clip((y - y0 - 1.0) / max(cs - y0 - 1.0, 0.1), 0, 1)
+            return -taper * f + 0.22 * np.clip(1 - (y - y0) / 1.5, 0, 1) ** 1.5
 
-        def place(s, y, o):
-            a = s / r
-            rr = r + o + fl(y)
-            g = (fl(np.asarray(y) + 0.02) - fl(np.asarray(y) - 0.02)) / 0.04
-            g = np.clip(g, -1.2, 1.2)
-            q = 1 / np.sqrt(1 + g * g)
-            return np.stack([cx + np.sin(a) * rr, y, cz + np.cos(a) * rr], 1), np.stack([np.sin(a) * q, -g * q, np.cos(a) * q], 1)
+        def ring(off):
+            def place(s, y, o):
+                y = np.asarray(y, float)
+                a = np.asarray(s) / r
+                rr = r + o + off(y)
+                g = np.clip((off(y + 0.02) - off(y - 0.02)) / 0.04, -1.2, 1.2)
+                q = 1 / np.sqrt(1 + g * g)
+                return np.stack([cx + np.sin(a) * rr, y, cz + np.cos(a) * rr], 1), np.stack([np.sin(a) * q, -g * q, np.cos(a) * q], 1)
+
+            return place
 
         L = 2 * math.pi * r
-        body = sw.courses(y0, cs - 0.75, seed, self.rule)
-        beds = body + [cs, top]
-        for it in lay(L, y0, top, seed, dict(self.rule, wander=0.05, split=0.0), beds, loop=True):
-            self.W.stone(it["q"], it["key"], place, self.base, self.rule)
-        n = 48
+        kw = dict(self.rule, wander=min(0.05, self.rule["wander"]))
+        out = lambda y: np.full_like(np.asarray(y, float), crown)
+        for place, a, b, sd in ((ring(fl), y0, cs + 0.02, seed), (ring(out), cs, top, seed + 50)):
+            for it in lay(L, a, b, sd, kw, sw.courses(a, b, sd, dict(kw, big=0.95, small=0.95)) if sd != seed else None, loop=True):
+                self.W.stone(it["q"], it["key"], place, self.base, self.rule, lod)
+            self.fill(place, L, a, b, sd, 0.5)
+        n = 64
         a = np.arange(n) * 2 * math.pi / n
-        ys = [y0, cs - 0.75, cs, top]
-        P = np.concatenate(
-            [np.stack([cx + np.sin(a) * (r - 0.17 + float(fl(y))), np.full(n, y), cz + np.cos(a) * (r - 0.17 + float(fl(y)))], 1) for y in ys]
-        )
-        T = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n) for i in range(3) for j in range(n)] + [
-            (i * n + j, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(3) for j in range(n)
-        ]
-        self.S.add(P * F, T, self.plain, color=self.base * 0.28)
-        P = np.vstack(
-            [[cx, top - 0.02, cz], np.stack([cx + np.sin(a) * (r + crown - 0.1), np.full(n, top - 0.02), cz + np.cos(a) * (r + crown - 0.1)], 1)]
-        )
-        self.S.add(P * F, [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)], self.plain, color=self.base * 0.8)
-        rr = r + crown - 0.5
-        w = 2 * (r + crown) * math.sin(math.pi / teeth) * 0.60
-        for k in range(teeth):
-            a = 2 * math.pi * (k + 0.5) / teeth
-            ax = np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
-            t = (h01(seed, 3, k) - 0.5) * 5.0 * self.wk
-            c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
-            R = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) @ ax
-            hh = th + (h01(seed, 5, k) - 0.5) * 0.28 * self.wk
+        disc = lambda y, rr: np.vstack([[cx, y, cz], np.stack([cx + np.sin(a) * rr, np.full(n, y), cz + np.cos(a) * rr], 1)])
+        self.S.add(disc(cs + 0.01, r + crown - 0.08) * F, [(0, 1 + (j + 1) % n, 1 + j) for j in range(n)], self.plain, color=self.base * 0.55)
+        self.S.add(disc(top - 0.02, r + crown - 0.1) * F, [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)], self.plain, color=self.base * 0.8)
+
+        def frame(t):
+            return np.array([[math.cos(t), 0, -math.sin(t)], [0, 1, 0], [math.sin(t), 0, math.cos(t)]])
+
+        m = corbels or int(L / 1.15)
+        for k in range(m):  # corbels: two stones stepping out under the crown
+            t = 2 * math.pi * (k + 0.5 + 0.10 * (h01(seed, 61, k) - 0.5) * self.wk) / m
+            ax = frame(t)
+            for i, (h, o) in enumerate(((0.34, crown), (0.32, crown * 0.52))):
+                y = cs - (0.17 if i == 0 else 0.34 + 0.16)
+                rr = r - taper + (o + taper - 0.30) / 2 + 0.03
+                self.W.block(
+                    (cx + math.sin(t) * rr, y, cz + math.cos(t) * rr),
+                    ax,
+                    (0.46 - 0.05 * i, h - 0.015, o + taper + 0.30),
+                    (seed, 400 + 2 * k + i),
+                    self.base,
+                    r=0.05,
+                    wonk=0.012 + 0.012 * self.wk,
+                    faces="+x-x-y+z",
+                    var=0.6,
+                    cuts=2,
+                )
+        rr = r + crown
+        m = max(8, int(2 * math.pi * rr / 1.35))
+        w = 2 * rr * math.sin(math.pi / m)
+        for k in range(m):  # the crown's coping
+            t = 2 * math.pi * (k + 0.5) / m
             self.W.block(
-                (cx + math.sin(a) * rr, top + hh / 2 - 0.04, cz + math.cos(a) * rr),
-                R,
-                (w * (1 + (h01(seed, 4, k) - 0.5) * 0.14), hh, 1.05),
-                (seed, 200 + k),
+                (cx + math.sin(t) * (rr - 0.62), top + 0.08, cz + math.cos(t) * (rr - 0.62)),
+                frame(t),
+                (w - 0.03, 0.22, 1.45),
+                (seed, 600 + k),
                 self.base,
-                r=0.21,
-                wonk=0.08 * self.wk,
-                fat=0.045,
+                r=0.05,
+                wonk=0.008 + 0.010 * self.wk,
+                faces="+x-x+y-y+z-z",
+                var=0.7,
+                cuts=2,
             )
+        w = 2 * rr * math.sin(math.pi / teeth) * 0.60
+        for k in range(teeth):
+            t = 2 * math.pi * (k + 0.5) / teeth
+            self.tooth((cx + math.sin(t) * (rr - 0.62), top + 0.18, cz + math.cos(t) * (rr - 0.62)), frame(t), w, th, 1.15, (seed, 200 + k))
 
     # ---------------------------------------------------------------- everything else
     def tmat(self, f, **k):
@@ -216,14 +316,16 @@ class Stage:
         M = (R if R is not None else np.eye(3)) @ rot("y", yaw)
         s = np.broadcast_to(np.asarray(scale, float), 3)
         for P, N, UV, f, m in parts:
-            leaf = "Leaves" in m
+            leaf, own = "Leaves" in m, None if f is None or isinstance(f, str) else f
             self.S.add(
                 (P.reshape(-1, 3) * s) @ M.T + np.array(at) * F,
                 np.arange(len(P) * 3).reshape(-1, 3),
-                self.tmat(f, rough=0.35 if "iron" in m else rough, spec=spec),
+                self.tmat(
+                    None if own else f, rough=0.35 if "iron" in m else 0.4 if m == "Gold" else rough, spec=spec, metal=0.7 if m == "Gold" else 0.0
+                ),
                 N=None if N is None else (N.reshape(-1, 3) / s @ M.T).reshape(-1, 3, 3),
                 UV=UV,
-                color=(0.62, 0.62, 0.66) if "iron" in m else np.asarray(tint) * (1.25 if leaf else 1.0),
+                color=own or ((0.62, 0.62, 0.66) if "iron" in m else np.asarray(tint) * (1.25 if leaf else 1.0)),
             )
 
     def rod(self, a, b, r, color, n=10, mat=None):
@@ -244,19 +346,28 @@ class Stage:
         )
 
     def ground(self, x0, x1, z0, z1, height, mud, px=0.03, step=0.3):
-        """grass that wears to earth where mud(x, z) says so; one baked picture"""
+        """grass that wears to trodden earth where mud(x, z) says so; one baked picture"""
         g = np.asarray(Image.open(asset(GRASS)).convert("RGB"), np.float32) / 255
-        e = np.asarray(Image.open(asset(SOIL)).convert("RGB"), np.float32) / 255
+        e = np.asarray(Image.open(asset(EARTH)).convert("RGB"), np.float32) / 255
+        gs, es = g.shape[0], e.shape[0]
         w, h = int((x1 - x0) / px), int((z1 - z0) / px)
         X, Z = np.meshgrid(x0 + (np.arange(w) + 0.5) * px, z1 - (np.arange(h) + 0.5) * px)
-        G = s2l(g[(Z / 6.0 * 2048).astype(int) % 2048, (X / 6.0 * 2048).astype(int) % 2048])
-        E = s2l(e[(Z / 4.0 * 1024).astype(int) % 1024, (X / 4.0 * 1024).astype(int) % 1024])
-        G = G * np.array([1.95, 1.27, 2.3])
-        E = E / E.reshape(-1, 3).mean(0) * np.array([0.42, 0.285, 0.165])
+        G = s2l(g[(Z / 6.0 * gs).astype(int) % gs, (X / 6.0 * gs).astype(int) % gs])
+        E = s2l(e[(Z / 3.6 * es).astype(int) % es, (X / 3.6 * es).astype(int) % es])
+        broad = 0.5 + 0.25 * np.sin(X * 0.31 + 1.3 * np.sin(Z * 0.17)) + 0.25 * np.sin(Z * 0.43 + 1.1 * np.sin(X * 0.23 + 2))
+        G = (
+            G
+            / G.reshape(-1, 3).mean(0)
+            * (np.array([0.098, 0.158, 0.030]) * (1 - broad[..., None]) + np.array([0.160, 0.205, 0.046]) * broad[..., None])
+        )
+        E = E / E.reshape(-1, 3).mean(0)
+        E = E**0.8 * np.array([0.375, 0.245, 0.135]) * (0.84 + 0.30 * broad[..., None])
         lum = G.mean(-1)
-        m = mud(X, Z) + (lum / lum.mean() - 1) * 0.5
-        m = np.clip((m - 0.5) / 0.22 + 0.5, 0, 1)[..., None]
+        m0 = mud(X, Z) + (lum / lum.mean() - 1) * 0.55
+        m = np.clip((m0 - 0.5) / 0.16 + 0.5, 0, 1)[..., None]
         C = G * (1 - m) + E * m
+        ring = np.exp(-(((m0 - 0.52) / 0.13) ** 2))[..., None]  # damp soil where the turf breaks off
+        C = C * (1 - 0.30 * ring)
         im = (np.where(C <= 0.0031308, C * 12.92, 1.055 * np.maximum(C, 1e-9) ** (1 / 2.4) - 0.055) * 255).clip(0, 255).astype(np.uint8)
         nx, nz = int((x1 - x0) / step) + 1, int((z1 - z0) / step) + 1
         X, Z = np.meshgrid(np.linspace(x0, x1, nx), np.linspace(z0, z1, nz))
@@ -294,25 +405,28 @@ class Stage:
         T = (np.arange(len(P))[:, None, None] * 4 + np.array([[0, 1, 2], [0, 2, 3]])).reshape(-1, 3)
         N = np.zeros((len(P) * 4, 3))
         N[:, 1] = 1
-        self.S.add(P.reshape(-1, 3) * F, T, self.tmat(f or asset(BLADES), rough=0.8, spec=0.2), N=N, UV=UV.reshape(-1, 2), color=(1.75, 1.35, 1.6))
+        self.S.add(P.reshape(-1, 3) * F, T, self.tmat(f or asset(BLADES), rough=0.8, spec=0.2), N=N, UV=UV.reshape(-1, 2), color=(1.62, 1.02, 1.30))
 
     def finish(self):
-        P, T, N, UV, C = self.W.mesh()
-        self.stone_tris = len(T)
-        self.S.add(P * F, T, self.stone, N=N * F, UV=UV, C=C * 2.0)
+        for kind, mat in (("wall", self.stone), ("loose", self.loose)):
+            m = self.W.mesh(kind)
+            if m:
+                P, N, UV, C, T = m
+                self.S.add(P * F, T, mat, N=N * F, UV=UV, C=C * 2.0)  # the sheet holds half the relative colour
+        self.stone_tris = self.W.tris()
         return self
 
-    def shoot(self, out, eye, look, fov, size=(1280, 720), spp=24, sun=(-0.62, 0.60, -0.52), **k):
+    def shoot(self, out, eye, look, fov, size=(1280, 720), spp=24, sun=(-0.76, 0.58, -0.40), **k):
         o = dict(
             bounce=2,
             passes=4,
             sunc=(5.2, 4.95, 4.5),
             gnd=(0.16, 0.20, 0.07),
-            expo=0.78,
+            expo=0.84,
             sunr=0.012,
             sky=sky(),
             skygain=0.62,
-            seegain=1.18,
+            seegain=1.10,
             skyrot=0.0,
         )
         o.update(k)

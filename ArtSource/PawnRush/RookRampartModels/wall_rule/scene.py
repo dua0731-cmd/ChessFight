@@ -98,7 +98,10 @@ class Scene:
         skyrot=0.0,
         skygain=1.0,
         seegain=1.0,
+        ss=2,
     ):
+        """ss: drawn that many times larger with as many rays in all, then brought down: clean edges"""
+        size, spp, passes = (size[0] * ss, size[1] * ss), max(2, -(-spp // (ss * ss))), passes + (ss > 1)
         f = out + ".bin"
         with open(f, "wb") as h:
             h.write(struct.pack("<8i", size[0], size[1], spp, bounce, self.tris(), len(self.M), len(self.T), passes))
@@ -119,6 +122,7 @@ class Scene:
                 h.write(sky.astype(np.float32).tobytes())
         subprocess.run([renderer(), f, out + ".ppm"], check=True)
         im = Image.open(out + ".ppm")
+        im = im.reduce(ss) if ss > 1 else im
         im.save(out + ".png")
         os.remove(f)
         os.remove(out + ".ppm")

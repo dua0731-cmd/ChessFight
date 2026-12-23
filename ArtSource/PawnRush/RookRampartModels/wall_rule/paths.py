@@ -27,6 +27,7 @@ def asset(path):
         subprocess.run(git + ["fetch", "origin", "main", "--include=" + path], check=True, capture_output=True)
         with open(here, "rb") as f:
             real = subprocess.run(git + ["smudge"], stdin=f, capture_output=True, check=True).stdout
-        with open(dst, "wb") as f:
+        with open(dst + str(os.getpid()), "wb") as f:
             f.write(real)
+        os.replace(f.name, dst)  # two runs at once must not see half a file
     return dst
