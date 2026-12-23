@@ -35,13 +35,25 @@ namespace ChessFight.BotPlay
             public bool Jumps, Moving;  // (Moving: a moving part at one end)
         }
 
+        // What the body does at a look: leaves the ground (by a jump, off an edge, thrown), throws itself down.
+        public enum Do : byte { Jump, Off, Thrown, Dive, AirDive }
+        public struct Act
+        {
+            public Do What;
+            public int Row;             // the last look before it (an air dive: the look it is at)
+            public int Land;            // the first look on its feet again (past the end: none)
+            public int Down;            // a dive: its last look flat out
+            public bool Climbs;         // up a ledge by the hands on the way
+        }
+
         public sealed class Clip
         {
+            public Act[] Acts;
             public int Index;
             public Row[] R;
             public float ToGo, Behind;  // s from its end to the course's end by the best chain; s slower than the best from its place
             public bool Goal;
-            public int[] Next;
+            public int[] Next;           // the pieces that go on from its end, the best first
             public float[] Link;        // s between its end and the next one's start
             public Hop[] Hops;
             public int[] HopAt;         // the hop a look is in the middle of (-1: none)
@@ -49,6 +61,12 @@ namespace ChessFight.BotPlay
             public float Speed0;        // m/s at its start
             public float RunUp;         // m on its feet before the first look off them
             public float Seconds => (R.Length - 1) * Step;
+            // s from its end to another one's start (one that does not go on from it: a step's time)
+            public float LinkTo(Clip c)
+            {
+                for (int i = 0; i < Next.Length; i++) if (Next[i] == c.Index) return Link[i];
+                return .3f;
+            }
         }
 
         public string Key = "";
@@ -175,6 +193,35 @@ namespace ChessFight.BotPlay
                 last = i;
             }
             c.Hops = hops.ToArray();
+            var acts = new List<Act>();
+            for (int i = 1; i < c.R.Length; i++)
+            {
+                On was = c.R[i - 1].Kind, now = c.R[i].Kind;
+                if (was == now) continue;
+                bool stood = c.R[i - 1].Stands;
+                var a = new Act { Row = i - 1, Land = c.R.Length, Down = i };
+                for (int j = i; j < c.R.Length; j++) if (c.R[j].Stands) { a.Land = j; break; }
+                if (now == On.Air && (stood || was == On.Dive || was == On.Up))
+                {
+                    bool jump = false, thrown = false;
+                    for (int j = Mathf.Max(0, i - 5); j <= i; j++) jump |= (c.R[j].Keys & Jump) != 0;
+                    for (int j = i; j < Mathf.Min(c.R.Length, i + 5); j++) thrown |= (c.R[j].Keys & Thrown) != 0;
+                    if (!stood) continue;       // (slid off an edge: the dive goes on)
+                    a.What = thrown ? Do.Thrown : jump ? Do.Jump : Do.Off;
+                    // (a stair, a kerb: walked over)
+                    if (a.What == Do.Off && a.Land < c.R.Length && a.Land - a.Row <= 5 && Mathf.Abs(c.R[a.Land].P.y - c.R[a.Row].P.y) < .45f) continue;
+                    for (int j = i; j < a.Land; j++) a.Climbs |= c.R[j].Kind == On.Climb;
+                }
+                else if (now == On.Dive && (stood || was == On.Air))
+                {
+                    a.What = stood ? Do.Dive : Do.AirDive;
+                    if (!stood) a.Row = i;
+                    for (int j = i; j < a.Land; j++) if (c.R[j].Kind == On.Dive) a.Down = j;
+                }
+                else continue;
+                acts.Add(a);
+            }
+            c.Acts = acts.ToArray();
             for (int i = 1; i < c.FirstLeave; i++) c.RunUp += Flat(c.R[i].P - c.R[i - 1].P).magnitude;
             int k = Mathf.Min(2, c.R.Length - 1);
             c.Speed0 = k > 0 ? Flat(c.R[k].P - c.R[0].P).magnitude / (k * Step) : 0f;

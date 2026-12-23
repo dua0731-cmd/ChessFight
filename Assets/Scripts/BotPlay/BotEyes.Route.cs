@@ -63,6 +63,8 @@ namespace ChessFight.BotPlay
                 var m = NewMover(Kind.Shuttle, d.Carriage, body, null, "LibraryShuttle");
                 m.Shuttle = d;
                 if (m.Shapes.Length == 0) continue;
+                // (its deck, "Conveyor collision", is a body of its own that rides it)
+                foreach (var rb in d.Carriage.GetComponentsInChildren<Rigidbody>(true)) taken.Add(rb.GetInstanceID());
                 if (body != null) taken.Add(body.GetInstanceID());
                 Activate(m);
             }

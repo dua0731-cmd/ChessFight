@@ -44,6 +44,7 @@ namespace ChessFight.BotPlay
             if (section < 0 || section >= round.Sections.Count || (Only >= 0 && section != Only)) return null;
             int key = section * 2 + team;
             if (!prebuilding && team >= 0 && team < 2 && section > reached[team]) { int was = reached[team]; reached[team] = section; RebuildNext(was, section, team); }   // (WayWorld.Rebuild.cs)
+            if (RoutesOf(section) != null) return null;   // (prepared ways: no map - WayWorld.Routes.cs)
             if (maps.TryGetValue(key, out var map))
             {
                 if (map != null)
@@ -490,7 +491,7 @@ namespace ChessFight.BotPlay
 
         bool NearEnd(int team, int section)
         {
-            if (!maps.TryGetValue(section * 2 + team, out var here) || here == null || here.NoWay) return true;
+            if (RoutesOf(section) == null && (!maps.TryGetValue(section * 2 + team, out var here) || here == null || here.NoWay)) return true;
             foreach (var p in Pilots)
             {
                 if (p.Team != team) continue;
@@ -555,6 +556,7 @@ namespace ChessFight.BotPlay
             if (TickGap > 0 && now - lastTick < TickGap) return;
             lastTick = now;
             var watch = Stopwatch.StartNew();
+            WatchRoutes(now);
             foreach (var kv in used)
             {
                 if (now - kv.Value > 5.0 || (kv.Key.NoWay && kv.Key.PartialAt < 0f && !TickNoWay)) continue;

@@ -287,6 +287,9 @@ def speed(r):
     return math.hypot(r.vx, r.vz) / 100
 
 
+WALK = 3.                                          # m: two clips this far apart on floor people walked on are joined by a walk
+
+
 def make(a):
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(HERE, "sections.json"), encoding="utf-8") as f:
@@ -371,6 +374,26 @@ def course(key, visits, marks, stand, sections, a):
         c.goes = next((j for j, r in enumerate(c.rows) if r.kind not in (GROUND, MOVER)), len(c.rows))
         c.run_up = sum(flat(p, q) for p, q in zip(c.rows[:c.goes], c.rows[1:c.goes])) / 100
         c.cost = c.sec + .6 * c.moves
+    # the still floor people walked on: half-metre squares with their heights (cm / 10)
+    floor = collections.defaultdict(set)
+    for i, (movers, rows) in marks.items():
+        v = visits.get(i)
+        if v is None or len(rows) != len(v["c"]["t"]):
+            continue
+        q = v["c"]
+        for x, y, z, fl, st, m in zip(q["x"], q["y"], q["z"], q["fl"], q["st"], rows):
+            if m[0] == -1 and (fl or 0) & 1 and not st:
+                floor[int(x // 50), int(z // 50)].add(round(y / 10))
+
+    def walked(b, p):
+        n = max(1, int(flat(b, p) // 25))
+        for j in range(n + 1):
+            x, y, z = (getattr(b, w) + (getattr(p, w) - getattr(b, w)) * j / n for w in "xyz")
+            if not any(abs(h * 10 - y) <= 30 for dx in (-1, 0, 1) for dz in (-1, 0, 1)
+                       for h in floor.get((int(x // 50) + dx, int(z // 50) + dz), ())):
+                return False
+        return True
+
     # who may follow whom
     cell = collections.defaultdict(list)
     for c in clips:
@@ -385,7 +408,7 @@ def course(key, visits, marks, stand, sections, a):
         if e.goal:
             continue
         if b.kind == GROUND:
-            near = [s for dx in (-1, 0, 1) for dz in (-1, 0, 1) for s in cell.get((0, int(b.x // 120) + dx, int(b.z // 120) + dz), ())]
+            near = [s for dx in range(-3, 4) for dz in range(-3, 4) for s in cell.get((0, int(b.x // 120) + dx, int(b.z // 120) + dz), ())]
         else:
             near = cell.get((1, e.num[b.sup]), ())
         for s in near:
@@ -399,6 +422,10 @@ def course(key, visits, marks, stand, sections, a):
                 d, dy = flat(b, p) / 100, abs(b.y - p.y) / 100
             else:
                 d, dy = math.hypot(b.lx - p.lx, b.lz - p.lz) / 100, abs(b.ly - p.ly) / 100
+            if b.kind == GROUND and 1.2 < d <= WALK and dy <= .35 and b.clear >= QUIET and p.clear >= QUIET \
+                    and (speed(p) < 4 or s.run_up >= 1) and walked(b, p):
+                e.succ.append((.4 + d / 3.5, s))        # (0.74 s and more: the bot walks over there itself)
+                continue
             if d > 1.2 or dy > .35:
                 continue
             vb, vp = speed(b), speed(p)
@@ -467,7 +494,9 @@ def course(key, visits, marks, stand, sections, a):
     with open(f, "wb") as q:
         q.write(o)
     first = sorted((g[c.i], c.i) for c in keep if c.a.kind == GROUND)
-    entry = [c for c in keep if c.a.kind == GROUND and c.a.z / 100 < min(x.a.z for x in keep) / 100 + 4]
+    x0, y0, z0 = next(sections[visits[i]["sec"]]["entry"] for i in marks if i in visits)
+    low = min((c.a.z / 100 for c in keep if c.a.kind == GROUND and abs(c.a.y / 100 - y0) < 1.5), default=z0)
+    entry = [c for c in keep if c.a.kind == GROUND and c.a.z / 100 < max(low, z0) + 4 and abs(c.a.y / 100 - y0) < 1.5]
     print(f"== {key}: {len(clips)} clips, {len(keep)} kept, {rows} rows, {len(o)} bytes; {len(used)} moving parts; left out: {dict(why)}")
     if entry:
         e = min(entry, key=lambda c: g[c.i])

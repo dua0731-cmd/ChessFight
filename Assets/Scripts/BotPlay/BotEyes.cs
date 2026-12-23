@@ -244,7 +244,7 @@ namespace ChessFight.BotPlay
             else
                 foreach (var c in m.Root.GetComponentsInChildren<Collider>(true))
                 {
-                    if (c == null || c.isTrigger || c.GetComponentInParent<Rigidbody>(true) != m.Body) continue;
+                    if (c == null || c.isTrigger || m.K != Kind.Shuttle && c.GetComponentInParent<Rigidbody>(true) != m.Body) continue;
                     if (!ShapeOf(c, rootP, inv, out var s)) continue;
                     list.Add(s);
                     m.Colliders.Add(c.GetInstanceID());
@@ -918,7 +918,7 @@ namespace ChessFight.BotPlay
             int sections = round.Sections.Count;
             for (int si = -1; si < sections; si++)
             {
-                int[] kinds = new int[5];
+                int[] kinds = new int[6];
                 int quiet = 0, quietStatics = 0, shapes = 0;
                 var types = new Dictionary<string, int>();
                 foreach (var m in Movers)
@@ -934,14 +934,14 @@ namespace ChessFight.BotPlay
                 if (si >= 0)
                     foreach (var s in statics)
                         if (s.C != null && SectionOf(s.C.transform) == si) quietStatics++;
-                if (si < 0 && kinds[0] + kinds[1] + kinds[2] + kinds[3] + kinds[4] + quiet == 0) continue;
+                if (si < 0 && kinds[0] + kinds[1] + kinds[2] + kinds[3] + kinds[4] + kinds[5] + quiet == 0) continue;
                 var list = new List<KeyValuePair<string, int>>(types);
                 list.Sort((a, b) => b.Value != a.Value ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key));
                 var sb = new StringBuilder();
                 foreach (var kv in list) { if (sb.Length > 0) sb.Append(','); sb.Append(kv.Key).Append(':').Append(kv.Value); }
                 var s0 = si >= 0 ? round.Sections[si] : null;
                 world.Line("eyes_index")?.I("idx", si).S("id", s0 != null ? s0.Id : null).S("name", s0 != null ? s0.DisplayName : "outside")
-                     .I("exact_obstacle", kinds[0]).I("exact_motion", kinds[1]).I("watched_body", kinds[2])
+                     .I("exact_obstacle", kinds[0]).I("exact_motion", kinds[1] + kinds[5]).I("watched_body", kinds[2])
                      .I("watched_transform", kinds[3]).I("watched_dynamic", kinds[4]).I("quiet_bodies", quiet)
                      .I("quiet_colliders", quietStatics).I("shapes", shapes).S("types", sb.ToString()).End();
             }

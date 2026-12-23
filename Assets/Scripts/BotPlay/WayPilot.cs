@@ -36,6 +36,8 @@ namespace ChessFight.BotPlay
         }
 
         readonly BotWorld world;
+        readonly BotPersona persona;
+        readonly int seedOf;
         readonly BotEyes eyes;
         readonly WayWorld way;
         readonly string name;
@@ -78,7 +80,7 @@ namespace ChessFight.BotPlay
         double nextLine;
 
         // Waiting for a platform or riding one: the runner's safety net holds its clock for it.
-        public bool Queued => !Lost && (deck != null || (leap != null && leap.Timed && leap.To != null) || (plan.Ok && plan.Boards) || RopeQueued || HandQueued);   // (HandQueued: WayPilot.Robes.cs)
+        public bool Queued => !Lost && (routed && prepared.Waiting || deck != null || (leap != null && leap.Timed && leap.To != null) || (plan.Ok && plan.Boards) || RopeQueued || HandQueued);   // (HandQueued: WayPilot.Robes.cs)
 
         // Look first (12-18 evening; JY's 15:20 game, a normal one: he stood 38 % of his stair hall and 30 % of his
         // observatory, the bots 4 and 7 %): the first time it comes to a jump, a ride or a rope of its way it stops short and
@@ -162,6 +164,8 @@ namespace ChessFight.BotPlay
             this.world = world;
             this.name = name;
             this.team = team;
+            persona = p;
+            seedOf = seed;
             eyes = world.Eyes;
             way = world.Way;
             rng = new System.Random(unchecked(seed * 6131 + 77));
@@ -352,7 +356,7 @@ namespace ChessFight.BotPlay
         // Metres from where it stands to its floor's edge (99: not known).
         // Standing and waiting on the plan's own time (resting where it is, a deck coming, a timed leap more than a second off):
         // the moments a person shifts and looks round (PawnRushBotRunner.Human.cs, round 19).
-        public bool HasLeap => leap != null;
+        public bool HasLeap => leap != null || routed && prepared.Busy;
 
         public bool WaitsOnPlan => !Lost && map != null && node >= 0 && deck == null && !holding && ropeOn == null && !leapRunning
             && (leap == null ? resting || (plan.Ok && plan.Boards) : leap.Timed && !leap.Jumped && !leap.Running && leap.At - now > 1.0);
@@ -360,7 +364,7 @@ namespace ChessFight.BotPlay
         public float EdgeHere => map != null && node >= 0 && node < map.N ? map.Edge[node] : 99f;
 
         // Seconds from where it stands to its section's end by its map (V), or -1 not known.
-        public float ToEnd(int section) => map != null && map.Section == section && node >= 0 && node < map.N && map.V[node] < WayMap.Reached ? map.V[node] : -1f;
+        public float ToEnd(int section) => routed ? (this.section == section ? prepared.ToEnd : -1f) : map != null && map.Section == section && node >= 0 && node < map.N && map.V[node] < WayMap.Reached ? map.V[node] : -1f;
 
         // ------------------------------------------------------------------ its own way (route taste)
 
@@ -455,6 +459,7 @@ namespace ChessFight.BotPlay
         // Knocked down, back from a fall: what it was doing is over.
         public void Reset(string why)
         {
+            prepared?.Reset(why);
             if (why == "down" && map != null) Hit();
             if (leap != null && leap.Jumped && (why == "fall" || why == "respawn")) Missed("fell");
             if (why == "fall" || why == "respawn") shaken = true;
@@ -476,7 +481,9 @@ namespace ChessFight.BotPlay
 
         public PawnInput Step(RagdollPawn pawn, int section, double T, float dt, out bool dived, out bool jumped)
         {
-            var input = Steps(pawn, section, T, dt, out dived, out jumped);
+            var input = new PawnInput();
+            if (Routed(pawn, section, T, dt, ref input, out dived, out jumped)) return input;   // (WayPilot.Route.cs)
+            input = Steps(pawn, section, T, dt, out dived, out jumped);
             QuietCheck(pawn, T, input);   // (WayPilot.Back.cs)
             // (what it asked for over the ground: whatever moves it faster than that pushes it)
             asked = Flat(input.move) * (input.sprint ? WayMap.SprintTop : WayMap.RunTop);

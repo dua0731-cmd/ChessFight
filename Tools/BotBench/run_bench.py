@@ -64,7 +64,7 @@ def main():
                 todo.append((tag, key, seed, out, os.path.abspath(exe)))
     print(f"{len(todo)} runs, {a.jobs} at a time", flush=True)
     running, done, t0 = [], 0, time.time()
-    limit = a.seconds * (1.5 if a.real else 4) + 300
+    limit = a.seconds * 1.5 + 300 if a.real else max(3600, a.seconds * 4 + 300)
     flags = 0x00004000 if os.name == "nt" and not a.real else 0      # BELOW_NORMAL_PRIORITY_CLASS
     while todo or running:
         while todo and len(running) < a.jobs:

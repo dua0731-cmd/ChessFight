@@ -87,6 +87,8 @@ namespace ChessFight.BotPlay
                 for (int r = 0; r < c.R.Length - 1; r += 4)
                 {
                     if (c.R[r].Kind != On.Ground || c.R[r].Clear < 3f) continue;
+                    // (got on to from a stand: with the run its next jump needs)
+                    if (RunTo(c, r, out float fast) < RunNeed(fast) && (r > 4 || c.Speed0 > 1.2f)) continue;
                     long key = Cell(c.R[r].P.x, c.R[r].P.z);
                     if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<Spot>();
                     list.Add(new Spot { Clip = c.Index, Row = r });
@@ -94,6 +96,31 @@ namespace ChessFight.BotPlay
             }
             Debug.Log($"[BotPlay] prepared ways: {book.Key}, {book.Clips.Length} pieces ({Missing} left out), {parts.Length} moving parts ({lost} not found{(lost > 0 ? ": " + first + " ..." : "")}), {dangers.Count} dangers");
         }
+
+        public const float Accel = 11f;                // m/s2 a pawn gets up to its run by
+
+        // Metres on its feet from a look to the next jump or dive of the piece (99: none), and how fast that is left at.
+        public static float RunTo(Clip c, int r, out float fast)
+        {
+            fast = 0f;
+            foreach (var a in c.Acts)
+            {
+                if (a.Row < r) continue;
+                float m = 0f;
+                for (int j = r + 1; j <= a.Row && j < c.R.Length; j++) { var d = c.R[j].P - c.R[j - 1].P; d.y = 0f; m += d.magnitude; }
+                int b = Mathf.Max(0, a.Row - 3);
+                if (a.Row > b)
+                {
+                    var d = c.R[a.Row].Kind == On.Mover && c.R[b].Kind == On.Mover ? c.R[a.Row].L - c.R[b].L : c.R[a.Row].P - c.R[b].P;
+                    d.y = 0f;
+                    fast = d.magnitude / ((a.Row - b) * RouteBook.Step);
+                }
+                return m;
+            }
+            return 99f;
+        }
+
+        public static float RunNeed(float fast) => fast < 1f ? 0f : fast * fast / (2f * Accel) + .2f;
 
         static long Cell(float x, float z) => ((long)Mathf.FloorToInt(x) << 32) ^ (uint)Mathf.FloorToInt(z);
 
@@ -333,6 +360,21 @@ namespace ChessFight.BotPlay
                 Spend(1);
                 var feet = Place(c, r, t + s) - Vector3.up * Book.Stand;
                 if (eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, on) != null || Threat(a, c, r, feet, t + s)) return s;
+            }
+            return most;
+        }
+
+        // The same for any spot near the piece (hips).
+        public float ClearSpot(Clip c, Vector3 at, double t, float most)
+        {
+            var a = Ready(c);
+            if (a.Out) return 0f;
+            if (a.Near.Count == 0 && a.Threats.Count == 0) return most;
+            for (float s = 0f; s < most; s += .2f)
+            {
+                Spend(1);
+                var feet = at - Vector3.up * Book.Stand;
+                if (eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, null) != null || Threat(a, c, 0, feet, t + s)) return s;
             }
             return most;
         }
