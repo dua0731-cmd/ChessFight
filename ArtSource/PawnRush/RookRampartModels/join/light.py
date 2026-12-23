@@ -8,6 +8,7 @@ its pictures are 2048 (colour) and 1024 (normals), its LOD1 is half of that.
 import bpy
 import numpy as np
 import soup as S
+from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
 
 import bmesh  # comes with bpy, after it
@@ -75,36 +76,65 @@ def _smooth(o, angle):
     o.data.set_sharp_from_angle(angle=np.radians(angle))
 
 
-def _shaded_as(far, near, k=8):
-    """the far copy's corners get the near one's normals: the normal picture was baked over those. A stone's flat face, which now runs to its rounded edge
-    in one triangle, gets one normal instead: with the edge's at its corners every stone turns patchy"""
+FAR = 8.0  # a far copy's UV lies this many pictures to the right: the pictures repeat, so it looks the same, and who writes the models can tell it
+
+
+def is_far(s):
+    """which triangles of a soup come from a far copy: they are drawn without the normal picture"""
+    return s.UV[:, :, 0].mean(1) > FAR / 2
+
+
+def _shaded_as(far, near, round_=None, k=8):
+    """the far copy's corners get the near one's normals, one for every point where the surface is smooth. A stone's flat face, which now runs to its
+    rounded edge in one triangle, looks straight ahead instead: with the edge's normals at its corners every stone turns patchy. round_: False: straight
+    ahead is one of the axes; True: out of a tower's middle, or up; None: nothing here is flat (rolls, roofs, figures).
+    The far copy is drawn without the normal picture: that holds what the near copy's own triangles lack, and would show them on the far ones"""
     B = np.array([(1, 1, 1), (8, 1, 1), (1, 8, 1), (1, 1, 8), (4.5, 4.5, 1), (1, 4.5, 4.5), (4.5, 1, 4.5)], np.float32)
     B /= B.sum(1, keepdims=True)
     P, N = np.einsum("bk,tkc->tbc", B, near.P).reshape(-1, 3), np.einsum("bk,tkc->tbc", B, near.N).reshape(-1, 3)
     unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-20)  # noqa: E731
     F = np.repeat(unit(np.cross(near.P[:, 1] - near.P[:, 0], near.P[:, 2] - near.P[:, 0])), len(B), 0)
-    f = unit(np.cross(far.P[:, 1] - far.P[:, 0], far.P[:, 2] - far.P[:, 0]))
+    g = np.cross(far.P[:, 1] - far.P[:, 0], far.P[:, 2] - far.P[:, 0])
+    f = unit(g)
     tree = cKDTree(P)
 
-    def look(q, f):
+    def look(q, f, least=0.3):
         d, i = tree.query(q, k=min(k, len(P)))
-        w = np.clip((F[i] * f[:, None]).sum(2) - 0.3, 0, 1) / (d + 1e-3) ** 2
+        w = np.clip((F[i] * f[:, None]).sum(2) - least, 0, 1) / (d + 1e-3) ** 2
         n = (N[i] * w[..., None]).sum(1)
         return np.where(np.linalg.norm(n, axis=1, keepdims=True) > 1e-9, unit(n), f)
 
-    corner = look((far.P * 0.94 + far.P.mean(1, keepdims=True) * 0.06).reshape(-1, 3), np.repeat(f, 3, 0)).reshape(-1, 3, 3)
-    B = np.array([(i, j, 6 - i - j) for i in range(1, 5) for j in range(1, 6 - i)], np.float32) / 6
-    inner = look(np.einsum("bk,tkc->tbc", B, far.P).reshape(-1, 3), np.repeat(f, len(B), 0)).reshape(len(far), len(B), 3)
-    mid = unit(np.median(inner, 1))
-    same = (inner * mid[:, None]).sum(2) > np.cos(np.radians(12))
-    flat = same.mean(1) >= 0.5
-    corner[flat] = unit((inner * same[..., None]).sum(1))[flat][:, None]
+    corner = look((far.P * 0.94 + far.P.mean(1, keepdims=True) * 0.06).reshape(-1, 3), np.repeat(f, 3, 0))
+    # one normal for all the triangles round a point that do not turn away from each other
+    _, v = np.unique(np.round(far.P.reshape(-1, 3), 4), axis=0, return_inverse=True)
+    v, face = v.reshape(-1), np.repeat(f, 3, 0)
+    at = csr_matrix((np.ones(len(v)), (np.arange(len(v)), v)))
+    pair = (at @ at.T).tocoo()
+    w = np.clip((face[pair.row] * face[pair.col]).sum(1) - 0.5, 0, 1) * np.repeat(np.linalg.norm(g, axis=1), 3)[pair.col]
+    corner = unit(np.stack([np.bincount(pair.row, w * corner[pair.col, c], len(v)) for c in range(3)], 1) + corner * 1e-6).reshape(-1, 3, 3)
+    if round_ is not None:
+        B = np.array([(i, j, 6 - i - j) for i in range(1, 5) for j in range(1, 6 - i)], np.float32) / 6
+        q = np.einsum("bk,tkc->tbc", B, far.P)
+        inner = look(q.reshape(-1, 3), np.repeat(f, len(B), 0)).reshape(len(far), len(B), 3)
+        one = np.eye(3)
+        if round_:  # out of the axis, along the wall, up; every corner its own
+            a = np.arctan2(far.P[:, :, 0], far.P[:, :, 2])
+            z = np.zeros_like(a)
+            ways = np.stack([np.stack([np.sin(a), z, np.cos(a)], -1), np.stack([np.cos(a), z, -np.sin(a)], -1), np.stack([z, z + 1, z], -1)], 2)
+        else:
+            ways = np.broadcast_to(one, (len(far), 3, 3, 3))
+        ways = np.concatenate([ways, -ways], 2)  # triangles, corners, directions, xyz
+        middle = unit(ways.mean(1))
+        near_to = np.einsum("tbc,tdc->tbd", inner, middle)
+        best = near_to.mean(1).argmax(1)
+        flat = (np.take_along_axis(near_to, best[:, None, None], 2)[:, :, 0] > np.cos(np.radians(16))).mean(1) >= 0.5
+        corner[flat] = np.take_along_axis(ways, best[:, None, None, None], 2)[:, :, 0][flat]
     return S.Soup(far.P, corner.astype(np.float32), far.UV)
 
 
-def half(light, ratio=0.5, crease=40, weld=3e-4):
-    """the far copy of a light soup (LOD1): half its triangles, its own UV and pictures kept. weld: cuts leave points a hair apart, which would hold
-    the mesh together like seams"""
+def half(light, ratio=0.5, crease=40, weld=3e-4, round_=None):
+    """the far copy of a light soup (LOD1): half its triangles, its own UV and pictures kept (but FAR). weld: cuts leave points a hair apart, which would
+    hold the mesh together like seams. round_: _shaded_as's"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     o = _mesh("far", light)
     b = bmesh.new()
@@ -121,7 +151,8 @@ def half(light, ratio=0.5, crease=40, weld=3e-4):
     m.use_collapse_triangulate = True
     bpy.ops.object.modifier_apply(modifier="d")
     _smooth(o, crease * 2)
-    return _shaded_as(_soup(o), light)
+    out = _shaded_as(_soup(o), light, round_)
+    return S.Soup(out.P, out.N, out.UV + np.array([FAR, 0], np.float32))
 
 
 def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, samples=4):

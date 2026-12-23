@@ -127,14 +127,17 @@ def wall(path, quarter, seams, tris=6000, size=2048):
 
 def far_wall(parts, rows=0.2, merlons=0.3):
     """the far copy (LOD1): every row and every merlon lightened by itself, so that the same stones lie in the same places"""
-    out = {k: [W.Run(light.half(r.s, rows), r.joints, r.name) for r in parts[k]] for k in ("foot", "courses", "collar")}
-    out["merlons"] = [light.half(m, merlons) for m in parts["merlons"]]
+    flat = dict(foot=None, courses=False, collar=None)
+    out = {k: [W.Run(light.half(r.s, rows, round_=flat[k]), r.joints, r.name) for r in parts[k]] for k in flat}
+    out["merlons"] = [light.half(m, merlons, round_=False) for m in parts["merlons"]]
     return out
 
 
 def far_tower(parts, foot=0.35, courses=0.25, crown=0.35):
     return dict(
-        foot=light.half(parts["foot"], foot), courses=[(light.half(s, courses), h, j) for s, h, j in parts["courses"]], crown=light.half(parts["crown"], crown)
+        foot=light.half(parts["foot"], foot),
+        courses=[(light.half(s, courses, round_=True), h, j) for s, h, j in parts["courses"]],
+        crown=light.half(parts["crown"], crown),
     )
 
 
@@ -204,7 +207,7 @@ def gate(path, quarter, arch, tris=12000, size=2048):
     s = K.spread(s, 0, [lo[0], a, b, hi[0]], [0, side, side + b - a, GATE[0] + 0.16])
     s = K.spread(s, 2, [lo[2], hi[2]], [-GATE[2], ROLL])
     l, *pics = light.lighten(s, pic["base"], tris, size)
-    return dict(soup=lifted(l, -0.08, 0), far=lifted(light.half(l, 0.3), -0.08, 0), pics=pics, tris=len(l))
+    return dict(soup=lifted(l, -0.08, 0), far=lifted(light.half(l, 0.3, round_=False), -0.08, 0), pics=pics, tris=len(l))
 
 
 def ladder(path, quarter, tris=1600, size=1024, width=0.85, length=6.45, rungs=(0.312, 0.692)):

@@ -19,10 +19,11 @@ sys.dont_write_bytecode = True
 import build as B  # noqa: E402
 import colour as C  # noqa: E402
 import ground as G  # noqa: E402
+import light as L  # noqa: E402
 import outfit as O  # noqa: E402
 
 MOUND = (-30.0, -2.0, 7.5, 16.5, 1.5)  # x0, x1, z0, z1, top; its ramp starts 5 m farther out
-GROUND = {"grass.png": (0.125, 0.182, 0.038), "earth.png": (0.375, 0.215, 0.115)}  # mean colour, linear: the game's grass, the concept's earth
+GROUND = {"grass.png": (0.120, 0.172, 0.050), "earth.png": (0.350, 0.225, 0.140)}  # mean colour, linear: the game's grass a little calmer, the concept's earth
 VIEWS = {  # eye, what it looks at, field of view, width : height
     "concept": ((-38.5, 2.7, -13.5), (-17.0, 5.6, 17.0), 57, 1.5),  # the picked concept's own place
     "runner": ((-15.0, 2.4, 1.0), (-14.0, 4.4, 17.0), 62, 1.78),  # as a runner sees it
@@ -57,12 +58,16 @@ def ground_height(x, z):
 def earth(x, z):
     """1 on the bank and on the way from the entry to it, 0 on the lawn; ragged at its edge"""
     x0, x1, z0, z1, _ = MOUND
-    d = np.maximum(np.maximum(x0 - x, x - x1), np.maximum(z0 - 5.2 - z, z - z1 - 2))
+    d = np.maximum(np.maximum(x0 - x, x - x1) - 1.0, np.maximum(z0 - 5.2 - z, z - z1 - 2))  # the bank's steep sides are earth down to their foot
     d = d + 0.25 * np.sin(x * 1.7 + 0.6 * np.sin(z * 2.1)) + 0.18 * np.sin(z * 2.6 + x)
     return np.clip(0.5 - d / 0.8, 0, 1)
 
 
 def put(st, q, m):
+    """m: the material, or (near, far)"""
+    if isinstance(m, tuple):
+        k = L.is_far(q)
+        return sum(put(st, q.pick(i), n) for i, n in ((~k, m[0]), (k, m[1])) if i.any())
     st.S.add(q.P.reshape(-1, 3), np.arange(len(q) * 3).reshape(-1, 3), m, N=q.N, UV=q.UV)
     return len(q)
 
@@ -124,8 +129,8 @@ def pictures(have, folder, stone=C.STONE):
     out["rook"] = (C.toward(have["tower"]["pics"][0], C.ROOK), have["tower"]["pics"][1])
     for n in ("ladder", "siege", "wheel", "planks"):
         out[n] = (C.timber(have[n]["pics"][0]), have[n]["pics"][1])
-    for n, k, l in (("knight", 0.72, 0.92), ("roof", 0.66, 1.2)):
-        out[n] = (C.calmer(have[n]["pics"][0], k, l), have[n]["pics"][1])
+    out["knight"] = (C.calmer(have["knight"]["pics"][0], 0.5), have["knight"]["pics"][1])
+    out["roof"] = (C.shingles(have["roof"]["pics"][0]), have["roof"]["pics"][1])
     out["slabs"] = (C.toward(slab, stone), None)
     for n, c in zip(("board light", "board dark"), C.BOARD):
         out[n] = (C.toward(slab, c), None)
@@ -146,8 +151,10 @@ def scene(st, folder, stone=C.STONE, light=False):
     mats = {}
     for n, (im, normal) in pictures(have, folder, stone).items():
         st.keep = getattr(st, "keep", []) + [im, normal]  # the scene knows its pictures by their id
-        nt = {} if normal is None else dict(ntex=st.S.tex(normal, srgb=False))
-        mats[n] = st.S.mat(rough=0.85, spec=0.35, plainb=0.7, tex=st.S.tex(im), **nt)
+        t = st.S.tex(im)
+        mats[n] = st.S.mat(rough=0.85, spec=0.35, plainb=0.7, tex=t)
+        if normal is not None:
+            mats[n] = (st.S.mat(rough=0.85, spec=0.35, plainb=0.7, tex=t, ntex=st.S.tex(normal, srgb=False)), mats[n])
     count = {}
     all_ = list(castle(folder, have, light).values()) + list(O.statics(have, light).values()) + O.standing(O.devices(have)[1 if light else 0]) + B.board()
     for m, s in all_:

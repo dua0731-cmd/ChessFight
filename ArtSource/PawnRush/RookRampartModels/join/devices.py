@@ -30,9 +30,10 @@ def axes(s, M):
     return S.Soup(s.P @ M.T, s.N @ M.T, s.UV)
 
 
-def pack(s, pic, tris, size=1024, far=0.3, reach=0.03):
+def pack(s, pic, tris, size=1024, far=0.3, reach=0.03, round_=None):
+    """round_: light.half's: False for what is made of flat boards"""
     l, *pics = light.lighten(s, pic["base"], tris, size, reach=reach)
-    return dict(soup=l, far=light.half(l, far), pics=pics, tris=len(l))
+    return dict(soup=l, far=light.half(l, far, round_=round_), pics=pics, tris=len(l))
 
 
 def siege(path):

@@ -216,7 +216,7 @@ def devices(have):
         g = lambda n: have[n]["far" if far else "soup"]  # noqa: E731
         t = have["tower"]["far" if far else "parts"]
         planks, ladder = g("planks"), g("ladder")
-        floor = have["planks"]["far"] if not far else light.half(have["planks"]["soup"], 0.1)  # many of them lie in a tower
+        floor = have["planks"]["far"] if not far else light.half(have["planks"]["soup"], 0.1, round_=False)  # many of them lie in a tower
         out = {
             "ladder_a": [("ladder", ladder)],
             "ladder_b": [("ladder", ladder.mirrored())],
@@ -265,7 +265,7 @@ def statics(have, far=False):
         out["gatehouse roof %d" % (i + 1)] = ("roof", moved(r, x, 33.45, -105.0))
     post = leg(have["siege"]["soup"])
     if far:
-        post = light.half(post, 0.45)
+        post = light.half(post, 0.45, round_=False)
     for n, x in zip(("rook", "knight"), CRANES):
         zs, zn = wall2_inner(x) - 7.5, wall3_face(x) + 9.4
         s = []

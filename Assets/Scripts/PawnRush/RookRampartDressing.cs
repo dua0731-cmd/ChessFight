@@ -119,9 +119,11 @@ namespace ChessFight.PawnRush
             }
             foreach (var lid in darkLids) Tint(lid);
             Portcullis();
+            if (Models > 0) Words();
             Debug.Log("[룩 성벽길 입히기] 모델 " + Models + "개 · 덮은 회색 상자 " + Covered.Count + "개 · 삼각형 " + Near.ToString("N0") + " (멀리서 " + Far.ToString("N0")
                       + ")" + (Missing.Length > 0 ? " · 없는 FBX:" + Missing : ""));
             RookRampartLight.AddTo(gameObject);
+            if (Models > 0) RookRampartWayDecals.AddTo(gameObject);
         }
 
         void OnDestroy()
@@ -159,9 +161,10 @@ namespace ChessFight.PawnRush
                 foreach (var r in views.Values)
                 {
                     Far += Triangles(r);
-                    // Flat ground and paving throw no shadow worth drawing; the dark planes behind the stones keep the sun out.
+                    // Flat ground and paving throw no shadow worth drawing. The dark planes behind the stones are what throws a wall's:
+                    // the sun comes from behind most of them, so with both their sides.
                     bool dark = r.sharedMaterial != null && r.sharedMaterial.name.EndsWith("Dark", StringComparison.Ordinal) && !r.name.Contains("square");
-                    if (host == transform && !dark) r.shadowCastingMode = ShadowCastingMode.Off;
+                    if (host == transform) r.shadowCastingMode = dark ? ShadowCastingMode.TwoSided : ShadowCastingMode.Off;
                 }
                 return;
             }
@@ -283,6 +286,14 @@ namespace ChessFight.PawnRush
                 }
                 r.sharedMaterial = darkLid;
             }
+        }
+
+        // The grey box's words in the air ("1. 공성 사다리: ...") go with the grey box, as the user had it on the finished maps
+        // (the clock tower 12-20 "글 안내 지워", the portrait gallery "글이 안지워 졌잖아").
+        void Words()
+        {
+            foreach (var words in GetComponentsInChildren<TextMesh>(true))
+                if (words.TryGetComponent<MeshRenderer>(out var r) && r.enabled) { r.enabled = false; Covered.Add(r); }
         }
 
         // The builder's portcullis is a picture of ten bars across the gate block's face; the gate's arch is narrower and

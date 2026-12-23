@@ -358,7 +358,8 @@ class Castle:
             self.add(name, "wall", stand(joined(s), p, q))
         for a, b in doors:
             self.add(name, "wall", stand(m.edge(a, b, floor), p, q))
-        self.add(name + " walk", "slabs", walk(p, q, floor + 0.01, 0.35))  # it runs on under the parapet
+        # it runs on under the parapet; at a corner two walks lie over each other, one a finger lower
+        self.add(name + " walk", "slabs", walk(p, q, floor + (0.0 if "wing" in name else 0.01), 0.35))
         self.add(name + " back", "dark", backing(p, q, bottom - 1, floor + 0.9 if not gap else floor - 0.1))
         # the side to the yard
         b, a = inward(p, q, THICK)
@@ -393,7 +394,18 @@ class Castle:
             self.add(name, "wall", stand(m.face(0, length, bottom, top, (True, True), belts=belts, foot=foot), p, q))
             self.add(name + " back", "dark", backing(p, q, bottom - 1, back or top))
             made[f] = (m, p, q, length)
+        for f, x, z, sx, sz in (("SE", x1, z0, 1, -1), ("EN", x1, z1, 1, 1), ("NW", x0, z1, -1, 1), ("WS", x0, z0, -1, -1)):
+            if f[0] in faces and f[1] in faces:
+                self.post(name, x, z, sx, sz, bottom, top)
         return made
+
+    def post(self, name, x, z, sx, sz, y0, y1, thick=0.5):
+        """a square pillar of plain stone inside a building's corner (x, z), where the end stones of two faces leave a groove between them; sx, sz: which way
+        the outside lies"""
+        d = -FACE + 0.06
+        a, b = sorted((x - sx * d, x - sx * (d + thick)))
+        c, e = sorted((z - sz * d, z - sz * (d + thick)))
+        self.add(name, "wall", core((a, y0, -e), (b, y1, -c), self.kit.plain))
 
     def outer(self):
         for i, (n, (p, q, first)) in enumerate(OUTER.items()):
@@ -424,6 +436,9 @@ class Castle:
             self.curtain(
                 n, p, q, first, 0.0, W2, 31 + i, DITCH, belts=belt, inside_belts=(0.0, 6.2), bare=BRIDGES if n == "middle E" else None, close=(9.0, 99.0)
             )
+            # the walk is slanted: what of it would lie on the great tower's floor goes
+            m, s = self.out[n + " walk"]
+            self.out[n + " walk"] = (m, s.cut(0, GREAT[1] - 0.05, 1) if n == "middle E" else s.cut(0, GREAT[0] + 0.05, -1))
 
     def inner(self):
         for i, (n, (p, q, first)) in enumerate(INNER.items()):
@@ -452,7 +467,7 @@ class Castle:
                 self.add("great tower", "wall", stand(joined([m.edge(a, b, W2)]), p, q))
                 u, v = GREAT_WAYS[f]
                 x = (x1 - rim - 0.1, x1 + 0.9) if f == "E" else (x0 - 0.9, x0 + rim + 0.1)
-                self.add("great tower ways", "slabs", flat(*x, u - 0.1, v + 0.1, W2 + 0.006, 4.0))
+                self.add("great tower ways", "slabs", flat(*x, u - 0.1, v + 0.1, W2 - 0.015, 4.0))  # a finger under the wall's own walk
             for a, b in ways:
                 c = (a == 0.0, b == length)
                 e = [(0.3 if q else 0.03) for q in c]
@@ -466,6 +481,8 @@ class Castle:
                     ]
                 )
                 self.add("great tower", "wall", stand(s, p, q))
+        for x, z, sx, sz in ((x1, z0, 1, -1), (x1, z1, 1, 1), (x0, z1, -1, 1), (x0, z0, -1, -1)):
+            self.post("great tower", x, z, sx, sz, low, low + COLLAR - 0.04)
         if any(True for _ in GREAT_WAYS):  # cut the two ways through the rows under the roll
             _, s = self.out["great tower"]
             for f, (a, b) in GREAT_WAYS.items():
@@ -491,10 +508,14 @@ class Castle:
                 c = (a == 0.0, b == length)
                 merlons = [1.5] + list(np.arange(5.25, length - 1.0, PITCH))
                 i = [(-FACE if t else 0.0) for t in c]
-                s = joined([m.row("courses", a + i[0], b - i[1], ROOF - COLLAR, y - ROOF + COLLAR, c), m.battlement(a, b, ROOF, merlons, c)])
+                o = [(0.4 if t else 0.03) for t in c]
+                behind = core((a + o[0], ROOF - COLLAR - 0.3, -0.9), (b - o[1], y + 0.05, FACE - 0.1), self.kit.plain)  # over the dark plane's top
+                s = joined([behind, m.row("courses", a + i[0], b - i[1], ROOF - COLLAR, y - ROOF + COLLAR, c), m.battlement(a, b, ROOF, merlons, c)])
                 self.add("gatehouse top", "wall", stand(s, p, q))
             for (_, a), (b, _) in zip(spans, spans[1:]):
                 self.add("gatehouse top", "wall", stand(m.edge(a, b, ROOF), p, q))
+        for x, z, sx, sz in ((x1, z0, 1, -1), (x1, z1, 1, 1), (x0, z1, -1, 1), (x0, z0, -1, -1)):
+            self.post("gatehouse top", x, z, sx, sz, ROOF - COLLAR, ROOF + SILL - LIP - 0.04)
         self.add("gatehouse roof", "slabs", flat(x0 + 0.35, x1 - 0.35, z0 + 0.35, z1 - 0.35, ROOF + 0.02, 4.0))
         for i, (x, z, r, top, foot) in enumerate(HOUSE_TOWERS):
             self.round("gatehouse tower %d" % (i + 1), x, z, r, top, foot, 81 + i, close=(20.0, 99.0))
@@ -521,6 +542,8 @@ class Castle:
             m = Mason(self.kit, 95 + i, None)
             c = (i == 0, i == 1)
             self.add("keep", "wall", stand(joined([m.face(0, 6.0, BAILEY, top - COLLAR, c, belts=(ROOF - COLLAR, 36.6)), m.edge(0, 6.0, top, c)]), a, b))
+        for x, sx in ((x0, -1), (x1, 1)):
+            self.post("keep", x, z, sx, -1, BAILEY, top - COLLAR)
         for i, (a, b) in enumerate((((-BRIDGE, z), (-BRIDGE, z + 3.0)), ((BRIDGE, z + 3.0), (BRIDGE, z)))):
             m = Mason(self.kit, 97 + i, None)
             self.add("keep", "wall", stand(m.face(0, 3.0, ROOF, ROOF + 5.0, foot=False), a, b))
@@ -537,6 +560,7 @@ class Castle:
                     m.row("collar", 0, d, ROOF + 0.3, COLLAR),
                     m.sill(0, d, ROOF + 0.3 + COLLAR, 0.18, 0.6),
                     m.inside(0, d, ROOF, 0.6, 0.3 + COLLAR),
+                    core((0.03, ROOF - 0.02, -0.52), (d - 0.03, ROOF + 0.3 + COLLAR + 0.08, FACE - 0.06), self.kit.plain),
                 ]
             )
             self.add("keep bridge", "wall", stand(s, a, b))

@@ -5,10 +5,11 @@ import numpy as np
 from ground import linear, srgb8
 
 LUM = np.array([0.2126, 0.7152, 0.0722], np.float32)
-STONE = "E0CEAF"  # what the stones' middle becomes: ivory leaning to grey
-WOOD = "B0703E"  # every timber's
+STONE = "DDD4C0"  # what the stones' middle becomes: white leaning to grey, a breath of ivory (the round's light and grade bring back more of it)
+WOOD = "9E7352"  # every timber's
+ROOF = "4A6796"  # the gatehouse's shingles: a quiet blue
 ROOK = "8391B5"  # the garrison's own rooks, which move (drill rooks, defenders, the crane's): the blue of the roofs in stone, so that what moves is told from what stands
-BOARD = ("EFE5D3", "70492E")  # the drill square's light and dark slabs
+BOARD = ("ECE8DE", "654B39")  # the drill square's light and dark slabs
 KEEP = 0.22  # how much of a spot's own difference in hue stays
 
 
@@ -35,6 +36,17 @@ def calmer(pic, keep=0.63, light=1.0):
     c = linear(pic)
     lum = (c @ LUM)[..., None]
     return srgb8((lum + (c - lum) * keep) * light)
+
+
+def shingles(pic, code=ROOF):
+    """the blue of a roof brought to one quieter blue, its timber to every timber's brown"""
+    c = pic.astype(np.float32)
+    blue = (c[..., 2] - c[..., 0]) / np.maximum(c.max(-1), 1)
+    k = np.clip((blue - 0.1) / 0.2, 0, 1)[..., None]
+    lum = linear(pic) @ LUM
+    mid = np.median(lum[(blue > 0.3) & (lum > 0.004)])
+    slate = srgb8(of(code) * (lum / mid)[..., None])
+    return (timber(pic) * (1 - k) + slate * k + 0.5).astype(np.uint8)
 
 
 def timber(pic, code=WOOD):

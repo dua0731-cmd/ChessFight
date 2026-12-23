@@ -22,6 +22,7 @@ sys.dont_write_bytecode = True
 import build as B  # noqa: E402
 import colour as C  # noqa: E402
 import ground as G  # noqa: E402
+import light as L  # noqa: E402
 import outfit as O  # noqa: E402
 import place as P  # noqa: E402
 import soup as S  # noqa: E402
@@ -35,6 +36,7 @@ MATERIAL = "Assets/Resources/RoyalClockTower/Materials/CT_Stone.mat"
 CHUNK = 18.0  # a long wall is drawn in pieces about this long, so that only the near ones are drawn whole
 SIZES = dict(wall=2048, tower=2048, gate=2048, siege=2048)  # pictures wider than 1024
 LAWN = dict(x=(-69.0, 69.0), z=(-18.0, 60.0))  # the lawn's picture lies over this, 138 x 78 m
+FAR = ("wall", "tower", "gate", "rook", "ladder", "siege", "knight", "wheel", "planks", "roof")  # the generated pieces; the floors' pictures repeat as well
 SMOOTH = dict(roof=0.3, rook=0.22)  # how polished; everything else is dull
 DULL = 0.12
 
@@ -90,12 +92,16 @@ def mesh(name, parts):
     """one object out of [(material, soup)]: points shared, every corner its own normal and UV. Blender's x east, y north, z up"""
     P_, N_, UV_, M_ = [], [], [], []
     slots = []
-    for m, s in parts:
+    split = []
+    for m, s in parts:  # what comes from a far copy has a material of its own, without the normal picture
+        k = L.is_far(s) & (m in FAR)
+        split += [(m + " far" * f, s.pick(i)) for f, i in enumerate((~k, k)) if i.any()]
+    for m, s in split:
         if m not in slots:
             slots.append(m)
         P_.append(s.P)
         N_.append(s.N)
-        UV_.append(s.UV)
+        UV_.append(s.UV - np.array([L.FAR * m.endswith(" far"), 0], np.float32))
         M_.append(np.full(len(s), slots.index(m), np.int32))
     p, n, uv, mi = np.concatenate(P_), np.concatenate(N_), np.concatenate(UV_), np.concatenate(M_)
     turn = lambda v: np.stack([v[..., 0], -v[..., 2], v[..., 1]], -1)  # noqa: E731
@@ -246,7 +252,45 @@ def lawn():
     high = lambda X, Z: np.full_like(X, B.BAILEY)  # noqa: E731
     bailey = sheet([a, b], [105.0, 153.0], high, dict(x=(a, b), z=(105.0 - 33.0, 105.0 + 45.0)))
     ditch = sheet([a, b], [66.0, 108.0], lambda X, Z: np.full_like(X, B.DITCH + 0.01), dict(x=(a, b), z=(66.0, 108.0)))
-    return {"lawn": [("lawn", B.joined(out))], "inner bailey": [("lawn", bailey)], "ditch floor": [("ditch", ditch)]}
+    made = {"lawn": [("lawn", B.joined(out))], "inner bailey": [("lawn", bailey)], "ditch floor": [("ditch", ditch)]}
+    for i, (x, z, r, _, foot) in enumerate(B.TOWERS):
+        if abs(x) + r > b:  # it stands over the edge
+            low = z > bank[3] + 40
+            top, side = apron(x, z, r + 2.1, B.DITCH + 0.01 if low else 0.0, b, LAWN if not low else dict(x=(a, b), z=(66.0, 108.0)))
+            made["apron %d" % (i + 1)] = [("ditch" if low else "lawn", top), ("ditch", side)]
+    return made
+
+
+def apron(x, z, r, y, edge, box, deep=10.0, n=24):
+    """the ground under a tower that stands over the grey box's edge: a piece of a disc out of the edge, and its side of rock going down and in. No
+    collider: whoever stands outside the castle there falls as before"""
+    side = np.sign(x)
+    a = np.linspace(-1, 1, n + 1) * np.arccos((edge - abs(x)) / r)
+    rim = np.stack([side * (abs(x) + r * np.cos(a)), np.full(n + 1, y), -(z + r * np.sin(a))], 1)
+    foot = np.array([x, 0, -z]) + (rim - np.array([x, y, -z])) * np.array([0.7, 1, 0.7]) + np.array([0, y - deep, 0])
+    mid = np.broadcast_to(np.array([side * edge, y, -z]), (n, 3))
+    (x0, x1), (z0, z1) = box["x"], box["z"]
+    top = np.stack([mid, rim[:-1], rim[1:]], 1)
+    uv = np.stack([(top[:, :, 0] - x0) / (x1 - x0), (-top[:, :, 2] - z0) / (z1 - z0)], -1)
+    up = np.broadcast_to(np.array([0, 1.0, 0]), top.shape)
+    wall = np.concatenate([np.stack([rim[:-1], foot[:-1], foot[1:]], 1), np.stack([rim[:-1], foot[1:], rim[1:]], 1)])
+    out = np.stack([side * np.cos(a), np.full(n + 1, -0.3), -np.sin(a)], 1)
+    wn = np.concatenate([np.stack([out[:-1], out[:-1], out[1:]], 1), np.stack([out[:-1], out[1:], out[1:]], 1)])
+    s, h = a * r / 138.0, np.array([0.0, deep / 42.0])
+    wu = np.concatenate(
+        [
+            np.stack([np.stack([s[:-1], 0 * s[:-1] + h[0]], 1), np.stack([s[:-1], 0 * s[:-1] + h[1]], 1), np.stack([s[1:], 0 * s[1:] + h[1]], 1)], 1),
+            np.stack([np.stack([s[:-1], 0 * s[:-1] + h[0]], 1), np.stack([s[1:], 0 * s[1:] + h[1]], 1), np.stack([s[1:], 0 * s[1:] + h[0]], 1)], 1),
+        ]
+    )
+    made = []
+    for p, n_, t in ((top, up, uv), (wall, wn, wu)):
+        g = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+        k = (g * n_.mean(1)).sum(1) < 0  # every triangle faces out
+        p, n_, t = p.copy(), n_.copy(), t.copy()
+        p[k], n_[k], t[k] = p[k][:, ::-1], n_[k][:, ::-1], t[k][:, ::-1]
+        made.append(S.Soup(p.astype(np.float32), n_.astype(np.float32), t.astype(np.float32)))
+    return made
 
 
 # ---------------------------------------------------------------- pictures and materials
@@ -311,6 +355,8 @@ def pictures(folder, have):
         if slot == "rook":
             k = guid("%s/Textures/RR_Tower_Normal.png" % ART)
         material(n, g, k, smooth=SMOOTH.get(slot, DULL))
+        if k:
+            material(n + "Far", g, smooth=SMOOTH.get(slot, DULL))
     (x0, x1), (z0, z1) = LAWN["x"], LAWN["z"]
     im = P.meadow_picture(folder, x0, x1, z0, z1, 4096, 2048)
     material("RR_Lawn", png(ART + "/Textures/RR_Lawn_Albedo.png", im, 4096, COLOUR_META, "colour"), smooth=0.05)
