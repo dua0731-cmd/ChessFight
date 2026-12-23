@@ -174,7 +174,7 @@ namespace ChessFight.BotPlay
         {
             dived = jumped = false;
             var input = new PawnInput();
-            Waiting = false;
+            Waiting = biding = false;
             now = T;
             if (c != course) { NewCourse(c); leastLeft = float.MaxValue; leastAt = T; leastDrops = Drops; back = false; }
             hips = pawn.Hips.position;
@@ -186,7 +186,7 @@ namespace ChessFight.BotPlay
             // (after a dive or a knock nobody asked here for a while: it is only just up, not in the air since then)
             if (ground || gap > .12) lastGround = T;
             if (gap > .3) { asideSince = -1; rowSince = T; idleSince = -1; }
-            if (ground && !leaping && hips.z - course.Origin.z >= course.Book.ExitZ - 1f) { Lost = true; LostWhy = "goal"; clip = null; legs.Clear(); searching = false; return input; }
+            if (ground && !leaping && course.AtGoal(hips)) { Lost = true; LostWhy = "goal"; clip = null; legs.Clear(); searching = false; return input; }
             if (gate == null) { Think(T); Mark(T); }
             if (Door(ref input, pawn, T)) return input;
             if (clip == null)
@@ -256,11 +256,12 @@ namespace ChessFight.BotPlay
         const double HeldFor = 10.0, HeldTurn = 1.5;
         Vector3 heldAt;
         double heldSince = -1;
+        bool biding;                                  // it waits by the end of the piece before for its next one's time
         public int Wriggles;
 
         public void Wriggle(ref PawnInput input, double T, ref bool jumped)
         {
-            if (heldSince < 0 || Waiting || leaping || hanging || turning || scaling || gate != null || Lost && LostWhy == "goal" || (hips - heldAt).sqrMagnitude > .5f)
+            if (heldSince < 0 || Waiting || biding || leaping || hanging || turning || scaling || gate != null || Lost && LostWhy == "goal" || (hips - heldAt).sqrMagnitude > .5f)
             {
                 heldAt = hips;
                 heldSince = T;
@@ -436,6 +437,7 @@ namespace ChessFight.BotPlay
             if (stood != null && left > d / 2.2f + .9f)
             {
                 if ((!Berthed || Overcast(T)) && left > 1.8f) FindBerth(T, Mathf.Min(left, 8f));
+                biding = left < WaitStill + 6f;
                 GoTo(ref input, WaitAt(T), 2.5f);
                 return;
             }

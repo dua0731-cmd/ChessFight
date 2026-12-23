@@ -72,6 +72,11 @@ namespace ChessFight.BotPlay
             Looks += n;
         }
 
+        float goalLow = float.MaxValue;               // the lowest height a piece ends at the exit at
+
+        // Past the exit's line, and up where the exit is: a hall's lower floor may go on under it.
+        public bool AtGoal(Vector3 hips) => hips.z - Origin.z >= Book.ExitZ - 1f && (goalLow > 9000f || hips.y - Origin.y > goalLow - 1.5f);
+
         public RouteCourse(BotWorld world, PawnRushRound round, int section, RouteBook book, List<WayDanger> all)
         {
             this.world = world;
@@ -95,6 +100,7 @@ namespace ChessFight.BotPlay
             FindGates(round.Sections[section]);
             asks = new Ask[book.Clips.Length];
             for (int i = 0; i < asks.Length; i++) asks[i] = new Ask();
+            foreach (var c in book.Clips) if (c.Goal) goalLow = Mathf.Min(goalLow, c.R[c.R.Length - 1].P.y);
             foreach (var c in book.Clips)
             {
                 foreach (var x in c.R) if (x.Kind == On.Mover && (x.Part < 0 || parts[x.Part] == null || !parts[x.Part].Exact)) { asks[c.Index].Out = true; break; }
