@@ -49,7 +49,7 @@ MonoBehaviour:
   displayName: "왕실 예배당"
   kind: 0
   entry: {x: 0, y: 0, z: 0}
-  exit: {x: -12, y: 12.4, z: 136}
+  exit: {x: -12, y: 10.8, z: 136}
   exitYaw: 0
   beats: []
   slot: 0

@@ -8965,7 +8965,7 @@ public static class NetworkCoreTests
                 finally { System.Threading.Thread.CurrentThread.CurrentCulture = ci; }
                 Check(PlayRecordFiles.Quote("구간 \"A\"\n\\") == "\"구간 \\\"A\\\"\\n\\\\\"" && PlayRecordFiles.Quote(null) == "null" && PlayRecordFiles.Quote("\u0001") == "\"\\u0001\"", "JSON strings");
             });
-            Test("Royal chapel layout (R1131 v3, 12-23: the structure the user chose, \"가안으로\", round their own two courses - the font's whirlpool and the rose window's bridge of light): the font's hops, its rim, the stair and the jet's way up; the drums; the chute down across the nave; the organ climbed in two stages; the bridge of light back over it all; the bell bridge's two gates; the altar steps; every floor a pawn walks, every hop one it can make, every drop one it cannot leap", () => {
+            Test("Royal chapel layout (R1131 v4, 12-23: the structure the user chose, \"가안으로\", round their own two courses - the font's whirlpool and the rose window's bridge of light): the font's hops, its rim, the stair and the jet's way up; the drums; the chute down across the nave; the organ's rising pipes, its ledge and its trumpets; the bridge of light back over it all; the censers' swings over the crossing; the altar steps; every floor a pawn walks, every hop one it can make, every drop one it cannot leap", () => {
                 // ① the font
                 double RingGap(double r, int n) => 2 * r * Math.Sin(Math.PI / n) - 2 * RC.DishR;
                 double board = RC.FontZ - RC.BalconyZ1 - RC.OuterR - RC.DishR, land = RC.LandingIn - RC.OuterR - RC.DishR, rings = RC.OuterR - RC.InnerR - 2 * RC.DishR, basin = RC.InnerR - RC.DishR - RC.BasinR;
@@ -9018,25 +9018,33 @@ public static class NetworkCoreTests
                 Check(RC.WaxFlow > RC.RunSpeed && RC.WaxFlow < RC.SprintSpeed + 1, "the wax runs faster than a pawn walks back up it");
                 Check(RC.ChuteSide > RC.PawnHips + RC.JumpRise, "nobody jumps over the chute's walls");
                 RC.ChuteFrame.To(0, RC.ChuteRun, out double footX, out double footZ);
-                RC.OrganFrame.From(footX, footZ, out _, out double footOn);
-                Check(footOn < -4 && footOn > -9 && footX > RC.NaveX0 && footZ < RC.NaveZ1, "the chute's foot before the organ, room to stand between them");
-                for (int st = 0; st < RC.PipeStages; st++)
+                RC.OrganFrame.From(footX, footZ, out double footRight, out double footOn);
+                Check(footOn < -3 && footOn > -9 && footRight < RC.LedgeSouth - RC.OrganZ && footZ < RC.GalleryZ1 + 1, "the chute's foot south of the organ's pipes, its trumpets overhead on the way to them");
+                Check(RC.PipeColumns.Length == RC.PipeRanks && RC.PipeColumns.Sum() == RC.PipeCount && RC.PipeLow - RC.NaveY <= RC.StepLip && Math.Abs(RC.PipeLowY(0) - RC.PipeLow) < 1e-9, "three ranks of pipes, the first a step over the nave's floor");
+                Check(RC.PipeLift > RC.PawnTall + RC.JumpRise + .5 && RC.LedgeY - RC.PipeLow < RC.FallRespawn, "nobody leaps onto a pipe that is up; a fall back to the floor costs the way up again, no more");
+                for (int rank = 0; rank + 1 < RC.PipeRanks; rank++)
+                    for (int c = 0; c < RC.PipeColumns[rank + 1]; c++)
+                        Check(Enumerable.Range(0, RC.PipeColumns[rank]).Count(o => Math.Abs(Math.Abs(RC.PipeX(rank, o) - RC.PipeX(rank + 1, c)) - RC.PipeWide / 2) < 1e-9) == 2 || rank == 1 && (c == 0 || c == 3), "the ranks lie half a pipe across each other");
+                for (int pipe = 0; pipe < RC.PipeCount; pipe++)
+                    Check(RC.PipeIndex(RC.PipeRank(pipe), RC.PipeColumn(pipe)) == pipe && RC.PipeAt(RC.PipeX(RC.PipeRank(pipe), RC.PipeColumn(pipe)) + 1.1, RC.PipeOn(RC.PipeRank(pipe)) - 1) == pipe, "pipe " + pipe + " found by its place");
+                Check(RC.PipeAt(0, -.1) == -1 && RC.PipeAt(0, RC.LedgeOn + .1) == -1 && RC.PipeAt(3.7, RC.PipeDeep * 1.5) == -1 && RC.PipeFoot + RC.PipeLift <= RC.NaveY + 1e-9, "nothing before the front, behind the last rank or beside the second; a pipe that is up still reaches the floor");
+                Check(Math.Abs(RC.OrganX - RC.LedgeOn - RC.LedgeDeep - RC.NaveX0) < 1e-9 && RC.OrganZ + RC.PipesHalf < RC.NaveZ1 - .3 && RC.LedgeY < RC.GalleryY - 2, "the ledge behind the pipes reaches the west wall");
+                // act 2: the trumpets
+                Check(RC.TrumpetGap > 1.1 && RC.TrumpetGap < RC.RunGap - .2 && RC.TrumpetStep > .2 && RC.TrumpetStep < RC.JumpRise * .5, "from trumpet to trumpet a running jump, a third of a metre up: " + RC.TrumpetGap + ", " + RC.TrumpetStep);
+                Check(Math.Abs(RC.TrumpetZ(RC.TrumpetCount - 1) - RC.TrumpetWide / 2 - RC.TrumpetGap - RC.GalleryZ1) < 1e-9 && Math.Abs(RC.TrumpetTop(RC.TrumpetCount - 1) + RC.TrumpetStep - RC.GalleryY) < 1e-9, "the last one a jump from the west gallery");
+                for (int k = 0; k < RC.TrumpetCount; k++)
                 {
-                    double climb = RC.StageTop(st) - RC.StageFoot(st);
-                    Check(climb > RC.PawnTall + RC.JumpRise + 2 && climb <= RC.ClimbStageMax, "stage " + st + " of the organ is a climb a rook makes in one breath, no leap");
-                    Check(RC.MouthY[st] - RC.GustHalf > RC.StageFoot(st) + RC.PawnHips + RC.JumpRise + .1 && RC.MouthY[st] + RC.GustHalf < RC.StageTop(st),
-                          "stage " + st + "'s pipes blow only climbers: nobody standing or jumping at its foot");
+                    Check(RC.TrumpetAt(RC.TrumpetZ(k)) == k && RC.TrumpetAt(RC.TrumpetZ(k) + RC.TrumpetWide / 2 + .1) == -1, "trumpet " + k + " found by its place");
+                    RC.LightFrame.From(RC.TrumpetX1, RC.TrumpetZ(k) - RC.TrumpetWide / 2, out double ld, out _);
+                    Check(ld < RC.LightKillLeft, "trumpet " + k + " clear of the space under the bridge of light");
+                    Check(RC.TrumpetTop(k) - RC.PitTop > RC.KnockFall && RC.PitTop > RC.NaveY + RC.PawnTall + RC.JumpRise, "who falls from it goes back before the pit's floor; whoever walks beside the pit does not");
                 }
-                Check(RC.StageFoot(0) == RC.NaveY && RC.StageTop(1) == RC.GalleryY && RC.PipeLedgeDeep >= .63 + RC.BodyHalf + .5 && RC.OrganX - RC.NaveX0 - RC.PipeLedgeDeep > 3, "from the nave's floor to the west gallery; its ledge holds a pawn who climbed onto it, its top more");
-                Check(RC.SilentWide >= 2 * RC.BodyHalf + .6 && RC.SilentWide < 4 * RC.BodyHalf + .6 && RC.LaneWide >= 2.2, "the silent lanes take one climber across, the speaking ones more");
-                for (int lane = 0; lane < RC.PipeLanes; lane++) Check(RC.LaneAt(RC.LaneX(lane)) == lane && RC.LaneAt(RC.LaneX(lane) + RC.LaneWide * .49) == lane, "lane " + lane + " across the face");
-                Check(RC.LaneAt(RC.SoundingHalf + .05) == -1 && RC.LaneAt(-RC.SoundingHalf - .05) == -1 && Math.Abs(RC.LaneX(RC.PipeLanes - 1) + RC.LaneWide / 2 - RC.SoundingHalf) < 1e-9, "the silent lanes at the ends");
-                Check(RC.TowerTop - RC.GalleryY > RC.PawnTall + RC.JumpRise + 2 && RC.OrganZ + RC.PipeHalf + RC.TowerWide < RC.NaveZ1, "nobody goes round the organ's ends");
+                Check(RC.PitX1 < RC.TrumpetX1 + 2 && RC.PitX1 > RC.TrumpetX1 + 1 && RC.GrilleTop - RC.GalleryY > RC.PawnTall + RC.JumpRise + 2 && RC.GrilleZ1 < RC.TrumpetZ(RC.TrumpetCount - 1) - RC.TrumpetWide / 2 - .5, "the pit under them, the grille beyond the last");
                 // ⑤ the bridge of light: across the nave over the chute, more than a fall's reach up
                 Check(RC.LightLong == RC.PaneCols * RC.PaneSize && 2 * RC.LightHalf == RC.PaneRows * RC.PaneSize && RC.GalleryY - RC.NaveY > RC.FallRespawn + 1 && RC.PaneUnder < .05, "the lattice of lozenges, its panes level with the galleries");
                 RC.LightFrame.To(0, RC.LightLong, out double endX, out double endZ);
                 Check(RC.LightX0 == RC.GalleryX1 && endX < RC.NaveX1 && endX > RC.NaveX1 - 6 && endZ < RC.NaveZ1, "from the west gallery's edge to the east gallery");
-                Check(RC.WestOpenZ1 < RC.OrganZ - RC.PipeHalf - RC.TowerWide, "the organ's tower stands clear of the lattice");
+                Check(RC.WestOpenZ1 < RC.GalleryZ1 - 2, "the gallery's north end stands clear of the lattice");
                 double[] ex4 = new double[4], ez4 = new double[4];
                 RC.EastGallery(ex4, ez4);
                 Check(ex4[2] == RC.NaveX1 && Math.Abs(ex4[3] - RC.NaveX1) < 1e-9 && ez4[2] < RC.NaveZ1 && ez4.Min() > endZ - RC.LightHalf, "the east gallery in the nave's corner");
@@ -9049,24 +9057,21 @@ public static class NetworkCoreTests
                         Check(RC.ChuteY(on) + RC.PawnTall + RC.JumpRise < RC.LightKillY0, "the chute's pawns pass under the light's kill volume, jumping too");
                     }
                 Check(RC.LightKillY1 < RC.GalleryY - 1.5 && RC.LightKillY1 > RC.GalleryY - 2.5 && RC.LightKillLeft < -RC.LightHalf && RC.LightKillRight > RC.LightHalf, "who falls through the light goes back within a second");
-                // ⑥ the bell bridge, ⑦ the altar
-                Check(RC.BellCount == RC.GateCount * RC.RopesPerGate && RC.GateRope.Length == RC.GateCount && RC.GateGlass.Length == RC.GateCount && RC.RopeD.Length == RC.RopesPerGate, "two gates, three ropes at each");
-                for (int rope = 0; rope < RC.RopesPerGate; rope++)
-                    Check(Math.Abs(RC.RopeD[rope]) + RC.RopeGripRadius < RC.BridgeHalf - .5 && (rope == 0 || RC.RopeD[rope] - RC.RopeD[rope - 1] > 2 * RC.RopeGripRadius + 1), "rope " + rope + " over the bridge, apart from its neighbour");
-                Check(RC.BridgeSlope <= 14 && Math.Abs(RC.BridgeY(RC.BridgeRun) - RC.AltarY) < 1e-9 && RC.BridgeY(0) == RC.GalleryY, "the bell bridge climbs gently from the east gallery to the altar's foot");
-                for (int g = 0; g < RC.GateCount; g++)
+                // ⑥ the censers, ⑦ the altar
+                Check(RC.LineD.Length == RC.LineCount && RC.LineD[1] - RC.LineD[0] > 2 * RC.PlateR + .6 && RC.LineD[1] - RC.LineD[0] - 2 * RC.PlateR < RC.RunGap && RC.LineD[1] + RC.PlateR <= RC.BridgeHalf, "two lines of censers, never touching, a leap apart as they pass");
+                Check(RC.SwingGap > .6 && RC.SwingGap < RC.RunGap * .6 && Math.Abs(RC.CenserMid(RC.CenserCount - 1) + RC.SwingHalf + RC.PlateR + RC.SwingGap - RC.BridgeRun) < 1e-9, "at the ends of their swings a short jump apart: " + RC.SwingGap);
+                Check(RC.LeapRise > .2 && RC.LeapRise < RC.JumpRise * .5 && Math.Abs(RC.SwingPeriod - 2 * Math.PI * Math.Sqrt(RC.ChainLong / RC.Gravity)) < .05, "each leap a third of a metre up; the beat is the pendulum's own");
+                for (int i = 0; i < RC.CenserCount; i++)
+                    Check(RC.PivotY(i) < RC.ArchTop - 2 && RC.CenserLow(i) - RC.PlateDeep > RC.KillTop + RC.FallRespawn, "censer " + i + " hangs under the arch, far over the depth");
+                foreach (int line in new[] { 0, 1 })
                 {
-                    Check(RC.GateGlass[g] - RC.GateRope[g] >= 5 && RC.GateRope[g] + RC.WaveReach <= (g + 1 < RC.GateCount ? RC.GateRope[g + 1] : RC.BridgeRun) && RC.GateGlass[g] < RC.GateRope[g] + RC.WaveReach - 1,
-                          "gate " + g + ": the ropes before the glass, the wave reaches it and dies before the next ropes");
-                    RC.RingerLanding(g, true, out double onS, out double fall);
-                    Check(onS > RC.GateGlass[g] + 1.5 && onS < (g + 1 < RC.GateCount ? RC.GateRope[g + 1] : RC.BridgeRun) && fall < RC.KnockSpeed, "gate " + g + ": the true bell's ringer lands past the glass, short of the next ropes, on his feet");
-                    RC.RingerLanding(g, false, out double backS, out double backFall);
-                    Check(backS > RC.GateRope[g] - 2 && backS < RC.GateGlass[g] - 1 && backFall < RC.KnockSpeed, "gate " + g + ": a cracked bell's comes down on the bridge before the glass");
-                    Check(RC.RingerAtGlass(g) > RC.BreakSince(g) + .1, "gate " + g + ": the wave breaks the glass before the ringer gets there");
+                    // The first censer swings through the arch between the nave and the crossing.
+                    foreach (double off in new[] { -RC.SwingHalf, RC.SwingHalf })
+                    {
+                        RC.BridgeFrame.To(RC.LineD[line], RC.CenserMid(0) + off, out double cx, out _);
+                        Check(cx - RC.PlateR > RC.ArchX0 + .3 && cx + RC.PlateR < RC.ArchX1 - .3, "line " + line + "'s first censer clears the arch's sides: " + cx);
+                    }
                 }
-                RC.BridgePoint(3, 1, out double bx, out double by, out double bz);
-                RC.OnBridge(bx, by + .5, bz, out double bs, out double bd, out double bh);
-                Check(Math.Abs(bs - 3) < 1e-9 && Math.Abs(bd - 1) < 1e-9 && Math.Abs(bh - .5) < 1e-9, "the bridge's frame turns both ways");
                 foreach (var f in new[] { RC.ChuteFrame, RC.OrganFrame, RC.LightFrame, RC.BridgeFrame })
                 {
                     f.To(1.3, -2.7, out double x, out double z);
@@ -9074,14 +9079,13 @@ public static class NetworkCoreTests
                     Check(Math.Abs(right - 1.3) < 1e-9 && Math.Abs(on + 2.7) < 1e-9 && Math.Abs(f.Fx - RC.Sin(f.Yaw)) < 1e-9, "a turned frame turns both ways");
                 }
                 RC.OrganFrame.To(1, 0, out _, out double northOfOrgan);
-                Check(northOfOrgan > RC.OrganZ + .99, "the organ's lanes go north along its face");
+                Check(northOfOrgan > RC.OrganZ + .99, "the organ's pipes go north along its front");
                 Check(RC.StairsSlopeDegrees <= RC.WalkSlopeMax && RC.StairsSlopeDegrees > 15 && RC.ArchZ > RC.StairsZ1 && RC.ArchZ < RC.ExitZ && RC.ArchTall > RC.PawnTall + RC.JumpRise
-                      && RC.ExitX == RC.AltarX && RC.ExitX == -12 && RC.ExitY == 12.4 && RC.ExitZ == 136, "the altar steps up to the exit platform, the crown arch over it");
-                Check(RC.RopeFoot > RC.PawnTall + .05 && RC.RopeFoot < RC.PawnTall + RC.JumpRise - .3 && RC.GlassTall > RC.PawnTall + RC.JumpRise + 2, "the rope's grip hangs over a pawn's head within a jump; nobody leaps the glass");
-                Check(RC.GalleryY - RC.DeepY > RC.FallRespawn + 3 && RC.KillTop > RC.DeepY && RC.KillTop < RC.GalleryY - RC.FallRespawn - 3, "who falls off the bell bridge goes back to his checkpoint before the floor far below");
+                      && RC.ExitX == RC.AltarX && RC.ExitX == -12 && RC.ExitY == 10.8 && RC.ExitZ == 136, "the altar steps up to the exit platform, the crown arch over it");
+                Check(RC.GalleryY - RC.DeepY > RC.FallRespawn + 3 && RC.KillTop > RC.DeepY && RC.KillTop < RC.GalleryY - RC.FallRespawn - 3, "who falls from the censers goes back to his checkpoint before the floor far below");
                 // the checkpoints, the route, the beats
-                Check(RC.CheckpointX.Length == 7 && new[] { RC.CheckpointY.Length, RC.CheckpointZ.Length, RC.CheckpointYaw.Length, RC.CheckpointWidth.Length, RC.CheckpointRight0.Length,
-                      RC.CheckpointRight1.Length, RC.CheckpointOn0.Length, RC.CheckpointOn1.Length }.All(l => l == 7), "seven checkpoints");
+                Check(RC.CheckpointX.Length == 8 && new[] { RC.CheckpointY.Length, RC.CheckpointZ.Length, RC.CheckpointYaw.Length, RC.CheckpointWidth.Length, RC.CheckpointRight0.Length,
+                      RC.CheckpointRight1.Length, RC.CheckpointOn0.Length, RC.CheckpointOn1.Length }.All(l => l == 8), "eight checkpoints");
                 // How far along the route a point is (to its nearest leg, as ProgressPath measures).
                 double Along(double px, double py, double pz)
                 {
@@ -9096,7 +9100,7 @@ public static class NetworkCoreTests
                     }
                     return at;
                 }
-                for (int n = 0; n < 7; n++)
+                for (int n = 0; n < 8; n++)
                     Check(RC.CheckpointRight0[n] < 0 && RC.CheckpointRight1[n] > 0 && RC.CheckpointOn0[n] < 0 && RC.CheckpointOn1[n] > 0
                           && (n == 0 || Along(RC.CheckpointX[n], RC.CheckpointY[n], RC.CheckpointZ[n]) > Along(RC.CheckpointX[n - 1], RC.CheckpointY[n - 1], RC.CheckpointZ[n - 1]) + 10),
                           "checkpoint " + n + " in its trigger, in the route's order");
@@ -9107,7 +9111,7 @@ public static class NetworkCoreTests
                         int pane = RC.PaneAt(cs + s, cd + d);
                         Check(pane >= 0 && RC.KindOf(pane) == RC.PaneKind.Eye, "the checkpoint half way over the light stands on panes that always hold");
                     }
-                Check(RC.BeatLabel.Length == 10 && new[] { RC.BoxX0.Length, RC.BoxX1.Length, RC.BoxY0.Length, RC.BoxY1.Length, RC.BoxZ0.Length, RC.BoxZ1.Length }.All(l => l == RC.BoxBeat.Length)
+                Check(RC.BeatLabel.Length == 11 && new[] { RC.BoxX0.Length, RC.BoxX1.Length, RC.BoxY0.Length, RC.BoxY1.Length, RC.BoxZ0.Length, RC.BoxZ1.Length }.All(l => l == RC.BoxBeat.Length)
                       && Enumerable.Range(0, 10).All(beat => RC.BoxBeat.Contains(beat)), "ten beats, each with a box or more");
                 Check(RC.RouteY.Length == RC.RouteX.Length && RC.RouteZ.Length == RC.RouteX.Length && RC.RouteLeg.Length == RC.RouteX.Length - 1, "the route's legs");
                 double routeLong = 0;
@@ -9316,7 +9320,7 @@ public static class NetworkCoreTests
                         Check(s >= RC.LightLong, "and gets over");
                     }
             });
-            Test("Royal chapel devices (R1131): the drums turn half round when someone kneels; the wax drips on the clock and the seed; one wick burns at a time; the organ plays its tune; a true bell's swing rings, breaks its gate's glass for good and throws its ringer through, a cracked one's throws him back; every set-off device's state in two bytes", () => {
+            Test("Royal chapel devices (R1131): the drums turn half round when someone kneels; the wax drips on the clock and the seed; one wick burns at a time; the drums' state, the dishes' lean and the jet in 23 bytes", () => {
                 Check(RC.DrumAngle(0, RC.DrumIdle, 0) == 0 && RC.DrumAngle(1, RC.DrumIdle, 0) == 180 && Math.Abs(RC.DrumAngle(0, RC.DrumTurning, RC.DrumTurnSeconds) - 180) < 1e-9
                       && Math.Abs(RC.DrumAngle(1, RC.DrumTurning, RC.DrumTurnSeconds) - 360) < 1e-9, "half round each turn, from where it rests");
                 Check(RC.DrumNext(RC.DrumWarn) == RC.DrumTurning && RC.DrumNext(RC.DrumTurning) == RC.DrumEject && RC.DrumNext(RC.DrumEject) == RC.DrumIdle, "warn, turn, eject, rest");
@@ -9362,55 +9366,142 @@ public static class NetworkCoreTests
                     Check(fall < RC.KnockSpeed - .3 && landOn > RC.WickOn[w] + 5 && landOn < RC.ChuteRun + 1, "wick " + w + " throws a pawn on down the chute, on its feet");
                     Check(Math.Abs(RC.WickX[w]) + RC.WickRadius < RC.ChuteHalf - .5, "wick " + w + " in the chute");
                 }
-                Check(Math.Abs(RC.RopeAngle(RC.BellSwing, RC.SwingOutSeconds) - RC.SwingOut) < 1e-9 && Math.Abs(RC.RopeAngle(RC.BellBack, 0) - RC.SwingOut) < 1e-9
-                      && Math.Abs(RC.RopeAngle(RC.BellBack, RC.SwingBackSeconds)) < 1e-9 && RC.RopeAngle(RC.BellIdle, 0) == 0, "the rope swings out and back without a jump");
-                Check(Math.Abs(RC.RopeAngle(RC.BellSwing, RC.RingSince) - RC.RingAngle) < 1e-6, "the bell rings as the rope passes its angle");
-                Check(RC.BellNext(RC.BellSwing) == RC.BellBack && RC.BellNext(RC.BellBack) == RC.BellRest && RC.BellNext(RC.BellRest) == RC.BellIdle, "swing out, swing back, hang still, ready");
-                for (int g = 0; g < RC.GateCount; g++)
-                {
-                    double after = RC.BreakSince(g);
-                    Check(!RC.Breaks(g, RC.BellIdle, 9) && !RC.Breaks(g, RC.BellSwing, Math.Min(after, RC.SwingOutSeconds) - .01) && RC.Breaks(g, RC.BellBack, Math.Max(0, after - RC.SwingOutSeconds) + .01)
-                          && RC.Breaks(g, RC.BellRest, 0) && after < RC.SwingOutSeconds + RC.SwingBackSeconds, "gate " + g + "'s wave breaks its glass before the bell is still again (the authority then keeps it open)");
-                    Check(double.IsNaN(RC.WaveFront(g, RC.BellIdle, 0)) && double.IsNaN(RC.WaveFront(g, RC.BellSwing, RC.RingSince - .01))
-                          && Math.Abs(RC.WaveFront(g, RC.BellSwing, RC.RingSince) - RC.GateRope[g]) < 1e-9, "the wave starts at the ropes when the bell rings");
-                    var trueRopes = new int[RC.RopesPerGate];
-                    for (int seed = 1; seed <= 90; seed++)
-                    {
-                        int tr = RC.TrueRope(seed, g);
-                        Check(tr >= 0 && tr < RC.RopesPerGate && RC.TrueRope(seed, g) == tr, "the same true rope on every PC");
-                        trueRopes[tr]++;
-                        Check(Enumerable.Range(0, RC.BellCount).Count(bell => RC.BellGate(bell) == g && RC.TrueBell(seed, bell)) == 1, "one true bell at each gate");
-                    }
-                    Check(trueRopes.All(n => n >= 15), "the seed spreads the true rope over all three");
-                }
-                Check(Enumerable.Range(1, 60).Count(seed => RC.TrueRope(seed, 0) == RC.TrueRope(seed, 1)) is int same && same > 5 && same < 40, "one gate tells nothing of the other");
-                Check(RC.RopeCue(RC.BellIdle, false, false) == RC.Cue.Off && RC.RopeCue(RC.BellIdle, false, true) == RC.Cue.Off && RC.RopeCue(RC.BellIdle, true, false) == RC.Cue.Stop
-                      && RC.RopeCue(RC.BellRest, true, true) == RC.Cue.Go && RC.RopeCue(RC.BellSwing, true, true) == RC.Cue.Warn && RC.GlassCue(false) == RC.Cue.Stop && RC.GlassCue(true) == RC.Cue.Go,
-                      "the ropes: dark till swung, amber while swung, then green or red");
-                for (int st = 0; st < RC.PipeStages; st++)
-                {
-                    Check(RC.Tune[st].OrderBy(l => l).SequenceEqual(Enumerable.Range(0, RC.PipeLanes)), "stage " + st + "'s tune plays every lane once a round");
-                    for (int k = 0; k < 500; k++)
-                    {
-                        double t = t0 + k * .037;
-                        Check(Enumerable.Range(0, RC.PipeLanes).Count(lane => RC.PipeSounds(t, st, lane)) <= 1, "one pipe of a stage speaks at a time");
-                        for (int lane = 0; lane < RC.PipeLanes; lane++)
-                        {
-                            double until = RC.PipeUntil(t, st, lane);
-                            Check((until == 0) == RC.PipeSounds(t, st, lane) && until <= RC.TunePeriod - RC.NoteSeconds + 1e-9 && (until > 0 || RC.PipeCue(t, st, lane) == RC.Cue.Stop)
-                                  && (RC.PipeCue(t, st, lane) == RC.Cue.Warn) == (until > 0 && until <= RC.NoteWarn), "a pipe's lamp blinks before it speaks");
-                            if (until > 1e-3) Check(RC.PipeNote(t + until + 1e-3, st, lane) == RC.PipeNote(t, st, lane) + 1, "its next note");
-                        }
-                    }
-                    RC.GustFall(st, out double outFromFace);
-                    double fallSpeed = Math.Sqrt(2 * RC.Gravity * (RC.MouthY[st] + RC.GustHalf - RC.StageFoot(st) - RC.PawnHips));
-                    Check(st == 0 ? fallSpeed < RC.KnockSpeed : outFromFace <= RC.PipeLedgeDeep - RC.BodyHalf, st == 0 ? "who is blown off stage 1 lands on the nave's floor on his feet" : "who is blown off stage 2 lands on the ledge");
-                }
-                Check((2 * RC.GustHalf + RC.PawnTall) / RC.ClimbUp < RC.TunePeriod - RC.NoteSeconds - .5 && RC.NoteSeconds <= RC.NoteGap + 1e-9, "a lane is quiet long enough to climb past its mouth");
-                Check(RC.MaxTimedPhase < 255 * RC.NetStep && RC.NetBytes == 35, "every set-off device's state fits its two bytes, the angel's jet too, and every dish's lean its one: 35 in all");
+                Check(RC.MaxTimedPhase < 255 * RC.NetStep && RC.NetBytes == 23, "every drum's state fits its two bytes, the angel's jet too, and every dish's lean its one: 23 in all");
                 for (int ph = 0; ph < 8; ph++)
-                    for (int f = 0; f < 4; f++) Check(RC.CodePhase(RC.Code0(ph, f & 1, f >> 1)) == ph && RC.CodeFlag(RC.Code0(ph, f & 1, f >> 1)) == (f & 1) && RC.CodeSecond(RC.Code0(ph, f & 1, f >> 1)) == f >> 1, "phase and both flags in a byte");
+                    for (int f = 0; f < 2; f++) Check(RC.CodePhase(RC.Code0(ph, f)) == ph && RC.CodeFlag(RC.Code0(ph, f)) == f, "phase and flag in a byte");
                 Check(Math.Abs(RC.CodeSince(RC.SinceCode(1.234)) - 1.22) < 1e-9 && RC.SinceCode(99) == 255 && RC.SinceCode(-1) == 0, "the time since in a byte");
+            });
+            Test("Royal chapel's organ and censers (R1131 v4, 12-23, \"그렇게 지어보고\"): the pipes' rounds always lead up from three of the four in front; at the top a pipe blows; four scores for the trumpets, each passable for whoever looks; the censers a pendulum whose neighbours meet at the ends of their swings; all from the clock and the seed", () => {
+                double t0 = 1.79e9 + 321.654;
+                // act 1: a pipe's round
+                Check(Math.Abs(RC.PipePeriod - 6) < 1e-9 && RC.PipeRaised(0) == 0 && RC.PipeRaised(RC.PipeRest + RC.PipeRise) == 1 && Math.Abs(RC.PipeRaised(RC.PipePeriod - 1e-9)) < 1e-6, "rest, up, hold, down");
+                double before = 0, fastest = 0;
+                for (double s = .01; s < RC.PipePeriod; s += .01)
+                {
+                    double up = RC.PipeRaised(s);
+                    fastest = Math.Max(fastest, Math.Abs(up - before) * RC.PipeLift / .01);
+                    before = up;
+                    Check((RC.PipeCue(s) == RC.Cue.Go) == (s < RC.PipeRest) && (RC.PipeBlows(s) ? RC.PipeCue(s) == RC.Cue.Stop && up == 1 : true), "its lip: green at rest, red as it blows, up at the top");
+                }
+                Check(fastest < 3 && 6 * RC.PipeLift / (RC.PipeSink * RC.PipeSink) < RC.Gravity - 2, "no faster than a rider keeps his feet, and it never sinks away from under them: " + fastest);
+                var alone = new HashSet<int>();
+                for (int seed = 1; seed <= 60; seed++)
+                {
+                    int leads = 0;
+                    for (int c = 0; c < 4; c++)
+                    {
+                        // The moment pipe c of the front has just come up: is one of the two behind it at rest, long enough to step over?
+                        double t = t0;
+                        while (RC.PipeSince(t, seed, c) > .02) t += .01;
+                        t += RC.PipeRest + RC.PipeRise;
+                        int Next(double now, int rank, int column)
+                        {
+                            for (int j = 0; j < RC.PipeColumns[rank + 1]; j++)
+                            {
+                                if (Math.Abs(RC.PipeX(rank + 1, j) - RC.PipeX(rank, column)) > RC.PipeWide / 2 + 1e-6) continue;
+                                double since = RC.PipeSince(now + RC.PipeLate + .05, seed, RC.PipeIndex(rank + 1, j));
+                                if (since < RC.PipeRest - 1) return j;
+                            }
+                            return -1;
+                        }
+                        int second = Next(t, 0, c);
+                        if (second < 0) { alone.Add(c); continue; }
+                        leads++;
+                        t += RC.PipeLate + RC.PipeRest + RC.PipeRise;
+                        int third = Next(t, 1, second);
+                        Check(third >= 0, "seed " + seed + ": from the second rank's pipe " + second + " there is always a way on");
+                        double last = t + RC.PipeLate + RC.PipeRest + RC.PipeRise + .06;
+                        Check(Math.Abs(RC.PipeTop(last, seed, RC.PipeIndex(2, third)) - RC.LedgeY) < 1e-6, "and the last one comes up level with the ledge");
+                    }
+                    Check(leads == 3, "seed " + seed + ": three of the four pipes in front lead up, one nowhere (" + leads + ")");
+                    for (int pipe = 0; pipe < RC.PipeCount; pipe++)
+                    {
+                        double s = RC.PipeSince(t0, seed, pipe);
+                        Check(s >= 0 && s < RC.PipePeriod && Math.Abs(RC.Wrap(RC.PipeSince(t0 + 1.5, seed, pipe) - s, RC.PipePeriod) - 1.5) < 1e-5, "a pipe's round runs on the clock");
+                        Check(RC.PipeRound(t0 + RC.PipePeriod - s - .01, seed, pipe) == RC.PipeRound(t0, seed, pipe) && RC.PipeRound(t0 + RC.PipePeriod - s + .01, seed, pipe) != RC.PipeRound(t0, seed, pipe), "one number for one round");
+                    }
+                }
+                Check(alone.Count == 4, "which one leads nowhere is the seed's: every one of the four at some time");
+                // act 2: the scores
+                Check(Enumerable.Range(1, 60).Select(RC.ScoreOf).Distinct().Count() == RC.ScoreCount && RC.ScoreCount == 4 && RC.TrumpetWarn > RC.ScoreBeat && RC.TrumpetBlast < RC.ScoreBeat, "the seed picks one of four scores");
+                for (int score = 0; score < RC.ScoreCount; score++)
+                    for (int k = 0; k < RC.TrumpetCount; k++)
+                    {
+                        int plays = Enumerable.Range(0, RC.ScoreBeats).Count(b => RC.Plays(score, b, k));
+                        Check(plays >= 1 && plays <= 3 && !Enumerable.Range(0, RC.ScoreBeats).Any(b => RC.Plays(score, b, k) && RC.Plays(score, b + 1, k)), "score " + score + " plays trumpet " + k + ", never twice running");
+                    }
+                const double Air = .55, Stand = .42;
+                for (int seed = 1; seed <= 24; seed++)
+                {
+                    double sum = 0;
+                    int fell = 0, blind = 0;
+                    for (int from = 0; from < 32; from++)
+                    {
+                        // Who looks: goes on when the next one will not blare while he is on it, as far as its trembling tells.
+                        double t = t0 + from * RC.ScoreSeconds / 32, begun = t;
+                        int at = -1;
+                        while (at < RC.TrumpetCount && t - begun < 90)
+                        {
+                            if (at >= 0 && RC.TrumpetBlares(t, seed, at)) { fell++; at = -1; t += 4.5; continue; }
+                            double next = at + 1 < RC.TrumpetCount ? RC.TrumpetUntil(t, seed, at + 1) : 0;
+                            bool go = next + RC.TrumpetBlast < Air || next > RC.TrumpetWarn;   // it will have blared before he lands, or does not tremble yet
+                            if (!go) { t += .1; continue; }
+                            t += Air;
+                            at++;
+                            for (double s = 0; s < Stand && at >= 0 && at < RC.TrumpetCount; s += .05)
+                                if (RC.TrumpetBlares(t + s, seed, at)) { fell++; at = -1; t += 4.5; }
+                            if (at >= 0) t += Stand;
+                        }
+                        Check(at == RC.TrumpetCount, "seed " + seed + ": whoever looks gets over");
+                        sum += t - begun;
+                        // Who only runs: is he ever thrown?
+                        for (int k = 0; k < RC.TrumpetCount; k++)
+                            if (Enumerable.Range(0, 9).Any(s => RC.TrumpetBlares(begun + Air + k * (Air + Stand) + s * .05, seed, k))) { blind++; break; }
+                    }
+                    Check(sum / 32 > 5.5 && sum / 32 < 12 && fell <= 12, "seed " + seed + ": over in some eight seconds, seldom thrown (" + sum / 32 + " s, " + fell + " of 32)");
+                    Check(blind >= 20, "seed " + seed + ": whoever only runs is thrown twice in three at least (" + blind + " of 32)");
+                    for (int k = 0; k < RC.TrumpetCount; k++)
+                        for (double t = t0; t < t0 + RC.ScoreSeconds; t += .05)
+                        {
+                            double until = RC.TrumpetUntil(t, seed, k), tremble = RC.TrumpetTremble(t, seed, k);
+                            Check(until >= 0 && until <= RC.ScoreSeconds && (until <= 0) == (RC.TrumpetCue(t, seed, k) == RC.Cue.Stop) && (tremble > 0) == (until <= RC.TrumpetWarn), "it trembles, then blares");
+                            if (until > .02 && until < RC.ScoreSeconds) Check(!RC.TrumpetBlares(t + until - .01, seed, k) && RC.TrumpetBlares(t + until + .01, seed, k), "when it said it would");
+                        }
+                }
+                // the censers
+                Check(Enumerable.Range(1, 30).Select(seed => RC.CenserBeat(t0, seed, 0, 0)).Distinct().Count() > 20, "the seed sets the beat");
+                for (int seed = 1; seed <= 6; seed++)
+                    for (int line = 0; line < RC.LineCount; line++)
+                    {
+                        double top = 0;
+                        var open = new double[RC.CenserCount + 1];
+                        for (double t = t0; t < t0 + RC.SwingPeriod; t += .01)
+                        {
+                            for (int i = 0; i < RC.CenserCount; i++)
+                            {
+                                RC.CenserAt(t, seed, line, i, out double s, out double y);
+                                RC.CenserAt(t + .001, seed, line, i, out double s2, out _);
+                                Check(Math.Abs(s - RC.CenserMid(i)) <= RC.SwingHalf + 1e-9 && y >= RC.CenserLow(i) - 1e-9 && y <= RC.CenserLow(i) + RC.SwingRise + 1e-9, "a censer keeps to its swing");
+                                Check(Math.Abs((s2 - s) / .001 - RC.CenserSpeed(RC.CenserBeat(t, seed, line, i))) < .01, "its speed");
+                                top = Math.Max(top, Math.Abs(s2 - s) / .001);
+                                double dx = RC.PivotY(i) - y, dy = s - RC.CenserMid(i);
+                                Check(Math.Abs(Math.Sqrt(dx * dx + dy * dy) - RC.ChainLong) < 1e-9, "on its chain");
+                            }
+                            for (int i = 0; i <= RC.CenserCount; i++)
+                            {
+                                double gap = RC.LeapGap(t, seed, line, i);
+                                Check(gap >= RC.SwingGap - 1e-9, "no two plates touch");
+                                if (gap <= RC.RunGap) open[i] += .01;
+                            }
+                        }
+                        Check(top < RC.SprintSpeed && 4 * Math.PI * Math.PI / (RC.SwingPeriod * RC.SwingPeriod) * RC.SwingHalf < 3, "no faster than a pawn runs");
+                        for (int i = 0; i <= RC.CenserCount; i++) Check(open[i] > .9 && open[i] < 2, "leap " + i + " is open a second or so of every swing: " + open[i]);
+                        // One ride through: board at the near end, half a beat to each next leap.
+                        double go = t0;
+                        while (RC.LeapGap(go, seed, line, 0) > RC.SwingGap + .001) go += .001;
+                        for (int i = 1; i <= RC.CenserCount; i++) Check(RC.LeapGap(go + i * RC.SwingPeriod / 2, seed, line, i) < RC.SwingGap + .05, "half a beat on, the next leap");
+                        Check(RC.LeapGap(go + RC.SwingPeriod / 2, seed, 1 - line, 0) < RC.SwingGap + .05, "and the other line's first censer comes in between");
+                    }
             });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }

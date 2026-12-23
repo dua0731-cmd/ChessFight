@@ -93,7 +93,7 @@ namespace ChessFight.PawnRush
                 if (shown[i] != cue)
                 {
                     shown[i] = cue;
-                    if (cue != RC.Cue.Off) looks[i].sharedMaterial = cue == RC.Cue.Go ? RoyalVaultLook.CueGold : RoyalVaultLook.CueRed;
+                    if (cue != RC.Cue.Off) looks[i].sharedMaterial = cue == RC.Cue.Go ? ChapelLook.Sunlit : ChapelLook.CueRed;
                 }
                 bool drawn = cue == RC.Cue.Go || cue == RC.Cue.Warn && blink;
                 if (looks[i].enabled != drawn) looks[i].enabled = drawn;

@@ -20,16 +20,14 @@ namespace ChessFight.PawnRush
             chute.AddComponent<ChapelWaxFlow>().Configure(F(RC.WaxFlow));
             foreach (int s in new[] { -1, 1 })
                 c.SlopeBetween("RC chute wall " + (s < 0 ? "W" : "E"), V(s * (half + wall * .5f), top, -.3f), V(s * (half + wall * .5f), bottom, run), wall, 6f, side, b.kit.wallNoClimb, true);
-            // The floor before the organ: a low wall on either side of it, from the chute's foot to the organ's towers (never
-            // climbed, higher than a jump: a pawn does not leave the way).
+            // The floor before the organ: a low wall on either side of it, from the chute's foot to the organ's walk and to the
+            // nave's north wall (never climbed, higher than a jump: a pawn does not leave the way). West of it the pit under the
+            // trumpets.
             const float low = .95f;
             RC.ChuteFrame.To(-RC.ChuteHalf - .15, RC.ChuteRun, out double wx, out double wz);
             RC.ChuteFrame.To(RC.ChuteHalf + .15, RC.ChuteRun, out double ex, out double ez);
-            RC.OrganFrame.To(-RC.PipeHalf - RC.TowerWide / 2, -RC.TowerOut, out double tx, out double tz);
-            float north = F(RC.OrganZ + RC.PipeHalf + RC.TowerWide), face = F(RC.OrganX);
-            LowWall(b, "RC forecourt wall S", new Vector2(F(wx), F(wz)), new Vector2(F(tx) - .3f, F(tz)), bottom, low);
-            LowWall(b, "RC forecourt wall E", new Vector2(F(ex), F(ez)), new Vector2(F(ex), north), bottom, low);
-            LowWall(b, "RC forecourt wall N", new Vector2(F(ex) + .15f, north - .15f), new Vector2(face, north - .15f), bottom, low);
+            LowWall(b, "RC forecourt wall W", new Vector2(F(wx), F(wz)), new Vector2(F(RC.PitX1), F(RC.LedgeSouth)), bottom, low);
+            LowWall(b, "RC forecourt wall E", new Vector2(F(ex), F(ez)), new Vector2(F(ex), F(RC.NaveZ1)), bottom, low);
             // The pews beyond, facing the altar: pictures on the nave's floor.
             for (float z = 72f; z < 90f; z += 2.4f) Pew(b, F(ex) + 1.2f, F(RC.NaveX1) - 1.2f, z);
             for (float z = 50f; z < 60f; z += 2.4f) Pew(b, F(RC.GalleryX1) + .8f, 40.5f - z, z);   // to the chute's side wall
@@ -73,10 +71,10 @@ namespace ChessFight.PawnRush
                     float x = F(RC.CandleX[c]);
                     YardKit.Cylinder(b.parent, "RC candle " + beam + "-" + c, V(x, y - .35f, z), Vector3.up, .22f, .7f, Grey, Solid.None);
                 }
-                var drop = YardKit.Ball(wax.transform, "Cue drip " + beam, V(0f, y, z), .3f, RoyalVaultLook.CueRed, Solid.None);
+                var drop = YardKit.Ball(wax.transform, "Cue drip " + beam, V(0f, y, z), .3f, ChapelLook.CueRed, Solid.None);
                 drops[beam] = drop.transform;
                 dropLooks[beam] = drop.GetComponent<Renderer>();
-                var ring = YardKit.Cylinder(wax.transform, "Cue drip ring " + beam, V(0f, F(RC.ChuteY(RC.BeamOn[beam])) + .03f, z), Vector3.up, 2f * r, .04f, RoyalVaultLook.CueRed, Solid.None);
+                var ring = YardKit.Cylinder(wax.transform, "Cue drip ring " + beam, V(0f, F(RC.ChuteY(RC.BeamOn[beam])) + .03f, z), Vector3.up, 2f * r, .04f, ChapelLook.CueRed, Solid.None);
                 rings[beam] = ring.transform;
                 ringLooks[beam] = ring.GetComponent<Renderer>();
             }

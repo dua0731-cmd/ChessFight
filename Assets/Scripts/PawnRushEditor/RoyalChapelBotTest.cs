@@ -16,15 +16,15 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush.Editor
 {
-    // R1131: bots cross the Royal Chapel (Late_3-6_RoyalChapel, v3 of 12-23) alone in Play Mode, from the entry balcony to the
+    // R1131: bots cross the Royal Chapel (Late_3-6_RoyalChapel, v4 of 12-24) alone in Play Mode, from the entry balcony to the
     // gate, to measure the grey box: how long each part takes and where people fall, wait and jam. The lifecycle and the
     // bodies are the wardrobe's (RoyalWardrobeBotTest); real ragdoll pawns with Pawn Rush's movement and the 8 m drop rule, in
     // three tempers:
-    //   Run      no sprint, no timing: goes at every device as it comes, never jumps a bell's wave, changes dishes only for a much
+    //   Run      no sprint, no timing: goes at every device as it comes, leaps for a censer where it sees it, changes dishes only for a much
     //            better one, and on the bridge of light runs for whatever pane is lit ahead (after two falls it learns to read
     //            the window)
-    //   Sprint   sprints whenever the stamina holds, hops on from dish to dish, jumps the wave late
-    //   Careful  runs, sprints where it counts, changes drum when its own is busy, jumps the wave in time
+    //   Sprint   sprints whenever the stamina holds, hops on from dish to dish
+    //   Careful  runs, sprints where it counts, changes drum when its own is busy
     // Over the font each bot sets out one of three ways by its number and the run - the outer ring round to the stair, the
     // inner ring back to it, or the angel's basin to wait for the jet - and takes whatever dish it can reach that looks quicker
     // by what a player sees: which way it goes round, and its candles when it is about to turn. The water kills: it starts
@@ -37,7 +37,6 @@ namespace ChessFight.PawnRush.Editor
     //   measures both halves of the course)   -chapelNoCapture
     //   -chapelJet: no run; five pawns are dropped into the font's water one after another - each one life, the fifth sends the
     //               jet up - and then pawns are put round the angel just before its jet, to see where it puts each down
-    //   -chapelElbows: no run; pawns in heaps at the organ's foot, knocked down, all climbing it: nobody may be thrown (ChapelElbows)
     // Results: Logs/RoyalChapelBots (bots.txt, crossings.csv, beats.csv, hits.csv, trace.csv, hops.csv: every jump over the font, how far
     // it had to go and went, flings.txt: whoever was thrown and the first jumps that fell short, *.png).
     // Bots are not people: a proxy for time and for what jams, no test of fun, not online, not verification.
@@ -51,7 +50,7 @@ namespace ChessFight.PawnRush.Editor
         const float RuntimeLimit = 3600f, SettleSeconds = 1f, TraceStep = .25f;
 
         enum Policy { Run, Sprint, Careful }
-        enum Step { Pass, Font, Drum, Pipes, Light, Bell }
+        enum Step { Pass, Font, Drum, Pipes, Trumpets, Light, Censers }
 
         struct Node
         {
@@ -71,7 +70,7 @@ namespace ChessFight.PawnRush.Editor
             public Component Pawn;
             public Rigidbody Hips;
             public readonly List<Node> Route = new List<Node>();
-            public int Next, Pick = -1, HighestNumber, Beat = -1, FootBeat = -1, FallRun, HopTo = NoHop, LastDish = -1, Fancy = NoHop;
+            public int Next, Pick = -1, HighestNumber, Beat = -1, FootBeat = -1, FallRun, HopTo = NoHop, LastDish = -1, Fancy = NoHop, OnPipe = -1, Shun = -1;
             public bool Running, Done, Feet, Waiting, Grab, Held, FallPending, RespawnQueued, HopFast, Flew;
             public float Started, FinishedAt, RespawnAt, LastJump = -9f, PressSince = -1f, CheckTime, LastHitAt = -9f, ReleasedAt = -9f, SettledAt, WaitSince = -1f, OpenHandsUntil = -9f, Perch, BasinSince = -1f;
             public Vector3 CheckAt, Was, Carry;
@@ -81,7 +80,7 @@ namespace ChessFight.PawnRush.Editor
             public Vector3 HopFrom, HopNeed, HopSpeed;
             public string LastHit, WaitKind;
             public CourseCheckpoint Highest;
-            public int Falls, Hits, Downs, Stuck, Flung, Rang, Thrown, Hops;
+            public int Falls, Hits, Downs, Stuck, Flung, Thrown, Hops;
             // Its last two seconds, for flings.txt (Remember).
             public Collider[] Parts;
             public Rigidbody[] Bodies;
@@ -96,7 +95,7 @@ namespace ChessFight.PawnRush.Editor
 
         sealed class Crossing
         {
-            public int Run, Index, From, Falls, Hits, Downs, Stuck, Flung, Rang, Thrown, Hops, Way;
+            public int Run, Index, From, Falls, Hits, Downs, Stuck, Flung, Thrown, Hops, Way;
             public Policy Policy;
             public bool Finished, Flew;
             public float Seconds;
@@ -119,15 +118,15 @@ namespace ChessFight.PawnRush.Editor
         static PawnRushSection section;
         static Transform root;
         static ChapelDrum[] drums;
-        static ChapelBell[] bells;
+        static ChapelPipe[] pipes;
+        static ChapelTrumpets trumpets;
         static ChapelFont font;
         static ChapelWax wax;
-        static ChapelPipes pipes;
         static RoyalChapelLightPlan running, sprinting;    // the ways over the bridge of light for this run's shutters
         static int planned = -1;
         static Camera captureCamera;
-        static int phase, run, runs, seed, firstSeed, botCount, from, split, volley, volleyStage, carried, stood, kicked, quick, fellShort;
-        static float runLimit, runBegan, startAt, lastTick, nextTrace, quickest;
+        static int phase, run, runs, seed, firstSeed, botCount, from, split, volley, volleyStage, carried, stood, kicked, fellShort;
+        static float runLimit, runBegan, startAt, lastTick, nextTrace;
         static double beganAt, playRequestedAt, editorIdleAt;
         static bool stopping;
 
@@ -184,17 +183,16 @@ namespace ChessFight.PawnRush.Editor
 
         static bool NoCapture => Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelNoCapture") >= 0;
         static bool JetOnly => Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelJet") >= 0;
-        static bool ElbowsOnly => Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelElbows") >= 0;
 
         static void OnPlayMode(PlayModeStateChange change)
         {
             if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
             {
-                phase = run = volley = volleyStage = carried = stood = kicked = quick = fellShort = 0;
+                phase = run = volley = volleyStage = carried = stood = kicked = fellShort = 0;
                 bots.Clear(); crossings.Clear(); errors.Clear(); anomalies.Clear(); falls.Clear(); hitsBy.Clear(); trace.Clear(); hops.Clear(); hitRows.Clear(); flings.Clear(); pictures.Clear(); checkpoints.Clear();
                 hitRows.Append("run,bot,policy,t,kind,down,push,x,y,z,beat\n");
                 trace.Append("bot,policy,t,x,y,z,beat,step,feet,waiting,stamina,climbing,run\n");
-                nextTrace = lastTick = quickest = 0f;
+                nextTrace = lastTick = 0f;
                 blewAt = -1f;
                 fountain.Clear();
                 stopping = false;
@@ -230,13 +228,10 @@ namespace ChessFight.PawnRush.Editor
                 {
                     case 0:
                         Build();
-                        phase = JetOnly ? 6 : ElbowsOnly ? 5 : 1;
+                        phase = JetOnly ? 6 : 1;
                         return;
                     case 4:
                         JetTrial();
-                        return;
-                    case 5:
-                        ElbowTrial(now);
                         return;
                     case 6:
                         LifeTrial(now);
@@ -312,11 +307,11 @@ namespace ChessFight.PawnRush.Editor
             holder.SetActive(true);
             foreach (var cp in root.GetComponentsInChildren<CourseCheckpoint>(true)) checkpoints[cp.Number] = cp;
             drums = root.GetComponentsInChildren<ChapelDrum>(true);
-            bells = root.GetComponentsInChildren<ChapelBell>(true).OrderBy(b => b.BellIndex).ToArray();
+            pipes = root.GetComponentsInChildren<ChapelPipe>(true).OrderBy(b => b.Index).ToArray();
+            trumpets = root.GetComponentInChildren<ChapelTrumpets>(true);
             font = root.GetComponentInChildren<ChapelFont>(true);
             wax = root.GetComponentInChildren<ChapelWax>(true);
-            pipes = root.GetComponentInChildren<ChapelPipes>(true);
-            if (drums.Length != RC.DrumCount || bells.Length != RC.BellCount || font == null || wax == null || pipes == null)
+            if (drums.Length != RC.DrumCount || pipes.Length != RC.PipeCount || font == null || wax == null || trumpets == null)
                 throw new InvalidOperationException("the chapel's devices are not all there");
             Log("checkpoints " + string.Join(" ", checkpoints.Keys.OrderBy(k => k).Select(k => "CP" + k)));
             // Where bots that are through stand: off the course, behind the entry.
@@ -412,7 +407,7 @@ namespace ChessFight.PawnRush.Editor
                 bot.CheckAt = bot.Was = Local(bot.Hips.position);
             }
             Log("Run " + (run + 1) + " started (clock " + ObstacleClock.Now.ToString("0.0", CultureInfo.InvariantCulture) + ", seed " + seed + ": shutters " + RC.ShutterPattern(seed) +
-                (RC.ShutterWay(seed) > 0 ? "+" : "-") + ", true ropes " + string.Join(" ", Enumerable.Range(0, RC.GateCount).Select(g => RC.TrueRope(seed, g))) + ")");
+                (RC.ShutterWay(seed) > 0 ? "+" : "-") + ", score " + RC.ScoreOf(seed) + ")");
             if (run > 0 || NoCapture) return;
             Vector3 In(RC.Turned f, double right, double on, double y)
             {
@@ -425,8 +420,8 @@ namespace ChessFight.PawnRush.Editor
             }
             Vector3 fontEye = new Vector3(-9.5f, 8.5f, 5.5f), fontAt = new Vector3(1.5f, -1.5f, F(RC.FontZ) + 1f);
             Vector3 lightEye = In(RC.LightFrame, 1, -4.5, RC.GalleryY + 4), lightAt = In(RC.LightFrame, 0, 22, RC.GalleryY + 1), sideEye = new Vector3(2f, 17f, 50f), sideAt = In(RC.LightFrame, 0, 19, RC.GalleryY - 1);
-            Vector3 bellEye = In(RC.BridgeFrame, -6, 2, RC.GalleryY + 6), bellAt = In(RC.BridgeFrame, 0, RC.GateGlass[0], RC.BridgeY(RC.GateGlass[0]));
-            Vector3 organEye = In(RC.OrganFrame, 5, -9, RC.NaveY + 6), organAt = In(RC.OrganFrame, 0, 0, 2);
+            Vector3 organEye = In(RC.OrganFrame, 4, -9, RC.NaveY + 6), organAt = In(RC.OrganFrame, 0, 2, 1.5), hornEye = new Vector3(-13f, 9.5f, 71f), hornAt = new Vector3(-26f, 5.5f, 73.5f);
+            Vector3 swingEye = new Vector3(-20.5f, 11f, 97f), swingAt = new Vector3(-1f, 8f, 103f), wayEye = In(RC.BridgeFrame, 0, -4.2, RC.GalleryY + 3.4), wayAt = In(RC.BridgeFrame, 0, 14, RC.GalleryY + 1.2);
             if (from == 0)
             {
                 Shots("font", fontEye, fontAt, 72f, 3f, 6f, 10f, 15f, 21f, 28f);
@@ -435,10 +430,14 @@ namespace ChessFight.PawnRush.Editor
                 Shots("organ", organEye, organAt, 72f, 45f, 60f, 75f);
                 Shots("light", lightEye, lightAt, 68f, 60f, 75f, 90f);
                 Shots("nave", sideEye, sideAt, 75f, 60f, 75f, 90f, 105f, 120f);
-                Shots("bells", bellEye, bellAt, 66f, 95f, 110f, 125f, 140f);
+                Shots("trumpets", hornEye, hornAt, 70f, 50f, 65f, 80f);
+                Shots("censers", swingEye, swingAt, 75f, 95f, 110f, 125f, 140f);
             }
-            if (from == 3 || from == 4 || split == 3 || split == 4)
+            if (from >= 3 && from <= 5 || split >= 3 && split <= 5)
             {
+                Shots("trumpets", hornEye, hornAt, 70f, 2f, 5f, 9f);
+                Shots("censers", swingEye, swingAt, 75f, 24f, 32f, 40f);
+                Shots("way", wayEye, wayAt, 75f, 28f, 36f);
                 Shots("light", lightEye, lightAt, 68f, 3f, 8f, 14f, 20f);
                 Shots("nave", sideEye, sideAt, 75f, 6f, 11f, 17f, 24f);
             }
@@ -587,91 +586,6 @@ namespace ChessFight.PawnRush.Editor
             volleyStage = 0;
         }
 
-        // ------------------------------------------------------------------ the elbows' trial
-
-        // Twice six pawns in a heap at the organ's foot, knocked down for a moment, all reaching for it: each climbs as soon as he is
-        // up, from under and between the others. Nobody may be thrown (ChapelElbows): a climb's first step puts the whole body
-        // into its pose at once, the further the more it leaned, and that struck whoever lay beside or over it (PITFALLS 150).
-        // Pawns that stand upright at the wall show nothing: they are nearly in the pose already. (First at the font's dishes,
-        // while one could still climb out of its water.)
-        const int Heaps = 12, HeapOf = 6;
-        // A kick threw them at up to 47 m/s. Whoever holds on to a climber is hauled up with him, or falls with him, at 8 to 10:
-        // counted, but no throw.
-        const float HeapSeconds = 4f, Hauled = 8f, NoThrow = 12f;
-
-        static void ElbowTrial(float now)
-        {
-            if (volley >= Heaps)
-            {
-                foreach (string e in errors.Select(e => e.Split('\n')[0]).Distinct()) Log("ERROR logged in Play: " + e);
-                bool ok = carried == stood && errors.Count == 0;
-                Log("Elbows' trial result: " + (ok ? "PASS" : "FAIL") + " - of " + stood + " pawns in " + 2 * Heaps + " heaps " + (stood - carried) + " were thrown (over " + N(NoThrow) + " m/s), " + quick +
-                    " went over " + N(Hauled) + " m/s, the fastest " + N(quickest) + "; " + kicked + " climbed; climbs softened " + pipes.Softened);
-                File.WriteAllText(Path.Combine(Folder, "flings.txt"), flings.Length > 0 ? flings.ToString() : "nobody was thrown\n");
-                CourseSkills.PawnRush = false;
-                StopPlay(ok ? 0 : 1);
-                return;
-            }
-            // Each heap before another part of the wall every time.
-            Vector3 Foot(int i, double on)
-            {
-                RC.OrganFrame.To((i / HeapOf * 2 - 1) * (1.6 + volley % 4 * .6) + (i % HeapOf % 3 - 1) * .42, on, out double x, out double z);
-                return new Vector3(F(x), F(RC.NaveY), F(z));
-            }
-            if (volleyStage == 0)
-            {
-                var rng = new System.Random(seed * 31 + volley);
-                for (int i = 0; i < bots.Count; i++)
-                {
-                    var bot = bots[i];
-                    int k = i % HeapOf;
-                    bot.Driver.SetCommand(default);
-                    var spot = Foot(i, k < 3 ? -.4 : -.85);
-                    bot.Driver.Teleport(World(spot), root.rotation * Quaternion.LookRotation(Toward(spot, Foot(i, 1))));
-                    bot.Was = new Vector3(0f, 0f, .4f + .5f * (float)rng.NextDouble());      // the fastest it went, whether it climbed, when it is knocked down
-                    bot.Started = now;
-                    bot.FlungAt = bot.AfterAt = -9f;
-                    bot.Memory.Clear();
-                }
-                startAt = now;
-                volleyStage = 1;
-                return;
-            }
-            float since = now - startAt;
-            foreach (var bot in bots)
-            {
-                Vector3 p = Local(bot.Hips.position), to = root.TransformDirection(Toward(Foot(bot.Index, -1), Foot(bot.Index, 0)));
-                bot.Driver.SetCommand(new CharacterCommand { Move = since > .3f ? to : Vector3.zero, Grab = since > .3f, Aim = to });
-                if (since < .3f) continue;
-                if (bot.Was.z > 0f && since > bot.Was.z)
-                {
-                    (bot.Driver as IHitReceiver)?.ApplyHit(Vector3.up * .5f, bot.Was.z, 0f, true);
-                    bot.Was.z = 0f;
-                }
-                float speed = bot.Hips.isKinematic ? 0f : bot.Hips.linearVelocity.magnitude;
-                Remember(bot, p, now, speed);
-                bot.Was.x = Mathf.Max(bot.Was.x, speed);
-                if (PawnClimbing(bot)) bot.Was.y = 1f;
-                if (speed > Hauled && bot.FlungAt < 0f)
-                {
-                    bot.FlungAt = now;
-                    Recall(bot, now, speed);
-                    bot.AfterAt = now + .3f;
-                    bot.AfterLines = 0;
-                }
-                if (bot.AfterAt > 0f && now > bot.AfterAt) { After(bot); bot.AfterAt = -9f; }
-            }
-            if (since < HeapSeconds) return;
-            stood += bots.Count;
-            carried += bots.Count(b => b.Was.x <= NoThrow);
-            kicked += bots.Count(b => b.Was.y > 0f);
-            quick += bots.Count(b => b.Was.x > Hauled);
-            quickest = Mathf.Max(quickest, bots.Max(b => b.Was.x));
-            Log("Heaps " + (volley + 1) + ": " + bots.Count(b => b.Was.y > 0f) + " of " + bots.Count + " climbed - fastest, m/s: " + string.Join(" ", bots.Select(b => N(b.Was.x) + (b.Was.x > NoThrow ? "!" : ""))));
-            volley++;
-            volleyStage = 0;
-        }
-
         // ------------------------------------------------------------------ the way
 
         static void Add(Bot bot, Step kind, int which = 0) => bot.Route.Add(new Node { Kind = kind, Which = which });
@@ -704,17 +618,17 @@ namespace ChessFight.PawnRush.Editor
             }
             if (cp <= 2)
             {
-                RC.OrganFrame.To(LaneSpot(bot), -2.2, out double x, out double z);
+                RC.OrganFrame.To(spread * 2.2, -2, out double x, out double z);
                 Pass(bot, x, RC.NaveY, z, 1f);
                 Add(bot, Step.Pipes);
-                Pass(bot, -27 + spread * .4, RC.GalleryY, RC.OrganZ - RC.PipeHalf - 2, 1f);
-                Pass(bot, -27 + spread * .4, RC.GalleryY, 59, 1f);
             }
-            if (cp <= 4) Add(bot, Step.Light);
-            if (cp <= 5)
+            if (cp <= 3) Add(bot, Step.Trumpets);
+            if (cp <= 4) Pass(bot, -27 + spread * .4, RC.GalleryY, 59, 1f);
+            if (cp <= 5) Add(bot, Step.Light);
+            if (cp <= 6)
             {
                 Pass(bot, 1.2 + spread * .5, RC.GalleryY, 82.6, 1.2f);
-                for (int g = 0; g < RC.GateCount; g++) Add(bot, Step.Bell, g);
+                Add(bot, Step.Censers);
             }
             Pass(bot, RC.AltarX + spread * .8, RC.AltarY, RC.StairsZ0 - .5, 1f);
             Pass(bot, RC.AltarX + spread * .6, RC.ExitY, RC.ExitZ - .4, .1f);
@@ -783,12 +697,12 @@ namespace ChessFight.PawnRush.Editor
         static bool Sprinting(Bot bot, Step step)
         {
             if (bot.Waiting || bot.Held || (bot.Mini != null && bot.Mini.Stamina01 < .12f)) return false;
-            // Nobody sprints at the face it climbs, nor about on a dish - but for a hop at a sprint.
-            if (step == Step.Font) return bot.HopFast;
-            if (bot.Policy == Policy.Run || step == Step.Pipes) return false;
+            // Nobody sprints about on a dish, a pipe, a trumpet or a censer - but for a hop at a sprint.
+            if (step == Step.Font || step == Step.Censers) return bot.HopFast;
+            if (bot.Policy == Policy.Run || step == Step.Pipes || step == Step.Trumpets) return false;
             if (step == Step.Light) return Fast(bot);
             if (bot.Policy == Policy.Sprint) return true;
-            return step == Step.Pass || step == Step.Bell;
+            return step == Step.Pass;
         }
 
         static void Wait(Bot bot, string kind, float now)
@@ -804,9 +718,10 @@ namespace ChessFight.PawnRush.Editor
             {
                 case Step.Drum: return Drum(bot, node.Which, p, now, ref dir);
                 case Step.Font: return Font(bot, p, now, ref dir, ref jump);
-                case Step.Pipes: return Pipes(bot, p, now, ref dir);
+                case Step.Pipes: return Pipes(bot, p, now, ref dir, ref jump);
+                case Step.Trumpets: return Trumpets(bot, p, now, ref dir, ref jump);
                 case Step.Light: return Light(bot, p, now, ref dir);
-                case Step.Bell: return Bell(bot, node.Which, p, now, ref dir, ref jump);
+                case Step.Censers: return Censers(bot, p, now, ref dir, ref jump);
                 default:
                     if (bot.Next < bot.Route.Count - 1 && Flat(node.At - p).magnitude < node.Reach) return false;
                     dir = Toward(p, node.At);
@@ -1165,113 +1080,183 @@ namespace ChessFight.PawnRush.Editor
         static Vector3 OutOfOrgan(Vector3 d) =>
             new Vector3(F(RC.OrganFrame.Fx) * d.z + F(RC.OrganFrame.Fz) * d.x, 0f, F(RC.OrganFrame.Fz) * d.z - F(RC.OrganFrame.Fx) * d.x);
 
-        // The pipes: to the foot of the bot's lane (the careful a silent one at an end, the others a speaking lane by their
-        // number), there till its breath is back, then up. On a speaking lane, just under its mouth's reach it hangs still until
-        // a climb past the mouth meets no breath - but the Run temper climbs blind until blown off three times (its tries came
-        // round in step with the tune and missed for good). Over the top; on the ledge, to the second face and the same again;
-        // done on the west gallery's end.
-        // Bots sharing a lane take its two halves, 1.1 m apart (the careful ones share a silent lane, 0.6 m apart, and queue).
-        static float LaneSpot(Bot bot)
-        {
-            if (bot.Policy == Policy.Careful)
-            {
-                int side = bot.Index % 2 == 0 ? -1 : 1, slot = bots.Count(o => o.Policy == Policy.Careful && o.Index < bot.Index && o.Index % 2 == bot.Index % 2);
-                return side * F(RC.PipeHalf - RC.SilentWide / 2 + (slot % 2 == 0 ? .3 : -.3));
-            }
-            int lane = (bot.Index + run) % RC.PipeLanes, mate = bots.Count(o => o.Policy != Policy.Careful && o.Index < bot.Index && (o.Index + run) % RC.PipeLanes == lane);
-            return F(RC.LaneX(lane)) + (mate % 2 == 0 ? -.55f : .55f);
-        }
-
-        static void LaneBounds(Bot bot, out float lo, out float hi)
-        {
-            float x = LaneSpot(bot), half = bot.Policy == Policy.Careful ? F(RC.SilentWide / 2) : F(RC.LaneWide / 2);
-            float mid = bot.Policy == Policy.Careful ? Mathf.Sign(x) * F(RC.PipeHalf - RC.SilentWide / 2) : F(RC.LaneX((bot.Index + run) % RC.PipeLanes));
-            lo = mid - half + .35f;
-            hi = mid + half - .35f;
-        }
-
-        // Another pawn between this one and the face it is about to grab (or shoulder to shoulder with it, the lower number
-        // going first): a grab would take hold of that pawn, not the wall.
-        static Bot InTheWay(Bot bot, Vector3 p, float face) => bots.FirstOrDefault(o =>
-        {
-            if (o == bot || !o.Running || o.Done || o.Hips == null) return false;
-            var q = InOrgan(Local(o.Hips.position));
-            return Mathf.Abs(q.x - p.x) < .75f && Mathf.Abs(q.y - p.y) < 1.5f && q.z < face + .5f && (q.z > p.z + .1f || (q.z > p.z - .35f && o.Index < bot.Index));
-        });
-
-        // A climber just over this one's head on the face.
-        static bool Above(Bot bot, Vector3 p) => bots.Any(o =>
-        {
-            if (o == bot || !o.Running || o.Done || o.Hips == null || !PawnClimbing(o)) return false;
-            var q = InOrgan(Local(o.Hips.position));
-            return Mathf.Abs(q.x - p.x) < .8f && q.y > p.y + .2f && q.y < p.y + 1.8f && Mathf.Abs(q.z - p.z) < .8f;
-        });
-
-        static bool Pipes(Bot bot, Vector3 at, float now, ref Vector3 dir)
+        // Act 1: to the pipe of the first rank that will be down soonest, up on it, and over onto the one behind that has come down by
+        // then: it stands at its pipe's back, before whichever of the next rank's two is on its way down. Blown off, it begins
+        // again from the floor (or from the pipe it lands on). Whoever is not careful jumps up while the next is still a little
+        // too high to step on. The pipe of the first rank that blew it off led nowhere: it learns that, and takes another.
+        static bool Pipes(Bot bot, Vector3 at, float now, ref Vector3 dir, ref bool jump)
         {
             var d = Vector3.zero;
-            bool busy = PipesIn(bot, InOrgan(at), now, ref d);
+            bool busy = PipesIn(bot, InOrgan(at), now, ref d, ref jump);
             dir = OutOfOrgan(d);
             return busy;
         }
 
-        static bool PipesIn(Bot bot, Vector3 p, float now, ref Vector3 dir)
+        const float Lip = .24f;     // what a pawn walks up without a jump
+
+        static bool PipesIn(Bot bot, Vector3 p, float now, ref Vector3 dir, ref bool jump)
         {
-            float x = LaneSpot(bot);
-            // Caught hold of another pawn instead of the wall: let go a moment.
-            if (bot.Mini != null && (bot.Mini.Held(0) != null || bot.Mini.Held(1) != null)) bot.OpenHandsUntil = now + .6f;
-            if (PawnClimbing(bot))
+            double t = ObstacleClock.Now;
+            float feet = p.y - F(RC.PawnHips);
+            if (feet > RC.LedgeY - .3 && (p.z > RC.LedgeOn + .1 || p.x < -RC.PipesHalf - .1)) return false;
+            if (!bot.Feet)
             {
-                bot.Grab = true;
-                int st = p.z < .3 ? 0 : 1, lane = RC.LaneAt(p.x);
-                if (Above(bot, p))
+                // Over onto the pipe it jumped for; blown off, let it fly.
+                if (bot.HopTo < 0 && bot.OnPipe >= 0 && RC.PipeRank(bot.OnPipe) == 0)
                 {
-                    Wait(bot, "pipes (under another)", now);
-                    dir = Vector3.zero;
-                    return true;
+                    double since = RC.PipeSince(t, seed, bot.OnPipe) - (RC.PipeRest + RC.PipeRise + RC.PipeHold - RC.PipeBlow);
+                    if (since > 0 && since < .6) bot.Shun = bot.OnPipe;
                 }
-                float below = F(RC.MouthY[st] - RC.GustHalf) - .2f;
-                if (lane >= 0 && (bot.Policy != Policy.Run || bot.Hits >= 3) && p.y < below && p.y > below - .5f && !ClearPast(st, lane, p.y))
-                {
-                    Wait(bot, "pipes (mouth)", now);
-                    dir = Vector3.zero;
-                    return true;
-                }
-                dir = Vector3.forward + Vector3.right * Mathf.Clamp(x - p.x, -1f, 1f) * .4f;
+                if (bot.HopTo >= 0) dir = Toward(p, new Vector3(p.x, 0f, F(RC.PipeOn(RC.PipeRank(bot.HopTo)))));
                 return true;
             }
-            if (bot.Feet && p.y > RC.GalleryY - .5) return false;
-            if (!bot.Feet) return true;
-            int stage = p.y > RC.PipeLedgeY - .5 ? 1 : 0;
-            float face = F(RC.StageFace(stage));
-            LaneBounds(bot, out float lo, out float hi);
-            // In its lane a bot stays where it stands across it (it may have stepped aside); else to its own spot.
-            float sx = p.x > lo && p.x < hi && Mathf.Abs(p.z - (face - .55f)) < .6f ? p.x : x;
-            var spot = new Vector3(sx, 0f, face - .55f);
-            float far = Flat(spot - p).magnitude;
-            if (far > .3f) { dir = Toward(p, spot) * Mathf.Clamp(far * 2f, .35f, 1f); return true; }
-            var other = InTheWay(bot, p, face);
-            if (other != null)
+            if (now - bot.LastJump > .3f) bot.HopTo = NoHop;
+            int on = p.z > -.05 ? RC.PipeAt(p.x, p.z) : -1;
+            if (on >= 0) bot.OnPipe = on;
+            if (on < 0 || Mathf.Abs(F(RC.PipeTop(t, seed, on)) - feet) > .5f || on == bot.Shun && feet < RC.NaveY + .5)
             {
-                float ox = InOrgan(Local(other.Hips.position)).x, side = p.x >= ox ? 1f : -1f;
-                if (p.x + side * .3f > hi || p.x + side * .3f < lo) side = -side;
-                if (p.x + side * .3f <= hi && p.x + side * .3f >= lo) dir = Vector3.right * side * .6f;
-                Wait(bot, "pipes (queue)", now);
+                // On the floor: the pipe one waits least for, the way there counted, and whoever rides it.
+                float best = float.PositiveInfinity;
+                int pick = 0;
+                for (int c = 0; c < RC.PipeColumns[0]; c++)
+                {
+                    if (c == bot.Shun) continue;
+                    float there = (Mathf.Abs(F(RC.PipeX(0, c)) - p.x) + Mathf.Max(0f, .9f - p.z)) / F(RC.RunSpeed);
+                    double since = RC.PipeSince(t, seed, c);
+                    float wait = since + there < RC.PipeRest - .1 ? there : Mathf.Max(there, F(RC.PipePeriod - since));
+                    float cost = wait + bots.Count(o => o != bot && o.Running && !o.Done && o.Pick == c && o.Next < o.Route.Count && o.Route[o.Next].Kind == Step.Pipes) * .5f - (bot.Pick == c ? .6f : 0f);
+                    if (cost < best) { best = cost; pick = c; }
+                }
+                bot.Pick = pick;
+                float x = F(RC.PipeX(0, pick)) + (bot.Index % 3 - 1) * .5f;
+                bool down = RC.PipeSince(t, seed, pick) < RC.PipeRest - .25 && Mathf.Abs(p.x - F(RC.PipeX(0, pick))) < RC.PipeWide / 2 - .2;
+                var spot = new Vector3(down ? p.x : x, 0f, down ? F(RC.PipeOn(0)) : -.7f - bot.Index % 2 * .4f);
+                float far = Flat(spot - p).magnitude;
+                if (down || far > .25f) dir = Toward(p, spot) * Mathf.Clamp(far * 2f, .4f, 1f);
+                if (!down) Wait(bot, "pipes (floor)", now);
                 return true;
             }
-            if (bot.Mini != null && bot.Mini.Stamina01 < .9f) { Wait(bot, "breath", now); return true; }
-            if (now < bot.OpenHandsUntil) { Wait(bot, "pipes (hands)", now); return true; }
-            bot.Grab = true;
-            dir = Vector3.forward;
+            int rank = RC.PipeRank(on);
+            float top = F(RC.PipeTop(t, seed, on)), back = F(RC.PipeOn(rank) + RC.PipeDeep / 2) - .42f, high, mid, half;
+            if (rank == RC.PipeRanks - 1)
+            {
+                high = F(RC.LedgeY);
+                mid = F(RC.PipeX(rank, RC.PipeColumn(on)));
+                half = F(RC.PipeWide / 2);
+            }
+            else
+            {
+                // Whichever it touches behind it that will be the lower in a moment.
+                int behind = -1;
+                double low = double.PositiveInfinity;
+                for (int c = 0; c < RC.PipeColumns[rank + 1]; c++)
+                {
+                    if (Math.Abs(RC.PipeX(rank + 1, c) - RC.PipeX(rank, RC.PipeColumn(on))) > RC.PipeWide * .75) continue;
+                    double then = RC.PipeTop(t + .5, seed, RC.PipeIndex(rank + 1, c));
+                    if (then < low) { low = then; behind = RC.PipeIndex(rank + 1, c); }
+                }
+                high = F(RC.PipeTop(t, seed, behind));
+                mid = F(RC.PipeX(rank + 1, RC.PipeColumn(behind)));
+                half = F(RC.PipeWide / 2);
+                bot.Pick = behind;
+            }
+            // Where it can stand on its own pipe before the next one.
+            float own = F(RC.PipeX(rank, RC.PipeColumn(on))), lo = Mathf.Max(mid - half, own - F(RC.PipeWide / 2)) + .35f, hi = Mathf.Min(mid + half, own + F(RC.PipeWide / 2)) - .35f;
+            float sx = Mathf.Clamp(p.x, lo, hi);
+            bool before = Mathf.Abs(sx - p.x) < .12f;
+            if (before && high - top < Lip) { dir = Vector3.forward; return true; }
+            if (before && p.z > back - .2f && high - top < .6f && bot.Policy != Policy.Careful)
+            {
+                dir = Vector3.forward;
+                jump = true;
+                bot.HopTo = rank == RC.PipeRanks - 1 ? NoHop : bot.Pick;
+                return true;
+            }
+            var stand = new Vector3(sx, 0f, back);
+            float off = Flat(stand - p).magnitude;
+            if (off > .12f) dir = Toward(p, stand) * Mathf.Clamp(off * 2f, .3f, 1f);
+            Wait(bot, "pipes (riding)", now);
             return true;
         }
 
-        // Whether a climb from hips at y past the top of the mouth's reach, at a little under a pawn's speed on a wall, ends
-        // before the lane's pipe speaks again (with 0.3 s to spare).
-        static bool ClearPast(int stage, int lane, float y)
+        // Act 2: from the ledge's walk along the trumpets to the gallery, by what one sees: a trumpet that does not tremble, or one
+        // whose blast will be over by the time one is there, is a way on. On one that trembles it leaves in time, back if the
+        // way on is no better. The Run temper only runs until it has fallen here twice.
+        const float Airborne = .72f;
+
+        static Vector3 Stand(Bot bot, int k)
         {
-            double climb = (RC.MouthY[stage] + RC.GustHalf + .3 - y) / (RC.ClimbUp * .85);
-            return RC.PipeUntil(ObstacleClock.Now, stage, lane) > climb + .3;
+            float x = F(RC.TrumpetMid) + Mathf.Clamp(Spread(bot) * .6f, -.7f, .7f);
+            // The gallery is beside the grille: from the last two one keeps to the case's side.
+            float open = F(RC.GalleryX1) - .9f + Spread(bot) * .3f;
+            return k < 0 ? new Vector3(x, F(RC.LedgeY), F(RC.LedgeSouth) + .5f) : k >= RC.TrumpetCount ? new Vector3(open, F(RC.GalleryY), F(RC.GalleryZ1) - .7f)
+                : new Vector3(k >= RC.TrumpetCount - 2 ? Mathf.Min(x, open + .2f) : x, F(RC.TrumpetTop(k)), F(RC.TrumpetZ(k)));
+        }
+
+        static bool Trumpets(Bot bot, Vector3 p, float now, ref Vector3 dir, ref bool jump)
+        {
+            double t = ObstacleClock.Now;
+            float feet = p.y - F(RC.PawnHips);
+            if (p.z < RC.GalleryZ1 - .1 && feet > RC.GalleryY - .3) return false;
+            if (!bot.Feet || bot.HopTo != NoHop && now - bot.LastJump < .25f)
+            {
+                if (bot.HopTo != NoHop) dir = SteerTo(bot, p, u => Stand(bot, bot.HopTo == ToLanding ? -1 : bot.HopTo));
+                return true;
+            }
+            bot.HopTo = NoHop;
+            if (p.z > RC.LedgeSouth + RC.LedgeWalk + .1)
+            {
+                // Down the ledge behind the pipes to the walk.
+                dir = Toward(p, new Vector3(F(RC.OrganX - RC.LedgeOn - RC.LedgeDeep / 2), 0f, F(RC.LedgeSouth + RC.LedgeWalk / 2)));
+                return true;
+            }
+            int on = -1;
+            for (int k = 0; k < RC.TrumpetCount; k++)
+                if (Mathf.Abs(p.z - F(RC.TrumpetZ(k))) < RC.TrumpetWide / 2 + .25 && Mathf.Abs(feet - F(RC.TrumpetTop(k))) < .3f) on = k;
+            var at = Stand(bot, on);
+            bool blind = bot.Policy == Policy.Run && (bot.FallsAt.TryGetValue(RC.BeatTrumpets, out int n) ? n : 0) < 2;
+            // Seconds until it blares as far as one sees it: what does not tremble says nothing.
+            float Seen(int k)
+            {
+                if (k < 0 || k >= RC.TrumpetCount) return 9f;
+                double until = RC.TrumpetUntil(t, seed, k);
+                return until > RC.TrumpetWarn ? 3f : F(until);
+            }
+            bool Good(int k) => blind || Seen(k) > Airborne + .15f || Seen(k) + F(RC.TrumpetBlast) < Airborne - .05f;
+            float mine = Seen(on);
+            bool flee = !blind && mine < .5f, straight = Mathf.Abs(p.x - at.x) < .8f;
+            int to = Good(on + 1) || flee && !(on > 0 && Good(on - 1)) ? on + 1 : flee && on > 0 ? on - 1 : -9;
+            if (to == -9 || !straight)
+            {
+                float off = Flat(at - p).magnitude;
+                if (off > .15f) dir = Toward(p, at) * Mathf.Clamp(off * 2f, .3f, 1f);
+                if (straight) Wait(bot, on < 0 ? "trumpets (ledge)" : "trumpets (on one)", now);
+                return true;
+            }
+            float way = to > on ? -1f : 1f, edge = on < 0 ? F(RC.LedgeSouth) : F(RC.TrumpetZ(on)) + way * F(RC.TrumpetWide / 2);
+            dir = new Vector3(Mathf.Clamp(at.x - p.x, -.3f, .3f), 0f, way);
+            if ((edge - p.z) * way < .16f)
+            {
+                jump = true;
+                bot.HopTo = to < 0 ? ToLanding : to;
+                bot.HopFast = false;
+                bot.Carry = Vector3.zero;
+            }
+            return true;
+        }
+
+        // In the air towards a place of any height, where it will be when it comes down there; no faster than that takes.
+        static Vector3 SteerTo(Bot bot, Vector3 p, Func<double, Vector3> place)
+        {
+            double t = ObstacleClock.Now;
+            float vy = bot.Hips.linearVelocity.y, left = .3f;
+            for (int i = 0; i < 3; i++)
+            {
+                float over = p.y - F(RC.PawnHips) - place(t + left).y;
+                left = Mathf.Max(.08f, (vy + Mathf.Sqrt(Mathf.Max(0f, vy * vy + 2f * Falls * over))) / Falls);
+            }
+            var need = Flat(place(t + left) - p) - bot.Carry * left;
+            return need.magnitude < .2f ? need : Vector3.ClampMagnitude(need * 1.6f / (left * F(bot.HopFast ? RC.SprintSpeed : RC.RunSpeed)), 1f);
         }
 
         // ---- ⑤ the bridge of light
@@ -1338,107 +1323,114 @@ namespace ChessFight.PawnRush.Editor
             return toS != s || toD != d;
         }
 
-        // ---- ⑥ the bells
+        // ---- ⑥ the censers, in the frame of the way over: x to its right, z along it
 
-        // A bell swinging or resting, or one another bot hangs on.
-        static bool Busy(Bot bot, ChapelBell bell) => bell.Phase != RC.BellIdle || bots.Any(o => o != bot && o.Running && !o.Done && Holds(o, bell));
-
-        // Jump the wave: it leaves the rope as the bell rings and runs at 14 m/s, so a pawn standing a few metres on jumps
-        // as it sets off (the hips stay over its height for about 0.7 s of the jump).
-        static bool JumpWave(ChapelBell bell, double s)
+        static Vector3 OnWay(Vector3 p)
         {
-            double wave = RC.WaveFront(bell.Gate, bell.Phase, bell.Since);
-            return !double.IsNaN(wave) && s - wave > 1.1 && s - wave < 7;
+            RC.OnBridge(p.x, p.z, out double s, out double d);
+            return new Vector3(F(d), p.y, F(s));
         }
 
-        // A gate: through, once someone has broken its glass; else to a rope nobody has found cracked (its lamp red), hang on
-        // it and ring it; whoever finds its rope busy takes another, or waits - short of the glass, jumping the wave (the Run
-        // temper behind the ropes, where the wave does not reach).
-        static bool Bell(Bot bot, int g, Vector3 p, float now, ref Vector3 dir, ref bool jump)
+        static Vector3 OffWay(Vector3 d) =>
+            new Vector3(F(RC.BridgeFrame.Fx) * d.z + F(RC.BridgeFrame.Fz) * d.x, 0f, F(RC.BridgeFrame.Fz) * d.z - F(RC.BridgeFrame.Fx) * d.x);
+
+        // The middle of a line's plate at a time; past the last one, a pawn's place on the altar's apron.
+        static Vector3 Plate(int line, int i, double t)
         {
-            RC.OnBridge(p.x, p.y, p.z, out double s, out double d, out _);
-            if (s > RC.GateGlass[g] + RC.GlassThick / 2 + .3)
+            if (i >= RC.CenserCount) return new Vector3(F(RC.LineD[line]), F(RC.AltarY), F(RC.BridgeRun) + .6f);
+            RC.CenserAt(t, seed, line, i, out double s, out double top);
+            return new Vector3(F(RC.LineD[line]), F(top), F(s));
+        }
+
+        // From the gallery's edge, or off plate `i` of `line`, to a place: as Reaches, for heights that differ.
+        static bool Leaps(Vector3 p, int line, int i, Func<double, Vector3> place, float wide, float sloppy, bool fast, out Vector3 way, out float edge)
+        {
+            double t = ObstacleClock.Now;
+            float speed = F(fast ? RC.SprintSpeed : RC.RunSpeed), r = F(RC.PlateR), after = .9f, air = Flight, runup = 0f, rise = Mathf.Sqrt(2f * Falls * F(RC.JumpRise));
+            Vector3 drift = i < 0 ? Vector3.zero : (Plate(line, i, t + .02) - Plate(line, i, t - .02)) / .04f, off = i < 0 ? Vector3.zero : Flat(p - Plate(line, i, t)), need = Vector3.zero;
+            way = Vector3.forward;
+            edge = 0f;
+            for (int n = 0; n < 6; n++)
             {
-                bot.Held = false;
-                return false;
-            }
-            Vector3 At(double along, double across)
-            {
-                RC.BridgePoint(along, across, out double x, out double y, out double z);
-                return new Vector3(F(x), F(y), F(z));
-            }
-            var mine = bells.Where(b => b.Gate == g).ToArray();
-            if (bot.Pick >= 0 && (bells[bot.Pick].Gate != g || bells[bot.Pick].Cue == RC.Cue.Stop)) bot.Pick = -1;
-            if (mine.Any(b => Holds(bot, b)))
-            {
-                if (!bot.Held) bot.Rang++;
-                bot.Held = true;
-                bot.Grab = true;
-                Wait(bot, "bell (ringing)", now);
-                return true;
-            }
-            if (bot.Held)
-            {
-                bot.Held = false;
-                bot.ReleasedAt = now;
-                bot.Thrown++;
-            }
-            bool waveComing = mine.Any(b => b.IsTrue && JumpWave(b, s));
-            if (mine.Any(b => b.GlassOpen))
-            {
-                dir = s < -1 ? Toward(p, At(0, Mathf.Clamp(F(d), -2f, 2f))) : Toward(p, At(RC.GateGlass[g] + 3, Mathf.Clamp(F(d), -2.4f, 2.4f)));
-                if (bot.Policy != Policy.Run && bot.Feet && waveComing) jump = true;
-                return true;
-            }
-            if (s < -1) { dir = Toward(p, At(0, Mathf.Clamp(F(d), -2f, 2f))); return true; }
-            if (bot.Pick < 0 || Busy(bot, bells[bot.Pick]))
-            {
-                // Another rope that hangs still, free and not found cracked, the bots spread over them by number.
-                var left = mine.Where(b => b.Cue != RC.Cue.Stop && !Busy(bot, b) && !bots.Any(o => o != bot && o.Running && !o.Done && o.Pick == b.BellIndex && o.Next < o.Route.Count && o.Route[o.Next].Kind == Step.Bell)).ToArray();
-                if (left.Length > 0) bot.Pick = left[(bot.Index + run) % left.Length].BellIndex;
-            }
-            bool letGo = now - bot.ReleasedAt < 1.2f;
-            if (bot.Pick < 0 || Busy(bot, bells[bot.Pick]) || letGo)
-            {
-                if (bot.Policy != Policy.Run)
-                {
-                    var near = At(RC.GateGlass[g] - 1.6, Spread(bot) * .9f);
-                    float gap = Flat(near - p).magnitude;
-                    if (gap > .4f) dir = Toward(p, near) * Mathf.Clamp01(gap);
-                    if (bot.Feet && waveComing) jump = true;
-                }
+                var to = place(t + after);
+                need = Flat(to - p) - Flat(drift) * after;
+                way = need.normalized;
+                if (i < 0) edge = way.z > .2f ? -p.z / way.z : 9f;
                 else
                 {
-                    var behind = At(RC.GateRope[g] - 2.4, Spread(bot));
-                    if (Flat(behind - p).magnitude > .8f) dir = Toward(p, behind);
+                    float along = Vector3.Dot(off, way);
+                    edge = Mathf.Sqrt(Mathf.Max(0f, r * r - (off.sqrMagnitude - along * along))) - along;
                 }
-                Wait(bot, "bell (busy)", now);
-                return true;
+                runup = Mathf.Max(0f, edge - .15f);
+                // Up to a higher place one is in the air for less.
+                float up = to.y - (i < 0 ? F(RC.GalleryY) : Plate(line, i, t + runup / speed).y);
+                air = Flight + (Mathf.Sqrt(Mathf.Max(0f, rise * rise - 2f * Falls * up)) - rise) / Falls;
+                after = Mathf.Clamp(runup / speed + air, .3f, 3f);
             }
-            // Stand just short of the grip (not under it, where a jump only bumps the head on it) and lean in as it jumps.
-            double ropeD = RC.RopeD[RC.BellRope(bot.Pick)];
-            var rope = At(RC.GateRope[g] - RC.RopeGripRadius - .25, ropeD);
-            float far = Flat(rope - p).magnitude;
-            dir = far > .3f ? Toward(p, rope) * Mathf.Clamp01(far) : Toward(p, At(RC.GateRope[g], ropeD)) * .3f;
-            // Caught hold of another pawn at the rope instead: let go a moment and try again.
-            if (bot.Mini != null && (bot.Mini.Held(0) != null || bot.Mini.Held(1) != null)) bot.OpenHandsUntil = now + .6f;
-            if (far < 1.1f && now >= bot.OpenHandsUntil)
-            {
-                bot.Grab = true;
-                if (bot.Feet && now - bot.LastJump > 1.1f) jump = true;
-            }
-            return true;
+            return need.magnitude <= runup + (fast ? LeapSprint : LeapRun) * air / Flight + wide + sloppy;
         }
 
-        static bool Holds(Bot bot, ChapelBell bell)
+        // To the edge of the gallery before the line it chose, or the other when that one's first censer comes in sooner; over as soon
+        // as a leap reaches the plate where it will be then; on it, forward, and the same again; off the last one to the altar. The
+        // Run temper reckons with nothing until it has fallen here twice: it leaps for the plate where it saw it a moment ago,
+        // short or far by its eye - what somebody new to it does (12-24: the others never miss, which says nothing of people).
+        static bool Censers(Bot bot, Vector3 at, float now, ref Vector3 dir, ref bool jump)
         {
-            if (bot.Mini == null) return false;
-            for (int hand = 0; hand < 2; hand++)
+            var d = Vector3.zero;
+            bool busy = CensersIn(bot, OnWay(at), now, ref d, ref jump);
+            dir = OffWay(d);
+            return busy;
+        }
+
+        static bool CensersIn(Bot bot, Vector3 p, float now, ref Vector3 dir, ref bool jump)
+        {
+            double t = ObstacleClock.Now;
+            float feet = p.y - F(RC.PawnHips);
+            if (p.z > RC.BridgeRun + .15 && feet > RC.AltarY - .3) return false;
+            const int across = RC.CenserCount + 1;      // HopTo: line * across + place
+            const double Late = .2;                     // what one sees is that old
+            bool eye = bot.Policy == Policy.Run && (bot.FallsAt.TryGetValue(RC.BeatCensers, out int fell) ? fell : 0) < 2;
+            if (!bot.Feet || bot.HopTo != NoHop && now - bot.LastJump < .25f)
             {
-                var held = bot.Mini.Held(hand);
-                if (held != null && held.transform.IsChildOf(bell.transform)) return true;
+                if (bot.HopTo >= 0) dir = SteerTo(bot, p, u => Plate(bot.HopTo / across, bot.HopTo % across, eye ? t - Late : u));
+                return true;
             }
-            return false;
+            bot.HopTo = NoHop;
+            bot.HopFast = false;
+            int line = -1, place = -1;
+            for (int l = 0; l < RC.LineCount; l++)
+                for (int i = 0; i < RC.CenserCount; i++)
+                {
+                    var plate = Plate(l, i, t);
+                    if (Flat(p - plate).magnitude < RC.PlateR + .25 && Mathf.Abs(feet - plate.y) < .5f) { line = l; place = i; }
+                }
+            float sloppy = eye ? ((bot.Index * 7 + bot.Hops * 3) % 5 - 1) * .2f : bot.Policy == Policy.Run ? .2f : bot.Policy == Policy.Sprint ? .05f : -.15f;
+            int mine = line >= 0 ? line : (bot.Index + run) % RC.LineCount;
+            for (int n = 0; n < RC.LineCount; n++)
+            {
+                int to = (mine + n) % RC.LineCount, next = place + 1;
+                if (line < 0 && Mathf.Abs(p.x - F(RC.LineD[to])) > 1.6f) continue;
+                Func<double, Vector3> where = u => Plate(to, next, eye ? t - Late : u);
+                float wide = next < RC.CenserCount ? F(RC.PlateR) - .3f : .15f;
+                bool fast = false, near = Leaps(p, line, place, where, wide, sloppy, false, out var way, out float edge);
+                if (!near && bot.Policy == Policy.Sprint && Fast(bot)) near = fast = Leaps(p, line, place, where, wide, sloppy, true, out way, out edge);
+                if (!near) continue;
+                dir = way;
+                bot.HopFast = fast;
+                if (edge < .2f)
+                {
+                    jump = true;
+                    bot.HopTo = to * across + next;
+                    bot.Carry = line < 0 ? Vector3.zero : Flat((Plate(line, place, t + .02) - Plate(line, place, t - .02)) / .04f);
+                }
+                return true;
+            }
+            var stand = line < 0 ? new Vector3(F(RC.LineD[mine]) + (bot.Index / 2 % 3 - 1) * .8f, 0f, -.9f - bot.Index % 3 * .4f)
+                                 : Plate(line, place, t + .1) + new Vector3((bot.Index % 3 - 1) * .3f, 0f, .45f);
+            float far = Flat(stand - p).magnitude;
+            if (far > .2f) dir = Toward(p, stand) * Mathf.Clamp(far * 1.6f, .3f, 1f);
+            if (far < 1.5f) Wait(bot, line < 0 ? "censers (edge)" : "censers (riding)", now);
+            return true;
         }
 
         static bool Unstick(Bot bot, Vector3 dir, float now)
@@ -1746,7 +1738,7 @@ namespace ChessFight.PawnRush.Editor
                 crossings.Add(new Crossing
                 {
                     Run = run, Index = bot.Index, From = bot.From, Policy = bot.Policy, Finished = bot.Done, Seconds = (bot.Done ? bot.FinishedAt : now) - bot.Started, Falls = bot.Falls, Hits = bot.Hits,
-                    Downs = bot.Downs, Stuck = bot.Stuck, Flung = bot.Flung, Rang = bot.Rang, Thrown = bot.Thrown, Hops = bot.Hops, Way = FontWay(bot), Flew = bot.Flew,
+                    Downs = bot.Downs, Stuck = bot.Stuck, Flung = bot.Flung, Thrown = bot.Thrown, Hops = bot.Hops, Way = FontWay(bot), Flew = bot.Flew,
                     BeatTime = new Dictionary<int, float>(bot.BeatTime), CpAt = new Dictionary<int, float>(bot.CpAt),
                     FallsAt = new Dictionary<int, int>(bot.FallsAt), WaitBy = new Dictionary<string, float>(bot.WaitBy),
                 });
@@ -1769,8 +1761,7 @@ namespace ChessFight.PawnRush.Editor
             if (set.Count == 0) return;
             var done = set.Where(c => c.Finished).Select(c => c.Seconds).ToList();
             Log("  " + what.PadRight(10) + " through " + done.Count + "/" + set.Count + (done.Count > 0 ? ", median " + N(Median(done)) + " s (" + N(done.Min()) + "-" + N(done.Max()) + ")" : "") +
-                ", falls " + N(set.Average(c => (float)c.Falls)) + ", hits " + N(set.Average(c => (float)c.Hits)) + ", downs " + N(set.Average(c => (float)c.Downs)) + ", rang " +
-                N(set.Average(c => (float)c.Rang)) + ", stuck " + set.Sum(c => c.Stuck) + ", flung " + set.Sum(c => c.Flung));
+                ", falls " + N(set.Average(c => (float)c.Falls)) + ", hits " + N(set.Average(c => (float)c.Hits)) + ", downs " + N(set.Average(c => (float)c.Downs)) + ", stuck " + set.Sum(c => c.Stuck) + ", flung " + set.Sum(c => c.Flung));
         }
 
         static void Finish()
@@ -1820,21 +1811,20 @@ namespace ChessFight.PawnRush.Editor
             }
             Log("Waits (mean seconds of those who waited there): " + string.Join(", ", crossings.SelectMany(c => c.WaitBy).GroupBy(w => w.Key).OrderBy(g => g.Key).Select(g => g.Key + " " + N(g.Average(w => w.Value)) + " (" + g.Count() + ")")));
             Log("Devices, the last run's: the font threw " + font.Thrown + " up its jet; drums turned " + string.Join("/", drums.Select(d => d.Turns)) + " (ejected " + drums.Sum(d => d.Ejected) +
-                "); bells swung " + string.Join("/", bells.Select(b => b.Rings + (b.IsTrue ? "" : "x"))) + " (x: cracked; ringers thrown on " + bells.Sum(b => b.Ringers) + ", back " +
-                bells.Sum(b => b.Kicked) + ", struck by the wave " + bells.Sum(b => b.Struck) + "); pipes blew " + pipes.Blown + " off the organ; wax dripped on " + wax.Dripped + ", wicks threw " + wax.Thrown);
+                "); the pipes blew off " + string.Join("/", pipes.Select(b => b.Blown)) + ", the trumpets " + trumpets.Thrown + "; wax dripped on " + wax.Dripped + ", wicks threw " + wax.Thrown);
             Log("Falls: " + falls.Count);
             foreach (var g in falls.GroupBy(f => f).OrderByDescending(g => g.Count())) Log("  " + g.Count() + " x " + g.Key);
             Log("Hits: " + string.Join(", ", hitsBy.OrderByDescending(h => h.Value).Select(h => h.Key + " " + h.Value)));
-            Log("Thrown faster than " + N(KickSpeed) + " m/s: " + kicked + (kicked > 0 ? " (flings.txt)" : "") + "; climbs begun or ended beside somebody, let through him (ChapelElbows), the last run's: " + pipes.Softened + " on the organ");
+            Log("Thrown faster than " + N(KickSpeed) + " m/s: " + kicked + (kicked > 0 ? " (flings.txt)" : ""));
             Log("Anomalies: " + anomalies.Count);
             foreach (string a in anomalies) Log("  " + a);
             foreach (string e in errors.Select(e => e.Split('\n')[0]).Distinct()) Log("ERROR logged in Play: " + e);
-            var rows = new StringBuilder("run,bot,policy,from,finished,seconds,falls,hits,downs,stuck,flung,rang,thrown,fontway,flew,hops,cp1,cp2,cp3,cp4,cp5,cp6\n");
+            var rows = new StringBuilder("run,bot,policy,from,finished,seconds,falls,hits,downs,stuck,flung,thrown,fontway,flew,hops,cp1,cp2,cp3,cp4,cp5,cp6,cp7\n");
             var beats = new StringBuilder("run,bot,policy,beat,seconds,falls\n");
             foreach (var c in crossings)
             {
-                rows.Append(string.Join(",", c.Run + 1, c.Index + 1, c.Policy, c.From, c.Finished ? 1 : 0, N(c.Seconds), c.Falls, c.Hits, c.Downs, c.Stuck, c.Flung, c.Rang, c.Thrown, c.Way, c.Flew ? 1 : 0, c.Hops)).Append(',')
-                    .Append(string.Join(",", Enumerable.Range(1, 6).Select(n => c.CpAt.TryGetValue(n, out float at) ? N(at) : ""))).Append('\n');
+                rows.Append(string.Join(",", c.Run + 1, c.Index + 1, c.Policy, c.From, c.Finished ? 1 : 0, N(c.Seconds), c.Falls, c.Hits, c.Downs, c.Stuck, c.Flung, c.Thrown, c.Way, c.Flew ? 1 : 0, c.Hops)).Append(',')
+                    .Append(string.Join(",", Enumerable.Range(1, 7).Select(n => c.CpAt.TryGetValue(n, out float at) ? N(at) : ""))).Append('\n');
                 foreach (var b in c.BeatTime) beats.Append(string.Join(",", c.Run + 1, c.Index + 1, c.Policy, BeatName(b.Key), N(b.Value), c.FallsAt.TryGetValue(b.Key, out int n) ? n : 0)).Append('\n');
             }
             File.WriteAllText(Path.Combine(Folder, "crossings.csv"), rows.ToString());

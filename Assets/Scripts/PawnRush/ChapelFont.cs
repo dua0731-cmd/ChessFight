@@ -13,23 +13,17 @@ namespace ChessFight.PawnRush
     // ChapelFont judges and sends). Riders are carried as on any obstacle (IMovingSurface); leaning past SlipFrom, the wax round
     // its edge (SlipIn out) carries whoever stands on it down the lean, off the dish.
     //   The body's origin is the middle of the dish's top; its parent is the font (its middle, the section's axes).
-    public sealed class ChapelDish : Obstacle, IMovingSurface
+    public sealed class ChapelDish : ChapelMover, IMovingSurface
     {
-        [SerializeField] ChapelRound round;
         [SerializeField] int dish;
         [SerializeField] Renderer wax;      // the edge's warning, shown while it is slippery
         [SerializeField] Renderer[] flames = new Renderer[0];   // its candles' flare
-
-        int lastSeed, placed;
-        double placedAt = double.NaN;
 
         public int Index => dish;
         // The lean shown now: which way is down in the dish's own frame (x to its right, y out from the font's middle), its
         // length the degrees.
         public Vector2 Lean { get; private set; }
         public bool Slippery => Lean.magnitude >= (float)RC.SlipFrom;
-
-        int Seed => round != null ? round.Seed : 1;
 
         public void Configure(ChapelRound seed, int index, Renderer edge, Renderer[] flare)
         {
@@ -53,18 +47,6 @@ namespace ChessFight.PawnRush
         {
             Lean = Vector2.MoveTowards(Lean, want, rate * dt);
             if (wax != null && wax.enabled != Slippery) wax.enabled = Slippery;
-        }
-
-        protected override bool JumpsBetween(double from, double to)
-        {
-            // The first two steps too. Its place is the round's (the seed's), far from where the prefab was saved, and until
-            // the first step is simulated the body still stands there: what Awake and that step set is put back (the body's
-            // interpolation). The second step swept it 17 m across the font and batted a pawn off the entry balcony at 64 m/s
-            // (bot test, 12-23).
-            if (to != placedAt) { placedAt = to; placed++; }
-            bool cut = placed <= 2 || Seed != lastSeed;
-            lastSeed = Seed;
-            return cut;
         }
 
         protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)

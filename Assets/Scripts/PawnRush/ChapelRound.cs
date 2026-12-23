@@ -16,6 +16,29 @@ namespace ChessFight.PawnRush
         public void OnSection(PawnRushSection section) => seed = section.Seed;
     }
 
+    // A piece of the chapel moved by the shared clock and the round's seed (R1131 v4): a dish, an organ pipe, a censer.
+    public abstract class ChapelMover : Obstacle
+    {
+        [SerializeField] protected ChapelRound round;
+
+        int lastSeed, placed;
+        double placedAt = double.NaN;
+
+        protected int Seed => round != null ? round.Seed : 1;
+
+        protected override bool JumpsBetween(double from, double to)
+        {
+            // The first two steps too. Its place is the round's (the seed's), far from where the prefab was saved, and until
+            // the first step is simulated the body still stands there: what Awake and that step set is put back (the body's
+            // interpolation). The second step swept a dish 17 m across the font and batted a pawn off the entry balcony at
+            // 64 m/s (bot test, 12-23).
+            if (to != placedAt) { placedAt = to; placed++; }
+            bool cut = placed <= 2 || Seed != lastSeed;
+            lastSeed = Seed;
+            return cut;
+        }
+    }
+
     // The wax running down the chute (R1131): the chute's slab does not move but says it does (IMovingSurface), so a pawn
     // standing on it is carried down at `speed` along this object's local z (the slope's way down, CourseBuilder.SlopeBetween)
     // over and above its own steps - and cannot walk back up. Only over the slab's top, within EdgeMargin of its sides

@@ -113,6 +113,25 @@ namespace ChessFight.PawnRush
             return faces.Make(name);
         }
 
+        // A flat frame round a wide by deep top, `bar` wide, from y0 to y1.
+        public static Mesh Frame(string name, float wide, float deep, float bar, float y0, float y1)
+        {
+            var faces = new Faces();
+            Vector3 C(int i, bool inner, float y)
+            {
+                float x = wide * .5f - (inner ? bar : 0f), z = deep * .5f - (inner ? bar : 0f);
+                return new Vector3(i == 0 || i == 1 ? -x : x, y, i == 0 || i == 3 ? -z : z);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                int j = (i + 1) % 4;
+                faces.Add(C(i, false, y1), C(j, false, y1), C(j, true, y1), C(i, true, y1));
+                faces.Add(C(j, false, y0), C(j, false, y1), C(i, false, y1), C(i, false, y0));
+                faces.Add(C(i, true, y0), C(i, true, y1), C(j, true, y1), C(j, true, y0));
+            }
+            return faces.Make(name);
+        }
+
         // A sheet seen from above whose whole outline (the way the clock goes) is in sight of `middle`.
         public static Mesh Sheet(string name, Vector2 middle, IList<Vector2> outline, float y)
         {

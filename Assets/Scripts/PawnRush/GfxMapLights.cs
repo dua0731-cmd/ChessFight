@@ -170,6 +170,20 @@ namespace ChessFight.PawnRush
                 Look = SunOut(Course2Default.Look.Copy("Grand banquet hall")),
                 Rig = new Rig(),
             },
+            // R1131 (12-23, the user: "맵이 조명의 영향을 받지 않고 모든 구간이 어둡지 않게 잘 보이도록 해"): the royal chapel's own
+            // materials read no light (ChapelLook), so nothing here may darken the picture either: no lid, no shafts, no
+            // darkened edges, a low contrast; the pawns, who are lit, get the whole of the sky's light, evened out.
+            new Map
+            {
+                Key = "3-6_RoyalChapel",
+                Concept = "a feast-day morning that comes from the chapel's own walls and windows, no lamp",
+                Look = new GameCourses.Look
+                {
+                    Name = "Royal chapel", Indoor = 1.15f, Bounce = .8f, Exposure = -.2f, Contrast = 6f, Saturation = 6f, BloomIntensity = .35f, BloomThreshold = 1.15f, Vignette = 0f,
+                    ShaftIntensity = 0f, ShaftDensity = 0f,
+                },
+                Rig = new Rig { Lid = false, ClearGlass = false, LampIntensity = 0f, UplightIntensity = 0f, GoalIntensity = 0f },
+            },
             // ---- course 2: the castle's entrance, light but grand
             new Map
             {

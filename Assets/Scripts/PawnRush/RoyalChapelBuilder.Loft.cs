@@ -86,8 +86,8 @@ namespace ChessFight.PawnRush
             foreach (int side in new[] { -1, 1 })
                 Part(rotor.transform, Names.Drum(k) + " cushion", V(0f, floorTop + .06f, side * cushionZ), V(2f * F(RC.CushionHalf), .12f, F(RC.CushionDeep) - .1f), Solid.None);
             float mid = (F(RC.HousingIn) + F(RC.HousingOut)) * .5f, thick = F(RC.HousingOut) - F(RC.HousingIn);
-            Arc(root, Names.Drum(k) + " housing E", mid, 90f - house, 90f + house, ground, tall + .2f, thick, Solid.NoClimb);
-            Arc(root, Names.Drum(k) + " housing W", mid, 270f - house, 270f + house, ground, tall + .2f, thick, Solid.NoClimb);
+            Arc(root, Names.Drum(k) + " housing E", mid, 90f - house, 90f + house, 0f, tall + .2f, thick, Solid.NoClimb);
+            Arc(root, Names.Drum(k) + " housing W", mid, 270f - house, 270f + house, 0f, tall + .2f, thick, Solid.NoClimb);
             var toggle = root.gameObject.AddComponent<CameraSeeThroughToggle>();
             toggle.Configure(looks.ToArray());
             drum.Configure(rotor, toggle);

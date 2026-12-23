@@ -21,7 +21,7 @@ namespace ChessFight.PawnRush
         static void WestGallery(CourseBuilder b)
         {
             float x0 = F(RC.NaveX0), x1 = F(RC.GalleryX1), z0 = F(RC.NaveZ0), y = F(RC.GalleryY), nave = F(RC.NaveY), rail = F(RC.RailThick);
-            float south = F(RC.OrganZ - RC.PipeHalf), tower = south - F(RC.TowerWide), open = F(RC.WestOpenZ1);
+            float south = F(RC.GalleryZ1), open = F(RC.WestOpenZ1);
             Slab(b, Names.WestGallery, x0, x1, z0, south, y);
             Block(b, "RC west gallery mass", x0, x1, nave, y - SlabDeep, z0, south);
             // The corner before the lattice's start line.
@@ -29,7 +29,7 @@ namespace ChessFight.PawnRush
             float px = F(cx), pz = F(cz);
             Prism(b, Names.WestGallery + " corner", new[] { new Vector2(x1, z0), new Vector2(px, z0), new Vector2(px, pz), new Vector2(x1, F(RC.LightZ0)) }, nave, true, y);
             Rail(b, "RC west gallery rail E", px - rail, px, z0, pz, y);
-            Rail(b, "RC west gallery rail N", x1 - rail, x1, open + .1f, tower, y);
+            Rail(b, "RC west gallery rail N", x1 - rail, x1, open + .1f, south, y);
         }
 
         static void LightBridge(CourseBuilder b, ChapelRound round)
@@ -52,7 +52,7 @@ namespace ChessFight.PawnRush
                 Walkable(solid);
                 numbers.Add(p);
                 solids.Add(solid.GetComponent<Collider>());
-                looks.Add(YardKit.Box(root, "Cue light pane " + p, at + V(0f, .004f, 0f), V(pane - bar - .04f, thick, pane - bar - .04f), RoyalVaultLook.CueGold, Solid.None).GetComponent<Renderer>());
+                looks.Add(YardKit.Box(root, "Cue light pane " + p, at + V(0f, .004f, 0f), V(pane - bar - .04f, thick, pane - bar - .04f), ChapelLook.Sunlit, Solid.None).GetComponent<Renderer>());
             }
             var beam = new GameObject("Cue sunbeam");
             beam.transform.SetParent(root, false);
@@ -72,8 +72,8 @@ namespace ChessFight.PawnRush
             float eye = F(RC.EyeR), inn = F(RC.PetalIn), outer = F(RC.PetalOut);
             var root = Root(b, Names.Rose, V(F(RC.WindowX), F(RC.WindowY), F(RC.WindowZ)));
             root.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.right);
-            Shape(root, "Cue rose glass", ChapelMesh.Sector("Cue rose glass", inn - .1f, outer + .1f, 0f, 360f, -.08f, -.02f), Vector3.zero, Solid.None, RoyalVaultLook.CueGold);
-            Shape(root, "Cue rose eye", ChapelMesh.Sector("Cue rose eye", 0f, eye, 0f, 360f, -.08f, -.02f), Vector3.zero, Solid.None, RoyalVaultLook.CueGold);
+            Shape(root, "Cue rose glass", ChapelMesh.Sector("Cue rose glass", inn - .1f, outer + .1f, 0f, 360f, -.08f, -.02f), Vector3.zero, Solid.None, ChapelLook.Sunlit);
+            Shape(root, "Cue rose eye", ChapelMesh.Sector("Cue rose eye", 0f, eye, 0f, 360f, -.08f, -.02f), Vector3.zero, Solid.None, ChapelLook.Sunlit);
             Shape(root, "RC rose rim", ChapelMesh.Sector("RC rose rim", outer, outer + .55f, 0f, 360f, -.3f, 0f), Vector3.zero, Solid.None);
             Shape(root, "RC rose eye rim", ChapelMesh.Sector("RC rose eye rim", eye, eye + .3f, 0f, 360f, -.5f, 0f), Vector3.zero, Solid.None);
             wheel = new GameObject(Names.Rose + " wheel").transform;
@@ -106,7 +106,7 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < 4; i++) plan[i] = new Vector2(F(x[i]), F(z[i]));
             float y = F(RC.GalleryY);
             Prism(b, Names.EastGallery, plan, F(RC.NaveY), true, y);
-            // Its west side, between the lattice and the bell bridge, and from the bell bridge to the wall.
+            // Its west side, between the lattice and the edge the censers come to, and from that edge to the wall.
             RailLine(b, "RC east gallery rail W", plan[0], plan[1], y, 1);
             RC.BridgeFrame.To(RC.BridgeHalf, 0, out double rx, out double rz);
             RailLine(b, "RC east gallery rail N", new Vector2(F(rx), F(rz)), plan[2], y, 1);

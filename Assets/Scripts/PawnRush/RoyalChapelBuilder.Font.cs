@@ -15,11 +15,10 @@ namespace ChessFight.PawnRush
     // north, the way the clock goes).
     public static partial class RoyalChapelBuilder
     {
-        static Material water, foam, flare;
+        static Material foam, flare;
 
-        // The font's water in the grey box: see-through grey, its marks and the angel's jet a paler one.
-        static Material Water => See(ref water, "M_ChapelWater", new Color(.55f, .6f, .62f, .55f));
-        static Material Foam => See(ref foam, "M_ChapelFoam", new Color(.93f, .95f, .96f, .6f));
+        // What is white and half seen through: the whirl's marks on the water, the angel's jet, the organ's breath.
+        static Material Foam => See(ref foam, "M_ChapelFoam", new Color(.97f, .99f, 1f, .62f));
 
         // A dish's candles as it changes rings: a gold that stands out from the cue red of its slipping wax.
         static Material Flare
@@ -161,7 +160,7 @@ namespace ChessFight.PawnRush
             outline.Add(P(180 - gapA, RC.WaterR));
             outline.Add(new Vector2(F(RC.EntryHalf), F(RC.BalconyZ1)));
             outline.Add(new Vector2(-F(RC.EntryHalf), F(RC.BalconyZ1)));
-            Shape(b.parent, "Cue water", ChapelMesh.Sheet("Cue water", new Vector2(F(RC.FontX), F(RC.FontZ)), outline, F(RC.WaterY)), Vector3.zero, Solid.None, Water);
+            Shape(b.parent, "Cue water", ChapelMesh.Sheet("Cue water", new Vector2(F(RC.FontX), F(RC.FontZ)), outline, F(RC.WaterY)), Vector3.zero, Solid.None, ChapelLook.Water(V(F(RC.FontX), 0f, F(RC.FontZ))));
             var arms = new List<Vector2[]>();
             for (int arm = 0; arm < 7; arm++)
             {
@@ -204,7 +203,7 @@ namespace ChessFight.PawnRush
                     flame.enabled = false;
                     flames.Add(flame);
                 }
-                var edge = Shape(body.transform, "Cue dish wax " + i, wax, V(0f, .01f, 0f), Solid.None, RoyalVaultLook.CueRed).GetComponent<Renderer>();
+                var edge = Shape(body.transform, "Cue dish wax " + i, wax, V(0f, .01f, 0f), Solid.None, ChapelLook.CueRed).GetComponent<Renderer>();
                 edge.enabled = false;
                 dishes[i] = body.gameObject.AddComponent<ChapelDish>();
                 dishes[i].Configure(round, i, edge, flames.ToArray());

@@ -3,37 +3,40 @@ using System;
 namespace ChessFight.Network
 {
     // The Royal Chapel (왕실 예배당, R1131), late obstacle draft Late_3-6_RoyalChapel (slot 5's drafts, after the King's
-    // cabinet), a grey box. Three layouts so far:
+    // cabinet). Four layouts so far:
     //   v1, v2 (12-22)  the user's level design specification v1.0, one straight hall: loft, drums, wax chute, organ pedals,
     //                   giant book, organ pipes, two belfry bridges, altar.
-    //   v3 (12-23)      this one. The user brought two courses of their own - the baptismal font's whirlpool and the rose
+    //   v3 (12-23)      the user brought two courses of their own - the baptismal font's whirlpool and the rose
     //                   window's bridge of light - and asked for a new structure that suits them, keeping, changing or
     //                   dropping the old courses; of the three structures proposed they chose 가 ("가안으로"): the nave
     //                   crossed twice, as an X. Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md 3 (the user's own words
     //                   in 3.11), PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md (what was built, and why a number is what it is).
+    //   v4 (12-23)      this one. Having played v3 the user found the bells hard to make out and dull for a last course, and
+    //                   the organ's wall too easy for the upper palace; of what was proposed (3.13) they chose the organ in
+    //                   two acts and the swinging censers ("그렇게 지어보고"), and asked for the whole look: no longer grey.
     // One way through three rooms:
     //   the baptistery   the entry balcony -> ① the font: two rings of floating candle dishes turning against each other and
     //                    changing places over deadly water, round an angel's fountain that throws whoever stands on it up to
     //                    the north balcony each time the water has taken five; the way across leads to the east landing and
     //                    the stair along the wall -> ② the confessional screen: three revolving drums
-    //   the nave         ③ the wax chute, down across the nave to the north-west -> ④ the organ's pipes, climbed up the west
-    //                    wall in two stages while they speak in turn -> ⑤ the bridge of light, back across the nave to the
+    //   the nave         ③ the wax chute, down across the nave to the north-west -> ④ the organ: ridden up its rising pipes,
+    //                    then leapt along its trumpets while they play -> ⑤ the bridge of light, back across the nave to the
     //                    north-east over the chute: the panes hold only where the rose window's light falls
-    //   the belfry       ⑥ the bell bridge: two glass screens, three ropes at each, one of them the true bell's -> ⑦ the altar
+    //   the crossing     ⑥ the censers: two lines of three swinging over the depth, leapt from one to the next -> ⑦ the altar
     //                    steps under the crown canopy -> the gate
     // Layout, timing and every query the machines, cues, validators and bots ask, worked out from numbers alone, so every PC
     // moves the chapel alike from the shared obstacle clock and the Core tests check it without Unity. This file is the truth.
     //   frame   the section frame: x across (east +), y up, +z north, metres. The entry is (0, 0, 0) in the middle of the 12 m
     //           threshold; the exit (ExitX, ExitY, ExitZ) in the altar's gate, exit yaw 0. Angles on the plan are Unity's yaw:
     //           degrees from north, clockwise from above. What stands across the plan is worked out in a frame of its own
-    //           (Turned): the chute, the organ, the bridge of light, the bell bridge.
+    //           (Turned): the chute, the organ, the bridge of light, the way over the crossing.
     //   time    `t` is ObstacleClock time at Unix scale; all the maths is in double. What a round's seed changes (where the
     //           dishes start and which of them change places when, each candle beam's drips, which wick burns first, the
-    //           shutters' pattern and the way they turn, the true bells) comes from an integer hash of the seed and the part's
-    //           own number. What people set off (the drums, the dishes' tilt, the jet, the bells) is state the authority judges and sends
+    //           shutters' pattern and the way they turn, the organ's rounds, the censers' beat) comes from an integer hash of the seed and the part's
+    //           own number. What people set off (the drums, the dishes' tilt, the jet) is state the authority judges and sends
     //           (ISectionNetPart): NetBytes in all. The rest is on the clock, nothing sent.
     // The partials: .Route.cs the layout, the checkpoints, the way and the beats; .Font.cs the font; .Light.cs the rose window
-    // and its bridge; .Devices.cs the drums, the wax, the organ and the bells.
+    // and its bridge; .Organ.cs the organ; .Censers.cs the censers; .Devices.cs the drums and the wax.
     public static partial class RoyalChapelRules
     {
         public enum Cue { Off, Go, Warn, Stop }
@@ -46,9 +49,9 @@ namespace ChessFight.Network
         // a floor it walks up.
         public const double RunSpeed = 2.5, SprintSpeed = 3.6, SprintBreath = 8, PawnTall = 1.02, PawnHips = 0.256, BodyHalf = 0.3, JumpRise = 0.87,
                             RunGap = 1.5, DiveGap = 3.4, StepLip = 0.25, WalkSlopeMax = 19.5;
-        // On a wall (numbers.md): up and sideways a second; a rook's one climb (a pawn's is longer), what a climb's stage
-        // should stay under (80 % of it); how far from the face a climber's hips hang.
-        public const double ClimbUp = 1.2, ClimbSide = .9, RookClimb = 6.7, ClimbStageMax = .8 * RookClimb, ClingOut = .45;
+        // A jump (measured on the dishes, 12-23): it falls faster than it rises, FallPull; off a moving floor it lasts some .6 s,
+        // over a gap of RunGap at a run.
+        public const double FallPull = 12.8, JumpSeconds = .6;
         // FallDistanceRespawn: hips this far under the last floor stood on send a pawn back to its checkpoint. A landing
         // faster than KnockSpeed (straight down) knocks it over, and so does a fall of KnockFall; a launch flies on Gravity.
         public const double FallRespawn = 8, KnockSpeed = 9, KnockFall = 4.1, Gravity = 9.81;

@@ -1,5 +1,5 @@
 ﻿param(
-    [Parameter(Mandatory = $true)][ValidateSet('ValidateEdit', 'Validate', 'Bots', 'Jet', 'Elbows')][string]$What,
+    [Parameter(Mandatory = $true)][ValidateSet('ValidateEdit', 'Validate', 'Bots', 'Jet')][string]$What,
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
     [switch]$NoCapture,
@@ -14,7 +14,7 @@
 # the copy up to date with this folder (robocopy: the first time everything with the Library, later only what changed and
 # never the copy's own Library, nor its UserSettings, the window layout of whoever opens it), then runs one of them in
 # batch mode there with a graphics device (pictures):
-#   -What ValidateEdit  RoyalChapelValidation.RunEditBatch: the prefab, the chapel built in Edit mode, E0-E6 and the
+#   -What ValidateEdit  RoyalChapelValidation.RunEditBatch: the prefab, the chapel built in Edit mode, E1-E7 and the
 #                       section checks (SectionValidator)
 #   -What Validate      RoyalChapelValidation.RunPlayBatch: the chapel alone in Play Mode, every device set off and
 #                       watched, P1-P9 and the pictures
@@ -24,8 +24,6 @@
 #   -What Jet           the same test, no run: five pawns dropped into the font's water one after another, each one life, the
 #                       fifth sends the angel's jet up; then pawns put round the angel as its jet comes (standing, against its
 #                       plinth, running, diving, knocked down, twelve at once), where it puts each down; a minute of play
-#   -What Elbows        the same test, no run: pawns in heaps at the organ's foot, knocked down, all climbing it as soon as they
-#                       are up; nobody may be thrown (ChapelElbows); a minute of play
 # -NoCapture: no pictures. Every batch method exits by itself (never -quit). Results: <copy>/Logs/RoyalChapelValidation
 # (chapel.txt, the last run; chapel_edit.txt and chapel_play.txt each mode's last; *.png), <copy>/Logs/RoyalChapelBots
 # (bots.txt), Unity's log <copy>/Logs/royalchapel_unity.log. Not a play test with people and not online.
@@ -68,12 +66,6 @@ switch ($What) {
     'Validate' {
         $method = 'RoyalChapelValidation.RunPlayBatch'
         if ($NoCapture) { $extra += '-chapelNoCapture' }
-    }
-    'Elbows' {
-        $method = 'RoyalChapelBotTest.RunBatch'
-        $results = 'RoyalChapelBots'
-        $reportName = 'bots.txt'
-        $extra += @('-chapelElbows', '-chapelNoCapture', '-chapelSeed', "$Seed")
     }
     'Jet' {
         $method = 'RoyalChapelBotTest.RunBatch'
