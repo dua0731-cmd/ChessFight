@@ -95,8 +95,8 @@ namespace ChessFight.RagdollLab
                 Debug.LogError($"[Emote] Resources/{path}: model {(source != null)}, clip {(clip != null)}, manifest {(text != null)}");
                 return;
             }
-            data = BishopEmoteData.Parse(text.text);
-            ReadTintColours(text.text);
+            data = EmoteTexts.Read(path, text, BishopEmoteData.Parse);
+            ReadTintColours(EmoteTexts.Lines(path, text, "tintc\t"));
             model = Object.Instantiate(source, root, false);
             model.name = Info.model;
             foreach (var a in model.GetComponentsInChildren<Animator>(true)) Destroy(a);
@@ -393,12 +393,12 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The bishop's tint changes hue (yellow flash, black, soot): the exporter writes one track per channel,
         /// which the bishop's parser does not read.</summary>
-        void ReadTintColours(string text)
+        void ReadTintColours(string[] lines)
         {
-            foreach (var line in text.Split('\n'))
+            foreach (var line in lines)
             {
-                var f = line.TrimEnd('\r').Split('\t');
-                if (f[0] != "tintc" || f.Length < 4) continue;
+                var f = line.Split('\t');
+                if (f.Length < 4) continue;
                 tintR = ReadTrack(f[1]);
                 tintG = ReadTrack(f[2]);
                 tintB = ReadTrack(f[3]);

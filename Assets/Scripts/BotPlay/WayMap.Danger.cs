@@ -57,6 +57,31 @@ namespace ChessFight.BotPlay
             return -1;
         }
 
+        // Some of what is left of the fresh batches, FreshBudgetMs of it. On a host (FreshCapMs) the soonest step of them all
+        // first (R1149): one batch after the other, a yard of carriages had the later ones' charges go by before their turn came.
+        void LayLeft(long k)
+        {
+            long b0 = System.Diagnostics.Stopwatch.GetTimestamp(), budget = (long)(FreshBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
+            for (int i = 0; i < freshLeft.Count; i++)
+            {
+                var e = freshLeft[i];
+                if (e.Next < k) e.Next = k;
+                while (FreshCapMs <= 0 && e.Next <= e.Until && System.Diagnostics.Stopwatch.GetTimestamp() - b0 < budget) { LayFresh(e.D, e.Next, e.Next); e.Next++; }
+                freshLeft[i] = e;
+            }
+            freshLeft.RemoveAll(e => e.Next > e.Until);
+            while (FreshCapMs > 0 && freshLeft.Count > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - b0 < budget)
+            {
+                int soonest = 0;
+                for (int i = 1; i < freshLeft.Count; i++) if (freshLeft[i].Next < freshLeft[soonest].Next) soonest = i;
+                var e = freshLeft[soonest];
+                LayFresh(e.D, e.Next, e.Next);
+                e.Next++;
+                if (e.Next > e.Until) freshLeft.RemoveAt(soonest);
+                else freshLeft[soonest] = e;
+            }
+        }
+
         // Steps from .. to of a fresh danger's last batch: on the floor and on the decks.
         void LayFresh(WayDanger d, long from, long to)
         {
@@ -139,7 +164,17 @@ namespace ChessFight.BotPlay
         void AdvanceDangers(double now)
         {
             long k = (long)Math.Floor(now / Dt);
-            if (k == dNow && dTop > dNow) return;
+            if (k == dNow && dTop > dNow)
+            {
+                // (R1149: a host ticks three times a step - what is left of the fresh batches goes on in each of them)
+                if (FreshCapMs > 0 && freshLeft.Count > 0)
+                {
+                    long f0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    LayLeft(k);
+                    Spent[7] += System.Diagnostics.Stopwatch.GetTimestamp() - f0;
+                }
+                return;
+            }
             if (now >= nextSolids) { nextSolids = now + 2.0; Solids(); }
             if (k >= dTop) dTop = k;
             dNow = k;
@@ -173,18 +208,7 @@ namespace ChessFight.BotPlay
                 else LayFresh(d, k, stop);
                 if (stop < until) freshLeft.Add(new FreshLeft { D = d, Next = stop + 1, Until = until });
             }
-            if (freshLeft.Count > 0)
-            {
-                long b0 = System.Diagnostics.Stopwatch.GetTimestamp(), budget = (long)(FreshBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
-                for (int i = 0; i < freshLeft.Count; i++)
-                {
-                    var e = freshLeft[i];
-                    if (e.Next < k) e.Next = k;
-                    while (e.Next <= e.Until && System.Diagnostics.Stopwatch.GetTimestamp() - b0 < budget) { LayFresh(e.D, e.Next, e.Next); e.Next++; }
-                    freshLeft[i] = e;
-                }
-                freshLeft.RemoveAll(e => e.Next > e.Until);
-            }
+            if (freshLeft.Count > 0) LayLeft(k);
             long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
             Spent[7] += t2 - t1;
             foreach (int n in stillNodes) still[n] = 0;
@@ -627,6 +651,8 @@ namespace ChessFight.BotPlay
             }
             if (from >= dTop) return false;
             long e = from;
+            // (nothing before the filled steps is blocked: over that stretch in one go, whole strides of 64 as the loop takes them)
+            if (e + 64 < dNow) e += (dNow - e - 1) / 64 * 64;
             while (e + 1 < dTop)
             {
                 ulong wb = Window(n, e + 1);
@@ -648,6 +674,7 @@ namespace ChessFight.BotPlay
             while (from < dTop && Blocked(n, from)) from++;
             if (from >= dTop) return false;
             long e = from;
+            if (e + 1 < dNow) e = dNow - 1;   // (as ClearFast: nothing before the filled steps is blocked)
             while (e + 1 < dTop && !Blocked(n, e + 1)) e++;
             to = e + 1 >= dTop ? long.MaxValue : e;
             return true;

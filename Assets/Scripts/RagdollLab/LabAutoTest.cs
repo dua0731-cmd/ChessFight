@@ -1113,7 +1113,7 @@ namespace ChessFight.RagdollLab
             });
             bool stillHeld = victim.BeingHeld;
 
-            // Phase 2: mash it standing still, one click every 0.12 s. It should take 22-27 clicks (R1149).
+            // Phase 2: mash it standing still, one click every 0.12 s. It should take 22-27 clicks (R1155).
             int plain = -1;
             float highest = 0f;
             yield return MashOut(holder, victim, Vector3.zero, false, n => plain = n, y => highest = Mathf.Max(highest, y));

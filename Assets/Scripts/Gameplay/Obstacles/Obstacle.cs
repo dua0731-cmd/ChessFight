@@ -25,6 +25,7 @@ namespace ChessFight.Gameplay
         Vector3 startPosition, fromPosition, toPosition, linearVelocity, angularVelocity;
         Quaternion startRotation, fromRotation, toRotation, stepTurn = Quaternion.identity;
         double stepKey = double.NaN, lastTime = double.NaN, awakeTime;
+        int clockJumps;
         bool jumped, leapTold;
 
         // R1118 (12-18 Steam test): a pose that moves farther in one physics step than any obstacle can is a cut as well.
@@ -64,6 +65,7 @@ namespace ChessFight.Gameplay
             // Start at the current pose, so the first step does not report a huge
             // velocity from the authored pose to wherever the clock says it is.
             awakeTime = ObstacleClock.Now + phase;
+            clockJumps = ObstacleClock.Jumps;
             Evaluate(awakeTime, out toPosition, out toRotation);
             fromPosition = toPosition;
             fromRotation = toRotation;
@@ -105,6 +107,11 @@ namespace ChessFight.Gameplay
             // step only asks the obstacle, from the pose Awake set (a roaming carriage handed a new plan).
             jumped = double.IsNaN(lastTime) ? JumpsBetween(awakeTime, now)
                                             : Math.Abs(now - lastTime - dt) > 0.25 || JumpsBetween(lastTime, now);
+            if (clockJumps != ObstacleClock.Jumps)   // R1149: or it was set a shorter way (a match's host taking over)
+            {
+                clockJumps = ObstacleClock.Jumps;
+                jumped = true;
+            }
             if (!jumped && Leapt()) jumped = true;
             lastTime = now;
             if (jumped)

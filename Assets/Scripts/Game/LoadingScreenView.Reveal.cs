@@ -365,7 +365,8 @@ namespace ChessFight.Game
 
             // everything is drawn (WaitAt): the arena's loading, and how far it is once the screen only waits for it
             string sub = r < WaitAt ? "" : Loc.T("경기장을 불러오는 중");
-            if (t >= RevealShownSeconds && !State.Matching && !string.IsNullOrEmpty(State.Step)) sub = State.Step + "  " + State.Percent + "%";
+            if (State.Told && !State.Matching) sub = State.Step;
+            else if (t >= RevealShownSeconds && !State.Matching && !string.IsNullOrEmpty(State.Step)) sub = State.Step + "  " + State.Percent + "%";
             Say(revealSub, sub);
         }
 

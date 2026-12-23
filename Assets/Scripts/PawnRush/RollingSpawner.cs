@@ -207,10 +207,14 @@ namespace ChessFight.PawnRush
             }
         }
 
+        int clockJumps;
+        bool cut;
+
         void FixedUpdate()
         {
             if (schedule == null) return;
             double now = ObstacleClock.Now;
+            cut = ObstacleClock.Cut(ref clockJumps);   // R1149: the clock was set elsewhere - every roll there at once, not swept
             float duration = Duration;
             schedule.Advance(now + warning + .1);
             schedule.Prune(now - duration - 2.0);
@@ -294,7 +298,7 @@ namespace ChessFight.PawnRush
                 if (z < drainZ) y -= (drainZ - z) * (2f * r + .3f);   // into the drain grate over its last metre
             }
             var world = transform.TransformPoint(new Vector3(x, y, z));
-            if (item.fresh)
+            if (item.fresh || cut)
             {
                 item.body.position = world;
                 item.body.rotation = transform.rotation;

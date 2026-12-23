@@ -109,7 +109,11 @@ namespace ChessFight.BotPlay
             var job = jobs[jobs.Count - 1];
             job.Old = old;
             jobs.RemoveAt(jobs.Count - 1);
-            jobs.Insert(0, job);
+            // (R1149: the nearest section's first. RebuildNext asks for the one a bot is in and then for the next, and each put
+            // before the last had the bot's own wait for the next one's: 5 s of work, a minute and more of a busy host's frames)
+            int at = 0;
+            while (at < jobs.Count && jobs[at].Old != null && jobs[at].Section <= section) at++;
+            jobs.Insert(at, job);
         }
 
         // The map made again takes the old one's place in every key that held it (both teams' where it was shared).
@@ -121,6 +125,7 @@ namespace ChessFight.BotPlay
             for (int k = 0; k < round.Sections.Count * 2; k++)
                 if (maps.TryGetValue(k, out var m) && m == old) { maps[k] = job.Map; swapped = true; }
             if (!swapped) return;   // (its old map dropped meanwhile: the new one is not used either)
+            late.Remove(old);
             if (used.Remove(old)) used[job.Map] = ObstacleClock.Now;
             moversAtBuild.Remove(old);
             builtAt.Remove(old);

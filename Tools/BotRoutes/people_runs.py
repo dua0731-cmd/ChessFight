@@ -1,4 +1,4 @@
-"""People's ways through the Pawn Rush courses, out of the play records (R1150).
+"""People's ways through the Pawn Rush courses, out of the play records (R1156).
 
   python people_runs.py <folder> [<folder> ...] --out people_runs.jsonl.gz
 

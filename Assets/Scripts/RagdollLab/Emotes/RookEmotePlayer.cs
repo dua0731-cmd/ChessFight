@@ -87,7 +87,7 @@ namespace ChessFight.RagdollLab
                 Debug.LogError($"[Emote] Resources/{path}: model {(source != null)}, clip {(clip != null)}, manifest {(text != null)}");
                 return;
             }
-            data = RookEmoteData.Parse(text.text);
+            data = EmoteTexts.Read(path, text, RookEmoteData.Parse);
             model = Object.Instantiate(source, root, false);
             model.name = Info.model;
             foreach (var a in model.GetComponentsInChildren<Animator>(true)) Destroy(a);

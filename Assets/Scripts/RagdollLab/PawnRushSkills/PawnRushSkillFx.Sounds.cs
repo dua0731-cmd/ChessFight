@@ -60,7 +60,8 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- building
 
         /// <summary>Makes every clip of the presentation once, and the older ultimate clips (UltAudioBuild) with them. Call
-        /// it while no show runs, never at a key: it takes a few milliseconds.</summary>
+        /// it while no show runs, never at a key: about 50 s of sound made in code, 0.2 s and more on a good PC (R1149: a Pawn
+        /// Rush round makes them behind its loading screen, PrewarmSounds).</summary>
         public void UltSoundsBuild()
         {
             if (root == null) return;

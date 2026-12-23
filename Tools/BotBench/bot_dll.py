@@ -1,4 +1,4 @@
-"""ChessFight.BotPlay.dll built on its own, in seconds, for a player that is already built (R1150).
+"""ChessFight.BotPlay.dll built on its own, in seconds, for a player that is already built (R1156).
 
 A bot run needs nothing else rebuilt: the bots are one assembly (Assets/Scripts/BotPlay) and the player is a Mono build,
 so another version of them is one other DLL in <player>_Data/Managed. This script compiles one with the Roslyn of the

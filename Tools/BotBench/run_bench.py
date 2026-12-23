@@ -1,4 +1,4 @@
-"""Bench runs of the match bots, many at once (R1150). See README.md.
+"""Bench runs of the match bots, many at once (R1156). See README.md.
 
   python run_bench.py --player work=D:/x/ChessFight.exe --player main=D:/y/ChessFight.exe --out D:/bench/a
                       [--maps live|draft|all|<key>,<key>] [--seeds 3] [--seed0 5000] [--jobs 3] [--seconds 300]

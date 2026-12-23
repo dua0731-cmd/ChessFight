@@ -8,7 +8,7 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1149: being held and mashing out of it, filmed as the held player sees it - the mash cue (GripHudGui) is IMGUI, so
+    /// R1155: being held and mashing out of it, filmed as the held player sees it - the mash cue (GripHudGui) is IMGUI, so
     /// the screen itself is captured and a window is needed (no -batchmode, no -nographics):
     ///
     ///   RagdollLab.exe -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -ragdollGripCue &lt;folder&gt; [-ragdollGripRate 6]

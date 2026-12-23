@@ -106,25 +106,14 @@ namespace ChessFight.BotPlay
         // the links and the goals (each of those one piece).
         IEnumerable<int> FloorSteps(List<Vector3> other, List<Vector3> seeds)
         {
-            long t = System.Diagnostics.Stopwatch.GetTimestamp();
-            Bound(route, other, seeds);
-            FloorPart("bound", System.Diagnostics.Stopwatch.GetTimestamp() - t);
-            yield return FloorSlot;
+            // (R1149: the band, the flows, the edges and the field in pieces too - each was one, up to 120 ms of a match's frame. The
+            // same work in the same order, and nobody reads a map still being made: the map comes out the same)
+            foreach (int slot in Timed("bound", BoundSteps(route, other, seeds))) yield return slot;
             foreach (int slot in Timed("flood", FloodSteps(route, other, seeds))) yield return slot;
-            t = System.Diagnostics.Stopwatch.GetTimestamp();
-            Flows();
-            FloorPart("flows", System.Diagnostics.Stopwatch.GetTimestamp() - t);
-            yield return FloorSlot;
-            t = System.Diagnostics.Stopwatch.GetTimestamp();
-            FindArches();   // (WayMap.Arches: the sabre arches' pairs open on the map)
-            Measure();
-            SteepBelts();   // (WayMap.Belts.cs: a drum's crown)
-            FloorPart("measure", System.Diagnostics.Stopwatch.GetTimestamp() - t);
-            yield return FloorSlot;
+            foreach (int slot in Timed("flows", FlowSteps())) yield return slot;
+            foreach (int slot in Timed("measure", MeasureSteps())) yield return slot;
             foreach (int slot in LinkSteps()) yield return slot;
-            t = System.Diagnostics.Stopwatch.GetTimestamp();
-            FindGoals();
-            FloorPart("goals", System.Diagnostics.Stopwatch.GetTimestamp() - t);
+            foreach (int slot in Timed("goals", GoalSteps())) yield return slot;
             Floored = true;
             if (glass.Count > 0) world.Line("way_glass_links")?.I("sec", Section).S("squares", GlassLinks()).End();
             yield return FloorSlot;
@@ -151,7 +140,7 @@ namespace ChessFight.BotPlay
 
         // ------------------------------------------------------------------ the floor
 
-        void Bound(List<Vector3> a, List<Vector3> b, List<Vector3> seeds)
+        IEnumerable<int> BoundSteps(List<Vector3> a, List<Vector3> b, List<Vector3> seeds)
         {
             var lo = new Vector2(float.MaxValue, float.MaxValue);
             var hi = -lo;
@@ -169,7 +158,8 @@ namespace ChessFight.BotPlay
             allow = new bool[w * h];
             head = new int[w * h];
             for (int i = 0; i < head.Length; i++) head[i] = -1;
-            int r = Mathf.CeilToInt(RouteReach / S);
+            int r = Mathf.CeilToInt(RouteReach / S), stamps = 0;
+            yield return FloorSlot;
             foreach (var list in new[] { a, b, seeds })
             {
                 if (list == null) continue;
@@ -181,18 +171,24 @@ namespace ChessFight.BotPlay
                     float len = (q - p).magnitude;
                     for (float m = 0f; m <= len; m += 3f)
                     {
-                        var at = len > 1e-3f ? Vector3.Lerp(p, q, m / len) : p;
-                        int cx = Ix(at.x), cz = Iz(at.z);
-                        for (int dz = -r; dz <= r; dz++)
-                        {
-                            int z = cz + dz;
-                            if (z < 0 || z >= h) continue;
-                            int half = (int)Mathf.Sqrt(r * r - dz * dz);
-                            int x0 = Mathf.Max(0, cx - half), x1 = Mathf.Min(w - 1, cx + half);
-                            for (int x = x0; x <= x1; x++) allow[z * w + x] = true;
-                        }
+                        Stamp(len > 1e-3f ? Vector3.Lerp(p, q, m / len) : p, r);
+                        if ((++stamps & 31) == 0) yield return FloorSlot;
                     }
                 }
+            }
+            yield return FloorSlot;
+        }
+
+        void Stamp(Vector3 at, int r)
+        {
+            int cx = Ix(at.x), cz = Iz(at.z);
+            for (int dz = -r; dz <= r; dz++)
+            {
+                int z = cz + dz;
+                if (z < 0 || z >= h) continue;
+                int half = (int)Mathf.Sqrt(r * r - dz * dz);
+                int x0 = Mathf.Max(0, cx - half), x1 = Mathf.Min(w - 1, cx + half);
+                for (int x = x0; x <= x1; x++) allow[z * w + x] = true;
             }
         }
 
@@ -356,7 +352,9 @@ namespace ChessFight.BotPlay
         }
 
         // Running water over the floor (WaterCurrent) and belts (a surface that says it moves and stands still).
-        void Flows()
+        const int FlowPiece = 4096;   // (nodes a piece, a power of two)
+
+        IEnumerable<int> FlowSteps()
         {
             var belts = new Dictionary<Collider, IMovingSurface>();
             void Set(int n, Vector3 v)
@@ -365,19 +363,24 @@ namespace ChessFight.BotPlay
                 if (Flow == null) Flow = new Vector3[N];
                 Flow[n] += new Vector3(v.x, 0f, v.z);
             }
-            for (int n = 0; n < N; n++)
+            void Belt(int n)
             {
                 var c = On[n];
-                if (c == null) continue;
+                if (c == null) return;
                 if (!belts.TryGetValue(c, out var belt)) belts[c] = belt = c.GetComponentInParent<IMovingSurface>(true);
-                if (belt == null) continue;
+                if (belt == null) return;
                 var bv = belt.PointVelocity(P[n] + Vector3.up * .27f);   // (the pawn asks at its hips)
                 Set(n, bv);
                 NoteBelt(n, belt, bv);   // (its carry now: WayMap.Belts.cs)
             }
+            for (int n = 0; n < N; n++)
+            {
+                Belt(n);
+                if ((n & (FlowPiece - 1)) == FlowPiece - 1) yield return FloorSlot;
+            }
             foreach (var water in UnityEngine.Object.FindObjectsByType<WaterCurrent>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
-                var box = water.GetComponent<BoxCollider>();
+                var box = water != null ? water.GetComponent<BoxCollider>() : null;   // (gone since the last piece)
                 if (box == null) continue;
                 var lo = box.center - box.size * .5f;
                 var hi = box.center + box.size * .5f;
@@ -385,15 +388,26 @@ namespace ChessFight.BotPlay
                 v.y = 0f;
                 if (v.sqrMagnitude < .01f) continue;
                 var nodes = new List<int>();
-                for (int n = 0; n < N; n++)
+                for (int from = 0; from < N && water != null; from += FlowPiece)
                 {
-                    var q = water.transform.InverseTransformPoint(P[n] + Vector3.up * .3f);
-                    if (q.x > lo.x && q.y > lo.y && q.z > lo.z && q.x < hi.x && q.y < hi.y && q.z < hi.z) nodes.Add(n);
+                    InWater(water.transform, lo, hi, from, Mathf.Min(N, from + FlowPiece), nodes);
+                    yield return FloorSlot;
                 }
-                if (nodes.Count == 0) continue;
+                if (nodes.Count == 0 || water == null) continue;
                 bool on = water.isActiveAndEnabled;
                 if (on) foreach (int n in nodes) Set(n, v);
                 waters.Add(new Water { W = water, Nodes = nodes, V = v, On = on });
+            }
+            yield return FloorSlot;
+        }
+
+        // The nodes of [from, to) inside a water's box.
+        void InWater(Transform at, Vector3 lo, Vector3 hi, int from, int to, List<int> into)
+        {
+            for (int n = from; n < to; n++)
+            {
+                var q = at.InverseTransformPoint(P[n] + Vector3.up * .3f);
+                if (q.x > lo.x && q.y > lo.y && q.z > lo.z && q.x < hi.x && q.y < hi.y && q.z < hi.z) into.Add(n);
             }
         }
 
@@ -438,8 +452,11 @@ namespace ChessFight.BotPlay
         }
 
         // How far each node is from a drop and from a wall, the regions one can walk about in, the risk a step there counts.
-        void Measure()
+        const int WalkPiece = 1024;   // (nodes taken a piece)
+
+        IEnumerable<int> MeasureSteps()
         {
+            FindArches();   // (WayMap.Arches: the sabre arches' pairs open on the map)
             Edge = new float[N];
             Side = new float[N];
             Risk = new float[N];
@@ -455,7 +472,8 @@ namespace ChessFight.BotPlay
                 if (Shut[i]) { Edge[i] = 0f; Side[i] = 0f; continue; }
                 if (Rim[i] != 0) { Edge[i] = .12f; Heap.Push(.12f, i); }
             }
-            Spread(Edge);
+            yield return FloorSlot;
+            while (!Spread(Edge, WalkPiece)) yield return FloorSlot;
             for (int i = 0; i < N; i++)
             {
                 if (Shut[i]) continue;
@@ -463,20 +481,26 @@ namespace ChessFight.BotPlay
                 for (int d = 0; d < 8 && !wall; d++) { int j = Nb[i * 8 + d]; wall = j >= 0 && Shut[j]; }
                 if (wall) { Side[i] = .12f; Heap.Push(.12f, i); }
             }
-            Spread(Side);
-            int regions = 0;
+            yield return FloorSlot;
+            while (!Spread(Side, WalkPiece)) yield return FloorSlot;
+            int regions = 0, next = 0;
             var stack = new Stack<int>();
-            for (int i = 0; i < N; i++)
+            while (!Regions(ref next, ref regions, stack, 2 * WalkPiece)) yield return FloorSlot;
+            BuildText = $"nodes={N} regions={regions}";
+            foreach (int slot in SteepBeltSteps()) yield return slot;   // (WayMap.Belts.cs: a drum's crown)
+            yield return FloorSlot;
+        }
+
+        // The nodes from `next` on: the risk of each, and its region walked through as the first of it is met; `most` nodes at a
+        // time, what is left of a region kept in `stack`. True: all done.
+        bool Regions(ref int next, ref int regions, Stack<int> stack, int most)
+        {
+            while (true)
             {
-                if (Shut[i]) continue;
-                Risk[i] = 1f + (Edge[i] < .5f ? (.5f - Edge[i]) * 1.6f : 0f) + (Side[i] < .3f ? .2f : 0f);
-                if (Region[i] >= 0) continue;
-                int r = regions++;
-                Region[i] = r;
-                stack.Push(i);
                 while (stack.Count > 0)
                 {
-                    int a = stack.Pop();
+                    if (most-- <= 0) return false;
+                    int a = stack.Pop(), r = Region[a];
                     for (int d = 0; d < 8; d++)
                     {
                         int b = Nb[a * 8 + d];
@@ -485,14 +509,25 @@ namespace ChessFight.BotPlay
                         stack.Push(b);
                     }
                 }
+                if (next >= N) return true;
+                if (most-- <= 0) return false;
+                int i = next++;
+                if (Shut[i]) continue;
+                Risk[i] = 1f + (Edge[i] < .5f ? (.5f - Edge[i]) * 1.6f : 0f) + (Side[i] < .3f ? .2f : 0f);
+                if (Region[i] >= 0) continue;
+                Region[i] = regions++;
+                stack.Push(i);
             }
-            BuildText = $"nodes={N} regions={regions}";
         }
 
-        void Spread(float[] into)
+        // The metres spread on from what is on the heap, `most` nodes at a time. True: all done.
+        bool Spread(float[] into, int most)
         {
-            while (Heap.Pop(out float k, out int i))
+            while (true)
             {
+                // (asked before a node is taken off, never put back: equal ones come off in the same order as in one go)
+                if (most-- <= 0) return false;
+                if (!Heap.Pop(out float k, out int i)) return true;
                 if (k > into[i]) continue;
                 for (int d = 0; d < 8; d++)
                 {
@@ -608,17 +643,7 @@ namespace ChessFight.BotPlay
             NotOntoPads();
             FloorPart("pads", System.Diagnostics.Stopwatch.GetTimestamp() - t);
             yield return FloorSlot;
-            t = System.Diagnostics.Stopwatch.GetTimestamp();
-            ClimbLinks();
-            WardrobeLinks();   // (WayMap.Wardrobe.cs)
-            BlinkLinks();      // (WayMap.Blink.cs)
-            TimedClimbs();     // (WayMap.ClimbBeats.cs)
-            SpinLinks();       // (WayMap.Spin.cs)
-            DialDrops();       // (WayMap.Dial.cs)
-            RobeLinks();       // (WayMap.Robes.cs)
-            ScepterLinks();    // (WayMap.Scepter.cs)
-            FloorPart("climbs", System.Diagnostics.Stopwatch.GetTimestamp() - t);
-            yield return FloorSlot;
+            foreach (int slot in Timed("climbs", ClimbSteps())) yield return slot;
             t = System.Diagnostics.Stopwatch.GetTimestamp();
             HandLinks();
             FloorPart("hands", System.Diagnostics.Stopwatch.GetTimestamp() - t);
@@ -647,6 +672,28 @@ namespace ChessFight.BotPlay
                 linkFrom[LA[l]] = l;
             }
             BuildText += $" links={L}";
+        }
+
+        // The ways up and through, in the order they were always made: the walls some 16 spots at a time (R1149: with all that
+        // follows one piece, it was a frame of 30 - 50 ms of a match), each kind of the others a piece.
+        IEnumerable<int> ClimbSteps()
+        {
+            foreach (int slot in WallSteps()) yield return slot;   // (WayMap.Climb.cs)
+            yield return FloorSlot;
+            WardrobeLinks();   // (WayMap.Wardrobe.cs)
+            yield return FloorSlot;
+            BlinkLinks();      // (WayMap.Blink.cs)
+            yield return FloorSlot;
+            TimedClimbs();     // (WayMap.ClimbBeats.cs)
+            yield return FloorSlot;
+            SpinLinks();       // (WayMap.Spin.cs)
+            yield return FloorSlot;
+            DialDrops();       // (WayMap.Dial.cs)
+            yield return FloorSlot;
+            RobeLinks();       // (WayMap.Robes.cs)
+            yield return FloorSlot;
+            ScepterLinks();    // (WayMap.Scepter.cs)
+            yield return FloorSlot;
         }
 
         // The first of the next three cells along dir that cannot be walked on into (0: none): a gap or a drop, else a wall or a ledge.
@@ -877,8 +924,17 @@ namespace ChessFight.BotPlay
 
         // ------------------------------------------------------------------ the seconds to the end
 
+        // The goals, then every node's seconds from them.
+        IEnumerable<int> GoalSteps()
+        {
+            FindGoals();
+            yield return FloorSlot;
+            while (!RelaxOn(BuildSliceMs)) yield return FloorSlot;
+        }
+
         void FindGoals()
         {
+            Heap.Clear();
             Goals.Clear();
             for (int i = 0; i < N; i++) { V[i] = Far; Via[i] = -1; }
             if (route == null || route.Count < 2) return;
@@ -900,7 +956,7 @@ namespace ChessFight.BotPlay
                                 if (!Shut[n] && V[n] != 0f && Mathf.Abs(P[n].y - p.y) < 1f) { V[n] = 0f; Goals.Add(n); }
                         }
                 }
-                Relax(Goals);
+                RelaxFrom(Goals);
                 return;
             }
             // the route's end, or the last of it with floor under it
@@ -918,7 +974,7 @@ namespace ChessFight.BotPlay
                     }
             }
             foreach (int g in Goals) V[g] = 0f;
-            Relax(Goals);
+            RelaxFrom(Goals);
         }
 
         // -botWayPartial: a map with no way from its route's start to its end still leads as far as its way goes. The break is
@@ -1029,10 +1085,25 @@ namespace ChessFight.BotPlay
         // Every node's seconds, again from those in `from` (theirs have just gone down).
         void Relax(List<int> from)
         {
+            RelaxFrom(from);
+            RelaxOn(0.0);
+        }
+
+        void RelaxFrom(List<int> from)
+        {
             Heap.Clear();
             foreach (int n in from) Heap.Push(V[n], n);
-            while (Heap.Pop(out float k, out int b))
+        }
+
+        // On with it for about `ms` (0: to the end). True: all done.
+        bool RelaxOn(double ms)
+        {
+            long until = ms > 0 ? System.Diagnostics.Stopwatch.GetTimestamp() + (long)(ms * System.Diagnostics.Stopwatch.Frequency / 1000.0) : 0;
+            int taken = 0;
+            while (true)
             {
+                if (until != 0 && (++taken & 31) == 0 && System.Diagnostics.Stopwatch.GetTimestamp() > until) return false;
+                if (!Heap.Pop(out float k, out int b)) return true;
                 if (k > V[b]) continue;
                 for (int d = 0; d < 8; d++)
                 {

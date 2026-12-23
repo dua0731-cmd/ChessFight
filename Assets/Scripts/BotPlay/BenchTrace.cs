@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace ChessFight.BotPlay
 {
-    // R1150 (-botHostBenchTrace): every pawn's way through a bench run, 25 times a second - where it was, how fast, what it
+    // R1156 (-botHostBenchTrace): every pawn's way through a bench run, 25 times a second - where it was, how fast, what it
     // was told to do and what it stood on - to compare runs point by point and to draw lines from the clean ones
     // (Tools/BotBench/trace.py reads it). Gzip of: "CFTR1\n", an int32 length and that many bytes of JSON (the round: its
     // sections' ids, places and turns), then blocks until the end, all little-endian:

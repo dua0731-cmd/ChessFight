@@ -164,7 +164,18 @@ namespace ChessFight.Game
             var hud = PracticeYardHud.Current;
             if (hud == null) return;
             bool following = session.Party != 0 && session.Busy && !session.IsLeader && session.Match == 0;
+            // R1150: a visit's matching called off from the menu here has stopped (the room's host was asked first).
+            if (calledOff && !session.Leaving)
+            {
+                calledOff = false;
+                // (its card goes at once, with no EndedFor to wait out: for that second it said an opponent was being looked for again)
+                if (!session.Started && !busyNow) { busy = false; idleSince = now - EndedFor; }
+                // (a member whose party matches on without it starts nothing here)
+                if (session.WaitingForParty) hud.Notice(Loc.T("파티가 매칭 중입니다. 매칭이 끝나면 파티에 다시 합류합니다."), 5f);
+                else if (!session.Started) hud.Notice(Loc.T("매칭을 취소했습니다. Esc 메뉴에서 다시 시작할 수 있습니다"), 5f);
+            }
             string title = session.Started ? Loc.T("상대를 찾았습니다")
+                         : session.Leaving ? Loc.T(SteamSession.LeavingMessage)
                          : following ? Loc.T("파티장을 따라가는 중")
                          : Loc.T("상대를 찾는 중");
             var mode = session.MatchMode ?? session.PartyMode;
@@ -172,7 +183,9 @@ namespace ChessFight.Game
             // the top, the mode (폰 러쉬 · 소드 파이트) in its pill, the gold tick once the match is found; no buttons (R909).
             // R1022 (the user 12-08, the 12-07 playtest: "대기열 중 광장 들어가는 것에 대한 친절도"): a line under the card says
             // the match takes this player along by itself and where to call it off; once found, that it is on its way.
-            string hint = session.Started ? Loc.T("곧 경기로 이동합니다")
+            string hint = session.LeaveUndone != "" ? session.LeaveUndone
+                        : session.Started ? Loc.T("곧 경기로 이동합니다")
+                        : session.Leaving ? ""
                         : Loc.T("상대를 찾으면 자동으로 경기로 이동합니다. 매칭 취소는 Esc 메뉴에서");
             hud.ShowMatch(busy, mode != null ? Loc.T(mode.Name) : "", title, Clock(now), session.Started, hint);
             Greet(hud, busy);
@@ -195,18 +208,21 @@ namespace ChessFight.Game
         string State() => $"Steam {(session.Online ? "연결" : "끊김")} · 찾는 중 {session.Searching} · 방 {session.Match} · 파티 {session.Party}"
                         + $" · 경기 {session.Started} · 상태 \"{session.Status}\"" + (string.IsNullOrEmpty(session.Error) ? "" : $" · 오류 \"{session.Error}\"");
 
+        // A visit's matching was called off from the menu and may still be stopping (SteamSession.Leaving).
+        bool calledOff;
+
         // R910: the menu's 매칭 취소 - the matching called off and back to the lobby at once (not after the yard has seen
         // it idle for EndedFor).
         void CancelMenu()
         {
-            if (session == null || session.Started) return;
+            if (session == null || session.Started || session.Leaving) return;
             // R1047: a visit (it came in without a matching, R1009, and may have started one here) stays in the yard - only
             // the matching stops. One that came in matching goes back to the lobby as before.
             if (session.YardVisit)
             {
                 Debug.Log("[ChessFight] 매칭 연습장: Esc 메뉴의 매칭 취소로 매칭만 멈추고 연습장에 남습니다.");
                 session.Cancel();
-                PracticeYardHud.Current?.Notice(Loc.T("매칭을 취소했습니다. Esc 메뉴에서 다시 시작할 수 있습니다"), 5f);
+                calledOff = true;   // the line comes once it has stopped (Update)
                 return;
             }
             Debug.Log("[ChessFight] 매칭 연습장: Esc 메뉴의 매칭 취소로 매칭을 멈추고 로비로 갑니다.");

@@ -8,7 +8,7 @@ using PawnState = ChessFight.RagdollLab.PawnState;
 
 namespace ChessFight.BotPlay
 {
-    // R1150: what a bench run was like, bot by bot and section by section, read from the pawns and the round alone (the way
+    // R1156: what a bench run was like, bot by bot and section by section, read from the pawns and the round alone (the way
     // the round itself measures a rank: PawnRushRound.TryProgress) - never from a bot's own clocks, so any two builds of the
     // bots are judged alike. bench.json in -botOut; Tools/BotBench/sum_bench.py puts runs side by side.
     public sealed partial class PawnRushBotRunner
@@ -139,7 +139,7 @@ namespace ChessFight.BotPlay
                 foreach (var st in k.Stills) over += st.Seconds;
                 if (pilotIdx >= 0 ? (pilotIdx == round.Sections.Count - 1 ? k.Crown >= 0f : BenchThrough(k, pilotIdx)) : k.Crown >= 0f) through++;
             }
-            Debug.Log($"[BotPlay] host bench total (R1150): {n} bots, {through} through, longest without progress {worst:0} s, stuck {over:0} bot seconds in all; "
+            Debug.Log($"[BotPlay] host bench total (R1156): {n} bots, {through} through, longest without progress {worst:0} s, stuck {over:0} bot seconds in all; "
                       + $"R {backs}; falls {falls} downs {downs}");
         }
 

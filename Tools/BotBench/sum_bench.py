@@ -1,4 +1,4 @@
-"""The bench runs of a folder side by side (R1150): python sum_bench.py <out> [--stuck 12] [--json file]
+"""The bench runs of a folder side by side (R1156): python sum_bench.py <out> [--stuck 12] [--json file]
 
 A row a course and a tag: how many bots got through it by themselves, how long that took, what went wrong, what the bots'
 work cost. `stuck` counts bots that got no further for 20 s or more. Then where they stood stuck.

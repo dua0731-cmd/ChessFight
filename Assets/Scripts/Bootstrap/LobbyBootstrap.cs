@@ -38,7 +38,7 @@ namespace ChessFight.Game
         bool primed;
         ulong lastParty;
         ulong[] lastMembers = Array.Empty<ulong>();
-        string lastError = "", lastMode = "";
+        string lastError = "", lastMode = "", lastUndone = "";
         int lastSize;
 
         void Awake()
@@ -86,7 +86,7 @@ namespace ChessFight.Game
             // R1009: the mode screen's 방 생성 card - a room of that many a side (it was always six before).
             hud.CreateRoom += size => { session.FindMatch(true, size); refreshAt = 0; };
             hud.StartGame += () => session.StartGame();
-            hud.Cancel += () => { if (!session.Started) session.Cancel(); refreshAt = 0; };   // R1148: the button is gone by then; a press in between is not a leave
+            hud.Cancel += () => { session.CancelMatching(); refreshAt = 0; };   // R1148, R1150: pressed once the match has started it is not a leave
             // R870: "미니게임 둘러보기" on the matching card - the practice yard while the matching goes on (LobbyBootstrap.Yard).
             hud.BrowseYard += OnBrowseYard;
             hud.LeaveParty += () => session.LeaveParty();
@@ -236,6 +236,10 @@ namespace ChessFight.Game
             }
             else if (primed && session.Party != 0 && lastParty != 0 && members.Length > 1) hud.ShowToast(Loc.T("파티에 참가했어요"));
             if (session.Error != lastError && !string.IsNullOrEmpty(session.Error)) hud.ShowToast(session.Error, true);
+            // R1150: called off as the match started - said here once (the found card has no room for it), then on the loading screen
+            string undone = session.LeaveUndone;
+            if (undone != "" && lastUndone == "") hud.ShowToast(undone);
+            lastUndone = undone;
 
             primed = session.Online;
             lastParty = session.Party;
@@ -290,6 +294,8 @@ namespace ChessFight.Game
             // R60: members still playing a match they stayed in, or this member
             // back early from one, keep the party from queueing again.
             bool waiting = session.WaitingForParty;
+            // R1150: ... or a member that called off its own seat in a waiting room: its party is still looking for a match, not in one.
+            bool theyMatch = waiting && !session.PartyStillPlaying;
             bool canQueue = idleLeader && !session.PartyStillPlaying;
             // R533: why matchmaking is stopped for this party just now (a deserter's stop), "" when it is not.
             string stop = session.Busy ? "" : session.PenaltyNotice;
@@ -351,7 +357,9 @@ namespace ChessFight.Game
                 PlayNote = stop != "" ? stop : session.CanRejoin && !session.Busy ? Loc.T("진행 중인 경기가 끝나기 전에는 새 경기를 시작할 수 없어요")
                          : idleLeader && session.PartyStillPlaying ? Loc.T(SteamSession.PartyPlayingMessage) : "",
                 RejoinNote = session.CanRejoin ? Loc.F("나갔던 {0} 경기가 아직 진행 중이에요. 내 자리로 돌아갈 수 있어요", Loc.T(session.RejoinMode.Name)) : "",
-                BusyTitle = waiting ? Loc.T("파티원 경기 중")
+                BusyTitle = theyMatch ? Loc.T("파티 매칭 중")
+                          : waiting ? Loc.T("파티원 경기 중")
+                          : session.Leaving ? Loc.T(SteamSession.LeavingMessage)   // R1150
                           : following ? Loc.T("파티장을 따라가는 중")
                           : inRoom && session.Started ? (session.PrivateRoom ? Loc.T("경기 시작!") : Loc.T("상대를 찾았습니다"))
                           : session.JoiningLive ? Loc.T("경기로 돌아가는 중")
@@ -361,7 +369,7 @@ namespace ChessFight.Game
                 BusySub = quick ? (MatchFormat.Fixed(mode.Key) > 0 ? Clock(now) : Loc.F("{0} 대 {1}", session.QueueSize, session.QueueSize) + "   " + Clock(now))
                         : $"{Clock(now)}   {(inRoom ? roomCount : party)}/{session.QueueSize * 2}",
                 // R1148: not once the match has started (the party is walking out of the lobby): Cancel would leave that match.
-                CanCancel = session.Busy && !waiting && !session.Started,
+                CanCancel = session.Busy && !waiting && !session.Started && !session.Leaving,
                 Found = busy && !waiting && session.Started,
                 ShowStart = inRoom && session.PrivateRoom && session.IsManager,
                 // Mirrors StartGame's real rules, so the button is never a no-op.
@@ -373,7 +381,7 @@ namespace ChessFight.Game
                 // already has the number, the seats and the manager's buttons; a private room keeps it only to rejoin.
                 ShowMatch = busy && (waiting || session.Started || (session.PrivateRoom && session.JoiningLive)),
                 MatchKicker = session.PrivateRoom ? Loc.F("{0} 비공개 방", Loc.T(mode.Name)) : Loc.F("{0} 랜덤 매칭", Loc.T(mode.Name)),
-                MatchTitle = !inRoom ? (waiting ? Loc.T("파티원들이 경기를 마치기를 기다리는 중") : following ? Loc.T("파티장이 방을 찾는 중...") : Loc.T("상대 팀 찾는 중"))
+                MatchTitle = !inRoom ? (theyMatch ? Loc.T("파티원들이 상대를 찾는 중") : waiting ? Loc.T("파티원들이 경기를 마치기를 기다리는 중") : following ? Loc.T("파티장이 방을 찾는 중...") : Loc.T("상대 팀 찾는 중"))
                            : session.Started ? (session.PrivateRoom ? Loc.T("경기를 시작합니다!") : Loc.T("상대를 찾았습니다"))
                            : session.JoiningLive ? Loc.T("나갔던 경기로 돌아가는 중...")
                            : dummyRoom && session.IsManager ? Loc.T("더미를 추가하고 시작하세요")
@@ -381,6 +389,7 @@ namespace ChessFight.Game
                            : Loc.T("상대 팀 찾는 중"),
                 MatchTimer = Clock(now),
                 MatchNote = waiting ? Loc.T("먼저 나왔어요. 혼자 하려면 파티를 나가세요")
+                          : session.LeaveUndone != "" ? session.LeaveUndone   // R1150: called off as the match started
                           : session.JoiningLive ? Loc.T("내 자리와 체크포인트로 돌아가요")
                           : dummyRoom ? Loc.T("12명 없이 시작 가능") : session.AllowPublicBots ? Loc.T("시험 규칙: 1 대 1부터, 봇 허용") : "",
                 OurTeam = ourTeam, OursFilled = ours, TheirsFilled = theirs,

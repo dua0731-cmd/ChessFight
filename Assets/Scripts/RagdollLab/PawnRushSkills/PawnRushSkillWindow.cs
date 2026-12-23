@@ -145,7 +145,10 @@ namespace ChessFight.RagdollLab
         GUIStyle label, small, smallOne, smallRight, title, cardName, cardNameWrap, nameBig, center, emptyText, keyHead, glyph, glyphList, tabName, tiny;
         GUIContent measure;
         Texture2D white;
-        readonly Dictionary<(string, int, int), string> fitted = new Dictionary<(string, int, int), string>();
+        // R1149: one for the run, as the window's two fonts: made anew every match, every letter of the window was drawn into them again
+        // (0.5 s as a room's manager first opened it, in the logs of 12-22).
+        static readonly Dictionary<(string, int, int), string> fitted = new Dictionary<(string, int, int), string>();
+        static Font letters, symbols;
         readonly int[] slotIndex = new int[PawnRushLoadout.Slots];
         readonly int[] rowIndex = new int[PawnRushLoadout.Rows];
 
@@ -282,10 +285,12 @@ namespace ChessFight.RagdollLab
             }
             if (KeepsOwn && (Send != null || Apply != null))
             {
-                // Kept as it will be once made (R965: the manager's setup, for its next room).
-                var keep = new PawnRushLoadout();
-                keep.CopyFrom(Skills.loadout);
-                if (keep.Apply(op, value)) Save(keep);
+                // Kept as it will be once made (R965: the manager's setup, for its next room). R1149: always on what this PC had kept,
+                // never on the loadout being played - that is the same one when it plays its own, and else the game's (3, 2, 1 being
+                // counted, the host not answered yet) or the last manager's: one change then took the place of everything kept.
+                var own = new PawnRushSkillParams();
+                LoadSaved(own);
+                if (own.loadout.Apply(op, value)) Save(own.loadout);
             }
             if (Send != null)
             {
@@ -324,11 +329,48 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- drawing parts
 
+        static Font Letters() => letters != null ? letters : letters = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Arial" }, 13);
+
+        /// <summary>How many steps <see cref="PrewarmLetters"/> has.</summary>
+        internal const int LetterSteps = 6;
+
+        /// <summary>R1149: the window's letters put in its font behind a match's loading screen (PawnRushPrewarm, on the PC of the
+        /// room's manager), a frame each step: drawn as the window first opened, they stopped that PC for half a second (12-22) - and
+        /// the whole match, where it hosts. Each step asks for the ones before it again (a millisecond), so that none is put out as
+        /// the font's picture grows. In EnsureStyles' sizes.</summary>
+        internal static void PrewarmLetters(int step)
+        {
+            const string Fixed = "0123456789.,:%+-×…·()[]'?!~←①②③ABCDEFGKMQRSabcdefgkm폰나이트비숍룩퀸킹초중상급개발자러쉬스킬리차확정최종후보폐기옵션칸수지원궁극게이지치쿨타임해금밍바꿀있는사람물변경켬끔꺼짐모두방장만전체닫기어있음내";
+            var named = new HashSet<char>(Fixed);
+            foreach (var entry in PawnRushSkillBook.All) named.UnionWith(entry.name ?? "");
+            var every = new HashSet<char>(named);
+            foreach (var entry in PawnRushSkillBook.All)
+            {
+                every.UnionWith(PawnRushSkillBook.Card(entry.id) ?? "");
+                every.UnionWith(PawnRushSkillBook.How(entry.id) ?? "");
+            }
+            string names = string.Concat(named), all = string.Concat(every);
+            var font = Letters();
+            for (int i = 0; i <= step; i++)
+                switch (i)
+                {
+                    case 0: font.RequestCharactersInTexture(all, 11); break;
+                    case 1: font.RequestCharactersInTexture(all, 13); break;
+                    case 2: font.RequestCharactersInTexture(names, 13, FontStyle.Bold); break;
+                    case 3: font.RequestCharactersInTexture(names, 11, FontStyle.Bold); break;
+                    case 4: font.RequestCharactersInTexture(names, 17, FontStyle.Bold); break;
+                    case 5:
+                        font.RequestCharactersInTexture(Fixed, 10);
+                        foreach (int size in new[] { 12, 18, 24 }) font.RequestCharactersInTexture(Fixed, size, FontStyle.Bold);
+                        break;
+                }
+        }
+
         void EnsureStyles()
         {
             if (label != null) return;
-            var font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Arial" }, 13);
-            label = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13, richText = true, wordWrap = false, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip };
+            Letters();
+            label = new GUIStyle(GUI.skin.label) { font = letters, fontSize = 13, richText = true, wordWrap = false, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip };
             label.normal.textColor = Ink;
             small = new GUIStyle(label) { fontSize = 11, wordWrap = true, alignment = TextAnchor.UpperLeft };
             small.normal.textColor = Faint;
@@ -345,7 +387,7 @@ namespace ChessFight.RagdollLab
             emptyText = new GUIStyle(smallOne) { alignment = TextAnchor.MiddleCenter };
             keyHead = new GUIStyle(label) { fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             keyHead.normal.textColor = Lit;
-            var symbols = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI Symbol", "Malgun Gothic", "Arial Unicode MS" }, 34);
+            if (symbols == null) symbols = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI Symbol", "Malgun Gothic", "Arial Unicode MS" }, 34);
             glyph = new GUIStyle(GUI.skin.label) { font = symbols, fontSize = 28, alignment = TextAnchor.MiddleCenter };
             glyph.normal.textColor = Ink;
             glyphList = new GUIStyle(glyph) { fontSize = 22 };

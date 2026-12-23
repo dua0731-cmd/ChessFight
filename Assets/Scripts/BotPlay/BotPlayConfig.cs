@@ -164,7 +164,7 @@ namespace ChessFight.BotPlay
                 Human = BotHuman.Parse("start", 0f),
             };
             c.Out = "";
-            // R1150 (-botHostOld): the bots of before the way planner - the water garden by its own hand-made brain
+            // R1156 (-botHostOld): the bots of before the way planner - the water garden by its own hand-made brain
             // (GardenModel, SmartBot), everything else along the route's line. To compare.
             if (Array.IndexOf(Args, "-botHostOld") >= 0) c.Eyes = c.Way = c.WayPrebuild = false;
             return c;

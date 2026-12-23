@@ -226,7 +226,7 @@ namespace ChessFight.BotPlay
         // (quiet false: the floor alone, no look at the dangers - the runner's mind, R1128)
         public bool Calm(double T, bool quiet = true)
         {
-            if (Lost || map == null || node < 0 || deck != null || leap != null || holding || ropeOn != null || leapRunning || resting) return false;
+            if (Lost || map == null || node < 0 || node >= map.N || deck != null || leap != null || holding || ropeOn != null || leapRunning || resting) return false;
             if (plan.Ok && plan.Boards) return false;
             return map.Edge[node] >= 1f && (!quiet || map.QuietAt(node, T, 1.5));
         }
@@ -387,15 +387,25 @@ namespace ChessFight.BotPlay
         WayMap tasteOf;
 
         // Its liking of each node of the map: smooth value noise over the ground, 0 - tasteW (made once a map, ~70 000 nodes
-        // in a few ms).
+        // in a few ms). R1149: in a real match 8 192 nodes a plan - 100 000 were 12 - 20 ms of one frame for every bot that came
+        // to a new map; what is not done yet it has no liking of.
+        int tasteDone;
         float[] TasteFor(WayMap m)
         {
             if (tasteW <= 0f || m == null) return null;
-            if (tasteOf == m && taste != null) return taste;
-            var t = new float[m.N];
-            var r = new float[m.N];
+            if (tasteOf != m || taste == null)
+            {
+                taste = new float[m.N];
+                tasteRest = new float[m.N];
+                tasteDone = 0;
+                tasteOf = m;
+            }
+            if (tasteDone >= m.N) return taste;
+            float[] t = taste, r = tasteRest;
+            int from = tasteDone;
+            tasteDone = WayWorld.BuildBudgetMs > 0 ? Mathf.Min(m.N, from + 8192) : m.N;
             float inv = 1f / tasteCell;
-            for (int n = 0; n < m.N; n++)
+            for (int n = from; n < tasteDone; n++)
             {
                 var p = m.P[n];
                 // (none within a metre of an edge, all of it 3 m in: open floor only - with it everywhere the stair hall had
@@ -403,9 +413,6 @@ namespace ChessFight.BotPlay
                 r[n] = tasteW * Noise2(p.x * inv, p.z * inv, tasteSeed);
                 t[n] = r[n] * Mathf.Clamp01((m.Edge[n] - 1f) * .5f);
             }
-            taste = t;
-            tasteRest = r;
-            tasteOf = m;
             return t;
         }
 
@@ -505,6 +512,17 @@ namespace ChessFight.BotPlay
                 // (a change under way is finished on the map it was made on)
                 if (leap == null || !leap.Jumped || m == null)
                 {
+                    // R1149: where it stands is a number of the old map's, a deck one of its own. On the ground it is looked up again
+                    // below at once; in the air it stayed, and past the new map's last one it threw in Calm - that bot, and one of
+                    // the other team's that only looked at it (SmartBot.WsFair), stood still for the rest of the match. (Real time
+                    // only: a map takes another's place in the middle of a section there. Simulated runs are left as they were.)
+                    if (m != null && WayWorld.BuildBudgetMs > 0)
+                    {
+                        node = lastNode = cell = -1;
+                        deck = lastDeck = null;
+                        holding = leapRunning = false;   // (a run-up or a rope of the leap that ends here: they stood till its next fall)
+                        ropeOn = null;
+                    }
                     map = m;
                     backClimbBad.Clear();   // (node numbers are the map's - WayPilot.Back.cs)
                     this.section = section;

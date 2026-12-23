@@ -6,7 +6,7 @@ namespace ChessFight.BotPlay
 {
     // R1128: the bench's own frame (PawnRushBotRunner.HostBench.cs) - waits for the go, hands the seats over, plays the link
     // and quits after -botHostBench seconds.
-    // R1150: two ways to run it. Real time (-botRealtime, a window): what a host's frames are like - the seconds are this
+    // R1156: two ways to run it. Real time (-botRealtime, a window): what a host's frames are like - the seconds are this
     // PC's. Simulated time (no -botRealtime; -batchmode -nographics, -botFrame 60): how the bots get on - the seconds are
     // the game's, several runs side by side, and over as soon as every bot is past -botPilot's section.
     // First of all scripts in a frame: the length of the frame before it (unscaledDeltaTime) and that frame's bot work go together.
@@ -84,7 +84,7 @@ namespace ChessFight.BotPlay
         }
     }
 
-    // R1150: the length of every frame of a bench and the bots' work in it, whatever bots they are - nothing here reads a
+    // R1156: the length of every frame of a bench and the bots' work in it, whatever bots they are - nothing here reads a
     // bot's own meters, so two builds of the bots, and a run without brains, are measured alike.
     sealed class BenchFrames
     {

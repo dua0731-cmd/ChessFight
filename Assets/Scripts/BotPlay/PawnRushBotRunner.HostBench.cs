@@ -13,7 +13,7 @@ namespace ChessFight.BotPlay
     // the link's part: a fall, the water or a kill volume puts the pawn back on its checkpoint (CheckRespawn) and the hosted
     // runner hears of it (Respawned). A -botSeat seat joins as a person (it stands: nobody plays it). No rescue, no stand-in
     // for the mini-games, no end of the match: after the seconds the game quits (BotHostBench).
-    // R1150: what the run was like goes to bench.json in -botOut (.HostBenchBook.cs), and with -botHostBenchTrace every
+    // R1156: what the run was like goes to bench.json in -botOut (.HostBenchBook.cs), and with -botHostBenchTrace every
     // pawn's way to trace.bin.gz (BenchTrace.cs). -botHostBenchNoBrains: the pawns stand, nobody drives them - the frames
     // without bots. These files use only what main's bots of 4c863f62 have too, so both are measured by the same code
     // (Tools/BotBench).
@@ -130,7 +130,7 @@ namespace ChessFight.BotPlay
                 CheckRespawn(b, clock);
                 bool back = b.Respawns != r0;
                 if (back) benchRace?.Respawned(s.Id);
-                // (R1150: a pinned bot's R, as SteamPawnRushLink.StepUnstuck takes it, on its last checkpoint)
+                // (R1156: a pinned bot's R, as SteamPawnRushLink.StepUnstuck takes it, on its last checkpoint)
                 else if (b.RespawnTime < 0f && benchRace != null && benchRace.WantsBack(s.Id))
                 {
                     b.RespawnTime = Time.time + ChessFight.Network.StuckWatch.BackDelay;

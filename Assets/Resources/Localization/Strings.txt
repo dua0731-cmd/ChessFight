@@ -115,6 +115,8 @@ STEAM 오프라인	STEAM OFFLINE	STEAM 离线	STEAM НЕ В СЕТИ
 {0} 비공개 방	{0} private room	{0}私人房间	{0}: закрытая комната
 상대를 찾는 중	Finding opponents	正在寻找对手	Поиск соперников
 파티원들이 경기를 마치기를 기다리는 중	Waiting for your party to finish their match	正在等待队友结束比赛	Ждём, пока группа закончит матч
+파티 매칭 중	Party in matchmaking	队伍匹配中	Группа ищет матч
+파티원들이 상대를 찾는 중	Your party is finding an opponent	队友正在寻找对手	Ваша группа ищет соперников
 파티장이 방을 찾는 중...	The party leader is finding a room...	队长正在寻找房间...	Лидер группы ищет комнату...
 상대 팀 찾는 중	Finding an opposing team	正在寻找对方队伍	Поиск команды соперников
 경기를 시작합니다!	The match is starting!	比赛即将开始！	Начинаем матч!
@@ -1519,6 +1521,9 @@ Steam 친구를 파티에 초대하거나 1:1 대화를 보냅니다. 그 옆의
 # --- R1047: the practice yard's Esc menu starts a random matching (GameMenu.DrawYardStart, PracticeYardBootstrap)
 Esc 메뉴에서 매칭을 시작할 수 있습니다	You can start matchmaking from the Esc menu	可在 Esc 菜单中开始匹配	Поиск матча можно начать в меню Esc
 매칭을 취소했습니다. Esc 메뉴에서 다시 시작할 수 있습니다	Matchmaking cancelled. You can start again from the Esc menu	已取消匹配。可在 Esc 菜单中重新开始	Поиск отменён. Начать снова можно в меню Esc
+# --- Network/SteamSession.Leave.cs (R1150: a cancel asks the room's host first; undone when the match has just started)
+매칭을 취소하는 중...	Cancelling matchmaking...	正在取消匹配...	Отмена поиска...
+방금 경기가 시작되어 매칭을 취소하지 못했습니다	The match just started, so matchmaking couldn't be cancelled	对局刚刚开始，无法取消匹配	Матч только что начался, поэтому отменить поиск не удалось
 # --- Bootstrap/ChatRouter.cs, Core/ChatCommands.cs, Game/ChatBox.cs (R1024: chat commands and the 친구 channel)
 {0}님에게 말하기	Say to {0}	对{0}说	Сообщение для {0}
 /w 친구이름 할 말, /? 명령어 보기	/w FriendName message, /? for commands	/w 好友名 内容，/? 查看命令	/w ИмяДруга текст, /? — команды

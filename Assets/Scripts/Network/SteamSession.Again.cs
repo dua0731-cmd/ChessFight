@@ -77,6 +77,7 @@ namespace ChessFight.Network
         void BackToRoom(string why)
         {
             Diagnose($"경기가 끝나 방 화면으로 돌아감({why})");
+            ForgetJoinRefusal();   // R1150
             // R1134: the round this PC last saw, not the one the room says now: when its host had opened the room again since
             // this PC's last poll, it took the new round for the one it had played, waited on the room's screen for a room that
             // was open already, and nobody could start. And the result is seen of the match it leaves only: one going back
@@ -124,6 +125,7 @@ namespace ChessFight.Network
             if (!wentBack && playedIn == Match) Started = false;
             resultSeen = 0; rankedFor = 0; ownPick = ""; ownPickMatch = 0;
             loadPercent = 0; publishedLoad = -1; readySince = -1;
+            stalledIn = 0;   // (R1149: every match weighs the machines anew)
             chatMatchLive = false;
             foreach (string key in MatchMemberKeys) SteamMatchmaking.SetLobbyMemberData(Id(Match), key, "");
             // R1134: the record may name this PC the host already: the one that opened the room has left it again before this PC
