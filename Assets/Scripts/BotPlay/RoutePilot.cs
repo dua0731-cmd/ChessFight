@@ -487,7 +487,7 @@ namespace ChessFight.BotPlay
                     float on = Vector3.Dot(q, dir), side = (q - dir * on).magnitude;
                     float fast = Mathf.Max(0f, Vector3.Dot(Flat(vel) - Carry(row, T), dir));
                     bool time = plain || by >= a.Row - 1.5f;
-                    if (a.Climbs && a.What == Do.Jump && on < -.25f && Rests(pawn, a, T)) return;
+                    if (a.Climbs && a.What == Do.Jump && (on < -.25f || fast < 1.2f) && Rests(pawn, a, T)) return;
                     if (a.What == Do.Dive && on > -.9f && course.RunsOn(clip, act) && StrollTo(a.Land, T))
                     {
                         Stroll(ref input, T);

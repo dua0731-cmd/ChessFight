@@ -13,19 +13,21 @@ namespace ChessFight.BotPlay
         const float ClimbRate = .85f, FullBreath = 8f;   // m/s up a wall; s of hanging on that a full breath is
         bool scaling, holdsWall;
         double scaleSince, wallSeen, lungeAt, hopAt, restSince = -1;
-        int restedAt = -1;                            // (the piece and act it has rested for)
+        int restedAt = -1;                            // (the piece and act it has rested for, and till when that counts)
+        double restedTill;
         public int Walls, WallsDone;
 
         // The breath (part of a full one) a wall of the piece takes.
         float WallBreath(in Act a) => Mathf.Min(.95f, Mathf.Max(0f, clip.R[Mathf.Min(a.Land, clip.R.Length - 1)].P.y - clip.R[a.Wall].P.y) / ClimbRate / FullBreath + .08f);
 
-        // Not enough of it for the wall ahead: it stands and gets it back, six seconds at the most.
+        // Not enough of it for the wall ahead: it stands and gets it back, six seconds at the most (each time it comes there:
+        // bots that slid back down went up again at once and slid down again, the banquet's fountain, 12-24).
         bool Rests(RagdollPawn pawn, in Act a, double T)
         {
-            if (!a.Climbs || clip.R[a.Row].Kind != RouteBook.On.Ground || restedAt == clip.Index * 64 + a.Row % 64) return false;
+            if (!a.Climbs || clip.R[a.Row].Kind != RouteBook.On.Ground || restedAt == clip.Index * 64 + a.Row % 64 && T < restedTill) return false;
             if (pawn.Stamina >= WallBreath(a) || restSince >= 0 && T - restSince > 6.0)
             {
-                if (restSince >= 0) restedAt = clip.Index * 64 + a.Row % 64;
+                if (restSince >= 0) { restedAt = clip.Index * 64 + a.Row % 64; restedTill = T + 2.5; }
                 restSince = -1;
                 return false;
             }

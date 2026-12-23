@@ -42,7 +42,8 @@ namespace ChessFight.BotPlay
             {
                 if (x.Gate == null || GateWide(x)) continue;
                 var q = Quaternion.Inverse(x.Frame) * (feet - x.Origin);
-                if (q.z > -2.6f && q.z < GateDeep(x) && Mathf.Abs(q.x) < x.Half + .5f && Mathf.Abs(q.y) < 1.2f) return x;
+                // (less than it is let go at: the leaves reach further back the wider they swing)
+                if (q.z > -2.6f && q.z < GateDeep(x) - .5f && Mathf.Abs(q.x) < x.Half + .5f && Mathf.Abs(q.y) < 1.2f) return x;
             }
             return null;
         }

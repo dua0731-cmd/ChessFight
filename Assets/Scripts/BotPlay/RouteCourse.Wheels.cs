@@ -90,11 +90,12 @@ namespace ChessFight.BotPlay
             {
                 float least = float.MaxValue;
                 var at = Vector3.zero;
-                for (float u = -x.Grip - 1f; u < 0f; u += .08f)
+                // (a band 0.3 m deep at the pool's edge: any further on than this and the floor map's cell is the water)
+                for (float u = -x.Grip - 1f; u < 0f; u += .04f)
                 {
                     var p = x.World(side, u, 0f);
                     p.y = floor;
-                    var on = x.World(side, u + .2f, 0f);
+                    var on = x.World(side, u + .1f, 0f);
                     on.y = floor;
                     if (!eyes.StaticFloor(p, out float y) || Mathf.Abs(y - floor) > .3f || !eyes.StaticFloor(on, out float y1) || Mathf.Abs(y1 - floor) > .3f) continue;
                     p.y = y;
