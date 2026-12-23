@@ -95,7 +95,7 @@ namespace ChessFight.Game
         {
             if (!presence.TryGetValue(id, out var friend)) return "";
             if (friend.Presence == FriendPresence.InGame)
-                return string.IsNullOrEmpty(friend.Detail) ? Loc.T("이 게임 중") : Loc.T("이 게임 중") + " · " + friend.Detail;
+                return string.IsNullOrEmpty(friend.Detail) ? Loc.T("이 게임 중") : Loc.T("이 게임 중") + ", " + friend.Detail;
             // R999: the presence alone - how the line reaches them is said once, in the empty conversation.
             return friend.Presence == FriendPresence.Offline ? Loc.T("오프라인")
                  : friend.Presence == FriendPresence.Away ? Loc.T("자리 비움") : Loc.T("Steam 온라인");

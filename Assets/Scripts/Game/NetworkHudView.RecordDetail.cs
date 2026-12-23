@@ -85,10 +85,19 @@ namespace ChessFight.Game
             var modeCell = Element("rd-mode", head);
             Element(sword ? "cx-dot cx-dot-sf" : "cx-dot cx-dot-pr", modeCell);
             Text(RecordText.ModeName(r.Mode), "rd-mode-name", modeCell);
-            string length = d != null && d.Duration >= 0 ? " · " + Loc.F("경기 시간 {0}", MatchResult.Clock(d.Duration)) : "";
-            // R745: and whether it counted for the 순위 boards.
-            Text(RecordText.Size(r) + " · " + RecordText.When(r.When, DateTime.Now, TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)) + length +
-                 (r.Ranked ? " · " + Loc.T("순위 판") : "") + (r.Custom ? " · " + Loc.T("방 생성 판") : ""), "rd-meta", head);   // R1052
+            // Each fact its own label with a thin line between (R1145: no middle dots in the lobby's words).
+            var meta = Element("rd-meta", head);
+            Fact(RecordText.Size(r));
+            Fact(RecordText.When(r.When, DateTime.Now, TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)));
+            if (d != null && d.Duration >= 0) Fact(Loc.F("경기 시간 {0}", MatchResult.Clock(d.Duration)));
+            if (r.Ranked) Fact(Loc.T("순위 판"));      // R745: whether it counted for the 순위 boards
+            if (r.Custom) Fact(Loc.T("방 생성 판"));   // R1052
+            void Fact(string words)
+            {
+                if (string.IsNullOrEmpty(words)) return;
+                if (meta.childCount > 0) Element("rd-meta-bar", meta);
+                Text(words, "rd-meta-text", meta);
+            }
 
             // hero: how it ended in the list's word and colour, then the place and time or the score
             var hero = Element("rd-hero", recordDetail);
@@ -125,7 +134,7 @@ namespace ChessFight.Game
         {
             if (r.Mode != GameModes.SwordFight.Key) return RecordText.Headline(r);
             string how = r.End == SwordEnd.Target ? Loc.T("먼저 10점") : r.End == SwordEnd.TimeUp ? Loc.T("시간 종료") : Loc.T("서든데스");
-            return r.ScoreOurs + " : " + r.ScoreTheirs + " · " + how;
+            return r.ScoreOurs + " : " + r.ScoreTheirs + " (" + how + ")";
         }
 
         static string HeroLine(MatchRecord r, MatchDetail d)
@@ -143,7 +152,8 @@ namespace ChessFight.Game
             {
                 int ourFinishers = d.Players.Count(p => p.Ours && p.Place > 0);
                 int myOrder = d.Players.Count(p => p.Ours && p.Place > 0 && p.Place <= r.Place);
-                return Loc.F("우리 팀 {0}명 중 {1}번째로 왕관 발판", ourFinishers, myOrder) + " · " + (r.CountsToWin ? Loc.T("우리 팀 승리에 들어감") : team);
+                return r.CountsToWin ? Loc.F("우리 팀 {0}명 중 {1}번째로 왕관 발판에 도착해 승리에 기여했습니다", ourFinishers, myOrder)
+                                     : Loc.F("우리 팀 {0}명 중 {1}번째로 왕관 발판에 도착했습니다", ourFinishers, myOrder);
             }
             return team;
         }
@@ -187,12 +197,12 @@ namespace ChessFight.Game
                 var row = Element("rd-leg", legs);
                 Text((i + 1).ToString(), "rd-leg-n", row);
                 var texts = Element("rd-leg-texts", row);
-                Text(Loc.T(leg.Name), "rd-leg-name", texts);
+                Text(PawnRushSections.Words(Loc.T(leg.Name)), "rd-leg-name", texts);   // "국왕 알현실 B · 대성당": saved in the record by that name
                 var notes = new List<string>();
                 if (leg.Falls > 0) notes.Add(Loc.F("떨어짐 {0}", leg.Falls));
                 foreach (var p in d.Promotions) if (p.Leg == leg.Name) notes.Add(Loc.F("승격: {0}", Loc.T(ChessPieces.Name(p.Piece))));
                 if (last && r.Place > 0) notes.Add(Loc.F("{0}위 도착", r.Place));
-                Text(notes.Count > 0 ? string.Join(" · ", notes) : Loc.T("떨어짐 없음"), "rd-leg-note", texts);
+                Text(notes.Count > 0 ? string.Join(", ", notes) : Loc.T("떨어짐 없음"), "rd-leg-note", texts);
                 string to = last && end < 0 ? "" : " → " + MatchResult.Clock(d.LegEnd(i, end));
                 Text(MatchResult.Clock(leg.At) + to, "rd-leg-time", row);
             }
@@ -206,9 +216,9 @@ namespace ChessFight.Game
             {
                 int ours = d.Players.Count(p => p.Ours && p.Place > 0), theirs = d.Players.Count(p => !p.Ours && p.Place > 0);
                 var clincher = d.Players.FirstOrDefault(p => p.Name == d.Clincher && p.Place > 0);
-                string decided = clincher == null ? "" : r.Result == RecordResult.Win ? " · " + Loc.F("{0}의 {1} 도착으로 승리 결정", Shown(d, clincher), MatchResult.Clock(clincher.Seconds))
-                                                    : " · " + Loc.F("상대 {0}의 {1} 도착으로 결정", Shown(d, clincher), MatchResult.Clock(clincher.Seconds));
-                var box = Text(Loc.F("우리 팀 {0}명 도착 · 상대 팀 {1}명 도착", ours, theirs) + decided, "rd-team-result", mine);
+                string decided = clincher == null ? "" : r.Result == RecordResult.Win ? "\n" + Loc.F("{0}의 {1} 도착으로 승리 결정", Shown(d, clincher), MatchResult.Clock(clincher.Seconds))
+                                                    : "\n" + Loc.F("상대 {0}의 {1} 도착으로 결정", Shown(d, clincher), MatchResult.Clock(clincher.Seconds));
+                var box = Text(Loc.F("우리 팀 {0}명, 상대 팀 {1}명 도착", ours, theirs) + decided, "rd-team-result", mine);
                 MarkResult(box, r.Result);
             }
 
@@ -217,7 +227,7 @@ namespace ChessFight.Game
             foreach (bool ours in new[] { true, false })
             {
                 var col = Element(ours ? "rd-col" : "rd-col rd-col-end", bottom);
-                Text(ours ? Loc.T("우리 팀") + (r.Result == RecordResult.Win ? " · " + Loc.T("승리") : "") : Loc.T("상대 팀") + (r.Result == RecordResult.Loss ? " · " + Loc.T("승리") : ""), "rd-title", col);
+                Text(ours ? (r.Result == RecordResult.Win ? Loc.T("우리 팀 승리") : Loc.T("우리 팀")) : r.Result == RecordResult.Loss ? Loc.T("상대 팀 승리") : Loc.T("상대 팀"), "rd-title", col);
                 var grid = Element("rd-roster", col);
                 foreach (var p in d.Players.Where(p => p.Ours == ours))
                 {
@@ -258,7 +268,7 @@ namespace ChessFight.Game
                 var row = Element("rd-event", events);
                 Text(MatchResult.Clock(f.At), "rd-event-time", row);
                 Element(f.ByMe ? "rd-event-dot rd-dot-me" : "rd-event-dot rd-dot-fell", row);
-                string text = f.ByMe ? Loc.F("{0} ← 나", Shown(d, f.Victim)) : string.IsNullOrEmpty(f.Credit) ? Loc.T("나 — 스스로") : Loc.F("나 ← {0}", Shown(d, f.Credit));
+                string text = f.ByMe ? Loc.F("{0} 님을 떨어뜨림", Shown(d, f.Victim)) : string.IsNullOrEmpty(f.Credit) ? Loc.T("스스로 떨어짐") : Loc.F("{0} 님에게 떨어짐", Shown(d, f.Credit));
                 Text(text, "rd-event-text", row);
                 Text(f.ByMe || !string.IsNullOrEmpty(f.Credit) ? Loc.T(f.Cause) : "", "rd-event-cause", row);
             }

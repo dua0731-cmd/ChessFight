@@ -203,7 +203,7 @@ namespace ChessFight.Game
             mineKing = new ChessGlyphs.PieceMark(PieceKind.King, true, Brown);
             mineKing.AddToClassList("vh-colhead-king");
             mine.Add(mineKing);
-            mineHead = Text(mine, "vh-colhead-text", Loc.T("백") + " · " + Loc.T("우리 팀"));
+            mineHead = Text(mine, "vh-colhead-text", Loc.T("백") + " (" + Loc.T("우리 팀") + ")");
             Serif(mineHead);
             Add(mine, "vh-grow");
             legend = Add(mine, "vh-legend");
@@ -213,7 +213,7 @@ namespace ChessFight.Game
             theirsKing = new ChessGlyphs.PieceMark(PieceKind.King, false, Brown);
             theirsKing.AddToClassList("vh-colhead-king");
             theirs.Add(theirsKing);
-            theirsHead = Text(theirs, "vh-colhead-text", Loc.T("흑") + " · " + Loc.T("상대 팀"));
+            theirsHead = Text(theirs, "vh-colhead-text", Loc.T("흑") + " (" + Loc.T("상대 팀") + ")");
             Serif(theirsHead);
 
             for (int i = 0; i < VoiceArt.Rows; i++)
@@ -312,8 +312,8 @@ namespace ChessFight.Game
             var data = Sheet?.Invoke();
             int myTeam = data != null ? Mathf.Clamp(data.MyTeam, 0, 1) : 0;
             bool white = myTeam == 0;
-            mineHead.text = (white ? Loc.T("백") : Loc.T("흑")) + " · " + Loc.T("우리 팀");
-            theirsHead.text = (white ? Loc.T("흑") : Loc.T("백")) + " · " + Loc.T("상대 팀");
+            mineHead.text = (white ? Loc.T("백") : Loc.T("흑")) + " (" + Loc.T("우리 팀") + ")";
+            theirsHead.text = (white ? Loc.T("흑") : Loc.T("백")) + " (" + Loc.T("상대 팀") + ")";
             mineKing.Set(PieceKind.King, white);
             theirsKing.Set(PieceKind.King, !white);
             keyCap.text = GameSettings.KeyName(GameSettings.Key(GameKey.Sheet));

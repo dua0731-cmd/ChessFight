@@ -930,7 +930,7 @@ namespace ChessFight.RagdollLab
             Fill(bar, new Color(217 / 255f, 174 / 255f, 98 / 255f, .25f));
             Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(1f - left / total), bar.height), HudGold);
             string piece = Loc.T(ChessPieces.Name(me.Pawn.Piece));
-            string line = EndsInConsonant(piece) ? Loc.F("{0}으로 돌아옵니다 · 재사용 대기시간은 그대로 흐릅니다", piece) : Loc.F("{0}로 돌아옵니다 · 재사용 대기시간은 그대로 흐릅니다", piece);
+            string line = EndsInConsonant(piece) ? Loc.F("{0}으로 돌아옵니다. 재사용 대기시간은 그대로 흐릅니다", piece) : Loc.F("{0}로 돌아옵니다. 재사용 대기시간은 그대로 흐릅니다", piece);
             Lit(new Rect(cx - 300f * s, y + 42f * s, 600f * s, 18f * s), line, bodyStyle, 11f * s, new Color(243 / 255f, 235 / 255f, 221 / 255f, .8f), TextAnchor.MiddleCenter);
         }
 

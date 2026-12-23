@@ -80,7 +80,7 @@ namespace ChessFight.PawnRush
             float alpha = Mathf.Clamp01(t / .05f) * Mathf.Clamp01((life - t) / .25f);
             float size = .085f * h * (n.Small ? PawnRushTease.RepeatScale : 1f) * pop;
             var box = Sticker(centre, Loc.T(n.Word), size, PawnRushTease.Ink(n.Mood), alpha);
-            string who = Loc.T(ChessPieces.Name(n.ByPiece)) + " " + n.ByName + "  ·  " + PawnRushTease.SetName(n.ByPiece);
+            string who = Loc.T(ChessPieces.Name(n.ByPiece)) + " " + n.ByName + " (" + PawnRushTease.SetName(n.ByPiece) + ")";
             Line(new Vector2(centre.x, box.yMax + .024f * h), who, .024f * h, Ivory, alpha);
         }
 
@@ -118,7 +118,7 @@ namespace ChessFight.PawnRush
             bool asVictim = PawnRushTease.LastBlameAsVictim(mine, out var v) && !waiting && v.Age <= window && !(pressed && mineLast.At >= v.At);
             if (asAttacker && (!asVictim || a.At >= v.At)) text = Loc.F("{0} 메롱!", key);
             else if (asVictim) text = Loc.F("{0} 대꾸!", key);
-            else if (StartBar.Current != null && StartBar.Current.Remaining > 0f) text = Loc.F("Ctrl+1~5 감정표현 · {0} 메롱", key);
+            else if (StartBar.Current != null && StartBar.Current.Remaining > 0f) text = Loc.F("Ctrl+1~5 감정표현    {0} 메롱", key);
             if (text == null) return;
             float unit = Mathf.Max(.75f, Screen.height / 1080f);
             Line(new Vector2(Screen.width * .5f, Screen.height - 185f * unit), text, 24f * unit, Ivory, 1f);

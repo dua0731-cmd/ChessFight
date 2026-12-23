@@ -587,7 +587,7 @@ public static class SessionFlowTests
                 As(host,()=>host.ReportLoading(100));Step(2);
                 double now=SteamUtils.GetServerRealTime();
                 Check(clients.All(c=>c.StartAt>0&&Math.Abs(c.StartAt-host.StartAt)<.001),"no shared start once everyone had loaded");
-                Check(host.StartAt>now-1&&host.StartAt<=now+MatchStart.Lead,"the start is not just ahead of the shared clock: "+host.StartAt+" at "+now);
+                Check(host.StartAt>now-1&&host.StartAt<=now+MatchStart.LeadFor(host.MatchMode?.Key),"the start is not just ahead of the shared clock: "+host.StartAt+" at "+now);
                 double first=host.StartAt;Step(10);
                 Check(clients.All(c=>c.StartAt==first),"the start was written again");});
             Test("A host that takes over after the loading screens stopped waiting still sets the start: at once, or MaxWait after its takeover for a slow player",()=>{
@@ -838,7 +838,7 @@ public static class SessionFlowTests
                 As(leaver,leaver.Cancel);Step(5);
                 Check(host.Roster.Count==11&&RoomData(host,"open")=="0"&&RoomData(host,"free"+seat.Team)=="1"&&RoomData(host,"free"+(1-seat.Team))=="0"&&FakeSteam.Lobbies[room].Joinable,
                       "the leaver's seat: open "+RoomData(host,"open")+" free "+RoomData(host,"free"+seat.Team));
-                Check(host.Away==1&&host.Status.Contains("자리를 비움"),"the match does not show who is away: "+host.Status);
+                Check(host.Away==1&&host.Status.Contains("자리를 비운 1명"),"the match does not show who is away: "+host.Status);
                 // Nobody else gets that seat: not by a search, not by the room's number.
                 As(joiner,()=>joiner.FindMatch());Step(40);
                 Check(joiner.Match!=room&&!joiner.Started&&host.Roster.Count==11,"a searching player was let into a started match");
@@ -1471,7 +1471,7 @@ public static class SessionFlowTests
                 As(a,()=>a.FindMatch());Step(20);bool busy=true;As(a,()=>busy=a.SetSize(5));
                 Check(!busy&&a.RoomSize==4&&RoomData(a,"size")=="4","the size changed during the search: "+a.RoomSize);
                 var r=new SteamSession("r",false);
-                Check(r.MatchSizes.SequenceEqual(new[]{3,4,5,6})&&MatchFormat.Default==3&&r.DefaultMatchSize==3,"release rules offer three to six, three first");
+                Check(r.MatchSizes.SequenceEqual(new[]{3,4,5,6})&&MatchFormat.Default==5&&r.DefaultMatchSize==5,"release rules offer three to six, five first");
                 Check(c.PartySize==TeamReservations.TeamSize,"another player's party changed with it");});
             Test("R693: a room a player made never starts by itself, and seats six a side whatever its maker's party picked",()=>{
                 Room(new[]{500,500},()=>{var m=clients[0];As(m,()=>m.SetSize(1));});Step(400);
@@ -2336,7 +2336,7 @@ public static class SessionFlowTests
                 Queue(sword,GameModes.SwordFight);Queue(three,GameModes.KingRush);Queue(six,GameModes.KingRush);
                 Step(60);
                 Check(sword.Match!=0&&three.Match!=0&&six.Match!=0&&sword.Match!=three.Match&&three.Match!=six.Match,"setup: three rooms: "+sword.Match+" "+three.Match+" "+six.Match);
-                Check(sword.Status=="매칭 중 · 1/8명"&&three.Status=="매칭 중 · 1/6명"&&six.Status=="매칭 중 · 1/12명","the waiting lines: '"+sword.Status+"' '"+three.Status+"' '"+six.Status+"'");});
+                Check(sword.Status=="매칭 중 (1/8명)"&&three.Status=="매칭 중 (1/6명)"&&six.Status=="매칭 중 (1/12명)","the waiting lines: '"+sword.Status+"' '"+three.Status+"' '"+six.Status+"'");});
             // Gaps J and I: with a few rooms to choose from a searcher goes to the fullest (it was the oldest), and rooms
             // gather into the fuller one (it was into the older one, whatever it held).
             Test("R1037 (gaps J, I): of two waiting rooms a searcher goes into the fuller, not the older, and the older room's player follows there",()=>{

@@ -10,8 +10,9 @@ namespace ChessFight.Game
 {
     // R1135 (the user, 2026-12-23: "지금 뭔가 로비 화면이 마음에 안들어 직접 디자인 해서 너가 얼마나 대단한지 보여줘 전체 적인 배치는
     // JY 배치를 참고해주면 돼"): the kingdom hall's lobby view made anew round the player.
-    //   view   the board stands near the camera and the camera is low, so my pawn is two fifths of the screen tall, left of the
-    //          middle (JY's layout), with the whole stair end behind it; the whole board stays in view (QA 20). With three or
+    //   view   the board stands near the camera and the camera is low, so my pawn is a third of the screen tall, left of the
+    //          middle (JY's layout), with the whole stair end behind it (two fifths and more at first; the user 2026-12-23: "기물이랑
+    //          카메라랑 좀 가까워서 부담스럽고"); the whole board stays in view (QA 20). With three or
     //          more on the board the camera draws back a little to the right. It gives way a little to the pointer and glides
     //          in when the lobby opens; both rest with 화면 흔들림 줄이기.
     //   light  the beam through the rose window comes down on my pawn from behind (LobbyStage.Hall.Sunset.cs). The pieces have
@@ -29,14 +30,16 @@ namespace ChessFight.Game
         // the stairs stays clear of mine.
         static readonly Vector2[] FrontPlaces =
         {
-            new Vector2(-1.3f, -1.85f), new Vector2(-.1f, -1.45f), new Vector2(.99f, -1.45f),
-            new Vector2(.62f, .35f), new Vector2(-.89f, .35f), new Vector2(-2.28f, -1f)
+            new Vector2(-1.3f, -.65f), new Vector2(-.1f, -.25f), new Vector2(.99f, -.25f),
+            new Vector2(.62f, 1.55f), new Vector2(-.89f, 1.55f), new Vector2(-2.28f, .2f)
         };
         const float FigureTall = 1.774f;   // a pawn of scale 1, feet to top
 
-        // The camera: with one or two on the board, and with more; looking up by FrontTilt degrees.
-        public static Vector3 FrontEye = new Vector3(-.28f, 1.72f, -12.5f), FrontEyeWide = new Vector3(-.12f, 1.80f, -13.1f);
-        public static float FrontTilt = 2.5f;
+        // The camera: with one or two on the board, and with more; looking up by FrontTilt degrees. Farther back than z -13.2 the
+        // hall's front lanterns come into the picture, cut by its sides, and lower down the stage's bare front edge: to have the
+        // pieces smaller, move them back on the board (FrontPlaces).
+        public static Vector3 FrontEye = new Vector3(-.28f, 1.85f, -12.9f), FrontEyeWide = new Vector3(-.12f, 1.90f, -13.1f);
+        public static float FrontTilt = 3f;
         static readonly Vector2 FrontGive = new Vector2(.17f, .06f);         // how far it gives way to the pointer
         static readonly Vector3 FrontFrom = new Vector3(.5f, .45f, -1.7f);   // where it glides in from
         const float FrontArrive = 1.5f;
@@ -94,7 +97,7 @@ namespace ChessFight.Game
         // From the front left a warm key with the pieces' own shadows, from the right a little cool sky to draw the shaded side,
         // and from behind the right a gold edge; the sunbeam gives the other one. While the party runs to the gate the three
         // go along and turn with the camera, so the pieces do not run out of their own light.
-        static readonly Vector3 PartyMiddle = FrontBoard + new Vector3(-.3f, 1.3f, -1.65f);
+        static readonly Vector3 PartyMiddle = FrontBoard + new Vector3(-.3f, 1.3f, -.45f);
         Transform partyRig;
 
         void HallPartyLight(Transform root)

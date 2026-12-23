@@ -310,7 +310,7 @@ namespace ChessFight.RagdollLab
             }
             Image(r, tex);
             string name = Loc.T(SwordFightSkills.RushUltLabel(u.by.Piece));
-            string kicker = side == UltSide.Own ? name : Loc.F("{0} · {1}", u.by.DisplayName, name);
+            string kicker = side == UltSide.Own ? name : Loc.F("{0}의 {1}", u.by.DisplayName, name);
             Words(new Rect(r.x + 18f * s, r.y + 7f * s, r.width - 36f * s, 16f * s), kicker, bodyStyle, Mathf.RoundToInt(11f * s),
                   side == UltSide.Foe ? HudTheirs : HudKick);
             bool late = u.playing && u.left <= 3f;

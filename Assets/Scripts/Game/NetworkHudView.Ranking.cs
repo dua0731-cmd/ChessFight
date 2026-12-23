@@ -84,12 +84,12 @@ namespace ChessFight.Game
 
             var rules = Element("lt-card rk-rules", left);
             Text(Loc.T("순위 규칙"), "rk-mine-cap", rules);
-            Text(Loc.T("· 폰 러쉬와 소드 파이트는 순위를 따로 집계합니다"), "rk-rule", rules);
-            Text(Loc.F("· 모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다", RankRules.MinGames), "rk-rule", rules);
-            Text(Loc.F("· 순위 판: 랜덤 매칭 · 봇 없음 · {0} 대 {0} 이상", RankRules.MinSide), "rk-rule", rules);
-            Text(Loc.T("· 누적 승률 순이며, 같으면 판수가 많은 쪽이 위입니다"), "rk-rule", rules);
-            Text(Loc.T("· 시즌 없이 누적되며, 이탈하면 패배로 처리됩니다"), "rk-rule", rules);
-            Text(Loc.F("· {0}일간 쉬어도 순위는 유지되며 '쉬는 중'으로 표시됩니다", RankRules.RestDays), "rk-rule rk-rule-dim", rules);
+            Text(Loc.T("폰 러쉬와 소드 파이트는 순위를 따로 집계합니다."), "rk-rule", rules);
+            Text(Loc.F("모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다.", RankRules.MinGames), "rk-rule", rules);
+            Text(Loc.F("봇 없는 {0} 대 {0} 이상의 랜덤 매칭이 순위 판입니다.", RankRules.MinSide), "rk-rule", rules);
+            Text(Loc.T("누적 승률 순이며, 같으면 판수가 많은 쪽이 위입니다."), "rk-rule", rules);
+            Text(Loc.T("시즌 없이 누적되며, 이탈하면 패배로 처리됩니다."), "rk-rule", rules);
+            Text(Loc.F("{0}일간 쉬어도 순위는 유지되며 '쉬는 중'으로 표시됩니다.", RankRules.RestDays), "rk-rule rk-rule-dim", rules);
 
             var card = Element("lt-card rk-board", rankPage, PickingMode.Position);
             var head = Element("rk-head", card);
@@ -117,9 +117,9 @@ namespace ChessFight.Game
             var cols = Element("rk-cols", card);
             Text(Loc.T("순위"), "rk-col rk-c-rank", cols);
             Element("rk-c-icon", cols);
-            Text(Loc.T("플레이어 · 가장 많이 쓴 기물"), "rk-col rk-c-name", cols);
+            Text(Loc.T("플레이어 (가장 많이 쓴 기물)"), "rk-col rk-c-name", cols);
             Text(Loc.T("누적 승률"), "rk-col rk-c-rate", cols);
-            Text(Loc.T("순위 판 · 승"), "rk-col rk-c-games", cols);
+            Text(Loc.T("순위 판 전적"), "rk-col rk-c-games", cols);
             Text(Loc.T("마지막 경기"), "rk-col rk-c-last", cols);
 
             var rows = Element("rk-rows", card);
@@ -132,7 +132,7 @@ namespace ChessFight.Game
             rkPin = RankLine(rkPinBox);
             var foot = Element("rk-foot", card);
             rkFootLeft = Text("", "rk-foot-text", foot);
-            Text(Loc.T("Steam 순위표 · 경기가 끝날 때마다 갱신됩니다"), "rk-foot-text", foot);
+            Text(Loc.T("Steam 순위표는 경기가 끝날 때마다 갱신됩니다"), "rk-foot-text", foot);
         }
 
         RankRow RankLine(VisualElement parent)
@@ -235,7 +235,7 @@ namespace ChessFight.Game
             bool ready = shown.Status == Rankings.Status.Ready;
 
             // ---- left: this player ----
-            rkMineKicker.text = Loc.F("내 순위 · {0}", Loc.T(RankRules.Title(rankBoard)));
+            rkMineKicker.text = Loc.F("내 {0} 순위", Loc.T(RankRules.Title(rankBoard)));
             Show(rkMineOf, under);
             Show(rkMineBar, under);
             Show(rkMineGames, !under);
@@ -248,19 +248,19 @@ namespace ChessFight.Game
                 rkMineRate.text = Loc.F("순위 판 {0}판을 더 하면\n순위에 오릅니다", Mathf.Max(1, own.ToGo));
                 rkMineFill.style.width = Length.Percent(100f * Mathf.Clamp01((float)own.Have / Mathf.Max(1, own.Need)));
                 rkMineNote.text = own.Games > 0
-                    ? Loc.F("현재 승률 {0}% · {1}\n{2}판을 채우면 그때 승률로 순위에 오릅니다", RankText.Rate(own.Wins, own.Games), Tally(own), RankRules.MinGames)
-                    : Loc.F("순위 판: 랜덤 매칭 · 봇 없음 · {0} 대 {0} 이상", RankRules.MinSide);
+                    ? Loc.F("현재 승률 {0}% ({1})\n{2}판을 채우면 그때 승률로 순위에 오릅니다", RankText.Rate(own.Wins, own.Games), Tally(own), RankRules.MinGames)
+                    : Loc.F("봇 없는 {0} 대 {0} 이상의 랜덤 매칭이 순위 판입니다.", RankRules.MinSide);
             }
             else
             {
                 var mine = shown.Mine;
                 rkMineRank.text = mine != null ? Loc.F("{0}위", mine.Rank) : "—";
                 rkMineRate.text = Loc.F("승률 <color=#F3EBDD>{0}%</color>", RankText.Rate(own.Wins, own.Games));
-                rkMineGames.text = Loc.F("{0}판 · {1}", own.Games, Tally(own));
+                rkMineGames.text = Loc.F("{0}판 {1}", own.Games, Tally(own));
                 if (mine != null)
                 {
                     string top = RankText.Top(mine.Rank, shown.Total), friends = FriendPlace(shown);
-                    rkMineNote.text = top != "" && friends != "" ? top + " · " + friends : top + friends;
+                    rkMineNote.text = top != "" && friends != "" ? top + ", " + friends : top + friends;
                 }
                 else rkMineNote.text = Waiting(shown.Status);
             }
@@ -271,7 +271,8 @@ namespace ChessFight.Game
                 var c = RankCount.Of(book, board);
                 var m = Rankings.Get(board).Mine;
                 rkModeLine[i].text = !c.Ranked ? RankText.Progress(c.Have, c.Need)
-                    : Loc.F("{0}판 {1}% · {2}", c.Games, RankText.Rate(c.Wins, c.Games), m == null ? "—" : board == rankBoard ? Loc.F("{0}위", m.Rank) : "<color=#FFDC98>" + Loc.F("{0}위", m.Rank) + "</color>");
+                    : m == null ? Loc.F("{0}판", c.Games) + "  " + RankText.Rate(c.Wins, c.Games) + "%"
+                    : Loc.F("{0}판 {1}%, {2}", c.Games, RankText.Rate(c.Wins, c.Games), board == rankBoard ? Loc.F("{0}위", m.Rank) : "<color=#FFDC98>" + Loc.F("{0}위", m.Rank) + "</color>");
                 rkModeRows[i].EnableInClassList("rk-mode-on", board == rankBoard);
                 Lit(rkTabs[i], board == rankBoard);
             }
@@ -375,10 +376,10 @@ namespace ChessFight.Game
             string title = Loc.T(RankRules.Title(rankBoard));
             rkFootLeft.text = !ready ? title
                 : rankScope == RankScope.Friends
-                    ? Loc.F("{0} · 순위에 오른 친구 {1}명", title, friendsOn) + (shown.Friends.Exists(e => e.Self) ? " (" + Loc.T("나 포함") + ")" : "")
-                      + (friendsShort > 0 ? " · " + Loc.F("아직 {0}명", friendsShort) : "")
-                : rankScope == RankScope.Around ? Loc.F("{0} · 내 위아래 {1}명씩", title, Rankings.AroundSpan)
-                : Loc.F("{0} · 순위에 오른 {1}명", title, shown.Total);
+                    ? Loc.F("{0} 순위에 오른 친구 {1}명", title, friendsOn) + (shown.Friends.Exists(e => e.Self) ? " (" + Loc.T("나 포함") + ")" : "")
+                      + (friendsShort > 0 ? ", " + Loc.F("아직 못 오른 친구 {0}명", friendsShort) : "")
+                : rankScope == RankScope.Around ? Loc.F("{0} 순위에서 내 위아래 {1}명씩", title, Rankings.AroundSpan)
+                : Loc.F("{0} 순위에 오른 플레이어 {1}명", title, shown.Total);
         }
 
         void FillRank(RankRow row, int place, RankEntry e, int today)

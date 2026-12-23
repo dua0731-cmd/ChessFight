@@ -374,7 +374,7 @@ namespace ChessFight.RagdollLab
                 keyStyle.fontSize = 13;
                 GUI.Label(keyBox, key, keyStyle);
                 name.fontSize = Mathf.RoundToInt(15f * scale);
-                string title = k == Support ? "지원 · " + RagdollPawn.SupportName(me.Piece) : entry != null ? entry.name : "비어 있음";
+                string title = k == Support ? "지원: " + RagdollPawn.SupportName(me.Piece) : entry != null ? entry.name : "비어 있음";
                 GUI.Label(new Rect(keyBox.xMax + 8f, iy, r.xMax - keyBox.xMax - 20f, 22f), title, name);
                 float ty = iy + 28f;
                 float tx = ir.xMax + 10f;
@@ -383,7 +383,7 @@ namespace ChessFight.RagdollLab
                     tx += Tag(tx, ty, GradeName(g), GradeTint[g], 18f, 0.24f) + 4f;
                     float cd = PawnRushSkillWindow.CooldownOf(id, s);
                     int charges = me.SlotChargesMax(k);   // (PawnRushSkillTiming: one in the game's bundle)
-                    Tag(tx, ty, (cd > 0f ? $"쿨 {cd:0.#}초" : "쿨 없음") + (charges > 1 ? $" · {charges}회 충전" : ""), Ink, 18f, 0.08f);
+                    Tag(tx, ty, (cd > 0f ? $"쿨 {cd:0.#}초" : "쿨 없음") + (charges > 1 ? $", {charges}회 충전" : ""), Ink, 18f, 0.08f);
                 }
                 else if (k == Support) Tag(tx, ty, "팀 선두만", SupportTint, 18f, 0.18f);
                 // The hindrances under the picture.
@@ -404,12 +404,40 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        // R1145: the book keeps a skill's facts apart with " · ". On the sheet they are sentences: a comma inside brackets, after a
+        // short word ("벽 · 기둥") and between the keys ("키 = 조준 · 좌클릭 = ..."), a full stop between the rest.
+        static readonly string[] ListWords = { "벽", "기둥", "턱", "등", "옆", "묶임", "핀", "폰", "나이트", "비숍", "룩", "퀸", "킹" };
+
+        static string Plain(string how)
+        {
+            if (string.IsNullOrEmpty(how)) return "";
+            var text = new System.Text.StringBuilder(how.Length + 16);
+            int depth = 0, from = 0;   // from: where the words since the last mark begin
+            for (int i = 0; i < how.Length; i++)
+            {
+                char c = how[i];
+                if (c == '(') depth++;
+                else if (c == ')') depth = Mathf.Max(0, depth - 1);
+                else if (c == '\n') { depth = 0; from = i + 1; }
+                if (c != ' ' || i + 2 >= how.Length || how[i + 1] != '·' || how[i + 2] != ' ') { text.Append(c); continue; }
+                string left = how.Substring(from, i - from).Trim();
+                bool listed = depth > 0 || left.Length <= 4 || System.Array.IndexOf(ListWords, left.Substring(left.LastIndexOf(' ') + 1)) >= 0
+                              || string.CompareOrdinal(how, i + 3, "좌클릭", 0, 3) == 0 || string.CompareOrdinal(how, i + 3, "우클릭", 0, 3) == 0
+                              || string.CompareOrdinal(how, i + 3, "떼", 0, 1) == 0;
+                bool ended = left.Length > 0 && ".!?".IndexOf(left[left.Length - 1]) >= 0;
+                text.Append(ended ? " " : listed ? ", " : ". ");
+                i += 2;
+                from = i + 1;
+            }
+            return text.Replace(" — ", ": ").Replace("우클릭/", "우클릭이나 ").Replace("키/우클릭", "키나 우클릭").Replace("좌/우", "좌우").ToString();
+        }
+
         static string HowOf(RagdollPawn me, int k)
         {
-            if (k == Support) return RagdollPawn.SupportHow(me.Piece) + "\n" + RagdollPawn.SupportRule;
+            if (k == Support) return Plain(RagdollPawn.SupportHow(me.Piece)) + "\n" + RagdollPawn.SupportRule;
             int id = me.SlotSkill(k);
             if (id == 0) return "이 칸은 비어 있어요. 스킬트리(F2)에서 넣어요.";
-            string how = PawnRushSkillBook.How(id);
+            string how = Plain(PawnRushSkillBook.How(id));
             return me.SlotLocked(k) ? how + "\n(아직 잠김: " + OpensAt(me, k) + "을 끝내면 열려요)" : how;
         }
 

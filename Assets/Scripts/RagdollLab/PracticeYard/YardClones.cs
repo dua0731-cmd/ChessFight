@@ -288,7 +288,7 @@ namespace ChessFight.RagdollLab
             {
                 if (riding) { Cancel(hud); return; }
                 int left = Mathf.Clamp(Mathf.CeilToInt((float)((startAt - now) / Beat)), 1, 4);
-                hud?.Coach(Loc.F("분신 녹화 · {0} / {1}", clones.Count + 1, L.MaxClones), Loc.F("준비… {0}", left), 0f);
+                hud?.Coach(Loc.F("분신 녹화 {0} / {1}", clones.Count + 1, L.MaxClones), Loc.F("준비… {0}", left), 0f);
                 if (now >= startAt) { phase = Phase.Recording; lastFrame = -1; }
             }
             if (phase == Phase.Recording && pawn != null)
@@ -303,7 +303,7 @@ namespace ChessFight.RagdollLab
                     nextTickAt += Beat;
                 }
                 float share = (float)((now - startAt) / L.LoopSeconds);
-                hud?.Coach(Loc.F("분신 녹화 · {0} / {1}", clones.Count + 1, L.MaxClones), Loc.T("녹화 중! 움직이고, 건반을 연주해 보세요"), share);
+                hud?.Coach(Loc.F("분신 녹화 {0} / {1}", clones.Count + 1, L.MaxClones), Loc.T("녹화 중! 움직이고, 건반을 연주해 보세요"), share);
                 if (share >= 1f) { Finish(pawn); hud?.Coach(null, null, 0f); }
             }
 
@@ -387,8 +387,8 @@ namespace ChessFight.RagdollLab
             if ((onRecord || onClear) && phase == Phase.Idle && Time.time - padToldAt > 4f)
             {
                 padToldAt = Time.time;
-                hud?.Notice(onRecord ? Loc.F("분신 녹화 · {0} 키를 누르면 16초 동안 내 움직임과 연주를 녹화합니다", key)
-                                     : Loc.F("분신 보내기 · {0} 키를 누르면 분신이 모두 사라집니다", key), 3.5f);
+                hud?.Notice(onRecord ? Loc.F("{0} 키를 누르면 16초 동안 내 움직임과 연주를 분신으로 녹화합니다", key)
+                                     : Loc.F("{0} 키를 누르면 분신이 모두 사라집니다", key), 3.5f);
             }
             bool free = Application.isFocused && !GameMenu.IsOpen && !ChatBox.KeysHeld && !SettingsWindow.IsOpen && !NameScreen.Showing;
             bool grab = free && GameSettings.Held(GameKey.Grab);

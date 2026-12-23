@@ -85,8 +85,8 @@ namespace ChessFight.Game
             if (session.BotsBlockPublicMatch) return Loc.T("봇 포함 시 비공개 방 전용");
             var mode = session.PartyMode;
             if (!mode.Playable) return Loc.T("준비 중");
-            if (session.TooBigForMode) return Loc.F(MatchFormat.FixedSizeMessage, MatchFormat.Fixed(mode.Key));
-            // Pawn Rush offers three or six a side (R1009): a size the party has from elsewhere is picked again here.
+            if (session.TooBigForMode) return Loc.F(MatchFormat.TooBigMessage(mode.Key), MatchFormat.MostParty(mode.Key));
+            // Pawn Rush offers five a side (R1147): a size the party has from elsewhere is picked again here.
             if (MatchFormat.Fixed(mode.Key) == 0 && Array.IndexOf(MatchFormat.Picks(mode.Key, session.AllowPublicBots), session.PartySize) < 0)
                 return Loc.T("인원을 고르세요");
             return "";
@@ -173,7 +173,7 @@ namespace ChessFight.Game
             // R1022 (the user 12-08, the 12-07 playtest: "대기열 중 광장 들어가는 것에 대한 친절도"): a line under the card says
             // the match takes this player along by itself and where to call it off; once found, that it is on its way.
             string hint = session.Started ? Loc.T("곧 경기로 이동합니다")
-                        : Loc.T("상대를 찾으면 자동으로 경기로 이동합니다 · Esc 메뉴에서 매칭 취소");
+                        : Loc.T("상대를 찾으면 자동으로 경기로 이동합니다. 매칭 취소는 Esc 메뉴에서");
             hud.ShowMatch(busy, mode != null ? Loc.T(mode.Name) : "", title, Clock(now), session.Started, hint);
             Greet(hud, busy);
         }
@@ -187,8 +187,8 @@ namespace ChessFight.Game
             // R1047: a visit without a matching - its leader (or a player alone) hears where the matching starts.
             if (!busy) { if (CanStartHere()) hud.Notice(Loc.T("Esc 메뉴에서 매칭을 시작할 수 있습니다"), 6f); return; }
             bool brought = session.Party != 0 && !session.IsLeader;
-            hud.Notice(brought ? Loc.T("파티장을 따라 연습장에 왔습니다 · 매칭은 계속됩니다")
-                               : Loc.T("매칭은 계속됩니다 · 연습장에서 놀며 기다리세요"), 6f);
+            hud.Notice(brought ? Loc.T("파티장을 따라 연습장에 왔습니다. 매칭은 계속됩니다")
+                               : Loc.T("매칭은 계속됩니다. 연습장에서 놀며 기다리세요"), 6f);
         }
 
         // R908: each way out says which it was in the log (the user saw the yard left by itself).
@@ -206,7 +206,7 @@ namespace ChessFight.Game
             {
                 Debug.Log("[ChessFight] 매칭 연습장: Esc 메뉴의 매칭 취소로 매칭만 멈추고 연습장에 남습니다.");
                 session.Cancel();
-                PracticeYardHud.Current?.Notice(Loc.T("매칭을 취소했습니다 · Esc 메뉴에서 다시 시작할 수 있습니다"), 5f);
+                PracticeYardHud.Current?.Notice(Loc.T("매칭을 취소했습니다. Esc 메뉴에서 다시 시작할 수 있습니다"), 5f);
                 return;
             }
             Debug.Log("[ChessFight] 매칭 연습장: Esc 메뉴의 매칭 취소로 매칭을 멈추고 로비로 갑니다.");

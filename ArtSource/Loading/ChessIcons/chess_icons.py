@@ -216,8 +216,9 @@ def thick_line(draw, pts, width, colour, closed):
     seq = pts + [pts[0], pts[1]] if closed else pts
     draw.line(seq, fill=colour, width=int(round(width)), joint="curve")
     r = width / 2.0
-    ends = [] if closed else [pts[0], pts[-1]]
-    for (x, y) in ends:
+    # R1147: round at every point, not only at the ends: along a small circle the short pieces of a line this thick left
+    # clear slivers between them (the balls of the queen's crown and the bishop's looked hairy on a light card)
+    for (x, y) in pts:
         draw.ellipse((x - r, y - r, x + r, y + r), fill=colour)
 
 

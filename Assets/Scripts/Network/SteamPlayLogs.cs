@@ -334,7 +334,7 @@ namespace ChessFight.Network
         {
             if (!sends) return Loc.T("에디터에서는 보내지 않습니다");
             if (senders.Count == 0) return Loc.T("받는 사람 없음");
-            return string.Join("  ·  ", senders.Select(p => Loc.F(p.Value.CaughtUp ? "{0} · 모두 보냄 · {1}" : "{0} · 보내는 중 · {1}",
+            return string.Join("  ·  ", senders.Select(p => Loc.F(p.Value.CaughtUp ? "{0}, 모두 보냄 ({1})" : "{0}, 보내는 중 ({1})",
                 session.Name(p.Key), PlayLogFiles.SizeText(p.Value.Delivered))));
         }
 
@@ -343,7 +343,7 @@ namespace ChessFight.Network
         {
             if (!Collecting) return "";
             if (store == null || store.PlayersThisRun == 0) return Loc.T("아직 받은 로그 없음");
-            return Loc.F("{0}명 · {1}", store.PlayersThisRun, PlayLogFiles.SizeText(store.BytesThisRun));
+            return Loc.F("{0}명, {1}", store.PlayersThisRun, PlayLogFiles.SizeText(store.BytesThisRun));
         }
 
         /// <summary>Opens <see cref="Folder"/> in Explorer (made first if need be); false if it could not.</summary>

@@ -42,7 +42,8 @@ namespace ChessFight.PawnRush
         {
             if (round == null) return;
             var finish = round.Finish;
-            bool now = round.HasBuilt && !LoadingScreenView.Showing && (finish == null || finish.Winner == PawnRushFinish.None);
+            // (R1148: on "출발!", not as the screen opens for the 3, 2, 1)
+            bool now = round.HasBuilt && !LoadingScreenView.Showing && (finish == null || finish.Winner == PawnRushFinish.None && !finish.CountingIn);
             if (now && !racing) ArenaFx.Sfx("sfx_start_go", SectionSoundGate.EarOr(transform.position), twoD: true);
             racing = now;
         }

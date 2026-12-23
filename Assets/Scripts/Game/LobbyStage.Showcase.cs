@@ -46,20 +46,24 @@ namespace ChessFight.Game
         Vector3 standSpot;     // the top of the stand, in the stage
         float standSize = 1f;  // how big a metre on it is there
         float showcaseSince, armedSince;
+        int armSkin = -1;             // the sword skin in its hand (CourtInventory; -1: the piece's own sword)
+        ResourceRequest armLoading;   // that skin's model on its way
         PieceKind showcaseKind;
         int showcaseTeam = -1;
         bool partyAway;
+        /// <summary>The party is off the board and the hall goes out of focus: a page or the mode screen is up.</summary>
+        public bool PartyOut => partyAway;
         float showcaseYaw, showcaseHeldUntil;
 
         // Away: the party off the board (any tab but 로비). Piece: what stands there instead (null: nothing) - on the board, or
         // with `stand` on the stand, its feet at that fraction of the screen from the bottom left, z the share of the screen's
         // height a metre there takes. Turns: slowly round and round, else it looks at the camera and sways. Armed: with the
-        // sword it fights with.
-        public void Showcase(bool away, PieceKind? piece, int team, Func<Vector3> stand = null, bool turns = false, bool armed = false)
+        // sword it fights with, or with `skin` (a sword skin of 꾸미기; -1: none worn) in its place.
+        public void Showcase(bool away, PieceKind? piece, int team, Func<Vector3> stand = null, bool turns = false, bool armed = false, int skin = -1)
         {
             if (view == null) stand = null;
             armed &= stand != null && piece != null && piece.Value != PieceKind.Pawn;
-            bool same = armed && ownSword != null && goodItem < 0 && showcaseKind == piece.Value && showcaseTeam == team;
+            bool same = armed && (ownSword != null || armLoading != null) && armSkin == skin && goodItem < 0 && showcaseKind == piece.Value && showcaseTeam == team;
             if (!same) EndGood();
             standDisc = standDiscTo = 1f;   // after a ride or a sword alone
             lookPitch = 0f;
@@ -73,7 +77,7 @@ namespace ChessFight.Game
             if (showcase != null && showcaseKind == piece.Value && showcaseTeam == team && (standAt != null) == (stand != null))
             {
                 if (stand != null) { standAt = stand; standTurns = turns; }
-                Arm(armed);
+                Arm(armed, skin);
                 return;
             }
             if (showcase != null) Destroy(showcase.Root);
@@ -86,7 +90,8 @@ namespace ChessFight.Game
             if (standAt != null)
             {
                 StandFigure("Record " + showcaseKind);
-                Arm(armed);
+                Arm(armed, skin);
+                if (armLoading != null) showcase.Root.SetActive(false);   // it comes with its sword: its size goes by it
                 HoldStand();
                 return;
             }
@@ -98,14 +103,42 @@ namespace ChessFight.Game
             showcase.Root.name = "Codex " + showcaseKind;
         }
 
-        // The piece's own sword in its hand, or put away.
-        void Arm(bool armed)
+        // The piece's own sword or the skin worn for it in its hand, or put away.
+        void Arm(bool armed, int skin)
         {
-            if (armed == (ownSword != null)) return;
-            if (!armed) { Destroy(ownSword); ownSword = null; Grow(null); return; }
-            ownSword = OwnSword(showcaseKind, showcaseTeam);
+            if (!armed)
+            {
+                if (ownSword != null) Destroy(ownSword);
+                ownSword = null;
+                armLoading = null;
+                Grow(null);
+                Appear();
+                return;
+            }
+            if (ownSword != null || armLoading != null) return;   // the same sword: Showcase put another one away
+            armSkin = skin;
+            string source = SwordSkins.Source(skin);
+            armLoading = source.Length > 0 ? Resources.LoadAsync<GameObject>(source) : null;
+            if (armLoading == null || armLoading.isDone) Draw();
+        }
+
+        // The sword into the hand, a skin's once its model is loaded.
+        void Draw()
+        {
+            var model = armLoading != null ? armLoading.asset as GameObject : null;
+            armLoading = null;
+            ownSword = model != null ? SkinSword(model, showcaseKind, armSkin) : OwnSword(showcaseKind, showcaseTeam);
             Grow(ownSword != null ? ownSword.transform : null);
             armedSince = Time.unscaledTime;
+            Appear();
+        }
+
+        // A figure that waited for its sword drops on the stand now.
+        void Appear()
+        {
+            if (showcase == null || showcase.Root.activeSelf) return;
+            showcase.Root.SetActive(true);
+            showcaseSince = armedSince = Time.unscaledTime;
         }
 
         void PartyAway(bool away)
@@ -204,6 +237,7 @@ namespace ChessFight.Game
         // On the stand: it drops on, waves hello - or draws its sword - and stands there breathing.
         void StandPose(float t, float dt)
         {
+            if (theatre != null) showcaseHeldUntil = t + .4f;   // R1135 ⑤: its skill ends facing the way it began
             float age = t - showcaseSince, breath = Mathf.Sin(t * 1.9f);
             if (t >= showcaseHeldUntil) showcaseYaw = !standTurns ? Mathf.Lerp(showcaseYaw, 0f, 1f - Mathf.Exp(-dt * 3f)) : age > 1.6f ? showcaseYaw + ShowcaseTurn * dt : showcaseYaw;
             var p = new FigurePose
@@ -258,6 +292,7 @@ namespace ChessFight.Game
             TickSoft(dt);
             if (GoodUp) { TickLook(dt); HoldStand(); TickGood(t, dt); Crop(); return; }
             if (showcase == null) return;
+            if (armLoading != null && armLoading.isDone) Draw();
             if (standAt != null)
             {
                 HoldStand();

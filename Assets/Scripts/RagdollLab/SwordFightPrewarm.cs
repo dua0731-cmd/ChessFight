@@ -59,13 +59,13 @@ namespace ChessFight.RagdollLab
         // Han Sans (78 px on the 720 canvas), the lines (15) and chips (11) in the skin's label font, bold (BandStamp).
         static readonly string[] StampTitles =
         {
-            "시작!", "장외!", "빼앗음!", "반격!", "귀환!", "역전!", "탈출!", "성벽 붕괴!", "각성!", "막판 {0}초",
+            "장외!", "빼앗음!", "반격!", "귀환!", "역전!", "탈출!", "성벽 붕괴!", "각성!", "막판 {0}초",
             "상자가 열렸어요!", "궁극기 상자 등장!", "{0} 궁극기 획득!", "궁극기", "무승부", "백팀 승리", "흑팀 승리",
         };
         static readonly string[] StampLines =
         {
             "칼을 받아냄", "칼을 박고 매달림", "나이트가 머리를 넘는다", "비숍이 대각선으로 빠져나간다", "바닥째 무너진다",
-            "{0} — 스스로", "{0} ← {1}의 {2}", "스스로", "백팀 +1", "흑팀 +1", "백팀 +2", "흑팀 +2", "떨어뜨리면 2점!",
+            "{0} 스스로 떨어짐", "{0} ← {1}의 {2}", "스스로", "백팀 +1", "흑팀 +1", "백팀 +2", "흑팀 +2", "떨어뜨리면 2점!",
             "스킬이 빨리 돌아와요", "{0}의 궁극기", "백팀", "흑팀", "빛나는 아이템을 먼저 밟으면 궁극기", "칼로 {0}번 쳐서 부수세요",
             "Q: {0}",
         };
@@ -172,6 +172,7 @@ namespace ChessFight.RagdollLab
             if (stopped == null)
             {
                 glyphsWanted = true;
+                ChessFight.Game.MatchCount.Warm(Loc.T("시작!"));   // R1148: the 3, 2, 1's panel and letters
                 for (int f = 0; f < 3 && glyphsWanted; f++)
                 {
                     yield return null;

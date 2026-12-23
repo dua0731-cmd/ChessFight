@@ -26,14 +26,14 @@ namespace ChessFight.Game
         /// <summary>The hall is a blurred still: a page is up.</summary>
         public bool HallSoft => softUp;
 
-        // The name screen lies over all of the lobby: nothing of the hall is drawn meanwhile. Whatever else changes what the
+        // The name screen lies over all of the lobby (or a skill of 기물 도감 is seen by its own camera): nothing of the hall is drawn meanwhile. Whatever else changes what the
         // camera draws takes this off first (Uncover); the next frame puts it back.
         bool covered;
         int coverMask;
 
         void TickCover()
         {
-            bool on = NameScreen.Covers;
+            bool on = NameScreen.Covers || theatre != null;   // R1135 ⑤: or the codex's own camera shows it (LobbyStage.Theatre.cs)
             if (on == covered) return;
             if (!on) { Uncover(); return; }
             coverMask = view.cullingMask;

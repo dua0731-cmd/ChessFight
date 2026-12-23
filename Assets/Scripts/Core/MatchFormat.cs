@@ -15,8 +15,15 @@ namespace ChessFight.Network
     {
         // The mini-games are made for three to six a side (MiniGameScale); one and two a side are for tests.
         public const int Smallest = 3, Largest = TeamReservations.TeamSize, TestSmallest = 1;
+        // R1141 (the user 2026-12-23: "이제 폰 러쉬는 5대5아니면 6대6 중에 고를 것"): the smaller of the two sizes random matching offers
+        // for Pawn Rush; three until then. A room a player makes still seats Smallest to Largest.
+        public const int PawnRushSmaller = 5;
+        // R1147 (the user 2026-12-23: "폰러쉬 5대5 6대6 고르는 거 일단 5대5로 해놔"): for now random matching has five a side only, so the
+        // players looking for Pawn Rush are not split in two. true brings six a side back beside it (R1141).
+        public static readonly bool PawnRushSix = false;
+        static readonly int[] PawnRushPicks = PawnRushSix ? new[] { PawnRushSmaller, Largest } : new[] { PawnRushSmaller };
         // What a fresh party queues for: the size that fills soonest.
-        public const int Default = Smallest;
+        public const int Default = PawnRushSmaller;
 
         public static int Least(bool testRules) => testRules ? TestSmallest : Smallest;
 
@@ -32,12 +39,13 @@ namespace ChessFight.Network
         public static bool Allowed(int size, bool testRules) => size >= Least(testRules) && size <= Largest;
 
         // R1009 (the lobby's mode screen as the 12-05 proposal draws it; the user: "제안서대로 두 칸", "소드 파이트는 4대4
-        // 고정 글씨 띄우지 마"): the sizes that screen offers for a mode. Pawn Rush: three or six a side. Sword Fight: four
+        // 고정 글씨 띄우지 마"): the sizes that screen offers for a mode. Pawn Rush: five a side (R1147; five or six, R1141;
+        // three or six before). Sword Fight: four
         // a side, picked with the mode and never shown. A mode not named here offers what Sizes does.
         public const int SwordFightSize = 4;
 
         public static int[] Picks(string mode, bool testRules) =>
-            GameModes.PawnRush(mode) ? new[] { Smallest, Largest }
+            GameModes.PawnRush(mode) ? (int[])PawnRushPicks.Clone()
             : Fixed(mode) > 0 ? new[] { Fixed(mode) }
             : Sizes(testRules);
 
@@ -47,13 +55,21 @@ namespace ChessFight.Network
 
         // R1011 (the user 12-05: "소드 파이트는 4대4 고정"): random matching takes no party (with its bots) bigger than a side
         // of the one size its mode plays at - a party is never split. 방 생성 still seats it (Fit).
-        public static bool TooBig(string mode, int members) => Fixed(mode) > 0 && members > Fixed(mode);
+        // R1147: nor bigger than the largest size any mode is matched at (Pawn Rush, five for now).
+        public static bool TooBig(string mode, int members) => members > MostParty(mode);
+        public static int MostParty(string mode)
+        {
+            int[] picks = Picks(mode, false);
+            return picks[picks.Length - 1];
+        }
         public const string FixedSizeMessage = "소드 파이트 매칭은 {0}명까지인 파티만 할 수 있습니다.";
+        public const string PawnRushSizeMessage = "폰 러쉬 매칭은 {0}명까지인 파티만 할 수 있습니다.";
+        // What a party too big for the mode reads; {0} is MostParty.
+        public static string TooBigMessage(string mode) => GameModes.PawnRush(mode) ? PawnRushSizeMessage : FixedSizeMessage;
 
         // R1135: the lobby's 매칭 시작 starts at once with the mode and size its card shows: the mode's one size, or the
-        // smallest it is matched at that is under neither what the party picked nor the party itself (a party of four that
-        // had picked three a side looks for six). The party's own pick is left as it is until the start, so three a side is
-        // back when the fourth leaves.
+        // smallest it is matched at that is under neither what the party picked nor the party itself, or its largest (a
+        // party bigger than that is TooBig). The party's own pick is left as it is until the start.
         public static int Queue(string mode, int picked, int members)
         {
             int[] picks = Picks(mode, false);

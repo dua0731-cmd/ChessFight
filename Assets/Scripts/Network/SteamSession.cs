@@ -466,7 +466,7 @@ namespace ChessFight.Network
         // Or the room is on its way to a new host for longer than a moment (Steam is slow to move it).
         public bool RoomHeld => Match != 0 && !Started && (ghost != 0 || (ownerAwaySince >= 0 && Time.realtimeSinceStartup - ownerAwaySince >= RoomHeldAfter));
         public const float RoomHeldAfter = 3f;
-        public const string RoomHeldMessage = "방을 새 물리 담당 PC로 옮기는 중이에요 · 시작과 새 입장은 잠시 기다려요";
+        public const string RoomHeldMessage = "방을 새 물리 담당 PC로 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.";
         // R644: the waiting room's host number (every change of its host raises it), for tests and the log.
         public int WaitingEpoch => wepoch;
         // R1048: and nobody in a room opened again still on the last match's result (EveryoneBack).
@@ -927,7 +927,7 @@ namespace ChessFight.Network
         {
             if (StartAt != 0 || !CanAnnounceStart || readySince < 0) return;
             if (MatchStart.ShouldStart(Roster.Keys.Select(LoadPercent), now - Math.Max(readySince, hostSince)))
-                AnnounceStart(SharedNow() + MatchStart.Lead);
+                AnnounceStart(SharedNow() + MatchStart.LeadFor(MatchMode?.Key));
         }
         int loadPercent, publishedLoad = -1;
         // R502: since when this PC has had its match scene ready (realtime), -1 while loading.
@@ -1338,7 +1338,7 @@ namespace ChessFight.Network
             if (Data(lobby, "protocol") != Protocol || Data(lobby, "build") != Build)
             {
                 string theirs = Data(lobby, "build");
-                return Loc.F("게임 버전이 다릅니다. (내 버전 {0} / 상대 {1}) 같은 빌드로 맞춘 뒤 다시 시도하세요.", Show(Build), Show(theirs));
+                return Loc.F("게임 버전이 다릅니다. (내 버전 {0}, 상대 {1}) 같은 빌드로 맞춘 뒤 다시 시도하세요.", Show(Build), Show(theirs));
             }
             return null;
         }
@@ -1880,7 +1880,7 @@ namespace ChessFight.Network
             invites.RemoveAll(i => i.Lobby == lobby || i.From == from);
             invites.Add(new PartyInvite { From = from, Lobby = lobby, At = now });
             while (invites.Count > InvitesKept) invites.RemoveAt(0);
-            Chat.Add(ChatChannel.Party, 0, "", Busy ? Loc.F("{0} 님이 파티에 초대했어요 · 끝나고 로비에서 수락할 수 있어요", Name(from)) : Loc.F("{0} 님이 파티에 초대했어요 · 로비에서 수락할 수 있어요", Name(from)),
+            Chat.Add(ChatChannel.Party, 0, "", Busy ? Loc.F("{0} 님이 파티에 초대했어요. 끝나고 로비에서 수락할 수 있어요.", Name(from)) : Loc.F("{0} 님이 파티에 초대했어요. 로비에서 수락할 수 있어요.", Name(from)),
                      true, false, now);
             Debug.Log($"[ChessFight] 파티 초대 받음: {Name(from)} ({from}) → 파티 {lobby}");
         }
@@ -1899,7 +1899,7 @@ namespace ChessFight.Network
             // R504: an invite to the party this PC is already in (an old one accepted from Steam) changes nothing. It used
             // to leave the party and join it again: a leader handed the lead to a member on the way out.
             if (Online && lobby != 0 && lobby == Party) return;
-            if (!Online || Busy || lobby == 0) { Error = Loc.T("다른 파티에 들어가려면 먼저 매칭/경기를 취소하세요."); return; }
+            if (!Online || Busy || lobby == 0) { Error = Loc.T("다른 파티에 들어가려면 먼저 매칭이나 경기를 취소하세요."); return; }
             LeavePartyInternal();
             Join(lobby, true);
         }
@@ -1988,7 +1988,7 @@ namespace ChessFight.Network
             // R1011 (the user 12-05: "소드 파이트는 4대4 고정"): a mode played at one size (Sword Fight, four a side) takes no
             // party bigger than a side into random matching - a party is never split, and a room of five or six a side
             // waited for another party just as big (gap D of the 12-05 load simulation). 방 생성 still seats it.
-            if (!privateTest && TooBigForMode) { Error = Loc.F(MatchFormat.FixedSizeMessage, MatchFormat.Fixed(PartyMode.Key)); return; }
+            if (!privateTest && TooBigForMode) { Error = Loc.F(MatchFormat.TooBigMessage(PartyMode.Key), MatchFormat.MostParty(PartyMode.Key)); return; }
             Error = ""; Searching = true; privateRoom = privateTest; emptySearches = 0; joinedByNumber = false; autoRetries = 0;
             FreezeQueue(); ticket = Guid.NewGuid().ToString("N");
             SteamMatchmaking.SetLobbyJoinable(Id(Party), false); Set(Party, "route", "search");
@@ -2006,7 +2006,8 @@ namespace ChessFight.Network
         // 11-11 (the user): while the match this player left still runs, the only way into a game is back into it.
         public const string RejoinFirstMessage = "진행 중인 경기가 있어요. 그 경기로 돌아가거나 끝날 때까지 다른 경기는 할 수 없어요.";
         public const string BotsInPublicMessage = "봇이 있는 파티는 공개 매칭에 들어갈 수 없습니다. 봇을 빼거나 테스트 방을 만드세요.";
-        // R1011: the party (with its bots) is bigger than a side of the one size its mode plays at (Sword Fight).
+        // R1011: the party (with its bots) is bigger than a side of the largest size its mode is matched at (Sword Fight
+        // four; Pawn Rush five, R1147).
         public bool TooBigForMode => MatchFormat.TooBig(PartyMode.Key, (Party == 0 ? 1 : Members(Party).Count) + PartyBots);
         // The queue is fixed for the whole search: humans for change detection,
         // humans + bots for the reservation the host has to honour.
@@ -2469,13 +2470,13 @@ namespace ChessFight.Network
             SendAsk(now);
             int away = Away;
             Status = now < noteUntil ? Note
-                   : Started ? (away > 0 ? Loc.F("경기 중 · {0}명이 자리를 비움 · 경기가 끝나기 전에 돌아올 수 있습니다.", away) : Loc.T("경기 시작! WASD 이동, Space 점프."))
+                   : Started ? (away > 0 ? Loc.F("경기 중입니다. 자리를 비운 {0}명은 경기가 끝나기 전에 돌아올 수 있습니다.", away) : Loc.T("경기 시작! WASD 이동, Space 점프."))
                    : live ? Loc.T("나갔던 경기로 돌아가는 중...")
                    : RoomHeld ? Loc.T(RoomHeldMessage)
                    : startWanted ? Loc.T("경기 시작 준비 중: 물리 계산을 맡을 PC를 고르는 중...")
                    // R1037 (gap N): of the room's own seats - Sword Fight's four a side seat 8, Pawn Rush three a side 6;
                    // it used to read "/12명" whatever the size.
-                   : Loc.F("매칭 중 · {0}/{1}명", Roster.Count, 2 * RoomSize);
+                   : Loc.F("매칭 중 ({0}/{1}명)", Roster.Count, 2 * RoomSize);
         }
 
         // A room whose host has gone without handing it on, or that its host closed. R503 [8]: it is a waiting

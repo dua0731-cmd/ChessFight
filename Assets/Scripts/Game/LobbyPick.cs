@@ -22,7 +22,8 @@ namespace ChessFight.Game
 
         // How many a side, for the modes whose size is picked: Sword Fight's one size does not write over it, so Pawn Rush
         // comes back at the size it had.
-        public static int Size => PlayerPrefs.GetInt(SizeKey, MatchFormat.Default);
+        // A size Pawn Rush is no longer matched at (three a side, until R1141; six, since R1147) comes back as one that is.
+        public static int Size => MatchFormat.Queue(GameModes.KingRush.Key, PlayerPrefs.GetInt(SizeKey, MatchFormat.Default), 1);
 
         public static void Save(string mode, int size)
         {

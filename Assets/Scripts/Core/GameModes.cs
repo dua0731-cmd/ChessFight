@@ -57,8 +57,8 @@ namespace ChessFight.Network
         // it plays it (SteamSession writes "funTest" from it, SteamPawnRushLink turns the switch on for the match); picked on
         // 폰 러쉬's card. The same round scene. Its matches are never ranked and are recorded as 폰 러쉬's.
         public static readonly GameModeInfo PawnRushFun = new GameModeInfo(
-            "pawnrush_fun", "폰 러쉬 · 개선판", "팀 레이스",
-            "새 스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기까지 - 팀이 시험하는 폰 러쉬", "PR", "PawnRush_Round");
+            "pawnrush_fun", "폰 러쉬 개선판", "팀 레이스",
+            "스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기를 새로 바꿔 시험하는 폰 러쉬", "PR", "PawnRush_Round");
         // 폰 러쉬's versions: 기본, 개선판.
         public static readonly GameModeInfo[] PawnRushVersions = { KingRush, PawnRushFun };
 

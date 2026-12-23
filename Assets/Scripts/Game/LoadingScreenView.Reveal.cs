@@ -23,6 +23,11 @@ namespace ChessFight.Game
     // the screen while the pictures dim. No gold gradients, glows, rays or sparks, no zone names, no "매칭 완료" and no
     // "코스 확정"; no sound (R583 added sound made in code: LoadingScreenView.RevealSound.cs, CourseRevealSynth).
     //
+    // R1147 (2026-12-23, the user on three mock-ups in the new lobby's look: "이번 판 미니게임 A로 해주고"): the same draw at
+    // the same beats, dressed as the lobby - the blurred hall behind, the two mini-games as two wide leaning panels in one
+    // ivory double line (R971's art-deco frame went) whose foot turns from walnut to cream as the pick lands, and under
+    // them the round's six sections by name, each named as it fills (they were squares).
+    //
     // Everything is laid out on the sample's 1280 x 720 stage (scaled to fit the screen), and every frame is worked out
     // from the time since the host started (LoadingState.Reveal, on the shared clock) and the round's seed alone, so every
     // PC shows the same frame at the same moment. The numbers are the sample's (template_c.html, fin 'count'). Each
@@ -46,8 +51,8 @@ namespace ChessFight.Game
         // comes up full, so it lights up as it locks.
         // R615 ("고르기 전 미니게임 밝기를 0.25로 올려"): .25 (R612 .16).
         const float UnpickedBright = .25f;
-        // R971: a panel's ivory frame (RDeco) before its mini-game is picked
-        const float DecoUnpicked = .55f;
+        // a panel's ivory frame (RFrame) before its mini-game is picked
+        const float FrameUnpicked = .4f;
         // R613 ("카운트 다운 빼고 전체적으로 좀만 천천히 해줘"): everything up to the countdown about 1.2x slower, the hits
         // themselves (slides, pops, slices, shakes) as crisp as before: the panels come in 0.1 s apart (were 0.08), each
         // roll lasts 2.2 s (was 1.85) with its first cut 1.2x longer (HopTimes: 12 cuts, the last 0.35 s), 0.5 s between a
@@ -57,7 +62,7 @@ namespace ChessFight.Game
         // The title slides in from TitleAt for TitleSlide, easing out past its place and back (EoBack, pulled back by
         // BackPull).
         const float TitleAt = .1f, TitleSlide = .24f, BackPull = 2.1f;
-        // The seven section squares are full at these times (each mini-game's as its panel stops), filling for DotFill.
+        // The sections' steps (squares until R1147) are full at these times (each mini-game's as its panel stops), filling for DotFill.
         // R597: moved with the stops (were 1.3 / 2.0 / 2.7 / 3.4 / 4.1 / 4.8 / 5.2). R611: with them again (were 1.5 / 2.4
         // / 3.3 / 4.2 / 5.1 / 6.0 / 6.4): an obstacle's about halfway through the next roll, the final's 0.4 s after the
         // last stop. R613: with the slower rolls (were 1.5 / 2.4 / 3.7 / 4.65 / 5.95 / 6.9 / 7.3), the final's 0.5 s after.
@@ -89,59 +94,68 @@ namespace ChessFight.Game
         // ---- the stage (the sample's pixels) ----
 
         const float StageWide = 1280f, StageTall = 720f;
-        const float PanelLeft = 36f, PanelStep = 400f, PanelTop = 104f, PanelWide = 420f, PanelTall = 520f, PanelLean = 34f;
-        const float BandTall = 128f, BarTall = 10f;
-        const float DotLeft = 96f, DotStep = 70f, DotTop = 666f, DotWide = 58f, DotTall = 14f;
+        // the versus scene's panels (.Versus.cs), which gather into the reveal's two
+        // the reveal's: a 16:9 picture over a band with the slot and the name
+        const float RevealLeft = 48f, RevealStep = 572f, RevealTop = 124f, RevealWide = 612f, RevealTall = 440f, RevealLean = 57f, RevealBand = 96f, RevealBar = 5f;
+        // the round's six sections under them
+        const float StepLeft = 60f, StepGap = 4f, StepTop = 590f, StepWide = 190f, StepTall = 62f, StepLean = 8f, StepBar = 4f;
         // the countdown (design C): the number (its box as tall as its font size), its shadow offset, and the row of
         // squares over it
         const float CountTop = 178f, CountSize = 330f, CountShadow = 10f;
         // R596: the squares sit over the number (they were at 560, over the panels' name band)
         const float CountSquareTop = 176f, CountSquareWide = 72f, CountSquareTall = 18f, CountSquareGap = 14f;
+        // R757 (user 11-22, English: "이번 판 미니게임 글이 많아서 다 안보이고"): a name wider than its room shrinks to fit (Fit).
+        const float RevealNameSize = 34f, RevealNameRoom = 500f, StepNameSize = 16f, StepNameSmall = 12f, StepNameRoom = 156f;
+        // the line about the arena's loading comes in, after the last section
+        const float WaitAt = 7.6f;
         const string RevealArt = "Loading/CourseReveal/";
-        static readonly string[] PanelLabels = { "미니게임 1", "미니게임 2", "미니게임 3" };
-        // R688: a round has two mini-games now. Their panels stand in the middle of the stage (three filled it).
+        // R688: a round has two mini-games.
+        const int MostPanels = 2;
         static readonly int PanelCount = CountPanels();
 
         static int CountPanels()
         {
             int n = 0;
             foreach (int kind in PawnRushSections.Kind) if (kind == PawnRushSections.KindMiniGame) n++;
-            return Mathf.Clamp(n, 1, PanelLabels.Length);
+            return Mathf.Clamp(n, 1, MostPanels);
         }
 
-        // R971: with fewer panels than three they stand PanelFrameRoom further apart (about the middle), so their ivory
-        // frames (RDeco, reaching about 20 px out) have room between them; the faces were only 14 px apart
-        const float PanelFrameRoom = 48f;
-
-        static float PanelX(int index)
-            => PanelLeft + (PanelLabels.Length - PanelCount) * PanelStep * .5f + index * PanelStep
-               + (PanelCount < PanelLabels.Length ? (index - (PanelCount - 1) * .5f) * PanelFrameRoom : 0f);
+        static float RevealX(int index) => RevealLeft + index * RevealStep;
+        static float StepX(int index) => StepLeft + index * (StepWide + StepGap);
 
         // C1: ebony, ivory and brass.
         static readonly Color RevealDim = MenuArt.Hex(0x0a0806), Brass = MenuArt.Hex(0xb88a3e), Ebony = MenuArt.Hex(0x15110d), Ivory = MenuArt.Hex(0xefe6d2),
-                              PanelBase = MenuArt.Hex(0x05070c), SliceLight = MenuArt.Hex(0xfff6e2), DotOff = MenuArt.Hex(0x2e2620),
-                              LabelBack = new Color(21 / 255f, 17 / 255f, 13 / 255f, .85f);
+                              PanelBase = MenuArt.Hex(0x0e0906), SliceLight = MenuArt.Hex(0xfff6e2), DotOff = MenuArt.Hex(0x2e2620);
+
+        // One of the round's six sections, under the panels: its slot over its name, a bar along its top.
+        sealed class CourseStep
+        {
+            public RSlant Face;
+            public Label Slot, Name;
+            public bool Game, On;
+            public string Shown = "";
+        }
 
         sealed class RevealPanel
         {
             public int Index, Slot, Pick = -1;
             public VisualElement Root;
-            public RSlant Face, Slice;
-            public RDeco Deco;
-            public Label Name;
+            public RSlant Face;
+            public RFrame Frame;
+            public Label Label, Name;
+            public bool Locked;
             public Texture2D[] Pictures = new Texture2D[0];
             public string[] Names = new string[0];
             // When each cut lands (the last is RollLand): the same for every round.
             public float[] Hops;
         }
 
-        VisualElement reveal, revealBox, revealShake, revealStage, revealDim, revealTitle, revealCount;
-        Label revealCountNumber, revealSub;
+        VisualElement reveal, revealBox, revealShake, revealTitle, revealCount;
+        Label revealCountNumber, revealSub, revealSize;
         readonly List<RSlant> revealCountSquares = new List<RSlant>();
-        Texture2D revealVignette;
         readonly List<VisualElement> revealHides = new List<VisualElement>();
         readonly List<RevealPanel> revealPanels = new List<RevealPanel>();
-        readonly List<RSlant> revealDots = new List<RSlant>();
+        readonly List<CourseStep> revealSteps = new List<CourseStep>();
         readonly Dictionary<string, Texture2D> revealArt = new Dictionary<string, Texture2D>();
         bool revealShown, revealSeedKnown;
         int revealSeed;
@@ -160,10 +174,9 @@ namespace ChessFight.Game
 
         // ---- building ----
 
-        void BuildReveal(VisualElement root, VisualElement stage)
+        void BuildReveal()
         {
             if (screen == null) return;
-            revealStage = stage;
             // what the reveal covers: the team lists, the title, the VS, the buttons, the progress line and the tip
             foreach (var name in new[] { "load-side-white", "load-side-black", "load-shade", "load-roster-white", "load-roster-black", "load-start-note", "load-tip" })
             {
@@ -179,50 +192,24 @@ namespace ChessFight.Game
             reveal = RLayer(screen);
             reveal.name = "course-reveal";
             reveal.style.display = DisplayStyle.None;
-            // the study behind goes dark, deeper at the rim, as the reveal starts
-            revealDim = RLayer(reveal);
-            var dark = RevealDim;
-            dark.a = .74f;
-            revealDim.style.backgroundColor = dark;
-            revealVignette = MenuMarks.Vignette(MenuArt.Hex(0x060403), .25f, .85f);
-            RStretch(RLayer(revealDim), revealVignette);
+            // the lobby's hall behind it, a little darker (R1147; it was the study, blurred and darkened)
+            RLayer(HallBehind(reveal)).style.backgroundColor = HallShade;
 
             revealBox = RBox(reveal, 0f, 0f, StageWide, StageTall);
             revealBox.style.transformOrigin = new TransformOrigin(0f, 0f);
             revealShake = RBox(revealBox, 0f, 0f, StageWide, StageTall);
             var s = revealShake;
 
-            // the title on an ivory plate
-            revealTitle = new RSlant(14f, Ivory);
-            revealTitle.style.position = Position.Absolute;
-            revealTitle.style.left = 56f;
-            revealTitle.style.top = 26f;
-            var title = RLabel(revealTitle, Loc.T("이번 판 미니게임"), 40f, Ebony, true);
-            title.style.position = Position.Relative;
-            title.style.paddingLeft = 30f;
-            title.style.paddingRight = 34f;
-            title.style.paddingTop = 12f;
-            title.style.paddingBottom = 10f;
-            s.Add(revealTitle);
+            revealTitle = HallHead(s, 64f, 30f, Loc.T("폰 러쉬"), Loc.T("이번 판 미니게임"), 38f, out revealSize);
 
             int index = 0;
-            for (int slot = 0; slot < PawnRushSections.SlotCount && index < PanelLabels.Length; slot++)
+            for (int slot = 0; slot < PawnRushSections.SlotCount && index < PanelCount; slot++)
                 if (PawnRushSections.Kind[slot] == PawnRushSections.KindMiniGame) revealPanels.Add(BuildPanel(s, index++, slot));
+            for (int slot = 0; slot < DotAt.Length && slot < PawnRushSections.SlotCount; slot++) revealSteps.Add(BuildStep(s, slot));
 
-            // the section squares (a mini-game's in brass)
-            for (int k = 0; k < DotAt.Length; k++)
-            {
-                var dot = new RSlant(6f, DotOff);
-                RPlace(dot, DotLeft + k * DotStep, DotTop, DotWide, DotTall);
-                dot.Bar(0f, DotTall, k < PawnRushSections.SlotCount && PawnRushSections.Kind[k] == PawnRushSections.KindMiniGame ? Brass : Ivory);
-                s.Add(dot);
-                revealDots.Add(dot);
-            }
-
-            // once everything is shown, a PC still loading says so here
-            revealSub = RLabel(s, "", 15f, new Color(Ivory.r, Ivory.g, Ivory.b, .7f), false);
-            RPlace(revealSub, 700f, 661f, 510f, 24f);
-            revealSub.style.unityTextAlign = TextAnchor.MiddleRight;
+            // once everything is drawn, the arena is what the screen still waits for
+            revealSub = Right(RLabel(s, "", 14f, new Color32(214, 196, 170, 255), false));
+            RPlace(revealSub, 706f, 668f, 510f, 24f);
 
             // the countdown (R594, design C from the countdown page): a huge ivory number with a hard brass shadow, no
             // plate, and three slanted brass squares over it that go dark one per number. R598 took out the "경기 시작"
@@ -256,39 +243,45 @@ namespace ChessFight.Game
         RevealPanel BuildPanel(VisualElement parent, int index, int slot)
         {
             var p = new RevealPanel { Index = index, Slot = slot, Hops = HopTimes(RollStart[index], RollLand[index]) };
-            p.Root = RBox(parent, PanelX(index), PanelTop, PanelWide, PanelTall);
+            p.Root = RBox(parent, RevealX(index), RevealTop, RevealWide, RevealTall);
             p.Root.style.opacity = 0f;
-            // the picture, the name band across its foot and the brass bar on the band's top edge, one slanted shape
-            p.Face = new RSlant(PanelLean, PanelBase);
-            RPlace(p.Face, 0f, 0f, PanelWide, PanelTall);
-            p.Face.Band(PanelTall - BandTall, Ebony);
-            p.Face.Bar(PanelTall - BandTall, BarTall, Brass);
+            // the picture, the band under it and the gold bar on the band's top edge, one slanted shape
+            const float foot = RevealTall - RevealBand;
+            p.Face = new RSlant(RevealLean, PanelBase);
+            RPlace(p.Face, 0f, 0f, RevealWide, RevealTall);
+            p.Face.PictureTall(foot);
+            p.Face.Band(foot, HallRow);
+            p.Face.Bar(foot, RevealBar, HallGold);
+            // the light that crosses the picture as it stops, leaning as the panel does
+            p.Face.SliceLook(92f, 0f, -Mathf.Atan2(RevealLean, RevealTall) * Mathf.Rad2Deg, SliceLight);
             p.Root.Add(p.Face);
-            // R971: the ivory art-deco frame round it (RDeco)
-            p.Deco = new RDeco(PanelLean);
-            RPlace(p.Deco, 0f, 0f, PanelWide, PanelTall);
-            p.Root.Add(p.Deco);
 
-            // R750: PanelLabels' words, numbered, through the string table
-            var label = RLabel(p.Root, Loc.F("미니게임 {0}", index + 1), 22f, Ivory, true);
-            label.style.left = 44f;
-            label.style.top = 18f;
-            label.style.backgroundColor = LabelBack;
-            label.style.paddingLeft = label.style.paddingRight = 12f;
-            label.style.paddingTop = label.style.paddingBottom = 7f;
-
+            // R750: numbered, through the string table
+            p.Label = Bold(Left(RLabel(p.Root, Loc.F("미니게임 {0}", index + 1), 15f, HallSoft, false)));
+            RPlace(p.Label, 34f, foot + 16f, 300f, 20f);
             // the name, kept inside the band while it slides in
-            var band = RBox(p.Root, 10f, PanelTall - BandTall, PanelWide - 20f, BandTall);
+            var band = RBox(p.Root, 6f, foot, RevealWide - RevealLean - 6f, RevealBand);
             band.style.overflow = Overflow.Hidden;
-            p.Name = RLabel(band, "? ? ?", 46f, Ivory, true);
-            RPlace(p.Name, 20f, 46f, 350f, 46f);
+            p.Name = Headline(Left(RLabel(band, "? ? ?", RevealNameSize, HallWhite, false)));
+            RPlace(p.Name, 24f, 36f, RevealNameRoom, 46f);
 
-            // the light slice that crosses the panel as it stops
-            p.Slice = new RSlant(PanelLean, Color.clear);
-            RPlace(p.Slice, 0f, 0f, PanelWide, PanelTall);
-            p.Slice.SliceLook(70f, 20f, -14f, SliceLight);
-            p.Root.Add(p.Slice);
+            p.Frame = new RFrame(RevealLean, 3f, HallCream);
+            RPlace(p.Frame, 0f, 0f, RevealWide, RevealTall);
+            p.Root.Add(p.Frame);
             return p;
+        }
+
+        CourseStep BuildStep(VisualElement parent, int slot)
+        {
+            var s = new CourseStep { Face = new RSlant(StepLean, HallWalnut), Game = PawnRushSections.Kind[slot] == PawnRushSections.KindMiniGame };
+            RPlace(s.Face, StepX(slot), StepTop, StepWide, StepTall);
+            s.Face.Bar(0f, StepBar, HallGold);
+            s.Slot = Left(RLabel(s.Face, Loc.T(CourseSlotNames[slot]), 12.5f, HallSoft, false));
+            RPlace(s.Slot, 20f, 11f, StepWide - 36f, 16f);
+            s.Name = Bold(Left(RLabel(s.Face, "", StepNameSize, HallWhite, false)));
+            RPlace(s.Name, 18f, 28f, StepNameRoom, 24f);
+            parent.Add(s.Face);
+            return s;
         }
 
         // This round's draw: each panel's pictures and names, and the one it stops on.
@@ -311,11 +304,18 @@ namespace ChessFight.Game
                 p.Pictures = new Texture2D[count];
                 for (int k = 0; k < count; k++)
                 {
-                    p.Names[k] = names[k];
+                    p.Names[k] = SectionWords(names[k]);
                     p.Pictures[k] = k < keys.Count ? Art(keys[k]) : null;
                 }
                 p.Pick = pick < count ? pick : -1;
             }
+            var drawn = table.PickNames(seed, Network.PawnRushRules.Decode(State.Rules).EndingMap, State.Course);
+            for (int k = 0; k < revealSteps.Count; k++)
+                revealSteps[k].Shown = k == PawnRushSections.SlotCount - 1 ? Loc.T("국왕 알현실") : k < drawn.Length ? SectionWords(drawn[k]) : "";
+            int white = 0;
+            foreach (int team in State.Teams) if (team == 0) white++;
+            int side = Mathf.Max(white, State.Teams.Count - white);
+            Say(revealSize, Loc.F("{0} 대 {1}", side, side));
             // which panels cut follows the draw
             revealCues = null;
         }
@@ -325,7 +325,7 @@ namespace ChessFight.Game
         void SyncReveal()
         {
             if (reveal == null || screen == null) return;
-            float t = State.CourseKnown ? State.Reveal : -1f;
+            float t = State.CourseKnown && !State.Returning ? State.Reveal : -1f;
             bool on = t >= 0f;
             if (on != revealShown)
             {
@@ -336,8 +336,6 @@ namespace ChessFight.Game
                 // hidden by visibility, since the view itself turns some of them on and off by display every frame
                 var hidden = on ? new StyleEnum<Visibility>(Visibility.Hidden) : new StyleEnum<Visibility>(StyleKeyword.Null);
                 foreach (var e in revealHides) e.style.visibility = hidden;
-                // the study behind goes soft and a little grey, a little larger so its blurred edge stays off screen
-                SoftenStage(revealStage, on);
             }
             if (!on) { StopRevealSound(); ResetVersus(); return; }
             if (!revealSeedKnown || revealSeed != State.CourseSeed) FillReveal(State.CourseSeed);
@@ -348,7 +346,6 @@ namespace ChessFight.Game
             SyncRevealSound(t);
             float r = RevealLocal(t);
 
-            revealDim.style.opacity = Eo3(Ph(t, 0f, .2f));
             // while the versus scene plays it moves the title in itself
             if (!versusOn)
             {
@@ -362,30 +359,48 @@ namespace ChessFight.Game
                 shake += SyncPanel(p, r, t);
                 if (versusOn) p.Root.style.opacity = 0f;
             }
-            for (int k = 0; k < revealDots.Count; k++)
-            {
-                revealDots[k].BarFill(Eo3(Ph(r, DotAt[k] - DotFill, DotFill)));
-                // the squares come up once the versus panels have gathered
-                float up = Ph(t, VersusMerge + .25f + k * .03f, .1f);
-                revealDots[k].style.opacity = up;
-                revealDots[k].style.translate = new Translate(0f, 20f * (1f - Eo3(up)));
-            }
+            for (int k = 0; k < revealSteps.Count; k++) SyncStep(revealSteps[k], k, r, t);
             shake += SyncCount(r);
             revealShake.style.translate = new Translate(shake.x, shake.y);
 
-            string sub = t >= RevealShownSeconds && !State.Matching && !string.IsNullOrEmpty(State.Step)
-                ? State.Step + "  ·  " + State.Percent + "%" : "";
-            if (revealSub.text != sub) revealSub.text = sub;
+            // everything is drawn (WaitAt): the arena's loading, and how far it is once the screen only waits for it
+            string sub = r < WaitAt ? "" : Loc.T("경기장을 불러오는 중");
+            if (t >= RevealShownSeconds && !State.Matching && !string.IsNullOrEmpty(State.Step)) sub = State.Step + "  " + State.Percent + "%";
+            Say(revealSub, sub);
+        }
+
+        // One section under the panels: its bar runs and its name comes in at DotAt; a mini-game's turns cream with its panel.
+        void SyncStep(CourseStep s, int k, float t, float screen)
+        {
+            float age = t - DotAt[k];
+            bool on = age >= 0f;
+            s.Face.BarFill(Eo3(Ph(t, DotAt[k] - DotFill, DotFill)));
+            if (s.On != on || s.Name.text != s.Shown)
+            {
+                s.On = on;
+                s.Name.text = s.Shown;
+                bool two = Fit(s.Name, s.Shown, StepNameSize, StepNameRoom, StepNameSmall, true);
+                RPlace(s.Name, 18f, two ? 26f : 28f, StepNameRoom, two ? 32f : 24f);
+                bool cream = on && s.Game;
+                s.Face.SetFill(cream ? HallCream : HallWalnut);
+                s.Slot.style.color = cream ? HallInkSoft : HallSoft;
+                s.Name.style.color = cream ? HallInk : HallWhite;
+            }
+            float show = Eo3(Ph(age, 0f, .16f));
+            s.Name.style.opacity = show;
+            s.Name.style.translate = new Translate(-14f * (1f - show), 0f);
+            // the steps come up once the versus panels have gathered
+            float up = Ph(screen, VersusMerge + .25f + k * .03f, .1f);
+            s.Face.style.opacity = up;
+            s.Face.style.translate = new Translate(0f, 20f * (1f - Eo3(up)));
         }
 
         // The sample's stage, scaled to fit the screen and centred.
         void FitReveal()
         {
-            float w = screen.layout.width, h = screen.layout.height;
-            if (float.IsNaN(w) || float.IsNaN(h) || w <= 0f || h <= 0f) return;
-            float k = Mathf.Min(w / StageWide, h / StageTall);
-            revealBox.style.left = (w - StageWide * k) / 2f;
-            revealBox.style.top = (h - StageTall * k) / 2f;
+            if (!FitStage(screen.layout.width, screen.layout.height, out float left, out float top, out float k)) return;
+            revealBox.style.left = left;
+            revealBox.style.top = top;
             revealBox.style.scale = new Scale(new Vector2(k, k));
         }
 
@@ -403,27 +418,37 @@ namespace ChessFight.Game
             float hopAge = j >= 0 ? t - p.Hops[j] : 1f, age = t - RollLand[i];
             bool locked = known && age >= 0f;
             // every cut jolts the panel sideways (alternately) and flashes the picture a little brighter
-            float jolt = !locked && j >= 0 ? 12f * (1f - Ph(hopAge, 0f, .06f)) * (j % 2 == 1 ? 1f : -1f) : 0f;
-            float pop = locked ? 1f + .045f * (1f - Eo3(Ph(age, 0f, .22f))) : 1f;
+            float jolt = !locked && j >= 0 ? 10f * (1f - Ph(hopAge, 0f, .06f)) * (j % 2 == 1 ? 1f : -1f) : 0f;
+            float pop = locked ? 1f + .03f * (1f - Eo3(Ph(age, 0f, .22f))) : 1f;
             p.Root.style.opacity = t < a ? 0f : 1f;
             p.Root.style.translate = new Translate(settle.x + jolt, from * 760f * (1f - Eo3(Ph(t, a, PanelSlide))) + settle.y);
             p.Root.style.scale = new Scale(new Vector2(pop, pop));
 
             float cut = !locked && j >= 0 ? 1f + .35f * (1f - Ph(hopAge, 0f, .05f)) : 1f;
-            float dim = t >= CountAt[0] - CountIn ? .45f * Eo3(Ph(t, CountAt[0] - CountIn, .2f)) : 0f;
-            // R612: dark until it is picked, waiting for its turn (R611) or rolling
-            p.Face.Picture(shown >= 0 ? p.Pictures[shown] : null, locked ? 1f - dim : UnpickedBright * cut);
+            // (the pictures went dark for the 3, 2, 1 while the count was this screen's)
+            float dim = revealCountMoved && t >= CountAt[0] - CountIn ? .45f * Eo3(Ph(t, CountAt[0] - CountIn, .2f)) : 0f;
+            // R612: dark until it is picked, waiting for its turn (R611) or rolling; up from the panels that gathered here
+            float up = Eo3(Ph(screen, VersusMerge, .25f));
+            p.Face.Picture(shown >= 0 ? p.Pictures[shown] : null, locked ? 1f - dim : UnpickedBright * cut * up);
             p.Face.BarFill(locked ? Eo3(Ph(age, .02f, .18f)) : 0f);
-            // R971 (시안 6번 "선택 대비"): the frame stands at DecoUnpicked until its mini-game is picked, then comes up full
+            // R971 (시안 6번 "선택 대비"): the frame stands at FrameUnpicked until its mini-game is picked, then comes up full
             // with the picture, so the frames alone tell which panels are settled
-            p.Deco.style.opacity = locked ? Mathf.Lerp(DecoUnpicked, 1f, Eo3(Ph(age, 0f, .18f))) : DecoUnpicked;
+            p.Frame.style.opacity = locked ? Mathf.Lerp(FrameUnpicked, 1f, Eo3(Ph(age, 0f, .18f))) : FrameUnpicked * up;
+            if (p.Locked != locked)
+            {
+                p.Locked = locked;
+                p.Face.Band(RevealTall - RevealBand, locked ? HallCream : HallRow);
+                p.Label.style.color = locked ? HallInkSoft : HallSoft;
+                p.Name.style.color = locked ? HallInk : HallWhite;
+            }
+            p.Label.style.opacity = up;
 
-            // R750: the section's name (Resources/Loading/PawnRushCourse.txt) through the string table; no rows for them yet
-            string name = locked ? Loc.T(p.Names[p.Pick]) : "? ? ?";
-            if (p.Name.text != name) { p.Name.text = name; FitName(p.Name, name); }
+            // R750: the section's name (Resources/Loading/PawnRushCourse.txt) through the string table
+            string name = locked ? p.Names[p.Pick] : "? ? ?";
+            if (p.Name.text != name) { p.Name.text = name; Fit(p.Name, name, RevealNameSize, RevealNameRoom, 18f); }
             p.Name.style.opacity = locked ? 1f : .4f;
             // R625: "? ? ?" slides in once the versus panels have gathered into this one
-            p.Name.style.translate = new Translate(locked ? -50f * (1f - EoBack(Ph(age, .02f, .16f)))
+            p.Name.style.translate = new Translate(locked ? -50f * (1f - Eo3(Ph(age, .02f, .16f)))
                                                           : -380f * (1f - Eo3(Ph(screen, VersusMerge + .1f + i * .08f, .22f))), 0f);
 
             // R614 ("정해질 때 대각선 방향으로 흰색 효과가 나오는데 너무 빨리 돼"): the light slice crosses in SliceFor (was
@@ -431,8 +456,8 @@ namespace ChessFight.Game
             const float SliceFor = .42f;
             float sweep = Ph(age, 0f, SliceFor);
             sweep = sweep * sweep * (3f - 2f * sweep);
-            float sliceLight = locked && age < SliceFor ? .85f * Mathf.Clamp01((1f - Ph(age, 0f, SliceFor)) * 3f) : 0f;
-            p.Slice.SliceAt(-90f + 560f * sweep, sliceLight);
+            float sliceLight = locked && age < SliceFor ? .8f * Mathf.Clamp01((1f - Ph(age, 0f, SliceFor)) * 3f) : 0f;
+            p.Face.SliceAt(-120f + (RevealWide + 150f) * sweep, sliceLight);
             return locked ? Shake(age, 6f, .2f, i + 5) : Vector2.zero;
         }
 
@@ -464,7 +489,6 @@ namespace ChessFight.Game
         void DisposeReveal()
         {
             revealArt.Clear();
-            if (revealVignette != null) Destroy(revealVignette);
             // R625: the versus scene's 3D stage and its texture
             DisposeVersus();
         }
@@ -517,100 +541,6 @@ namespace ChessFight.Game
             return new Vector2(Mathf.Sin(age * 97f + seed * 3.1f) * k, Mathf.Cos(age * 83f + seed * 1.7f) * k);
         }
 
-        static FilterFunction BlurFilter(float sigma)
-        {
-            var filter = new FilterFunction(FilterFunctionType.Blur);
-            filter.AddParameter(new FilterParameter(sigma));
-            return filter;
-        }
-
-        static FilterFunction GreyFilter(float amount)
-        {
-            var filter = new FilterFunction(FilterFunctionType.Grayscale);
-            filter.AddParameter(new FilterParameter(amount));
-            return filter;
-        }
-
-        // R683 (the 11-15 build test: "ArgumentNullException: shader" every time the course reveal or the sword pick
-        // opened, in every player's log). UI Toolkit draws these two filters with built-in shaders (StageFilterShaders)
-        // that a build takes in only when a PanelSettings asset references them, and this game makes its panel settings
-        // in code (RuntimePanels): no build had them, so setting the filter threw in the middle of the frame - the
-        // study behind stayed sharp and the rest of that frame's Update never ran. Both are in Always Included Shaders
-        // now (ProjectSettings/GraphicsSettings.asset, built-in 20300 and 20301). This still asks first and catches,
-        // so a build without them only goes without the blur.
-        static readonly string[] StageFilterShaders = { "Hidden/UIR/GaussianBlur", "Hidden/UIR/ColorEffect" };
-        static bool? stageFilters;
-        static bool StageFilters
-        {
-            get
-            {
-                if (!stageFilters.HasValue)
-                {
-                    stageFilters = true;
-                    foreach (string name in StageFilterShaders)
-                        if (Shader.Find(name) == null)
-                        {
-                            stageFilters = false;
-                            Debug.LogWarning("[ChessFight] 입장 화면: 흐림 셰이더 " + name + "이(가) 이 빌드에 없어 뒤 배경을 흐리지 않습니다 (Graphics 설정의 Always Included Shaders).");
-                        }
-                }
-                return stageFilters.Value;
-            }
-        }
-
-        /// <summary>The study behind an overlay (the course reveal, the sword pick) goes soft and a little grey, and a
-        /// little larger so its blurred edge stays off screen; <paramref name="on"/> false puts it back.</summary>
-        static void SoftenStage(VisualElement stage, bool on)
-        {
-            if (stage == null) return;
-            stage.style.scale = on ? new Scale(new Vector2(1.05f, 1.05f)) : new StyleScale(StyleKeyword.Null);
-            if (on && StageFilters)
-            {
-                try
-                {
-                    stage.style.filter = new StyleList<FilterFunction>(new List<FilterFunction> { BlurFilter(10f), GreyFilter(.35f) });
-                    return;
-                }
-                catch (System.Exception e)
-                {
-                    stageFilters = false;
-                    Debug.LogWarning("[ChessFight] 입장 화면: 흐림 필터를 걸지 못해 뒤 배경을 흐리지 않습니다 (" + e.GetType().Name + ": " + e.Message + ")");
-                }
-            }
-            stage.style.filter = new StyleList<FilterFunction>(StyleKeyword.Null);
-        }
-
-        static VisualElement BuildMatchAnnouncement(VisualElement parent, string mode, float top, float size, bool compact = false,
-                                                    string headlineText = null, string subtitleText = null)
-        {
-            // R750: the callers pass their words translated already; null is the default pair.
-            headlineText = headlineText ?? Loc.T("상대를 찾았습니다");
-            subtitleText = subtitleText ?? Loc.T("곧 대결이 시작됩니다");
-            var header = RBox(parent, 0f, top, StageWide, compact ? 88f : 104f);
-            header.name = "match-announcement";
-            var modeLabel = RLabel(header, mode, 15f, Brass, false);
-            RPlace(modeLabel, StageWide / 2f - 120f, 0f, 240f, 20f);
-
-            var headline = RLabel(header, headlineText, size, Ivory, true);
-            headline.name = "match-announcement-title";
-            RPlace(headline, 40f, compact ? 20f : 24f, StageWide - 80f, compact ? 44f : 52f);
-            headline.style.textShadow = new TextShadow { offset = new Vector2(0f, 2f), blurRadius = 8f, color = new Color(0f, 0f, 0f, .6f) };
-            if (!string.IsNullOrEmpty(subtitleText))
-            {
-                var subtitle = RLabel(header, subtitleText, compact ? 16f : 18f, Ivory, false);
-                subtitle.name = "match-announcement-subtitle";
-                RPlace(subtitle, 40f, compact ? 64f : 78f, StageWide - 80f, compact ? 22f : 26f);
-                subtitle.style.opacity = .8f;
-            }
-            return header;
-        }
-
-        static void SyncMatchAnnouncement(VisualElement header, float age)
-        {
-            header.style.opacity = Ph(age, 0f, .28f);
-            header.style.translate = new Translate(0f, 14f * (1f - Eo3(Ph(age, 0f, .32f))));
-        }
-
         // ---- building blocks (sample pixels) ----
 
         static VisualElement RBox(VisualElement parent, float x, float y, float w, float h)
@@ -637,30 +567,6 @@ namespace ChessFight.Game
             e.style.top = y;
             e.style.width = w;
             e.style.height = h;
-        }
-
-        // R757 (user 11-22, English: "이번 판 미니게임 글이 많아서 다 안보이고" - "Portcullis Gatehouse" ran into the next
-        // panel): a name wider than its 350 px box shrinks to fit; one that would go under 30 px breaks into two lines
-        // instead (the band is 128 px tall). Korean names fit at the full 46 px as before.
-        const float RevealNameSize = 46f, RevealNameRoom = 340f, RevealNameSmallest = 30f, RevealNameTwoLines = 34f;
-
-        static void FitName(Label label, string text)
-        {
-            float size = RevealNameSize;
-            bool wrap = false;
-            float at = label.resolvedStyle.fontSize;
-            if (label.panel != null && at > 0f && !string.IsNullOrEmpty(text))
-            {
-                float wide = label.MeasureTextSize(text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x * RevealNameSize / at;
-                if (wide > RevealNameRoom) size = RevealNameSize * RevealNameRoom / wide;
-                if (size < RevealNameSmallest)
-                {
-                    wrap = true;
-                    size = Mathf.Clamp(RevealNameSize * 1.8f * RevealNameRoom / wide, 22f, RevealNameTwoLines);
-                }
-            }
-            label.style.fontSize = size;
-            label.style.whiteSpace = wrap ? WhiteSpace.Normal : WhiteSpace.NoWrap;
         }
 
         static void RStretch(VisualElement e, Texture2D image)
@@ -690,7 +596,7 @@ namespace ChessFight.Game
         // starts Lean px in from the left, the bottom edge stops Lean px short of the right (UI Toolkit has no clip-path).
         // Inside its shape, in this order: its fill, a picture cropped to cover it (tinted darker or brighter), a band
         // across its foot, a bar filled from the left and a skewed light slice.
-        sealed class RSlant : VisualElement
+        internal sealed class RSlant : VisualElement
         {
             float lean;
             Color fill;
@@ -702,6 +608,8 @@ namespace ChessFight.Game
             Texture picture;
             Rect pictureUv;
             bool pictureUvSet;
+            // R1147: the picture covers only this much of the shape, from its top (0: all of it)
+            float pictureTall;
             float edgeWide;
             Color edge;
             float bright = 1f;
@@ -754,6 +662,12 @@ namespace ChessFight.Game
                 if (pictureUvSet && uv == pictureUv) return;
                 pictureUv = uv;
                 pictureUvSet = true;
+                MarkDirtyRepaint();
+            }
+
+            public void PictureTall(float tall)
+            {
+                pictureTall = tall;
                 MarkDirtyRepaint();
             }
 
@@ -818,7 +732,17 @@ namespace ChessFight.Game
                 Shape.Add(new Vector2(0f, h));
 
                 if (fill.a > 0f) Fan(context, Shape, fill, null, w, h);
-                if (picture != null && bright > 0f)
+                if (picture != null && bright > 0f && pictureTall > 0f && pictureTall < h)
+                {
+                    float down = pictureTall / h;
+                    Cut.Clear();
+                    Cut.Add(Shape[0]);
+                    Cut.Add(Shape[1]);
+                    Cut.Add(Vector2.Lerp(Shape[1], Shape[2], down));
+                    Cut.Add(Vector2.Lerp(Shape[0], Shape[3], down));
+                    Fan(context, Cut, new Color(bright, bright, bright, 1f), picture, w, pictureTall);
+                }
+                else if (picture != null && bright > 0f)
                     Fan(context, Shape, new Color(bright, bright, bright, 1f), picture, w, h, pictureUvSet ? pictureUv : (Rect?)null);
                 if (bandTop >= 0f && band.a > 0f) Clipped(context, 0f, bandTop, w, h, 0f, band, w, h);
                 if (bar.a > 0f && barFill > 0f) Clipped(context, 0f, barTop, w * barFill, barTop + barTall, 0f, bar, w, h);
@@ -966,139 +890,6 @@ namespace ChessFight.Game
                     mesh.SetNextIndex(o1);
                     mesh.SetNextIndex(i1);
                 }
-            }
-        }
-
-        // R971 (사용자, 미니게임 카드 사진에 테두리를 그려: "이런식으로 테두리에 고급스럽게 장식 … 흰색", 시안 D "아르데코
-        // 계단 모서리" → "모양은 D", "꼭 넣을 것 넣어주고"): an ivory art-deco frame round a mini-game panel - a fine line
-        // all round, a heavy L and a light L at each corner with a short tick past each arm, a small square just inside
-        // each corner and two bars over the top's middle. It leans with the panel (its sides run parallel to the panel's),
-        // and is finished as polished inlay rather than glowing lines: ivory brighter at the top than the foot, a hard
-        // shadow down-right under every piece, and on the heavy pieces a bright line on the lit (top / left) edge and a
-        // dark one on the other. Drawn over the panel's own box, reaching out past it.
-        sealed class RDeco : VisualElement
-        {
-            // the frame's measures (stage pixels): the fine line, the heavy and light Ls (offset out from the panel's
-            // edge, stroke, arm), the ticks past the heavy arms, the inside squares and the top bars
-            const float LineOff = 10f, LineWide = 1.4f, LineAlpha = .7f;
-            const float HeavyOff = 16f, HeavyWide = 4.4f, HeavyArm = 78f, LightOff = 5f, LightWide = 2f, LightArm = 44f;
-            const float TickGap = 10f, TickLong = 14f, SquareAt = 6f, SquareWide = 8f;
-            const float TopBarLong = 96f, TopBarAt = LineOff, TopBarThinLong = 56f, TopBarThinAt = 19f;
-            static readonly Color Top = MenuArt.Hex(0xf8f4ec), Foot = MenuArt.Hex(0xd6cdbc);
-            static readonly Color Lit = new Color(1f, 1f, 1f, .85f), Dark = new Color(.2f, .16f, .12f, .55f), Shadow = new Color(0f, 0f, 0f, .45f);
-            static readonly Vector2 ShadowAt = new Vector2(2f, 2.5f);
-
-            readonly float lean;
-
-            struct Piece
-            {
-                public float U0, V0, U1, V1, Alpha;
-                public bool Bevel;
-            }
-
-            static readonly List<Piece> Pieces = new List<Piece>(48);
-            static readonly List<Vector2> Quad = new List<Vector2>(4);
-
-            public RDeco(float lean)
-            {
-                this.lean = lean;
-                pickingMode = PickingMode.Ignore;
-                generateVisualContent += Draw;
-            }
-
-            void Draw(MeshGenerationContext context)
-            {
-                float w = layout.width, h = layout.height;
-                if (float.IsNaN(w) || float.IsNaN(h) || w <= 0f || h <= 0f) return;
-                float pixel = RSlant.PixelOf(this, w), across = w - lean;
-                Build(across, h);
-
-                // the shadow first, then the ivory with its sheen, then the bevel lines over the heavy pieces
-                foreach (var p in Pieces)
-                {
-                    var c = Shadow;
-                    c.a *= p.Alpha;
-                    Corners(p.U0, p.V0, p.U1, p.V1, h, ShadowAt);
-                    RSlant.Feathered(context, Quad, c, null, w, h, null, pixel);
-                }
-                foreach (var p in Pieces)
-                {
-                    Color top = Top, foot = Foot;
-                    top.a = foot.a = p.Alpha;
-                    Corners(p.U0, p.V0, p.U1, p.V1, h, Vector2.zero);
-                    RSlant.Feathered(context, Quad, top, null, w, h, null, pixel, foot, -HeavyOff, h + HeavyOff);
-                }
-                float edge = Mathf.Max(pixel, .9f);
-                foreach (var p in Pieces)
-                {
-                    if (!p.Bevel) continue;
-                    bool flat = p.U1 - p.U0 >= p.V1 - p.V0;
-                    if (flat)
-                    {
-                        Corners(p.U0, p.V0, p.U1, p.V0 + edge, h, Vector2.zero);
-                        RSlant.Feathered(context, Quad, Lit, null, w, h, null, pixel);
-                        Corners(p.U0, p.V1 - edge, p.U1, p.V1, h, Vector2.zero);
-                        RSlant.Feathered(context, Quad, Dark, null, w, h, null, pixel);
-                    }
-                    else
-                    {
-                        Corners(p.U0, p.V0, p.U0 + edge, p.V1, h, Vector2.zero);
-                        RSlant.Feathered(context, Quad, Lit, null, w, h, null, pixel);
-                        Corners(p.U1 - edge, p.V0, p.U1, p.V1, h, Vector2.zero);
-                        RSlant.Feathered(context, Quad, Dark, null, w, h, null, pixel);
-                    }
-                }
-            }
-
-            // The rectangle (u0, v0)-(u1, v1) of the upright panel (u across from its left side, v down) leaned like the
-            // panel - a point at height v moves right by lean * (1 - v / h) - and moved by `shift`: a parallelogram,
-            // clockwise on screen.
-            void Corners(float u0, float v0, float u1, float v1, float h, Vector2 shift)
-            {
-                Quad.Clear();
-                Quad.Add(new Vector2(u0 + lean * (1f - v0 / h), v0) + shift);
-                Quad.Add(new Vector2(u1 + lean * (1f - v0 / h), v0) + shift);
-                Quad.Add(new Vector2(u1 + lean * (1f - v1 / h), v1) + shift);
-                Quad.Add(new Vector2(u0 + lean * (1f - v1 / h), v1) + shift);
-            }
-
-            static void Add(float u0, float v0, float u1, float v1, float alpha, bool bevel)
-                => Pieces.Add(new Piece { U0 = Mathf.Min(u0, u1), V0 = Mathf.Min(v0, v1), U1 = Mathf.Max(u0, u1), V1 = Mathf.Max(v0, v1), Alpha = alpha, Bevel = bevel });
-
-            // The frame's pieces for an upright panel `across` x `tall`.
-            static void Build(float across, float tall)
-            {
-                Pieces.Clear();
-                // the fine line: top and foot the whole way, the sides between them (no doubled corners)
-                float o = LineOff, half = LineWide / 2f;
-                Add(-o - half, -o - half, across + o + half, -o + half, LineAlpha, false);
-                Add(-o - half, tall + o - half, across + o + half, tall + o + half, LineAlpha, false);
-                Add(-o - half, -o + half, -o + half, tall + o - half, LineAlpha, false);
-                Add(across + o - half, -o + half, across + o + half, tall + o - half, LineAlpha, false);
-
-                // each corner, drawn for the top left in its own frame (x across, y down, both from the corner) and mirrored
-                for (int corner = 0; corner < 4; corner++)
-                {
-                    bool right = corner % 2 == 1, foot = corner >= 2;
-                    float U(float x) => right ? across - x : x;
-                    float V(float y) => foot ? tall - y : y;
-                    void Part(float x0, float y0, float x1, float y1, bool bevel) => Add(U(x0), V(y0), U(x1), V(y1), 1f, bevel);
-
-                    float ho = -HeavyOff, hw = HeavyWide / 2f;
-                    Part(ho - hw, ho - hw, HeavyArm, ho + hw, true);
-                    Part(ho - hw, ho + hw, ho + hw, HeavyArm, true);
-                    Part(HeavyArm + TickGap, ho - hw, HeavyArm + TickGap + TickLong, ho + hw, true);
-                    Part(ho - hw, HeavyArm + TickGap, ho + hw, HeavyArm + TickGap + TickLong, true);
-                    float lo = -LightOff, lw = LightWide / 2f;
-                    Part(lo - lw, lo - lw, LightArm, lo + lw, false);
-                    Part(lo - lw, lo + lw, lo + lw, LightArm, false);
-                    Part(SquareAt, SquareAt, SquareAt + SquareWide, SquareAt + SquareWide, false);
-                }
-
-                // over the top's middle: a heavy bar on the fine line and a light one above it
-                float mid = across / 2f;
-                Add(mid - TopBarLong / 2f, -TopBarAt - HeavyWide / 2f, mid + TopBarLong / 2f, -TopBarAt + HeavyWide / 2f, 1f, true);
-                Add(mid - TopBarThinLong / 2f, -TopBarThinAt - LightWide / 2f, mid + TopBarThinLong / 2f, -TopBarThinAt + LightWide / 2f, 1f, false);
             }
         }
     }

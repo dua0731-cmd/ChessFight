@@ -665,7 +665,7 @@ namespace ChessFight.RagdollLab
             if (Finished) return Loc.T("모든 단계를 마쳤어요");
             if (current < 0 || current >= lessons.Count) return "";
             var lesson = lessons[current];
-            return Loc.F("{0}단계 · {1}", lesson.label, Loc.T(lesson.title));
+            return Loc.F("{0}단계 {1}", lesson.label, Loc.T(lesson.title));
         }
 
         // The Esc menu's leave: open only when the tutorial was done before (a replay) or is finished now.

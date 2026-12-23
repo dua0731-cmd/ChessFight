@@ -34,7 +34,7 @@ namespace ChessFight.RagdollLab
             {var corner=new Vector3(b.x,a.y,a.z);Line(a,corner);Line(corner,b);}
             else Line(a,b);
             Box("Destination",b,new Vector3(.3f,.3f,.08f),teal);
-            Caption(game.id+" · "+(ply/2+1)+(ply%2==0?". ":"... ")+row[5],new Vector3(0,8.65f,-.6f),8,Color.white);
+            Caption(game.id+"  "+(ply/2+1)+(ply%2==0?". ":"... ")+row[5],new Vector3(0,8.65f,-.6f),8,Color.white);
         }
         static Vector3 Square(int i) => new Vector3(i%8-3.5f,4+i/8-3.5f,-.5f);
         void Box(string name,Vector3 pos,Vector3 size,Material mat)

@@ -25,11 +25,15 @@ namespace ChessFight.Network
             KindObstacle, KindMiniGame, KindObstacle, KindMiniGame, KindObstacle, KindFinal,
         };
 
+        // R1145: a section's name for the screen. "국왕 알현실 E · 왕좌 계단" is what prefabs and saved records hold, so the
+        // name stays and only its middle dot is not shown.
+        public static string Words(string name) => string.IsNullOrEmpty(name) ? "" : name.Replace(" · ", ": ");
+
         // The obstacle slots follow the palace's three phases (concept art v2: 바깥뜰 1-x, 아랫궁 2-x, 윗궁 3-x).
         public static readonly string[] SlotNames =
         {
-            "장애물 1 (초반 · 바깥뜰)", "미니게임 1", "장애물 2 (중반 · 아랫궁)", "미니게임 2",
-            "장애물 3 (후반 · 윗궁)", "엔딩 구간",
+            "장애물 1 (초반, 바깥뜰)", "미니게임 1", "장애물 2 (중반, 아랫궁)", "미니게임 2",
+            "장애물 3 (후반, 윗궁)", "엔딩 구간",
         };
 
         // One pick per slot. options[slot] lists the ids the slot may take (one id per prefab; the caller

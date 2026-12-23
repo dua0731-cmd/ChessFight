@@ -26,11 +26,11 @@ namespace ChessFight.PawnRush
             bool left = transform.InverseTransformPoint(station.transform.position).x < 0f;
             if (station.Gate != null && station.Gate.IsOpen) return Loc.T(left ? "입구 기준 왼쪽 출구가 열렸습니다" : "입구 기준 오른쪽 출구가 열렸습니다");
             if (game == PawnRushMissions.Paint)
-                return Loc.T(team == Teams.White ? "중앙 공용 판  ·  밝은 칸을 칠하세요" : "중앙 공용 판  ·  어두운 칸을 칠하세요");
+                return Loc.T(team == Teams.White ? "중앙 공용 판에서 밝은 칸을 칠하세요" : "중앙 공용 판에서 어두운 칸을 칠하세요");
             if (p.z < 5.5f || Mathf.Abs(p.x) < 2f)
-                return Loc.T(left ? "입구에서 왼쪽으로  ·  우리 팀 진영" : "입구에서 오른쪽으로  ·  우리 팀 진영");
+                return Loc.T(left ? "우리 팀 진영은 입구에서 왼쪽" : "우리 팀 진영은 입구에서 오른쪽");
             if ((p.x < 0f) != left)
-                return Loc.T(left ? "상대 진영  ·  우리 진영은 입구 기준 왼쪽" : "상대 진영  ·  우리 진영은 입구 기준 오른쪽");
+                return Loc.T(left ? "상대 진영입니다. 우리 진영은 입구에서 왼쪽" : "상대 진영입니다. 우리 진영은 입구에서 오른쪽");
             return teamHunts[team] != null ? teamHunts[team].HuntHint : null;
         }
 
@@ -135,7 +135,7 @@ namespace ChessFight.PawnRush
         {
             if (game < 0 || game >= PawnRushMissions.Count) return;
             float since = Time.time - briefAt;
-            string[] how = Loc.T(PawnRushMissions.HowTo[game]).Split(new[] { " · " }, System.StringSplitOptions.None);
+            string[] how = Loc.T(PawnRushMissions.HowTo[game]).Split('\n');
             bool full = since < BriefSeconds;
             float alpha = full ? Mathf.Clamp01(since / .25f) * Mathf.Clamp01((BriefSeconds - since) / .5f) : Mathf.Clamp01((since - BriefSeconds) / .4f);
             string title = Loc.T(PawnRushMissions.Names[game]).Substring(2);
@@ -181,8 +181,8 @@ namespace ChessFight.PawnRush
                 HudGlass.Pill(pill, mine ? HudGlass.Gold : new Color(243 / 255f, 235 / 255f, 221 / 255f, .14f * dim));
                 HudGlass.Text(pill, tag, HudGlass.Body, 10f * u, mine ? HudGlass.Dark : HudGlass.Alpha(HudGlass.Ivory, .75f * dim), TextAnchor.MiddleCenter, true);
                 string where = shared
-                    ? Loc.T(team == Teams.White ? "가운데 공용 판 · 밝은 칸" : "가운데 공용 판 · 어두운 칸")
-                    : Loc.T(side == 0 ? "입구에서 왼쪽 진영" : "입구에서 오른쪽 진영") + " · " + Loc.T(team == Teams.White ? "청록색" : "주황색");
+                    ? Loc.T(team == Teams.White ? "가운데 공용 판의 밝은 칸" : "가운데 공용 판의 어두운 칸")
+                    : Loc.T(side == 0 ? "입구에서 왼쪽 진영" : "입구에서 오른쪽 진영") + ", " + Loc.T(team == Teams.White ? "청록색" : "주황색");
                 HudGlass.Text(new Rect(chip.x, chip.y + 27f * u, chip.width, 16f * u), where, HudGlass.Body, 11f * u,
                               HudGlass.Alpha(HudGlass.Ivory, (mine ? .85f : .7f) * dim), TextAnchor.MiddleCenter);
             }
@@ -192,11 +192,11 @@ namespace ChessFight.PawnRush
         // has one (R687: pieces taken, towers rung ... "3 / 6").
         void RuleStrip(float s, string title, string what)
         {
-            string rest = "  ·  " + what;
+            string rest = "    " + what;
             if (stations != null)
                 foreach (var station in stations)
                     if (station != null && station.Team == hintTeam && station.Game is IProgressCount counted && counted.Total > 0)
-                        rest += "  ·  " + counted.Done + " / " + counted.Total;
+                        rest += "  (" + counted.Done + "/" + counted.Total + ")";
             var titleFont = HudGlass.Display(title);
             float tw = HudGlass.Width(title, titleFont, 15f * s), rw = HudGlass.Width(rest, HudGlass.Body, 14f * s, true);
             float w = Mathf.Min(tw + rw + 32f * s, Screen.width - 16f), h = 30f * s;

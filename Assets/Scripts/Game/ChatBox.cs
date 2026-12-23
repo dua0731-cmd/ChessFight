@@ -242,6 +242,7 @@ namespace ChessFight.Game
             box.EnableInClassList("chat-lobby", Where == Layout.Lobby);
             box.EnableInClassList("chat-match", Where == Layout.Match || Where == Layout.Room);
             box.EnableInClassList("chat-room", Where == Layout.Room);
+            StandInRoom(Where == Layout.Room);
             Show(box, true);
 
             bool blocked = Blocked();
@@ -337,6 +338,28 @@ namespace ChessFight.Game
 
         bool Usable(ChatChannel c) => canUse != null && canUse(c);
 
+        // R1147: over a room's screen the chat stands on that screen's own stage (beside 방 나가기), placed and scaled with it
+        // at any shape of window; elsewhere the stylesheet places it.
+        void StandInRoom(bool on)
+        {
+            if (on && box.parent != null && LoadingScreenView.FitStage(box.parent.layout.width, box.parent.layout.height, out float left, out float top, out float k))
+            {
+                inRoom = true;
+                box.style.left = left + LoadingScreenView.RoomChatLeft * k;
+                box.style.bottom = top + LoadingScreenView.RoomChatBottom * k;
+                box.style.scale = new Scale(new Vector2(k, k));
+            }
+            else if (!on && inRoom)
+            {
+                inRoom = false;
+                box.style.left = StyleKeyword.Null;
+                box.style.bottom = StyleKeyword.Null;
+                box.style.scale = StyleKeyword.Null;
+            }
+        }
+
+        bool inRoom;
+
         static bool Blocked()
         {
             if (SettingsWindow.IsOpen) return true;
@@ -405,7 +428,7 @@ namespace ChessFight.Game
                 string target = channel == ChatChannel.Friend ? FriendTarget?.Invoke() ?? "" : "";
                 // R1024: the 친구 channel names the friend ("캐슬링님에게 말하기"), or how to reach one when nobody is talked to yet.
                 placeholder.text = channel != ChatChannel.Friend ? Loc.F("{0}에 말하기", Loc.T(ChatText.Label(channel)))
-                    : target != "" ? Loc.F("{0}님에게 말하기", target) : Loc.T("/w 친구이름 할 말 · /? 명령어");
+                    : target != "" ? Loc.F("{0}님에게 말하기", target) : Loc.T("/w 친구이름 할 말, /? 명령어 보기");
                 Show(placeholder, string.IsNullOrEmpty(field.value));
             }
             bool error = noteError && now < noteUntil;

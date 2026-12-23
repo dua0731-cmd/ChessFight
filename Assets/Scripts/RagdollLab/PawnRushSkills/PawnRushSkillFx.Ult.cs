@@ -110,17 +110,7 @@ namespace ChessFight.RagdollLab
                 return White(Mathf.Clamp01(Mathf.Exp(-d / 0.022f) * 1.2f + Mathf.Exp(-d / 0.09f) * 0.25f));
             });
             texStars = new Texture2D(1024, 512, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.HideAndDontSave };
-            var px = new Color32[1024 * 512];
-            for (int i = 0; i < px.Length; i++) px[i] = new Color32(0, 0, 0, 255);
-            var rnd = new System.Random(1912);
-            for (int i = 0; i < 2600; i++)
-            {
-                int x = rnd.Next(1024), y = 40 + rnd.Next(472);
-                float b = Mathf.Pow((float)rnd.NextDouble(), 3f);
-                byte c = (byte)(70 + 185 * b);
-                px[y * 1024 + x] = new Color32(c, c, (byte)Mathf.Min(255, c + 20), 255);
-            }
-            texStars.SetPixels32(px);
+            texStars.SetPixels32(FxPixels.Of("stars", StarPixels));
             texStars.Apply(true, true);
             matFrame = Glow(texFrame);
             matSky = Glow(texStars, opacity: 1f);
@@ -140,6 +130,21 @@ namespace ChessFight.RagdollLab
             Destroy(tmp);
         }
 
+        static Color32[] StarPixels()
+        {
+            var px = new Color32[1024 * 512];
+            for (int i = 0; i < px.Length; i++) px[i] = new Color32(0, 0, 0, 255);
+            var rnd = new System.Random(1912);
+            for (int i = 0; i < 2600; i++)
+            {
+                int x = rnd.Next(1024), y = 40 + rnd.Next(472);
+                float b = Mathf.Pow((float)rnd.NextDouble(), 3f);
+                byte c = (byte)(70 + 185 * b);
+                px[y * 1024 + x] = new Color32(c, c, (byte)Mathf.Min(255, c + 20), 255);
+            }
+            return px;
+        }
+
         void DestroyUlt()
         {
             DestroyImpact();   // (the game's time given back if a slow motion was under way)
@@ -152,7 +157,7 @@ namespace ChessFight.RagdollLab
             DestroyBrilliant();  // the board's patches (PawnRushSkillFx.Brilliant.cs)
             DestroyHud();        // the HUD's words and pop words (PawnRushSkillFx.Hud.cs)
             UltSoundsDestroy();  // the new clips and the beds (PawnRushSkillFx.Sounds.cs)
-            foreach (var o in new Object[] { texFrame, texStars, texDome, meshCube }) if (o != null) Destroy(o);
+            foreach (var o in new Object[] { texFrame, texStars, texDome, texStoneEdge, meshCube }) if (o != null) Destroy(o);
         }
 
         UltShow ShowOf(RagdollPawn by)

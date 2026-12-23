@@ -436,10 +436,10 @@ namespace ChessFight.RagdollLab
         string GdLine(UltShow u)
         {
             int shots = u.by != null ? u.by.PlanNote & RagdollPawn.GdShotsMask : 0;
-            return $"남은 빛 {shots}발  ·  꿰인 적 {u.struckSet.Count}";
+            return $"남은 빛 {shots}발, 꿰인 적 {u.struckSet.Count}";
         }
 
         string GdWarning(UltShow u, RagdollPawn me) =>
-            u.state is GdFx f && f.onLine.Contains(me) ? "빛의 대각선이 겨눠요 — 줄에서 엇갈려 비켜요!" : null;
+            u.state is GdFx f && f.onLine.Contains(me) ? "빛의 대각선이 겨눠요. 줄에서 엇갈려 비켜요!" : null;
     }
 }

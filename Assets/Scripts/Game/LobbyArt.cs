@@ -7,43 +7,40 @@ namespace ChessFight.Game
     // R1135: what the lobby's menus draw for themselves.
     public static class LobbyArt
     {
-        // The place of a mode's picture - the lobby's mode card and the mode screen's two - until the user's shots of the game
-        // are in: the mode's medallion (Resources/Menu/ModeIcon_*) before a castle and a chessboard (Resources/Menu/
-        // ModeField.shader). Under the pointer the medallion comes forward and the board runs (not with 화면 흔들림 줄이기).
-        // It fills its parent. `card`: the lobby's flat card, where it fades in from the left behind the words.
+        // The picture of the lobby's mode card (the mode screen's cards: CrestArt).
+        // The mode's film (ModeFilm) coming in from the left behind the words, with the mode's large medallion (Resources/Menu/ModeIcon_*)
+        // on it: 폰 러쉬 the camera going through its maps (R1139), 소드 파이트 a sword fight, the king left of the medallion and the
+        // knight right of it (R1146). Under the pointer the medallion comes forward.
+        // It fills its parent.
         public sealed class ModeEmblem : VisualElement
         {
-            // sky's top, sky at the horizon, far towers, near towers, light squares, dark squares
-            static readonly int[] Gold = { 0x2A160B, 0xE89A3E, 0x7A451E, 0x34190C, 0xF2D9A6, 0x6B3A1E };
-            static readonly int[] Steel = { 0x10141C, 0x8FA6BE, 0x3E4A5C, 0x171C26, 0xDCE3EA, 0x39424F };
-            static readonly int[] Colours =
-            {
-                Shader.PropertyToID("_High"), Shader.PropertyToID("_Low"), Shader.PropertyToID("_Far"),
-                Shader.PropertyToID("_Near"), Shader.PropertyToID("_Light"), Shader.PropertyToID("_Dark")
-            };
-            static readonly int SizeId = Shader.PropertyToID("_Size"), FocusId = Shader.PropertyToID("_Focus"), FadeId = Shader.PropertyToID("_Fade"),
-                                RunId = Shader.PropertyToID("_Run"), MedalId = Shader.PropertyToID("_Medal");
-            const float Lean = -7f, Grow = .05f, RunSpeed = .5f;
+            const float Lean = -7f, Grow = .05f;
+            // While a match is looked for the lobby card's medallion is this large (share of the card's height), whole inside its ring.
+            const float SearchRadius = .365f, RingRadius = .475f, Settling = .42f, FlipTime = .55f, FlipEvery = 2.7f, SearchDim = .42f;
+            // The sword fight is a night's: dimmed as much it would not be seen.
+            const float SwordSearchDim = .62f;
+            // The film begins this share of the card's width before the picture's place.
+            const float FilmReach = .21f;
 
-            readonly bool wide;
             readonly VisualElement shade, medal;
-            Material paint;
-            RenderTexture field;
-            bool sword, known, dirty, over;
-            float forward, run, drawnAt;
+            Texture shown;
+            readonly SearchRing ring;
+            bool searching;
+            float search, searchAt;
+            bool sword, known, over;
+            float forward;
 
-            public ModeEmblem(bool card)
+            public ModeEmblem()
             {
-                wide = card;
                 pickingMode = PickingMode.Ignore;
                 Fill(this);
                 style.overflow = Overflow.Hidden;
-                style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
+                generateVisualContent += DrawCut;
                 shade = Part(MenuArt.RadialTexture());
                 shade.style.unityBackgroundImageTintColor = new Color(.03f, .015f, .005f, StageKit.Darkening(.75f));
                 medal = Part(null);
+                Add(ring = new SearchRing());
                 RegisterCallback<GeometryChangedEvent>(_ => Settle());
-                RegisterCallback<DetachFromPanelEvent>(_ => Release());
                 schedule.Execute(Tick).Every(16);
             }
 
@@ -63,105 +60,131 @@ namespace ChessFight.Game
                 if (known && now == sword) return;
                 known = true;
                 sword = now;
+                Frame(null);
                 var picture = Resources.Load<Texture2D>("Menu/ModeIcon_" + (sword ? "SwordFight" : "PawnRush"));
                 medal.style.backgroundImage = picture != null ? new StyleBackground(picture) : new StyleBackground(StyleKeyword.None);
-                dirty = true;
+                Settle();
             }
 
             public bool Over { set => over = value; }
 
+            // While a match is looked for (the lobby's card): the medallion turns over like a coin and draws in, the picture behind it
+            // dims, and the ring goes round it; it turns over again every few seconds. Back as it was afterwards.
+            public bool Searching
+            {
+                set
+                {
+                    if (searching == value) return;
+                    searching = value;
+                    if (value) searchAt = Time.unscaledTime;
+                }
+            }
+
+            // The medallion's width as it turns over: the coin seen from the side is a line.
+            float Coin()
+            {
+                if (!searching || GameSettings.ReduceShake) return 1f;
+                float t = (Time.unscaledTime - searchAt) % FlipEvery / FlipTime;
+                return t >= 1f ? 1f : Mathf.Max(.05f, Mathf.Abs(Mathf.Cos(Mathf.PI * Mathf.SmoothStep(0f, 1f, t))));
+            }
+
+            void Search(float dt)
+            {
+                float to = searching ? 1f : 0f;
+                bool moving = !Mathf.Approximately(search, to);
+                if (moving)
+                {
+                    search = Mathf.MoveTowards(search, to, dt / Settling);
+                    Place();
+                    MarkDirtyRepaint();
+                }
+                if (search <= 0f && !moving) return;
+                ring.Set(sword, Mathf.Clamp01(search * 2f - 1f), Time.unscaledTime - searchAt);
+            }
+
+            float SearchShare => search * search * (3f - 2f * search);
+
             // The medallion's middle and radius, shares of the box (the radius of its height).
-            Vector2 Middle => wide ? new Vector2(.58f, .5f) : new Vector2(.5f, .46f);
-            float Radius => wide ? .62f : .325f;
+            Vector2 Middle => new Vector2(.60f, .5f);
+            const float Radius = .62f;
 
             void Settle()
             {
                 float w = resolvedStyle.width, h = resolvedStyle.height;
                 if (float.IsNaN(w) || w < 2f || float.IsNaN(h) || h < 2f) return;
-                Put(medal, w, h, Radius, 0f);
-                Put(shade, w, h, Radius * 1.42f, .06f);
+                // (measured on the parent, or it would grow at every settling)
+                float from = parent != null ? -Mathf.Round(parent.resolvedStyle.width * FilmReach) : 0f;
+                if (!float.IsNaN(from) && !Mathf.Approximately(resolvedStyle.left, from)) style.left = from;   // its new width comes back here
                 medal.style.rotate = new Rotate(new Angle(Lean, AngleUnit.Degree));
-                dirty = true;
+                Place();
+            }
+
+            void Place()
+            {
+                float w = resolvedStyle.width, h = resolvedStyle.height;
+                if (float.IsNaN(w) || w < 2f || float.IsNaN(h) || h < 2f) return;
+                float radius = Mathf.Lerp(Radius, SearchRadius, SearchShare);
+                Put(medal, w, h, radius, 0f);
+                Put(shade, w, h, radius * 1.42f, .06f);
+                Put(ring, w, h, RingRadius, 0f);
             }
 
             void Put(VisualElement e, float w, float h, float radius, float lower)
             {
-                float r = radius * h;
+                float r = radius * h, across = Middle.x + .06f * SearchShare;   // clear of the words
                 e.style.width = e.style.height = r * 2f;
-                e.style.left = Middle.x * w - r;
+                e.style.left = across * w - r;
                 e.style.top = (Middle.y + lower) * h - r;
             }
 
             void Tick(TimerState time)
             {
-                if (dirty || (field != null && (!field.IsCreated() || Mathf.Abs(Density() - drawnFor) > .01f))) { dirty = false; Draw(); return; }
-                float to = over ? 1f : 0f;
-                if (!over && forward <= 0f) return;
+                if (known && Seen()) Frame(ModeFilm.Show(sword ? ModeFilm.SwordVideo : ModeFilm.Video));
                 float dt = Mathf.Min(.05f, time.deltaTime / 1000f);
+                bool search = (searching || this.search > 0f) && Seen();
+                if (search) Search(dt);
+                float to = over ? 1f : 0f;
+                if (!over && forward <= 0f && !search) return;
                 forward = Mathf.MoveTowards(forward, to, dt / .2f);
                 float ease = forward * forward * (3f - 2f * forward);
-                medal.style.scale = new Scale(Vector3.one * (1f + Grow * ease));
+                medal.style.scale = new Scale(new Vector3(Coin(), 1f, 1f) * (1f + Grow * ease));
                 medal.style.rotate = new Rotate(new Angle(Lean * (1f - ease), AngleUnit.Degree));
-                if (GameSettings.ReduceShake) return;
-                run = (run + dt * RunSpeed * ease) % 2f;   // the squares come round again every two
-                if (Time.unscaledTime - drawnAt > .024f) Draw();
             }
 
-            // The screen's pixels to one of the page's: another window of the same shape has another.
-            float drawnFor;
-            float Density()
+            // The film's picture now, or its first frame while there is none.
+            void Frame(Texture moving)
             {
-                float page = panel != null ? panel.visualTree.layout.width : 0f;
-                return page > 0f ? Mathf.Clamp(Screen.width / page, 1f, 3f) : 1.5f;
-            }
-
-            void Draw()
-            {
-                float w = resolvedStyle.width, h = resolvedStyle.height;
-                if (!known || float.IsNaN(w) || w < 2f || float.IsNaN(h) || h < 2f) return;
-                if (paint == null)
-                {
-                    var shader = Resources.Load<Shader>("Menu/ModeField");
-                    if (shader == null) return;
-                    paint = new Material(shader) { name = "Mode field", hideFlags = HideFlags.HideAndDontSave };
-                }
-                float density = drawnFor = Density();
-                int pw = Mathf.Clamp(Mathf.RoundToInt(w * density), 16, 1280), ph = Mathf.Clamp(Mathf.RoundToInt(h * density), 16, 1280);
-                if (field == null || field.width != pw || field.height != ph)
-                {
-                    Drop();
-                    field = new RenderTexture(pw, ph, 0, RenderTextureFormat.ARGB32) { name = "Mode field", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
-                    style.backgroundImage = new StyleBackground(Background.FromRenderTexture(field));
-                }
-                var colours = sword ? Steel : Gold;
-                for (int i = 0; i < Colours.Length; i++) paint.SetColor(Colours[i], MenuArt.Hex(colours[i]));
-                paint.SetVector(SizeId, new Vector4(pw, ph, 0f, 0f));
-                paint.SetVector(FocusId, new Vector4(Middle.x, 1f - Middle.y, wide ? .42f : .40f, 1f));
-                paint.SetVector(FadeId, wide ? new Vector4(0f, .42f, 0f, 0f) : Vector4.zero);
-                paint.SetFloat(MedalId, Radius);
-                paint.SetFloat(RunId, run);
-                var active = RenderTexture.active;
-                Graphics.Blit(null, field, paint);
-                RenderTexture.active = active;
-                drawnAt = Time.unscaledTime;
+                var now = moving != null ? moving : StreamingArt.Picture(sword ? ModeFilm.SwordPicture : ModeFilm.Still, true);
+                if (now == shown && now != null) return;
+                shown = now;
                 MarkDirtyRepaint();
             }
 
-            void Drop()
+            // The film is drawn here and not as a background, cut to the card's leaning sides.
+            void DrawCut(MeshGenerationContext context)
             {
-                if (field == null) return;
-                style.backgroundImage = StyleKeyword.None;
-                field.Release();
-                Object.Destroy(field);
-                field = null;
+                var card = parent?.parent;
+                if (card == null) return;
+                var at = new Rect(parent.layout.x + layout.x, parent.layout.y + layout.y, layout.width, layout.height);
+                var size = card.layout.size;
+                float dim = Mathf.Lerp(1f, sword ? SwordSearchDim : SearchDim, SearchShare);
+                SlantPlate.Picture(context, shown, at, size, true, t => FilmShare(t) * dim);
             }
 
-            void Release()
+            // On the screen: none of what it lies in is put away (the lobby in a match, the mode screen while it is shut).
+            bool Seen()
             {
-                Drop();
-                if (paint != null) Object.Destroy(paint);
-                paint = null;
-                dirty = true;
+                for (VisualElement e = this; e != null; e = e.hierarchy.parent)
+                    if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.visibility == Visibility.Hidden) return false;
+                return panel != null;
+            }
+
+            // How much of the film shows at a share of its width: none where it begins, so that no edge shows there,
+            // more past the words, less at the arrow.
+            static float FilmShare(float t)
+            {
+                float dark = t < .28f ? Mathf.Lerp(1f, .55f, t / .28f) : t < .55f ? Mathf.Lerp(.55f, 0f, (t - .28f) / .27f) : t < .84f ? 0f : .6f * (t - .84f) / .16f;
+                return 1f - StageKit.Darkening(dark);
             }
         }
 

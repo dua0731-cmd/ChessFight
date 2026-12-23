@@ -54,7 +54,7 @@ namespace ChessFight.Game
         LoadingContent walkContent;
         // R548: this PC's own start (the reveal's fallback clock) and whether the reveal is skipped (RevealTime).
         double revealFrom = -1;
-        bool revealSkip;
+        bool revealSkip, swordMatch;
         // R596: when this load reached each step (realtime, -1 not yet), for the one line it logs once warmed up.
         float loadedAt = -1, openedAt = -1, warmFrom = -1;
 
@@ -84,7 +84,7 @@ namespace ChessFight.Game
             var content = LoadingContent.For(mode, Math.Max(white, black));
             // The start time is already set: this player is coming back into the match
             // it left (R538) and goes in as soon as it has loaded.
-            if (session.StartAt > 0) content.Kicker += " · 경기로 복귀";
+            if (session.StartAt > 0) content.Kicker += ", " + Loc.T("경기로 복귀");
 
             // R693 (the user 2026-11-17: random matching only counts the time on the lobby screen, "like 배틀그라운드"):
             // the lobby stood through the search, so the party walks out of its gate now, the lobby saying "상대를
@@ -144,6 +144,9 @@ namespace ChessFight.Game
             view.State.Reveal = RevealTime(session);
             // R624: Sword Fight's found / pick / team / clash screens (not for a player coming back into a running match)
             view.State.SwordPick = content.SwordPick && !revealSkip;
+            // R1148: that player's own screen (LoadingScreenView.Back.cs), with each one's piece in Sword Fight
+            view.State.Returning = revealSkip;
+            swordMatch = content.SwordPick;
         }
 
         // R693: the party is through the lobby's gate (or took too long, or the lobby is gone): the screen comes up.
@@ -288,13 +291,13 @@ namespace ChessFight.Game
             state.StartNote = !session.EarlyStartMode || session.Started || session.Match == 0 || session.JoiningLive ? ""
                 // R644: the room's owner is a PC that has gone silent; nothing starts until Steam takes it out of the room.
                 : session.RoomHeld ? Loc.T(SteamSession.RoomHeldMessage)
-                : state.CanStart ? Loc.F("{0} 대 {1} · 지금 시작할 수 있어요 ({2}명이 차면 자동으로 시작)", white, black, session.RoomSize * 2)
-                : !session.IsManager && ready ? Loc.F("{0} 대 {1} · 방장이 시작할 수 있어요", white, black)
+                : state.CanStart ? Loc.F("{0} 대 {1}, 지금 시작할 수 있어요 ({2}명이 차면 자동으로 시작)", white, black, session.RoomSize * 2)
+                : !session.IsManager && ready ? Loc.F("{0} 대 {1}, 방장이 시작할 수 있어요", white, black)
                 // R525: the start waits (up to SteamSession.JoinGrace) for players already in the room to get their seats.
-                : session.SeatingJoiners > 0 ? Loc.F("{0} 대 {1} · 방에 들어온 {2}명이 자리를 받는 중이에요", white, black, session.SeatingJoiners)
-                : white < min || black < min ? Loc.F("{0} 대 {1} · 팀마다 {2}명 이상이면 시작할 수 있어요", white, black, min)
-                : white != black ? Loc.F("{0} 대 {1} · 두 팀 인원이 같아야 시작할 수 있어요", white, black)
-                : Loc.F("{0} 대 {1} · 모두 입장하면 시작할 수 있어요", white, black);
+                : session.SeatingJoiners > 0 ? Loc.F("{0} 대 {1}, 방에 들어온 {2}명이 자리를 받는 중이에요", white, black, session.SeatingJoiners)
+                : white < min || black < min ? Loc.F("{0} 대 {1}, 팀마다 {2}명 이상이면 시작할 수 있어요", white, black, min)
+                : white != black ? Loc.F("{0} 대 {1}, 두 팀 인원이 같아야 시작할 수 있어요", white, black)
+                : Loc.F("{0} 대 {1}, 모두 입장하면 시작할 수 있어요", white, black);
             int seconds = Mathf.FloorToInt(Time.unscaledTime - matchingSince);
             state.Clock = $"{seconds / 60:00}:{seconds % 60:00}";
             // R294: a new host in the waiting room says so for a few seconds (who, and why: the best PC).
@@ -356,24 +359,24 @@ namespace ChessFight.Game
                 state.CanAddTeamBot[team] = session.CanAddTestBot(team);
                 state.CanRemoveTeamBot[team] = session.CanEditTestBots && session.TestBots(team) > 0;
             }
-            string seats = Loc.F("{0} 대 {1}", white, black) + (watching > 0 ? " · " + Loc.F("관전 {0}", watching) : "");
+            // R1147: only what the start waits for - how many sit where stands over the seats on the room's screen.
             state.RoomNote = session.RoomHeld ? Loc.T(SteamSession.RoomHeldMessage)
                 // R1048: back from a match - the room opens again once its host is back, and starts once everyone is.
-                : session.RoomReopening ? seats + " · " + Loc.T("방을 다시 여는 중이에요 · 다른 플레이어가 결과를 보는 중")
-                : session.AwayCount > 0 ? seats + " · " + Loc.F("결과를 보는 {0}명이 돌아오면 시작할 수 있어요", session.AwayCount)
+                : session.RoomReopening ? Loc.T("다른 플레이어가 결과를 보고 있어 방을 다시 여는 중이에요")
+                : session.AwayCount > 0 ? Loc.F("결과를 보는 {0}명이 돌아오면 시작할 수 있어요", session.AwayCount)
                 // R697: Pawn Rush's spectators go into the match and watch; another mode's room waits for the seats to empty.
-                : watching > 0 && !session.SpectatingAllowed ? seats + " · " + Loc.T("이 모드는 관전석이 비어야 시작할 수 있어요")
-                : white + black < 2 ? seats + " · " + Loc.T("2명 이상이면 시작할 수 있어요 (봇 포함)")
-                : state.CanStart ? seats + " · " + Loc.T("지금 시작할 수 있어요")
-                : session.IsManager ? seats + " · " + Loc.T("모두 입장하면 시작할 수 있어요")
-                : seats + " · " + Loc.T("방장이 시작하기를 기다리는 중");
-            state.Step = session.NoteShowing ? session.Note
-                       : session.IsManager ? Loc.T("방 번호를 친구에게 알려 주세요") : Loc.T("방장이 시작하기를 기다리는 중");
+                : watching > 0 && !session.SpectatingAllowed ? Loc.T("이 모드는 관전석이 비어야 시작할 수 있어요")
+                : white + black < 2 ? Loc.T("2명 이상이면 시작할 수 있어요 (봇 포함)")
+                : state.CanStart ? Loc.T("지금 시작할 수 있어요")
+                : session.IsManager ? Loc.T("모두 입장하면 시작할 수 있어요")
+                : Loc.T("방장이 시작하기를 기다리는 중");
+            // what the session just said takes the note's place for its few seconds
+            state.Step = session.NoteShowing ? session.Note : "";
             foreach (ulong id in session.Spectators)
             {
                 if (id == session.Self) state.SpecMe = state.SpecKeys.Count;
                 state.SpecKeys.Add(id);
-                state.SpecNames.Add(session.InRoomNow(id) ? session.Name(id) : Loc.F("{0} · 결과 보는 중", session.Name(id)));
+                state.SpecNames.Add(session.InRoomNow(id) ? session.Name(id) : Loc.F("{0} (결과 보는 중)", session.Name(id)));
                 state.SpecCanMove.Add(session.CanMovePlayer(id));
                 state.SpecCanKick.Add(session.CanKick(id));
             }
@@ -492,7 +495,7 @@ namespace ChessFight.Game
             state.Clear();
             foreach (var p in session.Roster.Values.OrderBy(p => p.Team).ThenBy(p => p.Slot))
                 Add(state, session, p.Id, p.Team, session.LoadPercent(p.Id) >= MatchStart.Ready);
-            if (state.SwordPick) FillSwordPicks(state, session);
+            if (state.SwordPick || swordMatch && state.Returning) FillSwordPicks(state, session);
         }
 
         // R624: each player's Sword Fight piece for the entrance screen (State.Keys order): the picks held while the cards
@@ -534,13 +537,14 @@ namespace ChessFight.Game
             if (!session.Online || session.Match == 0) { Finish(); return ""; }
 
             double start = session.StartAt;
-            // A late player finds the start already past and goes at once.
-            if (start > 0 && clock() >= start) { Finish(); return ""; }
+            // A late player finds the start already past and goes at once. (R1148: Pawn Rush's opens ahead of it, for the
+            // 3, 2, 1 in the match itself.)
+            if (start > 0 && clock() >= start - MatchStart.OpensAhead(session.MatchMode?.Key)) { Finish(); return ""; }
             if (start == 0 && now - readyAt >= MatchStart.ClientGiveUp) { Finish(); return ""; }
 
             bool everyone = session.Roster.Keys.All(id => session.LoadPercent(id) >= MatchStart.Ready);
             if (start == 0) return Loc.T("다른 플레이어를 기다리는 중");
-            return everyone ? Loc.T("모두 준비 완료 · 곧 출발해요") : Loc.T("곧 출발해요 · 늦는 플레이어는 준비되는 대로 따라와요");
+            return everyone ? Loc.T("모두 준비됐어요. 곧 출발해요") : Loc.T("곧 출발해요. 늦는 플레이어는 준비되는 대로 따라와요");
         }
 
         void Finish()

@@ -83,8 +83,8 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < SndIds; i++)
             {
                 var id = (UltClipId)i;
-                var loop = SndLoop(id);
-                var one = SndOneShot(id, clack, loop);
+                var loop = FxPixels.Of("loop " + id, () => SndLoop(id));
+                var one = FxPixels.Of("one-shot " + id, () => SndOneShot(id, clack, loop));
                 if (loop != null) sndLoops[i] = SndClip($"Ult {id} loop", loop);
                 if (one != null) sndClips[i] = ReferenceEquals(one, loop) ? sndLoops[i] : SndClip($"Ult {id}", one);
                 if (sndLoops[i] == null) sndLoops[i] = sndClips[i];

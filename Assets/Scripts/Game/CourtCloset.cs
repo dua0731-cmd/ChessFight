@@ -21,22 +21,17 @@ namespace ChessFight.Game
             "일월오봉", "봉황과 모란", "해태와 성문", "학과 구름", "천리마",
         };
         static readonly string[] kinds = { "칼 스킨", "탈것", "스프레이", "감정표현" };
-        // Everything, some of each kind first: a row of a sword, a ride, a spray and an emote.
-        public static readonly int[] Order =
-        {
-            45, 5, 9, 11, 36, 8, 10, 12, 37, 4, 6, 13,
-            40, 35, 41, 46, 42, 47, 38, 43, 48, 39, 44, 49,
-            7, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34
-        };
-        static readonly int[][] shelves = new int[CourtInventory.Kinds][];
+        /// <summary>The kinds as 꾸미기 shows them (the user 2026-12-23: "칼 스킨 감정표현 탈 것 스프레이 순으로"); their numbers are the save's.</summary>
+        public static readonly int[] KindOrder = { CourtInventory.Blade, CourtInventory.Emote, CourtInventory.Ride, CourtInventory.Spray };
+        static readonly int[][] shelves = Enumerable.Range(0, CourtInventory.Kinds).Select(Sorted).ToArray();
+        /// <summary>Everything there is, kind after kind.</summary>
+        public static readonly int[] Order = KindOrder.SelectMany(kind => shelves[kind]).ToArray();
 
         /// <summary>What one kind's shelf shows, in its order: swords and emotes piece by piece (-1: everything).</summary>
-        public static int[] Shelf(int kind)
-        {
-            if (kind < 0) return Order;
-            return shelves[kind] ??= Order.Where(i => CourtInventory.Kind(i) == kind)
-                .OrderBy(i => kind == CourtInventory.Blade ? (i - CourtInventory.Swords) % CourtInventory.SwordPieces * 100 + i : kind == CourtInventory.Emote ? CourtInventory.Index(i) : i).ToArray();
-        }
+        public static int[] Shelf(int kind) => kind < 0 ? Order : shelves[kind];
+
+        static int[] Sorted(int kind) => Enumerable.Range(0, CourtInventory.Count).Where(i => CourtInventory.Kind(i) == kind)
+            .OrderBy(i => kind == CourtInventory.Blade ? (i - CourtInventory.Swords) % CourtInventory.SwordPieces * 100 + i : kind == CourtInventory.Emote ? CourtInventory.Index(i) : i).ToArray();
         public const int Count = CourtInventory.Count, KindCount = CourtInventory.Kinds;
         const string Prefix = "ChessFight.Closet.v1.";
         static string owner;
@@ -66,8 +61,12 @@ namespace ChessFight.Game
         static CourtInventory Active { get { var real = Current; return sandbox ?? real; } }
         static int generation;
         static int earnedInSession;
-        static ulong pendingGifts;
         static string receiptOwner;
+        // R1142: what the matches did for the challenges, until the lobby has told it, and which of those reached have not been looked
+        // at since (a bit each; kept, so the menu's dot is there the next day too).
+        static readonly GoalNews news = new GoalNews();
+        const string UnseenPrefix = "ChessFight.Closet.Unseen.v1.";
+        static int unseen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
@@ -75,8 +74,9 @@ namespace ChessFight.Game
             inventory = sandbox = null;
             generation = 0;
             receiptOwner = null;
-            pendingGifts = 0;
             earnedInSession = 0;
+            news.Clear();
+            unseen = 0;
             owner = null;
             preview = false;
             capture = null;
@@ -96,31 +96,50 @@ namespace ChessFight.Game
         {
             var inv = Current;
             int before = inv.Balance;
-            ulong got = 0;
-            for (int i = 0; i < Count; ++i)
-                if (CourtInventory.GoalFor(i) >= 0 && !inv.Owned(i)) got |= 1UL << i;
+            var was = GoalNews.Read(inv);
             Refresh();
             if (receiptOwner != owner)
             {
                 earnedInSession = 0;
-                pendingGifts = 0;
+                news.Clear();
                 receiptOwner = owner;
             }
             earnedInSession += Mathf.Max(0, inv.Balance - before);
-            for (int i = 0; i < Count; ++i)
-                if ((got & (1UL << i)) != 0 && inv.Owned(i)) pendingGifts |= 1UL << i;
+            news.Note(was, inv);
+            int fresh = unseen;
+            for (int i = 0; i < CourtInventory.Goals; i++)
+                if (was[i] < CourtInventory.Target(i) && inv.Progress(i) >= CourtInventory.Target(i)) fresh |= 1 << i;
+            SetUnseen(fresh);
+        }
+
+        /// <summary>What the lobby has yet to tell of the challenges (NetworkHudView.GoalShow.cs); null: nothing.</summary>
+        public static GoalNews News => receiptOwner != null && receiptOwner == MatchRecords.Owner ? news : null;
+
+        /// <summary>A challenge's prize won and not looked at yet: the dot by 도전과제.</summary>
+        public static bool UnseenNews { get { _ = Current; return unseen != 0; } }
+
+        /// <summary>That one's prize was looked at (-1: all of them).</summary>
+        public static void SeenNews(int goal = -1)
+        {
+            _ = Current;
+            SetUnseen(goal < 0 ? 0 : unseen & ~(1 << goal));
+        }
+
+        static void SetUnseen(int goals)
+        {
+            if (unseen == goals) return;
+            unseen = goals;
+            if (preview) return;
+            PlayerPrefs.SetInt(UnseenPrefix + owner, unseen);
+            PlayerPrefs.Save();
         }
 
         public static bool TryTakeReceipt(out string line)
         {
             line = "";
-            if (receiptOwner != MatchRecords.Owner || (earnedInSession == 0 && pendingGifts == 0)) return false;
-            if (earnedInSession > 0) line = Loc.F("경기 완료 · 왕관 +{0}", earnedInSession);
-            for (int id = 0; id < Count; ++id)
-                if ((pendingGifts & (1UL << id)) != 0)
-                    line += (line.Length == 0 ? "" : "   ·   ") + Loc.F("{0} 획득", Name(id));
+            if (receiptOwner != MatchRecords.Owner || earnedInSession == 0) return false;
+            line = Loc.F("경기 보상으로 왕관 {0}개를 받았어요", earnedInSession);
             earnedInSession = 0;
-            pendingGifts = 0;
             return true;
         }
 
@@ -129,13 +148,14 @@ namespace ChessFight.Game
             if (inventory == null || owner != MatchRecords.Owner || preview != MatchRecords.Previewing || (preview && capture != MatchRecords.Book))
             {
                 earnedInSession = 0;
-                pendingGifts = 0;
+                news.Clear();
                 receiptOwner = null;
                 owner = MatchRecords.Owner;
                 preview = MatchRecords.Previewing;
                 capture = preview ? MatchRecords.Book : null;
                 sandbox = null;
                 inventory = CourtInventory.Read(preview ? "" : PlayerPrefs.GetString(Prefix + owner, ""));
+                unseen = preview ? 0 : PlayerPrefs.GetInt(UnseenPrefix + owner, 0);
                 generation++;
             }
             if (inventory.Reconcile(MatchRecords.Book)) Save();
@@ -186,10 +206,10 @@ namespace ChessFight.Game
         {
             switch (Kind(item))
             {
-                case CourtInventory.Blade: return Loc.T(ChessPieces.Name(CourtInventory.Fighter(item))) + "  ·  " + KindName(0);
-                case CourtInventory.Ride: return Loc.T("연습장") + "  ·  " + KindName(1);
+                case CourtInventory.Blade: return Loc.F("{0} 칼 스킨", Loc.T(ChessPieces.Name(CourtInventory.Fighter(item))));
+                case CourtInventory.Ride: return Loc.T("연습장 탈것");
                 case CourtInventory.Spray: return KindName(2);
-                default: return Loc.T(ChessPieces.Name(CourtInventory.Performer(item))) + "  ·  " + KindName(3);
+                default: return Loc.F("{0} 감정표현", Loc.T(ChessPieces.Name(CourtInventory.Performer(item))));
             }
         }
 

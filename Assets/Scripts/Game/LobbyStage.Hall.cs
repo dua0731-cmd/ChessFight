@@ -22,7 +22,7 @@ namespace ChessFight.Game
         Vector3 lastParty;
 
         const float HallGateZ = -25f;          // face of the gate wall
-        const float HallRunSpeed = 9f;         // ~22 m from the stage into the gate (R1135: 10 and ~27 m before the stage came nearer)
+        const float HallRunSpeed = 9.5f;       // ~23 m from the stage into the gate (R1135: 10 and ~27 m before the stage came nearer)
         static readonly Vector3 HallGateLook = new Vector3(0f, 2.8f, HallGateZ - 1f);
         // R546 (승규: the reference's camera is lower): the hall's lobby camera sits low and looks nearly level at the big
         // stairs, as blockout_hall.py's Cam 1. R1135: where it stands is LobbyStage.Hall.Front.cs's.

@@ -120,10 +120,10 @@ namespace ChessFight.Game
             }
             glDone.text = Loc.F("{0} / {1} 달성", all, glRows.Length);
             int prize = CourtInventory.Prize(goalPicked), left = CourtInventory.Target(goalPicked) - CourtCloset.Progress(goalPicked);
-            glCap.text = (left <= 0 ? Loc.T("획득한 보상") : Loc.T("달성 보상")) + "  ·  "
-                + (CourtCloset.Kind(prize) == CourtInventory.Blade ? CourtCloset.Use(prize) : CourtCloset.KindName(CourtCloset.Kind(prize)));
+            glCap.text = (left <= 0 ? Loc.T("획득한 보상") : Loc.T("달성 보상")) + "  <color=#F3EBDD>"
+                + (CourtCloset.Kind(prize) == CourtInventory.Blade ? CourtCloset.Use(prize) : CourtCloset.KindName(CourtCloset.Kind(prize))) + "</color>";
             glPrize.text = CourtCloset.Name(prize);
-            glLeft.text = left <= 0 ? Loc.F("{0} 달성 완료", GoalName(goalPicked)) : Loc.F("{0} · {1}회 남음", GoalName(goalPicked), left);
+            glLeft.text = left <= 0 ? Loc.F("{0} 달성 완료", GoalName(goalPicked)) : Loc.F("{0} ({1}회 남음)", GoalName(goalPicked), left);
         }
     }
 }

@@ -397,18 +397,18 @@ namespace ChessFight.Network
         public static string Rate(int wins, int games) =>
             games <= 0 ? "—" : (RankRules.Permille(wins, games) / 10.0).ToString("0.0", Inv);
 
-        // "62판 · 32승".
-        public static string Games(int games, int wins) => Loc.F("{0}판 · {1}승", games, wins);
+        // "62판 32승".
+        public static string Games(int games, int wins) => Loc.F("{0}판 {1}승", games, wins);
 
         // "6/20판": the ranked matches that count toward a board, of the ones it asks for.
         public static string Progress(int have, int need) => Loc.F("{0}/{1}판", have, need);
 
-        // "오늘", "어제", "3일 전", "쉬는 중 · 35일 전"; "" when unknown.
+        // "오늘", "어제", "3일 전", "35일째 쉬는 중"; "" when unknown.
         public static string Last(int lastDay, int today)
         {
             if (lastDay <= 0) return "";
             int days = RankRules.DaysSince(lastDay, today);
-            if (days >= RankRules.RestDays) return Loc.F("쉬는 중 · {0}일 전", days);
+            if (days >= RankRules.RestDays) return Loc.F("{0}일째 쉬는 중", days);
             return days == 0 ? Loc.T("오늘") : days == 1 ? Loc.T("어제") : Loc.F("{0}일 전", days);
         }
 

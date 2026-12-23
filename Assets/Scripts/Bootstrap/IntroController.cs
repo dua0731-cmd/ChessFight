@@ -293,7 +293,7 @@ namespace ChessFight.Game
             if (session.Online)
             {
                 string name = session.Name(session.Self);
-                return string.IsNullOrEmpty(name) ? Loc.T("STEAM 연결됨") : Loc.F("STEAM 연결됨 · {0}", name);
+                return string.IsNullOrEmpty(name) ? Loc.T("STEAM 연결됨") : Loc.F("STEAM 연결됨 ({0})", name);
             }
             return string.IsNullOrEmpty(session.Error) ? Loc.T("Steam 연결 중...") : session.Error;
         }

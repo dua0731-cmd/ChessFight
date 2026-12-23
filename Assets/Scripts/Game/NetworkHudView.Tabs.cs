@@ -34,7 +34,7 @@ namespace ChessFight.Game
             if (stage == null) return;
             switch (Tab)
             {
-                case LobbyTab.Codex: stage.Showcase(true, CodexKind, codexTeam, CodexStand, true, codexMode == 1); break;
+                case LobbyTab.Codex: stage.Showcase(true, CodexKind, codexTeam, CodexStand, true, codexMode == 1, CourtInventory.SwordOf(CourtCloset.Look, CodexKind)); break;
                 case LobbyTab.Record: stage.Showcase(true, recordPiece, 0, RecordStand); break;
                 case LobbyTab.Goals: stage.ShowGood(CourtInventory.Prize(goalPicked), false, GoalStand); break;
                 case LobbyTab.Dress: stage.ShowGood(dressItem, dressPlain, nearOpen ? NearStand : DressStand, nearOpen, !nearOpen || nearHeld); NearZoomed(); break;
@@ -57,27 +57,37 @@ namespace ChessFight.Game
 
         // A drag across `area` turns what stands on the stage; its front follows the pointer (R738, the user 11-21: "왼쪽으로
         // 마우스로 돌리면 화면에서 왼쪽으로 돌아야 하는데 반대가 됐어").
-        static void Turnable(VisualElement area)
+        // R1135 ⑤: a press let go where it was put down is a click (`clicked`), not a turn. `turned` is asked first with how far the
+        // pointer went: true, and the drag was its own.
+        const float ClickSlack = 6f;
+
+        static void Turnable(VisualElement area, Action clicked = null, Func<Vector2, bool> turned = null)
         {
-            bool turning = false;
-            float from = 0f;
+            bool turning = false, moved = false;
+            Vector2 from = default, at = default;
             area.RegisterCallback<PointerDownEvent>(e =>
             {
                 turning = true;
-                from = e.position.x;
+                moved = false;
+                from = at = e.position;
                 area.CapturePointer(e.pointerId);
             });
             area.RegisterCallback<PointerMoveEvent>(e =>
             {
                 if (!turning) return;
-                float by = e.position.x - from;
-                from = e.position.x;
-                if (Mathf.Abs(by) > 0f && LobbyStage.Current != null) LobbyStage.Current.SpinShowcase(-by * .6f);
+                if (((Vector2)e.position - at).magnitude > ClickSlack) moved = true;
+                if (!moved && clicked != null) return;
+                Vector2 by = (Vector2)e.position - from;
+                from = e.position;
+                if (turned != null && turned(by)) return;
+                if (Mathf.Abs(by.x) > 0f && LobbyStage.Current != null) LobbyStage.Current.SpinShowcase(-by.x * .6f);
             });
             area.RegisterCallback<PointerUpEvent>(e =>
             {
+                bool click = turning && !moved && e.button == 0;
                 turning = false;
                 if (area.HasPointerCapture(e.pointerId)) area.ReleasePointer(e.pointerId);
+                if (click) clicked?.Invoke();
             });
             area.RegisterCallback<PointerCaptureOutEvent>(_ => turning = false);
         }
@@ -88,7 +98,6 @@ namespace ChessFight.Game
             var back = Pressable("", "fb fb-wood fb-sm ms-back lt-back", page, does ?? (() => SetTab(LobbyTab.Play)));
             back.name = "lt-back";
             Text(Loc.T("돌아가기"), "fb-text", back);
-            Text("Esc", "a-cap fb-cap", back);
             AddIcon(back, MenuMarks.Icon.Back);
             return back;
         }
@@ -225,7 +234,6 @@ namespace ChessFight.Game
         void OnRecordsChanged()
         {
             if (Tab == LobbyTab.Record) RefreshRecord();
-            if (Tab == LobbyTab.Codex) RefreshCodex();
             if (Tab == LobbyTab.Rank) RefreshRanking();
             if (Tab == LobbyTab.Goals) RefreshGoals();
             if (Tab == LobbyTab.Dress) RefreshDress();
@@ -251,6 +259,7 @@ namespace ChessFight.Game
             bool frame = Tab == LobbyTab.Record || Tab == LobbyTab.Rank;
             Tab = tab;
             if (nearOpen && tab != LobbyTab.Dress) { nearOpen = false; ShowNear(false); }
+            if (tab != LobbyTab.Codex) CloseShow();   // R1135 ⑤: the skill shown there goes with its page
             bool away = tab != LobbyTab.Play;   // the mode screen is shut before 로비 comes back
             lobbyRoot?.EnableInClassList("tab-away", away);
             Show(pageShade, tab == LobbyTab.Record || tab == LobbyTab.Rank);
@@ -279,13 +288,12 @@ namespace ChessFight.Game
                 CloseVoiceMenu();
                 Close(partyPanel);
                 Close(friendsPanel);
-                Close(detailsPanel);
             }
             if (tab == LobbyTab.Codex) RefreshCodex();
             CloseRecordDetail();   // R742: a tab always opens on its own first view
             if (tab == LobbyTab.Record) { recordPageAt = 0; RefreshRecord(); }
             if (tab == LobbyTab.Rank) OpenRanking();
-            if (tab == LobbyTab.Goals) RefreshGoals();
+            if (tab == LobbyTab.Goals) { CourtCloset.SeenNews(); RefreshGoals(); }   // R1142: the dot by its name
             if (tab == LobbyTab.Dress) OpenDress();
             SetStage();
         }
@@ -509,8 +517,8 @@ namespace ChessFight.Game
             // R745: the totals are backed up on Steam (the progress board); the list of recent matches is this PC's own.
             // R1052: the totals are random matchmaking's; a room a player made's matches have their own filter.
             var notes = Element("rc-notes", list);
-            Text(Loc.T("온라인 경기만 기록됩니다 · 통계는 Steam에, 최근 경기 목록은 이 PC에 저장됩니다"), "rc-note", notes);
-            Text(Loc.T("방 생성 판은 승률에 넣지 않고 따로 모읍니다") + " · " + Loc.F("최근 {0}판까지 보관", RecordBook.Kept), "rc-note", notes);
+            Text(Loc.T("온라인 경기만 기록됩니다. 통계는 Steam에, 최근 경기 목록은 이 PC에 저장됩니다."), "rc-note", notes);
+            Text(Loc.F("방 생성 판은 승률에 넣지 않고 따로 모으며, 최근 {0}판까지 보관합니다.", RecordBook.Kept), "rc-note", notes);
             BuildRecordDetail(list);
         }
 
@@ -546,7 +554,7 @@ namespace ChessFight.Game
             for (int f = 0; f < rcFilters.Length; f++) Lit(rcFilters[f], f == recordFilter);
 
             // ---- the left ----
-            rcMost.text = !g.HasPiece ? "—" : Loc.T(ChessPieces.Name(g.Piece)) + (g.PieceGames > 0 ? " · " + Loc.F("{0}판", g.PieceGames) : "");
+            rcMost.text = !g.HasPiece ? "—" : Loc.T(ChessPieces.Name(g.Piece)) + (g.PieceGames > 0 ? " (" + Loc.F("{0}판", g.PieceGames) + ")" : "");
             for (int i = 0; i < rcTicks.Length; i++)
             {
                 int back = rcTicks.Length - 1 - i;
@@ -556,7 +564,7 @@ namespace ChessFight.Game
             rcRateCap.text = custom ? Loc.T("방 생성 판") : Loc.T("승률");
             rcRate.text = custom ? Loc.F("{0}판", t.Games) : RecordText.Rate(t.Wins, t.Games);
             rcTotals.text = custom ? WinsAndLosses(t.Wins, t.AllLosses, t.Draws)
-                : Loc.F("{0}판 · {1}승 {2}패", t.Games, t.Wins, t.AllLosses) + (t.Draws > 0 ? " " + Loc.F("{0}무", t.Draws) : "");
+                : Loc.F("{0}판 {1}승 {2}패", t.Games, t.Wins, t.AllLosses) + (t.Draws > 0 ? " " + Loc.F("{0}무", t.Draws) : "");
             rcLastCap.text = Loc.F("최근 {0}경기", g.Last.Count > 0 ? g.Last.Count : RecordGlance.Strip);
             rcLast.text = g.Last.Count > 0 ? WinsAndLosses(g.LastWins, g.LastLosses, g.LastDraws) : "—";
             rcLast.EnableInClassList("rc-num-long", Units(rcLast.text) > 9);

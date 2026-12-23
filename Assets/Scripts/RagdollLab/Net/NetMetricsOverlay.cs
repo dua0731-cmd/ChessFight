@@ -270,27 +270,27 @@ namespace ChessFight.RagdollLab
         {
             lineCount = 0;
             var before = LatencyTest.Before;
-            Line($"측정 (F3) · {(m.Host ? "물리 담당" : "참가자")} · {m.Players}명" + (m.Piloted ? $" · 자동 입력 (시드 {m.PilotSeed})" : "")
-                 + (before.Any ? $" · R306 전 동작 {before.Items}" : ""));
-            Line($"프레임 {frameMs:F1} ms · 물리 {stepAverage:F2} ms/스텝 (최대 {stepLargest:F2}) · {stepRate}스텝/초"
-                 + $" · 그래픽 대기 {QualitySettings.maxQueuedFrames}프레임 ({SystemInfo.graphicsDeviceType})");
+            Line($"측정 (F3), {(m.Host ? "물리 담당" : "참가자")}, {m.Players}명" + (m.Piloted ? $", 자동 입력 (시드 {m.PilotSeed})" : "")
+                 + (before.Any ? $", R306 전 동작 {before.Items}" : ""));
+            Line($"프레임 {frameMs:F1} ms, 물리 {stepAverage:F2} ms/스텝 (최대 {stepLargest:F2}), {stepRate}스텝/초"
+                 + $", 그래픽 대기 {QualitySettings.maxQueuedFrames}프레임 ({SystemInfo.graphicsDeviceType})");
             if (m.Host)
             {
-                Line($"스냅샷 {m.SnapshotBytes}바이트 · 초당 {m.SnapshotsSent}번 보냄 (목표 {m.SnapshotRateTarget}번)");
-                Line($"보내기 {m.SentBytes / 1024f:F1} KB/초 · 받기 {m.ReceivedBytes / 1024f:F1} KB/초");
+                Line($"스냅샷 {m.SnapshotBytes}바이트, 초당 {m.SnapshotsSent}번 보냄 (목표 {m.SnapshotRateTarget}번)");
+                Line($"보내기 {m.SentBytes / 1024f:F1} KB/초, 받기 {m.ReceivedBytes / 1024f:F1} KB/초");
                 Line($"입력 받음 → 물리 적용 {Ms(m.ApplyWaitMs)}");
             }
             else
             {
-                Line($"왕복 지연 {m.RoundTripMs:F0} ms · 재생 지연 {m.PlaybackDelayMs:F0} ms · 흔들림 {m.JitterMs:F1} ms · 손실 {m.LossShare * 100d:F1}%");
-                Line($"받기 {m.ReceivedBytes / 1024f:F1} KB/초 (스냅샷 초당 {m.SnapshotsReceived}개 · 간격 {m.IntervalMs:F1} ms · {m.SnapshotBytes}바이트) · 보내기 {m.SentBytes / 1024f:F1} KB/초");
-                Line($"누름 → 방장 반응 {Ms(m.Answered)} (마지막 {Ms(m.AnsweredLast)}) · 내 몸이 움직여 보이기까지 {Ms(m.Seen)} · {m.PressesTimed}번 · 놓침 {m.PressesLost}");
+                Line($"왕복 지연 {m.RoundTripMs:F0} ms, 재생 지연 {m.PlaybackDelayMs:F0} ms, 흔들림 {m.JitterMs:F1} ms, 손실 {m.LossShare * 100d:F1}%");
+                Line($"받기 {m.ReceivedBytes / 1024f:F1} KB/초 (스냅샷 초당 {m.SnapshotsReceived}개, 간격 {m.IntervalMs:F1} ms, {m.SnapshotBytes}바이트), 보내기 {m.SentBytes / 1024f:F1} KB/초");
+                Line($"누름 → 방장 반응 {Ms(m.Answered)} (마지막 {Ms(m.AnsweredLast)}), 내 몸이 움직여 보이기까지 {Ms(m.Seen)}, {m.PressesTimed}번, 놓침 {m.PressesLost}");
                 if (!string.IsNullOrEmpty(m.OwnLead)) Line(m.OwnLead);
             }
             Line("연결 " + (string.IsNullOrEmpty(m.Route) ? "-" : m.Route));
             int collections = GC.CollectionCount(0) - collectionsAtStart;
-            Line(gcPerFrame >= 0 ? $"GC 할당 {gcPerFrame / 1024f:F2} KB/프레임 · 경기 중 GC 수집 {collections}번"
-                                 : $"GC 할당 - (개발 빌드에서만 측정) · 경기 중 GC 수집 {collections}번");
+            Line(gcPerFrame >= 0 ? $"GC 할당 {gcPerFrame / 1024f:F2} KB/프레임, 경기 중 GC 수집 {collections}번"
+                                 : $"GC 할당 - (개발 빌드에서만 측정), 경기 중 GC 수집 {collections}번");
         }
 
         void Line(string line)
@@ -320,7 +320,7 @@ namespace ChessFight.RagdollLab
                     AddRow("업로드", "", (m.SentBytes / 1024f).ToString("0.0") + " KB/s", NetHealth.Upload(m.SentBytes / 1024d));
                     var route = m.Routes;
                     // Steam's ping, 0 on a LAN (a round trip of the game's own is never 0, so NetHealth.Ping reads 0 as none).
-                    AddRow("참가자 최고 핑", route.Known ? "직접 " + route.Direct + " · 릴레이 " + route.Relayed : "",
+                    AddRow("참가자 최고 핑", route.Known ? "직접 " + route.Direct + ", 릴레이 " + route.Relayed : "",
                            route.Known ? Whole(route.PingMs, " ms") : "—",
                            route.Known ? NetHealth.AtMost(route.PingMs, NetHealth.PingGood, NetHealth.PingWarn) : NetGrade.None);
                 }
@@ -342,7 +342,7 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < rowCount; i++) overall = NetHealth.Worse(overall, rows[i].Grade);
             var before = LatencyTest.Before;
             foot = m.Piloted ? "자동 입력 (시드 " + m.PilotSeed + ")" : "";
-            if (before.Any) foot += (foot.Length > 0 ? " · " : "") + "R306 전 동작 " + before.Items;
+            if (before.Any) foot += (foot.Length > 0 ? ", " : "") + "R306 전 동작 " + before.Items;
         }
 
         void AddRow(string name, string note, string value, NetGrade grade)
@@ -389,10 +389,10 @@ namespace ChessFight.RagdollLab
             var samples = new[]
             {
                 new NetMetrics { Host = true, Players = 12, Receivers = 1, Piloted = true, Routes = someone,
-                                 Route = "직접 9명 · 릴레이 2명 · Steam 핑 최대 183 ms · 참가자와 연결 정보 없음" },
+                                 Route = "직접 9명, 릴레이 2명, Steam 핑 최대 183 ms, 참가자와 연결 정보 없음" },
                 new NetMetrics { Host = true, Players = 8, Routes = RouteSummary.None },
-                new NetMetrics { Host = false, Players = 6, Routes = someone, Route = "릴레이 · 방장과 연결 정보 없음",
-                                 OwnLead = "내 폰 먼저 그리기 (P3, F7): 켜짐 · 12.3 ms 먼저 (장애물도 내 폰 시각) 꺼짐" },
+                new NetMetrics { Host = false, Players = 6, Routes = someone, Route = "릴레이, 방장과 연결 정보 없음",
+                                 OwnLead = "내 폰 먼저 그리기 (P3, F7): 켜짐, 12.3 ms 먼저 (장애물도 내 폰 시각) 꺼짐" },
             };
             foreach (var m in samples)
             {

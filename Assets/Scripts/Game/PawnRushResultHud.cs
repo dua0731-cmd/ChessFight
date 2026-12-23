@@ -136,7 +136,7 @@ namespace ChessFight.Game
             BuildMini(result);
             if (preview)
             {
-                keys = Text(Loc.T("미리보기 · R 다시 재생 · H 결과판 숨기기"), 12f, Hex(0xC9B79F, .8f));
+                keys = Text(Loc.T("미리보기    R 다시 재생    H 결과판 숨기기"), 12f, Hex(0xC9B79F, .8f));
                 Abs(keys, 22, 96, 400, 18);
                 screen.Add(keys);
             }
@@ -264,7 +264,7 @@ namespace ChessFight.Game
             Color em = dec ? Hex(0x6B4A10) : Hex(0xCDBBA2);
             if (sword) bottom.Add(Text(Loc.F("장외 {0}", player.Knockouts), 12.5f, em));
             else bottom.Add(Mono(MatchResult.Clock(player.FinishSeconds), 12.5f, em));
-            if (!counts) bottom.Add(Text(" · " + (player.Team == 0 ? Loc.T("백팀") : Loc.T("흑팀")), 11.5f, em));
+            if (!counts) bottom.Add(Text("  " + (player.Team == 0 ? Loc.T("백팀") : Loc.T("흑팀")), 11.5f, em));
             who.Add(bottom);
             chip.Add(who);
             if (sword) { if (dec) chip.Add(Tab(Loc.T("최고의 기물"), true)); }
@@ -321,8 +321,8 @@ namespace ChessFight.Game
             Abs(plate, 150, 0, 500, 84);
             sb.Add(plate);
             string winName = winner == 0 ? "백팀" : "흑팀";
-            sub = Display(sword ? (winner < 0 ? Loc.F("무승부 · {0} : {1}", result.Score[0], result.Score[1])
-                                         : Loc.F("{0} 승리 · 장외 {1} : {2}", Loc.T(winName), result.Score[0], result.Score[1]))
+            sub = Display(sword ? (winner < 0 ? Loc.F("무승부 {0} : {1}", result.Score[0], result.Score[1])
+                                         : Loc.F("{0} 승리, 장외 {1} : {2}", Loc.T(winName), result.Score[0], result.Score[1]))
                           : winner < 0 ? Loc.T("두 팀 모두 결승 인원을 채우지 못했어요")
                           : win ? Loc.F("{0} {1}명이 먼저 결승선을 넘었어요", Loc.T(winName), need) : Loc.F("{0}이 먼저 {1}명 결승선을 넘었어요", Loc.T(winName), need), 17f, Hex(0xFFE7B8));
             Abs(sub, 0, 52, 500, 22);
@@ -573,8 +573,8 @@ namespace ChessFight.Game
                 {
                     if (i > 0)
                     {
-                        var dot = Text("·", 14f, Hex(0x8A7158));
-                        dot.style.marginLeft = dot.style.marginRight = 7;
+                        var dot = Text(",", 14f, Hex(0x8A7158));
+                        dot.style.marginRight = 7;
                         group.Add(dot);
                     }
                     group.Add(Text(missing[i].Name, 14f, missing[i].Self ? Hex(0xFFC93D) : Hex(0xE9DCC9)));

@@ -5,8 +5,9 @@
 // - Two quads draw it, one on the face and one on the top by the lip (_Surface 0 / 1); both follow the eye's ray into the
 //   same broken stone (the box minus a bowl dug in from the face), so the far walls show and the near ones hide from any
 //   angle. A ray that comes out through the open side of the bitten lip shows what is beyond the edge.
-// - The sword stuck in it is drawn where it is inside the crater (the real blade is hidden in the box there): its blade and
-//   guard as boxes, in the blade's colour, darker deeper in.
+// - The sword stuck in it is the real one (R1144): this marks the broken pixels in the stencil, SkillBreachDepth.shader puts
+//   the broken stone's own depth there, and the sword he carries is drawn once more after it, down to where the stone takes it
+//   (SwordFightSkillFx.Breach). It was two boxes drawn here, the prototype's blade and guard.
 // - What the wall is made of comes from the wall itself (the screen grabbed under the quad, softened): darker and rougher
 //   inside, lit by how each broken face turns to the sun, shadowed where the stone is in the way, darker the deeper; a pale
 //   chipped band at the break; a fresh break glows a moment (_Glow); it all heals (_Heal).
@@ -28,13 +29,6 @@ Shader "ChessFight/Skill Breach"
         [HDR] _Glow ("A fresh break's glow (alpha: how much)", Color) = (2.2, 1.5, 0.45, 0)
         _GlowFront ("How far out past the crater's rim the cracks' glow has run (m)", Float) = 100
         _GlowInside ("Share of the glow the crater's broken stone takes", Float) = 1
-        _BladeOn ("The sword is in it (1) or out (0)", Float) = 0
-        _BladePos ("The sword's grip (world)", Vector) = (0, 0, 0, 0)
-        _BladeX ("The sword's x (world)", Vector) = (1, 0, 0, 0)
-        _BladeY ("The sword's y (world)", Vector) = (0, 1, 0, 0)
-        _BladeZ ("The sword's z, along the blade (world)", Vector) = (0, 0, 1, 0)
-        _BladeColor ("The blade's colour", Color) = (0.7, 0.8, 0.9, 1)
-        _GuardColor ("The guard's colour", Color) = (0.85, 0.6, 0.21, 1)
         _Debug ("Debug: 1 paints the broken part red, the rest of the quad blue", Float) = 0
     }
     SubShader
@@ -48,22 +42,21 @@ Shader "ChessFight/Skill Breach"
             ZWrite Off
             ZTest LEqual
             Cull Off
+            // Bit 32: a pixel of this quad that shows (SkillBreachDepth.shader reads it and clears it).
+            Stencil { Ref 32 WriteMask 32 Pass Replace }
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "SkillBreach.cginc"
 
-            float _Surface, _Heal, _Debug, _BladeOn;
-            float4 _Origin, _Normal, _Box, _Crater, _Cracks, _Tint, _Glow, _Inside;
+            float _Debug;
+            float4 _Cracks, _Tint, _Glow, _Inside;
             float _Skin, _GlowFront, _GlowInside;
-            float4 _BladePos, _BladeX, _BladeY, _BladeZ, _BladeColor, _GuardColor;
             sampler2D _CameraOpaqueTexture;
             float4 _MainLightPosition;
             #define _SkillBreachGrab_TexelSize float4(1.0 / _ScreenParams.xy, _ScreenParams.xy)
-
-            // The frame at the sword: out of the face, along the edge, up.
-            static float3 gN, gU;
 
             struct v2f
             {
@@ -79,103 +72,6 @@ Shader "ChessFight/Skill Breach"
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.grab = ComputeScreenPos(o.pos);
                 return o;
-            }
-
-            float Hash1(float n) { return frac(sin(n) * 43758.5453); }
-            float Noise1(float x)
-            {
-                float i = floor(x), f = frac(x);
-                f = f * f * (3.0 - 2.0 * f);
-                return lerp(Hash1(i), Hash1(i + 1.0), f);
-            }
-            float Hash2(float2 p)
-            {
-                p = frac(p * float2(123.34, 456.21));
-                p += dot(p, p + 45.32);
-                return frac(p.x * p.y);
-            }
-            float Noise2(float2 p)
-            {
-                float2 i = floor(p), f = frac(p);
-                f = f * f * (3.0 - 2.0 * f);
-                float a = Hash2(i), b = Hash2(i + float2(1, 0)), c = Hash2(i + float2(0, 1)), d = Hash2(i + float2(1, 1));
-                return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
-            }
-
-            // The nearest of a jittered grid of points (cell size 1): its id (0..1) and how far the second nearest is past it
-            // (0 on a border between two cells).
-            float2 Cells(float2 p)
-            {
-                float2 i = floor(p), f = frac(p);
-                float d1 = 8, d2 = 8, id = 0;
-                [unroll] for (int y = -1; y <= 1; y++)
-                [unroll] for (int x = -1; x <= 1; x++)
-                {
-                    float2 g = float2(x, y);
-                    float2 o = float2(Hash2(i + g), Hash2(i + g + 17.3));
-                    float2 r = g + o - f;
-                    float d = dot(r, r);
-                    if (d < d1) { d2 = d1; d1 = d; id = Hash2(i + g + 3.7); }
-                    else if (d < d2) d2 = d;
-                }
-                return float2(id, sqrt(d2) - sqrt(d1));
-            }
-
-            // A point in the frame: x along the edge, y up from the sword, z into the stone (metres).
-            float3 Frame(float3 p)
-            {
-                float3 d = p - _Origin.xyz;
-                return float3(dot(d, gU), d.y, -dot(d, gN));
-            }
-
-            // The crater's rim radius that way (broken: wider and narrower round it), grown.
-            float RimRadius(float2 q)
-            {
-                float r = length(q);
-                float2 dir = r > 1e-4 ? q / r : float2(1, 0);
-                float seed = _Crater.w;
-                return _Crater.x * _Crater.z * (1.0 + 0.18 * dir.y) * (1.0 + 0.26 * (Noise2(dir * 1.7 + seed) - 0.5) + 0.14 * (Noise2(dir * 5.0 + seed + 7.0) - 0.5));
-            }
-
-            // How deep the stone is broken in from the face at q (along the edge, up), 0 where it is whole: a bowl, deepest
-            // round the blade, broken into flat chunks (each a step deeper or shallower than the next, so the break shows
-            // planes and sharp edges like split stone, not a smooth scoop), and shallow flakes chipped off round its rim.
-            float Depth(float2 q)
-            {
-                float keep = 1.0 - _Heal;
-                if (keep <= 0) return 0;
-                float R = RimRadius(q);
-                float r = length(q);
-                if (R < 0.01 || r >= R * 1.32) return 0;
-                if (r >= R)
-                {
-                    // The rim's flakes: ragged patches just outside it chipped off, a few millimetres deep.
-                    float n = Noise2(q * 13.0 + _Crater.w + 5.0) * 0.7 + Noise2(q * 31.0 + _Crater.w) * 0.3;
-                    float out01 = (r - R) / (R * 0.32);
-                    float cut = 0.5 + 0.35 * out01;
-                    if (n < cut) return 0;
-                    return (0.006 + 0.012 * saturate((n - cut) * 6.0)) * (1.0 - out01) * keep;
-                }
-                float2 cell = Cells(q * 11.0 + _Crater.w);
-                float k = r / R;
-                float d = _Crater.y * smoothstep(1.0, 0.5, k) * (0.6 + 0.4 * (1.0 - k * k));
-                d += 0.014 * (cell.x - 0.5) * smoothstep(1.0, 0.7, k);
-                d *= 1.0 - 0.08 * Noise2(q * 40.0 + _Crater.w * 2.0);
-                return max(d, 0.004) * keep;
-            }
-
-            // Stone at p: inside the platform's box and not broken out of it.
-            bool Solid(float3 p)
-            {
-                float3 f = Frame(p);
-                if (f.z < 0 || p.y > _Box.x || p.y < _Box.y) return false;
-                return f.z >= Depth(f.xy);
-            }
-
-            // Out in the air beyond the face or over the top (the ray has come out of the stone's broken side).
-            bool Out(float3 p)
-            {
-                return Frame(p).z < -0.004 || p.y > _Box.x + 0.004;
             }
 
             // The face's cracks run on over the lip: a point on the top unfolds to (along, height of the lip + how far in).
@@ -237,25 +133,6 @@ Shader "ChessFight/Skill Breach"
                     + tex2D(_CameraOpaqueTexture, uv + float2(px.x, -px.y)).rgb + tex2D(_CameraOpaqueTexture, uv + float2(-px.x, -px.y)).rgb) / 6.0;
             }
 
-            // The ray against a box (centre c, axes, half sizes h): its entry, or -1.
-            float BoxHit(float3 ro, float3 rd, float3 c, float3 h, out float3 nOut)
-            {
-                float3 ax = _BladeX.xyz, ay = _BladeY.xyz, az = _BladeZ.xyz;
-                float3 d = ro - c;
-                float3 o = float3(dot(d, ax), dot(d, ay), dot(d, az));
-                float3 v = float3(dot(rd, ax), dot(rd, ay), dot(rd, az));
-                float3 inv = 1.0 / (abs(v) > 1e-5 ? v : (v >= 0 ? 1e-5 : -1e-5));
-                float3 t0 = (-h - o) * inv, t1 = (h - o) * inv;
-                float3 tmin = min(t0, t1), tmax = max(t0, t1);
-                float tn = max(max(tmin.x, tmin.y), tmin.z), tf = min(min(tmax.x, tmax.y), tmax.z);
-                nOut = float3(0, 0, 0);
-                if (tn > tf || tf < 0) return -1;
-                float3 nl = tmin.x >= tmin.y && tmin.x >= tmin.z ? float3(-sign(v.x), 0, 0)
-                    : tmin.y >= tmin.z ? float3(0, -sign(v.y), 0) : float3(0, 0, -sign(v.z));
-                nOut = ax * nl.x + ay * nl.y + az * nl.z;
-                return max(tn, 0);
-            }
-
             float4 frag(v2f i) : SV_Target
             {
                 gN = normalize(float3(_Normal.x, 0, _Normal.z));
@@ -306,49 +183,9 @@ Shader "ChessFight/Skill Breach"
 
                 // Into the break: where the eye's ray meets stone (steps, then halving), or comes out of the open side.
                 float3 V = normalize(i.world - _WorldSpaceCameraPos);
-                const int STEPS = 64;
-                const float tMax = 0.9;
-                float tA = 0, tB = tMax;
-                bool hit = false, gone = false;
-                [loop] for (int s = 1; s <= STEPS; s++)
-                {
-                    float t = tMax * s / STEPS;
-                    float3 P = P0 + V * t;
-                    if (Solid(P)) { tB = t; hit = true; break; }
-                    if (Out(P)) { tB = t; gone = true; break; }
-                    tA = t;
-                }
-                if (hit)
-                {
-                    [unroll] for (int h = 0; h < 6; h++)
-                    {
-                        float tm = 0.5 * (tA + tB);
-                        if (Solid(P0 + V * tm)) tB = tm; else tA = tm;
-                    }
-                }
-
-                // The sword stuck in it, in front of the stone it goes into.
-                if (_BladeOn > 0.5)
-                {
-                    float3 nb, ng;
-                    float3 bp = _BladePos.xyz;
-                    float tb = BoxHit(P0, V, bp + _BladeZ.xyz * 0.5, float3(0.06, 0.0275, 0.38), nb);
-                    float tg = BoxHit(P0, V, bp + _BladeZ.xyz * 0.09, float3(0.125, 0.0375, 0.035), ng);
-                    float tS = tb;
-                    float3 nS = nb;
-                    float4 colS = _BladeColor;
-                    if (tg >= 0 && (tS < 0 || tg < tS)) { tS = tg; nS = ng; colS = _GuardColor; }
-                    if (tS >= 0 && (!hit || tS < tB) && (!gone || tS < tB))
-                    {
-                        float3 Ps = P0 + V * tS;
-                        float3 L = normalize(_MainLightPosition.xyz + float3(0, 1e-4, 0));
-                        float lit = saturate(dot(nS, L)) * 0.6 + 0.4;
-                        float spec = pow(saturate(dot(reflect(V, nS), L)), 24.0) * 0.6;
-                        float deep = saturate(Frame(Ps).z / max(_Crater.y, 0.05));
-                        float3 c = colS.rgb * lit * lerp(1.0, 0.45, deep) + spec * (1.0 - deep);
-                        return float4(c, 1);
-                    }
-                }
+                float tB;
+                bool hit, gone;
+                IntoBreak(P0, V, tB, hit, gone);
 
                 if (!hit)
                 {

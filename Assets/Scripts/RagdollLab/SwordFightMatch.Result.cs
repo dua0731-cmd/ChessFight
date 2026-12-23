@@ -408,7 +408,7 @@ namespace ChessFight.RagdollLab
             // JY-sword-rework: a time match (no target, settings.Target 0) only ever ends by the clock or in sudden death.
             string how = view.Clock > settings.Duration + .01 ? Loc.T("서든데스") : settings.Target > 0 && view.Clock < settings.Duration - .01 ? Loc.F("먼저 {0}점", settings.Target) : Loc.T("시간 종료");
             string side = view.Winner < 0 ? Loc.T("무승부") : IsWhite(view.Winner) ? Loc.T("백팀 승리") : Loc.T("흑팀 승리");
-            return $"{side} · {how}";
+            return $"{side} ({how})";
         }
 
         void DrawResultHead(float t, bool won, bool draw)
@@ -479,7 +479,7 @@ namespace ChessFight.RagdollLab
 
             T(x + 20f, y + 366f, w - 40f, 44f, best.Name, NameStyle(best.Name), 32f, RCream, TextAnchor.MiddleCenter);
             string side = IsWhite(best.Team) ? Loc.T("백팀") : Loc.T("흑팀");
-            T(x + 20f, y + 408f, w - 40f, 22f, $"{side} · {Loc.T(ChessPieces.Name(best.Piece))}", bodyStyle, 14f, RLabel, TextAnchor.MiddleCenter);
+            T(x + 20f, y + 408f, w - 40f, 22f, $"{side} {Loc.T(ChessPieces.Name(best.Piece))}", bodyStyle, 14f, RLabel, TextAnchor.MiddleCenter);
             if (best.Self) Tag(x + (w - TagWidth(Loc.T("나"))) / 2f, y + 434f, Loc.T("나"), rMeTag, SwordFightShapes.Hex("#06253a"));
 
             // three numbers along the foot of the card
@@ -538,10 +538,10 @@ namespace ChessFight.RagdollLab
         {
             switch (a.Award)
             {
-                case SwordAward.FinishingBlow: return Loc.F("승부를 끝낸 마지막 한 점 · {0}", MeansShown(a.Cause, a.CausePiece));
+                case SwordAward.FinishingBlow: return Loc.F("승부를 끝낸 마지막 한 점 ({0})", MeansShown(a.Cause, a.CausePiece));
                 case SwordAward.IronWall: return a.Count == 0 ? Loc.T("한 번도 떨어지지 않았습니다") : Loc.T("단 한 번만 떨어졌습니다");
                 case SwordAward.FreeFall: return Loc.F("스스로 떨어짐 {0}회", a.Count);
-                case SwordAward.FirstBlood: return Loc.F("경기의 첫 장외 · {0}", MeansShown(a.Cause, a.CausePiece));
+                case SwordAward.FirstBlood: return Loc.F("경기의 첫 장외 ({0})", MeansShown(a.Cause, a.CausePiece));
                 case SwordAward.Streak: return Loc.F("떨어지지 않고 연속 장외 {0}회", a.Count);
                 default: return Loc.F("성벽 붕괴로 장외 {0}회", a.Count);
             }

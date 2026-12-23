@@ -27,12 +27,12 @@ namespace ChessFight.Game
             string n = b.name ?? "";
             switch (n)
             {
-                case "tab-play": case "tab-codex": case "tab-record": case "tab-goals": case "tab-dress": case "purse-open": case "next-goal":
+                case "tab-play": case "tab-codex": case "tab-record": case "tab-goals": case "tab-dress": case "party-open": case "party-friends": case "next-goal": case "goal-banner":
                 case "lt-mine": case "lt-rank": return MenuSound.Kind.Tab;
                 case "play": case "yard": case "ms-yard": case "ms-done":
                 case "start": case "join-party": case "join-test": case "rejoin": return MenuSound.Kind.Confirm;
-                case "mode-card": case "ms-room": case "ms-code": case "party-open": case "friends-open": case "details-open": case "code-open": return MenuSound.Kind.Open;
-                case "party-close": case "details-close": case "code-close": case "friends-close": case "ms-back": case "lt-back":
+                case "mode-card": case "ms-room": case "ms-code": case "friends-open": case "code-open": return MenuSound.Kind.Open;
+                case "party-close": case "code-close": case "friends-close": case "ms-back": case "lt-back":
                 case "cancel": case "ms-cancel": case "leave-party": return MenuSound.Kind.Close;
                 case "bots-more": case "bots-less": case "ally-more": case "ally-less": case "enemy-more": case "enemy-less":
                 case "friends-online": case "friends-all": return MenuSound.Kind.Toggle;

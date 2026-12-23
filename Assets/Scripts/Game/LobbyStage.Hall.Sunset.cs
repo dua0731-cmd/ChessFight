@@ -32,7 +32,7 @@ namespace ChessFight.Game
         // into the sun it no longer veils the rose, the armillary sphere and its king
         const float ShaftDensity = .038f, ShaftForward = .3f;
         static readonly float[] ShaftSteps = { 7f, 10f, 14f };            // by quality (Finery); R1136: a block of four pixels shares its steps (10, 16, 24 before)
-        static readonly Vector4 ShaftNearFade = new Vector4(6f, 11f, .3f, 0f);   // the air before the party stays clear
+        static readonly Vector4 ShaftNearFade = new Vector4(7.6f, 12.6f, .3f, 0f);   // the air before the party stays clear
         static readonly Vector4 ShaftRoseFade = new Vector4(3f, 9f, .05f, .45f);   // R1136: and at the window and over it, so that its glass and the sphere read
         const float ShaftSurface = 1f;                                    // the window's colours laid on the floor
         // R620 (승규 picked "B 꿀빛 샴페인" of five light colours captured in Play): the purple-pink light (glass tint
