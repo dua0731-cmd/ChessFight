@@ -41,6 +41,18 @@ def level(D, y, guess, reach, r, smooth=25):
     return gaussian_filter1d(y[k[0] + path(V)].astype(float), smooth, mode="nearest")
 
 
+def heights(D, y, r, count, apart):
+    """where the level seams of a piece lie, about: the `count` deepest grooves that run along most of its length, `apart` rows from each other"""
+    s = gaussian_filter1d(np.quantile(valley(D, r, 0), 0.4, axis=1), 2)
+    out = []
+    for i in np.argsort(-s):
+        if len(out) == count:
+            break
+        if all(abs(i - j) >= apart for j in out):
+            out.append(int(i))
+    return [float(y[i]) for i in sorted(out, reverse=True)], s
+
+
 def joints(D, r, least, apart):
     """the upright seams of one course (D: that course only, straightened): columns, strongest pictures of a groove at least `apart` columns away
     from each other and `least` metres deep over most of the course's height"""

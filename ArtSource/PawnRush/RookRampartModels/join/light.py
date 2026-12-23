@@ -46,8 +46,9 @@ def _pixels(im):
     return (a.reshape(im.size[1], im.size[0], 4)[::-1, :, :3].clip(0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, samples=4):
-    """high: a dense soup with `base` (PIL) on it -> (light soup, colour picture, normal picture (OpenGL, tangent space))"""
+def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, samples=4, hollow=0.35, ao_samples=24):
+    """high: a dense soup with `base` (PIL) on it -> (light soup, colour picture, normal picture (OpenGL, tangent space), hollows picture:
+    how open every spot lies within `hollow` metres, 255 = quite open)"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -91,8 +92,12 @@ def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, sample
     ml.node_tree.nodes.active = node
     _only(hi, lo)
     pics = []
-    for kind, srgb in (("EMIT", True), ("NORMAL", False)):
+    lo.visible_diffuse = lo.visible_shadow = lo.visible_glossy = False
+    sc.world = bpy.data.worlds.new("w")
+    sc.world.light_settings.distance = hollow
+    for kind, srgb in (("EMIT", True), ("NORMAL", False), ("AO", False)):
         node.image = _picture(kind, size, srgb)
+        sc.cycles.samples = ao_samples if kind == "AO" else samples
         if kind == "NORMAL":  # the dense mesh's shape, not its flat emission
             b = nt.nodes.new("ShaderNodeBsdfDiffuse")
             nt.links.new(b.outputs[0], out.inputs[0])
@@ -111,4 +116,4 @@ def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, sample
     cn = np.empty(3 * len(me.loops), np.float32)
     me.corner_normals.foreach_get("vector", cn)
     s = S.Soup(v.reshape(-1, 3)[tv].reshape(-1, 3, 3), cn.reshape(-1, 3)[tl].reshape(-1, 3, 3), uv.reshape(-1, 2)[tl].reshape(-1, 3, 2))
-    return s, pics[0], pics[1]
+    return s, *pics
