@@ -7,6 +7,7 @@
 | `bot_dll.py` | 이미 만든 빌드의 봇 DLL(`ChessFight.BotPlay.dll`)만 Unity의 Roslyn으로 몇 초 만에 다시 만들어, 하드 링크 사본에 바꿔 끼운다. `--source tree`는 작업 트리의 봇, `--source <커밋>`은 그 커밋의 봇에 지금의 측정 파일을 얹은 것 |
 | `run_bench.py` | 코스 · 씨앗 · 빌드마다 한 판씩 여러 판을 함께 돌린다. 기본은 화면 없이 게임 시간으로(완주 비교), `--real`은 창을 띄워 실제 시간으로 한 판씩(프레임 비교) |
 | `sum_bench.py` | 폴더의 `bench.json`을 표 하나로: 혼자 통과한 봇, 걸린 시간, 떨어짐, 넘어짐, 20초 넘게 막힌 봇, 봇 계산 시간, 막힌 자리 |
+| `route_log.py` | 준비된 길로 가는 봇(R1152)이 어디서 무엇을 잘못했나: 가장 자주 틀어진 조각, 뛰어서 빗나간 거리와 빠르기, 기다린 시간, 길 셈의 도움을 받은 시간. `--extra "-botHostBenchLog"`로 돌린 폴더에만 쓴다 |
 
 ```
 python Tools/BotBench/bot_dll.py --unity "<Unity>/Editor" --player <빌드>/ChessFight.exe --source 4c863f62 --into <사본>
@@ -21,6 +22,7 @@ python Tools/BotBench/run_bench.py --player work=<빌드>/ChessFight.exe --playe
 | `-botPilot <코스>` | 그 코스의 첫 체크포인트에서 시작하고, 모두 지나가면 일찍 끝난다 |
 | `-botHostBenchTrace` | 모든 기물의 길을 초당 25번 `trace.bin.gz`에 남긴다 (형식은 `BenchTrace.cs` 머리말) |
 | `-botHostBenchNoBrains` | 두뇌 없이 기물만 서 있는 판. 봇이 없을 때의 프레임 |
+| `-botHostBenchLog` | 봇의 길 기록(`host_world.jsonl`)도 남긴다. 느려질 수 있으니 비용을 잴 때는 끈다 |
 | `-botHostOld` | 길 계산 이전의 봇(수로 정원은 손으로 짠 두뇌, 나머지는 길 선을 따라감) |
 | `-botOnlineSize` | 장애물 시계를 Steam 경기 크기로. 온라인에서만 나던 봇의 시각 버그가 이때 나타난다 |
 

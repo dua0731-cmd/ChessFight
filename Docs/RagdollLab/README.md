@@ -403,6 +403,8 @@ ffmpeg -framerate 30 -i before\f_%04d.png -framerate 30 -i after\f_%04d.png ^
 **원인(측정):** 탈출이 PhysX가 잡은 손(FixedJoint)을 끊는 순간이었다. 흔드는 힘 10~60에서는 24번 눌러도 안 풀리고, 90에서는 5번, 150(당시 값)에서는 1번이었다. 연타·반대 방향·점프 보너스가 **곱해져서** 한 번에 가슴에 40 m/s 넘는 충격이 들어가 폰이 11 m까지 튀기도 했다. 물리가 정하는 탈출은 횟수를 맞출 수 없다.
 
 > **R1155(12-23)에서 숫자가 바뀌었다.** 지금 값: `struggleTaps` 24 · `struggleAwayBonus` 1.25 · `struggleJumpBonus` 1.15 · `struggleGrace` 0.4 · `struggleDecay` 0.3 · `struggleStamina` 0.06, 그리고 잡은 사람이 한 명 늘 때마다 `struggleCrowd` 0.5배씩 더 어렵고 `struggleCrowdMax` 2.5배에서 멈춘다. 계산은 `Core/StruggleMeter.cs`. 아래 숫자와 측정은 9월 것이다.
+>
+> **화면으로 보기:** `RagdollLab.exe -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -ragdollGripCue <폴더> [-ragdollGripRate 6]`이 한 명에게, 이어서 두 명에게 잡힌 폰이 초당 6번 누르는 장면을 그림으로 남긴다(`LabAutoTest.GripCue.cs`). 12-24 JY PC: 한 명은 24번 3.87초, 두 명은 36번 5.87초에 풀림. 마우스 그림 · '연타' · 차오르는 막대가 또렷하고, 뒤에서 보면 혼자 잡은 상대가 폰에 가려 잘 안 보인다.
 
 **지금:**
 - 상대의 손은 흔든다고 끊어지지 않는다(`pawnGrabBreakForce` 20000, 안전장치일 뿐).

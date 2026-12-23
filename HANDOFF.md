@@ -28,10 +28,27 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (2026-12-01 ~)
 
+> **R1152 · 2026-12-24 · AI 봇: 스팀 심사용 다섯 코스는 사람 기록에서 만든 '준비된 길'로 간다 (코드 · 도구 · 문서, 프로토콜 v94 그대로, 작업 브랜치 `claude/project-thread-aitxma`, main 아님, Unity · Steam에서 사람이 본 적 없음):** 사용자(dy 12-23): "애초에 새 맵이란건 없어. 맵마다 지정해둔 프리셋이고, 구조가 동일하기 때문에 우리 게임에선 굳이 실시간 길찾기가 필요할까 싶긴 해 … 암튼 너 추천대로", 이어서 "스팀 심사용으로 뽑아 둔 맵 6개부터".
+> - **무엇이 바뀌나:** 코스마다 사람이 실제로 지나간 길을 짧은 조각으로 잘라 둔 파일을 봇이 이어서 따라간다. 판이 도는 동안은 움직이는 장치의 때 · 다른 기물 · 길에서 벗어났을 때 돌아오기만 셈한다. 조각으로 못 가는 자리에서만 전의 길 셈이 그 봇을 도와준다. 규칙 전체 [BOTS §9](Docs/Network/BOTS.md).
+> - **JY PC 측정(12명, 5분, 화면 없이):** 1-1 · 1-2 · 2-1 · 2-4 · 3-2 다섯 코스에서 **모든 판 전원 통과**, 중앙값 정원 151 → 115 ~ 136초 · 마차뜰 106 → 87 ~ 92 · 대계단 214 → 163 ~ 175(전에는 36명 중 4명이 못 감) · 대연회장 225 → 190 ~ 220 · 천문대 180 → 132(전에는 36명 중 6명이 못 감).
+> - **국왕 작전실은 전의 길 셈 그대로다.** 12명 모두 38초에 통과하고, 사람 기록이 1분뿐이라 준비된 길이 더 나빴다.
+> - **심사용 여섯 밖의 코스는 전과 같다**: 길도 렉도. 1-5 · 2-2 · 2-5 · 3-3 · 알현실은 기록이 끝까지 이어져 바로 만들 수 있고(올리는 허락은 따로), 1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5는 기록이 더 있어야 한다.
+> - **길 파일(`Assets/Resources/BotRoutes/*.bytes`)은 아직 저장소에 없다**(JY PC에서 옮기는 중). 없으면 다섯 코스도 전의 길 셈으로 돈다.
+> - **길 파일 공개:** 저장소가 공개라 dy에게 물었고 "1번, 6개만"(12-24 00:15) — 심사용 여섯 맵의 `.bytes`만. 원본 기록 · 다른 맵은 다시 묻는다.
+> - **검사:** Core 343 · 모의 세션 235 · 빌드용 컴파일(Linux) 통과, JY PC 화면 없는 측정. 볼 것은 [VALIDATION R1152](Docs/Network/VALIDATION.md).
+
+> **R1151 · 2026-12-24 · 왕실 독수리: 자연스러운 날갯짓 · 표정 · 감정표현에 대답하기 (모델 · 코드 · 도구 · 문서, 프로토콜 v94 그대로, 작업 브랜치 `claude/project-thread-aitxma`, main 아님, 사용자 미확인):** 사용자(dy 12-23): "자연스럽게 날아다니는 독수리 애니메이션 … 표정 기능도 있었으면 좋겠어 … 되면 걔도 감정표현도 넣으면 좋고", 첫째 안을 보고(12-24) "모든 털 하나하나를 나눴더라고 … 얼굴이나 나머지 부위는 그냥 통째로 된 모델링이고 리깅으로 자연스럽게 움직이게 … 진짜 딱 필요한 부분만 나눠가지고".
+> - **모델:** 머리 · 몸통 · 꼬리 · 다리 · 날개가 저마다 통째이고, 따로인 것은 날개 끝의 긴 깃 다섯씩과 얼굴의 움직이는 부분뿐이다. 22,152 삼각형 · 뼈 67 · 재질 하나(전 30,000 · 17). 깃털마다 나눈 첫째 안은 지우지 않고 두었다. [만드는 법](ArtSource/Tutorial/README.md) "독수리 v3".
+> - **움직임:** 느리고 깊은 날갯짓, 부채처럼 접히는 날개, 바람에 휘는 깃 끝. 연습장 · 폰 러쉬 구제 · 오프닝의 독수리가 이제 한 코드(`Gameplay/EagleBody`)를 쓴다.
+> - **표정 열 가지와 몸짓 다섯:** 앉은 독수리는 8 m 안 폰의 감정표현에 대답한다(기본 → 날개 흔들기 · 도발 → 고개 젓기 · 기쁨 → 춤 · 당황 → 축 처짐 · 분노 → 날개 활짝). 온라인으로 새로 보내는 것은 없다.
+> - **일부러 뒤에 남은 고수를 못마땅하게 보는 이스터에그는 넣지 않았다**(dy가 생각 중). 표정만 준비돼 있다(`CourseEagleBird.Feel`).
+> - **모델 네 파일은 git-lfs가 되는 PC에서만 넣을 수 있어** `ArtSource/Tutorial/EagleR1151/Whole/TU_Eagle_for_pc.tar.xz`로 먼저 올렸다. 넣기 전에는 이 브랜치에서 옛 모델의 날개가 틀리게 접힌다.
+> - **검사:** Core 343 · 모의 세션 235 · 빌드용 컴파일(Linux) 통과. 볼 것은 [VALIDATION R1151](Docs/Network/VALIDATION.md).
+
 > **R1156 · 2026-12-23 · AI 봇: 온라인에서 막히면 스스로 빠져나옴, 방장 PC 렉 (코드 · 시험 · 문서, 프로토콜 v94 그대로, 작업 브랜치 `claude/project-thread-aitxma`, main 아님, Unity · Steam 미확인):** 사용자(dy)가 봇을 맡음 — 봇은 넣어 두고 큰 버그(길 잃기 · 렉)를 고친다.
 > - **막힘의 원인:** 온라인 경기에는 구조가 없고, 봇이 "앞으로 가고 있는지" 재는 시계도 돌지 않았다. 그래서 막힌 봇은 끝까지 그 자리에 있었고, 시비를 두 번 건 봇은 그 판에서 더 걸지 않았다(`SmartBot.WsBrawled`가 진행 소식을 못 받음).
 > - **이제:** 4초 동안 밀어도 1 m를 못 벗어나면 물러나기 → 한쪽으로 돌기 → 반대쪽으로 돌기 → 12초 동안 다른 길 찾기 방식 → 그래도 끼어 있으면 **사람의 R과 같은 규칙**(5초 끼임 + 2초 누름, 30초에 한 번, 뒤 체크포인트로만)으로 되돌아가기. 20초 넘게 앞으로 못 가면(헤맴) 길 찾기 방식을 번갈아 바꿈, 순간이동 없음. 코드 `Core/BotUnstick.cs` · `PawnRushBotRunner.Unstick.cs`, 끄는 스위치 `-botNoUnstick`.
-> - **렉:** main의 봇에는 0.5초쯤 멈추는 버그가 남아 있었고(봇 마음이 다른 시계를 봄), JY 브랜치의 R1128 수정이 R1155 병합으로 들어왔다. JY 측정으로 같은 판에서 멈춤 60번 → 0번(이 브랜치에서 다시 재지는 않음). 여기에 방장이 쓰지 않는 기록 글을 만들던 것을 없앰. **남은 렉은 PC에서 재야 안다**: [BOTS §7](Docs/Network/BOTS.md)의 재는 법.
+> - **렉:** main의 봇에는 0.5초쯤 멈추는 버그가 남아 있었고(봇 마음이 다른 시계를 봄), JY 브랜치의 R1128 수정이 R1155 병합으로 들어왔다. JY 측정으로 같은 판에서 멈춤 60번 → 0번(이 브랜치에서 다시 재지는 않음). 여기에 방장이 쓰지 않는 기록 글을 만들던 것을 없앰. 12-24 JY PC에서 여섯 맵 36명씩 재 봄: 통과 201/216. 심사용 다섯 코스는 R1152의 준비된 길이 이어받았다.
 > - **검사:** Core 340 · 모의 세션 204 · 컴파일(빌드용, Linux) 통과. 볼 것은 [VALIDATION R1156](Docs/Network/VALIDATION.md).
 
 > **R1155 · 2026-12-23 · JY 브랜치(`JY-skills-graphics-ai`)를 합치고, 잡혔을 때 연타로 너무 빨리 풀리던 것을 고침 (코드 · 시험 · 문서, 프로토콜 v94, 작업 브랜치 `claude/project-thread-aitxma`, main 아님, Unity · Steam 미확인):** 승규 님 단톡방(12-23, dy가 화면을 올림): 세게 연타하면 약 1.5초 만에 풀려서 고쳐야 하고, 연타 UI가 가만히 있어 클릭마다 반응해야 한다. dy: 여러 명이 잡으면 빠져나가기 어렵게 하는 생각을 냈다.
@@ -40,7 +57,8 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **UI:** 클릭마다 마우스가 눌리며 좌우로 번갈아 기울고, 고리와 불꽃이 튀고, 막대가 부푼다. 빨리 누를수록 뜨거운 색으로 커지며 떨린다(화면 흔들림 설정을 따름). 찬 만큼이 상아색으로 먼저 보이고 금색이 따라온다. 풀리면 터지는 효과. `GripHudGui.cs`.
 > - **그대로인 것:** 동시에 잡으면 둘 다 튕기는 것 · 먼저 잡은 쪽만 잡는 것(R1006). "먼저 잡은 사람이 더 세게 당긴다"는 별도 설정은 코드에서 찾지 못했다. 봇은 사람과 비슷한 빠르기로 누르게 했다.
 > - **합친 것:** JY의 스킬 · 코스 그래픽 · 봇. 겹친 코드 다섯은 main의 것(R1137 · R1138)을 지켰다.
-> - **검사:** Core 339 · 모의 세션 204 · 컴파일(빌드용, Linux) 통과. 에디터 코드 컴파일과 Unity 실행은 하지 않음. 볼 것은 [VALIDATION R1155](Docs/Network/VALIDATION.md).
+> - **검사:** Core 339 · 모의 세션 204 · 컴파일(빌드용, Linux) 통과. 에디터 코드 컴파일과 Unity 실행은 하지 않음. 볼 것은 [VALIDATION R1155](Docs/Network/VALIDATION.md). 12-24 JY PC 시험 빌드: 초당 6번으로 한 명에게서 3.87초(24번), 두 명에게서 5.87초(36번)에 풀림, 누르기 · 풀기 · 온라인 되돌리기 자동 시험 통과.
+
 > **R1150 · 2026-12-23 · 매칭 취소가 경기 시작과 겹치면 취소를 무르고 파티 모두 경기에 들어간다 — 버그 목록 R7 (코드 · 시험 · 문서, 프로토콜 v93 그대로, main에 커밋, Unity · Steam 미확인):** 사용자: "매칭 취소 겹치는 문제도 고쳐 주고"
 > - **있던 문제:** 매칭 방은 마지막 자리가 차는 순간 시작하는데 그 소식은 0.1 ~ 0.5초 뒤에 닿는다. 그사이 취소를 누르면 파티장만 로비에 남거나, 자리가 빈 채로 경기가 시작됐다.
 > - **지금:** 매칭 방에서 취소를 누르면 물리 담당 PC에 먼저 묻는다. 아직 시작 전이면 그 PC가 시작을 잠깐(취소 한 번에 최대 3초, 한 사람에게 잇달아 세 번까지) 미루고 나가게 해 주고, 이미 시작했으면 **취소를 무르고 파티 모두 들어간다**(로비 알림으로 한 번, 이어서 로딩 화면에 "방금 경기가 시작되어 매칭을 취소하지 못했습니다"). 답이 2초 안에 없으면 예전처럼 나간다.
@@ -1410,6 +1428,9 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
+| AI 봇의 준비된 길 R1152 (프로토콜 **v94** 그대로) | 심사용 다섯 코스(1-1 · 1-2 · 2-1 · 2-4 · 3-2)에서 봇이 사람 기록에서 만든 길을 따라감. JY PC 측정에서 모든 판 12명 전원 통과, 작전실과 나머지 코스는 전의 길 셈. 작업 브랜치 `claude/project-thread-aitxma`, main 아님, **사람이 본 적 없음** ([BOTS §9](Docs/Network/BOTS.md) · [VALIDATION R1152](Docs/Network/VALIDATION.md)) |
+| 왕실 독수리 v3 R1151 (프로토콜 그대로) | 통째 모양 모델(22,152 삼각형 · 뼈 67), 느리고 깊은 날갯짓, 표정 열 가지, 앉은 독수리가 폰의 감정표현에 대답. 연습장 · 폰 러쉬 구제 · 오프닝이 한 코드(`Gameplay/EagleBody`). 작업 브랜치, main 아님, **사용자 미확인** ([VALIDATION R1151](Docs/Network/VALIDATION.md)) |
+| 붙잡기 탈출 R1155 · 막힌 봇 R1156 (프로토콜 **v94**) | 연타 9번 → 24번, 여럿이 잡으면 더, 클릭에 반응하는 연타 UI. 막힌 봇이 스스로 빠져나옴. JY 브랜치 병합 포함. 작업 브랜치 `claude/project-thread-aitxma`, main 아님, **사용자 미확인** |
 | JY 인계 | 게임·테스트 변경 73개. 자동 검사 결과와 미확인 항목은 [검사 기록](Docs/Network/VALIDATION.md) 참고. |
 | 로비와 메뉴 전체 · 꾸미기 · 칼 스킨 R1135 (프로토콜 그대로) | 로비(모드 카드 · 연습장 · 매칭 시작 · 다음 도전과제), 모드 선택, 기물 도감 · 도전과제 · 전적(순위 포함) · 꾸미기 · 크게 보기, 옆 카드 · 설정 · 이름 화면이 한 벌. 칼 스킨 15종은 소드 파이트의 손에도(모양만). 값과 보상은 임시, 모드 그림 자리에는 메달. **main에 커밋 · 푸시(12-23, 브랜치 `seoung-UI`에서 합침), 사용자 Unity · Steam 미확인** |
 | 봇이 있을 때의 버벅임과 12-22 빌드 시험 문제 R1149 · 겹친 매칭 취소 R1150 (프로토콜 **v93** 그대로) | 봇의 길 셈이 온라인 시계(약 18억)를 0부터 세던 것 등 셋을 고침, 거의 멈춘 물리 담당은 역할을 넘김, 봇도 20초 막히면 되돌아감, 취소가 시작과 겹치면 무르고 함께 들어감. Core 341 · 모의 세션 235 PASS, **main에 커밋, Unity · Steam 확인 전** ([VALIDATION R1149 · R1150](Docs/Network/VALIDATION.md)) |
@@ -1531,6 +1552,9 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 - 승규님 쪽 후속 작업은 UI 재구현, Steam 심사 준비, 봇 개선이다. 심사판의 움직임·입력 기록과 로그 공유 처리 방침은 승규님께 먼저 확인한다.
 
+- **R1152 준비된 길 · R1156 막힌 봇(12-24, 작업 브랜치 `claude/project-thread-aitxma`, 프로토콜 v94, 사람이 본 적 없음) — 다음 할 일:** ① 이 브랜치의 빌드로 방 생성 방 + 봇 열하나, 심사용 여섯 코스에서 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. ② dy가 정할 것: 나머지 코스의 길 파일도 공개 저장소에 올릴지(지금 허락은 여섯 맵만). 허락이 있으면 1-5 · 2-2 · 2-5 · 3-3 · 알현실부터 — 그 전에는 이 코스가 뽑힌 판의 렉과 막힘이 전과 같다. ③ 1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5는 F1 비행 없이 끝까지 간 사람 기록이 더 있어야 한다. ④ main에 합칠 때 [BOTS §8-4](Docs/Network/BOTS.md)를 지킨다.
+- **R1151 왕실 독수리 v3(12-24, 작업 브랜치 `claude/project-thread-aitxma`, 사용자 미확인) — 다음 할 일:** ① dy가 비교 영상과 [VALIDATION R1151 표](Docs/Network/VALIDATION.md)를 보고 통째 안으로 갈지, 고칠 곳이 있는지 말한다(첫째 안도 보관돼 있음). ② dy가 정할 것: 일부러 뒤에 남은 고수를 못마땅하게 보는 이스터에그를 넣을지(표정과 부르는 자리는 준비됨).
+- **R1155 붙잡기 탈출(12-23, 작업 브랜치 `claude/project-thread-aitxma`, 사용자 미확인) — 다음 할 일:** ① dy와 승규 님이 [VALIDATION R1155 표](Docs/Network/VALIDATION.md)로 24번이 알맞은지 본다. ② 승규 님이 말한 "먼저 잡은 사람이 더 세게 당긴다"를 어디에 넣었는지 묻는다 — 코드에서 찾지 못했다.
 - **R1135 UI/UX → AI 봇 → Steam 심사(12-22 ~ 23, [작업 계획](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 로비와 메뉴 전체 · 꾸미기 · 칼 스킨을 main 폴더에 구현, main에 커밋 · 푸시(12-23, 브랜치 `seoung-UI`에서 합침), 사용자 미확인) — 다음 할 일:** ① 사용자가 Unity에서 [VALIDATION R1135 표](Docs/Network/VALIDATION.md)를 본다. ② 사용자의 촬영 가이드를 받아 모드 그림 네 장을 찍어 넣는다(그 전에는 찍지 않음). ③ 남은 화면은 작업 계획 2-6의 3번(경기 뒤 "다시 매칭") · 5번(연습장 Esc) · 6번(경기 Esc). ④ 왕관 값 · 보상 · 판매 방식을 사용자와 정한다([수익 모델](Docs/Project/MONETIZATION.md)). ⑤ `JY-skills-graphics-ai`를 main에 합치는 것은 사용자 승인 뒤. ⑥ 플레이 기록 · 로그 공유를 심사 빌드에서 빼는 것(K24)은 Steam 차례.
 - **R1149 · R1150(12-23, 프로토콜 v93 그대로, main에 커밋, Unity · Steam 미확인) — 다음 할 일:** ① R1148까지 + 이것이 든 새 빌드로 [VALIDATION R1149 · R1150 표](Docs/Network/VALIDATION.md)를 본다. 가장 먼저: 봇 여섯을 넣은 판에서 물리 담당 PC의 `[프레임]` 줄(12-22에는 국왕 집무실 6 fps) ② 합칠 때: `JY-skills-graphics-ai`와 코드 파일 13개가 부딪친다(봇 8 · `RagdollPawn.cs` · 스킬 4) → 스킬은 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md) ③ 봇 시험은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번.
 - **R1134 폰 러쉬 6 대 6 초당 60번(12-22, 프로토콜 v92, main에 커밋, Unity · Steam 미확인) — 다음 할 일:** ① 새 빌드(v93, R1138까지 든 것)로 [VALIDATION R1134 표](Docs/Network/VALIDATION.md)를 세 단계로 본다: PC 2대 + 봇 10(방 생성 방 한 판 뒤 늦게 돌아오기까지) → **방장 + 3명 + 봇 8**(새 60번이 켜지는 가장 작은 구성) → 사람 12명. 방장 Player.log의 `초당 60번 회선 시험` · `물리 담당으로 보낸 …` 줄. ② 방장이 아닌 사람의 스킬이 빗나가던 S1은 **R1137에서 고침**(12-23, 사용자 "지금 시작해 아직 테스트까지 좀 남았어") — 그 수정이 든 빌드로 [VALIDATION R1137 표](Docs/Network/VALIDATION.md)도 같이 본다(방장이 아닌 사람). [찾은 버그 목록](Docs/Project/BUGS_FOUND_R1134.md)의 '높음 · 중간'은 **R1138에서 모두 고침**(프로토콜 v93 — 시험 빌드는 이것까지 든 것으로, [VALIDATION R1138 표](Docs/Network/VALIDATION.md)도 같이). '낮음'과 D1 · D3 ~ D6, 소드 파이트 기물 뽑기가 이어 하는 방에서 매번 같은 것은 사용자 결정 대기. ③ 문제가 있으면 개발 빌드 `-latencyBefore=5` 또는 `PawnRushBudgetBytes`를 `128 * 1024`로.
@@ -1667,6 +1691,8 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 |---|---|---|
 | JY 인계 | [자동 검사와 남은 확인](Docs/Network/VALIDATION.md) · [봇](Docs/Network/BOTS.md) | `RagdollLab/PawnRushSkills` · `Game/GameGrade.cs` · `BotPlay` |
 | 무엇이든 처음 | 이 파일 → [REQUIREMENTS](Docs/Project/REQUIREMENTS.md)·[DECISIONS](Docs/Project/DECISIONS.md)·[PITFALLS](Docs/Environment/PITFALLS.md) | 현재 main의 관련 파일만 |
+| **봇의 준비된 길**(R1152 — 코스마다 길 파일, 새 코스 넣기, 맵을 고친 뒤 봇이 헛디딤) | [BOTS §9](Docs/Network/BOTS.md) → [Tools/BotRoutes](Tools/BotRoutes/README.md) · [Tools/BotBench](Tools/BotBench/README.md) | `BotPlay/RouteBook.cs`(어느 코스가 쓰나 `InUse`) · `RouteCourse*.cs` · `RoutePilot*.cs` · `WayPilot.Route.cs` · `Assets/Resources/BotRoutes` |
+| 왕실 독수리의 모델 · 움직임 · 표정(R1151, 연습장 · 폰 러쉬 구제 · 오프닝 공용) | [ArtSource/Tutorial/README "독수리 v3"](ArtSource/Tutorial/README.md) → [연습장 설계 §5](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md) · [독수리 구간 스킵](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) | `Gameplay/EagleBody*.cs` · `RagdollLab/PracticeYard/YardEagle.Anim.cs` · `PawnRush/CourseEagleBird.cs` · `RagdollLab/Tutorial/TutorialIntro.cs` · `RagdollLabEditor/EagleFilm.cs` |
 | 멀티 판 봇 두뇌(R1124, JY의 `bot-cloud` 봇 코드를 실제 경기에) | [BOTS §7 · §8](Docs/Network/BOTS.md)(§8 = 봇의 비용 · 온라인에서만 다른 것 · JY 브랜치와 합칠 때, R1149) → JY의 `docs/bot-status.md`(`bot-cloud`) | `RagdollLab/MatchBotBrains.cs` · `RagdollLabSteam/SteamPawnRushLink.Bots.cs` · `RagdollLab/Net/LabNetLink.Sword.cs`(`SyncSwordBots`) · `BotPlay/HostedBots.cs` · `PawnRushBotRunner.Host.cs` · `SwordHostBots.cs` · `BotPlayConfig.ForHost` |
 | 새 맵 다섯(나이트 마구간 · 깃발 연무뜰 · 초상화 회랑 · 시계탑 · 주방)에 **쉬운 길 · 새 조각 모델링** — 그 맵과 같은 재질 쓰기(R1060, 12-14 · 12-17 최신화 — 마구간 · 연무뜰 벽은 코드가 쌓는 돌: 문서 3-1절, 쉬운 길 판에 고를 재질: 3-2절) | [NEW_MAP_MATERIALS](Docs/PawnRush/NEW_MAP_MATERIALS.md) → 목록 `Docs/PawnRush/NEW_MAP_MATERIALS.json` → 그 맵의 설계서 · `PLAN.md` | `Tools/PawnRush/new_map_materials.py`(목록 다시 쓰기) · `Tools/PawnRush/map_materials_blender.py`(Blender 재질) · 각 맵 `*Dressing`(`Library()` · `Slots`) |
 | 출시 최소 · 권장 사양 · Steam 상점의 시스템 요구 사항(**R1052 제안, 사용자 선택 대기**) | [SYSTEM_REQUIREMENTS](Docs/Project/SYSTEM_REQUIREMENTS.md) → [빌드 시험 12-09 §2 · §5](Docs/Network/BUILD_TEST_2026-12-09.md) | 각 PC Player.log의 "이 PC 성능 점수" 줄(`NetworkRuntime` · `HostFitnessProbe`) |

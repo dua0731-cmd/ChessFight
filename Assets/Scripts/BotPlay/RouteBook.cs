@@ -93,7 +93,7 @@ namespace ChessFight.BotPlay
         // The courses whose prepared ways steer in the game: where they did better on the bench than the planner's live ways
         // (Docs/Network/BOTS.md). On any other the planner goes on as before, whether there is a file or not; -botAllRoutes takes
         // every file there is, -botRoutes <folder> the ones of that folder.
-        static readonly HashSet<string> InUse = new HashSet<string> { "early_1-1", "early_1-2", "mid_2-1" };
+        static readonly HashSet<string> InUse = new HashSet<string> { "early_1-1", "early_1-2", "mid_2-1", "mid_2-4", "late_3-2" };
         static readonly bool All = Array.IndexOf(BotPlayConfig.Args, "-botAllRoutes") >= 0;
 
         static readonly Dictionary<string, RouteBook> books = new Dictionary<string, RouteBook>();

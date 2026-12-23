@@ -84,7 +84,7 @@ Tripo 원본(`Source/`): A1 = 시트 01, A2 = 시트 02, A3 = 시트 03. 시트 
 
 `tu_eagle_v1.py` (`-- --render --save --export`): 컨셉 `Docs/Player/ConceptArt/R839_TutorialEagle/`. 전부 Blender로 만듦(깃털 한 장씩). 결과 `TU_Eagle_v1.blend` · `Renders/eagle_*.png` · `Assets/Art/Tutorial/Models/TU_Eagle.fbx` · `Assets/Art/Tutorial/Textures/TU_EagleFeather_BaseColor/Normal.png`. 약 8만 4천 삼각형, LOD 없음. 부품이 따로(원점 = 관절): Body · Head · Tail · Wing_L/R > WingTip_L/R · Leg_L/R — Unity의 `TutorialIntro.cs`가 리그 없이 돌림. **R1105부터 게임의 `TU_Eagle.fbx`는 아래 v2** — v1로 되돌리려면 이 스크립트로 다시 내보내고 fbx.meta의 재질 잇기를 v1 재질로.
 
-## 독수리 v2 (R1105, 한 덩어리 — 시작 연출 · 연습장 독수리 셋)
+## 독수리 v2 (R1105, 한 덩어리 — 시작 연출 · 연습장 독수리 셋; R1151부터 아래 v3가 대신함)
 
 사용자 "덕지덕지 붙여 놓은 느낌" → R839 컨셉 그대로 한 덩어리로. Codex 그림 3장(`EagleRemodel/AssetRefs/`, 프롬프트 `PROMPT.md`) → 사용자가 Tripo로 만든 모델(`EagleRemodel/Source/TU_EagleTripo_raw.fbx` + `_basecolor.jpg`, 49,941점 · 4096²).
 
@@ -104,3 +104,38 @@ Tripo 원본(`Source/`): A1 = 시트 01, A2 = 시트 02, A3 = 시트 03. 시트 
 목(게임 `EagleRig.Apply` · `TutorialIntro.Apply`와 한 짝, 스크립트 `neck_turns`): 이 몸은 목이 머리 덮개 속에 있어 Neck1을 금 목걸이 높이(머리 바로 밑 세로줄)에 두고 **좌우로 돌기만**, Neck2는 굽힘(neckPitch 0.65), Head는 끄덕임(0.35 + headPitch). 게임의 curl(v1의 S자 목)은 안 씀 — Neck2를 뒤로 · Head를 앞으로 돌리면 덮개 가장자리가 턱 밑에서 꺾임(R1105 2차). 부리 · 눈과 덮개 가장자리에서 `NECK_BAND` 0.2 m 넘는 곳은 Head로 단단히, 그 띠(앞 턱 깃 · 뒤 목덜미)는 Head → Neck2 → Neck1, 금 목걸이 · 메달(목 앞 금띠에서 금끼리 이어 찾은 701점)은 통째로 Neck1, 둘레 갈색은 `NECK_REACH` 0.4 m 안에서 가까울수록 **Neck1만** 따라 돎(끄덕임은 덮개만 — 둘레가 덮개 사슬 전부를 받으면 어깨가 고개와 함께 끄덕여 목걸이 옆이 찢어짐, R1105 3차). 둘레에 자동 무게가 준 Neck2 · Head 몫도 Neck1로, 날개 뼈 몫은 목걸이 · 덮개에서 `WING_CLEAR` 0.15 m에 걸쳐 0 → 전부(나머지 Body — 접은 날개가 목걸이 옆 줄을 끌어내지 않게). 부리는 Tripo 부위 상자 안에서 끝(가장 앞 점)부터 금끼리 이어진 점만(`beak_only` — 상자가 목걸이 앞까지 품음), 덮개 안에 갇힌 다른 색 조각(홍채 갈색)도 덮개로. 접은 날개는 `FOLD`(게임 `Fold`와 같은 값).
 
 볼 때: 앉은 자세는 게임처럼 몸을 코 30° 위로 세워야 맞음(`perch` · `look` 그림은 그렇게) — 몸을 수평에 두고 목만 24° 숙이면 부리가 가슴에 묻혀 보임.
+
+## 독수리 v3 (R1151, 2026-12-24 — 자연스러운 날갯짓 · 표정 · 몸짓)
+
+> **모델 네 파일(`TU_Eagle.fbx` · `TU_EagleCarved_*.png`)은 아직 게임 자리에 없다.** `EagleR1151/Whole/TU_Eagle_for_pc.tar.xz`를 풀어 git-lfs가 되는 PC에서 넣어야 한다. 넣기 전에는 이 브랜치에서 옛 v2 모델의 날개가 틀리게 접힌다.
+
+사용자(dy): 12-23 "자연스럽게 날아다니는 독수리 애니메이션을 구현하려면 그 모델링 자체를 프로시저럴로 가던지 암튼 똑똑하게 나눠가지고 리깅도 똑똑하게 해야 하는거 아냐? … 표정 기능도 있었으면 좋겠어 … 되면 걔도 감정표현도 넣으면 좋고", 12-24 첫째 안을 보고 "맘에 들긴 하거든. 애니메이션도 자연스럽고. 근데 … 모든 털 하나하나를 나눴더라고. … 얼굴이나 나머지 부위는 그냥 통째로 된 모델링이고 리깅으로 자연스럽게 움직이게 하면 될 것 같은데, 진짜 딱 필요한 부분만 나눠가지고".
+
+v2의 생김새(조각한 나무 독수리, 컨셉 `R839_TutorialEagle`)는 그대로 두고 모양을 숫자로 다시 만들었다. 두 안을 만들어 같은 비행으로 나란히 날려 보고 **둘째 안**을 골랐다.
+
+| | v2 (R1105) | 첫째 안 `EagleR1151/` | **둘째 안 `EagleR1151/Whole/`** |
+|---|---|---|---|
+| 나눈 방식 | 한 덩어리 | 깃털 · 머리깃 · 발가락 마디까지 따로, 391조각 | 머리와 목깃 · 몸통 · 꼬리 · 다리 · 날개가 저마다 통째. 따로인 것은 날개 끝의 긴 깃 다섯씩과 얼굴의 움직이는 부분(눈 · 눈꺼풀 · 부리 · 혀)뿐, 27조각 |
+| 삼각형 | 30,000 | 32,876 | **22,152** |
+| 뼈 | 17 | 98 | 67 |
+| 재질 | 1 | 1 | 1 |
+
+둘째 안을 고른 까닭: 가까이서 깨끗하고, 표정이 또렷하고, 더 가볍고, 날갯짓은 첫째 안과 같다. 첫째 안은 `eagle_build.py`로 언제든 다시 만들 수 있다(파일 이름이 같아서 네 파일만 바꾸면 게임에 들어간다. `EagleBody`가 두 뼈대를 모두 읽는 것은 아니니 그때는 뼈 이름을 맞춰야 한다).
+
+```
+pip install bpy numba scikit-image scipy xatlas
+python ArtSource/Tutorial/EagleR1151/Whole/whole_build.py <폴더>          (둘째 안: blend · fbx · 텍스처 셋, 이름은 게임 것 그대로)
+python ArtSource/Tutorial/EagleR1151/eagle_build.py <폴더>                (첫째 안)
+python ArtSource/Tutorial/EagleR1151/fly.py <폴더> <그림 폴더> <처음> <끝> <간격> [fps] [whole]      (비행 영상 낱장)
+```
+
+| 파일 | 하는 일 |
+|---|---|
+| `Whole/forms.py` | 통째 모양을 거리 함수로: 몸통, 머리와 목깃, 발, 꼬리, 손목까지의 날개. 깃털은 그 위에 얕게 새긴 단 |
+| `Whole/whole_gen.py` | 뼈의 자리, 새길 깃의 자리, 따로인 부분, 눈이 보는 쪽 |
+| `Whole/whole_tex.py` | 얇게 줄인 메시에 원래 모양을 노멀맵으로 굽고, 나무결을 깃마다 따라 그림 |
+| `Whole/whole_build.py` | 메시 · 뼈대 · 무게 · 텍스처 · FBX. 안 보이는 면은 뺌 |
+| `pose.py` | 뼈를 숫자로 돌리는 법. **게임의 `Gameplay/EagleBody.cs`와 한 짝이라 둘을 같이 고친다**(차이 0.02 mm 이내로 확인) |
+| `fly.py` · `look3.py` | 비행 낱장, 자세 그림 |
+
+게임 코드: `Gameplay/EagleBody.cs`(뼈대 · 날갯짓 · 접은 날개 · 목 · 꼬리) · `.Face.cs`(표정 열 가지, 눈 깜박임 · 눈 돌림) · `.Gestures.cs`(몸짓 다섯). 전에는 연습장 `EagleRig` · 폰 러쉬 `CourseEagleRig` · 튜토리얼 `TutorialIntro`가 같은 계산을 따로 갖고 있었는데 이제 셋이 함께 쓴다.
