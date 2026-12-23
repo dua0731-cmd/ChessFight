@@ -594,6 +594,7 @@ namespace ChessFight.RagdollLab.Net
             pawn.DisplayName = name;
             pawn.Team = team;
             pawn.IsSelf = id == session.Self;
+            if (!BotIdentity.IsBot(id)) CourtAppearance.Bind(pawn, pawn.IsSelf, id);   // R1135: the spray it wears (꾸미기)
             MatchNameplate.Attach(pawn);
             pawn.skin.sharedMaterial = team == Teams.White ? white : black;
             var driver = pawn.GetComponent<RagdollDriver>();

@@ -430,6 +430,8 @@ namespace ChessFight.Game
                         } },
                         new Section { Title = "기타", Items = new Item[]
                         {
+                            Bind(GameKey.Spray, "스프레이", "발밑에 장착한 스프레이를 남깁니다."),
+                            Bind(GameKey.YardRide, "탈것 타기 / 내리기", "연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다."),
                             Bind(GameKey.Chat, "채팅 열기", "채팅 입력창을 엽니다."),
                             Bind(GameKey.Sheet, "경기 명단 (기보지)", "경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다."),
                             Bind(GameKey.Talk, "누르고 말하기", "누르고 있는 동안 음성이 전송됩니다."),
@@ -494,9 +496,9 @@ namespace ChessFight.Game
                         Pick("chatfrom", "표시할 채팅", new[] { "모두", "파티와 팀만", "파티만" }, 0,
                              "다른 플레이어의 채팅 중 표시할 채널을 선택합니다.", drop: true),
                     } } } },
-                    new Page { Name = "초대", Sections = new[]
+                    new Page { Name = "파티 초대", Sections = new[]
                     {
-                        new Section { Title = "초대", Items = new Item[]
+                        new Section { Title = "파티 초대", Items = new Item[]
                         {
                             Pick("invites", "파티 초대 허용", new[] { "모두", "Steam 친구만", "허용 안 함" }, 1,
                                  "게임 안에서 파티 초대를 받을 대상을 선택합니다.", drop: true),
@@ -598,6 +600,7 @@ namespace ChessFight.Game
                                         new Vector2Int(1280, 720), out ownedPanel);
             if (root == null) return;
             if (ownedPanel != null) { ownedPanel.sortingOrder = SortingOrder; ownedPanel.scale = 1f; }
+            RuntimePanels.WholeWords(ownedPanel);
 
             var bg = root.Q<VisualElement>("s2-bg");
             if (bg != null)
@@ -646,7 +649,6 @@ namespace ChessFight.Game
                 var tab = new Button { focusable = false };
                 tab.AddToClassList("s2-tab");
                 var text = new Label(Loc.T(tabs[i].Name)) { pickingMode = PickingMode.Ignore };
-                text.AddToClassList("disp");
                 text.AddToClassList("s2-tab-text");
                 tab.Add(text);
                 // 10-30 design A: the chosen tab is underlined in gold (USS), no longer on a glass plate (10-27)
@@ -726,7 +728,7 @@ namespace ChessFight.Game
             foreach (var section in page.Sections)
             {
                 var head = Add(content, "s2-section");
-                Add(head, "disp s2-section-title", Loc.T(section.Title));
+                Add(head, "s2-section-title", Loc.T(section.Title));
                 if (!string.IsNullOrEmpty(section.Note)) Add(head, "s2-section-note", Loc.T(section.Note));
                 var group = Add(content, "s2-group");
                 foreach (var item in section.Items) Line(group, item);
@@ -1071,10 +1073,10 @@ namespace ChessFight.Game
             catcher.RegisterCallback<PointerDownEvent>(e => { MenuSound.Play(MenuSound.Kind.Close); CloseMenu(); e.StopPropagation(); });
             var card = Add(layer, "s2-ask");
             card.pickingMode = PickingMode.Position;
-            Add(card, "disp s2-ask-title", Loc.T("게임을 종료할까요?"));
+            Add(card, "s2-ask-title", Loc.T("게임을 종료할까요?"));
             string cost = null;
             try { cost = GameMenu.OnlineCost?.Invoke(); } catch (Exception e) { Debug.LogException(e); }
-            Add(card, "s2-ask-text", Loc.T("게임 창이 닫혀요."));
+            Add(card, "s2-ask-text", Loc.T("게임 창이 닫힙니다"));
             if (!string.IsNullOrEmpty(cost)) Add(card, "s2-ask-warn", cost);
             var row = Add(card, "row s2-ask-row");
             var stay = new Button { text = Loc.T("취소"), focusable = false };
@@ -1145,9 +1147,6 @@ namespace ChessFight.Game
         {
             var box = Add(val, "s2-keys");
             var button = new Button { text = Loc.T(a.Button), focusable = false };
-            button.AddToClassList("chunky");
-            button.AddToClassList("ch-ivory");
-            button.AddToClassList("ch-xs");
             button.AddToClassList("s2-key");
             button.AddToClassList(MenuSound.SoundClass(MenuSound.Kind.Confirm));
             button.clicked += () =>
@@ -1173,9 +1172,6 @@ namespace ChessFight.Game
             {
                 int s = slot;
                 var button = new Button { focusable = false };
-                button.AddToClassList("chunky");
-                button.AddToClassList("ch-ivory");
-                button.AddToClassList("ch-xs");
                 button.AddToClassList("s2-key");
                 button.clicked += () =>
                 {
@@ -1185,12 +1181,12 @@ namespace ChessFight.Game
                     waitingFrame = Time.frameCount;
                     Refresh();
                 };
+                ChunkyButtons.Springy(button);
                 box.Add(button);
                 refreshers.Add(() =>
                 {
                     bool asking = waitingKey == k.Key && waitingSlot == s;
-                    // Gold while it waits for a key; ivory otherwise.
-                    button.EnableInClassList("ch-ivory", !asking);
+                    button.EnableInClassList("s2-key-ask", asking);   // cream while it waits for a key
                     SetText(button, asking ? Loc.T("키를 누르세요…") : GameSettings.KeyName(GameSettings.Key(k.Key, s)));
                     button.MarkDirtyRepaint();
                 });

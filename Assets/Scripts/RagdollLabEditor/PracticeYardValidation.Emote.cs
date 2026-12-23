@@ -74,6 +74,9 @@ namespace ChessFight.RagdollLab.Editor
                 // On the floor by the start, standing still.
                 Put(Spawner.StartPosition, Spawner.StartRotation.eulerAngles.y);
                 var keys = new LegacyMoveInputSource();
+                // R1135: the keys are laid out in 꾸미기: a copy of it that is never saved, with the pawn's second emote on Ctrl+2.
+                if (!CourtCloset.InTest) CourtCloset.ToggleTest();
+                CourtCloset.Assign(CourtInventory.Show(0, 2), 2);
                 EmoteKeys.EditorPress(2);
                 int first = keys.Read().Emote, again = keys.Read().Emote;
                 Check("EM1 Ctrl+2 (the editor's forwarding) reaches the pawn's keys as slot 2, once for every reader in that frame",
@@ -93,6 +96,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 GameSettings.PointerTaken = false;
                 int after = new LegacyMoveInputSource().Read().Emote;
+                if (CourtCloset.InTest) CourtCloset.ToggleTest();
                 Check("EM3 a key pressed while the mouse was held does not come later", after == 0, "read " + after);
                 stand = Pawn.Hips.position;
                 startedBefore = GameEmotes.Started;

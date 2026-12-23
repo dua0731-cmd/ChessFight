@@ -15,6 +15,14 @@ namespace ChessFight.RagdollLab
         {
             PawnRushPromotion.DefaultRows = Rows;
             PawnRushPromotion.DefaultFiles = Files;   // R1110: the codex's logos and clips
+            SwordSkillNames.Ultimate = SwordUltimate;  // R1135
+        }
+
+        /// <summary>R1135: Sword Fight's Q as its own HUD names it, and the name of its picture.</summary>
+        static (string name, string file) SwordUltimate(PieceKind piece)
+        {
+            int id = SwordFightSkills.RushUltOf(piece);
+            return id == 0 ? default : (SwordFightSkills.RushUltLabel(piece), PawnRushSkillFacts.IdName(id));
         }
 
         /// <summary>R1110: each row's logo and clip names, as Rows gives the rows ("Name|BaseName"; the extra "+" row none).</summary>

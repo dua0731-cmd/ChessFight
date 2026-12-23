@@ -1,20 +1,26 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <!-- The name screen (R84), the first time the game starts: a walnut background
-         with a pattern of little pieces and a glass pawn slowly turning on the
-         right (NameScreen draws it into name-pawn), the field on the left. Beside
-         the count "4 / 12" sits "추천 이름"; a suggested name then floats over the
-         field and is taken with a click. From the lobby's own-name button (R85) the
-         same screen changes the name: "name-renaming" on the root shows the back
-         button, and NameScreen rewrites the note, title and key hints. NameScreen
+         with a pattern of little pieces and a pawn slowly turning on the right
+         (R1135: the game's own, NameStage's picture in name-pawn, the name typed on the
+         lobby's ribbon over it), the field on the left. Beside the count "4 / 12" sits
+         "추천 이름"; a suggested name then floats over the field and is taken with a
+         click. From the lobby's own-name button (R85) the same screen changes the name:
+         "name-renaming" on the root shows the back button, and NameScreen rewrites the
+         note and title. The buttons are the menus' (.fb), each with its key. NameScreen
          looks up every name. -->
     <ui:VisualElement name="name-screen" class="name-screen">
         <ui:VisualElement name="name-backdrop" class="name-backdrop" picking-mode="Ignore" />
-        <ui:VisualElement name="name-pawn" class="name-pawn" picking-mode="Ignore" />
-        <ui:VisualElement class="name-column">
-            <ui:VisualElement class="row name-kicker-row" picking-mode="Ignore">
-                <ui:Label text="PLAYER NAME" class="name-kicker" picking-mode="Ignore" />
-                <ui:Label name="name-kicker-note" text="나중에 언제든 바꿀 수 있어요" class="name-kicker-note" picking-mode="Ignore" />
+        <ui:VisualElement name="name-rings" class="name-rings" picking-mode="Ignore" />
+        <ui:VisualElement name="name-shade" class="name-shade" picking-mode="Ignore" />
+        <ui:VisualElement name="name-pawn" class="name-pawn" picking-mode="Ignore">
+            <ui:VisualElement name="name-ribbon" class="plate-me name-ribbon" picking-mode="Ignore">
+                <ui:VisualElement class="plate-row" picking-mode="Ignore">
+                    <ui:Label name="name-ribbon-text" class="plate-name" picking-mode="Ignore" enable-rich-text="false" />
+                </ui:VisualElement>
             </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="name-column">
+            <ui:Label name="name-note" text="나중에 언제든 바꿀 수 있어요" class="name-note" picking-mode="Ignore" enable-rich-text="false" />
             <ui:VisualElement name="name-title" class="name-title" picking-mode="Ignore" />
             <ui:VisualElement class="row name-rule" picking-mode="Ignore">
                 <ui:VisualElement class="name-rule-gold" picking-mode="Ignore" />
@@ -27,9 +33,9 @@
                     <ui:Label name="name-placeholder" text="이름을 입력하세요" class="name-placeholder" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:Label name="name-counter" text="0 / 12" class="name-counter" picking-mode="Ignore" />
-                <ui:Button name="name-suggest" class="row name-suggest">
+                <ui:Button name="name-suggest" class="fb fb-wood fb-sm snd-none name-suggest">
                     <ui:VisualElement name="name-dice" class="name-dice" picking-mode="Ignore" />
-                    <ui:Label text="추천 이름" class="name-suggest-text" picking-mode="Ignore" />
+                    <ui:Label text="추천 이름" class="fb-text" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:VisualElement name="name-bubble" class="row name-bubble">
                     <ui:Label text="추천" class="name-bubble-tag" picking-mode="Ignore" />
@@ -38,21 +44,17 @@
                     <ui:VisualElement class="name-bubble-tail" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Button name="name-start" class="row name-start">
-                <ui:Label name="name-start-text" text="이 이름으로 시작" class="name-start-text" picking-mode="Ignore" />
-                <ui:VisualElement name="name-start-arrow" class="name-start-arrow" picking-mode="Ignore" />
-            </ui:Button>
-            <!-- Only when changing the name (R85): back to the lobby as it was. -->
-            <ui:Button name="name-back" class="row name-back">
-                <ui:VisualElement name="name-back-arrow" class="name-back-arrow" picking-mode="Ignore" />
-                <ui:Label text="돌아가기" class="name-back-text" picking-mode="Ignore" />
-            </ui:Button>
-        </ui:VisualElement>
-        <ui:VisualElement class="row name-keys" picking-mode="Ignore">
-            <ui:Label text="ENTER" class="name-key" picking-mode="Ignore" />
-            <ui:Label name="name-key-enter" text="시작" class="name-key-text" picking-mode="Ignore" />
-            <ui:Label text="ESC" class="name-key" picking-mode="Ignore" />
-            <ui:Label name="name-key-esc" text="설정" class="name-key-text" picking-mode="Ignore" />
+            <ui:VisualElement class="row name-buttons">
+                <!-- Only when changing the name (R85): back to where the player was, as it was. -->
+                <ui:Button name="name-back" class="fb fb-wood snd-none name-back">
+                    <ui:Label text="돌아가기" class="fb-text" picking-mode="Ignore" />
+                    <ui:Label text="Esc" class="a-cap fb-cap" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="name-start" class="fb fb-gold snd-none name-start">
+                    <ui:Label name="name-start-text" text="이 이름으로 시작" class="fb-text" picking-mode="Ignore" />
+                    <ui:Label name="name-start-key" text="Enter" class="a-cap fb-cap" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

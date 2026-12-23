@@ -363,7 +363,7 @@ namespace ChessFight.RagdollLab
                 making = null;
             }
             // The pawns on the keys.
-            var mine = course != null && course.Ridden == null ? course.Pawn : null;
+            var mine = course != null && !course.Local.Mounted ? course.Pawn : null;
             foreach (var pawn in RagdollPawn.All)
             {
                 if (pawn == null || pawn.Hips == null || !pawn.isActiveAndEnabled || ignored.Contains(pawn)) continue;

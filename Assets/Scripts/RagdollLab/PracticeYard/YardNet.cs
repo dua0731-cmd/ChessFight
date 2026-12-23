@@ -438,8 +438,8 @@ namespace ChessFight.RagdollLab
                 adoptedEagles = eagleFrames.Count > 0;
             }
             course.SetRemote(!mine);
-            if (own != null) own.SetNetworkPuppet(!mine);
-            foreach (var r in runners.Values) if (r.Pawn != null) r.Pawn.SetNetworkPuppet(!mine);
+            if (own != null) own.SetNetworkPuppet(!mine || course.Local.Vehicle.Active);
+            foreach (var r in runners.Values) if (r.Pawn != null) r.Pawn.SetNetworkPuppet(!mine || r.Seat.Vehicle.Active);
             if (practice != null)
                 for (int i = 0; i < practice.Count; i++) if (practice[i] != null) practice[i].SetNetworkPuppet(!mine);
             // R1043: the skills from where they were drawn (as a match's new host), and both skill streams start over.
@@ -474,7 +474,11 @@ namespace ChessFight.RagdollLab
             {
                 var pose = newest.At(i);
                 var pawn = PawnOf(pose.id);
-                if (pawn != null) pawn.ApplyNetworkPose(pose);
+                if (pawn != null)
+                {
+                    pawn.ApplyNetworkPose(pose);
+                    PresentRide(pawn, pose.ack);
+                }
             }
         }
 
@@ -496,10 +500,12 @@ namespace ChessFight.RagdollLab
                 if (heard)
                 {
                     s.Safe = i.chess;
+                    s.RideRequest = i.ride;
                     s.CamYaw = i.camYaw;
                     s.Aim = Quaternion.Euler(i.camPitch, i.camYaw, 0f) * Vector3.forward;
                 }
-                bool riding = s.Ridden != null;
+                bool riding = s.Mounted;
+                if (s.Vehicle.Active) r.RespawnAt = -1f;
                 s.Jump = riding && Take(ref r.Jump);
                 bool home = Take(ref r.Home);
                 s.Home = riding && home;
@@ -528,7 +534,7 @@ namespace ChessFight.RagdollLab
             foreach (var r in runners.Values)
             {
                 if (r.Pawn == null) continue;
-                if (r.Seat.Ridden != null)
+                if (r.Seat.Mounted)
                 {
                     // On an eagle: the keys are the eagle's (a press that got it on is not the pawn's skill too).
                     r.Shove = r.Skill = r.Ability = 0;
@@ -551,7 +557,8 @@ namespace ChessFight.RagdollLab
         // The water and the fall under the map put another player's pawn back at its start, as the spawner does this PC's.
         void OnWater(ICharacterDriver driver, WaterZone zone)
         {
-            if (Authority && Online && byDriver.TryGetValue(driver, out var r) && r.RespawnAt < 0f) r.RespawnAt = Time.time + zone.RespawnDelay;
+            if (Authority && Online && byDriver.TryGetValue(driver, out var r) && r.RespawnAt < 0f && !r.Seat.Vehicle.Afloat)
+                r.RespawnAt = Time.time + zone.RespawnDelay;
         }
 
         void OnKill(ICharacterDriver driver, KillVolume zone)
@@ -624,7 +631,8 @@ namespace ChessFight.RagdollLab
             if (!poses.TryGetValue(id, out var pose)) poses[id] = pose = new RagdollPose();
             pawn.CaptureNetworkPose(pose);
             pose.id = id;
-            pose.ack = 0;
+            var seat = course.SeatOf(pawn);
+            pose.ack = seat != null ? seat.Vehicle.State : (ushort)0;
             // A teleport is sent as one a few times over (a lost packet must not draw the pawn sliding there).
             if (pawn.NetworkSnap) { snaps[id] = 4; pawn.NetworkSnap = false; }
             snaps.TryGetValue(id, out int left);
@@ -681,7 +689,7 @@ namespace ChessFight.RagdollLab
         void AskEmote()
         {
             int slot = course.Local.Emote;
-            if (slot == 0 || course.Local.Ridden != null || ownerId == 0) return;
+            if (slot == 0 || course.Local.Mounted || ownerId == 0) return;
             Carrier.Send(ownerId, YardWire.Emote(matchId, YardWire.EmoteAsk, Carrier.Self, (byte)slot, Vector3.zero, Vector3.forward), true);
         }
 
@@ -691,7 +699,7 @@ namespace ChessFight.RagdollLab
             if (Authority)
             {
                 // Another player's ask: its pawn here plays it if it can (RagdollPawn.PlayEmote), and OnFx tells everybody.
-                if (kind == YardWire.EmoteAsk && runners.TryGetValue(from, out var r) && r.Pawn != null && r.Seat.Ridden == null)
+                if (kind == YardWire.EmoteAsk && runners.TryGetValue(from, out var r) && r.Pawn != null && !r.Seat.Mounted)
                     r.Pawn.PlayEmote(value);
                 return;
             }
@@ -798,6 +806,7 @@ namespace ChessFight.RagdollLab
                     // Not this PC's own pawn: it stands where it is here.
                     if (pawn == null || pawn == course.Pawn) continue;
                     pawn.ApplyNetworkPose(pose);
+                    PresentRide(pawn, pose.ack);
                     pawn.NetworkSnap = true;
                 }
             spare.Push(snap);
@@ -843,7 +852,7 @@ namespace ChessFight.RagdollLab
             var i = new YardInput
             {
                 move = s.Move, camYaw = s.CamYaw, camPitch = Mathf.Asin(Mathf.Clamp(-s.Aim.y, -1f, 1f)) * Mathf.Rad2Deg,
-                grab = s.Cry, sprint = s.Sprint, shoveHeld = s.Talons, use = s.Use, chess = s.Safe,
+                grab = s.Cry, sprint = s.Sprint, shoveHeld = s.Talons, use = s.Use, chess = s.Safe, ride = s.RideRequest,
                 jumps = myJumps, shoves = myShoves, skills = mySkills, abilities = myAbilities, homes = myHomes,
                 eventAck = inbox.Started ? inbox.Acked : (ushort)0,   // R1043
             };
@@ -951,6 +960,18 @@ namespace ChessFight.RagdollLab
                 eagles[i].ApplyNet(i < from.count ? from.eagles[i] : to.eagles[i], to.eagles[i], t, pawnOf);
         }
 
+        void PresentRide(RagdollPawn pawn, uint state)
+        {
+            var seat = course.SeatOf(pawn);
+            if (seat == null) return;
+            seat.Vehicle.Present(seat, state);
+            if (Authority)
+            {
+                seat.RideRequest = seat.Vehicle.Type;
+                pawn.SetNetworkPuppet(seat.Vehicle.Active);
+            }
+        }
+
         void Draw(List<RagdollSnapshot> stream)
         {
             RagdollSnapshot from = stream[0], to = from;
@@ -974,6 +995,7 @@ namespace ChessFight.RagdollLab
                     RagdollPose.Blend(a, b, t, blend);
                     pawn.ApplyNetworkPose(blend);
                 }
+                PresentRide(pawn, b.ack);
             }
             while (stream.Count > 2 && (stream[1].hostTimeMs < playback || stream.Count > 32))
             {

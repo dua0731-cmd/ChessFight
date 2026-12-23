@@ -234,8 +234,7 @@ namespace ChessFight.RagdollLab
 
         // ------------------------------------------------------------------ the rider
 
-        readonly Vector3[] bindAt = new Vector3[RagdollPawn.Count], pivot = new Vector3[RagdollPawn.Count], nowAt = new Vector3[RagdollPawn.Count];
-        readonly Quaternion[] bindTurn = new Quaternion[RagdollPawn.Count], turned = new Quaternion[RagdollPawn.Count];
+        readonly YardRiderPose rider = new YardRiderPose();
 
         /// <summary>
         /// Sits `pawn` astride the back (TutorialIntro.Seat and PoseRider): the pawn is teleported onto the seat facing
@@ -247,11 +246,21 @@ namespace ChessFight.RagdollLab
         public void Ride(RagdollPawn pawn, float lean, float arms, float flail, float look, float drop, Vector3 offset = default)
         {
             if (pawn == null || !Whole) return;
-            Quaternion body = Body;
+            rider.Sit(pawn, Body, Seat(drop) + offset, lean, arms, flail, look);
+        }
+    }
+
+    // The same joint pivots drive both the eagle rider and the ground and water riders.
+    sealed class YardRiderPose
+    {
+        readonly Vector3[] bindAt = new Vector3[RagdollPawn.Count], pivot = new Vector3[RagdollPawn.Count], nowAt = new Vector3[RagdollPawn.Count];
+        readonly Quaternion[] bindTurn = new Quaternion[RagdollPawn.Count], turned = new Quaternion[RagdollPawn.Count];
+
+        public void Sit(RagdollPawn pawn, Quaternion body, Vector3 seat, float lean, float arms, float flail, float look)
+        {
             Vector3 heading = body * Vector3.forward;
             heading.y = 0f;
             heading = heading.sqrMagnitude > 1e-4f ? heading.normalized : Vector3.forward;
-            Vector3 seat = Seat(drop) + offset;   // offset: on its way up onto the back (YardEagle's boarding)
             pawn.Teleport(seat, heading);
             // The pawn leans and banks with the eagle under it, most of the way.
             Quaternion tilt = Quaternion.Slerp(Quaternion.identity, body * Quaternion.Inverse(Quaternion.LookRotation(heading, Vector3.up)), 0.8f);

@@ -14,6 +14,7 @@ namespace ChessFight.Game
         // degrees a second about each gimbal's own axis (A: vertical, B: left-right, C: across B's band); the king
         const float ArmillaryA = 6f, ArmillaryB = -10f, ArmillaryC = 15f, ArmillaryKing = -8f;
         const float KingBob = .06f, KingBobSpeed = 1.4f;   // metres up and down, radians a second
+        const float ArmillaryGloss = .84f;
         // stone: R618 mocha. R623: the king is polished ebony with gold and rubies (armillary.py king_mesh; was lapis 0x1B2E6E)
         const int ArmillaryGold = 0xE8B54E, ArmillaryEbony = 0x15100D, ArmillaryRuby = 0x9E0F22, ArmillaryStone = 0xB29C89;
 
@@ -35,10 +36,11 @@ namespace ChessFight.Game
             var pins = new[] { Part("Armillary_Axis_A"), Part("Armillary_Axis_B"), Part("Armillary_Axis_C"), Part("Armillary_Axis_A") };
             if (centre == null || System.Array.Exists(parts, p => p == null) || System.Array.Exists(pins, p => p == null)) return;
 
-            Material Mat(string n) => n.StartsWith("Ebony") ? PieceFigure.Lit(MenuArt.Hex(ArmillaryEbony), .92f, 0f)
-                                    : n.StartsWith("Ruby") ? PieceFigure.Lit(MenuArt.Hex(ArmillaryRuby), .9f, 0f)
-                                    : n.StartsWith("Stone") ? PieceFigure.Lit(MenuArt.Hex(ArmillaryStone), .25f, 0f)
-                                    : PieceFigure.Lit(MenuArt.Hex(ArmillaryGold), .82f, .9f);
+            // R1136: the hall's own gold (HallLoose), whose mirror is as soft as the pixel is broad on it: with URP's Lit the
+            // rings' beads, a pixel wide from the lobby, broke the sun's highlight up into dotted lines that crawled as they turn
+            Material ebony = HallLoose("ebony", ArmillaryEbony, .92f, 0f), ruby = HallLoose("ruby", ArmillaryRuby, .9f, 0f),
+                     stone = HallLoose("stone", ArmillaryStone, .25f, 0f), gold = HallLoose("gold", ArmillaryGold, ArmillaryGloss, 1f);
+            Material Mat(string n) => n.StartsWith("Ebony") ? ebony : n.StartsWith("Ruby") ? ruby : n.StartsWith("Stone") ? stone : gold;
             foreach (var r in model.GetComponentsInChildren<Renderer>())
             {
                 var mats = r.sharedMaterials;

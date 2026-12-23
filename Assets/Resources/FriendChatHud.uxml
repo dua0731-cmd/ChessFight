@@ -8,7 +8,7 @@
          that is the empty conversation's one line now), the input is one plain box with the send button in it, and
          the key hints are gone (the count shows only near the limit). -->
     <ui:VisualElement name="fc-screen" class="fc-screen" picking-mode="Ignore">
-        <ui:VisualElement name="fc-window" class="fc-window">
+        <ui:VisualElement name="fc-window" class="fc-window cp">
             <ui:VisualElement class="row fc-head">
                 <ui:VisualElement name="fc-avatar" class="avatar" picking-mode="Ignore">
                     <ui:Label name="fc-letter" class="avatar-letter" picking-mode="Ignore" />
@@ -18,7 +18,7 @@
                     <ui:Label name="fc-name" class="fc-name" picking-mode="Ignore" />
                     <ui:Label name="fc-state" class="fc-state" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:Button name="fc-close" text="✕" class="a-btn a-sq fc-close" />
+                <ui:Button name="fc-close" text="✕" class="panel-x" />
             </ui:VisualElement>
             <ui:VisualElement name="fc-lines" class="fc-lines" />
             <ui:VisualElement name="fc-entry" class="row fc-entry">
@@ -26,7 +26,7 @@
                     <ui:TextField name="fc-field" class="fc-field" max-length="80" />
                     <ui:Label name="fc-placeholder" class="fc-placeholder" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:Button name="fc-send" text="보내기" class="fc-send" />
+                <ui:Button name="fc-send" text="보내기" class="fb fb-wood fb-sm fc-send" />
             </ui:VisualElement>
             <ui:VisualElement class="row fc-foot" picking-mode="Ignore">
                 <ui:Label name="fc-scrolled" text="이전 대화" class="fc-hint" picking-mode="Ignore" />

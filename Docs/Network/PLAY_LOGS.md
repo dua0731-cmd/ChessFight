@@ -78,6 +78,7 @@
 ## 6. 개인 정보 · 출시
 
 - **시험 규칙(`NetworkRuntime.TestRules`)에서만** 돈다 — 설정의 '플레이 로그' 쪽도, 보내기도. 지금은 `TestRulesInEveryBuild = true`라 모든 빌드가 시험 빌드다. **출시 전 `false`로 돌리면 이 장치도 함께 꺼진다**([HANDOFF §2](../../HANDOFF.md)).
+- **Steam 심사 빌드에는 이 장치를 넣지 않는다. main 빌드에는 남긴다**(R1135, 12-22, 사용자 "main에는 남기고 스팀 심사 빌드는 넣지 않을 것임"). 아직 구현 전이고, 방법은 [작업 계획 4-3](../Project/WORKPLAN_UI_BOTS_STEAM.md)에 제안했다.
 - 로그에는 Steam 이름 · Steam ID · PC 사양(Unity가 적는 GPU · CPU 등)이 들어 있다. 시험하는 사람들에게 미리 알린다(§2).
 - 에디터는 보내지 않는다(에디터의 로그는 Editor.log라 게임 로그가 아니다). 받기는 에디터에서도 된다.
 

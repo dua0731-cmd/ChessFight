@@ -50,6 +50,18 @@ namespace ChessFight.Network
         public static bool TooBig(string mode, int members) => Fixed(mode) > 0 && members > Fixed(mode);
         public const string FixedSizeMessage = "소드 파이트 매칭은 {0}명까지인 파티만 할 수 있습니다.";
 
+        // R1135: the lobby's 매칭 시작 starts at once with the mode and size its card shows: the mode's one size, or the
+        // smallest it is matched at that is under neither what the party picked nor the party itself (a party of four that
+        // had picked three a side looks for six). The party's own pick is left as it is until the start, so three a side is
+        // back when the fourth leaves.
+        public static int Queue(string mode, int picked, int members)
+        {
+            int[] picks = Picks(mode, false);
+            int least = picked > members ? picked : members;
+            foreach (int size in picks) if (size >= least) return size;
+            return picks[picks.Length - 1];
+        }
+
         // A pick for a party of `members` (with its bots): never fewer than that (a party is not split), never more
         // than Largest.
         public static int Fit(int size, int members)

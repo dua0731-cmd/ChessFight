@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -10,20 +11,29 @@ namespace ChessFight.Game
     // slowly (Rose_Tracery, whose origin is the window's centre). The light's shafts in the air are ray-marched every
     // frame (RoseShafts.shader) from the same sun, the same turn and the sun's shadow map.
     // R563 (승규 "회전 창문이 좀 밋밋해 빛 그래픽도 별로고", then "플레이어가 압도 할만한 느낌"): the great rose (6.9 m
-    // across, Kit/stair_end.py), gothic tracery and stained glass (Rose_Glass_*, four colours) that glows and turns
-    // with it. The glass casts no shadow, so the sun comes through it; the shafts read the window's coloured pattern
-    // (RosePattern.png, Kit/rose_pattern.py), drift with dust and lay the window's colours on the floor and stage.
+    // across, Kit/stair_end.py), gothic tracery and stained glass (Rose_Glass) that glows and turns with it. The glass
+    // casts no shadow, so the sun comes through it; the shafts read the window's coloured pattern (RosePattern.png,
+    // Kit/rose_pattern.py), drift with dust and lay the window's colours on the stage.
+    // R1136: this sun lights the board, the pieces, the armillary sphere and, through HallSurface.shader, the floor; what it
+    // and the sky, the windows and the lanterns do to the rest of the hall is baked (HallV2/hall_bake.py, the same sun).
     public sealed partial class LobbyStage
     {
-        // Where the sun stands: degrees from +Z (the stair end) towards +X, and above the horizon. R563: at 27 degrees
-        // the beam through the great rose's centre (7.8 m up) comes down on the stage.
-        const float HallSunAzimuth = 6f, HallSunElevation = 27f;
+        // Where the sun stands: degrees from +Z (the stair end) towards +X, and above the horizon. R563: the beam through
+        // the great rose's centre (7.8 m up) comes down on the stage; R1135: 6 and 27 before, now that the board stands
+        // nearer the camera it takes a lower sun to land on my pawn, and a little more to the left so that the empty spot
+        // right of it stays out of the light (R595).
+        const float HallSunAzimuth = 7f, HallSunElevation = 17.5f;
         // degrees a second. R619: 0, the armillary sphere in front of it turns instead (LobbyStage.Hall.Armillary.cs); was 8
         const float RoseTurnSpeed = 0f;
         const float RosePatternHalf = 2.4984f, RosePatternPixels = 1024f; // RosePattern.png: +-ROSE_HOLE m (rose_pattern.py); R590: 3.47 x 0.72
         const float SunAngularRadius = .00465f;                           // radians: the sun's disc
-        const float ShaftLength = 22f, ShaftWidth = 6.6f;                  // the box the shafts are marched in
-        const float ShaftDensity = .03f;                                  // AI Play capture: .012 too faint, .035 strong
+        const float ShaftLength = 30f, ShaftWidth = 5.3f;                  // the cylinder the shafts are drawn on
+        // R1135: .03 before; the camera looks up the beam now. R1136: spread wider (ShaftForward, .55 before), so that looking
+        // into the sun it no longer veils the rose, the armillary sphere and its king
+        const float ShaftDensity = .038f, ShaftForward = .3f;
+        static readonly float[] ShaftSteps = { 7f, 10f, 14f };            // by quality (Finery); R1136: a block of four pixels shares its steps (10, 16, 24 before)
+        static readonly Vector4 ShaftNearFade = new Vector4(6f, 11f, .3f, 0f);   // the air before the party stays clear
+        static readonly Vector4 ShaftRoseFade = new Vector4(3f, 9f, .05f, .45f);   // R1136: and at the window and over it, so that its glass and the sphere read
         const float ShaftSurface = 1f;                                    // the window's colours laid on the floor
         // R620 (승규 picked "B 꿀빛 샴페인" of five light colours captured in Play): the purple-pink light (glass tint
         // .75, the intro's orange sun 0xFF9C58) fought the gold armillary, mocha stone and red carpets. A light honey sun
@@ -32,23 +42,15 @@ namespace ChessFight.Game
         // RoseShafts _Tint (shader default .75). R621: .15 -> .45 now the glass (and RosePattern.png) is warm, so the
         // floor shows the window's honey and amber panes
         const float ShaftGlassTint = .45f;
-        // R563: the panes (mesh, glass colour as in rose_pattern.py, glow)
-        static readonly (string mesh, int color, float glow)[] RosePanes =
-        {
-            // R621 (승규 "뒤에 색도 바꿔주고"): warm honey and amber (were 0xFFC24A 1.6, 0x3E6BFF 2.2, 0xE0352B 2.0,
-            // 0xFF8A2A 1.7: the bloom washed them white-pink); same colours as Kit/rose_pattern.py GLASS
-            ("Rose_Glass_Gold", 0xF2B04A, 1.0f),
-            ("Rose_Glass_Blue", 0xF7CF8A, .9f),
-            ("Rose_Glass_Red", 0xD96A2B, 1.1f),
-            ("Rose_Glass_Amber", 0xE8902F, 1.0f),
-        };
+        // R1136: in the air hardly any of it, and the sun's own honey half as deep: laid over the stone behind, the full colours
+        // turned the wall and the left stairs orange
+        const float ShaftAirTint = .06f, ShaftAirPale = .45f;
 
         Transform rose;
         Quaternion roseBase;
         Vector3 roseAxis;
         Vector4 roseShape;
         Material hallSky, roseShafts;
-        readonly System.Collections.Generic.List<Material> roseGlass = new System.Collections.Generic.List<Material>();
 
         // The way the sunlight travels (from the sun into the hall).
         static Vector3 HallSunTravel()
@@ -69,17 +71,21 @@ namespace ChessFight.Game
             sun.intensity = 3.6f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 1f;
+            LightOnly(sun, HallLayer | BoardLayer | PartyLayer);
             RenderSettings.sun = sun;
 
-            // The intro's fills: the stair end faces the camera with the sun behind it, so a soft front light
-            // shows its shapes, and the dusk sky comes down through the glass vault.
-            HallFill(root, "Hall Front", 0xFFF4E6, .4f, new Vector3(-.2f, -.45f, .87f));
-            HallFill(root, "Hall Dusk", 0xC9B8FF, .25f, new Vector3(.1f, -1f, .15f));
+            // The intro's fills, for what stands in the hall with URP's own materials (R1136: the board and the armillary
+            // sphere; the walls have their light baked): a soft front light, and the dusk sky through the glass vault.
+            // R1135: .4 before, when it lit the pieces too; without them the hall can have its cream stone's full light.
+            // R1136: they are half as strong as they were for the walls (.75, .25, .8): the board's maple and mahogany showed as
+            // yellow and orange, and the rose's sunlight on them did not
+            HallFill(root, "Hall Front", 0xFFF4E6, .38f, new Vector3(-.2f, -.45f, .87f));
+            HallFill(root, "Hall Dusk", 0xFFE9D2, .14f, new Vector3(.1f, -1f, .15f));   // R1136: 0xC9B8FF turned the mahogany frame pink
             // R587 (승규 "벽", reference_side_windows.webp: warm cream walls): the side walls face across the hall, so
             // neither the sun behind the stairs nor the front fill reached them and they read dark brown. A warm fill
             // from each side, nearly level (a steeper one lit a bright spot in the polished floor).
             for (int s = -1; s <= 1; s += 2)
-                HallFill(root, "Hall Side", 0xFFD6A8, .8f, new Vector3(-s, -.1f, .15f));
+                HallFill(root, "Hall Side", 0xFFD6A8, .42f, new Vector3(-s, -.1f, .15f));
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = MenuArt.Hex(0x9A7A5A) * .75f;
             RenderSettings.ambientEquatorColor = MenuArt.Hex(0x5A4030) * .75f;
@@ -102,18 +108,21 @@ namespace ChessFight.Game
             }
 
             rose = castle.transform.Find("Rose_Tracery");
+            HallShared(travel);   // R1136: what the hall's own shaders know of its light
             if (rose == null) return;
             roseBase = rose.rotation;
             roseAxis = root.forward;   // the window looks down the hall: it turns about the hall's length
             roseShape = new Vector4(RosePatternHalf, RosePatternPixels, 0f, SunAngularRadius);
-            RoseGlass();
+            var pane = castle.transform.Find("Rose_Glass");
+            if (pane != null) pane.SetParent(rose, true);   // turns with the tracery (same origin, the window's centre)
             var shaftShader = Resources.Load<Shader>("Lobby/KingdomHall/RoseShafts");
             var pattern = Resources.Load<Texture2D>("Lobby/KingdomHall/RosePattern");
             if (shaftShader == null || pattern == null) return;
             roseShafts = new Material(shaftShader) { name = "Rose window shafts" };
-            roseShafts.SetVector("_SunColor", (Vector4)sunColor.linear);
+            roseShafts.SetVector("_SunColor", (Vector4)Color.Lerp(sunColor.linear, Color.white, ShaftAirPale));
             roseShafts.SetFloat("_Density", ShaftDensity);
-            roseShafts.SetFloat("_Tint", ShaftGlassTint);
+            roseShafts.SetFloat("_Tint", ShaftAirTint);
+            roseShafts.SetFloat("_G", ShaftForward);
             roseShafts.SetFloat("_Surface", ShaftSurface);
             roseShafts.SetTexture("_RosePattern", pattern);
             roseShafts.SetVector("_WinCentre", rose.position);
@@ -122,14 +131,19 @@ namespace ChessFight.Game
             roseShafts.SetVector("_WinNormal", -root.forward);
             roseShafts.SetVector("_SunDir", travel);
             roseShafts.SetVector("_WinShape", roseShape);
+            roseShafts.SetVector("_NearFade", ShaftNearFade);
+            roseShafts.SetVector("_RoseFade", ShaftRoseFade);
+            HallDust(root, rose.position, travel);
+            if (dust != null) dust.layer = UnseenLayer;   // R1136: not in the pictures the floor and the gold mirror
 
-            // From just outside the window down along the light to the floor (17 m away along it).
-            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            // From just outside the window down along the light and past the camera.
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             box.name = "Rose Window Shafts";
+            box.layer = UnseenLayer;
             Destroy(box.GetComponent<Collider>());
             box.transform.SetParent(root, false);
-            box.transform.SetPositionAndRotation(rose.position + travel * (ShaftLength / 2f - 1f), Quaternion.LookRotation(travel, Vector3.up));
-            box.transform.localScale = new Vector3(ShaftWidth, ShaftWidth, ShaftLength);
+            box.transform.SetPositionAndRotation(rose.position + travel * (ShaftLength / 2f - 1f), Quaternion.FromToRotation(Vector3.up, travel));
+            box.transform.localScale = new Vector3(ShaftWidth, ShaftLength / 2f, ShaftWidth);   // Unity's cylinder is 1 wide, 2 tall
             var r = box.GetComponent<MeshRenderer>();
             r.sharedMaterial = roseShafts;
             r.shadowCastingMode = ShadowCastingMode.Off;
@@ -138,42 +152,55 @@ namespace ChessFight.Game
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
-        // R563: the stained glass glows in its colours, turns with the tracery (same origin, the window's centre) and
-        // lets the sun through (no shadow), so the sun's shadow map only holds the stone of the tracery.
-        void RoseGlass()
-        {
-            foreach (var pane in RosePanes)
-            {
-                var glass = castle.transform.Find(pane.mesh);
-                if (glass == null || !glass.TryGetComponent<Renderer>(out var r)) continue;
-                glass.SetParent(rose, true);
-                var m = r.material;
-                roseGlass.Add(m);
-                var c = MenuArt.Hex(pane.color);
-                m.SetColor("_BaseColor", c * .25f);
-                m.SetFloat("_Smoothness", .85f);
-                m.EnableKeyword("_EMISSION");
-                m.SetColor("_EmissionColor", c * pane.glow);
-                r.shadowCastingMode = ShadowCastingMode.Off;
-            }
-        }
-
         // R584 (승규 "이제 거기서 은은한 노을 빛이 약하게 늘어 올 수 있게 해"): a faint low sunset through the side
-        // windows. The sun stands a little towards +X, so the +X wall's eight windows (measured on Window_Glass_*,
+        // windows. The sun stands a little towards +X, so the +X wall's eight windows (measured on Window_Glass,
         // Kit/stair_end.py side_walls: x 9.586, z 1.89..6.77 m, 1.38 m wide) each get a weak warm spot outside them,
         // low and leaning down the hall away from the stair end. Its soft shadows keep it to the opening and lay
         // the leading's diamonds in long stretched patches across the floor towards the middle of the hall.
+        // R1136: on the floor and the walls they are baked; two of the spots stay, for the board alone.
         static readonly float[] HallSideWindows = { -21.80f, -18.55f, -13.62f, -10.37f, -5.45f, -2.19f, 2.73f, 5.99f };
+        static readonly float[] HallBoardWindows = { -2.19f, 2.73f };
         const float SideWindowX = 9.586f, SideWindowY = 4.33f;
         static readonly Vector3 WindowSunTravel = new Vector3(-.85f, -.42f, -.32f);   // into the hall, down, away from the stairs
         const int WindowSunColor = 0xFFA860;     // R621 (승규 "창문 이 마름모에서 바닥에 그려지는 노을 빛도 그려줘"): was 0xFFB27A
         const float WindowSunIntensity = 180f;   // R621: 70 -> 180, the diamonds clear on the floor. R585 (승규 "창문에 들어오는 빛이 약해 더 세게"): was 28 (the sun is 3.6)
         const float WindowSunBack = 3f, WindowSunRange = 20f, WindowSunAngle = 70f;
 
+        // R1135: each light's own picture of its window, drawn once (WindowMask.shader), instead of a shadow map of the whole
+        // hall for each of the eight, every frame (a sixth of the lobby's time on a laptop's graphics chip).
+        const int WindowCookieSize = 512;
+        const float WindowStoneX = 8.75f;   // the outer wall begins this far from the hall's middle
+        readonly List<RenderTexture> windowCookies = new List<RenderTexture>();
+
+        RenderTexture WindowCookie(Light spot, Material mask)
+        {
+            var picture = new RenderTexture(WindowCookieSize, WindowCookieSize, 16, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
+            {
+                name = "Window light", wrapMode = TextureWrapMode.Clamp, useMipMap = false
+            };
+            var place = Matrix4x4.TRS(spot.transform.position, spot.transform.rotation, new Vector3(1f, 1f, -1f)).inverse;
+            var draw = new CommandBuffer { name = "Window light" };
+            draw.SetRenderTarget(picture);
+            draw.ClearRenderTarget(true, true, Color.white);
+            draw.SetViewProjectionMatrices(place, Matrix4x4.Perspective(spot.spotAngle, 1f, .2f, 12f));
+            foreach (var r in castle.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (!r.name.StartsWith("Middle_") || r.bounds.extents.x + Mathf.Abs(r.bounds.center.x) < WindowStoneX) continue;
+                for (int i = 0; i < r.sharedMaterials.Length; i++) draw.DrawRenderer(r, mask, i, 0);
+            }
+            Graphics.ExecuteCommandBuffer(draw);
+            draw.Release();
+            windowCookies.Add(picture);
+            return picture;
+        }
+
         void HallWindowSun(Transform root)
         {
             var travel = WindowSunTravel.normalized;
-            foreach (float z in HallSideWindows)
+            var maskShader = Resources.Load<Shader>("Lobby/KingdomHall/WindowMask");
+            var mask = maskShader != null ? new Material(maskShader) : null;
+            if (mask != null) mask.SetFloat("_KeepX", WindowStoneX);
+            foreach (float z in HallBoardWindows)
             {
                 var spot = new GameObject("Window Sunset").AddComponent<Light>();
                 spot.transform.SetParent(root, false);
@@ -185,10 +212,13 @@ namespace ChessFight.Game
                 spot.range = WindowSunRange;
                 spot.spotAngle = WindowSunAngle;
                 spot.innerSpotAngle = WindowSunAngle * .6f;
+                LightOnly(spot, BoardLayer);
+                if (mask != null) { spot.cookie = WindowCookie(spot, mask); continue; }
                 spot.shadows = LightShadows.Soft;
                 spot.shadowStrength = 1f;        // R621: crisp diamonds (was .9)
                 spot.shadowNearPlane = .2f;
             }
+            if (mask != null) Destroy(mask);
         }
 
         void HallFill(Transform root, string name, int color, float intensity, Vector3 travel)
@@ -206,6 +236,7 @@ namespace ChessFight.Game
         void TickHall(float t)
         {
             TickArmillary(t);
+            TickHallLight(t);
             if (rose == null) return;
             float turn = Mathf.Repeat(t * RoseTurnSpeed, 360f);
             rose.rotation = Quaternion.AngleAxis(turn, roseAxis) * roseBase;
@@ -218,9 +249,8 @@ namespace ChessFight.Game
         {
             if (hallSky != null) Destroy(hallSky);
             if (roseShafts != null) Destroy(roseShafts);
-            if (lanternGlassMaterial != null) Destroy(lanternGlassMaterial);
-            foreach (var m in roseGlass) if (m != null) Destroy(m);
-            roseGlass.Clear();
+            foreach (var picture in windowCookies) if (picture != null) { picture.Release(); Destroy(picture); }
+            windowCookies.Clear();
             DisposeHallPaint();
         }
     }

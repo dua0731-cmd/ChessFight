@@ -59,10 +59,10 @@ namespace ChessFight.Game
         {
             var left = Element("rk-left", rankPage);
             var mine = Element("lt-card rk-mine", left);
-            rkMineKicker = Text("", "a-kicker", mine);
+            rkMineKicker = Text("", "rk-mine-cap", mine);
             var top = Element("rk-mine-row", mine);
-            rkMineRank = Text("", "rk-mine-rank", top, true);
-            rkMineOf = Text("", "rk-mine-of", top, true);
+            rkMineRank = Text("", "rk-mine-rank", top);
+            rkMineOf = Text("", "rk-mine-of", top);
             var texts = Element("rk-mine-texts", top);
             rkMineRate = Text("", "rk-mine-rate", texts);
             rkMineGames = Text("", "rk-mine-games", texts);
@@ -71,7 +71,7 @@ namespace ChessFight.Game
             rkMineNote = Text("", "rk-mine-note", mine);
 
             var modes = Element("lt-card rk-modes", left);
-            Text(Loc.T("모드별 내 순위"), "a-label rk-modes-label", modes);
+            Text(Loc.T("모드별 내 순위"), "rk-mine-cap rk-modes-label", modes);
             for (int i = 0; i < RankRules.Boards.Length; i++)
             {
                 var board = RankRules.Boards[i];
@@ -83,7 +83,7 @@ namespace ChessFight.Game
             }
 
             var rules = Element("lt-card rk-rules", left);
-            Text(Loc.T("순위 규칙"), "a-label", rules);
+            Text(Loc.T("순위 규칙"), "rk-mine-cap", rules);
             Text(Loc.T("· 폰 러쉬와 소드 파이트는 순위를 따로 집계합니다"), "rk-rule", rules);
             Text(Loc.F("· 모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다", RankRules.MinGames), "rk-rule", rules);
             Text(Loc.F("· 순위 판: 랜덤 매칭 · 봇 없음 · {0} 대 {0} 이상", RankRules.MinSide), "rk-rule", rules);
@@ -93,24 +93,25 @@ namespace ChessFight.Game
 
             var card = Element("lt-card rk-board", rankPage, PickingMode.Position);
             var head = Element("rk-head", card);
-            Text(Loc.T("순위표"), "rk-title", head, true);
+            Text(Loc.T("순위표"), "rk-title", head);
+            var tabs = Element("pg-seg", head);
             for (int i = 0; i < RankRules.Boards.Length; i++)
             {
                 var board = RankRules.Boards[i];
-                rkTabs[i] = Pressable(Loc.T(RankRules.Title(board)), "rk-tab", head, () => SelectRanking(board, rankScope));
+                rkTabs[i] = Pressable(Loc.T(RankRules.Title(board)), "pg-pick rk-tab", tabs, () => SelectRanking(board, rankScope));
             }
             Element("grow", head);
             // R745: the pages of the list shown (the global list past the tenth place, a long friend list).
             rkPager = Element("rc-pager rk-pager", head);
-            rkPrev = Pressable("‹", "rc-page-btn", rkPager, () => TurnRanking(-1));
+            rkPrev = Pressable("‹", "ms-pick rc-page-btn", rkPager, () => TurnRanking(-1));
             rkPageText = Text("1 / 1", "rc-page", rkPager);
-            rkNext = Pressable("›", "rc-page-btn", rkPager, () => TurnRanking(1));
-            var seg = Element("rk-seg", head);
+            rkNext = Pressable("›", "ms-pick rc-page-btn", rkPager, () => TurnRanking(1));
+            var seg = Element("pg-seg", head);
             string[] scopes = { "전체", "내 주변", "친구" };
             for (int i = 0; i < 3; i++)
             {
                 var scope = (RankScope)i;
-                rkScopes[i] = Pressable(Loc.T(scopes[i]), "rk-scope", seg, () => SelectRanking(rankBoard, scope));
+                rkScopes[i] = Pressable(Loc.T(scopes[i]), "pg-pick rk-scope", seg, () => SelectRanking(rankBoard, scope));
             }
 
             var cols = Element("rk-cols", card);
@@ -138,7 +139,7 @@ namespace ChessFight.Game
         {
             var row = new RankRow { Root = Element("rk-row", parent) };
             var rank = Element("rk-c-rank rk-rank-cell", row.Root);
-            row.Rank = Text("", "rk-medal", rank, true);
+            row.Rank = Text("", "rk-medal", rank);
             row.Icon = Element("rk-c-icon rk-icon", row.Root);
             var name = Element("rk-c-name rk-name-cell", row.Root);
             // R745: the player's Steam profile picture; a coloured initial until it comes (or without Steam).
@@ -147,6 +148,7 @@ namespace ChessFight.Game
             row.Name = Text("", "rk-name", name);
             row.Tag = Text("", "rk-tag", name);
             row.Sub = Text("", "rk-sub", name);
+            KeepIn(row.Name, () => Room(row.Name), 15f, 10f);
             var rate = Element("rk-c-rate rk-rate-cell", row.Root);
             var track = Element("rk-track", rate);
             row.Fill = Element("rk-fill", track);
@@ -233,7 +235,7 @@ namespace ChessFight.Game
             bool ready = shown.Status == Rankings.Status.Ready;
 
             // ---- left: this player ----
-            rkMineKicker.text = "MY RANK · " + Loc.T(RankRules.Title(rankBoard));
+            rkMineKicker.text = Loc.F("내 순위 · {0}", Loc.T(RankRules.Title(rankBoard)));
             Show(rkMineOf, under);
             Show(rkMineBar, under);
             Show(rkMineGames, !under);
@@ -252,7 +254,7 @@ namespace ChessFight.Game
             else
             {
                 var mine = shown.Mine;
-                rkMineRank.text = mine != null ? "#" + mine.Rank : "#-";
+                rkMineRank.text = mine != null ? Loc.F("{0}위", mine.Rank) : "—";
                 rkMineRate.text = Loc.F("승률 <color=#F3EBDD>{0}%</color>", RankText.Rate(own.Wins, own.Games));
                 rkMineGames.text = Loc.F("{0}판 · {1}", own.Games, Tally(own));
                 if (mine != null)
@@ -269,11 +271,11 @@ namespace ChessFight.Game
                 var c = RankCount.Of(book, board);
                 var m = Rankings.Get(board).Mine;
                 rkModeLine[i].text = !c.Ranked ? RankText.Progress(c.Have, c.Need)
-                    : Loc.F("{0}판 {1}% · {2}", c.Games, RankText.Rate(c.Wins, c.Games), m != null ? "<color=#FABE46>#" + m.Rank + "</color>" : "—");
+                    : Loc.F("{0}판 {1}% · {2}", c.Games, RankText.Rate(c.Wins, c.Games), m == null ? "—" : board == rankBoard ? Loc.F("{0}위", m.Rank) : "<color=#FFDC98>" + Loc.F("{0}위", m.Rank) + "</color>");
                 rkModeRows[i].EnableInClassList("rk-mode-on", board == rankBoard);
-                rkTabs[i].EnableInClassList("rk-tab-on", board == rankBoard);
+                Lit(rkTabs[i], board == rankBoard);
             }
-            for (int i = 0; i < 3; i++) rkScopes[i].EnableInClassList("rk-scope-on", (RankScope)i == rankScope);
+            for (int i = 0; i < 3; i++) Lit(rkScopes[i], (RankScope)i == rankScope);
 
             // ---- right: the lines of the view, a page of them ----
             rkLines.Clear();
@@ -390,12 +392,14 @@ namespace ChessFight.Game
             if (hidden) name = StreamerMode.Name(e.Id, name, false);
             row.Name.text = name;
             SetFace(row, e.Self && e.Id == 0 ? RankSelfId : e.Id, name, hidden);
-            string tag = e.Self ? Loc.T("나") : e.Friend && rankScope != RankScope.Friends ? Loc.T("친구") : "";
+            string tag = e.Self ? Loc.T("나") : e.Friend && rankScope != RankScope.Friends ? Sense("친구", "친구 한 명") : "";
+            string sub = rankScope == RankScope.Friends && e.Rank > 0 ? Loc.F("전체 {0}위", e.Rank) : "";
+            if (row.Tag.text != tag || row.Sub.text != sub) row.Name.style.fontSize = StyleKeyword.Null;   // other room for the name: measured anew (KeepIn)
             row.Tag.text = tag;
             row.Tag.EnableInClassList("rk-tag-me", e.Self);
             Show(row.Tag, tag != "");
-            row.Sub.text = rankScope == RankScope.Friends && e.Rank > 0 ? Loc.F("전체 {0}위", e.Rank) : "";
-            Show(row.Sub, row.Sub.text != "");
+            row.Sub.text = sub;
+            Show(row.Sub, sub != "");
             row.Fill.style.width = Length.Percent(RankRules.Permille(e.Wins, e.Games) / 10f);
             row.Rate.text = e.Games > 0 ? RankText.Rate(e.Wins, e.Games) + "%" : "—";
             row.Rate.EnableInClassList("rk-rate-gold", e.Self || (place >= 1 && place <= 3));
@@ -423,9 +427,13 @@ namespace ChessFight.Game
             ulong seed = id != 0 ? id : (ulong)(uint)(name ?? "").GetHashCode();
             row.Face.style.backgroundImage = new StyleBackground(StyleKeyword.None);
             row.Face.style.backgroundColor = Color.HSVToRGB((seed * 2654435761UL % 360UL) / 360f, .35f, .95f);
-            row.Letter.text = string.IsNullOrEmpty(name) ? "?" : char.IsSurrogate(name[0]) && name.Length > 1 ? name.Substring(0, 2) : name.Substring(0, 1);
+            row.Letter.text = FirstLetter(name);
             Show(row.Letter, true);
         }
+
+        // In place of a picture. An emoji is two chars.
+        static string FirstLetter(string name) =>
+            string.IsNullOrEmpty(name) ? "?" : char.IsSurrogate(name[0]) && name.Length > 1 ? name.Substring(0, 2) : name.Substring(0, 1);
 
         // "친구 중 4위", "" when this player is not on the friends' board.
         static string FriendPlace(Rankings.Board board)

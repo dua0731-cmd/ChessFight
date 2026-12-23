@@ -167,6 +167,7 @@ namespace ChessFight.RagdollLab
             Fighters.Add(id, fighter);
             Match?.Joined(fighter);
             pawn.IsSelf = id == LocalId;
+            if (!bot) CourtAppearance.Bind(pawn, pawn.IsSelf, id);
             if (Match == null && !Automated) MatchNameplate.Attach(pawn, fighter);
             if (id == LocalId && CameraRig != null) CameraRig.soloTarget = pawn;
             return fighter;

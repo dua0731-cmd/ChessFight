@@ -202,6 +202,11 @@ namespace ChessFight.RagdollLab
 
         Vector2 WidenView(Vector3 at)
         {
+            if (Local.Vehicle.Active)
+            {
+                OrbitCamera.WidenEase = WidenEaseRiding;
+                return new Vector2(3 + Mathf.Abs(Local.Vehicle.Speed) * .28f, 1.15f);
+            }
             var e = Ridden;
             OrbitCamera.WidenEase = e != null ? WidenEaseRiding : WidenEaseElse;
             if (e == null) return Vector2.zero;
@@ -350,11 +355,14 @@ namespace ChessFight.RagdollLab
             }
             if (keysWhenUseUp && Ridden == null && !GameSettings.Held(GameKey.Use)) keysWhenUseUp = false;
             Local.Ready = !keysWhenUseUp;
+            if (!Remote)
+                foreach (var seat in seats)
+                    seat.Vehicle.Step(this, seat, Time.deltaTime);
             // The pawn's own keys (the spawner): off on an eagle, off until the use key that got off is let go, and off
             // while another PC simulates the yard (the keys travel there instead, YardNet).
             if (spawner != null && spawner.Driver != null)
             {
-                bool on = !Remote && Ridden == null && !keysWhenUseUp;
+                bool on = !Remote && !Local.Mounted && !keysWhenUseUp;
                 if (spawner.enabled != on)
                 {
                     if (!on) spawner.Driver.SetCommand(default);
@@ -377,6 +385,7 @@ namespace ChessFight.RagdollLab
         void ReadLocalSeat()
         {
             var s = Local;
+            if (Pawn != null && (s.Pawn != Pawn || Pawn.Appearance == null)) CourtAppearance.Bind(Pawn, true, 0);
             s.Pawn = Pawn;
             var orbit = Orbit;
             bool blocked = !Application.isFocused || GameMenu.IsOpen || ChatBox.KeysHeld || SettingsWindow.IsOpen || NameScreen.Showing
@@ -393,6 +402,7 @@ namespace ChessFight.RagdollLab
             s.Home = !blocked && LegacyKeys.Down(KeyCode.R);
             s.Emote = intent.Emote;   // R967: Ctrl+1 .. (offline and on the PC that runs the yard the spawner plays it; YardNet asks it otherwise)
             s.Safe = chess != null && chess.AtPlay;
+            YardRide.Read(s, !blocked && !EmoteKeys.Blocked && !EmoteKeys.CtrlHeld && GameSettings.Pressed(GameKey.YardRide));
             if (orbit != null) { s.CamYaw = orbit.Yaw; s.Aim = orbit.AimForward; }
             if (spawner != null) { s.Start = spawner.StartPosition; s.StartRotation = spawner.StartRotation; }
         }
@@ -401,6 +411,7 @@ namespace ChessFight.RagdollLab
         public YardSeat AddSeat(ulong id, RagdollPawn pawn, Vector3 start, Quaternion facing)
         {
             var seat = new YardSeat { Id = id, Pawn = pawn, Start = start, StartRotation = facing };
+            CourtAppearance.Bind(pawn, false, id);
             seats.Add(seat);
             return seat;
         }
@@ -409,6 +420,7 @@ namespace ChessFight.RagdollLab
         {
             if (seat == null || seat.Local) return;
             if (seat.Ridden != null) seat.Ridden.Unseat();
+            seat.Vehicle.Dispose();
             seats.Remove(seat);
         }
 
@@ -423,7 +435,7 @@ namespace ChessFight.RagdollLab
         public bool Rides(RagdollPawn pawn)
         {
             var s = SeatOf(pawn);
-            return s != null && s.Ridden != null;
+            return s != null && s.Mounted;
         }
 
         /// <summary>YardNet: another PC simulates the yard from now on (true), or this one does again.</summary>
@@ -481,7 +493,7 @@ namespace ChessFight.RagdollLab
         /// eagle. Another player's (on the PC that simulates the yard): its pawn stands still under the eagle's hold.</summary>
         public bool TakeRider(YardEagle eagle, YardSeat seat)
         {
-            if (seat == null || seat.Ridden != null || seat.Pawn == null) return false;
+            if (seat == null || seat.Mounted || seat.Pawn == null) return false;
             if (seat.Local && (spawner == null || !seat.Ready)) return false;
             seat.Ridden = eagle;
             if (seat.Local) RideView(eagle);
@@ -522,6 +534,7 @@ namespace ChessFight.RagdollLab
 
         void StandDown()
         {
+            foreach (var seat in seats) { seat.RideRequest = 0; seat.Vehicle.Dispose(); }
             if (physicsHeld)
             {
                 physicsHeld = false;
@@ -542,6 +555,7 @@ namespace ChessFight.RagdollLab
 
         void OnDestroy()
         {
+            foreach (var seat in seats) seat.Vehicle.Dispose();
             PracticeYard.StandDown -= StandDown;
             keys?.Disable();
             if (Current == this) Current = null;

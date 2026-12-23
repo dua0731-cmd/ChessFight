@@ -101,58 +101,85 @@
 .layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 
 .scrim { position: absolute; -unity-background-scale-mode: stretch-to-fill; }
-.scrim-top { left: 0; top: 0; right: 0; height: 130px; }
-.scrim-right { right: 0; top: 0; bottom: 0; width: 560px; }
-.scrim-bottom { left: 0; right: 0; bottom: 0; height: 270px; }
+.scrim-top { left: 0; top: 0; right: 0; height: 120px; }
+.scrim-bottom { left: 0; right: 0; bottom: 0; height: 230px; }
 .topbar { position: absolute; left: 0; top: 0; right: 0; height: 64px; flex-direction: row; align-items: center;
           padding-left: 26px; padding-right: 24px; }
+.topbar > * { flex-shrink: 0; }   /* R1135: my name alone gives way (.a-profile), or a long one pushed the gear off the screen */
 .a-logo { width: 76px; height: 53px; margin-right: 30px; flex-shrink: 0; background-image: resource("Menu/LobbyLogo");
           -unity-background-scale-mode: scale-to-fit; }
-.a-tab { height: 64px; margin-right: 30px; font-size: 16px; -unity-font-style: bold-and-italic; color: rgb(185, 166, 138);
-         -unity-text-align: middle-left; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); white-space: nowrap; }
-.a-tab-on { color: rgb(243, 235, 221); }
-.a-tab-box { height: 64px; margin-right: 30px; flex-shrink: 0; } /* R750: never narrower than its word (English "History" broke in two at 1280 x 720) */
+.a-tab { height: 64px; margin-right: 30px; font-size: 16px; -unity-font-style: bold-and-italic; color: rgb(214, 198, 172);
+         -unity-text-align: middle-left; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95); white-space: nowrap; }
+.a-tab-on { color: rgb(255, 250, 240); }
+.a-tab-box { height: 64px; margin-right: 26px; flex-shrink: 0; } /* R750: never narrower than its word (English "History" broke in two at 1280 x 720) */
 .a-tab-box .a-tab { margin-right: 0; }
-.a-tab-rule { position: absolute; left: 0; bottom: 14px; }
-/* 10-17 ("글자만"): no boxes at the top right - icon, word and a gold number over the top shade;
-   my name underlined in gold. */
-.a-top { margin-left: 22px; padding: 0 2px; border-width: 0; background-color: rgba(0, 0, 0, 0); color: rgb(243, 235, 221);
-         text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
-.a-top:hover { background-color: rgba(0, 0, 0, 0); color: rgb(255, 255, 255); }
-.a-top:active { background-color: rgba(0, 0, 0, 0); }
-#details-open { width: auto; }
-#details-open .a-btn-text { display: none; }
-#details-open .a-icon { margin-right: 0; width: 18px; height: 18px; }
-.a-profile { margin-left: 26px; height: 30px; padding: 0 2px 2px 2px; border-width: 0 0 2px 0; border-color: rgb(217, 177, 92);
-             background-color: rgba(0, 0, 0, 0); color: rgb(243, 235, 221); }
-.a-profile:hover { border-color: rgb(240, 205, 120); background-color: rgba(0, 0, 0, 0); }
-.a-crown { width: 16px; height: 12px; margin-right: 8px; flex-shrink: 0; }
+/* R1135: the rule is as long as its word and grows out of the middle; fainter under the pointer */
+.a-tab-rule { position: absolute; left: 0; right: 0; bottom: 14px; height: 2px; background-color: rgb(233, 188, 99); scale: 0 1; opacity: 0;
+              transition-property: scale, opacity; transition-duration: 0.18s; transition-timing-function: ease-out; }
+.a-tab-box:hover .a-tab-rule { scale: 0.5 1; opacity: 0.5; }
+.a-tab-shut:hover .a-tab-rule { scale: 0 1; opacity: 0; }
+/* matching goes on while another page is up: its time under 로비 */
+.a-tab-clock { display: none; position: absolute; left: -12px; right: -12px; bottom: 6px; font-size: 11px; -unity-font-style: bold; -unity-text-align: middle-center;
+               white-space: nowrap; color: rgb(255, 220, 152); }
+.a-tab-lit .a-tab-rule, .a-tab-lit:hover .a-tab-rule { scale: 1 1; opacity: 1; }
+/* 10-17 ("글자만"): no boxes at the top right - icon, word and a gold number over the top shade. R1135: each a place of its
+   own size that lights up under the pointer. */
+.topbar .a-top { height: 36px; margin: 0 0 0 2px; padding: 0 10px; border-width: 0; border-radius: 8px; background-color: rgba(0, 0, 0, 0);
+                 color: rgb(243, 235, 221); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+.topbar .a-top:hover:enabled { background-color: rgba(255, 236, 200, 0.026); color: rgb(255, 255, 255); }
+.topbar .a-top:active:enabled { background-color: rgba(255, 236, 200, 0.05); }
+.topbar .a-top.a-top-on, .topbar .a-top.a-top-on:hover:enabled { background-color: rgba(255, 236, 200, 0.05); color: rgb(255, 255, 255); }
+.topbar .a-top:disabled { opacity: 0.4; }
+.a-top-rule { width: 1px; height: 20px; margin: 0 8px 0 10px; flex-shrink: 0; background-color: rgba(217, 174, 98, 0.4); }
+#details-open, #settings-open { width: auto; }
+#details-open .a-btn-text, #settings-open .a-btn-text { display: none; }
+#details-open .a-icon, #settings-open .a-icon { margin-right: 0; width: 18px; height: 18px; }
+#settings-open .a-icon { width: 21px; height: 21px; }
+.a-crown { width: 20px; height: 15px; margin-right: 7px; flex-shrink: 0; }
+.a-purse .a-btn-text { font-size: 15px; color: rgb(255, 226, 160); }
+.topbar .a-profile { flex-shrink: 1; padding: 0 10px 0 6px; }
+.a-face { width: 27px; height: 27px; margin-right: 8px; flex-shrink: 0; border-width: 1px; border-radius: 14px; border-color: rgb(217, 177, 92);
+          background-color: rgb(58, 39, 25); }
+.a-face-icon { position: absolute; left: 3px; top: 2px; right: 3px; bottom: 2px; -unity-background-scale-mode: scale-to-fit; }
+.a-profile .a-btn-text { flex-shrink: 1; font-size: 14px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left; }
+/* a menu drawn bigger (메뉴 크기) or a 4:3 window leaves less room across (NetworkHudView.FitPages) */
+.lobby-narrow .a-logo { margin-right: 20px; }
+.lobby-narrow .a-tab-box { margin-right: 18px; }
+.lobby-narrow .a-tab { font-size: 15px; }
+.lobby-narrow .topbar .a-top { padding: 0 7px; }
+.lobby-narrow .topbar .a-profile { padding: 0 7px 0 4px; }
+.lobby-narrow .a-top-rule { margin: 0 4px 0 6px; }
+.lobby-narrow #friends-open .a-icon { display: none; }
 
 /* ---------- top centre: notices and the matchmaking banner ---------- */
-.top-center { position: absolute; left: 0; right: 0; top: 80px; align-items: center; }
-.toast { display: none; padding: 9px 18px 9px 15px; margin-bottom: 8px; font-size: 14px; -unity-font-style: bold;
-         color: rgb(246, 236, 223); background-color: rgba(52, 33, 19, 0.95); border-left-width: 3px; border-color: rgb(255, 201, 61); }
-.toast-error { background-color: rgba(120, 24, 34, 0.95); border-color: rgb(255, 77, 98); }
-.notice { display: none; padding: 8px 8px 8px 16px; margin-bottom: 8px; background-color: rgba(110, 32, 24, 0.94);
-          border-left-width: 3px; border-color: rgb(255, 77, 98); }
-.notice-text { font-size: 14px; color: rgb(255, 236, 228); margin-right: 10px; }
-.notice-btn { margin-left: 4px; }
+.top-center { position: absolute; left: 0; right: 0; top: 80px; bottom: 0; align-items: center; }
+.toast { display: none; padding: 10px 20px 11px 17px; margin-bottom: 8px; border-left-width: 3px; border-radius: 4px; font-size: 14px; -unity-font-style: bold;
+         color: rgb(255, 247, 234); background-color: rgba(34, 24, 17, 0.98); border-color: rgb(233, 188, 99); }
+.toast-error { background-color: rgba(62, 24, 20, 0.98); border-color: rgb(232, 112, 92); }
+/* R1135: a page has its own buttons at the top, so a short notice comes at its foot; over 크게 보기's thing the top is free */
+.tab-away .toast { position: absolute; bottom: 16px; margin-bottom: 0; }
+.near-open .toast { position: relative; bottom: auto; margin-bottom: 8px; }
+.near-open .top-center { top: 14px; }
+.notice { display: none; height: 46px; padding: 0 8px 0 16px; margin-bottom: 8px; border-left-width: 3px; border-radius: 4px;
+          background-color: rgba(34, 24, 17, 0.98); border-color: rgb(232, 112, 92); }
+.notice-text { font-size: 14px; -unity-font-style: bold; color: rgb(255, 247, 234); margin-right: 14px; }
+.notice .notice-btn { flex-shrink: 0; height: 30px; padding: 0 13px 1px 13px; font-size: 13px; }
 
-.match-panel { display: none; width: 360px; padding: 14px 20px 13px 20px; border-color: rgba(226, 184, 102, 0.55); }
-.match-line { position: absolute; left: 0; top: 0; right: 0; height: 3px; -unity-background-scale-mode: stretch-to-fill; }
-.match-kicker { font-size: 10px; -unity-font-style: bold; letter-spacing: 2px; color: rgb(217, 174, 98); margin-bottom: 5px; }
-.match-head { align-items: center; }
-.match-live { width: 10px; height: 10px; border-radius: 5px; margin-right: 10px; background-color: rgb(255, 77, 98); }
-.match-title { font-size: 24px; color: rgb(246, 236, 223); white-space: normal; flex-shrink: 1; max-width: 250px; }
-.match-timer { font-size: 24px; -unity-font-style: bold; color: rgb(255, 201, 61); }
-.match-slots { margin-top: 11px; align-items: center; }
+/* R1135: the moment a match is found, a member waiting for the party, the way back into a match: the same plate */
+.match-panel { display: none; width: 440px; padding: 12px 18px 16px 18px; }
+.match-kicker { font-size: 13px; -unity-font-style: bold; color: rgb(255, 220, 152); white-space: nowrap; }
+.match-head { align-items: center; margin-top: 1px; }
+.match-title { font-size: 25px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); white-space: normal; flex-shrink: 1; }
+.match-timer { flex-shrink: 0; margin-left: 14px; font-size: 19px; -unity-font-style: bold; color: rgb(255, 220, 152); }
+.match-slots { margin-top: 12px; align-items: center; }
 .slot-group { flex-grow: 1; flex-shrink: 1; }
-.slot { flex-grow: 1; height: 9px; margin: 0 2px; background-color: rgba(255, 220, 170, 0.14); }
-.slot-blue { background-color: rgb(60, 208, 255); }
-.slot-orange { background-color: rgb(255, 77, 98); }
-.versus { font-size: 11px; -unity-font-style: bold; color: rgb(185, 165, 140); margin: 0 7px; }
-.match-count { font-size: 13px; -unity-font-style: bold; color: rgb(220, 200, 172); margin-left: 10px; white-space: nowrap; }
-.match-note { font-size: 11px; color: rgb(255, 217, 138); margin-top: 7px; white-space: normal; }
+/* the white team's seats, the black team's */
+.slot { flex-grow: 1; height: 10px; margin: 0 2px; border-width: 1px; border-radius: 2px; border-color: rgb(84, 66, 48); background-color: rgb(18, 13, 10); }
+.slot-blue { border-color: rgb(255, 247, 234); background-color: rgb(247, 236, 214); }
+.slot-orange { border-color: rgb(214, 186, 140); background-color: rgb(98, 78, 62); }
+.versus { font-size: 12px; -unity-font-style: bold; color: rgb(214, 194, 162); margin: 0 9px; }
+.match-count { font-size: 14px; -unity-font-style: bold; color: rgb(232, 217, 192); margin-left: 12px; white-space: nowrap; }
+.match-note { font-size: 13px; color: rgb(255, 220, 152); margin-top: 9px; white-space: normal; }
 .room-tools { margin-top: 10px; justify-content: center; }
 .room-code { font-size: 12px; color: rgb(220, 200, 172); margin-right: 6px; }
 .match-panel.dummy-room { width: 520px; }
@@ -173,184 +200,230 @@
 .party-sep { width: 1px; height: 52px; margin: 0 15px; background-color: rgba(201, 154, 69, 0.4); }
 .party-section { justify-content: center; flex-shrink: 0; }
 .party-code { font-size: 16px; -unity-font-style: bold; letter-spacing: 0.5px; color: rgb(243, 235, 221); white-space: nowrap; }
-.party-copy { margin-left: 10px; }
 .bot-count { font-size: 18px; -unity-font-style: bold; color: rgb(243, 235, 221); width: 30px; -unity-text-align: middle-center; }
-.bots-note { font-size: 10px; color: rgb(255, 190, 90); margin-top: 3px; }
-.party-leave { margin-left: 10px; }
 
-/* ---------- bottom right: the start button or the busy card, then the key hints ---------- */
-.bottom-right { position: absolute; right: 24px; bottom: 20px; width: 400px; align-items: stretch; }
-.keycap { padding: 3px 7px; border-radius: 4px; border-width: 1.5px; font-size: 11px; -unity-font-style: bold; }
-.busy-card { display: none; padding: 14px 16px; transition-property: translate; transition-duration: 0.18s; }
-.busy-row { align-items: center; }
-.spinner { width: 26px; height: 26px; margin-right: 12px; border-radius: 13px; border-width: 4px;
-           border-color: rgba(255, 220, 170, 0.15); border-top-color: rgb(226, 184, 102); }
-.busy-title { font-size: 22px; color: rgb(255, 243, 218); }
-.busy-sub { font-size: 12px; color: rgb(220, 200, 172); margin-top: 3px; }
-/* (R1009: the card's yard row - R870's button, R918's member line - went: the search and 매칭 취소 only.) */
-/* R1009 (the user 12-05: "매칭 중 로비로 나가면 다시 게임 선택 모드로 못가니까 갈 수 있게 해"): the leader's card opens the
-   mode screen again while its matching goes on - a clear button under the row fills it, and the card lifts under the
-   pointer as a mode card does (busy-opens: the view sets it only then). */
-.busy-hit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; padding: 0; border-width: 0; border-radius: 12px;
-            background-color: rgba(0, 0, 0, 0); }
-.busy-hit:hover, .busy-hit:active, .busy-hit:disabled { background-color: rgba(0, 0, 0, 0); }
-.busy-card.busy-opens:hover { translate: 0 -3px; }
+/* ---------- R1135: the flat buttons ----------
+   JY's button shape - one flat colour, a thin edge, round corners - drawn here and not from pictures, with main's press:
+   2 px up and brighter under the pointer, .98 and brighter still while pressed, in 0.12 s. The user chose the deepest of
+   the three tones of the comparison page (2026-12-22). The dark fills' alphas are the page's bent for linear-space
+   blending (as above: .88 there is .94 here). A new colour is three lines: rest, hover, press. */
+.fb { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; margin: 0; padding: 0;
+      border-width: 1px; border-radius: 8px; border-color: rgb(100, 95, 91); color: rgb(255, 247, 234);
+      -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap;
+      transition-property: translate, scale, background-color, border-color; transition-duration: 0.12s; }
+.fb:hover:enabled { translate: 0 -2px; border-color: rgb(234, 223, 183); }
+.fb:active:enabled { translate: 0 0; scale: 0.98 0.98; }
+.fb-sm:active:enabled { scale: 0.96 0.96; }
+/* off: a dark plate with dim words, whole - faded over the hall's bright floor it could not be read */
+.fb:disabled { border-color: rgb(78, 66, 54); color: rgb(150, 134, 112); }
+.fb-wood:disabled { border-color: rgb(92, 74, 52); background-color: rgba(48, 33, 22, 0.94); }
+.fb-red:disabled { background-color: rgba(62, 30, 25, 0.96); }
+.fb-gold { background-color: rgb(209, 162, 74); border-color: rgb(209, 162, 74); color: rgb(44, 27, 14); }
+/* off, its words must still read (why it is off is under it): a dark gold plate instead of the bright one faded */
+.fb-gold:disabled { opacity: 1; background-color: rgba(58, 46, 30, 0.96); border-color: rgb(104, 85, 54); color: rgb(198, 176, 138); }
+.fb-gold:hover:enabled { background-color: rgb(223, 177, 88); border-color: rgb(240, 211, 149); }
+.fb-gold:active:enabled { background-color: rgb(233, 188, 99); }
+.fb-red { background-color: rgba(106, 32, 26, 0.98); border-color: rgb(106, 32, 26); }
+.fb-red:hover:enabled { background-color: rgba(128, 44, 36, 0.98); border-color: rgb(191, 120, 106); }
+.fb-red:active:enabled { background-color: rgba(142, 54, 45, 0.98); }
+.fb-dark { background-color: rgba(28, 26, 29, 0.94); }
+.fb-dark:hover:enabled { background-color: rgba(44, 41, 45, 0.95); }
+.fb-dark:active:enabled { background-color: rgba(56, 53, 57, 0.96); }
+.fb-card { background-color: rgba(25, 21, 24, 0.96); }
+.fb-card:hover:enabled { background-color: rgba(40, 35, 38, 0.96); }
+.fb-card:active:enabled { background-color: rgba(51, 45, 48, 0.96); }
+.fb-wood { border-radius: 3px; border-color: rgb(154, 123, 84); background-color: rgba(64, 41, 24, 0.94); }
+.fb-wood:hover:enabled { background-color: rgba(91, 60, 37, 0.95); }
+.fb-wood:active:enabled { background-color: rgba(107, 73, 46, 0.96); }
+.fb-cap { flex-shrink: 0; margin: 0 0 0 10px; padding: 1px 6px 3px 6px; border-color: rgba(201, 154, 69, 0.7); font-size: 11px; }
 
-.version { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 10px; -unity-text-align: middle-center;
-           color: rgba(255, 255, 255, 0.35); }
+/* ---------- bottom right: the mode card, 연습장 and 매칭 시작 (R1135) ---------- */
+.bottom-right { position: absolute; right: 24px; bottom: 24px; width: 382px; align-items: stretch; }
+.lb-card { height: 84px; overflow: hidden; }
+.lb-card:disabled { opacity: 1; }   /* a party member's, or a card that cannot open the mode screen now: still what is picked */
+.lb-art { position: absolute; right: 0; top: 0; bottom: 0; width: 62%; }
+.lb-emblem-quiet { opacity: 0.3; }   /* while matching: the time and the spinner are what counts */
+.lb-small { position: absolute; left: 16px; top: 14px; height: 20px; align-items: center; }
+.lb-size { font-size: 14px; color: rgb(255, 220, 152); }
+.lb-line { width: 1px; height: 13px; margin: 1px 10px 0 10px; background-color: rgba(255, 239, 215, 0.4); }
+.lb-more { font-size: 14px; color: rgb(255, 247, 230); }
+.lb-card:hover:enabled .lb-more { color: rgb(255, 219, 139); }
+.lb-key { margin-left: 7px; padding: 0 5px 2px 5px; font-size: 10px; }
+.lb-name { position: absolute; left: 15px; top: 39px; height: 34px; font-size: 26px; color: rgb(255, 247, 234); -unity-font-style: bold-and-italic; -unity-text-align: middle-left;
+           text-shadow: 0 2px 2px rgba(28, 12, 5, 0.69); }
+.lb-next { position: absolute; right: 12px; top: 33px; width: 17px; height: 17px; }
+.spinner { width: 26px; height: 26px; border-width: 4px; border-radius: 13px; }   /* its colours: below, design A */
+.lb-spinner { position: absolute; right: 65px; top: 7px; width: 68px; height: 68px; border-width: 3px; border-radius: 34px; }   /* round the medallion's pieces */
+.lb-row { margin-top: 9px; }
+.lb-btn { height: 56px; }
+.lb-yard { width: 132px; margin-right: 9px; font-size: 15px; }
+.lb-yard .fb-text { white-space: normal; flex-shrink: 1; }
+.lb-yard .fb-icon { width: 18px; height: 18px; margin-right: 7px; }
+.fb-icon { flex-shrink: 0; }
+.lb-play { flex-grow: 1; flex-basis: 0; font-size: 22px; -unity-font-style: bold-and-italic; }
+.lb-start { margin-left: 8px; }
+.lb-long { font-size: 16px; }   /* words too long for the button at its own size (English, Russian): set by the view */
+.lb-yard.lb-long { font-size: 12px; }
+/* longer still (Russian): the yard's two words on two lines, the longer one whole beside the mark */
+.lb-longer { font-size: 15px; }
+.lb-yard.lb-longer { width: 136px; padding: 0 5px 0 7px; font-size: 11px; }
+.lb-yard.lb-longer .fb-icon { width: 16px; height: 16px; margin-right: 4px; }
 
-/* (R1009: the right rail of game-mode cards is gone - "게임 시작" opens the mode screen, .ms-* below.) */
+/* ---------- R1135: bottom left, the challenge nearest its end (NetworkHudView.Front.cs) ---------- */
+.ng-card { position: absolute; left: 24px; bottom: 24px; width: 296px; height: 72px; padding: 0 14px 0 9px; justify-content: flex-start; }
+.ng-pic { width: 74px; height: 54px; margin-right: 12px; flex-shrink: 0; border-radius: 6px; border-width: 1px; border-color: rgba(255, 226, 170, 0.03);
+          background-color: rgba(255, 226, 170, 0.016); -unity-background-scale-mode: scale-to-fit; }
+.ng-texts { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.ng-cap { font-size: 11px; color: rgb(226, 184, 102); -unity-text-align: middle-left; }
+.ng-name { height: 20px; margin-top: 1px; font-size: 15px; color: rgb(255, 247, 234); -unity-text-align: middle-left; }
+.ng-row { margin-top: 5px; }
+.ng-track { flex-grow: 1; height: 5px; border-radius: 3px; background-color: rgba(255, 236, 200, 0.03); }
+.ng-fill { height: 5px; border-radius: 3px; background-color: rgb(226, 178, 88); }
+.ng-count { margin-left: 10px; font-size: 12px; color: rgb(243, 226, 201); }
 
-/* ---------- lineup nameplates, positioned over the 3D pieces from code ---------- */
-.plate { position: absolute; width: 200px; height: 64px; align-items: center; justify-content: flex-end; }
-.plate-row { flex-direction: row; align-items: center; padding: 0 2px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
-.plate-crown { width: 18px; height: 13px; margin-right: 8px; }
-.plate-name { font-size: 20px; -unity-font-style: bold; letter-spacing: 0.5px; color: rgb(243, 235, 221); white-space: nowrap;
-              text-shadow: 0 1.5px 4px rgba(0, 0, 0, 0.95); }
-.plate-tag { margin-top: 5px; padding-top: 4px; border-top-width: 2px; border-color: rgb(217, 177, 92); font-size: 11px;
-             -unity-font-style: bold; letter-spacing: 1px; color: rgb(243, 235, 221); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); white-space: nowrap; }
+.version { position: absolute; left: 26px; bottom: 6px; font-size: 10px; -unity-text-align: middle-left;
+           color: rgba(255, 255, 255, 0.12); }
+
+
+/* ---------- lineup nameplates, positioned over the 3D pieces from code ----------
+   R1135: cloth ribbons (Resources/Menu/Ribbon_*, three pixels a unit, both ends kept and the middle stretched): mine crimson, the
+   others' walnut. .plate's size is NetworkHudView.PlateWide x PlateTall. What each one holds lies in the ribbon's band: the
+   paddings are the picture's own. The widest holds a name of twelve Korean letters with the crown and the loudspeaker. */
+.plate { position: absolute; width: 384px; height: 220px; align-items: center; justify-content: flex-end; }
+.plate-face { flex-shrink: 0; }
+.plate-row { flex-direction: row; align-items: center; justify-content: center; min-width: 78px; max-width: 280px; height: 38px; padding: 4px 23px 10px 23px;
+             background-image: resource("Menu/Ribbon_Party"); -unity-slice-left: 102; -unity-slice-right: 102; -unity-slice-top: 0;
+             -unity-slice-bottom: 0; -unity-slice-scale: 0.3333px; }
+.plate-me .plate-row { min-width: 100px; max-width: 364px; height: 48px; padding: 5px 29px 12px 29px; background-image: resource("Menu/Ribbon_Me");
+                       -unity-slice-left: 126; -unity-slice-right: 126; }
+.plate-crown { width: 16px; height: 12px; margin-right: 6px; flex-shrink: 0; }
+.plate-me .plate-crown { width: 20px; height: 15px; margin-right: 8px; }
+.plate-name { flex-shrink: 1; font-size: 14px; -unity-font-style: bold; color: rgb(246, 233, 210); white-space: nowrap; overflow: hidden;
+              text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
+.plate-me .plate-name { font-size: 19px; color: rgb(255, 247, 234); }
+.plate-tag { margin: -4px 0 6px 0; padding: 1px 9px 3px 9px; border-radius: 9px; font-size: 11px; -unity-font-style: bold; color: rgb(240, 224, 194);
+             background-color: rgba(20, 13, 9, 0.9); white-space: nowrap; }
+.plate-me .plate-tag { margin-top: -6px; }
+.plate-stem { width: 2px; flex-shrink: 0; background-color: rgba(214, 172, 100, 0.55); }   /* under a name that had to go higher */
 /* Voice chat on the nameplates (R131): the loudspeaker before the name, its spreading ring while the
    member talks, the invisible button over another member's plate, and its one-button mute menu. */
-.plate-voice { width: 17px; height: 17px; margin-right: 8px; }
+.plate-voice { width: 15px; height: 15px; margin-right: 7px; flex-shrink: 0; }
 .plate-voice-icon { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .plate-voice-ring { position: absolute; left: -3px; top: -3px; right: -3px; bottom: -3px; border-width: 2px; border-radius: 12px;
                     border-color: rgba(0, 0, 0, 0); }
 .plate-hit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; padding: 0; border-width: 0; border-radius: 0;
              background-color: rgba(0, 0, 0, 0); }
 .plate-hit:hover { background-color: rgba(255, 243, 218, 0.012); }
-.plate-menu { position: absolute; padding: 5px; border-radius: 6px; border-width: 1px; border-color: rgb(14, 8, 5);
-              background-color: rgb(52, 34, 21); }
-.plate-menu-name { padding: 3px 8px 6px 8px; font-size: 12px; -unity-font-style: bold; color: rgb(191, 174, 142); white-space: nowrap; }
-.plate-menu-btn { flex-direction: row; align-items: center; height: 32px; margin: 0; padding: 0 14px 0 11px; border-width: 0; border-radius: 4px;
-                  background-color: rgb(26, 20, 16); }
-.plate-menu-btn:hover { background-color: rgb(42, 32, 25); }
-.plate-menu-btn-on { background-color: rgb(239, 228, 204); }
-.plate-menu-btn-on:hover { background-color: rgb(250, 242, 226); }
-.plate-menu-icon { width: 15px; height: 15px; margin-right: 8px; }
-.plate-menu-text { font-size: 13px; -unity-font-style: bold; color: rgb(239, 228, 204); white-space: nowrap; }
-.plate-menu-btn-on .plate-menu-text { color: rgb(26, 20, 16); }
+.plate-menu { position: absolute; padding: 6px; border-radius: 8px; border-width: 1px; border-color: rgb(112, 88, 60);
+              background-color: rgb(31, 23, 17); }
+.plate-menu-name { padding: 3px 8px 7px 8px; font-size: 13px; -unity-font-style: bold; color: rgb(255, 220, 152); white-space: nowrap; }
+.plate-menu-btn { flex-direction: row; align-items: center; height: 34px; margin: 0; padding: 0 15px 0 11px; border-width: 0; border-radius: 5px;
+                  background-color: rgb(58, 42, 30); transition-property: scale, background-color; transition-duration: 0.12s; }
+.plate-menu-btn:hover { background-color: rgb(84, 60, 40); }
+.plate-menu-btn:active { scale: 0.96 0.96; }
+.plate-menu-btn-on { background-color: rgb(249, 226, 178); }
+.plate-menu-btn-on:hover { background-color: rgb(255, 238, 202); }
+.plate-menu-icon { width: 16px; height: 16px; margin-right: 8px; }
+.plate-menu-text { font-size: 14px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; }
+.plate-menu-btn-on .plate-menu-text { color: rgb(54, 31, 17); }
 .invite-spot { position: absolute; width: 220px; align-items: center; }
 /* 10-17: one pill, navy with a gold rim and white bold text (the concept art's banners), not a glowing ring */
-.invite-plus { height: 36px; padding: 0 16px; border-radius: 18px; border-width: 2px; border-color: rgb(231, 190, 114);
-               font-size: 14px; -unity-font-style: bold; letter-spacing: 1px; color: rgb(255, 255, 255);
-               background-color: rgba(26, 36, 82, 0.9); -unity-text-align: middle-center; white-space: nowrap; flex-shrink: 0;
+.invite-plus { flex-direction: row; align-items: center; height: 36px; padding: 0 17px 0 12px; border-radius: 18px; border-width: 2px;
+               border-color: rgb(231, 190, 114); font-size: 14px; -unity-font-style: bold; color: rgb(255, 255, 255);
+               background-color: rgba(26, 36, 82, 0.93); -unity-text-align: middle-center; white-space: nowrap; flex-shrink: 0;
                transition-property: scale, background-color; transition-duration: 0.2s; transition-timing-function: ease-out-back; }
+.invite-plus-mark { width: 17px; height: 17px; margin-right: 6px; flex-shrink: 0; color: rgb(247, 214, 142); }
 .invite-plus:hover { scale: 1.06 1.06; background-color: rgba(38, 54, 118, 0.96); }
 .invite-plus:active { scale: 0.95 0.95; }
 
-/* ---------- side cards (party, friends, details) ---------- */
-.party-card { width: 340px; }
-.party-line { align-items: center; margin-bottom: 4px; }
-.party-gap { margin-top: 14px; }
-.party-actions { margin-top: 16px; }
-.party-action { flex-grow: 1; margin-right: 6px; }
-.party-leave { margin-top: 10px; }
-.side-card { display: none; position: absolute; right: 24px; top: 94px; width: 360px; padding: 16px; }
-.details-card { width: 320px; }
-.panel-head { align-items: center; margin-bottom: 8px; }
-.panel-head > .a-sq { margin-left: auto; }
-.panel-title { font-size: 22px; color: rgb(246, 236, 223); }
-.friends-info { font-size: 12px; color: rgb(150, 136, 118); margin: 4px 0 0 10px; }
-.friends-bar { margin-bottom: 6px; align-items: center; padding-bottom: 6px;
-               border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
-.seg { min-height: 26px; margin: 0 4px 0 0; padding: 2px 12px; border-radius: 0; border-width: 0; border-bottom-width: 2px;
-       border-color: rgba(0, 0, 0, 0); font-size: 13px; -unity-font-style: bold; color: rgb(185, 165, 140); background-color: rgba(0, 0, 0, 0); }
-.seg:hover { color: rgb(246, 236, 223); }
-.seg-on { color: rgb(255, 255, 255); border-color: rgb(226, 184, 102); }
-.friends-page { font-size: 12px; color: rgb(220, 200, 172); margin: 0 6px; }
-/* R999 (12-04, "AI 티 안 나게"): rows like a game client's friends list - flat, a faint fill on hover, no
-   coloured stripe; a square avatar in a muted tone with the presence dot on its corner; one gold for the
-   actions (초대 filled, 대화 quiet), no second accent colour. */
+/* ---------- side cards (party, friends, connection info) ----------
+   R1135: one plate (.cp) for everything that opens over the lobby or a page - these, the window for a number, an invite, the
+   guide, a found match: walnut with the pages' thin edge, solid (QA 15, 2026-12-09: with the HUD showing through they could not
+   be read). As wide as the mode card under them; the friends card ends over it (NetworkHudView.FitSideCards sets its bottom). */
+.cp { border-width: 1px; border-radius: 8px; border-color: rgb(112, 88, 60); background-color: rgb(31, 23, 17); }
+.side-card { display: none; position: absolute; right: 24px; top: 78px; width: 382px; padding: 14px 17px 17px 17px; }
+.panel-head { align-items: center; height: 32px; margin-bottom: 13px; }
+.panel-title { font-size: 23px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); white-space: nowrap; }
+.panel-count { margin: 4px 0 0 12px; font-size: 14px; -unity-font-style: bold; color: rgb(255, 220, 152); white-space: nowrap; }
+.panel-x { width: 32px; height: 32px; margin: 0 -6px 0 0; padding: 0; border-width: 0; border-radius: 6px; font-size: 15px; -unity-text-align: middle-center;
+           color: rgb(214, 194, 162); background-color: rgba(0, 0, 0, 0); transition-property: scale, background-color, color; transition-duration: 0.12s; }
+.panel-x:hover { color: rgb(255, 247, 234); background-color: rgb(66, 49, 35); }
+.panel-x:active { scale: 0.92 0.92; }
+.panel-label { margin: 0 0 7px 1px; font-size: 13px; -unity-font-style: bold; color: rgb(214, 194, 162); white-space: nowrap; }
+.card-btn { height: 34px; padding: 0 13px; font-size: 13px; }
+.step-btn { width: 40px; height: 34px; font-size: 18px; }
+/* a number in a sunk box, its button inside; gold-edged while it has the keyboard */
+.code-box { height: 50px; align-items: center; padding: 0 7px 0 14px; border-width: 1px; border-radius: 6px; border-color: rgb(92, 69, 48);
+            background-color: rgb(18, 13, 10); transition-property: border-color; transition-duration: 0.12s; }
+.code-box-on { border-color: rgb(233, 188, 99); }
+
+.party-card .party-code { font-size: 22px; letter-spacing: 1px; color: rgb(255, 247, 234); }
+.party-bots { height: 34px; margin-top: 14px; align-items: center; }
+.party-bots .panel-label { margin-bottom: 0; }
+.party-bots .bot-count { width: 46px; color: rgb(255, 247, 234); }
+.bots-note { margin-top: 8px; font-size: 12px; -unity-font-style: bold; color: rgb(255, 205, 128); white-space: normal; }
+.party-actions { margin-top: 18px; }
+.party-action { flex-grow: 1; flex-basis: 0; height: 42px; font-size: 14px; }
+.party-action .a-btn-text { font-size: 14px; }
+.party-out { margin-left: 9px; border-radius: 3px; }
+
+.friends-bar { height: 40px; margin-bottom: 7px; align-items: center; }
+.friends-page { min-width: 52px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(232, 217, 192); }
+/* R999 (12-04, "AI 티 안 나게"): rows like a game client's friends list - flat, a faint fill on hover, no coloured stripe; a
+   square avatar in a muted tone with the presence dot on its corner. Heights as NetworkHudView.PageStarts counts them. */
 .friend-list { flex-grow: 1; flex-basis: 0; min-height: 0; overflow: hidden; }
-.friend-group { flex-direction: row; align-items: center; margin: 10px 4px 4px 4px; }
-.friend-group-label { font-size: 11px; -unity-font-style: bold; color: rgb(150, 136, 118); }
-.friend-group-count { font-size: 11px; color: rgb(110, 99, 86); margin-left: 6px; }
-.friend-row { flex-direction: row; align-items: center; height: 42px; margin: 0; padding: 0 4px 0 4px; border-radius: 3px; }
-.friend-row:hover { background-color: rgba(255, 255, 255, 0.045); }
-.avatar { width: 30px; height: 30px; margin-right: 10px; border-radius: 3px; align-items: center; justify-content: center; }
-.avatar-letter { font-size: 13px; -unity-font-style: bold; color: rgba(255, 255, 255, 0.92); }
-.avatar-dot { position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; border-radius: 5px;
-              border-width: 2px; border-color: rgb(22, 18, 14); background-color: rgb(110, 104, 96); }
-.dot-ingame { background-color: rgb(140, 196, 92); }
-.dot-online { background-color: rgb(96, 168, 220); }
-.dot-away { background-color: rgb(214, 164, 70); }
+.friend-group { flex-direction: row; align-items: center; height: 20px; margin: 8px 0 4px 2px; flex-shrink: 0; }
+.friend-group-label { font-size: 12px; -unity-font-style: bold; color: rgb(214, 194, 162); }
+.friend-group-count { font-size: 12px; -unity-font-style: bold; color: rgb(160, 140, 114); margin-left: 6px; }
+.friend-row { flex-direction: row; align-items: center; height: 52px; margin: 0; padding: 0 3px 0 7px; border-radius: 6px; flex-shrink: 0; }
+.friend-row:hover { background-color: rgb(48, 36, 26); }
+.avatar { width: 36px; height: 36px; margin-right: 11px; border-radius: 6px; align-items: center; justify-content: center; flex-shrink: 0; }
+.avatar-letter { font-size: 15px; -unity-font-style: bold; color: rgba(255, 255, 255, 0.92); }
+.avatar-dot { position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 6px;
+              border-width: 2px; border-color: rgb(31, 23, 17); background-color: rgb(110, 104, 96); }
+.dot-ingame { background-color: rgb(140, 206, 92); }
+.dot-online { background-color: rgb(96, 172, 228); }
+.dot-away { background-color: rgb(222, 170, 72); }
 .friend-text { flex-grow: 1; flex-basis: 0; min-width: 0; }
-.friend-name { font-size: 13px; -unity-font-style: bold; color: rgb(236, 228, 216); overflow: hidden; }
-.friend-state { font-size: 11px; color: rgb(140, 128, 112); overflow: hidden; }
-.friend-state-ingame { color: rgb(158, 196, 120); }
-.friend-row-off .friend-name { color: rgb(150, 140, 128); }
+.friend-name { font-size: 15px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.friend-state { font-size: 12px; color: rgb(194, 174, 146); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.friend-state-ingame { color: rgb(166, 218, 128); }
+.friend-row-off .friend-name { color: rgb(170, 153, 130); }
 .friend-row-off .avatar { opacity: 0.55; }
-.friend-invite { width: 52px; height: 26px; min-height: 26px; justify-content: center; align-items: center; margin: 0; padding: 0; border-width: 0; border-radius: 6px; font-size: 12px;
-                 -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 233, 184); background-color: rgba(0, 0, 0, 0); }
-.friend-invite:hover { color: rgb(255, 244, 222); background-color: rgba(0, 0, 0, 0); }
-.friend-invite:disabled { opacity: 0.38; }
-/* the words of a plate button (NetworkHudView.PlateButton), on a child label over the plate: bright, centred */
-.plate-btn-text { font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap;
-                  color: rgb(250, 242, 228); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
-.friend-invite .plate-btn-text { color: rgb(255, 228, 160); }
-.friend-invite:hover .plate-btn-text { color: rgb(255, 244, 214); }
-.friend-member { width: 52px; font-size: 11px; color: rgb(150, 136, 118); -unity-text-align: middle-center; }
-.friend-empty { font-size: 12px; color: rgb(150, 136, 118); -unity-text-align: middle-center; margin-top: 24px; }
-.friends-foot { margin-top: 8px; padding-top: 8px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
-.friends-pager { align-items: center; margin-right: 8px; }
-.friends-refresh { font-size: 12px; -unity-font-style: normal; color: rgb(150, 136, 118); }
-/* R999: the side cards in the plain look (friends, party, connection info - class flat-card): a neutral edge and no
-   gold corner rule (NetworkHudView.Dress skips it), a plain title, the ✕ and small square buttons without a box,
-   quiet grey buttons, the gold only where a thing is the card's main action. */
-/* R999 (the user: "여기 매칭 색이랑 이어지게 해주고 UI가 겹쳐 보여"): the fill and the corners of the mode plate and
-   the size row under them (both gone with R1009), and that column's width, so the card reads as the top of it;
-   the friends card ends over it (NetworkHudView.FitSideCards sets its bottom). */
-.side-card.flat-card { width: 400px; }
-/* QA 15 (2026-12-09: "파티나 친구 등 UI를 띄우면 반투명한 UI때문에 뒷 레이어와 겹쳐 보여 가독성이 떨어짐"): the side cards
-   (friends, party, connection info) are solid now (were 0.84), so the lobby's HUD under them no longer shows through. */
-.flat-card.a-panel { border-width: 0; border-radius: 8px; background-color: rgb(20, 16, 13); }   /* edge: GlassPlate.Edge */
-.flat-card .panel-title { font-size: 18px; -unity-font-style: bold; }
-.flat-card .panel-head > .a-sq, .friends-card .friends-pager > .a-sq {
-    border-width: 0; border-radius: 3px; background-color: rgba(0, 0, 0, 0); color: rgb(170, 156, 138); font-size: 14px; }
-.flat-card .panel-head > .a-sq:hover, .friends-card .friends-pager > .a-sq:hover {
-    background-color: rgba(255, 255, 255, 0.07); color: rgb(240, 232, 220); }
-.friends-card .seg { padding: 2px 10px; font-size: 12px; }
-.flat-label { font-size: 12px; color: rgb(150, 136, 118); margin: 0 0 5px 1px; }
-.flat-card .flat-btn { height: 28px; border-width: 0; border-radius: 3px; font-size: 12px;
-    color: rgb(214, 202, 186); background-color: rgba(255, 255, 255, 0.07); }
-.flat-card .flat-btn:hover { color: rgb(244, 236, 224); background-color: rgba(255, 255, 255, 0.13); }
-.flat-card .flat-btn:active { scale: 1 1; background-color: rgba(255, 255, 255, 0.17); }
-/* the party card */
-.flat-box { height: 40px; padding: 0 6px 0 12px; border-width: 1px; border-radius: 3px;
-    border-color: rgba(255, 255, 255, 0.08); background-color: rgba(0, 0, 0, 0.28); }
-.party-card .party-code { font-size: 15px; letter-spacing: 1px; color: rgb(236, 228, 216); }
-.flat-stepper { align-items: center; border-width: 1px; border-radius: 3px; border-color: rgba(255, 255, 255, 0.08);
-    background-color: rgba(0, 0, 0, 0.28); }
-.flat-stepper > .a-sq { width: 32px; height: 32px; border-width: 0; border-radius: 0; font-size: 16px;
-    color: rgb(214, 202, 186); background-color: rgba(0, 0, 0, 0); }
-.flat-stepper > .a-sq:hover { background-color: rgba(255, 255, 255, 0.08); color: rgb(244, 236, 224); }
-.flat-stepper > .a-sq:active { scale: 1 1; }
-.flat-stepper .bot-count { width: 40px; font-size: 15px; color: rgb(236, 228, 216);
-    border-left-width: 1px; border-right-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
-.party-card .bots-note { font-size: 11px; color: rgb(204, 160, 84); margin-top: 6px; }
-.party-card .party-actions { margin-top: 18px; }
-.party-card .party-action { margin-right: 0; }
-.flat-foot { margin-top: 12px; padding-top: 10px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
-.flat-card .flat-danger { font-size: 12px; color: rgb(214, 120, 110); }
-.flat-card .flat-danger:hover { color: rgb(240, 150, 140); }
-.flat-card .flat-danger:disabled { color: rgb(110, 99, 86); }
+/* 대화 · 초대 (R999, the user: "대화 초대 글씨를 밝게", "가운데 정렬로"): the pages' wood button, small */
+.friend-btn { min-width: 50px; height: 32px; margin-left: 6px; padding: 0 9px; font-size: 13px; }
+.friend-invite { color: rgb(255, 220, 152); }
+.friend-member { min-width: 50px; margin-left: 6px; font-size: 12px; -unity-font-style: bold; color: rgb(194, 174, 146); -unity-text-align: middle-center; }
+.friend-empty { font-size: 13px; color: rgb(194, 174, 146); -unity-text-align: middle-center; white-space: normal; margin-top: 28px; }
+.friends-foot { margin-top: 10px; align-items: center; }
+.friends-overlay { flex-grow: 1; }
+.friends-pager { align-items: center; margin-left: 9px; }
+
 /* the connection info card: the status sentence, then label / value rows */
-.flat-card .status { font-size: 13px; color: rgb(220, 210, 196); padding-bottom: 10px; margin-bottom: 4px;
-    border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
-.flat-card .details { display: none; }
-.details-row { flex-direction: row; justify-content: space-between; align-items: center; min-height: 24px; }
-.details-key { font-size: 12px; color: rgb(140, 128, 112); margin-right: 12px; flex-shrink: 0; }
-.details-value { font-size: 12px; color: rgb(226, 216, 202); -unity-text-align: middle-right; white-space: normal; flex-shrink: 1; }
-.details-note { font-size: 11px; color: rgb(110, 99, 86); white-space: normal; margin-top: 8px; }.link { border-width: 0; padding: 2px 0; margin: 0; font-size: 12px; -unity-font-style: bold;
+.details-card .status { padding-bottom: 12px; margin-bottom: 8px; border-bottom-width: 1px; border-color: rgb(74, 57, 41);
+                        font-size: 15px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: normal; }
+.details-card .details { display: none; }
+.details-row { flex-direction: row; justify-content: space-between; align-items: center; min-height: 29px; }
+.details-key { font-size: 13px; color: rgb(214, 194, 162); margin-right: 14px; flex-shrink: 0; }
+.details-value { font-size: 13px; -unity-font-style: bold; color: rgb(243, 232, 212); -unity-text-align: middle-right; white-space: normal; flex-shrink: 1; }
+.link { border-width: 0; padding: 2px 0; margin: 0; font-size: 12px; -unity-font-style: bold;
         color: rgb(220, 200, 172); background-color: rgba(0, 0, 0, 0); }
 .link:hover { color: rgb(255, 201, 61); }
 
 /* ---------- modals (join by code; the mode picker went with R1009) ---------- */
 .modal { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0;
          align-items: center; justify-content: center; background-color: rgba(10, 5, 2, 0.88); }
-.modal-card { width: 470px; padding: 20px; }
-.modal-card.wide { width: 620px; }
-.modal-btn { flex-grow: 1; flex-basis: 0; margin: 0 4px; }
+.modal-card { width: 500px; padding: 16px 20px 20px 20px; }
+.modal-note { margin: 9px 2px 0 2px; font-size: 13px; color: rgb(214, 194, 162); white-space: normal; }
+.modal-note-bad { color: rgb(255, 168, 146); }
+.modal-row { margin-top: 18px; }
+.modal-btn { flex-grow: 1; flex-basis: 0; height: 46px; font-size: 15px; }
+.modal-btn-last { margin-left: 10px; }
+.code-entry { height: 58px; }
+.code-in { flex-grow: 1; height: 100%; margin-right: 8px; justify-content: center; }
+.code-in .code-field { margin: 0; height: 40px; --unity-cursor-color: rgba(0, 0, 0, 0); --unity-selection-color: rgba(226, 184, 102, 0.2); }
+.code-in .unity-text-field__input { padding: 0 2px; border-width: 0; font-size: 23px; -unity-font-style: bold; background-color: rgba(0, 0, 0, 0); color: rgb(255, 247, 234); }
+.code-empty { position: absolute; left: 3px; top: 0; bottom: 0; font-size: 23px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(92, 77, 60); }
 
 /* ---------- settings (SettingsHud.uxml + SettingsWindow, R64; layout R77) ----------
    Full screen over the still chess background: tabs across the top, pages down
@@ -405,7 +478,7 @@
 .s2-val { flex-grow: 1; flex-direction: row; align-items: center; margin-left: 3px; padding: 0 6px; background-color: rgba(28, 17, 10, 0.9); }
 .s2-row:hover > .s2-lab { background-color: rgba(84, 57, 37, 0.95); border-color: rgb(255, 201, 61); }
 .s2-row:hover > .s2-val { background-color: rgba(44, 28, 16, 0.95); }
-.s2-ar { width: 26px; height: 26px; padding: 0; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0);
+.s2-ar { width: 26px; height: 26px; padding: 0; margin: 0; border-width: 0; -unity-text-align: middle-center; background-color: rgba(0, 0, 0, 0);
          font-size: 18px; -unity-font-style: bold; color: rgb(255, 201, 61); }
 .s2-ar:hover { color: rgb(255, 243, 218); background-color: rgba(0, 0, 0, 0); }
 .s2-ar:disabled { color: rgba(185, 165, 140, 0.35); }
@@ -476,9 +549,9 @@
 .perf-unit { font-size: 9px; color: rgba(243, 235, 221, 0.55); margin-left: 2px; margin-top: 2px; }
 .perf-sep { width: 1px; height: 12px; margin: 0 8px; background-color: rgba(217, 174, 98, 0.4); }
 /* R1100: the lobby's FPS after my name (the same switch); the line above stays off while the lobby is up. */
-.a-perf-rule { display: none; width: 1px; height: 22px; margin: 0 14px 0 18px; flex-shrink: 0; background-color: rgba(217, 174, 98, 0.45); }
-.a-perf { display: none; height: 24px; padding: 0 10px; flex-direction: row; align-items: center; flex-shrink: 0;
-          background-color: rgba(14, 12, 10, 0.86); border-width: 1px; border-color: rgba(217, 174, 98, 0.45); }
+/* R1135: no box of its own, as the rest of the bar */
+.a-perf-rule { display: none; width: 1px; height: 20px; margin: 0 10px 0 10px; flex-shrink: 0; background-color: rgba(217, 174, 98, 0.4); }
+.a-perf { display: none; height: 24px; padding: 0 4px; flex-direction: row; align-items: center; flex-shrink: 0; }
 
 /* Chat text size (settings → 채팅). */
 .chat-size-0 .chat-name, .chat-size-0 .chat-text, .chat-size-0 .chat-notice { font-size: 12px; }
@@ -487,7 +560,8 @@
 .chat-size-2 .chat-num { font-size: 13px; }
 
 TextField { margin: 12px 3px 10px 3px; height: 40px; }
-.unity-text-field__input { flex-grow: 1; padding: 4px 12px; border-radius: 0; border-width: 0; border-bottom-width: 2px;
+.unity-text-element--inner-input-field-component { flex-grow: 1; -unity-text-align: middle-left; }   /* R1135: it stood high in its box */
+.unity-text-field__input { flex-grow: 1; overflow: hidden; padding: 4px 12px; border-radius: 0; border-width: 0; border-bottom-width: 2px;   /* R1135: a long line stayed drawn outside its field */
                            border-color: rgba(217, 174, 98, 0.4); font-size: 17px;
                            background-color: rgba(12, 7, 4, 0.7); color: rgb(255, 255, 255); }
 
@@ -902,24 +976,72 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .s2-foot { height: 56px; }
 .s2-reset { height: 36px; padding: 0 14px 0 6px; margin-right: 0; border-width: 1px; border-radius: 8px; border-color: rgb(90, 70, 48); }
 .s2-reset:hover { border-color: rgba(242, 182, 50, 0.6); }
+/* R1135: the lobby pages' look here too: the window's name and tabs as the top bar's, the page picked cream, lists and boxes
+   walnut with a thin edge, gold only for what is on, flat key plates. */
+.s2-top { background-color: rgba(24, 17, 12, 0.96); border-color: rgba(255, 239, 215, 0.14); }
+.s2-top-line { display: none; }
+.s2-brand { font-size: 26px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); }
+.s2-tab { border-bottom-width: 2px; }
+.s2-tab-on { border-color: rgb(233, 188, 99); }
+.s2-tab-text { font-size: 16px; -unity-font-style: bold-and-italic; color: rgb(214, 198, 172); }
+.s2-tab:hover .s2-tab-text, .s2-tab-on .s2-tab-text, .s2-tab-on:hover .s2-tab-text { color: rgb(255, 250, 240); }
+.s2-chip { border-radius: 6px; border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.96); }
+.s2-avatar { border-radius: 4px; background-color: rgb(233, 188, 99); }
+.s2-steam-off { color: rgb(255, 220, 152); }
+.s2-sub { border-width: 0; border-radius: 5px; padding: 12px 15px 12px 15px; -unity-font-style: bold; color: rgb(232, 215, 186); }
+.s2-sub:hover { background-color: rgba(255, 236, 200, 0.03); color: rgb(255, 250, 240); }
+.s2-sub-on, .s2-sub-on:hover { background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
+.s2-desc { border-radius: 6px; border-color: rgb(92, 69, 48); background-color: rgba(34, 24, 17, 0.96); }
+.s2-kicker { font-size: 12px; letter-spacing: 0; color: rgb(214, 196, 166); }
+.s2-desc-title { margin-top: 5px; color: rgb(255, 247, 234); }
+.s2-desc-text { color: rgb(228, 210, 182); }
+.s2-section-title { font-size: 17px; -unity-font-style: bold; color: rgb(255, 220, 152); }
+.s2-section-note { color: rgb(204, 186, 158); }
+.s2-group { border-radius: 6px; border-color: rgb(92, 69, 48); background-color: rgba(34, 24, 17, 0.96); }
+.s2-row { border-color: rgba(255, 239, 215, 0.045); }
+.s2-row:hover { background-color: rgba(255, 236, 200, 0.025); }
+.s2-dd { border-radius: 5px; border-color: rgb(92, 69, 48); background-color: rgb(50, 36, 25); }
+.s2-dd:hover { border-color: rgb(234, 223, 183); background-color: rgb(66, 47, 32); }
+.s2-dd-mark { color: rgb(233, 188, 99); }
+.s2-ar { color: rgb(233, 188, 99); }
+.s2-rail { border-radius: 3px; background-color: rgba(255, 239, 215, 0.1); }
+.s2-fill { border-radius: 3px; background-color: rgb(233, 188, 99); }
+.s2-knob { border-color: rgb(150, 120, 74); background-color: rgb(255, 247, 234); }
+.s2-meter-on { background-color: rgb(233, 188, 99); }
+.s2-level-go { background-color: rgb(233, 188, 99); }
+.s2-switch:hover { border-color: rgb(234, 223, 183); background-color: rgb(66, 47, 32); }
+.s2-switch-on { border-color: rgb(233, 188, 99); background-color: rgb(233, 188, 99); }
+.s2-switch-on:hover { border-color: rgb(247, 212, 138); background-color: rgb(247, 212, 138); }
+.s2-switch-on > .s2-switch-knob { background-color: rgb(54, 31, 17); }
+.s2-thumb { border-radius: 4px; background-color: rgba(255, 239, 215, 0.18); }
+.s2-thumb:hover { background-color: rgba(255, 239, 215, 0.35); }
+.s2-bar { border-radius: 4px; }
+.s2-key { height: 30px; margin: 0 0 0 6px; padding: 0 6px 1px 6px; border-width: 1px; border-radius: 4px; border-color: rgb(118, 96, 68); background-color: rgb(50, 36, 25);
+          font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 247, 234);
+          transition-property: scale, background-color, border-color; transition-duration: 0.12s; }
+.s2-key:hover { border-color: rgb(248, 222, 164); background-color: rgb(82, 58, 38); }
+.s2-key:active { scale: 0.96 0.96; }
+.s2-key-ask, .s2-key-ask:hover { border-color: rgb(249, 226, 178); background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
+.s2-foot { background-color: rgba(24, 17, 12, 0.96); border-color: rgba(255, 239, 215, 0.14); }
+.s2-cap { min-width: 30px; height: 22px; padding: 0 6px 1px 6px; border-width: 1px; border-color: rgba(201, 154, 69, 0.7); background-color: rgba(21, 17, 14, 0.85); }
+.s2-foot-btn > .s2-cap { color: rgb(255, 255, 255); font-size: 11px; }
+.s2-saved { color: rgb(204, 186, 158); }
+.s2-reset { padding: 0 14px 0 8px; border-radius: 4px; border-color: rgb(118, 96, 68); }
+.s2-reset:hover { border-color: rgb(248, 222, 164); background-color: rgba(82, 58, 38, 0.6); }
+.s2-menu { border-radius: 6px; border-color: rgb(118, 96, 68); background-color: rgb(34, 24, 17); }
+.s2-opt { border-radius: 4px; }
+.s2-opt-hot { border-left-width: 0; background-color: rgb(66, 47, 32); }
+.s2-opt-on { background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
+.s2-opt-on.s2-opt-hot { background-color: rgb(255, 236, 196); color: rgb(54, 31, 17); }
 .intro-rename { border-width: 0; border-radius: 10px; background-color: rgba(0, 0, 0, 0); }
 
 /* ---------- R529: a party invite (the mode plate over the start button that was here went with R1009) ---------- */
-/* R962: a size button - how many a side random matching looks for (the size row's until R1009, a mode card's since).
-   The picked size is the gold one; a size the party cannot pick is dimmed. */
-.size-btn { flex-grow: 1; flex-basis: 0; height: 28px; margin: 0 2px; padding: 0; font-size: 14px; -unity-font-style: bold; white-space: nowrap;
-            -unity-text-align: middle-center;
-            color: rgba(243, 235, 221, 0.86); background-color: rgba(40, 32, 24, 0.9); border-width: 1px; border-radius: 6px;
-            border-color: rgba(217, 174, 98, 0.35); }
-.size-btn:hover { border-color: rgb(233, 196, 106); background-color: rgba(58, 46, 32, 0.95); }
-.size-btn.size-btn-on, .size-btn.size-btn-on:hover, .size-btn.size-btn-on:disabled
-    { color: rgb(21, 17, 14); border-color: rgb(233, 196, 106); background-color: rgb(233, 196, 106); opacity: 1; }
-.size-btn.size-btn-off, .size-btn.size-btn-off:disabled { opacity: 0.38; }
-.invite-card { display: none; width: 380px; padding: 12px 16px 12px 16px; margin-bottom: 8px;
-               background-color: rgba(20, 16, 12, 0.95); border-width: 1px; border-radius: 10px; border-color: rgb(217, 174, 98); }
-.invite-text { font-size: 15px; -unity-font-style: bold; color: rgb(243, 235, 221); margin: 6px 0 10px 0; white-space: normal; }
-.invite-row { justify-content: flex-end; }
-.invite-accept { margin-right: 8px; border-color: rgb(233, 196, 106); color: rgb(255, 236, 190); }
+.invite-card { display: none; flex-direction: row; align-items: center; min-width: 440px; max-width: 640px; padding: 10px 11px 11px 17px; margin-bottom: 8px; }
+.invite-words { flex-grow: 1; flex-shrink: 1; margin-right: 20px; }
+.invite-cap { font-size: 12px; -unity-font-style: bold; color: rgb(255, 220, 152); }
+.invite-text { margin-top: 1px; font-size: 16px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: normal; }
+.invite-btn { height: 40px; padding: 0 19px; font-size: 15px; }
+.invite-decline { margin-left: 8px; }
 
 /* R533: the manager's buttons on a player's seat (the entrance screen), and the lobby's line for a matchmaking stop */
 .load-card-actions { flex-direction: row; align-items: center; flex-shrink: 0; margin-left: 6px; }
@@ -937,7 +1059,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .load-state { flex-shrink: 0; }
 .load-card-on .load-sub-role { color: rgb(233, 198, 122); letter-spacing: 1px; }
 /* R538: back into the match this player left - over the start button, only while that match runs. */
-.rejoin-btn { height: 58px; margin: 0 0 8px 0; padding: 0 16px; flex-direction: column; align-items: flex-start; justify-content: center;
+.rejoin-btn { min-height: 58px; margin: 0 0 8px 0; padding: 8px 16px; flex-direction: column; align-items: flex-start; justify-content: center;
               border-radius: 10px; border-width: 2px; border-color: rgb(126, 224, 166); background-color: rgba(16, 58, 40, 0.9); }
 .rejoin-btn:hover { background-color: rgba(24, 84, 56, 0.96); border-color: rgb(176, 255, 206); }
 .rejoin-btn:active { background-color: rgba(12, 44, 30, 0.96); }
@@ -974,86 +1096,78 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .course-start { position: absolute; translate: -50% 0; font-size: 12px; -unity-font-style: bold; letter-spacing: 3px;
                 color: rgba(241, 230, 207, 0.8); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
 
-/* ---------- R1009 (the 12-05 lobby proposal, Lobby_ModeSelect_UI_Proposal.pdf): one "게임 시작" and the mode screen ----------
-   The lobby's bottom right: one button 360 x 72, right 24 and bottom 22, its words 27 px (the way back into a left match
-   over it and the stop note under it take its width). It opens the mode screen (NetworkHudView.ModeSelect.cs): the
-   lobby blurred under a dark shade, the logo where the top bar's is and "방 번호로 참가" top right, the title, four cards
-   252 x 340 20 apart, the step chips, the one button 336 x 70 (매칭 시작, or 방 만들기 with 방 생성 picked; the 방 생성
-   button beside it went 12-05) or, while the matching goes on, the matching row 400 x 70 in its place, the line under
-   it, "ESC 이전으로". */
-.lobby-start { width: 360px; height: 72px; margin-bottom: 2px; align-self: flex-end; }
-.lobby-start .a-cta-text { font-size: 27px; }
-.bottom-right > .rejoin-btn, .bottom-right > .play-note { width: 360px; align-self: flex-end; }
-.ms-screen { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(16, 12, 9); }
+/* ---------- R1135: the mode screen (NetworkHudView.ModeSelect.cs) ----------
+   JY's layout at main's sizes: the lobby blurred under a shade, the title, two cards 311 x 374 with a place for the
+   mode's picture (empty until the user's shots are in), 사용자 지정 게임 beside them, 돌아가기 bottom left, what is picked and
+   선택 완료 bottom right. Centred on the screen, so a wider one keeps it in the middle. */
+.ms-screen { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(30, 22, 16); }
 .ms-backdrop { -unity-background-scale-mode: stretch-to-fill; }
-.ms-shade { background-color: rgba(12, 9, 6, 0.66); }
-.ms-head { position: absolute; left: 0; right: 0; top: 22px; align-items: center; }
-.ms-kicker { -unity-text-align: middle-center; margin-bottom: 2px; }
-.ms-title { width: 560px; height: 42px; }
-.ms-rule { height: 2px; margin-top: 8px; }
-.ms-cards { position: absolute; left: 0; right: 0; top: 130px; height: 340px; justify-content: center; align-items: flex-start; }
-.ms-card { width: 252px; height: 340px; margin: 0 10px; padding: 0 19px; align-items: center; flex-shrink: 0;
-           transition-property: translate, opacity; transition-duration: 0.18s; }
-.ms-hit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; padding: 0; border-width: 0; border-radius: 12px;
-          background-color: rgba(0, 0, 0, 0); }
-.ms-hit:hover, .ms-hit:active, .ms-hit:disabled { background-color: rgba(0, 0, 0, 0); }
-.ms-card:hover { translate: 0 -3px; }
-.ms-card.ms-card-on, .ms-card.ms-card-on:hover { translate: 0 -8px; }
-.ms-card.ms-card-dim { opacity: 0.5; }
-.ms-card.ms-card-dim:hover { opacity: 0.72; }
-.ms-locked:hover, .ms-soon-card:hover { translate: 0 0; }
-.ms-locked.ms-card-dim:hover { opacity: 0.5; }
-.ms-art { width: 168px; height: 156px; margin-top: 12px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
-.ms-name { margin-top: 8px; font-size: 26px; color: rgb(251, 239, 213); -unity-text-align: middle-center; white-space: nowrap;
-           text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
-.ms-tag { margin-top: 3px; font-size: 12px; -unity-font-style: bold; letter-spacing: 3px; color: rgb(233, 198, 122);
-          -unity-text-align: middle-center; white-space: nowrap; }
-.ms-summary { margin-top: 10px; font-size: 11px; color: rgba(243, 235, 221, 0.66); white-space: normal; -unity-text-align: upper-center; }
-.ms-foot { position: absolute; left: 0; right: 0; bottom: 18px; font-size: 11px; letter-spacing: 3px; color: rgba(243, 235, 221, 0.5);
-           -unity-text-align: middle-center; white-space: nowrap; }.ms-sizes { margin-top: 16px; align-self: stretch; align-items: center; }
-.ms-sizes-ask { margin-bottom: 8px; font-size: 12px; -unity-font-style: bold; color: rgb(233, 198, 122); }
-.ms-size-row { flex-direction: row; align-self: stretch; }
-.size-btn.ms-size { height: 38px; margin: 0 4px; font-size: 14px; letter-spacing: 3px; border-radius: 8px; }
-/* R1009: 방 생성's card picked - the room's mode (two) over its size (four, 3 대 3 to 6 대 6) under the tag, smaller than
-   Pawn Rush's two so both rows fit the card. */
-.ms-room-setup { margin-top: 14px; align-self: stretch; }
-.ms-room-row { flex-direction: row; align-self: stretch; margin-bottom: 8px; }
-.size-btn.ms-size.ms-room-pick { height: 32px; margin: 0 3px; font-size: 12px; letter-spacing: 1px; }
-.ms-badge { position: absolute; right: 12px; top: 11px; padding: 2px 9px 3px 9px; border-radius: 9px; font-size: 11px;
-            -unity-font-style: bold; color: rgb(42, 28, 12); background-color: rgb(233, 198, 122); }
-.ms-q-ring { width: 104px; height: 104px; margin-top: 50px; border-width: 1.5px; border-radius: 52px;
-             border-color: rgba(233, 198, 122, 0.4); align-items: center; justify-content: center; }
-.ms-q { font-size: 46px; color: rgba(233, 198, 122, 0.55); -unity-text-align: middle-center; }
-.ms-soon { margin-top: 40px; font-size: 24px; -unity-font-style: bold-and-italic; letter-spacing: 1px; white-space: nowrap;
-           color: rgba(243, 235, 221, 0.45); }
-.ms-soon-sub { margin-top: 5px; font-size: 11px; letter-spacing: 3px; color: rgba(243, 235, 221, 0.4); }
-/* the step chips: dim while still to come, a gold edge for the step that is next, gold filled once picked */
-.ms-chips { position: absolute; left: 0; right: 0; top: 500px; height: 26px; justify-content: center; align-items: center; }
-.ms-chip { flex-direction: row; align-items: center; height: 24px; padding: 0 11px 0 6px; border-width: 1px; border-radius: 12px;
-           border-color: rgba(243, 235, 221, 0.2); background-color: rgba(14, 10, 7, 0.6); }
-.ms-chip-num { width: 15px; height: 15px; margin-right: 5px; padding: 0; border-width: 1px; border-radius: 8px;
-               border-color: rgba(243, 235, 221, 0.35); font-size: 9px; -unity-font-style: bold; -unity-text-align: middle-center;
-               color: rgba(243, 235, 221, 0.5); }
-.ms-chip-text { font-size: 11px; -unity-font-style: bold; white-space: nowrap; color: rgba(243, 235, 221, 0.5); }
-.ms-chip-next { border-color: rgba(233, 198, 122, 0.85); }
-.ms-chip-next .ms-chip-num { border-color: rgb(255, 228, 168); color: rgb(255, 228, 168); }
-.ms-chip-next .ms-chip-text { color: rgb(255, 236, 196); }
-.ms-chip-done { border-color: rgb(233, 198, 122); background-color: rgb(233, 198, 122); }
-.ms-chip-done .ms-chip-num { border-color: rgb(42, 28, 12); color: rgb(42, 28, 12); }
-.ms-chip-done .ms-chip-text { color: rgb(42, 28, 12); }
-.ms-chip-sep { margin: 0 10px; font-size: 12px; color: rgba(243, 235, 221, 0.35); }
-.ms-actions { position: absolute; left: 0; right: 0; top: 549px; justify-content: center; }
-.ms-match { width: 336px; }
-/* R1009: the matching row in the button's place while the matching goes on - the lobby's busy card in a row. */
-.ms-busy { display: none; width: 400px; height: 70px; padding: 0 16px; }
-.ms-hint { position: absolute; left: 0; right: 0; top: 630px; font-size: 12px; -unity-text-align: middle-center; white-space: nowrap;
-           color: rgba(243, 235, 221, 0.72); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
-.ms-hint.ms-hint-warn { color: rgb(255, 190, 176); }
-.ms-back { position: absolute; left: 24px; bottom: 22px; height: 26px; margin: 0; padding: 0 4px 0 0; border-width: 0;
-           background-color: rgba(0, 0, 0, 0); align-items: center; }
-.ms-back:hover { background-color: rgba(0, 0, 0, 0); }
-.ms-back-text { font-size: 12px; -unity-font-style: bold; color: rgb(243, 235, 221); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
-.ms-back:hover .ms-back-text { color: rgb(255, 236, 196); }
+.ms-shade { background-color: rgba(12, 9, 6, 0.82); }
+/* the stage's own hall out of focus behind it, as behind the pages */
+.ms-soft { background-color: rgba(0, 0, 0, 0); }
+.ms-soft .ms-backdrop, .ms-soft .ms-shade { display: none; }
+.ms-centre { position: absolute; left: 50%; top: 167px; width: 916px; height: 374px; margin-left: -458px;
+             transition-property: opacity, translate; transition-duration: 0.2s; transition-timing-function: ease-out; }
+.ms-centre.lt-enter { opacity: 0; translate: 0 14px; transition-duration: 0s; }
+.ms-title { position: absolute; left: 0; right: 0; top: -60px; font-size: 28px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234);
+            -unity-text-align: middle-center; text-shadow: 0 2px 4px rgba(45, 24, 10, 0.67); }
+.ms-card { width: 311px; height: 374px; margin: 0 21px 0 0; padding: 0; flex-shrink: 0; border-width: 1px; border-radius: 4px; overflow: hidden;
+           border-color: rgb(112, 95, 82); background-color: rgba(44, 25, 14, 0.95);
+           transition-property: translate, scale, background-color, border-color; transition-duration: 0.12s; }
+.ms-card:hover:enabled { translate: 0 -2px; border-color: rgb(243, 222, 164); background-color: rgba(68, 40, 21, 0.97); }
+.ms-card:active:enabled { translate: 0 0; scale: 0.98 0.98; }
+.ms-card:disabled { opacity: 0.4; }
+.ms-card.ms-card-on:disabled { opacity: 1; }   /* the mode being matched */
+.ms-ring { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-width: 2px; border-radius: 3px; border-color: rgb(255, 218, 139); }
+.ms-art { position: absolute; left: 0; top: 0; right: 0; height: 276px; border-bottom-width: 1px; border-color: rgba(255, 234, 196, 0.12);
+          background-color: rgba(255, 236, 200, 0.012); }
+.ms-tag { position: absolute; left: 12px; top: 12px; padding: 4px 9px 5px 9px; border-radius: 3px; font-size: 13px; -unity-font-style: bold;
+          color: rgb(255, 236, 179); background-color: rgba(45, 26, 14, 0.94); }
+.ms-versions { position: absolute; right: 12px; top: 12px; }
+.ms-name { position: absolute; left: 13px; top: 288px; height: 27px; -unity-text-align: middle-left; font-size: 20px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; }
+.ms-sizes { position: absolute; right: 11px; top: 289px; }
+.ms-summary { position: absolute; left: 13px; right: 11px; top: 321px; font-size: 12px; -unity-font-style: normal; color: rgb(243, 226, 201);
+              white-space: normal; -unity-text-align: upper-left; }
+/* a mode told in three lines (English, Russian): both cards' words start higher and their picture places end sooner */
+.ms-tall .ms-art { height: 260px; }
+.ms-tall .ms-name { top: 271px; }
+.ms-tall .ms-name.ms-long { top: 274px; }
+.ms-tall .ms-sizes { top: 272px; }
+.ms-tall .ms-summary { top: 304px; }
+/* a small pick: a card's size and version, a room's mode and size */
+.ms-pick { height: 27px; min-width: 50px; margin: 0 0 0 5px; padding: 0 8px; border-width: 1px; border-radius: 3px; font-size: 13px;
+           -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; color: rgb(255, 247, 234);
+           border-color: rgb(118, 100, 84); background-color: rgb(43, 24, 14);
+           transition-property: scale, background-color, border-color; transition-duration: 0.12s; }
+.ms-pick:hover:enabled { border-color: rgb(248, 222, 164); background-color: rgb(115, 79, 48); }
+.ms-pick:active:enabled { scale: 0.96 0.96; }
+.ms-pick:disabled { opacity: 0.4; }
+.ms-pick.ms-pick-on, .ms-pick.ms-pick-on:hover:enabled, .ms-pick.ms-pick-on:disabled
+    { color: rgb(54, 31, 17); border-color: rgb(233, 188, 99); background-color: rgb(233, 188, 99); opacity: 1; }
+.ms-side { position: absolute; left: 665px; top: 0; width: 251px; }
+.ms-side-head { height: 20px; margin-bottom: 14px; font-size: 15px; -unity-font-style: bold; color: rgb(255, 247, 234);
+                text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+.ms-side-btn { height: 66px; margin-bottom: 14px; padding: 0 12px 0 14px; justify-content: flex-start; }
+.ms-side-btn .fb-icon { width: 27px; height: 27px; margin-right: 13px; }
+.ms-side-words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.ms-side-name { font-size: 15px; color: rgb(255, 243, 218); -unity-text-align: middle-left; }
+.ms-side-name.ms-long { font-size: 13px; }
+.ms-side-sub { margin-top: 3px; font-size: 12px; -unity-font-style: normal; color: rgb(239, 219, 193); -unity-text-align: middle-left; white-space: normal; }
+.ms-side-on { border-color: rgb(255, 218, 139); }
+.ms-room-setup { margin: -8px 0 14px 0; padding: 9px 7px 3px 7px; border-width: 1px; border-radius: 3px; border-color: rgb(118, 96, 68);
+                 background-color: rgba(30, 17, 9, 0.96); }
+.ms-room-row { flex-direction: row; margin-bottom: 7px; }
+.ms-room-row .ms-pick { flex-grow: 1; flex-basis: 0; min-width: 0; margin: 0 2px; padding: 0 2px; font-size: 12px; }
+/* the two modes: side by side, or one under the other when their names are too long for that */
+.ms-room-row.ms-room-modes { flex-wrap: wrap; margin-bottom: 2px; }
+.ms-room-modes .ms-pick { flex-basis: auto; min-width: 46%; margin-bottom: 5px; padding: 0 5px; }
+.ms-back { position: absolute; left: 24px; bottom: 24px; height: 34px; padding: 0 12px; font-size: 13px; }
+.ms-back .fb-icon { width: 15px; height: 15px; margin-right: 7px; }
+.ms-foot { position: absolute; right: 24px; bottom: 24px; height: 46px; align-items: center; }
+.ms-note { margin-right: 16px; font-size: 14px; -unity-font-style: bold; color: rgb(255, 247, 234); -unity-text-align: middle-right; white-space: nowrap;
+           text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.ms-note.ms-note-warn { color: rgb(255, 190, 176); }
+.ms-done { min-width: 178px; height: 46px; padding: 0 16px; border-radius: 3px; font-size: 18px; }
 
 /* ---------- R694: the room a player made (LoadingScreenView.Room.cs) ----------
    The entrance screen's root gets "load-room" while it is such a room's waiting room: the two sides' lists meet in the
@@ -1220,284 +1334,480 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 /* R739 (user 11-21: the hall showed through the record's glass and the words sank into it): the record's cards are
    solid ebony with a bright gold edge, over a lighter shade, so the hall stays and the page reads. R740: the codex's
    panel too ("기물 도감도 해"). */
-.lt-card { border-width: 1px; border-radius: 12px; border-color: rgba(232, 178, 76, 0.8); background-color: rgba(19, 13, 8, 0.93); }
-.rc-summary { padding: 14px 18px 14px 18px; }
-.lt-page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+/* R1135: the edge a thin walnut one like every card's; the bright gold is for what is picked */
+.lt-card { border-width: 1px; border-radius: 8px; border-color: rgb(100, 82, 62); background-color: rgba(25, 19, 15, 0.96); }
+/* R1135: 전적 - the hall clear round the piece on the left, darker behind the list's title and notes on the right (painted
+   in code); 내 전적 / 순위 and 돌아가기 over it and over 순위. */
+.lt-shade-record { background-color: rgba(10, 8, 6, 0.1); }
+.lt-switch { position: absolute; left: 26px; top: 78px; }
+.lt-switch-btn { min-width: 98px; font-size: 15px; }
+.lt-back { left: 26px; }
+.lt-page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transition-property: opacity, translate; transition-duration: 0.2s;
+           transition-timing-function: ease-out; }
+.lt-page.lt-enter { opacity: 0; translate: 0 14px; transition-duration: 0s; }   /* a page coming in: for its first frame */
 
-/* 기물 도감: the list on the left, the stage in the middle, the panel on the right */
-.cx-list { position: absolute; left: 26px; top: 92px; width: 236px; }
-.cx-kicker { margin-bottom: 8px; color: rgb(250, 196, 92); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95); }
-.cx-item { flex-direction: row; align-items: center; flex-shrink: 0; height: 58px; margin: 0 0 8px 0; padding: 0 12px;
-           border-width: 1px; border-radius: 10px; border-color: rgba(232, 178, 76, 0.5); background-color: rgba(19, 13, 8, 0.93);
-           -unity-text-align: middle-left; transition-property: scale, background-color, border-color; transition-duration: 0.12s; }
-.cx-item:hover { border-color: rgba(246, 184, 62, 0.9); background-color: rgb(44, 31, 18); }
-.cx-item:active { scale: 0.97 0.97; }
-.cx-item-on { border-color: rgb(246, 184, 62); background-color: rgb(86, 59, 22); }
-.cx-item-on:hover { border-color: rgb(246, 184, 62); background-color: rgb(86, 59, 22); }
-.cx-icon { width: 40px; height: 40px; margin-right: 12px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
-.cx-texts { flex-direction: column; }
-.cx-item-name { font-size: 17px; -unity-font-style: bold; color: rgb(243, 235, 221); margin: 0; padding: 0; }
-.cx-item-sub { font-size: 11px; color: rgb(214, 196, 166); margin: 0; padding: 0; }
-.cx-item-on .cx-item-sub { color: rgb(250, 226, 180); }
-.cx-team-label { margin-top: 10px; color: rgb(240, 226, 202); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95); }
-.cx-seg { width: 72px; height: 34px; margin: 0; padding: 0; border-width: 1px; border-radius: 0; border-color: rgba(232, 178, 76, 0.5);
-          background-color: rgba(19, 13, 8, 0.93); color: rgb(214, 196, 166); font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; }
-.cx-seg:hover { border-color: rgba(246, 184, 62, 0.9); color: rgb(243, 235, 221); }
-.cx-seg-on { border-color: rgb(246, 184, 62); background-color: rgb(112, 76, 26); color: rgb(255, 248, 232); }
-.cx-stage { position: absolute; left: 280px; top: 80px; width: 500px; bottom: 24px; justify-content: flex-end; align-items: center; }
-.cx-hint { font-size: 12px; -unity-font-style: bold; color: rgb(244, 230, 206); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
-.cx-panel { position: absolute; left: 812px; top: 92px; width: 442px; height: 600px; padding: 26px 28px 24px 28px; }
-.cx-name { font-size: 44px; color: rgb(243, 235, 221); margin: 2px 0 0 0; padding: 0; }
-.cx-where { font-size: 12px; color: rgb(226, 208, 178); white-space: normal; margin-top: 4px; }
-.cx-section { margin-top: 18px; }
-.cx-bar-row { flex-direction: row; align-items: center; margin-top: 8px; }
-.cx-bar-label { width: 62px; font-size: 13px; -unity-font-style: bold; color: rgb(243, 235, 221); }
-.cx-bar-track { flex-grow: 1; height: 8px; background-color: rgba(243, 235, 221, 0.18); }
-.cx-bar-fill { height: 8px; background-color: rgb(246, 184, 62); }
-.cx-bar-value { width: 44px; font-size: 13px; -unity-font-style: bold; color: rgb(250, 190, 70); -unity-text-align: middle-right; }
-/* QA 13 (2026-12-09: "질주 가능 텍스트의 사이즈가 안맞음"): both tags one fixed height, their words centred, never
-   squeezed or broken by the row (they wrap to a second row instead). */
-.cx-tags { flex-direction: row; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-.cx-tag { flex-shrink: 0; height: 22px; padding: 0 10px; margin: 0 8px 6px 0; border-width: 1px; border-radius: 4px; border-color: rgba(246, 184, 62, 0.8);
-          font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; color: rgb(243, 235, 221); }
-/* QA 13: the codex panel's scrolled part (NetworkHudView.Tabs.cs CodexScrollTo) - it fills the panel between the name and
-   the record button, clips, and the wheel moves its body; a thin gold bar on the right shows where it is when it scrolls. */
-.cx-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; overflow: hidden; margin-bottom: 12px; }
-.cx-scroll-body { position: absolute; left: 0; right: 12px; top: 0; }
-.cx-scroll-bar { position: absolute; right: 0; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background-color: rgba(243, 235, 221, 0.12); }
-.cx-scroll-thumb { position: absolute; left: 0; right: 0; border-radius: 2px; background-color: rgba(246, 184, 62, 0.85); }
-.cx-tag-gold { color: rgb(250, 190, 70); }
-.cx-rule { height: 1px; margin-top: 18px; background-color: rgba(232, 178, 76, 0.5); }
-.cx-mode-head { flex-direction: row; align-items: center; }
-.cx-mode-label { margin-bottom: 0; }
-/* R798: the mode's badge (R797 design B1) in place of the green / red square - pieces, history, ranking, record detail.
-   R799 ("너무 작아서 구분이 안돼"): the ring and disc only (no crown, no ribbon), bigger.
-   R800 ("f 스킬 등등 겹쳐 보여"): no negative margins - the line grows to the icon instead of the icon covering the next line */
-.cx-dot { width: 38px; height: 38px; margin: 0 8px 0 -2px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
-.cx-dot-pr { background-image: resource("Menu/ModeIcon_PawnRush"); }
-.cx-dot-sf { background-image: resource("Menu/ModeIcon_SwordFight"); }
-.cx-skill { flex-direction: row; align-items: center; margin-top: 8px; }
-.cx-key { padding: 1px 6px 2px 6px; margin-right: 10px; border-width: 1px; border-color: rgba(246, 184, 62, 0.85); background-color: rgb(21, 17, 14);
-          font-size: 11px; -unity-font-style: bold; color: rgb(255, 255, 255); }
-/* R1110 (team list item 4): each skill's logo before its key, and the clip of the skill under the pointer below the rows */
-.cx-logo { width: 34px; height: 34px; margin-right: 8px; flex-shrink: 0; border-radius: 6px; -unity-background-scale-mode: scale-to-fit; }
-.cx-clip { height: 150px; margin-top: 10px; border-width: 1px; border-radius: 6px; border-color: rgba(232, 178, 76, 0.5); background-color: rgb(12, 10, 8); }
-.cx-skill-name { font-size: 16px; -unity-font-style: bold; color: rgb(243, 235, 221); }
-.cx-skill-line { font-size: 12px; color: rgb(236, 220, 192); white-space: normal; margin-top: 6px; }
-.cx-none { font-size: 13px; color: rgb(214, 196, 166); margin-top: 8px; }
+/* ---------- R1135: what the lobby's pages share ----------
+   Walnut cards with a thin edge; the picked one cream with a gold edge; gold itself only on a page's one button; ivory words
+   over the hall, which is out of focus behind a page (LobbyStage.Backdrop.cs). Sizes are the 1280 x 720 page's. */
+.pg-title { margin: 0; padding: 0; font-size: 34px; -unity-font-style: bold-and-italic; -unity-text-align: middle-left; color: rgb(255, 247, 234);
+            white-space: nowrap; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85); }
+.pg-cap { font-size: 13px; -unity-font-style: bold; color: rgb(240, 220, 186); white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+.pg-chip { flex-shrink: 0; height: 24px; margin-left: 12px; padding: 0 10px 1px 10px; border-width: 1px; border-radius: 5px; border-color: rgba(233, 188, 99, 0.5);
+           background-color: rgba(43, 30, 21, 0.94); font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; color: rgb(255, 220, 152); }
+.pg-rule { height: 1px; background-color: rgba(255, 239, 215, 0.2); }
+/* several picks in one frame, the one on a cream plate */
+.pg-seg { flex-direction: row; align-items: center; flex-shrink: 0; height: 40px; padding: 3px; border-width: 1px; border-radius: 8px;
+          border-color: rgb(100, 82, 62); background-color: rgba(28, 20, 15, 0.95); }
+.pg-pick { height: 32px; margin: 0; padding: 0 15px 1px 15px; border-width: 0; border-radius: 5px; font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-center;
+           white-space: nowrap; color: rgb(232, 215, 186); background-color: rgba(0, 0, 0, 0); transition-property: scale, background-color, color; transition-duration: 0.12s; }
+.pg-pick:hover:enabled { background-color: rgba(255, 236, 200, 0.03); color: rgb(255, 250, 240); }
+.pg-pick:active:enabled { scale: 0.96 0.96; }
+.pg-pick:disabled { opacity: 0.34; }
+.pg-pick.pg-on, .pg-pick.pg-on:hover:enabled { color: rgb(54, 31, 17); background-color: rgb(249, 226, 178); }
+/* a card to pick */
+.pg-card { flex-shrink: 0; margin: 0; padding: 0; border-width: 1px; border-radius: 6px; border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.96);
+           transition-property: translate, scale, background-color, border-color; transition-duration: 0.12s; }
+.pg-card:hover:enabled { translate: 0 -2px; border-color: rgb(234, 223, 183); background-color: rgba(66, 47, 32, 0.97); }
+.pg-card:active:enabled { translate: 0 0; scale: 0.975 0.975; }
+.pg-card.pg-on, .pg-card.pg-on:hover:enabled { border-color: rgb(233, 188, 99); background-color: rgb(249, 226, 178); background-image: resource("Menu/Cream");
+           -unity-background-scale-mode: stretch-to-fill; }
+
+/* 기물 도감: the piece on its stand over the six of them on the left; the right what it is and does */
+.cx-stage { position: absolute; left: 60px; top: 132px; width: 516px; height: 364px; }
+.cx-hint { position: absolute; left: 71px; top: 507px; width: 494px; font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(240, 224, 196);
+           text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.cx-team { position: absolute; left: 71px; top: 90px; }
+.cx-team-pick { min-width: 52px; }
+.cx-strip { position: absolute; left: 71px; top: 534px; width: 494px; height: 100px; flex-direction: row; justify-content: space-between; }
+.cx-item { width: 76px; height: 100px; align-items: center; }
+.cx-item.pg-on, .cx-item.pg-on:hover:enabled { translate: 0 -5px; }
+.cx-item-art { width: 70px; height: 69px; margin-top: 5px; -unity-background-scale-mode: scale-to-fit; }
+.cx-item-name { margin-top: 1px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; color: rgb(255, 247, 234); }
+.pg-on .cx-item-name { color: rgb(54, 31, 17); }
+.cx-right { position: absolute; left: 623px; top: 86px; width: 587px; height: 562px; }
+.cx-head { height: 46px; align-items: center; }
+.cx-name { flex-shrink: 0; font-size: 38px; }
+.cx-chips { flex-direction: row; flex-shrink: 0; }
+.cx-two .cx-head { height: 74px; align-items: flex-start; }
+.cx-two .cx-name { height: 46px; }
+.cx-two .cx-chips { position: absolute; left: 0; top: 47px; }
+.cx-two .cx-chip-first { margin-left: 2px; }
 .cx-grow { flex-grow: 1; }
-.cx-record { flex-direction: row; justify-content: space-between; align-items: center; flex-shrink: 0; height: 44px; margin: 0; padding: 0 14px;
-             border-width: 1px; border-radius: 8px; border-color: rgba(246, 184, 62, 0.75); background-color: rgb(52, 37, 20); }
-.cx-record:hover { border-color: rgb(246, 184, 62); background-color: rgb(86, 59, 22); }
-.cx-record-text { font-size: 13px; -unity-font-style: bold; color: rgb(243, 235, 221); }
-.cx-record-go { font-size: 13px; -unity-font-style: bold; color: rgb(250, 190, 70); }
+.cx-rule { margin-top: 9px; flex-shrink: 0; }
+.cx-top { flex-direction: row; flex-shrink: 0; margin-top: 12px; }
+.cx-film { width: 352px; height: 198px; margin-right: 22px; flex-shrink: 0; border-width: 1px; border-radius: 6px; border-color: rgb(118, 92, 62); background-color: rgb(20, 14, 10); overflow: hidden; }
+.cx-two .cx-film { width: 304px; height: 171px; }   /* what the second line took */
+.cx-clip { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.cx-film-name { position: absolute; left: 0; bottom: 0; padding: 3px 12px 4px 11px; border-top-right-radius: 6px; font-size: 12px; -unity-font-style: bold; white-space: nowrap;
+                color: rgb(255, 232, 190); background-color: rgba(20, 13, 9, 0.9); }
+.cx-stats { flex-grow: 1; flex-shrink: 1; flex-basis: 0; justify-content: space-around; }
+.cx-stat-words { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+.cx-stat-label { font-size: 14px; -unity-font-style: bold; color: rgb(240, 220, 186); white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+.cx-stat-value { font-size: 19px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+.cx-stat-track { height: 7px; margin-top: 6px; border-radius: 4px; background-color: rgba(28, 20, 15, 0.9); overflow: hidden; }
+.cx-stat-fill { height: 7px; border-radius: 4px; background-color: rgb(233, 188, 99); }
+/* QA 13: the skills, scrolled by the wheel when they do not fit */
+.cx-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; margin: 14px 0 12px 0; overflow: hidden; }
+.cx-scroll-body { position: absolute; left: 0; right: 0; top: 0; }
+.cx-scrolls .cx-scroll-body { right: 14px; }
+.cx-scroll-bar { position: absolute; right: 0; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background-color: rgba(28, 20, 15, 0.9); }
+.cx-scroll-thumb { position: absolute; left: 0; right: 0; border-radius: 2px; background-color: rgb(233, 188, 99); }
+.cx-skill { justify-content: flex-start; min-height: 96px; margin-bottom: 9px; padding: 8px 18px 8px 16px; border-radius: 6px; border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.96); }
+.cx-skill:hover:enabled { translate: 0 0; background-color: rgba(66, 47, 32, 0.97); }
+.cx-skill:active:enabled { background-color: rgba(78, 56, 39, 0.98); }
+.cx-skill.cx-skill-on, .cx-skill.cx-skill-on:hover:enabled { border-color: rgb(233, 188, 99); background-color: rgba(74, 52, 34, 0.98); }
+.cx-logo { width: 64px; height: 64px; margin-right: 18px; flex-shrink: 0; border-radius: 8px; -unity-background-scale-mode: scale-to-fit; }
+.cx-skill-texts { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.cx-skill-first { align-items: center; }
+.cx-key { margin: 0 9px 0 0; padding: 1px 7px 3px 7px; border-radius: 4px; font-size: 13px; }
+.cx-skill-name { flex-shrink: 1; font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 247, 234); }
+.cx-skill-chip { height: 22px; margin: 1px 0 0 10px; padding: 0 8px 1px 8px; font-size: 11px; }
+.cx-skill-line { margin-top: 6px; font-size: 15px; -unity-text-align: middle-left; white-space: normal; color: rgb(240, 224, 196); }
+.cx-many .cx-skill { min-height: 72px; }
+.cx-many .cx-logo { width: 48px; height: 48px; }
+/* 소드 파이트: no clips yet - the numbers in a row, the room to the skills */
+.cx-noclip .cx-film { display: none; }
+.cx-noclip .cx-stats { flex-direction: row; justify-content: space-between; }
+.cx-noclip .cx-stat { width: 30%; }
+.cx-noclip .cx-skill { min-height: 104px; }
+.cx-record { height: 44px; padding: 0 14px 0 18px; border-radius: 6px; justify-content: space-between; }
+.cx-record-text { flex-grow: 1; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 247, 234); white-space: nowrap; }
+.cx-record-go { margin-right: 6px; font-size: 14px; -unity-font-style: bold; color: rgb(255, 220, 152); white-space: nowrap; }
+.cx-record-next { width: 15px; height: 15px; color: rgb(255, 220, 152); }
+.cx-record-next > * { flex-grow: 1; }
 
-/* 전적: the totals on the left, the recent matches on the right */
-.rc-left { position: absolute; left: 26px; top: 84px; width: 396px; }
-.rc-rate-row { flex-direction: row; align-items: flex-end; margin-top: 2px; }
-.rc-rate { font-size: 56px; color: rgb(250, 190, 70); margin: 0 14px 0 0; padding: 0; }
-.rc-rate-texts { padding-bottom: 8px; }
-.rc-rate-cap { font-size: 12px; -unity-font-style: bold; color: rgb(226, 206, 174); }
-.rc-rate-sum { font-size: 16px; -unity-font-style: bold; color: rgb(243, 235, 221); }
-.rc-mode { margin-top: 14px; padding: 16px 18px; }
-.rc-mode-head { flex-direction: row; justify-content: space-between; align-items: center; }
-.rc-mode-name { font-size: 15px; -unity-font-style: bold; color: rgb(243, 235, 221); }
-.rc-mode-sum { font-size: 13px; -unity-font-style: bold; color: rgb(238, 222, 196); }
-.rc-bar { height: 6px; margin-top: 12px; flex-direction: row; background-color: rgba(243, 235, 221, 0.18); }
-.rc-bar-fill { height: 6px; background-color: rgb(246, 184, 62); }
-.rc-stats { flex-direction: row; margin-top: 12px; }
-.rc-stat { flex-grow: 1; flex-basis: 0; }
-.rc-stat-value { font-size: 22px; color: rgb(243, 235, 221); }
-.rc-stat-cap { font-size: 11px; color: rgb(214, 196, 166); }
-.rc-note { font-size: 11px; color: rgb(236, 222, 198); margin-top: 14px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95); }
-.rc-list { position: absolute; left: 448px; top: 92px; width: 806px; height: 600px; }
-.rc-list-head { height: 56px; padding: 0 18px; flex-direction: row; align-items: center; justify-content: space-between;
-                border-bottom-width: 1px; border-color: rgba(201, 154, 69, 0.3); }
-.rc-filter { height: 32px; margin: 0 6px 0 0; padding: 0 14px; border-width: 1px; border-radius: 0; border-color: rgba(201, 154, 69, 0.3);
-             background-color: rgba(21, 17, 14, 0.6); color: rgb(185, 166, 138); font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; }
-.rc-filter:hover { border-color: rgba(201, 154, 69, 0.8); color: rgb(243, 235, 221); }
-.rc-filter-on { border-color: rgb(246, 184, 62); background-color: rgb(112, 76, 26); color: rgb(255, 248, 232); }
+/* 도전과제: the four on the left, the picked one's prize on its stand on the right */
+.gl-stage { position: absolute; left: 730px; top: 84px; width: 486px; height: 372px; }
+.gl-list { position: absolute; left: 64px; top: 90px; width: 616px; }
+.gl-head { height: 46px; margin-bottom: 14px; align-items: center; justify-content: space-between; }
+.gl-head .pg-chip { height: 28px; margin: 0; padding: 0 12px 1px 12px; font-size: 14px; }
+.gl-row { height: 108px; margin-bottom: 11px; padding: 0 22px 0 14px; flex-direction: row; align-items: center; }
+.gl-frame { width: 112px; height: 78px; margin-right: 20px; flex-shrink: 0; border-radius: 5px; background-color: rgb(112, 84, 58); overflow: hidden; }
+.gl-pic { position: absolute; left: 3px; right: 3px; top: 3px; bottom: 3px; -unity-background-scale-mode: scale-to-fit; }
+.gl-texts { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.gl-name { font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 247, 234); white-space: nowrap; }
+.gl-task { margin-top: 3px; font-size: 14px; -unity-text-align: middle-left; color: rgb(236, 219, 190); white-space: nowrap; }
+.gl-track { height: 6px; margin-top: 10px; border-radius: 3px; background-color: rgb(24, 17, 12); overflow: hidden; }
+.gl-fill { height: 6px; border-radius: 3px; background-color: rgb(233, 188, 99); }
+.gl-end { width: 96px; margin-left: 14px; flex-shrink: 0; align-items: center; justify-content: flex-end; }
+.gl-count { font-size: 17px; -unity-font-style: bold; -unity-text-align: middle-right; color: rgb(255, 247, 234); white-space: nowrap; }
+.gl-tick { width: 18px; height: 18px; margin-right: 6px; color: rgb(166, 232, 178); }
+.gl-tick > * { flex-grow: 1; }
+.gl-reached .gl-fill { background-color: rgb(132, 210, 146); }
+.gl-reached .gl-count { color: rgb(166, 232, 178); }
+.pg-on .gl-frame { background-color: rgb(214, 184, 132); }
+.pg-on .gl-name { color: rgb(48, 27, 14); }
+.pg-on .gl-task { color: rgb(92, 64, 38); }
+.pg-on .gl-count { color: rgb(48, 27, 14); }
+.pg-on .gl-track { background-color: rgb(196, 162, 108); }
+.pg-on .gl-fill { background-color: rgb(176, 110, 26); }
+.pg-on.gl-reached .gl-fill { background-color: rgb(38, 122, 88); }
+.pg-on.gl-reached .gl-count, .pg-on .gl-tick { color: rgb(24, 98, 68); }
+.gl-side { position: absolute; left: 763px; top: 486px; width: 420px; align-items: center; }
+.gl-prize { margin-top: 1px; -unity-text-align: middle-center; }
+.gl-left { margin-top: 3px; font-size: 14px; -unity-font-style: bold; color: rgb(255, 220, 152); white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+.gl-go { height: 52px; min-width: 252px; margin-top: 14px; padding: 0 26px 0 22px; font-size: 19px; }
+.gl-go .fb-icon { width: 22px; height: 22px; margin-right: 10px; }
+
+/* 꾸미기: the picked thing on its stand on the left with the page's one button, everything there is on the right */
+.ds-stage { position: absolute; left: 50px; top: 80px; width: 440px; height: 340px; }
+.ds-keys { position: absolute; left: 56px; top: 424px; width: 420px; flex-direction: row; justify-content: space-between; }
+.ds-slot { width: 80px; height: 54px; align-items: center; padding-top: 5px; }
+.ds-slot-key { margin: 0; padding: 0 5px 1px 5px; border-radius: 3px; font-size: 10px; }
+.ds-slot-name { margin-top: 3px; font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 247, 234); white-space: nowrap; width: 78px; overflow: hidden; text-overflow: ellipsis; }
+.ds-slot-two { margin-top: 0; height: 30px; font-size: 10px; white-space: normal; text-overflow: clip; }
+.ds-slot-free .ds-slot-name { color: rgb(172, 154, 128); }
+.pg-on .ds-slot-name { color: rgb(54, 31, 17); }
+.ds-use { position: absolute; left: 57px; top: 482px; height: 24px; align-items: center; }
+.ds-use-mark { width: 23px; height: 23px; margin: 0 6px 0 -3px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
+.ds-head { position: absolute; left: 56px; top: 505px; width: 440px; height: 46px; align-items: center; }
+.ds-name { flex-shrink: 1; }
+/* over the stage: the piece's own sword instead, and the thing alone and big */
+.ds-compare, .ds-near { position: absolute; right: 804px; top: 90px; height: 34px; padding: 0 12px 0 10px; font-size: 13px; }
+.ds-compare { top: 468px; }   /* beside the skin's name: a raised blade comes up to the top */
+.ds-compare .fb-icon, .ds-near .fb-icon, .nr-held .fb-icon { width: 16px; height: 16px; margin-right: 7px; }
+.ds-main-row { position: absolute; left: 56px; top: 562px; width: 420px; height: 54px; }
+.ds-main { flex-grow: 1; flex-basis: 0; height: 54px; font-size: 22px; -unity-font-style: bold-and-italic; }
+.ds-main .fb-icon { width: 24px; height: 24px; margin-right: 10px; }
+/* taking something off is not the page's wish: the wood, not the gold */
+.ds-main.ds-main-quiet { background-color: rgba(64, 41, 24, 0.96); border-color: rgb(154, 123, 84); color: rgb(255, 247, 234); }
+.ds-main.ds-main-quiet:hover:enabled { background-color: rgba(91, 60, 37, 0.96); border-color: rgb(234, 223, 183); }
+.ds-main.ds-main-quiet:disabled { color: rgb(198, 176, 138); border-color: rgb(104, 85, 54); }
+.ds-coin { width: 24px; height: 18px; margin: 2px 7px 0 14px; }
+.ds-price { font-size: 22px; -unity-font-style: bold; }
+.ds-cancel { width: 116px; height: 54px; margin-left: 9px; border-radius: 8px; font-size: 17px; }
+.ds-hint { position: absolute; left: 57px; top: 623px; width: 460px; font-size: 13px; -unity-font-style: bold; -unity-text-align: upper-left; color: rgb(240, 220, 186); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.ds-hint-bad { color: rgb(255, 178, 150); }
+.ds-side { position: absolute; left: 524px; top: 88px; width: 704px; height: 580px; }
+.ds-bar { height: 40px; align-items: center; justify-content: space-between; }
+.ds-owned { flex-direction: row; align-items: center; height: 34px; margin: 0; padding: 0 8px; border-width: 0; border-radius: 6px; background-color: rgba(0, 0, 0, 0); }
+.ds-owned:hover { background-color: rgba(255, 236, 200, 0.03); }
+.ds-owned:active { scale: 0.97 0.97; }
+.ds-box { width: 20px; height: 20px; margin-right: 8px; padding: 2px; border-width: 1px; border-radius: 4px; border-color: rgb(186, 156, 112); background-color: rgba(28, 20, 15, 0.95); color: rgba(0, 0, 0, 0); }
+.ds-box > * { flex-grow: 1; }
+.ds-owned-on .ds-box { border-color: rgb(233, 188, 99); background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
+.ds-owned-text { font-size: 14px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+.ds-grid { flex-direction: row; flex-wrap: wrap; margin-top: 14px; width: 730px; }   /* four cards and some room: at 90 % sizes round up */
+.ds-card { width: 168px; height: 150px; margin: 0 10.6px 10px 0; overflow: hidden; }
+.ds-art { height: 97px; overflow: hidden; }
+.ds-glow { position: absolute; left: 14px; right: 14px; top: -22px; bottom: -30px; background-image: resource("Menu/Glow"); -unity-background-scale-mode: stretch-to-fill; }
+.ds-pic { position: absolute; left: 4px; right: 4px; top: 4px; bottom: 3px; -unity-background-scale-mode: scale-to-fit; }
+/* each kind on a cloth of its own */
+.ds-kind-0 { background-color: rgb(74, 84, 92); }
+.ds-kind-0 .ds-glow { -unity-background-image-tint-color: rgba(196, 214, 224, 0.62); }
+.ds-kind-1 { background-color: rgb(92, 92, 58); }
+.ds-kind-1 .ds-glow { -unity-background-image-tint-color: rgba(222, 220, 160, 0.6); }
+.ds-kind-2 { background-color: rgb(116, 82, 50); }
+.ds-kind-2 .ds-glow { -unity-background-image-tint-color: rgba(246, 204, 142, 0.6); }
+.ds-kind-3 { background-color: rgb(112, 66, 56); }
+.ds-kind-3 .ds-glow { -unity-background-image-tint-color: rgba(244, 180, 156, 0.58); }
+/* whose it is: a sword skin and an emote are one piece's */
+.ds-badge { position: absolute; left: 6px; top: 6px; width: 28px; height: 28px; border-radius: 14px; border-width: 1px; border-color: rgba(233, 188, 99, 0.55);
+            background-color: rgba(28, 20, 15, 0.86); align-items: center; justify-content: center; }
+.ds-badge-mark { width: 21px; height: 21px; -unity-background-scale-mode: scale-to-fit; }
+.ds-card-name { height: 19px; margin: 5px 0 0 11px; font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 247, 234); white-space: nowrap; }
+.ds-state { height: 18px; margin: 0 0 0 11px; align-items: center; }
+.ds-mark { width: 13px; height: 13px; margin-right: 5px; color: rgb(236, 219, 190); }
+.ds-card-coin { width: 15px; height: 11px; margin: 1px 5px 0 0; }
+.ds-state-text { font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(236, 219, 190); white-space: nowrap; }
+.ds-have .ds-state-text { color: rgb(255, 214, 138); }
+.ds-worn .ds-state-text, .ds-worn .ds-mark { color: rgb(166, 232, 178); }
+.pg-on .ds-card-name { color: rgb(48, 27, 14); }
+.pg-on .ds-state-text, .pg-on .ds-mark { color: rgb(104, 72, 40); }
+.pg-on.ds-worn .ds-state-text, .pg-on.ds-worn .ds-mark { color: rgb(24, 98, 68); }
+.ds-empty { position: absolute; left: 0; right: 0; top: 230px; font-size: 17px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 247, 234); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.ds-pager { position: absolute; left: 0; right: 6px; top: 534px; height: 34px; align-items: center; justify-content: center; }
+.ds-tip { position: absolute; left: 1px; top: 542px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(228, 208, 176); white-space: nowrap;
+          text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.ds-test { position: absolute; right: 26px; bottom: 24px; height: 32px; padding: 0 12px; font-size: 12px; }
+.ds-test-on { border-color: rgb(150, 220, 140); color: rgb(166, 232, 178); }
+
+/* 크게 보기: one thing alone in the middle; its words at the top left, its keys and button under it, a step to each side */
+.near-open .topbar { display: none; }
+.nr-stage { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.nr-page .ds-use { left: 64px; top: 46px; height: 28px; }
+.nr-page .ds-use .pg-cap { font-size: 16px; }
+.nr-page .ds-use-mark { width: 28px; height: 28px; margin: 0 7px 0 -4px; }
+.nr-page .ds-head { left: 63px; top: 74px; width: 620px; height: 60px; }
+.nr-page .ds-name { font-size: 48px; }
+.nr-state { position: absolute; left: 65px; top: 140px; height: 26px; align-items: center; }
+.nr-mark { width: 18px; height: 18px; margin-right: 8px; color: rgb(255, 220, 152); }
+.nr-coin { width: 21px; height: 15px; margin: 1px 8px 0 0; }
+.nr-state-text { font-size: 18px; -unity-font-style: bold; -unity-text-align: middle-left; white-space: nowrap; color: rgb(255, 220, 152); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.nr-worn .nr-state-text, .nr-worn .nr-mark { color: rgb(166, 232, 178); }
+.nr-page .ds-keys { left: 430px; top: 512px; }
+.nr-page .ds-hint { left: 290px; top: 573px; width: 700px; -unity-text-align: middle-center; transition-property: opacity; transition-duration: 0.15s; }
+.nr-close .ds-hint { opacity: 0; }
+.nr-page .ds-main-row { left: 460px; top: 600px; width: 360px; height: 56px; }
+.nr-page .ds-main, .nr-page .ds-cancel { height: 56px; }
+.nr-page .ds-compare { left: 834px; right: auto; top: 610px; height: 36px; }
+.nr-held { position: absolute; right: 834px; top: 610px; height: 36px; padding: 0 12px 0 10px; font-size: 13px; }
+.nr-count { position: absolute; left: 540px; top: 668px; width: 200px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(228, 208, 176); }
+.nr-step { position: absolute; top: 282px; width: 52px; height: 92px; border-color: rgb(112, 88, 60); background-color: rgba(43, 30, 21, 0.94); color: rgb(249, 226, 178); }
+.nr-step:hover:enabled { background-color: rgba(66, 47, 32, 0.96); }
+.nr-step:active:enabled { background-color: rgba(78, 56, 39, 0.97); }
+.nr-prev { left: 40px; }
+.nr-next { right: 40px; }
+.nr-arrow { width: 26px; height: 26px; }
+.nr-purse { position: absolute; right: 64px; top: 50px; height: 30px; align-items: center; }
+.nr-purse-crown { width: 24px; height: 18px; margin-right: 9px; }
+.nr-purse-count { font-size: 20px; -unity-font-style: bold; color: rgb(255, 247, 234); }
+.nr-keys { position: absolute; right: 26px; bottom: 26px; height: 28px; align-items: center; }
+.nr-cap { margin: 0 7px 0 16px; padding: 2px 7px 3px 7px; font-size: 12px; }
+.nr-does { font-size: 13px; -unity-font-style: bold; color: rgb(228, 208, 176); white-space: nowrap; }
+
+/* 전적 (R1135, JY's layout; the lobby's colours and click feel, .fb and .ms-pick): the piece played most stands over
+   .rc-card (LobbyStage.Showcase), the recent matches on the right, a plate each. */
+.rc-card { position: absolute; left: 26px; top: 458px; width: 404px; padding: 10px 20px 12px 20px; border-width: 1px; border-radius: 8px;
+           border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.96); }
+.rc-cap { font-size: 12px; -unity-font-style: bold; color: rgb(214, 196, 166); -unity-text-align: middle-center; white-space: nowrap; }
+.rc-most { flex-direction: row; justify-content: center; align-items: center; height: 22px; }
+.rc-most-cap { margin-right: 9px; font-size: 13px; }
+.rc-most-name { font-size: 16px; -unity-font-style: bold; color: rgb(255, 220, 152); white-space: nowrap; }
+.rc-strip { height: 9px; margin-top: 7px; flex-direction: row; align-items: flex-end; }
+.rc-tick { flex-grow: 1; flex-basis: 0; height: 4px; margin: 0 2px; border-radius: 2px; background-color: rgba(243, 235, 221, 0.14); }
+.rc-tick.rc-won { height: 9px; background-color: rgb(132, 204, 124); }
+.rc-tick.rc-lost { height: 5px; background-color: rgb(232, 128, 108); }
+.rc-tick.rc-gone { height: 5px; background-color: rgb(150, 138, 124); }
+.rc-tick.rc-drew { height: 7px; background-color: rgb(226, 184, 101); }
+.rc-pair { flex-direction: row; margin-top: 9px; }
+.rc-half { flex-grow: 1; flex-basis: 0; align-items: center; }
+.rc-line { width: 1px; margin: 4px 0 4px 0; background-color: rgba(255, 239, 215, 0.25); }
+.rc-num { height: 36px; font-size: 29px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); -unity-text-align: middle-center; white-space: nowrap; }
+.rc-num-long { font-size: 21px; }
+.rc-small { font-size: 12px; -unity-font-style: bold; color: rgb(214, 196, 166); -unity-text-align: middle-center; white-space: nowrap; }
+.rc-stats { flex-direction: row; margin-top: 8px; padding-top: 7px; border-top-width: 1px; border-color: rgba(255, 239, 215, 0.16); }
+.rc-stat { flex-grow: 1; align-items: center; }   /* as wide as its words ask, so they stay on one line */
+.rc-stat-value { font-size: 17px; -unity-font-style: bold; color: rgb(255, 247, 234); -unity-text-align: middle-center; }
+.rc-stat-cap { font-size: 11px; color: rgb(214, 196, 166); -unity-text-align: middle-center; white-space: nowrap; }
+
+.rc-list { position: absolute; left: 512px; top: 100px; width: 704px; height: 592px; }
+.rc-list-head { height: 50px; flex-direction: row; align-items: center; justify-content: space-between; }
+.rc-title { font-size: 28px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); white-space: nowrap; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9); }
+.rc-title-long { font-size: 21px; }
+.rc-rows { height: 385px; margin-top: 12px; }
+.rc-row { height: 68px; margin: 0 0 9px 0; justify-content: flex-start; border-radius: 4px; border-color: rgb(84, 62, 44); background-color: rgba(43, 30, 21, 0.96); overflow: hidden; }
+.rc-row:hover:enabled { background-color: rgba(64, 45, 31, 0.97); }
+.rc-row:active:enabled { background-color: rgba(78, 56, 39, 0.98); }
+.rc-side { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background-color: rgb(150, 138, 124); }
+.rc-won .rc-side { background-color: rgb(132, 204, 124); }
+.rc-lost .rc-side { background-color: rgb(232, 128, 108); }
+.rc-drew .rc-side { background-color: rgb(226, 184, 101); }
+.rc-result { width: 92px; margin: 0 8px 0 20px; flex-shrink: 0; font-size: 21px; -unity-font-style: bold-and-italic; -unity-text-align: middle-left; white-space: nowrap;
+             color: rgb(196, 184, 168); }
+.rc-result-long { font-size: 14px; }
+.rc-won .rc-result { color: rgb(150, 220, 140); }
+.rc-lost .rc-result { color: rgb(242, 146, 126); }
+.rc-drew .rc-result { color: rgb(240, 200, 120); }
+.rc-mode-cell { width: 166px; flex-direction: row; align-items: center; margin-right: 8px; flex-shrink: 0; }
+.rc-mode-texts { flex-shrink: 1; }
+.rc-mode-text { font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 247, 234); white-space: nowrap; }
+.rc-mode-long { font-size: 12px; }
+.rc-size-row { height: 18px; align-items: center; }
+.rc-size { margin-right: 7px; font-size: 12px; -unity-font-style: bold; color: rgb(214, 196, 166); white-space: nowrap; }
+.rc-ranked { padding: 0 5px; border-width: 1px; border-radius: 4px; border-color: rgba(233, 188, 99, 0.7); font-size: 10px; -unity-font-style: bold; color: rgb(255, 220, 152); white-space: nowrap; }
+.rc-piece-cell { width: 104px; flex-direction: row; align-items: center; margin-right: 10px; flex-shrink: 0; }
+.rc-piece-icon { width: 34px; height: 34px; margin-right: 7px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
+.rc-piece-name { font-size: 14px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; }
+.rc-main-cell { flex-grow: 1; flex-shrink: 1; flex-basis: 0; overflow: hidden; }
+.rc-main { font-size: 16px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 247, 234); white-space: nowrap; }
+.rc-main-long { font-size: 13px; }
+.rc-sub { font-size: 11px; -unity-text-align: middle-left; color: rgb(214, 196, 166); white-space: nowrap; }
+.rc-when { width: 100px; flex-shrink: 0; font-size: 12px; color: rgb(224, 208, 182); -unity-text-align: middle-right; white-space: nowrap; }
+.rc-next { width: 16px; height: 16px; margin: 0 14px 0 10px; flex-shrink: 0; color: rgb(214, 196, 166); }
+.rc-row:hover .rc-next { color: rgb(255, 219, 139); }
+.rc-pages { position: absolute; left: 0; right: 0; top: 450px; height: 34px; flex-direction: row; justify-content: center; }
+.rc-notes { position: absolute; left: 0; right: 0; top: 500px; }
+.rc-note { margin-top: 3px; font-size: 11px; color: rgb(236, 222, 198); -unity-text-align: middle-center; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95); }
 .rc-pager { flex-direction: row; align-items: center; }
-.rc-page-btn { width: 32px; height: 32px; margin: 0; padding: 0; border-width: 1px; border-radius: 0; border-color: rgba(201, 154, 69, 0.6);
-               background-color: rgba(46, 36, 27, 0.94); color: rgb(243, 235, 221); font-size: 15px; -unity-text-align: middle-center; }
-.rc-page-btn:hover { border-color: rgb(201, 154, 69); }
-.rc-page-btn:disabled { opacity: 0.3; }
+.rc-page-btn { width: 34px; min-width: 34px; height: 34px; margin: 0 3px; padding: 0; font-size: 15px; }
+/* the page that is up: cream, as every pick of the pages */
+.rc-pager .ms-pick.ms-pick-on, .rc-pager .ms-pick.ms-pick-on:hover:enabled, .rc-pages .ms-pick.ms-pick-on, .rc-pages .ms-pick.ms-pick-on:hover:enabled { border-color: rgb(249, 226, 178); background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
 .rc-page { min-width: 56px; -unity-text-align: middle-center; font-size: 13px; -unity-font-style: bold; color: rgb(243, 235, 221); }
-.rc-rows { padding: 4px 18px 0 18px; }
-.rc-row { height: 62px; flex-direction: row; align-items: center; flex-shrink: 0; border-bottom-width: 1px; border-color: rgba(232, 178, 76, 0.22); }
-.rc-badge { width: 52px; height: 30px; margin-right: 14px; flex-shrink: 0; border-width: 1px; -unity-text-align: middle-center; font-size: 13px; -unity-font-style: bold; }
-.rc-badge-win { background-color: rgb(246, 184, 62); border-color: rgb(246, 184, 62); color: rgb(26, 19, 12); }
-.rc-badge-loss { border-color: rgba(243, 235, 221, 0.35); color: rgb(243, 235, 221); }
-.rc-badge-left { border-color: rgb(246, 98, 74); color: rgb(255, 160, 140); }
-.rc-badge-draw { border-color: rgba(201, 154, 69, 0.6); color: rgb(226, 184, 101); }
-.rc-mode-cell { width: 122px;flex-direction: row; align-items: center; margin-right: 14px; flex-shrink: 0; }
-.rc-mode-text { font-size: 12px; -unity-font-style: bold; color: rgb(236, 220, 192); }
-.rc-piece-cell { width: 92px; flex-direction: row; align-items: center; margin-right: 14px; flex-shrink: 0; }
-.rc-piece-icon { width: 30px; height: 30px; margin-right: 6px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
-.rc-piece-name { font-size: 13px; -unity-font-style: bold; color: rgb(243, 235, 221); }
-.rc-main-cell { flex-grow: 1; flex-shrink: 1; }
-.rc-main { font-size: 16px; -unity-font-style: bold; color: rgb(243, 235, 221); }
-.rc-sub { font-size: 11px; color: rgb(214, 196, 166); }
-.rc-size { width: 54px; flex-shrink: 0; font-size: 12px; -unity-font-style: bold; color: rgb(214, 196, 166); }
-.rc-size-cell { width: 54px; flex-shrink: 0; }
-.rc-ranked { align-self: flex-start; margin-top: 2px; padding: 0 5px; border-width: 1px; border-radius: 4px; border-color: rgba(246, 184, 62, 0.8);
-             font-size: 10px; -unity-font-style: bold; color: rgb(250, 190, 70); }
-.rc-when { width: 90px; flex-shrink: 0; font-size: 12px; color: rgb(214, 196, 166); -unity-text-align: middle-right; }
-.rc-empty { margin-top: 170px; -unity-text-align: middle-center; font-size: 16px; -unity-font-style: bold; color: rgb(243, 235, 221); }
+.rc-empty { margin-top: 140px; -unity-text-align: middle-center; font-size: 16px; -unity-font-style: bold; color: rgb(243, 235, 221); }
 .rc-empty-sub { margin-top: 6px; -unity-text-align: middle-center; font-size: 12px; color: rgb(214, 196, 166); }
-.rc-foot { position: absolute; left: 18px; bottom: 14px; font-size: 11px; color: rgb(214, 196, 166); }
+.rc-empty-go { align-self: center; height: 42px; margin-top: 20px; padding: 0 26px; font-size: 15px; }
 
 /* ---------- R738: the settings window's 게임 나가기 and its question (SettingsWindow.AskQuit) ---------- */
-.s2-quit { height: 36px; margin: 0 0 0 12px; padding: 0 16px; border-width: 1px; border-radius: 8px; border-color: rgba(255, 130, 110, 0.45); }
+.s2-quit { height: 36px; margin: 0 0 0 12px; padding: 0 16px; border-width: 1px; border-radius: 4px; border-color: rgba(255, 130, 110, 0.45); }
 .s2-quit:hover { border-color: rgb(255, 140, 120); background-color: rgba(120, 30, 24, 0.35); }
 .s2-foot-btn.s2-quit > Label { color: rgb(255, 186, 170); }
 .s2-foot-btn.s2-quit:hover > Label { color: rgb(255, 224, 216); }
 .s2-ask-dim { background-color: rgba(8, 6, 4, 0.62); }
 .s2-ask { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 440px; padding: 26px 28px 22px 28px;
-          border-width: 1px; border-radius: 12px; border-color: rgba(217, 174, 98, 0.6); background-color: rgb(30, 22, 15); }
-.s2-ask-title { font-size: 26px; color: rgb(255, 244, 220); }
+          border-width: 1px; border-radius: 8px; border-color: rgb(118, 96, 68); background-color: rgb(34, 24, 17); }
+.s2-ask-title { font-size: 23px; -unity-font-style: bold; color: rgb(255, 247, 234); }
 .s2-ask-text { margin-top: 8px; font-size: 14px; color: rgb(232, 216, 190); white-space: normal; }
 .s2-ask-warn { margin-top: 12px; padding: 8px 10px; font-size: 13px; color: rgb(255, 196, 180); white-space: normal;
                border-width: 1px; border-radius: 8px; border-color: rgba(255, 130, 110, 0.35); background-color: rgba(120, 30, 24, 0.25); }
 .s2-ask-row { margin-top: 20px; justify-content: flex-end; }
-.s2-ask-btn { height: 40px; min-width: 120px; margin: 0 0 0 10px; padding: 0 18px; border-width: 1px; border-radius: 8px;
-              border-color: rgb(90, 70, 48); background-color: rgb(43, 32, 23); color: rgb(243, 235, 221);
+.s2-ask-btn { height: 40px; min-width: 120px; margin: 0 0 0 10px; padding: 0 18px; border-width: 1px; border-radius: 4px;
+              border-color: rgb(118, 96, 68); background-color: rgb(50, 36, 25); color: rgb(255, 247, 234);
               font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; }
-.s2-ask-btn:hover { border-color: rgba(242, 182, 50, 0.7); background-color: rgb(55, 41, 29); }
-.s2-ask-quit { border-color: rgb(214, 92, 72); background-color: rgb(150, 44, 32); color: rgb(255, 240, 234); }
-.s2-ask-quit:hover { border-color: rgb(255, 130, 110); background-color: rgb(176, 54, 40); }
+.s2-ask-btn:hover { border-color: rgb(248, 222, 164); background-color: rgb(82, 58, 38); }
+.s2-ask-quit { border-color: rgb(106, 32, 26); background-color: rgb(106, 32, 26); color: rgb(255, 240, 234); }
+.s2-ask-quit:hover { border-color: rgb(191, 120, 106); background-color: rgb(128, 44, 36); }
 
 /* ---------- R742: a match's detail in the record list's place (NetworkHudView.RecordDetail.cs; mock-up A) ---------- */
-.rc-hint { display: none; width: 90px; flex-shrink: 0; font-size: 12px; -unity-font-style: bold; color: rgb(250, 190, 70); -unity-text-align: middle-right; }
-.rc-row:hover { background-color: rgba(246, 184, 62, 0.08); }
+.rc-hint { display: none; width: 88px; flex-shrink: 0; font-size: 12px; -unity-font-style: bold; color: rgb(255, 220, 152); -unity-text-align: middle-right; }
 .rc-row:hover .rc-when { display: none; }
 .rc-row:hover .rc-hint { display: flex; }
-.rd-page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 12px; background-color: rgb(19, 13, 8); }
-.rd-head { height: 56px; flex-shrink: 0; padding: 0 18px; flex-direction: row; align-items: center; border-bottom-width: 1px; border-color: rgba(232, 178, 76, 0.35); }
-.rd-back { height: 32px; margin: 0 12px 0 0; padding: 0 12px; border-width: 1px; border-radius: 0; border-color: rgba(246, 184, 62, 0.85);
-           background-color: rgb(52, 37, 20); color: rgb(243, 235, 221); font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; }
-.rd-back:hover { background-color: rgb(86, 59, 22); border-color: rgb(246, 184, 62); }
-.rd-badge { margin-right: 12px; }
+/* R1135: in the pages' walnut and ivory. The two sides' names stand at the bottom, the rest from the top; a row's own line is
+   as thin as can be, mine a warm plate with a gold edge. */
+.rd-page { position: absolute; left: 448px; top: 92px; width: 806px; height: 600px; border-width: 1px; border-radius: 8px; border-color: rgb(100, 82, 62);
+           background-color: rgba(28, 20, 15, 0.98); transition-property: opacity, translate; transition-duration: 0.2s; transition-timing-function: ease-out; }
+.rd-page.lt-enter { opacity: 0; translate: 0 10px; transition-duration: 0s; }
+.rd-head { height: 54px; flex-shrink: 0; padding: 0 22px 0 12px; flex-direction: row; align-items: center; border-bottom-width: 1px; border-color: rgba(255, 239, 215, 0.12); }
+.rd-back { width: 36px; height: 32px; margin: 0 14px 0 0; padding: 0; justify-content: center; align-items: center; }
+.rd-back .nr-arrow { width: 16px; height: 16px; }
 .rd-mode { flex-direction: row; align-items: center; margin-right: 12px; }
-.rd-mode-name { font-size: 13px; -unity-font-style: bold; color: rgb(243, 235, 221); }
+.rd-mode-name { font-size: 15px; -unity-font-style: bold; color: rgb(255, 247, 234); }
 .rd-meta { font-size: 13px; color: rgb(214, 196, 166); }
-.rd-esc { font-size: 11px; color: rgb(214, 196, 166); }
-.rd-hero { flex-direction: row; align-items: center; flex-shrink: 0; padding: 14px 22px 12px 22px; border-bottom-width: 1px; border-color: rgba(232, 178, 76, 0.22); }
-.rd-headline { font-size: 34px; color: rgb(250, 190, 70); }
-.rd-heroline { font-size: 13px; color: rgb(238, 222, 196); }
-.rd-journey { flex-direction: row; align-items: center; }
-.rd-step { align-items: center; margin: 0 4px; }
-.rd-step-icon { width: 40px; height: 40px; -unity-background-scale-mode: scale-to-fit; }
-.rd-step-text { font-size: 11px; -unity-font-style: bold; color: rgb(243, 235, 221); }
-.rd-arrow { margin: 0 4px; font-size: 11px; -unity-font-style: bold; color: rgb(250, 190, 70); -unity-text-align: middle-center; }
+.rd-hero { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; padding: 13px 26px 12px 26px; }
+.rd-hero-text { flex-shrink: 1; }
+.rd-big { align-items: center; height: 42px; }
+.rd-result, .rd-headline { font-size: 32px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); white-space: nowrap; }
+.rd-result { margin-right: 18px; color: rgb(196, 184, 168); }
+.rd-result.rc-won { color: rgb(150, 220, 140); }
+.rd-result.rc-lost { color: rgb(242, 146, 126); }
+.rd-result.rc-drew { color: rgb(240, 200, 120); }
+.rd-heroline { margin-top: 1px; font-size: 13px; color: rgb(228, 210, 182); }
+.rd-journey { flex-direction: row; align-items: center; flex-shrink: 0; }
+.rd-step { align-items: center; margin: 0 5px; }
+.rd-step-icon { width: 38px; height: 38px; -unity-background-scale-mode: scale-to-fit; }
+.rd-step-text { font-size: 12px; -unity-font-style: bold; color: rgb(255, 247, 234); }
+.rd-arrow { margin: 0 4px; font-size: 11px; -unity-font-style: bold; color: rgb(255, 220, 152); -unity-text-align: middle-center; }
 .rd-none { margin-top: 110px; }
-.rd-middle { flex-direction: row; flex-shrink: 0; padding: 12px 22px 0 22px; }
-.rd-bottom { flex-direction: row; flex-grow: 1; padding: 10px 22px 14px 22px; }
-.rd-col { flex-grow: 1; flex-basis: 0; margin-right: 18px; }
+.rd-middle { flex-direction: row; flex-shrink: 0; margin: 0 26px; padding: 12px 0 0 0; border-top-width: 1px; border-color: rgba(255, 239, 215, 0.12); }
+.rd-bottom { flex-direction: row; flex-shrink: 0; margin: auto 26px 0 26px; padding: 11px 0 16px 0; border-top-width: 1px; border-color: rgba(255, 239, 215, 0.12); }
+.rd-col { flex-grow: 1; flex-basis: 0; margin-right: 26px; }
 .rd-col-wide { flex-grow: 1.25; }
-.rd-title { margin-bottom: 6px; font-size: 11px; -unity-font-style: bold; letter-spacing: 1px; color: rgb(226, 206, 174); }
-.rd-leg { flex-direction: row; align-items: center; height: 34px; border-bottom-width: 1px; border-color: rgba(232, 178, 76, 0.16); }
-.rd-leg-n { width: 22px; height: 22px; margin-right: 8px; flex-shrink: 0; border-width: 1px; border-radius: 11px; border-color: rgba(246, 184, 62, 0.85);
-            font-size: 11px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(243, 235, 221); }
+.rd-col-end { margin-right: 0; }
+.rd-title { height: 20px; margin-bottom: 4px; font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-left; color: rgb(255, 220, 152); }
+.rd-leg { flex-direction: row; align-items: center; height: 38px; border-bottom-width: 1px; border-color: rgba(255, 239, 215, 0.05); }
+.rd-legs-seven .rd-leg { height: 36px; }
+.rd-leg-n { width: 22px; height: 22px; margin-right: 11px; flex-shrink: 0; border-radius: 11px; background-color: rgba(255, 239, 215, 0.07);
+            font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 247, 234); }
 .rd-leg-texts { flex-grow: 1; flex-shrink: 1; overflow: hidden; }
-.rd-leg-name { font-size: 13px; -unity-font-style: bold; color: rgb(243, 235, 221); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rd-leg-note { font-size: 11px; color: rgb(214, 196, 166); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rd-leg-time { width: 104px; flex-shrink: 0; font-size: 12px; -unity-font-style: bold; color: rgb(238, 222, 196); -unity-text-align: middle-right; }
-.rd-stats { flex-direction: row; flex-wrap: wrap; }
-.rd-stat { width: 31%; margin: 0 2% 8px 0; padding: 6px 10px; border-width: 1px; border-radius: 8px; border-color: rgba(232, 178, 76, 0.3); }
-.rd-stats-half .rd-stat { width: 48%; }
-.rd-stat-value { font-size: 22px; color: rgb(243, 235, 221); }
-.rd-stat-label { font-size: 11px; color: rgb(214, 196, 166); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rd-team-result { margin-top: 2px; padding: 8px 10px; border-width: 1px; border-radius: 8px; border-color: rgba(104, 212, 104, 0.45);
-                  background-color: rgba(104, 212, 104, 0.12); font-size: 12px; color: rgb(243, 235, 221); white-space: normal; }
-.rd-team-lost { border-color: rgba(246, 98, 74, 0.45); background-color: rgba(246, 98, 74, 0.1); }
+.rd-leg-name { font-size: 14px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-leg-note { font-size: 11px; color: rgb(204, 186, 158); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-leg-time { width: 104px; flex-shrink: 0; font-size: 13px; -unity-font-style: bold; color: rgb(238, 222, 196); -unity-text-align: middle-right; }
+.rd-stat-line { margin-bottom: 8px; }
+.rd-stat { flex-grow: 1; flex-basis: 0; height: 56px; justify-content: center; align-items: center; border-width: 1px; border-radius: 6px; border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.96); }
+.rd-stat-next { margin-left: 8px; }
+.rd-stat-value { font-size: 20px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); }
+.rd-stat-label { margin-top: -1px; font-size: 11px; color: rgb(214, 196, 166); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-team-result { margin-top: 2px; padding: 9px 12px 10px 13px; border-left-width: 3px; border-radius: 4px; border-color: rgb(150, 138, 124);
+                  background-color: rgba(255, 239, 215, 0.03); font-size: 12px; color: rgb(243, 230, 208); white-space: normal; }
+.rd-team-result.rc-won { border-color: rgb(132, 204, 124); }
+.rd-team-result.rc-lost { border-color: rgb(232, 128, 108); }
+.rd-team-result.rc-drew { border-color: rgb(226, 184, 101); }
 .rd-roster { flex-direction: row; flex-wrap: wrap; }
-.rd-player { width: 48%; height: 24px; margin-right: 2%; padding: 0 6px; flex-direction: row; align-items: center; border-radius: 6px; }
-.rd-player-me { background-color: rgba(246, 184, 62, 0.18); border-width: 1px; border-color: rgba(246, 184, 62, 0.7); }
-.rd-player-them { background-color: rgba(246, 98, 74, 0.05); }
-.rd-player-icon { width: 18px; height: 18px; margin-right: 6px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
-.rd-player-name { flex-grow: 1; flex-shrink: 1; font-size: 12px; -unity-font-style: bold; color: rgb(243, 235, 221); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rd-player-result { font-size: 11px; color: rgb(214, 196, 166); white-space: nowrap; }
+.rd-player { width: 50%; height: 36px; padding: 0 6px; flex-direction: row; align-items: center; border-radius: 5px; }
+.rd-player-texts { flex-grow: 1; flex-shrink: 1; overflow: hidden; }
+.rd-player-me { border-width: 1px; border-color: rgba(233, 188, 99, 0.55); background-color: rgba(255, 214, 140, 0.05); }
+.rd-player-them { background-color: rgba(232, 112, 92, 0.012); }
+.rd-player-icon { width: 20px; height: 20px; margin-right: 7px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
+.rd-player-name { flex-shrink: 1; font-size: 13px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-player-result { margin-top: -1px; font-size: 11px; color: rgb(204, 186, 158); white-space: nowrap; }
+.rd-sword-name { flex-grow: 1; margin-right: 6px; }
 .rd-chart-head { flex-direction: row; align-items: center; }
-.rd-key { flex-direction: row; align-items: center; margin: 0 0 6px 12px; }
+.rd-chart-title { flex-grow: 1; white-space: nowrap; }
+.rd-key { flex-direction: row; align-items: center; flex-shrink: 0; height: 20px; margin: 0 0 4px 12px; }
 .rd-key-mark { width: 14px; height: 3px; margin-right: 5px; }
-.rd-key-us { background-color: rgb(243, 235, 221); }
-.rd-key-them { background-color: rgb(138, 122, 102); }
-.rd-key-me { width: 8px; height: 8px; border-radius: 4px; background-color: rgb(246, 184, 62); }
-.rd-key-fell { width: 8px; height: 8px; border-radius: 4px; background-color: rgb(246, 98, 74); }
-.rd-key-text { font-size: 11px; color: rgb(238, 222, 196); }
-.rd-chart { height: 116px; margin: 2px 0 18px 0; }
+.rd-key-us { background-color: rgb(250, 242, 230); }
+.rd-key-them { background-color: rgb(143, 128, 107); }
+.rd-key-me { width: 8px; height: 8px; border-radius: 4px; background-color: rgb(233, 188, 99); }
+.rd-key-fell { width: 8px; height: 8px; border-radius: 4px; background-color: rgb(232, 128, 108); }
+.rd-key-text { font-size: 11px; white-space: nowrap; color: rgb(228, 210, 182); }
+.rd-chart { height: 122px; margin: 2px 0 18px 0; }
 .rd-axis { font-size: 10px; color: rgb(214, 196, 166); }
-.rd-event { flex-direction: row; align-items: center; height: 28px; border-bottom-width: 1px; border-color: rgba(232, 178, 76, 0.16); }
-.rd-event-time { width: 42px; font-size: 12px; -unity-font-style: bold; color: rgb(238, 222, 196); }
-.rd-event-dot { width: 10px; height: 10px; margin-right: 8px; border-radius: 5px; }
-.rd-dot-me { background-color: rgb(246, 184, 62); }
-.rd-dot-fell { background-color: rgb(246, 98, 74); }
-.rd-event-text { flex-grow: 1; flex-shrink: 1; font-size: 13px; -unity-font-style: bold; color: rgb(243, 235, 221); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-event { flex-direction: row; align-items: center; height: 30px; border-bottom-width: 1px; border-color: rgba(255, 239, 215, 0.05); }
+.rd-event-time { width: 44px; font-size: 12px; -unity-font-style: bold; color: rgb(238, 222, 196); }
+.rd-event-dot { width: 9px; height: 9px; margin-right: 9px; border-radius: 5px; }
+.rd-dot-me { background-color: rgb(233, 188, 99); }
+.rd-dot-fell { background-color: rgb(232, 128, 108); }
+.rd-event-text { flex-grow: 1; flex-shrink: 1; font-size: 13px; -unity-font-style: bold; color: rgb(255, 247, 234); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rd-event-cause { font-size: 11px; color: rgb(214, 196, 166); white-space: nowrap; }
-.rd-sword-row { height: 24px; padding: 0 6px; flex-direction: row; align-items: center; border-radius: 6px; }
+.rd-sword-row { height: 26px; padding: 0 8px; flex-direction: row; align-items: center; border-radius: 5px; }
 .rd-sword-head { height: 22px; }
 .rd-sword-who { flex-grow: 1; flex-shrink: 1; flex-direction: row; align-items: center; overflow: hidden; }
-.rd-sword-num { width: 54px; flex-shrink: 0; font-size: 12px; color: rgb(214, 196, 166); -unity-text-align: middle-right; }
-.rd-sword-ko { -unity-font-style: bold; color: rgb(250, 190, 70); }
+.rd-sword-num { width: 66px; flex-shrink: 0; white-space: nowrap; font-size: 13px; color: rgb(214, 196, 166); -unity-text-align: middle-right; }
+.rd-sword-head .rd-title { height: 20px; margin-bottom: 0; }
+.rd-sword-head .rd-sword-num { font-size: 11px; color: rgb(214, 196, 166); -unity-text-align: middle-right; }
+.rd-sword-ko { -unity-font-style: bold; color: rgb(255, 220, 152); }
 
 /* R743 (user 11-21: "A", the mock-up's A board): the 순위 tab (NetworkHudView.Ranking.cs), laid out at the reference
    1280 x 720 like the record: this player's rank, each board's rank and the rules on the left, the board on the right. */
-.rk-left { position: absolute; left: 26px; top: 84px; width: 396px; }
+.rk-left { position: absolute; left: 26px; top: 124px; width: 396px; }   /* R1135: under 내 전적 / 순위 */
 .rk-mine { padding: 14px 18px 16px 18px; }
 .rk-mine-row { flex-direction: row; align-items: flex-end; }
-.rk-mine-rank { font-size: 58px; color: rgb(250, 190, 70); margin: 0; padding: 0; flex-shrink: 0; white-space: nowrap; }
-.rk-mine-of { font-size: 26px; color: rgb(214, 196, 166); margin: 0 0 8px 0; padding: 0; flex-shrink: 0; white-space: nowrap; }
-.rk-mine-texts { flex-shrink: 1; margin-left: 16px; padding-bottom: 10px; }
+.rk-mine-cap { font-size: 13px; -unity-font-style: bold; color: rgb(255, 220, 152); white-space: nowrap; }
+.rk-mine-rank { height: 58px; font-size: 44px; -unity-font-style: bold-and-italic; -unity-text-align: middle-left; color: rgb(255, 247, 234); margin: 0; padding: 0; flex-shrink: 0; white-space: nowrap; }
+.rk-mine-of { font-size: 20px; -unity-font-style: bold-and-italic; color: rgb(214, 196, 166); margin: 0 0 11px 0; padding: 0; flex-shrink: 0; white-space: nowrap; }
+.rk-mine-texts { flex-shrink: 1; margin-left: 18px; padding-bottom: 9px; }
 .rk-mine-rate { font-size: 13px; -unity-font-style: bold; color: rgb(226, 206, 174); white-space: normal; }
 .rk-mine-games { font-size: 16px; -unity-font-style: bold; color: rgb(243, 235, 221); }
-.rk-mine-bar { height: 8px; margin-top: 8px; flex-direction: row; background-color: rgba(243, 235, 221, 0.16); }
-.rk-mine-fill { height: 8px; background-color: rgb(246, 184, 62); }
+.rk-mine-bar { height: 6px; margin-top: 6px; border-radius: 3px; flex-direction: row; background-color: rgba(255, 239, 215, 0.08); }
+.rk-mine-fill { height: 6px; border-radius: 3px; background-color: rgb(233, 188, 99); }
 .rk-mine-note { margin-top: 6px; font-size: 13px; color: rgb(238, 222, 196); white-space: normal; }
-.rk-modes { margin-top: 14px; padding: 12px 10px 8px 10px; }
+.rk-modes { margin-top: 9px; padding: 12px 10px 8px 10px; }
 .rk-modes-label { margin: 0 8px 6px 8px; }
-.rk-mode-row { height: 38px; margin: 0 0 4px 0; padding: 0 8px; flex-direction: row; align-items: center; justify-content: space-between;
-               border-width: 1px; border-radius: 8px; border-color: rgba(0, 0, 0, 0); background-color: rgba(0, 0, 0, 0); }
-.rk-mode-row:hover { border-color: rgba(246, 184, 62, 0.45); background-color: rgba(52, 37, 20, 0.6); }
-.rk-mode-on { border-color: rgba(246, 184, 62, 0.85); background-color: rgb(52, 37, 20); }
-.rk-mode-on:hover { border-color: rgba(246, 184, 62, 0.85); background-color: rgb(52, 37, 20); }
+.rk-mode-row { height: 38px; margin: 0 0 4px 0; padding: 0 10px; flex-direction: row; align-items: center; justify-content: space-between;
+               border-width: 0; border-radius: 5px; background-color: rgba(0, 0, 0, 0); transition-property: scale, background-color; transition-duration: 0.12s; }
+.rk-mode-row:hover { background-color: rgba(255, 236, 200, 0.03); }
+.rk-mode-row:active { scale: 0.98 0.98; }
+/* the board that is up: cream, as every pick of the pages */
+.rk-mode-on, .rk-mode-on:hover { background-color: rgb(249, 226, 178); }
+.rk-mode-on .rk-mode-name, .rk-mode-on .rk-mode-line { color: rgb(54, 31, 17); }
 .rk-mode-name { font-size: 15px; -unity-font-style: bold; color: rgb(243, 235, 221); }
 .rk-mode-line { font-size: 13px; -unity-font-style: bold; color: rgb(238, 222, 196); }
-.rk-rules { margin-top: 14px; padding: 14px 18px; }
+.rk-rules { margin-top: 9px; padding: 12px 18px; }
 .rk-rule { margin-top: 4px; font-size: 13px; color: rgb(243, 235, 221); }
 .rk-rule-dim { color: rgb(214, 196, 166); }
 
 .rk-board { position: absolute; left: 448px; top: 92px; width: 806px; height: 600px; }
-.rk-head { height: 58px; padding: 0 18px; flex-direction: row; align-items: center; border-bottom-width: 1px; border-color: rgba(232, 178, 76, 0.35); }
-.rk-title { font-size: 22px; color: rgb(250, 190, 70); margin: 0 18px 0 0; padding: 0; }
-.rk-tab { height: 32px; margin: 0 8px 0 0; padding: 0 14px; border-width: 1px; border-radius: 0; border-color: rgba(246, 184, 62, 0.35);
-          background-color: rgba(21, 17, 14, 0.6); color: rgb(214, 196, 166); font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; }
-.rk-tab:hover { border-color: rgba(246, 184, 62, 0.8); color: rgb(243, 235, 221); }
-.rk-tab-on { border-color: rgb(246, 184, 62); background-color: rgb(64, 46, 24); color: rgb(255, 248, 232); }
-.rk-seg { flex-direction: row; border-width: 1px; border-color: rgba(246, 184, 62, 0.6); }
-.rk-scope { height: 30px; margin: 0; padding: 0 16px; border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0);
-            color: rgb(238, 222, 196); font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center; }
-.rk-scope:hover { background-color: rgba(246, 184, 62, 0.15); color: rgb(255, 248, 232); }
-.rk-scope-on { background-color: rgb(246, 184, 62); color: rgb(26, 19, 12); }
-.rk-scope-on:hover { background-color: rgb(246, 184, 62); color: rgb(26, 19, 12); }
-.rk-cols { height: 30px; padding: 0 18px; flex-direction: row; align-items: center; border-bottom-width: 1px; border-color: rgba(232, 178, 76, 0.22); }
-.rk-col { font-size: 11px; -unity-font-style: bold; color: rgb(226, 206, 174); }
-.rk-c-rank { width: 46px; margin-right: 10px; flex-shrink: 0; -unity-text-align: middle-center; }
+.rk-head { height: 58px; padding: 0 18px; flex-direction: row; align-items: center; border-bottom-width: 1px; border-color: rgba(255, 239, 215, 0.12); }
+.rk-title { font-size: 24px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); margin: 0 18px 0 0; padding: 0; white-space: nowrap; }
+.rk-tab, .rk-scope { padding: 0 13px 1px 13px; }
+.rk-cols { height: 30px; padding: 0 18px; flex-direction: row; align-items: center; border-bottom-width: 1px; border-color: rgba(255, 239, 215, 0.07); }
+.rk-col { font-size: 12px; -unity-font-style: bold; color: rgb(214, 196, 166); }
+.rk-c-rank { width: 56px; margin-right: 0; flex-shrink: 0; -unity-text-align: middle-center; }
 .rk-c-icon { width: 30px; height: 30px; margin-right: 10px; flex-shrink: 0; }
 .rk-c-name { flex-grow: 1; flex-shrink: 1; margin-right: 10px; }
-.rk-c-rate { width: 212px; margin-right: 10px; flex-shrink: 0; }
+.rk-c-rate { width: 182px; margin-right: 10px; flex-shrink: 0; }
 .rk-c-games { width: 104px; margin-right: 10px; flex-shrink: 0; -unity-text-align: middle-right; }
-.rk-c-last { width: 112px; flex-shrink: 0; -unity-text-align: middle-right; }
+.rk-c-last { width: 119px; flex-shrink: 0; -unity-text-align: middle-right; }
 .rk-rows { padding: 4px 10px 0 10px; }
 .rk-row { height: 40px; padding: 0 8px; flex-direction: row; align-items: center; flex-shrink: 0; border-radius: 8px;
-          border-bottom-width: 1px; border-color: rgba(232, 178, 76, 0.12); }
-.rk-row-me { border-width: 1px; border-color: rgba(246, 184, 62, 0.75); background-color: rgba(246, 184, 62, 0.18); }
+          border-bottom-width: 1px; border-color: rgba(255, 239, 215, 0.04); }
+.rk-row-me { border-width: 1px; border-color: rgba(233, 188, 99, 0.55); background-color: rgba(255, 214, 140, 0.05); }
 .rk-row-rest { opacity: 0.42; }
 .rk-rank-cell { height: 40px; align-items: center; justify-content: center; }
-.rk-medal { width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 15px; -unity-text-align: middle-center; font-size: 15px; color: rgb(243, 235, 221); }
-.rk-medal-1 { background-color: rgb(246, 184, 62); color: rgb(26, 19, 12); }
-.rk-medal-2 { background-color: rgb(220, 213, 200); color: rgb(26, 19, 12); }
-.rk-medal-3 { background-color: rgb(201, 138, 78); color: rgb(26, 19, 12); }
+.rk-medal { width: 28px; height: 28px; margin: 0; padding: 0; border-radius: 14px; -unity-text-align: middle-center; font-size: 15px; -unity-font-style: bold; color: rgb(255, 247, 234); }
+.rk-medal-1 { background-color: rgb(233, 188, 99); color: rgb(44, 27, 14); }
+.rk-medal-2 { background-color: rgb(216, 209, 198); color: rgb(44, 27, 14); }
+.rk-medal-3 { background-color: rgb(196, 137, 88); color: rgb(44, 27, 14); }
 .rk-icon { -unity-background-scale-mode: scale-to-fit; }
 .rk-name-cell { flex-direction: row; align-items: center; overflow: hidden; }
 /* R745: the Steam profile picture next to the name (a coloured initial until it comes), and the list's pager in the head. */
@@ -1509,24 +1819,24 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
            font-size: 15px; -unity-font-style: bold; color: rgb(243, 235, 221); }
 .rk-tag { flex-shrink: 0; margin-right: 8px; padding: 1px 6px; border-width: 1px; border-radius: 4px; border-color: rgba(104, 212, 104, 0.7);
           font-size: 10px; -unity-font-style: bold; color: rgb(155, 234, 155); }
-.rk-tag-me { border-color: rgb(246, 184, 62); background-color: rgb(246, 184, 62); color: rgb(26, 19, 12); }
+.rk-tag-me { border-color: rgb(249, 226, 178); background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
 .rk-sub { flex-shrink: 0; font-size: 11px; color: rgb(214, 196, 166); }
 .rk-rate-cell { flex-direction: row; align-items: center; }
-.rk-track { width: 140px; height: 6px; margin-right: 10px; flex-direction: row; background-color: rgba(243, 235, 221, 0.16); }
-.rk-fill { height: 6px; background-color: rgb(246, 184, 62); }
+.rk-track { width: 116px; height: 5px; margin-right: 10px; border-radius: 3px; flex-direction: row; background-color: rgba(255, 239, 215, 0.08); }
+.rk-fill { height: 5px; border-radius: 3px; background-color: rgb(233, 188, 99); }
 .rk-rate { width: 56px; -unity-text-align: middle-right; font-size: 15px; -unity-font-style: bold; color: rgb(243, 235, 221); }
-.rk-rate-gold { color: rgb(250, 190, 70); }
+.rk-rate-gold { color: rgb(255, 220, 152); }
 .rk-games { font-size: 13px; -unity-font-style: bold; color: rgb(238, 222, 196); }
 .rk-last-cell { flex-direction: row; justify-content: flex-end; align-items: center; }
 .rk-last { font-size: 12px; color: rgb(238, 222, 196); }
-.rk-rest { padding: 2px 8px; border-width: 1px; border-radius: 10px; border-color: rgba(243, 235, 221, 0.5);
+.rk-rest { padding: 2px 6px; white-space: nowrap; border-width: 1px; border-radius: 10px; border-color: rgba(243, 235, 221, 0.5);
            font-size: 11px; -unity-font-style: bold; color: rgb(243, 235, 221); }
 .rk-status { margin-top: 150px; -unity-text-align: middle-center; font-size: 16px; -unity-font-style: bold; color: rgb(243, 235, 221); }
 .rk-status-sub { margin-top: 6px; -unity-text-align: middle-center; font-size: 12px; color: rgb(214, 196, 166); }
 .rk-pin { padding: 0 10px 6px 10px; }
 .rk-dots { height: 18px; -unity-text-align: middle-center; font-size: 13px; letter-spacing: 6px; color: rgb(214, 196, 166); }
 .rk-foot { height: 34px; padding: 0 18px; flex-direction: row; align-items: center; justify-content: space-between;
-           border-top-width: 1px; border-color: rgba(232, 178, 76, 0.22); }
+           border-top-width: 1px; border-color: rgba(255, 239, 215, 0.12); }
 .rk-foot-text { font-size: 11px; color: rgb(214, 196, 166); }
 
 /* ---------- R1022: the lobby's guided tours (NetworkHudView.Guide.cs) ----------
@@ -1536,15 +1846,12 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .lg-layer { display: none; }
 .lg-catcher { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0); }
 .lg-dim { position: absolute; background-color: rgba(8, 6, 4, 0.66); }
-.lg-ring { position: absolute; border-width: 2px; border-radius: 10px; border-color: rgb(255, 214, 128); }
-.lg-card { position: absolute; padding: 16px 18px 12px 18px; background-color: rgba(16, 12, 9, 0.92); border-radius: 12px; }
-.lg-kicker { font-size: 10px; -unity-font-style: bold; letter-spacing: 3px; color: rgb(233, 198, 122); }
-.lg-title { margin-top: 4px; font-size: 21px; color: rgb(251, 239, 213); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); white-space: normal; }
-.lg-body { margin-top: 7px; font-size: 13px; color: rgba(243, 235, 221, 0.88); white-space: normal; }
-.lg-buttons { margin-top: 14px; align-items: center; }
-.lg-buttons .a-btn { min-width: 64px; }
-.lg-back { margin-right: 6px; }
-.lg-keys { margin-top: 8px; font-size: 10px; color: rgba(243, 235, 221, 0.45); -unity-text-align: middle-right; }
-/* R1022: the mode screen's 연습장 card while a matching goes on - its tag brighter, the two lines under it in gold. */
-.ms-yard-waits .ms-tag { color: rgb(255, 222, 150); }
-.ms-summary.ms-yard-wait { margin-top: 14px; font-size: 12px; color: rgb(244, 216, 160); }
+.lg-ring { position: absolute; border-width: 2px; border-radius: 8px; border-color: rgb(255, 214, 128); }
+.lg-card { position: absolute; padding: 14px 18px 17px 18px; }
+.lg-kicker { font-size: 12px; -unity-font-style: bold; color: rgb(255, 220, 152); }
+.lg-title { margin-top: 1px; font-size: 23px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); white-space: normal; }
+.lg-body { margin-top: 8px; font-size: 14px; color: rgb(232, 217, 192); white-space: normal; }
+.lg-buttons { margin-top: 16px; align-items: center; }
+.lg-btn { height: 36px; padding: 0 12px 0 13px; font-size: 14px; }
+.lg-btn .fb-cap { margin-left: 8px; }
+.lg-next { margin-left: 8px; }

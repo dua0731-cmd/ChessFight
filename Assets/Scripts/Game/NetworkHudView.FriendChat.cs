@@ -34,9 +34,7 @@ namespace ChessFight.Game
                 var sheet = Resources.Load<StyleSheet>("FriendChat");
                 if (sheet != null) root.styleSheets.Add(sheet);
             }
-            var button = new Button { focusable = false };
-            button.AddToClassList("fc-talk");
-            PlateButton(button, Loc.T("대화"));   // R999: the start buttons' plate and gold edge
+            var button = Pressable(Loc.T("대화"), "fb fb-wood fb-sm friend-btn fc-talk", row, () => { MenuSound.Play(MenuSound.Kind.Open); ChatFriend?.Invoke(id); });
             button.EnableInClassList("fc-talk-on", id != 0 && id == ChattingWith);
             int unread = FriendUnread != null ? FriendUnread(id) : 0;
             if (unread > 0)
@@ -45,11 +43,7 @@ namespace ChessFight.Game
                 badge.AddToClassList("fc-badge");
                 button.Add(badge);
             }
-            Action talk = () => { MenuSound.Play(MenuSound.Kind.Open); ChatFriend?.Invoke(id); };
-            button.clicked += talk;
-            actions[button] = talk;
             friendButtons.Add(button);
-            row.Add(button);
         }
 
         // The "친구" button's words: the friends online, and a red count of unread friend lines after them.

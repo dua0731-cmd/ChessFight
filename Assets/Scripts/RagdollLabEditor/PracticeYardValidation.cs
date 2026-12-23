@@ -723,7 +723,7 @@ namespace ChessFight.RagdollLab.Editor
                 e.DriveForTest(Vector2.zero);
                 // R878: a pass a little too high still takes (the column under the feet), and the shadow says so first.
                 Yard.Bots.PinForTest(2, new Vector3(8f, 0.05f, 8f), 0f, 10f);
-                e.PlaceForTest(new Vector3(8.5f, 2.4f, 8f), 0f);
+                e.PlaceForTest(new Vector3(8.5f, 2.2f, 8f), 0f);   // R1135: 2.4 was the edge of the reach, in or out by the wing beat (R1105)
                 Look(0f, L.LevelPitch);
                 e.DriveForTest(new Vector2(0f, -1f));
             });
@@ -835,6 +835,8 @@ namespace ChessFight.RagdollLab.Editor
             AddStepSixSteps();
             // R967: the emote keys offline (PracticeYardValidation.Emote.cs; its online part is in AddNetSteps).
             AddEmoteSteps();
+            // R1135: 꾸미기's rides and sprays (PracticeYardValidation.Ride.cs; the online part in AddNetSteps).
+            AddRideSteps();
             // R895: the online yard (PracticeYardValidation.Net.cs); its last step gives the shared settings back.
             AddNetSteps();
             Add("gave back", 0.3f, () =>

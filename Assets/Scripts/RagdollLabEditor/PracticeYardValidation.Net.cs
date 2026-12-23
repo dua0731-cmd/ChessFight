@@ -222,6 +222,7 @@ namespace ChessFight.RagdollLab.Editor
                 }
                 return tapeNext >= tape.Count - 6 && tape.Count > 60;
             }, 12f);
+            AddRemoteRideSteps();   // R1135
             // R967: an emote told by the simulating PC, and this PC's key as an ask; the last step hands the yard back.
             AddRemoteEmoteSteps();
             Add("the online yard: this PC simulates again", 0.6f, () =>

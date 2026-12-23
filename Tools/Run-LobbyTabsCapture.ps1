@@ -3,6 +3,9 @@
 # LobbyTabsCapture.RunPlayBatch in batch Unity: the lobby stage and HUD with no Steam, a made-up party and record book.
 # Results: <copy>/Logs/LobbyTabsCapture (1_play.png ... 7_record_empty.png, lobby_tabs.txt).
 # R749: -Language zh-Hans (or en, any column of the string table) takes the pictures in that language.
+# R1135: -Language "ko,en,zh-Hans,ru" takes them in each of these in one Unity start, into a folder per language.
+# "ko@1280x536" takes them in a window of that shape (21:9), "ko@1280x720@1.15" with that 메뉴 크기, and "en=6_/16" only these
+# of the run's pictures: -Only "5_,6b,13_,16" -Language "ko,en=16,ko@1280x536=5_/6b/13_,ko@1280x720@1.15=5_/6b".
 # R865: -Switch builds the lobby in Korean and changes to -Language before the first picture (a change in the settings).
 # R918: -Only 10,11 takes only the pictures whose names start so (10* the matching card's practice yard row, 11* the yard's
 # Esc menu with 파티와 나가기).

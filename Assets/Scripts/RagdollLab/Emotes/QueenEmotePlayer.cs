@@ -149,7 +149,8 @@ namespace ChessFight.RagdollLab
 
             facing.y = 0f;
             if (facing.sqrMagnitude < 1e-4f) facing = Vector3.forward;
-            root.rotation = Quaternion.FromToRotation(face, facing.normalized);
+            // About the upright alone: FromToRotation may turn it over sideways when it is to face the very other way (R1135).
+            root.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(face, facing, Vector3.up), Vector3.up);
             root.localScale = Vector3.one * scale;
             root.position = ground - root.rotation * (blendOrigin * scale);
 

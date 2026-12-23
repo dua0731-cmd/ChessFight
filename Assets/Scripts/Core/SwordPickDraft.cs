@@ -152,6 +152,24 @@ namespace ChessFight.Network
     // scene's own; SwordFightSkills.Name / EdgeName now read these).
     public static class SwordSkillNames
     {
+        // R1135: the piece's ultimate (Q) for the lobby's 기물 도감 - its name and its picture's file - told by RagdollLab, where
+        // the ultimates are (PawnRushCodexRows).
+        public static Func<PieceKind, (string name, string file)> Ultimate;
+
+        // What it does, in one line, as SkillLine says the skills (REWORK_2026-12: R1027 to R1038).
+        public static string UltimateLine(PieceKind kind)
+        {
+            switch (kind)
+            {
+                case PieceKind.King: return "몸이 커진 채 행진하며 왕관 충격파로 앞의 적을 날린다";
+                case PieceKind.Queen: return "하늘로 날아올라 클릭한 곳에 내리꽂히며 둘레의 적을 날린다";
+                case PieceKind.Rook: return "거대한 돌기둥이 되어 굴러다니며 부딪힌 적을 볼링 핀처럼 날린다";
+                case PieceKind.Bishop: return "빛의 사슬로 모든 적을 판 가운데로 끌어와 거대한 성검으로 날려 버린다";
+                case PieceKind.Knight: return "클릭한 곳으로 거듭 높이 뛰어올라 적을 밟아 날린다";
+                default: return "폰은 스킬이 없다";
+            }
+        }
+
         public static string Skill(PieceKind kind)
         {
             switch (kind)
@@ -201,7 +219,7 @@ namespace ChessFight.Network
                 case PieceKind.Queen: return "가장자리 가까이의 적에게 날아가 베어 밖으로 쳐낸다";
                 case PieceKind.Rook: return "가장자리에서 그 쪽 바닥을 부숴 떨어뜨린다. 그 위의 자신도 떨어진다";
                 case PieceKind.Bishop: return "가장자리에서 E를 누르면 대각선 두 칸이 보이고, 떼면 그 칸까지 미끄러진다";
-                case PieceKind.Knight: return "벼랑 끝에 몰리면 뛰어넘어 적 뒤에 내려서서 벼랑 쪽으로 차 낸다";
+                case PieceKind.Knight: return "벼랑 끝에 몰리면 적 뒤로 뛰어넘어 벼랑 쪽으로 차 낸다";
                 default: return "폰은 스킬이 없다";
             }
         }

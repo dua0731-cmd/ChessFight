@@ -28,6 +28,7 @@ namespace ChessFight.Game
 
         static string owner = "0";
         static RecordBook book;
+        public static bool Previewing { get; private set; }
         static ulong armed;
         static string armedMode = "";
         static bool armedRanked;
@@ -57,6 +58,7 @@ namespace ChessFight.Game
         static void ResetStatics()
         {
             owner = "0";
+            Previewing = false;
             book = null;
             armed = 0;
             armedMode = "";
@@ -80,6 +82,7 @@ namespace ChessFight.Game
                 string next = string.IsNullOrEmpty(value) ? "0" : value;
                 if (next == owner) return;
                 owner = next;
+                Previewing = false;
                 book = null;
                 Changed?.Invoke();
             }
@@ -91,6 +94,7 @@ namespace ChessFight.Game
         // owner changes. Nothing is saved.
         public static void Preview(RecordBook shown)
         {
+            Previewing = true;
             book = shown ?? new RecordBook();
             Changed?.Invoke();
         }
@@ -261,8 +265,10 @@ namespace ChessFight.Game
             record.When = Now;
             try
             {
+                try { CourtCloset.Refresh(); } catch (Exception e) { Debug.LogException(e); }
                 if (!Book.Add(record)) return;
                 Save();
+                try { CourtCloset.OnMatchSaved(); } catch (Exception e) { Debug.LogException(e); }
                 Debug.Log(LogLine(record));
                 Changed?.Invoke();
             }
