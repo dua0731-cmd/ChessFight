@@ -32,6 +32,8 @@ namespace ChessFight.BotPlay
             public float RouteUntil = -1f;    // the route's rules instead of the planner's until then (RouteOnlyFor)
             public float NextLost = -1f;      // the next change of ways while it gets no further
             public bool Asked;                // put back at its own asking: no fall
+            public readonly int[] Did = new int[5];   // how often each BotUnstick.Move was made, and the other way for being
+            public int LostWays, Backs;               // lost, and the R (the bench's count, .HostBench.cs)
         }
 
         bool ForcedRoute(Bot b) => b.Unstick.RouteUntil >= 0f && Time.time < b.Unstick.RouteUntil;
@@ -77,6 +79,7 @@ namespace ChessFight.BotPlay
             u.Push = push.sqrMagnitude > .0001f ? push.normalized : Flat(b.Pawn.Facing).normalized;
             u.Began = now;
             u.Hopped = false;
+            u.Did[(int)todo]++;
             log?.Line("unstick", RaceClock).S("bot", b.Name).I("idx", b.Section).S("what", todo.ToString()).V("pos", at)
                .V("push", u.Push).S("intent", b.Smart.Intent).End();
             if (todo == BotUnstick.Move.OtherWay)
@@ -129,6 +132,7 @@ namespace ChessFight.BotPlay
             var wp = b.Smart.WayPilotOf;
             if (!b.Pawn.Grounded || (wp != null && !wp.Lost && wp.Going != null)) return;   // (not in the middle of a leap)
             u.NextLost = now + 2f * OtherWayFor;   // (the other way, then its own for as long)
+            u.LostWays++;
             OtherWay(b, u, now, "lost");
         }
 

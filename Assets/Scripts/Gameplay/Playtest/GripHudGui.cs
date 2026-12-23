@@ -39,6 +39,9 @@ namespace ChessFight.Gameplay
         static Vector2 cueAt;            // the bar's middle when the cue was last drawn
         static Texture2D ring;
 
+        /// <summary>A click for the lab's film of the cue (LabAutoTest.GripCue.cs), where nobody holds the mouse. Used once.</summary>
+        public static bool FilmClick;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -46,6 +49,7 @@ namespace ChessFight.Gameplay
             heldSince = holdingSince = 0f;
             frame = -1;
             freedAt = -9f;
+            FilmClick = false;
             Calm();
         }
 
@@ -63,8 +67,9 @@ namespace ChessFight.Gameplay
             frame = Time.frameCount;
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
             heat = Mathf.Max(0f, heat - HeatLoss * dt);
-            if (GameSettings.Pressed(GameKey.Shove) && !GameMenu.IsOpen && !SettingsWindow.IsOpen)
+            if (FilmClick || (GameSettings.Pressed(GameKey.Shove) && !GameMenu.IsOpen && !SettingsWindow.IsOpen))
             {
+                FilmClick = false;
                 clicks[clickCount % clicks.Length] = now;
                 clickCount++;
                 heat = Mathf.Min(1f, heat + HeatPerClick);

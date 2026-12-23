@@ -50,6 +50,7 @@ namespace ChessFight.BotPlay
             }
             if (offline != null) offline.BenchLinkStep();
             if (Time.realtimeSinceStartup - handedAt < PawnRushBotRunner.BenchSeconds) return;
+            if (offline != null) offline.BenchReport();
             Debug.Log("[BotPlay] host bench (R1128): done");
             if (offline != null) offline.BenchClose();
             enabled = false;

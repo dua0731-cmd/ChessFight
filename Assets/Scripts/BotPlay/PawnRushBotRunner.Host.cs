@@ -50,6 +50,7 @@ namespace ChessFight.BotPlay
                 if (runner == null || !runner.hostById.TryGetValue(id, out var b)) return;
                 b.Unstick.Ladder.Reset();
                 b.Unstick.Asked = true;
+                b.Unstick.Backs++;
             }
             public void Dispose() { if (runner != null) Destroy(runner.gameObject); }
         }

@@ -74,6 +74,43 @@ namespace ChessFight.BotPlay
             return true;
         }
 
+        // R1140: how long each bot got no further, whatever kept it (seconds: the longest stretch, all of it past LongIdle).
+        const float LongIdle = 20f;
+        readonly Dictionary<Bot, Vector2> benchIdle = new Dictionary<Bot, Vector2>();
+
+        void BenchIdle(float now, float dt)
+        {
+            if (!(benchRace is HostRace race) || race.Runner == null) return;
+            foreach (var b in race.Runner.bots)
+            {
+                if (b.IsSeat || b.Pawn == null) continue;
+                float idle = now - b.ProgressAt;
+                var v = benchIdle.TryGetValue(b, out var had) ? had : Vector2.zero;
+                benchIdle[b] = new Vector2(Mathf.Max(v.x, idle), v.y + (idle > LongIdle ? dt : 0f));
+            }
+        }
+
+        // Every bot in a line, and all of them in one: to compare a run with -botNoUnstick.
+        internal void BenchReport()
+        {
+            float worst = 0f, over = 0f, way = 0f;
+            int n = 0, falls = 0, downs = 0, back = 0, ways = 0, tries = 0;
+            foreach (var pair in benchIdle)
+            {
+                var b = pair.Key;
+                var u = b.Unstick;
+                float p = b.Section + (b.RouteLength > 0f ? Mathf.Clamp01(b.Along / b.RouteLength) : 0f);
+                int tried = u.Did[1] + u.Did[2] + u.Did[3];
+                Debug.Log($"[BotPlay] host bench bot (R1140): {b.Name} at {p:0.00}, longest without progress {pair.Value.x:0} s, past {LongIdle:0} s {pair.Value.y:0} s in all; "
+                          + $"back {u.Did[1]} round {u.Did[2]} round_other {u.Did[3]} other_way {u.Did[4]} lost {u.LostWays} R {u.Backs}; falls {b.Falls} downs {b.Downs} respawns {b.Respawns}");
+                n++; way += p; worst = Mathf.Max(worst, pair.Value.x); over += pair.Value.y;
+                falls += b.Falls; downs += b.Downs; back += u.Backs; ways += u.Did[4] + u.LostWays; tries += tried;
+            }
+            if (n > 0)
+                Debug.Log($"[BotPlay] host bench total (R1140{(NoUnstick ? ", -botNoUnstick" : "")}): {n} bots, mean way {way / n:0.00}, longest without progress {worst:0} s, "
+                          + $"past {LongIdle:0} s {over:0} bot seconds; tries {tries} other ways {ways} R {back}; falls {falls} downs {downs}");
+        }
+
         // The bench's end: its world log closed (taken off the world first - the frame's last lines go nowhere).
         internal void BenchClose()
         {
@@ -90,6 +127,7 @@ namespace ChessFight.BotPlay
             // (-nographics: the ballroom mirror's probe goes before it renders, as Update does - its early return skips it here)
             if (Time.time >= nextSweep) { nextSweep = Time.time + 1f; HeadlessSweep(); benchLog?.Flush(); }
             float clock = RaceClock;
+            BenchIdle(Time.time, Time.deltaTime);
             foreach (var s in benchSeats)
             {
                 var b = s.Bot;

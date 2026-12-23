@@ -18,7 +18,7 @@ namespace ChessFight.RagdollLab
 
         public static bool Requested =>
             Arg("-ragdollAutoTest") != null || Arg("-ragdollShots") != null
-            || Arg("-ragdollClip") != null || Arg("-ragdollActionClip") != null || FeelRequested;
+            || Arg("-ragdollClip") != null || Arg("-ragdollActionClip") != null || FeelRequested || GripCueRequested;
         static bool PanelShotRequested => Arg("-ragdollPanelShot") != null;
 
         readonly StringBuilder log = new StringBuilder();
@@ -74,6 +74,8 @@ namespace ChessFight.RagdollLab
             if (clip != null) yield return RunClip(string.IsNullOrEmpty(clip) ? "clip" : clip);
             string feel = Arg("-ragdollFeel");
             if (feel != null) yield return RunFeel(string.IsNullOrEmpty(feel) ? "feel" : feel);
+            string cue = Arg("-ragdollGripCue");
+            if (cue != null) yield return RunGripCue(string.IsNullOrEmpty(cue) ? "grip_cue" : cue);
             string actions = Arg("-ragdollActionClip");
             if (actions != null) yield return RunActionClip(string.IsNullOrEmpty(actions) ? "actions" : actions);
             Application.Quit();
