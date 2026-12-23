@@ -40,7 +40,7 @@ def load_paths(path):
     return out["CrocHuntPath"], out["CrocMissPath"]
 
 import os
-HUNT, MISS = load_paths(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../../../Assets/Scripts/PawnRush/RoyalMenagerieTimes.cs"))
+HUNT, MISS = load_paths(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../../../Assets/Scripts/PawnRush/RoyalMenagerieTimes.CrocodileCatch.cs"))
 FPS = 30.0
 def path_end(miss): return ((len(MISS) if miss else len(HUNT)) - 1) / FPS
 

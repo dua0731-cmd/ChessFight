@@ -38,17 +38,17 @@ namespace ChessFight.PawnRush
     // on the shared clock. It solves only while seen and near; a machine without compute shaders keeps the builder's
     // pictures (RoyalMenagerieDressing.Water.cs).
     [DisallowMultipleComponent]
-    public sealed class RoyalMenagerieWater : MonoBehaviour
+    public sealed partial class RoyalMenagerieWater : MonoBehaviour
     {
         public const int SprayCount = 210_000, DropCount = 70_000, FleckCount = 64_000, MistCount = 1_000;
-        public const int ParticleCount = SprayCount + DropCount + FleckCount + MistCount;     // 345,000
+        public const int ParticleCount = SprayCount + DropCount + FleckCount + MistCount + CrocDrops;     // 357,288
         public const int ParticleStride = 48;                                                   // RM_Particle
         public const float PoolCell = .08f, PondCell = .1f, MeshStep = .16f, FlowCell = .4f;
         public const int KernelReach = 6;                                                       // RM_Water.compute HALO
         public const float StepSeconds = 1f / 60f, WarmSeconds = 8f, FarAway = 95f;
         public static bool On = true;
         const string Folder = "RoyalMenagerie/Water/";
-        const int MostSteps = 3, MostMovers = 16, MostKicks = 4, Tile = 16;
+        const int MostSteps = 3, MostMovers = 72, MostKicks = 4, Tile = 16;
 
         // ---- the waterfall (see the header)
         public const float LipTop = T.PoolWater - .47f, BrinkR = T.TierR0 - .035f;
@@ -192,6 +192,7 @@ namespace ChessFight.PawnRush
             var found = new List<Transform>();
             foreach (var c in content.GetComponentsInChildren<BridgeCrocodile>(true)) found.Add(c.transform);
             crocs = found.ToArray();
+            FindWaders(content);
 
             pool = MakePool();
             pond = MakePond();
@@ -251,7 +252,7 @@ namespace ChessFight.PawnRush
             Ready = true;
         }
 
-        static Vector4 Counts => new Vector4(SprayCount, SprayCount + DropCount, SprayCount + DropCount + FleckCount, ParticleCount);
+        static Vector4 Counts => new Vector4(SprayCount, SprayCount + DropCount, SprayCount + DropCount + FleckCount, ParticleCount - CrocDrops);
 
         MeshRenderer Child(string label, Mesh mesh, Material material, bool shadows)
         {
@@ -1138,6 +1139,7 @@ namespace ChessFight.PawnRush
                 AddMover(pond, id, p, .7f, -.06f * inWater);
                 AddMover(pond, ~id, p + ahead * 1.2f, .25f, -.1f * inWater);
             }
+            Wade(realSeconds);
             Scan(pool, new Vector3(1.05f, PoolLevel, 81f), new Vector3(31f, .7f, 10f), false);
             if (splashPending)
             {
@@ -1174,6 +1176,7 @@ namespace ChessFight.PawnRush
                 if (wasIn.Add(id))
                 {
                     var rb = col.attachedRigidbody;
+                    if (!MaySplash(id)) continue;
                     float down = rb != null && !rb.isKinematic ? -rb.linearVelocity.y : 6f;
                     burst = new Vector4(at.x, body.level, at.z, Mathf.Clamp(down / 6f, .55f, 1.5f));
                     burstBody = isPond ? 1f : 0f;
@@ -1258,7 +1261,7 @@ namespace ChessFight.PawnRush
             {
                 var e = b.moverEnd[m];
                 var now = Vector4.Lerp(b.moverStart[m], e, (s + 1f) / steps);
-                b.movers[m] = new Vector4(now.x, now.y, e.z, e.w);
+                b.movers[m] = new Vector4(now.x, now.y, e.z, now.w);
             }
             cs.SetVectorArray("_Movers", b.movers);
             cs.SetInt("_MoverCount", b.moverCount);
@@ -1277,6 +1280,7 @@ namespace ChessFight.PawnRush
         void Foam(Body b, float dt)
         {
             SetBody(b);
+            SetStirs(b == pond);
             cs.SetVector("_Step", new Vector4(dt, waterTime, frame, b.foamLife));
             cs.SetTexture(kFoam, "_Info", b.info);
             cs.SetTexture(kFoam, "_Flow", b.flow);
@@ -1300,6 +1304,8 @@ namespace ChessFight.PawnRush
         void Particles(float dt)
         {
             cs.SetVector("_Counts", Counts);
+            SetStirs(true);
+            SetJets();
             cs.SetVector("_Fall", new Vector4(BrinkR, SheetTop, BrinkSpeed, BrinkDown));
             cs.SetVector("_Fall2", new Vector4(FallB0, FallB1, FallTime, Discharge));
             cs.SetVector("_Plunge", new Vector4(PlungeR, 1f, 3.4f, 4f));
@@ -1375,7 +1381,7 @@ namespace ChessFight.PawnRush
                 if (i < SprayCount) { r.spray++; r.highestSpray = Mathf.Max(r.highestSpray, data[o + 1]); }
                 else if (i < SprayCount + DropCount) r.drops++;
                 else if (i < SprayCount + DropCount + FleckCount) r.flecks++;
-                else r.mist++;
+                else if (i < ParticleCount - CrocDrops) r.mist++;
             }
             (r.waveRms, r.waveMax) = Waves(pool);
             (r.pondWaveRms, _) = Waves(pond);

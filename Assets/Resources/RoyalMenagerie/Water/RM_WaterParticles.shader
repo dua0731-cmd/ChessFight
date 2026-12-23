@@ -87,7 +87,7 @@ Shader "ChessFight/Royal Menagerie Water Particles"
                     return o;
                 }
                 float2 q = float2(corner & 1, corner >> 1) * 2.0 - 1.0;
-                uint kind = pid < (uint)_Counts.x ? 0u : pid < (uint)_Counts.y ? 1u : pid < (uint)_Counts.z ? 2u : 3u;
+                uint kind = pid < (uint)_Counts.x ? 0u : pid < (uint)_Counts.y ? 1u : pid < (uint)_Counts.z ? 2u : pid < (uint)_Counts.w ? 3u : 0u;     // (past the mist: the crocodiles' drops, as the spray's)
                 float3 centre = TransformObjectToWorld(P.p);
                 float3 V = normalize(_WorldSpaceCameraPos - centre);
                 float eye = max(TransformWorldToHClip(centre).w, 1e-3);

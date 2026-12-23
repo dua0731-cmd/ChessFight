@@ -92,7 +92,11 @@ namespace ChessFight.PawnRush
         // a spiral, EmptyR round at its start to EmptyShrink of that at the tip - the hole shows inside, the trunk's length
         // still reaches it)
         const float EmptyShrink = .4f;
-        const float EmptyR = .42f, EmptyWrap = 362f, EmptyClose = .5f, EmptyStare = .9f, EmptyLetGo = .6f, EmptyAhead = .5f, EmptyDrop = .5f;
+        const float EmptyR = .42f, EmptyWrap = 362f, EmptyClose = .75f, EmptyStare = .65f, EmptyLetGo = .6f, EmptyAhead = .5f, EmptyDrop = .5f;
+        // closing, it goes from the reach's shape into the loop's joint by joint over EmptyClose (12-23: the coil itself carried
+        // up and turned upright as it closed, its path near the trunk's root folded like a hairpin and a bone ran round it in a
+        // frame, 3,950 deg/s after a real pawn got out close to its feet; in a model over 1,440 from 23 of 40 spots in its
+        // reach, joint by joint at most 910 from any)
         // the unwound trunk eased from before its eyes back onto the clip's from halfway through the let-go, over this (12-22
         // Play: over SettleT 0.3 s after it, its tip dropped 18 m/s), all of it by the empty coil's end (EmptyT; 0.8 s ran
         // past it - the last 16 % jumped in a frame, the tip 23 m/s, once its bend was held through the let-go)
@@ -731,7 +735,7 @@ namespace ChessFight.PawnRush
         // The empty coil's wraps `u` s after the miss: closed on the air, held while it stares, let go.
         static float EmptyTheta(float u)
         {
-            float close = T.Smoother((u - .1f) / EmptyClose), go = T.Ease((u - EmptyClose - EmptyStare) / EmptyLetGo);
+            float close = T.Smoother(u / EmptyClose), go = T.Ease((u - EmptyClose - EmptyStare) / EmptyLetGo);
             return Mathf.Lerp(T.CoilGrab, EmptyWrap, close) * (1f - go);
         }
 
@@ -748,6 +752,8 @@ namespace ChessFight.PawnRush
             // where the coil closed (the device's): round the caught one's neck, or the air it followed into
             float k, theta, settle = 0f, coilR = CoilR, shrink = 1f;
             Vector3 centre, axis = up;
+            Vector3 loop = Vector3.zero, loopAxis = up, closedOn = Vector3.zero;   // a miss: the loop before its eyes, where the reach ended
+            float raised = 1f;                                                     // how far from that into the loop
             bool search = true;   // the curve's bend found so the coil gets its share (the reach, the lift)
             float bendFrom = T.LiftT + T.StareT;   // after that, the bend last found eased back to the clip's over BendBack
             // still the reach until the device has caught or missed (its step after LockT): a frame past LockT with nobody
@@ -768,9 +774,9 @@ namespace ChessFight.PawnRush
             }
             else if (empty)
             {
-                // nobody in it: the coil closes on the air (a loop you can see), brought up before its eyes, held while it
+                // nobody in it: the trunk curls up into a loop on the air (one you can see) before its eyes, held while it
                 // stares, then let go slowly
-                float close = T.Smoother((u - .1f) / EmptyClose), go = T.Ease((u - EmptyClose - EmptyStare) / EmptyLetGo);
+                float close = T.Smoother(u / EmptyClose), go = T.Ease((u - EmptyClose - EmptyStare) / EmptyLetGo);
                 k = 1f;
                 coilR = Mathf.Lerp(CoilR, EmptyR, close);
                 shrink = Mathf.Lerp(1f, EmptyShrink, close);
@@ -782,11 +788,14 @@ namespace ChessFight.PawnRush
                 Vector3 ahead = elephant.transform.forward;
                 ahead -= Vector3.Dot(ahead, up) * up;
                 ahead.Normalize();
-                // held out before its eyes, upright: the loop's axis turned from the floor's up to its side as it closes
+                // held out before its eyes, upright: the loop's axis to its side, not the floor's up
                 Vector3 look = root + ahead * EmptyAhead - up * EmptyDrop;
-                float rise = T.Smoother(u / (EmptyClose + .15f));
-                centre = Vector3.Lerp(frame.TransformPoint(elephant.ClosedAt + Glide(a, elephant.ClosedAt, Vector3.zero, GlideRate)), look, rise);
-                axis = Vector3.Slerp(up, Vector3.Cross(up, ahead).normalized, rise);
+                loop = look;
+                loopAxis = Vector3.Cross(up, ahead).normalized;
+                closedOn = frame.TransformPoint(elephant.ClosedAt + Glide(a, elephant.ClosedAt, Vector3.zero, GlideRate));
+                raised = close;
+                centre = Vector3.Lerp(closedOn, look, close);
+                axis = Vector3.Slerp(up, loopAxis, close);
                 settle = T.Ease((u - EmptyClose - EmptyStare - .5f * EmptyLetGo) / EmptySettle);
                 EmptyCoil = Mathf.Max(EmptyCoil, theta);
                 // how long it stands wound more than once round, from its own curve (12-22: measured between frames a
@@ -838,6 +847,36 @@ namespace ChessFight.PawnRush
             }
             CoilMiddle = centre;
             CoilAxis = axis;
+            if (raised < 1f)
+            {
+                // the reach as it ended (its middle coming to rest), then the whole loop, and the joints between the two
+                Fit(closedOn, up, T.CoilGrab, null, 1f, CoilR, up);
+                float reachBend = foundBend;
+                Vector3 reachSide = coilSide;
+                for (int i = 0; i < 11; i++)
+                {
+                    pathTurn[i] = trunk[i].localRotation;
+                    pathPlace[i] = trunk[i].localPosition;
+                    trunk[i].localRotation = clipTurn[i];
+                    trunk[i].localPosition = clipPlace[i];
+                }
+                bendFresh = true;
+                Fit(loop, loopAxis, EmptyWrap, null, 1f, EmptyR, up, EmptyShrink);
+                for (int i = 0; i < 11; i++)
+                {
+                    pathTurn[i] = Quaternion.Slerp(pathTurn[i], trunk[i].localRotation, raised);
+                    trunk[i].localRotation = pathTurn[i];
+                    if (i > 0) trunk[i].localPosition = Vector3.Lerp(pathPlace[i], trunk[i].localPosition, raised);
+                }
+                foundBend = reachBend;
+                coilSide = reachSide;
+                loopFresh = true;
+                Fits++;
+                return;
+            }
+            // the loop alone from here: its own bend and side, not the reach's
+            if (empty && loopFresh) bendFresh = true;
+            loopFresh = false;
             float got = Fit(centre, axis, theta, search ? (float?)null : Mathf.Lerp(foundBend, 1f, T.Ease((u - bendFrom) / BendBack)), k * (1f - settle), coilR, up, shrink);
             for (int i = 0; i < 11; i++)
             {
@@ -943,6 +982,13 @@ namespace ChessFight.PawnRush
                                 // bend 1 as the unwind began snapped a trunk bone 5 cm in a frame once the coil sat lower,
                                 // CoilAbove 0.58; held all through the unwind the trunk's end turned 1,535 deg/s)
         const float BendBack = .2f;
+        // which side of the coil the trunk comes in on goes round it at most StartRate rad/s: a coil passing under the trunk's
+        // root (someone running at the elephant) flipped it to the other side in a frame, its tip 4,100 deg/s (12-23, a real
+        // pawn; in a model of it up to 17,000, now 1,180). The coil's middle, what the catch is judged by, is not moved
+        const float StartRate = 6f;
+        bool loopFresh;     // the last frame was between the reach and the empty loop
+        readonly Vector3[] pathPlace = new Vector3[11];
+        Vector3 coilSide;   // that side as last drawn (the elephant's frame)
         float Fit(Vector3 centre, Vector3 up, float theta, float? bend, float k, float coilR, Vector3 hang, float shrink = 1f)
         {
             const float SpiralTurn = EmptyWrap * Mathf.Deg2Rad;
@@ -964,7 +1010,18 @@ namespace ChessFight.PawnRush
             float meet = Mathf.Lerp(90f, Mathf.Acos(Mathf.Clamp01(coilR / far)) * Mathf.Rad2Deg, Mathf.Clamp01(Vector3.Dot(up, hang)));
             float meetCos = Mathf.Cos(meet * Mathf.Deg2Rad), meetSin = Mathf.Sin(meet * Mathf.Deg2Rad);
             Vector3 meetSide = meetCos * away + meetSin * side;
-            away = meetSin * away - meetCos * side;   // the coil's way on from its start is -away (tangent)
+            if (!bendFresh)
+            {
+                Vector3 was = elephant.transform.TransformDirection(coilSide);
+                was -= Vector3.Dot(was, up) * up;
+                if (was.sqrMagnitude > 1e-6f)
+                {
+                    float turn = Vector3.SignedAngle(was, meetSide, up), most = StartRate * Mathf.Rad2Deg * Mathf.Max(0f, fitDt);
+                    meetSide = Quaternion.AngleAxis(Mathf.Clamp(turn, -most, most), up) * was.normalized;
+                }
+            }
+            coilSide = elephant.transform.InverseTransformDirection(meetSide);
+            away = Vector3.Cross(meetSide, up);   // the coil's way on from its start is -away (tangent)
             side = meetSide;
             Vector3 start = centre + side * coilR;
             // stretched (up to MaxStretch, with the reach) when the coil's start is beyond the trunk at its own length

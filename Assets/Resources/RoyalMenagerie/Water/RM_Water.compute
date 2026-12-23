@@ -57,7 +57,8 @@ float4 _Taps[128];           // the vertical derivative's kernel (RoyalMenagerie
 int _TapCount;
 float _Wind;                 // the wind's push here (m a step, in a gust)
 RWStructuredBuffer<int> _Impulse;
-float4 _Movers[16];          // a body on the water: x, z, radius, the dent its weight holds the surface in (m, negative)
+float4 _Movers[72];          // a body on the water: x, z, radius, the dent its weight holds the surface in (m, negative; a push of a
+                             // crocodile's either way: RoyalMenagerieWater.Crocodiles.cs)
 float4 _Kicks[4];            // a body striking it, this step only: x, z, radius, the push (m a step, negative)
 int _MoverCount, _KickCount;
 float4 _Sun;                 // toward the sun (xyz); w: 1 / |cos| of the refracted ray (its slant through the water)
@@ -122,7 +123,8 @@ void Waves(uint3 id : SV_DispatchThreadID, uint3 gt : SV_GroupThreadID, uint3 gi
         {
             float4 mv = _Movers[m];
             float2 dd = xc - mv.xy;
-            dent += mv.w * exp(-dot(dd, dd) / max(mv.z * mv.z, 1e-4));
+            float far = dot(dd, dd) / max(mv.z * mv.z, 1e-4);
+            if (far < 12) dent += mv.w * exp(-far);
         }
         gD[k] = dent;
     }
@@ -192,6 +194,31 @@ float2 TurbDrift(float2 x, float t, out float divergence)
     return float2(pe - pw, pn - ps) / (2 * e);
 }
 
+// what the crocodiles do to the pond's surface (RoyalMenagerieWater.Crocodiles.cs), two each: x, z, radius, foam a second;
+// the surface's speed there (x, z), how fast it turns round the place (m/s at its radius)
+float4 _Stirs[64];
+int _StirCount;
+float _StirMost;             // no more foam than this from them
+float2 StirAt(float2 x, out float froth)
+{
+    float2 u = 0;
+    froth = 0;
+    for (int k = 0; k < _StirCount; k++)
+    {
+        float4 a = _Stirs[k * 2], b = _Stirs[k * 2 + 1];
+        float2 d = x - a.xy;
+        float far = dot(d, d) / (a.z * a.z);
+        if (far < 9)
+        {
+            float g = exp(-far);
+            froth += a.w * g;
+            u += (b.xy + b.z * float2(-d.y, d.x) / a.z) * g;
+        }
+    }
+    float sp = length(u);
+    return sp > 2.5 ? u * (2.5 / sp) : u;
+}
+
 [numthreads(8, 8, 1)]
 void Foam(uint3 id : SV_DispatchThreadID)
 {
@@ -205,10 +232,14 @@ void Foam(uint3 id : SV_DispatchThreadID)
     const float drift = 0.3;             // m^2/s
     float div;
     float2 u = _Flow.SampleLevel(sampler_LinearClamp, (x - _Grid.xy) / size, 0) + drift * TurbDrift(x, t, div);
+    float froth;
+    u += StirAt(x, froth);
     float2 back = x - u * dt;
     float f = _FoamIn.SampleLevel(sampler_LinearClamp, (back - _Grid.xy) / size, 0);
     f *= exp(-dt / _Step.w) * saturate(1 - drift * div * dt);
     f += info.w * info.w * dt * 5.0;        // (3 until 12-21 night: from the path the boil was a thin line at the sheet's foot)
+    // in patches (18 cm, a sixth of a second), never thicker than _StirMost
+    [branch] if (froth > 0.001) f += froth * dt * max(0, 1.7 * RM_Noise3(float3(x / 0.18, t * 6.0)) - 0.2) * saturate(1 - f / _StirMost);
     _FoamOut[c] = min(f, 1.6);
 }
 
@@ -404,11 +435,51 @@ void CloudNoise(uint3 id : SV_DispatchThreadID)
     _CloudOut[id] = saturate((v - 0.16) / 0.5);
 }
 
+// the crocodiles' drops: a ring of them after the mist, the oldest born again first. Three each: where from, within what
+// radius; the mean velocity, how much outward; up to which of this frame's drops (of _JetDrops), the smallest's radius
+float4 _Jets[96];
+int _JetCount;
+float _JetDrops;
+int4 _CrocDrops;             // the first one, how many, the next to be born, how many this frame
+
+void CrocDrop(uint i, float dt, uint frame)
+{
+    uint at = i - (uint)_CrocDrops.x, count = (uint)_CrocDrops.y;
+    if (at >= count) return;
+    RM_Particle P = _Particles[i];
+    uint n = (at + count - (uint)_CrocDrops.z) % count;
+    if (n < (uint)_CrocDrops.w)
+    {
+        float share = (n + 0.5) / _CrocDrops.w * _JetDrops;
+        int j = 0;
+        while (j < _JetCount - 1 && share > _Jets[j * 3 + 2].x) j++;
+        float4 a = _Jets[j * 3], b = _Jets[j * 3 + 1], c = _Jets[j * 3 + 2];
+        float az = RM_Rand(i, frame * 8u) * 6.2831853, out_ = sqrt(RM_Rand(i, frame * 8u + 1u));
+        float u3 = RM_Rand(i, frame * 8u + 2u), u4 = RM_Rand(i, frame * 8u + 3u), u5 = RM_Rand(i, frame * 8u + 4u), u6 = RM_Rand(i, frame * 8u + 5u);
+        float3 o = float3(cos(az), 0, sin(az)) * out_;
+        P.p = a.xyz + o * a.w;
+        P.v = b.xyz * lerp(0.3, 1.2, u3) + (o + float3(0, u4 - 0.4, 0)) * b.w * (0.4 + u5);
+        P.size = c.y * exp(u6 * u6 * log(3.2));
+        P.life = 3.0;
+        P.age = 0;
+        P.seed = u4;
+        P.body = 1;
+        P.spare = 0;
+    }
+    else if (P.age < P.life) Fly(P, dt, 0.00003);
+    else return;
+    _Particles[i] = P;
+}
+
 [numthreads(256, 1, 1)]
 void Particles(uint3 id : SV_DispatchThreadID)
 {
     uint i = id.x;
-    if (i >= (uint)_Counts.w) return;
+    if (i >= (uint)_Counts.w)
+    {
+        CrocDrop(i, _Clock.x, (uint)_Clock.z);
+        return;
+    }
     RM_Particle P = _Particles[i];
     float dt = _Clock.x, t = _Clock.y;
     uint frame = (uint)_Clock.z;
@@ -587,6 +658,11 @@ void Particles(uint3 id : SV_DispatchThreadID)
         {
             float div;
             float2 u = FlowAt(P.body, P.p.xz) + 0.3 * TurbDrift(P.p.xz, t, div);
+            [branch] if (P.body > 0.5)
+            {
+                float froth;
+                u += StirAt(P.p.xz, froth);
+            }
             float2 jitter = (float2(u1, u2) - 0.5) * sqrt(dt) * 0.12;
             P.p.xz += u * dt + jitter;
             float water;

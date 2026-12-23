@@ -58,6 +58,16 @@ Shader "ChessFight/Royal Ice Pond Avalanche"
         float y = SLIDE_ROOF + body * lerp(1, 0.45 + 0.6 * own, saturate(tau * 4)) - 4.905 * tau * tau;
         return float3(o2.x * r, y, o2.y * r);
     }
+    // The way the drawn triangle faces, from its position's change across the pixel, turned to the eye. Along the line where
+    // the skirt meets the snow that change came out as nothing for some pixels, and normalize() of it is not a number: the
+    // bloom reads one such pixel as 65472 and it burst into a white ball over the screen (12-23, "눈뽕"). Those face the eye.
+    float3 FaceOf(float3 dx, float3 dy, float3 V)
+    {
+        float3 c = cross(dy, dx);
+        float l = dot(c, c);
+        c = l > 1e-20 ? c / sqrt(l) : V;
+        return dot(c, V) < 0 ? -c : c;
+    }
     // the curtain comes apart as it falls
     void Tear(float fall, float2 mat, float cut)
     {
@@ -106,8 +116,7 @@ Shader "ChessFight/Royal Ice Pond Avalanche"
                 float s = i.v.x, r = i.v.z;
                 float4 f = falling ? float4(0.6, 0, 8, 0) : Field(s, r);
                 float3 V = GetWorldSpaceNormalizeViewDir(i.ws);
-                float3 face = normalize(cross(ddy(i.ws), ddx(i.ws)));
-                face *= dot(face, V) < 0 ? -1 : 1;
+                float3 face = FaceOf(ddx(i.ws), ddy(i.ws), V);
                 float3 n;
                 float2 o2 = SlideOut(s), a2 = float2(-o2.y, o2.x);
                 if (falling || i.v.y < -0.01) n = face;
@@ -231,9 +240,7 @@ Shader "ChessFight/Royal Ice Pond Avalanche"
             half4 frag (V2 i) : SV_Target
             {
                 Tear(i.m.w, i.m.xy, i.m.z);
-                float3 n = normalize(cross(ddy(i.ws), ddx(i.ws)));
-                n *= dot(n, GetWorldSpaceNormalizeViewDir(i.ws)) < 0 ? -1 : 1;
-                return half4(n, 0);
+                return half4(FaceOf(ddx(i.ws), ddy(i.ws), GetWorldSpaceNormalizeViewDir(i.ws)), 0);
             }
             ENDHLSL
         }

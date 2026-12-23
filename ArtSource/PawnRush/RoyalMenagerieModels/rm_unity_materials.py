@@ -31,6 +31,10 @@ CUTOUT = set()
 # than a pixel (12-22: the wall joints were bright broken lines from afar, PLAN.md 16-8)
 STEADY = {"RM_Panel", "RM_Marble", "RM_Stone", "RM_Mint", "RM_Inset"}
 STEADY_GUID = "6469a8ad18f90ca343efde3ec28482cb"
+# The smooth metal wears Assets/Shaders/URP/LitGlint.shader: URP Lit with a ceiling on one pixel's brightness (12-23: the
+# sun's mirror point on it was hundreds of times white, Docs/PawnRush/Checks/R1121_Glare/NOTES.md)
+GLINT = {"RM_Gold", "RM_Gilt", "RM_Iron"}
+GLINT_GUID = "6eab6ec6455949b9b17361150e26955a"
 SKIP = {"RM_Water"}
 LENS_ALPHA = .22
 SLOTS_CS = "Assets/Scripts/PawnRush/RoyalMenagerieDressing.Slots.cs"
@@ -87,6 +91,9 @@ def library(info):
         if name in STEADY:
             assert text.count(ru.LIT_GUID) == 1, name
             text = text.replace(ru.LIT_GUID, STEADY_GUID)
+        if name in GLINT:
+            assert text.count(ru.LIT_GUID) == 1, name
+            text = text.replace(ru.LIT_GUID, GLINT_GUID)
         ru.write(rel, text)
         mat_meta(rel)
         print("RM_MAT", name, "tile", spec["tile"], "metallic", spec["metallic"], "max", size,

@@ -10,6 +10,8 @@
 
 **다른 PC에서 볼 때는 `git pull` 뒤 `git lfs pull`까지 한다.** 모델을 안 받으면 오랑우탄은 서 있기만 하고 게는 흔들기가 빠진다(7절).
 
+**12-23 오후에 호랑이 · 코끼리 · 악어를 사용자 말대로 다시 손봤다**(seoungtest에 커밋 12-23, 사용자 Unity 확인 전). 자세한 것은 각 `NOTES.md` 맨 끝 12-23 절.
+
 | 동물 | 클립 | 상태 | 다음 할 일 |
 |---|---|---|---|
 | 호랑이 6마리 | 10 | 끝남 — 달리기 · 엉덩이 흔들기 · 물기 · 난간에서 먹기 · 돌아서기 | 사용자가 Unity에서 보기 |
@@ -78,12 +80,13 @@ PowerShell, 저장소 폴더에서:
 
 | 파일 (`Assets/Scripts/PawnRush/`) | 하는 일 |
 |---|---|
-| `RoyalMenagerieTimes.cs` | 모든 시각 · 거리 · 빠르기와 순수 함수(장치 시계 → 자리) |
-| `RoyalMenagerieMovers.cs` | 장치와 판정: `BeachCrab` · `HuntingElephant` · `BridgeCrocodile` · 호랑이 · 캥거루 |
+| `RoyalMenagerieTimes.cs` | 모든 시각 · 거리 · 빠르기와 순수 함수(장치 시계 → 자리). 12-23부터 옆 파일: `.Tigers.cs` · `.Elephants.cs`(난이도 손잡이 `HomeIn`) · `.CrocodileCatch.cs`(문 뒤의 길 · 물점 · 굴림 표, `animals/crocodile/rm_bake_crocodile_catch.py`가 씀) |
+| `RoyalMenagerieMovers.cs` | 장치와 판정: `BeachCrab` · `BridgeCrocodile` · 캥거루. 12-23부터 `HuntingElephant`는 `.Elephants.cs`, 호랑이 `MeatLineTiger`는 `.Tigers.cs` |
+| `RoyalMenagerieWater.Crocodiles.cs` | 악어 몸이 물을 미는 힘 · 거품 · 물방울(12-23) |
 | `RoyalMenagerieCrabGrip.cs` · `CrabGripTable.cs` | 게 집게가 집는 점과 한 번 잡힘의 전체 움직임 `CrabGrip.Hold`(표는 `animals/crab/rm_crab_shake.py`가 씀, 손으로 고치지 않는다), 폰의 목 자리 `CrabGrip.Neck` |
 | `RoyalMenagerieHands.cs` | 오랑우탄: 몸 `OrangutanBody`(무엇을 할지, 동작이 이어지는 순서) · 손 `OrangutanHand` · 판의 답 `OrangutanHands` |
 | `RoyalMenagerieDressing.<동물>.cs` | 모델 자세: 장치 시계로 클립을 샘플하고 발 · 코 · 목을 맞춤 |
-| `../PawnRushEditor/RoyalMenagerieValidation.cs` | 위 검사 전부(게 검사는 12-22 밤부터 옆 파일 `RoyalMenagerieCrabCheck.cs`, 오랑우탄은 `RoyalMenagerieOrangutanCheck.cs`). 진짜 폰 세우기: `CrabRealPlace` · `CrabRunPut`(달리기) · `CrocRealPlace` · `RealPawnPlace` |
+| `../PawnRushEditor/RoyalMenagerieValidation.cs` | 위 검사 전부(게 검사는 12-22 밤부터 옆 파일 `RoyalMenagerieCrabCheck.cs`, 오랑우탄은 `RoyalMenagerieOrangutanCheck.cs`, 12-23부터 호랑이 · 코끼리 · 악어는 `RoyalMenagerie<Tiger · Elephant · Crocodile>Check.cs`). 진짜 폰 세우기: `CrabRealPlace` · `CrabRunPut`(달리기) · `CrocRealPlace` · `RealPawnPlace` |
 
 지킬 것:
 
@@ -107,10 +110,10 @@ PowerShell, 저장소 폴더에서:
 
 **사용자가 정할 것**
 
-1. **호랑이가 제자리에서 도는 0.6초 동안 닿으면 밀려 넘어지는 판정** — 청하지 않았는데 더해졌다. 둘지 뺄지.
-2. **코끼리의 어려움** — 빨간 고리에 늘 반응하는 사람도 이제 21 %는 잡힌다(전에는 0 %). 코가 닿는 사람만 잡게 하면서 빨간 시간을 0.6 → 0.45초로 줄였기 때문이다. 6명이 건널 때 잡히는 비율은 28.6 %.
-3. **코끼리 구간에서 먼저 간 사람이 덜 잃는다** — 첫 사람 1.09초, 마지막 2.03초. 고칠 길 셋이 설계서 코끼리 절 '남은 점 — 선두가 덜 잃는다'에 있다.
-4. **악어가 전보다 덜 덤빈다** — 물속에서 헤엄쳐 와야 해서다. 심심하면 악어 수를 늘린다.
+1. **호랑이가 제자리에서 도는 0.95초(12-23 전 0.6초) 동안 닿으면 밀려 넘어지는 판정** — 청하지 않았는데 더해졌다. 둘지 뺄지.
+2. ~~코끼리의 어려움~~ — 12-23 답 받음("너무 쉬어서 더 많이 붙잡히게"), 올림. 전의 기록: 빨간 고리에 늘 반응하는 사람도 이제 21 %는 잡힌다(전에는 0 %). 코가 닿는 사람만 잡게 하면서 빨간 시간을 0.6 → 0.45초로 줄였기 때문이다. 6명이 건널 때 잡히는 비율은 28.6 %.
+3. ~~코끼리 구간에서 먼저 간 사람이 덜 잃는다~~ — 12-23 난이도를 올리며 뒤집힘(시뮬레이션: 맨 앞 2.42초, 맨 뒤 1.09초). 전의 기록: 첫 사람 1.09초, 마지막 2.03초. 고칠 길 셋이 설계서 코끼리 절 '남은 점 — 선두가 덜 잃는다'에 있다.
+4. ~~악어가 전보다 덜 덤빈다~~ — 12-23 답 받음("너무 쉽고"), 올림. 전의 기록: 물속에서 헤엄쳐 와야 해서다. 심심하면 악어 수를 늘린다.
 5. **게는 뛰어서 피하기가 쉬워졌다** — 목을 집어야 잡히기 때문이다. 집혀도 이제 약 3초만 잃는다(전에는 연못에 빠져 약 8초).
 6. ~~오랑우탄 손바닥 거리~~ — 풀림: 손이 멀리 뻗는 대신 오랑우탄이 네모까지 걸어온다.
 
