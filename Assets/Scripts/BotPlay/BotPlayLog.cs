@@ -26,12 +26,13 @@ namespace ChessFight.BotPlay
 
         BotPlayLog() { Path = ""; }
 
-        // R1124 (bots in a real match, PawnRushBotRunner.Host.cs): a log that writes nowhere - the lines are built and
-        // dropped, so no file and no player's name is kept on the host.
+        // R1124 (bots in a real match, PawnRushBotRunner.Host.cs): a log that writes nowhere: no file and no player's name
+        // is kept on the host. R1140: nor is a line built to be dropped (its strings were garbage in the host's frames).
         public static BotPlayLog Off() => new BotPlayLog();
 
         public BotPlayLog Line(string ev, float t)
         {
+            if (writer == null) return this;
             if (open) End();
             line.Clear();
             line.Append("{\"ev\":");
@@ -43,6 +44,7 @@ namespace ChessFight.BotPlay
 
         public BotPlayLog S(string key, string value)
         {
+            if (writer == null) return this;
             Key(key);
             if (value == null) line.Append("null");
             else Quote(value);
@@ -51,6 +53,7 @@ namespace ChessFight.BotPlay
 
         public BotPlayLog I(string key, long value)
         {
+            if (writer == null) return this;
             Key(key);
             line.Append(value.ToString(CultureInfo.InvariantCulture));
             return this;
@@ -58,6 +61,7 @@ namespace ChessFight.BotPlay
 
         public BotPlayLog F(string key, float value, string format = "0.###")
         {
+            if (writer == null) return this;
             Key(key);
             line.Append(float.IsNaN(value) || float.IsInfinity(value) ? "null" : value.ToString(format, CultureInfo.InvariantCulture));
             return this;
@@ -65,6 +69,7 @@ namespace ChessFight.BotPlay
 
         public BotPlayLog B(string key, bool value)
         {
+            if (writer == null) return this;
             Key(key);
             line.Append(value ? "true" : "false");
             return this;
@@ -72,6 +77,7 @@ namespace ChessFight.BotPlay
 
         public BotPlayLog V(string key, Vector3 v)
         {
+            if (writer == null) return this;
             Key(key);
             line.Append('[').Append(Num(v.x)).Append(',').Append(Num(v.y)).Append(',').Append(Num(v.z)).Append(']');
             return this;
@@ -79,6 +85,7 @@ namespace ChessFight.BotPlay
 
         public BotPlayLog Strings(string key, IEnumerable<string> values)
         {
+            if (writer == null) return this;
             Key(key);
             line.Append('[');
             bool first = true;
@@ -95,6 +102,7 @@ namespace ChessFight.BotPlay
         // A value already written as JSON (an array of samples).
         public BotPlayLog Raw(string key, string json)
         {
+            if (writer == null) return this;
             Key(key);
             line.Append(json);
             return this;

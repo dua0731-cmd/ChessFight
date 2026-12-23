@@ -102,14 +102,15 @@
 - 확인: 방장 `Player.log`에 `[BotPlay] host: -botTypes …`(읽은 것), 봇마다 `[BotPlay] host: bot W1 - novice / troublemaker / hunter / 훼방꾼`, 소드 파이트는 `[BotPlay] host sword: bot W1 - good / rusher`. 못 알아들은 말은 `… words not understood, left to the usual draw: …` 경고가 남고 그 자리는 평소대로 뽑는다.
 - 주의: 이 파일의 다른 봇 스위치(`-botNoPads` 등)도 일반 게임에서 읽힌다. `-botMatch`는 넣지 않는다(봇 전용 실행이 됨). 시험이 끝나면 파일을 치운다.
 
-**실제 경기에서 끈 것(오프라인 러너에만 있는 것):** 구조 순간이동(`Rescue` — 보는 사람에겐 치트. 막힘을 재는 진행 시계 `SafetyNet`도 오프라인 러너의 `Update`에서만 불려 실제 경기에서는 돌지 않음, 12-22 코드 확인), 미니게임 대신 끝내기, 시간 제한 · 경기 끝내기, 결승 등록 · 재시작, 로그 · 기억 · 기록 파일과 오버레이(`BotPlayLog.Off` — 이름 · Steam ID가 어디에도 남지 않음), 음소거 · 프레임 · 화면 설정, 스킬 묶음 손대기, 씬 다시 불러오기.
+**실제 경기에서 끈 것(오프라인 러너에만 있는 것):** 구조 순간이동(`Rescue` — 보는 사람에겐 치트. 진행 시계 `SafetyNet`은 R1140부터 실제 경기에서도 돌고, 봇을 옮기지는 않음), 미니게임 대신 끝내기, 시간 제한 · 경기 끝내기, 결승 등록 · 재시작, 로그 · 기억 · 기록 파일과 오버레이(`BotPlayLog.Off` — 이름 · Steam ID가 어디에도 남지 않음), 음소거 · 프레임 · 화면 설정, 스킬 묶음 손대기, 씬 다시 불러오기.
 
 **그대로 둔 것:** 랭킹 R745(봇 낀 판은 순위 판이 아님 — 봇 낀 판 랭킹은 사용자 "확정 되지 않음"), 왕관 과반은 사람만 셈(`counts: !r.Bot`), 공개 매치 봇 규칙(§4 · K7), 소드 파이트 잠긴 규칙(R1025).
 
 **알려진 한계 · 할 일:**
 - **학습 재료(사람 · 봇 기록):** 폰 러쉬 `pr_*`(R1116), 소드 파이트 `sf_*`(R1125, 12-20 "소드 파이트도 기록 남게 만들어") — 소드 파이트 것은 봇 빌드 `sw_*`와 같은 줄 이름 · 요약 수치이고, 봇 자리에는 `bot_info`(수준 · 성격)가 붙는다. 로그 공유로 모인다. [PLAY_RECORDS §7](PLAY_RECORDS.md).
 - 출발 순간 눈 · 길 지도를 만드느라 물리 담당 화면이 2초쯤 멈출 수 있다(JY 12-18 측정). 물리 담당 PC의 봇당 비용은 미측정.
-- 막힌 봇은 구조되지 않고 그 자리에 남는다(떨어지면 보통처럼 리스폰).
+- 막힌 봇(R1140, `PawnRushBotRunner.Unstick.cs` · Core `BotUnstick`): 4초 밀어도 1 m 안이면 물러나기 → 한쪽 → 반대쪽 → 12초 다른 길 방식 → 사람의 R(`StuckWatch` 규칙 그대로, `SteamPawnRushLink.StepUnstuck`이 판정). 20초 넘게 앞으로 못 가면 길 찾기 방식을 12초씩 번갈아. 줄 · 배 · 밧줄 · 미니게임 · 승급 발판에서는 안 함. `-botNoUnstick`으로 끔. 숫자는 재 보지 않은 첫 값이다.
+- 방장 PC의 봇 비용 재기(R1128, JY): `Player.log`에 10초마다 `[BotPlay] host cost (R1128)`, 0.1초 넘는 프레임마다 `host slow frame`. Steam 없이: `ChessFight.exe -botMatch pawnrush -botMatches 1 -botSeed <씨앗> -botTeamSize 3 -botRealtime -botMaxMatchSeconds 900 -botBrain route -botHostBench 240 -botWayPartial -botSeat W1 -botRecord 0 -noPlayRecord -botOnlineClock -botOut <폴더> -logFile <폴더>\player.log`.
 - 물리 담당이 바뀌면 새 PC가 두뇌를 새로 만든다(기억 · 경기 시계는 그 자리부터).
 - JY 문서와 다른 점: 소드 파이트 위치(위 표), 랭킹 파일엔 봇 처리가 이미 있음(R745), "성격 4가지"는 소드 파이트 놀이 유형 7가지로 바뀜.
 - `bot-cloud`를 main에 맞출 때 main의 BotPlay 변경(방장 모드 · 자리별 성격 `BotSeatTypes` · `HostTypes` · `FromText` · `BotPlayLog.Off` · `ForHost` · 호스트 기본 인자 · `Rescue` 막기 · `Boot` 첫 줄 · R1125 `SwordHostBots.PlayOf`와 `HostedBots`의 `MatchBotBrains.SwordPlayOf`)을 지킨다. 봇 걸음을 바꾸면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다.
