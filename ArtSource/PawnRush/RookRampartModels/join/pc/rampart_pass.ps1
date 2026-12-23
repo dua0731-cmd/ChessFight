@@ -135,11 +135,14 @@ switch ($Run) {
             if ((Test-Path -LiteralPath $dir) -and @(Get-ChildItem -LiteralPath $dir -Recurse -File).Count -eq 0) { Remove-Item -LiteralPath $dir -Recurse -Force }
         }
         Copy-Item -LiteralPath (Join-Path $backup 'RookRampartBuilder.cs') -Destination (Join-Path $copy $builder) -Force
-        # Unity rewrites this list when it opens: with the same words only its line ends differ, and git has them back.
+        # Unity rewrites this list when it opens: with the same words only its line ends differ, and git has them back. git's warnings about line
+        # ends come as error lines, which must not stop the script here.
         $written = 'Assets/Resources/Loading/PawnRushCourse.txt'
-        if (@(& git -C $copy status --short -- $written).Count -gt 0) {
-            if (@(& git -C $copy diff --numstat -- $written 2>$null).Count -eq 0) { & git -C $copy checkout -- $written 2>$null } else { Say ($written + ' has other words now: left alone') }
+        $ErrorActionPreference = 'Continue'
+        if (@(& git -c core.safecrlf=false -C $copy status --short -- $written 2>$null).Count -gt 0) {
+            if (@(& git -c core.safecrlf=false -C $copy diff --numstat -- $written 2>$null).Count -eq 0) { & git -c core.safecrlf=false -C $copy checkout -- $written 2>$null } else { Say ($written + ' has other words now: left alone') }
         }
+        $ErrorActionPreference = 'Stop'
         Say ('the copy is back; git says it has ' + @(& git -C $copy status --short).Count + ' changed files, HEAD ' + (& git -C $copy rev-parse --short HEAD))
         & git -C $copy status --short | Select-Object -First 20
     }
