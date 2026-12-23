@@ -15,7 +15,8 @@ namespace ChessFight.BotPlay
     // offline) so the bots see and answer them. What the runner does offline as the match's own host is the link's here:
     // the round, the pawns, the checkpoints and the respawns, the mini-games' end, the crown, the result. So hosted:
     //  - no scene load, no spawn, no finish.Register, no respawn teleport (the link puts a bot back and says so: Respawned);
-    //  - no safety net: no rescue teleport (a cheat to anyone watching a real match; JY's handoff 4.3), no stand-ins for
+    //  - no rescue teleport (a cheat to anyone watching a real match; JY's handoff 4.3): a stuck bot works itself free and at
+    //    the last asks for a person's R (R1140, .Unstick.cs); the safety net only keeps its progress clock. No stand-ins for
     //    the mini-games, no time limit, no end of match;
     //  - no files: the log writes nowhere (BotPlayLog.Off), no memory on disk, no record, no overlay;
     //  - nothing of the host's own game touched: its sound, frame rate, screen overlay and settings stay as they are.
@@ -43,6 +44,13 @@ namespace ChessFight.BotPlay
             { if (runner != null) runner.HostJoin(id, pawn, driver, team, slot, bot); }
             public void Leave(ulong id) { if (runner != null) runner.HostLeave(id); }
             public void Respawned(ulong id) { if (runner != null) runner.HostRespawned(id); }
+            public bool WantsBack(ulong id) => runner != null && runner.hostById.TryGetValue(id, out var b) && runner.WantsBack(b);
+            public void SentBack(ulong id)
+            {
+                if (runner == null || !runner.hostById.TryGetValue(id, out var b)) return;
+                b.Unstick.Ladder.Reset();
+                b.Unstick.Asked = true;
+            }
             public void Dispose() { if (runner != null) Destroy(runner.gameObject); }
         }
 
@@ -141,7 +149,9 @@ namespace ChessFight.BotPlay
         void HostRespawned(ulong id)
         {
             if (!hostById.TryGetValue(id, out var b)) return;
-            if (b.RespawnTime < 0f) NoteFall(b, "reset");
+            if (b.RespawnTime < 0f && !b.Unstick.Asked) NoteFall(b, "reset");
+            b.Unstick.Asked = false;
+            b.Unstick.Ladder.Reset();
             b.RespawnTime = -1f;
             b.Respawns++;
             if (b.IsSeat) b.Smart?.SeatRespawn();
@@ -323,11 +333,13 @@ namespace ChessFight.BotPlay
             t = cost.Lap(CMind, t);
             HumanTouch(b, clock, dt, ref input);
             SkillStep(b, clock, ref input);
+            UnstickStep(b, now, dt, ref input);   // (R1140: .Unstick.cs)
             HumanStill(b, dt, input);
             t = cost.Lap(CHuman, t);
             b.Pawn.SetInput(input);
             WatchState(b, clock);
             Promote(b, now, clock);
+            SafetyNet(b, now, clock);   // (its progress clock; it moves nobody here)
             return cost.Lap(CInput, t);
         }
 

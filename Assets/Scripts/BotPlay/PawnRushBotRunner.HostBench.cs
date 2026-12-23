@@ -97,6 +97,12 @@ namespace ChessFight.BotPlay
                 int r0 = b.Respawns;
                 CheckRespawn(b, clock);
                 if (b.Respawns != r0) benchRace.Respawned(s.Id);
+                // (R1140: a pinned bot's R, as SteamPawnRushLink.StepUnstuck takes it, on its last checkpoint)
+                else if (b.RespawnTime < 0f && benchRace.WantsBack(s.Id))
+                {
+                    b.RespawnTime = Time.time + ChessFight.Network.StuckWatch.BackDelay;
+                    benchRace.SentBack(s.Id);
+                }
             }
         }
     }

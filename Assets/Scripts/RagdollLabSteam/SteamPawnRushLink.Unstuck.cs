@@ -42,8 +42,9 @@ namespace ChessFight.RagdollLab.Net
             if (authority)
                 foreach (var r in runners.Values)
                 {
-                    if (r.Pawn == null || r.Bot) continue;
-                    bool pushing = r.Id == session.Self ? Flat(local.move) : r.Input.move.sqrMagnitude > .04f;
+                    // R1140: a bot too, by its brain's keys and the same rule; one with no brain only stands.
+                    if (r.Pawn == null || (r.Bot && !BotDriven(r.Id))) continue;
+                    bool pushing = r.Bot ? Flat(r.Pawn.GivenMove) : r.Id == session.Self ? Flat(local.move) : r.Input.move.sqrMagnitude > .04f;
                     var hips = r.Pawn.Hips.position;
                     bool barred = !live || r.Pawn.BeingHeld || r.Pawn.OuterFlying || r.Pawn.CheatFlying || r.RespawnTime >= 0f
                                   || r.UnstuckTime >= 0f || !r.Pawn.IsFinite()
@@ -51,6 +52,8 @@ namespace ChessFight.RagdollLab.Net
                     // A mini-game's room: asked only once a count has begun (TryProgress walks the sections).
                     if (!barred && r.Stuck.Pushed >= 1f && InMiniGame(hips, r.Team)) barred = true;
                     r.Stuck.Step(dt, hips.x, hips.y, hips.z, pushing, barred);
+                    if (r.Bot && !barred && r.Stuck.StuckWithin(StuckWatch.Slack) && StuckWatch.Ready(Time.time, r.UnstuckUsed)
+                        && BotWantsBack(r.Id) && TryUnstuck(r)) BotSentBack(r.Id);
                     if (r.UnstuckTime >= 0f && Time.time >= r.UnstuckTime) PutBack(r);
                 }
             OwnUnstuck(dt, local, live);
@@ -161,6 +164,7 @@ namespace ChessFight.RagdollLab.Net
             var drop = r.Pawn.GetComponentInChildren<FallDistanceRespawn>();
             if (drop != null) drop.Forget();
             if (r.Id == session.Self && orbit != null) orbit.Cut();
+            if (r.Bot) BotRespawned(r.Id);
         }
 
         // The highest checkpoint this seat has reached that is not ahead of the pawn, on its spot; else its start spot.

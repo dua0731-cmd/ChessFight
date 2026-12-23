@@ -269,6 +269,17 @@ namespace ChessFight.BotPlay
             wayPilot?.Reset("respawn");
         }
 
+        /// <summary>R1140: every plan dropped where it stands (it is stuck, not put back: its social life goes on).</summary>
+        public void Replan(string why)
+        {
+            ResetPlans(why);
+            eyesPilot?.Reset(why);
+            wayPilot?.Reset(why);
+        }
+
+        /// <summary>R1140: walked by the route's rules now, not the planner's (what the way pilot last held is old).</summary>
+        public bool OnRoute => eyesRoute == null;
+
         void ResetPlans(string why)
         {
             NoteReset(why);

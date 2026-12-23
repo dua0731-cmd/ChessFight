@@ -1,0 +1,179 @@
+using System;
+using ChessFight.Network;
+using ChessFight.PawnRush;
+using ChessFight.RagdollLab;
+using UnityEngine;
+using PawnState = ChessFight.RagdollLab.PawnState;
+
+namespace ChessFight.BotPlay
+{
+    // R1140 (dy 12-23: the bots stay in, their big faults fixed - getting lost first): a bot that is stuck gets itself out,
+    // on a real match's host too, where nothing did (R1124: no rescue teleport there, and the progress clock did not run).
+    //  - Pinned (Core BotUnstick: it pushes and stays within a metre): it backs off, goes round one side, then the other,
+    //    then walks the route for a while instead of the planner's way; if it is still held there it asks the host to be put
+    //    back on a checkpoint behind it - a person's R, by the person's rule and wait (SteamPawnRushLink.Unstuck.cs).
+    //  - Lost (it moves or stands, but gets no further for StuckSeconds, or LoopSeconds when it keeps falling): its plans go
+    //    and the other way of walking has it for OtherWayFor, then its own again, in turns until it gets on. No teleport.
+    // Not where standing or pushing is right: a mini-game, a queue, a deck, a leap, a rope, a grip, a promotion pad, a
+    // device that holds it. A step it makes itself keeps to floor it can see. -botNoUnstick: none of it, to compare.
+    public sealed partial class PawnRushBotRunner
+    {
+        static readonly bool NoUnstick = Array.IndexOf(BotPlayConfig.Args, "-botNoUnstick") >= 0;
+        const float BackFor = .8f, RoundFor = 1.3f, OtherWayFor = 12f, LoopSeconds = 45f;
+        const int LoopFalls = 3;
+
+        sealed class Unstick
+        {
+            public readonly BotUnstick Ladder = new BotUnstick();
+            public BotUnstick.Move Doing;
+            public float Until = -1f, Began;
+            public Vector3 Dir, Push;         // where this try walks; where it pushed when it was pinned
+            public bool Hopped;
+            public float RouteUntil = -1f;    // the route's rules instead of the planner's until then (RouteOnlyFor)
+            public float NextLost = -1f;      // the next change of ways while it gets no further
+            public bool Asked;                // put back at its own asking: no fall
+        }
+
+        bool ForcedRoute(Bot b) => b.Unstick.RouteUntil >= 0f && Time.time < b.Unstick.RouteUntil;
+
+        // After every other hand on its input, before SetInput (Update and HostStep alike).
+        void UnstickStep(Bot b, float now, float dt, ref PawnInput input)
+        {
+            if (NoUnstick || b.IsSeat || b.Smart == null || b.Pawn == null || b.Pawn.Hips == null) return;
+            var u = b.Unstick;
+            var pawn = b.Pawn;
+            Vector3 at = pawn.Hips.position;
+            Vector3 push = new Vector3(input.move.x, 0f, input.move.z);
+            bool barred = UnstickBarred(b, input);
+            if (barred) { u.Until = -1f; u.Doing = BotUnstick.Move.None; }
+            bool busy = u.Until >= 0f && now < u.Until;
+            if (u.Until >= 0f && !busy)
+            {
+                // The try is over: a fresh plan from where it stands now.
+                u.Until = -1f;
+                u.Doing = BotUnstick.Move.None;
+                b.Smart.Replan("unstick");
+            }
+            var todo = u.Ladder.Step(dt, now, at.x, at.y, at.z, push.sqrMagnitude > .04f, barred, busy);
+            if (todo != BotUnstick.Move.None) Begin(b, u, todo, now, at, push);
+            if (u.Until >= 0f && now < u.Until) { Carry(b, u, now, at, ref input); return; }
+            if (!barred) Lost(b, u, now);
+        }
+
+        bool UnstickBarred(Bot b, in PawnInput input)
+        {
+            var pawn = b.Pawn;
+            if (b.Waiting || b.RespawnTime >= 0f || pawn.State != PawnState.Active || pawn.BeingHeld || pawn.OuterFlying || pawn.Climbing
+                || pawn.Floating || pawn.Grabbing || input.grab || padRuns.ContainsKey(b) || b.ChoosingSince >= 0f) return true;
+            var smart = b.Smart;
+            if (smart.BoatQueued || smart.ConveyorQueued || smart.SocialHold) return true;
+            var wp = smart.WayPilotOf;
+            if (wp != null && !wp.Lost && !b.Smart.OnRoute && (wp.OnDeck != null || wp.InHands || (wp.Going != null && !pawn.Grounded))) return true;
+            return DeviceHold.Holds(pawn.Hips.position);
+        }
+
+        void Begin(Bot b, Unstick u, BotUnstick.Move todo, float now, Vector3 at, Vector3 push)
+        {
+            u.Push = push.sqrMagnitude > .0001f ? push.normalized : Flat(b.Pawn.Facing).normalized;
+            u.Began = now;
+            u.Hopped = false;
+            log?.Line("unstick", RaceClock).S("bot", b.Name).I("idx", b.Section).S("what", todo.ToString()).V("pos", at)
+               .V("push", u.Push).S("intent", b.Smart.Intent).End();
+            if (todo == BotUnstick.Move.OtherWay)
+            {
+                OtherWay(b, u, now, "pinned");
+                return;
+            }
+            Vector3 side = Vector3.Cross(Vector3.up, u.Push);
+            if (todo == BotUnstick.Move.Back) { u.Dir = SafeDir(b, at, -u.Push, side); u.Until = now + BackFor; }
+            else
+            {
+                // The side with more room first, the other one next time.
+                bool right = Room(at, side) >= Room(at, -side);
+                if (todo == BotUnstick.Move.RoundOther) right = !right;
+                Vector3 go = right ? side : -side;
+                u.Dir = SafeDir(b, at, (go - u.Push * .35f).normalized, -go);
+                u.Until = now + RoundFor;
+            }
+            u.Doing = todo;
+            if (u.Dir == Vector3.zero) u.Until = now + .4f;   // (no floor to step to: a hop on the spot)
+        }
+
+        // One frame of a try under way: the step back, or round and then on past it with a hop.
+        void Carry(Bot b, Unstick u, float now, Vector3 at, ref PawnInput input)
+        {
+            Vector3 dir = u.Dir;
+            float gone = now - u.Began;
+            bool on = u.Doing != BotUnstick.Move.Back && gone > RoundFor * .6f;
+            if (on)
+            {
+                Vector3 past = (u.Push + u.Dir * .6f).normalized;
+                if (Floor(b, at, past)) dir = past;
+            }
+            if (dir != Vector3.zero && !Floor(b, at, dir)) dir = Vector3.zero;
+            bool hop = !u.Hopped && b.Pawn.Grounded && (on || u.Dir == Vector3.zero);
+            if (hop) u.Hopped = true;
+            input = new PawnInput { move = dir, aim = dir != Vector3.zero ? dir : u.Push, jump = hop };
+        }
+
+        // No further along the course for a while, whatever its feet do.
+        void Lost(Bot b, Unstick u, float now)
+        {
+            float idle = now - b.ProgressAt;
+            if (idle < config.StuckSeconds || (b.FallsSinceBest > 0 && (idle < LoopSeconds || b.FallsSinceBest < LoopFalls)))
+            {
+                u.NextLost = -1f;
+                return;
+            }
+            if (now < u.NextLost) return;
+            var wp = b.Smart.WayPilotOf;
+            if (!b.Pawn.Grounded || (wp != null && !wp.Lost && wp.Going != null)) return;   // (not in the middle of a leap)
+            u.NextLost = now + 2f * OtherWayFor;   // (the other way, then its own for as long)
+            OtherWay(b, u, now, "lost");
+        }
+
+        void OtherWay(Bot b, Unstick u, float now, string why)
+        {
+            u.RouteUntil = now + OtherWayFor;
+            b.Smart.Replan(why);
+            if (hosted)
+                Debug.Log($"[BotPlay] host: {b.Name} {why} in section {b.Section + 1}, {now - b.ProgressAt:0} s without progress - the route's way for {OtherWayFor:0} s");
+        }
+
+        /// <summary>The host's link asks (MatchBotBrains.IRace.WantsBack): this bot has tried all it can where it is pinned.</summary>
+        bool WantsBack(Bot b) => !NoUnstick && !b.IsSeat && b.RespawnTime < 0f && b.Unstick.Ladder.WantsBack;
+
+        // ------------------------------------------------------------------ the floor and the room round it
+
+        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+        // A step that way stays on floor (1.2 m; the eyes' own look, else a ray).
+        bool Floor(Bot b, Vector3 at, Vector3 dir)
+        {
+            Vector3 feet = at - Vector3.up * b.Pawn.standHeight;
+            for (float d = .4f; d <= 1.25f; d += .4f)
+            {
+                Vector3 p = feet + dir * d;
+                bool floor = world != null && world.Eyes != null ? world.Eyes.StaticFloor(p, out _)
+                    : Physics.Raycast(p + Vector3.up * .6f, Vector3.down, 1.6f, ~0, QueryTriggerInteraction.Ignore);
+                if (!floor) return false;
+            }
+            return true;
+        }
+
+        // `want` if there is floor that way, else halfway to `other`, `other`, or none (zero).
+        Vector3 SafeDir(Bot b, Vector3 at, Vector3 want, Vector3 other)
+        {
+            if (Floor(b, at, want)) return want;
+            Vector3 half = (want + other).normalized;
+            if (Floor(b, at, half)) return half;
+            half = (want - other).normalized;
+            if (Floor(b, at, half)) return half;
+            return Vector3.zero;
+        }
+
+        // Metres free that way at the hips, up to 2. (It starts outside its own body: that is no wall.)
+        static float Room(Vector3 at, Vector3 dir) =>
+            Physics.Raycast(at + dir * .45f, dir, out var hit, 2f, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : 2f;
+    }
+}

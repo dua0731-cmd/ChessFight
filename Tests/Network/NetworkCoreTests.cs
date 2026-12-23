@@ -6730,6 +6730,19 @@ public static class NetworkCoreTests
                 Check(SkillLag.Seconds(-5,-5)==0f,"nonsense is no look-back");
                 // a runner at the sprint speed (3.6 m/s, RagdollTuning.asset) is this far past the picture a 40 ms / 70 ms client aimed at
                 float gap=3.6f*SkillLag.Seconds(40,70); Check(gap>0.45f&&gap<0.52f,"the gap the look-back closes: "+gap); });
+            Test("R1140 a pinned bot: back, round, round the other side, the other way, then a person's R and no sooner", () => {
+                const float dt=.02f; var u=new BotUnstick(); var did=new List<BotUnstick.Move>(); float now=0f, busy=-1f, asked=-1f;
+                for(;now<14f;now+=dt){ var m=u.Step(dt,now,5,1,5,true,false,now<busy); if(m!=BotUnstick.Move.None){did.Add(m); busy=now+1f;} if(asked<0f&&u.WantsBack) asked=now; }
+                Check(string.Join(",",did)=="Back,Round,RoundOther,OtherWay","wedged for good: "+string.Join(",",did));
+                Check(asked>=StuckWatch.StuckAfter+StuckWatch.HoldSeconds&&asked<12f,"asks after every try, not before a person could: "+asked);
+                u=new BotUnstick(); for(now=0f;now<60f;now+=dt) Check(u.Step(dt,now,now*3f,1,0,true,false,false)==BotUnstick.Move.None&&!u.WantsBack,"running on: never");
+                u=new BotUnstick(); for(now=0f;now<60f;now+=dt) Check(u.Step(dt,now,0,1,0,false,false,false)==BotUnstick.Move.None,"standing and not pushing: never");
+                u=new BotUnstick(); for(now=0f;now<60f;now+=dt) Check(u.Step(dt,now,0,1,0,true,true,false)==BotUnstick.Move.None&&!u.WantsBack,"held, queued or in a mini-game: never");
+                // It got free by backing off and is pinned at the same place again: the next try; far off, the first again.
+                u=new BotUnstick(); now=0f; BotUnstick.Move got=BotUnstick.Move.None;
+                Func<float,BotUnstick.Move> pin=x=>{ got=BotUnstick.Move.None; for(int i=0;i<400&&got==BotUnstick.Move.None;i++){now+=dt; got=u.Step(dt,now,x,1,0,true,false,false);} return got; };
+                Check(pin(0)==BotUnstick.Move.Back,"first"); now+=dt; u.Step(dt,now,-2f,1,0,true,false,false);
+                Check(pin(0)==BotUnstick.Move.Round,"pinned there again"); Check(pin(20)==BotUnstick.Move.Back,"another place"); });
             Test("R1139 struggle: a steady masher needs about 3 s, more captors make it longer, a slow tap never gets out", () => {
                 // The numbers of Assets/Settings/RagdollTuning.asset (struggle*), read from the file so a retune is seen here.
                 string path = null;
