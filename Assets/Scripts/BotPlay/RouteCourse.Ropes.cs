@@ -105,24 +105,32 @@ namespace ChessFight.BotPlay
             var side = r.transform.rotation * Vector3.right;
             var mid = Origin + c.R[(from + to) / 2].P;
             if (Mathf.Abs(Vector3.Dot(mid - r.Top, side)) > 1f || (mid - r.Top).magnitude > r.Length + 1.6f) return null;
-            // (the first looks: the hands were not there yet; the last: let go already)
-            int a = from + Mathf.Min(6, (to - from) / 4), b = to - Mathf.Min(4, (to - from) / 5);
+            // (the first looks: the hands were not there yet - some held the button long before the rope came; the last: let go already)
+            int a = 0, b = to - Mathf.Min(4, (to - from) / 5);
             float beat = BeatOf(r), best = float.MaxValue, at = 0f;
-            for (float u = 0f; u < beat; u += .2f) { float e = Error(c, r, a, b, now + u, 3); if (e < best) { best = e; at = u; } }
-            float mid0 = at;
-            for (float u = mid0 - .18f; u < mid0 + .19f; u += .03f) { float e = Error(c, r, a, b, now + u, 2); if (e < best) { best = e; at = u; } }
+            foreach (int late in new[] { Mathf.Min(6, (to - from) / 4), (to - from) / 4, (to - from) / 2 })
+            {
+                a = from + late;
+                if (b - a < 8) break;
+                best = float.MaxValue;
+                for (float u = 0f; u < beat; u += .2f) { float e = Error(c, r, a, b, now + u, 3); if (e < best) { best = e; at = u; } }
+                float mid0 = at;
+                for (float u = mid0 - .18f; u < mid0 + .19f; u += .03f) { float e = Error(c, r, a, b, now + u, 2); if (e < best) { best = e; at = u; } }
+                if (best < .16f) break;
+            }
             if (best >= least) return null;
             least = best;
             // on from the first look that keeps to it, off after the last
             OffRope(r, Origin + c.R[(a + b) / 2].P, now + at + ((a + b) / 2 - a) * RouteBook.Step, out float s0);
-            bool Keeps(int j) => OffRope(r, Origin + c.R[j].P, now + at + (j - a) * RouteBook.Step, out float s) < .3f && Mathf.Abs(s - s0) < .35f;
+            bool Keeps(int j) => OffRope(r, Origin + c.R[j].P, now + at + (j - a) * RouteBook.Step, out float s) < .3f && Mathf.Abs(s - s0) < .8f;
             int on = a, off = b;
             while (on > from && Keeps(on - 1)) on--;
             while (off < to && Keeps(off + 1)) off++;
             return new Ride { Rope = r, On = on, Off = off, At = now + at + (on - a) * RouteBook.Step, Cycle = beat, S = s0, Held = r.Held };
         }
 
-        // Mean distance of the looks a..b from hanging on the rope, look a at t; its place on the rope must not change.
+        // Mean distance of the looks a..b from hanging on the rope, look a at t; its place on the rope must hardly change (people
+        // climb it a little as they swing: half a metre of it is nothing, 12-24).
         float Error(Clip c, RopeLine r, int a, int b, double t, int step)
         {
             float sum = 0f, lo = float.MaxValue, hi = float.MinValue;
@@ -133,7 +141,7 @@ namespace ChessFight.BotPlay
                 lo = Mathf.Min(lo, s);
                 hi = Mathf.Max(hi, s);
             }
-            return n == 0 || lo < 0f || hi > r.Length + .4f ? float.MaxValue : sum / n + Mathf.Max(0f, hi - lo - .15f) * .5f;
+            return n == 0 || lo < 0f || hi > r.Length + .4f ? float.MaxValue : sum / n + Mathf.Max(0f, hi - lo - .15f) * .1f;
         }
 
         // Every half second: a chandelier seen to fall, or known by the other's being ridden safely, is left alone; swings that

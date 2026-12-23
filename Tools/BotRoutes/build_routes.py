@@ -292,6 +292,43 @@ ENDS = {"final_audiencehall": (0, 5.2, 42.3)}
 WALK = 3.                                          # m: two clips this far apart on floor people walked on are joined by a walk
 
 
+# Courses built the same left and right of their middle (x 0) for a stretch, where the records know one side only: the banquet
+# hall's chandeliers, two lines of ropes 5.2 m apart of which one a rank falls with its rider - which one is another every
+# match. The ways there are put in the other way round as well. (lowest hips, furthest from the middle, from z on; cm)
+MIRROR = {"mid_2-4": (1450, 560, 200)}
+BESIDE = 6.5                                       # m: how far over a floor of that stretch one walks to the other side
+
+
+def in_mirror(key, r):
+    m = MIRROR.get(key)
+    return m is not None and r.y > m[0] and abs(r.x) < m[1] and r.z > m[2]
+
+
+def mirrored(key, clips):
+    """The clips of that stretch the other way round (none on moving parts: which one is over there nobody knows)."""
+    out = {}
+    for c in clips:
+        if not all(in_mirror(key, r) and r.kind != MOVER for r in c.rows):
+            continue
+        d = Clip()
+        d.rows = []
+        for r in c.rows:
+            q = Row()
+            for a in Row.__slots__:
+                setattr(q, a, getattr(r, a))
+            q.x, q.vx, q.mx, q.hit = -r.x, -r.vx, -(r.mx or 0), -1
+            q.aim = -(r.aim or 0) % 360
+            d.rows.append(q)
+        d.num, d.sec, d.moves, d.a, d.b, d.prev, d.next = c.num, c.sec, c.moves, d.rows[0], d.rows[-1], None, None
+        out[id(c)] = d
+    for c in clips:
+        d = out.get(id(c))
+        if d is not None and c.next is not None and id(c.next) in out:
+            d.next = out[id(c.next)]
+            d.next.prev = d
+    return list(out.values())
+
+
 def make(a):
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(HERE, "sections.json"), encoding="utf-8") as f:
@@ -370,6 +407,10 @@ def course(key, visits, marks, stand, sections, a):
     if not clips:
         print(key, "no clips", dict(why))
         return
+    if key in MIRROR:
+        other = mirrored(key, clips)
+        clips += other
+        print(f"{key}: {len(other)} clips put in the other way round as well")
     for i, c in enumerate(clips):
         c.i = i
         c.goal = c.b.kind == GROUND and c.b.z / 100 >= exit_z - 1.5 and abs(c.b.y / 100 - exit_y) < 1.5
@@ -409,8 +450,10 @@ def course(key, visits, marks, stand, sections, a):
         b = e.b
         if e.goal:
             continue
+        wide = b.kind == GROUND and in_mirror(key, b)
         if b.kind == GROUND:
-            near = [s for dx in range(-3, 4) for dz in range(-3, 4) for s in cell.get((0, int(b.x // 120) + dx, int(b.z // 120) + dz), ())]
+            reach = 6 if wide else 3
+            near = [s for dx in range(-reach, reach + 1) for dz in range(-3, 4) for s in cell.get((0, int(b.x // 120) + dx, int(b.z // 120) + dz), ())]
         else:
             near = cell.get((1, e.num[b.sup]), ())
         for s in near:
@@ -424,8 +467,9 @@ def course(key, visits, marks, stand, sections, a):
                 d, dy = flat(b, p) / 100, abs(b.y - p.y) / 100
             else:
                 d, dy = math.hypot(b.lx - p.lx, b.lz - p.lz) / 100, abs(b.ly - p.ly) / 100
-            if b.kind == GROUND and 1.2 < d <= WALK and dy <= .35 and b.clear >= QUIET and p.clear >= QUIET \
-                    and (speed(p) < 4 or s.run_up >= 1) and walked(b, p):
+            # (over there on a floor of the stretch: whether it goes all the way the match looks itself, RouteCourse.Over)
+            if b.kind == GROUND and 1.2 < d <= (BESIDE if wide and in_mirror(key, p) else WALK) and dy <= .35 and b.clear >= QUIET and p.clear >= QUIET \
+                    and (speed(p) < 4 or s.run_up >= 1) and (wide and in_mirror(key, p) or walked(b, p)):
                 e.succ.append((.4 + d / 3.5, s))        # (0.74 s and more: the bot walks over there itself)
                 continue
             if d > 1.2 or dy > .35:

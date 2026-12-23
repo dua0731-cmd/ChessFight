@@ -864,9 +864,17 @@ namespace ChessFight.BotPlay
             bool dive = a.What == Do.Dive || a.What == Do.AirDive || next > leapAct + 1 && clip.Acts[leapAct + 1].What == Do.AirDive;
             if (dive && (ground || T - lastGround < .15) && (best < 0 || least > .9f) && clip.R[from].Kind == On.Ground)
             {
-                // (short of where the person slid to, or a dive left out: on over there on its feet)
+                // (short of where the person slid to, or a dive left out - they slid six metres and more on the garden's lawn:
+                // on over there on its feet)
                 var there = course.Place(clip, from, T);
-                if (Mathf.Abs(there.y - hips.y) < .7f && Flat(there - hips).magnitude < 5f && course.Walk(hips, there) && StrollTo(from, T)) return;
+                bool over = leapAct + 1 < clip.Acts.Length && clip.Acts[leapAct + 1].What == Do.AirDive && course.JumpsOver(clip, leapAct + 1, out _);
+                if (Mathf.Abs(there.y - hips.y) < 1f && Flat(there - hips).magnitude < (over ? 14f : 5f) && course.Walk(hips, there))
+                {
+                    if (StrollTo(from, T)) return;
+                    // (something comes over the way there just now: no fault of the piece's)
+                    Drop("late_start");
+                    return;
+                }
             }
             if (best < 0 || least > 1.7f)
             {
