@@ -14,15 +14,16 @@ namespace ChessFight.RagdollLab.Editor
         static void AddEagleAnswerSteps()
         {
             bool boards = false;
-            Add("the eagle's face", 0.2f, () =>
+            Add("by the eagle's perch", 0.2f, () =>
             {
                 // Standing in the ring without being put on the eagle.
                 boards = YardEagle.AutoBoardForTest;
                 YardEagle.AutoBoardForTest = false;
                 var e = Eagle(0);
                 Put(e.RingCentre + Quaternion.Euler(0f, e.Perch.yaw, 0f) * Vector3.forward * 0.2f, e.Perch.yaw + 180f);
-                e.FeelForTest(EagleMood.Displeased, 1.5f);
             }, () => Eagle(0) != null && Eagle(0).Now == YardEagle.Mode.Perched && !Eagle(0).Settling, 14f);
+            // (Left alone this long it has dozed off, and a pawn coming wakes it with a start: the surprised face goes first.)
+            Add("the eagle's face", 1.4f, () => Eagle(0).FeelForTest(EagleMood.Displeased, 1.5f));
             Add("the eagle's face, shown", 0.6f, () =>
             {
                 var e = Eagle(0);
