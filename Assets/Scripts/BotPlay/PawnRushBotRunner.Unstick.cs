@@ -122,6 +122,10 @@ namespace ChessFight.BotPlay
         // No further along the course for a while, whatever its feet do.
         void Lost(Bot b, Unstick u, float now)
         {
+            // (on prepared ways waiting for what moves is no being lost, and RoutePilot.Stuck asks for help itself: at the banquet's
+            // waiters bots were led off their places eleven times a match, just before their start, 12-24)
+            var pilot = b.Smart.WayPilotOf;
+            if (pilot != null && pilot.Prepared != null && !pilot.Lost) { u.NextLost = -1f; return; }
             float idle = now - b.ProgressAt;
             if (idle < config.StuckSeconds || (b.FallsSinceBest > 0 && (idle < LoopSeconds || b.FallsSinceBest < LoopFalls)))
             {

@@ -46,6 +46,7 @@ namespace ChessFight.BotPlay
             public List<Ride> Rides;                   // the ropes it swings on (RouteCourse.Ropes.cs)
             public List<Turn> Turns;                   // the wheels that carry it over (RouteCourse.Wheels.cs)
             public bool Plain;                         // nothing ever comes near it and it rides nothing: any time will do
+            public double FreshAt = double.NegativeInfinity;   // when something over it last showed its warning
             public long[] When;
             public byte[] Is;
             public byte[] Needs;                       // its dives: 0 not looked at, 1 needed, 2 the floor goes on, 3 a jump alone gets there
@@ -311,11 +312,13 @@ namespace ChessFight.BotPlay
         public bool Still(Clip c, int from, double t0, int most = 1000)
         {
             var a = Ready(c);
-            return !a.Out && (a.Glass == null || !Gives(a, from)) && (a.Rides == null || Swings(a, from, t0, .3)) && (a.Plain || Look(c, a, from, t0, most) && Look(c, a, from, t0 + .08, most));
+            return !a.Out && (a.Glass == null || !Gives(a, from)) && (a.Rides == null || Swings(a, from, t0, .3)) && (a.Plain || Look(c, a, from, t0, most, true) && Look(c, a, from, t0 + .08, most, true));
         }
 
-        // Is the next support where the jump of the record comes down?
-        public bool Fits(Clip c, in RouteBook.Hop h, double t0)
+        // Is the next support where the jump of the record comes down? (under way: as far off as steering in the air makes good.
+        // A bot 0.08 s late was sent back at the edge for 0.36 m on a tray 3 m wide, 29 of 30 times at the banquet's waiters,
+        // 12-24; a start is still chosen where it fits closely)
+        public bool Fits(Clip c, in RouteBook.Hop h, double t0, bool underWay = false)
         {
             if (!h.Moving) return true;
             var rec = c.R[h.B].P - c.R[h.A].P;
@@ -326,13 +329,14 @@ namespace ChessFight.BotPlay
             if (!h.Jumps) return d.magnitude < .28f && Mathf.Abs(up) < .22f;
             float len = rec.magnitude;
             if (up > .2f || up < -1.2f) return false;
+            if (underWay && d.magnitude < .9f && (rec + d).magnitude < Mathf.Max(len + .3f, 3.2f * (h.B - h.A) * RouteBook.Step - .15f)) return true;
             if (len < .6f) return d.magnitude < .45f;
             var dir = rec / len;
             float on = Vector3.Dot(d, dir), side = (d - dir * on).magnitude;
             return on < .3f && on > -Mathf.Min(1f, len * .45f) && side < Mathf.Min(.7f, len * .3f);
         }
 
-        bool Look(Clip c, Ask a, int from, double t0, int most = 1000)
+        bool Look(Clip c, Ask a, int from, double t0, int most = 1000, bool underWay = false)
         {
             int looks = 0;
             foreach (var h in c.Hops)
@@ -340,7 +344,7 @@ namespace ChessFight.BotPlay
                 if (h.B <= from) continue;
                 if (h.B > from + most) break;
                 looks++;
-                if (!Fits(c, h, t0)) { Spend(looks); return false; }
+                if (!Fits(c, h, t0, underWay)) { Spend(looks); return false; }
             }
             int end = Mathf.Min(c.R.Length, from + most);
             for (int r = from + (from & 1); r < end; r += 2)
@@ -529,6 +533,9 @@ namespace ChessFight.BotPlay
 
         double nextFresh = double.NegativeInfinity;
 
+        // When something over the piece last showed that it is coming down.
+        public double FreshAt(Clip c) => asks[c.Index].FreshAt;
+
         // Every 0.1 s: what has just shown its warning. The answers of the pieces under it are asked again.
         public void Watch(double now)
         {
@@ -545,7 +552,7 @@ namespace ChessFight.BotPlay
                 catch (Exception e) { Broken(d, e); continue; }
                 if (n <= 0) continue;
                 foreach (var a in asks)
-                    if (a.Ready && a.Threats.Contains(d)) for (int i = 0; i < Kept; i++) a.When[i] = long.MinValue;
+                    if (a.Ready && a.Threats.Contains(d)) { a.FreshAt = now; for (int i = 0; i < Kept; i++) a.When[i] = long.MinValue; }
             }
         }
 
@@ -755,6 +762,33 @@ namespace ChessFight.BotPlay
                 at = Quaternion.Inverse(pose.rotation) * (q - mid);
             }
             return at;
+        }
+
+        // The nearest place round one (hips) that is clear when a sprint is there and for a second and a half on, the way over
+        // there too.
+        public bool Aside(Clip c, Vector3 hips, double t, SmartBot who, out Vector3 at)
+        {
+            var a = Ready(c);
+            at = hips;
+            float best = float.MaxValue;
+            for (int k = 0; k < 20; k++)
+            {
+                float far = k < 8 ? 1.3f : k < 16 ? 2.2f : 3.2f, turn = (k < 8 ? k * 45f : k < 16 ? k * 45f + 22.5f : k * 90f) * Mathf.Deg2Rad;
+                var q = hips + new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn)) * far;
+                float score = far + Taken(q, who, hips) * .3f;
+                if (score >= best || !Broad(q) || !Walk(hips, q)) continue;
+                bool clear = true;
+                for (float s = .1f; s < far / 3f + 1.5f && clear; s += .15f)
+                {
+                    Spend(1);
+                    var feet = Vector3.Lerp(hips, q, s * 3f / far) - Vector3.up * Book.Stand;
+                    clear = eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, null) == null && !Threat(a, c, 0, feet, t + s);
+                }
+                if (!clear) continue;
+                best = score;
+                at = q;
+            }
+            return best < float.MaxValue;
         }
 
         // Floor under a place and a step out on every side of it.

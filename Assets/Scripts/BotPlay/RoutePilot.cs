@@ -54,7 +54,7 @@ namespace ChessFight.BotPlay
         double strollAt;
         Clip berthOf;                                 // whose end the place it waits at belongs to
         Vector3 berth;                                // (on a part that moves: from the end's own place, in the part's directions)
-        double berthClear;                            // till when nothing comes over it
+        double berthClear, berthLook;                 // till when nothing comes over it; when it is looked at again
         bool Berthed => berthOf != null && berthOf == stood;
         double heldFrom = -1, tiredFrom = -1;         // since when it lets somebody out of the way of a dive first, gets its breath back
 
@@ -231,7 +231,8 @@ namespace ChessFight.BotPlay
                 Waiting = true;
                 Lost = false;
                 WaitSeconds += dt;
-                if (!Berthed && T - idleSince > .4) FindBerth(T, 6f);
+                if ((!Berthed || Overcast(T)) && T - idleSince > .4) FindBerth(T, 6f);
+                if (Dodge(ref input, stood, T)) return;
                 GoTo(ref input, WaitAt(T), 2.5f);
                 // (nothing goes on from here at any time: whatever is near instead)
                 if (T - idleSince > 7.0) { course.Went(stood, 2f); stood = null; searching = false; nextThink = 0; }
@@ -251,9 +252,39 @@ namespace ChessFight.BotPlay
         void FindBerth(double T, float secs)
         {
             berthOf = stood;
+            berthLook = T + 1.0;
             if (stood.R[stood.R.Length - 1].Kind == On.Mover) { berth = course.BerthOn(stood, T, seed, Me, hips); return; }
             course.Berth(stood, T, secs, seed, Me, hips, out berth, out float s);
             berthClear = T + s;
+        }
+
+        // Its place was clear only so long, and it waits still.
+        bool Overcast(double T) => Berthed && stood.R[stood.R.Length - 1].Kind != On.Mover && T > berthClear - 1.0 && T >= berthLook;
+
+        // Waiting on still floor, and something is about to come down there (the observatory's shooting stars show their ring
+        // 0.9 s before; 32 of 82 knock-downs of waiting bots there, 12-24): out from under it, back when it is over.
+        double dodgeLook, dodgeTill = -1;
+        Vector3 dodgeTo;
+        public int Dodges;
+
+        bool Dodge(ref PawnInput input, Clip by, double T)
+        {
+            if (!ground || by.R[by.R.Length - 1].Kind == On.Mover && clip == null) return false;
+            if (T >= dodgeLook || T < dodgeLook - 1.0)
+            {
+                dodgeLook = T + .1;
+                bool away = T < dodgeTill;
+                var at = away ? dodgeTo : hips;
+                if (course.ClearSpot(by, at, away ? T + Flat(at - hips).magnitude / 3.0 : T, 1f) < 1f)
+                {
+                    if (course.Aside(by, hips, T, Me, out dodgeTo)) { if (!away) Dodges++; dodgeTill = T + 1.3; }
+                    else dodgeTill = -1;
+                }
+            }
+            if (T >= dodgeTill) return false;
+            Intent = "피하기";
+            GoTo(ref input, dodgeTo, 3.6f);
+            return true;
         }
 
         SmartBot Me
@@ -316,6 +347,7 @@ namespace ChessFight.BotPlay
             }
             Intent = d > .6f ? "길로 가기" : "때 기다리기";
             if (left > .35f && d < 1.6f) { Waiting = true; WaitSeconds += dt; }
+            if (left > 1.4f && Dodge(ref input, stood ?? clip, T)) return;
             if (startRun > 0f && left > startRun + .04f)
             {
                 GoTo(ref input, startFrom, 2.5f);
@@ -333,7 +365,7 @@ namespace ChessFight.BotPlay
             // (a long wait: by the end of the piece before, at a place that is known to stay clear)
             if (stood != null && left > d / 2.2f + .9f)
             {
-                if (!Berthed && left > 1.8f) FindBerth(T, left);
+                if ((!Berthed || Overcast(T)) && left > 1.8f) FindBerth(T, Mathf.Min(left, 8f));
                 GoTo(ref input, WaitAt(T), 2.5f);
                 return;
             }
@@ -448,6 +480,15 @@ namespace ChessFight.BotPlay
             if (row != rowWas || by < row + 1f) { rowWas = row; rowSince = T; hopped = false; }
             else if (T - rowSince > 1.5) { Drop("blocked"); return; }
             else if (T - rowSince > .6 && !hopped && ground && course.Plain(clip)) { hopped = true; input.jump = true; jumped = true; }
+            // something has just shown that it comes down on the way: a moment's halt before it
+            if (T < haltTill)
+            {
+                Intent = "피하기";
+                rowSince = T;
+                GoTo(ref input, course.Place(clip, row, T), 2.5f);
+                return;
+            }
+            if (course.FreshAt(clip) > freshSeen) { freshSeen = course.FreshAt(clip); if (Halt(T)) { GoTo(ref input, course.Place(clip, row, T), 2.5f); return; } }
             // behind its time: the piece is that much later, if that still goes
             bool plain = course.Plain(clip);
             if (by > row + (plain ? 6.5f : 3.5f))
@@ -529,6 +570,31 @@ namespace ChessFight.BotPlay
         }
 
         int slowTries;
+        double haltTill = -1, freshSeen = double.NegativeInfinity;
+        public int Halts;
+
+        // The piece put off by as much as lets what is coming down there come down first - where it can stand that long.
+        bool Halt(double T)
+        {
+            if (!ground || clip.R[row].Kind != On.Ground || course.Still(clip, row, t0, 30)) return false;
+            if (act < clip.Acts.Length)
+            {
+                // (too near the edge to stop)
+                float left = Flat(course.Place(clip, clip.Acts[act].Row, T) - hips).magnitude, v = Flat(vel).magnitude;
+                if (left < v * v / 16f + .45f) return false;
+            }
+            for (float wait = .3f; wait < 1.7f; wait += .2f)
+            {
+                if (course.ClearSpot(clip, hips, T, wait + .1f) < wait) return false;
+                if (!course.Still(clip, row, t0 + wait, 40)) continue;
+                haltTill = T + wait;
+                t0 += wait;
+                Halts++;
+                Later();
+                return true;
+            }
+            return false;
+        }
 
         // The own speed a jump of the piece has to leave the floor at.
         float Wanted(in Act a, double T)
@@ -703,7 +769,7 @@ namespace ChessFight.BotPlay
             if (act < clip.Acts.Length)
             {
                 float left = Flat(course.Place(clip, clip.Acts[act].Row, T) - hips).magnitude, v = Flat(vel).magnitude;
-                if (left < v * v / 20f + .2f) return true;
+                if (left < v * v / 16f + .45f) return true;
             }
             Closed++;
             Drop("closed");
@@ -768,6 +834,8 @@ namespace ChessFight.BotPlay
             asideSince = -1;
             startRun = 0f;
             heads = 0;
+            haltTill = -1;
+            freshSeen = double.NegativeInfinity;
             if (berthOf != stood) berthOf = null;
             going = T >= t0 + row * Step - .02 && Flat(course.Place(clip, row, T) - hips).magnitude < 1.1f;
             if (!going && t0 + row * Step - T > .5) RunUp();
@@ -1335,6 +1403,6 @@ namespace ChessFight.BotPlay
 
         public void Summary(BotPlayLog line) =>
             line.I("rt_pieces", Pieces).I("rt_leaps", Leaps).I("rt_dives", Dives).I("rt_misses", Misses).I("rt_drops", Drops).I("rt_joins", Joins)
-                .I("rt_walls", Walls).I("rt_walls_up", WallsDone).I("rt_doors", Doors).I("rt_slips", Slips).I("rt_closed", Closed).I("rt_plans", Plans).I("rt_fails", Fails).F("rt_wait_s", WaitSeconds, "0.#").F("rt_lost_s", LostSeconds, "0.#").F("rt_settled_s", Settled, "0.#");
+                .I("rt_dodges", Dodges).I("rt_halts", Halts).I("rt_walls", Walls).I("rt_walls_up", WallsDone).I("rt_doors", Doors).I("rt_slips", Slips).I("rt_closed", Closed).I("rt_plans", Plans).I("rt_fails", Fails).F("rt_wait_s", WaitSeconds, "0.#").F("rt_lost_s", LostSeconds, "0.#").F("rt_settled_s", Settled, "0.#");
     }
 }
