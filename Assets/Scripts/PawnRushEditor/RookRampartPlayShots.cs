@@ -42,8 +42,8 @@ namespace ChessFight.PawnRush.Editor
             public readonly float fov, run;
             public readonly int width, height;
 
-            // run: the clock and the particles run for this many seconds up to the picture's time; else both stand still.
-            public Shot(string name, double time, Vector3 eye, Vector3 target, float fov, int width = 1600, int height = 900, float run = 0f)
+            // run: the clock, the devices and the particles run for this many seconds up to the picture's time, then all stand still.
+            public Shot(string name, double time, Vector3 eye, Vector3 target, float fov, int width = 1600, int height = 900, float run = .3f)
             {
                 this.run = run;
                 this.name = name;
@@ -62,7 +62,7 @@ namespace ChessFight.PawnRush.Editor
         static readonly Shot[] All =
         {
             new Shot("concept", 3.9, V(-38.5f, 2.7f, -13.5f), V(-17f, 5.6f, 17f), 57f, 1536, 1024),
-            new Shot("whole", 3.9, V(-116f, 46f, -50f), V(-15f, 3f, 55f), 40f, 1536, 1024),
+            new Shot("whole", 3.9, V(-126f, 58f, -20f), V(-6f, 2f, 62f), 46f, 1536, 1024),
             new Shot("runner", 1.0, V(-15f, 2.4f, 1f), V(-14f, 4.4f, 17f), 62f),
             new Shot("climb", 2.0, V(-20f, 4.4f, 9.6f), V(-15.5f, 6.4f, 17f), 60f),
             new Shot("walk", 2.0, V(-28f, 8.6f, 22.2f), V(0f, 6.2f, 21.5f), 60f),
@@ -179,14 +179,13 @@ namespace ChessFight.PawnRush.Editor
                     var target = new RenderTexture(shot.width, shot.height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
                     target.Create();
                     GameProbes.Now(cam);
-                    if (shot.run > 0f)
-                    {
-                        Time.captureDeltaTime = 1f / 30f;
-                        Time.timeScale = 1f;
-                        for (int i = Mathf.RoundToInt(shot.run * 30f); i >= 0; i--) { at = shot.time - i / 30.0; Draw(target); yield return null; }
-                        Time.timeScale = 0f;
-                        Time.captureDeltaTime = 0f;
-                    }
+                    // The devices are bodies: they go to the clock's place in the physics step, so the time must run for that.
+                    Time.captureDeltaTime = 1f / 30f;
+                    Time.timeScale = 1f;
+                    for (int i = Mathf.RoundToInt(shot.run * 30f); i >= 0; i--) { at = shot.time - i / 30.0; Draw(target); yield return null; }
+                    for (int i = 0; i < 3; i++) yield return null;
+                    Time.timeScale = 0f;
+                    Time.captureDeltaTime = 0f;
                     // A few frames at the place: the devices, the zone lights, the shadow cascades settle.
                     for (int i = 0; i < 8; i++) { Draw(target); yield return null; }
                     Save(target, Path.Combine(Folder, "rr_" + shot.name + (grey ? "_grey" : "") + ".png"));

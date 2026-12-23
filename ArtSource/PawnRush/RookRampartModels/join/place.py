@@ -4,6 +4,7 @@
 
 folder: wall.pkl, tower.pkl, gate.pkl, ladder.pkl (prepare.py's) and grass.png, earth.png, slabs.png. castle.pkl, the assembled map, is made on first use
 and again after every change of build.py. What has no generated piece yet is drawn in the grey box's plain colours.
+As in Unity a face that looks away from the eye is not drawn: a piece that stands inside out shows here too (PITFALLS 195).
 """
 
 import os
@@ -140,8 +141,14 @@ def pictures(have, folder, stone=C.STONE):
     return out
 
 
-def scene(st, folder, stone=C.STONE, light=False):
-    """-> triangles of every material"""
+def facing(s, eye):
+    """the faces that look at the eye (x east, y up, z north): the game does not draw the others"""
+    a, b, c = s.P[:, 0], s.P[:, 1], s.P[:, 2]
+    return s.pick(((a - np.array([eye[0], eye[1], -eye[2]], np.float32)) * np.cross(b - a, c - a)).sum(1) < 0)
+
+
+def scene(st, folder, stone=C.STONE, light=False, eye=None):
+    """-> triangles of every material; eye: only the faces that look at it"""
     import greybox
 
     have = {
@@ -161,6 +168,9 @@ def scene(st, folder, stone=C.STONE, light=False):
     count = {}
     all_ = list(castle(folder, have, light).values()) + list(O.statics(have, light).values()) + O.standing(O.devices(have)[1 if light else 0]) + B.board()
     for m, s in all_:
+        s = facing(s, eye) if eye else s
+        if not len(s):
+            continue
         if m == "dark":
             st.S.add(s.P.reshape(-1, 3), np.arange(len(s) * 3).reshape(-1, 3), st.plain, N=s.N, color=C.of(stone) * 0.35)
         else:
@@ -174,9 +184,9 @@ if __name__ == "__main__":
 
     folder, *views = [a for a in sys.argv[1:] if a not in ("draft", "far")]
     wide = 1000 if "draft" in sys.argv else 1600
-    st = Stage()
-    print(scene(st, folder, light="far" in sys.argv))
     for v in views:
         view, _, name = v.partition("=")
         eye, look, fov, shape = VIEWS[view]
+        st = Stage()
+        print(view, scene(st, folder, light="far" in sys.argv, eye=eye))
         st.ingame(out(name or view), eye, look, fov, (wide, int(wide / shape)), 8 if "draft" in sys.argv else 24, fill=(0.80, 0.66, 0.50))

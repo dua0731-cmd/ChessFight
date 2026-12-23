@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using ChessFight.Gameplay;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -29,20 +28,15 @@ namespace ChessFight.PawnRush
         const float WatchDistance = 70f;
         static readonly Color Stone = new Color(.86f, .82f, .74f, .62f), Earth = new Color(.66f, .47f, .33f, .6f), Wood = new Color(.72f, .6f, .46f, .6f);
 
-        enum Kind { Rook, Knight, Bridge }
-
-        // A device whose own movement tells when it starts, stops or lands.
-        sealed class Watched
-        {
-            public Transform t;
-            public Kind kind;
-            public Vector3 last;
-            public float speed, angle;
-        }
-
-        readonly List<Watched> watched = new List<Watched>();
+        // What each device did at the last frame's clock.
         readonly int[] lids = new int[B.HolesX * B.HolesZ];
         readonly float[] ladders = new float[T.Ladders.Length];
+        SiegeBridge[] bridges;
+        float[] raised;
+        DrillRook[] rooks;
+        int[] slides;
+        KnightCrane[] knights;
+        float knightWas;
         ParticleSystem dust;
         Material material;
         Texture2D picture;
@@ -64,17 +58,11 @@ namespace ChessFight.PawnRush
                 return;
             }
             dust = Dust(source);
-            Watch(transform);
-        }
-
-        void Watch(Transform t)
-        {
-            string n = t.name;
-            if (n.EndsWith(" (model)", System.StringComparison.Ordinal)) return;
-            if (n.StartsWith("RR drill rook ", System.StringComparison.Ordinal) && n.EndsWith(")", System.StringComparison.Ordinal)) watched.Add(new Watched { t = t, kind = Kind.Rook });
-            else if (n == "RR knight crane") watched.Add(new Watched { t = t, kind = Kind.Knight });
-            else if (n == "RR siege tower A bridge" || n == "RR siege tower B bridge") watched.Add(new Watched { t = t, kind = Kind.Bridge });
-            for (int i = 0; i < t.childCount; i++) Watch(t.GetChild(i));
+            bridges = GetComponentsInChildren<SiegeBridge>(true);
+            raised = new float[bridges.Length];
+            rooks = GetComponentsInChildren<DrillRook>(true);
+            slides = new int[rooks.Length];
+            knights = GetComponentsInChildren<KnightCrane>(true);
         }
 
         void OnDestroy()
@@ -97,7 +85,9 @@ namespace ChessFight.PawnRush
             Vector3 from = eye != null ? transform.InverseTransformPoint(eye.transform.position) : Vector3.zero;
             Trapdoors(now, quiet, from);
             Ladders(now, quiet, from);
-            foreach (var w in watched) Follow(w, dt, quiet, from);
+            Bridges(now, quiet, from);
+            Rooks(now, quiet, from);
+            Knight(now, quiet, from);
         }
 
         static bool Near(Vector3 at, Vector3 from) => (at - from).sqrMagnitude < WatchDistance * WatchDistance;
@@ -146,50 +136,70 @@ namespace ChessFight.PawnRush
             }
         }
 
-        void Follow(Watched w, float dt, bool quiet, Vector3 from)
+        // Where a device is at a clock time, in the section's frame.
+        Vector3 Place(Obstacle device, double time)
         {
-            if (w.t == null) return;
-            var at = transform.InverseTransformPoint(w.t.position);
-            var way = at - w.last;
-            w.last = at;
-            float speed = quiet ? 0f : way.magnitude / dt, was = w.speed;
-            w.speed = speed;
-            if (w.kind == Kind.Bridge)
+            device.PoseAt(time, out var at, out _);
+            return transform.InverseTransformPoint(at);
+        }
+
+        void Bridges(double now, bool quiet, Vector3 from)
+        {
+            for (int i = 0; i < bridges.Length; i++)
             {
-                float angle = Quaternion.Angle(Quaternion.identity, w.t.localRotation), before = w.angle;
-                w.angle = angle;
-                if (quiet || before < 2f || angle > .5f || !Near(at, from)) return;
+                float was = raised[i], angle = bridges[i].Angle(now);
+                raised[i] = angle;
+                if (quiet || was <= 0f || angle > 0f) continue;   // it came down on the wall in this frame
+                var at = Place(bridges[i], now);
+                if (!Near(at, from)) continue;
                 for (int k = Count(14); k > 0; k--)
                 {
                     float side = Random.Range(-1f, 1f);
                     Puff(at + new Vector3(side * 1.8f, .05f, B.BridgeL - Random.Range(0f, .7f)), new Vector3(side * Random.Range(.6f, 1.5f), Random.Range(.2f, .7f), Random.Range(.3f, 1.3f)),
                          Random.Range(.35f, .7f), Random.Range(.8f, 1.3f), Stone);
                 }
-                return;
             }
-            if (quiet || !Near(at, from)) return;
-            if (w.kind == Kind.Rook)
+        }
+
+        void Rooks(double now, bool quiet, Vector3 from)
+        {
+            for (int i = 0; i < rooks.Length; i++)
             {
-                bool starts = was < .2f && speed > .2f, stops = was > 4f && speed < 1f;
-                if (!starts && !stops) return;
+                int was = slides[i], state = rooks[i].State(now);
+                slides[i] = state;
+                bool starts = state == 2 && was != 2, stops = was == 2 && state != 2;
+                if (quiet || !starts && !stops) continue;
+                var at = Place(rooks[i], now);
+                if (!Near(at, from)) continue;
+                var way = starts ? Place(rooks[i], now + .1) - at : at - Place(rooks[i], now - .1);
+                way.y = 0f;
                 way.Normalize();
                 for (int k = Count(12); k > 0; k--)
                 {
-                    // round the side it comes from when it starts, round its front when it stops
-                    float a = Random.Range(-1.2f, 1.2f);
-                    var out_ = Quaternion.AngleAxis(a * Mathf.Rad2Deg, Vector3.up) * (starts ? -way : way);
+                    // round the side it leaves when it starts, round its front when it stops
+                    var out_ = Quaternion.AngleAxis(Random.Range(-70f, 70f), Vector3.up) * (starts ? -way : way);
                     Puff(at + out_ * 1.45f + Vector3.up * .08f, out_ * Random.Range(.6f, 1.8f) + Vector3.up * Random.Range(.1f, .6f), Random.Range(.35f, .7f), Random.Range(.7f, 1.2f), Stone);
                 }
-                return;
             }
-            // the knight comes down on the inner wall (not at its low end, where nothing is under it)
-            if (was > .8f && speed < .15f && Mathf.Abs(at.y - B.W3) < .4f)
+        }
+
+        // The knight comes down on the inner wall (at its low end nothing is under it).
+        void Knight(double now, bool quiet, Vector3 from)
+        {
+            float was = knightWas;
+            knightWas = T.KnightPhase(now, out _);
+            if (quiet || was >= 1f || knightWas < 1f) return;
+            foreach (var knight in knights)
+            {
+                var at = Place(knight, now);
+                if (!Near(at, from)) continue;
                 for (int k = Count(18); k > 0; k--)
                 {
                     var out_ = Quaternion.AngleAxis(Random.Range(0f, 360f), Vector3.up) * Vector3.forward;
                     Puff(new Vector3(at.x, B.W3 + .08f, at.z) + out_ * B.KnightR, out_ * Random.Range(.7f, 1.9f) + Vector3.up * Random.Range(.1f, .5f), Random.Range(.4f, .75f),
                          Random.Range(.8f, 1.4f), Stone);
                 }
+            }
         }
 
         static int Count(int n) => Mathf.RoundToInt(n * Mathf.Max(0f, Amount));
