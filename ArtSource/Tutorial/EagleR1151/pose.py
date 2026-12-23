@@ -110,8 +110,15 @@ def beat(b, phase, w, mid=6.0, reach=31.0):
     return -.085 * np.cos((p - .3) * 2 * np.pi) * w, -2.4 * speed * w
 
 
-REST = G.all_bones()
-FLIGHT = {n: (par, root, ang, ln) for n, par, root, ang, ln, _ in G.flights()}
+def use(module):
+    """Poses that eagle from now on: eagle_gen, or Whole/whole_gen (the same bones where both have them)."""
+    global G, REST, FLIGHT
+    G = module
+    REST = G.all_bones()
+    FLIGHT = {n: (par, root, ang, ln) for n, par, root, ang, ln, _ in G.flights()}
+
+
+use(G)
 
 
 # What it shows on its face (R1151, dy 12-23: "표정 기능도 있었으면 좋겠어"): the lids (lid + down over the eye, 62 shut, - wide open), the
@@ -141,6 +148,8 @@ def solve(b, body=None):
     B0 = np.eye(3) if body is None else body
 
     def put(name, d, parent=None):
+        if name not in REST:
+            return
         h, _, par = REST[name]
         par = parent or par
         D[name] = d
@@ -202,7 +211,8 @@ def solve(b, body=None):
         gz = G.GAZE * m
         up_ = unit(UP - gz * np.dot(gz, UP))
         put("Eye_" + s, H @ swing(FWD, LEFT, b["lookYaw"]) @ swing(FWD, UP, b["lookPitch"]))
-        put("LidUp_" + s, H @ swing(up_, gz, b["lid"] + b["lid" + s]))
+        lid = b["lid"] + b["lid" + s]
+        put("LidUp_" + s, H @ swing(up_, gz, lid + getattr(G, "LID_MORE", 0.) * float(smooth(0., 20., lid))))
         put("LidLo_" + s, H @ swing(-up_, gz, b["under"] + b["under" + s]))
         put("Brow_" + s, H @ swing(UP, out, b["brow"] + b["brow" + s]))          # (+ : the outer end down, a worried brow)
         P["Brow_" + s] = P["Brow_" + s] + H @ (UP * (b["browUp"] + b["browUp" + s]) * .001)
@@ -213,6 +223,9 @@ def solve(b, body=None):
     put("Tail", d)
     for k in range(-3, 4):
         put(f"TailF{k + 4}", d @ swing(-FWD, LEFT, k * b["tailSpread"]) @ swing(UP, LEFT, k * b["tailCup"]))
+    # (the whole tail: its two sides drawn out as far as the outer feathers went)
+    for s, m in (("L", 1), ("R", -1)):
+        put("TailS_" + s, d @ swing(-FWD, LEFT, m * 2.4 * b["tailSpread"]) @ swing(UP, LEFT, m * 2.4 * b["tailCup"]))
     if "medal" in b:
         put("Medal", b["medal"])
     else:

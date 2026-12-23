@@ -1,4 +1,4 @@
-"""A flight to look at: python fly.py <build folder> <frames folder> <first> <last> <step> [fps]
+"""A flight to look at: python fly.py <build folder> <frames folder> <first> <last> <step> [fps] [whole]     (whole: the second eagle, Whole/)
 
 What the code in the game will do, done here first: the beats with the hand behind the arm, the feathers bent by the air
 (each lags by its own time, the outer ones the most), a glide with a bank, the head kept level and on its way.
@@ -9,18 +9,17 @@ import numpy as np
 import pose as Q
 from shapes import V, lerp, smooth, turn
 
-FEATHERS = list(Q.FLIGHT)
-# how late a feather follows the load on the wing, s: the inner ones at once, the tips behind
-LAG = {n: .05 + .16 * float(np.clip((91.0 - Q.FLIGHT[n][2]) / 82.0, 0, 1)) for n in FEATHERS}
-BEND = {n: 5.0 + 20.0 * float(np.clip((91.0 - Q.FLIGHT[n][2]) / 82.0, 0, 1)) for n in FEATHERS}
-
 
 class Flight:
     """The state that is carried from frame to frame: the wing beat's phase, the feathers' bend, the tail's and neck's lag."""
 
     def __init__(self):
         self.phase = 0.0
-        self.flex = {s: {n: 0.0 for n in FEATHERS} for s in "LR"}
+        out = {n: float(np.clip((91.0 - q[2]) / 82.0, 0, 1)) for n, q in Q.FLIGHT.items()}      # (0 by the body, 1 the wing's tip)
+        # how late a feather follows the load on the wing, s: the inner ones at once, the tips behind
+        self.lag = {n: .05 + .16 * x for n, x in out.items()}
+        self.bend = {n: 5.0 + 20.0 * x for n, x in out.items()}
+        self.flex = {s: {n: 0.0 for n in out} for s in "LR"}
         self.tail = self.yaw = self.head = 0.0
         self.sway = 0.0
         self.rise = 0.0
@@ -35,8 +34,8 @@ class Flight:
         for s, sg in (("L", 1), ("R", -1)):
             here = load - .10 * bank / 30 * sg
             f = self.flex[s]
-            for n in FEATHERS:
-                f[n] += (-here * BEND[n] - f[n]) * (1 - np.exp(-dt / LAG[n]))
+            for n in f:
+                f[n] += (-here * self.bend[n] - f[n]) * (1 - np.exp(-dt / self.lag[n]))
             b["flex" + s] = dict(f)
         # banked: the lower wing a little drawn in, the higher one reaching
         k = bank / 30.0
@@ -102,6 +101,11 @@ if __name__ == "__main__":
     from look3 import fast
     folder, out, first, last, step = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
     fps = int(sys.argv[6]) if len(sys.argv) > 6 else 24
+    if "whole" in sys.argv[7:]:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "Whole"))
+        import whole_gen
+        whole_gen.pieces()                                     # (its medal's bone hangs where the collar is)
+        Q.use(whole_gen)
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.open_mainfile(filepath=os.path.join(folder, "TU_Eagle.blend"))
     s = studio((960, 540), 8, sun=3.0, strength=.85)

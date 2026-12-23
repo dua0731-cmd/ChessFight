@@ -12,7 +12,7 @@ def named(n):
     if n.startswith("glide"): Q.glide(b); Q.legs(b, "tucked"); b["toes"] = 35
     elif n.startswith("beat"): Q.glide(b); Q.beat(b, float(n[4:]) / 100, 1); Q.legs(b, "tucked"); b["toes"] = 35
     elif n.startswith("fold"): Q.glide(b); Q.fold(b, float(n[4:] or 100) / 100); Q.legs(b, "stand"); body = turn(V(1, 0, 0), -0.0)
-    elif n.startswith("perch"): Q.glide(b); Q.fold(b, 1); Q.legs(b, "stand"); body = turn(V(1, 0, 0), -30); b["neckPitch"] = 24; b["tailPitch"] = -6; b["tailSpread"] = -6; [b.__setitem__(k, b[k] - 30) for k in ("thighL", "thighR")]
+    elif n.startswith("perch"): Q.glide(b); Q.fold(b, 1); Q.legs(b, "stand"); body = turn(V(1, 0, 0), -20); b["neckPitch"] = 16; b["tailPitch"] = -4; b["tailSpread"] = -6 if G is Q.G else 0; [b.__setitem__(k, b[k] - 20) for k in ("thighL", "thighR")]
     return b, body
 if __name__ == "__main__":
     out, items = sys.argv[1], sys.argv[2:]
