@@ -27,3 +27,9 @@ python Tools/BotBench/run_bench.py --player work=<빌드>/ChessFight.exe --playe
 | `-botOnlineSize` | 장애물 시계를 Steam 경기 크기로. 온라인에서만 나던 봇의 시각 버그가 이때 나타난다 |
 
 `stuck`은 자기 최고 기록보다 0.5 m도 더 못 나간 시간이 20초를 넘은 봇의 수다. 미니게임 방과 왕좌 단 위에서 서 있는 시간은 세지 않는다.
+
+## 영상으로 찍기 (R1152)
+
+`python run_bench.py --player work=...ChessFight.exe --out D:/bench/film --maps early_1-1 --seed 5001 --film`은 창을 띄우고 같은 시험을 게임 시간으로 돌리면서, 봇을 하나씩 뒤따라가는 카메라로 `<판 폴더>/film/f_00001.jpg`부터 1초에 30장씩 남긴다(선두, 가운데, 꼴찌를 11초씩 돌아가며. 누구를 언제 비췄는지는 `shots.txt`). 화면이 있는 PC가 필요하고, 느린 PC에서도 영상은 제 속도로 나온다. 소리는 나지 않는다.
+
+영상 파일로 묶기: `Unity -batchmode -projectPath <프로젝트> -executeMethod ChessFight.PawnRush.Editor.FilmFromPictures.RunBatch -filmFolder <판 폴더>/film -filmOut <파일.mp4> -logFile <기록>`(ffmpeg이 있으면 `ffmpeg -framerate 30 -i f_%05d.jpg ...`도 된다).
