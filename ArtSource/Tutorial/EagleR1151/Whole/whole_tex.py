@@ -220,7 +220,8 @@ def small():
     """The skins of the pieces that are apart, by island."""
     o = {f"long{i}": T.feather(136, 560, T.BROWN, 10 + i * 7, root=.30, quill=.88) for i in range(3)}
     o["eye"] = T.eye(224, 224)
-    o["lid"] = T.plain(128, 96, dict(dark=T.rgb(226, 194, 146), base=T.rgb(236, 208, 164), light=T.rgb(243, 220, 182), rim=T.rgb(232, 200, 152)), 324, wrap=False)
+    # (a little lighter than the hollow they close: as pale as the head they looked like planks laid over the eyes)
+    o["lid"] = T.plain(128, 96, dict(dark=T.rgb(190, 142, 95), base=T.rgb(204, 157, 109), light=T.rgb(216, 172, 124), rim=T.rgb(196, 148, 100)), 324, wrap=False)
     o["beak"], o["jaw"] = beak(300, 280, 331), beak(200, 150, 338, jaw=True)
     o["lip"] = T.lip(64, 64)
     o["mouth"] = T.flat(48, 48, T.rgb(196, 66, 58), .55)

@@ -30,7 +30,7 @@ namespace ChessFight.Gameplay
             Both(lid: 8f, under: 8f, brow: -20f, lift: -20f, corner: -8f, jaw: 22f, crest: 26f, headPitch: 5f),       // Angry
             Both(lid: -14f, under: -9f, brow: 5f, lift: 36f, jaw: 24f, crest: 34f, headPitch: -4f),                   // Surprised
             Both(lid: 32f, under: 10f, brow: -11f, lift: -12f, corner: -14f, eyeYaw: -24f, eyePitch: 6f, headYaw: 16f, headPitch: 6f, headRoll: 7f),   // Displeased
-            Both(lid: 44f, under: 8f, brow: 12f, lift: 2f, eyePitch: 10f, headPitch: 12f, headRoll: 9f),              // Sleepy
+            Both(lid: 44f, under: 8f, brow: 12f, lift: -12f, eyePitch: 10f, headPitch: 12f, headRoll: 9f),            // Sleepy
             Both(lid: 12f, under: 6f, brow: 26f, lift: 14f, corner: -14f, crest: -4f, eyePitch: 16f, headPitch: 13f), // Sorry
             Both(lid: 20f, under: 12f, brow: 16f, lift: 12f, corner: -6f, jaw: 11f, crest: 16f),                      // Dazed (its eyes roll)
             new[] { -4f, 58f, 0f, 16f, 0f, -4f, 18f, -8f, 16f, 8f, 0f, 0f, 0f, 0f, 0f, -8f },                         // Wink (its right eye)

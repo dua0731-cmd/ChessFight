@@ -325,19 +325,24 @@ def pieces():
         k += 1
 
     # ---- the eyes and their lids
+    def amber(u, v):
+        out = max(1.0, np.hypot(u - .5, v - .5) / .35)
+        return .5 + (u - .5) / out, .5 + (v - .5) / out
+
     ey = unit(V(0, 0, 1) - GAZE * GAZE[2])
     add("Eye", ball(EYE, EYE_R, rows=8, seg=18, m=np.stack([np.cross(ey, GAZE), ey, GAZE], 1), flat=True), "eye", {"Eye_L": 1.0}, "face")
-    parts[-1].uv = [tuple((1 - c[0], c[1]) for c in q) for q in parts[-1].uv]
+    # (past the iris its amber goes on, so that an eye turned toward the beak shows no dark rim behind)
+    parts[-1].uv = [tuple(amber(1 - c[0], c[1]) for c in q) for q in parts[-1].uv]
     parts.append(parts[-1].mirrored("Eye_R", swap))
     hinge = unit(np.cross(GAZE, V(0, 0, 1)))
     up = np.cross(hinge, GAZE)
 
-    def lid(name, a0, a1, bone, r):
+    def lid(name, a0, a1, bone, thick):                             # (thickest in the middle, thin at the corners of the eye)
         als, bes = np.linspace(a0, a1, 6), np.linspace(-86, 86, 11)
         pts, uv = [], []
         for j, al in enumerate(np.radians(als)):
             for_ = np.cos(al) * GAZE + np.sin(al) * up
-            pts.append([EYE + (np.cos(b) * for_ + np.sin(b) * hinge) * r for b in np.radians(bes)])
+            pts.append([EYE + (np.cos(b) * for_ + np.sin(b) * hinge) * (EYE_R + thick * (.3 + .7 * float(smooth(.55, 1, np.cos(b))))) for b in np.radians(bes)])
             uv.append([(i / 10, j / 5 * .8) for i in range(11)])
         al = np.radians(a0)
         for_ = np.cos(al) * GAZE + np.sin(al) * up
@@ -345,8 +350,8 @@ def pieces():
         uv.insert(0, [(i / 10, 1.0) for i in range(11)])
         m = turn(hinge, LID_REST[name])
         add(name, grid((np.array(pts) - EYE) @ m.T + EYE, uv, flip=a1 > a0), "lid", {bone: 1.0}, "face", both=True)
-    lid("LidUp", 0, 118, "LidUp_L", EYE_R + .014)
-    lid("LidLo", 0, -118, "LidLo_L", EYE_R + .010)
+    lid("LidUp", 0, 118, "LidUp_L", .012)
+    lid("LidLo", 0, -118, "LidLo_L", .010)
 
     # ---- the beak: the upper one whole, its root set in the face; the lower one shuts up inside its edge
     # (along it: the ridge, the cutting edge, half its width - y forward, z)
