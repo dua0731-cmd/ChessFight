@@ -51,7 +51,7 @@ namespace ChessFight.BotPlay
             if (section < 0 || section >= round.Sections.Count || (Only >= 0 && section != Only)) return null;
             int key = section * 2 + team;
             if (!prebuilding && team >= 0 && team < 2 && section > reached[team]) { int was = reached[team]; reached[team] = section; RebuildNext(was, section, team); }   // (WayWorld.Rebuild.cs)
-            if (RoutesOf(section) != null) return null;   // (prepared ways: no map - WayWorld.Routes.cs)
+            if (RoutesOf(section) != null && !helped.Contains(section)) return null;   // (prepared ways: no map - WayWorld.Routes.cs)
             if (maps.TryGetValue(key, out var map))
             {
                 if (map != null)
@@ -166,7 +166,7 @@ namespace ChessFight.BotPlay
             foreach (var spot in WayMap.SpotsAsked()) world.Line("way_spot")?.I("sec", job.Section).I("team", job.Team).S("what", map.SpotText(spot)).End();
             // (real time: its back map a piece at a time from now, before a bot falls there - made when the first did, it
             // stopped the race 150 - 340 ms, rtd 12-18)
-            if (map.NoWay && BuildBudgetMs > 0 && !backs.ContainsKey(job.Section * 2 + job.Team)) MakeBack(job.Section, job.Team, true, true);
+            if (map.NoWay && BuildBudgetMs > 0 && !backs.ContainsKey(job.Section * 2 + job.Team) && RoutesOf(job.Section) == null) MakeBack(job.Section, job.Team, true, true);
         }
 
         // A map whose build is still going: all the rest of it now (its first tick brings it on to the clock).
@@ -310,7 +310,7 @@ namespace ChessFight.BotPlay
             var job = jobs[0];
             foreach (var j in jobs) if (j.Map.Wanted) { job = j; break; }
             double room = BuildBudgetMs;
-            if (job.Map.Wanted) room = WantedBuildMs;
+            if (job.Map.Wanted) room = RoutesOf(job.Section) != null ? Math.Min(HelpBuildMs, WantedBuildMs) : WantedBuildMs;
             // (R1149: one made again, with only the clock left to catch up with, has 3 ms of every frame. In what the frame left over it
             // made fewer steps than the clock, under 35 frames a second in 왕실 금고실, and never got there - nor did any map behind it
             // begin)
@@ -355,6 +355,7 @@ namespace ChessFight.BotPlay
         // The section's map is still being made: the bot walks the route meanwhile, and the build is hurried.
         public bool Unready(int section, int team)
         {
+            if (RoutesOf(section) != null) return false;   // (its prepared ways have them meanwhile)
             if (!maps.TryGetValue(section * 2 + team, out var map) || map == null) return false;
             if (!map.Building) return late.ContainsKey(map);
             map.Wanted = true;
@@ -365,6 +366,7 @@ namespace ChessFight.BotPlay
         // typewriter door and giant chess are not seen by the eyes yet). The runner walks such a section by the route's rules.
         public bool NoWay(int section, int team)
         {
+            if (RoutesOf(section) != null) return false;
             // (a map made already is read without counting as used, so the next section's map is not ticked early)
             if (!maps.TryGetValue(section * 2 + team, out var map)) map = MapOf(section, team);
             // (R1149, real time: not known yet - the route's rules meanwhile, as Unready)

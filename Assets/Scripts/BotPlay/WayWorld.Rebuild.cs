@@ -54,7 +54,7 @@ namespace ChessFight.BotPlay
         {
             int key = section * 2 + team;
             // (one still being made a piece at a time: left as it is)
-            if (rebuilt.Contains(key) || !maps.TryGetValue(key, out var map) || map == null || map.Building) return;
+            if (rebuilt.Contains(key) || !maps.TryGetValue(key, out var map) || map == null || map.Building || RoutesOf(section) != null) return;
             rebuilt.Add(key);
             if (!builtAt.TryGetValue(map, out double at)) return;
             int movers = MoversIn(section);

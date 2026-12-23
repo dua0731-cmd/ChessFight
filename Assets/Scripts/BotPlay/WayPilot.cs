@@ -1843,6 +1843,9 @@ namespace ChessFight.BotPlay
             line?.I("way_plans", Plans).I("leaps", Leaps).I("lands", Lands).I("misses", Misses).I("cancels", Cancels).I("boards", Boards)
                 .I("way_dives", Dives).I("climbs", Climbs).I("climbs_done", ClimbsDone)
                 .I("own_line", OwnLineFrames).I("line_frames", LineFrames).I("looks", Looks).F("look_s", LookSeconds, "0.#").I("relooks", Relooks).I("relooks_shaken", ShakenLooks).F("relook_s", RelookSeconds, "0.#").I("late_add", lateAdd).I("margin_plans", MarginPlans).I("hurried_plans", HurriedPlans).I("dive_room_drop", DiveRoomDrop).I("dive_room_slope", DiveRoomSlope).I("timed_goes", TimedGoes).I("fumbles", Fumbles).F("sprint_use", sprintUse, "0.##").F("spell_off_s", SpellOffSeconds, "0").F("fumble", fumble, "0.###").I("rides", Rides).I("rides_done", RidesDone).I("pushes", Pushes).I("pushes_done", PushesDone).I("ropes", RopesTaken).I("ropes_done", RopesDone).I("rope_waits", RopeWaits).I("spot_moves", SpotMoves).I("holds", Holds).I("leap_climbs", LeapClimbs).I("rest_ticks", Rests).I("lost_steps", LostSteps).F("way_wait_s", WaitSeconds, "0.#").I("fidgets", Fidgets).I("rope_early", RopeEarlyStarts).I("link_restarts_held", LinkRestartsHeld);
+            if (prepared == null || line == null) return;
+            prepared.Summary(line);
+            line.I("rt_helps", Helps).F("rt_help_s", HelpSeconds, "0.#");
         }
     }
 }

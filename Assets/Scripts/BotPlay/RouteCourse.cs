@@ -38,6 +38,8 @@ namespace ChessFight.BotPlay
         sealed class Ask
         {
             public bool Ready, Out, Glazed;            // (Out: a part of it is not in this match; Glazed: its squares are looked up)
+            public float Into = -1f;                   // the speed it is come into with (-1: not looked at), and whether there is
+            public bool Room;                          // floor behind it to run up from instead
             public readonly List<BotEyes.Mover> Near = new List<BotEyes.Mover>();
             public readonly List<WayDanger> Threats = new List<WayDanger>();
             public List<(Square q, int row)> Glass;    // the guessing squares it treads on, and its last look there
@@ -140,6 +142,51 @@ namespace ChessFight.BotPlay
         }
 
         public static float RunNeed(float fast) => fast < 1f ? 0f : fast * fast / (2f * Accel) + .2f;
+
+        // The speed a piece has to be come into with, m/s along its first way: what its own first metres do not give for its
+        // first jump (0: it can be begun from a stand). Pieces cut out of a run over the garden's stones begin so.
+        public float Into(Clip c)
+        {
+            var a = asks[c.Index];
+            if (a.Into >= 0f) return a.Into;
+            float have = RunTo(c, 0, out float fast), v2 = fast * fast - 2f * Accel * Mathf.Max(0f, have - .1f);
+            a.Into = v2 > 1f ? Mathf.Sqrt(v2) : 0f;
+            a.Room = a.Into <= 0f;
+            if (a.Room || c.R[0].Kind != On.Ground) return a.Into;
+            // (or from further back, where there is floor for it - RoutePilot.RunUp)
+            var at = Origin + c.R[0].P;
+            var dir = Starts(c);
+            float need = Mathf.Clamp(RunNeed(a.Into), .5f, 1.4f);
+            a.Room = dir != Vector3.zero && Walk(at, at - dir * need) && Broad(at - dir * need);
+            return a.Into;
+        }
+
+        public bool RunRoom(Clip c) { Into(c); return asks[c.Index].Room; }
+
+        // The way a piece begins (flat, one long; zero: standing).
+        public static Vector3 Starts(Clip c)
+        {
+            for (int j = 2; j < Mathf.Min(c.R.Length, 16); j += 2)
+            {
+                var d = Flow(c, 0, j);
+                if (d.magnitude > .12f) return d.normalized;
+            }
+            return Vector3.zero;
+        }
+
+        // The speed the person ended a piece with (flat, over what it stood on).
+        public static Vector3 Ends(Clip c)
+        {
+            int b = c.R.Length - 1, a = Mathf.Max(0, b - 3);
+            return a == b ? Vector3.zero : Flow(c, a, b) / ((b - a) * RouteBook.Step);
+        }
+
+        static Vector3 Flow(Clip c, int a, int b)
+        {
+            var d = c.R[a].Kind == On.Mover && c.R[b].Kind == On.Mover && c.R[a].Part == c.R[b].Part ? c.R[b].L - c.R[a].L : c.R[b].P - c.R[a].P;
+            d.y = 0f;
+            return d;
+        }
 
         static long Cell(float x, float z) => ((long)Mathf.FloorToInt(x) << 32) ^ (uint)Mathf.FloorToInt(z);
 

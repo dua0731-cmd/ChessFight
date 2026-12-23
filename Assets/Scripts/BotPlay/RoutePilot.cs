@@ -155,7 +155,7 @@ namespace ChessFight.BotPlay
             var input = new PawnInput();
             Waiting = false;
             now = T;
-            if (c != course) { course = c; clip = null; Reset("section"); }
+            if (c != course) { course = c; clip = null; Reset("section"); leastLeft = float.MaxValue; leastAt = T; leastDrops = Drops; }
             hips = pawn.Hips.position;
             vel = pawn.Hips.linearVelocity;
             ground = pawn.Grounded;
@@ -167,6 +167,7 @@ namespace ChessFight.BotPlay
             if (gap > .3) { asideSince = -1; rowSince = T; idleSince = -1; }
             if (ground && !leaping && hips.z - course.Origin.z >= course.Book.ExitZ - 1f) { Lost = true; LostWhy = "goal"; clip = null; legs.Clear(); searching = false; return input; }
             Think(T);
+            Mark(T);
             if (clip == null)
             {
                 Stand(ref input, T, dt);
@@ -177,6 +178,43 @@ namespace ChessFight.BotPlay
             if (!going) Approach(ref input, T, dt);
             if (clip != null && going) Follow(ref input, pawn, T, gap, ref dived, ref jumped);
             return input;
+        }
+
+        // ------------------------------------------------------------------ does it get on?
+
+        const double StuckFor = 25.0, StuckLong = 70.0;   // s without getting further: with some tries gone wrong, without any
+        const int StuckDrops = 3;
+        float leastLeft = float.MaxValue;             // the least it had left to the end so far, by the book's own seconds
+        double leastAt;
+        int leastDrops;
+
+        void Mark(double T)
+        {
+            float left = clip != null ? going ? clip.ToGo + (clip.R.Length - 1 - row) * Step : -1f : stood != null ? stood.ToGo : -1f;
+            if (left < 0f || left > leastLeft - 1f) return;
+            leastLeft = left;
+            leastAt = T;
+            leastDrops = Drops;
+        }
+
+        // Somebody else should have it a while: no piece near, or one place too many times (`under`: the seconds it should
+        // have left when it takes to the pieces again).
+        public bool Stuck(double T, out string why, out float under)
+        {
+            why = null;
+            under = float.MaxValue;
+            if (clip != null && (leaping || hanging) || Lost && LostWhy == "goal") return false;
+            if (clip == null && Lost && LostWhy == "no_piece" && idleSince >= 0 && T - idleSince > 1.7) { why = "no_piece"; return true; }
+            if (leastLeft < 9000f && (T - leastAt > StuckFor && Drops - leastDrops >= StuckDrops || T - leastAt > StuckLong)) { why = "stuck"; under = leastLeft - 3f; }
+            return why != null;
+        }
+
+        // Back from being helped: from here on it has its tries again.
+        public void Helped(double T)
+        {
+            Reset("helped");
+            leastAt = T;
+            leastDrops = Drops;
         }
 
         // Nothing to go along yet: still, or back on the place it means to go on from.
@@ -328,6 +366,15 @@ namespace ChessFight.BotPlay
                 return false;
             }
             return false;
+        }
+
+        const float RunUpTime = 1.1f;                 // s from the end of the way before to a start that needs a run-up
+
+        // Is that speed (over what it stands on) enough for a piece that begins at a run?
+        bool RunsInto(Clip c, Vector3 with)
+        {
+            float into = course.Into(c);
+            return into <= 1f || Vector3.Dot(with, RouteCourse.Starts(c)) >= into - .8f;
         }
 
         // Where a piece that starts at a run is waited for (Approach).
@@ -635,6 +682,12 @@ namespace ChessFight.BotPlay
             if (course.Still(clip, row, t0, 100)) return true;
             // (not on something that moves: it is carried off; there it goes on and takes its chance)
             if (clip.R[row].Kind != On.Ground || course.ClearAt(clip, row, T, 1f) < 1f) return true;
+            // (nor so near the edge that it cannot stop: let go of there, bots slid off the banquet's trays, 12-23)
+            if (act < clip.Acts.Length)
+            {
+                float left = Flat(course.Place(clip, clip.Acts[act].Row, T) - hips).magnitude, v = Flat(vel).magnitude;
+                if (left < v * v / 20f + .2f) return true;
+            }
             Closed++;
             Drop("closed");
             return false;
@@ -665,7 +718,7 @@ namespace ChessFight.BotPlay
             if (legs.Count == 0) return;
             var l = legs[0];
             legs.RemoveAt(0);
-            if (course.Plain(l.C)) l.T0 = T + was.LinkTo(l.C);
+            if (course.Plain(l.C)) l.T0 = T + was.LinkTo(l.C) + (l.From > 0 || RunsInto(l.C, Flat(vel)) || !course.RunRoom(l.C) ? 0f : RunUpTime);
             else if (T > l.T0 + .1)
             {
                 // (late for it: now, if now goes too)
@@ -919,7 +972,7 @@ namespace ChessFight.BotPlay
 
         // ------------------------------------------------------------------ what next
 
-        struct Node { public Clip C; public int From, Up, Deep; public double T0; public float F; public bool Done; }
+        struct Node { public Clip C; public int From, Up, Deep; public double T0; public float F, Extra; public bool Done; }   // (Extra: what the pieces so far cost over their time)
         struct Cand { public Clip C; public int From; public float Link; }
         // How a piece was looked at in this search already: its starts from..to, the first that goes (NaN: none).
         struct Seen { public double From, To, At; }
@@ -936,6 +989,7 @@ namespace ChessFight.BotPlay
         int settling = -1;                            // the leg looked at now (-1: no way is found yet)
         double settleAt;                              // the start of it that is asked next (NaN: none yet)
         float rootHold;                               // s it can stand where the search starts
+        float tryExtra;                               // what the candidate costs over its time (Expand)
 
         void Think(double T)
         {
@@ -1070,7 +1124,19 @@ namespace ChessFight.BotPlay
             {
                 if (course.Out(c.C) || course.ToGo(c.C) > 9000f || open >= 0 && !course.Over(nodes[open].C, c.C)) { cand++; return; }
                 double from = open >= 0 ? nodes[open].T0 + (nodes[open].C.R.Length - 1) * Step : rootAt;
-                tryAt = Math.Max(from + c.Link, T + .02);
+                float link = c.Link;
+                tryExtra = 0f;
+                if (c.From == 0)
+                {
+                    // (come into at a run: with the speed it has at the end of the way before, or a run-up of its own)
+                    bool stands = open < 0 || open == 0 && rootClip != null && rootClip == stood && clip == null;
+                    if (!RunsInto(c.C, stands ? Vector3.zero : RouteCourse.Ends(nodes[open].C)))
+                    {
+                        if (course.RunRoom(c.C)) link += RunUpTime;
+                        else tryExtra = 2f;                 // (its first jump comes short, half the time)
+                    }
+                }
+                tryAt = Math.Max(from + link, T + .02);
                 if (!course.Plain(c.C)) tryAt = Math.Ceiling(tryAt / RouteCourse.Tick - .3) * RouteCourse.Tick;
                 tryTo = Math.Max(holdTo, tryAt);
                 if (open < 0) tryTo = tryAt + Mathf.Max(.1f, course.ClearAt(c.C, c.From, tryAt, 8f) - .2f);
@@ -1091,10 +1157,11 @@ namespace ChessFight.BotPlay
             if (goes && (crowd <= 0f || course.Plain(c.C)))
             {
                 int deep = open >= 0 ? nodes[open].Deep + 1 : 1;
+                float extra = (open >= 0 ? nodes[open].Extra : 0f) + Like(c.C) + crowd * 2f + tryExtra;
                 nodes.Add(new Node
                 {
-                    C = c.C, From = c.From, T0 = t, Up = open, Deep = deep,
-                    F = (float)(tryAt - rootAt) + (c.C.R.Length - 1 - c.From) * Step + course.ToGo(c.C) + Like(c.C) + crowd * 2f,
+                    C = c.C, From = c.From, T0 = t, Up = open, Deep = deep, Extra = extra,
+                    F = (float)(tryAt - rootAt) + (c.C.R.Length - 1 - c.From) * Step + course.ToGo(c.C) + extra,
                 });
                 Asked(c, tryAt, tryAt);
                 return;

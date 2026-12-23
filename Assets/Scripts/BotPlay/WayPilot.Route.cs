@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ChessFight.RagdollLab;
 using UnityEngine;
 
@@ -5,18 +6,57 @@ namespace ChessFight.BotPlay
 {
     // A section with prepared ways (R1152) is gone along by RoutePilot; the planner makes no map of it (WayWorld.Routes.cs).
     // To everyone who asks this pilot, such a bot is busy (no map, no node): the person layer and the mind leave it be.
+    // One that the pieces do not get on - fallen to where no piece is near, or failing at one place - goes by the planner's own
+    // map until the pieces can have it again (route_help, route_help_end). -botRouteNoHelp: never.
     public sealed partial class WayPilot
     {
         RoutePilot prepared;
         bool routed;
 
         public RoutePilot Prepared => routed ? prepared : null;
+        public RoutePilot PreparedOf => prepared;
+
+        static readonly bool NoHelp = System.Array.IndexOf(BotPlayConfig.Args, "-botRouteNoHelp") >= 0;
+        const double HelpMost = 90.0;
+        bool helping;
+        int helpSection = -1;
+        double helpSince, helpLook, helpAgain = -1;
+        float helpUnder;                              // s left to the end by the book under which the pieces have it again
+        readonly Dictionary<int, RouteCourse.Spot> helpNear = new Dictionary<int, RouteCourse.Spot>();
+        public int Helps { get; private set; }
+        public float HelpSeconds { get; private set; }
+
+        // Is it where the pieces go on from (past the place it was helped at)?
+        bool HelpOver(RouteCourse course, RagdollPawn pawn, double T)
+        {
+            if (T < helpLook) return false;
+            helpLook = T + .3;
+            if (T - helpSince < 1.0 || !pawn.Grounded || leap != null || deck != null || ropeOn != null || holding) return false;
+            if (T - helpSince > HelpMost) return true;
+            var at = pawn.Hips.position;
+            course.Round(at, 1.5f, helpNear);
+            foreach (var s in helpNear.Values)
+            {
+                var c = course.Book.Clips[s.Clip];
+                if (course.ToGo(c) > 9000f || c.ToGo + (c.R.Length - 1 - s.Row) * RouteBook.Step >= helpUnder) continue;
+                if (course.Walk(at, course.Place(c, s.Row, T))) return true;
+            }
+            return false;
+        }
 
         bool Routed(RagdollPawn pawn, int section, double T, float dt, ref PawnInput input, out bool dived, out bool jumped)
         {
             dived = jumped = false;
             var course = way.RoutesOf(section);
             routed = course != null;
+            if (helping && (course == null || section != helpSection || HelpOver(course, pawn, T)))
+            {
+                helping = false;
+                helpAgain = T + 5.0;
+                prepared.Helped(T);
+                world.Line("route_help_end")?.S("bot", name).I("sec", helpSection).F("secs", (float)(T - helpSince), "0.#").V("pos", pawn.Hips.position).End();
+            }
+            if (helping) { HelpSeconds += dt; routed = false; }
             if (!routed) return false;
             if (map != null || leap != null || deck != null)
             {
@@ -33,6 +73,23 @@ namespace ChessFight.BotPlay
             feet = hips - Vector3.up * stand;
             if (prepared == null) prepared = new RoutePilot(world, name, persona, seedOf);
             input = prepared.Drive(pawn, course, T, dt, out dived, out jumped);
+            if (!NoHelp && T >= helpAgain && pawn.Grounded && prepared.Stuck(T, out string why, out helpUnder))
+            {
+                var m = way.HelpMap(section, team);   // (null: still being made)
+                if (m != null && (!m.NoWay || m.PartialAt >= 0f))
+                {
+                    helping = true;
+                    helpSection = section;
+                    helpSince = helpLook = T;
+                    Helps++;
+                    world.Line("route_help")?.S("bot", name).I("sec", section).S("why", why).F("under", Mathf.Min(helpUnder, 9999f), "0.#").V("pos", hips).End();
+                    prepared.Reset("help");
+                    dived = jumped = routed = false;
+                    input = default;
+                    return false;
+                }
+                if (m != null) helpAgain = T + 30.0;
+            }
             Lost = prepared.Lost;
             LostWhy = prepared.LostWhy;
             Intent = prepared.Intent;
