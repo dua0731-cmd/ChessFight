@@ -175,7 +175,7 @@ def leaf(x, y, z, b, q):
         # a plank: its middle dips toward the tip, one long edge higher than the other (the next one lies on it)
         # and its root comes up out of what it grows from: no cut end shows
         up = ease(-.06, .34, t)
-        mid = -q[CAMBER] * tt * tt + q[TILT] * ac * hw - (1.0 - up) * q[THICK] * 1.1
+        mid = -q[CAMBER] * tt * tt + q[TILT] * ac * hw - (1.0 - up) * q[LIFT1]
         half = q[THICK] * .5 * (1.0 - .35 * tt * tt) * (.45 + .55 * up)
         d = smax(max(w - mid - half - dome, mid - half - w), g, q[SOFT])
         return max(d, -v - .05), tt, ac

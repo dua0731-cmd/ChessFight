@@ -538,7 +538,7 @@ namespace ChessFight.RagdollLab
                 Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Pushing, Smooth(0f, 0.16f, fly));
                 Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Tucked, Smooth(0.35f, 1.1f, fly));
                 b.ground = stop;
-                b.stand = 1f - Smooth(0f, 0.12f, fly);
+                b.stand = 1f - Smooth(0.12f, 0.32f, fly);             // (planted until the legs are straight under it)
                 b.toes = 35f * Smooth(0f, 0.5f, fly);
                 eagle.Mood = EagleMood.Keen;
                 b.neckPitch = -pitch * 0.8f;
