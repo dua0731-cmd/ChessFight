@@ -18,6 +18,7 @@ GAZE = unit(V(.44, -.90, .02))
 FOOT = V(.35, .20, -.79)
 TOES = ((0, 1.08), (180, .82))                     # (the three in front turn as one, the one behind by itself: yaw, length)
 LID_REST = {"LidUp": 54.0, "LidLo": -62.0}
+NECK = (.36, .34, .22, .43)                         # (the turn and the bend spread over the neck: its skin is one with the head's)
 LID_MORE = 14.0                                    # (the open upper lid lies this much deeper than the first eagle's: pose.py)
 
 BONES = {                                          # name: (head, tail, parent)

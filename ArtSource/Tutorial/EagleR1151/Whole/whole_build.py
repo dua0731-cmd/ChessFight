@@ -115,11 +115,12 @@ def solids():
 # ---------------------------------------------------------------- what follows what
 
 def neck(p):
-    """Head, the neck's two bones and the body share the ruff over a long way: its hind rim lies far down on the back."""
-    h = (p[:, 2] - .02) - (p[:, 1] + .60) * .10
-    head = smooth(.24, .60, h)
-    n2 = smooth(.02, .36, h) * (1 - head)
-    n1 = smooth(-.18, .12, h) * (1 - head - n2)
+    """Head, the neck's two bones and the body share the ruff by how far a point is above the ruff's rim, which lies low on the
+    breast and high on the back: the rim stays on the body whichever way the head turns."""
+    h = ((p[:, 2] + .20) - (p[:, 1] + .90) * .62) / 1.177
+    head = smooth(.20, .50, h)
+    n2 = smooth(.06, .34, h) * (1 - head)
+    n1 = smooth(-.04, .18, h) * (1 - head - n2)
     return {"Head": head, "Neck2": n2, "Neck1": n1, "Body": 1 - head - n2 - n1}
 
 

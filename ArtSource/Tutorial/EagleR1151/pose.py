@@ -196,12 +196,13 @@ def solve(b, body=None):
             c = b["toes" + s] + b["toes"]
             put(f"Toe{i + 1}_{s}", d @ swing(td, -UP, c * .55))
             put(f"Claw{i + 1}_{s}", D[f"Toe{i + 1}_{s}"] @ swing(td, -UP, c))
-    # neck, head and face
-    d = B0 @ swing(FWD, LEFT, b["neckYaw"])
+    # neck, head and face (NECK: how much of a turn and of a bend its two bones take, the head has the rest)
+    y1, y2, p1, p2 = getattr(G, "NECK", (1., 0., 0., .65))
+    d = B0 @ swing(FWD, LEFT, b["neckYaw"] * y1) @ swing(FWD, -UP, b["neckPitch"] * p1)
     put("Neck1", d)
-    d = d @ swing(FWD, -UP, b["neckPitch"] * .65)
+    d = d @ swing(FWD, LEFT, b["neckYaw"] * y2) @ swing(FWD, -UP, b["neckPitch"] * p2)
     put("Neck2", d)
-    d = d @ swing(FWD, LEFT, b["headYaw"]) @ swing(FWD, -UP, b["neckPitch"] * .35 + b["headPitch"]) @ swing(UP, LEFT, b["headRoll"])
+    d = d @ swing(FWD, LEFT, b["neckYaw"] * (1 - y1 - y2) + b["headYaw"]) @ swing(FWD, -UP, b["neckPitch"] * (1 - p1 - p2) + b["headPitch"]) @ swing(UP, LEFT, b["headRoll"])
     put("Head", d)
     H = d
     put("Jaw", H @ swing(FWD, -UP, b["jaw"]))
