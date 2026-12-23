@@ -599,7 +599,7 @@ namespace ChessFight.BotPlay
         Vector3 Apart(Vector3 want)
         {
             float speed = want.magnitude;
-            if (speed < .5f || clip.R[row].Kind != On.Ground) return want;
+            if (speed < .5f || clip != null && clip.R[row].Kind != On.Ground) return want;
             var dir = want / speed;
             var side = Vector3.Cross(Vector3.up, dir);
             float push = 0f;
@@ -638,7 +638,7 @@ namespace ChessFight.BotPlay
             if (legs.Count > 0 && legs[0].From == 0)
             {
                 // over into the next piece, by its own time
-                double at = t0 + j * Step, ends = t0 + last * Step, starts = course.Plain(legs[0].C) ? ends + clip.LinkTo(legs[0].C) : legs[0].T0;
+                double at = t0 + j * Step, ends = t0 + last * Step, starts = course.AnyTime(clip, legs[0].C) ? ends + clip.LinkTo(legs[0].C) : legs[0].T0;
                 var c = legs[0].C;
                 if (starts - ends > .7) return end;
                 if (at >= starts) return Between(c, Mathf.Min((float)((at - starts) / Step), c.Acts.Length > 0 ? c.Acts[0].Row : c.R.Length - 1), when);
@@ -714,8 +714,8 @@ namespace ChessFight.BotPlay
         void Later()
         {
             double end = t0 + (clip.R.Length - 1) * Step;
-            if (legs.Count > 0 && (course.Plain(legs[0].C) ? legs.Count > 1 && legs[1].T0 < end + legs[0].C.Seconds - .05 : legs[0].T0 < end - .08)) legs.Clear();
-            if (legs.Count > 0 && course.Plain(legs[0].C) && legs[0].T0 < end) { var l = legs[0]; l.T0 = end; legs[0] = l; }
+            if (legs.Count > 0 && (course.AnyTime(clip, legs[0].C) ? legs.Count > 1 && legs[1].T0 < end + legs[0].C.Seconds - .05 : legs[0].T0 < end - .08)) legs.Clear();
+            if (legs.Count > 0 && course.AnyTime(clip, legs[0].C) && legs[0].T0 < end) { var l = legs[0]; l.T0 = end; legs[0] = l; }
             if (searching && rootClip == clip && Math.Abs(rootAt - end) > .1) searching = false;
         }
 
@@ -735,11 +735,11 @@ namespace ChessFight.BotPlay
             if (legs.Count == 0) return;
             var l = legs[0];
             legs.RemoveAt(0);
-            if (course.Plain(l.C)) l.T0 = T + was.LinkTo(l.C) + (l.From > 0 || RunsInto(l.C, Flat(vel)) || !course.RunRoom(l.C) ? 0f : RunUpTime);
+            if (course.AnyTime(was, l.C)) l.T0 = T + was.LinkTo(l.C) + (l.From > 0 || RunsInto(l.C, Flat(vel)) || !course.RunRoom(l.C) ? 0f : RunUpTime);
             else if (T > l.T0 + .1)
             {
                 // (late for it: now, if now goes too)
-                if (!course.Still(l.C, 0, T, 100)) { legs.Clear(); Closed++; return; }
+                if (!course.Still(l.C, 0, T, 100) || !course.WayClear(was, l.C, T, T + was.LinkTo(l.C))) { legs.Clear(); Closed++; return; }
                 l.T0 = T;
             }
             if (legs.Count > 0 && !course.Plain(legs[0].C) && legs[0].T0 < l.T0 + l.C.Seconds - .08) legs.Clear();
@@ -1064,6 +1064,7 @@ namespace ChessFight.BotPlay
         double settleAt;                              // the start of it that is asked next (NaN: none yet)
         float rootHold;                               // s it can stand where the search starts
         float tryExtra;                               // what the candidate costs over its time (Expand)
+        bool tryTimed;                                // something moves over the steps to it
 
         void Think(double T)
         {
@@ -1134,7 +1135,7 @@ namespace ChessFight.BotPlay
             {
                 if (cands.Count >= 10 || ++asked > 30) break;
                 var at = course.Place(o.c.C, o.c.From, T);
-                if (!aboard && Flat(at - hips).magnitude > .5f && !course.Walk(hips, at)) continue;
+                if (!aboard && Flat(at - hips).magnitude > .5f && (!course.Walk(hips, at) || !course.WayClear(hips, at, T))) continue;
                 cands.Add(o.c);
                 rootGo = Mathf.Min(rootGo, (o.c.C.R.Length - 1 - o.c.From) * Step + course.ToGo(o.c.C));
             }
@@ -1200,6 +1201,7 @@ namespace ChessFight.BotPlay
                 double from = open >= 0 ? nodes[open].T0 + (nodes[open].C.R.Length - 1) * Step : rootAt;
                 float link = c.Link;
                 tryExtra = 0f;
+                tryTimed = c.From == 0 && open >= 0 && course.Crossed(nodes[open].C, c.C);
                 if (c.From == 0)
                 {
                     // (come into at a run: with the speed it has at the end of the way before, or a run-up of its own)
@@ -1211,10 +1213,10 @@ namespace ChessFight.BotPlay
                     }
                 }
                 tryAt = Math.Max(from + link, T + .02);
-                if (!course.Plain(c.C)) tryAt = Math.Ceiling(tryAt / RouteCourse.Tick - .3) * RouteCourse.Tick;
+                if (tryTimed || !course.Plain(c.C)) tryAt = Math.Ceiling(tryAt / RouteCourse.Tick - .3) * RouteCourse.Tick;
                 tryTo = Math.Max(holdTo, tryAt);
                 if (open < 0) tryTo = tryAt + Mathf.Max(.1f, course.ClearAt(c.C, c.From, tryAt, 8f) - .2f);
-                if (c.From == 0 && seen.TryGetValue(c.C.Index, out var was))
+                if (c.From == 0 && !tryTimed && seen.TryGetValue(c.C.Index, out var was))
                 {
                     // gone along from another way already: again only for an earlier start, or one further on than was asked
                     bool goesThere = !double.IsNaN(was.At);
@@ -1227,6 +1229,7 @@ namespace ChessFight.BotPlay
             }
             double t = tryAt - c.From * Step;
             bool goes = c.From == 0 ? course.Open(c.C, t) : course.Still(c.C, c.From, t);
+            if (goes && tryTimed) goes = course.WayClear(nodes[open].C, c.C, nodes[open].T0 + (nodes[open].C.R.Length - 1) * Step, tryAt);
             float crowd = goes ? course.Crowd(c.C, t, this) : 0f;
             if (goes && (crowd <= 0f || course.Plain(c.C)))
             {
@@ -1247,7 +1250,7 @@ namespace ChessFight.BotPlay
         // One candidate is done with: starts up to `to` asked, `at` goes.
         void Asked(in Cand c, double to, double at)
         {
-            if (c.From == 0)
+            if (c.From == 0 && !tryTimed)
             {
                 bool had = seen.TryGetValue(c.C.Index, out var was);
                 if (!had || !double.IsNaN(at)) was = new Seen { From = had ? Math.Min(was.From, tryFrom) : tryFrom, To = to, At = at };

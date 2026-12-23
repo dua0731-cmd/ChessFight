@@ -15,8 +15,11 @@ namespace ChessFight.BotPlay
         {
             public WayMap.Hand Wheel;
             public int Act, On, Off;                   // what the body leaves the floor with; the looks it holds on from and to
-            public List<Vector3> Spots;                // where to jump at it from (the feet), side by side along the edge
+            public List<Berthing> Spots;                  // where to jump at it from, side by side along the edge
         }
+
+        // One of them (the feet), and whose it is just now.
+        public sealed class Berthing { public Vector3 At; public SmartBot Who; public double Until; }
 
         readonly List<WayMap.Hand> wheels = new List<WayMap.Hand>();
         int turns;
@@ -77,14 +80,14 @@ namespace ChessFight.BotPlay
             return false;
         }
 
-        readonly Dictionary<long, List<Vector3>> spotsAt = new Dictionary<long, List<Vector3>>();
+        readonly Dictionary<long, List<Berthing>> spotsAt = new Dictionary<long, List<Berthing>>();
 
         // Along the edge in front of a wheel, a step back from it: where a jump's palm comes in the middle of the paddles' boards.
-        List<Vector3> SpotsAt(WayMap.Hand x, float floor)
+        List<Berthing> SpotsAt(WayMap.Hand x, float floor)
         {
             long key = wheels.IndexOf(x) * 4096L + Mathf.RoundToInt(floor * 4f);
             if (spotsAt.TryGetValue(key, out var list)) return list;
-            spotsAt[key] = list = new List<Vector3>();
+            spotsAt[key] = list = new List<Berthing>();
             float half = x.Width * .5f - .45f;
             for (float side = -half; side <= half + .01f; side += .55f)
             {
@@ -104,24 +107,57 @@ namespace ChessFight.BotPlay
                     float off = Mathf.Abs(r - x.Grip - .05f);
                     if (off < least) { least = off; at = p; }
                 }
-                if (least < float.MaxValue) list.Add(at);
+                if (least < float.MaxValue) list.Add(new Berthing { At = at });
             }
             return list;
         }
 
-        // The one of its places nobody else stands on or by, near.
-        public Vector3 SpotFor(Turn turn, SmartBot who, Vector3 hips)
+        // Its own place at the wheel, till it hangs on or has not asked for 1.5 s (true). Seven bots that all looked for the
+        // emptiest one every half second pushed each other into the pool for a minute (12-24). All of them somebody's: where it
+        // waits its turn, some steps behind them (false).
+        public bool SpotFor(Turn turn, SmartBot who, Vector3 hips, double now, out Vector3 at)
         {
+            Berthing mine = null;
             float best = float.MaxValue;
-            var at = turn.Spots[0];
             foreach (var s in turn.Spots)
             {
-                var d = s - hips;
+                if (s.Who == who && s.Until > now) { mine = s; break; }
+                bool free = true;
+                foreach (var o in turn.Spots) free &= o.Who == null || o.Who == who || o.Until <= now || (o.At - s.At).sqrMagnitude > .95f * .95f;
+                if (!free) continue;
+                var d = s.At - hips;
                 d.y = 0f;
-                float score = d.magnitude + Taken(s + Vector3.up * Book.Stand, who, hips) * 2f;
-                if (score < best) { best = score; at = s; }
+                float score = d.magnitude + Taken(s.At + Vector3.up * Book.Stand, who, hips) * .5f;
+                if (score < best) { best = score; mine = s; }
             }
-            return at;
+            if (mine != null)
+            {
+                mine.Who = who;
+                mine.Until = now + 1.5;
+                at = mine.At;
+                return true;
+            }
+            var back = turn.Wheel.Frame * Vector3.forward * -turn.Wheel.Sign;
+            back.y = 0f;
+            back.Normalize();
+            at = turn.Spots[0].At + back * 1.7f;
+            foreach (var s in turn.Spots)
+                for (float far = 1.7f; far < 3.4f; far += .8f)
+                {
+                    var p = s.At + back * far;
+                    if (!eyes.StaticFloor(p, out float y) || Mathf.Abs(y - s.At.y) > .3f) break;
+                    var d = p - hips;
+                    d.y = 0f;
+                    float score = d.magnitude + Taken(p + Vector3.up * Book.Stand, who, hips) * 2f;
+                    if (score < best) { best = score; at = p; }
+                }
+            return false;
+        }
+
+        // It hangs on: the next one's.
+        public void LeaveSpot(Turn turn, SmartBot who)
+        {
+            foreach (var s in turn.Spots) if (s.Who == who) s.Who = null;
         }
     }
 }

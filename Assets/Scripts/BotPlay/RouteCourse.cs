@@ -406,12 +406,16 @@ namespace ChessFight.BotPlay
 
         bool Threat(Ask a, Clip c, int r, Vector3 feet, double t)
         {
+            int h = c.HopAt[r];
+            return Threat(a.Threats, h >= 0 && feet.y - Mathf.Min(c.R[c.Hops[h].A].P.y, c.R[c.Hops[h].B].P.y) - Origin.y + Book.Stand > .6f, feet, t);
+        }
+
+        bool Threat(List<WayDanger> list, bool high, Vector3 feet, double t)
+        {
             spot.Feet = feet;
             spot.Hit = false;
-            spot.High = false;
-            int h = c.HopAt[r];
-            if (h >= 0) spot.High = feet.y - Mathf.Min(c.R[c.Hops[h].A].P.y, c.R[c.Hops[h].B].P.y) - Origin.y + Book.Stand > .6f;
-            foreach (var d in a.Threats)
+            spot.High = high;
+            foreach (var d in list)
             {
                 if (d.Box.SqrDistance(feet) > .5f) continue;
                 try
