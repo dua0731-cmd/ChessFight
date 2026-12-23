@@ -1,0 +1,134 @@
+"""The rule that makes long walls out of ONE generated slice of wall: pull its seams straight, take it apart along them, lay its stones on and on.
+
+A slice has, from the ground up: a foot roll, some courses of blocks, a collar roll, merlons. Every stone in the finished wall is a stone of the generated
+slice, whole and in its own size; the rule only chooses which one comes next. No stone is drawn, stretched to fill or cut in sight.
+"""
+
+import numpy as np
+import seams as Q
+import soup as S
+
+PX = 0.01
+
+
+def bend(s, at, to):
+    """heights: at = one curve for every seam (functions of x), to = its height afterwards"""
+
+    def f(p):
+        a = np.stack([c(p[:, 0]) for c in at], 1)
+        y, q = p[:, 1], p.copy()
+        k = np.clip((y[:, None] >= a).sum(1) - 1, 0, len(at) - 2)
+        i = np.arange(len(p))
+        lo, hi = a[i, k], a[i, k + 1]
+        t = (y - lo) / (hi - lo)
+        T = np.asarray(to, float)
+        q[:, 1] = T[k] + t * (T[k + 1] - T[k])
+        return q
+
+    return s.moved(f)
+
+
+def flat(s, D, x, y, rows, at=0.0):
+    """take a lean and a slow bow out of the front: the middle of the stones' faces between the heights rows[0] and rows[1] comes to lie at z = at"""
+    X, Y = np.meshgrid(x, y)
+    k = np.isfinite(D) & (Y > rows[0]) & (Y < rows[1])
+    X, Y, Z = X[k], Y[k], D[k]
+    A = lambda X, Y: np.stack([np.ones_like(X), X, X * X, Y], 1)  # noqa: E731
+    w = np.ones(len(Z), bool)
+    for _ in range(6):
+        c = np.linalg.lstsq(A(X[w], Y[w]), Z[w], rcond=None)[0]
+        r = Z - A(X, Y) @ c
+        w = np.abs(r - np.median(r)) < 0.035
+    m = np.median(r[w])
+
+    def f(p):
+        q = p.copy()
+        q[:, 2] = p[:, 2] - A(p[:, 0], np.clip(p[:, 1], rows[0], rows[1])) @ c - m + at
+        return q
+
+    return s.moved(f)
+
+
+class Run:
+    """a row of stones side by side: soup from y 0 up, joints = x of every place where it may be cut"""
+
+    def __init__(self, s, joints, name):
+        self.s, self.joints, self.name = s, np.asarray(joints, float), name
+
+    def turned(self):
+        return Run(self.s.mirrored(), -self.joints[::-1], self.name + "'")
+
+    def stones(self, a, b):
+        return self.s.slab(0, self.joints[a], self.joints[b])
+
+
+def row(s, y0, y1, name, least=0.012, apart=0.6, r=0.14, given=None):
+    """the stones of a slice (seams level) between two heights, their upright seams pulled straight"""
+    t = s.slab(1, y0, y1)
+    D, x, y = S.front(t, PX)
+    m = max(2, int(0.12 * len(y)))
+    face = np.where(np.isfinite(D[m:-m]), D[m:-m], np.nan)
+    J = Q.joints(D[m:-m], int(r / PX), least, int(apart / PX))[0] if given is None else [int(round((g - x[0]) / PX)) for g in given]
+    curves = [x[0] + Q.upright(D, j, int(0.12 / PX), int(r / PX)) * PX for j in J]
+    # the slice's own two ends: where its rounded corner lies as deep as a seam does
+    deep = np.nanmedian(face) - 0.03
+    ok = np.nanmean(face > deep, 0) > 0.5
+    ends = x[np.where(ok)[0][[0, -1]]]
+    at = [np.full(len(y), ends[0])] + curves + [np.full(len(y), ends[1])]
+    keep = [0] + [k for k in range(1, len(at) - 1) if ends[0] + 0.35 < at[k].mean() < ends[1] - 0.35] + [len(at) - 1]
+    at = [at[k] for k in keep]
+    to = [c.mean() for c in at]
+
+    def f(p):
+        a = np.stack([np.interp(p[:, 1], y[::-1], c[::-1]) for c in at], 1)
+        k = np.clip((p[:, :1] >= a).sum(1) - 1, 0, len(at) - 2)
+        i, T = np.arange(len(p)), np.asarray(to)
+        q = p.copy()
+        q[:, 0] = T[k] + (p[:, 0] - a[i, k]) / (a[i, k + 1] - a[i, k]) * (T[k + 1] - T[k])
+        q[:, 1] -= y0
+        return q
+
+    return Run(t.moved(f), to, name)
+
+
+def lay(runs, x0, x1, below=(), used=(), rng=None, gap=0.32, again=8.0, tries=400):
+    """stones from x0 to x1: [(run, first joint, last joint, dx)], and the x of all their joints. below: the joints of the row under it, which no joint
+    may come near; used: [(stone, x)] of the rows near by: no stone is seen twice within `again` metres"""
+    rng = rng or np.random.default_rng(0)
+    out, J, mine, x = [], [], [], x0 - rng.uniform(0, 1.5)
+    below = np.asarray(sorted(below))
+    J.append(x)
+    while x < x1:
+        best = None
+        for _ in range(tries):
+            r = runs[rng.integers(len(runs))]
+            a = int(rng.integers(len(r.joints) - 1))
+            b = min(len(r.joints) - 1, a + int(rng.integers(1, 4)))
+            at = r.joints[a + 1 : b + 1] - r.joints[a] + x
+            near = np.abs(below[None] - at[:, None]).min() if len(below) else 9.0
+            mid = (r.joints[a:b] + r.joints[a + 1 : b + 1]) / 2 - r.joints[a] + x
+            names = [(r.name.rstrip("'"), k if not r.name.endswith("'") else len(r.joints) - 2 - k) for k in range(a, b)]
+            twice = min([abs(m - u) for n, m in zip(names, mid) for q, u in list(used) + mine if q == n] or [99.0])
+            score = min(near / gap, 1) * 3 + min(twice / again, 1) * 3 + 0.15 * (b - a) + 0.3 * rng.random()
+            if best is None or score > best[0]:
+                best = (score, r, a, b, at, list(zip(names, mid)))
+        _, r, a, b, at, stones = best
+        out.append((r, a, b, x - r.joints[a]))
+        J += list(at)
+        mine += stones
+        x = at[-1]
+    return out, J, mine
+
+
+def build(rows, x0, x1):
+    """one soup of all rows [(laid, height)], ends cut square at x0 and x1"""
+    parts = []
+    for laid, h in rows:
+        for r, a, b, dx in laid:
+            t = r.stones(a, b)
+            t.P = t.P + np.array([dx, h, 0], np.float32)
+            parts.append(t)
+    s = parts[0]
+    for t in parts[1:]:
+        s = s + t
+    return s.slab(0, x0, x1)

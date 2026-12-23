@@ -1,0 +1,135 @@
+"""Towers of every height out of ONE generated tower: stand it upright and round, take it apart at its level seams, stack its courses again."""
+
+import numpy as np
+import seams as Q
+import soup as S
+
+
+def upright(s, rows=24):
+    """axis of the tower to x = z = 0 and upright, its ground plan round. s: any soup that stands about upright"""
+    lo, hi = s.box()
+    p = s.P.reshape(-1, 3)
+    ys, cs = [], []
+    for y in np.linspace(lo[1] + 0.06 * (hi[1] - lo[1]), lo[1] + 0.62 * (hi[1] - lo[1]), rows):
+        q = p[np.abs(p[:, 1] - y) < 0.012 * (hi[1] - lo[1])]
+        c = (q.min(0) + q.max(0)) / 2
+        for _ in range(8):  # the outermost point in every direction, then the circle through them
+            a = np.arctan2(q[:, 0] - c[0], q[:, 2] - c[2])
+            r = np.hypot(q[:, 0] - c[0], q[:, 2] - c[2])
+            b = ((a + np.pi) / (2 * np.pi) * 90).astype(int).clip(0, 89)
+            far = np.zeros(90)
+            np.maximum.at(far, b, r)
+            t = (np.arange(90) + 0.5) / 90 * 2 * np.pi - np.pi
+            ok = far > 0.6 * np.median(far)
+            A = np.stack([np.sin(t[ok]), np.cos(t[ok]), np.ones(ok.sum())], 1)
+            d = np.linalg.lstsq(A, far[ok], rcond=None)[0]
+            c = c + [d[0], 0, d[1]]
+        ys.append(y)
+        cs.append((c[0], c[2]))
+    fit = [np.polyfit(ys, np.array(cs)[:, k], 1) for k in (0, 1)]
+
+    def f(q):
+        q = q.copy()
+        q[:, 0] -= np.polyval(fit[0], q[:, 1])
+        q[:, 2] -= np.polyval(fit[1], q[:, 1])
+        q[:, 1] -= lo[1]
+        return q
+
+    return s.moved(f), fit
+
+
+def unrolled(s, R):
+    """the outside laid flat: x = angle * R (0 = the front), y, z = distance from the axis - R"""
+    parts = []
+    for side in (-1, 1):
+        t = s.cut(0, 0.0, side)
+        a = np.arctan2(t.P[:, :, 0], t.P[:, :, 2])
+        a = np.where(a * side < 0, np.where(np.abs(a) < np.pi / 2, 0.0, side * np.pi), a)  # corners on the cut belong to this half
+        r = np.hypot(t.P[:, :, 0], t.P[:, :, 2])
+        parts.append(S.Soup(np.stack([a * R, t.P[:, :, 1], r - R], 2).astype(np.float32), t.N, t.UV))
+    return parts[0] + parts[1]
+
+
+def bend(s, R, seams, to):
+    """seams: curves over the unrolled x; to: the heights they are pulled to"""
+
+    def f(p):
+        a = np.arctan2(p[:, 0], p[:, 2]) * R
+        h = np.stack([c(a) for c in seams], 1)
+        y, i = p[:, 1], np.arange(len(p))
+        k = np.clip((y[:, None] >= h).sum(1) - 1, 0, len(seams) - 2)
+        t = (y - h[i, k]) / (h[i, k + 1] - h[i, k])
+        T = np.asarray(to, float)
+        q = p.copy()
+        q[:, 1] = T[k] + t * (T[k + 1] - T[k])
+        return q
+
+    return s.moved(f)
+
+
+def rounded(s, R, D, x, y, rows):
+    """an oval ground plan made round: the slow swell (up to three waves round the tower) of the body between two heights is taken off everywhere"""
+    k = (y > rows[0]) & (y < rows[1])
+    d = np.nanmedian(np.where(np.isfinite(D[k]), D[k], np.nan), 0)
+    a, ok = x / R, np.isfinite(d)
+    A = lambda a: np.stack([np.ones_like(a)] + [g(n * a) for n in (1, 2, 3) for g in (np.cos, np.sin)], 1)  # noqa: E731
+    c = np.linalg.lstsq(A(a[ok]), d[ok], rcond=None)[0]
+
+    def f(p):
+        t, r = np.arctan2(p[:, 0], p[:, 2]), np.hypot(p[:, 0], p[:, 2])
+        g = (R + c[0]) / (R + A(t) @ c)
+        q = p.copy()
+        q[:, 0], q[:, 2] = np.sin(t) * r * g, np.cos(t) * r * g
+        return q
+
+    return s.moved(f), c
+
+
+def ring(s, y0, y1):
+    t = s.slab(1, y0, y1)
+    t.P = t.P - np.array([0, y0, 0], np.float32)
+    return t
+
+
+def joints(r, R, px=0.02, least=0.012, apart=0.7, reach=0.2):
+    """angles of the upright seams of a course"""
+    D, x, y = S.front(unrolled(r, R), px)
+    m = max(2, int(0.15 * len(y)))
+    n = D.shape[1] // 4
+    W = np.concatenate([D[:, -n:], D, D[:, :n]], 1)[m:-m]
+    J = Q.joints(W, int(reach / px), least, int(apart / px))[0]
+    a = [x[0] + (j - n) * px for j in J if n <= j < n + D.shape[1]]
+    return np.array(a) / R
+
+
+def turned(s, a, mirror=False):
+    s = s.mirrored() if mirror else s
+    M = S.turn(np.degrees(a)).astype(np.float32)
+    return S.Soup(s.P @ M.T, s.N @ M.T, s.UV)
+
+
+def stack(foot, courses, crown, height, seed=0):
+    """foot, crown: soups from y 0; courses: [(soup, height, joint angles)]. -> (soup, how much the courses were made higher)"""
+    rng = np.random.default_rng(seed)
+    fh, ch = foot.box()[1][1], crown.box()[1][1]
+    h = np.mean([c[1] for c in courses])
+    n = max(1, int(round((height - fh - ch) / h)))
+    k = (height - fh - ch) / (n * h)
+    out, y, below, last = foot, fh, None, -1
+    for _ in range(n):
+        i = int(rng.choice([j for j in range(len(courses)) if j != last or len(courses) == 1]))
+        s, hh, J = courses[i]
+        best = None
+        for _ in range(200):
+            a, m = rng.uniform(-np.pi, np.pi), bool(rng.integers(2))
+            t = np.mod((-J if m else J) + a, 2 * np.pi)
+            d = 9.0 if below is None else np.abs(np.angle(np.exp(1j * (t[:, None] - below[None])))).min()
+            if best is None or d > best[0]:
+                best = (d, a, m, t)
+        _, a, m, below = best
+        t = turned(s, a, m)
+        t.P = t.P * np.array([1, k * h / hh, 1], np.float32) + np.array([0, y, 0], np.float32)
+        out, y, last = out + t, y + k * h, i
+    crown = turned(crown, rng.uniform(-np.pi, np.pi))
+    crown.P = crown.P + np.array([0, y, 0], np.float32)
+    return out + crown, k

@@ -1,0 +1,114 @@
+"""The model-sheet orders for the pieces of the chosen castle (A, "Rook Set"): one object a picture, on white, for Tripo to turn into 3D.
+
+    python3 pieces.py <folder>     writes <folder>/prompts/<piece>.txt and <folder>/jobs.json; paint.py hands them to Codex
+
+The folder also needs ref/: castle_near.png and castle_far.png (the pictures dy chose from: A_wall, A_over_1) and finish.png (ref2_finish.png of orders.py).
+Every piece is ordered twice (_a, _b); the better one goes on.
+"""
+
+import json
+import os
+import sys
+
+HEAD = """A model sheet picture for a 3D modeller: ONE single object of a castle in a cheerful party game, alone on a pure white background.
+
+Images 1 and 2 are finished pictures of the castle. The object is a part of exactly this castle: same design, same stone, same proportions.
+Image 3 shows samples of the game's stone. Use it for the finish of the stone and nothing else.
+
+"""
+
+PIECE = {
+    "tower": (
+        "Square format, 1:1.",
+        """THE OBJECT: one round tower, the one at the left edge of image 1 and at the front left of image 2. It is one giant chess rook, complete from its lowest foot ring to its tops.
+From the bottom up:
+- a foot of two fat round rings lying on each other, the lower one the widest part of the tower;
+- a straight round body of exactly four level courses of very big smooth blocks. All four courses are equally high, each has nine or ten blocks round the tower, and the upright joints of one course stand over the middle of the blocks below;
+- one fat round collar ring that stands out from the body all round;
+- on the collar a low round parapet and six thick merlons, evenly spaced, with wide gaps between them; behind them a flat round floor of a few big slabs.
+Proportions: the whole tower is one and a quarter times as high as its lowest ring is wide. It stands perfectly upright, and every ring and every course runs perfectly level round it.
+CAMERA: from slightly above, so that the top of the floor behind the merlons can just be seen. A very long lens, almost no perspective. The whole tower is in the picture with a small margin all round.
+""",
+    ),
+    "wall": (
+        "Landscape format, 3:2.",
+        """THE OBJECT: one slice of the long outer wall of image 1, taken out of the endless wall like one slice of a loaf, without ladders. It is twelve metres long, eight and a half metres high and one and a half metres thick, and it is perfectly straight and perfectly flat.
+From the bottom up:
+- one fat half-round roll along the foot, made of long rounded stones, standing out from the wall;
+- exactly four level courses of very big smooth blocks. All four courses are equally high, about one and a quarter metres; the blocks are different in length, from one and a half to three metres, and the upright joints of one course stand over the middle of the blocks below;
+- one fat half-round collar roll of long rounded stones, standing out from the wall as far as the foot;
+- on the collar exactly three thick merlons, each one big smooth block, two metres and a half long, with gaps of one and a half metres between them and half a gap at both ends.
+Every course and both rolls begin and end with a whole rounded stone, so that the two ends of the slice are upright and flush.
+CAMERA: straight at the long front of the slice, turned only a little to the side and slightly above, so that the thin right end and the tops can just be seen. A very long lens, almost no perspective: the courses run almost level through the picture. The whole slice is in the picture with a small margin all round.
+""",
+    ),
+    "gate": (
+        "Landscape format, 3:2.",
+        """THE OBJECT: the square gate block at the right of image 1 and at the front right of image 2, alone. It is a solid block of a building, fifteen metres wide, eight and a half metres high and twelve metres deep, with straight upright walls and square corners.
+From the bottom up:
+- two fat half-round rolls lying on each other along its foot, round all its sides, open only at the gateway;
+- level courses of very big smooth blocks, each course about one and a quarter metres high; the corners are made of whole big blocks;
+- in the middle of the front one wide round-headed gateway, seven metres wide and six metres high, framed by nine fat wedge-shaped stones; in it, half a metre back, a closed portcullis of thick dark iron bars with a plain dark wall behind it;
+- one fat half-round collar roll along the top edge, round all its sides;
+- a flat roof of big smooth stone slabs, level with the top of the collar. No merlons, nothing stands on the roof.
+CAMERA: three quarters from the front left and from slightly above, so that the front, the left side and the roof can be seen. A very long lens, almost no perspective. The whole block is in the picture with a small margin all round.
+""",
+    ),
+    "ladder": (
+        "Square format, 1:1.",
+        """THE OBJECT: one of the wooden siege ladders of image 1, alone. Two straight, thick, round wooden poles with blunt rounded ends, side by side and parallel, and exactly eleven thick round rungs between them, evenly spaced, the ends of every rung let into the poles. It is six and a half metres long and three quarters of a metre wide, chunky and strong. Warm brown wood with a broad soft grain, no metal, no rope.
+CAMERA: the ladder stands upright. Seen from the front, turned a little to the side and slightly from above, so that the thickness of the poles can be seen. A very long lens, almost no perspective. The whole ladder is in the picture with a small margin above and below.
+""",
+    ),
+}
+
+TAIL = """
+FINISH: chunky, toy-like, stylized 3D as in a real-time party game. {stuff}
+
+LIGHT: soft white light from everywhere, as under a bright overcast sky. No sun and no cast shadows: every side is bright and shows its true colour, only the seams and the undersides are a little darker.
+
+RULES
+- Nothing else in the picture: no ground, no grass, no earth, no sky, no shadow on the ground, no other tower, wall, flag, ladder or person.
+- No text, no numbers, no arrows, no frame, no second view of the object.
+- No small bricks, no cracks, no stains, no moss, no grit. Not photorealistic.
+"""
+STONE = "The stone is a few very big blocks with generously rounded, soft edges and shallow seams that are really cut into it, and smooth faces with a faint hand-painted mottling. One warm sandstone colour on the whole object, about #EBCB9B."
+WOOD = "Soft rounded edges, smooth faces, one warm brown, about #A5672F."
+
+GROUND_HEAD = """A seamless, tileable square ground texture for a cheerful party game, seen exactly straight from above and filling the whole picture edge to edge.
+
+Image 1 is a finished picture of the place it belongs to: take the ground from there, its colour and its calm. Image 2 shows samples of the game's own surfaces, only for the finish.
+
+"""
+GROUND = {
+    "grass": """THE GROUND: the short, thick, healthy lawn of image 1, about three metres across. Soft little tufts of broad, blunt blades lying in all directions, hand-painted, with slow, faint changes between a fresh yellow-green and a slightly deeper green. Average colour about #7DB52E. No flowers, no clover, no stones, no bare spots, no path.
+""",
+    "earth": """THE GROUND: the smooth trodden earth of the bank under the ladders in image 1, about three metres across. Warm orange brown, average colour about #C98A4F, firm and dry, with a few very soft broad dents and here and there one small flat pebble pressed into it. No cracks, no gravel, no grass, no leaves, no footprints.
+""",
+    "slabs": """THE GROUND: the walk on top of the castle's walls, about four metres across. Big smooth stone slabs, about one metre each and all a little different in size, laid tight in straight courses, with generously rounded edges and shallow narrow seams. The same warm sandstone as the walls of image 1, average colour about #E3C493, smooth, with a faint hand-painted mottling. No cracks, no moss, no small stones, no pattern.
+""",
+}
+GROUND_TAIL = """
+LIGHT: perfectly even soft light, no shadows, no highlights, no darker or lighter corner: the left edge fits onto the right edge and the top onto the bottom without a visible seam.
+Stylized, soft and hand-painted, as in a real-time party game. Not photorealistic. No objects, no text, no frame.
+"""
+
+if __name__ == "__main__":
+    folder = sys.argv[1]
+    os.makedirs(os.path.join(folder, "prompts"), exist_ok=True)
+    jobs = {}
+    for name, (shape, text) in PIECE.items():
+        with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(HEAD + text + TAIL.format(stuff=WOOD if name == "ladder" else STONE))
+        for take in "ab":
+            jobs[f"{name}_{take}"] = {
+                "prompt": f"prompts/{name}.txt",
+                "refs": ["ref/castle_near.png", "ref/castle_far.png", "ref/finish.png"],
+                "shape": shape,
+            }
+    for name, text in GROUND.items():
+        with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(GROUND_HEAD + text + GROUND_TAIL)
+        jobs[name] = {"prompt": f"prompts/{name}.txt", "refs": ["ref/castle_near.png", "ref/finish.png"], "shape": "Square format, 1:1."}
+    with open(os.path.join(folder, "jobs.json"), "w", encoding="utf-8") as f:
+        json.dump(jobs, f, indent=1)

@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CODEX = max(glob.glob(os.path.expandvars(r"%LOCALAPPDATA%\OpenAI\Codex\bin\*\codex.exe")), key=os.path.getmtime)
 ASK = """Use your built-in image generation tool to make exactly ONE image from the order between the two lines below.
 The attached images are, in this order, the order's {count}. Hand all of them to the image tool as references.
-Give the tool the order word for word: do not shorten it, do not add anything. Landscape format, 3:2.
+Give the tool the order word for word: do not shorten it, do not add anything. {shape}
 Then copy the generated file to {out} (a path under the current folder) without resizing or converting it, and print that path.
 Do not draw anything with code. Do not read or change any other file. If the image tool is not available, say so and stop.
 ----------
@@ -33,7 +33,7 @@ def paint(name, job):
     missing = [r for r in refs if not os.path.exists(r)]
     if missing:
         return name, "MISSING " + ", ".join(missing), 0
-    ask = ASK.format(count=", ".join(f"Image {i + 1}" for i in range(len(refs))), out=out, order=order)
+    ask = ASK.format(count=", ".join(f"Image {i + 1}" for i in range(len(refs))), shape=job.get("shape", "Landscape format, 3:2."), out=out, order=order)
     cmd = [CODEX, "exec"]
     for r in refs:
         cmd += ["-i", r]
