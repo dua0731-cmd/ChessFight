@@ -210,8 +210,13 @@ namespace ChessFight.BotPlay
             {
                 On was = c.R[i - 1].Kind, now = c.R[i].Kind;
                 if (was == now) continue;
-                bool stood = c.R[i - 1].Stands;
-                var a = new Act { Row = i - 1, Land = c.R.Length, Down = i };
+                // (over the edge a moment before the press: it left from the last look it stood at, not from the empty ones after
+                // it - 44 such pieces had no leap at all, and the bot stopped at the edge or walked off it: lost 108 times of 113)
+                int off = i - 1;
+                if (now != On.Loose) while (off > 0 && i - off < 6 && c.R[off].Kind == On.Loose) off--;
+                was = c.R[off].Kind;
+                bool stood = c.R[off].Stands;
+                var a = new Act { Row = off, Land = c.R.Length, Down = i };
                 for (int j = i; j < c.R.Length; j++) if (c.R[j].Stands) { a.Land = j; break; }
                 for (int j = i; j < a.Land && j < c.R.Length; j++) if (c.R[j].Kind == On.Climb) { if (a.Wall == 0) a.Wall = j; a.Top = j; }
                 if ((now == On.Air || now == On.Climb) && (stood || was == On.Dive || was == On.Up))
