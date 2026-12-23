@@ -584,16 +584,18 @@ namespace ChessFight.PawnRush
 
         public void PoseRig(double time) => Rig(time);
 
-        // The trolley over the crown on the gantry's beam, and a chain from it to each of the crown's lugs.
+        // The trolley over the crown on the gantry's beam, and a chain from it to each of the crown's lugs (measured from the trolley's
+        // line: until R1153 the chains hung 45 m east of their rook, over the middle of the map).
         void Rig(double time)
         {
             Crown(time, out float y, out float z);
+            float x = trolley != null ? trolley.localPosition.x : 0f;
             if (trolley != null) trolley.localPosition = new Vector3(trolley.localPosition.x, trolley.localPosition.y, z);
             for (int k = 0; k < chains.Length && k < chainTops.Length; k++)
             {
                 var c = chains[k];
                 if (c == null) continue;
-                Vector3 from = new Vector3(chainTops[k].x, y + chainTops[k].y, z + chainTops[k].z), to = new Vector3(chainTops[k].x * .4f, beamY - .8f, z);
+                Vector3 from = new Vector3(x + chainTops[k].x, y + chainTops[k].y, z + chainTops[k].z), to = new Vector3(x + chainTops[k].x * .4f, beamY - .8f, z);
                 c.localPosition = (from + to) * .5f;
                 c.localRotation = Quaternion.FromToRotation(Vector3.up, (to - from).normalized);
                 c.localScale = new Vector3(c.localScale.x, (to - from).magnitude * .5f, c.localScale.z);

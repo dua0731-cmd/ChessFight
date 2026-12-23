@@ -26,7 +26,7 @@ namespace ChessFight.PawnRush
 
         const string DustMaterial = "KnightStables/Materials/KS_HoofDust";   // URP particles Simple Lit, soft, as the other maps' dust
         const float WatchDistance = 70f;
-        static readonly Color Stone = new Color(.86f, .82f, .74f, .62f), Earth = new Color(.66f, .47f, .33f, .6f), Wood = new Color(.72f, .6f, .46f, .6f);
+        static readonly Color Stone = new Color(.95f, .91f, .84f, .85f), Earth = new Color(.70f, .50f, .36f, .7f), Wood = new Color(.86f, .75f, .60f, .85f);
 
         // What each device did at the last frame's clock.
         readonly int[] lids = new int[B.HolesX * B.HolesZ];
@@ -104,14 +104,14 @@ namespace ChessFight.PawnRush
                     if (!Near(mid, from)) continue;
                     bool shut = state == 0;
                     // out of the gaps along its four edges: a quick jump at the rattle, a flat blow when it falls shut
-                    for (int k = Count(shut ? 9 : 14); k > 0; k--)
+                    for (int k = Count(shut ? 10 : 20); k > 0; k--)
                     {
                         float a = Random.Range(-1f, 1f), e = Random.value < .5f ? -1f : 1f, half = B.Hole * .5f;
                         bool side = Random.value < .5f;
                         var edge = side ? new Vector3(e * half, .05f, a * half) : new Vector3(a * half, .05f, e * half);
                         var out_ = new Vector3(side ? e : 0f, 0f, side ? 0f : e);
                         var way = shut ? out_ * Random.Range(.8f, 1.7f) + Vector3.up * Random.Range(.1f, .5f) : out_ * Random.Range(-.3f, .5f) + Vector3.up * Random.Range(1.2f, 2.3f);
-                        Puff(mid + edge, way, Random.Range(.3f, .55f), Random.Range(.6f, 1.1f), Random.value < .5f ? Stone : Wood);
+                        Puff(mid + edge, way, Random.Range(.42f, .75f), Random.Range(.7f, 1.2f), Random.value < .5f ? Stone : Wood);
                     }
                 }
         }

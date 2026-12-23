@@ -1,6 +1,6 @@
-R1153: the rook rampart's models after the fifth Unity pass
+R1153: the rook rampart's models after the sixth Unity pass
 
-The whole end stones at every open end of a parapet stood inside out in Unity (a mirrored copy); poles for the king's banner and the pennants; the banner's picture from Codex. Made on JY's PC with join/pc/rampart_make.ps1.
+Made on JY's PC with join/pc/rampart_make.ps1.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01Qa4SF25jinyGQtikQDpbEo

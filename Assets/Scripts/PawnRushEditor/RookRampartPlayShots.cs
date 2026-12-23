@@ -77,8 +77,8 @@ namespace ChessFight.PawnRush.Editor
             new Shot("knight", 4.0, V(-32.5f, 16.6f, 80f), V(-37.5f, 14.4f, 90f), 58f),
             new Shot("house", 4.0, V(-40f, 25.5f, 109f), V(-13f, 26.5f, 112f), 60f),
             new Shot("banner", 4.0, V(-23f, 24.2f, 108.5f), V(-15f, 26.4f, 112f), 60f),
-            new Shot("gust", 5.0, V(-23f, 24.2f, 108.5f), V(-15f, 26.4f, 112f), 60f),
-            new Shot("roof", 5.0, V(-27f, 35f, 88f), V(-4f, 36f, 108f), 60f),
+            new Shot("gust", 2.2, V(-23f, 24.2f, 108.5f), V(-15f, 26.4f, 112f), 60f),
+            new Shot("roof", 2.2, V(-27f, 35f, 88f), V(-4f, 36f, 108f), 60f),
             new Shot("keep", 4.0, V(-5f, 33f, 112f), V(0f, 32f, 147f), 60f),
             new Shot("back", 4.0, V(2f, 41f, 143f), V(-6f, 8f, 40f), 60f),
         };

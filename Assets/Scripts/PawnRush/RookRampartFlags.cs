@@ -25,7 +25,7 @@ namespace ChessFight.PawnRush
 
         // The banner: its pole's radius with the cloth on it, how far the cloth lies in front of the plate, its folds at rest, the
         // wave that runs down it in the wind (metres).
-        const float Rod = .105f, RodY = .05f, Off = .035f, Fold = .045f, Wave = .035f;
+        const float Rod = .105f, RodY = .05f, Off = .035f, Fold = .06f, Wave = .035f;
         const int Across = 16, Over = 5, Down = 20;
 
         // A cloth as a net of points, drawn from both sides: columns to the right of whoever faces it, rows down.
@@ -109,7 +109,7 @@ namespace ChessFight.PawnRush
         sealed class Pennant
         {
             public Cloth cloth;
-            public float long_, half, phase;
+            public float long_, half, phase, least;   // least: the wind it always has
         }
 
         readonly List<Length> lengths = new List<Length>();
@@ -135,9 +135,9 @@ namespace ChessFight.PawnRush
             Banner(Lower, material, .5f, 0f);
             var poles = new List<Transform>();
             Find(transform, PennantName, poles);
-            foreach (var pole in poles) Fly(pole.parent, pole.localPosition, 2f, .4f, material);
-            // the two blue roofs' own (outfit.statics puts their poles up)
-            foreach (float side in new[] { -1f, 1f }) Fly(transform, new Vector3(side * RoofX, RoofPoleTop - .55f, RoofZ), 2.6f, .5f, material);
+            foreach (var pole in poles) Fly(pole.parent, pole.localPosition, 2f, .4f, 0f, material);
+            // the two blue roofs' own (outfit.statics puts their poles up): a breeze up there never quite dies, they warn of nothing
+            foreach (float side in new[] { -1f, 1f }) Fly(transform, new Vector3(side * RoofX, RoofPoleTop - .55f, RoofZ), 2.6f, .5f, .6f, material);
             Pose(ObstacleClock.Now, true);
         }
 
@@ -161,11 +161,11 @@ namespace ChessFight.PawnRush
             }
         }
 
-        void Fly(Transform under, Vector3 at, float long_, float half, Material material)
+        void Fly(Transform under, Vector3 at, float long_, float half, float least, Material material)
         {
             // a plain blue spot of the banner's picture, between its border and its crown
             var cloth = new Cloth(PennantName + " (cloth)", under, at, 14, 6, material, (u, v) => new Vector2(Mathf.Lerp(.065f, .155f, u), Mathf.Lerp(.95f, .6f, v)));
-            pennants.Add(new Pennant { cloth = cloth, long_ = long_, half = half, phase = pennants.Count * 1.7f });
+            pennants.Add(new Pennant { cloth = cloth, long_ = long_, half = half, least = least, phase = pennants.Count * 1.7f });
         }
 
         static void Find(Transform t, string name, List<Transform> into)
@@ -190,7 +190,7 @@ namespace ChessFight.PawnRush
             laid = true;
             float t = (float)T.Mod(time, 1000.0), wind = Wind(time);
             foreach (var length in lengths) Drape(length, t, wind);
-            foreach (var pennant in pennants) Stream(pennant, t, wind);
+            foreach (var pennant in pennants) Stream(pennant, t, Mathf.Max(wind, pennant.least));
         }
 
         // 0 calm .. 1 blowing: up within a third of a second when the builder's pennants begin to stream (a second before the
@@ -263,7 +263,7 @@ namespace ChessFight.PawnRush
         {
             var cloth = p.cloth;
             int w = cloth.cols + 1;
-            float slack = 1f - wind, fall = (74f * slack + 5f * wind + 3f * slack * Mathf.Sin(t * 1.1f + p.phase)) * Mathf.Deg2Rad;
+            float slack = 1f - wind, fall = (62f * slack + 5f * wind + 3f * slack * Mathf.Sin(t * 1.1f + p.phase)) * Mathf.Deg2Rad;
             float cos = Mathf.Cos(fall), sin = Mathf.Sin(fall);
             for (int c = 0; c <= cloth.cols; c++)
             {

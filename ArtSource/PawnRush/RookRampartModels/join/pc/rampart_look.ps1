@@ -1,6 +1,6 @@
 # R1153 (rook rampart): puts one pass's Unity pictures (as JPG) on the work branch, in Docs/PawnRush/Checks like the other maps' check pictures.
 # Works in a small worktree of its own without a checkout; the project folder's own files, branch and index stay as they are.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_look.ps1 -Pass 5
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_look.ps1 -Pass 6
 param([Parameter(Mandatory = $true)][string]$Pass)
 $ErrorActionPreference = 'Stop'
 $root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight'

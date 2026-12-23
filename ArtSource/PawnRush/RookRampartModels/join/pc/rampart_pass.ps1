@@ -1,5 +1,5 @@
 # R1153 (rook rampart): puts the rampart's files into the Unity copy, runs one Unity job there, or puts the copy back.
-# Only adds files of its own; the one existing file it changes (RookRampartBuilder.cs) is backed up first and restored by "back".
+# Only adds files of its own; the three existing files it changes (the grey box's own code) are backed up first and restored by "back".
 #   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run put|shots|check|play|look|state|back -Pass 1
 param(
     [Parameter(Mandatory = $true)][ValidateSet('put', 'shots', 'check', 'play', 'look', 'state', 'back')][string]$Run,
@@ -14,7 +14,13 @@ $copy = 'C:\cf-pr5\ChessFight'
 $out = Join-Path $here ('out\pass' + $Pass)
 $backup = Join-Path $here 'backup'
 $list = Join-Path $here 'added.txt'
-$builder = 'Assets/Scripts/PawnRush/RookRampartBuilder.cs'
+# The grey box's files it changes, each with git's name for the words it must have before (they are the same on main): with others nothing is put in.
+$changed = @{
+    'Assets/Scripts/PawnRush/RookRampartBuilder.cs'         = '521b72c1e8b03228a7e545d3eb293161af0bba65'
+    'Assets/Scripts/PawnRush/RookRampartBuilder.Devices.cs' = 'c90c48c32a79053f25672a260eb1dc1b37932a57'
+    'Assets/Scripts/PawnRush/RookRampartMovers.cs'          = '01fcafbe63ba649862579055380bbd2c6c748008'
+}
+function Kept([string]$file) { Join-Path $backup ([System.IO.Path]::GetFileName($file)) }
 $own = '^(Assets/Resources/RookRampart(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/)|Assets/Scripts/PawnRush/RookRampart(Dressing|Light|WayDecals|Flags|Fx)\.cs(\.meta)?$|Assets/Scripts/PawnRushEditor/RookRampartPlayShots\.cs(\.meta)?$)'
 New-Item -ItemType Directory -Force -Path $out, $backup | Out-Null
 
@@ -63,11 +69,15 @@ switch ($Run) {
     'put' {
         if (@(Unity-On-Copy).Count -gt 0) { throw 'A Unity is open on the copy.' }
         if ((Free) -lt 4.5) { throw ('Only ' + (Free) + ' GB free on C:') }
-        $kept = Join-Path $backup 'RookRampartBuilder.cs'
-        if (-not (Test-Path -LiteralPath $kept)) {
+        $missing = @($changed.Keys | Where-Object { -not (Test-Path -LiteralPath (Kept $_)) })
+        if ($missing.Count -gt 0) {
             $dirty = & git -C $copy status --short
             if ($dirty) { Say 'the copy already has changes:'; $dirty | Select-Object -First 20 | ForEach-Object { Say ('  ' + $_) }; throw 'The copy is not clean: nothing was put in.' }
-            Copy-Item -LiteralPath (Join-Path $copy $builder) -Destination $kept
+            foreach ($file in $missing) {
+                $words = & git -C $copy rev-parse ('HEAD:' + $file)
+                if ($words -ne $changed[$file]) { throw ('The copy has other words in ' + $file + ': nothing was put in.') }
+                Copy-Item -LiteralPath (Join-Path $copy $file) -Destination (Kept $file)
+            }
         }
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $names = @()
@@ -78,12 +88,12 @@ switch ($Run) {
             try {
                 foreach ($e in $z.Entries) {
                     if ($e.FullName.EndsWith('/')) { continue }
-                    if ($e.FullName -ne $builder -and $e.FullName -notmatch $own) { throw ('unexpected file in ' + $zip.Name + ': ' + $e.FullName) }
+                    if (-not $changed.ContainsKey($e.FullName) -and $e.FullName -notmatch $own) { throw ('unexpected file in ' + $zip.Name + ': ' + $e.FullName) }
                     $to = Join-Path $copy ($e.FullName -replace '/', '\')
                     $dir = Split-Path $to -Parent
                     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
                     [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $to, $true)
-                    if ($e.FullName -ne $builder) { $names += $e.FullName }
+                    if (-not $changed.ContainsKey($e.FullName)) { $names += $e.FullName }
                 }
             } finally { $z.Dispose() }
             Say ('put ' + $zip.Name + ' in')
@@ -134,7 +144,7 @@ switch ($Run) {
             $dir = Join-Path $copy $top
             if ((Test-Path -LiteralPath $dir) -and @(Get-ChildItem -LiteralPath $dir -Recurse -File).Count -eq 0) { Remove-Item -LiteralPath $dir -Recurse -Force }
         }
-        Copy-Item -LiteralPath (Join-Path $backup 'RookRampartBuilder.cs') -Destination (Join-Path $copy $builder) -Force
+        foreach ($file in $changed.Keys) { if (Test-Path -LiteralPath (Kept $file)) { Copy-Item -LiteralPath (Kept $file) -Destination (Join-Path $copy $file) -Force } }
         # Unity rewrites this list when it opens: with the same words only its line ends differ, and git has them back. git's warnings about line
         # ends come as error lines, which must not stop the script here.
         $written = 'Assets/Resources/Loading/PawnRushCourse.txt'

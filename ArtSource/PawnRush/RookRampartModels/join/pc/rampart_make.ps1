@@ -3,7 +3,8 @@
 # Writes only under Logs\rampart_unity.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_make.ps1 -Pass 5 [-Banner <Codex's picture>] [-Grass "1.125 1.337 0.86"]
 # -Grass makes the lawn lighter once more each time: only for a new wish.
-param([string]$Pass = '5', [string]$Banner = '', [string]$Grass = '', [int]$Minutes = 10)
+# -Code: only the scripts and materials, when the models stay as they are.
+param([string]$Pass = '6', [string]$Banner = '', [string]$Grass = '', [switch]$Code, [int]$Minutes = 10)
 $ErrorActionPreference = 'Stop'
 $root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight'
 $here = Join-Path $root 'Logs\rampart_unity'
@@ -31,11 +32,14 @@ $source = Join-Path $make 'source.zip'
 Git-Do @('archive', '--format=zip', '-o', $source, 'FETCH_HEAD', 'ArtSource/PawnRush/RookRampartModels/join', 'ArtSource/PawnRush/RookRampartModels/preview', 'ArtSource/Common/ModelImportTemplate.fbx.meta')
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::ExtractToDirectory($source, $repo)
-$code = Join-Path $here ('pass' + $Pass + '_code.zip')
-if (Test-Path -LiteralPath $code) { Remove-Item -LiteralPath $code -Force }
+$scripts = Join-Path $here ('pass' + $Pass + '_code.zip')
+if (Test-Path -LiteralPath $scripts) { Remove-Item -LiteralPath $scripts -Force }
 $words = @('Dressing', 'Light', 'WayDecals', 'Flags', 'Fx' | ForEach-Object { 'Assets/Scripts/PawnRush/RookRampart' + $_ + '.cs'; 'Assets/Scripts/PawnRush/RookRampart' + $_ + '.cs.meta' })
+$words += @('Assets/Scripts/PawnRush/RookRampartMovers.cs', 'Assets/Scripts/PawnRush/RookRampartBuilder.cs', 'Assets/Scripts/PawnRush/RookRampartBuilder.Devices.cs')
 $words += @('Assets/Scripts/PawnRushEditor/RookRampartPlayShots.cs', 'Assets/Scripts/PawnRushEditor/RookRampartPlayShots.cs.meta', 'Assets/Resources/RookRampart/Materials', 'Assets/Art/RookRampart/Textures/RR_Banner_Albedo.png.meta')
-Git-Do (@('archive', '--format=zip', '-o', $code, 'FETCH_HEAD') + $words)
+Git-Do (@('archive', '--format=zip', '-o', $scripts, 'FETCH_HEAD') + $words)
+Say ((Get-Item -LiteralPath $scripts).Name + ' made')
+if ($Code) { return }
 
 $more = @()
 if ($Banner) {
