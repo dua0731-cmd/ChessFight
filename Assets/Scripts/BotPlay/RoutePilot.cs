@@ -238,6 +238,7 @@ namespace ChessFight.BotPlay
                 if (T - idleSince > 7.0) { course.Went(stood, 2f); stood = null; searching = false; nextThink = 0; }
                 return;
             }
+            if (Dodge(ref input, about, T)) return;
             // (no piece near that it can get to: somebody else steers - the eyes along the route - till there is one)
             if (T - idleSince < .7 || searching) return;
             if (!Lost) world.Line("route_lost")?.S("bot", name).V("pos", hips - course.Origin).I("near", spots.Count).End();
@@ -263,13 +264,14 @@ namespace ChessFight.BotPlay
 
         // Waiting on still floor, and something is about to come down there (the observatory's shooting stars show their ring
         // 0.9 s before; 32 of 82 knock-downs of waiting bots there, 12-24): out from under it, back when it is over.
+        Clip about;                                   // the last piece it was on: what comes down near it is known by that
         double dodgeLook, dodgeTill = -1;
         Vector3 dodgeTo;
         public int Dodges;
 
         bool Dodge(ref PawnInput input, Clip by, double T)
         {
-            if (!ground || by.R[by.R.Length - 1].Kind == On.Mover && clip == null) return false;
+            if (!ground || by == null || by == stood && clip == null && by.R[by.R.Length - 1].Kind == On.Mover) return false;
             if (T >= dodgeLook || T < dodgeLook - 1.0)
             {
                 dodgeLook = T + .1;
@@ -538,7 +540,7 @@ namespace ChessFight.BotPlay
                     {
                         if (side > .9f || on > 1.3f) { Drop("off_line"); return; }
                         // (a gap a sprint is needed for, and it has hardly any speed: not into the water, another go at it)
-                        if (a.Land <= last && a.What == Do.Jump && fast < Wanted(a, T) - 1.9f && slowTries < 2) { slowTries++; Drop("slow"); return; }
+                        if (a.Land <= last && a.What == Do.Jump && fast < Wanted(a, T) - 1.9f && slowTries < 2 && course.ClearSpot(clip, hips, T, 1.5f) >= 1.5f) { slowTries++; Drop("slow"); return; }
                         slowTries = 0;
                         Leave(act, T);
                         if (a.What == Do.Jump)
@@ -814,7 +816,7 @@ namespace ChessFight.BotPlay
 
         void Take(Leg l, double T)
         {
-            clip = l.C;
+            clip = about = l.C;
             t0 = l.T0;
             row = wentRow = l.From;
             act = ActAfter(row);
@@ -1199,14 +1201,16 @@ namespace ChessFight.BotPlay
             rootAt = T;
             rootGo = float.MaxValue;
             int asked = 0;
-            foreach (var o in order)
-            {
-                if (cands.Count >= 10 || ++asked > 30) break;
-                var at = course.Place(o.c.C, o.c.From, T);
-                if (!aboard && Flat(at - hips).magnitude > .5f && (!course.Walk(hips, at) || !course.WayClear(hips, at, T))) continue;
-                cands.Add(o.c);
-                rootGo = Mathf.Min(rootGo, (o.c.C.R.Length - 1 - o.c.From) * Step + course.ToGo(o.c.C));
-            }
+            for (int pass = 0; pass < 2 && cands.Count == 0; pass++)
+                foreach (var o in order)
+                {
+                    if (cands.Count >= 10 || ++asked > (pass + 1) * 30) break;
+                    var at = course.Place(o.c.C, o.c.From, T);
+                    // (one with something over the way there only when there is no other: standing here is no better)
+                    if (!aboard && Flat(at - hips).magnitude > .5f && (!course.Walk(hips, at) || pass == 0 && !course.WayClear(hips, at, T))) continue;
+                    cands.Add(o.c);
+                    rootGo = Mathf.Min(rootGo, (o.c.C.R.Length - 1 - o.c.From) * Step + course.ToGo(o.c.C));
+                }
             if (cands.Count == 0) { searching = false; return false; }
             Joins++;
             open = -2;                                // (the candidates are these, not a piece's next ones)
@@ -1274,10 +1278,12 @@ namespace ChessFight.BotPlay
                 {
                     // (come into at a run: with the speed it has at the end of the way before, or a run-up of its own)
                     bool stands = open < 0 || open == 0 && rootClip != null && rootClip == stood && clip == null;
-                    if (!RunsInto(c.C, stands ? Vector3.zero : RouteCourse.Ends(nodes[open].C)))
+                    var with = stands ? Vector3.zero : RouteCourse.Ends(nodes[open].C);
+                    if (!RunsInto(c.C, with))
                     {
                         if (course.RunRoom(c.C)) link += RunUpTime;
-                        else tryExtra = 2f;                 // (its first jump comes short, half the time)
+                        // (its first jump comes short, half the time - from a stand on a star's petal every time, 12-24)
+                        else tryExtra = 2f + 2f * Mathf.Max(0f, course.Into(c.C) - 1.2f - Mathf.Max(0f, Vector3.Dot(with, RouteCourse.Starts(c.C))));
                     }
                 }
                 tryAt = Math.Max(from + link, T + .02);

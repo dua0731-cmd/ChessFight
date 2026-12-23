@@ -83,13 +83,32 @@ namespace ChessFight.BotPlay
             return x == null || Clears(x, from, to, len, now, now + len / WalkSpeed + .2);
         }
 
+        // (what meets it where it stands, or where it goes as it gets there, is floor that moves - the observatory's petals and
+        // rings, on which no two pieces were joined any more, 12-24 - or what it is right to walk away from)
+        readonly List<BotEyes.Mover> over = new List<BotEyes.Mover>();
+
+        void Floors(Vector3 hips, double t)
+        {
+            var feet = hips - Vector3.up * Book.Stand;
+            for (int i = 0; i < 4 && over.Count > 0; i++)
+            {
+                var m = eyes.Meets(over, feet, t, BotEyes.RouteRadius, BotEyes.BodyHeight, null);
+                if (m == null) return;
+                over.Remove(m);
+            }
+        }
+
         bool Clears(Cross x, Vector3 a, Vector3 b, float len, double go, double till)
         {
+            over.Clear();
+            over.AddRange(x.Near);
+            Floors(a, go);
+            Floors(b, till);
             for (double t = go; t < till + .05; t += Tick)
             {
                 Spend(1);
                 var feet = Vector3.Lerp(a, b, (float)(t - go) * WalkSpeed / Mathf.Max(.1f, len)) - Vector3.up * Book.Stand;
-                if (x.Near.Count > 0 && eyes.Meets(x.Near, feet, t, BotEyes.RouteRadius, BotEyes.BodyHeight, null) != null || x.Threats.Count > 0 && Threat(x.Threats, false, feet, t)) return false;
+                if (over.Count > 0 && eyes.Meets(over, feet, t, BotEyes.RouteRadius, BotEyes.BodyHeight, null) != null || x.Threats.Count > 0 && Threat(x.Threats, false, feet, t)) return false;
             }
             return true;
         }
