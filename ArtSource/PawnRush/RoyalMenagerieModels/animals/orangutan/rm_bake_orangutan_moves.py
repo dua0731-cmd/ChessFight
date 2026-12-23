@@ -2,7 +2,7 @@
 (R1121, 12-22, the user: "평소에 가만히 있는게 아니라 제자리에서 다리 손 몸 웃기게 움직이면서 ... 이 모든 것 지금방식대로 자연스럽게 연출 해",
 "손가락 움직임도 다 계산해서 자연스럽게 해").
 
-    python rm_bake_orangutan_moves.py [--only=Come1,Up1] [--no-bake] [--install]
+    python rm_bake_orangutan_moves.py [--only=Come1,Up1 | --redo=Come1,Up1] [--jobs=6] [--no-bake] [--install]
 
 A plain Python with numpy runs it; Blender (found below, or $BLENDER) is only started to read and to write the FBX:
   1. the rig out of Assets/Resources/RoyalMenagerie/Animals/RM_A_Orangutan.fbx (mesh, weights, rest) - once, kept in the work folder;
@@ -12,6 +12,7 @@ A plain Python with numpy runs it; Blender (found below, or $BLENDER) is only st
   3. the same file written again with those takes (AN_Orangutan_<move>) in place of the ones it had, read back and compared: mesh,
      weights and rest as they were, every bone of every move where numpy put it;
   4. --install: over Unity's file (its .meta is not touched).
+--redo solves only these again and takes the others from the last run: only when nothing those are made of has changed since.
 The root bone carries the way it walks: Unity puts the model where the move starts (OrangutanMotion).
 """
 import math
@@ -286,13 +287,16 @@ def main():
     import rm_orang_rig as O
     M.prepare(O.Rig(RIG))                       # (the grids of its body made once, before the others want them)
     d = {"bones": np.load(RIG)["names"], "clips": np.array(names), "fps": np.array(float(FPS))}
-    with Pool(max(1, min(6, len(names), (os.cpu_count() or 4) - 2))) as pool:
-        for name, out, text in pool.imap(solve, names, chunksize=1):
+    todo = opt["redo"].split(",") if "redo" in opt else names
+    if "redo" in opt:                           # (all the others as they were solved last: only when nothing they are made of has changed)
+        d.update({k: v for k, v in np.load(MOVES).items() if k.split("/")[0] in names and k.split("/")[0] not in todo})
+    with Pool(max(1, min(int(opt.get("jobs", 6)), len(todo), (os.cpu_count() or 4) - 2))) as pool:
+        for name, out, text in pool.imap(solve, todo, chunksize=1):
             print(text, flush=True)
             d.update({name + "/" + k: v for k, v in out.items()})
     np.savez(MOVES, **d)
     print("%d moves, %d frames, %.1f s" % (len(names), sum(len(d[n + "/Q"]) for n in names), sum(float(d[n + "/T"]) for n in names)))
-    with Pool(max(1, min(6, len(names), (os.cpu_count() or 4) - 2))) as pool:
+    with Pool(max(1, min(int(opt.get("jobs", 6)), len(names), (os.cpu_count() or 4) - 2))) as pool:
         deep = sorted((q for r in pool.imap(under, names, chunksize=1) for q in r), key=lambda q: -q[2])
     print("[orangutan] in the floor or the step beside: at most " + ", ".join("%s %.2f m (%s %.2f s)" % (k, *next((q[2], q[0], q[3]) for q in deep if q[1].startswith(k))) for k in UNDER))
     deep = [q for q in deep if q[2] > UNDER[q[1].split("_")[0]]]

@@ -2118,7 +2118,7 @@ namespace ChessFight.PawnRush
         public static readonly float[] StepB1 = { -12f, -16.5f, -21f, -25.5f };
         public static readonly float[] StepY = { L2, L2 + 1.1f, L2 + 2.2f, L2 + 3.3f };
         // Its lane, along a radius: the step's middle, OrangEdge degrees from the next one up. The fourth's is a quarter of a degree
-        // on: it sets them down 0.7 m in from the rim of the observatory's round base, and its thumb still passes by that. It lives
+        // on: it sets them down 0.8 m in from the rim of the observatory's round base, and its thumb still passes by that. It lives
         // at HomeR, stands at StandR to lift from the nearer square, OrangGap further in for the farther one; a square's middle is
         // OrangNear ahead of where it stands for it.
         public static readonly float[] LaneB = { -9.75f, -14.25f, -18.75f, -23.5f };
@@ -2225,10 +2225,11 @@ namespace ChessFight.PawnRush
         {
             new Keys(1.25f, 0f, 2.7f, 2.55f), new Keys(1.25f, 0f, 2.6f, -2.95f, 3.08f, -3.4f), new Keys(1.25f, 0f, 2.8f, -3.4f),
         };
+        // (12-23: set down further ahead, .45 up and .65 down - the hand goes by before the next orangutan, not through its chest)
         static readonly Keys[][] handAhead =
         {
-            new[] { new Keys(.25f, OrangNear + OrangGap, 1.45f, 2.7f + .45f * OrangGap, 2.7f, 3.05f), new Keys(.25f, OrangNear, 1.45f, 2.7f, 2.7f, 3.05f) },
-            new[] { new Keys(.25f, OrangNear + OrangGap, 1.45f, 2.7f + .45f * OrangGap, 3.08f, 2.05f), new Keys(.25f, OrangNear, 1.45f, 2.7f, 3.08f, 2.05f) },
+            new[] { new Keys(.25f, OrangNear + OrangGap, 1.45f, 2.7f + .45f * OrangGap, 2.7f, 3.5f), new Keys(.25f, OrangNear, 1.45f, 2.7f, 2.7f, 3.5f) },
+            new[] { new Keys(.25f, OrangNear + OrangGap, 1.45f, 2.7f + .45f * OrangGap, 3.08f, 2.7f), new Keys(.25f, OrangNear, 1.45f, 2.7f, 3.08f, 2.7f) },
             new[] { new Keys(.25f, OrangNear + OrangGap, 1.45f, 2.7f + .45f * OrangGap, 2.8f, 2.2f), new Keys(.25f, OrangNear, 1.45f, 2.7f, 2.8f, 2.2f) },
         };
         static readonly Keys[] handUp =

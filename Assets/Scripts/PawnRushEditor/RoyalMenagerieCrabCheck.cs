@@ -411,6 +411,7 @@ namespace ChessFight.PawnRush.Editor
             public Vector3 Apart;       // from the host's world to the other's
             public Scene[] Plan;
             public CrabGauge HostGauge, ThereGauge;
+            public double Born;                                     // scene time it was put down
             public readonly List<Turn> Turns = new List<Turn>();
             readonly GripStrip strip = new GripStrip { Who = "another PC's" };
             Vector3 home;
@@ -469,7 +470,9 @@ namespace ChessFight.PawnRush.Editor
             // After each frame.
             public void Look(double stepped, bool drawn)
             {
-                if (drawn) { HostGauge.Look(); ThereGauge.Look(); }
+                // (not before the copies have stepped with the clock: they are put down where their file begins, and on the online
+                // clock the first step takes them up to 1.5 m along it at once, 12-23)
+                if (drawn && Time.fixedTimeAsDouble > Born + .1) { HostGauge.Look(); ThereGauge.Look(); }
                 else { HostGauge.Skip(); ThereGauge.Skip(); }
                 var turn = Last;
                 if (turn == null || turn.Over) return;
@@ -533,6 +536,7 @@ namespace ChessFight.PawnRush.Editor
                 link.One = PlaceCrabPawn("the host's, crab " + crab.Index, link.transform, before + host);
                 link.Shown = PlaceCrabPawn("as another PC shows it, crab " + crab.Index, link.transform, before + there);
                 link.Apart = there - host;
+                link.Born = Time.fixedTimeAsDouble;
                 link.Plan = i == 0 ? new[] { CrabLink.Scene.OnlyThere, CrabLink.Scene.OnlyHost, CrabLink.Scene.Gone, CrabLink.Scene.Same }
                                    : new[] { CrabLink.Scene.Gone, CrabLink.Scene.Same, CrabLink.Scene.OnlyThere, CrabLink.Scene.OnlyHost };
                 crabLinks.Add(link);

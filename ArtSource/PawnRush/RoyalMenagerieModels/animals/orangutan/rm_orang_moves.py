@@ -31,10 +31,10 @@ RISE_F = [(.25, NEAR), (1.45, 2.70)]
 RISE_U = [(.07, 0.0), (.17, .15), (.27, .36), (.40, .58), (1.10, 1.86), (1.45, 2.30), (1.70, 2.30)]
 # out: the hand goes out from under them; open: when their floor goes (they drop off its fingertips); land: onto what
 WAYS = {
-    "Up": dict(r=[(1.25, 0), (2.70, 2.55)], f=RISE_F + [(2.70, 3.05)], u=RISE_U + [(2.70, STEP + FREE), (3.00, STEP + FREE - .06)],
+    "Up": dict(r=[(1.25, 0), (2.70, 2.55)], f=RISE_F + [(2.70, 3.50)], u=RISE_U + [(2.70, STEP + FREE), (3.00, STEP + FREE - .06)],
                a=[(1.25, 0), (2.70, 38)], T=4.60, out=2.68, open=2.98, land=STEP),
     # (down over its own step's edge: the wrist by the edge, the fingers hanging down to the lower step like a slide)
-    "Down": dict(r=[(1.25, 0), (2.60, -2.95), (3.08, -3.40)], f=RISE_F + [(3.08, 2.05)],
+    "Down": dict(r=[(1.25, 0), (2.60, -2.95), (3.08, -3.40)], f=RISE_F + [(3.08, 2.70)],
                  u=RISE_U[:6] + [(1.62, 2.30), (2.20, 1.66), (2.70, .62), (3.00, 0.0), (3.12, -.10)], a=[(1.25, 0), (3.00, -66)],
                  T=4.80, out=3.08, open=3.36, land=-STEP),
     "Flat": dict(r=[(1.25, 0), (2.80, -3.40)], f=RISE_F + [(2.80, 2.20)], u=RISE_U + [(2.80, FREE), (3.10, FREE - .06)], a=[(1.25, 0), (2.75, -64)],
@@ -45,11 +45,14 @@ R_FOOT, R_FIST = (.92, -.25), {"l": (1.15, 1.70), "r": (.86, 1.71)}      # (so f
                                                                                   # one clear of the step beside it)
 ARR_BODY = dict(pf=-.16, pu=1.22, pb=27, pt=-7, sb=21, st=-9, hb=16, kl=38, kr=38)
 ARR_FOOT, ARR_FIST = (.95, .0), (1.17, 2.36)     # (the fist ahead of its chin: bent down so far, under it it would stand in its chest)
-ARR_ELBOW = (.50, -.83, -.20)           # its left elbow there
+ARR_ELBOW = (.28, .10, -.95)            # its left elbow there
+ARR_ELBOW_R = (.48, -.62, -.63)         # its right one, that hand held out (not as at home: HOME_ELBOW)
 OFF = .15                               # its hand's hollow lies this far to the ring finger's side of the middle finger's line
 IN = 14.0                               # its fingers' line points this much to its left
 ARR_DIP, ARR_BACK, HOLD = 9.0, 2.95, 1.70   # fingers down to the floor; the wrist behind the target; behind the hollow once it holds
 FIST_K, FIST_M = (-.08, .19, -1.0), (.47, -.89, -.20)      # its palms back and a little out, as apes stand on them
+THIGH_ELBOW = (.50, -.65, -.55)         # its left elbow with that hand on its thigh
+TELL = 1.40                             # from here on it shows which way they go (they are lifted straight up till 1.25 s)
 CLEAR = {"thumb": (-4, -2, -2)}         # the hand spread to be laid down: its thumb not into the step beside the lane
 
 
@@ -156,6 +159,7 @@ def come(rig, name, dist, T, cycles, R0=HOME_R):
     m.hand("l", end - .14, .36, "W", (1.75, .95, 1.55), (.05, -.55, -.83), (-.93, -.28, .22), at=T, via=(.15, 0, -.05))
     knuckle(m, "l", end + .03, .35, *ARR_FIST, at=T, via=(.04, 0, .06))
     m.elbow("l", 0, ELBOW).elbow("l", end - .14, ELBOW).elbow("l", T, ARR_ELBOW)
+    m.elbow("r", 0, ELBOW).elbow("r", end - .14, ELBOW).elbow("r", T, ARR_ELBOW_R)
     t = end - .06
     offer(m, t, T - t - .02, NEAR, via=(.10, .0, .30), at=T)
     m.fing("r", t + .02, "relax", d=.18, amount=1.2)
@@ -173,7 +177,7 @@ def dip_down(rig):
     m.k(.54, pu=1.15, pb=30, pt=-6, sb=22, st=-7, hb=17)
     m.k(DIP_T, **ARR_BODY)
     knuckle(m, "l", .04, .36, *ARR_FIST)
-    m.elbow("l", 0, ELBOW).elbow("l", DIP_T, ARR_ELBOW)
+    m.elbow("l", 0, ELBOW).elbow("l", DIP_T, ARR_ELBOW).elbow("r", 0, ELBOW).elbow("r", DIP_T, ARR_ELBOW_R)
     for n, s in enumerate(SIDES):
         m.foot(s, .10 + .13 * n, .30, *ARR_FOOT, h=.2)
     offer(m, .05, .64, NEAR, via=(.15, .0, .70))
@@ -239,43 +243,47 @@ def steps_back(m, back, t0=.80, n=4, d=.34):
     return t
 
 
-def behind(m, t, off, elbow):
-    """The left hand off the floor and on the small of its back, as the old bend down; its elbow there until off. Both ways it goes
-    round by the hip, hanging, its palm in - over the lane's edge a little: whoever is at home on that side stands further back."""
-    hip = "P", (1.56, .10, .50), (-.05, -.10, -.99), (-.97, -.24, 0)
-    m.hand("l", t, .52, *hip, via=(.20, .10, .10))
-    m.hand("l", t + .40, .50, "P", (.82, -1.42, .42), (-.52, -.20, -.83), (-.30, .95, 0), ref="palm", touch="body", gap=.05, via=(.35, -.1, .10))
-    m.hand("l", off - .06, .50, *hip, via=(.35, -.1, .10))
-    m.past("l", "l", t + .1, t + 1.0, .6).past("l", "l", off - .1, off + .9, .6)
-    knuckle(m, "l", off + .30, m.T - off - .38, *R_FIST["l"], at=m.T, via=(.20, .05, .12))
-    m.elbow("l", 0, ARR_ELBOW).elbow("l", t + .12, elbow).elbow("l", t + .87, (.45, -.75, .45)).elbow("l", off, (.45, -.75, .45))
-    m.elbow("l", m.T - .1, elbow)
-    m.fing("l", t + .14, "relax", d=.2)
-    m.fing("l", t + .57, "cup", d=.3)
+def left_away(m, t, off, wrong=False):
+    """The left hand off the floor and on its left thigh, its fingers down, from t on; onto its fist again from off. All in front of it
+    and low: on its belly (12-23) its fingers were in the right hand as that holds them before its chin. wrong: that one goes on across
+    its left, so from TELL on it is on the small of its back instead. Till then every way looks the same: nobody can tell which."""
+    m.hand("l", t, .60, "B", (.95, 1.62, -.80), (-.22, .15, -.96), (-.35, -.93, 0), ref="palm", touch="body", gap=.08, via=(.30, -.12, .12))
+    m.elbow("l", 0, ARR_ELBOW).elbow("l", t + .12, ELBOW).elbow("l", t + .60, THIGH_ELBOW)
+    m.fing("l", t + .04, "relax", d=.2)
+    m.fing("l", t + .36, "cup", d=.25, amount=.6)
+    if wrong:                                                           # round by the hip both ways, hanging
+        hip = "P", (1.56, .10, .50), (-.05, -.10, -.99), (-.97, -.24, 0)
+        m.hand("l", TELL, .40, *hip, via=(.15, .0, .10))
+        m.hand("l", TELL + .34, .50, "P", (.82, -1.42, .42), (-.52, -.20, -.83), (-.30, .95, 0), ref="palm", touch="body", gap=.05, via=(.30, -.1, .10))
+        m.hand("l", off - .34, .50, *hip, via=(.30, -.1, .10))
+        m.elbow("l", TELL, THIGH_ELBOW).elbow("l", TELL + .12, ELBOW).elbow("l", TELL + .78, (.45, -.75, .45)).elbow("l", off - .28, (.45, -.75, .45))
+    else:
+        m.elbow("l", off, THIGH_ELBOW)
+    knuckle(m, "l", off, m.T - off - .04, *R_FIST["l"], at=m.T, via=(.10, .22, .12))
+    m.elbow("l", m.T - .1, ELBOW)
 
 
 def up_tail(m, kind, W, out, T, back):
     if back:
         steps_back(m, back)
-    # the left hand off the floor and behind its back: a butler with his tray (and out of the way of the hand that sets the next
-    # ones down on this step from below; on its belly it would go into the floor as it bows)
-    behind(m, .86, T - 1.20, ELBOW)
+    left_away(m, .36 if back else .55, T - .92)
     m.past("r", "r", 1.30, out + 1.0)
-    # the weight onto the left foot, the hips out to that side as it reaches over the edge: its trunk stays on its own step
-    m.k(1.62, pu=1.57, pb=5, sb=6, pr=-.08, pl=-3)
-    m.k(2.20, pu=1.50, pb=17, sb=12, pf=.0, pr=-.24, pt=8, st=18, pl=-3)
-    m.k(out, pu=1.40, pb=30, sb=20, pf=.22, pr=-.30, pt=11, st=24, pl=-3)
+    # the weight onto the left foot, the shoulders round to the right: it reaches over the edge with its arm, its trunk stays over its
+    # own step (bowed 50 degrees, 12-22, its head and its left arm were in the next one's)
+    m.k(1.62, pu=1.57, pb=5, sb=6, pr=-.05, pl=-2)
+    m.k(2.20, pu=1.50, pb=12, sb=9, pf=.02, pr=-.12, pt=12, st=20, pl=-2)
+    m.k(out, pu=1.42, pb=20, sb=13, pf=.18, pr=-.14, pt=17, st=27, pl=-2)
     if not back:
         m.foot("r", 1.55, .44, .92, .42, yaw_=15, h=.24, at=0.0)
     # the hand out from under them, up, and a little wave of its fingers
-    m.k(out + .46, pu=1.52, pb=12, sb=9, pr=-.14, pt=8, st=12, pl=-1, pf=.0)
+    m.k(out + .46, pu=1.52, pb=11, sb=8, pr=-.08, pt=9, st=12, pl=-1, pf=.0)
     m.fing("r", out - .22, "slip", d=.24)
     m.fing("r", out + .40, "relax", d=.24)
     m.look(out + .1, .3, (2.4, 3.05 - back, 1.6))
-    a = out + .42
-    m.hand("r", a, .58, "S", (.10, 1.40, .50), (.04, .20, .98), (0, 1, -.1), via=(.05, .15, 0))
-    m.elbow("r", 0, ELBOW).elbow("r", a, ELBOW).elbow("r", a + .5, (.55, .10, -.75))
-    m.elbow("r", T - .80, (.55, .10, -.75)).elbow("r", T - .1, ELBOW)
+    a = out + .36
+    m.hand("r", a, .68, "S", (-.12, 1.55, .45), (.0, .20, .98), (0, 1, -.1), via=(-.22, .30, .0))
+    m.elbow("r", 0, ARR_ELBOW_R).elbow("r", a, ARR_ELBOW_R).elbow("r", a + .6, (.30, .15, -.90))
+    m.elbow("r", T - .80, (.30, .15, -.90)).elbow("r", T - .1, ELBOW)
     m.fing("r", a + .30, "wide", d=.20)
     m.ripple("r", a + .42, "wave", "open", step=.065, d=.18, hold=.07)
     m.look(T - .60, .5, None)
@@ -290,20 +298,21 @@ def left_tail(m, kind, W, out, T, back):
         steps_back(m, back)
     flat_ = kind == "Flat"
     m.k(1.62, pu=1.57, pb=5, sb=6, pr=.10, pl=3)                        # the weight onto the right foot
-    m.k(2.15, pu=1.46, pb=14, sb=12, pf=-.04, pr=-.18, pt=-28, st=-15, pl=-5)
-    m.k(out - .03, pu=1.22, pb=30, sb=25, pf=.06, pr=-.42, pt=-44, st=-20, pl=-10)
+    m.k(2.15, pu=1.44, pb=11, sb=9, pf=.06, pr=-.08, pt=-20, st=-12, pl=-3)
+    m.k(out - .03, pu=1.16, pb=22, sb=18, pf=.20, pr=-0.20, pt=-30, st=-17, pl=-5)
     m.foot("l", 1.40, .44, 1.20, .22, yaw_=46, h=.24, at=0.0 if not back else out)
     m.foot("r", 2.20, .36, .72, .16, yaw_=-16, h=.18, at=0.0 if not back else out)
-    behind(m, .88, T - 1.20, ELBOW)
+    left_away(m, .36 if back else .55, T - .92, wrong=True)
     m.past("r", "l", 1.30, out + 1.0)
     m.fing("r", out - .22, "slip", d=.24)
     m.fing("r", out + .42, "relax", d=.24)
     m.look(out + .12, .25, (W["r"][-1][1], W["f"][-1][1] - back, -.6 if not flat_ else .4))
-    m.k(out + .40, pu=1.28, pb=24, sb=21, pr=-.36, pt=-40, st=-18, pl=-8)
+    m.k(out + .40, pu=1.24, pb=19, sb=16, pf=.12, pr=-.17, pt=-27, st=-15, pl=-4)
     # the hand up and back by its chest, the body round to the front, the fists down
     a = out + .40
-    m.hand("r", a, .52, "C", (.62, 1.75, -1.30), (-.35, .55, -.75), (-.2, -.75, -.6), via=(0, 0, .35))
-    m.k(a + .52, pu=1.48, pb=13, sb=11, pr=-.12, pt=-14, st=-7, pl=-2)
+    m.hand("r", a, .52, "C", (.85, 1.70, -1.30), (-.05, .60, -.80), (-.2, -.75, -.6), via=(0, 0, .35))
+    m.elbow("r", 0, ARR_ELBOW_R).elbow("r", a, ARR_ELBOW_R).elbow("r", T - .1, ELBOW)
+    m.k(a + .52, pu=1.48, pb=13, sb=11, pr=-.12, pt=-14, st=-7, pl=-1)
     m.look(T - .64, .5, None)
     for n, s in enumerate(("l", "r")):
         m.foot(s, a + .34 + .28 * n, .34, *R_FOOT, h=.2, at=T)

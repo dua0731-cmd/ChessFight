@@ -6,7 +6,7 @@ Every move starts and ends in R (rm_orang_moves.py), the ways back 2.6 m behind 
 import math
 
 from rm_orang_move import BASE, ELBOW, Move, flat
-from rm_orang_moves import (ARR_BODY, ARR_ELBOW, ARR_FIST, ARR_FOOT, GAP, HOME_R, NEAR, R_FIST, R_FOOT, STAND_R, knuckle, offer, rest, stand)
+from rm_orang_moves import (ARR_BODY, ARR_ELBOW, ARR_ELBOW_R, ARR_FIST, ARR_FOOT, GAP, HOME_R, NEAR, R_FIST, R_FOOT, STAND_R, knuckle, offer, rest, stand)
 from rm_orang_rig import SIDES, smooth5
 
 FAR = HOME_R - STAND_R
@@ -172,8 +172,8 @@ def sit(rig):
             keys += [(c, shut), (c + .145, opened)]
         keys.append((3.7, opened))
         z = [(o, 1.95, -.66 if _t < 1.1 else -1.0) for _t, o in keys]
-        m.hand(s, .16, .64, "C", [(t, p) for (t, _o), p in zip(keys, z)], (-.02, .74, .67), (-1, .05, .05), via=(.10, .25, .50))
-        m.fing(s, .20, "relax", d=.24)
+        m.hand(s, .15, .66, "C", [(t, p) for (t, _o), p in zip(keys, z)], (-.02, .74, .67), (-1, .05, .05), via=(.10, .25, .50))
+        m.fing(s, .19, "relax", d=.25)
         m.fing(s, .70, "flat", d=.22)
     for q in range(9):
         c = 1.02 + q * .29
@@ -321,9 +321,9 @@ def bum(rig):
         step(m, s, t, .30, h=.24)
 
     def akimbo(s, t, d, via):                                           # its hands on its hips as it turns: close by, the neighbours stand near
-        m.hand(s, t, d, "P", (1.26, .30, .62), (-.62, .55, -.55), (-.62, -.75, .10), via=via)
+        m.hand(s, t, d, "P", (1.30, .30, .62), (-.30, .55, -.78), (-.80, -.60, .0), via=via)
     for s in SIDES:
-        akimbo(s, .06, .58, (.12, .25, 0))
+        akimbo(s, .04, .84, (.12, .25, 0))
         m.fing(s, .10, "relax", d=.2)
         m.fing(s, 1.14, "cup", d=.2)
     # the hands on its knees
@@ -339,13 +339,13 @@ def bum(rig):
     m.k(3.54, ht=58, hb=-2, hl=8)
     # two slaps
     for s in SIDES:
-        m.elbow(s, 0, ELBOW).elbow(s, .5, (.40, -.90, .15)).elbow(s, 1.1, (.40, -.90, .15)).elbow(s, 1.5, ELBOW)
-    m.elbow("r", 2.24, ELBOW).elbow("r", 2.59, (.50, -.70, .50))
+        m.elbow(s, 0, ELBOW).elbow(s, .75, (.40, -.90, .15)).elbow(s, 1.1, (.40, -.90, .15)).elbow(s, 1.5, ELBOW)
+    m.elbow("r", 1.76, ELBOW).elbow("r", 2.66, (.50, -.70, .50))
     for s in SIDES:
         m.elbow(s, 3.54, (.50, -.70, .50) if s == "r" else ELBOW).elbow(s, 4.0, (.40, -.90, .15)).elbow(s, 4.95, (.40, -.90, .15)).elbow(s, 5.5, ELBOW)
-    m.hand("r", 2.08, .58, "P", (.95, -1.45, .20), (-.30, -.25, -.92), (-.35, .94, 0), ref="palm", touch="body",
-           gap=[(0, .7), (2.60, .75), (2.76, 0), (2.82, 0), (3.04, .7), (3.22, 0), (3.28, 0), (3.50, .6)], via=(.55, -.1, .25))
-    m.fing("r", 2.20, "open", d=.26)
+    m.hand("r", 1.78, .92, "P", (.95, -1.45, .20), (-.30, -.25, -.92), (-.35, .94, 0), ref="palm", touch="body",
+           gap=[(0, .7), (2.60, .75), (2.76, 0), (2.82, 0), (3.04, .7), (3.22, 0), (3.28, 0), (3.50, .6)], via=(.25, -.1, .10))
+    m.fing("r", 2.12, "open", d=.36)
     m.k(3.84, pu=1.60, pb=8, sb=8, pl=0, pr=0, pt=0, sl=0, st=0, ht=-20, hl=0, pf=-.10, kl=26, kr=26)
     for s in SIDES:
         akimbo(s, 3.54, .56, (.45, 0, .1) if s == "r" else (.12, .25, 0))
@@ -368,12 +368,12 @@ def scratch(rig):
         return w * smooth5((t - a) / .15) * smooth5((b - t) / .15)
     m.hand("r", .04, .80, "H", lambda t: (.46 + .10 * rub(t, .75, 3.1), .10, 1.12), (-.78, .22, .30), (-.36, -.10, -.93), ref="palm", touch="head", gap=.26, via=(.35, .75, 0))
     m.elbow("r", 0, ELBOW).elbow("r", .5, (.50, .85, .10)).elbow("r", 3.3, (.50, .85, .10)).elbow("r", 4.0, ELBOW)
-    m.hand("l", .06, .74, "P", lambda t: (.92, -1.42, .24 + .11 * rub(t, .80, 2.8)), (-.30, -.25, -.92), (-.35, .94, 0), ref="palm", touch="body", gap=.05, via=(.55, -.1, .30))
+    m.hand("l", .06, .92, "P", lambda t: (.92, -1.42, .24 + .11 * rub(t, .80, 2.8)), (-.30, -.25, -.92), (-.35, .94, 0), ref="palm", touch="body", gap=.05, via=(.55, -.1, .30))
     m.hand("l", 2.86, .50, "S", (.30, .95, -.85), (.05, .60, -.78), (-.95, -.1, -.1), via=(.40, .0, .15)).past("l", "l", 2.8, 3.5, .5)
-    m.elbow("l", 0, ELBOW).elbow("l", .5, (.45, -.80, .35)).elbow("l", 2.9, (.45, -.80, .35)).elbow("l", 3.5, ELBOW)
+    m.elbow("l", 0, ELBOW).elbow("l", .75, (.45, -.80, .35)).elbow("l", 2.9, (.45, -.80, .35)).elbow("l", 3.5, ELBOW)
     for s in SIDES:
         m.fing(s, .10, "relax", d=.25)
-        m.fing(s, .55, "claw", d=.20, amount=.7)
+        m.fing(s, .52, "claw", d=.32, amount=.7)
         t = .84
         while t < (2.95 if s == "r" else 2.66):
             m.fing(s, t, "claw", d=.08, amount=1.4 if s == "r" else 1.0)           # in, and out again: tips on the skin
@@ -394,10 +394,10 @@ def hey(rig):
     m = begin(rig, "Hey", 3.4)
     m.k(.46, pu=1.56, pb=14, sb=9, hb=6, pr=-.08, pt=-6, st=-8)
     m.look(.05, .4, (0, 6.0, .4))
-    m.hand("r", .05, .62, "S", (.05, 1.80, -.42), (-.05, .66, .75), (-.10, -.74, .66), via=(.10, .1, .2))
-    m.fing("r", .10, "relax", d=.22)
-    m.fing("r", .44, "open", d=.20)
-    m.ripple("r", .62, "come", "open", step=.045, d=.16, hold=.08, rounds=3, every=.40)
+    m.hand("r", .03, .76, "S", (.05, 1.80, -.42), (-.05, .66, .75), (-.10, -.74, .66), via=(.10, .1, .2))
+    m.fing("r", .08, "relax", d=.30)
+    m.fing("r", .46, "open", d=.22)
+    m.ripple("r", .68, "come", "open", step=.045, d=.16, hold=.08, rounds=3, every=.40)
     for q in range(3):
         m.k(.80 + q * .40, hb=11)
         m.k(1.00 + q * .40, hb=3)
@@ -444,11 +444,12 @@ def back_wave(rig):
     for n, s in enumerate(SIDES):
         def sway(t, z=1 if n else -1):                                   # both to one side, both to the other
             return .27 * math.sin(2 * math.pi * 1.10 * (t - .4)) * z * smooth5((t - .50) / .45)
-        m.hand(s, .04, .74, "S", lambda t, w=sway: (.14 + w(t), .62, 1.55), lambda t, w=sway: (.05 + .75 * w(t), .12, .98), (0, 1, -.05), via=(.05, .60, 0))
+        m.hand(s, .02, .86, "S", lambda t, w=sway: (.24 + w(t), .62, 1.55), lambda t, w=sway: (.10 + .75 * w(t), .12, .98), (0, 1, -.05), via=(.05, .60, 0))
+        m.past(s, s, .45, 2.35, .7)                                     # (high over whoever is beside it)
         m.elbow(s, 0, ELBOW).elbow(s, .5, (.55, .80, -.2)).elbow(s, 2.3, (.55, .80, -.2)).elbow(s, 2.9, ELBOW)
-        m.fing(s, .08, "relax", d=.2)
-        m.fing(s, .48, "open", d=.24)
-        m.ripple(s, .74 + .1 * n, "wave", "open", step=.065, d=.18, hold=.07, rounds=3, every=.49)
+        m.fing(s, .06, "relax", d=.28)
+        m.fing(s, .50, "open", d=.26)
+        m.ripple(s, .80 + .1 * n, "wave", "open", step=.065, d=.18, hold=.07, rounds=3, every=.49)
     m.k(1.2, hl=9, ht=8)
     m.k(1.9, hl=-9, ht=-6)
     down(m, .86)
@@ -515,18 +516,20 @@ def back_turn(rig):
             w = min(1.0, max(0.0, (t - 1.2) / .3)) * min(1.0, max(0.0, (3.02 - t) / .3))
             return .75 * math.sin(math.pi * (t - t0) / P + .4) * z * w
 
-        def tuck(t, d):                                                 # both hands up over its head as it spins, as a ballerina: a step stands beside it
-            m.hand(s, t, d, "S", (.08, .50, 1.58), (-.35, .10, .93), (-.85, .45, -.25), via=(.05, .60, 0))
-        tuck(.04, .66)
-        m.hand(s, 1.02 if s == "l" else 1.10, .50, "S", lambda t, w=swing: (.35, .42 + w(t), -1.15 + .30 * abs(w(t))), lambda t, w=swing: (.05, .20 + .8 * w(t), -.9), (-.85, .1, -.2), via=(.15, .35, 0))
+        def hips(t, d, via):                                            # on its hips as it spins, a dancer: a step stands beside it
+            m.hand(s, t, d, "P", (1.30, .30, .62), (-.30, .55, -.78), (-.80, -.60, .0), via=via)
+        hips(.04, .88, (.12, .25, 0))
+        m.hand(s, 1.02 if s == "l" else 1.10, .50, "S", lambda t, w=swing: (.35, .42 + w(t), -1.15 + .30 * abs(w(t))), lambda t, w=swing: (.05, .20 + .8 * w(t), -.9), (-.85, .1, -.2), via=(.15, .10, 0))
         m.fing(s, .08, "relax", d=.2, amount=.8)
-        tuck(2.52, .54)
-    m.hand("r", 1.44, .64, "S", (.14, .30, 1.48), (.06, -.10, .99), (-.35, -.94, 0), via=(.08, .60, 0))
+        if s == "r":                                                    # down from the wave before it, palm up, or its wrist turns over at once
+            m.hand("r", 2.36, .66, "S", (.20, 1.05, -.30), (.05, .92, -.38), (-.55, -.35, .75), via=(.05, .35, .0))
+        hips(2.50 if s == "l" else 3.02, .56 if s == "l" else .66, (.12, .10, 0))
+    m.hand("r", 1.36, .74, "S", (.14, .30, 1.48), (.06, -.10, .99), (-.35, -.94, 0), via=(.08, .60, 0))
     for s in SIDES:
-        m.elbow(s, 0, ELBOW).elbow(s, .5, (.55, .80, -.1)).elbow(s, 1.0, (.55, .80, -.1))
-    m.elbow("l", 1.6, ELBOW).elbow("l", 2.5, ELBOW).elbow("l", 3.0, (.55, .80, -.1))
+        m.elbow(s, 0, ELBOW).elbow(s, .7, (.40, -.90, .15)).elbow(s, 1.05, (.40, -.90, .15))
+    m.elbow("l", 1.5, ELBOW).elbow("l", 2.5, ELBOW).elbow("r", 1.52, (.95, -.15, -.25)).elbow("r", 2.06, (.55, .80, -.1)).elbow("r", 2.32, (.55, .80, -.1)).elbow("r", 2.92, (.40, -.55, -.75))
     for s in SIDES:
-        m.elbow(s, 3.7, (.55, .80, -.1)).elbow(s, 4.45, ELBOW)
+        m.elbow(s, 3.2 if s == "l" else 3.45, (.40, -.90, .15)).elbow(s, 3.8, (.40, -.90, .15)).elbow(s, 4.45, ELBOW)
     m.fing("r", 1.74, "open", d=.24)
     m.ripple("r", 1.99, "wave", "open", step=.065, d=.18, hold=.07)
     m.fing("r", 2.74, "relax", d=.2)
@@ -535,7 +538,7 @@ def back_turn(rig):
     m.k(2.66, ht=50, hb=-6)
     m.k(3.10, ht=-10, hb=0, pr=0, pl=0, pt=0, sl=0, st=0, hl=0, pu=1.60)
     m.k(3.66, ht=0)
-    down(m, .62)
+    down(m, .72)
     return m
 
 
@@ -564,7 +567,7 @@ def back_laugh(rig):
 
 
 def miss(rig, back=0.0):
-    """ARR -> R: nobody in its hand. It looks into it, turns it over, looks round and shrugs."""
+    """ARR -> R: nobody in its hand. It looks into it, tips it (turned right over, its fingers swept through the left hand), looks round and shrugs."""
     T = 3.0
     m = Move(rig, "Miss" + ("0" if back else "1"), T, base=ARR_BODY, R0=STAND_R - back)
     m.k(T, **{n: BASE[n] for n in ARR_BODY})
@@ -578,7 +581,7 @@ def miss(rig, back=0.0):
     m.look(0, 0, (0, NEAR, .5))
     m.look(.10, .3, None)
     m.k(.75, hb=22, hl=-8, ht=8)
-    m.hand("r", .66, .50, "C", (.74, 2.10, -.60), (-.55, .55, .55), (.10, .60, -.80))
+    m.hand("r", .58, .60, "C", (.78, 2.10, -.60), (-.10, .88, .46), (-.50, -.38, .78))
     m.k(1.15, hb=16, hl=9)
     if back:
         m.k(.55, rf=0)
@@ -588,10 +591,12 @@ def miss(rig, back=0.0):
     else:
         for n, s in enumerate(SIDES):
             m.foot(s, .30 + .34 * n, .32, *R_FOOT, h=.2)
+    m.hand("l", .74, .40, "S", (.42, .85, -1.05), (.20, .45, -.87), (-.80, -.45, -.40), via=(.15, .0, .05))
     for n, s in enumerate(SIDES):                                       # a shrug
-        m.hand(s, 1.18 if s == "r" else .92, .58 if s == "r" else .78, "S", (.08, 1.30, -.70), (.24, .94, .22), (-.05, -.22, .97), via=(.05 if s == "r" else .20, .1, .15))
+        m.hand(s, 1.18 if s == "r" else 1.14, .58 if s == "r" else .60, "S", (-.12, 1.30, -.70), (.12, .96, .22), (-.05, -.22, .97), via=(.05 if s == "r" else .20, .1, .15))
+        m.past(s, s, .80, 2.75, .6)                                     # (kept in its lane, palms up, its thumbs out, its wrists crossed)
         a = 1.18 if s == "r" else .92
-        m.elbow(s, 0, ELBOW if s == "r" else ARR_ELBOW).elbow(s, .80, ELBOW).elbow(s, a, (.55, -.30, -.60) if s == "r" else ELBOW).elbow(s, a + .45, (.40, -.55, -.75)).elbow(s, 2.30, (.40, -.55, -.75)).elbow(s, 2.85, ELBOW)
+        m.elbow(s, 0, ARR_ELBOW_R if s == "r" else ARR_ELBOW).elbow(s, .80, ARR_ELBOW_R if s == "r" else ELBOW).elbow(s, a, (.55, -.30, -.60) if s == "r" else ELBOW).elbow(s, a + .45, (.40, -.55, -.75)).elbow(s, 2.30, (.40, -.55, -.75)).elbow(s, 2.85, ELBOW)
         m.fing(s, 1.1, "open", d=.25)
     m.fing("l", .86, "relax", d=.22)
     m.k(1.60, cul=16, cur=16, hb=2, hl=14, ht=-14, sb=2, pu=1.62)

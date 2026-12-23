@@ -1139,6 +1139,8 @@ namespace ChessFight.PawnRush.Editor
                 // 12-21 z-fighting: -rmZFix scans without the pushes (to make them), -rmZFight as drawn
                 RoyalMenagerieDressing.ZFixOn = !HasArg("-rmZFix");
                 ObstacleClock.UseOnlineSize(HasArg("-rmOnline"));
+                // 12-23 RM_CLOCK_AT: the seconds P40 wrote for an online run, to have that very run again
+                if (HasArg("-rmOnline") && double.TryParse(Environment.GetEnvironmentVariable("RM_CLOCK_AT"), NumberStyles.Float, CultureInfo.InvariantCulture, out double clockAt)) ObstacleClock.SceneOffset = clockAt;
                 still.Clear();
                 stillClock = double.NaN;
                 stillShift = 0.0;

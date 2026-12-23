@@ -32,7 +32,10 @@ EDGE_R, EDGE_L, STEP = 2.25, 2.25, 1.1
 LANE_R, APART = 50.9, 3.97
 ROOM_R = ((0, 1.95), (1.0, 1.95), (1.3, 2.05), (2.0, 2.15), (2.75, 2.2), (3.0, 2.05), (3.3, 1.8), (3.6, 1.68), (4.1, 1.68), (4.4, 1.9), (4.8, 2.2))
 ROOM_L = tuple((z - STEP, APART - x) for z, x in ROOM_R if z > 1.0)
-ELBOW = (.62, -.75, -.20)               # how an elbow points when nothing else is asked
+ELBOW = (.48, -.62, -.62)               # how an elbow points when nothing else is asked
+# ... on either side: where its own way through a move (Move.swung) has it by the pose every move begins and ends in. Asked to point
+# elsewhere there, it jumped .4 m within three frames at every join (12-23); its right fist stands nearer its middle than its left.
+HOME_ELBOW = {"l": ELBOW, "r": (.07, -.44, -.90)}
 
 # finger shapes: thumb, index, middle, ring - each joint's fold toward the palm; and each finger's spread (+ away from the
 # middle; the thumb's: up and back out of the palm, - before it: over the folded fingers of a fist)
@@ -178,7 +181,7 @@ class Move:
 
     def elbow(self, s, t, v):
         for q in (SIDES if s == "b" else (s,)):
-            self.elbows[q].append((float(t), tuple(float(x) for x in v)))
+            self.elbows[q].append((float(t), tuple(float(x) for x in (HOME_ELBOW[q] if v is ELBOW else v))))
         return self
 
     def past(self, s, side, t0, t1, much=3.5):
@@ -202,7 +205,7 @@ class Move:
             if not any(abs(t - self.T) < 1e-6 for t, _ in ks) and n not in ("rr", "rf", "ry"):
                 ks.append((self.T, b))
             self.tr[n] = Track(ks)
-        self.el = {s: Track(self.elbows[s] or [(0.0, ELBOW)]) for s in SIDES}
+        self.el = {s: Track(self.elbows[s] or [(0.0, HOME_ELBOW[s])]) for s in SIDES}
         for s in SIDES:
             self.feet[s].sort(key=lambda L: L.t)
             self.hands[s].sort(key=lambda L: L.t)

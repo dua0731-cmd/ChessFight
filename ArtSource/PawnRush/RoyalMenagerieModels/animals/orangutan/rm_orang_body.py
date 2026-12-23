@@ -75,23 +75,24 @@ class Body:
         for name in PARTS:
             d, w, lo = f[name + "/d"], f[name + "/w"], f[name + "/lo"]
             g = np.stack(np.gradient(d, STEP), -1)
-            self.f[name] = (np.concatenate((d[..., None], g, w), -1).astype(float), lo.astype(float), [rig.i[b] for b in BONES[name]])
+            self.f[name] = (np.concatenate((d[..., None], g), -1).astype(float).reshape(-1, 4), w.astype(float).reshape(-1, w.shape[-1]),
+                            np.array(d.shape), lo.astype(float), [rig.i[b] for b in BONES[name]])
 
     @staticmethod
-    def _read(F, lo, y):
-        """The grid's values at y (between its places), and how far y is out of it."""
-        n = np.array(F.shape[:3])
+    def _read(F, n, lo, y):
+        """The grid's values at y (between its places; F: a row for each of its n places), and how far y is out of it."""
         x = (y - lo) / STEP
-        c = np.clip(x, 0, n - 1.001)
-        out = np.linalg.norm(x - c, axis=1) * STEP
+        c = np.minimum(np.maximum(x, 0), n - 1.001)
+        out = np.sqrt(((x - c) ** 2).sum(1)) * STEP
         k = c.astype(int)
         t = c - k
+        s = 1 - t
+        at = (k[:, 0] * n[1] + k[:, 1]) * n[2] + k[:, 2]
+        across, along = n[1] * n[2], n[2]
+        ab = (s[:, 0] * s[:, 1], s[:, 0] * t[:, 1], t[:, 0] * s[:, 1], t[:, 0] * t[:, 1])
         v = 0.0
-        for a in (0, 1):
-            for b in (0, 1):
-                for e in (0, 1):
-                    q = (t[:, 0] if a else 1 - t[:, 0]) * (t[:, 1] if b else 1 - t[:, 1]) * (t[:, 2] if e else 1 - t[:, 2])
-                    v = v + F[k[:, 0] + a, k[:, 1] + b, k[:, 2] + e] * q[:, None]
+        for q, o in zip(ab, (0, along, across, across + along)):
+            v = v + F.take(at + o, 0) * (q * s[:, 2])[:, None] + F.take(at + o + 1, 0) * (q * t[:, 2])[:, None]
         return v, out
 
     def far(self, G, p, X, parts=("trunk", "leg_l", "leg_r")):
@@ -99,7 +100,7 @@ class Body:
         X = np.asarray(X, float)
         best, way = np.full(len(X), 9.0), np.zeros((len(X), 3))
         for name in parts:
-            F, lo, bones = self.f[name]
+            F, H, size, lo, bones = self.f[name]
             A = G[bones]
             t = p[bones] - np.einsum("bij,bj->bi", A, self.rig.h[bones])
             Y = np.einsum("bji,nbj->nbi", A, X[:, None] - t[None])        # taken back as each of its bones alone would
@@ -109,14 +110,13 @@ class Body:
             near = np.linalg.norm(Y - h[None] - s[..., None] * u[None], axis=2).argmin(1)
             y = Y[np.arange(len(X)), near]
             for _ in range(3):
-                v, _out = self._read(F, lo, y)
-                w = v[:, 4:]
+                w = self._read(H, size, lo, y)[0]
                 w = w / np.maximum(w.sum(1, keepdims=True), 1e-6)
                 y = np.einsum("nb,nbi->ni", w, Y)
-            v, out = self._read(F, lo, y)
+            v, out = self._read(F, size, lo, y)
             d = v[:, 0] + out
             z = d < best
-            g = np.einsum("nb,bij,nj->ni", w, A, v[:, 1:4])
+            g = np.einsum("nb,bij,nj->ni", w, A, v[:, 1:])
             g = g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
             best[z], way[z] = d[z], g[z]
         return best, way

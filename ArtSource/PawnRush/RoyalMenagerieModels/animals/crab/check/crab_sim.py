@@ -281,7 +281,7 @@ def clear(n, seed=3):
 
 COMFORT, NEAR_LENGTH, LAND_LENGTH, ALL_LENGTH, STEP_AHEAD, MUST_AHEAD = .28, .93, .86, .985, .14, .035
 STEP_MIN, STEP_MAX, STEP_SHARE, STEP_V, STEP_HIGH, UP_MOST, LANDS = .13, .30, .42, 7.0, .12, 4, .7
-LOOK, HURRY_V = .04, 9.0
+LOOK, HURRY_V, SETTLED = .04, 9.0, .8
 BESIDE = [(1, 4), (0, 2), (1, 3), (2, 7), (5, 0), (4, 6), (5, 7), (7 - 1, 3)]
 DT = 1 / 60
 
@@ -449,7 +449,8 @@ def steps(under, hips, clip, air, long_, frames, over, stands):
                     continue
             if isinstance(f, dict):
                 s = (q - f["q"]) * DT / f["takes"]
-                x, z = land(i, f["q"] + f["takes"] / DT, f["mid"])
+                if s < SETTLED or "to" not in f: f["to"] = land(i, f["q"] + f["takes"] / DT, f["mid"])
+                x, z = f["to"]                                      # (from SETTLED on where it lands stays put)
                 if s >= 1: foot[i] = f = [x, 0.0, z]
                 else:
                     go, run = 3 * s * s - 2 * s ** 3, (s ** 3 - 2 * s * s + s) * f["takes"]

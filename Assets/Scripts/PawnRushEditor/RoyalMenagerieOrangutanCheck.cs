@@ -52,6 +52,8 @@ namespace ChessFight.PawnRush.Editor
             public int Orang, Square;
             public T.OrangWay Way;
             public Vector3 Want, Got;
+            public float Near = 99f;       // the closest another pawn came to it, middle to middle, from the hand to 1 s after (12-23)
+            public string NearWhat = "-";
             public float Off, Over, Under, Lean, After, Wait;   // worst while carried: from the floor's middle, its feet over it and under it, its lean; its lean 1 s after
         }
 
@@ -171,6 +173,12 @@ namespace ChessFight.PawnRush.Editor
                 {
                     var trip = orangTrips.FindLast(x => x.Pawn == p.Name);
                     float u = p.On.Into(now);
+                    foreach (var other in orangPawns)
+                    {
+                        if (other == p || other.One == null) continue;
+                        float gap = (zoo.InverseTransformPoint(other.One.LaunchFrom) - feet).magnitude;
+                        if (gap < trip.Near) { trip.Near = gap; trip.NearWhat = other.Name + " at " + F(u) + " s"; }
+                    }
                     if (u >= 0f && !p.On.Judged)
                     {
                         if (u < T.HandOut(p.On.Way))
@@ -193,7 +201,7 @@ namespace ChessFight.PawnRush.Editor
                     p.SetDownAt = p.StoodFrom = double.NaN;
                     if (p.Goal < p.Goals.Count) p.Goal++;
                 }
-                if (p.Goal >= p.Goals.Count) { p.Driver.SetCommand(default); continue; }
+                if (p.Goal >= p.Goals.Count || OrangTaken(p, feet)) { p.Driver.SetCommand(default); continue; }
                 Vector3 to = OrangSquare(p.Goals[p.Goal].o, p.Goals[p.Goal].right) - feet;
                 to.y = 0f;
                 float far = to.magnitude;
@@ -201,6 +209,19 @@ namespace ChessFight.PawnRush.Editor
                 if (!p.Going && double.IsNaN(p.StoodFrom)) p.StoodFrom = now;
                 p.Driver.SetCommand(p.Going ? new CharacterCommand { Move = zoo.TransformDirection(to / Mathf.Max(far, .01f)) * Mathf.Clamp(far / .8f, .35f, 1f) } : default);
             }
+        }
+
+        // Another pawn is nearer the square it wants, or the hand has it from there: it waits its turn. (12-23: when the first had stood long,
+        // the second walked into it in the hand, 0.58 m off, and tipped it 48 deg - what a hand does to one pawn is what is measured here.)
+        static bool OrangTaken(OrangPawn p, Vector3 feet)
+        {
+            Vector3 to = OrangSquare(p.Goals[p.Goal].o, p.Goals[p.Goal].right);
+            foreach (var other in orangPawns)
+            {
+                if (other == p || other.One == null || other.Goal >= other.Goals.Count || !other.Goals[other.Goal].Equals(p.Goals[p.Goal])) continue;
+                if (other.On != null || (zoo.InverseTransformPoint(other.One.LaunchFrom) - to).sqrMagnitude < (feet - to).sqrMagnitude) return true;
+            }
+            return false;
         }
 
         // ------------------------------------------------------------------ the measures (every drawn frame)
@@ -697,7 +718,7 @@ namespace ChessFight.PawnRush.Editor
                     if (fine) ways.Add(trip.Way); else bad++;
                     what.Add("pawn " + trip.Pawn + " by " + (trip.Orang + 1) + "'s square " + trip.Square + " " + trip.Way + (trip.Wait >= 0f ? " (stood " + F(trip.Wait) + " s)" : "")
                              + ": up to " + F(trip.Off) + " m off the floor's middle, feet " + F(trip.Over) + " over / " + F(trip.Under) + " under it, leaning " + F(trip.Lean) + " deg; 1 s after "
-                             + F(new Vector2(off.x, off.z).magnitude) + " m from the spot, " + F(off.y) + " m up, leaning " + F(trip.After) + " deg" + (fine ? "" : "  <-"));
+                             + F(new Vector2(off.x, off.z).magnitude) + " m from the spot, " + F(off.y) + " m up, leaning " + F(trip.After) + " deg; the nearest pawn " + F(trip.Near) + " m (" + trip.NearWhat + ")" + (fine ? "" : "  <-"));
                 }
                 foreach (var w in what) Log("      " + w);
                 Check("P18 a right square takes a real pawn a step up, a wrong one a step down, the first one's along the plate, on their feet in the hand all the way",
@@ -713,8 +734,21 @@ namespace ChessFight.PawnRush.Editor
                 }
                 Check("P20 an orangutan that has set someone down keeps only its right square", shown >= 3 && left == T.Orangs, shown + " have, " + left + " of 4 squares as they should be");
                 int still = 0, moved = 0;
+                double over = ObstacleClock.Now;
                 for (int k = 0; k < orangHands.Count; k++)
-                    if (orangTrips.TrueForAll(x => 2 * x.Orang + x.Square != k)) { still++; if (orangHands[k].Trips > 0) moved++; }
+                {
+                    var h = orangHands[k];
+                    if (!orangTrips.TrueForAll(x => 2 * x.Orang + x.Square != k)) continue;
+                    // (12-23: a trip is written down .3 s into it; one that began just before the end is its pawn's if one stands there)
+                    if (h.Trips == 1 && h.Into(over) >= 0f && h.Into(over) <= .35f && orangPawns.Exists(p =>
+                        {
+                            if (p.One == null) return false;
+                            Vector3 q = zoo.InverseTransformPoint(p.One.LaunchFrom) - T.PalmHome(h.Orang, h.Hand);
+                            return Mathf.Abs(q.x) < 1f && Mathf.Abs(q.z) < 1f && Mathf.Abs(q.y) < 1.4f;
+                        })) { Log("      hand " + (h.Orang + 1) + "/" + h.Hand + " began " + F(h.Into(over)) + " s before the end, a pawn in its square"); continue; }
+                    still++;
+                    if (h.Trips > 0) { moved++; Log("      hand " + (h.Orang + 1) + "/" + h.Hand + " went out for nobody: " + h.Trips + " trips, " + F(h.Into(over)) + " s into one at the end  <-"); }
+                }
                 Check("P21 a hand nobody stands over stays in", still > 0 && moved == 0, still + " squares nobody stood in, " + moved + " hands out for nobody");
             }
             foreach (var body in bodies)
