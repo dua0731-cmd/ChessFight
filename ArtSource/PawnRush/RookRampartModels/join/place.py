@@ -23,7 +23,7 @@ import light as L  # noqa: E402
 import outfit as O  # noqa: E402
 
 MOUND = (-30.0, -2.0, 7.5, 16.5, 1.5)  # x0, x1, z0, z1, top; its ramp starts 5 m farther out
-GROUND = {"grass.png": (0.120, 0.172, 0.050), "earth.png": (0.350, 0.225, 0.140)}  # mean colour, linear: the game's grass a little calmer, the concept's earth
+GROUND = {"grass.png": (0.135, 0.230, 0.043), "earth.png": (0.350, 0.225, 0.140)}  # mean colour, linear: the concept's fresh lawn and its earth
 VIEWS = {  # eye, what it looks at, field of view, width : height
     "concept": ((-38.5, 2.7, -13.5), (-17.0, 5.6, 17.0), 57, 1.5),  # the picked concept's own place
     "runner": ((-15.0, 2.4, 1.0), (-14.0, 4.4, 17.0), 62, 1.78),  # as a runner sees it

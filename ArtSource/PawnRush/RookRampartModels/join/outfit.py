@@ -14,6 +14,7 @@ from build import joined, moved
 
 BAND = (0.21, 0.335)  # the planks' iron bands lie at these x, both ways
 FLOORS = [6.0, 9.0333, 12.0667, 15.1]  # the siege tower's floors
+RUNGS = (0.2756, 0.2965)  # the long ladder's lowest rung and the step between two of them (prepare.ladder)
 HATCH = [-1.5, 1.5, -1.5]  # x of the ladders up to floors 2, 3, 4; each through a hatch 1.3 m wide, 1.0 .. 2.6 m south of the middle
 CRANE = dict(crown=3.75, floor=0.95, merlon=1.2, body=2.15, foot=2.6, low=-7.0)  # the ridden rook: its floor lies at y 0
 
@@ -172,11 +173,14 @@ def siege(shell, planks, ladder):
 
 
 def short(ladder, length):
-    """a shorter ladder out of the long one: its lower part and its top"""
-    high = ladder.box()[1][1]
-    keep = length - 1.0
-    a, b = ladder.cut(1, keep, -1), ladder.cut(1, high - 1.0, 1)
-    return S.Soup(np.concatenate([a.P, b.P + np.array([0, length - high, 0], np.float32)]), np.concatenate([a.N, b.N]), np.concatenate([a.UV, b.UV]))
+    """a shorter ladder out of the long one: its lower part and its top, some whole steps between two rungs left out, then drawn to the length"""
+    high = float(ladder.box()[1][1])
+    first, step = RUNGS
+    out = int(round((high - length) / step)) * step
+    at = first + (int((length - 1.0 - first) / step) + 0.5) * step  # half way between two rungs
+    a, b = ladder.cut(1, at, -1), ladder.cut(1, at + out, 1)
+    s = S.Soup(np.concatenate([a.P, b.P - np.array([0, out, 0], np.float32)]), np.concatenate([a.N, b.N]), np.concatenate([a.UV, b.UV]))
+    return S.Soup(s.P * np.array([1, length / (high - out), 1], np.float32), s.N, s.UV)
 
 
 def leaning(s, a, x, y, z):

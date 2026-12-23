@@ -125,7 +125,7 @@ def wall(path, quarter, seams, tris=6000, size=2048):
     return dict(parts=parts, far=far_wall(parts), pics=pics, tris=len(l))
 
 
-def far_wall(parts, rows=0.2, merlons=0.3):
+def far_wall(parts, rows=0.45, merlons=0.5):
     """the far copy (LOD1): every row and every merlon lightened by itself, so that the same stones lie in the same places"""
     flat = dict(foot=None, courses=False, collar=None)
     out = {k: [W.Run(light.half(r.s, rows, round_=flat[k]), r.joints, r.name) for r in parts[k]] for k in flat}
@@ -133,7 +133,7 @@ def far_wall(parts, rows=0.2, merlons=0.3):
     return out
 
 
-def far_tower(parts, foot=0.35, courses=0.25, crown=0.35):
+def far_tower(parts, foot=0.5, courses=0.45, crown=0.5):
     return dict(
         foot=light.half(parts["foot"], foot),
         courses=[(light.half(s, courses, round_=True), h, j) for s, h, j in parts["courses"]],
@@ -207,11 +207,12 @@ def gate(path, quarter, arch, tris=12000, size=2048):
     s = K.spread(s, 0, [lo[0], a, b, hi[0]], [0, side, side + b - a, GATE[0] + 0.16])
     s = K.spread(s, 2, [lo[2], hi[2]], [-GATE[2], ROLL])
     l, *pics = light.lighten(s, pic["base"], tris, size)
-    return dict(soup=lifted(l, -0.08, 0), far=lifted(light.half(l, 0.3, round_=False), -0.08, 0), pics=pics, tris=len(l))
+    return dict(soup=lifted(l, -0.08, 0), far=lifted(light.half(l, 0.55), -0.08, 0), pics=pics, tris=len(l))
 
 
-def ladder(path, quarter, tris=1600, size=1024, width=0.85, length=6.45, rungs=(0.312, 0.692)):
-    """straightened, `width` wide; the piece between two of its rungs (parts of its height) repeated until it is `length` long"""
+def ladder(path, quarter, tris=1600, size=1024, width=0.85, length=6.45, rungs=(0.2906, 0.711)):
+    """straightened, `width` wide; the piece between two of its rungs repeated until it is `length` long. rungs: two places half way between two rungs
+    (parts of its height), so that the step stays the same where the pieces meet"""
     s, pic = S.load(path)
     s = facing(s, quarter)
     lo, hi = s.box()

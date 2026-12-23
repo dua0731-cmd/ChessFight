@@ -108,6 +108,32 @@ def turned(s, a, mirror=False):
     return S.Soup(s.P @ M.T, s.N @ M.T, s.UV)
 
 
+INNER = 4.8  # the plain drum inside a stacked tower: behind the deepest joint
+
+
+def clean(s):
+    """a point of the picture in the middle of a stone's face, far from every joint of a course: nothing but stone"""
+    c, n = s.P.mean(1), s.N.mean(1)
+    a, r = np.arctan2(c[:, 0], c[:, 2]), np.hypot(c[:, 0], c[:, 2])
+    out = (n[:, 0] * c[:, 0] + n[:, 2] * c[:, 2]) / np.maximum(r, 1e-6)
+    big = np.linalg.norm(np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0]), axis=1)
+    J = joints(s, 5.1)
+    away = np.abs(np.angle(np.exp(1j * (a[:, None] - J[None])))).min(1) * r if len(J) else np.ones(len(a))
+    high = s.box()[1][1]
+    good = (out > 0.97) & (np.abs(c[:, 1] - high / 2) < 0.25 * high) & (away > 0.4)
+    return s.UV[int(np.argmax(np.where(good, big, -1)))].mean(0)
+
+
+def drum(r, y0, y1, uv, n=40):
+    """a plain drum of one stone's colour (one point of the picture) inside a stacked tower, so that a joint shows stone and not the sky behind it"""
+    a = np.arange(n + 1) / n * 2 * np.pi
+    P = np.stack([np.stack([np.sin(a) * r, np.full(n + 1, y), np.cos(a) * r], 1) for y in (y0, y1)]).astype(np.float32)
+    N = np.stack([np.sin(a), np.zeros(n + 1), np.cos(a)], 1).astype(np.float32)
+    i = np.arange(n)
+    t = np.concatenate([np.stack([i, i + 1, i + n + 2], 1), np.stack([i, i + n + 2, i + n + 1], 1)])
+    return S.Soup(P.reshape(-1, 3)[t], np.concatenate([N, N])[t], np.broadcast_to(np.float32(uv), (2 * n, 3, 2)).copy())
+
+
 def stack(foot, courses, crown, height, seed=0, far=None, near=None):
     """foot, crown (None: a drum without one): soups from y 0; courses: [(soup, height, joint angles)]. -> (soup, how much the courses were made higher).
     far: (foot, courses, crown) with fewer triangles, taken wherever near(height) is not true"""
@@ -132,6 +158,7 @@ def stack(foot, courses, crown, height, seed=0, far=None, near=None):
         t = turned(far[1][i][0] if low(y + k * h / 2) else s, a, m)
         t.P = t.P * np.array([1, k * h / hh, 1], np.float32) + np.array([0, y, 0], np.float32)
         out, y, last = out + t, y + k * h, i
+    out = out + drum(INNER, fh - 0.4, y + (0.9 if crown else -0.05), clean(courses[0][0]))
     if crown is None:
         return out, k
     crown = turned(far[2] if low(y) else crown, rng.uniform(-np.pi, np.pi))
