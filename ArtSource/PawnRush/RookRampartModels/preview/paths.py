@@ -4,7 +4,9 @@ import os
 import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, check=True, text=True).stdout.strip()
+REPO = os.environ.get("RR_REPO")  # another folder to write into, laid out like the repository
+if not REPO:
+    REPO = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, check=True, text=True).stdout.strip()
 WORK = os.environ.get("RR_WORK", os.path.join(os.path.expanduser("~"), "rampart_work"))
 OUT = os.path.join(WORK, "out")
 REF = os.path.join(WORK, "ref")

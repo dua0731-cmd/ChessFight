@@ -11,7 +11,6 @@ import pickle
 import sys
 
 import numpy as np
-from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "preview")]
@@ -76,6 +75,8 @@ def meadow_picture(folder, x0, x1, z0, z1, w, h, bare=False):
     """lawn and bank of earth out of the two ordered pictures, without a repeat to be seen, as bright as the game's own ground (GROUND); north is up.
     bare: earth alone, greyed to rock (the ditch)"""
 
+    from PIL import Image
+
     def pic(n, mean):
         c = G.linear(Image.open(os.path.join(folder, n)).convert("RGB"))
         return c * (np.array(mean) / c.reshape(-1, 3).mean(0)).astype(np.float32)
@@ -124,6 +125,8 @@ def castle(folder, have, light=False):
 
 def pictures(have, folder, stone=C.STONE):
     """material -> (colour picture, normal picture or None), sRGB bytes, as the game gets them"""
+    from PIL import Image
+
     slab = np.asarray(Image.open(os.path.join(folder, "slabs.png")).convert("RGB"))
     out = {n: (C.toward(have[n]["pics"][0], stone), have[n]["pics"][1]) for n in ("wall", "tower", "gate")}
     out["rook"] = (C.toward(have["tower"]["pics"][0], C.ROOK), have["tower"]["pics"][1])

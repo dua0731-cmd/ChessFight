@@ -111,13 +111,12 @@ def turned(s, a, mirror=False):
 INNER = 4.8  # the plain drum inside a stacked tower: behind the deepest joint
 
 
-def clean(s):
-    """a point of the picture in the middle of a stone's face, far from every joint of a course: nothing but stone"""
+def clean(s, J):
+    """a point of the picture in the middle of a stone's face of a course, far from all its joints (their angles: J): nothing but stone"""
     c, n = s.P.mean(1), s.N.mean(1)
     a, r = np.arctan2(c[:, 0], c[:, 2]), np.hypot(c[:, 0], c[:, 2])
     out = (n[:, 0] * c[:, 0] + n[:, 2] * c[:, 2]) / np.maximum(r, 1e-6)
     big = np.linalg.norm(np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0]), axis=1)
-    J = joints(s, 5.1)
     away = np.abs(np.angle(np.exp(1j * (a[:, None] - J[None])))).min(1) * r if len(J) else np.ones(len(a))
     high = s.box()[1][1]
     good = (out > 0.97) & (np.abs(c[:, 1] - high / 2) < 0.25 * high) & (away > 0.4)
@@ -158,7 +157,7 @@ def stack(foot, courses, crown, height, seed=0, far=None, near=None):
         t = turned(far[1][i][0] if low(y + k * h / 2) else s, a, m)
         t.P = t.P * np.array([1, k * h / hh, 1], np.float32) + np.array([0, y, 0], np.float32)
         out, y, last = out + t, y + k * h, i
-    out = out + drum(INNER, fh - 0.4, y + (0.9 if crown else -0.05), clean(courses[0][0]))
+    out = out + drum(INNER, fh - 0.4, y + (0.9 if crown else -0.05), clean(courses[0][0], np.asarray(courses[0][2])))
     if crown is None:
         return out, k
     crown = turned(far[2] if low(y) else crown, rng.uniform(-np.pi, np.pi))

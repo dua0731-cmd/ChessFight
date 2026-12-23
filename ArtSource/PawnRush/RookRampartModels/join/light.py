@@ -8,8 +8,6 @@ its pictures are 2048 (colour) and 1024 (normals), its LOD1 is half of that.
 import bpy
 import numpy as np
 import soup as S
-from scipy.sparse import csr_matrix
-from scipy.spatial import cKDTree
 
 import bmesh  # comes with bpy, after it
 
@@ -89,6 +87,9 @@ def _shaded_as(far, near, round_=None, k=8):
     rounded edge in one triangle, looks straight ahead instead: with the edge's normals at its corners every stone turns patchy. round_: False: straight
     ahead is one of the axes; True: out of a tower's middle, or up; None: nothing here is flat (rolls, roofs, figures).
     The far copy is drawn without the normal picture: that holds what the near copy's own triangles lack, and would show them on the far ones"""
+    from scipy.sparse import csr_matrix
+    from scipy.spatial import cKDTree
+
     B = np.array([(1, 1, 1), (8, 1, 1), (1, 8, 1), (1, 1, 8), (4.5, 4.5, 1), (1, 4.5, 4.5), (4.5, 1, 4.5)], np.float32)
     B /= B.sum(1, keepdims=True)
     P, N = np.einsum("bk,tkc->tbc", B, near.P).reshape(-1, 3), np.einsum("bk,tkc->tbc", B, near.N).reshape(-1, 3)

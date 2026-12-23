@@ -1,7 +1,11 @@
 """Find the seams between the stones of a wall piece in its picture from the front, and pull them straight."""
 
 import numpy as np
-from scipy.ndimage import gaussian_filter1d, maximum_filter1d, uniform_filter1d
+
+try:
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d, uniform_filter1d
+except ModuleNotFoundError:  # Blender's own Python has none: finding the seams (prepare.py) needs it, laying the stones (export.py) does not
+    pass
 
 
 def valley(D, r, axis):

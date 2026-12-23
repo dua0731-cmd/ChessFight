@@ -1,6 +1,7 @@
 """Writes the rampart walk for Unity: models (FBX, each with its far copy), pictures, materials and their .meta files.
 
     python3 export.py <folder of the pickles (prepare.py, devices.py)> [models] [pictures]
+    blender --background --factory-startup --python export.py -- pieces.npz models      (nothing but Blender; RR_REPO: where to write)
 
 Models: Assets/Resources/RookRampart/Models/<zone>/<model>.fbx and <zone>/LOD/<model>_LOD1.fbx, zones castle (the section's frame), devices (each in the
 frame of the grey-box object it hangs on, RookRampartDressing.cs) and ground. Slots are named "RR | <material>". Pictures: Assets/Art/RookRampart/Textures.
@@ -14,7 +15,6 @@ import sys
 
 import bpy
 import numpy as np
-from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "preview")]
@@ -24,6 +24,7 @@ import colour as C  # noqa: E402
 import ground as G  # noqa: E402
 import light as L  # noqa: E402
 import outfit as O  # noqa: E402
+import pieces as Q  # noqa: E402
 import place as P  # noqa: E402
 import soup as S  # noqa: E402
 from paths import REPO, asset  # noqa: E402
@@ -180,7 +181,10 @@ ZONES = (("outer", ("outer", "gate ", "tower 1", "tower 2", "tower 3", "tower 4"
 
 
 def castle(folder, have, total):
-    near, far = (P.castle(folder, have, light) for light in (False, True))
+    if folder.endswith(".npz"):
+        near, far = (B.Castle(have["wall"], have["tower"], have["gate"], light).all() for light in (False, True))
+    else:
+        near, far = (P.castle(folder, have, light) for light in (False, True))
     near.update(O.statics(have))
     far.update(O.statics(have, True))
     flat = {}
@@ -299,6 +303,8 @@ def apron(x, z, r, y, edge, box, deep=10.0, n=24):
 def png(path, im, width, template, kind):
     from io import BytesIO
 
+    from PIL import Image
+
     i = Image.fromarray(im)
     if i.width > width:
         i = i.resize((width, width * i.height // i.width), Image.LANCZOS)
@@ -367,10 +373,11 @@ def pictures(folder, have):
 
 
 if __name__ == "__main__":
-    folder, *what = sys.argv[1:]
-    have = {
-        n: pickle.load(open(os.path.join(folder, n + ".pkl"), "rb")) for n in ("wall", "tower", "gate", "ladder", "siege", "knight", "wheel", "planks", "roof")
-    }
+    folder, *what = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
+    if folder.endswith(".npz"):
+        have, what = Q.unpack(folder), ["models"]
+    else:
+        have = {n: pickle.load(open(os.path.join(folder, n + ".pkl"), "rb")) for n in Q.NAMES}
     if not what or "pictures" in what:
         pictures(folder, have)
     if not what or "models" in what:

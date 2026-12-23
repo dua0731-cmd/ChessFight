@@ -4,7 +4,6 @@ Frame of a piece: x to the viewer's right, y up, z toward the viewer (glTF's own
 """
 
 import numpy as np
-import trimesh
 
 
 class Soup:
@@ -88,6 +87,8 @@ def smooth_normals(P, crease=50.0):
 
 def load(path):
     """(soup, {base, normal, orm}: pictures or None) of a GLB; one material"""
+    import trimesh  # only here: whoever lays the prepared pieces (export.py under Blender) can do without
+
     sc = trimesh.load(path, process=False, force="scene")
     P, UV, mat = [], [], None
     for node in sc.graph.nodes_geometry:

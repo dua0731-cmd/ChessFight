@@ -213,18 +213,29 @@ def ledge(merlon, x0, x1, y0, y1, z0, z1, n=5):
     return joined(out)
 
 
+def lighter(have):
+    """still lighter copies of three pieces, for what hangs or stands in great numbers. pieces.npz brings them along: making them needs more than Blender"""
+    return dict(
+        floor=light.half(have["planks"]["soup"], 0.1, round_=False),
+        ladder=light.half(have["ladder"]["far"], 0.4),
+        post=light.half(leg(have["siege"]["soup"]), 0.45, round_=False),
+    )
+
+
 def devices(have):
     """every outfit that hangs on a moving object: file name -> [(material, soup)], and the far copies. have: the pickles by name"""
+
+    less = have.get("lighter") or lighter(have)
 
     def made(far):
         g = lambda n: have[n]["far" if far else "soup"]  # noqa: E731
         t = have["tower"]["far" if far else "parts"]
         planks, ladder = g("planks"), g("ladder")
-        floor = have["planks"]["far"] if not far else light.half(have["planks"]["soup"], 0.1, round_=False)  # many of them lie in a tower
+        floor = have["planks"]["far"] if not far else less["floor"]  # many of them lie in a tower
         out = {
             "ladder_a": [("ladder", ladder)],
             "ladder_b": [("ladder", ladder.mirrored())],
-            "siege_tower": siege(g("siege"), floor, ladder if not far else light.half(ladder, 0.4)),
+            "siege_tower": siege(g("siege"), floor, ladder if not far else less["ladder"]),
             "siege_wheel": [("wheel", spoke(g("wheel")))],
             "siege_bridge": [("planks", boards(planks, -1.7, 1.7, -3.6, 0.0, sets=2))],
             "trapdoor": [("planks", boards(planks, -1.46, 1.46, -2.94, -0.02, 0.025, 0.07))],
@@ -269,7 +280,7 @@ def statics(have, far=False):
         out["gatehouse roof %d" % (i + 1)] = ("roof", moved(r, x, 33.45, -105.0))
     post = leg(have["siege"]["soup"])
     if far:
-        post = light.half(post, 0.45, round_=False)
+        post = (have.get("lighter") or lighter(have))["post"]
     for n, x in zip(("rook", "knight"), CRANES):
         zs, zn = wall2_inner(x) - 7.5, wall3_face(x) + 9.4
         s = []
