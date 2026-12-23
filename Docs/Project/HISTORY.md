@@ -1,4 +1,6 @@
 # 변경 이력
+- 2026-12-24 R1154 · 3-4 왕실 옷방 그래픽: 웃기는 첫 네 안을 버리고 왕궁 의상실로 새 네 안 → B 마호가니와 붉은 벨벳. 조각 셋을 PC의 로컬 3D 키트로 시험. 작업 브랜치 `claude/project-thread-kmc770`, Unity에 들어간 것 없음.
+- 2026-12-24 R1153 · 1-5 룩 성벽길 그래픽: 컨셉 A "룩을 닮은 성"의 Tripo 조각 아홉 개를 줄이고 규칙으로 이어 성 전체를 회색 상자 위에 입힘(`RookRampartDressing` · `RookRampartWayDecals` · `RookRampartFlags` · `RookRampartFx` · `RookRampartLight` · `RookRampartPlayShots`, `Assets/Resources/RookRampart/`). 깃발은 흔들리는 천, 널문의 예고는 덜컹임과 먼지. 판정 · 배치 · 주기 · 프로토콜 그대로. 작업 브랜치 `claude/project-thread-kmc770`, Unity · Steam 미확인.
 - 2026-12-23 R1150 · AI 봇이 온라인에서도 막히면 스스로 빠져나옴(물러나기 · 돌기 · 다른 길 · 사람과 같은 R), 온라인에서 안 돌던 진행 시계를 돌림, 방장의 쓰지 않는 기록 글 없앰. 작업 브랜치, Unity · Steam 미확인.
 - 2026-12-23 R1149 · `JY-skills-graphics-ai`를 합침(프로토콜 v94). 잡혔을 때 연타 탈출 9번 → 24번, 여럿이 잡으면 한 명마다 +50 %(2.5배까지), 클릭마다 반응하는 연타 UI. 작업 브랜치 `claude/project-thread-aitxma`, Unity · Steam 미확인.
 - 2026-12-23 R1148 · 매칭이 잡힌 뒤의 화면(로비의 찾음 카드, 폰 러쉬와 소드 파이트의 상대 발견, 결투 직전, 돌아가는 중)을 새 로비 모양으로, 3, 2, 1과 시작 글씨를 두 모드 모두 경기장 위에(`MatchCount`, 상자 없음). 찾은 뒤 매칭 취소가 눌리던 것과 온라인 폰 러쉬에 카운트다운이 없던 것(D1)을 고침. `Tools/Run-EntranceFilm.ps1`. main 커밋 (12-23), 사용자 확인 전.
