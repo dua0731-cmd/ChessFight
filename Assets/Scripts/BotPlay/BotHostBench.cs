@@ -62,6 +62,7 @@ namespace ChessFight.BotPlay
                 }
                 handedAt = Now;
                 frames = new BenchFrames();
+                BotFilm.Begin(gameObject, offline.BenchActors());   // (-botFilm only)
                 return;
             }
             frames.Frame(Time.unscaledDeltaTime, PawnRushBotRunner.BenchBotTicks);

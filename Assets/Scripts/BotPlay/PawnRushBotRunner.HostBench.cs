@@ -105,6 +105,23 @@ namespace ChessFight.BotPlay
             return true;
         }
 
+        // -botFilm: whom the camera goes behind.
+        internal List<BotFilm.Actor> BenchActors()
+        {
+            var all = new List<BotFilm.Actor>();
+            foreach (var s in benchSeats)
+            {
+                var k = s.Book;
+                if (!s.Bot.IsSeat)
+                    all.Add(new BotFilm.Actor
+                    {
+                        Name = s.Bot.Name, Pawn = s.Bot.Pawn, Far = () => k.Best * 10000f + k.BestAlong,
+                        Through = () => pilotIdx < 0 || pilotIdx == round.Sections.Count - 1 ? k.Crown >= 0f : BenchThrough(k, pilotIdx),
+                    });
+            }
+            return all;
+        }
+
         // The bench's end: its world log closed (taken off the world first - the frame's last lines go nowhere).
         internal void BenchClose()
         {

@@ -5,6 +5,8 @@
                       [--extra "-botHostBenchTrace"]          one course a run, simulated time, no window
   python run_bench.py ... --match                              whole matches instead of one course
   python run_bench.py ... --real --match --seconds 180         real time in a window, one at a time: the frames
+  python run_bench.py ... --maps early_1-1 --film              simulated time in a window, one at a time: film/f_00001.jpg ...
+                                                               in the run's folder (FilmFromPictures or ffmpeg makes a video)
 
 Every run gets a folder <out>/<tag>/<map>_<seed> with bench.json, player.log (and trace.bin.gz). A run that is there is
 not made again. Only processes this script started are ever stopped.
@@ -17,7 +19,9 @@ DRAFT = ["early_1-3", "early_1-4", "early_1-5", "mid_2-2", "mid_2-5", "mid_2-6",
 
 def command(player, key, seed, out, a):
     c = [player]
-    if not a.real:
+    if a.film:
+        c += ["-screen-fullscreen", "0", "-screen-width", "1280", "-screen-height", "720", "-botFilm", os.path.join(out, "film")]
+    elif not a.real:
         c += ["-batchmode", "-nographics"]
     else:
         c += ["-screen-fullscreen", "0", "-screen-width", str(a.width), "-screen-height", str(a.width * 9 // 16)]
@@ -45,11 +49,12 @@ def main():
     a.add_argument("--seconds", type=int, default=300)
     a.add_argument("--match", action="store_true")
     a.add_argument("--real", action="store_true")
+    a.add_argument("--film", action="store_true")
     a.add_argument("--width", type=int, default=1920)
     a.add_argument("--small-clock", action="store_true", help="the obstacles' clock from 0, as offline, not a Steam match's size")
     a.add_argument("--extra", default="")
     a = a.parse_args()
-    if a.real:
+    if a.real or a.film:
         a.jobs = 1
     keys = [None] if a.match else LIVE if a.maps == "live" else DRAFT if a.maps == "draft" else LIVE + DRAFT if a.maps == "all" else a.maps.split(",")
     seeds = a.seed or [a.seed0 + i for i in range(a.seeds)]
