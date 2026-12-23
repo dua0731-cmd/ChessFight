@@ -46,7 +46,23 @@ namespace ChessFight.BotPlay
 
         void WatchRoutes(double now)
         {
-            foreach (var c in routes.Values) c?.Watch(now);
+            int broken = -1;
+            foreach (var kv in routes)
+            {
+                try { kv.Value?.Watch(now); }
+                catch (Exception e)
+                {
+                    broken = kv.Key;
+                    Debug.LogError("[BotPlay] prepared ways of section " + (kv.Key + 1) + ": " + e);
+                }
+            }
+            if (broken < 0) return;
+            // (left there it would stop every bot in every frame: the planner has the course from here on, its maps made a little a frame)
+            prebuilding = true;
+            for (int team = 0; team < 2; team++)
+                if (!maps.ContainsKey(broken * 2 + team)) HelpMap(broken, team);
+            prebuilding = false;
+            routes[broken] = null;
         }
     }
 }

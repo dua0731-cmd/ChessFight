@@ -29,7 +29,11 @@ namespace ChessFight.BotPlay
         Func<bool> hostLive;
         int hostIndex;
         readonly Dictionary<ulong, Bot> hostById = new Dictionary<ulong, Bot>();
-        readonly HashSet<Bot> hostFailed = new HashSet<Bot>();
+        // A bot whose brain failed: it stands for a moment and goes on; the FailedMost-th time it stays where it is.
+        sealed class Failed { public int Times; public float Until; }
+        const float FailedFor = 2f;
+        const int FailedMost = 10;
+        readonly Dictionary<Bot, Failed> hostFailed = new Dictionary<Bot, Failed>();
 
         // The numbers behind -botPeople and -botGait, the host's copies (Tools/BotPlay/people_fit.txt, gait_fit.txt as of
         // bot-cloud 5d8e26da).
@@ -295,16 +299,23 @@ namespace ChessFight.BotPlay
             {
                 var b = bots[(bi + turn) % nBots];
                 if (b.IsSeat) nSeats++;
-                if (b.Pawn == null || hostFailed.Contains(b)) continue;
+                if (b.Pawn == null || hostFailed.TryGetValue(b, out var failed) && now < failed.Until) continue;
                 float dt = Time.deltaTime;
                 if (!ThinkDue(b, now, ref dt)) continue;
                 try { t = HostStep(b, now, clock, dt, t); }
                 catch (Exception e)
                 {
-                    // One bot's brain failing stops that bot (it stands), not the match or the other bots.
-                    hostFailed.Add(b);
-                    Debug.LogWarning($"[BotPlay] host: {b.Name} stopped - {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
-                    if (!b.IsSeat && b.Pawn != null) b.Pawn.SetInput(default);
+                    // One bot's brain failing stops that bot (it stands), not the match or the other bots. Not for the rest of the
+                    // match either: what failed is often over a moment later.
+                    if (failed == null) hostFailed[b] = failed = new Failed();
+                    failed.Times++;
+                    failed.Until = failed.Times < FailedMost ? now + FailedFor : float.MaxValue;
+                    Debug.LogWarning($"[BotPlay] host: {b.Name} stopped {(failed.Times < FailedMost ? "for a moment" : "for good")} - {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
+                    if (!b.IsSeat)
+                    {
+                        if (b.Pawn != null) b.Pawn.SetInput(default);
+                        try { b.Smart?.Replan("fault"); } catch (Exception) { }
+                    }
                     t = HostBotCost.Now;
                 }
             }

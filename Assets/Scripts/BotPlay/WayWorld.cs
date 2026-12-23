@@ -103,6 +103,7 @@ namespace ChessFight.BotPlay
             catch (Exception e)
             {
                 map = null;
+                world.Fault("the way map of section " + (section + 1), e);
                 world.Line("way_error")?.S("what", "map").I("sec", section).S("msg", e.GetType().Name + ": " + e.Message)
                      .S("at", e.StackTrace != null && e.StackTrace.Length > 400 ? e.StackTrace.Substring(0, 400) : e.StackTrace).End();
             }
@@ -224,6 +225,7 @@ namespace ChessFight.BotPlay
                 job.Map.NoWay = true;
                 job.Map.Building = false;
                 if (!job.Map.Floored) Drop(job.Map);
+                world.Fault("the way map of section " + (job.Section + 1), e);
                 world.Line("way_error")?.S("what", job.Back ? "back" : "build").I("sec", job.Section).S("msg", e.GetType().Name + ": " + e.Message)
                      .S("at", e.StackTrace != null && e.StackTrace.Length > 400 ? e.StackTrace.Substring(0, 400) : e.StackTrace).End();
                 job.Ms += (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
@@ -441,6 +443,7 @@ namespace ChessFight.BotPlay
             catch (Exception e)
             {
                 back = null;
+                world.Fault("the way back of section " + (section + 1), e);
                 world.Line("way_error")?.S("what", "back").I("sec", section).S("msg", e.GetType().Name + ": " + e.Message)
                      .S("at", e.StackTrace != null && e.StackTrace.Length > 400 ? e.StackTrace.Substring(0, 400) : e.StackTrace).End();
             }
@@ -680,6 +683,7 @@ namespace ChessFight.BotPlay
                 {
                     if (now < errorAt) continue;
                     errorAt = now + 5.0;
+                    world.Fault("the way map of section " + (kv.Key.Section + 1), e);
                     world.Line("way_error")?.S("what", "tick").I("sec", kv.Key.Section).S("msg", e.GetType().Name + ": " + e.Message)
                          .S("at", e.StackTrace != null && e.StackTrace.Length > 400 ? e.StackTrace.Substring(0, 400) : e.StackTrace).End();
                 }

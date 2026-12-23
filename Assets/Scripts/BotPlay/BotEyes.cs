@@ -662,6 +662,7 @@ namespace ChessFight.BotPlay
                 double now = ObstacleClock.Now;
                 if (now < tickErrorAt) return;
                 tickErrorAt = now + 5.0;
+                world.Fault("the eyes", e);
                 world.Line("eyes_error")?.S("what", "tick").S("msg", e.GetType().Name + ": " + e.Message)
                      .S("at", e.StackTrace != null && e.StackTrace.Length > 300 ? e.StackTrace.Substring(0, 300) : e.StackTrace).End();
             }

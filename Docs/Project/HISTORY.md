@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-24 R1152 · 방장 PC에서 봇의 계산이 한 번 실패해도 판 끝까지 서 있지 않고 2초 뒤 다시 감(`hostFailed`), 준비된 길에서 거듭 실패하면 길 셈으로, 잡은 오류를 `Player.log`에 남김(`BotWorld.Fault`). 작업 브랜치, 컴파일만 통과 — [BOTS §9-6](../Network/BOTS.md)
 - 2026-12-24 R1152 · 봇이 심사용 다섯 코스(정원 · 마차뜰 · 대계단 · 대연회장 · 천문대)에서 사람 기록으로 만든 준비된 길을 따라감(`RouteBook` · `RouteCourse` · `RoutePilot`, `Assets/Resources/BotRoutes`, `Tools/BotRoutes` · `Tools/BotBench`). JY PC 측정에서 모든 판 전원 통과. 작전실과 나머지 코스는 전의 길 셈. 작업 브랜치, 사람이 본 적 없음 — [BOTS §9](../Network/BOTS.md)
 - 2026-12-24 R1151 · 왕실 독수리 v3: 통째 모양 모델(뼈 67), 느리고 깊은 날갯짓, 표정 열 가지, 폰의 감정표현에 대답하는 몸짓 다섯. 연습장 · 폰 러쉬 · 오프닝이 `Gameplay/EagleBody` 하나를 씀. 깃털마다 나눈 첫째 안은 `ArtSource/Tutorial/EagleR1151`에 보관. 작업 브랜치, 사용자 확인 전.
 - 2026-12-23 R1156 · AI 봇이 온라인에서도 막히면 스스로 빠져나옴(물러나기 · 돌기 · 다른 길 · 사람과 같은 R), 온라인에서 안 돌던 진행 시계를 돌림, 방장의 쓰지 않는 기록 글 없앰. 작업 브랜치, Unity · Steam 미확인.

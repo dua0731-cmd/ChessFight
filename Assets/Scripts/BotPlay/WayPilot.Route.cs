@@ -30,6 +30,21 @@ namespace ChessFight.BotPlay
         public int Helps { get; private set; }
         public float HelpSeconds { get; private set; }
 
+        // A fault on the prepared ways (SmartBot.WayStep caught it): the pieces are begun again. The third one in a course, and
+        // this bot goes by the planner's own map there, rather than throw in every frame.
+        const int FaultsMost = 3;
+        int faults, faultsIn = -1, offIn = -1;
+
+        public void Faulted()
+        {
+            if (routed)
+            {
+                if (faultsIn != section) { faultsIn = section; faults = 0; }
+                if (++faults >= FaultsMost && offIn != section) { offIn = section; way.HelpMap(section, team); }
+            }
+            Reset("error");
+        }
+
         // Is it where the pieces go on from (past the place it was helped at)?
         bool HelpOver(RouteCourse course, RagdollPawn pawn, double T)
         {
@@ -55,7 +70,7 @@ namespace ChessFight.BotPlay
         {
             dived = jumped = false;
             var course = way.RoutesOf(section);
-            routed = course != null;
+            routed = course != null && section != offIn;
             if (helping && (course == null || section != helpSection || HelpOver(course, pawn, T)))
             {
                 helping = false;
@@ -82,7 +97,8 @@ namespace ChessFight.BotPlay
             input = prepared.Drive(pawn, course, T, dt, out dived, out jumped);
             if (!NoHelp && T >= helpAgain && pawn.Grounded && prepared.Stuck(T, out string why, out helpUnder))
             {
-                var m = way.HelpMap(section, team);   // (null: still being made)
+                var m = way.HelpMap(section, team);
+                if (m != null && m.Building) m = null;   // (on a real host it takes some seconds: the pieces have it till then)
                 if (m != null && (!m.NoWay || m.PartialAt >= 0f))
                 {
                     helping = true;

@@ -308,7 +308,7 @@ namespace ChessFight.BotPlay
             if (a.Out || a.Glass != null && Gives(a, 0) || a.Rides != null && !Swings(a, 0, t0, .13)) return false;
             if (a.Plain) return true;
             long k = (long)Math.Round(t0 / Tick);
-            int i = (int)(k % Kept);
+            int i = (int)((k % Kept + Kept) % Kept);
             if (a.When[i] == k) return a.Is[i] == 1;
             bool yes = Look(c, a, 0, k * (double)Tick) && Look(c, a, 0, k * (double)Tick + Late);
             a.When[i] = k;
