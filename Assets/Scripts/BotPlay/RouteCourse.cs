@@ -44,6 +44,7 @@ namespace ChessFight.BotPlay
             public readonly List<WayDanger> Threats = new List<WayDanger>();
             public List<(Square q, int row)> Glass;    // the guessing squares it treads on, and its last look there
             public List<Ride> Rides;                   // the ropes it swings on (RouteCourse.Ropes.cs)
+            public List<Turn> Turns;                   // the wheels that carry it over (RouteCourse.Wheels.cs)
             public bool Plain;                         // nothing ever comes near it and it rides nothing: any time will do
             public long[] When;
             public byte[] Is;
@@ -88,6 +89,8 @@ namespace ChessFight.BotPlay
             foreach (var d in all) if (d.Section == section) dangers.Add(d);
             FindGlass(round.Sections[section]);
             FindRopes(round.Sections[section]);
+            FindWheels(round.Sections[section]);
+            FindGates(round.Sections[section]);
             asks = new Ask[book.Clips.Length];
             for (int i = 0; i < asks.Length; i++) asks[i] = new Ask();
             foreach (var c in book.Clips)
@@ -104,8 +107,8 @@ namespace ChessFight.BotPlay
                         continue;
                     }
                     if (c.R[r].Kind != On.Ground || c.R[r].Clear < 3f) continue;
-                    // (got on to from a stand: with the run its next jump needs)
-                    if (RunTo(c, r, out float fast) < RunNeed(fast) && (r > 4 || c.Speed0 > 1.2f)) continue;
+                    // (got on to from a stand: with the run its next jump needs - none at a wheel, which is stood before)
+                    if (RunTo(c, r, out float fast) < RunNeed(fast) && (r > 4 || c.Speed0 > 1.2f) && !NextTurn(c, r)) continue;
                     long key = Cell(c.R[r].P.x, c.R[r].P.z);
                     if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<Spot>();
                     list.Add(new Spot { Clip = c.Index, Row = r });
@@ -115,7 +118,7 @@ namespace ChessFight.BotPlay
             more = new float[book.Clips.Length];
             for (int i = 0; i < more.Length; i++) more[i] = book.Clips[i].More;
             Reckon();
-            Debug.Log($"[BotPlay] prepared ways: {book.Key}, {book.Clips.Length} pieces ({Missing} left out{(rides.Count > 0 ? $", {rides.Count} rides on {ropes.Count} ropes" : "")}), {parts.Length} moving parts ({lost} not found{(lost > 0 ? ": " + first + " ..." : "")}), {dangers.Count} dangers");
+            Debug.Log($"[BotPlay] prepared ways: {book.Key}, {book.Clips.Length} pieces ({Missing} left out{(rides.Count > 0 ? $", {rides.Count} rides on {ropes.Count} ropes" : "")}{(turns > 0 ? $", {turns} on {wheels.Count} wheels" : "")}{(gates.Count > 0 ? $", {gates.Count} gates" : "")}), {parts.Length} moving parts ({lost} not found{(lost > 0 ? ": " + first + " ..." : "")}), {dangers.Count} dangers");
         }
 
         public const float Accel = 11f;                // m/s2 a pawn gets up to its run by
@@ -149,6 +152,7 @@ namespace ChessFight.BotPlay
         {
             var a = asks[c.Index];
             if (a.Into >= 0f) return a.Into;
+            if (a.Turns != null && a.Turns[0].Act == 0) { a.Room = true; return a.Into = 0f; }   // (at a wheel it is stood before)
             float have = RunTo(c, 0, out float fast), v2 = fast * fast - 2f * Accel * Mathf.Max(0f, have - .1f);
             a.Into = v2 > 1f ? Mathf.Sqrt(v2) : 0f;
             a.Room = a.Into <= 0f;
@@ -224,6 +228,31 @@ namespace ChessFight.BotPlay
             return Origin + c.R[r].P + Vector3.Lerp(a, b, (r - hop.A) / (float)(hop.B - hop.A));
         }
 
+        // The wall a leap of the piece goes up by the hands: where the hips were as the hands took it, and the way into it (flat,
+        // one long) - on a part that moves (the banquet's waiters) as that part stands at t.
+        public void Wall(Clip c, in RouteBook.Act a, double t0, double t, out Vector3 at, out Vector3 into)
+        {
+            int land = Mathf.Min(a.Land, c.R.Length - 1);
+            var w = c.R[a.Wall];
+            at = At(c, a.Wall, t0);
+            var keys = new Vector3(w.Mx, 0f, w.Mz);
+            if (keys.sqrMagnitude < .04f) keys = new Vector3(Mathf.Sin(w.Aim * Mathf.Deg2Rad), 0f, Mathf.Cos(w.Aim * Mathf.Deg2Rad));
+            if (c.R[land].Kind == On.Mover)
+            {
+                var part = parts[c.R[land].Part];
+                var was = eyes.PoseAt(part, t0 + a.Wall * RouteBook.Step, out _);
+                var l = Quaternion.Inverse(was.rotation) * (at - was.position);
+                var p = eyes.PoseAt(part, t, out _);
+                at = p.position + p.rotation * l;
+                into = p.rotation * (c.R[land].L - l);
+                keys = p.rotation * (Quaternion.Inverse(was.rotation) * keys);
+            }
+            else into = c.R[land].Stands ? Origin + c.R[land].P - at : keys;
+            into.y = 0f;
+            if (into.magnitude < .2f) { into = keys; into.y = 0f; }
+            into = into.sqrMagnitude > 1e-6f ? into.normalized : Vector3.forward;
+        }
+
         Ask Ready(Clip c)
         {
             var a = asks[c.Index];
@@ -243,6 +272,8 @@ namespace ChessFight.BotPlay
             foreach (var m in eyes.Movers)
             {
                 if (m.Section != Section || m.Dead || !m.HasSwept || m.Shapes.Length == 0 || !m.Swept.Intersects(box)) continue;
+                if (a.Turns != null && a.Turns.Exists(x => m.Body != null && m.Body.transform == x.Wheel.Body)) continue;   // (held, not run into)
+                if (m.Type == "PushGate") continue;                              // (pushed open: RoutePilot.Gates.cs)
                 // (near one of its looks, not only its box; a piece on a part: the box will do)
                 bool near = rides;
                 for (int r = 0; r < c.R.Length && !near; r += 2) near = m.Swept.SqrDistance(Origin + c.R[r].P - Vector3.up * (Book.Stand - .5f)) < .8f * .8f;

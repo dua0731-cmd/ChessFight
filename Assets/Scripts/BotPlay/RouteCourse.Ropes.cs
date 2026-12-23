@@ -60,15 +60,19 @@ namespace ChessFight.BotPlay
             chandeliers = section.GetComponentInChildren<LooseChandeliers>(true);
         }
 
-        // Seconds in the air with the button held: laid on every rope near. A long one that keeps to none is no way for a bot.
+        // Seconds in the air with the button held: laid on every rope near. A long one that keeps to none is no way for a bot,
+        // nor one with a hand on something that is not known here (a button only pressed, where there are no ropes, is a jump).
         void FindRides(Clip c)
         {
             var a = asks[c.Index];
             foreach (var h in c.Hops)
             {
-                int from = -1, to = -1;
+                int from = -1, to = -1, held = 0;
                 for (int j = h.A + 1; j < h.B; j++)
+                {
                     if (c.R[j].Kind == On.Air && (c.R[j].Keys & RouteBook.Grab) != 0) { if (from < 0) from = j; to = j; }
+                    if ((c.R[j].Keys & RouteBook.Hold) != 0) held++;
+                }
                 if (from < 0 || to - from < 12) continue;
                 Ride best = null;
                 float least = .16f;
@@ -77,7 +81,7 @@ namespace ChessFight.BotPlay
                     var ride = Fit(c, r, from, to, ObstacleClock.Now, ref least);
                     if (ride != null) best = ride;
                 }
-                if (best == null) { if (to - from > 24) a.Out = true; continue; }
+                if (best == null) { if (!FindTurn(c, h) && (held > 12 || ropes.Count > 0 && to - from > 24)) a.Out = true; continue; }
                 for (int j = best.Off; j <= best.Off + 3 && j < h.B; j++) best.Jump |= (c.R[j].Keys & RouteBook.Jump) != 0;
                 for (int k = 0; chandeliers != null && k < chandeliers.Ranks; k++)
                     if (chandeliers.Loose(k) == best.Rope || chandeliers.Fast(k) == best.Rope) best.Rank = k;

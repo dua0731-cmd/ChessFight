@@ -138,7 +138,7 @@ K_SPRINT, K_GRAB, K_JUMP, K_DIVE, K_USE, K_THROWN, K_HOLD = 1, 2, 4, 8, 16, 32, 
 
 
 class Row:
-    __slots__ = "t x y z vx vy vz kind sup lx ly lz hit clear mx mz keys aim".split()
+    __slots__ = "t x y z vx vy vz kind sup lx ly lz hit clear mx mz keys aim ride".split()
 
 
 def kinds(c, marks):
@@ -225,6 +225,7 @@ def pieces(v, marks):
             r.keys = (K_SPRINT if h & 1 else 0) | (K_GRAB if h & 2 else 0) | (K_USE if h & 8 else 0) \
                 | (K_THROWN if (c["fl"][q] or 0) & 256 else 0) | (K_HOLD if (c["fl"][q] or 0) & 8 else 0)
             r.aim = c["ay"][q] if c["ay"][q] is not None else c["yaw"][q]
+            r.ride = False
             run.append(r)
             tg += STEP
         # what was pressed between the two looks
@@ -234,6 +235,25 @@ def pieces(v, marks):
         i += 1
     close()
     return out
+
+
+# A wheel that carries over whoever holds a paddle of it (the carriage yard's): lying on its top with a hand on it is still
+# the ride. The way goes from the floor in front of it to the floor behind in one piece - in the air, for the match: there
+# the bot takes hold of a paddle itself (RouteCourse.Wheels.cs). s of a hand on it that make a ride:
+WHEEL, HELD = "VerticalWaterwheel", .8
+
+
+def over_wheels(run, movers):
+    n = len(run)
+    i = 0
+    while i < n:
+        j = i
+        while j < n and run[j].kind == run[i].kind and run[j].sup == run[i].sup:
+            j += 1
+        if run[i].kind == MOVER and movers[run[i].sup][0] == WHEEL:
+            for r in run[i:j]:
+                r.kind, r.sup, r.ride = AIR, -1, True
+        i = j
 
 
 def flat(a, b):
@@ -369,6 +389,7 @@ def course(key, visits, marks, stand, sections, a):
                 how.append(ex)
             num.append(at[path])
         for run in pieces(v, rows):
+            over_wheels(run, movers)
             cut = cuts_of(run)
             before = None
             for c0, c1 in zip(cut, cut[1:]):
@@ -390,6 +411,10 @@ def course(key, visits, marks, stand, sections, a):
                 c.moves = moves
                 if loose > 3:
                     why["on something unknown"] += 1
+                    before = None
+                    continue
+                if any(x.ride for x in r) and sum(1 for x in r if x.kind == AIR and x.keys & K_HOLD) * STEP < HELD * 1000:
+                    why["over a wheel without a hand on it"] += 1
                     before = None
                     continue
                 if gone < .5 and c.sec > .3 and moves == 0:

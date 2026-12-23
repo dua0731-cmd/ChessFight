@@ -35,15 +35,17 @@ namespace ChessFight.BotPlay
             public bool Jumps, Moving;  // (Moving: a moving part at one end)
         }
 
-        // What the body does at a look: leaves the ground (by a jump, off an edge, thrown), throws itself down.
-        public enum Do : byte { Jump, Off, Thrown, Dive, AirDive }
+        // What the body does at a look: leaves the ground (by a jump, off an edge, thrown, up a wall it stands at), throws
+        // itself down.
+        public enum Do : byte { Jump, Off, Thrown, Dive, AirDive, Climb }
         public struct Act
         {
             public Do What;
             public int Row;             // the last look before it (an air dive: the look it is at)
             public int Land;            // the first look on its feet again (past the end: none)
             public int Down;            // a dive: its last look flat out
-            public bool Climbs;         // up a ledge by the hands on the way
+            public int Wall, Top;       // up a wall by the hands on the way: its first and last look on it (0: none)
+            public bool Climbs => Wall > 0;
         }
 
         public sealed class Clip
@@ -87,6 +89,12 @@ namespace ChessFight.BotPlay
         // The eyes know the war room's carriage: there are prepared ways over it, or its marks are being made.
         public static bool Rides => Array.IndexOf(BotPlayConfig.Args, "-botRouteAnnotate") >= 0 || Steer && For("Final_WarRoom") != null;
 
+        // The courses whose prepared ways steer in the game: where they did better on the bench than the planner's live ways
+        // (Docs/Bots/BOTS.md). On any other the planner goes on as before, whether there is a file or not; -botAllRoutes takes
+        // every file there is, -botRoutes <folder> the ones of that folder.
+        static readonly HashSet<string> InUse = new HashSet<string> { "early_1-1", "early_1-2", "mid_2-1" };
+        static readonly bool All = Array.IndexOf(BotPlayConfig.Args, "-botAllRoutes") >= 0;
+
         static readonly Dictionary<string, RouteBook> books = new Dictionary<string, RouteBook>();
 
         // A course's ways, read once a run (null: none made yet).
@@ -121,7 +129,7 @@ namespace ChessFight.BotPlay
                 var file = Path.Combine(Folder, key + ".bytes");
                 if (File.Exists(file)) data = File.ReadAllBytes(file);
             }
-            else
+            else if (All || InUse.Contains(key))
             {
                 var asset = Resources.Load<TextAsset>("BotRoutes/" + key);
                 if (asset != null) data = asset.bytes;
@@ -204,17 +212,18 @@ namespace ChessFight.BotPlay
                 bool stood = c.R[i - 1].Stands;
                 var a = new Act { Row = i - 1, Land = c.R.Length, Down = i };
                 for (int j = i; j < c.R.Length; j++) if (c.R[j].Stands) { a.Land = j; break; }
-                if (now == On.Air && (stood || was == On.Dive || was == On.Up))
+                for (int j = i; j < a.Land && j < c.R.Length; j++) if (c.R[j].Kind == On.Climb) { if (a.Wall == 0) a.Wall = j; a.Top = j; }
+                if ((now == On.Air || now == On.Climb) && (stood || was == On.Dive || was == On.Up))
                 {
                     bool jump = false, thrown = false;
                     for (int j = Mathf.Max(0, i - 5); j <= i; j++) jump |= (c.R[j].Keys & Jump) != 0;
                     for (int j = i; j < Mathf.Min(c.R.Length, i + 5); j++) thrown |= (c.R[j].Keys & Thrown) != 0;
                     if (!stood) continue;       // (slid off an edge: the dive goes on)
-                    a.What = thrown ? Do.Thrown : jump ? Do.Jump : Do.Off;
+                    a.What = thrown ? Do.Thrown : jump ? Do.Jump : now == On.Climb ? Do.Climb : Do.Off;
                     // (a stair, a kerb: walked over)
                     if (a.What == Do.Off && a.Land < c.R.Length && a.Land - a.Row <= 5 && Mathf.Abs(c.R[a.Land].P.y - c.R[a.Row].P.y) < .45f) continue;
-                    for (int j = i; j < a.Land; j++) a.Climbs |= c.R[j].Kind == On.Climb;
                 }
+                else if (now == On.Dive && stood && a.Climbs) a.What = Do.Jump;    // (thrown at a wall: a limp body takes no hold, a jump does)
                 else if (now == On.Dive && (stood || was == On.Air))
                 {
                     a.What = stood ? Do.Dive : Do.AirDive;

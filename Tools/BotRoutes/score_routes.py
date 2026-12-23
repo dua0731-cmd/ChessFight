@@ -7,17 +7,18 @@ start, being slower than the person, falls and misses. RouteCourse adds it when 
 runs keep to the pieces that work. Numbers of earlier rounds count on, a little less each time.
 
   --explore    a piece nobody has tried yet costs nothing extra (the next runs try it); without it, as much as the usual one
+  --new-climbs a piece that goes up a wall by the hands counts as not tried yet (the runs were of bots that could not do it)
 """
 import argparse, collections, glob, json, os, struct
 
-COST = {"fall": 8, "respawn": 8, "fell": 8, "long_fall": 8, "missed": 4, "off_line": 2.5, "slow": 2.5, "blocked": 2.5,
+COST = {"fall": 8, "respawn": 8, "fell": 8, "long_fall": 8, "missed": 4, "no_rope": 4, "off_line": 2.5, "slow": 2.5, "blocked": 2.5,
         "aside": 1.5, "closed": 1.5, "down": 1}
 PRIOR, PRIOR_COST = 2., .6                         # a piece starts out as if tried twice at this cost
 OLD = .5                                           # what a try of the round before still counts
 
 
 def clips(data):
-    """(offset of a clip's end of links, its index, its More) for each clip of a CFR1 or CFR2 file; and the offsets"""
+    """(where its links end, where its rows begin and end, its More, whether it goes up a wall) for each clip of a CFR1 or CFR2 file"""
     mark = data[:4]
     o = 12
     parts, = struct.unpack_from("<H", data, o)
@@ -37,9 +38,11 @@ def clips(data):
             more, = struct.unpack_from("<f", data, o)
             o += 4
         body = o
+        climbs = False
         for _ in range(rows):
+            climbs |= data[o + 6] == 5
             o += 15 + (6 if data[o + 6] == 1 else 0)
-        out.append((at, body, o, more, rows))
+        out.append((at, body, o, more, climbs))
     assert o == len(data), (o, len(data))
     return out
 
@@ -50,6 +53,7 @@ def main():
     a.add_argument("out")
     a.add_argument("runs", nargs="+")
     a.add_argument("--explore", action="store_true")
+    a.add_argument("--new-climbs", action="store_true")
     a = a.parse_args()
     os.makedirs(a.out, exist_ok=True)
     logs = collections.defaultdict(list)
@@ -83,12 +87,12 @@ def main():
                         new[d["why"] + (" waiting" if waited else "")] += 1
                     if waited and d["from"] >= 0:
                         cost[d["from"]] += COST[d["why"]] * .5
-        tried = {i for i in range(len(cs)) if good[i] or cost[i]}
+        tried = {i for i in range(len(cs)) if (good[i] or cost[i]) and not (a.new_climbs and cs[i][4])}
         more = [(cost[i] + PRIOR * PRIOR_COST) / (good[i] + PRIOR) for i in range(len(cs))]
         usual = sorted(more[i] for i in tried)[len(tried) // 2] if tried else 0.
         for i in range(len(cs)):
             if i not in tried:
-                more[i] = 0. if a.explore else usual
+                more[i] = 0. if a.explore or cs[i][4] and a.new_climbs else usual
         o = bytearray(b"CFR2") + data[4:cs[0][0]]
         for i, (at, body, end, _, _) in enumerate(cs):
             o += struct.pack("<f", min(30., more[i])) + data[body:end]
