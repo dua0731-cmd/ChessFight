@@ -99,7 +99,7 @@ namespace ChessFight.Game
             }
         }
 
-        public enum Icon { People, Info, Hash, Lock, Copy, Exit, Arrow, Check }
+        public enum Icon { People, Info, Hash, Lock, Copy, Exit, Arrow, Check, Rook, RookPlus, Key, Back, Next, Gear, Plus, Trophy, Swap, Expand }
 
         // The lobby's line icons (design A, R83), drawn in a 24-unit box with round
         // ends, in the element's own text colour unless a tint is given. Only
@@ -107,7 +107,7 @@ namespace ChessFight.Game
         // Painter2D stand-in knows; the curves are short polylines.
         public sealed class IconMark : VisualElement
         {
-            readonly Icon icon;
+            Icon icon;
             readonly float width;
             readonly Color? tint;
 
@@ -118,6 +118,13 @@ namespace ChessFight.Game
                 tint = color;
                 pickingMode = PickingMode.Ignore;
                 generateVisualContent += Draw;
+            }
+
+            public void Set(Icon kind)
+            {
+                if (icon == kind) return;
+                icon = kind;
+                MarkDirtyRepaint();
             }
 
             void Draw(MeshGenerationContext context)
@@ -153,6 +160,13 @@ namespace ChessFight.Game
                     p.LineTo(P(x + w, y + h - r)); Arc(x + w - r, y + h - r, r, 0f, 90f);
                     p.LineTo(P(x + r, y + h)); Arc(x + r, y + h - r, r, 90f, 180f);
                     p.LineTo(P(x, y + r)); Arc(x + r, y + r, r, 180f, 270f);
+                }
+                void Battlement()
+                {
+                    p.MoveTo(P(3.5f, 9f));
+                    p.LineTo(P(3.5f, 3f)); p.LineTo(P(7.5f, 3f)); p.LineTo(P(7.5f, 5.5f)); p.LineTo(P(10f, 5.5f)); p.LineTo(P(10f, 3f));
+                    p.LineTo(P(14f, 3f)); p.LineTo(P(14f, 5.5f)); p.LineTo(P(16.5f, 5.5f)); p.LineTo(P(16.5f, 3f)); p.LineTo(P(20.5f, 3f));
+                    p.LineTo(P(20.5f, 9f)); p.LineTo(P(3.5f, 9f));
                 }
                 switch (icon)
                 {
@@ -201,6 +215,68 @@ namespace ChessFight.Game
                         break;
                     case Icon.Check:
                         p.MoveTo(P(4f, 12.5f)); p.LineTo(P(9f, 17.5f)); p.LineTo(P(20f, 6.5f));
+                        break;
+                    // R1135: the lobby's flat buttons - 연습장, 방 생성, 방 번호로 참가, 돌아가기 and the mode card's arrow.
+                    case Icon.Rook:
+                        Battlement();
+                        Line(5.5f, 9f, 5.5f, 21f); Line(18.5f, 9f, 18.5f, 21f); Line(3f, 21f, 21f, 21f);
+                        p.MoveTo(P(9.5f, 21f)); p.LineTo(P(9.5f, 15.5f)); Arc(12f, 15.5f, 2.5f, 180f, 360f); p.LineTo(P(14.5f, 21f));
+                        break;
+                    case Icon.RookPlus:
+                        Battlement();
+                        Line(5.5f, 9f, 5.5f, 20f); Line(18.5f, 9f, 18.5f, 11f); Line(3.5f, 20f, 12.5f, 20f);
+                        Line(18.5f, 14.5f, 18.5f, 21.5f); Line(15f, 18f, 22f, 18f);
+                        break;
+                    case Icon.Key:
+                        Circle(8f, 8f, 5f);
+                        Line(11.6f, 11.6f, 21f, 21f); Line(15.6f, 15.6f, 18.2f, 13f); Line(18.6f, 18.6f, 20.8f, 16.4f);
+                        break;
+                    case Icon.Back:
+                        Line(4.5f, 12f, 20f, 12f);
+                        p.MoveTo(P(11f, 5.5f)); p.LineTo(P(4.5f, 12f)); p.LineTo(P(11f, 18.5f));
+                        break;
+                    case Icon.Gear:
+                        Circle(12f, 12f, 3.1f);
+                        for (int i = 0; i <= 8; i++)
+                        {
+                            // eight teeth: the root's corner, the tooth's two corners, the root's again
+                            for (int k = 0; k < 4 && (i < 8 || k == 0); k++)
+                            {
+                                float a = (i * 45f + (k == 0 ? -13.5f : k == 1 ? -8f : k == 2 ? 8f : 13.5f)) * Mathf.Deg2Rad, r = k == 1 || k == 2 ? 9.8f : 7.3f;
+                                var at = P(12f + Mathf.Cos(a) * r, 12f + Mathf.Sin(a) * r);
+                                if (i == 0 && k == 0) p.MoveTo(at); else p.LineTo(at);
+                            }
+                        }
+                        break;
+                    case Icon.Next:
+                        p.MoveTo(P(8.5f, 4.5f)); p.LineTo(P(16f, 12f)); p.LineTo(P(8.5f, 19.5f));
+                        break;
+                    case Icon.Plus:
+                        Line(12f, 4.5f, 12f, 19.5f); Line(4.5f, 12f, 19.5f, 12f);
+                        break;
+                    // 도전과제: a cup with two handles on its foot; 기본 모습 ↔ 착용 모습: two arrows, one each way
+                    case Icon.Trophy:
+                        p.MoveTo(P(7f, 4f)); p.LineTo(P(17f, 4f)); p.LineTo(P(17f, 9f));
+                        Arc(12f, 9f, 5f, 0f, 180f);
+                        p.LineTo(P(7f, 4f));
+                        p.MoveTo(P(7f, 5.5f)); p.LineTo(P(3.5f, 5.5f)); p.LineTo(P(3.5f, 7f));
+                        Curve(new Vector2(3.5f, 7f), new Vector2(3.5f, 9.6f), new Vector2(5f, 11f), new Vector2(7.4f, 11f));
+                        p.MoveTo(P(17f, 5.5f)); p.LineTo(P(20.5f, 5.5f)); p.LineTo(P(20.5f, 7f));
+                        Curve(new Vector2(20.5f, 7f), new Vector2(20.5f, 9.6f), new Vector2(19f, 11f), new Vector2(16.6f, 11f));
+                        Line(12f, 14f, 12f, 17.5f); Line(8.5f, 20.5f, 15.5f, 20.5f);
+                        p.MoveTo(P(9.5f, 20.5f)); p.LineTo(P(10.2f, 17.5f)); p.LineTo(P(13.8f, 17.5f)); p.LineTo(P(14.5f, 20.5f));
+                        break;
+                    case Icon.Swap:
+                        Line(4f, 8.5f, 19.5f, 8.5f); p.MoveTo(P(15.5f, 4.5f)); p.LineTo(P(19.5f, 8.5f)); p.LineTo(P(15.5f, 12.5f));
+                        Line(4.5f, 16f, 20f, 16f); p.MoveTo(P(8.5f, 12f)); p.LineTo(P(4.5f, 16f)); p.LineTo(P(8.5f, 20f));
+                        break;
+                    case Icon.Expand:
+                        for (int i = 0; i < 4; i++)
+                        {
+                            float x = i % 2 == 0 ? 4f : 20f, y = i < 2 ? 4f : 20f, inX = i % 2 == 0 ? 1f : -1f, inY = i < 2 ? 1f : -1f;
+                            p.MoveTo(P(x + inX * 5.5f, y)); p.LineTo(P(x, y)); p.LineTo(P(x, y + inY * 5.5f));
+                            p.MoveTo(P(x, y)); p.LineTo(P(x + inX * 5.8f, y + inY * 5.8f));
+                        }
                         break;
                 }
                 p.Stroke();

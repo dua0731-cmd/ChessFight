@@ -43,6 +43,8 @@ Shader "ChessFight/Character"
         _EyeEmit ("Eyes self-lit", Range(0, 1)) = 0.2
         _GlintEmit ("Glints self-lit", Range(0, 1)) = 0.5
         _BlushEmit ("Blush self-lit", Range(0, 1)) = 0.15
+        [ToggleUI] _OwnLights ("Only the lights that share a rendering layer (the lobby's party)", Float) = 0
+        _SkyShare ("Share of the place's sky light and reflections (0: only its own lamps)", Range(0, 1)) = 1
     }
     SubShader
     {
@@ -55,7 +57,7 @@ Shader "ChessFight/Character"
         float4 _BaseMap_ST;
         half4 _BaseColor, _ShadeColor, _RimColor, _BodyTint, _LimbColor;
         half _ShadeEdge, _ShadeSoftness, _Wrap, _Ambient, _Gloss, _GlossSize, _Rim;
-        half _Stripes, _LimbGloss, _EyeGloss, _EyeEmit, _GlintEmit, _BlushEmit;
+        half _Stripes, _LimbGloss, _EyeGloss, _EyeEmit, _GlintEmit, _BlushEmit, _OwnLights, _SkyShare;
         CBUFFER_END
         ENDHLSL
 
@@ -145,6 +147,13 @@ Shader "ChessFight/Character"
                 return (diffuse + spec + rim * (albedo * 1.2 + 0.4)) * light.color * light.distanceAttenuation;
             }
 
+            // R1135: with _OwnLights a piece takes only the lights that share a rendering layer with it, so the lobby lights its
+            // party apart from the hall. Off (everywhere else) every light counts, as before.
+            half Mine(Light light)
+            {
+                return _OwnLights < 0.5 || (light.layerMask & GetMeshRenderingLayer()) != 0 ? 1 : 0;
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
@@ -177,7 +186,7 @@ Shader "ChessFight/Character"
                     half glossG = lerp(lerp(look.y, _EyeGloss, eye), _LimbGloss, limb);
                     half sizeG = lerp(40.0, _GlossSize * 4.0, eye);
                     float2 screenUV = GetNormalizedScreenSpaceUV(i.positionCS);
-                    half3 g = ShadeGfx(mainLight, n, v, albedo, glossG, sizeG, look.z);
+                    half3 g = ShadeGfx(mainLight, n, v, albedo, glossG, sizeG, look.z) * Mine(mainLight);
                     #if defined(_ADDITIONAL_LIGHTS)
                     InputData gi = (InputData)0;
                     gi.positionWS = i.positionWS;
@@ -189,14 +198,16 @@ Shader "ChessFight/Character"
                     [loop] for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); lightIndex++)
                     {
                         CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
-                        g += ShadeGfx(GetAdditionalLight(lightIndex, i.positionWS, shadowMask), n, v, albedo, glossG, sizeG, 0);
+                        Light lamp = GetAdditionalLight(lightIndex, i.positionWS, shadowMask);
+                        g += ShadeGfx(lamp, n, v, albedo, glossG, sizeG, 0) * Mine(lamp);
                     }
                     #endif
                     {
                         InputData inputData = gi;
                         uint pixelLightCount = gCount;
                         LIGHT_LOOP_BEGIN(pixelLightCount)
-                            g += ShadeGfx(GetAdditionalLight(lightIndex, i.positionWS, shadowMask), n, v, albedo, glossG, sizeG, 0);
+                            Light lamp = GetAdditionalLight(lightIndex, i.positionWS, shadowMask);
+                            g += ShadeGfx(lamp, n, v, albedo, glossG, sizeG, 0) * Mine(lamp);
                         LIGHT_LOOP_END
                     }
                     #endif
@@ -206,11 +217,11 @@ Shader "ChessFight/Character"
                     #endif
                     // The world's sky light in the shade, a little warmer than the sky (the warm ground and walls bounce
                     // into it), so a cream piece stays cream on its shaded side.
-                    g += (SampleSH(n) * half3(1.08, 1.0, 0.9) + half3(0.07, 0.06, 0.05)) * albedo * look.x * ao;
+                    g += (SampleSH(n) * half3(1.08, 1.0, 0.9) + half3(0.07, 0.06, 0.05)) * albedo * look.x * ao * _SkyShare;
                     // The place's reflections at the edges, as lacquer (less on the hands and feet).
                     half fresnel = pow(1.0 - saturate(dot(n, v)), 4.0);
                     half3 env = GlossyEnvironmentReflection(reflect(-v, n), i.positionWS, 0.35, ao, screenUV);
-                    g += env * (0.04 + 0.96 * fresnel) * look.w * (1.0 - 0.5 * limb);
+                    g += env * (0.04 + 0.96 * fresnel) * look.w * (1.0 - 0.5 * limb) * _SkyShare;
                     g = lerp(g, albedo, saturate(emit));
                     g = MixFog(g, i.fog);
                     return half4(g, 1);

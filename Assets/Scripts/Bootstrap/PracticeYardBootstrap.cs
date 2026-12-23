@@ -62,7 +62,7 @@ namespace ChessFight.Game
                 Least = () => session.PartyMembers.Length + session.PartyBots,
                 Blocked = StartBlocked,
                 PickMode = PickMode,
-                PickSize = size => session.SetSize(size),
+                PickSize = size => { if (session.SetSize(size)) LobbyPick.Save(session.PartyMode.Key, size); },   // R1135: kept for the next time
                 Start = StartMatching,
             });
         }
@@ -96,7 +96,11 @@ namespace ChessFight.Game
         void PickMode(string key)
         {
             if (GameModes.Versions(key) != null && GameModes.CardKey(session.PartyMode.Key) == key) return;
-            session.SetMode(key);
+            if (!session.SetMode(key)) return;
+            LobbyPick.Save(key, LobbyPick.Size);   // R1135: kept for the next time
+            // Back from a mode of one size, 폰 러쉬 has the size last picked again.
+            if (MatchFormat.Fixed(key) == 0 && Array.IndexOf(MatchFormat.Picks(key, session.AllowPublicBots), session.PartySize) < 0)
+                session.SetSize(LobbyPick.Size);
         }
 
         // R1047: 매칭 시작 in the yard's menu - the party's random matching, as the lobby's (LobbyBootstrap: hud.Play). The

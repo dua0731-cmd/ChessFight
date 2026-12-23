@@ -172,6 +172,22 @@ namespace ChessFight.Game
             return root;
         }
 
+        /// <summary>R1135: Korean lines of this panel break between words, not in the middle of one ("벼랑 쪽으로 차 / 낸다").</summary>
+        public static void WholeWords(PanelSettings panel)
+        {
+            if (panel == null || panel.textSettings != null) return;
+            if (wholeWords == null)
+            {
+                wholeWords = ScriptableObject.CreateInstance<PanelTextSettings>();
+                wholeWords.name = "Whole words";
+                wholeWords.hideFlags = HideFlags.HideAndDontSave;
+                wholeWords.lineBreakingRules = new UnityEngine.TextCore.Text.UnicodeLineBreakingRules { useModernHangulLineBreakingRules = true };
+            }
+            panel.textSettings = wholeWords;
+        }
+
+        static PanelTextSettings wholeWords;
+
         // R747: a layout's own words (the UXML's text) through the string table, once as it is made; a line the
         // table has not translated stays Korean. Text the code sets later goes through Loc.T at the call site.
         public static void Translate(VisualElement root)

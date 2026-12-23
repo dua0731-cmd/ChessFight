@@ -37,7 +37,7 @@ namespace ChessFight.Game
             }
         }
 
-        static bool Focused(TextField field)
+        internal static bool Focused(TextField field)
         {
             if (field == null || field.panel == null) return false;
             var focused = field.panel.focusController?.focusedElement as VisualElement;

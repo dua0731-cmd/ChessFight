@@ -16,6 +16,9 @@ namespace ChessFight.RagdollLab
         public bool Local;
         public RagdollPawn Pawn;
         public YardEagle Ridden;
+        public readonly YardRide Vehicle = new YardRide();
+        public bool Mounted => Ridden != null || Vehicle.Active;
+        public byte RideRequest;
         /// <summary>The move keys as pressed (x right, y forward), not turned to the camera.</summary>
         public Vector2 Move;
         /// <summary>Pressed this frame: jump, the left button (the pawn's dive), the piece's ability, R (back to the start).</summary>

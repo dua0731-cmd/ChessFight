@@ -114,8 +114,16 @@ namespace ChessFight.Game
     // so a stray key check can never break a scene.
     public static class LegacyKeys
     {
+#if UNITY_EDITOR
+        /// <summary>A key the capture tool presses (LobbyTabsCapture, 20_keys), down in that one frame.</summary>
+        public static KeyCode Pretend;
+        public static int PretendFrame = -1;
+#endif
         public static bool Down(KeyCode key)
         {
+#if UNITY_EDITOR
+            if (key == Pretend && Time.frameCount == PretendFrame) return true;
+#endif
             try { return Input.GetKeyDown(key); }
             catch (InvalidOperationException) { return false; }
         }

@@ -25,7 +25,8 @@ IMoveInputSource.Read() → MoveIntent { Move(Vector2), Jump(누른 순간), Sho
 | Jump | Space | 남쪽 버튼 |
 | Shove(밀치기) | 마우스 왼쪽 | RB |
 | Grab(잡기) | 마우스 오른쪽 누르고 있기 | LB |
-| Emote(감정표현, R967) | Ctrl+1 ~ Ctrl+5(숫자 줄 · 숫자판) — `EmoteKeys` → `MoveIntent.Emote` → `CharacterCommand.Emote` → `PawnInput.emote`. 채팅 · 메뉴 · 마우스를 쓰는 창이 떠 있으면 안 읽음. Ctrl을 누른 동안 숫자 키를 쓰는 다른 것은 반응하지 않는다. Unity 에디터 Play 중에는 `PlayModeEmoteKeys`가 창 메뉴의 Ctrl+숫자보다 먼저 받아 넘김 ([EMOTES §5.1](../Project/EMOTES.md)) | 없음 |
+| Emote(감정표현, R967 · R1135) | Ctrl+1 ~ Ctrl+5(숫자 줄 · 숫자판), **꾸미기에서 그 기물의 칸에 놓은 것이 나온다**(빈칸이면 아무것도 안 나옴) — `EmoteKeys` → `MoveIntent.Emote` → `CharacterCommand.Emote` → `PawnInput.emote`. 채팅 · 메뉴 · 마우스를 쓰는 창이 떠 있으면 안 읽음. Ctrl을 누른 동안 숫자 키를 쓰는 다른 것은 반응하지 않는다. Unity 에디터 Play 중에는 `PlayModeEmoteKeys`가 창 메뉴의 Ctrl+숫자보다 먼저 받아 넘김 ([EMOTES §5.1](../Project/EMOTES.md)) | 없음 |
+| 스프레이 · 연습장 탈것(R1135) | G(장착한 스프레이를 발밑에), B(연습장에서 고른 탈것 타기 · 내리기). 설정 → 조작에서 바꾼다(`GameKey.Spray` · `YardRide`) | 없음 |
 | 기타 | Esc(경기 나가기), R(체크포인트로), Backspace(처음부터), F8(지연 시뮬, 개발), 아무 키(인트로) | — |
 
 기타 키는 `LegacyKeys.Down/AnyDown`으로 읽는다(레거시가 꺼져 있어도 예외를 삼킨다).
@@ -37,7 +38,7 @@ IMoveInputSource.Read() → MoveIntent { Move(Vector2), Jump(누른 순간), Sho
 | 파일 | 역할 |
 |---|---|
 | `Game/MoveInputSource.cs` | `MoveIntent`, `IMoveInputSource`, `MoveInputSources`(등록·생성), `LegacyMoveInputSource`, `LegacyKeys` |
-| `Game/EmoteKeys.cs` | R967 감정표현 키 Ctrl+1 ~ 5(`Pressed` · `CtrlHeld` · `Blocked` · 에디터의 `EditorPress`), 키 → 감정표현 표는 Core `EmoteSlots` |
+| `Game/EmoteKeys.cs` | R967 감정표현 키 Ctrl+1 ~ 5(`Pressed` · `CtrlHeld` · `Blocked` · 에디터의 `EditorPress`), 키 → 감정표현은 꾸미기에서 놓은 대로(R1135, `CourtCloset.NativeKey`). 네트워크 · 봇 · 기록은 전처럼 Core `EmoteSlots`의 번호를 쓴다 |
 | `Input/InputSystemMoveSource.cs` | `ChessFight.Game.Input` 어셈블리(`CHESSFIGHT_INPUTSYSTEM`). `ENABLE_INPUT_SYSTEM`이 없으면 null을 돌려 레거시로 넘긴다. Shove/Grab 액션은 없어도 동작 |
 | `Resources/ChessFightControls.inputactions` | `Gameplay` 맵: Move, Jump, Shove, Grab |
 | `Bootstrap/NetworkRuntime.cs` | 온라인 입력 소유, `MovementGate`(로비: 항상 정지 / 경기: 창 비활성이면 정지) |

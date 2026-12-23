@@ -45,7 +45,7 @@ STEAM 오프라인	STEAM OFFLINE	STEAM 离线	STEAM НЕ В СЕТИ
 이름과 표시	Names and markers	名称与标记	Имена и метки
 일반	General	常规	Общие
 채팅	Chat	聊天	Чат
-초대	Invite	邀请	Приглашения
+초대	Invite	邀请	Пригласить
 보기 편하게	Comfort	舒适观看	Комфорт
 # --- settings window: R792 (render scale, streamer mode, colour-blind mode; Core StreamerMode · ColourAid)
 렌더 해상도	Render resolution	渲染分辨率	Разрешение рендера
@@ -98,6 +98,7 @@ STEAM 오프라인	STEAM OFFLINE	STEAM 离线	STEAM НЕ В СЕТИ
 입력: {0}	Input: {0}	输入：{0}	Ввод: {0}
 레거시 입력 (Input Manager)	Legacy input (Input Manager)	旧版输入 (Input Manager)	Классический ввод (Input Manager)
 버전 {0}	Version {0}	版本 {0}	Версия {0}
+버전	Version	版本	Версия
 F8 지연 시뮬레이터 · F9 탈주 기록 지우기	F8 lag simulator · F9 clear leave record	F8 延迟模拟器 · F9 清除逃跑记录	F8 симулятор задержки · F9 сброс истории выходов
 F9 탈주 기록 지우기	F9 clear leave record	F9 清除逃跑记录	F9 сброс истории выходов
 # --- LobbyBootstrap.cs: mode card and play button
@@ -136,12 +137,12 @@ F9 탈주 기록 지우기	F9 clear leave record	F9 清除逃跑记录	F9 сбр
 파티 더미는 유지됩니다. −는 이 방에서 추가한 더미만 제거해요.	Party dummies stay. − removes only dummies added in this room.	小队假人会保留。− 只移除在此房间添加的假人。	Манекены группы остаются. − убирает только манекены, добавленные в этой комнате.
 준비되면 오른쪽 아래 테스트 시작을 누르세요.	When ready, press Start test at the bottom right.	准备好后，请点击右下角的“开始测试”。	Когда будете готовы, нажмите «Начать тест» справа внизу.
 # --- NetworkHud.uxml
-플레이	Play	游戏	Играть
 기물 도감	Codex	棋子图鉴	Справочник
 전적	History	战绩	История
 순위	Rank	排名	Рейтинг
 파티	Party	小队	Группа
 친구	Friends	好友	Друзья
+친구 한 명	Friend	好友	Друг
 정보	Info	信息	Инфо
 Steam에 연결되지 않았습니다.	Not connected to Steam.	未连接到 Steam。	Нет подключения к Steam.
 Steam 다시 연결	Reconnect to Steam	重新连接 Steam	Подключиться к Steam
@@ -167,10 +168,11 @@ AI 봇	AI bots	AI 机器人	ИИ-боты
 전체	All	全部	Все
 새로고침	Refresh	刷新	Обновить
 Steam 오버레이로 초대	Invite via Steam overlay	通过 Steam 界面邀请	Пригласить через оверлей Steam
-친구의 파티 코드나 비공개 방 번호를 넣으세요.	Enter a friend's party code or a private room number.	请输入好友的小队代码或私人房间号。	Введите код группы друга или номер закрытой комнаты.
+친구의 파티 코드나 방 번호를 넣으세요	Enter a friend's party code or room number	请输入好友的小队代码或房间号	Введите код группы или номер комнаты друга
+번호가 맞는지 확인하세요	Check that the number is right	请检查号码是否正确	Проверьте номер
 붙여넣기	Paste	粘贴	Вставить
 파티 참가	Join party	加入小队	Войти в группу
-비공개 방 참가	Join private room	加入私人房间	Войти в закрытую комнату
+비공개 방 참가	Join private room	加入私人房间	Войти в комнату
 게임 모드	Game mode	游戏模式	Режим игры
 # --- NetworkHudView.cs
 모드 선택	Choose mode	选择模式	Выбрать режим
@@ -203,7 +205,7 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 팀 레이스	Team Race	团队竞速	Командная гонка
 대난투	Brawl	大乱斗	Потасовка
 밀치고 붙잡으며 장애물을 넘어, 결승점에 팀 과반이 먼저 서면 승리	Shove and grab your way past the obstacles; the first team to get most of its players onto the finish wins	推挤、抓住对手，越过重重障碍，率先让过半队员站上终点的队伍获胜	Толкайте и хватайте соперников на пути через препятствия; побеждает команда, большинство которой первым встанет на финиш
-상대를 판 밖으로 떨어뜨리면 1점, 4분 동안 더 많이 떨어뜨린 팀이 승리	Knock rivals off the board for 1 point each; after 4 minutes the team with more knockouts wins	把对手打出棋盘得 1 分，4 分钟后打落更多对手的队伍获胜	Сбросьте соперника с доски - 1 очко; через 4 минуты побеждает команда, сбросившая больше
+상대를 판 밖으로 떨어뜨리면 1점, 4분 동안 더 많이 떨어뜨린 팀이 승리	Knock rivals off the board for 1 point each; after 4 minutes the team with more knockouts wins	把对手打出棋盘得1分，4分钟后打落更多对手的队伍获胜	Сбросьте соперника с доски - 1 очко; через 4 минуты побеждает команда, сбросившая больше
 # --- NetworkHudView.Tabs.cs
 팀 색으로 보기	Show team colors	以队伍颜色显示	Цвета команд
 백	White	白	Белые
@@ -217,6 +219,11 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 이 모드에는 등장하지 않습니다	Not available in this mode	不会在此模式中出现	В этом режиме недоступна
 선택할 수 없는 기물입니다	This piece can't be chosen	无法选择此棋子	Эту фигуру нельзя выбрать
 자세히 보기	Details	查看详情	Подробнее
+내 전적	My History	我的战绩	Мои матчи
+최근 경기	Recent Matches	最近比赛	Последние матчи
+가장 많이 쓴 기물	Most played piece	最常用棋子	Самая частая фигура
+승률	Win rate	胜率	Процент побед
+최근 {0}경기	Last {0} matches	最近 {0} 场	Последние матчи: {0}
 폰 러쉬 시작 기물	Pawn Rush starting piece	兵卒冲锋初始棋子	Стартовая фигура Пешечного рывка
 폰 러쉬에서 모두 폰으로 시작 · 소드 파이트 선택 불가	Everyone starts as a pawn in Pawn Rush · not selectable in Sword Fight	兵卒冲锋中所有人以兵开局 · 剑斗中不可选择	В Пешечном рывке все начинают пешкой · в Бое на мечах не выбирается
 두 모드	Both modes	两种模式	Оба режима
@@ -295,6 +302,8 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 어제 {0}	Yesterday {0}	昨天 {0}	Вчера {0}
 # --- Game/NetworkHudView.Ranking.cs (the lobby's 순위 tab)
 모드별 내 순위	My rank by mode	我在各模式的排名	Мой рейтинг по режимам
+내 순위 · {0}	My rank · {0}	我的排名 · {0}	Мой рейтинг · {0}
+{0}위	#{0}	第 {0} 名	№{0}
 순위 규칙	Ranking rules	排名规则	Правила рейтинга
 · 폰 러쉬와 소드 파이트는 순위를 따로 집계합니다	· Pawn Rush and Sword Fight are ranked separately	· 兵卒冲锋和剑斗分别排名	· У каждого режима свой рейтинг
 · 모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다	· Play {0}+ ranked matches in a mode to be ranked in it	· 在某模式中进行 {0} 场以上排位赛即可上榜	· Для рейтинга нужно {0}+ рейтинговых матчей
@@ -306,7 +315,7 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 내 주변	Nearby	我的附近	Рядом
 플레이어 · 가장 많이 쓴 기물	Player · most played piece	玩家 · 最常用棋子	Игрок · самая частая фигура
 누적 승률	Win rate	累计胜率	Процент побед
-순위 판 · 승	Ranked · Wins	排位赛 · 胜	Рейтинговые · Победы
+순위 판 · 승	Ranked · Wins	排位赛 · 胜	Матчи · Победы
 마지막 경기	Last match	最近比赛	Последний матч
 Steam 순위표 · 경기가 끝날 때마다 갱신됩니다	Steam leaderboard · updated after every match	Steam 排行榜 · 每场比赛结束后更新	Таблица лидеров Steam · обновляется после каждого матча
 {0}승 {1}패 {2}무	{0} W {1} L {2} D	{0} 胜 {1} 负 {2} 平	{0} В {1} П {2} Н
@@ -333,13 +342,12 @@ Steam 순위표를 받지 못했어요. 잠시 뒤에 다시 볼게요.	Couldn't
 아직 {0}명	{0} not ranked yet	还有 {0} 人未上榜	Ещё не в таблице: {0}
 {0} · 내 위아래 {1}명씩	{0} · {1} above and below me	{0} · 我上下各 {1} 名	{0} · по {1} выше и ниже меня
 {0} · 순위에 오른 {1}명	{0} · {1} on the board	{0} · {1} 人上榜	{0} · в таблице: {1}
-전체 {0}위	#{0} overall	总排名第 {0}	№{0} в общем рейтинге
+전체 {0}위	#{0} overall	总排名第 {0}	Общий №{0}
 친구 중 {0}위	#{0} among friends	好友中第 {0}	№{0} среди друзей
 # --- Game/NetworkHudView.RecordDetail.cs (a match's detail in the 전적 tab)
-‹ 목록으로	‹ Back to list	‹ 返回列表	‹ К списку
+목록으로	Back to list	返回列表	К списку
 경기 시간 {0}	Match time {0}	比赛时间 {0}	Время матча {0}
 순위 판	Ranked	排位赛	Рейтинговый матч
-Esc 목록으로	Esc: back to list	Esc 返回列表	Esc: к списку
 폰 출발	Started as a pawn	以兵出发	Старт пешкой
 이 경기는 상세 기록이 없습니다	No detailed record for this match	此场比赛没有详细记录	Для этого матча нет подробной записи
 상세 기록은 최근 업데이트 이후의 온라인 경기부터 저장됩니다	Detailed records are kept for online matches played since a recent update	详细记录从最近一次更新后的在线比赛开始保存	Подробные записи сохраняются для онлайн-матчей после недавнего обновления
@@ -370,7 +378,7 @@ Esc 목록으로	Esc: back to list	Esc 返回列表	Esc: к списку
 상대 팀	Their team	对方	Соперники
 승리	Winner	胜利	Победитель
 {0}위 {1}	#{0} {1}	第 {0} 名 {1}	№{0} {1}
-점수 흐름	Score over time	得分走势	Счёт по ходу матча
+점수 흐름	Score	得分走势	Счёт
 내가 떨어짐	My falls	我的坠落	Мои падения
 떨어뜨림	Knockouts	击落	Сбросы
 나와 관련된 장외	Knockouts and falls involving me	与我相关的出界	Сбросы и падения с моим участием
@@ -988,7 +996,7 @@ Steam 친구만	Steam friends only	仅 Steam 好友	Только друзья в
 번쩍임 줄이기	Reduce flashes	减少闪光	Меньше вспышек
 번쩍이는 효과를 약하게 합니다. 빛에 민감한 경우 켜는 것을 권장합니다.	Reduces flashing effects. Recommended if you're sensitive to light.	减弱闪光效果。对光线敏感的玩家建议开启。	Ослабляет вспышки. Рекомендуется, если вы чувствительны к свету.
 게임을 종료할까요?	Quit the game?	要退出游戏吗？	Выйти из игры?
-게임 창이 닫혀요.	The game window will close.	游戏窗口将会关闭。	Окно игры закроется.
+게임 창이 닫힙니다	The game window will close	游戏窗口将会关闭	Окно игры закроется
 취소	Cancel	取消	Отмена
 키를 누르세요…	Press a key…	请按下按键…	Нажмите клавишу…
 들어 보기	Listen	试听	Прослушать
@@ -1287,7 +1295,6 @@ Space · 더블클릭으로 확정	Space · double-click	Space · 双击确认	S
 소드파이트 호스트 연결이 끊어졌습니다.	Lost the connection to the Sword Fight host.	与剑斗主机的连接已断开。	Связь с хостом боя на мечах потеряна.
 # ===== waiting room start notes and the emote wheel (R754): MatchLoader StartNote, EmoteWheel moods, PieceEmotes names
 {0} 대 {1} · 지금 시작할 수 있어요 ({2}명이 차면 자동으로 시작)	{0} vs {1} · you can start now (starts by itself at {2})	{0} 对 {1} · 现在可以开始（满 {2} 人自动开始）	{0} против {1} · можно начинать (при {2} игроках — автостарт)
-인원	Team size	人数	Состав
 매칭 인원: {0} 대 {1}	Match size: {0} vs {1}	匹配人数：{0} 对 {1}	Размер матча: {0} на {1}
 파티장이 인원을 {0} 대 {1}(으)로 바꿨어요	The party leader changed the size to {0} vs {1}	队长将人数改为 {0} 对 {1}	Лидер группы изменил размер: {0} на {1}
 {0} 대 {1} · 방장이 시작할 수 있어요	{0} vs {1} · the host can start	{0} 对 {1} · 房主可以开始	{0} против {1} · хост может начать
@@ -1444,14 +1451,8 @@ Enter 보내기 · Esc 닫기	Enter send · Esc close	Enter 发送 · Esc 关闭
 게임 모드 선택	Choose Game Mode	选择游戏模式	Выбор режима
 방 번호로 참가	Join with room code	用房间号加入	Войти по коду комнаты
 매칭 시작	Start Matchmaking	开始匹配	Начать поиск матча
-입장하기	Enter	进入	Войти
-이전으로	Back	返回	Назад
-모드	Mode	模式	Режим
-인원 선택 없음	No size to pick	无需选择人数	Состав не выбирается
 방 만들기	Create Room	开设房间	Создать комнату
 인원을 고르세요	Choose team size	请选择人数	Выберите состав
-자유 연습	Free Practice	自由练习	Свободная тренировка
-스크림	Scrim	训练赛	Скрим
 연타	Mash	连点	Жми
 # --- Game/SettingsWindow.cs, Network/SteamPlayLogs.cs, Bootstrap/NetworkRuntime.cs (R1013: the play-log page of test builds, 게임플레이 → 플레이 로그; Steam 연결 시 사용 가능 is above)
 플레이 로그	Play logs	游戏日志	Журналы игры
@@ -1479,17 +1480,14 @@ Enter 보내기 · Esc 닫기	Enter send · Esc close	Enter 发送 · Esc 关闭
 아직 받은 로그 없음	No logs yet	尚未收到日志	Журналов пока нет
 {0}명 · {1}	{0} players · {1}	{0}人 · {1}	Игроков: {0} · {1}
 # --- R1017: 폰 러쉬 개선판 as its own mode (GameModes.PawnRushFun, NetworkHudView.ModeSelect.cs)
-폰 러쉬 · 개선판	Pawn Rush · Fun Test	兵卒冲锋 · 改进版	
-개선판	Fun Test	改进版	
-폰 러쉬 개선판	Pawn Rush Fun Test	兵卒冲锋改进版	
-버전과 인원을 고르세요	Pick a version and a size	请选择版本和人数	
-새 스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기까지 - 팀이 시험하는 폰 러쉬	New skill cooldowns and charges, passives, promotion counts and taunts - the Pawn Rush the team is testing	新的技能冷却与充能、被动、升变次数和嘲讽——团队正在测试的兵卒冲锋	
+폰 러쉬 · 개선판	Pawn Rush · Fun Test	兵卒冲锋 · 改进版	Пешечный рывок · тест
+개선판	Fun Test	改进版	Тест
+폰 러쉬 개선판	Pawn Rush Fun Test	兵卒冲锋改进版	Пешечный рывок · тест
+새 스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기까지 - 팀이 시험하는 폰 러쉬	New skill cooldowns and charges, passives, promotion counts and taunts - the Pawn Rush the team is testing	新的技能冷却与充能、被动、升变次数和嘲讽——团队正在测试的兵卒冲锋	Новая перезарядка навыков, пассивные умения, счёт превращений и насмешки - версия, которую проверяет команда
 # --- Game/NetworkHudView.Guide.cs, NetworkHudView.ModeSelect.cs, SettingsWindow.cs, PracticeYardHud.cs, Bootstrap/PracticeYardBootstrap.cs (R1022: the lobby's guided tours, the 연습장 card while matching, the yard's matching line and arrival notice)
 건너뛰기	Skip	跳过	Пропустить
 이전	Back	上一步	Назад
 다음	Next	下一步	Далее
-Enter 다음 · Esc 건너뛰기	Enter Next · Esc Skip	Enter 下一步 · Esc 跳过	Enter — далее · Esc — пропустить
-Enter 확인	Enter OK	Enter 确认	Enter — ОК
 로비 안내 {0} / {1}	LOBBY GUIDE {0} / {1}	大厅指南 {0} / {1}	ГИД ПО ЛОББИ {0} / {1}
 게임 모드 안내 {0} / {1}	GAME MODE GUIDE {0} / {1}	游戏模式指南 {0} / {1}	ГИД ПО РЕЖИМАМ {0} / {1}
 매칭 중 안내	WHILE MATCHMAKING	匹配中提示	ПОКА ИДЁТ ПОИСК
@@ -1497,33 +1495,21 @@ Enter 확인	Enter OK	Enter 确认	Enter — ОК
 알겠어요	Got it	知道了	Понятно
 로비에 오신 것을 환영합니다	Welcome to the lobby	欢迎来到大厅	Добро пожаловать в лобби
 여기서 파티를 꾸리고 경기를 찾습니다. 화면의 버튼을 하나씩 알려 드릴게요.	This is where you form a party and find matches. Let's go through the buttons one by one.	你可以在这里组建小队并寻找对局。下面逐一介绍画面上的按钮。	Здесь вы собираете группу и ищете матчи. Давайте пройдёмся по кнопкам.
-게임 모드 선택 화면을 엽니다. 모드와 인원을 골라 매칭을 시작하거나, 연습장 · 방 생성으로 갈 수 있습니다. 파티원일 때는 파티장이 고릅니다.	Opens the game mode screen. Pick a mode and team size to start matchmaking, or go to the Practice Yard or New room. In a party, the leader picks.	打开游戏模式选择画面。选择模式和人数即可开始匹配，也可以前往练习场或创建房间。在小队中时由队长选择。	Открывает выбор режима. Выберите режим и размер команды, чтобы начать поиск, или идите на тренировочный двор либо создайте комнату. В группе выбирает лидер.
 체스판 위의 기물이 지금 파티입니다. 빈자리의 '+ 친구 초대'로 Steam 친구를 부르고, 다른 사람의 이름표를 누르면 그 사람의 음성을 끌 수 있습니다.	The pieces on the board are your party. Use '+ Invite friends' on an empty spot to bring in a Steam friend, and click someone's nameplate to mute their voice.	棋盘上的棋子就是你现在的小队。在空位点击"+ 邀请好友"可以邀请 Steam 好友，点击他人的名牌可以将其语音静音。	Фигуры на доске — ваша группа. «+ Позвать друзей» на пустом месте зовёт друга из Steam, а нажатие на табличку игрока отключает его голос.
-플레이 · 기물 도감 · 전적 · 순위	Play · Codex · History · Rank	游戏 · 棋子图鉴 · 战绩 · 排名	Играть · Справочник · История · Рейтинг
-기물 도감에서 기물마다 스킬을 보고, 전적에서 지난 경기를, 순위에서 Steam 순위표를 봅니다. 플레이를 누르면 이 화면으로 돌아옵니다.	See each piece's skills in the Codex, your past matches in History and the Steam leaderboards in Rank. Play brings you back here.	在棋子图鉴中查看每个棋子的技能，在战绩中查看过往对局，在排名中查看 Steam 排行榜。点击"游戏"即可回到此画面。	В «Справочнике» — навыки каждой фигуры, в «Истории» — прошлые матчи, в «Рейтинге» — таблицы Steam. «Играть» возвращает сюда.
+로비 · 기물 도감 · 전적	Lobby · Codex · History	大厅 · 棋子图鉴 · 战绩	Лобби · Справочник · История
+기물 도감에서 기물마다 스킬을 보고, 전적에서 지난 경기와 Steam 순위표를 봅니다. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills in the Codex, and your past matches and the Steam leaderboards in History. Lobby brings you back here.	在棋子图鉴中查看每个棋子的技能，在战绩中查看过往对局和 Steam 排行榜。点击"大厅"即可回到此画面。	В «Справочнике» — навыки каждой фигуры, в «Истории» — прошлые матчи и таблицы Steam. «Лобби» возвращает сюда.
 파티 코드를 복사해 친구에게 보내거나, 친구의 코드로 참가하거나, AI 봇을 넣고 뺍니다. 파티 나가기도 여기 있습니다.	Copy your party code to send to friends, join with a friend's code, or add and remove AI bots. Leave party is here too.	复制小队代码发给好友、用好友的代码加入，或添加和移除 AI 机器人。离开小队也在这里。	Скопируйте код группы для друзей, войдите по коду друга или добавьте и уберите ИИ-ботов. Здесь же выход из группы.
 Steam 친구 목록입니다. 파티에 초대하거나 1:1 대화를 보낼 수 있습니다. F 키로도 엽니다.	Your Steam friends list. Invite them to your party or send a direct message. F opens it too.	Steam 好友列表。可以邀请好友加入小队或发送私聊。也可以按 F 键打开。	Список друзей Steam. Приглашайте в группу или пишите лично. Открывается и клавишей F.
 Steam 연결 상태를 봅니다. 연결에 문제가 있을 때 확인하세요.	Shows your Steam connection. Check it when something seems wrong with the connection.	查看 Steam 连接状态。连接出现问题时请在这里确认。	Состояние подключения к Steam. Загляните сюда, если со связью что-то не так.
 누르면 게임에서 쓰는 이름을 바꿀 수 있습니다.	Click to change the name you use in the game.	点击即可更改游戏中使用的名字。	Нажмите, чтобы сменить игровое имя.
-설정과 채팅	Settings and chat	设置与聊天	Настройки и чат
-Esc 키로 설정 창을 열어 화면 · 소리 · 조작 키를 바꿉니다. {0} 키로 채팅을 엽니다. 튜토리얼과 이 안내는 설정 → 조작에서 다시 볼 수 있습니다.	Esc opens Settings for video, audio and controls. {0} opens the chat. You can see the tutorial and this guide again under Settings → Controls.	按 Esc 键打开设置，可更改画面、声音和按键。按 {0} 键打开聊天。教程和本指南可在 设置 → 操作 中再次查看。	Esc открывает настройки экрана, звука и управления. {0} открывает чат. Обучение и этот гид можно снова посмотреть в «Настройки → Управление».
+톱니바퀴나 Esc 키로 설정 창을 열어 화면 · 소리 · 조작 키를 바꿉니다. 튜토리얼과 이 안내는 설정 → 조작에서 다시 볼 수 있습니다.	The gear or Esc opens Settings for video, audio and controls. You can see the tutorial and this guide again under Settings → Controls.	点击齿轮或按 Esc 键打开设置，可更改画面、声音和按键。教程和本指南可在 设置 → 操作 中再次查看。	Шестерёнка или Esc открывает настройки экрана, звука и управления. Обучение и этот гид можно снова посмотреть в «Настройки → Управление».
 모드 고르기	Pick a mode	选择模式	Выбор режима
-폰 러쉬나 소드 파이트 카드를 누릅니다. 고른 카드에서 버전과 인원을 정합니다. 한 번 더 누르면 고르기를 취소합니다.	Click the Pawn Rush or Sword Fight card, then choose its version and team size on it. Click it again to unpick it.	点击"兵卒冲锋"或"剑斗"卡片，在选中的卡片上选择版本和人数。再次点击即可取消选择。	Нажмите карточку «Пешечный рывок» или «Бой на мечах» и выберите на ней версию и размер команды. Повторное нажатие снимает выбор.
-두 번 누르면 파티와 함께 연습장에 들어갑니다. 매칭 중에도 들어가 놀며 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.	Click it twice to enter the Practice Yard with your party. You can also go in while matchmaking and play while you wait. When a match is found you're taken to it automatically.	点击两次即可与小队一起进入练习场。匹配中也可以进去边玩边等，找到对手后会自动进入对局。	Нажмите дважды, чтобы войти на тренировочный двор с группой. Можно зайти и во время поиска, чтобы скоротать ожидание: когда матч найдётся, вас перенесёт туда автоматически.
-친구끼리 편을 나눠 하는 방(스크림)입니다. 모드와 인원을 고르고 방 만들기를 누른 뒤, 방 번호를 친구에게 알려 주세요.	A room for friends to split into two sides (scrim). Pick a mode and size, press Create Room, then give your friends the room number.	好友之间分队对战的房间（训练赛）。选择模式和人数后点击"开设房间"，再把房间号告诉好友。	Комната для друзей, где можно разбиться на две команды (скрим). Выберите режим и размер, нажмите «Создать комнату» и сообщите друзьям её номер.
-① 모드 › ② 인원을 고르면 버튼이 켜집니다. 누르면 같은 모드를 고른 상대를 찾습니다.	Pick ① a mode › ② a size and the button lights up. Press it to look for opponents in the same mode.	依次选择 ① 模式 › ② 人数后按钮就会亮起。点击即可寻找选择了相同模式的对手。	Выберите ① режим › ② размер, и кнопка загорится. Нажмите её, чтобы искать соперников в том же режиме.
 친구가 알려 준 방 번호나 파티 코드로 바로 들어갑니다.	Join straight away with a room number or party code a friend gave you.	使用好友告诉你的房间号或小队代码直接加入。	Сразу войти по номеру комнаты или коду группы от друга.
-ESC 이전으로	ESC Back	ESC 返回	ESC Назад
-로비로 돌아갑니다. 매칭 중에 돌아가도 매칭은 계속되고, 로비의 매칭 카드를 누르면 이 화면으로 돌아옵니다.	Back to the lobby. Matchmaking carries on if you go back while it runs, and clicking the matchmaking card in the lobby brings you back here.	返回大厅。匹配中返回也会继续匹配，点击大厅里的匹配卡片即可回到此画面。	Возврат в лобби. Если идёт поиск, он продолжится, а нажатие на карточку поиска в лобби вернёт вас сюда.
 기다리는 동안 연습장으로	Wait in the Practice Yard	等待时去练习场	Подождите на тренировочном дворе
-매칭은 그대로 계속됩니다. 연습장 카드를 두 번 누르면 파티와 함께 들어가 놀며 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.	Matchmaking keeps going. Click the Practice Yard card twice to go in with your party and play while you wait. When a match is found you're taken to it automatically.	匹配会继续进行。点击两次练习场卡片即可与小队一起进去边玩边等，找到对手后会自动进入对局。	Поиск продолжается. Нажмите карточку тренировочного двора дважды, чтобы войти с группой и скоротать ожидание: когда матч найдётся, вас перенесёт туда автоматически.
 로비 안내 다시 보기	See the lobby guide again	重新查看大厅指南	Снова показать гид по лобби
 다시 보기	Show	再次查看	Показать
 로비와 게임 모드 선택 화면의 버튼 안내를 처음부터 다시 봅니다.	Shows the guide to the lobby's and the game mode screen's buttons again from the start.	从头再次查看大厅和游戏模式选择画面的按钮说明。	Снова показывает с начала гид по кнопкам лобби и экрана выбора режима.
 지금은 볼 수 없습니다. 로비에서 매칭 중이 아닐 때 다시 시도해 주세요.	Not available right now. Try again in the lobby when you're not matchmaking.	现在无法查看。请在大厅中未匹配时再试。	Сейчас недоступно. Попробуйте снова в лобби, когда не идёт поиск.
-기다리는 동안 두 번 눌러 들어가세요. 상대를 찾으면 자동으로 경기로 이동합니다.	Click twice to go in while you wait. You'll be taken to the match automatically when it's found.	等待期间点击两次即可进入。找到对手后会自动进入对局。	Нажмите дважды, чтобы войти, пока ждёте. Когда матч найдётся, вас перенесёт туда автоматически.
-한 번 더 누르면 입장	Click again to enter	再点一次进入	Нажмите ещё раз
-매칭 중에도 입장	OPEN WHILE MATCHMAKING	匹配中也可进入	МОЖНО ВО ВРЕМЯ ПОИСКА
 곧 경기로 이동합니다	Heading to the match…	即将进入对局	Скоро переход в матч
 상대를 찾으면 자동으로 경기로 이동합니다 · Esc 메뉴에서 매칭 취소	You'll be taken to the match automatically when it's found · Cancel matchmaking from the Esc menu	找到对手后会自动进入对局 · 可在 Esc 菜单中取消匹配	Когда матч найдётся, вас перенесёт туда автоматически · Отменить поиск можно в меню Esc
 파티장을 따라 연습장에 왔습니다 · 매칭은 계속됩니다	You followed your party leader to the Practice Yard · Matchmaking keeps going	你跟随队长来到了练习场 · 匹配仍在继续	Вы пришли за лидером группы на тренировочный двор · Поиск продолжается
@@ -1602,3 +1588,180 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 왕궁 주방	Palace Kitchen	王宫厨房	Дворцовая кухня
 국왕 집무실	King's Cabinet	国王办公室	Кабинет короля
 왕실 옷방	Royal Wardrobe	王室衣帽间	Королевская гардеробная
+# --- R1135: the lobby's mode card and buttons, the mode screen, their guided tours (NetworkHudView.Station / ModeSelect / Guide)
+모드 변경	Change mode	更换模式	Сменить режим
+선택 완료	Confirm	确定	Готово
+선택 중	Selected	已选择	Выбрано
+기본	Original	基础版	Обычная
+사용자 지정 게임	Custom game	自定义游戏	Своя игра
+기다리는 동안	While you wait	等待期间	Пока ждёте
+친구끼리 팀을 나눠 대결합니다	Play friends in two teams	和好友分队对战	Играйте с друзьями
+받은 방 번호를 입력하세요	Enter the room number	输入收到的房间号	Введите номер комнаты
+매칭은 그대로 이어집니다	Matchmaking keeps going	匹配会继续进行	Поиск продолжится
+지금 고른 모드와 인원입니다. 누르면 모드를 바꾸거나, 방을 만들거나, 방 번호로 들어갈 수 있습니다. 파티원일 때는 파티장이 고릅니다.	The mode and team size picked now. Click it to change the mode, make a room, or join one by its number. In a party, the leader picks.	这是当前选择的模式和人数。点击可更换模式、创建房间或用房间号加入。在小队中时由队长选择。	Выбранный сейчас режим и размер команды. Нажмите, чтобы сменить режим, создать комнату или войти по номеру. В группе выбирает лидер.
+위 카드의 모드로 바로 상대를 찾습니다. 파티가 있으면 모두 함께 들어갑니다.	Looks for opponents at once in the mode on the card above. Your whole party goes in together.	立即按上方卡片的模式寻找对手。有小队时会一起进入。	Сразу ищет соперников в режиме с карточки выше. Группа входит вместе.
+파티와 함께 연습장에 들어가 자유롭게 연습합니다. 매칭 중에는 모드 카드를 눌러 들어갈 수 있습니다.	Go into the Practice Yard with your party and practice freely. While matchmaking, click the mode card to go in.	和小队一起进入练习场自由练习。匹配中可点击模式卡片进入。	Идите с группой на тренировочный двор и свободно тренируйтесь. Во время поиска туда можно попасть через карточку режима.
+하고 싶은 모드의 카드를 누릅니다. 폰 러쉬는 카드에서 인원과 버전도 고릅니다.	Click the card of the mode you want. For Pawn Rush, pick the team size and version on the card too.	点击想玩的模式卡片。“兵卒冲锋”还可以在卡片上选择人数和版本。	Нажмите карточку нужного режима. Для «Пешечного рывка» на ней выбираются и размер команды, и версия.
+친구끼리 편을 나눠 하는 방입니다. 모드와 인원을 고르고 방 만들기를 누른 뒤, 방 번호를 친구에게 알려 주세요.	A room for friends to split into two sides. Pick a mode and size, press Create Room, then give your friends the room number.	好友之间分队对战的房间。选择模式和人数后点击“开设房间”，再把房间号告诉好友。	Комната для друзей, где можно разбиться на две команды. Выберите режим и размер, нажмите «Создать комнату» и сообщите друзьям её номер.
+고른 모드로 정하고 로비로 돌아갑니다. 로비에서 매칭 시작을 누르면 상대를 찾습니다.	Keeps your pick and goes back to the lobby. Press Start Matchmaking there to look for opponents.	确定所选模式并返回大厅。在大厅点击“开始匹配”即可寻找对手。	Сохраняет выбор и возвращает в лобби. Чтобы искать соперников, нажмите там «Начать поиск матча».
+바꾸지 않고 로비로 돌아갑니다. Esc 키로도 됩니다.	Goes back to the lobby without changing anything. The Esc key works too.	不作更改，返回大厅。也可以按 Esc 键。	Возвращает в лобби без изменений. Можно и клавишей Esc.
+매칭은 그대로 계속됩니다. 연습장을 누르면 파티와 함께 들어가 놀며 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.	Matchmaking keeps going. Click Practice Yard to go in with your party and play while you wait. When a match is found you're taken to it automatically.	匹配会继续进行。点击练习场即可与小队一起进去边玩边等，找到对手后会自动进入对局。	Поиск продолжается. Нажмите «Тренировочный двор», чтобы войти с группой и скоротать ожидание: когда матч найдётся, вас перенесёт туда автоматически.
+매칭은 그대로 계속됩니다. 이 카드를 누르면 연습장으로 가는 버튼이 나옵니다. 놀며 기다리면 상대를 찾았을 때 자동으로 경기로 이동합니다.	Matchmaking keeps going. Click this card for the button to the Practice Yard. Play while you wait, and when a match is found you're taken to it automatically.	匹配会继续进行。点击此卡片会出现前往练习场的按钮。边玩边等，找到对手后会自动进入对局。	Поиск продолжается. Нажмите эту карточку, и появится кнопка на тренировочный двор. Когда матч найдётся, вас перенесёт туда автоматически.
+# --- R1135: the lobby's front and its pages 기물 도감, 도전과제 and 꾸미기 (NetworkHudView.Front / Codex / Goals / Dress / Near, CourtCloset)
+도전과제	Challenges	挑战	Испытания
+꾸미기	Customize	装扮	Облик
+파티 초대	Party invite	小队邀请	Приглашение в группу
+다음 도전과제	Next challenge	下一个挑战	Следующее испытание
+내 도전과제	My challenges	我的挑战	Мои испытания
+{0} / {1} 달성	{0} / {1} done	已达成 {0} / {1}	Выполнено {0} / {1}
+달성	Done	已达成	Готово
+획득한 보상	Reward earned	已获得奖励	Полученная награда
+달성 보상	Reward	达成奖励	Награда
+{0} 달성 완료	{0} complete	{0} 已达成	{0}: выполнено
+{0} · {1}회 남음	{0} · {1} to go	{0} · 还差 {1} 次	{0} · осталось {1}
+꾸미기에서 보기	View in Customize	在装扮中查看	Открыть в «Облике»
+첫 대국	First Match	首场对局	Первый матч
+다섯 판의 우정	Five Together	五局情谊	Пять матчей
+왕좌까지 한 걸음	One Step to the Throne	王座在望	Шаг до трона
+체스판 청소부	Board Sweeper	棋盘清道夫	Чистильщик доски
+경기 1판을 끝까지 플레이하기	Play 1 match to the end	完整打完 1 场对局	Доиграйте 1 матч до конца
+경기 5판을 끝까지 플레이하기	Play 5 matches to the end	完整打完 5 场对局	Доиграйте 5 матчей до конца
+폰 러쉬에서 10회 승리하기	Win 10 Pawn Rush matches	在兵卒冲锋中获胜 10 次	Победите 10 раз в Пешечном рывке
+소드 파이트에서 상대 3명 밀어내기	Knock 3 opponents out in Sword Fight	在剑斗中将 3 名对手击出场外	Выбейте 3 соперников в Бою на мечах
+칼 스킨	Sword skins	剑皮肤	Мечи
+탈것	Rides	坐骑	Транспорт
+스프레이	Sprays	喷漆	Граффити
+감정표현	Emotes	表情	Эмоции
+보유만 보기	Owned only	仅看已拥有	Только мои
+보유한 아이템이 없습니다	You don't own any of these yet	还没有拥有的物品	Здесь пока ничего нет
+더블 클릭하면 크게 볼 수 있습니다	Double-click to see it up close	双击可放大查看	Двойной щелчок — крупный план
+크게 보기	View Up Close	放大查看	Рассмотреть
+보유	Owned	已拥有	Есть
+장착 중	Equipped	装备中	Надето
+장착하기	Equip	装备	Надеть
+장착 해제	Unequip	卸下	Снять
+구매하기	Buy	购买	Купить
+구매 확인	Confirm	确认购买	Подтвердить
+도전과제 보기	View Challenge	查看挑战	К испытанию
+스킨 보기	Show Skin	查看皮肤	Со скином
+기본 칼 보기	Show Plain Sword	查看基础剑	Обычный меч
+빈칸	Empty	空位	Пусто
+왕관 1개	1 crown	1 个王冠	1 корона
+왕관 {0}개	{0} crowns	{0} 个王冠	Корон: {0}
+왕관이 부족합니다. 경기를 끝까지 하면 왕관 1개를 받습니다.	Not enough crowns. You earn 1 for every match you finish.	王冠不足。每打完一场对局可获得 1 个王冠。	Не хватает корон. За каждый доигранный матч — 1 корона.
+구매 후 남는 왕관 {0}개	Crowns left after this: {0}	购买后剩余 {0} 个王冠	Останется корон: {0}
+구매하면 빈 단축키에 바로 지정됩니다	Goes straight onto a free key once bought	购买后自动设到空的快捷键	После покупки встанет на свободную клавишу
+소드 파이트에서 {0}의 칼에 적용됩니다	Used on the {0}'s sword in Sword Fight	在剑斗中用于{0}的剑	Для меча фигуры «{0}» в Бою на мечах
+{0} 키로 발밑에 남깁니다	Press {0} to leave it at your feet	按 {0} 在脚下留下喷漆	Клавиша {0} — оставить у ног
+물에 빠지면 저절로 탑니다 · R 출발점으로	Opens by itself in water · R back to the start	落水时自动乘坐 · R 返回起点	Сам раскрывается в воде · R — к старту
+{0} 타기 · 내리기   W·S 전후진   A·D 조향   Shift 가속	{0} Get on/off   W/S Drive   A/D Steer   Shift Boost	{0} 上下坐骑   W/S 前后   A/D 转向   Shift 加速	{0} Сесть/слезть   W/S Ход   A/D Руль   Shift Разгон
+탈것 타기 / 내리기	Get on / off the ride	上下坐骑	Сесть / слезть
+{0} 획득	Unlocked {0}	已获得{0}	Получено: {0}
+{0} 장착 완료	{0} equipped	已装备{0}	Надето: {0}
+{0} 장착 해제	{0} unequipped	已卸下{0}	Снято: {0}
+Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назначено на Ctrl + {0}
+단축키를 해제했어요	Key cleared	已清除快捷键	Клавиша освобождена
+경기 완료 · 왕관 +{0}	Match complete · Crowns +{0}	对局结束 · 王冠 +{0}	Матч окончен · Короны +{0}
+개발자 체험 중 · 전체 해금	Test mode · all unlocked	测试模式 · 全部解锁	Тест · всё открыто
+개발자 체험 · 전체 해금하기	Test mode · unlock all	测试模式 · 解锁全部	Тест · открыть всё
+드래그	Drag	拖动	ЛКМ
+회전	Turn	旋转	Повернуть
+확대	Zoom	缩放	Масштаб
+멈춤	Stop	停止	Стоп
+돌리기	Spin	转动	Вращать
+다른 아이템	More items	其他物品	Другие
+탈것만 보기	Ride Only	仅看坐骑	Только транспорт
+탄 모습 보기	Show Riding	查看骑乘	Верхом
+칼만 보기	Sword Only	仅看剑	Только меч
+손에 든 모습 보기	Show in Hand	查看手持	В руке
+옥새	Jade Seal	玉玺	Нефритовая печать
+별자리	Constellation	星座	Созвездие
+서리 성채	Frost Citadel	霜之城堡	Ледяная цитадель
+스테인드글라스	Stained Glass	彩绘玻璃	Витраж
+갈래 번개	Forked Lightning	分叉闪电	Ветвистая молния
+백사자	White Lion	白狮	Белый лев
+모르포 나비 날개	Morpho Wing	闪蝶之翼	Крыло морфо
+청화백자 성채	Porcelain Citadel	青花瓷城堡	Фарфоровая цитадель
+자수정 주교관	Amethyst Mitre	紫水晶主教冠	Аметистовая митра
+천마의 날개	Pegasus Wing	天马之翼	Крыло Пегаса
+일월오봉	Sun, Moon & Peaks	日月五峰	Пять вершин
+봉황과 모란	Phoenix and Peony	凤凰与牡丹	Феникс и пион
+해태와 성문	Haetae Gate	獬豸与城门	Врата хэтхэ
+학과 구름	Crane and Cloud	鹤与云	Журавль и облако
+천리마	Cheollima	千里马	Чхоллима
+태엽 목마	Clockwork Horse	发条木马	Заводная лошадка
+오리 둥둥	Floating Duck	漂浮小鸭	Плавучая уточка
+대포 카트	Cannon Cart	大炮车	Пушечная тележка
+물방울 스프레이	Water Drops	水滴喷漆	Капли
+체크메이트	Checkmate	将死	Шах и мат
+백기 투항	White Flag	举白旗投降	Белый флаг
+한 칸 행진	One-Square March	前进一格	Марш на клетку
+주먹 불끈	Fist Pump	握拳示威	Кулак вверх
+깡충깡충 춤	Hop Dance	蹦蹦舞	Танец-прыжки
+눈 가리고 숨기	Can't Look	掩面躲藏	Не смотрю
+땅 치며 울상	Tantrum	捶地大哭	Истерика
+직선 쿵쿵	Straight Stomp	直线跺脚	Топот по прямой
+철벽 자랑	Wall Flex	铜墙铁壁	Крепость
+성벽 축제	Rampart Party	城墙庆典	Праздник на стене
+와르르	Collapse	轰然倒塌	Обвал
+전면 포격	Barrage	全面炮击	Залп
+ㄱ자 뜀	L Jump	日字跳	Прыжок буквой Г
+한 판 붙자	Bring It On	来战吧	Выходи на бой
+말발굽 탭댄스	Hoof Tap	马蹄踢踏舞	Чечётка копытами
+짚더미로 쏙	Hay Dive	钻入草垛	Нырок в стог
+불타는 질주	Blazing Dash	烈火疾驰	Огненный бег
+대각선 미끄러짐	Diagonal Slide	斜线滑步	Скольжение
+한 수 아래	Outplayed	棋差一着	На ход впереди
+종소리 지그재그	Bell Zigzag	铃声之字步	Перезвон
+들통	Caught Out	露馅	Попался
+벼락	Lightning	闪电	Молния
+사방 회전	Whirl	旋转	Вихрь
+부채 너머로	Behind the Fan	扇后窥视	Из-за веера
+여왕의 왈츠	Queen's Waltz	女王华尔兹	Вальс королевы
+잠시 실례	Pardon Me	失陪了	Прошу простить
+여왕의 진노	Queen's Wrath	女王之怒	Гнев королевы
+위쪽 메뉴	The top menu	上方菜单	Меню сверху
+기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 꾸미기에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills, your challenges and their rewards, your past matches and the Steam leaderboards. Spend the crowns you earn by finishing matches on items in Customize. Press Lobby to come back here.	查看每种棋子的技能、挑战与奖励、过往对局和 Steam 排行榜。打完对局可获得王冠，用它在装扮中购买并装备物品。点击大厅返回此画面。	Навыки фигур, испытания и награды, прошлые матчи и таблицы лидеров Steam. За доигранные матчи дают короны: тратьте их в «Облике». Нажмите «Лобби», чтобы вернуться сюда.
+# --- R1135: the rides in the practice yard and their keys (PracticeYard/YardRide.cs, SettingsWindow)
+발밑에 장착한 스프레이를 남깁니다.	Leaves your spray on the ground at your feet.	在脚下留下已装备的喷漆。	Оставляет граффити у ваших ног.
+연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다.	Gets on and off the horse or the cart in the practice yard. The duck opens by itself when you touch water.	在练习场骑上或离开木马、大炮车。小鸭会在入水时自动展开。	Сесть на лошадку или тележку и слезть в тренировочном дворе. Уточка раскрывается сама в воде.
+꾸미기에서 탈것을 먼저 장착하세요	Equip a ride in Customize first	请先在装扮中装备坐骑	Сначала выберите транспорт в «Облике»
+오리 둥둥 · 이동 키로 헤엄치기   R 출발점으로	Floating Duck · Move keys to paddle   R to the start	漂浮小鸭 · 移动键划水   R 回到起点	Уточка · клавиши движения — плыть   R — к старту
+이동 키로 운전   {0} 내리기   R 출발점으로	Move keys to drive   {0} Get off   R to the start	移动键驾驶   {0} 下车   R 回到起点	Клавиши движения — ехать   {0} — слезть   R — к старту
+평평한 땅에서만 탈 수 있습니다	You can only get on where the ground is level	只能在平地上乘坐	Садиться можно только на ровном месте
+탈것에서 내린 뒤에 녹화할 수 있어요	Get off your ride before recording	请先离开坐骑再录制	Слезьте с транспорта, чтобы записать
+# --- R1135: the codex's lines (SwordSkillNames in Core/SwordPickDraft.cs, PawnRushPromotion.DefaultRows)
+몸이 커진 채 행진하며 왕관 충격파로 앞의 적을 날린다	Grows giant and marches on, blasting enemies ahead with shockwaves from the crown	身躯变大并向前行进，用王冠冲击波击飞前方的敌人	Вырастает и шествует вперёд, отбрасывая врагов ударной волной короны
+하늘로 날아올라 클릭한 곳에 내리꽂히며 둘레의 적을 날린다	Takes to the air and dives where you click, blasting away everyone around	飞上天空，俯冲到点击的位置，将周围的敌人击飞	Взлетает и пикирует туда, куда вы щёлкнете, раскидывая врагов вокруг
+거대한 돌기둥이 되어 굴러다니며 부딪힌 적을 볼링 핀처럼 날린다	Turns into a huge stone roller and bowls enemies over like pins	化作巨大的石柱翻滚，把撞到的敌人像保龄球瓶一样击飞	Катится огромной каменной колонной и сбивает врагов, как кегли
+빛의 사슬로 모든 적을 판 가운데로 끌어와 거대한 성검으로 날려 버린다	Chains of light drag every enemy to the middle, and a giant holy sword sends them flying	用光之锁链把所有敌人拖到棋盘中央，再用巨大的圣剑将其击飞	Цепи света стягивают врагов в центр, и огромный святой меч сметает их
+클릭한 곳으로 거듭 높이 뛰어올라 적을 밟아 날린다	Leaps high to each spot you click, stomping enemies and sending them flying	连续高高跃向点击的位置，踩踏敌人并将其击飞	Раз за разом прыгает туда, куда вы щёлкнете, топчет врагов и отбрасывает их
+폰은 스킬이 없다	Pawns have no skill	兵没有技能	У пешек нет навыков
+적의 칼 한 번을 막아 내고, 주위의 적을 밀쳐 낸다	Blocks one enemy slash and shoves everyone around away	挡下敌人的一次斩击，并推开周围的敌人	Отражает один удар врага и отталкивает всех вокруг
+겨눈 방향으로 길게 찔러 한 줄의 적을 밀친다. 멀수록 약하다	A long thrust where you aim that shoves a line of enemies, weaker the farther they are	朝瞄准方向长刺，推开一条线上的敌人，距离越远越弱	Длинный выпад в сторону прицела отталкивает врагов на линии: чем дальше, тем слабее
+앞으로 충격파를 쏘아 벽이나 기물에 막힐 때까지 한 줄을 민다	Sends a shockwave ahead that pushes a whole line until a wall or a piece stops it	向前发出冲击波，推开一整条线，直到被墙或棋子挡住	Пускает вперёд ударную волну: она толкает всех на линии, пока её не остановит стена или фигура
+두 손을 대각선으로 뻗어 한 점의 적을 붙잡고, 발을 묶어 느리게 한다	Reaches out both hands on the diagonals, grabs whoever is where they meet and slows them	双手沿斜线伸出，抓住交点上的敌人并使其减速	Тянет обе руки по диагоналям, хватает врага там, где они сходятся, и замедляет его
+고른 자리로 뛰어내려 그 앞 두 칸의 적을 맞혀 넘어뜨린다	Leaps to the spot you pick and knocks down enemies on the two squares ahead	跳到选定的位置，击倒前方两格的敌人	Прыгает на выбранное место и сбивает врагов на двух клетках впереди
+떨어질 때 칼을 벽에 박고 매달렸다가 다시 올라와 주위를 민다	When falling, stabs the wall, hangs on, climbs back up and shoves everyone around	坠落时把剑插进墙壁挂住，再爬上来推开周围的敌人	Падая, вонзает меч в стену, повисает, взбирается обратно и расталкивает всех вокруг
+가장자리 가까이의 적에게 날아가 베어 밖으로 쳐낸다	Flies at an enemy near the edge and slashes them off the board	飞向靠近边缘的敌人，一剑将其击出场外	Летит к врагу у края и ударом сбрасывает его с доски
+가장자리에서 그 쪽 바닥을 부숴 떨어뜨린다. 그 위의 자신도 떨어진다	At the edge, breaks the floor there and drops it, together with yourself if you're on it	在边缘击碎那一侧的地面使其坠落，站在上面的自己也会掉下去	У края разбивает пол с той стороны, и он падает вместе со всеми, кто на нём, и с вами тоже
+가장자리에서 E를 누르면 대각선 두 칸이 보이고, 떼면 그 칸까지 미끄러진다	At the edge, hold E to see two diagonal squares and let go to slide there	在边缘按住 E 会显示两个斜线格，松开后滑到那一格	У края удерживайте E, чтобы увидеть две клетки по диагонали, и отпустите, чтобы соскользнуть туда
+벼랑 끝에 몰리면 적 뒤로 뛰어넘어 벼랑 쪽으로 차 낸다	Cornered at the edge, leaps behind the enemy and kicks them towards the drop	被逼到边缘时，跃到敌人身后，把其踢向悬崖	Прижатый к краю, перепрыгивает врага и пинает его к обрыву
+두 걸음 내닫는다. 곧게 부딪힌 적은 살짝 밀린다	Dashes two steps ahead. An enemy hit head-on is nudged back	向前冲出两步，正面撞到的敌人会被轻轻推开	Рывок на два шага вперёд. Врага на пути слегка отталкивает
+앞 대각선의 적에게 뛰어들어 박치기	Lunges at an enemy on the diagonal ahead and headbutts them	扑向斜前方的敌人并用头撞击	Бросается на врага по диагонали впереди и бьёт его головой
+힘세지기	Mighty	力大无穷	Силач
+15초 동안 힘이 센다. 적을 들어 던진다	Strong for 15 seconds: picks enemies up and throws them	15 秒内力气大增，可以举起敌人并扔出去	15 секунд невероятной силы: поднимает врагов и швыряет их
+성벽 짓기	Raise the Wall	筑起城墙	Стройка стены
+분신을 몰아 지나간 자리에 벽을 세운다	Drives a double that leaves a wall where it goes	操控分身，经过之处立起城墙	Ведёт двойника, и за ним вырастает стена
+핀!	Pin!	牵制！	Связка!
+가느다란 빔으로 앞의 둘을 그 자세 그대로 멈춘다	A thin beam freezes the two ahead just as they are	用细长光束让前方两人保持原姿势定住	Тонкий луч останавливает двоих впереди прямо в их позе
+성수병	Holy Water	圣水瓶	Святая вода
+성수 웅덩이 덫을 깐다. 밟은 적은 지친다	Lays a trap of holy water. Enemies who step in it tire out	布下圣水陷阱，踩到的敌人会疲惫	Разливает лужу святой воды: кто наступит, выбьется из сил
+점프&밟기	Jump & Stomp	跳跃践踏	Прыжок и топот
+높이 솟아 바닥의 편자 표시로 내리꽂힌다. 밟힌 적은 납작이	Soars up and crashes down on the horseshoe mark, flattening whoever is there	高高跃起，砸向地面的马蹄铁标记，被踩的敌人会变扁	Взмывает и обрушивается на метку-подкову: кто под ней, станет плоским
+뒷발차기	Back Kick	后踢	Удар копытом
+뒤의 적을 뒷발로 뻥 차고 반동으로 앞으로 튄다	Kicks the enemy behind and springs forward from the recoil	用后蹄踢飞身后的敌人，并借反冲向前弹出	Лягает врага позади, а отдача бросает вперёд
+무엄하다!	How Dare You!	放肆！	Какая дерзость!
+호통을 쳐 앞의 적들을 쪼꼬미로 만든다	A scolding shrinks the enemies ahead to tiny size	一声怒喝，把前方的敌人变成小不点	Окрик превращает врагов впереди в крошек
+행차	Royal Procession	驾到	Выход королевы
+붉은 카펫을 굴려 적을 김밥처럼 만다	Rolls out a red carpet that wraps enemies up like a roll	滚出红地毯，把敌人像紫菜包饭一样卷起来	Раскатывает красную дорожку и заворачивает в неё врагов

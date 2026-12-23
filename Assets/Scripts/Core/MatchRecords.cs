@@ -472,6 +472,54 @@ namespace ChessFight.Network
     }
 
     // What the 전적 tab writes for a record and a total.
+    // R1135: the 전적 page for one of its filters - every random match (`mode` null), one mode's, or the rooms players
+    // made's (`custom`): the matches, the totals, the piece played most and the last ten results. The page's piece and
+    // numbers on the left follow the list's filter.
+    public sealed class RecordGlance
+    {
+        public const int Strip = 10;
+
+        public readonly List<MatchRecord> Matches = new List<MatchRecord>();   // newest first, of the kept ones
+        public ModeTotals Totals;
+        public bool HasPiece;
+        public PieceKind Piece;
+        // Matches with that piece; 0 when the kept list no longer holds them all, so the number is not known.
+        public int PieceGames;
+        public readonly List<RecordResult> Last = new List<RecordResult>();    // newest first, up to Strip
+        public int LastWins, LastLosses, LastDraws;                           // a match left is a loss, as in the totals
+
+        public static RecordGlance Of(RecordBook book, string mode, bool custom)
+        {
+            var g = new RecordGlance { Totals = custom ? book.CustomAll : mode == null ? book.All : book.Mode(mode) };
+            var counts = new int[ChessPieces.Count];
+            foreach (var r in book.Recent)
+            {
+                if (r.Custom != custom || (!custom && mode != null && r.Mode != mode)) continue;
+                g.Matches.Add(r);
+                if (ChessPieces.IsValid((int)r.Piece)) counts[(int)r.Piece]++;
+                if (g.Last.Count >= Strip) continue;
+                g.Last.Add(r.Result);
+                if (r.Result == RecordResult.Win) g.LastWins++;
+                else if (r.Result == RecordResult.Draw) g.LastDraws++;
+                else g.LastLosses++;
+            }
+            bool whole = g.Matches.Count >= g.Totals.Games;
+            // Both modes together are counted by piece since the first match; a mode alone only among the kept ones - and on a
+            // new PC (the totals back from Steam, no list) by both modes' count, as the 순위 board does (RankUpload.Favourite).
+            if (!custom && (mode == null || g.Matches.Count == 0))
+            {
+                Array.Copy(book.PieceGames, counts, Math.Min(counts.Length, book.PieceGames.Length));
+                whole = mode == null;
+            }
+            int best = 0;
+            for (int i = 1; i < counts.Length; i++) if (counts[i] > counts[best]) best = i;
+            g.HasPiece = g.Totals.Games > 0 && counts[best] > 0;
+            g.Piece = g.HasPiece ? (PieceKind)best : PieceKind.Pawn;
+            g.PieceGames = g.HasPiece && whole ? counts[best] : 0;
+            return g;
+        }
+    }
+
     public static class RecordText
     {
         // "52%"; "—" before any match.

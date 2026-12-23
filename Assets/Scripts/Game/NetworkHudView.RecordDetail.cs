@@ -8,8 +8,8 @@ using UnityEngine.UIElements;
 namespace ChessFight.Game
 {
     // R742 (user 11-21: "전적에서 그 판을 더블 클릭 하면 내가 그 판에서 했던 상세 내역" → mock-up A,
-    // https://claude.ai/artifact/Hss71hGh9SqW3vXe27er85): a match's detail in the record list's place. Double click a
-    // line; '‹ 목록으로' or Esc goes back. What it shows is the record's MatchDetail (Core): no distances anywhere.
+    // https://claude.ai/artifact/Hss71hGh9SqW3vXe27er85): a match's detail in the record list's place. Press a line (R1135;
+    // a double click before that, and it still does); '‹ 목록으로' or Esc goes back. What it shows is the record's MatchDetail (Core): no distances anywhere.
     //   header   the result's badge, the mode, the sides, when, the match's length
     //   hero     Pawn Rush: the crossing (or 도착 못 함 / 경기 중 나감) and the pieces this player went through;
     //            Sword Fight: the score and how it ended, this player's piece
@@ -21,16 +21,17 @@ namespace ChessFight.Game
     public sealed partial class NetworkHudView
     {
         VisualElement recordDetail, recordList;
+        Label recordBack;   // 돌아가기's words (BuildRecordFrame)
         public bool RecordDetailOpen => recordDetail != null && Visible(recordDetail);
 
         void BuildRecordDetail(VisualElement list)
         {
             recordList = list;
-            recordDetail = Element("rd-page", list, PickingMode.Position);
+            recordDetail = Element("rd-page", recordPage, PickingMode.Position);   // over the list's side, a little wider than it
             recordDetail.style.display = DisplayStyle.None;
         }
 
-        // The detail of the record on a row of the page shown, as a double click on it opens it (the lobby capture's way in).
+        // The detail of the record on a row of the page shown, as a press on it opens it (the lobby capture's way in).
         public void OpenRecordDetailAt(int row)
         {
             if (row >= 0 && row < rcShown.Count) OpenRecordDetail(rcShown[row]);
@@ -39,24 +40,48 @@ namespace ChessFight.Game
         public void CloseRecordDetail()
         {
             if (recordDetail == null) return;
+            if (RecordDetailOpen) Turned();
             recordDetail.style.display = DisplayStyle.None;
             recordDetail.Clear();
+            Show(recordList, true);
+            if (recordBack != null) recordBack.text = Loc.T("돌아가기");
+        }
+
+        MatchRecord detailOf;
+        int detailStreamer;
+
+        // Streamer mode turned on or off (설정) over an open detail: its names change at once (RefreshRecord).
+        void RefreshRecordDetail()
+        {
+            if (RecordDetailOpen && detailStreamer != StreamerMode.Version) OpenRecordDetail(detailOf);
+        }
+
+        // R792: while streamer mode hides names, the others by their place in the match's list ("플레이어 N").
+        static string Shown(MatchDetail d, DetailPlayer p) => StreamerMode.Listed(d.Players.IndexOf(p) + 1, p.Name, p.Self);
+
+        static string Shown(MatchDetail d, string name)
+        {
+            var p = d.Players.FirstOrDefault(x => x.Name == name);
+            return p != null ? Shown(d, p) : StreamerMode.Listed(d.Players.Count + 1, name, false);
         }
 
         void OpenRecordDetail(MatchRecord r)
         {
             if (recordDetail == null || r == null) return;
+            bool again = RecordDetailOpen && r == detailOf;   // drawn anew where it stands
+            detailOf = r;
+            detailStreamer = StreamerMode.Version;
+            if (!again) Turned();
             recordDetail.Clear();
+            Show(recordList, false);
+            if (recordBack != null) recordBack.text = Loc.T("목록으로");
+            if (!again) Enter(recordDetail);
             bool sword = r.Mode == GameModes.SwordFight.Key;
             var d = r.Detail;
 
             // header
             var head = Element("rd-head", recordDetail);
-            Pressable(Loc.T("‹ 목록으로"), "rd-back " + MenuSound.SoundClass(MenuSound.Kind.Close), head, CloseRecordDetail);
-            var badge = Text(Loc.T(RecordText.Badge(r.Result)), "rc-badge rd-badge", head);
-            FitBadge(badge);
-            badge.AddToClassList(r.Result == RecordResult.Win ? "rc-badge-win" : r.Result == RecordResult.Loss ? "rc-badge-loss"
-                                 : r.Result == RecordResult.Left ? "rc-badge-left" : "rc-badge-draw");
+            Pressable("", "ms-pick rd-back " + MenuSound.SoundClass(MenuSound.Kind.Close), head, CloseRecordDetail).Add(Arrow(-1f));
             var modeCell = Element("rd-mode", head);
             Element(sword ? "cx-dot cx-dot-sf" : "cx-dot cx-dot-pr", modeCell);
             Text(RecordText.ModeName(r.Mode), "rd-mode-name", modeCell);
@@ -64,13 +89,13 @@ namespace ChessFight.Game
             // R745: and whether it counted for the 순위 boards.
             Text(RecordText.Size(r) + " · " + RecordText.When(r.When, DateTime.Now, TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)) + length +
                  (r.Ranked ? " · " + Loc.T("순위 판") : "") + (r.Custom ? " · " + Loc.T("방 생성 판") : ""), "rd-meta", head);   // R1052
-            Element("grow", head);
-            Text(Loc.T("Esc 목록으로"), "rd-esc", head);
 
-            // hero
+            // hero: how it ended in the list's word and colour, then the place and time or the score
             var hero = Element("rd-hero", recordDetail);
             var heroText = Element("rd-hero-text", hero);
-            Text(Headline(r), "rd-headline", heroText, true);
+            var big = Element("row rd-big", heroText);
+            MarkResult(Text(ResultWord(r.Result), "rd-result", big), r.Result);
+            if (r.Result != RecordResult.Left) Text(Headline(r), "rd-headline", big);
             Text(HeroLine(r, d), "rd-heroline", heroText);
             Element("grow", hero);
             var journey = Element("rd-journey", hero);
@@ -98,7 +123,6 @@ namespace ChessFight.Game
 
         static string Headline(MatchRecord r)
         {
-            if (r.Result == RecordResult.Left) return RecordText.Badge(r.Result);   // R804: just "탈주"
             if (r.Mode != GameModes.SwordFight.Key) return RecordText.Headline(r);
             string how = r.End == SwordEnd.Target ? Loc.T("먼저 10점") : r.End == SwordEnd.TimeUp ? Loc.T("시간 종료") : Loc.T("서든데스");
             return r.ScoreOurs + " : " + r.ScoreTheirs + " · " + how;
@@ -113,7 +137,7 @@ namespace ChessFight.Game
                 if (r.Result == RecordResult.Left || d == null) return team;
                 var mine = d.Players.FirstOrDefault(p => p.Self);
                 bool top = mine != null && d.Players.Where(p => p.Ours).All(p => p.Knockouts <= mine.Knockouts) && mine.Knockouts > 0;
-                return team + " · " + (top ? Loc.F("내가 넣은 점수 {0} (우리 팀에서 가장 많이)", r.Knockouts) : Loc.F("내가 넣은 점수 {0}", r.Knockouts));
+                return (top ? Loc.F("내가 넣은 점수 {0} (우리 팀에서 가장 많이)", r.Knockouts) : Loc.F("내가 넣은 점수 {0}", r.Knockouts));
             }
             if (r.Place > 0 && d != null)
             {
@@ -132,14 +156,18 @@ namespace ChessFight.Game
             Text(caption, "rd-step-text", step);
         }
 
+        // Three to a line, or two to a line of four.
         void Stats(VisualElement parent, params (string value, string label)[] cells)
         {
-            var grid = Element(cells.Length == 4 ? "rd-stats rd-stats-half" : "rd-stats", parent);
-            foreach (var (value, label) in cells)
+            int per = cells.Length == 4 ? 2 : 3;
+            VisualElement line = null;
+            for (int i = 0; i < cells.Length; i++)
             {
-                var cell = Element("rd-stat", grid);
-                Text(value, "rd-stat-value", cell, true);
-                Text(label, "rd-stat-label", cell);
+                bool first = i % per == 0;
+                if (first) line = Element("row rd-stat-line", parent);
+                var cell = Element(first ? "rd-stat" : "rd-stat rd-stat-next", line);
+                Text(cells[i].value, "rd-stat-value", cell);
+                Text(cells[i].label, "rd-stat-label", cell);
             }
         }
 
@@ -150,6 +178,7 @@ namespace ChessFight.Game
             var middle = Element("rd-middle", recordDetail);
             var legs = Element("rd-col rd-col-wide", middle);
             Text(Loc.T("구간 기록"), "rd-title", legs);
+            legs.EnableInClassList("rd-legs-seven", d.Legs.Count > 6);
             double end = r.Place > 0 && r.FinishSeconds >= 0 ? r.FinishSeconds : d.Duration;
             for (int i = 0; i < d.Legs.Count && i < 7; i++)
             {
@@ -169,35 +198,34 @@ namespace ChessFight.Game
             }
             if (d.Legs.Count == 0) Text(Loc.T("구간 기록이 없습니다"), "rd-leg-note", legs);
 
-            var mine = Element("rd-col", middle);
+            var mine = Element("rd-col rd-col-end", middle);
             Text(Loc.T("내 플레이"), "rd-title", mine);
             Stats(mine, (d.Falls.ToString(), Loc.T("떨어짐")), (d.Checkpoints.ToString(), Loc.T("체크포인트")), (d.Skills.ToString(), Loc.T("스킬")),
                   (d.Dives.ToString(), Loc.T("다이빙")), (d.Grabs.ToString(), Loc.T("잡기")), (d.Promotions.Count.ToString(), Loc.T("승격")));
-            // R792: while streamer mode hides names, the others by their place in the list ("플레이어 N").
-            string Shown(DetailPlayer p) => StreamerMode.Listed(d.Players.IndexOf(p) + 1, p.Name, p.Self);
             if (d.Players.Count > 0)
             {
                 int ours = d.Players.Count(p => p.Ours && p.Place > 0), theirs = d.Players.Count(p => !p.Ours && p.Place > 0);
                 var clincher = d.Players.FirstOrDefault(p => p.Name == d.Clincher && p.Place > 0);
-                string decided = clincher == null ? "" : r.Result == RecordResult.Win ? " · " + Loc.F("{0}의 {1} 도착으로 승리 결정", Shown(clincher), MatchResult.Clock(clincher.Seconds))
-                                                    : " · " + Loc.F("상대 {0}의 {1} 도착으로 결정", Shown(clincher), MatchResult.Clock(clincher.Seconds));
+                string decided = clincher == null ? "" : r.Result == RecordResult.Win ? " · " + Loc.F("{0}의 {1} 도착으로 승리 결정", Shown(d, clincher), MatchResult.Clock(clincher.Seconds))
+                                                    : " · " + Loc.F("상대 {0}의 {1} 도착으로 결정", Shown(d, clincher), MatchResult.Clock(clincher.Seconds));
                 var box = Text(Loc.F("우리 팀 {0}명 도착 · 상대 팀 {1}명 도착", ours, theirs) + decided, "rd-team-result", mine);
-                box.EnableInClassList("rd-team-lost", r.Result != RecordResult.Win);
+                MarkResult(box, r.Result);
             }
 
             if (d.Players.Count == 0) return;
             var bottom = Element("rd-bottom", recordDetail);
             foreach (bool ours in new[] { true, false })
             {
-                var col = Element("rd-col", bottom);
+                var col = Element(ours ? "rd-col" : "rd-col rd-col-end", bottom);
                 Text(ours ? Loc.T("우리 팀") + (r.Result == RecordResult.Win ? " · " + Loc.T("승리") : "") : Loc.T("상대 팀") + (r.Result == RecordResult.Loss ? " · " + Loc.T("승리") : ""), "rd-title", col);
                 var grid = Element("rd-roster", col);
                 foreach (var p in d.Players.Where(p => p.Ours == ours))
                 {
                     var row = Element("rd-player" + (p.Self ? " rd-player-me" : ""), grid);
                     SetIcon(Element("rd-player-icon", row), p.Piece, ours ? 0 : 1);
-                    Text(Shown(p), "rd-player-name", row);
-                    Text(p.Place > 0 ? Loc.F("{0}위 {1}", p.Place, MatchResult.Clock(p.Seconds)) : Loc.T("도착 못 함"), "rd-player-result", row);
+                    var texts = Element("rd-player-texts", row);
+                    KeepIn(Text(Shown(d, p), "rd-player-name", texts), 138f, 13f, 10f);
+                    Text(p.Place > 0 ? Loc.F("{0}위 {1}", p.Place, MatchResult.Clock(p.Seconds)) : Loc.T("도착 못 함"), "rd-player-result", texts);
                 }
             }
         }
@@ -209,14 +237,14 @@ namespace ChessFight.Game
             var middle = Element("rd-middle", recordDetail);
             var chartCol = Element("rd-col rd-col-wide", middle);
             var title = Element("rd-chart-head", chartCol);
-            Text(Loc.T("점수 흐름"), "rd-title", title);
+            Text(Loc.T("점수 흐름"), "rd-title rd-chart-title", title);
             Key(title, "rd-key-us", Loc.T("우리 팀"));
             Key(title, "rd-key-them", Loc.T("상대 팀"));
             Key(title, "rd-key-me", Loc.T("내가 떨어뜨림"));
             Key(title, "rd-key-fell", Loc.T("내가 떨어짐"));
             chartCol.Add(new ScoreChart(d));
 
-            var mine = Element("rd-col", middle);
+            var mine = Element("rd-col rd-col-end", middle);
             Text(Loc.T("내 플레이"), "rd-title", mine);
             Stats(mine, (r.Knockouts.ToString(), Loc.T("떨어뜨림")), (r.Falls.ToString(), Loc.T("떨어짐")),
                   (d.SwordF.ToString(), "F " + Loc.T(SwordSkillNames.Skill(r.Piece))), (d.SwordE.ToString(), "E " + Loc.T(SwordSkillNames.Edge(r.Piece))));
@@ -230,13 +258,13 @@ namespace ChessFight.Game
                 var row = Element("rd-event", events);
                 Text(MatchResult.Clock(f.At), "rd-event-time", row);
                 Element(f.ByMe ? "rd-event-dot rd-dot-me" : "rd-event-dot rd-dot-fell", row);
-                string text = f.ByMe ? Loc.F("{0} ← 나", f.Victim) : string.IsNullOrEmpty(f.Credit) ? Loc.T("나 — 스스로") : Loc.F("나 ← {0}", f.Credit);
+                string text = f.ByMe ? Loc.F("{0} ← 나", Shown(d, f.Victim)) : string.IsNullOrEmpty(f.Credit) ? Loc.T("나 — 스스로") : Loc.F("나 ← {0}", Shown(d, f.Credit));
                 Text(text, "rd-event-text", row);
                 Text(f.ByMe || !string.IsNullOrEmpty(f.Credit) ? Loc.T(f.Cause) : "", "rd-event-cause", row);
             }
             if (involved.Count == 0) Text(Loc.T("떨어뜨리거나 떨어진 기록이 없습니다"), "rd-leg-note", events);
 
-            var roster = Element("rd-col", bottom);
+            var roster = Element("rd-col rd-col-end", bottom);
             var head = Element("rd-sword-row rd-sword-head", roster);
             Text(Loc.T("명단"), "rd-title rd-sword-who", head);
             Text(Loc.T("떨어뜨림"), "rd-sword-num rd-title", head);
@@ -246,7 +274,7 @@ namespace ChessFight.Game
                 var row = Element("rd-sword-row" + (p.Self ? " rd-player-me" : p.Ours ? "" : " rd-player-them"), roster);
                 var who = Element("rd-sword-who", row);
                 SetIcon(Element("rd-player-icon", who), p.Piece, p.Ours ? 0 : 1);
-                Text(p.Name, "rd-player-name", who);
+                KeepIn(Text(Shown(d, p), "rd-player-name rd-sword-name", who), 138f, 13f, 10f);
                 Text(p.Knockouts.ToString(), "rd-sword-num rd-sword-ko", row);
                 Text(p.Falls.ToString(), "rd-sword-num", row);
             }
@@ -262,8 +290,8 @@ namespace ChessFight.Game
         // The score over the match: each side's score as steps, this player's knockouts in gold and falls in red.
         sealed class ScoreChart : VisualElement
         {
-            static readonly Color Us = new Color(.953f, .922f, .867f), Them = new Color(.54f, .48f, .4f),
-                Gold = new Color(.965f, .722f, .243f), Red = new Color(.965f, .384f, .29f), Line = new Color(.953f, .922f, .867f, .25f);
+            static readonly Color Us = new Color(.98f, .95f, .9f), Them = new Color(.56f, .5f, .42f),
+                Gold = new Color(.914f, .737f, .388f), Red = new Color(.91f, .502f, .424f), Line = new Color(.953f, .922f, .867f, .25f);
             readonly MatchDetail detail;
             readonly double length;
             readonly int top;

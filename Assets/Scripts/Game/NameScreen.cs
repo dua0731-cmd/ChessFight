@@ -7,10 +7,11 @@ namespace ChessFight.Game
 {
     // The name screen (R84, Docs/Architecture/UI.md §15), shown the first time the
     // game starts, between the title and the lobby: a walnut background with a
-    // pattern of little pieces, a glass pawn slowly turning on the right, and on
+    // pattern of little pieces, a pawn slowly turning on the right (R1135: the
+    // game's own, NameStage, its name over it as in the lobby), and on
     // the left one field. Beside the count "n / 12" sits "추천 이름"; it floats a
     // suggested name over the field, taken with a click. A name that may not be
-    // used shows why in place of the count (PlayerNames). Enter or the ivory
+    // used shows why in place of the count (PlayerNames). Enter or the gold
     // button confirms; the title screen's controller then runs the transition.
     // Built `renaming` (R85: the title screen's "이름 바꾸기" or the lobby's
     // own-name button, through NameChange) it says "이름 바꾸기", shows the
@@ -25,6 +26,8 @@ namespace ChessFight.Game
         // field has the keys) and the chat box is hidden.
         public static bool Showing => current != null;
         static NameScreen current;
+        /// <summary>It lies over the whole window: what is under it need not be drawn.</summary>
+        public static bool Covers => current != null && current.Ready;
 
         // Over the title's HUD (0), under the chat (50) and the settings window (200).
         const float SortingOrder = 20f;
@@ -36,7 +39,6 @@ namespace ChessFight.Game
         {
             (0f, Hex(0xFFFFFF)), (.28f, Hex(0xE4E9EE)), (.49f, Hex(0xA3AEB9)), (.53f, Hex(0x66707B)), (.76f, Hex(0xBCC5CE)), (1f, Hex(0xF2F5F8))
         };
-        static readonly Color LineIdle = new Color(217 / 255f, 174 / 255f, 98 / 255f, .55f);
 
         public bool Ready { get; private set; }
         // Where the pawn stands, as a fraction of the screen (0..1 from the top left):
@@ -47,10 +49,14 @@ namespace ChessFight.Game
         public event Action Cancelled;
 
         PanelSettings ownedPanel;
-        VisualElement root, fieldBox, bubble, startButton, startArrow, suggestButton, pawnBox, dice, backButton;
+        VisualElement root, fieldBox, bubble, startButton, startKey, suggestButton, pawnBox, dice, backButton, ribbon;
         TextField field;
-        Label placeholder, counter, bubbleText, startText;
-        GlassPawn pawn;
+        Label placeholder, counter, bubbleText, startText, ribbonText;
+        NameStage stage;
+        Camera under;   // the title's, not drawn while this lies over it (the lobby sees to its own)
+        int underMask;
+        bool turning, caretPlaced;
+        float turnFrom, ribbonShown;
         readonly System.Random random = new System.Random();
         string suggestion = "";
         bool renaming, confirming, leaving, fromSuggestion;
@@ -70,6 +76,7 @@ namespace ChessFight.Game
             fieldBox = root.Q<VisualElement>("name-field-box");
             field = root.Q<TextField>("name-field");
             ImeGuard.Watch(field);   // R530: the IME on only while typing here (Korean names)
+            FieldCaret.Attach(field, new Color(.886f, .722f, .4f));
             placeholder = root.Q<Label>("name-placeholder");
             counter = root.Q<Label>("name-counter");
             suggestButton = root.Q<VisualElement>("name-suggest");
@@ -78,7 +85,9 @@ namespace ChessFight.Game
             bubbleText = root.Q<Label>("name-bubble-text");
             startButton = root.Q<VisualElement>("name-start");
             startText = root.Q<Label>("name-start-text");
-            startArrow = root.Q<VisualElement>("name-start-arrow");
+            startKey = root.Q<VisualElement>("name-start-key");
+            ribbon = root.Q<VisualElement>("name-ribbon");
+            ribbonText = root.Q<Label>("name-ribbon-text");
             pawnBox = root.Q<VisualElement>("name-pawn");
             backButton = root.Q<VisualElement>("name-back");
             if (fieldBox == null || field == null || counter == null || suggestButton == null || bubble == null || startButton == null || pawnBox == null || backButton == null)
@@ -90,27 +99,24 @@ namespace ChessFight.Game
             if (backdrop != null && picture != null) backdrop.style.backgroundImage = new StyleBackground(picture);
             root.Q<VisualElement>("name-screen")?.EnableInClassList("name-renaming", renaming);
             string now = PlayerNames.Tidy(prefill ?? "");
-            SetText("name-kicker-note", renaming ? (now != "" ? Loc.F("지금 이름 · {0}", now) : "") : Loc.T("나중에 언제든 바꿀 수 있어요"));
-            SetText("name-key-enter", renaming ? Loc.T("바꾸기") : Loc.T("시작"));
-            SetText("name-key-esc", renaming ? Loc.T("돌아가기") : Loc.T("설정"));
+            SetText("name-note", renaming ? (now != "" ? Loc.F("지금 이름 · {0}", now) : "") : Loc.T("나중에 언제든 바꿀 수 있어요"));
             var title = root.Q<VisualElement>("name-title");
             title?.Add(SilverText(renaming ? Loc.T("이름 바꾸기") : Loc.T("이름을 정해 주세요"), 52f, 560f, 62f));
             var rule = root.Q<VisualElement>("name-rule-silver");
             if (rule != null) rule.style.backgroundImage = new StyleBackground(MenuArt.Line(new Color(.863f, .886f, .91f, 1f), new Color(.863f, .886f, .91f, 0f)));
 
-            pawn = new GlassPawn();
-            pawnBox.Add(pawn);
+            stage = NameStage.Open(transform);
+            var rings = root.Q<VisualElement>("name-rings");
+            if (rings != null) rings.generateVisualContent += PaintRings;
+            var shade = root.Q<VisualElement>("name-shade");
+            if (shade != null) shade.style.backgroundImage = new StyleBackground(MenuArt.RadialTexture());
             dice.generateVisualContent += PaintDice;
-            startArrow.generateVisualContent += PaintArrow;
-            var backArrow = root.Q<VisualElement>("name-back-arrow");
-            if (backArrow != null) backArrow.generateVisualContent += PaintBackArrow;
-            // 10-27 (승규 님): flat smoked glass with a thin gold edge, as the lobby (design A), no slab
-            GlassPlate.Button(startButton, 12f);
             ChunkyButtons.Springy(startButton);
             ChunkyButtons.Springy(suggestButton);
             ChunkyButtons.Springy(bubble);
             ChunkyButtons.Springy(backButton);
             foreach (var b in new[] { startButton, suggestButton, backButton }) b.focusable = false;
+            MenuSound.Wire(root);   // the pointer coming onto a button; the clicks are read here and sound here
 
             field.maxLength = PlayerNames.MaxLength;
             field.selectAllOnFocus = false;
@@ -131,6 +137,7 @@ namespace ChessFight.Game
             {
                 if (!fromSuggestion) ShowBubble(false);
                 fromSuggestion = false;
+                stage.Hop();
             });
             builtFrame = Time.frameCount;
             Refresh();
@@ -140,8 +147,8 @@ namespace ChessFight.Game
         {
             if (root == null) return;
             // Laid out and drawn once: the transition may open over it.
-            if (!Ready && Time.frameCount > builtFrame + 1) Ready = true;
-            pawn?.MarkDirtyRepaint();
+            if (!Ready && Time.frameCount > builtFrame + 2 && ShowPawn()) { Ready = true; CoverTitle(); }
+            else if (Ready) ShowPawn();
             AnimateDice();
 
             if (confirmAt >= 0)
@@ -156,6 +163,7 @@ namespace ChessFight.Game
                 if (Typing && field.focusController?.focusedElement is Focusable focused) focused.Blur();
                 submitFrame = -1;
                 pressedOn = null;
+                turning = false;
                 Refresh();
                 return;
             }
@@ -172,7 +180,12 @@ namespace ChessFight.Game
             Clicks();
             // The field keeps the keys: a click elsewhere takes the focus, so it is
             // handed back for the next key.
-            if (!Typing && !MouseHeld()) field.Focus();
+            if (!Typing && !MouseHeld())
+            {
+                field.Focus();
+                if (!caretPlaced) field.SelectRange(field.value.Length, field.value.Length);   // behind the name that is there
+                caretPlaced = true;
+            }
             Refresh();
         }
 
@@ -182,14 +195,27 @@ namespace ChessFight.Game
             Vector2 mouse;
             try { down = Input.GetMouseButtonDown(0); up = Input.GetMouseButtonUp(0); mouse = Input.mousePosition; }
             catch (InvalidOperationException) { return; }
-            if (!down && !up) return;
+            if (!down && !up && !turning) return;
             var point = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(mouse.x, Screen.height - mouse.y));
+            if (turning)
+            {
+                stage.Turn((turnFrom - point.x) * .6f);
+                turnFrom = point.x;
+                if (up || !MouseHeld()) turning = false;   // let go outside the window, it is never told
+                return;
+            }
             VisualElement hit = null;
             if (Shown(bubble) && bubble.worldBound.Contains(point)) hit = bubble;
             else if (suggestButton.worldBound.Contains(point)) hit = suggestButton;
             else if (startButton.worldBound.Contains(point)) hit = startButton;
             else if (renaming && backButton.worldBound.Contains(point)) hit = backButton;
-            if (down) { pressedOn = hit; return; }
+            if (down)
+            {
+                pressedOn = hit;
+                turning = hit == null && pawnBox.worldBound.Contains(point);   // a drag turns the pawn
+                turnFrom = point.x;
+                return;
+            }
             var pressed = pressedOn;
             pressedOn = null;
             if (hit == null || hit != pressed) return;
@@ -201,6 +227,7 @@ namespace ChessFight.Game
 
         void Suggest()
         {
+            MenuSound.Play(MenuSound.Kind.Click);
             string current = Shown(bubble) ? suggestion : PlayerNames.Tidy(field.value);
             suggestion = PlayerNames.Suggest(current, random);
             bubbleText.text = suggestion;
@@ -211,6 +238,7 @@ namespace ChessFight.Game
         void TakeSuggestion()
         {
             if (suggestion == "") return;
+            MenuSound.Play(MenuSound.Kind.Toggle);
             fromSuggestion = true;
             field.value = suggestion;
             ShowBubble(false);
@@ -223,6 +251,7 @@ namespace ChessFight.Game
         {
             if (!renaming || confirming || leaving) return;
             leaving = true;
+            MenuSound.Play(MenuSound.Kind.Close);
             ShowBubble(false);
             Cancelled?.Invoke();
         }
@@ -233,10 +262,12 @@ namespace ChessFight.Game
             var verdict = PlayerNames.Check(field.value, false);
             if (!verdict.Ok) return;
             confirming = true;
+            MenuSound.Play(MenuSound.Kind.Confirm);
             fromSuggestion = true;
             field.value = PlayerNames.Tidy(field.value);
             ShowBubble(false);
             if (byKey) ChunkyButtons.Pulse(startButton);
+            stage.Cheer();
             confirmAt = Time.unscaledTime + ConfirmDelay;
         }
 
@@ -259,19 +290,43 @@ namespace ChessFight.Game
             fieldBox.EnableInClassList("name-field-bad", bad);
             fieldBox.EnableInClassList("name-field-on", !bad && Typing);
             if (placeholder != null) placeholder.style.display = value.Length == 0 && Composition() == "" ? DisplayStyle.Flex : DisplayStyle.None;
+            FitLetters(value + Composition());
 
             bool ok = verdict.Ok || confirming;
             startButton.SetEnabled(ok);
-            startButton.style.opacity = ok ? 1f : .45f;
             if (startText != null)
                 startText.text = renaming ? (confirming ? Loc.T("바꿨어요! 돌아가는 중") : Loc.T("이 이름으로 바꾸기"))
                                           : (confirming ? Loc.T("좋아요! 로비로 가는 중") : Loc.T("이 이름으로 시작"));
-            if (startArrow != null) startArrow.style.display = confirming ? DisplayStyle.None : DisplayStyle.Flex;
+            if (startKey != null) startKey.style.display = confirming ? DisplayStyle.None : DisplayStyle.Flex;
+
+            // The name as the lobby will show it, on its ribbon over the pawn: it pops up with the first letter.
+            if (ribbon != null && ribbonText != null)
+            {
+                string shown = PlayerNames.Tidy(value + Composition());
+                if (shown != "") ribbonText.text = shown;
+                ribbonShown = Mathf.MoveTowards(ribbonShown, shown != "" ? 1f : 0f, Time.unscaledDeltaTime / (GameSettings.ReduceShake ? .01f : .16f));
+                float size = ribbonShown * (1f + .16f * Mathf.Sin(ribbonShown * Mathf.PI));
+                ribbon.style.scale = new Scale(new Vector3(size, size, 1f));
+            }
 
             // The suggestion pops in.
             float pop = Mathf.Clamp01((Time.unscaledTime - bubbleShownAt) / .18f);
             float scale = 1f - .08f * (1f - pop) * (1f - pop);
             bubble.style.scale = new Scale(new Vector3(scale, scale, 1f));
+        }
+
+        // Twelve Korean letters are wider than the field at its own size: they get a little smaller, so the first stays in view.
+        const float LetterSize = 30f, LeastLetterSize = 18f, CaretRoom = 7f;
+        string fitted;
+
+        void FitLetters(string words)
+        {
+            var letters = field.Q<TextElement>(className: "unity-text-element");
+            float room = letters == null ? 0f : field.parent.contentRect.width - CaretRoom, now = letters == null ? 0f : letters.resolvedStyle.fontSize;
+            if (words == fitted || !(room > 1f) || now < 1f) return;
+            fitted = words;
+            float wide = words == "" ? 0f : letters.MeasureTextSize(words, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x * LetterSize / now;
+            letters.parent.style.fontSize = wide <= room ? LetterSize : Mathf.Max(LeastLetterSize, Mathf.Floor(LetterSize * room / wide * 2f) / 2f);
         }
 
         void AnimateDice()
@@ -289,7 +344,7 @@ namespace ChessFight.Game
             var box = new VisualElement { pickingMode = PickingMode.Ignore };
             box.style.position = Position.Absolute;
             box.style.left = 0; box.style.top = 0; box.style.width = w; box.style.height = h;
-            const int bands = 16;
+            int bands = Mathf.RoundToInt(h);   // one a dot or so: with sixteen the silver was in stripes (R1135)
             for (int i = 0; i < bands; i++)
             {
                 float y0 = h * i / bands, y1 = h * (i + 1) / bands;
@@ -300,6 +355,7 @@ namespace ChessFight.Game
                 clip.style.overflow = Overflow.Hidden;
                 var label = new Label(text) { pickingMode = PickingMode.Ignore };
                 RuntimePanels.Display(label);
+                if (RuntimePanels.DisplayFace == null) label.style.unityFontStyleAndWeight = FontStyle.Bold;   // Russian, Chinese: the body font, thin
                 label.style.position = Position.Absolute;
                 label.style.left = 0; label.style.top = -y0; label.style.width = w; label.style.height = h;
                 label.style.fontSize = size;
@@ -341,29 +397,43 @@ namespace ChessFight.Game
             }
         }
 
-        static void PaintArrow(MeshGenerationContext context)
+        // Two thin gold rings behind the pawn.
+        static void PaintRings(MeshGenerationContext context)
         {
             var p = context.painter2D;
-            float s = 20f / 24f;
-            p.strokeColor = new Color(36 / 255f, 23 / 255f, 13 / 255f);
-            p.lineWidth = 2.4f * s;
-            p.lineCap = LineCap.Round;
-            p.lineJoin = LineJoin.Round;
-            p.BeginPath(); p.MoveTo(new Vector2(5, 12) * s); p.LineTo(new Vector2(19, 12) * s); p.Stroke();
-            p.BeginPath(); p.MoveTo(new Vector2(13, 6) * s); p.LineTo(new Vector2(19, 12) * s); p.LineTo(new Vector2(13, 18) * s); p.Stroke();
+            var middle = new Vector2(250f, 252f);
+            p.lineWidth = 2f;
+            p.strokeColor = new Color(217 / 255f, 174 / 255f, 98 / 255f, IntroFlowStyle.Light(.5f));
+            p.BeginPath(); p.Arc(middle, 228f, 0f, 360f); p.Stroke();
+            p.lineWidth = 1f;
+            p.strokeColor = new Color(217 / 255f, 174 / 255f, 98 / 255f, IntroFlowStyle.Light(.26f));
+            p.BeginPath(); p.Arc(middle, 242f, 0f, 360f); p.Stroke();
         }
 
-        // The start arrow turned round, in the light text colour of "돌아가기".
-        static void PaintBackArrow(MeshGenerationContext context)
+        // ---------- the pawn ----------
+
+        // Its picture as sharp as the window; the ribbon a little over its head. False until the screen is laid out.
+        bool ShowPawn()
         {
-            var p = context.painter2D;
-            float s = 16f / 24f;
-            p.strokeColor = new Color(227 / 255f, 211 / 255f, 184 / 255f);
-            p.lineWidth = 2.2f * s;
-            p.lineCap = LineCap.Round;
-            p.lineJoin = LineJoin.Round;
-            p.BeginPath(); p.MoveTo(new Vector2(19, 12) * s); p.LineTo(new Vector2(5, 12) * s); p.Stroke();
-            p.BeginPath(); p.MoveTo(new Vector2(11, 6) * s); p.LineTo(new Vector2(5, 12) * s); p.LineTo(new Vector2(11, 18) * s); p.Stroke();
+            float wide = pawnBox.resolvedStyle.width, high = pawnBox.resolvedStyle.height, all = root.worldBound.width;
+            if (float.IsNaN(wide) || wide <= 0f || float.IsNaN(high) || high <= 0f || all <= 0f) return false;
+            float dots = Mathf.Clamp(Screen.width / all, 1.5f, 3f);
+            var picture = stage.Fit(Mathf.RoundToInt(wide * dots), Mathf.RoundToInt(high * dots));
+            if (pawnBox.style.backgroundImage.value.renderTexture != picture)
+            {
+                pawnBox.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(picture));
+                if (ribbon != null) ribbon.style.bottom = high * stage.HeightAt(NameStage.Head) + 12f;
+                return false;   // drawn from the next frame on
+            }
+            return true;
+        }
+
+        void CoverTitle()
+        {
+            if (LobbyStage.Current != null || Camera.main == null) return;
+            under = Camera.main;
+            underMask = under.cullingMask;
+            under.cullingMask = 0;
         }
 
         // ---------- helpers ----------
@@ -425,6 +495,7 @@ namespace ChessFight.Game
         void OnDestroy()
         {
             if (current == this) current = null;
+            if (under != null) under.cullingMask = underMask;
             if (ownedPanel != null) Destroy(ownedPanel);
         }
     }

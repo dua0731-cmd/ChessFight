@@ -512,6 +512,117 @@ public static class NetworkCoreTests
     {
         try
         {
+            // R1135: 도전과제 · 꾸미기 (from JY-steam's R1131).
+            Test("R1135 꾸미기's collection: crowns, no wrong slot, worn and saved", () => {
+                var bag = CourtInventory.Read(null);
+                Check(bag.Balance == 3 && bag.Owned(4) && bag.Wearing(6) && CourtInventory.SwordOf(bag.Look, PieceKind.King) == -1, "what everyone starts with: a ride, a spray, each piece's own sword");
+                Check(!bag.Equip(-1) && !bag.Purchase(200) && !bag.Purchase(2) && !bag.Equip(2) && !bag.Equip(35) && !bag.Equip(5), "no such item (0-3 are gone), or not owned");
+                Check(!bag.Purchase(37) && !bag.Purchase(8) && bag.Balance == 3, "a prize is not for sale; too dear");
+                Check(bag.Purchase(36) && bag.Balance == 0 && !bag.Purchase(36), "bought once");
+                Check(!bag.Purchase(5) && bag.Equip(36) && bag.Equip(4) && !bag.Equip(7), "a sword and a ride worn; an emote needs a key");
+                var read = CourtInventory.Read(bag.Encode());
+                Check(read.Wearing(36) && read.Wearing(4) && read.Wearing(6) && read.Balance == 0 && read.Look == bag.Look, "all kept");
+                Check(read.Equip(4) && read.Equipped(CourtInventory.Ride) == -1 && read.Equip(36) && !read.Wearing(36), "taken off again");
+                Check(CourtInventory.Choice(0x1234, CourtInventory.Spray) == -1 && CourtInventory.Choice(-1, CourtInventory.Ride) == -1 && CourtInventory.Choice(1 << CourtInventory.LookBits | 5, CourtInventory.Ride) == -1, "junk from the network");
+                Check(CourtInventory.SwordOf(-1, PieceKind.King) == -1 && CourtInventory.SwordOf(0xF00, PieceKind.King) == -1 && CourtInventory.SwordOf(1 << CourtInventory.LookBits | 0x100, PieceKind.King) == -1, "junk for a sword too");
+                Check(CourtInventory.Read("bad data").Look == new CourtInventory().Look && !CourtInventory.Read("4:0:0:256:0:0:10001000100010001000").Wearing(35), "a broken save; an item not owned"); });
+            Test("R1135 the cards' files: a picture of every item but the sprays and of the twelve pieces, a model of each sword skin", () => {
+                string resources = null;
+                for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && resources == null; dir = dir.Parent)
+                {
+                    var p = System.IO.Path.Combine(dir.FullName, "Assets", "Resources");
+                    if (System.IO.Directory.Exists(p)) resources = p;
+                }
+                Check(resources != null, "Assets/Resources not found");
+                Func<string, bool> card = name => System.IO.File.Exists(System.IO.Path.Combine(resources, "Menu", "Goods", name + ".png"));
+                for (int i = 0; i < CourtInventory.Count; i++)
+                    if (CourtInventory.Kind(i) >= 0 && CourtInventory.Kind(i) != CourtInventory.Spray)
+                        Check(card("Item_" + i), "no picture of item " + i + " (ChessFight > Lobby > 꾸미기 카드 그림 찍기)");
+                foreach (var kind in new[] { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight, PieceKind.Pawn })
+                    Check(card(kind + "_White") && card(kind + "_Black"), "no picture of the " + kind);
+                Check(System.IO.Directory.GetFiles(System.IO.Path.Combine(resources, "SwordFightSkins"), "*.prefab").Length == CourtInventory.SwordSets * CourtInventory.SwordPieces, "a model for each sword"); });
+            Test("R1135 sword skins: each one piece's own, five worn at once, in the look others get; a save from before them", () => {
+                var order = new[] { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight };
+                for (int i = CourtInventory.Swords; i < CourtInventory.Count; i++)
+                {
+                    int n = i - CourtInventory.Swords;
+                    Check(CourtInventory.Kind(i) == CourtInventory.Blade && CourtInventory.Fighter(i) == order[n % 5] && CourtInventory.Set(i) == n / 5, "whose it is, and its set");
+                    Check(CourtInventory.Sword(order[n % 5], n / 5) == i, "and back");
+                }
+                Check(CourtInventory.Count == 50 && CourtInventory.Sword(PieceKind.Pawn, 0) == -1 && CourtInventory.Sword(PieceKind.King, 3) == -1 && CourtInventory.Sword(PieceKind.King, -1) == -1, "none for the pawn; no fourth set");
+                var bag = new CourtInventory().TestCopy();
+                Check(bag.Equip(35) && bag.Equip(41) && bag.Equip(47) && bag.Equip(38) && bag.Equip(44) && bag.Equip(8) && bag.Equip(9), "a sword for each piece, a ride, a spray");
+                int look = bag.Look;
+                Check(look > 0 && look >> CourtInventory.LookBits == 0, "fits its bits");
+                Check(CourtInventory.SwordOf(look, PieceKind.King) == 35 && CourtInventory.SwordOf(look, PieceKind.Queen) == 41 && CourtInventory.SwordOf(look, PieceKind.Rook) == 47
+                    && CourtInventory.SwordOf(look, PieceKind.Bishop) == 38 && CourtInventory.SwordOf(look, PieceKind.Knight) == 44 && CourtInventory.SwordOf(look, PieceKind.Pawn) == -1, "each piece's own there");
+                Check(CourtInventory.Choice(look, CourtInventory.Ride) == 8 && CourtInventory.Choice(look, CourtInventory.Spray) == 9 && CourtInventory.Choice(look, CourtInventory.Blade) == -1, "the ride and the spray");
+                Check(bag.Equip(45) && !bag.Wearing(35) && CourtInventory.SwordOf(bag.Look, PieceKind.King) == 45 && CourtInventory.SwordOf(bag.Look, PieceKind.Queen) == 41, "another for the king changes only his");
+                Check(CourtInventory.Choice(CourtInventory.Read(bag.Encode()).Look, CourtInventory.Spray) == -1, "spray 9 is a goal's prize: a save without the goal does not have it");
+                Check(bag.Equip(6) && CourtInventory.Read(bag.Encode()).Look == bag.Look, "all of it kept");
+                // before the skins: sword 2 bought (3 crowns) and in the hand, ride 4 and spray 6
+                var old = CourtInventory.Read("3:3:85:1875:0:0:10001000100010001000");
+                Check(old.Balance == 6 && old.Wearing(4) && old.Wearing(6) && !old.Owned(2) && CourtInventory.SwordOf(old.Look, PieceKind.King) == -1, "its crowns back, the ride and the spray still on"); });
+            Test("R1135 도전과제: finished matches only, a rejoined one once, rooms and every version count", () => {
+                var bag = new CourtInventory();
+                var book = new RecordBook();
+                var pr = GameModes.KingRush.Key;
+                var sf = GameModes.SwordFight.Key;
+                var hold = RecordBuild.Left(pr, PieceKind.Pawn, 3, 3); hold.Match = 1;
+                Check(book.Hold(hold) && !bag.Reconcile(book) && !bag.Owned(10) && bag.Balance == 3, "nothing for leaving");
+                var first = new MatchRecord { Match = 1, Mode = pr, Result = RecordResult.Win };
+                Check(book.Add(first) && bag.Reconcile(book) && bag.Owned(10) && bag.Balance == 4, "the match finished after all");
+                Check(!book.Add(first) && !bag.Reconcile(book) && !CourtInventory.Read(bag.Encode()).Reconcile(RecordBook.Decode(book.Encode())), "never paid twice");
+                for (int i = 1; i < 10; i++)
+                    Check(book.Add(new MatchRecord { Match = (ulong)(1 + i), Custom = i % 2 == 0, Mode = GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, Result = RecordResult.Win }), "nine more wins");
+                Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(37) && bag.Owned(9) && !bag.Owned(39) && bag.Balance == 13, "the three goals of 폰 러쉬");
+                Check(book.Add(new MatchRecord { Match = 11, Mode = sf, Result = RecordResult.Loss, Knockouts = 2 }) && bag.Reconcile(book) && bag.Progress(3) == 2 && !bag.Owned(39), "a loss counts");
+                Check(book.Add(new MatchRecord { Match = 12, Mode = sf, Result = RecordResult.Draw, Custom = true, Knockouts = 1 }) && bag.Reconcile(book) && bag.Owned(39), "a draw in a room counts");
+                Check(bag.Purchase(35) && bag.Purchase(5) && bag.Purchase(8) && bag.Balance == 4, "all three bought");
+                foreach (int i in new[] { 4, 5, 6, 8, 9, 10, 35, 37, 39 })
+                    Check(CourtInventory.Read(bag.Encode()).Owned(i), "all of it kept");
+                for (int i = 0; i < RecordBook.Kept; i++) book.Add(new MatchRecord { Match = (ulong)(100 + i), Mode = sf, Result = RecordResult.Loss });
+                var reload = CourtInventory.Read(bag.Encode());
+                Check(reload.Reconcile(RecordBook.Decode(book.Encode())) && reload.Balance == 4 + RecordBook.Kept && !reload.Reconcile(book), "matches the list no longer keeps count"); });
+            Test("R1135 emote keys: the free one on Ctrl+1, a bought one on the first empty key, swapped, cleared and kept", () => {
+                var bag = new CourtInventory();
+                var book = new RecordBook();
+                for (int i = 0; i < 35; i++) book.Add(new MatchRecord { Match = (ulong)(i + 1), Mode = GameModes.KingRush.Key, Result = RecordResult.Loss });
+                bag.Reconcile(book);
+                int opening = bag.Balance;
+                for (int page = 0; page < CourtInventory.Pages; page++)
+                {
+                    int free = CourtInventory.Show(page, 1);
+                    var piece = CourtInventory.Performer(free);
+                    Check(bag.Owned(free) && !bag.Purchase(free) && bag.BoundTo(free) == 1 && bag.NativeKey(piece, 2) == 0, "the free one on Ctrl+1, the rest empty");
+                    for (int n = 2; n <= 5; n++)
+                    {
+                        int item = CourtInventory.Show(page, n);
+                        Check(!bag.Assign(item, 1) && bag.Purchase(item) && !bag.Purchase(item), "bought first, once");
+                        Check(bag.BoundTo(item) == n, "on the first empty key: five keys for a piece's five (the user 2026-12-01)");
+                        Check(EmoteSlots.EmoteOf(CourtInventory.Native(item)) == n - 1, "the piece's own animation");
+                    }
+                    int last = CourtInventory.Show(page, 5);
+                    Check(bag.Assign(last, 1) && bag.NativeKey(piece, 1) == 5 && bag.BoundTo(free) == 5, "the two change places");
+                    bag = CourtInventory.Read(bag.Encode());
+                    Check(bag.BoundTo(last) == 1 && bag.BoundTo(CourtInventory.Show(page, 2)) == 2 && bag.BoundTo(free) == 5, "kept");
+                    Check(bag.Assign(last, 0) && bag.Assign(free, 1) && bag.NativeKey(piece, 5) == 0 && bag.NativeKey(piece, 1) == 1, "moved to an empty key, its old one left empty");
+                    Check(bag.Assign(last, 1) && !bag.Wearing(free), "one that had no key takes a key over");
+                    Check(!bag.Assign(last, 6) && !bag.Assign(last, 1), "no sixth key; already there");
+                }
+                Check(bag.Balance == opening - 20 && bag.NativeKey(PieceKind.King, 1) == 0, "one crown each");
+                var pawn = PieceKind.Pawn;
+                for (int n = 1; n <= 5; n++) bag.Assign(CourtInventory.Show(0, n), 0);
+                Check(bag.NativeKey(pawn, 1) == 0 && CourtInventory.Read(bag.Encode()).NativeKey(pawn, 1) == 0, "all of them emptied stay empty");
+                string old = new CourtInventory().Encode();
+                old = old.Substring(0, old.LastIndexOf(':') + 1);
+                Check(CourtInventory.Read(old + new string('0', 20)).NativeKey(pawn, 1) == 1, "a save from before: the free one on its key");
+                var four = CourtInventory.Read(old + "0100" + new string('0', 16));
+                Check(four.NativeKey(pawn, 1) == 0 && four.NativeKey(pawn, 2) == 1 && four.NativeKey(PieceKind.Rook, 1) == 1, "a save with four keys a piece");
+                var bare = new CourtInventory();
+                var copy = bare.TestCopy();
+                for (int i = 0; i < CourtInventory.Count; ++i) Check(copy.Owned(i) == CourtInventory.Kind(i) >= 0, "all open to try");
+                Check(!bare.Owned(11) && !bare.Owned(8) && copy.Balance == bare.Balance && copy.NativeKey(pawn, 1) == 1, "the real one untouched"); });
             Test("R1109 Sword Fight on the result stage: the ribbon is the falls caused, most first, the best decides; a side's count is its score", () => {
                 var r = new MatchResult { Sword = true, WinningTeam = 1 };
                 r.Score[0] = 3; r.Score[1] = 11;
@@ -4961,6 +5072,9 @@ public static class NetworkCoreTests
                 // R1009: the lobby's mode screen - Pawn Rush offers 3 or 6 a side, Sword Fight plays 4 a side (never fewer than the party)
                 Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{3,6})&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
                 Check(MatchFormat.Fixed(GameModes.SwordFight.Key)==4&&MatchFormat.Fixed(GameModes.KingRush.Key)==0&&MatchFormat.Fit(4,2)==4&&MatchFormat.Fit(4,5)==5&&MatchFormat.Fit(3,9)==6&&MatchFormat.Allowed(MatchFormat.SwordFightSize,false),"a fixed size fitted to the party");
+                // R1135: what the lobby's 매칭 시작 looks for - one of the mode's sizes, under neither the pick nor the party
+                Check(MatchFormat.Queue(GameModes.KingRush.Key,3,1)==3&&MatchFormat.Queue(GameModes.KingRush.Key,3,4)==6&&MatchFormat.Queue(GameModes.KingRush.Key,4,1)==6&&MatchFormat.Queue(GameModes.KingRush.Key,0,2)==3
+                      &&MatchFormat.Queue(GameModes.PawnRushFun.Key,6,1)==6&&MatchFormat.Queue(GameModes.SwordFight.Key,6,1)==4&&MatchFormat.Queue(GameModes.SwordFight.Key,3,6)==4,"the size the lobby's start button looks for");
                 // R1023: a room a player made keeps its size for a party of people bigger than a side (spectators' seats).
                 Check(MatchFormat.RoomFit(3,5,0)==3&&MatchFormat.RoomFit(3,4,0)==3&&MatchFormat.RoomFit(1,6,0)==1&&MatchFormat.RoomFit(1,7,0)==2
                       &&MatchFormat.RoomFit(3,3,1)==4&&MatchFormat.RoomFit(3,6,1)==6&&MatchFormat.LeastRoom(5,0)==1&&MatchFormat.LeastRoom(3,1)==4
@@ -8776,9 +8890,22 @@ public static class NetworkCoreTests
                 Check(RecordBook.Decode("").Recent.Count == 0 && RecordBook.Decode("CFR0\nR|1").All.Games == 0, "nothing, another version");
                 Check(RecordBook.Decode(book.Encode().Replace("R|12|", "R|x|")).Recent.Count == 2, "a line that does not read is skipped");
                 Check(!book.Add(new MatchRecord { Mode = "a|b" }) && !book.Add(new MatchRecord()), "no mode, no record");
+                // R1135: the 전적 page's left side, for each filter of its list.
+                var glance = RecordGlance.Of(book, null, false);
+                Check(glance.Matches.Count == 3 && glance.Totals.Games == 3 && glance.HasPiece && glance.PieceGames == 1 && glance.LastWins == 3 && glance.LastLosses == 0, "every random match");
+                glance = RecordGlance.Of(book, sf, false);
+                Check(glance.Matches.Count == 1 && glance.Totals.Knockouts == 4 && glance.Piece == PieceKind.Rook && glance.PieceGames == 1, "one mode's");
+                var own = RecordBuild.SwordFight(0, 3, 10, 1, 180, 240, PieceKind.Bishop, 2, 2, 0, 5); own.Match = 14; own.Custom = true;
+                Check(book.Add(own) && RecordGlance.Of(book, null, false).Matches.Count == 3, "a room a player made's stays out of them");
+                glance = RecordGlance.Of(book, null, true);
+                Check(glance.Matches.Count == 1 && glance.Totals.Games == 1 && glance.Piece == PieceKind.Bishop && glance.LastLosses == 1 && glance.Last[0] == RecordResult.Loss, "and has its own");
+                glance = RecordGlance.Of(new RecordBook(), null, false);
+                Check(!glance.HasPiece && glance.PieceGames == 0 && glance.Last.Count == 0 && glance.Totals.Games == 0, "no match yet");
                 // Only the last Kept stay in the list; the totals keep every match.
                 for (int i = 0; i < RecordBook.Kept + 5; i++) book.Add(new MatchRecord { Match = (ulong)(100 + i), Mode = sf, Result = RecordResult.Loss });
                 Check(book.Recent.Count == RecordBook.Kept && book.All.Games == 3 + RecordBook.Kept + 5, "50 kept, all counted");
+                glance = RecordGlance.Of(book, sf, false);
+                Check(glance.Matches.Count == RecordBook.Kept && glance.PieceGames == 0 && glance.Last.Count == RecordGlance.Strip && glance.LastLosses == RecordGlance.Strip, "a mode's count by piece past the kept list is not told");
                 // When.
                 var offset = TimeSpan.FromHours(9);
                 var now = new DateTime(2026, 11, 21, 22, 0, 0);

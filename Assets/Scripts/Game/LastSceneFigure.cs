@@ -63,6 +63,9 @@ namespace ChessFight.Game
         bool model;
         readonly Quaternion[] armRest = new Quaternion[2], legRest = new Quaternion[2];
         readonly Vector3[] armAt = new Vector3[2], shoulder = new Vector3[2];   // rig space, at rest
+        readonly Transform[] shins = new Transform[2], hands = new Transform[2];
+        readonly Quaternion[] shinRest = new Quaternion[2];
+        float hipHeight;   // rig space
 
         public static LastSceneFigure Build(PieceKind kind, int team, Transform parent)
         {
@@ -128,8 +131,40 @@ namespace ChessFight.Game
                 figure.armAt[i] = rig.InverseTransformPoint(arms[i].position);
                 var mark = look.transform.Find(i == 0 ? "LeftShoulder" : "RightShoulder");
                 figure.shoulder[i] = mark != null ? rig.InverseTransformPoint(mark.position) : figure.armAt[i];
+                figure.hands[i] = Bone(i == 0 ? "mixamorig:LeftHand" : "mixamorig:RightHand");
+                figure.shins[i] = Bone(i == 0 ? "mixamorig:LeftLeg" : "mixamorig:RightLeg");
+                if (figure.shins[i] != null) figure.shinRest[i] = toRig * figure.shins[i].rotation;
+                figure.hipHeight += rig.InverseTransformPoint(legs[i].position).y * .5f;
             }
             return figure;
+        }
+
+        // R1135: the hand (0 the left, 1 the right) something is held in; null for a figure that is not the match's model.
+        public Transform Hand(int side) => model ? hands[side == 1 ? 1 : 0] : null;
+        // The middle of the right mitten. The pieces share the pawn's bones, but their mittens sit where their own arms end, so the
+        // hand's bone is not in them (measured from the models, in the bone's own space).
+        public Vector3 Mitten => hands[1].TransformPoint(Kind == PieceKind.King ? new Vector3(-.00222f, .00064f, .00015f)
+            : Kind == PieceKind.Queen ? new Vector3(-.00289f, -.00009f, .00029f) : Kind == PieceKind.Rook ? new Vector3(-.00008f, .00123f, -.00009f)
+            : Kind == PieceKind.Bishop ? new Vector3(-.00128f, .00078f, .00008f) : new Vector3(0f, .0006f, 0f));
+        // Which way it faces and up, squash and lean included.
+        public Quaternion Facing => rig.rotation;
+        // How high its hips are over its feet, at a scale of 1.
+        public float HipHeight => model ? hipHeight : .5f;
+
+        // After Pose: sitting astride, the thighs out and forward and the shins down the sides, as the yard's riders sit
+        // (YardRiderPose.Sit).
+        public void Astride()
+        {
+            if (!model) return;
+            var r = rig.rotation;
+            for (int i = 0; i < 2; i++)
+            {
+                float side = i == 0 ? -1f : 1f;
+                var thigh = Quaternion.AngleAxis(side * 55f, Vector3.forward) * Quaternion.AngleAxis(-38f, Vector3.right);
+                legs[i].rotation = r * thigh * legRest[i];
+                if (shins[i] == null) continue;
+                shins[i].rotation = r * thigh * Quaternion.AngleAxis(-side * 35f, Vector3.forward) * Quaternion.AngleAxis(48f, Vector3.right) * shinRest[i];
+            }
         }
 
         // R543: a pawn as it looks in a Pawn Rush match: the pawn's mesh weighted again for Pawn Rush

@@ -37,7 +37,7 @@ namespace ChessFight.Game
         public static bool VictimScreen = true;
         /// <summary>The victim's reply on its blamer's screen edge.</summary>
         public static bool ReplyEdge = true;
-        /// <summary>The small key hints at the bottom ("C 메롱!", "C 대꾸!", the start's "Ctrl+1~5 감정표현 · C 메롱").</summary>
+        /// <summary>The small key hints at the bottom ("C 메롱!", "C 대꾸!", the start's "Ctrl+1~4 감정표현 · C 메롱").</summary>
         public static bool KeyHints = true;
         /// <summary>The avenger's own joy picture ("갚았다!") right after a revenge, by itself.</summary>
         public static bool RevengeJoy = true;

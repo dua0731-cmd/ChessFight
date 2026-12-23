@@ -11,7 +11,7 @@
 
         <ui:VisualElement class="row s2-top" picking-mode="Ignore">
             <ui:VisualElement class="s2-top-line" picking-mode="Ignore" />
-            <ui:Label text="설정" class="disp s2-brand" picking-mode="Ignore" />
+            <ui:Label text="설정" class="s2-brand" picking-mode="Ignore" />
             <ui:VisualElement name="s2-tabs" class="row" picking-mode="Ignore" />
             <ui:VisualElement class="grow" picking-mode="Ignore" />
             <ui:VisualElement name="s2-chip" class="row s2-chip" picking-mode="Ignore">

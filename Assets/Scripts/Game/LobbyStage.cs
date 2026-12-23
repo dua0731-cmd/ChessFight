@@ -62,7 +62,7 @@ namespace ChessFight.Game
             const float chest = .95f;
             var middle = new Vector2(.5f, .62f);
             if (view == null || Screen.width <= 0 || Screen.height <= 0) return middle;
-            var at = view.WorldToScreenPoint(SpotPosition(0) + Vector3.up * (chest * stageScale));
+            var at = view.WorldToScreenPoint(SpotPosition(0) + Vector3.up * ((hallStage ? 1.3f : chest) * stageScale));
             if (at.z <= 0) return middle;
             return new Vector2(at.x / Screen.width, 1f - at.y / Screen.height);
         }
@@ -88,7 +88,9 @@ namespace ChessFight.Game
             if (!castle) MenuArt.Hall(root, view, 22f, 72f);
             Aim(0f);
             Stage(root);
-            if (castle) KeyLight(root);
+            GameCharacters.RoundAhead();   // the codex's pieces, for when it is opened
+            if (hall) HallPartyLight(root);   // R1135: the pieces' own lights (LobbyStage.Hall.Front.cs)
+            else if (castle) KeyLight(root);
             else Lamps(root);
         }
 
@@ -96,7 +98,11 @@ namespace ChessFight.Game
         {
             if (hall)
             {
-                HallStage(root);   // R589: the reference picture's board (LobbyStage.Hall.Board.cs)
+                // R589: the reference picture's board (LobbyStage.Hall.Board.cs); R1135: nearer the camera
+                var place = LastSceneArt.Group(root, "Hall Board", FrontBoard).transform;
+                HallStage(place);
+                foreach (var r in place.GetComponentsInChildren<Renderer>()) r.renderingLayerMask = HallLayer | BoardLayer;
+                HallMirror(place);
                 return;
             }
             float k = stageScale, size = StageSize * k, board = BoardSize * k;
@@ -157,7 +163,7 @@ namespace ChessFight.Game
             if (view == null) return;
             var at = MenuArt.Web(.6f + Mathf.Sin(t * .1f) * .3f, 7f, 18.6f);
             var look = MenuArt.Web(.6f, 1.75f, 0);
-            if (hall) { at = HallLobbyAt + Vector3.right * (Mathf.Sin(t * .1f) * .2f); look = HallLobbyLook; }   // R546: low, at the stairs
+            if (hall) FrontAim(t, ref at, ref look);   // R1135: low, my pawn large in front of the stairs (LobbyStage.Hall.Front.cs)
             WalkCamera(ref at, ref look);   // the close-up into the gate (LobbyStage.Castle.cs)
             view.transform.position = at;
             view.transform.LookAt(look);
@@ -182,26 +188,34 @@ namespace ChessFight.Game
         // Where spot i stands, feet on the board.
         public static Vector3 SpotPosition(int index)
         {
+            if (hallStage)
+            {
+                var f = FrontPlaces[Mathf.Clamp(index, 0, Spots - 1)];
+                return new Vector3(FrontBoard.x + f.x, Top, FrontBoard.z + f.y);
+            }
             var p = Places[Mathf.Clamp(index, 0, Spots - 1)] * stageScale;
             return MenuArt.Web(p.x, Top, p.y);
         }
 
         // Nameplates hang from here, just over the head.
-        public static Vector3 Anchor(int index) => SpotPosition(index) + Vector3.up * ((index == 0 ? 3.05f : 2.7f) * stageScale);
+        public static Vector3 Anchor(int index) => SpotPosition(index) + Vector3.up * (hallStage ? TallOf(index) + .1f : (index == 0 ? 3.05f : 2.7f) * stageScale);
 
         // The invite "+" floats over the brass ring.
         public static Vector3 InviteAnchor(int index) => InvitePosition(index) + Vector3.up * (InviteHeight * stageScale);
 
         // R595 (승규 "친구초대 살짝만 오른쪽으로 옮겨 빛 안닿게"): in the kingdom hall the rose window's light lands on the
-        // board left of the middle (from the window's centre 7.8 m up along the sun: an ellipse x -4.1..+1.0 m,
-        // z -3.8..+5.9 m), so the invite ring at the middle stood in it. An invite spot keeps its own spot but moves
-        // right until its ring (0.47 m) is out of the light; spots already right of that stay where they are.
-        const float HallInviteClearX = 1.5f;   // metres from the board's middle
+        // board left of the middle, so an invite spot in the front row moves right until its ring (0.47 m) is out of it.
+        // R1135: with the board nearer the camera and the sun lower (LobbyStage.Hall.Sunset.cs) the light's right edge there
+        // is at x -0.2 m. The third place's ring goes the other way a little, clear of the mode card at the bottom right.
+        // R1135: a place in the back row is seen between the pieces in front, and the pill there lay on a face. With the front row
+        // full the pill goes on at its right, as before it, and the ring stays away (the mode card would cover it).
+        const float HallInviteClearX = .3f, HallInviteLastX = .86f, HallInviteEndX = 2.05f;
         static bool hallStage;
+        static bool FrontRowFull(int index) => hallStage && index >= 3;
         public static Vector3 InvitePosition(int index)
         {
-            var at = SpotPosition(index);
-            if (hallStage) at.x = Mathf.Max(at.x, HallInviteClearX);
+            var at = SpotPosition(FrontRowFull(index) ? 2 : index);
+            if (hallStage) at.x = FrontRowFull(index) ? FrontBoard.x + HallInviteEndX : Mathf.Clamp(at.x, HallInviteClearX, HallInviteLastX);
             return at;
         }
 
@@ -219,6 +233,20 @@ namespace ChessFight.Game
             // Everyone faces the camera, a little towards the middle (me straight on).
             var lookAt = MenuArt.Web(Places[index].x * .5f, Top, 9f);
             var figure = MenuArt.Figure(transform, kind, entry.Bot ? 1 : 0, at, lookAt, (index == 0 ? MeScale : MemberScale) * stageScale);
+            if (hall)
+            {
+                // towards the camera, the outer ones a little inwards
+                lookAt = new Vector3(Mathf.Lerp(at.x, FrontEye.x, .7f), Top, FrontEye.z);
+                figure.Place(at, lookAt);
+                PartyLook(figure.Root);
+                // smooth from its first frame, not from the next sweep on; the front row's outline rounder
+                if (index < 3) GameCharacters.Round(figure.Root);
+                else GameCharacters.SweepSkinned();
+                sizes[index] = figure.Root.transform.localScale.x;
+                born[index] = Time.unscaledTime - (frontSince < 0f ? 10f : 0f);
+                acts[index] = Act.None;
+                actNext[index] = 0f;
+            }
             homes[index] = (at, lookAt);
             figure.Root.name = "Lineup " + (entry.Bot ? "Bot " : "") + entry.Id;
             figures[index] = figure;
@@ -233,6 +261,7 @@ namespace ChessFight.Game
             spot.transform.localPosition = at + Vector3.up * .01f;
             if (castle != null)
             {
+                if (FrontRowFull(index)) return spot;
                 // In the castle's daylight: a thin brass ring set in the board, no glow (the HUD pill says what it is).
                 LastSceneArt.Part(spot.transform, "Ring", MenuArt.Torus(.62f * stageScale, .028f, 64), MenuArt.BrassMetal(), new Vector3(0, .02f, 0), null, null, false);
                 return spot;
@@ -245,12 +274,27 @@ namespace ChessFight.Game
         void Update()
         {
             float t = Time.unscaledTime;
-            Aim(t);
+            if (view != null) TickCover();
+            TickFront(t, Time.unscaledDeltaTime);
+            TickBodies(t);                    // before what follows them: the camera, their lights, the shade under their feet
+            if (!softUp || walking) Aim(t);   // R1135: behind a page is a still of the hall, taken from here
+            TickPartyRig();
+            TickUnderParty();
             TickGate(Time.unscaledDeltaTime);
             TickPennants(t, Time.unscaledDeltaTime);
             TickFires(t);
             TickHall(t);
             TickShowcase(t, Time.unscaledDeltaTime);
+            for (int i = 0; i < beamMaterials.Count; i++)
+            {
+                var c = beamMaterials[i].color;
+                c.a = .045f + .02f * Mathf.Sin(t * 1.7f + i);
+                beamMaterials[i].color = c;
+            }
+        }
+
+        void TickBodies(float t)
+        {
             for (int i = 0; i < Spots; i++)
             {
                 if (bodies[i] == null) continue;
@@ -260,13 +304,9 @@ namespace ChessFight.Game
                     bodies[i].transform.localRotation = Quaternion.Euler(0, t * .8f * Mathf.Rad2Deg, 0);
                     bodies[i].transform.localScale = Vector3.one * (1 + .05f * Mathf.Sin(t * 3 + i));
                 }
-                else if (figures[i] != null) MenuArt.Idle(figures[i], t, i, .6f);
-            }
-            for (int i = 0; i < beamMaterials.Count; i++)
-            {
-                var c = beamMaterials[i].color;
-                c.a = .045f + .02f * Mathf.Sin(t * 1.7f + i);
-                beamMaterials[i].color = c;
+                else if (figures[i] == null) continue;
+                else if (hall) figures[i].Pose(Alive(i, t));   // R1135
+                else MenuArt.Idle(figures[i], t, i, .6f);
             }
         }
     }

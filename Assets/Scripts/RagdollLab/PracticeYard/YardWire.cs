@@ -16,6 +16,7 @@ namespace ChessFight.RagdollLab
         /// <summary>R1043: the newest skill moment this PC has all of up to (SkillEventInbox.Acked; 0 none yet) - the PC
         /// that simulates the yard sends each player the moments after it (YardNet's skills packet).</summary>
         public ushort eventAck;
+        public byte ride; // 2 bits in the existing input flags, 0 on earlier builds
     }
 
     /// <summary>A word of the yard's two-player chess game (R896, YardChess.Duel.cs says what each kind means).</summary>
@@ -99,7 +100,7 @@ namespace ChessFight.RagdollLab
             w.Write((sbyte)Mathf.RoundToInt(Mathf.Clamp(i.move.y, -1f, 1f) * 127f));
             w.Write(Angle(i.camYaw));
             w.Write(Q(i.camPitch, 100f));
-            w.Write((byte)((i.grab ? 1 : 0) | (i.sprint ? 2 : 0) | (i.shoveHeld ? 4 : 0) | (i.use ? 8 : 0) | (i.chess ? 16 : 0)));
+            w.Write((byte)((i.grab ? 1 : 0) | (i.sprint ? 2 : 0) | (i.shoveHeld ? 4 : 0) | (i.use ? 8 : 0) | (i.chess ? 16 : 0) | ((i.ride & 3) << 5)));
             w.Write(i.jumps); w.Write(i.shoves); w.Write(i.skills); w.Write(i.abilities); w.Write(i.homes);
             w.Write(i.eventAck);
             return streams.Finish();
@@ -120,6 +121,7 @@ namespace ChessFight.RagdollLab
             byte flags = r.ReadByte();
             i.grab = (flags & 1) != 0; i.sprint = (flags & 2) != 0; i.shoveHeld = (flags & 4) != 0; i.use = (flags & 8) != 0;
             i.chess = (flags & 16) != 0;
+            i.ride = (byte)((flags >> 5) & 3);
             i.jumps = r.ReadByte(); i.shoves = r.ReadByte(); i.skills = r.ReadByte(); i.abilities = r.ReadByte(); i.homes = r.ReadByte();
             i.eventAck = r.ReadUInt16();
             return true;

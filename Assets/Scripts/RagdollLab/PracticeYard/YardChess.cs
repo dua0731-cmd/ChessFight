@@ -210,7 +210,7 @@ namespace ChessFight.RagdollLab
             if (position == null) return;
             float now = Time.time;
             var hud = PracticeYardHud.Current;
-            var pawn = course != null && course.Ridden == null ? course.Pawn : null;
+            var pawn = course != null && !course.Local.Mounted ? course.Pawn : null;
             Vector3 at = pawn != null && pawn.Hips != null ? pawn.Hips.position : Vector3.one * 1e5f;
             bool low = at.y < L.ChessCentre.y + 2.5f;
             int square = low ? SquareAt(at) : -1;

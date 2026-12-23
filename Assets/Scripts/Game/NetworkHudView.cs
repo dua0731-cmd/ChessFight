@@ -14,10 +14,10 @@ namespace ChessFight.Game
         public string PlayerName, Status, Details, Version;
         public int FriendsOnline;
 
-        // The party's mode. Only an idle party leader may change it (R1009: on the mode screen "게임 시작" opens).
+        // The party's mode. Only an idle party leader may change it (on the mode screen the lobby's mode card opens, R1135).
         public string ModeKey;
         public bool CanChangeMode;
-        // R1009: this player leads the party (or has none yet): a member's "게임 시작" is off, "파티장이 고르는 중".
+        // R1009: this player leads the party (or has none yet): a member's 매칭 시작 is off, "파티장이 고르는 중".
         public bool Leader;
         // R962: how many a side random matching looks for (MatchFormat). Only an idle party leader may change it, and
         // never to fewer than the party has (LeastMatchSize). RoomSeats: the seats of both sides of the room this
@@ -33,19 +33,20 @@ namespace ChessFight.Game
         public string PartyCode, Bots, BotsNote;
         public bool CanAddBot, CanRemoveBot, CanLeaveParty, CanCopyParty;
 
-        // Idle: the start button. Busy: the matching card in its place.
+        // Idle: 연습장 and 매칭 시작. Busy: the mode card says so (BusyTitle, BusySub) over 매칭 취소 (R1135).
         public bool Busy, CanPlay, CanCancel, ShowStart, CanStart;
-        // R533: why "게임 시작" is off for a while (a deserter's matchmaking stop, with the time left); "" for nothing.
+        // R533: why 매칭 시작 is off just now (a deserter's matchmaking stop with the time left, a left match still
+        // running, R1135 a member still in one); "" for nothing.
         public string PlayNote;
         // R538: the match this player left is still running and takes them back: the line under "경기로 돌아가기"
         // (its mode); "" for no such match, and the button is not there.
         public string RejoinNote;
         public string BusyTitle, BusySub;
         // R1009: a random match looked for or waited for by this player's party (SteamSession.YardMatching: not a room
-        // of its own, not started) - the leader's mode screen stays open over it, its 연습장 card still a way in.
+        // of its own, not started) - the leader's mode screen may be open over it, with the way into the yard.
         public bool Matching;
-        // The practice yard may be gone to now (LobbyBootstrap.YardOffered): the mode screen's 연습장 card, and a member's
-        // lobby button while its party is in the yard without it (R1009; the matching card has no yard row since then).
+        // The practice yard may be gone to now (LobbyBootstrap.YardOffered): the lobby's 연습장 (R1135), the mode screen's
+        // while matching, and a member's lobby button while its party is in the yard without it.
         public bool CanBrowseYard;
         // R918: the words for going in (a member's "연습장에서 파티 합류").
         public string BrowseYardLabel;
@@ -71,7 +72,7 @@ namespace ChessFight.Game
         public event Action<int> CreateRoom;
         // R538: "경기로 돌아가기" - back into the started match this player left.
         public event Action Rejoin;
-        // To the practice yard, matching or not: the mode screen's 연습장 card, a member's 연습장에서 파티 합류 (R870, R1009).
+        // To the practice yard: the lobby's 연습장, the mode screen's while matching, a member's 연습장에서 파티 합류 (R870, R1135).
         public event Action BrowseYard;
         public event Action AddBot, RemoveBot, FillRoom, ClearRoomBots, RetrySteam;
         public event Action AddAllyDummy, RemoveAllyDummy, AddEnemyDummy, RemoveEnemyDummy;
@@ -81,7 +82,7 @@ namespace ChessFight.Game
         public event Action<ulong> JoinParty, JoinMatch, InviteFriend;
         // R529: the party invite card's buttons (the party the invite is for).
         public event Action<ulong> AcceptInvite, DeclineInvite;
-        // R1009: a mode card and a size on the mode screen (NetworkHudView.ModeSelect.cs).
+        // The mode screen's 선택 완료 (NetworkHudView.ModeSelect.cs), and a size the party has outgrown at 매칭 시작.
         public event Action<string> PickMode;
         public event Action<int> PickSize;
 
@@ -105,18 +106,14 @@ namespace ChessFight.Game
         VisualElement perfRule, perfChip;
         Label perfKey, perfFps;
         float perfAt;
-        Button partyOpen, friendsOpen, profileOpen, retry, play, cancel, start, codeOpen, leaveParty, copyParty;
+        Button partyOpen, friendsOpen, detailsOpen, profileOpen, retry, play, cancel, start, codeOpen, leaveParty, copyParty;
         Button botsLess, botsMore, fillRoom, clearRoomBots, joinParty, joinMatch;
-        // R1009: the matching card itself, under its row - the leader's way back to the mode screen while matching.
-        Button busyOpen;
-        Label partyCount, partyCode, bots, botsNote, busyTitle, busySub;
-        // R1009: "게임 시작"'s words (a member's "파티장이 고르는 중") and the column it stands in.
-        Label playLabel;
+        Label partyCount, partyCode, bots, botsNote;
+        // The mode card and the buttons under it (NetworkHudView.Station.cs); spinner: the card's, while matching.
         VisualElement bottomRight;
-        VisualElement offline, busy, spinner, roomTools;
+        VisualElement offline, spinner, roomTools;
         VisualElement matchPanel, slotsOurs, slotsTheirs;
         Label matchKicker, matchTitle, matchTimer, matchNote, matchCount, roomCode;
-        VisualElement matchLive;
         VisualElement testBots;
         Label allyDummies, enemyDummies, testHint, partyBotsTitle;
         Button allyLess, allyMore, enemyLess, enemyMore;
@@ -139,7 +136,8 @@ namespace ChessFight.Game
         ulong inviteLobby;
 
         // (R1009: the mode rail that rose over "모드 선택" under the pointer (10-17), the mode plate over it (R529) and the
-        // size row (R962) gave way to one "게임 시작" and the mode screen it opens, NetworkHudView.ModeSelect.cs.)
+        // size row (R962) gave way to one "게임 시작" and the mode screen it opened. R1135: a mode card over 연습장 and 매칭
+        // 시작, NetworkHudView.Station.cs, and the mode screen the card opens, NetworkHudView.ModeSelect.cs.)
 
         // Nameplates over the 3D lineup.
         VisualElement lineupLayer;
@@ -163,7 +161,7 @@ namespace ChessFight.Game
             get
             {
                 var focused = code?.panel?.focusController.focusedElement as VisualElement;
-                return focused != null && (focused == code || code.Contains(focused));
+                return focused != null && Visible(codeModal) && (focused == code || code.Contains(focused));
             }
         }
         public bool FriendsOpen => Visible(friendsPanel);
@@ -185,6 +183,7 @@ namespace ChessFight.Game
         {
             root = RuntimePanels.Create(gameObject, layout, theme, settings, referenceResolution, out ownedPanel);
             if (root == null) return;
+            RuntimePanels.WholeWords(ownedPanel);
 
             status = root.Q<Label>("status"); details = root.Q<Label>("details");
             profile = root.Q<Label>("profile"); version = root.Q<Label>("version");
@@ -195,19 +194,18 @@ namespace ChessFight.Game
             offlineText = root.Q<Label>("offline-text");
             partyCount = root.Q<Label>("party-count"); partyCode = root.Q<Label>("party-code");
             bots = root.Q<Label>("bots"); botsNote = root.Q<Label>("bots-note");
-            busy = root.Q<VisualElement>("busy");
-            busyTitle = root.Q<Label>("busy-title"); busySub = root.Q<Label>("busy-sub");
             spinner = root.Q<VisualElement>("spinner");
             matchPanel = root.Q<VisualElement>("match-panel");
             matchKicker = root.Q<Label>("match-kicker"); matchTitle = root.Q<Label>("match-title");
             matchTimer = root.Q<Label>("match-timer"); matchNote = root.Q<Label>("match-note");
-            matchCount = root.Q<Label>("match-count"); matchLive = root.Q<VisualElement>("match-live");
+            matchCount = root.Q<Label>("match-count");
             roomTools = root.Q<VisualElement>("room-tools"); roomCode = root.Q<Label>("room-code");
             testBots = root.Q<VisualElement>("test-bots");
             allyDummies = root.Q<Label>("ally-dummies"); enemyDummies = root.Q<Label>("enemy-dummies");
             testHint = root.Q<Label>("test-hint"); partyBotsTitle = root.Q<Label>("party-bots-title");
             slotsOurs = root.Q<VisualElement>("slots-ours"); slotsTheirs = root.Q<VisualElement>("slots-theirs");
             code = root.Q<TextField>("code");
+            FieldCaret.Attach(code, new Color(1f, .863f, .596f));
             ImeGuard.Watch(code);   // R530: the IME follows the keyboard into the room-number field too
             friendsPanel = root.Q<VisualElement>("friends"); detailsPanel = root.Q<VisualElement>("details-card");
             partyPanel = root.Q<VisualElement>("party-card");
@@ -230,6 +228,7 @@ namespace ChessFight.Game
                 // button never responds and this never logs, the runtime input
                 // backend is the problem, not the layout or the enabled states.
                 if (!pointerSeen) { pointerSeen = true; Debug.Log("[ChessFight] HUD 포인터 입력 확인됨."); }
+                if (SecondHalf(evt.position)) { evt.StopImmediatePropagation(); return; }
                 var target = evt.target as VisualElement;
                 // A click outside the nameplate menu closes it (its own plate toggles it instead).
                 if (voiceMenu != null && voiceMenuIndex >= 0 &&
@@ -241,15 +240,7 @@ namespace ChessFight.Game
                 if (target != code && (target == null || !code.Contains(target))) root.Focus();
             }, TrickleDown.TrickleDown);
 
-            // R1009: "게임 시작" opens the mode screen; what stands over and under it (the way back into a left match,
-            // the stop note) goes round it.
-            play = Bind(root, "play", PressPlay);
-            playLabel = play?.Q<Label>(className: "a-cta-text");
-            start = Bind(root, "start", () => StartGame?.Invoke());
-            cancel = Bind(root, "cancel", () => Cancel?.Invoke());
-            // R1009 (the user 12-05: "매칭 중에도 로비랑 매칭 창을 들어 갈 수 있게 해 지금은 매칭 중 로비로 나가면 다시 게임 선택
-            // 모드로 못가니까 갈 수 있게 해"): a click on the matching card (anywhere but 매칭 취소) opens the mode screen again.
-            busyOpen = Bind(root, "busy-open", OpenModeSelect);
+            BuildStation();   // R1135: the mode card, 연습장 and 매칭 시작 (NetworkHudView.Station.cs)
             leaveParty = Bind(root, "leave-party", () => LeaveParty?.Invoke());
             retry = Bind(root, "retry", () => RetrySteam?.Invoke());
             botsMore = Bind(root, "bots-more", () => AddBot?.Invoke());
@@ -267,13 +258,14 @@ namespace ChessFight.Game
             Bind(root, "party-close", () => Close(partyPanel));
             friendsOpen = Bind(root, "friends-open", () => { if (FriendsOpen) Close(friendsPanel); else OpenFriends(); });
             profileOpen = Bind(root, "profile-open", () => Rename?.Invoke());
-            Bind(root, "details-open", () => TogglePanel(detailsPanel));
+            detailsOpen = Bind(root, "details-open", () => TogglePanel(detailsPanel));
             Bind(root, "details-close", () => Close(detailsPanel));
-            codeOpen = Bind(root, "code-open", () => Open(codeModal));
+            codeOpen = Bind(root, "code-open", () => OpenCode(false));
             Bind(root, "code-close", () => Close(codeModal));
 
             joinParty = Bind(root, "join-party", () => { if (TryReadCode(out ulong id)) { Close(codeModal); JoinParty?.Invoke(id); } });
             joinMatch = Bind(root, "join-test", () => { if (TryReadCode(out ulong id)) { Close(codeModal); JoinMatch?.Invoke(id); } });
+            BuildCode();
             // Pasting sidesteps the number field entirely, which matters because a
             // panel that gets no pointer events gets no keystrokes either.
             Bind(root, "paste", () => { if (code != null) code.value = GUIUtility.systemCopyBuffer.Trim(); });
@@ -286,13 +278,15 @@ namespace ChessFight.Game
             friendsOnline = Bind(root, "friends-online", () => { onlineOnly = true; friendPage = 0; DrawFriends(); });
             friendsAll = Bind(root, "friends-all", () => { onlineOnly = false; friendPage = 0; DrawFriends(); });
 
-            BuildModeSelect();   // R1009 (NetworkHudView.ModeSelect.cs)
+            BuildFront();        // R1135: the lobby's front (NetworkHudView.Front.cs)
+            BuildModeSelect();   // R1135 (NetworkHudView.ModeSelect.cs)
             BuildPlayNote();
             BuildRejoin();
             BuildInviteCard();
             BuildVoiceMenu();
             // R736: 기물 도감 · 전적 (NetworkHudView.Tabs.cs), before Dress so their panels get the glass.
             BuildTabs();
+            Bind(root, "settings-open", () => { if (!SettingsWindow.IsOpen) SettingsWindow.Open(); });   // R1135: Esc's window
             Dress();
             SetTab(LobbyTab.Play, true);
             BuildGuide();   // R1022: the lobby's guided tours (NetworkHudView.Guide.cs), over everything else
@@ -302,71 +296,35 @@ namespace ChessFight.Game
             ChatBox.Blocker = chatBlocker = () => IsTyping || Visible(codeModal) || ModeSelectOpen || GuideOpen;
             // Start from a known state instead of trusting the stylesheet defaults,
             // so "is this panel open" is answerable before the first layout pass.
-            foreach (var hidden in new[] { friendsPanel, detailsPanel, codeModal, modeSelect, toast, offline, busy, matchPanel, roomTools, testBots })
+            foreach (var hidden in new[] { friendsPanel, detailsPanel, codeModal, modeSelect, toast, offline, matchPanel, roomTools, testBots })
                 Show(hidden, false);
             diagnoseAt = Time.unscaledTime + 1f;
         }
 
-        // Lobby design A (R83), the name screen's look, where USS cannot express it:
-        // the warm shades behind the HUD, the panels' fill with their gold and silver
-        // rule, the tab and title rules, the silver "게임 모드", the line icons and
-        // the ivory start button. Only the 2D layer changes; the stage is LobbyStage's.
-        static readonly Color Gold = PieceFigure.Hex(0xD9AE62), Brass = PieceFigure.Hex(0xE2B866), Ink = PieceFigure.Hex(0x24170D);
-        static readonly Color Silver = PieceFigure.Hex(0xDCE2E8);
-        // The name screen's title: linear-gradient(180deg, #FFF 0%, #E4E9EE 28%, #A3AEB9 49%, #66707B 53%, #BCC5CE 76%, #F2F5F8 100%).
-        static readonly (float at, Color c)[] SilverStops =
-        {
-            (0f, Color.white), (.28f, PieceFigure.Hex(0xE4E9EE)), (.49f, PieceFigure.Hex(0xA3AEB9)),
-            (.53f, PieceFigure.Hex(0x66707B)), (.76f, PieceFigure.Hex(0xBCC5CE)), (1f, PieceFigure.Hex(0xF2F5F8))
-        };
+        // What USS cannot express of the look: the warm shades behind the HUD, the tabs' rules and the line icons (R1135:
+        // the buttons, the cards and the mode screen are USS alone, .fb and .cp). Only the 2D layer; the stage is LobbyStage's.
+        static readonly Color Brass = PieceFigure.Hex(0xE2B866);
 
         void Dress()
         {
             // 10-17, the lobby castle, option B "ebony lacquer and gold leaf": ebony shades only where
             // text sits, ebony panels with a gold rule over the bright courtyard (was warm dark glass, R83).
+            // R1135: thinner again, and none down the right side - the hall's own light is the picture; the cards have fills.
             Color shade = new Color(18 / 255f, 14 / 255f, 11 / 255f), floor = new Color(16 / 255f, 12 / 255f, 9 / 255f);
             const MenuArt.HudBlend dark = MenuArt.HudBlend.Shade;
-            Paint(root.Q("scrim-top"), MenuArt.Ramp(true, dark, (0f, Alpha(shade, .85f)), (.46f, Alpha(shade, .44f)), (1f, Alpha(shade, 0f))));
-            Paint(root.Q("scrim-right"), MenuArt.Ramp(false, dark, (0f, Alpha(shade, 0f)), (.35f, Alpha(shade, .38f)), (1f, Alpha(shade, .55f))));
-            Paint(root.Q("scrim-bottom"), MenuArt.Ramp(true, dark, (0f, Alpha(floor, 0f)), (.58f, Alpha(floor, .4f)), (1f, Alpha(floor, .62f))));
+            var top = MenuArt.Ramp(true, dark, (0f, Alpha(shade, .78f)), (.5f, Alpha(shade, .42f)), (1f, Alpha(shade, 0f)));
+            Paint(root.Q("scrim-top"), top);
+            Paint(root.Q("ms-scrim"), top);   // R1135: the mode screen lies over the first one, under the top bar
+            Paint(root.Q("scrim-bottom"), MenuArt.Ramp(true, dark, (0f, Alpha(floor, 0f)), (.6f, Alpha(floor, .2f)), (1f, Alpha(floor, .46f))));
 
-            // Windows that open over other HUD (friends, details, the pickers) are nearly solid.
-            var cover = MenuArt.Ramp(true, dark, (0f, new Color(26 / 255f, 21 / 255f, 17 / 255f, .98f)), (1f, new Color(17 / 255f, 13 / 255f, 10 / 255f, .99f)));
-            root.Query<VisualElement>(className: "a-panel").ForEach(e =>
-            {
-                // 10-27 (design A): the panels over the lobby (the matching card, the banner) are smoked glass with
-                // a gold hairline; the windows that open over other HUD stay nearly solid.
-                if (!e.ClassListContains("side-card") && !e.ClassListContains("modal-card"))
-                {
-                    e.AddToClassList("glass");
-                    GlassPlate.On(e);
-                    return;
-                }
-                // R999 (12-04, the user: "여기 매칭 색이랑 이어지게", then "전체 테두리도 방생성 모드선택과 같은
-                // 테두리로"): the plain-look side cards (friends, party, connection info) take the fill of the mode and
-                // size plates under them from the USS, and the start buttons' gold edge round them; no gold corner rule.
-                if (e.ClassListContains("flat-card")) { GlassPlate.Edge(e, 8f); return; }
-                Paint(e, cover);
-                e.Insert(0, Rule(46f, 150f, 2f, "a-panel-rule"));
-            });
             // On the tab's box, not the label: a label with children stops measuring its text.
-            root.Query<VisualElement>(className: "a-tab-box").ForEach(e => e.Add(Rule(14f, 30f, 2f, "a-tab-rule")));
-            var line = root.Q<VisualElement>("match-line");
-            if (line != null)
-            {
-                Color red = PieceFigure.Hex(0xFF4D62), gold = PieceFigure.Hex(0xFFC93D), clear = new Color(1f, .3f, .38f, 0f);
-                line.style.backgroundImage = new StyleBackground(MenuArt.Line(clear, red, gold, red, clear));
-            }
-
+            root.Query<VisualElement>(className: "a-tab-box").ForEach(e => Element("a-tab-rule", e));
             IconText(friendsOpen, MenuMarks.Icon.People);
             IconText(root.Q<Button>("details-open"), MenuMarks.Icon.Info);
+            IconText(root.Q<Button>("settings-open"), MenuMarks.Icon.Gear);
             IconText(codeOpen, MenuMarks.Icon.Hash);
             IconText(copyParty, MenuMarks.Icon.Copy);
             IconText(leaveParty, MenuMarks.Icon.Exit);
-            root.Q("profile-crown")?.Add(new MenuMarks.CrownMark(Brass, Color.clear, 0f));
-            // 10-27 (design A): smoked glass with a polished gold edge, no arrow, no key hints under it
-            if (play != null) GlassPlate.Button(play);
-            if (start != null) GlassPlate.Button(start, 10f);
             // Whatever still carries the slab class (nothing in the lobby since R83).
             ChunkyButtons.Attach(root);
         }
@@ -376,59 +334,6 @@ namespace ChessFight.Game
         static void Paint(VisualElement e, Texture2D texture)
         {
             if (e != null && texture != null) e.style.backgroundImage = new StyleBackground(texture);
-        }
-
-        // The name screen's rule: a short gold bar, then silver fading out to the right.
-        static VisualElement Rule(float gold, float fade, float thick, string className = null)
-        {
-            var rule = new VisualElement { pickingMode = PickingMode.Ignore };
-            rule.style.flexDirection = FlexDirection.Row;
-            if (className != null) rule.AddToClassList(className);
-            var bar = new VisualElement { pickingMode = PickingMode.Ignore };
-            bar.style.width = gold; bar.style.height = thick; bar.style.backgroundColor = Gold;
-            var tail = new VisualElement { pickingMode = PickingMode.Ignore };
-            tail.style.width = fade; tail.style.height = thick;
-            tail.style.backgroundImage = new StyleBackground(MenuArt.Ramp(false, MenuArt.HudBlend.Tint, (0f, Silver), (1f, Alpha(Silver, 0f))));
-            rule.Add(bar);
-            rule.Add(tail);
-            return rule;
-        }
-
-        // Display-font text in a vertical gradient, left aligned (R1009: or centred, the mode screen's title): in each
-        // horizontal band of the box a copy of the label is cut to that band and coloured there.
-        static VisualElement BandText(string text, float size, float w, float h, (float at, Color c)[] stops, int bands,
-                                      TextAnchor align = TextAnchor.MiddleLeft)
-        {
-            var box = new VisualElement { pickingMode = PickingMode.Ignore };
-            box.style.width = w; box.style.height = h;
-            for (int i = 0; i < bands; i++)
-            {
-                float y0 = h * i / bands, y1 = h * (i + 1) / bands;
-                var clip = new VisualElement { pickingMode = PickingMode.Ignore };
-                clip.style.position = Position.Absolute;
-                clip.style.left = 0; clip.style.top = y0; clip.style.width = w;
-                clip.style.height = y1 - y0 + (i < bands - 1 ? .5f : 0f);
-                clip.style.overflow = Overflow.Hidden;
-                var label = new Label(text) { pickingMode = PickingMode.Ignore };
-                RuntimePanels.Display(label);
-                label.style.position = Position.Absolute;
-                label.style.left = 0; label.style.top = -y0; label.style.width = w; label.style.height = h;
-                label.style.fontSize = size;
-                label.style.unityTextAlign = align;
-                label.style.marginLeft = 0; label.style.paddingLeft = 0;
-                label.style.color = Sample(stops, (y0 + y1) / 2f / h);
-                clip.Add(label);
-                box.Add(clip);
-            }
-            return box;
-        }
-
-        static Color Sample((float at, Color c)[] stops, float t)
-        {
-            if (t <= stops[0].at) return stops[0].c;
-            for (int i = 1; i < stops.Length; i++)
-                if (t <= stops[i].at) return Color.Lerp(stops[i - 1].c, stops[i].c, (t - stops[i - 1].at) / Mathf.Max(1e-5f, stops[i].at - stops[i - 1].at));
-            return stops[stops.Length - 1].c;
         }
 
         // A line icon before the button's text (Button.text cannot sit beside a
@@ -448,7 +353,7 @@ namespace ChessFight.Game
         static void SetText(Button button, string text)
         {
             if (button == null) return;
-            var label = button.Q<Label>(className: "a-btn-text") ?? button.Q<Label>(className: "a-cta-text");
+            var label = button.Q<Label>(className: "a-btn-text") ?? button.Q<Label>(className: "fb-text");
             if (label != null) label.text = text; else button.text = text;
         }
 
@@ -468,18 +373,11 @@ namespace ChessFight.Game
             if (!diagnosed && Time.unscaledTime >= diagnoseAt) { diagnosed = true; LogDiagnostics(); }
             if (toastUntil > 0 && Time.unscaledTime >= toastUntil) { toastUntil = 0; Show(toast, false); }
             if (Time.unscaledTime >= perfAt) { perfAt = Time.unscaledTime + .5f; ShowPerf(); }   // R1100
-            // R1009: the mode screen's matching row has the card's spinner too.
-            bool msSpins = msSpinner != null && ModeSelectOpen && Visible(msBusy);
-            if ((spinner != null && Visible(busy)) || msSpins)
+            if (spinner != null && Visible(spinner) && !ModeSelectOpen)
             {
                 spin = (spin + Time.unscaledDeltaTime * 360f) % 360f;
-                var turn = new StyleRotate(new Rotate(new Angle(spin, AngleUnit.Degree)));
-                if (spinner != null) spinner.style.rotate = turn;
-                if (msSpins) msSpinner.style.rotate = turn;
+                spinner.style.rotate = new StyleRotate(new Rotate(new Angle(spin, AngleUnit.Degree)));
             }
-            // The banner's live dot breathes once a second.
-            if (matchLive != null && Visible(matchPanel))
-                matchLive.style.opacity = .25f + .75f * (.5f + .5f * Mathf.Cos(Time.unscaledTime * Mathf.PI * 2f));
             // While the chat is open its keys are its own: Enter sends a line, it
             // does not start a game. So are the name screen's (R85: Enter there
             // changes the name) and nothing here moves under a transition.
@@ -491,13 +389,32 @@ namespace ChessFight.Game
 
         void LateUpdate() => PlaceLineup();
 
-        // Keys work whatever happens to the pointer path, which is the point: the
-        // start button is also Enter, the friend list F, the mode screen M (R1009; it was the mode picker).
+        // R1135: a press that changed the screen is one press, double or not. Its second half, on the same spot, is no press of what has
+        // come there: 선택 완료 and 매칭 시작 share a corner, so do 돌아가기 and 다음 도전과제, 구매하기 and 구매 확정.
+        const float TurnGuard = .45f, TurnGuardKey = .35f;
+        float turnedAt = -9f;
+        Vector2 pressedSpot;
+
+        void Turned() => turnedAt = Time.unscaledTime;
+
+        bool SecondHalf(Vector2 spot)
+        {
+            bool half = Time.unscaledTime - turnedAt < TurnGuard && (spot - pressedSpot).sqrMagnitude < 144f;
+            pressedSpot = spot;
+            return half;
+        }
+
+        bool EnterDown => (LegacyKeys.Down(KeyCode.Return) || LegacyKeys.Down(KeyCode.KeypadEnter)) && Time.unscaledTime - turnedAt >= TurnGuardKey;
+
+        // Keys work whatever happens to the pointer path, which is the point: 매칭 시작 (and the mode screen's own
+        // button) is also Enter, the friend list F, the mode screen M.
         void Shortcuts()
         {
+            bool enter = EnterDown;
             if (IsTyping)
             {
-                if (LegacyKeys.Down(KeyCode.Escape)) { Close(codeModal); root.Focus(); }
+                if (LegacyKeys.Down(KeyCode.Escape)) { MenuSound.Play(MenuSound.Kind.Close); Close(codeModal); }
+                else if (enter) PressCode();
                 return;
             }
             // R1022: a guided tour up takes every key (NetworkHudView.Guide.cs).
@@ -512,46 +429,44 @@ namespace ChessFight.Game
                 else if (voiceMenuIndex >= 0) { MenuSound.Play(MenuSound.Kind.Close); CloseVoiceMenu(); }
                 // R1009: the code window can open over the mode screen ("방 번호로 참가"), so it shuts first.
                 else if (Visible(codeModal)) { MenuSound.Play(MenuSound.Kind.Close); Close(codeModal); }
-                else if (ModeSelectOpen) CloseModeSelect(true);   // "ESC 이전으로": back to the lobby
+                // R1135: the top bar's cards open over the mode screen too, so they shut before it.
                 else if (Visible(friendsPanel)) { MenuSound.Play(MenuSound.Kind.Close); Close(friendsPanel); }
+                else if (Visible(partyPanel)) { MenuSound.Play(MenuSound.Kind.Close); Close(partyPanel); }
                 else if (Visible(detailsPanel)) { MenuSound.Play(MenuSound.Kind.Close); Close(detailsPanel); }
+                else if (ModeSelectOpen) CloseModeSelect(true);   // 돌아가기: back to the lobby
                 else if (RecordDetailOpen) { MenuSound.Play(MenuSound.Kind.Close); CloseRecordDetail(); }   // R742: back to the list
+                else if (nearOpen) { MenuSound.Play(MenuSound.Kind.Close); CloseNear(); }   // R1135: back to 꾸미기 or 도전과제
                 else if (Tab != LobbyTab.Play) { MenuSound.Play(MenuSound.Kind.Tab); SetTab(LobbyTab.Play); }   // R736: back from 기물 도감 · 전적
                 else SettingsWindow.Open();
                 return;
             }
             if (SettingsWindow.IsOpen) return;
-            // R736: the start keys belong to the play tab.
-            if (Tab != LobbyTab.Play) return;
-            if (Visible(codeModal)) return;
-            bool enter = LegacyKeys.Down(KeyCode.Return) || LegacyKeys.Down(KeyCode.KeypadEnter);
-            // R1009: on the mode screen Enter is its button once it is on - 매칭 시작 (a mode and Pawn Rush's size picked)
-            // or 방 만들기 (방 생성's card with its mode and size), nothing while a matching goes on; nothing else of the
-            // lobby's keys reaches past it.
-            if (ModeSelectOpen)
+            // R736: the start keys belong to the play tab; a page has its own (R1135), but not under an open card.
+            if (Tab != LobbyTab.Play)
             {
-                if (enter && Usable(msMatch)) { MenuSound.Play(MenuSound.Kind.Confirm); PressMatchButton(); }
+                if (!Visible(codeModal) && !Visible(friendsPanel) && !Visible(partyPanel) && !Visible(detailsPanel)) PageKeys();
                 return;
             }
-            // R1009: while the leader's matching goes on, the matching card stands where "게임 시작" was and its keys
-            // open the mode screen again (the card's click does too).
-            bool reopens = Usable(busy) && Usable(busyOpen);
-            if (enter)
+            if (Visible(codeModal)) { if (enter) PressCode(); return; }
+            // R1135: on the mode screen Enter is its button - 선택 완료, or 방 만들기 - and nothing while a matching goes on. In
+            // the lobby it is the row's: 경기 시작, 매칭 시작 (or a member's 연습장에서 파티 합류); while the leader's matching
+            // goes on it opens the mode screen, as the card does. Not the second half of a double press (StationGuard).
+            if (ModeSelectOpen)
+            {
+                if (enter && Usable(msDone)) { MenuSound.Play(MenuSound.Kind.Confirm); PressDone(); return; }
+            }
+            else if (enter && ChattingWith == 0 && Time.unscaledTime >= stationGuardUntil)   // an open 1:1 chat takes Enter (FriendChatWindow)
             {
                 if (Usable(start)) { MenuSound.Play(MenuSound.Kind.Confirm); StartGame?.Invoke(); }
-                else if (Usable(play)) { MenuSound.Play(MenuSound.Kind.Open); PressPlay(); }
-                else if (reopens) { MenuSound.Play(MenuSound.Kind.Open); OpenModeSelect(); }
+                else if (Usable(play)) { MenuSound.Play(MenuSound.Kind.Confirm); PressPlay(); }
+                else if (msModel.Busy && Usable(modeCard)) { MenuSound.Play(MenuSound.Kind.Open); OpenModeSelect(); }
             }
             if (LegacyKeys.Down(KeyCode.F))
             {
                 if (FriendsOpen) { MenuSound.Play(MenuSound.Kind.Close); Close(friendsPanel); }
                 else if (canInvite || FriendChatAvailable) { MenuSound.Play(MenuSound.Kind.Open); OpenFriends(); }
             }
-            if (LegacyKeys.Down(KeyCode.M))
-            {
-                if (Usable(play)) { MenuSound.Play(MenuSound.Kind.Open); PressPlay(); }
-                else if (reopens) { MenuSound.Play(MenuSound.Kind.Open); OpenModeSelect(); }
-            }
+            if (LegacyKeys.Down(KeyCode.M) && !ModeSelectOpen && Usable(modeCard)) { MenuSound.Play(MenuSound.Kind.Open); OpenModeSelect(); }
         }
 
         // If the panel never receives a real pointer event, drive the buttons from
@@ -593,7 +508,7 @@ namespace ChessFight.Game
             // Unity's own samples flip Y before converting; try the plain point too
             // rather than betting the whole fallback on the convention.
             var hit = Resolve(panel, new Vector2(screen.x, Screen.height - screen.y)) ?? Resolve(panel, screen);
-            if (hit == null || !hit.Value.button.enabledInHierarchy) return;
+            if (SecondHalf(screen) || hit == null || !hit.Value.button.enabledInHierarchy) return;
             if (hit.Value.button.ClassListContains(ChunkyButtons.ClassName)) ChunkyButtons.Pulse(hit.Value.button);
             FallbackSound(hit.Value.button);
             hit.Value.action();
@@ -630,8 +545,83 @@ namespace ChessFight.Game
             if (panel != detailsPanel) Close(detailsPanel);
             if (panel != partyPanel) Close(partyPanel);
             Show(panel, true);
+            LitTops();
         }
-        void Close(VisualElement panel) => Show(panel, false);
+        void Close(VisualElement panel)
+        {
+            if (panel == null || !Visible(panel)) { Show(panel, false); return; }
+            // The number's field lets the keyboard go with its window, or the lobby's keys would stay off.
+            if (panel == codeModal && IsTyping) root.Focus();
+            Show(panel, false);
+            LitTops();
+        }
+
+        // The top bar's button whose card is open stays lit.
+        void LitTops()
+        {
+            partyOpen?.EnableInClassList("a-top-on", Visible(partyPanel));
+            friendsOpen?.EnableInClassList("a-top-on", Visible(friendsPanel));
+            detailsOpen?.EnableInClassList("a-top-on", Visible(detailsPanel));
+        }
+
+        // ---------- joining by number (R1135) ----------
+
+        VisualElement codeBox;
+        Label codeTitle, codeNote, codeEmpty;
+        bool codeRoom;
+
+        void BuildCode()
+        {
+            codeBox = root.Q<VisualElement>("code-box");
+            codeTitle = root.Q<Label>("code-title");
+            codeNote = root.Q<Label>("code-note");
+            codeEmpty = root.Q<Label>("code-empty");
+            if (code == null) return;
+            code.RegisterValueChangedCallback(_ => DrawCode());
+            code.RegisterCallback<FocusInEvent>(_ => codeBox?.EnableInClassList("code-box-on", true));
+            code.RegisterCallback<FocusOutEvent>(_ => codeBox?.EnableInClassList("code-box-on", false));
+        }
+
+        // From the party's card a friend's party is what is joined, from the mode screen a room: that button is the gold one,
+        // and Enter is it. The field is empty and has the keyboard, so a number can be typed or pasted (Ctrl+V) at once.
+        void OpenCode(bool room)
+        {
+            codeRoom = room;
+            if (codeTitle != null) codeTitle.text = room ? Loc.T("방 번호로 참가") : Loc.T("코드로 참가");
+            foreach (var button in new[] { joinParty, joinMatch })
+            {
+                if (button == null) continue;
+                bool main = (button == joinMatch) == room;
+                button.EnableInClassList("fb-gold", main);
+                button.EnableInClassList("fb-wood", !main);
+                Show(button.Q(className: "fb-cap"), main);
+            }
+            if (code != null) code.SetValueWithoutNotify("");
+            Open(codeModal);
+            Turned();
+            DrawCode();
+            code?.schedule.Execute(() => { if (Visible(codeModal)) code.Focus(); }).StartingIn(30);
+        }
+
+        // The buttons are on once the number reads as one; a number that does not says so under the field.
+        void DrawCode()
+        {
+            bool read = TryReadCode(out _), typed = code != null && !string.IsNullOrWhiteSpace(code.value);
+            Enable(joinParty, read && msModel.CanJoinParty);
+            Enable(joinMatch, read && msModel.CanJoinMatch);
+            Show(codeEmpty, code != null && string.IsNullOrEmpty(code.value));
+            if (codeNote == null) return;
+            codeNote.text = typed && !read ? Loc.T("번호가 맞는지 확인하세요") : Loc.T("친구의 파티 코드나 방 번호를 넣으세요");
+            codeNote.EnableInClassList("modal-note-bad", typed && !read);
+        }
+
+        void PressCode()
+        {
+            var button = codeRoom ? joinMatch : joinParty;
+            if (!Usable(button) || !actions.TryGetValue(button, out var action)) return;
+            MenuSound.Play(MenuSound.Kind.Confirm);
+            action();
+        }
         void TogglePanel(VisualElement panel) { if (Visible(panel)) Close(panel); else Open(panel); }
 
         public void ShowToast(string text, bool error = false)
@@ -658,6 +648,12 @@ namespace ChessFight.Game
             plateVoices.Clear();
             plateRings.Clear();
             plateRows.Clear();
+            plateFaces.Clear();
+            plateNames.Clear();
+            plateStems.Clear();
+            plateLifts.Clear();
+            plateAt.Clear();
+            plateStack.Clear();
             CloseVoiceMenu();
             lineupLayer.Clear();
             for (int i = 0; i < lineup.Count; i++)
@@ -667,7 +663,9 @@ namespace ChessFight.Game
                 plate.style.display = DisplayStyle.None;   // until placed
                 lineupLayer.Add(plate);
                 plates.Add(plate);
-                if (entry.Invite) { plateVoices.Add(null); plateRings.Add(null); plateRows.Add(null); }
+                plateLifts.Add(0f);
+                plateAt.Add(Vector3.zero);
+                if (entry.Invite) { plateVoices.Add(null); plateRings.Add(null); plateRows.Add(null); plateNames.Add(null); plateStems.Add(null); }
             }
         }
 
@@ -711,13 +709,18 @@ namespace ChessFight.Game
                 holder.style.display = DisplayStyle.None;   // until the voice runs
                 row.Add(holder);
             }
-            var name = new Label(entry.Name) { pickingMode = PickingMode.Ignore };
+            var name = new Label(entry.Name) { pickingMode = PickingMode.Ignore, enableRichText = false };
             name.AddToClassList("plate-name");
             row.Add(name);
-            plate.Add(row);
+            // R1135: the ribbon and what is under it; the pole of a raised one stays out of the measure
+            var face = Element("plate-face", plate);
+            face.style.alignItems = Align.Center;
+            face.Add(row);
             plateVoices.Add(voice);
             plateRings.Add(ring);
             plateRows.Add(row);
+            plateFaces.Add(face);
+            plateNames.Add(name);
             // Another person's plate opens the mute menu; mine and the bots' do nothing.
             if (!entry.Me && !entry.Bot && entry.Id != 0)
             {
@@ -729,12 +732,8 @@ namespace ChessFight.Game
                 inviteButtons.Add(hit);
                 row.Add(hit);
             }
-            if (!string.IsNullOrEmpty(entry.Tag))
-            {
-                var tag = new Label(entry.Tag) { pickingMode = PickingMode.Ignore };
-                tag.AddToClassList("plate-tag");
-                plate.Add(tag);
-            }
+            if (!string.IsNullOrEmpty(entry.Tag)) Text(entry.Tag, "plate-tag", face);
+            plateStems.Add(Element("plate-stem", plate));
             return plate;
         }
 
@@ -743,9 +742,13 @@ namespace ChessFight.Game
             var spot = new VisualElement { pickingMode = PickingMode.Ignore };
             spot.AddToClassList("invite-spot");
             // 10-17: one pill button "+ 친구 초대" (was a round "+" with a label under it)
-            var plus = new Button { text = "+  " + Loc.T("친구 초대"), focusable = false };
+            var plus = new Button { text = "", focusable = false };
             plus.AddToClassList("invite-plus");
-            RuntimePanels.Display(plus);
+            var mark = new MenuMarks.IconMark(MenuMarks.Icon.Plus, 3.4f);   // R1135: the font's own is hardly seen
+            mark.AddToClassList("invite-plus-mark");
+            plus.Add(mark);
+            Text(Loc.T("친구 초대"), "invite-plus-text", plus);
+            plateFaces.Add(plus);
             Action open = OpenFriends;
             plus.clicked += open;
             actions[plus] = open;
@@ -757,18 +760,35 @@ namespace ChessFight.Game
         void PlaceLineup()
         {
             if (root?.panel == null || lineupCamera == null) return;
+            var page = root.layout;
+            if (float.IsNaN(page.width) || page.width <= 0f) return;
+            var stage = LobbyStage.Current;
+            if (stage != null && stage.Walking)   // R1135: they ran from under their names (the walk to the gate)
+            {
+                foreach (var plate in plates) plate.style.display = DisplayStyle.None;
+                return;
+            }
             for (int i = 0; i < plates.Count && i < lineup.Count; i++)
             {
                 bool invite = lineup[i].Invite;
                 Vector3 world = invite ? LobbyStage.InviteAnchor(i) : LobbyStage.Anchor(i);
-                bool front = lineupCamera.WorldToViewportPoint(world).z > 0;
+                // Both the camera and the menus fill the window, so a share of one is the same share of the other (R1135: also in
+                // a picture taken at another size than the window's).
+                Vector3 view = lineupCamera.WorldToViewportPoint(world);
+                // (an invite's pill lies over its point, a name ends at it)
+                plateAt[i] = new Vector3(view.x * page.width, (1f - view.y) * page.height + (invite ? 18f : 0f), view.z);
+            }
+            SettlePlates();   // R1135: two that would touch take two lines
+            for (int i = 0; i < plates.Count && i < lineup.Count; i++)
+            {
+                bool invite = lineup[i].Invite, front = plateAt[i].z > 0f;
                 plates[i].style.display = front ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!front) continue;
-                Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, world, lineupCamera);
                 // Fixed widths from the USS, so centring needs no layout pass. R790: the invite spot is 220 px so a
                 // longer translation ("+ Позвать друзей") widens the pill instead of spilling past its border.
-                plates[i].style.left = at.x - (invite ? 110f : 100f);
-                plates[i].style.top = at.y - (invite ? 18f : 64f);
+                plates[i].style.left = plateAt[i].x - (invite ? 110f : PlateWide * .5f);
+                plates[i].style.top = plateAt[i].y - (invite ? 36f + plateLifts[i] : PlateTall);
+                if (plateStems[i] != null) plateStems[i].style.height = Mathf.Max(0f, plateLifts[i]);
             }
             for (int i = 0; i < plateVoices.Count && i < lineup.Count; i++) DrawVoice(i);
             PlaceVoiceMenu();
@@ -785,15 +805,15 @@ namespace ChessFight.Game
             var holder = mark.parent;
             bool running = VoiceBoard.Running;
             holder.style.display = running ? DisplayStyle.Flex : DisplayStyle.None;
-            var row = plateRows[i];
-            if (!running) { row.style.borderTopColor = row.style.borderBottomColor = row.style.borderLeftColor = row.style.borderRightColor = StyleKeyword.Null; return; }
+            var name = plateNames[i];
+            if (!running) { name.style.color = StyleKeyword.Null; return; }
             var entry = lineup[i];
             bool muted = !entry.Me && VoiceBoard.IsMuted(entry.Id);
             var channel = VoiceChannel.Party;
             bool talking = !muted && VoiceBoard.IsTalking(entry.Id, out channel);
             var color = talking ? VoiceBoard.ColorOf(channel) : muted ? VoiceBoard.MutedColor : PlateQuiet;
             mark.Set(muted ? ChessGlyphs.SpeakerMark.Look.Muted : talking ? ChessGlyphs.SpeakerMark.Look.Talking : ChessGlyphs.SpeakerMark.Look.Quiet, color);
-            // A ring that keeps spreading from the loudspeaker while they talk, and the plate's edge in their colour.
+            // A ring that keeps spreading from the loudspeaker while they talk, and the name in their colour.
             var ring = plateRings[i];
             float t = Time.unscaledTime / 1.1f % 1f;
             ring.style.display = talking ? DisplayStyle.Flex : DisplayStyle.None;
@@ -803,9 +823,7 @@ namespace ChessFight.Game
                 ring.style.opacity = .9f * (1f - t);
                 ring.style.borderTopColor = ring.style.borderBottomColor = ring.style.borderLeftColor = ring.style.borderRightColor = color;
             }
-            StyleColor edge = talking ? color : muted ? new Color(VoiceBoard.MutedColor.r, VoiceBoard.MutedColor.g, VoiceBoard.MutedColor.b, IntroFlowStyle.Light(.6f))
-                                                      : (StyleColor)StyleKeyword.Null;
-            row.style.borderTopColor = row.style.borderBottomColor = row.style.borderLeftColor = row.style.borderRightColor = edge;
+            name.style.color = talking ? Color.Lerp(color, Color.white, .35f) : muted ? Color.Lerp(VoiceBoard.MutedColor, Color.white, .35f) : (StyleColor)StyleKeyword.Null;
         }
 
         void BuildVoiceMenu()
@@ -873,26 +891,26 @@ namespace ChessFight.Game
             voiceMenu.style.top = Mathf.Max(70f, top.y - height - 6f);
         }
 
-        // ---------- around the start button ----------
+        // ---------- around the mode card and its buttons ----------
 
-        // R533: a line under "게임 시작" for a matchmaking stop (hidden while there is none).
+        // R533: a line under 매칭 시작 saying why it is off (hidden while it is on; NetworkHudView.Station.cs WhyNotStart).
         Label playNote;
         void BuildPlayNote()
         {
-            if (play == null || play.parent == null) return;
+            if (bottomRight == null) return;
             playNote = new Label { name = "play-note", pickingMode = PickingMode.Ignore };
             playNote.AddToClassList("play-note");
             playNote.style.display = DisplayStyle.None;
-            play.parent.Insert(play.parent.IndexOf(play) + 1, playNote);
+            bottomRight.Add(playNote);
         }
 
-        // R538 (user 11-10: "나간 사람만 돌아올 수 있어야"): over the start button while the match this player left is
+        // R538 (user 11-10: "나간 사람만 돌아올 수 있어야"): over the mode card while the match this player left is
         // still running - the one way back into it. Hidden when there is no such match.
         Button rejoin;
         Label rejoinSub;
         void BuildRejoin()
         {
-            if (play == null || play.parent == null) return;
+            if (bottomRight == null) return;
             rejoin = new Button { name = "rejoin", text = "", focusable = false };
             rejoin.AddToClassList("rejoin-btn");
             var title = new Label(Loc.T("진행 중인 경기로 돌아가기")) { pickingMode = PickingMode.Ignore };
@@ -903,41 +921,22 @@ namespace ChessFight.Game
             rejoin.Add(rejoinSub);
             rejoin.clicked += () => Rejoin?.Invoke();
             rejoin.style.display = DisplayStyle.None;
-            play.parent.Insert(play.parent.IndexOf(play), rejoin);
+            bottomRight.Insert(0, rejoin);
         }
 
         // R529: the invite card, top centre over the lobby (built hidden; SetInvite shows it).
         void BuildInviteCard()
         {
-            inviteCard = new VisualElement { name = "invite-card" };
-            inviteCard.AddToClassList("a-panel");
-            inviteCard.AddToClassList("invite-card");
-            var kicker = new Label("PARTY INVITE") { pickingMode = PickingMode.Ignore };
-            kicker.AddToClassList("a-kicker");
-            inviteText = new Label { pickingMode = PickingMode.Ignore };
-            inviteText.AddToClassList("invite-text");
-            var row = new VisualElement { pickingMode = PickingMode.Ignore };
-            row.AddToClassList("row");
-            row.AddToClassList("invite-row");
-            var accept = new Button { text = Loc.T("수락"), focusable = false };
-            accept.AddToClassList("a-btn");
-            accept.AddToClassList("a-sm");
-            accept.AddToClassList("invite-accept");
-            var decline = new Button { text = Loc.T("거절"), focusable = false };
-            decline.AddToClassList("a-btn");
-            decline.AddToClassList("a-sm");
-            decline.AddToClassList("invite-decline");   // R738: its sound (NetworkHudView.Sound.cs)
-            Action yes = () => { if (inviteLobby != 0) AcceptInvite?.Invoke(inviteLobby); };
-            Action no = () => { if (inviteLobby != 0) DeclineInvite?.Invoke(inviteLobby); };
-            accept.clicked += yes;
-            actions[accept] = yes;
-            decline.clicked += no;
-            actions[decline] = no;
-            row.Add(accept);
-            row.Add(decline);
-            inviteCard.Add(kicker);
-            inviteCard.Add(inviteText);
-            inviteCard.Add(row);
+            inviteCard = Element("cp invite-card", null, PickingMode.Position);
+            inviteCard.name = "invite-card";
+            var words = Element("invite-words", inviteCard);
+            Text(Loc.T("파티 초대"), "invite-cap", words);
+            inviteText = Text("", "invite-text", words);
+            inviteText.enableRichText = false;
+            inviteText.parseEscapeSequences = false;
+            Pressable(Loc.T("수락"), "fb fb-gold invite-btn invite-accept", inviteCard, () => { if (inviteLobby != 0) AcceptInvite?.Invoke(inviteLobby); });
+            // R738: its sound (NetworkHudView.Sound.cs)
+            Pressable(Loc.T("거절"), "fb fb-wood invite-btn invite-decline", inviteCard, () => { if (inviteLobby != 0) DeclineInvite?.Invoke(inviteLobby); });
             // In the top centre's column (notices and the toast), above them; the root if the layout has none.
             var top = root.Q<VisualElement>(className: "top-center");
             if (top != null) top.Insert(0, inviteCard); else root.Add(inviteCard);
@@ -974,18 +973,6 @@ namespace ChessFight.Game
                 line += width;
             }
             return wrapped.ToString();
-        }
-
-        // R797: each mode's badge picture, or none for a mode without one. JY-sword-rework: a version of Sword Fight has
-        // Sword Fight's (GameModes.CardKey).
-        static Texture2D ModeLogo(string key)
-        {
-            switch (GameModes.CardKey(key))
-            {
-                case "kingrush": return Resources.Load<Texture2D>("Menu/ModeLogo_PawnRush");
-                case "swordfight": return Resources.Load<Texture2D>("Menu/ModeLogo_SwordFight");
-                default: return null;
-            }
         }
 
         // ---------- connection info (R999) ----------
@@ -1065,8 +1052,8 @@ namespace ChessFight.Game
             var starts = PageStarts(shown);
             int pages = starts.Count;
             friendPage = Mathf.Clamp(friendPage, 0, pages - 1);
-            friendsOnline?.EnableInClassList("seg-on", onlineOnly);
-            friendsAll?.EnableInClassList("seg-on", !onlineOnly);
+            Lit(friendsOnline, onlineOnly);
+            Lit(friendsAll, !onlineOnly);
             if (friendsPage != null) friendsPage.text = $"{friendPage + 1} / {pages}";
             // R999: the pager only when there is somewhere to turn to.
             var pager = root?.Q<VisualElement>("friends-pager");
@@ -1092,8 +1079,8 @@ namespace ChessFight.Game
             }
         }
 
-        // Heights in the USS: .friend-row 42, .friend-group with its margins about 30.
-        const float FriendRowHeight = 42f, FriendHeadingHeight = 30f;
+        // Heights in the USS: .friend-row, .friend-group with its margins.
+        const float FriendRowHeight = 52f, FriendHeadingHeight = 32f;
 
         // Where each page begins: rows go on while they fit the list's height, a heading taking room wherever the
         // presence changes or a page starts. Before the first layout, as many as the old seven rows' room.
@@ -1118,7 +1105,8 @@ namespace ChessFight.Game
         // ---------- the side cards over the bottom-right column (R999) ----------
 
         // How far up from the screen's bottom the side cards and the friend 1:1 chat end: over the bottom-right
-        // column (the start button, R1009; the mode plate and the size row before it), with a gap. In panel units.
+        // column (R1135: the mode card and its buttons), with a gap; over the mode screen's foot while that is open. In
+        // panel units.
         public float SideCardsBottom { get; private set; } = 220f;
         float drawnListHeight = -1f;
 
@@ -1140,6 +1128,12 @@ namespace ChessFight.Game
         void FitSideCards(VisualElement column)
         {
             if (column == null || root == null) return;
+            if (ModeSelectOpen)
+            {
+                SideCardsBottom = 84f;
+                if (friendsPanel != null) friendsPanel.style.bottom = SideCardsBottom;
+                return;
+            }
             float top = column.worldBound.yMin, bottom = root.worldBound.yMax;
             if (float.IsNaN(top) || float.IsNaN(bottom)) return;
             // An empty column (every plate hidden) has no height: keep the card off the screen's edge.
@@ -1179,7 +1173,7 @@ namespace ChessFight.Game
             var avatar = new VisualElement();
             avatar.AddToClassList("avatar");
             avatar.style.backgroundColor = AvatarColor(friend.Id, friend.Presence);
-            var letter = new Label(string.IsNullOrEmpty(friend.Name) ? "?" : friend.Name.Substring(0, 1));
+            var letter = new Label(FirstLetter(friend.Name));
             letter.AddToClassList("avatar-letter");
             avatar.Add(letter);
             avatar.Add(PresenceDot(friend.Presence));
@@ -1187,8 +1181,9 @@ namespace ChessFight.Game
 
             var text = new VisualElement();
             text.AddToClassList("friend-text");
-            var name = new Label(friend.Name);
+            var name = new Label(friend.Name) { enableRichText = false, parseEscapeSequences = false };
             name.AddToClassList("friend-name");
+            KeepIn(name, () => text.contentRect.width, 15f, 12f);
             var state = new Label(!string.IsNullOrEmpty(friend.Detail) ? friend.Detail
                                 : friend.Presence == FriendPresence.Offline ? Loc.T("오프라인")
                                 : friend.Presence == FriendPresence.Away ? Loc.T("자리 비움") : Loc.T("Steam 온라인"));
@@ -1206,28 +1201,10 @@ namespace ChessFight.Game
                 return row;
             }
             ulong id = friend.Id;
-            var button = new Button { focusable = false };
-            button.AddToClassList("friend-invite");
-            PlateButton(button, Loc.T("초대"));   // R999: the start buttons' plate and gold edge (방 생성 · 모드 선택)
+            var button = Pressable(Loc.T("초대"), "fb fb-wood fb-sm friend-btn friend-invite", row, () => InviteFriend?.Invoke(id));
             button.SetEnabled(canInvite);
-            Action invite = () => InviteFriend?.Invoke(id);
-            button.clicked += invite;
-            actions[button] = invite;
             friendButtons.Add(button);
-            row.Add(button);
             return row;
-        }
-
-        // R999 (the user: "대화 초대 글씨를 밝게"): a small button in the start buttons' plate (방 생성 · 모드 선택). The
-        // words go on a child label, as on those buttons: a button's own text is drawn before the plate, which then
-        // covers it and dims it.
-        internal static void PlateButton(Button button, string text)
-        {
-            button.text = "";
-            var label = new Label(text) { pickingMode = PickingMode.Ignore };
-            label.AddToClassList("plate-btn-text");
-            button.Add(label);
-            GlassPlate.Button(button, 6f);
         }
 
         // R999: a muted tone per friend (was a bright pastel), grey when they cannot join right now;
@@ -1255,10 +1232,20 @@ namespace ChessFight.Game
         {
             if (root == null) return;
 
-            // R736: matching, or waiting in a room, is the play tab's (its card cancels it): the other tabs give way and shut.
-            bool tabsShut = model.Busy || model.ShowMatch;
+            // R736: waiting in a room, or a match found, is the play tab's: the other tabs give way and shut. R1135: not while
+            // random matching runs - the pages are something to do meanwhile; its time stands under 로비 (its card cancels it).
+            bool looking = model.Busy && model.Matching && !model.ShowMatch;
+            bool tabsShut = !looking && (model.Busy || model.ShowMatch);
+            Show(tabClock, looking && Tab != LobbyTab.Play);
+            if (tabClock != null) tabClock.text = model.MatchTimer;
             if (tabsShut && Tab != LobbyTab.Play) SetTab(LobbyTab.Play);
-            foreach (var pair in tabButtons) if (pair.Key != LobbyTab.Play) Enable(pair.Value, !tabsShut);
+            foreach (var pair in tabButtons)
+            {
+                if (pair.Key == LobbyTab.Play) continue;
+                Enable(pair.Value, !tabsShut);
+                pair.Value.parent?.EnableInClassList("a-tab-shut", tabsShut);
+            }
+            Enable(purse, !tabsShut);   // my crowns: 꾸미기 too
 
             if (status != null) status.text = model.Status;
             if (details != null) details.text = model.Details;
@@ -1267,7 +1254,7 @@ namespace ChessFight.Game
             if (version != null) version.text = model.Version;
             SetText(friendsOpen, FriendsButtonText(model.Online, model.FriendsOnline));   // R862: with the unread friend lines
 
-            Show(offline, !model.Online);
+            Show(offline, !model.Online && Tab == LobbyTab.Play && !ModeSelectOpen);   // R1135: over the hall; on a page it would lie on its buttons
             if (offlineText != null && !string.IsNullOrEmpty(model.Status) && !model.Online) offlineText.text = model.Status;
             Enable(retry, model.CanRetry);
 
@@ -1280,44 +1267,10 @@ namespace ChessFight.Game
             Enable(botsMore, model.CanAddBot); Enable(botsLess, model.CanRemoveBot);
             Enable(leaveParty, model.CanLeaveParty);
 
-            // R1009: "게임 시작" opens the mode screen for the idle party leader; a member sees it off and why. Matching
-            // itself (and why it may be off) is the mode screen's.
-            Show(play, !model.Busy);
-            // R1009: a member whose party is in the practice yard without it - the button takes it there (연습장에서 파티 합류).
-            bool memberYard = MemberToYard(model);
-            Enable(play, model.Online && (model.CanChangeMode || memberYard));
-            string playText = memberYard ? model.BrowseYardLabel
-                            : model.Online && !model.Leader ? Loc.T("파티장이 고르는 중") : Loc.T("게임 시작");
-            if (playLabel != null && playLabel.text != playText) playLabel.text = playText;
             RenderModeSelect(model);
             Show(bottomRight, !ModeSelectOpen);
-            if (playNote != null)
-            {
-                bool noted = !model.Busy && !string.IsNullOrEmpty(model.PlayNote);
-                Show(playNote, noted);
-                if (noted && playNote.text != model.PlayNote) playNote.text = model.PlayNote;
-            }
-            if (rejoin != null)
-            {
-                // Also while this player waits in the lobby for party members still in that match (Busy).
-                bool back = !string.IsNullOrEmpty(model.RejoinNote);
-                Show(rejoin, back);
-                if (back && rejoinSub.text != model.RejoinNote) rejoinSub.text = model.RejoinNote;
-            }
-            Show(busy, model.Busy);
-            if (busyTitle != null) busyTitle.text = model.BusyTitle;
-            if (busySub != null) busySub.text = model.BusySub;
-            Enable(cancel, model.CanCancel);
-            // R1009 (the user 12-05: "esc를 눌러서 로비로 돌아가면 상대를 찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는 빼줘"): the
-            // card is the search and 매칭 취소 only - no yard row (R870's button, R918's member line); the yard is the
-            // mode screen's card, which stays open over the matching it started. Then ("매칭 중에도 로비랑 매칭 창을 들어
-            // 갈 수 있게 해"): the leader's card is the way back to that screen - a click on it, Enter or M; it lifts under
-            // the pointer like a mode card. A member's card stays still.
-            bool reopens = MatchingNow(model) && Tab == LobbyTab.Play;
-            Enable(busyOpen, reopens);
-            busy?.EnableInClassList("busy-opens", reopens);
-            Show(start, model.ShowStart);
-            Enable(start, model.CanStart);
+            RenderStation(model);   // R1135: the mode card and the buttons under it
+            RenderFront(model);     // R1135: its picture, my crowns, the challenge at the bottom left
 
             Show(matchPanel, model.ShowMatch);
             // The matchmaking panel takes the space above the lineup, as in the video.
@@ -1349,15 +1302,15 @@ namespace ChessFight.Game
             Enable(enemyMore, model.CanAddEnemy); Enable(enemyLess, model.CanRemoveEnemy);
             if (partyBotsTitle != null) partyBotsTitle.text = sword ? Loc.T("파티 더미 (아군)") : Loc.T("AI 봇");
             if (clearRoomBots != null) clearRoomBots.text = sword ? Loc.T("추가 더미 비우기") : Loc.T("봇 비우기");
-            SetText(start, model.ShowTestBots ? Loc.T("테스트 시작") + "  Enter" : Loc.T("경기 시작"));
+            SetText(start, model.ShowTestBots ? Loc.T("테스트 시작") : Loc.T("경기 시작"));
 
             Enable(codeOpen, model.CanJoinParty || model.CanJoinMatch);
-            Enable(joinParty, model.CanJoinParty); Enable(joinMatch, model.CanJoinMatch);
+            if (Visible(codeModal)) DrawCode();
 
             // Inviting needs a joinable party, which searching turns off.
             if (canInvite != model.CanInvite) { canInvite = model.CanInvite; if (FriendsOpen) DrawFriends(); }
             Enable(friendsOpen, model.Online);
-            if (!model.CanInvite) Close(friendsPanel);
+            if (!model.CanInvite && !FriendChatAvailable) Close(friendsPanel);   // R862: a full party still chats from it
             if (!model.CanJoinParty && !model.CanJoinMatch) Close(codeModal);
         }
 
