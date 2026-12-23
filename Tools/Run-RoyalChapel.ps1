@@ -21,11 +21,11 @@
 #   -What Bots          RoyalChapelBotTest.RunBatch: -Bots bots (12) run the chapel for up to -Seconds (300) a run, -Runs
 #                       runs (2) with -Seed (7) and one more each run, from checkpoint -From (0: the entry); -Split 3 starts
 #                       half of them from checkpoint 3, so a run of 100 s measures both halves of the course
-#   -What Jet           the same test, no run: pawns put round the font's angel as its jet comes (standing, against its
+#   -What Jet           the same test, no run: five pawns dropped into the font's water one after another, each one life, the
+#                       fifth sends the angel's jet up; then pawns put round the angel as its jet comes (standing, against its
 #                       plinth, running, diving, knocked down, twelve at once), where it puts each down; a minute of play
-#   -What Elbows        the same test, no run: pawns in heaps in the font's water, knocked down, all climbing the same dish as
-#                       soon as they are up; nobody may be thrown (ChapelElbows). Then pawns that catch a dish's rim as they fall
-#                       past it, alone, under others, shoved back once: all must get up; two minutes of play
+#   -What Elbows        the same test, no run: pawns in heaps at the organ's foot, knocked down, all climbing it as soon as they
+#                       are up; nobody may be thrown (ChapelElbows); a minute of play
 # -NoCapture: no pictures. Every batch method exits by itself (never -quit). Results: <copy>/Logs/RoyalChapelValidation
 # (chapel.txt, the last run; chapel_edit.txt and chapel_play.txt each mode's last; *.png), <copy>/Logs/RoyalChapelBots
 # (bots.txt), Unity's log <copy>/Logs/royalchapel_unity.log. Not a play test with people and not online.

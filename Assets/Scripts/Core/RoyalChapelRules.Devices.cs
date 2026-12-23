@@ -3,11 +3,11 @@ using System;
 namespace ChessFight.Network
 {
     // The Royal Chapel's devices over time (R1131) but the font's (.Font.cs) and the light's (.Light.cs). Two kinds:
-    //   on the clock   the wax drips, the hot wicks and the organ's tune (and the dishes' round, the jet, the shutters): a pure
+    //   on the clock   the wax drips, the hot wicks and the organ's tune (and the dishes' ways, the shutters): a pure
     //                  function of the shared obstacle clock and the round's seed, the same on every PC with nothing sent.
     //   set off        the drums and the bells start because someone kneels or grabs: the authority judges and sends each
     //                  one's phase and the time since it began in two bytes (Code0/SinceCode); every PC moves the pieces from
-    //                  those (the functions below). The dishes' lean is a byte each (.Font.cs).
+    //                  those (the functions below). The dishes' lean is a byte each, the angel's jet two (.Font.cs).
     //   v3 (12-23) keeps the drums, the chute's wax and the organ as they were (the organ now stands on the nave's west wall),
     //   gives the true bells two screens to open for good, and drops the bellows pedals, the giant book and the belfry's
     //   first bridge (proposal 3.2 says why).
@@ -18,7 +18,7 @@ namespace ChessFight.Network
         // Byte 0: the phase (3 bits) and two flags (a drum's facing; a bell's tried and opened); byte 1: the time since the
         // phase began in NetStep steps (every timed phase is shorter than 255 steps).
         public const double NetStep = .02;
-        public const int NetBytes = 2 * (DrumCount + BellCount) + DishCount;
+        public const int NetBytes = 2 * (DrumCount + BellCount) + DishCount + 2;
 
         public static int Code0(int phase, int flag, int second = 0) => (phase & 7) | (flag & 1) << 3 | (second & 1) << 4;
         public static int CodePhase(int code0) => code0 & 7;

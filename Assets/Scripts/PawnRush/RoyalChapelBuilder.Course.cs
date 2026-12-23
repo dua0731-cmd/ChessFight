@@ -32,7 +32,7 @@ namespace ChessFight.PawnRush
 
         // Under the bridge of light, over the chute (whoever falls through a pane goes back at once); over the belfry's floor,
         // far under the bell bridge (FallDistanceRespawn takes a faller back long before); and one far below for whatever
-        // gets through a floor.
+        // gets through a floor. The fourth is the font's water (Font), whose falls ChapelFont counts.
         static void KillVolumes(CourseBuilder b)
         {
             var light = new CourseBuilder(b.kit, Root(b, "RC kill frame (light)", V(F(RC.LightX0), F(RC.GalleryY), F(RC.LightZ0)), F(RC.LightYaw)));
@@ -59,7 +59,7 @@ namespace ChessFight.PawnRush
         static void MeantGaps(CourseBuilder b)
         {
             Root(b, "RC meant gap (font)", V(F(RC.FontX), F(RC.DishTop) + 1f, F(RC.FontZ))).gameObject.AddComponent<IntendedGap>()
-                .Configure(V(2f * F(RC.WaterR), 4f, 2f * F(RC.WaterR) + 1f), "성수 위를 도는 촛불 접시를 옮겨 탄다 - 물에 빠지면 물살에 쓸려 돌다가 접시를 붙잡고 다시 오른다");
+                .Configure(V(2f * F(RC.WaterR), 4f, 2f * F(RC.WaterR) + 1f), "안팎으로 자리를 바꾸며 도는 촛불 접시를 옮겨 탄다 - 물에 빠지면 출발점에서 다시");
             float y0 = F(RC.NaveY), y1 = F(RC.GalleryY) + 1.5f, deep = F(RC.PipeLedgeDeep);
             var organ = Framed(b, "RC meant gap frame (organ)", RC.OrganFrame);
             Root(organ, "RC meant gap (organ)", V(0f, (y0 + y1) * .5f, deep * .5f)).gameObject.AddComponent<IntendedGap>()
@@ -95,7 +95,7 @@ namespace ChessFight.PawnRush
             }
             RoyalVaultLook.Sign(b.parent, RoyalChapelSection.DisplayName, V(0f, 6.2f, 1.2f), 2f);
             // West of the way, turned to the entry: straight ahead it would hang before the drums' grid.
-            Say(RC.BeatFont, "도는 촛불 접시를 타고 동쪽 층계로 · 둘 이상 서면 접시가 기운다 · 천사 분수가 솟을 때 받침에 서면 위 발코니로 · 물에 빠지면 접시를 붙잡고 오른다",
+            Say(RC.BeatFont, "촛불 접시를 옮겨 타고 동쪽 층계로 · 촛불이 타오르는 접시는 곧 안팎 자리를 바꾼다 · 둘 이상 서면 접시가 기운다 · 물에 빠지면 출발점에서 다시 · 다섯이 빠지면 천사 분수가 받침의 폰을 위 발코니로 올린다",
                 V(-4.8f, 5.8f, 10f), -27f, .6f);
             Say(RC.BeatDrums, "드럼 안 방석에 서면 반 바퀴 돈다 · 같이 탄 폰은 모두 건너편으로", V(0f, loft + 5.8f, F(RC.ScreenZ) - .4f), 0f, .7f);
             RC.ChuteFrame.To(0, -.4, out double x, out double z);

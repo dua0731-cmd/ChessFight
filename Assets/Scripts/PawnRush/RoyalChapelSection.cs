@@ -8,9 +8,9 @@ namespace ChessFight.PawnRush
     // Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md;
     // Assets/Prefabs/PawnRushSections/Late_3-6_RoyalChapel.prefab): a draft for the late obstacle slot (slot 5's drafts,
     // after the King's cabinet), grey-box. The prefab holds only this root and its PawnRushSection; Awake builds Content
-    // from code (RoyalChapelBuilder), as the vault and the wardrobe do. The font's dishes and its jet, the wax, the organ and
-    // the rose window go by the shared obstacle clock and the round's seed (ChapelRound hands the seed on); the drums, the
-    // dishes' lean and the bells by what the authority judges.
+    // from code (RoyalChapelBuilder), as the vault and the wardrobe do. The font's dishes, the wax, the organ and the rose
+    // window go by the shared obstacle clock and the round's seed (ChapelRound hands the seed on); the drums, the dishes' lean,
+    // the font's jet and the bells by what the authority judges.
     [RequireComponent(typeof(PawnRushSection))]
     public sealed class RoyalChapelSection : MonoBehaviour
     {
@@ -33,8 +33,8 @@ namespace ChessFight.PawnRush
 
         // The 8 m drop rule over the whole chapel (FallDistanceRespawn.Cover, as the clock tower): off a gallery or the bridge
         // of light to the nave is 10 m, off the bell bridge to the belfry's floor 15 m or more; either puts the faller back on
-        // his checkpoint before he lands. No planned drop is as deep: into the font from its north balcony is under 7 m, the
-        // chute and the steps are walked, the jet goes up.
+        // his checkpoint before he lands. No planned drop is as deep: from the font's north balcony its water, which puts whoever
+        // falls in back too, is under 7 m, the chute and the steps are walked, the jet goes up.
         public static readonly Bounds FallRuleArea = Around(new Vector3((float)RC.NaveX0 - 1f, (float)RC.DeepY - 6f, -2f),
                                                             new Vector3((float)RC.RoomIn + 1f, (float)RC.ShellTop, (float)RC.ExitZ + 2f));
 

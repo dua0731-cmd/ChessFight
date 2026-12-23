@@ -1,24 +1,37 @@
 using System.Collections.Generic;
 using ChessFight.Game;
+using ChessFight.Gameplay;
 using UnityEngine;
 using RC = ChessFight.Network.RoyalChapelRules;
 using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ① The baptistery (R1131 v3, 12-23): an octagon filled by the font. The entry balcony in the south; the pool (a floor
-    // PoolDeep under the water's face, no WaterZone) with its rim, a ledge nobody climbs onto, out to the walls; the two rings
-    // of candle dishes (ChapelDish, moved by the clock, leaning to their riders) and the angel's basin in the middle, both
-    // looked after by ChapelFont (the lean, the whirl, the jet); the east landing and the stair along the wall up to the north
+    // ① The baptistery (R1131 v3, 12-23): an octagon filled by the font. The entry balcony in the south; the pool (a floor far
+    // under the water's face, no WaterZone: a KillVolume) with its rim, a ledge nobody climbs onto, out to the walls; the two
+    // rings of candle dishes (ChapelDish, moved by the clock, changing rings, leaning to their riders) and the angel's basin in
+    // the middle, both looked after by ChapelFont (the lean, the lives, the jet); the east landing and the stair along the wall up to the north
     // balcony, whose door leads to the loft. Everything in the section's frame; angles are RoyalChapelRules' (degrees from
     // north, the way the clock goes).
     public static partial class RoyalChapelBuilder
     {
-        static Material water, foam;
+        static Material water, foam, flare;
 
         // The font's water in the grey box: see-through grey, its marks and the angel's jet a paler one.
         static Material Water => See(ref water, "M_ChapelWater", new Color(.55f, .6f, .62f, .55f));
         static Material Foam => See(ref foam, "M_ChapelFoam", new Color(.93f, .95f, .96f, .6f));
+
+        // A dish's candles as it changes rings: a gold that stands out from the cue red of its slipping wax.
+        static Material Flare
+        {
+            get
+            {
+                if (flare != null) return flare;
+                flare = LitMaterials.NewUnlit(new Color(1f, .78f, .2f));
+                flare.name = "M_ChapelFlare";
+                return flare;
+            }
+        }
 
         static Material See(ref Material kept, string name, Color color)
         {
@@ -164,10 +177,12 @@ namespace ChessFight.PawnRush
             Shape(whirl, "Cue whirl", ChapelMesh.Ribbons("Cue whirl", arms, .16f, 0f), Vector3.zero, Solid.None, Foam);
         }
 
-        // The dishes, the angel's basin and what looks after them.
+        // The dishes, the angel's basin, the water's kill volume and what looks after them.
         static void Font(CourseBuilder b, ChapelRound round, Transform whirl)
         {
             var root = Root(b, Names.Font, V(F(RC.FontX), 0f, F(RC.FontZ)));
+            float pool = F(RC.WaterR) + .5f, fz = F(RC.FontZ);
+            var water = b.Trigger<KillVolume>(Names.Water, V(-pool, F(RC.PoolY) - .5f, F(RC.BalconyZ1)), V(pool, F(RC.DrownY), fz + pool));
             var dishes = new ChapelDish[RC.DishCount];
             float r = F(RC.DishR), deep = F(RC.DishDeep), slip = F(RC.SlipIn);
             Mesh lotus = ChapelMesh.Lotus("RC lotus", r - .05f, 12, .34f, .2f), wax = ChapelMesh.Sector("RC dish wax", slip, r - .06f, 0f, 360f, 0f, .02f);
@@ -176,19 +191,23 @@ namespace ChessFight.PawnRush
                 RC.DishPoint(0, 0, i, out double x, out double z);
                 var body = Body(root, Names.Dish(i));
                 body.transform.localPosition = V(F(x - RC.FontX), F(RC.DishTop), F(z - RC.FontZ));
-                // The dish: climbed by its side out of the water (the chapel's only climbing but the organ's).
-                var plate = YardKit.Cylinder(body.transform, Names.Dish(i) + " plate", V(0f, -deep * .5f, 0f), Vector3.up, 2f * r, deep, Grey, Solid.Solid);
+                var plate = YardKit.Cylinder(body.transform, Names.Dish(i) + " plate", V(0f, -deep * .5f, 0f), Vector3.up, 2f * r, deep, Grey, Solid.NoClimb);
                 plate.AddComponent<CourseFloor>();
                 Shape(body.transform, "RC dish lotus", lotus, V(0f, -.12f, 0f), Solid.None);
-                foreach (float a in new[] { 60f, 240f })
+                // Its candles, whose flames (a ball each) flare up when it is about to change rings.
+                var flames = new List<Renderer>();
+                foreach (float a in new[] { 0f, 120f, 240f })
                 {
-                    var at = Quaternion.Euler(0f, a, 0f) * V(0f, .16f, r + .12f);
+                    var at = Quaternion.Euler(0f, a, 0f) * V(0f, .16f, r + .06f);
                     YardKit.Cylinder(body.transform, "RC dish candle", at, Vector3.up, .12f, .34f, Grey, Solid.None);
+                    var flame = YardKit.Ball(body.transform, "Cue dish flame " + i, at + V(0f, .32f, 0f), .3f, Flare, Solid.None).GetComponent<Renderer>();
+                    flame.enabled = false;
+                    flames.Add(flame);
                 }
                 var edge = Shape(body.transform, "Cue dish wax " + i, wax, V(0f, .01f, 0f), Solid.None, RoyalVaultLook.CueRed).GetComponent<Renderer>();
                 edge.enabled = false;
                 dishes[i] = body.gameObject.AddComponent<ChapelDish>();
-                dishes[i].Configure(round, i, edge);
+                dishes[i].Configure(round, i, edge, flames.ToArray());
             }
             // The basin the angel stands in: a floor out of reach from the water.
             float basin = F(RC.BasinR), top = F(RC.BasinTop), foot = F(RC.PoolY);
@@ -203,13 +222,21 @@ namespace ChessFight.PawnRush
             YardKit.Ring(root, "RC angel halo", V(0f, top + 2.75f, 0f), new Vector3(0f, 1f, .35f), .32f, .06f, .06f, 20, Grey, Solid.None);
             var jet = YardKit.Cylinder(root, "Cue jet", V(0f, top + .5f, 0f), Vector3.up, 2.3f, 1f, Foam, Solid.None);
             var font = root.gameObject.AddComponent<ChapelFont>();
-            font.Configure(round, dishes, whirl, jet.transform);
+            font.Configure(round, dishes, water, whirl, jet.transform);
+            // The angel's five candles, held up round it where every dish and the entry see them: one lit for each life.
+            for (int k = 0; k < RC.JetSouls; k++)
+            {
+                int soul = k;
+                var at = Quaternion.Euler(0f, 180f + 360f / RC.JetSouls * k, 0f) * V(0f, top + 3.35f, .85f);
+                YardKit.Cylinder(root, "RC angel candle", at - V(0f, .42f, 0f), Vector3.up, .16f, .5f, Grey, Solid.None);
+                Lamp(root, "Cue soul " + k, at, .42f, () => font.SoulCue(soul));
+            }
+            YardKit.Ring(root, "RC angel candle ring", V(0f, top + 2.68f, 0f), Vector3.up, .85f, .08f, .08f, 24, Grey, Solid.None);
             for (int k = 0; k < 4; k++)
             {
                 var at = Quaternion.Euler(0f, 45f + 90f * k, 0f) * V(0f, top + .12f, basin - .1f);
-                ClockLamp(root, "Cue jet lamp " + k, at, .26f, t => RC.JetCue(t, round.Seed));
+                Lamp(root, "Cue jet lamp " + k, at, .26f, () => font.JetCue);
             }
-            ClockLamp(root, "Cue jet lamp top", V(0f, top + 3.3f, 0f), .4f, t => RC.JetCue(t, round.Seed));
         }
     }
 }

@@ -216,7 +216,7 @@ namespace ChessFight.PawnRush.Editor
             int cps = Count<CourseCheckpoint>(), kills = Count<KillVolume>(), paths = Count<ProgressPath>(), gaps = Count<IntendedGap>();
             bool all = drums == RC.DrumCount && bells == RC.BellCount && dishes == RC.DishCount && fonts == 1 && roses == 1 && wax == 1 && flows == 1 && pipes == 1;
             Check(all, "E2 devices: " + drums + " drums, " + bells + " bells, " + dishes + " dishes, " + fonts + " fonts, " + roses + " rose windows, " + wax + " wax, " + flows + " flows, " + pipes + " pipes");
-            Check(cps == RC.CheckpointX.Length && kills == 3 && paths == 1 && gaps == 3, "E2 course: " + cps + " checkpoints, " + kills + " kill volumes, " + paths + " progress paths, " + gaps + " meant gaps");
+            Check(cps == RC.CheckpointX.Length && kills == 4 && paths == 1 && gaps == 3, "E2 course: " + cps + " checkpoints, " + kills + " kill volumes, " + paths + " progress paths, " + gaps + " meant gaps");
             int bytes = section.GetComponentsInChildren<ISectionNetPart>(true).Sum(p => p.NetBytes);
             Check(bytes == RC.NetBytes, "E2 the state takes " + bytes + " bytes, the Rules " + RC.NetBytes);
             int bodies = 0, loose = 0;
@@ -233,15 +233,14 @@ namespace ChessFight.PawnRush.Editor
                      " kill volumes, the progress path, " + gaps + " meant gaps; " + bytes + " state bytes; " + bodies + " bodies all kinematic; " + renderers + " pictures, " + colliders + " solids");
         }
 
-        // E3: every solid is unclimbable (NoClimbSurface), but the bells' grips, which are held (GrabOnlySurface), the organ's two
-        // stages and the font's dishes, which are climbed.
+        // E3: every solid is unclimbable (NoClimbSurface), but the bells' grips, which are held (GrabOnlySurface), and the organ's
+        // two stages, which are climbed.
         static void E3NoClimb()
         {
             int solids = 0, grips = 0, climbed = 0;
             var bad = new List<string>();
             var climbable = new HashSet<string>();
             for (int st = 0; st < RC.PipeStages; st++) climbable.Add(N.Organ(st));
-            for (int k = 0; k < RC.DishCount; k++) climbable.Add(N.Dish(k) + " plate");
             foreach (var c in content.GetComponentsInChildren<Collider>(true))
             {
                 if (c.isTrigger) continue;
@@ -259,7 +258,7 @@ namespace ChessFight.PawnRush.Editor
             Check(bad.Count == 0, "E3 " + bad.Count + " solid(s) climbable where they should not be (or not where they should): " + string.Join(", ", bad.Take(8)));
             Check(grips == RC.BellCount && climbed == climbable.Count, "E3 " + grips + " grips, one a bell; " + climbed + " climbed of " + climbable.Count);
             if (bad.Count == 0 && grips == RC.BellCount && climbed == climbable.Count)
-                Pass("E3 all " + solids + " solids are unclimbable but the " + grips + " bell grips (held, never climbed), the organ's " + RC.PipeStages + " stages and the " + RC.DishCount + " dishes (climbed)");
+                Pass("E3 all " + solids + " solids are unclimbable but the " + grips + " bell grips (held, never climbed) and the organ's " + RC.PipeStages + " stages (climbed)");
         }
 
         // E5: the section checks every section passes.
@@ -304,15 +303,32 @@ namespace ChessFight.PawnRush.Editor
                 float y = Down(x, RC.DishTop, z, 1.5f, 4f, out string n);
                 Check(n == N.Dish(k) + " plate" && Mathf.Abs(y - F(RC.DishTop)) < .02f, "E6 dish " + k + "'s top: " + n + " at " + D(y));
             }
-            // Between the balcony and the ring, between the two rings and round the basin: the pool.
-            foreach (double r in new[] { 10.6, 6.55, 2.3 })
+            // Between the balcony and the ring, between the two rings and round the basin, where no dish is just then: the pool.
+            foreach (double r in new[] { 10.6, 6.5, 2.2 })
                 for (int a = 0; a < 360; a += 15)
                 {
                     if (r > 10 && a > 80 && a < 110 || r < 3 && a % 60 != 0) continue;
                     RC.FontPoint(a, r, out double x, out double z);
-                    float y = Down(x, 0, z, 1f, 4f, out string n);
+                    if (Enumerable.Range(0, RC.DishCount).Any(k => { RC.DishPoint(0, 0, k, out double dx, out double dz); return (dx - x) * (dx - x) + (dz - z) * (dz - z) < 3; })) continue;
+                    float y = Down(x, 0, z, 1f, 5f, out string n);
                     Check(n == N.Pool && Mathf.Abs(y - F(RC.PoolY)) < .02f, "E6 the pool at " + a + " degrees, " + D(F(r)) + " m out: " + n + " at " + D(y));
                 }
+            // The water kills over the whole pool, from just under its face, and nothing one stands on lies in it.
+            var water = content.GetComponentsInChildren<KillVolume>(true).FirstOrDefault(v => v.name == N.Water);
+            var box = water != null ? water.GetComponent<BoxCollider>() : null;
+            Check(box != null, "E6 no " + N.Water);
+            if (box != null)
+            {
+                Vector3 mid = L(water.transform.position), half = box.size * .5f;
+                Check(Mathf.Abs(mid.y + half.y - F(RC.DrownY)) < .01f && mid.y - half.y < F(RC.PoolY), "E6 the water kills from " + D(mid.y + half.y) + " down to " + D(mid.y - half.y));
+                for (int a = 0; a < 360; a += 5)
+                {
+                    RC.FontPoint(a, RC.WaterR - .05, out double x, out double z);
+                    if (z < RC.BalconyZ1) continue;
+                    Check(Mathf.Abs(F(x) - mid.x) < half.x && Mathf.Abs(F(z) - mid.z) < half.z, "E6 the water at " + a + " degrees does not kill");
+                }
+                Check(F(RC.DishTop - RC.DishR * Math.Sin(RC.TiltMax / RC.Rad)) > mid.y + half.y + .3f && F(RC.LandingY) > mid.y + half.y + .3f && F(RC.BasinTop) > mid.y + half.y + .3f, "E6 whoever stands on a leaning dish's low edge, the landing or the basin is in the water");
+            }
             for (int a = 2; a < 360; a += 10)   // not on the seams between its pieces
             {
                 if (a > 145 && a < 215 || a >= 80 && a <= 110) continue;   // the entry balcony, the landing
@@ -349,7 +365,7 @@ namespace ChessFight.PawnRush.Editor
                 Check(n == N.NorthBalcony && Mathf.Abs(y - F(RC.LoftY)) < .02f, "E6 the jet's landing from " + 45 * k + " degrees: " + n + " at " + D(y));
             }
             if (failures.Count == before)
-                Pass("E6 the font: " + RC.DishCount + " dish tops, the pool open between the balcony, the rings and the basin, the rim " + D(F(RC.RimY)) + " m up all round, the landing, the stair; the angel's jet clear from 8 sides to the north balcony, against the angel too");
+                Pass("E6 the font: " + RC.DishCount + " dish tops, the pool open between the balcony, the rings and the basin and deadly from " + D(F(RC.DrownY)) + " m down, the rim " + D(F(RC.RimY)) + " m up all round, the landing, the stair; the angel's jet clear from 8 sides to the north balcony, against the angel too");
         }
 
         // The drums, the screen beside them, the chute's wax.
@@ -626,6 +642,7 @@ namespace ChessFight.PawnRush.Editor
                         // Set off every device at once.
                         foreach (var d in drums) d.SetOff();
                         foreach (var b in bells) b.SetOff();
+                        font.Pay(RC.JetSouls + 2);
                         Next(3);
                         return;
                     case 3:
@@ -728,7 +745,9 @@ namespace ChessFight.PawnRush.Editor
                 var glass = GlassOf(g);
                 Check(glass != null && !glass.enabled, "P5 gate " + g + "'s glass still stops pawns while broken");
             }
-            if (failures.Count == before) Pass("P2, P5 mid-way (" + D(Waited) + " s after): the drums turning, both true bells' glass broken and open");
+            Check(font.Phase == RC.JetRising && font.Blows == 0 && font.SoulCue(0) == RC.Cue.Warn, "P6 paid " + (RC.JetSouls + 2) + " lives the angel's jet is in phase " + font.Phase + ", blown " + font.Blows + " times");
+            if (failures.Count == before) Pass("P2, P5, P6 mid-way (" + D(Waited) + " s after): the drums turning, both true bells' glass broken and open, the angel's jet rising");
+            Picture("mid_font", V(0, 4.2, 4), V(0, .4, RC.FontZ), 70f);
             Picture("mid_drums", V(0, RC.LoftY + 4, RC.ScreenZ - 5), V(0, RC.LoftY + 1, RC.ScreenZ), 75f);
             RC.BridgePoint(RC.GateRope[0] - 6, 0, out double x, out double y, out double z);
             RC.BridgePoint(RC.GateGlass[0] + 2, 0, out double x2, out double y2, out double z2);
@@ -750,11 +769,13 @@ namespace ChessFight.PawnRush.Editor
                 Check(b.Phase == RC.BellIdle && b.GlassOpen == b.IsTrue && b.Rings == 1 && b.Tried && b.Cue == (b.IsTrue ? RC.Cue.Go : RC.Cue.Stop),
                       "P5 bell " + b.BellIndex + ": phase " + b.Phase + ", glass open " + b.GlassOpen + ", rings " + b.Rings + ", lamp " + b.Cue);
             for (int g = 0; g < RC.GateCount; g++) Check(!GlassOf(g).enabled, "P5 gate " + g + "'s glass is whole again");
+            Check(font.Phase == RC.JetRest && font.Blows == 1 && font.Souls == 2 && font.SoulCue(1) == RC.Cue.Go && font.SoulCue(2) == RC.Cue.Off,
+                  "P6 the angel's jet: phase " + font.Phase + ", blown " + font.Blows + " times, " + font.Souls + " lives left");
             foreach (var b in bells)
                 if (b.IsTrue) b.SetOff();
             foreach (var b in bells) Check(b.Phase == RC.BellIdle, "P5 bell " + b.BellIndex + " swings again after its gate is open");
             if (failures.Count == before)
-                Pass("P2, P5 " + D(Waited + MidwayAt) + " s after they were set off: every drum turned once and rests turned half round; every bell rang once, both gates stay open, their true bells swing no more");
+                Pass("P2, P5, P6 " + D(Waited + MidwayAt) + " s after they were set off: every drum turned once and rests turned half round; every bell rang once, both gates stay open, their true bells swing no more; the angel's jet blew once for five lives of seven, two of its candles still lit");
         }
 
         // P3, P4: every dish where the clock has it, every pane solid exactly while its light holds it.
@@ -768,6 +789,8 @@ namespace ChessFight.PawnRush.Editor
                 float off = (at - V(x, RC.DishTop, z)).magnitude;
                 Check(off < .1f, "P3 dish " + k + " is " + D(off) + " m from where the clock has it");
                 Check(font.Dish(k).Lean.magnitude < .01f, "P3 dish " + k + " leans with nobody on it");
+                if (RC.DishTurns(now - .1, PlaySeed, k) == RC.DishTurns(now + .1, PlaySeed, k))
+                    Check(font.Dish(k).Flares == RC.DishTurns(now, PlaySeed, k), "P3 dish " + k + "'s candles flare " + font.Dish(k).Flares + ", the timetable says " + RC.DishTurns(now, PlaySeed, k));
             }
             for (int i = 0; i < rose.PaneCount; i++)
             {

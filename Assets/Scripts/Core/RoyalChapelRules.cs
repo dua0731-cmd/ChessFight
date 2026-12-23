@@ -12,10 +12,10 @@ namespace ChessFight.Network
     //                   crossed twice, as an X. Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md 3 (the user's own words
     //                   in 3.11), PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md (what was built, and why a number is what it is).
     // One way through three rooms:
-    //   the baptistery   the entry balcony -> ① the font: two rings of floating candle dishes turning against each other round
-    //                    an angel's fountain whose jet throws whoever stands on it up to the north balcony; the slow way
-    //                    round leads to the east landing and the stair along the wall -> ② the confessional screen: three
-    //                    revolving drums
+    //   the baptistery   the entry balcony -> ① the font: two rings of floating candle dishes turning against each other and
+    //                    changing places over deadly water, round an angel's fountain that throws whoever stands on it up to
+    //                    the north balcony each time the water has taken five; the way across leads to the east landing and
+    //                    the stair along the wall -> ② the confessional screen: three revolving drums
     //   the nave         ③ the wax chute, down across the nave to the north-west -> ④ the organ's pipes, climbed up the west
     //                    wall in two stages while they speak in turn -> ⑤ the bridge of light, back across the nave to the
     //                    north-east over the chute: the panes hold only where the rose window's light falls
@@ -28,9 +28,9 @@ namespace ChessFight.Network
     //           degrees from north, clockwise from above. What stands across the plan is worked out in a frame of its own
     //           (Turned): the chute, the organ, the bridge of light, the bell bridge.
     //   time    `t` is ObstacleClock time at Unix scale; all the maths is in double. What a round's seed changes (where the
-    //           dishes start, the jet's beat, each candle beam's drips, which wick burns first, the shutters' pattern and
-    //           the way they turn, the true bells) comes from an integer hash of the seed and the part's own number. What
-    //           people set off (the drums, the dishes' tilt, the bells) is state the authority judges and sends
+    //           dishes start and which of them change places when, each candle beam's drips, which wick burns first, the
+    //           shutters' pattern and the way they turn, the true bells) comes from an integer hash of the seed and the part's
+    //           own number. What people set off (the drums, the dishes' tilt, the jet, the bells) is state the authority judges and sends
     //           (ISectionNetPart): NetBytes in all. The rest is on the clock, nothing sent.
     // The partials: .Route.cs the layout, the checkpoints, the way and the beats; .Font.cs the font; .Light.cs the rose window
     // and its bridge; .Devices.cs the drums, the wax, the organ and the bells.

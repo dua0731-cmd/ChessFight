@@ -19,8 +19,7 @@ namespace ChessFight.PawnRush
     //   window's light falls (ChapelRose), an island half way (CP4) -> the east gallery (CP5) -> ⑥ the bell bridge into the
     //   belfry, two glass screens, three ropes at each of which the round's seed makes one the true bell's (ChapelBell) -> the
     //   altar's foot (CP6) -> ⑦ the altar steps, the crown arch, the gate.
-    //   Whoever falls into the font is carried round by its water and climbs a dish again; whoever falls elsewhere drops more
-    //   than FallRespawn and goes back to his checkpoint.
+    //   Whoever falls into the font's water, or anywhere more than FallRespawn, goes back to his checkpoint.
     // Section frame: x across (east +), y up, +z north, metres; entry (0, 0, 0) in the middle of the threshold, exit
     // (RC.ExitX, ExitY, ExitZ), exit yaw 0. Every extent and timing a device, a validator or a bot also reads is
     // RoyalChapelRules' (Core) and is never retyped here; what only the builder knows - the pictures' shapes - is written
@@ -29,8 +28,8 @@ namespace ChessFight.PawnRush
     //
     //   Late_3-6_RoyalChapel (RoyalChapelSection, PawnRushSection)
     //     Content (ChapelRound: the round's seed)   built inactive and switched on at the end (Build)
-    //       RC ...                 every solid and picture; every solid is NoClimb but the organ's two stages and the dishes
-    //       RC font                ChapelFont; under it RC dish 0 .. 17 (ChapelDish, kinematic bodies)
+    //       RC ...                 every solid and picture; every solid is NoClimb but the organ's two stages
+    //       RC font                ChapelFont; under it RC dish 0 .. 14 (ChapelDish, kinematic bodies)
     //       RC drum 0 .. 2         ChapelDrum: its rotor (a kinematic body: floor, grid wall, shell) and its static housing
     //       RC chute frame         the chute; RC wax (ChapelWax): the drips' drops and rings
     //       RC organ frame         the organ; RC pipes (ChapelPipes): the breaths (red bands) and the lamps of its pipes
@@ -88,7 +87,7 @@ namespace ChessFight.PawnRush
         public static class Names
         {
             public const string Balcony = "RC entry balcony", Pool = "RC pool floor", Rim = "RC font rim", Landing = "RC east landing", Stair = "RC baptistery stair",
-                                NorthBalcony = "RC north balcony", Font = "RC font", Basin = "RC angel basin", Loft = "RC loft", Porch = "RC porch",
+                                NorthBalcony = "RC north balcony", Font = "RC font", Water = "RC kill volume (font)", Basin = "RC angel basin", Loft = "RC loft", Porch = "RC porch",
                                 NaveFloor = "RC nave floor", ChuteFrame = "RC chute frame", Chute = "RC wax chute", Wax = "RC wax", OrganFrame = "RC organ frame",
                                 Pipes = "RC pipes", WestGallery = "RC west gallery", Light = "RC light bridge", Rose = "RC rose window", EastGallery = "RC east gallery",
                                 Bridge = "RC bell bridge", AltarFoot = "RC altar foot", Steps = "RC altar steps", Platform = "RC exit platform";
