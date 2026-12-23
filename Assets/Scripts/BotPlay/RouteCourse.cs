@@ -38,6 +38,7 @@ namespace ChessFight.BotPlay
             public bool Ready, Out;                    // (Out: a part of it is not in this match)
             public readonly List<BotEyes.Mover> Near = new List<BotEyes.Mover>();
             public readonly List<WayDanger> Threats = new List<WayDanger>();
+            public List<(Square q, int row)> Glass;    // the guessing squares it treads on, and its last look there
             public bool Plain;                         // nothing ever comes near it and it rides nothing: any time will do
             public long[] When;
             public byte[] Is;
@@ -78,6 +79,7 @@ namespace ChessFight.BotPlay
             for (int i = 0; i < parts.Length; i++)
                 if (!byName.TryGetValue(book.Parts[i] + "|" + book.Types[i], out parts[i])) { lost++; if (first.Length == 0) first = book.Parts[i]; }
             foreach (var d in all) if (d.Section == section) dangers.Add(d);
+            FindGlass(round.Sections[section]);
             asks = new Ask[book.Clips.Length];
             for (int i = 0; i < asks.Length; i++) asks[i] = new Ask();
             foreach (var c in book.Clips)
@@ -182,6 +184,14 @@ namespace ChessFight.BotPlay
                 if (near) a.Threats.Add(d);
             }
             a.Plain = !rides && a.Near.Count == 0 && a.Threats.Count == 0;
+            foreach (var q in glass)
+                for (int r = c.R.Length - 1; r >= 0; r--)
+                    if (c.R[r].Kind == On.Ground && q.Over.Contains(Origin + c.R[r].P))
+                    {
+                        if (a.Glass == null) a.Glass = new List<(Square, int)>();
+                        a.Glass.Add((q, r));
+                        break;
+                    }
             if (!a.Plain) { a.When = new long[Kept]; a.Is = new byte[Kept]; for (int i = 0; i < Kept; i++) a.When[i] = long.MinValue; }
             return a;
         }
@@ -190,7 +200,7 @@ namespace ChessFight.BotPlay
         public bool Open(Clip c, double t0)
         {
             var a = Ready(c);
-            if (a.Out) return false;
+            if (a.Out || a.Glass != null && Gives(a, 0)) return false;
             if (a.Plain) return true;
             long k = (long)Math.Round(t0 / Tick);
             int i = (int)(k % Kept);
@@ -205,7 +215,7 @@ namespace ChessFight.BotPlay
         public bool Still(Clip c, int from, double t0, int most = 1000)
         {
             var a = Ready(c);
-            return !a.Out && (a.Plain || Look(c, a, from, t0, most) && Look(c, a, from, t0 + .08, most));
+            return !a.Out && (a.Glass == null || !Gives(a, from)) && (a.Plain || Look(c, a, from, t0, most) && Look(c, a, from, t0 + .08, most));
         }
 
         // Is the next support where the jump of the record comes down?
@@ -328,6 +338,78 @@ namespace ChessFight.BotPlay
             Debug.LogWarning("[BotPlay] prepared ways: " + d.Type + " " + d.Name + ": " + e.GetType().Name + ": " + e.Message);
         }
 
+        // ------------------------------------------------------------------ the guessing squares (GuessBridge)
+
+        // Rows of two that look alike, one of which gives way: which one is not known till somebody has stood on one or
+        // fallen through the other (as WayMap.WatchGlass; nobody looks it up).
+        sealed class Square
+        {
+            public Collider Box;
+            public Bounds Over;
+            public Square Other;
+            public int State;                          // 0 not known, 1 holds, 2 gives way
+        }
+        readonly List<Square> glass = new List<Square>();
+        readonly Dictionary<SmartBot, (Square on, double since)> standing = new Dictionary<SmartBot, (Square, double)>();
+
+        void FindGlass(PawnRushSection section)
+        {
+            Square Of(GameObject o)
+            {
+                var box = o != null ? o.GetComponent<Collider>() : null;
+                if (box == null) return null;
+                var b = box.bounds;
+                return new Square { Box = box, Over = new Bounds(new Vector3(b.center.x, b.max.y + .6f, b.center.z), new Vector3(b.size.x + .1f, 1.4f, b.size.z + .1f)) };
+            }
+            foreach (var bridge in section.GetComponentsInChildren<GuessBridge>(true))
+                for (int row = 0; row < bridge.Rows; row++)
+                {
+                    Square a = Of(bridge.LeftAt(row)), b = Of(bridge.RightAt(row));
+                    if (a == null || b == null) continue;
+                    a.Other = b;
+                    b.Other = a;
+                    glass.Add(a);
+                    glass.Add(b);
+                }
+        }
+
+        static bool Gives(Ask a, int from)
+        {
+            foreach (var (q, row) in a.Glass) if (row >= from && q.State == 2) return true;
+            return false;
+        }
+
+        // Squares it treads on that nobody knows yet.
+        public int Guesses(Clip c)
+        {
+            var a = Ready(c);
+            int n = 0;
+            if (a.Glass != null) foreach (var (q, _) in a.Glass) if (q.State == 0) n++;
+            return n;
+        }
+
+        void Tell(Square q, int state)
+        {
+            if (q.State == state) return;
+            q.State = state;
+            world.Line("route_glass")?.I("sec", Section).I("square", glass.IndexOf(q)).S("is", state == 1 ? "holds" : "gives").End();
+        }
+
+        void WatchGlass(double now)
+        {
+            if (glass.Count == 0) return;
+            foreach (var q in glass) if (q.State != 2 && !q.Box.enabled) { Tell(q, 2); Tell(q.Other, 1); }
+            foreach (var b in world.Bots)
+            {
+                if (b.Pawn == null || b.Pawn.Hips == null) continue;
+                Square on = null;
+                if (b.Pawn.Grounded) foreach (var q in glass) if (q.Box.enabled && q.Over.Contains(b.Pawn.Hips.position)) { on = q; break; }
+                if (on == null) { standing.Remove(b); continue; }
+                if (!standing.TryGetValue(b, out var s) || s.on != on) { standing[b] = (on, now); continue; }
+                if (on.State == 0 && now - s.since > .3) { Tell(on, 1); Tell(on.Other, 2); }
+            }
+        }
+
         double nextFresh = double.NegativeInfinity;
 
         // Every 0.1 s: what has just shown its warning. The answers of the pieces under it are asked again.
@@ -335,6 +417,7 @@ namespace ChessFight.BotPlay
         {
             if (now < nextFresh && now > nextFresh - 1.0) return;
             nextFresh = now + .1;
+            WatchGlass(now);
             foreach (var d in dangers)
             {
                 int n;

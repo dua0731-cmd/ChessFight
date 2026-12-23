@@ -711,7 +711,7 @@ namespace ChessFight.BotPlay
             {
                 uint h = (uint)(seed * 73856093) ^ (uint)(c.Index * 19349663);
                 h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
-                return (h & 0xffff) / 65535f * liking + went;
+                return (h & 0xffff) / 65535f * liking + went + course.Guesses(c) * 1.5f;
             }
         }
 
