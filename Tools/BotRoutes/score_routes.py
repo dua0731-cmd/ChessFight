@@ -8,6 +8,7 @@ runs keep to the pieces that work. Numbers of earlier rounds count on, a little 
 
   --explore    a piece nobody has tried yet costs nothing extra (the next runs try it); without it, as much as the usual one
   --new-climbs a piece that goes up a wall by the hands counts as not tried yet (the runs were of bots that could not do it)
+  --new-ropes  the same for the pieces that took hold of a swinging rope, or missed one, in these runs
 """
 import argparse, collections, glob, json, os, struct
 
@@ -54,6 +55,7 @@ def main():
     a.add_argument("runs", nargs="+")
     a.add_argument("--explore", action="store_true")
     a.add_argument("--new-climbs", action="store_true")
+    a.add_argument("--new-ropes", action="store_true")
     a = a.parse_args()
     os.makedirs(a.out, exist_ok=True)
     logs = collections.defaultdict(list)
@@ -70,6 +72,7 @@ def main():
             good[int(i)] += g * OLD
             cost[int(i)] += c * OLD
         new = collections.Counter()
+        afresh = {i for i in range(len(cs)) if a.new_climbs and cs[i][4]}
         for f in logs.get(key, []):
             for l in open(f, encoding="utf-8"):
                 if '"route_piece"' in l:
@@ -77,6 +80,8 @@ def main():
                     good[d["piece"]] += 1
                     new["gone along"] += 1
                     cost[d["piece"]] += min(12., d["wait"]) + max(0., d["took"] - d["secs"])
+                elif a.new_ropes and '"route_rope"' in l and '"wheel"' not in l:
+                    afresh.add(json.loads(l)["piece"])
                 elif '"route_drop"' in l:
                     d = json.loads(l)
                     under_way = d["going"] or d["leaping"]
@@ -87,12 +92,12 @@ def main():
                         new[d["why"] + (" waiting" if waited else "")] += 1
                     if waited and d["from"] >= 0:
                         cost[d["from"]] += COST[d["why"]] * .5
-        tried = {i for i in range(len(cs)) if (good[i] or cost[i]) and not (a.new_climbs and cs[i][4])}
+        tried = {i for i in range(len(cs)) if (good[i] or cost[i]) and i not in afresh}
         more = [(cost[i] + PRIOR * PRIOR_COST) / (good[i] + PRIOR) for i in range(len(cs))]
         usual = sorted(more[i] for i in tried)[len(tried) // 2] if tried else 0.
         for i in range(len(cs)):
             if i not in tried:
-                more[i] = 0. if a.explore or cs[i][4] and a.new_climbs else usual
+                more[i] = 0. if a.explore or i in afresh else usual
         o = bytearray(b"CFR2") + data[4:cs[0][0]]
         for i, (at, body, end, _, _) in enumerate(cs):
             o += struct.pack("<f", min(30., more[i])) + data[body:end]
