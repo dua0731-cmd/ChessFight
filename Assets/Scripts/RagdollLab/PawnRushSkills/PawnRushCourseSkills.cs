@@ -74,6 +74,14 @@ namespace ChessFight.RagdollLab
         /// player made (R965: no one in a random match). Unset (offline): yes.</summary>
         public System.Func<bool> LoadoutManager { get; set; }
 
+        /// <summary>R1149: the loadout being played began as this PC's own (offline: always). Not so for a player the room came to
+        /// during the match, who plays on with the last manager's.</summary>
+        public bool PlaysOwn { get; set; } = true;
+
+        /// <summary>R1149: the course has taken the loadout a match begins with (Update: the game's; what is played over it before
+        /// that would be lost).</summary>
+        public bool PlaysMatch => loadoutPreset == MatchLoadout;
+
         /// <summary>Goes up with every change to the loadout made on this PC (the host sends it to everyone again).</summary>
         public int LoadoutVersion { get; private set; }
 

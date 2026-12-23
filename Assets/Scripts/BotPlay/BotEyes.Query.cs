@@ -214,7 +214,19 @@ namespace ChessFight.BotPlay
             Vector3 la = inv * (a - c), lb = inv * (b - c);
             switch (s.Type)
             {
-                case 0: return SegBoxDistSq(la, lb, s.H) <= r * r;
+                case 0:
+                {
+                    // (R1149: the two answers known before the slow search along the body, as in Touches of a prepared shape,
+                    // BotEyes.Way.cs: the same ones)
+                    Vector3 h = s.H;
+                    float m = r + 1e-4f;
+                    if (Mathf.Min(la.x, lb.x) > h.x + m || Mathf.Max(la.x, lb.x) < -h.x - m
+                        || Mathf.Min(la.y, lb.y) > h.y + m || Mathf.Max(la.y, lb.y) < -h.y - m
+                        || Mathf.Min(la.z, lb.z) > h.z + m || Mathf.Max(la.z, lb.z) < -h.z - m) return false;
+                    float rr = r * r;
+                    if (BoxDistSq(la, h) <= rr || BoxDistSq(lb, h) <= rr) return true;
+                    return SegBoxDistSq(la, lb, h) <= rr;
+                }
                 case 1:
                 {
                     float rr = r + s.H.x;

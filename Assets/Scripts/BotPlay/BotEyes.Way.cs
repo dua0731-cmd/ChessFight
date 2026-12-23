@@ -127,6 +127,68 @@ namespace ChessFight.BotPlay
             return (OnSegment(a, b, pose.position) - pose.position).sqrMagnitude > reach * reach;
         }
 
+        // MeetsMover for many feet near one place at one time (WayMap.StepSpots: every spot of a deck at a step): a mover's pose and its
+        // shapes worked out once, not once for each of them, and what none of them is in reach of left out at once. The same answers
+        // (R1149: 왕실 금고실's 98 movers were posed 1,900 times a step, 6 of the 14 ms a step of its map takes a slow PC).
+        struct Close
+        {
+            public Vector3 Min, Max;       // the box the mover keeps to
+            public float Wide;             // how much further out it can still touch
+            public int From, To;           // its shapes, in closeShapes
+        }
+
+        Close[] close = new Close[32];
+        Prepared[] closeShapes = new Prepared[64];
+        int closeN;
+        float closeLift;
+
+        // Every feet asked about next (MeetsClose) is within `reach` of `at`.
+        public void CloseTo(List<Mover> near, Vector3 at, float reach, double t, float r, float lift, Mover skip)
+        {
+            closeN = 0;
+            closeLift = lift;
+            int shapes = 0;
+            for (int i = 0; i < near.Count; i++)
+            {
+                var m = near[i];
+                if (m == skip) continue;
+                float rr = r + Mathf.Min(.3f, m.MaxSpeed * .025f), wide = rr + reach;
+                Vector3 min = m.Swept.min, max = m.Swept.max;
+                if (at.x < min.x - wide || at.x > max.x + wide || at.z < min.z - wide || at.z > max.z + wide
+                    || at.y + BodyHeight < min.y - wide || at.y > max.y + wide) continue;
+                var pose = PoseFar(m, t, out float unc);
+                MeetPoses++;
+                float rad = rr + Mathf.Min(unc, .5f), mid = (lift + BodyHeight) * .5f;
+                Vector3 a = at + Vector3.up * Mathf.Min(lift + rad, mid), b = at + Vector3.up * Mathf.Max(BodyHeight - rad, mid);
+                if (Beyond(m, pose, a, b, rad + reach)) continue;
+                int from = shapes;
+                for (int k = 0; k < m.Shapes.Length; k++)
+                {
+                    var p = Prepare(m.Shapes[k], pose, rad);
+                    float far = p.Reach + reach;
+                    if ((OnSegment(a, b, p.C) - p.C).sqrMagnitude > far * far) continue;
+                    if (shapes == closeShapes.Length) Array.Resize(ref closeShapes, shapes * 2);
+                    closeShapes[shapes++] = p;
+                }
+                if (shapes == from) continue;
+                if (closeN == close.Length) Array.Resize(ref close, closeN * 2);
+                close[closeN++] = new Close { Min = min, Max = max, Wide = rr, From = from, To = shapes };
+            }
+        }
+
+        public bool MeetsClose(Vector3 feet)
+        {
+            for (int i = 0; i < closeN; i++)
+            {
+                ref var c = ref close[i];
+                if (feet.x < c.Min.x - c.Wide || feet.x > c.Max.x + c.Wide || feet.z < c.Min.z - c.Wide || feet.z > c.Max.z + c.Wide
+                    || feet.y + BodyHeight < c.Min.y - c.Wide || feet.y > c.Max.y + c.Wide) continue;
+                for (int k = c.From; k < c.To; k++)
+                    if (Touches(closeShapes[k], feet, closeLift)) return true;
+            }
+            return false;
+        }
+
         // MeetsMover with each mover's pose at the eyes' 0.05 s step nearest t, from the pose cache (Cached): the flights
         // WayMap keeps against the exact movers are asked on those steps, and the cache holds them for every flight and bot.
         public bool MeetsMoverStep(List<Mover> near, Vector3 feet, double t, float r, float lift)

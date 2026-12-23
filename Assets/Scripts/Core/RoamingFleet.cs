@@ -654,7 +654,12 @@ namespace ChessFight.Network
             }
             int i = list.Count - 1;
             while (i > 0 && list[i].Start > time) i--;
-            var leg = list[i];
+            return PoseOn(list[i], time);
+        }
+
+        // Sample an already visible leg without advancing the fleet or generating future legs.
+        public Pose PoseOn(in Leg leg, double time)
+        {
             double u = time - leg.Start;
             var pose = new Pose { X = leg.FromX, Z = leg.FromZ, Yaw = leg.Heading, LegStart = leg.Start, ToX = leg.ToX, ToZ = leg.ToZ,
                                   StageStart = leg.Start, StageEnd = leg.End, HeadingFrom = leg.HeadingFrom, Heading = leg.Heading };

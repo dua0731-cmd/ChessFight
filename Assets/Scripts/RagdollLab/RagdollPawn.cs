@@ -3712,6 +3712,13 @@ namespace ChessFight.RagdollLab
             {
                 anchorPos = bodies[0].position;
                 anchorVel = Vector3.zero;
+                // R1149 (the 12-22 build test): and the anchor's body, as Teleport puts it. A puppet's stood where the pawn was
+                // built; the new host's first step then swept it all the way to the pawn at once, and its spring and damper threw
+                // the pawn faster than PawnRushRunaway lets one fly - back to its checkpoint.
+                Quaternion upright = Quaternion.LookRotation(facing, Vector3.up);
+                anchor.transform.SetPositionAndRotation(anchorPos, upright);
+                anchor.position = anchorPos;
+                anchor.rotation = upright;
                 Diving = false;
                 State = PawnState.Active;
                 StateFactor = 1f;

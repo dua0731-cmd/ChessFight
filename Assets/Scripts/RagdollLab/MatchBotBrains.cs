@@ -30,7 +30,7 @@ namespace ChessFight.RagdollLab
             void Respawned(ulong id);
         }
 
-        /// <summary>Made by the bot code once a match's race has started on the host. <c>seed</c>: the match's (each
+        /// <summary>Made by the bot code on the host while a match's start is awaited (R1149; a new host's in the race at once). <c>seed</c>: the match's (each
         /// bot's level and play type), <c>live</c>: the race is on and this PC hosts it (otherwise the bots stand).
         /// Null: no brains (no round in the scene).</summary>
         public static Func<int, Func<bool>, IRace> Race;

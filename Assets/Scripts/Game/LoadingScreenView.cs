@@ -22,6 +22,9 @@ namespace ChessFight.Game
         public bool ShowStart, CanStart;
         public string StartNote = "";
         public string Step = "", Clock = "";
+        // R1150: Step is a word for this player, not a step of the load (the match began as its matching was called off): said from
+        // the screen's first moment and without the percentage.
+        public bool Told;
         public int Percent;
         // Players the match will hold (12 for a public match): one card per seat,
         // empty ones "찾는 중". 0 shows only the players listed.

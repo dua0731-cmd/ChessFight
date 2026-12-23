@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ChessFight.Gameplay;
 using UnityEngine;
 
@@ -24,13 +25,14 @@ namespace ChessFight.BotPlay
         // off it the floor leans, and a pawn carried sideways there goes down and off (12-19 s6: 70 downs on the drums, 30 of
         // them 0.5 m west of the crown, 19 at 0.25 m, 1 on it; 17 falls into the weight shaft). Every belt node leaning more
         // than 10 degrees costs more to walk on (Risk), the more it leans: the plans keep to the crown, no way is cut.
-        void SteepBelts()
+        IEnumerable<int> SteepBeltSteps()
         {
-            if (beltOf == null || Risk == null) return;
-            int steep = 0;
+            if (beltOf == null || Risk == null) yield break;
+            int steep = 0, asked = 0;
             for (int n = 0; n < N && n < beltOf.Length; n++)
             {
                 if (beltOf[n] == null || Shut[n]) continue;
+                if ((++asked & 255) == 0) yield return FloorSlot;
                 if (!eyes.SolidFloor(P[n].x, P[n].z, P[n].y + .5f, P[n].y - .5f, out _, out float flat, out _)) continue;
                 if (flat >= .985f) continue;
                 Risk[n] += Mathf.Min(6f, (.985f - flat) * 40f);

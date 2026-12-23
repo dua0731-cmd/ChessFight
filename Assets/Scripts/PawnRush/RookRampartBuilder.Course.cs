@@ -31,7 +31,9 @@ namespace ChessFight.PawnRush
             void Cp(int n, Vector3 at, float yaw, float width, float across, float along) =>
                 CourseBuilder.CheckpointBox(b.Checkpoint(n, at, yaw, width), Vector3.zero, V(across, 3f, along));
             float walk = WallT - Parapet - .4f, mid1 = Face1 + Parapet + (WallT - Parapet) * .5f;
-            Cp(0, V(0f, 0f, 4.5f), 0f, 6f, 16f, 6f);                                                  // the glacis, in from the entry
+            // the glacis, in from the entry (R1149: its spots 3 m nearer the entry than its trigger's middle, in front of the siege
+            // ramp and the outer gate - all six stood in or behind them)
+            CourseBuilder.CheckpointBox(b.Checkpoint(0, V(0f, 0f, 1.5f), 0f, 6f), V(0f, 0f, 3f), V(16f, 3f, 6f));
             Cp(1, V(-16f, W1, mid1), 90f, 6f, walk, 20f);                                             // the outer wall's walk, at the ladders' tops
             Cp(2, V(SiegeX[0] + 3.75f, W1, mid1), 0f, 6f, 12f, walk);                                  // the walk in front of the siege towers
             Cp(3, V(25f, W2, Wall2Face(25f) + Parapet + (WallT - Parapet) * .5f), 270f, 6f, walk, 12f); // the middle wall, east

@@ -168,7 +168,9 @@ namespace ChessFight.BotPlay
             int n = WayDangers.Samples(half, speed, .5f);
             for (int i = 0; i < n; i++)
             {
-                float age = (float)WayDangers.SampleAt(t, half, i, n) - (float)e.Time;
+                // (R1149: in a real match's clock a float steps by 128 s - the age is taken before the cast there)
+                double at = WayDangers.SampleAt(t, half, i, n);
+                float age = Math.Abs(e.Time) < 1e6 ? (float)at - (float)e.Time : (float)(at - e.Time);
                 if (age < -emerge || age > End) continue;
                 float z = holeZ - Mathf.Max(0f, age) * speed, y;
                 if (age < 0f) y = Profile(holeZ) - r - .1f + Mathf.Clamp01(1f + age / Mathf.Max(.01f, emerge)) * (2f * r + .1f);
@@ -304,6 +306,12 @@ namespace ChessFight.BotPlay
         readonly Quaternion shellR;
         readonly float topSpeed;
         RoamingFleet game, copy;
+        // R1149 (JY's way, their R1128): in real time the game's own legs are read, each once its turn has begun. The copy planned
+        // the whole fleet's legs again from the race's start for every carriage, at the frame a bot first came near, and one made
+        // before a jump of the shared clock (RoamingFleet.Leapt starts its plan afresh) followed another plan than the game's.
+        // Simulated runs keep the copy: it knows a leg the frame it begins, the game's own a frame later.
+        readonly bool own = WayWorld.BuildBudgetMs > 0;
+        RoamingFleet Read => own ? game : copy;
         double lastStart = double.NegativeInfinity;
         float phase;
         Vector3 startP;
@@ -333,9 +341,9 @@ namespace ChessFight.BotPlay
                 shellH = new Vector3(RoamingCarriage.WidthOf(look), RoamingCarriage.HeightOf(look), RoamingCarriage.LengthOf(look)) * .5f;
             }
             Refresh();
-            topSpeed = copy != null ? (float)copy.TopSpeed(index) : 10f;
+            topSpeed = Read != null ? (float)Read.TopSpeed(index) : 10f;
             // the whole area the plan may put its centre in, and the body round it
-            var plan = copy ?? game;
+            var plan = Read ?? game;
             float far = shellC.magnitude + shellH.magnitude + RoamingCarriage.Lead;
             if (plan != null)
             {
@@ -367,7 +375,7 @@ namespace ChessFight.BotPlay
             game = now;
             copy = null;
             lastStart = double.NegativeInfinity;
-            if (game == null) return;
+            if (game == null || own) return;
             if (fleet != null)
             {
                 var plan = typeof(CarriageFleet).GetMethod("Plan", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -387,13 +395,17 @@ namespace ChessFight.BotPlay
             Begin();
             if (Off) return 0;
             Refresh();
-            if (copy == null || copy.Held) return 0;
+            var plan = Read;
+            if (plan == null || plan.Held) return 0;
             double clock = now + phase;
-            copy.Advance(clock);
-            copy.Prune(clock - 30.0);
-            for (int i = 0; i < copy.LegCount(index); i++)
+            if (!own)
             {
-                var leg = copy.LegAt(index, i);
+                copy.Advance(clock);
+                copy.Prune(clock - 30.0);
+            }
+            for (int i = 0; i < plan.LegCount(index); i++)
+            {
+                var leg = plan.LegAt(index, i);
                 if (leg.Start > clock) break;
                 if (leg.Start <= lastStart) continue;
                 lastStart = leg.Start;
@@ -406,8 +418,8 @@ namespace ChessFight.BotPlay
         // A plan held at home (a match not started yet): the body stands there.
         public override void Mark(IWayMarks into, double t, double half)
         {
-            if (Off || copy == null || !copy.Held) return;
-            var p = copy.At(index, t + phase);
+            if (Off || Read == null || !Read.Held) return;
+            var p = Read.At(index, t + phase);
             Body(into, p, 0f);
         }
 
@@ -429,7 +441,7 @@ namespace ChessFight.BotPlay
             for (int i = 0; i < n; i++)
             {
                 double at = Math.Min(Math.Max(WayDangers.SampleAt(t, half, i, n) + phase, leg.Start), leg.End);
-                var p = copy.At(index, at);
+                var p = own ? game.PoseOn(leg, at) : copy.At(index, at);
                 float ahead = p.Stage == RoamingFleet.Stage.Charging
                     ? Mathf.Clamp(new Vector2((float)(p.ToX - p.X), (float)(p.ToZ - p.Z)).magnitude, 0f, RoamingCarriage.Lead - .25f) : 0f;
                 Body(into, p, ahead);

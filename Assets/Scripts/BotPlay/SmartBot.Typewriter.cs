@@ -27,7 +27,7 @@ namespace ChessFight.BotPlay
         const float KeyRound = 1.4f, KeyHalf = .15f, KeyHopAt = .75f, KeyBefore = 8f, KeyPast = 1.8f;
         static readonly List<Typewriter> typewriters = new List<Typewriter>();
         static float typewritersAt = -999f;
-        float keyJumpReady;
+        double keyJumpReady;
         public int KeyHops, KeyFrames;
 
         static void FindTypewriters()
@@ -126,7 +126,8 @@ namespace ChessFight.BotPlay
             if (hop && pawn.Grounded && T >= keyJumpReady)
             {
                 input.jump = true;
-                keyJumpReady = (float)T + .6f;
+                // (R1149: a real match's clock is too big for a float - up to a minute without a hop, or no wait at all)
+                keyJumpReady = T < 1e6 ? (double)(float)((float)T + .6f) : T + .6;
                 KeyHops++;
             }
             return true;

@@ -22,6 +22,8 @@ $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.c
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Yard.cs'
 # R1048: a room a player made opening again after its match, a part of the same class.
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Again.cs'
+# R1150: a cancel that crosses the start.
+$sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Leave.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/FakeSteam.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/SessionFlowTests.cs'
 & $mono $compiler '-nologo' '-langversion:latest' '-r:System.Web.Extensions.dll' "-out:$sessionOutput" @sessionSources

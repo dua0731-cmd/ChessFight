@@ -7632,6 +7632,35 @@ public static class NetworkCoreTests
                 Check(slowFrom > 0 && m.Struggling(t) && m.Struggling(slowFrom + 5.01) && !m.Struggling(slowFrom + 4.9), "sustained slowness");
                 for (int i = 0; i < 100; i++, t += .1) m.Add(16, t);
                 Check(!m.Struggling(t) && m.AverageMs < 20, "recovered"); });
+            Test("R1149: a PC under ten frames a second for eight seconds has all but stopped, a slow one and a few long stops have not", () => {
+                var m = new FrameMonitor(); double t = 0;
+                for (; t < 5; t += .016) m.Add(16, t);
+                for (; t < 40; t += .06) { m.Add(60, t); Check(!m.Stalled(t), "17 frames a second"); }
+                Check(m.Struggling(t), "17 frames a second are slow all the same");
+                // A stop of a quarter of a second every second, 60 frames a second between them.
+                for (; t < 80; t += .25) { m.Add(250, t); for (int i = 0; i < 47; i++, t += .016) m.Add(16, t); Check(!m.Stalled(t), "stops now and then"); }
+                // A scene that loads: ten seconds in one frame, and well again.
+                t += 10; m.Add(10000, t); for (int i = 0; i < 700; i++, t += .016) { m.Add(16, t); Check(!m.Stalled(t), "one long stop"); }
+                double began = t, at = -1;
+                for (; t < began + 20; t += .165) { m.Add(165, t); if (at < 0 && m.Stalled(t)) at = t - began; }
+                Check(at >= FrameMonitor.StallSeconds && at < FrameMonitor.StallSeconds + 1.5, "six frames a second: " + at);
+                for (int i = 0; i < 120; i++, t += .016) m.Add(16, t);
+                Check(!m.Stalled(t), "it plays again");
+                // The host of 12-22: stops of half a second with a few quick frames between them. The average over frames forgets each
+                // of them before the next (so the match moved after 25 s, not 8).
+                began = t; at = -1; double low = 1000;
+                for (; t < began + 20 && at < 0; t += .5)
+                {
+                    m.Add(500, t); if (m.Stalled(t)) at = t - began;
+                    for (int i = 0; i < 6; i++, t += .02) m.Add(20, t);
+                    low = Math.Min(low, m.AverageMs);
+                }
+                Check(at >= FrameMonitor.StallSeconds && at < FrameMonitor.StallSeconds + 1.5 && low < FrameMonitor.StallMs, "stops with quick frames between them: " + at + " " + low);
+                for (int i = 0; i < 200; i++, t += .165) m.Add(165, t);
+                Check(m.Stalled(t), "and stops again"); m.Clear(); Check(!m.Stalled(t) && !m.Struggling(t) && m.AverageMs == -1, "cleared");
+                Check(HostFitness.AfterStall(1000) == 500 && HostFitness.AfterStall(1) == 1 && HostFitness.AfterStall(0) == 0 && HostFitness.AfterStall(-5) == 0, "what its machine counts for then");
+                Check(HostElection.Takeover(M(1, 100, HostFitness.AfterStall(1000)), new[] { M(2, 900, 760) }, HostElection.StruggleMargin) == 2
+                      && HostElection.Takeover(M(1, 100, HostFitness.AfterStall(1000)), new[] { M(2, 900, 740) }, HostElection.StruggleMargin) == 0, "three quarters of it are enough"); });
             Test("Match start: the host starts when everyone is ready or the slowest had its wait", () => {
                 Check(MatchStart.ShouldStart(new[] { 100, 100, 100 }, 0), "all ready");
                 Check(!MatchStart.ShouldStart(new[] { 100, 99, 100 }, MatchStart.MaxWait - .01), "one short, still waiting");
@@ -9868,8 +9897,14 @@ public static class NetworkCoreTests
                     Check(store.Mirror(self, "승규", own, 0f) == 4 && store.Mirror(self, "승규", own, 1f) == 0, "copied, then nothing new");
                     System.IO.File.AppendAllText(mine, "two\n");
                     Check(store.Mirror(self, "승규", own, 2f) == 4 && store.PlayersThisRun == 0, "only what is new, and not counted");
+                    // R1149: with the size another thread measured, a file with nothing new is left alone; one that grew is copied to its end.
+                    var measured = own.Measured();
+                    Check(own.Size == -1 && measured.Size == 8 && measured.Key == own.Key && measured.Path == own.Path && store.Mirror(self, "승규", measured, 3f) == 0, "measured, nothing new");
+                    System.IO.File.AppendAllText(mine, "three\n");
+                    Check(store.Mirror(self, "승규", measured, 4f) == 0 && store.Mirror(self, "승규", measured.Measured(), 5f) == 6, "copied once its new size is known");
+                    Check(new PlayLogSource("gone.csv", System.IO.Path.Combine(dir, "gone.csv")).Measured().Size == -1, "no such file");
                     store.Dispose();
-                    Check(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "승규 (" + self + ")", own.Key)) == "one\ntwo\n", "the copy");
+                    Check(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "승규 (" + self + ")", own.Key)) == "one\ntwo\nthree\n", "the copy");
                 }
                 finally
                 {

@@ -46,6 +46,7 @@ namespace ChessFight.ProtectKing
         Quaternion leftRest, rightRest;
         bool ready;
         float previousTime;
+        int clockJumps;
 
         public struct Sample
         {
@@ -98,13 +99,22 @@ namespace ChessFight.ProtectKing
             if (!ready) return;
             float time = RuntimeTime;
             bool reset = time < previousTime; previousTime = time;
+            bool cut = ObstacleClock.Cut(ref clockJumps);   // R1149: the clock was set elsewhere - there at once, not swept
             bool parked = false;
             if (context != null && !context.Running && !reset && !parked) { SetWarning(false); return; }
             var sample = parked ? new Sample { state = FoldingBridgeState.Open } : Evaluate(time);
             LeftAngle = sample.left;
             RightAngle = sample.right;
-            LeftPivot.MoveRotation(Rotation(LeftPivot, leftRest, LeftAngle));
-            RightPivot.MoveRotation(Rotation(RightPivot, rightRest, -RightAngle));
+            if (cut)
+            {
+                LeftPivot.rotation = Rotation(LeftPivot, leftRest, LeftAngle);
+                RightPivot.rotation = Rotation(RightPivot, rightRest, -RightAngle);
+            }
+            else
+            {
+                LeftPivot.MoveRotation(Rotation(LeftPivot, leftRest, LeftAngle));
+                RightPivot.MoveRotation(Rotation(RightPivot, rightRest, -RightAngle));
+            }
             if (State != sample.state)
             {
                 State = sample.state;

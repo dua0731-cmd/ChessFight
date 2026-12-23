@@ -173,7 +173,7 @@ namespace ChessFight.Game
             {
                 var screen = host.AddComponent<LoadingScreenView>();
                 screen.Build(content);
-                screen.CancelRequested += () => runtime.Session.Cancel();
+                screen.CancelRequested += () => runtime.Session.CancelMatching();
                 screen.AddBotRequested += () => runtime.Session.AddRoomBot();
                 screen.StartRequested += () => runtime.Session.StartGame();
                 // R533: the manager's buttons on a player's card, with that player's id (LoadingState.Keys).
@@ -276,7 +276,7 @@ namespace ChessFight.Game
             state.CourseKnown = false;
             state.Reveal = -1f;
             state.Expected = session.QueueSize * 2;
-            state.CanCancel = session.Busy && !session.WaitingForParty;
+            state.CanCancel = session.Busy && !session.WaitingForParty && !session.Leaving;
             // Development builds let public rooms take bots (M6); the leader sees
             // the button from the start, usable once it manages the room it made (R533: the manager, not the host).
             state.ShowAddBot = session.AllowPublicBots && (session.Match == 0 ? session.IsLeader : session.IsManager);
@@ -486,7 +486,9 @@ namespace ChessFight.Game
             session.ReportLoading(percent);
             if (view == null) return;
             view.State.Percent = percent;
-            view.State.Step = step;
+            string undone = session.LeaveUndone;   // R1150: called off as the match started
+            view.State.Step = undone != "" ? undone : step;
+            view.State.Told = undone != "";
             var state = view.State;
             state.Matching = false;
             state.Room = false;

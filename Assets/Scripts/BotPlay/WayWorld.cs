@@ -27,6 +27,13 @@ namespace ChessFight.BotPlay
             this.world = world;
             this.round = round;
             this.routeOf = routeOf;
+            // (R1149: what is kept for every map was the last match's too - the room for kept marks filled match after match till
+            // nothing new was kept, and the last round's things stayed held. In a real match only: a run of several offline goes on
+            // as it was measured)
+            if (!ObstacleClock.Shared) return;
+            WayMap.KeptCodes = 0;
+            WayMap.CostBook.Clear();
+            WayPilot.ForgetClaims();
         }
 
         static bool SameRoute(List<Vector3> a, List<Vector3> b)
@@ -48,8 +55,12 @@ namespace ChessFight.BotPlay
             {
                 if (map != null)
                 {
+                    // (R1149, real time: one still being made - made again as the team came to its section, Rebuild - is hurried, not
+                    // finished in this frame: the bot walks the route till it is done, as one that finds it Unready)
+                    if (map.Building && !prebuilding && BuildBudgetMs > 0) { map.Wanted = true; return null; }
                     // (a map still being made, or brought up to the clock, is finished now: a bot needs it)
                     if (map.Building) FinishBuild(map);
+                    if (!prebuilding && Late(map, ObstacleClock.Now)) return null;
                     if (map.Warming) map.Warm(ObstacleClock.Now, 1e9);
                     used[map] = ObstacleClock.Now;
                 }
@@ -106,8 +117,11 @@ namespace ChessFight.BotPlay
             public IEnumerator<int> It;
             public int Section, Team, Seeds;
             public Vector3 Start;
-            public double FloorMs, Ms, Began;
+            public double FloorMs, Ms, Began, DoneAt;
             public bool Done, Back;      // (Back: a back map - its floor is all of it)
+            public WayMap Old;           // R1128: a map made again in real time - the one it takes the place of when done (Rebuild.cs)
+            public double CatchMs;       // R1128: its catch-up to the clock after the build (way_caught)
+            public int CatchCalls;
         }
 
         // A map's pieces: its floor, then its timetable, dangers and field from the moment the floor is done (less to catch up).
@@ -177,7 +191,10 @@ namespace ChessFight.BotPlay
             {
                 // (a map a bot waits for: on to the clock before it is handed over)
                 bool caught;
-                try { caught = job.Map.CatchUp(ObstacleClock.Now, budgetMs > 0 ? budgetMs : 1e9); }
+                // (R1149: more of it once it has been at it for 10 s, as BringUp - for one that no bot waits for, twice at most)
+                double more = Math.Max(1.0, (ObstacleClock.Now - job.DoneAt) / 10.0);
+                if (!job.Map.Wanted) more = Math.Min(2.0, more);
+                try { caught = job.Map.CatchUp(ObstacleClock.Now, budgetMs > 0 ? budgetMs * more : 1e9); }
                 catch (Exception e)
                 {
                     caught = true;
@@ -186,8 +203,13 @@ namespace ChessFight.BotPlay
                 double cms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
                 buildMs += cms;
                 PlanSpent(cms);
+                job.CatchMs += cms;
+                job.CatchCalls++;
                 if (!caught) return false;
+                world.Line("way_caught")?.I("sec", job.Section).I("team", job.Team).F("ms", (float)job.CatchMs, "0").I("calls", job.CatchCalls)
+                     .I("again", job.Old != null ? 1 : 0).F("build_s", (float)(ObstacleClock.Now - job.Began), "0.#").End();
                 job.Map.Building = false;
+                if (job.Old != null) SwapIn(job);   // R1128 (WayWorld.Rebuild.cs)
                 return true;
             }
             bool done;
@@ -220,8 +242,57 @@ namespace ChessFight.BotPlay
             BuiltLater++;
             Built(job);
             job.Done = true;
-            if (job.Map.Wanted && budgetMs > 0) return false;   // (CatchUp next)
+            job.DoneAt = ObstacleClock.Now;
+            // (CatchUp next; a map made again too, R1128. R1149: not one with no way at all - it is never ticked, and to bring one on
+            // to the clock can take a slow PC 10 s of its frames)
+            bool idle = job.Map.NoWay && job.Map.PartialAt < 0f && !TickNoWay;
+            if ((job.Map.Wanted || job.Old != null) && budgetMs > 0 && !idle) return false;
             job.Map.Building = false;
+            if (job.Old != null) SwapIn(job);
+            return true;
+        }
+
+        // R1149, real time: a map that is behind the clock as a bot comes to it - still being made ready (Warm: the team ran faster
+        // than it), or left alone since it was made - was brought up to it in that one frame, 4.1 s for 왕실 금고실's whole window
+        // (JY's PC, 12-21). It is brought up over the frames now, before any build (Builds), and the route's rules have the bots
+        // till it is there, as with one still being made (Unready). A map with no way across is not ticked: never late.
+        readonly Dictionary<WayMap, double> late = new Dictionary<WayMap, double>();   // (since when)
+
+        bool Late(WayMap map, double now, int steps = 15)
+        {
+            if (BuildBudgetMs <= 0 || (map.NoWay && map.PartialAt < 0f && !TickNoWay)) return false;
+            if (late.ContainsKey(map)) return true;
+            // (one whose timetable is all there but not yet the dangers' marks on it, 128 steps of them, is late too)
+            if (!map.Short(now, steps) && !map.Warming) return false;
+            map.Unwarm();
+            late[map] = now;
+            return true;
+        }
+
+        // The one that has waited longest, WantedBuildMs of it - and more once it has waited 10 s, so that it gets there on a PC
+        // that needs that much a frame only to keep up with the clock. True when there was one.
+        bool BringUp()
+        {
+            if (late.Count == 0) return false;
+            WayMap map = null;
+            foreach (var kv in late) if (map == null || kv.Value < late[map]) map = kv.Key;
+            double now = ObstacleClock.Now;
+            long s0 = Stopwatch.GetTimestamp();
+            bool there;
+            try { there = map.CatchUp(now, WantedBuildMs * Math.Max(1.0, (now - late[map]) / 10.0)); }
+            catch (Exception e)
+            {
+                there = true;
+                world.Line("way_error")?.S("what", "bring_up").I("sec", map.Section).S("msg", e.GetType().Name + ": " + e.Message).End();
+            }
+            double ms = (Stopwatch.GetTimestamp() - s0) * 1000.0 / Stopwatch.Frequency;
+            buildMs += ms;
+            PlanSpent(ms);
+            if (ms > 20.0) NoteSpike("way_late sec " + map.Section + " " + ms.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms");
+            if (!there) return true;
+            world.Line("way_late")?.I("sec", map.Section).F("s", (float)(now - late[map]), "0.#").End();
+            late.Remove(map);
+            used[map] = now;
             return true;
         }
 
@@ -233,11 +304,16 @@ namespace ChessFight.BotPlay
 
         public void Builds()
         {
+            if (BringUp()) return;
             if (jobs.Count == 0) return;
             var job = jobs[0];
             foreach (var j in jobs) if (j.Map.Wanted) { job = j; break; }
             double room = BuildBudgetMs;
             if (job.Map.Wanted) room = WantedBuildMs;
+            // (R1149: one made again, with only the clock left to catch up with, has 3 ms of every frame. In what the frame left over it
+            // made fewer steps than the clock, under 35 frames a second in 왕실 금고실, and never got there - nor did any map behind it
+            // begin)
+            else if (job.Done) room = Math.Min(3.0, WantedBuildMs);
             else if (PlanBudgetMs > 0)
             {
                 if (budgetFrame != Time.frameCount) { budgetFrame = Time.frameCount; budgetSpent = 0; }
@@ -249,8 +325,25 @@ namespace ChessFight.BotPlay
                 }
             }
             buildSkips = 0;
-            if (RunJob(job, room)) jobs.Remove(job);
+            // (R1128: a call over 20 ms - a piece far over its room - logged, and named in the host's slow-frame line)
+            string what = job.Done ? "catch_up" : job.Back ? "back" : "build";
+            bool again = job.Old != null, wanted = job.Map.Wanted;
+            long s0 = Stopwatch.GetTimestamp();
+            Array.Copy(WayMap.Spent, spentBefore, spentBefore.Length);
+            bool done = RunJob(job, room);
+            double ms = (Stopwatch.GetTimestamp() - s0) * 1000.0 / Stopwatch.Frequency;
+            if (ms > 20.0 && buildSpikes < 200)
+            {
+                buildSpikes++;
+                string parts = SpentParts();
+                world.Line("way_build_spike")?.I("sec", job.Section).I("team", job.Team).S("what", what).F("ms", (float)ms, "0")
+                     .F("room", (float)room, "0.#").I("wanted", wanted ? 1 : 0).I("again", again ? 1 : 0).S("parts", parts).End();
+                NoteSpike("way_build sec " + job.Section + " " + what + (again ? " (made again)" : wanted ? " (wanted)" : "") + " "
+                          + ms.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms" + (parts.Length > 0 ? " (" + parts + ")" : ""));
+            }
+            if (done) jobs.Remove(job);
         }
+        int buildSpikes;
 
         // Real time: the first section's map is made a piece at a time too (WantedBuildMs a frame), and the bots walk its route
         // until it is done (Unready; the runner's RouteOnly): its 2 s at the go stopped every match there (12-18). 8 ms a
@@ -261,7 +354,8 @@ namespace ChessFight.BotPlay
         // The section's map is still being made: the bot walks the route meanwhile, and the build is hurried.
         public bool Unready(int section, int team)
         {
-            if (!maps.TryGetValue(section * 2 + team, out var map) || map == null || !map.Building) return false;
+            if (!maps.TryGetValue(section * 2 + team, out var map) || map == null) return false;
+            if (!map.Building) return late.ContainsKey(map);
             map.Wanted = true;
             return true;
         }
@@ -272,6 +366,8 @@ namespace ChessFight.BotPlay
         {
             // (a map made already is read without counting as used, so the next section's map is not ticked early)
             if (!maps.TryGetValue(section * 2 + team, out var map)) map = MapOf(section, team);
+            // (R1149, real time: not known yet - the route's rules meanwhile, as Unready)
+            else if (map != null && map.Building && !prebuilding && BuildBudgetMs > 0) { map.Wanted = true; return true; }
             else if (map != null && map.Building) FinishBuild(map);
             return map != null && map.NoWay;
         }
@@ -288,8 +384,11 @@ namespace ChessFight.BotPlay
             if (!backs.TryGetValue(key, out var back))
             {
                 if (maps.TryGetValue(key, out var made) && made != null && made.Building) return null;   // (not yet known: Unready)
-                back = MakeBack(section, team, NoWay(section, team), false);
+                back = MakeBack(section, team, NoWay(section, team), true);
             }
+            // (R1149, real time: one still being made is hurried, and the route's rules have the bot meanwhile - finished here it
+            // stopped a race for 1.3 s)
+            if (back != null && back.Building && BuildBudgetMs > 0) { back.Wanted = true; return null; }
             // (one still being made: the rest now - a bot fell there before it was done)
             if (back != null && back.Building) FinishBuild(back);
             return back;
@@ -374,7 +473,8 @@ namespace ChessFight.BotPlay
         public void Prebuild()
         {
             var watch = Stopwatch.StartNew();
-            int made = 0, failed = 0, first = -1;
+            int made = 0, failed = 0;
+            first = -1;
             prebuilding = true;
             for (int section = 0; section < round.Sections.Count; section++)
             {
@@ -427,6 +527,17 @@ namespace ChessFight.BotPlay
             budgetSpent += ms;
         }
 
+        // R1149: once a frame before a real match's go: the maps the bots start on are made first (Unready: Wanted), then ticked as
+        // if they were used, so that none is behind the clock at the first step.
+        public void Ready()
+        {
+            if (first < 0) return;
+            for (int team = 0; team < 2; team++)
+                if (!Unready(first, team)) MapOf(first, team);
+            Tick();
+        }
+        int first = -1;      // the first section with a map (Prebuild)
+
         // Once a frame, before the bots step: the maps anyone has used in the last seconds go on with the clock.
         public double TickGap;                                           // real time: at least this long between two ticks
         // -botWayTickNoWay: maps with no way across warmed and ticked as before 12-18 21:10 (to compare)
@@ -440,14 +551,19 @@ namespace ChessFight.BotPlay
         public float PartialValue(int section, int team, Vector3 feet, out float at, out float from, out float along)
         {
             at = from = along = -1f;
-            if (!Partial || !maps.TryGetValue(section * 2 + team, out var map) || map == null || map.Building || map.PartialAt < 0f) return WayMap.Far;
+            if (!Partial || !maps.TryGetValue(section * 2 + team, out var map) || map == null || map.Building || map.PartialAt < 0f
+                || late.ContainsKey(map)) return WayMap.Far;   // (R1149: behind the clock - the route's rules till it is there)
             at = map.PartialAt;
             from = map.PartialFrom;
             along = map.AlongOf(feet);
             int n = map.NodeNear(feet, 1.6f, 1.2f);
             if (n < 0) return WayMap.Far;
             // (a bot on its way, walked by the route's rules or not: the map is kept up with the clock, ready for the planner)
-            if (map.V[n] < WayMap.Reached) used[map] = ObstacleClock.Now;
+            if (map.V[n] < WayMap.Reached)
+            {
+                if (Late(map, ObstacleClock.Now, 5)) { at = from = along = -1f; return WayMap.Far; }
+                used[map] = ObstacleClock.Now;
+            }
             map.StageOf(map.V[n], ref at, ref from);   // (the break its way ends at: WayMap.Stages.cs)
             return map.V[n];
         }
@@ -475,6 +591,8 @@ namespace ChessFight.BotPlay
             return false;
         }
 
+        public static int Rewarmed;   // (R1128: maps warmed again after they fell behind the clock)
+
         void Warm(double now)
         {
             for (int team = 0; team < 2; team++)
@@ -488,6 +606,15 @@ namespace ChessFight.BotPlay
                     // second game of 12-18: 왕실 금고실's was marked used here for 7.5 minutes while two bots stood within 25 s of
                     // 대연회장's end, and its decks' solve took 30-42 ms each second of it)
                     if (next.NoWay && next.PartialAt < 0f && !TickNoWay) continue;   // (-botWayPartial: one with a way to its break is planned on)
+                    // (R1128: one warmed long ago and then left - its team fell back from the section's end, no tick for 38 s or
+                    // more - has a window behind the clock, and its next tick would fill it all again at once: 4.1 s for 왕실
+                    // 금고실 in a 6v6 bench, 12-21. Warmed again a little at a time, from where its window stands)
+                    if (next.Warmed && next.Behind(now))
+                    {
+                        next.Unwarm();
+                        Rewarmed++;
+                        world.Line("way_rewarm")?.I("sec", section).I("team", team).End();
+                    }
                     if (next.Warmed) { used[next] = now; break; }
                     try
                     {
@@ -522,6 +649,10 @@ namespace ChessFight.BotPlay
             foreach (var kv in used)
             {
                 if (now - kv.Value > 5.0 || (kv.Key.NoWay && kv.Key.PartialAt < 0f && !TickNoWay)) continue;
+                // (R1149, real time: used again after it was left alone - a bot back near the way to a break, PartialValue; the next
+                // section's as its team comes to the end once more, Warm - it is brought up over the frames, not in this tick: 1.5 s
+                // in one frame for 왕실 금고실's, bench 12-23)
+                if (Late(kv.Key, now)) continue;
                 long s0 = Stopwatch.GetTimestamp();
                 Array.Copy(WayMap.Spent, spentBefore, spentBefore.Length);
                 try
@@ -532,13 +663,11 @@ namespace ChessFight.BotPlay
                     if (ms > 25.0 && spikes < 200)
                     {
                         spikes++;
-                        string parts = "";
-                        for (int i = 0; i < spentBefore.Length; i++)
-                        {
-                            double p = (WayMap.Spent[i] - spentBefore[i]) * 1000.0 / Stopwatch.Frequency;
-                            if (p >= 1.0) parts += (parts.Length > 0 ? " " : "") + WayMap.SpentName(i) + "=" + p.ToString("0");
-                        }
+                        string parts = SpentParts();
                         world.Line("way_spike")?.I("sec", kv.Key.Section).F("ms", (float)ms, "0").S("parts", parts).End();
+                        // (R1128: the host's slow-frame line says it too - a hosted world writes no log)
+                        NoteSpike("way_spike sec " + kv.Key.Section + " " + ms.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                                  + " ms" + (parts.Length > 0 ? " (" + parts + ")" : ""));
                     }
                 }
                 catch (Exception e)
@@ -556,6 +685,30 @@ namespace ChessFight.BotPlay
         }
 
         double errorAt;
+
+        // R1128: the last map tick over 25 ms (its section, its milliseconds, its parts) and the frame it was in, for the
+        // host's slow-frame line (PawnRushBotRunner.HostedUpdate).
+        public static string SpikeNote;
+        public static int SpikeFrame = -1;
+
+        static void NoteSpike(string note)
+        {
+            int frame = UnityEngine.Time.frameCount;
+            SpikeNote = SpikeFrame == frame && SpikeNote != null ? SpikeNote + "; " + note : note;
+            SpikeFrame = frame;
+        }
+
+        // The pieces' parts since spentBefore was taken, 1 ms and over ("floor=12 hops=30").
+        string SpentParts()
+        {
+            string parts = "";
+            for (int i = 0; i < spentBefore.Length; i++)
+            {
+                double p = (WayMap.Spent[i] - spentBefore[i]) * 1000.0 / Stopwatch.Frequency;
+                if (p >= 1.0) parts += (parts.Length > 0 ? " " : "") + WayMap.SpentName(i) + "=" + p.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+            }
+            return parts;
+        }
 
         // The milliseconds spent so far on the maps' ticks and on the pilots' plans (frame_stats' way_parts).
         public double TickMs => tickMs;

@@ -289,7 +289,23 @@ namespace ChessFight.Network
     public sealed class PlayLogSource
     {
         public readonly string Key, Path;
-        public PlayLogSource(string key, string path) { Key = key; Path = path; }
+        /// <summary>Its size when it was last looked at (<see cref="Measured"/>); -1: not looked at.</summary>
+        public readonly long Size;
+        public PlayLogSource(string key, string path, long size = -1) { Key = key; Path = path; Size = size; }
+
+        /// <summary>R1149: the same with its size now (any thread).</summary>
+        public PlayLogSource Measured() => new PlayLogSource(Key, Path, SizeOf(Path));
+
+        /// <summary>A file's size, -1 when there is none.</summary>
+        public static long SizeOf(string path)
+        {
+            try
+            {
+                var info = new FileInfo(path);
+                return info.Exists ? info.Length : -1;
+            }
+            catch (Exception) { return -1; }
+        }
     }
 
     /// <summary>R1013: how fast pieces go. A match (or the waiting room, the practice yard) shares Steam's connection to
@@ -330,9 +346,9 @@ namespace ChessFight.Network
         public const int MaxFiles = 300;
     }
 
-    /// <summary>R1013: the sending side for one collector. <see cref="Update"/> with the files to offer every second or
-    /// two (sizes are measured there), <see cref="OnWant"/> with each answer, and <see cref="Next"/> every frame for the
-    /// next message to send (null: nothing now).</summary>
+    /// <summary>R1013: the sending side for one collector. <see cref="Update"/> with the files to offer every few seconds
+    /// (R1149: their sizes measured already, on another thread), <see cref="OnWant"/> with each answer, and
+    /// <see cref="Next"/> every frame for the next message to send (null: nothing now).</summary>
     public sealed class PlayLogSender : IDisposable
     {
         sealed class FileState
@@ -366,7 +382,7 @@ namespace ChessFight.Network
             var next = new List<FileState>();
             foreach (var source in sources)
             {
-                long size = SizeOf(source.Path);
+                long size = source.Size >= 0 ? source.Size : PlayLogSource.SizeOf(source.Path);
                 if (size < 0) continue;
                 var f = files.FirstOrDefault(s => s.Source.Key == source.Key) ?? new FileState();
                 if (f.Source != null && f.Source.Path != source.Path) Forget(f.Source.Path);
@@ -460,16 +476,6 @@ namespace ChessFight.Network
             }
         }
 
-        static long SizeOf(string path)
-        {
-            try
-            {
-                var info = new FileInfo(path);
-                return info.Exists ? info.Length : -1;
-            }
-            catch (Exception) { return -1; }
-        }
-
         public void Dispose()
         {
             foreach (var stream in readers.Values) stream.Dispose();
@@ -546,6 +552,8 @@ namespace ChessFight.Network
             if (self == 0 || source == null || !PlayLogFiles.ValidKey(source.Key)) return 0;
             var p = Of(self, name);
             long have = Math.Max(0, Have(p, source.Key));
+            // R1149: nothing new in it: not opened (opening every file every 5 s stopped a collector's game for 0.1 - 0.3 s).
+            if (source.Size >= 0 && Math.Min(source.Size, PlayLogLimits.MaxFile) <= have) return 0;
             long copied = 0;
             try
             {

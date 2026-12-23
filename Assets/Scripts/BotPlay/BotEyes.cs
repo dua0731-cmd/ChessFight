@@ -665,9 +665,27 @@ namespace ChessFight.BotPlay
 
         double tickErrorAt;
 
+        // R1149: the obstacles' clock as the last physics step read it - the moment every body stands at. In a real match that is
+        // the shared clock, not the scene's: with the scene's time here every exact mover near a bot was checked against its pose
+        // of 1.8 billion seconds ago, found wrong and not trusted for 3 s, over and over (the bots stood at such movers or walked
+        // into them, and no pose asked could be kept). Called by the runner each physics step, before the obstacles' own.
+        double stepClock = double.NaN, lastNow, lastOffset;
+        int lastFrame = -9;
+        public void Stepped() => stepClock = ObstacleClock.Now;
+
         void TickInner(List<SmartBot> bots)
         {
-            double now = ObstacleClock.Now, fixedNow = Time.fixedTimeAsDouble;
+            double now = ObstacleClock.Now;
+            bool shared = ObstacleClock.Shared;
+            double fixedNow = !shared ? Time.fixedTimeAsDouble + ObstacleClock.SceneOffset : double.IsNaN(stepClock) ? now : stepClock;
+            // (what has no body stands as the last frame drew it; the shared clock goes on in physics steps, not by deltaTime)
+            double drawn = shared && lastFrame == Time.frameCount - 1 ? lastNow : now - Time.deltaTime;
+            lastNow = now;
+            lastFrame = Time.frameCount;
+            // (the shared clock set over by a stop of this PC: a pose foretold before it is not checked across the gap)
+            double offset = now - Time.fixedTimeAsDouble;
+            if (shared && Math.Abs(offset - lastOffset) > .02) foreach (var m in Movers) m.HasPred = false;
+            lastOffset = offset;
             if (now >= nextNear) { nextNear = now + NearEvery; MarkNear(bots, now); }
             for (int i = 0; i < Movers.Count; i++)
             {
@@ -675,7 +693,7 @@ namespace ChessFight.BotPlay
                 if (m.Dead || !m.Present || (m.Exact && !m.Near)) continue;
                 if (m.Root == null) { m.Dead = true; continue; }
                 bool body = m.Body != null;
-                double at = body ? fixedNow : now - Time.deltaTime;
+                double at = body ? fixedNow : drawn;
                 if (at - m.LastT < SampleEvery) continue;
                 Record(m, at, body ? m.Body.position : m.Root.position, body ? m.Body.rotation : m.Root.rotation);
             }

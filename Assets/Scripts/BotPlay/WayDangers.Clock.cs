@@ -100,7 +100,9 @@ namespace ChessFight.BotPlay
             long k0 = (long)Math.Floor((a - After - T.RingShake - T.StrikeTime(0)) / period), k1 = (long)Math.Floor((b + Before - T.StrikeTime(0)) / period);
             for (long m = Math.Max(0, k0); m <= k1; m++)
             {
-                double on = T.StrikeTime(m) - Before, off = T.StrikeTime(m) + T.RingShake + After;
+                // (R1149: StrikeTime counts in float - 128 s off in a real match's clock; from the first strike there)
+                double strike = Math.Abs(t) < 1e6 ? T.StrikeTime(m) : T.StrikeTime(0) + m * period;
+                double on = strike - Before, off = strike + T.RingShake + After;
                 if (off <= a || on > b) continue;
                 for (int i = 0; i < areas.Count; i++) into.Where(areas[i], hits[i], false);
                 return;

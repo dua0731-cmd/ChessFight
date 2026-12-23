@@ -12,7 +12,14 @@ namespace ChessFight.BotPlay
     {
         bool warmStarted;
         public bool Warmed { get; private set; }
+        // R1128: Advance's own test for a window too far behind to go on with (it fills it all again, at once), and a warmed
+        // map so far behind warmed again (WayWorld.Warm).
+        public bool Behind(double now) => (long)Math.Floor(now / Dt) > KTop - 60;
+        public void Unwarm() => Warmed = false;
         public bool Warming => warmStarted && !Warmed;
+        // R1149: more than so many of its window's steps, a tenth of a second each, are still to be made (a map in use is at most a
+        // tick or two short of it): its next tick would make them all in one frame, 14 ms each for 왕실 금고실's on a slow PC.
+        public bool Short(double now, int steps = 15) => (long)Math.Floor(now / Dt) + Ahead - KTop > steps;
 
         // A map just made a piece at a time for a bot waiting at its section (WayWorld.Unready): its window, made from the build's
         // moment, brought on to the clock within budgetMs a call - the steps since then only, not the whole window afresh as Warm's

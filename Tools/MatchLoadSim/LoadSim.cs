@@ -53,7 +53,7 @@ public static class LoadSim
         public int Id; public readonly List<Player> Members = new List<Player>();
         public string Mode; public int Size;
         public double Arrived, Queued = -1, FirstQueued = -1, Matched = -1, RequeueAt = -1, Patience, YardAt = -1;
-        public bool Formed, WantYard, YardAsked, Left;
+        public bool Formed, WantYard, YardAsked, Left, Stopping;
         public int Searches, Cancels, Stops;
         public ulong Room, LastMatch;
         // What its leaders did with Steam until the match (FakeSteam.Hook, the session's own lines) and where the wait went.
@@ -288,6 +288,16 @@ public static class LoadSim
             if (s.Match != 0 && s.Match != party.LastMatch) party.RoomsEntered++;
             party.LastMatch = s.Match;
         }
+        // R1150: 매칭 취소 asks the room's host first (SteamSession.Leaving). Once it has gone through most search again; one
+        // whose match had started meanwhile is in it with its party (StartedAt).
+        if (party.Stopping)
+        {
+            if (s.Leaving) return;
+            party.Stopping = false; party.Cancels++;
+            if (rng.NextDouble() < cfg.Requeue) party.RequeueAt = now + 3 + rng.NextDouble() * 12;
+            else { party.Left = true; gaveUp += party.Alive; foreach (var m in party.Members.Where(m => !m.Off && !m.Done)) Quit(m); }
+            return;
+        }
         if (party.Queued < 0)
         {
             if (now < party.RequeueAt || s.Busy) return;
@@ -307,13 +317,8 @@ public static class LoadSim
             return;
         }
         if (party.WantYard && !party.YardAsked && now >= party.YardAt) { party.YardAsked = true; s.GoToYard(); }
-        // Tired of waiting: 매칭 취소, then most search again.
-        if (now - party.Queued > party.Patience && !s.MatchSoon)
-        {
-            s.Cancel(); party.Cancels++; party.Queued = -1; party.Patience = Patience();
-            if (rng.NextDouble() < cfg.Requeue) party.RequeueAt = now + 3 + rng.NextDouble() * 12;
-            else { party.Left = true; gaveUp += party.Alive; foreach (var m in party.Members.Where(m => !m.Off && !m.Done)) Quit(m); }
-        }
+        // Tired of waiting: 매칭 취소.
+        if (now - party.Queued > party.Patience && !s.MatchSoon) { s.Cancel(); party.Stopping = true; party.Queued = -1; party.Patience = Patience(); }
     }
 
     // The practice yard's scene comes up a few seconds after the session wants it, and goes once the session lets go.

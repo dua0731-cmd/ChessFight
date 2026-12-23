@@ -10,13 +10,13 @@ using UnityEngine;
 namespace ChessFight.BotPlay
 {
     // R1124 (user 12-20 "규칙 기반 봇으로 연결 해"; JY's handoff multiplayer-bots-handoff.md): the runner on a real match's
-    // host - "hosted". The game's link (SteamPawnRushLink.Bots.cs) asks for it through MatchBotBrains.Race once the race has
-    // gone and joins every seat: the bots, driven here, and the people, watched here (SmartBot.ForSeat, as a person's seat
+    // host - "hosted". The game's link (SteamPawnRushLink.Bots.cs) asks for it through MatchBotBrains.Race while the start is
+    // awaited (R1149; once the race had gone before) and joins every seat: the bots, driven here, and the people, watched here (SmartBot.ForSeat, as a person's seat
     // offline) so the bots see and answer them. What the runner does offline as the match's own host is the link's here:
     // the round, the pawns, the checkpoints and the respawns, the mini-games' end, the crown, the result. So hosted:
     //  - no scene load, no spawn, no finish.Register, no respawn teleport (the link puts a bot back and says so: Respawned);
-    //  - no safety net: no rescue teleport (a cheat to anyone watching a real match; JY's handoff 4.3), no stand-ins for
-    //    the mini-games, no time limit, no end of match;
+    //  - no rescue teleport (a cheat to anyone watching a real match; JY's handoff 4.3; the safety net's progress clocks do run,
+    //    R1149), no stand-ins for the mini-games, no time limit, no end of match;
     //  - no files: the log writes nowhere (BotPlayLog.Off), no memory on disk, no record, no overlay;
     //  - nothing of the host's own game touched: its sound, frame rate, screen overlay and settings stay as they are.
     // The settings are what JY played with on 12-20 (BotPlayConfig.ForHost). Each bot plays only through SetInput and its
@@ -151,15 +151,48 @@ namespace ChessFight.BotPlay
             catch (Exception) { return false; }
         }
 
+        // A host's budgets, after MakeEyes' own (JY's, R1128). What the bots know of what comes keeps MakeEyes' values - the
+        // searches, the marks of a charge (FreshBudgetMs), the decks' solve, the next map made ready. JY tried them all smaller on
+        // a Steam host on 12-21, before the pace's clock was found to be the lag, and took them back the same day ("이제 렉은
+        // 없는데, 너무 멍청해졌어"): with half the marking a third of a carriage's charge went by unmarked. Smaller here are only the
+        // maps no bot waits for (BuildBudgetMs), and what one tick may add for dangers new to it (FreshCapMs).
+        void HostBudgets()
+        {
+            if (world.Way == null) return;
+            if (WayWorld.BuildBudgetMs > 0) WayWorld.BuildBudgetMs = 1.5;
+            WayMap.FreshCapMs = 4.0;
+        }
+
+        // A map bots wait for (the route's rules have them meanwhile, blind to the devices): what a frame's bots have left of
+        // MakeEyes' 8 ms, 3 at least. Under 50 fps less: a millisecond off for each such frame, down to the 3, and back .03 for
+        // each better one (12-23, a slow PC: 8 ms all the time held it at 37 fps until the map was made).
+        const double WaitedMs = 8.0, WaitedLeastMs = 3.0;
+        const float WaitedFrame = .02f;
+        double waited = WaitedMs;
+
+        // Before the go: most of a frame behind the loading screen, where a long one is seen by nobody (a second and more of it: the
+        // start is told 5 s ahead, the screen opens 3.5 s ahead), then WaitedMs whatever the frame rate - 3, 2, 1 is counted and
+        // nobody moves. On a PC whose frame is long anyway WaitedRoom fell to its 3 ms in the first moments, and the first section's
+        // maps (2 - 3 s of a laptop's work) came 5 - 10 s into the race: until then the bots go by the route, blind to the devices.
+        const double CoveredMs = 30.0;
+
+        double WaitedRoom(double spent)
+        {
+            waited = Time.unscaledDeltaTime > WaitedFrame ? Math.Max(WaitedLeastMs, waited - 1.0) : Math.Min(WaitedMs, waited + 0.03);
+            return Math.Max(WaitedLeastMs, waited - spent);
+        }
+
         // Update's bot loop on a real match's host.
         void HostedUpdate()
         {
             if (round == null || world == null) return;
+            long began = System.Diagnostics.Stopwatch.GetTimestamp();
             float now = Time.time;
             if (!HostLive())
             {
                 // Before the go, after the finish, or this PC no longer hosting: the bots stand.
                 foreach (var b in bots) if (!b.IsSeat && b.Pawn != null) b.Pawn.SetInput(default);
+                HostReady(began);
                 return;
             }
             if (!racing)
@@ -169,9 +202,12 @@ namespace ChessFight.BotPlay
                 if (config.Eyes && config.Smart && !eyesMade)
                 {
                     MakeEyes();
+                    HostBudgets();
                     eyesMade = true;
                 }
                 foreach (var b in bots) b.ProgressAt = now;
+                double made = MsSince(began);
+                if (made >= 25.0) SectionPlaytest.Mark($"봇 두뇌 만들기 {made:0}ms", once: false);
                 return;
             }
             float clock = RaceClock;
@@ -196,8 +232,39 @@ namespace ChessFight.BotPlay
                     if (!b.IsSeat && b.Pawn != null) b.Pawn.SetInput(default);
                 }
             }
-            if (world.Way != null) world.Way.Builds();
+            if (world.Way != null)
+            {
+                WayWorld.WantedBuildMs = WaitedRoom(MsSince(began));
+                world.Way.Builds();
+            }
+            // (R1149: for the "[끊김]" lines of the player's log - how much of a long frame was the bots', and what of the maps took
+            // long in it)
+            double spent = MsSince(began);
+            if (spent >= 25.0) SectionPlaytest.Mark($"봇 두뇌 {spent:0}ms" + (WayWorld.SpikeFrame == Time.frameCount ? " (" + WayWorld.SpikeNote + ")" : ""), once: false);
         }
+
+        // R1149: before the go (3, 2, 1 being counted): the eyes, and the first section's maps a piece at a time, kept up with the
+        // clock once they are there. At the go the bots only start - and have their maps from the first step, not some seconds on.
+        void HostReady(long began)
+        {
+            if (racing || !config.Eyes || !config.Smart || bots.Count == 0) return;
+            if (!eyesMade)
+            {
+                eyesMade = true;   // (tried once: a fault in it is not met again in every frame of the wait - the bots go by the route, as ever)
+                MakeEyes();
+                HostBudgets();
+                double made = MsSince(began);
+                if (made >= 25.0) SectionPlaytest.Mark($"봇 두뇌 만들기 {made:0}ms", once: false);
+                return;
+            }
+            if (world.Eyes != null) world.Eyes.Tick(world.Bots);   // (what moves, and how: known as the maps are made)
+            if (world.Way == null) return;
+            world.Way.Ready();
+            WayWorld.WantedBuildMs = Math.Max(WaitedLeastMs, (LoadingScreenView.Showing ? CoveredMs : WaitedMs) - MsSince(began));
+            world.Way.Builds();
+        }
+
+        static double MsSince(long began) => (System.Diagnostics.Stopwatch.GetTimestamp() - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
 
         void HostStep(Bot b, float now, float clock, float dt)
         {
@@ -211,6 +278,7 @@ namespace ChessFight.BotPlay
                 // A person: only seen (its own PC gives its input).
                 b.Smart?.Observe(b.Pawn, clock, dt);
                 WatchState(b, clock);
+                SafetyNet(b, now, clock);
                 return;
             }
             var input = b.Smart != null ? b.Smart.Step(b.Pawn, target, wait, clock, dt) : b.Brain.Step(b.Pawn, target, wait, clock, dt);
@@ -227,6 +295,9 @@ namespace ChessFight.BotPlay
             b.Pawn.SetInput(input);
             WatchState(b, clock);
             Promote(b, now, clock);
+            // (R1149: the progress clocks only - who gets on may scuffle again, SmartBot.WsBrawled, and a climb waits for a bot that
+            // stands. Without them a bot in a real match left everybody alone after its second scuffle. The net's rescue stays off)
+            SafetyNet(b, now, clock);
         }
 
         // CheckRespawn's look without its teleport: a body below the world, not finite or flung is the link's to put back
