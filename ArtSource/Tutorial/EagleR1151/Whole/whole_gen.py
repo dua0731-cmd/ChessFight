@@ -276,16 +276,28 @@ def swap(b):
     return b[:-2] + "_R" if b.endswith("_L") else b
 
 
-def ring_round(f, cc, ax, n, out):
-    """Points round the form f where the plane at cc across ax cuts it, `out(share)` metres over the skin."""
-    side = V(1, 0, 0)
-    fwd = unit(np.cross(ax, side))
+def fold_round(off, reach, n):
+    """The fold between the ruff and the breast, `off` metres from both, from the right side round the front to the left one
+    (reach: that many degrees each way), as n points evenly apart."""
+    head, chest = (lambda q: F.look(HEAD, q, leaves(HEAD))[:, 0]), (lambda q: F.look(TRUNK, q, leaves(TRUNK))[:, 0])
     pts = []
-    for g in np.linspace(0, 2 * np.pi, n, endpoint=False):
-        d = np.cos(g) * side + np.sin(g) * fwd
-        p = hit(f, cc, d)
-        pts.append(p + d * out(np.sin(g) * (1 if fwd[1] > 0 else -1)))
-    return np.array(pts)
+    for g in np.radians(np.arange(0, reach + 1, 4)):
+        d, at, size = V(np.sin(g), -np.cos(g), 0), (.33, .05), (.21, .45)
+        for step in (.006, .0008):
+            r, z = np.meshgrid(np.arange(at[0] - size[0], at[0] + size[0], step), np.arange(at[1] - size[1], at[1] + size[1], step), indexing="ij")
+            q = V(0, -.45, 0) + r.reshape(-1, 1) * d + z.reshape(-1, 1) * V(0, 0, 1)
+            a, b = head(q), chest(q)
+            e = np.where((a < 0) | (b < 0), 9., (a - off) ** 2 + (b - off) ** 2)
+            k = int(np.argmin(e))
+            at, size = (r.flat[k], z.flat[k]), (.012, .012)
+        pts.append(q[k])
+    half = np.array(pts)
+    both = np.concatenate([half[:0:-1] * V(-1, 1, 1), half])
+    for _ in range(6):                             # (over the feathers' steps)
+        both[1:-1] = both[1:-1] * .5 + (both[2:] + both[:-2]) * .25
+    long = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(both, axis=0), axis=1))])
+    want = np.linspace(0, long[-1], n)
+    return np.stack([np.interp(want, long, both[:, i]) for i in range(3)], -1)
 
 
 def pieces():
@@ -389,36 +401,40 @@ def pieces():
     add("BeakLow", grid(np.array(pts), uv, close_u=True, cap1=V(0, -e[0] - .004, e[1]), flip=False), "jaw", {"Jaw": 1.0}, "face")
     add("Throat", ball(V(0, -1.030, .482), (.150, .105, .034), rows=4, seg=12), "mouth", {"Head": .5, "Jaw": .5}, "face")
     add("Tongue", ball(V(0, -1.09, .447), (.058, .105, .016), rows=4, seg=10), "mouth", {"Jaw": 1.0}, "face")
-    # the corner of the mouth, run back out of the beak's edge into the cheek: it goes up in a smile
-    n = 8
-    path = curve([(0, .165, 1.055, .472), (.30, .202, 1.000, .476), (.65, .242, .938, .486), (1, .272, .872, .506)])(np.linspace(0, 1, n))
-    path = np.stack([path[:, 0], -path[:, 1], path[:, 2]], -1)
-    for i, s in enumerate(np.linspace(0, 1, n)):
-        g = float(smooth(.0, .30, s))
-        d0 = F.face(*path[i])
-        p = path[i] - grad(lambda *q: F.face(*q), path[i]) * (d0 - .004)
-        path[i] = lerp(path[i], p, g)
-    v = tube(path, np.interp(np.linspace(0, 1, n), [0, .3, .75, 1], [.030, .030, .020, .008]), seg=8, upward=(0, 0, 1), caps=(path[0], path[-1] + (path[-1] - path[-2]) * .4))
-    along = np.concatenate([np.repeat(np.linspace(0, 1, n), 8), [0, 1]])
+    # the corner of the mouth: a low ridge that comes out of the beak's edge and runs on round the cheek until it is flat in it
+    # (nothing of it stands off: seen from the front it would be a thorn); it goes up in a smile
+    s_ = np.linspace(0, 1, 11)
+    path = []
+    for s in s_:
+        y, z = np.interp(s, [0, .2, 1], [-1.088, -1.054, -.922]), np.interp(s, [0, .2, .6, 1], [.482, .471, .473, .482])
+        p = hit(lambda *q: F.face(*q), V(0, y, z), V(1, 0, 0))
+        p = p + grad(lambda *q: F.face(*q), p) * np.interp(s, [0, .2, .4, .7, 1], [-.02, -.011, -.003, -.004, -.013])
+        path.append(lerp(V(.150, y, z), p, float(smooth(.0, .2, s))))      # (its root inside the beak)
+    path = np.array(path)
+    v = tube(path, np.interp(s_, [0, .2, .55, 1], [.010, .017, .016, .009]), seg=8, upward=(0, 0, 1), squash=1.15, caps=(path[0], path[-1]))
+    along = np.concatenate([np.repeat(s_, 8), [0, 1]])
     mw = smooth(.25, .85, along)
     add("Lip", v, "lip", {"Head": 1 - mw, "Mouth_L": mw}, "face", both=True)
     add("Nostril", ball(V(.108, -1.155, .612), (.012, .030, .017), rows=4, seg=8), "dark", {"Head": 1.0}, "face", both=True)
 
-    # ---- the collar and its medal
-    both_ = lambda x, y, z: F.everything(x, y, z)
-    cc, ax = V(0, -.45, -.07), unit(V(0, -.46, .88))
-    ring = ring_round(both_, cc, ax, 32, lambda s: lerp(.026, -.06, float(smooth(.1, .75, s))))
-    v = tube(ring, .031, seg=7, close=True, upward=ax)
+    # ---- the collar and its medal: the ring lies in the fold where the ruff meets the breast, and the medal on the breast
+    breast = lambda q: F.look(TRUNK, np.atleast_2d(q).astype(float), leaves(TRUNK))[:, 0]
+    ring = fold_round(.013, 100, 25)
+    ins = V(.395, -.315, .195), V(.335, -.255, .235)                  # (its ends go in under the wings)
+    ring = np.concatenate([[q * V(-1, 1, 1) for q in ins[::-1]], ring, ins])
+    v = tube(ring, .031, seg=7, upward=unit(V(0, -.60, .80)), caps=(ring[0], ring[-1]))
     add("Collar", v, "collar", {"Chest": .5, "Body": .5}, "gold")
-    front = ring[np.argmin(np.abs(ring[:, 0]) + (ring[:, 1] > -.5) * 9)]
-    hang = front + V(0, -.028, -.022)
-    out = grad(both_, hang + V(0, .05, -.13)) * V(0, 1, 1)
-    out = unit(out)
+    front = ring[len(ring) // 2]
+    out = unit(grad(lambda *q: F.trunk(*q), front + V(0, .10, -.12)) * V(0, 1, 1))
     down = unit(np.cross(V(1, 0, 0), out))
     down = down if down[2] < 0 else -down
-    loop = np.array([hang + down * .012 + (np.cos(g) * V(0, 1, 0) * .9 + np.sin(g) * down) * .034 for g in np.linspace(0, 2 * np.pi, 10, endpoint=False)])
+    hang = front + out * .012 + down * .026
+    loop = np.array([hang + down * .012 + (np.cos(g) * out * .9 + np.sin(g) * down) * .034 for g in np.linspace(0, 2 * np.pi, 10, endpoint=False)])
     add("MedalLoop", tube(loop, .011, seg=5, close=True, upward=V(1, 0, 0)), "gold", {"Medal": 1.0}, "gold")
-    mc = hang + down * .170 + out * .018
+    # (as close as its back lies on the breast's feathers)
+    back = np.array([r * (np.cos(g) * V(1, 0, 0) + np.sin(g) * down) for r in (0., .06, .108) for g in np.linspace(0, 2 * np.pi, 12, endpoint=False)])
+    mc = hang + down * .158
+    mc = mc + out * next(k for k in np.arange(-.04, .12, .002) if breast(mc + out * (k - .020) + back).min() > .003)
     prof = [(.0, .024), (.074, .024), (.088, .034), (.106, .034), (.118, .022), (.118, -.012), (.104, -.020)]
     pts, uv, seg = [], [], 26
     for r_, h_ in prof[1:]:
