@@ -40,8 +40,8 @@ class Flight:
             b["flex" + s] = dict(f)
         # banked: the lower wing a little drawn in, the higher one reaching
         k = bank / 30.0
-        b["raiseL"] += -4 * k
-        b["raiseR"] += 4 * k
+        b["raiseL"] += -3 * k
+        b["raiseR"] += 3 * k
         b["twistL"], b["twistR"] = 3 * k, -3 * k
         b["elbowL"], b["elbowR"] = -6 * max(0, -k), -6 * max(0, k)
         # the tail steers and lags the body
@@ -72,7 +72,7 @@ def script(t):
     """The flight's own story over 8 s: strong beats, one long glide with a bank to its left, beats again."""
     beat_w = 1 - float(smooth(2.7, 3.3, t)) * (1 - float(smooth(6.0, 6.5, t)))
     rate = 1 / 1.05
-    bank = -26 * float(smooth(3.0, 3.9, t)) * (1 - float(smooth(5.4, 6.3, t)))
+    bank = -22 * float(smooth(3.0, 3.9, t)) * (1 - float(smooth(5.4, 6.3, t)))
     turn_ = bank * .9
     climb = .5 * float(smooth(0, .4, t)) * (1 - float(smooth(2.5, 3.2, t))) - .25 * float(smooth(3.3, 4.2, t)) * (1 - float(smooth(5.4, 6.2, t))) + .4 * float(smooth(6.2, 6.9, t))
     look = 0.0
@@ -80,14 +80,20 @@ def script(t):
     lid = 0.0
     for c in (1.35, 4.35, 7.1):
         lid = max(lid, 1 - abs(t - c) / .09)
-    return beat_w, rate, bank, turn_, climb, look, {"lid": -40 * max(0, lid), "under": 14 * max(0, lid)}
+    return beat_w, rate, bank, turn_, climb, look, {"lid": 62 * max(0, lid), "under": 14 * max(0, lid)}
+
+
+KEYS = ((0.0, -48, 1.1), (2.4, -66, .7), (3.9, -24, 1.7), (5.7, -14, 1.5), (8.2, -78, 1.0))   # s, degrees round it (0 ahead, -90 its right side), m up
 
 
 def camera_at(t, B):
-    """Beside and a little ahead, drifting round it: (eye, at, lens)."""
-    a = np.radians(lerp(-52, -128, float(smooth(.3, 7.7, t))))
-    r = 6.2
-    return (r * np.sin(a), -r * np.cos(a) * 1.0, 1.0 - .9 * float(smooth(3.0, 4.6, t)) + 1.5 * float(smooth(5.2, 7.4, t))), (0, .0, .12), 44
+    """Beside it for the beats, ahead of it for the glide (a wing seen from its tip is a stump): (eye, at, lens)."""
+    for (t0, a0, h0), (t1, a1, h1) in zip(KEYS, KEYS[1:]):
+        if t <= t1:
+            break
+    x = float(smooth(t0, t1, t))
+    a, h, r = np.radians(lerp(a0, a1, x)), lerp(h0, h1, x), 6.4
+    return (r * np.sin(a), -r * np.cos(a), h), (0, 0, .12), 37
 
 
 if __name__ == "__main__":

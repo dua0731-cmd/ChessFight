@@ -147,7 +147,7 @@ def kinds(c, marks):
     down = False
     for i in range(n):
         st, fl, sup = c["st"][i] or 0, c["fl"][i] or 0, marks[i][0]
-        if fl & (4 | 128 | 1024):
+        if fl & (4 | 128 | 256 | 1024):             # (256: flown there by a skill or the test build's F1, no way for a bot)
             k[i] = BAD
         elif st == 1:
             k[i] = DIVE if fl & 2 and not down else BAD
@@ -287,6 +287,8 @@ def speed(r):
     return math.hypot(r.vx, r.vz) / 100
 
 
+# where a course is over when that is not its exit: the audience hall's crown
+ENDS = {"final_audiencehall": (0, 5.2, 42.3)}
 WALK = 3.                                          # m: two clips this far apart on floor people walked on are joined by a walk
 
 
@@ -319,8 +321,8 @@ def course(key, visits, marks, stand, sections, a):
         if v is None or len(rows) != len(v["c"]["t"]):
             why["visits without marks"] += 1
             continue
-        exit_z = sections[v["sec"]]["exit"][2]
-        exit_y = sections[v["sec"]]["exit"][1]
+        exit_z = ENDS.get(key, sections[v["sec"]]["exit"])[2]
+        exit_y = ENDS.get(key, sections[v["sec"]]["exit"])[1]
         num = []
         for ty, ex, _, path in movers:
             if path not in at:

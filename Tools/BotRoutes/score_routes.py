@@ -75,9 +75,14 @@ def main():
                     cost[d["piece"]] += min(12., d["wait"]) + max(0., d["took"] - d["secs"])
                 elif '"route_drop"' in l:
                     d = json.loads(l)
-                    if d["piece"] >= 0 and (d["going"] or d["leaping"]) and d["why"] in COST:
+                    under_way = d["going"] or d["leaping"]
+                    # (a fall on the way to its start or while it waited there: half is the place before's, "from")
+                    waited = not under_way and d["why"] in ("fall", "respawn") and "from" in d
+                    if d["piece"] >= 0 and (under_way or waited) and d["why"] in COST:
                         cost[d["piece"]] += COST[d["why"]]
-                        new[d["why"]] += 1
+                        new[d["why"] + (" waiting" if waited else "")] += 1
+                    if waited and d["from"] >= 0:
+                        cost[d["from"]] += COST[d["why"]] * .5
         tried = {i for i in range(len(cs)) if good[i] or cost[i]}
         more = [(cost[i] + PRIOR * PRIOR_COST) / (good[i] + PRIOR) for i in range(len(cs))]
         usual = sorted(more[i] for i in tried)[len(tried) // 2] if tried else 0.

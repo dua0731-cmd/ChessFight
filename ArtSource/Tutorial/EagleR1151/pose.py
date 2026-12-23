@@ -62,9 +62,9 @@ def legs(b, name, other=None, x=0.0):
 
 
 def glide(b, air=0.0):
-    b["raiseL"] = b["raiseR"] = 9 + 1.5 * air
-    b["handRaiseL"] = b["handRaiseR"] = 7
-    b["sweep"], b["elbow"], b["handSweep"], b["twist"] = 4, -6, 6, 2
+    b["raiseL"] = b["raiseR"] = 10 + 1.5 * air
+    b["handRaiseL"] = b["handRaiseR"] = 9
+    b["sweep"], b["elbow"], b["handSweep"], b["twist"] = 1, -1, 2, 2
 
 
 def fold(b, x):
@@ -112,6 +112,27 @@ def beat(b, phase, w, mid=6.0, reach=31.0):
 
 REST = G.all_bones()
 FLIGHT = {n: (par, root, ang, ln) for n, par, root, ang, ln, _ in G.flights()}
+
+
+# What it shows on its face (R1151, dy 12-23: "표정 기능도 있었으면 좋겠어"): the lids (lid + down over the eye, 62 shut, - wide open), the
+# lower lids (under + up), the brows (brow + the outer end down, browUp mm), the beak (jaw degrees open, mouth mm the corners up),
+# the crest, the eyes' turn.
+FACES = {
+    "calm": {},
+    "displeased": {"lid": 32, "under": 10, "brow": -11, "browUp": -12, "mouth": -14, "lookYaw": 24, "lookPitch": -6, "headYaw": -16, "headPitch": 6, "headRoll": 7},
+    "angry": {"lid": 8, "under": 8, "brow": -20, "browUp": -20, "jaw": 22, "mouth": -8, "crest": 26, "headPitch": 5},
+    "happy": {"lid": 12, "under": 24, "brow": 11, "browUp": 18, "jaw": 15, "mouth": 18, "crest": 8, "headPitch": -5, "headRoll": -6},
+    "surprised": {"lid": -14, "under": -9, "brow": 5, "browUp": 36, "jaw": 24, "crest": 34, "headPitch": -4},
+    "sleepy": {"lid": 44, "under": 8, "brow": 12, "browUp": 2, "lookPitch": -10, "headPitch": 12, "headRoll": 9},
+    "sorry": {"lid": 12, "under": 6, "brow": 26, "browUp": 14, "mouth": -14, "lookPitch": -16, "headPitch": 13, "crest": -4},
+    "wink": {"lidR": 58, "underR": 16, "browR": -4, "browUpR": -8, "lidL": -4, "browUpL": 18, "mouth": 16, "jaw": 8, "headRoll": -8},
+}
+
+
+def show(b, name, w=1.0):
+    """A face laid over a pose, w 0..1."""
+    for k, v in FACES[name].items():
+        b[k] = b[k] + v * w
 
 
 def solve(b, body=None):

@@ -14,7 +14,7 @@ namespace ChessFight.BotPlay
     // parts stand elsewhere. The parts are functions of the clock, so the piece is looked at at the time asked: is the
     // platform it jumps to where the jump can reach it, and does nothing meet the body on the way. An answer holds for every
     // bot (kept by piece and tenth of a second).
-    public sealed class RouteCourse
+    public sealed partial class RouteCourse
     {
         public const float Tick = .1f;                 // starts are asked for at these steps
         const int Kept = 192;                          // steps of answers a piece keeps (19 s)
@@ -41,6 +41,7 @@ namespace ChessFight.BotPlay
             public readonly List<BotEyes.Mover> Near = new List<BotEyes.Mover>();
             public readonly List<WayDanger> Threats = new List<WayDanger>();
             public List<(Square q, int row)> Glass;    // the guessing squares it treads on, and its last look there
+            public List<Ride> Rides;                   // the ropes it swings on (RouteCourse.Ropes.cs)
             public bool Plain;                         // nothing ever comes near it and it rides nothing: any time will do
             public long[] When;
             public byte[] Is;
@@ -84,11 +85,13 @@ namespace ChessFight.BotPlay
                 if (!byName.TryGetValue(book.Parts[i] + "|" + book.Types[i], out parts[i])) { lost++; if (first.Length == 0) first = book.Parts[i]; }
             foreach (var d in all) if (d.Section == section) dangers.Add(d);
             FindGlass(round.Sections[section]);
+            FindRopes(round.Sections[section]);
             asks = new Ask[book.Clips.Length];
             for (int i = 0; i < asks.Length; i++) asks[i] = new Ask();
             foreach (var c in book.Clips)
             {
                 foreach (var x in c.R) if (x.Kind == On.Mover && (x.Part < 0 || parts[x.Part] == null || !parts[x.Part].Exact)) { asks[c.Index].Out = true; break; }
+                if (!asks[c.Index].Out) FindRides(c);
                 if (asks[c.Index].Out) { Missing++; continue; }
                 for (int r = 0; r < c.R.Length - 1; r += 4)
                 {
@@ -110,7 +113,7 @@ namespace ChessFight.BotPlay
             more = new float[book.Clips.Length];
             for (int i = 0; i < more.Length; i++) more[i] = book.Clips[i].More;
             Reckon();
-            Debug.Log($"[BotPlay] prepared ways: {book.Key}, {book.Clips.Length} pieces ({Missing} left out), {parts.Length} moving parts ({lost} not found{(lost > 0 ? ": " + first + " ..." : "")}), {dangers.Count} dangers");
+            Debug.Log($"[BotPlay] prepared ways: {book.Key}, {book.Clips.Length} pieces ({Missing} left out{(rides.Count > 0 ? $", {rides.Count} rides on {ropes.Count} ropes" : "")}), {parts.Length} moving parts ({lost} not found{(lost > 0 ? ": " + first + " ..." : "")}), {dangers.Count} dangers");
         }
 
         public const float Accel = 11f;                // m/s2 a pawn gets up to its run by
@@ -151,6 +154,14 @@ namespace ChessFight.BotPlay
             if (c.R[r].Kind != On.Mover) return Origin + c.R[r].P;
             var p = eyes.PoseAt(parts[c.R[r].Part], t, out _);
             return p.position + p.rotation * c.R[r].L;
+        }
+
+        // The same, a step aside of it in the part's directions.
+        public Vector3 Place(Clip c, int r, double t, Vector3 aside)
+        {
+            if (c.R[r].Kind != On.Mover) return Origin + c.R[r].P + aside;
+            var p = eyes.PoseAt(parts[c.R[r].Part], t, out _);
+            return p.position + p.rotation * (c.R[r].L + aside);
         }
 
         // Where the hips are at any look, the piece's first at t0. Between two supports the record's own flight, drawn over to
@@ -197,7 +208,7 @@ namespace ChessFight.BotPlay
                 for (int r = 0; r < c.R.Length && !near; r += 2) near = d.Box.SqrDistance(Origin + c.R[r].P) < 1.2f * 1.2f;
                 if (near) a.Threats.Add(d);
             }
-            a.Plain = !rides && a.Near.Count == 0 && a.Threats.Count == 0;
+            a.Plain = !rides && a.Near.Count == 0 && a.Threats.Count == 0 && a.Rides == null;
             GlassOf(c);
             if (!a.Plain) { a.When = new long[Kept]; a.Is = new byte[Kept]; for (int i = 0; i < Kept; i++) a.When[i] = long.MinValue; }
             return a;
@@ -207,7 +218,7 @@ namespace ChessFight.BotPlay
         public bool Open(Clip c, double t0)
         {
             var a = Ready(c);
-            if (a.Out || a.Glass != null && Gives(a, 0)) return false;
+            if (a.Out || a.Glass != null && Gives(a, 0) || a.Rides != null && !Swings(a, 0, t0, .13)) return false;
             if (a.Plain) return true;
             long k = (long)Math.Round(t0 / Tick);
             int i = (int)(k % Kept);
@@ -222,7 +233,7 @@ namespace ChessFight.BotPlay
         public bool Still(Clip c, int from, double t0, int most = 1000)
         {
             var a = Ready(c);
-            return !a.Out && (a.Glass == null || !Gives(a, from)) && (a.Plain || Look(c, a, from, t0, most) && Look(c, a, from, t0 + .08, most));
+            return !a.Out && (a.Glass == null || !Gives(a, from)) && (a.Rides == null || Swings(a, from, t0, .3)) && (a.Plain || Look(c, a, from, t0, most) && Look(c, a, from, t0 + .08, most));
         }
 
         // Is the next support where the jump of the record comes down?
@@ -439,9 +450,11 @@ namespace ChessFight.BotPlay
         // Every 0.1 s: what has just shown its warning. The answers of the pieces under it are asked again.
         public void Watch(double now)
         {
+            Sift();
             if (now < nextFresh && now > nextFresh - 1.0) return;
             nextFresh = now + .1;
             WatchGlass(now);
+            WatchRopes(now);
             if (stale && (now > reckoned + 2.0 || now < reckoned)) { reckoned = now; Reckon(); }
             foreach (var d in dangers)
             {
@@ -525,7 +538,7 @@ namespace ChessFight.BotPlay
             }
             for (int i = 0; i < toGo.Length; i++) toGo[i] = None;
             heap.Clear();
-            bool Shut(Clip c) => Out(c) || GlassOf(c) != null && Gives(asks[c.Index], 0);
+            bool Shut(Clip c) => Out(c) || GlassOf(c) != null && Gives(asks[c.Index], 0) || ShutRide(c);
             foreach (var c in all) if (c.Goal && !Shut(c)) { toGo[c.Index] = 0f; Push(Whole(c), c.Index); }
             while (heap.Count > 0)
             {
@@ -534,7 +547,7 @@ namespace ChessFight.BotPlay
                 foreach (var (from, link) in into[i])
                 {
                     var e = all[from];
-                    if (e.Goal || s + link >= toGo[from] || Shut(e)) continue;
+                    if (e.Goal || s + link >= toGo[from] || Shut(e) || walks.TryGetValue(((long)from << 32) | (uint)i, out bool over) && !over) continue;
                     toGo[from] = s + link;
                     Push(toGo[from] + Whole(e), from);
                 }
@@ -631,6 +644,37 @@ namespace ChessFight.BotPlay
             return best > own;
         }
 
+        // The same on a part that moves: a step aside of where the piece ends if somebody has that place, with the part's own
+        // top all round it. In the part's directions.
+        public Vector3 BerthOn(Clip c, double t, int seed, SmartBot who, Vector3 hips)
+        {
+            int last = c.R.Length - 1;
+            var part = parts[c.R[last].Part];
+            var pose = eyes.PoseAt(part, t, out _);
+            var mid = pose.position + pose.rotation * c.R[last].L;
+            float best = -Taken(mid, who, hips);
+            var at = Vector3.zero;
+            if (best > -.3f) return at;
+            for (int k = 0; k < 8; k++)
+            {
+                float turn = (seed * 47 + k * 140) % 360 * Mathf.Deg2Rad, far = .6f + .35f * (k % 3);
+                var q = mid + new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn)) * far;
+                float score = -Taken(q, who, hips) - far * .3f;
+                if (score <= best + .2f) continue;
+                bool on = true;
+                for (int i = 0; i < 5 && on; i++)
+                {
+                    var f = q + new Vector3(i == 1 ? .4f : i == 2 ? -.4f : 0f, .2f, i == 3 ? .4f : i == 4 ? -.4f : 0f);
+                    Spend(1);
+                    on = eyes.StandsOn(f, Book.Stand + .7f, out float y, out var m, out _) && m == part && Mathf.Abs(y - (mid.y - Book.Stand)) < .3f;
+                }
+                if (!on) continue;
+                best = score;
+                at = Quaternion.Inverse(pose.rotation) * (q - mid);
+            }
+            return at;
+        }
+
         // Floor under a place and a step out on every side of it.
         bool Broad(Vector3 hips)
         {
@@ -665,9 +709,12 @@ namespace ChessFight.BotPlay
             if (a.Out) return 0f;
             if (a.Near.Count == 0 && a.Threats.Count == 0) return most;
             var on = c.R[r].Kind == On.Mover ? parts[c.R[r].Part] : null;
+            var up = on != null ? Quaternion.Inverse(eyes.PoseAt(on, t, out _).rotation) * Vector3.up : Vector3.up;
             for (float s = 0f; s < most; s += .2f)
             {
                 Spend(1);
+                // (a part that rolls or tips takes the spot from under the feet: the observatory's planets)
+                if (on != null && s > 0f && (eyes.PoseAt(on, t + s, out _).rotation * up).y < .955f) return s;
                 var feet = Place(c, r, t + s) - Vector3.up * Book.Stand;
                 if (eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, on) != null || Threat(a, c, r, feet, t + s)) return s;
             }
@@ -733,6 +780,42 @@ namespace ChessFight.BotPlay
             }
         }
 
+        // Is there floor all the way over from a piece's end to the start of the next? The records' half-metre squares took the
+        // gaps between the stair hall's glass squares for floor, and bots walked into them (12-23).
+        readonly Dictionary<long, bool> walks = new Dictionary<long, bool>();
+
+        public bool Over(Clip from, Clip to)
+        {
+            int last = from.R.Length - 1;
+            if (from.R[last].Kind != On.Ground || to.R[0].Kind != On.Ground) return true;
+            var d = to.R[0].P - from.R[last].P;
+            if (d.x * d.x + d.z * d.z < .5f * .5f) return true;
+            long key = ((long)from.Index << 32) | (uint)to.Index;
+            if (!walks.TryGetValue(key, out bool yes)) walks[key] = yes = Walk(Origin + from.R[last].P, Origin + to.R[0].P);
+            return yes;
+        }
+
+        // All of the walks between pieces looked at once, a few a frame from the brains' making on (some seconds before the go).
+        int sifted;
+
+        void Sift()
+        {
+            if (sifted >= Book.Clips.Length) return;
+            for (int n = 0; n < 100 && sifted < Book.Clips.Length; sifted++)
+            {
+                var c = Book.Clips[sifted];
+                if (Out(c)) continue;
+                foreach (int to in c.Next) if (!Over(c, Book.Clips[to])) stale = true;
+                n += c.Next.Length;
+            }
+            if (sifted >= Book.Clips.Length)
+            {
+                int no = 0;
+                foreach (var yes in walks.Values) if (!yes) no++;
+                world.Line("route_walks")?.I("sec", Section).I("asked", walks.Count).I("no_floor", no).End();
+            }
+        }
+
         // Floor all along between two places at about one height, and nothing solid in between.
         public bool Walk(Vector3 fromHips, Vector3 toHips)
         {
@@ -757,13 +840,14 @@ namespace ChessFight.BotPlay
 
         // ------------------------------------------------------------------ who goes when
 
-        struct Go { public int Clip; public double At; public object Who; }
+        struct Go { public int Clip; public double At; public object Who; public Ride Ride; public double Take; }
         readonly List<Go> goes = new List<Go>();
 
         public void Gone(Clip c, double at, object who)
         {
             goes.RemoveAll(g => g.Who == who && g.At > at - 1.0 || g.At < at - 4.0);
-            goes.Add(new Go { Clip = c.Index, At = at, Who = who });
+            var ride = RideAfter(c, 0);
+            goes.Add(new Go { Clip = c.Index, At = at, Who = who, Ride = ride, Take = ride != null ? TakeAt(ride, at + ride.On * RouteBook.Step) : 0.0 });
         }
 
         // Seconds a start is put off by another bot's on the same piece at about the same time.
@@ -772,6 +856,13 @@ namespace ChessFight.BotPlay
             float worst = 0f;
             foreach (var g in goes)
                 if (g.Who != who && g.Clip == c.Index) worst = Mathf.Max(worst, .5f - Mathf.Abs((float)(g.At - at)));
+            // (a rope takes one at a time)
+            var ride = RideAfter(c, 0);
+            if (ride != null)
+            {
+                double take = TakeAt(ride, at + ride.On * RouteBook.Step);
+                foreach (var g in goes) if (g.Who != who && g.Ride != null && g.Ride.Rope == ride.Rope && Math.Abs(g.Take - take) < .6 * ride.Cycle) worst = Mathf.Max(worst, 1f);
+            }
             return worst;
         }
     }

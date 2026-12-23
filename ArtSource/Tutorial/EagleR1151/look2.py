@@ -7,6 +7,8 @@ import eagle_gen as G, pose as Q, look as K
 from shapes import turn, V
 def named(n):
     b = Q.Bird(); body = None
+    if "+" in n:                                                    # (perch+angry: a face on a pose)
+        n, face = n.split("+"); b, body = named(n); Q.show(b, face); return b, body
     if n.startswith("glide"): Q.glide(b); Q.legs(b, "tucked"); b["toes"] = 35
     elif n.startswith("beat"): Q.glide(b); Q.beat(b, float(n[4:]) / 100, 1); Q.legs(b, "tucked"); b["toes"] = 35
     elif n.startswith("fold"): Q.glide(b); Q.fold(b, float(n[4:] or 100) / 100); Q.legs(b, "stand"); body = turn(V(1, 0, 0), -0.0)

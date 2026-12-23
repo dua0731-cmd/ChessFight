@@ -241,7 +241,7 @@ def islands(place):
     o["head"] = head_core(640, 420, place)
     o["body"] = plain(256, 256, CHEST, 310, shade=.45)
     o["thigh"] = plain(160, 160, CHEST, 317, shade=.35)
-    o["lid"] = plain(128, 96, dict(dark=rgb(168, 116, 68), base=rgb(214, 170, 116), light=rgb(230, 192, 140), rim=rgb(238, 205, 160)), 324, wrap=False)
+    o["lid"] = plain(128, 96, dict(dark=rgb(226, 194, 146), base=rgb(236, 208, 164), light=rgb(243, 220, 182), rim=rgb(232, 200, 152)), 324, wrap=False)
     o["eye"] = eye(224, 224)
     o["beak"] = beak(300, 300, 331)
     o["jaw"] = beak(200, 160, 338, jaw=True)
