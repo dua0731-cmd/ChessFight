@@ -92,7 +92,7 @@ class Mason:
     """lays rows of stones. close: (from, to), the heights between which a player or the camera comes near (None: nowhere)"""
 
     def __init__(self, kit, seed, close=(-99.0, 99.0)):
-        self.kit, self.rng, self.used, self.below, self.close = kit, np.random.default_rng(seed), [], (), close
+        self.kit, self.rng, self.used, self.below, self.close, self.last = kit, np.random.default_rng(seed), [], (), close, -1
 
     def near(self, y):
         return self.close is not None and self.close[0] <= y <= self.close[1]
@@ -170,11 +170,11 @@ class Mason:
         s = mitred(s, x0, 1) if corners[0] else s
         return mitred(s, x1, -1) if corners[1] else s
 
-    def merlon(self, x, y, last=[-1], long=MERLON):
+    def merlon(self, x, y, long=MERLON):
         """one merlon with the slab under it, its middle at x, and half a gap of slab on both sides"""
         M = self.kit.merlons if self.near(y) else self.kit.merlons_far
-        k = int(self.rng.choice([j for j in range(2 * len(M)) if j != last[0]]))
-        last[0] = k
+        k = int(self.rng.choice([j for j in range(2 * len(M)) if j != self.last]))
+        self.last = k
         m = M[k // 2]
         m = m.mirrored() if k % 2 else m
         if abs(long - MERLON) > 0.02:
@@ -212,6 +212,31 @@ def flat(x0, x1, z0, z1, y, tile):
     uv = P[:, [0, 2]] * np.array([1, -1], np.float32) / tile
     t = np.array([(0, 1, 2), (0, 2, 3)])
     return S.Soup(P[t], np.broadcast_to(np.array([0, 1, 0], np.float32), (2, 3, 3)).copy(), uv[t].astype(np.float32))
+
+
+# whole stones of the slabs' picture (x0, x1, y0, y1 in parts of it, y down), one for every square of the drill square
+STONES = [(0.152, 0.722, 0.003, 0.192), (0.309, 0.783, 0.201, 0.392), (0.121, 0.576, 0.401, 0.592), (0.294, 0.724, 0.601, 0.793), (0.501, 0.905, 0.802, 0.993)]
+
+
+def board(y=W2 + 0.012, n=9, size=3.6, x0=-16.2, z0=54.3, rim=0.12):
+    """the drill square: every square one whole stone of the picture, its rounded edge kept `rim` wide -> [("board light", soup), ("board dark", soup)]"""
+    rng = np.random.default_rng(4)
+    out = {"board light": [], "board dark": []}
+    for c in range(n):
+        for r in range(n):
+            a, b, u, v = STONES[int(rng.integers(len(STONES)))]
+            fx, fy = (rng.integers(2, size=2) * 2 - 1).tolist()
+            e = 0.011  # the stone's rounded edge in the picture
+            X, Z = x0 + c * size + np.array([0, rim, size - rim, size]), z0 + r * size + np.array([0, rim, size - rim, size])
+            U, V = np.array([a, a + e, b - e, b])[::fx], 1 - np.array([u, u + e, v - e, v])[::fy]
+            for i in range(3):
+                for j in range(3):
+                    P = np.array([(X[i], y, -Z[j]), (X[i + 1], y, -Z[j]), (X[i + 1], y, -Z[j + 1]), (X[i], y, -Z[j + 1])], np.float32)
+                    uv = np.array([(U[i], V[j]), (U[i + 1], V[j]), (U[i + 1], V[j + 1]), (U[i], V[j + 1])], np.float32)
+                    t = np.array([(0, 1, 2), (0, 2, 3)])
+                    up = np.broadcast_to(np.array([0, 1, 0], np.float32), (2, 3, 3)).copy()
+                    out["board dark" if (c + r) % 2 == 0 else "board light"].append(S.Soup(P[t], up, uv[t]))
+    return [(k, joined(v)) for k, v in out.items()]
 
 
 def walk(p, q, y, in0=PARAPET, in1=THICK, tile=4.0):
@@ -331,6 +356,7 @@ class Castle:
             d = along(a, b)[0]
             self.add("gate passage", "wall", stand(joined([m.face(0, d, 0.0, W1 - 0.25 - COLLAR), m.edge(0, d, W1 - 0.25)]), a, b))
             self.add("gate passage back", "dark", backing(a, b, -1, W1 - 0.3))
+        self.add("gate passage floor", "slabs", flat(-0.3, 15.3, 15.0, 27.3, 0.03, 4.0))
         if self.gate is not None:  # its back reaches into the wall
             g = self.gate
             z = np.where(g.P[:, :, 2] < -11.0, -11.0 + (g.P[:, :, 2] + 11.0) * 1.7, g.P[:, :, 2]).astype(np.float32)

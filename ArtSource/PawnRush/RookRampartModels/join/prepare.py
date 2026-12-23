@@ -204,7 +204,7 @@ def gate(path, quarter, arch, tris=12000, size=2048):
     s = K.spread(s, 0, [lo[0], a, b, hi[0]], [0, side, side + b - a, GATE[0] + 0.16])
     s = K.spread(s, 2, [lo[2], hi[2]], [-GATE[2], ROLL])
     l, *pics = light.lighten(s, pic["base"], tris, size)
-    return dict(soup=lifted(l, -0.08, 0), far=lifted(light.half(l), -0.08, 0), pics=pics, tris=len(l))
+    return dict(soup=lifted(l, -0.08, 0), far=lifted(light.half(l, 0.3), -0.08, 0), pics=pics, tris=len(l))
 
 
 def ladder(path, quarter, tris=1600, size=1024, width=0.85, length=6.45, rungs=(0.312, 0.692)):

@@ -19,10 +19,10 @@ sys.dont_write_bytecode = True
 import build as B  # noqa: E402
 import colour as C  # noqa: E402
 import ground as G  # noqa: E402
+import outfit as O  # noqa: E402
 import soup as S  # noqa: E402
 
 MOUND = (-30.0, -2.0, 7.5, 16.5, 1.5)  # x0, x1, z0, z1, top; its ramp starts 5 m farther out
-LADDERS = [-26.0, -22.0, -18.0, -14.0, -10.0, -6.0]
 GROUND = {"grass.png": (0.125, 0.182, 0.038), "earth.png": (0.375, 0.215, 0.115)}  # mean colour, linear: the game's grass, the concept's earth
 VIEWS = {  # eye, what it looks at, field of view, width : height
     "concept": ((-38.5, 2.7, -13.5), (-17.0, 5.6, 17.0), 57, 1.5),  # the picked concept's own place
@@ -36,19 +36,12 @@ VIEWS = {  # eye, what it looks at, field of view, width : height
     "house": ((-40.0, 25.5, 109.0), (-13.0, 26.5, 112.0), 60, 1.5),  # from the inner wall to the gatehouse and its banner
     "keep": ((-5.0, 33.0, 112.0), (0.0, 32.0, 147.0), 60, 1.5),  # from the roof to the keep
 }
-COVERED = (
-    "outer wall",
-    "outer gate",
-    "middle wall",
-    "inner wall",
-    "round tower",
-    "great tower",
-    "inner gatehouse",
-    "gatehouse",
-    "keep",
-    "siege ladder",
-    "siege mound",
+COVERED = (  # the grey box's own names, without their "RR "
+    *("outer wall", "outer gate", "middle wall", "inner wall", "round tower", "great tower", "inner gatehouse", "gatehouse", "keep", "board square"),
+    *("siege ladder", "siege mound", "siege tower", "trapdoor", "drill rook", "gantry", "rook crane", "knight crane", "knight base", "knight body"),
+    *("knight neck", "knight head", "knight ear", "knight mane", "treadwheel", "banner ledge", "rook defender", "murder holes"),
 )
+SEEN = ("siege tower A crew", "siege tower B crew", "treadwheel worker", "rook crane chain", "knight crane cable")  # under a covered name, but still drawn
 
 
 def ground_height(x, z):
@@ -57,7 +50,7 @@ def ground_height(x, z):
     ramp = np.clip((z - (z0 - 5)) / 5, 0, 1)
     ramp = ramp - 0.05 * np.sin(ramp * 2 * np.pi)  # rounded foot and shoulder, never more than 8 cm off the ramp
     s = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))  # noqa: E731
-    side = s((x - x0 + 0.1) / 0.9) * s((x1 + 0.1 - x) / 0.9)
+    side = s((x - x0 + 0.45) / 0.6) * s((x1 + 0.45 - x) / 0.6)  # the bank's steep sides, just outside the grey box's edge
     wave = 0.035 * np.sin(x * 0.9 + 1.7 * np.sin(z * 0.6)) + 0.03 * np.sin(z * 1.3 + x * 0.35)
     return top * ramp * side + wave * ramp * side
 
@@ -70,38 +63,37 @@ def earth(x, z):
     return np.clip(0.5 - d / 0.8, 0, 1)
 
 
-def coat(st, pics, code=None):
-    """a piece's colour and normals as a material"""
-    base, normal = pics[:2]
-    im = C.toward(base, code) if code else base
-    st.keep = getattr(st, "keep", []) + [im, normal]  # the scene knows its pictures by their id
-    return st.S.mat(rough=0.85, spec=0.35, plainb=0.7, tex=st.S.tex(im), ntex=st.S.tex(normal, srgb=False))
-
-
 def put(st, q, m):
     st.S.add(q.P.reshape(-1, 3), np.arange(len(q) * 3).reshape(-1, 3), m, N=q.N, UV=q.UV)
     return len(q)
 
 
-def meadow(st, folder, x0=-69.0, x1=69.0, z0=-40.0, z1=74.0, px=0.05, step=0.3):
-    """lawn and bank of earth out of the two ordered pictures, without a repeat to be seen, as bright as the game's own ground (GROUND)"""
+def meadow_picture(folder, x0, x1, z0, z1, w, h, bare=False):
+    """lawn and bank of earth out of the two ordered pictures, without a repeat to be seen, as bright as the game's own ground (GROUND); north is up.
+    bare: earth alone, greyed to rock (the ditch)"""
 
-    def pic(n):
+    def pic(n, mean):
         c = G.linear(Image.open(os.path.join(folder, n)).convert("RGB"))
-        return c * (np.array(GROUND[n]) / c.reshape(-1, 3).mean(0)).astype(np.float32)
+        return c * (np.array(mean) / c.reshape(-1, 3).mean(0)).astype(np.float32)
 
-    w, h = int((x1 - x0) / px), int((z1 - z0) / px)
-    X, Z = np.meshgrid(x0 + (np.arange(w, dtype=np.float32) + 0.5) * px, z1 - (np.arange(h, dtype=np.float32) + 0.5) * px)
-    c = G.scattered(pic("grass.png"), X, Z, 5.0)
+    X, Z = np.meshgrid(x0 + (np.arange(w, dtype=np.float32) + 0.5) * (x1 - x0) / w, z1 - (np.arange(h, dtype=np.float32) + 0.5) * (z1 - z0) / h)
+    if bare:
+        return G.srgb8(G.scattered(pic("earth.png", (0.27, 0.215, 0.165)), X, Z, 7.0, seed=5))
+    c = G.scattered(pic("grass.png", GROUND["grass.png"]), X, Z, 5.0)
     k = earth(X, Z)
     r = np.where(k.max(1) > 0)[0]
     q = np.where(k.max(0) > 0)[0]
-    a = (slice(r[0], r[-1] + 1), slice(q[0], q[-1] + 1))
-    e = G.scattered(pic("earth.png"), X[a], Z[a], 5.0, seed=2)
-    lum = c[a].mean(-1)
-    m = np.clip((k[a] + (lum / lum.mean() - 1) * 0.3 - 0.5) / 0.2 + 0.5, 0, 1)[..., None]
-    c[a] = c[a] * (1 - m) + e * m
-    im = G.srgb8(c)
+    if len(r):
+        a = (slice(r[0], r[-1] + 1), slice(q[0], q[-1] + 1))
+        e = G.scattered(pic("earth.png", GROUND["earth.png"]), X[a], Z[a], 5.0, seed=2)
+        lum = c[a].mean(-1)
+        m = np.clip((k[a] + (lum / lum.mean() - 1) * 0.3 - 0.5) / 0.2 + 0.5, 0, 1)[..., None]
+        c[a] = c[a] * (1 - m) + e * m
+    return G.srgb8(c)
+
+
+def meadow(st, folder, x0=-69.0, x1=69.0, z0=-40.0, z1=74.0, px=0.05, step=0.3):
+    im = meadow_picture(folder, x0, x1, z0, z1, int((x1 - x0) / px), int((z1 - z0) / px))
     st.keep = getattr(st, "keep", []) + [im]
     nx, nz = int((x1 - x0) / step) + 1, int((z1 - z0) / step) + 1
     X, Z = np.meshgrid(np.linspace(x0, x1, nx), np.linspace(z0, z1, nz))
@@ -117,13 +109,6 @@ def meadow(st, folder, x0=-69.0, x1=69.0, z0=-40.0, z1=74.0, px=0.05, step=0.3):
     st.S.add(P.reshape(-1, 3), tri, st.S.mat(rough=0.95, spec=0.1, plainb=0.8, tex=st.S.tex(im)), N=N.reshape(-1, 3), UV=uv.reshape(-1, 2))
 
 
-def leaning(q, x):
-    """a ladder (upright, foot at y 0) against the wall, as the grey box leans it"""
-    a = np.arctan2(16.6 - 14.94, 7.68 - 1.5)
-    M = np.array([[1, 0, 0], [0, np.cos(a), np.sin(a)], [0, -np.sin(a), np.cos(a)]], np.float32)
-    return S.Soup(q.P @ M.T + np.array([x, 1.5, -14.94], np.float32), q.N @ M.T, q.UV)
-
-
 def castle(folder, have, light=False):
     """the assembled map, kept until build.py or a piece changes"""
     kept = os.path.join(folder, "castle_far.pkl" if light else "castle.pkl")
@@ -133,27 +118,42 @@ def castle(folder, have, light=False):
     return pickle.load(open(kept, "rb"))
 
 
+def pictures(have, folder, stone=C.STONE):
+    """material -> (colour picture, normal picture or None), sRGB bytes, as the game gets them"""
+    slab = np.asarray(Image.open(os.path.join(folder, "slabs.png")).convert("RGB"))
+    out = {n: (C.toward(have[n]["pics"][0], stone), have[n]["pics"][1]) for n in ("wall", "tower", "gate")}
+    out["rook"] = (C.toward(have["tower"]["pics"][0], C.ROOK), have["tower"]["pics"][1])
+    for n in ("ladder", "siege", "wheel", "planks"):
+        out[n] = (C.timber(have[n]["pics"][0]), have[n]["pics"][1])
+    for n, k, l in (("knight", 0.72, 0.92), ("roof", 0.66, 1.2)):
+        out[n] = (C.calmer(have[n]["pics"][0], k, l), have[n]["pics"][1])
+    out["slabs"] = (C.toward(slab, stone), None)
+    for n, c in zip(("board light", "board dark"), C.BOARD):
+        out[n] = (C.toward(slab, c), None)
+    return out
+
+
 def scene(st, folder, stone=C.STONE, light=False):
-    """-> triangles of every kind of piece"""
+    """-> triangles of every material"""
     import greybox
 
-    have = {n: pickle.load(open(os.path.join(folder, n + ".pkl"), "rb")) for n in ("wall", "tower", "gate", "ladder")}
+    have = {n: pickle.load(open(os.path.join(folder, n + ".pkl"), "rb")) for n in ("wall", "tower", "gate", "ladder", "siege", "knight", "wheel", "planks", "roof")}
     meadow(st, folder)
     greybox.gorges(st)
-    greybox.draw(st, lambda s: greybox.place(s) and not s["name"].startswith(COVERED) and "lower ward" not in s["name"])
-    slab = C.toward(np.asarray(Image.open(os.path.join(folder, "slabs.png")).convert("RGB")), stone)
-    st.keep.append(slab)
-    mats = {n: coat(st, have[n]["pics"], stone) for n in ("wall", "tower", "gate")}
-    mats["slabs"] = st.S.mat(rough=0.9, spec=0.2, plainb=0.7, tex=st.S.tex(slab))
+    hidden = lambda n: (n.startswith(COVERED) and not n.startswith(SEEN)) or "lower ward" in n  # noqa: E731
+    greybox.draw(st, lambda s: greybox.place(s) and not hidden(s["name"]))
+    mats = {}
+    for n, (im, normal) in pictures(have, folder, stone).items():
+        st.keep = getattr(st, "keep", []) + [im, normal]  # the scene knows its pictures by their id
+        nt = {} if normal is None else dict(ntex=st.S.tex(normal, srgb=False))
+        mats[n] = st.S.mat(rough=0.85, spec=0.35, plainb=0.7, tex=st.S.tex(im), **nt)
     count = {}
-    for name, (m, s) in castle(folder, have, light).items():
+    all_ = list(castle(folder, have, light).values()) + list(O.statics(have, light).values()) + O.standing(O.devices(have)[1 if light else 0]) + B.board()
+    for m, s in all_:
         if m == "dark":
             st.S.add(s.P.reshape(-1, 3), np.arange(len(s) * 3).reshape(-1, 3), st.plain, N=s.N, color=C.of(stone) * 0.35)
         else:
             count[m] = count.get(m, 0) + put(st, s, mats[m])
-    m = coat(st, have["ladder"]["pics"], C.WOOD)
-    q = have["ladder"]["far" if light else "soup"]
-    count["ladders"] = sum(put(st, leaning(q.mirrored() if i % 2 else q, x), m) for i, x in enumerate(LADDERS))
     return count
 
 

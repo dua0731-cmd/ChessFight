@@ -14,7 +14,6 @@ Nobody has played this. Once a grey box exists, its C# constants are the truth a
 Section frame: entry (0, 0, 0), +z north (the way in), +x east, +y up, metres. Angles in the plan are
 measured from +x (east) toward +z (north).
 """
-
 import math
 import sys
 
@@ -22,29 +21,29 @@ REQ = "R966"
 
 # ============================================================================ 1. numbers
 # ---- the pawn (the section design skill's references/numbers.md, read from the code on 2026-11-30)
-RUN, SPRINT = 2.5, 3.6  # m/s
-CLIMB, ROOK = 1.2, 0.7  # m/s up a face; the rook climbs at 0.7 of it
-TOP_OUT = 0.45  # s to get over a top
-STAMINA = 8.0  # s
-ROOK_LIMIT = 6.7  # m a rook can climb in one go
-CROWD = 1.12  # twelve players
+RUN, SPRINT = 2.5, 3.6            # m/s
+CLIMB, ROOK = 1.2, 0.7            # m/s up a face; the rook climbs at 0.7 of it
+TOP_OUT = 0.45                    # s to get over a top
+STAMINA = 8.0                     # s
+ROOK_LIMIT = 6.7                  # m a rook can climb in one go
+CROWD = 1.12                      # twelve players
 
 # ---- the hall
-HALL_X, HALL_Z, TOWER = 38.0, 183.0, 3.0  # inside x -38..38, z 0..183; wardrobe towers 3 m deep on both long walls
-WELL_FLOOR = -20.0  # the robe well's floor (picture only)
+HALL_X, HALL_Z, TOWER = 38.0, 183.0, 3.0      # inside x -38..38, z 0..183; wardrobe towers 3 m deep on both long walls
+WELL_FLOOR = -20.0                            # the robe well's floor (picture only)
 
 # ---- doorway
-N0 = (0.0, 11.0)  # where the first runners leave the terrace (x, z)
+N0 = (0.0, 11.0)                              # where the first runners leave the terrace (x, z)
 
 # ---- beat 1, the unrolling silk way
 ISL_A, ISL_B, ISL_R = (4.0, 24.5), (11.5, 39.5), 3.5
-LAND_C = (20.5, 51.0)  # where the third span meets the cutting table
-RUN_W, RUN_OFF = 2.4, 1.9  # a runner's width, and its centre's offset from the span's axis
+LAND_C = (20.5, 51.0)                         # where the third span meets the cutting table
+RUN_W, RUN_OFF = 2.4, 1.9                     # a runner's width, and its centre's offset from the span's axis
 RUN_UNROLL, RUN_FLAT, RUN_REROLL, RUN_WOUND = 2.0, 3.2, 1.6, 1.2
 RUN_T = RUN_UNROLL + RUN_FLAT + RUN_REROLL + RUN_WOUND
-RUN_PULL_LAG = 2.0  # the pull lane of a span starts its cycle this much later
-RUN_EARLY = 1.2  # an early snap-back cuts this off the flat time (seeded, one cycle in three)
-RUN_CUE = 0.6  # the crank glows this long before a re-roll
+RUN_PULL_LAG = 2.0                            # the pull lane of a span starts its cycle this much later
+RUN_EARLY = 1.2                               # an early snap-back cuts this off the flat time (seeded, one cycle in three)
+RUN_CUE = 0.6                                 # the crank glows this long before a re-roll
 
 # ---- beat 2, the shears
 TABLE_X = 23.0
@@ -52,43 +51,43 @@ TABLE = [(17.66, 53.22), (23.34, 48.78), (28.0, 48.78), (28.0, 60.5), (17.66, 60
 PIVOT = (TABLE_X, 62.0)
 BOSS_R = 2.2
 BLADE_L, BLADE_ROOT, BLADE_TIP = 16.5, 3.0, 1.4
-SH_ANGLE, SH_SMALL = 14.0, 6.0  # degrees each blade opens; the small snip
+SH_ANGLE, SH_SMALL = 14.0, 6.0                # degrees each blade opens; the small snip
 SH_CLOSED, SH_OPENING, SH_OPEN, SH_SNIP = 2.2, 1.2, 1.6, 1.0
 SH_T = SH_CLOSED + SH_OPENING + SH_OPEN + SH_SNIP
-CUSHION = (8.65, 76.7)  # centre's offset from the table's axis (x), and its z
+CUSHION = (8.65, 76.7)                        # centre's offset from the table's axis (x), and its z
 CUSHION_R, CUSHION_TOP = 3.0, 0.6
 PIN_STEP, PIN_UP, PIN_HOLD, PIN_T = 0.35, 0.2, 1.2, 4.2
 
 # ---- beat 3, the ironing board
 BOARD_Z0, BOARD_Z1, BOARD_HALF = 79.0, 97.0, 4.5
 SHOULDER_HALF, SHOULDER_Z1 = 10.5, 81.5
-IRON_SOLE = (2.6, 4.0)  # x, z
-IRON_Z = (84.5, 90.5)  # an iron's centre shuttles between these
-IRONS = [  # slide s, dwell s, lag s, centre x, sway period s, sway phase
+IRON_SOLE = (2.6, 4.0)                        # x, z
+IRON_Z = (84.5, 90.5)                         # an iron's centre shuttles between these
+IRONS = [                                     # slide s, dwell s, lag s, centre x, sway period s, sway phase
     (1.3, 0.9, 0.0, 20.8, 6.6, 0.0),
     (1.1, 1.4, 1.7, 25.2, 7.8, 1.9),
 ]
 IRON_SWAY = 0.9
 STEAM_R, STEAM_PUSH, STEAM_DELAY = 2.6, 3.0, 0.35
-BAR_DIVE = (93.6, 0.6)  # z, clear height under it (R968: a pawn stands 1.02 m - 0.95 let it walk under)
-BAR_HOP = (95.4, 0.5)  # z, its top
+BAR_DIVE = (93.6, 0.6)                        # z, clear height under it (R968: a pawn stands 1.02 m - 0.95 let it walk under)
+BAR_HOP = (95.4, 0.5)                         # z, its top
 
 # ---- the silk slide and the lower landing
 SLIDE_C, SLIDE_R, SLIDE_W, SLIDE_DROP = (13.0, 97.0), 10.0, 5.0, 6.4
 LOW_Y = -SLIDE_DROP
-LOW_LANDING = (4.0, 13.0, 103.0, 111.0)  # x0, x1, z0, z1
+LOW_LANDING = (4.0, 13.0, 103.0, 111.0)       # x0, x1, z0, z1
 
 # ---- beat 4, the robe rails
 RAIL1, RAIL2, RAIL_R = (-0.5, 107.0), (-13.5, 107.0), 6.0
-RAIL_T = 13.0  # one turn
+RAIL_T = 13.0                                 # one turn
 ROBES = 8
 ROBE_W, ROBE_H = 1.6, 3.2
 HEM_LOW, HEM_MID, HEM_HIGH = LOW_Y + 0.5, -2.7, 0.5
-BRUSH1_BAND = 1.7  # the low brush sweeps this much up from the hem
-BRUSH2_BAND, BRUSH2_T, BRUSH2_DWELL = 2.75, 6.0, 2.0  # R968: a tall head - down it leaves only the hanger's shelf, up the hem
-BRUSH2_TRAVEL = 1.7  # how far the travelling brush's foot rises
-MID = (-10.0, -4.0, 102.5, 108.5)  # the hat-box island under the hand-over
-MID_Y = -3.8  # R968: 1.1 m under the hems (a jump lifts a pawn 0.87 m; it was 1.5 m)
+BRUSH1_BAND = 1.7                             # the low brush sweeps this much up from the hem
+BRUSH2_BAND, BRUSH2_T, BRUSH2_DWELL = 2.75, 6.0, 2.0   # R968: a tall head - down it leaves only the hanger's shelf, up the hem
+BRUSH2_TRAVEL = 1.7                           # how far the travelling brush's foot rises
+MID = (-10.0, -4.0, 102.5, 108.5)             # the hat-box island under the hand-over
+MID_Y = -3.8                                  # R968: 1.1 m under the hems (a jump lifts a pawn 0.87 m; it was 1.5 m)
 WEST_LANDING = [(-29.0, 102.5), (-20.5, 102.5), (-20.5, 105.8), (-17.5, 105.8), (-17.5, 112.0), (-29.0, 112.0)]
 
 # ---- beat 5, the music box
@@ -96,8 +95,8 @@ MBOX, MBOX_R = (-22.5, 126.0), 12.0
 TOOTH_ROOT, TOOTH_TIP, DRUM_R = 10.0, 3.0, 2.0
 TEETH, TOOTH_PITCH, TOOTH_GAP = 11, 15.0, 0.25
 WALK_R = 6.5
-DRUM_T = 12.0  # one turn, against the way pawns go
-SONGS = [[60, 90, 75, 135], [45, 120, 60, 135], [75, 75, 120, 90], [50, 100, 70, 140]]  # gaps between pins, degrees
+DRUM_T = 12.0                                 # one turn, against the way pawns go
+SONGS = [[60, 90, 75, 135], [45, 120, 60, 135], [75, 75, 120, 90], [50, 100, 70, 140]]   # gaps between pins, degrees
 PLUCK_UP, PLUCK_RING, PLUCK_SPEED = 0.12, 0.6, 6.0
 DANCERS, DANCER_R, DANCER_SKIRT, DANCER_T = 3, 8.6, 1.5, 30.0
 
@@ -107,44 +106,38 @@ K0_LANDING = (-24.5, -14.0, 138.0, 143.0)
 PEARL_D, PEARL_FLAT, PEARL_PITCH = 1.6, 1.0, 1.05
 NECK_OFF, NECK_SAG, NECK_BOW = 1.3, 0.5, 0.8
 NECK_RISE = 1.5
-WEST_NECK = (3, 1.3, -1.0)  # pearls in a cluster, bare string between clusters, speed (- = toward the pawn)
+WEST_NECK = (3, 1.3, -1.0)                    # pearls in a cluster, bare string between clusters, speed (- = toward the pawn)
 EAST_NECK = (2, 2.2, 1.6)
 NECK_SWAY, NECK_SWAY_T = 0.7, (5.6, 6.4)
 
 # ---- beat 7, the wardrobe terraces
 TER_HALF, TER_Z0, TER_DEPTH, TER_RISE, TER_Y0 = 9.0, 155.0, 3.0, 2.4, 1.5
 STOREYS = 5
-DOOR_X, WARD_W, HATCH_X = 3.5, 4.4, 3.5  # R969: the roof door lies over the ladder, in the wardrobe's middle (it was 5.0)
-EXAMPLE_TRUE = "WEEWW"  # one seed's answers, storey 0 first (drawn as an example only)
+DOOR_X, WARD_W, HATCH_X = 3.5, 4.4, 3.5        # R969: the roof door lies over the ladder, in the wardrobe's middle (it was 5.0)
+EXAMPLE_TRUE = "WEEWW"                        # one seed's answers, storey 0 first (drawn as an example only)
 RACK_T, RACK_SPEED = 9.0, 5.0
-RACK_POCKET = 3.0  # R969: a rack stops this far short of one end (where the pearls arrive)
-WRONG_COST = 7.5  # s one wrong wardrobe costs (see catch_up)
+RACK_POCKET = 3.0                             # R969: a rack stops this far short of one end (where the pearls arrive)
+WRONG_COST = 7.5                              # s one wrong wardrobe costs (see catch_up)
 DAIS_Z1, DAIS_HALF = 181.0, 7.0
 DOOR_W, DOOR_H = 9.0, 12.0
 EXIT = (0.0, TER_Y0 + TER_RISE * STOREYS, 182.0)
 
 # ---- guesses the time budget rests on (nobody has played this): chance of one failure, and what one costs
 FAIL = {
-    "1": (0.12, 7.0),
-    "2": (0.20, 10.0),
-    "3": (0.20, 8.0),
-    "slide": (0.10, 6.0),
-    "4": (0.30, 11.0),
-    "5": (0.25, 9.0),
-    "6": (0.25, 8.0),
-    "7": (0.15, 6.0),
+    "1": (0.12, 7.0), "2": (0.20, 10.0), "3": (0.20, 8.0), "slide": (0.10, 6.0),
+    "4": (0.30, 11.0), "5": (0.25, 9.0), "6": (0.25, 8.0), "7": (0.15, 6.0),
 }
 
 # ---- small sizes and hits the document quotes (the picture does not need them; the C# rules will)
-ROLL_D = (1.6, 0.6)  # a bolt's diameter, wound and unwound
-PINCH_REACH, PINCH_PUSH = 0.7, 3.0  # the shears' inner edges as they close
+ROLL_D = (1.6, 0.6)                           # a bolt's diameter, wound and unwound
+PINCH_REACH, PINCH_PUSH = 0.7, 3.0            # the shears' inner edges as they close
 PIN_RISE, PIN_LAUNCH, PIN_CUE = 1.2, 4.0, 0.6
-IRON_HIT = (3.5, 1.5)  # m/s along its way, m/s up
+IRON_HIT = (3.5, 1.5)                         # m/s along its way, m/s up
 SLIDE_BANK, SLIDE_LIP, BUTTON_D = 8.0, 0.6, 1.5
-SKIRT_PUSH = 3.0  # a dancer's skirt pushes inward
-LADDER_W, HATCH, JUDGE_AT = 2.4, 1.5, 2.0  # a wardrobe's ladder, its roof door, the height where the door decides
-SPILL_PUSH, SPILL_DOWN = 3.0, 1.2  # the hat boxes of a wrong wardrobe
-RELIEF_SLOPE = 13.0  # the lying wardrobe ladders
+SKIRT_PUSH = 3.0                              # a dancer's skirt pushes inward
+LADDER_W, HATCH, JUDGE_AT = 2.4, 1.5, 2.0     # a wardrobe's ladder, its roof door, the height where the door decides
+SPILL_PUSH, SPILL_DOWN = 3.0, 1.2             # the hat boxes of a wrong wardrobe
+RELIEF_SLOPE = 13.0                           # the lying wardrobe ladders
 
 
 # ============================================================================ 2. geometry
@@ -157,7 +150,7 @@ def span(p, q, r0, r1):
 
 
 SPANS = [span(N0, ISL_A, 0.0, ISL_R), span(ISL_A, ISL_B, ISL_R, ISL_R), span(ISL_B, LAND_C, ISL_R, 0.0)]
-SPAN_PUSH_WEST = [True, False, True]  # which lane of a span has its bolt at the near end
+SPAN_PUSH_WEST = [True, False, True]          # which lane of a span has its bolt at the near end
 
 
 def ang(c, r, deg):
@@ -170,17 +163,17 @@ def hem(rail, deg):
     if rail == 1:
         a = deg % 360.0
         if a <= 10.0 or a >= 325.0:
-            return HEM_LOW  # level over the lower landing
+            return HEM_LOW                                    # level over the lower landing
         if a <= 180.0:
             return HEM_LOW + (HEM_MID - HEM_LOW) * (a - 10.0) / 170.0
         if a <= 200.0:
-            return HEM_MID  # level at the hand-over
+            return HEM_MID                                    # level at the hand-over
         return HEM_MID + (HEM_LOW - HEM_MID) * (a - 200.0) / 125.0
-    a = (-deg) % 360.0  # rail 2 turns the other way
+    a = (-deg) % 360.0                                        # rail 2 turns the other way
     if a <= 180.0:
         return HEM_MID + (HEM_HIGH - HEM_MID) * a / 180.0
     if a <= 225.0:
-        return HEM_HIGH  # level over the west landing
+        return HEM_HIGH                                       # level over the west landing
     if a <= 340.0:
         return HEM_HIGH + (HEM_MID - HEM_HIGH) * (a - 225.0) / 115.0
     return HEM_MID
@@ -190,7 +183,7 @@ def neck_point(u, side):
     """A point of a necklace: u 0..1 from the music box to the terraces, side +1 west / -1 east. (x, y, z)."""
     dx, dz = K1[0] - K0[0], K1[1] - K0[1]
     d = math.hypot(dx, dz)
-    nx, nz = -dz / d, dx / d  # left of the way, the west side
+    nx, nz = -dz / d, dx / d                                  # left of the way, the west side
     off = side * (NECK_OFF + NECK_BOW * math.sin(math.pi * u))
     y = NECK_RISE * u - 4 * NECK_SAG * u * (1 - u)
     return K0[0] + dx * u + nx * off, y, K0[1] + dz * u + nz * off
@@ -236,7 +229,7 @@ def build_path():
     to(TABLE_X, 0, BOARD_Z1, 4)
     arc(SLIDE_C, SLIDE_R, 0, 90, 0, LOW_Y, 5, 18)
     to(RAIL1[0] + RAIL_R + 0.8, LOW_Y, RAIL1[1], 5)
-    ride = 1.2  # a hanging pawn's middle above the hem
+    ride = 1.2                                                # a hanging pawn's middle above the hem
     to(RAIL1[0] + RAIL_R, hem(1, 0) + ride, RAIL1[1], 6)
     arc(RAIL1, RAIL_R, 0, 180, 0, 0, 6, 30, lambda a: hem(1, a) + ride)
     to(RAIL2[0] + RAIL_R, hem(2, 0) + ride, RAIL2[1], 6)
@@ -270,22 +263,10 @@ def build_path():
     return pts
 
 
-PIECES = [
-    "문간",
-    "① 펼쳐지는 비단 길",
-    "재단대",
-    "② 재단 가위",
-    "③ 다림판",
-    "비단 미끄럼",
-    "④ 예복 걸이",
-    "서쪽 승강장",
-    "⑤ 오르골",
-    "걸쇠 단",
-    "⑥ 진주 목걸이",
-    "⑦ 옷장 속으로",
-    "왕의 문",
-]
-SHORT = ["문간", "① 비단 길", "재단대", "② 가위", "③ 다림판", "미끄럼", "④ 예복 걸이", "승강장", "⑤ 오르골", "걸쇠 단", "⑥ 진주", "⑦ 옷장 속으로", "왕의 문"]
+PIECES = ["문간", "① 펼쳐지는 비단 길", "재단대", "② 재단 가위", "③ 다림판", "비단 미끄럼", "④ 예복 걸이",
+          "서쪽 승강장", "⑤ 오르골", "걸쇠 단", "⑥ 진주 목걸이", "⑦ 옷장 속으로", "왕의 문"]
+SHORT = ["문간", "① 비단 길", "재단대", "② 가위", "③ 다림판", "미끄럼", "④ 예복 걸이", "승강장", "⑤ 오르골", "걸쇠 단",
+         "⑥ 진주", "⑦ 옷장 속으로", "왕의 문"]
 PATH = build_path()
 
 
@@ -298,7 +279,7 @@ def piece_lengths():
 
 LEN = piece_lengths()
 
-CHECKPOINTS = [  # number, x, y, z, place, what it catches
+CHECKPOINTS = [                                                # number, x, y, z, place, what it catches
     (0, 0.0, 0.0, 3.0, "문간", "① 첫째 폭"),
     (1, ISL_A[0], 0.0, ISL_A[1], "원단 받침 A", "① 둘째 폭"),
     (2, ISL_B[0], 0.0, ISL_B[1], "원단 받침 B", "① 셋째 폭"),
@@ -465,7 +446,7 @@ def catch_up(lead=10.0, n=STOREYS, cost=WRONG_COST):
     """The two-runner model of the skill's catch-up.md: the share of rounds the leader is caught, and the gap left."""
     caught, gap = 0.0, 0.0
     for k in range(n + 1):
-        p = math.comb(n, k) / 2**n
+        p = math.comb(n, k) / 2 ** n
         left = lead - k * cost
         if left <= 0:
             caught += p
@@ -537,167 +518,92 @@ def tables():
     total = sum(r[2] + r[3] + r[4] for r in rows)
     length = sum(LEN)
     print(f"# 왕실 옷방 v0.2 ({REQ}) — wardrobe_layout.py가 찍은 표\n")
-    print(f"길 {length:.1f} m · 입구 (0, 0, 0) → 출구 ({EXIT[0]:g}, {EXIT[1]:g}, {EXIT[2]:g}) · 가장 낮은 곳 {LOW_Y:g} m · 가장 높은 곳 {EXIT[1]:g} m\n")
+    print(f"길 {length:.1f} m · 입구 (0, 0, 0) → 출구 ({EXIT[0]:g}, {EXIT[1]:g}, {EXIT[2]:g}) · "
+          f"가장 낮은 곳 {LOW_Y:g} m · 가장 높은 곳 {EXIT[1]:g} m\n")
 
     print("## 시간 예산 (보통 플레이어 혼자, 초)\n")
-    md_table(
-        ["구간", "길 (m)", "이동", "기다림", "실패 손실", "합"],
-        [(PIECES[i], f"{m:.1f}", f"{mv:.1f}", f"{w:.1f}", f"{f:.1f}", f"{mv + w + f:.1f}") for i, m, mv, w, f in rows]
-        + [
-            (
-                "**합계**",
-                f"**{length:.0f}**",
-                f"**{sum(r[2] for r in rows):.1f}**",
-                f"**{sum(r[3] for r in rows):.1f}**",
-                f"**{sum(r[4] for r in rows):.1f}**",
-                f"**{total:.1f}**",
-            )
-        ],
-    )
-    print(
-        f"- 혼자 {total:.0f}초({int(total // 60)}분 {round(total % 60):02d}초), 열두 명 혼잡 보정 ×{CROWD} = "
-        f"{total * CROWD:.0f}초({int(total * CROWD // 60)}분 {round(total * CROWD % 60):02d}초)"
-    )
+    md_table(["구간", "길 (m)", "이동", "기다림", "실패 손실", "합"],
+             [(PIECES[i], f"{m:.1f}", f"{mv:.1f}", f"{w:.1f}", f"{f:.1f}", f"{mv + w + f:.1f}") for i, m, mv, w, f in rows]
+             + [("**합계**", f"**{length:.0f}**", f"**{sum(r[2] for r in rows):.1f}**", f"**{sum(r[3] for r in rows):.1f}**",
+                 f"**{sum(r[4] for r in rows):.1f}**", f"**{total:.1f}**")])
+    print(f"- 혼자 {total:.0f}초({int(total // 60)}분 {round(total % 60):02d}초), 열두 명 혼잡 보정 ×{CROWD} = "
+          f"{total * CROWD:.0f}초({int(total * CROWD // 60)}분 {round(total * CROWD % 60):02d}초)")
     print(f"- 실패 없이(이동 + 기다림) {sum(r[2] + r[3] for r in rows):.0f}초")
     lead = STOREYS / 2 * WRONG_COST
     print(f"- ⑦에서 선두 혼자 잃는 기대 시간: {STOREYS} ÷ 2 × {WRONG_COST:g} = {lead:.1f}초 (혼자 합의 {lead / total * 100:.0f} %)\n")
 
     print("## ① 펼쳐지는 비단 길\n")
-    md_table(
-        [
-            "폭",
-            "길이 (m)",
-            "방향(북에서 동으로)",
-            "펼치는 빠르기",
-            "감는 빠르기",
-            "미는 줄에 올라설 수 있는 때(달리기 / 질주)",
-            "끄는 줄(달리기 / 질주)",
-            "평균 기다림",
-        ],
-        [
-            (
-                i + 1,
-                f"{s[3]:.1f}",
-                f"{math.degrees(math.atan2(s[2][0], s[2][1])):.0f}°",
-                f"{s[3] / RUN_UNROLL:.1f} m/s",
-                f"{s[3] / RUN_REROLL:.1f} m/s",
-                "0 ~ {:.1f}초 / 0 ~ {:.1f}초".format(board_window(s[3], RUN, True)[1], board_window(s[3], SPRINT, True)[1]),
-                "{:.1f} ~ {:.1f}초 / {:.1f} ~ {:.1f}초".format(*board_window(s[3], RUN, False), *board_window(s[3], SPRINT, False)),
-                f"{runner_wait(s[3], RUN):.1f}초",
-            )
-            for i, s in enumerate(SPANS)
-        ],
-    )
-    print(
-        f"- 주기 {RUN_T:g}초: 펼침 {RUN_UNROLL:g} → 깔림 {RUN_FLAT:g} → 감김 {RUN_REROLL:g} → 감긴 채 {RUN_WOUND:g}. "
-        f"끄는 줄은 {RUN_PULL_LAG:g}초 늦다. 헛감기는 깔림에서 {RUN_EARLY:g}초를 뺀다(크랭크 빛 {RUN_CUE:g}초 전).\n"
-    )
+    md_table(["폭", "길이 (m)", "방향(북에서 동으로)", "펼치는 빠르기", "감는 빠르기", "미는 줄에 올라설 수 있는 때(달리기 / 질주)",
+              "끄는 줄(달리기 / 질주)", "평균 기다림"],
+             [(i + 1, f"{s[3]:.1f}", f"{math.degrees(math.atan2(s[2][0], s[2][1])):.0f}°",
+               f"{s[3] / RUN_UNROLL:.1f} m/s", f"{s[3] / RUN_REROLL:.1f} m/s",
+               "0 ~ {:.1f}초 / 0 ~ {:.1f}초".format(board_window(s[3], RUN, True)[1], board_window(s[3], SPRINT, True)[1]),
+               "{:.1f} ~ {:.1f}초 / {:.1f} ~ {:.1f}초".format(*board_window(s[3], RUN, False), *board_window(s[3], SPRINT, False)),
+               f"{runner_wait(s[3], RUN):.1f}초") for i, s in enumerate(SPANS)])
+    print(f"- 주기 {RUN_T:g}초: 펼침 {RUN_UNROLL:g} → 깔림 {RUN_FLAT:g} → 감김 {RUN_REROLL:g} → 감긴 채 {RUN_WOUND:g}. "
+          f"끄는 줄은 {RUN_PULL_LAG:g}초 늦다. 헛감기는 깔림에서 {RUN_EARLY:g}초를 뺀다(크랭크 빛 {RUN_CUE:g}초 전).\n")
 
     print("## ② 재단 가위\n")
     tip = BLADE_L * math.sin(math.radians(SH_ANGLE))
     print(f"- 주기 {SH_T:g}초: 닫힘 {SH_CLOSED:g} → 열림 {SH_OPENING:g} → 벌린 채 {SH_OPEN:g} → 싹둑 {SH_SNIP:g}")
-    print(f"- 날 {BLADE_L:g} m, 벌리면 끝이 옆으로 {tip:.2f} m, 끝의 가장 빠른 옆 빠르기 {blade_tip_speed():.1f} m/s (날 가운데는 그 절반)")
-    print(
-        f"- 잔 가위질: 닫힌 {SH_CLOSED:g}초 가운데 0.8 ~ 1.4초에 {SH_SMALL:g}°까지 벌어졌다 닫힌다"
-        f"(끝이 옆으로 {BLADE_L * math.sin(math.radians(SH_SMALL)):.2f} m)\n"
-    )
+    print(f"- 날 {BLADE_L:g} m, 벌리면 끝이 옆으로 {tip:.2f} m, 끝의 가장 빠른 옆 빠르기 {blade_tip_speed():.1f} m/s "
+          f"(날 가운데는 그 절반)")
+    print(f"- 잔 가위질: 닫힌 {SH_CLOSED:g}초 가운데 0.8 ~ 1.4초에 {SH_SMALL:g}°까지 벌어졌다 닫힌다"
+          f"(끝이 옆으로 {BLADE_L * math.sin(math.radians(SH_SMALL)):.2f} m)\n")
 
     print("## 비단 미끄럼 · ④ 예복 걸이\n")
     slide_len = math.pi / 2 * SLIDE_R
-    print(
-        f"- 미끄럼: 길이 {slide_len:.1f} m, 낙차 {SLIDE_DROP:g} m, 경사 {math.degrees(math.atan2(SLIDE_DROP, slide_len)):.1f}° "
-        f"(걷는 한계 19.5°보다 가파르다; 8 m 규칙 안쪽)"
-    )
+    print(f"- 미끄럼: 길이 {slide_len:.1f} m, 낙차 {SLIDE_DROP:g} m, 경사 {math.degrees(math.atan2(SLIDE_DROP, slide_len)):.1f}° "
+          f"(걷는 한계 19.5°보다 가파르다; 8 m 규칙 안쪽)")
     v = 2 * math.pi * RAIL_R / RAIL_T
-    print(
-        f"- 레일: 반지름 {RAIL_R:g} m, 한 바퀴 {RAIL_T:g}초, 옷의 빠르기 {v:.2f} m/s, 반 바퀴 {RAIL_T / 2:g}초, "
-        f"옷 {ROBES}벌(옷 사이 {2 * math.pi * RAIL_R / ROBES:.2f} m · {RAIL_T / ROBES:.2f}초)"
-    )
-    print(
-        f"- 옷자락 끝의 높이: 레일 1 {hem(1, 0):g} → {hem(1, 180):g} (아래 솔 자리 {hem(1, 90):.2f}), "
-        f"레일 2 {hem(2, 0):g} → {hem(2, -180):g} (오르내리는 솔 자리 {hem(2, -90):.2f}); 실려 오르는 높이 {HEM_HIGH - HEM_LOW:g} m\n"
-    )
+    print(f"- 레일: 반지름 {RAIL_R:g} m, 한 바퀴 {RAIL_T:g}초, 옷의 빠르기 {v:.2f} m/s, 반 바퀴 {RAIL_T / 2:g}초, "
+          f"옷 {ROBES}벌(옷 사이 {2 * math.pi * RAIL_R / ROBES:.2f} m · {RAIL_T / ROBES:.2f}초)")
+    print(f"- 옷자락 끝의 높이: 레일 1 {hem(1, 0):g} → {hem(1, 180):g} (아래 솔 자리 {hem(1, 90):.2f}), "
+          f"레일 2 {hem(2, 0):g} → {hem(2, -180):g} (오르내리는 솔 자리 {hem(2, -90):.2f}); 실려 오르는 높이 {HEM_HIGH - HEM_LOW:g} m\n")
 
     print("## ⑤ 오르골\n")
-    md_table(
-        ["반지름 (m)", "빗살의 폭 (m)", "튕기는 빠르기 (m/s)", "무엇이 지나가나"],
-        [
-            (f"{r:g}", f"{tooth_width(r):.2f}", f"{PLUCK_SPEED * (TOOTH_ROOT - r) / (TOOTH_ROOT - TOOTH_TIP):.1f}", note)
-            for r, note in (
-                (3.0, "빗살 끝(가장 크게 튄다)"),
-                (5.0, "안쪽 띠"),
-                (6.5, "길의 한가운데"),
-                (DANCER_R - DANCER_SKIRT, "치맛자락이 닿기 시작"),
-                (8.6, "인형의 길"),
-                (10.0, "빗살 뿌리(안 튄다)"),
-            )
-        ],
-    )
+    md_table(["반지름 (m)", "빗살의 폭 (m)", "튕기는 빠르기 (m/s)", "무엇이 지나가나"],
+             [(f"{r:g}", f"{tooth_width(r):.2f}", f"{PLUCK_SPEED * (TOOTH_ROOT - r) / (TOOTH_ROOT - TOOTH_TIP):.1f}", note)
+              for r, note in ((3.0, "빗살 끝(가장 크게 튄다)"), (5.0, "안쪽 띠"), (6.5, "길의 한가운데"),
+                              (DANCER_R - DANCER_SKIRT, "치맛자락이 닿기 시작"), (8.6, "인형의 길"), (10.0, "빗살 뿌리(안 튄다)"))])
     pawn_w = math.degrees(RUN / WALK_R)
     drum_w = 360.0 / DRUM_T
-    md_table(
-        ["노래", "핀 사이 (°)", "핀이 지나가는 사이 (초, 마주 걸을 때)"],
-        [(i + 1, " · ".join(str(g) for g in song), " · ".join(f"{g / (pawn_w + drum_w):.1f}" for g in song)) for i, song in enumerate(SONGS)],
-    )
+    md_table(["노래", "핀 사이 (°)", "핀이 지나가는 사이 (초, 마주 걸을 때)"],
+             [(i + 1, " · ".join(str(g) for g in song), " · ".join(f"{g / (pawn_w + drum_w):.1f}" for g in song))
+              for i, song in enumerate(SONGS)])
     dancer_w = 360.0 / DANCER_T
     out_w = math.degrees(RUN / DANCER_R)
     print(f"- 드럼 한 바퀴 {DRUM_T:g}초({drum_w:g}°/초, 폰과 마주 돈다), 폰은 반지름 {WALK_R:g} m에서 {pawn_w:.1f}°/초")
-    print(
-        f"- 인형 {DANCERS}개, 한 바퀴 {DANCER_T:g}초({dancer_w:g}°/초, 폰과 마주 돈다): 바깥 띠를 걷는 폰에게 "
-        f"{360.0 / DANCERS / (out_w + dancer_w):.1f}초마다 하나\n"
-    )
+    print(f"- 인형 {DANCERS}개, 한 바퀴 {DANCER_T:g}초({dancer_w:g}°/초, 폰과 마주 돈다): 바깥 띠를 걷는 폰에게 "
+          f"{360.0 / DANCERS / (out_w + dancer_w):.1f}초마다 하나\n")
 
     print("## ⑥ 진주 목걸이\n")
     slope = max(abs(NECK_RISE - 4 * NECK_SAG * (1 - 2 * u / 200)) for u in range(201)) / NECK_LEN
-    md_table(
-        ["줄", "묶음", "발 디딜 길이 (m)", "묶음 사이 (m)", "흐름 (m/s)", "달릴 때 땅에서의 빠르기", "건너는 데"],
-        [
-            (
-                name,
-                f"진주 {c}알",
-                f"{(c - 1) * PEARL_PITCH + PEARL_FLAT:.2f}",
-                f"{g:g}",
-                f"{s:+g}",
-                f"{RUN + s:.1f} m/s",
-                f"{NECK_LEN / (RUN + s):.1f}초(가만히 서면 뒤로 밀린다)"
-                if s < 0
-                else f"묶음 하나에 서서 {NECK_LEN / s:.1f}초(질주 점프로 앞 묶음으로 가면 더 빠르다)",
-            )
-            for name, (c, g, s) in (("서쪽 · 거스르는 줄", WEST_NECK), ("동쪽 · 실려 가는 줄", EAST_NECK))
-        ],
-    )
+    md_table(["줄", "묶음", "발 디딜 길이 (m)", "묶음 사이 (m)", "흐름 (m/s)", "달릴 때 땅에서의 빠르기", "건너는 데"],
+             [(name, f"진주 {c}알", f"{(c - 1) * PEARL_PITCH + PEARL_FLAT:.2f}", f"{g:g}", f"{s:+g}",
+               f"{RUN + s:.1f} m/s",
+               f"{NECK_LEN / (RUN + s):.1f}초(가만히 서면 뒤로 밀린다)" if s < 0
+               else f"묶음 하나에 서서 {NECK_LEN / s:.1f}초(질주 점프로 앞 묶음으로 가면 더 빠르다)")
+              for name, (c, g, s) in (("서쪽 · 거스르는 줄", WEST_NECK), ("동쪽 · 실려 가는 줄", EAST_NECK))])
     print(f"- 길이 {NECK_LEN:.1f} m, 0 → {NECK_RISE:g} m, 처짐 {NECK_SAG:g} m, 가장 가파른 곳 {math.degrees(math.atan(slope)):.1f}°\n")
 
     print("## ⑦ 옷장 속으로 — 따라가 보기\n")
-    md_table(
-        ["선택", "한 번 틀린 값", "따라잡히는 판", "나갈 때 기대 격차 (10초 앞서 들어와)", "한 번도 안 틀릴 확률"],
-        [
-            (n, f"{c:g}초", f"{catch_up(10, n, c)[0] * 100:.0f} %", f"{catch_up(10, n, c)[1]:.2f}초", f"{100 / 2**n:.1f} %")
-            for n, c in ((STOREYS, WRONG_COST), (4, WRONG_COST), (STOREYS, 6.0))
-        ],
-    )
-    md_table(["회랑", "높이 (m)", "z (m)"], [(f"G{k}", f"{gallery_y(k):g}", "{:g} ~ {:g}".format(*gallery_z(k))) for k in range(STOREYS + 1)])
+    md_table(["선택", "한 번 틀린 값", "따라잡히는 판", "나갈 때 기대 격차 (10초 앞서 들어와)", "한 번도 안 틀릴 확률"],
+             [(n, f"{c:g}초", f"{catch_up(10, n, c)[0] * 100:.0f} %", f"{catch_up(10, n, c)[1]:.2f}초", f"{100 / 2 ** n:.1f} %")
+              for n, c in ((STOREYS, WRONG_COST), (4, WRONG_COST), (STOREYS, 6.0))])
+    md_table(["회랑", "높이 (m)", "z (m)"],
+             [(f"G{k}", f"{gallery_y(k):g}", "{:g} ~ {:g}".format(*gallery_z(k))) for k in range(STOREYS + 1)])
 
     print("## 스테미나\n")
-    md_table(
-        ["오르는 곳", "높이 (m)", "폰 (초 · 스테미나)", "룩 (초 · 스테미나 · 한계의)"],
-        [
-            (
-                name,
-                f"{h:g}",
-                f"{h / CLIMB:.1f}초 · {h / CLIMB / STAMINA * 100:.0f} %",
-                f"{h / CLIMB / ROOK:.1f}초 · {h / CLIMB / ROOK / STAMINA * 100:.0f} % · {h / ROOK_LIMIT * 100:.0f} %",
-            )
-            for name, h in (
-                ("④ 아래 솔 위로(옷자락을 타고)", BRUSH1_BAND),
-                ("④ 두 솔을 다 피할 때(오르고 다시 내려옴)", 2 * BRUSH1_BAND),
-                ("⑦ 옷장 사다리 한 층", TER_RISE),
-            )
-        ],
-    )
+    md_table(["오르는 곳", "높이 (m)", "폰 (초 · 스테미나)", "룩 (초 · 스테미나 · 한계의)"],
+             [(name, f"{h:g}", f"{h / CLIMB:.1f}초 · {h / CLIMB / STAMINA * 100:.0f} %",
+               f"{h / CLIMB / ROOK:.1f}초 · {h / CLIMB / ROOK / STAMINA * 100:.0f} % · {h / ROOK_LIMIT * 100:.0f} %")
+              for name, h in (("④ 아래 솔 위로(옷자락을 타고)", BRUSH1_BAND), ("④ 두 솔을 다 피할 때(오르고 다시 내려옴)", 2 * BRUSH1_BAND),
+                              ("⑦ 옷장 사다리 한 층", TER_RISE))])
 
     print("## 체크포인트\n")
-    md_table(["#", "자리", "(x, y, z)", "어느 실패를 받는가"], [(n, place, f"({x:g}, {y:g}, {z:g})", what) for n, x, y, z, place, what in CHECKPOINTS])
+    md_table(["#", "자리", "(x, y, z)", "어느 실패를 받는가"],
+             [(n, place, f"({x:g}, {y:g}, {z:g})", what) for n, x, y, z, place, what in CHECKPOINTS])
 
     print("## 길이 제 위나 곁을 지나는 곳\n")
     found = overlaps()
@@ -709,7 +615,7 @@ def tables():
 
 
 # ============================================================================ 5. the picture
-S = 6.6  # px per metre in the plan
+S = 6.6                                       # px per metre in the plan
 Z0, Z1 = -6.0, HALL_Z + 4.0
 X0, X1 = -HALL_X, HALL_X
 ML, PT = 70, 132
@@ -774,7 +680,8 @@ def line_px(x1, y1, x2, y2, color=INK, sw=1.0, extra=""):
 
 
 def text(xp, yp, t, size=11, anchor="middle", color=INK, weight="normal", extra=""):
-    out.append(f'<text x="{xp:.1f}" y="{yp:.1f}" font-size="{size}" text-anchor="{anchor}" fill="{color}" font-weight="{weight}" {extra}>{esc(t)}</text>')
+    out.append(f'<text x="{xp:.1f}" y="{yp:.1f}" font-size="{size}" text-anchor="{anchor}" fill="{color}" '
+               f'font-weight="{weight}" {extra}>{esc(t)}</text>')
 
 
 def label(x, z, t, size=9, anchor="middle", color=INK, weight="normal", dx=0.0, dy=0.0, halo=True):
@@ -802,11 +709,8 @@ def arrow(p, q, color=INK, sw=1.2, head=4.0):
     (a, b), (c, d) = P(*p), P(*q)
     line_px(a, b, c, d, color, sw)
     t = math.atan2(d - b, c - a)
-    pts = [
-        (c, d),
-        (c - head * 2 * math.cos(t - 0.42), d - head * 2 * math.sin(t - 0.42)),
-        (c - head * 2 * math.cos(t + 0.42), d - head * 2 * math.sin(t + 0.42)),
-    ]
+    pts = [(c, d), (c - head * 2 * math.cos(t - 0.42), d - head * 2 * math.sin(t - 0.42)),
+           (c - head * 2 * math.cos(t + 0.42), d - head * 2 * math.sin(t + 0.42))]
     out.append('<polygon points="{}" fill="{}"/>'.format(" ".join(f"{x:.1f},{y:.1f}" for x, y in pts), color))
 
 
@@ -834,11 +738,8 @@ def circ_px(x, y, r, fill, stroke=FLOOR_S, sw=1.0, extra=""):
 def arrow_px(x1, y1, x2, y2, color=INK, sw=1.2, head=3.2):
     line_px(x1, y1, x2, y2, color, sw)
     t = math.atan2(y2 - y1, x2 - x1)
-    pts = [
-        (x2, y2),
-        (x2 - head * 2 * math.cos(t - 0.42), y2 - head * 2 * math.sin(t - 0.42)),
-        (x2 - head * 2 * math.cos(t + 0.42), y2 - head * 2 * math.sin(t + 0.42)),
-    ]
+    pts = [(x2, y2), (x2 - head * 2 * math.cos(t - 0.42), y2 - head * 2 * math.sin(t - 0.42)),
+           (x2 - head * 2 * math.cos(t + 0.42), y2 - head * 2 * math.sin(t + 0.42))]
     out.append('<polygon points="{}" fill="{}"/>'.format(" ".join(f"{x:.1f},{y:.1f}" for x, y in pts), color))
 
 
@@ -865,7 +766,8 @@ def draw_panels():
     xa = x0 + 12 + ledge
     xb = x0 + pw - 12 - ledge
     spx = xb - xa
-    notes = ("굴대가 길을 깔며 간다 → 건너편에서 되감겨 마주 온다(늦으면 되밀린다)", "건너편 굴대가 깔아 온다 → 이쪽부터 감겨 뒤에서 쫓아온다(늦으면 떠밀린다)")
+    notes = ("굴대가 길을 깔며 간다 → 건너편에서 되감겨 마주 온다(늦으면 되밀린다)",
+             "건너편 굴대가 깔아 온다 → 이쪽부터 감겨 뒤에서 쫓아온다(늦으면 떠밀린다)")
     for row, name in enumerate(("미는 줄", "끄는 줄")):
         yb = y0 + 60 + row * 56
         rect_px(xa - ledge, yb, ledge, 11, REST, REST_S)
@@ -893,7 +795,8 @@ def draw_panels():
         yy = ty + row * 18
         text(x0 + 10, yy + 9, ("미는 줄", "끄는 줄")[row], 8.5, "start", RIDE_S)
         t = lag
-        for dur, col, nm in ((RUN_UNROLL, "#ded3f1", "펼침"), (RUN_FLAT, RIDE, "깔림"), (RUN_REROLL, "#8f6fc4", "감김"), (RUN_WOUND, "#ffffff", "")):
+        for dur, col, nm in ((RUN_UNROLL, "#ded3f1", "펼침"), (RUN_FLAT, RIDE, "깔림"), (RUN_REROLL, "#8f6fc4", "감김"),
+                             (RUN_WOUND, "#ffffff", "")):
             a = t % RUN_T
             parts = [(a, a + dur)] if a + dur <= RUN_T + 1e-9 else [(a, RUN_T), (0.0, a + dur - RUN_T)]
             for p0, p1 in parts:
@@ -927,7 +830,8 @@ def draw_panels():
         for i in range(0, 37):
             a = 180.0 * i / 36
             pts.append((bx(d0 + half * i / 36), by(hem(rail, a if rail == 1 else -a) + ROBE_H)))
-        out.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.2"/>'.format(" ".join(f"{x:.1f},{y:.1f}" for x, y in pts), GOLD))
+        out.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.2"/>'.format(
+            " ".join(f"{x:.1f},{y:.1f}" for x, y in pts), GOLD))
         step = 2 * math.pi * RAIL_R / ROBES
         d = 1.4
         while d < half:
@@ -963,10 +867,8 @@ def draw_panels():
     # ---- 3: the two necklaces
     x0, y0, pw = panel(2, "⑥ 진주 목걸이 — 두 줄을 옆에서")
     kc = (pw - 46) / NECK_LEN
-    lanes = (
-        (True, "서쪽 · 거스르는 줄", f"진주가 폰 쪽으로 흐른다({-WEST_NECK[2]:g} m/s) · 촘촘하다(틈 {WEST_NECK[1]:g} m) — 달려야 나아간다"),
-        (False, "동쪽 · 실려 가는 줄", f"진주가 가는 쪽으로 흐른다({EAST_NECK[2]:g} m/s) · 성기다(틈 {EAST_NECK[1]:g} m) — 서 있어도 간다"),
-    )
+    lanes = ((True, "서쪽 · 거스르는 줄", f"진주가 폰 쪽으로 흐른다({-WEST_NECK[2]:g} m/s) · 촘촘하다(틈 {WEST_NECK[1]:g} m) — 달려야 나아간다"),
+             (False, "동쪽 · 실려 가는 줄", f"진주가 가는 쪽으로 흐른다({EAST_NECK[2]:g} m/s) · 성기다(틈 {EAST_NECK[1]:g} m) — 서 있어도 간다"))
     for row, (west, name, note) in enumerate(lanes):
         yb = y0 + 80 + row * 96
 
@@ -977,11 +879,8 @@ def draw_panels():
             u = s / NECK_LEN
             return yb - (NECK_RISE * u - 4 * NECK_SAG * u * (1 - u)) * kc
 
-        out.append(
-            '<polyline points="{}" fill="none" stroke="#9c8f70" stroke-width="1.2"/>'.format(
-                " ".join(f"{cxp(NECK_LEN * i / 30):.1f},{cyp(NECK_LEN * i / 30):.1f}" for i in range(31))
-            )
-        )
+        out.append('<polyline points="{}" fill="none" stroke="#9c8f70" stroke-width="1.2"/>'.format(
+            " ".join(f"{cxp(NECK_LEN * i / 30):.1f},{cyp(NECK_LEN * i / 30):.1f}" for i in range(31))))
         count = (WEST_NECK if west else EAST_NECK)[0]
         first = None
         for c0, c1 in pearl_clusters(1.3 if west else 0.9, west):
@@ -1020,8 +919,9 @@ def draw_panels():
         block += [(z0, gallery_y(k)), (z1, gallery_y(k))]
     block[-1] = (DAIS_Z1 + 0.6, EXIT[1])
     block.append((DAIS_Z1 + 0.6, 0.0))
-    out.append('<polygon points="{}" fill="#e4dcc8" stroke="{}" stroke-width="1"/>'.format(" ".join(f"{dx(z):.1f},{dy(v):.1f}" for z, v in block), FLOOR_S))
-    shown = (True, True, False, None, None)  # what the picture shows on each storey: right, wrong, untried
+    out.append('<polygon points="{}" fill="#e4dcc8" stroke="{}" stroke-width="1"/>'.format(
+        " ".join(f"{dx(z):.1f},{dy(v):.1f}" for z, v in block), FLOOR_S))
+    shown = (True, True, False, None, None)                   # what the picture shows on each storey: right, wrong, untried
     for k in range(STOREYS):
         z0, z1 = gallery_z(k + 1)
         ya, yb2 = gallery_y(k), gallery_y(k + 1)
@@ -1045,15 +945,11 @@ def draw_panels():
     text(dx(174.5), dy(EXIT[1]) - 5, f"G5 {EXIT[1]:g}", 7.5, color=SOFT)
     text(dx(DAIS_Z1) - 5, dy(EXIT[1] + DOOR_H * 0.42), "왕의 문", 8, "end", "#7a5a08")
     text(dx(DAIS_Z1) - 5, dy(EXIT[1] + DOOR_H * 0.42) + 11, f"{DOOR_W:g} × {DOOR_H:g} m", 8, "end", "#7a5a08")
-    for i, t in enumerate(
-        (
-            "층마다 옷장 둘(서 · 동), 겉은 똑같다",
-            "진짜: 사다리 2.4 m → 지붕 문이 열린다",
-            "가짜: 지붕 문이 잠겼다 → 모자 상자가",
-            f"쏟아져 밀려난다(약 {WRONG_COST:g}초)",
-            "켜진 등불 · 쌓인 상자가 판 내내 남는다",
-        )
-    ):
+    for i, t in enumerate(("층마다 옷장 둘(서 · 동), 겉은 똑같다",
+                           "진짜: 사다리 2.4 m → 지붕 문이 열린다",
+                           "가짜: 지붕 문이 잠겼다 → 모자 상자가",
+                           f"쏟아져 밀려난다(약 {WRONG_COST:g}초)",
+                           "켜진 등불 · 쌓인 상자가 판 내내 남는다")):
         text(x0 + 10, y0 + 34 + i * 12.5, t, 8, "start", HIT_S if i in (2, 3) else (GRAB_S if i == 1 else SOFT))
 
 
@@ -1062,48 +958,23 @@ def draw():
     total = sum(r[2] + r[3] + r[4] for r in rows)
     length = sum(LEN)
 
-    out.append(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
-        f'font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">'
-    )
+    out.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
+               f'font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">')
     out.append(f'<rect width="{W}" height="{H}" fill="#ffffff"/>')
     text(ML, 30, f"왕실 옷방 (Royal Wardrobe) — 레벨 디자인 초안 v0.2 · {REQ} · 후반 장애물 칸 초안(제안)", 18, "start", weight="bold")
-    text(
-        ML,
-        52,
-        "위: 위에서 본 배치(북 = +z가 오른쪽, 동 = +x가 아래)   가운데: 길을 따라 본 높이 · 새 장치 넷   아래: 시간 예산(보통 플레이어 혼자)",
-        12,
-        "start",
-        SOFT,
-    )
-    text(
-        ML,
-        70,
-        f"사람이 달려 본 적이 없다 — 숫자는 폰의 속도와 규칙으로 손계산한 초안이고, 설계를 그린 그림이다. 단위 m, "
-        f"입구 (0, 0, 0) · 출구 ({EXIT[0]:g}, {EXIT[1]:g}, {EXIT[2]:g}) · 길 {length:.0f} m.",
-        12,
-        "start",
-        SOFT,
-    )
+    text(ML, 52, "위: 위에서 본 배치(북 = +z가 오른쪽, 동 = +x가 아래)   가운데: 길을 따라 본 높이 · 새 장치 넷   아래: 시간 예산(보통 플레이어 혼자)",
+         12, "start", SOFT)
+    text(ML, 70, f"사람이 달려 본 적이 없다 — 숫자는 폰의 속도와 규칙으로 손계산한 초안이고, 설계를 그린 그림이다. 단위 m, "
+         f"입구 (0, 0, 0) · 출구 ({EXIT[0]:g}, {EXIT[1]:g}, {EXIT[2]:g}) · 길 {length:.0f} m.", 12, "start", SOFT)
 
-    for a0, a1, t in (
-        (0, BOARD_Z1, "1막 · 원단과 재단 — 동쪽 재단대 위 (높이 0)"),
-        (BOARD_Z1, TER_Z0, "2막 · 예복과 장신구 — 우물로 내려갔다 올라와 서쪽으로"),
-        (TER_Z0, HALL_Z, "3막 · 옷장 단과 왕의 문"),
-    ):
+    for a0, a1, t in ((0, BOARD_Z1, "1막 · 원단과 재단 — 동쪽 재단대 위 (높이 0)"),
+                      (BOARD_Z1, TER_Z0, "2막 · 예복과 장신구 — 우물로 내려갔다 올라와 서쪽으로"),
+                      (TER_Z0, HALL_Z, "3막 · 옷장 단과 왕의 문")):
         xa, xb = P(0, a0)[0], P(0, a1)[0]
         out.append(f'<rect x="{xa:.1f}" y="82" width="{xb - xa:.1f}" height="17" fill="#efe7d6" stroke="#c9b99a"/>')
         text((xa + xb) / 2, 94.5, t, 11, weight="bold", color="#5a4a2a")
-    for zc, t in (
-        (30.5, "① 펼쳐지는 비단 길"),
-        (70, "② 재단 가위"),
-        (88.5, "③ 다림판"),
-        (107, "④ 예복 걸이"),
-        (126, "⑤ 오르골"),
-        (148.5, "⑥ 진주"),
-        (163.5, "⑦ 옷장 속으로"),
-        (178.5, "왕의 문"),
-    ):
+    for zc, t in ((30.5, "① 펼쳐지는 비단 길"), (70, "② 재단 가위"), (88.5, "③ 다림판"), (107, "④ 예복 걸이"),
+                  (126, "⑤ 오르골"), (148.5, "⑥ 진주"), (163.5, "⑦ 옷장 속으로"), (178.5, "왕의 문")):
         text(P(0, zc)[0], PT - 9, t, 11, weight="bold")
 
     # ---------------------------------------------------------------- the hall
@@ -1121,9 +992,8 @@ def draw():
     label(36.5, 62, "동쪽 벽 = 옷장 탑", 9, color="#4d463b", dy=3, halo=False)
 
     cx, cy = P(-6.5, 107)
-    out.append(
-        f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{11.5 * S:.1f}" ry="{20.5 * S:.1f}" fill="{WELL}" stroke="#93a3b5" stroke-width="1" stroke-dasharray="6 4"/>'
-    )
+    out.append(f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{11.5 * S:.1f}" ry="{20.5 * S:.1f}" fill="{WELL}" stroke="#93a3b5" '
+               f'stroke-width="1" stroke-dasharray="6 4"/>')
     label(-24.6, 96.0, "예복 우물", 10, "end", "#4c5f73", "bold")
     label(-22.3, 96.0, f"바닥 {WELL_FLOOR:g} m — 빈 곳", 8.5, "end", "#4c5f73")
 
@@ -1131,7 +1001,7 @@ def draw():
     rect(-6, 6, 0, 5, FLOOR)
     rect(-9, 9, 5, N0[1], FLOOR)
     label(-10.2, 8.0, "문간 발코니", 9, color=SOFT)
-    snap = [((0.0, 0.62), (0.0, 1.0)), ((0.42, 1.0), (0.0, 1.0)), ((0.0, 1.0), (0.45, 1.0))]  # how lanes are drawn: (west, east)
+    snap = [((0.0, 0.62), (0.0, 1.0)), ((0.42, 1.0), (0.0, 1.0)), ((0.0, 1.0), (0.45, 1.0))]   # how lanes are drawn: (west, east)
     for i, (a, b, u, ln) in enumerate(SPANS):
         n = (-u[1], u[0])
         for side, frac in ((1, snap[i][0]), (-1, snap[i][1])):
@@ -1151,15 +1021,11 @@ def draw():
             else:
                 roll_at, sgn = (pb if push else pa), 0
             d = (u[0] * 0.65, u[1] * 0.65)
-            poly(strip((roll_at[0] - d[0], roll_at[1] - d[1]), (roll_at[0] + d[0], roll_at[1] + d[1]), RUN_W + 0.5), "#8f6fc4", RIDE_S, 1.0)
+            poly(strip((roll_at[0] - d[0], roll_at[1] - d[1]), (roll_at[0] + d[0], roll_at[1] + d[1]), RUN_W + 0.5),
+                 "#8f6fc4", RIDE_S, 1.0)
             if sgn:
-                arrow(
-                    (roll_at[0] + u[0] * 1.1 * sgn, roll_at[1] + u[1] * 1.1 * sgn),
-                    (roll_at[0] + u[0] * 3.3 * sgn, roll_at[1] + u[1] * 3.3 * sgn),
-                    RIDE_S,
-                    1.4,
-                    3.2,
-                )
+                arrow((roll_at[0] + u[0] * 1.1 * sgn, roll_at[1] + u[1] * 1.1 * sgn),
+                      (roll_at[0] + u[0] * 3.3 * sgn, roll_at[1] + u[1] * 3.3 * sgn), RIDE_S, 1.4, 3.2)
             circ(home[0] + n[0] * 1.9 * side, home[1] + n[1] * 1.9 * side, 0.55, "#ffffff", "#333", 1.0)
     for isl, name in ((ISL_A, "받침 A"), (ISL_B, "받침 B")):
         circ(isl[0], isl[1], ISL_R, REST, REST_S)
@@ -1172,7 +1038,8 @@ def draw():
     poly(TABLE, FLOOR)
     label(25.9, 54.6, "재단대", 9.5, color=SOFT, dy=3)
     for sign in (-1, 1):
-        blade = [(TABLE_X, PIVOT[1]), (TABLE_X + sign * BLADE_ROOT, PIVOT[1]), (TABLE_X + sign * BLADE_TIP, PIVOT[1] + BLADE_L), (TABLE_X, PIVOT[1] + BLADE_L)]
+        blade = [(TABLE_X, PIVOT[1]), (TABLE_X + sign * BLADE_ROOT, PIVOT[1]),
+                 (TABLE_X + sign * BLADE_TIP, PIVOT[1] + BLADE_L), (TABLE_X, PIVOT[1] + BLADE_L)]
         ghost = [rot(x, z, PIVOT[0], PIVOT[1], sign * SH_ANGLE) for x, z in blade]
         poly(ghost, "none", RIDE_S, 1.0, 'stroke-dasharray="4 3"')
         poly(blade, RIDE, RIDE_S, 1.2)
@@ -1228,15 +1095,8 @@ def draw():
             a = sgn * (360.0 * k / ROBES + 14.0)
             p0, p1 = ang(c, RAIL_R - ROBE_W / 2, a), ang(c, RAIL_R + ROBE_W / 2, a)
             empty = k in ((2, 6) if rail == 1 else (1, 5))
-            seg(
-                p0[0],
-                p0[1],
-                p1[0],
-                p1[1],
-                "#8c97a3" if empty else GRAB_S,
-                1.2 if empty else 3.6,
-                'stroke-dasharray="2 2"' if empty else 'stroke-linecap="round"',
-            )
+            seg(p0[0], p0[1], p1[0], p1[1], "#8c97a3" if empty else GRAB_S, 1.2 if empty else 3.6,
+                'stroke-dasharray="2 2"' if empty else 'stroke-linecap="round"')
     bxx, bzz = ang(RAIL1, RAIL_R, 90)
     rect(bxx - 1.3, bxx + 1.3, bzz - 0.9, bzz + 0.9, HIT, HIT_S, 1.1)
     label(bxx, bzz + 1.0, "솔", 8.5, "start", HIT_S, dx=4, dy=3)
@@ -1263,20 +1123,12 @@ def draw():
         a = -105.0 - TOOTH_PITCH * k
         h0 = math.degrees(tooth_width(TOOTH_TIP) / 2 / TOOTH_TIP)
         h1 = math.degrees(tooth_width(TOOTH_ROOT) / 2 / TOOTH_ROOT)
-        poly(
-            [ang(MBOX, TOOTH_TIP, a - h0), ang(MBOX, TOOTH_ROOT, a - h1), ang(MBOX, TOOTH_ROOT, a + h1), ang(MBOX, TOOTH_TIP, a + h0)],
-            "#f6d98a" if k == 6 else RIDE,
-            RIDE_S,
-            0.8,
-        )
+        poly([ang(MBOX, TOOTH_TIP, a - h0), ang(MBOX, TOOTH_ROOT, a - h1), ang(MBOX, TOOTH_ROOT, a + h1), ang(MBOX, TOOTH_TIP, a + h0)],
+             "#f6d98a" if k == 6 else RIDE, RIDE_S, 0.8)
     for a in (-90.0, -270.0):
         h = TOOTH_PITCH / 2 - 0.6
-        poly(
-            [ang(MBOX, TOOTH_TIP, a - h), ang(MBOX, MBOX_R + 0.3, a - h * 0.62), ang(MBOX, MBOX_R + 0.3, a + h * 0.62), ang(MBOX, TOOTH_TIP, a + h)],
-            FLOOR,
-            FLOOR_S,
-            0.9,
-        )
+        poly([ang(MBOX, TOOTH_TIP, a - h), ang(MBOX, MBOX_R + 0.3, a - h * 0.62), ang(MBOX, MBOX_R + 0.3, a + h * 0.62), ang(MBOX, TOOTH_TIP, a + h)],
+             FLOOR, FLOOR_S, 0.9)
     circ(MBOX[0], MBOX[1], DRUM_R, "#e6c35a", "#7a5a08", 1.2)
     for a in pin_angles(0, 5.25):
         pxx, pzz = ang(MBOX, DRUM_R + 0.25, a)
@@ -1297,7 +1149,8 @@ def draw():
     rect(-12.4, -TER_HALF, TER_Z0, TER_Z0 + TER_DEPTH, REST, REST_S)
     for side, west in ((1, True), (-1, False)):
         linep = [neck_point(u / 40, side) for u in range(41)]
-        out.append('<polyline points="{}" fill="none" stroke="#9c8f70" stroke-width="1.1"/>'.format(pstr([(x, z) for x, _, z in linep])))
+        out.append('<polyline points="{}" fill="none" stroke="#9c8f70" stroke-width="1.1"/>'.format(
+            pstr([(x, z) for x, _, z in linep])))
         count = (WEST_NECK if west else EAST_NECK)[0]
         for c0, c1 in pearl_clusters(2.0 if west else 0.6, west):
             for i in range(count):
@@ -1322,7 +1175,7 @@ def draw():
         z0, z1 = gallery_z(k)
         rect(-TER_HALF, TER_HALF, z0, z1, tints[k], FLOOR_S, 1.0)
     for k in range(STOREYS):
-        zf = gallery_z(k)[1]  # the front of storey k's wardrobes
+        zf = gallery_z(k)[1]                                       # the front of storey k's wardrobes
         for sign, side in ((-1, "W"), (1, "E")):
             xc = sign * DOOR_X
             seg(xc - WARD_W / 2, zf, xc + WARD_W / 2, zf, GRAB_S, 3.2)
@@ -1359,7 +1212,7 @@ def draw():
     for k in range(STOREYS):
         zf = gallery_z(k)[1] - 0.55
         run = TER_RISE / math.tan(math.radians(RELIEF_SLOPE))
-        xa, xb = (-8.9, -8.9 + run) if k % 2 == 0 else (8.9, 8.9 - run)
+        xa, xb = ((-8.9, -8.9 + run) if k % 2 == 0 else (8.9, 8.9 - run))
         seg(xa, zf, xb, zf, EASY, 2.0, 'stroke-dasharray="6 3"')
     seg(13.0, 117.0, 16.4, 119.6, EASY, 0.7)
     label(16.8, 120.0, "쉬운 길 때만 — 미끄럼 바깥 난간길 → 접자 다리(높이 0)", 8.5, "start", EASY, dy=3)
@@ -1367,7 +1220,8 @@ def draw():
 
     # ---------------------------------------------------------------- the way
     way = pstr([(x, z) for x, _, z, _ in PATH])
-    out.append(f'<polyline points="{way}" fill="none" stroke="#ffffff" stroke-width="5" stroke-opacity="0.7" stroke-linejoin="round"/>')
+    out.append(f'<polyline points="{way}" fill="none" stroke="#ffffff" stroke-width="5" stroke-opacity="0.7" '
+               f'stroke-linejoin="round"/>')
     out.append(f'<polyline points="{way}" fill="none" stroke="{PATHC}" stroke-width="2.1" stroke-linejoin="round"/>')
     acc, nxt = 0.0, 9.0
     for a, b in zip(PATH, PATH[1:]):
@@ -1377,67 +1231,37 @@ def draw():
             mx, my = P(a[0] + (b[0] - a[0]) * f, a[2] + (b[2] - a[2]) * f)
             (ax_, ay_), (bx_, by_) = P(a[0], a[2]), P(b[0], b[2])
             t = math.atan2(by_ - ay_, bx_ - ax_)
-            pts = [
-                (mx + 5.5 * math.cos(t), my + 5.5 * math.sin(t)),
-                (mx - 4.5 * math.cos(t - 0.6), my - 4.5 * math.sin(t - 0.6)),
-                (mx - 4.5 * math.cos(t + 0.6), my - 4.5 * math.sin(t + 0.6)),
-            ]
+            pts = [(mx + 5.5 * math.cos(t), my + 5.5 * math.sin(t)),
+                   (mx - 4.5 * math.cos(t - 0.6), my - 4.5 * math.sin(t - 0.6)),
+                   (mx - 4.5 * math.cos(t + 0.6), my - 4.5 * math.sin(t + 0.6))]
             out.append('<polygon points="{}" fill="{}"/>'.format(" ".join(f"{x:.1f},{y:.1f}" for x, y in pts), PATHC))
             nxt += 16.0
         acc += d
 
     # checkpoints, where the teams bunch up, beat numbers
-    offs = {
-        0: (-2.6, 0),
-        1: (0, 0),
-        2: (0, 0),
-        3: (-3.2, 0),
-        4: (-6.4, 0),
-        5: (0, 2.3),
-        6: (1.6, 1.7),
-        7: (-1.2, -3.2),
-        8: (0, 1.4),
-        9: (0, 0),
-        10: (0, 0),
-        11: (-3.2, 0),
-    }
+    offs = {0: (-2.6, 0), 1: (0, 0), 2: (0, 0), 3: (-3.2, 0), 4: (-6.4, 0), 5: (0, 2.3), 6: (1.6, 1.7), 7: (-1.2, -3.2),
+            8: (0, 1.4), 9: (0, 0), 10: (0, 0), 11: (-3.2, 0)}
     for n, x, _, z, _, _ in CHECKPOINTS:
         xx, zz = x + offs[n][0], z + offs[n][1]
         circ(xx, zz, 1.0, "#ffffff", CPC, 1.7)
         xp, yp = P(xx, zz)
         text(xp, yp + 3.3, str(n), 8.5, color=CPC, weight="bold")
-    for name, x, z, r, ba in (
-        ("가", ISL_B[0], ISL_B[1], 5.3, 225),
-        ("나", TABLE_X, 77.4, 7.3, 205),
-        ("다", -7.0, 105.5, 4.9, 315),
-        ("라", MBOX[0] - 5.9, MBOX[1], 5.2, 180),
-        ("마", 0.0, 163.0, 8.7, 300),
-    ):
+    for name, x, z, r, ba in (("가", ISL_B[0], ISL_B[1], 5.3, 225), ("나", TABLE_X, 77.4, 7.3, 205), ("다", -7.0, 105.5, 4.9, 315),
+                              ("라", MBOX[0] - 5.9, MBOX[1], 5.2, 180), ("마", 0.0, 163.0, 8.7, 300)):
         circ(x, z, r, "none", CLASH, 1.3, 'stroke-dasharray="7 4" stroke-opacity="0.85"')
         cxp, cyp = P(x, z)
         cxp += r * S * math.cos(math.radians(ba))
         cyp += r * S * math.sin(math.radians(ba))
         circ_px(cxp, cyp, 8, "#ffffff", CLASH, 1.4)
         text(cxp, cyp + 3.6, name, 9.5, color=CLASH, weight="bold")
-    for t, x, z in (
-        ("①", -1.0, 31.5),
-        ("②", TABLE_X + 4.6, 70.5),
-        ("③", TABLE_X + 6.9, 90.4),
-        ("④", -3.6, 96.8),
-        ("⑤", -8.6, 127.5),
-        ("⑥", -20.6, 147.6),
-        ("⑦", -11.4, 161.2),
-    ):
+    for t, x, z in (("①", -1.0, 31.5), ("②", TABLE_X + 4.6, 70.5), ("③", TABLE_X + 6.9, 90.4), ("④", -3.6, 96.8),
+                    ("⑤", -8.6, 127.5), ("⑥", -20.6, 147.6), ("⑦", -11.4, 161.2)):
         badge(x, z, t)
 
     # the scale, a pawn, north, and the notes inside the plan
-    for i, t in enumerate(
-        (
-            "길은 한 줄이다(파란 줄, 화살표 = 가는 방향). 금실 한 가닥이 옷방을 S자로 꿰맨다 —",
-            "동쪽 재단대 위(0) → 비단을 타고 우물 속으로(−6.4) → 도는 옷걸이에 매달려 다시 위로(0) →",
-            "서쪽 오르골을 반 바퀴 → 진주 목걸이(1.5) → 북쪽 옷장 단 다섯 층(13.5) → 왕의 문.",
-        )
-    ):
+    for i, t in enumerate(("길은 한 줄이다(파란 줄, 화살표 = 가는 방향). 금실 한 가닥이 옷방을 S자로 꿰맨다 —",
+                           "동쪽 재단대 위(0) → 비단을 타고 우물 속으로(−6.4) → 도는 옷걸이에 매달려 다시 위로(0) →",
+                           "서쪽 오르골을 반 바퀴 → 진주 목걸이(1.5) → 북쪽 옷장 단 다섯 층(13.5) → 왕의 문.")):
         label(-31.6 + 3.2 * i, 14.5, t, 9.5, "start", "#17324f", dy=3)
     sx0, sy0 = P(-18.6, 15.0)
     line_px(sx0, sy0, sx0 + 10 * S, sy0, INK, 2.0)
@@ -1449,13 +1273,9 @@ def draw():
     nx, ny = P(-18.6, 66.0)
     arrow_px(nx - 16, ny, nx + 18, ny, "#444", 1.3, 3.2)
     text(nx + 25, ny + 3.5, "북(+z)", 9.5, "start", "#444")
-    for i, t in enumerate(
-        (
-            "빨간 점선 동그라미 가 ~ 마 = 두 팀이 뭉쳐 부딪치는 자리.",
-            "파란 동그라미 0 ~ 11 = 체크포인트. 초록 점선 = 쉬운 길이 켜졌을 때만 놓이는 길.",
-            "⑦이 따라붙는 구간이다 — 먼저 간 사람이 틀려 가며 찾고, 뒷사람은 남은 흔적을 보고 오른다.",
-        )
-    ):
+    for i, t in enumerate(("빨간 점선 동그라미 가 ~ 마 = 두 팀이 뭉쳐 부딪치는 자리.",
+                           "파란 동그라미 0 ~ 11 = 체크포인트. 초록 점선 = 쉬운 길이 켜졌을 때만 놓이는 길.",
+                           "⑦이 따라붙는 구간이다 — 먼저 간 사람이 틀려 가며 찾고, 뒷사람은 남은 흔적을 보고 오른다.")):
         label(22.8 + 3.2 * i, 129.0, t, 9.5, "start", "#444", dy=3)
 
     for zt in range(0, 181, 20):
@@ -1471,14 +1291,8 @@ def draw():
     def E(s, y):
         return ML + s * sx, PR_TOP + (YT - y) * SY
 
-    text(
-        ML,
-        PR_TOP - 40,
-        f"길을 따라 본 높이 (가로 = 입구에서 걸어온 거리 {length:.0f} m, 세로 = 높이 — 세로를 {SY / sx:.1f}배 키워 그렸다)",
-        12,
-        "start",
-        weight="bold",
-    )
+    text(ML, PR_TOP - 40, f"길을 따라 본 높이 (가로 = 입구에서 걸어온 거리 {length:.0f} m, 세로 = 높이 — 세로를 "
+         f"{SY / sx:.1f}배 키워 그렸다)", 12, "start", weight="bold")
     rect_px(ML, PR_TOP, length * sx, PR_H, "#f7f9fb", "#c8d0da")
     acc_s, bounds, prof = 0.0, [0.0] * (len(PIECES) + 1), [(0.0, 0.0)]
     for a, b in zip(PATH, PATH[1:]):
@@ -1495,65 +1309,32 @@ def draw():
         line_px(ML, E(0, yt)[1], ML + length * sx, E(0, yt)[1], "#dfe5eb", 0.8)
         text(ML - 6, E(0, yt)[1] + 3, f"{yt:g}", 8.5, "end", SOFT)
     line_px(ML, E(0, 0)[1], ML + length * sx, E(0, 0)[1], "#b9c2cc", 1.0)
-    out.append(
-        '<polyline points="{}" fill="none" stroke="{}" stroke-width="2.2" stroke-linejoin="round"/>'.format(
-            " ".join("{:.1f},{:.1f}".format(*E(s_, y)) for s_, y in prof), PATHC
-        )
-    )
+    out.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.2" stroke-linejoin="round"/>'.format(
+        " ".join("{:.1f},{:.1f}".format(*E(s_, y)) for s_, y in prof), PATHC))
     for n, x, y, z, _, _ in CHECKPOINTS:
         best = min(range(len(PATH)), key=lambda i: math.dist(PATH[i][:3], (x, y, z)))
         cxp, cyp = E(prof[best][0], prof[best][1])
         circ_px(cxp, cyp - 10, 6, "#ffffff", CPC, 1.5)
         text(cxp, cyp - 7, str(n), 8, color=CPC, weight="bold")
-    for i, t, yv in (
-        (5, f"비단을 타고 −{SLIDE_DROP:g} m", 3.4),
-        (6, f"옷자락에 매달려 +{HEM_HIGH - HEM_LOW:g} m(실려 오른다)", 5.6),
-        (10, "처졌다 오른다", 4.6),
-        (11, f"사다리 {TER_RISE:g} m × {STOREYS}층", 1.2),
-    ):
+    for i, t, yv in ((5, f"비단을 타고 −{SLIDE_DROP:g} m", 3.4), (6, f"옷자락에 매달려 +{HEM_HIGH - HEM_LOW:g} m(실려 오른다)", 5.6),
+                     (10, "처졌다 오른다", 4.6), (11, f"사다리 {TER_RISE:g} m × {STOREYS}층", 1.2)):
         xa, xb = E(bounds[i], 0)[0], E(bounds[i + 1], 0)[0]
         text((xa + xb) / 2 + (62 if i == 11 else 0), E(0, yv)[1], t, 9, color="#17324f")
     for st in range(0, int(length) + 1, 40):
         xa = E(st, 0)[0]
         line_px(xa, PR_TOP + PR_H, xa, PR_TOP + PR_H + 4, SOFT, 1)
         text(xa, PR_TOP + PR_H + 14, f"{st} m", 8.5, color=SOFT)
-    text(
-        ML + length * sx,
-        PR_TOP + PR_H + 28,
-        "8 m 넘게 떨어지면 마지막 체크포인트로 돌아간다(우물의 바닥은 −20 m). 길이 제 위나 곁을 다시 지나는 곳은 없다 — 건너뛸 지름길이 없다.",
-        9,
-        "end",
-        SOFT,
-    )
+    text(ML + length * sx, PR_TOP + PR_H + 28, "8 m 넘게 떨어지면 마지막 체크포인트로 돌아간다(우물의 바닥은 −20 m). 길이 제 위나 곁을 다시 지나는 곳은 없다 — "
+         "건너뛸 지름길이 없다.", 9, "end", SOFT)
 
     draw_panels()
 
     # ---------------------------------------------------------------- time budget
-    text(
-        ML,
-        TB_TOP - 14,
-        f"시간 예산 — 보통 플레이어 혼자 {total:.0f}초({int(total // 60)}분 {round(total % 60):02d}초), "
-        f"열두 명 혼잡 보정 ×{CROWD} = {total * CROWD:.0f}초({int(total * CROWD // 60)}분 {round(total * CROWD % 60):02d}초). "
-        f"스킬의 목표 150 ~ 180초 · 금고실 약 2분 30초 · v0.1 135초",
-        12,
-        "start",
-        weight="bold",
-    )
-    colors = {
-        0: "#d8c9a3",
-        1: "#d8c9a3",
-        2: "#d8c9a3",
-        3: "#d8c9a3",
-        4: "#d8c9a3",
-        5: "#c9b3dc",
-        6: "#c9b3dc",
-        7: "#c9b3dc",
-        8: "#c9b3dc",
-        9: "#c9b3dc",
-        10: "#c9b3dc",
-        11: "#a9c4e2",
-        12: "#a9c4e2",
-    }
+    text(ML, TB_TOP - 14, f"시간 예산 — 보통 플레이어 혼자 {total:.0f}초({int(total // 60)}분 {round(total % 60):02d}초), "
+         f"열두 명 혼잡 보정 ×{CROWD} = {total * CROWD:.0f}초({int(total * CROWD // 60)}분 {round(total * CROWD % 60):02d}초). "
+         f"스킬의 목표 150 ~ 180초 · 금고실 약 2분 30초 · v0.1 135초", 12, "start", weight="bold")
+    colors = {0: "#d8c9a3", 1: "#d8c9a3", 2: "#d8c9a3", 3: "#d8c9a3", 4: "#d8c9a3", 5: "#c9b3dc", 6: "#c9b3dc", 7: "#c9b3dc",
+              8: "#c9b3dc", 9: "#c9b3dc", 10: "#c9b3dc", 11: "#a9c4e2", 12: "#a9c4e2"}
     bw = W - ML - 46
     x = float(ML)
     for i, m, mv, w, f in rows:
@@ -1569,47 +1350,22 @@ def draw():
         x += ws
     lead = STOREYS / 2 * WRONG_COST
     caught, gap = catch_up()
-    text(
-        ML,
-        TB_TOP + 78,
-        "한 칸 = 이동(달리기 2.5 m/s, 타는 것은 그 장치의 시간) + 장치 기다림 + 실패할 확률 × 그 값. 대계단 현관홀 기획서의 셈법이고, 확률은 짐작이다.",
-        10,
-        "start",
-        SOFT,
-    )
-    text(
-        ML,
-        TB_TOP + 94,
-        f"⑦은 따라붙는 구간이다: 위 숫자는 정답이 다 드러난 뒤의 시간이고, 선두 혼자는 평균 {lead:.0f}초를 더 잃는다. "
-        f"10초 앞서 들어온 선두가 따라잡히는 판 {caught * 100:.0f} %, 나갈 때 기대 격차 {gap:.1f}초.",
-        10,
-        "start",
-        SOFT,
-    )
+    text(ML, TB_TOP + 78, "한 칸 = 이동(달리기 2.5 m/s, 타는 것은 그 장치의 시간) + 장치 기다림 + 실패할 확률 × 그 값. 대계단 현관홀 기획서의 셈법이고, "
+         "확률은 짐작이다.", 10, "start", SOFT)
+    text(ML, TB_TOP + 94, f"⑦은 따라붙는 구간이다: 위 숫자는 정답이 다 드러난 뒤의 시간이고, 선두 혼자는 평균 {lead:.0f}초를 더 잃는다. "
+         f"10초 앞서 들어온 선두가 따라잡히는 판 {caught * 100:.0f} %, 나갈 때 기대 격차 {gap:.1f}초.", 10, "start", SOFT)
 
     lx, ly = ML, TB_TOP + 116
-    items = (
-        (FLOOR, FLOOR_S, "걷는 바닥", ""),
-        (REST, REST_S, "쉬는 곳(체크포인트 받침)", ""),
-        (RIDE, RIDE_S, "움직이며 실어 가는 것", ""),
-        (GRAB, GRAB_S, "잡고 매달리는 것(옷 · 사다리)", ""),
-        (HIT, HIT_S, "치는 것 · 미는 것", ""),
-        (NOCL, NOCL_S, "못 잡는 면 · 못 걷는 곳", ""),
-        ("none", EASY, "쉬운 길 때만 생김", 'stroke-dasharray="5 3"'),
-    )
+    items = ((FLOOR, FLOOR_S, "걷는 바닥", ""), (REST, REST_S, "쉬는 곳(체크포인트 받침)", ""),
+             (RIDE, RIDE_S, "움직이며 실어 가는 것", ""), (GRAB, GRAB_S, "잡고 매달리는 것(옷 · 사다리)", ""),
+             (HIT, HIT_S, "치는 것 · 미는 것", ""), (NOCL, NOCL_S, "못 잡는 면 · 못 걷는 곳", ""),
+             ("none", EASY, "쉬운 길 때만 생김", 'stroke-dasharray="5 3"'))
     for i, (fill, stroke, t, extra) in enumerate(items):
         bxl = lx + i * 186
         out.append(f'<rect x="{bxl}" y="{ly}" width="22" height="14" fill="{fill}" stroke="{stroke}" stroke-width="1.4" {extra}/>')
         text(bxl + 29, ly + 11, t, 10, "start")
-    text(
-        ML,
-        ly + 40,
-        f"만드는 법: python -X utf8 ArtSource/PawnRush/RoyalWardrobe/wardrobe_layout.py Docs/PawnRush/Mockups/{REQ}_RoyalWardrobe.svg "
-        "(인자 없이 돌리면 설계서의 표만 찍는다)",
-        9,
-        "start",
-        SOFT,
-    )
+    text(ML, ly + 40, f"만드는 법: python -X utf8 ArtSource/PawnRush/RoyalWardrobe/wardrobe_layout.py Docs/PawnRush/Mockups/{REQ}_RoyalWardrobe.svg "
+         "(인자 없이 돌리면 설계서의 표만 찍는다)", 9, "start", SOFT)
     out.append("</svg>")
 
 
