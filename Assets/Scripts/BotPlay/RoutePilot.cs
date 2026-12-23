@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ChessFight.Gameplay;
 using ChessFight.RagdollLab;
 using UnityEngine;
 using Act = ChessFight.BotPlay.RouteBook.Act;
@@ -1014,7 +1015,12 @@ namespace ChessFight.BotPlay
                 bool over = leapAct + 1 < clip.Acts.Length && clip.Acts[leapAct + 1].What == Do.AirDive && course.JumpsOver(clip, leapAct + 1, out _);
                 if (Mathf.Abs(there.y - hips.y) < 1f && Flat(there - hips).magnitude < (over ? 14f : 5f) && course.Walk(hips, there))
                 {
+                    // (the leap is done with: a rope it swung on was looked for again from its first look, and missed, 12-24)
+                    int was = row;
+                    row = from;
+                    act = next;
                     if (StrollTo(from, T)) return;
+                    row = was;
                     // (something comes over the way there just now: no fault of the piece's)
                     Drop("late_start");
                     return;
@@ -1039,6 +1045,17 @@ namespace ChessFight.BotPlay
         }
 
         // ------------------------------------------------------------------ on a rope
+
+        // Is the piece's rope the one the hands would take now (RagdollPawn.TryTakeRope: the nearest)? The rope before the
+        // banquet's last one swings as far as there, and eight of 45 took that and were carried back (12-24).
+        bool Ours(RagdollPawn pawn, double T)
+        {
+            var hands = hips + Vector3.up * WayMap.RopeHang + Flat(pawn.Facing).normalized * WayMap.RopeBack;
+            float mine = ride.Rope.Distance(hands, T, out _);
+            foreach (var o in RopeLine.All)
+                if (o != null && o != ride.Rope && o.isActiveAndEnabled && o.Distance(hands, T, out _) < mine) return false;
+            return true;
+        }
 
         // The button held as the rope comes, hanging still from it (a key would climb it), off it at the look the person let
         // go at; from there a flight like any other. True: nothing else steers now.
@@ -1101,7 +1118,7 @@ namespace ChessFight.BotPlay
                 Drop("no_rope");
                 return true;
             }
-            input.grab = until < .3 && !pawn.Grabbing;
+            input.grab = until < .3 && !pawn.Grabbing && Ours(pawn, T);
             return false;
         }
 
