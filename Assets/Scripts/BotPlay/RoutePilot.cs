@@ -201,7 +201,7 @@ namespace ChessFight.BotPlay
             if (gate == null && !Engaged) { Think(T); Mark(T); }
             if (Door(ref input, pawn, T)) return input;
             if (Abacus(ref input, T, ref jumped) || Flaps(ref input, pawn, T, ref jumped) || Ladders(ref input, pawn, T, ref jumped) || Carriers(ref input, pawn, T, ref jumped) || Cabins(ref input, T)
-                || Mounts(ref input, pawn, T, ref jumped) || Ridge(ref input, pawn, T) || Straps(ref input, pawn, T) || Stalls(ref input, pawn, T, ref jumped) || Robes(ref input, pawn, T)) return input;
+                || Mounts(ref input, pawn, T, ref jumped) || Ridge(ref input, pawn, T) || Straps(ref input, pawn, T) || Arches(ref input, T) || Towers(ref input, pawn, T) || Stalls(ref input, pawn, T, ref jumped) || Robes(ref input, pawn, T)) return input;
             if (clip == null)
             {
                 Stand(ref input, T, dt);
@@ -396,10 +396,25 @@ namespace ChessFight.BotPlay
                 if (ground && world.Walls.Near(hips, this, T, out _, out _)) GoTo(ref input, StandBack(hips, T), 2.5f);
                 return;
             }
+            // (at a quay: what it goes on by comes back in its time, and the eyes know no better than to jump where it will be)
+            if (ground && T - idleSince < QuayFor && Quay()) { Waiting = true; WaitSeconds += dt; Lost = false; Intent = "때 기다리기"; return; }
             if (!Lost) world.Line("route_lost")?.S("bot", name).V("pos", hips - course.Origin).I("near", spots.Count).End();
             Lost = true;
             LostWhy = "no_piece";
             LostSeconds += dt;
+        }
+
+        const double QuayFor = 20.0;                  // s it waits where a part that moves is boarded though no way is found
+
+        // Is one of the pieces near it one that gets on to a part that moves?
+        bool Quay()
+        {
+            foreach (var s in spots.Values)
+            {
+                var c = course.Book.Clips[s.Clip];
+                if (c.R[0].Kind == On.Ground && c.R[c.R.Length - 1].Kind == On.Mover && Mathf.Abs(course.Place(c, 0, now).y - hips.y) < .6f && course.ToGo(c) < 9000f) return true;
+            }
+            return false;
         }
 
         // Where it stands by after a piece: a place of its own near the piece's end, else that end.
@@ -470,6 +485,15 @@ namespace ChessFight.BotPlay
             int up = ground && d < 4f && (!plain || left < 1.5f || breath >= clip.Need - .03f) ? WallAhead(WallSoon) : -1;
             if (up >= 0 && (plain ? Lines(ref input, up, at, d, left, T, dt) : left > .02f && Keeps(ref input, up, at, d, left, T, dt))) return;
             left = (float)(t0 + row * Step - T);
+            if (d > .7f && ground && clip.R[row].Kind == On.Mover && Ashore(at, T))
+            {
+                if (left < .3f) { Closed++; Drop("ashore"); return; }
+                Intent = "때 기다리기";
+                Waiting = true;
+                WaitSeconds += dt;
+                if (stood != null) GoTo(ref input, Bide(T), 2.5f);
+                return;
+            }
             if (left <= .02f)
             {
                 if (d < .5f || d < .9f && course.Plain(clip))
@@ -545,6 +569,21 @@ namespace ChessFight.BotPlay
             GoTo(ref input, clip.R[row].Kind == On.Mover || left < 1f ? at : Spaced(at), 3.4f);
         }
 
+        // The piece starts on a part that has gone off without it, or is not here yet: nobody walks over the edge after that.
+        // (15 of 31 falls behind the rampart's siege towers in one match, 12-24)
+        double shoreLook;
+        bool shore;
+
+        bool Ashore(Vector3 at, double T)
+        {
+            if (T >= shoreLook)
+            {
+                shoreLook = T + .12;
+                shore = course.Gap(hips, at) > .55f;
+            }
+            return shore;
+        }
+
         float Needs(Clip c) => course.Plain(c) ? c.Need : c.Fast;
 
         bool NeedsBreath(double T)
@@ -577,6 +616,33 @@ namespace ChessFight.BotPlay
                 return false;
             }
             return false;
+        }
+
+        // A dive nobody needs (RouteCourse.RunsOn, JumpsOver) is still the quickest way over open floor: seven metres in 1.7 s, three at
+        // a run (twelve bots that never did took 35 s for the library's last hall, the planner's 27, 12-24). As the person did it, then,
+        // when it has the breath and nobody is so near that it floors him, or that he runs over it as it lies there.
+        const float SailBreath = .2f, SailSide = 1.1f, SailBehind = 1.3f, SailTime = 1.2f;
+        bool sails;
+
+        bool Sails(int i, double T)
+        {
+            if (exhausted || breath < SailBreath || !course.Plain(clip)) return false;
+            var d = Flat(course.At(clip, Mathf.Min(clip.Acts[i].Land, clip.R.Length - 1), t0) - hips);
+            float len = d.magnitude;
+            if (len < 1f) return false;
+            d /= len;
+            foreach (var o in RagdollPawn.All)
+            {
+                if (o == null || o == me || o.Hips == null) continue;
+                var q = o.Hips.position - hips;
+                if (Mathf.Abs(q.y) > 1.6f) continue;
+                q.y = 0f;
+                float on = Vector3.Dot(q, d);
+                if (on < -SailBehind || (q - d * on).sqrMagnitude > SailSide * SailSide) continue;
+                // (one that runs on before it is that much further by then)
+                if (on < 0f || on + Mathf.Clamp(Vector3.Dot(o.Hips.linearVelocity, d), 0f, 3f) * SailTime < len + 1f) return false;
+            }
+            return true;
         }
 
         const float RunUpTime = 1.1f;                 // s from the end of the way before to a start that needs a run-up
@@ -715,7 +781,7 @@ namespace ChessFight.BotPlay
                     float fast = Mathf.Max(0f, Vector3.Dot(Flat(vel) - Carry(row, T), dir));
                     bool time = plain || by >= a.Row - (a.Hung ? .5f : 1.5f);
                     if (a.Climbs && a.What == Do.Jump && ((on < -.25f || fast < 1.2f) && Rests(ref input, pawn, a, T) || on > -1.2f && Awaits(ref input, act, T))) return;
-                    if (on > -.9f && (a.What == Do.Dive && course.RunsOn(clip, act) || Boards(a, T)) && StrollTo(a.Land, T))
+                    if (on > -.9f && (a.What == Do.Dive && course.RunsOn(clip, act) && !Sails(act, T) || Boards(a, T)) && StrollTo(a.Land, T))
                     {
                         Stroll(ref input, T);
                         return;
@@ -751,11 +817,18 @@ namespace ChessFight.BotPlay
             var want = Vector3.ClampMagnitude(Toward(by + Look, Look * Step, T), 7f);
             if (course.Plain(clip)) want = Apart(want);
             if (act >= acts.Length || acts[act].Row - row > 10) want = Eased(want, Carry(row, T));
-            // (breath kept for the jumps that take it)
-            bool spare = plain && pawn.Stamina < .35f && !(act < acts.Length && acts[act].Row - row < 20);
+            // (a second of breath is three metres in a jump and dive and one in a sprint: under half of it a plain stretch is gone
+            // at a run till most of it is back, all but the last steps before a jump. Out of it, a bot had no dives for 2 s and a
+            // jump fell short: 18 of the library's 154 s, 12-24)
+            if (breath < SpareUnder) sparing = true;
+            else if (breath > SpareTill) sparing = false;
+            bool spare = plain && sparing && !(act < acts.Length && acts[act].Row - row < SpareRows);
             Move(ref input, want, !spare && ((clip.R[row].Keys & RouteBook.Sprint) != 0 || want.magnitude > 2.9f));
         }
 
+        const float SpareUnder = .5f, SpareTill = .8f;
+        const int SpareRows = 9;
+        bool sparing;
         int slowTries;
         double haltTill = -1, freshSeen = double.NegativeInfinity;
         public int Halts;
@@ -1086,6 +1159,7 @@ namespace ChessFight.BotPlay
                 while (act < clip.Acts.Length && clip.Acts[act].What == Do.AirDive && clip.Acts[act].Row < clip.Acts[a].Land) act++;
             }
             row = clip.Acts[a].Row;
+            sails = act < clip.Acts.Length && clip.Acts[act].What == Do.AirDive && Sails(act, T);
             leapSpeed = Flat(vel).magnitude;
             carry = Carry(row, T);
             double was = t0;
@@ -1157,7 +1231,8 @@ namespace ChessFight.BotPlay
             if (ground && T - leapAt > .1 && a.What == Do.Jump && leapRow < a.Row + 1f) { input.jump = true; jumped = true; }   // (it did not take: again)
             Intent = "뛰어서 건너기";
             Vector3 want;
-            if (act < clip.Acts.Length && clip.Acts[act].What == Do.AirDive && clip.Acts[act].Row <= a.Land && course.JumpsOver(clip, act, out var down))
+            if (sails && r >= clip.Acts[act].Row - .7f && !Sails(act, T)) sails = false;    // (somebody has got in its way)
+            if (!sails && act < clip.Acts.Length && clip.Acts[act].What == Do.AirDive && clip.Acts[act].Row <= a.Land && course.JumpsOver(clip, act, out var down))
             {
                 // (the person threw itself on from up there; a jump gets over as well)
                 float rem = Mathf.Max(.1f, WayMap.AirTime(Mathf.Min(.7f, down.y - course.Place(clip, a.Row, t0).y), WayMap.Kick) - (float)(T - leapAt));
@@ -1722,18 +1797,19 @@ namespace ChessFight.BotPlay
         bool Aboard => rootClip != null ? rootClip.R[rootClip.R.Length - 1].Kind == On.Mover : riding;
 
         // The search is full and none gets as far as it should: the best of them that gets on at all and ends where it can stand
-        // (for one on a part that moves, further on on such a part: up the siege tower's ladders, whenever its bridge comes down).
+        // (for one on a part that moves, further on on such a part: up the siege tower's ladders, whenever its bridge comes down;
+        // for one that waits for such a part, on it at its next call. The quay of those towers has eighty ways from one place of
+        // it to another, and with them the search was full before it had gone a step on from the tower's floor, 12-24)
         bool Partly(out int best)
         {
             best = -1;
-            bool aboard = Aboard;
             for (int tries = 0; tries < 12; tries++)
             {
                 int k = -1;
                 for (int i = rootClip != null ? 1 : 0; i < nodes.Count; i++)
                 {
                     var kind = nodes[i].C.R[nodes[i].C.R.Length - 1].Kind;
-                    if (!nodes[i].No && (kind == On.Ground || aboard && kind == On.Mover) && course.ToGo(nodes[i].C) < rootGo - .3f
+                    if (!nodes[i].No && (kind == On.Ground || kind == On.Mover) && course.ToGo(nodes[i].C) < rootGo - .3f
                         && (k < 0 || course.ToGo(nodes[i].C) < course.ToGo(nodes[k].C))) k = i;
                 }
                 if (k < 0) return false;

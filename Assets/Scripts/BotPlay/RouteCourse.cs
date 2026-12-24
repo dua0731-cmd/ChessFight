@@ -127,6 +127,8 @@ namespace ChessFight.BotPlay
             FindRollers(round.Sections[section]);
             FindBeads(round.Sections[section]);
             FindFlaps(round.Sections[section]);
+            FindArches(round.Sections[section]);
+            FindTowers(round.Sections[section]);
             FindLadders(round.Sections[section]);
             FindRobes(round.Sections[section]);
             Chargers = Mounts.Find(round.Sections[section]);
@@ -1005,6 +1007,23 @@ namespace ChessFight.BotPlay
                 if (!eyes.StandsOn(q + Vector3.up * .2f, Book.Stand + .7f, out float y, out _, out _) || Mathf.Abs(y - (q.y - Book.Stand)) > .35f) return false;
             }
             return true;
+        }
+
+        // How far there is no floor at a stretch, m, on the straight way between two places (hips) as everything stands now.
+        public float Gap(Vector3 from, Vector3 to)
+        {
+            var d = to - from;
+            float len = Mathf.Sqrt(d.x * d.x + d.z * d.z), open = 0f, most = 0f;
+            int n = Mathf.Max(1, Mathf.CeilToInt(len / .25f));
+            for (int i = 1; i <= n; i++)
+            {
+                var q = from + d * (i / (float)n);
+                Spend(1);
+                bool on = eyes.StandsOn(q + Vector3.up * .2f, Book.Stand + .7f, out float y, out _, out _) && Mathf.Abs(y - (q.y - Book.Stand)) < .4f;
+                open = on ? 0f : open + len / n;
+                most = Mathf.Max(most, open);
+            }
+            return most;
         }
 
         // ------------------------------------------------------------------ standing and waiting

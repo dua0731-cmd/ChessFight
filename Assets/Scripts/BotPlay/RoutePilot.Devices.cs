@@ -9,7 +9,7 @@ namespace ChessFight.BotPlay
     // calls it stuck.
     public sealed partial class RoutePilot
     {
-        enum Device { None, Beads, Board, Ladders, Carriers, Cabins, Bridge, Robes, Mounts, Ridge, Straps }
+        enum Device { None, Beads, Board, Ladders, Carriers, Cabins, Bridge, Robes, Mounts, Ridge, Straps, Arches, Towers }
 
         RagdollPawn me;                               // its own body, to tell from the others
         Device device;
@@ -59,6 +59,8 @@ namespace ChessFight.BotPlay
             LeaveMounts();
             LeaveRidge();
             LeaveStraps();
+            LeaveArches();
+            LeaveTowers();
         }
     }
 }
