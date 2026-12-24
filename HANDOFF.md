@@ -30,6 +30,12 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 > **작업 브랜치 `claude/project-thread-aitxma`의 기록 다섯(R1159 · R1155 · R1152 · R1151 · R1156, 프로토콜 v94, main 아님, 모두 사용자 Unity · Steam 미확인).** 여기에는 짧게만 적고 원문은 [작업 브랜치 기록 원문](Docs/Archive/HANDOFF_LOG_AITXMA_2026-12-24.md)에 있다. 12-28 Steam 심사용 빌드는 이 브랜치에서 만든다. main의 오래된 기록은 main에서 옮긴다(여기서 옮기면 다음 병합 때 부딪친다).
 
+> **R1170 · 2026-12-24 · 2-4 대연회장 조명을 새로 (작업 브랜치 `claude/project-thread-8ltvj4`, `aitxma`와 main에는 없음, 사용자 확인 전):** dy "이전에 조명 없을 때 버전으로 돌아가가지고 너가 거기서 조명을 설치해봐. 그 맵 자체의 컨셉과 이 게임의 컨셉에 맞게 라이팅을 해줘."
+> - **무엇이 바뀌나:** 전 조명(98줄)을 걷어 낸 판에서 다시 설계했다. "맑은 아침에 열린 무도회": 바깥과 같은 방향의 아침 해 하나가 높은 창으로 들어와 창살 무늬와 그림자를 만들고, 벽과 바닥이 되돌려 주는 빛은 주변광으로, 노란빛은 촛불 둘레에만(등 44개). 까닭과 숫자는 [설계서 맨 위 절](Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md).
+> - **코드:** `BanquetMorning`(숫자 전부) · `BanquetSunlight`(창으로 드는 해) · `GfxMapLights.Rig` · `GameCourses.Look.Sides` · `CFCharacter.shader`(기물도 창 무늬를 따름). 다른 맵의 숫자는 그대로다. 홀의 반사가 바닥과 벽에 안 먹던 것도 고쳤다([PITFALLS 198](Docs/Environment/PITFALLS.md)).
+> - **잰 것(JY PC, 에디터):** 한 장면을 그리는 시간(1920×1080, 12자리 평균)이 조명 없을 때 2.7 ms, 전 조명 4.3 ms, 새 조명 3.4 ms. 12자리 모두 전 조명보다 가볍다(평균 21 %). 약한 PC에서는 재지 않았다. 옆 맵으로는 전 조명보다 덜 번진다.
+> - **합치는 법:** 심사용 빌드는 임시 그래픽을 유지하기로 했다(dy 12-24 11:18). dy가 좋다고 한 뒤에만 이 브랜치를 `aitxma`에 합친다(12-24 15:16의 `c0427f68`까지 이 브랜치에 합쳐 둠). 볼 것은 [VALIDATION R1170](Docs/Network/VALIDATION.md), 비교 사진은 [`banquet_pass.ps1`](ArtSource/Gfx/Lighting/banquet_pass.ps1)로 찍는다.
+
 > **R1159 · 2026-12-24 · 연습장에서 다른 기물과 흑백을 골라 써 보고 눈싸움을 한다 (연습장 방 버전 3):** dy: "다른 기물들도 연습장에서 써볼 수 있었으면 좋겠어 … 눈싸움", 조사 보고 뒤 "연습장은 (1번이랑 2번만) 넣어. 색이란 건 그 흑백 바꾸는 거 말하는 거야."
 > - **기물과 흑백:** 체스판과 눈밭 사이의 발판을 밟고 잡기 키를 누르면 바뀐다. 흑으로 바꾸면 편도 바뀐다. `PracticeYard/YardPieces.cs`.
 > - **눈싸움:** 눈 위에서 Q를 0.5초 누르면 뭉치고 왼쪽 클릭으로 던진다. Q를 0.8초 더 누르면 돌을 넣는다(맞으면 1초 넘어짐). `YardSnow*.cs` · `RagdollPawn.Snow.cs` · 숫자 `Core/SnowRules.cs`.
@@ -160,6 +166,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 🔒 소드 파이트 | 확정판 하나(`SwordVariant.Final`, R1025). **§4 규칙 16 — 사용자 본인 말 없이는 바꾸지 않음** |
 | 네트워크 | 폰 러쉬 6 대 6(R1134)과 소드 파이트 4 대 4(R1054)는 스냅샷 초당 60장 + 안정장치. 경기 중에도 물리 담당이 넘어감(R536 · R1052). 방장이 아닌 사람의 스킬 판정은 누른 사람이 본 그림으로도 고름(R1137) |
 | 봇 | 시험 규칙인 방에서 물리 담당 PC가 규칙 기반 두뇌를 돌림(R1124, 비용 고침 R1149 → [BOTS](Docs/Network/BOTS.md)). 작업 브랜치에서는 심사용 다섯 코스를 준비된 길로 가고(R1152) 막히면 스스로 빠져나옴(R1156) |
+| 대연회장 조명(R1170, 브랜치 `claude/project-thread-8ltvj4`) | 조명 없던 판에서 새로 설계: 창으로 드는 아침 해와 촛불 둘레의 등 44개(전 98개). `aitxma`와 main에는 없음, dy 확인 전 → [설계서 맨 위 절](Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md) |
 | 매칭 연습장(R1159, 작업 브랜치) | 다른 기물 · 흑백 · 눈싸움 → [연습장 설계 §6-D](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md) |
 | 로비 · 메뉴 | R1135 ~ R1148 · R1157 · R1160: 로비 · 모드 선택 · 방 · 매칭 · 결과 · 경기 메뉴 · 연습장 · 튜토리얼이 한 벌 → [UI](Docs/Architecture/UI.md). 칼 스킨 15종은 모양만, 값과 보상은 임시 |
 | 전적 · 순위 | Steam 순위표는 폰 러쉬 · 소드 파이트 둘, 순위 판만 셈(랜덤 매칭 · 봇 없음 · 각 팀 사람 2명 이상 · 20판부터, R745). 방 생성 판은 따로 셈(R1052) |
@@ -221,7 +228,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1163**부터 기록한다(R1161은 12-24에 다른 세션이 로비 화면 작업에 쓰는 중). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. 작업 브랜치 `claude/project-thread-aitxma`에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다).
+다음 새 요청은 **R1163**부터 기록한다(R1161은 12-24에 다른 세션이 로비 화면 작업에 쓰는 중, R1170은 대연회장 조명). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. 작업 브랜치 `claude/project-thread-aitxma`에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
@@ -242,6 +249,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 분야 | 정할 것 |
 |---|---|
+| 대연회장 조명(R1170) | 새 조명이 좋은지, 고칠 곳이 어디인지. 좋으면 심사용 빌드에 넣을지(지금은 임시 그래픽 유지)와 다른 맵도 이 방식으로 갈지 |
 | 붙잡기 탈출(R1155) | 걸리는 시간이 알맞은지(빠르게 하려면 `struggleGripForce`와 `struggleFastest`를 함께 줄인다). 승규 님이 말한 "먼저 잡은 사람이 더 세게 당긴다"를 어디에 넣었는지 |
 | 스킬 버프(R1155) | 대각선 공격 1.5초, 무엄하다! 6초 · 이동 40 %가 알맞은지 |
 | 독수리(R1151) | 일부러 뒤에 남은 고수를 못마땅하게 보는 이스터에그를 넣을지(표정과 부르는 자리 `CourseEagleBird.Feel`은 준비됨) |
@@ -438,7 +446,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 1-5 룩 성벽길 | [설계](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_DESIGN_v0.1.md) · [2D 설명](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_2D_v0.1.html) | `RookRampart*` · `Tools/Run-RookRampart.ps1` |
 | 2-2 왕실 시계탑 | [설계서 v0.2](Docs/PawnRush/PAWN_RUSH_ROYAL_CLOCK_TOWER_DESIGN_v0.2.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalClockTowerModels/PLAN.md) | `RoyalClockTower*` · `Tools/Run-RoyalClockTower.ps1`(`-Play` · `-Shots`) |
 | 2-2 왕실 초상화 회랑(프리팹 `Mid_2-6`) | [설계서](Docs/PawnRush/PAWN_RUSH_PORTRAIT_GALLERY_DESIGN_v0.1.md) · [제작 `PLAN.md`](ArtSource/PawnRush/PortraitGalleryModels/PLAN.md) · [소리](Docs/PawnRush/PAWN_RUSH_PORTRAIT_GALLERY_SFX.md) | `PortraitGallery*` · `Tools/Run-PortraitGallery.ps1` |
-| 2-4 대연회장 | [설계 v0.4](Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md) · [소리](Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_SFX.md) | `GrandBanquetHall*` · `Banquet*` · `Tools/Run-GrandBanquetHall.ps1` |
+| 2-4 대연회장 | [설계 v0.4](Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md)(맨 위 절 = 조명 R1170) · [소리](Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_SFX.md) | `GrandBanquetHall*` · `Banquet*` · `Tools/Run-GrandBanquetHall.ps1` · 조명 `BanquetMorning` · `BanquetSunlight` · `GfxMapLights`, 비교 사진 `ArtSource/Gfx/Lighting/banquet_pass.ps1` |
 | 2-5 왕궁 주방 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_KITCHEN_DESIGN_v0.1.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalKitchenModels/PLAN.md) · [소리](Docs/PawnRush/PAWN_RUSH_ROYAL_KITCHEN_SFX.md) | `RoyalKitchen*` · `Tools/Run-RoyalKitchen.ps1` |
 | 3-1 왕의 서재 · 거인 체스 | [GIANT_CHESS_ONLINE](Docs/PawnRush/GIANT_CHESS_ONLINE.md) → [구조](Docs/PawnRush/ROYAL_LIBRARY_STRUCTURE.md) | `RoyalLibrary*` · Core `GiantChessReplay` · `GiantChessCourse` |
 | 3-2 왕실 천문대 | [구조안 v0.3](Docs/PawnRush/PAWN_RUSH_ROYAL_OBSERVATORY_STRUCTURE_v0.3.md) · [장애물 여덟 종](Docs/PawnRush/PAWN_RUSH_ROYAL_OBSERVATORY_OBSTACLES_v0.1.md) | `RoyalObservatory*` · `StarPetal` · `MeteorShower` · `SolarFlare` |
