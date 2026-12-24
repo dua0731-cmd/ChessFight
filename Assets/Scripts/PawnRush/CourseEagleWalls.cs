@@ -414,6 +414,9 @@ namespace ChessFight.PawnRush
             if (x == null || x == section.transform) return 0;
             if (chains.TryGetValue(x, out byte k)) return k;
             k = Chain(x.parent);
+            // (R1178) the mini-game's court the Course Prefab Test builds under the section: in a round it is the mini-game's,
+            // not the section's - the test's walls as a round's (and not 50 000 - 240 000 more triangles to bake)
+            if (x.name == SectionCourt.HolderName) k |= ChainOut;
             if ((k & ChainOut) == 0)
             {
                 if (x.TryGetComponent(out Animator _) || x.TryGetComponent(out Animation _) || x.TryGetComponent(out Cloth _)) k |= ChainMoves;
