@@ -68,8 +68,27 @@ Tripo 원본(`Source/`): A1 = 시트 01, A2 = 시트 02, A3 = 시트 03. 시트 
 
 - `Assets/Art/Tutorial/Models/TU_Map.fbx`(TU_Course 13,770면 · TU_Castle 376,517면 · TU_Grounds)와 `TU_Sweeper.fbx`, 텍스처 `Assets/Art/Tutorial/Textures`.
 - `RagdollLabBuilder.TutorialDress.cs`: 튜토리얼 씬을 지을 때(`Rebuild Tutorial Scene`) 회색 상자는 콜라이더를 남기고 그리기만 끔, 맵 FBX를 원점에, 회전 봉 겉모습을 `Spinning Bar` 아래에. 재질 `Assets/Art/Tutorial/Materials/TU_*.mat`(URP Lit)을 만들어 FBX에 다시 연결. 화분·측백은 `Resources/PawnRushMiniGames/Materials`의 기존 재질. 위치 점검 로그 "[Tutorial] 맵 겉모습 위치 맞음". `-tutorialNoDress` 인자로 회색 상자 그대로 지을 수 있음.
+- **`TU_Map_v1.blend`에서 맵을 다시 내보내면 성벽의 틈이 다시 생긴다.** 내보낸 뒤 아래 "성벽 이음새"의 스크립트를 한 번 돌린다.
 - 사본 검사(`Tools/Run-Tutorial.ps1`, 11-25): 위치 맞음, 수업 1 ~ 6 · 10 통과, Play 오류 0. 수업 7 봇 검사(B2 · L7-2 · B10)는 다른 세션 작업 — 맵을 얹은 뒤 두 번 실패, `-tutorialNoDress`(맵 없이)로도 같은 셋이 실패 → 맵 때문이 아님.
 - **사람이 Unity에서 본 적 없음.**
+
+## 성벽 이음새 (R1173, 2026-12-24)
+
+둘레 성벽은 성 키트의 4 m 벽 하나를 99번 늘어놓은 것이다. 조각끼리 금띠에서만 닿고 그 아래 돌은 양 끝에서 8 ~ 9 cm 모자라, 이음매마다 17 cm 틈이 벽을 꿰뚫고 있었다. `tu_castle_seams_v1.py`가 끝 돌만 늘려 91곳을 막는다. 사용자(dy)가 정한 것은 "지금 버전에서 이음새만"이라, 돌의 그림과 재질, 높이, 벽기둥, 탑, 성문은 그대로 둔다.
+
+```
+"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python tu_castle_seams_v1.py                      (TU_Map.fbx를 고쳐 그 자리에 씀)
+"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python tu_castle_seams_v1.py -- --check <전> <후>   (벽 조각 말고는 같은지)
+powershell -ExecutionPolicy Bypass -File tu_map_try.ps1 -New <새 TU_Map.fbx> -Copy <시험 사본>                                          (Unity에서 시험)
+```
+
+| 파일 | 하는 일 |
+|---|---|
+| `tu_castle_seams_v1.py` | (지금 파일은 Blender 5.3.1로 만듦. 5.2로 만든 것과 면 하나까지 같음) 끝 돌을 옆 조각까지 늘림. 두 줄은 돌 하나로 잇고, 나머지 줄에는 벽에 원래 있는 것과 같은 줄눈을 서로 어긋나게 둠. 금띠를 잇고, 성가퀴 사이에 낮은 돌을 넣음. 이미 붙인 파일에 돌리면 벽 조각을 못 찾아 멈춤 |
+| `tu_map_try.ps1` | 새 `TU_Map.fbx`를 시험 사본에 잠깐 넣어 같은 자리의 전후 사진을 Play에서 찍고 연습장과 튜토리얼 점검을 돌린 뒤, 사본의 원래 파일로 되돌림 |
+| `tu_yard_shots.cs` | 위에서 쓰는 촬영 코드(게임의 카메라, 하늘, 색보정 그대로). 게임에 들어가지 않게 `Assets` 밖에 둠 |
+
+충돌체는 모델과 따로인 상자라 달라지지 않는다. 이음매마다 성가퀴 둘이 조금 가까이 서 있는 것은 전부터 그랬고 그대로 두었다.
 
 ## 하늘 · 공기 (11-25)
 

@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-24 R1173 · 연습장과 튜토리얼의 배경 성벽에서 벽 조각 사이의 17 cm 틈 91곳을 막음(`TU_Map.fbx`, `ArtSource/Tutorial/tu_castle_seams_v1.py`). 벽의 모양과 그림, 탑, 성문, 충돌체, 코드는 그대로. dy PC의 시험 사본에서 연습장 검사 201개, 튜토리얼 44/46(실패 둘은 전부터). 새 모델을 시험 사본의 Unity에서 전후로 찍고 점검하는 `tu_map_try.ps1` · `tu_yard_shots.cs`. 작업 브랜치 `claude/project-thread-58o39l`, main 아님, 사용자 확인 전 — [README](../../ArtSource/Tutorial/README.md)
 - 2026-12-24 R1172 · 연습장 Esc 메뉴의 모드 카드 그림을 사진에서 모드 선택 화면의 왕관 메달로(`CrestPicture`). main을 받을 때 겹친 문서 넷(HANDOFF, REQUIREMENTS, HISTORY, VALIDATION)은 양쪽 기록을 모두 남겨 정리. main에 커밋(12-24), 사용자 미확인.
 - 2026-12-24 R1170 · 소드 파이트 로비 카드의 영상에 두 편(나이트 대 룩, 비숍 대 킹)을 더해 네 편이 무작위로 시작해 번갈아 돎(`ModeSwordFights.mp4`, `ModeFilm.Fights`, `motion3/4.py`, `fight3/4.py`). 프로토콜 v93 그대로, main에 커밋(12-24), 사용자 Unity · Steam 미확인.
 - 2026-12-24 R1168 · 음성 채팅: 모의 음성 세션 시험 11개(`VoiceFlowTests.cs`, `FakeVoice.cs`)와 배치 Unity로 재는 `Tools/Run-VoiceCheck.ps1`. 재생 버퍼(`VoiceStream`)를 시간 기준으로 다시 짬, 긴 멈춤 뒤의 먹통, 첫머리(`VoiceLead`), 여닫는 기준 차이(`VoiceGate.Slack`), 말하기 키(`VoiceKey`), 출력 장치 변경, 설정 쪽 안내를 고침. 프로토콜 v93 그대로, main에 커밋(12-24), 사용자 미확인 — [UI §16](../Architecture/UI.md)

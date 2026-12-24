@@ -28,6 +28,12 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1173 · 2026-12-24 · 연습장과 튜토리얼의 배경 성벽: 벽 조각 사이의 틈을 막음 (모델 · 도구 · 문서, 코드와 프로토콜 v94 그대로, **작업 브랜치 `claude/project-thread-58o39l`, 아직 main 아님**, 사용자 Unity 확인 전):** 승규 님이 dy를 통해 "제가 연습장 벽도 대충 만들어서 벽 업그레이드 가능하신가요". dy가 새로 그린 벽 둘을 보고 "모델링을 단정하게 바꾸니까 오히려 웃긴 맛이 사라지는거 같아서 아예 고퀄로 가거나 지금 버전에서 이음새만 붙이는 식으로 작업하면 어떨까요?", 이음새만 붙인 그림을 보고 "괜찮아. 이걸로 마무리하자."
+> - **틈의 까닭:** 성벽은 4 m 조각 99개인데 서로 금띠에서만 닿고, 그 아래 돌은 양 끝에서 8 ~ 9 cm 모자랐다. 그래서 이음매마다 17 cm 틈이 벽을 꿰뚫고 있었다.
+> - **한 일:** 이음매 91곳에서 끝 돌만 옆 조각까지 늘렸다. 두 줄은 돌 하나로 이어지고, 나머지 줄에는 이 벽에 원래 있는 것과 같은 줄눈이 남는다. 금띠도 이어지고, 성가퀴 사이의 빈 곳에는 낮은 돌이 들어갔다. 돌의 그림과 색, 높이, 벽기둥, 탑, 성문, 충돌체는 그대로다. 삼각형은 13,013개 줄었다.
+> - **바뀐 게임 파일은 `Assets/Art/Tutorial/Models/TU_Map.fbx` 하나**(Git LFS). 연습장과 튜토리얼이 같이 쓴다. 만드는 법과 시험하는 법 → [README "성벽 이음새"](ArtSource/Tutorial/README.md). 새로 그렸던 벽 둘(4 m, 깃발 달린 6 m)은 쓰지 않는다.
+> - 점검: 벽 조각이 아닌 365,872면은 자리, 재질, 그림이 전과 같음. dy PC의 시험 사본(최신 main `ea2a4786`에 만드는 중인 새 독수리가 얹힌 것)에 이 모델을 넣고 Unity에서 돌림: 연습장 검사 201개 통과(그 사본에 함께 있던 새 독수리의 검사 EF7 하나만 실패. 이 브랜치에는 없는 검사), 튜토리얼 검사 44/46(실패 둘 L7-2 · B10은 전부터). 연습장과 튜토리얼의 여덟 자리에서 찍은 게임 안 전후 사진을 AI가 봄(틈과 얼룩 없음). 볼 것은 [VALIDATION R1173](Docs/Network/VALIDATION.md).
+
 > **R1172 · 2026-12-24 · 연습장 Esc 메뉴의 모드 카드를 사진에서 왕관 메달로 (코드 · 문서, 프로토콜 v94 그대로, main에 커밋(12-24), 사용자 Unity · Steam 미확인):** 사용자(연습장의 카드와 모드 선택 화면의 메달 그림을 함께 보내며) "연습장 여기 이 로고로 가는 게 좋을 듯"
 > - 모드 선택 화면의 메달(R1143 `CrestArt`)을 같은 쉐이더와 빛으로 그린다. 폰 러쉬는 금색, 소드 파이트는 은색. 고른 카드는 더 밝고, 카드는 메달이 알아보이게 104 → 130으로 높아졌다. 화면 흔들림 줄이기를 켜면 움직이지 않는다.
 > - 코드는 `CrestArt.cs`의 `CrestPicture`(IMGUI 화면용 그림)와 `GameMenu.Look.cs`의 `ModeTile`. 로비의 메달은 그리는 부분만 함께 쓰게 나눴고 모양은 그대로다 → [UI R1157](Docs/Architecture/UI.md#r1157-over-the-match)
@@ -119,8 +125,6 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **만드는 중(12-24 낮):** dy가 준 원화로 멀티뷰를 새로 그리고 Tripo로 몸과 날개를 한 번씩 뽑았다(합쳐 115 크레딧, dy 승인. **더 쓰려면 다시 묻는다**). 날개는 통째로 뽑아 깃 경계에서 나눴고 큰 깃이 한 장씩 움직인다(dy에게 영상으로 보임). 몸을 손본 뒤 뼈대 · 움직임 · 표정을 옮긴다. 아직 게임에 없다.
 > - 일부러 뒤에 남은 고수를 못마땅하게 보는 이스터에그는 넣지 않았다(dy가 생각 중). [만드는 법](ArtSource/Tutorial/README.md), 볼 것 [VALIDATION R1151](Docs/Network/VALIDATION.md).
 
-> **R1156 · 2026-12-23 · 봇: 온라인에서 막히면 스스로 빠져나옴, 방장 PC 렉:** 4초 동안 밀어도 1 m를 못 벗어나면 물러나기, 돌기, 다른 길, 마지막에는 사람의 R과 같은 규칙으로 되돌아가기. 순간이동 없음. `Core/BotUnstick.cs` · `PawnRushBotRunner.Unstick.cs`, 끄는 스위치 `-botNoUnstick`. 볼 것 [VALIDATION R1156](Docs/Network/VALIDATION.md).
-
 ## 1. 현재 상태 스냅샷
 
 지금 상태만 적는다. 줄마다의 자세한 옛 설명은 [기록 보관 §2](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에 있다.
@@ -208,7 +212,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1173**부터 기록한다(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24), R1171 캐릭터 모델(`claude/project-thread-0zmpva`).
+다음 새 요청은 **R1174**부터 기록한다(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24), R1171 캐릭터 모델(`claude/project-thread-0zmpva`).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
@@ -222,7 +226,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **R1127 카메라 실루엣(⑥)**: 국왕 집무실 · 초상화 회랑에서 본다. 안 보이면 콘솔의 `[CameraSilhouette]` 줄, 그다음 `Tools/Run-CameraSilhouette.ps1`(실루엣을 고친 뒤에도 돌린다).
 - **R1131 독수리 구간 스킵**: 메인 기획자가 코스 시험 F6으로 타 보고 피드백. 남은 것은 [문서 §8](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 12차.
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
-- **main 밖에 남은 dy 쪽 브랜치**(dy가 넣자고 하고 승규 님이 확인한 뒤에 합친다): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
+- **main 밖에 남은 dy 쪽 브랜치**(dy가 넣자고 하고 승규 님이 확인한 뒤에 합친다): 연습장 배경 성벽의 이음새 R1173 `claude/project-thread-58o39l`(다 됨, 승규 님 확인만 남음. 합치면 이 항목을 지운다), 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
 ### 3-2. 사용자의 답을 기다리는 것
