@@ -11,7 +11,7 @@
   python build_routes.py make people_runs.jsonl.gz <work folder> --out <Assets/Resources/BotRoutes> [--maps ...]
         <out>/<key>.bytes : the clips a bot plays (no person, no match, no time in them)
 """
-import argparse, bisect, collections, gzip, heapq, json, math, os, struct, sys
+import argparse, bisect, collections, gzip, heapq, json, math, os, re, struct, sys
 
 SIX = ["early_1-1", "early_1-2", "mid_2-1", "mid_2-4", "late_3-2", "final_warroom"]
 
@@ -176,6 +176,35 @@ def kinds(c, marks):
     return k
 
 
+# A round shaft lying on its side and rolling where it lies (the wardrobe's scepters). The marker knows it by a box round it,
+# whose corners go up and down as it rolls: every other half second whoever walks along it stands on "something unknown", and
+# all the ways over it were cut to pieces there. m of looks that may be such: under .75 s, beside one that is on it.
+ROLL = re.compile(r"RW scepter [EW]$")
+
+
+def rolled(c, movers, marks):
+    on = {i for i, m in enumerate(movers) if ROLL.search(m[3])}
+    if not on or not any(m[0] in on for m in marks):
+        return marks
+    out, i, n = list(marks), 0, len(marks)
+    while i < n:
+        j = i
+        while j < n and marks[j][0] == -3 and (c["fl"][j] or 0) & 1:
+            j += 1
+        if j == i:
+            i += 1
+            continue
+        a, b = marks[i - 1] if i else None, marks[j] if j < n else None
+        was = a if a and a[0] in on else b if b and b[0] in on else None
+        if was and j - i <= 15 and (not b or b[0] < 0 or b[0] == was[0]):
+            to = b if b and b[0] == was[0] else was
+            for q in range(i, j):
+                f = (q - i + 1) / (j - i + 1)
+                out[q] = (was[0], *(round(was[w] + (to[w] - was[w]) * f) for w in (1, 2, 3)), marks[q][4], marks[q][5])
+        i = j
+    return out
+
+
 def pieces(v, marks):
     """A visit as runs of rows STEP ms apart, cut where the person was held, knocked down, fell or came back."""
     c = v["c"]
@@ -312,20 +341,25 @@ ENDS = {"final_audiencehall": (0, 5.2, 42.3)}
 WALK = 3.                                          # m: two clips this far apart on floor people walked on are joined by a walk
 
 
-# Courses built the same left and right of their middle (x 0) for a stretch, where the records know one side only: the banquet
-# hall's chandeliers, two lines of ropes 5.2 m apart of which one a rank falls with its rider - which one is another every
-# match. The ways there are put in the other way round as well. (lowest hips, furthest from the middle, from z on; cm)
-MIRROR = {"mid_2-4": (1450, 560, 200)}
-BESIDE = 6.5                                       # m: how far over a floor of that stretch one walks to the other side
+# Courses built the same on both sides of a line for a stretch, where the records know one side only: the banquet hall's
+# chandeliers, two lines of ropes 5.2 m apart (left and right of x 0) of which one a rank falls with its rider, and the
+# kitchen's five spit racks, two roasts each (z 101 and 103) of which one swings round - which one is another every match. The
+# ways there are put in the other way round as well. (the line: across "x" or "z", where; the stretch: x from, to, y from, to,
+# z from, to; cm; how far over a floor of it one walks to the other side, m)
+MIRROR = {"mid_2-4": ("x", 0, (-560, 560, 1450, 99999, 200, 99999), 6.5),
+          "mid_2-5": ("z", 10200, (-950, 3080, 120, 420, 9940, 10460), 3.2)}
 
 
 def in_mirror(key, r):
-    m = MIRROR.get(key)
-    return m is not None and r.y > m[0] and abs(r.x) < m[1] and r.z > m[2]
+    if key not in MIRROR:
+        return False
+    x0, x1, y0, y1, z0, z1 = MIRROR[key][2]
+    return x0 < r.x < x1 and y0 < r.y < y1 and z0 < r.z < z1
 
 
 def mirrored(key, clips):
     """The clips of that stretch the other way round (none on moving parts: which one is over there nobody knows)."""
+    axis, line = MIRROR[key][:2]
     out = {}
     for c in clips:
         if not all(in_mirror(key, r) and r.kind != MOVER for r in c.rows):
@@ -336,10 +370,13 @@ def mirrored(key, clips):
             q = Row()
             for a in Row.__slots__:
                 setattr(q, a, getattr(r, a))
-            q.x, q.vx, q.mx, q.hit = -r.x, -r.vx, -(r.mx or 0), -1
-            q.aim = -(r.aim or 0) % 360
+            q.hit = -1
+            if axis == "x":
+                q.x, q.vx, q.mx, q.aim = 2 * line - r.x, -r.vx, -(r.mx or 0), -(r.aim or 0) % 360
+            else:
+                q.z, q.vz, q.mz, q.aim = 2 * line - r.z, -r.vz, -(r.mz or 0), (180 - (r.aim or 0)) % 360
             d.rows.append(q)
-        d.num, d.sec, d.moves, d.a, d.b, d.prev, d.next = c.num, c.sec, c.moves, d.rows[0], d.rows[-1], None, None
+        d.num, d.sec, d.moves, d.a, d.b, d.prev, d.next, d.bot = c.num, c.sec, c.moves, d.rows[0], d.rows[-1], None, None, c.bot
         out[id(c)] = d
     for c in clips:
         d = out.get(id(c))
@@ -347,6 +384,156 @@ def mirrored(key, clips):
             d.next = out[id(c.next)]
             d.next.prev = d
     return list(out.values())
+
+
+# Devices built alike side by side, of which the records know some only: every way over one of them is put in for the others as
+# well. The rampart: six siege ladders, pushed off the wall by turns every twelve seconds (people went up three of them), and two
+# siege towers half a cycle apart, whose doors on the wall lie further north by the slant of that wall.
+# course: [(the parts' names - their number or letter in the brackets -, all of them in a row, cm east from one to the next,
+#           cm north for a way that touches still floor north of that line, the line)]
+ROWS = {"early_1-5": [(r"RR siege ladder (\d)$", "123456", 400, 0, 0), (r"RR siege tower ([AB])( bridge)?$", "AB", 750, 208, 5000)],
+        # (the vault's wall of drawers: five files alike, each drawer with a time of its own to come out)
+        "late_3-3": [(r"RV face drawer (\d)-\d$", "01234", 200, 0, 0)]}
+# Floor one can walk about on all over: the mound before those ladders, the walk above them and to the towers, the middle wall's.
+# course: [(x from, to, z from, to, the hips' height, how far one walks; cm)]
+OPEN = {"early_1-5": [(-2950, -250, 750, 1420, 176, 900), (-3000, 1400, 1870, 2550, 626, 600), (1300, 3400, 1850, 2620, 626, 900), (900, 3500, 5900, 6800, 1428, 600)],
+        "late_3-3": [(-560, 560, 9530, 10060, 426, 600)],
+        "late_3-4": [(-1400, 1400, 330, 790, 27, 1500), (-1400, 1400, 830, 1090, 267, 1500), (-1400, 1400, 1130, 1390, 507, 1500), (-1400, 1400, 1430, 1690, 747, 900)]}
+# Rooms alike of which only some lead on, others every match: the wardrobe's nine on three storeys, each with a ladder up its back
+# wall. A way up in one is put in for all of them; which it is this time the bots find out (RouteCourse.Closets.cs).
+# course: ([the middle of a room's doorway: x, its floor's height, z], half a room's width, how far before the doorways and behind
+#          them such a way keeps, how far inside it may begin, the least it goes up; cm)
+ROOMS = {"late_3-4": ([(x, 240 * s, 800 + 300 * s) for s, row in enumerate(((-1050, -350, 350, 1050), (-700, 0, 700), (-350, 350))) for x in row],
+                      220, 320, 300, 90, 180)}
+ROOMED = 9                                         # ways up that are put into every room, the quickest
+
+
+def rowed(key, clips, paths, at, add):
+    """The ways over one of a row's devices, for each of the others."""
+    out = []
+    for name, ids, east, north, line in ROWS.get(key, ()):
+        name = re.compile(name)
+        which = {}                                  # (a part's number in its row, by its place in the list)
+        for j, p in enumerate(paths):
+            m = name.search(p)
+            if m:
+                which[j] = ids.index(m.group(1))
+
+        def on(c, r):
+            """the row's devices a look has to do with (what it stands on or has hold of, not what it brushes against)"""
+            j = c.num[r.sup] if r.kind == MOVER else c.num[r.hit] if r.kind == CLIMB and r.hit >= 0 else None
+            return which.get(j)
+        firm = lambda c: all(on(c, r) is None for r in (c.a, c.b)) and c.b.kind == GROUND
+        for c in clips:
+            uses = {on(c, r) for r in c.rows} - {None}
+            if not uses:
+                continue
+            for d in range(-len(ids) + 1, len(ids)):
+                if d == 0 or not all(0 <= u + d < len(ids) for u in uses):
+                    continue
+                up = north * d if any(r.kind == GROUND and r.z > line for r in c.rows) else 0
+                chain, q, before = [c], c.next, None
+                # (up on the sill of the wall a way is not done with yet: on till it stands where the others are walked about on)
+                while chain[-1].b.kind == GROUND and spot(key, chain[-1].b) is None and q is not None and not ({on(q, r) for r in q.rows} - {None}) and len(chain) < 3:
+                    chain.append(q)
+                    q = q.next
+                for one in chain:
+                    e = Clip()
+                    e.num = [at_other(paths, at, add, name, ids, j, d) for j in one.num]
+                    e.rows = []
+                    for r in one.rows:
+                        w = Row()
+                        for a in Row.__slots__:
+                            setattr(w, a, getattr(r, a))
+                        w.x, w.z = r.x + east * d, r.z + up
+                        if r.hit >= 0 and e.num[r.hit] is None:
+                            w.hit = -1
+                        e.rows.append(w)
+                    e.num = [0 if j is None else j for j in e.num]
+                    e.sec, e.moves, e.a, e.b, e.prev, e.next, e.bot = one.sec, one.moves, e.rows[0], e.rows[-1], before, None, one.bot
+                    if before is not None:
+                        before.next = e
+                    before = e
+                    out.append(e)
+    return out
+
+
+def roomed(key, clips):
+    """The ways up in one of a course's rooms, for each of the others."""
+    rooms, half, before, behind, inside, rise = ROOMS[key]
+    ups = []
+    for c in clips:
+        h = next((r for r in c.rows if r.kind == CLIMB), None)
+        if h is None or c.a.kind != GROUND or c.b.kind != GROUND or c.b.y - c.a.y < rise:
+            continue
+        m = next((m for m in rooms if abs(h.x - m[0]) <= half and 0 <= h.y - m[1] <= 120 and 0 <= h.z - m[2] <= 230), None)
+        if m is not None and c.a.z - m[2] <= inside and all(abs(r.x - m[0]) <= half + 150 and -before <= r.z - m[2] <= behind and r.kind != MOVER for r in c.rows):
+            ups.append((c, m))
+    out = []
+    for c, m in sorted(ups, key=lambda u: u[0].sec)[:ROOMED]:
+        for o in rooms:
+            if o == m:
+                continue
+            e = Clip()
+            e.num, e.rows = c.num, []
+            for r in c.rows:
+                w = Row()
+                for a in Row.__slots__:
+                    setattr(w, a, getattr(r, a))
+                w.x, w.y, w.z, w.hit = r.x + o[0] - m[0], r.y + o[1] - m[1], r.z + o[2] - m[2], -1
+                e.rows.append(w)
+            e.sec, e.moves, e.a, e.b, e.prev, e.next, e.bot = c.sec, c.moves, e.rows[0], e.rows[-1], None, None, c.bot
+            out.append(e)
+    return out
+
+
+def at_other(paths, at, add, name, ids, j, d):
+    """the place in the list of the part that is d further on in the row than part j (None: there is none; j itself: not of it)"""
+    m = name.search(paths[j])
+    if not m:
+        return j
+    k = ids.index(m.group(1)) + d
+    if not 0 <= k < len(ids):
+        return None
+    p = paths[j][:m.start(1)] + ids[k] + paths[j][m.end(1):]
+    return at[p] if p in at else add(p, j)
+
+
+def spot(key, r):
+    """the open floor a look stands on (None: none)"""
+    for i, (x0, x1, z0, z1, y, far) in enumerate(OPEN.get(key, ())):
+        if r.kind == GROUND and x0 <= r.x <= x1 and z0 <= r.z <= z1 and abs(r.y - y) < 25:
+            return i
+    return None
+
+
+def carry(was, now):
+    """What the bots learned about the pieces of an earlier file (score_routes.py's .tries.json) for the same pieces of a new one."""
+    from score_routes import clips as parts_of
+    if not os.path.exists(was + ".tries.json"):
+        return
+    with open(was, "rb") as f:
+        old = f.read()
+    with open(now, "rb") as f:
+        new = f.read()
+    with open(was + ".tries.json", encoding="utf-8") as f:
+        tries = json.load(f)
+    # (a piece's own rows are its name; the numbers of the parts in them may be others now, so those are left out)
+    def name(data, c):
+        o, end, out = c[1], c[2], []
+        while o < end:
+            out.append(data[o:o + 13])
+            o += 15 + (6 if data[o + 6] == 1 else 0)
+        return b"".join(out)
+    by = {name(old, c): i for i, c in enumerate(parts_of(old))}
+    kept = {}
+    for j, c in enumerate(parts_of(new)):
+        i = by.get(name(new, c))
+        if i is not None and str(i) in tries:
+            kept[j] = tries[str(i)]
+    with open(now + ".tries.json", "w", encoding="utf-8") as f:
+        json.dump(kept, f)
+    print(f"   what was learned about {len(kept)} of {len(tries)} pieces is carried over")
 
 
 def make(a):
@@ -364,7 +551,34 @@ def make(a):
             print(key, "no marks")
             continue
         stand, marks = read_marks(mf)
+        for n, d in enumerate(a.bots):
+            f, m = (os.path.join(d, key + e) for e in (".jsonl.gz", ".marks.txt"))
+            if os.path.exists(f) and os.path.exists(m):
+                raw[key].update({(n + 1) * 1000000 + i: v for i, v in enumerate(runs(f))})
+                marks.update({(n + 1) * 1000000 + i: v for i, v in read_marks(m)[1].items()})
         course(key, raw[key], marks, stand, sections, a)
+
+
+ALIKE = 3                                          # of the bots' own ways from one place to another, this many
+
+
+def few(clips, why):
+    """All of people's clips and the quickest of the bots' own from place to place (bots_runs.py: hours of them)."""
+    def place(c, r):
+        if r.kind == MOVER:
+            return c.num[r.sup], int(r.lx // 60), int(r.ly // 60), int(r.lz // 60)
+        return -1, int(r.x // 60), int(r.y // 60), int(r.z // 60)
+    by = collections.defaultdict(list)
+    for c in clips:
+        if c.bot:
+            by[place(c, c.a), place(c, c.b)].append(c)
+    out = {id(c) for v in by.values() for c in sorted(v, key=lambda c: c.sec + .6 * c.moves)[:ALIKE]}
+    why["ways of the bots like others"] += sum(map(len, by.values())) - len(out)
+    keep = [c for c in clips if not c.bot or id(c) in out]
+    for c in keep:
+        if c.next is not None and c.next.bot and id(c.next) not in out:
+            c.next = None
+    return keep
 
 
 def course(key, visits, marks, stand, sections, a):
@@ -388,14 +602,14 @@ def course(key, visits, marks, stand, sections, a):
                 types.append(ty)
                 how.append(ex)
             num.append(at[path])
-        for run in pieces(v, rows):
+        for run in pieces(v, rolled(v["c"], movers, rows)):
             over_wheels(run, movers)
             cut = cuts_of(run)
             before = None
             for c0, c1 in zip(cut, cut[1:]):
                 r = run[c0:c1 + 1]
                 c = Clip()
-                c.rows, c.num = r, num
+                c.rows, c.num, c.bot = r, num, bool(v.get("bot"))
                 c.sec = (len(r) - 1) * STEP / 1000
                 c.a, c.b = r[0], r[-1]
                 same = c.a.kind == c.b.kind and c.a.sup == c.b.sup
@@ -432,10 +646,27 @@ def course(key, visits, marks, stand, sections, a):
     if not clips:
         print(key, "no clips", dict(why))
         return
+    if any(c.bot for c in clips):
+        clips = few(clips, why)
+    beside = MIRROR[key][3] if key in MIRROR else 0
     if key in MIRROR:
         other = mirrored(key, clips)
         clips += other
         print(f"{key}: {len(other)} clips put in the other way round as well")
+    if key in ROWS:
+        def add(p, like):
+            at[p] = len(paths)
+            paths.append(p)
+            types.append(types[like])
+            how.append(how[like])
+            return at[p]
+        other = rowed(key, clips, paths, at, add)
+        clips += other
+        print(f"{key}: {len(other)} clips put in for the other devices of a row as well")
+    if key in ROOMS:
+        other = roomed(key, clips)
+        clips += other
+        print(f"{key}: {len(other)} clips put in for the other rooms of a kind as well")
     for i, c in enumerate(clips):
         c.i = i
         c.goal = c.b.kind == GROUND and c.b.z / 100 >= exit_z - 1.5 and abs(c.b.y / 100 - exit_y) < 1.5
@@ -462,6 +693,15 @@ def course(key, visits, marks, stand, sections, a):
                 return False
         return True
 
+    # (what the game found no floor under between a piece's end and a start: RouteCourse.WriteBarred)
+    barred = set()
+    for d in a.barred:
+        f = os.path.join(d, key + ".barred.txt")
+        if os.path.exists(f):
+            with open(f, encoding="utf-8") as q:
+                barred |= {tuple(map(int, l.split())) for l in q if l.strip()}
+    place = lambda r: (round(r.x), round(r.y), round(r.z))
+
     # who may follow whom
     cell = collections.defaultdict(list)
     for c in clips:
@@ -476,9 +716,14 @@ def course(key, visits, marks, stand, sections, a):
         if e.goal:
             continue
         wide = b.kind == GROUND and in_mirror(key, b)
+        here = spot(key, b)
+        far = OPEN[key][here][5] / 100 if here is not None else 0
         if b.kind == GROUND:
             reach = 6 if wide else 3
-            near = [s for dx in range(-reach, reach + 1) for dz in range(-3, 4) for s in cell.get((0, int(b.x // 120) + dx, int(b.z // 120) + dz), ())]
+            deep = 3
+            if here is not None:
+                reach = deep = int(far / 1.2) + 1
+            near = [s for dx in range(-reach, reach + 1) for dz in range(-deep, deep + 1) for s in cell.get((0, int(b.x // 120) + dx, int(b.z // 120) + dz), ())]
         else:
             near = cell.get((1, e.num[b.sup]), ())
         for s in near:
@@ -493,8 +738,12 @@ def course(key, visits, marks, stand, sections, a):
             else:
                 d, dy = math.hypot(b.lx - p.lx, b.lz - p.lz) / 100, abs(b.ly - p.ly) / 100
             # (over there on a floor of the stretch: whether it goes all the way the match looks itself, RouteCourse.Over)
-            if b.kind == GROUND and 1.2 < d <= (BESIDE if wide and in_mirror(key, p) else WALK) and dy <= .35 and b.clear >= QUIET and p.clear >= QUIET \
-                    and (speed(p) < 4 or s.run_up >= 1) and (wide and in_mirror(key, p) or walked(b, p)):
+            both = here is not None and spot(key, p) == here
+            if barred and b.kind == GROUND and place(b) + place(p) in barred:
+                why["links without floor"] += 1
+                continue
+            if b.kind == GROUND and 1.2 < d <= (beside if wide and in_mirror(key, p) else far if both else WALK) and dy <= .35 and b.clear >= QUIET and p.clear >= QUIET \
+                    and (speed(p) < 4 or s.run_up >= 1) and (wide and in_mirror(key, p) or both or walked(b, p)):
                 e.succ.append((.4 + d / 3.5, s))        # (0.74 s and more: the bot walks over there itself)
                 continue
             if d > 1.2 or dy > .35:
@@ -533,10 +782,21 @@ def course(key, visits, marks, stand, sections, a):
                       and abs(s.a.y - c.a.y) < 60 or s is c)
         c.behind = g[c.i] - here[0]
         c.rank = bisect.bisect_left(here, g[c.i])
-        if c.behind <= a.slack or c.rank < 4:
+        if c.behind <= a.slack and not c.bot or c.rank < 4:
             keep.append(c)
         else:
             why["much slower than others from there"] += 1
+    # and what those go on with best: quicker ones may start beside it that they have no floor to (half of the clock tower's
+    # clips led nowhere in the file, their only way on left out as a slow one, 12-24)
+    had = {c.i for c in keep}
+    for c in keep:
+        for _, i in sorted((w + g[s.i], s.i) for w, s in c.succ if g[s.i] < math.inf)[:2]:
+            if i not in had:
+                had.add(i)
+                keep.append(clips[i])
+                why["much slower than others from there"] -= 1
+                why["(kept: the way on from others)"] += 1
+    keep.sort(key=lambda c: c.i)
     new = {c.i: j for j, c in enumerate(keep)}
     used = sorted({c.num[r.sup] for c in keep for r in c.rows if r.kind == MOVER} | {c.num[r.hit] for c in keep for r in c.rows if r.hit >= 0})
     mv = {m: j for j, m in enumerate(used)}
@@ -549,7 +809,7 @@ def course(key, visits, marks, stand, sections, a):
     o += struct.pack("<I", len(keep))
     rows = 0
     for c in keep:
-        succ = sorted((w + g[s.i], new[s.i], w) for w, s in c.succ if s.i in new)[:16]
+        succ = sorted((w + g[s.i], new[s.i], w) for w, s in c.succ if s.i in new)[:a.links if spot(key, c.b) is None else 2 * a.links]
         o += struct.pack("<HffBB", len(c.rows), g[c.i] - c.cost, c.behind, 1 if c.goal else 0, len(succ))
         for _, s, w in succ:
             o += struct.pack("<HB", s, min(255, round(w * 100)))
@@ -564,17 +824,20 @@ def course(key, visits, marks, stand, sections, a):
     f = os.path.join(a.out, key + ".bytes")
     with open(f, "wb") as q:
         q.write(o)
+    if a.tries:
+        carry(os.path.join(a.tries, key + ".bytes"), f)
     first = sorted((g[c.i], c.i) for c in keep if c.a.kind == GROUND)
     x0, y0, z0 = next(sections[visits[i]["sec"]]["entry"] for i in marks if i in visits)
     low = min((c.a.z / 100 for c in keep if c.a.kind == GROUND and abs(c.a.y / 100 - y0) < 1.5), default=z0)
     entry = [c for c in keep if c.a.kind == GROUND and c.a.z / 100 < max(low, z0) + 4 and abs(c.a.y / 100 - y0) < 1.5]
-    print(f"== {key}: {len(clips)} clips, {len(keep)} kept, {rows} rows, {len(o)} bytes; {len(used)} moving parts; left out: {dict(why)}")
+    print(f"== {key}: {len(clips)} clips, {len(keep)} kept" + (f" ({sum(c.bot for c in keep)} of them the bots' own)" if any(c.bot for c in clips) else "")
+          + f", {rows} rows, {len(o)} bytes; {len(used)} moving parts; left out: {dict(why)}")
     if entry:
         e = min(entry, key=lambda c: g[c.i])
         print(f"   from the entry {g[e.i]:.1f} s at best; {sum(1 for c in keep if c.goal)} ways into the end")
         line, c, n = [], e, 0
         while c is not None and n < 200:
-            line.append(f"({c.a.x / 100:.0f},{c.a.y / 100:.1f},{c.a.z / 100:.0f}){'' if c.a.kind == GROUND else '*'}{c.sec:.1f}")
+            line.append(f"({c.a.x / 100:.0f},{c.a.y / 100:.1f},{c.a.z / 100:.0f}){'' if c.a.kind == GROUND else '*'}{'b' if c.bot else ''}{c.sec:.1f}")
             c = min((s for w, s in c.succ if s.i in new), key=lambda s: g[s.i], default=None)
             n += 1
         print("   ", " ".join(line))
@@ -602,6 +865,10 @@ def main():
     q.add_argument("work")
     q.add_argument("--out", required=True)
     q.add_argument("--slack", type=float, default=4., help="s a clip may be slower than the best one from its place")
+    q.add_argument("--tries", help="folder of an earlier make whose pieces were tried (score_routes.py): the same pieces keep that")
+    q.add_argument("--barred", type=lambda s: s.split(","), default=[], help="folders of <key>.barred.txt: links the game found no floor under (a bench with -botRouteWhy)")
+    q.add_argument("--links", type=int, default=16, help="the most pieces a piece may go on with (64 and a short bench with -botRouteWhy: to have them looked at)")
+    q.add_argument("--bots", type=lambda s: s.split(","), default=[], help="folders of <key>.jsonl.gz (bots_runs.py) and <key>.marks.txt: the bots' own runs as well")
     for q in s.choices.values():
         q.add_argument("--maps", default=",".join(SIX))
     a = p.parse_args()

@@ -17,7 +17,8 @@ namespace ChessFight.BotPlay
         public RoutePilot PreparedOf => prepared;
 
         static readonly bool NoHelp = System.Array.IndexOf(BotPlayConfig.Args, "-botRouteNoHelp") >= 0;
-        const double HelpMost = 90.0;
+        const double HelpMost = 90.0, HelpShort = 30.0;   // s at the most (the short one: on a map with no way through)
+        bool helpShort;
         bool helping;
         int helpSection = -1;
         double helpSince, helpLook, helpAgain = -1;
@@ -51,17 +52,19 @@ namespace ChessFight.BotPlay
             if (T < helpLook) return false;
             helpLook = T + .3;
             if (T - helpSince < 1.0 || !pawn.Grounded || leap != null || deck != null || ropeOn != null || holding) return false;
-            if (T - helpSince > HelpMost) return true;
+            if (T - helpSince > (helpShort ? HelpShort : HelpMost)) return true;
             var at = pawn.Hips.position;
             if (helpAway && T - helpSince < 10.0 && (at - helpAt).sqrMagnitude < 25f) return false;
             course.Round(at, 1.5f, helpNear);
+            bool aboard = helpNear.Count == 0;
+            if (aboard) course.Aboard(at, T, 1.6f, helpNear);   // (on a part that moves the planner knows no way on)
             // (one that fell far back is not led all the way to where it once was: 93 s of the banquet hall, 12-24)
             float under = T - helpSince > HelpLong ? Mathf.Max(helpUnder, helpFrom - 3f) : helpUnder;
             foreach (var s in helpNear.Values)
             {
                 var c = course.Book.Clips[s.Clip];
                 if (course.ToGo(c) > 9000f || c.ToGo + (c.R.Length - 1 - s.Row) * RouteBook.Step >= under) continue;
-                if (course.Walk(at, course.Place(c, s.Row, T))) return true;
+                if (aboard || course.Walk(at, course.Place(c, s.Row, T))) return true;
             }
             return false;
         }
@@ -99,13 +102,16 @@ namespace ChessFight.BotPlay
             {
                 var m = way.HelpMap(section, team);
                 if (m != null && m.Building) m = null;   // (on a real host it takes some seconds: the pieces have it till then)
-                if (m != null && (!m.NoWay || m.PartialAt >= 0f))
+                // (at a place the pieces fail at again and again, a map with no way through knows none on either: the rampart's
+                // bots stood 90 s at the foot of its ladders, 12-24)
+                if (m != null && (!m.NoWay || m.PartialAt >= 0f && why != "stuck"))
                 {
                     helping = true;
                     helpFrom = prepared.Left < 0f ? float.MaxValue : prepared.Left;
                     helpSection = section;
                     helpSince = helpLook = T;
                     helpAway = why == "stuck" && helpUnder > 9000f;
+                    helpShort = m.NoWay;
                     helpAt = hips;
                     Helps++;
                     world.Line("route_help")?.S("bot", name).I("sec", section).S("why", why).F("under", Mathf.Min(helpUnder, 9999f), "0.#").V("pos", hips).End();
@@ -116,7 +122,8 @@ namespace ChessFight.BotPlay
                 }
                 if (m != null) helpAgain = T + 30.0;
             }
-            prepared.Wriggle(ref input, T, ref jumped);
+            prepared.Wriggle(ref input, T, ref dived, ref jumped);
+            prepared.Tell(T, input);
             Lost = prepared.Lost;
             LostWhy = prepared.LostWhy;
             Intent = prepared.Intent;

@@ -34,6 +34,10 @@ namespace ChessFight.BotPlay
         // The steady part (a rhythm anyone can learn): everything dangerous at some moment of [t - half, t + half].
         public virtual void Mark(IWayMarks into, double t, double half) { }
 
+        // The same for the prepared ways (RouteCourse), where that is more than the live planner can do with.
+        public virtual Bounds RouteBox => Box;
+        public virtual void MarkRoute(IWayMarks into, double t, double half) => Mark(into, t, half);
+
         // The part nobody can know before its warning (a meteor's ring, a chandelier's shadow, a statue's glowing hole, a
         // carriage's red band): called every 0.1 s; how many events have become known since the last call...
         public virtual int Fresh(double now) => 0;

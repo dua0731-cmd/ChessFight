@@ -21,6 +21,7 @@ namespace ChessFight.BotPlay
         // two; pawn skills a few (the dash on a runner, the headbutt with water behind).
         public int EmotesLeft = 1;   // a match (people: 0 measured; one at most, in a free-hand moment)
         public readonly GangBoard Gangs = new GangBoard();   // Stage 2b-5's gang-ups (SmartBot.Gang.cs)
+        public readonly WallTurns Walls = new WallTurns();   // who takes hold of a wall next (R1156)
 
         readonly Dictionary<SmartBot, (SmartBot diver, double until)> claims = new Dictionary<SmartBot, (SmartBot, double)>();
         double nextRoles;

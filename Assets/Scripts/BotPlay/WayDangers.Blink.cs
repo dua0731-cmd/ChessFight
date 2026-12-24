@@ -11,6 +11,8 @@ namespace ChessFight.BotPlay
     //   BeamBoards (its frame beam)                       a board is floor while Board is 0 (1: gripped, red - lifted next)
     //   ChimeHammers (the clock tower's noon levers)      a lever struck is gone for the round; a lever whose row's other one
     //                                                     shows its catch gold (crossed) is the loose one, as anyone can see
+    //   MurderHoles (the rook rampart's walk over its gate)  a lid is floor but for the 1.5 s it hangs open (12-24: 12 bots
+    //                                                     fell through them 60 times in a match, on their ways and off them)
     public static class WayBlink
     {
         public sealed class Device
@@ -37,6 +39,12 @@ namespace ChessFight.BotPlay
                 // the next board are in it; 12-19 s8: 10 of 12 bots tipped off the beam, 14 m down to the hall floor)
                 // (12-19 s9, the margin round gaps too: 5 bots waited at the beam's west end for a crossing with no jump left)
                 if (d != null) { d.Margin = .35f; d.Wide = (j, t) => PortraitGalleryTimes.Board(j, t) == 1; list.Add(d); }
+            }
+            foreach (var h in UnityEngine.Object.FindObjectsByType<MurderHoles>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var holes = h;
+                var d = Make(h, "floors", (n, t) => holes.State(n / holes.Rows, n % holes.Rows, t) != 2);
+                if (d != null) list.Add(d);
             }
             foreach (var c in UnityEngine.Object.FindObjectsByType<ChimeHammers>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
@@ -138,6 +146,7 @@ namespace ChessFight.BotPlay
             Add<Louvers>(round, world, into, c => BlinkOf(c));
             Add<BeamBoards>(round, world, into, c => BlinkOf(c));
             Add<ChimeHammers>(round, world, into, c => BlinkOf(c));
+            Add<MurderHoles>(round, world, into, c => BlinkOf(c));
         }
 
         static WayDanger BlinkOf(Behaviour c)

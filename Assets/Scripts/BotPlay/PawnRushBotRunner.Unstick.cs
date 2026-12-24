@@ -14,6 +14,8 @@ namespace ChessFight.BotPlay
     //    back on a checkpoint behind it - a person's R, by the person's rule and wait (SteamPawnRushLink.Unstuck.cs).
     //  - Lost (it moves or stands, but gets no further for StuckSeconds, or LoopSeconds when it keeps falling): its plans go
     //    and the other way of walking has it for OtherWayFor, then its own again, in turns until it gets on. No teleport.
+    //  - Outside: thrown to where neither a prepared way nor the planner's map is (the kitchen's frying pans throw over the
+    //    side walls, 12-24: 90 s about the floor out there): it treads on the spot and asks to be put back likewise.
     // Not where standing or pushing is right: a mini-game, a queue, a deck, a leap, a rope, a grip, a promotion pad, a
     // device that holds it. A step it makes itself keeps to floor it can see. -botNoUnstick: none of it, to compare.
     public sealed partial class PawnRushBotRunner
@@ -32,6 +34,8 @@ namespace ChessFight.BotPlay
             public float RouteUntil = -1f;    // the route's rules instead of the planner's until then (RouteOnlyFor)
             public float NextLost = -1f;      // the next change of ways while it gets no further
             public bool Asked;                // put back at its own asking: no fall
+            public float OutFor, OutAt = -1f; // how long it has stood outside the course, and when it was last seen there
+            public bool IsOut;
             public readonly int[] Did = new int[5];   // how often each BotUnstick.Move was made, and the other way for being
             public int LostWays, Backs;               // lost, and the R (the bench's count, .HostBench.cs)
         }
@@ -48,6 +52,16 @@ namespace ChessFight.BotPlay
             Vector3 push = new Vector3(input.move.x, 0f, input.move.z);
             bool barred = UnstickBarred(b, input);
             if (barred) { u.Until = -1f; u.Doing = BotUnstick.Move.None; }
+            if (Outside(b, u, now, dt, barred))
+            {
+                u.Until = -1f;
+                u.Doing = BotUnstick.Move.None;
+                float turn = Mathf.Floor(now / .3f) * 2f * Mathf.PI / 3f;   // (three short steps round one spot)
+                var tread = new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn));
+                input = new PawnInput { move = tread, aim = tread };
+                u.Ladder.Step(dt, now, at.x, at.y, at.z, true, false, true);
+                return;
+            }
             bool busy = u.Until >= 0f && now < u.Until;
             if (u.Until >= 0f && !busy)
             {
@@ -60,6 +74,27 @@ namespace ChessFight.BotPlay
             if (todo != BotUnstick.Move.None) Begin(b, u, todo, now, at, push);
             if (u.Until >= 0f && now < u.Until) { Carry(b, u, now, at, ref input); return; }
             if (!barred) Lost(b, u, now);
+        }
+
+        // Neither a prepared way nor the planner's map where it stands, for a good while and without getting on.
+        const float OutLong = 12f, OutLonger = 25f;
+
+        bool Outside(Bot b, Unstick u, float now, float dt, bool barred)
+        {
+            var wp = b.Smart.WayPilotOf;
+            if (!barred && wp != null && wp.Lost && b.Pawn.Grounded && (wp.LostWhy == "off_map" || wp.LostWhy == "no_piece"))
+            {
+                if (now - u.OutAt > 3f) u.OutFor = 0f;
+                u.OutAt = now;
+                u.OutFor += dt;
+            }
+            else if (now - u.OutAt > 3f) u.OutFor = 0f;
+            float most = wp != null && wp.PreparedOf != null ? OutLong : OutLonger;
+            bool outside = !barred && u.OutFor > most && now - b.ProgressAt > most;
+            if (outside && !u.IsOut)
+                log?.Line("unstick", RaceClock).S("bot", b.Name).I("idx", b.Section).S("what", "Outside").V("pos", b.Pawn.Hips.position).S("intent", b.Smart.Intent).End();
+            u.IsOut = outside;
+            return outside;
         }
 
         bool UnstickBarred(Bot b, in PawnInput input)
@@ -149,7 +184,8 @@ namespace ChessFight.BotPlay
         }
 
         /// <summary>The host's link asks (MatchBotBrains.IRace.WantsBack): this bot has tried all it can where it is pinned.</summary>
-        bool WantsBack(Bot b) => !NoUnstick && !b.IsSeat && b.RespawnTime < 0f && b.Unstick.Ladder.WantsBack;
+        bool WantsBack(Bot b) => !NoUnstick && !b.IsSeat && b.RespawnTime < 0f
+            && (b.Unstick.Ladder.WantsBack || b.Unstick.IsOut && b.Unstick.Ladder.Pushed >= StuckWatch.StuckAfter + StuckWatch.HoldSeconds);
 
         // ------------------------------------------------------------------ the floor and the room round it
 
