@@ -67,6 +67,7 @@ namespace ChessFight.RagdollLab.Editor
         {
             int shown = 0;
             Mesh pawnMesh = null;
+            Material pawnLook = null;
             Add("pieces: the row", 0.3f, () =>
             {
                 var row = Yard.Pieces;
@@ -81,7 +82,9 @@ namespace ChessFight.RagdollLab.Editor
                 }
                 Check("PC1 the row: a pad for each of the six pieces and one that changes sides, every figure in the way like a post, the bots kept off it",
                       kinds.Count == 6 && sides == 1 && solid == 7 && barred == 7, kinds.Count + " pieces, " + sides + " side pads, " + solid + " solid, " + barred + " barred to the bots");
+                Pawn.SetPiece(PieceKind.Pawn);   // in the mesh every pawn of Pawn Rush wears once its piece has been set (R251)
                 pawnMesh = Pawn.skin != null ? Pawn.skin.sharedMesh : null;
+                pawnLook = Pawn.skin != null ? Pawn.skin.sharedMaterial : null;
                 Yard.Bots.PinForTest(0, new Vector3(9f, 0.3f, 3f), 200f, 60f);
                 Yard.Bots.PinForTest(1, new Vector3(11f, 0.3f, 3f), 200f, 60f);
                 Yard.Bots.PinForTest(2, new Vector3(13f, 0.3f, 3f), 200f, 60f);
@@ -134,7 +137,8 @@ namespace ChessFight.RagdollLab.Editor
             Add("pieces: white again", 0.9f, () =>
             {
                 Check("PC6 back to white: its own look again, its own model", Pawn.Team == Teams.White && Pawn.Piece == PieceKind.Pawn && Pawn.skin.sharedMaterial == OwnPawnLook()
-                      && Pawn.skin.sharedMesh == pawnMesh, "look " + Pawn.skin.sharedMaterial.name + ", model " + Pawn.skin.sharedMesh.name);
+                      && Pawn.skin.sharedMaterial == pawnLook && Pawn.skin.sharedMesh == pawnMesh,
+                      "look " + Pawn.skin.sharedMaterial.name + " (was " + (pawnLook != null ? pawnLook.name : "none") + "), model " + Pawn.skin.sharedMesh.name + " (was " + (pawnMesh != null ? pawnMesh.name : "none") + ")");
             });
             // Each piece's own skill, facing south over open floor, each at a place of its own (a rook's wall may still stand).
             float x = -9f;
@@ -147,9 +151,9 @@ namespace ChessFight.RagdollLab.Editor
                 Add("pieces: a " + kind + "'s skill pressed", 0.8f, () => Spawner.Driver.SetCommand(new CharacterCommand { Skill = true, Aim = Vector3.back }));
                 Add("pieces: a " + kind + "'s skill runs", 0f, () =>
                 {
-                    Check("PC7 the " + kind + "'s own skill starts in the yard", began, Pawn.SkillStage + ", " + Pawn.State);
+                    Check("PC7 the " + kind + "'s own skill starts in the yard", began, "skill " + Pawn.ActiveSkill + ", " + Pawn.State);
                     Pawn.ResetSkill();
-                }, () => began |= Pawn.SkillStage != SkillStage.None, 2.5f);
+                }, () => began |= Pawn.SkillRunning, 2.5f);
             }
             // The biggest of them on an eagle.
             Add("pieces: a queen on an eagle", 1f, () =>

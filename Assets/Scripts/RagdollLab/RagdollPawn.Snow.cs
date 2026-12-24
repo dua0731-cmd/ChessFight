@@ -40,7 +40,7 @@ namespace ChessFight.RagdollLab
             var snow = Snow;
             if (snow == null) return;
             bool free = State == PawnState.Active && !Climbing && !Floating && !Diving && rope == null && !Squashed
-                        && skillStage == SkillStage.None && !Grabbing && !BeingHeld && !OuterFlying;
+                        && !SkillRunning && !SkillBound && !Grabbing && !BeingHeld && !OuterFlying;
             bool click = false;
             if (free && snow.Hands.TakesClick)
             {
