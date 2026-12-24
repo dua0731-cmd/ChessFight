@@ -233,6 +233,15 @@ namespace ChessFight.PawnRush.Editor
                     times.AppendLine("section,spot,look,msaa,shadow_m,cascades,frames,total_median_ms,total_p90_ms,cpu_median_ms");
                     notes.AppendLine($"timing on {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), {width}x{height}, {timeFrames} frames a look, each waited out on the GPU");
                 }
+                // The scene's own sun as the game sets it, before any place's light is mixed over it: Look puts that back for
+                // every picture. (Read at the first one, in a hall shut to the sun, it was 0, and with it every picture
+                // outside after that.)
+                for (int i = 0; i < 5; i++) yield return null;
+                if (RenderSettings.sun != null)
+                {
+                    baseline["sun"] = RenderSettings.sun.intensity;
+                    notes.AppendLine($"the scene's sun: {RenderSettings.sun.intensity:0.00}");
+                }
                 string scan = SessionState.GetString(ScanKey, "");
                 if (scan.Length > 0) yield return Scan(scan);
 
