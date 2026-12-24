@@ -5,16 +5,18 @@
 #     put     the version into the copy: none (before the lighting), current (the one in the review build), new (this branch)
 #     shots   pictures of what is in now       [-Tune "a:GrandBanquetHall.WashScale=0;b:..."] [-Spots enter,table]
 #     time    what a frame costs with it       (60 frames at each spot, waited out on the GPU)
+#     film    a run through the hall with it   (30 pictures a second; an MP4 too where -Ffmpeg or the path has one)
 #     jpg     every picture as a JPG, a sheet of all the spots for each version (and look) and a page of them all, for
 #             looking at elsewhere
 #     back    the copy as it was found
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('state', 'put', 'shots', 'time', 'jpg', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('state', 'put', 'shots', 'time', 'film', 'jpg', 'back')][string]$Run,
     [ValidateSet('none', 'current', 'new')][string]$Version = 'new',
     [string]$Tag = '',
     [string]$Tune = '',
     [string]$Spots = 'enter,passage,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,top,wide',
-    [int]$Width = 1600, [int]$Height = 900, [int]$Minutes = 25
+    [int]$Width = 1600, [int]$Height = 900, [int]$Minutes = 25,
+    [string]$Ffmpeg = 'ffmpeg'
 )
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
@@ -100,6 +102,23 @@ switch ($Run) {
     }
     'shots' { Unity $Tag @() }
     'time' { Unity ('time_' + $Tag) @('-gfxTime', '60'); Get-ChildItem -LiteralPath (Join-Path $here ('shots\time_' + $Tag)) -Filter 'times_*.csv' | ForEach-Object { Get-Content -LiteralPath $_.FullName } }
+    'film' {
+        $Spots = 'none'
+        if (-not $PSBoundParameters.ContainsKey('Width')) { $Width = 1280; $Height = 720 }
+        Unity ('film_' + $Tag) @('-gfxFilm', '30')
+        $frames = Join-Path $here ('shots\film_' + $Tag + '\film_' + $Tag)
+        Say ('' + @(Get-ChildItem -LiteralPath $frames -Filter '*.jpg').Count + ' frames in ' + $frames)
+        $tool = Get-Command $Ffmpeg -ErrorAction SilentlyContinue
+        if ($tool) {
+            $to = Join-Path $here 'jpg'
+            New-Item -ItemType Directory -Force -Path $to | Out-Null
+            $ErrorActionPreference = 'Continue'
+            & $tool.Source -y -loglevel error -framerate 30 -i (Join-Path $frames '%04d.jpg') -c:v libx264 -crf 18 -pix_fmt yuv420p (Join-Path $to ('film_' + $Tag + '.mp4'))
+            $ErrorActionPreference = 'Stop'
+            Say ('film_' + $Tag + '.mp4, ffmpeg said ' + $LASTEXITCODE)
+        }
+        else { Say 'no ffmpeg here: the frames only' }
+    }
     'jpg' {
         Add-Type -AssemblyName System.Drawing
         $to = Join-Path $here 'jpg'
@@ -113,7 +132,7 @@ switch ($Run) {
             $image = [System.Drawing.Image]::FromFile($png.FullName)
             try { $image.Save($jpg, $codec, $quality) } finally { $image.Dispose() }
         }
-        Get-ChildItem -LiteralPath (Join-Path $here 'shots') -Recurse -File | Where-Object { $_.Name -match '^(notes|times)_' } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $to -Force }
+        Get-ChildItem -LiteralPath (Join-Path $here 'shots') -Recurse -File | Where-Object { $_.Name -match '^(notes|times)_|^film_.*\.csv$' } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $to -Force }
         # A sheet for each version (and look): every spot small, three across, its name in the corner.
         $small = New-Object System.Drawing.Size 640, 360
         $font = New-Object System.Drawing.Font 'Arial', 16

@@ -40,7 +40,7 @@ namespace ChessFight.PawnRush.Editor
         const string OutKey = "GfxShots.Out", TagKey = "GfxShots.Tag", SectionsKey = "GfxShots.Sections", SizeKey = "GfxShots.Size";
         const string TuneKey = "GfxShots.Tune", SpotsKey = "GfxShots.Spots", MsaaKey = "GfxShots.Msaa", LineupKey = "GfxShots.Lineup";
         const string TimeKey = "GfxShots.Time", ScanKey = "GfxShots.Scan", FloorsKey = "GfxShots.Floors", AloneKey = "GfxShots.Alone";
-        const string DumpKey = "GfxShots.Dump", FreezeKey = "GfxShots.Freeze";
+        const string DumpKey = "GfxShots.Dump", FreezeKey = "GfxShots.Freeze", FilmKey = "GfxShots.Film";
         const float GiveUpSeconds = 1500f;
 
         static GfxShots()
@@ -127,6 +127,9 @@ namespace ChessFight.PawnRush.Editor
             // -gfxFreeze: each section as the game built and dressed it (its models, the upgrade's materials, the rig's
             // lights, the corridors) saved as a prefab with the meshes, materials and textures it made, for GfxBake to bake.
             SessionState.SetBool(FreezeKey, System.Environment.GetCommandLineArgs().Contains("-gfxFreeze"));
+            // -gfxFilm 30: a run through each section with the game's camera behind a pawn, that many JPGs a second in
+            // film_<tag>, and what the light did in film_<tag>.csv (-gfxSpots none for that alone).
+            SessionState.SetInt(FilmKey, int.TryParse(Arg("-gfxFilm"), out var rate) ? rate : 0);
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             // The scene's own round, playtest and camera off: the sections come in one at a time.
             foreach (var go in scene.GetRootGameObjects())
@@ -333,6 +336,7 @@ namespace ChessFight.PawnRush.Editor
                         }
                     }
                     if (census) WriteFloors(name, floorTable, floorPixels, allPixels, floorDistances);
+                    if (SessionState.GetInt(FilmKey, 0) > 0) yield return Film(section, name, SessionState.GetInt(FilmKey, 0));
                     var sun = ZoneLight.Sun != null ? ZoneLight.Sun : RenderSettings.sun;
                     notes.AppendLine($"{name}: {spots.Count} pictures; sun {(sun != null ? $"{sun.intensity:0.00} ({sun.color.r:0.00}, {sun.color.g:0.00}, {sun.color.b:0.00}) {sun.transform.eulerAngles}" : "none")}, "
                         + $"sky {(RenderSettings.skybox != null ? RenderSettings.skybox.name : "none")}, ambient {RenderSettings.ambientMode}, fog {RenderSettings.fog} {RenderSettings.fogMode}");
@@ -1388,6 +1392,93 @@ namespace ChessFight.PawnRush.Editor
                 list.Sort();
                 sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0}: first {1:0.00} ms ({2} KB), then median {3:0.00} ms, max {4:0.00} ms, {5} KB a call",
                     what, first, (a1 - a0) / 1024, Median(list), list[list.Count - 1], (a2 - a1) / 10 / 1024));
+            }
+
+            // A pawn's run along the section's way, corridor to corridor, the game's camera behind it and the places' light
+            // easing in and out as in a round (no instant mode, everything that moves moving):
+            //   ffmpeg -framerate 30 -i film_<tag>/%04d.jpg -crf 18 -pix_fmt yuv420p film_<tag>.mp4
+            IEnumerator Film(GameObject section, string name, int rate)
+            {
+                var path = section.GetComponentInChildren<ProgressPath>(true);
+                if (path == null)
+                {
+                    notes.AppendLine($"FAIL {name}: no way to film along");
+                    failures++;
+                    yield break;
+                }
+                const float Run = 7f, Before = 5f, After = 9f;   // metres a second; metres of the corridors at either end
+                var route = path.World(0);
+                Vector3 into = section.transform.forward, way = into;
+                route.Insert(0, route[0] - into * Before);
+                route.Add(route[route.Count - 1] + into * After);
+                float length = ProgressPath.Length(route), back = 6f, mean = -1f, jump = 0f, jumpAt = 0f;
+                var start = route[0];
+                var seen = start;
+                var pawn = Pawns(new List<Spot> { new Spot { at = start, way = into } });
+                for (int i = 1; pawn != null && i < pawn.transform.childCount; i++) pawn.transform.GetChild(i).gameObject.SetActive(false);
+                string to = Path.Combine(folder, "film_" + tag);
+                Directory.CreateDirectory(to);
+                var table = new StringBuilder("second,x,y,z,picture_mean,main_light,ambient_up,ambient_level\n");
+                var picture = new Texture2D(width, height, TextureFormat.RGB24, false);
+                var rt = Target(runMsaa);
+                Look(new Dictionary<string, string>());
+                ZoneLight.Instant = false;
+                Time.captureFramerate = rate;
+                Time.timeScale = 1f;
+                int shot = 0;
+                for (int k = -rate; k * Run / rate < length; k++)   // a second to settle first
+                {
+                    float d = Mathf.Max(0, k) * Run / rate;
+                    var at = PointAt(route, d);
+                    var ahead = PointAt(route, Mathf.Min(length, d + 2.5f)) - PointAt(route, Mathf.Max(0f, d - 2.5f));
+                    ahead.y = 0f;
+                    if (ahead.sqrMagnitude > .25f) way = Vector3.Slerp(way, ahead.normalized, 1f - Mathf.Exp(-4f / rate));
+                    seen = Vector3.Lerp(seen, at, 1f - Mathf.Exp(-9f / rate));
+                    if (pawn != null)
+                    {
+                        var turned = Quaternion.LookRotation(way, Vector3.up) * Quaternion.Inverse(Quaternion.LookRotation(into, Vector3.up));
+                        pawn.transform.SetPositionAndRotation(seen + Vector3.up * (Mathf.Abs(Mathf.Sin(d * 2.4f)) * .07f) - turned * start, turned);
+                    }
+                    var look = Quaternion.LookRotation(way, Vector3.up) * Quaternion.Euler(15f, 0f, 0f);
+                    var pivot = seen + Vector3.up * .6f + Vector3.Cross(Vector3.up, way).normalized * .45f;
+                    float reach = Physics.SphereCast(pivot, .2f, -(look * Vector3.forward), out var hit, 6f, ~0, QueryTriggerInteraction.Ignore) ? Mathf.Max(1.5f, hit.distance - .05f) : 6f;
+                    back = Mathf.Min(reach, Mathf.MoveTowards(back, reach, 4f / rate));   // in at once, out slowly
+                    cam.transform.SetPositionAndRotation(pivot - look * Vector3.forward * back, look);
+                    cam.fieldOfView = 60f;
+                    cam.orthographic = false;
+                    yield return null;   // the light goes by where the camera is now
+                    Draw(rt);
+                    if (k < 0) continue;
+                    var active = RenderTexture.active;
+                    RenderTexture.active = rt;
+                    picture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0, false);
+                    RenderTexture.active = active;
+                    File.WriteAllBytes(Path.Combine(to, $"{shot++:0000}.jpg"), picture.EncodeToJPG(90));
+                    var pixels = picture.GetRawTextureData<byte>();
+                    double sum = 0;
+                    int count = 0;
+                    for (int i = 0; i < pixels.Length; i += 211, count++) sum += pixels[i];
+                    float now = (float)(sum / Mathf.Max(1, count));
+                    if (mean >= 0f && Mathf.Abs(now - mean) > jump)
+                    {
+                        jump = Mathf.Abs(now - mean);
+                        jumpAt = (float)k / rate;
+                    }
+                    mean = now;
+                    var here = section.transform.InverseTransformPoint(cam.transform.position);
+                    var side = new Color[2];
+                    RenderSettings.ambientProbe.Evaluate(new[] { Vector3.up, Vector3.forward }, side);
+                    table.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0:0.000},{1:0.0},{2:0.0},{3:0.0},{4:0.0},{5:0.000},{6:0.000},{7:0.000}",
+                        (float)k / rate, here.x, here.y, here.z, now, ((Color)Shader.GetGlobalVector("_MainLightColor")).grayscale, side[0].grayscale, side[1].grayscale));
+                }
+                Time.captureFramerate = 0;
+                Time.timeScale = 0f;
+                ZoneLight.Instant = true;
+                Destroy(picture);
+                if (pawn != null) Destroy(pawn);
+                File.WriteAllText(Path.Combine(folder, $"film_{tag}.csv"), table.ToString());
+                pictures += shot;
+                notes.AppendLine($"  film: {shot} frames over {length:0} m; the picture's mean changed most between two frames by {jump:0.0} of 255, at {jumpAt:0.0} s");
             }
 
             void Draw(RenderTexture target)
