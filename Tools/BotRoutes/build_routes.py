@@ -12,6 +12,7 @@
         <out>/<key>.bytes : the clips a bot plays (no person, no match, no time in them)
 """
 import argparse, bisect, collections, gzip, heapq, json, math, os, re, struct, sys
+import laid as laid_ways
 
 SIX = ["early_1-1", "early_1-2", "mid_2-1", "mid_2-4", "late_3-2", "final_warroom"]
 
@@ -502,6 +503,35 @@ def boarded(key, paths, at, add):
     return out
 
 
+def laid(key, paths, part):
+    """The ways that are laid by the course's own measures (laid.py). part(name, type): a moving part's number."""
+    out = []
+    for way in laid_ways.ways(key):
+        c = Clip()
+        c.rows, c.bot, c.steps = [], False, True
+        for i, (x, y, z, kind, keys, v, clear, *on) in enumerate(way):
+            x0, _, z0 = way[max(0, i - 1)][:3]
+            x1, _, z1 = way[min(len(way) - 1, i + 1)][:3]
+            d = math.hypot(x1 - x0, z1 - z0)
+            # (up a wall it looks north, into it)
+            ux, uz = ((x1 - x0) / d, (z1 - z0) / d) if d > 1 and kind != CLIMB else (0, 1)
+            r = Row()
+            r.t = r.sup = r.hit = -1
+            r.x, r.y, r.z, r.vx, r.vy, r.vz = x, y, z, ux * v * 100, 0, uz * v * 100
+            r.kind, r.keys, r.lx, r.ly, r.lz, r.ride = kind, keys, 0, 0, 0, False
+            r.mx, r.mz, r.aim, r.clear = round(ux * 100), round(uz * 100), math.degrees(math.atan2(ux, uz)) % 360, clear
+            if on:
+                r.sup = part(*on[0])
+                r.lx, r.ly, r.lz = x - on[1][0], y - on[1][1], z - on[1][2]
+            c.rows.append(r)
+        c.num = list(range(len(paths)))
+        c.sec, c.a, c.b, c.prev, c.next = (len(way) - 1) * STEP / 1000, c.rows[0], c.rows[-1], None, None
+        stand = [(r.kind, r.sup) for r in c.rows if r.kind in (GROUND, MOVER)]
+        c.moves = sum(1 for p, q in zip(stand, stand[1:]) if p != q)
+        out.append(c)
+    return out
+
+
 def rowed(key, clips, paths, at, add):
     """The ways over one of a row's devices, for each of the others."""
     out = []
@@ -777,16 +807,21 @@ def course(key, visits, marks, stand, sections, a):
         other = mirrored(key, clips)
         clips += other
         print(f"{key}: {len(other)} clips put in the other way round as well")
-    if key in BOARDS:
-        def lay(p):
+    def lay(p, type):
+        if p not in at:
             at[p] = len(paths)
             paths.append(p)
-            types.append("BeamBoard")
+            types.append(type)
             how.append("exact")
-            return at[p]
-        other = boarded(key, paths, at, lay)
+        return at[p]
+    if key in BOARDS:
+        other = boarded(key, paths, at, lambda p: lay(p, "BeamBoard"))
         clips += other
         print(f"{key}: {len(other)} steps put in over its boards")
+    other = laid(key, paths, lay)
+    if other:
+        clips += other
+        print(f"{key}: {len(other)} ways laid by its measures")
     if key in ROWS:
         def add(p, like):
             at[p] = len(paths)

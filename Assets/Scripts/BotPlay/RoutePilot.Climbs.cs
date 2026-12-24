@@ -103,6 +103,7 @@ namespace ChessFight.BotPlay
                 wallSeen = T;
                 input.grab = true;
                 input.move = pawn.ToppingOut ? into * .3f : into;
+                if (course.ByTheClock(clip) && !pawn.ToppingOut) { OnTheClock(ref input, pawn, a, into, T, ref jumped); return true; }
                 // (a jump up the wall takes 1.2 s of breath and saves the climbing of the metre it gains)
                 if (!pawn.ToppingOut && top - hips.y > 1.2f && T >= lungeAt && pawn.Stamina * FullBreath - (top - hips.y) / 1.2f > 1.2f)
                 {
@@ -196,6 +197,25 @@ namespace ChessFight.BotPlay
             input.move = into;
             if (T >= hopAt && faces) { input.jump = true; jumped = true; hopAt = T + 1.0; }
             return true;
+        }
+
+        // A wall whose holds are taken away and hung back by the clock (the stables' straps): up it, along it or still on it as the
+        // piece has it for that moment - straight up as fast as it goes, two of three were shaken off (12-24).
+        void OnTheClock(ref PawnInput input, RagdollPawn pawn, in Act a, Vector3 into, double T, ref bool jumped)
+        {
+            int k = Mathf.Clamp(Mathf.RoundToInt((float)((T - hungT0) / Step) + 1.5f), a.Wall, a.Top);
+            var q = course.At(clip, k, hungT0) - hips;
+            var right = Vector3.Cross(Vector3.up, into);
+            float side = Vector3.Dot(q, right);
+            input.move = into * Mathf.Clamp01(q.y / .12f) + right * (Mathf.Abs(side) < .05f ? 0f : Mathf.Clamp(side / .15f, -1f, 1f));
+            if (k >= a.Top - 2) input.move = into;
+            // (well behind: a jump up the wall gets back a metre)
+            if (q.y > .6f && T >= lungeAt && pawn.Stamina * FullBreath - (course.At(clip, a.Top, hungT0).y - hips.y) / 1.2f > .6f)
+            {
+                input.jump = jumped = true;
+                lungeAt = T + .8;
+            }
+            if (T - scaleSince > 16.0) { EndScale("too_long"); Drop("blocked"); }
         }
 
         // The hands close on the way to a wall (on one that is only just there: not before the person's did - it still turns, and

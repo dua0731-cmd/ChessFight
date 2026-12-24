@@ -125,12 +125,14 @@ namespace ChessFight.BotPlay
             FindWheels(round.Sections[section]);
             FindCars(round.Sections[section]);
             FindGates(round.Sections[section]);
+            FindRollers(round.Sections[section]);
             asks = new Ask[book.Clips.Length];
             for (int i = 0; i < asks.Length; i++) asks[i] = new Ask();
             foreach (var c in book.Clips) if (c.Goal) goalLow = Mathf.Min(goalLow, c.R[c.R.Length - 1].P.y);
             foreach (var c in book.Clips)
             {
                 foreach (var x in c.R) if (x.Kind == On.Mover && (x.Part < 0 || parts[x.Part] == null || !parts[x.Part].Exact)) { asks[c.Index].Out = true; break; }
+                if (!asks[c.Index].Out && Thrown(c)) asks[c.Index].Out = true;
                 if (!asks[c.Index].Out) FindRides(c);
                 if (asks[c.Index].Out) { Missing++; continue; }
                 for (int r = 0; r < c.R.Length - 1; r += 4)
@@ -233,6 +235,12 @@ namespace ChessFight.BotPlay
         public BotEyes.Mover Part(int i) => i >= 0 ? parts[i] : null;
         public bool Out(Clip c) => asks[c.Index].Out;
         public bool Plain(Clip c) => Ready(c).Plain;
+        // A piece up a wall whose holds come and go by the clock: it is climbed at the piece's own time (RoutePilot.OnTheClock).
+        public bool ByTheClock(Clip c)
+        {
+            foreach (var d in Ready(c).Threats) if (d is TackDanger) return true;
+            return false;
+        }
         public List<BotEyes.Mover> Near(Clip c) => Ready(c).Near;
 
         // Where the hips are at a look that stands: on a part, where the part is at that time.
@@ -631,8 +639,9 @@ namespace ChessFight.BotPlay
             public WardrobeDoors Doors;                // (a wardrobe on the terraces: RouteCourse.Closets.cs)
             public BuckingKnights Saddles;             // (a knight on the stables' bridge: RouteCourse.Saddles.cs)
             public TubeWorks Tubes;                    // (a mouth of the cabinet's tubes: RouteCourse.Tubes.cs)
+            public GameObject Leaf, Torn;              // (a portrait of the gallery's rooms, what it shows once it is known: RouteCourse.Portraits.cs)
             public int Room, Storey;
-            public bool Known => Doors != null || Saddles != null || Tubes != null;   // the device itself tells, not who stands where
+            public bool Known => Doors != null || Saddles != null || Tubes != null || Leaf != null;   // the device itself tells, not who stands where
         }
         readonly List<Square> glass = new List<Square>();
         readonly Dictionary<SmartBot, (Square on, double since)> standing = new Dictionary<SmartBot, (Square, double)>();
@@ -659,6 +668,7 @@ namespace ChessFight.BotPlay
             FindClosets(section);
             FindSaddles(section);
             FindTubes(section);
+            FindPortraits(section);
             foreach (var roasts in section.GetComponentsInChildren<LooseRoasts>(true))
             {
                 var meat = WayDangers.Read<Collider[]>(roasts, "meat");
@@ -724,6 +734,7 @@ namespace ChessFight.BotPlay
             WatchClosets();
             WatchSaddles();
             WatchTubes();
+            WatchPortraits();
             foreach (var q in glass) if (q.State != 2 && !q.Known && (q.Roasts != null ? q.SeenLoose : !q.Box.enabled)) { Tell(q, 2); Tell(q.Other, 1); }
             foreach (var b in world.Bots)
             {
@@ -924,7 +935,7 @@ namespace ChessFight.BotPlay
             if (x.Land >= c.R.Length || c.R[x.Land].Kind != On.Ground) return 1;
             var to = Origin + c.R[x.Land].P;
             if (x.What == Do.Dive) return c.R[x.Row].Kind == On.Ground && Walk(Origin + c.R[x.Row].P, to) ? 2 : 1;
-            if (x.What != Do.AirDive || i == 0) return 1;
+            if (x.What != Do.AirDive || i == 0 || Fenced(Origin + c.R[x.Row].P, to)) return 1;
             var j = c.Acts[i - 1];
             if (j.What != Do.Jump || c.R[j.Row].Kind != On.Ground || j.Land != x.Land) return 1;
             var from = Origin + c.R[j.Row].P;
@@ -953,6 +964,7 @@ namespace ChessFight.BotPlay
         // (`land`: the look it runs to - the part it stands on there is no harm)
         public bool RunClear(Clip c, Vector3 from, Vector3 to, double t, float speed, int land = -1)
         {
+            if (Fenced(from, to)) return false;
             var a = Ready(c);
             if (a.Near.Count == 0 && a.Threats.Count == 0) return true;
             var on = land >= 0 && c.R[land].Kind == On.Mover ? parts[c.R[land].Part] : null;
@@ -1128,7 +1140,7 @@ namespace ChessFight.BotPlay
         public float ClearSpot(Clip c, Vector3 at, double t, float most)
         {
             var a = Ready(c);
-            if (a.Out) return 0f;
+            if (a.Out || Fenced(at, at)) return 0f;
             if (a.Near.Count == 0 && a.Threats.Count == 0) return most;
             for (float s = 0f; s < most; s += .2f)
             {
@@ -1265,6 +1277,7 @@ namespace ChessFight.BotPlay
                 y = f;
             }
             if (toHips.y - Book.Stand > y + .8f) return false;   // (up there: nobody walks onto it from here)
+            if (Fenced(fromHips, toHips)) return false;
             if (len < .6f) return true;
             // (whoever stands in between is no wall, and may hide one: bots in line at the kitchen's wall made for places behind the
             // corridor's side, 12-24)
