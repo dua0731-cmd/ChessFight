@@ -52,6 +52,12 @@ namespace ChessFight.BotPlay
         // ...just those events' marks at [t - half, t + half], and the last moment any of them is dangerous.
         public virtual void MarkFresh(IWayMarks into, double t, double half) { }
         public virtual double FreshUntil => 0.0;
+
+        // Every event that is known by now and not over yet, for whoever keeps no map of his own to lay each on as it shows: the
+        // prepared ways ask about a place and a time. (They asked for the last batch, which the next call 0.1 s later replaces:
+        // what had shown its warning was forgotten at once, and the stair's rolls hit bots that ran by their plan, 12-25.)
+        public virtual void MarkKnown(IWayMarks into, double t, double half) { }
+        public virtual double KnownUntil => double.NegativeInfinity;
     }
 
     public static partial class WayDangers

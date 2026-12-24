@@ -208,10 +208,12 @@ namespace ChessFight.BotPlay
         public int Team => team;
 
         // ------------------------------------------------------------------ for the person layer (SmartBot.WaySocial)
+        // (on prepared ways the pieces' pilot answers all of it: RoutePilot.Free.cs)
 
         // Where it stands, kept up while the person layer has the body (no plan made).
         public void Track(RagdollPawn pawn, double T)
         {
+            if (routed && pawn != null && pawn.Hips != null) { prepared.Track(pawn, T); return; }
             if (map == null || pawn == null || pawn.Hips == null) return;
             now = T;
             hips = pawn.Hips.position;
@@ -226,6 +228,7 @@ namespace ChessFight.BotPlay
         // (quiet false: the floor alone, no look at the dangers - the runner's mind, R1128)
         public bool Calm(double T, bool quiet = true)
         {
+            if (routed) return prepared.AtEase(T, quiet);
             if (Lost || map == null || node < 0 || node >= map.N || deck != null || leap != null || holding || ropeOn != null || leapRunning || resting) return false;
             if (plan.Ok && plan.Boards) return false;
             return map.Edge[node] >= 1f && (!quiet || map.QuietAt(node, T, 1.5));
@@ -234,14 +237,15 @@ namespace ChessFight.BotPlay
         // In the middle of something its way times or holds: a deck, a leap, a hold, a rope, a rest, a boarding planned.
         // (why it is busy, for the travel dive's counters: 1 off the map, 2 on a deck, 3 a leap or its run-up, 4 holding or
         // on a rope, 5 resting, 6 going to a timed boarding; 0 not busy)
-        public int BusyWhy => Lost || map == null || node < 0 ? 1 : deck != null ? 2 : leap != null || leapRunning ? 3
+        public int BusyWhy => routed ? prepared.Tied(prepared.Now) : Lost || map == null || node < 0 ? 1 : deck != null ? 2 : leap != null || leapRunning ? 3
             : holding || ropeOn != null ? 4 : resting ? 5 : plan.Ok && plan.Boards ? 6 : 0;
-        public bool Busy => Lost || map == null || node < 0 || deck != null || leap != null || holding || ropeOn != null || leapRunning
+        public bool Busy => routed ? prepared.Tied(prepared.Now) != 0 : Lost || map == null || node < 0 || deck != null || leap != null || holding || ropeOn != null || leapRunning
             || resting || (plan.Ok && plan.Boards);
 
         // Which way its plan goes from here: to the first walked node of it 3 m or more away (false: none, or a jump first).
         public bool Ahead(out Vector3 dir)
         {
+            if (routed) return prepared.Ahead(out dir);
             dir = Vector3.zero;
             if (!plan.Ok || map == null || plan.Path.Count < 2) return false;
             for (int i = 1; i < plan.Path.Count; i++)
@@ -256,6 +260,7 @@ namespace ChessFight.BotPlay
         // The floor from a to b: the map's, open and calm all along (every 0.8 m).
         public bool OpenLine(Vector3 a, Vector3 b, double T)
         {
+            if (routed) return prepared.OpenLine(a, b, T);
             if (map == null) return false;
             var d = Flat(b - a);
             int steps = Mathf.Clamp(Mathf.CeilToInt(d.magnitude / .8f), 1, 14);
@@ -274,6 +279,7 @@ namespace ChessFight.BotPlay
         // through a busy floor and waits a moment for a gap; the whole line's OpenLine ended 12 of fv1000's 19 paybacks).
         public bool ShortClear(Vector3 a, Vector3 dir, float len, double T, double t = .6)
         {
+            if (routed) return prepared.ShortClear(a, dir, len, T, t);
             if (map == null) return false;
             float y = feet.y;
             int steps = Mathf.Max(1, Mathf.CeilToInt(len / .8f));
@@ -298,6 +304,7 @@ namespace ChessFight.BotPlay
         public bool DiveRoom(Vector3 a, Vector3 dir, float len)
         {
             if (NoDiveRoom) return true;
+            if (routed) return prepared.DiveRoom(a, dir, len, prepared.Now);
             if (map == null || node < 0) return false;
             float y = feet.y, all = len + 1f;
             var side = Vector3.Cross(Vector3.up, dir).normalized;
@@ -331,6 +338,7 @@ namespace ChessFight.BotPlay
         // nothing held, ridden or roped, and either its plan waits there or its timed leap is still 1.5 s or more off.
         public bool QueueIdle(double T)
         {
+            if (routed) return prepared.QueueIdle(T);
             if (Lost || map == null || node < 0 || node >= map.N || deck != null || holding || ropeOn != null || leapRunning) return false;
             if (map.Edge[node] < .8f) return false;
             if (leap != null) return leap.Timed && !leap.Running && !leap.Jumped && leap.From == null && leap.At - T > 1.5;
@@ -340,13 +348,14 @@ namespace ChessFight.BotPlay
         // Why it is not Calm (12-19 round 9, mr12: half of every bot's social thinks stopped at Calm): 1 off the map, 2 a deck,
         // 3 a leap or its run-up, 4 holding or roped, 5 resting, 6 going to a boarding, 7 under 1 m from an edge, 8 something
         // coming within 1.5 s; 0 calm.
-        public int CalmWhy(double T) => Lost || map == null || node < 0 || node >= map.N ? 1 : deck != null ? 2 : leap != null || leapRunning ? 3
+        public int CalmWhy(double T) => routed ? prepared.CalmWhy(T) : Lost || map == null || node < 0 || node >= map.N ? 1 : deck != null ? 2 : leap != null || leapRunning ? 3
             : holding || ropeOn != null ? 4 : resting ? 5 : plan.Ok && plan.Boards ? 6 : map.Edge[node] < 1f ? 7 : !map.QuietAt(node, T, 1.5) ? 8 : 0;
 
         // Room for a scuffle where it is not Calm: a queue (QueueIdle), or its own floor 0.6 m or more off the edge with nothing
         // planned to jump, ride or board and nothing coming within 1 s - where a person still shoves or grabs whoever is beside it.
         public bool SocialOk(double T)
         {
+            if (routed) return prepared.SocialOk(T);
             if (QueueIdle(T)) return true;
             if (Lost || map == null || node < 0 || node >= map.N || deck != null || leap != null || leapRunning || holding || ropeOn != null) return false;
             if (plan.Ok && plan.Boards) return false;
@@ -358,10 +367,10 @@ namespace ChessFight.BotPlay
         // the moments a person shifts and looks round (PawnRushBotRunner.Human.cs, round 19).
         public bool HasLeap => leap != null || routed && prepared.Busy;
 
-        public bool WaitsOnPlan => !Lost && map != null && node >= 0 && deck == null && !holding && ropeOn == null && !leapRunning
+        public bool WaitsOnPlan => routed ? prepared.WaitsOnPlan : !Lost && map != null && node >= 0 && deck == null && !holding && ropeOn == null && !leapRunning
             && (leap == null ? resting || (plan.Ok && plan.Boards) : leap.Timed && !leap.Jumped && !leap.Running && leap.At - now > 1.0);
 
-        public float EdgeHere => map != null && node >= 0 && node < map.N ? map.Edge[node] : 99f;
+        public float EdgeHere => routed ? prepared.EdgeHere : map != null && node >= 0 && node < map.N ? map.Edge[node] : 99f;
 
         // Seconds from where it stands to its section's end by its map (V), or -1 not known.
         public float ToEnd(int section) => routed ? (this.section == section ? prepared.ToEnd : -1f) : map != null && map.Section == section && node >= 0 && node < map.N && map.V[node] < WayMap.Reached ? map.V[node] : -1f;
@@ -461,6 +470,13 @@ namespace ChessFight.BotPlay
             h = unchecked((h ^ (h >> 13)) * 1274126177u);
             h ^= h >> 16;
             return (h & 0xFFFFFF) / (float)0xFFFFFF;
+        }
+
+        // The person layer had the body and gives it back: on by the same piece if it can.
+        public void Rejoin(double T, string why)
+        {
+            if (routed) prepared.Rejoin();
+            else Reset(why);
         }
 
         // Knocked down, back from a fall: what it was doing is over.

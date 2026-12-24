@@ -8,31 +8,57 @@ using UnityEngine;
 namespace ChessFight.BotPlay
 {
     // The seeded dangers: each event is known only from its warning on (Fresh), never before.
-    // A known event is kept in a ring (KnownRing); Fresh adds those whose warning has come on since the last call, and
-    // MarkFresh marks just that last batch.
+    // A known event is kept in a ring; Fresh adds those whose warning has come on since the last call, MarkFresh marks just
+    // that last batch (the live planner lays it on its map, where it stays), and MarkKnown every one that is not over yet.
     public abstract partial class SeededDanger<TEvent> : KindDanger where TEvent : struct
     {
         protected readonly TEvent[] ring = new TEvent[128];
+        readonly double[] ends = new double[128];
         protected long known, batchFrom;          // events known in all; the last batch starts at batchFrom
         protected double batchUntil;
+        long first;                               // the first one that may still be on
+        double knownUntil = double.NegativeInfinity;
 
         protected SeededDanger(Behaviour of) : base(of) { }
 
         public override double FreshUntil => batchUntil;
+        public override double KnownUntil => knownUntil;
 
         // Starts a batch, adds to it, and says how many it holds.
-        protected void Begin() { batchFrom = known; batchUntil = 0.0; }
+        protected void Begin(double now)
+        {
+            batchFrom = known;
+            batchUntil = 0.0;
+            first = Math.Max(first, known - ring.Length);
+            while (first < known && ends[first % ring.Length] < now - .5) first++;
+        }
+
         protected void Keep(in TEvent e, double until)
         {
             ring[known % ring.Length] = e;
+            ends[known % ring.Length] = until;
             known++;
             batchUntil = Math.Max(batchUntil, until);
+            knownUntil = Math.Max(knownUntil, until);
         }
         protected int Batch => (int)Math.Min(known - batchFrom, ring.Length);
+
+        // Another plan (a new start or seed): nothing of the old one is true any more.
+        protected void Forget()
+        {
+            first = known;
+            knownUntil = double.NegativeInfinity;
+        }
 
         public override void MarkFresh(IWayMarks into, double t, double half)
         {
             for (long i = Math.Max(batchFrom, known - ring.Length); i < known; i++) MarkOne(into, ring[i % ring.Length], t, half);
+        }
+
+        public override void MarkKnown(IWayMarks into, double t, double half)
+        {
+            for (long i = Math.Max(first, known - ring.Length); i < known; i++)
+                if (ends[i % ring.Length] >= t - half) MarkOne(into, ring[i % ring.Length], t, half);
         }
 
         // One event's marks at [t - half, t + half] (nothing when it is not on then).
@@ -68,10 +94,10 @@ namespace ChessFight.BotPlay
 
         public override int Fresh(double now)
         {
-            Begin();
+            Begin(now);
             var s = rain.Schedule;
             if (Off || s == null) return 0;
-            if (s != seen) { seen = s; lastSerial = -1; }
+            if (s != seen) { seen = s; lastSerial = -1; Forget(); }
             for (int i = 0; i < s.Count; i++)
             {
                 var d = s[i];
@@ -141,10 +167,10 @@ namespace ChessFight.BotPlay
 
         public override int Fresh(double now)
         {
-            Begin();
+            Begin(now);
             var s = spawner.Schedule;
             if (Off || s == null) return 0;
-            if (s != seen) { seen = s; lastSerial = -1; }
+            if (s != seen) { seen = s; lastSerial = -1; Forget(); }
             for (int i = 0; i < s.Count; i++)
             {
                 var e = s[i];
@@ -265,7 +291,7 @@ namespace ChessFight.BotPlay
 
         public override int Fresh(double now)
         {
-            Begin();
+            Begin(now);
             if (Off || shower.LineCount == 0 || double.IsNaN(shower.StartClock)) return 0;
             uint s = WayDangers.Read<uint>(shower, "seed");
             if (s != seed || shower.StartClock != start)
@@ -274,6 +300,7 @@ namespace ChessFight.BotPlay
                 seed = s;
                 start = shower.StartClock;
                 next = Math.Max(0L, (long)Math.Floor((now - start) / shower.Interval) - 2);
+                Forget();
             }
             for (int guard = 0; guard < 64; guard++)
             {
@@ -375,6 +402,7 @@ namespace ChessFight.BotPlay
             game = now;
             copy = null;
             lastStart = double.NegativeInfinity;
+            Forget();
             if (game == null || own) return;
             if (fleet != null)
             {
@@ -392,7 +420,7 @@ namespace ChessFight.BotPlay
 
         public override int Fresh(double now)
         {
-            Begin();
+            Begin(now);
             if (Off) return 0;
             Refresh();
             var plan = Read;

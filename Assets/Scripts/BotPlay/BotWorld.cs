@@ -19,9 +19,38 @@ namespace ChessFight.BotPlay
         public WayWorld Way;       // -botWay (PLANNER_SPEC.md); null: off
         // The person layer's match budgets (Stage 1): the 11-15 recording had no emote in 736 s, so a match gets about
         // two; pawn skills a few (the dash on a runner, the headbutt with water behind).
+        public int TauntsLeft = 4;  // a match, over one just floored (SmartBot.Prey.cs, Taunt)
         public int EmotesLeft = 1;   // a match (people: 0 measured; one at most, in a free-hand moment)
         public readonly GangBoard Gangs = new GangBoard();   // Stage 2b-5's gang-ups (SmartBot.Gang.cs)
         public readonly WallTurns Walls = new WallTurns();   // who takes hold of a wall next (R1156)
+
+        // Who has gone down lately other than by a dive of his own, people as well as bots: whoever has had it three times in
+        // twenty seconds is left alone (SmartBot.Prey.cs). Nobody who is kept on the floor thinks of it as a clever opponent.
+        sealed class Floored { public bool Down; public readonly List<double> At = new List<double>(); }
+        readonly Dictionary<SmartBot, Floored> floored = new Dictionary<SmartBot, Floored>();
+        int flooredFrame = -1;
+
+        public void WatchFloors(double now)
+        {
+            if (flooredFrame == Time.frameCount) return;
+            flooredFrame = Time.frameCount;
+            foreach (var b in Bots)
+            {
+                if (b.Pawn == null) continue;
+                if (!floored.TryGetValue(b, out var f)) floored[b] = f = new Floored();
+                bool down = b.Pawn.State == ChessFight.RagdollLab.PawnState.Ragdoll && !b.Pawn.Diving;
+                if (down && !f.Down) f.At.Add(now);
+                f.Down = down;
+            }
+        }
+
+        public int Floors(SmartBot who, double now, double secs)
+        {
+            if (!floored.TryGetValue(who, out var f)) return 0;
+            int n = 0;
+            for (int i = f.At.Count - 1; i >= 0 && now - f.At[i] <= secs; i--) n++;
+            return n;
+        }
 
         readonly Dictionary<SmartBot, (SmartBot diver, double until)> claims = new Dictionary<SmartBot, (SmartBot, double)>();
         double nextRoles;

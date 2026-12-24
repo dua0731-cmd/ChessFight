@@ -609,7 +609,7 @@ namespace ChessFight.BotPlay
                 try
                 {
                     d.MarkRoute(spot, t, .06);
-                    if (!spot.Hit && d.FreshUntil >= t) d.MarkFresh(spot, t, .06);
+                    if (!spot.Hit && d.KnownUntil >= t - .06) d.MarkKnown(spot, t, .06);
                 }
                 catch (Exception e) { Broken(d, e); return false; }
                 if (spot.Hit) { if (Explain) threatOf = d.Type + " " + d.Name; return true; }
@@ -1340,9 +1340,32 @@ namespace ChessFight.BotPlay
                 var y = b.R[Mathf.Min(b.R.Length - 1, (int)((t - atB) / RouteBook.Step))];
                 if (x.Kind != On.Mover || y.Kind != On.Mover || x.Part != y.Part) continue;
                 var q = x.L - y.L;
-                if (q.x * q.x + q.z * q.z < Room2 && Mathf.Abs(q.y) < 1f) return true;
+                if (q.x * q.x + q.z * q.z < Room2 && Mathf.Abs(q.y) < 1f && !Roomy(a, x)) return true;
             }
             return false;
+        }
+
+        // Is there footing on three sides of a place on a moving part, three quarters of a metre off? Then there is room for more than
+        // one beside each other. (One at a time on each of the waltz's couples, bots stood 36 and 67 s of a match at the quay
+        // where they pass, for 18 and 23 before there was a rule, and 2 of 12 got through the hall, 12-24.)
+        readonly Dictionary<long, bool> roomy = new Dictionary<long, bool>();
+
+        bool Roomy(Clip c, in RouteBook.Row x)
+        {
+            var part = parts[x.Part];
+            if (part == null) return false;
+            long key = ((long)x.Part << 40) | ((long)(Mathf.RoundToInt(x.L.x * 2f) & 0x3FF) << 20) | ((long)(Mathf.RoundToInt(x.L.y) & 0x3FF) << 10) | (long)(Mathf.RoundToInt(x.L.z * 2f) & 0x3FF);
+            if (roomy.TryGetValue(key, out bool yes)) return yes;
+            var pose = eyes.PoseAt(part, ObstacleClock.Now, out _);
+            var mid = pose.position + pose.rotation * x.L;
+            int sides = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                var way = Quaternion.AngleAxis(45f + i * 90f, Vector3.up) * Vector3.forward * .75f;
+                Spend(1);
+                if (eyes.StandsOn(mid + way + Vector3.up * .2f, Book.Stand + .7f, out float y, out var m, out _) && m == part && Mathf.Abs(y - (mid.y - Book.Stand)) < .35f) sides++;
+            }
+            return roomy[key] = sides >= 3;
         }
 
         // Seconds a start is put off by another bot's on the same piece at about the same time.

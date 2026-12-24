@@ -81,7 +81,10 @@ namespace ChessFight.BotPlay
             float walk = d / 2.8f + .3f;
             if (before == 0 && left <= walk)
             {
-                if (left > .3f || WallTurns.Free(hold, Me?.Pawn)) { if (left <= .3f) noRoom = -1; return false; }
+                // (a run-up before it: whoever stands there is told to clear out 1.3 s before the hands come to it, and at the start
+                // had had a tenth of a second for that. Every tray of the banquet's waiters went by with nobody on it, 12-24)
+                bool late = t0 + clip.Acts[i].Wall * Step - T > .8;
+                if (left > .3f || late || WallTurns.Free(hold, Me?.Pawn)) { if (left <= .3f) noRoom = -1; return false; }
                 // (somebody lies there still: a later one - but not for ever)
                 if (noRoom < 0 || T - noRoom > 12.0) noRoom = T;
                 if (T - noRoom > RoomWait) return false;
