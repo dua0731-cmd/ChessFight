@@ -73,7 +73,7 @@ class Front:
 
 def lay(skin, front, stripe, middle, outline):
     """One sheet on either side of the face. middle: (x, z) on its left; outline: the points round it."""
-    rings, rim_drop = ((.6, 1), .0004) if stripe == GLINT else ((.4, .75, .94, 1), .0009)
+    rings, rim_drop = {GLINT: ((.6, 1), .0004), CHEEK: ((.4, .75, .94, 1), .0009), EYE: ((.25, .5, .72, .88, .96, 1), .0009)}[stripe]
     off = HEIGHT[stripe]
     for side in (LEFT, RIGHT):
         x, z = np.asarray(middle) * [side, 1]

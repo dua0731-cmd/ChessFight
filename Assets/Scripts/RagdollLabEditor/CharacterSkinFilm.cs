@@ -16,11 +16,12 @@ namespace ChessFight.RagdollLab.Editor
 {
     /// <summary>
     /// R1171: a film of a body doing what shows its joints: standing, running, a jump, a dive, a trip, a hit, a long drop,
-    /// climbing a wall (from the side, then from behind), dragged off by the hand, and the menus' figures. The script and the
-    /// steps are the same every time and the physics does not see the skin, so a film from before a change of the bodies
-    /// (Tools/CharacterSkins, PieceModelBaker) and one from after it can be laid side by side.
+    /// climbing a wall (from the side, then from behind), dragged off by the hand, the menus' figures, and at the end the figure
+    /// and its face close by. The script and the steps are the same every time and the physics does not see the skin, so a film
+    /// from before a change of the bodies (Tools/CharacterSkins, PieceModelBaker) and one from after it can be laid side by side.
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.RagdollLab.Editor.CharacterSkinFilm.RunBatch
-    ///         [-skinPieces Pawn,Rook,Knight,Bishop,Queen,King] [-skinOut &lt;folder&gt;] -logFile &lt;file&gt;
+    ///         [-skinPieces Pawn,Rook,Knight,Bishop,Queen,King] [-skinOnly near] [-skinOut &lt;folder&gt;] -logFile &lt;file&gt;
+    /// With -skinOnly near it takes the last part alone.
     /// Results, in Logs/CharacterSkinFilm or the folder given: &lt;piece&gt;.mp4 (H.264, Unity's own encoder), a picture out of
     /// every part (&lt;piece&gt;_NN_name.jpg) and film.txt (when each part begins, where its pawn ended up: the same in two films
     /// whose physics was the same). The falls are half as fast as they are. It needs a graphics device. It shows how things
@@ -146,7 +147,12 @@ namespace ChessFight.RagdollLab.Editor
                 white = Load<Material>("Assets/Materials/Pawn_P1.mat");
                 black = Load<Material>("Assets/Materials/Pawn_P2.mat");
                 BuildStage();
-                foreach (var kind in Pieces) Plan(kind);
+                foreach (var kind in Pieces)
+                {
+                    if (Arg("-skinOnly") != "near") Plan(kind);
+                    PlanNear(kind);
+                    Unseen("end", .1f, Close);
+                }
             }
             catch (Exception e)
             {
@@ -359,7 +365,25 @@ namespace ChessFight.RagdollLab.Editor
                 }
                 Follow(new Vector3(.3f, .8f, -3.1f));
             });
-            Unseen("end", .1f, Close);
+        }
+
+        /// <summary>The whole figure and its face as large as the picture, from a little to its side, and its head from the side.</summary>
+        static void PlanNear(PieceKind kind)
+        {
+            const float Apart = 3f;
+            Unseen("cast", .8f, () =>
+            {
+                if (encoder == null) Open(kind.ToString());
+                Spawn(kind, new Vector3(-Apart, 0f, 0f), Vector3.forward, Teams.White);
+                Spawn(kind, new Vector3(Apart, 0f, 0f), Vector3.forward, Teams.Black);
+            });
+            foreach (var (name, x, turn, away, high) in new[]
+            {
+                ("near", -Apart, 25f, 5f, .92f), ("face", -Apart, 25f, 2.2f, 1.12f), ("near_side", -Apart, 90f, 5f, .92f),
+                ("near_black", Apart, 25f, 5f, .92f), ("face_black", Apart, 25f, 2.2f, 1.12f),
+            })
+                Add(name, .4f, .2f, false, null, t =>
+                    See(new Vector3(x, high, 0f) + Quaternion.Euler(-6f, turn, 0f) * Vector3.forward * away, new Vector3(x, high, 0f), 24f));
         }
 
         static void Clear()

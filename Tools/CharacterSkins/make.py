@@ -15,6 +15,7 @@ import numpy as np
 
 import bends
 import bishop
+import instead
 import knight
 import pawn
 import rook
@@ -50,9 +51,6 @@ def make_pawn(change):
 
 def make_rook(change):
     like = Body(Scene(os.path.join(ASSETS, shared("Rook"))))
-    if rook.CORNER is None:                                             # not chosen yet: the eyes stay
-        change(rush("Rook"), lambda body: rook.as_shared(body, like), Body.write_hold)
-        return
     change(shared("Rook"), rook.eyes, Body.write_points)
     rook.eyes(like)
 
@@ -145,6 +143,9 @@ if __name__ == "__main__":
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("pieces", nargs="*", choices=[*PIECES, []], help=f"{', '.join(PIECES)} (default: all)")
     ask.add_argument("--out", default=ASSETS, help="a folder to write to instead of Assets")
+    ask.add_argument("--instead", type=int, choices=[*instead.CORNERS], help="another rook and bishop to look at (instead.py)")
     given = ask.parse_args()
+    if given.instead:
+        instead.take(given.instead)
     for piece in given.pieces or PIECES:
         PIECES[piece](lambda path, change, write: correct(path, change, write, given.out))

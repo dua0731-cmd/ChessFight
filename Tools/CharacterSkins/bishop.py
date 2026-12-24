@@ -4,10 +4,12 @@ at the present one's height.
 Its head (chosen on 2026-12-24) is one round water drop that a slit parts in two, seen from the side. The back bulges as the front does,
 both parts run up nearly straight into clear points, the ball is where it was. The slit comes down to the collar in one round line and
 the drop is rounder at its lower end, both as on the first bishop. The eyes are the old ones, flat and a tenth larger; the cheeks are as
-large as the first bishop's. Its body is new from the hem to the collar, in the first bishop's proportions and a shade slimmer: a low
-round hem, a longer waist than it had, a thin collar that is flat underneath. The arms are straight and come out right under the collar
-and the mittens are as small, both as on the first bishop. The mittens' height stays, for the swords are held there, and so do the
-boots."""
+large as the first bishop's. Its body is new from the hem to the collar: the waist is longer than it was and shorter than the first
+bishop's, the hem's lower edge is round, the collar is the first bishop's and a touch thinner. The mittens are as small as the first
+bishop's. The arms and the mittens sit a little higher than they did, nearer to the collar. Its boots, the arms' thickness and every
+place where they are joined stay.
+
+This is the bishop that the user chose on 2026-12-25 ("아까 1번", picture 38), and may still change: two others are in instead.py."""
 import json
 import os
 
@@ -15,36 +17,37 @@ import numpy as np
 
 import skin
 from fbxbody import BODY, CHEEK, EYE, GLINT, LIMB
-from normals import corner_normals
+from normals import corner_normals, unit
 
 LOWEST = .74                                         # the head's parts begin above this height, everything else below
 
-# the turned body, from the hem's underside to the end of the collar inside the head: height, radius. Where it turns by more than 30
-# degrees from one step to the next, the game shows an edge
+# the turned body, from the hem's underside to the end of the collar inside the head: height, radius
 TURNED = [
-    (.0910, .1440), (.0930, .1950), (.0960, .2300), (.1003, .2520), (.1045, .2625), (.1085, .2680), (.1135, .2716), (.1190, .2730),
-    (.1245, .2723), (.1310, .2698), (.1380, .2665), (.1455, .2625), (.1510, .2582), (.1550, .2520), (.1572, .2430), (.2010, .2258),
-    (.2480, .2073), (.2950, .1888), (.3420, .1704), (.3890, .1519), (.4360, .1334), (.4830, .1150), (.5376, .0935), (.5400, .0986),
-    (.5436, .1022), (.5482, .1045), (.5535, .1055), (.5597, .1055), (.5650, .1045), (.5696, .1022), (.5728, .0989), (.5750, .0940),
-    (.5757, .0890), (.5879, .0885), (.6010, .0885), (.6140, .0885), (.6270, .0885), (.6400, .0885), (.6530, .0886), (.6650, .0888),
-    (.6745, .0894), (.6777, .0905), (.6799, .0929), (.6814, .0968), (.6829, .1030), (.6866, .1180), (.6906, .1340), (.6945, .1500),
-    (.6985, .1660), (.7008, .1725), (.7035, .1768), (.7068, .1793), (.7098, .1801), (.7128, .1799), (.7157, .1785), (.7185, .1757),
-    (.7265, .1648), (.7350, .1532), (.7435, .1415), (.7520, .1299), (.7600, .1190), (.7700, .1030), (.7880, .0790)]
+    (.1010, .1470), (.1030, .1980), (.1060, .2332), (.1103, .2558), (.1145, .2664), (.1185, .2720), (.1235, .2756), (.1290, .2769),
+    (.1345, .2764), (.1410, .2737), (.1480, .2705), (.1565, .2661), (.1625, .2615), (.1665, .2553), (.1690, .2465), (.2074, .2310),
+    (.2541, .2121), (.3009, .1932), (.3476, .1743), (.3943, .1554), (.4411, .1365), (.4878, .1176), (.5376, .0975), (.5400, .1026),
+    (.5436, .1061), (.5482, .1084), (.5535, .1094), (.5597, .1094), (.5650, .1084), (.5696, .1061), (.5728, .1029), (.5750, .0980),
+    (.5757, .0929), (.5879, .0926), (.6020, .0926), (.6161, .0926), (.6301, .0928), (.6431, .0941), (.6615, .0964), (.6695, .0996),
+    (.6761, .1050), (.6809, .1120), (.6849, .1230), (.6890, .1420), (.6932, .1600), (.6981, .1730), (.7016, .1780), (.7054, .1806),
+    (.7095, .1815), (.7139, .1806), (.7181, .1780), (.7227, .1735), (.7283, .1660), (.7349, .1560), (.7419, .1455), (.7502, .1342),
+    (.7588, .1230), (.7700, .1090), (.7880, .0840)]
 
 AROUND = 32
 MITTEN = .1189                                       # how wide a mitten is
 ARM = .0790, .2400, .2932                            # where an arm begins, where its cuff begins, and where the cuff ends in the mitten
-THICK = .0375, .0430                                 # how thick an arm is from its middle, where it begins and at its cuff
-RISE = .0120                                         # how much higher than the mitten it begins, right under the collar
-INSIDE = (.0620, .4), (.0450, 0.)                    # an arm goes on into the body: as far as this, and how much of it turns with the arm
+RAISE = .0120                                        # how much higher the arms and the mittens sit than they did
+SHOULDER = .0910                                     # where an arm's round end begins inside the body: the game turns the arm about this place
 PALM = .0196                                         # how much thinner a mitten is than it was, from the palm to its middle
 
-# the front part, bottom to point: height, half width, depth in front, where its flat back begins
+# the front part, bottom to point: height, half width, depth in front, where its flat back begins. Its skin is finer where the eyes lie:
+# in the emotes they move over it, and where one dips in, a coarse skin would cut it off in teeth
 FRONT = [
-    (.750, .08634, .09021, .02620), (.762, .10666, .11077, .03660), (.780, .13045, .13525, .04880), (.802, .15194, .15721, .06000),
-    (.828, .17112, .17676, .06880), (.858, .18692, .19296, .07450), (.892, .19750, .20337, .07640), (.928, .20320, .20820, .07480),
-    (.964, .20222, .20566, .07030), (1.000, .19565, .19816, .06420), (1.040, .18175, .18473, .05720), (1.080, .16399, .16741, .05066),
-    (1.122, .14454, .14944, .04381), (1.165, .12409, .13055, .03639), (1.208, .10179, .10946, .02830), (1.251, .07844, .08767, .02010),
+    (.750, .08634, .09021, .02620), (.762, .10666, .11077, .03660), (.780, .13045, .13525, .04880), (.791, .14204, .14712, .05488),
+    (.802, .15194, .15721, .06000), (.815, .16228, .16775, .06493), (.828, .17112, .17676, .06880), (.843, .17983, .18570, .07219),
+    (.858, .18692, .19296, .07450), (.875, .19302, .19906, .07597), (.892, .19750, .20337, .07640), (.910, .20112, .20664, .07601),
+    (.928, .20320, .20820, .07480), (.946, .20348, .20770, .07283), (.964, .20222, .20566, .07030), (1.000, .19565, .19816, .06420),
+    (1.040, .18175, .18473, .05720), (1.080, .16399, .16741, .05066), (1.122, .14454, .14944, .04381),
+    (1.165, .12409, .13055, .03639), (1.208, .10179, .10946, .02830), (1.251, .07844, .08767, .02010),
     (1.294, .05354, .06341, .01142), (1.325, .03511, .04585, .00515), (1.345, .02300, .03450, .00110)]
 # the back part: height, half width, its flat front, how far back it bulges
 BACK = [
@@ -57,103 +60,120 @@ BACK_POINT = (0, .1140, 1.2405)
 EDGE = .018                                          # how round the parts' rims are
 EDGE_BELOW = .020, .006                              # and below, where the slit is narrow: the front part's and the back part's
 BALL, BALL_ROUND = np.array([0, 0, 1.3895]), .0575
+HEAD, HEAD_FROM = 1, .7293                           # how large the whole head is, and the height in the collar that it grows from
 EYES = 1.1                                           # over the size they were drawn with (bishop_eyes.json)
 CHEEK_MIDDLE, CHEEK_OUTLINE = (.1150, .8292), skin.oval(.0300, .0238, 45)
 
 
 def shape(body, emote=False):
-    held = holds(body)
     mittens(body, emote)
-    arms(body, held, emote)
-    turned(body, held)
-    head(body)
-
-
-def trunk(body):
-    """The points and the faces of the body between the hem and the collar."""
-    part, = [(points, faces) for points, stripes, faces in body.parts() if stripes == {BODY} and body.points[points, 2].min() < .3]
-    return part
-
-
-def holds(body):
-    """How the body hangs on the bones: a function of the height."""
-    points, _ = trunk(body)
-    level = np.round(body.points[points, 2], 4)
-    heights, bones = np.unique(level), sorted({bone for i in points for bone in body.hold[i]})
-    shares = [[np.mean([body.hold[i].get(bone, 0) for i in points[level == z]]) for z in heights] for bone in bones]
-    return lambda z: {bone: np.interp(z, heights, share) for bone, share in zip(bones, shares)}
-
-
-def turned(body, held):
-    """Puts the new body in the old one's place, from the hem to the collar. It hangs on the bones as the old one did at every height."""
-    way, new = 2 * np.pi * (np.arange(AROUND) + .5) / AROUND, skin.Skin()
-    _stack(new, [np.c_[r * np.sin(way), -r * np.cos(way), np.full(AROUND, z)] for z, r in TURNED], None, None)
-    new.finish()
-    body.drop(trunk(body)[1])
-    first = len(body.points)
-    body.add(new.points, [held(p[2]) for p in new.points], [[first + i for i in f] for f in new.faces], new.stripes,
-             corner_normals(new.points, new.faces))
+    shoulders(body)
+    turned(body)                                     # these two put their parts at the end every time, so that a second run
+    head(body)                                       # writes the same file
 
 
 def mittens(body, emote=False):
-    """Makes the mittens smaller about their own middles, by which the swords are held. In the emotes the palms stay where they were
-    instead, so that two hands that met still meet."""
-    for points, stripes, _ in body.parts():
-        p = body.points[points]
-        if stripes == {LIMB} and p[:, 2].min() > .3:
-            middle, size = (p.min(0) + p.max(0)) / 2, MITTEN / np.ptp(p[:, 0])
-            if abs(size - 1) > 1e-6:                                             # else it is done already
-                body.points[points] = middle + (p - middle) * size - [0, PALM * emote, 0]
-
-
-def arms(body, held, emote=False):
-    """Draws the arms out to the smaller mittens, brings them up under the collar and lets them begin inside the body, where they hang
-    on it, so that a turned arm bends there. The shoulders that the game turns them about stay where they were (PieceModelBaker keeps
-    a piece's), and with them the mittens and the swords in them. In the emotes the arms curve a little towards the palms."""
+    """Makes the mittens smaller, draws the arms out to them and raises both. In the emotes the palms do not draw back, so that two hands
+    that met still meet; there the arms curve a little towards the palms."""
     begin, cuff, end = ARM
-    found = [(points, faces) for points, stripes, faces in body.parts()
-             if stripes == {BODY} and np.abs(body.points[points, 0]).min() > begin - .001]
-    caps, ends = [], []                                                          # none is found where it is done already
-    for points, faces in found:
+    for points, stripes, faces in body.parts():
         p, x = body.points[points], np.abs(body.points[points, 0])
-        middle = (p[:, 1:].min(0) + p[:, 1:].max(0)) / 2
-        rings = np.unique(np.round(x[x < cuff + .018], 3))                       # as far as the cuff's first one
-        thick = np.array([np.ptp(p[np.abs(x - ring) < .001, 2]) / 2 for ring in rings])
-        wider = np.interp(x, rings, np.interp(thick, (thick[0], thick[-1]), THICK) / thick)
-        far = np.clip((x - begin) / (cuff - begin), 0, 1)
-        out = x + (end - x.max()) * far
-        along = (out - begin) / (end - begin)
-        body.points[points] = np.c_[np.sign(p[:, 0]) * out, middle + (p[:, 1:] - middle) * wider[:, None]
-                                    + np.c_[-emote * PALM * along ** 2 * (3 - 2 * along), RISE * (1 - far)]]
-        ends.append(points[x < begin + .001])
-        caps += [i for i in faces if np.isin(body.faces[i], ends[-1]).all()]
-    if found:
-        body.drop(caps)                                                          # every point of theirs is on the arm as well
-    for ring in ends:
-        _further_in(body, ring, held)
-        own, = [faces for points, _, faces in body.parts() if ring[0] in points]
-        for i, normals in zip(own, corner_normals(body.points, [body.faces[i] for i in own])):
-            body.normals[i] = normals
+        if stripes == {LIMB} and p[:, 2].min() > .3:
+            middle, size = (p.min(0) + p.max(0)) / 2, MITTEN / np.ptp(x)
+            if abs(size - 1) > 1e-6:                                             # else it is done already
+                body.points[points] = middle + (p - middle) * size + [0, -PALM * emote, RAISE]
+        elif stripes == {BODY} and x.min() > .05 and end - x.max() > 1e-6:
+            more = (end - x.max()) / (cuff - begin)
+            drawn = x + more * (np.clip(x, begin, cuff) - begin)
+            along = (drawn - begin) / (end - begin)
+            side, place = np.sign(p[:, 0]), dict(zip(points.tolist(), range(len(points))))
+            for i in faces:
+                k = [place[q] for q in body.faces[i]]
+                n = body.normals[i] / np.c_[np.where(x[k] < cuff, 1 + more, 1), np.ones((len(k), 2))]
+                n[:, 0] += side[k] * n[:, 1] * emote * PALM * 6 * along[k] * (1 - along[k]) / (end - begin)
+                body.normals[i] = unit(n)
+            body.points[points, 0] = side * drawn
+            body.points[points, 1] -= emote * PALM * along ** 2 * (3 - 2 * along)
+            body.points[points, 2] += RAISE
 
 
-def _further_in(body, ring, held):
-    """Leads an arm's inner end on into the body, from the ring that it ended with, and closes it there."""
-    side, middle = np.sign(body.points[ring[0], 0]), body.points[ring].mean(0)
-    around = (body.points[ring] - middle) * [0, side, 1]
-    ring = ring[np.argsort(np.arctan2(around[:, 2], around[:, 1]))]
-    arm, = [bone for bone in body.hold[ring[0]] if bone.endswith("Arm")]
-    rows, points, hold, n = [ring.tolist()], [], [], len(ring)
-    for x, share in INSIDE:
-        rows.append([len(body.points) + len(points) + i for i in range(n)])
-        share *= body.hold[ring[0]][arm]
-        for _, y, z in body.points[ring]:
-            points.append((side * x, y, z))
-            hold.append({**{bone: part * (1 - share) for bone, part in held(z).items()}, arm: share})
-    points.append((side * x, *middle[1:]))
-    hold.append(held(middle[2]))
+def shoulders(body):
+    """Ends the arms in half a ball inside the body, where they were cut off flat, so that a turned arm shows a round shoulder and not the
+    edge of the cut, and brings the roots, which lead from the arms' ends on into the body, up into the balls. None of it is seen while the
+    arms are held out."""
+    begin = ARM[0]
+    for side in (skin.LEFT, skin.RIGHT):
+        flat = [(points, faces) for points, stripes, faces in body.parts()
+                if stripes == {BODY} and abs((side * body.points[points, 0]).min() - begin) < .001]
+        for points, faces in flat:                                               # none where it is done already
+            x = side * body.points[points, 0]
+            ring, after = (points[np.abs(x - place) < .0005] for place in (x.min(), np.unique(np.round(x, 3))[1]))
+            _root(body, side, _middle(body.points[ring]))
+            _ball_end(body, side, ring, after, [i for i in faces if np.isin(body.faces[i], ring).all()])
+
+
+def _middle(p):
+    return (p.min(0) + p.max(0)) / 2
+
+
+def _root(body, side, end):
+    """What of a root hangs on the arm goes along with it, up to the arm's raised end, and a little narrower there to stay inside the ball."""
+    arm = ("Left" if side == skin.LEFT else "Right") + "Arm"
+    for points, stripes, _ in body.parts():
+        x = side * body.points[points, 0]
+        if stripes == {BODY} and x.min() > 0 and abs(x.max() - ARM[0]) < .001:
+            tip = points[x > x.max() - .0005]
+            middle = _middle(body.points[tip])
+            body.points[points, 2] += (end - middle)[2] * np.array([body.hold[i].get(arm, 0) for i in points])
+            middle = _middle(body.points[tip])
+            body.points[tip] = middle + (body.points[tip] - middle) * .8
+
+
+def _ball_end(body, side, ring, after, cut):
+    """Half a ball instead of the flat cut: ring and after are the arm's first two rings of points, cut the faces that closed it."""
+    def wide(points):
+        p = body.points[points][:, 1:]
+        return np.linalg.norm(p - p.mean(0), axis=1).mean()
+
+    middle = _middle(body.points[ring])
+    spokes = body.points[ring] - middle
+    order = np.argsort(np.arctan2(spokes[:, 2], side * spokes[:, 1]))
+    ring, spokes, n = ring[order], spokes[order] * [0, 1, 1], len(ring)
+    far = (SHOULDER - ARM[0]) / (np.abs(body.points[after, 0]).mean() - ARM[0])
+    size = wide(ring) + (wide(after) - wide(ring)) * far
+    spokes *= size / wide(ring)
+    middle[0] = side * SHOULDER
+    body.points[ring] = middle + spokes
+    more = [middle + spokes * np.cos(turn) - [side * size * np.sin(turn), 0, 0] for turn in np.radians((30, 60))]
+    first, total = len(body.points), len(body.points) + 2 * n
+    rows = [ring.tolist(), list(range(first, first + n)), list(range(first + n, total))]
     faces = [(a[(i + 1) % n], a[i], b[i], b[(i + 1) % n]) for a, b in zip(rows, rows[1:]) for i in range(n)]
-    faces += [(rows[-1][(i + 1) % n], rows[-1][i], len(body.points) + len(points) - 1) for i in range(n)]
-    body.add(points, hold, faces, [BODY] * len(faces), [np.zeros((len(f), 3)) for f in faces])
+    faces += [(rows[-1][(i + 1) % n], rows[-1][i], total) for i in range(n)]
+    hold = body.hold[ring[0]]
+    body.drop(cut)                                                               # every point of theirs is on the arm as well
+    begin = len(body.faces)
+    body.add(np.vstack([*more, middle - [side * size, 0, 0]]), [dict(hold) for _ in range(2 * n + 1)], faces, [BODY] * len(faces),
+             [np.zeros((len(f), 3)) for f in faces])
+    touched = [i for i, f in enumerate(body.faces) if i >= begin or np.isin(f, ring).any()]
+    for i, normals in zip(touched, corner_normals(body.points, [body.faces[i] for i in touched])):
+        for k, point in enumerate(body.faces[i]):
+            if i >= begin or point in ring:                                      # on the arm itself, only where it meets the ball
+                body.normals[i][k] = normals[k]
+
+
+def turned(body):
+    """Puts the new body in the old one's place, from the hem to the collar. It hangs on the bones as the old one did at every height."""
+    (old, faces), = [(points, faces) for points, stripes, faces in body.parts() if stripes == {BODY} and body.points[points, 2].min() < .3]
+    level = np.round(body.points[old, 2], 4)
+    heights, bones = np.unique(level), sorted({bone for i in old for bone in body.hold[i]})
+    shares = [[np.mean([body.hold[i].get(bone, 0) for i in old[level == z]]) for z in heights] for bone in bones]
+    way, new = 2 * np.pi * (np.arange(AROUND) + .5) / AROUND, skin.Skin()
+    _stack(new, [np.c_[r * np.sin(way), -r * np.cos(way), np.full(AROUND, z)] for z, r in TURNED], None, None)
+    new.finish()
+    body.drop(faces)
+    first = len(body.points)
+    body.add(new.points, [{bone: np.interp(p[2], heights, share) for bone, share in zip(bones, shares)} for p in new.points],
+             [[first + i for i in f] for f in new.faces], new.stripes, corner_normals(new.points, new.faces))
 
 
 def head(body):
@@ -166,7 +186,8 @@ def head(body):
         old += faces
         if stripes != {BODY}:
             hung[(*stripes, int(np.sign(body.points[points, 0].mean())))] = body.hold[points[0]]
-    new = _drop()
+    new, neck = _drop(), np.array([0, 0, HEAD_FROM])
+    new.points = neck + (new.points - neck) * HEAD
     body.drop(old)
     first = len(body.points)
     body.add(new.points, [dict(hung[sheet]) if sheet else {"Head": 1.} for sheet in new.sheets],
@@ -211,17 +232,17 @@ def _stack(new, rings, bottom, top, front=0):
 
 def _front(new):
     """The face's part of the drop: round in front, its rim rounded, its back a little hollow. Returns the faces in front."""
-    columns, across, rings = 30, 8, []
+    ways, across, rings = np.r_[np.linspace(-1, -.4, 10), np.linspace(-.4, .4, 25)[1:-1], np.linspace(.4, 1, 10)], 8, []
     for z, wide, deep, flat in FRONT:
         edge = min(_edge(z, EDGE_BELOW[0]), .30 * wide)
         end = np.pi / 2 + np.arcsin(np.clip((flat - edge) / deep, -1, 1))        # where the skin goes over into the rim
-        out = [(wide * np.sin(a), -deep * np.cos(a)) for a in np.linspace(-end, end, columns + 1)]
+        out = [(wide * np.sin(a), -deep * np.cos(a)) for a in ways * end]
         x = wide * np.sin(end) - edge * .95
         rim = [(x + edge * .95 * np.cos(q), flat - edge + edge * np.sin(q)) for q in np.radians((22.5, 45, 67.5, 90))]
         hollow = .030 * np.clip((z - .93) / .10, 0, 1) * np.clip((1.33 - z) / .14, 0, 1)
         inner = [(x * u, flat - hollow * (1 - abs(u) ** 2.2)) for u in np.linspace(1, -1, across + 1)[1:-1]]
         rings.append([(x, y, z) for x, y in out + rim + inner + [(-x, y) for x, y in rim[::-1]]])
-    return _stack(new, rings, None, None, columns)
+    return _stack(new, rings, None, None, len(ways) - 1)
 
 
 def _back(new):
