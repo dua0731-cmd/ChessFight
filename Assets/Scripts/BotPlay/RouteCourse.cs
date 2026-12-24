@@ -54,6 +54,7 @@ namespace ChessFight.BotPlay
             public byte[] Is;
             public string[] Why;                       // (-botRouteWhy)
             public byte[] Needs;                       // its dives: 0 not looked at, 1 needed, 2 the floor goes on, 3 a jump alone gets there
+            public byte[] Level;                       // its leaps: 0 not looked at, 1 over something, 2 the floor goes on under them
             public Vector3[] Down;                     // (3: where that jump comes down, the hips)
             public int[] Atop;                         // the look it got on top of a training knight at, for its looks on one
             public List<BotEyes.Mover> Knights;        // the ones near it, and what was known of them as its answers were found
@@ -132,6 +133,14 @@ namespace ChessFight.BotPlay
             FindLadders(round.Sections[section]);
             FindRobes(round.Sections[section]);
             Chargers = Mounts.Find(round.Sections[section]);
+            Waiters = Trays.Find(round.Sections[section]);
+            Stacks = Rows.Find(round.Sections[section]);
+            Crossing = Boats.Find(round.Sections[section]);
+            Dance = Waltz.Find(round.Sections[section]);
+            Lights = Crowns.Find(round.Sections[section]);
+            Hay = Bales.Find(round.Sections[section]);
+            Domes = Dishes.Find(round.Sections[section]);
+            Storm = SiegeLadders.Find(round.Sections[section], Origin, book.Stand);
             FindTack(round.Sections[section]);
             asks = new Ask[book.Clips.Length];
             for (int i = 0; i < asks.Length; i++) asks[i] = new Ask();
@@ -334,14 +343,17 @@ namespace ChessFight.BotPlay
 
         // The rolls of a stair (RollingSpawner): where each one is at any time is written down beforehand, and its danger knows it
         // (RollDanger). Its body, watched and guessed at, would lie on past the grate it sinks into and in the lane it came down
-        // last: the vault's ramp was shut to its bots 16 s longer than it is (12-24).
+        // last: the vault's ramp was shut to its bots 16 s longer than it is (12-24). The balls on their chains the same: they swing
+        // by the clock (PendulumDanger), but guessed at from watching they were now here and now there, and the stair hall's bots
+        // called off what they had chosen just as they set out (15 of 72 s of one match, 12-25).
         readonly Dictionary<BotEyes.Mover, bool> rolls = new Dictionary<BotEyes.Mover, bool>();
 
         bool Rolls(BotEyes.Mover m)
         {
             if (m.Exact) return false;
             if (!rolls.TryGetValue(m, out bool known))
-                rolls[m] = known = m.Root != null && m.Root.GetComponentInParent<RollingSpawner>(true) != null && dangers.Exists(d => d is RollDanger);
+                rolls[m] = known = m.Root != null && (m.Root.GetComponentInParent<RollingSpawner>(true) != null && dangers.Exists(d => d is RollDanger)
+                    || dangers.Exists(d => d is PendulumDanger && d.Root != null && m.Root.IsChildOf(d.Root)));
             return known;
         }
 
@@ -561,6 +573,7 @@ namespace ChessFight.BotPlay
             public bool High, Hit;                     // (High: in a jump, over what a jump clears)
             public bool Air { get; set; }              // (off the floor at all)
             public bool Hands { get; set; }            // (on a wall)
+            public bool Mild { get; set; }             // (what only shoves is nothing)
             const float Body = .3f;
             public void Disc(Vector3 centre, float radius, float up, float down, bool low, float inner = 0f)
             {
@@ -589,14 +602,15 @@ namespace ChessFight.BotPlay
 
         readonly SpotMarks spot = new SpotMarks();
 
-        bool Threat(Ask a, Clip c, int r, Vector3 feet, double t)
+        // (half: s either side of t that count - a meteor lands in one step, and a look every fifth of a second went past it)
+        bool Threat(Ask a, Clip c, int r, Vector3 feet, double t, double half = .06)
         {
             int h = c.HopAt[r];
             bool air = c.R[r].Kind == On.Air || c.R[r].Kind == On.Dive && !(h >= 0 && c.Hops[h].Slide > 0 && r >= c.Hops[h].Slide + 2);
-            return Threat(a.Threats, h >= 0 && feet.y - Mathf.Min(c.R[c.Hops[h].A].P.y, c.R[c.Hops[h].B].P.y) - Origin.y + Book.Stand > .6f, feet, t, air, c.R[r].Kind == On.Climb);
+            return Threat(a.Threats, h >= 0 && feet.y - Mathf.Min(c.R[c.Hops[h].A].P.y, c.R[c.Hops[h].B].P.y) - Origin.y + Book.Stand > .6f, feet, t, air, c.R[r].Kind == On.Climb, half);
         }
 
-        bool Threat(List<WayDanger> list, bool high, Vector3 feet, double t, bool air = false, bool hands = false)
+        bool Threat(List<WayDanger> list, bool high, Vector3 feet, double t, bool air = false, bool hands = false, double half = .06)
         {
             spot.Feet = feet;
             spot.Hit = false;
@@ -608,8 +622,8 @@ namespace ChessFight.BotPlay
                 if (d.RouteBox.SqrDistance(feet) > .5f) continue;
                 try
                 {
-                    d.MarkRoute(spot, t, .06);
-                    if (!spot.Hit && d.KnownUntil >= t - .06) d.MarkKnown(spot, t, .06);
+                    d.MarkRoute(spot, t, half);
+                    if (!spot.Hit && d.KnownUntil >= t - half) d.MarkKnown(spot, t, half);
                 }
                 catch (Exception e) { Broken(d, e); return false; }
                 if (spot.Hit) { if (Explain) threatOf = d.Type + " " + d.Name; return true; }
@@ -934,6 +948,32 @@ namespace ChessFight.BotPlay
             return a.Needs[act];
         }
 
+        // Does the floor go on all the way under a leap of it, so that anybody can as well run there?
+        public bool Level(Clip c, int act)
+        {
+            var a = Ready(c);
+            if (a.Level == null) a.Level = new byte[c.Acts.Length];
+            if (a.Level[act] == 0)
+            {
+                var x = c.Acts[act];
+                bool over = act > 0 && x.What == Do.AirDive && c.Acts[act - 1].Land == x.Land;   // (thrown on from up there: as the jump is)
+                bool level = over ? Level(c, act - 1)
+                    : (x.What == Do.Jump || x.What == Do.Dive) && !x.Climbs && !x.Hung && x.Land < c.R.Length && c.R[x.Row].Kind == On.Ground && c.R[x.Land].Kind == On.Ground
+                      && RideAfter(c, x.Row) == null && Mathf.Abs(c.R[x.Land].P.y - c.R[x.Row].P.y) < .4f && Walk(Origin + c.R[x.Row].P, Origin + c.R[x.Land].P);
+                a.Level[act] = (byte)(level ? 2 : 1);
+            }
+            return a.Level[act] == 2;
+        }
+
+        // What it takes to turn about between the end of one piece and the start of another, s.
+        public static float Turning(Clip from, Clip to)
+        {
+            if (from.R[from.R.Length - 1].Kind != On.Ground || to.R[0].Kind != On.Ground) return 0f;
+            var end = Ends(from);
+            float v = end.magnitude;
+            return v < 1f ? 0f : .3f * (1f - Vector3.Dot(end / v, Starts(to))) * Mathf.Min(1.2f, v / 3f);
+        }
+
         int WhatFor(Clip c, int i, out Vector3 down)
         {
             down = default;
@@ -1084,24 +1124,40 @@ namespace ChessFight.BotPlay
         }
 
         // The nearest place round one (hips) that is clear when a sprint is there and for a second and a half on, the way over
-        // there too.
-        public bool Aside(Clip c, Vector3 hips, double t, SmartBot who, out Vector3 at)
+        // there too. (mild: only out of what floors one)
+        public bool Aside(Clip c, Vector3 hips, Vector3 vel, double t, SmartBot who, out Vector3 at, out bool mild)
+        {
+            mild = false;
+            if (Nearest(c, hips, vel, t, who, out at)) return true;
+            // (nowhere: out of the middle of it at least. A chandelier shoves whoever is within 4.5 m and floors them within 2.5: from
+            // under one no place was far enough, and bots stood and took it, four at a time; 17 of a match's 23 blows there, 12-25)
+            spot.Mild = true;
+            mild = Nearest(c, hips, vel, t, who, out at);
+            spot.Mild = false;
+            return mild;
+        }
+
+        static readonly float[] AsideFar = { .7f, 1.3f, 2.2f, 3.2f, 4.3f };
+
+        bool Nearest(Clip c, Vector3 hips, Vector3 vel, double t, SmartBot who, out Vector3 at)
         {
             var a = Ready(c);
             at = hips;
             float best = float.MaxValue;
-            for (int k = 0; k < 28; k++)
+            for (int k = 0; k < 40; k++)
             {
-                float far = k < 8 ? 1.3f : k < 16 ? 2.2f : k < 20 ? 3.2f : .7f, turn = (k < 8 || k >= 20 ? k * 45f : k < 16 ? k * 45f + 22.5f : k * 90f) * Mathf.Deg2Rad;
+                float far = AsideFar[k / 8], turn = (k * 45f + (k / 8 == 2 ? 22.5f : 0f)) * Mathf.Deg2Rad;
+                if (far - 1.05f >= best) break;
                 var q = hips + new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn)) * far;
-                float score = far + Taken(q, who, hips) * .3f;
+                // (on the way it runs already rather than back: looked for ten times a second, it went to one side and the other by turns)
+                float score = far + Taken(q, who, hips) * .3f - Mathf.Clamp(vel.x * Mathf.Sin(turn) + vel.z * Mathf.Cos(turn), -3f, 3f) * .35f;
                 if (score >= best || !Broad(q) || !Walk(hips, q)) continue;
                 bool clear = true;
                 for (float s = .1f; s < far / 3f + 1.5f && clear; s += .15f)
                 {
                     Spend(1);
                     var feet = Vector3.Lerp(hips, q, s * 3f / far) - Vector3.up * Book.Stand;
-                    clear = eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, null) == null && !Threat(a, c, 0, feet, t + s);
+                    clear = eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, null) == null && !Threat(a, c, 0, feet, t + s, .08);
                 }
                 if (!clear) continue;
                 best = score;
@@ -1120,6 +1176,18 @@ namespace ChessFight.BotPlay
                 Spend(1);
                 if (eyes.StaticFloor(f + way * .4f, out float y) && Mathf.Abs(y - f.y) <= .3f) continue;
                 if (i == 0 || !Physics.Raycast(hips + Vector3.up * .15f, way, out var hit, .55f, ~0, QueryTriggerInteraction.Ignore) || hit.rigidbody != null) return false;
+            }
+            return true;
+        }
+
+        // A ledge will do to stand on, if not to step about on.
+        public bool Foothold(Vector3 hips)
+        {
+            var f = hips - Vector3.up * Book.Stand;
+            for (int i = 0; i < 5; i++)
+            {
+                Spend(1);
+                if (!eyes.StaticFloor(f + new Vector3(i == 1 ? .2f : i == 2 ? -.2f : 0f, 0f, i == 3 ? .2f : i == 4 ? -.2f : 0f), out float y) || Mathf.Abs(y - f.y) > .2f) return false;
             }
             return true;
         }
@@ -1160,8 +1228,15 @@ namespace ChessFight.BotPlay
         }
 
         // The same for any spot near the piece (hips).
-        public float ClearSpot(Clip c, Vector3 at, double t, float most)
+        public float ClearSpot(Clip c, Vector3 at, double t, float most, bool mild = false)
         {
+            if (mild)
+            {
+                spot.Mild = true;
+                float s = ClearSpot(c, at, t, most);
+                spot.Mild = false;
+                return s;
+            }
             var a = Ready(c);
             if (a.Out || Fenced(at, at)) return 0f;
             if (a.Near.Count == 0 && a.Threats.Count == 0) return most;
@@ -1169,9 +1244,59 @@ namespace ChessFight.BotPlay
             {
                 Spend(1);
                 var feet = at - Vector3.up * Book.Stand;
-                if (eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, null) != null || Threat(a, c, 0, feet, t + s)) return s;
+                var m = eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, null);
+                if (m == null && !Threat(a, c, 0, feet, t + s, .1)) continue;
+                if (Explain) Why = m != null ? m.Name : threatOf;
+                return s;
             }
             return most;
+        }
+
+        // The same for somebody who walks there from `from` and stands there then: s till something meets him.
+        public float ClearGoing(Clip c, Vector3 from, Vector3 to, double t, float most, float speed)
+        {
+            var a = Ready(c);
+            if (a.Out || a.Near.Count == 0 && a.Threats.Count == 0) return most;
+            float len = Vector3.Distance(from, to);
+            for (float s = 0f; s < most; s += .15f)
+            {
+                Spend(1);
+                var feet = (len < .05f ? to : Vector3.Lerp(from, to, s * speed / len)) - Vector3.up * Book.Stand;
+                var m = eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, null);
+                if (m == null && !Threat(a, c, 0, feet, t + s, .08)) continue;
+                if (Explain) Why = m != null ? m.Name : threatOf;
+                return s;
+            }
+            return most;
+        }
+
+        // The way out of it for a dive, where no walk is soon enough: it is out of the way of what floors one by the time that comes,
+        // and comes down on floor.
+        public bool FlingAside(Clip c, Vector3 hips, Vector3 own, double t, out Vector3 dir)
+        {
+            var a = Ready(c);
+            dir = Vector3.zero;
+            float best = float.MinValue;
+            spot.Mild = true;
+            for (int k = 0; k < 16; k++)
+            {
+                float turn = k * 22.5f * Mathf.Deg2Rad;
+                var way = new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn));
+                float v = Mathf.Max(0f, Vector3.Dot(own, way)), far = .64f * (v + 3f);
+                if (v <= best || !Broad(hips + way * far) || !Broad(hips + way * (far + .6f)) || !Walk(hips, hips + way * far)) continue;
+                bool clear = true;
+                for (float s = .1f; s < 1.7f && clear; s += .15f)
+                {
+                    Spend(1);
+                    var feet = hips + way * Mathf.Min(far, (v + 3f) * s) - Vector3.up * Book.Stand;
+                    clear = eyes.Meets(a.Near, feet, t + s, .33f, .6f, null) == null && !Threat(a, c, 0, feet, t + s, .08);
+                }
+                if (!clear) continue;
+                best = v;
+                dir = way;
+            }
+            spot.Mild = false;
+            return dir != Vector3.zero;
         }
 
         // The places of the still floor people stood on round a point (hips), nearest first by the piece.
@@ -1296,20 +1421,30 @@ namespace ChessFight.BotPlay
                 var q = a + d * (i / (float)n);
                 q.y = y;
                 Spend(1);
-                if (!eyes.StaticFloor(q, out float f) || f > y + .32f || f < y - .5f) return false;
+                bool floor = eyes.StaticFloor(q, out float f);
+                if (!floor || f > y + .32f || f < y - .5f)
+                {
+                    if (Explain) NoWay = floor ? $"step {f - y:0.00} after {len * i / n:0.0} m" : $"no floor after {len * i / n:0.0} m";
+                    return false;
+                }
                 y = f;
             }
-            if (toHips.y - Book.Stand > y + .8f) return false;   // (up there: nobody walks onto it from here)
-            if (Fenced(fromHips, toHips)) return false;
+            if (toHips.y - Book.Stand > y + .8f || Fenced(fromHips, toHips)) { NoWay = "up there or fenced"; return false; }   // (up there: nobody walks onto it from here)
             if (len < .6f) return true;
             // (whoever stands in between is no wall, and may hide one: bots in line at the kitchen's wall made for places behind the
             // corridor's side, 12-24)
             var dir = new Vector3(d.x, 0f, d.z) / len;
             int hits = Physics.SphereCastNonAlloc(a + Vector3.up * .75f, .2f, dir, between, len, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < hits; i++)
-                if (between[i].rigidbody == null && between[i].collider.GetComponentInParent<ChessFight.RagdollLab.RagdollPawn>() == null) return false;
+                if (between[i].rigidbody == null && between[i].collider.GetComponentInParent<ChessFight.RagdollLab.RagdollPawn>() == null)
+                {
+                    if (Explain) NoWay = between[i].collider.name;
+                    return false;
+                }
             return true;
         }
+
+        public string NoWay = "";                      // (what stood in the way last, for the log)
 
         static readonly RaycastHit[] between = new RaycastHit[32];
 
@@ -1318,11 +1453,21 @@ namespace ChessFight.BotPlay
         struct Go { public int Clip; public double At; public object Who; public Ride Ride; public double Take; public Grip Grip; }
         readonly List<Go> goes = new List<Go>();
 
+        // (What is over is told by the clock, not by the new start: whoever said he goes in eight seconds had wiped out what the others
+        // had said of the next four, and three bots jumped for one chandelier in the same swing, 12-25.)
         public void Gone(Clip c, double at, object who)
         {
-            goes.RemoveAll(g => g.Who == who && g.At > at - 1.0 || g.At < at - (g.Grip != null ? 12.0 : 4.0));
+            double now = ObstacleClock.Now;
+            goes.RemoveAll(g => g.Who == who && g.At > at - 1.0 || g.At < now - (g.Grip != null ? 12.0 : 4.0) && g.Take < now - 3.0 || g.At > now + 60.0);
             var ride = RideAfter(c, 0);
             goes.Add(new Go { Clip = c.Index, At = at, Who = who, Ride = ride, Take = ride != null ? TakeAt(ride, at + ride.On * RouteBook.Step) : 0.0, Grip = GripOf(c) });
+        }
+
+        // It does not go after all.
+        public void Stays(object who)
+        {
+            double now = ObstacleClock.Now;
+            goes.RemoveAll(g => g.Who == who && g.At > now - .1);
         }
 
         // Would two of them be in one place on the same moving part, or the one where the other waits at its end? The tip of the

@@ -111,7 +111,8 @@ namespace ChessFight.BotPlay
             if (!stands)
             {
                 Waiting = true;
-                if (Flat(to - p).magnitude < .12f) { input.aim = Vector3.forward; return; }
+                StandBy(ref input, course.Origin + to, Vector3.forward, keeps: .4f);
+                return;
             }
             GoTo(ref input, course.Origin + to, WayMap.RunTop);
         }
@@ -141,8 +142,7 @@ namespace ChessFight.BotPlay
                 var d = f == 0 ? TowerDeck[Mathf.Min(n, TowerDeck.Length) - 1] : new Vector2((n % 2 == 1 ? .1f : 1.1f) * side, -.5f + .95f * ((n - 1) / 2));
                 var place = new Vector3(d.x, 0f, d.y);
                 if (f == 0 && q.z > -1.7f && d.y < -1.9f && q.x < lx + .75f) place = new Vector3(lx + 1.2f, 0f, -.9f);    // (not through the ladder)
-                if (Flat(place - q).magnitude < .15f) { input.aim = Vector3.forward; return; }
-                GoTo(ref input, o + place, WayMap.RunTop);
+                StandBy(ref input, o + place, Vector3.forward, keeps: .4f);
                 return;
             }
             // round the hatch it came up by, and round the ladder to where one stands before it
@@ -189,7 +189,7 @@ namespace ChessFight.BotPlay
             if (seat < 0) return;
             s.Tops.Take(k, seat, this, T);
             var place = new Vector3((seat % 3 - 1) * .95f, 0f, seat < 3 ? 2.2f : 1.2f);
-            if (Flat(place - q).magnitude > .15f) GoTo(ref input, course.Origin + new Vector3(B.SiegeX[k] + place.x, 0f, z + place.z), WayMap.RunTop);
+            StandBy(ref input, course.Origin + new Vector3(B.SiegeX[k] + place.x, 0f, z + place.z), Vector3.forward, keeps: .45f);
         }
 
         // Somebody right over it on its ladder?

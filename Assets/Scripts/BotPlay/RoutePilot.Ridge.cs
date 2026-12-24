@@ -76,8 +76,7 @@ namespace ChessFight.BotPlay
                     var at = new Vector3(RidgeX + (ahead % 2 == 0 ? -.4f : .4f), p.y, K.ChimneyZ[c] - SparksHalf - .2f - .75f * (ahead / 2));
                     Waiting = true;
                     if (at.z < p.z && at.z > p.z - .5f) at.z = p.z;
-                    if (Flat(at - p).magnitude < .15f) { input.aim = Vector3.forward; return; }
-                    GoTo(ref input, course.Origin + at, WayMap.RunTop);
+                    StandBy(ref input, course.Origin + at, Vector3.forward, keeps: .45f);
                     return;
                 }
                 // (in it already and it is about to blow: out by the nearer end)
@@ -111,8 +110,7 @@ namespace ChessFight.BotPlay
                 float to = z + way * (1.55f + .7f * ((n - 1) / 2));
                 if (to < low || to > high) to = Mathf.Clamp(to, low, high);
                 var at = new Vector3(n % 2 == 0 ? foot - .2f : foot - 1f, p.y, to);
-                if (Flat(at - p).magnitude < .15f) { input.aim = Vector3.right; return; }
-                GoTo(ref input, course.Origin + at, WayMap.RunTop);
+                StandBy(ref input, course.Origin + at, Vector3.right, keeps: .45f);
                 return;
             }
             var stand = new Vector3(foot - .15f, p.y, z);

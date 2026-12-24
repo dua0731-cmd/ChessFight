@@ -9,6 +9,10 @@ namespace ChessFight.BotPlay
     // minute for the 0.37 of the planner's, half the skills, no payback at all. WayPilot hands these on.
     public sealed partial class RoutePilot
     {
+        // Its piece and the place on it, for the log of its turns (PawnRushBotRunner.Turns.cs).
+        public string Whereabouts => Engaged ? "device" : clip == null ? stood == null ? "" : "after " + stood.Index + " " + idleNot
+            : going ? $"{clip.Index}:{row}" : $"{clip.Index}:{row} {Flat(course.Place(clip, row, now) - hips).magnitude:0.0} m off, in {t0 + row * Step - now:0.0} s, {(startRun > 0f ? $"run-up {startRun:0.0} s, " : "")}{(headed ? "headed" : "")} {idleNot}";
+
         public RouteCourse Course => course;
         public double Now => now;
 
@@ -20,6 +24,7 @@ namespace ChessFight.BotPlay
             hips = pawn.Hips.position;
             vel = pawn.Hips.linearVelocity;
             ground = pawn.Grounded;
+            SeeCarry(pawn);
             exhausted = pawn.Exhausted;
             breath = pawn.Stamina;
             if (ground) lastGround = T;
@@ -30,7 +35,7 @@ namespace ChessFight.BotPlay
         public int Tied(double T)
         {
             if (course == null || me == null || Lost && !leaning) return 1;
-            if (Engaged || gate != null || riding) return 2;
+            if (Engaged && !loose || gate != null || riding) return 2;
             if (leaping || bounding || hanging || turning || scaling || !ground && T - lastGround > .1) return 3;
             if (clip != null && going)
             {

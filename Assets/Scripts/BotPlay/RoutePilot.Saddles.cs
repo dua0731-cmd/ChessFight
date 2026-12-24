@@ -97,8 +97,7 @@ namespace ChessFight.BotPlay
                 }
                 var at = course.Origin + new Vector3(K.RowsX[row] + Mathf.Min(3.4f, 2f + .5f * (before / 2)), p.y, mid + ((before & 1) == 0 ? -.75f : .75f));
                 Waiting = true;
-                if (Flat(at - hips).magnitude < .15f) input.aim = west;
-                else GoTo(ref input, at, 2.2f);
+                StandBy(ref input, at, west, 2.2f, .45f);
                 return true;
             }
             if (Mathf.Abs(dz) > .45f)

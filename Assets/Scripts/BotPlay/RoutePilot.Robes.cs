@@ -84,8 +84,7 @@ namespace ChessFight.BotPlay
                 // (clear of whoever takes hold: anybody near goes down)
                 int row = n <= 1 ? 0 : (n - 2) / 5 + 1, i = n <= 1 ? 0 : (n - 2) % 5;
                 var at = new Vector3(x + (i + 1) / 2 * (i % 2 == 0 ? -.55f : .55f), p.y, middle - 8.45f - .55f * row);
-                if (Flat(at - p).magnitude < .15f) { input.aim = Vector3.forward; return; }
-                GoTo(ref input, course.Origin + at, WayMap.RunTop);
+                StandBy(ref input, course.Origin + at, Vector3.forward, keeps: .45f);
                 return;
             }
             var pad = new Vector3(x, 0f, -Mathf.Sqrt(RobeStand * RobeStand - x * x));
@@ -162,8 +161,7 @@ namespace ChessFight.BotPlay
             if (free) { outTill = T + .9; Move(ref input, new Vector3(0f, 0f, WayMap.SprintTop), true); return; }
             Waiting = true;
             var to = new Vector3(Mathf.Clamp(p.x, -2f, 2f), p.y, Racks.Middle(rail) + 4.5f);
-            if (Flat(to - p).magnitude < .12f) { input.aim = Vector3.forward; return; }
-            GoTo(ref input, course.Origin + to, WayMap.RunTop);
+            StandBy(ref input, course.Origin + to, Vector3.forward);
         }
 
         // Is somebody else on that robe?

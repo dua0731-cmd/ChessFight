@@ -103,8 +103,7 @@ namespace ChessFight.BotPlay
                 n = Mathf.Max(0, n - 2);
                 var at = n == 0 ? new Vector3(-2.45f, p.y, 51.2f) : new Vector3(-1.6f + .62f * (n - 1), p.y, 51.75f);
                 Waiting = true;
-                if (Flat(at - p).magnitude < .15f) { input.aim = Vector3.left; return; }
-                GoTo(ref input, course.Origin + at, WayMap.RunTop);
+                StandBy(ref input, course.Origin + at, Vector3.left, keeps: .4f);
                 return;
             }
             float dx = PadX[pad] - p.x, dz = PadZ - p.z;

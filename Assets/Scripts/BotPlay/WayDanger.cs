@@ -22,11 +22,13 @@ namespace ChessFight.BotPlay
     }
 
     // What a prepared way's marks know beside that (RouteCourse): whether the feet asked for are in the air - a gap in a floor is
-    // nothing to a body that is over it - or whether it hangs on a wall by its hands.
+    // nothing to a body that is over it - or whether it hangs on a wall by its hands; and that only what floors one counts, not
+    // what merely shoves (nowhere else is left to go).
     public interface IRouteMarks : IWayMarks
     {
         bool Air { get; }
         bool Hands { get; }
+        bool Mild { get; }
     }
 
     // One danger the eyes cannot follow as an exact mover: it has no collider (a wind, a shock ring, a hot spot, a falling

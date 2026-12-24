@@ -60,12 +60,13 @@ namespace ChessFight.BotPlay
             var ways = NoSkillWill ? null : pilot?.Prepared;
             turn.CheckAt = clock + (ways != null ? Mathf.Lerp(.16f, .08f, eagerness) : Mathf.Lerp(.31f, .14f, eagerness));
             if (pilot != null && (ways != null ? ways.Tied(ways.Now) != 0 : pilot.Prepared != null ? pilot.Prepared.Careful : pilot.Queued || pilot.HasLeap || pilot.InHands)) return;
-            if (ways != null && SkillPush(b, ways, clock, eagerness, ref turn, ref input)) return;
+            bool calmed = ways != null && b.Smart.Calmed;
+            if (ways != null && !calmed && SkillPush(b, ways, clock, eagerness, ref turn, ref input)) return;
             minds.TryGetValue(b, out var mind);
             bool cautious = mind != null && (mind.Intent == "careful" || mind.Intent == "keep_lead");
             bool racing = mind != null && (mind.Intent == "catch_up" || mind.Type.SkillWish == "speed");
             // Prefer a combat opportunity over a travel dash. Alternate comparable options after each attempt.
-            for (int k = 0; k < 2; k++)
+            for (int k = 0; k < 2 && !calmed; k++)
             {
                 int slot = turn.Alternate ? 1 - k : k;
                 if (p.SlotLocked(slot) || p.SlotReadyIn(slot) > 0f) continue;

@@ -431,6 +431,9 @@ namespace ChessFight.BotPlay
         }
 
         // On prepared ways and in the middle of something with somebody: thrown at him, holding him, or out of his way.
+        // (for the bench: what it is about - PawnRushBotRunner.Turns.cs)
+        public string About => wsAct != WsAct.None ? wsAct + " " + wsWhy : T < evadeTill ? "Evade" : wsToyOn != null ? "Toy" : Intent;
+
         public bool Acting => Ways != null && Pawn != null && (wsAct == WsAct.Pounce || wsAct == WsAct.Hold || wsAct == WsAct.Chase && wsWhy == "edge" || T < evadeTill || T - divedAt < .3);
 
         // Somebody else has its body for this frame (the vault's coins and scales, a promotion pad): on from wherever that leaves it.

@@ -83,8 +83,7 @@ namespace ChessFight.BotPlay
             {
                 n = Mathf.Max(0, n - 2);
                 var at = new Vector3((B.CatX0 + B.CatX1) * .5f + (n % 2 == 0 ? -.45f : .45f), p.y, Mathf.Max(StrapsFrom + .3f, StrapStep - 1.65f - .8f * (n / 2)));
-                if (Flat(at - p).magnitude < .15f) return true;
-                GoTo(ref input, course.Origin + at, WayMap.RunTop);
+                StandBy(ref input, course.Origin + at, into);
                 return true;
             }
             var stand = new Vector3(StrapX[spot] + (spot == 0 ? .08f : -.05f), p.y, StrapStep);

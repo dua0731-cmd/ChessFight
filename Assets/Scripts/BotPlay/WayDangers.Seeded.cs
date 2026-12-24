@@ -73,7 +73,7 @@ namespace ChessFight.BotPlay
         public struct Drop { public double Impact; public Vector3 At; }
 
         readonly ChandelierRain rain;
-        readonly float warning, fall, floorY, outer, tolerance, step;
+        readonly float warning, fall, floorY, outer, inner, tolerance, step;
         ChandelierSchedule seen;
         long lastSerial = -1;
 
@@ -84,6 +84,7 @@ namespace ChessFight.BotPlay
             fall = WayDangers.Read<float>(r, "fall");
             floorY = WayDangers.Read<float>(r, "floorY");
             outer = WayDangers.Read<float>(r, "outerRadius");
+            inner = WayDangers.Read<float>(r, "innerRadius");
             tolerance = WayDangers.Read<float>(r, "heightTolerance");
             step = Time.fixedDeltaTime;
             var min = WayDangers.Read<Vector2>(r, "areaMin");
@@ -114,7 +115,7 @@ namespace ChessFight.BotPlay
         protected override void MarkOne(IWayMarks into, in Drop d, double t, double half)
         {
             if (d.Impact + step < t - half || d.Impact > t + half) return;
-            into.Disc(d.At, outer, tolerance, tolerance, tolerance < WayDangers.JumpFeet);
+            into.Disc(d.At, into is IRouteMarks m && m.Mild ? inner : outer, tolerance, tolerance, tolerance < WayDangers.JumpFeet);
         }
     }
 
@@ -218,7 +219,7 @@ namespace ChessFight.BotPlay
         public struct Hit { public double Time; public Vector3 At; }
 
         readonly MeteorShower shower;
-        readonly float outer, tolerance, step;
+        readonly float outer, inner, tolerance, step;
         uint seed;
         double start = double.NaN;
         long next;
@@ -228,6 +229,7 @@ namespace ChessFight.BotPlay
         {
             shower = m;
             outer = m.OuterRadius;
+            inner = m.InnerRadius;
             tolerance = WayDangers.Read<float>(m, "heightTolerance");
             step = Time.fixedDeltaTime;
             var box = new Bounds(m.transform.position, Vector3.zero);
@@ -316,7 +318,7 @@ namespace ChessFight.BotPlay
         protected override void MarkOne(IWayMarks into, in Hit h, double t, double half)
         {
             if (h.Time + step < t - half || h.Time > t + half) return;
-            into.Disc(h.At, outer, tolerance, tolerance, tolerance < WayDangers.JumpFeet);
+            into.Disc(h.At, into is IRouteMarks m && m.Mild ? inner : outer, tolerance, tolerance, tolerance < WayDangers.JumpFeet);
         }
     }
 

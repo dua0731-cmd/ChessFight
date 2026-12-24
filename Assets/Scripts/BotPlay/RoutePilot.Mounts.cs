@@ -104,8 +104,9 @@ namespace ChessFight.BotPlay
             float turn = Mathf.Clamp(bearing, -45f, 45f);
             var at = foot + Quaternion.AngleAxis(turn, Vector3.up) * from.normalized * (up ? PlinthR + .8f : PadsR);
             Waiting = !up;
-            if (!up && Flat(at - p).magnitude < .2f) { input.aim = -from.normalized; return; }
-            GoTo(ref input, course.Origin + new Vector3(at.x, p.y, at.z), WayMap.RunTop);
+            var there = course.Origin + new Vector3(at.x, p.y, at.z);
+            if (up || turn != bearing) GoTo(ref input, there, WayMap.RunTop);
+            else StandBy(ref input, there, -from.normalized, keeps: .4f);
         }
 
         // s till that one would have it over the ditch, by what everybody sees of them.

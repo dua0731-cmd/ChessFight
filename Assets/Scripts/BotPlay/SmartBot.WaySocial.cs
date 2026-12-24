@@ -80,9 +80,12 @@ namespace ChessFight.BotPlay
         // gets on: careful ~9 s, troublemaker ~16.5 s. soc_g_brawl. -botWayHarassV1: off.)
         double wsSeenProgress = -1;
         int wsStartsAtProgress, wsGateBrawl;
+        // (on prepared ways: bodies have been going down in heaps where it is - BotWorld.Lull)
+        public bool Calmed => Ways != null && Pawn != null && Pawn.Hips != null && world.Lull(Pawn.Hips.position, T);
         bool WsBrawled()
         {
             if (WayHarassV1) return false;
+            if (Calmed) return true;
             if (progressedAt != wsSeenProgress) { wsSeenProgress = progressedAt; wsStartsAtProgress = wsStarts; }
             return wsStarts - wsStartsAtProgress >= 2 && T - progressedAt > 8.0 + 10.0 * P.Aggression;
         }
@@ -429,6 +432,7 @@ namespace ChessFight.BotPlay
             // (a payback or a rescue runs on with no budget left: the garden's "nor does a low budget hold back a payback")
             bool paying = wsWhy == "revenge" || wsWhy == "rescue";
             if (T > wsUntil || (wsBudget <= 0f && !paying)) { WsEnd(T > wsUntil ? "time" : "budget"); return false; }
+            if (wsAct == WsAct.Chase && wsWhy != "edge" && wsWhy != "rescue" && Calmed) { WsEnd("lull"); return false; }
             var me = WsFeet;
             var rel = Flat(x.Pawn.Hips.position - me);
             float d = rel.magnitude;

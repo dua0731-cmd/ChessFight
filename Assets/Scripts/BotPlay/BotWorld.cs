@@ -39,9 +39,46 @@ namespace ChessFight.BotPlay
                 if (b.Pawn == null) continue;
                 if (!floored.TryGetValue(b, out var f)) floored[b] = f = new Floored();
                 bool down = b.Pawn.State == ChessFight.RagdollLab.PawnState.Ragdoll && !b.Pawn.Diving;
-                if (down && !f.Down) f.At.Add(now);
+                if (down && !f.Down) { f.At.Add(now); if (b.Pawn.Hips != null) Scrum(b.Pawn.Hips.position, now); }
                 f.Down = down;
             }
+        }
+
+        // A place where four have gone down within ten seconds, and everybody still round it: who is held up there has had his
+        // fight, and gets on with the race for a while (12-25: nine bots knocked one another down 50 times in a minute at the
+        // foot of the kitchen's pipe, which takes one at a time, and three of them got up it).
+        const int ScrumDowns = 4;
+        const double ScrumIn = 10.0, LullFor = 9.0;
+        const float ScrumWide = 4.5f;
+        readonly List<(double At, Vector3 Where)> scrums = new List<(double, Vector3)>();
+        readonly List<(double Till, Vector3 Where)> lulls = new List<(double, Vector3)>();
+        public int Lulls;
+
+        static bool Round(Vector3 a, Vector3 b, float wide)
+        {
+            var q = a - b;
+            return q.x * q.x + q.z * q.z < wide * wide && Mathf.Abs(q.y) < 3f;
+        }
+
+        void Scrum(Vector3 at, double now)
+        {
+            scrums.RemoveAll(s => now - s.At > ScrumIn || s.At > now);
+            scrums.Add((now, at));
+            if (Lull(at, now)) return;
+            int n = 0;
+            foreach (var s in scrums) if (Round(s.Where, at, ScrumWide)) n++;
+            if (n < ScrumDowns) return;
+            Lulls++;
+            lulls.RemoveAll(l => now > l.Till);
+            lulls.Add((now + LullFor, at));
+            scrums.RemoveAll(s => Round(s.Where, at, ScrumWide));
+            Line("bot_lull")?.I("downs", n).V("pos", at).End();
+        }
+
+        public bool Lull(Vector3 at, double now)
+        {
+            foreach (var l in lulls) if (now < l.Till && l.Till < now + LullFor + 1.0 && Round(l.Where, at, ScrumWide + 1f)) return true;
+            return false;
         }
 
         public int Floors(SmartBot who, double now, double secs)

@@ -99,7 +99,7 @@ namespace ChessFight.BotPlay
             v = 0f;
             if (NoHops) return false;
             if (boundNext < 0) boundNext = T + .2 + hopMean * rng.NextDouble();
-            if (T < boundNext || !ground || exhausted || breath < HopBreath || clip.R[row].Kind != On.Ground || !RouteCourse.Room()) return false;
+            if (T < boundNext || !ground || exhausted || breath < HopBreath || clip != null && clip.R[row].Kind != On.Ground || !RouteCourse.Room()) return false;
             v = Mathf.Min(3.7f, Flat(vel).magnitude);
             return v >= HopFrom;
         }
@@ -161,7 +161,7 @@ namespace ChessFight.BotPlay
         {
             if (!RouteCourse.Explain || T < noHopAt) return;
             noHopAt = T + .5;
-            world.Line("route_nohop")?.S("bot", name).S("why", why).I("piece", clip.Index).I("row", row).I("legs", legs.Count).V("pos", hips - course.Origin).End();
+            world.Line("route_nohop")?.S("bot", name).S("why", why).I("piece", clip != null ? clip.Index : -1).I("row", row).I("legs", legs.Count).V("pos", hips - course.Origin).End();
         }
 
         void HopDive(ref PawnInput input, double T, ref bool dived)

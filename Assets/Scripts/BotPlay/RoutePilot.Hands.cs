@@ -11,6 +11,7 @@ namespace ChessFight.BotPlay
         const int WallSoon = 24;                      // looks: a wall this near a piece's start is waited for at that start
         const double RoomWait = 5.0, TurnWait = 20.0; // s it waits for the room round its hold (a person may stand there for good), for its turn
         const float RowWide = .95f;                   // m between those in line
+        const float LineReach = .5f;                  // m from its place in it that will do
         double queueFrom = -1, roomFrom = -1, turnLine;
         Vector3 backTo, backOf;
         int backAs;
@@ -55,6 +56,7 @@ namespace ChessFight.BotPlay
                 return false;
             }
             if (queueFrom < 0) queueFrom = T;
+            if (Sidewards(i, T)) return true;
             if (T - queueFrom > TurnWait) return false;
             if (left < .12f)
             {
@@ -65,7 +67,23 @@ namespace ChessFight.BotPlay
             Waiting = true;
             WaitSeconds += dt;
             Intent = "벽 차례 기다리기";
-            GoTo(ref input, before == 0 ? start : InLine(hold, into, before - 1, T), 2.5f);
+            if (Dodge(ref input, clip, T)) return true;   // (the king's banner floored its whole line every eight seconds, 12-25)
+            WaitBy(ref input, before == 0 ? start : InLine(hold, into, before - 1, T), T, 1f, 2.5f, LineReach);
+            return true;
+        }
+
+        // It has not the breath yet for the wall its piece begins at: not at the wall's foot meanwhile, where nobody else gets by it.
+        bool Rested(ref PawnInput input, Vector3 start, double T, float dt)
+        {
+            int i = WallAhead(WallSoon);
+            if (i < 0) return false;
+            course.Wall(clip, clip.Acts[i], t0, T, out var hold, out var into);
+            if (Flat(start - hold).magnitude > WallTurns.Room + .2f) return false;
+            Waiting = true;
+            WaitSeconds += dt;
+            Intent = "숨 고르기";
+            if (Dodge(ref input, clip, T)) return true;
+            WaitBy(ref input, InLine(hold, into, world.Walls.Line(hold, this, T), T), T, 1f, 2.5f, LineReach);
             return true;
         }
 
@@ -92,11 +110,13 @@ namespace ChessFight.BotPlay
                 Drop("no_room");
                 return true;
             }
+            if ((before > 0 || left > walk + FaceSoon) && Sidewards(i, T)) return true;
             if (left < .15f) { Closed++; Drop("late_start"); return true; }
             Waiting = true;
             WaitSeconds += dt;
             Intent = "벽 차례 기다리기";
-            GoTo(ref input, InLine(hold, into, before == 0 ? 0 : before - 1, T), 2.5f);
+            if (Dodge(ref input, clip, T)) return true;
+            WaitBy(ref input, InLine(hold, into, before == 0 ? 0 : before - 1, T), T, 1f, 2.5f, LineReach);
             return true;
         }
 
@@ -121,24 +141,32 @@ namespace ChessFight.BotPlay
             bool there = Flat(place - hips).magnitude < .5f;
             if (before == 0 && room && (there || queueFrom < 0)) { queueFrom = -1; return false; }
             if (queueFrom < 0) queueFrom = T;
+            if (Sidewards(i, T)) return true;
             if (T - queueFrom > TurnWait || !course.Plain(clip) && !course.Still(clip, row, T + .1 - row * Step, 100)) return false;
             OnTime(T);
             Later();
             Waiting = true;
             Intent = "벽 차례 기다리기";
-            GoTo(ref input, before == 0 ? place : InLine(hold, into, before - 1, T), 2.5f);
+            if (Dodge(ref input, clip, T)) return true;
+            WaitBy(ref input, before == 0 ? place : InLine(hold, into, before - 1, T), T, 1f, 2.5f, LineReach);
             return true;
         }
 
         // Where the k-th in line stands: three in a row behind the one whose turn it is, on the side it is on, where there is
-        // floor all round and nothing comes down.
+        // floor all round and nothing comes down; where it stands already for as long as that will do. (Where there was no such
+        // place it was to stand where it was just then, and ran round and round after that at 2 m/s on the fountain's rims, 12-25.)
         Vector3 InLine(Vector3 hold, Vector3 into, int k, double T)
         {
-            if (T < backLook && T > backLook - 1.0 && backAs == k && (backOf - hold).sqrMagnitude < .09f) return backTo;
+            bool same = T < backLook + 1.0 && T > backLook - 1.0 && (backOf - hold).sqrMagnitude < .09f;
+            if (same && T < backLook && backAs == k) return backTo;
             backLook = T + .35;
             backOf = hold;
             backAs = k;
-            backTo = hips;
+            bool afloat = clip != null ? clip.R[row].Kind == RouteBook.On.Mover : stood != null ? stood.R[stood.R.Length - 1].Kind == RouteBook.On.Mover : riding;
+            var stands = StopsAt;
+            stands.y = hips.y;
+            var before = same && !afloat && Flat(backTo - hips).magnitude < 3f ? backTo : stands;
+            before.y = hips.y;
             var d = Flat(hips - hold);
             float on = Vector3.Dot(d, into);
             d = d.sqrMagnitude > .02f ? d.normalized : -into;
@@ -147,12 +175,14 @@ namespace ChessFight.BotPlay
                 d -= into * (Vector3.Dot(d, into) + .3f);
                 d = d.sqrMagnitude > .01f ? d.normalized : -into;
             }
-            bool afloat = clip != null ? clip.R[row].Kind == RouteBook.On.Mover : stood != null ? stood.R[stood.R.Length - 1].Kind == RouteBook.On.Mover : riding;
             var by = clip ?? stood ?? about;
             var me = Me;
-            float best = float.MaxValue;
             k = Mathf.Clamp(k, 0, 11);
-            for (int back = k / 3; back < 6 && best > 1f; back++)
+            float behind = Flat(before - hold).magnitude - WallTurns.Room - .2f - k / 3 * RowWide;
+            float best = (behind < 0f ? -behind : .3f * behind) + InPlace(before);
+            backTo = best < float.MaxValue || same && ground && course.Foothold(before) ? before : stands;
+            best -= .35f;
+            for (int back = k / 3; back < 6 && best > (back == k / 3 ? 0f : 1f); back++)
                 for (int i = 0; i < 7; i++)
                 {
                     float turn = (i + 1) / 2 * 30f * (((i + seed) & 1) == 0 ? 1f : -1f);
@@ -160,11 +190,7 @@ namespace ChessFight.BotPlay
                     q.y = hips.y;
                     if (Vector3.Dot(q - hold, into) > .1f) continue;
                     float cost = (i + 1) / 2 * .2f + (back - k / 3) * .3f;
-                    foreach (var o in world.Bots)
-                        if (o != me && o.Pawn != null && o.Pawn.Hips != null && (o.Pawn.Hips.position - q).sqrMagnitude < .75f * .75f) { cost += 1f; break; }
-                    if (cost >= best || world.Walls.Near(q, this, T, out _, out _)) continue;
-                    if (!(afloat ? course.Decked(hips, q) : course.Broad(q) && course.Walk(hips, q))) continue;
-                    if (!afloat && by != null && course.ClearSpot(by, q, T, 1.5f) < 1.5f) continue;
+                    if (cost >= best || (cost += InPlace(q)) >= best) continue;
                     best = cost;
                     backTo = q;
                 }
@@ -174,6 +200,18 @@ namespace ChessFight.BotPlay
                 world.Line("route_line")?.S("bot", name).S("intent", Intent).I("k", k).V("hold", hold - course.Origin).V("pos", hips - course.Origin).V("to", backTo - course.Origin).F("cost", Mathf.Min(best, 99f), "0.#").End();
             }
             return backTo;
+
+            // What speaks against a place (infinite: it is none).
+            float InPlace(Vector3 q)
+            {
+                if (world.Walls.Near(q, this, T, out _, out _)) return float.MaxValue;
+                float cost = 0f;
+                foreach (var o in world.Bots)
+                    if (o != me && o.Pawn != null && o.Pawn.Hips != null && (o.Pawn.Hips.position - q).sqrMagnitude < .75f * .75f) { cost = 1f; break; }
+                if (afloat) return course.Decked(hips, q) ? cost : float.MaxValue;
+                if (!course.Broad(q)) { if (!course.Foothold(q)) return float.MaxValue; cost += .6f; }
+                return course.Walk(hips, q) && (by == null || course.ClearSpot(by, q, T, 1.5f) >= 1.5f) ? cost : float.MaxValue;
+            }
         }
 
         // A place it means to stand at, or where somebody else is about to take hold near it: behind all of them.

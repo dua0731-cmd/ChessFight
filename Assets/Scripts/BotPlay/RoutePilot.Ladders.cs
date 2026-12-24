@@ -183,8 +183,7 @@ namespace ChessFight.BotPlay
                     }
                 Waiting = true;
                 var at = H.At(H.R - .5f, corner - 3.2f - 1.1f * before, p.y);
-                if (Flat(at - p).magnitude < .2f) { input.aim = Rungs.Outward(cw + 90f); return; }
-                GoTo(ref input, course.Origin + at, WayMap.RunTop);
+                StandBy(ref input, course.Origin + at, Rungs.Outward(cw + 90f), keeps: .45f);
                 return;
             }
             var d = Flat(off - p);

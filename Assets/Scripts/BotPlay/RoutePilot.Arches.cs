@@ -56,8 +56,7 @@ namespace ChessFight.BotPlay
                 // (a step behind it, between the two, so that either way is short)
                 var wait = new Vector3(Mathf.Clamp(p.x, -1.6f, 1.6f), p.y, Mathf.Max(front - 1.1f, strip + .35f));
                 Waiting = true;
-                if (Flat(wait - p).magnitude > .3f) GoTo(ref input, course.Origin + Spaced(wait), WayMap.RunTop);
-                else input.aim = Vector3.forward;
+                StandBy(ref input, Spaced(course.Origin + wait), Vector3.forward);
                 return true;
             }
             if (here >= 0 && here != open)

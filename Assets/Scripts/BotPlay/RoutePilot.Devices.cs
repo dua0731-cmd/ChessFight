@@ -4,12 +4,13 @@ using ChessFight.RagdollLab;
 namespace ChessFight.BotPlay
 {
     // At a device it goes over by the device's own measures and clock - the king's cabinet's abacus, number board, rolling ladders,
-    // cash carriers and paternoster, the stables' knights, ridge, tack wall and bridge, the wardrobe's robe rails: a person's piece
-    // over one fits a single moment of it and a single place in a crowd of twelve. Meanwhile no piece is looked for, and nothing
-    // calls it stuck.
+    // cash carriers and paternoster, the stables' hay stair, knights, ridge, tack wall and bridge, the wardrobe's robe rails, the banquet
+    // hall's waiters, queens and chandeliers, the carriage yard's storage rows, the water garden's boats, the rampart's siege ladders and towers:
+    // a person's piece over one fits a single moment of it and a single place in a crowd of twelve. Meanwhile no piece is looked
+    // for, and nothing calls it stuck.
     public sealed partial class RoutePilot
     {
-        enum Device { None, Beads, Board, Ladders, Carriers, Cabins, Bridge, Robes, Mounts, Ridge, Straps, Arches, Towers }
+        enum Device { None, Beads, Board, Ladders, Carriers, Cabins, Bridge, Robes, Mounts, Ridge, Straps, Arches, Towers, Trays, Waltz, Rows, Boats, Siege, Face, Crowns, Bales, Dishes }
 
         RagdollPawn me;                               // its own body, to tell from the others
         Device device;
@@ -17,6 +18,7 @@ namespace ChessFight.BotPlay
         readonly double[] deviceNext = new double[Enum.GetValues(typeof(Device)).Length];   // not before then again
 
         bool Engaged => device != Device.None;
+        bool loose;                                   // at it, but nothing is due there for a while: it has time for the others
 
         // True: it is at that device, or begins to be. Not out of a leap of a piece, which has to come down first.
         bool Engage(Device d, double T, string intent)
@@ -61,6 +63,15 @@ namespace ChessFight.BotPlay
             LeaveStraps();
             LeaveArches();
             LeaveTowers();
+            LeaveTrays();
+            LeaveWaltz();
+            LeaveRows();
+            LeaveBoats();
+            LeaveSiege();
+            LeaveFace();
+            LeaveCrowns();
+            LeaveBales();
+            LeaveDishes();
         }
     }
 }

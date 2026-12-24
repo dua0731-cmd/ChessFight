@@ -99,8 +99,7 @@ namespace ChessFight.BotPlay
                 to = new Vector3(CabinFront + 1.2f + .7f * (n / 2), p.y, H.PaterUpZ + (n % 2 == 0 ? -.45f : .45f));
             }
             Waiting = true;
-            if (Flat(to - p).magnitude < .14f) input.aim = Vector3.left;
-            else GoTo(ref input, course.Origin + to, WayMap.RunTop);
+            StandBy(ref input, course.Origin + to, Vector3.left, keeps: .4f);
             return true;
         }
 
