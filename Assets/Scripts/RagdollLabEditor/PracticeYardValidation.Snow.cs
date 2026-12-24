@@ -15,7 +15,8 @@ namespace ChessFight.RagdollLab.Editor
     /// (YardSnow; R1159). Offline: each pad turns the pawn into its piece and the last one changes its side, looks and all, and
     /// each piece's own skill starts in the yard; in the snow a ball is packed by one click of the right button, aimed with the
     /// left one held (the camera, the way drawn) and thrown when it is let go of, called off, thrown again with a stone in it, and
-    /// the bot it hits throws back; and the snow it leaves lies on the body it hit. Online (the made-up second player of
+    /// the bot it hits throws back; the snow it leaves lies on the body it hit; and it plays a key of the big keyboard, and startles
+    /// an eagle. Online (the made-up second player of
     /// PracticeYardValidation.Net.cs): what it asks to be and its throw happen here and are told to it; and with the other PC
     /// simulating, this one shows a throw from the packets alone. No button is pressed: the right one is YardSnow.KeyForTest, the
     /// left one the pawn's own command.
@@ -307,7 +308,7 @@ namespace ChessFight.RagdollLab.Editor
         {
             // In the east drift, the bot six metres west of it.
             Vector3 stand = new Vector3(8.6f, 0f, 7.6f), foe = new Vector3(2.6f, 0f, 7.4f), close = new Vector3(7.75f, 0f, 7.6f);
-            int thrown = 0, hits = 0, stones = 0, landed = 0, back = 0;
+            int thrown = 0, hits = 0, stones = 0, landed = 0, back = 0, notes = 0;
             float eyeWas = 0f, fovWas = 0f;
             Vector3 pawnWas = Vector3.zero, botWas = Vector3.zero, drawnEnd = Vector3.zero;
             RagdollPawn Bot() => Yard.Bots[0];
@@ -496,6 +497,37 @@ namespace ChessFight.RagdollLab.Editor
                       "landed " + (Yard.Snow.Landed - landed) + ", hits " + (Yard.Snow.HitsShown - hits) + (there ? "; " + points + " points, the farthest " + M(away * 100f) + " cm from the skin, " + M(thick * 100f) + " cm thick, " + M(within * 100f) + " % in it" : "; no snow on it"));
                 Vector3 at = Yard.Snow.LastEnd;
                 Picture("99_snow_on_a_figure", at + new Vector3(0.9f, 0.35f, -1.3f), at, 40f);
+            });
+            // There is more to hit than pawns: the big keyboard, and the eagles.
+            Add("snow: a ball at a key", 0f, () =>
+            {
+                Vector3 key = Yard.Piano.KeyCentre(12);
+                notes = Yard.Piano.NotesPlayed;
+                landed = Yard.Snow.Landed;
+                Yard.Snow.ThrowForTest(Pawn, key + new Vector3(-3.5f, 1.2f, 0f), key);
+            });
+            Add("snow: the key hit", 0f, () =>
+            {
+                Check("SN21 a ball that comes down on the big keyboard plays the key it hits", Yard.Snow.Landed == landed + 1 && Yard.Piano.NotesPlayed == notes + 1 && Yard.Piano.LastKey == 12,
+                      (Yard.Snow.Landed - landed) + " landed at " + V(Yard.Snow.LastEnd) + ", " + (Yard.Piano.NotesPlayed - notes) + " notes, the last key " + Yard.Piano.LastKey);
+                Vector3 at = Yard.Piano.KeyCentre(12);
+                Picture("99_snow_on_a_key", at + new Vector3(-2.6f, 1.5f, -1.2f), at, 46f);
+            }, () => Yard.Snow.Landed > landed, 3f);
+            Add("snow: a ball at an eagle", 0f, () =>
+            {
+                var e = Eagle(0);
+                hits = e.SnowHits;
+                Vector3 front = Quaternion.Euler(0f, e.Perch.yaw, 0f) * Vector3.forward, body = e.Body.bounds.center;
+                Yard.Snow.ThrowForTest(Pawn, body + front * 4f + Vector3.up * 0.4f, body);
+            });
+            Add("snow: the eagle hit", 0.25f, () => { }, () => Eagle(0).SnowHits > hits, 3f);
+            Add("snow: the eagle's face", 0f, () =>
+            {
+                var e = Eagle(0);
+                Check("SN22 an eagle hit by one starts and cries out, and stays where it is", e.SnowHits == hits + 1 && e.Feeling == EagleMood.Surprised && e.Crying && e.Now == YardEagle.Mode.Perched,
+                      (e.SnowHits - hits) + " hit, " + e.Feeling + ", crying " + e.Crying + ", " + e.Now);
+                Vector3 front = Quaternion.Euler(0f, e.Perch.yaw, 0f) * Vector3.forward, body = e.Body.bounds.center;
+                Picture("99_snow_eagle_startled", body + front * 3f + Vector3.up * 0.7f + Vector3.Cross(Vector3.up, front) * 0.9f, body + Vector3.up * 0.35f, 44f);
             });
             Add("snow: over", 0.6f, () =>
             {

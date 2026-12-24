@@ -157,12 +157,11 @@ namespace ChessFight.RagdollLab
         void Add(RagdollPawn pawn, YardSeat seat)
         {
             var t = new Thrower { pawn = pawn, seat = seat, play = new SnowPlay { OnSnow = OnSnow, Happened = OnHands }, sync = pawn.GetComponent<RagdollVisualSync>() };
-            if (seat != null)
-            {
-                // The big balls are the players' (a bot clicks for a ball to throw, wherever it stands).
-                t.play.Near = NearBig;
-                t.play.Room = RoomForBig;
-            }
+            // The big balls are the players', and a bot's that builds a snowman (the others only want a ball to throw, wherever they
+            // stand).
+            bool Rolls(RagdollPawn p) => seat != null || (course.Bots != null && course.Bots.Builds(p));
+            t.play.Near = p => Rolls(p) && NearBig(p);
+            t.play.Room = p => Rolls(p) && RoomForBig(p);
             pawn.Snow = t.play;
             throwers.Add(t);
             byPawn[pawn] = t;
@@ -427,6 +426,9 @@ namespace ChessFight.RagdollLab
             Cake(t);
             if (t.seat == null) course.Bots?.HitBySnow(who, b.by);
         }
+
+        /// <summary>For the check and the film: a ball of `by`'s flies from one point at another.</summary>
+        public void ThrowForTest(RagdollPawn by, Vector3 from, Vector3 at) => Launch(++nextBall, by, from, Towards(from, at, Flat(at - from).normalized), 0f);
 
         /// <summary>For the check: one more ball of `by`'s has hit this pawn, from in front.</summary>
         public void HitForTest(RagdollPawn who, RagdollPawn by) => Strike(new Ball { by = by, speed = who.Facing * -8f }, who);

@@ -226,6 +226,9 @@ namespace ChessFight.RagdollLab.Editor
 
         static void Plan()
         {
+            // The bots build no snowman of their own accord meanwhile: the steps count what stands about, and one of them builds
+            // when it is told to (PracticeYardValidation.Snowman.cs).
+            Add("the bots at rest", 0f, () => Yard.Bots.BuildSnowmen = false);
             if (OnlySnow)
             {
                 // R1159: the pieces to try and the snow by themselves (Run-PracticeYard.ps1 -OnlySnow).

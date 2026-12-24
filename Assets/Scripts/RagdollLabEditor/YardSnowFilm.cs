@@ -23,8 +23,9 @@ namespace ChessFight.RagdollLab.Editor
     /// up, a throw aimed as its player sees it, a bot throwing back, the same from the side, the snow it leaves on a head, a stone
     /// hidden and what it does, another piece's throw, and a fight with all three bots; then a big ball gathered and rolled, two
     /// more put on it, the snowman that throws back, loses its head and gets it back, is dived through, a ball sent off at the
-    /// bots, a pawn that is a snowman itself, and one after every piece. No button is pressed: the pawn is placed, the right one is
-    /// YardSnow.KeyForTest, the left one and a step the pawn's own command, as PracticeYardValidation does.
+    /// bots, a pawn that is a snowman itself, one after every piece, a bot that makes one by itself, one rolled along the big
+    /// keyboard, and an eagle hit by a ball. No button is pressed: the pawn is placed, the right one is YardSnow.KeyForTest, the
+    /// left one and a step the pawn's own command, as PracticeYardValidation does.
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.RagdollLab.Editor.YardSnowFilm.RunBatch -logFile &lt;file&gt;
     /// Results: Logs/YardSnowFilm/snow.mp4 and snowman.mp4 (from the big ball on; -filmOnlySnowmen makes only that one; H.264,
     /// Unity's own encoder, 30 a second of the scene's time), a picture out of every part (NN_name.jpg) and film.txt (when each
@@ -44,6 +45,7 @@ namespace ChessFight.RagdollLab.Editor
             public string name;
             public float seconds, still;         // s of the scene's time at most; when its picture is taken
             public bool shown = true;            // (false: something is waited for, nothing filmed)
+            public int every = 1;                // only every so many frames of it are filmed: so much faster it goes
             public Action begin, end;
             public Action<float> each;           // every frame: s since it began; places the camera
             public Func<bool> over;              // it may end before its seconds
@@ -52,7 +54,7 @@ namespace ChessFight.RagdollLab.Editor
         static readonly Queue<Cut> cuts = new Queue<Cut>();
         static Cut now;
         static float cutAt;
-        static int lastFrame, frames, cutNumber;
+        static int lastFrame, frames, cutNumber, seen;
         static string film;                      // the file the pictures go to now, and frames of it so far (`frames`)
         static bool stillTaken, stopping, seenByPlayer;
         static double beganAt;
@@ -212,8 +214,8 @@ namespace ChessFight.RagdollLab.Editor
             seenByPlayer = true;
         }
 
-        static void Add(string name, float seconds, float still, Action begin, Action<float> each, Func<bool> over = null, Action end = null) =>
-            cuts.Enqueue(new Cut { name = name, seconds = seconds, still = still, begin = begin, each = each, over = over, end = end });
+        static void Add(string name, float seconds, float still, Action begin, Action<float> each, Func<bool> over = null, Action end = null, int every = 1) =>
+            cuts.Enqueue(new Cut { name = name, seconds = seconds, still = still, begin = begin, each = each, over = over, end = end, every = every });
 
         // Something nobody sees: put in place, turned round, waited for.
         static void Unseen(string name, float seconds, Action begin, Action<float> each = null, Func<bool> over = null, Action end = null) =>
@@ -231,6 +233,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 var main = Camera.main;
                 if (main != null) { view.clearFlags = main.clearFlags; view.backgroundColor = main.backgroundColor; view.cullingMask = main.cullingMask; }
+                Yard.Bots.BuildSnowmen = false;   // (one does when it is told to)
                 Pin(0, new Vector3(4f, 0f, 6f), 200f);
                 Pin(1, new Vector3(8f, 0f, 8f), 200f);
                 Pin(2, new Vector3(1f, 0f, 9f), 160f);
@@ -547,6 +550,67 @@ namespace ChessFight.RagdollLab.Editor
                 float s = Mathf.SmoothStep(0f, 1f, t / 4.6f), x = Mathf.Lerp(4.9f, 9.5f, s);
                 See(new Vector3(x, 1f, 5.5f), new Vector3(x, .55f, 8.2f), 44f);
             }, null, () => Yard.Snow.ClearBigs());
+
+            // A bot makes one all by itself (five times as fast), and is pleased with it.
+            int built = 0;
+            Vector3 middle = Vector3.zero, aside = Vector3.zero;
+            Unseen("a bot set to it", .1f, () =>
+            {
+                Pin(0, new Vector3(8.2f, 0f, 5.4f), 300f, 0f);
+                Put(new Vector3(14f, 0f, .6f), 300f);
+                built = Yard.Bots.Built;
+                middle = Bot(0).Hips.position;
+                Yard.Bots.BuildForTest(0, 3);
+            });
+            Add("a_bot_makes_one_by_itself", 50f, 9f, null, t =>
+            {
+                middle = Vector3.Lerp(middle, Bot(0).Hips.position, 1f - Mathf.Exp(-1.6f / Fps));
+                See(middle + new Vector3(.9f, 2f, -4.4f), middle, 46f);
+            }, () => Yard.Bots.Built > built, null, 5);
+            Add("and_is_pleased_with_it", 2.6f, 1f, () =>
+            {
+                Vector3 to = Flat(Bot(0).Hips.position - Man().at).normalized;
+                aside = to * .9f + Vector3.Cross(Vector3.up, to) * (to.x > 0f ? 2.6f : -2.6f);   // from the south of the two
+                middle = Man().at + to * .5f;
+            }, t => See(middle + aside + Vector3.up * .75f, middle + Vector3.up * .3f, 46f));
+
+            // One rolled along the big keyboard.
+            Vector3 low = Vector3.zero, along = Vector3.zero;
+            Unseen("behind one on the keyboard", 1f, () =>
+            {
+                Yard.Snow.ClearBigs();
+                Out();
+                low = Yard.Piano.KeyCentre(2);
+                along = (Yard.Piano.KeyCentre(24) - low).normalized;
+                float yaw = Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg;
+                Yard.Snow.MakeForTest(low, 0f, PieceKind.Pawn, false, .38f);
+                Put(Flat(low) - along * .95f, yaw);
+                Look(yaw, 16f);
+            });
+            Add("along_the_big_keys", 4.4f, 2.2f, null, t =>
+            {
+                YardSnow.KeyForTest = t > .1f;
+                Order(Hands.Phase == SnowPhase.Rolling ? along : Vector3.zero);
+                Vector3 at = Pawn.Hips.position + along * .4f;
+                See(at + new Vector3(-3.1f, 1.35f, 0f) - along * .9f, at + new Vector3(.3f, -.15f, 0f), 50f);
+            }, null, () => { YardSnow.KeyForTest = false; });
+
+            // And an eagle, that did not see it coming.
+            bool flown = false;
+            Vector3 breast = Vector3.zero, front = Vector3.zero;
+            Unseen("an eagle on its perch", .4f, () =>
+            {
+                Yard.Snow.ClearBigs();
+                var e = Yard.Eagles[0];
+                breast = e.Body.bounds.center;
+                front = Quaternion.Euler(0f, e.Perch.yaw, 0f) * Vector3.forward;
+                flown = false;
+            });
+            Add("an_eagle_startled", 3f, 1.05f, null, t =>
+            {
+                if (!flown && t > .5f) { flown = true; Yard.Snow.ThrowForTest(Pawn, breast + front * 5f + Vector3.up * .2f, breast + Vector3.up * .15f); }
+                See(breast + front * 2.9f + Vector3.Cross(Vector3.up, front) * 1.3f + Vector3.up * .75f, breast + Vector3.up * .4f, 44f);
+            });
         }
 
         // To and fro in front of the nearest bot, a ball packed, aimed and thrown whenever the hands are free.
@@ -586,12 +650,13 @@ namespace ChessFight.RagdollLab.Editor
                     now = cuts.Dequeue();
                     cutAt = Time.time;
                     stillTaken = false;
+                    seen = 0;
                     if (now.shown) { cutNumber++; Log(F(frames / (double)Fps) + " s  " + now.name); }
                     now.begin?.Invoke();
                 }
                 seenByPlayer = false;
                 now.each?.Invoke(Time.time - cutAt);
-                if (now.shown) Shoot();
+                if (now.shown && seen++ % now.every == 0) Shoot();
             }
             catch (Exception e)
             {

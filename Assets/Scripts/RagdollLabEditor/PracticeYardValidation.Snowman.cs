@@ -11,7 +11,8 @@ namespace ChessFight.RagdollLab.Editor
     /// held on heaps up a big ball, which is rolled and grows, is let go of, and goes up on another one: a snowman that looks at its
     /// maker, a third ball on it; hit, it throws one back, a stone takes its head off and that is rolled back onto it; a dive goes
     /// through it, a ball sent off with a click floors a bot, and a pawn hit again and again is a snowman itself until it has shaken
-    /// that off. Online (the made-up second player of PracticeYardValidation.Net.cs): its ball is rolled here and told to it; with
+    /// that off; one rolled over the big keyboard plays it; and a bot builds a snowman by itself, and minds when its head is knocked
+    /// off. Online (the made-up second player of PracticeYardValidation.Net.cs): its ball is rolled here and told to it; with
     /// the other PC simulating, a ball and a snowman are shown from the packets alone, and stand there still when this PC takes
     /// the yard over again.
     /// It proves the rules, not that it is fun or how it looks: that is the pictures' and the user's own play.
@@ -49,7 +50,7 @@ namespace ChessFight.RagdollLab.Editor
             Vector3 start = new Vector3(9.7f, 0f, 7.6f), west = Vector3.left;
             Vector3 from = Vector3.zero, was = Vector3.zero;
             float gap = 0f, began = 0f, next = 0f, took = 0f, high = 0f, top = 0f;
-            int threw = 0, hits = 0, landed = 0, bursts = 0, heads = 0, count = 0;
+            int threw = 0, hits = 0, landed = 0, bursts = 0, heads = 0, count = 0, notes = 0, built = 0;
             ushort first = 0;
             RagdollPawn Bot() => Yard.Bots[0];
 
@@ -294,6 +295,64 @@ namespace ChessFight.RagdollLab.Editor
                 Picture("112_snowmen_row", new Vector3(7.2f, 1.25f, 3.6f), new Vector3(7.2f, 0.52f, 8.2f), 46f);
                 Picture("112_snowmen_left", new Vector3(5f, 1f, 5.6f), new Vector3(5.4f, 0.55f, 8.2f), 46f);
                 Picture("112_snowmen_right", new Vector3(9.4f, 1f, 5.6f), new Vector3(9f, 0.55f, 8.2f), 46f);
+                Yard.Snow.ClearBigs();
+            });
+
+            // Along the big keyboard.
+            Add("snowman: one rolls along the big keyboard", 0f, () =>
+            {
+                notes = Yard.Piano.NotesPlayed;
+                Vector3 low = Yard.Piano.KeyCentre(0), way = (Yard.Piano.KeyCentre(24) - low).normalized;
+                var body = Yard.Snow.MakeForTest(low, 0f, PieceKind.Pawn, false, 0.3f);
+                body.linearVelocity = way * 5f;
+                body.angularVelocity = Vector3.Cross(Vector3.up, way) * (5f / 0.3f);
+            });
+            Add("snowman: half way along it", 0f, () =>
+            {
+                Check("SM16 one rolled over the big keyboard plays it, key by key", Yard.Piano.NotesPlayed - notes >= 5 && Yard.Piano.NotesPlayed - notes <= 8 && Yard.Piano.LastKey >= 9,
+                      (Yard.Piano.NotesPlayed - notes) + " notes, the last key " + Yard.Piano.LastKey);
+                Vector3 at = Lying().at;
+                Picture("113_snowman_on_the_keys", at + new Vector3(-3f, 1.5f, -1.8f), at + new Vector3(0f, -0.1f, -0.9f), 50f);
+                Yard.Snow.ClearBigs();
+            }, () => Yard.Piano.NotesPlayed > notes && Yard.Piano.LastKey >= 9, 3f);
+
+            // A bot does it all by itself, and minds if somebody spoils it.
+            Add("snowman: a bot set to it", 0f, () =>
+            {
+                Put(new Vector3(12.4f, 0f, 3.4f), 300f);
+                built = Yard.Bots.Built;
+                began = Time.time;
+                Yard.Bots.PinForTest(0, new Vector3(8f, 0.3f, 5.2f), 300f, 0f);
+                Yard.Bots.BuildForTest(0, 3);
+            });
+            Add("snowman: the bot rolls one", 0f, () =>
+            {
+                Vector3 at = Bot().Hips.position;
+                Picture("114_snowman_bot_rolls", at + new Vector3(1.7f, 0.9f, -2.2f), at + Bot().Facing * 0.3f, 46f);
+            }, () => Yard.Snow.RolledBy(Bot()) != 0 && Rolled().r0 > 0.32f, 20f);
+            Add("snowman: the bot is done", 1f, () =>
+            {
+                Check("SM17 a bot builds one of three by itself", Yard.Bots.Built == built + 1 && Yard.Snow.Snowmen == 1 && Yard.Snow.Bigs == 1 && Snowman().count == 3,
+                      Yard.Snow.Bigs + " big ones, the snowman " + Told(Snowman()) + " after " + M(Time.time - began) + " s, the bot " + Bot().Snow.Hands.Phase + " at " + V(Bot().Hips.position));
+            }, () => Yard.Bots.Built > built, 50f);
+            Add("snowman: the bot before it", 0f, () =>
+            {
+                Vector3 man = Snowman().at, to = Flat(Bot().Hips.position - man).normalized;
+                Picture("114_snowman_bot_done", man + to * 2.6f + Vector3.Cross(Vector3.up, to) * 1.6f + Vector3.up * 0.9f, man + Vector3.up * 0.45f, 48f);
+                heads = Yard.Snow.HeadsOff;
+                next = 0f;
+            });
+            Add("snowman: its head knocked off", 0.1f, () =>
+                Check("SM18 whoever knocks the head off a bot's snowman has the bot to deal with", Yard.Snow.HeadsOff == heads + 1 && Yard.Bots.OwesForTest(0) >= 2, (Yard.Snow.HeadsOff - heads) + " heads, " + Yard.Bots.OwesForTest(0) + " balls owed"), () =>
+            {
+                var man = Snowman();
+                if (Yard.Snow.HeadsOff > heads || man.count < 3) return Yard.Snow.HeadsOff > heads;
+                Vector3 head = TopOf(man), side = Vector3.Cross(Vector3.up, Flat(Bot().Hips.position - man.at).normalized);
+                if (Time.time >= next) { next = Time.time + 0.3f; Yard.Snow.ThrowForTest(Pawn, head + side * 2.2f + Vector3.up * 0.3f, head); }
+                return false;
+            }, 5f);
+            Add("snowman: over", 0.4f, () =>
+            {
                 Yard.Snow.ClearBigs();
                 for (int i = 0; i < Yard.Bots.Count; i++) Yard.Bots.PinForTest(i, PracticeYardLayout.BotHomes[i % PracticeYardLayout.BotHomes.Length] + Vector3.up * 0.1f, 0f, 0f);
                 Put(new Vector3(10f, 0.5f, 9.5f), 180f);

@@ -130,20 +130,24 @@ namespace ChessFight.RagdollLab
         static void Aim(RagdollPawn pawn, Grudge g, float far) =>
             pawn.Snow.Aim = g.foe.Hips.position + Vector3.up * 0.25f + Flat(g.foe.Hips.linearVelocity) * (far / L.SnowSpeed * 0.8f) + g.off;
 
+        List<Vector3> SnowSpots()
+        {
+            if (snowSpots != null) return snowSpots;
+            snowSpots = new List<Vector3>();
+            foreach (var d in L.SnowDrifts)
+                for (float x = d.x - d.z; x <= d.x + d.z; x += 1.3f)
+                    for (float z = d.y - d.w; z <= d.y + d.w; z += 1.3f)
+                    {
+                        var at = new Vector3(x, 0f, z);
+                        if (YardSnowField.Cover(x, z) > 0.7f && L.BotRoam.Contains(new Vector2(x, z)) && !Barred(at)) snowSpots.Add(at);
+                    }
+            return snowSpots;
+        }
+
         // The nearest place in the drifts it can walk straight to.
         bool NearestSnow(Vector3 from, out Vector3 spot)
         {
-            if (snowSpots == null)
-            {
-                snowSpots = new List<Vector3>();
-                foreach (var d in L.SnowDrifts)
-                    for (float x = d.x - d.z; x <= d.x + d.z; x += 1.3f)
-                        for (float z = d.y - d.w; z <= d.y + d.w; z += 1.3f)
-                        {
-                            var at = new Vector3(x, 0f, z);
-                            if (YardSnowField.Cover(x, z) > 0.7f && L.BotRoam.Contains(new Vector2(x, z)) && !Barred(at)) snowSpots.Add(at);
-                        }
-            }
+            SnowSpots();
             spot = from;
             snowSpots.Sort((a, b) => Flat(a - from).sqrMagnitude.CompareTo(Flat(b - from).sqrMagnitude));
             for (int i = 0; i < snowSpots.Count && i < 6; i++)

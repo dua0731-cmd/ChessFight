@@ -223,6 +223,10 @@ namespace ChessFight.RagdollLab
             Vector3 foot = at - Vector3.up * r;
             bool snow = YardSnowField.Enough(foot);
             if (snow) foreach (var s in sheets) s.Press(at, r);
+            // Over the big keyboard it plays it, key by key.
+            int key = foot.y < .3f ? YardPiano.KeyAt(foot) : -1;
+            if (key != b.key && key >= 0 && course.Piano != null) course.Piano.Struck(foot, Mathf.Clamp(.45f + far / dt * .06f, .45f, .95f));
+            b.key = key;
             b.went += far;
             if (b.went < .3f) return;
             b.went = 0f;

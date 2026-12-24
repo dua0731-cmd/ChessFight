@@ -409,7 +409,9 @@ namespace ChessFight.RagdollLab
                 if (by != null && by == mine) hitAt = Time.unscaledTime;
                 if (who == mine) PawnRushCourseSkills.Current?.ShakeView(note.stone ? .16f : .07f, note.stone ? .3f : .16f);
             }
-            else if (note.body != 1 && !soft)
+            else if (note.body == 1) Startle(note.at);
+            else if (course.Piano != null && course.Piano.Struck(note.at, Mathf.Clamp(speed.magnitude * .05f, .5f, 1f), by != null && by == mine)) { }   // it plays
+            else if (!soft)
             {
                 var figure = course.Pieces != null ? course.Pieces.FigureAt(note.at) : null;
                 if (figure != null) Stick(figure, note.at, speed, 1.15f); else Lay(note.at, normal);
@@ -419,6 +421,13 @@ namespace ChessFight.RagdollLab
             Sound(clack, note.at, .9f, UnityEngine.Random.Range(.95f, 1.05f));
             Drop(note.at + normal * .08f, bounce * 1.1f + Vector3.up * 1.4f);
             if (who != null && who == mine) PracticeYardHud.Current?.Notice(Loc.T("누군가 눈 속에 돌을 숨겼어요!"), 3.5f);
+        }
+
+        // A ball that hit something moving: an eagle there takes fright at it.
+        void Startle(Vector3 at)
+        {
+            foreach (var e in course.Eagles)
+                if (e != null && (at - e.Position).sqrMagnitude < 4f) { e.HitBySnow(!course.Remote); return; }
         }
 
         // The stone out of a ball: it hops off what it hit, lies there a moment, and is gone.
