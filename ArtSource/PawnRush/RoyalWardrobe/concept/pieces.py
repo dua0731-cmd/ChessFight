@@ -1,10 +1,10 @@
 """The model-sheet orders for the pieces of the chosen wardrobe (B, "Mahogany and Crimson"): one object a picture, on a plain ground, for the 3D generator.
 
-    python pieces.py <folder> [trial | first | <piece> ...]     writes <folder>/prompts/<piece>.txt and <folder>/jobs.json;
+    python pieces.py <folder> [trial | first | second | sheets | <piece> ...]     writes <folder>/prompts/<piece>.txt and <folder>/jobs.json;
                                                                 ../../RookRampartModels/concept/paint.py hands them to Codex
 
-"trial" (also when nothing is named) is the three pieces of 2026-12-24. "first" is the first nineteen of the rest (../PLAN.md 5.1): written while the user
-decides how the rest is made, not painted yet.
+"trial" (also when nothing is named) is the three pieces of 2026-12-24. The user chose the same way for the rest that morning: "first" is its clothes, hats
+and small machines (../PLAN.md 5.1), "second" the parts of the walls and of the big machines (5.2), "sheets" the materials of the big flat faces.
 The folder also needs ref/: hall.png and wall.png (the pictures the user chose from: B_hall, B_wall of orders.py) and finish.png (the same as in orders.py).
 Every piece is ordered twice (_a, _b); the better one goes on. A trial of three pieces (the user, 2026-12-24: only a test first, made in 3D on the PC
 itself): a tall piece of furniture, a robe on its stand, a small thing of gold and cloth. The picture decides most of a model, so: the whole object,
@@ -12,6 +12,7 @@ three-quarter view from slightly above, flat light, nothing thin, nothing loose,
 """
 
 import json
+import math
 import os
 import sys
 
@@ -41,6 +42,12 @@ SIDEWAYS = "CAMERA: from the side, so that the shaft points to the right and a l
 GOLD = "the gold plain, warm and only a little shiny, about #D9A640"
 VELVET = "the velvet one deep crimson, about #8C1730, matt and even"
 IVORY = "the ivory cloth warm and matt, about #F0E6D8"
+WOOD = "The wood is one warm red-brown, about #853427, with a very faint broad grain"
+UPRIGHT = "CAMERA: from the front, turned about fifteen degrees to the side, and from the height of its middle. " + LONG_LENS
+FLAT = (
+    "CAMERA: from in front and above, looking down on it by about fifty degrees, so that its whole outline and the thickness of its near edge can be seen. "
+    + LONG_LENS
+)
 
 TRIAL = {
     "wardrobe": (
@@ -317,6 +324,314 @@ CAMERA: straight from the front, at the height of the middle. """
     ),
 }
 
+# The second lot: the parts the walls, the ceiling and the big machines are built of (PLAN.md 5.2). Rules put them in their places, straighten them and lengthen
+# their plain stretches, so every part has a plain stretch, and nothing on it says where it stands.
+SECOND = {
+    "door": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: one single cupboard door of the lowest storey of image 2, alone: taken off, shut and upright. It is two metres wide, four metres high and thirty centimetres thick, all of thick polished red-brown mahogany.
+- One broad flat frame with softly rounded edges goes all round it, on every side as wide as a sixth of the door.
+- Inside the frame one deep plain step all round, and in the middle one big, plain, flat panel that rises again as high as the frame.
+- On the right side of the frame, at half the door's height, one big, plain, round golden knob on a short thick neck.
+No hinges, no keyhole, no second door. Its back is plain and flat.
+"""
+        + QUARTER,
+        f"{WOOD}; {GOLD}.",
+    ),
+    "pillar": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: one short pillar in the design of the big square mahogany pillars of images 1 and 2, alone, without the golden crown. It is one metre and a half wide and deep and four metres and a half high, all of thick polished red-brown mahogany.
+- At the foot one square base of two broad plain steps.
+- On it one thick, plain, square shaft, perfectly straight and upright, everywhere equally wide, its four edges softly rounded, its four faces flat and empty.
+- At the top one square head of two broad plain steps, each standing out a little farther than the one below it, and flat on top.
+No crown, no gold, no panels, no carving.
+"""
+        + QUARTER,
+        f"{WOOD}.",
+    ),
+    "baluster": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: one single baluster of the balcony railing of image 2, alone, without the rail. It is ninety centimetres high and thirty-five centimetres wide: one thick piece of polished red-brown mahogany, perfectly round seen from above, shaped like the body of a chess pawn.
+- At the foot one thick, flat, round disc.
+- On it one full round belly, widest a third of the way up, which draws in to one short thick neck.
+- Round the neck one thick round ring, and at the top one thick, flat, round disc like the one at the foot.
+Nothing on it is thin. No rail, no floor, no second baluster.
+"""
+        + QUARTER,
+        f"{WOOD}.",
+    ),
+    "newel": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: one post of the balcony railing of image 2, alone: the thick square one with the ball on top that stands over every pillar. It is one metre and eighty centimetres high and sixty centimetres wide, all of thick polished red-brown mahogany.
+- One thick, plain, square post with softly rounded edges and flat empty faces, with one plain broader step round its foot.
+- On it one thick, plain, square cap that stands out a little on all four sides.
+- On the cap one short, thick, round neck, and on that one big, smooth, perfectly round mahogany ball, nearly as wide as the post.
+No railing, no balusters, no gold.
+"""
+        + QUARTER,
+        f"{WOOD}.",
+    ),
+    "beam": (
+        "Landscape format, 3:2.",
+        """THE OBJECT: one straight piece of the heavy mahogany beam that runs under the balcony, over the wardrobes, in image 2, alone, cut off straight and flat at both ends. It is three metres long, one metre and a half high and one metre and twenty centimetres deep, all of thick polished red-brown mahogany.
+- The lower half is one broad, plain, flat, upright board.
+- Over it lie two thick plain boards, one on the other, each with a softly rounded front edge. Each stands out in front a good deal farther than what is below it. The upper one is flat and level on top.
+Its profile is the same from end to end, and its back is one flat upright face. No crown, no balusters, no gold.
+CAMERA: from the front, turned about thirty-five degrees to the side, so that the profile can be seen at the cut end, and from the height of its middle. """
+        + LONG_LENS,
+        f"{WOOD}.",
+    ),
+    "window": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: the mahogany frame of the big arched window in the middle of image 2, alone, without the glass and without the ivory stone round it. It is five metres and twenty centimetres wide, seven metres and forty centimetres high and half a metre deep.
+- One thick outer frame with softly rounded edges: straight at the foot and at both sides, one full half circle at the top.
+- One level bar across it where the half circle begins. Below that bar two upright bars and two level bars, which make nine equal fields.
+- In the half circle one smaller half circle on the middle of the level bar, and three short straight bars from it to the outer frame, like the spokes of half a wheel.
+- All bars are square, straight and equally thick, each half as thick as the outer frame.
+- Every field between the bars is an empty hole: the plain background shows through it. No glass, no sky, no trees.
+"""
+        + UPRIGHT,
+        f"{WOOD}.",
+    ),
+    "arch": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: the ivory stone surround of the big arched window in the middle of image 2, alone, without the window in it. It is six metres and sixty centimetres wide, eight metres and twenty centimetres high and seventy centimetres deep.
+- Left and right one broad, flat, plain, upright strip of ivory stone, with one thick, plain, square block at its foot and one where the arch begins.
+- On them one broad, flat, plain arch, a full half circle, as wide as the strips.
+- In the middle of the arch, at its top, one thick plain keystone like a wedge, which stands out a little in front and above.
+- Inside it there is nothing: one single big opening from the ground up to the arch, through which the plain background shows. No sill, no bar across the foot, no window, no curtain, no wall.
+"""
+        + UPRIGHT,
+        "The stone is one warm ivory, about #EBDCC8, matt and even.",
+        SLATE,
+    ),
+    "rosette": (
+        "Square format, 1:1.",
+        """THE OBJECT: one golden flower of the ceiling of images 1 and 2, alone, turned to the viewer. It is one metre and a half wide and forty centimetres thick.
+- One thick, round, golden disc with a rounded edge.
+- On it one open flower of eight broad, plump, rounded petals, all alike, that fill the disc to its edge. The grooves between the petals are broad and shallow.
+- In the middle one big, round, golden button.
+Its back is flat.
+CAMERA: from the front, turned about twenty degrees to the side and a little from above. """
+        + LONG_LENS,
+        f"All of it is gold: {GOLD}.",
+    ),
+    "chandelier_stem": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: the middle stem of one of the golden chandeliers of images 1 and 2, alone, WITHOUT its arms, its candles and its chain. It is three metres high and ninety centimetres wide, all of plain gold and perfectly round seen from above. From the top down:
+- one thick, closed, round ring to hang it by;
+- one thick, smooth, upright stem with two thick round collars;
+- one big, smooth, round body like a flattened ball, the widest part, with one broad plain band round its widest line;
+- under it one smaller round knob, and at the lowest point one small ball.
+No arms, no holes for arms, no cups, no candles.
+CAMERA: from the front, at the height of its middle. """
+        + LONG_LENS,
+        f"All of it is gold: {GOLD}.",
+    ),
+    "chandelier_arm": (
+        "Square format, 1:1.",
+        """THE OBJECT: one single arm of one of the golden chandeliers of images 1 and 2, alone, with its candle. It is one metre and a half long and one metre and a half high.
+- One thick, smooth, round golden arm, everywhere equally thick. At the left it begins level and is cut off straight; it sinks in one soft, broad bow and rises at the right until it stands upright.
+- On its upright end one broad, thick, round golden dish with a rounded edge, and on the dish one short, thick golden cup.
+- In the cup stands one thick, smooth, plain ivory candle with a rounded top, a third as high as the whole object. No wick, no flame, no light, no wax running down.
+No second arm, no stem.
+CAMERA: exactly from the side, so that the whole bow of the arm can be seen, and from slightly above. """
+        + LONG_LENS,
+        f"On the arm, the dish and the cup {GOLD}; the candle a warm ivory, about #F0E6D8, matt.",
+        SLATE,
+    ),
+    "chest": (
+        "Square format, 1:1.",
+        """THE OBJECT: one giant open jewelry chest on its base, the one in the middle at the front of image 1, alone, completely EMPTY and WITHOUT its lid. It is seven metres wide, ten metres long and eight metres and a half high.
+- The lower half is its base: one plain block of mahogany, a little narrower and shorter than the chest that stands on it, with one thick plain step round its foot and one round its top.
+- The upper half is the chest: one long, straight-sided box with thick walls of polished red-brown mahogany.
+- Along the whole upper edge of its walls lies one broad, thick, plain golden rim.
+- Broad, flat, plain golden bands run straight down the outside of the walls from the rim to the foot of the box: three on each long side, two on each short side.
+- It is open at the top and lined with smooth, plain ivory cloth. Its inner floor is flat and empty and lies high: the walls stand only a little over it, by a seventh of the whole height.
+- In the middle of each short side the wall is cut down to that inner floor: one straight opening, nearly half as wide as the side. The golden rim runs down both edges of it.
+No lid, no hinges, no lock, no feet, no jewels, nothing in it.
+CAMERA: from one of its short sides, turned about thirty-five degrees, and from above by about twenty-five degrees, so that one short side, one long side and the inner floor can be seen. """
+        + LONG_LENS,
+        f"{WOOD}; {GOLD}; {IVORY}.",
+        SLATE,
+    ),
+    "chest_lid": (
+        "Landscape format, 3:2.",
+        """THE OBJECT: the lid of one of the giant jewelry chests of image 1, one of the crimson lids with the golden edge that stand open at the left, alone and turned upside down: it lies on its round back like a cradle, its open side up. It is nine metres long, seven metres wide and two metres and a half deep.
+- It is one long half barrel with thick walls. Its two ends are closed by flat, upright, half-round walls.
+- Outside it is covered with crimson velvet, with two broad, plain golden bands across its round back.
+- All along its edge, which lies level at the top, goes one broad, thick, plain golden rim.
+- Inside it is lined with smooth ivory satin: one deep, plain, empty hollow.
+No hinges, no lock, no feet, nothing in it.
+CAMERA: from one of its long sides, turned about twenty-five degrees, and from above by about thirty degrees, so that its round outside and its hollow inside can both be seen. """
+        + LONG_LENS,
+        f"Outside {VELVET}; {GOLD}; inside {IVORY}.",
+        SLATE,
+    ),
+    "lattice": (
+        "Landscape format, 3:2.",
+        """THE OBJECT: one low partition from the inside of the big travelling trunk at the right of image 1, alone. It is five metres wide, one metre and thirty centimetres high and thirty centimetres thick, and one can look through it.
+- At the top one thick, round, straight golden rod from end to end, with one round golden knob at either end.
+- From it hang six broad, thick, straight straps of crimson leather at even distances, one of them at either end.
+- Two such straps run level across them from end to end, one along the foot and one halfway up. Where two straps cross sits one flat round golden stud.
+- Between the straps are square empty holes, twice as wide as a strap: the plain background shows through them.
+No buckles, no cloth, no trunk.
+"""
+        + UPRIGHT,
+        f"The leather is one deep crimson, about #8C1730, matt and even; {GOLD}.",
+    ),
+    "ring": (
+        "Square format, 1:1.",
+        """THE OBJECT: one giant golden ring, a royal finger ring that stands upright on its edge, alone. It is two metres and a half high, and its band is forty centimetres broad.
+- One plain, thick, perfectly round golden band, smooth inside and softly rounded outside. Its round hole is three quarters as wide as the whole ring, and the plain background shows through it.
+- Into the outside of the band eight round crimson stones are sunk at even distances all round, level with the gold: none of them stands out.
+- At its highest point sits one low, plain, round golden cup, a seventh as wide as the ring, and empty.
+No big stone, no claws, no cushion.
+CAMERA: from the front, turned about thirty-five degrees to the side, so that the hole and the outside of the band can both be seen, and from slightly above. """
+        + LONG_LENS,
+        f"On the band and the cup {GOLD}; the stones smooth and deep crimson, about #8C1730.",
+    ),
+    "scepter_head": (
+        "Landscape format, 3:2.",
+        """THE OBJECT: the thick end of a giant royal scepter, like the golden and crimson scepter that lies on the chest at the right of image 1, alone. It lies perfectly level, is four metres long and two metres thick.
+- At its left end one big, smooth, perfectly round ball of crimson enamel, with one broad, flat, plain golden band that runs round it from top to bottom, over its outermost point.
+- Beside the ball one thick golden collar of two round rings.
+- From the collar to the right one straight round shaft, three quarters as thick as the ball and everywhere equally thick: crimson enamel with six straight, broad, flat golden ribs along it at even distances all round. At the right it is cut off straight.
+No knob, no cross, no crown, no pearls.
+"""
+        + SIDEWAYS,
+        f"The enamel is deep crimson, about #8C1730, smooth and solid; {GOLD}.",
+    ),
+    "scepter_shaft": (
+        "Landscape format, 3:2.",
+        """THE OBJECT: one straight piece from the middle of a giant royal scepter, like the golden and crimson scepter that lies on the chest at the right of image 1, alone. It lies perfectly level, is four metres long and one metre and a half thick, perfectly round and everywhere equally thick.
+- It is of crimson enamel, with six straight, broad, flat golden ribs along its whole length at even distances all round.
+- Round its middle one broad, plain golden sleeve, a quarter as long as the whole piece, that stands out only a little. Into the sleeve six big oval crimson stones are sunk all round, level with the gold.
+- At either end one thick golden ring that stands out only a little. Both ends are cut off straight and flat.
+No ball, no knob, no crown, no pearls.
+CAMERA: from the side, turned about twenty-five degrees, so that one of its cut ends can be seen, and from slightly above. """
+        + LONG_LENS,
+        f"The enamel and the stones are deep crimson, about #8C1730, smooth and solid; {GOLD}.",
+    ),
+    "shear_blade": (
+        "Landscape format, 3:2.",
+        """Image 4 is the exact outline of the object, seen straight from above. Keep to its proportions.
+
+THE OBJECT: one single blade of a giant pair of royal tailor's shears, alone, WITHOUT its handle, without the screw and without the second blade. It lies flat. It is five metres long, one metre and thirty centimetres wide and forty centimetres thick: one thick, heavy, simple plate of polished grey steel, level on top.
+- The long side at the bottom of image 4 is the cutting edge: perfectly straight, with one broad, flat, shallow bevel along it from end to end.
+- The long side at the top of image 4 is the back: thick and softly rounded, with one broad, plain golden band along it from end to end, level with the steel.
+- The left end is cut off straight. The right end is broad and blunt with softly rounded corners: it is NOT a point.
+No hole, no writing, no pattern.
+"""
+        + FLAT,
+        f"The steel is plain and only a little shiny, about #A7ACB2; {GOLD}.",
+    ),
+    "shear_handle": (
+        "Landscape format, 3:2.",
+        """Image 4 is the exact outline of the object, seen straight from above. Keep to its proportions: the white spot in it is a hole.
+
+THE OBJECT: one single handle of a giant pair of royal tailor's shears, alone, WITHOUT its blade, without the screw and without the second handle. It lies flat. It is six metres long, two metres and sixty centimetres wide and forty centimetres thick: one thick, heavy, smooth plate of plain gold, everywhere equally thick, level on top, with softly rounded edges.
+- From the left one straight broad arm that grows wider to the right. Its left end is cut off straight.
+- At the right it becomes one big oval finger loop: one very thick, smooth, flat ring round one oval hole. The plain background shows through the hole.
+No stones, no pattern, no cloth.
+"""
+        + FLAT,
+        f"All of it is gold: {GOLD}.",
+    ),
+    "shear_screw": (
+        "Square format, 1:1.",
+        """THE OBJECT: the round plate over the screw of a giant pair of royal tailor's shears, alone. It lies flat. It is six metres wide, half a metre thick and perfectly round, like a low stage.
+- One thick, flat, round golden plate with one thick rounded edge.
+- In its top one broad ring of crimson enamel, halfway between the edge and the middle, level with the gold.
+- In the middle one low, broad, round screw head of polished grey steel, a fifth as wide as the plate, with one broad straight slot across it.
+The whole top is flat and level: nothing on it stands up. No blades, no handles.
+"""
+        + FROM_ABOVE,
+        f"On the plate {GOLD}; the enamel deep crimson, about #8C1730; the steel plain, about #A7ACB2.",
+    ),
+    "hanger": (
+        "Landscape format, 3:2.",
+        """THE OBJECT: one single clothes hanger of the golden rails of image 2, alone. It is one metre and sixty centimetres wide, one metre and ten centimetres high and twenty centimetres thick.
+- One thick, smooth, softly bent shoulder bar of polished red-brown mahogany that falls a little to both sides, with one thick rounded golden cap at either end.
+- On its middle one thick golden collar, and from that one thick, smooth, round golden hook rises and bends over to one side, open like the hook of a question mark.
+No lower bar, no clothes, no rail.
+CAMERA: from the front, turned about fifteen degrees to the side, and from slightly above. """
+        + LONG_LENS,
+        f"{WOOD}; {GOLD}.",
+    ),
+    "rail_hub": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: the head of the tall golden post that carries one giant round clothes rail, alone and cut off below. It is four metres high and two metres and forty centimetres wide, all of plain gold.
+- One thick, straight, smooth, round post, nearly half as thick as the whole object is wide. At the foot it is cut off straight.
+- Not far under its top one broad, round hub, a little thicker than the post, between two thick round rings.
+- From the hub four short, thick, round golden stubs go out level in four directions, like a cross. Each is cut off straight.
+- On the top of the post one short thick neck and one big, smooth, round golden ball.
+No rail, no hooks, no chains, no clothes.
+"""
+        + QUARTER,
+        f"All of it is gold: {GOLD}.",
+    ),
+    "closet": (
+        "Landscape format, 3:2.",
+        """THE OBJECT: the wide, low, open doorway of a built-in mahogany closet, in the design of the wardrobe wall of image 2, alone. It is five metres and twenty centimetres wide, two metres and a half high and forty centimetres deep.
+- Left and right one thick, plain, square mahogany post with one broader plain step at its foot.
+- Across them one straight, plain mahogany board, a little less high than the posts are wide, with a softly rounded front edge that stands out a little in front of the posts.
+- Along the inner edge of both posts and of the board one thick, plain, round golden moulding.
+- Between the posts there is nothing: one single wide opening down to the ground, through which the plain background shows. No doors, no crown, no back wall, no floor, no clothes.
+"""
+        + UPRIGHT,
+        f"{WOOD}; {GOLD}.",
+    ),
+    "ladder": (
+        "Square format, 1:1.",
+        """THE OBJECT: one short, wide wooden ladder that stands upright, alone. It is two metres and forty centimetres wide, just as high, and twenty-five centimetres thick.
+- Left and right one thick, plain, square post of polished red-brown mahogany with softly rounded edges, cut off flat at the top and at the foot.
+- Between them five straight, very thick, round golden rungs at even distances, the lowest just over the foot and the highest just under the top.
+- Between the rungs there is nothing: the plain background shows through.
+"""
+        + UPRIGHT,
+        f"{WOOD}; {GOLD}.",
+    ),
+    "stand": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: one turned mahogany stand, the one that carries the big hat box in the middle at the front of image 1, alone, WITHOUT the hat box. It is three metres high and one metre and thirty centimetres wide at the foot, perfectly round seen from above, all of thick polished red-brown mahogany.
+- At the foot one broad, thick, round base of two plain steps.
+- On it one thick, straight, smooth, round post, everywhere equally thick, with one thick round collar near its foot and one near its top.
+- On top one thick, flat, round plate, nearly as wide as the base and level on top. Nothing stands on it.
+"""
+        + QUARTER,
+        f"{WOOD}.",
+    ),
+    "lamp_post": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: one short golden lamp post of image 1, one of those that carry a green ball, alone and WITHOUT the ball. It is one metre and twenty centimetres high and forty-five centimetres wide, all of plain gold and perfectly round seen from above.
+- At the foot one thick round base of two plain steps.
+- On it one thick, smooth, round post with one thick round ring round its middle.
+- On top one broad, thick, round golden dish with a rounded edge, hollow like a shallow bowl and empty.
+No ball, no lamp, no light, no stones.
+"""
+        + QUARTER,
+        f"All of it is gold: {GOLD}.",
+    ),
+}
+
+# What covers the big flat faces: one material fills a picture from edge to edge, and rules cut seamless tiles out of it.
+SHEETS = {
+    "sheet_mahogany": "polished red-brown mahogany, one warm red-brown, about #853427, with a very faint, broad, soft grain that runs level from the left edge to the right. The picture shows two metres by two metres of one big board, without a joint.",
+    "sheet_velvet": "crimson velvet, one deep crimson, about #8C1730, matt, with a very soft, faint, broad mottling where the pile lies a little this way and that. No folds, no buttons. The picture shows two metres by two metres.",
+    "sheet_satin": "smooth ivory cloth, the lining of the open chests in image 1, one warm ivory, about #F0E6D8, matt, with a very soft, faint, broad mottling. No folds, no buttons, no threads. The picture shows two metres by two metres.",
+    "sheet_plaster": "the plain ivory wall between the windows of image 2, one warm ivory, about #E6D8C3, matt, with a very soft, faint, broad mottling, as of smooth plaster painted by hand. The picture shows four metres by four metres.",
+    "sheet_marble_cream": "the light stone of the chequered floor of image 1: smooth cream marble, about #EADCCB, only a little shiny, with a few very faint, soft, broad veins that are only a little darker. The picture shows four metres by four metres of one big slab, without a joint.",
+    "sheet_marble_red": "the dark stone of the chequered floor of image 1: smooth red-brown marble, about #7A2A2C, only a little shiny, with a few very faint, soft, broad veins that are only a little lighter. The picture shows four metres by four metres of one big slab, without a joint.",
+}
+
+SHEET_HEAD = """A flat material sheet for a palace room in a cheerful party game: ONE single material fills the whole picture from edge to edge, seen exactly straight from the front.
+
+Images 1 and 2 are finished pictures of the room. The material belongs to exactly this room: same colour, same finish.
+Image 3 is another place in the same game. Use it for the finish and nothing else: how soft and clean every surface is.
+
+THE MATERIAL: """
+
 TAIL = """
 FINISH: chunky, toy-like, stylized 3D as in a real-time party game: big clean shapes, softly rounded edges, smooth faces, clear joints between the parts. {stuff}
 
@@ -328,17 +643,69 @@ RULES
 - No pores, no scratches, no carving, no pattern, no thin loose parts. Not photorealistic.
 """
 
+SHEET_TAIL = """
+
+LIGHT: perfectly even from edge to edge: no lamp, no bright middle, no dark corners, no shadows, no reflections.
+
+RULES
+- Nothing but the material: no object, no edge, no joint, no frame, no border, no text.
+- Nothing that catches the eye, so that nobody sees it repeat: no knot, no stain, no single strong line.
+- Soft, calm, broad shapes as in a stylized 3D game. Not a photograph, no noise, no fine lines.
+"""
+
+# The two arms of the shears must fit the shape the game judges, so their orders come with that shape: the outlines of RoyalWardrobeRules.Shears.cs, (along the
+# arm, away from the seam) in metres; "hole" is cut out of the rest.
+OUTLINES = {
+    "shear_blade": {"parts": [[(2.7, 0.03), (2.7, 1.3), (7.6, 1.0), (7.6, 0.03)]]},
+    "shear_handle": {
+        "parts": [[(2.7, 0.05), (2.7, 1.05), (5.7, 1.85), (6.9, 0.05)], ("oval", 6.9, 1.35, 1.7, 1.3)],
+        "hole": ("oval", 6.9, 1.35, 0.85, 0.5),
+    },
+}
+
+
+def outline(path, parts, hole=None):
+    """A flat black picture of a shape on white, its seam side down."""
+    from PIL import Image, ImageDraw
+
+    def points(part):
+        if part[0] != "oval":
+            return part
+        _, x, y, a, b = part
+        return [(x + a * math.cos(t * math.pi / 60), y + b * math.sin(t * math.pi / 60)) for t in range(120)]
+
+    drawn = [points(p) for p in parts]
+    xs, ys = [x for p in drawn for x, _ in p], [y for p in drawn for _, y in p]
+    wide, high = 1536, 1024
+    scale = min(wide * 0.8 / (max(xs) - min(xs)), high * 0.8 / (max(ys) - min(ys)))
+    left, foot = wide / 2 - scale * (max(xs) + min(xs)) / 2, high / 2 + scale * (max(ys) + min(ys)) / 2
+    picture = Image.new("RGB", (wide * 2, high * 2), "white")
+    pen = ImageDraw.Draw(picture)
+    for shape, colour in [(p, "black") for p in drawn] + ([(points(hole), "white")] if hole else []):
+        pen.polygon([(2 * (left + scale * x), 2 * (foot - scale * y)) for x, y in shape], fill=colour)
+    picture.resize((wide, high)).save(path)
+
+
 if __name__ == "__main__":
     folder, names = sys.argv[1], sys.argv[2:] or ["trial"]
-    everything = {**TRIAL, **FIRST}
-    wanted = [n for name in names for n in {"trial": TRIAL, "first": FIRST}.get(name, [name])]
-    os.makedirs(os.path.join(folder, "prompts"), exist_ok=True)
+    lots = {"trial": TRIAL, "first": FIRST, "second": SECOND, "sheets": SHEETS}
+    everything = {**TRIAL, **FIRST, **SECOND}
+    for sub in ("prompts", "ref"):
+        os.makedirs(os.path.join(folder, sub), exist_ok=True)
     jobs = {}
-    for name in wanted:
-        shape, text, stuff, *back = everything[name]
+    for name in [n for lot in names for n in lots.get(lot, [lot])]:
+        refs = ["ref/hall.png", "ref/wall.png", "ref/finish.png"]
+        if name in SHEETS:
+            shape, order = "Square format, 1:1.", SHEET_HEAD + SHEETS[name] + SHEET_TAIL
+        else:
+            shape, text, stuff, *back = everything[name]
+            order = HEAD.format(back=back[0] if back else WHITE) + text + TAIL.format(stuff=stuff)
+        if name in OUTLINES:
+            refs.append(f"ref/{name}.png")
+            outline(os.path.join(folder, refs[-1]), **OUTLINES[name])
         with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(HEAD.format(back=back[0] if back else WHITE) + text + TAIL.format(stuff=stuff))
+            f.write(order)
         for take in "ab":
-            jobs[f"{name}_{take}"] = {"prompt": f"prompts/{name}.txt", "refs": ["ref/hall.png", "ref/wall.png", "ref/finish.png"], "shape": shape}
+            jobs[f"{name}_{take}"] = {"prompt": f"prompts/{name}.txt", "refs": refs, "shape": shape}
     with open(os.path.join(folder, "jobs.json"), "w", encoding="utf-8") as f:
         json.dump(jobs, f, indent=1)
