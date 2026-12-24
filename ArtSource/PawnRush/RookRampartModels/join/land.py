@@ -17,9 +17,16 @@ RIDGE, BEYOND = 29.6, 26.5  # the ground behind the keep, right under the next s
 CASTLE = (0.0, 60.0)
 END = 1400.0  # the haze is whole there (GameSky.HazeEnd)
 SIDE, SOUTH = 69.75, -18.75  # where the rock's edge runs: the grey box's ground ends at 69 and -18
+COURT = (21.5, 157.8, 192.2)  # x to both sides, z: the next section (three courts, all 44 by 36 m) stands here; its moat is deeper than the ridge is high
 FLAT = (67.5, -16.5, 157.0)  # the flat sheets of ground end here, x, south and north; what lies between them and the edge is made here
 TOWERS = {-1: ((66.0, 42.0), (66.0, 81.0), (63.0, 100.5)), 1: ((66.0, 42.0), (66.0, 75.0), (63.0, 100.5))}  # x, z: those that stand over the edge
 ROUND = 9.6  # how far the ground reaches round such a tower's middle
+SLOW = (1.0, 190.0)  # the meadows' slow light and dark (place.SLOW), so many metres across
+# the river's looks (PR_Water.shader): the concept's deep blue, waves 14 m long, hardly a glint; colours as Unity's materials have them (sRGB)
+RIVER = dict(
+    colours=dict(_DeepColor=(0.01, 0.24, 0.41, 1), _ShallowColor=(0.10, 0.47, 0.66, 1), _SkyColor=(0.33, 0.57, 0.82, 1)),
+    floats=dict(_WaveScale=0.07, _WaveStrength=0.8, _WaveSpeed=0.035, _FresnelPower=4, _Glint=0.15, _GlintSharpness=320),
+)
 
 
 # ---------------------------------------------------------------- lines
@@ -322,13 +329,18 @@ def meadow(edges, step=4.0):
     ring = np.concatenate(
         [even(q, step)[:, :2] for q in (edges.far, edges.west[edges.west[:, 1] > 158.4], edges.step, edges.east[edges.east[:, 1] > 158.4])]
     )
+    cx, z0, z1 = COURT
+    hole = even(np.array([(-cx, z0), (cx, z0), (cx, z1), (-cx, z1), (-cx, z0)]), 7.0)[:-1]
     free = points(edges)
-    free = free[~inside(free, ring)]
-    p = np.concatenate([ring, free])
-    n = len(ring)
-    v, _, t, *_ = delaunay_2d_cdt([Vector(q) for q in p], [(i, (i + 1) % n) for i in range(n)], [], 0, 1e-4, False)
+    x, z = free.T
+    free = free[~inside(free, ring) & ((np.abs(x) > cx + 2) | (z < z0 - 2) | (z > z1 + 2))]
+    p = np.concatenate([ring, hole, free])
+    n, m = len(ring), len(hole)
+    closed = [(i, (i + 1) % n) for i in range(n)] + [(n + i, n + (i + 1) % m) for i in range(m)]
+    v, _, t, *_ = delaunay_2d_cdt([Vector(q) for q in p], closed, [], 0, 1e-4, False)
     v, t = np.array([tuple(q) for q in v]), np.array(t)
-    t = t[~inside(v[t].mean(1), ring)]
+    mid = v[t].mean(1)
+    t = t[~inside(mid, ring) & ~inside(mid, hole)]
     x, z = v.T
     y = height(edges, x, z)
     e = 0.35 * spacing(nearest(x, z, edges.banks())[0])

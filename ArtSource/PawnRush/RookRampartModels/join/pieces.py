@@ -1,7 +1,7 @@
 """The shapes of all prepared pieces in one small file (pieces.npz), without their pictures: enough to lay the whole castle again (export.py ... models)
 on a computer that has nothing but Blender.
 
-    python3 pieces.py <folder of the pickles (prepare.py, devices.py)>          writes pieces.npz beside this file
+    python3 pieces.py <folder of the pickles (prepare.py, devices.py, cliff.py)>          writes pieces.npz beside this file
 """
 
 import json
@@ -13,7 +13,7 @@ import numpy as np
 import soup as S
 import wall as W
 
-NAMES = ("wall", "tower", "gate", "ladder", "siege", "knight", "wheel", "planks", "roof")
+NAMES = ("wall", "tower", "gate", "ladder", "siege", "knight", "wheel", "planks", "roof", "rock", "bush")
 
 
 def pack(have, path):

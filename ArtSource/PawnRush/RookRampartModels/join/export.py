@@ -3,8 +3,9 @@
     python3 export.py <folder of the pickles (prepare.py, devices.py)> [models] [pictures]
     blender --background --factory-startup --python export.py -- pieces.npz models      (nothing but Blender; RR_REPO: where to write)
 
-Models: Assets/Resources/RookRampart/Models/<zone>/<model>.fbx and <zone>/LOD/<model>_LOD1.fbx, zones castle (the section's frame), devices (each in the
-frame of the grey-box object it hangs on, RookRampartDressing.cs) and ground. Slots are named "RR | <material>". Pictures: Assets/Art/RookRampart/Textures.
+Models: Assets/Resources/RookRampart/Models/<zone>/<model>.fbx and <zone>/LOD/<model>_LOD1.fbx, zones castle, ground and land (all in the section's
+frame) and devices (each in the frame of the grey-box object it hangs on, RookRampartDressing.cs). Slots are named "RR | <material>". Pictures:
+Assets/Art/RookRampart/Textures.
 A file whose content did not change is left alone, so that git and Unity see only what is new.
 """
 
@@ -20,8 +21,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "preview")]
 sys.dont_write_bytecode = True
 import build as B  # noqa: E402
+import cliff as CL  # noqa: E402
 import colour as C  # noqa: E402
 import ground as G  # noqa: E402
+import land as LA  # noqa: E402
 import light as L  # noqa: E402
 import outfit as O  # noqa: E402
 import pieces as Q  # noqa: E402
@@ -35,11 +38,11 @@ MODEL_META = "ArtSource/Common/ModelImportTemplate.fbx.meta"
 COLOUR_META, NORMAL_META = ("Assets/Art/RoyalClockTower/Textures/CT_Stone_%s.png.meta" % n for n in ("Albedo", "Normal"))
 MATERIAL = "Assets/Resources/RoyalClockTower/Materials/CT_Stone.mat"
 CHUNK = 18.0  # a long wall is drawn in pieces about this long, so that only the near ones are drawn whole
-SIZES = dict(wall=2048, tower=2048, gate=2048, siege=2048)  # pictures wider than 1024
-LAWN = dict(x=(-69.0, 69.0), z=(-18.0, 60.0))  # the meadow the grey box has; round it the rock falls away
+SIZES = dict(wall=2048, tower=2048, gate=2048, siege=2048, rock=2048)  # pictures wider than 1024
 EDGE = dict(x=(-34.0, 6.0), z=(-0.5, 23.5))  # the picture that says how far the bare earth's edge is (RR_Ground.shader) lies over this
 SHADER = ART + "/Shaders/RR_Ground.shader"
-FAR = ("wall", "tower", "gate", "rook", "ladder", "siege", "knight", "wheel", "planks", "roof")  # the generated pieces; the floors' pictures repeat as well
+WATER, WAVES = "Assets/Art/PawnRushMap/Shaders/PR_Water.shader", "Assets/Art/PawnRushMap/Resources/PR_Water_Normal.png"  # the other maps' water
+FAR = ("wall", "tower", "gate", "rook", "ladder", "siege", "knight", "wheel", "planks", "roof", "rock", "bush")  # the generated pieces; the floors' pictures repeat as well
 SMOOTH = dict(roof=0.3, rook=0.22)  # how polished; everything else is dull
 DULL = 0.12
 
@@ -49,6 +52,11 @@ DULL = 0.12
 
 def guid(path):
     return hashlib.md5(("chessfight:" + path).encode()).hexdigest()
+
+
+def known(path):
+    """the guid of a file that is not ours"""
+    return open(os.path.join(REPO, path + ".meta"), encoding="utf-8").read().split("guid: ")[1].split()[0]
 
 
 def write(path, data):
@@ -241,18 +249,20 @@ def lines(*spans):
     return np.unique(np.round(np.concatenate([np.linspace(a, b, max(int(round((b - a) / d)), 1) + 1) for a, b, d in spans]), 6))
 
 
-def lawn():
-    """the meadow before the walls and the lower ward up to the middle wall, with the attackers' bank; the inner bailey; the ditch's floor"""
+def lawn(edges):
+    """the castle's own ground: the meadow before the walls and the lower ward up to the middle wall, with the attackers' bank; the inner bailey; the
+    ditch's floor; and round them the turf down to the rock's edge (land.py)"""
     flat = lambda X, Z: np.zeros_like(X)  # noqa: E731
     x0, x1, z0, z1, _ = P.MOUND
     bank = (x0 - 1.0, x1 + 1.0, z0 - 6.0, z1 + 0.5)
-    (a, b), (c, _) = LAWN["x"], LAWN["z"]
+    lap = 0.03  # flat sheets run on a finger under their neighbours, so that no crack stands open where only one of them has a point
+    b, c, north = LA.FLAT[0] + lap, LA.FLAT[1] - lap, LA.FLAT[2] - 4.0 + lap
+    a = -b
     across = lines((bank[0], x0 - 0.7, 0.3), (x0 - 0.7, x0 + 0.7, 0.1), (x0 + 0.7, x1 - 0.7, 0.9), (x1 - 0.7, x1 + 0.7, 0.1), (x1 + 0.7, bank[1], 0.3))
     out = [sheet(across, lines((bank[2], z0 - 5.0, 0.5), (z0 - 5.0, z0, 0.36), (z0, bank[3], 0.8)), P.ground_height)]
-    lap = 0.03  # the flat sheets run on a finger under the bank's, so that no crack stands open where only one of them has a point
     out += [sheet([a, b], [c, bank[2] + lap], flat), sheet([a, bank[0] + lap], [bank[2], bank[3]], flat), sheet([bank[1] - lap, b], [bank[2], bank[3]], flat)]
     # northward up to 5 m inside the middle wall's face, whose foot stands on it
-    edge = [(-69.0, 81.0), (-17.4, 74.0), (-17.4, 60.0), (17.4, 60.0), (17.4, 62.0), (69.0, 76.0)]
+    edge = [(a, 81.0), (-17.4, 74.0), (-17.4, 60.0), (17.4, 60.0), (17.4, 62.0), (b, 76.0)]
     for (xa, za), (xb, zb) in zip(edge, edge[1:]):
         if xb > xa:
             s = sheet([xa, xb], [bank[3] - lap, za], flat)
@@ -261,38 +271,18 @@ def lawn():
                 s.P[:, :, 2] = np.where(far, -(za + (zb - za) * (s.P[:, :, 0] - xa) / (xb - xa)), s.P[:, :, 2])
                 s = S.Soup(s.P, s.N, metres(s.P))
             out.append(s)
-    bailey = sheet([a, b], [105.0, 153.0], lambda X, Z: np.full_like(X, B.BAILEY))
+    bailey = sheet([a, b], [105.0, north], lambda X, Z: np.full_like(X, B.BAILEY))
     ditch = sheet([a, b], [66.0, 108.0], lambda X, Z: np.full_like(X, B.DITCH + 0.01))
-    made = {"lawn": [("lawn", B.joined(out))], "inner bailey": [("lawn", bailey)], "ditch floor": [("ditch", ditch)]}
-    for i, (x, z, r, _, _) in enumerate(B.TOWERS):
-        if abs(x) + r > b:  # it stands over the edge
-            low = z > bank[3] + 40
-            top, side = apron(x, z, r + 2.1, B.DITCH + 0.01 if low else 0.0, b)
-            made["apron %d" % (i + 1)] = [("ditch" if low else "lawn", top), ("ditch", side)]
-    return made
+    return {"lawn": [("lawn", B.joined(out))], "inner bailey": [("lawn", bailey)], "ditch floor": [("ditch", ditch)], **LA.ground(edges)}
 
 
-def apron(x, z, r, y, edge, deep=10.0, n=24):
-    """the ground under a tower that stands over the grey box's edge: a piece of a disc out of the edge, and its side of rock going down and in. No
-    collider: whoever stands outside the castle there falls as before"""
-    side = np.sign(x)
-    a = np.linspace(-1, 1, n + 1) * np.arccos((edge - abs(x)) / r)
-    rim = np.stack([side * (abs(x) + r * np.cos(a)), np.full(n + 1, y), -(z + r * np.sin(a))], 1)
-    foot = np.array([x, 0, -z]) + (rim - np.array([x, y, -z])) * np.array([0.7, 1, 0.7]) + np.array([0, y - deep, 0])
-    mid = np.broadcast_to(np.array([side * edge, y, -z]), (n, 3))
-    top = np.stack([mid, rim[:-1], rim[1:]], 1)
-    up = np.broadcast_to(np.array([0, 1.0, 0]), top.shape)
-    wall = np.concatenate([np.stack([rim[:-1], foot[:-1], foot[1:]], 1), np.stack([rim[:-1], foot[1:], rim[1:]], 1)])
-    out = np.stack([side * np.cos(a), np.full(n + 1, -0.3), -np.sin(a)], 1)
-    wn = np.concatenate([np.stack([out[:-1], out[:-1], out[1:]], 1), np.stack([out[:-1], out[1:], out[1:]], 1)])
-    made = []
-    for p, n_ in ((top, up), (wall, wn)):
-        g = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
-        k = (g * n_.mean(1)).sum(1) < 0  # every triangle faces out
-        p, n_ = p.copy(), n_.copy()
-        p[k], n_[k] = p[k][:, ::-1], n_[k][:, ::-1]
-        made.append(S.Soup(p.astype(np.float32), n_.astype(np.float32), metres(p)))
-    return made
+def land(edges, have):
+    """what lies round the castle: the meadows, their edge over the river's rocks, the river (land.py), the rocks and the bushes (cliff.py)"""
+    n = fbx(GAME + "/Models/land/meadow.fbx", {**LA.meadow(edges), **LA.river(edges)})
+    near, far, away = CL.cliffs(have["rock"], edges)
+    n += fbx(GAME + "/Models/land/rocks.fbx", near)
+    fbx(GAME + "/Models/land/LOD/rocks_LOD1.fbx", far)
+    return n + fbx(GAME + "/Models/land/far_side.fbx", {**away, **CL.bushland(have["bush"], edges)})
 
 
 # ---------------------------------------------------------------- pictures and materials
@@ -367,22 +357,21 @@ def ground(folder):
     im = np.clip((0.5 - P.earth(X, Z) / 3) * 255 + 0.5, 0, 255).astype(np.uint8)
     assert not np.concatenate([im[0], im[-1], im[:, 0], im[:, -1]]).any()  # the lawn goes on beyond it
     e = png(ART + "/Textures/RR_GroundEdge.png", im, w, COLOUR_META, "metres", sRGBTexture=0, textureCompression=0, wrapU=1, wrapV=1)
-    for n, edge, bare in (("grass", e, 0), ("ditch", None, 1)):
-        colours = {}
-        for m, slot in (("grass", "_Grass"), ("earth" if n == "grass" else n, "_Earth")):
+    for name, earth, edge, bare, slow in (("RR_Lawn", "earth", e, 0, P.SLOW), ("RR_Meadow", "earth", None, 0, LA.SLOW), ("RR_Ditch", "ditch", None, 1, P.SLOW)):
+        colours = {"_EdgeBox": (x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)), "_Slow": (*slow, 0, 0)}
+        for slot, n, m in (("_Grass", "grass", "grass"), ("_Earth", "earth", earth)):
             colour, strong, size, _ = P.GROUND[m]
-            colours[slot + "Mean"] = (*looks["grass" if m == "grass" else "earth"], size)
+            colours[slot + "Mean"] = (*looks[n], size)
             colours[slot + "Color"] = (*colour, strong)
-        colours["_EdgeBox"] = (x0, z0, 1 / (x1 - x0), 1 / (z1 - z0))
-        colours["_Slow"] = (*P.SLOW, 0, 0)
-        shaded("RR_Lawn" if n == "grass" else "RR_Ditch", SHADER, {"_Grass": g["grass"], "_Earth": g["earth"], "_Edge": edge}, dict(_Bare=bare, _Smoothness=0.05), colours)
+        shaded(name, guid(SHADER), {"_Grass": g["grass"], "_Earth": g["earth"], "_Edge": edge}, dict(_Bare=bare, _Smoothness=0.05), colours)
+    shaded("RR_River", known(WATER), {"_WaveMap": known(WAVES)}, LA.RIVER["floats"], LA.RIVER["colours"])
 
 
 def shaded(name, shader, pictures, floats, colours):
-    """a material of a shader of our own"""
+    """a material of a shader (its guid) that is not URP's"""
     path = "%s/Materials/%s.mat" % (GAME, name)
     tex = "    - %s:\n        m_Texture: %s\n        m_Scale: {x: 1, y: 1}\n        m_Offset: {x: 0, y: 0}\n"
-    text = MATERIAL_HEAD % (name, guid(shader))
+    text = MATERIAL_HEAD % (name, shader)
     text += "".join(tex % (k, "{fileID: 2800000, guid: %s, type: 3}" % v if v else "{fileID: 0}") for k, v in sorted(pictures.items()))
     text += "    m_Ints: []\n    m_Floats:\n" + "".join("    - %s: %g\n" % i for i in sorted(floats.items()))
     text += "    m_Colors:\n" + "".join("    - %s: {r: %.6g, g: %.6g, b: %.6g, a: %.6g}\n" % (k, *v) for k, v in sorted(colours.items()))
@@ -461,5 +450,6 @@ if __name__ == "__main__":
         total = [0, 0]
         castle(folder, have, total)
         devices(have, total)
-        fbx(GAME + "/Models/ground/ground.fbx", lawn())
+        edges = LA.Edges()
         print("one of every model, near and far: {:,} and {:,} triangles".format(*total))
+        print("the ground and the land: {:,} triangles".format(fbx(GAME + "/Models/ground/ground.fbx", lawn(edges)) + land(edges, have)))

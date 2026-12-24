@@ -81,6 +81,16 @@ namespace ChessFight.PawnRush.Editor
             new Shot("roof", 2.2, V(-27f, 35f, 88f), V(-4f, 36f, 108f), 60f),
             new Shot("keep", 4.0, V(-5f, 33f, 112f), V(0f, 32f, 147f), 60f),
             new Shot("back", 4.0, V(2f, 41f, 143f), V(-6f, 8f, 40f), 60f),
+            // The land round the castle, from the walls one climbs (RookRampartLand); the last two look through the last building's
+            // door and back at it from the next section, where the land must be gone.
+            new Shot("west", 2.0, V(-54f, 10.4f, 33f), V(-118f, -8f, -6f), 60f),
+            new Shot("east", 2.0, V(54f, 10.4f, 33f), V(118f, -8f, -6f), 60f),
+            new Shot("south", 2.0, V(0f, 9.8f, 20.5f), V(6f, -3f, -60f), 60f),
+            new Shot("river", 2.0, V(-55f, 18.4f, 77f), V(-128f, -6f, 42f), 60f),
+            new Shot("high", 2.0, V(-13.5f, 34.6f, 121f), V(-120f, 0f, 78f), 60f),
+            new Shot("ridge", 2.0, V(-24f, 27f, 104f), V(-46f, 16f, 156f), 60f),
+            new Shot("door", 2.0, V(.4f, 32.4f, 138f), V(-.2f, 32.6f, 150f), 60f),
+            new Shot("beyond", 2.0, V(1.6f, 33f, 160f), V(-.4f, 32.4f, 147f), 60f),
         };
 
         static RookRampartPlayShots()
@@ -166,6 +176,8 @@ namespace ChessFight.PawnRush.Editor
                      + dressing.Lods.Count + ", triangles near " + N(dressing.Near) + ", far " + N(dressing.Far) + (dressing.Missing.Length > 0 ? ", MISSING" + dressing.Missing : ""));
                 Unpainted();
                 Standing();
+                var land = section.GetComponentInChildren<RookRampartLand>(true);
+                Line(land == null ? "no land round it" : "the land round it: " + land.Parts + " parts");
                 int made = 0;
                 foreach (var shot in All)
                 {
@@ -206,7 +218,8 @@ namespace ChessFight.PawnRush.Editor
                         cost = ", median " + ms[timed / 2].ToString("0.0", CultureInfo.InvariantCulture) + " ms";
                     }
                     Drawn(out long triangles, out int renderers);
-                    Line("rr_" + shot.name + ": clock " + at.ToString("0.0", CultureInfo.InvariantCulture) + " s, " + N(triangles) + " triangles in " + renderers + " renderers" + cost);
+                    Line("rr_" + shot.name + ": clock " + at.ToString("0.0", CultureInfo.InvariantCulture) + " s, " + N(triangles) + " triangles in " + renderers + " renderers"
+                         + (land != null && !land.Shown ? ", the land not drawn" : "") + cost);
                     target.Release();
                     Destroy(target);
                 }

@@ -165,6 +165,7 @@ def pictures(have, folder, stone=C.STONE):
         out[n] = (C.timber(have[n]["pics"][0]), have[n]["pics"][1])
     out["knight"] = (C.calmer(have["knight"]["pics"][0], 0.5), have["knight"]["pics"][1])
     out["roof"] = (C.shingles(have["roof"]["pics"][0]), have["roof"]["pics"][1])
+    out.update({n: (C.toward(have[n]["pics"][0], code), have[n]["pics"][1]) for n, code in (("rock", C.ROCK), ("bush", C.LEAF)) if n in have})
     out = {n: L.whole(*p) for n, p in out.items()}
     out["slabs"] = (C.toward(slab, stone), None)
     for n, c in zip(("board light", "board dark"), C.BOARD):

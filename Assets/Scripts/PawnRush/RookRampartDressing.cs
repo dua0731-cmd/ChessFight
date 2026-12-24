@@ -25,7 +25,7 @@ namespace ChessFight.PawnRush
     [DefaultExecutionOrder(1000)]
     public sealed class RookRampartDressing : MonoBehaviour
     {
-        const string ModelFolder = "RookRampart/Models/", MaterialFolder = "RookRampart/Materials/RR_";
+        const string ModelFolder = "RookRampart/Models/", MaterialFolder = "RookRampart/Materials/RR_", Land = "land/";
 
         // Off: the grey box as the builder made it (a switch for comparing). LodOn off: every model drawn whole.
         public static bool Enabled = true, LodOn = true;
@@ -66,6 +66,11 @@ namespace ChessFight.PawnRush
             yield return new Hang("castle/flat", null, "RR board square");
             yield return new Hang("ground/ground", null, "RR glacis and lower ward", "RR lower ward by the middle wall", "RR ditch floor", "RR inner bailey",
                                   "RR siege mound*");
+            // The land round the castle, without a collider: the river in its gorge, the meadows, the hills, the rocks of the castle's
+            // side, and what is never seen from close by, the other bank's rocks and the bushes there (RookRampartLand).
+            yield return new Hang(Land + "meadow", null, "RR cliff*");
+            yield return new Hang(Land + "rocks", null);
+            yield return new Hang(Land + "far_side", null);
             // The devices.
             for (int i = 1; i <= RookRampartTimes.Ladders.Length; i++)
                 yield return new Hang(i % 2 == 1 ? "devices/ladder_a" : "devices/ladder_b", "RR siege ladder " + i,
@@ -102,6 +107,7 @@ namespace ChessFight.PawnRush
         {
             if (!Enabled) return;
             var darkLids = DarkLids();
+            var land = new List<Renderer>();
             foreach (var hang in Hangs())
             {
                 var fbx = Resources.Load<GameObject>(ModelFolder + hang.model);
@@ -115,7 +121,8 @@ namespace ChessFight.PawnRush
                 if (hang.on == null) hosts.Add(transform); else Find(transform, hang.on, hosts);
                 foreach (var host in hosts)
                 {
-                    HangOn(host, fbx, far);
+                    var model = HangOn(host, fbx, far);
+                    if (hang.model.StartsWith(Land, StringComparison.Ordinal)) land.AddRange(model.GetComponentsInChildren<Renderer>(true));
                     foreach (var pattern in hang.covers) Cover(host, pattern, Covered);
                 }
             }
@@ -127,6 +134,7 @@ namespace ChessFight.PawnRush
             RookRampartLight.AddTo(gameObject);
             if (Models == 0) return;
             RookRampartWayDecals.AddTo(gameObject);
+            RookRampartLand.AddTo(gameObject, land);
             Flags();
             if (RookRampartFx.Enabled)
             {
@@ -157,7 +165,7 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ hanging
 
-        void HangOn(Transform host, GameObject fbx, GameObject far)
+        Transform HangOn(Transform host, GameObject fbx, GameObject far)
         {
             // The FBX is written -Z forward, Y up: a half turn about y lands Blender's x, y, z on Unity's x, z, y. A scaled host
             // (a wheel's cylinder, a trolley's box) is undone, so the model keeps its metres.
@@ -184,7 +192,7 @@ namespace ChessFight.PawnRush
                     bool dark = r.sharedMaterial != null && r.sharedMaterial.name.EndsWith("Dark", StringComparison.Ordinal) && !r.name.Contains("square");
                     if (host == transform) r.shadowCastingMode = dark ? ShadowCastingMode.TwoSided : ShadowCastingMode.Off;
                 }
-                return;
+                return pivot;
             }
             var copy = Copy(far, pivot);
             foreach (var r in copy.GetComponentsInChildren<Renderer>(true))
@@ -202,6 +210,7 @@ namespace ChessFight.PawnRush
                 group.SetLODs(new[] { new LOD(Mathf.Clamp(height, CullBelow + .001f, .99f), new[] { view }), new LOD(CullBelow, new[] { r }) });
                 Lods.Add(group);
             }
+            return pivot;
         }
 
         GameObject Copy(GameObject fbx, Transform under)
