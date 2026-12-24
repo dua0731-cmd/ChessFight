@@ -53,6 +53,17 @@ def _pixels(im):
     return (a.reshape(im.size[1], im.size[0], 4)[::-1, :, :3].clip(0, 1) * 255 + 0.5).astype(np.uint8)
 
 
+def _floats(im):
+    a = np.empty(im.size[0] * im.size[1] * 4, np.float32)
+    im.pixels.foreach_get(a)
+    return a.reshape(im.size[1], im.size[0], 4)[::-1, :, :3].copy()
+
+
+def _srgb8(c):
+    c = c.clip(0, 1)
+    return (np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055) * 255 + 0.5).astype(np.uint8)
+
+
 def _soup(o):
     me = o.data
     me.calc_loop_triangles()
@@ -156,8 +167,10 @@ def half(light, ratio=0.5, crease=40, weld=3e-4, round_=None):
     return S.Soup(out.P, out.N, out.UV + np.array([FAR, 0], np.float32))
 
 
-def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, samples=4):
-    """high: a dense soup with `base` (PIL) on it -> (light soup, colour picture, normal picture of half the size (OpenGL, tangent space))"""
+def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, samples=4, relief=None, again=None):
+    """high: a dense soup with `base` (PIL) on it -> (light soup, colour picture, normal picture of half the size (OpenGL, tangent space)).
+    relief: the high soup's own normal picture (PIL, OpenGL), when it is not dense itself but has been made light once already
+    again: how far to look a second time for what lies out of `reach` (spots that would stay black)"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -192,6 +205,11 @@ def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, sample
     t.image = im
     nt.links.new(t.outputs[0], e.inputs[0])
     nt.links.new(e.outputs[0], out.inputs[0])
+    if again:  # one more than the colour is, so that a spot no ray reached (0) is told from a black one
+        k = nt.nodes.new("ShaderNodeVectorMath")
+        k.inputs[1].default_value = (1, 1, 1)
+        nt.links.new(t.outputs[0], k.inputs[0])
+        nt.links.new(k.outputs[0], e.inputs[0])
     hi.data.materials.append(mh)
     ml = bpy.data.materials.new("low")
     ml.use_nodes = True
@@ -201,10 +219,36 @@ def lighten(high, base, tris, size=2048, reach=0.05, crease=40, angle=66, sample
     _only(hi, lo)
     pics = []
     for kind, srgb in (("EMIT", True), ("NORMAL", False)):
-        node.image = _picture(kind, size if srgb else size // 2, srgb)
         if kind == "NORMAL":  # the dense mesh's shape, not its flat emission
             b = nt.nodes.new("ShaderNodeBsdfDiffuse")
             nt.links.new(b.outputs[0], out.inputs[0])
-        bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=3 * reach, margin=8, margin_type="EXTEND")
-        pics.append(_pixels(node.image))
+            if relief is not None:
+                r = bpy.data.images.new("relief", relief.width, relief.height)
+                r.colorspace_settings.name = "Non-Color"
+                r.pixels.foreach_set((np.asarray(relief.convert("RGBA"), np.float32)[::-1] / 255).ravel())
+                r.pack()
+                t2, k = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeNormalMap")
+                t2.image = r
+                nt.links.new(t2.outputs[0], k.inputs["Color"])
+                nt.links.new(k.outputs[0], b.inputs["Normal"])
+
+        def bake(reach):
+            node.image = _picture(kind, size if srgb else size // 2, srgb and not again)
+            bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=3 * reach, margin=8, margin_type="EXTEND")
+            return node.image
+
+        if not again:
+            pics.append(_pixels(bake(reach)))
+            continue
+        near = _floats(bake(reach))
+        if srgb:
+            lost = near[..., 0] < 0.5
+            if lost.any():
+                near = np.where(lost[..., None], _floats(bake(again)), near)
+            pics.append(_srgb8(near - 1))
+        else:
+            lost = lost[::2, ::2] | lost[1::2, ::2] | lost[::2, 1::2] | lost[1::2, 1::2]
+            if lost.any():
+                near = np.where(lost[..., None], _floats(bake(again)), near)
+            pics.append((near.clip(0, 1) * 255 + 0.5).astype(np.uint8))
     return _soup(lo), *pics

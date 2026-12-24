@@ -1,0 +1,93 @@
+"""Pictures of the whole hall outside Unity: the joined models where the grey box has theirs, the grey box itself for what has no model yet.
+
+python look.py VIEW[,VIEW...] [draft] [far]        <work>/out/look/<view>.jpg
+"""
+
+import sys
+import time
+
+import atlas as A
+import bpy
+import hall as H
+import numpy as np
+import place as P
+import tiles
+from grey import Grey
+from show import Show
+from where import out
+
+
+VIEWS = {  # eye, what it looks at, how wide (degrees)
+    "entry": ((0, 6.0, -1.5), (0, 9.5, -60), 62),
+    "lane": ((-7.5, 11.2, -24), (-3.0, 9.0, -60), 62),
+    "wall": ((9.0, 12.5, -30), (-15, 13.5, -52), 60),
+    "front": ((9.0, 13.0, -41.3), (-15, 13.0, -41.3), 66),
+    "land": ((0, 11.0, -84), (0, 10.0, -130), 62),
+    "table": ((5, 12.0, -121), (-14, 12.0, -150), 66),
+    "above": ((0, 27.5, -70), (0, 5.0, -110), 70),
+    "back": ((3, 18.5, -178), (0, 12.0, -120), 66),
+    "ceiling": ((0, 9.0, -30), (0, 27.0, -52), 70),
+}
+FINISH = dict(mahogany=(0.6, 0.12), velvet=(0.95, 0.03), satin=(0.6, 0.15), plaster=(0.9, 0.05), niche=(0.95, 0.03), marble=(0.35, 0.25), sky=(1.0, 0.0))
+NICHE = (0.62, 0.50, 0.43)  # the niches' ivory lies in the shade
+
+
+def material(show, m):
+    """a material by its name, with the pictures it has in the game"""
+    if m in A.GROUPS or m == "far":
+        base, normal, _ = A.book(m)
+        return show.material(base, None if m == "far" else normal, key=m, spec=0.12)
+    base, normal = tiles.load("plaster" if m == "niche" else m)
+    rough, spec = FINISH[m]
+    return show.material(base, normal, rough, spec, key=m, tint=NICHE if m == "niche" else (1, 1, 1), glow=0.9 if m == "sky" else 0.0)
+
+
+def scene(which="near", keep=None, grey=True, near=None):
+    """keep(model, at): which of the placed models to draw; near(at): which are drawn near when `which` is far"""
+    g, show, meshes, lacking, n = Grey(), Show(), {}, {}, [0, 0]
+    for name, at, yaw, flip in P.hall(g):
+        if keep and not keep(name, at):
+            continue
+        w = "near" if near and near(at) else which
+        if (name, w) not in meshes:
+            meshes[name, w] = [show.mesh(s, material(show, m)) for m, s in H.made(name, w)] if name in H.MODELS else None
+        if meshes[name, w] is None:
+            lacking[name] = lacking.get(name, 0) + 1
+            continue
+        for me in meshes[name, w]:
+            show.put(me, at, yaw, flip)
+            n[0] += len(me.polygons)
+        n[1] += 1
+    print("models placed: %d, triangles %d" % (n[1], n[0]))
+    if lacking:
+        print("no model yet:", ", ".join("%s x%d" % kv for kv in sorted(lacking.items())))
+    if grey:
+        shell = lambda o: o["name"].startswith("RW wall ") and "ridge" not in o["name"] or o["name"] in ("RW roof", "RW roof chamber")  # noqa: E731
+        s, kind = g.soup(lambda o: o["shown"] and not o["path"].startswith("RW hall") and not shell(o))
+        for k, c in {0: (0.50, 0.485, 0.455), 1: (0.155, 0.145, 0.135), 2: (0.9, 0.12, 0.06)}.items():
+            if (kind == k).any():
+                show.add(s.pick(kind == k), show.material(c, rough=0.9, spec=0.05))
+    return show
+
+
+def light(show, sky=0.75, fill=0.75):
+    show.lights(sky=sky, sun=0.0, fill=fill, skyc=(1, 0.97, 0.94))
+    for z in range(13, 184, 19):  # the chandeliers' light, soft
+        lamp = bpy.data.objects.new("c", bpy.data.lights.new("c", "AREA"))
+        lamp.data.energy, lamp.data.size, lamp.data.color = 2600, 14, (1, 0.9, 0.78)
+        lamp.location = (0, z, 25.5)
+        show.S.collection.objects.link(lamp)
+
+
+if __name__ == "__main__":
+    views, draft = sys.argv[1].split(","), "draft" in sys.argv
+    t = time.time()
+    e = np.mean([VIEWS[v][0] for v in views], 0)
+    show = scene("far", near=(lambda at: abs(at[2] - e[2]) < 25) if "far" not in sys.argv else None)
+    light(show)
+    print("built in %.1f s" % (time.time() - t))
+    for v in views:
+        t = time.time()
+        eye, to, fov = VIEWS[v]
+        show.shoot(out("look/" + v + ".jpg"), eye, to, fov=fov, size=(960, 540) if draft else (1600, 900), spp=16 if draft else 36)
+        print(v, "%.1f s" % (time.time() - t))
