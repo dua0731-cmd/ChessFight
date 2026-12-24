@@ -44,6 +44,23 @@ def by_height(table, z):
     return blend(table[i][1], table[i + 1][1], (z - heights[i]) / (heights[i + 1] - heights[i]))
 
 
+def upright(hips, waist, chest, head):
+    """A piece's bones by height, for the matches: with the hips up to the first height, bent over the waist up to the second, with
+    the chest up to the third and with the head from the last on. The game draws a piece smaller than it is here, about the ground
+    (RagdollPawn.PieceScale), but on the pawn's joints: its neck joint, .609 up, then lies at .609 / that scale. The head has to
+    leave the chest there, over the arms; where it left lower down, the body turned with it past the arms, which hang on the chest,
+    and the skin between them was crushed."""
+    spine = "Hips", "Spine", "Spine1", "Spine2"
+    rows = []
+    for t in np.linspace(0, 1, 7):
+        k, over = divmod(3 * float(ramp(0, 1, t)), 1)
+        k, over = (int(k), over) if k < 3 else (2, 1.0)
+        rows.append((hips + (waist - hips) * t, blend({spine[k]: 1.0}, {spine[k + 1]: 1.0}, over)))
+    for t in np.linspace(0, 1, 9)[0 if chest > waist else 1:]:
+        rows.append((chest + (head - chest) * t, blend({"Spine2": 1.0}, {"Head": 1.0}, float(ramp(0, 1, t)))))
+    return rows
+
+
 def corners(columns, high):
     """CORNERS for an opening of another size than DOOR: along its bottom, up behind, back along its top and down in front."""
     wide = len(columns) - 1

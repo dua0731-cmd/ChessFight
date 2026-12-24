@@ -4,7 +4,7 @@ import numpy as np
 import face
 import pawn
 from arms import Arm
-from skin import BODY, AROUND, EYE, GLINT, LASH, LEFT, RIGHT, Skin, by_height, corners, curve, dome
+from skin import BODY, AROUND, EYE, GLINT, LASH, LEFT, RIGHT, Skin, by_height, corners, curve, dome, upright
 
 ROUNDER = .9926      # as the pawn's: thirty-two sides where the old outline of sixteen ran on average
 
@@ -30,13 +30,9 @@ CAP = dome(1.3667, .1719, .1684, (-4.7, 6, 17, 28, 39, 50, 61))
 KNOB, KNOB_WIDE, KNOB_HIGH = 1.5669, .0418, .0410
 BALL_OUT, BALL_UP, BALL = .2525, 1.4405, .0336
 
-# the bones by height. The shared file, and the Pawn Rush one
-SHARED = [
-    (.253, dict(Hips=1)), (.341, dict(Spine=.92, Spine1=.08)), (.347, dict(Spine=.84, Spine1=.16)),
-    (.394, dict(Spine1=.92, Spine=.08)), (.404, dict(Spine1=.99, Spine=.01)), (.416, dict(Spine1=.99, Spine2=.01)),
-    (.448, dict(Spine1=.63, Spine2=.37)), (.502, dict(Spine2=1)), (.566, dict(Spine2=.57, Head=.43)),
-    (.631, dict(Head=.98, Spine2=.02)), (.696, dict(Head=1))]
-PAWN_RUSH = [
+# the bones by height: in the matches, and in the emote films, which were made with these
+MATCH = upright(.310, .730, .870, 1.04)
+FILM = [
     (.170, dict(Hips=1)), (.197, dict(Hips=.94, Spine=.06)), (.253, dict(Hips=.70, Spine=.27, Spine1=.03)),
     (.341, dict(Spine=.58, Hips=.30, Spine1=.12)), (.347, dict(Spine=.58, Spine1=.36, Hips=.06)),
     (.394, dict(Spine1=.71, Spine=.29)), (.404, dict(Spine1=.89, Spine=.08, Spine2=.03)),
@@ -44,7 +40,7 @@ PAWN_RUSH = [
     (.502, dict(Spine2=.74, Spine1=.21, Head=.05)), (.566, dict(Spine2=.66, Head=.30, Spine1=.04)),
     (.631, dict(Head=.85, Spine2=.15)), (.696, dict(Head=1))]
 
-SHOULDER = np.array([.1060, .0140, .8030])           # what the arm turns about, inside the body
+SHOULDER = np.array([.1060, .0140, .8030])           # the arm's line, inside the body
 WRIST = np.array([.1830, .0135, .8030])
 FOOT = np.array([.1480, 0, .0708])
 OPENING = .0520, .0560, .0560
@@ -73,9 +69,8 @@ ARM = Arm(lambda z: [radius(z)] * 3, SHOULDER, OPENING, .0480,
           [(.1500, .0486, 0), (.1650, .0494, .1), (.1745, .0504, .4), (.1822, .0512, 1)], .1832, (.2765, .0135, .8030))
 
 
-def build(pawn_rush=False):
-    table = PAWN_RUSH if pawn_rush else SHARED
-    weights = lambda z: by_height(table, z)
+def build(film=False):
+    weights = lambda z: by_height(FILM if film else MATCH, z)
     skin = Skin()
     rows = [(under(r), r) for r in (.046, *pawn.LEG_RINGS, .2700)] + [(z, r * ROUNDER) for z, r in SKIRT] + [(z, radius(z)) for z in BELLY]
     arms = len(rows)

@@ -4,7 +4,7 @@ import numpy as np
 import face
 import pawn
 from arms import Arm
-from skin import BODY, EYE, GLINT, LEFT, RIGHT, Skin, by_height, curve, dome
+from skin import BODY, EYE, GLINT, LEFT, RIGHT, Skin, by_height, curve, dome, upright
 
 ROUNDER = .9926      # as the pawn's: thirty-two sides where the old outline of sixteen ran on average
 
@@ -33,19 +33,10 @@ CROSS = [(-.0528, 1.5511), (.0528, 1.5511), (.0400, 1.6199), (.1201, 1.5975), (.
          (.0528, 1.7640), (-.0528, 1.7640), (-.0400, 1.6920), (-.1201, 1.7016), (-.1201, 1.5975), (-.0400, 1.6199)]
 BLOCKS = (0, 1, 2, 11), (2, 3, 4, 5), (5, 6, 7, 8), (8, 9, 10, 11), (11, 2, 5, 8)
 
-# the bones by height. The shared file, and the Pawn Rush one
-SHARED = [
-    (.219, dict(Hips=1)), (.325, dict(Spine=1)), (.330, dict(Spine=1)), (.387, dict(Spine1=.83, Spine=.17)),
-    (.394, dict(Spine1=.91, Spine=.09)), (.447, dict(Spine1=.65, Spine2=.35)), (.511, dict(Spine2=.99, Head=.01)),
-    (.587, dict(Head=.65, Spine2=.35)), (.683, dict(Head=1))]
-PAWN_RUSH = [
-    (.120, dict(Hips=1)), (.133, dict(Hips=.94, Spine=.06)), (.219, dict(Hips=.71, Spine=.29)),
-    (.325, dict(Spine=.65, Hips=.30, Spine1=.05)), (.330, dict(Spine=.69, Spine1=.25, Hips=.06)),
-    (.387, dict(Spine1=.59, Spine=.38, Spine2=.03)), (.394, dict(Spine1=.72, Spine2=.14, Spine=.14)),
-    (.447, dict(Spine1=.53, Spine2=.39, Head=.05, Spine=.03)), (.511, dict(Spine2=.54, Head=.25, Spine1=.21)),
-    (.587, dict(Head=.71, Spine2=.29)), (.683, dict(Head=1))]
+# the bones by height
+MATCH = upright(.300, .660, .830, .950)
 
-SHOULDER = np.array([.1280, .0140, .7280])           # what the arm turns about, inside the body
+SHOULDER = np.array([.1280, .0140, .7280])           # the arm's line, inside the body
 WRIST = np.array([.2490, .0135, .7280])
 FOOT = np.array([.1480, 0, .0708])
 
@@ -62,9 +53,8 @@ ARM = Arm(lambda z: [radius(z)] * 3, SHOULDER, (.0565, .0520, .0555), .0495,
           [(.1790, .0496, 0), (.2050, .0498, 0), (.2280, .0503, .1), (.2400, .0508, .4), (.2485, .0512, 1)], .2492, (.3425, .0135, .7280))
 
 
-def build(pawn_rush=False):
-    table = PAWN_RUSH if pawn_rush else SHARED
-    weights = lambda z: by_height(table, z)
+def build():
+    weights = lambda z: by_height(MATCH, z)
     skin = Skin()
     rows = [(under(r), r) for r in (.046, *pawn.LEG_RINGS, .2650)] + [(z, r * ROUNDER) for z, r in SKIRT] + [(z, radius(z)) for z in BELLY]
     arms = len(rows)

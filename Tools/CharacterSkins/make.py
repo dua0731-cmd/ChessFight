@@ -31,6 +31,11 @@ KNIGHT_FILMS = "Dance", "Fury", "Hay", "Joust", "LJump"
 ROOK_FILMS = "Crumble", "Dance", "Fury", "Slide", "Taunt"
 QUEEN_FILMS = "Fluster", "Fury", "Spin", "Taunt", "Waltz"
 
+# What a piece's arms turn about: how far out on its left and on its right, and how high. The models before these had it there
+# (measured on their loose arms), and so the drawn hands stay where they were: Sword Fight's swords are held by them.
+SHOULDERS = dict(King=(.13213, .13213, .72830), Queen=(.10757, .10757, .80310), Rook=(.18001, .17367, .50781),
+                 Bishop=(.09099, .09099, .63460), Knight=(.11601, .10967, .50781))
+
 # Pawn.fbx stays as it is: RagdollLabBuilder measures the ragdoll's joints and colliders on its separate parts.
 PAWN_SKIN, PAWN_SKIN_ID = "Art/Pawn/PawnSkin.fbx", "7d0f3b52c6f94a0fb1a6e3c98d24175e"
 
@@ -91,25 +96,28 @@ def make_pawn(place):
         write(skin, path, place(path), film.pawn_arms, bones)
 
 
-def marks(scene, piece):
-    """Where the arms leave the body, where the hands begin and what the boots turn about."""
-    for side, mirror in (("Left", 1), ("Right", -1)):
-        for name, at in (("Shoulder", piece.SHOULDER), ("Wrist", piece.WRIST), ("Foot", piece.FOOT)):
-            put_mark(scene, f"Mark{side}{name}", at * [mirror, 1, 1])
+def marks(scene, name, piece):
+    """What the arms turn about, where the hands begin and what the boots turn about."""
+    left, right, high = SHOULDERS[name]
+    for side, mirror, out in (("Left", 1, left), ("Right", -1, right)):
+        for mark, at in (("Shoulder", (out, .01367, high)), ("Wrist", piece.WRIST), ("Foot", piece.FOOT)):
+            put_mark(scene, f"Mark{side}{mark}", np.array(at) * [mirror, 1, 1])
 
 
 def make_piece(place, name, piece, films=(), renamed={}, faces={}, still=None, moving=None):
-    """A piece's two bodies and its films. renamed, faces: see film_bones, a face part named without its side; still, moving: what
+    """A piece's body in its two files, and its films. renamed, faces: see film_bones, a face part named without its side; still, moving: what
     else its files and its films need."""
     def change(scene):
-        marks(scene, piece)
+        marks(scene, name, piece)
         if still:
             still(scene)
 
     shared, rush = f"Art/Pieces/{name}/{name}_Rigged.fbx", f"Art/PawnRushRig/{name}_Rigged_PawnRush.fbx"
-    write(piece.build(), shared, place(shared), change)
-    skin = piece.build(pawn_rush=True)
-    write(skin, rush, place(rush), change)
+    for path in shared, rush:
+        write(piece.build(), path, place(path), change)
+    if not films:
+        return
+    skin = piece.build(film=True)
     bones = film_bones(skin, renamed, {part + side: bone + side for part, bone in faces.items() for side in "LR"})
     for title in films:
         path = f"Resources/Emotes/{name}/{name}Emote_{title}.fbx"

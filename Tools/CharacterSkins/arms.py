@@ -10,7 +10,7 @@ HAND_WIDE, HAND_ROUND = .0785, .0805                 # half the mitten's length 
 
 class Arm:
     def __init__(self, outline, shoulder, opening, thick, sleeve, cuff, hand):
-        """outline: the body's half width, its depth in front and its depth behind, by height; shoulder: what the arm turns about,
+        """outline: the body's half width, its depth in front and its depth behind, by height; shoulder: the arm's line, from
         inside the body; opening: half the width of the hole it grows out of, its height up and down; thick: the arm's radius there;
         sleeve: its rings from there on, (x, radius, how much it goes with the hand); cuff: where it begins; hand: the mitten's middle."""
         self.outline, self.shoulder, self.opening, self.thick = outline, np.array(shoulder), opening, thick

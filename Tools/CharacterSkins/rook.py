@@ -4,7 +4,7 @@ import numpy as np
 import face
 import pawn
 from arms import Arm
-from skin import CHEEK, EYE, GLINT, LEFT, RIGHT, Skin, by_height, corners
+from skin import CHEEK, EYE, GLINT, LEFT, RIGHT, Skin, by_height, corners, upright
 
 ROUNDER = .998       # the game's rook has twenty-four sides, this one thirty-two
 
@@ -25,16 +25,14 @@ GAP = [(1.0227, .2908), (1.0275, .2880), (1.0346, .2790), (1.0400, .2050), (1.04
 SIXTH = [(-16.4, EDGE), (-13.6, MERLON), (-4.6, MERLON), (4.6, MERLON), (13.6, MERLON), (16.4, EDGE),
          (17.0, GAP), (25.7, GAP), (34.3, GAP), (43.0, GAP)]
 
-# the bones by height. The shared file, and the Pawn Rush one
-SHARED = [
-    (.244, dict(Hips=1)), (.279, dict(Spine=.52, Hips=.48)), (.332, dict(Spine1=.90, Spine=.10)),
-    (.359, dict(Spine1=.55, Spine2=.45)), (.853, dict(Head=1))]
-PAWN_RUSH = [
+# the bones by height: in the matches, and in the emote films, which were made with these
+MATCH = upright(.250, .400, .400, .960)
+FILM = [
     (.138, dict(Hips=1)), (.141, dict(Hips=.97, Spine=.03)), (.244, dict(Hips=.82, Spine=.13, Spine1=.05)),
     (.279, dict(Hips=.49, Spine=.25, Spine1=.24, Spine2=.02)), (.332, dict(Spine1=.53, Hips=.18, Spine=.18, Spine2=.11)),
     (.359, dict(Spine1=.42, Head=.36, Spine2=.17, Spine=.05)), (.853, dict(Head=1))]
 
-SHOULDER = np.array([.2330, .0140, .5080])           # what the arm turns about, inside the body
+SHOULDER = np.array([.2330, .0140, .5080])           # the arm's line, inside the body
 WRIST = np.array([.2860, .0135, .5080])
 FOOT = np.array([.1480, 0, .0708])
 DOOR = range(-1, 3), len(ARM_RINGS) - 1
@@ -52,9 +50,8 @@ def under(r):
 ARM = Arm(lambda z: [radius(z)] * 3, SHOULDER, (.0590, .0555, .0555), .0495, [(.2690, .0499, 0), (.2780, .0506, .4), (.2854, .0512, 1)], .2862, (.3795, .0135, .5080))
 
 
-def build(pawn_rush=False):
-    table = PAWN_RUSH if pawn_rush else SHARED
-    weights = lambda z: by_height(table, z)
+def build(film=False):
+    weights = lambda z: by_height(FILM if film else MATCH, z)
     skin = Skin()
     rows = [(under(r), r) for r in (.046, *pawn.LEG_RINGS, .2550)] + [(z, r * ROUNDER) for z, r in SKIRT] + [(z, radius(z)) for z in FOOT_OF_TOWER]
     arms = len(rows)

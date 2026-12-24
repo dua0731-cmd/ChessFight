@@ -7,7 +7,7 @@ import numpy as np
 
 import pawn
 from arms import Arm
-from skin import LEFT, RIGHT, Skin, blend, by_height, ramp
+from skin import LEFT, RIGHT, Skin, blend, by_height, ramp, upright
 
 HEAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "knight_head.json")
 ROUNDER = .9975      # the game's knight has twenty sides under the neck, this one thirty-two
@@ -22,15 +22,14 @@ SKIRT = [.1262, .1310, .1350, .1492, .1860, .2230, .2600, .3090, .3380, .3680, .
 ARM_RINGS = [.4500, .4790, .5080, .5370, .5660]
 NECK = [.5900]
 
-SHARED = [
-    (.262, dict(Hips=1)), (.309, dict(Spine=.83, Hips=.17)), (.368, dict(Spine=.51, Spine1=.49)), (.407, dict(Spine1=1)),
-    (.505, dict(Spine2=1)), (.562, dict(Spine2=.62, Head=.38)), (.605, dict(Head=.82, Spine2=.18)), (.645, dict(Head=1))]
-PAWN_RUSH = [
+# the bones by height: in the matches, and in the emote films, which were made with these
+MATCH = upright(.250, .430, .470, .760)
+FILM = [
     (.129, dict(Hips=1)), (.154, dict(Hips=.94, Spine=.06)), (.260, dict(Hips=.74, Spine=.23, Spine1=.03)),
     (.309, dict(Spine=.47, Hips=.36, Spine1=.17)), (.368, dict(Spine1=.44, Spine=.42, Hips=.10, Head=.04)),
     (.407, dict(Spine1=.48, Head=.21, Spine=.16, Spine2=.15)), (.505, dict(Head=.57, Spine2=.43)), (.562, dict(Head=1))]
 
-SHOULDER = np.array([.1140, .0140, .5080])           # what the arm turns about, inside the body
+SHOULDER = np.array([.1140, .0140, .5080])           # the arm's line, inside the body
 WRIST = np.array([.2230, .0135, .5080])
 FOOT = np.array([.1480, 0, .0660])
 
@@ -50,10 +49,9 @@ def under(r):
 ARM = Arm(outline, SHOULDER, (.0610, .0560, .0560), .0495, [(.1960, .0498, 0), (.2120, .0506, .3), (.2215, .0512, 1)], .2222, (.3155, .0135, .5080))
 
 
-def build(pawn_rush=False, mane=True):
+def build(film=False, mane=True):
     """mane: its tufts hang on Mane1 to Mane5 (else on the head, as stiff as they were)."""
-    table = PAWN_RUSH if pawn_rush else SHARED
-    weights = lambda z: by_height(table, z)
+    weights = lambda z: by_height(FILM if film else MATCH, z)
     skin = Skin()
     rows = [(under(r), r, r) for r in (.046, *pawn.LEG_RINGS)] + [(z, *outline(z)) for z in SKIRT]
     arms = len(rows)
