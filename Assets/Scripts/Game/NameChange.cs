@@ -33,7 +33,7 @@ namespace ChessFight.Game
                 },
                 // A screen dropped meanwhile (Abort) opens on the lobby at once.
                 () => screen == null || screen.Ready,
-                () => screen != null ? screen.PawnAt : new Vector2(.5f, .5f));
+                () => screen != null ? screen.PawnAt : new Vector2(.5f, .5f), null, true);
         }
 
         // Matching took the lobby over: drop the screen without a transition (the
@@ -60,7 +60,7 @@ namespace ChessFight.Game
                 {
                     try { return backTo != null ? backTo() : new Vector2(.5f, .62f); }
                     catch (Exception e) { Debug.LogException(e); return new Vector2(.5f, .62f); }
-                });
+                }, null, true);
         }
     }
 }
