@@ -16,7 +16,7 @@ param(
     [ValidateSet('none', 'current', 'new')][string]$Version = 'new',
     [string]$Tag = '',
     [string]$Tune = '',
-    [string]$Spots = 'enter,passage,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,top,wide',
+    [string]$Spots = 'enter,passage,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,far,beyond,top,wide',
     [int]$Width = 1600, [int]$Height = 900, [int]$Minutes = 25,
     [string]$Ffmpeg = 'ffmpeg'
 )
@@ -28,7 +28,7 @@ $branch = 'claude/project-thread-8ltvj4'
 $saved = Join-Path $here 'saved'
 $found = Join-Path $here 'found.txt'
 $tool = 'Assets/Scripts/PawnRushEditor/GfxShots.cs'
-$order = 'enter,passage,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,top,wide'
+$order = 'enter,passage,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,far,beyond,top,wide'
 New-Item -ItemType Directory -Force -Path $here, $saved | Out-Null
 if (-not $Tag) { $Tag = $Version }
 if ($Tune -eq 'parts') {

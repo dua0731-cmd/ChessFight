@@ -463,7 +463,8 @@ namespace ChessFight.PawnRush.Editor
                 // The grand banquet hall's beats, from the game's camera behind a pawn standing there (feet and way in the
                 // hall's frame): the way in, the servery, the long table, the table's look over the waltz, the dais, the
                 // stage's rostrum, the fountain, the loft, a candle beam, the balcony, back over the hall, and both corridors
-                // (-gfxSpots enter,passage,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,wide).
+                // (-gfxSpots enter,passage,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,wide), and into
+                // the hall from the neighbours' side of them, where nothing of its light may be (far,beyond).
                 if (name.Contains("GrandBanquetHall"))
                 {
                     var hallFrame = section.transform;
@@ -493,6 +494,8 @@ namespace ChessFight.PawnRush.Editor
                     Beat("back", new Vector3(0f, 16f, 66f), new Vector3(0f, 0f, -1f));
                     Beat("before", new Vector3(0f, 0f, -5f), new Vector3(0f, 0f, 1f));
                     Beat("after", new Vector3(0f, 16f, 77f), new Vector3(0f, 0f, 1f));
+                    Beat("far", new Vector3(0f, 0f, -9f), new Vector3(0f, 0f, 1f));
+                    Beat("beyond", new Vector3(0f, 16f, 81f), new Vector3(0f, 0f, -1f));
                     // Not a player's: the whole hall from its south-west corner.
                     list.Add(new Spot { name = $"{Short(name)}_wide", eye = hallFrame.TransformPoint(new Vector3(-24f, 27f, 5f)), target = hallFrame.TransformPoint(new Vector3(10f, 3f, 48f)), fov = 72f });
                 }
