@@ -3,7 +3,10 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File unity_check.ps1 -Run <what> [-Copy <folder>] [-Out <folder>]
 #     state    what the copy is on, what is free, whether a Unity is open on it, which Python has numpy
 #     old      only the film tool goes in: the bodies as they are       then: film -Tag old
-#     new      this branch's code goes in, make.py writes the FBX files, Unity bakes them       then: film -Tag new
+#     measure  this branch's code goes in on the bodies as they are: writes Resources/SwordBodies.asset, what Sword Fight goes by. For
+#              the one time that it is not on the branch yet, and only before "new"
+#     new      this branch's code goes in, make.py writes the FBX files, Unity bakes them, and says how far the new bodies are from
+#              what Sword Fight goes by       then: film -Tag new
 #     film     CharacterSkinFilm.RunBatch into <Out>\<Tag>
 #     emotes   the emote checks' pictures of the pieces named into <Out>\<Tag>\emotes_<piece>
 #     lobby    the lobby's pictures that show the pieces into <Out>\<Tag>\lobby
@@ -12,13 +15,13 @@
 #              pushed to -Branch; Git LFS uploads the FBX files with it. Neither the files nor the index of -Repo change
 #     back     the copy as it was found
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('state', 'old', 'new', 'film', 'emotes', 'lobby', 'keep', 'commit', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('state', 'old', 'measure', 'new', 'film', 'emotes', 'lobby', 'keep', 'commit', 'back')][string]$Run,
     [string]$Copy = 'C:\cf-aitxma\unity',
     [string]$Out = 'C:\cf-aitxma\skin_out',
     [string]$Source = 'claude/project-thread-0zmpva',
-    [string]$Base = 'c884cf94',              # main as this branch has it: what differs from it goes in
+    [string]$Base = '',                      # main as this branch has it: what differs from it goes in. Found by itself
     [string]$Tag = 'new',
-    [string]$Pieces = 'Pawn,Bishop,Knight',
+    [string]$Pieces = 'Pawn,Rook,Knight,Bishop,Queen,King',
     [string]$Branch = '',
     [string]$Repo = '',
     [string]$Python = 'python',
@@ -30,7 +33,8 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $found = Join-Path $Out 'found.txt'
 $put = Join-Path $Out 'put.txt'          # every file this script wrote into the copy
-$film = 'Assets/Scripts/RagdollLabEditor/CharacterSkinFilm.cs', 'Assets/Scripts/RagdollLabEditor/CharacterSkinFilm.cs.meta'
+$film = '^Assets/Scripts/RagdollLabEditor/CharacterSkinFilm\.cs(\.meta)?$'
+$sword = 'Assets/Resources/SwordBodies.asset'
 
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
 function Say([string]$t) { $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t; Write-Host $line; Add-Content -LiteralPath (Join-Path $Out 'check.txt') -Value $line -Encoding UTF8 }
@@ -40,14 +44,16 @@ function Git-Copy { $ErrorActionPreference = 'Continue'; & git -C $Copy -c gc.au
 function Status { @(Git-Copy status --porcelain --untracked-files=all | ForEach-Object { [string]$_ }) }
 function In-Copy([string]$file) { Join-Path $Copy ($file -replace '/', '\') }
 
-# The files of this branch that go in: what it changed on main under Assets and Tools. The copy may be on another branch, so
-# each of them has to be there as it was on main, or not at all.
-function Put-In([string[]]$only) {
+# The files of this branch that go in: what it changed on main under Assets and Tools, or those of them that $only fits. The copy may
+# be on another branch, so each of them has to be there as it was on main, or not at all.
+function Put-In([string]$only = '.') {
+    Git-Copy fetch --quiet --no-auto-maintenance origin main
+    $main = (Git-Copy rev-parse FETCH_HEAD).Trim()
     Git-Copy fetch --quiet --no-auto-maintenance origin $Source
     $top = (Git-Copy rev-parse FETCH_HEAD).Trim()
-    $files = @(Git-Copy diff --name-only $Base $top '--' Assets Tools)
-    if ($only) { $files = @($files | Where-Object { $only -contains $_ }) }
-    $other = @(Git-Copy diff --name-only $Base HEAD '--' @files)
+    $from = $Base; if (-not $from) { $from = (Git-Copy merge-base $main $top).Trim() }
+    $files = @(Git-Copy diff --name-only $from $top '--' Assets Tools | Where-Object { $_ -match $only })
+    $other = @(Git-Copy diff --name-only $from HEAD '--' @files)
     if ($other.Count -gt 0) { throw ('changed on the copy''s branch too: ' + ($other -join ', ')) }
     $mine = @(if (Test-Path -LiteralPath $put) { Get-Content -LiteralPath $put -Encoding UTF8 })
     $dirty = @(Status | ForEach-Object { $_.Substring(3).Trim('"') } | Where-Object { $files -contains $_ -and $mine -notcontains $_ })
@@ -74,7 +80,7 @@ function Unity([string]$name, [string]$method, [string[]]$more) {
         if ($late -or (Free) -lt $KeepFree) { & taskkill.exe /PID $p.Id /T /F | Out-Null; Say ('ended our own process ' + $p.Id + ', late: ' + $late + ', C: ' + (Free) + ' GB free'); return }
     }
     Say ('unity ' + $name + ' done, exit ' + $p.ExitCode + ', ' + [int]((Get-Date) - $began).TotalSeconds + ' s, C: ' + (Free) + ' GB free')
-    Select-String -LiteralPath $log -Pattern 'error CS\d+|^(\w+)?Exception:|Shader error|\[PawnSkin\]|\[PieceModels\]|\[PawnRushModels\]|\[MenuPieces\]' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 30 | ForEach-Object { Say ('  LOG ' + $_) }
+    Select-String -LiteralPath $log -Pattern 'error CS\d+|^(\w+)?Exception:|Shader error|\[PawnSkin\]|\[PieceModels\]|\[PawnRushModels\]|\[MenuPieces\]|\[SwordBodies\]|m from its wrist' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 30 | ForEach-Object { Say ('  LOG ' + $_) }
 }
 
 switch ($Run) {
@@ -89,16 +95,27 @@ switch ($Run) {
         if (-not (Test-Path -LiteralPath $found)) { Set-Content -LiteralPath $found -Value (@((Git-Copy rev-parse HEAD)) + @(Status)) -Encoding UTF8 }
         Put-In $film
     }
+    'measure' {
+        Guard
+        if (Test-Path -LiteralPath $put) { if (@(Get-Content -LiteralPath $put -Encoding UTF8) -like '*.fbx') { throw 'The new bodies are in the copy already.' } }
+        if (-not (Test-Path -LiteralPath $found)) { Set-Content -LiteralPath $found -Value (@((Git-Copy rev-parse HEAD)) + @(Status)) -Encoding UTF8 }
+        Put-In '^Assets/Scripts/'
+        Unity 'measure' 'ChessFight.RagdollLab.Editor.SwordBodyMeasure.Run' @('-quit')
+        if (-not (Test-Path -LiteralPath (In-Copy $sword))) { throw ($sword + ' was not written') }
+        Copy-Item -LiteralPath (In-Copy $sword), (In-Copy ($sword + '.meta')) -Destination $Out -Force
+    }
     'new' {
         Guard
         if (-not (Test-Path -LiteralPath $found)) { Set-Content -LiteralPath $found -Value (@((Git-Copy rev-parse HEAD)) + @(Status)) -Encoding UTF8 }
         Put-In
+        if (-not (Test-Path -LiteralPath (In-Copy $sword))) { throw ($sword + ' is neither on the branch nor in the copy: run "measure" first') }
         $ErrorActionPreference = 'Continue'
         $env:PYTHONDONTWRITEBYTECODE = '1'
         & $Python (In-Copy 'Tools/CharacterSkins/make.py') 2>&1 | ForEach-Object { Say ('  ' + $_) }
         if ($LASTEXITCODE -ne 0) { throw 'make.py failed' }
         $ErrorActionPreference = 'Stop'
         Unity 'bake' 'ChessFight.RagdollLab.Editor.PieceModelBaker.BakeSkins' @('-quit')
+        Unity 'swords' 'ChessFight.RagdollLab.Editor.SwordBodyMeasure.Run' @('-quit')
         Status | ForEach-Object { Say ('  ' + $_) }
     }
     'film' {
@@ -150,7 +167,7 @@ switch ($Run) {
             Git-Repo add '--' @files
             $tree = (Git-Repo write-tree).Trim()
             $message = Join-Path $Out 'message.txt'
-            [System.IO.File]::WriteAllText($message, "R1171: The pawn's and the bishop's new bodies, made by Tools/CharacterSkins and baked in Unity`n", (New-Object System.Text.UTF8Encoding $false))
+            [System.IO.File]::WriteAllText($message, "R1171: The six new bodies, made by Tools/CharacterSkins and baked in Unity`n`nResources/SwordBodies.asset holds what Sword Fight goes by, measured on the bodies before them.`n", (New-Object System.Text.UTF8Encoding $false))
             $commit = (Git-Repo commit-tree $tree -p $top -F $message).Trim()
         }
         finally { Remove-Item Env:GIT_INDEX_FILE }
