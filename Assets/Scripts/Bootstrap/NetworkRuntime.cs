@@ -116,6 +116,7 @@ namespace ChessFight.Game
             // and only development builds may take bots into public matches - or, while TestRulesInEveryBuild
             // is on (R540), every build.
             Session = new SteamSession(BuildTag, TestRules);
+            CourtSignals.ReadPeer = Session.ReadCourtLook;
             // The name chosen on the name screen (R84), shown and published by the session.
             Session.LocalName = PlayerProfile.Name;
             // R502: the host writes the shared start ("go") on the same clock every PC starts by.
@@ -128,6 +129,16 @@ namespace ChessFight.Game
             Session.LeavePenaltyOn = !Application.isEditor;
             // Every online match's Esc menu (this one's, Sword Fight's own) says what leaving would cost just now.
             GameMenu.OnlineCost = () => Session != null ? Session.LeaveWarning : "";
+            // R1157: and which match it is. (Sword Fight's one size is written nowhere.)
+            GameMenu.OnlineHead = () =>
+            {
+                var mode = Session?.MatchMode;
+                if (mode == null) return ("", "");
+                int size = Session.StartTeamSize;
+                return (Loc.T(mode.Name), size > 0 && MatchFormat.Fixed(mode.Key) == 0 ? Loc.F("{0} 대 {1}", size, size) : "");
+            };
+            PawnRushResultFlow.Rematch = RematchNow;
+            PawnRushResultFlow.AskRematch = () => Session != null && Session.AskRematch();
             Session.LoadLeaves = () => PlayerPrefs.GetString(LeavesKey, "");
             Session.SaveLeaves = text => { PlayerPrefs.SetString(LeavesKey, text); PlayerPrefs.Save(); };
             // R674, settings → 소셜 → 파티 초대 받기: 모두 / Steam 친구만 / 받지 않기.
@@ -208,6 +219,19 @@ namespace ChessFight.Game
 
         // The in-game menu's 나가기 in a network match (R533): the player's own choice, a desertion while the match is
         // under way; the menu's warning says first what this one would cost.
+        // R1157: the result screens' 다시 매칭 in both modes (SteamSession.Rematch.cs).
+        RematchView RematchNow()
+        {
+            if (Session == null) return default;
+            if (Session.Rematching) return new RematchView(RematchState.Going);
+            if (!Session.CanRematch) return default;
+            if (!Session.IsLeader) return new RematchView(Session.PartyGoesAgain ? RematchState.Called : RematchState.Waiting);
+            double left = Session.PenaltySeconds;
+            if (left > 0) return new RematchView(RematchState.Stopped, Loc.F("매칭 정지, {0} 남음", LeavePenalty.Clock(left)));
+            return string.IsNullOrEmpty(Session.PenaltyNotice) ? new RematchView(RematchState.Ready)
+                                                               : new RematchView(RematchState.Stopped, Loc.T("파티원이 매칭 정지 중입니다"));
+        }
+
         GameMenu MatchMenu(GameObject host) => GameMenu.Use(host, () => Session.LeaveByChoice(), true);
         public static GameMenu UseMatchMenu(GameObject host) => Instance != null ? Instance.MatchMenu(host) : null;
 
@@ -300,6 +324,9 @@ namespace ChessFight.Game
             }
             Session.ReportFrame(Time.unscaledDeltaTime * 1000f);
             Session.Tick();
+            if (Session.Online && (Session.YardScene ? Session.Yard : Session.Match) != 0)
+                Session.PublishCourtLook(CourtSignals.Local);
+            else Session.ResetCourtLook();
             // A successful Steam retry needs the movement layer built after the fact.
             if (Motion == null && Session.Online) Motion = new SteamMotion(Session);
             if (Voice == null && Session.Online) StartVoice();
@@ -377,19 +404,23 @@ namespace ChessFight.Game
                     : active == SceneNames.PracticeYard ? VoiceHud.Layout.Match   // R870: talkers top left, the sheet on its key
                     : VoiceHud.Layout.Hidden;
                 voiceHud.TalkersTop = active == SceneNames.SwordFight ? 78f : 18f;
+                // R1168: the scene is up and still covered - the sheet's letters are made now, not as it first opens.
+                voiceHud.Behind = !loading && (inMatchScene ? active == matchScene && loader.Covering
+                                                            : active == SceneNames.PracticeYard && SceneTransition.Busy);
             }
         }
 
         // ---------- voice chat (R131) ----------
 
         ulong voiceMatch;
+        readonly VoiceKey talkKey = new VoiceKey();
 
         void StartVoice()
         {
             if (Voice != null || !Session.Online) return;
             Voice = new SteamVoice(Session) { Muted = VoiceBoard.IsMuted };
             Voice.Sink = (id, pcm, bytes, gain) => { if (speakers != null) speakers.Push(id, pcm, bytes, gain); };
-            if (speakers != null) Voice.SampleRate = speakers.DecodeRate;
+            Voice.Missed = (id, bytes) => { if (speakers != null) speakers.Missing(id, bytes); };
             SettingsWindow.VoiceLevel = () => Voice != null ? Voice.MicLevel : 0f;
             SettingsWindow.VoiceProblem = () => Voice != null ? Voice.Problem : "";
         }
@@ -403,9 +434,12 @@ namespace ChessFight.Game
                 Voice.ListenParty = GameSettings.VoicePartyAuto;
                 Voice.ListenTeam = GameSettings.VoiceTeamAuto;
                 Voice.PushToTalk = GameSettings.PushToTalk;
-                // Not while typing a chat line or a name, nor behind the settings window.
-                Voice.TalkHeld = Application.isFocused && !ChatBox.KeysHeld && !NameScreen.Showing && !SettingsWindow.IsOpen &&
-                                 GameSettings.Held(GameKey.Talk);
+                // Not while typing (a chat line, a name, a room number: ImeGuard), nor behind the settings window; and a key
+                // still down from there is no talk key until it is let go (R1168, VoiceKey).
+                Voice.TalkHeld = talkKey.Talking(GameSettings.TalkHeld, Application.isFocused && !ChatBox.KeysHeld && !ImeGuard.Typing &&
+                                                                        !NameScreen.Showing && !SettingsWindow.IsOpen);
+                // The output device may have changed (a headset put in).
+                if (speakers != null) Voice.SampleRate = speakers.DecodeRate;
                 Voice.Threshold = GameSettings.VoiceThreshold;
                 Voice.GainPercent = Mathf.RoundToInt(GameSettings.MicGain * 100f);
                 // The sheet's pick lasts for one match; the next one starts from the rule again.
@@ -534,6 +568,7 @@ namespace ChessFight.Game
 
         void OnDestroy()
         {
+            if (Instance == this) CourtSignals.ReadPeer = null;
             if (Instance != this) return;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             PlayerProfile.Changed -= OnNameChanged;
@@ -548,6 +583,9 @@ namespace ChessFight.Game
             SettingsWindow.VoiceLevel = null;
             SettingsWindow.VoiceProblem = null;
             GameMenu.OnlineCost = null;
+            GameMenu.OnlineHead = null;
+            PawnRushResultFlow.Rematch = null;
+            PawnRushResultFlow.AskRematch = null;
             // The leaderboards' Steam calls go while Steam is still up.
             leaderboards?.Dispose();
             leaderboards = null;

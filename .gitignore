@@ -217,3 +217,6 @@ ArtSource/PawnRush/PortraitGalleryModels/stills/**/*.png
 # Unity's generated ones); restore output from before it built into Temp/ stays out.
 !/Tools/WaterSplash/SplashCalibrate.csproj
 /Tools/WaterSplash/obj/
+
+# people's ways out of the play records (Tools/BotRoutes): the repository is public
+people_runs*.jsonl*

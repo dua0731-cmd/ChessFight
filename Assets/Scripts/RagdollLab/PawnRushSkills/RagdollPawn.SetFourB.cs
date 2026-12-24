@@ -48,6 +48,7 @@ namespace ChessFight.RagdollLab
         float censerLeft4, censerDrop4;
         readonly List<Bell4> bells4 = new List<Bell4>();
         readonly List<Rampart4> ramparts4 = new List<Rampart4>();
+        Vector3 neighSide4;
         RagdollPawn chase4;     // the one 히힝!, 스콜라 메이트 and 영구 체크 go for
         float leap4;            // 엉덩방아's flight
         int checkCount4;
@@ -212,7 +213,7 @@ namespace ChessFight.RagdollLab
                 case PlanPhase.None:
                 {
                     if (!press || !CanStartSkill()) break;
-                    var aimed = AimedFoe4(s.neighRange, 120f, chestSight: true);   // R1034: only one it can see
+                    var aimed = AimedFoe4(s.neighRange, 120f, chestSight: true, picture: "히힝!", aside: true);   // R1034: only one it can see
                     if (aimed == null)
                     {
                         SkipNoTarget4("히힝!");
@@ -220,6 +221,9 @@ namespace ChessFight.RagdollLab
                     }
                     SkillUses++;
                     chase4 = aimed;
+                    // Choose one flank on entry. Recomputing it from our turning body spiralled through close targets.
+                    neighSide4 = Vector3.Cross(Vector3.up, FlatDir(aimed.bodies[0].position - bodies[0].position));
+                    if (Vector3.Dot(neighSide4, aimed.Facing) > 0f) neighSide4 = -neighSide4;
                     planPhase = PlanPhase.Active;
                     planTime = 0f;
                     SkillDetail = $"히힝! → {aimed.DisplayName}";
@@ -241,7 +245,8 @@ namespace ChessFight.RagdollLab
                     Vector3 me = bodies[0].position, them = t.bodies[0].position;
                     Vector3 behind = BehindOf4(t, 0.9f);
                     float k = Mathf.Clamp01(planTime / Mathf.Max(0.05f, s.neighTime));
-                    Vector3 side = Vector3.Cross(Vector3.up, FlatDir(them - me));
+                    Vector3 side = PawnRushFunTest.On ? Vector3.Cross(Vector3.up, FlatDir(them - me)) : neighSide4;
+                    if (!PawnRushFunTest.On) skillGrace = Mathf.Max(skillGrace, 0.08f);
                     Vector3 spot = k < 0.5f ? them + side * 1.1f : behind;
                     RunAt4(spot, Mathf.Max(0.04f, (k < 0.5f ? 0.5f : 1f) * s.neighTime - planTime), them - me, dt);
                     if (planTime < s.neighTime) break;
@@ -257,6 +262,13 @@ namespace ChessFight.RagdollLab
                         break;
                     }
                     facing = FlatDir(them - bodies[0].position);
+                    if (!PawnRushFunTest.On && t.CurrentCc == Cc4.Frozen)
+                    {
+                        SkillDetail = "히힝! (멈춤)";
+                        planPhase = PlanPhase.Recovery;
+                        planTime = 0f;
+                        break;
+                    }
                     t.Launch(Flat(t.bodies[0].linearVelocity) * 0.3f + Vector3.up * Mathf.Sqrt(2f * Gravity4 * Mathf.Max(0.1f, s.neighJump)));
                     t.GiveCc(Cc4.Dizzy, s.neighDizzy, this);
                     Say4(this, SayNeigh);

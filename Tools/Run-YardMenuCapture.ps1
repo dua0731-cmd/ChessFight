@@ -1,7 +1,11 @@
-﻿# R918: pictures of the practice yard's Esc menu (파티와 나가기 on / off for a party leader, none for a member) on the
-# project copy. The menu is IMGUI, which batch mode never draws, so this one starts a WINDOWED Unity on the copy (a window
-# shows for a minute or two and closes by itself); the open Editor on this project is left alone.
-# Results: <copy>/Logs/YardMenuCapture (1_leader_party_on.png, 2_leader_party_off.png, 3_member.png, yard_menu.txt).
+﻿# Pictures of the screens over the 3D game on the project copy: the Esc menus (match, practice yard with its matching card,
+# tutorial) and the result screens of both modes (R918, widened by R1157). The menu is IMGUI, which batch mode never draws, so
+# this one starts a WINDOWED Unity on the copy (a window shows for a few minutes and closes by itself); the open Editor on this
+# project is left alone.
+#   -Shots m   the menus only; -Shots r the result screens only
+#   -Only y9,l_ru   only the pictures whose names begin with these
+# Results: <copy>/Logs/YardMenuCapture (one .png a screen, yard_menu.txt).
+param([string]$Shots = 'mr', [string[]]$Only = @())
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $Copy = 'C:\유니티\ChessFight_TestCopy'
@@ -20,9 +24,11 @@ New-Item -ItemType Directory -Path $logs -Force | Out-Null
 Remove-Item -LiteralPath (Join-Path $logs 'YardMenuCapture') -Recurse -ErrorAction SilentlyContinue
 $unityLog = Join-Path $logs 'yard_menu_capture_unity.log'
 $arguments = @('-projectPath', "`"$Copy`"", '-executeMethod', 'ChessFight.PawnRush.Editor.YardMenuCapture.Run', '-logFile', "`"$unityLog`"")
-Write-Host 'Capturing the yard menu in a windowed Unity (Play, Game view)...'
+$env:CHESSFIGHT_SHOTS = $Shots
+$env:CHESSFIGHT_ONLY = $Only -join ','
+Write-Host 'Taking the pictures in a windowed Unity (Play, Game view)...'
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -PassThru
-if (!$unity.WaitForExit(600000)) { Stop-Process -Id $unity.Id -Force; throw 'the windowed Unity did not finish in 10 minutes' }
+if (!$unity.WaitForExit(1200000)) { Stop-Process -Id $unity.Id -Force; throw 'the windowed Unity did not finish in 20 minutes' }
 Write-Host "Unity exit code $($unity.ExitCode)"
 Get-Content -LiteralPath (Join-Path $logs 'YardMenuCapture/yard_menu.txt') -ErrorAction SilentlyContinue
 exit $unity.ExitCode

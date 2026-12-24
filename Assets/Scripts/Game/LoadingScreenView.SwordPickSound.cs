@@ -41,7 +41,7 @@ namespace ChessFight.Game
                     LeadSwordClash = .43f;
         // the page's gains (bake.py's, scaled so the clash is 1)
         const float GainOpen = .891f, GainPlate = .447f, GainVs = .794f, GainTick = .562f, GainClose = .841f,
-                    GainCard = .501f, GainClash = 1f, GainMark = .282f, GainLock = .631f, GainMate = .2f, GainDot = .178f;
+                    GainCard = .501f, GainClash = 1f, GainMark = .282f, GainLock = .631f, GainMate = .2f;
         // the music (RMS -24 dB under the clash's peak on the page, at the default volumes: bake.py's gain); on the clash it
         // drops to DuckLow, then comes back to DuckBack over DuckRise from DuckHold after the hit
         // R654: SwordMusicGain .1621 (was .1861) puts the loop at the race music's -28 dB RMS before its swell.
@@ -50,8 +50,8 @@ namespace ChessFight.Game
         // The five last seconds of the pick tick, quieter first.
         const int SwordTicks = 5;
         const float TickSoft = .55f;
-        // ① when each plate is first in place (it slides in for .3 s), the VS's slam (.18 s from FoundVsAt)
-        const float PlateSlide = .3f, VsSlam = .18f;
+        // ① when each card is in place (it comes in for .28 s), the VS's slam (.18 s from FoundVsAt)
+        const float PlateSlide = .28f, VsSlam = .18f;
         // ② the cards finish rising; ③ the title is in, each card lands (SyncTeam); ④ the VS lands (.2 s from ClashVsAt)
         const float CardsUp = .3f, TeamTitleIn = .24f, TeamCardAt = .3f, TeamCardStep = .07f, ClashVsLand = .2f;
 
@@ -164,9 +164,8 @@ namespace ChessFight.Game
                            GainPlate * (1f - .17f * k), side == 0 ? -.55f : .55f);
             }
             AddCue(cues, "SwordVs", FoundVsAt + VsSlam, LeadSwordVs, GainVs);
-            float step = (float)SwordPickDraft.FoundSeconds / Mathf.Max(1, foundSquares.Count);
-            for (int k = 0; k < foundSquares.Count; k++)
-                AddCue(cues, "RevealDot", (k + 1) * step, LeadSharp, GainDot, 0f, true);
+            // R1148: our cards set down in the pick's row, just before its own rise (the three squares' taps went with them)
+            AddCue(cues, "SwordPlate", FoundTurnAt + FoundTurn * .8f, LeadSwordPlate, GainPlate * .6f, -.4f);
             AddCue(cues, "SwordCard", (float)SwordPickDraft.FoundSeconds + CardsUp, LeadSwordCard, GainCard * .7f);
             for (int k = 0; k < SwordTicks; k++)
                 AddCue(cues, "SwordTick", (float)SwordPickDraft.CloseAt - SwordTicks + k, LeadSharp,

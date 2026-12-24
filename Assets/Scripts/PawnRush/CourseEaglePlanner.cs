@@ -182,6 +182,19 @@ namespace ChessFight.PawnRush
         /// <summary>Physics queries made so far (for the check).</summary>
         public int Queries { get; private set; }
 
+        /// <summary>R1149: and the longest it works in one frame (ms): whole rounds of the search ask nothing new, so the queries
+        /// alone let it run on - 0.1 s frames as the relief was given, in the logs of 12-22.</summary>
+        public const double SliceMs = 12;
+        readonly System.Diagnostics.Stopwatch slice = System.Diagnostics.Stopwatch.StartNew();
+
+        // Its share of this frame is used up: give the frame back, and slice.Restart() in the next.
+        bool FrameSpent()
+        {
+            if (perFrame <= 0 || (spent < perFrame && slice.Elapsed.TotalMilliseconds < SliceMs)) return false;
+            spent = 0;
+            return true;
+        }
+
         /// <summary>perFrame: queries before the planning gives the frame back (0: all at once, the editor check).</summary>
         public CourseEaglePlanner(PawnRushSection section, int perFrame)
         {
@@ -406,7 +419,7 @@ namespace ChessFight.PawnRush
                                 nodes[next] = new Node { g = g, parent = cell };
                                 open.Push(next, g + Vector3.Distance(there, goalAt) * 1.4f);
                             }
-                    if (perFrame > 0 && spent >= perFrame) { spent = 0; yield return null; }
+                    if (FrameSpent()) { yield return null; slice.Restart(); }
                 }
                 popped = pops;
             }
@@ -443,6 +456,7 @@ namespace ChessFight.PawnRush
             int at = 0;
             while (at < raw.Count - 1)
             {
+                if (FrameSpent()) { yield return null; slice.Restart(); }
                 int far = at + 1;
                 bool any = breaks[far];
                 for (int j = raw.Count - 1; j > at + 1; j--)
@@ -618,7 +632,7 @@ namespace ChessFight.PawnRush
                     if ((cand - p).sqrMagnitude < 1e-4f) continue;
                     if (RoomAt(cand) == 0 && RoomAt((cand + into[i - 1]) * .5f) == 0 && RoomAt((cand + into[i + 1]) * .5f) == 0)
                         into[i] = cand;
-                    if (perFrame > 0 && spent >= perFrame) { spent = 0; yield return null; }
+                    if (FrameSpent()) { yield return null; slice.Restart(); }
                 }
             }
         }

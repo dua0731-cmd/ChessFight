@@ -28,6 +28,10 @@ namespace ChessFight.Network
         // scene without the skills - the cards say what the room's rules name).
         public static Func<PieceKind, string> NameNow, LineNow;
 
+        // R1160: the same skills one by one, for the cards that show each with its picture: its name, its picture's names as
+        // DefaultFiles has them, its line. Null or empty: the cards show SkillName and SkillLine.
+        public static Func<PieceKind, (string name, string file, string line)[]> SkillsNow;
+
         // R997 (12-03, the user: "기물 도감 폰 러쉬 소드파이트 스킬 사용자들이 알 수 있게"): the lobby's codex shows the game's own
         // default loadout, skill by skill (key, name, one line). The RagdollLab side sets it (PawnRushCodexRows); the lobby has
         // no course to ask, so unset it shows the older names above.

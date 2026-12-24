@@ -21,7 +21,7 @@ namespace ChessFight.RagdollLab
     ///   묶임 (BoundHop)      legs tied: no walking, the jump key hops it 1.2 m (one every 0.5 s)
     ///   묶임 (BoundRoot)     feet stuck where it is (a pit, a pin): no walking, no jumping; the arms still work
     ///   미끌미끌 (Slippery)  speeding up, stopping and turning take only 20%
-    ///   쪼꼬미 (Tiny)        drawn at half size (PawnRushSkillFx), runs at 70%, jumps 60% as high, pushed twice as far
+    ///   쪼꼬미 (Tiny)        drawn at half size (PawnRushSkillFx), base match: moves at 40%, jumps at 50% speed, pushed twice as far
     ///
     /// Two more from the skills the user wrote (USER_SKILLS 3장, 11-26):
     ///
@@ -50,6 +50,13 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The jump presses a flattened piece has made towards popping back (0..5).</summary>
         public int FlatPresses => cc == Cc4.Flat && ccLeft > 0f ? flatPresses : 0;
+
+        /// <summary>R1138: on a PC that only draws this piece, the presses its host has counted (each S4Flat moment tells): its
+        /// player's dots stayed empty. Never back to fewer, whatever is late or missing.</summary>
+        public void SeeFlatPress(int presses)
+        {
+            if (NetworkPuppet && cc == Cc4.Flat && ccLeft > 0f) flatPresses = Mathf.Max(flatPresses, presses);
+        }
 
         /// <summary>The hindrance on this piece now (None when there is none).</summary>
         public Cc4 CurrentCc => ccLeft > 0f ? cc : Cc4.None;
@@ -304,9 +311,13 @@ namespace ChessFight.RagdollLab
             var s = CcParams;
             float high = Mathf.Max(0.15f, FlatBaseTall * (s != null ? s.flatHigh : 0.25f));
             float wide = Mathf.Max(0.4f, FlatBaseWide * (s != null ? s.flatWide : 1.5f));
+            Vector3 at = new Vector3(bodies[0].position.x, FeetPoint.y + 0.02f, bodies[0].position.z);
+            Quaternion rotation = Quaternion.LookRotation(FlatDir(facing), Vector3.up);
             if (flatTop == null)
             {
                 flatTop = new GameObject("Flat top (납작이)");
+                // A kinematic first MovePosition from world zero can launch a piece standing on this box.
+                flatTop.transform.SetPositionAndRotation(at, rotation);
                 var rb = flatTop.AddComponent<Rigidbody>();
                 rb.isKinematic = true;
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
@@ -316,12 +327,16 @@ namespace ChessFight.RagdollLab
                 IgnoreBody(box, true);
                 foreach (var o in All)
                     if (o != null && o != this) IgnorePiece(o, true);
+                return;
             }
             var body = flatTop.GetComponent<Rigidbody>();
-            Vector3 feet = FeetPoint;
-            body.MovePosition(new Vector3(bodies[0].position.x, feet.y + 0.02f, bodies[0].position.z));
-            body.MoveRotation(Quaternion.LookRotation(FlatDir(facing), Vector3.up));
+            body.MovePosition(at);
+            body.MoveRotation(rotation);
         }
+
+        /// <summary>R1165: the box of this piece's own flat top (<see cref="HoldFlatTop"/>; only on the PC that drives it). To the
+        /// others it is a floor; what looks for the floor under this piece goes past it.</summary>
+        public bool IsOwnFlatTop(Collider c) => flatTop != null && c != null && c.gameObject == flatTop;
 
         /// <summary>Every step before anything else (RagdollPawn.FixedUpdate): a frozen piece keeps exactly its pose and
         /// place, and its clock runs; true while it is held (the step does nothing else).</summary>
@@ -488,7 +503,7 @@ namespace ChessFight.RagdollLab
                 return PawnRushCcTuning.Felt(cc, cc switch   // (PawnRushCcTuning: ×1 by default)
                 {
                     Cc4.Heavy => s != null ? s.ccHeavyMove : 0.6f,
-                    Cc4.Tiny => s != null ? s.ccTinyMove : 0.7f,
+                    Cc4.Tiny => !ChessFight.Network.PawnRushFunTest.On ? PawnRushSkillParams.BaseTinyMove : (s != null ? s.ccTinyMove : 0.7f),
                     Cc4.Flat => s != null ? s.flatMove : 0.7f,
                     _ => 1f,
                 }) * (cc == Cc4.Tired ? PawnRushCcTuning.TiredRunScale : 1f);   // (지침's run: 1 by default)
@@ -506,7 +521,7 @@ namespace ChessFight.RagdollLab
                 {
                     Cc4.Tired => s != null ? s.ccTiredJump : 0.6f,
                     Cc4.Heavy => s != null ? s.ccHeavyJump : 0.5f,
-                    Cc4.Tiny => s != null ? s.ccTinyJump : 0.6f,
+                    Cc4.Tiny => !ChessFight.Network.PawnRushFunTest.On ? PawnRushSkillParams.BaseTinyJump : (s != null ? s.ccTinyJump : 0.6f),
                     Cc4.Flat => s != null ? s.flatJump : 0.3f,
                     _ => 1f,
                 });
@@ -567,11 +582,13 @@ namespace ChessFight.RagdollLab
                 if (ccLeft > 0f) LeaveCcBody();
                 ccLeft = 0f;
                 cc = Cc4.None;
+                flatPresses = 0;
                 return;
             }
             if (cc != kind || ccLeft <= 0f)
             {
                 if (ccLeft > 0f) LeaveCcBody();
+                if (kind == Cc4.Flat && cc != Cc4.Frozen) flatPresses = 0;   // (R1138: one a 멈춤 held goes on from its presses, Thaw4)
                 cc = kind;
                 ccPhase = 0f;
                 ccLeft = ccTotal = 3f;   // (this PC's own count until the host's state says it is over)

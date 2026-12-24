@@ -9,7 +9,7 @@
         <ui:VisualElement class="sf-help" picking-mode="Ignore">
             <ui:Label name="sf-controls" picking-mode="Ignore" />
             <ui:Label name="sf-control-help" picking-mode="Ignore" />
-            <ui:Label text="WASD 이동 · Shift 질주 · Space 점프 · 우클릭 스킬 없음 · Esc 메뉴" picking-mode="Ignore" />
+            <ui:Label text="WASD 이동    Shift 질주    Space 점프    우클릭 스킬 없음    Esc 메뉴" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement name="sf-menu" class="sf-menu" style="display: none;">
             <ui:Label name="sf-heading" class="sf-heading" />

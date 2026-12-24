@@ -41,7 +41,7 @@ namespace ChessFight.Game
                     foreach (var line in ChatCommands.HelpLines) Notice(Loc.T(line));
                     return "";
                 case ChatCommandKind.Unknown:
-                    return Loc.F("모르는 명령어예요: /{0} · /? 로 목록을 볼 수 있어요.", command.Word);
+                    return Loc.F("/{0} 명령어는 없어요. /?를 입력하면 목록을 볼 수 있어요.", command.Word);
                 case ChatCommandKind.Reply:
                 {
                     ulong friend = FriendsReady ? Friends.Book.LastFrom : 0;

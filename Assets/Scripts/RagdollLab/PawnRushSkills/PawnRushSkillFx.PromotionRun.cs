@@ -537,7 +537,7 @@ namespace ChessFight.RagdollLab
             int stage = PrStageOf(u.by), hits = f != null ? f.dashHits : 0;
             if (stage == RagdollPawn.PrRun) return "질주!";
             float grow = Params != null ? Mathf.Min(Params.prGrowMax, 1f + Params.prGrow * hits) : 1f;
-            return $"돌진 {u.by.PlanNote & RagdollPawn.PrDashMask}번  ·  크기 ×{grow:0.0}  ·  맞힌 적 {u.struckSet.Count}";
+            return $"돌진 {u.by.PlanNote & RagdollPawn.PrDashMask}번, 크기 ×{grow:0.0}, 맞힌 적 {u.struckSet.Count}";
         }
 
         string PrWarning(UltShow u, RagdollPawn me)
@@ -546,9 +546,9 @@ namespace ChessFight.RagdollLab
             int stage = PrStageOf(u.by);
             Vector3 p = me.Hips.position;
             if (stage == RagdollPawn.PrRun)
-                return DistanceToSegment(Flat(p), Flat(u.by.Hips.position), Flat(u.by.PlanPoint)) < 2.5f ? "폰이 질주해 와요 — 옆으로 비켜요!" : null;
+                return DistanceToSegment(Flat(p), Flat(u.by.Hips.position), Flat(u.by.PlanPoint)) < 2.5f ? "폰이 질주해 와요. 옆으로 비켜요!" : null;
             if (u.state is PrFx f && Clock - f.warnAt < 0.45f)
-                return DistanceToSegment(Flat(p), Flat(f.warnFrom), Flat(f.warnTo)) < f.warnWidth * 0.5f + 0.5f ? "퀸의 돌진 줄 — 비켜요!" : null;
+                return DistanceToSegment(Flat(p), Flat(f.warnFrom), Flat(f.warnTo)) < f.warnWidth * 0.5f + 0.5f ? "퀸의 돌진 줄이에요. 비켜요!" : null;
             return null;
         }
 

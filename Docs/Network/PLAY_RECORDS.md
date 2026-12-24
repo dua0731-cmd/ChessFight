@@ -34,7 +34,7 @@
 | ev | 언제 | 필드 |
 |---|---|---|
 | `match_start` | 파일 첫 줄 | version 1, recorder "game", kind host/pc, seed, team_size, sections(구간 이름들), build(빌드 GUID), protocol, dev, editor, match(경기 키), room, role(host/client/offline), mode(fun/normal), start_clock, shared_start(방의 `go`), utc, physics_hz, solver, solver_vel, notice(동의 문구 버전), hz |
-| `seat_info` | 출발 때 · 새 자리 | bot(자리 W1..B6), team, human, input(keyboard_mouse/bot), self, host, consent, pc(기물). **자기 자리에만**: pk(익명 키), party(파티 익명 키), games · rush_games(이 PC 전적의 판 수), first(첫 폰 러쉬), run_min(이번 실행 분), sens · invert · sprint(hold/toggle) · fov · cam_dist |
+| `seat_info` | 출발 때 · 새 자리 | bot(자리 W1..B6), team, human, input(keyboard_mouse/bot), self, host, consent, pc(기물). **자기 자리에만**: pk(익명 키), party(파티 익명 키), games · rush_games(이 PC 전적의 판 수), first(첫 폰 러쉬), run_min(이번 실행 분), sens · invert · sprint(hold/toggle) · fov · cam_dist **(R1149)** 자기 자리는 판마다 처음부터 다시 정한다: 전에는 앞 판의 자리가 남아, 한 번 켜서 여러 판을 한 PC의 둘째 판부터 자리 이름이 틀릴 수 있었다(12-22 기록 넷에서 B1로 적힌 사람이 실제로는 W2 — 경기 로그의 `self=1` 줄이 맞다) |
 | `race_start` | 출발 신호 | oc(장애물 시계), utc |
 | `rec_info` | 출발 · 자리 늘 때 | seats(열 순서), humans, cols, pr · held · fl · st 이름표, pc(기물 이름), cam 열, oc0 |
 | `beat_name` | 그 비트가 처음 나올 때 | id, name("구간 이름 / 비트" 또는 "구간 사이 복도"), idx(구간 번호) |
@@ -63,6 +63,7 @@
 
 - **이름 · Steam ID · 표시 이름 · 채팅 · 음성은 쓰지 않는다.** 자리(W1..B6)와 자기/방장/봇 표시, 익명 키만.
 - **익명 키 pk** = Steam ID의 HMAC-SHA256(시험 빌드에 든 비밀값) 앞 12자리(`PlayRecordFiles.PlayerKey`). 같은 사람은 같은 키, 비밀값 없이 ID로 되돌릴 수 없음. **출시 빌드에 이 비밀값을 넣으면 안 된다** — 출시 전에는 서버에서 해시하거나 이 기록을 끈다(`TestRulesInEveryBuild`를 false로 돌리면 기록도 꺼짐).
+- **Steam 심사 빌드에는 이 기록을 넣지 않는다. main 빌드에는 남긴다**(R1135, 12-22, 사용자 "main에는 남기고 스팀 심사 빌드는 넣지 않을 것임"). 아직 구현 전이다. 스위치만 끄면 비밀값이 빌드에 남고 `-playRecord`로 다시 켤 수도 있어서, 빌드 정의로 코드를 빼는 방법을 [작업 계획 4-3](../Project/WORKPLAN_UI_BOTS_STEAM.md)에 제안했다.
 - **설정 → 게임플레이 → 플레이 로그 → "움직임 · 입력 기록 허용"**(기본 켬, `cfrec`). 위에 안내문. 끄면: 이 PC는 pc 파일을 만들지 않고, 경기 방 멤버 데이터 `cfrec=0`을 걸어 방장의 host 파일에서 그 자리는 seat_info(consent false)만 남고 rec 행은 null, 누름 · 넘어짐 · 떨어짐 · 네트워크 줄도 없음. 멤버 데이터는 값이 바뀔 때만 건다. 끈 사람은 방장에게도 말한다(요청 문서).
 - **R1125 고침(12-20):** 처음부터 스위치를 끈 손님 PC는 파일을 열지 않고 바로 돌아가느라 경기 방에 `cfrec=0`을 걸지 못했다 — 그러면 방장 파일에 그 자리가 그대로 남는다. 이제 파일과 상관없이 먼저 건다(폰 러쉬 · 소드 파이트 둘 다). R1116 표 7번은 판 도중에 끈 경우였던 것으로 보고, [VALIDATION R1125](VALIDATION.md) 6번에서 처음부터 끈 경우를 다시 본다.
 - 원본 기록은 팀 밖으로 공개하지 않는다.

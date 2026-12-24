@@ -19,6 +19,13 @@ namespace ChessFight.Network
         public const double MaxWait = 20;
         // Between the host's decision and the start, so the room data reaches everyone first.
         public const double Lead = 1.5;
+        // R1148 (2026-12-23, the user: "9번 제안" - all ready, the screen opens and the arena counts 3, 2, 1): Pawn Rush has no
+        // start bar in its match and nothing there counted. Its screen opens this long before the start, the players stand
+        // (SteamPawnRushLink.CountIn) while it counts, and the host sets the start that much later. A PC of an older build
+        // only opens its screen at the start, as before. (Sword Fight counts after its own flight round the hall.)
+        public const double CountSeconds = 3, CountOpens = .5;
+        public static double OpensAhead(string mode) => GameModes.PawnRush(mode) ? CountSeconds + CountOpens : 0;
+        public static double LeadFor(string mode) => Lead + OpensAhead(mode);
         // A ready client whose host never announces a start (it left mid-load, or
         // runs a build that never does) stops waiting after this.
         public const double ClientGiveUp = MaxWait + 10;

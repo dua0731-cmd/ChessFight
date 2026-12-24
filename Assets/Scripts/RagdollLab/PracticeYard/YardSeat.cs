@@ -1,3 +1,4 @@
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.RagdollLab
@@ -16,6 +17,9 @@ namespace ChessFight.RagdollLab
         public bool Local;
         public RagdollPawn Pawn;
         public YardEagle Ridden;
+        public readonly YardRide Vehicle = new YardRide();
+        public bool Mounted => Ridden != null || Vehicle.Active;
+        public byte RideRequest;
         /// <summary>The move keys as pressed (x right, y forward), not turned to the camera.</summary>
         public Vector2 Move;
         /// <summary>Pressed this frame: jump, the left button (the pawn's dive), the piece's ability, R (back to the start).</summary>
@@ -30,6 +34,13 @@ namespace ChessFight.RagdollLab
         public bool Ready = true;
         /// <summary>At the chess board in a game (R897): the eagles' talons do not take it.</summary>
         public bool Safe;
+        /// <summary>R1159: the piece this player wants to be here, and whether in black (YardPieces: chosen on the pads, put on
+        /// its pawn by the PC that simulates the yard).</summary>
+        public PieceKind Piece;
+        public bool Black;
+        /// <summary>R1159 (YardSnow): the snow key is held, and the point its player aims at.</summary>
+        public bool Snow;
+        public Vector3 AimPoint;
         /// <summary>Where its camera looks: degrees round, and the way it points.</summary>
         public float CamYaw;
         public Vector3 Aim = Vector3.forward;

@@ -40,6 +40,8 @@ namespace ChessFight.RagdollLab
             public readonly List<Note> notes = new List<Note>();
             public Color tint;
             public Material look;
+            // R1159: a piece's own look in this clone's colour, for a player who was another piece while it was recorded.
+            public readonly Dictionary<PieceKind, Material> pieceLooks = new Dictionary<PieceKind, Material>();
             public bool awake;
             public float backAt = -1f;
         }
@@ -163,6 +165,7 @@ namespace ChessFight.RagdollLab
                 Destroy(c.made != null ? c.made : c.pawn.gameObject);
             }
             if (c.look != null) Destroy(c.look);
+            foreach (var look in c.pieceLooks.Values) if (look != null) Destroy(look);
         }
 
         // ------------------------------------------------------------------ recording
@@ -173,7 +176,7 @@ namespace ChessFight.RagdollLab
             var hud = PracticeYardHud.Current;
             var pawn = course != null ? course.Pawn : null;
             if (phase != Phase.Idle || pawn == null) return false;
-            if (course.Ridden != null) { hud?.Notice(Loc.T("독수리에서 내린 뒤에 녹화할 수 있어요"), 2.5f); return false; }
+            if (course.Local.Mounted) { hud?.Notice(Loc.T("탈것에서 내린 뒤에 녹화할 수 있어요"), 2.5f); return false; }
             if (clones.Count >= L.MaxClones) { hud?.Notice(Loc.T("분신은 넷까지예요. 회색 발판에서 모두 보낸 뒤 다시 녹화하세요"), 3f); return false; }
             double now = Time.timeAsDouble;
             if (double.IsNaN(origin)) origin = now;   // the first recording sets the loop's clock going
@@ -274,7 +277,7 @@ namespace ChessFight.RagdollLab
             double now = Time.timeAsDouble;
             var hud = PracticeYardHud.Current;
             var pawn = course != null ? course.Pawn : null;
-            bool riding = course != null && course.Ridden != null;
+            bool riding = course != null && course.Local.Mounted;
             // R895: with other players in the yard the clones are this PC's own picture only - nobody bumps into them
             // (a clone the others cannot see would stop their pawns on the PC that simulates the yard).
             bool ghost = course != null && course.Online;
@@ -288,7 +291,7 @@ namespace ChessFight.RagdollLab
             {
                 if (riding) { Cancel(hud); return; }
                 int left = Mathf.Clamp(Mathf.CeilToInt((float)((startAt - now) / Beat)), 1, 4);
-                hud?.Coach(Loc.F("분신 녹화 · {0} / {1}", clones.Count + 1, L.MaxClones), Loc.F("준비… {0}", left), 0f);
+                hud?.Coach(Loc.F("분신 녹화 {0} / {1}", clones.Count + 1, L.MaxClones), Loc.F("준비… {0}", left), 0f);
                 if (now >= startAt) { phase = Phase.Recording; lastFrame = -1; }
             }
             if (phase == Phase.Recording && pawn != null)
@@ -303,7 +306,7 @@ namespace ChessFight.RagdollLab
                     nextTickAt += Beat;
                 }
                 float share = (float)((now - startAt) / L.LoopSeconds);
-                hud?.Coach(Loc.F("분신 녹화 · {0} / {1}", clones.Count + 1, L.MaxClones), Loc.T("녹화 중! 움직이고, 건반을 연주해 보세요"), share);
+                hud?.Coach(Loc.F("분신 녹화 {0} / {1}", clones.Count + 1, L.MaxClones), Loc.T("녹화 중! 움직이고, 건반을 연주해 보세요"), share);
                 if (share >= 1f) { Finish(pawn); hud?.Coach(null, null, 0f); }
             }
 
@@ -345,6 +348,7 @@ namespace ChessFight.RagdollLab
                     for (int i = 0; i < RagdollPawn.Count; i++) scratch.rotations[i] = Quaternion.Slerp(one.rotations[i], two.rotations[i], t);
                 }
                 c.pawn.ApplyNetworkPose(scratch);
+                Colour(c);
                 // Its notes that fall between what was handed over already and a moment ahead of now.
                 foreach (var note in c.notes)
                 {
@@ -356,6 +360,25 @@ namespace ChessFight.RagdollLab
                 }
             }
             heardTo = ahead;
+        }
+
+        // The recorded pose says what piece it was (R1159, YardPieces), and a piece comes in its side's look: back into this
+        // clone's colour, over the piece's own (white) look.
+        static void Colour(Clone c)
+        {
+            var skin = c.pawn.skin;
+            if (skin == null || c.look == null) return;
+            var kind = c.pawn.Piece;
+            Material look = c.look;
+            if (kind != PieceKind.Pawn && !c.pieceLooks.TryGetValue(kind, out look))
+            {
+                var prefab = Resources.Load<GameObject>("PieceModels/PawnRush/" + kind);
+                if (prefab == null) prefab = Resources.Load<GameObject>("PieceModels/" + kind);
+                var drawn = prefab != null ? prefab.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
+                look = drawn != null && drawn.sharedMaterial != null ? new Material(drawn.sharedMaterial) { color = c.tint } : null;
+                c.pieceLooks[kind] = look;
+            }
+            if (look != null && skin.sharedMaterial != look) skin.sharedMaterial = look;
         }
 
         // Taken by an eagle, a clone wakes into a real pawn (a puppet cannot be pulled along); let go, it goes back
@@ -387,8 +410,8 @@ namespace ChessFight.RagdollLab
             if ((onRecord || onClear) && phase == Phase.Idle && Time.time - padToldAt > 4f)
             {
                 padToldAt = Time.time;
-                hud?.Notice(onRecord ? Loc.F("분신 녹화 · {0} 키를 누르면 16초 동안 내 움직임과 연주를 녹화합니다", key)
-                                     : Loc.F("분신 보내기 · {0} 키를 누르면 분신이 모두 사라집니다", key), 3.5f);
+                hud?.Notice(onRecord ? Loc.F("{0} 키를 누르면 16초 동안 내 움직임과 연주를 분신으로 녹화합니다", key)
+                                     : Loc.F("{0} 키를 누르면 분신이 모두 사라집니다", key), 3.5f);
             }
             bool free = Application.isFocused && !GameMenu.IsOpen && !ChatBox.KeysHeld && !SettingsWindow.IsOpen && !NameScreen.Showing;
             bool grab = free && GameSettings.Held(GameKey.Grab);

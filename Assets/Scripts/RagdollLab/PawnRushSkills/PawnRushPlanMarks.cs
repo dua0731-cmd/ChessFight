@@ -20,6 +20,12 @@ namespace ChessFight.RagdollLab
         /// <summary>The pawn played at this PC.</summary>
         public Func<RagdollPawn> Viewer;
 
+        /// <summary>R1135 ⑤: no words over the screen, only the marks in the world (the lobby's codex, CodexSkillShow).</summary>
+        public bool NoGui;
+
+        /// <summary>R1138: this PC's key of a skill slot, as the skill window names it (PawnRushSkillWindow.KeyName).</summary>
+        public Func<int, string> KeyName;
+
         static readonly Color Red = new Color(1f, 0.22f, 0.18f);
         static readonly Color Violet = new Color(0.74f, 0.52f, 1f);
         static readonly Color White = Color.white;
@@ -735,6 +741,7 @@ namespace ChessFight.RagdollLab
 
         void OnGUI()
         {
+            if (NoGui) return;
             DrawPops();   // the kits' second version: "+5", "체크 탈출" over heads, for every PC (PawnRushPlanMarks.KitTwo.cs)
             DrawUltNotice();   // ...and an ultimate's warning, told to everyone
             var me = Viewer != null ? Viewer() : null;
@@ -753,68 +760,68 @@ namespace ChessFight.RagdollLab
             {
                 float window = Mathf.Max(0.1f, rook.CastleWindow);
                 line = "캐슬링!  스킬 키로 받기";
-                sub = $"{rook.DisplayName}와 자리 바꾸기 · {rook.CastleOfferLeft:0.0}초";
+                sub = $"{rook.DisplayName}와 자리 바꾸기 ({rook.CastleOfferLeft:0.0}초)";
                 share = Mathf.Clamp01(rook.CastleOfferLeft / window);
             }
             else if (pusher != null && pusher.PawnRushSkills != null)
             {
                 bool mine = pusher.Team == me.Team && me.Team != Teams.None;
                 line = mine ? "뒤에서 밀기!  받기 싫으면 점프" : "룩이 민다!  점프로 빠져요";
-                sub = $"{pusher.DisplayName} · {pusher.PushLeft:0.0}초";
+                sub = $"{pusher.DisplayName} ({pusher.PushLeft:0.0}초)";
                 share = Mathf.Clamp01(pusher.PushLeft / Mathf.Max(0.1f, pusher.PawnRushSkills.pushWindup));
             }
             else if (queen != null && queen.PawnRushSkills != null)
             {
                 float window = Mathf.Max(0.1f, queen.PawnRushSkills.checkSeconds);
                 line = "체크!  빨간 칸 밖으로";
-                sub = $"{queen.DisplayName} · {queen.CheckLeft:0.0}초";
+                sub = $"{queen.DisplayName} ({queen.CheckLeft:0.0}초)";
                 share = Mathf.Clamp01(queen.CheckLeft / window);
             }
             else if (series != null && series.PawnRushSkills != null)
             {
                 float fuse = series.SeriesFuse(series.SeriesCount);
                 line = $"연속 체크 {series.SeriesCount}!  하얀 끝으로 나가요";
-                sub = $"{series.DisplayName} · {Mathf.Max(0f, fuse - series.PlanTime):0.0}초";
+                sub = $"{series.DisplayName} ({Mathf.Max(0f, fuse - series.PlanTime):0.0}초)";
                 share = 1f - Mathf.Clamp01(series.PlanTime / Mathf.Max(0.05f, fuse));
             }
             else if (pinner != null && pinner.PawnRushSkills != null)
             {
                 line = "핀!  움직이면 뒤의 팀원이 넘어져요";
-                sub = $"{pinner.DisplayName} · {Mathf.Max(0f, pinner.PawnRushSkills.pinThreatSeconds - pinner.PlanTime):0.0}초";
+                sub = $"{pinner.DisplayName} ({Mathf.Max(0f, pinner.PawnRushSkills.pinThreatSeconds - pinner.PlanTime):0.0}초)";
                 share = 1f - Mathf.Clamp01(pinner.PlanTime / Mathf.Max(0.1f, pinner.PawnRushSkills.pinThreatSeconds));
             }
             else if (chainer != null && chainer.PawnRushSkills != null)
             {
                 // The pool's chain from behind: it can be shaken off half way.
                 line = "사슬!  좌클릭 연타로 털어요";
-                sub = $"{chainer.DisplayName} · {chainer.PawnRushSkills.behindShake}번 누르면 절반만 끌려가요";
+                sub = $"{chainer.DisplayName}: {chainer.PawnRushSkills.behindShake}번 누르면 절반만 끌려가요";
                 share = 1f;
             }
             else if (sniper != null && sniper.PawnRushSkills != null)
             {
                 // The pool's long diagonal snipe: the light at my feet.
                 line = "저격!  비숍이 노려요";
-                sub = $"{sniper.DisplayName} · 갈지자로, 기둥 뒤로, 비숍에게 붙어요";
+                sub = $"{sniper.DisplayName}: 갈지자로, 기둥 뒤로, 비숍에게 붙어요";
                 share = Mathf.Clamp01(sniper.PlanTime / Mathf.Max(0.05f, sniper.PawnRushSkills.snipeCharge));
             }
             else if (me.Touched && me.PawnRushSkills != null)
             {
                 line = "터치 무브!  멈출 수 없어요";
-                sub = $"방향은 틀 수 있어요 · {me.TouchLeft:0.0}초";
+                sub = $"방향은 틀 수 있어요 ({me.TouchLeft:0.0}초)";
                 share = Mathf.Clamp01(me.TouchLeft / Mathf.Max(0.1f, me.PawnRushSkills.touchSeconds));
             }
             else if (me.Tied && me.PawnRushSkills != null)
             {
                 var mate = me.PinMate;
                 line = "두 마리 토끼!  묶였어요";
-                sub = (mate != null ? $"{mate.DisplayName}와 " : "") + $"고무줄 {me.PawnRushSkills.hareRest:0.#} m · {me.PinLeft:0.0}초";
+                sub = (mate != null ? $"{mate.DisplayName}와 " : "") + $"고무줄 {me.PawnRushSkills.hareRest:0.#} m ({me.PinLeft:0.0}초)";
                 share = Mathf.Clamp01(me.PinLeft / Mathf.Max(0.1f, me.PawnRushSkills.hareSeconds));
             }
             else if (me.Pinned && me.PawnRushSkills != null)
             {
                 var mate = me.PinMate;
                 line = "핀!  묶였어요";
-                sub = (mate != null ? $"{mate.DisplayName}와 한 줄 · " : "벽에 묶임 · ") + $"{me.PinLeft:0.0}초";
+                sub = (mate != null ? $"{mate.DisplayName}와 한 줄 " : "벽에 묶임 ") + $"({me.PinLeft:0.0}초)";
                 share = Mathf.Clamp01(me.PinLeft / Mathf.Max(0.1f, me.PawnRushSkills.pinSeconds));
             }
             else if (me.Numb && me.PawnRushSkills != null)
@@ -826,20 +833,20 @@ namespace ChessFight.RagdollLab
             else if (me.Ghosted && me.PawnRushSkills != null)
             {
                 line = "반대색!  적이 통과해요";
-                sub = $"발판 인원에는 안 들어가요 · {me.GhostLeft:0.0}초";
+                sub = $"발판 인원에는 안 들어가요 ({me.GhostLeft:0.0}초)";
                 share = Mathf.Clamp01(me.GhostLeft / Mathf.Max(0.1f, me.PawnRushSkills.ghostSeconds));
             }
             else if (me.Slowed && me.PawnRushSkills != null)
             {
                 // (A fianchetto's, or since the kits' second version a flank shot's.)
                 line = "발이 무거워요!";
-                sub = $"전력질주가 안 돼요 · {me.SlowLeft:0.0}초";
+                sub = $"전력질주가 안 돼요 ({me.SlowLeft:0.0}초)";
                 share = Mathf.Clamp01(me.SlowLeft / Mathf.Max(0.1f, me.PawnRushSkills.fianSlowSeconds));
             }
             else if (me.Warded && me.PawnRushSkills != null)
             {
                 line = "호위!  넘어지지 않아요";
-                sub = $"밀림도 조금만 · {me.WardLeft:0.0}초";
+                sub = $"밀림도 조금만 ({me.WardLeft:0.0}초)";
                 share = Mathf.Clamp01(me.WardLeft / Mathf.Max(0.1f, me.PawnRushSkills.wardTime));
             }
             // The skill pool's plan 1: what my own skill just did (RagdollPawn.PoolSkills.cs).
@@ -864,13 +871,13 @@ namespace ChessFight.RagdollLab
             else if (me.PromoteLeft > 0f && me.PawnRushSkills != null)
             {
                 line = $"승격!  {ChessPieces.Name(me.Piece)}";
-                sub = $"{ChessPieces.Name(me.Piece)}의 스킬을 써요 · {me.PromoteLeft:0}초";
+                sub = $"{ChessPieces.Name(me.Piece)}의 스킬을 써요 ({me.PromoteLeft:0}초)";
                 share = Mathf.Clamp01(me.PromoteLeft / Mathf.Max(0.1f, me.PawnRushSkills.promoteSeconds));
             }
             else if (me.PlanSkill == PawnRushSkillIds.KingMarch && me.PlanPhaseNow == PlanPhase.Active && me.PawnRushSkills != null)
             {
                 line = "킹 행진!  키 = 행진 걸음";
-                sub = $"넘어지지 않고 1.5배로 걸어요 · 행진 걸음은 {me.PawnRushSkills.marchStepEvery:0.#}초에 한 번 · {Mathf.Max(0f, me.PawnRushSkills.marchSeconds - me.PlanTime):0}초";
+                sub = $"넘어지지 않고 1.5배로 걸어요. 행진 걸음은 {me.PawnRushSkills.marchStepEvery:0.#}초에 한 번 ({Mathf.Max(0f, me.PawnRushSkills.marchSeconds - me.PlanTime):0}초)";
                 share = 1f - Mathf.Clamp01(me.PlanTime / Mathf.Max(0.1f, me.PawnRushSkills.marchSeconds));
             }
             else if (me.RoyalFork)
@@ -888,7 +895,7 @@ namespace ChessFight.RagdollLab
             else if (me.SeriesFollowing && me.PawnRushSkills != null)
             {
                 line = "따라붙어요!  스킬 키";
-                sub = $"카메라 쪽이 다음 칸의 나갈 곳 · {Mathf.Max(0f, me.PawnRushSkills.seriesLink - me.PlanTime):0.0}초";
+                sub = $"카메라 쪽이 다음 칸의 나갈 곳 ({Mathf.Max(0f, me.PawnRushSkills.seriesLink - me.PlanTime):0.0}초)";
                 share = 1f - Mathf.Clamp01(me.PlanTime / Mathf.Max(0.1f, me.PawnRushSkills.seriesLink));
             }
             else if (me.FlankBlunder)
@@ -912,13 +919,13 @@ namespace ChessFight.RagdollLab
             else if (me.SummonPushLeft > 0f && me.PawnRushSkills != null)
             {
                 line = "함께 밀고 나가요!";
-                sub = $"스킬 키 · {me.SummonPushLeft:0.0}초";
+                sub = $"스킬 키 ({me.SummonPushLeft:0.0}초)";
                 share = Mathf.Clamp01(me.SummonPushLeft / Mathf.Max(0.1f, me.PawnRushSkills.summonPushWindow));
             }
             else if (me.CheckAgainLeft > 0f && me.PawnRushSkills != null)
             {
                 line = "체크를 이어요!";
-                sub = $"비켜 나갔어요 · 스킬 키로 한 번 더 · {me.CheckAgainLeft:0.0}초";
+                sub = $"비켜 나갔어요. 스킬 키로 한 번 더 ({me.CheckAgainLeft:0.0}초)";
                 share = Mathf.Clamp01(me.CheckAgainLeft / Mathf.Max(0.1f, me.PawnRushSkills.checkAgainWindow));
             }
             if (line == null) return;

@@ -27,6 +27,19 @@ namespace ChessFight.BotPlay
 
         public BotPlayLog Line(string ev) => Log?.Line(ev, Clock);
 
+        // A fault that was caught so the bots go on. Where there is a match log the caller writes its line into it; a real match's
+        // host keeps none (Log is null), so there it goes to the Player.log: the same one every ten seconds at most.
+        readonly Dictionary<string, float> faultAt = new Dictionary<string, float>();
+
+        public void Fault(string what, System.Exception e)
+        {
+            if (Log != null) return;
+            float now = Time.unscaledTime;
+            if (faultAt.TryGetValue(what, out float next) && now < next) return;
+            faultAt[what] = now + 10f;
+            Debug.LogWarning("[BotPlay] host: " + what + " - " + e);
+        }
+
         // The last go at each obstacle and whose it was: a second bot that would go in the same moment waits a beat
         // (SmartBot.Jitter).
         readonly Dictionary<string, (double at, SmartBot who)> went = new Dictionary<string, (double, SmartBot)>();

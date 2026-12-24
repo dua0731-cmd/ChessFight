@@ -22,6 +22,9 @@ namespace ChessFight.Game
         public bool ShowStart, CanStart;
         public string StartNote = "";
         public string Step = "", Clock = "";
+        // R1150: Step is a word for this player, not a step of the load (the match began as its matching was called off): said from
+        // the screen's first moment and without the percentage.
+        public bool Told;
         public int Percent;
         // Players the match will hold (12 for a public match): one card per seat,
         // empty ones "찾는 중". 0 shows only the players listed.
@@ -55,6 +58,9 @@ namespace ChessFight.Game
         public int CourseSeed;
         public bool CourseKnown;
         public float Reveal = -1f;
+        // R1148: this player is on the way back into a match that is running: none of the screens a match opens with, but who
+        // is playing and how far the load is (LoadingScreenView.Back.cs).
+        public bool Returning;
         // R624 (Sword Fight): "매칭 완료!", the piece cards, our team's pieces and the two sides' clash
         // (LoadingScreenView.SwordPick.cs), timed from Reveal (seconds since the host started). SwordPick: this screen
         // plays them (not for a player coming back into a running match). Per entry, the piece it holds (Pawn: none yet)
@@ -107,7 +113,7 @@ namespace ChessFight.Game
     // fills with players; a click on "매칭 취소" calls it off. When the match starts
     // the same screen carries on as the loading screen: the line shows this PC's
     // load and each card says when that player is ready. With everyone in and
-    // ready, "모두 입장 완료 · 곧 출발!" and the whole stage cheers.
+    // ready, "모두 입장했어요. 곧 출발!" and the whole stage cheers.
     //
     // It swallows clicks meant for the lobby under it. It lives on the persistent
     // runtime object, so it survives the scene switch it hides; Hide() fades it
@@ -168,7 +174,7 @@ namespace ChessFight.Game
         {
             public VisualElement Root, Avatar, Flash, Actions;
             public Label Name, Sub, Status;
-            public Button Give, Kick, Move, Sit;
+            public Button Give, Kick;
             public GlassPlate Plate;
             public int Team, Spot;
             // R533: the player this card stands for (0: an empty seat), and when each of its buttons was armed.
@@ -249,16 +255,17 @@ namespace ChessFight.Game
                 start.focusable = false;
                 start.clicked += () => { if (State.CanStart) StartRequested?.Invoke(); };
             }
-            // R694: what a room a player made adds (its number, the spectators' seats, the sides' bot buttons).
+            // R694, R1147: the screen of a room a player made, over this one while the room waits.
             BuildRoom();
             ChunkyButtons.Attach(root);
 
             tipTitle = root.Q<Label>("load-tip-kicker");
             tipText = root.Q<Label>("load-tip-text");
             // R551: Pawn Rush's course reveal, over everything but the dip, from the host's start
-            if (content != null && content.CourseModel) BuildReveal(root, stage);
+            if (content != null && content.CourseModel) BuildReveal();
             // R624: Sword Fight's found / pick / team / clash screens, from the host's start
-            if (content != null && content.SwordPick) BuildSword(stage);
+            if (content != null && content.SwordPick) BuildSword();
+            BuildBack(content != null ? content.Title : "");
             SetContent(content, root);
             shownAt = Time.unscaledTime;
             Update();
@@ -275,6 +282,7 @@ namespace ChessFight.Game
             // and the note under it stay hidden (R607, 승규 님: "지워주고"). SetTitle only draws when the LED stage is built.
             SetText(root.Q<Label>("load-title"), content.Title);
             SetText(root.Q<Label>("load-title-hi"), content.Title);
+            Say(roomMode, content.Title);
             studio.SetTitle(content.Title);
             tips = content.Tips ?? Array.Empty<LoadingTip>();
             tipIndex = -1;
@@ -418,6 +426,7 @@ namespace ChessFight.Game
             SyncCards(now);
             SyncReveal();
             SyncSword(now);
+            SyncBack();
             allIn?.EnableInClassList("load-allin-on", studio.Cheer);
 
             if (tips.Length > 0)
@@ -432,7 +441,8 @@ namespace ChessFight.Game
         // The studio draws after every Update, so its figures are this frame's.
         void LateUpdate()
         {
-            if (screen != null && !Hiding) studio.Render();
+            // (nothing of it shows under a room's own screen, or under the course reveal and the piece pick once the hall is up)
+            if (screen != null && !Hiding && !RoomUp && !revealShown && !SwordHallUp && !BackUp) studio.Render();
         }
 
         void SyncCards(float now)
@@ -462,13 +472,12 @@ namespace ChessFight.Game
                 // (who simulates, and why).
                 string role = isIn && State.Matching ? Role(i) : "";
                 int score = isIn && State.Matching && i < State.Scores.Count ? State.Scores[i] : 0;
-                string sub = score > 0 ? (role != "" ? role + " · " + score : Loc.F("성능 {0}", score)) : role != "" ? role : card.SubBase;
+                string sub = score > 0 ? (role != "" ? role + " (" + score + ")" : Loc.F("성능 {0}", score)) : role != "" ? role : card.SubBase;
                 if (card.Sub.text != sub) card.Sub.text = sub;
                 card.Sub.EnableInClassList("load-sub-role", role != "");
                 // The manager's buttons take the status label's place: a card is too narrow for both and a name.
                 bool managed = ShowActions(card, i, isIn && State.Matching && !Hiding, now);
                 card.Status.style.display = managed ? DisplayStyle.None : DisplayStyle.Flex;
-                RoomSeat(card, false);
                 Slide(card, age);
             }
             for (int team = 0; team < 2; team++)
@@ -486,7 +495,6 @@ namespace ChessFight.Game
                     if (empty.Sub.text != "") empty.Sub.text = "";
                     empty.Sub.RemoveFromClassList("load-sub-role");
                     ShowActions(empty, -1, false, now);
-                    RoomSeat(empty, true);
                     Slide(empty, -1);
                 }
                 for (int k = 0; k < cards[team].Count; k++) cards[team][k].Root.style.display = k < shown ? DisplayStyle.Flex : DisplayStyle.None;
@@ -499,7 +507,7 @@ namespace ChessFight.Game
         // R533: what a card says of its player while matching: the room's manager, the PC that simulates it, both
         // ("" for anyone else).
         string Role(int entry) =>
-            entry == State.Manager ? (entry == State.Host ? Loc.T("방장 · 물리 담당") : Loc.T("방장")) : entry == State.Host ? Loc.T("물리 담당") : "";
+            entry == State.Manager ? (entry == State.Host ? Loc.T("방장, 물리 담당") : Loc.T("방장")) : entry == State.Host ? Loc.T("물리 담당") : "";
 
         // R533: the manager's two buttons on a card, shown only on the manager's own screen and only for a player it
         // may hand the role to or put out. True when the card shows either.
@@ -511,17 +519,14 @@ namespace ChessFight.Game
             card.Key = key;
             bool give = on && key != 0 && entry < State.CanGive.Count && State.CanGive[entry];
             bool kick = on && key != 0 && entry < State.CanKick.Count && State.CanKick[entry];
-            // R694: "옮기기" in a room a player made.
-            bool move = on && key != 0 && entry < State.CanMove.Count && State.CanMove[entry];
-            card.Move.style.display = move ? DisplayStyle.Flex : DisplayStyle.None;
             card.Give.style.display = give ? DisplayStyle.Flex : DisplayStyle.None;
             card.Kick.style.display = kick ? DisplayStyle.Flex : DisplayStyle.None;
-            card.Actions.style.display = give || kick || move ? DisplayStyle.Flex : DisplayStyle.None;
+            card.Actions.style.display = give || kick ? DisplayStyle.Flex : DisplayStyle.None;
             if (!give) card.GiveArmedAt = -10;
             if (!kick) card.KickArmedAt = -10;
             Arm(card.Give, give && now - card.GiveArmedAt < ArmSeconds, Loc.T("양도"), "load-card-give-armed");
             Arm(card.Kick, kick && now - card.KickArmedAt < ArmSeconds, Loc.T("강퇴"), "load-card-kick-armed");
-            return give || kick || move;
+            return give || kick;
         }
 
         // An armed button asks once more ("확인") in its own colour; left alone it goes back.
@@ -551,7 +556,7 @@ namespace ChessFight.Game
                 var kind = bot ? PieceKind.Pawn : LoadingStudio.Kinds[card.Spot];
                 var face = present ? MenuArt.Portrait("face", kind, card.Team, new FigurePose { Arm = .3f }, new Vector2(0, 6), true) : null;
                 card.Avatar.style.backgroundImage = face != null ? new StyleBackground(Background.FromRenderTexture(face)) : new StyleBackground(StyleKeyword.None);
-                card.SubBase = present ? (card.Team == 0 ? "WHITE · " : "BLACK · ") + (bot ? "AI" : kind.ToString().ToUpperInvariant()) : "";
+                card.SubBase = present ? (card.Team == 0 ? "WHITE " : "BLACK ") + (bot ? "AI" : kind.ToString().ToUpperInvariant()) : "";
                 card.Sub.text = card.SubBase;
             }
             string shown = present ? name : Loc.T("빈 자리");
@@ -624,14 +629,9 @@ namespace ChessFight.Game
                 if (Time.unscaledTime - card.KickArmedAt < ArmSeconds) { card.KickArmedAt = -10; KickRequested?.Invoke(card.Key); }
                 else card.KickArmedAt = Time.unscaledTime;
             };
-            // R694: the manager moves this player on (the session picks where to).
-            card.Move = new Button { text = Loc.T("옮기기"), focusable = false };
-            card.Move.AddToClassList("a-btn"); card.Move.AddToClassList("a-sm"); card.Move.AddToClassList("load-card-btn");
-            card.Move.clicked += () => { if (card.Key != 0) MoveRequested?.Invoke(card.Key); };
-            card.Actions.Add(card.Move);
             card.Actions.Add(card.Give);
             card.Actions.Add(card.Kick);
-            card.Actions.style.display = card.Give.style.display = card.Kick.style.display = card.Move.style.display = DisplayStyle.None;
+            card.Actions.style.display = card.Give.style.display = card.Kick.style.display = DisplayStyle.None;
             card.Root.Add(card.Actions);
             card.Status = new Label { pickingMode = PickingMode.Ignore };
             card.Status.AddToClassList("load-state");
@@ -639,9 +639,6 @@ namespace ChessFight.Game
             card.Flash = new VisualElement { pickingMode = PickingMode.Ignore };
             card.Flash.AddToClassList("load-card-flash");
             card.Root.Add(card.Flash);
-            // R694: an empty seat as a button (a room a player made).
-            card.Sit = SeatButton(team);
-            card.Root.Add(card.Sit);
             rosters[team]?.Add(card.Root);
             return card;
         }

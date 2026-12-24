@@ -52,6 +52,15 @@ namespace ChessFight.Game
         public static bool SheetOpen => current != null && current.open;
 
         public Layout Where { get; set; }
+        // True while a loading screen stands over the scene the sheet is for: the sheet and the talkers' names are drawn once
+        // behind it, too faint to see. R1168 (user 12-24 "마이크도 확인해줘"): the sheet's first opening stopped the match for
+        // about 64 ms, and the first word of someone new for up to 18, as their letters were made.
+        public bool Behind { get; set; }
+        const int WarmFrames = 3;
+        const float WarmAlpha = .01f;
+        bool wasBehind;
+        int warmLeft;
+
         // How far down the talker list starts (a scene's own corner badge above it).
         public float TalkersTop { get; set; } = 18f;
         // The runtime's answers: who is on the sheet, and anyone's name.
@@ -131,6 +140,7 @@ namespace ChessFight.Game
             t.Speaker.AddToClassList("vh-talker-icon");
             t.Tile.Add(t.Speaker);
             t.Name = Text(t.Box, "vh-talker-name", "");
+            RuntimePanels.ChatFace(t.Name);   // R1168: a name never drawn before stopped the match for up to 34 ms as it came up
             t.Bars = new ChessGlyphs.TalkBars(VoiceBoard.TeamColor, talkers.Count * .11f);
             t.Bars.AddToClassList("vh-talker-bars");
             t.Box.Add(t.Bars);
@@ -146,8 +156,14 @@ namespace ChessFight.Game
             if (show)
                 foreach (var talking in VoiceBoard.Talking)
                 {
-                    var slot = talkers.Find(t => t.Id == talking.Id && (t.Alpha > 0f || t.Wanted));
-                    if (slot == null) slot = talkers.Find(t => t.Alpha <= 0f && !t.Wanted);
+                    // Theirs if they are on the list, else a free one (loops, not lambdas: this runs every frame).
+                    Talker slot = null, free = null;
+                    foreach (var t in talkers)
+                    {
+                        if (t.Id == talking.Id && (t.Alpha > 0f || t.Wanted)) { slot = t; break; }
+                        if (free == null && t.Alpha <= 0f && !t.Wanted) free = t;
+                    }
+                    if (slot == null) slot = free;
                     if (slot == null) break;
                     slot.Wanted = true;
                     if (slot.Id != talking.Id || slot.Alpha <= 0f)
@@ -203,7 +219,7 @@ namespace ChessFight.Game
             mineKing = new ChessGlyphs.PieceMark(PieceKind.King, true, Brown);
             mineKing.AddToClassList("vh-colhead-king");
             mine.Add(mineKing);
-            mineHead = Text(mine, "vh-colhead-text", Loc.T("백") + " · " + Loc.T("우리 팀"));
+            mineHead = Text(mine, "vh-colhead-text", Loc.T("백") + " (" + Loc.T("우리 팀") + ")");
             Serif(mineHead);
             Add(mine, "vh-grow");
             legend = Add(mine, "vh-legend");
@@ -213,7 +229,7 @@ namespace ChessFight.Game
             theirsKing = new ChessGlyphs.PieceMark(PieceKind.King, false, Brown);
             theirsKing.AddToClassList("vh-colhead-king");
             theirs.Add(theirsKing);
-            theirsHead = Text(theirs, "vh-colhead-text", Loc.T("흑") + " · " + Loc.T("상대 팀"));
+            theirsHead = Text(theirs, "vh-colhead-text", Loc.T("흑") + " (" + Loc.T("상대 팀") + ")");
             Serif(theirsHead);
 
             for (int i = 0; i < VoiceArt.Rows; i++)
@@ -260,6 +276,7 @@ namespace ChessFight.Game
             side.Piece.AddToClassList("vh-piece");
             side.Tile.Add(side.Piece);
             side.Name = Text(side.Box, "vh-name", "");
+            RuntimePanels.ChatFace(side.Name);
             side.Bars = new ChessGlyphs.TalkBars(VoiceBoard.TeamColor, top * .013f);
             side.Bars.AddToClassList("vh-name-bars");
             side.Box.Add(side.Bars);
@@ -308,12 +325,16 @@ namespace ChessFight.Game
 
         void Refresh()
         {
-            if (!open || root == null) return;
+            if (open && root != null) DrawSheet();
+        }
+
+        void DrawSheet()
+        {
             var data = Sheet?.Invoke();
             int myTeam = data != null ? Mathf.Clamp(data.MyTeam, 0, 1) : 0;
             bool white = myTeam == 0;
-            mineHead.text = (white ? Loc.T("백") : Loc.T("흑")) + " · " + Loc.T("우리 팀");
-            theirsHead.text = (white ? Loc.T("흑") : Loc.T("백")) + " · " + Loc.T("상대 팀");
+            mineHead.text = (white ? Loc.T("백") : Loc.T("흑")) + " (" + Loc.T("우리 팀") + ")";
+            theirsHead.text = (white ? Loc.T("흑") : Loc.T("백")) + " (" + Loc.T("상대 팀") + ")";
             mineKing.Set(PieceKind.King, white);
             theirsKing.Set(PieceKind.King, !white);
             keyCap.text = GameSettings.KeyName(GameSettings.Key(GameKey.Sheet));
@@ -415,6 +436,29 @@ namespace ChessFight.Game
             Show(sheetBox, sheetAlpha > 0f);
             sheetBox.pickingMode = open ? PickingMode.Position : PickingMode.Ignore;
             DrawTalkers(dt);
+            Warm();
+        }
+
+        // The first frames behind a loading screen, once for each time one comes up (another match has other names).
+        void Warm()
+        {
+            if (Behind && !wasBehind) warmLeft = WarmFrames;
+            wasBehind = Behind;
+            if (!Behind) warmLeft = 0;
+            if (warmLeft <= 0 || sheetAlpha > 0f) return;
+            warmLeft--;
+            DrawSheet();
+            sheetBox.style.opacity = WarmAlpha;
+            Show(sheetBox, true);
+            var mine = Sheet?.Invoke()?.Mine;
+            for (int i = 0; mine != null && i < mine.Count && i < talkers.Count; i++)
+            {
+                var t = talkers[i];
+                if (t.Alpha > 0f || t.Wanted) continue;
+                t.Name.text = mine[i].Me ? Loc.F("{0} (나)", mine[i].Name) : mine[i].Name ?? "";
+                t.Box.style.opacity = WarmAlpha;
+                t.Box.style.display = DisplayStyle.Flex;
+            }
         }
 
         // ---------- helpers ----------

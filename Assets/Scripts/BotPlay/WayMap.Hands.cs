@@ -78,6 +78,21 @@ namespace ChessFight.BotPlay
                 return u < 0f && v < 0f && r >= Grip - .45f + PaddleIn && r <= Grip + .55f - PaddleOut;
             }
 
+            // Seconds till a jump from feet at q (Local) has its palm meet a paddle's board coming up (9: never from there).
+            public float NextPaddle(Vector3 q)
+            {
+                if (!PalmMeets(q, out float meet, out float r)) return 9f;
+                float aim = meet - Speed * PalmTime, best = float.MaxValue;
+                for (int b = 0; b < Blades; b++)
+                {
+                    float s = Mathf.DeltaAngle(FaceAngle(b, r), aim);
+                    if (s < -.06f * Speed) s += 360f;
+                    s /= Speed;
+                    if (s < best) best = s;
+                }
+                return best;
+            }
+
             // The angle on the near side where a handle is `up` metres over the point (u, v); NaN: it never is.
             public float CatchAngle(float u, float v, float up)
             {
@@ -119,7 +134,8 @@ namespace ChessFight.BotPlay
             if (rides + pushes > 0) BuildText += $" hands={rides}/{pushes}";
         }
 
-        int WheelLinks(VerticalWaterwheel wheel)
+        // A wheel as the hands know it (null: it does not carry anybody over).
+        public static Hand WheelOf(VerticalWaterwheel wheel)
         {
             var x = new Hand
             {
@@ -128,10 +144,17 @@ namespace ChessFight.BotPlay
                 Blades = Mathf.Max(1, Field(wheel, "bladeCount", 8)), Release = Field(wheel, "releaseAngle", 30f),
                 Forward = Field(wheel, "releaseForward", 4f), Up = Field(wheel, "releaseUp", 4.5f),
             };
-            if (x.Speed < 1f || wheel.IsNoria) return 0;
-            float radius = Field(wheel, "wheelRadius", 5.2f);
-            x.Grip = radius - .55f;
+            if (x.Speed < 1f || wheel.IsNoria) return null;
+            x.Grip = Field(wheel, "wheelRadius", 5.2f) - .55f;
             x.Lead = .32f;
+            return x;
+        }
+
+        int WheelLinks(VerticalWaterwheel wheel)
+        {
+            var x = WheelOf(wheel);
+            if (x == null) return 0;
+            float radius = x.Grip + .55f;
             float w = Mathf.Rad2Deg, fr = x.Release / w;
             int made = 0;
             var span = new Bounds(x.Origin, Vector3.one * (2f * radius + 4f));
@@ -167,7 +190,8 @@ namespace ChessFight.BotPlay
             return made;
         }
 
-        int GateLinks(PushGate gate)
+        // A heavy gate as the hands know it.
+        public static Hand GateOf(PushGate gate)
         {
             var t = gate.transform;
             var x = new Hand
@@ -181,6 +205,12 @@ namespace ChessFight.BotPlay
             x.Open = x.OpenAngle;
             for (float a = 1f; a < x.OpenAngle; a += 1f)
                 if (2f * x.Half * (1f - Mathf.Cos(a * Mathf.Deg2Rad)) - thick * Mathf.Sin(a * Mathf.Deg2Rad) >= .85f) { x.Open = a + 2f; break; }
+            return x;
+        }
+
+        int GateLinks(PushGate gate)
+        {
+            var x = GateOf(gate);
             int made = 0;
             var span = new Bounds(x.Origin, new Vector3(2f * x.Half + 6f, 8f, 2f * x.Half + 6f));
             for (int n = 0; n < N; n++)

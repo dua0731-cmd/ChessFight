@@ -1,15 +1,30 @@
 /* The Pawn Rush result screen (PawnRushResultTheme.tss imports only this file).
-   Reference resolution 1280 x 720, no default theme: plain elements only. Every
-   plate, icon and the wipe is painted and positioned by PawnRushResultHud.cs. */
+   Reference resolution 1280 x 720, no default theme: plain elements only. Everything is
+   placed and coloured by PawnRushResultHud.Look.cs; here are its buttons. */
 
 .pr-screen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 
-/* The menus' slab buttons (ChunkyButtons, as in NetworkHud.uss): the slab's side is
-   part of the bottom padding, so the text sits on the plate. */
-.chunky { background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 0; margin: 0; flex-shrink: 0;
-          flex-direction: row; justify-content: center; align-items: center;
-          -unity-text-align: middle-center; color: rgb(28, 18, 0); padding: 13px 26px 19px 26px; font-size: 16px; }
-.chunky:hover { background-color: rgba(0, 0, 0, 0); }
-.chunky:active { background-color: rgba(0, 0, 0, 0); }
-.chunky-text { -unity-text-align: middle-center; white-space: nowrap; }
-.ch-wood { color: rgb(246, 236, 223); }
+/* The lobby's flat buttons (NetworkHud.uss .fb, .lb-slant), the ones this screen has: colours, lift and press as there. */
+.fb { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; margin: 0;
+      border-width: 1px; border-radius: 6px;
+      transition-property: translate, scale, background-color, border-color, -unity-background-image-tint-color; transition-duration: 0.12s; }
+.fb-text { color: rgb(255, 247, 234); -unity-text-align: middle-center; white-space: nowrap; margin: 0; padding: 0; }
+.fb:hover:enabled { translate: 0 -2px; border-color: rgb(234, 223, 183); }
+.fb:active:enabled { translate: 0 0; scale: 0.98 0.98; }
+.fb:disabled { opacity: 1; border-color: rgb(104, 85, 54); }
+.fb:disabled .fb-text { color: rgb(198, 176, 138); }
+.fb-wood { background-color: rgba(64, 41, 24, 0.96); border-color: rgb(154, 123, 84); }
+.fb-wood:hover:enabled { background-color: rgba(91, 60, 37, 0.96); }
+.fb-wood:active:enabled { background-color: rgba(107, 73, 46, 0.96); }
+.fb-gold { border-color: rgb(209, 162, 74); }
+.fb-gold:hover:enabled { border-color: rgb(240, 211, 149); }
+.fb-gold .fb-text { color: rgb(44, 27, 14); }
+.lb-slant { border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0); }
+.lb-slant:hover:enabled, .lb-slant:active:enabled, .lb-slant:disabled { background-color: rgba(0, 0, 0, 0); }
+.lb-slant.fb-gold { -unity-background-image-tint-color: rgb(209, 162, 74); }
+.lb-slant.fb-gold:hover:enabled { -unity-background-image-tint-color: rgb(223, 177, 88); }
+.lb-slant.fb-gold:active:enabled { -unity-background-image-tint-color: rgb(233, 188, 99); }
+.lb-slant.fb-gold:disabled { -unity-background-image-tint-color: rgba(58, 46, 30, 0.96); }
+.lb-slant.fb-wood { -unity-background-image-tint-color: rgba(64, 41, 24, 0.96); }
+.lb-slant.fb-wood:hover:enabled { -unity-background-image-tint-color: rgba(91, 60, 37, 0.96); }
+.lb-slant.fb-wood:active:enabled { -unity-background-image-tint-color: rgba(107, 73, 46, 0.96); }

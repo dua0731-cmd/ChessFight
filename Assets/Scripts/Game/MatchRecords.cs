@@ -28,6 +28,7 @@ namespace ChessFight.Game
 
         static string owner = "0";
         static RecordBook book;
+        public static bool Previewing { get; private set; }
         static ulong armed;
         static string armedMode = "";
         static bool armedRanked;
@@ -43,6 +44,9 @@ namespace ChessFight.Game
         // R1108 (RankGuard): the ranked matches of each mode this PC started since its last upload, and whether the
         // saved book failed its seal (edited outside the game: nothing goes up to the 순위 boards then).
         static int pendingRush, pendingSword;
+        // R1138 (R1): the ranked matches of each mode armed - new, or again after their "나감" - since the count now on its
+        // way to Steam was taken (Sending): they are not in it.
+        static int laterRush, laterSword;
         static bool tampered;
         const string SealSuffix = ".seal", PendingSuffix = ".pending";
 
@@ -57,6 +61,7 @@ namespace ChessFight.Game
         static void ResetStatics()
         {
             owner = "0";
+            Previewing = false;
             book = null;
             armed = 0;
             armedMode = "";
@@ -67,6 +72,7 @@ namespace ChessFight.Game
             log = null;
             holdAt = 0f;
             pendingRush = pendingSword = 0;
+            laterRush = laterSword = 0;
             tampered = false;
             Changed = null;
         }
@@ -80,6 +86,7 @@ namespace ChessFight.Game
                 string next = string.IsNullOrEmpty(value) ? "0" : value;
                 if (next == owner) return;
                 owner = next;
+                Previewing = false;
                 book = null;
                 Changed?.Invoke();
             }
@@ -91,6 +98,7 @@ namespace ChessFight.Game
         // owner changes. Nothing is saved.
         public static void Preview(RecordBook shown)
         {
+            Previewing = true;
             book = shown ?? new RecordBook();
             Changed?.Invoke();
         }
@@ -152,13 +160,22 @@ namespace ChessFight.Game
             return mode == GameModes.SwordFight.Key ? pendingSword : mode == GameModes.KingRush.Key ? pendingRush : 0;
         }
 
-        // R1108: the Steam side, once this account's whole count went up: nothing is still to go.
+        // R1138 (R1): the Steam side, as it takes this account's whole count to send it.
+        public static void Sending() => laterRush = laterSword = 0;
+
+        // R1108: the Steam side, once this account's whole count went up: nothing of it is still to go. R1138: the end of a
+        // match armed while it was on its way is, whether written by now or not (its "나감" was in it, or it was not yet).
         public static void Sent()
         {
             var _ = Book;
-            if (pendingRush == 0 && pendingSword == 0) return;
-            pendingRush = pendingSword = 0;
-            if (!tampered) { WriteSeal(Book.Encode()); PlayerPrefs.Save(); }
+            int rush = Math.Min(pendingRush, laterRush), sword = Math.Min(pendingSword, laterSword);
+            if (rush == pendingRush && sword == pendingSword) return;
+            pendingRush = rush;
+            pendingSword = sword;
+            // R1138: the book saved with its seal. The book in hand has moved on with the match under way (its log): a seal
+            // over it without its text made a game stopped before the next save read its own book as edited outside the game,
+            // and nothing of this player's went up any more.
+            if (!tampered && !Previewing) Save();
         }
 
         static double Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -190,6 +207,11 @@ namespace ChessFight.Game
                 if (mode == GameModes.SwordFight.Key) pendingSword++;
                 else if (mode == GameModes.KingRush.Key) pendingRush++;
             }
+            // R1138 (R1): its "나감" may have gone up meanwhile (Sent: nothing left to go). Its end still has to, in that one's
+            // place, or a win after coming back was held for a forged one until this player lost a match.
+            else if (ranked && !custom) KeepOnePending(mode);
+            if (ranked && !custom && mode == GameModes.SwordFight.Key) laterSword++;
+            else if (ranked && !custom && mode == GameModes.KingRush.Key) laterRush++;
             armed = match;
             armedMode = mode;
             armedRanked = ranked && !custom;
@@ -200,6 +222,13 @@ namespace ChessFight.Game
             notedOurs = notedTheirs = 0;
             log = new MatchDetail();
             if (!custom) Hold();
+        }
+
+        static void KeepOnePending(string mode)
+        {
+            var _ = Book;
+            if (mode == GameModes.SwordFight.Key) pendingSword = Math.Max(1, pendingSword);
+            else if (mode == GameModes.KingRush.Key) pendingRush = Math.Max(1, pendingRush);
         }
 
         static bool HasEnd(ulong match, string mode, int round)
@@ -261,8 +290,10 @@ namespace ChessFight.Game
             record.When = Now;
             try
             {
+                try { CourtCloset.Refresh(); } catch (Exception e) { Debug.LogException(e); }
                 if (!Book.Add(record)) return;
                 Save();
+                try { CourtCloset.OnMatchSaved(); } catch (Exception e) { Debug.LogException(e); }
                 Debug.Log(LogLine(record));
                 Changed?.Invoke();
             }

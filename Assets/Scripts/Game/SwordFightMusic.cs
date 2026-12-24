@@ -196,7 +196,7 @@ namespace ChessFight.Game
             // In: an equal-power curve, so the cross-fade with the entrance music's linear fade has no hole. Out: linear.
             float shape = wanted ? Mathf.Sin(fade * Mathf.PI / 2f) : fade;
             float boost = Mathf.Lerp(Boost, 1f, Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - startedAt) / BoostEase));
-            float volume = Mathf.Clamp01(GameSettings.Music * gain * boost * shape * duck * ultGain * ultGain);
+            float volume = Mathf.Clamp01(GameSettings.Music * gain * boost * shape * duck * ultGain * ultGain * MusicDuck.Emote);
             if (opening != null) opening.volume = volume;
             loop.volume = volume;
             if (!wanted && fade <= 0f) Stop();

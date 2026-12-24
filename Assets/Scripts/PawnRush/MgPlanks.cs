@@ -209,9 +209,47 @@ namespace ChessFight.PawnRush
             foreach (var d in letGo) letGoFirst.Remove(d);
             if (!Completed)
                 foreach (var p in pawns) TryTake(p);
+            else if (board.Laid != Layout.AllLaid) LayRest();
             count = board.Carried;
             Progress01 = count / (float)Layout.Planks;
             if (count >= Layout.Planks) Complete();
+        }
+
+        // R1138: done with slots still free - the gate opened late for the slower team (R703) - the chasm stayed open behind an
+        // open gate, and nobody can take a plank any more. The rest lay themselves, the nearest row first and a row every
+        // RowSeconds (ahead of a sprint), with the planks in hands first - their carriers' hands come free as when one is held
+        // over its slot - then those lying about, then the piles'. The block says it all, so every PC sees the same, and a new
+        // host goes on from what it saw.
+        const float RowSeconds = .25f;
+        float rowAt;
+
+        void LayRest()
+        {
+            if (Time.fixedTime < rowAt) return;
+            rowAt = Time.fixedTime + RowSeconds;
+            bool any = false;
+            for (int s = 0; s < Layout.Slots && !(any && s % Columns == 0); s++)
+            {
+                if (Layout.IsLaid(board.Laid, s)) continue;
+                any = true;
+                board.Laid |= 1 << s;
+                int i = Spare(s % Columns);
+                if (i < 0) continue;   // (the slot is what counts)
+                board.State[i] = PlankState.Laid;
+                board.Turned[i] = false;
+                Free(i);
+            }
+            ShowSlots();
+            ShowPiles();
+        }
+
+        // The plank LayRest uses next: one carried, one lying, the top of the pile on that side, of the other; -1 without any.
+        int Spare(int side)
+        {
+            for (int i = 0; i < board.Planks; i++) if (board.State[i] == PlankState.Carried) return i;
+            for (int i = 0; i < board.Planks; i++) if (board.State[i] == PlankState.Lying) return i;
+            int top = board.TopOf(side);
+            return top >= 0 ? top : board.TopOf(PlankBridge.Piles - 1 - side);
         }
 
         void Carry(int i, List<MissionStation.Pawn> pawns, float dt)

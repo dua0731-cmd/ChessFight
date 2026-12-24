@@ -69,10 +69,7 @@ namespace ChessFight.RagdollLab
         Vector3 lastHips;
         bool hasLast;
         Transform marker;
-        GUIStyle title, body, big, small;
         string doneTitle = "";
-        float cardLift;
-        float ui = 1f, fade = 1f;   // this frame's screen scale (900 px tall = 1) and the alpha of what is being drawn
 
         public static TutorialCourse Current { get; private set; }
         public int LessonNumber => current >= 0 && current < lessons.Count ? lessons[current].number : 0;
@@ -149,9 +146,7 @@ namespace ChessFight.RagdollLab
 
         // ------------------------------------------------------------------ lessons
 
-        // A key as bound now, drawn as a gold key cap in the line: [W]
-        static string Key(GameKey key) => "<color=#FFD152><b>[" + GameSettings.KeyCap(key) + "]</b></color>";
-
+        // Key(...) in a line: the key as bound now, drawn as a key or a mouse (TutorialCourse.Look.cs, R1160).
         // The lines are written as a game's tutorial prompts (11-25 "너무 AI 자막 같아 실제 인게임 튜토리얼 식"): the key
         // first, one short order, no asides; the hint (after 20 s) is one plain fact. No wall heights in metres
         // (11-25 "몇 m 오르기 자막 빼").
@@ -165,27 +160,27 @@ namespace ChessFight.RagdollLab
                 () => Loc.F("{0} 로 장애물 2개를 뛰어넘으세요", Key(GameKey.Jump)),
                 () => Loc.F("장애물 바로 앞에서 {0} 를 누르세요", Key(GameKey.Jump)));
             Add(3, "다이빙", Goal.UnderBar, TutorialLayout.DiveStart, 180f, TutorialLayout.DiveMark,
-                () => Loc.F("달리는 중 {0} 로 봉 아래를 통과하세요", Key(GameKey.Shove)),
+                () => Loc.F("달리면서 {0} 로 봉 아래를 통과하세요", Key(GameKey.Shove)),
                 () => Loc.T("걸어서 지나가거나 위로 넘으면 인정되지 않습니다"), -1, "3-1");
             // 3-2 (user 11-25 "점프 다이빙도 넣어줘"): a dive begun in the air, back west along the open floor.
             Add(3, "점프 다이빙", Goal.AirDive, TutorialLayout.DiveMark, 270f, TutorialLayout.AirDiveMark,
-                () => Loc.F("{0} 점프 중 {1} 로 몸을 날려 빛기둥에 도착하세요", Key(GameKey.Jump), Key(GameKey.Shove)),
+                () => Loc.F("{0} 로 점프해 {1} 로 빛기둥까지 다이빙하세요", Key(GameKey.Jump), Key(GameKey.Shove)),
                 () => Loc.F("발이 땅에서 떨어진 뒤에 {0} 를 누르세요", Key(GameKey.Shove)), -1, "3-2");
             Add(4, "질주", Goal.Sprint, TutorialLayout.SprintStart, 90f, TutorialLayout.SprintMark,
                 () => Loc.F("{0} 를 누른 채 벽 앞까지 질주하세요", Key(GameKey.Sprint)),
-                () => Loc.T("질주 중에는 스테미나가 소모됩니다"));
+                () => Loc.T("질주하면 스태미나가 줄어듭니다"));
             Add(5, "매달리기", Goal.StandOnTop, TutorialLayout.LedgeStart, 90f, TutorialLayout.WallTopMark(0),
-                () => Loc.F("{0} 점프 후 {1} 를 누른 채 벽 위로 올라가세요", Key(GameKey.Jump), Key(GameKey.Grab)),
+                () => Loc.F("{0} 로 점프해 {1} 를 누른 채 벽을 오르세요", Key(GameKey.Jump), Key(GameKey.Grab)),
                 () => Loc.F("모서리에 매달린 상태에서 {0} 를 누르면 올라갑니다", Key(GameKey.Jump)),
                 0);
             Add(6, "벽 타기", Goal.StandOnTop, TutorialLayout.ClimbStart, 90f, TutorialLayout.WallTopMark(1),
-                () => Loc.F("벽에 붙어 {0} + {1} 로 꼭대기까지 오르세요", Key(GameKey.Grab), Key(GameKey.Forward)),
-                () => Loc.T("멈춰 있으면 스테미나가 소모되지 않습니다"),
+                () => Loc.F("벽에 붙어 {0} 를 누른 채 {1} 로 오르세요", Key(GameKey.Grab), Key(GameKey.Forward)),
+                () => Loc.T("멈춰 있으면 스태미나가 줄지 않습니다"),
                 1);
             // 7: rough and tumble against the practice bots (user 11-25). 8-9 (the pawn's skill, promotion) come later.
             Add(7, "밀치기", Goal.Tackle, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
                 () => Loc.F("{0} 로 연습 상대를 넘어뜨리세요", Key(GameKey.Shove)),
-                () => Loc.T("정면 공격은 피합니다. 뒤나 옆에서 접근하세요"), -1, "7-1");
+                () => Loc.T("연습 상대는 정면 공격을 피합니다. 뒤나 옆에서 접근하세요"), -1, "7-1");
             Add(7, "잡기", Goal.Hold, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
                 () => Loc.F("{0} 를 누른 채 연습 상대를 붙잡으세요", Key(GameKey.Grab)),
                 () => Loc.F("{0} 로 추격하세요. 잡은 상태에서 {1} 로 던질 수 있습니다", Key(GameKey.Sprint), Key(GameKey.Shove)), -1, "7-2");
@@ -198,10 +193,10 @@ namespace ChessFight.RagdollLab
             // (Until R1043: the old step on F and its second press into a bot - user 11-25 "폰 f 스킬 … 넣어줘".)
             Add(8, "첫 두걸음", Goal.Step, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
                 () => Loc.F("{0} 로 첫 두걸음을 사용하세요", Key(GameKey.Use)),
-                () => Loc.T("보는 방향으로 두 걸음 내닫습니다. 정면으로 부딪힌 상대는 살짝 밀립니다"), -1, "8-1");
+                () => Loc.T("보는 방향으로 두 걸음 나아갑니다. 부딪힌 상대는 살짝 밀립니다"), -1, "8-1");
             Add(8, "대각선 공격", Goal.DiagHit, TutorialLayout.FightStart, TutorialLayout.FightStartYaw, TutorialLayout.FightMark,
                 () => Loc.F("연습 상대를 앞 대각선에 두고 {0} 로 대각선 공격하세요", Key(GameKey.Skill)),
-                () => Loc.T("정면이 아니라 비스듬히 앞(2.5 m 안)에 상대가 있을 때만 나갑니다"), -1, "8-2");
+                () => Loc.T("상대가 비스듬히 앞 가까이에 있을 때만 나갑니다"), -1, "8-2");
             Add(10, "외나무다리", Goal.Goal, TutorialLayout.BeamStart, TutorialLayout.BeamStartYaw, TutorialLayout.GoalMark,
                 () => Loc.T("다리를 건너 금빛 문에 도착하세요"),
                 () => Loc.T("떨어지면 다리 앞에서 다시 시작합니다"));
@@ -665,7 +660,7 @@ namespace ChessFight.RagdollLab
             if (Finished) return Loc.T("모든 단계를 마쳤어요");
             if (current < 0 || current >= lessons.Count) return "";
             var lesson = lessons[current];
-            return Loc.F("{0}단계 · {1}", lesson.label, Loc.T(lesson.title));
+            return Loc.F("{0}단계 {1}", lesson.label, Loc.T(lesson.title));
         }
 
         // The Esc menu's leave: open only when the tutorial was done before (a replay) or is finished now.
@@ -687,234 +682,6 @@ namespace ChessFight.RagdollLab
         {
             GameMenu.Close();
             SceneTransition.ToLobby(new Vector2(.5f, .5f));
-        }
-
-        // ------------------------------------------------------------------ screen
-
-        void Styles()
-        {
-            if (title != null) return;
-            var font = RuntimePanels.KoreanFont;
-            var none = new RectOffset(0, 0, 0, 0);
-            title = new GUIStyle(GUI.skin.label) { font = font, fontStyle = FontStyle.Bold, richText = true, padding = none, margin = none, clipping = TextClipping.Overflow };
-            body = new GUIStyle(title) { fontStyle = FontStyle.Normal, wordWrap = true };
-            big = new GUIStyle(title);
-            small = new GUIStyle(GUI.skin.label) { font = font, fontSize = 14, richText = true };
-        }
-
-        // The screen is drawn like the match HUD (StaminaBarGui): navy boxes, a faint cream edge, cream corner brackets,
-        // gold for what matters. Sizes are for a 900 px tall screen and scale with it (ui).
-        static readonly Color Navy = new Color(29 / 255f, 43 / 255f, 94 / 255f, .92f);
-        static readonly Color Cream = new Color(246 / 255f, 233 / 255f, 204 / 255f);
-        static readonly Color Gold = new Color(1f, .82f, .32f);
-        static readonly Color Track = new Color(246 / 255f, 233 / 255f, 204 / 255f, .16f);
-
-        void Fill(Rect r, Color c)
-        {
-            var old = GUI.color;
-            c.a *= fade;
-            GUI.color = c;
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = old;
-        }
-
-        void Text(Rect r, string text, GUIStyle style, float size, Color color, TextAnchor anchor)
-        {
-            style.fontSize = Mathf.RoundToInt(size * ui);
-            style.alignment = anchor;
-            style.normal.textColor = color;
-            var old = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, fade);
-            GUI.Label(r, text, style);
-            GUI.color = old;
-        }
-
-        float TextHeight(string text, float size, float width)
-        {
-            body.fontSize = Mathf.RoundToInt(size * ui);
-            return body.CalcHeight(new GUIContent(text), width);
-        }
-
-        void Panel(Rect r)
-        {
-            Fill(r, Navy);
-            float f = Mathf.Max(1f, ui);
-            var edge = new Color(Cream.r, Cream.g, Cream.b, .25f);
-            Fill(new Rect(r.x, r.y, r.width, f), edge);
-            Fill(new Rect(r.x, r.yMax - f, r.width, f), edge);
-            Fill(new Rect(r.x, r.y + f, f, r.height - 2f * f), edge);
-            Fill(new Rect(r.xMax - f, r.y + f, f, r.height - 2f * f), edge);
-            float o = 2f * ui, t = Mathf.Max(2f, 3f * ui), len = 11f * ui;
-            var b = new Rect(r.x - o, r.y - o, r.width + 2f * o, r.height + 2f * o);
-            Fill(new Rect(b.x, b.y, len, t), Cream); Fill(new Rect(b.x, b.y, t, len), Cream);
-            Fill(new Rect(b.xMax - len, b.y, len, t), Cream); Fill(new Rect(b.xMax - t, b.y, t, len), Cream);
-            Fill(new Rect(b.xMax - len, b.yMax - t, len, t), Cream); Fill(new Rect(b.xMax - t, b.yMax - len, t, len), Cream);
-            Fill(new Rect(b.x, b.yMax - t, len, t), Cream); Fill(new Rect(b.x, b.yMax - len, t, len), Cream);
-        }
-
-        // How far this lesson's own action is done, 0..1; -1 where there is nothing to count (just get there).
-        float Progress(Lesson lesson)
-        {
-            switch (lesson.goal)
-            {
-                case Goal.Hurdles:
-                    int over = 0;
-                    foreach (bool h in hurdles) if (h) over++;
-                    return over / (float)hurdles.Length;
-                case Goal.UnderBar: return underBar ? 1f : 0f;
-                case Goal.AirDive: return airDived ? 1f : 0f;
-                case Goal.Sprint: return sprinted ? 1f : Mathf.Clamp01(sprintFor / TutorialLayout.SprintNeeded);
-                case Goal.Hold: return Mathf.Clamp01(holdFor / TutorialLayout.GrabHold);
-                default: return -1f;
-            }
-        }
-
-        // Top middle: the course's name, "n / N" and one segment for each lesson (gold = done, the current one fills
-        // with its own progress and blinks).
-        void DrawProgress(float w)
-        {
-            float s = ui, pw = 560f * s, pad = 16f * s;
-            var box = new Rect((w - pw) * .5f, 16f * s, pw, 58f * s);
-            Panel(box);
-            int n = lessons.Count, done = Finished ? n : current;
-            var head = new Rect(box.x + pad, box.y + 8f * s, pw - 2f * pad, 22f * s);
-            Text(head, Loc.T("튜토리얼"), title, 15f, Cream, TextAnchor.MiddleLeft);
-            Text(head, done + " / " + n, title, 15f, Gold, TextAnchor.MiddleRight);
-            float gap = 4f * s, sw = (pw - 2f * pad - gap * (n - 1)) / n, y = box.y + 37f * s, sh = 9f * s;
-            for (int i = 0; i < n; i++)
-            {
-                var seg = new Rect(box.x + pad + i * (sw + gap), y, sw, sh);
-                if (i < done) { Fill(seg, Gold); continue; }
-                Fill(seg, Track);
-                if (i != current) continue;
-                float p = Mathf.Max(0f, Progress(lessons[i]));
-                Fill(new Rect(seg.x, seg.y, seg.width * p, seg.height), Gold);
-                float blink = .35f + .65f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f));
-                var rim = new Color(Cream.r, Cream.g, Cream.b, blink);
-                float f = Mathf.Max(1f, 1.5f * s);
-                Fill(new Rect(seg.x, seg.y - f, seg.width, f), rim);
-                Fill(new Rect(seg.x, seg.yMax, seg.width, f), rim);
-            }
-        }
-
-        // A banner across the middle: a headline between two gold lines, a smaller line under it.
-        void Banner(float y, string headline, string sub, float alpha, float pop = 1f)
-        {
-            float s = ui, bw = 520f * s, bh = (sub != null ? 112f : 80f) * s;
-            fade = Mathf.Clamp01(alpha);
-            var box = new Rect((Screen.width - bw) * .5f, y, bw, bh);
-            Panel(box);
-            Fill(new Rect(box.x + 24f * s, box.y + 10f * s, bw - 48f * s, 2f * s), Gold);
-            Fill(new Rect(box.x + 24f * s, box.yMax - 12f * s, bw - 48f * s, 2f * s), Gold);
-            Text(new Rect(box.x, box.y + 14f * s, bw, 54f * s), headline, big, 38f * pop, Gold, TextAnchor.MiddleCenter);
-            if (sub != null) Text(new Rect(box.x, box.y + 66f * s, bw, 30f * s), sub, title, 17f, Cream, TextAnchor.MiddleCenter);
-            fade = 1f;
-        }
-
-        // A one-line notice in its own small box.
-        void Toast(float y, string text, Color color)
-        {
-            float s = ui;
-            title.fontSize = Mathf.RoundToInt(18f * s);
-            float tw = title.CalcSize(new GUIContent(text)).x + 44f * s;
-            var box = new Rect((Screen.width - tw) * .5f, y, tw, 44f * s);
-            Panel(box);
-            Text(box, text, title, 18f, color, TextAnchor.MiddleCenter);
-        }
-
-        void OnGUI()
-        {
-            if (SettingsWindow.IsOpen || GameMenu.IsOpen || current < 0 || TutorialIntro.Playing) return;
-            Styles();
-            float w = Screen.width, h = Screen.height;
-            // The same scale as the stamina bar (StaminaBarGui), so the two keep their distance at every screen size.
-            float s = ui = Mathf.Clamp(h / 900f, .8f, 2.2f);
-            fade = 1f;
-
-            // Top: how far along (11-25 "튜토리얼 막대를 실제 튜토리얼처럼": a segmented progress bar, a lesson card).
-            DrawProgress(w);
-
-            if (Finished)
-            {
-                Banner(h * .36f, Loc.T("튜토리얼 완료"), Loc.T("로비로 이동합니다"), (Time.time - goalAt) / .25f);
-                return;
-            }
-
-            var lesson = lessons[current];
-            float since = Time.time - lessonStart;
-            if (current == 0 && since < 3.5f)
-                Banner(h * .2f, Loc.T("튜토리얼"), null, Mathf.Min(since / .3f, (3.5f - since) / .5f));
-
-            // Bottom middle: this lesson - its number in a gold square, its name, what to do in the keys as bound now, a
-            // bar for the lesson's own action, and after 20 s the hint. It slides up when the lesson starts.
-            // It ends above the stamina bar (44 + 30 px from the bottom at 900 px tall) with a gap, so the card never
-            // covers it (11-25 "UI 안겹치게").
-            bool stuck = since >= HintAfter;
-            float cw = 760f * s, pad = 16f * s, stripe = 5f * s, badge = 64f * s;
-            float textX = stripe + pad + badge + 16f * s, textW = cw - textX - pad;
-            string line = lesson.line(), help = stuck ? lesson.hint() : null;
-            float lineH = TextHeight(line, 21f, textW);
-            float tag = 62f * s, helpW = textW - tag - 10f * s;
-            float helpH = stuck ? Mathf.Max(24f * s, TextHeight(help, 17f, helpW)) : 0f;
-            float prog = Progress(lesson);
-            float ch = 12f * s + 24f * s + lineH + (prog >= 0f ? 16f * s : 0f) + (stuck ? helpH + 20f * s : 0f) + 12f * s;
-            ch = Mathf.Max(ch, badge + 24f * s);
-            float slide = 1f - Mathf.Clamp01(since / .3f);
-            slide *= slide;
-            fade = 1f - slide;
-            // While the pawn is held or holds a piece, the grip plate (GripHudGui: "잡혔다! 좌클릭 연타" 64 px tall, "잡는 중"
-            // 32 px, both right above the stamina bar) is where the card's foot is: the card moves up clear of it
-            // (11-25 "좌클릭 연타 할 때 자막 때문에 안보이는 문제").
-            var me = Pawn;
-            float clear = me != null && me.BeingHeld ? 88f : me != null && me.HoldingPawn(out _) ? 46f : 0f;
-            cardLift = Mathf.MoveTowards(cardLift, clear, Time.unscaledDeltaTime * 600f * (Event.current.type == EventType.Repaint ? 1f : 0f));
-            var card = new Rect((w - cw) * .5f, h - (92f + cardLift) * s - ch + slide * 20f * s, cw, ch);
-            Panel(card);
-            Fill(new Rect(card.x, card.y, stripe, ch), Gold);
-            var mark = new Rect(card.x + stripe + pad, card.y + 12f * s, badge, badge);
-            Fill(mark, new Color(Gold.r, Gold.g, Gold.b, .14f));
-            float rim = Mathf.Max(1f, 2f * s);
-            Fill(new Rect(mark.x, mark.y, badge, rim), Gold); Fill(new Rect(mark.x, mark.yMax - rim, badge, rim), Gold);
-            Fill(new Rect(mark.x, mark.y, rim, badge), Gold); Fill(new Rect(mark.xMax - rim, mark.y, rim, badge), Gold);
-            Text(mark, lesson.label, big, lesson.label.Length > 2 ? 24f : 34f, Gold, TextAnchor.MiddleCenter);
-
-            float x = card.x + textX, y = card.y + 12f * s;
-            Text(new Rect(x, y, textW, 22f * s), Loc.T(lesson.title), title, 16f, Gold, TextAnchor.MiddleLeft);
-            y += 24f * s;
-            Text(new Rect(x, y, textW, lineH), line, body, 21f, Color.white, TextAnchor.UpperLeft);
-            y += lineH;
-            if (prog >= 0f)
-            {
-                var bar = new Rect(x, y + 6f * s, textW, 6f * s);
-                Fill(bar, Track);
-                Fill(new Rect(bar.x, bar.y, bar.width * prog, bar.height), prog >= 1f ? Gold : Cream);
-                y += 16f * s;
-            }
-            if (stuck)
-            {
-                // The hint fades in under a thin line, behind a gold "도움말" tag.
-                fade *= Mathf.Clamp01((since - HintAfter) / .4f);
-                Fill(new Rect(x, y + 8f * s, textW, Mathf.Max(1f, s)), new Color(Cream.r, Cream.g, Cream.b, .25f));
-                y += 18f * s;
-                var tagRect = new Rect(x, y, tag, 24f * s);
-                Fill(tagRect, Gold);
-                Text(tagRect, Loc.T("도움말"), title, 14f, new Color(.11f, .17f, .37f), TextAnchor.MiddleCenter);
-                Text(new Rect(x + tag + 10f * s, y, helpW, helpH), help, body, 17f, Cream, helpH > 26f * s ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft);
-            }
-            fade = 1f;
-
-            // A lesson done: "좋아요!" pops in with the lesson's name, then fades.
-            if (Time.time < praiseUntil)
-            {
-                float left = praiseUntil - Time.time, gone = PraiseFor - left;
-                Banner(h * .28f, Loc.T("성공!"), Loc.F("{0} 완료", Loc.T(doneTitle)), left / .3f, 1f + .25f * (1f - Mathf.Clamp01(gone / .15f)));
-            }
-            if (Time.time < fellUntil) Toast(h * .44f, Loc.T("체크포인트에서 다시 시작합니다"), Color.white);
-            if (Time.time < noSkipUntil) Toast(h * .44f + 54f * s, Loc.T(FirstRunLocked), Gold);
-            if (Time.time < overBarUntil && lessons[current].goal == Goal.UnderBar) Toast(h * .44f, Loc.T("다이빙으로 봉 아래를 통과해야 합니다"), Gold);
-
-            // The stamina bar (the spawner draws it only with its help box, which is off here).
-            if (spawner != null && spawner.Driver is IStaminaReadout readout) StaminaBarGui.Draw(readout.Stamina01, small);
         }
     }
 }

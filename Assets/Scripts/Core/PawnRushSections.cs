@@ -25,11 +25,15 @@ namespace ChessFight.Network
             KindObstacle, KindMiniGame, KindObstacle, KindMiniGame, KindObstacle, KindFinal,
         };
 
+        // R1145: a section's name for the screen. "국왕 알현실 E · 왕좌 계단" is what prefabs and saved records hold, so the
+        // name stays and only its middle dot is not shown.
+        public static string Words(string name) => string.IsNullOrEmpty(name) ? "" : name.Replace(" · ", ": ");
+
         // The obstacle slots follow the palace's three phases (concept art v2: 바깥뜰 1-x, 아랫궁 2-x, 윗궁 3-x).
         public static readonly string[] SlotNames =
         {
-            "장애물 1 (초반 · 바깥뜰)", "미니게임 1", "장애물 2 (중반 · 아랫궁)", "미니게임 2",
-            "장애물 3 (후반 · 윗궁)", "엔딩 구간",
+            "장애물 1 (초반, 바깥뜰)", "미니게임 1", "장애물 2 (중반, 아랫궁)", "미니게임 2",
+            "장애물 3 (후반, 윗궁)", "엔딩 구간",
         };
 
         // One pick per slot. options[slot] lists the ids the slot may take (one id per prefab; the caller
@@ -86,6 +90,12 @@ namespace ChessFight.Network
         // R508: a match's round seed, the same on every PC without a packet - from the match's number, which every
         // member of the match room holds.
         public static int MatchSeed(ulong match) => unchecked((int)SeededSchedule.Hash(unchecked((int)(match ^ (match >> 32))), 0x4D41));
+
+        // R1138 (R2: a room that played on drew the same "random" course every time): a room opens again under the same
+        // number after its match (R1048), so the room's round (SteamSession.RoomRound: how many times it has been opened
+        // again, room data every PC reads alike) goes into the seed too. A room's first match (0) keeps the seed it had.
+        public static int MatchSeed(ulong match, int round) =>
+            round <= 0 ? MatchSeed(match) : unchecked((int)SeededSchedule.Hash(MatchSeed(match), 0x5244 + round));
     }
 
     // Grand stair hall team-size rules (level design v0.3 §6): with three or four a side only one wing opens

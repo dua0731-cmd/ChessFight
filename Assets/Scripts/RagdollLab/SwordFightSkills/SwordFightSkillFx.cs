@@ -61,10 +61,15 @@ namespace ChessFight.RagdollLab
         float baseScale = 1f, slowLeft, slowPace = 1f;
         bool timeHeld;
 
-        RagdollPawn Viewer => game != null && game.Local != null ? game.Local.Pawn : null;
+        /// <summary>R1135 ⑤: the numbers and the player where there is no match and no test bed (the lobby's codex, CodexSkillShow).</summary>
+        public SwordFightSkillParams ParamsOverride { get; set; }
+        public SwordFightEdgeParams EdgeOverride { get; set; }
+        public System.Func<RagdollPawn> ViewerOverride { get; set; }
+
+        RagdollPawn Viewer => ViewerOverride != null ? ViewerOverride() : game != null && game.Local != null ? game.Local.Pawn : null;
         public Camera ViewCamera => ViewOverride != null ? ViewOverride : game != null && game.CameraRig != null ? game.CameraRig.Cam : Camera.main;
         Vector3 Eye => ViewCamera != null ? ViewCamera.transform.position : Vector3.up * 5f;
-        SwordFightSkillParams S => GetComponent<SwordFightSkillBed>() is SwordFightSkillBed b ? b.skills
+        SwordFightSkillParams S => ParamsOverride != null ? ParamsOverride : GetComponent<SwordFightSkillBed>() is SwordFightSkillBed b ? b.skills
             : GetComponent<SwordFightMatch>() is SwordFightMatch m ? m.skills : null;   // R149: the prototype match
 
         void Awake()

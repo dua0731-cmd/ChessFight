@@ -570,3 +570,19 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 - **MenuMatchFound** (1초, 다시 쓴 것): `A bright clean match-found UI notification: a quick rising three-note glassy chime arpeggio with a soft shimmering sparkle on top, light and airy, crisp attack, uplifting and exciting, about 0.8 seconds, short natural ring-out, no thud, no wood, no low end, no voice, no music`
 - **MenuMessage** (0.5초): `A soft short message notification ping: one gentle wooden marimba tap with a tiny glassy chime on top, friendly and unobtrusive, not alarming, about 0.3 seconds, dry, no voice, no music`
 - **MenuInvite** (1초): `A friendly invitation notification: a quick two-note brass and bell flourish like a tiny royal herald, warm and inviting, about 0.7 seconds, clean, dry, no voice`
+
+## 21. 도전과제 달성 소리 (R1142, 2026-12-23)
+
+사용자 "일레븐 랩스에서 소리 시안 받을게". 로비의 훈장 배너가 올라올 때와 다음 훈장으로 뒤집힐 때 한 번씩 난다(버튼 소리 크기). 파일은 `UiSound/MenuGoal.wav`(1.6초, −15 dB).
+
+사용자 "일레븐 랩스 mcp연결해서 시안 5개 뽑아"(12-23) → 다섯 방향을 하나씩 만들었다. ElevenLabs 흐름 `rRuSWHeGMUKKJvs7AHiX`("Achievement chime drafts"), Sound Effects v3, 2초, prompt influence 0.45, 합계 약 17크레딧. **사용자가 1번을 골랐다**("… 이 프롬포트 소리로"). 두 채널이 서로 달라(상관 −.06) 섞지 않고 큰 왼쪽만 썼다. AI는 소리를 들을 수 없어 크기 숫자로만 다듬었다.
+
+| # | 시안 | 프롬프트 |
+|---|---|---|
+| **1 (씀)** | 오르는 종 | `Achievement unlocked chime, four bright bells rising quickly and landing on one warm golden bell, soft shimmering ring-out, elegant, clean, no voice` |
+| 2 | 왕실 나팔 | `Tiny royal brass fanfare for an achievement, two quick short trumpet notes then one warm held brass chord, noble and cheerful, light hall reverb, no drums, no voice` |
+| 3 | 기물과 반짝임 | `Wooden chess piece set down firmly on a wooden board, followed at once by a rising sparkle of small glassy bells, warm and satisfying, close-mic, no voice` |
+| 4 | 금메달 | `Heavy gold medal coin flipped and landing, bright metallic ping blooming into a warm harmonic shimmer, rewarding game award sound, clean, no voice` |
+| 5 | 하프 | `Harp glissando sweeping quickly upward into one soft celesta chord, gentle magical reward chime, smooth onset, airy ring-out, no voice` |
+
+**바꾸는 법:** 다른 테이크를 WAV로 바꿔 `ArtSource/Lobby/UiSound/raw_R1142/MenuGoal.wav`에 덮어쓰고 `python ArtSource/Lobby/UiSound/bake_notify.py`. 앞뒤 빈 곳을 자르고 크기를 다른 메뉴 소리에 맞춘다(−15 dB).

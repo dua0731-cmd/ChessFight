@@ -175,6 +175,8 @@ namespace ChessFight.RagdollLab
         public static PawnRushLoadout GameLoadout()
         {
             var loadout = PawnRushLoadout.GameDefault();
+            // Keep the previous Bishop opener in the separate fun variant.
+            if (PawnRushFunTest.On) loadout.Set(PawnRushLoadout.Row(PieceKind.Bishop), 0, PawnRushSkillIds.PinBeam);
             if (!OldStepOn) return loadout;
             int row = Array.IndexOf(PawnRushLoadout.RowPieces, PieceKind.Pawn);
             if (row >= 0 && loadout.Raw(row, 0) == PawnRushSkillIds.StepsDiag) loadout.Set(row, 0, PawnRushSkillIds.TwoSteps);
@@ -227,7 +229,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.HolyWater4, "{0}: 겨눈 곳에 덫" },
             { PawnRushSkillIds.Sermon, "{0}: 앞의 적 설교" },
             { PawnRushSkillIds.Strongman, "{0} 뒤 우클릭: 들기" },
-            { PawnRushSkillIds.WallBuild, "{0} 뒤 WASD: 꺾기" },
+            { PawnRushSkillIds.WallBuild, "{0} 뒤 이동 키: 꺾기" },
             { PawnRushSkillIds.Insolent, "{0}: 앞에 호통" },
             { PawnRushSkillIds.Procession, "{0}: 카펫 굴리기" },
         };

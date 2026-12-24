@@ -10,10 +10,10 @@ namespace ChessFight.Game
     // the GREAT GATE is at the other end, behind the camera. On "게임 시작" the camera swings
     // round the stage and the party runs down the carpet into the gate (EnterGate / WalkCamera).
     //
-    // Grey clay for now: made in Blender (ArtSource/Lobby/KingdomInterior: since R549 the stair end
-    // and side walls come from the lobby kit, Kit/stair_end.py, and since R558 the gate end as well;
-    // export_hall_kit.py joins them) and loaded from Resources/Lobby/KingdomHall. When the hall is missing the
-    // lobby falls back to the courtyard castle (LobbyStage.Castle.cs).
+    // Made in Blender (ArtSource/Lobby/KingdomInterior: since R549 the stair end and side walls come from the lobby kit,
+    // Kit/stair_end.py, and since R558 the gate end as well; R1136 reworked them in HallV2: soft arrises, new cloth, its
+    // light baked) and loaded from Resources/Lobby/KingdomHall. When the hall is missing the lobby falls back to the
+    // courtyard castle (LobbyStage.Castle.cs).
     // Blender (x, y, z) arrives as Unity (x, z, y) once the root turns half round, as the castle's.
     public sealed partial class LobbyStage
     {
@@ -22,14 +22,11 @@ namespace ChessFight.Game
         Vector3 lastParty;
 
         const float HallGateZ = -25f;          // face of the gate wall
-        const float HallRunSpeed = 10f;        // ~27 m from the stage into the gate
+        const float HallRunSpeed = 9.5f;       // ~23 m from the stage into the gate (R1135: 10 and ~27 m before the stage came nearer)
         static readonly Vector3 HallGateLook = new Vector3(0f, 2.8f, HallGateZ - 1f);
-        // R546 (승규: the reference's camera is lower): the hall's lobby camera sits low just
-        // behind the stage and looks nearly level at the big stairs, as blockout_hall.py's Cam 1.
+        // R546 (승규: the reference's camera is lower): the hall's lobby camera sits low and looks nearly level at the big
+        // stairs, as blockout_hall.py's Cam 1. R1135: where it stands is LobbyStage.Hall.Front.cs's.
         const float HallFov = 36f;
-        static readonly Vector3 HallLobbyAt = new Vector3(.4f, 3.2f, -12.5f), HallLobbyLook = new Vector3(.4f, 3.0f, 10f);
-        static readonly float[] HallPilasterLanterns = { .27f, -16.08f };   // R556: along the hall (Blender y)
-        Material lanternGlassMaterial;
 
         bool Hall(Transform root)
         {
@@ -41,36 +38,21 @@ namespace ChessFight.Game
             hall = true;
             foreach (var r in castle.GetComponentsInChildren<Renderer>())
             {
-                // R549: the glass vault's thin ribs cast no shadow (their stripes crossed the whole view)
-                r.shadowCastingMode = r.name == "Hall_Vault" ? ShadowCastingMode.Off : ShadowCastingMode.On;
-                r.receiveShadows = true;
+                // R1136: the hall's light is baked. Only what the live sunbeam meets on its way casts a shadow: the end wall
+                // round the great rose (Hall_Shadow, which nothing but the sun sees) and the window's own stone.
+                r.shadowCastingMode = r.name == "Hall_Shadow" ? ShadowCastingMode.ShadowsOnly
+                                    : r.name == "Rose_Tracery" ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                r.receiveShadows = false;
             }
-            HallPaint();   // R576: baked colour textures where they exist (LobbyStage.Hall.Paint.cs)
-            HallWindowGlass();   // R582: the side windows' diamond panes
-            HallVaultGlass();    // R588: the glass between the vault's ribs
+            HallPaint();   // R576, R1136: the hall's stone, marble, cloth, gold and wood (LobbyStage.Hall.Paint.cs)
+            HallGlass();   // R582, R588, R563, R556: the windows', the vault's, the rose's and the lanterns' glass
             leafLeft = castle.transform.Find("GateLeaf_L");
             leafRight = castle.transform.Find("GateLeaf_R");
             // The leaves turn about the world's vertical through their hinges (the FBX
             // gives their nodes an axis-conversion rotation of their own).
             if (leafLeft != null) hallLeafLeft = leafLeft.rotation;
             if (leafRight != null) hallLeafRight = leafRight.rotation;
-            var passageEnd = castle.transform.Find("Gate_Passage_End");
-            if (passageEnd != null && passageEnd.TryGetComponent<Renderer>(out var wall))
-            {
-                gateLightMaterial = wall.material;   // an instance: only this wall glows
-                gateLightMaterial.EnableKeyword("_EMISSION");
-                gateLightMaterial.SetColor("_EmissionColor", Color.black);
-            }
-            // R556: the kit lanterns' glass (pilasters, niches) is its own mesh and glows warm
-            var glass = castle.transform.Find("Lantern_Glass");
-            if (glass != null && glass.TryGetComponent<Renderer>(out var glassRenderer))
-            {
-                lanternGlassMaterial = glassRenderer.material;
-                lanternGlassMaterial.SetColor("_BaseColor", MenuArt.Hex(0xFFD9A0));
-                lanternGlassMaterial.EnableKeyword("_EMISSION");
-                lanternGlassMaterial.SetColor("_EmissionColor", MenuArt.Hex(0xFFB45E) * 1.5f);   // AI Play capture: 2.4 went white
-                glassRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            }
+            HallGateEnd();   // R1136: the light behind the gate (LobbyStage.Hall.Paint.cs)
             // R672 (승규 "로비에 있는 깃발은 지워줘"): the R663 wine banners either side of the rose window are gone.
             HallLight(root);
             HallReflection();   // R580: after the lights, so the probe sees the lit hall
@@ -90,31 +72,22 @@ namespace ChessFight.Game
             HallArmillary();       // R619: the turning gold armillary sphere and king before the round window
             HallWindowSun(root);   // R584: faint sunset through the +X side windows
 
-            for (int s = -1; s <= 1; s += 2)
-            {
-                // R549 kit stair end: the lanterns hang in the corner blocks' front niches
-                Point(root, "Niche Lantern Glow", new Vector3(s * 7.95f, 2.3f, 8.7f), 0xFFB45E, 1.0f, 3.5f);
-                // R558: the gate end's kit lanterns (stair_end.py gate_end, their glass middles)
-                Point(root, "Gate Lantern Glow", new Vector3(s * 8.45f, 4.93f, HallGateZ + .8f), 0xFFB45E, 1.1f, 3.5f);
-                // R556: the side walls' pilaster lanterns (stair_end.py side_lanterns, their glass middles;
-                // R560's deeper pilasters moved them in to 8.26)
-                foreach (float z in HallPilasterLanterns)
-                    Point(root, "Pilaster Lantern Glow", new Vector3(s * 8.26f, 5.57f, z), 0xFFB45E, 1.3f, 5f);
-            }
-            // R561 (승규 "샹들리에 지워줘"): no chandelier, so no chandelier glow
+            // R1136: the lanterns' light lies on the walls already, baked (HallSurface.shader lets it flicker); nothing else
+            // stands near enough to one to need a lamp of the scene's. R561 (승규 "샹들리에 지워줘"): no chandelier.
             gateGlow = Point(root, "Gate Glow", new Vector3(0, 2.8f, HallGateZ - 2.5f), 0xFFD890, 0f, 9f);
+            LightOnly(gateGlow, HallLayer | PartyLayer);   // R1135: the runners go into its light
         }
 
         // The way each runner takes: off the front of the stage, down its two low steps
         // (blockout_hall.py Front Step), along the red carpet and through the gate into the lit passage.
         Vector3[] HallPath(float lane, Vector3 home)
         {
-            float edge = StageSize * BoardScale / 2f;   // the stage's front edge (-Z; QA 20: the hall's smaller stage)
+            float edge = FrontBoard.z - StageSize * BoardScale / 2f;   // the stage's front edge (QA 20: the hall's smaller stage; R1135)
             return new[]
             {
                 home,
-                new Vector3(lane, Top, -edge + .3f),            // the stage's front edge
-                new Vector3(lane * .6f, 0f, -edge - 1.1f),      // down the steps
+                new Vector3(lane, Top, edge + .3f),             // the stage's front edge
+                new Vector3(lane * .6f, 0f, edge - 1.1f),       // down onto the carpet
                 new Vector3(lane * .6f, 0f, HallGateZ + 2.6f),  // the carpet to the gate
                 new Vector3(lane * .3f, .14f, HallGateZ + .6f), // onto the gate step
                 new Vector3(0f, .05f, HallGateZ - 2.6f),        // through it, into the light

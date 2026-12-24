@@ -16,19 +16,30 @@ namespace ChessFight.RagdollLab
     /// </summary>
     public partial class PawnRushSkillFx
     {
-        Material matAurora, matStone, matHole;
+        Material matAurora, matStone, matUltTile, matHole;
+        Texture2D texStoneEdge;
 
         void BuildPrevizParts()
         {
             if (matAurora != null) return;
             matAurora = Glow(texBeam, noise: 0.75f, noiseST: new Vector4(3f, 1.1f, 0.15f, -0.9f), rim: 0.9f, rimPower: 1.6f, soft: 0.1f);
             matHole = Glow(Texture2D.whiteTexture, opacity: 1f);
-            // The floating tiles: a dark stone lit by the scene, its edges lit teal from within.
+            // The support's bridge and stone pawns: a dark stone lit by the scene, its edges lit teal from within.
             matStone = ChessFight.Game.LitMaterials.NewLit(new Color(0.32f, 0.33f, 0.35f), 0.25f);
             matStone.hideFlags = HideFlags.HideAndDontSave;
             ChessFight.Game.LitMaterials.SetEmission(matStone, HdrA(Teal, 2.2f));
-            if (matStone.HasProperty("_EmissionMap")) matStone.SetTexture("_EmissionMap", texFrame);
+            // Only the edges: texFrame keeps its lines in the alpha and is white all over, and a lit material's emission reads the
+            // colour, so with it the whole tile shone teal (the user 2026-12-23: put back to the design, stone with teal edges).
+            texStoneEdge = Tex(128, 128, TextureWrapMode.Clamp, (u, v) =>
+            {
+                float d = Mathf.Min(Mathf.Min(u, v), Mathf.Min(1f - u, 1f - v));
+                return Grey(Mathf.Exp(-d / 0.03f) + Mathf.Exp(-d / 0.1f) * 0.12f);
+            });
+            if (matStone.HasProperty("_EmissionMap")) matStone.SetTexture("_EmissionMap", texStoneEdge);
             materials.Add(matStone);
+            // The floating tiles: the same in a lighter stone, for the show dims the scene's light and the dark one was all black there.
+            matUltTile = new Material(matStone) { name = "Ult floating tile", hideFlags = HideFlags.HideAndDontSave, color = new Color(0.70f, 0.71f, 0.74f) };
+            materials.Add(matUltTile);
         }
 
         /// <summary>The key's curtain on the from-square (the board cell the caster stands on): teal walls on its edges rising
@@ -175,7 +186,7 @@ namespace ChessFight.RagdollLab
                     go.transform.SetParent(root, false);
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
                     var mr = go.AddComponent<MeshRenderer>();
-                    mr.sharedMaterial = matStone;
+                    mr.sharedMaterial = matUltTile;
                     var tf = go.transform;
                     Vector3 home = floor + Vector3.up * 0.12f;
                     tf.position = home;

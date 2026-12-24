@@ -168,7 +168,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The ultimate's slot (Q, left of E): with the gauge (다듬은 판) its share rising over the icon, without it
         /// (확장판) the cooldown's seconds as F and E show theirs; a pulsing glow when ready, a steady ring while it runs,
-        /// locked with the time left until the clock opens it. No art yet: the piece on a dark square.</summary>
+        /// locked with the time left until the clock opens it. Its picture (UltIcon); without one, the piece on a dark square.</summary>
         void DrawUltSlot(Rect r, SwordFightPawn me, PieceKind piece, int team, bool alive, float s, float pulse)
         {
             var sk = me.Skills;
@@ -186,7 +186,7 @@ namespace ChessFight.RagdollLab
             float share = Mathf.Clamp01(gauge / 100f);
             float left = look == SlotLook.Locked ? locked
                 : look == SlotLook.Cooling && !byGauge ? (1f - share) * Mathf.Max(0f, settings.Tune.UltCooldown) : 0f;
-            Slot(r, null, piece, team, "Q", look, left, share, look == SlotLook.Now ? HudGoldText : HudGold, Loc.T(UltName(piece)), s, pulse);
+            Slot(r, UltIcon(piece, team), piece, team, "Q", look, left, share, look == SlotLook.Now ? HudGoldText : HudGold, Loc.T(UltName(piece)), s, pulse);
             if (look == SlotLook.Cooling && byGauge)
             {
                 Fill(new Rect(r.x, r.yMax - r.height * share, r.width, r.height * share), new Color(HudGold.r, HudGold.g, HudGold.b, .2f));
@@ -310,7 +310,7 @@ namespace ChessFight.RagdollLab
             }
             Image(r, tex);
             string name = Loc.T(SwordFightSkills.RushUltLabel(u.by.Piece));
-            string kicker = side == UltSide.Own ? name : Loc.F("{0} · {1}", u.by.DisplayName, name);
+            string kicker = side == UltSide.Own ? name : Loc.F("{0}의 {1}", u.by.DisplayName, name);
             Words(new Rect(r.x + 18f * s, r.y + 7f * s, r.width - 36f * s, 16f * s), kicker, bodyStyle, Mathf.RoundToInt(11f * s),
                   side == UltSide.Foe ? HudTheirs : HudKick);
             bool late = u.playing && u.left <= 3f;

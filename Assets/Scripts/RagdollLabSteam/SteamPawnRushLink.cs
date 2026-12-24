@@ -147,7 +147,7 @@ namespace ChessFight.RagdollLab.Net
                 round.SetTeamSize(teamSize);
                 int scale = MiniGameScale.Clamp(teamSize);   // one or two a side (a test) plays three a side's games
                 Debug.Log($"[ChessFight] 폰 러쉬: 시작 인원 {teamSize} 대 {teamSize} - 미니게임은 {scale} 대 {scale} 규모로 만듭니다 (방 기록 seats \"{session.StartSeats}\").");
-                round.BuildForMatch(PawnRushSections.MatchSeed(session.Match),
+                round.BuildForMatch(PawnRushSections.MatchSeed(session.Match, session.RoomRound),
                                     session.StartAt > 0 ? session.StartAt : ObstacleClock.Now + ProvisionalStart);
             }
             var go = new GameObject("ChessFight Pawn Rush Net");
@@ -170,6 +170,9 @@ namespace ChessFight.RagdollLab.Net
             public Quaternion RespawnRotation;
             // Host only: when.
             public float RespawnTime = -1f;
+            // Host only (R1149): where the takeover found it (null: flung since, and put back there once).
+            public Vector3? TookAt;
+            public Vector3 TookFacing;
             // Host only: the owner's latest input, the presses it has counted and those waiting for a physics step.
             public RagdollLabInput Input;
             public uint Sequence, ClientTimeMs;
@@ -220,7 +223,7 @@ namespace ChessFight.RagdollLab.Net
         readonly Dictionary<ulong, Watcher> watchers = new Dictionary<ulong, Watcher>();
         readonly List<Runner> watchOrder = new List<Runner>();
         ulong watchId;
-        GUIStyle watchText;
+        readonly List<PawnRushWatchBar.Seat> watchSeats = new List<PawnRushWatchBar.Seat>();
         bool Spectating => !session.Roster.ContainsKey(session.Self);
         IMoveInputSource controls;
         Material white, black;
@@ -588,12 +591,14 @@ namespace ChessFight.RagdollLab.Net
                 piece = was.Piece;
                 if (CheckpointSpot(was.Checkpoint, team, slot, out var spot, out var facing)) { reached = was.Checkpoint; at = spot; rotation = facing; }
             }
-            var pawn = Instantiate(prefab, at + Vector3.up * .02f, rotation);
+            var stand = authority && reached != int.MinValue ? FreeSpot.Near(at) : at;   // R1149 (the start's spots are the course's own)
+            var pawn = Instantiate(prefab, stand + Vector3.up * .02f, rotation);
             string name = session.Name(id);
             pawn.name = name;
             pawn.DisplayName = name;
             pawn.Team = team;
             pawn.IsSelf = id == session.Self;
+            if (!BotIdentity.IsBot(id)) CourtAppearance.Bind(pawn, pawn.IsSelf, id);   // R1135: the spray it wears (꾸미기)
             MatchNameplate.Attach(pawn);
             pawn.skin.sharedMaterial = team == Teams.White ? white : black;
             var driver = pawn.GetComponent<RagdollDriver>();
@@ -601,7 +606,7 @@ namespace ChessFight.RagdollLab.Net
             // R1098: the 8 m drop rule on every pawn, as on every PC's - it measures only where a section has put it (the
             // clock tower; FallDistanceRespawn.Cover), and only the host's report puts the pawn back (CheckRespawn).
             if (pawn.GetComponentInChildren<FallDistanceRespawn>() == null) pawn.gameObject.AddComponent<FallDistanceRespawn>();
-            driver.Teleport(at, rotation);
+            driver.Teleport(stand, rotation);
             if (!authority) pawn.SetNetworkPuppet(true);
             var r = new Runner { Id = id, Team = team, Slot = slot, Bot = BotIdentity.IsBot(id), Pawn = pawn, Driver = driver,
                                  Checkpoint = reached, RespawnAt = at, RespawnRotation = rotation };
@@ -734,6 +739,10 @@ namespace ChessFight.RagdollLab.Net
             if (host) loadoutRev = loadoutHeard;
             loadoutSent = -1;
             loadoutHeard = 0;
+            // R1149: what the manager asked of the host that is gone may have gone with it, and the match was played on the game's
+            // loadout to its end: the new one is asked again (what it has already changes nothing).
+            var course = PawnRushCourseSkills.Current;
+            if (managerReplayed && course != null && course.PlaysOwn && sharedClock() <= SharedStart + ReplayAgain) managerReplayed = false;
             HookLoadout();
             // R1134: the promotion's cards answer to whoever hosts now (set at the start alone, the old host's own click went
             // nowhere and the new host's waited for a host that was itself).
@@ -759,7 +768,10 @@ namespace ChessFight.RagdollLab.Net
                     {
                         r.Pawn.SetNetworkPuppet(false);
                         r.Pawn.AdoptSkillNet();
+                        r.TookAt = r.Pawn.Hips.position;
+                        r.TookFacing = r.Pawn.Facing;
                     }
+                tookOverAt = Time.time;
                 ushort highest = 0;
                 foreach (var pair in remoteWires)
                 {
@@ -861,6 +873,7 @@ namespace ChessFight.RagdollLab.Net
             SyncObstacleClock();
             ArmStartBar();
             ArmMatchStart();
+            CountIn();
             // R514: shown from the shared start on (before it the loading screen is up), until the race is decided.
             // QA 24 (2026-12-09: "스테미너 바 업데이트된게 반영되지 않았음"): R1010's bar in every match - the skill system's
             // match (SkillTree) showed the skill lab's old ring beside the piece instead (the skill bar left the bottom
@@ -1005,7 +1018,8 @@ namespace ChessFight.RagdollLab.Net
             if (pilot != null) return Piloted();
             bool blocked = runtime.InputBlocked || !Application.isFocused || (orbit != null && orbit.FreeFly);
             LocalKeys = intent.Move;   // R1116: the play recorder's "cam" row - the raw keys and whether they were held back
-            LocalBlocked = blocked;
+            bool waiting = CountingIn;
+            LocalBlocked = blocked || waiting;
             bool use = !blocked && intent.Interact;
             bool skill = use && !useWasDown;
             useWasDown = use;
@@ -1022,7 +1036,8 @@ namespace ChessFight.RagdollLab.Net
             };
             // 12-05, the tease loop: the tease key (C) rides the emote ask (PawnRushTease.Ask), so it goes the emotes' way.
             if (intent.Emote == 0) local.emote = PawnRushTease.AskFor(intent.Tease && CourseSkills.SkillTree);
-            return local;
+            // R1148: until the start only looking round and the emotes
+            return waiting ? new PawnInput { aim = local.aim, emote = local.emote } : local;
         }
 
         // R297: the autopilot's keys in place of the player's - a walk against the orbit camera, a sprint, a jump, a click
@@ -1030,7 +1045,7 @@ namespace ChessFight.RagdollLab.Net
         PawnInput Piloted()
         {
             var f = pilot.Step(Time.unscaledDeltaTime);
-            if (runtime.InputBlocked) return default;
+            if (runtime.InputBlocked || CountingIn) return default;
             Vector3 move = orbit != null ? orbit.FlatRight * f.MoveX + orbit.FlatForward * f.MoveY : new Vector3(f.MoveX, 0f, f.MoveY);
             return new PawnInput
             {
@@ -1094,16 +1109,32 @@ namespace ChessFight.RagdollLab.Net
             }
         }
 
+        const float TakeoverCalm = .5f;
+        float tookOverAt = float.NegativeInfinity;
+
         void CheckRespawn(Runner r)
         {
             if (r.Pawn == null) return;
             // R531: and a pawn the physics engine has flung (PawnRushRunaway), at once - one was left in the sky. Not one a
             // skill flies (the king's call).
             var v = r.Pawn.Hips.linearVelocity;
-            bool fell = r.Pawn.Hips.position.y < FallLimit || !r.Pawn.IsFinite() || (!r.Pawn.OuterFlying && PawnRushRunaway.Flung(v.x, v.y, v.z));
+            bool flung = !r.Pawn.OuterFlying && PawnRushRunaway.Flung(v.x, v.y, v.z), broken = !r.Pawn.IsFinite();
+            // R1149: flung in the first moment after this PC took the match over: back where the takeover found it, once - not to a
+            // checkpoint far behind (12-22: two of ten pawns).
+            if (flung && !broken && r.TookAt.HasValue && Time.time - tookOverAt < TakeoverCalm)
+            {
+                Debug.Log($"[PawnRush] 물리를 이어받은 직후 튕김: {r.Pawn.DisplayName} {v.magnitude:0} m/s, 이어받은 자리로 되돌림");
+                Vector3 at = r.TookAt.Value;
+                r.TookAt = null;
+                r.Pawn.Teleport(at, r.TookFacing);
+                if ((r.Id == session.Self || (Spectating && r.Id == watchId)) && orbit != null) orbit.Cut();
+                return;
+            }
+            bool fell = r.Pawn.Hips.position.y < FallLimit || broken || flung;
             if (!fell && (r.RespawnTime < 0f || Time.time < r.RespawnTime)) return;
+            if (flung || broken) Debug.Log($"[PawnRush] 튕겨 나가 되살림: {r.Pawn.DisplayName} " + (broken ? "좌표 깨짐" : $"{v.magnitude:0} m/s"));
             r.RespawnTime = -1f;
-            r.Driver.Teleport(r.RespawnAt, r.RespawnRotation);   // marks the next snapshot as a jump cut
+            r.Driver.Teleport(FreeSpot.Near(r.RespawnAt, r.Driver), r.RespawnRotation);   // marks the next snapshot as a jump cut
             r.Pawn.RespawnGuard();   // R1034: every hindrance gone and 2 s clear of the skills, blinking on the enemies' screens
             var drop = r.Pawn.GetComponentInChildren<FallDistanceRespawn>();
             if (drop != null) drop.Forget();
@@ -1130,9 +1161,10 @@ namespace ChessFight.RagdollLab.Net
                 else if (LegacyKeys.Down(KeyCode.LeftArrow) || LegacyKeys.Down(KeyCode.A)) step = -1;
             }
             int next = at < 0 ? 0 : (at + step + watchOrder.Count) % watchOrder.Count;
-            if (next == at) return;
+            if (next == at) { PawnRushStandingsHud.Watched = watchOrder[at].Driver; return; }
             var to = watchOrder[next];
             watchId = to.Id;
+            PawnRushStandingsHud.Watched = to.Driver;   // R1160: marked in the live ranking
             orbit.Follow(to.Driver.FollowTarget, to.Pawn.transform, to.Pawn.transform.forward);
             orbit.Cut();
         }
@@ -1141,19 +1173,17 @@ namespace ChessFight.RagdollLab.Net
         {
             UnstuckGui();   // R786
             if (session == null || !session.Started || session.Match == 0 || !Spectating || ended || !Started() || LoadingScreenView.Showing) return;
-            if (!runners.TryGetValue(watchId, out var r) || r.Pawn == null) return;
-            float unit = Screen.height / 1080f;
-            if (watchText == null) watchText = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, alignment = TextAnchor.MiddleCenter, richText = false, wordWrap = false };
-            watchText.fontSize = Mathf.Max(11, Mathf.RoundToInt(22f * unit));
-            watchText.fontStyle = FontStyle.Bold;
-            string line = $"관전 중 · {r.Pawn.DisplayName} ({(r.Team == Teams.White ? "백팀" : "흑팀")}) · ◀ A / D ▶ 보는 사람 바꾸기";
-            var box = new Rect(Screen.width * .5f - 420f * unit, Screen.height - 96f * unit, 840f * unit, 44f * unit);
-            var was = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, .55f);
-            GUI.DrawTexture(box, Texture2D.whiteTexture);
-            GUI.color = new Color(1f, .96f, .86f, 1f);
-            GUI.Label(box, line, watchText);
-            GUI.color = was;
+            if (Event.current.type != EventType.Repaint || GameMenu.IsOpen || SettingsWindow.IsOpen) return;
+            // R1160 ("3-B"): every player in a row, the watched one opened (PawnRushWatchBar).
+            watchSeats.Clear();
+            int at = -1;
+            foreach (var r in watchOrder)
+            {
+                if (r.Pawn == null) continue;
+                if (r.Id == watchId) at = watchSeats.Count;
+                watchSeats.Add(new PawnRushWatchBar.Seat { Name = r.Pawn.DisplayName, Piece = r.Pawn.Piece, Team = r.Team });
+            }
+            PawnRushWatchBar.Draw(watchSeats, at);
         }
 
         // ------------------------------------------------------------------ the race's end
@@ -1631,14 +1661,25 @@ namespace ChessFight.RagdollLab.Net
         // The room's manager, once its match has begun (offline the course plays what this PC kept by itself): the loadout it
         // kept in the skill tree, played over the game's - made at once by a manager that hosts, asked of the host by one
         // that does not. Once a match (a new host goes on with the loadout it heard).
+        const float ReplayWithin = 30f;   // (s after the go: who came to manage it while it loaded, still loading then)
+        const float ReplayAgain = 10f;    // (s after the go: a new host in that time is asked once more, SetAuthority)
         bool managerReplayed;
 
         void ReplayManager()
         {
             var course = PawnRushCourseSkills.Current;
-            if (managerReplayed || course == null || !PawnRushCourseSkills.SkillTest || Spectating || !Started()) return;
-            if (!session.PrivateRoom || !session.IsManager || !runners.TryGetValue(session.Self, out var me)) return;
+            // (R1149: a manager in a spectator's seat plays nothing of its own either: kept over its own, what it changes there)
+            if (course != null && Spectating) course.PlaysOwn = false;
+            // (R1149: from the start being told, 5 s before the go and the loading screen still up - at the go everybody had seen the
+            // game's skills in the bar through the 3, 2, 1. Not before the course has taken the match's loadout, or it would take it over this)
+            if (managerReplayed || course == null || !PawnRushCourseSkills.SkillTest || Spectating || SharedStart <= 0 || !course.PlaysMatch) return;
+            if (!runners.TryGetValue(session.Self, out var me)) return;
+            // R1149: looked at once, as the match begins for this PC, by whoever manages the room then. A player the room came to
+            // later (its manager gone; 12-22: 28 changes at once in the middle of a match) or a manager who comes back into a match
+            // under way goes on with the loadout being played - and what that one changes is kept over its own, not over this.
             managerReplayed = true;
+            course.PlaysOwn = session.PrivateRoom && session.IsManager && (session.ManagedStart || sharedClock() <= SharedStart + ReplayWithin);
+            if (!course.PlaysOwn) return;
             if (authority) course.ReplaySaved((op, value) => course.EditLoadout(op, value, true, me.Pawn));
             else course.ReplaySaved(AskLoadout);
         }
@@ -1957,6 +1998,7 @@ namespace ChessFight.RagdollLab.Net
             {
                 obstacleOffset = target;
                 obstacleSynced = true;
+                ObstacleClock.Jumped();
             }
             else obstacleOffset += Math.Max(-0.002, Math.Min(0.002, error));
         }
@@ -1979,6 +2021,21 @@ namespace ChessFight.RagdollLab.Net
             PawnRushIntroFly.Ensure();
         }
 
+        // R1148: the shared start is known and still ahead: the screen has opened for the 3, 2, 1 (MatchStart.OpensAhead) and this
+        // PC's player stands. Each PC holds its own, as its loading screen did until the start: nothing on the wire. (A match
+        // whose start never came - 0 - holds nobody.)
+        bool CountingIn => SharedStart > 0 && sharedClock != null && sharedClock() < SharedStart;
+
+        // 3, 2, 1 and "출발!" over the match, where no start bar does it (PawnRushIntroFly; a match's course has none).
+        void CountIn()
+        {
+            if (StartBar.Current != null || SharedStart <= 0 || sharedClock == null || ended) return;
+            double left = SharedStart - sharedClock();
+            if (left > 0) MatchCount.Warm(Loc.T("출발!"));
+            if (left > MatchStart.CountSeconds || left <= -MatchCount.GoSeconds || LoadingScreenView.Showing || SettingsWindow.IsOpen) return;
+            MatchCount.Show((float)left, (float)MatchStart.CountSeconds, Loc.T("출발!"));
+        }
+
         // R508: the round's sections count from the lobby's go once it is known (before the race: the mini-games are
         // built again from it), on every PC.
         void ArmMatchStart()
@@ -1986,6 +2043,7 @@ namespace ChessFight.RagdollLab.Net
             if (matchStartSet || match == null || SharedStart <= 0) return;
             matchStartSet = true;
             match.StartAt(SharedStart);
+            if (finish != null) finish.StartAtClock(SharedStart);   // R1138: the race's clock counts from here too, not from the scene's start
             lineTrial.Anew();   // R1134: every PC stops for a moment to build them, and nobody's round trip is the line's then
         }
 

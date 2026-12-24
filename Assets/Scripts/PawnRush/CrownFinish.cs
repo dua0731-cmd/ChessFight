@@ -77,12 +77,34 @@ namespace ChessFight.PawnRush
         // the host's through ApplyRemote). A PC whose scene starts after the drop (back in a match) counts from the drop
         // by the bar's shared clock. No bar (a test without one): from the scene's start, as before.
         bool raceBegun;
+        // R1138 (D2: the result's times and the best records had the wait for everyone's loading in them, about 20 s): a round
+        // of sections has no start bar - only course 01's scene has one - so an online match's clock ran from the scene's
+        // start. Its race starts at the match's shared start, which the link tells (StartAtClock). NaN: nobody has said.
+        double startClock = double.NaN;
+
+        /// <summary>Online: the race starts at this obstacle-clock time where no start bar holds it (the match's shared start).</summary>
+        public void StartAtClock(double clockTime)
+        {
+            startClock = clockTime;
+            HoldClockUntilStart();   // from this frame on: the match record is armed right after it
+        }
+
+        /// <summary>R1148: the match counts 3, 2, 1 to its shared start with the screen open already.</summary>
+        public bool CountingIn => StartBar.Current == null && !double.IsNaN(startClock) && ObstacleClock.Now < startClock;
 
         void HoldClockUntilStart()
         {
             if (raceBegun) return;
             var bar = StartBar.Current;
-            if (bar == null) return;
+            if (bar == null)
+            {
+                if (double.IsNaN(startClock)) return;
+                double since = ObstacleClock.Now - startClock;
+                if (since < 0d) { raceStart = Time.time; return; }   // everyone is still coming in
+                raceBegun = true;
+                raceStart = Time.time - (float)since;
+                return;
+            }
             if (bar.Remaining != 0f) { raceStart = Time.time; return; }   // counting down, or nothing has started it
             raceBegun = true;
             raceStart = Time.time - (bar.Clocked ? Mathf.Max(0f, (float)(ObstacleClock.Now - bar.ReleaseClock)) : 0f);
@@ -203,6 +225,7 @@ namespace ChessFight.PawnRush
         {
             raceStart = Time.time;
             raceBegun = false;   // R1052: the bar counts down again (StartBar.Rearm); the clock waits for its drop
+            startClock = double.NaN;   // R1138: a match's start was the finished run's
             Winner = PawnRushFinish.None;
             decidedAt = -1f;
             shown = false;
@@ -358,7 +381,7 @@ namespace ChessFight.PawnRush
             bool settled = Time.time - builtAt >= NeedQuietSeconds && neededWhite >= 0;
             if (settled && Winner == PawnRushFinish.None && (white != neededWhite || black != neededBlack))
             {
-                needNote = Loc.F("승리 인원이 바뀌었어요  ·  백 {0} → {1}  ·  흑 {2} → {3}", Say(neededWhite), Say(white), Say(neededBlack), Say(black));
+                needNote = Loc.F("승리 인원이 바뀌었어요    백 {0} → {1}    흑 {2} → {3}", Say(neededWhite), Say(white), Say(neededBlack), Say(black));
                 needNoteUntil = Time.time + NeedNoteSeconds;
             }
             neededWhite = white; neededBlack = black;
@@ -376,7 +399,7 @@ namespace ChessFight.PawnRush
             }
             int w = Players(Teams.White), b = Players(Teams.Black);
             bool hold = PawnRushRules.Current.Hold == PawnRushRules.HoldOn;
-            string count = Loc.F("왕관 발판  백 {0}/{1}  ·  흑 {2}/{3}", OnPlatform(Teams.White), PawnRushFinish.Needed(w), OnPlatform(Teams.Black), PawnRushFinish.Needed(b))
+            string count = Loc.F("왕관 발판    백 {0}/{1}    흑 {2}/{3}", OnPlatform(Teams.White), PawnRushFinish.Needed(w), OnPlatform(Teams.Black), PawnRushFinish.Needed(b))
                            + "  " + (hold ? (holdTeam != PawnRushFinish.None && Winner == PawnRushFinish.None
                                         ? Loc.F("({0}팀 버티는 중 {1}/{2}초)", Teams.Name(holdTeam), holdTime.ToString("0.0"), PawnRushFinish.HoldSeconds.ToString("0.#"))
                                         : Loc.F("(팀 과반이 {0}초 버티면 승리)", PawnRushFinish.HoldSeconds.ToString("0.#")))
@@ -406,7 +429,7 @@ namespace ChessFight.PawnRush
             var area = new Rect(0, Screen.height * .32f, Screen.width, 120);
             GUI.Box(new Rect(area.x, area.y, area.width, area.height), GUIContent.none);
             GUI.Label(new Rect(area.x, area.y + 8, area.width, 60), title, banner);
-            GUI.Label(new Rect(area.x, area.y + 74, area.width, 30), Loc.F("{0} · 곧 결과 화면", sub), line);
+            GUI.Label(new Rect(area.x, area.y + 74, area.width, 30), Loc.F("{0}, 곧 결과 화면이 나와요", sub), line);
         }
     }
 }

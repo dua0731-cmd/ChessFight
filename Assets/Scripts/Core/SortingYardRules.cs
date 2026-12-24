@@ -172,25 +172,42 @@ namespace ChessFight.Network
         }
 
         // R1057 (the easy way, beat 6 of R1055: "판이 바닥 · 위에서 4초씩 머묾"): the same pallet sitting `down` s at each
-        // end from `from` on. At `from` it is where it was in its round - the same stretch (down, rising, up, lowering) and
-        // as far through it - so it carries on without a jump, and since its partner was half a period off it still is.
-        public static Hoist Eased(in Hoist h, double from, double down)
+        // end, its partner still half a period off. R1138: a beat of the clock alone, the same on every PC. (It carried on
+        // from where the pallet was as this PC gave the relief: one that had come back into the match gave it later, and its
+        // pallets stood up to 2.18 m from the host's until the end.) A pallet goes over to it at EasedFrom.
+        public static Hoist Eased(in Hoist h, double down)
         {
-            double u = Cycle(h, from), start = 0.0, eased = 0.0;
-            double[] was = { h.Down, h.Move, h.Down, h.Move }, now = { down, h.Move, down, h.Move };
-            int part = 0;
-            while (part < 3 && u >= start + was[part])
-            {
-                start += was[part];
-                eased += now[part];
-                part++;
-            }
-            double share = was[part] > 0.0 ? Math.Min(1.0, (u - start) / was[part]) : 0.0;
             var e = h;
             e.Down = down;
-            double p = Math.Max(.1, Period(e)), phase = eased + share * now[part] - from;
-            e.Phase = phase - Math.Floor(phase / p) * p;
+            e.Phase = h.Phase / Math.Max(.1, Period(h)) * Period(e);
             return e;
+        }
+
+        // R1138: the moment a pallet goes over from `h` to its eased beat: the first from `relief` on at which it sits at the
+        // same end by both - no jump - and by the eased one no less long, so it never starts sooner than its lamp has said.
+        // PCs that gave the relief at different moments go over at different ones and move alike from the last of them on.
+        // The yard's (2.2 s to 4 s): within 16.3 s. None found: never, and it keeps its beat.
+        public static double EasedFrom(in Hoist h, in Hoist eased, double relief)
+        {
+            double t = relief;
+            for (int i = 0; i < 64; i++)
+            {
+                double old = Sits(h, t, out bool up, out double next), now = Sits(eased, t, out bool upToo, out double nextToo);
+                if (old > 0.0 && now >= old && up == upToo) return t;
+                t = Math.Min(next, nextToo) + 1e-4;
+            }
+            return double.PositiveInfinity;
+        }
+
+        // The end a pallet sits at, or last sat at, at `time`; how long it still sits there (0 and below: it moves), and
+        // when it next sits down at either.
+        static double Sits(in Hoist h, double time, out bool up, out double next)
+        {
+            double half = h.Down + h.Move, u = Cycle(h, time);
+            up = u >= half;
+            if (up) u -= half;
+            next = time + half - u;
+            return h.Down - u;
         }
     }
 }

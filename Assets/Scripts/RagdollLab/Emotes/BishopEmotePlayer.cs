@@ -95,8 +95,8 @@ namespace ChessFight.RagdollLab
                 Debug.LogError($"[Emote] Resources/{path}: model {(source != null)}, clip {(clip != null)}, manifest {(text != null)}");
                 return;
             }
-            data = BishopEmoteData.Parse(text.text);
-            ReadTintColours(text.text);
+            data = EmoteTexts.Read(path, text, BishopEmoteData.Parse);
+            ReadTintColours(EmoteTexts.Lines(path, text, "tintc\t"));
             model = Object.Instantiate(source, root, false);
             model.name = Info.model;
             foreach (var a in model.GetComponentsInChildren<Animator>(true)) Destroy(a);
@@ -155,7 +155,8 @@ namespace ChessFight.RagdollLab
 
             facing.y = 0f;
             if (facing.sqrMagnitude < 1e-4f) facing = Vector3.forward;
-            root.rotation = Quaternion.FromToRotation(face, facing.normalized);
+            // About the upright alone: FromToRotation may turn it over sideways when it is to face the very other way (R1135).
+            root.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(face, facing, Vector3.up), Vector3.up);
             root.localScale = Vector3.one * scale;
             root.position = ground - root.rotation * (blendOrigin * scale);
 
@@ -362,6 +363,13 @@ namespace ChessFight.RagdollLab
             fx.Tick(time, camera);
         }
 
+        /// <summary>R1164: back to before its first moment, to be shown again (the shop's stand); what is in the air goes.</summary>
+        public void Rewind()
+        {
+            time = -1f;
+            fx?.Clear();
+        }
+
         /// <summary>Stops at once: the model and devices go, and the effects with them.</summary>
         public void Dispose()
         {
@@ -392,12 +400,12 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The bishop's tint changes hue (yellow flash, black, soot): the exporter writes one track per channel,
         /// which the bishop's parser does not read.</summary>
-        void ReadTintColours(string text)
+        void ReadTintColours(string[] lines)
         {
-            foreach (var line in text.Split('\n'))
+            foreach (var line in lines)
             {
-                var f = line.TrimEnd('\r').Split('\t');
-                if (f[0] != "tintc" || f.Length < 4) continue;
+                var f = line.Split('\t');
+                if (f.Length < 4) continue;
                 tintR = ReadTrack(f[1]);
                 tintG = ReadTrack(f[2]);
                 tintB = ReadTrack(f[3]);

@@ -17,7 +17,8 @@ namespace ChessFight.Game
         public static string PathOf(string file) => Path.Combine(Application.streamingAssetsPath, file);
 
         // The picture, or null (with a warning once) when the file is missing.
-        public static Texture2D Picture(string file)
+        // `shrunk`: it is drawn well under its own size, so it keeps smaller copies of itself (as ModeFilm's pictures).
+        public static Texture2D Picture(string file, bool shrunk = false)
         {
             if (pictures.TryGetValue(file, out var cached)) return cached;
             Texture2D texture = null;
@@ -26,9 +27,10 @@ namespace ChessFight.Game
             {
                 if (File.Exists(path))
                 {
-                    texture = new Texture2D(2, 2, TextureFormat.RGB24, false)
+                    texture = new Texture2D(2, 2, TextureFormat.RGB24, shrunk)
                     {
-                        name = file, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+                        name = file, wrapMode = TextureWrapMode.Clamp, filterMode = shrunk ? FilterMode.Trilinear : FilterMode.Bilinear,
+                        mipMapBias = shrunk ? ModeFilm.Sharpen : 0f
                     };
                     if (!texture.LoadImage(File.ReadAllBytes(path), true)) { Object.Destroy(texture); texture = null; }
                 }

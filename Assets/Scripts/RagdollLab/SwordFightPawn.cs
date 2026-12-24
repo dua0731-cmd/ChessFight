@@ -64,7 +64,16 @@ namespace ChessFight.RagdollLab
         // boxes; the boxes stay (not drawn) for the tests and the effects that read them.
         Transform swordModel;
         Material modelMaterial;
-        int modelPiece = -1, modelTeam = -2, modelBuild;   // modelBuild counts model rebuilds (piece or team), so held copies rebuild too
+        int modelPiece = -1, modelTeam = -2, modelBuild;   // modelBuild counts model rebuilds (piece, team or skin), so held copies rebuild too
+        // R1135: the player's sword skin for this piece (꾸미기, SwordSkins), loaded on the side; -1: the piece's own sword.
+        int skinPick = -1, modelSkin = -1;
+        ResourceRequest skinLoading;
+        GameObject skinLoaded;
+        /// <summary>The skin's model in the hand, null for the piece's own sword: a skill that draws the sword anew draws this.</summary>
+        public GameObject Skin { get; private set; }
+        /// <summary>That skin's number (CourtInventory; -1: the piece's own sword). What a skin changes beside the model - effects of its
+        /// own, say - goes by this: it is the same in a match and in the lobby's 기물 도감, whose piece is one of these.</summary>
+        public int SkinItem => Skin != null ? modelSkin : -1;
         Color modelBase = ModelPlain;
         /// <summary>Test key B (10-29, 승규 님): this pawn's sword wears the black team's look whatever its team.</summary>
         public bool BlackSwordTest;
@@ -486,11 +495,13 @@ namespace ChessFight.RagdollLab
         void UpdateSwordModel()
         {
             int piece = (int)Pawn.Piece;
-            if (piece == modelPiece && SwordLookTeam == modelTeam) return;
-            modelPiece = piece; modelTeam = SwordLookTeam; modelBuild++;
+            var skin = WornSkin(out int pick);
+            if (piece == modelPiece && SwordLookTeam == modelTeam && pick == modelSkin) return;
+            modelPiece = piece; modelTeam = SwordLookTeam; modelSkin = pick; modelBuild++;
             if (swordModel != null) Destroy(swordModel.gameObject);
             swordModel = null;
-            var prefab = Resources.Load<GameObject>("SwordFightSwords/" + Pawn.Piece);
+            Skin = skin;
+            var prefab = skin != null ? skin : Resources.Load<GameObject>("SwordFightSwords/" + Pawn.Piece);
             foreach (var r in new[] { blade, guard, grip }) if (r != null) r.forceRenderingOff = prefab != null;
             hiltBack = .1f;
             if (prefab == null) return;
@@ -505,12 +516,14 @@ namespace ChessFight.RagdollLab
             // +Y). 10-25 (승규 님: "손잡이 위쪽에 잡아져 있어" → "모든 기물이 손잡이 부분 잡게"): the hand held it just under
             // the guard; now the model goes up the blade so the hand is round the grip's lower end, just above the pommel's
             // knob (about 6 cm), with only the knob behind it - so the hilt no longer pokes into a wide body's side.
-            var mf = prefab.GetComponentInChildren<MeshFilter>();
-            float below = mf != null && mf.sharedMesh != null ? -mf.sharedMesh.bounds.min.y : .1f;
+            float below = Below(prefab);
             // 10-27: the rook's new fortress sword ends in a tower base ~12 cm tall, so its hand sits just above that.
-            float knob = Pawn.Piece == PieceKind.Rook ? .14f : .095f;
+            float ownKnob = Pawn.Piece == PieceKind.Rook ? .14f : .095f, knob = skin != null ? SwordSkins.Knob(pick) : ownKnob;
             float up = Mathf.Max(0f, below - knob) * size;
-            hiltBack = Mathf.Max(.06f, below * size - up);
+            // R1135: how far the hilt reaches back helps turn a swung blade clear of the body (ClearOfBody), so a skin, a look only, has
+            // the piece's own sword's.
+            float ownBelow = skin != null ? Below(Resources.Load<GameObject>("SwordFightSwords/" + Pawn.Piece)) : below;
+            hiltBack = Mathf.Max(.06f, ownBelow * size - Mathf.Max(0f, ownBelow - ownKnob) * size);
             modelLift = up; modelScale = size;
             var go = Instantiate(prefab, sword, false);
             go.name = "Sword model";
@@ -520,7 +533,9 @@ namespace ChessFight.RagdollLab
             foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
             // 10-29 (승규 님: "백팀과 흑팀 칼을 다르게"): a piece with a painted look per team (Resources/SwordFightSwords/
             // Team/<piece>_<White|Black>, baked in Blender) wears it; the rest stay plain grey.
-            var look = Resources.Load<Material>("SwordFightSwords/Team/" + Pawn.Piece + (modelTeam == Gameplay.Teams.Black ? "_Black" : "_White"));
+            // R1135: a skin keeps its own colours whatever the team.
+            var look = skin != null ? skin.GetComponentInChildren<Renderer>().sharedMaterial
+                : Resources.Load<Material>("SwordFightSwords/Team/" + Pawn.Piece + (modelTeam == Gameplay.Teams.Black ? "_Black" : "_White"));
             if (modelMaterial != null) Destroy(modelMaterial);
             if (look != null) modelMaterial = new Material(look);
             else
@@ -534,6 +549,32 @@ namespace ChessFight.RagdollLab
             foreach (var r in go.GetComponentsInChildren<Renderer>(true)) { r.sharedMaterial = modelMaterial; r.receiveShadows = false; }
             swordModel = go.transform;
         }
+
+        static float Below(GameObject model)
+        {
+            var shape = model != null ? model.GetComponentInChildren<MeshFilter>() : null;
+            return shape != null && shape.sharedMesh != null ? -shape.sharedMesh.bounds.min.y : .1f;
+        }
+
+        // The skin worn for this piece, once it is loaded: a match does not wait for it, the piece's own sword is in the hand till then.
+        GameObject WornSkin(out int pick)
+        {
+            pick = Pawn.Appearance != null ? CourtInventory.SwordOf(Pawn.Appearance.Look, Pawn.Piece) : -1;
+            if (pick != skinPick)
+            {
+                skinPick = pick;
+                skinLoaded = null;
+                skinLoading = pick >= 0 ? Resources.LoadAsync<GameObject>(SwordSkins.Source(pick)) : null;
+            }
+            if (skinLoading != null && skinLoading.isDone)
+            {
+                skinLoaded = skinLoading.asset as GameObject;   // asked once: every reading of it is a Resources.Load
+                skinLoading = null;
+            }
+            if (skinLoaded == null) pick = -1;
+            return skinLoaded;
+        }
+
         void PoseHolstered()
         {
             // No collider or dynamic forces while holstered, including ragdoll/get-up.

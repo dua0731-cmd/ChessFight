@@ -38,6 +38,13 @@ namespace ChessFight.PawnRush
         public static bool Showing { get; private set; }
         public static float Bottom { get; private set; }
 
+        /// <summary>R1160: the player a spectator watches (the match link sets it): its line is marked as this PC's own is, with
+        /// "관전 중" for "나". Only without an own racer.</summary>
+        public static ICharacterDriver Watched;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Watched = null;
+
         const int MaxRacers = 24, ListLines = 6;
         const float Refresh = .1f, DotSpeed = .7f;
 
@@ -65,7 +72,7 @@ namespace ChessFight.PawnRush
         readonly double[] progress = new double[MaxRacers];
         readonly int[] ranks = new int[MaxRacers], order = new int[MaxRacers], lines = new int[ListLines];
         double[] weights = new double[0], start = new double[0], width = new double[0];
-        int self = -1, lineCount;
+        int self = -1, marked = -1, lineCount;   // marked: self, or the one watched
         float nextRefresh;
 
         void Awake() => round = GetComponent<PawnRushRound>();
@@ -74,6 +81,7 @@ namespace ChessFight.PawnRush
         {
             Showing = false;
             Bottom = 0f;
+            Watched = null;
         }
 
         // ------------------------------------------------------------------ where everyone is
@@ -128,7 +136,7 @@ namespace ChessFight.PawnRush
                         s.Length[team] = s.Path[team] != null ? ProgressPath.Length(s.Path[team]) : 0f;
                     }
                     bool mini = s.Mini != null || (section != null && section.Kind == PawnRushSection.SlotKind.MiniGame);
-                    s.Label = mini ? Loc.T("미니게임") : section != null ? Loc.T(section.DisplayName) : "";
+                    s.Label = mini ? Loc.T("미니게임") : section != null ? PawnRushSections.Words(Loc.T(section.DisplayName)) : "";
                     weights[i] = PawnRushStandings.Weight(mini, s.Length[0]);
                     segments.Add(s);
                 }
@@ -152,6 +160,7 @@ namespace ChessFight.PawnRush
         {
             racers.Clear();
             self = -1;
+            int watched = -1;
             foreach (var runner in finish.Runners)
             {
                 if (runner == null || racers.Count >= MaxRacers) continue;
@@ -161,13 +170,15 @@ namespace ChessFight.PawnRush
                 if (!known.TryGetValue(runner, out var r)) known[runner] = r = new Racer { Runner = runner };
                 Place(r, target.position);
                 if (runner.Self) self = racers.Count;
+                if (Watched != null && ReferenceEquals(runner.Driver, Watched)) watched = racers.Count;
                 progress[racers.Count] = PawnRushStandings.Progress(r.Section, r.Through);
                 racers.Add(r);
             }
             if (known.Count > MaxRacers * 4) known.Clear();     // racers of rounds long gone
             PawnRushStandings.Ranks(progress, racers.Count, ranks);
             PawnRushStandings.Order(ranks, racers.Count, order);
-            lineCount = PawnRushStandings.ListRows(order, racers.Count, self, ListLines, lines);
+            marked = self >= 0 ? self : watched;
+            lineCount = PawnRushStandings.ListRows(order, racers.Count, marked, ListLines, lines);
         }
 
         void Place(Racer r, Vector3 at)
@@ -329,7 +340,7 @@ namespace ChessFight.PawnRush
         {
             if (lineCount <= 0) return;
             // the top racers and this PC's own; a "⋮" over its line when racers are skipped before it
-            bool skipped = lineCount > 0 && lines[lineCount - 1] == self && order[lineCount - 1] != self;
+            bool skipped = lineCount > 0 && lines[lineCount - 1] == marked && order[lineCount - 1] != marked;
             float height = 8f + 20f + lineCount * 24f + (skipped ? 10f : 0f) + 6f;
             var box = L(1066, 12, 198, height);
             HudGlass.Shadow(box, unit, 6f, 3f, .35f);
@@ -340,7 +351,7 @@ namespace ChessFight.PawnRush
             {
                 int racer = lines[i];
                 var r = racers[racer];
-                bool own = racer == self;
+                bool own = racer == marked;
                 if (own && skipped)
                 {
                     HudGlass.Text(L(1085, y - 2f, 10, 10), "⋮", HudGlass.Body, 10f * unit, HudGlass.Alpha(HudGlass.Ivory, .45f), TextAnchor.MiddleLeft);
@@ -366,14 +377,14 @@ namespace ChessFight.PawnRush
             HudGlass.Round(L(1102, y + 5f, 3, 12), Side(r.Runner.Team), 0f);
             var piece = r.Runner.Driver is IPromotable promotable && !(r.Runner.Driver is Object o && o == null) ? promotable.Piece : PieceKind.Pawn;
             HudGlass.Image(L(1112, y + 3f, 16, 16), HudGlass.ChessIcon(piece, r.Runner.Team));
-            float room = 1259f - 1135f - (own ? 28f : 0f);
-            string name = Fit(Name(r.Runner, own), room * unit, 12f * unit);
+            string me = own ? Loc.T(self >= 0 ? "나" : "관전 중") : null;
+            float pill = own ? HudGlass.Width(me, HudGlass.Body, 10f * unit, true) / unit + 10f : 0f;
+            float room = 1259f - 1135f - (own ? pill + 9f : 0f);
+            string name = Fit(Name(r.Runner, own && self >= 0), room * unit, 12f * unit);
             HudGlass.Text(L(1135, y, room, 22), name, HudGlass.Body, 12f * unit, colour, TextAnchor.MiddleLeft, true);
             if (own)
             {
                 float w = HudGlass.Width(name, HudGlass.Body, 12f * unit, true) / unit;
-                string me = Loc.T("나");
-                float pill = HudGlass.Width(me, HudGlass.Body, 10f * unit, true) / unit + 10f;
                 var tag = L(1135 + w + 7f, y + 3.5f, pill, 15);
                 HudGlass.Pill(tag, HudGlass.Gold);
                 HudGlass.Text(tag, me, HudGlass.Body, 10f * unit, HudGlass.Dark, TextAnchor.MiddleCenter, true);

@@ -363,7 +363,7 @@ namespace ChessFight.RagdollLab
                 making = null;
             }
             // The pawns on the keys.
-            var mine = course != null && course.Ridden == null ? course.Pawn : null;
+            var mine = course != null && !course.Local.Mounted ? course.Pawn : null;
             foreach (var pawn in RagdollPawn.All)
             {
                 if (pawn == null || pawn.Hips == null || !pawn.isActiveAndEnabled || ignored.Contains(pawn)) continue;
@@ -432,7 +432,7 @@ namespace ChessFight.RagdollLab
                 else
                 {
                     bool again = songAt > 0 && Songs[song][songAt] == Songs[song][songAt - 1];
-                    hud?.Coach(Loc.F("큰 건반 · {0}", Loc.T(SongNames[song])),
+                    hud?.Coach(Loc.F("큰 건반: {0}", Loc.T(SongNames[song])),
                                again ? Loc.T("같은 건반을 한 번 더! 제자리에서 점프하세요") : Loc.T("빛나는 건반을 차례로 밟으세요"), songAt / (float)Songs[song].Length);
                 }
             }
@@ -440,7 +440,7 @@ namespace ChessFight.RagdollLab
             if (pad >= 0 && now - padToldAt > 4f)
             {
                 padToldAt = now;
-                hud?.Notice(Loc.F("{0} · {1} 키를 누르면 따라 치기를 시작합니다", Loc.T(SongNames[pad]), "[" + GameSettings.KeyCap(GameKey.Grab) + "]"), 3f);
+                hud?.Notice(Loc.F("{1} 키를 누르면 ‘{0}’ 따라 치기를 시작합니다", Loc.T(SongNames[pad]), "[" + GameSettings.KeyCap(GameKey.Grab) + "]"), 3f);
             }
             bool free = Application.isFocused && !GameMenu.IsOpen && !ChatBox.KeysHeld && !SettingsWindow.IsOpen && !NameScreen.Showing;
             bool grab = free && GameSettings.Held(GameKey.Grab);
@@ -456,7 +456,7 @@ namespace ChessFight.RagdollLab
             songAt = wrong = 0;
             songIdleAt = Time.time;
             for (int i = 0; i < 3; i++) if (pads[i] != null) pads[i].sharedMaterial = i == song ? padOn : padOff;
-            PracticeYardHud.Current?.Notice(Loc.F("‘{0}’ 따라 치기 · 빛나는 건반을 밟으세요", Loc.T(SongNames[song])), 3f);
+            PracticeYardHud.Current?.Notice(Loc.F("‘{0}’ 따라 치기! 빛나는 건반을 밟으세요", Loc.T(SongNames[song])), 3f);
         }
 
         // The player sounded a key while following a tune.
@@ -485,7 +485,7 @@ namespace ChessFight.RagdollLab
             Color gold = new Color(1f, .8f, .25f);
             Sound(12, 0.8f, 0.25, gold); Sound(16, 0.8f, 0.37, gold); Sound(19, 0.8f, 0.49, gold); Sound(24, 0.9f, 0.61, gold);
             PracticeYardHud.Current?.Notice(wrong == 0 ? Loc.F("‘{0}’ 완벽한 연주예요!", Loc.T(SongNames[was]))
-                                                       : Loc.F("‘{0}’ 연주를 마쳤어요 · 틀린 건반 {1}개", Loc.T(SongNames[was]), wrong), 4f);
+                                                       : Loc.F("‘{0}’ 연주를 마쳤어요 (틀린 건반 {1}개)", Loc.T(SongNames[was]), wrong), 4f);
         }
     }
 }

@@ -63,7 +63,9 @@ namespace ChessFight.Network
                 why = $"순위 판이 Steam 보관 {steamGames}판보다 {more}판 많음(이 PC에서 시작한 순위 판 {played})";
                 return false;
             }
-            if (moreWins > Math.Max(0, more))
+            // R1138 (R1): a ranked match left goes up as a loss at once; back in it and won, the win takes that loss's place - one
+            // win more and not one match more. So as many wins as the matches this PC started since its last upload may come, too.
+            if (moreWins > Math.Max(Math.Max(0, more), Math.Max(0, played)))
             {
                 why = $"승리가 늘어난 판보다 많이 늘었음(+{moreWins}승 · +{more}판)";
                 return false;

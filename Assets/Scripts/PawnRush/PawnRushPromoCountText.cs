@@ -60,7 +60,7 @@ namespace ChessFight.PawnRush
             if (pad.Choosing != null) return Loc.T("고르는 중") + under;
             int left = PawnRushPromoTeam.Left(pad);
             if (left > 0) return Loc.F("남은 승격 {0}", left) + under;
-            return Loc.T(taken >= quota ? "승격 다 했어요" : "이 방 몫 끝 · 다음 방에서") + under;
+            return Loc.T(taken >= quota ? "승격 다 했어요" : "이 방 몫은 끝, 다음 방에서") + under;
         }
     }
 }

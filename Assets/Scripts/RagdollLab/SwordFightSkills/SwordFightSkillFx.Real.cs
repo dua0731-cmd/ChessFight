@@ -960,6 +960,7 @@ namespace ChessFight.RagdollLab
             Pair(ShieldMaterial(), ShieldMesh());
             Pair(IconMaterial(), quad);
             if (BreachReady()) Pair(matBreach, quad);
+            if (matBreachDepth != null) Pair(matBreachDepth, quad);
             Pair(ChipMaterial(), kit.meshBall);
             Pair(HempMaterial(), kit.meshBall);
 

@@ -92,7 +92,7 @@ namespace ChessFight.Game
         {
             if (source == null) return;
             fade = Mathf.MoveTowards(fade, 1f, Time.unscaledDeltaTime / FadeIn);
-            source.volume = Mathf.Clamp01(GameSettings.Music * gain * fade);
+            source.volume = Mathf.Clamp01(GameSettings.Music * gain * fade * MusicDuck.Emote);
         }
     }
 }

@@ -132,7 +132,7 @@ namespace ChessFight.Game
             UpdateLine();
         }
 
-        // Frames a second over each half second while FPS 표시 is on (the line here, the lobby's top bar there).
+        // Frames a second over each half second while FPS 표시 is on.
         void CountFrames()
         {
             if (!GameSettings.ShowFps)
@@ -149,7 +149,7 @@ namespace ChessFight.Game
             lineAt = 0f;
         }
 
-        // R1100: the line is up while any of its items is switched on, except in the lobby (its top bar shows the FPS)
+        // R1100: the line is up while any of its items is switched on, except in the lobby
         // and under the settings window (full screen, its own name chip top right). Where it is up, the match HUDs at the
         // top right move down by PerfLine.Drop; nobody who leaves the three off sees anything move.
         void UpdateLine()
@@ -224,7 +224,7 @@ namespace ChessFight.Game
     /// 핑 · 패킷 손실 on one line, each on its own switch (settings → 정보 표시, all off by default). ScreenOverlay draws
     /// it; the match HUDs drawn there (IMGUI draws over every UI Toolkit panel, which is why the frame counter was hidden
     /// under them) move down by <see cref="Drop"/> while it is up: Pawn Rush's standings list, Sword Fight's fall feed,
-    /// the king's chess clock. In the lobby the top bar shows the FPS after the player's name instead. The ping is
+    /// the king's chess clock. The lobby shows none of it. The ping is
     /// Steam's own to the PC running the match (the metrics box's round trip also counts that PC's physics turn and rises
     /// when frames are low), the loss the share of snapshots lost; the match links report both once a second.
     /// </summary>
@@ -244,7 +244,7 @@ namespace ChessFight.Game
         public static float Drop { get; internal set; }
         /// <summary>The line's left edge in screen pixels while it is up (a HUD at the top middle can tell if it reaches).</summary>
         public static float Left { get; internal set; }
-        /// <summary>The lobby's top bar is up (NetworkHudView): it shows the FPS itself and the line stays off.</summary>
+        /// <summary>The lobby's top bar is up (NetworkHudView): the line stays off.</summary>
         public static bool LobbyBar { get; set; }
 
         static float reportedAt = -100f;

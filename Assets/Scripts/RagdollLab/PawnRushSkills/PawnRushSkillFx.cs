@@ -102,6 +102,24 @@ namespace ChessFight.RagdollLab
         public PawnRushSkillParams ParamsOverride { get; set; }
         public Func<RagdollPawn> ViewerOverride { get; set; }
         public bool OnlineOverride { get; set; }
+        /// <summary>R1135 ⑤: nothing over the whole screen (the lobby's codex shows a skill beside its own page, CodexSkillShow).</summary>
+        public bool NoGui { get; set; }
+        /// <summary>R1135 ⑤ (the user, 2026-12-23, of the codex: "납짝이 이런 의성어는 넣지마"): no sound words, no names of what befell a piece,
+        /// no speech bubbles over them. A match has them all.</summary>
+        public bool NoWords
+        {
+            get => wordless.Contains(root);
+            set { if (value) wordless.Add(root); else wordless.Remove(root); }
+        }
+        static readonly HashSet<Transform> wordless = new HashSet<Transform>();
+
+        /// <summary>Korean, or a cry alone; a square's name, a move's notation and a piece's sign are not.</summary>
+        static bool IsWord(string text)
+        {
+            if (text == "!" || text == "?") return true;
+            foreach (char c in text) if (c >= '가' && c <= '힣') return true;
+            return false;
+        }
 
         PawnRushSkillParams Params
         {
@@ -137,6 +155,7 @@ namespace ChessFight.RagdollLab
         void OnDestroy()
         {
             RagdollPawn.SkillFx -= OnSkillFx;
+            wordless.Remove(root);
             RespawnBlinkClear();   // R1034: no body left switched off
             if (stopping) Time.timeScale = stopResume;
             DestroyDesignA();
@@ -1386,13 +1405,14 @@ namespace ChessFight.RagdollLab
 
         static Vector3 HeadOf(RagdollPawn p) => p != null ? p.bodies[(int)BodyId.Head].position : Vector3.zero;
 
-        /// <summary>The floor under a piece, not the piece itself.</summary>
+        /// <summary>The floor under a piece, not the piece itself. R1165: nor the top of its own when it is flattened
+        /// (RagdollPawn.HoldFlatTop): that loose box, 0.42 m up, was taken for its floor, and the piece drawn 0.3 m in the air.</summary>
         static Vector3 FloorUnder(RagdollPawn p)
         {
             Vector3 at = p.Hips.position, floor = at - Vector3.up * p.standHeight;
             float best = float.MaxValue;
             foreach (var hit in Physics.RaycastAll(at + Vector3.up * 0.3f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore))
-                if (hit.distance < best && !hit.collider.GetComponentInParent<RagdollPawn>())
+                if (hit.distance < best && !hit.collider.GetComponentInParent<RagdollPawn>() && !p.IsOwnFlatTop(hit.collider))
                 {
                     best = hit.distance;
                     floor = hit.point;
@@ -1441,11 +1461,13 @@ namespace ChessFight.RagdollLab
             readonly TextMesh[] outline = new TextMesh[8];
             readonly Color color;
             readonly float height;
+            readonly bool unseen;
 
             public Text3D(Transform parent, Font font, string text, Color color, float height)
             {
                 this.color = color;
                 this.height = height;
+                unseen = wordless.Contains(parent) && IsWord(text);
                 root = new GameObject($"Text {text}").transform;
                 root.SetParent(parent, false);
                 for (int i = 0; i < 8; i++) outline[i] = Make(font, text, Ink, i);
@@ -1467,6 +1489,7 @@ namespace ChessFight.RagdollLab
                 tm.color = c;
                 var mr = go.GetComponent<MeshRenderer>();
                 mr.sharedMaterial = font.material;
+                mr.enabled = !unseen;
                 mr.sortingOrder = index < 0 ? 2 : 1;   // (STAGING_REVIEW 공2: the colour over its ink, at any distance)
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 if (index >= 0)

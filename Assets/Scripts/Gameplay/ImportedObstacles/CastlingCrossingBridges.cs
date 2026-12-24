@@ -126,10 +126,13 @@ namespace ChessFight.ProtectKing
             if (!ready || !wasDisabled) return;
             pausedTime += Mathf.Max(0, RuntimeTime - disabledAt); previousClock = RuntimeTime; wasDisabled = false;
         }
+        int clockJumps;
+
         void FixedUpdate()
         {
             if (!ready) return;
             float now = RuntimeTime;
+            bool cut = ObstacleClock.Cut(ref clockJumps);   // R1149: the clock was set elsewhere - there at once, not swept
             bool parked = false;
             if (now < previousClock || parked) pausedTime = 0;
             float step = Mathf.Max(0, now - previousClock); previousClock = now;
@@ -143,7 +146,8 @@ namespace ChessFight.ProtectKing
                 if (State == CastlingBridgeState.Swapping) OnSwap.Invoke();
                 if (State == CastlingBridgeState.Settling) OnDocked.Invoke();
             }
-            BridgeA.MovePosition(transform.TransformPoint(sample.a)); BridgeB.MovePosition(transform.TransformPoint(sample.b));
+            if (cut) { BridgeA.position = transform.TransformPoint(sample.a); BridgeB.position = transform.TransformPoint(sample.b); }
+            else { BridgeA.MovePosition(transform.TransformPoint(sample.a)); BridgeB.MovePosition(transform.TransformPoint(sample.b)); }
             SetWarning(State == CastlingBridgeState.Warning && Mathf.Repeat(RuntimeTime * 4, 1) < .65f);
         }
         void SetWarning(bool visible)

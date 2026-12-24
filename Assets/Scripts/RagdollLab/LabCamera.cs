@@ -42,7 +42,7 @@ namespace ChessFight.RagdollLab
 
         Camera cam;
         Vector3 focus, focusVelocity, lastWant, travel;
-        float heightVelocity, shown, fovKick, lastFacingYaw, climbTurn;
+        float heightVelocity, shown, fovKick, lastFacingYaw, climbTurn, wallView;
         bool wasClimbing;
         bool initialized;
         RagdollPawn followed;
@@ -65,12 +65,14 @@ namespace ChessFight.RagdollLab
             // its hips, more softly in height while it climbs.
             OrbitCamera.SteadyPoint = SteadyOf;
             OrbitCamera.Climbs = ClimbsOf;
+            OrbitCamera.BuildingWall = body => PawnOf(body)?.JyBuilding == true;
         }
 
         static Vector3? SteadyOf(Transform body)
         {
             var pawn = PawnOf(body);
-            return pawn != null ? pawn.CameraPoint : (Vector3?)null;
+            // The target transform stays the rook. Both host and guest have the live build tip in PlanPoint.
+            return pawn != null ? (pawn.CameraFollowOverride ?? pawn.CameraPoint) : (Vector3?)null;
         }
 
         static bool ClimbsOf(Transform body)
@@ -204,6 +206,7 @@ namespace ChessFight.RagdollLab
                 focusVelocity = travel = Vector3.zero;
                 heightVelocity = 0f;
                 climbTurn = 0f;
+                wallView = pawn.JyBuilding ? 1f : 0f;
                 wasClimbing = false;
                 // Settings → 게임플레이 → 카메라 거리 (R77): where the player's own camera starts.
                 if (!initialized && MouseDriven) distance = Mathf.Clamp(GameSettings.CameraDistance, minDistance, maxDistance);
@@ -242,7 +245,9 @@ namespace ChessFight.RagdollLab
             float y = Mathf.SmoothDamp(focus.y, want.y, ref heightVelocity, limp ? heightTime * 1.3f : heightTime, Mathf.Infinity, dt);
             focus = new Vector3(flat.x, y, flat.z);
 
-            Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
+            wallView = Mathf.MoveTowards(wallView, pawn.JyBuilding ? 1f : 0f, dt / 0.18f);
+            float viewPitch = Mathf.Lerp(pitch, Mathf.Max(54f, pitch), Mathf.SmoothStep(0f, 1f, wallView));
+            Quaternion rot = Quaternion.Euler(viewPitch, yaw, 0f);
             Vector3 back = rot * Vector3.back;
             // Swinging the hook, the view slides over the right shoulder and closer in: aiming up past
             // the pawn, a camera straight behind it looked at the back of its head and hid the target.

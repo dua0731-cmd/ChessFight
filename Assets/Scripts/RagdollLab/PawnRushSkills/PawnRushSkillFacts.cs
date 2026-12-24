@@ -49,6 +49,7 @@ namespace ChessFight.RagdollLab
             switch (id)
             {
                 // The pawn.
+                case PawnRushSkillIds.DiagHit: return PawnRushFunTest.On ? NoCc : new[] { C(Cc4.Flop, PawnRushSkillParams.DiagonalFlop) };
                 case PawnRushSkillIds.Trip4: return new[] { C(Cc4.Flop, s.tripFlop) };
                 case PawnRushSkillIds.PawnStorm: return new[] { C(Cc4.BoundHop, s.stormBound, "깡충") };
                 case PawnRushSkillIds.PoisonPawn: return new[] { C(Cc4.Tired, s.poisonTired) };
@@ -76,7 +77,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.Timber: return new[] { C(Cc4.Flop, s.timberFlop) };
                 // The queen.
                 case PawnRushSkillIds.CrownToss: return new[] { C(Cc4.Heavy, s.crownHeavy) };
-                case PawnRushSkillIds.Insolent: return new[] { C(Cc4.Tiny, s.shoutTiny) };
+                case PawnRushSkillIds.Insolent: return new[] { C(Cc4.Tiny, s.ShoutSeconds) };
                 case PawnRushSkillIds.Procession: return new[] { C(Cc4.Flop, s.carpetRoll) };
                 case PawnRushSkillIds.PerpetualCheck: return new[] { C(Cc4.Dizzy, s.check4Dizzy) };
                 // The 3판's brought back (2026-11-27): falls and throws are not hindrances; these three are.

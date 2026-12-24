@@ -46,6 +46,36 @@ namespace ChessFight.PawnRush
         readonly List<string> skipped = new List<string>();
         GameObject holder;
 
+        // R1149: each section's progress path and its points in the world, kept: the look through all of a section's objects cost
+        // 0.2 ms a call, and in a match with bots TryProgress is asked for every pawn every frame. (Points again if it is moved.)
+        sealed class Way
+        {
+            public ProgressPath Path;
+            public int Looked = -1;     // the frame it was last looked for in
+            public Matrix4x4 At;
+            public readonly List<Vector3>[] World = new List<Vector3>[2];
+        }
+
+        readonly Dictionary<PawnRushSection, Way> ways = new Dictionary<PawnRushSection, Way>();
+
+        List<Vector3> WayOf(PawnRushSection s, int team)
+        {
+            if (!ways.TryGetValue(s, out var way)) ways[s] = way = new Way();
+            if (way.Path == null)
+            {
+                // (none yet, or gone: once a frame is enough)
+                if (way.Looked == Time.frameCount) return null;
+                way.Looked = Time.frameCount;
+                way.Path = s.GetComponentInChildren<ProgressPath>(true);
+                way.World[0] = way.World[1] = null;
+            }
+            if (way.Path == null || way.Path.Count < 2) return null;
+            var at = way.Path.transform.localToWorldMatrix;
+            if (way.At != at) { way.At = at; way.World[0] = way.World[1] = null; }
+            int side = team == Teams.Black ? 1 : 0;
+            return way.World[side] ?? (way.World[side] = way.Path.World(team));
+        }
+
         public static PawnRushRound Current { get; private set; }
         public static event Action<PawnRushRound> Built;
 
@@ -297,10 +327,11 @@ namespace ChessFight.PawnRush
         void StartSpots(Transform parent, PawnRushSection first)
         {
             var entry = first.EntryWorld;
+            var rows = StartRows(first.Id);
             for (int team = 0; team < 2; team++)
             {
                 int index = 0;
-                foreach (float row in new[] { 8f, 4f })
+                foreach (float row in rows)
                     foreach (float x in new[] { 1.5f, 3f, 4.5f })
                     {
                         var spot = new GameObject("Start " + Teams.Name(team) + " " + index);
@@ -311,6 +342,13 @@ namespace ChessFight.PawnRush
                     }
             }
         }
+
+        // R1149: the two rows' metres in from the entry. 8 and 4 stood eight of the twelve inside something in the two first
+        // sections whose building begins that near: the Knight Stables' south wall (from 4 m in; the two bots that stood there
+        // from the go to the end on 12-22) and the Rook Rampart's siege ramp (from 2.5 m) and outer gate (from 4.5 m). A table,
+        // not a look round: every PC and the bots' runs stand the pawns alike.
+        static float[] StartRows(string id) => id == KnightStablesSection.Id ? new[] { 2.6f, .6f }
+            : id == RookRampartSection.Id ? new[] { 1.8f, -.2f } : new[] { 8f, 4f };
 
         // The team size changed (the playtest's key): every section switches its wings and lifts.
         public void SetTeamSize(int size)
@@ -326,6 +364,7 @@ namespace ChessFight.PawnRush
             sections.Clear();
             corridors.Clear();
             skipped.Clear();
+            ways.Clear();
             if (holder == null) return;
             if (Application.isPlaying) Destroy(holder);
             else DestroyImmediate(holder);
@@ -345,39 +384,52 @@ namespace ChessFight.PawnRush
             return null;
         }
 
+        // Keep the same section/corridor precedence for standings and bot steering. The latter
+        // already has the team's world path and only needs to know which one to follow.
+        public bool TryLocate(Vector3 world, out int section, out bool inCorridor)
+        {
+            inCorridor = false;
+            for (int i = 0; i < sections.Count; i++)
+            {
+                var s = sections[i];
+                if (s == null || s.BeatAt(world) == null) continue;
+                section = i;
+                return true;
+            }
+            for (int i = 0; i < corridors.Count; i++)
+            {
+                if (corridors[i] == null || !SectionCorridor.Holds(corridors[i], world)) continue;
+                section = i;
+                inCorridor = true;
+                return true;
+            }
+            section = -1;
+            return false;
+        }
+
         // R786 (끼었을 때 되돌아가기, StuckWatch.Back): how far along the round a world point is, for one team - the index
         // of its section and the metres along that section's ProgressPath (else from its entry towards its exit, as the
         // standings measure it); in the corridor after section i, the end of section i. miniGame: a mini-game's room.
         // False: outside every section and corridor.
         public bool TryProgress(Vector3 world, int team, out int section, out float metres, out bool miniGame)
         {
-            for (int i = 0; i < sections.Count; i++)
+            miniGame = false;
+            metres = 0f;
+            if (!TryLocate(world, out section, out bool corridor)) return false;
+            if (corridor) metres = float.MaxValue;
+            else
             {
-                var s = sections[i];
-                if (s == null || s.BeatAt(world) == null) continue;
-                section = i;
+                var s = sections[section];
                 miniGame = s.Kind == PawnRushSection.SlotKind.MiniGame || s.GetComponent<MiniGameSection>() != null;
-                var path = s.GetComponentInChildren<ProgressPath>(true);
-                if (path != null && path.Count >= 2) metres = ProgressPath.Along(path.World(team), world, out _);
+                var way = WayOf(s, team);
+                if (way != null) metres = ProgressPath.Along(way, world, out _);
                 else
                 {
                     Vector3 a = s.EntryWorld.position, ab = s.ExitWorld.position - a;
                     metres = ab.sqrMagnitude > .01f ? Mathf.Max(0f, Vector3.Dot(world - a, ab) / ab.magnitude) : 0f;
                 }
-                return true;
             }
-            for (int i = 0; i < corridors.Count; i++)
-                if (corridors[i] != null && SectionCorridor.Holds(corridors[i], world))
-                {
-                    section = i;
-                    metres = float.MaxValue;
-                    miniGame = false;
-                    return true;
-                }
-            section = -1;
-            metres = 0f;
-            miniGame = false;
-            return false;
+            return true;
         }
 
         // Is a world point in one of the corridors between the sections (R517).

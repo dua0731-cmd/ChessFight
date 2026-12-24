@@ -40,9 +40,12 @@ namespace ChessFight.ProtectKing
 
         protected abstract Pose Evaluate(double time);
 
+        int clockJumps;
+
         protected void FixedUpdate()
         {
             var pose = Evaluate(SharedTime);
+            if (ObstacleClock.Cut(ref clockJumps)) { body.position = pose.position; body.rotation = pose.rotation; return; }   // R1149: not swept there
             body.MovePosition(pose.position); body.MoveRotation(pose.rotation);
         }
 

@@ -14,6 +14,10 @@ namespace ChessFight.RagdollLab
     {
         public float degreesPerSecond = 90f;
 
+        /// <summary>R1138: the time it turns by where that is not ObstacleClock's: the practice yard's (YardNet), the same on
+        /// every PC of an online yard. Unset everywhere else.</summary>
+        public System.Func<double> Clock { get; set; }
+
         Rigidbody body;
         float startAngle, appliedSpeed;
         double phase;   // degrees, so a speed change (tuning panel, tests) keeps the bar where it is
@@ -30,7 +34,7 @@ namespace ChessFight.RagdollLab
 
         void FixedUpdate()
         {
-            double now = ObstacleClock.Now;
+            double now = Clock != null ? Clock() : ObstacleClock.Now;
             if (degreesPerSecond != appliedSpeed)
             {
                 phase += (appliedSpeed - degreesPerSecond) * now;

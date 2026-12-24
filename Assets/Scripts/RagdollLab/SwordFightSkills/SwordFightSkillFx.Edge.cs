@@ -18,7 +18,7 @@ namespace ChessFight.RagdollLab
     /// </summary>
     public partial class SwordFightSkillFx
     {
-        SwordFightEdgeParams EdgeS => GetComponent<SwordFightSkillBed>() is SwordFightSkillBed b ? b.edge
+        SwordFightEdgeParams EdgeS => EdgeOverride != null ? EdgeOverride : GetComponent<SwordFightSkillBed>() is SwordFightSkillBed b ? b.edge
             : GetComponent<SwordFightMatch>() is SwordFightMatch m ? m.edge : null;   // R149: the prototype match
 
         Kit.Palette Spark = new Kit.Palette("#FFE38A", "#FFFFFF", "#F2A51A", "#4A2A06");

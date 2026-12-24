@@ -229,7 +229,7 @@ namespace ChessFight.RagdollLab
             if (!saved || e.by == null || e.target == null) return;
             // Arrived: "구조 !!" on every screen, the two tied by a teal light while their reward lasts.
             supSavedReal = RealClock;
-            supSavedLine = $"{e.by.DisplayName} → {e.target.DisplayName}" + (e.size > 0f ? $"  ·  팀 궁극 게이지 +{e.size * 100f:0}%" : "  ·  둘 다 빨라짐") + $"  ·  구조 {e.count}";
+            supSavedLine = $"{e.by.DisplayName} → {e.target.DisplayName}" + (e.size > 0f ? $", 팀 궁극 게이지 +{e.size * 100f:0}%" : ", 둘 다 빨라짐") + $", 구조 {e.count}";
             supTethers.Add((e.by, e.target, RealClock + (Params != null ? Params.supBoost : 4f)));
             UltSquareWave(Ground(e.at), FamSquare * 0.5f, 10f, 0.7f, Teal, 3f);
             SparkBurst(e.at + Vector3.up, 20, TealPale, Vector3.up, 60f, 4f, 10f, 0.6f, 0.04f);
@@ -494,7 +494,7 @@ namespace ChessFight.RagdollLab
                     GUI.color = new Color(1f, 1f, 1f, pulse);
                     Outlined(new Rect(vw * 0.5f - 400f, 150f, 800f, 60f), "선두가 부른다!", big, HdrA(Teal, 1.1f), 3f);
                     GUI.color = Color.white;
-                    Outlined(new Rect(vw * 0.5f - 400f, 208f, 800f, 34f), $"{SupCallLine(f)}  ·  {left:0.0}초", st, new Color(0.9f, 1f, 0.97f), 1.5f);
+                    Outlined(new Rect(vw * 0.5f - 400f, 208f, 800f, 34f), $"{SupCallLine(f)} ({left:0.0}초)", st, new Color(0.9f, 1f, 0.97f), 1.5f);
                 }
                 else if (me == f.mate && f.going)
                     Outlined(new Rect(vw * 0.5f - 400f, 150f, 800f, 34f), SupRideLine(f), st, new Color(0.9f, 1f, 0.97f), 1.5f);
@@ -518,17 +518,17 @@ namespace ChessFight.RagdollLab
 
         static string SupCallLine(SupFx f) => f.kind switch
         {
-            PieceKind.Knight => "빈 말이 달려와요 — 오면 F로 올라타요",
-            PieceKind.Rook => "도개교가 내려와요 — F로 올라서요",
-            PieceKind.Queen => "퀸의 줄 — F로 왕관 도르래를 잡아요",
-            PieceKind.Bishop => "주교관 드론 — 오면 F로 매달려요",
-            _ => "폰 사슬 — F로 첫 폰에 올라서요",
+            PieceKind.Knight => "빈 말이 달려와요. 오면 F로 올라타요",
+            PieceKind.Rook => "도개교가 내려와요. F로 올라서요",
+            PieceKind.Queen => "퀸의 줄이에요. F로 왕관 도르래를 잡아요",
+            PieceKind.Bishop => "주교관 드론이에요. 오면 F로 매달려요",
+            _ => "폰 사슬이에요. F로 첫 폰에 올라서요",
         };
 
         static string SupRideLine(SupFx f) => f.kind switch
         {
-            PieceKind.Knight => "F를 누르고 있어요 (놓으면 떨어져요)  ·  이동 키 = 몰기  ·  점프 = 뛰어넘기",
-            PieceKind.Bishop => "F를 누르고 있어요 (놓으면 떨어져요)  ·  선두가 몰아요",
+            PieceKind.Knight => "F를 누르고 있어요 (놓으면 떨어져요). 이동 키로 몰기, 점프로 뛰어넘기",
+            PieceKind.Bishop => "F를 누르고 있어요 (놓으면 떨어져요). 선두가 몰아요",
             PieceKind.Rook => "도개교에 실려 가는 중",
             PieceKind.Queen => "줄을 타고 미끄러지는 중",
             _ => "폰 사슬이 던져 주는 중",
@@ -538,12 +538,12 @@ namespace ChessFight.RagdollLab
         {
             switch (f.kind)
             {
-                case PieceKind.Knight: return RealClock - f.callReal < (Params != null ? Params.supWhistle : 1f) ? "휘파람!" : f.going ? "말이 데려와요 — 다시 달려요" : "말이 가는 중";
+                case PieceKind.Knight: return RealClock - f.callReal < (Params != null ? Params.supWhistle : 1f) ? "휘파람!" : f.going ? "말이 데려와요. 다시 달려요" : "말이 가는 중";
                 case PieceKind.Bishop:
-                    if (!f.going) return "드론이 가는 중 — 꼴찌가 매달리면 몰아요";
+                    if (!f.going) return "드론이 가는 중이에요. 꼴찌가 매달리면 몰아요";
                     float left = Mathf.Max(0f, (Params != null ? Params.supDroneTime : 6f) - (RealClock - f.goReal));
-                    return $"이동 키 · 카메라 = 드론 몰기  ·  G = 내려놓기  ·  {left:0.0}초";
-                default: return "G를 누르고 있어요 — 놓으면 끊겨요";
+                    return $"이동 키와 카메라로 드론 몰기, G로 내려놓기 ({left:0.0}초)";
+                default: return "G를 누르고 있어요. 놓으면 끊겨요";
             }
         }
 

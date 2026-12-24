@@ -9,7 +9,8 @@ namespace ChessFight.RagdollLab
     /// The practice yard's pawns on the ground when nobody else is there (R877, the design's step 3; user 11-27: "튜토리얼과
     /// 미니게임에서는 봇의 지능을 넣어서 혼자 할 때도 무리 없이 할 예정", "봇도 독수리를 타서 노리게는 하지 마"): four
     /// practice pawns that walk about the yard and never get on an eagle - they are who a rider swoops on. Offline, driven
-    /// by this script, nothing sent (TutorialBots' way; black, the other side). Each one sees, decides and reacts:
+    /// by this script, nothing sent (TutorialBots' way; dark, and nobody's side: since R1159 a player may be black too, and
+    /// both may grab them and use their skills on them). Each one sees, decides and reacts:
     ///   walks to spots of its own choosing, rests, keeps clear of the others, hops when stuck, comes home when it has
     ///   fallen off the map or into the moat;
     ///   an eagle flown near and low is watched (it turns to face it);
@@ -17,9 +18,10 @@ namespace ChessFight.RagdollLab
     ///   for a good while (R879: easy to catch - they are practice);
     ///   the talons open over it (the shadow red): after a moment to react it throws itself flat (a dive - a pawn lying
     ///   low cannot be taken), now and then (3 in 10); then it is out of breath and can be had;
-    ///   taken, it struggles like a player (clicks with jumps) after a moment's surprise, and gets free if held long.
+    ///   taken, it struggles like a player (clicks with jumps) after a moment's surprise, and gets free if held long;
+    ///   hit by a snowball, it goes for some snow and throws back (R1159, PracticeYardBots.Snow.cs).
     /// </summary>
-    public sealed class PracticeYardBots : MonoBehaviour
+    public sealed partial class PracticeYardBots : MonoBehaviour
     {
         // R879 (user 11-28: the bots ran off too well to be caught): they notice late, jog rather than sprint, tire soon and
         // stay tired long, and throw themselves flat only now and then.
@@ -42,6 +44,7 @@ namespace ChessFight.RagdollLab
             public bool jog, willDuck;
             public float goalBy;
             public int taps;
+            public readonly Grudge grudge = new Grudge();   // R1159
         }
 
         Bot[] bots = new Bot[0];
@@ -90,7 +93,10 @@ namespace ChessFight.RagdollLab
         {
             float half = 4f * L.ChessSquare + L.ChessFrameRim + L.BotKeepOff;
             var chess = new Rect(L.ChessCentre.x - half, L.ChessCentre.z - half, 2f * half, 2f * half);
-            return new[] { chess, YardPiano.Area(L.BotKeepOff) };
+            // R1159: the row of pieces, pads and all.
+            float room = L.PieceApart * 0.5f, west = L.PieceRow.x - room;
+            var pieces = new Rect(west, L.PieceRow.z - 1f, L.PieceApart * 6f + 2f * room, L.PieceBehind + 1.6f);
+            return new[] { chess, YardPiano.Area(L.BotKeepOff), pieces };
         }
 
         // Inside a barred area: the shortest way out (to the nearest side of the area it is in), else nothing.
@@ -131,12 +137,12 @@ namespace ChessFight.RagdollLab
                 if (bot.driver == null) { Destroy(go); continue; }
                 bot.root = go;
                 var pawn = bot.driver.Pawn;
-                pawn.Team = Teams.Black;
+                pawn.Team = Teams.None;
                 pawn.DisplayName = ChessFight.Network.Loc.T("연습 상대") + " " + (i + 1);
                 pawn.IsSelf = false;
                 if (pawn.skin != null && pawn.skin.sharedMaterial != null)
                 {
-                    // The other side's look: the pawn's own material, dark.
+                    // Told from the players at a glance: the pawn's own material, dark.
                     var dark = new Material(pawn.skin.sharedMaterial) { color = new Color(.2f, .19f, .23f) };
                     made.Add(dark);
                     pawn.skin.sharedMaterial = dark;
@@ -203,6 +209,7 @@ namespace ChessFight.RagdollLab
                     continue;
                 }
                 pawn.FaceHoldRate = 0f;
+                if (pawn.Snow != null) pawn.Snow.Key = false;
                 if (pawn.State != PawnState.Active && !pawn.BeingHeld)
                 {
                     bot.heldSince = -1f;
@@ -315,6 +322,7 @@ namespace ChessFight.RagdollLab
             }
             else bot.fleeSince = bot.duckAt = -1f;
 
+            if (!decided) decided = ThrowBack(bot, pawn, hips, now, ref command, ref move);   // R1159
             if (!decided) move = Wander(bot, pawn, hips, eagle != null && d < WatchRange ? toEagle : Vector3.zero, now);
             // R900: on the chess board or the keyboard (an eagle dropped it there, a dive carried it in): out first.
             var outward = pinned ? Vector3.zero : WayOut(hips);

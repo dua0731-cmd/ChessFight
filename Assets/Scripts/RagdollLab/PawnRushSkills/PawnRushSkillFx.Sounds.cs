@@ -60,7 +60,8 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- building
 
         /// <summary>Makes every clip of the presentation once, and the older ultimate clips (UltAudioBuild) with them. Call
-        /// it while no show runs, never at a key: it takes a few milliseconds.</summary>
+        /// it while no show runs, never at a key: about 50 s of sound made in code, 0.2 s and more on a good PC (R1149: a Pawn
+        /// Rush round makes them behind its loading screen, PrewarmSounds).</summary>
         public void UltSoundsBuild()
         {
             if (root == null) return;
@@ -83,8 +84,8 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < SndIds; i++)
             {
                 var id = (UltClipId)i;
-                var loop = SndLoop(id);
-                var one = SndOneShot(id, clack, loop);
+                var loop = FxPixels.Of("loop " + id, () => SndLoop(id));
+                var one = FxPixels.Of("one-shot " + id, () => SndOneShot(id, clack, loop));
                 if (loop != null) sndLoops[i] = SndClip($"Ult {id} loop", loop);
                 if (one != null) sndClips[i] = ReferenceEquals(one, loop) ? sndLoops[i] : SndClip($"Ult {id}", one);
                 if (sndLoops[i] == null) sndLoops[i] = sndClips[i];

@@ -69,6 +69,7 @@ namespace ChessFight.PawnRush
                     try { GfxMapLights.Dress(section, course); }
                     catch (System.Exception e) { Debug.LogException(e); }
                 }
+                CourseFinish.Attach(section);
             }
             if (!fresh) return;
             GameSurfaces.Wake();

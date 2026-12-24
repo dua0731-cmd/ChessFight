@@ -1,0 +1,1030 @@
+using System;
+using System.Collections.Generic;
+using ChessFight.Gameplay;
+using ChessFight.PawnRush;
+using UnityEngine;
+using On = ChessFight.BotPlay.RouteBook.On;
+using Clip = ChessFight.BotPlay.RouteBook.Clip;
+using Do = ChessFight.BotPlay.RouteBook.Do;
+
+namespace ChessFight.BotPlay
+{
+    // A course's prepared ways in this match (R1152): its moving parts found by their names, and the one question every bot
+    // asks - can this piece be gone along if it starts then? A piece was gone along once, at that match's clock; here the
+    // parts stand elsewhere. The parts are functions of the clock, so the piece is looked at at the time asked: is the
+    // platform it jumps to where the jump can reach it, and does nothing meet the body on the way. An answer holds for every
+    // bot (kept by piece and tenth of a second).
+    public sealed partial class RouteCourse
+    {
+        public const float Tick = .1f;                 // starts are asked for at these steps
+        const int Kept = 192;                          // steps of answers a piece keeps (19 s)
+        const float Late = .14f;                       // and once more this much later: nobody is on time to the frame
+
+        public readonly RouteBook Book;
+        public readonly int Section;
+        public readonly Vector3 Origin;
+        readonly BotWorld world;
+        readonly BotEyes eyes;
+        readonly BotEyes.Mover[] parts;
+        readonly List<WayDanger> dangers = new List<WayDanger>();
+        readonly Ask[] asks;
+        readonly Dictionary<long, List<Spot>> grid = new Dictionary<long, List<Spot>>();   // the still floor people stood on
+        readonly Dictionary<BotEyes.Mover, List<Spot>> aboard = new Dictionary<BotEyes.Mover, List<Spot>>();   // and the parts that move
+        public int Missing;                            // pieces with a part that is not there
+
+        public struct Spot { public int Clip, Row; }
+
+        // What a piece needs looked at.
+        sealed class Ask
+        {
+            public bool Ready, Out, Glazed;            // (Out: a part of it is not in this match; Glazed: its squares are looked up)
+            public float Into = -1f;                   // the speed it is come into with (-1: not looked at), and whether there is
+            public bool Room;                          // floor behind it to run up from instead
+            public readonly List<BotEyes.Mover> Near = new List<BotEyes.Mover>();
+            public readonly List<WayDanger> Threats = new List<WayDanger>();
+            public List<(Square q, int row)> Glass;    // the guessing squares it treads on, and its last look there
+            public List<Ride> Rides;                   // the ropes it swings on (RouteCourse.Ropes.cs)
+            public List<Turn> Turns;                   // the wheels that carry it over (RouteCourse.Wheels.cs)
+            public Dictionary<int, int> Same;          // its parts that look the same a part of a turn on: how many times in one (RouteCourse.Cogs.cs)
+            public bool Plain;                         // nothing ever comes near it and it rides nothing: any time will do
+            public double FreshAt = double.NegativeInfinity;   // when something over it last showed its warning
+            public long[] When;
+            public byte[] Is;
+            public byte[] Needs;                       // its dives: 0 not looked at, 1 needed, 2 the floor goes on, 3 a jump alone gets there
+            public Vector3[] Down;                     // (3: where that jump comes down, the hips)
+        }
+
+        // The frame's room for looking, in looks at one place (about 1.5 us each): the same in a simulated run and a real one.
+        public static int FrameLooks = 900;
+        static int roomFrame = -1, room;
+        public static long Looks;                      // (all of them, for the bench)
+
+        public static bool Room()
+        {
+            if (roomFrame != Time.frameCount) { roomFrame = Time.frameCount; room = FrameLooks; }
+            return room > 0;
+        }
+
+        static void Spend(int n)
+        {
+            Room();
+            room -= n;
+            Looks += n;
+        }
+
+        float goalLow = float.MaxValue;               // the lowest height a piece ends at the exit at
+
+        // Past the exit's line, and up where the exit is: a hall's lower floor may go on under it.
+        public bool AtGoal(Vector3 hips) => hips.z - Origin.z >= Book.ExitZ - 1f && (goalLow > 9000f || hips.y - Origin.y > goalLow - 1.5f);
+
+        public RouteCourse(BotWorld world, PawnRushRound round, int section, RouteBook book, List<WayDanger> all)
+        {
+            this.world = world;
+            eyes = world.Eyes;
+            Section = section;
+            Book = book;
+            Origin = round.Sections[section].transform.position;
+            var byName = new Dictionary<string, BotEyes.Mover>();
+            var mine = new List<BotEyes.Mover>();
+            eyes.InSection(section, mine);
+            foreach (var m in mine) byName[eyes.PathOf(m) + "|" + m.Type] = m;
+            parts = new BotEyes.Mover[book.Parts.Length];
+            int lost = 0;
+            string first = "";
+            for (int i = 0; i < parts.Length; i++)
+                if (!byName.TryGetValue(book.Parts[i] + "|" + book.Types[i], out parts[i])) { lost++; if (first.Length == 0) first = book.Parts[i]; }
+            foreach (var d in all) if (d.Section == section) dangers.Add(d);
+            FindGlass(round.Sections[section]);
+            FindRopes(round.Sections[section]);
+            FindWheels(round.Sections[section]);
+            FindGates(round.Sections[section]);
+            asks = new Ask[book.Clips.Length];
+            for (int i = 0; i < asks.Length; i++) asks[i] = new Ask();
+            foreach (var c in book.Clips) if (c.Goal) goalLow = Mathf.Min(goalLow, c.R[c.R.Length - 1].P.y);
+            foreach (var c in book.Clips)
+            {
+                foreach (var x in c.R) if (x.Kind == On.Mover && (x.Part < 0 || parts[x.Part] == null || !parts[x.Part].Exact)) { asks[c.Index].Out = true; break; }
+                if (!asks[c.Index].Out) FindRides(c);
+                if (asks[c.Index].Out) { Missing++; continue; }
+                for (int r = 0; r < c.R.Length - 1; r += 4)
+                {
+                    if (c.R[r].Kind == On.Mover)
+                    {
+                        if (!aboard.TryGetValue(parts[c.R[r].Part], out var on)) aboard[parts[c.R[r].Part]] = on = new List<Spot>();
+                        on.Add(new Spot { Clip = c.Index, Row = r });
+                        continue;
+                    }
+                    if (c.R[r].Kind != On.Ground || c.R[r].Clear < 3f) continue;
+                    // (got on to from a stand: with the run its next jump needs - none at a wheel, which is stood before)
+                    if (RunTo(c, r, out float fast) < RunNeed(fast) && (r > 4 || c.Speed0 > 1.2f) && !NextTurn(c, r)) continue;
+                    long key = Cell(c.R[r].P.x, c.R[r].P.z);
+                    if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<Spot>();
+                    list.Add(new Spot { Clip = c.Index, Row = r });
+                }
+            }
+            FindCogs();
+            toGo = new float[book.Clips.Length];
+            more = new float[book.Clips.Length];
+            for (int i = 0; i < more.Length; i++) more[i] = book.Clips[i].More;
+            Reckon();
+            Debug.Log($"[BotPlay] prepared ways: {book.Key}, {book.Clips.Length} pieces ({Missing} left out{(rides.Count > 0 ? $", {rides.Count} rides on {ropes.Count} ropes" : "")}{(turns > 0 ? $", {turns} on {wheels.Count} wheels" : "")}{(gates.Count > 0 ? $", {gates.Count} gates" : "")}{(Cogs > 0 ? $", {Cogs} more ways over gears" : "")}), {parts.Length} moving parts ({lost} not found{(lost > 0 ? ": " + first + " ..." : "")}), {dangers.Count} dangers");
+        }
+
+        public const float Accel = 11f;                // m/s2 a pawn gets up to its run by
+
+        // Metres on its feet from a look to the next jump or dive of the piece (99: none), and how fast that is left at.
+        public static float RunTo(Clip c, int r, out float fast)
+        {
+            fast = 0f;
+            foreach (var a in c.Acts)
+            {
+                if (a.Row < r) continue;
+                float m = 0f;
+                for (int j = r + 1; j <= a.Row && j < c.R.Length; j++) { var d = c.R[j].P - c.R[j - 1].P; d.y = 0f; m += d.magnitude; }
+                int b = Mathf.Max(0, a.Row - 3);
+                if (a.Row > b)
+                {
+                    var d = c.R[a.Row].Kind == On.Mover && c.R[b].Kind == On.Mover ? c.R[a.Row].L - c.R[b].L : c.R[a.Row].P - c.R[b].P;
+                    d.y = 0f;
+                    fast = d.magnitude / ((a.Row - b) * RouteBook.Step);
+                }
+                return m;
+            }
+            return 99f;
+        }
+
+        public static float RunNeed(float fast) => fast < 1f ? 0f : fast * fast / (2f * Accel) + .2f;
+
+        // The speed a piece has to be come into with, m/s along its first way: what its own first metres do not give for its
+        // first jump (0: it can be begun from a stand). Pieces cut out of a run over the garden's stones begin so.
+        public float Into(Clip c)
+        {
+            var a = asks[c.Index];
+            if (a.Into >= 0f) return a.Into;
+            if (a.Turns != null && a.Turns[0].Act == 0) { a.Room = true; return a.Into = 0f; }   // (at a wheel it is stood before)
+            float have = RunTo(c, 0, out float fast), v2 = fast * fast - 2f * Accel * Mathf.Max(0f, have - .1f);
+            a.Into = v2 > 1f ? Mathf.Sqrt(v2) : 0f;
+            a.Room = a.Into <= 0f;
+            if (a.Room || c.R[0].Kind != On.Ground) return a.Into;
+            // (or from further back, where there is floor for it - RoutePilot.RunUp)
+            var at = Origin + c.R[0].P;
+            var dir = Starts(c);
+            float need = Mathf.Clamp(RunNeed(a.Into), .5f, 1.4f);
+            a.Room = dir != Vector3.zero && Walk(at, at - dir * need) && Broad(at - dir * need);
+            return a.Into;
+        }
+
+        public bool RunRoom(Clip c) { Into(c); return asks[c.Index].Room; }
+
+        // The way a piece begins (flat, one long; zero: standing).
+        public static Vector3 Starts(Clip c)
+        {
+            for (int j = 2; j < Mathf.Min(c.R.Length, 16); j += 2)
+            {
+                var d = Flow(c, 0, j);
+                if (d.magnitude > .12f) return d.normalized;
+            }
+            return Vector3.zero;
+        }
+
+        // The speed the person ended a piece with (flat, over what it stood on).
+        public static Vector3 Ends(Clip c)
+        {
+            int b = c.R.Length - 1, a = Mathf.Max(0, b - 3);
+            return a == b ? Vector3.zero : Flow(c, a, b) / ((b - a) * RouteBook.Step);
+        }
+
+        static Vector3 Flow(Clip c, int a, int b)
+        {
+            var d = c.R[a].Kind == On.Mover && c.R[b].Kind == On.Mover && c.R[a].Part == c.R[b].Part ? c.R[b].L - c.R[a].L : c.R[b].P - c.R[a].P;
+            d.y = 0f;
+            return d;
+        }
+
+        static long Cell(float x, float z) => ((long)Mathf.FloorToInt(x) << 32) ^ (uint)Mathf.FloorToInt(z);
+
+        public BotEyes.Mover Part(int i) => i >= 0 ? parts[i] : null;
+        public bool Out(Clip c) => asks[c.Index].Out;
+        public bool Plain(Clip c) => Ready(c).Plain;
+        public List<BotEyes.Mover> Near(Clip c) => Ready(c).Near;
+
+        // Where the hips are at a look that stands: on a part, where the part is at that time.
+        public Vector3 Place(Clip c, int r, double t)
+        {
+            if (c.R[r].Kind != On.Mover) return Origin + c.R[r].P;
+            var p = eyes.PoseAt(parts[c.R[r].Part], t, out _);
+            return p.position + p.rotation * Local(c, r, p);
+        }
+
+        // The same, a step aside of it in the part's directions.
+        public Vector3 Place(Clip c, int r, double t, Vector3 aside)
+        {
+            if (c.R[r].Kind != On.Mover) return Origin + c.R[r].P + aside;
+            var p = eyes.PoseAt(parts[c.R[r].Part], t, out _);
+            return p.position + p.rotation * (Local(c, r, p) + aside);
+        }
+
+        // Where the hips are at any look, the piece's first at t0. Between two supports the record's own flight, drawn over to
+        // where the two are now.
+        public Vector3 At(Clip c, int r, double t0)
+        {
+            int h = c.HopAt[r];
+            if (h < 0) return Place(c, r, t0 + r * RouteBook.Step);
+            var hop = c.Hops[h];
+            if (!hop.Moving) return Origin + c.R[r].P;
+            var a = Place(c, hop.A, t0 + hop.A * RouteBook.Step) - Origin - c.R[hop.A].P;
+            var b = Place(c, hop.B, t0 + hop.B * RouteBook.Step) - Origin - c.R[hop.B].P;
+            return Origin + c.R[r].P + Vector3.Lerp(a, b, (r - hop.A) / (float)(hop.B - hop.A));
+        }
+
+        // The wall a leap of the piece goes up by the hands: where the hips were as the hands took it, and the way into it (flat,
+        // one long) - on a part that moves (the banquet's waiters) as that part stands at t.
+        public void Wall(Clip c, in RouteBook.Act a, double t0, double t, out Vector3 at, out Vector3 into)
+        {
+            int land = Mathf.Min(a.Land, c.R.Length - 1);
+            var w = c.R[a.Wall];
+            at = At(c, a.Wall, t0);
+            var keys = new Vector3(w.Mx, 0f, w.Mz);
+            if (keys.sqrMagnitude < .04f) keys = new Vector3(Mathf.Sin(w.Aim * Mathf.Deg2Rad), 0f, Mathf.Cos(w.Aim * Mathf.Deg2Rad));
+            if (c.R[land].Kind == On.Mover)
+            {
+                var part = parts[c.R[land].Part];
+                var was = eyes.PoseAt(part, t0 + a.Wall * RouteBook.Step, out _);
+                var l = Quaternion.Inverse(was.rotation) * (at - was.position);
+                var p = eyes.PoseAt(part, t, out _);
+                at = p.position + p.rotation * l;
+                into = p.rotation * (c.R[land].L - l);
+                keys = p.rotation * (Quaternion.Inverse(was.rotation) * keys);
+            }
+            else into = c.R[land].Stands ? Origin + c.R[land].P - at : keys;
+            into.y = 0f;
+            if (into.magnitude < .2f) { into = keys; into.y = 0f; }
+            into = into.sqrMagnitude > 1e-6f ? into.normalized : Vector3.forward;
+        }
+
+        Ask Ready(Clip c)
+        {
+            var a = asks[c.Index];
+            if (a.Ready) return a;
+            a.Ready = true;
+            if (a.Out) return a;
+            bool rides = false;
+            var box = new Bounds();
+            bool any = false;
+            void Take(Vector3 p) { if (any) box.Encapsulate(p); else { box = new Bounds(p, Vector3.zero); any = true; } }
+            foreach (var x in c.R)
+            {
+                if (x.Kind == On.Mover) { rides = true; Take(parts[x.Part].Swept.min); Take(parts[x.Part].Swept.max); }
+                else Take(Origin + x.P);
+            }
+            box.Expand(new Vector3(1.6f, 1.6f, 1.6f));
+            foreach (var m in eyes.Movers)
+            {
+                if (m.Section != Section || m.Dead || !m.HasSwept || m.Shapes.Length == 0 || !m.Swept.Intersects(box)) continue;
+                if (a.Turns != null && a.Turns.Exists(x => m.Body != null && m.Body.transform == x.Wheel.Body)) continue;   // (held, not run into)
+                if (m.Type == "PushGate") continue;                              // (pushed open: RoutePilot.Gates.cs)
+                // (near one of its looks, not only its box; a piece on a part: the box will do)
+                bool near = rides;
+                for (int r = 0; r < c.R.Length && !near; r += 2) near = m.Swept.SqrDistance(Origin + c.R[r].P - Vector3.up * (Book.Stand - .5f)) < .8f * .8f;
+                if (near) a.Near.Add(m);
+            }
+            foreach (var d in dangers)
+            {
+                if (!d.Box.Intersects(box)) continue;
+                bool near = rides;
+                for (int r = 0; r < c.R.Length && !near; r += 2) near = d.Box.SqrDistance(Origin + c.R[r].P) < 1.2f * 1.2f;
+                if (near) a.Threats.Add(d);
+            }
+            a.Plain = !rides && a.Near.Count == 0 && a.Threats.Count == 0 && a.Rides == null;
+            GlassOf(c);
+            if (!a.Plain) { a.When = new long[Kept]; a.Is = new byte[Kept]; for (int i = 0; i < Kept; i++) a.When[i] = long.MinValue; }
+            return a;
+        }
+
+        // Can the piece be gone along with its first look at t0 (to the tenth of a second)?
+        public bool Open(Clip c, double t0)
+        {
+            var a = Ready(c);
+            if (a.Out || a.Glass != null && Gives(a, 0) || a.Rides != null && !Swings(a, 0, t0, .13)) return false;
+            if (a.Plain) return true;
+            long k = (long)Math.Round(t0 / Tick);
+            int i = (int)((k % Kept + Kept) % Kept);
+            if (a.When[i] == k) return a.Is[i] == 1;
+            bool yes = Look(c, a, 0, k * (double)Tick) && Look(c, a, 0, k * (double)Tick + Late);
+            a.When[i] = k;
+            a.Is[i] = (byte)(yes ? 1 : 0);
+            return yes;
+        }
+
+        // The rest of it from look `from` on, `most` looks at the most (a bot under way that is off its time).
+        public bool Still(Clip c, int from, double t0, int most = 1000)
+        {
+            var a = Ready(c);
+            return !a.Out && (a.Glass == null || !Gives(a, from)) && (a.Rides == null || Swings(a, from, t0, .3)) && (a.Plain || Look(c, a, from, t0, most, true) && Look(c, a, from, t0 + .08, most, true));
+        }
+
+        // Is the next support where the jump of the record comes down? (under way: as far off as steering in the air makes good.
+        // A bot 0.08 s late was sent back at the edge for 0.36 m on a tray 3 m wide, 29 of 30 times at the banquet's waiters,
+        // 12-24; a start is still chosen where it fits closely)
+        public bool Fits(Clip c, in RouteBook.Hop h, double t0, bool underWay = false)
+        {
+            if (!h.Moving) return true;
+            var rec = c.R[h.B].P - c.R[h.A].P;
+            var d = Place(c, h.B, t0 + h.B * RouteBook.Step) - Place(c, h.A, t0 + h.A * RouteBook.Step) - rec;
+            float up = d.y;
+            d.y = 0f;
+            rec.y = 0f;
+            if (!h.Jumps) return d.magnitude < .28f && Mathf.Abs(up) < .22f;
+            float len = rec.magnitude;
+            if (up > .2f || up < -1.2f) return false;
+            if (underWay && d.magnitude < .9f && (rec + d).magnitude < Mathf.Max(len + .3f, 3.2f * (h.B - h.A) * RouteBook.Step - .15f)) return true;
+            if (len < .6f) return d.magnitude < .45f;
+            var dir = rec / len;
+            float on = Vector3.Dot(d, dir), side = (d - dir * on).magnitude;
+            return on < .3f && on > -Mathf.Min(1f, len * .45f) && side < Mathf.Min(.7f, len * .3f);
+        }
+
+        bool Look(Clip c, Ask a, int from, double t0, int most = 1000, bool underWay = false)
+        {
+            int looks = 0;
+            foreach (var h in c.Hops)
+            {
+                if (h.B <= from) continue;
+                if (h.B > from + most) break;
+                looks++;
+                if (!Fits(c, h, t0, underWay)) { Spend(looks); return false; }
+            }
+            int end = Mathf.Min(c.R.Length, from + most);
+            for (int r = from + (from & 1); r < end; r += 2)
+            {
+                looks++;
+                var kind = c.R[r].Kind;
+                double t = t0 + r * RouteBook.Step;
+                var feet = At(c, r, t0) - Vector3.up * Book.Stand;
+                bool low = kind == On.Dive || kind == On.Up;
+                var on = kind == On.Mover ? parts[c.R[r].Part] : null;
+                var m = a.Near.Count > 0 ? eyes.Meets(a.Near, feet, t, BotEyes.RouteRadius, low ? BotEyes.DiveHeight : BotEyes.BodyHeight, on) : null;
+                if (m != null && !Harmless(c, r, m)) { Spend(looks); return false; }
+                if (a.Threats.Count > 0 && Threat(a, c, r, feet, t)) { Spend(looks); return false; }
+            }
+            Spend(looks);
+            return true;
+        }
+
+        // The part that touched the person at that moment too, and did nothing: what is stepped over, leant on, landed on.
+        bool Harmless(Clip c, int r, BotEyes.Mover m)
+        {
+            for (int j = Mathf.Max(0, r - 3); j <= r + 3 && j < c.R.Length; j++)
+            {
+                if (c.R[j].Hit >= 0 && parts[c.R[j].Hit] == m) return true;
+                if (c.R[j].Kind == On.Mover && parts[c.R[j].Part] == m) return true;
+            }
+            return false;
+        }
+
+        // ------------------------------------------------------------------ what has no collider to run into (WayDanger)
+
+        sealed class SpotMarks : IWayMarks
+        {
+            public Vector3 Feet;
+            public bool High, Hit;                     // (High: in a jump, over what a jump clears)
+            const float Body = .3f;
+            public void Disc(Vector3 centre, float radius, float up, float down, bool low, float inner = 0f)
+            {
+                if (Hit || (low && High) || Feet.y < centre.y - down || Feet.y > centre.y + up) return;
+                float x = Feet.x - centre.x, z = Feet.z - centre.z, d = Mathf.Sqrt(x * x + z * z);
+                Hit = d < radius + Body && (inner <= 0f || d > inner - Body);
+            }
+            public void Box(Vector3 centre, Quaternion rotation, Vector3 half, bool low)
+            {
+                if (Hit || (low && High)) return;
+                var l = Quaternion.Inverse(rotation) * (Feet + Vector3.up * .5f - centre);
+                Hit = Mathf.Abs(l.x) < half.x + Body && Mathf.Abs(l.y) < half.y + .45f && Mathf.Abs(l.z) < half.z + Body;
+            }
+            public void Ball(Vector3 centre, float radius, bool low)
+            {
+                if (Hit || (low && High)) return;
+                float y = Mathf.Clamp(centre.y, Feet.y + .2f, Feet.y + .9f);
+                Hit = (new Vector3(Feet.x, y, Feet.z) - centre).magnitude < radius + Body;
+            }
+            public void Where(Bounds area, Func<Vector3, bool> hit, bool low)
+            {
+                if (Hit || (low && High) || !area.Contains(Feet)) return;
+                Hit = hit(Feet);
+            }
+        }
+
+        readonly SpotMarks spot = new SpotMarks();
+
+        bool Threat(Ask a, Clip c, int r, Vector3 feet, double t)
+        {
+            int h = c.HopAt[r];
+            return Threat(a.Threats, h >= 0 && feet.y - Mathf.Min(c.R[c.Hops[h].A].P.y, c.R[c.Hops[h].B].P.y) - Origin.y + Book.Stand > .6f, feet, t);
+        }
+
+        bool Threat(List<WayDanger> list, bool high, Vector3 feet, double t)
+        {
+            spot.Feet = feet;
+            spot.Hit = false;
+            spot.High = high;
+            foreach (var d in list)
+            {
+                if (d.Box.SqrDistance(feet) > .5f) continue;
+                try
+                {
+                    d.Mark(spot, t, .06);
+                    if (!spot.Hit && d.FreshUntil >= t) d.MarkFresh(spot, t, .06);
+                }
+                catch (Exception e) { Broken(d, e); return false; }
+                if (spot.Hit) return true;
+            }
+            return false;
+        }
+
+        double brokenAt = double.NegativeInfinity;
+        void Broken(WayDanger d, Exception e)
+        {
+            double now = ObstacleClock.Now;
+            if (now < brokenAt + 5.0) return;
+            brokenAt = now;
+            Debug.LogWarning("[BotPlay] prepared ways: " + d.Type + " " + d.Name + ": " + e.GetType().Name + ": " + e.Message);
+        }
+
+        // ------------------------------------------------------------------ the guessing squares (GuessBridge)
+
+        // Rows of two that look alike, one of which gives way: which one is not known till somebody has stood on one or
+        // fallen through the other (as WayMap.WatchGlass; nobody looks it up).
+        sealed class Square
+        {
+            public Collider Box;
+            public Bounds Over;
+            public Square Other;
+            public int State;                          // 0 not known, 1 holds, 2 gives way
+        }
+        readonly List<Square> glass = new List<Square>();
+        readonly Dictionary<SmartBot, (Square on, double since)> standing = new Dictionary<SmartBot, (Square, double)>();
+
+        void FindGlass(PawnRushSection section)
+        {
+            Square Of(GameObject o)
+            {
+                var box = o != null ? o.GetComponent<Collider>() : null;
+                if (box == null) return null;
+                var b = box.bounds;
+                return new Square { Box = box, Over = new Bounds(new Vector3(b.center.x, b.max.y + .6f, b.center.z), new Vector3(b.size.x + .1f, 1.4f, b.size.z + .1f)) };
+            }
+            foreach (var bridge in section.GetComponentsInChildren<GuessBridge>(true))
+                for (int row = 0; row < bridge.Rows; row++)
+                {
+                    Square a = Of(bridge.LeftAt(row)), b = Of(bridge.RightAt(row));
+                    if (a == null || b == null) continue;
+                    a.Other = b;
+                    b.Other = a;
+                    glass.Add(a);
+                    glass.Add(b);
+                }
+        }
+
+        List<(Square q, int row)> GlassOf(Clip c)
+        {
+            var a = asks[c.Index];
+            if (a.Glazed || glass.Count == 0) return a.Glass;
+            a.Glazed = true;
+            foreach (var q in glass)
+                for (int r = c.R.Length - 1; r >= 0; r--)
+                    if (c.R[r].Kind == On.Ground && q.Over.Contains(Origin + c.R[r].P))
+                    {
+                        if (a.Glass == null) a.Glass = new List<(Square, int)>();
+                        a.Glass.Add((q, r));
+                        break;
+                    }
+            return a.Glass;
+        }
+
+        static bool Gives(Ask a, int from)
+        {
+            foreach (var (q, row) in a.Glass) if (row >= from && q.State == 2) return true;
+            return false;
+        }
+
+        // Squares it treads on that nobody knows yet.
+        public int Guesses(Clip c)
+        {
+            var on = GlassOf(c);
+            int n = 0;
+            if (on != null) foreach (var (q, _) in on) if (q.State == 0) n++;
+            return n;
+        }
+
+        void Tell(Square q, int state)
+        {
+            if (q.State == state) return;
+            q.State = state;
+            stale = true;
+            world.Line("route_glass")?.I("sec", Section).I("square", glass.IndexOf(q)).S("is", state == 1 ? "holds" : "gives").End();
+        }
+
+        void WatchGlass(double now)
+        {
+            if (glass.Count == 0) return;
+            foreach (var q in glass) if (q.State != 2 && !q.Box.enabled) { Tell(q, 2); Tell(q.Other, 1); }
+            foreach (var b in world.Bots)
+            {
+                if (b.Pawn == null || b.Pawn.Hips == null) continue;
+                Square on = null;
+                if (b.Pawn.Grounded) foreach (var q in glass) if (q.Box.enabled && q.Over.Contains(b.Pawn.Hips.position)) { on = q; break; }
+                if (on == null) { standing.Remove(b); continue; }
+                if (!standing.TryGetValue(b, out var s) || s.on != on) { standing[b] = (on, now); continue; }
+                if (on.State == 0 && now - s.since > .3) { Tell(on, 1); Tell(on.Other, 2); }
+            }
+        }
+
+        double nextFresh = double.NegativeInfinity;
+
+        // When something over the piece last showed that it is coming down.
+        public double FreshAt(Clip c) => asks[c.Index].FreshAt;
+
+        // Every 0.1 s: what has just shown its warning. The answers of the pieces under it are asked again.
+        public void Watch(double now)
+        {
+            Sift();
+            if (now < nextFresh && now > nextFresh - 1.0) return;
+            nextFresh = now + .1;
+            WatchGlass(now);
+            WatchRopes(now);
+            if (stale && (now > reckoned + 2.0 || now < reckoned)) { reckoned = now; Reckon(); }
+            foreach (var d in dangers)
+            {
+                int n;
+                try { n = d.Fresh(now); }
+                catch (Exception e) { Broken(d, e); continue; }
+                if (n <= 0) continue;
+                foreach (var a in asks)
+                    if (a.Ready && a.Threats.Contains(d)) { a.FreshAt = now; for (int i = 0; i < Kept; i++) a.When[i] = long.MinValue; }
+            }
+        }
+
+        // ------------------------------------------------------------------ how far it still is, and which pieces go wrong
+
+        // The book's own numbers are for the course as it was in the records. Here: only the pieces this match has (a part left
+        // out, a square known to give way), and each as dear as the bots have found it - in the runs before (the book's More)
+        // and in this match, all of them together: a jump that three bots missed is not tried by the other nine as well.
+        const float Swap = .6f;                        // s for each step from one support to the next (as build_routes.py)
+        const float None = 9999f;
+        readonly float[] toGo, more;
+        bool stale;
+        double reckoned = double.NegativeInfinity;
+
+        // Seconds from a piece's end to the course's end by the best chain from there.
+        public float ToGo(Clip c) => toGo[c.Index];
+        // Seconds a piece costs over what it takes.
+        public float More(Clip c) => more[c.Index];
+
+        // How a try at a piece went: 0 well, else the seconds that were lost by it.
+        public void Went(Clip c, float cost)
+        {
+            float was = more[c.Index], least = c.More;
+            float is_ = cost <= 0f ? least + (was - least) * .65f : Mathf.Min(least + 9f, was + cost);
+            more[c.Index] = is_;
+            if (Mathf.Abs(is_ - was) > .3f) stale = true;
+        }
+
+        float Whole(Clip c)
+        {
+            float s = c.Seconds + more[c.Index];
+            foreach (var h in c.Hops) if (h.Moving) s += Swap;
+            return s + Guesses(c) * 1.5f;
+        }
+
+        List<(int from, float link)>[] into;           // the pieces that go on into a piece
+        readonly List<(float s, int c)> heap = new List<(float, int)>();
+
+        void Push(float s, int c)
+        {
+            heap.Add((s, c));
+            int i = heap.Count - 1;
+            while (i > 0 && heap[(i - 1) / 2].s > heap[i].s) { (heap[i], heap[(i - 1) / 2]) = (heap[(i - 1) / 2], heap[i]); i = (i - 1) / 2; }
+        }
+
+        (float s, int c) Pop()
+        {
+            var top = heap[0];
+            heap[0] = heap[heap.Count - 1];
+            heap.RemoveAt(heap.Count - 1);
+            for (int i = 0; ;)
+            {
+                int a = 2 * i + 1, m = i;
+                if (a < heap.Count && heap[a].s < heap[m].s) m = a;
+                if (a + 1 < heap.Count && heap[a + 1].s < heap[m].s) m = a + 1;
+                if (m == i) return top;
+                (heap[i], heap[m]) = (heap[m], heap[i]);
+                i = m;
+            }
+        }
+
+        // From the pieces that reach the end back over whoever goes on into them.
+        void Reckon()
+        {
+            stale = false;
+            var all = Book.Clips;
+            if (into == null)
+            {
+                into = new List<(int, float)>[all.Length];
+                foreach (var c in all)
+                    for (int i = 0; i < c.Next.Length; i++) (into[c.Next[i]] = into[c.Next[i]] ?? new List<(int, float)>()).Add((c.Index, c.Link[i]));
+            }
+            Reckon(0f);
+            if (Enters()) return;
+            // No chain of pieces gets through as this match is (the stair hall's glass, 12-24: 68 of its 128 patterns had none,
+            // and all twelve bots lost their way wherever they were the moment the sixth square was known). The pieces up to
+            // the hole still count: whatever is shut is reckoned as if it could be gone at Hole seconds more, but nobody takes
+            // it - there the live ways get the bot over, and it joins the pieces again behind.
+            Reckon(Hole);
+            for (int i = 0; i < all.Length; i++) if (Shut(all[i])) toGo[i] = None;
+            if (!holed) { holed = true; world.Line("route_hole")?.I("sec", Section).End(); }
+        }
+
+        const float Hole = 20f;
+        bool holed;
+        List<int> entry;                               // the pieces that set off where the course begins
+
+        bool Shut(Clip c) => Out(c) || GlassOf(c) != null && Gives(asks[c.Index], 0) || ShutRide(c);
+
+        // Is there a chain from the course's beginning to its end?
+        bool Enters()
+        {
+            if (entry == null)
+            {
+                entry = new List<int>();
+                float z = float.MaxValue;
+                foreach (var c in Book.Clips) z = Mathf.Min(z, c.R[0].P.z);
+                foreach (var c in Book.Clips) if (c.R[0].P.z < z + 5f) entry.Add(c.Index);
+            }
+            foreach (int i in entry) if (toGo[i] < None) return true;
+            return false;
+        }
+
+        // over: s more for a piece that is shut (0: it is not counted at all).
+        void Reckon(float over)
+        {
+            var all = Book.Clips;
+            for (int i = 0; i < toGo.Length; i++) toGo[i] = None;
+            heap.Clear();
+            float Cost(Clip c) => Whole(c) + (over > 0f && Shut(c) ? over : 0f);
+            foreach (var c in all) if (c.Goal && (over > 0f || !Shut(c))) { toGo[c.Index] = 0f; Push(Cost(c), c.Index); }
+            while (heap.Count > 0)
+            {
+                var (s, i) = Pop();
+                if (s > Cost(all[i]) + toGo[i] + .001f || into[i] == null) continue;
+                foreach (var (from, link) in into[i])
+                {
+                    var e = all[from];
+                    if (e.Goal || s + link >= toGo[from] || over <= 0f && Shut(e) || walks.TryGetValue(((long)from << 32) | (uint)i, out bool can) && !can) continue;
+                    toGo[from] = s + link;
+                    Push(toGo[from] + Cost(e), from);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ dives nobody needs
+
+        // People throw themselves down on the run, for fun and for a little speed. Twelve bots doing it at the same places
+        // floor each other over and over (the first trial, 12-23: half of the garden's knock-downs), and up again a bot has
+        // lost its time. Over floor that goes on it runs instead; where a jump alone gets over the gap it only jumps.
+        public bool RunsOn(Clip c, int act) => Needs(c, act) == 2;
+        public bool JumpsOver(Clip c, int act, out Vector3 down) { bool yes = Needs(c, act) == 3; down = yes ? Ready(c).Down[act] : default; return yes; }
+
+        int Needs(Clip c, int act)
+        {
+            var a = Ready(c);
+            if (a.Needs == null) { a.Needs = new byte[c.Acts.Length]; a.Down = new Vector3[c.Acts.Length]; }
+            if (a.Needs[act] == 0) a.Needs[act] = (byte)WhatFor(c, act, out a.Down[act]);
+            return a.Needs[act];
+        }
+
+        int WhatFor(Clip c, int i, out Vector3 down)
+        {
+            down = default;
+            var x = c.Acts[i];
+            if (x.Land >= c.R.Length || c.R[x.Land].Kind != On.Ground) return 1;
+            var to = Origin + c.R[x.Land].P;
+            if (x.What == Do.Dive) return c.R[x.Row].Kind == On.Ground && Walk(Origin + c.R[x.Row].P, to) ? 2 : 1;
+            if (x.What != Do.AirDive || i == 0) return 1;
+            var j = c.Acts[i - 1];
+            if (j.What != Do.Jump || c.R[j.Row].Kind != On.Ground || j.Land != x.Land) return 1;
+            var from = Origin + c.R[j.Row].P;
+            var d = to - from;
+            float up = d.y;
+            d.y = 0f;
+            float len = d.magnitude;
+            if (len < .5f || up > .5f) return 1;
+            var dir = d / len;
+            // how far a jump at a sprint carries, and where the last gap on the way ends
+            float reach = Mathf.Max(0f, WayMap.AirTime(up, WayMap.Kick)) * 3.3f - .1f, gap = 0f;
+            for (float m = .3f; m < len; m += .2f)
+            {
+                var q = from + dir * m - Vector3.up * Book.Stand;
+                Spend(1);
+                bool floor = eyes.StaticFloor(q, out float y) && (Mathf.Abs(y - q.y) < .35f || Mathf.Abs(y - q.y - up) < .35f);
+                if (!floor) gap = m + .2f;
+            }
+            float at = Mathf.Min(len, Mathf.Max(gap + .5f, Mathf.Min(reach, len) - .1f));
+            if (gap > 0f && gap + .35f > reach) return 1;
+            down = from + dir * at + Vector3.up * up;
+            return at > len - .6f || Walk(down, to) ? 3 : 1;
+        }
+
+        // Nothing comes over the straight way between two places of still floor (hips) for whoever sets off at t.
+        public bool RunClear(Clip c, Vector3 from, Vector3 to, double t, float speed)
+        {
+            var a = Ready(c);
+            if (a.Near.Count == 0 && a.Threats.Count == 0) return true;
+            var d = to - from;
+            float len = Mathf.Sqrt(d.x * d.x + d.z * d.z);
+            for (float s = 0f; s * speed < len; s += .1f)
+            {
+                Spend(1);
+                var feet = from + d * (s * speed / len) - Vector3.up * Book.Stand;
+                if (eyes.Meets(a.Near, feet, t + s, BotEyes.RouteRadius, BotEyes.BodyHeight, null) != null || Threat(a, c, 0, feet, t + s)) return false;
+            }
+            return true;
+        }
+
+        // ------------------------------------------------------------------ standing and waiting
+
+        // A place to wait at near a piece's end: off that very spot (twelve of them wait at one landing), with floor all round
+        // it, nobody on it, and clear for as long as can be had - `secs` is enough. False: the end's own place is the best.
+        public bool Berth(Clip c, double t, float secs, int seed, SmartBot who, Vector3 hips, out Vector3 at, out float clear)
+        {
+            var mid = Origin + c.R[c.R.Length - 1].P;
+            at = mid;
+            clear = ClearAt(c, c.R.Length - 1, t, secs);
+            float best = clear * 2f - Taken(mid, who, hips), own = best;
+            for (int k = 0; k < 9; k++)
+            {
+                float turn = (seed * 47 + k * 140) % 360 * Mathf.Deg2Rad, far = .75f + .4f * (k % 3);
+                var q = mid + new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn)) * far;
+                float score = secs * 2f - Taken(q, who, hips) - far * .3f;
+                if (score <= best + .2f || !Broad(q) || !Walk(mid, q)) continue;
+                float s = ClearSpot(c, q, t, secs);
+                score -= (secs - s) * 2f;
+                if (score <= best + .2f) continue;
+                best = score;
+                at = q;
+                clear = s;
+            }
+            return best > own;
+        }
+
+        // The same on a part that moves: a step aside of where the piece ends if somebody has that place, with the part's own
+        // top all round it. In the part's directions.
+        public Vector3 BerthOn(Clip c, double t, int seed, SmartBot who, Vector3 hips)
+        {
+            int last = c.R.Length - 1;
+            var part = parts[c.R[last].Part];
+            var pose = eyes.PoseAt(part, t, out _);
+            var mid = pose.position + pose.rotation * Local(c, last, pose);
+            float best = -Taken(mid, who, hips);
+            var at = Vector3.zero;
+            if (best > -.3f) return at;
+            for (int k = 0; k < 8; k++)
+            {
+                float turn = (seed * 47 + k * 140) % 360 * Mathf.Deg2Rad, far = .6f + .35f * (k % 3);
+                var q = mid + new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn)) * far;
+                float score = -Taken(q, who, hips) - far * .3f;
+                if (score <= best + .2f) continue;
+                bool on = true;
+                for (int i = 0; i < 5 && on; i++)
+                {
+                    var f = q + new Vector3(i == 1 ? .4f : i == 2 ? -.4f : 0f, .2f, i == 3 ? .4f : i == 4 ? -.4f : 0f);
+                    Spend(1);
+                    on = eyes.StandsOn(f, Book.Stand + .7f, out float y, out var m, out _) && m == part && Mathf.Abs(y - (mid.y - Book.Stand)) < .3f;
+                }
+                if (!on) continue;
+                best = score;
+                at = Quaternion.Inverse(pose.rotation) * (q - mid);
+            }
+            return at;
+        }
+
+        // The nearest place round one (hips) that is clear when a sprint is there and for a second and a half on, the way over
+        // there too.
+        public bool Aside(Clip c, Vector3 hips, double t, SmartBot who, out Vector3 at)
+        {
+            var a = Ready(c);
+            at = hips;
+            float best = float.MaxValue;
+            for (int k = 0; k < 20; k++)
+            {
+                float far = k < 8 ? 1.3f : k < 16 ? 2.2f : 3.2f, turn = (k < 8 ? k * 45f : k < 16 ? k * 45f + 22.5f : k * 90f) * Mathf.Deg2Rad;
+                var q = hips + new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn)) * far;
+                float score = far + Taken(q, who, hips) * .3f;
+                if (score >= best || !Broad(q) || !Walk(hips, q)) continue;
+                bool clear = true;
+                for (float s = .1f; s < far / 3f + 1.5f && clear; s += .15f)
+                {
+                    Spend(1);
+                    var feet = Vector3.Lerp(hips, q, s * 3f / far) - Vector3.up * Book.Stand;
+                    clear = eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, null) == null && !Threat(a, c, 0, feet, t + s);
+                }
+                if (!clear) continue;
+                best = score;
+                at = q;
+            }
+            return best < float.MaxValue;
+        }
+
+        // Floor under a place and a step out on every side of it.
+        bool Broad(Vector3 hips)
+        {
+            var f = hips - Vector3.up * Book.Stand;
+            for (int i = 0; i < 5; i++)
+            {
+                var q = i == 0 ? f : f + new Vector3(i == 1 ? .4f : i == 2 ? -.4f : 0f, 0f, i == 3 ? .4f : i == 4 ? -.4f : 0f);
+                Spend(1);
+                if (!eyes.StaticFloor(q, out float y) || Mathf.Abs(y - f.y) > .3f) return false;
+            }
+            return true;
+        }
+
+        // How much somebody else is in a place already (up to 3 a pawn).
+        float Taken(Vector3 at, SmartBot who, Vector3 hips)
+        {
+            float sum = 0f;
+            foreach (var b in world.Bots)
+            {
+                if (b == who || b.Pawn == null || b.Pawn.Hips == null) continue;
+                var q = b.Pawn.Hips.position - at;
+                if (Mathf.Abs(q.y) > 1f || (b.Pawn.Hips.position - hips).sqrMagnitude < .01f) continue;
+                sum += 3f * Mathf.Clamp01(1.4f - Mathf.Sqrt(q.x * q.x + q.z * q.z));
+            }
+            return sum;
+        }
+
+        // Seconds the spot of a look stays clear from t on (`most` at the most): the longest wait there.
+        public float ClearAt(Clip c, int r, double t, float most)
+        {
+            var a = Ready(c);
+            if (a.Out) return 0f;
+            if (a.Near.Count == 0 && a.Threats.Count == 0) return most;
+            var on = c.R[r].Kind == On.Mover ? parts[c.R[r].Part] : null;
+            var up = on != null ? Quaternion.Inverse(eyes.PoseAt(on, t, out _).rotation) * Vector3.up : Vector3.up;
+            for (float s = 0f; s < most; s += .2f)
+            {
+                Spend(1);
+                // (a part that rolls or tips takes the spot from under the feet: the observatory's planets)
+                if (on != null && s > 0f && (eyes.PoseAt(on, t + s, out _).rotation * up).y < .955f) return s;
+                var feet = Place(c, r, t + s) - Vector3.up * Book.Stand;
+                if (eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, on) != null || Threat(a, c, r, feet, t + s)) return s;
+            }
+            return most;
+        }
+
+        // The same for any spot near the piece (hips).
+        public float ClearSpot(Clip c, Vector3 at, double t, float most)
+        {
+            var a = Ready(c);
+            if (a.Out) return 0f;
+            if (a.Near.Count == 0 && a.Threats.Count == 0) return most;
+            for (float s = 0f; s < most; s += .2f)
+            {
+                Spend(1);
+                var feet = at - Vector3.up * Book.Stand;
+                if (eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, null) != null || Threat(a, c, 0, feet, t + s)) return s;
+            }
+            return most;
+        }
+
+        // The places of the still floor people stood on round a point (hips), nearest first by the piece.
+        public void Round(Vector3 hips, float reach, Dictionary<int, Spot> into)
+        {
+            into.Clear();
+            var p = hips - Origin;
+            int n = Mathf.CeilToInt(reach);
+            int cx = Mathf.FloorToInt(p.x), cz = Mathf.FloorToInt(p.z);
+            for (int ix = cx - n; ix <= cx + n; ix++)
+                for (int iz = cz - n; iz <= cz + n; iz++)
+                {
+                    if (!grid.TryGetValue(((long)ix << 32) ^ (uint)iz, out var list)) continue;
+                    foreach (var s in list)
+                    {
+                        var q = Book.Clips[s.Clip].R[s.Row].P - p;
+                        if (Mathf.Abs(q.y) > .6f || q.x * q.x + q.z * q.z > reach * reach) continue;
+                        // (of one piece the place that leaves the least to do: near, and far along)
+                        if (into.TryGetValue(s.Clip, out var had))
+                        {
+                            var w = Book.Clips[s.Clip].R[had.Row].P - p;
+                            float a = Mathf.Sqrt(q.x * q.x + q.z * q.z) / 3f - s.Row * RouteBook.Step, b = Mathf.Sqrt(w.x * w.x + w.z * w.z) / 3f - had.Row * RouteBook.Step;
+                            if (b <= a) continue;
+                        }
+                        into[s.Clip] = s;
+                    }
+                }
+        }
+
+        // The same on the part that moves it stands on.
+        public void Aboard(Vector3 hips, double t, float reach, Dictionary<int, Spot> into)
+        {
+            into.Clear();
+            if (!eyes.StandsOn(hips, Book.Stand + .5f, out _, out var on, out _) || on == null || !aboard.TryGetValue(on, out var list)) return;
+            var p = eyes.PoseAt(on, t, out _);
+            var l = Quaternion.Inverse(p.rotation) * (hips - p.position);
+            foreach (var s in list)
+            {
+                var c = Book.Clips[s.Clip];
+                var q = Local(c, s.Row, p) - l;
+                if (Mathf.Abs(q.y) > .6f || q.x * q.x + q.z * q.z > reach * reach) continue;
+                if (into.TryGetValue(s.Clip, out var had) && (Local(c, had.Row, p) - l).magnitude <= q.magnitude) continue;
+                into[s.Clip] = s;
+            }
+        }
+
+        // Is there floor all the way over from a piece's end to the start of the next? The records' half-metre squares took the
+        // gaps between the stair hall's glass squares for floor, and bots walked into them (12-23).
+        readonly Dictionary<long, bool> walks = new Dictionary<long, bool>();
+
+        public bool Over(Clip from, Clip to)
+        {
+            int last = from.R.Length - 1;
+            if (SameCog(from, to, out bool meet)) return meet;
+            if (from.R[last].Kind != On.Ground || to.R[0].Kind != On.Ground) return true;
+            var d = to.R[0].P - from.R[last].P;
+            if (d.x * d.x + d.z * d.z < .5f * .5f) return true;
+            long key = ((long)from.Index << 32) | (uint)to.Index;
+            if (!walks.TryGetValue(key, out bool yes)) walks[key] = yes = Walk(Origin + from.R[last].P, Origin + to.R[0].P);
+            return yes;
+        }
+
+        // All of the walks between pieces looked at once, a few a frame from the brains' making on (some seconds before the go).
+        int sifted;
+
+        void Sift()
+        {
+            if (sifted >= Book.Clips.Length) return;
+            for (int n = 0; n < 100 && sifted < Book.Clips.Length; sifted++)
+            {
+                var c = Book.Clips[sifted];
+                if (Out(c)) continue;
+                foreach (int to in c.Next) if (!Over(c, Book.Clips[to])) stale = true;
+                n += c.Next.Length;
+            }
+            if (sifted >= Book.Clips.Length)
+            {
+                int no = 0;
+                foreach (var yes in walks.Values) if (!yes) no++;
+                world.Line("route_walks")?.I("sec", Section).I("asked", walks.Count).I("no_floor", no).End();
+            }
+        }
+
+        // Floor all along between two places at about one height, and nothing solid in between.
+        public bool Walk(Vector3 fromHips, Vector3 toHips)
+        {
+            var a = fromHips - Vector3.up * Book.Stand;
+            var d = toHips - fromHips;
+            float len = Mathf.Sqrt(d.x * d.x + d.z * d.z);
+            int n = Mathf.CeilToInt(len / .35f);
+            float y = a.y;
+            for (int i = 1; i < n; i++)
+            {
+                var q = a + d * (i / (float)n);
+                q.y = y;
+                Spend(1);
+                if (!eyes.StaticFloor(q, out float f) || f > y + .32f || f < y - .5f) return false;
+                y = f;
+            }
+            if (toHips.y - Book.Stand > y + .8f) return false;   // (up there: nobody walks onto it from here)
+            if (len < .6f) return true;
+            var dir = new Vector3(d.x, 0f, d.z) / len;
+            return !Physics.SphereCast(a + Vector3.up * .75f, .2f, dir, out var hit, len, ~0, QueryTriggerInteraction.Ignore)
+                   || hit.collider == null || hit.collider.GetComponentInParent<ChessFight.RagdollLab.RagdollPawn>() != null || hit.rigidbody != null;
+        }
+
+        // ------------------------------------------------------------------ who goes when
+
+        struct Go { public int Clip; public double At; public object Who; public Ride Ride; public double Take; }
+        readonly List<Go> goes = new List<Go>();
+
+        public void Gone(Clip c, double at, object who)
+        {
+            goes.RemoveAll(g => g.Who == who && g.At > at - 1.0 || g.At < at - 4.0);
+            var ride = RideAfter(c, 0);
+            goes.Add(new Go { Clip = c.Index, At = at, Who = who, Ride = ride, Take = ride != null ? TakeAt(ride, at + ride.On * RouteBook.Step) : 0.0 });
+        }
+
+        // Seconds a start is put off by another bot's on the same piece at about the same time.
+        public float Crowd(Clip c, double at, object who)
+        {
+            float worst = 0f;
+            foreach (var g in goes)
+                if (g.Who != who && g.Clip == c.Index) worst = Mathf.Max(worst, .5f - Mathf.Abs((float)(g.At - at)));
+            // (a rope takes one at a time)
+            var ride = RideAfter(c, 0);
+            if (ride != null)
+            {
+                double take = TakeAt(ride, at + ride.On * RouteBook.Step);
+                foreach (var g in goes) if (g.Who != who && g.Ride != null && g.Ride.Rope == ride.Rope && Math.Abs(g.Take - take) < .6 * ride.Cycle) worst = Mathf.Max(worst, 1f);
+            }
+            return worst;
+        }
+    }
+}

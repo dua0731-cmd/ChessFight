@@ -124,6 +124,9 @@ namespace ChessFight.RagdollLab
         /// <summary>How many times each clip started since the scene began.</summary>
         public readonly Dictionary<string, int> Count = new Dictionary<string, int>();
 
+        /// <summary>R1135 ⑤: the effects it goes with, where they are made anew for each skill and the sounds stay (CodexSkillShow).</summary>
+        internal void Follow(PawnRushSkillFx effects) => fx = effects;
+
         void Awake()
         {
             Current = this;

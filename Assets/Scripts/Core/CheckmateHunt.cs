@@ -74,6 +74,37 @@ namespace ChessFight.Network
             last = now;
         }
 
+        // R1138: the hunt goes on where another PC left it (the room's host changed): every king as the wire told it - its
+        // square and checks, frozen or taken. Reset put the taken ones back on the board. The turns come within the next
+        // TurnSeconds, as far apart as a hunt's always are, and a king standing attacked does not react to that anew. A hunt
+        // that cannot be (a state nobody has, a living king off the board, on a pillar or on another's square) changes
+        // nothing: false, and the caller does what it did before.
+        public bool Resume(IList<King> told, double now)
+        {
+            if (told == null || told.Count < Count) return false;
+            for (int k = 0; k < Count; k++)
+            {
+                var king = told[k];
+                if (king == null || king.State > KingState.Captured) return false;
+                if (king.State == KingState.Captured) continue;
+                if (king.State == KingState.Free && king.Checks >= ChecksToFreeze) return false;
+                if (!PawnRushBoard.OnBoard(king.File, king.Rank) || pillar[PawnRushBoard.Index(king.File, king.Rank)]) return false;
+                for (int j = 0; j < k; j++)
+                    if (told[j].State != KingState.Captured && told[j].File == king.File && told[j].Rank == king.Rank) return false;
+            }
+            for (int k = 0; k < Count; k++)
+            {
+                var was = told[k];
+                var king = All[k];
+                king.File = was.File; king.Rank = was.Rank; king.Checks = was.Checks; king.State = was.State; king.Mated = was.Mated;
+                king.Immune = was.Immune > 0f ? RescueImmunity : 0f;   // (the wire says that it is immune, not for how long)
+                king.NextTurn = now + TurnSeconds - k * FirstTurn % TurnSeconds;
+                king.Attacked = true;
+            }
+            last = now;
+            return true;
+        }
+
         public static bool IsPillar(int file, int rank)
         {
             foreach (var name in Pillars)

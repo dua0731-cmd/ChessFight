@@ -138,12 +138,19 @@ namespace ChessFight.PawnRush
 
         Vector3 World(Vector3 local) => transform.TransformPoint(local);
 
+        int clockJumps;
+
         void FixedUpdate()
         {
             if (station == null || statues == null) return;
             double now = ObstacleClock.Now;
+            bool cut = ObstacleClock.Cut(ref clockJumps);   // R1149: the clock was set elsewhere - there at once, not swept
             for (int i = 0; i < statues.Length; i++)
-                if (!taken[i] && bodies[i] != null) bodies[i].MovePosition(World(StatueLocal(i, now)));
+                if (!taken[i] && bodies[i] != null)
+                {
+                    if (cut) bodies[i].position = World(StatueLocal(i, now));
+                    else bodies[i].MovePosition(World(StatueLocal(i, now)));
+                }
             if (Remote || Completed) return;
             Judge(now);
         }

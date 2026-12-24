@@ -279,6 +279,7 @@ namespace ChessFight.RagdollLab
             if (id == PawnRushSkillIds.PinBeam)
             {
                 Vector3 from = Chest + Vector3.up * 0.25f + dir * 0.35f;
+                if (JyBeamWalled(Chest, from, out _) && !JyBeamSees(Chest, viewer.Chest)) return 0;   // R1138 (S24): as the shot (JyBeamOn)
                 float len = JyBeamLength(from, dir, s.jyBeamRange);
                 Vector3 rel = viewer.Chest - from;
                 float along = Vector3.Dot(Flat(rel), dir);

@@ -33,6 +33,8 @@ namespace ChessFight.BotPlay
         // out.)
         const float RobeSprayMargin = .2f, RobeStepIn = 2f, RobeBack = 1.2f;
         static readonly System.Collections.Generic.Dictionary<int, WayPilot> robeClaims = new System.Collections.Generic.Dictionary<int, WayPilot>();
+        // A new match (WayWorld): the last one's claims on the robes and turns at the ropes go.
+        public static void ForgetClaims() { robeClaims.Clear(); robeClaims2.Clear(); ropeTurns.Clear(); }
         double robePass, robeRetry;
         // (mr10 12-19: 33 of 38 takes at rail 1 were robe 0 - taken whenever no robe passed the bottle's check, unlooked at -
         // and 19 riders were puffed off its top at 80 - 107 degrees, the puff just begun: 15 fall loops. Only a pass the

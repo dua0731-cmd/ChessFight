@@ -204,6 +204,8 @@ namespace ChessFight.Game
         public static LobbyStage Current { get; private set; }
         public bool HasGate => leafLeft != null && leafRight != null;
         public bool GateEntered => walking && Time.unscaledTime - walkStart >= walkSeconds;
+        // The party is running to the gate: nobody stands under the nameplates.
+        public bool Walking => walking;
         // The longest the walk can take; MatchLoader's timeout.
         public const float MaxWalkSeconds = 3f;
         const float RunSpeed = 9f, FirstStep = .12f, Stagger = .07f;   // about 2.3 s (10-17: was 4.5 s, too long a wait)
@@ -222,6 +224,8 @@ namespace ChessFight.Game
             if (gateLightMaterial != null) Destroy(gateLightMaterial);
             foreach (var p in pennants) p.Dispose();
             foreach (var m in fireMaterials) if (m != null) Destroy(m);
+            DisposeFront();
+            DisposeGoods();
             DisposeHall();
             mason?.Dispose();
         }
@@ -288,7 +292,7 @@ namespace ChessFight.Game
             if (!walking) return false;
             if (shown[i].Invite || paths[i] == null) { bodies[i].SetActive(false); return true; }
             float age = t - walkStart - delays[i];
-            if (age < 0) { MenuArt.Idle(figures[i], t, i, .6f); return true; }
+            if (age < 0) { if (hall) figures[i].Pose(Alive(i, t)); else MenuArt.Idle(figures[i], t, i, .6f); return true; }
             // speeding up: the distance under a speed that rises evenly to full over RunUp
             float s = (age < RunUp ? age * age / (2f * RunUp) : age - RunUp / 2f) * Speed;
             float pace = Mathf.Clamp01(age / RunUp);

@@ -94,7 +94,7 @@ namespace ChessFight.RagdollLab
                         aimLocked = false;
                         skillGrabLatch = skillGrabRaw;
                         skillDir = ChainAim(s);
-                        SkillDetail = Loc.T("조준 (마우스로 방향 · 좌클릭 던지기 · 우클릭/F 취소)");
+                        SkillDetail = Loc.T("조준 (마우스로 방향, 좌클릭으로 던지기, 우클릭이나 F로 취소)");
                     }
                     break;
                 case SkillStage.Windup:

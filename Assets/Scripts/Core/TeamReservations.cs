@@ -63,6 +63,36 @@ namespace ChessFight.Network
             return !members.Any(id => BotIdentity.IsBot(id) && !BotIdentity.OwnedBy(id, sender));
         }
 
+        // R1138 (gap P of the 12-22 matchmaking load simulation, Docs/Network/SESSION.md §18): a leader's ticket is new only
+        // when it comes into a room, so one that asks under another ticket than its seats here have left this room and
+        // came back. A host that has just taken the room over can still hold those seats: it starts from the room's last
+        // record, and what the host before it wrote on its way out is lost.
+        public bool CameBack(ulong sender, string ticket) =>
+            groups.Any(g => g.Ticket != ticket && (g.Leader == sender || Array.IndexOf(g.Members, sender) >= 0));
+        // Its party's old seats go (Reserve then seats it like any party that comes in). The new request used to be refused
+        // for the old group's sake, and the old group - it had arrived once, so it had no time left to arrive - lost the
+        // mates still on their way back: a party of two went on as one. Whoever else sat in the old group keeps their seat.
+        // Seats whose people never all came (Cooldown) are nobody's to let go: the same people asking again have the rest of
+        // their 25 seconds under the new ticket, others are refused as before. False when nothing changed.
+        public bool LetGo(ulong sender, ulong party, string ticket, ulong[] members)
+        {
+            var old = Find(sender) ?? groups.Find(g => g.Leader == sender);
+            if (old != null && !old.Committed && old.Ticket != "seat:" + sender)
+            {
+                if (old.Leader != sender || !old.Members.SequenceEqual(members)) return false;
+                old.Party = party; old.Ticket = ticket;
+                return true;
+            }
+            foreach (ulong id in members)
+            {
+                var g = Find(id);
+                // (A seat of its own - a party seated apart, Seat - is no party's lease: it goes too.)
+                if (g != null && (g.Committed || g.Ticket == "seat:" + id)) RemoveMember(id);
+                Unlead(id);
+            }
+            return true;
+        }
+
         // Host-only. Filler bots exist to reach 12 pawns without 12 testers; they
         // have no lobby membership and therefore no chat path to arrive on.
         public bool ReserveBots(ulong host, ulong[] members, double now, out Group result)

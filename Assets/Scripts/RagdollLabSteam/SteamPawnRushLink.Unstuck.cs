@@ -26,6 +26,10 @@ namespace ChessFight.RagdollLab.Net
         // How long a client waits for that past BackDelay before saying it could not.
         const float UnstuckAnswer = 2.5f;
         const float RefusedShown = 2.5f;
+        // R1149: a bot presses the same key for itself, by the same rule (a checkpoint behind, once in 30 s) - two of them
+        // walked into the stables' wall for a whole match on 12-22. Later than a person is asked (5 s), and of walking in earnest
+        // only (BotPushes): a bot waiting on the spot takes a small step now and then, and the count only stops between them.
+        const float BotStuckAfter = 20f;
 
         readonly StuckWatch ownStuck = new StuckWatch();
         readonly UnstuckHold ownHold = new UnstuckHold();
@@ -38,25 +42,32 @@ namespace ChessFight.RagdollLab.Net
         void StepUnstuck(PawnInput local)
         {
             float dt = Time.deltaTime;
-            bool live = Started() && !ended && !Spectating;
+            // (R1149: the bots' and the others' counts go on when this PC's player only looks on - it hosts then, where nobody plays)
+            bool running = Started() && !ended, live = running && !Spectating;
             if (authority)
                 foreach (var r in runners.Values)
                 {
-                    if (r.Pawn == null || r.Bot) continue;
-                    bool pushing = r.Id == session.Self ? Flat(local.move) : r.Input.move.sqrMagnitude > .04f;
+                    if (r.Pawn == null) continue;
+                    bool pushing = r.Bot ? BotPushes(r.Pawn.GivenMove) : r.Id == session.Self ? Flat(local.move) : r.Input.move.sqrMagnitude > .04f;
                     var hips = r.Pawn.Hips.position;
-                    bool barred = !live || r.Pawn.BeingHeld || r.Pawn.OuterFlying || r.Pawn.CheatFlying || r.RespawnTime >= 0f
+                    bool barred = !running || r.Pawn.BeingHeld || r.Pawn.OuterFlying || r.Pawn.CheatFlying || r.RespawnTime >= 0f
                                   || r.UnstuckTime >= 0f || !r.Pawn.IsFinite()
-                                  || DeviceHold.Holds(hips);   // R1073: wedged on a device on purpose (the kitchen's knives)
+                                  || DeviceHold.Holds(hips)   // R1073: wedged on a device on purpose (the kitchen's knives)
+                                  || r.Bot && finish != null && finish.Find(r.Driver) is { On: true };   // (on the crown's platform it stands)
                     // A mini-game's room: asked only once a count has begun (TryProgress walks the sections).
                     if (!barred && r.Stuck.Pushed >= 1f && InMiniGame(hips, r.Team)) barred = true;
                     r.Stuck.Step(dt, hips.x, hips.y, hips.z, pushing, barred);
+                    // R1149: a bot presses it itself after 20 s of it; R1156: sooner where its brain has tried all it can.
+                    if (r.Bot && StuckWatch.Ready(Time.time, r.UnstuckUsed) && (r.Stuck.Pushed >= BotStuckAfter
+                        || !barred && r.Stuck.StuckWithin(StuckWatch.Slack) && BotWantsBack(r.Id)) && TryUnstuck(r)) BotSentBack(r.Id);
                     if (r.UnstuckTime >= 0f && Time.time >= r.UnstuckTime) PutBack(r);
                 }
             OwnUnstuck(dt, local, live);
         }
 
         static bool Flat(Vector3 move) => move.x * move.x + move.z * move.z > .04f;
+        // (over 0.4: the small steps are 0.35 - PawnRushBotRunner.HumanTouch)
+        static bool BotPushes(Vector3 move) => move.x * move.x + move.z * move.z > .17f;
 
         bool InMiniGame(Vector3 at, int team)
         {
@@ -156,11 +167,12 @@ namespace ChessFight.RagdollLab.Net
             r.UnstuckTime = -1f;
             // A fall's respawn waiting (or one just done) wins: that is a way back too.
             if (r.RespawnTime >= 0f || r.Pawn == null || r.Driver == null) return;
-            r.Driver.Teleport(r.UnstuckAt, r.UnstuckRotation);   // marks the next snapshot as a jump cut
+            r.Driver.Teleport(FreeSpot.Near(r.UnstuckAt, r.Driver), r.UnstuckRotation);   // marks the next snapshot as a jump cut
             r.Pawn.RespawnGuard();   // R1034: a way back is a respawn too (the guard, the blink)
             var drop = r.Pawn.GetComponentInChildren<FallDistanceRespawn>();
             if (drop != null) drop.Forget();
-            if (r.Id == session.Self && orbit != null) orbit.Cut();
+            if ((r.Id == session.Self || (Spectating && r.Id == watchId)) && orbit != null) orbit.Cut();   // (as the other respawns)
+            BotRespawned(r.Id);   // R1149: the bots' brains hear of it, as of a fall's (CheckRespawn)
         }
 
         // The highest checkpoint this seat has reached that is not ahead of the pawn, on its spot; else its start spot.

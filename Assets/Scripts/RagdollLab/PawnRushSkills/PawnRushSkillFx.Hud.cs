@@ -982,7 +982,7 @@ namespace ChessFight.RagdollLab
                         PieceKind.Queen => 9,
                         _ => 0,
                     };
-            return $"적 {u.hitCount}명 · +{material}";
+            return $"적 {u.hitCount}명, +{material}";
         }
 
         /// <summary>A pop word (the spec's §8), within the caps' item 9: three on screen, two of them within 20 m (the oldest

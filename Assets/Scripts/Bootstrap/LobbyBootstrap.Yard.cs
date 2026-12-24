@@ -16,7 +16,10 @@ namespace ChessFight.Game
     // to the lobby on its own has "파티가 있는 연습장으로" to go back to its party; any other member only reads that it goes
     // with its leader.
     //
-    // R1009 (the user 12-05): the leader's way in is the lobby's mode screen - its 연습장 card, matching or not, the screen
+    // R1135 (JY's layout, 2026-12-22): 연습장 is a button of the lobby itself, beside 매칭 시작, one press; while matching the
+    // way in is the mode screen the matching card opens.
+    //
+    // R1009 (the user 12-05): the leader's way in was the lobby's mode screen - its 연습장 card, matching or not, the screen
     // staying open over the matching it started ("매칭 시작을 눌러도 게임 모드 선택 창에 그대로 남아 있고 여기서 연습장을
     // 가는 구조로"). The matching card has no yard row any more ("상대를 찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는
     // 빼줘"): no button, no member's line; a member whose party is in the yard without it while idle has the lobby's
@@ -27,7 +30,7 @@ namespace ChessFight.Game
 
         bool YardTravel => PracticeYard.Available && session.Online && !SceneTransition.Busy && !NameScreen.Showing;
 
-        // The yard may be gone to now: the leader (the mode screen's 연습장 card) or a member back in the lobby on its own.
+        // The yard may be gone to now: the leader (the lobby's 연습장) or a member back in the lobby on its own.
         bool YardOffered
         {
             get
@@ -52,8 +55,8 @@ namespace ChessFight.Game
             PracticeYard.MatchingSince = model.Busy && busySince >= 0f ? busySince : -1f;
         }
 
-        // R1009: also the mode screen's 연습장 card (no matching needed) and a member's lobby button while its party is
-        // in the yard without it.
+        // The lobby's 연습장 (no matching needed), the mode screen's while matching, and a member's lobby button while its
+        // party is in the yard without it.
         void OnBrowseYard()
         {
             bool matching = session.Busy;

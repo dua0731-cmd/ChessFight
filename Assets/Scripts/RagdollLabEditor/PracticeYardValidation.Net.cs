@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using ChessFight.Game;
 using ChessFight.Gameplay;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.RagdollLab.Editor
@@ -39,7 +40,7 @@ namespace ChessFight.RagdollLab.Editor
         const ulong Me = 1000, Other = 2000;
         static FakeCarrier fake;
         static uint fedSequence;
-        static byte fedSkills;
+        static byte fedSkills, fedShoves;
         static int tapeFrom, tapeNext;
         static float tapeStart, replayStart, stepStart;
         static List<FakeCarrier.Packet> tape;
@@ -48,11 +49,13 @@ namespace ChessFight.RagdollLab.Editor
         static RagdollPawn OtherPawn => Yard != null && Yard.Net != null ? Yard.Net.PawnOfPlayer(Other) : null;
 
         // One packet of the other player's keys, as its PC would send them.
-        static void Feed(Vector2 move, float camYaw, bool use = false, bool usePress = false)
+        static void Feed(Vector2 move, float camYaw, bool use = false, bool usePress = false, bool snow = false, bool shovePress = false,
+                         PieceKind piece = PieceKind.Pawn, bool black = false, Vector3 aimPoint = default)
         {
             if (fake == null) return;
             if (usePress) fedSkills++;
-            var i = new YardInput { move = move, camYaw = camYaw, camPitch = 0f, use = use, skills = fedSkills };
+            if (shovePress) fedShoves++;
+            var i = new YardInput { move = move, camYaw = camYaw, camPitch = 0f, use = use, skills = fedSkills, shoves = fedShoves, snow = snow, piece = piece, black = black, aimPoint = aimPoint };
             fake.Inbox.Enqueue(new FakeCarrier.Packet { peer = Other, bytes = (byte[])YardWire.Input(fake.Match, ++fedSequence, 0, i).Clone() });
         }
 
@@ -76,6 +79,7 @@ namespace ChessFight.RagdollLab.Editor
 
         static void AddNetSteps()
         {
+            AddSnowPacketSteps();   // R1159
             Add("the online yard: the packets", 0.2f, () =>
             {
                 var sent = new YardInput { move = new Vector2(-0.5f, 1f), camYaw = 271.5f, camPitch = -23.25f, grab = true, sprint = true, use = true,
@@ -120,7 +124,7 @@ namespace ChessFight.RagdollLab.Editor
                 fake.In.Add(Me);
                 fake.In.Add(Other);
                 fedSequence = 0;
-                fedSkills = 0;
+                fedSkills = fedShoves = 0;
                 Yard.Net.Carrier = fake;
             });
             Add("the online yard: a second player", 0.8f, () =>
@@ -140,6 +144,8 @@ namespace ChessFight.RagdollLab.Editor
             AddChessSteps();
             // R967: the emotes with the second player here, this PC simulating (PracticeYardValidation.Emote.cs).
             AddNetEmoteSteps();
+            // R1159: what the second player wants to be, and its snowball (PracticeYardValidation.Snow.cs).
+            AddNetSnowSteps();
             // Its keys: forward with its camera looking back the way this yard's start faces (away from the spawn).
             Add("the online yard: the second player walks", 0f, () =>
             {
@@ -179,12 +185,18 @@ namespace ChessFight.RagdollLab.Editor
                       e.Now + ", " + M(away) + " m from the perch, the rider " + M(seated) + " m from the eagle's middle");
                 // What this PC sent while it flew is the tape; now the other player's PC simulates.
                 tape = fake.Sent.GetRange(tapeFrom, fake.Sent.Count - tapeFrom);
-                tape.RemoveAll(p => p.reliable || p.peer != Other);
+                tape.RemoveAll(p => (p.reliable && YardWire.TypeOf(p.bytes) != YardWire.TypeSnow) || p.peer != Other);
                 tapeFrom = fake.Sent.Count;
+                BeginSnowReplay();   // R1159: this PC's pawn turned black and threw a snowball meanwhile
                 fake.Owner = Other;
                 tapeNext = 0;
                 replayStart = Time.realtimeSinceStartup + 0.1f;
-            }, () => { Feed(new Vector2(0f, 1f), Eagle(1).Perch.yaw); return Eagle(1).Now == YardEagle.Mode.Flying && Time.time - stepStart > 4.5f; }, 9f);
+            }, () =>
+            {
+                Feed(new Vector2(0f, 1f), Eagle(1).Perch.yaw);
+                SnowForTape(Time.time - stepStart);
+                return Eagle(1).Now == YardEagle.Mode.Flying && Time.time - stepStart > 4.5f;
+            }, 9f);
             Add("the online yard: another PC simulates", 0f, () =>
             {
                 var e = Eagle(1);
@@ -210,11 +222,13 @@ namespace ChessFight.RagdollLab.Editor
                       + ", delay " + M((float)Yard.Net.DelayMs) + " ms");
                 Check("N12 this PC's own pawn is drawn where the simulating PC has it", (Pawn.Hips.position - mineAt).magnitude < 0.6f,
                       "hips " + V(Pawn.Hips.position) + ", the packets' " + V(mineAt));
+                CheckSnowReplay();   // R1159
                 // (R967: this PC simulates again after the emotes' remote steps, AddRemoteEmoteSteps.)
             }, () =>
             {
                 // The tape, at the pace it was recorded.
                 float t = Time.realtimeSinceStartup - replayStart;
+                WatchSnowReplay();
                 while (tapeNext < tape.Count && tape[tapeNext].at - tapeStart <= t)
                 {
                     fake.Inbox.Enqueue(new FakeCarrier.Packet { peer = Other, bytes = tape[tapeNext].bytes });
@@ -222,6 +236,7 @@ namespace ChessFight.RagdollLab.Editor
                 }
                 return tapeNext >= tape.Count - 6 && tape.Count > 60;
             }, 12f);
+            AddRemoteRideSteps();   // R1135
             // R967: an emote told by the simulating PC, and this PC's key as an ask; the last step hands the yard back.
             AddRemoteEmoteSteps();
             Add("the online yard: this PC simulates again", 0.6f, () =>
