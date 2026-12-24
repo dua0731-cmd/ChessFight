@@ -1021,3 +1021,15 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **이렇게 한다:** ① 바뀌지 않은 글은 다시 만들지 않는다(같은 요소를 그대로 둔다) ② 한글 · 한자가 자주 바뀌는 화면은 큰 장을 가진 글꼴을 준다(`RuntimePanels.ChatFace`, `unityFontDefinition`이 `unityFont`를 이긴다).
 - **글꼴을 만들 때의 함정 셋:** ① `FontAsset.CreateFontAsset(Font, 크기, …)`와 이름으로 만드는 길은 OS 글꼴이면 준 크기를 버리고 90 · 1024로 돌아간다. `Font.GetPathsToOSFonts()`의 **파일 경로**로 만든다 ② `getFontFeatures`가 켜져 있으면 새 글자가 나온 프레임마다 글꼴 파일의 글자 쌍 표 전체를 뒤져 맑은 고딕에서 25 ms가 든다. 끈다(글자 쌍 간격을 안 맞추지만 채팅 크기에서는 차이가 안 보였다) ③ 굵은 글씨의 두께는 (여백 + 1) ÷ 크기를 따른다. 원래의 (9 + 1) / 90과 같게 고른다(45와 4).
 - **배치 Unity에서 글자를 치는 법:** 창에 초점이 없으면 UI Toolkit이 키를 버린다. `Event.QueueEvent`(리플렉션)로 넣고 `DefaultEventSystem.IsEditorRemoteConnected`가 참을 돌려주게 하면 실제 입력 칸까지 간다(`ChatTypingCheck.cs`).
+
+## 198. 닫힌 모양의 면이 안팎이 뒤집히면 "아래 것이 뚫고 올라온" 것처럼 보인다 (R1176, 2026-12-24)
+
+- **증상:** 식탁보가 접시 바닥을 뚫는 것처럼 보인다. 높이를 재면 접시가 분명히 위에 있다.
+- **까닭:** `bh_kit.lathe`는 단면을 아래에서 위로 적는다고 보고 면의 방향을 정한다. 접시 · 쟁반처럼 단면이 바깥으로 나갔다가 되돌아오면 면이 안쪽을 향한다. 그러면 앞면은 안 그려지고 안쪽 바닥면만 그려져 접시 아래의 천이 비친다.
+- **이렇게 한다:** 닫힌 모양은 부피의 부호를 본다(음수면 뒤집힘). `lathe`가 이제 스스로 뒤집고, 이미 만든 FBX는 `ArtSource/PawnRush/BanquetHall/bh_flip_fbx.py`로 고친다. "겹쳐 보인다"는 말을 들으면 높이보다 먼저 면의 방향을 본다.
+
+## 199. 구간의 입구 자리는 프리팹에도 저장돼 있다 (R1176, 2026-12-24)
+
+- **증상:** 코드의 `Section.Entry`를 옮겼는데 판을 이어 붙일 때는 옛 자리로 붙는다(겪기 전에 코드에서 찾음).
+- **까닭:** 코드로 짓는 구간도 프리팹의 `PawnRushSection.entry`가 저장된 값이다. 빌더의 `Describe`는 깨어난 뒤에야 덮어쓴다.
+- **이렇게 한다:** 입구 · 출구를 옮기면 `Assets/Prefabs/PawnRushSections/<구간>.prefab`의 `entry` · `exit`와 `Tools/BotRoutes/sections.json`을 함께 고친다. 그 자리를 지나던 봇 길 조각은 `Tools/BotRoutes/drop_pieces.py`로 뺀다.

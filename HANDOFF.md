@@ -28,6 +28,16 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1176 · 2026-12-24 · 대연회장: 홀이 한눈에 보이는 새 입구, 식탁보 · 왈츠 지름길 · 초코분수 · 샹들리에 · 통과 빵파레 (코드 · 모델 · 봇 길 · 문서, 프로토콜 v96, 브랜치 `claude/project-thread-2qdaxc`, main 아님, 사용자 Unity · Steam 미확인):** 사용자 12-24, 플레이한 뒤 스크린샷과 함께(전문은 [REQUIREMENTS R1176](Docs/Project/REQUIREMENTS.md)): "처음 보는 광경이 벽이야. 심지어 오른쪽으로 이동해야해."
+> - **입구:** 칸막이와 옆 복도를 없애고, 문을 식탁 정면(x 17)의 4.8 m 높은 층계참으로 옮겼다. 들어서면 홀 전체가 내려다보이고 계단이 곧장 식탁으로 내려간다. 떨어지면 비탈로 돌아 올라온다. → `GrandBanquetHallBuilder.Entrance.cs`, `GrandBanquetHallDressing.Entrance.cs`
+> - **식탁보:** 까닭은 둘. 접시 · 쟁반 모델의 면이 안팎이 뒤집혀 속이 비쳤고(FBX 넷을 고침), 천의 물결이 접시 바닥보다 높았다(접시 밑에서는 물결을 0으로).
+> - **왈츠:** 한 바퀴 더 돈 사람이 큰 북으로 뛰던 자리를 못 잡는 금빛 파이프 칸막이(높이 13.6 m)로 막았다.
+> - **초코분수:** 단 위에 선 폰은 가장자리로 천천히 미끄러진다. 넘어뜨리지 않는다. 전에는 닿지 않는 높이(0.5 m)를 보고 있어 한 번도 작동하지 않았다.
+> - **샹들리에:** 막대를 없애고, 줄이 천장 아래로 내린 금띠 들보에서 바로 시작한다. 흔들림 · 줄 길이 · 판정은 그대로.
+> - **통과:** 빵파레 소리와 색종이를 뺐다.
+> - **한 짝:** 구간의 입구 자리가 (0, 0, 0) → (17, 4.8, 0)이라 프리팹의 `entry`도 같이 고쳤다. 옛 입구를 지나던 봇 길 21조각은 뺐다(`Tools/BotRoutes/drop_pieces.py`).
+> - 점검: Core 357 · 모의 세션 255 통과, 리눅스 컴파일에서 이 일의 새 오류 없음, 새 도형을 실제 모델과 함께 그려 AI가 봄. **Unity에서는 아직 안 돌림.** 볼 것은 [VALIDATION R1176](Docs/Network/VALIDATION.md).
+
 > **R1127 ⑥ 규칙 · 2026-12-24 · 카메라 실루엣: 스킬 밧줄 위의 파란 얼룩, 바짝 붙은 난간 뒤의 구멍 (코드 · 점검 도구 · 문서, 프로토콜 v94 그대로, 메인 기획자 카드 선택 "점검 통과하면 main에 올리기"로 main에 커밋(12-24), 사용자 Unity · Steam 미확인):** 12-22에 실루엣을 점검하다 AI가 찾은 두 흠.
 > - **난간 · 판자:** 폰이 바짝 붙은 얇은 것 뒤에서 실루엣에 구멍이 났다. → 코스 판정이 눈과 폰 사이에 걸려 있으면 폰에서 0.05 m(발밑 0.25 m) 넘게 앞의 것은 모두 가린 것으로 친다(그전에는 늘 0.25 m).
 > - **밧줄 · 사슬:** 스킬의 밧줄이나 사슬이 내 폰에 감기면 그 위에 파란 얼룩이 생겼다. → 표시 · 채움 · 테두리를 같은 거리로 당기고, 스킬 그림이 폰에 감겨 있는 동안만 그 거리를 0.4 m로 한다. 숫자와 까닭은 [CAMERA_FOLLOW 4-3](Docs/Player/CAMERA_FOLLOW.md), 코드는 `CameraSilhouette` · `CameraSight.Covered`, 스킬 그림의 자리는 `SkillInkKit`이 알린다(소드 파이트의 규칙 · 그림은 그대로).
@@ -118,8 +128,6 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **만드는 중(12-24 낮):** dy가 준 원화로 멀티뷰를 새로 그리고 Tripo로 몸과 날개를 한 번씩 뽑았다(합쳐 115 크레딧, dy 승인. **더 쓰려면 다시 묻는다**). 날개는 통째로 뽑아 깃 경계에서 나눴고 큰 깃이 한 장씩 움직인다(dy에게 영상으로 보임). 몸을 손본 뒤 뼈대 · 움직임 · 표정을 옮긴다. 아직 게임에 없다.
 > - 일부러 뒤에 남은 고수를 못마땅하게 보는 이스터에그는 넣지 않았다(dy가 생각 중). [만드는 법](ArtSource/Tutorial/README.md), 볼 것 [VALIDATION R1151](Docs/Network/VALIDATION.md).
 
-> **R1156 · 2026-12-23 · 봇: 온라인에서 막히면 스스로 빠져나옴, 방장 PC 렉:** 4초 동안 밀어도 1 m를 못 벗어나면 물러나기, 돌기, 다른 길, 마지막에는 사람의 R과 같은 규칙으로 되돌아가기. 순간이동 없음. `Core/BotUnstick.cs` · `PawnRushBotRunner.Unstick.cs`, 끄는 스위치 `-botNoUnstick`. 볼 것 [VALIDATION R1156](Docs/Network/VALIDATION.md).
-
 ## 1. 현재 상태 스냅샷
 
 지금 상태만 적는다. 줄마다의 자세한 옛 설명은 [기록 보관 §2](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에 있다.
@@ -127,7 +135,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
-| 프로토콜 | **v94**(`SteamSession.Protocol`, R1155. 12-24 저녁 전의 main은 v93이라 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
+| 프로토콜 | **v96**(`SteamSession.Protocol`, R1176 대연회장 입구. v95는 정원 브랜치가 씀. main은 아직 v94라 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
 | 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(dy).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
 | Unity | 6000.3.11f1, Windows, URP 17.3, 레거시 Input Manager(Old) |
@@ -207,7 +215,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1173**부터 기록한다(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24), R1171 캐릭터 모델(`claude/project-thread-0zmpva`).
+다음 새 요청은 **R1177**부터 기록한다(R1173 ~ R1176은 12-24의 맵 피드백 브랜치들이 쓴다. R1176은 대연회장)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24), R1171 캐릭터 모델(`claude/project-thread-0zmpva`).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
@@ -258,7 +266,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 3-3 국왕 집무실(R1111 · R1126) | 3-1의 확인이 끝난 뒤 모델링([시작 메모](ArtSource/PawnRush/KingsCabinetModels/PLAN.md), 제작 R 번호를 새로 받음). 메모는 구조 A 기준이라 새 구조에 맞춰야 함 |
 | 왕실 옷방 | 사용자가 보고 고칠 것과 정할 것(전체 길이, 두 길의 균형, 옷장 지붕 문의 경첩 쪽, 올라타는 곳의 튕김 때문에 **공용 폰 코드를 고칠지** — 설계서 §32.3)은 [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_DESIGN_v0.2.md) §28 ~ §35. 큰 상자의 순간이동 · 반지와 왕관의 밀어냄이 온라인에서 한 번씩 같게 일어나는지 확인 |
 | 왕실 금고실(R958) | 밸런스는 사용자가 정함: 경비원 `RoyalVaultRules.Guard*`, 길이 `GemPhase` · `BridgeSlot`([문서 §12](Docs/PawnRush/PAWN_RUSH_ROYAL_VAULT.md)) |
-| 대연회장 | 들어가는 복도에서 홀의 꾸미지 않은 바깥벽이 보임: 복도에 지붕을 씌울지, 정면을 모델링할지(R960). 사본 Unity의 `Tools/Run-GrandBanquetHall.ps1`은 R1027 · R1045 · R1059 뒤로 안 돌림 |
+| 대연회장 | **R1176(12-24)의 새 입구 · 들보 · 파이프 칸막이를 Unity에서 본다.** 새 조명 브랜치 `8ltvj4`를 합칠 때 `GfxMapLights.cs`(입구 등)와 `GrandBanquetHallDressing.Hall.cs`가 겹치고, 그 조명은 옛 입구(x 0) 기준이다. 들어가는 복도에서 홀의 꾸미지 않은 바깥벽이 보임: 복도에 지붕을 씌울지, 정면을 모델링할지(R960). 사본 Unity의 `Tools/Run-GrandBanquetHall.ps1`은 R1027 · R1045 · R1059 뒤로 안 돌림 |
 
 ### 3-4. 출시 전
 

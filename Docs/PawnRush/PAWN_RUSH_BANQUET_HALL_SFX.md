@@ -63,7 +63,7 @@
 | 15 | `BhCurtainDraw` 반복 | ⑤ 막 | 6 ~ 11초(열림) · 13 ~ 15초(닫힘, 음높이 1.25) — 레일 고리 + 무거운 벨벳 | 남 · 북쪽 맨 앞 자락을 따라감 · 4 ~ 30 m | RMS −27 |
 | 16 | `BhChocolateLoop` 반복 | ⑥ 초콜릿 분수 | 늘 — 걸쭉하게 흘러내리는 소리 | 분수 가운데 · 4 ~ 30 m | RMS −30 |
 | 17 | `BhChandelierSwing` 0.7초 | ⑦ 샹들리에 열 줄 · 5초 | 줄마다 흔들림의 양 끝(2.5초마다) — 수정 '짤랑' + 사슬 삐걱. 긴 줄(8 m)은 낮은 음 | 줄 끝 · 3 ~ 16 m | −26 |
-| 18 | `BhArrival` 1.2초 | ⑧ 왕의 발코니 | 내 폰이 발코니에 처음 설 때 — 짧은 왕실 나팔 | 2D · 내 PC만 | −21 |
+| ~~18~~ | ~~`BhArrival`~~ | ⑧ 왕의 발코니 | **R1176에 뺌**(사용자 12-24 "마지막에 통과하면 나오는 빵파레는 없애줘") | — | — |
 
 - 17은 신호 구실도 한다: 이웃 줄은 반 박자 어긋나 **흔들림의 끝에서 만나므로**, '짤랑'이 곧 옮겨 잡을 때다.
 - 9 · 14는 올라탄 사람에게 주로 들린다. 올라탄 쟁반 · 여왕이 소리 없이 미끄러지면 장난감 같지 않고 허전하다.
@@ -149,7 +149,6 @@
 | `BhCurtainDraw` | loop 2.5 s | heavy velvet stage curtain drawn along a brass rail: metal rings sliding and thick fabric dragging |
 | `BhChocolateLoop` | loop 6 s | thick melted chocolate pouring down a fountain in slow heavy sheets, glossy viscous glugging |
 | `BhChandelierSwing` | 0.7 s | a swinging crystal chandelier reaching the end of its swing: scattered crystal drops tinkling with a soft brass chain creak |
-| `BhArrival` | 1.2 s | very short royal trumpet fanfare flourish in F major, two bright trumpets, a clear ending |
 | `BhCurtainMeet` | 0.4 s | two heavy velvet curtains swinging closed and meeting, soft deep fabric thud |
 | `BhGreatChandelier` | loop 6 s | very quiet shimmer of many crystal drops trembling on a huge chandelier, delicate and sparse |
 | `BhGuestsToast` | 1.0 s | a dozen diners tapping spoons on crystal glasses in approval, bright scattered ringing |

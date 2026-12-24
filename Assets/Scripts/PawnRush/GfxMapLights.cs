@@ -401,7 +401,7 @@ namespace ChessFight.PawnRush
                 pearl, 448, 34, 79, 47);
             Spot("wash", "Balcony arch", new Vector3(0, 18.2f, 61), new Vector3(0, 4, 10),
                 honey, 171, 20, 85, 40);
-            Spot("wash", "Entry arch", new Vector3(0, 14, 10), new Vector3(0, -5, -10),
+            Spot("wash", "Entry arch", new Vector3(17, 18.8f, 10), new Vector3(0, -5, -10),
                 honey, 220, 22, 78, 41);
             Spot("bounce", "Table end", new Vector3(19.6f, 16, 47), new Vector3(.5f, -12, -6),
                 silk, 198, 21, 76, 42, true);

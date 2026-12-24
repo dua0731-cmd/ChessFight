@@ -38,10 +38,18 @@ namespace ChessFight.PawnRush
             var stone = Mat("BH_Stone");
             if (stone != null)
             {
+                // R1176: the wall round and under the raised doorway: its arch is 22.4 m wide and its floor 4.8 m up (the
+                // corridor's floor lies in the opening).
+                Box(stone, 18.3f, 1.9f, -.45f, 25f, 3.8f, .98f);
+                Box(stone, 8.35f, 4.32f, -.45f, 5.1f, 1.08f, .98f);
+                Box(stone, 26.95f, 4.32f, -.45f, 7.7f, 1.08f, .98f);
+                Box(stone, 28.75f, 18.4f, -.45f, 1.7f, 27.2f, .98f);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Box(stone, side * 12.4f, 16f, -.45f, 2.64f, 32.16f, .98f);
-                    Box(stone, side * 21.6f, 16f, -.45f, 2.64f, 32.16f, .98f);
+                    // R1176: the south doorway is at x 17, and its bays and pilasters changed places with it
+                    // (GrandBanquetHallDressing.Entrance): the joints that were at 12.4 and 21.6 are at -3.2 and 6.
+                    Box(stone, side < 0 ? -12.4f : -3.2f, 16f, -.45f, 2.64f, 32.16f, .98f);
+                    Box(stone, side < 0 ? -21.6f : 6f, 16f, -.45f, 2.64f, 32.16f, .98f);
                     Box(stone, side * 10.5f, 16f, 72.45f, 2.64f, 32.16f, .98f);
                     Box(stone, side * 20.65f, 16f, 72.45f, 2.64f, 32.16f, .98f);
                     for (int i = 0; i <= 7; ++i)

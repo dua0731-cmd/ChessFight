@@ -10,7 +10,7 @@ namespace ChessFight.PawnRush
     // Design and the numbers' reasons: Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md (its '회색 상자' part lists what
     // the grey box changed); ArtSource/PawnRush/BanquetHall/banquet_layout.py worked the numbers out.
     //
-    //   entry, the screens passage and the servery (south)
+    //   entry: the doorway over the servery, the grand stair down to it (R1176, .Entrance.cs)
     //   1 the waiters' parade: ride a tray past the counter, climb its plate stack, step off onto the long table
     //   2 the magician's tablecloth trick: north along the table, on a plate when the drum roll ends
     //   3 the cloche lifts: board a platter, ride it up inside the shut cloche to the royal dais (R825, R828)
@@ -23,7 +23,7 @@ namespace ChessFight.PawnRush
     //     one is loose and falls with its rider - the stretch where those behind catch up; candle beams to choose from)
     //   8 the king's balcony, where the last ropes end (the exit; R825: the champagne tower is gone)
     //
-    // Section frame: x east, y up, z north (the way in), metres; entry (0, 0, 0) in the middle of the south doorway, exit
+    // Section frame: x east, y up, z north (the way in), metres; entry (DoorX, EntryY, 0) in the middle of the south doorway, exit
     // (0, BalconyY, HallZ1). Every mover is a pure function of the obstacle clock (BanquetMovers, BanquetDevices,
     // RopeLine): nothing is sent.
     public static partial class GrandBanquetHallBuilder
@@ -44,7 +44,7 @@ namespace ChessFight.PawnRush
         public const float CounterX0 = 22f, CounterX1 = 26f, CounterZ0 = 4f, CounterZ1 = 12f, KitchenZ1 = 4f, PantryZ0 = 26f;
 
         // 2. The long table and the tablecloth trick (a 10 s cycle: lies 3.5, drum roll 2, pull 0.3, gone 2.2, laid 2).
-        public const float TableX0 = 14f, TableX1 = 26f, TableZ0 = 18f, ClothZ1 = 50f, RunnerX = 20f, PlateR = 1.2f, LandingZ = 9f;
+        public const float TableX0 = 14f, TableX1 = 26f, TableZ0 = 18f, ClothZ1 = 50f, RunnerX = 20f, PlateR = 1.2f, LandingZ = 10.6f;
         public static readonly float[] PlateZ = { 23f, 29f, 35f, 41f, 47f };
 
         // 3. The cloche lifts at the table's north end, against the dais (R825, ClocheLift): a platter 0.12 m over the table
@@ -94,7 +94,14 @@ namespace ChessFight.PawnRush
         //    이해가 안 가").
         public const float BuffetX1 = -23.5f, BuffetZ0 = 3f, BuffetZ1 = 17f, BuffetY = StageY;
         public static readonly Vector2 Fountain = new Vector2(-27.7f, 9.2f);
-        public const float BowlR = 4.2f, BowlTop = 7.9f, Flow = .3f, DomeFlow = 0f, StillBand = .45f;
+        public const float BowlR = 4.2f, BowlTop = 7.9f, Flow = .3f, StillBand = .45f;
+        // R1176 (the user 12-24: "초코분수도 사실상 의미가 없어. 어차피 벽을 탈 땐 스테미나가 안차서 벽을 잡고 가만히 있을 이유가
+        // 없는데 … 중간 단에 멈춰있을 때도 흘러내리게 해줘. 미끄러지는거지 캐릭터가 넘어지게 하는건 아니야"): the chocolate also
+        // runs outward over the middle tiers' tops and over their rims. Whoever stands there idle is carried off (from
+        // where a climb ends, .63 m inside the rim, in about a second) and comes down on its feet on the tier under it
+        // (2.8 m; a pawn falls over from 4.1 m). Walking in against it (2.5 m/s) holds the place while the stamina comes
+        // back. The top one stays still: the leap to the loft's ladder is taken from it.
+        public static readonly float[] TopFlow = { .6f, .6f, 0f };
         public static readonly float[] TierR = { 3.3f, 2.3f, 1.3f };
         public static readonly float[] TierTop = { 10.733f, 13.567f, 16.4f };
         public const int Ripples = 4;   // on each tier, 0.71 m apart
@@ -201,6 +208,7 @@ namespace ChessFight.PawnRush
             var b = new CourseBuilder(Look.Kit, content.transform);
 
             Shell(b);
+            Entrance(b);
             Servery(b);
             WaitersParade(b);
             LongTable(b);
@@ -224,33 +232,27 @@ namespace ChessFight.PawnRush
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 
-        // ------------------------------------------------------------------ the shell, the screens
+        // ------------------------------------------------------------------ the shell
 
         static void Shell(CourseBuilder b)
         {
             Floor(b, "BH hall floor", HallX0, HallX1, 0f, HallZ1, 0f);
             Wall(b, "BH hall wall W", HallX0 - 1f, HallX0, 0f, Ceiling, 0f, HallZ1);
             Wall(b, "BH hall wall E", HallX1, HallX1 + 1f, 0f, Ceiling, 0f, HallZ1);
-            Wall(b, "BH hall wall S-W", HallX0 - 1f, -6f, 0f, Ceiling, -1f, 0f);
-            Wall(b, "BH hall wall S-E", 6f, HallX1 + 1f, 0f, Ceiling, -1f, 0f);
-            Wall(b, "BH entry lintel", -6f, 6f, 7f, Ceiling, -1f, 0f);
+            // R1176: the doorway over the servery (.Entrance.cs); under its floor the wall goes on (the corridor's own floor, 1 m
+            // thick, lies in the opening).
+            Wall(b, "BH hall wall S-W", HallX0 - 1f, DoorX - DoorHalf, 0f, Ceiling, -1f, 0f);
+            Wall(b, "BH hall wall S-E", DoorX + DoorHalf, HallX1 + 1f, 0f, Ceiling, -1f, 0f);
+            Wall(b, "BH hall wall S under the doorway", DoorX - DoorHalf, DoorX + DoorHalf, 0f, EntryY - 1f, -1f, 0f);
+            Wall(b, "BH entry lintel", DoorX - DoorHalf, DoorX + DoorHalf, EntryY + DoorH, Ceiling, -1f, 0f);
             Wall(b, "BH hall wall N-W", HallX0 - 1f, -6f, 0f, Ceiling, HallZ1, HallZ1 + 1f);
             Wall(b, "BH hall wall N-E", 6f, HallX1 + 1f, 0f, Ceiling, HallZ1, HallZ1 + 1f);
             Wall(b, "BH hall wall N under the balcony", -6f, 6f, 0f, BalconyY - .6f, HallZ1, HallZ1 + 1f);
             Wall(b, "BH exit lintel", -6f, 6f, BalconyY + 8f, Ceiling, HallZ1, HallZ1 + 1f);
 
-            // The screens: the passage from the doorway along the south wall is shut off from the hall, and they turn north
-            // round the servery to the seated guests. Nothing from the passage reaches the dance floor.
-            Wall(b, "BH screen S", BuffetX1, 13.2f, 0f, 6f, ScreenZ - .2f, ScreenZ + .2f);
-            Wall(b, "BH screen E", 12.8f, 13.2f, 0f, 6f, ScreenZ + .2f, TableZ0);
-            Paint(b, "BH screen cap S", V(BuffetX1, 6f, ScreenZ - .3f), V(13.3f, 6.3f, ScreenZ + .3f), Brass);
-            // R817: the passage goes one way, east to the servery; its west end (nothing there) is shut at the doorway.
-            Wall(b, "BH passage end", -6.4f, -6f, 0f, 6f, 0f, ScreenZ - .2f);
-
             var start = new GameObject("Start").transform;   // where the map test drops the pawn
             start.SetParent(b.parent, false);
-            start.localPosition = V(0f, 0f, 3f);
-            start.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            start.localPosition = V(DoorX, EntryY, .8f);
         }
 
         // ------------------------------------------------------------------ the servery, the kitchen and the pantry
@@ -258,7 +260,6 @@ namespace ChessFight.PawnRush
         static void Servery(CourseBuilder b)
         {
             Wall(b, "BH counter", CounterX0, CounterX1, 0f, TrayY, CounterZ0, CounterZ1).AddComponent<CourseFloor>();
-            b.RampX("BH counter ramp", CounterZ0 + 1f, CounterZ1 - 1f, CounterX0 - 7f, CounterX0, 0f, TrayY, 1f);
             for (int i = 0; i < 3; i++)
                 YardKit.Cylinder(b.parent, "BH spare plates", V(23f + i * 1.1f, TrayY + .4f, 5.2f), Vector3.up, 1f, .8f, Cloth, YardKit.Solid.None);
 
@@ -326,7 +327,7 @@ namespace ChessFight.PawnRush
             YardKit.Box(cloth, "BH cloth", V(0f, .02f, length * .5f), V(TableX1 - TableX0 + .3f, .04f, length), Cloth, YardKit.Solid.None);
             YardKit.Box(cloth, "BH runner", V(RunnerX - mid, .045f, length * .5f), V(5f, .02f, length - 2f), Runner, YardKit.Solid.None);
             trick.gameObject.AddComponent<TableclothTrick>().Configure(V(TableX0, TableY, TableZ0), V(TableX1, TableY, ClothZ1), plates, PlateR,
-                                                                       LandingZ, cloth, Cloth, Look.Comb);
+                                                                       LandingZ, TrayY, cloth, Cloth, Look.Comb);
 
             // The magician at the south end, on the floor, holding the cloth's end (a picture: the thrown fly over him).
             var mage = Root(b, "BH magician", V(RunnerX, 0f, 15.2f));
@@ -553,6 +554,7 @@ namespace ChessFight.PawnRush
                 YardKit.Ball(b.parent, "BH musician head", at + V(0f, 4.1f, 0f), 1f, Figure, YardKit.Solid.None);
             }
             Timpani(b);
+            OrganCase(b);
         }
 
         // The rostrum: a walnut riser on the stage's front from the small drum's rim to the stage's north end, its top a
@@ -584,7 +586,8 @@ namespace ChessFight.PawnRush
 
         // The buffet's east edge is 4.1 m from a queen's shoulders at her stop beside it: too far to jump. Its skirts are not
         // climbed. On it the fountain: a bowl (a 0.5 m step) and three tiers of chocolate flowing down from rim to foot, each
-        // climbed against the flow (R828), ripples running down the whole of it; their tops (rings a metre deep) are still.
+        // climbed against the flow (R828), ripples running down the whole of it; the lower two's tops (rings a metre deep) run
+        // outward (R1176, TopFlow).
         static void Buffet(CourseBuilder b)
         {
             Wall(b, "BH dessert buffet", HallX0, BuffetX1, 0f, BuffetY, BuffetZ0, BuffetZ1).AddComponent<CourseFloor>();
@@ -597,7 +600,7 @@ namespace ChessFight.PawnRush
                 var tier = YardKit.Cylinder(b.parent, "BH chocolate tier " + (k + 1), V(f.x, (below + TierTop[k]) * .5f, f.y), Vector3.up,
                                             TierR[k] * 2f, TierTop[k] - below, ChocolateFlowing, YardKit.Solid.Solid);
                 tier.AddComponent<CourseFloor>();
-                tier.AddComponent<ChocolateFlow>().Configure(Flow, DomeFlow, StillBand);
+                tier.AddComponent<ChocolateFlow>().Configure(Flow, TopFlow[k], StillBand);
                 // Its ripples (pictures, ChocolateRipples): on its axis at its foot.
                 var ripples = Root(b, "BH chocolate ripples " + (k + 1), V(f.x, below, f.y));
                 var rings = new Transform[Ripples];
@@ -660,8 +663,10 @@ namespace ChessFight.PawnRush
         // R818 (the user: "샹들리에가 샹들리에처럼 안생겼어 … 디자인적으로 신경써서"): each rope is a gilded crown chandelier
         // on its chain (BanquetChandelierShape.Hanging - the hook, the chain, the crown cap, fanned chains, the stem, an
         // upper and a main ring of candles, crystal drops, and at the rope's end the hoop a pawn hangs from), turned with
-        // the rope; above its pivot a still rod to a rose on the ceiling, with a swivel at the pivot. The rope draws
-        // nothing itself.
+        // the rope. The rope draws nothing itself. R1176 (the user 12-24: "샹들리에도 어색해. 천장에서 막대가 아래로 뻗어있고 거기서부터
+        // 샹들리에 줄이 시작되어 흔들리는 것처럼 보이는데 이상해. 천장을 낮추던 줄을 어떻게 고치던 봤을 때 이상하지 않도록 해줘"): the
+        // still rods from the ceiling down to the pivots (8 - 10 m) are gone; a girder runs over each line of ropes and the
+        // chains start at its underside (Girders).
         static void Chandeliers(CourseBuilder b)
         {
             int ranks = RopeAlong.Length;
@@ -683,10 +688,7 @@ namespace ChessFight.PawnRush
                     var look = b.Group("BH chandelier look", pivot);
                     Picture(look, "BH chandelier", BanquetChandelierShape.Hanging(RopeL[k]));
                     look.gameObject.AddComponent<ChandelierLook>().Configure(rope);
-                    YardKit.Cylinder(b.parent, "BH chandelier rod", V(x, (y + Ceiling) * .5f, z), Vector3.up, .09f, Ceiling - y, Brass, YardKit.Solid.None);
-                    YardKit.Ball(b.parent, "BH chandelier swivel", V(x, y + .02f, z), .24f, Brass, YardKit.Solid.None);
-                    YardKit.Cylinder(b.parent, "BH ceiling rose", V(x, Ceiling - .12f, z), Vector3.up, 1.1f, .24f, Brass, YardKit.Solid.None);
-                    // R905: the chain a loose chandelier's winch pays out, from the swivel down to where it hangs then
+                    // R905: the chain a loose chandelier's winch pays out, from the pivot down to where it hangs then
                     // (LooseChandeliers stretches it; nothing of it shows while the chandelier hangs at its pivot).
                     var chain = YardKit.Cylinder(b.parent, "BH chandelier paid-out chain", V(x, y - 1f, z), Vector3.up, 1f, 2f, Brass, YardKit.Solid.None);
                     chain.SetActive(false);
@@ -695,7 +697,44 @@ namespace ChessFight.PawnRush
             }
             b.Group("BH loose chandeliers").gameObject.AddComponent<LooseChandeliers>()
              .Configure(ropes[0], ropes[1], RopeL, phases[0], phases[1], RopeSwing, RopePeriod, ChandelierSink, chains, .09f);
+            Girders(b);
         }
+
+        // R1176: what the chandeliers hang from: walnut girders along the hall over the two lines of ropes - a pair before the
+        // great chandelier, a pair after it, as the pivots are lower there - tied together across the hall and hung from the
+        // ceiling by posts at the ties' ends; under them, at every pivot, a walnut hanger with the hook the chain starts at.
+        // Pictures, far over every head: the ropes swing under them, the beams' and the great chandelier's chains (x 4.25 and
+        // x 0) go up between them.
+        public const float GirderOver = .12f, GirderPastS = 3.3f, GirderPastN = 5f, TieX = 6f;
+
+        static void Girders(CourseBuilder b)
+        {
+            void Pair(int first, int last)
+            {
+                float under = PivotY(first) + GirderOver;
+                float z0 = ScreenZ + RopeAlong[first] - GirderPastS, z1 = ScreenZ + RopeAlong[last] + GirderPastN;
+                foreach (float x in LinesX)
+                {
+                    Shape(b, "BH girder look", V(x, under, (z0 + z1) * .5f), 0f, BanquetHallShapes.Girder(z1 - z0)).Unshadowed();
+                    for (int k = first; k <= last; k++)
+                        Shape(b, "BH girder hanger look", V(x, PivotY(k), ScreenZ + RopeAlong[k]), 0f, BanquetHallShapes.Hanger(under - PivotY(k))).Unshadowed();
+                }
+                float tie = under + BanquetHallShapes.GirderH, top = tie + BanquetHallShapes.GirderH;
+                int ties = Mathf.Max(2, Mathf.RoundToInt((z1 - z0) / 9f) + 1);
+                for (int i = 0; i < ties; i++)
+                {
+                    float z = Mathf.Lerp(z0 + 1.2f, z1 - 1.2f, i / (float)(ties - 1));
+                    Shape(b, "BH girder tie look", V(0f, tie, z), 0f, BanquetHallShapes.Girder(2f * TieX, true)).Unshadowed();
+                    foreach (float s in new[] { -1f, 1f })
+                        Shape(b, "BH girder post look", V(s * (TieX - .4f), top, z), 0f, BanquetHallShapes.Post(Ceiling - top)).Unshadowed();
+                }
+            }
+            Pair(0, FirstLine - 1);
+            Pair(FirstLine, RopeAlong.Length - 1);
+        }
+
+        static void Unshadowed(this GameObject look) =>
+            look.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
         // R905: the candle beams, where a rope hands over to the next: a board across both lines of ropes hung by four
         // chains from the ceiling, its top a floor (green: a place to stand) and a checkpoint, three candles and crystal
@@ -781,8 +820,8 @@ namespace ChessFight.PawnRush
                 }
             }
             Vector2 P(float x, float z) => new Vector2(x, z);
-            Lay(0f, P(0f, 1.2f), P(0f, 3f), P(15f, 3f), P(15f, 8f));
-            Lay(TrayY, P(CounterX0 + .3f, 8f), P(CounterX1 - .6f, 8f));
+            Lay(EntryY, P(DoorX, .3f), P(DoorX, LandingEnd - .9f));
+            Lay(TrayY, P(DoorX, StairEnd + .8f), P(DoorX, StairEnd + 1.7f), P(CounterX0 + .5f, StairEnd + 1.7f), P(CounterX0 + .5f, 8f), P(CounterX1 - .6f, 8f));
             Lay(DaisY, P((ClocheX[0] + ClocheX[1]) * .5f, DaisZ + 1.3f), P(BanquetWaltz.BoardX, DaisZ + 1.3f), P(BanquetWaltz.BoardX, DaisZ + .9f));
             // R1027: from where the queen sets a pawn down to the north kettledrum; on the buffet from where the south one
             // throws to, to the fountain's bowl. R1045: along the rostrum (level with her shoulders) to its end at the small
