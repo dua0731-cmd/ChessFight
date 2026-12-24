@@ -28,6 +28,14 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1171 · 2026-12-25 · 기물 모델의 작은 손질: 비숍과 룩의 얼굴, 벽을 탈 때의 허리, 나이트의 갈기, 폰의 다리 (모델 · 코드 · 도구 · 문서, 프로토콜 v94 그대로, 브랜치 `claude/project-thread-0zmpva`, main에는 승규 님이 Unity에서 확인한 뒤에 합친다, 사용자 Unity · Steam 미확인):** dy "그냥 원래 지금 게임 상태에서 다리만 투명하게 하는 게 제일 베스트인 것 같아", "퀸은 리깅이 살짝 잘못됐어. 벽을 타고 오를 때 허리가 막 좌우로 실룩거려", "나이트 갈기 움직이게 하고 비숍 모델링 살짝 수정하고", "룩은 눈이 살짝만 더 네모나야 돼"
+> - **지금 모델 위에서 고칠 곳만 고쳤다.** 뼈대, 물리, 충돌체, 네트워크, 감정표현의 움직임은 그대로다. 12-24에 만들던 새 몸(팔과 장화가 이어진 몸)은 dy가 멈췄다.
+> - **허리와 목:** 게임은 기물을 파일보다 작게 그리는데(R668) 뼈 무게는 파일 크기로 정해져 있어서, 그려진 허리 위쪽이 거의 다 머리뼈에 달려 있었다. 퀸, 킹, 비숍, 나이트와 폰 러쉬의 룩을 고쳤다([PITFALLS 198](Docs/Environment/PITFALLS.md)).
+> - **나이트의 갈기**는 다섯 갈래가 용수철로 흔들린다(`PieceMane`, 그림만). **폰**은 신발 위의 짧은 다리를 떼고 신발 윗면을 막았다. **비숍**은 첫 비숍의 비율에 가깝게, **룩**은 눈 모서리만. 비숍과 룩의 눈은 일단 정한 것이라 dy에게 나중에 함께 다시 묻는다.
+> - **소드 파이트는 그대로다(R1025).** 그 모드가 재는 몸의 숫자를 고치기 전 모델에서 재어 `Resources/SwordBodies.asset`에 적어 두고 읽는다.
+> - 고치는 도구, 되돌리는 법, 고르지 않은 비숍과 룩의 눈은 [Tools/CharacterSkins](Tools/CharacterSkins/README.md), 무엇이 바뀌었는지는 [RAGDOLL "지금 모델에서 고친 곳"](Docs/Player/RAGDOLL.md).
+> - 점검: 컴파일 통과. dy PC의 Unity 사본에서 앞뒤를 같은 순서로 찍어 견줌: 넘어지고 날아간 42장면이 끝난 자리가 모두 같음, 소드 파이트 타격 점검의 결과도 전과 같음(27 통과, 8 실패는 전부터 같은 항목). 볼 것은 [VALIDATION R1171](Docs/Network/VALIDATION.md).
+
 > **R1174 · 2026-12-25 · 안내 글 겹침, 빠진 번역, 번역표 전체 시험 (코드 · 번역표 · 시험 · 문서, 프로토콜 v94 그대로, 12-25 main에 푸시, 사용자 Unity · Steam 미확인):** 사용자 "3번 진행 해주고 연습장에서 기물 스테미나랑 안내 글, 튜토리얼 스테미나랑 안내글 겹치고 인게임에서 안내글이 겹치는 부분이 있어 번역표 전부 시험 돌려줘"(미니게임 규칙 줄이 독수리 안내 위에 그려진 사진과 함께), "참고로 번역은 .(중앙), / 같은 건 쓰지 마"
 > - **겹침:** 경기 위에 뜨는 안내들이 저마다 제 자리를 정해서 겹쳤다. 이제 화면 가운데의 두 줄(위에서 아래로, 아래에서 위로)을 `Game/HudRows`가 나눠 준다. 혼자 뜨면 전과 같은 자리, 함께 뜨면 비켜선다. 실시간 순위와 스킬 칸도 피한다. 내가 떨어진 동안에는 미니게임 규칙 카드가 한 줄로 줄어든다. 새 안내도 여기에 자리를 묻는다 → [UI R1174](Docs/Architecture/UI.md#경기-위의-안내가-겹치지-않게-r1174-2026-12-25)
 > - **번역:** 한국어로만 나오던 줄(스킬 이름과 사용 중 설명, 기물 이름, 왕관 안내 등)을 네 언어로 채우고, 네 언어 모두에서 가운뎃점 · 빗금 · 줄표로 잇던 말을 풀었다. 인원은 "8명 중 1명"으로 쓴다. 번역표 1,850줄.
@@ -231,13 +239,14 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 dy가 하자고 하면 따로 만든다.
 - **R1151 독수리(새 모델은 아직 main에 없음):** 새 3D의 몸 손질 → 선 자세로 펴기 → 삼각형 줄이고 굽기 → 뼈대 · 움직임 · 표정 옮기기 → Unity 점검. 새 모델이 지금 것보다 나을 때만 바꾼다.
 - **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 심사용 여섯 코스에서 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 나머지 코스는 길 기록이 끝까지 이어지는 것부터(1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5는 F1 비행 없이 끝까지 간 기록이 더 있어야 함).
+- **R1171 기물 모델:** [VALIDATION R1171 표](Docs/Network/VALIDATION.md)를 본다. 비숍과 룩의 눈은 dy가 마지막으로 정하면 [도구 안내](Tools/CharacterSkins/README.md)대로 숫자를 옮기고 `instead.py`를 지운다. 그다음에 기물이 찍힌 그림(스킬 클립, 초상화)을 다시 찍는다(`Tools/Film-SkillFx.ps1`, `Tools/Make-SkillGifSheets.ps1`): 지금 것은 예전 모습 그대로다.
 - **UI/UX → AI 봇 → Steam 심사**([작업 계획](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md)): 사용자의 촬영 가이드가 오면 모드 그림을 찍어 넣는다(그 전에는 찍지 않음). 심사 빌드에서 플레이 기록 · 로그 공유를 빼는 것(K24)은 Steam 차례에.
 - **새 빌드(v94)로 볼 것**, 표는 모두 [VALIDATION](Docs/Network/VALIDATION.md): R1157(가장 먼저 파티로 다시 매칭) · R1158 · R1160 · R1161 · R1163 · R1164 · R1165 · R1166 · R1168 · R1172 · R1149와 R1150(봇 여섯인 판에서 물리 담당 PC의 `[프레임]` 줄) · R1137 · R1138 · R1135.
 - **R1134 폰 러쉬 6 대 6 초당 60번**은 세 단계로 본다: PC 2대 + 봇 10 → **방장 + 3명 + 봇 8** → 사람 12명. 방장 Player.log의 `초당 60번 회선 시험` · `물리 담당으로 보낸 …` 줄. 문제가 있으면 개발 빌드 `-latencyBefore=5` 또는 `PawnRushBudgetBytes`를 `128 * 1024`로.
 - **R1127 카메라 실루엣(⑥)**: 국왕 집무실 · 초상화 회랑에서 본다. 스킬 밧줄 · 사슬에 감겼을 때와 난간에 바짝 붙었을 때도([VALIDATION R1127 ⑥](Docs/Network/VALIDATION.md) 12 · 13행). 안 보이면 콘솔의 `[CameraSilhouette]` 줄, 그다음 `Tools/Run-CameraSilhouette.ps1`(실루엣을 고친 뒤에도 돌린다).
 - **R1131 독수리 구간 스킵**: 메인 기획자가 코스 시험 F6으로 타 보고 피드백. 남은 것은 [문서 §8](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 12차.
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
-- **main 밖에 남은 dy 쪽 브랜치**(합치는 것은 dy가 말할 때): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
+- **main 밖에 남은 dy 쪽 브랜치**(합치는 것은 dy가 말할 때): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
 ### 3-2. 사용자의 답을 기다리는 것
@@ -404,6 +413,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 
 | 작업 | 먼저 읽을 것 | 그다음 코드 |
 |---|---|---|
+| 기물 모델의 모양 · 뼈 무게 · 굽기(R1171) | [도구 안내](Tools/CharacterSkins/README.md) → [RAGDOLL "지금 모델에서 고친 곳"](Docs/Player/RAGDOLL.md) | `Tools/CharacterSkins` · `PieceModelBaker.BakeSkins` · `PawnLegs` · `PieceMane` · `SwordBodies` · `CharacterSkinFilm` |
 | 공용 래그돌 · 입력 · 이동 | [RAGDOLL](Docs/Player/RAGDOLL.md) → [MOVEMENT_INPUT](Docs/Player/MOVEMENT_INPUT.md) · [랩](Docs/RagdollLab/README.md) | `RagdollPawn*` · `RagdollDriver` · `ICharacterDriver` |
 | 폰 러쉬 따라가는 카메라 | [카메라 기획 4-3 · 4-4](Docs/Player/CAMERA_FOLLOW.md) → [PITFALLS §159 · §165](Docs/Environment/PITFALLS.md) | `OrbitCamera` · `CameraThin` · `CameraSight` · `CameraSilhouette` · `CameraShells` |
 | 폰 러쉬 스킬 · 효과 | [스킬 체계 R965](Docs/Skills/PAWN_RUSH_SKILLS_R965.md) → [우선순위](Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md) → [팀 구분 텍스처](Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md) → [VFX](Docs/VFX/README.md) · 아이콘은 [UI §3-10](Docs/Architecture/UI.md) | Core `PawnRushLoadout` · `RagdollPawn.SetFour*` · `RagdollPawn.SkillPriority` · `PawnRushSkillFx*` · `Tools/SkillIcons` |

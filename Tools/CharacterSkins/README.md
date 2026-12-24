@@ -18,7 +18,7 @@
 
 ## 쓰는 법
 
-1. `python Tools/CharacterSkins/make.py` (Python과 numpy만 있으면 된다. Blender에 든 Python도 된다). 10초쯤 걸리고 FBX 25개를 고친다. 기물 하나만은 `make.py queen`처럼. FBX가 Git LFS 포인터가 아니라 실제 파일이어야 한다. `--out <폴더>`를 붙이면 `Assets`는 그대로 두고 그 폴더에 쓴다.
+1. `python Tools/CharacterSkins/make.py` (Python과 numpy만 있으면 된다. Blender에 든 Python도 된다). 10초쯤 걸리고 FBX 31개를 고친다. 기물 하나만은 `make.py queen`처럼. FBX가 Git LFS 포인터가 아니라 실제 파일이어야 한다. `--out <폴더>`를 붙이면 `Assets`는 그대로 두고 그 폴더에 쓴다.
 2. Unity에서 **ChessFight > Development > Ragdoll Lab > Bake Character Skins**. 명령줄에서는 `-executeMethod ChessFight.RagdollLab.Editor.PieceModelBaker.BakeSkins`. 공유 폰의 다리를 떼고(`PawnLegs`), 공유 기물, 폰 러쉬 기물, 메뉴의 기물을 차례로 굽는다.
 3. 앞뒤를 견주어 볼 때: 같은 메뉴의 **Film Character Skins**(명령줄은 `CharacterSkinFilm.RunBatch`). 서기, 달리기, 점프, 다이빙, 넘어짐, 추락, 벽 타기, 끌려가기, 메뉴의 기물을 늘 같은 순서로 찍는다. PC의 프로젝트 사본에서 이 모두를 차례로 하고 사본을 되돌리는 것은 `unity_check.ps1`(쓰는 차례는 파일 머리말). PC의 기본 python에 numpy가 없으면 `-Python <numpy가 있는 python.exe>`를 붙인다.
 
@@ -45,7 +45,7 @@
 - **비숍의 목은 두 번에 나누어 꺾인다.** 반은 칼라 밑에서, 반은 머리 속에서. 그 사이의 칼라는 한 덩어리로 남는다(`BENDS`의 비숍만 여섯 숫자).
 - **감정표현 파일은 허리와 목의 무게를 바꾸지 않는다.** 그 움직임은 지금 무게로 만들어졌다. 모양과 갈기, 폰의 다리만 경기의 모델과 맞춘다. 폰의 다리는 행진(March)에서 발을 뒤로 찰 때 보인다.
 - **감정표현의 비숍은 손바닥이 뒤로 물러나지 않는다**(`PALM`). 손을 가운데로 줄이기만 하면 맞잡은 손이 떨어지고 손에 얹은 폰이 뜬다. 그래서 손의 한가운데는 감정표현을 만들 때보다 2.3 cm 옮겨져 있고(손바닥 쪽으로 1.96, 위로 1.2), 유니티의 손 검사(`BishopEmoteStage.CheckHands`)는 서 있는 첫 장면에서 이 차이를 잰 다음 손의 움직임이 원래와 같은지를 본다.
-- **감정표현에서 비숍의 눈은 얼굴 위를 움직인다.** 위를 볼 때 눈의 아래 끝이 둥근 얼굴 속으로 묻히던 것은 `BishopEmotePlayer.PoseEye`가 그만큼 눈을 앞으로 내어 막는다. 감정표현의 코드에서 바꾼 것은 이 한 줄뿐이다. 다른 표정에서 끝이 조금 묻히는 것은 전과 같고, 얼굴과 눈의 면을 촘촘하게 해서 잘린 자리가 매끈하다.
+- **감정표현에서 비숍의 눈은 얼굴 위를 움직인다.** 위를 볼 때 눈의 아래 끝이 둥근 얼굴 속으로 묻히던 것은 `BishopEmotePlayer.PoseEye`가 그만큼 눈을 앞으로 내어 막는다. 감정표현의 움직임을 정하는 코드에서 바꾼 것은 이 한 줄뿐이다(나이트에는 갈기를 흔드는 한 줄이 더 있다). 다른 표정에서 끝이 조금 묻히는 것은 전과 같고, 얼굴과 눈의 면을 촘촘하게 해서 잘린 자리가 매끈하다.
 - **비숍의 팔은 몸속에서 반구로 끝난다**(`shoulders`). 납작하게 잘려 있으면 팔을 들 때 그 모서리가 어깨에 비친다. 몸속으로 이어지는 뿌리도 팔을 올린 만큼 함께 올린다.
 - **`Art/Pawn/Pawn.fbx`는 고치지 않는다.** 래그돌의 발을 그 파일의 신발에서 잰다. 거기서 구운 공유 폰은 구울 때 다리를 뗀다(`PawnLegs`, `pawn.py`와 같은 규칙).
 - **소드 파이트는 그대로다(R1025 잠금).** 그 모드는 그려진 장갑과 몸의 윤곽을 재어 칼을 쥐고 돌린다. 비숍의 새 머리와 나이트의 갈기 뼈가 그 값을 바꾸지 않게, 굽기 전의 모델에서 여섯 기물을 한 번 재어 `Resources/SwordBodies.asset`에 적어 두고 읽는다(`SwordBodies`, `SwordBodyMeasure`). **순서: 재기, 그다음에 `make.py`와 굽기.** 한 번 적은 뒤에는 다시 재지 않는다. 칼은 어깨를 중심으로 도는 팔에 달려 있으므로, 구울 때 기물의 어깨 표시(`Resources/PieceModels`의 `LeftShoulder`, `RightShoulder`)도 전에 구운 자리를 지킨다(`PieceModelBaker.Mark`). 비숍의 팔과 손은 조금 위에 그려지지만 팔이 도는 자리와 칼은 전과 같고, 칼자루는 새 손 안에 들어온다.
