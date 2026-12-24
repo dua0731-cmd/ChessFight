@@ -19,7 +19,9 @@ import soup as S
 
 #            piece: how wide its picture is in there
 GROUPS = {
-    "cloth": dict(gown=1024, robe=1024, uniform=1024, coat=1024, mantle=1024, curtain=1024, crown=512, mitre=512, pearl_crown=512, hat_box=512),
+    "cloth": dict(
+        gown=1024, robe=1024, uniform=1024, coat=1024, mantle=1024, curtain=1024, cape=512, ball_gown=512, crown=512, mitre=512, pearl_crown=512, hat_box=512
+    ),
     "wall": dict(crown_cap=512, door=512, pillar=512, beam=512, window=512, arch=512, closet=512, baluster=256, newel=256, stand=256, ring_half=256),
     "things": dict(
         great_crown=1024,

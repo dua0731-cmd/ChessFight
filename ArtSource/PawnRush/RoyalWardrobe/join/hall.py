@@ -41,7 +41,7 @@ def model(f):
 # ---------------------------------------------------------------- tools
 
 
-SPARE = {"rosette", "rosette_flat", "cup", "stand"}  # what a model can do without; one that lacks any other piece is not made at all (made)
+SPARE = {"rosette", "rosette_flat", "cup"}  # what a model can do without; one that lacks any other piece is not made at all (made)
 lacking = set()
 
 
@@ -336,7 +336,7 @@ def windowed(which, length, i):
 def curtained(which, length):
     out = opening(which, length, -1.5) + use("curtain", which, (0, BALCONY, -0.62))
     out.append(("velvet", F.arched_panel(HALF + 0.1, BALCONY, CROWN_Y - HALF, -1.48, lambda x, y: np.stack([x, y], -1) / F.METRES["velvet"])))
-    return out + use("gown", which, (0, BALCONY + 4.75, -0.55), 1.22) + use("stand", which, (0, BALCONY, -0.2))
+    return out + use("gown", which, (0, BALCONY + 4.75, -0.55), 1.22)
 
 
 UPPER = {"9314": 9.314, "8564": 8.564, "7500": 7.5, "7336": 7.336, "7125": 7.125}

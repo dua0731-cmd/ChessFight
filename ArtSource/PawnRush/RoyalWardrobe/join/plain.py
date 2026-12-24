@@ -43,7 +43,7 @@ PLAIN = [
     ("RW tiara gem", "crimson"),
     ("RW tiara pearl", "pearl"),
     ("RW tiara .*", "gold"),
-    ("Climb ladder \\d-\\d", "gold"),
+    ("Climb ladder \\d-\\d", "crimson"),
     ("RW trunk (divider roll|end strap)", "gold"),
     ("RW trunk divider.*", "crimson"),
     ("RW earring ball", "crimson"),

@@ -174,10 +174,10 @@ def models():
     """-> {model: (near, far) triangles}"""
     count = {}
     for book, made in books().items():
-        near = {n: H.total(f("near")) for n, f in made.items()}
+        near = {n: H.whole(f, "near") for n, f in made.items()}
         near = {n: v for n, v in near.items() if v}
         a = fbx("%s/Models/%s.fbx" % (GAME, book), near)
-        less = {n: H.total(made[n]("far")) for n in near}
+        less = {n: H.whole(made[n], "far") for n in near}
         less = {n: v for n, v in less.items() if sum(len(s) for _, s in v) < 0.8 * a[n]}
         b = fbx("%s/Models/LOD/%s_LOD1.fbx" % (GAME, book), less)
         count.update({n: (a[n], b.get(n, a[n])) for n in near})

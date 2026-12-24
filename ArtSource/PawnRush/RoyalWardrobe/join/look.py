@@ -22,6 +22,7 @@ from where import out
 
 
 VIEWS = {  # eye, what it looks at, how wide (degrees)
+    "hall": ((-6.4, 11.4, -31.5), (-3.6, 8.7, -64), 64),  # where the concept's picture of the hall was drawn from
     "entry": ((0, 6.0, -1.5), (0, 9.5, -60), 62),
     "lane": ((-7.5, 11.2, -24), (-3.0, 9.0, -60), 62),
     "wall": ((9.0, 12.5, -30), (-15, 13.5, -52), 60),
@@ -82,7 +83,7 @@ def scene(which="near", keep=None, grey=True, near=None):
         gone = P.hidden(g, lambda model: model not in lacking)
         have = {}  # the grey pieces without a model, by what they are drawn with
         for i, o in enumerate(g.objects):
-            if o["mesh"] < 0 or not o["shown"] or i in gone:
+            if o["mesh"] < 0 or not o["shown"] or i in gone or "perfume mist" in o["name"]:  # the mist shows only while it is sprayed
                 continue
             c = L.of(o["name"])
             s, kind = g.soup(lambda q, o=o: q is o)
@@ -93,15 +94,15 @@ def scene(which="near", keep=None, grey=True, near=None):
                 colour, gloss = L.COLOURS[k]
                 show.add(F.joined(v), show.material(tuple(C.linear(colour)), rough=1 - gloss, spec=0.25, key="plain " + k))
             else:
-                show.add(F.joined(v), show.material(((0.50, 0.485, 0.455), (0.155, 0.145, 0.135), (0.9, 0.12, 0.06))[k], rough=0.9, spec=0.05))
+                show.add(F.joined(v), show.material(((0.50, 0.485, 0.455), (0.155, 0.145, 0.135), (0.10, 0.62, 0.16))[k], rough=0.9, spec=0.05))
     return show
 
 
-def light(show, sky=0.75, fill=0.75):
+def light(show, sky=1.05, fill=1.0):
     show.lights(sky=sky, sun=0.0, fill=fill, skyc=(1, 0.97, 0.94))
     for z in range(13, 184, 19):  # the chandeliers' light, soft
         lamp = bpy.data.objects.new("c", bpy.data.lights.new("c", "AREA"))
-        lamp.data.energy, lamp.data.size, lamp.data.color = 2600, 14, (1, 0.9, 0.78)
+        lamp.data.energy, lamp.data.size, lamp.data.color = 3600, 14, (1, 0.93, 0.84)
         lamp.location = (0, z, 25.5)
         show.S.collection.objects.link(lamp)
 
@@ -116,5 +117,5 @@ if __name__ == "__main__":
     for v in views:
         t = time.time()
         eye, to, fov = VIEWS[v]
-        show.shoot(out("look/" + v + ".jpg"), eye, to, fov=fov, size=(960, 540) if draft else (1600, 900), spp=16 if draft else 36)
+        show.shoot(out("look/" + v + ".jpg"), eye, to, fov=fov, size=(960, 540) if draft else (1440, 810), spp=16 if draft else 28)
         print(v, "%.1f s" % (time.time() - t))

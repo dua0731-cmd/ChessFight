@@ -85,9 +85,9 @@ def grid_uv(P, n, tile):
     return np.concatenate([u, v], -1) / F.METRES[tile]
 
 
-def skin(names, at, top=None, sides=None, under=None):
+def skin(names, at, top=None, sides=None, under=None, ends=None):
     """the grey solids' own faces with tiles on them: for floors, and the walls of the holes in them. names: a pattern for the whole name; at: the model's own
-    middle in the section (x, y, z north)"""
+    middle in the section (x, y, z north); ends: (z, tile) for those of its sides that lie as far as that from the middle"""
     out = []
     want = re.compile(names)
     o3 = np.array([at[0], at[1], -at[2]], np.float32)
@@ -98,7 +98,8 @@ def skin(names, at, top=None, sides=None, under=None):
         flip = np.array([1, 1, -1.0])
         P, N = (P * flip)[:, ::-1].astype(np.float32), (N * flip)[:, ::-1].astype(np.float32)
         ny = N[:, :, 1].mean(1)
-        for tile, k in ((top, ny > 0.7), (sides, np.abs(ny) <= 0.7), (under, ny < -0.7)):
+        end = np.abs(np.abs(P[..., 2] - o3[2]) - ends[0]).max(1) < 0.02 if ends else np.zeros(len(P), bool)
+        for tile, k in ((top, ny > 0.7), (sides, (np.abs(ny) <= 0.7) & ~end), (under, ny < -0.7), (ends and ends[1], (np.abs(ny) <= 0.7) & end)):
             if tile and k.any():
                 p, n = P[k], N[k]
                 m = np.repeat(n.mean(1, keepdims=True), 3, 1)
@@ -383,7 +384,7 @@ def chest(which, name):
     lining, high = ("velvet", top) if climbed else ("satin", FLOOR + 0.05)
     out.append((lining, F.joined([F.side(-INSIDE + 0.004, a, b, 4.0, high, lining, 1), F.side(INSIDE - 0.004, a, b, 4.0, high, lining, -1)])))
     out.append(("velvet", F.level(-INSIDE, INSIDE, a, b, 4.01, "velvet")))
-    out += skin("RW chest %s (floor.*|notch)" % name + ("|RW staff tray" if climbed else ""), mid, top="satin", sides="satin")
+    out += skin("RW chest %s (floor.*|notch)" % name + ("|RW staff tray" if climbed else ""), mid, top="satin", sides="satin", ends=(long / 2, "mahogany"))
     if name != "E3":  # its lock, on the side that looks to the middle of the hall
         side = 1 if name[0] == "W" else -1
         out += use("rosette_flat", which, (side * (HALF + 0.02), top - 0.5, 0), 0.9 / K.ROSETTE, turn=side * 90.0)

@@ -110,15 +110,32 @@ def coat(p):
     return hung(p, 3.70, 1.10, 0.80)
 
 
-@piece(2200, 600)
-def mantle(p):
-    """the king's: without the stand it was generated on (the foot and the pole under the hem)"""
+def king(p):
+    """the king's mantle without the stand it was generated on (the foot and the pole under the hem)"""
     s = p.soup
     lo, hi = s.box()
     c, m = (lo + hi) / 2, s.P.mean(1)
     r, h = np.hypot(m[:, 0] - c[0], m[:, 2] - c[2]), m[:, 1] - lo[1]
     dark = colours(p, s).max(1) < 75
-    return hung(p, 3.95, 0.72, 0.62, s.pick(~((h < 0.42) | (dark & (h < 1.02) & (r < 0.75)))))
+    return s.pick(~((h < 0.42) | (dark & (h < 1.02) & (r < 0.75))))
+
+
+@piece(2200, 600)
+def mantle(p):
+    return hung(p, 3.95, 0.72, 0.62, king(p))
+
+
+# ---------------------------------------------------------------- the robes on the turning rails: as big as the box that is climbed, 1.6 x 3.2 x 1
+
+
+@piece(1800, 500, 1024, 256, sources=("mantle",))
+def cape(p):
+    return stood(king(p), 1.6, 3.2, 1.0)
+
+
+@piece(1800, 500, 1024, 256, sources=("gown",))
+def ball_gown(p):
+    return stood(p.soup, 1.6, 3.2, 1.0)
 
 
 # ---------------------------------------------------------------- hats and boxes, for the shelves: about their foot's middle
@@ -237,12 +254,12 @@ def beam(p):
     return scaled(shift(s, (0, -lo[1], -lo[2])), (1, 1 / (hi - lo)[1], 1 / (hi - lo)[2])).cut(2, 0.03, 1)
 
 
-@piece(170, 84, 256, 64, reach=0.06)
+@piece(170, 84, 256, 128, reach=0.06)
 def baluster(p):
     return stood(p.soup, tall=BALUSTER)
 
 
-@piece(240, 100, 256, 64, reach=0.06)
+@piece(240, 100, 256, 128, reach=0.06)
 def newel(p):
     return stood(p.soup, 0.62, 1.85, 0.62)
 
@@ -413,7 +430,7 @@ def ball(p):
     return s + S.Soup((s.P * np.float32([1, -1, 1]))[:, ::-1], (s.N * np.float32([1, -1, 1]))[:, ::-1], s.UV[:, ::-1])
 
 
-@piece(170, 70, 256, 64, sources=("baluster",), reach=0.3)
+@piece(170, 70, 256, 128, sources=("baluster",), reach=0.3)
 def stand(p):
     """a turned mahogany leg"""
     return stood(p.soup, STAND[0], STAND[1], STAND[0])
@@ -520,6 +537,8 @@ def make(name):
         r = reach * (1 if which == "near" else 1.6)
         size = spec["px"] if which == "near" else spec["far_px"]
         soup, b, n = L.lighten(s, base, spec[which], size=size, reach=r, relief=normal, again=4 * r, crease=spec.get("crease", 40))
+        if soup.UV.max() > 1.001:  # the packer lets its islands and the rims between them run over the edge when the picture is too small for them
+            raise SystemExit("%s: its layout does not fit into %d x %d (%s)" % (name, size, size, which))
         d.update({which + "_" + k: getattr(soup, k) for k in ("P", "N", "UV")})
         d[which + "_base"] = b
         if which == "near":
