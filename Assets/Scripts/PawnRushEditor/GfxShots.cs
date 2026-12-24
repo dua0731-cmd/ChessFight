@@ -1332,11 +1332,22 @@ namespace ChessFight.PawnRush.Editor
             // What one frame of this look costs at this spot: the camera drawn `frames` times, each waited out (CPU and
             // GPU one after the other, so more than a game frame that overlaps them; the differences between looks are
             // what to read). cpu: until the draw was handed to the GPU.
+            // As fast as it goes, after a second of drawing flat out: held to 60 frames a second the card dozes between
+            // two of them and turns its clock down, the more the lighter the look (JY PC 12-24: 435 to 2,865 MHz within
+            // one run, and the same look at the same spot 11.0 ms and then 4.0).
             IEnumerator Clock(RenderTexture rt, string section, string spot, string look, int samples, int frames)
             {
                 var total = new List<double>(frames);
                 var cpu = new List<double>(frames);
-                Sync(rt);
+                int rate0 = Application.targetFrameRate;
+                Application.targetFrameRate = -1;
+                var warm = System.Diagnostics.Stopwatch.StartNew();
+                while (warm.ElapsedMilliseconds < 1000)
+                {
+                    for (int i = 0; i < 4; i++) Draw(rt);
+                    Sync(rt);
+                    yield return null;
+                }
                 for (int i = 0; i < frames; i++)
                 {
                     var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -1346,6 +1357,7 @@ namespace ChessFight.PawnRush.Editor
                     total.Add(watch.Elapsed.TotalMilliseconds);
                     yield return null;
                 }
+                Application.targetFrameRate = rate0;
                 total.Sort();
                 cpu.Sort();
                 var pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
