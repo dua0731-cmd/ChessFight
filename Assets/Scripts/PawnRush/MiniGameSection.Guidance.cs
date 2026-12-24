@@ -122,6 +122,13 @@ namespace ChessFight.PawnRush
             HudGlass.Text(new Rect(box.x + edge + tagW, box.y, textW + 4f, h), visibleHint, font, size, HudGlass.Ivory, TextAnchor.MiddleLeft, true);
         }
 
+        // Where the mini-game stands, for its card: the court of the section before it (R1178), else its own room.
+        string PlaceName()
+        {
+            var court = TryGetComponent<SectionCourtDock>(out var dock) ? dock.Layout : null;
+            return court != null && !string.IsNullOrEmpty(court.place) ? court.place : MiniGameSectionBuilder.Names[game];
+        }
+
         // R679 (the user after the 6 vs 6 test: "미니게임 설명 더 확실히 (흑 백 진영 구분 및 미니게임 방법)"): until now
         // a section round told a player only which way its lane was - the rule itself was never shown (the one-line
         // hints were course 01's). For BriefSeconds from walking in: a card at the top with the room, the game, what
@@ -152,7 +159,7 @@ namespace ChessFight.PawnRush
             HudGlass.Shadow(card, u, 12f, 6f, .5f);
             HudGlass.Box(card, u);
             // the room (a gold kicker), the game, what to do
-            HudGlass.Kicker(new Rect(card.x, card.y + 10f * u, card.width, 16f * u), Loc.T(MiniGameSectionBuilder.Names[game]), 11f * u, HudGlass.Kick, 2f * u,
+            HudGlass.Kicker(new Rect(card.x, card.y + 10f * u, card.width, 16f * u), Loc.T(PlaceName()), 11f * u, HudGlass.Kick, 2f * u,
                             TextAnchor.MiddleCenter);
             HudGlass.Text(new Rect(card.x, card.y + 29f * u, card.width, 30f * u), title, HudGlass.Display(title), 26f * u, HudGlass.Ivory);
             var body = new Rect(card.x + 16f * u, card.y + 62f * u, card.width - 32f * u, 20f * u);

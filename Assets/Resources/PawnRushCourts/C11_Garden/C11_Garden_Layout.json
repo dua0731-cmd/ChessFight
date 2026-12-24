@@ -1,0 +1,491 @@
+{
+ "id": "C11_Garden",
+ "place": "성문 앞 물의 정원",
+ "indoor": false,
+ "materials": [],
+ "pieces": [
+  {
+   "name": "PF_Gatehouse",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_Gatehouse",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_GateW",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_GateW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_LightW",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_LightW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "-D",
+   "still": true
+  },
+  {
+   "name": "PF_SlotW",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_SlotW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "D",
+   "still": true
+  },
+  {
+   "name": "PF_WallW",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_WallW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_CornerW",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_CornerW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_GateE",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_GateE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_LightE",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_LightE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "-D",
+   "still": true
+  },
+  {
+   "name": "PF_SlotE",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_SlotE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "D",
+   "still": true
+  },
+  {
+   "name": "PF_WallE",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_WallE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_CornerE",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_CornerE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_Gallery",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_Gallery",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_Palace",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "PF_Palace",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "ArcadeW",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "ArcadeW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "LakeW",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "LakeW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "GroundsW",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "GroundsW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "OuterWallW",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "OuterWallW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "ArcadeE",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "ArcadeE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "LakeE",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "LakeE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "GroundsE",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "GroundsE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "OuterWallE",
+   "model": "PawnRushCourts/C11_Garden/C11_Garden",
+   "part": "OuterWallE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "Garden tree E1",
+   "model": "PawnRushGardenConcept/GardenTrees",
+   "part": "Garden tree E1",
+   "pivot": [
+    27.3,
+    3.75,
+    55.6
+   ],
+   "at": [
+    39.0,
+    -2.8,
+    3.4
+   ],
+   "yaw": 0.0,
+   "cull": 0.03
+  },
+  {
+   "name": "Garden tree W4",
+   "model": "PawnRushGardenConcept/GardenTrees",
+   "part": "Garden tree W4",
+   "pivot": [
+    -31.0,
+    3.75,
+    45.1
+   ],
+   "at": [
+    39.4,
+    -2.8,
+    13.4
+   ],
+   "yaw": 140.0,
+   "cull": 0.03
+  },
+  {
+   "name": "Garden tree W1",
+   "model": "PawnRushGardenConcept/GardenTrees",
+   "part": "Garden tree W1",
+   "pivot": [
+    -20.6,
+    3.75,
+    57.4
+   ],
+   "at": [
+    -39.2,
+    -2.8,
+    4.4
+   ],
+   "yaw": 60.0,
+   "cull": 0.03
+  },
+  {
+   "name": "Garden tree E4",
+   "model": "PawnRushGardenConcept/GardenTrees",
+   "part": "Garden tree E4",
+   "pivot": [
+    38.2,
+    3.75,
+    47.6
+   ],
+   "at": [
+    -39.0,
+    -2.8,
+    14.2
+   ],
+   "yaw": 200.0,
+   "cull": 0.03
+  },
+  {
+   "name": "Moored boat",
+   "model": "PawnRushGardenConcept/GardenBoats",
+   "part": "Boat 1-1",
+   "pivot": [
+    -9.05,
+    3.0,
+    35.4
+   ],
+   "at": [
+    -26.3,
+    -3.35,
+    7.8
+   ],
+   "yaw": -90.0,
+   "cull": 0.02
+  },
+  {
+   "name": "Moored boat",
+   "model": "PawnRushGardenConcept/GardenBoats",
+   "part": "Boat 1-1",
+   "pivot": [
+    -9.05,
+    3.0,
+    35.4
+   ],
+   "at": [
+    26.3,
+    -3.35,
+    7.8
+   ],
+   "yaw": 90.0,
+   "cull": 0.02
+  },
+  {
+   "name": "Moored boat",
+   "model": "PawnRushGardenConcept/GardenBoats",
+   "part": "Boat 2-1",
+   "pivot": [
+    -9.05,
+    3.0,
+    38.95
+   ],
+   "at": [
+    -28.9,
+    -3.35,
+    11.4
+   ],
+   "yaw": -84.0,
+   "cull": 0.02
+  },
+  {
+   "name": "Moored boat",
+   "model": "PawnRushGardenConcept/GardenBoats",
+   "part": "Boat 2-1",
+   "pivot": [
+    -9.05,
+    3.0,
+    38.95
+   ],
+   "at": [
+    28.9,
+    -3.35,
+    11.4
+   ],
+   "yaw": 84.0,
+   "cull": 0.02
+  }
+ ],
+ "bodies": [
+  {
+   "name": "Sign post",
+   "min": [
+    -15.02,
+    0.3,
+    4.04
+   ],
+   "max": [
+    -14.7,
+    5.1,
+    4.36
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    -9.3,
+    0.3,
+    4.04
+   ],
+   "max": [
+    -8.98,
+    5.1,
+    4.36
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    8.98,
+    0.3,
+    4.04
+   ],
+   "max": [
+    9.3,
+    5.1,
+    4.36
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    14.7,
+    0.3,
+    4.04
+   ],
+   "max": [
+    15.02,
+    5.1,
+    4.36
+   ],
+   "unseen": true,
+   "when": 1
+  }
+ ],
+ "lamps": [
+  {
+   "at": [
+    -15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  }
+ ],
+ "banners": [],
+ "pennant": {
+  "at": [
+   12.0,
+   14.05,
+   23.45
+  ],
+  "width": 2.6,
+  "height": 1.7
+ },
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   88.0,
+   88.0
+  ],
+  "joint": 0.0,
+  "bevel": 0.012,
+  "sink": 0.02,
+  "stones": [
+   "PawnRushGardenConcept/Materials/GC_floor_tile"
+  ],
+  "border": "PawnRushGardenConcept/Materials/GC_cream_stone_warm",
+  "borderWidth": 0.5,
+  "grout": "PawnRushGardenConcept/Materials/GC_grout",
+  "curb": "PawnRushGardenConcept/Materials/GC_cream_stone",
+  "pit": "PawnRushGardenConcept/Materials/GC_castle_stone",
+  "uv": 0.5,
+  "curbUv": 1.0,
+  "carpet": "PawnRushGardenConcept/Materials/GC_royal_blue",
+  "carpetEdge": "PawnRushGardenConcept/Materials/GC_gold",
+  "carpetHalf": 1.3,
+  "carpetEdgeWidth": 0.16
+ },
+ "signPost": {
+  "model": "PawnRushCourts/C11_Garden/C11_Garden",
+  "part": "SignPost"
+ },
+ "shade": 8.2
+}

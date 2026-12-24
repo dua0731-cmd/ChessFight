@@ -1,0 +1,1255 @@
+{
+ "id": "C22_ClockTower",
+ "place": "톱니 기계 홀",
+ "indoor": true,
+ "opens": [],
+ "materials": [
+  {
+   "slot": "CT_Mortar",
+   "file": "RoyalClockTower/Materials/CT_Mortar"
+  },
+  {
+   "slot": "CT_Wood",
+   "file": "RoyalClockTower/Materials/CT_Wood"
+  },
+  {
+   "slot": "CT_Walnut",
+   "file": "RoyalClockTower/Materials/CT_Walnut"
+  },
+  {
+   "slot": "CT_Brass",
+   "file": "RoyalClockTower/Materials/CT_Brass"
+  },
+  {
+   "slot": "CT_Gold",
+   "file": "RoyalClockTower/Materials/CT_Gold"
+  },
+  {
+   "slot": "CT_Iron",
+   "file": "RoyalClockTower/Materials/CT_Iron"
+  },
+  {
+   "slot": "CT_Ivory",
+   "file": "RoyalClockTower/Materials/CT_Ivory"
+  },
+  {
+   "slot": "CT_Ink",
+   "file": "RoyalClockTower/Materials/CT_Ink"
+  },
+  {
+   "slot": "CT_Slate",
+   "file": "RoyalClockTower/Materials/CT_Slate"
+  },
+  {
+   "slot": "CT | stone",
+   "file": "RoyalClockTower/Materials/CT_Stone"
+  },
+  {
+   "slot": "CT | mortar",
+   "file": "RoyalClockTower/Materials/CT_Mortar"
+  },
+  {
+   "slot": "CT | wood",
+   "file": "RoyalClockTower/Materials/CT_Wood"
+  },
+  {
+   "slot": "CT | walnut",
+   "file": "RoyalClockTower/Materials/CT_Walnut"
+  },
+  {
+   "slot": "CT | brass",
+   "file": "RoyalClockTower/Materials/CT_Brass"
+  },
+  {
+   "slot": "CT | gold",
+   "file": "RoyalClockTower/Materials/CT_Gold"
+  },
+  {
+   "slot": "CT | iron",
+   "file": "RoyalClockTower/Materials/CT_Iron"
+  },
+  {
+   "slot": "CT | ivory",
+   "file": "RoyalClockTower/Materials/CT_Ivory"
+  },
+  {
+   "slot": "CT | ink",
+   "file": "RoyalClockTower/Materials/CT_Ink"
+  },
+  {
+   "slot": "CT | slate",
+   "file": "RoyalClockTower/Materials/CT_Slate"
+  },
+  {
+   "slot": "CT | bronze",
+   "file": "RoyalClockTower/Materials/CT_Bronze"
+  },
+  {
+   "slot": "CT | rope",
+   "file": "RoyalClockTower/Materials/CT_Rope"
+  },
+  {
+   "slot": "CT | glass",
+   "file": "RoyalClockTower/Materials/CT_Glass"
+  },
+  {
+   "slot": "CT | lens",
+   "file": "RoyalClockTower/Materials/CT_Lens"
+  },
+  {
+   "slot": "CT | enamel",
+   "file": "RoyalClockTower/Materials/CT_Enamel"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "UG_Royal",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "UG_Royal",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_DoorW",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "UG_DoorW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_EndW",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "UG_EndW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_DoorE",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "UG_DoorE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_EndE",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "UG_EndE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_Feet",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "UG_Feet",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_Gallery",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "UG_Gallery",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "MachineW",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "MachineW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "MachineE",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "MachineE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Roof",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "Roof",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Entry",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "Entry",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Facade",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "Facade",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Sconces",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "Sconces",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "CrownWheel",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "CrownWheel",
+   "at": [
+    0.0,
+    14.35,
+    12.3
+   ],
+   "pivot": [
+    0.0,
+    14.35,
+    12.3
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "step": 5.0,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelE0",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelE0",
+   "at": [
+    24.0,
+    12.9,
+    12.3
+   ],
+   "pivot": [
+    24.0,
+    12.9,
+    12.3
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": -30.0,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelE1",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelE1",
+   "at": [
+    24.0,
+    7.3,
+    12.3
+   ],
+   "pivot": [
+    24.0,
+    7.3,
+    12.3
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": 8.181818,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelE2",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelE2",
+   "at": [
+    24.0,
+    5.0,
+    19.1228
+   ],
+   "pivot": [
+    24.0,
+    5.0,
+    19.1228
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": -12.857143,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelE3",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelE3",
+   "at": [
+    24.0,
+    8.9,
+    5.8969
+   ],
+   "pivot": [
+    24.0,
+    8.9,
+    5.8969
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": -16.363636,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelE4",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelE4",
+   "at": [
+    24.0,
+    8.9,
+    20.6816
+   ],
+   "pivot": [
+    24.0,
+    8.9,
+    20.6816
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": 25.714286,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelE5",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelE5",
+   "at": [
+    24.0,
+    11.8,
+    18.9068
+   ],
+   "pivot": [
+    24.0,
+    11.8,
+    18.9068
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": -18.0,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelE6",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelE6",
+   "at": [
+    24.0,
+    5.4,
+    4.417
+   ],
+   "pivot": [
+    24.0,
+    5.4,
+    4.417
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": 22.5,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelE7",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelE7",
+   "at": [
+    24.0,
+    2.9,
+    5.1312
+   ],
+   "pivot": [
+    24.0,
+    2.9,
+    5.1312
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": -36.0,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelW0",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelW0",
+   "at": [
+    -24.0,
+    12.9,
+    12.3
+   ],
+   "pivot": [
+    -24.0,
+    12.9,
+    12.3
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": 30.0,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelW1",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelW1",
+   "at": [
+    -24.0,
+    11.9,
+    9.2603
+   ],
+   "pivot": [
+    -24.0,
+    11.9,
+    9.2603
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": -18.0,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelW2",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelW2",
+   "at": [
+    -24.0,
+    11.9,
+    15.3397
+   ],
+   "pivot": [
+    -24.0,
+    11.9,
+    15.3397
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": -18.0,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelW3",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelW3",
+   "at": [
+    -24.0,
+    8.5,
+    5.5942
+   ],
+   "pivot": [
+    -24.0,
+    8.5,
+    5.5942
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": 12.0,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelW4",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelW4",
+   "at": [
+    -24.0,
+    9.0,
+    18.6488
+   ],
+   "pivot": [
+    -24.0,
+    9.0,
+    18.6488
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": 15.0,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelW5",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelW5",
+   "at": [
+    -24.0,
+    4.3,
+    4.2827
+   ],
+   "pivot": [
+    -24.0,
+    4.3,
+    4.2827
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": -25.714286,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WheelW6",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "WheelW6",
+   "at": [
+    -24.0,
+    4.6,
+    21.0237
+   ],
+   "pivot": [
+    -24.0,
+    4.6,
+    21.0237
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": -13.846154,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Pendulum",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "Pendulum",
+   "at": [
+    -23.45,
+    11.35,
+    12.3
+   ],
+   "pivot": [
+    -23.45,
+    11.35,
+    12.3
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": 0.0,
+   "swing": 13.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "LittleW",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "LittleW",
+   "at": [
+    -19.35,
+    6.75,
+    25.02
+   ],
+   "pivot": [
+    -19.35,
+    6.75,
+    25.02
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "step": 0.0,
+   "swing": 9.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "LittleE",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "LittleE",
+   "at": [
+    19.35,
+    6.75,
+    25.02
+   ],
+   "pivot": [
+    19.35,
+    6.75,
+    25.02
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "step": 0.0,
+   "swing": 9.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "HandMinute",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "HandMinute",
+   "at": [
+    0.0,
+    12.4,
+    24.52
+   ],
+   "pivot": [
+    0.0,
+    12.4,
+    24.52
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "step": -30.0,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "HandHour",
+   "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+   "part": "HandHour",
+   "at": [
+    0.0,
+    12.4,
+    24.52
+   ],
+   "pivot": [
+    0.0,
+    12.4,
+    24.52
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "step": -2.5,
+   "swing": 0.0,
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Noon bell 0",
+   "model": "RoyalClockTower/Models/z3/z3_chime_bell",
+   "part": "",
+   "at": [
+    -3.6,
+    13.9,
+    1.69
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Noon bell 1",
+   "model": "RoyalClockTower/Models/z3/z3_chime_bell",
+   "part": "",
+   "at": [
+    -1.8,
+    13.9,
+    1.69
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.3599999999999999,
+    1.3599999999999999,
+    1.3599999999999999
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Noon bell 2",
+   "model": "RoyalClockTower/Models/z3/z3_chime_bell",
+   "part": "",
+   "at": [
+    0.0,
+    13.9,
+    1.69
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.22,
+    1.22,
+    1.22
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Noon bell 3",
+   "model": "RoyalClockTower/Models/z3/z3_chime_bell",
+   "part": "",
+   "at": [
+    1.8,
+    13.9,
+    1.69
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.08,
+    1.08,
+    1.08
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Noon bell 4",
+   "model": "RoyalClockTower/Models/z3/z3_chime_bell",
+   "part": "",
+   "at": [
+    3.6,
+    13.9,
+    1.69
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.94,
+    0.94,
+    0.94
+   ],
+   "cull": 0.02
+  }
+ ],
+ "bodies": [
+  {
+   "name": "Court entry",
+   "min": [
+    -22.9,
+    -1.0,
+    -0.9
+   ],
+   "max": [
+    -4.62,
+    12.0,
+    0.64
+   ],
+   "when": 1
+  },
+  {
+   "name": "Court entry",
+   "min": [
+    4.22,
+    -1.0,
+    -0.9
+   ],
+   "max": [
+    22.9,
+    12.0,
+    0.64
+   ],
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    -15.1,
+    0.3,
+    4.0
+   ],
+   "max": [
+    -14.700000000000001,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    -9.299999999999999,
+    0.3,
+    4.0
+   ],
+   "max": [
+    -8.9,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    8.9,
+    0.3,
+    4.0
+   ],
+   "max": [
+    9.299999999999999,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    14.700000000000001,
+    0.3,
+    4.0
+   ],
+   "max": [
+    15.1,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  }
+ ],
+ "lamps": [
+  {
+   "at": [
+    -15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -21.501,
+    4.819,
+    7.595
+   ],
+   "range": 11.0,
+   "light": 1.7,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -21.501,
+    4.819,
+    8.405
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -21.501,
+    4.819,
+    16.195
+   ],
+   "range": 11.0,
+   "light": 1.7,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -21.501,
+    4.819,
+    17.005
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    21.501,
+    4.819,
+    7.595
+   ],
+   "range": 11.0,
+   "light": 1.7,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    21.501,
+    4.819,
+    8.405
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    21.501,
+    4.819,
+    16.195
+   ],
+   "range": 11.0,
+   "light": 1.7,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    21.501,
+    4.819,
+    17.005
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -7.305,
+    4.819,
+    1.379
+   ],
+   "range": 11.0,
+   "light": 1.7,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -6.495,
+    4.819,
+    1.379
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    6.495,
+    4.819,
+    1.379
+   ],
+   "range": 11.0,
+   "light": 1.7,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    7.305,
+    4.819,
+    1.379
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    0.0,
+    11.8,
+    12.3
+   ],
+   "range": 24.0,
+   "light": 2.6,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.95,
+    0.86
+   ]
+  },
+  {
+   "at": [
+    -14.5,
+    10.5,
+    12.3
+   ],
+   "range": 19.0,
+   "light": 2.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.92,
+    0.8
+   ]
+  },
+  {
+   "at": [
+    -25.0,
+    7.4,
+    12.3
+   ],
+   "range": 13.0,
+   "light": 2.4,
+   "flame": 0.0,
+   "color": [
+    0.95,
+    0.97,
+    1.0
+   ]
+  },
+  {
+   "at": [
+    -24.9,
+    5.5,
+    4.4
+   ],
+   "range": 10.0,
+   "light": 1.7,
+   "flame": 0.0,
+   "color": [
+    0.95,
+    0.97,
+    1.0
+   ]
+  },
+  {
+   "at": [
+    -24.9,
+    5.5,
+    20.2
+   ],
+   "range": 10.0,
+   "light": 1.7,
+   "flame": 0.0,
+   "color": [
+    0.95,
+    0.97,
+    1.0
+   ]
+  },
+  {
+   "at": [
+    14.5,
+    10.5,
+    12.3
+   ],
+   "range": 19.0,
+   "light": 2.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.92,
+    0.8
+   ]
+  },
+  {
+   "at": [
+    25.0,
+    7.4,
+    12.3
+   ],
+   "range": 13.0,
+   "light": 2.4,
+   "flame": 0.0,
+   "color": [
+    0.95,
+    0.97,
+    1.0
+   ]
+  },
+  {
+   "at": [
+    24.9,
+    5.5,
+    4.4
+   ],
+   "range": 10.0,
+   "light": 1.7,
+   "flame": 0.0,
+   "color": [
+    0.95,
+    0.97,
+    1.0
+   ]
+  },
+  {
+   "at": [
+    24.9,
+    5.5,
+    20.2
+   ],
+   "range": 10.0,
+   "light": 1.7,
+   "flame": 0.0,
+   "color": [
+    0.95,
+    0.97,
+    1.0
+   ]
+  }
+ ],
+ "banners": [],
+ "pennant": {
+  "at": [
+   12.0,
+   12.4,
+   24.3
+  ],
+  "width": 2.6,
+  "height": 3.6
+ },
+ "floor": {
+  "pattern": "running",
+  "slab": [
+   2.0,
+   1.33
+  ],
+  "joint": 0.018,
+  "bevel": 0.014,
+  "sink": 0.02,
+  "stones": [
+   "PawnRushCourts/Materials/PRC_TowerStone"
+  ],
+  "border": "PawnRushCourts/Materials/PRC_TowerStone",
+  "borderWidth": 0.6,
+  "grout": "RoyalClockTower/Materials/CT_Mortar",
+  "curb": "PawnRushCourts/Materials/PRC_TowerStone",
+  "pit": "RoyalClockTower/Materials/CT_Stone",
+  "uv": 1.0,
+  "curbUv": 1.0,
+  "carpet": "PawnRushCourts/Materials/PRC_HallCarpet",
+  "carpetEdge": "RoyalClockTower/Materials/CT_Gold",
+  "carpetHalf": 1.5,
+  "carpetEdgeWidth": 0.12,
+  "carpetUv": 0.5
+ },
+ "signPost": {
+  "model": "PawnRushCourts/C22_ClockTower/C22_ClockTower",
+  "part": "SignPost"
+ }
+}

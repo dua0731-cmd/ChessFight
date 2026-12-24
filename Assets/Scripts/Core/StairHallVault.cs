@@ -115,6 +115,7 @@ namespace ChessFight.Network
         public const double PorchHalf = 8.55, PorchSpring = 10.3, PorchRise = 4, PorchSouth = -13.1, PorchWall = 8.2;
         public const double GateHalf = 9.7, GateSpring = 25.4, GateRise = 6.1, GateNorth = 129.4;
         public const double RunHalf = 6.62, RunSpring = 22.2, RunRise = 3.5, RunNorth = 158.3, RunFloor = 16;
+        public const string GalleryEnd = "Hall gallery end wall";
 
         // A barrel's cross-section: flat over |x| < Flat, quarter ellipses (Reach x Rise) down to Foot either side.
         // t runs 0 (west foot) .. 90 (west edge of the flat) and 90 .. 180 (east), the flat between.
@@ -480,8 +481,10 @@ namespace ChessFight.Network
             End(wall, PorchSouth - .02, Porch, 6.5, new V3(0, 0, -1), 0, null);
             End(wall, GateNorth - .02, Gate, 21.6, new V3(0, 0, -1), 0, null);
             End(wall, GateNorth + .02, Run, 21.6, north, 0, null);
-            End(wall, RunNorth, Run, 21.5, new V3(0, 0, -1), 0, null);
-            End(wall, RunNorth + .02, Run, 21.5, north, 0, null);
+            // The gallery's own end stands apart: where a court follows (R1178, SectionCourt), the barrel runs on into it.
+            var last = s.New(GalleryEnd, Kind.Stone, true);
+            End(last, RunNorth, Run, 21.5, new V3(0, 0, -1), 0, null);
+            End(last, RunNorth + .02, Run, 21.5, north, 0, null);
         }
 
         // The low walls the foyer's and the porch's barrels stand on (over the entrance's walls, 10.9 and 8.4 m high, behind

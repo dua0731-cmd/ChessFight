@@ -257,12 +257,11 @@ namespace ChessFight.PawnRush
             }
             // Every horse in the yard: the carriages' pairs, the loose ones, the stable's charger.
             int horses = 0;
-            foreach (var t in root.GetComponentsInChildren<Transform>(true))
-                if (t.name == "Body" && t.Find("Neck") != null && t.Find("Leg FL") != null)
-                {
-                    hidden += DressHorse(t);
-                    horses++;
-                }
+            foreach (var body in HorseBodies(root))
+            {
+                hidden += DressHorse(body);
+                horses++;
+            }
             if (horses > 0) Debug.Log("[RoyalCarriageYard] 말 모델 " + horses + "마리");
             // The start gates (later zones' gates get their own leaves with their zones).
             var entrance = root.Find("1 Entrance");
@@ -368,6 +367,21 @@ namespace ChessFight.PawnRush
                     r.enabled = true;
                     if (r.transform.localScale.y < .5f) r.transform.localScale = CoachLamp;
                 }
+        }
+
+        static List<Transform> HorseBodies(Transform under)
+        {
+            var bodies = new List<Transform>();
+            foreach (var t in under.GetComponentsInChildren<Transform>(true))
+                if (t.name == "Body" && t.Find("Neck") != null && t.Find("Leg FL") != null) bodies.Add(t);
+            return bodies;
+        }
+
+        // R1178: the horses in the stalls of the court at the yard's end (SectionCourtKit.Horses), in the yard's coats.
+        public void DressHorses(Transform under)
+        {
+            if (clay == null) clay = Course01v4Builder.HallClay;
+            foreach (var body in HorseBodies(under)) DressHorse(body);
         }
 
         // A YardHorse from its Body pivot: its blockout stops drawing, the skinned horse hangs where the body's pivot

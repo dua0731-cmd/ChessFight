@@ -1,0 +1,994 @@
+{
+ "id": "C21_StairHall",
+ "place": "대계단 위 접견 홀",
+ "indoor": true,
+ "opens": [
+  "Hall gallery end wall",
+  "HallV15_Balcony portal",
+  "Exit terrace (CP 끝)"
+ ],
+ "materials": [
+  {
+   "slot": "C21_Web",
+   "file": "PR_PalaceStone",
+   "tint": [
+    0.935,
+    0.908,
+    0.868
+   ]
+  }
+ ],
+ "pieces": [
+  {
+   "name": "UG_Royal",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "UG_Royal",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_DoorW",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "UG_DoorW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_EndW",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "UG_EndW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_DoorE",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "UG_DoorE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_EndE",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "UG_EndE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_Feet",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "UG_Feet",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_Gallery",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "UG_Gallery",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Lunette",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "Lunette",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "SideW",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "SideW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "SideE",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "SideE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Entry",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "Entry",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Vault",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "Vault",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Lights",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "Lights",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "King",
+   "model": "PawnRushCourts/C21_StairHall/C21_Statues",
+   "part": "King",
+   "at": [
+    19.4,
+    1.4200000000000002,
+    24.94
+   ],
+   "yaw": -90.0,
+   "lod": 0.25,
+   "cull": 0.02
+  },
+  {
+   "name": "Queen",
+   "model": "PawnRushCourts/C21_StairHall/C21_Statues",
+   "part": "Queen",
+   "at": [
+    -19.4,
+    1.4200000000000002,
+    24.94
+   ],
+   "yaw": 90.0,
+   "lod": 0.25,
+   "cull": 0.02
+  }
+ ],
+ "bodies": [
+  {
+   "name": "Sign post",
+   "min": [
+    -15.08,
+    0.3,
+    4.0
+   ],
+   "max": [
+    -14.680000000000001,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    -9.319999999999999,
+    0.3,
+    4.0
+   ],
+   "max": [
+    -8.92,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    8.92,
+    0.3,
+    4.0
+   ],
+   "max": [
+    9.319999999999999,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    14.680000000000001,
+    0.3,
+    4.0
+   ],
+   "max": [
+    15.08,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  }
+ ],
+ "lamps": [
+  {
+   "at": [
+    -15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -10.4,
+    10.56,
+    12.0
+   ],
+   "range": 17.0,
+   "light": 2.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.84,
+    0.62
+   ]
+  },
+  {
+   "at": [
+    -8.45,
+    11.067,
+    12.0
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -8.711,
+    11.067,
+    12.975
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -9.425,
+    11.067,
+    13.689
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -10.4,
+    11.067,
+    13.95
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -11.375,
+    11.067,
+    13.689
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -12.089,
+    11.067,
+    12.975
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -12.35,
+    11.067,
+    12.0
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -12.089,
+    11.067,
+    11.025
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -11.375,
+    11.067,
+    10.311
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -10.4,
+    11.067,
+    10.05
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -9.425,
+    11.067,
+    10.311
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -8.711,
+    11.067,
+    11.025
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -9.191,
+    11.981,
+    12.0
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -9.545,
+    11.981,
+    12.855
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -10.4,
+    11.981,
+    13.209
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -11.255,
+    11.981,
+    12.855
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -11.609,
+    11.981,
+    12.0
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -11.255,
+    11.981,
+    11.145
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -10.4,
+    11.981,
+    10.791
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -9.545,
+    11.981,
+    11.145
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    10.4,
+    10.56,
+    12.0
+   ],
+   "range": 17.0,
+   "light": 2.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.84,
+    0.62
+   ]
+  },
+  {
+   "at": [
+    12.35,
+    11.067,
+    12.0
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    12.089,
+    11.067,
+    12.975
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    11.375,
+    11.067,
+    13.689
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    10.4,
+    11.067,
+    13.95
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    9.425,
+    11.067,
+    13.689
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    8.711,
+    11.067,
+    12.975
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    8.45,
+    11.067,
+    12.0
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    8.711,
+    11.067,
+    11.025
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    9.425,
+    11.067,
+    10.311
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    10.4,
+    11.067,
+    10.05
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    11.375,
+    11.067,
+    10.311
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    12.089,
+    11.067,
+    11.025
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    11.609,
+    11.981,
+    12.0
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    11.255,
+    11.981,
+    12.855
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    10.4,
+    11.981,
+    13.209
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    9.545,
+    11.981,
+    12.855
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    9.191,
+    11.981,
+    12.0
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    9.545,
+    11.981,
+    11.145
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    10.4,
+    11.981,
+    10.791
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    11.255,
+    11.981,
+    11.145
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -21.67,
+    4.611,
+    6.1
+   ],
+   "range": 9.0,
+   "light": 1.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -21.67,
+    4.611,
+    6.7
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -21.67,
+    4.611,
+    11.7
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -21.67,
+    4.611,
+    12.3
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -21.67,
+    4.611,
+    17.3
+   ],
+   "range": 9.0,
+   "light": 1.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -21.67,
+    4.611,
+    17.9
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -9.4,
+    4.611,
+    0.36
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -8.8,
+    4.611,
+    0.36
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -15.7,
+    4.611,
+    0.36
+   ],
+   "range": 9.0,
+   "light": 1.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -15.1,
+    4.611,
+    0.36
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -17.35,
+    4.611,
+    23.84
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -16.75,
+    4.611,
+    23.84
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    21.67,
+    4.611,
+    6.1
+   ],
+   "range": 9.0,
+   "light": 1.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    21.67,
+    4.611,
+    6.7
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    21.67,
+    4.611,
+    11.7
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    21.67,
+    4.611,
+    12.3
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    21.67,
+    4.611,
+    17.3
+   ],
+   "range": 9.0,
+   "light": 1.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    21.67,
+    4.611,
+    17.9
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    8.8,
+    4.611,
+    0.36
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    9.4,
+    4.611,
+    0.36
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    15.1,
+    4.611,
+    0.36
+   ],
+   "range": 9.0,
+   "light": 1.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    15.7,
+    4.611,
+    0.36
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    16.75,
+    4.611,
+    23.84
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    17.35,
+    4.611,
+    23.84
+   ],
+   "range": 9.0,
+   "light": 0.0,
+   "flame": 0.24
+  }
+ ],
+ "banners": [],
+ "pennant": {
+  "at": [
+   12.0,
+   12.899999999999999,
+   24.1
+  ],
+  "width": 2.7,
+  "height": 3.3
+ },
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   2.2,
+   2.2
+  ],
+  "joint": 0.012,
+  "bevel": 0.01,
+  "sink": 0.012,
+  "stones": [
+   "PR_CalacattaOro"
+  ],
+  "border": "PR_FloorMoulding",
+  "borderWidth": 0.5,
+  "grout": "PR_Travertine",
+  "curb": "PR_FloorMoulding",
+  "pit": "PR_PalaceStone",
+  "uv": 1.0,
+  "curbUv": 1.0,
+  "carpet": "PawnRushCourts/Materials/PRC_HallCarpet",
+  "carpetEdge": "PawnRushCorridors/Materials/PR_Cor13_HallGold",
+  "carpetHalf": 1.6,
+  "carpetEdgeWidth": 0.16
+ },
+ "signPost": {
+  "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+  "part": "SignPost"
+ }
+}

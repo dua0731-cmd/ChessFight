@@ -722,7 +722,7 @@ namespace ChessFight.PawnRush
             // The map's light plan, line by line.
             Plan(box);
 #if CF_URP
-            if (section.TryGetComponent<GrandBanquetHallSection>(out _)) PrepareHallShadows(renderers);
+            if (section != null && section.TryGetComponent<GrandBanquetHallSection>(out _)) PrepareHallShadows(renderers);
 #endif
             LateUpdate();
         }

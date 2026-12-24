@@ -1,0 +1,224 @@
+using System.Collections.Generic;
+using ChessFight.Network;
+using UnityEngine;
+
+namespace ChessFight.PawnRush
+{
+    // R1178: on a mini-game that stands in an obstacle section's court (SectionCourt). The court's pictures are laid round
+    // the mini-game, under the mini-game's own root (the two frames are one), and the mini-game's room - its walls,
+    // ceiling, gates' stonework, chandeliers, furniture, floors - gives way to them. What the game is played with stays:
+    // its boards and pads, winches, ropes, bridges, towers, tubs, the teams' doors, the signs.
+    //
+    // Pictures only. Every collider of the mini-game stays where it was, but for the boxes of props that are not drawn
+    // here and A's door, which stands 2.75 m before the others' and here goes back to their place in the wall.
+    // MiniGameSectionBuilder.RebuildGames makes a game anew when the shared start, the seed or the team size changes, so
+    // it calls Apply again at its end: each step does only what is not done yet.
+    [DisallowMultipleComponent]
+    public sealed class SectionCourtDock : MonoBehaviour
+    {
+        const string FrameName = "Court sign frame";
+        const float DoorZ = 27f;                            // the teams' doors' front face (MiniGameSectionBuilder.Station)
+
+        [SerializeField] string courtId = "";
+        [SerializeField] PawnRushSection host;
+
+        Transform court, floor;
+        int floorOf = -1;
+
+        public string CourtId => courtId;
+        // The obstacle section whose court this is.
+        public PawnRushSection Host => host;
+        public SectionCourtKit.Layout Layout => SectionCourtKit.Load(courtId);
+        public Transform Court => court;
+
+        public void Configure(string id, PawnRushSection section)
+        {
+            courtId = id;
+            host = section;
+        }
+
+        // The room pictures of C and D that are the game's own things: they stay.
+        static readonly string[] KeptHolders = { "MODEL_MoatWater", "MODEL_CurbRamps", "MODEL_MoatSound" };
+        static readonly string[] KeptOfMoat =
+        {
+            "KIT_Parapet", "KIT_Pylon", "winch", "lane band", "lane stud", "lane tick", "pulley", "rope anchor", "rope ring", "lantern", "LIGHT", "SOCKET",
+        };
+        static readonly string[] KeptOfCapstanCourt = { "Pulley", "Capstan chain" };
+
+        public void Apply(MiniGameSection owner)
+        {
+            var layout = Layout;
+            var content = owner != null ? owner.transform.Find(MiniGameSection.ContentName) : null;
+            if (layout == null || content == null) return;
+            char game = PawnRushMissions.Ids[owner.GameIndex][0];
+            if (court != null && court.name != SectionCourt.HolderName + " " + game)
+            {
+                // another game was put into this section (the prefab test's number keys)
+                court.gameObject.SetActive(false);
+                Destroy(court.gameObject);
+                court = null;
+                floorOf = -1;
+            }
+            if (court == null)
+            {
+                court = SectionCourtKit.Group(transform, SectionCourt.HolderName + " " + game);
+                SectionCourtKit.Pictures(court, layout, game);
+                SectionCourtKit.Bodies(court, layout, game);
+                SectionCourtKit.Lamps(court, layout);
+                SectionCourtKit.Shade(court, layout);
+                SectionCourtKit.Horses(court, layout, host);
+                SectionCourtKit.People(court, layout);
+                SectionCourtKit.Fires(court, layout);
+                SectionCourtLight.Dress(court, courtId);
+            }
+            var floors = new List<BoxCollider>();
+            foreach (Transform child in Children(content)) Room(child, floors);
+            foreach (var station in owner.Stations)
+                if (station != null) Station(station, layout, floors);
+            if (floorOf != owner.GameIndex)
+            {
+                floorOf = owner.GameIndex;
+                if (floor != null) Destroy(floor.gameObject);
+                floor = SectionCourtFloor.Lay(court, layout.floor, Patches(floors), Runner(owner.GameIndex), owner.GameIndex == PawnRushMissions.Drawbridge);
+            }
+        }
+
+        static List<Transform> Children(Transform parent)
+        {
+            var list = new List<Transform>();
+            foreach (Transform child in parent) list.Add(child);
+            return list;
+        }
+
+        // ------------------------------------------------------------------------------------------- the room
+        // One thing right under the mini-game's Content: a floor body gives its picture up to the court's floor, the room's
+        // pictures go, what the game needs stays.
+        static void Room(Transform t, List<BoxCollider> floors)
+        {
+            if (t.name.StartsWith("Station_") || System.Array.IndexOf(KeptHolders, t.name) >= 0) return;
+            if (t.name == "MODEL_EnvV2") { Parts(t, KeptOfMoat); return; }
+            if (t.name == "MODEL_Court") { Holders(t, KeptOfCapstanCourt); return; }
+            if (Floor(t, floors)) return;
+            if (t.name.EndsWith("(walk)")) { floors.Add(t.GetComponent<BoxCollider>()); return; }   // the slope up to a raised aisle
+            if (t.GetComponentInChildren<CourseFloor>(true) != null)
+            {
+                // a room holder with a floor in it (the raised aisle of G, H and I): its floors stay, all else goes
+                foreach (var child in Children(t)) Room(child, floors);
+                return;
+            }
+            if (t.GetComponentInChildren<Collider>(true) != null && t.GetComponentInChildren<Renderer>(true) == null) return;   // the walls, checkpoints, returns
+            if (t.name.StartsWith("Central moat")) return;
+            if (t.GetComponentInChildren<Renderer>(true) != null || t.GetComponentInChildren<Light>(true) != null) t.gameObject.SetActive(false);
+        }
+
+        // A floor's body keeps its collider only.
+        static bool Floor(Transform t, List<BoxCollider> floors)
+        {
+            if (t.GetComponent<CourseFloor>() == null) return false;
+            var box = t.GetComponent<BoxCollider>();
+            if (box == null) return false;
+            floors.Add(box);
+            foreach (var renderer in t.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
+            return true;
+        }
+
+        // One model of many named parts (C's): those not kept stop drawing, and their prop boxes stop standing.
+        static void Parts(Transform model, string[] kept)
+        {
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                bool keep = false;
+                for (var t = renderer.transform; t != null && t != model && !keep; t = t.parent)
+                    foreach (var k in kept) keep |= t.name.StartsWith(k, System.StringComparison.OrdinalIgnoreCase);
+                if (keep) continue;
+                renderer.enabled = false;
+                foreach (var box in renderer.GetComponents<Collider>()) box.enabled = false;
+            }
+        }
+
+        // One holder of many holders (D's): those not kept go.
+        static void Holders(Transform holder, string[] kept)
+        {
+            foreach (var child in Children(holder))
+            {
+                bool keep = false;
+                foreach (var k in kept) keep |= child.name.StartsWith(k, System.StringComparison.Ordinal);
+                if (!keep) child.gameObject.SetActive(false);
+            }
+        }
+
+        // ------------------------------------------------------------------------------------------- a team's station
+        void Station(MissionStation station, SectionCourtKit.Layout layout, List<BoxCollider> floors)
+        {
+            foreach (var body in station.GetComponentsInChildren<CourseFloor>(true))
+            {
+                string n = body.name;
+                if (n == "Station floor" || n == "Aisle dais" || n == "Gate passage" || n == "Gate strip" || n.StartsWith("Palace station ramp")) Floor(body.transform, floors);
+            }
+            foreach (var edge in Children(station.transform))
+                if (edge.name == "Gate passage edge" || edge.name == "Tunnel floor edge" || edge.name == "MODEL_RampStairs") edge.gameObject.SetActive(false);
+            Door(station);
+            foreach (var t in station.GetComponentsInChildren<Transform>(true))
+                if (t.name == "DEC_GameSign") Sign(t, layout);
+        }
+
+        // A's door goes back to where the other games' stand, so one wall fits them all.
+        void Door(MissionStation station)
+        {
+            var gate = station.Gate;
+            if (gate == null) return;
+            var box = gate.GetComponent<BoxCollider>();
+            if (box == null) return;
+            float front = transform.InverseTransformPoint(gate.transform.TransformPoint(box.center - Vector3.forward * box.size.z * .5f)).z;
+            if (gate.IsOpen || DoorZ - front < .5f || DoorZ - front > 5f) return;
+            var back = transform.TransformVector(new Vector3(0f, 0f, DoorZ - front));
+            gate.Shift(back);
+            foreach (var barrier in station.GetComponentsInChildren<TeamBarrier>(true)) barrier.transform.position += back;
+        }
+
+        // The name board: the game's name (the room's belongs to a room that is not here), on the court's own posts.
+        static void Sign(Transform sign, SectionCourtKit.Layout layout)
+        {
+            if (sign.Find(FrameName) != null) return;
+            var frame = SectionCourtKit.Group(sign, FrameName);
+            if (layout.signPost != null && !string.IsNullOrEmpty(layout.signPost.model))
+                SectionCourtKit.Hang(frame, new SectionCourtKit.Piece { model = layout.signPost.model, part = layout.signPost.part }, SectionCourtKit.SlotMap(layout));
+        }
+
+        // ------------------------------------------------------------------------------------------- the floor
+        // The floors' bodies as the floor layer takes them, in the court's frame.
+        List<SectionCourtFloor.Patch> Patches(List<BoxCollider> floors)
+        {
+            var patches = new List<SectionCourtFloor.Patch>();
+            foreach (var box in floors)
+            {
+                var t = box.transform;
+                var corners = new Vector3[4];
+                for (int i = 0; i < 4; i++)
+                    corners[i] = transform.InverseTransformPoint(t.TransformPoint(box.center + Vector3.Scale(box.size * .5f, new Vector3((i & 1) == 0 ? -1f : 1f, 1f, (i & 2) == 0 ? -1f : 1f))));
+                float x0 = float.MaxValue, x1 = float.MinValue, z0 = float.MaxValue, z1 = float.MinValue, y0 = 0f, y1 = 0f;
+                foreach (var c in corners)
+                {
+                    x0 = Mathf.Min(x0, c.x);
+                    x1 = Mathf.Max(x1, c.x);
+                    if (c.z < z0) { z0 = c.z; y0 = c.y; }
+                    if (c.z > z1) { z1 = c.z; y1 = c.y; }
+                }
+                if (Mathf.Abs(y1 - y0) > .05f)
+                {
+                    // a ramp: from the floor it leaves to the one it reaches, its foot not under the lower one
+                    float foot = Mathf.InverseLerp(y0, y1, Mathf.Max(y0, 0f)), z = Mathf.Lerp(z0, z1, foot);
+                    patches.Add(new SectionCourtFloor.Patch(x0, x1, z, Mathf.Min(z1, 4f), Mathf.Max(y0, 0f), y1));
+                }
+                else patches.Add(new SectionCourtFloor.Patch(x0, x1, z0, z1, (y0 + y1) * .5f));
+            }
+            return patches;
+        }
+
+        // The runner up the middle to the closed gate: up to the board where one lies across the way (A), round the moat (C).
+        static List<Vector2> Runner(int game) =>
+            game == PawnRushMissions.Paint ? new List<Vector2> { new Vector2(0f, 5.8f) }
+            : game == PawnRushMissions.Drawbridge ? new List<Vector2> { new Vector2(0f, 13.6f), new Vector2(20.7f, 23.7f) }
+            : new List<Vector2> { new Vector2(0f, 23.7f) };
+    }
+}

@@ -1,0 +1,1299 @@
+{
+ "id": "C25_Kitchen",
+ "place": "왕실 배선 홀",
+ "indoor": true,
+ "opens": [
+  "K3 exit doors"
+ ],
+ "materials": [
+  {
+   "slot": "RK_Stone",
+   "file": "RoyalKitchen/Materials/RK_Stone"
+  },
+  {
+   "slot": "RK_Brick",
+   "file": "RoyalKitchen/Materials/RK_Brick"
+  },
+  {
+   "slot": "RK_Oak",
+   "file": "RoyalKitchen/Materials/RK_Oak"
+  },
+  {
+   "slot": "RK_Iron",
+   "file": "RoyalKitchen/Materials/RK_Iron"
+  },
+  {
+   "slot": "RK_Gold",
+   "file": "RoyalKitchen/Materials/RK_Gold"
+  },
+  {
+   "slot": "RK_Brass",
+   "file": "RoyalKitchen/Materials/RK_Brass"
+  },
+  {
+   "slot": "RK_Copper",
+   "file": "RoyalKitchen/Materials/RK_Copper"
+  },
+  {
+   "slot": "RK_Soot",
+   "file": "RoyalKitchen/Materials/RK_Soot"
+  },
+  {
+   "slot": "RK_Plaster",
+   "file": "RoyalKitchen/Materials/RK_Plaster"
+  },
+  {
+   "slot": "RK_Glaze",
+   "file": "RoyalKitchen/Materials/RK_Glaze"
+  },
+  {
+   "slot": "RK_Flagstone",
+   "file": "RoyalKitchen/Materials/RK_Flagstone"
+  },
+  {
+   "slot": "RK | stone",
+   "file": "RoyalKitchen/Materials/RK_Stone"
+  },
+  {
+   "slot": "RK | brick",
+   "file": "RoyalKitchen/Materials/RK_Brick"
+  },
+  {
+   "slot": "RK | oak",
+   "file": "RoyalKitchen/Materials/RK_Oak"
+  },
+  {
+   "slot": "RK | iron",
+   "file": "RoyalKitchen/Materials/RK_Iron"
+  },
+  {
+   "slot": "RK | gold",
+   "file": "RoyalKitchen/Materials/RK_Gold"
+  },
+  {
+   "slot": "RK | brass",
+   "file": "RoyalKitchen/Materials/RK_Brass"
+  },
+  {
+   "slot": "RK | copper",
+   "file": "RoyalKitchen/Materials/RK_Copper"
+  },
+  {
+   "slot": "RK | soot",
+   "file": "RoyalKitchen/Materials/RK_Soot"
+  },
+  {
+   "slot": "RK | plaster",
+   "file": "RoyalKitchen/Materials/RK_Plaster"
+  },
+  {
+   "slot": "RK | glaze",
+   "file": "RoyalKitchen/Materials/RK_Glaze"
+  },
+  {
+   "slot": "RK | flagstone",
+   "file": "RoyalKitchen/Materials/RK_Flagstone"
+  },
+  {
+   "slot": "RK | leather",
+   "file": "RoyalKitchen/Materials/RK_Leather"
+  },
+  {
+   "slot": "RK | twine",
+   "file": "RoyalKitchen/Materials/RK_Twine"
+  },
+  {
+   "slot": "RK | roast",
+   "file": "RoyalKitchen/Materials/RK_Roast"
+  },
+  {
+   "slot": "RK | wetstone",
+   "file": "RoyalKitchen/Materials/RK_WetStone"
+  },
+  {
+   "slot": "RK | blade",
+   "file": "RoyalKitchen/Materials/RK_Blade"
+  },
+  {
+   "slot": "RK | leek",
+   "file": "RoyalKitchen/Materials/RK_Leek"
+  },
+  {
+   "slot": "RK | food",
+   "file": "RoyalKitchen/Materials/RK_Food"
+  },
+  {
+   "slot": "RK | k2 wicker",
+   "file": "RoyalKitchen/Materials/RK_K2_Wicker"
+  },
+  {
+   "slot": "RK | k2 cane",
+   "file": "RoyalKitchen/Materials/RK_K2_Cane"
+  },
+  {
+   "slot": "RK | k2 crust",
+   "file": "RoyalKitchen/Materials/RK_K2_Crust"
+  },
+  {
+   "slot": "RK | k2 flour",
+   "file": "RoyalKitchen/Materials/RK_K2_Flour"
+  },
+  {
+   "slot": "RK | k2 garlic",
+   "file": "RoyalKitchen/Materials/RK_K2_Garlic"
+  },
+  {
+   "slot": "RK | k2 ham skin",
+   "file": "RoyalKitchen/Materials/RK_K2_HamSkin"
+  },
+  {
+   "slot": "RK | k2 ham cut",
+   "file": "RoyalKitchen/Materials/RK_K2_HamCut"
+  },
+  {
+   "slot": "RK | k2 herb leaf",
+   "file": "RoyalKitchen/Materials/RK_K2_HerbLeaf"
+  },
+  {
+   "slot": "RK | k2 lavender",
+   "file": "RoyalKitchen/Materials/RK_K2_Lavender"
+  },
+  {
+   "slot": "RK | k2 cabbage",
+   "file": "RoyalKitchen/Materials/RK_K2_Cabbage"
+  },
+  {
+   "slot": "RK | k2 cabbage leaf",
+   "file": "RoyalKitchen/Materials/RK_K2_CabbageLeaf"
+  },
+  {
+   "slot": "RK | k2 cabbage outer",
+   "file": "RoyalKitchen/Materials/RK_K2_CabbageOuter"
+  },
+  {
+   "slot": "RK | k2 onion",
+   "file": "RoyalKitchen/Materials/RK_K2_Onion"
+  },
+  {
+   "slot": "RK | k2 leek",
+   "file": "RoyalKitchen/Materials/RK_K2_Leek"
+  },
+  {
+   "slot": "RK | k2 leek white",
+   "file": "RoyalKitchen/Materials/RK_K2_LeekWhite"
+  },
+  {
+   "slot": "RK | k2 leek cut",
+   "file": "RoyalKitchen/Materials/RK_K2_LeekCut"
+  },
+  {
+   "slot": "RK | k2 leek skin",
+   "file": "RoyalKitchen/Materials/RK_K2_LeekSkin"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "UG_Royal",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "UG_Royal",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_DoorW",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "UG_DoorW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_EndW",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "UG_EndW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_DoorE",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "UG_DoorE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_EndE",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "UG_EndE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_Feet",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "UG_Feet",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_Gallery",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "UG_Gallery",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "ArcadeW",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "ArcadeW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "ArcadeE",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "ArcadeE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Hearth",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "Hearth",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Dresser",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "Dresser",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Entry",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "Entry",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Vaults",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "Vaults",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Gables",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "Gables",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Rings",
+   "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+   "part": "Rings",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Cask 0",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK barrel (Knight Stables).001",
+   "at": [
+    24.9,
+    0.0,
+    2.6
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.74,
+    0.74,
+    0.74
+   ],
+   "pivot": [
+    48.5,
+    0.0,
+    52.0
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Cask 1",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK barrel (Knight Stables).001",
+   "at": [
+    25.1,
+    0.0,
+    4.6
+   ],
+   "yaw": 40.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "pivot": [
+    48.5,
+    0.0,
+    52.0
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Cask 2",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK barrel (Knight Stables).001",
+   "at": [
+    24.8,
+    0.0,
+    6.7
+   ],
+   "yaw": 80.0,
+   "scale": [
+    0.74,
+    0.74,
+    0.74
+   ],
+   "pivot": [
+    48.5,
+    0.0,
+    52.0
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Cask 3",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK barrel (Knight Stables).001",
+   "at": [
+    25.2,
+    2.38,
+    3.6
+   ],
+   "yaw": 120.0,
+   "scale": [
+    0.66,
+    0.66,
+    0.66
+   ],
+   "pivot": [
+    48.5,
+    0.0,
+    52.0
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Hams",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK ham rack.001",
+   "at": [
+    26.18,
+    3.6,
+    5.6
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "pivot": [
+    51.9,
+    10.3,
+    4.2
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Roast",
+   "model": "RoyalKitchen/Models/K3/K3_roast",
+   "part": "",
+   "at": [
+    24.23,
+    1.6,
+    12.3
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cull": 0.02,
+   "lod": 0.3
+  },
+  {
+   "name": "Pots",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK pot shelf.001",
+   "at": [
+    25.04,
+    3.5,
+    12.3
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.55,
+    0.55,
+    0.55
+   ],
+   "pivot": [
+    51.9,
+    10.0,
+    38.85
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Pans",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK copper pan rack.001",
+   "at": [
+    26.18,
+    2.9,
+    20.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.78,
+    0.78,
+    0.78
+   ],
+   "pivot": [
+    51.9,
+    8.9,
+    65.0
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Crate 0",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK crate (Knight Stables).001",
+   "at": [
+    24.9,
+    0.0,
+    18.3
+   ],
+   "yaw": 10.0,
+   "scale": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "pivot": [
+    44.6,
+    0.0,
+    52.3
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Crate 1",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK crate (Knight Stables).001",
+   "at": [
+    25.0,
+    0.0,
+    20.2
+   ],
+   "yaw": -8.0,
+   "scale": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "pivot": [
+    44.6,
+    0.0,
+    52.3
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Crate 2",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK crate (Knight Stables).002",
+   "at": [
+    24.95,
+    1.5,
+    19.2
+   ],
+   "yaw": 24.0,
+   "scale": [
+    0.56,
+    0.56,
+    0.56
+   ],
+   "pivot": [
+    44.7,
+    2.4,
+    52.2
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Basket",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK vegetable basket.001",
+   "at": [
+    24.8,
+    0.0,
+    22.0
+   ],
+   "yaw": 30.0,
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "pivot": [
+    8.55,
+    0.0,
+    58.95
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Flour 0",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK flour sack.001",
+   "at": [
+    -24.7,
+    0.0,
+    3.0
+   ],
+   "yaw": 155.0,
+   "scale": [
+    0.74,
+    0.74,
+    0.74
+   ],
+   "pivot": [
+    2.4,
+    0.0,
+    57.8
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Flour 1",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK flour sack.002",
+   "at": [
+    -24.7,
+    0.0,
+    4.7
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "pivot": [
+    4.45,
+    0.0,
+    58.1
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Flour 2",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK flour sack.003",
+   "at": [
+    -24.7,
+    0.0,
+    6.3
+   ],
+   "yaw": 205.0,
+   "scale": [
+    0.74,
+    0.74,
+    0.74
+   ],
+   "pivot": [
+    3.9,
+    0.0,
+    56.3
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Herbs",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK dried herbs.001|RK dried herbs (lavender).001|RK garlic braid.001",
+   "at": [
+    -26.18,
+    3.3,
+    5.8
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "pivot": [
+    52.05,
+    10.9,
+    12.8
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Hams W",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK ham rack.002",
+   "at": [
+    -26.18,
+    3.7,
+    2.9999999999999996
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "pivot": [
+    51.9,
+    10.3,
+    21.5
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Lift",
+   "model": "RoyalKitchen/Models/K3/K3_serving",
+   "part": "K3 serving lift",
+   "at": [
+    -26.18,
+    0.0,
+    12.3
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    0.76,
+    0.8
+   ],
+   "pivot": [
+    -38.2,
+    16.2,
+    109.0
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Bread",
+   "model": "RoyalKitchen/Models/K2/RK_K2_Props",
+   "part": "RK bread basket.001",
+   "at": [
+    -24.0,
+    0.0,
+    7.0
+   ],
+   "yaw": 200.0,
+   "scale": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "pivot": [
+    25.0,
+    0.0,
+    57.4
+   ],
+   "cull": 0.02
+  }
+ ],
+ "bodies": [
+  {
+   "name": "Court entry",
+   "min": [
+    -22.9,
+    -1.0,
+    -0.9
+   ],
+   "max": [
+    -6.0,
+    12.0,
+    0.45
+   ],
+   "when": 1
+  },
+  {
+   "name": "Court entry",
+   "min": [
+    6.0,
+    -1.0,
+    -0.9
+   ],
+   "max": [
+    22.9,
+    12.0,
+    0.45
+   ],
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    -15.1,
+    0.3,
+    4.0
+   ],
+   "max": [
+    -14.700000000000001,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    -9.299999999999999,
+    0.3,
+    4.0
+   ],
+   "max": [
+    -8.9,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    8.9,
+    0.3,
+    4.0
+   ],
+   "max": [
+    9.299999999999999,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    14.700000000000001,
+    0.3,
+    4.0
+   ],
+   "max": [
+    15.1,
+    5.1,
+    4.4
+   ],
+   "unseen": true,
+   "when": 1
+  }
+ ],
+ "lamps": [
+  {
+   "at": [
+    -15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -15.0,
+    9.5,
+    12.4
+   ],
+   "range": 18.0,
+   "light": 2.5,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.8,
+    0.55
+   ]
+  },
+  {
+   "at": [
+    -13.45,
+    9.84,
+    12.4
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -13.658,
+    9.84,
+    13.175
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -14.225,
+    9.84,
+    13.742
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -15.0,
+    9.84,
+    13.95
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -15.775,
+    9.84,
+    13.742
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -16.342,
+    9.84,
+    13.175
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -16.55,
+    9.84,
+    12.4
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -16.342,
+    9.84,
+    11.625
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -15.775,
+    9.84,
+    11.058
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -15.0,
+    9.84,
+    10.85
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -14.225,
+    9.84,
+    11.058
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    -13.658,
+    9.84,
+    11.625
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    15.0,
+    9.5,
+    12.4
+   ],
+   "range": 18.0,
+   "light": 2.5,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.8,
+    0.55
+   ]
+  },
+  {
+   "at": [
+    16.55,
+    9.84,
+    12.4
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    16.342,
+    9.84,
+    13.175
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    15.775,
+    9.84,
+    13.742
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    15.0,
+    9.84,
+    13.95
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    14.225,
+    9.84,
+    13.742
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    13.658,
+    9.84,
+    13.175
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    13.45,
+    9.84,
+    12.4
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    13.658,
+    9.84,
+    11.625
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    14.225,
+    9.84,
+    11.058
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    15.0,
+    9.84,
+    10.85
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    15.775,
+    9.84,
+    11.058
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    16.342,
+    9.84,
+    11.625
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.26
+  },
+  {
+   "at": [
+    24.599999999999998,
+    1.4,
+    12.3
+   ],
+   "range": 13.0,
+   "light": 3.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.55,
+    0.25
+   ]
+  },
+  {
+   "at": [
+    24.4,
+    4.9,
+    4.6
+   ],
+   "range": 7.0,
+   "light": 1.6,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.78,
+    0.52
+   ]
+  },
+  {
+   "at": [
+    24.4,
+    4.9,
+    20.0
+   ],
+   "range": 7.0,
+   "light": 1.6,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.78,
+    0.52
+   ]
+  },
+  {
+   "at": [
+    -24.4,
+    4.9,
+    4.6
+   ],
+   "range": 7.0,
+   "light": 1.6,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.78,
+    0.52
+   ]
+  },
+  {
+   "at": [
+    -24.0,
+    4.9,
+    12.3
+   ],
+   "range": 7.0,
+   "light": 1.6,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.78,
+    0.52
+   ]
+  },
+  {
+   "at": [
+    -24.0,
+    4.9,
+    20.0
+   ],
+   "range": 7.0,
+   "light": 1.6,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.78,
+    0.52
+   ]
+  }
+ ],
+ "banners": [],
+ "fires": [
+  {
+   "at": [
+    25.48,
+    0.42,
+    12.3
+   ],
+   "yaw": 0.0
+  }
+ ],
+ "pennant": {
+  "at": [
+   12.0,
+   12.45,
+   24.1
+  ],
+  "width": 2.2,
+  "height": 2.9
+ },
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   3.0,
+   3.0
+  ],
+  "joint": 0.01,
+  "bevel": 0.006,
+  "sink": 0.01,
+  "stones": [
+   "RoyalKitchen/Materials/RK_Flagstone"
+  ],
+  "border": "RoyalKitchen/Materials/RK_Stone",
+  "borderWidth": 0.6,
+  "grout": "RoyalKitchen/Materials/RK_Soot",
+  "curb": "RoyalKitchen/Materials/RK_Stone",
+  "pit": "RoyalKitchen/Materials/RK_Stone",
+  "uv": 1.0,
+  "curbUv": 1.0
+ },
+ "signPost": {
+  "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
+  "part": "SignPost"
+ }
+}

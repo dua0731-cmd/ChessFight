@@ -421,6 +421,17 @@ Steam 순위표를 받지 못했어요. 잠시 뒤에 다시 볼게요.	Couldn't
 국왕 알현실 D · 거인의 왕좌	Throne Room D: Giant's Throne	国王谒见厅 D：巨人王座	Тронный зал D: Трон великана
 국왕 알현실 E · 왕좌 계단	Throne Room E: Throne Stair	国王谒见厅 E：王座阶梯	Тронный зал E: Тронная лестница
 후반 장애물 (임시 바닥)	Late Obstacles (temp floor)	后段障碍（临时地面）	Поздние препятствия (временный пол)
+# --- the courts at the ends of the sections, where the mini-games stand (SectionCourt, R1178)
+성문 앞 물의 정원	Water Garden at the Gate	城门前的水之庭园	Водный сад у ворот
+왕궁 마차 회차장	Palace Carriage Circle	王宫马车回车场	Каретный круг у дворца
+의장대 앞뜰	Honour Guard Forecourt	仪仗队前庭	Двор почётного караула
+출정 마장	Sortie Yard	出征马场	Двор выезда рыцарей
+성채 안마당	Citadel Courtyard	城堡内庭	Внутренний двор цитадели
+대계단 위 접견 홀	Audience Hall over the Grand Stair	大阶梯上的接见厅	Приёмный зал над парадной лестницей
+왕의 응접 홀	King's Parlour	国王会客厅	Королевская гостиная
+대화랑	Great Gallery	大画廊	Большая галерея
+왕실 배선 홀	Royal Servery	王室备餐厅	Королевская буфетная
+톱니 기계 홀	Clockwork Hall	齿轮机械厅	Зал часовых механизмов
 # --- other screens' UXML text (RuntimePanels.Create translates it; their code is not moved over yet)
 팀	Team	队伍	Команда
 이전 대화	Earlier messages	之前的消息	Предыдущие сообщения
