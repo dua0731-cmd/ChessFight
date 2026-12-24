@@ -1,13 +1,17 @@
 <!doctype html>
 <!--
-  Pawn Rush skill pictures for the developers' skill tree (K). The user, 2026-11-24: "스킬트리에서 스킬 이름만 나오지 말고
-  이미지도 같이 보였으면 좋겠는데" and "기물 아이콘을 넣는게 아니라 스킬이 뭔지 한눈에 보여주는 이미지를 넣어야지":
-  each picture shows what the skill does - the stone rolling, the kick behind, the puddle - with the game's own piece
-  pictures (Assets/Resources/Loading/ChessIcons: white = us, black = them) as the actors.
+  Pawn Rush's skill pictures: the match's skill slots, the lobby's 기물 도감 and the developers' skill tree (K). The user,
+  2026-11-24: "기물 아이콘을 넣는게 아니라 스킬이 뭔지 한눈에 보여주는 이미지를 넣어야지": each picture shows what the skill does,
+  with the game's own piece pictures as the actors (pieces.js, made from ArtSource/Loading/ChessIcons/svg).
+  2026-12-24: the cream plate in the menus' colours ("크림판으로 해서 폰 러쉬 다 뽑아줘"), the skills in use drawn again after
+  their code, and a set for each team ("흑팀것도 색만 교체").
 
-  Each picture is drawn here from a few shapes. To make the PNGs again: Tools/SkillIcons/make-icons.ps1 (headless Edge
-  shoots this page on a clear background, slice_icons.py cuts it into Assets/Resources/PawnRushSkillIcons/<Name>.png,
-  the names being PawnRushSkillIds' constants). ?review shows them big with their small size and names, for a look.
+  ?team=b  the black team's: the same drawings, us in black and them in white (as Sword Fight's White / Black)
+  ?art     the picture without its rounded frame, for the codex's cards (there a framed one looks like a button)
+  ?review  big, with the small sizes and the names; ?only=A,B those alone
+
+  To make the PNGs again: Tools/SkillIcons/make-icons.ps1 (headless Edge shoots this page on a clear background,
+  slice_icons.py cuts it; the names are PawnRushSkillIds' constants).
 -->
 <html><head><meta charset="utf-8"><title>Pawn Rush skill icons</title>
 <style>
@@ -22,14 +26,16 @@ body.review #sheet{grid-template-columns:repeat(5,196px);grid-auto-rows:162px;ga
 .cell .name{position:absolute;left:0;top:130px;width:196px;font-size:13px;white-space:nowrap;overflow:hidden}
 </style></head><body>
 <div id="sheet"></div>
+<script src="pieces.js"></script>
 <script>
-const DIR = '../../Assets/Resources/Loading/ChessIcons/';
-const INK = '#231B16', CREAM = '#F4EEDC', GOLD = '#FFCF3A', RED = '#F0473E', WATER = '#5FD0F5', STEEL = '#E3E9F1',
+const INK = '#361F11', CREAM = '#FFFAF0', GOLD = '#E3A02F', RED = '#C44A35', MARK = '#8A6230', WATER = '#6FBAD0', STEEL = '#E3E9F1',
   ROPE = '#D9A15A', WOOD = '#9A6A3E', BRICK = '#D7C29F', GREYSTONE = '#AEB3BD';
-const PLATES = {
-  Pawn: ['#7DD487', '#2E8A4C'], Knight: ['#FFB65E', '#CF6721'], Bishop: ['#B99AF7', '#6544C2'],
-  Rook: ['#6AB2F7', '#2C61C0'], Queen: ['#FF8AA9', '#C13963'], King: ['#F6D35E', '#BC881C'], None: ['#9AA1B0', '#525A6B'],
-};
+const PLATE = ['#FBE8BF', '#DDB673'], EDGE = '#8A6230';
+const qs = new URLSearchParams(location.search), review = qs.has('review'), art = qs.has('art'), black = qs.get('team') === 'b';
+// In the drawings 'w' is us and 'b' is them; the black team's set only swaps the two.
+const LIGHT = ['#FFFDF7', '#361F11'], DARK = ['#3A2416', '#F2C46A'];
+const TEAM = black ? { w: DARK, b: LIGHT } : { w: LIGHT, b: DARK };
+const HOOF = black ? '#A9762F' : '#3A2C22';
 let UID = 0;
 const n1 = v => Math.round(v * 10) / 10;
 const pts = a => a.map(p => n1(p[0]) + ',' + n1(p[1])).join(' ');
@@ -45,7 +51,7 @@ function P(kind, team, x, by, s, o = {}) {
   if (o.r) t += ` rotate(${o.r})`;
   const sx = (o.f ? -1 : 1) * (o.sx || 1), sy = o.sy || 1;
   if (sx !== 1 || sy !== 1) t += ` scale(${sx} ${sy})`;
-  return `<g transform="${t}"${o.op != null ? ` opacity="${o.op}"` : ''}><image href="${DIR}${kind}_${team === 'b' ? 'Black' : 'White'}.png" x="${n1(-s / 2)}" y="${n1(-0.94 * s)}" width="${s}" height="${s}"/></g>`;
+  return `<g transform="${t}"${o.op != null ? ` opacity="${o.op}"` : ''}><g transform="scale(${s / 100}) translate(-50 -94)">${PIECES[kind].replace(/@B/g, (o.c || TEAM[team])[0]).replace(/@L/g, (o.c || TEAM[team])[1])}</g></g>`;
 }
 const sh = (x, y, rx, ry, op = 0.25) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry ?? rx * 0.3}" fill="${INK}" opacity="${op}"/>`;
 // A line with an ink edge.
@@ -54,6 +60,9 @@ function ln(a, col, w = 6, extra = '') {
   return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 5}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>` +
     `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
 }
+// An arm or a leg of ours: the piece's own colours.
+const limb = (a, w) => `<path d="${pd(a)}" fill="none" stroke="${TEAM.w[1]}" stroke-width="${w + 5}" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `<path d="${pd(a)}" fill="none" stroke="${TEAM.w[0]}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 // A thick arrow along points, its head at the last.
 function arrow(a, col = GOLD, w = 7, hl, hw) {
   hl = hl ?? w * 1.8 + 4; hw = hw ?? w * 1.4 + 4;
@@ -80,11 +89,12 @@ function arc(cx, cy, rx, ry, a0, a1, n = 28) {
   return r;
 }
 // A dotted trail (a jump's path).
-const trail = (a, col = '#fff', w = 4) => `<path d="${pd(a)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="0.1 ${w * 2.3}" opacity=".95"/>`;
+const onCream = (c, to = MARK) => (c === '#fff' ? to : c);
+const trail = (a, col = '#fff', w = 4) => `<path d="${pd(a)}" fill="none" stroke="${onCream(col)}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="0.1 ${w * 2.3}" opacity=".95"/>`;
 function burst(x, y, R, r, n = 8, rot = 0, col = GOLD) {
   const a = [], b = [];
   for (let i = 0; i < n * 2; i++) { const t = rad(rot + i * 180 / n), k = i % 2 ? r : R; a.push([x + Math.cos(t) * k, y + Math.sin(t) * k]); b.push([x + Math.cos(t) * k * 0.5, y + Math.sin(t) * k * 0.5]); }
-  return `<polygon points="${pts(a)}" fill="${col}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><polygon points="${pts(b)}" fill="#fff"/>`;
+  return `<polygon points="${pts(a)}" fill="${col}" stroke="${INK}" stroke-width="${R < 14 ? 2.2 : 3}" stroke-linejoin="round"/><polygon points="${pts(b)}" fill="#fff"/>`;
 }
 function star(x, y, R, r, n, rot, col, w = 3.5) {
   const a = [];
@@ -98,7 +108,7 @@ function speed(x, y, ang, len, n = 3, gap = 9, w = 4, col = '#fff') {
   let s = '';
   for (let i = 0; i < n; i++) {
     const o = (i - (n - 1) / 2) * gap, l = len * (i % 2 ? 0.62 : 1), x1 = x + px * o, y1 = y + py * o;
-    s += `<line x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x1 - ux * l)}" y2="${n1(y1 - uy * l)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity=".92"/>`;
+    s += `<line x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x1 - ux * l)}" y2="${n1(y1 - uy * l)}" stroke="${onCream(col)}" stroke-width="${w}" stroke-linecap="round" opacity=".92"/>`;
   }
   return s;
 }
@@ -106,7 +116,7 @@ const txt = (x, y, s, size = 22, col = GOLD, anchor = 'middle') =>
   `<text x="${x}" y="${y}" font-family="Arial Black, Segoe UI Black, Arial, Segoe UI Symbol" font-weight="900" font-size="${size}" text-anchor="${anchor}" fill="${col}" stroke="${INK}" stroke-width="${n1(size * 0.2)}" stroke-linejoin="round" paint-order="stroke">${s}</text>`;
 function spark(x, y, r, col = '#fff') {
   const a = [[x, y - r], [x + r * 0.26, y - r * 0.26], [x + r, y], [x + r * 0.26, y + r * 0.26], [x, y + r], [x - r * 0.26, y + r * 0.26], [x - r, y], [x - r * 0.26, y - r * 0.26]];
-  return `<polygon points="${pts(a)}" fill="${col}"/>`;
+  return `<polygon points="${pts(a)}" fill="${onCream(col, GOLD)}"/>`;
 }
 function puffs(list, col = CREAM) {
   return list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + 1.8}" fill="${INK}"/>`).join('') +
@@ -125,7 +135,7 @@ function rays(x, y, n, R, col = '#fff', op = 0.3, rot = 0) {
   let s = '';
   for (let i = 0; i < n; i++) {
     const t0 = rad(rot + (i - 0.25) * 360 / n), t1 = rad(rot + (i + 0.25) * 360 / n);
-    s += `<polygon points="${pts([[x, y], [x + Math.cos(t0) * R, y + Math.sin(t0) * R], [x + Math.cos(t1) * R, y + Math.sin(t1) * R]])}" fill="${col}" opacity="${op}"/>`;
+    s += `<polygon points="${pts([[x, y], [x + Math.cos(t0) * R, y + Math.sin(t0) * R], [x + Math.cos(t1) * R, y + Math.sin(t1) * R]])}" fill="${onCream(col, GOLD)}" opacity="${op}"/>`;
   }
   return s;
 }
@@ -199,15 +209,15 @@ function wheel(x, y, r) {
   for (let i = 0; i < 6; i++) { const t = rad(i * 60 + 15); s += `<line x1="${x}" y1="${y}" x2="${n1(x + Math.cos(t) * (r - 4.5))}" y2="${n1(y + Math.sin(t) * (r - 4.5))}" stroke="${INK}" stroke-width="2.4"/>`; }
   return s + `<circle cx="${x}" cy="${y}" r="3.5" fill="${GOLD}" stroke="${INK}" stroke-width="2"/>`;
 }
-function foot(x, y, rot, s = 1, col = CREAM) {
-  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><ellipse cx="0" cy="-5" rx="7.5" ry="11.5" fill="${col}" stroke="${INK}" stroke-width="3"/><ellipse cx="0" cy="11.5" rx="5.8" ry="5.8" fill="${col}" stroke="${INK}" stroke-width="3"/></g>`;
+function foot(x, y, rot, s = 1, col = TEAM.w[0], line = TEAM.w[1]) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><ellipse cx="0" cy="-5" rx="7.5" ry="11.5" fill="${col}" stroke="${line}" stroke-width="3"/><ellipse cx="0" cy="11.5" rx="5.8" ry="5.8" fill="${col}" stroke="${line}" stroke-width="3"/></g>`;
 }
 function hand(x, y, s = 1) {
   return `<g transform="translate(${x} ${y}) scale(${s})">` +
-    `<rect x="-33" y="-11" width="12" height="24" rx="3" fill="#E6DCC3" stroke="${INK}" stroke-width="3"/>` +
-    `<rect x="-23" y="-13" width="28" height="28" rx="10" fill="${CREAM}" stroke="${INK}" stroke-width="3.5"/>` +
-    `<rect x="-3" y="-13" width="31" height="11" rx="5.5" fill="${CREAM}" stroke="${INK}" stroke-width="3.5"/>` +
-    `<path d="M-6 2 H3 M-6 8 H2" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/></g>`;
+    `<rect x="-33" y="-11" width="12" height="24" rx="3" fill="#E6DCC3" stroke="${TEAM.w[1]}" stroke-width="3"/>` +
+    `<rect x="-23" y="-13" width="28" height="28" rx="10" fill="${TEAM.w[0]}" stroke="${TEAM.w[1]}" stroke-width="3.5"/>` +
+    `<rect x="-3" y="-13" width="31" height="11" rx="5.5" fill="${TEAM.w[0]}" stroke="${TEAM.w[1]}" stroke-width="3.5"/>` +
+    `<path d="M-6 2 H3 M-6 8 H2" stroke="${TEAM.w[1]}" stroke-width="2.6" stroke-linecap="round"/></g>`;
 }
 function spear(x1, y1, x2, y2) {
   const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, px = -uy, py = ux, b = [x2 - ux * 15, y2 - uy * 15];
@@ -256,16 +266,16 @@ const arrow2 = (a, b, col = GOLD, w = 6) => { const m = [(a[0] + b[0]) / 2, (a[1
 // ---------------------------------------------------------------- the plate
 
 function plate(kind, body) {
-  const id = ++UID, [a, b] = PLATES[kind];
+  const id = ++UID, [a, b] = PLATE;
   let chk = '';
   for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) chk += `<rect x="${6 + i * 14.5}" y="${6 + j * 14.5}" width="14.5" height="14.5"/>`;
   return `<defs><linearGradient id="g${id}" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>` +
-    `<radialGradient id="h${id}" cx="0.28" cy="0.16" r="0.8"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
-    `<clipPath id="c${id}"><rect x="6" y="6" width="116" height="116" rx="20"/></clipPath></defs>` +
-    `<rect x="6" y="9" width="116" height="116" rx="20" fill="#000" opacity=".35"/>` +
+    `<radialGradient id="h${id}" cx="0.28" cy="0.16" r="0.8"><stop offset="0" stop-color="#FFE9B8" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
+    `<clipPath id="c${id}"><rect x="${art ? 0 : 6}" y="${art ? 0 : 6}" width="${art ? 128 : 116}" height="${art ? 128 : 116}" rx="${art ? 0 : 20}"/></clipPath></defs>` +
+    (art ? '' : `<rect x="6" y="9" width="116" height="116" rx="20" fill="#000" opacity=".35"/>`) +
     `<g clip-path="url(#c${id})"><rect width="128" height="128" fill="url(#g${id})"/><g fill="#fff" opacity=".06">${chk}</g>` +
     `<rect width="128" height="128" fill="url(#h${id})"/>${body}</g>` +
-    `<rect x="6" y="6" width="116" height="116" rx="20" fill="none" stroke="${INK}" stroke-width="4"/>`;
+    (art ? '' : `<rect x="6" y="6" width="116" height="116" rx="20" fill="none" stroke="${EDGE}" stroke-width="4"/>`);
 }
 
 // ---------------------------------------------------------------- the pictures (name = PawnRushSkillIds' constant)
@@ -274,6 +284,10 @@ const ICONS = [];
 const def = (name, kind, fn) => ICONS.push({ name, kind, fn });
 const alias = (name, of) => { const o = ICONS.find(i => i.name === of); ICONS.push({ name, kind: o.kind, fn: o.fn }); };
 const W = '#fff';
+
+// A round of rope at a piece's waist: the back half goes behind the piece, the front half before it.
+const waist = (x, y, rx, a, body, col = ROPE) => ln(arc(x, y, rx, rx * 0.36, 180, 360, 12), col, 4) + body + ln(arc(x, y, rx, rx * 0.36, 0, 180, 12), col, 4);
+const FROZEN = black ? ['#DCEAEE', '#3B5661'] : ['#A9C3CC', '#3B5661'], GHOST = ['#BFE6DC', '#2C6F66'];
 
 // The pawn's.
 def('TwoSteps', 'Pawn', () => sh(42, 110, 20) + speed(24, 80, 0, 18, 3, 11) + puffs([[26, 106, 5], [16, 110, 4]]) +
@@ -321,7 +335,7 @@ def('Nightmare', 'Knight', () => `<rect width="128" height="128" fill="#1B1442" 
 def('HighStomp', 'Knight', () => ring(64, 114, 30, 8, RED, 3.5) + sh(64, 114, 18) + P('Pawn', 'b', 64, 114, 44, { sy: 0.45 }) + burst(64, 98, 13, 5, 8) +
   arrow([[64, 52], [64, 86]], GOLD, 10) + P('Knight', 'w', 64, 52, 48, { f: 1 }) + speed(64, 6, -90, 10, 3, 14, 3));
 def('BackKick', 'Knight', () => burst(24, 80, 19, 8, 9, 5) + P('Pawn', 'b', 36, 44, 34, { r: -48 }) + speed(50, 30, -135, 12, 2, 8, 3.5) +
-  ln([[56, 96], [33, 82]], CREAM, 8) + `<rect x="21" y="73" width="14" height="13" rx="3" transform="rotate(-28 28 79.5)" fill="#3A2C22" stroke="${INK}" stroke-width="3"/>` +
+  limb([[56, 96], [33, 82]], 8) + `<rect x="21" y="73" width="14" height="13" rx="3" transform="rotate(-28 28 79.5)" fill="${HOOF}" stroke="${TEAM.w[1]}" stroke-width="3"/>` +
   sh(80, 114, 26) + P('Knight', 'w', 82, 114, 72, { f: 1 }) + arrow([[92, 20], [120, 20]], W, 6));
 def('Smother', 'Knight', () => ring(64, 114, 46, 11, GOLD, 3) + P('Pawn', 'b', 30, 114, 38, { r: -24 }) + P('Pawn', 'b', 98, 114, 38, { r: 24 }) +
   sh(64, 116, 18) + P('Pawn', 'b', 64, 116, 44, { sy: 0.42 }) + burst(64, 100, 12, 5, 8) + arrow([[64, 48], [64, 82]], GOLD, 9) + P('Knight', 'w', 64, 48, 44, { f: 1 }));
@@ -349,9 +363,9 @@ def('GreekGift', 'Bishop', () => gift(12, 84, 40, 34) + sh(98, 118, 14) + P('Paw
   ln(q([40, 70], [66, 14], [88, 72]), ROPE, 3) + hook(88, 80, 0, 1.1) + arrow([[84, 104], [60, 104]], GOLD, 6));
 def('Pin', 'Bishop', () => wall(100, -4, 30, 136, '#B7A6E0') + sh(82, 114, 14) + P('Pawn', 'b', 84, 114, 52, { r: 10 }) +
   beam([4, 66], [100, 66], 10) + burst(100, 66, 13, 5, 8));
-def('CrossRope', 'Bishop', () => ln([[14, 30], [114, 102]], ROPE, 6) + ln([[114, 30], [14, 102]], ROPE, 6) +
-  [[14, 30], [114, 102], [114, 30], [14, 102]].map(([x, y]) => `<rect x="${x - 4}" y="${y - 10}" width="8" height="16" rx="2" fill="${WOOD}" stroke="${INK}" stroke-width="2.6"/>`).join('') +
-  sh(70, 92, 12) + P('Pawn', 'b', 66, 92, 40, { r: 42 }) + star5(52, 46, 7) + star5(80, 40, 5));
+def('CrossRope', 'Bishop', () => sh(30, 114, 15) + P('Bishop', 'w', 31, 114, 66, { r: -7 }) + sh(98, 114, 16) +
+  waist(94, 90, 15, 0, P('Pawn', 'b', 100, 114, 62, { r: -16 })) + ln([[36, 64], [82, 95]], ROPE, 4.5) + ln([[40, 92], [82, 84]], ROPE, 4.5) +
+  arrow([[104, 32], [54, 32]], GOLD, 7));
 def('Ghost', 'Bishop', () => `<ellipse cx="64" cy="70" rx="34" ry="46" fill="#fff" opacity=".25"/>` + arrow([[4, 74], [122, 74]], RED, 8) +
   P('Bishop', 'w', 64, 120, 88, { op: 0.5 }) + spark(28, 26, 7) + spark(102, 30, 9) + spark(98, 104, 5));
 def('Fianchetto', 'Bishop', () => `<polygon points="4,96 52,96 60,104 60,132 4,132" fill="#E9DCC0" stroke="${INK}" stroke-width="3"/>` +
@@ -450,8 +464,8 @@ def('Ward', 'King', () => ln(arc(78, 92, 40, 42, 180, 360, 24), W, 3, 'stroke-da
 
 // The set 4판's (11-26; Docs/Skills/PAWN_RUSH_SET4_ROUND1.md): the bundle 가 built first.
 // A rubbery leg out to the side with a round shoe.
-const legOut = (x0, y0, x1, y1) => ln([[x0, y0], [(x0 + x1) / 2, y0 + 3], [x1, y1]], CREAM, 7) +
-  `<ellipse cx="${x1}" cy="${y1}" rx="9" ry="6.5" fill="#3A2C22" stroke="${INK}" stroke-width="3"/>`;
+const legOut = (x0, y0, x1, y1) => limb([[x0, y0], [(x0 + x1) / 2, y0 + 3], [x1, y1]], 7) +
+  `<ellipse cx="${x1}" cy="${y1}" rx="9" ry="6.5" fill="${HOOF}" stroke="${TEAM.w[1]}" stroke-width="3"/>`;
 function brick(x, y, w = 44, h = 22, rot = 0) {
   return `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="3" fill="#D9613F" stroke="${INK}" stroke-width="3.5"/>` +
     `<line x1="${-w / 2 + 3}" y1="0" x2="${w / 2 - 3}" y2="0" stroke="${INK}" stroke-width="2" opacity=".45"/>` +
@@ -483,12 +497,16 @@ def('Pit', 'Pawn', () => P('Pawn', 'b', 78, 104, 62) +
   `<path d="M46 100 Q62 94 74 96" fill="none" stroke="#DDB07C" stroke-width="3" stroke-linecap="round"/>` +
   puffs([[34, 92, 5], [120, 94, 5], [104, 84, 4]], '#DDB07C') + star5(60, 36, 6) + star5(100, 30, 5) +
   sh(22, 66, 10) + P('Pawn', 'w', 22, 66, 34, { r: -10 }) + speed(40, 50, 180, 12, 2, 8, 3));
-alias('BackKick4', 'BackKick');
+def('BackKick4', 'Knight', () => sh(82, 114, 24) + P('Pawn', 'b', 38, 56, 54, { r: -46 }) + speed(56, 34, -135, 12, 2, 9, 4) + burst(27, 88, 21, 10, 9, 5) +
+  limb([[62, 98], [42, 90]], 8) + `<rect x="31" y="80" width="13" height="14" rx="3" transform="rotate(-24 37 87)" fill="${HOOF}" stroke="${TEAM.w[1]}" stroke-width="3"/>` +
+  P('Knight', 'w', 84, 114, 72, { f: 1 }) + arrow([[84, 24], [114, 24]], GOLD, 7));
 def('ForkBonk', 'Knight', () => speed(64, 10, 90, 10, 3, 12, 3) + P('Knight', 'w', 64, 48, 36, { f: 1 }) +
   P('Pawn', 'b', 38, 120, 52, { r: 22 }) + P('Pawn', 'b', 90, 120, 52, { r: -22 }) + burst(64, 82, 16, 7, 9) + star5(36, 62, 6) + star5(92, 60, 6));
-alias('HolyWater4', 'HolyWater');
-def('Sermon', 'Bishop', () => sh(60, 118, 20) + P('Pawn', 'b', 58, 118, 66, { r: -6 }) + P('Bishop', 'w', 86, 82, 30) +
-  bubble(96, 30, 50, 24, [84, 96, 108].map(x => `<circle cx="${x}" cy="30" r="3.4" fill="${INK}"/>`).join('')) + drop(34, 56) + drop(26, 72, 0.8) + puffs([[32, 94, 4.5]], '#fff'));
+def('HolyWater4', 'Bishop', () => `<ellipse cx="72" cy="102" rx="48" ry="15" fill="${WATER}" stroke="${INK}" stroke-width="3.5"/><ellipse cx="42" cy="99" rx="11" ry="3.4" fill="#fff" opacity=".75"/>` +
+  P('Pawn', 'b', 80, 106, 68, { r: 9 }) + `<path d="M58 105 Q81 115 104 102 L104 109 Q82 119 58 111 Z" fill="${WATER}"/><path d="M56 105 Q80 115 106 102" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>` +
+  drop(68, 48, 1.2) + drop(110, 60, 1.1) + drop(106, 38, 0.9) + flask(33, 42, 1, -38));
+def('Sermon', 'Bishop', () => sh(48, 114, 24) + P('Pawn', 'b', 48, 114, 84, { r: -5 }) + P('Bishop', 'w', 72, 80, 46, { r: 8 }) +
+  bubble(88, 27, 48, 26, [77, 88, 99].map(x => `<circle cx="${x}" cy="27" r="3.6" fill="${INK}"/>`).join('')) + drop(24, 46, 1.2) + drop(18, 68, 1));
 def('Charge4', 'Rook', () => speed(38, 86, 0, 26, 3, 13, 5) + puffs([[30, 50, 6], [20, 42, 4.5]], '#fff') + sh(58, 118, 24) +
   P('Rook', 'w', 58, 118, 62, { r: 14 }) + burst(94, 94, 12, 5, 8) + P('Pawn', 'b', 98, 78, 36, { r: 50 }) + arrow([[82, 20], [122, 20]], GOLD, 7));
 def('StoneCap', 'Rook', () => sh(28, 116, 14) + P('Rook', 'w', 28, 116, 48) + arrow(q([38, 50], [58, 18], [76, 40]), W, 5) +
@@ -529,8 +547,8 @@ def('PawnStorm', 'Pawn', () => [[24, 116, 34], [48, 104, 30], [70, 92, 26]].map(
   speed(20, 80, -35, 14, 3, 9, 3.5) + sh(104, 92, 12) + P('Pawn', 'b', 104, 92, 40) + ln(arc(104, 86, 12, 4, 180, 520, 20), ROPE, 3) + star5(118, 44, 6));
 def('ButtSlam', 'Knight', () => sh(62, 118, 30) + P('Pawn', 'b', 62, 120, 50, { sy: 0.32, sx: 1.5 }) + burst(40, 106, 12, 5, 8) + burst(86, 106, 12, 5, 8, 20) +
   P('Knight', 'w', 62, 106, 62, { f: 1, r: -8 }) + puffs([[18, 114, 7], [108, 114, 7], [10, 104, 5], [116, 104, 5]]) + arrow(q([118, 30], [92, 4], [70, 22]), GOLD, 6) + txt(22, 40, '!', 28, RED));
-def('Neigh', 'Knight', () => sh(46, 116, 18) + P('Pawn', 'b', 46, 104, 52, { r: -8 }) + [0, 45, 90, 135, 180].map(a => ln([[46 + Math.cos(rad(-a)) * 26, 54 + Math.sin(rad(-a)) * 24], [46 + Math.cos(rad(-a)) * 36, 54 + Math.sin(rad(-a)) * 33]], W, 3.5)).join('') +
-  txt(30, 30, '!', 30, RED) + sh(100, 118, 16) + P('Knight', 'w', 100, 118, 56) + arrow(q([84, 112], [64, 124], [40, 118]), GOLD, 5));
+def('Neigh', 'Knight', () => sh(42, 114, 15) + speed(42, 100, -90, 11, 3, 11, 4) + P('Pawn', 'b', 42, 94, 58, { r: -10 }) + star5(16, 64, 7) + star5(18, 86, 5) +
+  sh(96, 116, 18) + P('Knight', 'w', 96, 116, 66) + txt(67, 78, '!', 30, RED) + arrow(q([16, 46], [48, -6], [96, 44]), GOLD, 7));
 def('RainCloud', 'Bishop', () => cloudShape(64, 30, 1.3) + [36, 52, 68, 84, 96].map((x, i) => ln([[x, 50 + (i % 2) * 6], [x - 4, 62 + (i % 2) * 6]], WATER, 3)).join('') +
   `<ellipse cx="64" cy="114" rx="38" ry="8" fill="${WATER}" stroke="${INK}" stroke-width="3"/>` + P('Pawn', 'b', 64, 112, 46, { r: 24 }) + speed(36, 108, 0, 10, 2, 7, 3));
 def('Censer', 'Bishop', () => `<ellipse cx="80" cy="104" rx="44" ry="18" fill="${LILAC}" opacity=".75"/>` + puffs([[50, 100, 12], [74, 94, 15], [100, 102, 12], [86, 112, 10]], LILAC) +
@@ -551,9 +569,9 @@ def('ScholarMate', 'Queen', () => sh(36, 118, 16) + P('Queen', 'w', 36, 118, 58)
   sh(96, 118, 14) + P('Pawn', 'b', 96, 118, 48, { r: 28 }) + speed(18, 70, 0, 12, 2, 10, 3));
 def('PerpetualCheck', 'Queen', () => tile(84, 112, 56, 20) + sh(84, 112, 14) + P('Pawn', 'b', 84, 112, 46, { r: -10 }) + star5(78, 52, 6) + star5(94, 48, 5) +
   sh(28, 118, 14) + P('Queen', 'w', 28, 118, 52) + fanShape(56, 64, 18, 20) + txt(70, 30, '+', 26, RED) + txt(92, 24, '+', 22, RED) + txt(112, 32, '+', 18, RED));
-def('QueenSac4', 'Queen', () => rays(64, 66, 14, 80, GOLD, 0.35) + burst(64, 66, 30, 12, 12, 0, GOLD) + P('Queen', 'w', 64, 92, 40, { op: 0.45 }) +
-  [[20, 40, -40], [108, 44, 40], [26, 100, -70], [104, 102, 70]].map(([x, y, r]) => `<rect x="${x - 6}" y="${y - 5}" width="12" height="10" rx="2" transform="rotate(${r} ${x} ${y})" fill="#F4EEDC" stroke="${INK}" stroke-width="2.5"/>`).join('') +
-  P('Pawn', 'b', 14, 120, 26, { r: -60 }) + P('Pawn', 'b', 116, 120, 26, { r: 60 }) + txt(64, 26, '!!', 26, GOLD));
+def('QueenSac4', 'Queen', () => rays(64, 70, 14, 90, GOLD, 0.35) + burst(64, 72, 40, 22, 12, 0) + P('Queen', 'w', 64, 96, 50) +
+  [[24, 86, -40], [104, 88, 40], [40, 110, -70], [90, 111, 70]].map(([x, y, r]) => `<rect x="${x - 6}" y="${y - 5}" width="12" height="10" rx="2" transform="rotate(${r} ${x} ${y})" fill="${TEAM.w[0]}" stroke="${TEAM.w[1]}" stroke-width="2.5"/>`).join('') +
+  P('Pawn', 'b', 32, 50, 40, { r: -48 }) + P('Pawn', 'b', 96, 50, 40, { r: 48 }));
 
 // The set 4판's bundle 다 (11-26).
 const EARTH = '#A0703F', MOUND = '#7A5232', BAND = '#FF8FB0';
@@ -574,24 +592,19 @@ def('SafetyPin', 'Bishop', () => sh(42, 110, 16) +
 def('RookDive', 'Rook', () => trail(q([14, 46], [40, -2], [70, 44]), W, 4) + speed(76, 40, 120, 12, 3, 9, 3.5) +
   sh(76, 116, 24) + P('Rook', 'w', 76, 66, 54, { r: 180 }) + burst(76, 114, 18, 8, 9) + puffs([[50, 116, 7], [104, 116, 7]]) +
   P('Pawn', 'b', 22, 116, 28, { r: -60 }) + P('Pawn', 'b', 114, 108, 26, { r: 60 }) + txt(104, 34, '!!', 24, GOLD));
-def('Timber', 'Rook', () => `<rect x="22" y="110" width="102" height="12" rx="5" fill="${INK}" opacity=".22"/>` +
-  ln(arc(22, 114, 92, 92, -86, -42, 14), W, 3, 'stroke-dasharray="6 7"') + arrow(arc(22, 114, 98, 98, -40, -22, 6), W, 4) +
-  P('Pawn', 'b', 104, 122, 30, { sy: 0.45, sx: 1.3 }) + P('Pawn', 'b', 76, 122, 28, { sy: 0.5, sx: 1.25 }) +
-  P('Rook', 'w', 22, 116, 100, { r: 52 }) + puffs([[18, 118, 6], [34, 120, 5]]) + txt(98, 32, '~!', 26, GOLD));
-def('GatePig', 'Rook', () => speed(62, 98, 0, 34, 3, 9, 3.5) + P('Pawn', 'b', 26, 110, 32, { r: 40 }) + P('Pawn', 'b', 52, 104, 22, { r: 70, op: 0.85 }) +
-  sh(92, 118, 24) + P('Rook', 'w', 92, 118, 66) +
-  `<path d="M81 116 V98 Q92 82 103 98 V116 Z" fill="#2A1C12" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
-  `<rect x="66" y="94" width="13" height="24" rx="2" fill="${WOOD}" stroke="${INK}" stroke-width="3"/><rect x="105" y="94" width="13" height="24" rx="2" fill="${WOOD}" stroke="${INK}" stroke-width="3"/>` +
-  txt(104, 40, '!!', 22, '#FFB0C8'));
+def('Timber', 'Rook', () => `<rect x="20" y="108" width="100" height="11" rx="5" fill="${INK}" opacity=".25"/>` + P('Pawn', 'b', 102, 117, 46, { r: 14 }) + txt(110, 64, '!', 28, RED) +
+  P('Pawn', 'b', 70, 118, 36, { r: 10 }) + P('Rook', 'w', 20, 104, 98, { r: 50 }) + puffs([[14, 112, 6], [28, 116, 5]]) + arrow(arc(20, 108, 92, 92, -78, -46, 12), GOLD, 7));
+def('GatePig', 'Rook', () => speed(58, 68, 14, 40, 1, 0, 4) + speed(58, 84, 0, 46, 1, 0, 4) + speed(56, 110, -6, 30, 1, 0, 4) + sh(88, 116, 28) + P('Rook', 'w', 88, 117, 88) +
+  `<path d="M70 113 V86 Q88 64 106 86 V113 Z" fill="#2A1C12" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>` +
+  `<polygon points="70,84 58,78 58,119 70,113" fill="${WOOD}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><polygon points="106,84 118,78 118,119 106,113" fill="${WOOD}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+  P('Pawn', 'b', 14, 106, 46, { r: 58 }) + P('Pawn', 'b', 18, 58, 38, { r: 74 }));
 def('RookLift', 'Rook', () => wall(38, 64, 52, 58, GREYSTONE, 11) + merlons(38, 64, 52, 3, GREYSTONE) +
   P('Rook', 'w', 54, 64, 34) + P('Pawn', 'b', 78, 64, 24, { r: 14 }) + txt(98, 30, '!', 24, RED) +
   arrow([[20, 118], [20, 70]], W, 5) + arrow([[108, 118], [108, 70]], W, 5) + puffs([[34, 122, 6], [94, 122, 6]]));
-def('Procession', 'Queen', () => `<polygon points="10,128 60,128 124,70 100,64" fill="${RED}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
-  ln([[18, 126], [100, 68]], GOLD, 2.5) + ln([[54, 126], [118, 72]], GOLD, 2.5) +
-  `<rect x="96" y="56" width="34" height="14" rx="7" transform="rotate(-38 112 64)" fill="${RED}" stroke="${INK}" stroke-width="3"/>` +
-  `<rect x="58" y="74" width="34" height="18" rx="9" transform="rotate(-36 75 83)" fill="${RED}" stroke="${INK}" stroke-width="3"/>` +
-  `<circle cx="90" cy="72" r="7" fill="#3A2C22" stroke="${INK}" stroke-width="2.5"/>` + ring(62, 92, 5, 7, GOLD, 2) +
-  sh(26, 118, 14) + P('Queen', 'w', 26, 118, 54) + speed(12, 96, -30, 10, 2, 8, 3));
+def('Procession', 'Queen', () => `<polygon points="14,117 34,100 112,100 100,117" fill="${RED}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>` + ln([[36, 105], [96, 105]], GOLD, 1.5) +
+  `<circle cx="103" cy="98" r="17" fill="${RED}" stroke="${INK}" stroke-width="3.5"/><path d="M103 98 m0 -3 a5 5 0 1 1 -5 6 a10 10 0 1 1 15 1" fill="none" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/>` +
+  sh(30, 112, 15) + P('Queen', 'w', 30, 113, 60) + `<g transform="translate(74 48) rotate(-16)">` + P('Pawn', 'b', -34, 0, 84, { r: 90 }) +
+  `<rect x="-23" y="-20" width="30" height="40" rx="8" fill="${RED}" stroke="${INK}" stroke-width="3.5"/>` + `<path d="M-15 -17 V17 M-1 -17 V17" stroke="${GOLD}" stroke-width="3"/>` + `</g>`);
 def('ThroneDrop', 'Queen', () => sh(64, 112, 44, 11, 0.32) + ring(64, 112, 44, 11, GOLD, 3, '6 6') + speed(64, 20, 90, 12, 3, 16, 3.5) +
   `<rect x="47" y="24" width="34" height="46" rx="7" fill="${GOLD}" stroke="${INK}" stroke-width="3.5"/>` +
   `<rect x="46" y="76" width="6" height="16" fill="#E8A319" stroke="${INK}" stroke-width="2.5"/><rect x="76" y="76" width="6" height="16" fill="#E8A319" stroke="${INK}" stroke-width="2.5"/>` +
@@ -602,14 +615,15 @@ def('QueensGambit', 'Queen', () => [['Rook', 18], ['Knight', 42], ['Bishop', 86]
 
 // The user's own ten (JY, 11-26; Docs/Skills/PAWN_RUSH_SET4_USER_SKILLS.md).
 const SANDBRICK = '#DEBA80', HOLYW = '#FFF8E8', TEAL = '#3CC7B8';
-def('StepsDiag', 'Pawn', () => tile(28, 106, 40, 18, '#E8D9B8') + tile(52, 92, 40, 18, '#E8D9B8') + sh(54, 112, 13) + P('Pawn', 'w', 54, 112, 46, { r: 14 }) +
-  tile(96, 74, 42, 19, RED) + P('Pawn', 'b', 98, 80, 34, { r: 34 }) + burst(80, 60, 11, 5, 8) + txt(108, 36, '×', 34, RED) + speed(30, 84, -30, 10, 2, 8, 3));
-def('RopePassant', 'Pawn', () => ln(arc(30, 38, 22, 7, 0, 360, 24), ROPE, 4) + sh(30, 116, 14) + P('Pawn', 'w', 30, 116, 52) +
-  ln(q([42, 66], [72, 44], [96, 80]), ROPE, 4) + ring(98, 86, 10, 4, ROPE, 3) + sh(98, 116, 12) + P('Pawn', 'b', 98, 116, 46, { r: -25 }) +
-  puffs([[112, 120, 5], [120, 114, 4]], '#E8D9B8') + txt(100, 34, '!', 26, RED));
-def('JumpStomp', 'Knight', () => speed(64, 18, 90, 12, 3, 12, 3.5) + P('Knight', 'w', 64, 60, 40, { f: 1 }) + P('Pawn', 'b', 64, 110, 48, { sy: 0.3, sx: 1.6 }) +
-  burst(64, 94, 12, 5, 8) + sh(22, 110, 9) + P('Pawn', 'b', 22, 110, 32) + sh(106, 110, 9) + P('Pawn', 'b', 106, 110, 32) +
-  ring(22, 109, 10, 3.5, GOLD, 3) + ring(106, 109, 10, 3.5, GOLD, 3));
+def('StepsDiag', 'Pawn', () => sh(42, 110, 20) + speed(24, 80, 0, 18, 3, 11) + puffs([[26, 106, 5], [16, 110, 4]]) +
+  P('Pawn', 'w', 44, 110, 64, { r: 10 }) + ln([[70, 44], [86, 62], [70, 80]], GOLD, 9) + ln([[93, 44], [109, 62], [93, 80]], GOLD, 9));
+def('DiagHit', 'Pawn', () => tile(27, 66, 44, 20, '#E6B79C') + tile(94, 70, 52, 26, RED) + P('Pawn', 'b', 97, 69, 56, { r: 20 }) +
+  speed(34, 88, -48, 20, 3, 12, 4.5) + burst(80, 58, 14, 6, 8, 12) + P('Pawn', 'w', 42, 109, 72, { r: 37 }));
+def('RopePassant', 'Pawn', () => ring(32, 32, 21, 7, ROPE, 4) + ln([[38, 80], [44, 38]], ROPE, 3.5) + sh(32, 114, 17) + P('Pawn', 'w', 30, 114, 60) +
+  ln(q([42, 82], [66, 66], [88, 88]), ROPE, 4) + sh(98, 114, 16) + waist(92, 92, 14, 0, P('Pawn', 'b', 100, 114, 60, { r: -20 })) +
+  arrow(q([112, 44], [92, 26], [66, 42]), GOLD, 7));
+def('JumpStomp', 'Knight', () => speed(64, 16, 90, 14, 3, 15, 4) + sh(64, 114, 26) + P('Pawn', 'b', 64, 117, 58, { sy: 0.3, sx: 1.3 }) + burst(64, 91, 14, 6, 8) +
+  P('Knight', 'w', 64, 78, 64, { f: 1 }) + waist(23, 98, 11, 0, P('Pawn', 'b', 23, 114, 42), GOLD) + waist(105, 98, 11, 0, P('Pawn', 'b', 105, 114, 42), GOLD));
 def('SwordThrow', 'Bishop', () => sword(34, 50, 34, -50) + ln(arc(34, 40, 22, 22, 200, 320, 12), GOLD, 3, 'stroke-dasharray="5 6"') +
   `<rect x="80" y="22" width="14" height="96" rx="3" fill="${HOLYW}" stroke="${INK}" stroke-width="3.5"/><rect x="62" y="40" width="50" height="14" rx="3" fill="${HOLYW}" stroke="${INK}" stroke-width="3.5"/>` +
   `<rect x="78" y="112" width="18" height="8" rx="2" fill="${GOLD}" stroke="${INK}" stroke-width="2.5"/>` +
@@ -617,31 +631,33 @@ def('SwordThrow', 'Bishop', () => sword(34, 50, 34, -50) + ln(arc(34, 40, 22, 22
 def('KettleBow', 'Bishop', () => sh(22, 118, 12) + P('Bishop', 'w', 22, 118, 50) + ball(40, 66, 7, GOLD) +
   ln([[46, 62], [96, 36]], RED, 2, 'stroke-dasharray="4 5"') + target(100, 32, 13) + sh(102, 118, 10) + P('Pawn', 'b', 102, 118, 36) +
   ln(q([60, 92], [80, 80], [94, 58]), GOLD, 4) + ball(96, 56, 6, GOLD));
-def('PinBeam', 'Bishop', () => sh(16, 118, 10) + P('Bishop', 'w', 16, 118, 42) + beam([28, 80], [126, 80], 8, GOLD) +
-  P('Pawn', 'b', 62, 116, 36, { op: 0.55 }) + P('Pawn', 'b', 98, 116, 36, { op: 0.55 }) +
-  `<rect x="54" y="30" width="6" height="18" rx="2" fill="#fff" stroke="${INK}" stroke-width="2.5"/><rect x="64" y="30" width="6" height="18" rx="2" fill="#fff" stroke="${INK}" stroke-width="2.5"/>` +
-  `<rect x="90" y="30" width="6" height="18" rx="2" fill="#fff" stroke="${INK}" stroke-width="2.5"/><rect x="100" y="30" width="6" height="18" rx="2" fill="#fff" stroke="${INK}" stroke-width="2.5"/>`);
+def('PinBeam', 'Bishop', () => beam([30, 84], [124, 84], 11, GOLD) + sh(24, 114, 13) + P('Bishop', 'w', 24, 114, 58) +
+  [64, 100].map(x => sh(x, 114, 13) + P('Pawn', 'b', x, 114, 54, { c: FROZEN }) +
+    [-7, 7].map(d => `<rect x="${x + d - 4}" y="36" width="8" height="24" rx="2.5" fill="#fff" stroke="${INK}" stroke-width="3"/>`).join('')).join(''));
 def('Giant', 'Rook', () => sh(54, 122, 40, 9) + P('Rook', 'w', 54, 124, 116) + P('Pawn', 'b', 112, 40, 22, { r: 60 }) + burst(100, 70, 10, 4, 8) +
   ring(112, 118, 9, 3, GOLD, 3) + speed(118, 58, 300, 10, 2, 7, 3));
-def('Strongman', 'Rook', () => sh(64, 120, 22) + P('Rook', 'w', 64, 120, 70) + P('Pawn', 'b', 42, 34, 40, { r: 90 }) +
-  ln([[48, 70], [44, 42]], CREAM, 6) + ln([[80, 70], [84, 42]], CREAM, 6) + drop(30, 30) + drop(100, 24, 0.8) + ring(64, 14, 18, 5, '#FF9A3C', 3));
+def('Strongman', 'Rook', () => sh(64, 116, 24) + P('Rook', 'w', 64, 116, 74) + P('Pawn', 'b', 38, 34, 56, { r: 90 }) +
+  limb([[47, 66], [42, 44]], 7) + limb([[81, 66], [86, 44]], 7) + drop(24, 66, 1.2) + drop(104, 62, 1.2));
 def('TWall', 'Rook', () => merlons(14, 30, 100, 5, SANDBRICK) + wall(14, 30, 100, 24, SANDBRICK) + wall(52, 54, 24, 46, SANDBRICK) +
   `<rect x="14" y="48" width="100" height="6" fill="${RED}" opacity=".85"/>` + sh(96, 118, 12) + P('Rook', 'w', 96, 118, 40) + txt(24, 92, '!', 22, RED));
-def('WallBuild', 'Rook', () => wall(20, 84, 64, 20, SANDBRICK) + wall(64, 30, 20, 74, SANDBRICK) + merlons(20, 84, 64, 4, SANDBRICK) +
-  P('Rook', 'w', 86, 32, 30, { op: 0.55 }) + ring(86, 30, 12, 4, TEAL, 3) + sh(24, 122, 10) + P('Rook', 'w', 24, 124, 34, { op: 0.8 }) +
-  `<rect x="18" y="70" width="4" height="14" fill="${WOOD}" stroke="${INK}" stroke-width="2"/><rect x="12" y="66" width="16" height="7" rx="2" fill="#7A746D" stroke="${INK}" stroke-width="2"/>`);
+def('WallBuild', 'Rook', () => merlons(8, 78, 76, 5, SANDBRICK) + wall(8, 78, 76, 36, SANDBRICK, 12) + sh(98, 114, 20) + P('Rook', 'w', 97, 115, 70, { c: GHOST }) +
+  arrow([[18, 46], [70, 46], [70, 14]], GOLD, 8));
+
+// Sword Fight's bishop ultimate, 성검 소환 (R1033): the enemies chained at the board's middle, his sword out of the sky's gate.
+def('HolyDescent', 'Bishop', () => rays(64, 96, 14, 100, GOLD, 0.3) + ring(64, 18, 30, 8, GOLD, 4) + sh(64, 114, 40, 7) +
+  waist(28, 98, 13, 0, P('Pawn', 'b', 28, 115, 52, { r: -14 }), GOLD) + waist(100, 98, 13, 0, P('Pawn', 'b', 100, 115, 52, { r: 14 }), GOLD) +
+  burst(64, 104, 19, 9, 10, 8) + sword(64, 30, 74, 180) + P('Bishop', 'w', 23, 64, 46));
 
 // No picture yet (a skill that is only a plan).
 def('Unknown', 'None', () => txt(64, 92, '?', 72, '#E6EAF2'));
 
 // ---------------------------------------------------------------- the page
 
-const qs = new URLSearchParams(location.search), review = qs.has('review');
 const from = +(qs.get('from') || 0), count = +(qs.get('count') || 999);
 const sheet = document.getElementById('sheet');
 if (review) document.body.className = 'review';
-ICONS.slice(from, from + count).forEach(icon => {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">${plate(icon.kind, icon.fn())}</svg>`;
+ICONS.filter(i => !qs.has('only') || qs.get('only').split(',').includes(i.name)).slice(from, from + count).forEach(icon => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="${art ? '7 7 114 114' : '0 0 128 128'}">${plate(icon.kind, icon.fn())}</svg>`;
   if (!review) { sheet.insertAdjacentHTML('beforeend', svg); return; }
   const small = svg.replace('width="128" height="128"', 'width="44" height="44"'), tiny = svg.replace('width="128" height="128"', 'width="60" height="60"');
   sheet.insertAdjacentHTML('beforeend', `<div class="cell">${svg}<div class="small">${small}</div><div class="tiny">${tiny}</div><div class="name">${icon.name}</div></div>`);

@@ -129,6 +129,16 @@ namespace ChessFight.Game
             Session.LeavePenaltyOn = !Application.isEditor;
             // Every online match's Esc menu (this one's, Sword Fight's own) says what leaving would cost just now.
             GameMenu.OnlineCost = () => Session != null ? Session.LeaveWarning : "";
+            // R1157: and which match it is. (Sword Fight's one size is written nowhere.)
+            GameMenu.OnlineHead = () =>
+            {
+                var mode = Session?.MatchMode;
+                if (mode == null) return ("", "");
+                int size = Session.StartTeamSize;
+                return (Loc.T(mode.Name), size > 0 && MatchFormat.Fixed(mode.Key) == 0 ? Loc.F("{0} 대 {1}", size, size) : "");
+            };
+            PawnRushResultFlow.Rematch = RematchNow;
+            PawnRushResultFlow.AskRematch = () => Session != null && Session.AskRematch();
             Session.LoadLeaves = () => PlayerPrefs.GetString(LeavesKey, "");
             Session.SaveLeaves = text => { PlayerPrefs.SetString(LeavesKey, text); PlayerPrefs.Save(); };
             // R674, settings → 소셜 → 파티 초대 받기: 모두 / Steam 친구만 / 받지 않기.
@@ -209,6 +219,19 @@ namespace ChessFight.Game
 
         // The in-game menu's 나가기 in a network match (R533): the player's own choice, a desertion while the match is
         // under way; the menu's warning says first what this one would cost.
+        // R1157: the result screens' 다시 매칭 in both modes (SteamSession.Rematch.cs).
+        RematchView RematchNow()
+        {
+            if (Session == null) return default;
+            if (Session.Rematching) return new RematchView(RematchState.Going);
+            if (!Session.CanRematch) return default;
+            if (!Session.IsLeader) return new RematchView(Session.PartyGoesAgain ? RematchState.Called : RematchState.Waiting);
+            double left = Session.PenaltySeconds;
+            if (left > 0) return new RematchView(RematchState.Stopped, Loc.F("매칭 정지, {0} 남음", LeavePenalty.Clock(left)));
+            return string.IsNullOrEmpty(Session.PenaltyNotice) ? new RematchView(RematchState.Ready)
+                                                               : new RematchView(RematchState.Stopped, Loc.T("파티원이 매칭 정지 중입니다"));
+        }
+
         GameMenu MatchMenu(GameObject host) => GameMenu.Use(host, () => Session.LeaveByChoice(), true);
         public static GameMenu UseMatchMenu(GameObject host) => Instance != null ? Instance.MatchMenu(host) : null;
 
@@ -553,6 +576,9 @@ namespace ChessFight.Game
             SettingsWindow.VoiceLevel = null;
             SettingsWindow.VoiceProblem = null;
             GameMenu.OnlineCost = null;
+            GameMenu.OnlineHead = null;
+            PawnRushResultFlow.Rematch = null;
+            PawnRushResultFlow.AskRematch = null;
             // The leaderboards' Steam calls go while Steam is still up.
             leaderboards?.Dispose();
             leaderboards = null;

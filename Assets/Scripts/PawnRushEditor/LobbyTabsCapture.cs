@@ -45,6 +45,10 @@ namespace ChessFight.PawnRush.Editor
             ("2_codex_knight_white", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(0); hud.SelectCodex(PieceKind.Knight, 0); }),
             // R1135: the same piece in 소드 파이트, its sword in its hand; the king and the pawn each play one mode only.
             ("2b_codex_knight_sword", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Knight, 0); }),
+            // R1158: the skills' pictures, the white and the black team's, both modes.
+            ("2m_codex_rook_white", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(0); hud.SelectCodex(PieceKind.Rook, 0); }),
+            ("2n_codex_queen_black", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(0); hud.SelectCodex(PieceKind.Queen, 1); }),
+            ("2o_codex_bishop_sword_black", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Bishop, 1); }),
             // The skin worn in 꾸미기 is in its hand here too, and its own sword again once it is taken off.
             ("2c_codex_rook_skin", () => { if (!CourtCloset.Worn(37)) CourtCloset.Wear(37); hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Rook, 0); }),
             ("2d_codex_rook_own", () => { Is("도감: the skin worn, in the hand", InHand("Skin Sword")); if (CourtCloset.Worn(37)) CourtCloset.Wear(37); hud.SelectCodex(PieceKind.Rook, 0); }),

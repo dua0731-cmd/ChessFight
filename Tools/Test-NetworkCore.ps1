@@ -24,6 +24,8 @@ $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Y
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Again.cs'
 # R1150: a cancel that crosses the start.
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Leave.cs'
+# R1157: the result's rematch button.
+$sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Rematch.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/FakeSteam.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/SessionFlowTests.cs'
 & $mono $compiler '-nologo' '-langversion:latest' '-r:System.Web.Extensions.dll' "-out:$sessionOutput" @sessionSources

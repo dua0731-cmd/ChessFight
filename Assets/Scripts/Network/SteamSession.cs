@@ -1076,6 +1076,11 @@ namespace ChessFight.Network
         // R644: the waiting room this party member left on its own (0: none): it follows its party again once the
         // party moves on from that room.
         ulong leftRoom;
+        // R1157: the started match this member left while its party's route still named it. The party's next move away from that
+        // match takes the member along again, as leftRoom does for a waiting room. "idle" did that alone: a leader that starts
+        // the next search as it comes out of the match (다시 매칭) may go from the one to the other with nothing between, and the
+        // members who had left before it stood in the lobby through the whole search.
+        ulong leftMatch;
         // R644: the PC that did not answer this host's last handover (its game hung), and when: it is not handed
         // the room again for UnansweredFor, or the room would go to it and come back every few seconds.
         ulong unanswered;
@@ -1611,6 +1616,7 @@ namespace ChessFight.Network
             PublishPenalty();
             FollowChat();
             UpdatePresence();
+            StepRematch(now);   // R1157: the result's 다시 매칭, once this PC (and its party) is out of the match
             if (Searching && Match == 0 && !pending && now >= nextSearch) Search();
             // A party seated in a waiting room periodically tries an older room. This
             // converges simultaneous room creation without dismantling occupied rooms.
@@ -2267,13 +2273,14 @@ namespace ChessFight.Network
             {
                 if (Match != 0) Diagnose("파티장이 매칭을 멈춰 방에서 나옴");
                 if (Match != 0 || pending) { generation++; pending = false; LeaveMatchInternal(withParty: true); }
-                cancelledFollower = false; leftRoom = 0; followFailed = false; Status = Loc.T("파티 준비 완료. 파티장을 기다리는 중."); return;
+                cancelledFollower = false; leftRoom = leftMatch = 0; followFailed = false; Status = Loc.T("파티 준비 완료. 파티장을 기다리는 중."); return;
             }
             // R644: a member that left the party's waiting room on its own goes with the party again once the party
             // moves on from that room (a new search, another room).
             // R1037 (gap M): so does one that could not get into the party's room - its leader searches again (SearchAgain).
             if (cancelledFollower && leftRoom != 0 && route != leftRoom.ToString())
             { cancelledFollower = false; leftRoom = 0; if (followFailed) { followFailed = false; Error = ""; } }
+            if (cancelledFollower && leftMatch != 0 && route != leftMatch.ToString()) { cancelledFollower = false; leftMatch = 0; }
             if (cancelledFollower)
             {
                 // Left the party's started match: back together when it ends.
@@ -3987,6 +3994,7 @@ namespace ChessFight.Network
                 // thrown out (its link dropped) - and its party stays; it used to call the whole party's search off.
                 bool seatedWaiting = !alone && Match != 0 && seenRoster;
                 leftRoom = seatedWaiting ? Match : 0;
+                leftMatch = alone ? Match : 0;
                 // R1011 (gap C): a member that could not get in (Fail) marks its "cancel" as such, so its leader does not
                 // tell the party that someone cancelled.
                 if (!alone && !seatedWaiting) SteamMatchmaking.SetLobbyMemberData(Id(Party), "cancel", (leavingOnError ? FailedMark : "") + Guid.NewGuid().ToString("N"));
@@ -4006,7 +4014,7 @@ namespace ChessFight.Network
             Quit("파티를 나감"); LeavePartyInternal(); CreateParty();
         }
         void LeavePartyInternal()
-        { if (Party != 0) SteamMatchmaking.LeaveLobby(Id(Party)); Party = 0; partyOwner = 0; PartyBots = 0; }
+        { if (Party != 0) SteamMatchmaking.LeaveLobby(Id(Party)); Party = 0; partyOwner = 0; PartyBots = 0; ForgetRematch(); }
         // R1011: `withParty` - this player goes because its leader took the party on (another room, a new search, the
         // matching called off). A waiting room's host among the members then takes the whole party out of the books, not
         // itself alone, so the room goes to someone who stays: it could go to one of its own party on the way out, and the

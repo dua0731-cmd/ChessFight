@@ -23,7 +23,7 @@ namespace ChessFight.Game
         sealed class SkillCard
         {
             public Button Root;
-            public VisualElement Logo;
+            public VisualElement Logo, Picture;
             public Label Key, Name, Chip, Line;
         }
 
@@ -102,7 +102,10 @@ namespace ChessFight.Game
             {
                 var card = cxCards[i] = new SkillCard();
                 card.Root = Pressable("", "fb fb-card cx-skill", cxBody, () => PlaySkill(card));
+                // R1158 (the user, 2026-12-24: "버튼 UI랑 헷갈리지 않게"): the picture fills the card's left end, with no frame or
+                // corners of its own. A cream tile standing on the card looked like the picked buttons (.pg-on).
                 card.Logo = Element("cx-logo", card.Root);
+                card.Picture = Element("cx-logo-pic", card.Logo);
                 var texts = Element("cx-skill-texts", card.Root);
                 var first = Element("row cx-skill-first", texts);
                 card.Key = Text("", "a-cap cx-key", first);
@@ -190,16 +193,16 @@ namespace ChessFight.Game
                 {
                     if (KeyOf(rows[i].Item1) == KeyCode.None) continue;   // R1135 ⑤: skills only (the rook's "+", how fast it climbs, is none)
                     string file = files != null && i < files.Length ? files[i] : null;
-                    Skill(n++, rows[i].Item1, rows[i].Item2, rows[i].Item3, CodexSkillMedia.PawnRushIcon(file));
+                    Skill(n++, rows[i].Item1, rows[i].Item2, rows[i].Item3, CodexSkillMedia.PawnRushArt(file, codexTeam, out bool framed), framed);
                 }
             }
             else
             {
-                Skill(n++, "F", SwordSkillNames.Skill(kind), SwordSkillNames.SkillLine(kind), CodexSkillMedia.SwordIcon(kind, false, codexTeam));
-                Skill(n++, "E", SwordSkillNames.Edge(kind), SwordSkillNames.EdgeLine(kind), CodexSkillMedia.SwordIcon(kind, true, codexTeam));
+                Skill(n++, "F", SwordSkillNames.Skill(kind), SwordSkillNames.SkillLine(kind), CodexSkillMedia.SwordIcon(kind, false, codexTeam), true);
+                Skill(n++, "E", SwordSkillNames.Edge(kind), SwordSkillNames.EdgeLine(kind), CodexSkillMedia.SwordIcon(kind, true, codexTeam), true);
                 var ult = SwordSkillNames.Ultimate?.Invoke(kind) ?? default;
                 if (!string.IsNullOrEmpty(ult.name))
-                    Skill(n++, "Q", ult.name, SwordSkillNames.UltimateLine(kind), CodexSkillMedia.PawnRushIcon(ult.file));
+                    Skill(n++, "Q", ult.name, SwordSkillNames.UltimateLine(kind), CodexSkillMedia.PawnRushArt(ult.file, codexTeam, out bool framed), framed);
             }
             for (int i = 0; i < SkillCards; i++) Show(cxCards[i].Root, i < n);
             cxCount = Mathf.Min(n, SkillCards);
@@ -209,7 +212,7 @@ namespace ChessFight.Game
             CodexScrollTo(0f);
         }
 
-        void Skill(int at, string key, string name, string line, Texture2D logo)
+        void Skill(int at, string key, string name, string line, Texture2D logo, bool framed)
         {
             if (at >= SkillCards) return;
             var card = cxCards[at];
@@ -217,8 +220,9 @@ namespace ChessFight.Game
             card.Name.text = Loc.T(name);
             card.Line.text = Loc.T(line);
             Show(card.Chip, key == "Q");
-            // R1110: the skill's logo
-            card.Logo.style.backgroundImage = logo != null ? new StyleBackground(logo) : new StyleBackground(StyleKeyword.None);
+            // R1110: the skill's logo; one drawn with a frame is shown a little larger, its frame outside the card's edge
+            card.Logo.EnableInClassList("cx-logo-framed", framed);
+            card.Picture.style.backgroundImage = logo != null ? new StyleBackground(logo) : new StyleBackground(StyleKeyword.None);
             Show(card.Logo, logo != null);
         }
 

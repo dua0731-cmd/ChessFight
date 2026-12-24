@@ -539,7 +539,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.QueensGambit, "하늘에서 큰 체스 말 다섯을 차례로 떨어뜨린다" },
             { PawnRushSkillIds.TwoSteps, "두 칸을 빠르게 내딛는다" },
             { PawnRushSkillIds.TurnLeap, "높이 뛰어 꺾어 착지한다. 틈과 턱을 넘기 좋다" },
-            { PawnRushSkillIds.CrossRope, "대각선 밧줄을 깔아 길을 막는다. 상대 견제용" },
+            { PawnRushSkillIds.CrossRope, "밧줄 두 줄을 X자로 던져 적의 허리에 걸고 끌고 다닌다" },
             { PawnRushSkillIds.ChainPull, "사슬을 던져 적은 끌어오고 팀원은 옆으로 데려온다" },
             { PawnRushSkillIds.RingShove, "둘레의 상대를 모두 밀쳐 낸다. 몸싸움과 방해에 강하다" },
             { PawnRushSkillIds.EnPassant, "옆을 스쳐 지나간 적의 발을 건다" },
