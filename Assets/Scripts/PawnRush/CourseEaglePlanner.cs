@@ -163,8 +163,6 @@ namespace ChessFight.PawnRush
         readonly CourseEagleWalls walls;
         // the last try of a leg: the drawn models' solid ones passable at WallThrough
         bool wallsSoft;
-        readonly Dictionary<int, byte> roomSoft = new Dictionary<int, byte>();
-        readonly Dictionary<int, byte> roomSoftLoose = new Dictionary<int, byte>();
         // (12-24) the smoothed walking line (every SpineStep m before smoothing), metres along it, and the part of it the
         // leg being searched is near (spineLo .. spineHi; -1: none) with its cells' cost
         readonly List<Vector3> spine = new List<Vector3>();
@@ -177,11 +175,16 @@ namespace ChessFight.PawnRush
 
         Vector3 gridMin;
         int nx, ny, nz;
-        // Per cell: bit 0 known, bits 1-2 room (0 free, 1 solid, 2 breakable only); comfort and floor in their own maps.
-        readonly Dictionary<int, byte> room = new Dictionary<int, byte>();
-        readonly Dictionary<int, byte> roomLoose = new Dictionary<int, byte>();
-        readonly Dictionary<int, byte> roomTight = new Dictionary<int, byte>();   // moving things by their bounds alone
-        readonly Dictionary<int, byte> roomBodies = new Dictionary<int, byte>();  // only what moves without the clock   // the same, moving things not counted
+        // Per cell (12-24, PC check 13: the library's planning took 49 s, 8.8 million queries - each try of a leg asked every
+        // cell's room again): what its room meets, asked once for all the tries - bit FSolid a solid collider (then nothing
+        // else is asked), FBreak only breakable ones, FKill a kill box, FMoverWide / FMover / FBody what moves within
+        // MoverMargin / within the room / the same of what moves without the clock, FWall / FWallBreak a solid / only
+        // breakable drawn model (CourseEagleWalls). Room reads the try's answer out of it. Comfort and floor in their own maps.
+        readonly Dictionary<int, byte> facts = new Dictionary<int, byte>();
+        const byte FSolid = 1, FBreak = 2, FKill = 4, FMoverWide = 8, FMover = 16, FBody = 32, FWall = 64, FWallBreak = 128;
+        // Whether a try of the search turned a cell down for what moves, for a drawn model: if not, the tries that leave
+        // them out cannot find more (PC check 13: the library's tries that could not help).
+        bool moverBlocked, wallBlocked;
         // R1131 PC check (12-21): a hanging pawn was knocked off by what keeps moving (the yard's water wheel, the
         // kitchen's cooks, the vault's scales, the cabinet's shelves): what moves is kept clear of, by its bounds now
         // (round it when it is small enough to turn in them), unless a leg finds no way round it.
@@ -313,8 +316,16 @@ namespace ChessFight.PawnRush
             // (PC check 13) A place on the line the way can come to or leave only through the drawn models or past what moves
             // - inside the observatory's glass globe, which the walking course goes through - is left out as well, and the legs
             // round it searched again (a leg searched once is kept for the next rounds: the same ends, the same way).
-            var legs = new Dictionary<(Vector3, Vector3), (List<Vector3> points, int pass, List<string> notes, int unplanned)>();
+            var legs = new Dictionary<(Vector3, Vector3), (List<Vector3> points, int pass, List<string> notes, int unplanned, List<Vector3> through)>();
             var forced = new List<bool>();
+            var through = new List<List<Vector3>>();
+            // (PC check 13, second run: the library's exit could be reached only through drawn models, and so each place
+            // before it was left out in turn, eleven of them - the way went 300 m straight to the exit.) A place is left out
+            // for a forced leg only where the leg goes through within ForcedNear of it, and only if the legs without it are
+            // not forced as well: else it is put back and kept.
+            var kept = new HashSet<Vector3>();
+            int putAt = -1;
+            (Vector3 hover, string name, bool drop, float s) put = default;
             for (int round = 0; ; round++)
             {
                 route.Unplanned = unplanned;
@@ -325,6 +336,8 @@ namespace ChessFight.PawnRush
                 stopPoint.Add(0);
                 forced.Clear();
                 forced.Add(false);
+                through.Clear();
+                through.Add(null);
                 for (int i = 1; i < stops.Count; i++)
                 {
                     var key = (stops[i - 1].hover, stops[i].hover);
@@ -334,25 +347,48 @@ namespace ChessFight.PawnRush
                         var scratch = new CourseEagleRoute { Team = route.Team };
                         var search = Leg(stops[i - 1].hover, stops[i].hover, leg, scratch, stops[i - 1].s, stops[i].s);
                         while (search.MoveNext()) yield return search.Current;
-                        legs[key] = found = (leg, scratch.Unplanned > 0 ? 99 : lastPass, new List<string>(scratch.Notes), scratch.Unplanned);
+                        legs[key] = found = (leg, scratch.Unplanned > 0 ? 99 : lastPass, new List<string>(scratch.Notes), scratch.Unplanned, new List<Vector3>(lastForced));
                     }
                     route.Unplanned += found.unplanned;
                     route.Notes.AddRange(found.notes);
                     for (int k = 1; k < found.points.Count; k++) route.Points.Add(found.points[k]);
                     stopPoint.Add(route.Points.Count - 1);
                     forced.Add(found.pass >= ForcedPass);
+                    through.Add(found.through);
                 }
                 route.Measure();
+                // The place left out last round did not help (the leg that now goes past it is forced too): back in, kept.
+                if (putAt > 0 && putAt < stops.Count && forced[putAt])
+                {
+                    stops.Insert(putAt, put);
+                    kept.Add(put.hover);
+                    route.Skipped--;
+                    skippedNotes.RemoveAt(skippedNotes.Count - 1);
+                    putAt = -1;
+                    continue;   // (each place is put back once at most: the rounds end)
+                }
+                putAt = -1;
                 if (round >= MaxRounds) break;
                 int worst = -1;
                 string why = null;
                 for (int i = 1; i < stops.Count && worst < 0; i++)
                 {
                     if (!forced[i]) continue;
-                    int place = i < stops.Count - 1 ? i : i - 1;   // the place it comes to, or (the exit's leg) the one it leaves
-                    if (place <= 0) continue;
-                    worst = place;
-                    why = $"{stops[place].name}: 모델이나 움직이는 것을 지나야만 닿는 곳이라 건너뜀";
+                    // the place it comes to, or the one it leaves - whichever the leg goes through near (not the ends)
+                    foreach (int place in new[] { i, i - 1 })
+                    {
+                        if (place <= 0 || place >= stops.Count - 1 || kept.Contains(stops[place].hover)) continue;
+                        bool near = through[i] == null || through[i].Count == 0;
+                        if (!near)
+                            foreach (var q in through[i])
+                                if ((q - stops[place].hover).sqrMagnitude < ForcedNear * ForcedNear) { near = true; break; }
+                        if (!near) continue;
+                        worst = place;
+                        why = $"{stops[place].name}: 모델이나 움직이는 것을 지나야만 닿는 곳이라 건너뜀";
+                        putAt = place;
+                        put = stops[place];
+                        break;
+                    }
                 }
                 if (worst < 0)
                 {
@@ -600,6 +636,9 @@ namespace ChessFight.PawnRush
         // The try the last leg was found in (-1: none; Leg's passes).
         int lastPass = -1;
         const int ForcedPass = 3;
+        /// <summary>How near a place on the way a forced leg has to go through for the place to be left out (m: the
+        /// observatory's globe is 14 m round its middle).</summary>
+        const float ForcedNear = 16f;
 
         // What a cell's room costs on top of its length: something to break, a drawn model to pass through (the last try).
         float RoomCost(byte r) => r == 2 ? breakCost : r == 3 ? wallBreakCost : r == 4 ? WallThrough : 0f;
@@ -608,6 +647,7 @@ namespace ChessFight.PawnRush
         IEnumerator Leg(Vector3 from, Vector3 to, List<Vector3> leg, CourseEagleRoute route, float sFrom = -1f, float sTo = -1f)
         {
             leg.Clear();
+            lastForced.Clear();
             SpineWindow(sFrom, sTo);
             int start = -1, goal = -1;
             var nodes = new Dictionary<int, Node>();
@@ -619,17 +659,26 @@ namespace ChessFight.PawnRush
             // (12-24) the drawn models passable (at WallThrough a cell: what only looks wrong before what knocks a rider
             // off - PC check 13: the observatory's way went through its turning glass globe with the moving things left out,
             // and the pawn was caught on the glass); what moves left out; both.
+            // A try is left out when the one before it turned no cell down for what it would leave out (PC check 13: the
+            // library's 49 s went mostly to tries that could not find more).
+            bool moverMatters = true, wallMatters = true, ran3 = false, ran4 = false;
             for (int pass = 0; pass < 6 && !found; pass++)
             {
             if ((pass == 1 || pass == 2 || pass == 4 || pass == 5) && movers.Count == 0) continue;
             if ((pass == 3 || pass == 5) && walls == null) continue;
+            if ((pass == 1 || pass == 2 || pass == 4) && !moverMatters) continue;
+            if (pass == 3 && !wallMatters) continue;
+            if (pass == 5 && (!ran3 || !ran4 || !moverMatters || !wallMatters)) continue;
+            ran3 |= pass == 3; ran4 |= pass == 4;
             moversOn = pass < 4;
             moverMargin = pass == 0 ? MoverMargin : 0f;
             bodiesOnly = pass == 2;   // R1131 PC check 3: the library's proximity doors (a body, no Obstacle) still count
             wallsSoft = pass == 3 || pass == 5;
+            moverBlocked = wallBlocked = false;
             nodes.Clear();
             open = new Heap();
             start = NearestFree(from); goal = NearestFree(to);
+            popped = 0;
             if (start >= 0 && goal >= 0)
             {
                 Vector3 goalAt = Centre(goal);
@@ -674,6 +723,12 @@ namespace ChessFight.PawnRush
                 popped = pops;
             }
             if (found) lastPass = pass;
+            else
+            {
+                bool cut = popped >= popLimit;
+                if (moversOn) moverMatters = moverBlocked || cut;
+                if (!wallsSoft) wallMatters = wallBlocked || cut;
+            }
             if (found && pass == 1) route.Notes.Add($"{from:F0} → {to:F0}: 움직이는 장치의 여유 {MoverMargin} m 없이 지남");
             if (found && pass == 2) route.Notes.Add($"{from:F0} → {to:F0}: 시계로 움직이는 장치를 비켜 갈 길이 없어 장치 곁을 지남(문 같은 것은 비킴)");
             if (found && pass == 3) route.Notes.Add($"{from:F0} → {to:F0}: 그려진 모델 사이에 자리가 없어 모델을 지나감");
@@ -700,6 +755,7 @@ namespace ChessFight.PawnRush
             var raw = new List<Vector3> { from };
             var breaks = new List<bool> { false };
             foreach (int c in cells) { raw.Add(Centre(c)); breaks.Add(Room(c) >= 2); }
+            if (lastPass >= ForcedPass) route.Notes.Add($"{from:F0} → {to:F0} 지나간 곳: {Forced(cells)}");
             raw.Add(to);
             breaks.Add(false);
             // Pulled straight where the room allows (through what may be broken only where the search went through it).
@@ -747,6 +803,48 @@ namespace ChessFight.PawnRush
             spineLo = spineHi = -1;
         }
 
+        // (PC check 13) Where a leg found in a last try had to go through what the careful tries keep clear of: its cells
+        // that a try with what moves (no margin) and the drawn models solid turns down, into lastForced; said with the drawn
+        // models met there by name (the most met first) and how many of those cells are by what moves.
+        readonly List<Vector3> lastForced = new List<Vector3>();
+        readonly List<Collider> shellsMet = new List<Collider>();
+
+        string Forced(List<int> cells)
+        {
+            lastForced.Clear();
+            bool wasOn = moversOn, wasBodies = bodiesOnly, wasSoft = wallsSoft;
+            float wasMargin = moverMargin;
+            moversOn = true; moverMargin = 0f; bodiesOnly = false; wallsSoft = false;
+            var met = new Dictionary<string, (int n, Vector3 at)>();
+            int byMovers = 0;
+            foreach (int c in cells)
+            {
+                if (Room(c) != 1) continue;
+                Vector3 p = Centre(c);
+                lastForced.Add(p);
+                byte f = Facts(c);
+                if ((f & FMover) != 0) byMovers++;
+                if ((f & FWall) == 0 || walls == null) continue;
+                Capsule(p, HangDepth, out Vector3 top, out Vector3 bottom);
+                shellsMet.Clear();
+                walls.SolidsInto(top, bottom, Girth + WallMargin, shellsMet);
+                foreach (var shell in shellsMet)
+                {
+                    var r = walls.SourceOf(shell);
+                    string name = r == null ? shell.name : r.transform.parent != null ? r.transform.parent.name + "/" + r.name : r.name;
+                    met[name] = met.TryGetValue(name, out var had) ? (had.n + 1, had.at) : (1, shell.bounds.center);
+                }
+            }
+            moversOn = wasOn; moverMargin = wasMargin; bodiesOnly = wasBodies; wallsSoft = wasSoft;
+            var order = new List<KeyValuePair<string, (int n, Vector3 at)>>(met);
+            order.Sort((a, b) => b.Value.n.CompareTo(a.Value.n));
+            var said = new List<string>();
+            for (int i = 0; i < order.Count && i < 5; i++) said.Add($"{order[i].Key} {order[i].Value.n}칸 {order[i].Value.at:F0}");
+            if (order.Count > 5) said.Add($"그 밖 {order.Count - 5}개");
+            if (byMovers > 0) said.Add($"움직이는 것 곁 {byMovers}칸");
+            return $"{lastForced.Count}칸 ({lastForced.Count * StepCell:0} m 남짓) - " + (said.Count > 0 ? string.Join(", ", said) : "모델 이름 없음");
+        }
+
         // A straight line has room all along it (every 0.6 m).
         bool Clear(Vector3 a, Vector3 b, bool mayBreak, float fromDepth = HangDepth, float toDepth = HangDepth)
         {
@@ -768,8 +866,6 @@ namespace ChessFight.PawnRush
         // (R1131 PC check 5: the room asked at a stop reached below the floor - the capsule's end ball, Girth round, under
         // HangDepth - so every stop failed and most checkpoints were flown past. Over a floor a pawn stands on it, it does
         // not hang yet: the room reaches down to 0.15 m over the floor.)
-        float depthNow = HangDepth;
-
         bool FindHover(Vector3 spot, Vector3 ahead, float reach, out Vector3 hover)
         {
             Vector3 floor = Floor(spot + Vector3.up * .5f);
@@ -1009,13 +1105,50 @@ namespace ChessFight.PawnRush
             return best;
         }
 
+        // The cell's room for this try (as RoomAt of its middle).
         byte Room(int cell)
         {
-            var map = wallsSoft ? (moversOn ? roomSoft : roomSoftLoose) : !moversOn ? roomLoose : bodiesOnly ? roomBodies : moverMargin > 0f ? room : roomTight;
-            if (map.TryGetValue(cell, out byte r)) return r;
-            r = RoomAt(Centre(cell));
-            map[cell] = r;
-            return r;
+            byte f = Facts(cell);
+            if ((f & (FSolid | FKill)) != 0) return 1;
+            bool mover = moversOn && (f & (moverMargin > 0f ? FMoverWide : bodiesOnly ? FBody : FMover)) != 0;
+            if (mover) moverBlocked = true;
+            if ((f & FWall) != 0 && !wallsSoft) wallBlocked = true;
+            if (mover || (f & FWall) != 0 && !wallsSoft) return 1;
+            if ((f & FWall) != 0) return 4;
+            if ((f & FWallBreak) != 0) return 3;
+            return (f & FBreak) != 0 ? (byte)2 : (byte)0;
+        }
+
+        byte Facts(int cell)
+        {
+            if (facts.TryGetValue(cell, out byte f)) return f;
+            Vector3 p = Centre(cell);
+            Capsule(p, HangDepth, out Vector3 top, out Vector3 bottom);
+            int n = Physics.OverlapCapsuleNonAlloc(top, bottom, Girth, hits, ~0, QueryTriggerInteraction.Ignore);
+            Queries++; spent++;
+            f = 0;
+            for (int i = 0; i < n && f != FSolid; i++)
+            {
+                byte k = Kind(hits[i]);
+                if (k == 1) f = FSolid;
+                else if (k == 2) f = FBreak;
+            }
+            if (f != FSolid)
+            {
+                if (InKill(top, bottom)) f |= FKill;
+                if (NearMover(p, HangDepth, MoverMargin, false)) f |= FMoverWide;
+                if (NearMover(p, HangDepth, 0f, false)) f |= FMover;
+                if (NearMover(p, HangDepth, 0f, true)) f |= FBody;
+                if (walls != null)
+                {
+                    Queries++; spent++;
+                    byte w = walls.Room(top, bottom, Girth + WallMargin, false);
+                    if (w == 1) f |= FWall;
+                    else if (w != 0) f |= FWallBreak;
+                }
+            }
+            facts[cell] = f;
+            return f;
         }
 
         // 0 free, 1 something solid, 2 only something that may be broken, 3 only a drawn model that may be broken
@@ -1044,8 +1177,7 @@ namespace ChessFight.PawnRush
                 if (k == 2) worst = 2;
             }
             if (depth >= HangDepth - .01f && InKill(top, bottom)) return 1;
-            depthNow = depth;
-            if (moversOn && NearMover(p)) return 1;
+            if (moversOn && NearMover(p, depth, moverMargin, bodiesOnly)) return 1;
             if (walls != null)
             {
                 byte w = WallRoom(top, bottom, depth);
@@ -1065,14 +1197,15 @@ namespace ChessFight.PawnRush
             return walls.Room(top + lift, bottom + lift, Girth, wallsSoft);
         }
 
-        // Whether the eagle's room at p (the hanging pawn swinging a little lower) comes within MoverMargin of a moving thing.
-        bool NearMover(Vector3 p)
+        // Whether the eagle's room at p (the hanging pawn swinging a little lower, `depth` down) comes within `margin` of a
+        // moving thing (bodies: only what moves without the clock).
+        bool NearMover(Vector3 p, float depth, float margin, bool bodies)
         {
-            Vector3 top = p + Vector3.up * WingTop, bottom = p - Vector3.up * Mathf.Min(depthNow, HangDepth);
-            float reach = Girth + moverMargin;
+            Vector3 top = p + Vector3.up * WingTop, bottom = p - Vector3.up * Mathf.Min(depth, HangDepth);
+            float reach = Girth + margin;
             foreach (var m in movers)
             {
-                if (bodiesOnly && m.clocked) continue;
+                if (bodies && m.clocked) continue;
                 if (m.round)
                 {
                     Vector3 c = m.centre;
@@ -1200,9 +1333,16 @@ namespace ChessFight.PawnRush
             if (extra.TryGetValue(cell, out float e)) return e;
             Vector3 p = Centre(cell);
             e = 0f;
+            // (12-24: nothing within 4.3 m - the reach of Squeezed's rays from p and 1.3 m under it - is no gap either: the
+            // eight rays are not asked; PC check 13, the library's planning)
+            bool close = true;
             if (Solid(p, 2.6f)) e += 2f;   // R1131 PC check: 1 / .35 still took the telescope's tube, wall-hugging climbs
-            else if (Solid(p, 4.2f)) e += .6f;
-            else if (Solid(p, 6f)) e += .2f;   // 12-24 "여유롭게 공간을 확보해서": the open middle of a room before its sides
+            else if (Solid(p, 4.3f)) e += .6f;
+            else
+            {
+                close = false;
+                if (Solid(p, 6f)) e += .2f;   // 12-24 "여유롭게 공간을 확보해서": the open middle of a room before its sides
+            }
             int n = Physics.RaycastNonAlloc(p, Vector3.down, rays, 40f, ~0, QueryTriggerInteraction.Ignore);
             Queries++; spent++;
             float below = WallRay(p, Vector3.down, 40f);
@@ -1214,7 +1354,7 @@ namespace ChessFight.PawnRush
             if (below >= 0f) e += .08f * (Mathf.Max(0f, BandLow - below) + Mathf.Max(0f, below - BandHigh));
             // R1131 PC check 4: the cabinet's way threaded a gap between its hall wall's pieces and the pawn swinging
             // under it struck them four times: a cell between walls on both sides within 2.5 m (a gap, a doorway) costs more.
-            if (Squeezed(p)) e += 3f;
+            if (close && Squeezed(p)) e += 3f;
             // R1131 PC check 11: the library's way ran 260 m under the table tops a hand over the floor, the banquet hall's
             // along under its ceiling - no drone shot. A cell with something solid within HeadRoom over the eagle's wings costs
             // Ceilinged more (in a low room every cell does, and nothing changes there).

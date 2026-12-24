@@ -82,7 +82,7 @@ namespace ChessFight.PawnRush
             public readonly List<Rider> riders = new List<Rider>();
             public bool arrived, aimOk, aimTrack, done, leaveFast;
             public Vector3 pos, prev, vel, aim, lastHips, pawnVel, leaveDir;
-            public float age, carrot, sPawn, aimAt, seenAt, leaveT, runT, rate = 1f, arrivedAt = -1f;
+            public float age, carrot, sPawn, aimAt, seenAt, leaveT, runT, rate = 1f, arrivedAt = -1f, narrow;
             public CourseEagleRun run;
             public CourseEagleBird bird;
             public bool Carrying => doing == Doing.CarryingLeft || doing == Doing.CarryingRight;
@@ -708,8 +708,72 @@ namespace ChessFight.PawnRush
                     var way = ways[e.route];
                     face = way.Dir(Mathf.Min(e.sPawn + 2f, way.Length));
                 }
-                e.bird.Fly(at, e.vel, face, e.Carrying, scale, dt);
+                if (scale > .05f)
+                {
+                    float want = Narrow(e, at);
+                    e.narrow = Mathf.MoveTowards(e.narrow, want, (want > e.narrow ? 5f : 1.2f) * dt);
+                }
+                e.bird.Fly(at, e.vel, face, e.Carrying, scale, dt, e.narrow);
             }
+        }
+
+        // R1131 (7) (PC check 13: the wings, 4.2 m tip to tip in the carry, brushed exit arches, door posts and a hall's
+        // cornice where the way has to pass near them - the planner's room is 1.4 m round its middle, the comfort it asks
+        // 2.6 m): as an eagle does through a gap, the wings are drawn in by how near something is at their height to either
+        // side, where it is and 0.4 s on (WingReach clear: spread; WingTucked: drawn in all the way). Only how it is drawn.
+        const float WingReach = 2.5f, WingTucked = 1.1f;
+        readonly RaycastHit[] wingRays = new RaycastHit[8];
+        readonly Dictionary<int, bool> wingIgnores = new Dictionary<int, bool>();
+
+        float Narrow(Eagle e, Vector3 at)
+        {
+            Vector3 fwd = new Vector3(e.vel.x, 0f, e.vel.z);
+            if (fwd.sqrMagnitude < .25f) { fwd = e.bird.Body * Vector3.forward; fwd.y = 0f; }
+            if (fwd.sqrMagnitude < 1e-4f) return 0f;
+            fwd.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, fwd);
+            Vector3 ahead = Vector3.ClampMagnitude(new Vector3(e.vel.x, e.vel.y * .5f, e.vel.z) * .4f, 3f);
+            float nearest = WingReach;
+            for (int o = 0; o < 2; o++)
+            {
+                Vector3 from = at + Vector3.up * .2f + (o == 1 ? ahead : Vector3.zero);
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    float d = SideHit(from, side * sign, nearest);
+                    if (d >= 0f && d < nearest) nearest = d;
+                }
+            }
+            return Mathf.Clamp01((WingReach - nearest) / (WingReach - WingTucked));
+        }
+
+        float SideHit(Vector3 from, Vector3 dir, float reach)
+        {
+            float best = -1f;
+            int n = Physics.RaycastNonAlloc(from, dir, wingRays, reach, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                if (WingIgnores(wingRays[i].collider)) continue;
+                if (best < 0f || wingRays[i].distance < best) best = wingRays[i].distance;
+            }
+            if (walls != null)
+            {
+                float w = walls.Ray(from, dir, best >= 0f ? best : reach);
+                if (w >= 0f && (best < 0f || w < best)) best = w;
+            }
+            return best;
+        }
+
+        // What the wings do not mind: pawns (the one it carries among them), eagles, what is thrown about.
+        bool WingIgnores(Collider c)
+        {
+            if (c == null) return true;
+            int id = c.GetInstanceID();
+            if (wingIgnores.TryGetValue(id, out bool no)) return no;
+            var body = c.attachedRigidbody;
+            no = body != null && !body.isKinematic || c.GetComponentInParent<ICharacterDriver>() != null || c.GetComponentInParent<CourseEagleBird>() != null
+                 || c.GetComponentInParent<ICarriable>() != null;
+            wingIgnores[id] = no;
+            return no;
         }
 
         // ------------------------------------------------------------------ breaking through

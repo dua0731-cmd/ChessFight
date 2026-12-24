@@ -88,6 +88,8 @@ namespace ChessFight.PawnRush
         public int Count => made.Count;
         public int Breakables { get; private set; }
         public int Unreadable { get; private set; }
+        /// <summary>Drawn models left out as no more than the grey box under them (Flush).</summary>
+        public int Flushed { get; private set; }
         public long Triangles { get; private set; }
         /// <summary>How long it took from asked to ready (s).</summary>
         public float Seconds { get; private set; }
@@ -121,14 +123,25 @@ namespace ChessFight.PawnRush
         {
             float began = Time.realtimeSinceStartup;
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            var stage = System.Diagnostics.Stopwatch.StartNew();
             bool Spent()
             {
                 if (hurry || clock.Elapsed.TotalMilliseconds < SliceMs) return false;
                 clock.Restart();
                 return true;
             }
-            var chosen = Choose();
-            if (Spent()) yield return null;
+            // (PC check 13: the stables' walls took 17.8 s, 1217 shells, the flag yard's 7.7 s) what each part takes, said in the log
+            double choosing = 0, checking = 0, bakingMs = 0, making = 0;
+            var chosen = new List<(Renderer, Mesh)>();
+            var all = section.GetComponentsInChildren<MeshRenderer>(false);
+            var lods = Lods();
+            for (int i = 0; i < all.Length; i++)
+            {
+                Take(all[i], lods, chosen);
+                if (Spent()) { choosing += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); }
+            }
+            choosing += stage.Elapsed.TotalMilliseconds;
+            stage.Restart();
             string[] named = CourseEagleHints.Breakable(section.Id);
             bool hinted = named != null;
             var vertices = new List<Vector3>();
@@ -143,9 +156,12 @@ namespace ChessFight.PawnRush
                     sane[mesh] = ok = Sane(mesh, vertices);
                 }
                 if (!ok) continue;
+                if (Flush(r)) { Flushed++; continue; }
                 keep.Add((r, mesh, MayBreak(r, named, hinted)));
-                if (Spent()) yield return null;
+                if (Spent()) { checking += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); }
             }
+            checking += stage.Elapsed.TotalMilliseconds;
+            stage.Restart();
             // The collision of each mesh once, on worker threads.
             var unique = new List<Mesh>();
             var seen = new HashSet<Mesh>();
@@ -166,6 +182,8 @@ namespace ChessFight.PawnRush
                     EndBake();
                 }
             }
+            bakingMs = stage.Elapsed.TotalMilliseconds;
+            stage.Restart();
             if (keep.Count > 0)
             {
                 scene = SceneManager.CreateScene("Course eagle walls " + section.Id + " " + GetInstanceID(), new CreateSceneParameters(LocalPhysicsMode.Physics3D));
@@ -185,15 +203,17 @@ namespace ChessFight.PawnRush
                     sources[id] = r;
                     if (mayBreak) Breakables++;
                     made.Add(go);
-                    if (Spent()) yield return null;
+                    if (Spent()) { making += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); }
                 }
                 Physics.SyncTransforms();
             }
+            making += stage.Elapsed.TotalMilliseconds;
             Seconds = Time.realtimeSinceStartup - began;
             Ready = true;
             running = null;
             Debug.Log($"[PawnRush] 독수리가 보는 모델 벽 - {section.DisplayName}: {made.Count}개 (부술 수 있는 것 {Breakables}, 삼각형 {Triangles:N0}), " +
-                      $"읽을 수 없어 뺀 모델 {Unreadable}, {Seconds:0.00}초");
+                      $"읽을 수 없어 뺀 모델 {Unreadable}, 회색 상자와 같아 뺀 모델 {Flushed}, {Seconds:0.00}초 " +
+                      $"(고르기 {choosing / 1000:0.00}, 살피기 {checking / 1000:0.00}, 굽기 {bakingMs / 1000:0.00}, 만들기 {making / 1000:0.00}초 일함)");
         }
 
         JobHandle pending;
@@ -293,6 +313,16 @@ namespace ChessFight.PawnRush
             return met;
         }
 
+        /// <summary>The solid shells a capsule meets, into `into` (each once).</summary>
+        public void SolidsInto(Vector3 top, Vector3 bottom, float radius, List<Collider> into)
+        {
+            if (!Live) return;
+            int n = physics.OverlapCapsule(top, bottom, radius, found, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (found[i] != null && found[i].enabled && kinds.TryGetValue(found[i].GetInstanceID(), out byte k) && k == Solid && !into.Contains(found[i]))
+                    into.Add(found[i]);
+        }
+
         /// <summary>The model a shell was made of (null: not a shell of these walls).</summary>
         public Renderer SourceOf(Collider shell) => shell != null && sources.TryGetValue(shell.GetInstanceID(), out var r) ? r : null;
 
@@ -301,9 +331,10 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ choosing
 
-        List<(Renderer, Mesh)> Choose()
+        // Per LOD group: its level 1 if it has one, else level 0; the other levels never (as CameraShells). Item1: the
+        // renderers of any group, Item2: those picked.
+        (HashSet<Renderer>, HashSet<Renderer>) Lods()
         {
-            // per LOD group: its level 1 if it has one, else level 0; the other levels never (as CameraShells)
             var pick = new HashSet<Renderer>();
             var inGroup = new HashSet<Renderer>();
             foreach (var g in section.GetComponentsInChildren<LODGroup>(false))
@@ -315,16 +346,16 @@ namespace ChessFight.PawnRush
                 int use = lods.Length > 1 && Has(lods[1].renderers) ? 1 : 0;
                 if (lods.Length > 0) foreach (var r in lods[use].renderers) if (r != null) pick.Add(r);
             }
-            var list = new List<(Renderer, Mesh)>();
-            foreach (var r in section.GetComponentsInChildren<MeshRenderer>(false))
-            {
-                if (!r.enabled || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly || (inGroup.Contains(r) && !pick.Contains(r))) continue;
-                if (!r.TryGetComponent(out MeshFilter f) || f.sharedMesh == null) continue;
-                if (!Eligible(r, f.sharedMesh)) continue;
-                if (!f.sharedMesh.isReadable) { Unreadable++; continue; }
-                list.Add((r, f.sharedMesh));
-            }
-            return list;
+            return (inGroup, pick);
+        }
+
+        void Take(MeshRenderer r, (HashSet<Renderer> inGroup, HashSet<Renderer> pick) lods, List<(Renderer, Mesh)> into)
+        {
+            if (r == null || !r.enabled || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly || (lods.inGroup.Contains(r) && !lods.pick.Contains(r))) return;
+            if (!r.TryGetComponent(out MeshFilter f) || f.sharedMesh == null) return;
+            if (!Eligible(r, f.sharedMesh)) return;
+            if (!f.sharedMesh.isReadable) { Unreadable++; return; }
+            into.Add((r, f.sharedMesh));
         }
 
         bool Eligible(Renderer r, Mesh mesh)
@@ -338,23 +369,68 @@ namespace ChessFight.PawnRush
             var size = r.bounds.size;
             float a = Mathf.Max(size.x, Mathf.Max(size.y, size.z)), c = Mathf.Min(size.x, Mathf.Min(size.y, size.z)), b = size.x + size.y + size.z - a - c;
             if (a < MinLength || b < MinAcross || a > 500f) return false;
-            if (r.GetComponentInParent<CourseEagleBird>() != null || r.GetComponentInParent<ICharacterDriver>() != null
-                || r.GetComponentInParent<Obstacle>() != null || r.GetComponentInParent<Rigidbody>() != null) return false;
+            byte chain = Chain(r.transform);
+            if ((chain & ChainOut) != 0) return false;
             bool seeThrough = false;
             foreach (var m in r.sharedMaterials) if (m != null && m.renderQueue >= 2900) seeThrough = true;
-            bool glass = false;
-            for (var x = r.transform; x != null && x != section.transform; x = x.parent)
+            if (seeThrough && (chain & ChainGlass) == 0) return false;
+            return true;
+        }
+
+        // What an object and those over it (up to the section) say of the models under them, once each (12-24: asked of
+        // every model's parents in turn, it was most of the choosing): ChainOut - an effect, a person, something that moves
+        // by itself or with a device; ChainGlass - glass.
+        const byte ChainOut = 1, ChainGlass = 2;
+        readonly Dictionary<Transform, byte> chains = new Dictionary<Transform, byte>();
+
+        byte Chain(Transform x)
+        {
+            if (x == null || x == section.transform) return 0;
+            if (chains.TryGetValue(x, out byte k)) return k;
+            k = Chain(x.parent);
+            if ((k & ChainOut) == 0)
             {
                 if (x.TryGetComponent(out WaterZone _) || x.TryGetComponent(out Animator _) || x.TryGetComponent(out Animation _)
-                    || x.TryGetComponent(out ParticleSystem _) || x.TryGetComponent(out Cloth _)) return false;
-                foreach (var word in Words(x.name))
-                {
-                    if (Skip.Contains(word)) return false;
-                    if (Glass.Contains(word)) glass = true;
-                }
+                    || x.TryGetComponent(out ParticleSystem _) || x.TryGetComponent(out Cloth _) || x.TryGetComponent(out Rigidbody _)
+                    || x.TryGetComponent(out Obstacle _) || x.TryGetComponent(out CourseEagleBird _) || x.TryGetComponent(out ICharacterDriver _))
+                    k |= ChainOut;
+                else
+                    foreach (var word in Words(x.name))
+                    {
+                        if (Skip.Contains(word)) { k |= ChainOut; break; }
+                        if (Glass.Contains(word)) k |= ChainGlass;
+                    }
             }
-            if (seeThrough && !glass) return false;
-            return true;
+            chains[x] = k;
+            return k;
+        }
+
+        // (12-24) A model drawn round a grey box of the game within FlushBy - its box's corners all inside one of its
+        // colliders (a box, a ball, a capsule, a convex mesh) - adds nothing the planner does not see: no shell for it.
+        const float FlushBy = .2f;
+
+        bool Flush(Renderer r)
+        {
+            var box = r.bounds;
+            int n = Physics.OverlapBoxNonAlloc(box.center, box.extents + Vector3.one * FlushBy, near, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var c = near[i];
+                if (c == null || !c.enabled || c.isTrigger || c.attachedRigidbody != null || c is TerrainCollider) continue;
+                if (c is MeshCollider mc && !mc.convex) continue;
+                var cb = c.bounds;
+                cb.Expand(FlushBy * 2f);
+                if (!cb.Contains(box.min) || !cb.Contains(box.max)) continue;
+                if (c.GetComponentInParent<Obstacle>() != null) continue;
+                bool inside = true;
+                for (int k = 0; k < 8 && inside; k++)
+                {
+                    var corner = new Vector3((k & 1) == 0 ? box.min.x : box.max.x, (k & 2) == 0 ? box.min.y : box.max.y, (k & 4) == 0 ? box.min.z : box.max.z);
+                    inside = (c.ClosestPoint(corner) - corner).sqrMagnitude <= FlushBy * FlushBy;
+                }
+                if (inside) return true;
+            }
+            return false;
         }
 
         // Whether the eagle may break it (see the head of the file).
