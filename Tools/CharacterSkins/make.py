@@ -50,16 +50,20 @@ def make_pawn(change):
 
 
 def make_rook(change):
-    like = Body(Scene(os.path.join(ASSETS, shared("Rook"))))
-    change(shared("Rook"), rook.eyes, Body.write_points)
-    rook.eyes(like)
-
-    def rush_rook(body):
+    def face(body):
         rook.eyes(body)
+        rook.wall(body)
+
+    like = Body(Scene(os.path.join(ASSETS, shared("Rook"))))
+    face(like)
+
+    def rush_face(body):
+        face(body)
         rook.as_shared(body, like)
 
-    change(rush("Rook"), rush_rook, write_points_and_hold)
-    for path in films("Rook"):
+    change(shared("Rook"), face, Body.write)
+    change(rush("Rook"), rush_face, Body.write)
+    for path in films("Rook"):                       # no film bends the tower between its hem and its battlements
         change(path, rook.eyes, Body.write_points)
 
 
@@ -93,11 +97,6 @@ def make_queen(change):
 def make_king(change):
     for path in shared("King"), rush("King"):
         change(path, lambda body: bends.bend(body, "King"), Body.write_hold)
-
-
-def write_points_and_hold(body):
-    body.write_points()
-    body.write_hold()
 
 
 PIECES = {"pawn": make_pawn, "rook": make_rook, "knight": make_knight, "bishop": make_bishop, "queen": make_queen, "king": make_king}

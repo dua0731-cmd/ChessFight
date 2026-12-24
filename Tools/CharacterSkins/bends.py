@@ -3,8 +3,7 @@
 The game draws a piece smaller than its file, about the ground (RagdollPawn.PieceScale, R668), but on the pawn's joints: the waist is
 .327 m up and the neck .609. The weights had been set at the file's own size, so the head carried everything from the drawn waist up:
 climbing a wall, the queen's body swung with her head and broke at the waist (user, 2026-12-25: "벽을 타고 오를 때 허리가 막 좌우로
-실룩거려"). Here the bends are where the joints are. The rook keeps its own: its tower is one wall without a point between the hem and
-the battlements, which its first weights already took into account.
+실룩거려"). Here the bends are where the joints are. The rook keeps its own: its face lies on the tower's wall and bends with it (rook.wall).
 """
 import numpy as np
 

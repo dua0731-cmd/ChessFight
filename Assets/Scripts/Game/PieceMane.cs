@@ -5,7 +5,7 @@ namespace ChessFight.Game
 {
     /// <summary>
     /// The knight's mane sways (R1171; dy 12-24: "나이트는 이제 뒤에 갈기를 막 움직일 때마다 부드럽게 움직이도록 리깅하고
-    /// 싶었었고"). Its five tufts hang on bones of their own under the head, Mane1 at the brow to Mane5 at the nape, each with a
+    /// 싶었었고"). Its six tufts hang on bones of their own under the head, Mane1 at the brow to Mane6 at the nape, each with a
     /// child at its end (Mane1Tip...). The end of a tuft is a soft spring behind the place where the head holds it: it lags,
     /// swings past and settles, pulls a little at its neighbours, and streams in the air that it runs through. A tuft only
     /// turns about its root, so its shape stays the model's.
@@ -17,10 +17,10 @@ namespace ChessFight.Game
     [DefaultExecutionOrder(280)]   // after the skeleton (100), the emotes (200) and the effects (210) have placed the head
     public sealed class PieceMane : MonoBehaviour
     {
-        public const int Tufts = 5;
+        public const int Tufts = 6;
 
         // Swings a second and how fast they die down, from the brow to the nape: the small tufts in front are quicker.
-        static readonly float[] Swings = { 2.4f, 2.1f, 1.8f, 1.6f, 1.6f }, Damping = { .24f, .22f, .20f, .20f, .22f };
+        static readonly float[] Swings = { 2.4f, 2.1f, 1.8f, 1.6f, 1.6f, 1.6f }, Damping = { .24f, .22f, .20f, .20f, .21f, .22f };
         const float Neighbour = 60f;     // the pull towards the tufts beside it (1/s^2)
         const float Air = 1.3f;          // how hard the air holds an end back (1/s)
         const float Farthest = .7f;      // how far an end may leave its place, over the tuft's length
@@ -92,7 +92,7 @@ namespace ChessFight.Game
             mesh.bindposes = poses;
         }
 
-        /// <summary>Mane1 to Mane5: 0 to 4; -1 for any other bone.</summary>
+        /// <summary>Mane1 to Mane6: 0 to 5; -1 for any other bone.</summary>
         public static int TuftOf(string bone) =>
             bone.Length == 5 && bone.StartsWith("Mane", StringComparison.Ordinal) && bone[4] >= '1' && bone[4] < '1' + Tufts ? bone[4] - '1' : -1;
 

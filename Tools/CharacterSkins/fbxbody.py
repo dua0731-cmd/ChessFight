@@ -83,8 +83,9 @@ class Body:
         self.faces = [tuple(now[list(self.faces[i])].tolist()) for i in keep]
 
     def add(self, points, hold, faces, stripes, normals):
-        """More points, and faces; those count the points of the whole body, these after the ones that were there."""
-        self.points, self.hold = np.vstack([self.points, points]), self.hold + list(hold)
+        """More points, and faces; those count the points of the whole body, these after the ones that were there. The points are kept to
+        a millionth of a millimetre, so that every computer writes the same file."""
+        self.points, self.hold = np.vstack([self.points, np.round(points, 9)]), self.hold + list(hold)
         self.faces += [tuple(int(i) for i in f) for f in faces]
         self.stripes += list(stripes)
         self.normals += list(normals)
