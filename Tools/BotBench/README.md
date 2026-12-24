@@ -23,10 +23,30 @@ python Tools/BotBench/run_bench.py --player work=<빌드>/ChessFight.exe --playe
 | `-botHostBenchTrace` | 모든 기물의 길을 초당 25번 `trace.bin.gz`에 남긴다 (형식은 `BenchTrace.cs` 머리말) |
 | `-botHostBenchNoBrains` | 두뇌 없이 기물만 서 있는 판. 봇이 없을 때의 프레임 |
 | `-botHostBenchLog` | 봇의 길 기록(`host_world.jsonl`)도 남긴다. 느려질 수 있으니 비용을 잴 때는 끈다 |
+| `-botNoDraw` | 카메라가 아무것도 그리지 않는다. 화면 없이 재는 판에는 `run_bench.py`가 늘 붙인다 |
+| `-botPilotFrom <번호>` | `-botPilot` 코스의 그 체크포인트에서 시작한다. 한 구간만 짧게 볼 때(`--seconds 60`과 함께) |
 | `-botHostOld` | 길 계산 이전의 봇(수로 정원은 손으로 짠 두뇌, 나머지는 길 선을 따라감) |
 | `-botOnlineSize` | 장애물 시계를 Steam 경기 크기로. 온라인에서만 나던 봇의 시각 버그가 이때 나타난다 |
 
 `stuck`은 자기 최고 기록보다 0.5 m도 더 못 나간 시간이 20초를 넘은 봇의 수다. 미니게임 방과 왕좌 단 위에서 서 있는 시간은 세지 않는다.
+
+## 클라우드에서 (Unity 없는 Linux, 12-24)
+
+Windows 빌드 하나만 있으면 dy PC를 쓰지 않고 Linux에서도 같은 측정이 돈다. 봇은 어셈블리 하나라 코드만 바꿔 끼우면 되고, 나머지(맵, 물리, 규칙)는 그 빌드의 것이다. **맵이나 게임 코드가 바뀐 뒤에는 빌드를 새로 받아야 한다.**
+
+```
+apt install wine64 dotnet-sdk-8.0
+export WINEPREFIX=<빈 폴더>
+python3 Tools/BotBench/bot_dll.py --player <빌드>/ChessFight.exe --into <사본>          (작업 트리의 봇, 10초쯤)
+python3 Tools/BotBench/run_bench.py --player work=<사본>/ChessFight.exe --out <폴더> --maps all --seeds 3 --jobs 4 \
+        --extra "-botHostBenchLog -botHostBenchTrace -botRoutes Z:<저장소>/Assets/Resources/BotRoutes"
+```
+
+- 빌드는 저장소에 없다. dy PC의 빌드 폴더를 400 MB 아래로 나눠 옮겼다(`ChessFight_Data`까지 그대로, `steam_api64.dll`은 빼고). 봇 측정에는 Steam이 필요 없다.
+- 길 파일은 빌드 안의 자료라 봇 코드만 바꾸면 전의 것이 남는다. 그래서 `-botRoutes`로 저장소의 폴더를 가리킨다. Wine에서 경로는 `Z:/...`로 쓴다.
+- 4코어에서 넷씩 돌리면 5분짜리 판 하나가 5 ~ 9분 걸린다. 통과 수와 걸린 시간(게임 시간)은 PC에서 잰 것과 견줄 수 있지만, **봇 계산 시간(ms)은 느린 CPU를 나눠 쓴 값이라 같은 곳에서 잰 것끼리만** 견준다.
+- 기록에 나오는 `unity3d.com` 접속 실패는 게임이 보내려던 통계라 측정과 상관없다.
+- 화면이 없으니 `--real`과 `--film`은 안 된다. 눈으로 보는 확인은 PC에서 한다.
 
 ## 영상으로 찍기 (R1152)
 

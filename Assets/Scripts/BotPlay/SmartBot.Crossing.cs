@@ -106,14 +106,16 @@ namespace ChessFight.BotPlay
                 return cost;
             }
 
-            // Whether it goes off the deck now from where it is on it, else the speed along the deck that is worth most, m/s.
-            public bool Goes(double t, float u, bool tired, out float speed)
+            // Whether it goes off the deck now from where it is on it, else the speed along the deck that is worth most, m/s. (room: how
+            // far the way before it is free of others)
+            public bool Goes(double t, float u, bool tired, float room, out float speed)
             {
                 int i = StepOf(t), c = CellOf(u);
                 float best = float.MaxValue, stay = worth[(i + 1) % Steps * cells + c] + OnDeck * Dt, leave = Leave(i, u);
                 speed = 0f;
-                if (leave < Never && leave <= stay + .05f) return true;
-                for (int go = -2; go <= (tired ? 4 : 6); go++)
+                if (room > 1.2f && leave < Never && leave <= stay + .05f) return true;
+                int most = Mathf.Min(tired ? 4 : 6, Mathf.FloorToInt(room / Du));
+                for (int go = -3; go <= most; go++)
                 {
                     int to = c + go;
                     if (to < 0 || to >= cells) continue;
@@ -243,9 +245,12 @@ namespace ChessFight.BotPlay
                 rideState = 2;
                 sh.Cross.Leaves(this);
                 crossAt = -1;
-                if (Mathf.Abs(CrossLanes[crossLane] - across) > .5f) crossLane = NearLane(across);
+                if (Mathf.Abs(CrossLanes[crossLane] - across) > .9f) crossLane = NearLane(across);
+                // (somebody lies or stands in its way: round it, and what is worth most goes by the room there is)
+                bool blocked = Ahead(pawn, axis, side, 0f, out float gap);
+                if (blocked && !crossOff) crossLane = FreeLane(pawn, axis, side, across);
                 float line = Mathf.Clamp(CrossLanes[crossLane], -CrossOut, CrossOut);
-                bool tired = pawn.Stamina < .25f, go = sh.Cross.Goes(now, u, tired, out float speed) || crossOff;
+                bool tired = pawn.Stamina < .25f, go = sh.Cross.Goes(now, u, tired, blocked ? Mathf.Max(0f, gap - .7f) : 9f, out float speed) || crossOff;
                 if (Streak(sh, axis, side, pawn.Hips.position, now, halfW, out var away))
                 {
                     if (T - crossDodge > 1.0) { CrossDodges++; CrossNote("dodge", sh, along, across); }
@@ -274,9 +279,8 @@ namespace ChessFight.BotPlay
                     }
                     return true;
                 }
-                if (Ahead(pawn, axis, side, out float gap)) speed = Mathf.Min(speed, gap < .9f ? 0f : 1.7f);
                 Intent = "컨베이어 위로 달리기";
-                var to = Dir(speed / (speed > 2.6f ? 3.6f : 2.5f), Mathf.Abs(over) > .12f ? Mathf.Clamp(over, -.5f, .5f) : 0f);
+                var to = Dir(speed / (speed > 2.6f ? 3.6f : 2.5f), Mathf.Abs(over) > .12f ? Mathf.Clamp(over * (blocked ? 2f : 1f), blocked ? -1f : -.5f, blocked ? 1f : .5f) : 0f);
                 input.move = Vector3.ClampMagnitude(to, 1f);
                 input.aim = speed > .3f ? to.normalized : axis;
                 input.sprint = speed > 2.6f && !tired;
@@ -351,18 +355,32 @@ namespace ChessFight.BotPlay
             return false;
         }
 
-        // Somebody before it in its lane, and how far.
-        static bool Ahead(RagdollPawn me, Vector3 axis, Vector3 side, out float gap)
+        // Somebody before it, `over` m to the side of its own line, and how far.
+        static bool Ahead(RagdollPawn me, Vector3 axis, Vector3 side, float over, out float gap)
         {
             gap = float.MaxValue;
             foreach (var p in RagdollPawn.All)
             {
                 if (p == null || p == me || p.Hips == null) continue;
                 var q = p.Hips.position - me.Hips.position;
-                float on = Vector3.Dot(q, axis);
-                if (on > .1f && on < 1.5f && Mathf.Abs(q.y) < 1.2f && Mathf.Abs(Vector3.Dot(q, side)) < .55f) gap = Mathf.Min(gap, on);
+                float on = Vector3.Dot(q, axis), reach = p.State == PawnState.Active ? 1.5f : 2.2f;
+                if (on > (over == 0f ? .1f : -.4f) && on < reach && Mathf.Abs(q.y) < 1.2f && Mathf.Abs(Vector3.Dot(q, side) - over) < .5f) gap = Mathf.Min(gap, on);
             }
-            return gap < 1.5f;
+            return gap < 3f;
+        }
+
+        // The nearest of the three lanes in the middle of the deck with nobody in the way (its own when there is none).
+        int FreeLane(RagdollPawn me, Vector3 axis, Vector3 side, float across)
+        {
+            int best = crossLane;
+            float cost = float.MaxValue;
+            for (int i = 1; i < CrossLanes.Length - 1; i++)
+            {
+                float over = CrossLanes[i] - across, c = Mathf.Abs(over);
+                if (Ahead(me, axis, side, over, out float gap)) c += 3f - Mathf.Max(0f, gap);
+                if (c < cost) { cost = c; best = i; }
+            }
+            return best;
         }
 
         // A turret has shown the line it is about to shoot along, and that goes by where this body will be then: the quickest way out
