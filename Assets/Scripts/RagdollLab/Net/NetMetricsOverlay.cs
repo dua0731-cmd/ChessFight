@@ -51,7 +51,7 @@ namespace ChessFight.RagdollLab
         static void ApplyQueuedFrames()
         {
             if (!Debug.isDebugBuild) return;
-            foreach (string arg in Environment.GetCommandLineArgs())
+            foreach (string arg in BuildKind.TestArguments)
                 if (arg != null && arg.StartsWith(QueuedFramesArgument, StringComparison.Ordinal)
                     && int.TryParse(arg.Substring(QueuedFramesArgument.Length), out int frames) && frames >= 1 && frames <= 3)
                     QualitySettings.maxQueuedFrames = frames;
@@ -64,7 +64,7 @@ namespace ChessFight.RagdollLab
                 if (!read)
                 {
                     read = true;
-                    before = Debug.isDebugBuild ? LatencyBefore.Parse(Environment.GetCommandLineArgs()) : default;
+                    before = Debug.isDebugBuild ? LatencyBefore.Parse(BuildKind.TestArguments) : default;
                 }
                 return before;
             }

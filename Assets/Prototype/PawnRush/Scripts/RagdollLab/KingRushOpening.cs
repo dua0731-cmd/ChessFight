@@ -45,7 +45,7 @@ namespace ChessFight.RagdollLab
         public static Vector3 Shelf(int index) => new Vector3(-16.5f + index * 3, 7, 166);
         void Awake()
         {
-            Automated = Array.IndexOf(Environment.GetCommandLineArgs(), "-kingRushOpeningTest") >= 0;
+            Automated = Array.IndexOf(BuildKind.TestArguments, "-kingRushOpeningTest") >= 0;
             oldGravity = Physics.gravity; Physics.gravity = Vector3.down * 9.81f * tuning.values.gravityScale;
             oldBackground = Application.runInBackground; Application.runInBackground = true;
             oldLock = Cursor.lockState; oldVisible = Cursor.visible;

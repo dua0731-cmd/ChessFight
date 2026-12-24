@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Text;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.RagdollLab
@@ -31,7 +32,7 @@ namespace ChessFight.RagdollLab
 
         public static string Arg(string name)
         {
-            var args = Environment.GetCommandLineArgs();
+            var args = BuildKind.TestArguments;
             for (int i = 0; i < args.Length; i++)
                 if (args[i] == name)
                     return i + 1 < args.Length && !args[i + 1].StartsWith("-") ? args[i + 1] : "";

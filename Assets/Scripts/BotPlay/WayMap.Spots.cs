@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.BotPlay
@@ -10,7 +11,7 @@ namespace ChessFight.BotPlay
     {
         public static Vector3[] SpotsAsked()
         {
-            string s = Environment.GetEnvironmentVariable("WAY_SPOTS");
+            string s = BuildKind.Store ? null : Environment.GetEnvironmentVariable("WAY_SPOTS");
             if (string.IsNullOrEmpty(s)) return Array.Empty<Vector3>();
             var parts = s.Split(';');
             var list = new System.Collections.Generic.List<Vector3>();

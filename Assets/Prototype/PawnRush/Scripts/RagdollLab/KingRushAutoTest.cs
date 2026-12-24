@@ -19,7 +19,7 @@ namespace ChessFight.RagdollLab
         {
             game = GetComponent<KingRushPrototype>();
             yield return new WaitForSeconds(1.5f);
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-kingRushCannonOnly") >= 0)
+            if (Array.IndexOf(BuildKind.TestArguments, "-kingRushCannonOnly") >= 0)
             {
                 yield return TestCannon();
                 Debug.Log($"[KingRushTest] RESULT {passed} passed / {failed} failed (cannon only)");

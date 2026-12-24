@@ -1,3 +1,4 @@
+#if !CHESSFIGHT_STORE
 using System;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -138,3 +139,4 @@ namespace ChessFight.Network
         }
     }
 }
+#endif

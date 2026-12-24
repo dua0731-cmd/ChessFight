@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Text;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.RagdollLab
@@ -288,7 +289,7 @@ namespace ChessFight.RagdollLab
         static void ReadArgs(bool tell)
         {
             bool any = false;
-            foreach (string arg in Environment.GetCommandLineArgs())
+            foreach (string arg in BuildKind.TestArguments)
             {
                 if (arg == null || !arg.StartsWith("-cc.", StringComparison.OrdinalIgnoreCase)) continue;
                 argsAny = true;

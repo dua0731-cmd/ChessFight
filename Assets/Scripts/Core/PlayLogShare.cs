@@ -22,6 +22,10 @@ namespace ChessFight.Network
     // appends it and answers again. One piece is in flight at a time. The collector's files are the truth, so a
     // dropped connection, a restarted game or a collector that went away and came back all go on where they stopped.
 
+    // R1190: the build for Steam has none of the share (BuildKind): only PlayLogFiles stays, whose marker names each run in its
+    // own Player.log.
+
+#if !CHESSFIGHT_STORE
     /// <summary>R1013: the play-log messages on Steam's P2P channel <see cref="SteamChannel"/>. Each starts with
     /// <see cref="Magic"/>, <see cref="Version"/>, its type and the file's key.</summary>
     public static class PlayLogWire
@@ -185,6 +189,7 @@ namespace ChessFight.Network
         public long Offset, Size;
         public byte[] Raw;
     }
+#endif
 
     /// <summary>R1013: which files a build offers and what they are called at the collector.</summary>
     public static class PlayLogFiles
@@ -308,6 +313,7 @@ namespace ChessFight.Network
         }
     }
 
+#if !CHESSFIGHT_STORE
     /// <summary>R1013: how fast pieces go. A match (or the waiting room, the practice yard) shares Steam's connection to
     /// the collector with the game's own streams, so there a piece is small and waits until nothing else is queued -
     /// still far faster than a log grows (normal play writes well under 1 KB a second). In the lobby pieces are big.
@@ -648,4 +654,5 @@ namespace ChessFight.Network
             o.Used = now;
         }
     }
+#endif
 }

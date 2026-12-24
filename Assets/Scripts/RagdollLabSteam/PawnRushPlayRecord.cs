@@ -1,3 +1,4 @@
+#if !CHESSFIGHT_STORE
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -37,6 +38,8 @@ namespace ChessFight.RagdollLab.Net
     /// It only watches: nothing in the game reads it, nothing is sent (RagdollNetProtocol and the protocol unchanged). On
     /// in every test build (NetworkRuntime.TestRules); -noPlayRecord keeps it off, -playRecord turns it on anyway. Files go
     /// to the game's data folder (PlayRecords), gzipped at the match's end; the log sharing (R1013) sends the gzipped ones.
+    /// R1190 (the user 12-22: "main에는 남기고 스팀 심사 빌드는 넣지 않을 것임"): the build for Steam does not have this file at all, the
+    /// secret and the start arguments with it (BuildKind.Store; StoreBuildCheck looks for them in the finished build).
     /// </summary>
     [DefaultExecutionOrder(1001)]   // after the pawns (-50) and the [PRLOG] (1000)
     public sealed class PawnRushPlayRecord : MonoBehaviour
@@ -875,3 +878,4 @@ namespace ChessFight.RagdollLab.Net
         }
     }
 }
+#endif

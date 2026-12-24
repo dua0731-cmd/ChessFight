@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.RagdollLab
@@ -483,7 +484,7 @@ namespace ChessFight.RagdollLab
 
         static string Arg(string name, int nth = 1)
         {
-            var args = Environment.GetCommandLineArgs();
+            var args = BuildKind.TestArguments;
             for (int i = 0; i < args.Length - nth; i++)
                 if (args[i] == name)
                 {
@@ -493,6 +494,6 @@ namespace ChessFight.RagdollLab
             return null;
         }
 
-        static bool HasArg(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
+        static bool HasArg(string name) => Array.IndexOf(BuildKind.TestArguments, name) >= 0;
     }
 }

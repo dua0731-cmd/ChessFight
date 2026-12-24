@@ -59,7 +59,7 @@ namespace ChessFight.Game
                 Shown = CanStartHere,
                 Mode = () => session.PartyMode.Key,
                 Size = StartSize,
-                Sizes = () => MatchFormat.Fixed(session.PartyMode.Key) > 0 ? null : MatchFormat.Picks(session.PartyMode.Key, session.AllowPublicBots),
+                Sizes = () => MatchFormat.Fixed(session.PartyMode.Key) > 0 ? null : MatchFormat.Picks(session.PartyMode.Key, session.TestSizes),
                 Least = () => session.PartyMembers.Length + session.PartyBots,
                 Blocked = StartBlocked,
                 PickMode = PickMode,
@@ -102,7 +102,7 @@ namespace ChessFight.Game
             if (!session.SetMode(key)) return;
             LobbyPick.Save(key, LobbyPick.Size);   // R1135: kept for the next time
             // Back from a mode of one size, 폰 러쉬 has the size last picked again.
-            if (MatchFormat.Fixed(key) == 0 && Array.IndexOf(MatchFormat.Picks(key, session.AllowPublicBots), session.PartySize) < 0)
+            if (MatchFormat.Fixed(key) == 0 && Array.IndexOf(MatchFormat.Picks(key, session.TestSizes), session.PartySize) < 0)
                 session.SetSize(LobbyPick.Size);
         }
 

@@ -66,7 +66,8 @@ namespace ChessFight.Gameplay
 
         void Update()
         {
-            if (!KeyTaken && Input.GetKeyDown(Toggle))
+            // (R1190: not in the build for Steam - it takes the player's pawn along, over the course.)
+            if (!KeyTaken && !ChessFight.Network.BuildKind.Store && Input.GetKeyDown(Toggle))
             {
                 if (flying) Land(); else TakeOff();
             }

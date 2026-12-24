@@ -142,9 +142,11 @@ namespace ChessFight.Game
         /// tip); set by the lobby's HUD while it is up, false while it cannot just now. Null: the line is not shown.</summary>
         public static Func<bool> LobbyGuideReplay;
 
+#if !CHESSFIGHT_STORE
         /// <summary>R1013: the play-log page (게임플레이 → 플레이 로그, Docs/Network/PLAY_LOGS.md) - set by the game's runtime
         /// while NetworkRuntime.TestRules is on; null: no page (a release build). Sending: who takes this PC's logs now;
-        /// Taking: what this PC took during this run (while it collects); Folder: where they go.</summary>
+        /// Taking: what this PC took during this run (while it collects); Folder: where they go. R1190: the page and its
+        /// switches are not in the build for Steam at all (BuildKind).</summary>
         public sealed class PlayLogHooks
         {
             public Func<string> Sending, Taking;
@@ -157,6 +159,7 @@ namespace ChessFight.Game
         /// <summary>R1116 (Docs/Network/PLAY_RECORDS.md): the switch "움직임과 입력 기록" - on unless turned off; off, this PC
         /// writes no play record and asks the host's to leave its seat empty (PawnRushPlayRecord).</summary>
         public const string RecordSwitch = "cfrec";
+#endif
         sealed class MicTest : Item { }
 
         // The voice-activated threshold (R131): a slider whose rail also shows the live microphone level.
@@ -538,12 +541,15 @@ namespace ChessFight.Game
                     } },
                 } },
             };
+#if !CHESSFIGHT_STORE
             // R1013: test builds only - the last page of 게임플레이.
             var play = PlayLogs != null ? schema.Find(t => t.Name == "게임플레이") : null;
             if (play != null) play.Pages = new List<Page>(play.Pages) { PlayLogPage(PlayLogs) }.ToArray();
+#endif
             return schema;
         }
 
+#if !CHESSFIGHT_STORE
         // R1013 (Docs/Network/PLAY_LOGS.md): this PC's logs go by themselves to anyone in the same party, match or practice
         // yard who turned the switch on; with it on, this PC takes everyone's.
         static Page PlayLogPage(PlayLogHooks hooks)
@@ -585,6 +591,7 @@ namespace ChessFight.Game
                 } },
             } };
         }
+#endif
 
         // ---------- building ----------
 

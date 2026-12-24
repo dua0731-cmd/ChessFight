@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using ChessFight.Gameplay;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.RagdollLab
@@ -129,7 +130,7 @@ namespace ChessFight.RagdollLab
         public bool SkillListOpen { get; set; }
         /// <summary>The test screen's panels hidden, the game alone (R146, for recording the network test: launched with
         /// -labCleanView, or the development command "panels off").</summary>
-        public static bool CleanView = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-labCleanView") >= 0;
+        public static bool CleanView = System.Array.IndexOf(BuildKind.TestArguments, "-labCleanView") >= 0;
 
         /// <summary>
         /// The skill network test (R112, branch skill-network-test): the skill test scenes are only for trying the skills

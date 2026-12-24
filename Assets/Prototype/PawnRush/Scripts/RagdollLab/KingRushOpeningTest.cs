@@ -18,17 +18,17 @@ namespace ChessFight.RagdollLab
         IEnumerator Start()
         {
             game = GetComponent<KingRushOpening>(); yield return new WaitForSeconds(1.5f);
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-kingRushSkyOnly") >= 0)
+            if (System.Array.IndexOf(BuildKind.TestArguments, "-kingRushSkyOnly") >= 0)
             { yield return SkyFlow(); CompleteRun(); yield break; }
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-kingRushFinalOnly") >= 0)
+            if (System.Array.IndexOf(BuildKind.TestArguments, "-kingRushFinalOnly") >= 0)
             {
-                bool first = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-kingRushFinalFirst") >= 0;
+                bool first = System.Array.IndexOf(BuildKind.TestArguments, "-kingRushFinalFirst") >= 0;
                 if (first) yield return FinalFlow();
                 yield return SkyFlow(); yield return RallyFlow(2);
                 if (!first) yield return FinalFlow();
                 CompleteRun(); yield break;
             }
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-kingRushCastleOnly") >= 0)
+            if (System.Array.IndexOf(BuildKind.TestArguments, "-kingRushCastleOnly") >= 0)
             { yield return RallyFlow(0); yield return CastleFlow(); CompleteRun(); yield break; }
             var a = game.Local; var enemy = game.Players[6]; var ally = game.Players[1];
             Check(game.Players.Count == 12 && game.checkpoints.Length == 16 && game.planks.Length == 12 && game.pads.Length == 9, "Course references and twelve stationary bodies");
@@ -143,7 +143,7 @@ namespace ChessFight.RagdollLab
         void CompleteRun()
         {
             Debug.Log($"[OpeningTest] RESULT {passed} passed / {failed} failed");
-            if (failed == 0 && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-kingRushTest") >= 0)
+            if (failed == 0 && System.Array.IndexOf(BuildKind.TestArguments, "-kingRushTest") >= 0)
             { UnityEngine.SceneManagement.SceneManager.LoadScene("KingRushPrototype"); return; }
             Application.Quit(failed == 0 ? 0 : 1);
         }
@@ -153,7 +153,7 @@ namespace ChessFight.RagdollLab
         {
             limit *= Mathf.Max(1f, LimitRunSpeed / Mathf.Max(.5f, game.tuning.values.moveSpeed));
             float end = Time.time + limit, nextJump = 0, traceAt = 0; walkOK = false;
-            bool trace = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-kingRushWalkTrace") >= 0;
+            bool trace = System.Array.IndexOf(BuildKind.TestArguments, "-kingRushWalkTrace") >= 0;
             while (Time.time < end)
             {
                 Vector3 delta = target - pawn.BodyPosition; delta.y = 0;

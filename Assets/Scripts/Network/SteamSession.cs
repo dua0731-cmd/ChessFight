@@ -410,6 +410,9 @@ namespace ChessFight.Network
         // Release rule M6: public matches are people only. Development builds
         // keep bots everywhere, because there are not twelve testers.
         public bool AllowPublicBots { get; }
+        // R1190: the tests' sizes - one and two a side to queue for (MatchFormat), a public room started from one a side. They
+        // came with the bots' switch until the build for Steam, which takes the bots and not these (NetworkRuntime.MatchBots).
+        public bool TestSizes { get; }
         public ulong Self { get; private set; }
         public ulong Party { get; private set; }
         public ulong Match { get; private set; }
@@ -710,7 +713,7 @@ namespace ChessFight.Network
         // room from one a side (the sides still even); a release build keeps three (TeamReservations.MinTeamToStart).
         // The same switch that lets development builds take bots into public rooms (M6), so nothing has to be undone.
         // R540: the game passes that switch as true in every build for now (NetworkRuntime.TestRulesInEveryBuild).
-        public int MinTeamToStart => AllowPublicBots ? 1 : TeamReservations.MinTeamToStart;
+        public int MinTeamToStart => TestSizes ? 1 : TeamReservations.MinTeamToStart;
         // Seats reserved a team in the waiting room, players still on their way included. The host counts its
         // reservations; everyone else reads what the room says is left of six (free0 / free1) - before R533 a PC
         // that did not host read 0 here, and its entrance screen said "0 대 0".
@@ -731,10 +734,10 @@ namespace ChessFight.Network
         public GameModeInfo MatchMode => Match == 0 ? null : GameModes.Resolve(Data(Match, "mode"));
         // R962: how many a side the party queues for (MatchFormat). Everyone in the party reads it from the party
         // lobby; only the leader writes it (SetSize). Never fewer than the party has members, its bots counted.
-        public int PartySize => MatchFormat.For(Data(Party, "size"), (Party == 0 ? 1 : Members(Party).Count) + PartyBots, AllowPublicBots, DefaultMatchSize);
+        public int PartySize => MatchFormat.For(Data(Party, "size"), (Party == 0 ? 1 : Members(Party).Count) + PartyBots, TestSizes, DefaultMatchSize);
         // What a party this PC makes queues for until its leader picks (a test sets it before the party is made).
         public int DefaultMatchSize = MatchFormat.Default;
-        public int[] MatchSizes => MatchFormat.Sizes(AllowPublicBots);
+        public int[] MatchSizes => MatchFormat.Sizes(TestSizes);
         // The seats a side of the room we are in: what its players picked for a room matchmaking made, what its maker
         // picked for a room a player made (R1009; TeamSize before), TeamSize for one that does not say.
         public int RoomSize => Match == 0 ? TeamReservations.TeamSize : MatchFormat.Room(Data(Match, "size"));
@@ -1137,8 +1140,9 @@ namespace ChessFight.Network
         [Serializable] sealed class RosterData { public Member[] members; }
         [Serializable] sealed class Member { public ulong id; public int team, slot; }
 
-        public SteamSession(string build = "", bool allowPublicBots = true)
-        { Build = build ?? ""; AllowPublicBots = allowPublicBots; }
+        // testSizes: null, with the bots' switch (the test builds, a plain release).
+        public SteamSession(string build = "", bool allowPublicBots = true, bool? testSizes = null)
+        { Build = build ?? ""; AllowPublicBots = allowPublicBots; TestSizes = testSizes ?? allowPublicBots; }
 
         static CSteamID Id(ulong id) => new CSteamID(id);
         // R792: the name this PC shows - another player as "플레이어 N" while streamer mode hides names (StreamerMode);
@@ -1549,9 +1553,9 @@ namespace ChessFight.Network
         // started outside Steam had neither, since Unity's own Build never copies the file (Steamworks.NET's build step
         // neither). Steam then refused with "No appID found" while it was running and logged in, so the build looked as
         // if it never saw the login. With neither, SteamAppId is set here, before the init: from the file next to the
-        // exe, else DevAppId (Steam reads the variable even with its library already loaded). Once the game has a real
-        // App ID and ships through Steam, a copy started outside Steam should be sent through Steam instead
-        // (SteamAPI.RestartAppIfNecessary). Returns the App ID Steam is going to use, for the messages.
+        // exe, else DevAppId (Steam reads the variable even with its library already loaded). R1190: the build for Steam has
+        // no such file; once it knows its own App ID (BuildKind.StoreAppId), a copy started outside Steam has been sent
+        // through Steam before this (StoreLaunch). Returns the App ID Steam is going to use, for the messages.
         static string EnsureAppId()
         {
             string id = Environment.GetEnvironmentVariable("SteamAppId");
@@ -1746,7 +1750,7 @@ namespace ChessFight.Network
         // the rules do not offer, or one the party does not fit in, is not taken.
         public bool SetSize(int size)
         {
-            if (!Online || !IsLeader || Busy || !MatchFormat.Allowed(size, AllowPublicBots)) return false;
+            if (!Online || !IsLeader || Busy || !MatchFormat.Allowed(size, TestSizes)) return false;
             if (CanRejoin) { Error = Loc.T(RejoinFirstMessage); return false; }
             if (size < Members(Party).Count + PartyBots) return false;
             Set(Party, "size", MatchFormat.Format(size));

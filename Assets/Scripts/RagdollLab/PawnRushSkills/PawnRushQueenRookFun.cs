@@ -227,7 +227,7 @@ namespace ChessFight.RagdollLab
             try
             {
                 bool any = false;
-                foreach (var a in Environment.GetCommandLineArgs())
+                foreach (var a in BuildKind.TestArguments)
                 {
                     if (a == null || !a.StartsWith("-qr.", StringComparison.OrdinalIgnoreCase)) continue;
                     string body = a.Substring(4);

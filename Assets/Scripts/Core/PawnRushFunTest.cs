@@ -98,7 +98,7 @@ namespace ChessFight.Network
         {
             read = true;
             string[] args;
-            try { args = Environment.GetCommandLineArgs(); }
+            try { args = BuildKind.TestArguments; }
             catch { return; }
             if (args == null) return;
             for (int i = 0; i < args.Length; i++)

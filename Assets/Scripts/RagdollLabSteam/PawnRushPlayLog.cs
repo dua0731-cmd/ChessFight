@@ -1,3 +1,4 @@
+#if !CHESSFIGHT_STORE
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -43,6 +44,7 @@ namespace ChessFight.RagdollLab.Net
     /// seconds, metres, a fall), the fall's src=solo|brawl|skill and a skill's reach (dist=), "incoming" (who a 핀! or 행차
     /// prep was aimed at), "pin" (the rubber pin's stages), and the other parts' own lines (External: the tease loop's
     /// blame/tease/reply/revenge, the knight's, the promotion count's, the queen's and rook's, the passives').
+    /// R1190: not in the build for Steam (BuildKind.Store).
     /// </summary>
     [DefaultExecutionOrder(1000)]   // after the pawns (-50) and the round's own scripts
     public sealed partial class PawnRushPlayLog : MonoBehaviour
@@ -1427,3 +1429,4 @@ namespace ChessFight.RagdollLab.Net
         }
     }
 }
+#endif

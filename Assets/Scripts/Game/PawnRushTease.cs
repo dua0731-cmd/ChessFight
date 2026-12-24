@@ -101,7 +101,7 @@ namespace ChessFight.Game
         {
             try
             {
-                foreach (var arg in Environment.GetCommandLineArgs())
+                foreach (var arg in BuildKind.TestArguments)
                     if (string.Equals(arg, OffArgument, StringComparison.OrdinalIgnoreCase)) return true;
             }
             catch (Exception) { }

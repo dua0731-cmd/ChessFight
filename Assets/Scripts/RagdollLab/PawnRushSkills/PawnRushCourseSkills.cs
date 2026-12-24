@@ -88,6 +88,11 @@ namespace ChessFight.RagdollLab
 
         bool Manager => LoadoutManager == null || LoadoutManager();
 
+        /// <summary>R1190 (WORKPLAN_UI_BOTS_STEAM.md 4-2): the build for Steam has no developers' skill tree: the window does not
+        /// open, the host takes no change to the loadout, and none kept on this PC is played over the game's - every match
+        /// there is the game's own loadout (PawnRushLoadout.GameDefault).</summary>
+        static bool TreeShut => BuildKind.Store;
+
         /// <summary>The loadout changed on the PC that runs the skills: every skill under way and every cooldown start over.</summary>
         void OnLoadoutChanged()
         {
@@ -103,7 +108,7 @@ namespace ChessFight.RagdollLab
         /// own slots and the piece cheat was anyone's.)</summary>
         public bool EditLoadout(int op, int value, bool manager, RagdollPawn asker = null)
         {
-            if (!SkillTest || !manager || op == PawnRushLoadout.OpHostOnly) return false;
+            if (TreeShut || !SkillTest || !manager || op == PawnRushLoadout.OpHostOnly) return false;
             if (op == PawnRushLoadout.OpPiece) return ChangePiece(asker, value);
             if (!skills.loadout.Apply(op, value)) return false;
             OnLoadoutChanged();
@@ -120,7 +125,7 @@ namespace ChessFight.RagdollLab
         /// played over the game's as the changes it is from it - made here by the host, asked of the host by a client.</summary>
         public void ReplaySaved(System.Action<int, int> apply)
         {
-            if (apply == null || !SkillTest) return;
+            if (TreeShut || apply == null || !SkillTest) return;
             var kept = new PawnRushSkillParams { loadout = PawnRushFunHud.GameLoadout() };   // (12-05 fun test: the pawn's F the old step, PawnRushFunHud.cs; GameDefault with the switch off)
             PawnRushSkillWindow.LoadSaved(kept);
             var want = kept.loadout;
@@ -288,7 +293,7 @@ namespace ChessFight.RagdollLab
             window.ShowLock = () => false;
             window.Manager = () => Manager;
             // (R965: closed to everyone but the room's manager - "방장만 열 수 있고".)
-            window.Blocked = () => !SkillTest || !Manager || ChessFight.Game.LoadingScreenView.Showing;
+            window.Blocked = () => TreeShut || !SkillTest || !Manager || ChessFight.Game.LoadingScreenView.Showing;
             window.KeepsOwn = true;
             window.Changed = OnLoadoutChanged;
             window.Send = loadoutAsk;
@@ -380,7 +385,7 @@ namespace ChessFight.RagdollLab
             // without it (the tutorial, the practice yard) plays the skills as they were. (Looked at every frame: the match
             // link hooks in a moment after the course is up.) R1043: the tutorial and the practice yard play the game's loadout
             // as a random match does (GameDefault, not the fun test's), with the hand feel and the edge guard, no skill tree.
-            int start = SkillTest ? (LoadoutManager != null ? MatchLoadout : KeptLoadout) : CourseSkills.MatchKit ? KitLoadout : PlainLoadout;
+            int start = SkillTest ? (LoadoutManager != null || TreeShut ? MatchLoadout : KeptLoadout) : CourseSkills.MatchKit ? KitLoadout : PlainLoadout;
             PawnRushFunNumbers.Follow(skills, SkillTest);   // (12-05 fun test: the trial numbers while the switch is on, PawnRushFunNumbers.cs)
             if (start != loadoutPreset)
             {

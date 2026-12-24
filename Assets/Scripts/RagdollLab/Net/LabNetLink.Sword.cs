@@ -535,7 +535,7 @@ namespace ChessFight.RagdollLab
             if (!pilotAsked && matchActive)
             {
                 pilotAsked = true;
-                if (Debug.isDebugBuild && AutoPilot.Requested(Environment.GetCommandLineArgs(), NetSelf, out uint seed))
+                if (Debug.isDebugBuild && AutoPilot.Requested(BuildKind.TestArguments, NetSelf, out uint seed))
                     pilot = new AutoPilot(seed);
             }
             return pilot != null;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -242,7 +243,7 @@ namespace ChessFight.PawnRush
 
         static bool ZFixArg()
         {
-            foreach (var a in Environment.GetCommandLineArgs())
+            foreach (var a in BuildKind.TestArguments)
                 if (string.Equals(a, "-ksZFix", StringComparison.OrdinalIgnoreCase)) return true;
             return false;
         }

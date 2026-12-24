@@ -1,3 +1,4 @@
+#if !CHESSFIGHT_STORE
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -770,3 +771,4 @@ namespace ChessFight.RagdollLab.Net
         static readonly string[] FallNames = { "kill", "water", "fell", "zone" };
     }
 }
+#endif

@@ -1,3 +1,5 @@
+using ChessFight.Network;
+
 namespace ChessFight.BotPlay
 {
     // No hop onto the very rim of a wider floor (R6, s9 12-19, 왕실 천문대's handle lines). A jump's landing (Over) was the
@@ -11,7 +13,7 @@ namespace ChessFight.BotPlay
     public sealed partial class WayMap
     {
         // -botWayRimHop turns the rule on (s10: it cut the stair hall's jumps - no_way 332 lost lines).
-        static readonly bool RimHopOn = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-botWayRimHop") >= 0;
+        static readonly bool RimHopOn = System.Array.IndexOf(BuildKind.TestArguments, "-botWayRimHop") >= 0;
 
         int rimHops;
 

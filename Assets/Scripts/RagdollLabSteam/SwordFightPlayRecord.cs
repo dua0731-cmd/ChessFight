@@ -1,3 +1,4 @@
+#if !CHESSFIGHT_STORE
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -36,6 +37,7 @@ namespace ChessFight.RagdollLab.Net
     /// It only watches: nothing in the game reads it, nothing is sent (the protocol unchanged). On in every test build
     /// (NetworkRuntime.TestRules); -noPlayRecord keeps it off, -playRecord turns it on anyway. Files go to the same folder
     /// as Pawn Rush's (PlayRecords), gzipped at the match's end; the log sharing (R1013) sends them with Pawn Rush's.
+    /// R1190: like Pawn Rush's, not in the build for Steam (BuildKind.Store).
     /// </summary>
     [DefaultExecutionOrder(1001)]   // after the fighters, the skills and the match's own step
     public sealed class SwordFightPlayRecord : MonoBehaviour
@@ -945,3 +947,4 @@ namespace ChessFight.RagdollLab.Net
         }
     }
 }
+#endif

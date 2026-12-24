@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using ChessFight.Game;
 using ChessFight.Gameplay;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -101,7 +102,7 @@ namespace ChessFight.PawnRush
             runStart = Time.time;
             moments.Clear();        // R1052: this round's moments only
             momentsSeen.Clear();
-            if (writeCsv) OpenCsv();
+            if (writeCsv && !BuildKind.Store) OpenCsv();   // (R1190: a record of the play, so none in the build for Steam)
             GameMenu.UseIfNone(gameObject, () => UnityEngine.SceneManagement.SceneManager.LoadScene(SceneNames.Lobby), false);
         }
 

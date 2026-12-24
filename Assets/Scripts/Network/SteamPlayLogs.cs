@@ -1,3 +1,4 @@
+#if !CHESSFIGHT_STORE
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,8 +18,9 @@ namespace ChessFight.Network
     /// its match room, its practice yard); the editor sends nothing (its log is the editor's). A PC with
     /// <see cref="Collecting"/> on is a collector: its member data in every room it is in says so (<see cref="MemberKey"/>),
     /// it takes the pieces into <see cref="Folder"/>, a folder a player, and copies its own logs in beside them.
+    /// R1190: the build for Steam has none of this (BuildKind.Store) - only the line that names the run, SteamPlayLogs.Run.cs.
     /// </summary>
-    public sealed class SteamPlayLogs : IDisposable
+    public sealed partial class SteamPlayLogs : IDisposable
     {
         /// <summary>The member data a collector sets to "1" in each room it is in.</summary>
         public const string MemberKey = "cflog";
@@ -27,25 +29,10 @@ namespace ChessFight.Network
         // game that dies takes with it what it wrote since they were last measured: its last seconds, the ones worth reading.)
         const float BusyFilesEvery = 5f, BusyMirrorEvery = 20f;
 
-        /// <summary>This run's session, written near the top of Player.log (<see cref="PlayLogFiles.Marker"/>).</summary>
-        public static string Session { get; private set; } = "";
-
         /// <summary>Where a collector keeps what it gets: with the game's other files on this PC (the Pawn Rush CSVs are
         /// there too), never in the build folder - the team zips that one and hands it on, and other players' logs carry
         /// their Steam IDs.</summary>
         public static string Folder => Path.Combine(Application.persistentDataPath, "PlayLogs");
-
-        /// <summary>R1054: this build's id on the marker line (PlayLogFiles.FindBuild) - Unity's buildGUID, as every build's
-        /// Application.version is 0.1.0; the protocol where a player has none.</summary>
-        public static string BuildId => !string.IsNullOrEmpty(Application.buildGUID) ? Application.buildGUID
-            : SteamSession.Protocol.Substring(SteamSession.Protocol.LastIndexOf('.') + 1);
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Mark()
-        {
-            Session = PlayLogFiles.NewSession(DateTime.Now, new System.Random());
-            Debug.Log(PlayLogFiles.Marker + Session + " · " + Application.version + " · " + BuildId);
-        }
 
         readonly SteamSession session;
         readonly bool sends;
@@ -427,3 +414,4 @@ namespace ChessFight.Network
         }
     }
 }
+#endif

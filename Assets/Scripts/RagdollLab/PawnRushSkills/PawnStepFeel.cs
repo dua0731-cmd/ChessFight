@@ -1,4 +1,5 @@
 using System;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.RagdollLab
@@ -141,7 +142,7 @@ namespace ChessFight.RagdollLab
         static void Boot()
         {
             string[] args;
-            try { args = Environment.GetCommandLineArgs(); }
+            try { args = BuildKind.TestArguments; }
             catch (Exception) { return; }
             for (int i = 0; i < args.Length - 1; i++)
             {

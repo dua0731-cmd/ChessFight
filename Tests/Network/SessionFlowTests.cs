@@ -309,6 +309,30 @@ public static partial class SessionFlowTests
             Test("Development builds may still take bots into public matches",()=>{
                 Setup(1,i=>new SteamSession("d",true));var c=clients[0];
                 As(c,()=>c.SetPartyBots(2));As(c,()=>c.FindMatch());Step(20);Check(c.Match!=0&&c.Roster.Count==3,"dev bots refused");});
+            // R1190 (WORKPLAN_UI_BOTS_STEAM.md 4-2 and 5): the build for Steam as the game makes its session (NetworkRuntime.MatchBots on,
+            // TestRules off) - the bots stay, a start from one or two a side does not.
+            Test("R1190: the build for Steam keeps the bots and drops the tests' sizes; one player alone fills a room of its own with bots and plays",()=>{
+                foreach(var mode in new[]{GameModes.KingRush,GameModes.SwordFight})
+                {
+                    Setup(1,i=>new SteamSession("0.1.0-steam",true,false));var c=clients[0];
+                    Check(c.AllowPublicBots&&!c.TestSizes&&c.MinTeamToStart==3&&c.MatchSizes.SequenceEqual(new[]{3,4,5,6}),"the rules: "+c.MinTeamToStart+" "+string.Join(",",c.MatchSizes));
+                    bool one=true,two=true,three=false;As(c,()=>one=c.SetSize(1));As(c,()=>two=c.SetSize(2));As(c,()=>three=c.SetSize(3));
+                    Check(!one&&!two&&three&&c.PartySize==3,"one or two a side could be picked, or three not: "+one+two+three);
+                    As(c,()=>c.SetMode(mode.Key));As(c,()=>c.FindMatch(true));Step(20);
+                    Check(c.Match!=0&&c.PrivateRoom&&c.IsManager&&c.CanUseRoomBots&&!c.CanStartGame,mode.Key+": a room of one's own: "+c.Error);
+                    As(c,c.FillRoomWithBots);Step(4);
+                    Check(c.CanStartGame&&c.Roster.Keys.Count(BotIdentity.IsBot)==c.Roster.Count-1&&c.Roster.Count>=6,mode.Key+": the room did not fill with bots: "+c.Roster.Count);
+                    As(c,c.StartGame);Step(6);Check(c.Started&&c.Error==""&&c.MatchMode.Key==mode.Key,mode.Key+": the match did not start: "+c.Error);
+                }
+                // Without the third word the switches stay one, as in every build before.
+                Check(new SteamSession("d",true).TestSizes&&!new SteamSession("r",false).TestSizes&&new SteamSession("d",true).MinTeamToStart==1,"the test builds' rules changed");});
+            Test("R1190: a copy from Steam and a test build do not meet, by matchmaking or by a room's number",()=>{
+                Setup(2,i=>i==1?new SteamSession("0.1.0-steam",true,false):new SteamSession("0.1.0"));var steam=clients[0];var test=clients[1];
+                foreach(var c in clients)As(c,()=>c.FindMatch());Step(60);
+                Check(steam.Match!=0&&test.Match!=0&&steam.Match!=test.Match,"they shared a public room");
+                foreach(var c in clients)As(c,c.Cancel);Step(5);
+                As(steam,()=>steam.FindMatch(true));Step(10);As(test,()=>test.JoinPrivateMatch(steam.Match));Step(30);
+                Check(steam.Match!=0&&test.Match!=steam.Match&&steam.Roster.Count==1&&test.Error!="","the test build came into the room: "+test.Error);});
             Test("Rich presence offers the idle party and a Steam join request follows it",()=>{
                 Setup(2);var host=clients[0];var guest=clients[1];
                 Check(Presence(host,"connect")=="+connect_lobby "+host.Party,"no join offer");

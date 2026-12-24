@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.BotPlay
 {
-    // Bot self-play settings (AI bot test, stage 0), read from the command line of a player or an Editor run:
+    // Bot self-play settings (AI bot test, stage 0), read from the command line of a player or an Editor run (R1190: not in
+    // the build for Steam, which reads none of these):
     //   -botMatch pawnrush       turn the bot runner on (only Pawn Rush in stage 0)
     //   -botMatches 20           matches to play, then quit
     //   -botSeed 1000            the first match's round seed; match i uses seed + i (random: a drawn one; a person's seat
@@ -172,7 +174,10 @@ namespace ChessFight.BotPlay
 
         static string[] ReadArgs()
         {
-            var line = Environment.GetCommandLineArgs();
+            var line = BuildKind.TestArguments;
+#if CHESSFIGHT_STORE
+            return line;   // R1190: no words and no file in the build for Steam; its bots play with HostDefaults alone
+#else
             if (Array.IndexOf(line, "-botMatch") >= 0) return line;
             try
             {
@@ -189,6 +194,7 @@ namespace ChessFight.BotPlay
                 return words.ToArray();
             }
             catch (Exception) { return line; }
+#endif
         }
 
         public static BotPlayConfig Parse(string[] args)

@@ -12,7 +12,8 @@ namespace ChessFight.RagdollLab.Net
     // be driven, a person to be seen (the bots answer people as they answer each other). A driven bot's input comes from its
     // brain, every frame, through the same SetInput a client's packet takes (FixedUpdate leaves it alone, BotDriven). This PC no longer
     // hosting drops them; a new host makes its own. Only while the room's test rules are on (NetworkRuntime.TestRules,
-    // the switch that lets bots into a room): whether match bots ship is not decided (user 12-20). Nothing goes on the
+    // the switch that lets bots into a room): whether match bots ship is not decided (user 12-20). R1190: and in the build
+    // for Steam (NetworkRuntime.MatchBots), where a reviewer alone plays a match against them. Nothing goes on the
     // wire - the clients draw the bots from the host's snapshots like anyone else.
     public sealed partial class SteamPawnRushLink
     {
@@ -28,7 +29,7 @@ namespace ChessFight.RagdollLab.Net
             if (!authority) { DropBotBrains(); return; }
             if (botBrains == null)
             {
-                if (botBrainsAsked || MatchBotBrains.Race == null || !NetworkRuntime.TestRules || !CourseSet() || ended) return;
+                if (botBrainsAsked || MatchBotBrains.Race == null || !NetworkRuntime.MatchBots || !CourseSet() || ended) return;
                 bool anyBot = false;
                 foreach (var r in runners.Values) anyBot |= r.Bot;
                 if (!anyBot) return;

@@ -37,9 +37,12 @@ namespace ChessFight.Game
         bool friendChatFailed;
         // R1013 (Docs/Network/PLAY_LOGS.md): the play-log share, test builds only (TestRules): this PC's logs go to every
         // player in its party, match or practice yard who turned on 게임플레이 → 플레이 로그 → "다른 플레이어 로그 받기";
-        // with that on, this PC takes theirs. Null until Steam is up, and in a release build.
+        // with that on, this PC takes theirs. Null until Steam is up, and in a release build. R1190: not in the build for
+        // Steam at all.
+#if !CHESSFIGHT_STORE
         public SteamPlayLogs PlayLogs { get; private set; }
         float playLogsResume;
+#endif
         public IMoveInputSource Controls { get; private set; }
 
         // The active scene says whether local input may move the pawn: false while
@@ -85,7 +88,9 @@ namespace ChessFight.Game
         // Player Settings > Version, plus "-dev" for the Editor and development builds.
         // Raise the version for every build handed to testers, so stale copies
         // are told to update instead of desyncing.
-        public static string BuildTag => Application.version + (Debug.isDebugBuild ? "-dev" : "");
+        // R1190: "-steam" for the build for Steam, which must not meet a test build (its host records everybody and it hands
+        // logs round). Once it runs under the game's own App ID they are apart anyway.
+        public static string BuildTag => Application.version + (Debug.isDebugBuild ? "-dev" : BuildKind.Store ? "-steam" : "");
         // R540 (user 11-10: "지금 빌드 파일에서는 AI봇 추가나 1대1일 경우에 게임을 시작하지 못해서 테스트가 불가능해. 나중에 제거하면
         // 되니까 우선 1대1이상인 경우에도 게임이 가능하도록"): TEMPORARY. The team tests with plain (release) builds, where a
         // public room started only from three a side and took no bots - four people could not start a match. While
@@ -94,7 +99,12 @@ namespace ChessFight.Game
         // and F9 in the lobby wipes this player's desertions (a test leaves matches again and again).
         // TO REMOVE: set this to false. Nothing else changes: release builds go back to three a side, people only.
         public const bool TestRulesInEveryBuild = true;
-        public static bool TestRules => Debug.isDebugBuild || TestRulesInEveryBuild;
+        public static bool TestRules => !BuildKind.Store && (Debug.isDebugBuild || TestRulesInEveryBuild);
+        // R1190 (WORKPLAN_UI_BOTS_STEAM.md 4-2, 5): bots in the rooms matchmaking makes, and brains for the bots of every room.
+        // With the test rules, and in the build for Steam, where the rest of the test rules is off: a reviewer, or a player with
+        // nobody around, plays a whole match in a room of its own filled with bots (방 생성), and without brains they only stand.
+        // The other half of what the plan recommends: no start from one a side there (SteamSession.TestSizes).
+        public static bool MatchBots => BuildKind.Store || TestRules;
 
         public static NetworkRuntime Ensure()
         {
@@ -114,8 +124,8 @@ namespace ChessFight.Game
             Controls.Enable();
             // Development and release builds never meet: the build tag differs,
             // and only development builds may take bots into public matches - or, while TestRulesInEveryBuild
-            // is on (R540), every build.
-            Session = new SteamSession(BuildTag, TestRules);
+            // is on (R540), every build. R1190: the build for Steam takes the bots and not the tests' sizes.
+            Session = new SteamSession(BuildTag, MatchBots, TestRules);
             CourtSignals.ReadPeer = Session.ReadCourtLook;
             // The name chosen on the name screen (R84), shown and published by the session.
             Session.LocalName = PlayerProfile.Name;
@@ -157,6 +167,7 @@ namespace ChessFight.Game
             HostFitnessProbe.Start();
             // The settings window's top bar shows who is playing (R77).
             SettingsWindow.Identity = () => Session.Online ? Session.Name(Session.Self) : null;
+#if !CHESSFIGHT_STORE
             // R1013: the play-log page, in test builds only.
             if (TestRules)
                 SettingsWindow.PlayLogs = new SettingsWindow.PlayLogHooks
@@ -166,6 +177,7 @@ namespace ChessFight.Game
                     OpenFolder = SteamPlayLogs.OpenFolder,
                     Folder = SteamPlayLogs.Folder,
                 };
+#endif
             // R842: the settings window's "튜토리얼 다시 하기" - from the lobby, alone and not matching.
             SettingsWindow.TutorialReplay = () =>
             {
@@ -344,7 +356,9 @@ namespace ChessFight.Game
                 leaderboards?.Tick();
             }
             catch (Exception e) { Debug.LogException(e); }
+#if !CHESSFIGHT_STORE
             UpdatePlayLogs();
+#endif
 
             // Read every frame so an edge-triggered jump is never buffered across
             // the frames where movement is suppressed.
@@ -543,6 +557,7 @@ namespace ChessFight.Game
             string.Join("\n", session.Roster.Values.OrderBy(p => p.Team).ThenBy(p => p.Slot)
                 .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(p.Id == session.Host ? " · 물리 담당" : "")}"));
 
+#if !CHESSFIGHT_STORE
         // R1013: the play-log share, every frame while Steam is up in a test build. Pieces wait behind a loading screen
         // (sessions are set up then, R683) and go small in a match room or the practice yard, where the game's own streams
         // share the connection (Core PlayLogPace). An error stops it for 30 seconds: a share that failed every frame would
@@ -565,6 +580,7 @@ namespace ChessFight.Game
                 Debug.LogException(e);
             }
         }
+#endif
 
         void OnDestroy()
         {
@@ -592,10 +608,12 @@ namespace ChessFight.Game
             // R862: stops listening for friend messages while Steam is still up.
             FriendChat?.Dispose();
             FriendChat = null;
+#if !CHESSFIGHT_STORE
             // R1013: the play logs' streams and Steam callback, while Steam is still up.
             PlayLogs?.Dispose();
             PlayLogs = null;
             SettingsWindow.PlayLogs = null;
+#endif
             // Motion must go before the session: it unregisters from SessionChanged.
             Motion?.Dispose();
             Session?.Dispose();

@@ -9834,6 +9834,35 @@ public static class NetworkCoreTests
                     if (tab > 0 && !row.StartsWith("#", StringComparison.Ordinal) && row.IndexOf('·') > tab && !row.Contains("···")) found.Add("Strings.txt: " + row);
                 }
                 Check(found.Count == 0, string.Join(" | ", found)); });
+            // R1190: the build for Steam ignores every start argument the tests and the tuning read (a match's host could change the
+            // skills' numbers for everyone with some). They all ask BuildKind.TestArguments, which is empty there. The exceptions:
+            // Steam's own lobby invite, and files the compiler leaves out of that build as a whole.
+            Test("R1190: shipped code reads the start arguments through BuildKind only", () => {
+                Check(!BuildKind.Store && BuildKind.TestArguments.Length > 0, "the tests are not the build for Steam");
+                var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());
+                while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "Game"))) dir = dir.Parent;
+                Check(dir != null, "Assets/Scripts/Game not found");
+                var found = new List<string>();
+                int invites = 0;
+                foreach (var part in new[] { "Scripts", "Prototype" })
+                    foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(dir.FullName, "Assets", part), "*.cs", System.IO.SearchOption.AllDirectories))
+                    {
+                        string name = System.IO.Path.GetFileName(file);
+                        // Editor folders are in no build.
+                        if (System.IO.Path.GetDirectoryName(file).Split('/', '\\').Any(folder => folder.EndsWith("Editor", StringComparison.Ordinal)) || name == "BuildKind.cs") continue;
+                        var lines = System.IO.File.ReadAllLines(file, System.Text.Encoding.UTF8);
+                        if (lines.Length > 0 && lines[0].Trim() == "#if !CHESSFIGHT_STORE") continue;
+                        foreach (var line in lines)
+                        {
+                            int note = line.IndexOf("//", StringComparison.Ordinal);
+                            string code = note >= 0 ? line.Substring(0, note) : line;
+                            if (!code.Contains("GetCommandLineArgs") && !code.Contains("Environment.CommandLine")) continue;
+                            if (name == "SteamSession.cs" && code.Contains("ParseConnect(")) invites++;
+                            else found.Add(name + ": " + line.Trim());
+                        }
+                    }
+                Check(found.Count == 0, "reads the start arguments itself (ask BuildKind.TestArguments): " + string.Join(" | ", found));
+                Check(invites == 1, "Steam's lobby invite is read from the real start arguments once: " + invites); });
             Test("localization: the shipped table", () => {
                 string path = null;
                 for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -29,7 +30,7 @@ namespace ChessFight.PawnRush
 
         static bool NoLodArg()
         {
-            foreach (var a in Environment.GetCommandLineArgs())
+            foreach (var a in BuildKind.TestArguments)
                 if (string.Equals(a, "-ksNoLod", StringComparison.OrdinalIgnoreCase)) return true;
             return false;
         }

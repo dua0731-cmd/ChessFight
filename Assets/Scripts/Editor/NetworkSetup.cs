@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using ChessFight.Network;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.PackageManager;
@@ -30,6 +31,13 @@ namespace ChessFight.Editor
         // (EditorBuildSettings.asset). The list this file kept of its own had missed the tutorial and the practice yard,
         // and a build without a scene does not offer it (PracticeYard.Available).
         static string[] ShippedScenes => EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
+        // R1190: ticked there for the test builds, and not for Steam: the old single course and the Sword Fight skill bed.
+        internal static readonly string[] TestScenes =
+        {
+            "Assets/Prototype/PawnRush/Scenes/PawnRush_Course01.unity",
+            "Assets/Scenes/SkillTest/SwordFight_ArenaSkillTest/SwordFight_ArenaSkillTest.unity",
+        };
+        internal static string[] StoreScenes => ShippedScenes.Except(TestScenes).ToArray();
 
         const string Steamworks = "com.rlabrecque.steamworks.net";
         const string SteamworksUrl = "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#c21a8f0e31c56ae8707130967faf491f7dd7c0d8";
@@ -140,17 +148,64 @@ namespace ChessFight.Editor
         [MenuItem("ChessFight/Development/Network/Build Windows release test")]
         public static void BuildRelease() => BuildPlayer("Builds/ReleaseTest/ChessFight.exe", BuildOptions.None);
 
-        static void BuildPlayer(string path, BuildOptions options)
+        // R1190 (Docs/Project/WORKPLAN_UI_BOTS_STEAM.md 4-2 and 4-3; the user 2026-12-22 on the play records and the log share:
+        // "main에는 남기고 스팀 심사 빌드는 넣지 않을 것임"): the one that goes to Steam, from the same code as the others. BuildKind says what
+        // is different in it. It comes out in a folder of its own that can be uploaded as it is: no steam_appid.txt, no debug
+        // symbols (kept beside it, they read a crash of this very build), and StoreBuildCheck has read it.
+        // Batch: -executeMethod ChessFight.Editor.NetworkSetup.BuildStore
+        [MenuItem("ChessFight/Development/Network/Build Windows Steam review build")]
+        public static void BuildStore()
+        {
+            string company = PlayerSettings.companyName, product = PlayerSettings.productName;
+            // A build made over an older one could keep files the older one had. Nothing but this menu writes there.
+            foreach (string old in new[] { StoreFolder, StoreFolder + "_symbols" }) if (Directory.Exists(old)) Directory.Delete(old, true);
+            try
+            {
+                BuildingStore = true;
+                PlayerSettings.companyName = StoreCompany;
+                PlayerSettings.productName = StoreProduct;
+                BuildPlayer(Path.Combine(StoreFolder, "ChessFight.exe"), BuildOptions.None, StoreScenes, BuildKind.StoreDefine);
+            }
+            finally
+            {
+                BuildingStore = false;
+                PlayerSettings.companyName = company;
+                PlayerSettings.productName = product;
+            }
+            foreach (string symbols in Directory.GetDirectories(StoreFolder, "*DoNotShip*"))
+            {
+                Directory.CreateDirectory(StoreFolder + "_symbols");
+                Directory.Move(symbols, Path.Combine(StoreFolder + "_symbols", Path.GetFileName(symbols)));
+            }
+            var problems = StoreBuildCheck.Problems(StoreFolder, StoreScenes, TestScenes);
+            if (problems.Count > 0)
+                throw new InvalidOperationException("This build must NOT go to Steam:\n  " + string.Join("\n  ", problems));
+            var files = new DirectoryInfo(StoreFolder).GetFiles("*", SearchOption.AllDirectories);
+            Debug.Log($"[ChessFight] Steam review build checked: {StoreFolder} ({files.Length} files, {files.Sum(file => file.Length) / 1e9:0.00} GB, " +
+                      $"version {PlayerSettings.bundleVersion}, App ID {(BuildKind.StoreAppId == 0 ? "not in the code yet" : BuildKind.StoreAppId.ToString())})");
+        }
+
+        // The names in the build for Steam: the window's title, the exe's properties, and the folder and registry key a player's
+        // settings are kept under. They must not change after the release, or every player's settings are gone. The test builds
+        // keep the project's (ChessFighter), so a tester's settings stay and the two kinds do not mix.
+        // NOT DECIDED by the team yet (WORKPLAN_UI_BOTS_STEAM.md 4-4): taken from the logo in the lobby until then.
+        const string StoreCompany = "Chess Fight", StoreProduct = "Chess Fight";
+        internal static string StoreFolder => Path.GetFullPath("Builds/SteamReview");
+        /// <summary>The build being made is the one for Steam (SteamAppIdBuildStep leaves its file out of it).</summary>
+        internal static bool BuildingStore { get; private set; }
+
+        static void BuildPlayer(string path, BuildOptions options, string[] scenes = null, params string[] defines)
         {
             if (!SteamworksInstalled) throw new InvalidOperationException("Install dependencies first from ChessFight > Development > Setup.");
             // Legacy input is the intended path while the Input System package stays out.
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = ShippedScenes,
+                scenes = scenes ?? ShippedScenes,
                 locationPathName = path,
                 target = BuildTarget.StandaloneWindows64,
-                options = options
+                options = options,
+                extraScriptingDefines = defines
             });
             if (report.summary.result != BuildResult.Succeeded) throw new InvalidOperationException("Network test build failed.");
             // steam_appid.txt is copied next to the exe by SteamAppIdBuildStep, as for every player build (R523).

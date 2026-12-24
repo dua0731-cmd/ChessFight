@@ -40,7 +40,7 @@ namespace ChessFight.RagdollLab
 
         void Awake()
         {
-            Automated = Array.IndexOf(Environment.GetCommandLineArgs(), "-kingRushTest") >= 0;
+            Automated = Array.IndexOf(BuildKind.TestArguments, "-kingRushTest") >= 0;
             savedBackground = Application.runInBackground; Application.runInBackground = true;
             savedGravity = Physics.gravity; Physics.gravity = Vector3.down * 9.81f * tuning.values.gravityScale;
             savedLock = Cursor.lockState; savedCursor = Cursor.visible;

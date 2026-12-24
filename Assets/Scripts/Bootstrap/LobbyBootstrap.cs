@@ -162,13 +162,16 @@ namespace ChessFight.Game
             if (NameChange.Showing && Matching) NameChange.Abort();
             PollFriends(now);
             FollowYard();   // R918: the party's leader called the party into the yard (LobbyBootstrap.Yard)
-            // R533: a development build can wipe this player's desertions (to test the matchmaking stop itself).
+#if !CHESSFIGHT_STORE
+            // R533: a development build can wipe this player's desertions (to test the matchmaking stop itself). R1190: not in the
+            // build for Steam.
             if (NetworkRuntime.TestRules && session.Online && LegacyKeys.Down(KeyCode.F9) && !ChatBox.KeysHeld)
             {
                 session.ClearLeavePenalty();
                 hud.ShowToast(Loc.T("시험 규칙: 탈주 기록을 지웠어요"));
                 refreshAt = 0;
             }
+#endif
             if (now < refreshAt) return;
             refreshAt = now + RefreshSeconds;
 
@@ -324,7 +327,8 @@ namespace ChessFight.Game
                 PlayerName = session.Online ? session.Name(session.Self) : OfflineName(Loc.T("오프라인")),
                 // R865: the session keeps its line in the language it was set in; Again shows it in the one picked since.
                 Status = Loc.Again(session.Online ? session.Status : (string.IsNullOrEmpty(session.Error) ? session.Status : session.Error)),
-                Version = $"v{session.Build}  STEAM",
+                // (R1190: the build for Steam shows its version alone; its tag only keeps it apart from the test builds.)
+                Version = $"v{(BuildKind.Store ? Application.version : session.Build)}  STEAM",
                 FriendsOnline = friendsOnline,
 
                 ModeKey = mode.Key,
@@ -391,7 +395,7 @@ namespace ChessFight.Game
                 MatchNote = waiting ? Loc.T("먼저 나왔어요. 혼자 하려면 파티를 나가세요")
                           : session.LeaveUndone != "" ? session.LeaveUndone   // R1150: called off as the match started
                           : session.JoiningLive ? Loc.T("내 자리와 체크포인트로 돌아가요")
-                          : dummyRoom ? Loc.T("12명 없이 시작 가능") : session.AllowPublicBots ? Loc.T("시험 규칙: 1 대 1부터, 봇 허용") : "",
+                          : dummyRoom ? Loc.T("12명 없이 시작 가능") : session.TestSizes ? Loc.T("시험 규칙: 1 대 1부터, 봇 허용") : "",
                 OurTeam = ourTeam, OursFilled = ours, TheirsFilled = theirs,
                 ShowRoomTools = inRoom && (session.PrivateRoom || session.CanUseRoomBots),
                 RoomCode = Loc.F("방 번호  {0}", StreamerMode.Code(Spaced(session.Match))),   // R792

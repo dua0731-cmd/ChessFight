@@ -14,7 +14,8 @@ namespace ChessFight.RagdollLab
     /// <item>Only the host runs the brains. The clients draw the host's snapshots as for any player, so nothing new goes
     /// on the wire (no protocol change). A new host makes its own brains (the old one's go with it).</item>
     /// <item>A test feature for now (user 12-20: whether match bots ship is not decided): the links call these only
-    /// while the room's test rules are on (NetworkRuntime.TestRules), the same switch that lets bots into a room.</item>
+    /// while the room's test rules are on (NetworkRuntime.TestRules), the same switch that lets bots into a room. R1190: and
+    /// in the build for Steam, which has the bots without the rest of the test rules (NetworkRuntime.MatchBots).</item>
     /// </list>
     /// </summary>
     public static class MatchBotBrains

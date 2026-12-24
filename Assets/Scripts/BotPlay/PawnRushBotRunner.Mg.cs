@@ -29,7 +29,7 @@ namespace ChessFight.BotPlay
     // mg_rescue when the bots were playing. Logs: mg_start, mg_task, mg_done, mg_giveup, mg_rescue. -botNoMgPlay: as before.
     public sealed partial class PawnRushBotRunner
     {
-        static readonly bool NoMgPlay = Array.IndexOf(Environment.GetCommandLineArgs(), "-botNoMgPlay") >= 0;
+        static readonly bool NoMgPlay = Array.IndexOf(BuildKind.TestArguments, "-botNoMgPlay") >= 0;
 
         // The stand-in's time for a game the bots play (s after the team's first arrival).
         const float MgPlayCap = 150f;

@@ -427,9 +427,9 @@ namespace ChessFight.RagdollLab.Net
             staminaBar.enabled = false;
             SyncRoster();
             NetMetricsOverlay.Attach(gameObject, CurrentMetrics);
-            if (Debug.isDebugBuild && AutoPilot.Requested(Environment.GetCommandLineArgs(), session.Self, out uint seed))
+            if (Debug.isDebugBuild && AutoPilot.Requested(BuildKind.TestArguments, session.Self, out uint seed))
                 pilot = new AutoPilot(seed);
-            ownLead = Debug.isDebugBuild && Array.IndexOf(Environment.GetCommandLineArgs(), OwnLeadArgument) >= 0;
+            ownLead = Debug.isDebugBuild && Array.IndexOf(BuildKind.TestArguments, OwnLeadArgument) >= 0;
         }
 
         /// <summary>R297: the numbers of the match's metrics box (NetMetricsOverlay).</summary>
