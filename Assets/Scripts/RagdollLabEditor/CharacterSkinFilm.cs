@@ -33,7 +33,7 @@ namespace ChessFight.RagdollLab.Editor
         const string Report = "film.txt";
         const int Fps = 30, Width = 1440, Height = 1080;
         const int Steps = 120;                   // physics steps a second, as LabGame and the matches
-        const float RealLimit = 900f;            // s of real time at most
+        const float RealLimit = 450f;            // s of real time at most, for each piece
         const float WallFace = 2.6f, WallHigh = 3f;
 
         sealed class Cut
@@ -391,7 +391,7 @@ namespace ChessFight.RagdollLab.Editor
         {
             if (stopping || Time.frameCount == lastFrame) return;
             lastFrame = Time.frameCount;
-            if (EditorApplication.timeSinceStartup - beganAt > RealLimit) { Log("STOPPED: it took too long"); Finish(1); return; }
+            if (EditorApplication.timeSinceStartup - beganAt > RealLimit * Pieces.Length) { Log("STOPPED: it took too long"); Finish(1); return; }
             try
             {
                 if (now != null && Time.time - cutAt >= now.seconds - .5f * Time.captureDeltaTime)

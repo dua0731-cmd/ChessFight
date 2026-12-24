@@ -26,7 +26,7 @@ param(
     [string]$Repo = '',
     [string]$Python = 'python',
     [double]$KeepFree = 4.0,                 # GB of C: that stay free: Unity is ended when it gets there, and not started close to it
-    [int]$Minutes = 20
+    [int]$Minutes = 45
 )
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
