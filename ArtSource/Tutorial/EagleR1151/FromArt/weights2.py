@@ -14,4 +14,6 @@ def jaw(p):
     side=np.clip(.5+(du-dl)/.075,0,1)              # 1 below, 0 above, a soft step round the corners
     below=st(.0,1.,side); q=below*gold
     # the feathers under the chin give way a little
-    gl=v[(gold>.6)&(below>.9)]; d=cKDTree(gl).query(v)[0]; cream=(1-gold)*.38*(1-st(0,.085,d))*st(.55,1.,side); return np.maximum(q,cream)
+    gl=v[(gold>.6)&(below>.9)]; d=cKDTree(gl).query(v)[0]; cream=(1-gold)*.38*(1-st(0,.085,d))*st(.55,1.,side)
+    # nothing over the corners of the mouth: the crease round the upper beak is as far from the one lip as from the other along the skin, and came up over the beak as it opened
+    return np.maximum(q,cream)*(1-st(-.005,.03,z))

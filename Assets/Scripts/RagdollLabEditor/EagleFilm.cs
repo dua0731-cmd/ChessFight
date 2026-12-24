@@ -266,15 +266,15 @@ namespace ChessFight.RagdollLab.Editor
             foreach (EagleMood mood in Enum.GetValues(typeof(EagleMood)))
             {
                 var one = mood;
-                float side = one == EagleMood.Wink ? .45f : one == EagleMood.Displeased ? .22f : -.45f;   // (it winks with its right eye, and looks past its beak at whoever displeases it)
+                float side = one == EagleMood.Wink ? .45f : one == EagleMood.Displeased ? -.1f : -.45f;   // (it winks with its right eye, and looks out of the corner of its eyes at whoever displeases it)
                 Add("face_" + one.ToString().ToLowerInvariant(), 1.6f, () => Eagle.FeelForTest(one, 1.65f),
                     t => See(Eagle.HeadNow + ahead * 2.15f + right * side + Vector3.up * .12f, Eagle.HeadNow + ahead * .15f + Vector3.up * .04f, 25f, .5f));
             }
 
             // The displeased face the slow way: near, then from where the player stands.
-            Add("glare", 8.2f, () => Eagle.GlareForTest(8.4f), t => See(Eagle.HeadNow + ahead * 2.5f + right * .26f + Vector3.up * .1f, Eagle.HeadNow + ahead * .1f + Vector3.up * .05f, 27f, .6f), stills: new[] { .1f, 2.9f, 3.9f, 5f, 5.9f, 7.4f });
+            Add("glare", 7.4f, () => Eagle.GlareForTest(7.6f), t => See(Eagle.HeadNow + ahead * 2.5f - right * .12f + Vector3.up * .1f, Eagle.HeadNow + ahead * .1f + Vector3.up * .05f, 27f, .6f), stills: new[] { .1f, 1.3f, 2.7f, 3.5f, 4.4f, 5.08f, 6.6f });
             Unseen("back in the ring", 2.5f, () => { Stand(.6f); Look(Eagle.Perch.yaw + 180f, L.LevelPitch); });
-            Add("glare_as_the_player", 6.6f, () => Eagle.GlareForTest(6.8f), t => AsThePlayer(), stills: new[] { 2.9f, 5f });
+            Add("glare_as_the_player", 6.4f, () => Eagle.GlareForTest(6.6f), t => AsThePlayer(), stills: new[] { 2.7f, 4.4f });
 
             Add("getting_on", 5f, () =>
             {
