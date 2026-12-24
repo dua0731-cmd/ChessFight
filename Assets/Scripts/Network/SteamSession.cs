@@ -400,7 +400,10 @@ namespace ChessFight.Network
         //      room's round as well (PawnRushSections.MatchSeed). A v92 PC would build another course than everyone else.
         // v94 (2026-12-23, JY-skills-graphics-ai merged): Pawn Rush skill rules and the bishop's basic skill changed (tiny, the
         //      diagonal hit, the stomp). No packet changed, but a v93 PC would predict and show other numbers than the host's.
-        public const string Protocol = "chessfight.dua0731.network.v94";
+        // v97 (R1175, 2026-12-24, the carriage yard; v95 and v96 are the garden's drums and the stair hall, on their own
+        //      branches): the Royal Carriage Yard's sorting yard has a log pond its two timber cranes bridge with rafts, and five
+        //      stamping chests in a wall of crates. No packet changed, but an older PC would build other floors and obstacles.
+        public const string Protocol = "chessfight.dua0731.network.v97";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

@@ -19,7 +19,12 @@ STALL_FRONT, SORT_HALF, STALL_Y0, STALL_Y1 = 23.5, 26.0, 82.0, 129.5
 CONVEYOR_Y, HATCH_HALF, HATCH_TOP = 88.0, 1.15, 3.2
 STORE_FRONT, STORE_Y0, STORE_Y1 = 20.11, 97.8, 113.4
 LOFT_Y0, LOFT_Y1, LOFT_HALF, LOFT_TOP, LOFT_END_TOP = 113.4, 116.6, 12.0, 2.4, 4.4
-BERTH_Y, BERTH_XS = 125.4, (-13.5, -4.5, 4.5, 13.5)
+BERTH_Y, BERTH_XS = 127.0, (-18.0, -9.0, 0.0, 9.0, 18.0)   # R1175: SortingYardRules.BerthZ - 24, BerthX
+BERTH_OPEN, BERTH_HALF, BERTH_TOP = 1.8, 1.2, 2.7
+# R1175: the log pond across the crane field (SortingYardRules.PondZ0/Z1 - 24; its bed RoyalCarriageYard.PondBed), and the
+# cranes whose rafts bridge it (CraneX, CraneZ - 24, CraneAngle, where a raft's ends lie).
+POND_Y0, POND_Y1, POND_BED = 101.6, 107.3, -2.6
+CRANE_X, CRANE_Y, CRANE_ANGLE, RAFT_R0, RAFT_R1 = 9.5, 99.0, 28.0, 2.0, 10.4
 POOL_Y0, CLIFF_Y, TOP, WATER = 132.85, 143.0, 8.0, -.5
 LIFT_Y, LIFT_AXLE, LANDING_Y = 137.0, 4.6, 141.4
 # R686 (textures): footings, plinths and stone under water are the concept's darker "shade stone" slot (rcy_kit
@@ -42,7 +47,10 @@ def crate_pale(col, foot, size, dark=False):
 
 def yard_and_walls(col):
     # R682: a kerb band along the stalls' counters (x +-23.5) frames the yard's field; plain flags under the stalls.
-    parts = kerbed_floor(col, "Sorting paving", -SORT_HALF, SORT_HALF, STALL_Y0, POOL_Y0, 0.0, STALL_FRONT, size=2.0, seed=6831)
+    # R1175: cut for the log pond between the timber stores, its banks' coping outside the cut.
+    parts = kerbed_floor(col, "Sorting paving", -SORT_HALF, SORT_HALF, STALL_Y0, POND_Y0 - .4, 0.0, STALL_FRONT, size=2.0, seed=6831)
+    parts += kerbed_floor(col, "Sorting paving N", -SORT_HALF, SORT_HALF, POND_Y1 + .4, POOL_Y0, 0.0, STALL_FRONT, size=2.0, seed=6832)
+    parts += log_pond(col)
     for s in (-1, 1):
         x0, x1 = sorted((s * SORT_HALF, s * (SORT_HALF + 1)))
         face = "-x" if s > 0 else "+x"
@@ -94,6 +102,92 @@ def wall_rhythm(col, s):
         a, b = proud(PROUD)
         parts.append(box(col, "Pilaster base", (a, y - .52, STRING_Z1), (b, y + .52, STRING_Z1 + .22), STONE, bevel=.04, segments=2))
         parts.append(box(col, "Pilaster cap", (a, y - .55, PILASTER_TOP - .14), (b, y + .55, PILASTER_TOP), STONE, bevel=.04, segments=2))
+    return parts
+
+
+# ------------------------------------------------------------------ the log pond (R1175)
+
+
+def log_pond(col):
+    """The timber yard's pond: shade-stone walls and bed, a coping along its two banks, worn oak sills where the cranes'
+    rafts lie on them, iron mooring rings and posts, logs afloat clear of where the rafts come down. The water is the
+    code's."""
+    import random
+    rng = random.Random(1173)
+    parts = []
+    y0, y1, f = POND_Y0, POND_Y1, STORE_FRONT
+    for s in (-1, 1):
+        a, b = sorted((s * SORT_HALF, s * f))
+        parts.append(flagstones(col, "Sorting paving side", a, b, y0 - .4, y1 + .4, 0.0, size=2.0, rng=random.Random(6833 + s)))
+        a, b = sorted((s * f, s * (f + .5)))
+        parts.append(ashlar(col, "Pond wall", (a, y0, POND_BED), (b, y1, -.12), "-x" if s > 0 else "+x", course=.5, below=-1.2, mat=SHADE))
+    parts.append(ashlar(col, "Pond wall", (-f, y0 - .5, POND_BED), (f, y0, -.12), "+y", course=.5, below=-1.2, mat=SHADE))
+    parts.append(ashlar(col, "Pond wall", (-f, y1, POND_BED), (f, y1 + .5, -.12), "-y", course=.5, below=-1.2, mat=SHADE))
+    parts.append(box(col, "Pond bed", (-f, y0, POND_BED - .3), (f, y1, POND_BED), SHADE))
+    for lo, hi in ((y0 - .4, y0), (y1, y1 + .4)):
+        x = -f
+        while x < f - 1e-3:
+            w = min(rng.uniform(1.0, 1.7), f - x)
+            if f - x - w < .5:
+                w = f - x
+            parts.append(box(col, "Pond coping", (x + .008, lo, -.3), (x + w - .008, hi, 0), STONE, bevel=.035))
+            x += w
+    # Where a raft lies: a sill of worn planks let into each bank, turned with it.
+    for cx in (-CRANE_X, CRANE_X):
+        for h in (-CRANE_ANGLE, CRANE_ANGLE):
+            dx, dy = math.sin(math.radians(h)), math.cos(math.radians(h))
+            for r0, r1 in ((RAFT_R0 - .15, RAFT_R0 + .75), (RAFT_R1 - .75, RAFT_R1 + .15)):
+                for k in range(3):
+                    r = r0 + (k + .5) * (r1 - r0) / 3
+                    ob = box(col, "Raft sill", (-.95, -.145, -.03), (.95, .145, .014), WALNUT, bevel=.01, segments=1)
+                    ob.rotation_euler = (0, 0, -math.radians(h))
+                    ob.location = Vector((cx + dx * r, CRANE_Y + dy * r, 0))
+                    parts.append(ob)
+    # Mooring rings on the walls.
+    for x in (-15.5, -9.5, -3.0, 3.0, 9.5, 15.5):
+        for y, out in ((y0, 1), (y1, -1)):
+            parts.append(box(col, "Mooring plate", (x - .11, min(y, y + out * .03), -.36), (x + .11, max(y, y + out * .03), -.14), IRON, bevel=.008, segments=1))
+            ring = arc_ring(col, "Mooring ring", 0, 0, .075, .1, -.012, .012, IRON, seg=16, bevel=0)
+            ring.rotation_euler = (math.radians(90), 0, 0)
+            ring.location = Vector((x, y + out * .05, -.33))
+            parts.append(ring)
+    # Logs afloat (the code's Pond log pictures), bark on, their sawn ends pale.
+    for x, y, turn, length in ((-1.1, 103.2, 8, 4.2), (.9, 104.4, -6, 4.6), (-.4, 105.7, 3, 4.4), (-18.0, 103.0, 84, 2.4), (-17.2, 106.0, 12, 3.6),
+                               (18.2, 103.4, 96, 2.6), (17.3, 106.1, -9, 3.4)):
+        r = rng.uniform(.19, .25)
+        log = cylinder(col, "Log", (0, 0, 0), (1, 0, 0), r, length, WALNUT, segments=14, bevel=.02)
+        ends = [cylinder(col, "Log end", (e * (length / 2 + .004), 0, 0), (1, 0, 0), r - .03, .03, TIMBER, segments=14) for e in (-1, 1)]
+        ob = join(col, "Log", [log] + ends)
+        ob.rotation_euler = (0, 0, -math.radians(turn))
+        ob.location = Vector((x, y, WATER - .05))
+        parts.append(ob)
+    return parts
+
+
+def berth_wall(col):
+    """R1175: the wall of crates the heavy berths' gateways stand in (the code's BerthWall), an iron-shod post at each jamb."""
+    parts = []
+    x0 = -STALL_FRONT
+    for i in range(len(BERTH_XS) + 1):
+        x1 = BERTH_XS[i] - BERTH_OPEN if i < len(BERTH_XS) else STALL_FRONT
+        a, b = x0 + (.2 if i > 0 else 0), x1 - (.2 if i < len(BERTH_XS) else 0)
+        n = max(1, round((b - a) / 1.8))
+        w, h = (b - a) / n, BERTH_TOP / 2
+        for k in range(n):
+            for row in range(2):
+                parts += crate_pale(col, (a + (k + .5) * w, BERTH_Y, row * h), (w - .03, BERTH_HALF * 2 - (.04 if (k + row) % 2 else .1), h - .02))
+        for x, on in ((x0, i > 0), (x1, i < len(BERTH_XS))):
+            if not on:
+                continue
+            lo, hi = sorted((x, x + (.2 if x == x0 else -.2)))
+            for y in (BERTH_Y - BERTH_HALF + .12, BERTH_Y + BERTH_HALF - .12):
+                parts.append(box(col, "Gateway post", (lo, y - .13, 0), (hi, y + .13, 3.0), WALNUT, bevel=.025))
+                for z in (.0, 1.35, 2.62):
+                    parts.append(box(col, "Post iron", (lo - .02, y - .15, z), (hi + .02, y + .15, z + .22), IRON, bevel=.008, segments=1))
+            parts.append(box(col, "Gateway rail", (lo + .03, BERTH_Y - BERTH_HALF + .2, 2.7), (hi - .03, BERTH_Y + BERTH_HALF - .2, 2.9), WALNUT, bevel=.02))
+            for z in (.45, 1.25, 2.05):
+                parts.append(box(col, "Gateway board", (lo + .05, BERTH_Y - BERTH_HALF + .24, z), (hi - .05, BERTH_Y + BERTH_HALF - .24, z + .3), WALNUT, bevel=.012, segments=1))
+        x0 = x1 + BERTH_OPEN * 2
     return parts
 
 
@@ -357,9 +451,9 @@ def loft(col):
 
 
 def berth(col, x):
-    """A berth's place on the floor: worn boards a little bigger than the chest, iron plates at the corners."""
+    """A berth's place on the floor: worn boards the gateway's width, iron plates at the corners."""
     parts = []
-    hx, hy = 1.95, 1.55
+    hx, hy = 1.78, 1.55
     y = BERTH_Y - hy
     k = 0
     while y < BERTH_Y + hy - 1e-3:
@@ -586,6 +680,7 @@ def build_sorting():
     pieces += loft(col)
     for x in BERTH_XS:
         pieces += berth(col, x)
+    pieces += berth_wall(col)
     for x, y in ((-11.2, 82.8), (11.2, 82.8), (-8.5, 131.95), (8.5, 131.95), (-21.5, 131.95), (21.5, 131.95)):
         pieces += lamp_post(col, x, y)
     pieces += basin(col)

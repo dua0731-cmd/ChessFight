@@ -33,7 +33,7 @@ namespace ChessFight.PawnRush.Editor
     // bot hops the conveyor and heads for the nearer gap of each row: the runners and sprinters as they come (at the belt
     // whatever is on it, into a gap whatever its colour), the jumpers with care (a clear belt, a gap that stays open
     // long enough, a jump for the chest's wave). Pictures from above go to Logs/CarriageYardBots with the report and
-    // every hit.
+    // every hit. R1175: over the log pond on the timber cranes' rafts, and through a gateway of the heavy berths.
     //
     // Batch (on a copy of the project, so the user's Editor can keep the original open; do not pass -quit, it exits after
     // Play Mode; with a graphics device for the pictures):
@@ -122,8 +122,8 @@ namespace ChessFight.PawnRush.Editor
             Directory.CreateDirectory(Folder);
             File.WriteAllText(Path.Combine(Folder, Report),
                 "Carriage yard bot test (R660, zone 2 R661 / R662): twelve ragdoll pawns run zone 1 and zone 2 of the Royal Carriage Yard in Play Mode.\n" +
-                "Zone 1 blind runners; zone 2 bots that hop the conveyor, head for the rows' gaps, cross the crane field (the runners blind, the " +
-                "sprinters jumping the timber as it comes, the jumpers waiting at its edge) and board a hoist pallet up to the loft.\n" +
+                "Zone 1 blind runners; zone 2 bots that hop the conveyor, head for the rows' gaps, cross the log pond on the cranes' rafts (the runners blind, the " +
+                "jumpers waiting for one they have time to cross), board a hoist pallet up to the loft and go through the heavy berths.\n" +
                 "Not people, not online.\n");
             File.WriteAllText(Path.Combine(Folder, HitsFile), "zone,run,bot,policy,t,kind,knockdown_s,push,x,y,z\n");
             File.WriteAllText(Path.Combine(Folder, RunsFile), "zone,run,bot,policy,lane,finished,seconds,downs,staggers,fell,stuck,flung,max_speed,max_rise,crane_wait,hoist_wait,plate_wait,rides_down\n");
@@ -291,7 +291,7 @@ namespace ChessFight.PawnRush.Editor
                 + (conveyor != null ? conveyor.Crates.Length + " conveyor loads at " + conveyor.Speed.ToString("0.0") + " m/s (belt " + conveyor.Height.ToString("0.00") + " m), " : "no conveyor, ")
                 + rows.Length + " storage rows (" + map.GetComponentsInChildren<StackCrate>(true).Length + " moving stacks, trips "
                 + string.Join(" / ", rows.Select(r => r.Trip.ToString("0.0"))) + " s), "
-                + cranes.Length + " slewing crane(s), " + hoists.Length + " loft hoist pair(s), "
+                + cranes.Length + " raft crane(s), " + hoists.Length + " loft hoist pair(s), "
                 + map.GetComponentsInChildren<VerticalWaterwheel>(true).Length + " lifting wheel(s)");
 
             var pawn = AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath);
@@ -423,58 +423,93 @@ namespace ChessFight.PawnRush.Editor
         static void Steer2(Bot bot, Vector3 p, float now, out Vector3 dir, out bool jump)
         {
             Steer2Way(bot, p, now, out dir, out jump);
-            Cranes(bot, p, now, ref dir, ref jump);
         }
 
-        // R662, the slewing cranes on whatever way the bot is taking: the careful wait outside a load's reach until their
-        // way through it stays clear while they cross, and jump a load that comes at them anyway; the sprinters go on and
-        // jump a load that comes at them (a player who sees it coming); the runners go on blind (only the jump against
-        // something they press into).
-        static void Cranes(Bot bot, Vector3 p, float now, ref Vector3 dir, ref bool jump)
+        // R1175, the log pond: to a crane's raft, over it, riding it when it lifts. The careful make for the raft they can be
+        // over soonest and only step on with time to cross; the sprinters run on with half a second left; the runners go at
+        // the nearer dock whatever it does (under a raft coming down, too: the hazard's worst case).
+        static bool RaftStage(Bot bot, Vector3 p, float now, bool careful, float pace, out Vector3 dir)
         {
-            if (cranes.Length == 0 || bot.Policy == Policy.Run) return;
-            bool careful = bot.Policy == Policy.Jumper;
+            dir = Vector3.zero;
+            float bank = (float)SortingYardRules.PondZ1 + Own;
+            double clock = ObstacleClock.Now;
+            foreach (var crane in cranes)
+            {
+                if (crane == null || crane.Raft == null) continue;
+                var q = crane.Raft.transform.InverseTransformPoint(p);
+                if (q.x < crane.InnerRadius - .1f || q.x > crane.OuterRadius + .1f || Mathf.Abs(q.z) > crane.RaftWidth * .5f + .1f
+                    || q.y < crane.RaftTop - .05f || q.y > crane.RaftTop + .9f) continue;
+                // On it: to its north end while it lies, still while it is in the air.
+                bot.Stage = "raft";
+                if (crane.DockedFor(clock) > 0f) dir = Toward(p, crane.On(crane.HeadingAt(clock), crane.OuterRadius + .6f));
+                else bot.Waiting = true;
+                return true;
+            }
+            if (p.z > bank - .1f) return false;
+            SlewCrane pick = null;
+            float best = float.MaxValue;
             foreach (var crane in cranes)
             {
                 if (crane == null) continue;
-                float t = crane.ArrivesIn(p, .45f, out float speed);
-                if (t >= .14f && t <= .3f && OnFeet(bot) && now - bot.LastJump > .6f)
-                {
-                    jump = true;
-                    return;
-                }
+                float eta = Flat(crane.On(crane.DockHeading(clock), crane.InnerRadius) - p).magnitude / pace;
+                float left = crane.DockedFor(clock) - eta;
+                float cost = !careful ? eta : left > 1.4f ? eta : Mathf.Max(eta, crane.DocksIn(clock + crane.DockedFor(clock) + .05));
+                if (cost < best) { best = cost; pick = crane; }
             }
-            if (!careful || dir.sqrMagnitude < .01f) return;
-            // Already within some load's reach: on through it (jumping as above), never standing in a sweep - not even to
-            // wait for the other crane, whose sweep meets this one's in the middle.
-            foreach (var crane in cranes)
-                if (crane != null && crane.InSweep(p, .3f)) return;
-            foreach (var crane in cranes)
+            if (pick == null) return false;
+            bot.Stage = "cranes";
+            float heading = pick.DockHeading(clock), lies = pick.DockedFor(clock);
+            var end = pick.On(heading, pick.InnerRadius + .3f);
+            bool go = bot.Policy == Policy.Run || lies > (careful ? 1.4f : .5f);
+            if (go)
             {
-                if (crane == null) continue;
-                // Only the stretch of the way inside this load's reach: from where it enters to where it leaves - and only
-                // at the reach's edge (it enters within 1.5 m): a player waits where the sweep starts, not at the belt.
-                const float pace = 3.2f;
-                bool entered = false;
-                for (float d = .5f; d <= 2f * crane.OuterRadius + 1f; d += .5f)
-                {
-                    var at = p + dir * d;
-                    if (!crane.InSweep(at, .5f))
-                    {
-                        if (entered || d >= 1.5f) break;
-                        continue;
-                    }
-                    entered = true;
-                    float eta = d / pace;
-                    if (crane.Sweeps(at, Mathf.Max(0f, eta - .4f), eta + .6f, .45f))
-                    {
-                        bot.Waiting = true;
-                        bot.Stage = "cranes";
-                        dir = Vector3.zero;
-                        return;
-                    }
-                }
+                dir = Flat(end - p).magnitude > .5f ? AroundDrums(p, Toward(p, end)) : Toward(p, pick.On(heading, pick.OuterRadius));
+                return true;
             }
+            // Beside where it comes down, on the side away from the drum.
+            var spot = end + Vector3.right * (Mathf.Sign(end.x - pick.transform.position.x) * (1.3f + bot.Index % 3 * .4f));
+            bool there = Flat(spot - p).magnitude < .5f;
+            bot.Waiting = there;
+            dir = there ? Vector3.zero : AroundDrums(p, Toward(p, spot));
+            return true;
+        }
+
+        // R1175, the heavy berths: through a gateway of the wall. The careful wait outside the wave's reach for one whose chest
+        // has just gone up and stays up until they are out; the sprinters go under anything over their heads; the runners
+        // straight at the nearest.
+        static bool BerthStage(Bot bot, Vector3 p, bool careful, float pace, out Vector3 dir)
+        {
+            dir = Vector3.zero;
+            const float wall = 1.2f;
+            float z = (float)SortingYardRules.BerthZ + Own, face = z - wall;
+            if (chests.Length == 0 || p.z > z + wall + .3f) return false;
+            SlamChest pick = null;
+            float best = float.MaxValue;
+            foreach (var chest in chests)
+            {
+                if (chest == null) continue;
+                float x = chest.transform.parent.position.x, eta = (Mathf.Abs(x - p.x) + Mathf.Max(0f, face - p.z)) / pace;
+                float landing = Lands(chest);
+                float cost = !careful || landing > eta + 1.3f ? eta : eta + 3f;
+                if (cost < best) { best = cost; pick = chest; }
+            }
+            if (pick == null) return false;
+            bot.Stage = "berth";
+            float gate = pick.transform.parent.position.x, dx = gate - p.x;
+            bool inside = p.z > face - .3f;
+            float under = pick.transform.position.y - 1.2f, lands = Lands(pick);
+            float through = (z + wall + .4f - p.z) / pace;
+            bool open = bot.Policy == Policy.Run || under > 1.25f && (!careful || lands > through + .3f);
+            if (inside || Mathf.Abs(dx) < .8f && open)
+            {
+                dir = new Vector3(Mathf.Clamp(dx * 2f, -.6f, .6f), 0f, 1f).normalized;
+                return true;
+            }
+            var hold = new Vector3(gate, 0f, z - (float)SortingYardRules.BerthRadius - .7f);
+            bool there = Flat(hold - p).magnitude < .5f;
+            bot.Waiting = there;
+            dir = there ? Vector3.zero : Toward(p, hold);
+            return true;
         }
 
         static void Steer2Way(Bot bot, Vector3 p, float now, out Vector3 dir, out bool jump)
@@ -531,7 +566,9 @@ namespace ChessFight.PawnRush.Editor
             // R662: past the first row, the crane field and the loft hoists, riding, the loft's deck - then the rows north of
             // the loft and the berth.
             var first = rows.Length > 0 ? rows[0] : null;
+            // (R1175: the log pond and the cranes' rafts before the hoists.)
             bool pastFirst = first == null || p.z > first.transform.position.z + first.StackSize.z * .5f + .5f;
+            if (pastFirst && cranes.Length > 0 && RaftStage(bot, p, now, careful, pace, out dir)) return;
             if (pastFirst && hoists.Length > 0 && HoistStage(bot, p, now, careful, pace, out dir, out jump)) return;
             foreach (var row in rows)
             {
@@ -573,12 +610,11 @@ namespace ChessFight.PawnRush.Editor
                 jump = careful && JumpForSlam(bot, p);
                 return;
             }
-            dir = Toward(p, new Vector3(Mathf.Clamp(p.x, -6f, 6f), 0f, Zone2Finish + 1f));
-            if (careful && UnderChest(p, out var away)) dir = away;
+            if (!BerthStage(bot, p, careful, pace, out dir)) dir = Toward(p, new Vector3(Mathf.Clamp(p.x, -6f, 6f), 0f, Zone2Finish + 1f));
             jump = careful && JumpForSlam(bot, p);
         }
 
-        // R662, from the first row to the loft's north edge: through the crane field to a picked hoist pallet's mouth (round the
+        // R662, from the log pond's north bank to the loft's north edge: to a picked hoist pallet's mouth (round the
         // drums), on board by policy - the careful when it is down with 0.7 s and more left, the sprinters when it is down
         // or else onto its partner if that is down, the runners whatever it does (under a raised one too: the hazard's worst
         // case) - standing still on it until it is up at the deck, along the deck toward the next row's gap, off its edge.
@@ -745,20 +781,11 @@ namespace ChessFight.PawnRush.Editor
             return dir;
         }
 
-        // Under the heavy chest's footprint (and a metre round it) while it is carried there, held or lowered: the way
-        // out, sideways along the berth line.
-        static bool UnderChest(Vector3 p, out Vector3 away)
+        // Seconds until a chest next lands, the next round's landing once it has this one's.
+        static float Lands(SlamChest chest)
         {
-            away = Vector3.zero;
-            foreach (var chest in chests)
-            {
-                if (chest == null || !chest.NextLanding(out var at, out float t) || t > 4.5f) continue;
-                var off = Flat(p - at);
-                if (Mathf.Abs(off.x) > 2.8f || Mathf.Abs(off.z) > 2.4f) continue;
-                away = new Vector3(off.x >= 0f ? 1f : -1f, 0f, 0f);
-                return true;
-            }
-            return false;
+            var slam = chest.GetComponentInParent<CargoSlam>();
+            return chest.NextLanding(out _, out float t) || slam == null ? t : t + slam.Period;
         }
 
         // How high the hips are over the first solid thing below them that is not a pawn (8 m and more: nothing).
@@ -812,7 +839,7 @@ namespace ChessFight.PawnRush.Editor
             foreach (var chest in chests)
             {
                 if (chest == null || !chest.NextLanding(out var at, out float t)) continue;
-                if (t > .26f || t < .12f || Flat(at - p).magnitude > 7.6f) continue;
+                if (t > .26f || t < .12f || Flat(at - p).magnitude > (float)SortingYardRules.BerthRadius + 1f) continue;
                 double key = Math.Round(ObstacleClock.Now + t, 1) + chest.GetInstanceID() * 1e-3;
                 if (!double.IsNaN(bot.JumpedFor) && Math.Abs(bot.JumpedFor - key) < .5) return false;
                 bot.JumpedFor = key;
@@ -938,7 +965,7 @@ namespace ChessFight.PawnRush.Editor
                 case CraneCrate _: return "crane crate";
                 case ConveyorCrate _: return "conveyor load";
                 case StackCrate _: return "storage stack";
-                case SlewJib _: return "slewing crane";
+                case CraneRaft _: return "crane raft";
                 case HoistPallet _: return "hoist pallet";
                 case RoamingCarriage rc: return rc.Kind == RoamingCarriage.Look.Team ? "horse-drawn carriage" : "roaming " + rc.Kind;
                 case StableCharger _: return "stable charger";
@@ -992,7 +1019,7 @@ namespace ChessFight.PawnRush.Editor
                 Later(12.5f, () => Picture("zone2_berth", new Vector3(-19f, 7f, berth - 5.7f), new Vector3(0f, 1.5f, berth + 1.3f), 64f));
                 // R662: the crane field from its south-west corner, the loft hoists from in front of them.
                 float craneZ = (float)SortingYardRules.CraneZ + Own, loftZ = (float)SortingYardRules.LoftZ0 + Own;
-                Later(15f, () => Picture("zone2_cranes", new Vector3(-17f, 9f, craneZ - 9f), new Vector3(2f, 0f, craneZ + 5f), 64f));
+                Later(15f, () => Picture("zone2_cranes", new Vector3(-17f, 9f, craneZ - 9f), new Vector3(4f, 0f, craneZ + 6f), 64f));
                 Later(17.5f, () => Picture("zone2_hoist", new Vector3(-8f, 5.5f, loftZ - 9.5f), new Vector3(1f, 1.6f, loftZ - .5f), 62f));
             }
         }

@@ -6,239 +6,136 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // A slewing jib crane in the sorting yard (R662, the user: "지금처럼 좌우로 한칸씩 이동하며 플레이어를 방해하는 장애물과
-    // 말고도 다른 매커니즘의 장애물이 한두개 정도는 더"): a treadwheel crane on a stone drum whose jib swings a slung load -
-    // a bundle of squared timber, carried low over the cobbles as heavy loads are - round the drum from one rest to the
-    // other and back (or on round the same way, turnOn). Nothing is dropped and nothing hammers: the load is lifted off its
-    // rest chocks, slewed, set down on the other, and taken back. The load is the danger. It sweeps an arc, slow by the drum
-    // and fast at its far end, so where you cross decides how it comes at you: jump it as it passes under you (its ridge is
-    // under a jump's reach), follow it out as it leaves, or keep to the ring by the drum that it never sweeps.
+    // A treadwheel jib crane at the sorting yard's log pond (R1175, the user 12-24: "목재 크레인은 사실상 의미가 없는 장애물과
+    // 마찬가지야. 크레인이란 요소 자체는 좋은데, 좀 더 의미있는 장애물로 기획하고 만들어줘"). Until then (R662) it swept a low beam over
+    // an open floor, and whoever hopped it or walked behind it never needed the crane. Now it carries the way on: timber is
+    // floated in a pond across the yard, and the crane lays a raft of logs over the water as a bridge, lifts it after a
+    // moment, slews it over everyone's heads to its other dock and lays it there, and so on, back and forth.
     //
-    // Only its leading side comes at anyone (YardImpact judged by the load's lower box: its ends and its ridge never do),
-    // so a jumper over it and a pawn past its end are not hit; the push is along the sweep (alongShare), set to one speed
-    // that grows with the load's speed there, the part up the course cut to 60 %; fast enough it knocks down, and whoever
-    // it knocks down it lets through until clear (its roof as well, YardImpact.alsoSolid), so it never bulldozes anyone
-    // lying. Its top is a ridge (faces steeper than anyone stands on), so nobody rides it across the field.
+    // So its work is read, not dodged: run over while it lies, or step on late and ride it to the other dock, high over the
+    // water, no railing, whoever else is on it shoving. Who misses it walks to where it comes down next - its shadow is on
+    // the ground there from the moment it lifts - or to the other crane's, a quarter of a round behind. Coming down it knocks
+    // whoever stands in that shadow aside (CraneRaft). Off the raft is the water: back to the last checkpoint.
     //
-    // Warned three ways: the lantern at the jib's end shows green glass while the load rests and red from WarnSeconds
-    // before it lifts until it is set down (a flame's flicker, R685); a bell strikes three times in the last second before
-    // a lift; and the load's shadow (R685; was a red sector) on the
-    // floor shows where the load will be in the next second (deepening over the first second of the coming slew while it
-    // still rests). The motion is SortingYardRules.Heading, a pure function of ObstacleClock - the same on every PC without
-    // a packet, and checked by the Core tests (the yard's two cranes never meet, keep clear of everything round them).
+    // Told three ways: the lantern at the jib's end is green while the raft lies with BoardWarn seconds and more left, amber
+    // in the last of them, red in the air; a bell strikes three times in the last second before the lift; the shadow
+    // deepens until the raft is down. The motion is SortingYardRules.RaftCrane, a pure function of ObstacleClock - the same
+    // on every PC without a packet, checked by the Core tests.
     //
     // This object is the drum's middle on the floor. Headings are degrees of Unity yaw in this object's frame: 0 points the
     // jib along local +x, -90 along local +z. Built from code on an inactive object: Configure, then switch it on.
     public sealed partial class SlewCrane : MonoBehaviour
     {
         [Header("Crane")]
-        [SerializeField] float drumRadius = 1.2f;
-        [Tooltip("Height of the drum (m): 2.4, out of any jump's reach from the load's ridge")]
+        [SerializeField] float drumRadius = (float)SortingYardRules.CraneDrum;
+        [Tooltip("Height of the drum (m): out of any jump's reach")]
         [SerializeField] float drumHeight = 2.4f;
-        [Tooltip("Height of the jib (m): over every beam and gantry below it")]
+        [Tooltip("Height of the jib (m): over whoever rides the raft and every beam near it")]
         [SerializeField] float jibHeight = 7.6f;
-        [Header("Load")]
-        [Tooltip("The load reaches from here (m from the drum's middle; outside the drum)")]
-        [SerializeField] float innerRadius = 2f;
-        [SerializeField] float outerRadius = 10f;
-        [Tooltip("The load's thickness across the sweep and its height to the ridge (m)")]
-        [SerializeField] Vector2 loadSection = new Vector2(.42f, .42f);
-        [Tooltip("Height of the load's underside over the floor (m)")]
-        [SerializeField] float loadBottom = .13f;
-        [Header("Sweep (Unity yaw degrees in this object's frame: 0 = local +x, -90 = local +z)")]
-        [SerializeField] float headingA = -180f;
-        [SerializeField] float headingB;
-        [Tooltip("Each slew goes on round the same way (A to B, then on by as much again) instead of back")]
-        [SerializeField] bool turnOn;
-        [SerializeField] float restSeconds = 1.4f;
-        [SerializeField] float slewSeconds = 6f;
-        [Tooltip("Seconds a slew takes to reach its full turning speed, and to stop")]
+        [Header("Raft")]
+        [Tooltip("The raft reaches from here to here (m from the drum's middle)")]
+        [SerializeField] float innerRadius = (float)SortingYardRules.CraneInner;
+        [SerializeField] float outerRadius = (float)SortingYardRules.CraneOuter;
+        [SerializeField] float raftWidth = (float)SortingYardRules.CraneHalfWidth * 2f;
+        [Tooltip("Height of the lying raft's top over the floor (m): a step, never a jump")]
+        [SerializeField] float raftTop = (float)SortingYardRules.RaftTop;
+        [Tooltip("The water's edges and its surface in this object's frame (z, z, y): where the shadow lies on it")]
+        [SerializeField] Vector3 water = new Vector3(2.6f, 8.3f, -.5f);
+        [Header("Work (Unity yaw degrees in this object's frame: 0 = local +x, -90 = local +z)")]
+        [SerializeField] float headingA = -118f;
+        [SerializeField] float headingB = -62f;
+        [Tooltip("Seconds the raft lies as a bridge, is hoisted (and lowered), is slewed, and eases into and out of the slew")]
+        [SerializeField] float dockSeconds = 2.4f;
+        [SerializeField] float raiseSeconds = .7f;
+        [SerializeField] float swingSeconds = 2.4f;
         [SerializeField] float rampSeconds = 1f;
-        [Tooltip("The lantern turns red, the bell strikes and the load's shadow shows the coming slew from this long before the load lifts (s)")]
-        [SerializeField] float warnSeconds = 1f;
+        [Tooltip("How high it is hoisted (m): its underside over a jumping pawn's head")]
+        [SerializeField] float liftHeight = 2.2f;
         [SerializeField] float phase;
-        [Header("Hit")]
-        [Tooltip("Push (m/s) of the load barely moving, and per m/s of its speed where it touches, up to maxPush")]
-        [SerializeField] float knockbackForce = 2.5f;
-        [SerializeField] float speedScale = .5f;
-        [SerializeField] float maxPush = 5.5f;
-        [Tooltip("Coming at a pawn this fast or faster (m/s), the load knocks it down")]
-        [SerializeField] float knockdownSpeed = 2f;
-        [Tooltip("Push (m/s) of a knockdown: under the load's speed, so the pawn tips over the load and it passes on (a knocked "
-                 + "pawn driven ahead of the sweep was hit again and again, R662 bots)")]
-        [SerializeField] float downPush = 1f;
-        [Tooltip("Share of the push along the sweep (1); the rest out from the load's line")]
-        [Range(0f, 1f)] [SerializeField] float alongShare = 1f;
+        [Header("Coming down on someone")]
+        [Tooltip("Push (m/s) aside from under it")]
+        [SerializeField] float push = 4.5f;
 
-        // The floor sector shows the load's next AheadSeconds; the bell strikes this long before a lift.
-        const float AheadSeconds = 1f;
+        const float BoardWarn = .8f;
         static readonly float[] Strikes = { 1f, .65f, .3f };
-        const int SectorSegments = 24;
 
         Transform course;
         SlewJib jib;
-        Material lampMaterial, reachMaterial, sectorMaterial;
-        LineRenderer reach;
-        Mesh sectorMesh;
-        MeshRenderer sectorRenderer;
-        // The sector's vertices, refilled each frame, and its two windings, made once (no garbage per frame).
-        Vector3[] sectorVertices;
-        int[] sectorUp, sectorDown;
-        int sectorWound = -1;
+        CraneRaft raft;
+        Material lampMaterial, shadowMaterial;
+        Transform[] shadow = new Transform[0], ropes = new Transform[0];
         AudioSource bell;
-        double struckRest = double.NaN;
+        double struckLift = double.NaN;
         int struck;
         bool built;
+        // The easy way: from settleAt on the raft lies at dock A for good.
+        double settleAt = double.PositiveInfinity;
 
-        // R685 (실사 예고): a coloured-glass lantern with a flame's flicker; the floor sector is the load's shadow sweeping
-        // ahead of it, deepening before a lift, and the reach a worn sand line (was neon red, flashing, and an amber glow).
-        static readonly Color Rest = YardWarn.Go, Moving = YardWarn.Stop;
+        // R685 (실사 예고): a coloured-glass lantern with a flame's flicker, the shadow of what comes down.
+        static readonly Color Green = YardWarn.Go, Amber = YardWarn.Wait, Red = YardWarn.Stop;
 
         public float InnerRadius => innerRadius;
         public float OuterRadius => outerRadius;
-        public Vector2 LoadSection => loadSection;
-        public float LoadBottom => loadBottom;
+        public float RaftWidth => raftWidth;
+        public float RaftTop => raftTop;
         public float DrumRadius => drumRadius;
         public float DrumHeight => drumHeight;
         public float JibHeight => jibHeight;
-        public float RestSeconds => restSeconds;
-        public float SlewSeconds => slewSeconds;
-        public float Period => 2f * (restSeconds + slewSeconds);
-        public float KnockbackForce => knockbackForce;
-        public float SpeedScale => speedScale;
-        public float MaxPush => maxPush;
-        public float KnockdownSpeed => knockdownSpeed;
-        public float DownPush => downPush;
-        public float AlongShare => alongShare;
+        public float Push => push;
         public Transform Course => course;
         public SlewJib Jib => jib;
+        public CraneRaft Raft => raft;
 
-        SortingYardRules.Slew Schedule => new SortingYardRules.Slew
+        SortingYardRules.RaftCrane Work => new SortingYardRules.RaftCrane
         {
-            HeadingA = headingA, HeadingB = headingB, Rest = restSeconds, Seconds = slewSeconds, Ramp = rampSeconds, Phase = phase, TurnOn = turnOn,
+            HeadingA = headingA, HeadingB = headingB, Dock = dockSeconds, Raise = raiseSeconds, Swing = swingSeconds, Ramp = rampSeconds,
+            Height = liftHeight, Phase = phase,
         };
 
-        public void Configure(float drumRadius, float drumHeight, float jibHeight, float innerRadius, float outerRadius, Vector2 loadSection,
-                              float loadBottom, float headingA, float headingB, bool turnOn, float restSeconds, float slewSeconds,
-                              float rampSeconds, float warnSeconds, float phase, float knockbackForce, float speedScale, float maxPush,
-                              float knockdownSpeed, float alongShare, Transform course)
+        public void Configure(SortingYardRules.RaftCrane work, float push, Vector3 water, Transform course)
         {
-            this.drumRadius = drumRadius;
-            this.drumHeight = drumHeight;
-            this.jibHeight = jibHeight;
-            this.innerRadius = Mathf.Max(drumRadius + .6f, innerRadius);
-            this.outerRadius = Mathf.Max(this.innerRadius + .5f, outerRadius);
-            this.loadSection = loadSection;
-            this.loadBottom = loadBottom;
-            this.headingA = headingA;
-            this.headingB = headingB;
-            this.turnOn = turnOn;
-            this.restSeconds = Mathf.Max(warnSeconds + .1f, restSeconds);
-            this.slewSeconds = Mathf.Max(.5f, slewSeconds);
-            this.rampSeconds = Mathf.Clamp(rampSeconds, 0f, this.slewSeconds * .5f);
-            this.warnSeconds = Mathf.Max(.3f, warnSeconds);
-            this.phase = phase;
-            this.knockbackForce = knockbackForce;
-            this.speedScale = speedScale;
-            this.maxPush = maxPush;
-            this.knockdownSpeed = knockdownSpeed;
-            this.alongShare = alongShare;
+            headingA = (float)work.HeadingA;
+            headingB = (float)work.HeadingB;
+            dockSeconds = Mathf.Max(1.2f, (float)work.Dock);
+            raiseSeconds = Mathf.Max(.3f, (float)work.Raise);
+            swingSeconds = Mathf.Max(.5f, (float)work.Swing);
+            rampSeconds = Mathf.Clamp((float)work.Ramp, 0f, swingSeconds * .5f);
+            liftHeight = (float)work.Height;
+            phase = (float)work.Phase;
+            this.push = push;
+            this.water = water;
             this.course = course;
             Build();
         }
 
-        // ------------------------------------------------------------------ the heading, from the clock
+        // ------------------------------------------------------------------ the work, from the clock
 
-        // The jib's heading at `time` (this crane's phase added) and whether the load is moving then (SortingYardRules).
-        public float HeadingAt(double time, out bool moving) => (float)SortingYardRules.Heading(Schedule, time, out moving);
+        public float HeadingAt(double time) => time >= settleAt ? headingA : (float)SortingYardRules.RaftHeading(Work, time);
+        public float LiftAt(double time) => time >= settleAt ? 0f : (float)SortingYardRules.RaftLift(Work, time);
+        // Seconds the raft still lies as a bridge from `time` (0: in the air), and until it next lies (0: it does).
+        public float DockedFor(double time) => time >= settleAt ? 999f : (float)SortingYardRules.DockedFor(Work, time);
+        public float DocksIn(double time) => time >= settleAt ? 0f : (float)SortingYardRules.DocksIn(Work, time);
 
-        public float HeadingAt(double time) => HeadingAt(time, out _);
+        // The heading of the dock the raft lies at, or is on its way to.
+        public float DockHeading(double time) => time < settleAt && SortingYardRules.AtB(Work, time) ? headingB : headingA;
 
-        // Seconds until the load next lifts off a rest (0 while it moves).
-        public float UntilLift(double time) => (float)SortingYardRules.UntilLift(Schedule, time);
+        // The easy way (YardRelief): from the next time it lies at dock A the raft stays there. Once.
+        public void Settle(double clock)
+        {
+            if (double.IsPositiveInfinity(settleAt)) settleAt = SortingYardRules.SettlesAt(Work, clock);
+        }
 
-        // The load's direction at a heading, in this object's frame.
-        static Vector3 Along(float heading)
+        public bool Settled => !double.IsPositiveInfinity(settleAt);
+
+        // A heading's direction in this object's frame.
+        public static Vector3 Along(float heading)
         {
             float a = heading * Mathf.Deg2Rad;
             return new Vector3(Mathf.Cos(a), 0f, -Mathf.Sin(a));
         }
 
-        // ------------------------------------------------------------------ for the test bots
-
-        // Will the load's footprint come within `margin` of this world point between `from` and `to` seconds from now?
-        public bool Sweeps(Vector3 world, float from, float to, float margin)
-        {
-            var local = transform.InverseTransformPoint(world);
-            float r = new Vector2(local.x, local.z).magnitude;
-            if (r < innerRadius - margin || r > outerRadius + margin) return false;
-            float at = Mathf.Atan2(-local.z, local.x) * Mathf.Rad2Deg;
-            float half = loadSection.x * .5f + margin;
-            double now = ObstacleClock.Now;
-            for (float t = from; t <= to + 1e-4f; t += .05f)
-                if (Mathf.Abs(Mathf.DeltaAngle(HeadingAt(now + t), at)) * Mathf.Deg2Rad * r <= half) return true;
-            return false;
-        }
-
-        // Is the load resting across this world point now (within `margin`), and how long until it lifts? For the bots,
-        // which hop a resting load rather than wait for it.
-        public bool RestingAt(Vector3 world, float margin, out float restLeft)
-        {
-            restLeft = 0f;
-            double now = ObstacleClock.Now;
-            float heading = HeadingAt(now, out bool moving);
-            if (moving) return false;
-            var local = transform.InverseTransformPoint(world);
-            float r = new Vector2(local.x, local.z).magnitude;
-            if (r < innerRadius - margin || r > outerRadius + margin) return false;
-            float at = Mathf.Atan2(-local.z, local.x) * Mathf.Rad2Deg;
-            if (Mathf.Abs(Mathf.DeltaAngle(heading, at)) * Mathf.Deg2Rad * r > loadSection.x * .5f + margin) return false;
-            restLeft = UntilLift(now);
-            return true;
-        }
-
-        // Is this world point within the load's reach (between its radii, `margin` either way, and inside the arc it sweeps)?
-        public bool InSweep(Vector3 world, float margin)
-        {
-            var local = transform.InverseTransformPoint(world);
-            float r = new Vector2(local.x, local.z).magnitude;
-            if (r < innerRadius - margin || r > outerRadius + margin) return false;
-            if (turnOn) return true;
-            float at = Mathf.Atan2(-local.z, local.x) * Mathf.Rad2Deg;
-            float lo = Mathf.Min(headingA, headingB), hi = Mathf.Max(headingA, headingB);
-            float slack = r > .1f ? (loadSection.x * .5f + margin) / r * Mathf.Rad2Deg : 180f;
-            for (int k = -1; k <= 1; k++)
-            {
-                float a = at + 360f * k;
-                if (a >= lo - slack && a <= hi + slack) return true;
-            }
-            return false;
-        }
-
-        // Seconds until the load's leading side reaches this world point (within `within` seconds), and how fast it comes
-        // then (m/s); -1 if it does not. For the test bots' jumps.
-        public float ArrivesIn(Vector3 world, float within, out float speed)
-        {
-            speed = 0f;
-            var local = transform.InverseTransformPoint(world);
-            float r = new Vector2(local.x, local.z).magnitude;
-            if (r < innerRadius || r > outerRadius) return -1f;
-            float at = Mathf.Atan2(-local.z, local.x) * Mathf.Rad2Deg;
-            float reach = loadSection.x * .5f + .15f;
-            double now = ObstacleClock.Now;
-            float before = HeadingAt(now);
-            for (float t = .02f; t <= within; t += .02f)
-            {
-                float h = HeadingAt(now + t);
-                if (Mathf.Abs(Mathf.DeltaAngle(h, at)) * Mathf.Deg2Rad * r <= reach)
-                {
-                    speed = Mathf.Abs(Mathf.DeltaAngle(before, h)) * Mathf.Deg2Rad * r / .02f;
-                    return t;
-                }
-                before = h;
-            }
-            return -1f;
-        }
+        // A place on the raft's middle line, `r` m from the mast, when it lies at that heading (world, on its top).
+        public Vector3 On(float heading, float r) => transform.TransformPoint(Along(heading) * r + Vector3.up * raftTop);
 
         // ------------------------------------------------------------------ building
 
@@ -246,44 +143,37 @@ namespace ChessFight.PawnRush
         {
             if (built) return;
             built = true;
-            // The stone drum the crane stands on (never climbed), a gold band, the mast up to the jib.
+            // The stone drum the crane stands on (never climbed), its band, the mast up to the jib.
             YardKit.Cylinder(transform, "Crane drum", new Vector3(0f, drumHeight * .5f, 0f), Vector3.up, drumRadius * 2f, drumHeight, YardKit.WallStone, Solid.NoClimb);
-            YardKit.Cylinder(transform, "Drum band", new Vector3(0f, drumHeight - .15f, 0f), Vector3.up, drumRadius * 2f + .06f, .14f, YardKit.Gold, Solid.None);
+            YardKit.Cylinder(transform, "Drum band", new Vector3(0f, drumHeight - .15f, 0f), Vector3.up, drumRadius * 2f + .06f, .14f, YardKit.Iron, Solid.None);
             YardKit.Box(transform, "Crane mast", new Vector3(0f, (drumHeight + jibHeight) * .5f, 0f), new Vector3(.45f, jibHeight - drumHeight, .45f), YardKit.WoodDark, Solid.None);
 
-            // The turning part (SlewJib), which carries the load.
-            var go = new GameObject("Slewing jib");
-            go.transform.SetParent(transform, false);
-            jib = go.AddComponent<SlewJib>();
+            var turning = new GameObject("Slewing jib");
+            turning.transform.SetParent(transform, false);
+            jib = turning.AddComponent<SlewJib>();
             jib.Configure(this);
+            var logs = new GameObject("Log raft");
+            logs.transform.SetParent(transform, false);
+            raft = logs.AddComponent<CraneRaft>();
+            raft.Configure(this);
 
-            // How far the load reaches: a dim arc on the floor over the sweep, and the rest chocks it is set down on.
-            reachMaterial = new Material(Arena.Glow(YardWarn.With(YardWarn.Sand, .3f))) { name = "M_YardSlewReach" };
-            reach = Arc(transform, "Slew reach", reachMaterial, .12f);
-            DrawArc(reach, outerRadius + .05f);
-            foreach (float heading in turnOn ? new[] { headingA, headingA + 180f } : new[] { headingA, headingB })
+            // Two pairs of ropes from the jib to the raft's edges, drawn each frame between where the two are drawn.
+            ropes = new Transform[4];
+            for (int i = 0; i < ropes.Length; i++)
+                ropes[i] = YardKit.Box(transform, "Raft rope", Vector3.zero, new Vector3(.06f, 1f, .06f), YardKit.WoodDark, Solid.None).transform;
+
+            // The raft's shadow where it comes down: on either bank and on the water between them.
+            shadowMaterial = new Material(Arena.Glow(YardWarn.With(YardWarn.Stop, .3f))) { name = "M_YardRaftShadow" };
+            shadow = new Transform[3];
+            for (int i = 0; i < shadow.Length; i++)
             {
-                var d = Along(heading);
-                float length = outerRadius - innerRadius + .4f, mid = (innerRadius + outerRadius) * .5f;
-                var rot = Quaternion.Euler(0f, heading, 0f);
-                YardKit.Box(transform, "Rest board", d * mid + Vector3.up * .01f, new Vector3(length, .02f, loadSection.x + .5f), YardKit.WoodDark, Solid.None, rot);
-                for (float r = innerRadius + .6f; r < outerRadius; r += 2f)
-                    YardKit.Box(transform, "Rest chock", d * r + Vector3.up * .06f, new Vector3(.25f, .1f, loadSection.x + .3f), YardKit.Iron, Solid.None, rot);
+                var part = YardKit.Box(transform, "Raft shadow", Vector3.zero, Vector3.one, shadowMaterial, Solid.None);
+                var r = part.GetComponent<Renderer>();
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                r.enabled = false;
+                shadow[i] = part.transform;
             }
-
-            // The load's shadow over the next second of its way (a mesh rebuilt each frame).
-            sectorMaterial = new Material(Arena.Glow(YardWarn.With(YardWarn.Stop, .4f))) { name = "M_YardSlewSector" };
-            var sector = new GameObject("Slew sector");
-            sector.transform.SetParent(transform, false);
-            sector.transform.localPosition = Vector3.up * .035f;
-            sectorMesh = new Mesh { name = "SlewSector" };
-            sectorMesh.MarkDynamic();
-            sector.AddComponent<MeshFilter>().sharedMesh = sectorMesh;
-            sectorRenderer = sector.AddComponent<MeshRenderer>();
-            sectorRenderer.sharedMaterial = sectorMaterial;
-            sectorRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            sectorRenderer.receiveShadows = false;
-            sectorRenderer.enabled = false;
 
             // The bell on the crane's house.
             bell = gameObject.AddComponent<AudioSource>();
@@ -297,123 +187,88 @@ namespace ChessFight.PawnRush
             SectionSoundGate.Gate(bell);
         }
 
-        static LineRenderer Arc(Transform parent, string name, Material material, float width)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = Vector3.up * .03f;
-            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            var line = go.AddComponent<LineRenderer>();
-            line.useWorldSpace = false;
-            line.widthMultiplier = width;
-            line.sharedMaterial = material;
-            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            line.receiveShadows = false;
-            line.alignment = LineAlignment.TransformZ;
-            return line;
-        }
-
-        // The arc the load's far end sweeps (in the line's frame, turned flat: x across, y along the floor's -z).
-        void DrawArc(LineRenderer line, float radius)
-        {
-            float from = headingA, to = turnOn ? headingA + 360f : headingB;
-            int n = Mathf.Max(8, Mathf.CeilToInt(Mathf.Abs(to - from) / 5f));
-            line.positionCount = n + 1;
-            for (int i = 0; i <= n; i++)
-            {
-                var d = Along(Mathf.Lerp(from, to, i / (float)n));
-                line.SetPosition(i, new Vector3(d.x * radius, d.z * radius, 0f));
-            }
-        }
-
         // The lamp at the jib's end (built by the jib, handed back here so the colour is set in one place).
-        public void SetLamp(Transform lamp, Material material) => lampMaterial = material;
+        public void SetLamp(Material material) => lampMaterial = material;
 
         void LateUpdate()
         {
             if (!built) return;
             double now = ObstacleClock.Now;
-            float heading = HeadingAt(now, out bool moving);
-            float until = UntilLift(now);
-            bool warn = moving || until < warnSeconds;
+            float docked = DockedFor(now), comes = DocksIn(now);
             if (lampMaterial != null)
             {
-                var c = warn ? Moving : Rest;
+                var c = docked > BoardWarn ? Green : docked > 0f ? Amber : Red;
                 float flame = YardWarn.Flicker(now, transform.position.x * .37f + transform.position.z * .11f);
                 lampMaterial.color = new Color(c.r * flame, c.g * flame, c.b * flame, .92f);
             }
+            Shadow(docked <= 0f, DockHeading(now), comes);
+            Ropes();
 
-            // The floor sector: while it moves, where the load will be in the next second; in the last WarnSeconds of a
-            // rest, the first second of the coming slew, pulsing.
-            bool show = moving || until < warnSeconds;
-            if (sectorRenderer.enabled != show) sectorRenderer.enabled = show;
-            if (show)
+            // Three bell strikes in the last second before a lift, once each per lift.
+            if (docked > 0f && docked < 99f)
             {
-                double from = moving ? now : now + until;
-                float a0 = moving ? heading : HeadingAt(from), a1 = HeadingAt(from + AheadSeconds);
-                DrawSector(a0, a1);
-                var s = sectorMaterial.color;
-                s.a = moving ? .4f : .12f + .28f * YardWarn.Deepen(1f - until / warnSeconds);
-                sectorMaterial.color = s;
-            }
-
-            // Three bell strikes in the last second before a lift, once each per rest.
-            if (!moving && bell != null)
-            {
-                double restStart = Math.Round(now + until, 2);
-                if (restStart != struckRest)
+                double lift = Math.Round(now + docked, 2);
+                if (lift != struckLift)
                 {
-                    struckRest = restStart;
+                    struckLift = lift;
                     struck = 0;
                 }
-                while (struck < Strikes.Length && until <= Strikes[struck])
+                while (struck < Strikes.Length && docked <= Strikes[struck])
                 {
-                    bool late = until < Strikes[struck] - .2f;   // skipped a frame by more than a strike's slack: stay quiet
+                    bool late = docked < Strikes[struck] - .2f;   // skipped a frame by more than a strike's slack: stay quiet
                     struck++;
                     if (!late) bell.PlayOneShot(bell.clip, 1f);
                 }
             }
-            SlewSound(heading);   // 2026-11-17: the post and ropes groaning as it slews (SlewCrane.Sound.cs)
+            SlewSound(HeadingAt(now));   // 2026-11-17: the post and ropes groaning as it slews (SlewCrane.Sound.cs)
         }
 
-        // An annulus sector from innerRadius to outerRadius between two headings, in this object's frame. The arrays are
-        // made once and refilled: it is redrawn every frame of a slew.
-        void DrawSector(float from, float to)
+        // Faint from the moment the raft lifts, deepening until it is down.
+        void Shadow(bool show, float heading, float comes)
         {
-            if (sectorVertices == null)
+            foreach (var part in shadow)
             {
-                sectorVertices = new Vector3[(SectorSegments + 1) * 2];
-                sectorUp = new int[SectorSegments * 6];
-                sectorDown = new int[SectorSegments * 6];
-                for (int i = 0; i < SectorSegments; i++)
-                {
-                    int a = i * 2, b = a + 1, c = a + 2, d = a + 3, t = i * 6;
-                    sectorUp[t] = a; sectorUp[t + 1] = c; sectorUp[t + 2] = b; sectorUp[t + 3] = b; sectorUp[t + 4] = c; sectorUp[t + 5] = d;
-                    sectorDown[t] = a; sectorDown[t + 1] = b; sectorDown[t + 2] = c; sectorDown[t + 3] = b; sectorDown[t + 4] = d; sectorDown[t + 5] = c;
-                }
+                var r = part.GetComponent<Renderer>();
+                if (r.enabled != show) r.enabled = show;
             }
-            for (int i = 0; i <= SectorSegments; i++)
+            if (!show) return;
+            var d = Along(heading);
+            float r0 = water.x / Mathf.Max(.1f, d.z), r1 = water.y / Mathf.Max(.1f, d.z);
+            var turn = Quaternion.Euler(0f, heading, 0f);
+            Lay(shadow[0], innerRadius, r0, .03f);
+            Lay(shadow[1], r0, r1, water.z + .09f);
+            Lay(shadow[2], r1, outerRadius, .03f);
+            float air = raiseSeconds * 2f + swingSeconds;
+            var c = YardWarn.Stop;
+            c.a = .12f + .36f * YardWarn.Deepen(Mathf.Clamp01(1f - comes / air));
+            shadowMaterial.color = c;
+
+            void Lay(Transform part, float from, float to, float y)
             {
-                var d = Along(Mathf.Lerp(from, to, i / (float)SectorSegments));
-                sectorVertices[i * 2] = d * innerRadius;
-                sectorVertices[i * 2 + 1] = d * outerRadius;
+                part.localPosition = d * ((from + to) * .5f) + Vector3.up * y;
+                part.localRotation = turn;
+                part.localScale = new Vector3(Mathf.Max(.01f, to - from), .01f, raftWidth);
             }
-            sectorMesh.vertices = sectorVertices;
-            // Wound to face up whichever way the sector turns.
-            int wound = to < from ? 1 : 0;
-            if (wound != sectorWound)
+        }
+
+        void Ropes()
+        {
+            for (int i = 0; i < ropes.Length; i++)
             {
-                sectorWound = wound;
-                sectorMesh.triangles = wound == 1 ? sectorDown : sectorUp;
+                float r = innerRadius + (outerRadius - innerRadius) * (i < 2 ? .2f : .76f), side = i % 2 == 0 ? -1f : 1f;
+                var a = transform.InverseTransformPoint(jib.transform.TransformPoint(new Vector3(r, jibHeight - .3f, 0f)));
+                var b = transform.InverseTransformPoint(raft.transform.TransformPoint(new Vector3(r, raftTop, side * (raftWidth * .5f - .06f))));
+                var along = b - a;
+                ropes[i].localPosition = (a + b) * .5f;
+                ropes[i].localRotation = Quaternion.FromToRotation(Vector3.up, along.normalized);
+                ropes[i].localScale = new Vector3(.06f, along.magnitude, .06f);
             }
-            sectorMesh.RecalculateBounds();
         }
 
         void OnDestroy()
         {
-            foreach (var m in new[] { lampMaterial, reachMaterial, sectorMaterial })
+            foreach (var m in new[] { lampMaterial, shadowMaterial })
                 if (m != null) Destroy(m);
-            if (sectorMesh != null) Destroy(sectorMesh);
         }
 
         static AudioClip bellClip;
@@ -448,13 +303,8 @@ namespace ChessFight.PawnRush
         {
             Gizmos.matrix = transform.localToWorldMatrix;
             Gizmos.color = new Color(1f, .55f, .2f, .6f);
-            float from = headingA, to = turnOn ? headingA + 360f : headingB;
-            for (int i = 0; i < 24; i++)
-            {
-                var a = Along(Mathf.Lerp(from, to, i / 24f)) * outerRadius;
-                var b = Along(Mathf.Lerp(from, to, (i + 1) / 24f)) * outerRadius;
-                Gizmos.DrawLine(a, b);
-            }
+            foreach (float heading in new[] { headingA, headingB })
+                Gizmos.DrawLine(Along(heading) * innerRadius, Along(heading) * outerRadius);
         }
     }
 }

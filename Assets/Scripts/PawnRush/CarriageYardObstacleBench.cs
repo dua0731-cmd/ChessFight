@@ -182,7 +182,7 @@ namespace ChessFight.PawnRush
         // R661's sorting yard obstacles, one bay each in a third row east of the first:
         //   z 2..12    the conveyor: loads out of one end and into the other, hop over it through a gap between them
         //   z 16..28   a storage row whose crane moves its gap (through the green gap; red: a stack is swinging in)
-        //   z 38..62   the heavy berth: the chest lowered on its chains and set down, its wave as it lands (jump it)
+        //   z 38..62   a heavy berth: the chest stamping, its wave as it lands (jump it, or go under as it goes up)
         void R661Bays(Transform s)
         {
             const float x = 52f;
@@ -194,25 +194,25 @@ namespace ChessFight.PawnRush
                 .Configure(4, 2.2f, new Vector3(2f, 2.4f, 1.8f), 10.5f, 11f, 6.5f, 1.1f, .3f, .7f, .3f, .25f, .8f, 4.5f, 0f, s);
             Sign(s, "하역장 궤짝 (내려놓을 때 충격파: 점프)", new Vector3(x, 4.6f, 37f));
             var berth = Place<CargoSlam>(s, "Heavy berth gantry", new Vector3(x, 0f, 50f));
-            berth.LimitStep(12.01f);
-            berth.LowerOnChains();
-            berth.Configure(18.5f, 0f, 9f, new Vector3(3.2f, 2.4f, 2.4f), 3.6f, new[] { -6f, 0f, 6f }, true, 6612, 2.4f, 1f, 1.1f, 4.5f, 1.4f,
-                            5.5f, .35f, 4f, 2f, 1.3f, 6f, s);
+            // R1175: the map's stamping chest (one of its five), here without its gateway's walls.
+            berth.Gateway(0.0, false);
+            berth.Configure(18.5f, 0f, 9f, new Vector3(3.2f, 2.4f, 2.4f), 3f, new[] { 0f }, false, 6612, .2f, 1f, .4f, .7f, 1.1f,
+                            3.2f, .2f, 4f, 2f, 1.3f, 6f, s);
         }
 
         // R662's sorting yard obstacles, a fourth row of bays east of the third (x 104), at the map's numbers:
-        //   z 0..24    the timber crane pair (both jibs always pointing the same way) with the timber stores beside them:
-        //              jump a low load, follow it out, or keep to the ring by a drum
+        //   z 0..24    the timber crane pair with the timber stores beside them (R1175): each lays its raft down, hoists it and
+        //              slews it to its other dock; here over bare floor, no pond
         //   z 30..50   a loft hoist pair in front of a 24 m piece of the loft: ride a pallet up, never wait under one
         void R662Bays(Transform s)
         {
             const float x = 104f, craneZ = 10f, hoistZ = 40f;
             YardKit.Floor(s, "Floor R662", x - 24f, x + 24f, -6f, 56f, 0f);
-            Sign(s, "목재 크레인 (낮은 들보: 점프로 넘기 · 뒤따라가기 · 발치에서 기다리기)", new Vector3(x, 4.6f, -2f));
+            Sign(s, "목재 크레인 (뗏목이 내려오면 올라타기, 그림자에서 비키기)", new Vector3(x, 4.6f, -2f));
             foreach (float side in new[] { -1f, 1f })
             {
                 Place<SlewCrane>(s, "Timber crane", new Vector3(x + side * 9.5f, 0f, craneZ))
-                    .Configure(1.2f, 2.4f, 7.6f, 2f, 10f, new Vector2(.42f, .42f), .13f, -180f, 0f, false, 1.4f, 6f, 1f, 1f, 0f, 2.5f, .5f, 5.5f, 2f, 1f, s);
+                    .Configure(ChessFight.Network.SortingYardRules.YardCrane(side > 0f), 4.5f, new Vector3(2.6f, 8.3f, -.06f), s);
                 float a = x + side * 20.11f, b = x + side * 23.5f;
                 YardKit.Span(s, "Timber store", new Vector3(Mathf.Min(a, b), 0f, craneZ - 1.2f), new Vector3(Mathf.Max(a, b), 2.4f, craneZ + 14.4f),
                              YardKit.WoodLight, Solid.NoClimb);

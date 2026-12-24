@@ -1,3 +1,4 @@
+using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
 using Solid = ChessFight.PawnRush.YardKit.Solid;
@@ -18,19 +19,19 @@ namespace ChessFight.PawnRush
     //                      stall's hatch (입고) into the east one's (분류); hop on through a gap in the loads
     //   z 116.6 .. 118.4   storage row 1 (StackRow, R661): a wall of two-high stacks with one gap in each half, walked along
     //                      by its crane (green, red 0.8 s before a stack swings in)
-    //   z 122.6 .. 133     NEW: the timber crane field - two slewing jib cranes (SlewCrane) on drums at x +-9.5, z 123,
-    //                      swinging 8 m timber loads a hand over the cobbles through the north half round their drums; both
-    //                      jibs always point the same way, their sweeps overlap in the middle, so there is no lane they never
-    //                      sweep: jump the load as it comes, follow it out, or keep to the ring by a drum. Timber stores
-    //                      along the walls (|x| 20.11 .. 23.5) leave only a single-file pinch beside the sweeps, a long way
-    //                      round
-    //   z 133 .. 137.4     NEW: the loft hoists - a loft (137.4 .. 140.6) too high to climb closes the yard; two mirrored
+    //   z 125.6 .. 131.3   the log pond (R1175): timber floated in water from store to store, and no bridge but the two rafts of
+    //                      logs the treadwheel cranes (SlewCrane, CraneRaft; drums at x +-9.5, z 123 on its south bank) lay
+    //                      over it: each lies 2.4 s, is hoisted with whoever is on it over everyone's heads, slewed to its
+    //                      other dock and laid there, the east one a quarter of a round behind. Run over it, ride it, or
+    //                      run to where its shadow says it comes down next; the water is back to CP2
+    //   z 133 .. 137.4     the loft hoists - a loft (137.4 .. 140.6) too high to climb closes the yard; two mirrored
     //                      counterweighted hoists (PalletHoist) either side of the middle lift pallets to its deck, one of
     //                      each pair always down to board while the other is up; never wait under a raised one
     //   z 137.4 .. 140.6   the loft: a deck 2.4 m up over |x| <= 12 (high ends beyond it), open to the north - drop down
-    //   z 145.1 .. 146.9   storage row 2 (StackRow): the re-merge, twelve pawns and two gaps, inside the berth's circle
-    //   z 148.2 .. 150.6   the heavy berth (CargoSlam lowered on chains, R661): the royal chest set down with a shockwave
-    //                      (6 m circle, jump it) at one of four berths and left 4.5 s as a wall
+    //   z 145.1 .. 146.9   storage row 2 (StackRow): the re-merge, twelve pawns and two gaps
+    //   z 149.8 .. 152.2   the heavy berths (R1175): a wall of crates with five gateways 3.6 m wide, a royal chest (CargoSlam)
+    //                      stamping in each, 3.4 s a round, its neighbours never down with it: go through under one that has
+    //                      just gone up; each landing's wave runs 3.2 m
     //   z 155.8            CP3 on the apron, then the mill basin and the one lifting wheel, as it always was
     //
     // Along both walls, sorting stalls under blue awnings (solid, never climbed) narrow the yard to +-StallFront, from the
@@ -58,10 +59,11 @@ namespace ChessFight.PawnRush
         // The loft and its hoists: the posts at x +-HoistPostX, the plates' middle at HoistZ.
         const float LoftZ0 = (float)SortingYardRules.LoftZ0, LoftZ1 = (float)SortingYardRules.LoftZ1, LoftDeckHalf = 12f, LoftTop = 2.4f, LoftEndTop = 4.4f;
         const float HoistPostX = 3.5f, HoistZ = (float)((SortingYardRules.HoistZ0 + SortingYardRules.HoistZ1) * .5);
-        // The heavy berth: its line, the four berths (the chest carried at most BerthStep from one to the next), the gantry.
-        const float BerthZ = 149.4f, BerthStep = 18.01f, BerthBeam = 9f, BerthHang = 3.6f;
-        static readonly float[] BerthPlaces = { -13.5f, -4.5f, 4.5f, 13.5f };
-        // CP3, on the apron: 0.4 m past the heavy chest's circle (BerthZ + slamRadius 6 = 155.4), 1.05 m short of the basin.
+        // The heavy berths (R1175): their line, the wall of crates they stand in, the gantry over them.
+        const float BerthZ = (float)SortingYardRules.BerthZ, BerthBeam = 9f, BerthWallHalf = 1.2f, BerthWallTop = 2.7f;
+        // The log pond across the crane field, from timber store to timber store (SortingYardRules), its water and its bed.
+        const float PondZ0 = (float)SortingYardRules.PondZ0, PondZ1 = (float)SortingYardRules.PondZ1, PondWater = -.5f, PondBed = -2.6f;
+        // CP3, on the apron: 1.6 m past the heavy chests' circles (BerthZ + slamRadius 3.2 = 154.2), 1.05 m short of the basin.
         const float ApronZ = PoolZ0 - 1.05f;
 
         void SortingYard(Transform parent)
@@ -85,13 +87,13 @@ namespace ChessFight.PawnRush
                                y.rowKnockback, RowPhases[i], later);
             }
 
-            // 3. The timber crane field: two cranes, both jibs always pointing the same way (rest west, slew through the
-            // north, rest east, back), and the timber stores along the walls beside it.
+            // 3. The log pond and its two cranes, each laying its raft over the water at one dock and then the other, and the
+            // timber stores along the walls beside it.
+            LogPond(s);
             foreach (float side in new[] { -1f, 1f })
                 Place<SlewCrane>(s, side < 0f ? "Timber crane W" : "Timber crane E", new Vector3(side * CraneX, 0f, CraneZ))
-                    .Configure((float)SortingYardRules.CraneDrum, 2.4f, 7.6f, (float)SortingYardRules.CraneInner, (float)SortingYardRules.CraneOuter,
-                               new Vector2(.42f, .42f), .13f, -180f, 0f, false, y.craneRest, y.craneSlew, y.craneRamp, 1f, 0f,
-                               y.craneKnockback, .5f, y.cranePush, y.craneKnockdownSpeed, 1f, later);
+                    .Configure(SortingYardRules.YardCrane(side > 0f, y.craneDock, y.craneRaise, y.craneSwing), y.cranePush,
+                               new Vector3(PondZ0 - CraneZ, PondZ1 - CraneZ, PondWater), later);
             foreach (float side in new[] { -1f, 1f })
                 TimberStore(s, side);
 
@@ -102,14 +104,20 @@ namespace ChessFight.PawnRush
                     .Configure(side, new Vector3(2.37f, .22f, 2.4f), .4f, .03f, 6f, y.hoistDown, y.hoistMove, (float)SortingYardRules.HoistLow,
                                (float)SortingYardRules.HoistHigh, y.hoistPush, later);
 
-            // 5. The heavy berth: the chest lowered on its chains at one of four berths, never more than two berths on.
-            var berth = Place<CargoSlam>(s, "Heavy berth gantry", new Vector3(0f, 0f, BerthZ));
-            berth.LimitStep(BerthStep);
-            berth.LowerOnChains();
-            berth.Configure(SortHalf + .5f, 0f, BerthBeam, new Vector3(3.2f, 2.4f, 2.4f), BerthHang, BerthPlaces, true, 6612,
-                            y.slamCarry, y.slamHold, y.slamFall, y.slamSit, y.slamHoist, y.slamRadius, .35f, y.shockPush, 2f, y.shockKnockdown, 6f, later);
-            foreach (float x in BerthPlaces)
+            // 5. The heavy berths: five chests on one gantry, each stamping in its gateway of the wall of crates, each a share of
+            // a round behind its neighbour.
+            BerthWall(s);
+            for (int i = 0; i < SortingYardRules.Berths; i++)
+            {
+                bool middle = i == SortingYardRules.Berths / 2;
+                float x = (float)SortingYardRules.BerthX(i);
+                float period = y.slamCarry + y.slamHold + y.slamFall + y.slamSit + y.slamHoist;
+                var berth = Place<CargoSlam>(s, middle ? "Heavy berth gantry" : "Heavy berth " + (i + 1), new Vector3(x, 0f, BerthZ));
+                berth.Gateway(SortingYardRules.BerthPhase(i, period), !middle);
+                berth.Configure(SortHalf + .5f, 0f, BerthBeam, new Vector3(3.2f, 2.4f, 2.4f), (float)SortingYardRules.BerthHang, new[] { 0f }, false,
+                                6612 + i, y.slamCarry, y.slamHold, y.slamFall, y.slamSit, y.slamHoist, y.slamRadius, .2f, y.shockPush, 2f, y.shockKnockdown, 6f, later);
                 BerthMark(s, new Vector3(x, 0f, BerthZ));
+            }
 
             // Lamps either side of the mouth and along the apron; the signs.
             foreach (float side in new[] { -1f, 1f })
@@ -119,15 +127,63 @@ namespace ChessFight.PawnRush
                 LampPost(s, new Vector3(side * 21.5f, 0f, PoolZ0 - .9f));
             }
             Sign(s, "3. 왕실 하역 창고: 컨베이어는 짐 사이로, 짐더미 줄은 초록 빈칸으로", new Vector3(0f, 3.9f, ArenaStart + 1.8f), 1.05f);
-            Sign(s, "들보 크레인은 넘거나 뒤따라, 승강대는 초록 불에, 궤짝엔 점프", new Vector3(0f, 3.25f, ArenaStart + 1.8f), 1.05f);
-            Sign(s, "목재 크레인: 낮은 들보는 점프, 아니면 지나간 뒤를 따라가기", new Vector3(0f, 3.2f, 119.6f), 1.05f);
+            Sign(s, "연못은 크레인 뗏목으로, 승강대는 초록 불에, 궤짝은 올라갈 때 통과", new Vector3(0f, 3.25f, ArenaStart + 1.8f), 1.05f);
+            Sign(s, "목재 크레인: 뗏목이 내려오면 건너기, 타고 옮겨 가도 됨", new Vector3(0f, 3.2f, 119.6f), 1.05f);
             // On the loft's edge between the two hoists' posts (|x| < 3.3): two short lines, so no post hides a letter.
             Sign(s, "도르래 승강대: 초록 불에 타기", new Vector3(0f, 4.25f, LoftZ0 - .05f), 1f);
             Sign(s, "매달린 짐 아래 서지 말 것", new Vector3(0f, 3.7f, LoftZ0 - .05f), 1f);
         }
 
+        // The log pond (R1175): water from one timber store to the other (the floor is cut there, CarriageArena), stone banks
+        // nobody climbs out of, logs afloat (pictures), their kill volume and checkpoint as the mill basin's.
+        void LogPond(Transform s)
+        {
+            YardKit.Floor(s, "Pond bed", -StoreFront, StoreFront, PondZ0, PondZ1, PondBed, YardKit.WallStone);
+            foreach (float z in new[] { PondZ0, PondZ1 })
+            {
+                float inward = z == PondZ0 ? 1f : -1f;
+                YardKit.Picture(s, "Pond kerb", new Vector3(-StoreFront, -.02f, Mathf.Min(z, z - inward * .35f)), new Vector3(StoreFront, .015f, Mathf.Max(z, z - inward * .35f)), YardKit.WallStone);
+            }
+            YardKit.Picture(s, "Pond water", new Vector3(-StoreFront, PondBed, PondZ0), new Vector3(StoreFront, PondWater, PondZ1), YardKit.Water);
+            Trigger<KillVolume>(s, "Pond (fall)", new Vector3(-StoreFront, PondBed, PondZ0), new Vector3(StoreFront, PondWater - .3f, PondZ1));
+            // Logs afloat where no raft comes down: between the drums and along the stores.
+            foreach (var (x, z, turn, length) in new[]
+                     {
+                         (-1.1f, 127.2f, 8f, 4.2f), (.9f, 128.4f, -6f, 4.6f), (-.4f, 129.7f, 3f, 4.4f),
+                         (-18f, 127f, 84f, 2.4f), (-17.2f, 130f, 12f, 3.6f), (18.2f, 127.4f, 96f, 2.6f), (17.3f, 130.1f, -9f, 3.4f),
+                     })
+                YardKit.Cylinder(s, "Pond log", new Vector3(x, PondWater - .06f, z), Quaternion.Euler(0f, turn, 0f) * Vector3.right, .42f, length, YardKit.WoodDark, Solid.None);
+        }
+
+        // The wall of crates the heavy berths' gateways stand in (R1175), from stall to stall: nobody climbs it, the follow
+        // camera looks through it. One solid block between each two gateways, crates on it, an iron-shod post at each jamb.
+        static void BerthWall(Transform s)
+        {
+            const float half = (float)SortingYardRules.BerthOpening * .5f;
+            float from = -StallFront;
+            for (int i = 0; i <= SortingYardRules.Berths; i++)
+            {
+                float to = i < SortingYardRules.Berths ? (float)SortingYardRules.BerthX(i) - half : StallFront;
+                var block = YardKit.Span(s, "Berth wall (collider)", new Vector3(from, 0f, BerthZ - BerthWallHalf), new Vector3(to, BerthWallTop, BerthZ + BerthWallHalf), null, Solid.NoClimb);
+                block.GetComponent<MeshRenderer>().enabled = false;
+                block.AddComponent<ChessFight.Game.CameraSeeThrough>();
+                int across = Mathf.Max(1, Mathf.RoundToInt((to - from) / 1.8f));
+                float w = (to - from) / across;
+                for (int a = 0; a < across; a++)
+                    for (int b = 0; b < 2; b++)
+                    {
+                        float h = BerthWallTop * .5f;
+                        YardKit.Box(s, "Berth crate", new Vector3(from + (a + .5f) * w, (b + .5f) * h, BerthZ), new Vector3(w - .06f, h - .05f, BerthWallHalf * 2f - .02f),
+                                    (a + b + i) % 2 == 0 ? YardKit.WoodLight : YardKit.WoodDark, Solid.None);
+                    }
+                if (i > 0) YardKit.Box(s, "Berth jamb", new Vector3(from + .12f, 1.5f, BerthZ), new Vector3(.24f, 3f, BerthWallHalf * 2f + .16f), YardKit.Iron, Solid.None);
+                if (i < SortingYardRules.Berths) YardKit.Box(s, "Berth jamb", new Vector3(to - .12f, 1.5f, BerthZ), new Vector3(.24f, 3f, BerthWallHalf * 2f + .16f), YardKit.Iron, Solid.None);
+                from = to + half * 2f;
+            }
+        }
+
         // The timber stores along one wall beside the crane field: one solid block nobody climbs (2.4 m), stacked squared
-        // beams with their ends to the yard and iron bands, where the cranes' outer rests lay their loads.
+        // beams with their ends to the yard and iron bands; the log pond reaches from one to the other.
         static void TimberStore(Transform s, float side)
         {
             float front = side * StoreFront, back = side * StallFront;
