@@ -52,14 +52,15 @@ namespace ChessFight.PawnRush
             /// <summary>The floors polished at least this smooth, so they hold the lamps and windows (0 leaves them).</summary>
             public float FloorGloss;
             /// <summary>The floors' own smoothness times this (1: as made). A floor polished like glass burns out under every light
-            /// at the players' feet; honed, it shows the same light wide and soft. Like the gold's finish it comes with the camera
-            /// (over the look's own distance), for other maps wear the same materials.</summary>
+            /// at the players' feet; honed, it shows the same light wide and soft.</summary>
             public float FloorHone = 1f;
             /// <summary>The map's gold (its materials named so): its own smoothness times GoldSatin (a wide soft shine that does not
             /// go black where it mirrors dark wood), its colour times GoldTint (in linear light, and past 1 too: a metal's colour
             /// is all it gives back of the room, and gold with next to no blue in it turns lemon in the sun).</summary>
             public float GoldSatin = 1f;
             public Color GoldTint = Color.white;
+            /// <summary>Whether the floors or the gold are finished this map's own way.</summary>
+            public bool OwnFinish => FloorHone != 1f || GoldSatin != 1f || GoldTint != Color.white;
             /// <summary>A floor to change: the material named FloorFrom (its name without " (Gfx)") becomes FloorTo (a
             /// material in Resources/PawnRushMiniGames/Materials, the swatch family's; empty keeps it), times FloorTint.</summary>
             public string FloorFrom = "", FloorTo = "";
@@ -434,15 +435,16 @@ namespace ChessFight.PawnRush
         readonly List<(Renderer renderer, int slot, Material original)> floorSlots = new List<(Renderer, int, Material)>();
         string floorKey = "", floorFrom = "";
         Material floorMade;
-        // The gold (Rig.GoldSatin, GoldTint) and how it is now.
-        readonly HashSet<Material> gold = new HashSet<Material>();
+        // The gold (Rig.GoldSatin, GoldTint) as it was made, and how it is now.
+        readonly Dictionary<Material, (float smooth, Color colour)> gold = new Dictionary<Material, (float, Color)>();
         float satin = 1f;
         Color gilt = Color.white;
-        // The section's box, and how much of the floors' and the gold's finish is on (the camera in it: all).
-        Bounds area;
-        float finish;
-        // What a material was before any section changed it, kept for good: the next one may meet it still changed.
-        static readonly Dictionary<Material, (float smooth, Color colour)> asMade = new Dictionary<Material, (float, Color)>();
+        // Floors and gold finished the map's own way (Rig.OwnFinish) are copies that only this section wears: other maps share the
+        // materials, and in the Editor what is set on one is written into the project's file.
+        readonly Dictionary<Material, Material> copies = new Dictionary<Material, Material>();
+        readonly List<Material> slots = new List<Material>();
+        Bounds box;
+        bool near;
         static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness"), BaseColorId = Shader.PropertyToID("_BaseColor");
         readonly List<Fixture> fixtures = new List<Fixture>();
         readonly List<(Renderer renderer, ShadowCastingMode mode)> glass = new List<(Renderer, ShadowCastingMode)>();
@@ -489,7 +491,7 @@ namespace ChessFight.PawnRush
         public void Build(GfxMapLights.Map map, Bounds box, PawnRushSection section)
         {
             this.map = map;
-            area = box;
+            this.box = box;
             var frame = transform;
             var renderers = GetComponentsInChildren<MeshRenderer>(true);
 
@@ -509,13 +511,19 @@ namespace ChessFight.PawnRush
                     if (m == null || !m.HasProperty(SmoothnessId) || floors.ContainsKey(m)) continue;
                     var n = m.name.ToLowerInvariant();
                     if (n.Contains("floor") || n.Contains("slate") || n.Contains("checker") || n.Contains("marble") || n.Contains("paving") || n.Contains("tile"))
-                        floors[m] = AsMade(m).smooth;
+                        floors[m] = m.GetFloat(SmoothnessId);
                 }
             }
-            foreach (var r in renderers)
-                foreach (var m in r.sharedMaterials)
-                    if (m != null && m.HasProperty(SmoothnessId) && m.HasProperty(BaseColorId) && m.name.IndexOf("gold", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                        gold.Add(m);
+            if (map.Rig.OwnFinish)
+            {
+                foreach (var r in renderers)
+                    foreach (var m in r.sharedMaterials)
+                        if (m != null && !gold.ContainsKey(m) && m.HasProperty(SmoothnessId) && m.HasProperty(BaseColorId) && m.name.IndexOf("gold", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                            gold[m] = (m.GetFloat(SmoothnessId), m.GetColor(BaseColorId));
+                Copy(floors);
+                Copy(gold);
+                Wear();
+            }
 
             // Glass lets the sun through.
             foreach (var r in renderers)
@@ -984,11 +992,29 @@ namespace ChessFight.PawnRush
             return s * rig.PlanScale;
         }
 
-        static (float smooth, Color colour) AsMade(Material m)
+        // The materials to finish as this section's own copies, under the same names (the hall's own code goes by those).
+        void Copy<T>(Dictionary<Material, T> finish)
         {
-            if (!asMade.TryGetValue(m, out var own))
-                asMade[m] = own = (m.GetFloat(SmoothnessId), m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : Color.white);
-            return own;
+            foreach (var kv in new List<KeyValuePair<Material, T>>(finish))
+            {
+                if (!copies.TryGetValue(kv.Key, out var copy))
+                    copies[kv.Key] = copy = new Material(kv.Key) { name = kv.Key.name, hideFlags = HideFlags.DontSave };
+                finish.Remove(kv.Key);
+                finish[copy] = kv.Value;
+            }
+        }
+
+        // The copies on every part that wears what they were made from.
+        void Wear()
+        {
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                r.GetSharedMaterials(slots);
+                bool any = false;
+                for (int i = 0; i < slots.Count; i++)
+                    if (slots[i] != null && copies.TryGetValue(slots[i], out var copy)) { slots[i] = copy; any = true; }
+                if (any) r.sharedMaterials = slots.ToArray();
+            }
         }
 
         // The gold as the rig wants it (the tint is in linear light, a material's colour is not).
@@ -996,10 +1022,11 @@ namespace ChessFight.PawnRush
         {
             if (this.satin == satin && gilt.r == tint.r && gilt.g == tint.g && gilt.b == tint.b) return;
             (this.satin, gilt) = (satin, tint);
-            foreach (var m in gold)
+            foreach (var kv in gold)
             {
+                var m = kv.Key;
                 if (m == null) continue;
-                var (smooth, colour) = AsMade(m);
+                var (smooth, colour) = kv.Value;
                 m.SetFloat(SmoothnessId, smooth * satin);
                 m.SetColor(BaseColorId, new Color(colour.r * Mathf.LinearToGammaSpace(tint.r), colour.g * Mathf.LinearToGammaSpace(tint.g), colour.b * Mathf.LinearToGammaSpace(tint.b), colour.a));
             }
@@ -1035,7 +1062,7 @@ namespace ChessFight.PawnRush
             string key = on ? rig.FloorTo + "|" + rig.FloorTint : "";
             if (key == floorKey || floorSlots.Count == 0) return;
             floorKey = key;
-            if (floorMade != null) Destroy(floorMade);
+            if (floorMade != null) { floors.Remove(floorMade); Destroy(floorMade); }
             floorMade = null;
             Material want = null;
             if (on)
@@ -1052,6 +1079,7 @@ namespace ChessFight.PawnRush
                     floorMade = new Material(source) { name = source.name + " (" + map.Look.Name + ")", hideFlags = HideFlags.DontSave };
                     var c = source.GetColor("_BaseColor");
                     floorMade.SetColor("_BaseColor", new Color(c.r * rig.FloorTint.r, c.g * rig.FloorTint.g, c.b * rig.FloorTint.b, c.a));
+                    if (floors.TryGetValue(source, out float smooth)) floors[floorMade] = smooth;
                     want = floorMade;
                 }
             }
@@ -1296,12 +1324,10 @@ namespace ChessFight.PawnRush
         // The section's baked indirect light (GfxBakedLight, where one was baked) given back with it.
         void OnDestroy()
         {
-            // The materials outlive the section (in the editor they are the project's own files).
-            foreach (var kv in floors)
-                if (kv.Key != null) kv.Key.SetFloat(SmoothnessId, kv.Value);
-            Gild(1f, Color.white);
             GfxBaked.Set(transform, false);
             if (tracery != null) Destroy(tracery);
+            if (floorMade != null) Destroy(floorMade);
+            foreach (var m in copies.Values) if (m != null) Destroy(m);
         }
 
         void LateUpdate()
@@ -1349,13 +1375,17 @@ namespace ChessFight.PawnRush
             HallShadows(on);
 #endif
             if (lid != null) lid.enabled = on && rig.Lid;
+            if (copies.Count > 0)
+            {
+                // Again each time the camera comes: a show may have put up parts since, made with the shared materials.
+                bool here = ZoneLight.Inside(transform, box, SectionCorridor.Length) > 0f;
+                if (here && !near) Wear();
+                near = here;
+            }
             Floors(on);
-            float here = ZoneLight.Inside(transform, area, map.Look.BlendMetres > 0f ? map.Look.BlendMetres : GameCourses.Blend);
-            if (here >= 0f) finish = here;   // (no camera yet: as it was)
-            float part = on ? finish : 0f;
             foreach (var kv in floors)
-                if (kv.Key != null) kv.Key.SetFloat(SmoothnessId, Mathf.Max(kv.Value * Mathf.Lerp(1f, rig.FloorHone, part), on ? rig.FloorGloss : 0f));
-            Gild(Mathf.Lerp(1f, rig.GoldSatin, part), Color.LerpUnclamped(Color.white, rig.GoldTint, part));
+                if (kv.Key != null) kv.Key.SetFloat(SmoothnessId, on ? Mathf.Max(kv.Value * rig.FloorHone, rig.FloorGloss) : kv.Value);
+            Gild(on ? rig.GoldSatin : 1f, on ? rig.GoldTint : Color.white);
             foreach (var (r, mode) in glass)
                 if (r != null) r.shadowCastingMode = on && rig.ClearGlass ? ShadowCastingMode.Off : mode;
         }

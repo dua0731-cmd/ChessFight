@@ -12,8 +12,9 @@ namespace ChessFight.PawnRush
     /// (GameCourses.Look.SunInside). So the hall has a second one, along the very same way:
     ///   a cookie   worked out from the hall's own numbers says where the sun gets in: each arched window's panes with their
     ///              glazing bars, a soft glow round them, and everywhere else a share of it (the bright sky about the sun). It
-    ///              has the colours too: warm in the panes, cool in the share, or every white floor in the shade goes yellow.
-    ///              Past the shadow distance the pools are still where they belong, for they do not come from shadows;
+    ///              has the colours too: golden in the panes, nearly white in the share, or every white floor in the shade goes
+    ///              yellow (a blue share is no better: it lies on dark polished wood as a purple sheen). Past the shadow
+    ///              distance the pools are still where they belong, for they do not come from shadows;
     ///   shadows    of the furniture, the figures and the pieces, near the camera as outdoors, so nothing stands on air. The
     ///              walls and the ceiling cast none: the cookie has already said what gets through them;
     ///   layers     only what is the hall's own takes it, so the games before and after never see it.
@@ -34,7 +35,9 @@ namespace ChessFight.PawnRush
         const float Shade = .9f;            // how dark its shadows are
         static readonly Vector3 Middle = new Vector3(0f, 15f, 36f), Morning = new Vector3(-.5f, -.6f, -.62f);
         // In linear light, in the cookie (the light itself is white): the sun in the panes, and the bright sky about it.
-        static readonly Vector3 Sunlit = new Vector3(1f, .845f, .625f), Skylit = new Vector3(.8f, .9f, 1.05f);
+        static readonly Vector3 Sunlit = new Vector3(1f, .845f, .625f), Skylit = new Vector3(.95f, .92f, .86f);
+        // A piece takes no more of it than this (the scene's sun gives 1.65): in the panes a black pawn went as pale as a white one.
+        const float PieceMost = 2.1f;
         // The windows its rays come down inside the hall through: the east wall's five northern ones, the north wall's four.
         static readonly float[] EastZ = { 26.06f, 36f, 45.94f, 55.89f, 65.83f }, NorthX = { -25.72f, -15.58f, 15.58f, 25.72f };
         // The glazing: one upright bar in the middle, two across.
@@ -50,8 +53,8 @@ namespace ChessFight.PawnRush
         // Not one of the mixer's: only the same easing over the same metres as the hall's look.
         readonly ZoneLight fade = new ZoneLight();
         // The pieces' shader (CFCharacter) looks the windows up itself.
-        static readonly int SunId = Shader.PropertyToID("_HallSun"), SunMatrixId = Shader.PropertyToID("_HallSunMatrix"),
-            SunCookieId = Shader.PropertyToID("_HallSunCookie");
+        static readonly int SunId = Shader.PropertyToID("_BanquetSun"), SunMatrixId = Shader.PropertyToID("_BanquetSunMatrix"),
+            SunCookieId = Shader.PropertyToID("_BanquetSunCookie"), SunMostId = Shader.PropertyToID("_BanquetSunMost");
 
         /// <summary>Made with the hall, the windows' picture too (share: as Drive's): nothing is worked out on the way in.</summary>
         public void Build(Bounds hall, Renderer lid, float share)
@@ -224,6 +227,7 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalVector(SunId, to);
             Shader.SetGlobalMatrix(SunMatrixId, Matrix4x4.TRS(new Vector3(.5f, .5f, 0f), Quaternion.identity, new Vector3(1f / Size, 1f / Size, 1f)) * at.worldToLocalMatrix);
             Shader.SetGlobalTexture(SunCookieId, cookie);
+            Shader.SetGlobalFloat(SunMostId, PieceMost / Mathf.Max(sun.intensity, PieceMost));
         }
 
         void Forget()

@@ -12,14 +12,15 @@ namespace ChessFight.PawnRush
     ///              a share of it everywhere, so every pawn, chair and candlestick stands in a shadow of its own;
     ///   the fill   what the cream walls and the marble floor give back (Look.Sides), as part of the ambient light: from the
     ///              south wall above all, for the way runs into the sun and the players see everything from its shaded side.
-    ///              The shade is cool, just enough that the cream marble and the cloths read white in it: what is warm is the
+    ///              It is cool, just enough that the cream marble and the cloths read white in the shade: what is warm is the
     ///              sun in the panes and the flames, never the whole picture. And it costs nothing to draw;
     ///   the flames warm only where something burns, small and few: the first screen by the doorway, the orchestra, the
     ///              dessert buffet, the great chandelier's pool on the waltz and its glow on the vault, the sconces;
     ///   the goal   the royal balcony's arch, the brightest upright thing in the hall.
     /// Floors stay under white, so the gold arrows of the way read on them; only the sun's panes go up to it. For the same
     /// reason the marble is honed rather than polished, and the gold is satin (GfxMapLights.Rig.FloorHone, GoldSatin): polished,
-    /// the one burns white at the players' feet and the other mirrors the dark walnut and goes black.
+    /// the one burns white at the players' feet and the other mirrors the dark walnut and goes black. The dance floor's dark
+    /// squares are a browner walnut (FloorTint), for the windows lie on them as a blue sheen.
     /// Bright and light on its feet, as JY wants the game (Docs/Environment/GRAPHICS_ROLLBACK.md): no shafts in the air, no
     /// dark corners, no yellow cast, the grade's colour as strong as outdoors.
     /// Every line is in the hall's frame (x east, y up, z the way in to the way out). Ranges are cut so that nothing
@@ -39,14 +40,14 @@ namespace ChessFight.PawnRush
             look.BlendMetres = SectionCorridor.Length;       // the open-air game before either doorway keeps the scene's
             look.Indoor = .4f;
             look.Bounce = .8f;
-            look.BounceTint = new Color(.91f, 1f, 1.19f);    // the hall's stone is cream already: lit by white light it goes yellow
+            look.BounceTint = new Color(.88f, 1f, 1.25f);    // the hall's stone is cream already: lit by white light it goes yellow
             look.Sides = new[]
             {
-                (new Vector3(.35f, 1f, .3f), new Color(.7f, .87f, 1.08f), .05f),   // the sky in the windows of the sun's side
-                (new Vector3(0f, .1f, -1f), new Color(.92f, .98f, 1.06f), .22f),   // the south wall and its loft, in the shade
-                (new Vector3(-1f, .1f, 0f), new Color(.96f, .98f, 1f), .16f),      // the west wall, opposite the sun
-                (new Vector3(1f, .1f, .2f), new Color(1f, .97f, .93f), .16f),      // the sunlit table and the wall behind it
-                (new Vector3(0f, -1f, 0f), new Color(1f, .96f, .92f), .18f),       // the marble floor
+                (new Vector3(.35f, 1f, .3f), new Color(.69f, .87f, 1.11f), .05f),  // the sky in the windows of the sun's side
+                (new Vector3(0f, .1f, -1f), new Color(.9f, .98f, 1.09f), .22f),    // the south wall and its loft, in the shade
+                (new Vector3(-1f, .1f, 0f), new Color(.94f, .98f, 1.03f), .16f),   // the west wall, opposite the sun
+                (new Vector3(1f, .1f, .2f), new Color(.98f, .97f, .96f), .16f),    // the sunlit table and the wall behind it
+                (new Vector3(0f, -1f, 0f), new Color(.98f, .96f, .95f), .18f),     // the marble floor
             };
             // A look's grade is mixed into the outdoors' (GameGrade.CourseColour). These come out at exposure +.5, contrast 24 and
             // saturation 16: a little softer than outdoors, for the hall's own light has the contrast (sun and shade) already.
@@ -62,7 +63,8 @@ namespace ChessFight.PawnRush
         public static GfxMapLights.Rig Rig() => new GfxMapLights.Rig
         {
             LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = GameSky.SunIntensity * 2.9f, MorningSky = .067f,
-            FloorHone = .7f, GoldSatin = .75f, GoldTint = new Color(1.2f, 1.42f, 3.2f),
+            FloorHone = .7f, GoldSatin = .85f, GoldTint = new Color(1.35f, 1.4f, 2.3f),
+            FloorFrom = "BH_FloorDark", FloorTint = new Color(1.045f, 1.146f, .7f),
         };
 
         public static List<GfxMapLights.Fixture> Plan()
@@ -86,9 +88,9 @@ namespace ChessFight.PawnRush
             foreach (float x in new[] { -21f, 9f })
                 Spot("general", "King's candles over the gallery", V(x, 17f, 58.9f), V(x + 12f, 17f, 58.9f), 3, V(0f, -1f, 0f), 76f, 40f, 12f, 9f, Day);
 
-            // The chocolate: a low key across its glossy sides from where the players come, a cool edge from behind.
-            Spot("accent", "Chocolate key", V(-19.5f, 13f, 18.5f), default, 1, V(-8.2f, -2.2f, -9.3f), 60f, 30f, 24f, 110f, Day);
-            Spot("accent", "Chocolate edge", V(-31.2f, 18.6f, 3.6f), default, 1, V(3.5f, -6.6f, 5.6f), 70f, 30f, 14f, 60f, Day);
+            // The chocolate: dark, and shown by the shine on its sides: a low key from where the players come, an edge from behind.
+            Spot("accent", "Chocolate key", V(-19.5f, 13f, 18.5f), default, 1, V(-8.2f, -2.2f, -9.3f), 60f, 30f, 24f, 50f, Day);
+            Spot("accent", "Chocolate edge", V(-31.2f, 18.6f, 3.6f), default, 1, V(3.5f, -6.6f, 5.6f), 70f, 30f, 14f, 75f, Day);
 
             // Where the sun lies on the white cloth, the cloth lights the guests and the silver from below.
             Spot("bounce", "Sun given back by the long table", V(15.8f, 4.55f, 25f), V(15.8f, 4.55f, 45f), 3, V(0f, 1f, 0f), 150f, 60f, 9f, 2.5f, Day);

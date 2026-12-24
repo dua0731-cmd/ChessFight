@@ -87,11 +87,13 @@ Shader "ChessFight/Character"
             SAMPLER(sampler_BaseMap);
             // JY-gfx: the grand banquet hall's own sun (BanquetSunlight) reaches a piece only as the hall's windows let it.
             // Asked for by hand and not with URP's _LIGHT_COOKIES: an ultimate's stage lights have cookies too, and they
-            // light a whole piece. xyz: the way to that sun, w: 0 none, 1 one of the lights, 2 the main light.
-            float4 _HallSun;
-            float4x4 _HallSunMatrix;
-            TEXTURE2D(_HallSunCookie);
-            SAMPLER(sampler_HallSunCookie);
+            // light a whole piece. xyz: the way to that sun, w: 0 none, 1 one of the lights, 2 the main light. A piece takes no
+            // more than _BanquetSunMost of it: in the full light of the panes a black pawn went as pale as a white one.
+            float4 _BanquetSun;
+            float _BanquetSunMost;
+            float4x4 _BanquetSunMatrix;
+            TEXTURE2D(_BanquetSunCookie);
+            SAMPLER(sampler_BanquetSunCookie);
 
             struct Attributes
             {
@@ -164,8 +166,9 @@ Shader "ChessFight/Character"
             // What of a light comes to this point of the hall (1 for any light but the hall's own sun).
             half3 ThroughWindows(Light light, half part, float3 positionWS)
             {
-                [branch] if (_HallSun.w != part || dot(light.direction, _HallSun.xyz) < 0.9999) return 1;
-                return SAMPLE_TEXTURE2D_LOD(_HallSunCookie, sampler_HallSunCookie, mul(_HallSunMatrix, float4(positionWS, 1)).xy, 0).rgb;
+                [branch] if (_BanquetSun.w != part || dot(light.direction, _BanquetSun.xyz) < 0.9999) return 1;
+                half3 sun = SAMPLE_TEXTURE2D_LOD(_BanquetSunCookie, sampler_BanquetSunCookie, mul(_BanquetSunMatrix, float4(positionWS, 1)).xy, 0).rgb;
+                return sun * min(1, _BanquetSunMost / max(max(sun.r, sun.g), max(sun.b, 1e-3)));
             }
 
             half4 frag(Varyings i) : SV_Target
