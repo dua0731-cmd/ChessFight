@@ -541,9 +541,17 @@ namespace ChessFight.RagdollLab
         public EagleMood Feeling => rig != null ? rig.Shown : EagleMood.Calm;
         public EagleGesture Answering => rig != null ? rig.Gesture : EagleGesture.None;
         /// <summary>The check's and the film's: a face for a while, and where its head is.</summary>
-        public void FeelForTest(EagleMood mood, float seconds) => rig?.Show(mood, seconds);
+        public void FeelForTest(EagleMood mood, float seconds)
+        {
+            rig?.TryOn(seconds);
+            rig?.Show(mood, seconds);
+        }
         /// <summary>The same for the displeased face that comes slowly.</summary>
-        public void GlareForTest(float seconds) => rig?.Glare(seconds);
+        public void GlareForTest(float seconds)
+        {
+            rig?.TryOn(seconds);
+            rig?.Glare(seconds);
+        }
         public Vector3 HeadNow => rig != null && rig.Whole ? rig.Head : pos;
         public bool HasFace => rig != null && rig.HasFace;
         public bool HasPads => rig != null && rig.HasPads;
