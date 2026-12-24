@@ -44,19 +44,12 @@ namespace ChessFight.Gameplay
             return of;
         }
 
-        // The displeased face in three strengths (dy 12-24, for one that sees through a good player playing the beginner:
-        // "저런 느낌이어야 웃겨", then "눈이 웃기다기보단 무서워. 좀 더 열리고 양쪽 눈썹의 모양이 다르게"): both ridges swollen, the right one
-        // low and heavy on its eye, the left one climbing; both eyes open and on you, the beak's corners down, the head tipping
-        // over. The last is the face; Glare goes through all three.
-        static readonly float[][] Displeasure =
-        {
-            One(true, One(false, Both(pad: 1f, eyeYaw: -7f, eyePitch: -2f, headYaw: 9f, headPitch: 5f, headRoll: -4f),
-                lid: 15f, brow: 22f, lift: -5f, corner: -44f), lid: -4f, brow: 17f, lift: 36f, browIn: -8f, browOut: -12f, corner: -38f),
-            One(true, One(false, Both(pad: 1f, eyeYaw: -7f, eyePitch: -2f, headYaw: 9f, headPitch: 5f, headRoll: -8f),
-                lid: 17f, brow: 24f, lift: -11f, browOut: -4f, corner: -48f), lid: -10f, brow: 19f, lift: 58f, browIn: -16f, browOut: -22f, corner: -34f),
-            One(true, One(false, Both(pad: 1f, eyeYaw: -9f, eyePitch: -2f, headYaw: 11f, headPitch: 5f, headRoll: -13f),
-                lid: 19f, brow: 29f, lift: -15f, browOut: -10f, corner: -52f), lid: -16f, brow: 21f, lift: 82f, browIn: -26f, browOut: -38f, corner: -28f),
-        };
+        // The displeased face, for one that sees through a good player playing the beginner (dy 12-24, out of the faces drawn for
+        // it: "여기서 3안이 제일 나은거같아" - one brow only): the head turned a little aside and tipped over, the eyes back on you under
+        // half shut lids, the beak's corners down, the right ridge lying level and heavy on its eye. Glare comes to this Stare
+        // first; then the left ridge climbs, and that is the face.
+        static readonly float[] Stare = Both(lid: 33f, under: 17f, brow: 28f, lift: -16f, browOut: -10f, corner: -26f,
+                                             eyeYaw: -22f, eyePitch: -12f, headYaw: 14f, headPitch: 11f, headRoll: -9f);
 
         static readonly float[][] Faces =
         {
@@ -65,20 +58,19 @@ namespace ChessFight.Gameplay
             Both(lid: 6f, under: 28f, brow: 22f, lift: 30f, browIn: -8f, browOut: -14f, corner: 18f, jaw: 15f, crest: 8f, headPitch: -5f, headRoll: -6f, slant: 6f),   // Happy
             Both(lid: 26f, under: 12f, brow: -8f, lift: -26f, pad: 0.6f, corner: -8f, jaw: 27f, crest: 28f, headPitch: -9f, slant: -16f),   // Angry
             Both(lid: -20f, under: -9f, brow: 18f, lift: 50f, browIn: -8f, browOut: -14f, jaw: 24f, crest: 34f, headPitch: -4f),   // Surprised
-            Displeasure[Displeasure.Length - 1],   // Displeased
+            One(true, (float[])Stare.Clone(), lid: -8f, brow: -4f, lift: 56f, browIn: -20f, browOut: -26f),   // Displeased
             Both(lid: 45f, under: 8f, brow: 28f, lift: -10f, browOut: -16f, eyePitch: 10f, headPitch: 7f, headRoll: 9f, slant: 12f),   // Sleepy
             Both(lid: 26f, under: 4f, brow: 36f, lift: 16f, browIn: 6f, browOut: -24f, corner: -18f, crest: -6f, eyePitch: -14f, headPitch: 7f, headRoll: 8f, slant: 30f),   // Sorry
             One(true, Both(lid: 20f, under: 12f, brow: 20f, lift: 6f, browOut: -10f, corner: -6f, jaw: 11f, crest: 16f), brow: -6f, lift: 22f, browIn: -10f, browOut: -10f),   // Dazed (its eyes roll)
             One(true, One(false, Both(brow: 16f, corner: 16f, jaw: 8f, headRoll: -8f), lid: 58f, under: 16f, brow: -4f, lift: -10f), lid: -4f, lift: 26f, browIn: -8f, browOut: -12f),   // Wink (its right eye)
         };
 
-        // How Glare comes (s since it began): when each part goes over to the first strength - the eyes find whoever it is, the
-        // head comes round after them, then the lids, the ridges and the beak's corners - when the whole face goes on to the second
-        // and to the third, and one long blink, over and over (when, down, shut, up, and how long after one the next begins).
-        static readonly Vector2 EyesCome = new Vector2(0f, 0.45f), HeadComes = new Vector2(0.35f, 1.45f), LidsCome = new Vector2(1.2f, 2.2f),
-                                RidgesCome = new Vector2(1.3f, 2.4f), CornersCome = new Vector2(1.8f, 2.8f);
-        static readonly Vector2[] Climbs = { new Vector2(3.1f, 3.5f), new Vector2(4.1f, 4.55f) };
-        const float LongBlinkAt = 5.5f, LongBlinkDown = 0.30f, LongBlinkShut = 0.22f, LongBlinkUp = 0.50f, LongBlinkEvery = 4.6f;
+        // How Glare comes (s since it began): when each part goes over to the Stare - the head turns away with the eyes staying on
+        // whoever it is, the lids sink, the ridges lie down on them - when the left brow climbs, slowly, and one long blink, over and
+        // over (when, down, shut, up, and how long after one the next begins).
+        static readonly Vector2 EyesCome = new Vector2(0f, 2f), HeadComes = new Vector2(0f, 2.2f), LidsCome = new Vector2(0.3f, 2f),
+                                RidgesCome = new Vector2(0.4f, 2.2f), CornersCome = new Vector2(0.9f, 2.4f), BrowClimbs = new Vector2(2.9f, 4.1f);
+        const float LongBlinkAt = 4.7f, LongBlinkDown = 0.30f, LongBlinkShut = 0.16f, LongBlinkUp = 0.45f, LongBlinkEvery = 4.6f;
 
         // Where an eye looks at rest, in the model's axes (outward, ahead, up); how much further the lids of these eyes go than the
         // faces' numbers say (62 shuts), how much less the eyes themselves turn, and how far at most (degrees aside, up and down).
@@ -108,7 +100,7 @@ namespace ChessFight.Gameplay
         public bool HasPads => padShapes[0] >= 0 && padShapes[1] >= 0;
 
         /// <summary>How long Glare takes to be all there (s).</summary>
-        public const float GlareTakes = 4.55f;
+        public const float GlareTakes = 4.1f;
 
         /// <summary>Shows `mood` for so many seconds, then what it showed before (Mood).</summary>
         public void Show(EagleMood mood, float seconds)
@@ -118,7 +110,7 @@ namespace ChessFight.Gameplay
             if (glareAt >= 0f) EndGlare();
         }
 
-        /// <summary>Shows the displeased face for so many seconds the slow way: it stares, and one brow climbs tug by tug.</summary>
+        /// <summary>Shows the displeased face for so many seconds the slow way: it stares, and one brow climbs.</summary>
         public void Glare(float seconds)
         {
             Show(EagleMood.Displeased, seconds);
@@ -150,12 +142,9 @@ namespace ChessFight.Gameplay
         // The slow face so many seconds after it began.
         void GlareStep(float s)
         {
-            for (int i = 0; i < face.Length; i++)
-            {
-                float x = Mathf.Lerp(before[i], Displeasure[0][i], Over(Comes((F)i), s));
-                for (int k = 0; k < Climbs.Length; k++) x += (Displeasure[k + 1][i] - Displeasure[k][i]) * Over(Climbs[k], s);
-                face[i] = x;
-            }
+            float[] all = Faces[(int)EagleMood.Displeased];
+            float climbed = Over(BrowClimbs, s);
+            for (int i = 0; i < face.Length; i++) face[i] = Mathf.Lerp(before[i], Stare[i], Over(Comes((F)i), s)) + (all[i] - Stare[i]) * climbed;
             float shut = LongBlinkAt + LongBlinkDown, open = shut + LongBlinkShut;
             if (s > LongBlinkAt) s = LongBlinkAt + Mathf.Repeat(s - LongBlinkAt, LongBlinkEvery);
             blink = Over(new Vector2(LongBlinkAt, shut), s) * (1f - Over(new Vector2(open, open + LongBlinkUp), s));

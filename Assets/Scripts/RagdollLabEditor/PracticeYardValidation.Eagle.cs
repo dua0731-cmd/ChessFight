@@ -5,10 +5,9 @@ namespace ChessFight.RagdollLab.Editor
 {
     /// <summary>
     /// R1151: the yard eagle's face and its answers, offline: the model has a face and shows the one asked for, one brow climbs
-    /// as it glares slowly with both ridges swollen, and a perched eagle answers each of a pawn's five emotes done in front of it
-    /// with its own gesture (YardEagle.AnswerEmote, from GameEmotes.Shown - the same on every screen, nothing sent). Pictures
-    /// 70 - 76. How it looks is for people to judge
-    /// (EagleFilm makes a film of it).
+    /// as it glares slowly, the ridges swell as it is angry, and a perched eagle answers each of a pawn's five emotes done in
+    /// front of it with its own gesture (YardEagle.AnswerEmote, from GameEmotes.Shown - the same on every screen, nothing sent).
+    /// Pictures 70 - 77. How it looks is for people to judge (EagleFilm makes a film of it).
     /// </summary>
     public static partial class PracticeYardValidation
     {
@@ -35,10 +34,17 @@ namespace ChessFight.RagdollLab.Editor
             Add("the slow glare, all there", 0.6f, () =>
             {
                 var e = Eagle(0);
-                float left = OverEye(e, "L"), right = OverEye(e, "R"), pads = PadsOut(e);
-                Check("EF7 as it glares one brow climbs well over the other, both ridges swollen (R1151)", e.HasPads && pads > 95f && left - right > 0.04f,
-                      "the left ridge " + F((left - right) * 1000f) + " mm further from its eye than the right one, pads " + F(pads) + " % out");
+                float over = BrowOverBrow(e);
+                Check("EF7 as it glares one brow climbs well over the other (R1151)", over > 0.04f, "one ridge " + F(over * 1000f) + " mm further up over its eye than the other over its own");
                 FacePicture("76_eagle_glares", e);
+            });
+            Add("the eagle's angry face", 1.4f, () => Eagle(0).FeelForTest(EagleMood.Angry, 1.5f));
+            Add("the eagle's angry face, shown", 0.6f, () =>
+            {
+                var e = Eagle(0);
+                float pads = PadsOut(e);
+                Check("EF8 the ridges swell on its angry face: the model came in with both pads (R1151)", e.HasPads && pads > 50f, "pads " + F(pads) + " % out");
+                FacePicture("77_eagle_angry", e);
             });
             string[] names = { "basic", "taunt", "joy", "dismay", "rage" };
             for (int i = 0; i < names.Length; i++)
@@ -63,16 +69,22 @@ namespace ChessFight.RagdollLab.Editor
             });
         }
 
-        // How far the middle of the ridge lies from its eye on that side (m), and how far the less swollen pad is out (%, -1: none).
-        static float OverEye(YardEagle e, string side)
+        // How much further up one ridge lies over its eye than the other over its own (m), whichever way the head is turned: at rest
+        // the two are each other's mirror image, so all that is left across the line between the eyes is what sets them apart.
+        static float BrowOverBrow(YardEagle e)
         {
-            Transform brow = null, eye = null;
+            Transform browL = null, browR = null, eyeL = null, eyeR = null;
             foreach (var t in e.GetComponentsInChildren<Transform>(true))
-                if (t.name == "Brow_" + side) brow = t;
-                else if (t.name == "Eye_" + side) eye = t;
-            return brow != null && eye != null ? Vector3.Distance(brow.position, eye.position) : 0f;
+                if (t.name == "Brow_L") browL = t;
+                else if (t.name == "Brow_R") browR = t;
+                else if (t.name == "Eye_L") eyeL = t;
+                else if (t.name == "Eye_R") eyeR = t;
+            if (browL == null || browR == null || eyeL == null || eyeR == null) return 0f;
+            Vector3 apart = (browL.position - eyeL.position) - (browR.position - eyeR.position);
+            return Vector3.ProjectOnPlane(apart, (eyeL.position - eyeR.position).normalized).magnitude;
         }
 
+        // How far the less swollen of the ridges' pads is out (%, -1: none).
         static float PadsOut(YardEagle e)
         {
             float least = -1f;

@@ -20,21 +20,17 @@ FACES=dict(calm={},keen=dict(lid=22,under=17,brow=-12,lift=-12,crest=12,slant=-6
     sorry=dict(lid=26,under=4,brow=36,lift=16,browIn=6,browOut=-24,corner=-18,crest=-6,eyePitch=-14,headPitch=7,headRoll=8,slant=30),
     dazed=dict(lid=20,under=12,brow=20,lift=6,browOut=-10,liftL=22,browL=-6,browInL=-10,browOutL=-10,corner=-6,jaw=11,crest=16,eyeYaw=15,eyePitch=-11,lidR=10),
     wink=dict(lidL=-4,lidR=58,underR=16,brow=16,browR=-4,liftL=26,liftR=-10,browInL=-8,browOutL=-12,corner=16,jaw=8,headRoll=-8))
-# The displeased one (dy 12-24: "못마땅한 표정", "눈이 웃기다기보단 무서워. 좀 더 열리고 양쪽 눈썹의 모양이 다르게") in three strengths: its right ridge swollen and low on the eye, the left one, as swollen, climbing;
-# both eyes open and on you, the beak's corners down, the head tipping over. The last is the face; the glare goes through all three.
-GLARE=[dict(eyeYaw=-7,eyePitch=-2,headYaw=9,headPitch=5,headRoll=-4,pad=1,cornerR=-44,cornerL=-38,lidR=15,browR=22,liftR=-5,lidL=-4,browL=17,liftL=36,browInL=-8,browOutL=-12),
-    dict(eyeYaw=-7,eyePitch=-2,headYaw=9,headPitch=5,headRoll=-8,pad=1,cornerR=-48,cornerL=-34,lidR=17,browR=24,liftR=-11,browOutR=-4,lidL=-10,browL=19,liftL=58,browInL=-16,browOutL=-22),
-    dict(eyeYaw=-9,eyePitch=-2,headYaw=11,headPitch=5,headRoll=-13,pad=1,cornerR=-52,cornerL=-28,lidR=19,browR=29,liftR=-15,browOutR=-10,lidL=-16,browL=21,liftL=82,browInL=-26,browOutL=-38)]
-FACES['displeased']=GLARE[-1]
-# How the slow glare comes: which part goes from what it was to the first strength between which seconds; then the whole face on to the second and to the third; then one long blink: when, down, shut, up.
-GLARE_COMES=dict(eye=(.0,.45),head=(.35,1.45),lid=(1.2,2.2),under=(1.2,2.2),slant=(1.2,2.2),corner=(1.8,2.8)); GLARE_REST=(1.3,2.4); GLARE_ON=((3.1,3.5),(4.1,4.55)); GLARE_BLINK=(5.5,.30,.22,.50)
+# The displeased one (dy 12-24, out of the faces drawn for it: "여기서 3안이 제일 나은거같아" - one brow only): STARE - the head turned a little aside and tipped over, the eyes back on you under half shut lids, the
+# right ridge lying level and heavy on its eye, the beak's corners down - and the left ridge raised. The slow glare comes to the stare first; then the brow climbs.
+STARE=dict(lid=33,under=17,brow=28,lift=-16,browOut=-10,corner=-26,eyeYaw=-22,eyePitch=-12,headYaw=14,headPitch=11,headRoll=-9)
+RAISED=dict(lidL=-8,browL=-4,liftL=56,browInL=-20,browOutL=-26)
+FACES['displeased']=dict(STARE,**RAISED)
+# How the slow glare comes: which part goes over to the stare between which seconds; when the brow climbs; then one long blink: when, down, shut, up.
+GLARE_COMES=dict(eye=(.0,2.),head=(.0,2.2),lid=(.3,2.),under=(.3,2.),slant=(.3,2.),corner=(.9,2.4)); GLARE_REST=(.4,2.2); GLARE_CLIMBS=(2.9,4.1); GLARE_BLINK=(4.7,.30,.16,.45)
 def glare(t):
     """The face so many seconds into the slow glare, and how far the blink has shut it (0..1)."""
-    go=lambda a,b: float(smooth(a,b,t)); keys=set(k for g in GLARE for k in g); o={}
-    for k in keys:
-        x=go(*next((w for n,w in GLARE_COMES.items() if k.startswith(n)),GLARE_REST))*GLARE[0].get(k,0)
-        for (a,b),p,q in zip(GLARE_ON,GLARE,GLARE[1:]): x+=go(a,b)*(q.get(k,0)-p.get(k,0))
-        o[k]=x
+    go=lambda a,b: float(smooth(a,b,t)); o={k: go(*next((w for n,w in GLARE_COMES.items() if k.startswith(n)),GLARE_REST))*x for k,x in STARE.items()}
+    for k,x in RAISED.items(): o[k]=go(*GLARE_CLIMBS)*x
     a,d,h,u=GLARE_BLINK; return o,go(a,a+d)*(1-go(a+d+h,a+d+h+u))
 def show(b,name,w=1.):
     for k,x in FACES[name].items(): b['f_'+k]+=x*w
