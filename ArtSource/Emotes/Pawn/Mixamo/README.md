@@ -55,8 +55,6 @@ blender -b --factory-startup --python build_<이름>.py -- blend      (영상까
 blender -b Preview/pawn_<이름>.blend --python export_unity.py -- ../../../Assets/Resources/Emotes/Pawn/PawnEmote_<이름>.fbx
 ```
 
-그다음 `../fit_arms.py`를 돌려야 팔이 늘어나지 않는다(R1181, 쓰는 법은 파일 머리말).
-
 ## 지운 조각 (R955, 2026-11-29)
 
 받았지만 어느 미리 보기도 읽지 않는 것은 휴지통으로 보냈다: `HopSpin_InPlace`. 필요하면 mixamo.com에서 같은 설정으로 다시 받는다.

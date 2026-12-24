@@ -27,7 +27,7 @@ namespace ChessFight.RagdollLab
         Material body;
         Color bodyColor = Color.white;
 
-        Transform head, handL, handR, footL, footR, hips, spine, elbowL, elbowR;
+        Transform head, handL, handR, footL, footR, hips, spine;
         Vector3 headCentreLocal;        // in the head bone
 
         struct Eye
@@ -94,8 +94,6 @@ namespace ChessFight.RagdollLab
             footR = Find("mixamorig:RightFoot");
             hips = Find("mixamorig:Hips");
             spine = Find("mixamorig:Spine1");
-            elbowL = Find("ElbowLeft");
-            elbowR = Find("ElbowRight");
             eyeL.bone = Find("EyeL");
             eyeR.bone = Find("EyeR");
             if (head == null || eyeL.bone == null || eyeR.bone == null || handL == null || handR == null)
@@ -254,13 +252,8 @@ namespace ChessFight.RagdollLab
             float w = DizzyWeight(t);
             if (w <= 0f || spine == null || head == null) return;
             float into = t - Info.holdAt;
-            // R1181: the elbow balls stand beside the skeleton, not in it: they go with the arms when the chest is turned.
-            Vector3 atL = elbowL != null ? spine.InverseTransformPoint(elbowL.position) : Vector3.zero;
-            Vector3 atR = elbowR != null ? spine.InverseTransformPoint(elbowR.position) : Vector3.zero;
             spine.rotation = Quaternion.AngleAxis(-34f * w, root.right) *
                              Quaternion.AngleAxis(11f * w * Mathf.Sin(into * 13f), root.forward) * spine.rotation;
-            if (elbowL != null) elbowL.position = spine.TransformPoint(atL);
-            if (elbowR != null) elbowR.position = spine.TransformPoint(atR);
             head.rotation = Quaternion.AngleAxis(-16f * w + 8f * w * Mathf.Cos(into * 13f), root.right) *
                             Quaternion.AngleAxis(-14f * w * Mathf.Sin(into * 13f), root.forward) * head.rotation;
         }
