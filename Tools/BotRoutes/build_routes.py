@@ -350,11 +350,14 @@ WALK = 3.                                          # m: two clips this far apart
 
 
 # Courses built the same on both sides of a line for a stretch, where the records know one side only: the banquet hall's
-# chandeliers, two lines of ropes 5.2 m apart (left and right of x 0) of which one a rank falls with its rider, and the
-# kitchen's five spit racks, two roasts each (z 101 and 103) of which one swings round - which one is another every match -, and the
-# stables' five rows of two knights on the bridge, one of which bucks. The ways there are put in the other way round as well. (the line: across "x" or "z", where; the stretch: x from, to, y from, to,
-# z from, to; cm; how far over a floor of it one walks to the other side, m)
-MIRROR = {"early_1-4": ("z", 9900, (800, 3060, 1150, 1700, 9420, 10380), 4.2),
+# chandeliers, two lines of ropes 5.2 m apart (left and right of x 0) of which one a rank falls with its rider, the kitchen's five
+# spit racks, two roasts each (z 101 and 103) of which one swings round - which one is another every match -, the stables' five rows
+# of two knights on the bridge, one of which bucks, and the drill yard's safety nets either side of its bridge, each with a ladder
+# up to every crossbar (people had climbed the north ones only). The ways there are put in the other way round as well. (the line:
+# across "x" or "z", where; the stretch: x from, to, y from, to, z from, to; cm; how far over a floor of it one walks to the other
+# side, m)
+MIRROR = {"early_1-3": ("z", 5000, (-1800, 1800, 690, 1130, 4400, 5600), 3.),
+          "early_1-4": ("z", 9900, (800, 3060, 1150, 1700, 9420, 10380), 4.2),
           "mid_2-4": ("x", 0, (-560, 560, 1450, 99999, 200, 99999), 6.5),
           "mid_2-5": ("z", 10200, (-950, 3080, 120, 420, 9940, 10460), 3.2)}
 
@@ -767,7 +770,8 @@ def course(key, visits, marks, stand, sections, a):
                 c.sec = (len(r) - 1) * STEP / 1000
                 c.a, c.b = r[0], r[-1]
                 same = c.a.kind == c.b.kind and c.a.sup == c.b.sup
-                gone = (math.dist((c.a.lx, c.a.ly, c.a.lz), (c.b.lx, c.b.ly, c.b.lz)) if c.a.kind == MOVER else flat(c.a, c.b)) / 100 if same else 99
+                gone = (math.dist((c.a.lx, c.a.ly, c.a.lz), (c.b.lx, c.b.ly, c.b.lz)) if c.a.kind == MOVER
+                        else math.dist((c.a.x, c.a.y, c.a.z), (c.b.x, c.b.y, c.b.z))) / 100 if same else 99   # (straight up a wall is a way)
                 loose = sum(1 for x in r if x.kind == LOOSE)
                 moves = 0
                 was = c.a
