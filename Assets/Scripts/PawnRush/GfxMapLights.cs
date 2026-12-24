@@ -33,6 +33,9 @@ namespace ChessFight.PawnRush
             public bool Lid = true, ClearGlass = true;
             public float FixtureBoost = 1f, FixtureReach = 1f;
             public bool BallroomReflection;
+            /// <summary>What stands in its windows in that reflection, in place of the blue sky (a camera's background: past 1 is
+            /// brighter than white): a sky of its own blue turns the gold green and the brown floor purple.</summary>
+            public Color ReflectionSky = new Color(1f, .98f, .94f);
             /// <summary>The grand banquet hall's own morning sun (BanquetSunlight): its strength through the windows, as the scene's
             /// sun's outdoors (0: none), and the share of it that is everywhere in the hall.</summary>
             public float MorningSun, MorningSky = .27f;
@@ -479,6 +482,7 @@ namespace ChessFight.PawnRush
             if (glows.Count > 0) s += $"; {glows.Count} parts glowing";
             if (floors.Count > 0 && map.Rig.FloorHone != 1f) s += string.Format(inv, "; {0} floor materials honed x{1:0.00}", floors.Count, map.Rig.FloorHone);
             if (gold.Count > 0 && satin != 1f) s += string.Format(inv, "; {0} gold materials satin x{1:0.00}, colour x{2:0.00} {3:0.00} {4:0.00}", gold.Count, satin, gilt.r, gilt.g, gilt.b);
+            if (hallProbe != null) s += string.Format(inv, "; its own reflection {0} (box {1})", hallReady ? "over it" : "not taken", hallProbe.bounds);
             if (moon != null)
                 s += string.Format(inv, "; moon at {0} ({1}), {2:0.0} m wide, through {3}, way {4}", moon.transform.position, moon.enabled ? "on" : "off",
                     moon.transform.lossyScale.x, MoonThrough, MoonWay);
@@ -1192,10 +1196,15 @@ namespace ChessFight.PawnRush
             foreach (var k in f) t.Add(i + k);
         }
 
-        // The camera's travelling probes can miss the opposite wall in this 64 x 72 m room.
-        // Capture the hall once on entering. Grow its box only when all six faces and
-        // their roughness levels are ready, so the gold never samples an empty cube.
+        // The camera's travelling probes can miss the opposite wall in this 64 x 72 m room, and the last one before the hall
+        // was laid in the open air. So the hall has a picture of itself, taken once: on the loading screen's tour, all six
+        // faces in the frame after its light is in, so it is there before anyone comes near; without a tour (a hall opened in
+        // the Editor) a face a frame when the camera first comes in. Its box grows only when all six faces and their
+        // roughness levels are ready, so the gold never samples an empty cube.
         internal static readonly Bounds Ballroom = HallBounds();
+        // URP gives a surface nothing of a probe whose box ends on it, and the whole of it only the blend distance further in:
+        // in a box as large as the room, the floor, the walls and the ceiling wore the travelling probes' open sky instead.
+        const float ReflectionBlend = 1.25f, ReflectionRim = 1.5f;
 
         static Bounds HallBounds()
         {
@@ -1274,7 +1283,7 @@ namespace ChessFight.PawnRush
 
         void BallroomReflection(bool on)
         {
-            if (!on || !map.Rig.BallroomReflection || !GameProbes.On || !QualitySettings.realtimeReflectionProbes)
+            if (!on || !map.Rig.BallroomReflection || !GameProbes.Ready())
             {
                 if (hallProbe != null && hallProbe.enabled) ReleaseReflection();
                 return;
@@ -1287,16 +1296,16 @@ namespace ChessFight.PawnRush
                     var w = transform.TransformVector(v);
                     return new Vector3(Mathf.Abs(w.x), Mathf.Abs(w.y), Mathf.Abs(w.z));
                 }
-                var size = Ballroom.size;
+                var size = Ballroom.size + Vector3.one * (2f * ReflectionRim);
                 hallProbe.size = WorldSize(Vector3.right * size.x) + WorldSize(Vector3.up * size.y) + WorldSize(Vector3.forward * size.z);
                 hallProbe.center = transform.TransformPoint(Ballroom.center) - hallProbe.transform.position;
-                hallProbe.blendDistance = 1.25f;
-                hallProbe.importance = 3;
+                hallProbe.blendDistance = ReflectionBlend;
+                hallProbe.importance = GameProbes.OwnImportance;
                 hallReady = true;
                 return;
             }
-            // During the loading tour the camera only stays in each section for one frame.
-            if (ZoneLight.Instant || ZoneLight.Inside(transform, Ballroom, 2) < .99f || (morning != null && !morning.Settled)) return;
+            // Its light is in once the sun is all the way up: known from the frame before this one, which the tour spends in the hall too.
+            if (ZoneLight.Inside(transform, Ballroom, 2) < .99f || (morning != null && !morning.Settled)) return;
             if (hallProbe == null)
             {
                 var child = new GameObject("Banquet hall reflection");
@@ -1306,13 +1315,16 @@ namespace ChessFight.PawnRush
                 hallProbe = child.AddComponent<ReflectionProbe>();
                 hallProbe.mode = ReflectionProbeMode.Realtime;
                 hallProbe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
-                hallProbe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
                 hallProbe.boxProjection = true;
                 hallProbe.resolution = 128;
                 hallProbe.hdr = true;
                 hallProbe.nearClipPlane = .5f;
                 hallProbe.farClipPlane = 80;
+                hallProbe.clearFlags = ReflectionProbeClearFlags.SolidColor;
+                GameProbes.Own(hallProbe);
             }
+            hallProbe.backgroundColor = map.Rig.ReflectionSky;
+            hallProbe.timeSlicingMode = ZoneLight.Instant ? ReflectionProbeTimeSlicingMode.NoTimeSlicing : ReflectionProbeTimeSlicingMode.IndividualFaces;
             hallProbe.blendDistance = 0;
             hallProbe.size = Vector3.one * .1f;
             hallProbe.importance = 0;

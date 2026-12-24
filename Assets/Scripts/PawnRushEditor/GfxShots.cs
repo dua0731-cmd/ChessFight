@@ -288,6 +288,7 @@ namespace ChessFight.PawnRush.Editor
                     var floorTable = new Dictionary<string, FloorEntry>();
                     int floorPixels = 0, allPixels = 0;
                     var floorDistances = new List<float>();
+                    if (!census && tunes.Count == 1) yield return Approach(section);
                     foreach (var spot in spots)
                     {
                         if (only.Length > 0 && !only.Split(',').Any(s => spot.name.EndsWith("_" + s.Trim()))) continue;
@@ -319,11 +320,11 @@ namespace ChessFight.PawnRush.Editor
                             // The places' reflections of the looks before this one hold their light: each look mirrors its own.
                             if (tunes.Count > 1)
                                 foreach (var old in FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None))
-                                    if (old.name == "Gfx probe (JY-gfx)") DestroyImmediate(old.gameObject);
+                                    if (old.name == Travelling) DestroyImmediate(old.gameObject);
                             Reflect();
                             yield return HallReflection(section.transform, tuneName);
                             // The place's own reflections where this picture is (GameProbes; probes=0 to compare).
-                            GameProbes.Now(cam);
+                            if (Far()) GameProbes.Now(cam);
                             // A few frames at the spot: the zone lights, the shadow cascades, the exposure settle.
                             for (int i = 0; i < 8; i++)
                             {
@@ -739,9 +740,37 @@ namespace ChessFight.PawnRush.Editor
                 GameCourses.Refresh();
             }
 
-            // The grand banquet hall takes a reflection of itself once the game's camera stays in it (GfxMapRig), never in the
-            // instant mode the pictures use, and without it its gold and walnut would mirror the open sky here: let it be
-            // taken, again for each look.
+            const string Travelling = "Gfx probe (JY-gfx)";
+
+            // The travelling reflections (GameProbes) as a run finds them: the last one laid on the way to the door, in the open air,
+            // and a new one only where that is farther behind than their spacing. A fresh one for every picture (as until 12-24)
+            // shows the floor and the gold in better company than the game does. (With several looks each picture has its own.)
+            IEnumerator Approach(GameObject section)
+            {
+                foreach (var old in FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None))
+                    if (old.name == Travelling) DestroyImmediate(old.gameObject);
+                var rushSection = section.GetComponent<PawnRushSection>();
+                if (rushSection == null || !GameProbes.On) yield break;
+                var entry = rushSection.EntryWorld;
+                cam.transform.SetPositionAndRotation(entry.position - entry.rotation * Vector3.forward * 30f + Vector3.up * 2f, entry.rotation);
+                yield return null;   // the open air's light in
+                GameProbes.Now(cam);
+                for (int i = 0; i < 16; i++) yield return null;
+            }
+
+            // Whether the game would lay a new one here (GameProbes.Watch: from ten metres ahead of the camera).
+            bool Far()
+            {
+                var ahead = cam.transform.forward;
+                ahead.y = 0f;
+                var eye = cam.transform.position + ahead.normalized * 10f;
+                foreach (var p in FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None))
+                    if (p.name == Travelling && (p.transform.position - eye).magnitude < GameProbes.Spacing) return false;
+                return true;
+            }
+
+            // The grand banquet hall takes a reflection of itself once the game's camera stays in it (GfxMapRig), and without it its
+            // gold and walnut would mirror the open sky here: let it be taken, again for each look.
             string reflected;
 
             IEnumerator HallReflection(Transform section, string look)
@@ -756,11 +785,23 @@ namespace ChessFight.PawnRush.Editor
                 yield return null;   // the look's light in, then the picture of it
                 foreach (var own in section.GetComponentsInChildren<ReflectionProbe>(true))
                     if (own.name == "Banquet hall reflection") own.enabled = false;
-                ZoneLight.Instant = false;
-                for (int i = 0; i < 24; i++) yield return null;
-                ZoneLight.Instant = true;
+                // At once, as the loading screen's tour takes it; the lights before 12-24 took it only out of the instant mode.
+                bool Taken() => section.GetComponentsInChildren<ReflectionProbe>(true).Any(p => p.name == "Banquet hall reflection" && p.enabled && p.importance > 0);
+                int waited = 0;
+                for (; waited < 6 && !Taken(); waited++) yield return null;
+                bool atOnce = Taken();
+                if (!atOnce)
+                {
+                    ZoneLight.Instant = false;
+                    for (; waited < 40 && !Taken(); waited++) yield return null;
+                    ZoneLight.Instant = true;
+                }
+                if (reflectionNoted.Add(section.name))
+                    notes.AppendLine($"  {section.name}: its own reflection {(Taken() ? $"taken in {waited} frames, {(atOnce ? "at once" : "a face a frame")}" : "never came")}");
                 cam.transform.SetPositionAndRotation(at, way);
             }
+
+            readonly HashSet<string> reflectionNoted = new HashSet<string>();
 
             bool probeOn;
             ReflectionProbe probe;
@@ -1448,6 +1489,10 @@ namespace ChessFight.PawnRush.Editor
                 var picture = new Texture2D(width, height, TextureFormat.RGB24, false);
                 var rt = Target(runMsaa);
                 Look(new Dictionary<string, string>());
+                // A match's loading screen has been through the place first (RoundPrewarm: frame by frame, its light whole there).
+                cam.transform.position = GfxMapLights.Box(section.transform, out var room) ? section.transform.TransformPoint(room.center) : PointAt(route, length * .5f) + Vector3.up * 2f;
+                for (int i = 0; i < 6; i++) yield return null;
+                yield return Approach(section);
                 ZoneLight.Instant = false;
                 Time.captureFramerate = rate;
                 Time.timeScale = 1f;
