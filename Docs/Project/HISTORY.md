@@ -1,11 +1,12 @@
 # 변경 이력
+- 2026-12-24 저녁 · 작업 브랜치 `claude/project-thread-aitxma`(`48c868d5`)를 main에 합침(dy). R1151 독수리 · R1152와 R1156 봇 · R1155 붙잡기 탈출과 스킬 버프, `JY-skills-graphics-ai` · R1159 연습장 기물과 눈싸움. 프로토콜 v94, 연습장 방 `yardv` 3. Core 348 · 모의 세션 238 통과, dy PC의 Unity에서 배포용 빌드 성공(123초, 오류 0). 사용자 Unity · Steam 미확인.
 - 2026-12-24 · 작업 브랜치 `claude/project-thread-aitxma`에 main `6512882e`(R1157 · R1158 · R1160)와 `c884cf94`(R1162)를 합침. 겹친 코드는 교차 밧줄 한 줄 설명 하나로, 이 브랜치의 규칙(최대 4초, 함께 떨어질 수 있음)에 맞는 글을 남김. 스킬 아이콘 119장은 main 것이 그대로 들어옴. 반발력과 스킬 버프의 번호를 R1155로 모음. Linux 검사 Core 348 · 모의 세션 238 · 컴파일 통과, Unity · Steam 미확인.
 - 2026-12-24 R1159 · 연습장에서 다른 기물 다섯과 흑백을 골라 써 보고, 눈밭에서 눈싸움(뭉치기 · 던지기 · 돌 숨기기)을 할 수 있게 함. 연습 상대도 맞으면 되던짐. 온라인 연습장 버전 `yardv` 3(경기 프로토콜은 그대로). 작업 브랜치 `claude/project-thread-aitxma`, 12-28 심사용 빌드에 넣음(dy), 사용자 확인 전 — [연습장 설계 §6-D](../Player/PRACTICE_YARD_DESIGN_v0.2.md)
 - 2026-12-24 R1155(12-24) · 붙잡기 탈출: 클릭 수를 세는 대신 클릭마다 준 반발력을 쌓는다. `struggleByForce` 1이 기본, 0이면 12-23의 24번. 작업 브랜치 `claude/project-thread-aitxma`, 사용자 미확인 — [랩 문서](../RagdollLab/README.md)
 - 2026-12-24 R1152 · 방장 PC에서 봇의 계산이 한 번 실패해도 판 끝까지 서 있지 않고 2초 뒤 다시 감(`hostFailed`), 준비된 길에서 거듭 실패하면 길 셈으로, 잡은 오류를 `Player.log`에 남김(`BotWorld.Fault`). 작업 브랜치, 컴파일만 통과 — [BOTS §9-6](../Network/BOTS.md)
 - 2026-12-24 R1152 · 봇이 심사용 다섯 코스(정원 · 마차뜰 · 대계단 · 대연회장 · 천문대)에서 사람 기록으로 만든 준비된 길을 따라감(`RouteBook` · `RouteCourse` · `RoutePilot`, `Assets/Resources/BotRoutes`, `Tools/BotRoutes` · `Tools/BotBench`). JY PC 측정에서 모든 판 전원 통과. 작전실과 나머지 코스는 전의 길 셈. 작업 브랜치, 사람이 본 적 없음 — [BOTS §9](../Network/BOTS.md)
 - 2026-12-24 R1151 · 왕실 독수리 v3: main의 Tripo 독수리를 그대로 쓰고 움직이는 곳만 자른 모델(뼈 71), 느리고 깊은 날갯짓, 표정 열 가지, 폰의 감정표현에 대답하는 몸짓 다섯. 연습장 · 폰 러쉬 · 오프닝이 `Gameplay/EagleBody` 하나를 씀. 새로 만든 두 안(깃털마다 나눈 것, 통째)은 얼굴이 원본만 못해 쓰지 않음. 작업 브랜치, 사용자 확인 전.
-- 2026-12-24 R1155(12-24) · 폰 대각선 공격 넘어짐 1 → 1.5초, 퀸 무엄하다! 5 → 6초 · 이동 50 → 40 %. 작업 브랜치 `claude/project-thread-zljs1f`(`claude/project-thread-aitxma` 위), main 아님, Unity · Steam 미확인.
+- 2026-12-24 R1155(12-24) · 폰 대각선 공격 넘어짐 1 → 1.5초, 퀸 무엄하다! 5 → 6초 · 이동 50 → 40 %. main에 합침(12-24 저녁), Unity · Steam 미확인.
 - 2026-12-23 R1156 · AI 봇이 온라인에서도 막히면 스스로 빠져나옴(물러나기 · 돌기 · 다른 길 · 사람과 같은 R), 온라인에서 안 돌던 진행 시계를 돌림, 방장의 쓰지 않는 기록 글 없앰. 작업 브랜치, Unity · Steam 미확인.
 - 2026-12-23 R1155 · `JY-skills-graphics-ai`를 합침(프로토콜 v94). 잡혔을 때 연타 탈출 9번 → 24번, 여럿이 잡으면 한 명마다 +50 %(2.5배까지), 클릭마다 반응하는 연타 UI. 작업 브랜치 `claude/project-thread-aitxma`, Unity · Steam 미확인.
 - 2026-12-24 R1162 · HANDOFF.md를 1,239KB에서 94KB로. 지난 기록(R1144 ~ R966)과 옛 상태 · 할 일 · 안내는 원문 그대로 [기록 보관](../Archive/HANDOFF_LOG_R966_R1144.md)으로. 문서만, main에 커밋(12-24).

@@ -28,12 +28,15 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
-> **작업 브랜치 `claude/project-thread-aitxma`의 기록 다섯(R1159 · R1155 · R1152 · R1151 · R1156, 프로토콜 v94, main 아님, 모두 사용자 Unity · Steam 미확인).** 여기에는 짧게만 적고 원문은 [작업 브랜치 기록 원문](Docs/Archive/HANDOFF_LOG_AITXMA_2026-12-24.md)에 있다. 12-28 Steam 심사용 빌드는 이 브랜치에서 만든다. main의 오래된 기록은 main에서 옮긴다(여기서 옮기면 다음 병합 때 부딪친다).
+> **12-24 저녁에 main에 합친 dy 쪽 작업 다섯(R1159 · R1155 · R1152 · R1151 · R1156, 프로토콜 v94, 모두 사용자 Unity · Steam 미확인).** 작업 브랜치 `claude/project-thread-aitxma`에서 하던 것으로, 승규 님이 이어서 작업하고 점검용 빌드를 돌릴 수 있게 dy가 main에 올리라고 했다. 여기에는 짧게만 적고 원문은 [작업 브랜치 기록 원문](Docs/Archive/HANDOFF_LOG_AITXMA_2026-12-24.md)에 있다(그 글의 "main 아님"은 합치기 전의 말).
+> - **v93 빌드와는 서로 만나지 않는다.** 함께 시험하는 PC는 모두 새 빌드(v94)로 바꾼다.
+> - **빌드:** dy의 PC `Builds\12.24-main-1835`(커밋 `48c868d5`, 게임 내용은 이 합치기와 같다. 메뉴 "Build Windows release test"). 이전 시험 빌드 `12.24-review`는 지웠다.
+> - **안 넣은 것:** 대연회장 새 조명, 룩 성벽길 · 옷방 그래픽, 새 캐릭터 모델, 새 독수리 모델, 나머지 맵의 봇 → §3-1 "main 밖에 남은 dy 쪽 브랜치".
 
 > **R1159 · 2026-12-24 · 연습장에서 다른 기물과 흑백을 골라 써 보고 눈싸움을 한다 (연습장 방 버전 3):** dy: "다른 기물들도 연습장에서 써볼 수 있었으면 좋겠어 … 눈싸움", 조사 보고 뒤 "연습장은 (1번이랑 2번만) 넣어. 색이란 건 그 흑백 바꾸는 거 말하는 거야."
 > - **기물과 흑백:** 체스판과 눈밭 사이의 발판을 밟고 잡기 키를 누르면 바뀐다. 흑으로 바꾸면 편도 바뀐다. `PracticeYard/YardPieces.cs`.
 > - **눈싸움:** 눈 위에서 Q를 0.5초 누르면 뭉치고 왼쪽 클릭으로 던진다. Q를 0.8초 더 누르면 돌을 넣는다(맞으면 1초 넘어짐). `YardSnow*.cs` · `RagdollPawn.Snow.cs` · 숫자 `Core/SnowRules.cs`.
-> - **12-28 심사용 빌드에 넣는다**(dy 카드 "28일 빌드에 넣기"). 그 전에 두 사람이 Steam으로 함께 해 봐야 한다: [VALIDATION R1159](Docs/Network/VALIDATION.md) 10 ~ 13번. 시험 빌드는 dy의 PC에 있다(폴더 `12.24-review`, 메뉴 "Build Windows release test"). 이 메뉴의 장면 목록에 튜토리얼과 연습장이 빠져 있던 것을 고쳤으니(`0b2cda26`) 심사용 빌드도 그 뒤에 만든다.
+> - **12-28 심사용 빌드에 넣는다**(dy 카드 "28일 빌드에 넣기"). 그 전에 두 사람이 Steam으로 함께 해 봐야 한다: [VALIDATION R1159](Docs/Network/VALIDATION.md) 10 ~ 13번. 시험 빌드는 dy의 PC에 있다(폴더 `12.24-main-1835`, 메뉴 "Build Windows release test"). 이 메뉴의 장면 목록에 튜토리얼과 연습장이 빠져 있던 것을 고쳤으니(`0b2cda26`) 심사용 빌드도 그 뒤에 만든다.
 > - AI가 Unity에서 돌린 연습장 자동 점검 201개 통과(`042171b0`). 흑백이 편까지 바꾸는 것, 눈덩이가 편을 가리지 않는 것, Q 키, 모든 숫자는 AI가 고름. 자세한 것은 [연습장 설계 §6-D](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md).
 
 > **R1155 · 2026-12-23 ~ 24 · JY 브랜치(`JY-skills-graphics-ai`) 합치기, 붙잡기 탈출, 스킬 둘 버프:**
@@ -141,8 +144,8 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
-| 프로토콜 | **v94**(`SteamSession.Protocol`, 이 작업 브랜치 R1155. main은 v93, R1138), 연습장 방 `yardv` 3(R1159, main은 2). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
-| 작업 브랜치 `claude/project-thread-aitxma` | **12-28 Steam 심사용 빌드를 만드는 곳.** main `c884cf94`까지 + `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159. main에 합치는 것은 dy가 말할 때만 |
+| 프로토콜 | **v94**(`SteamSession.Protocol`, R1155. 12-24 저녁 전의 main은 v93이라 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
+| 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(dy).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
 | Unity | 6000.3.11f1, Windows, URP 17.3, 레거시 Input Manager(Old) |
 | 렌더 설정(R719) | URP `PC_RPAsset`(Forward+ · SRP Batcher), `Mobile_RPAsset`('낮음' · Forward). **GPU Resident Drawer · GPU 가림 컬링은 끔**(승규 결정 11-19, [GPU_RESIDENT_DRAWER](Docs/Environment/GPU_RESIDENT_DRAWER.md)) |
@@ -154,13 +157,13 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 폰 러쉬 온라인 | 로비의 폰 러쉬 = `PawnRush_Round`(매치 번호로 판 결정, 골 팀 과반 승리). Course01은 `Assets/Prototype/PawnRush`에 남고 로비에서는 안 엶 |
 | 미니게임 규모(R543) | 크기 · 개수 · 진척이 경기를 시작한 인원(3 ~ 6)에 따라 달라짐(Core `MiniGameScale`, [규칙 §14](Docs/PawnRush/PAWN_RUSH_MINIGAMES_v1.md)) |
 | 낙오자 구제 | 쉬운 길 14비트(R1055 ~ R1059) + 독수리 구간 스킵(R1131, [문서](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md)) |
-| 폰 러쉬 스킬 | 체계 R965(기본 칸 2개, 스킬트리 F2는 방 생성 방의 방장만) · 만났을 때의 규칙 R1034 · 팀 재질 R996 · 아이콘 R1158 · 작업 브랜치는 JY의 스킬 변경과 대각선 공격 · 무엄하다! 버프(R1155) |
-| 붙잡기 탈출(R1155, 작업 브랜치) | 클릭마다 준 반발력을 쌓아 버티는 힘을 넘으면 풀림. 한 명에게서 3초 안팎, 잡은 사람이 한 명 늘 때마다 +50 % → [랩 "버둥대기"](Docs/RagdollLab/README.md) |
-| 왕실 독수리(R1151, 작업 브랜치) | 연습장 · 폰 러쉬 구제 · 오프닝이 한 코드. 표정 열 가지, 폰의 감정표현에 대답 → [만드는 법](ArtSource/Tutorial/README.md) |
+| 폰 러쉬 스킬 | 체계 R965(기본 칸 2개, 스킬트리 F2는 방 생성 방의 방장만) · 만났을 때의 규칙 R1034 · 팀 재질 R996 · 아이콘 R1158 · JY의 스킬 변경과 대각선 공격 · 무엄하다! 버프(R1155) |
+| 붙잡기 탈출(R1155) | 클릭마다 준 반발력을 쌓아 버티는 힘을 넘으면 풀림. 한 명에게서 3초 안팎, 잡은 사람이 한 명 늘 때마다 +50 % → [랩 "버둥대기"](Docs/RagdollLab/README.md) |
+| 왕실 독수리(R1151) | 연습장 · 폰 러쉬 구제 · 오프닝이 한 코드. 표정 열 가지, 폰의 감정표현에 대답 → [만드는 법](ArtSource/Tutorial/README.md) |
 | 🔒 소드 파이트 | 확정판 하나(`SwordVariant.Final`, R1025). **§4 규칙 16 — 사용자 본인 말 없이는 바꾸지 않음** |
 | 네트워크 | 폰 러쉬 6 대 6(R1134)과 소드 파이트 4 대 4(R1054)는 스냅샷 초당 60장 + 안정장치. 경기 중에도 물리 담당이 넘어감(R536 · R1052). 방장이 아닌 사람의 스킬 판정은 누른 사람이 본 그림으로도 고름(R1137) |
-| 봇 | 시험 규칙인 방에서 물리 담당 PC가 규칙 기반 두뇌를 돌림(R1124, 비용 고침 R1149 → [BOTS](Docs/Network/BOTS.md)). 작업 브랜치에서는 심사용 다섯 코스를 준비된 길로 가고(R1152) 막히면 스스로 빠져나옴(R1156) |
-| 매칭 연습장(R1159, 작업 브랜치) | 다른 기물 · 흑백 · 눈싸움 → [연습장 설계 §6-D](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md) |
+| 봇 | 시험 규칙인 방에서 물리 담당 PC가 규칙 기반 두뇌를 돌림(R1124, 비용 고침 R1149 → [BOTS](Docs/Network/BOTS.md)). 심사용 다섯 코스는 준비된 길로 가고(R1152) 막히면 스스로 빠져나옴(R1156) |
+| 매칭 연습장(R1159) | 다른 기물 · 흑백 · 눈싸움 → [연습장 설계 §6-D](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md) |
 | 로비 · 메뉴 | R1135 ~ R1148 · R1157 · R1160: 로비 · 모드 선택 · 방 · 매칭 · 결과 · 경기 메뉴 · 연습장 · 튜토리얼이 한 벌 → [UI](Docs/Architecture/UI.md). 칼 스킨 15종은 모양만, 값과 보상은 임시 |
 | 전적 · 순위 | Steam 순위표는 폰 러쉬 · 소드 파이트 둘, 순위 판만 셈(랜덤 매칭 · 봇 없음 · 각 팀 사람 2명 이상 · 20판부터, R745). 방 생성 판은 따로 셈(R1052) |
 | 언어(R747) | 한국어 원문이 키. 영어 · 간체 중국어 켜짐, 러시아어는 `@ready 0` |
@@ -221,21 +224,21 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1163**부터 기록한다(R1161은 12-24에 다른 세션이 로비 화면 작업에 쓰는 중). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. 작업 브랜치 `claude/project-thread-aitxma`에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다).
+다음 새 요청은 **R1163**부터 기록한다(R1161은 12-24에 다른 세션이 로비 화면 작업에 쓰는 중). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24), R1171 캐릭터 모델(`claude/project-thread-0zmpva`).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
 
-- **12-28 심사용 빌드(작업 브랜치 `claude/project-thread-aitxma`):** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 dy가 하자고 하면 따로 만든다.
-- **R1151 독수리(작업 브랜치):** 새 3D의 몸 손질 → 선 자세로 펴기 → 삼각형 줄이고 굽기 → 뼈대 · 움직임 · 표정 옮기기 → Unity 점검. 새 모델이 지금 것보다 나을 때만 바꾼다.
-- **R1152 · R1156 봇(작업 브랜치):** 방 생성 방 + 봇 열하나로 심사용 여섯 코스에서 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 나머지 코스는 길 기록이 끝까지 이어지는 것부터(1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5는 F1 비행 없이 끝까지 간 기록이 더 있어야 함).
+- **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 dy가 하자고 하면 따로 만든다.
+- **R1151 독수리(새 모델은 아직 main에 없음):** 새 3D의 몸 손질 → 선 자세로 펴기 → 삼각형 줄이고 굽기 → 뼈대 · 움직임 · 표정 옮기기 → Unity 점검. 새 모델이 지금 것보다 나을 때만 바꾼다.
+- **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 심사용 여섯 코스에서 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 나머지 코스는 길 기록이 끝까지 이어지는 것부터(1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5는 F1 비행 없이 끝까지 간 기록이 더 있어야 함).
 - **UI/UX → AI 봇 → Steam 심사**([작업 계획](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md)): 사용자의 촬영 가이드가 오면 모드 그림을 찍어 넣는다(그 전에는 찍지 않음). 심사 빌드에서 플레이 기록 · 로그 공유를 빼는 것(K24)은 Steam 차례에.
-- **새 빌드(v93)로 볼 것**, 표는 모두 [VALIDATION](Docs/Network/VALIDATION.md): R1157(가장 먼저 파티로 다시 매칭) · R1158 · R1160 · R1149와 R1150(봇 여섯인 판에서 물리 담당 PC의 `[프레임]` 줄) · R1137 · R1138 · R1135.
+- **새 빌드(v94)로 볼 것**, 표는 모두 [VALIDATION](Docs/Network/VALIDATION.md): R1157(가장 먼저 파티로 다시 매칭) · R1158 · R1160 · R1149와 R1150(봇 여섯인 판에서 물리 담당 PC의 `[프레임]` 줄) · R1137 · R1138 · R1135.
 - **R1134 폰 러쉬 6 대 6 초당 60번**은 세 단계로 본다: PC 2대 + 봇 10 → **방장 + 3명 + 봇 8** → 사람 12명. 방장 Player.log의 `초당 60번 회선 시험` · `물리 담당으로 보낸 …` 줄. 문제가 있으면 개발 빌드 `-latencyBefore=5` 또는 `PawnRushBudgetBytes`를 `128 * 1024`로.
 - **R1127 카메라 실루엣(⑥)**: 국왕 집무실 · 초상화 회랑에서 본다. 안 보이면 콘솔의 `[CameraSilhouette]` 줄, 그다음 `Tools/Run-CameraSilhouette.ps1`(실루엣을 고친 뒤에도 돌린다).
 - **R1131 독수리 구간 스킵**: 메인 기획자가 코스 시험 F6으로 타 보고 피드백. 남은 것은 [문서 §8](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 12차.
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
-- **작업 브랜치 `claude/project-thread-aitxma`를 main에 합치기**(dy 승인 뒤): `JY-skills-graphics-ai`는 여기에 이미 합쳐져 있다(R1155). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
+- **main 밖에 남은 dy 쪽 브랜치**(합치는 것은 dy가 말할 때): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
 ### 3-2. 사용자의 답을 기다리는 것
@@ -374,7 +377,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 온라인에서만 깨지는 장치 · 판이 어두움 · 카메라 울렁임 | [PITFALLS 11 · 157 ~ 162](Docs/Environment/PITFALLS.md) · [DECISIONS R1118](Docs/Project/DECISIONS.md) | `ObstacleClock`(온라인 = 유닉스 초) · `Obstacle.Leapt` · `GfxMapLights` · `CameraShells` · `FallDistanceRespawn` |
 | 스킬의 온라인 판정 | [SKILLS_ONLINE](Docs/Network/SKILLS_ONLINE.md)(§18 · §20 · §21 되감기) | `RagdollPawn.SkillLag` · Core `SkillLag` · `SkillTrail` |
 | 멀티 판 봇 두뇌 | [BOTS §7 · §8](Docs/Network/BOTS.md) → JY의 `docs/bot-status.md`(`bot-cloud`) | `MatchBotBrains` · `SteamPawnRushLink.Bots` · `LabNetLink.Sword` · `BotPlay/` |
-| **봇의 준비된 길**(R1152, 작업 브랜치: 코스마다 길 파일, 새 코스 넣기, 맵을 고친 뒤 봇이 헛디딤) | [BOTS §9](Docs/Network/BOTS.md) → [Tools/BotRoutes](Tools/BotRoutes/README.md) · [Tools/BotBench](Tools/BotBench/README.md) | `BotPlay/RouteBook.cs`(어느 코스가 쓰나 `InUse`) · `RouteCourse*` · `RoutePilot*` · `Assets/Resources/BotRoutes` |
+| **봇의 준비된 길**(R1152: 코스마다 길 파일, 새 코스 넣기, 맵을 고친 뒤 봇이 헛디딤) | [BOTS §9](Docs/Network/BOTS.md) → [Tools/BotRoutes](Tools/BotRoutes/README.md) · [Tools/BotBench](Tools/BotBench/README.md) | `BotPlay/RouteBook.cs`(어느 코스가 쓰나 `InUse`) · `RouteCourse*` · `RoutePilot*` · `Assets/Resources/BotRoutes` |
 | 플레이 로그 모으기 | [PLAY_LOGS](Docs/Network/PLAY_LOGS.md) | Core `PlayLogShare` · `SteamPlayLogs` |
 | 움직임 기록(AI 학습용) | [PLAY_RECORDS](Docs/Network/PLAY_RECORDS.md)(소드 파이트 §7) | `PawnRushPlayRecord` · `SwordFightPlayRecord` |
 
