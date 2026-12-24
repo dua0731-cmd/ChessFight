@@ -44,6 +44,12 @@ namespace ChessFight.PawnRush.Editor
         static void Watch()
         {
             if (!EditorApplication.isPlaying) { EditorApplication.update -= Watch; return; }
+            // PITFALLS: the console's Error Pause (an editor setting of this PC) stops Play at any error, the editor's own too.
+            if (EditorApplication.isPaused)
+            {
+                EditorApplication.isPaused = false;
+                Log(Clock("let go of a pause"));
+            }
             if (EditorApplication.timeSinceStartup - began < GiveUp) return;
             Check("D0 run", false, "not done after " + F(GiveUp) + " s;" + Clock("the end"));
             End();
@@ -183,14 +189,20 @@ namespace ChessFight.PawnRush.Editor
                 float most = 0f, apart = 0f;
                 var collider = drums[3].transform.Find("Drum").GetComponent<Collider>();
                 var drawn = drums[3].GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).ToArray();
+                var first = new Dictionary<MeshRenderer, Quaternion>();
                 for (float t = 0f; t < 8f; t += Time.fixedDeltaTime)
                 {
                     yield return new WaitForFixedUpdate();
                     foreach (var d in drums) most = Mathf.Max(most, Vector3.Angle(d.transform.up, Vector3.up));
-                    if (drawn.Length > 0) apart = Mathf.Max(apart, Quaternion.Angle(Quaternion.Inverse(drums[3].transform.rotation) * drawn[0].transform.rotation, drawn[0].transform.localRotation));
+                    foreach (var r in drawn)
+                    {
+                        var turn = Quaternion.Inverse(collider.transform.rotation) * r.transform.rotation;
+                        if (!first.TryGetValue(r, out var was)) first[r] = turn;
+                        else apart = Mathf.Max(apart, Quaternion.Angle(was, turn));
+                    }
                 }
                 Check("D1 an empty drum rocks", most > 4f && most < 12f, "up to " + F(most) + " degrees");
-                Log("      drawn under drum 4: " + string.Join(", ", drawn.Select(r => r.name).Distinct().Take(6)) + "; collider " + collider.GetType().Name);
+                Log("      drawn under drum 4: " + string.Join(", ", drawn.Select(r => r.name).Distinct().Take(6)) + "; collider " + collider.GetType().Name + "; the drawn parts and the collider turned apart by up to " + F(apart) + " degrees");
                 yield return Shot("empty", drums[3].transform.position);
 
                 // D2, D3: a pawn that does nothing, in the middle and by either side
@@ -198,7 +210,7 @@ namespace ChessFight.PawnRush.Editor
                 {
                     var pawn = Put(drums[2], side);
                     float stayed = 0f, lean = 0f, high = 0f;
-                    bool on = true, shot = false;
+                    bool on = true, shot = false, near = false;
                     for (; stayed < 15f && on; stayed += Time.fixedDeltaTime)
                     {
                         yield return new WaitForFixedUpdate();
@@ -208,6 +220,7 @@ namespace ChessFight.PawnRush.Editor
                         if (stayed > 1f) high = Mathf.Max(high, over);
                         on = pawn.At.y > drums[2].transform.position.y - 1.6f;
                         if (!shot && lean > 11f) { shot = true; yield return Shot("one_side" + F(side), drums[2].transform.position); }
+                        if (!near && stayed > .7f) { near = true; yield return Shot("feet" + F(side), pawn.At + Vector3.down * .6f, true); }
                     }
                     string told = (on ? "still on after " : "in the water after ") + F(stayed) + " s, the drum up to " + F(lean) + " degrees, its hips up to " + F(high) + " m over the top";
                     if (side == 0f) Check("D2 idle in the middle holds a while", stayed > 5f, told);
@@ -327,22 +340,18 @@ namespace ChessFight.PawnRush.Editor
                 var driver = go.GetComponentInChildren<ICharacterDriver>();
                 if (driver is ITeamAssignable member) member.AssignTeam(Teams.White);
                 // The Pawn Rush physics (this assembly does not know the ragdoll's own types).
-                var physics = driver.GetType().GetProperty("PawnRushPhysics");
-                if (physics != null) physics.SetValue(driver, Activator.CreateInstance(physics.PropertyType));
-                else
-                {
-                    var field = driver.GetType().GetField("PawnRushPhysics");
-                    if (field == null) throw new InvalidOperationException("no PawnRushPhysics on the pawn");
-                    field.SetValue(driver, Activator.CreateInstance(field.FieldType));
-                }
+                var body = go.GetComponentsInChildren<MonoBehaviour>(true).FirstOrDefault(c => c != null && c.GetType().GetProperty("PawnRushPhysics") != null);
+                if (body == null) throw new InvalidOperationException("no PawnRushPhysics on the pawn");
+                var physics = body.GetType().GetProperty("PawnRushPhysics");
+                physics.SetValue(body, Activator.CreateInstance(physics.PropertyType));
                 return new Pawn { go = go, driver = driver, hips = driver.FollowTarget.GetComponent<Rigidbody>() };
             }
 
             // From the way's west, a little up: the side to side lean is seen square on.
-            IEnumerator Shot(string name, Vector3 at)
+            IEnumerator Shot(string name, Vector3 at, bool close = false)
             {
                 yield return null;   // WaitForEndOfFrame never comes in batch mode
-                eye.transform.position = at + Dir(new Vector3(-9.5f, 3.2f, 0f));
+                eye.transform.position = at + Dir(close ? new Vector3(-2.6f, .45f, 0f) : new Vector3(-9.5f, 3.2f, 0f));
                 eye.transform.rotation = Quaternion.LookRotation(at - eye.transform.position);
                 eye.fieldOfView = 55f;
                 const int width = 1600, height = 900;
