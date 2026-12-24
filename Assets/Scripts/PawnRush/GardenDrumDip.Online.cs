@@ -4,39 +4,38 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // R544 (승규 11-10, "온라인은 따로 만들어"): who is on a floating drum and how they move, the same way on every PC.
+    // R544 (승규 11-10, "온라인은 따로 만들어"): who is on a floating drum and how hard they land, the same way on every PC.
     // The host runs every piece's physics; a client draws them as puppets posed from the host's snapshots (RagdollPawn
     // puppet mode: kinematic bodies, no velocity of their own). So each PC watches the pieces it draws:
     //   the host's pieces   their physics velocity (ImportedObstacleActor.Velocity)
-    //   a client's puppets  how far they moved since the last frame, smoothed over the snapshots' steps
-    // and every PC leans and sinks its drums from the same positions - a client a snapshot's delay after the host, on
-    // the moment it sees the piece land. Nothing new goes over the wire: the positions are already there.
+    //   a client's puppets  how far they moved since the last step, smoothed over the snapshots' steps
     // Pieces are followed from Watch m above the top, so a puppet's fall speed is known by the time it lands.
+    // R1173: once a physics step, and heights are measured off the leaning top, not a level one.
     public sealed partial class GardenDrumDip
     {
-        const float Watch = 4f;                 // m over the top where pieces are followed
+        const float Watch = 4f;                  // m over the top where pieces are followed
         const float OnTop = .45f, OffTop = .65f; // m over the top: a piece's feet count as on it / off it again
-        const float Rearm = .5f;                // s out of sight before a piece is followed afresh
+        const float Under = .3f;                 // m under the top they may be
+        const float Rearm = .5f;                 // s out of sight before a piece is followed afresh
 
-        struct Rider { public Vector2 offset, walk; }
         sealed class Track { public Vector3 last, velocity; public float seen; public bool on, fresh; }
 
-        readonly List<Rider> riders = new List<Rider>();
-        int riderKey;                           // R635: which pieces are on it (changes when one steps on or off)
+        Vector2 load;                            // the standing pieces' offsets, summed (section east, north; 1 = the edge)
+        readonly List<ImportedObstacleActor> standing = new List<ImportedObstacleActor>();
         readonly Dictionary<ImportedObstacleActor, Track> tracks = new Dictionary<ImportedObstacleActor, Track>();
         readonly HashSet<ImportedObstacleActor> seen = new HashSet<ImportedObstacleActor>();
-        readonly Collider[] hits = new Collider[128];
+        static readonly Collider[] hits = new Collider[256];   // twelve ragdolls' parts
 
         void Gather(float t, float dt)
         {
-            riders.Clear();
-            riderKey = 0;
+            standing.Clear();
+            load = Vector2.zero;
             seen.Clear();
-            var box = deck.bounds;
-            float top = box.max.y, radius = Mathf.Max(.1f, box.extents.x);
-            int n = Physics.OverlapBoxNonAlloc(new Vector3(box.center.x, top + Watch * .5f, box.center.z),
-                new Vector3(box.extents.x + .3f, Watch * .5f, box.extents.z + .3f), hits, Quaternion.identity, ~0,
-                QueryTriggerInteraction.Ignore);
+            var top = transform.position;        // its root is the middle of its top
+            var up = transform.up;
+            float reach = radius + .3f, low = radius * .3f;   // the low edge hangs under the middle
+            int n = Physics.OverlapBoxNonAlloc(top + Vector3.up * ((Watch - low) * .5f), new Vector3(reach, (Watch + low) * .5f, reach),
+                hits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 var actor = ImportedObstacleActor.Find(hits[i]);
@@ -58,18 +57,18 @@ namespace ChessFight.PawnRush
                 k.last = p;
                 k.seen = t;
 
-                var off = new Vector2(p.x - box.center.x, p.z - box.center.z);
-                bool over = off.magnitude < radius + .2f && p.y > top - .3f;
-                bool on = over && p.y < top + (k.on ? OffTop : OnTop);
-                var offset = Vector2.ClampMagnitude(off / radius, 1f);
-                var walk = Vector2.ClampMagnitude(new Vector2(k.velocity.x, k.velocity.z) / LeanSpeed, 1f);
+                var off = p - top;
+                float over = Vector3.Dot(off, up);
+                off -= up * over;
+                bool on = off.magnitude < radius + .2f && over > -Under && over < (k.on ? OffTop : OnTop);
+                var flat = ToSection(off) / radius;
+                var offset = Vector2.ClampMagnitude(new Vector2(flat.x, flat.z), 1f);
                 // A puppet first seen already on it came on from the side, its fall unknown: a light landing.
-                if (on && !k.on) Land(offset, walk, k.fresh && !simulated ? 3f : -k.velocity.y);
+                if (on && !k.on) Land(offset, k.fresh && !simulated ? 3f : -k.velocity.y);
                 k.on = on;
                 if (!on) continue;
-                riders.Add(new Rider { offset = offset, walk = walk });
-                // the same whatever order the overlap lists them in (the actor is a plain class: its identity hash)
-                riderKey ^= System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(actor) * 16777619;
+                standing.Add(actor);
+                load += offset;
             }
             // A piece gone from over the drum is off it, even if it comes back before it is followed afresh.
             foreach (var pair in tracks)
