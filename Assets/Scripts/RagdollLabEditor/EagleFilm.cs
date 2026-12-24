@@ -23,13 +23,16 @@ namespace ChessFight.RagdollLab.Editor
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.RagdollLab.Editor.EagleFilm.RunBatch -logFile &lt;file&gt;
     /// Results: Logs/EagleFilm/eagle.mp4 (H.264, Unity's own encoder, 30 a second of the scene's time), a picture from
     /// the middle of every part (NN_name.jpg) and film.txt (when each part begins). It needs a graphics device.
+    /// RunOpeningBatch films the tutorial's opening the same way (Logs/EagleFilm/Opening): the ride as the player sees it,
+    /// then from the side as the eagle comes down, lies there, gets up and flies off.
     /// It shows how the eagle looks; it checks nothing.
     /// </summary>
     [InitializeOnLoad]
     public static class EagleFilm
     {
-        const string ActiveKey = "ChessFight.R1151.Film.Play", ExitKey = "ChessFight.R1151.Film.Exit", CodeKey = "ChessFight.R1151.Film.Code";
-        const string Folder = "Logs/EagleFilm", Report = "film.txt", Film = "eagle.mp4";
+        const string ActiveKey = "ChessFight.R1151.Film.Play", ExitKey = "ChessFight.R1151.Film.Exit", CodeKey = "ChessFight.R1151.Film.Code",
+                     OpeningKey = "ChessFight.R1151.Film.Opening";
+        const string Report = "film.txt";
         const int Fps = 30, Width = 1280, Height = 720;
         const float RealLimit = 900f;            // s of real time at most
 
@@ -56,8 +59,13 @@ namespace ChessFight.RagdollLab.Editor
         static Vector3 eye, look;
         static bool coachHad, coachWas;
 
+        static bool Opening => SessionState.GetBool(OpeningKey, false);
+        static string Folder => Opening ? "Logs/EagleFilm/Opening" : "Logs/EagleFilm";
+        static string Film => Opening ? "opening.mp4" : "eagle.mp4";
+
         static EagleFilm()
         {
+            if (SessionState.GetBool(ActiveKey, false)) TutorialIntro.InBatchForTest = Opening;
             EditorApplication.playModeStateChanged += OnPlayMode;
             if (SessionState.GetBool(ExitKey, false) && !EditorApplication.isPlayingOrWillChangePlaymode)
                 EditorApplication.delayCall += CompleteExit;
@@ -73,14 +81,22 @@ namespace ChessFight.RagdollLab.Editor
         }
 
         [MenuItem("ChessFight/Development/Practice Yard/Film the eagle (R1151)", false, 24)]
-        public static void RunBatch()
+        public static void RunBatch() => Run(false);
+
+        [MenuItem("ChessFight/Development/Tutorial/Film the opening (R1151)", false, 24)]
+        public static void RunOpeningBatch() => Run(true);
+
+        static void Run(bool opening)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            SessionState.SetBool(OpeningKey, opening);
+            TutorialIntro.InBatchForTest = opening;
             Directory.CreateDirectory(Folder);
             foreach (var old in Directory.GetFiles(Folder, "*.jpg")) File.Delete(old);
-            File.WriteAllText(Path.Combine(Folder, Report), "R1151: the practice yard's eagle, filmed (" + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + ")\n");
-            EditorSceneManager.OpenScene(RagdollLabBuilder.PracticeYardScenePath);
+            File.WriteAllText(Path.Combine(Folder, Report), "R1151: " + (opening ? "the tutorial's opening" : "the practice yard's eagle") + ", filmed ("
+                              + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + ")\n");
+            EditorSceneManager.OpenScene(opening ? RagdollLabBuilder.TutorialScenePath : RagdollLabBuilder.PracticeYardScenePath);
             SessionState.SetBool(ActiveKey, true);
             SessionState.SetBool(ExitKey, false);
             SessionState.SetInt(CodeKey, 1);
@@ -127,7 +143,8 @@ namespace ChessFight.RagdollLab.Editor
             coachHad = GameSettings.Has(YardFlightCoach.DoneKey);
             coachWas = GameSettings.Bool(YardFlightCoach.DoneKey, false);
             GameSettings.SetBool(YardFlightCoach.DoneKey, true);
-            Plan();
+            if (Opening) PlanOpening();
+            else Plan();
             EditorApplication.update -= Tick;
             EditorApplication.update += Tick;
         }
@@ -160,6 +177,22 @@ namespace ChessFight.RagdollLab.Editor
             view.fieldOfView = fov;
         }
 
+        // What the player sees: the game's own camera.
+        static void AsThePlayer()
+        {
+            var main = Camera.main;
+            if (main == null) return;
+            view.transform.SetPositionAndRotation(main.transform.position, main.transform.rotation);
+            view.fieldOfView = main.fieldOfView;
+        }
+
+        // The sky, and what is drawn at all, as the game's camera has it.
+        static void LikeTheGames()
+        {
+            var main = Camera.main;
+            if (main != null) { view.clearFlags = main.clearFlags; view.backgroundColor = main.backgroundColor; view.cullingMask = main.cullingMask; }
+        }
+
         // Beside the eagle in the air: `off` in its own heading's directions (right, up, ahead).
         static void Chase(YardEagle e, Vector3 off, float fov, float ease, float yaw) => See(e.Position + Quaternion.Euler(0f, yaw, 0f) * off, e.Position + Vector3.up * .15f, fov, ease);
 
@@ -179,8 +212,7 @@ namespace ChessFight.RagdollLab.Editor
                 right = Quaternion.Euler(0f, e.Perch.yaw, 0f) * Vector3.right;
                 between = Vector3.Lerp(e.Home, e.RingCentre, .4f);
                 between.y = e.Home.y + .15f;
-                var main = Camera.main;
-                if (main != null) { view.clearFlags = main.clearFlags; view.backgroundColor = main.backgroundColor; view.cullingMask = main.cullingMask; }
+                LikeTheGames();
                 Stand(.25f);
             });
             Add("perch", 3f, null, t => See(Eagle.Home + ahead * 4.4f - right * (2.6f - .25f * t) + Vector3.up * .9f, Eagle.Home + Vector3.up * .25f, 38f));
@@ -237,9 +269,38 @@ namespace ChessFight.RagdollLab.Editor
             Add("surge", 1f, () => Eagle.DriveForTest(new Vector2(0f, -1f), jump: true), t => { if (t > .1f) Eagle.DriveForTest(new Vector2(0f, -1f)); Chase(Eagle, new Vector3(-3.6f, .5f, 4.4f), 46f, .3f, 180f); });
             Add("cry", 1.2f, () => Eagle.CryForTest(), t => See(Eagle.HeadNow + new Vector3(1.3f, .1f, -2.3f), Eagle.HeadNow, 42f, .2f));
 
+            // Low over the moat south of the yard, the feet in the water (where PracticeYardValidation's F16 measures it).
+            Unseen("down to the water", 2.2f, () => Fly(new Vector3(35f, -3f, -42f), 270f, 45f, new Vector2(0f, 1f)));
+            Add("skim", 2.4f, null, t => Chase(Eagle, new Vector3(3.6f, -.1f, 1.8f), 46f, .08f, 270f));
+
+            // The rider's own view: straight on, a turn, a look down past the head.
+            Unseen("up to speed", 2.2f, () => Fly(new Vector3(-34f, 8f, -24f), 60f, L.LevelPitch, new Vector2(0f, 1f)));
+            Add("as_the_rider", 5f, null, t =>
+            {
+                Look(60f - 70f * Mathf.SmoothStep(0f, 1f, (t - 1.2f) / 2f), Mathf.Lerp(L.LevelPitch, 32f, Mathf.SmoothStep(0f, 1f, (t - 3.4f) / 1.2f)));
+                AsThePlayer();
+            });
+
             // Home with the rider still on (the get-off key held, high up), and down onto the perch.
             Unseen("going home", 20f, () => Eagle.DriveForTest(Vector2.zero, use: true), () => Eagle.Now == YardEagle.Mode.Landing || Eagle.Now == YardEagle.Mode.Perched, () => Eagle.StopDrivingForTest());
             Add("landing", 5f, () => YardEagle.AutoBoardForTest = false, t => See(Eagle.Home + ahead * 6.4f - right * 3.6f + Vector3.up * .7f, Eagle.Position + Vector3.up * .1f, 48f, .15f));
+        }
+
+        // The tutorial's opening, once through (TutorialIntro plays it by its own clock).
+        static void PlanOpening()
+        {
+            TutorialIntro intro = null;
+            Vector3 ahead = Quaternion.Euler(0f, TutorialLayout.StartYaw, 0f) * Vector3.forward, right = Vector3.Cross(Vector3.up, ahead);
+            void Until(string name, float from, float to, Action<float> each) => Add(name, to - from, null, each, () => !intro.gameObject.activeSelf);
+            void FromTheSide(float back, float aside, float up, float fov) =>
+                See(TutorialLayout.Start - ahead * back + right * aside + Vector3.up * up, intro.transform.position + Vector3.up * .1f, fov, .12f);
+
+            Add("settle", 20f, null, null, () => (intro = Object.FindFirstObjectByType<TutorialIntro>()) != null && TutorialIntro.Clock > 0f, LikeTheGames, false);
+            Until("ride", 0f, 8.8f, t => AsThePlayer());
+            Until("landing", 8.8f, 11.7f, t => FromTheSide(4.5f, 6.2f, 1.3f, 50f));
+            Until("winded", 11.7f, 14.2f, t => FromTheSide(-.6f, 3.6f, 1f, 46f));
+            Until("getting_up", 14.2f, 15.8f, t => FromTheSide(-1.2f, 3.9f, 1f, 48f));
+            Until("leaving", 15.8f, 19f, t => FromTheSide(-1.2f, 4.6f, .9f, 54f));
         }
 
         // The ridden eagle somewhere at once, flying that way.

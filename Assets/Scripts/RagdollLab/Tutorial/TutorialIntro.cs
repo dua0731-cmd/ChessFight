@@ -10,7 +10,7 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// The tutorial's opening (R839, user 11-25: "시작 초기에 독수리가 날 때 폰이 독수리 위에 올라가서 맵 안에 우스광 스럽게 착지
     /// 하는 연출"): the royal eagle (Assets/Art/Tutorial/Models/TU_Eagle.fbx - since R1105 the carved one-piece eagle of
-    /// ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py, since R1151 the one of ArtSource/Tutorial/EagleR1151/Whole) flies in
+    /// ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py, since R1151 the one of ArtSource/Tutorial/EagleR1151/FromArt) flies in
     /// over the south wall with the player's pawn standing on its back, comes down too fast, stumbles, belly-flops and
     /// skids across the yard; the pawn is thrown off over its head and tumbles to the start. The eagle lies winded,
     /// lifts and shakes its head, gets up, ruffles itself, and flaps off over the north wall. The first lesson waits
@@ -41,6 +41,8 @@ namespace ChessFight.RagdollLab
         public static bool Riding { get; private set; }
         /// <summary>Seconds into the opening; 0 until its clock runs (TutorialMusic starts with it).</summary>
         public static float Clock { get; private set; }
+        /// <summary>For the film of it (EagleFilm): it plays in batch mode as well.</summary>
+        public static bool InBatchForTest;
 
         // Seconds: the approach (a lap round the yard), the landing (feet, hops, belly slide), lying winded, getting up, leaving.
         const float Approach = 10f, Landing = 1.7f, Dazed = 2.5f, Rise = 1.6f, Leave = 3.4f;
@@ -70,7 +72,7 @@ namespace ChessFight.RagdollLab
         void Awake()
         {
             Clock = 0f;
-            if (!Application.isBatchMode) eagle = new EagleBody(transform);
+            if (!Application.isBatchMode || InBatchForTest) eagle = new EagleBody(transform);
             if (eagle == null || !eagle.Whole)
             {
                 gameObject.SetActive(false);
