@@ -26,8 +26,9 @@ namespace ChessFight.Game
         // field has the keys) and the chat box is hidden.
         public static bool Showing => current != null;
         static NameScreen current;
-        /// <summary>It lies over the whole window: what is under it need not be drawn.</summary>
-        public static bool Covers => current != null && current.Ready;
+        /// <summary>It lies over the whole window: what is under it need not be drawn. From the moment it is built, not only
+        /// once it is ready: the closed board of the transition lies over both until then (R1180).</summary>
+        public static bool Covers => current != null;
 
         // Over the title's HUD (0), under the chat (50) and the settings window (200).
         const float SortingOrder = 20f;
@@ -139,6 +140,7 @@ namespace ChessFight.Game
                 stage.Hop();
             });
             builtFrame = Time.frameCount;
+            CoverTitle();
             Refresh();
         }
 
@@ -146,7 +148,7 @@ namespace ChessFight.Game
         {
             if (root == null) return;
             // Laid out and drawn once: the transition may open over it.
-            if (!Ready && Time.frameCount > builtFrame + 2 && ShowPawn()) { Ready = true; CoverTitle(); }
+            if (!Ready && Time.frameCount > builtFrame + 2 && ShowPawn()) Ready = true;
             else if (Ready) ShowPawn();
             AnimateDice();
 
