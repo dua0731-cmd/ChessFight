@@ -260,8 +260,8 @@ namespace ChessFight.RagdollLab
         /// <summary>Someone else's hand is holding this pawn right now.</summary>
         public bool BeingHeld => heldTimer > 0f;
 
-        /// <summary>The struggle meter, 0..1: full is free. Each left click while held fills it by
-        /// 1 / struggleTaps (more while pulling away or jumping); it drains when the clicks stop.</summary>
+        /// <summary>The struggle meter, 0..1: full is free. Each left click while held fills it (more while pulling away or
+        /// jumping); it drains when the clicks stop (Struggle).</summary>
         public float EscapeProgress => NetworkPuppet ? netEscape : escapeProgress;
 
         /// <summary>Just broke free: no hand can take hold of this pawn for struggleFreeTime.</summary>
@@ -405,6 +405,7 @@ namespace ChessFight.RagdollLab
         Vector3 swingFrom;
 
         float struggleFlip = 1f, struggleRush, sinceStruggleTap = 10f, sinceJumpPress = 10f, grabImmune;
+        float struggleBuilt;      // by repulsion (R1155, 12-24): what the clicks have thrown against the grip so far, N s
         float netEscape;          // a remote pawn's struggle meter, off the wire
         float upSettle;           // just stood up: the run still waits for the body to be upright
         float diveLying;          // how long the current dive has spent lying on the floor
@@ -710,7 +711,7 @@ namespace ChessFight.RagdollLab
             if (NetworkPuppet) return;
             LetGo(0.3f);
             ReleaseHolders(0.5f);
-            heldTimer = struggleTimer = escapeProgress = 0f;
+            heldTimer = struggleTimer = escapeProgress = struggleBuilt = 0f;
             holder = null;
             heldCollider = null;
             foreach (var rb in bodies)
@@ -769,6 +770,7 @@ namespace ChessFight.RagdollLab
             bumpCooldown -= dt;
             UpdateStatus(dt);
             UpdateEmote(dt);
+            UpdateSnow(dt);   // the practice yard's snowballs only (R1159, RagdollPawn.Snow.cs)
 
             SenseGround();
             SenseWater(p);
@@ -1885,16 +1887,21 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- 버둥대기
 
         /// <summary>
-        /// Thrashing out of a grab: a meter, so it takes a readable number of clicks every time. Each
-        /// left click fills it by 1 / struggleTaps - about nine clicks standing still - and pulling
-        /// away from the captor (struggleAwayBonus) or jumping as you click (struggleJumpBonus) fills
-        /// it faster, down to about five with both. It leaks away when the clicks stop, so a slow tap
-        /// never gets out. When it is full every hand on the pawn lets go, the two are pushed apart,
-        /// and nobody can grab it again for struggleFreeTime.
+        /// Thrashing out of a grab: a meter, so it takes a readable time every go. Every left click fills it; pulling away
+        /// from the captor (struggleAwayBonus) or jumping as you click (struggleJumpBonus) fills it faster, and each
+        /// further piece holding on makes it harder (struggleCrowd). It leaks away when the clicks stop, so a slow tap
+        /// never gets out. When it is full every hand on the pawn lets go, they are pushed apart, and nobody can grab it
+        /// again for struggleFreeTime.
         ///
-        /// Each click still shakes the body through the part being held, harder when pulling or
-        /// jumping, but the shake is only the look: the grip is not supposed to snap (that made one
-        /// click enough, or twenty-four not enough, depending on the shake).
+        /// What fills it (struggleByForce):
+        ///   by repulsion (R1155, dy 12-24): a click throws the body against the grip, through the part being held, and the
+        ///     impulses really put on it add up (struggleBuilt, N s) until they are more than the hands on it can bear. A
+        ///     throw is harder in a fast mash, pulling, jumping and near the end, and weaker when the body has had no time
+        ///     to coil up again, so one captor's grip holds about 3 to 4 s whatever the pace of the clicks. A captor who
+        ///     lets go takes their share of the grip along: what is built up can then be enough at once.
+        ///   by count (R1155): 1 / struggleTaps a click - 24 clicks standing still, about 17 with both bonuses - and the
+        ///     shake is only the look.
+        /// Neither is the joint snapping: that made one click enough, or twenty-four not enough, depending on the shake.
         /// </summary>
         void Struggle(RagdollParams p, float dt)
         {
@@ -1908,21 +1915,36 @@ namespace ChessFight.RagdollLab
             {
                 holder = null;
                 heldCollider = null;
-                escapeProgress = 0f;
+                escapeProgress = struggleBuilt = 0f;
                 return;
             }
+            bool byForce = p.struggleByForce >= 0.5f;
+            int captors = Captors();
+            float grip = ChessFight.Network.StruggleMeter.Grip(captors, p.struggleCrowd, p.struggleCrowdMax);
+            float bears = Mathf.Max(1f, p.struggleGripForce * grip);
+            if (byForce) escapeProgress = struggleBuilt / bears;
             if (sinceStruggleTap > p.struggleGrace) escapeProgress = Mathf.Max(0f, escapeProgress - p.struggleDecay * dt);
-            if (State == PawnState.Ragdoll || !input.shove) return;
+            struggleBuilt = escapeProgress * bears;
+            if (State == PawnState.Ragdoll) return;
+            Vector3 away = holder != null ? Flat(bodies[0].position - holder.Hips.position) : -facing;
+            bool clicked = input.shove;
+            if (clicked) StruggleClick(p, byForce, captors, grip, bears, away);
+            // (nobody left holding: it is let go, not broken free)
+            if (escapeProgress >= 1f - 1e-4f && (clicked || captors > 0)) BreakFree(p, away, byForce, grip);
+        }
+
+        void StruggleClick(RagdollParams p, bool byForce, int captors, float grip, float bears, Vector3 away)
+        {
             input.shove = false;            // this tap is a struggle, not a dive
+            float since = sinceStruggleTap;
             sinceStruggleTap = 0f;
             UseStamina(p, p.struggleStamina);
             struggleTimer = p.struggleBurst;
             struggleFlip = -struggleFlip;
-            struggleRush = Mathf.Min(1f, struggleRush + 0.42f);
+            struggleRush = Mathf.Min(1f, struggleRush + ChessFight.Network.StruggleMeter.RushPerClick);
 
             // Pulling: steering away from the captor, or against the way it is hauling you.
             Vector3 want = Flat(input.move);
-            Vector3 away = holder != null ? Flat(bodies[0].position - holder.Hips.position) : -facing;
             Vector3 haul = holder != null ? Flat(holder.Hips.linearVelocity) : Vector3.zero;
             bool pulling = want.sqrMagnitude > 0.04f
                            && ((away.sqrMagnitude > 1e-4f && Vector3.Dot(want.normalized, away.normalized) > 0.3f)
@@ -1930,49 +1952,104 @@ namespace ChessFight.RagdollLab
             bool jumping = sinceJumpPress < 0.25f;
             float boost = (pulling ? p.struggleAwayBonus : 1f) * (jumping ? p.struggleJumpBonus : 1f);
             // Out of stamina it still works, at half the rate: being stuck for good is no fun.
-            escapeProgress += boost / Mathf.Max(1f, p.struggleTaps) * (stamina > 0f ? 1f : 0.5f);
+            bool tired = stamina <= 0f;
+            if (!byForce) escapeProgress += ChessFight.Network.StruggleMeter.Gain(p.struggleTaps, boost, grip, tired);
 
             // The shake, through the part being held, so the grip takes it rather than the skirt.
             // It gets wilder as the meter fills, so the escape is something both players see coming.
-            float punch = p.struggleShake * Mathf.Lerp(1f, p.struggleRushBonus, struggleRush) * boost
-                          * Mathf.Lerp(1f, 1.8f, escapeProgress);
+            float punch = ChessFight.Network.StruggleMeter.Shake(p.struggleShake, p.struggleRushBonus, struggleRush, boost, escapeProgress);
+            float rise = jumping ? 0.4f : 0.15f;
+            if (byForce)
+            {
+                // What the body is thrown with is what counts, no more and no less.
+                float slant = Mathf.Sqrt(1f + rise * rise);
+                float thrown = ChessFight.Network.StruggleMeter.Throw(punch * slant * (tired ? 0.5f : 1f), since, p.struggleWindUp,
+                    p.struggleThrowMost, p.struggleGripForce, p.struggleFastest);
+                struggleBuilt += thrown;
+                escapeProgress = struggleBuilt / bears;
+                if (escapeProgress >= 1f - 1e-4f) return;   // out: the burst takes this throw's place
+                punch = thrown / slant;
+            }
             Vector3 side = Vector3.Cross(Vector3.up, facing) * (punch * struggleFlip);
-            Vector3 lift = Vector3.up * (punch * (jumping ? 0.4f : 0.15f));
+            Vector3 lift = Vector3.up * (punch * rise);
             Rigidbody held = heldCollider != null && ColliderOwner.ContainsKey(heldCollider)
                 ? BodyOf(heldCollider) : bodies[(int)BodyId.Chest];
             held.AddForce(side + lift, ForceMode.Impulse);
             bodies[(int)BodyId.ArmL].AddForce(-side * 0.5f, ForceMode.Impulse);
             bodies[(int)BodyId.ArmR].AddForce(side * 0.5f, ForceMode.Impulse);
-            if (holder != null) holder.bodies[(int)BodyId.Chest].AddForce(-side * 0.35f, ForceMode.Impulse);
-
-            if (escapeProgress >= 1f - 1e-4f) BreakFree(p, away);
+            if (!byForce || captors < 2)
+            {
+                if (holder != null) holder.bodies[(int)BodyId.Chest].AddForce(-side * 0.35f, ForceMode.Impulse);
+                return;
+            }
+            // Between several the jerk is shared.
+            foreach (var other in All)
+                if (other != null && other != this && other.HasHandOn(this))
+                    other.bodies[(int)BodyId.Chest].AddForce(-side * (0.35f / captors), ForceMode.Impulse);
         }
 
-        /// <summary>Free: every hand on this pawn lets go, both are pushed apart, and it cannot be grabbed
-        /// again for a moment.</summary>
-        void BreakFree(RagdollParams p, Vector3 away)
+        /// <summary>How many different pawns have a hand on this one (R1155). Simulating PC only, as the meter is.</summary>
+        int Captors()
         {
-            escapeProgress = 0f;
+            int n = 0;
+            foreach (var other in All)
+                if (other != null && other != this && other.HasHandOn(this)) n++;
+            return n;
+        }
+
+        bool HasHandOn(RagdollPawn victim) => Holds(handL, victim) || Holds(handR, victim);
+
+        static bool Holds(PawnHand hand, RagdollPawn victim) =>
+            hand != null && hand.IsHolding && hand.HeldCollider != null && victim.Owns(hand.HeldCollider);
+
+        /// <summary>Free: every hand on this pawn lets go, both are pushed apart, and it cannot be grabbed
+        /// again for a moment. By repulsion (R1155, 12-24) everyone who had hold is thrown back, and it bursts out faster the more
+        /// it had to build up.</summary>
+        void BreakFree(RagdollParams p, Vector3 away, bool byForce, float grip)
+        {
+            float push = byForce ? ChessFight.Network.StruggleMeter.Burst(p.struggleEscapePush, grip, p.struggleEscapePushMax) : p.struggleEscapePush;
+            escapeProgress = struggleBuilt = 0f;
             grabImmune = p.struggleFreeTime;
             Escapes++;
+            Vector3 apart = Vector3.zero;
+            int captors = 0;
             foreach (var other in All)
             {
                 if (other == this || other == null) continue;
+                bool held = false;
                 foreach (var hand in new[] { other.handL, other.handR })
                     if (hand != null && hand.HeldCollider != null && ownSet.Contains(hand.HeldCollider))
+                    {
                         hand.Release(p.struggleFreeTime);
+                        held = true;
+                    }
+                if (!held || !byForce) continue;
+                captors++;
+                Vector3 off = Flat(bodies[0].position - other.Hips.position);
+                if (off.sqrMagnitude < 1e-4f) continue;
+                apart += off.normalized;
+                if (other == holder) continue;
+                other.AddVelocity(-off.normalized * (push * 0.5f * other.PushScale));
+                other.NotifyShoved();
             }
             Vector3 dir = away.sqrMagnitude > 1e-4f ? away.normalized : -facing;
+            Vector3 way = dir;
+            if (captors > 1)
+            {
+                // Out through the gap between them; held from both sides, where it steers, or else sideways.
+                Vector3 want = Flat(input.move);
+                way = apart.sqrMagnitude > 0.1f ? apart.normalized : want.sqrMagnitude > 0.04f ? want.normalized : Vector3.Cross(Vector3.up, dir);
+            }
             // Hands pinned to a wall are placed, not simulated; pushing them would tear the pose.
             if (!climbKinematic)
             {
-                AddVelocity((dir * p.struggleEscapePush + Vector3.up * (p.struggleEscapePush * 0.4f)) * PushScale);
-                anchorVel += dir * p.struggleEscapePush;
+                AddVelocity((way * push + Vector3.up * (push * 0.4f)) * PushScale);
+                anchorVel += way * push;
                 freeFlight = Mathf.Max(freeFlight, 0.3f);
             }
             if (holder != null)
             {
-                holder.AddVelocity(-dir * (p.struggleEscapePush * 0.5f * holder.PushScale));
+                holder.AddVelocity(-dir * (push * 0.5f * holder.PushScale));
                 holder.NotifyShoved();   // the captor reels back, loose for a moment
             }
             heldTimer = 0f;
@@ -2017,7 +2094,7 @@ namespace ChessFight.RagdollLab
                 if (hand != null && hand.HeldCollider != null && ownSet.Contains(hand.HeldCollider)) hand.Release(cooldown);
             foreach (var hand in new[] { handL, handR })
                 if (hand != null && (!hand.IsHolding || captor.Owns(hand.HeldCollider))) hand.Release(cooldown);
-            heldTimer = struggleTimer = escapeProgress = 0f;
+            heldTimer = struggleTimer = escapeProgress = struggleBuilt = 0f;
             holder = null;
             heldCollider = null;
 
@@ -3036,6 +3113,7 @@ namespace ChessFight.RagdollLab
             SkillPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);   // Pawn Rush skills only
             HookPose(p, ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);
             RopeHangPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);
+            SnowPose(ref armL, ref armR, ref chest, ref head);   // the practice yard only (R1159)
             EmotePose(ref armL, ref armR, ref chest, ref head);
             StatusPose(ref armL, ref armR, ref chest, ref head);
             HangPose(ref armL, ref armR, ref chest, ref thighL, ref thighR, ref footL, ref footR);   // R1131: on the course eagle's legs
@@ -3563,7 +3641,7 @@ namespace ChessFight.RagdollLab
             handR.Release();
             // Whoever had this pawn by a hand lets go, or their joint would drag it back across the map.
             ReleaseHolders(0.5f);
-            heldTimer = struggleTimer = escapeProgress = grabImmune = 0f;
+            heldTimer = struggleTimer = escapeProgress = struggleBuilt = grabImmune = 0f;
             holder = null;
             heldCollider = null;
             vaultTimer = ledgePush = 0f;

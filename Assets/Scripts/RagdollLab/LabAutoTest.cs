@@ -18,7 +18,7 @@ namespace ChessFight.RagdollLab
 
         public static bool Requested =>
             Arg("-ragdollAutoTest") != null || Arg("-ragdollShots") != null
-            || Arg("-ragdollClip") != null || Arg("-ragdollActionClip") != null || FeelRequested;
+            || Arg("-ragdollClip") != null || Arg("-ragdollActionClip") != null || FeelRequested || GripCueRequested;
         static bool PanelShotRequested => Arg("-ragdollPanelShot") != null;
 
         readonly StringBuilder log = new StringBuilder();
@@ -74,6 +74,8 @@ namespace ChessFight.RagdollLab
             if (clip != null) yield return RunClip(string.IsNullOrEmpty(clip) ? "clip" : clip);
             string feel = Arg("-ragdollFeel");
             if (feel != null) yield return RunFeel(string.IsNullOrEmpty(feel) ? "feel" : feel);
+            string cue = Arg("-ragdollGripCue");
+            if (cue != null) yield return RunGripCue(string.IsNullOrEmpty(cue) ? "grip_cue" : cue);
             string actions = Arg("-ragdollActionClip");
             if (actions != null) yield return RunActionClip(string.IsNullOrEmpty(actions) ? "actions" : actions);
             Application.Quit();
@@ -172,7 +174,7 @@ namespace ChessFight.RagdollLab
             ("GaitShape", GaitShape), ("Turn", Turn), ("NoAutoHop", NoAutoHop), ("JumpCheck", JumpCheck),
             ("JumpNoStack", JumpNoStack), ("SprintJump", SprintJump), ("GetUp", GetUp), ("Fall", Fall), ("Slope", Slope),
             ("DiveSlope", DiveSlope), ("Contact", Contact), ("GrabDrag", GrabDrag),
-            ("StruggleEscape", StruggleEscape), ("Climb", Climb), ("ClimbBugs", ClimbBugs),
+            ("StruggleEscape", StruggleEscape), ("StruggleTwoWays", StruggleTwoWays), ("Climb", Climb), ("ClimbBugs", ClimbBugs),
             ("ClimbSurfaces", ClimbSurfaces), ("ClimbMoves", ClimbMoves), ("DiveTackle", DiveTackle), ("Bar", Bar), ("Beam", Beam),
             ("WallClimb", WallClimb), ("Mechanics", Mechanics), ("Hook", HookChecks), ("Pioneer", PioneerChecks),
             ("Launch", LaunchChecks), ("Rope", RopeChecks), ("Status", StatusChecks),
@@ -1111,7 +1113,10 @@ namespace ChessFight.RagdollLab
             });
             bool stillHeld = victim.BeingHeld;
 
-            // Phase 2: mash it standing still, one click every 0.12 s. It should take 5-10 clicks.
+            // Phase 2: mash it standing still, one click every 0.12 s. It should take 22-27 clicks (R1155), or 26-33 when it
+            // is the repulsion that counts (R1155, 12-24: about 3.5 s at any pace; both ways side by side in StruggleTwoWays).
+            bool byForce = game.tuning.values.struggleByForce >= 0.5f;
+            int fewest = byForce ? 26 : 22, most = byForce ? 33 : 27;
             int plain = -1;
             float highest = 0f;
             yield return MashOut(holder, victim, Vector3.zero, false, n => plain = n, y => highest = Mathf.Max(highest, y));
@@ -1127,8 +1132,8 @@ namespace ChessFight.RagdollLab
             regrabbed &= victim.BeingHeld;
             int power = -1;
             yield return MashOut(holder, victim, Vector3.forward, true, n => power = n, y => highest = Mathf.Max(highest, y));
-            Report("버둥대기: 가만히 5~10번, 당기며 점프하면 더 빨리, 천천히 누르면 못 빠져나감",
-                caught && stillHeld && regrabbed && plain >= 5 && plain <= 10 && power >= 3 && power < plain
+            Report($"버둥대기: 가만히 {fewest}~{most}번, 당기며 점프하면 더 빨리, 천천히 누르면 못 빠져나감",
+                caught && stillHeld && regrabbed && plain >= fewest && plain <= most && power >= 14 && power < plain
                 && slow < 0 && slowHeld && highest < 1.2f,
                 $"잡힘 {caught}, 1초 가만히 둔 뒤에도 잡힘 {stillHeld}, 다시 잡힘 {regrabbed}, 탈출까지 클릭: 가만히 {plain}번 / 당기며 점프 {power}번 / "
                 + $"0.6초 간격 20초 {(slow < 0 ? "못 빠져나감" : slow + "번")} (끝까지 잡혀 있음 {slowHeld}), 버둥대는 동안 골반 최고 {highest:F2} m (튀어 오름 없음)");
@@ -1138,7 +1143,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Click every <paramref name="every"/> s until the victim is free; reports the clicks it took
         /// (-1 if still held after <paramref name="limit"/> s).</summary>
         IEnumerator MashOut(RagdollPawn holder, RagdollPawn victim, Vector3 pull, bool jump, Action<int> clicks,
-                            Action<float> height, float every = 0.12f, float limit = 4f)
+                            Action<float> height, float every = 0.12f, float limit = 6f)
         {
             float t = 0f, next = 0f;
             int n = 0, escapesBefore = victim.Escapes;

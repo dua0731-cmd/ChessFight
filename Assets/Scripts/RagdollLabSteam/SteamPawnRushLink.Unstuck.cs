@@ -57,7 +57,9 @@ namespace ChessFight.RagdollLab.Net
                     // A mini-game's room: asked only once a count has begun (TryProgress walks the sections).
                     if (!barred && r.Stuck.Pushed >= 1f && InMiniGame(hips, r.Team)) barred = true;
                     r.Stuck.Step(dt, hips.x, hips.y, hips.z, pushing, barred);
-                    if (r.Bot && r.Stuck.Pushed >= BotStuckAfter && StuckWatch.Ready(Time.time, r.UnstuckUsed)) TryUnstuck(r);
+                    // R1149: a bot presses it itself after 20 s of it; R1156: sooner where its brain has tried all it can.
+                    if (r.Bot && StuckWatch.Ready(Time.time, r.UnstuckUsed) && (r.Stuck.Pushed >= BotStuckAfter
+                        || !barred && r.Stuck.StuckWithin(StuckWatch.Slack) && BotWantsBack(r.Id)) && TryUnstuck(r)) BotSentBack(r.Id);
                     if (r.UnstuckTime >= 0f && Time.time >= r.UnstuckTime) PutBack(r);
                 }
             OwnUnstuck(dt, local, live);

@@ -27,7 +27,9 @@ namespace ChessFight.BotPlay
         const float KeyRound = 1.4f, KeyHalf = .15f, KeyHopAt = .75f, KeyBefore = 8f, KeyPast = 1.8f;
         static readonly List<Typewriter> typewriters = new List<Typewriter>();
         static float typewritersAt = -999f;
-        double keyJumpReady;
+        // The shared clock is in Unix seconds. Narrowing it to float can put the next jump 64 s away.
+        double keyJumpReady, keyMovedAt, keyBackUntil;
+        Vector3 keyFrom, keyBack;
         public int KeyHops, KeyFrames;
 
         static void FindTypewriters()
@@ -122,6 +124,30 @@ namespace ChessFight.BotPlay
             {
                 float lastRim = Vector3.Dot(Flat(tw.Keys[tw.Named[TypewriterMemory.RowCount - 1]].position - a), axis) + KeyRound - along;
                 hop = lastRim > .05f && lastRim < KeyHopAt;
+            }
+            // A foot caught between two keys may never report ground while pressed against the next rim.
+            // Step back towards the key we came from, then line up and jump again with the normal input.
+            if (T < keyMovedAt) keyJumpReady = keyBackUntil = T;
+            if ((hips - keyFrom).sqrMagnitude > .0225f || T < keyMovedAt || T - keyMovedAt > 1.5)
+            {
+                keyFrom = hips;
+                keyMovedAt = T;
+            }
+            if (T - keyMovedAt > .8)
+            {
+                keyMovedAt = T;
+                if (!pawn.Grounded)
+                {
+                    int previous = row < 0 ? TypewriterMemory.RowCount - 1 : row - 1;
+                    keyBack = previous < 0 ? -axis : Flat(tw.Keys[tw.Named[previous]].position - hips).normalized;
+                    keyBackUntil = T + .28;
+                }
+                else if (rim < KeyHopAt) hop = true;
+            }
+            if (T < keyBackUntil)
+            {
+                input.move = keyBack;
+                return true;
             }
             if (hop && pawn.Grounded && T >= keyJumpReady)
             {

@@ -81,6 +81,9 @@ namespace ChessFight.Game
         // transform itself, as before.
         public static System.Func<Transform, Vector3?> SteadyPoint;
         public static System.Func<Transform, bool> Climbs;
+        // Only the camera following a rook that is building needs a view over its parapet.
+        public static System.Func<Transform, bool> BuildingWall;
+        float wallView;
         const float AimReach = 2.3f, AimShoulder = 0.85f, AimFov = 10f;
         float aimK;
         const float SprintFov = 8f;
@@ -228,9 +231,11 @@ namespace ChessFight.Game
 
             // R1127: the body's steady point (centre of mass, standing height), not the hips' own bob and sway.
             Vector3? steady = SteadyPoint != null ? SteadyPoint(target) : null;
+            bool building = BuildingWall != null && BuildingWall(target);
             Vector3 body = steady ?? target.position;
             Vector3 want = body + Vector3.up * (lookHeight + 0.2f * aimK);
             bool cut = !initialized || (want - focus).sqrMagnitude > 64f;
+            wallView = cut ? (building ? 1f : 0f) : Mathf.MoveTowards(wallView, building ? 1f : 0f, dt / 0.18f);
             if (cut)
             {
                 focus = want;
@@ -248,11 +253,13 @@ namespace ChessFight.Game
             // the view rises steadily instead of in steps; eased in and out so letting go is not a jolt either.
             climbK = Mathf.MoveTowards(climbK, Climbs != null && Climbs(target) ? 1f : 0f, dt / .35f);
             Vector3 flat = Vector3.SmoothDamp(new Vector3(focus.x, 0f, focus.z), new Vector3(want.x, 0f, want.z),
-                ref focusVelocity, followTime * (1f + .6f * climbK), Mathf.Infinity, dt);
+                ref focusVelocity, building ? .04f : followTime * (1f + .6f * climbK), Mathf.Infinity, dt);
             float y = Mathf.SmoothDamp(focus.y, want.y, ref heightVelocity, Mathf.Lerp(heightTime, ClimbHeightTime, climbK), Mathf.Infinity, dt);
             focus = new Vector3(flat.x, y, flat.z);
 
-            Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
+            // Tilt the view only. Keep the player's aim, heading and preferred pitch for the return.
+            float viewPitch = Mathf.Lerp(pitch, Mathf.Max(54f, pitch), Mathf.SmoothStep(0f, 1f, wallView));
+            Quaternion rot = Quaternion.Euler(viewPitch, yaw, 0f);
             // R1083 (12-16, the portrait gallery's hanging places: a 2.3 m niche in a 5 m wall): the aim point - head
             // high, over the shoulder - is reached from the body itself, so it stops at a wall or a low lintel instead
             // of standing inside it. Cast from inside a wall, the pull-in below found nothing and the camera went back

@@ -18,6 +18,20 @@ namespace ChessFight.PawnRush
         const string MaterialPath = "RoyalObservatory/Materials/RO_NightSky_Skybox";
 
         static Material night;
+        static RoyalObservatorySky active;
+
+        // When spectating a player in the observatory, the carriage yard can still be
+        // fading out. Keep updating the sky to restore without replacing the night sky.
+        internal static Material DaySky
+        {
+            get => active != null ? active.sceneSky : RenderSettings.skybox;
+            set
+            {
+                if (active != null) active.sceneSky = value;
+                else RenderSettings.skybox = value;
+            }
+        }
+
         Material sceneSky;
         bool applied;
         Camera view;
@@ -48,14 +62,20 @@ namespace ChessFight.PawnRush
         {
             if (night == null) night = Resources.Load<Material>(MaterialPath);
             if (night == null) { Debug.LogWarning("[천문대] 밤하늘 재질이 없습니다: Resources/" + MaterialPath); enabled = false; return; }
-            sceneSky = RenderSettings.skybox;
+            sceneSky = DaySky;
+            active = this;
             RenderSettings.skybox = night;
             applied = true;
         }
 
         void Restore()
         {
-            RenderSettings.skybox = sceneSky;
+            if (active == this)
+            {
+                if (RenderSettings.skybox == night) RenderSettings.skybox = sceneSky;
+                active = null;
+            }
+            sceneSky = null;
             applied = false;
         }
 

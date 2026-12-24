@@ -92,13 +92,29 @@ namespace ChessFight.BotPlay
             catch (Exception) { return false; }
         }
 
+        // R1128: what the brains cost the host's frames, a line every 10 s in the Player.log (HostBotCost.cs).
+        static readonly string[] CostParts = { "brains" };
+        HostBotCost cost;
+
+        void Update()
+        {
+            if (cost != null && game != null && Live()) cost.Frame();
+        }
+
         void FixedUpdate()
         {
             if (game == null || !Live()) return;   // (not this PC's to drive: another PC hosts)
+            if (cost == null) cost = new HostBotCost("swordfight", CostParts, lapsInFixed: true);
+            cost.Step();
             float dt = Time.fixedDeltaTime;
+            long t = HostBotCost.Now;
+            int n = 0, people = 0;
             foreach (var f in game.Fighters.Values)
             {
-                if (f == null || !f.Bot || f.Scripted) continue;
+                if (f == null) continue;
+                if (!f.Bot) { people++; continue; }
+                if (f.Scripted) continue;
+                n++;
                 if (!brains.TryGetValue(f.Id, out var b) || b.Me != f) brains[f.Id] = b = Make(f);
                 if (b.Failed) continue;
                 try { b.Mind.Step(game, dt); }
@@ -110,6 +126,8 @@ namespace ChessFight.BotPlay
                     try { f.StopCombat(); } catch (Exception) { }
                 }
             }
+            cost.Lap(0, t);
+            cost.Seats(n, people);
         }
 
         Brains Make(SwordFightPawn f)

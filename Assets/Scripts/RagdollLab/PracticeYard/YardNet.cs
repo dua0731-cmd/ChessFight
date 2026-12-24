@@ -49,6 +49,10 @@ namespace ChessFight.RagdollLab
     ///   sounds play), exactly as SteamPawnRushLink does; the moments are played when the bodies drawn reach their time.
     ///   A piece goes by one byte: a player by its place in the room's member list, a practice bot by BotRefBase + its
     ///   number.
+    ///   R1159, the pieces and the two sides to try (YardPieces) and the snow (YardSnow): what a player wants to be, its snow
+    ///   key and the point it aims at travel with its keys; the simulating PC tells everybody's side and hands with its
+    ///   snapshots (YardWire.People) and each ball thrown and landed as it happens (YardWire.Snow), shown when the bodies
+    ///   drawn reach that moment.
     /// Not shared: a chess game against the computer, the keyboard's tunes and the clones are each PC's own (a chess game
     /// between two players is shared, R896 - YardChess.Duel.cs, over SendChess here; a clone is not solid while
     /// others are here). The keyboard sounds wherever a pawn drawn here steps on it, so everybody hears everybody.
@@ -177,6 +181,25 @@ namespace ChessFight.RagdollLab
         Func<byte, RagdollPawn> pawnOfRef;
         uint lastSkillsTime;
         bool skillsApplied, replaying;
+
+        // R1159: everybody's side and hands, and the snowballs: what the simulating PC sends, and on every other PC what waits
+        // for its time.
+        sealed class PeopleFrame
+        {
+            public uint hostMs;
+            public readonly List<PersonNet> people = new List<PersonNet>();
+        }
+
+        /// <summary>With nobody's hands in the snow the sides are told every so many snapshots (whoever comes in hears them then).</summary>
+        const int PeopleEvery = 15;
+        /// <summary>A ball's word that comes later than this (ms) is not shown any more.</summary>
+        const double SnowLate = 1500d;
+        readonly List<PersonNet> peopleOut = new List<PersonNet>(), peopleIn = new List<PersonNet>();
+        readonly List<PeopleFrame> peopleFrames = new List<PeopleFrame>();
+        readonly Stack<PeopleFrame> sparePeople = new Stack<PeopleFrame>();
+        readonly List<SnowNote> snowNotes = new List<SnowNote>(), snowDue = new List<SnowNote>();
+        float peopleBusyUntil;
+        ulong peopleTold;
         public int SkillPacketsSent { get; private set; }
         public int SkillMomentsPlayed { get; private set; }
 
@@ -406,8 +429,9 @@ namespace ChessFight.RagdollLab
         {
             if (!runners.TryGetValue(id, out var r)) return;
             // R1134: its skills end first, as in a match (SteamPawnRushLink.Remove): whoever it held is let go, and nothing
-            // solid of its stays. (The other PCs are not told of it - it is off the list their numbers come from - but the
-            // yard's people are pawns, whose skills leave nothing standing.)
+            // solid of its stays. The other PCs are not told of it - it is off the list their numbers come from - so each takes
+            // down what stood there of its by itself (R1159: since the pieces can be tried, that may be a rook's wall).
+            foreach (var wall in PawnRushKitWall.All) if (wall != null && r.Pawn != null && wall.Owner == r.Pawn) wall.Break();
             if (Authority && r.Pawn != null && r.Pawn.PawnRushSkills != null)
             {
                 try { r.Pawn.ResetSkill(); }
@@ -456,6 +480,14 @@ namespace ChessFight.RagdollLab
             if (!was || !mine || owner != 0)
                 foreach (var wall in PawnRushKitWall.All) if (wall != null) wall.Break();
             if (!mine) RagdollPawn.ResetSetThree();
+            // R1159: the snowballs in the air and in the hands were the old one's, and nobody turns into what it is already.
+            while (peopleFrames.Count > 0) { sparePeople.Push(peopleFrames[0]); peopleFrames.RemoveAt(0); }
+            snowNotes.Clear();
+            if (mine != was)
+            {
+                course.Snow?.Clear();
+                course.Pieces?.Hush();
+            }
             var own = course.Pawn;
             var practice = course.Bots;
             if (mine && !was)
@@ -530,8 +562,12 @@ namespace ChessFight.RagdollLab
                 s.Talons = i.shoveHeld;
                 s.Cry = i.grab;
                 s.Use = i.use;
+                s.Snow = i.snow;
                 if (heard)
                 {
+                    s.Piece = i.piece;   // R1159
+                    s.Black = i.black;
+                    s.AimPoint = i.aimPoint;
                     s.Safe = i.chess;
                     s.RideRequest = i.ride;
                     s.CamYaw = i.camYaw;
@@ -630,8 +666,43 @@ namespace ChessFight.RagdollLab
             {
                 SnapshotsSent++;
                 SendSkills(stamp);
+                SendPeople(stamp);
             }
         }
+
+        // R1159: everybody's side and what their hands do with snow: with every snapshot while a pair of hands is in the snow or
+        // something has changed a moment ago, a couple of times a second else.
+        void SendPeople(uint stamp)
+        {
+            peopleOut.Clear();
+            ulong told = 17;
+            foreach (var pawn in EveryPawn())
+            {
+                if (!pawn.isActiveAndEnabled || peopleOut.Count >= YardWire.MaxPeople) continue;
+                var hands = pawn.Snow != null ? pawn.Snow.Hands : default;
+                var person = new PersonNet { id = IdOf(pawn), black = pawn.Team == Teams.Black, snow = hands.Phase, stone = hands.Stone };
+                peopleOut.Add(person);
+                told = unchecked(told * 31 + person.id * 64 + (ulong)((person.black ? 1 : 0) | (person.stone ? 2 : 0) | ((int)person.snow << 2)));
+                if (person.snow != SnowPhase.Empty) peopleBusyUntil = Time.realtimeSinceStartup + 1f;
+            }
+            if (told != peopleTold) peopleBusyUntil = Time.realtimeSinceStartup + 1f;
+            peopleTold = told;
+            if (Time.realtimeSinceStartup > peopleBusyUntil && tick % PeopleEvery != 0) return;
+            foreach (var r in runners.Values) Carrier.Send(r.Id, YardWire.People(matchId, stamp, peopleOut, r.Id), false);
+        }
+
+        /// <summary>A moment of the snowball fight on the PC that simulates it (YardSnow), to everybody else here.</summary>
+        public void SendSnow(SnowNote note)
+        {
+            if (!Online || !Authority || Carrier == null) return;
+            note.stamp = NowMs();
+            byte[] bytes = YardWire.Snow(matchId, note);
+            foreach (var id in runners.Keys) Carrier.Send(id, bytes, true);
+        }
+
+        /// <summary>A pawn's number in the packets, and whose a number is (0, null: nobody's; YardSnow).</summary>
+        public ulong NumberOf(RagdollPawn pawn) => IdOf(pawn);
+        public RagdollPawn Numbered(ulong id) => PawnOf(id);
 
         // R1043: the skills packet to each other PC with every snapshot (SteamPawnRushLink.SendSkills): the pieces that are
         // not idle and the moments that PC has not confirmed yet, as many as fit (the rest go in the next one).
@@ -789,6 +860,24 @@ namespace ChessFight.RagdollLab
                     PracticeYardHud.Current?.Notice(YardEagle.Line(code), YardEagle.LineSeconds(code));
                 return;
             }
+            // R1159: everybody's side and hands, and the snowballs: both wait for the bodies drawn to reach their moment.
+            if (type == YardWire.TypePeople)
+            {
+                if (!YardWire.ReadPeople(bytes, matchId, out uint peopleMs, peopleIn)) return;
+                if (peopleFrames.Count > 0 && unchecked((int)(peopleMs - peopleFrames[peopleFrames.Count - 1].hostMs)) <= 0) return;
+                if (peopleFrames.Count >= 64) { sparePeople.Push(peopleFrames[0]); peopleFrames.RemoveAt(0); }
+                var people = sparePeople.Count > 0 ? sparePeople.Pop() : new PeopleFrame();
+                people.hostMs = peopleMs;
+                people.people.Clear();
+                people.people.AddRange(peopleIn);
+                peopleFrames.Add(people);
+                return;
+            }
+            if (type == YardWire.TypeSnow)
+            {
+                if (YardWire.ReadSnow(bytes, matchId, out var note) && snowNotes.Count < 128) snowNotes.Add(note);
+                return;
+            }
             if (type != 0) return;
             // R1043: the skills packet (the matches' own, not a yard packet).
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeSkills)
@@ -893,6 +982,7 @@ namespace ChessFight.RagdollLab
                 grab = s.Cry, sprint = s.Sprint, shoveHeld = s.Talons, use = s.Use, chess = s.Safe, ride = s.RideRequest,
                 jumps = myJumps, shoves = myShoves, skills = mySkills, abilities = myAbilities, homes = myHomes,
                 eventAck = inbox.Started ? inbox.Acked : (ushort)0,   // R1043
+                piece = s.Piece, black = s.Black, snow = s.Snow, aimPoint = s.AimPoint,   // R1159
             };
             // Unreliable: a lost packet only delays a press (the counts carry it), never drops it.
             Carrier.Send(ownerId, YardWire.Input(matchId, ++inputSequence, YardPicture.Stamp(drawnTime), i), false);
@@ -910,6 +1000,8 @@ namespace ChessFight.RagdollLab
             Draw(players, rate);
             if (bots.Count > 0) Draw(bots);
             DispatchEvents();
+            ShowPeople();
+            ShowSnow();
             if (eagleFrames.Count > 0)
             {
                 EagleFrame from = eagleFrames[0], to = from;
@@ -988,6 +1080,42 @@ namespace ChessFight.RagdollLab
                 }
                 catch (Exception ex) { Debug.LogException(ex); }
                 finally { replaying = false; }
+            }
+        }
+
+        // R1159: everybody's side and hands as they were at the moment drawn (the newest word up to it).
+        void ShowPeople()
+        {
+            int due = 0;
+            while (due < peopleFrames.Count && peopleFrames[due].hostMs <= playback + 0.5d) due++;
+            if (due == 0) return;
+            foreach (var person in peopleFrames[due - 1].people)
+            {
+                var pawn = PawnOf(person.id);
+                if (pawn == null) continue;
+                if (person.id >= BotIdBase + 64) course.Pieces?.Dress(pawn, person.black);   // the bots are nobody's side
+                if (pawn.Snow != null) pawn.Snow.Hands.Show(person.snow, person.stone);
+            }
+            while (due-- > 0) { sparePeople.Push(peopleFrames[0]); peopleFrames.RemoveAt(0); }
+        }
+
+        // The snowballs' moments the bodies drawn have reached, in the order they happened.
+        void ShowSnow()
+        {
+            if (snowNotes.Count == 0 || playback <= 0d) return;
+            snowDue.Clear();
+            for (int i = 0; i < snowNotes.Count;)
+            {
+                if (snowNotes[i].stamp > playback + 0.5d) { i++; continue; }
+                snowDue.Add(snowNotes[i]);
+                snowNotes.RemoveAt(i);
+            }
+            foreach (var note in snowDue)
+            {
+                double late = playback - note.stamp;
+                if (late > SnowLate) continue;
+                try { course.Snow?.Play(note, PawnOf(note.who), (float)(late / 1000d)); }
+                catch (Exception e) { Debug.LogException(e); }
             }
         }
 

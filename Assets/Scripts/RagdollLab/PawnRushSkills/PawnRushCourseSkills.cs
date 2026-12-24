@@ -353,7 +353,7 @@ namespace ChessFight.RagdollLab
         /// <summary>The key of a slot as the settings bind it: 기물 스킬 (Use), then 두 번째 스킬 (Skill). The third slot (the
         /// queen's R, JY-skill-lab's kits' second version) has no key on the course (R is main's way back when stuck, R786),
         /// and neither has the ultimate's since main's R786 took Q (Skill2) out of the settings.</summary>
-        static string CourseKey(int slot) =>
+        internal static string CourseKey(int slot) =>
             slot == 2 ? (SkillTest ? "R" : "R (아직 코스 없음)")
             : slot == PawnRushLoadout.UltSlot ? (SkillTest ? "Q" : "Q (코스에 키 없음)")
             : ChessFight.Game.GameSettings.KeyCap(slot == 0 ? ChessFight.Game.GameKey.Use : ChessFight.Game.GameKey.Skill);
@@ -423,6 +423,12 @@ namespace ChessFight.RagdollLab
         // the host - is a '탁' (PawnRushSkillSfx.PlayMash) and a short judder of this PC's view (0.06 m and 0.6°, gone in
         // 0.14 s; a skill hit is 0.1 - 0.2 over 0.2 - 0.3 s). Nothing is sent: the other players do not hear or feel it.
         const float MashShake = .06f, MashShakeFor = .14f;
+
+        /// <summary>This PC's own view judders, as a struggle click makes it (R1159: a snowball in the practice yard, YardSnow).</summary>
+        public void ShakeView(float amplitude, float seconds)
+        {
+            if (fx != null) fx.ShakeView(amplitude, seconds);
+        }
 
         void Mash()
         {

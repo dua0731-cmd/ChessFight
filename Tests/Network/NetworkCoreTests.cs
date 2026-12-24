@@ -5387,7 +5387,7 @@ public static class NetworkCoreTests
                 Check(PawnRushSkillIds.DiagHit==181&&PawnRushSkillIds.SetFour(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.SetFourJY(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.Grade4(PawnRushSkillIds.DiagHit)==1
                       &&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.DiagHit)&&!PawnRushSkillIds.SetFour(182)&&PawnRushSkillIds.SetFour(PawnRushSkillIds.WallBuild),"the diagonal hit, 181: a set 4판 skill of the user's, a basic");
                 int[] pawn={PawnRushSkillIds.StepsDiag,PawnRushSkillIds.DiagHit,PawnRushSkillIds.RopePassant}, knight={PawnRushSkillIds.JumpStomp,PawnRushSkillIds.BackKick4,PawnRushSkillIds.Neigh},
-                      bishop={PawnRushSkillIds.PinBeam,PawnRushSkillIds.HolyWater4,PawnRushSkillIds.Sermon,PawnRushSkillIds.CrossRope}, rook={PawnRushSkillIds.Strongman,PawnRushSkillIds.WallBuild,PawnRushSkillIds.Timber,PawnRushSkillIds.GatePig},
+                      bishop={PawnRushSkillIds.CrossRope,PawnRushSkillIds.HolyWater4,PawnRushSkillIds.Sermon,PawnRushSkillIds.PinBeam}, rook={PawnRushSkillIds.Strongman,PawnRushSkillIds.WallBuild,PawnRushSkillIds.Timber,PawnRushSkillIds.GatePig},
                       queen={PawnRushSkillIds.Insolent,PawnRushSkillIds.Procession,PawnRushSkillIds.QueenSac4};
                 Check(PawnRushSkillIds.Confirmed.Length==5&&PawnRushSkillIds.Confirmed[0].SequenceEqual(pawn)&&PawnRushSkillIds.Confirmed[1].SequenceEqual(knight)&&PawnRushSkillIds.Confirmed[2].SequenceEqual(bishop)
                       &&PawnRushSkillIds.Confirmed[3].SequenceEqual(rook)&&PawnRushSkillIds.Confirmed[4].SequenceEqual(queen),"the meeting's list, piece by piece");
@@ -5399,11 +5399,15 @@ public static class NetworkCoreTests
                 Check(game.system==PawnRushLoadout.Many&&game.slotCount==2&&game.NormalSlots==2&&!game.supportOn&&!game.ultOn&&game.unlockTiming==PawnRushLoadout.UnlockAtOnce&&game.cooldownStep==0&&!game.gaugeCheat&&!game.Plays(PawnRushLoadout.UltSlot),"two slots, no support, no ultimate, every slot open from the start, no cheat");
                 Check(game.Skill(PieceKind.Pawn,0)==PawnRushSkillIds.StepsDiag&&game.Skill(PieceKind.Pawn,1)==PawnRushSkillIds.DiagHit&&game.Raw(0,2)==PawnRushSkillIds.RopePassant&&game.Skill(PieceKind.Pawn,2)==0
                       &&game.Skill(PieceKind.Knight,0)==PawnRushSkillIds.JumpStomp&&game.Skill(PieceKind.Knight,1)==PawnRushSkillIds.BackKick4&&game.Raw(1,2)==0
-                      &&game.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.PinBeam&&game.Skill(PieceKind.Bishop,1)==PawnRushSkillIds.HolyWater4
+                      &&game.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.CrossRope&&game.Skill(PieceKind.Bishop,1)==PawnRushSkillIds.HolyWater4
                       &&game.Skill(PieceKind.Rook,0)==PawnRushSkillIds.Strongman&&game.Skill(PieceKind.Rook,1)==PawnRushSkillIds.WallBuild
                       &&game.Skill(PieceKind.Queen,0)==PawnRushSkillIds.Insolent&&game.Skill(PieceKind.Queen,1)==PawnRushSkillIds.Procession&&!game.KingSlots,"each piece's first two in F and E, the pawn's rope waiting in R");
                 Check(PawnRushLoadout.SystemOf(PawnRushLoadout.FirstPreset)==PawnRushLoadout.Many&&PawnRushLoadout.Presets==PawnRushLoadout.FirstPreset+1&&PawnRushLoadout.Decode(game.Encode()).Same(game),"the 1st confirmed loadout comes with the game, into a text and back");
                 var asChange=PawnRushLoadout.Preset(0); Check(asChange.Apply(PawnRushLoadout.OpPreset,PawnRushLoadout.FirstPreset)&&asChange.Raw(0,2)==PawnRushSkillIds.RopePassant&&asChange.Raw(4,1)==PawnRushSkillIds.Procession,"and as a change");
+                Check(asChange.system==PawnRushLoadout.One && asChange.Raw(2,0)==PawnRushSkillIds.CrossRope && asChange.Raw(2,1)==PawnRushSkillIds.HolyWater4,"the first preset fills both Bishop slots without changing the single-slot mode");
+                var previous=PawnRushLoadout.GameDefault();
+                previous.Set(PawnRushLoadout.Row(PieceKind.Bishop),0,PawnRushSkillIds.PinBeam);
+                Check(PawnRushLoadout.Decode(previous.Encode()).Same(previous) && previous.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.PinBeam && !previous.Same(game),"Pin remains selectable and old custom rooms still decode");
                 // The unlock timing: the pawn of three - F from the start, E after the opening mini-game, R after the middle one.
                 var three=PawnRushLoadout.GameDefault(); Check(three.Apply(PawnRushLoadout.OpUnlock,PawnRushLoadout.UnlockPawnThree),"the pawn of three picked");
                 Check(three.NormalSlotsOf(PieceKind.Pawn)==3&&three.NormalSlotsOf(PieceKind.Rook)==2&&three.Skill(PieceKind.Pawn,2)==PawnRushSkillIds.RopePassant&&three.SlotOf(PieceKind.Pawn,PawnRushSkillIds.RopePassant)==2
@@ -6758,6 +6762,84 @@ public static class NetworkCoreTests
                 Check(SkillLag.Seconds(-5,-5)==0f,"nonsense is no look-back");
                 // a runner at the sprint speed (3.6 m/s, RagdollTuning.asset) is this far past the picture a 40 ms / 70 ms client aimed at
                 float gap=3.6f*SkillLag.Seconds(40,70); Check(gap>0.45f&&gap<0.52f,"the gap the look-back closes: "+gap); });
+            Test("R1156 a pinned bot: back, round, round the other side, the other way, then a person's R and no sooner", () => {
+                const float dt=.02f; var u=new BotUnstick(); var did=new List<BotUnstick.Move>(); float now=0f, busy=-1f, asked=-1f;
+                for(;now<14f;now+=dt){ var m=u.Step(dt,now,5,1,5,true,false,now<busy); if(m!=BotUnstick.Move.None){did.Add(m); busy=now+1f;} if(asked<0f&&u.WantsBack) asked=now; }
+                Check(string.Join(",",did)=="Back,Round,RoundOther,OtherWay","wedged for good: "+string.Join(",",did));
+                Check(asked>=StuckWatch.StuckAfter+StuckWatch.HoldSeconds&&asked<12f,"asks after every try, not before a person could: "+asked);
+                u=new BotUnstick(); for(now=0f;now<60f;now+=dt) Check(u.Step(dt,now,now*3f,1,0,true,false,false)==BotUnstick.Move.None&&!u.WantsBack,"running on: never");
+                u=new BotUnstick(); for(now=0f;now<60f;now+=dt) Check(u.Step(dt,now,0,1,0,false,false,false)==BotUnstick.Move.None,"standing and not pushing: never");
+                u=new BotUnstick(); for(now=0f;now<60f;now+=dt) Check(u.Step(dt,now,0,1,0,true,true,false)==BotUnstick.Move.None&&!u.WantsBack,"held, queued or in a mini-game: never");
+                // It got free by backing off and is pinned at the same place again: the next try; far off, the first again.
+                u=new BotUnstick(); now=0f; BotUnstick.Move got=BotUnstick.Move.None;
+                Func<float,BotUnstick.Move> pin=x=>{ got=BotUnstick.Move.None; for(int i=0;i<400&&got==BotUnstick.Move.None;i++){now+=dt; got=u.Step(dt,now,x,1,0,true,false,false);} return got; };
+                Check(pin(0)==BotUnstick.Move.Back,"first"); now+=dt; u.Step(dt,now,-2f,1,0,true,false,false);
+                Check(pin(0)==BotUnstick.Move.Round,"pinned there again"); Check(pin(20)==BotUnstick.Move.Back,"another place"); });
+            // The numbers of Assets/Settings/RagdollTuning.asset (struggle*), read from the file so a retune is seen here.
+            Func<Func<string, float>> tuning = () => {
+                string path = null;
+                for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
+                {
+                    var p = System.IO.Path.Combine(dir.FullName, "Assets", "Settings", "RagdollTuning.asset");
+                    if (System.IO.File.Exists(p)) path = p;
+                }
+                Check(path != null, "Assets/Settings/RagdollTuning.asset not found");
+                string asset = System.IO.File.ReadAllText(path);
+                return name => float.Parse(System.Text.RegularExpressions.Regex.Match(asset, @"\b" + name + @": ([0-9.]+)").Groups[1].Value,
+                    System.Globalization.CultureInfo.InvariantCulture);
+            };
+            Test("R1155 struggle by repulsion: one captor holds 3 to 4 s whatever the pace of the clicks, none gets free at once, a slow tap never does", () => {
+                var v = tuning();
+                // What RagdollPawn.Struggle does, at its 120 steps a second: seconds until free (-1: not in a minute), clicks, the hardest throw.
+                Func<float, bool, bool, int, float[]> mash = (rate, pull, jump, captors) => {
+                    const float dt = 1f / 120f; float rush = 0f, since = 9f, built = 0f, most = 0f; int n = 0; double next = 0;
+                    float grip = StruggleMeter.Grip(captors, v("struggleCrowd"), v("struggleCrowdMax")), bears = v("struggleGripForce") * grip;
+                    float slant = (float)Math.Sqrt(1 + (jump ? .4 * .4 : .15 * .15)), boost = (pull ? v("struggleAwayBonus") : 1f) * (jump ? v("struggleJumpBonus") : 1f);
+                    for (int i = 0; i < 60 * 120; i++)
+                    {
+                        rush = Math.Max(0f, rush - dt); since += dt;
+                        if (since > v("struggleGrace")) built = Math.Max(0f, built - v("struggleDecay") * bears * dt);
+                        if (i * (double)dt < next - 1e-6) continue;
+                        next += 1 / (double)rate; n++;
+                        rush = Math.Min(1f, rush + StruggleMeter.RushPerClick);
+                        float thrown = StruggleMeter.Throw(StruggleMeter.Shake(v("struggleShake"), v("struggleRushBonus"), rush, boost, built / bears) * slant,
+                            since, v("struggleWindUp"), v("struggleThrowMost"), v("struggleGripForce"), v("struggleFastest"));
+                        since = 0f; built += thrown; most = Math.Max(most, thrown);
+                        if (built >= bears * (1f - 1e-4f)) return new[] { i * dt, n, most };
+                    }
+                    return new[] { -1f, n, most };
+                };
+                string all = "";
+                foreach (float rate in new[] { 5f, 6f, 8f, 10f, 12f, 20f })
+                    foreach (int how in new[] { 0, 1, 3 })
+                    {
+                        var got = mash(rate, (how & 1) != 0, (how & 2) != 0, 1);
+                        all += " " + rate + "/s" + (how == 0 ? "" : how == 1 ? " pulling" : " pulling, jumping") + " " + got[0].ToString("0.00") + " s " + got[1] + ";";
+                        Check(got[0] >= 2.8f && got[0] <= 4.3f, "one captor, " + rate + " clicks a second (" + how + "): " + got[0] + " s");
+                        Check(got[2] <= v("struggleThrowMost") + 1e-3f && got[1] >= 13, "no click is worth a leap: " + got[2] + " N s, " + got[1] + " clicks");
+                    }
+                Check(mash(4f, true, false, 1)[0] < 4.2f && mash(3f, true, false, 1)[0] < 6f, "an unhurried hand, pulling, still gets out: " + mash(4f, true, false, 1)[0] + ", " + mash(3f, true, false, 1)[0]);
+                Check(mash(1 / .6f, true, true, 1)[0] < 0f, "a slow tap does not, whatever else it does");
+                float one = mash(6f, true, false, 1)[0], two = mash(6f, true, false, 2)[0], three = mash(6f, true, false, 3)[0], four = mash(6f, true, false, 4)[0];
+                Check(two > one * 1.35f && three > two * 1.25f && four > three * 1.15f && four < 10f, "more captors, longer: " + one + ", " + two + ", " + three + ", " + four);
+                Check(mash(20f, true, true, 2)[0] >= 4.2f && mash(20f, true, true, 9)[0] >= 7f, "and a macro does not beat a crowd either");
+                Check(StruggleMeter.Coil(1f / 6f, .15f) == 1f && StruggleMeter.Coil(9f, .15f) == 1.25f && StruggleMeter.Coil(.02f, .15f) < .2f, "a body has to coil up again");
+                Check(StruggleMeter.Burst(3.5f, 1f, 5f) == 3.5f && StruggleMeter.Burst(3.5f, 1.5f, 5f) > 4.2f && StruggleMeter.Burst(3.5f, 2.5f, 5f) == 5f, "bursts out harder from a crowd, up to a limit");
+            });
+            Test("R1155 struggle: a steady masher needs about 3 s, more captors make it longer, a slow tap never gets out", () => {
+                var v = tuning();
+                float taps = v("struggleTaps"), away = v("struggleAwayBonus"), jump = v("struggleJumpBonus"), grace = v("struggleGrace"), decay = v("struggleDecay");
+                Func<int, float, float, int> clicks = (captors, boost, every) => StruggleMeter.Clicks(
+                    StruggleMeter.Gain(taps, boost, StruggleMeter.Grip(captors, v("struggleCrowd"), v("struggleCrowdMax")), false), every, grace, decay);
+                Check(clicks(1, 1f, .125f) == 24, "standing " + clicks(1, 1f, .125f));
+                Check(clicks(1, away, .125f) == 20, "pulling " + clicks(1, away, .125f));
+                Check(clicks(1, away * jump, .125f) == 17, "pulling and jumping " + clicks(1, away * jump, .125f));
+                Check(clicks(2, 1f, .125f) == 36 && clicks(3, 1f, .125f) == 48 && clicks(4, 1f, .125f) == 60, "two, three, four captors");
+                Check(clicks(9, 1f, .125f) == 60, "the crowd is capped");
+                Check(clicks(0, 1f, .125f) == 24, "no known captor (the eagle) counts as one");
+                Check(clicks(1, 1f, .3f) == 24, "three clicks a second still gets out");
+                Check(clicks(1, 1f, .6f) == -1, "a slow tap does not");
+            });
             Test("R1137 skill picture: a trail says how far back it goes, and one that only the picture has may not have gone far", () => {
                 const int wide=13; var t=new SkillTrail(48,wide); var row=new float[wide]; var got=new float[wide];
                 Check(!t.Covers(0)&&!t.Covers(1e9),"an empty trail goes back to nothing");
@@ -7578,6 +7660,80 @@ public static class NetworkCoreTests
                 Check(YardPicture.Lag(20, YardPicture.Stamp(19.2)) == SkillLag.MostSeconds && YardPicture.Lag(20, YardPicture.Stamp(18.9)) == 0f, "never past the cap, and none for one over a second old");
                 double wrap = 4294967.296;   // the low 32 bits of a millisecond clock start over
                 Check(Math.Abs(YardPicture.Lag(wrap + 0.05, YardPicture.Stamp(wrap - 0.05)) - SkillLag.Seconds(100, 0)) < 0.0011f, "over the clock's turn"); });
+            // R1159 (user 12-24: "눈을 뭉쳐가지고 눈싸움도 하고", "눈 사이에 몰래 돌을 넣어가지고"): the practice yard's snowballs.
+            Test("R1159 a pair of hands in the snow: the key held packs a ball, held again works a stone into it, a click throws it; let go of too soon there is nothing", () => {
+                const float dt = 1 / 120f;
+                // So many seconds of the same keys; what they brought about, in order.
+                List<SnowStep> Go(ref SnowHands h, float seconds, bool key, bool click = false, bool onSnow = true, bool free = true)
+                {
+                    var came = new List<SnowStep>();
+                    for (int i = 0, n = (int)Math.Round(seconds / dt); i < n; i++) { var step = h.Step(dt, key, click && i == 0, onSnow, free); if (step != SnowStep.None) came.Add(step); }
+                    return came;
+                }
+                bool Only(List<SnowStep> came, params SnowStep[] want) => came.SequenceEqual(want);
+                var hands = new SnowHands();
+                Check(Only(Go(ref hands, 1f, false)) && hands.Phase == SnowPhase.Empty && !hands.TakesClick, "no key: empty hands, and a click is the pawn's dive");
+                Check(Only(Go(ref hands, 1f, true, onSnow: false)) && hands.Phase == SnowPhase.Empty, "no snow under it: nothing");
+                Check(Only(Go(ref hands, .3f, true)) && hands.Phase == SnowPhase.Packing && hands.Kneading && !hands.HasBall && !hands.TakesClick && hands.Share > .5f && hands.Share < .7f, "packing");
+                Check(Only(Go(ref hands, .05f, false)) && hands.Phase == SnowPhase.Empty, "let go of too soon: nothing in the hands");
+                Check(Only(Go(ref hands, SnowRules.PackSeconds + .05f, true), SnowStep.Packed) && hands.Phase == SnowPhase.Ball && hands.HasBall && hands.TakesClick && !hands.Stone, "a ball");
+                Check(Only(Go(ref hands, 3f, true)) && hands.Phase == SnowPhase.Ball && !hands.Stone, "the same press goes on: no stone from it");
+                Go(ref hands, .1f, false);
+                Check(Only(Go(ref hands, .4f, true, onSnow: false)) && hands.Phase == SnowPhase.Hiding && hands.HasBall, "pressed again, off the snow too: a stone on its way in");
+                Go(ref hands, .1f, false);
+                Check(hands.Phase == SnowPhase.Ball && !hands.Stone, "let go of too soon: the ball still, no stone");
+                Check(Only(Go(ref hands, SnowRules.StoneSeconds + .05f, true), SnowStep.StoneIn) && hands.Phase == SnowPhase.Ball && hands.Stone, "a stone in it");
+                Go(ref hands, .1f, false);
+                Check(Only(Go(ref hands, 2f, true)) && hands.Phase == SnowPhase.Ball && hands.Stone, "one is enough");
+                Go(ref hands, .1f, false);
+                bool stone = false;
+                int thrown = 0;
+                for (int i = 0; i < 60; i++)
+                {
+                    var step = hands.Step(dt, false, i == 0, false, true);
+                    if (step == SnowStep.Thrown) { thrown++; stone = hands.Stone; Check(i * dt < SnowRules.ReleaseSeconds + 2 * dt, "it leaves the hand as the arm comes over: " + i * dt); }
+                }
+                Check(thrown == 1 && stone && hands.Phase == SnowPhase.Empty && !hands.Stone && !hands.HasBall, "thrown once, the stone in it, the hands empty again"); });
+            Test("R1159 the hands are needed for something else (a hit, a grab, a skill): a ball falls apart once, a half packed one says nothing; the key still down packs another only when pressed anew after a throw", () => {
+                const float dt = 1 / 120f;
+                var hands = new SnowHands();
+                for (int i = 0; i < 30; i++) hands.Step(dt, true, false, true, true);
+                Check(hands.Phase == SnowPhase.Packing && hands.Step(dt, true, false, true, false) == SnowStep.None && hands.Phase == SnowPhase.Empty, "half packed: gone without a word");
+                for (int i = 0; i < 80; i++) hands.Step(dt, true, false, true, true);
+                Check(hands.Phase == SnowPhase.Ball, "packed");
+                Check(hands.Step(dt, false, false, true, false) == SnowStep.Crumbled && hands.Phase == SnowPhase.Empty && hands.Step(dt, false, false, true, false) == SnowStep.None, "crumbled, once");
+                for (int i = 0; i < 80; i++) hands.Step(dt, true, false, true, true);
+                hands.Step(dt, true, true, true, true);   // the click with the key still down
+                int packed = 0;
+                for (int i = 0; i < 240; i++) if (hands.Step(dt, true, false, true, true) == SnowStep.Packed) packed++;
+                Check(packed == 0 && hands.Phase == SnowPhase.Empty, "the key held on after the throw: no second ball by itself, " + packed);
+                hands.Step(dt, false, false, true, true);
+                for (int i = 0; i < 80; i++) if (hands.Step(dt, true, false, true, true) == SnowStep.Packed) packed++;
+                Check(packed == 1, "pressed anew: another one"); });
+            Test("R1159 a PC that only draws the yard shows the hands it is told of: the time in a phase starts with it, and a thrown ball is out of the hand when it leaves", () => {
+                var hands = new SnowHands();
+                hands.Show(SnowPhase.Packing, false); hands.Run(.2f); hands.Show(SnowPhase.Packing, false); hands.Run(.1f);
+                Check(hands.Phase == SnowPhase.Packing && Math.Abs(hands.Since - .3f) < 1e-5f, "told again of the same: it runs on, " + hands.Since);
+                hands.Show(SnowPhase.Ball, true);
+                Check(hands.Since == 0f && hands.HasBall && hands.Stone, "a ball, its owner's PC told of the stone");
+                hands.Show(SnowPhase.Throwing, true); hands.Run(SnowRules.ReleaseSeconds * .5f);
+                bool still = hands.HasBall; hands.Run(SnowRules.ReleaseSeconds);
+                Check(still && !hands.HasBall, "in the hand until the arm is over");
+                hands.Show(SnowPhase.Empty, false);
+                Check(!hands.HasBall && !hands.Kneading && !hands.TakesClick, "empty"); });
+            Test("R1159 a snowball's arc passes the point it is aimed at, by the flatter of the two ways, and goes as far as it can for one out of reach", () => {
+                const double speed = 16, fall = 12;
+                foreach (double flat in new[] { 1.0, 4.0, 9.0, 15.0, 19.0 })
+                    foreach (double rise in new[] { -5.0, -.7, 0.0, 1.5 })
+                    {
+                        double a = SnowRules.Angle(flat, rise, speed, fall), t = SnowRules.Seconds(flat, a, speed), y = speed * Math.Sin(a) * t - fall * t * t / 2;
+                        // The flatter one: under half way between straight up and the line to the point.
+                        Check(Math.Abs(y - rise) < 1e-6 && a < (Math.PI / 2 + Math.Atan2(rise, flat)) / 2, "at " + flat + " m, " + rise + " m up: " + y + ", angle " + a);
+                    }
+                double far = SnowRules.Angle(40, 0, speed, fall);
+                Check(Math.Abs(far - Math.PI / 4) < 1e-9, "too far on the level: at 45 degrees, " + far);
+                Check(SnowRules.Angle(3, 30, speed, fall) > Math.PI / 4 && SnowRules.Angle(3, 30, speed, fall) < Math.PI / 2, "too high up: steeply");
+                Check(SnowRules.Angle(0, 2, speed, fall) == Math.PI / 2 && SnowRules.Angle(0, -2, speed, fall) == -Math.PI / 2 && SnowRules.Seconds(5, Math.PI / 2, speed) == 0, "straight up and down: no nonsense"); });
             // R504: a next in line that never claimed stopped the walk, and the match ended with healthy players after it.
             Test("Host claims (R504): the one right after a next in line that never claims may pass it over, saying so, two epochs up", () => {
                 var order = new List<ulong> { 2, 3, 4 };

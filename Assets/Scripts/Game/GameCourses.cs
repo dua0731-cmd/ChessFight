@@ -48,6 +48,8 @@ namespace ChessFight.Game
             /// highlights' tones (white: untouched; ShadowsLift raises the shadows), the bloom's spread (below 0: untouched)
             /// and tint (white: untouched).</summary>
             public float Temperature, Tint, ShadowsLift, BloomScatter = -1f;
+            // Give darker rooms some midtone separation without raising lamp peaks.
+            public float Lift, Gamma;
             public Color ShadowsTone = Color.white, HighlightsTone = Color.white, BloomTint = Color.white;
             /// <summary>
             /// R1052 (the user after the 12-09 build test: "특히 대연회장 같은 경우는 그 맵 안에서도 조명이 확 바뀌니까 어색했어"):
@@ -59,6 +61,8 @@ namespace ChessFight.Game
             /// what the lid already did within the shadow distance - faded in and out with the look.
             /// </summary>
             public float SunInside = 1f;
+            /// <summary>Optional local transition width. Zero uses the shared Blend.</summary>
+            public float BlendMetres;
 
             public Look Copy(string name)
             {
@@ -87,6 +91,9 @@ namespace ChessFight.Game
             public Bounds area;
             public Look look;
             public ZoneLight zone;
+            // For a place with its own lighting, use the same easing without adding
+            // another light to the shared mixer.
+            public ZoneLight gradeFade;
 #if CF_URP
             public Volume volume;
             public VolumeProfile profile;
@@ -121,6 +128,7 @@ namespace ChessFight.Game
             foreach (var p in places) if (p.frame == frame) return;
             var place = new Place { frame = frame, area = area, look = look, zone = light ? ZoneLight.Add(look.Name + ": " + frame.name) : null };
 #if CF_URP
+            if (!light) place.gradeFade = new ZoneLight();
             var go = new GameObject(look.Name + " grade (JY-gfx)");
             go.transform.SetParent(frame, false);
             var volume = go.AddComponent<Volume>();
@@ -151,15 +159,21 @@ namespace ChessFight.Game
                 return profile;
             }
             var adjust = profile.Add<ColorAdjustments>(false);
-            adjust.postExposure.Override(look.Exposure + (ownLight ? 0f : ExposureLift));
-            adjust.contrast.Override(look.Contrast);
-            adjust.saturation.Override(look.Saturation + (ownLight ? 0f : SaturationLift));
+            GameGrade.CourseColour(adjust, look.Exposure + (ownLight ? 0f : ExposureLift),
+                look.Contrast, look.Saturation + (ownLight ? 0f : SaturationLift));
+            if (look.Gamma != 0f || look.Lift != 0f)
+            {
+                var range = profile.Add<LiftGammaGain>(false);
+                range.lift.Override(new Vector4(1f, 1f, 1f, look.Lift));
+                range.gamma.Override(new Vector4(1f, 1f, 1f, look.Gamma));
+            }
             var bloom = profile.Add<Bloom>(false);
             bloom.intensity.Override(look.BloomIntensity);
             bloom.threshold.Override(look.BloomThreshold);
             if (look.BloomScatter >= 0f) bloom.scatter.Override(look.BloomScatter);
             if (look.BloomTint != Color.white) bloom.tint.Override(look.BloomTint);
-            profile.Add<Vignette>(false).intensity.Override(look.Vignette * (ownLight ? 1f : VignetteScale));
+            float vignette = look.Vignette * (ownLight ? 1f : VignetteScale);
+            profile.Add<Vignette>(false).intensity.Override(Mathf.Min(vignette, GameGrade.CourseVignetteLimit));
             if (look.Temperature != 0f || look.Tint != 0f)
             {
                 var balance = profile.Add<WhiteBalance>(false);
@@ -213,12 +227,13 @@ namespace ChessFight.Game
                 }
                 var look = p.look;
                 var z = p.zone;
+                float metres = look.BlendMetres > 0f ? look.BlendMetres : Blend;
+                float target = wanted ? ZoneLight.Inside(p.frame, p.area, metres) : 0f;
                 if (z == null)
                 {
-                    // Shafts only (a section that lights itself): the volume by where the camera is, no light of ours.
-                    float inside = wanted ? Mathf.Max(0f, ZoneLight.Inside(p.frame, p.area, Blend)) : 0f;
 #if CF_URP
-                    if (p.volume != null) p.volume.weight = inside;
+                    // Keep the observatory grade in step with the moon during camera cuts.
+                    if (p.volume != null) p.volume.weight = p.gradeFade.Ease(target);
 #endif
                     continue;
                 }
@@ -230,7 +245,7 @@ namespace ChessFight.Game
                 z.AmbientNeutral = look.Bounce;
                 z.AmbientTint = look.BounceTint;
                 z.Fog = false;
-                float w = z.Ease(wanted ? ZoneLight.Inside(p.frame, p.area, Blend) : 0f);
+                float w = z.Ease(target);
 #if CF_URP
                 if (p.volume != null) p.volume.weight = w;
 #endif

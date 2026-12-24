@@ -18,7 +18,7 @@
 | 짓는 코드 | `Assets/Scripts/RagdollLabEditor/RagdollLabBuilder.Tutorial.cs`(`RagdollLabBuilder`를 partial로 바꿈 — 시험장 짓는 코드는 그대로) |
 | 진행기 | `Assets/Scripts/RagdollLab/Tutorial/TutorialCourse.cs` — 폰 러쉬 이동 · 스킬 · 스킬 카드 켬(`CourseSkills.PawnRush`), 갈고리 막음, 수업마다 체크포인트, 맵 아래 전체에 낙사 구역, 금빛 칸과 기둥, 아래 가운데 한 줄(지금 키 그림 `KeyCap`, 번역 `Loc`), 위 "기본기 n / 10", 20초 지나면 힌트, 떨어지면 안내, 스테미나 막대, 끝나면 "준비 끝!" 3초 뒤 로비 · `tutorialdone` 저장 |
 | 좌표 | `Assets/Scripts/RagdollLab/Tutorial/TutorialLayout.cs` |
-| 자동 점검 | `Assets/Scripts/RagdollLabEditor/TutorialValidation.cs` + `Tools/Run-Tutorial.ps1` — 키를 누르지 않고 폰을 옮겨 각 수업이 넘어가는지(봉 옆으로 돌아가면 안 넘어감, 질주 없이 도착하면 안 넘어감 포함), 다리에서 떨어지면 다리 앞으로 돌아오는지, Play 중 오류, 사진 |
+| 자동 점검 | `Assets/Scripts/RagdollLabEditor/TutorialValidation.cs` + `Tools/Run-Tutorial.ps1` — 키를 누르지 않고 폰을 옮겨 각 수업이 넘어가는지(봉 옆으로 돌아가면 안 넘어감, 질주 없이 도착하면 안 넘어감 포함), 다리에서 떨어지면 다리 앞으로 돌아오는지, Play 중 오류, 사진. **12-24 지금 상태: L7-2(달아나는 봇을 쫓아가 0.8초 붙잡기)가 거의 늘 실패한다** — JY PC에서 일곱 판 가운데 여섯 판(main `60c97d59` 세 판 모두, 작업 브랜치 네 판 중 셋). 몸이 닿는 0.5 m까지 가고도 6초 안에 손이 봇을 못 잡는다. 이어지는 B10(잡힌 봇이 풀려나기)과 B9(나머지 둘이 길목을 막기)는 판마다 다르다. 게임이 그런지 점검의 쫓는 방식이 그런지 모르므로, 먼저 사람이 7-2에서 봇을 잡아 본다. 11-25에 같은 줄이 실패했을 때는 점검 쪽이 까닭이었다([기록](../Archive/HANDOFF_LOG_R810_R965.md) "R839 이어서") |
 
 수업이 끝나는 조건(코드):
 

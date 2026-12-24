@@ -18,7 +18,9 @@ namespace ChessFight.Network
         // The yard's own version (room data "yardv"): a room of another one is never joined. Raised when what the yard
         // sends changes (YardWire) or these rules do; the match protocol (SteamSession.Protocol) is apart from it.
         // R1138: 2 - an input's four bytes of time say another thing (YardPicture).
-        public const string Version = "2";
+        // R1159: 3 - an input says what piece and side its player wants to be, its snow key and the point it aims at; and there
+        // are two new packets, everybody's side and hands (YardWire.People) and the snowballs (YardWire.Snow).
+        public const string Version = "3";
         // Seats a party leader holds for its members on their way in (member data "hold"), as long as a match room
         // holds a reserved party's (TeamReservations, 25 s).
         public const float HoldSeconds = 25f;

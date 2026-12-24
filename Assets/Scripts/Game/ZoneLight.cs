@@ -192,11 +192,19 @@ namespace ChessFight.Game
         /// </summary>
         public static void PutBackAmbient(SphericalHarmonicsL2 probe)
         {
+            float gain = WriteAndMeasure(probe);
+            if (gain != 1f) RenderSettings.ambientProbe = probe * gain;
+        }
+
+        // The mixer also needs the inverse gain of a sky probe while the camera is
+        // crossing a threshold. Measure it on the active renderer and quality setting.
+        internal static float WriteAndMeasure(SphericalHarmonicsL2 probe)
+        {
             RenderSettings.ambientProbe = probe;
             var got = RenderSettings.ambientProbe;
             float want = .2126f * probe[0, 0] + .7152f * probe[1, 0] + .0722f * probe[2, 0];
             float have = .2126f * got[0, 0] + .7152f * got[1, 0] + .0722f * got[2, 0];
-            if (want > 1e-6f && have > 1e-6f && Mathf.Abs(have / want - 1f) > 1e-4f) RenderSettings.ambientProbe = probe * (want / have);
+            return want > 1e-6f && have > 1e-6f && Mathf.Abs(have / want - 1f) > 1e-4f ? want / have : 1f;
         }
 
         /// <summary>The scene's sun as the mixer drives it (null while no place is in).</summary>

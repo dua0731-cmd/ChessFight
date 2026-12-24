@@ -1130,6 +1130,10 @@ namespace ChessFight.RagdollLab
         [Tooltip("쪼꼬미: 보이는 크기, 이동 · 점프 · 밀림 배")]
         public float ccTinyScale = 0.5f, ccTinyMove = 0.7f, ccTinyJump = 0.6f, ccTinyPush = 2f;
 
+        // Submission tuning for the base match only. Keep the fun variant's own timing and CC tuning.
+        public const float BaseTinyMove = 0.4f, BaseTinyJump = 0.5f, BaseTinySeconds = 6f, DiagonalFlop = 1.5f;   // (R1155, 12-24: were 0.5, 0.5, 5 s and 1 s)
+        public float ShoutSeconds => ChessFight.Network.PawnRushFunTest.On ? shoutTiny : BaseTinySeconds;
+
         [Header("4판 · 폰 앙파상! (초급)")]
         [Tooltip("발을 내미는 시간 (초), 옆으로 닿는 거리 (m), 양쪽 부채꼴 (°), 콰당! (초)")]
         public float tripWindow = 0.6f, tripReach = 2f, tripCone = 60f, tripFlop = 1.5f;

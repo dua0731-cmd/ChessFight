@@ -31,13 +31,15 @@ manifest/lock은 커밋되어 있어 Pull하면 Unity가 복원한다. 복원이
 | `ChessFight/Setup/Install dependencies` | Steamworks.NET을 UPM Client API로 설치(Input System은 설치하지 않음) |
 | `ChessFight/Setup/Report input backend` | 현재 입력 설정과 백엔드를 Console에 출력 |
 | `ChessFight/Scenes/…` | Intro, Lobby, King Rush, Ragdoll Test 열기 |
-| `ChessFight/Development/Network/Build Windows development test` | 출시 장면 전체(`NetworkSetup.ShippedScenes`)로 x64 개발 빌드 → `Builds/NetworkTest/ChessFight.exe` |
+| `ChessFight/Development/Network/Build Windows development test` | **File › Build Profiles에 켜 둔 장면 전체**(`EditorBuildSettings`)로 x64 개발 빌드 → `Builds/NetworkTest/ChessFight.exe` |
+| `ChessFight/Development/Network/Build Windows release test` | 같은 장면으로 개발 빌드가 아닌 x64 빌드 → `Builds/ReleaseTest/ChessFight.exe`. **다른 사람에게 보낼 때는 이것**(§4). 창 없이: Unity `-batchmode -quit -projectPath <폴더> -executeMethod ChessFight.Editor.NetworkSetup.BuildRelease -logFile <로그>` |
 
 `InputSettingsGuard`(`[InitializeOnLoad]`)는 uGUI가 없는 동안 Active Input Handling을 Old로 되돌린다. 되돌렸다면 **Unity를 완전히 재시작**해야 적용된다.
 
 ## 4. 빌드 배포
 
-- 팀원에게는 `Builds/NetworkTest` **폴더 전체**를 보낸다(exe만으로는 실행되지 않는다). `Builds/`는 git 대상이 아니다.
+- 다른 사람에게는 release test 빌드의 **폴더 전체**(`Builds/ReleaseTest`)에서 `ChessFighter_BurstDebugInformation_DoNotShip` 폴더만 빼고 보낸다(exe만으로는 실행되지 않는다). 개발 빌드(`Builds/NetworkTest`)는 `ChessFight_Data/boot.config`에 빌드한 PC의 내부망 주소가 들어가므로 자기 PC에서만 쓴다. `Builds/`는 git 대상이 아니다.
+- **장면 목록은 하나다(R1159):** 빌드 메뉴가 따로 갖고 있던 목록에 튜토리얼과 연습장이 빠져 있어서, 이 메뉴로 만든 빌드에는 둘 다 없었다(로비의 연습장 버튼이 눌리지 않는다). 지금은 Build Profiles의 목록을 그대로 쓴다.
 - Unity의 **File › Build Profiles**로 다른 폴더에 뽑아도 된다. R523부터 빌드 후처리 `SteamAppIdBuildStep`이 `steam_appid.txt`(480)를 exe 옆에 복사한다(R523 전에는 위 메뉴만 복사해서, Build Profiles 빌드는 Steam이 켜져 있어도 연결하지 못했다 — [PITFALLS 72](PITFALLS.md)). 파일이 없는 R523 전 빌드는 exe 옆에 루트의 `steam_appid.txt`를 넣으면 된다.
 - 빌드가 Steam에 연결하지 못하면 Player.log(`%USERPROFILE%\AppData\LocalLow\DefaultCompany\ChessFighter\Player.log`)에서 `[ChessFight] Steam 초기화 실패` 줄(Steam이 준 이유)을 본다.
 - 테스터에게 새 빌드를 줄 때마다 **Player Settings › Version을 올린다.** 로비의 `build` 값이 달라져 옛 빌드가 "게임 버전이 다릅니다" 안내를 받는다.

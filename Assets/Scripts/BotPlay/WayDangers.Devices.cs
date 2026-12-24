@@ -177,6 +177,21 @@ namespace ChessFight.BotPlay
             into.Where(Box, hit, true);
         }
 
+        /// <summary>Seconds from `now` to the next pull (PawnRushBotRunner.Cloth.cs hops over it); a year when there is none.</summary>
+        public double PullIn(double now)
+        {
+            if (Off || cloth.Relieved) return 3e7;
+            double u = (now - cloth.PullAt) % cloth.Period;
+            return u < 0.0 ? -u : cloth.Period - u;
+        }
+
+        /// <summary>Would a pull throw whoever has its feet there?</summary>
+        public bool Throws(Vector3 feet)
+        {
+            toLocal = cloth.transform.worldToLocalMatrix;
+            return Hit(feet);
+        }
+
         bool Hit(Vector3 feet)
         {
             var local = toLocal.MultiplyPoint3x4(feet);

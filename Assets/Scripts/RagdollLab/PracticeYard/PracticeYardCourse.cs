@@ -70,8 +70,13 @@ namespace ChessFight.RagdollLab
         YardChess chess;
         public YardPiano Piano => piano;
         public YardClones Clones => clones;
+        /// <summary>R1159: the other pieces and the two sides to try, and the snow (null out of the winter, L.Winter).</summary>
+        public YardPieces Pieces => pieces;
+        public YardSnow Snow => snow;
         YardPiano piano;
         YardClones clones;
+        YardPieces pieces;
+        YardSnow snow;
         YardFlightCoach coach;
         PracticeYardBots bots;
         // Pawns the talons let go, and until when they cannot be taken again.
@@ -157,6 +162,16 @@ namespace ChessFight.RagdollLab
             clones = new GameObject("Clone loop (YardClones)").AddComponent<YardClones>();
             clones.transform.SetParent(transform, false);
             clones.Setup(this, piano);
+            // The other pieces and the two sides to try, and the winter's snow to throw (R1159, user 12-24).
+            pieces = new GameObject("Pieces to try (YardPieces)").AddComponent<YardPieces>();
+            pieces.transform.SetParent(transform, false);
+            pieces.Setup(this);
+            if (L.Winter)
+            {
+                snow = new GameObject("Snow (YardSnow)").AddComponent<YardSnow>();
+                snow.transform.SetParent(transform, false);
+                snow.Setup(this);
+            }
             // The flying lesson, a step at a time on the screen (R881).
             coach = gameObject.AddComponent<YardFlightCoach>();
             coach.Setup(this);
@@ -403,6 +418,7 @@ namespace ChessFight.RagdollLab
             s.Emote = intent.Emote;   // R967: Ctrl+1 .. (offline and on the PC that runs the yard the spawner plays it; YardNet asks it otherwise)
             s.Safe = chess != null && chess.AtPlay;
             YardRide.Read(s, !blocked && !EmoteKeys.Blocked && !EmoteKeys.CtrlHeld && GameSettings.Pressed(GameKey.YardRide));
+            s.Snow = YardSnow.KeyForTest || (!blocked && !EmoteKeys.Blocked && !EmoteKeys.CtrlHeld && GameSettings.Held(GameKey.Snow));   // R1159
             if (orbit != null) { s.CamYaw = orbit.Yaw; s.Aim = orbit.AimForward; }
             if (spawner != null) { s.Start = spawner.StartPosition; s.StartRotation = spawner.StartRotation; }
         }

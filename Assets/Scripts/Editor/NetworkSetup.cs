@@ -23,16 +23,13 @@ namespace ChessFight.Editor
     {
         const string IntroScene = "Assets/Scenes/Intro.unity";
         const string LobbyScene = "Assets/Scenes/Lobby.unity";
-        // Pawn Rush course 01, the lobby's 폰 러쉬 match scene from 10-08 to R508 (KingRush.unity is gone); kept in the
-        // build as the prototype.
-        const string PawnRushCourseScene = "Assets/Prototype/PawnRush/Scenes/PawnRush_Course01.unity";
-        // The lobby's 폰 러쉬 match scene since R508: a round of random sections (PawnRushRound) ending in the war room.
-        const string PawnRushRoundScene = "Assets/Scenes/PawnRush_Round.unity";
         const string RagdollTestScene = "Assets/Scenes/RagdollTest.unity";
         const string PawnRushVictoryScene = "Assets/Scenes/PawnRushVictory.unity";
         const string PawnRushLoseScene = "Assets/Scenes/PawnRushLose.unity";
-        // Everything a player can reach, in load order. RagdollTest is development only.
-        static readonly string[] ShippedScenes = { IntroScene, LobbyScene, PawnRushCourseScene, PawnRushRoundScene, "Assets/Scenes/SwordFight.unity", PawnRushVictoryScene, PawnRushLoseScene };
+        // A build made here holds what Unity's own Build button would: the scenes ticked in File > Build Profiles
+        // (EditorBuildSettings.asset). The list this file kept of its own had missed the tutorial and the practice yard,
+        // and a build without a scene does not offer it (PracticeYard.Available).
+        static string[] ShippedScenes => EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
 
         const string Steamworks = "com.rlabrecque.steamworks.net";
         const string SteamworksUrl = "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#c21a8f0e31c56ae8707130967faf491f7dd7c0d8";
@@ -135,22 +132,29 @@ namespace ChessFight.Editor
         }
 
         [MenuItem("ChessFight/Development/Network/Build Windows development test")]
-        public static void Build()
+        public static void Build() => BuildPlayer("Builds/NetworkTest/ChessFight.exe", BuildOptions.Development);
+
+        // The one to hand to somebody else, and the kind the game ships as: a development build writes this PC's network
+        // address into its boot.config, keeps the development keys and runs slower. The two kinds do not meet online
+        // (NetworkRuntime.BuildTag), so everyone in a test needs the same one.
+        [MenuItem("ChessFight/Development/Network/Build Windows release test")]
+        public static void BuildRelease() => BuildPlayer("Builds/ReleaseTest/ChessFight.exe", BuildOptions.None);
+
+        static void BuildPlayer(string path, BuildOptions options)
         {
             if (!SteamworksInstalled) throw new InvalidOperationException("Install dependencies first from ChessFight > Development > Setup.");
             // Legacy input is the intended path while the Input System package stays out.
-            const string path = "Builds/NetworkTest/ChessFight.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = ShippedScenes,
                 locationPathName = path,
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.Development
+                options = options
             });
             if (report.summary.result != BuildResult.Succeeded) throw new InvalidOperationException("Network test build failed.");
             // steam_appid.txt is copied next to the exe by SteamAppIdBuildStep, as for every player build (R523).
-            Debug.Log("[ChessFight] Development build: " + Path.GetFullPath(path));
+            Debug.Log("[ChessFight] " + (options.HasFlag(BuildOptions.Development) ? "Development" : "Release") + " build: " + Path.GetFullPath(path));
         }
     }
 }

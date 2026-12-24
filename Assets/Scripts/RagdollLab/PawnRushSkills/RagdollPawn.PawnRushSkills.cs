@@ -788,7 +788,7 @@ namespace ChessFight.RagdollLab
         /// how long a knockdown keeps it down (0: getUpDelay).</summary>
         /// <param name="edgeSafe">A basic's push (11-24, KITS 6.13): the piece hit stops edgeGap short of an edge
         /// (RagdollPawn.SetThree.cs, the system's safety rule); a mid or high skill's goes over.</param>
-        string SkillHit(RagdollPawn target, Vector3 push, bool knockdown, string cause, bool covered = false, float hold = 0f, bool edgeSafe = false)
+        string SkillHit(RagdollPawn target, Vector3 push, bool knockdown, string cause, bool covered = false, float hold = 0f, bool edgeSafe = false, bool flop = false)
         {
             skillHitFloored = false;
             if (target == null || target.NetworkPuppet) return "-";
@@ -818,7 +818,7 @@ namespace ChessFight.RagdollLab
             if (cover != null)
             {
                 target.LastSkillHit = $"{cause}: {cover.DisplayName}이(가) 대신 막음";
-                SkillHit(cover, push, knockdown, cause, true, hold, edgeSafe);
+                SkillHit(cover, push, knockdown, cause, true, hold, edgeSafe, flop);
                 skillHitFloored = false;   // (the one aimed at was not)
                 return $"{cover.DisplayName}이(가) 대신 막음";
             }
@@ -854,7 +854,12 @@ namespace ChessFight.RagdollLab
             }
             else if (knockdown)
             {
-                target.Knockdown(cause, hold);
+                // A real flop must run before Knockdown: GiveFlop4 deliberately rejects a second fall.
+                if (flop)
+                {
+                    if (!target.GiveCc(Cc4.Flop, hold, this)) return "콰당 차단";
+                }
+                else target.Knockdown(cause, hold);
                 target.AddVelocity(thrown);
                 target.struckStep4 = StepCount;   // (R1034, skill priority §4-5: its own hit of this very step still lands)
                 result = "넘어짐";

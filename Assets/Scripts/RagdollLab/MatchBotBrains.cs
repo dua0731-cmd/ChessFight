@@ -28,6 +28,11 @@ namespace ChessFight.RagdollLab
             void Leave(ulong id);
             /// <summary>The host put this seat back on its checkpoint (a fall, the water, a kill volume, a flung body).</summary>
             void Respawned(ulong id);
+            /// <summary>R1156: this bot is pinned and has tried to free itself: it holds a person's R. The host judges it by
+            /// the person's rule (StuckWatch: its own count, the wait between two).</summary>
+            bool WantsBack(ulong id);
+            /// <summary>R1156: the host took it; Respawned follows when the bot has been moved.</summary>
+            void SentBack(ulong id);
         }
 
         /// <summary>Made by the bot code on the host while a match's start is awaited (R1149; a new host's in the race at once). <c>seed</c>: the match's (each
