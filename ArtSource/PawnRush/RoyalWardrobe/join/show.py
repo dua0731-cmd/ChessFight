@@ -18,6 +18,18 @@ def _image(name, a, srgb):
     return im
 
 
+def one_sided(nt, shader):
+    """a face seen from behind is not drawn, as in the game (Docs/Environment/PITFALLS.md 195); light and shadow take it as it is"""
+    face, ray, both, clear, mix = (nt.nodes.new("ShaderNode" + n) for n in ("NewGeometry", "LightPath", "Math", "BsdfTransparent", "MixShader"))
+    both.operation = "MULTIPLY"
+    nt.links.new(face.outputs["Backfacing"], both.inputs[0])
+    nt.links.new(ray.outputs["Is Camera Ray"], both.inputs[1])
+    nt.links.new(both.outputs[0], mix.inputs[0])
+    nt.links.new(shader.outputs[0], mix.inputs[1])
+    nt.links.new(clear.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], nt.nodes["Material Output"].inputs["Surface"])
+
+
 class Show:
     def __init__(self):
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -59,6 +71,7 @@ class Show:
             t.image = _image("n%d" % len(self.mats), normal, False)
             nt.links.new(t.outputs[0], k2.inputs["Color"])
             nt.links.new(k2.outputs[0], b.inputs["Normal"])
+        one_sided(nt, b)
         self.mats[k] = m
         return m
 
@@ -113,6 +126,13 @@ class Show:
         w.use_nodes = True
         w.node_tree.nodes["Background"].inputs[0].default_value = (*skyc, 1)
         w.node_tree.nodes["Background"].inputs[1].default_value = sky
+        nt = w.node_tree  # what the camera sees where there is nothing is a colour of its own (holes)
+        ray, self.beyond, mix = (nt.nodes.new("ShaderNode" + n) for n in ("LightPath", "Background", "MixShader"))
+        self.beyond.inputs[0].default_value, self.beyond.inputs[1].default_value = (*skyc, 1), sky
+        nt.links.new(ray.outputs["Is Camera Ray"], mix.inputs[0])
+        nt.links.new(nt.nodes["Background"].outputs[0], mix.inputs[1])
+        nt.links.new(self.beyond.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], nt.nodes["World Output"].inputs["Surface"])
         s = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
         s.data.energy, s.data.angle, s.data.color = sun, math.radians(12), (1, 0.96, 0.9)
         s.rotation_euler = (math.radians(sundir[0]), 0, math.radians(sundir[1]))
@@ -127,6 +147,20 @@ class Show:
         me.from_pydata([(-r, -r, y), (r, -r, y), (r, r, y), (-r, r, y)], [], [(0, 1, 2, 3)])
         me.materials.append(self.material(colour, rough=1.0, spec=0.1))
         self.S.collection.objects.link(bpy.data.objects.new("floor", me))
+
+    def holes(self, path, eye, to, fov=30, size=(960, 540)):
+        """how many thousandths of the picture show nothing at all, where the game would show its sky; path: that picture, with those places in magenta"""
+        colour, strength = (i.default_value for i in self.beyond.inputs[:2])
+        colour = tuple(colour)
+        self.beyond.inputs[0].default_value, self.beyond.inputs[1].default_value = (1, 0, 1, 1), 1
+        self.shoot(path, eye, to, fov=fov, size=size, spp=2)
+        self.beyond.inputs[0].default_value, self.beyond.inputs[1].default_value = colour, strength
+        im = bpy.data.images.load(os.path.abspath(path))
+        px = np.empty(4 * im.size[0] * im.size[1], np.float32)
+        im.pixels.foreach_get(px)
+        bpy.data.images.remove(im)
+        px = px.reshape(-1, 4)
+        return 1000 * float(np.mean((px[:, 0] > 0.8) & (px[:, 1] < 0.35) & (px[:, 2] > 0.8)))
 
     def shoot(self, path, eye, to, fov=30, size=(1200, 900), spp=48, ortho=None):
         """eye, to: in the pieces' frame"""
@@ -144,7 +178,8 @@ class Show:
         S.collection.objects.link(cam)
         S.camera = cam
         S.render.engine = "CYCLES"
-        S.cycles.device, S.cycles.samples, S.cycles.use_denoising = "CPU", spp, True
+        S.cycles.device, S.cycles.samples, S.cycles.use_denoising = "CPU", spp, spp > 2
+        S.cycles.transparent_max_bounces = 64  # as many faces seen from behind may stand one before the other
         S.view_settings.view_transform = "Standard"
         S.render.resolution_x, S.render.resolution_y = size
         S.render.image_settings.file_format = "PNG" if path.endswith(".png") else "JPEG"

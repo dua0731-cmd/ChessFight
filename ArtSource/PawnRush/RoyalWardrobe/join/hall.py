@@ -124,10 +124,12 @@ def cupboard(which, span):
 
 def niche(span, y0, y1):
     h = span / 2 + 0.05
-    return [
-        ("niche", F.wall(-h, h, y0, y1, BACK, "niche")),
-        ("mahogany", F.joined([F.side(-h, BACK, 0, y0, y1, "mahogany", 1, turn=True), F.side(h, BACK, 0, y0, y1, "mahogany", -1, turn=True)])),
+    boards = [
+        F.side(-h, BACK, 0, y0, y1, "mahogany", 1, turn=True),
+        F.side(h, BACK, 0, y0, y1, "mahogany", -1, turn=True),
+        F.level(-h, h, BACK, 0, y1 - 0.1, "mahogany", up=False),  # its ceiling, behind the beam: without it the sky shows over the clothes
     ]
+    return [("niche", F.wall(-h, h, y0, y1, BACK, "niche")), ("mahogany", F.joined(boards))]
 
 
 def shelf(which, span, y, thick=0.36, front=-0.05):
@@ -227,15 +229,20 @@ def before(piece, which, at, wide, tall, front, back=None):
     return out
 
 
+def board(half=0.85):
+    """behind a pillar's head: the pillar ends below the beam, and between two niches nothing else stands before the outer skin"""
+    return [("mahogany", F.wall(-half, half, 13.6, BEAM + 0.2, -0.06, "mahogany", turn=True))]
+
+
 def pier(which, front, crown):
     """between two wardrobes: the pillar as far out as the grey box lets it, the king's crown for a capital"""
-    out = before("pillar", which, (0, 0), 1, 1, front)
+    out = before("pillar", which, (0, 0), 1, 1, front) + board()
     return out + (before("crown_cap", which, (0, 14.05), 1, 1, crown, crown - 0.6 if crown > 0.6 else 0.0) if crown else [])
 
 
 MODELS["pier_35"] = lambda which: pier(which, 0.34, 0.34)
 MODELS["pier_9"] = lambda which: pier(which, 0.72, 0.89)
-MODELS["strip"] = lambda which: before("pillar", which, (0, 0), 1, 1, 0.13, -0.3)  # beside the terraces, where pawns walk along the wall
+MODELS["strip"] = lambda which: before("pillar", which, (0, 0), 1, 1, 0.13, -0.3) + board()  # beside the terraces, where pawns walk along the wall
 
 
 def closed(which, span):

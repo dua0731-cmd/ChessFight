@@ -1,6 +1,9 @@
 """Pictures of the whole hall outside Unity: the joined models where the grey box has theirs, the grey box itself for what has no model yet.
 
-python look.py VIEW[,VIEW...] [draft] [far]        <work>/out/look/<view>.jpg
+python look.py VIEW[,VIEW...] [draft] [far] [holes]        <work>/out/look/<view>.jpg
+
+Every view says how much of it shows nothing at all (where the game shows its sky): the way out is open, anything more is a hole in the room. The places are
+magenta in <view>_holes.png; holes: only that picture.
 """
 
 import sys
@@ -117,5 +120,8 @@ if __name__ == "__main__":
     for v in views:
         t = time.time()
         eye, to, fov = VIEWS[v]
+        print(v, "shows nothing in %.2f thousandths" % show.holes(out("look/" + v + "_holes.png"), eye, to, fov))
+        if "holes" in sys.argv:
+            continue
         show.shoot(out("look/" + v + ".jpg"), eye, to, fov=fov, size=(960, 540) if draft else (1440, 810), spp=16 if draft else 28)
         print(v, "%.1f s" % (time.time() - t))
