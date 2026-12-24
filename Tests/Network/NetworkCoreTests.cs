@@ -6788,7 +6788,7 @@ public static class NetworkCoreTests
                 return name => float.Parse(System.Text.RegularExpressions.Regex.Match(asset, @"\b" + name + @": ([0-9.]+)").Groups[1].Value,
                     System.Globalization.CultureInfo.InvariantCulture);
             };
-            Test("R1158 struggle by repulsion: one captor holds 3 to 4 s whatever the pace of the clicks, none gets free at once, a slow tap never does", () => {
+            Test("R1163 struggle by repulsion: one captor holds 3 to 4 s whatever the pace of the clicks, none gets free at once, a slow tap never does", () => {
                 var v = tuning();
                 // What RagdollPawn.Struggle does, at its 120 steps a second: seconds until free (-1: not in a minute), clicks, the hardest throw.
                 Func<float, bool, bool, int, float[]> mash = (rate, pull, jump, captors) => {

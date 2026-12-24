@@ -1131,7 +1131,7 @@ namespace ChessFight.RagdollLab
         public float ccTinyScale = 0.5f, ccTinyMove = 0.7f, ccTinyJump = 0.6f, ccTinyPush = 2f;
 
         // Submission tuning for the base match only. Keep the fun variant's own timing and CC tuning.
-        public const float BaseTinyMove = 0.4f, BaseTinyJump = 0.5f, BaseTinySeconds = 6f, DiagonalFlop = 1.5f;   // (R1157: were 0.5, 0.5, 5 s and 1 s)
+        public const float BaseTinyMove = 0.4f, BaseTinyJump = 0.5f, BaseTinySeconds = 6f, DiagonalFlop = 1.5f;   // (R1162: were 0.5, 0.5, 5 s and 1 s)
         public float ShoutSeconds => ChessFight.Network.PawnRushFunTest.On ? shoutTiny : BaseTinySeconds;
 
         [Header("4판 · 폰 앙파상! (초급)")]

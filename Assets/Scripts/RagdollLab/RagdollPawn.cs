@@ -405,7 +405,7 @@ namespace ChessFight.RagdollLab
         Vector3 swingFrom;
 
         float struggleFlip = 1f, struggleRush, sinceStruggleTap = 10f, sinceJumpPress = 10f, grabImmune;
-        float struggleBuilt;      // by repulsion (R1158): what the clicks have thrown against the grip so far, N s
+        float struggleBuilt;      // by repulsion (R1163): what the clicks have thrown against the grip so far, N s
         float netEscape;          // a remote pawn's struggle meter, off the wire
         float upSettle;           // just stood up: the run still waits for the body to be upright
         float diveLying;          // how long the current dive has spent lying on the floor
@@ -1894,7 +1894,7 @@ namespace ChessFight.RagdollLab
         /// again for struggleFreeTime.
         ///
         /// What fills it (struggleByForce):
-        ///   by repulsion (R1158, dy 12-24): a click throws the body against the grip, through the part being held, and the
+        ///   by repulsion (R1163, dy 12-24): a click throws the body against the grip, through the part being held, and the
         ///     impulses really put on it add up (struggleBuilt, N s) until they are more than the hands on it can bear. A
         ///     throw is harder in a fast mash, pulling, jumping and near the end, and weaker when the body has had no time
         ///     to coil up again, so one captor's grip holds about 3 to 4 s whatever the pace of the clicks. A captor who
@@ -2003,7 +2003,7 @@ namespace ChessFight.RagdollLab
             hand != null && hand.IsHolding && hand.HeldCollider != null && victim.Owns(hand.HeldCollider);
 
         /// <summary>Free: every hand on this pawn lets go, both are pushed apart, and it cannot be grabbed
-        /// again for a moment. By repulsion (R1158) everyone who had hold is thrown back, and it bursts out faster the more
+        /// again for a moment. By repulsion (R1163) everyone who had hold is thrown back, and it bursts out faster the more
         /// it had to build up.</summary>
         void BreakFree(RagdollParams p, Vector3 away, bool byForce, float grip)
         {
