@@ -6,12 +6,17 @@ namespace ChessFight.PawnRush
 {
     /// <summary>
     /// The grand banquet hall's lighting design: a ball on the morning of the race. The place is a chess palace's hall with
-    /// a feast and a waltz in full swing, and the whole game is one clear morning, so the light is the morning itself: the
-    /// scene's own sun comes through the high arched windows (BanquetSunlight) and lies in window-shaped pools on the long
-    /// table, the dance floor and the high table's dais; the sky fills the room from the same windows, stronger from the
-    /// sun's side; the light those surfaces give back keeps the cream stone, the walnut vault and the pieces' faces bright.
-    /// Fire is warm only where something burns: the sconces, the hearths, the candles. The great chandelier crowns the
-    /// dance floor, and the royal balcony's arch - the way out - is the brightest framed plane of the north wall.
+    /// a feast and a waltz in full swing, and the whole game is one clear morning, so the light is that morning:
+    ///   the key    the one morning sun (BanquetSunlight), through the high arched windows of the east and the north wall in
+    ///              panes of light on the long table, the floor beside the waltz, the high table's dais and the west wall, and
+    ///              a share of it everywhere, so every pawn, chair and candlestick stands in a shadow of its own;
+    ///   the fill   what the cream walls and the marble floor give back (Look.Sides), as part of the ambient light: from the
+    ///              south wall above all, for the way runs into the sun and the players see everything from its shaded side.
+    ///              A little warmer from the floor and the stone, a little cooler from the sky, and nothing to draw;
+    ///   the flames warm only where something burns, small and few: the first screen by the doorway, the orchestra, the
+    ///              dessert buffet, the great chandelier's pool on the waltz and its glow on the vault, the sconces;
+    ///   the goal   the royal balcony's arch, the brightest upright thing in the hall.
+    /// Floors stay under white, so the gold arrows of the way read on them; only the sun's panes go up to it.
     /// Bright and light on its feet, as JY wants the game (Docs/Environment/GRAPHICS_ROLLBACK.md): no shafts in the air, no
     /// dark corners, no yellow cast, the grade's colour as strong as outdoors.
     /// Every line is in the hall's frame (x east, y up, z the way in to the way out). Ranges are cut so that nothing
@@ -19,18 +24,25 @@ namespace ChessFight.PawnRush
     /// </summary>
     static class BanquetMorning
     {
-        public const string Concept = "A ball on a clear morning: the one morning sun through the high east and north windows in arched pools over the table, the dance floor and the dais, the sky's soft light from both clerestories, candle warmth only round the flames, the great chandelier over the waltz and the royal balcony bright at the end";
+        public const string Concept = "A ball on a clear morning: the one morning sun through the high east and north windows in arched panes over the table, the floor and the dais, with real shadows; the light the cream walls and the floor give back; candle warmth only round the flames, the great chandelier over the waltz and the royal balcony bright at the end";
 
-        // The sky through the glass, the daylight given back by cream stone, a chandelier's pool, a flame.
-        static readonly Color Sky = new Color(.9f, .95f, 1f), Day = new Color(1f, .975f, .94f), Crown = new Color(1f, .93f, .82f), Flame = new Color(1f, .72f, .43f);
+        // Daylight, a chandelier's pool, candlelight on wood, a flame.
+        static readonly Color Day = new Color(1f, .975f, .94f), Crown = new Color(1f, .9f, .74f), Candle = new Color(1f, .84f, .62f), Flame = new Color(1f, .72f, .43f);
 
         public static GameCourses.Look Look()
         {
             var look = GfxMapLights.Course2Default.Look.Copy("Grand banquet hall");
-            look.SunInside = 0f;                             // past the shadow distance the scene's sun would light the shut hall
-            look.BlendMetres = SectionCorridor.Length;       // the open-air game before either doorway keeps its own sun
+            look.SunInside = 0f;                             // the hall has its own (BanquetSunlight)
+            look.BlendMetres = SectionCorridor.Length;       // the open-air game before either doorway keeps the scene's
             look.Indoor = .7f;
             look.Bounce = .75f;
+            look.Sides = new[]
+            {
+                (new Vector3(.35f, 1f, .3f), new Color(.95f, .98f, 1f), .16f),     // the sky in the windows of the sun's side
+                (new Vector3(0f, .15f, -1f), new Color(1f, .97f, .92f), .30f),     // the south wall and its loft
+                (new Vector3(-1f, .1f, 0f), new Color(1f, .96f, .9f), .22f),       // the west wall, opposite the sun
+                (new Vector3(0f, -1f, 0f), new Color(1f, .94f, .86f), .22f),       // the marble floor
+            };
             look.Contrast = 22f;
             look.Saturation = 20f;                           // with the halls' lift: the outdoors' own colour strength
             look.BloomIntensity = .35f;
@@ -40,37 +52,31 @@ namespace ChessFight.PawnRush
 
         public static GfxMapLights.Rig Rig() => new GfxMapLights.Rig
         {
-            LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = 2.3f,
+            LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = GameSky.SunIntensity, MorningSky = .27f,
         };
 
         public static List<GfxMapLights.Fixture> Plan()
         {
             var plan = new List<GfxMapLights.Fixture>();
 
-            void Point(string layer, string note, Vector3 at, Vector3 to, int count, float range, float intensity, Color color) =>
-                plan.Add(new GfxMapLights.Fixture { Layer = layer, Note = note, At = at, To = to, Count = count, Range = range, Intensity = intensity, Color = color });
-
             void Spot(string layer, string note, Vector3 at, Vector3 to, int count, Vector3 aim, float angle, float inner, float range, float intensity, Color color) =>
                 plan.Add(new GfxMapLights.Fixture { Layer = layer, Note = note, Type = LightType.Spot, At = at, To = to, Count = count,
                     Aim = aim, Angle = angle, Inner = inner, Range = range, Intensity = intensity, Color = color });
 
-            // The sky, from the windows themselves. The sun's side is the stronger one, so shapes keep a lit and a shaded side.
-            Spot("daylight", "Sky through the east windows", V(30.5f, 25.5f, 17f), V(30.5f, 25.5f, 61f), 3, V(-1f, -.7f, 0f), 140f, 80f, 46f, 440f, Sky);
-            Spot("daylight", "Sky through the west windows", V(-30.5f, 25.5f, 17f), V(-30.5f, 25.5f, 61f), 3, V(1f, -.7f, 0f), 140f, 80f, 44f, 270f, Sky);
+            // The first look: the doorway's daylight, and candlelight down the walnut screen the players walk up to.
+            Spot("daylight", "Morning through the doorway", V(0f, 5f, -1.5f), default, 1, V(0f, -.35f, 1f), 130f, 60f, 16f, 22f, Day);
+            Spot("wash", "The first screen", V(-3f, 6.6f, 3.4f), V(11f, 6.6f, 3.4f), 4, V(0f, -1f, .6f), 120f, 50f, 8f, 26f, Candle);
 
-            // What the sunlit floor and the cream walls give back: the vault, the window piers and the banners.
-            Point("bounce", "Daylight off the floor and the walls, east", V(15f, 22f, 13f), V(15f, 22f, 59f), 3, 33f, 150f, Day);
-            Point("bounce", "Daylight off the floor and the walls, west", V(-15f, 22f, 13f), V(-15f, 22f, 59f), 3, 33f, 150f, Day);
-            Spot("wash", "Lower panelling, east", V(19f, 11f, 14f), V(19f, 11f, 60f), 3, V(1f, -.15f, 0f), 150f, 80f, 25f, 150f, Day);
-            Spot("wash", "Lower panelling, west", V(-18f, 12f, 14f), V(-18f, 12f, 60f), 3, V(-1f, -.15f, 0f), 150f, 80f, 25f, 120f, Day);
+            // The feast's own light: the waltz under the great chandelier and its glow on the vault, the orchestra, the desserts.
+            Spot("general", "Great chandelier over the waltz", V(0f, 16.2f, 36.4f), default, 1, V(0f, -1f, 0f), 150f, 60f, 30f, 80f, Crown);
+            Spot("uplight", "Great chandelier on the vault", V(0f, 24.5f, 36.4f), default, 1, V(0f, 1f, 0f), 150f, 60f, 22f, 75f, Crown);
+            Spot("general", "Orchestra", V(-15f, 22f, 39f), default, 1, V(-.6f, -1f, 0f), 80f, 40f, 26f, 260f, Candle);
+            Spot("general", "Dessert buffet", V(-17f, 19f, 13f), default, 1, V(-.7f, -1f, -.25f), 80f, 40f, 24f, 90f, Candle);
 
-            // The heroes: the waltz under the great chandelier, the high table, the way out. And the first steps in.
-            Spot("general", "Great chandelier over the dance floor", V(0f, 16.2f, 36.4f), default, 1, V(0f, -1f, 0f), 150f, 60f, 30f, 330f, Crown);
-            Spot("general", "High table", V(0f, 25f, 49f), default, 1, V(0f, -1f, .7f), 95f, 45f, 30f, 260f, Day);
-            Spot("general", "The doorway's floor", V(0f, 15.5f, 13f), default, 1, V(0f, -1f, -.35f), 130f, 60f, 28f, 260f, Day);
-            Spot("accent", "The royal balcony's arch, the way out", V(0f, 27.5f, 57f), default, 1, V(0f, -.55f, 1f), 56f, 30f, 26f, 560f, Day);
+            // The way out.
+            Spot("accent", "The royal balcony's arch, the way out", V(0f, 27.5f, 57f), default, 1, V(0f, -.55f, 1f), 56f, 30f, 26f, 260f, Day);
 
-            // One small warm glow in front of every sconce's flame.
+            // One small warm glow in front of a sconce's flame.
             plan.Add(new GfxMapLights.Fixture { Layer = "decorative", Note = "Sconce flames", Each = "BH hall wall sconce", Anchor = "top",
                 Radial = true, Offset = V(1.1f, .2f, 0f), Spacing = 2.6f, Max = 28, Range = 7.5f, Intensity = 3f, Color = Flame });
             return plan;

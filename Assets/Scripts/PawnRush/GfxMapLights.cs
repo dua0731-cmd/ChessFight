@@ -33,9 +33,9 @@ namespace ChessFight.PawnRush
             public bool Lid = true, ClearGlass = true;
             public float FixtureBoost = 1f, FixtureReach = 1f;
             public bool BallroomReflection;
-            /// <summary>The grand banquet hall's morning sun through its windows (BanquetSunlight): its pools' strength on a
-            /// surface facing it. 0: none.</summary>
-            public float MorningSun;
+            /// <summary>The grand banquet hall's own morning sun (BanquetSunlight): its strength through the windows, as the scene's
+            /// sun's outdoors (0: none), and the share of it that is everywhere in the hall.</summary>
+            public float MorningSun, MorningSky = .27f;
             public float LampIntensity = 2f;
             public Color LampColor = new Color(1f, .8f, .58f);
             public float UplightIntensity;
@@ -592,6 +592,7 @@ namespace ChessFight.PawnRush
 #if CF_URP
             if (section.TryGetComponent<GrandBanquetHallSection>(out _)) PrepareHallShadows(renderers);
 #endif
+            if (morning != null) morning.Mark(lid);
             LateUpdate();
         }
 
@@ -1176,7 +1177,7 @@ namespace ChessFight.PawnRush
             if (hallShell == null || on == hallLayersOn) return;
             hallLayersOn = on;
             foreach (var r in hallShell)
-                if (r != null) r.renderingLayerMask = on ? HallLayer : 1u;
+                if (r != null) r.renderingLayerMask = (r.renderingLayerMask & ~(1u | HallLayer)) | (on ? HallLayer : 1u);
             foreach (var l in hallLights)
                 if (l != null) l.renderingLayers = on ? (1u | HallLayer) : 1u;
         }
@@ -1222,7 +1223,7 @@ namespace ChessFight.PawnRush
                 return;
             }
             // During the loading tour the camera only stays in each section for one frame.
-            if (ZoneLight.Instant || ZoneLight.Inside(transform, Ballroom, 2) < .99f) return;
+            if (ZoneLight.Instant || ZoneLight.Inside(transform, Ballroom, 2) < .99f || (morning != null && !morning.Settled)) return;
             if (hallProbe == null)
             {
                 var child = new GameObject("Banquet hall reflection");
@@ -1293,7 +1294,7 @@ namespace ChessFight.PawnRush
             }
             foreach (var (beam, light) in beams)
                 if (beam != null) beam.enabled = light != null && light.enabled;
-            if (morning != null) morning.Drive(on, rig.MorningSun);
+            if (morning != null) morning.Drive(on, rig.MorningSun, rig.MorningSky);
             if (rig.BallroomReflection || hallProbe != null) BallroomReflection(on);
 #if CF_URP
             HallShadows(on);

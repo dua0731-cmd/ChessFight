@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
-#if CF_URP
 using UnityEngine.Rendering;
+#if CF_URP
 using UnityEngine.Rendering.Universal;
 #endif
 using UnityEngine.SceneManagement;
@@ -61,6 +61,11 @@ namespace ChessFight.Game
             /// what the lid already did within the shadow distance - faded in and out with the look.
             /// </summary>
             public float SunInside = 1f;
+            /// <summary>Light the room's own walls and floor give back, over the sky's share (Indoor): from which side (in the
+            /// section's frame, toward where it comes from), in what colour, how strong on a surface facing it (times
+            /// SideScale). It goes into the ambient light, so it costs nothing to draw, however big the hall.</summary>
+            public (Vector3 from, Color color, float strength)[] Sides;
+            public float SideScale = 1f;
             /// <summary>Optional local transition width. Zero uses the shared Blend.</summary>
             public float BlendMetres;
 
@@ -244,6 +249,7 @@ namespace ChessFight.Game
                 z.AmbientScale = Mathf.Max(0f, look.Indoor);
                 z.AmbientNeutral = look.Bounce;
                 z.AmbientTint = look.BounceTint;
+                z.Bounced = Bounced(p.frame, look);
                 z.Fog = false;
                 float w = z.Ease(target);
 #if CF_URP
@@ -253,6 +259,15 @@ namespace ChessFight.Game
             }
             Weight = best;
             Current = top != null ? top.Name : "";
+        }
+
+        static SphericalHarmonicsL2? Bounced(Transform frame, Look look)
+        {
+            if (look.Sides == null || look.SideScale <= 0f) return null;
+            var sh = new SphericalHarmonicsL2();
+            foreach (var (from, color, strength) in look.Sides)
+                sh.AddDirectionalLight(frame.TransformDirection(from).normalized, color, strength * look.SideScale);
+            return sh;
         }
 
         sealed class Watch : MonoBehaviour

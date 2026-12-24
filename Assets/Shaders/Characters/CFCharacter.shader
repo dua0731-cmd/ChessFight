@@ -85,6 +85,13 @@ Shader "ChessFight/Character"
             float4 _GfxCharacterLook;
             float4 _GfxCharacterTone;
             SAMPLER(sampler_BaseMap);
+            // JY-gfx: the grand banquet hall's own sun (BanquetSunlight) reaches a piece only as the hall's windows let it.
+            // Asked for by hand and not with URP's _LIGHT_COOKIES: an ultimate's stage lights have cookies too, and they
+            // light a whole piece. xyz: the way to that sun, w: 0 none, 1 one of the lights, 2 the main light.
+            float4 _HallSun;
+            float4x4 _HallSunMatrix;
+            TEXTURE2D(_HallSunCookie);
+            SAMPLER(sampler_HallSunCookie);
 
             struct Attributes
             {
@@ -154,6 +161,13 @@ Shader "ChessFight/Character"
                 return _OwnLights < 0.5 || (light.layerMask & GetMeshRenderingLayer()) != 0 ? 1 : 0;
             }
 
+            // What of a light comes to this point of the hall (1 for any light but the hall's own sun).
+            half ThroughWindows(Light light, half part, float3 positionWS)
+            {
+                [branch] if (_HallSun.w != part || dot(light.direction, _HallSun.xyz) < 0.9999) return 1;
+                return SAMPLE_TEXTURE2D_LOD(_HallSunCookie, sampler_HallSunCookie, mul(_HallSunMatrix, float4(positionWS, 1)).xy, 0).r;
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
@@ -174,6 +188,7 @@ Shader "ChessFight/Character"
 
                 half4 shadowMask = half4(1, 1, 1, 1);
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(i.positionWS), i.positionWS, shadowMask);
+                mainLight.color *= ThroughWindows(mainLight, 2, i.positionWS);
 
                 if (_GfxCharacter > 0.5)
                 {
@@ -199,7 +214,7 @@ Shader "ChessFight/Character"
                     {
                         CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
                         Light lamp = GetAdditionalLight(lightIndex, i.positionWS, shadowMask);
-                        g += ShadeGfx(lamp, n, v, albedo, glossG, sizeG, 0) * Mine(lamp);
+                        g += ShadeGfx(lamp, n, v, albedo, glossG, sizeG, 0) * Mine(lamp) * ThroughWindows(lamp, 1, i.positionWS);
                     }
                     #endif
                     {
@@ -240,7 +255,8 @@ Shader "ChessFight/Character"
                 [loop] for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); lightIndex++)
                 {
                     CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
-                    c += Shade(GetAdditionalLight(lightIndex, i.positionWS, shadowMask), n, v, albedo, gloss, size, 0);
+                    Light lamp = GetAdditionalLight(lightIndex, i.positionWS, shadowMask);
+                    c += Shade(lamp, n, v, albedo, gloss, size, 0) * ThroughWindows(lamp, 1, i.positionWS);
                 }
                 #endif
                 LIGHT_LOOP_BEGIN(pixelLightCount)

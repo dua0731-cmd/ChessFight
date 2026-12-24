@@ -5,14 +5,15 @@
 #     put     the version into the copy: none (before the lighting), current (the one in the review build), new (this branch)
 #     shots   pictures of what is in now       [-Tune "a:GrandBanquetHall.WashScale=0;b:..."] [-Spots enter,table]
 #     time    what a frame costs with it       (60 frames at each spot, waited out on the GPU)
-#     jpg     every picture as a JPG with a page that lays them side by side, for looking at elsewhere
+#     jpg     every picture as a JPG, a sheet of all the spots for each version (and look) and a page of them all, for
+#             looking at elsewhere
 #     back    the copy as it was found
 param(
     [Parameter(Mandatory = $true)][ValidateSet('state', 'put', 'shots', 'time', 'jpg', 'back')][string]$Run,
     [ValidateSet('none', 'current', 'new')][string]$Version = 'new',
     [string]$Tag = '',
     [string]$Tune = '',
-    [string]$Spots = 'enter,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,top',
+    [string]$Spots = 'enter,passage,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,top,wide',
     [int]$Width = 1600, [int]$Height = 900, [int]$Minutes = 25
 )
 $ErrorActionPreference = 'Stop'
@@ -23,6 +24,7 @@ $branch = 'claude/project-thread-8ltvj4'
 $saved = Join-Path $here 'saved'
 $found = Join-Path $here 'found.txt'
 $tool = 'Assets/Scripts/PawnRushEditor/GfxShots.cs'
+$order = 'enter,passage,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,top,wide'
 New-Item -ItemType Directory -Force -Path $here, $saved | Out-Null
 if (-not $Tag) { $Tag = $Version }
 
@@ -111,7 +113,25 @@ switch ($Run) {
             $image = [System.Drawing.Image]::FromFile($png.FullName)
             try { $image.Save($jpg, $codec, $quality) } finally { $image.Dispose() }
         }
-        Get-ChildItem -LiteralPath (Join-Path $here 'shots') -Recurse -Include 'notes_*.txt', 'times_*.csv' | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $to -Force }
+        Get-ChildItem -LiteralPath (Join-Path $here 'shots') -Recurse -File | Where-Object { $_.Name -match '^(notes|times)_' } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $to -Force }
+        # A sheet for each version (and look): every spot small, three across, its name in the corner.
+        $small = New-Object System.Drawing.Size 640, 360
+        $font = New-Object System.Drawing.Font 'Arial', 16
+        foreach ($set in @(Get-ChildItem -LiteralPath $to -Filter '2-4_*.jpg' | Group-Object { $_.BaseName -replace '^2-4_GrandBanquetHall_[a-z]+_', '' })) {
+            $files = @($set.Group | Sort-Object { [array]::IndexOf(($order -split ','), ($_.BaseName -replace '^2-4_GrandBanquetHall_([a-z]+)_.*$', '$1')) })
+            $rows = [int][math]::Ceiling($files.Count / 3)
+            $sheet = New-Object System.Drawing.Bitmap (3 * $small.Width), ($rows * $small.Height)
+            $draw = [System.Drawing.Graphics]::FromImage($sheet)
+            $draw.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            for ($i = 0; $i -lt $files.Count; $i++) {
+                $x = ($i % 3) * $small.Width; $y = [int][math]::Floor($i / 3) * $small.Height
+                $image = [System.Drawing.Image]::FromFile($files[$i].FullName)
+                try { $draw.DrawImage($image, $x, $y, $small.Width, $small.Height) } finally { $image.Dispose() }
+                $draw.DrawString(($files[$i].BaseName -replace '^2-4_GrandBanquetHall_', ''), $font, [System.Drawing.Brushes]::Yellow, ($x + 6), ($y + 4))
+            }
+            $draw.Dispose()
+            try { $sheet.Save((Join-Path $to ('sheet_' + $set.Name + '.jpg')), $codec, $quality) } finally { $sheet.Dispose() }
+        }
         $names = @(Get-ChildItem -LiteralPath $to -Filter '*.jpg' | Sort-Object Name | ForEach-Object { $_.Name })
         $page = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>Banquet hall light</title><style>body{margin:16px;font:14px sans-serif}figure{display:inline-block;margin:4px;width:31%}img{width:100%}</style></head><body>' +
             (($names | ForEach-Object { '<figure><img loading="lazy" src="' + $_ + '" alt="' + $_ + '"><figcaption>' + $_ + '</figcaption></figure>' }) -join "`n") + '</body></html>'

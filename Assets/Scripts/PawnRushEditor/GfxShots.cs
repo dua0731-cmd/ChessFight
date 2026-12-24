@@ -305,6 +305,7 @@ namespace ChessFight.PawnRush.Editor
                             }
                             var rt = Target(samples);
                             Reflect();
+                            yield return HallReflection(section.transform, tuneName);
                             // The place's own reflections where this picture is (GameProbes; probes=0 to compare).
                             GameProbes.Now(cam);
                             // A few frames at the spot: the zone lights, the shadow cascades, the exposure settle.
@@ -329,6 +330,9 @@ namespace ChessFight.PawnRush.Editor
                     if (GfxBaked.Last.Length > 0) notes.AppendLine("  " + GfxBaked.Last);
                     var mapRig = section.GetComponent<GfxMapRig>();
                     if (mapRig != null) notes.AppendLine("  rig: " + mapRig.Notes());
+                    notes.AppendLine($"  main light of the last picture: colour {Shader.GetGlobalVector("_MainLightColor")}, from {Shader.GetGlobalVector("_MainLightPosition")}; "
+                        + "directional lights on: " + string.Join(", ", FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.type == LightType.Directional && l.isActiveAndEnabled)
+                            .Select(l => $"{l.name} {l.intensity:0.00} {l.shadows} {l.shadowStrength:0.00}")));
                     if (SessionState.GetBool(FreezeKey, false)) Freeze(section, joins, name);
                     if (pawns != null) Destroy(pawns);
                     if (lineup != null) Destroy(lineup);
@@ -441,7 +445,7 @@ namespace ChessFight.PawnRush.Editor
                 // The grand banquet hall's beats, from the game's camera behind a pawn standing there (feet and way in the
                 // hall's frame): the way in, the servery, the long table, the table's look over the waltz, the dais, the
                 // stage's rostrum, the fountain, the loft, a candle beam, the balcony, back over the hall, and both corridors
-                // (-gfxSpots enter,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after).
+                // (-gfxSpots enter,passage,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,wide).
                 if (name.Contains("GrandBanquetHall"))
                 {
                     var hallFrame = section.transform;
@@ -458,18 +462,21 @@ namespace ChessFight.PawnRush.Editor
                         list.Add(new Spot { name = $"{Short(name)}_{spot}", at = p, way = way, eye = eye, target = eye + look * Vector3.forward * 10f });
                     }
                     Beat("enter", new Vector3(0f, 0f, 5f), new Vector3(.12f, 0f, 1f));
+                    Beat("passage", new Vector3(1.5f, 0f, 3f), new Vector3(1f, 0f, .1f));
                     Beat("serve", new Vector3(20f, 0f, 3f), new Vector3(.7f, 0f, 1f));
                     Beat("table", new Vector3(20f, 4.4f, 21f), new Vector3(0f, 0f, 1f));
                     Beat("waltz", new Vector3(16f, 4.4f, 32f), new Vector3(-1f, 0f, .15f));
                     Beat("dais", new Vector3(20f, 10.4f, 61f), new Vector3(-1f, 0f, -.1f));
                     Beat("stage", new Vector3(-21.3f, 10.4f, 44f), new Vector3(0f, 0f, -1f));
                     Beat("fountain", new Vector3(-25.2f, 7.4f, 15.5f), new Vector3(-.35f, 0f, -1f));
-                    Beat("loft", new Vector3(-8f, 20f, 3.4f), new Vector3(1f, 0f, .7f));
+                    Beat("loft", new Vector3(-15.5f, 20f, 4.2f), new Vector3(1f, 0f, .3f));
                     Beat("beam", new Vector3(0f, 19f, 24.2f), new Vector3(0f, 0f, 1f));
                     Beat("exit", new Vector3(0f, 16f, 63f), new Vector3(0f, 0f, 1f));
                     Beat("back", new Vector3(0f, 16f, 66f), new Vector3(0f, 0f, -1f));
                     Beat("before", new Vector3(0f, 0f, -5f), new Vector3(0f, 0f, 1f));
                     Beat("after", new Vector3(0f, 16f, 77f), new Vector3(0f, 0f, 1f));
+                    // Not a player's: the whole hall from its south-west corner.
+                    list.Add(new Spot { name = $"{Short(name)}_wide", eye = hallFrame.TransformPoint(new Vector3(-24f, 27f, 5f)), target = hallFrame.TransformPoint(new Vector3(10f, 3f, 48f)), fov = 72f });
                 }
                 // Straight down over the hall from just under its lid, the way on upward, orthographic: where the sun's
                 // pools and the lamps' light fall. Inside the place, so its light is on; what is above is not drawn.
@@ -695,6 +702,25 @@ namespace ChessFight.PawnRush.Editor
                             f.SetValue(o, value);
                         }
                 GameCourses.Refresh();
+            }
+
+            // The grand banquet hall takes a reflection of itself once the game's camera stays in it (GfxMapRig), never in the
+            // instant mode the pictures use, and without it its gold and walnut would mirror the open sky here: let it be
+            // taken, again for each look.
+            string reflected;
+
+            IEnumerator HallReflection(Transform section, string look)
+            {
+                if (section.GetComponent<GrandBanquetHallSection>() == null) yield break;
+                var p = section.InverseTransformPoint(cam.transform.position);
+                if (Mathf.Abs(p.x) > 32f || p.y < 0f || p.y > 34f || p.z < 0f || p.z > 72f || reflected == look) yield break;
+                reflected = look;
+                yield return null;   // the look's light in, then the picture of it
+                foreach (var own in section.GetComponentsInChildren<ReflectionProbe>(true))
+                    if (own.name == "Banquet hall reflection") own.enabled = false;
+                ZoneLight.Instant = false;
+                for (int i = 0; i < 24; i++) yield return null;
+                ZoneLight.Instant = true;
             }
 
             bool probeOn;
@@ -987,6 +1013,7 @@ namespace ChessFight.PawnRush.Editor
                         go.AddComponent<MeshFilter>().sharedMesh = mesh;
                         var r = go.AddComponent<MeshRenderer>();
                         r.sharedMaterials = isBlack && black != null ? Enumerable.Repeat(black, white.Length).ToArray() : white;
+                        r.renderingLayerMask |= PipelineSettings.PiecesLayer;   // as the game marks its pieces (RagdollPawn)
                         // Stand on the floor: the mesh's lowest point at the foot.
                         var b = r.bounds;
                         go.transform.position += Vector3.up * (foot.y - b.min.y);
