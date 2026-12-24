@@ -174,7 +174,8 @@ def fbx(path, objects, readable=False):
 
 
 def pieces(name, s):
-    """a long wall in pieces along x; the same cuts for the far copy"""
+    """a long wall in pieces along x, cut at planes that are the same for the far copy: were every triangle given whole to one piece or the
+    other, a near piece beside a far one would leave parts of the stones between them out"""
     base = max((k for t in (B.OUTER, B.MIDDLE, B.INNER) for k in t if name == k or name.startswith(k + " ")), key=len, default=None)
     if base is None:
         return {name: s}
@@ -183,8 +184,14 @@ def pieces(name, s):
     n = max(1, int(round((b - a) / CHUNK)))
     if n == 1:
         return {name: s}
-    i = np.clip(((s.P.mean(1)[:, 0] - a) / (b - a) * n).astype(int), 0, n - 1)
-    return {"%s %d" % (name, k + 1): s.pick(i == k) for k in range(n) if (i == k).any()}
+    at = a + (b - a) * np.arange(1, n) / n
+    out = {}
+    for k in range(n):
+        c = s if k == 0 else s.cut(0, at[k - 1], 1)
+        c = c if k == n - 1 else c.cut(0, at[k], -1)
+        if len(c):
+            out["%s %d" % (name, k + 1)] = c
+    return out
 
 
 ZONES = (("outer", ("outer", "gate ", "tower 1", "tower 2", "tower 3", "tower 4")), ("middle", ("middle", "tower 5", "tower 6", "great")), ("inner", ("",)))
