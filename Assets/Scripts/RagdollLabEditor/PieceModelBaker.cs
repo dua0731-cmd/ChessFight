@@ -181,6 +181,7 @@ namespace ChessFight.RagdollLab.Editor
                 if (created) AssetDatabase.CreateAsset(mesh, meshPath);
                 else EditorUtility.SetDirty(mesh);
 
+                var before = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
                 var holder = new GameObject(piece);
                 try
                 {
@@ -189,7 +190,8 @@ namespace ChessFight.RagdollLab.Editor
                     look.sharedMaterial = material;
                     foreach (string side in marks ? new[] { "Left", "Right" } : new string[0])
                     {
-                        if (!Mark(holder.transform, side, vertices, weights, index, pawnSkin.transform, pawn))
+                        if (!Mark(holder.transform, before != null ? before.transform.Find(side + "Shoulder") : null, side, vertices, weights,
+                                index, pawnSkin.transform, pawn))
                             return piece + " has no " + side.ToLowerInvariant() + " arm and mitten";
                         if (!MarkFoot(holder.transform, side, vertices, weights, index, pawnSkin.transform, pawn))
                             return piece + " has no " + side.ToLowerInvariant() + " foot";
@@ -209,8 +211,10 @@ namespace ChessFight.RagdollLab.Editor
         }
 
         // Where this side's stub leaves the body (a little in from its inner end, as the pawn's own arm pivot
-        // is) and where its mitten begins, both on the stub's middle line.
-        static bool Mark(Transform holder, string side, Vector3[] vertices, BoneWeight[] weights,
+        // is) and where its mitten begins, both on the stub's middle line. The game turns the arm about the first,
+        // and Sword Fight's swords, whose rules are locked (R1025), hang on it: a piece that was baked before keeps
+        // it, wherever the arms are drawn now (R1171: the bishop's begin higher). Without its prefab it is measured anew.
+        static bool Mark(Transform holder, Transform kept, string side, Vector3[] vertices, BoneWeight[] weights,
             Dictionary<string, int> index, Transform skin, Transform pawn)
         {
             int arm = index["mixamorig:" + side + "Arm"], hand = index["mixamorig:" + side + "Hand"];
@@ -235,7 +239,7 @@ namespace ChessFight.RagdollLab.Editor
             float sign = Mathf.Sign(sideX);
             var shoulder = new GameObject(side + "Shoulder").transform;
             shoulder.SetParent(holder, false);
-            shoulder.localPosition = new Vector3(sign * (armIn + 0.012f), stub.center.y, stub.center.z);
+            shoulder.localPosition = kept != null ? kept.localPosition : new Vector3(sign * (armIn + 0.012f), stub.center.y, stub.center.z);
             var wrist = new GameObject(side + "Wrist").transform;
             wrist.SetParent(holder, false);
             wrist.localPosition = new Vector3(sign * handIn, stub.center.y, stub.center.z);
