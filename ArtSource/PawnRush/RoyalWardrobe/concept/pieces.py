@@ -1,10 +1,11 @@
 """The model-sheet orders for the pieces of the chosen wardrobe (B, "Mahogany and Crimson"): one object a picture, on a plain ground, for the 3D generator.
 
-    python pieces.py <folder> [trial | first | second | sheets | <piece> ...]     writes <folder>/prompts/<piece>.txt and <folder>/jobs.json;
+    python pieces.py <folder> [trial | first | second | third | sheets | views | <piece> ...]     writes <folder>/prompts/<piece>.txt and <folder>/jobs.json;
                                                                 ../../RookRampartModels/concept/paint.py hands them to Codex
 
 "trial" (also when nothing is named) is the three pieces of 2026-12-24. The user chose the same way for the rest that morning: "first" is its clothes, hats
-and small machines (../PLAN.md 5.1), "second" the parts of the walls and of the big machines (5.2), "sheets" the materials of the big flat faces.
+and small machines (../PLAN.md 5.1), "second" the parts of the walls and of the big machines (5.2), "sheets" the materials of the big flat faces, "third"
+what was still missing once everything stood in the grey box (5.4), "views" what the windows look out on.
 The folder also needs ref/: hall.png and wall.png (the pictures the user chose from: B_hall, B_wall of orders.py) and finish.png (the same as in orders.py).
 Every piece is ordered twice (_a, _b); the better one goes on. A trial of three pieces (the user, 2026-12-24: only a test first, made in 3D on the PC
 itself): a tall piece of furniture, a robe on its stand, a small thing of gold and cloth. The picture decides most of a model, so: the whole object,
@@ -615,6 +616,49 @@ No ball, no lamp, no light, no stones.
     ),
 }
 
+# What was still missing once the parts stood in the grey box (PLAN.md 5.4). The maids are people, but of the plainest kind: a pawn in a dress; the user wants no
+# Tripo in this room, so they are tried in local 3D like the rest.
+THIRD = {
+    "maid": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: one of the two tall maids at the far end of image 1, alone. She is a calm, dignified maid of the palace, made as plainly as one big smooth chess pawn, and sixteen metres high.
+- One big, smooth, perfectly round white head like a ball, with two plain upright oval black eyes and nothing else: no mouth, no nose, no hair, no ears. On top of it one low white frilled maid's band of a few thick round scallops, from side to side.
+- Under the head one thick round white collar of big soft scallops.
+- One long, plain, near-black dress: a narrow waist, and from it one full smooth bell down to the ground with a few big soft upright folds. No feet to be seen. At each shoulder one round puffed black sleeve.
+- In front one broad white apron from the collar to just above the hem, with one thick scalloped edge.
+- Two short thick arms in black sleeves, each with one broad white cuff and one hand like a plain white ball. Both arms are bent and held well away from the body, so that there is air between the arms and the dress. The one hand is stretched out far in front of the middle of her chest, as if it carried a tall bottle on its palm; the other is held out beside it, a little lower, half as far to the front and well out to the side. Both hands are EMPTY.
+She stands upright and still. One solid piece, flat underneath.
+"""
+        + QUARTER,
+        "The dress is near black, about #2B2930, matt and even; head, collar, apron, cuffs and hands a warm white, about #F0E6D8. No gold, no red.",
+        SLATE,
+    ),
+    "wrinkle": (
+        "Landscape format, 3:2.",
+        """THE OBJECT: one single soft wrinkle of a heavy ivory satin cloth, alone: one long, low, thick fold that lies on the ground like a small smooth hill. It is two metres long, eighty centimetres wide and forty-five centimetres high.
+- Seen from its end it is one broad round hill: it rises softly from the ground on both long sides to one rounded top that runs level from end to end.
+- Along it, from end to end, run two or three big, soft, shallow creases that wander a little, as when a cloth has been pushed together by hand.
+- Both short ends are cut off straight, upright and flat. Its underside is flat. It is one solid mass: no thin edge of cloth, nothing round it.
+"""
+        + FROM_ABOVE,
+        f"All of it is ivory: {IVORY}.",
+        SLATE,
+    ),
+    "dress": (
+        "Portrait format, 2:3.",
+        """THE OBJECT: the queen's state gown of image 2, taken off and laid out flat on its back, alone. It is eighteen metres wide and twenty-two metres long, and as flat as a carpet: one thick smooth cloth with softly rounded edges.
+- At the top of the picture the bodice, short, smooth and close, a quarter of the whole length: a wide scooped neckline, and at each shoulder one big round puffed sleeve spread out to its side, gathered at its end by one plain golden band.
+- One broad smooth sash of crimson velvet lies across the bodice from one shoulder to the opposite hip.
+- From the narrow waist the skirt opens at once to the full width and then runs straight down to the bottom of the picture: it takes three quarters of the whole length and is as broad at the top as at the hem. It is smooth and almost plain: only eight very shallow, broad, soft folds fan out from the waist to the hem.
+- Along the straight level hem one broad plain golden band.
+No person in it, no stand, no hanger, no table under it, no pattern, no lace.
+CAMERA: exactly from straight above, the hem level at the bottom, the neckline at the top. No perspective at all. The whole gown is in the picture with a margin of a twentieth of the picture all round.
+""",
+        f"The whole gown is ivory: {IVORY}; the sash one deep crimson, about #8C1730; {GOLD}.",
+        SLATE,
+    ),
+}
+
 # What covers the big flat faces: one material fills a picture from edge to edge, and rules cut seamless tiles out of it.
 SHEETS = {
     "sheet_mahogany": "polished red-brown mahogany, one warm red-brown, about #853427, with a very faint, broad, soft grain that runs level from the left edge to the right. The picture shows two metres by two metres of one big board, without a joint.",
@@ -653,6 +697,29 @@ RULES
 - Soft, calm, broad shapes as in a stylized 3D game. Not a photograph, no noise, no fine lines.
 """
 
+VIEWS = {
+    "view_park": "On the left a group of three or four big round trees rises to a third of the picture; toward the right the trees get lower and farther away. Three big, soft, round white clouds, the biggest one on the right in the upper half.",
+    "view_lake": "A low, even row of round trees, and in front of it, only at the very bottom, one narrow calm strip of light blue water. Four soft round white clouds of different sizes, most of them on the left.",
+}
+
+VIEW_HEAD = """A background picture for a cheerful party game: what can be seen through the big arched window in the middle of image 2, alone, WITHOUT the window: no frame, no bars, no wall, no curtain.
+
+Images 1 and 2 are finished pictures of the room it belongs to. Same style, same colours, the same kind of sky and trees as behind the windows of image 2.
+Image 3 is another place in the same game. Use it for the finish and nothing else: how soft, big, clean and rounded every form is.
+
+THE PICTURE: a clear, bright morning over the park of the palace, seen straight ahead from an upper floor.
+- The sky fills the upper three quarters: one clean, light, warm blue, a little paler toward the bottom.
+- At the bottom a soft hedge of big, round, plain tree tops in light fresh green, in two or three rows, the farther ones paler.
+- """
+
+VIEW_TAIL = """
+
+RULES
+- Big, simple, soft shapes as in a stylized 3D game. No single leaves, no trunks, no haze, no rays of light, no sun in the picture.
+- Nothing else: no castle, no houses, no people, no birds, no flowers, no text, no frame, no border.
+- Bright and even from edge to edge; the left and the right edge as calm as the rest, because the picture is cut into pieces and hung behind many windows.
+"""
+
 # The two arms of the shears must fit the shape the game judges, so their orders come with that shape: the outlines of RoyalWardrobeRules.Shears.cs, (along the
 # arm, away from the seam) in metres; "hole" is cut out of the rest.
 OUTLINES = {
@@ -688,8 +755,8 @@ def outline(path, parts, hole=None):
 
 if __name__ == "__main__":
     folder, names = sys.argv[1], sys.argv[2:] or ["trial"]
-    lots = {"trial": TRIAL, "first": FIRST, "second": SECOND, "sheets": SHEETS}
-    everything = {**TRIAL, **FIRST, **SECOND}
+    lots = {"trial": TRIAL, "first": FIRST, "second": SECOND, "third": THIRD, "sheets": SHEETS, "views": VIEWS}
+    everything = {**TRIAL, **FIRST, **SECOND, **THIRD}
     for sub in ("prompts", "ref"):
         os.makedirs(os.path.join(folder, sub), exist_ok=True)
     jobs = {}
@@ -697,6 +764,8 @@ if __name__ == "__main__":
         refs = ["ref/hall.png", "ref/wall.png", "ref/finish.png"]
         if name in SHEETS:
             shape, order = "Square format, 1:1.", SHEET_HEAD + SHEETS[name] + SHEET_TAIL
+        elif name in VIEWS:
+            shape, order = "Landscape format, 3:2.", VIEW_HEAD + VIEWS[name] + VIEW_TAIL
         else:
             shape, text, stuff, *back = everything[name]
             order = HEAD.format(back=back[0] if back else WHITE) + text + TAIL.format(stuff=stuff)
