@@ -1,8 +1,8 @@
 // Runs the game's own pose code (Assets/Scripts/Gameplay/EagleBody*.cs) without Unity on the third royal eagle's bones and writes what each bone
 // does: h.exe <folder> reads <folder>/skel.txt (skel.py), writes out.json (each bone's turn from rest and its place) and meta.txt (the body's lift,
-// pitch, roll, way ahead). The poses' numbers are copies of YardEagle's, CourseEagleBird's and TutorialIntro's: change them here with those.
+// pitch, roll, way ahead); h.exe <folder> film.json writes the film's frames instead (Film.cs). The poses' numbers are copies of YardEagle's, CourseEagleBird's and TutorialIntro's: change them here with those.
 using System; using System.Collections.Generic; using System.Globalization; using System.IO; using System.Text; using UnityEngine; using ChessFight.Gameplay;
-static class H
+static partial class H
 {
     static Transform root; static readonly List<Transform> bones = new List<Transform>(); static readonly Dictionary<string, Quaternion> rest = new Dictionary<string, Quaternion>();
     static EagleBody eagle; static StringBuilder o = new StringBuilder(); static bool first = true;
@@ -37,6 +37,7 @@ static class H
         }
         eagle = new EagleBody(root);
         Console.WriteLine("whole " + eagle.Whole + " face " + eagle.HasFace);
+        if (a.Length > 1) { Film(Path.Combine(folder, a[1])); return; }
         var at = new Vector3(3f, 7f, -2f);
         // --- against pose.py: no lag (a long frame), eyes still
         void Still(string name, EagleBody.Bird b) { Step(.1f); for (int i = 0; i < 60; i++) { Step(.1f); eagle.Apply(at, 40f, 0f, 0f, b); } Out(name); }

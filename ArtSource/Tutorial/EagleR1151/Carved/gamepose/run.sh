@@ -9,6 +9,7 @@ m=/usr/lib/mono/4.5
 mkdir -p "$out"
 python3 "$here/skel.py"
 dotnet "$(ls /usr/lib/dotnet/sdk/*/Roslyn/bincore/csc.dll | head -1)" -nologo -noconfig -nostdlib+ -langversion:9 -nowarn:414,649,169,8632 \
-  -r:$m/mscorlib.dll -r:$m/System.dll -r:$m/System.Core.dll "$here/Shim.cs" "$here/Harness.cs" "$repo"/Assets/Scripts/Gameplay/EagleBody*.cs -out:"$out/h.exe"
+  -r:$m/mscorlib.dll -r:$m/System.dll -r:$m/System.Core.dll "$here"/Shim.cs "$here"/Harness.cs "$here"/Film.cs "$repo"/Assets/Scripts/Gameplay/EagleBody*.cs -out:"$out/h.exe"
 mono "$out/h.exe" "$out"
+mono "$out/h.exe" "$out" film.json
 python3 "$here/compare.py"

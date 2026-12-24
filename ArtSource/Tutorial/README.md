@@ -133,7 +133,9 @@ python ArtSource/Tutorial/EagleR1151/Carved/build.py        (v2의 네 파일을
 | `carved_gen` · `weights` · `bird` | 뼈의 자리 · 어느 점이 어느 뼈를 따르나 · 모두 합치기 |
 | `sheet` · `export` | 텍스처 · 게임에 넣을 네 파일과 되읽어 확인 |
 | `pictures` · `yard` · `holes` | 자세 · 표정 그림, 연습장 저녁 빛 그림(`main`이면 v2와 나란히), 구멍 찾기 |
+| `quick` | Blender 없이 한 장을 0.3초에 그림(저녁 해와 그림자 · 노멀 · 금속 · 게임 색보정). 영상과 빠른 확인용 |
 | `gamepose/run.sh` · `shots.py` | **게임의 `EagleBody` 코드를 Unity 없이 그대로 돌려** 이 독수리에 입힌 그림. `pose.py`와 같은지도 견줌(뼈 자리 0.01 mm) |
+| `gamepose/Film.cs` · `film.py` | 같은 게임 코드로 25초를 움직인 영상(인사 · 이륙 · 날갯짓 · 활공 · 급강하 · 표정 · 착지). `run.sh` 다음 `python film.py <폴더> 1280x720 0 599`, 그다음 ffmpeg |
 
 이 독수리에 맞춘 값: 다리는 통바지에서 나오는 관이라 `Tucked` · `Standing` 들을 새로 잼, 발가락은 앞 둘이 한 덩이라 셋(`Toe1` 앞 · `Toe2` 뒤 · `Toe3` 바깥). 접은 날개는 팔이 넓은 판이라 새의 Z 모양(52 · -82 · 118)으로 접으면 팔꿈치가 구겨진다 → 팔 전체를 옆구리로 눕힘(`FoldRaise` -64 · `FoldSweep` 95 · `FoldElbow` -10 · `FoldHand` 50). 날개 끝은 꼬리 밑으로 들어가고, 꼬리는 그걸 덮을 만큼만 열어 둔다(`FoldTail` 2, 앉은 `tailPitch` 4: 더 숙이면 깃 끝이 꼬리를 뚫고 나옴).
 
