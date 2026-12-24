@@ -93,11 +93,43 @@ def is_far(s):
     return s.UV[:, :, 0].mean(1) > FAR / 2
 
 
-def _shaded_as(far, near, round_=None, k=8):
+def whole(colour, normal):
+    """the empty ground of a baked piece's two pictures, and the few places of its own that no ray reached or that hit the wrong side of the dense model, take
+    the nearest colour and shape that were baked. Else a triangle thinner than a dot of the picture looks up black, and the small copies of a picture,
+    which the game draws from farther away, mix the black beside every piece into its seams: dashes and slits on the stones (PITFALLS 201)"""
+    from scipy.ndimage import distance_transform_edt
+
+    def filled(pic, empty):
+        return pic[tuple(distance_transform_edt(empty, return_distances=False, return_indices=True))] if empty.any() else pic
+
+    n = normal.astype(np.float32) / 127.5 - 1
+    return filled(colour, colour.max(-1) == 0), filled(normal, (np.abs(np.linalg.norm(n, axis=-1) - 1) > 0.15) | (n[..., 2] < 0.1))
+
+
+def true_normals(s, normal, n=5):
+    """points all over a light soup with the dense model's own normals there, out of its normal picture -> (points, normals, the triangles' own directions)"""
+    unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-20)  # noqa: E731
+    B = [(i + 1 / 3, j + 1 / 3) for i in range(n) for j in range(n - i)] + [(i + 2 / 3, j + 2 / 3) for i in range(n - 1) for j in range(n - 1 - i)]
+    B = np.array([(a, b, n - a - b) for a, b in B], np.float32) / n
+    P, N, UV = (np.einsum("bk,tkc->tbc", B, a.astype(np.float64)) for a in (s.P, s.N, s.UV))
+    N = unit(N)
+    e, f, d, g = (np.asarray(a, np.float64) for a in (s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0], s.UV[:, 1] - s.UV[:, 0], s.UV[:, 2] - s.UV[:, 0]))
+    side = np.where(d[:, 0] * g[:, 1] - d[:, 1] * g[:, 0] < 0, -1.0, 1.0)[:, None]
+    T = np.repeat(((e * g[:, 1:2] - f * d[:, 1:2]) * side)[:, None], len(B), 1)
+    T = unit(T - N * (N * T).sum(2, keepdims=True))
+    h, w = normal.shape[:2]
+    y, x = ((1 - np.mod(UV[..., 1], 1)) * h).astype(int).clip(0, h - 1), (np.mod(UV[..., 0], 1) * w).astype(int).clip(0, w - 1)
+    m = normal[y, x].astype(np.float64) / 127.5 - 1
+    out = unit(T * m[..., :1] + np.cross(N, T) * side[:, None] * m[..., 1:2] + N * m[..., 2:3])
+    return P.reshape(-1, 3), out.reshape(-1, 3), np.repeat(unit(np.cross(e, f)), len(B), 0)
+
+
+def _shaded_as(far, near, round_=None, k=8, relief=None):
     """the far copy's corners get the near one's normals, one for every point where the surface is smooth. A stone's flat face, which now runs to its
     rounded edge in one triangle, looks straight ahead instead: with the edge's normals at its corners every stone turns patchy. round_: False: straight
     ahead is one of the axes; True: out of a tower's middle, or up; None: nothing here is flat (rolls, roofs, figures).
-    The far copy is drawn without the normal picture: that holds what the near copy's own triangles lack, and would show them on the far ones"""
+    The far copy is drawn without the normal picture: that holds what the near copy's own triangles lack, and would show them on the far ones.
+    relief: the near copy's normal picture, which tells what is flat better than its few corners do (without it a stone's face shows slanting shades)"""
     from scipy.sparse import csr_matrix
     from scipy.spatial import cKDTree
 
@@ -125,7 +157,11 @@ def _shaded_as(far, near, round_=None, k=8):
     w = np.clip((face[pair.row] * face[pair.col]).sum(1) - 0.5, 0, 1) * np.repeat(np.linalg.norm(g, axis=1), 3)[pair.col]
     corner = unit(np.stack([np.bincount(pair.row, w * corner[pair.col, c], len(v)) for c in range(3)], 1) + corner * 1e-6).reshape(-1, 3, 3)
     if round_ is not None:
-        B = np.array([(i, j, 6 - i - j) for i in range(1, 5) for j in range(1, 6 - i)], np.float32) / 6
+        B, least = np.array([(i, j, 6 - i - j) for i in range(1, 5) for j in range(1, 6 - i)], np.float32) / 6, 0.5
+        if relief is not None:
+            P, N, F = true_normals(near, relief)
+            tree, k, least = cKDTree(P), 3, 0.3
+            B = np.array([(i + 1 / 3, j + 1 / 3, 7 - i - j - 2 / 3) for i in range(7) for j in range(7 - i)], np.float32) / 7
         q = np.einsum("bk,tkc->tbc", B, far.P)
         inner = look(q.reshape(-1, 3), np.repeat(f, len(B), 0)).reshape(len(far), len(B), 3)
         one = np.eye(3)
@@ -139,14 +175,14 @@ def _shaded_as(far, near, round_=None, k=8):
         middle = unit(ways.mean(1))
         near_to = np.einsum("tbc,tdc->tbd", inner, middle)
         best = near_to.mean(1).argmax(1)
-        flat = (np.take_along_axis(near_to, best[:, None, None], 2)[:, :, 0] > np.cos(np.radians(16))).mean(1) >= 0.5
+        flat = (np.take_along_axis(near_to, best[:, None, None], 2)[:, :, 0] > np.cos(np.radians(16))).mean(1) >= least
         corner[flat] = np.take_along_axis(ways, best[:, None, None, None], 2)[:, :, 0][flat]
     return S.Soup(far.P, corner.astype(np.float32), far.UV)
 
 
-def half(light, ratio=0.5, crease=40, weld=3e-4, round_=None):
+def half(light, ratio=0.5, crease=40, weld=3e-4, round_=None, relief=None):
     """the far copy of a light soup (LOD1): half its triangles, its own UV and pictures kept (but FAR). weld: cuts leave points a hair apart, which would
-    hold the mesh together like seams. round_: _shaded_as's"""
+    hold the mesh together like seams. round_, relief: _shaded_as's"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     o = _mesh("far", light)
     b = bmesh.new()
@@ -163,7 +199,7 @@ def half(light, ratio=0.5, crease=40, weld=3e-4, round_=None):
     m.use_collapse_triangulate = True
     bpy.ops.object.modifier_apply(modifier="d")
     _smooth(o, crease * 2)
-    out = _shaded_as(_soup(o), light, round_)
+    out = _shaded_as(_soup(o), light, round_, relief=relief)
     return S.Soup(out.P, out.N, out.UV + np.array([FAR, 0], np.float32))
 
 

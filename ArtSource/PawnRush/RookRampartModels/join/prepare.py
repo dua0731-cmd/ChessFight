@@ -121,22 +121,31 @@ def wall(path, quarter, seams, tris=6000, size=2048):
             out["merlons"].append(K.seen(lifted(m, 0, -COLLAR)))
         return out
 
-    parts = apart(l)
-    return dict(parts=parts, far=far_wall(parts), pics=pics, tris=len(l))
+    parts = grooved(apart(l))
+    return dict(parts=parts, far=far_wall(parts, light.whole(*pics)[1]), pics=pics, tris=len(l))
 
 
-def far_wall(parts, rows=0.45, merlons=0.5):
-    """the far copy (LOD1): every row and every merlon lightened by itself, so that the same stones lie in the same places"""
-    flat = dict(foot=None, courses=False, collar=None)
-    out = {k: [W.Run(light.half(r.s, rows, round_=flat[k]), r.joints, r.name) for r in parts[k]] for k in flat}
-    out["merlons"] = [light.half(m, merlons, round_=False) for m in parts["merlons"]]
+def grooved(parts):
+    """the rows ready to be laid: wall.between_grooves"""
+    out = dict(parts)
+    for k in ("foot", "courses", "collar"):
+        made = [(r, *W.between_grooves(r, k != "courses")) for r in parts[k]]
+        out[k] = [W.Run(r.s.moved(f) if k != "courses" else r.s, j, r.name) for r, j, f in made]
     return out
 
 
-def far_tower(parts, foot=0.5, courses=0.45, crown=0.5):
+def far_wall(parts, relief, rows=0.45, merlons=0.5):
+    """the far copy (LOD1): every row and every merlon lightened by itself, so that the same stones lie in the same places. relief: the normal picture"""
+    flat = dict(foot=None, courses=False, collar=None)
+    out = {k: [W.Run(light.half(r.s, rows, round_=flat[k], relief=relief), r.joints, r.name) for r in parts[k]] for k in flat}
+    out["merlons"] = [light.half(m, merlons, round_=False, relief=relief) for m in parts["merlons"]]
+    return out
+
+
+def far_tower(parts, relief, foot=0.5, courses=0.45, crown=0.5):
     return dict(
         foot=light.half(parts["foot"], foot),
-        courses=[(light.half(s, courses, round_=True), h, j) for s, h, j in parts["courses"]],
+        courses=[(light.half(s, courses, round_=True, relief=relief), h, j) for s, h, j in parts["courses"]],
         crown=light.half(parts["crown"], crown),
     )
 
@@ -190,7 +199,7 @@ def tower(path, quarter, seams, tris=7000, size=2048, rings=2, skip=(2,)):
         return dict(foot=T.ring(l, 0, to[rings]), courses=C, crown=T.ring(l, to[-1], l.box()[1][1] + 0.01))
 
     parts = apart(l)
-    return dict(parts=parts, far=far_tower(parts), pics=pics, tris=len(l))
+    return dict(parts=parts, far=far_tower(parts, light.whole(*pics)[1]), pics=pics, tris=len(l))
 
 
 def gate(path, quarter, arch, tris=12000, size=2048):

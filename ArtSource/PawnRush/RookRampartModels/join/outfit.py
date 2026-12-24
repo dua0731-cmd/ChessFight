@@ -10,7 +10,7 @@ import numpy as np
 import parts as K
 import soup as S
 import tower as T
-from build import capped, joined, moved
+from build import capped, core, joined, moved
 
 BAND = (0.21, 0.335)  # the planks' iron bands lie at these x, both ways
 FLOORS = [6.0, 9.0333, 12.0667, 15.1]  # the siege tower's floors
@@ -26,6 +26,19 @@ def flipped(s, axis):
     return S.Soup((s.P * k)[:, ::-1], (s.N * k)[:, ::-1], s.UV[:, ::-1])
 
 
+def facing(s, *ways, least=0.4):
+    """what of a soup looks one of these ways"""
+    n = np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0])
+    n = n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+    return s.pick(np.any([n @ np.float32(w) > least for w in ways], 0))
+
+
+def reversible(planks):
+    """the set of boards with its upper side below as well: the generated underside is smeared with the iron of the bands"""
+    up, k = planks.cut(1, -0.025, 1), np.float32([1, -1, -1])
+    return joined([up, S.Soup(up.P * k - np.float32([0, 0.05, 0]), up.N * k, up.UV)])
+
+
 def boards(planks, x0, x1, z0, z1, top=0.0, thick=0.2, sets=1, turned=False, lift=0.018, band=0.16):
     """a floor of planks from x0 to x1 and z0 to z1 (z south): sets of six boards side by side, every other set turned over end for end; the boards run
     along x (turned: along z), their two iron bands keep their width"""
@@ -35,7 +48,7 @@ def boards(planks, x0, x1, z0, z1, top=0.0, thick=0.2, sets=1, turned=False, lif
     w = lo[1] - lo[0]
     e = min(0.2 * w, 0.45)
     c = min(band, 0.14 * w)
-    s = K.spread(s, 1, [-0.05, 0.0, 0.02], [top - thick, top, top + lift])
+    s = K.spread(s, 1, [-0.07, -0.05, 0.0, 0.02], [top - thick - lift, top - thick, top, top + lift])
     out = []
     for i in range(sets):
         t = flipped(s, b) if i % 2 else s
@@ -138,9 +151,9 @@ def crane_rook(t, seed=8):
     crown = S.Soup(crown.P * np.array([k, 1, k], np.float32), crown.N, crown.UV)
     crown = K.spread(crown, 1, [0, 2.25, top], [-c["floor"], 0.0, c["merlon"]])
     kf, kb = c["foot"] / 6.7, c["body"] / 5.1
-    foot = S.Soup(t["foot"].P * np.array([kf, kf, kf], np.float32) + np.array([0, c["low"], 0], np.float32), t["foot"].N, t["foot"].UV)
-    y0, y1 = c["low"] + float(t["foot"].box()[1][1]) * kf, -c["floor"] + 0.08
-    body, _ = T.stack(T.ring(t["foot"], 0, 0.01), t["courses"], None, (y1 - y0) / kb, seed=seed)
+    foot = S.Soup(t["foot"].P * np.float32(kf / kb), t["foot"].N, t["foot"].UV)
+    y1 = -c["floor"] + 0.08
+    body, _ = T.stack(foot, t["courses"], None, (y1 - c["low"]) / kb, seed=seed)
     flare = 0.9  # the body widens under the crown
 
     def f(p):
@@ -151,13 +164,47 @@ def crane_rook(t, seed=8):
         q[:, 2] *= g
         return q
 
-    body = S.Soup(body.P * np.float32(kb) + np.array([0, y0, 0], np.float32), body.N, body.UV).moved(f)
-    return joined([foot, body, crown])
+    body = S.Soup(body.P * np.float32(kb) + np.array([0, c["low"], 0], np.float32), body.N, body.UV)
+    at = [c["low"] - 1, *np.linspace(y1 - flare, y1, 6), y1 + 1]  # the plain drum inside is one long piece: it has to be cut to be bent like the stones before it
+    body = joined([body.slab(1, *e) for e in zip(at, at[1:])]).moved(f)
+    return joined([body, crown])
 
 
-def siege(shell, planks, ladder):
+def slotted(shell):
+    """the siege tower's outside with a slot in its roof's front edge, where the bridge stands when it is drawn up, and open below, where its crew walks"""
+    c, down = shell.P.mean(1), np.cross(shell.P[:, 1] - shell.P[:, 0], shell.P[:, 2] - shell.P[:, 0])
+    down = down[:, 1] < -0.7 * np.linalg.norm(down, axis=1)
+    shell = shell.pick(~(down & (c[:, 1] > 1.0) & (c[:, 1] < 2.0) & (np.abs(c[:, [0, 2]]).max(1) < 2.9)))
+    x, z = 1.79, -3.04
+    top, rest = shell.cut(1, 17.0, 1), shell.cut(1, 17.0, -1)
+    lid = facing(top, (0, 1, 0), least=0.95)
+    uv = lid.UV[np.linalg.norm(np.cross(lid.P[:, 1] - lid.P[:, 0], lid.P[:, 2] - lid.P[:, 0]), axis=1).argmax()].mean(0)
+    front = top.cut(2, z, -1)
+    ends = [capped(front, -x, 1, uv), capped(front, x, -1, uv), core((-x - 0.01, 17.08, z - 0.02), (x + 0.01, 17.415, z + 0.2), uv)]  # the roof is hollow
+    return joined([rest, top.cut(2, z, 1), front.cut(0, -x, -1), front.cut(0, x, 1), *ends])
+
+
+def lining(shell, post):
+    """the siege tower's hides seen from within, where one climbs: the outside of each is brought over to the hide opposite it, which looks the same way from
+    within, its beams pressed almost flat; and the inner sides of the posts that stand free"""
+    at, to = [2.9, 3.07, 3.25, 3.6], [3.02, 3.0, 2.945, 2.92]  # how far out a hide's outside lies -> how far out its copy lies within
+    out = []
+    side = shell.slab(1, 1.26, 17.07).slab(2, -3.0, 3.0)
+    side = K.spread(side, 1, [0, 16.9, 17.07], [0, 16.9, 17.2])  # up into the ceiling
+    for k in (1, -1):
+        a, b = zip(*sorted((-k * u, k * v) for u, v in zip(at, to)))
+        out.append(K.spread(side.cut(0, -2.95 * k, -k), 0, a, b))
+    front = D.turned(shell.slab(1, 1.26, FLOORS[-1]).slab(0, -3.0, 3.0).cut(2, -2.95, -1), 180)
+    out.append(K.spread(front, 2, at, [-v for v in to]))
+    for k in (1, -1):
+        out.append(facing(moved(timber(post, 17.1, 0.49, 0.43), 2.975 * k, 0, 3.005), (-k, 0, 0), (0, 0, -1)))
+        out.append(facing(moved(timber(post, 17.12 - FLOORS[-1], 0.49, 0.43), 2.975 * k, FLOORS[-1] - 0.02, -3.005), (-k, 0, 0), (0, 0, 1)))
+    return joined(out)
+
+
+def siege(shell, planks, ladder, post):
     """the tower with its floors (their hatches free) and its three ladders -> [(material, soup)]"""
-    floors = [boards(planks, -3, 3, -3, 3, FLOORS[0], sets=3)]
+    floors = [boards(planks, -3, 3, -3, 3, FLOORS[0], sets=3), boards(planks, -3.05, 3.05, -3.05, 3.05, 17.22, 0.13, sets=3).cut(1, 17.16, -1)]  # and the ceiling
     for y, x in zip(FLOORS[1:], HATCH):
         floors += [
             boards(planks, -3, 3, -3, 1.0, y, sets=2),
@@ -170,7 +217,7 @@ def siege(shell, planks, ladder):
         rise = b - a + 0.5
         lean = 0.6 * rise / (b - a)
         ladders.append(leaning(short(ladder, np.hypot(rise, lean)), np.arctan2(lean, rise), x, a, 1.8))
-    return [("siege", shell), ("planks", joined(floors)), ("ladder", joined(ladders))]
+    return [("siege", joined([slotted(shell), lining(shell, post)])), ("planks", joined(floors)), ("ladder", joined(ladders))]
 
 
 def short(ladder, length):
@@ -215,17 +262,13 @@ def ledge(merlon, x0, x1, y0, y1, z0, z1, n=5):
 
 
 def rail(ladder, length, thick):
-    """one rail of the ladder alone, a round pole along y from 0 to length, `thick` of its own thickness; closed where the rungs sat, they lay toward -x"""
-    at = 0.205  # just inside the rail's round
+    """one rail of the ladder alone, a round pole along y from 0 to length, `thick` of its own thickness: its outer half, where no rungs sit, twice"""
+    at = 0.322  # where the rail is widest
     s = ladder.cut(0, at, 1)
-    a = np.linalg.norm(np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0]), axis=1)
-    uv = s.UV[a.argmax()].mean(0)
     lo, hi = s.box()
-    first, step = RUNGS
-    out = [s] + [capped(s.slab(1, y - step / 2, y + step / 2), at, -1, uv) for y in np.arange(first, hi[1], step)]
-    s = joined([t for t in out if t is not None])
-    mid = np.float32([(at + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2])
-    return S.Soup((s.P - mid) * np.float32([thick, length / hi[1], thick]), s.N, s.UV)
+    s = S.Soup(s.P - np.float32([at, 0, (lo[2] + hi[2]) / 2]), s.N, s.UV)
+    s = joined([s, flipped(s, 0)])
+    return S.Soup(s.P * np.float32([thick, length / hi[1], thick]), s.N, s.UV)
 
 
 def lighter(have):
@@ -245,12 +288,13 @@ def devices(have):
     def made(far):
         g = lambda n: have[n]["far" if far else "soup"]  # noqa: E731
         t = have["tower"]["far" if far else "parts"]
-        planks, ladder = g("planks"), g("ladder")
-        floor = have["planks"]["far"] if not far else less["floor"]  # many of them lie in a tower
+        planks, ladder = reversible(g("planks")), g("ladder")
+        floor = reversible(have["planks"]["far"] if not far else less["floor"])  # many of them lie in a tower
+        post = leg(g("siege")) if not far else less["post"]
         out = {
             "ladder_a": [("ladder", ladder)],
             "ladder_b": [("ladder", ladder.mirrored())],
-            "siege_tower": siege(g("siege"), floor, ladder if not far else less["ladder"]),
+            "siege_tower": siege(g("siege"), floor, ladder if not far else less["ladder"], post),
             "siege_wheel": [("wheel", spoke(g("wheel")))],
             "siege_bridge": [("planks", boards(planks, -1.7, 1.7, -3.6, 0.0, sets=2))],
             "trapdoor": [("planks", boards(planks, -1.46, 1.46, -2.94, -0.02, 0.025, 0.07))],

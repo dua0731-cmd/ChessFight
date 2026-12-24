@@ -91,6 +91,40 @@ def row(s, y0, y1, name, least=0.012, apart=0.6, r=0.14, given=None):
     return Run(t.moved(f), to, name)
 
 
+def between_grooves(r, roll, r_=0.14, reach=0.12, deep=0.11):
+    """what a slice's rows need before they are laid: a slice ends in the building's own corners. A roll's last stone there is a third of a metre short, a
+    course's rounds off where a seam should be. -> (the outermost joints moved to real grooves (rolls: past the short stones; courses: as `deep` as the
+    seams between two stones), a change of shape that pulls a roll's bent grooves straight, for the far copy as well)"""
+    D, x, y = S.front(r.s, PX)
+    high = r.s.box()[1][1]
+    mid = (y > 0.25 * high) & (y < 0.75 * high)
+    J = [float(j) for j in r.joints]
+    if not roll:
+        z = np.nanmedian(np.where(np.isfinite(D[mid]), D[mid], np.nan), 0)
+        on = np.where(z > np.nanmedian(z) - deep)[0]
+        return [float(x[on[0]]) - PX / 2, *J[1:-1], float(x[on[-1]]) + PX / 2], lambda p: p
+    V = np.median(Q.valley(D[mid], int(r_ / PX), 1), 0)
+    for k, a, b in ((0, J[0] + 0.1, J[0] + 0.5), (-1, J[-1] - 0.5, J[-1] - 0.1)):
+        i = np.where((x > a) & (x < b))[0]
+        J[k] = float(x[i[V[i].argmax()]])
+    bent = [x[0] + Q.upright(D, int(round((j - x[0]) / PX)), int(reach / PX), int(r_ / PX)) * PX for j in J]
+    clear = (y > 0.1 * high) & (y < 0.9 * high)  # at its upper and lower edge a roll has no groove
+    at = [np.interp(y, y[clear][::-1], c[clear][::-1]) for c in bent]
+    to = np.array([c[clear].mean() for c in at])
+
+    def f(p):
+        a = np.stack([np.interp(p[:, 1], y[::-1], c[::-1]) for c in at], 1)
+        q = p.copy()
+        off = to - a  # beyond the outermost groove: moved with it
+        k = np.clip((p[:, :1] >= a).sum(1) - 1, 0, len(at) - 2)
+        i = np.arange(len(p))
+        t = np.clip((p[:, 0] - a[i, k]) / (a[i, k + 1] - a[i, k]), 0, 1)
+        q[:, 0] += off[i, k] * (1 - t) + off[i, k + 1] * t
+        return q
+
+    return to.tolist(), f
+
+
 def lay(runs, x0, x1, below=(), used=(), rng=None, gap=0.32, again=8.0, tries=400, whole=False):
     """stones from x0 to x1: [(run, first joint, last joint, dx)], and the x of all their joints. below: the joints of the row under it, which no joint
     may come near; used: [(stone, x)] of the rows near by: no stone is seen twice within `again` metres"""

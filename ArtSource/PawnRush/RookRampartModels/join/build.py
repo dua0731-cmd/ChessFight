@@ -15,8 +15,10 @@ FACE, ROLL = -0.28, 0.08  # prepare.py's
 FOOT, COURSE, COLLAR, LIP = 1.08, 1.28, 0.72, 0.18  # heights: foot roll, a course, collar roll, the sill's slab over it
 SILL, PARAPET, MERLON, PITCH = 1.1, 1.5, 2.44, 4.0
 THICK = 10.5
+SUNK = 0.1  # how deep the roll inside a parapet stands in the floor
+LEAN, TURN = 2.2, 0.3  # where a face that only touches a round tower turns into it, from the tower's middle; how round that corner is
 MIDST = -0.73  # z where the two halves of a merlon meet
-BEND, ROUND_ON = 0.16, 0.14  # how round a building's corners are; how far a row's last stone runs on past them, so that its own rounded end is cut away
+BEND, ROUND_ON = 0.16, 0.3  # how round a building's corners are; how far a row's last stone runs on past them, so that its own rounded, shaded end is cut away
 W1, W2, W3, ROOF, DITCH, BAILEY = 6.0, 14.0, 22.0, 30.0, -6.0, 14.0
 OUTER = {  # name: (outer face from, to, first merlon's middle)
     "outer W wing": ((-66.0, 37.5), (-36.0, 16.5), 2.0),
@@ -78,6 +80,40 @@ def core(lo, hi, uv):
     return S.Soup(P[t], np.repeat(n[:, None], 3, 1), np.broadcast_to(np.float32(uv), (12, 3, 2)).copy())
 
 
+def skirt(s, y0, y1, uv):
+    """a shell of stones with a strip of plain stone hanging from its open edges above y0, down to y1, and facing back: where it stands higher than what
+    lies behind it there is stone to see, not a slit"""
+    P = s.P.reshape(-1, 3)
+    _, i = np.unique(np.round(P / 0.001).astype(np.int64), axis=0, return_inverse=True)
+    T = np.arange(len(P)).reshape(-1, 3)
+    E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    _, k, c = np.unique(np.sort(i.reshape(-1)[E], 1), axis=0, return_index=True, return_counts=True)
+    E = E[k[c == 1]]
+    E = E[(P[E, 1] > y0).all(1)]
+    a, b = P[E[:, 0]], P[E[:, 1]]
+    c, d = b.copy(), a.copy()
+    c[:, 1], d[:, 1] = y1, y1
+    v = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)]).astype(np.float32)
+    turn = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])[:, 2] > 0
+    v[turn] = v[turn][:, ::-1]
+    N = np.broadcast_to(np.array([0, 0.9, -0.436], np.float32), v.shape).copy()
+    return joined([s, S.Soup(v, N, np.broadcast_to(np.float32(uv), (len(v), 3, 2)).copy())])
+
+
+def bar(line, x0, x1, uv):
+    """a plain bar along x, for the inside of a row of stones that is seen from both sides: line = its outline (z, y) from behind over the top to the front"""
+    q = np.float32(line)
+    d = np.diff(q, axis=0)
+    n = np.stack([-d[:, 1], d[:, 0]], 1) / np.hypot(*d.T)[:, None]
+    m = np.concatenate([n[:1], n[:-1] + n[1:], n[-1:]])
+    m /= np.hypot(*m.T)[:, None]
+    at = lambda x, p: np.stack([np.full(len(p), x, np.float32), p[:, 1], p[:, 0]], 1)  # noqa: E731
+    P = np.stack([at(x0, q[:-1]), at(x0, q[1:]), at(x1, q[1:]), at(x1, q[:-1])], 1)
+    N = np.stack([at(0, m[:-1]), at(0, m[1:]), at(0, m[1:]), at(0, m[:-1])], 1)
+    t = np.array([(0, 1, 2), (0, 2, 3)])
+    return S.Soup(P[:, t].reshape(-1, 3, 3), N[:, t].reshape(-1, 3, 3), np.broadcast_to(np.float32(uv), (2 * len(d), 3, 2)).copy())
+
+
 def plain(m):
     """a point of the picture in the middle of a merlon's face: nothing but stone"""
     front = m.N.mean(1)[:, 2] > 0.9
@@ -132,48 +168,65 @@ def stand(s, p, q):
     return S.Soup(s.P @ M.T + np.array([p[0], 0, -p[1]], np.float32), s.N @ M.T, s.UV)
 
 
+def outline(q):
+    """the smallest convex outline round the points q (n, 2), counter-clockwise"""
+    q = np.unique(np.round(np.float64(q), 4), axis=0)
+
+    def half(points):
+        h = []
+        for c in points:
+            while len(h) > 1 and (h[-1][0] - h[-2][0]) * (c[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (c[0] - h[-2][0]) <= 0:
+                h.pop()
+            h.append(c)
+        return h[:-1]
+
+    return np.array(half(q) + half(q[::-1]))
+
+
 def capped(s, x, side, uv, e=0.004, axis=0):
-    """the flat end of a roll that was cut at x: plain stone from its rim to the middle of its back. side: 1 = its right end. axis 1: the underside (side
-    -1) of a stone that was cut at the height x, from its rim to its middle"""
+    """the flat end of a roll that was cut at x: one piece of plain stone inside the cut's outline (a triangle to every bit of the rim leaves hairlines
+    between them). side: 1 = its right end. axis 1: the underside (side -1) of a stone that was cut at the height x"""
     d = s.P[:, :, axis] - (x - side * e)
     k = (d.min(1) < 0) & (d.max(1) > 0)
     P, d = s.P[k], d[k]
     rim = []
     for i, j in ((0, 1), (1, 2), (2, 0)):
         t = d[:, i] / np.where(np.abs(d[:, i] - d[:, j]) < 1e-9, 1e-9, d[:, i] - d[:, j])
-        rim.append(np.where(((d[:, i] < 0) != (d[:, j] < 0))[:, None], P[:, i] + (P[:, j] - P[:, i]) * t[:, None], np.nan))
-    rim = np.stack(rim, 1)
-    ok = np.isfinite(rim[:, :, 0])
-    rim = rim[ok].reshape(-1, 2, 3)
+        rim.append((P[:, i] + (P[:, j] - P[:, i]) * t[:, None])[(d[:, i] < 0) != (d[:, j] < 0)])
+    rim = np.concatenate(rim)
     if not len(rim):
         return None
-    lo, hi = rim.reshape(-1, 3).min(0), rim.reshape(-1, 3).max(0)
-    c = [x - side * e, (lo[1] + hi[1]) / 2, lo[2]] if axis == 0 else [(lo[0] + hi[0]) / 2, x - side * e, (lo[2] + hi[2]) / 2]
-    c = np.broadcast_to(np.float32(c), (len(rim), 3))
-    T = np.stack([rim[:, 0], rim[:, 1], c], 1).astype(np.float32)
-    turn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])[:, axis] * side < 0
-    T[turn] = T[turn][:, ::-1]
+    u, v = [a for a in range(3) if a != axis]
+    q = outline(rim[:, [u, v]])
+    c = np.empty((len(q), 3), np.float32)
+    c[:, axis], c[:, u], c[:, v] = x - side * e, q[:, 0], q[:, 1]
+    i = np.arange(1, len(q) - 1)
+    T = np.stack([np.repeat(c[:1], len(i), 0), c[i], c[i + 1]], 1)
+    if np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])[:, axis].sum() * side < 0:
+        T = T[:, ::-1]
     N = np.broadcast_to(np.eye(3, dtype=np.float32)[axis] * side, T.shape).copy()
-    return S.Soup(T, N, np.broadcast_to(np.float32(uv), (len(T), 3, 2)).copy())
+    return S.Soup(T.copy(), N, np.broadcast_to(np.float32(uv), (len(T), 3, 2)).copy())
 
 
-def tucked(s, x, side, reach=3.4, deep=1.0):
-    """the end of a face at x bent into the round tower that stands there (the line of the face only touches the tower's drum, so that a straight end would
-    lie open before it). side: 1 = the right end. All of it lies inside the grey box's own cylinder"""
+def tucked(s, x, side, deep=0.9):
+    """the end of a face taken round a corner into the round tower whose middle lies at x: the line of the face only touches the tower's drum, and two
+    faces that touch meet in a ragged line. side: 1 = the right end. All of it lies inside the grey box's own cylinder"""
     if s is None or not side:
         return s
-    a = x - side * reach
-    out = [s.cut(0, a, -side)]
-    n = 8  # a long triangle has to be cut to be bent
-    for i in range(n):
-        t = s.slab(0, *sorted((a + side * reach * i / n, a + side * (reach * (i + 1) / n + 9.0 * (i == n - 1)))))
-        if len(t):
-
-            def f(p):
-                w = np.clip((p[:, 0] - a) * side / reach, 0, 1)
-                return p - np.stack([0 * w, 0 * w, deep * w * w * (3 - 2 * w)], 1)
-
-            out.append(t.moved(f))
+    a, q = x - side * (LEAN + TURN), TURN * np.pi / 2
+    at = [-99.0, *np.linspace(0, q, 5), q + deep - TURN]
+    out = []
+    for lo, hi in zip(at, at[1:]):
+        t = s.slab(0, *sorted((a + side * lo, a + side * hi)))
+        if len(t) and lo >= 0:
+            P, N = t.P.copy(), t.N.copy()
+            u = (P[:, :, 0] - a) * side
+            w = np.clip(u / TURN, 0, np.pi / 2)
+            r, c, d = np.maximum(TURN + P[:, :, 2] - FACE, 0.02), np.cos(w), np.sin(w) * side
+            P[:, :, 0], P[:, :, 2] = a + r * d, FACE - TURN + r * c - np.maximum(u - q, 0)
+            N[:, :, 0], N[:, :, 2] = t.N[:, :, 0] * c + t.N[:, :, 2] * d, t.N[:, :, 2] * c - t.N[:, :, 0] * d
+            t = S.Soup(P.astype(np.float32), N.astype(np.float32), t.UV)
+        out.append(t)
     return joined(out)
 
 
@@ -181,7 +234,8 @@ def rounded(s, x, side):
     """a row of blocks taken round the corner of a building: the last stone runs on round a quarter circle's first half, where the next face's first stone
     meets it. x: where the next face's blocks have their front; side: 1 = the corner is at the right end. The row must reach ROUND_ON past x"""
     m = x - side * BEND
-    t = s.cut(0, m + side * BEND * np.pi / 4, -side)
+    at = [m - side * 99, m, m + side * BEND * np.pi / 8, m + side * (BEND * np.pi / 4 + 0.012)]  # a finger into the next face's: no crack
+    t = joined([s.slab(0, *sorted(e)) for e in zip(at, at[1:])])  # a triangle that ran on from the bend into the face would be shaded as if all of it were bent
     P, N = t.P.copy(), t.N.copy()
     k = (P[:, :, 0] - m) * side > 0
     a = np.where(k, (P[:, :, 0] - m) * side / BEND, 0.0)
@@ -193,10 +247,11 @@ def rounded(s, x, side):
     return S.Soup(P.astype(np.float32), N.astype(np.float32), t.UV)
 
 
-def mitred(s, x, side):
-    """cut at the corner that lies at x, along the plane half way between this face and the next: side 1 keeps what lies right of it"""
+def mitred(s, x, side, over=0.012):
+    """cut at the corner that lies at x, along the plane half way between this face and the next: side 1 keeps what lies right of it. over: how far it
+    runs on past that plane into the next face, whose stones are not cut at the very same heights: without it a crack stands open"""
     k = np.float32(side)
-    t = S.Soup(s.P + s.P[:, :, 2:3] * np.array([k, 0, 0], np.float32), s.N, s.UV).cut(0, x, side)
+    t = S.Soup(s.P + s.P[:, :, 2:3] * np.array([k, 0, 0], np.float32), s.N, s.UV).cut(0, x - side * over, side)
     return S.Soup(t.P - t.P[:, :, 2:3] * np.array([k, 0, 0], np.float32), t.N, t.UV)
 
 
@@ -208,12 +263,28 @@ class Kit:
         self.merlons, at = zip(*(evened(m) for m in near["merlons"]))
         self.merlons_far = [evened(m, a)[0] for m, a in zip(far["merlons"], at)]
         self.plain = plain(self.merlons[0])
-        self.hearts = [self.filled(*heart(m)) for m in self.merlons]
+        self.hearts = [self.filled(m, *heart(m)) for m in self.merlons]
 
-    def filled(self, lo, hi):
-        """the plain stone inside a merlon, and a flat one that fills the seam between its two halves up to its sides"""
-        x = MERLON / 2 - 0.03
-        return joined([core(lo, hi, self.plain), core((-x, 0.0, MIDST - 0.12), (x, hi[1] - 0.02, MIDST + 0.12), self.plain)])
+    def filled(self, m, lo, hi):
+        """the plain stone inside a merlon, narrower at the top, where the merlon is round, and a band close under the seam between its two halves"""
+        a, b, top = (lo[0] + hi[0]) / 2, (hi[0] - lo[0]) / 2, hi[1]
+        boxes = [core((a - b + i, 0.0, lo[2] + j), (a + b - i, top - k, hi[2] - j), self.plain) for i, j, k in ((0.0, 0.0, 0.26), (0.12, 0.05, 0.12), (0.26, 0.12, 0.0))]
+        p = sprinkled(m, 24)
+        q = outline(p[np.abs(p[:, 2] - MIDST) < 0.05][:, :2])
+        q = np.array([v for v, u in zip(q, np.roll(q, 1, 0)) if np.hypot(*(v - u)) > 0.03])
+        d = np.roll(q, -1, 0) - q
+        n = np.stack([d[:, 1], -d[:, 0]], 1) / np.hypot(*d.T)[:, None]
+        k = n[:, 1] > -0.9  # not its underside
+        at = lambda c, z, e: np.concatenate([(c - e * n)[k], np.full((k.sum(), 1), MIDST + z)], 1)  # noqa: E731
+        T = []
+        for (z, e), (y, g) in (((0.1, 0.045), (0.0, 0.015)), ((0.0, 0.015), (-0.1, 0.045))):  # deeper at its two edges: the merlon is round across as well
+            a0, a1, b0, b1 = at(q, z, e), at(q, y, g), at(q + d, z, e), at(q + d, y, g)
+            T += [np.stack([a0, a1, b1], 1), np.stack([a0, b1, b0], 1)]
+        T = np.concatenate(T).astype(np.float32)
+        N = np.repeat(np.tile(np.concatenate([n[k], np.zeros((k.sum(), 1))], 1), (4, 1))[:, None], 3, 1).astype(np.float32)
+        turn = (np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]) * N[:, 0]).sum(1) < 0
+        T[turn] = T[turn][:, ::-1]
+        return joined(boxes + [S.Soup(T, N, np.broadcast_to(np.float32(self.plain), (len(T), 3, 2)).copy())])
 
 
 class Mason:
@@ -221,6 +292,7 @@ class Mason:
 
     def __init__(self, kit, seed, close=(-99.0, 99.0)):
         self.kit, self.rng, self.used, self.below, self.close, self.last = kit, np.random.default_rng(seed), [], (), close, -1
+        self.again = np.random.default_rng(seed + 7000)  # for second tries, so that one of them does not change every row above it
 
     def near(self, y):
         return self.close is not None and self.close[0] <= y <= self.close[1]
@@ -237,18 +309,24 @@ class Mason:
         if whole:  # x0 and x1 are where the next faces' blocks have their fronts
             a, b = a - ROUND_ON * corners[0], b + ROUND_ON * corners[1]
         best = None
-        for _ in range(14 if whole else 1):
-            laid, joints, mine = W.lay(runs, a, b, self.below, used, self.rng, whole=whole, tries=120)
-            if not whole:
-                best = (0, laid, joints, mine, 1.0)
-                break
+        for turn in range(20 if whole or any(corners) else 1):
+            laid, joints, mine = W.lay(runs, a, b, self.below, used, self.rng if whole or not turn else self.again, whole=whole, tries=120)
+            if not whole:  # a roll's own joint does not lie on a corner, where the cut would run through its groove
+                free = min([abs(j - x) for j in joints for x, corner in ((x0, corners[0]), (x1, corners[1])) if corner] or [9.0])
+                if best is None or free > -best[0]:
+                    best = (-free, laid, joints, mine, 1.0)
+                if free > 0.6:
+                    break
+                continue
             for n in (len(laid), len(laid) - 1):
                 if n < 1:
                     continue
                 r, i, j, dx = laid[n - 1]
                 k = (b - a) / (r.joints[j] + dx - a)
-                if best is None or abs(k - 1) < best[0]:
-                    best = (abs(k - 1), laid[:n], joints, mine, k)
+                # the outermost stones of a generated slice round off half a metre before their end: not at a corner, which has its own round
+                off = abs(k - 1) + (corners[0] and laid[0][1] == 0) + (corners[1] and j == len(r.joints) - 1)
+                if best is None or off < best[0]:
+                    best = (off, laid[:n], joints, mine, k)
         _, laid, joints, mine, k = best
         self.below = [a + (j - a) * k for j in joints]
         if not roll:
@@ -326,13 +404,26 @@ class Mason:
         n = (hi - lo).astype(float)
         m = m.moved(lambda p: (p - [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]) / n)  # 1 x 1 x 1, standing on y 0
         m = m.moved(lambda p: np.stack([p[:, 2] * side * wide, y0 + p[:, 1] * (y1 - y0), -p[:, 0] * side * abs(z1 - z0)], 1))  # a turn, never a mirror image
-        m = joined([m, capped(m, y0, -1, self.kit.plain, axis=1)])  # it stands out over the wall's face
+        # it stands out as far as the parapet's roll; below the roll it goes back to the wall's own face, or its underside would hang in the air
+        deep, lap = abs(z1 - z0) / 2, y1 - 0.14 - LIP - COLLAR
+        out = max(z0, z1) - FACE - 0.03
+
+        def foot(p):
+            w = np.clip((lap + 0.06 - p[:, 1]) / 0.24, 0, 1)
+            z = np.where(p[:, 2] > 0, p[:, 2] * (1 - out / deep * w * w * (3 - 2 * w)), p[:, 2])
+            return np.stack([p[:, 0], p[:, 1], z], 1)
+
+        at = [y0 - 1, *np.linspace(lap - 0.18, lap + 0.06, 5), y1 + 1]  # a long triangle has to be cut to be bent
+        m = joined([m.slab(1, *e) for e in zip(at, at[1:])]).moved(foot)
+        m = joined([m, capped(m, y0, -1, self.kit.plain, axis=1)])
         return moved(m, x - side * (wide / 2 - 0.02), 0, (z0 + z1) / 2)
 
     def inside(self, x0, x1, floor, deep=PARAPET, high=None, corners=(False, False)):
-        """the roll on the parapet's inner side, from the floor up to the slab"""
-        high = SILL - LIP if high is None else high
-        s = self.row("collar", -x1, -x0, floor, high, corners)
+        """the roll on the parapet's inner side, from the floor up to the slab. Its rounded foot lies under the floor, or what is behind it would show there
+        as a band. corners: where the building turns it ends in the middle of the next face's parapet"""
+        high = (SILL - LIP if high is None else high) + SUNK
+        x0, x1 = x0 + deep / 2 * corners[0], x1 - deep / 2 * corners[1]
+        s = self.row("collar", -x1, -x0, floor - SUNK, high)
         s = S.Soup(s.P * np.array([-1, 1, -1], np.float32), s.N * np.array([-1, 1, -1], np.float32), s.UV)
         return moved(s, 0, 0, -deep)
 
@@ -341,16 +432,38 @@ class Mason:
         out = [self.stop(x, side, y0, y1, 0.12, -deep - 0.12) for x, side, f in ((x0, -1, free[0]), (x1, 1, free[1])) if f]
         return out, x0 + 0.3 * free[0], x1 - 0.3 * free[1]
 
+    def rail(self, x0, x1, floor, high, deep=0.6):
+        """a low wall that stands free along a floor's edge: a roll on either side, both cut where they meet in its middle, before their dark seam begins,
+        and a course under the outer one; the inner one goes down to the floor"""
+        mid, belly, plain = -deep / 2, COLLAR / 2, self.kit.plain
+        low = high - 0.7  # so high a roll stands at that cut
+        top = floor + high
+        half = lambda s: skirt(s.cut(2, mid, 1), top - 0.16, top - 0.18, plain)  # noqa: E731
+        back = K.spread(self.row("collar", -x1, -x0, 0, COLLAR), 1, [0, belly, COLLAR], [floor - SUNK, floor + low + belly, floor + low + COLLAR])
+        back, turn = half(back), np.array([-1, 1, -1], np.float32)
+        # the plain stone inside, a little under both rolls' own round: (from the middle, height)
+        ridge = [(0.0, low + 0.6), (0.1, low + 0.57), (0.2, low + 0.51), (0.27, low + 0.44), (0.3, low + 0.36)]
+        inner = [(0.13, -0.02), (0.15, 0.17), (0.24, 0.35), (0.3, 0.58)]
+        outer = [(0.3, low + 0.25), (0.24, low + 0.16), (0.15, low + 0.1), (-0.12, low + 0.06), (-0.12, -0.02)]
+        line = [(mid - z, y) for z, y in inner + ridge[:0:-1]] + [(mid + z, y) for z, y in ridge + outer]
+        return joined(
+            [
+                self.row("courses", x0, x1, floor - low, 2 * low).cut(2, 0.12 - deep, 1),  # the upper half of whole stones
+                half(self.row("collar", x0, x1, floor + low, COLLAR)),
+                moved(S.Soup(back.P * turn, back.N * turn, back.UV), 0, 0, -deep),
+                bar([(z, floor + y) for z, y in line], x0 + 0.03, x1 - 0.03, plain),
+            ]
+        )
+
     def battlement(self, x0, x1, floor, merlons, corners=(False, False), free=(False, False)):
         """parapet between x0 and x1 on a wall whose walk lies at `floor`: collar, slab, merlons (their middles), the roll inside. free: which of its ends
         stand open beside a gap"""
         ends, x0, x1 = self.stops(x0, x1, free, floor - 0.02, floor + SILL + 0.14, PARAPET)
-        out = ends + [self.row("collar", x0, x1, floor + SILL - LIP - COLLAR, COLLAR, corners), self.inside(x0, x1, floor)]
+        out = ends + [self.row("collar", x0, x1, floor + SILL - LIP - COLLAR, COLLAR, corners), self.inside(x0, x1, floor, corners=corners)]
         x, y = x0, floor + SILL - LIP
-        # what lies between the slab and the roll inside: the parapet's own top
+        # what lies between the slab and the roll inside: the parapet's own top. At a corner it ends where the stones have turned away before it
         i = [(0.3 if c else 0.0) for c in corners]
-        out.append(core((x0 + i[0], floor - 0.02, -PARAPET + 0.2), (x1 - i[1], y - 0.04, FACE - 0.1), self.kit.plain))
-        out.append(core((x0 + i[0], floor - 0.02, -PARAPET + 0.08), (x1 - i[1], y - 0.13, -PARAPET + 0.3), self.kit.plain))
+        out.append(core((x0 + 1.5 * i[0], floor - 0.02, -PARAPET + 0.36), (x1 - 1.5 * i[1], y - 0.04, FACE - 0.1), self.kit.plain))
         out.append(core((x0 + i[0], y - 0.06, 2 * MIDST - FACE + 0.1), (x1 - i[1], y + 0.07, FACE - 0.1), self.kit.plain))  # and up into the slab
         m = [q for q in merlons if x0 + MERLON / 2 - 0.05 <= q <= x1 - MERLON / 2 + 0.05]
         for i, q in enumerate(m):
@@ -399,13 +512,17 @@ def board(y=W2 + 0.012, n=9, size=3.6, x0=-16.2, z0=54.3, rim=0.12):
     return [(k, joined(v)) for k, v in out.items()]
 
 
-def walk(p, q, y, in0=PARAPET, in1=THICK, tile=4.0):
-    """the slabs of a wall's walk, along it"""
+def walk(p, q, y, in0=PARAPET, in1=THICK, tile=4.0, bent=0):
+    """the slabs of a wall's walk, along it. bent: which end (-1, 1) turns into a round tower: from there on its edge keeps inside that tower"""
     length, _ = along(p, q)
-    s = flat(0, length, 0, 1, 0, 1)
-    P = s.P * np.array([1, 0, in1 - in0], np.float32) + np.array([0, y, -in0], np.float32)
-    uv = np.stack([P[:, :, 0], -P[:, :, 2]], -1) / tile
-    return stand(S.Soup(P, s.N, uv.astype(np.float32)), p, q)
+    a, b = LEAN if bent < 0 else 0.0, length - LEAN if bent > 0 else length
+    parts = []
+    for x0, x1, near in ((a, b, in0), (0.0, a, in0 + 1.0), (b, length, in0 + 1.0)):
+        if x1 > x0:
+            s = flat(x0, x1, 0, 1, 0, 1)
+            P = s.P * np.array([1, 0, in1 - near], np.float32) + np.array([0, y, -near], np.float32)
+            parts.append(S.Soup(P, s.N, (np.stack([P[:, :, 0], -P[:, :, 2]], -1) / tile).astype(np.float32)))
+    return stand(joined(parts), p, q)
 
 
 def backing(length, y0, y1, deep=0.5, corners=(False, False)):
@@ -489,14 +606,15 @@ class Castle:
         merlons = np.arange(first, length - 1.2 + 0.01, PITCH)
         for a, b in spans:
             y = floor + SILL - LIP - COLLAR
-            s = [m.row("courses", -reach[0] if a == x0 else a, length + reach[1] if b == x1 else b, low, y - low)]
+            self.add(name, "wall", put(m.row("courses", -reach[0] if a == x0 else a, length + reach[1] if b == x1 else b, low, y - low)))
             mm = [x for x in merlons if not (bare is not None and p[0] + e[0] * x < bare)]
-            s.append(m.battlement(a, min(b, stop), floor, mm, free=(a != x0, b != x1)))
-            self.add(name, "wall", put(joined(s)))
+            free = (a != x0 or bent < 0, b != x1 or bent > 0)  # a whole stone at the tower the wall turns into
+            a, b = (LEAN if a == x0 and bent < 0 else a), (length - LEAN if b == x1 and bent > 0 else min(b, stop))
+            self.add(name, "wall", stand(m.battlement(a, b, floor, mm, free=free), p, q))
         for a, b in doors:
             self.add(name, "wall", stand(m.edge(a, b, floor, caps=True), p, q))
         # it runs on under the parapet; at a corner two walks lie over each other, one a finger lower
-        self.add(name + " walk", "slabs", walk(p, q, floor + (0.0 if "wing" in name else 0.01), 0.35))
+        self.add(name + " walk", "slabs", walk(p, q, floor + (0.0 if "wing" in name else 0.01), 0.35, bent=bent))
         self.add(name + " back", "dark", put(backing(length, bottom - 1, floor + 0.9 if not gap else floor - 0.1)))
         # the side to the yard
         b, a = inward(p, q, THICK)
@@ -594,7 +712,7 @@ class Castle:
 
     def great(self):
         x0, x1, z0, z1, top, rim = GREAT
-        low = W2 + 0.4
+        low = top - COLLAR - LIP
         made = self.box("great tower", x0, x1, z0, z1, 0.0, low, 51, belts=(6.2,), close={f: (13.0, 99.0) for f in "SENW"}, back=W2 - 0.1)
         d = self.box("great tower foot", x0 - 0.3, x1 + 0.3, z0 + 6.0, z1 + 0.3, DITCH, -COLLAR, 61, faces="ENW")
         for m, put, length in d.values():
@@ -620,8 +738,8 @@ class Castle:
                     + [
                         m.row("collar", a, b, low, COLLAR, c),
                         m.sill(a, b, low + COLLAR, top - low - COLLAR, rim, c),
-                        m.inside(a, b, W2, rim, low + COLLAR - W2, (False, False)),
-                        core((a + e[0], W2 - 0.02, -rim + 0.2), (b - e[1], low + COLLAR - 0.04, -0.2), self.kit.plain),
+                        m.inside(a, b, W2, rim, low + COLLAR - W2, c),
+                        core((a + 1.5 * e[0], W2 - 0.02, -rim + 0.36), (b - 1.5 * e[1], low + COLLAR - 0.04, FACE - 0.1), self.kit.plain),
                         core((a + e[0], low + COLLAR - 0.04, -rim - FACE + 0.06), (b - e[1], top - 0.06, FACE - 0.06), self.kit.plain),
                     ]
                 )
@@ -656,70 +774,75 @@ class Castle:
                 i = [(-FACE if t else 0.0) for t in c]
                 o = [(0.4 if t else 0.03) for t in c]
                 fill = core((a + o[0], ROOF - COLLAR - 0.3, -0.9), (b - o[1], y + 0.05, FACE - 0.1), self.kit.plain)  # over the dark plane's top
-                free = (a > 0.0 and f == "N", b < length and f in "WN")
-                if f == "W" and a > 0.0:  # before the round tower, into which the rest of it is bent: this stone stands straight
-                    t = moved(m.stop(a, -1, ROOF - 0.02, ROOF + SILL + 0.14, 0.12, -PARAPET - 0.12), z=-0.14)
-                    self.add("gatehouse top", "wall", stand(t, (x0, z1), (x0, z0)))
-                s = [fill, m.row("courses", a + i[0], b - i[1], ROOF - COLLAR, y - ROOF + COLLAR, c), m.battlement(a, b, ROOF, merlons, c, free)]
-                self.add("gatehouse top", "wall", put(joined(s)))
-            for (_, a), (b, _) in zip(spans, spans[1:]):
-                self.add("gatehouse top", "wall", put(m.edge(a, b, ROOF, caps=True)))
+                self.add("gatehouse top", "wall", put(joined([fill, m.row("courses", a + i[0], b - i[1], ROOF - COLLAR, y - ROOF + COLLAR, c)])))
+                p, q = dict(S=((x0, z0), (x1, z0)), E=((x1, z0), (x1, z1)), N=((x1, z1), (x0, z1)), W=((x0, z1), (x0, z0)))[f]
+                if f == "W" and a > 0.0:  # between the banner and the round tower's crown there is room for one stone, not for a parapet
+                    top = m.stop(a, -1, ROOF - 0.02, ROOF + SILL + 0.14, 0.12, -PARAPET - 0.12)
+                elif f == "E":
+                    top = m.battlement(LEAN, b, ROOF, merlons, c, (True, False))
+                else:
+                    top = m.battlement(a, b, ROOF, merlons, c, (a > 0.0 and f == "N", b < length))
+                self.add("gatehouse top", "wall", stand(top, p, q))
+            for (_, a), (b, _) in zip(spans, spans[1:]):  # the floor's edge, and what is seen through its joints
+                back = core((a, ROOF - COLLAR - 0.3, -0.9), (b, ROOF - 0.06, FACE - 0.1), self.kit.plain)
+                self.add("gatehouse top", "wall", put(joined([m.edge(a, b, ROOF, caps=True), back])))
         for x, z, sx, sz in ((x1, z1, 1, 1), (x0, z1, -1, 1)):
             self.post("gatehouse top", x, z, sx, sz, ROOF - COLLAR, ROOF + SILL - LIP - 0.04)
-        self.add("gatehouse roof", "slabs", flat(x0 + 0.35, x1 - 0.35, z0 + 0.35, z1 - 0.35, ROOF + 0.02, 4.0))
-        self.add("gatehouse roof", "slabs", flat(-BRIDGE - 0.5, BRIDGE + 0.5, z1 - 0.35, z1 - 0.02, ROOF + 0.02, 4.0))  # the way to the bridge
+        turn = z0 + LEAN  # south of here the round towers stand in front of the sides
+        self.add("gatehouse roof", "slabs", flat(x0 + 0.35, x1 - 0.35, turn, z1 - 0.35, ROOF + 0.02, 4.0))
+        self.add("gatehouse roof", "slabs", flat(x0 + 1.4, x1 - 1.4, z0 + 0.35, turn, ROOF + 0.02, 4.0))
+        self.add("gatehouse roof", "slabs", flat(-BRIDGE - 0.5, BRIDGE + 0.5, z1 - 0.35, z1 + 0.03, ROOF + 0.02, 4.0))  # the way to the bridge
         for i, (x, z, r, top, foot) in enumerate(HOUSE_TOWERS):
             self.round("gatehouse tower %d" % (i + 1), x, z, r, top, foot, 81 + i, close=(20.0, 99.0))
 
     def keep(self):
         x0, x1, z, top = KEEP
-        p, q = (x0, z), (x1, z)
+        p, q, length = (x0, z), (x1, z), x1 - x0
         m = Mason(self.kit, 91, (27.0, 37.0))
-        s = joined([m.face(0, x1 - x0, BAILEY, top - COLLAR, (True, True), belts=(ROOF - COLLAR, 36.6)), m.edge(0, x1 - x0, top, (True, True))])
-        s = stand(s, p, q)
-        # the door: 6 m wide, 5 m high over the bridge
-        c = s.P.mean(1)
-        door = (np.abs(c[:, 0]) < 9) & (c[:, 1] > 26) & (c[:, 1] < 40)
-        a, rest = s.pick(door), s.pick(~door)
-        side = [a.cut(0, -BRIDGE, -1), a.cut(0, BRIDGE, 1)]
-        mid = a.slab(0, -BRIDGE, BRIDGE)
-        self.add("keep", "wall", joined([rest, *side, mid.cut(1, ROOF + 5.0, 1), mid.cut(1, ROOF - 0.02, -1)]))
-        for i, (a, b) in enumerate((((x0, z), (-BRIDGE - 0.4, z)), ((BRIDGE + 0.4, z), (x1, z)))):
-            self.add("keep back", "dark", behind(a, b, BAILEY - 1, top - 0.2, corners=(i == 0, i == 1)))
-        self.add("keep back", "dark", behind((-BRIDGE - 0.4, z), (BRIDGE + 0.4, z), ROOF + 5.4, top - 0.2))
+        both, i = (True, True), -FACE
+        # the front in three storeys: up to the bridge, beside the door (as wide as the bridge's walk, four courses high), over it
+        high, n = 5.0, 4
+        sides = ((i, length / 2 - BRIDGE), (length / 2 + BRIDGE, length - i))
+        rows = [m.face(0, length, BAILEY, ROOF - COLLAR, both), m.row("collar", 0, length, ROOF - COLLAR, COLLAR, both)]
+        below = [m.below, m.below]
+        for k in range(n):
+            for j, (a, b) in enumerate(sides):
+                m.below = below[j]
+                rows.append(m.row("courses", a, b, ROOF + k * high / n, high / n, both))
+                below[j] = m.below
+        m.below = below[0] + below[1]
+        rows += [m.row("collar", 0, length, ROOF + high, COLLAR, both), m.face(0, length, ROOF + high + COLLAR, top - COLLAR, both, foot=False), m.edge(0, length, top, both)]
+        self.add("keep", "wall", stand(joined(rows), p, q))
+        for k, (a, b) in enumerate((((x0, z), (-BRIDGE - 0.4, z)), ((BRIDGE + 0.4, z), (x1, z)))):
+            self.add("keep back", "dark", behind(a, b, BAILEY - 1, top - 0.2, corners=(k == 0, k == 1)))
+        self.add("keep back", "dark", behind((-BRIDGE - 0.4, z), (BRIDGE + 0.4, z), ROOF + high + 0.3, top - 0.2))
         self.add("keep back", "dark", behind((-BRIDGE - 0.4, z), (BRIDGE + 0.4, z), BAILEY, ROOF - 0.4))
         # its two sides, 3 m deep, and the way in
-        for i, (a, b) in enumerate((((x1, z), (x1, z + 6.0)), ((x0, z + 6.0), (x0, z)))):
-            m = Mason(self.kit, 95 + i, None)
-            c = (i == 0, i == 1)
-            self.add("keep", "wall", stand(joined([m.face(0, 6.0, BAILEY, top - COLLAR, c, belts=(ROOF - COLLAR, 36.6)), m.edge(0, 6.0, top, c)]), a, b))
-        for i, (a, b) in enumerate((((-BRIDGE, z), (-BRIDGE, z + 3.0)), ((BRIDGE, z + 3.0), (BRIDGE, z)))):
-            m = Mason(self.kit, 97 + i, None)
-            self.add("keep", "wall", stand(m.face(0, 3.0, ROOF, ROOF + 5.0, foot=False), a, b))
-        # the bridge: its two sides with a roll as the floor's edge, the railings, the piers
-        zs = (123.0, z)
-        for i, (a, b) in enumerate((((-BRIDGE, zs[1]), (-BRIDGE, zs[0])), ((BRIDGE, zs[0]), (BRIDGE, zs[1])))):
-            m = Mason(self.kit, 101 + i)
-            d = along(a, b)[0]
-            ends, u, v = m.stops(0, d, (i == 1, i == 0), ROOF - 0.02, ROOF + 0.3 + COLLAR + 0.32, 0.6)  # where they begin on the gatehouse's roof
-            s = joined(
-                ends
-                + [
-                    m.row("courses", 0, d, ROOF - 1.5, 1.5 - COLLAR),
-                    m.edge(0, d, ROOF),
-                    m.row("courses", u, v, ROOF, 0.3),
-                    m.row("collar", u, v, ROOF + 0.3, COLLAR),
-                    m.sill(u, v, ROOF + 0.3 + COLLAR, 0.18, 0.6),
-                    m.inside(u, v, ROOF, 0.6, 0.3 + COLLAR),
-                    core((u + 0.03, ROOF - 0.02, -0.52), (v - 0.03, ROOF + 0.3 + COLLAR + 0.08, FACE - 0.06), self.kit.plain),
-                ]
-            )
+        for k, (a, b) in enumerate((((x1, z), (x1, z + 6.0)), ((x0, z + 6.0), (x0, z)))):
+            m = Mason(self.kit, 95 + k, None)
+            c = (k == 0, k == 1)
+            self.add("keep", "wall", stand(joined([m.face(0, 6.0, BAILEY, top - COLLAR, c, belts=(ROOF - COLLAR, ROOF + high)), m.edge(0, 6.0, top, c)]), a, b))
+        x = BRIDGE - i  # so that the stones' fronts stand at the walk's edge
+        for k, (a, b) in enumerate((((-x, z), (-x, z + 3.0)), ((x, z + 3.0), (x, z)))):
+            m = Mason(self.kit, 97 + k, (27.0, 37.0))
+            c = (k == 0, k == 1)
+            self.add("keep", "wall", stand(joined([m.row("courses", i * c[0], 3.0 - i * c[1], ROOF + j * high / n, high / n, c) for j in range(n)]), a, b))
+            self.add("keep back", "dark", behind(a, b, ROOF - 0.4, ROOF + high + 0.3, corners=c))
+        self.add("keep", "wall", core((-BRIDGE - 0.3, ROOF + high + 0.03, -z - 3.0), (BRIDGE + 0.3, ROOF + high + 0.6, -z - 0.2), self.kit.plain))  # over the door
+        # the bridge: its two sides with a roll as the floor's edge, the railings, which stand outside the walk, the piers
+        zs, deep = (123.0, z), 0.6
+        x = BRIDGE + deep + 0.04
+        for k, (a, b) in enumerate((((-x, zs[1]), (-x, zs[0])), ((x, zs[0]), (x, zs[1])))):
+            m = Mason(self.kit, 101 + k)
+            d, on = along(a, b)[0], 0.35  # how far it runs on into the walls at its ends
+            ends, u, v = m.stops(0, d, (k == 1, k == 0), ROOF - 0.02, ROOF + 1.52, deep)  # where the railings begin on the gatehouse's roof
+            u, v = (u, d + on) if k else (-on, v)
+            s = joined(ends + [m.row("courses", -on, d + on, ROOF - 1.5, 1.5 - COLLAR), m.edge(-on, d + on, ROOF), m.rail(u, v, ROOF, 1.2, deep)])
             self.add("keep bridge", "wall", stand(s, a, b))
-        self.add("keep bridge walk", "slabs", flat(-BRIDGE + 0.3, BRIDGE - 0.3, zs[0], zs[1] + 3.0, ROOF + 0.015, 4.0))
-        under = flat(-BRIDGE + 0.4, BRIDGE - 0.4, zs[1], zs[0], ROOF - 1.4, 1.0)  # seen from below
-        self.add("keep bridge back", "dark", S.Soup(under.P, -under.N, under.UV))
-        for i, zp in enumerate(np.arange(zs[0] + 6.0, zs[1] - 3.0, 9.0)):
-            self.box("keep bridge pier %d" % (i + 1), -BRIDGE + 0.1, BRIDGE - 0.1, zp - 1.4, zp + 1.4, BAILEY, ROOF - 1.4, 111 + 4 * i)
+        self.add("keep bridge", "wall", core((0.5 - x, ROOF - 1.47, -zs[1] - 0.3), (x - 0.5, ROOF - 0.03, 0.3 - zs[0]), self.kit.plain))  # joints, underside
+        self.add("keep bridge walk", "slabs", flat(0.25 - x, x - 0.25, zs[0], zs[1] + 3.0, ROOF + 0.015, 4.0))
+        for k, zp in enumerate(np.arange(zs[0] + 6.0, zs[1] - 3.0, 9.0)):
+            self.box("keep bridge pier %d" % (k + 1), -BRIDGE + 0.1, BRIDGE - 0.1, zp - 1.4, zp + 1.4, BAILEY, ROOF - 1.4, 111 + 4 * k)
 
     def all(self):
         self.outer()
