@@ -720,8 +720,9 @@ namespace ChessFight.PawnRush
         // R1131 (7) (PC check 13: the wings, 4.2 m tip to tip in the carry, brushed exit arches, door posts and a hall's
         // cornice where the way has to pass near them - the planner's room is 1.4 m round its middle, the comfort it asks
         // 2.6 m): as an eagle does through a gap, the wings are drawn in by how near something is at their height to either
-        // side, where it is and 0.4 s on (WingReach clear: spread; WingTucked: drawn in all the way). Only how it is drawn.
-        const float WingReach = 2.5f, WingTucked = 1.1f;
+        // side, where it is and 0.4 s on (WingReach clear: spread; WingTucked: drawn in all the way), or over it (a beat's
+        // reach, the cabinet's cornice 0.3 m over the wings). Only how it is drawn.
+        const float WingReach = 2.6f, WingTucked = 1.2f, BeatReach = 1.6f;
         readonly RaycastHit[] wingRays = new RaycastHit[8];
         readonly Dictionary<int, bool> wingIgnores = new Dictionary<int, bool>();
 
@@ -743,7 +744,9 @@ namespace ChessFight.PawnRush
                     if (d >= 0f && d < nearest) nearest = d;
                 }
             }
-            return Mathf.Clamp01((WingReach - nearest) / (WingReach - WingTucked));
+            float side01 = Mathf.Clamp01((WingReach - nearest) / (WingReach - WingTucked));
+            float up = SideHit(at + Vector3.up * .2f, Vector3.up, BeatReach);
+            return up < 0f ? side01 : Mathf.Max(side01, Mathf.Clamp01((BeatReach - up) / 1f));
         }
 
         float SideHit(Vector3 from, Vector3 dir, float reach)

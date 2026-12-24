@@ -154,7 +154,7 @@ namespace ChessFight.PawnRush
         /// at all goes through them at WallThrough a cell (the last try).</summary>
         const float WallMargin = .25f, WallFloor = .45f, WallThrough = 30f;
         /// <summary>The search's limit per leg (cells taken from the queue).</summary>
-        const int MaxPops = 250000;   // R1131 PC check: the library's 455 m way ran out at 60000
+        const int MaxPops = 600000;   // R1131 PC check: the library's 455 m way ran out at 60000; (12-24 diagnosis) its leg over the chess board at 250000 - found at 1.5 million
 
         readonly PawnRushSection section;
         readonly Transform frame;
@@ -167,6 +167,9 @@ namespace ChessFight.PawnRush
         // leg being searched is near (spineLo .. spineHi; -1: none) with its cells' cost
         readonly List<Vector3> spine = new List<Vector3>();
         readonly List<float> spineAlong = new List<float>();
+        // (12-24 diagnosis) the floor the line's height is measured from at each of its points: what moves under the eagle's
+        // band there, where there is room over it (MoverFloor), else the line's own height
+        readonly List<float> spineBase = new List<float>();
         int spineLo = -1, spineHi = -1;
         readonly Dictionary<int, float> spineCost = new Dictionary<int, float>();
         int perFrame;
@@ -283,11 +286,25 @@ namespace ChessFight.PawnRush
                 route.Notes.Add("입구 위에 자리가 없어 입구 높이 그대로 둠");
             }
             Vector3 exitAhead = exit.rotation * Vector3.forward;
-            if (!FindHover(exit.position - exitAhead * 1.5f, exitAhead, 3f, out Vector3 drop))
+            // (12-24 diagnosis: the stables' exit arch is 3.9 m wide inside, the wings 4.2 m, the drop 0.2 m from it) where
+            // the wings have room round it, up to 6 m back from the exit on the exit's floor; else 1.5 m back, as before.
+            bool dropped = false;
+            Vector3 drop = default;
+            Vector3 exitFloor = Floor(exit.position + Vector3.up * .5f);
+            foreach (float back in DropBack)
+            {
+                if (!FindHover(exit.position - exitAhead * back, exitAhead, 3f, out Vector3 h)) continue;
+                if (Mathf.Abs(h.y - HoverUp - exitFloor.y) > .6f || !FlatTo(exitFloor, h - Vector3.up * HoverUp)) continue;
+                bool wide = WingsFree(h);
+                if (!dropped || wide) { drop = h; dropped = true; }
+                if (wide) break;
+            }
+            if (!dropped)
             {
                 drop = Floor(exit.position) + Vector3.up * HoverUp;
                 route.Notes.Add("출구 위에 자리가 없어 출구 높이 그대로 둠");
             }
+            else if (!WingsFree(drop)) route.Notes.Add("출구 앞 6 m 안에 날개를 펼 자리가 없음(날개를 접고 내려놓음)");
             // Between them (12-24): places near the walking course's smoothed line, every GoalEvery m.
             Spine(route, Floor(entry.position + Vector3.up * .5f), Floor(exit.position + Vector3.up * .5f));
             float length = SpineLength;
@@ -456,6 +473,15 @@ namespace ChessFight.PawnRush
             Smooth(even, spine, SpineSmooth / SpineStep);
             spineAlong.Clear();
             for (int i = 0; i < spine.Count; i++) spineAlong.Add(i == 0 ? 0f : spineAlong[i - 1] + Vector3.Distance(spine[i - 1], spine[i]));
+            spineBase.Clear();
+            int over = 0;
+            for (int i = 0; i < spine.Count; i++)
+            {
+                float b = MoverFloor(spine[i], spine[i].y);
+                if (b > spine[i].y + .5f) over++;
+                spineBase.Add(b);
+            }
+            if (over > 0) route.Notes.Add($"움직이는 것 위로 지나는 선 {over * SpineStep:0} m (그 위를 바닥으로 셈)");
             route.Notes.Add($"{from} {walked:0} m를 다듬은 선 {SpineLength:0} m 따라감");
         }
 
@@ -541,6 +567,25 @@ namespace ChessFight.PawnRush
             return lo;
         }
 
+        // (12-24 diagnosis: the library's chess pieces keep moving over all of the 80 m board, up to 32 m - one box to the
+        // planner - and the line, the places on it and the height band all measured from the board's floor, so the way
+        // went under the giant table, through its drawn legs, rather than 6 m over the pieces with 20 m under the ceiling.)
+        // The top of what moves in the column over q that reaches into the eagle's band over `floor` and has room for the
+        // eagle over it (GoalUp[0] up): the floor to fly over there; else `floor`.
+        float MoverFloor(Vector3 q, float floor)
+        {
+            float best = floor;
+            foreach (var m in movers)
+            {
+                var b = m.round ? new Bounds(m.centre, Vector3.one * (2f * m.radius)) : m.box;
+                if (q.x < b.min.x - Girth || q.x > b.max.x + Girth || q.z < b.min.z - Girth || q.z > b.max.z + Girth) continue;
+                if (b.max.y <= best || b.min.y > floor + BandHigh + HangDepth || b.max.y - floor > 60f) continue;
+                if (RoomAt(new Vector3(q.x, b.max.y + GoalUp[0], q.z)) != 0) continue;
+                best = b.max.y;
+            }
+            return best;
+        }
+
         // A place for the way to pass near the line at `s`: over the floor under it (GoalUp, the first height there with room
         // for the eagle and the pawn hanging under it), there or round it within GoalReach - the most open (nothing within
         // 2.6, 4.2, 6 m), then the nearest, then the height first tried.
@@ -562,6 +607,7 @@ namespace ChessFight.PawnRush
                     Vector3 q = c + (dir * Mathf.Cos(ang) + side * Mathf.Sin(ang)) * d;
                     // the floor under it, no lower than 3 m under the line (not down a shaft or over a pit's bottom)
                     float floor = Mathf.Max(Floor(q + Vector3.up * 2f).y, c.y - 3f);
+                    floor = MoverFloor(q, floor);   // (the library's chess pieces: over them)
                     for (int h = 0; h < GoalUp.Length; h++)
                     {
                         Vector3 p = new Vector3(q.x, floor + GoalUp[h], q.z);
@@ -598,7 +644,7 @@ namespace ChessFight.PawnRush
             for (int i = spineLo; i <= spineHi; i++)
             {
                 Vector3 d = p - spine[i];
-                float dy = Mathf.Max(0f, Mathf.Abs(d.y - SpineLift) - SpineLoose);
+                float dy = Mathf.Max(0f, Mathf.Abs(p.y - spineBase[i] - SpineLift) - SpineLoose);
                 float dd = d.x * d.x + d.z * d.z + dy * dy;
                 if (dd < best) best = dd;
             }
@@ -886,6 +932,44 @@ namespace ChessFight.PawnRush
                         if (RoomAt(h, HoverUp + lift - .15f) == 0) { hover = h; return true; }
                     }
             return false;
+        }
+
+        static readonly float[] DropBack = { 1.5f, 3f, 4.5f, 6f };
+        /// <summary>The wings' half span with a little over (the check: 2.08 m in the carry).</summary>
+        const float WingClear = 2.3f;
+
+        // Room for the spread wings at p: nothing within WingClear level round it, nor 1.2 m over it (a beat).
+        bool WingsFree(Vector3 p)
+        {
+            Vector3 at = p + Vector3.up * .2f;
+            for (int a = 0; a < 8; a++)
+                if (HitsWorld(at, Quaternion.Euler(0f, a * 45f, 0f) * frame.forward, WingClear)) return false;
+            return !HitsWorld(at, Vector3.up, 1.2f);
+        }
+
+        bool HitsWorld(Vector3 p, Vector3 dir, float reach)
+        {
+            int n = Physics.RaycastNonAlloc(p, dir, rays, reach, ~0, QueryTriggerInteraction.Ignore);
+            Queries++; spent++;
+            for (int i = 0; i < n; i++)
+                if (Kind(rays[i].collider) != 0) return true;
+            return WallRay(p, dir, reach) >= 0f;
+        }
+
+        // The floor from a to b (both on it) goes on level, every metre (no gap, no step over 0.6 m, no kill box on it).
+        bool FlatTo(Vector3 a, Vector3 b)
+        {
+            float d = Vector3.Distance(new Vector3(a.x, 0f, a.z), new Vector3(b.x, 0f, b.z));
+            int n = Mathf.Max(1, Mathf.CeilToInt(d));
+            for (int i = 1; i < n; i++)
+            {
+                Vector3 q = Vector3.Lerp(a, b, i / (float)n);
+                Vector3 f = Floor(q + Vector3.up * 1f);
+                if (Mathf.Abs(f.y - q.y) > .6f) return false;
+                foreach (var kb in kills)
+                    if (f.x > kb.min.x && f.x < kb.max.x && f.z > kb.min.z && f.z < kb.max.z && f.y < kb.max.y + .3f && f.y > kb.min.y - .3f) return false;
+            }
+            return true;
         }
 
         // ------------------------------------------------------------------ for the flights (12-22: each eagle fetches its pawn)
@@ -1351,6 +1435,14 @@ namespace ChessFight.PawnRush
             foreach (var kb in kills)
                 if (p.x > kb.min.x && p.x < kb.max.x && p.z > kb.min.z && p.z < kb.max.z && p.y > kb.max.y && (below < 0f || p.y - kb.max.y < below))
                     below = p.y - kb.max.y;
+            // (12-24 diagnosis) and over what moves, its top (the library's chess pieces: the band over them)
+            foreach (var m in movers)
+            {
+                var mb = m.round ? new Bounds(m.centre, Vector3.one * (2f * m.radius)) : m.box;
+                if (p.x > mb.min.x - Girth && p.x < mb.max.x + Girth && p.z > mb.min.z - Girth && p.z < mb.max.z + Girth && p.y > mb.max.y
+                    && (below < 0f || p.y - mb.max.y < below))
+                    below = p.y - mb.max.y;
+            }
             if (below >= 0f) e += .08f * (Mathf.Max(0f, BandLow - below) + Mathf.Max(0f, below - BandHigh));
             // R1131 PC check 4: the cabinet's way threaded a gap between its hall wall's pieces and the pawn swinging
             // under it struck them four times: a cell between walls on both sides within 2.5 m (a gap, a doorway) costs more.

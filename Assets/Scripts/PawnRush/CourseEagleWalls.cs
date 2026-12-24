@@ -140,6 +140,11 @@ namespace ChessFight.PawnRush
                 Take(all[i], lods, chosen);
                 if (Spent()) { choosing += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); }
             }
+            foreach (var r in section.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+            {
+                TakeSkinned(r, chosen);
+                if (Spent()) { choosing += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); }
+            }
             choosing += stage.Elapsed.TotalMilliseconds;
             stage.Restart();
             string[] named = CourseEagleHints.Breakable(section.Id);
@@ -233,6 +238,8 @@ namespace ChessFight.PawnRush
             EndBake();   // (the section went while its meshes were being baked)
             if (scene.IsValid() && scene.isLoaded) SceneManager.UnloadSceneAsync(scene);
             made.Clear();
+            foreach (var pose in poses) if (pose != null) Destroy(pose);
+            poses.Clear();
         }
 
         // ------------------------------------------------------------------ what the planner asks
@@ -331,8 +338,9 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ choosing
 
-        // Per LOD group: its level 1 if it has one, else level 0; the other levels never (as CameraShells). Item1: the
-        // renderers of any group, Item2: those picked.
+        // Per LOD group: its level 0, what is drawn up close (12-24 diagnosis: the gallery's G8 vault and beams of level 1 are
+        // not level 0's shape - the pawn touched level 0 3 cm from the way; the observatory's exit arch is level 0 only); the
+        // other levels never. Item1: the renderers of any group, Item2: those picked.
         (HashSet<Renderer>, HashSet<Renderer>) Lods()
         {
             var pick = new HashSet<Renderer>();
@@ -343,10 +351,28 @@ namespace ChessFight.PawnRush
                 var lods = g.GetLODs();
                 for (int i = 0; i < lods.Length; i++)
                     foreach (var r in lods[i].renderers) if (r != null) inGroup.Add(r);
-                int use = lods.Length > 1 && Has(lods[1].renderers) ? 1 : 0;
-                if (lods.Length > 0) foreach (var r in lods[use].renderers) if (r != null) pick.Add(r);
+                if (lods.Length > 0) foreach (var r in lods[0].renderers) if (r != null) pick.Add(r);
             }
             return (inGroup, pick);
+        }
+
+        // (12-24 diagnosis: the library's giants beside the chess board, 35 x 45 x 53 m, are skinned - the pawn went 8 s
+        // through one) A skinned model at least SkinnedMin long, as it stands as the walls are made (it may sway: it is a body
+        // that stays where it is; one moved by a device or thrown about is left out as ever).
+        const float SkinnedMin = 6f;
+        readonly List<Mesh> poses = new List<Mesh>();
+
+        void TakeSkinned(SkinnedMeshRenderer r, List<(Renderer, Mesh)> into)
+        {
+            if (r == null || !r.enabled || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly || r.sharedMesh == null) return;
+            var size = r.bounds.size;
+            if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) < SkinnedMin || Mathf.Max(size.x, Mathf.Max(size.y, size.z)) > 500f) return;
+            if ((Chain(r.transform) & ChainOut) != 0) return;
+            var pose = new Mesh { name = r.name + " (eagle walls pose)" };
+            r.BakeMesh(pose);
+            poses.Add(pose);
+            if (!Eligible(r, pose, true)) return;
+            into.Add((r, pose));
         }
 
         void Take(MeshRenderer r, (HashSet<Renderer> inGroup, HashSet<Renderer> pick) lods, List<(Renderer, Mesh)> into)
@@ -358,7 +384,7 @@ namespace ChessFight.PawnRush
             into.Add((r, f.sharedMesh));
         }
 
-        bool Eligible(Renderer r, Mesh mesh)
+        bool Eligible(Renderer r, Mesh mesh, bool skinned = false)
         {
             if (mesh.vertexCount < 3) return false;
             for (int i = 0; i < mesh.subMeshCount; i++) if (mesh.GetTopology(i) != MeshTopology.Triangles) return false;
@@ -370,7 +396,7 @@ namespace ChessFight.PawnRush
             float a = Mathf.Max(size.x, Mathf.Max(size.y, size.z)), c = Mathf.Min(size.x, Mathf.Min(size.y, size.z)), b = size.x + size.y + size.z - a - c;
             if (a < MinLength || b < MinAcross || a > 500f) return false;
             byte chain = Chain(r.transform);
-            if ((chain & ChainOut) != 0) return false;
+            if ((chain & ChainOut) != 0 || !skinned && (chain & ChainMoves) != 0) return false;
             bool seeThrough = false;
             foreach (var m in r.sharedMaterials) if (m != null && m.renderQueue >= 2900) seeThrough = true;
             if (seeThrough && (chain & ChainGlass) == 0) return false;
@@ -378,9 +404,9 @@ namespace ChessFight.PawnRush
         }
 
         // What an object and those over it (up to the section) say of the models under them, once each (12-24: asked of
-        // every model's parents in turn, it was most of the choosing): ChainOut - an effect, a person, something that moves
-        // by itself or with a device; ChainGlass - glass.
-        const byte ChainOut = 1, ChainGlass = 2;
+        // every model's parents in turn, it was most of the choosing): ChainOut - an effect, a person, something moved by a
+        // device or thrown about; ChainMoves - what moves by itself (an animator, cloth); ChainGlass - glass.
+        const byte ChainOut = 1, ChainGlass = 2, ChainMoves = 4;
         readonly Dictionary<Transform, byte> chains = new Dictionary<Transform, byte>();
 
         byte Chain(Transform x)
@@ -390,8 +416,8 @@ namespace ChessFight.PawnRush
             k = Chain(x.parent);
             if ((k & ChainOut) == 0)
             {
-                if (x.TryGetComponent(out WaterZone _) || x.TryGetComponent(out Animator _) || x.TryGetComponent(out Animation _)
-                    || x.TryGetComponent(out ParticleSystem _) || x.TryGetComponent(out Cloth _) || x.TryGetComponent(out Rigidbody _)
+                if (x.TryGetComponent(out Animator _) || x.TryGetComponent(out Animation _) || x.TryGetComponent(out Cloth _)) k |= ChainMoves;
+                if (x.TryGetComponent(out WaterZone _) || x.TryGetComponent(out ParticleSystem _) || x.TryGetComponent(out Rigidbody _)
                     || x.TryGetComponent(out Obstacle _) || x.TryGetComponent(out CourseEagleBird _) || x.TryGetComponent(out ICharacterDriver _))
                     k |= ChainOut;
                 else
@@ -504,12 +530,6 @@ namespace ChessFight.PawnRush
         }
 
         static IEnumerable<string> Words(string name) => name.ToLowerInvariant().Split(Split, System.StringSplitOptions.RemoveEmptyEntries);
-
-        static bool Has(Renderer[] rs)
-        {
-            foreach (var r in rs) if (r != null) return true;
-            return false;
-        }
 
         // Its corners are a shape's: finite and inside the mesh's own box (a metre over), the box not past 500 m (as
         // CameraShells.Sane - R1118's straw strands).
