@@ -1,48 +1,60 @@
-# The grand banquet hall's lighting compared in pictures: puts one version's files into the Unity copy, runs GfxShots there,
-# or puts the copy back. Every file it changes is saved first, with what git called it, and "back" restores exactly those.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File banquet_pass.ps1 -Run put|shots|time|state|back -Version none|current|new [-Tune "a:..."] [-Spots "enter,table"]
+# The grand banquet hall's lighting compared in pictures: puts one version into the shared Unity copy, runs GfxShots there,
+# and puts the copy back the way it was found (its branch and its own uncommitted files).
+#   powershell -NoProfile -ExecutionPolicy Bypass -File banquet_pass.ps1 -Run <what> [-Version none|current|new] [-Tag name]
+#     state   what the copy is on, what is free, whether a Unity is open on it
+#     put     the version into the copy: none (before the lighting), current (the one in the review build), new (this branch)
+#     shots   pictures of what is in now       [-Tune "a:GrandBanquetHall.WashScale=0;b:..."] [-Spots enter,table]
+#     time    what a frame costs with it       (60 frames at each spot, waited out on the GPU)
+#     jpg     every picture as a JPG with a page that lays them side by side, for looking at elsewhere
+#     back    the copy as it was found
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('put', 'shots', 'time', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('state', 'put', 'shots', 'time', 'jpg', 'back')][string]$Run,
     [ValidateSet('none', 'current', 'new')][string]$Version = 'new',
-    [string]$Commit = 'FETCH_HEAD',
     [string]$Tag = '',
     [string]$Tune = '',
     [string]$Spots = 'enter,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,top',
     [int]$Width = 1600, [int]$Height = 900, [int]$Minutes = 25
 )
 $ErrorActionPreference = 'Stop'
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 $copy = 'C:\cf-pr5\ChessFight'
 $here = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight\Logs\banquet_light'
+$branch = 'claude/project-thread-8ltvj4'
 $saved = Join-Path $here 'saved'
-$list = Join-Path $here 'changed.txt'
-$rig = 'Assets/Scripts/PawnRush/GfxMapLights.cs'
+$found = Join-Path $here 'found.txt'
+$tool = 'Assets/Scripts/PawnRushEditor/GfxShots.cs'
 New-Item -ItemType Directory -Force -Path $here, $saved | Out-Null
 if (-not $Tag) { $Tag = $Version }
 
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
 function Say([string]$t) { $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t; Write-Host $line; Add-Content -LiteralPath (Join-Path $here 'pass.txt') -Value $line -Encoding UTF8 }
 function On-Copy { @(Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match 'cf-pr5' }) }
-function Guard { if (@(On-Copy).Count -gt 0) { throw 'A Unity is open on the copy.' }; if ((Free) -lt 4) { throw ('Only ' + (Free) + ' GB free on C:') } }
-
-# One file of a commit written into the copy (the raw words, LFS files through git's own filter), its old self kept once.
-function Lay([string]$from, [string]$file) {
-    $to = Join-Path $copy ($file -replace '/', '\')
-    $known = @(); if (Test-Path -LiteralPath $list) { $known = @(Get-Content -LiteralPath $list -Encoding UTF8) }
-    if ($known -notcontains $file) {
-        if (Test-Path -LiteralPath $to) {
-            $keep = Join-Path $saved ($file -replace '/', '\')
-            New-Item -ItemType Directory -Force -Path (Split-Path $keep -Parent) | Out-Null
-            Copy-Item -LiteralPath $to -Destination $keep -Force
-        }
-        Add-Content -LiteralPath $list -Value $file -Encoding UTF8
-    }
+function Guard([double]$need) { if (@(On-Copy).Count -gt 0) { throw 'A Unity is open on the copy.' }; if ((Free) -lt $need) { throw ('Only ' + (Free) + ' GB free on C:') } }
+function Git-Copy { $ErrorActionPreference = 'Continue'; & git -C $copy -c gc.auto=0 -c maintenance.auto=false -c core.quotepath=false -c advice.detachedHead=false @args; if ($LASTEXITCODE -ne 0) { throw ('git ' + ($args -join ' ') + ' failed') } }
+function Status { @(Git-Copy status --porcelain --untracked-files=all | ForEach-Object { [string]$_ }) }
+function In-Copy([string]$file) { Join-Path $copy ($file -replace '/', '\') }
+function Keep([string]$file, [string]$folder) {
+    $to = Join-Path $folder ($file -replace '/', '\')
     New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
-    & cmd /c ('git -C "' + $copy + '" cat-file --filters "' + $from + ':' + $file + '" > "' + $to + '"')
-    if ($LASTEXITCODE -ne 0) { throw ('could not write ' + $file) }
+    Copy-Item -LiteralPath (In-Copy $file) -Destination $to -Force
+    if ((Get-FileHash -LiteralPath (In-Copy $file)).Hash -ne (Get-FileHash -LiteralPath $to).Hash) { throw ('the copy of ' + $file + ' is not the same') }
 }
 
-function Shoot([string]$name, [string[]]$more) {
-    Guard
+# What is not committed in the copy, out of the way: kept in a folder first, checked, and only then taken out.
+function Aside([string]$folder) {
+    foreach ($line in (Status)) {
+        $file = $line.Substring(3).Trim('"')
+        if ($line.Substring(0, 2) -match 'D') { Git-Copy checkout '--' $file; Say ('  back in: ' + $file); continue }
+        Keep $file $folder
+        if ($line.StartsWith('??')) { Remove-Item -LiteralPath (In-Copy $file) -Force } else { Git-Copy checkout '--' $file }
+        Say ('  kept aside: ' + $line)
+    }
+    $temporary = In-Copy 'Assets/_TempRec'
+    if ((Test-Path -LiteralPath $temporary) -and @(Get-ChildItem -LiteralPath $temporary -Recurse -File).Count -eq 0) { Remove-Item -LiteralPath $temporary -Recurse -Force }
+}
+
+function Unity([string]$name, [string[]]$more) {
+    Guard 4
     $exe = @('C:\Program Files\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe', 'D:\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe', 'D:\Unity\6000.3.11f1\Editor\Unity.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $exe) { throw 'Unity 6000.3.11f1 was not found.' }
     $out = Join-Path $here ('shots\' + $name)
@@ -55,35 +67,74 @@ function Shoot([string]$name, [string[]]$more) {
     Say ('unity ' + $name + ' starts, C: ' + (Free) + ' GB free')
     $p = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru -WindowStyle Hidden
     $null = $p.Handle
-    if (-not $p.WaitForExit($Minutes * 60000)) { & taskkill.exe /PID $p.Id /T /F | Out-Null; Say ('took over ' + $Minutes + ' minutes: ended our own process ' + $p.Id); return }
+    # Our own process only: ended when it takes too long or the disk runs low.
+    while (-not $p.WaitForExit(5000)) {
+        $late = ((Get-Date) - $began).TotalMinutes -gt $Minutes
+        if ($late -or (Free) -lt 3.5) { & taskkill.exe /PID $p.Id /T /F | Out-Null; Say ('ended our own process ' + $p.Id + ', late: ' + $late + ', C: ' + (Free) + ' GB free'); return }
+    }
     Say ('unity ' + $name + ' done, exit ' + $p.ExitCode + ', ' + [int]((Get-Date) - $began).TotalSeconds + ' s, C: ' + (Free) + ' GB free')
-    Select-String -LiteralPath $log -Pattern 'error CS\d+|^(\w+)?Exception:|Shader error|\[GfxShots\] gave up' | Select-Object -First 20 | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique | ForEach-Object { Say ('  LOG ' + $_) }
+    Select-String -LiteralPath $log -Pattern 'error CS\d+|^(\w+)?Exception:|Shader error|\[GfxShots\] gave up' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 20 | ForEach-Object { Say ('  LOG ' + $_) }
     Get-ChildItem -LiteralPath $out -Filter ('notes_' + $Tag + '.txt') | ForEach-Object { Get-Content -LiteralPath $_.FullName -Encoding UTF8 | Select-Object -Last 14 }
 }
 
 switch ($Run) {
-    'state' { Say ('copy at ' + (& git -C $copy rev-parse --short HEAD) + ', C: ' + (Free) + ' GB, Unity on it: ' + @(On-Copy).Count); & git -C $copy status --short | Select-Object -First 30 }
+    'state' { Say ('copy at ' + (Git-Copy rev-parse --short HEAD) + ', C: ' + (Free) + ' GB, Unity on it: ' + @(On-Copy).Count); Status | Select-Object -First 30 }
     'put' {
-        Guard
-        $top = (& git -C $copy rev-parse $Commit).Trim()
-        # The whole difference to the lighting branch once, then only the version's own rig file.
-        foreach ($file in @(& git -C $copy -c core.quotepath=false diff --name-only --diff-filter=AM HEAD $top -- Assets/Scripts Assets/Resources Packages ProjectSettings)) { Lay $top $file }
-        if ($Version -ne 'new') {
-            $base = if ($Version -eq 'none') { '57d9f8b3' } else { '11a4771f' }
-            Lay $base $rig
+        $first = -not (Test-Path -LiteralPath $found)
+        Guard $(if ($first) { 6 } else { 4 })
+        Git-Copy fetch --no-auto-maintenance origin $branch
+        $top = (Git-Copy rev-parse FETCH_HEAD).Trim()
+        if ($first) {
+            # How the copy was found: its branch, its commit and its own changes, written down before anything moves.
+            Set-Content -LiteralPath $found -Value (@((Git-Copy symbolic-ref --short HEAD), (Git-Copy rev-parse HEAD)) + @(Status)) -Encoding UTF8
+            Aside $saved
         }
-        Say ('version ' + $Version + ' is in, from ' + $top.Substring(0, 8) + '; files changed so far: ' + @(Get-Content -LiteralPath $list).Count)
+        else { Git-Copy reset --quiet; Aside (Join-Path $here ('extra\' + (Get-Date -Format 'HHmmss'))) }
+        $at = switch ($Version) { 'none' { '57d9f8b3' } 'current' { '11a4771f' } default { $top } }
+        Git-Copy switch --detach $at
+        # The same picture spots for every version.
+        if ($Version -ne 'new') { Git-Copy checkout $top '--' $tool }
+        Say ('version ' + $Version + ' is in: ' + (Git-Copy log -1 '--format=%h %s') + ', C: ' + (Free) + ' GB free')
     }
-    'shots' { Shoot $Tag @() }
-    'time' { Shoot ('time_' + $Tag) @('-gfxTime', '60'); Get-ChildItem -LiteralPath (Join-Path $here ('shots\time_' + $Tag)) -Filter 'times_*.csv' | ForEach-Object { Get-Content -LiteralPath $_.FullName } }
+    'shots' { Unity $Tag @() }
+    'time' { Unity ('time_' + $Tag) @('-gfxTime', '60'); Get-ChildItem -LiteralPath (Join-Path $here ('shots\time_' + $Tag)) -Filter 'times_*.csv' | ForEach-Object { Get-Content -LiteralPath $_.FullName } }
+    'jpg' {
+        Add-Type -AssemblyName System.Drawing
+        $to = Join-Path $here 'jpg'
+        New-Item -ItemType Directory -Force -Path $to | Out-Null
+        $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+        $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
+        $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 90L
+        foreach ($png in @(Get-ChildItem -LiteralPath (Join-Path $here 'shots') -Recurse -Filter '*.png')) {
+            $jpg = Join-Path $to ($png.BaseName + '.jpg')
+            if ((Test-Path -LiteralPath $jpg) -and (Get-Item -LiteralPath $jpg).LastWriteTime -ge $png.LastWriteTime) { continue }
+            $image = [System.Drawing.Image]::FromFile($png.FullName)
+            try { $image.Save($jpg, $codec, $quality) } finally { $image.Dispose() }
+        }
+        Get-ChildItem -LiteralPath (Join-Path $here 'shots') -Recurse -Include 'notes_*.txt', 'times_*.csv' | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $to -Force }
+        $names = @(Get-ChildItem -LiteralPath $to -Filter '*.jpg' | Sort-Object Name | ForEach-Object { $_.Name })
+        $page = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>Banquet hall light</title><style>body{margin:16px;font:14px sans-serif}figure{display:inline-block;margin:4px;width:31%}img{width:100%}</style></head><body>' +
+            (($names | ForEach-Object { '<figure><img loading="lazy" src="' + $_ + '" alt="' + $_ + '"><figcaption>' + $_ + '</figcaption></figure>' }) -join "`n") + '</body></html>'
+        [System.IO.File]::WriteAllText((Join-Path $to 'index.html'), $page, (New-Object System.Text.UTF8Encoding $false))
+        Say ('' + $names.Count + ' pictures in ' + $to)
+    }
     'back' {
         if (@(On-Copy).Count -gt 0) { throw 'A Unity is open on the copy.' }
-        foreach ($file in @(Get-Content -LiteralPath $list -Encoding UTF8)) {
-            $to = Join-Path $copy ($file -replace '/', '\'); $keep = Join-Path $saved ($file -replace '/', '\')
-            if (Test-Path -LiteralPath $keep) { Copy-Item -LiteralPath $keep -Destination $to -Force }
-            elseif (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Force }
+        if (-not (Test-Path -LiteralPath $found)) { throw 'The copy was not changed by this script.' }
+        $lines = @(Get-Content -LiteralPath $found -Encoding UTF8)
+        # What the version's own files became meanwhile (Unity writes some of them) goes aside, not away.
+        Git-Copy reset --quiet
+        Aside (Join-Path $here ('extra\' + (Get-Date -Format 'HHmmss')))
+        Git-Copy switch $lines[0]
+        if ((Git-Copy rev-parse HEAD).Trim() -ne $lines[1]) { Say ('NOTE: ' + $lines[0] + ' has moved since: it was ' + $lines[1]) }
+        foreach ($keep in @(Get-ChildItem -LiteralPath $saved -Recurse -File)) {
+            $file = $keep.FullName.Substring($saved.Length + 1)
+            $to = Join-Path $copy $file
+            New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
+            Copy-Item -LiteralPath $keep.FullName -Destination $to -Force
         }
-        Move-Item -LiteralPath $list -Destination (Join-Path $here ('changed_' + (Get-Date -Format 'HHmmss') + '.txt'))
-        Say ('the copy is back, HEAD ' + (& git -C $copy rev-parse --short HEAD)); & git -C $copy status --short | Select-Object -First 30
+        $same = -not (Compare-Object @($lines | Select-Object -Skip 2) @(Status))
+        Move-Item -LiteralPath $found -Destination (Join-Path $here ('found_' + (Get-Date -Format 'HHmmss') + '.txt'))
+        Say ('the copy is back on ' + $lines[0] + ' at ' + (Git-Copy rev-parse --short HEAD) + ', its own changes the same: ' + $same); Status
     }
 }

@@ -12,8 +12,10 @@ namespace ChessFight.PawnRush
     /// sun's side; the light those surfaces give back keeps the cream stone, the walnut vault and the pieces' faces bright.
     /// Fire is warm only where something burns: the sconces, the hearths, the candles. The great chandelier crowns the
     /// dance floor, and the royal balcony's arch - the way out - is the brightest framed plane of the north wall.
+    /// Bright and light on its feet, as JY wants the game (Docs/Environment/GRAPHICS_ROLLBACK.md): no shafts in the air, no
+    /// dark corners, no yellow cast, the grade's colour as strong as outdoors.
     /// Every line is in the hall's frame (x east, y up, z the way in to the way out). Ranges are cut so that nothing
-    /// measurable reaches past the 10 m corridors at either end (ArtSource/Gfx/Lighting/banquet_morning_check.py).
+    /// measurable reaches past the 10 m corridors at either end.
     /// </summary>
     static class BanquetMorning
     {
@@ -30,15 +32,15 @@ namespace ChessFight.PawnRush
             look.Indoor = .7f;
             look.Bounce = .75f;
             look.Contrast = 22f;
-            look.Saturation = 16f;
-            look.BloomIntensity = .55f;
-            look.BloomThreshold = 1.15f;
+            look.Saturation = 20f;                           // with the halls' lift: the outdoors' own colour strength
+            look.BloomIntensity = .35f;
+            look.BloomThreshold = 1.1f;
             return look;
         }
 
         public static GfxMapLights.Rig Rig() => new GfxMapLights.Rig
         {
-            LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = 2.3f, MorningShafts = .07f,
+            LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = 2.3f,
         };
 
         public static List<GfxMapLights.Fixture> Plan()

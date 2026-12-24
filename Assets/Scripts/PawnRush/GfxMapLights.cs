@@ -34,8 +34,8 @@ namespace ChessFight.PawnRush
             public float FixtureBoost = 1f, FixtureReach = 1f;
             public bool BallroomReflection;
             /// <summary>The grand banquet hall's morning sun through its windows (BanquetSunlight): its pools' strength on a
-            /// surface facing it, and its lit air's. 0: none.</summary>
-            public float MorningSun, MorningShafts;
+            /// surface facing it. 0: none.</summary>
+            public float MorningSun;
             public float LampIntensity = 2f;
             public Color LampColor = new Color(1f, .8f, .58f);
             public float UplightIntensity;
@@ -1293,7 +1293,7 @@ namespace ChessFight.PawnRush
             }
             foreach (var (beam, light) in beams)
                 if (beam != null) beam.enabled = light != null && light.enabled;
-            if (morning != null) morning.Drive(on, rig.MorningSun, rig.MorningShafts);
+            if (morning != null) morning.Drive(on, rig.MorningSun);
             if (rig.BallroomReflection || hallProbe != null) BallroomReflection(on);
 #if CF_URP
             HallShadows(on);
