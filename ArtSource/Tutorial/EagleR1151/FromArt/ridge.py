@@ -47,14 +47,15 @@ def corners(p,LONG=.13,WIDE=.10):
         for ids in (p['upper'][way],lo[way]): val[ids,c]=k; known[ids]=True
         q=up[way][d<LONG]; near[:,c]=np.linalg.norm(v[:,None]-q[None],axis=2).min(1)
     known|=near.min(1)>WIDE; return spread(laplace(v,f),known,val)
-def raised(v,f,nn,uv,plain,gold,share,joints,brow=24.,lift=-.010,most=.8):
-    """The fold between the ridge's inner end and the beak, which is drawn out flat as that end goes up. Bones turn normals only as they turn themselves and the normal map there holds the fold's crease, so the
-    skin would show as a dark streaky patch: its corners' normals are set for the raised ridge (at rest the fold is too narrow for that to show) and it takes the sheet's plain cream.
-    plain(a, b): a place on the sheet's plain cream, a and b in 0..1."""
-    a=np.radians(brow); nn,uv=nn.copy(),uv.copy(); side=lambda p: np.stack([np.linalg.norm(p[f[:,i]]-p[f[:,(i+1)%3]],axis=1) for i in range(3)],1)
+def raised(v,f,nn,share,joints,brow=24.,lift=-.010,most=.8):
+    """The fold between the ridge's inner end and the beak, which is drawn out flat as that end goes up. Bones turn normals only as they turn themselves, so the skin would show as a dark streaky patch:
+    its corners' normals are set for the raised ridge (at rest the fold is too narrow for that to show). Returns them, and how far each point belongs to what is drawn out (0..1: compose.py paints it plain)."""
+    a=np.radians(brow); nn=nn.copy(); drawn=np.zeros(len(v)); side=lambda p: np.stack([np.linalg.norm(p[f[:,i]]-p[f[:,(i+1)%3]],axis=1) for i in range(3)],1)
     for c,sg in ((0,1),(3,-1)):
         A=np.array([[np.cos(a),0,sg*np.sin(a)],[0,1,0],[-sg*np.sin(a),0,np.cos(a)]]); J=np.asarray(joints)*[sg,1,1]; w=share[:,c:c+3].sum(1); q=v+w[:,None]*((v-J)@A.T+J+[0,0,lift]-v); M=np.eye(3)[None]*(1-w)[:,None,None]+A[None]*w[:,None,None]
         g=np.cross(q[f[:,1]]-q[f[:,0]],q[f[:,2]]-q[f[:,0]]); N=np.zeros_like(v); [np.add.at(N,f[:,i],g) for i in range(3)]; N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-12); want=np.einsum('pji,pj->pi',M,N); want/=np.linalg.norm(want,axis=1,keepdims=True)
         x=v[:,0]*sg; at=(1-st(.125,.165,x))*st(.04,.06,x)*(v[:,1]<-.76)*(1-st(.685,.71,v[:,2]))*st(.612,.632,v[:,2])*(w>.02); t=want[f]; off=1-(t*nn).sum(2); k=most*at[f]*st(.02,.25,off); nn+=(t-nn)*k[...,None]; nn/=np.linalg.norm(nn,axis=2,keepdims=True)
-        m=v[f].mean(1); drawn=((side(q)/side(v)).max(1)>1.7)&(gold[f].sum(1)<3)&(m[:,0]*sg>.06)&(m[:,0]*sg<.14)&(m[:,1]<-.76)&(m[:,2]<.6565); i=np.nonzero(drawn)[0]; p=v[f[i]]; uv[i]=plain(np.clip((p[...,2]-.62)/.08,0,1),np.clip((p[...,0]*sg-.06)/.10,0,1)); print('fold by the beak',sg,'normals set in',(k>.05).any(1).sum(),'triangles, plain cream on',len(i))
-    return nn,uv
+        # how much longer the skin gets round each point, most of its triangles' sides
+        long=np.zeros(len(v)); r=(side(q)/side(v)).max(1); [np.maximum.at(long,f[:,i],r) for i in range(3)]; drawn=np.maximum(drawn,st(1.25,1.9,long)*(1-st(.118,.145,x))*st(.055,.070,x)*(v[:,1]<-.76)*(1-st(.655,.672,v[:,2])))
+        print('fold by the beak',sg,'normals set in',(k>.05).any(1).sum(),'triangles, drawn out',(drawn*(x>0)>.5).sum(),'points')
+    return nn,drawn

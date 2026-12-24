@@ -13,16 +13,16 @@ TAIL_SHUT,TAIL_STEP,TAIL_MOST=-42.,9.,8.
 LEGS=dict(tucked=(-36.,-52.,-8.),reach=(52.,-22.,-26.),stand=(20.,-50.,22.),rest=(0.,0.,0.),hang=(22.,-50.,4.))
 # The faces (EagleBody.Face.cs has the same rows). The ridges at rest slope like a cross brow; brow about 25 lays one level.
 FACES=dict(calm={},keen=dict(lid=22,under=17,brow=-12,lift=-12,crest=12,slant=-6),
-    happy=dict(lid=6,under=28,brow=22,lift=30,browIn=-8,browOut=-14,corner=18,jaw=15,crest=8,headPitch=-5,headRoll=-6,slant=6),
-    angry=dict(lid=26,under=12,brow=-8,lift=-26,pad=.6,corner=-8,jaw=27,crest=28,headPitch=-9,slant=-16),
-    surprised=dict(lid=-20,under=-9,brow=18,lift=50,browIn=-8,browOut=-14,jaw=24,crest=34,headPitch=-4),
+    happy=dict(lid=6,under=28,brow=38,lift=34,browIn=-12,browOut=-28,corner=18,jaw=15,crest=8,headPitch=-5,headRoll=-6,slant=6),
+    angry=dict(lid=26,under=12,brow=-8,lift=-26,pad=.25,corner=-8,jaw=27,crest=28,headPitch=-9,slant=-16),
+    surprised=dict(lid=-20,under=-9,brow=38,lift=56,browIn=-10,browOut=-26,jaw=24,crest=34,headPitch=-4),
     sleepy=dict(lid=45,under=8,brow=28,lift=-10,browOut=-16,eyePitch=10,headPitch=7,headRoll=9,slant=12),
     sorry=dict(lid=26,under=4,brow=36,lift=16,browIn=6,browOut=-24,corner=-18,crest=-6,eyePitch=-14,headPitch=7,headRoll=8,slant=30),
     dazed=dict(lid=20,under=12,brow=20,lift=6,browOut=-10,liftL=22,browL=-6,browInL=-10,browOutL=-10,corner=-6,jaw=11,crest=16,eyeYaw=15,eyePitch=-11,lidR=10),
     wink=dict(lidL=-4,lidR=58,underR=16,brow=16,browR=-4,liftL=26,liftR=-10,browInL=-8,browOutL=-12,corner=16,jaw=8,headRoll=-8))
 # The displeased one (dy 12-24, out of the faces drawn for it: "여기서 3안이 제일 나은거같아" - one brow only): STARE - the head turned a little aside and tipped over, the eyes back on you under half shut lids, the
 # right ridge lying level and heavy on its eye, the beak's corners down - and the left ridge raised. The slow glare comes to the stare first; then the brow climbs.
-STARE=dict(lid=33,under=17,brow=28,lift=-16,browOut=-10,corner=-26,eyeYaw=-22,eyePitch=-12,headYaw=14,headPitch=11,headRoll=-9)
+STARE=dict(lid=33,under=17,brow=28,lift=-16,browOut=-10,corner=-26,eyeYaw=-22,eyePitch=-8,headYaw=14,headPitch=5,headRoll=-9)
 RAISED=dict(lidL=-8,browL=-4,liftL=56,browInL=-20,browOutL=-26)
 FACES['displeased']=dict(STARE,**RAISED)
 # How the slow glare comes: which part goes over to the stare between which seconds; when the brow climbs; then one long blink: when, down, shut, up.

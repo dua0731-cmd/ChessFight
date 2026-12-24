@@ -40,7 +40,8 @@ static class H
     {
         string dir = a[0]; Skeleton New() => new Skeleton(Path.Combine(dir, "skel.txt")); void Save(string name, StringBuilder o) => File.WriteAllText(Path.Combine(dir, name), o.Append("}\n").ToString());
         var o1 = new StringBuilder("{"); Plain(New(), o1); YardEagle.Poses(New(), o1); Course(New(), o1); Save("poses.json", o1);
-        if (a.Length > 1) { var o2 = new StringBuilder("{"); YardEagle.Film(New(), o2); Save("film.json", o2); var s = New(); var o3 = new StringBuilder("{"); TutorialIntro.Play(new EagleBody(s.Root), 24, (k, t, r) => s.Write(o3, "i" + k, "\"t\":" + t.ToString(CultureInfo.InvariantCulture) + ",\"r\":[" + string.Join(",", Array.ConvertAll(r, x => x.ToString("0.####", CultureInfo.InvariantCulture))) + "],")); Save("intro.json", o3); }
+        if (a.Length > 1 && a[1] == "answers") { var o4 = new StringBuilder("{"); YardEagle.Answers(New(), o4); Save("answers.json", o4); }
+        else if (a.Length > 1) { var o2 = new StringBuilder("{"); YardEagle.Film(New(), o2); Save("film.json", o2); var s = New(); var o3 = new StringBuilder("{"); TutorialIntro.Play(new EagleBody(s.Root), 24, (k, t, r) => s.Write(o3, "i" + k, "\"t\":" + t.ToString(CultureInfo.InvariantCulture) + ",\"r\":[" + string.Join(",", Array.ConvertAll(r, x => x.ToString("0.####", CultureInfo.InvariantCulture))) + "],")); Save("intro.json", o3); }
     }
     // Poses asked for by plain numbers, held until nothing lags any more: compare.py holds them against pose2.py.
     static void Plain(Skeleton s, StringBuilder o)
@@ -104,6 +105,16 @@ namespace ChessFight.RagdollLab
             Air(null ?? "level2", 1f, -1f, () => e.speed = 9f); e.StartBump(); Air("bump", .13f, -1f, () => e.speed = 3f);
             // down on its feet, the wings put away
             e.Now = Mode.Perched; e.pos = Vector3.up * EagleBody.StandHeight; e.StartSettle(); for (int k = 0; k <= 60; k++) { e.LookAt(0f, 0f); e.Tick(Dt); if (k % 6 == 3) Out("settle" + k); }
+        }
+        // What it answers a pawn's five emotes, the pawn in the ring before it: 5.4 s of each, 30 a second (`<emote>_<picture>`).
+        public static void Answers(Skeleton s, StringBuilder o)
+        {
+            var e = new YardEagle(s.Root); var pawn = new RagdollPawn(); pawn.Hips.position = new Vector3(0f, .55f, 1.56f); e.course = new PracticeYardCourse { Pawn = pawn }; e.Now = Mode.Perched; e.pos = Vector3.up * EagleBody.StandHeight; e.yaw = 0f;
+            for (int k = 0; k < 5; k++)
+            {
+                e.idleSeed = 2f - Time.time; for (int i = 0; i < 180; i++) e.Tick(Dt); e.idleSeed = 2f - Time.time; e.AnswerEmote(pawn, k);
+                for (int i = 0; i < 162; i++) { e.Tick(Dt); e.Tick(Dt); s.Write(o, k + "_" + i); }
+            }
         }
         void Calm() { yaw = 0f; climb = vy = lateral = turnRate = hover = reach = fold = beatWeight = effort = 0f; drag = 0f; flat = Vector3.forward * speed; Now = Mode.Flying; }
         // The leap as YardEagle.TakeOff moves it.

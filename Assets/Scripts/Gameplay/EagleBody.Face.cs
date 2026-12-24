@@ -47,17 +47,18 @@ namespace ChessFight.Gameplay
         // The displeased face, for one that sees through a good player playing the beginner (dy 12-24, out of the faces drawn for
         // it: "여기서 3안이 제일 나은거같아" - one brow only): the head turned a little aside and tipped over, the eyes back on you under
         // half shut lids, the beak's corners down, the right ridge lying level and heavy on its eye. Glare comes to this Stare
-        // first; then the left ridge climbs, and that is the face.
+        // first; then the left ridge climbs, and that is the face. (The head is tipped 5 degrees, not the 11 of the drawing: the
+        // drawing looks from the height of its eyes, the player's camera from some 6 degrees above them.)
         static readonly float[] Stare = Both(lid: 33f, under: 17f, brow: 28f, lift: -16f, browOut: -10f, corner: -26f,
-                                             eyeYaw: -22f, eyePitch: -12f, headYaw: 14f, headPitch: 11f, headRoll: -9f);
+                                             eyeYaw: -22f, eyePitch: -8f, headYaw: 14f, headPitch: 5f, headRoll: -9f);
 
         static readonly float[][] Faces =
         {
             Both(),   // Calm
             Both(lid: 22f, under: 17f, brow: -12f, lift: -12f, crest: 12f, slant: -6f),   // Keen
-            Both(lid: 6f, under: 28f, brow: 22f, lift: 30f, browIn: -8f, browOut: -14f, corner: 18f, jaw: 15f, crest: 8f, headPitch: -5f, headRoll: -6f, slant: 6f),   // Happy
-            Both(lid: 26f, under: 12f, brow: -8f, lift: -26f, pad: 0.6f, corner: -8f, jaw: 27f, crest: 28f, headPitch: -9f, slant: -16f),   // Angry
-            Both(lid: -20f, under: -9f, brow: 18f, lift: 50f, browIn: -8f, browOut: -14f, jaw: 24f, crest: 34f, headPitch: -4f),   // Surprised
+            Both(lid: 6f, under: 28f, brow: 38f, lift: 34f, browIn: -12f, browOut: -28f, corner: 18f, jaw: 15f, crest: 8f, headPitch: -5f, headRoll: -6f, slant: 6f),   // Happy
+            Both(lid: 26f, under: 12f, brow: -8f, lift: -26f, pad: 0.25f, corner: -8f, jaw: 27f, crest: 28f, headPitch: -9f, slant: -16f),   // Angry
+            Both(lid: -20f, under: -9f, brow: 38f, lift: 56f, browIn: -10f, browOut: -26f, jaw: 24f, crest: 34f, headPitch: -4f),   // Surprised
             One(true, (float[])Stare.Clone(), lid: -8f, brow: -4f, lift: 56f, browIn: -20f, browOut: -26f),   // Displeased
             Both(lid: 45f, under: 8f, brow: 28f, lift: -10f, browOut: -16f, eyePitch: 10f, headPitch: 7f, headRoll: 9f, slant: 12f),   // Sleepy
             Both(lid: 26f, under: 4f, brow: 36f, lift: 16f, browIn: 6f, browOut: -24f, corner: -18f, crest: -6f, eyePitch: -14f, headPitch: 7f, headRoll: 8f, slant: 30f),   // Sorry
@@ -83,7 +84,8 @@ namespace ChessFight.Gameplay
         readonly float[] face = new float[(int)F.Count], before = new float[(int)F.Count];
         EagleMood flash;
         float flashTill = -1f, blinkAt = -1f, blink, dartAt, dartYaw, dartPitch;
-        float glareAt = -1f, slowTill = -1f;                                           // (-1: it does not glare)
+        float glareAt = -1f, glarePace = 1f, slowTill = -1f;                           // (glareAt -1: it does not glare)
+        float headUp;
 
         // The ridges' pads among the shapes of the model's mesh, left and right (-1: this model has none), and how far each is out (%).
         SkinnedMeshRenderer padded;
@@ -95,6 +97,13 @@ namespace ChessFight.Gameplay
 
         /// <summary>What it shows now.</summary>
         public EagleMood Shown => Time.time < flashTill ? flash : Mood;
+
+        /// <summary>How far it shows a face meant for somebody (0..1, eased; none for the calm, the keen, the angry and the sleepy
+        /// one): whoever bends its head down to look at a pawn lets it come up by so much. Seen from above the ridges lie over the
+        /// eyes, and every face reads as the same scowl.</summary>
+        public float HeadUp => Mathf.SmoothStep(0f, 1f, headUp);
+
+        static bool Tells(EagleMood mood) => mood != EagleMood.Calm && mood != EagleMood.Keen && mood != EagleMood.Angry && mood != EagleMood.Sleepy;
 
         /// <summary>The model's ridges swell (its mesh has both pads).</summary>
         public bool HasPads => padShapes[0] >= 0 && padShapes[1] >= 0;
@@ -110,11 +119,13 @@ namespace ChessFight.Gameplay
             if (glareAt >= 0f) EndGlare();
         }
 
-        /// <summary>Shows the displeased face for so many seconds the slow way: it stares, and one brow climbs.</summary>
-        public void Glare(float seconds)
+        /// <summary>Shows the displeased face for so many seconds the slow way: it stares, and one brow climbs; `pace` times as
+        /// fast as GlareTakes says.</summary>
+        public void Glare(float seconds, float pace = 1f)
         {
             Show(EagleMood.Displeased, seconds);
             glareAt = Time.time;
+            glarePace = pace;
             face.CopyTo(before, 0);
         }
 
@@ -139,12 +150,12 @@ namespace ChessFight.Gameplay
             }
         }
 
-        // The slow face so many seconds after it began.
+        // The slow face so many seconds after it began (its long blink comes by the seconds, whatever its pace: a short one has none).
         void GlareStep(float s)
         {
             float[] all = Faces[(int)EagleMood.Displeased];
-            float climbed = Over(BrowClimbs, s);
-            for (int i = 0; i < face.Length; i++) face[i] = Mathf.Lerp(before[i], Stare[i], Over(Comes((F)i), s)) + (all[i] - Stare[i]) * climbed;
+            float on = s * glarePace, climbed = Over(BrowClimbs, on);
+            for (int i = 0; i < face.Length; i++) face[i] = Mathf.Lerp(before[i], Stare[i], Over(Comes((F)i), on)) + (all[i] - Stare[i]) * climbed;
             float shut = LongBlinkAt + LongBlinkDown, open = shut + LongBlinkShut;
             if (s > LongBlinkAt) s = LongBlinkAt + Mathf.Repeat(s - LongBlinkAt, LongBlinkEvery);
             blink = Over(new Vector2(LongBlinkAt, shut), s) * (1f - Over(new Vector2(open, open + LongBlinkUp), s));
@@ -156,6 +167,7 @@ namespace ChessFight.Gameplay
         {
             if (!HasFace) return;
             float t = Time.time;
+            headUp = Mathf.MoveTowards(headUp, Tells(Shown) ? 1f : 0f, dt * 3f);
             if (glareAt >= 0f)
             {
                 if (t < flashTill) { GlareStep(t - glareAt); return; }

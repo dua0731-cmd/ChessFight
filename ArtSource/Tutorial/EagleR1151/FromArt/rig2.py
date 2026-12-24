@@ -100,7 +100,7 @@ def wing():
     uv=np.stack([.5+uv[...,0]*.5,1-uv[...,1]],-1); m=V(-1,1,1); return [(v,f,uv,nn,w,'WingL'),(v*m,f[:,::-1],uv[:,::-1],(nn*m)[:,::-1],{k[:-1]+'R':x for k,x in w.items()},'WingR')]
 def build():
     global HEAD
-    parts=list(np.load('/tmp/b/low3.npy',allow_pickle=True)); HEAD=next(p for p in parts if p['name']=='Head'); hw=head(HEAD); out=[]; HEAD['nn'],HEAD['uv']=ridge.raised(HEAD['v'],HEAD['f'],HEAD['nn'],HEAD['uv'],lambda a,b: S.at('lid',.55+.25*a,.35+.3*b),W2.head_colours(HEAD)[:,2]<95,np.stack([hw[n+s] for s in ('_L','_R') for n in ('BrowIn','Brow','BrowOut')],1),BROW)
+    parts=list(np.load('/tmp/b/low3.npy',allow_pickle=True)); HEAD=next(p for p in parts if p['name']=='Head'); hw=head(HEAD); out=[]; HEAD['nn'],HEAD['drawn']=ridge.raised(HEAD['v'],HEAD['f'],HEAD['nn'],np.stack([hw[n+s] for s in ('_L','_R') for n in ('BrowIn','Brow','BrowOut')],1),BROW); np.savez('/tmp/b/drawn.npz',fold=HEAD['drawn'],share=sum(hw[n+s] for s in ('_L','_R') for n in ('BrowIn','Brow','BrowOut')))
     for p in parts:
         if p['name']=='Torso': out+=legs_apart(p); continue
         w=hw if p is HEAD else small(p,hw); out.append((p['v'],p['f'],p['uv'],p['nn'],w,p['name']+('' if 'side' not in p else 'LR'[p['side']<0])))

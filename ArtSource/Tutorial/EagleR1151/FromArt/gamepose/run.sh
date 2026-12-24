@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The game's own eagle code on the model's bones, without Unity: run.sh <folder> [film] writes <folder>/poses.json (and film.json, intro.json) and holds the plain
+# The game's own eagle code on the model's bones, without Unity: run.sh <folder> [film | answers] writes <folder>/poses.json (and film.json and intro.json, or answers.json) and holds the plain
 # poses against pose2.py. Needs the .NET SDK (csc) and mono, as Tools/run-tests-linux.sh does.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
