@@ -2,6 +2,7 @@
 
     python3 pieces.py <folder>     writes <folder>/prompts/<piece>.txt and <folder>/jobs.json; paint.py hands them to Codex
 
+LAND, the cliffs and bushes round the castle, are for the PC's own 3D kit (make3d.py), not for Tripo.
 The folder also needs ref/: castle_near.png and castle_far.png (the pictures dy chose from: A_wall, A_over_1) and finish.png (ref2_finish.png of orders.py).
 Every piece is ordered twice (_a, _b); the better one goes on.
 """
@@ -71,6 +72,16 @@ RULES
 - Nothing else in the picture: no ground, no grass, no earth, no sky, no shadow on the ground, no other tower, wall, flag, ladder or person.
 - No text, no numbers, no arrows, no frame, no second view of the object.
 - No small bricks, no cracks, no stains, no moss, no grit. Not photorealistic.
+"""
+LAND_TAIL = """
+FINISH: chunky, toy-like, stylized 3D as in a real-time party game. {stuff}
+
+LIGHT: soft white light from everywhere, as under a bright overcast sky. No sun and no cast shadows: every side is bright and shows its true colour, only the grooves and the undersides are a little darker.
+
+RULES
+- Nothing else in the picture: no ground, no grass, no water, no sky, no shadow on the ground, no castle, no other rock, bush, tree or person.
+- No text, no numbers, no arrows, no frame, no second view of the object.
+- No stains, no moss, no grit. Not photorealistic.
 """
 STONE = "The stone is a few very big blocks with generously rounded, soft edges and shallow seams that are really cut into it, and smooth faces with a faint hand-painted mottling. One warm sandstone colour on the whole object, about #EBCB9B."
 WOOD = "Soft rounded edges, smooth faces, one warm brown, about #A5672F."
@@ -153,6 +164,62 @@ CAMERA: from the side and slightly from above. A very long lens, almost no persp
     ),
 }
 
+# The land round the castle (12-25): what the higher walls look out on. For the PC's own 3D kit (Tools/local-3d-kit), no credits. name: (shape, text)
+LAND_HEAD = """A model sheet picture for a 3D modeller: ONE single piece of the landscape of a cheerful party game, alone on a pure white background.
+
+Image 1 is a finished picture of the place, a castle on a rock between two gorges. The object is a part of exactly this landscape: same design, same colours, same soft hand-painted finish.
+
+"""
+CLIFF = """THE OBJECT: one slice of the rock cliff at the left edge of image 1, between the lawn and the river, taken out of the endless cliff like one slice of a loaf. It is thirty metres long, twenty metres high and seven metres thick, a heavy, massive block.
+{}
+- between the columns deep, soft, upright grooves; every column is one simple chunky block with a few big flat faces;
+- all the columns end in ONE level flat top at the same height, bare rock without any grass;
+- the foot is cut off straight and level, the two ends are cut off straight and upright, the back is one plain flat face.
+CAMERA: three quarters from the front left and from slightly above, so that the long front, the thin left end and the flat top can be seen. A very long lens, almost no perspective. The whole slice is in the picture with a small margin all round.
+"""
+BUSH = """THE OBJECT: {} They are the bushes on the hills of image 1.
+Every bush is one solid, dense, smooth mass of foliage, a big soft ball that is a little flat at its foot, with a surface of broad, soft, rounded lumps. No single leaves, no twigs, no trunk, no gaps to look through, no flowers.
+CAMERA: from the side and from slightly above. A very long lens, almost no perspective. The whole group is in the picture with a small margin all round.
+"""
+ROCK = "The rock is a few very big planes with softly rounded edges and smooth faces with a faint hand-painted mottling, one warm taupe brown on the whole object, about #94735C. No layers, no cracks, no small stones."
+LEAVES = "One fresh deep green on the whole object, about #4F8F3A, a little lighter on the upper sides."
+LAND = {
+    "cliff1": (
+        "Landscape format, 3:2.",
+        CLIFF.format(
+            """- a row of exactly seven big upright columns of rock stands shoulder to shoulder, of clearly different widths, the narrowest three and the widest six metres wide; some stand a metre further forward than their neighbours; they lean back a little towards the top;
+- in front of the foot of the third and the fourth column two lower, shorter blocks lean against them, the taller one half as high as the cliff;"""
+        ),
+        ROCK,
+    ),
+    "cliff2": (
+        "Landscape format, 3:2.",
+        CLIFF.format(
+            """- a row of exactly five very broad upright columns of rock stands shoulder to shoulder, five to eight metres wide; the second and the fifth stand two metres further forward than the others; they lean back a little towards the top;
+- in front of the foot of the fourth column one single big sloping block leans against it, a third as high as the cliff;"""
+        ),
+        ROCK,
+    ),
+    "cliff3": (
+        "Landscape format, 3:2.",
+        CLIFF.format(
+            """- a row of exactly eight upright columns of rock stands shoulder to shoulder, of clearly different widths, three to five metres wide, stepping forward and back; they lean back a little towards the top;
+- at two thirds of the height the third, the sixth and the seventh column have a broad ledge: below it they stand a metre and a half further forward;"""
+        ),
+        ROCK,
+    ),
+    "bush1": (
+        "Landscape format, 3:2.",
+        BUSH.format("one long group of five round bushes grown together, nine metres long, four metres deep and four and a half metres high: the highest a little left of the middle, the others lower and lower towards both ends."),
+        LEAVES,
+    ),
+    "bush2": (
+        "Square format, 1:1.",
+        BUSH.format("one big round bush, five metres wide and four metres high, with two small ones, two metres high, grown to its left and in front of its right side."),
+        LEAVES,
+    ),
+}
+
 GROUND_HEAD = """A seamless, tileable square ground texture for a cheerful party game, seen exactly straight from above and filling the whole picture edge to edge.
 
 Image 1 is a finished picture of the place it belongs to: take the ground from there, its colour and its calm. Image 2 shows samples of the game's own surfaces, only for the finish.
@@ -202,5 +269,10 @@ if __name__ == "__main__":
                 "refs": ["ref/castle_near.png", "ref/castle_far.png", "ref/finish.png"],
                 "shape": shape,
             }
+    for name, (shape, text, stuff) in LAND.items():
+        with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(LAND_HEAD + text + LAND_TAIL.format(stuff=stuff))
+        for take in "ab":
+            jobs[f"{name}_{take}"] = {"prompt": f"prompts/{name}.txt", "refs": ["ref/castle_far.png"], "shape": shape}
     with open(os.path.join(folder, "jobs.json"), "w", encoding="utf-8") as f:
         json.dump(jobs, f, indent=1)
