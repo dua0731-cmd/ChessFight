@@ -159,6 +159,7 @@ namespace ChessFight.Editor
         {
             string company = PlayerSettings.companyName, product = PlayerSettings.productName;
             var icons = PlayerSettings.GetIcons(NamedBuildTarget.Standalone, IconKind.Application);
+            bool hadIcons = IconEntries().property.arraySize > 0;
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(StoreIcon);
             if (icon == null) throw new InvalidOperationException("The build for Steam has no icon: " + StoreIcon);
             // A build made over an older one could keep files the older one had. Nothing but this menu writes there.
@@ -178,8 +179,14 @@ namespace ChessFight.Editor
                 BuildingStore = false;
                 PlayerSettings.companyName = company;
                 PlayerSettings.productName = product;
-                // None at all goes back as none, not as a list of empty ones that Unity would write into ProjectSettings.
-                PlayerSettings.SetIcons(NamedBuildTarget.Standalone, icons.Any(i => i != null) ? icons : new Texture2D[0], IconKind.Application);
+                PlayerSettings.SetIcons(NamedBuildTarget.Standalone, icons, IconKind.Application);
+                if (!hadIcons)
+                {
+                    // SetIcons cannot take an entry out again: it left "Standalone, no icons" behind in ProjectSettings (12-25).
+                    var (settings, entries) = IconEntries();
+                    entries.ClearArray();
+                    settings.ApplyModifiedPropertiesWithoutUndo();
+                }
             }
             foreach (string symbols in Directory.GetDirectories(StoreFolder, "*DoNotShip*"))
             {
@@ -193,6 +200,13 @@ namespace ChessFight.Editor
             var files = new DirectoryInfo(StoreFolder).GetFiles("*", SearchOption.AllDirectories);
             Debug.Log($"[ChessFight] Steam review build checked: {StoreFolder} ({files.Length} files, {files.Sum(file => file.Length) / 1e9:0.00} GB, " +
                       $"version {PlayerSettings.bundleVersion}, App ID {(BuildKind.StoreAppId == 0 ? "not in the code yet" : BuildKind.StoreAppId.ToString())})");
+        }
+
+        // The icons as ProjectSettings.asset keeps them: one entry for each platform that has any.
+        static (SerializedObject settings, SerializedProperty property) IconEntries()
+        {
+            var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+            return (settings, settings.FindProperty("m_BuildTargetIcons"));
         }
 
         // What the game carries from others under a licence that asks for its text in every copy: the two fonts (SIL OFL 1.1) and
