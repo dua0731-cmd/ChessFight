@@ -93,18 +93,8 @@ namespace ChessFight.Gameplay
         /// <summary>What it shows when nothing in particular happens.</summary>
         public EagleMood Mood { get; set; }
 
-        /// <summary>The faces are in the game. Off for now (dy 12-24: "이건 나중에 결정할꺼고, 지금은 그냥 기본 표정으로 있도록 해"): whatever
-        /// is asked for, the eagle keeps its calm face - it still blinks and looks about. Only the checks and the film try the others on (TryOn).</summary>
-        public static readonly bool FacesOn = false;
-
-        float tryTill = -1f;
-        bool Acts => FacesOn || Time.time < tryTill;
-
-        /// <summary>Lets it show the faces asked for during so many seconds, though they are off in the game (FacesOn).</summary>
-        public void TryOn(float seconds) => tryTill = Time.time + seconds;
-
         /// <summary>What it shows now.</summary>
-        public EagleMood Shown => !Acts ? EagleMood.Calm : Time.time < flashTill ? flash : Mood;
+        public EagleMood Shown => Time.time < flashTill ? flash : Mood;
 
         /// <summary>The model's ridges swell (its mesh has both pads).</summary>
         public bool HasPads => padShapes[0] >= 0 && padShapes[1] >= 0;
@@ -168,7 +158,7 @@ namespace ChessFight.Gameplay
             float t = Time.time;
             if (glareAt >= 0f)
             {
-                if (t < flashTill && Acts) { GlareStep(t - glareAt); return; }
+                if (t < flashTill) { GlareStep(t - glareAt); return; }
                 EndGlare();
             }
             float k = 1f - Mathf.Exp(-dt * (t < slowTill ? 4.5f : 13f));
