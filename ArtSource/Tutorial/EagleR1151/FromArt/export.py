@@ -1,4 +1,4 @@
-"""The new bird as the game's files, in <folder>: python export.py /tmp/b/out. TU_Eagle.fbx (one skinned mesh on one material, with its skeleton) and the three
+"""The new bird as the game's files, in <folder>: python export.py /tmp/b/out. TU_Eagle.fbx (one skinned mesh on one material, with its skeleton and the ridges' two shapes, Pad_L and Pad_R) and the three
 textures, under the names the game already uses: put into Assets/Art/Tutorial they swap the model with its material and every reference kept."""
 
 import os
@@ -31,7 +31,32 @@ def bird():
     """The bird without the points that no triangle uses."""
     b = P.bird()
     used, f = np.unique(b["f"], return_inverse=True)
-    return {"v": b["v"][used], "W": b["W"][used], "f": f.reshape(-1, 3), "uv": b["uv"], "nn": b["nn"]}
+    pads = {f"Pad_{s}": (b["pad" + s][used], b[f"pad{s}n"][used]) for s in "LR"}
+    return {"v": b["v"][used], "W": b["W"][used], "f": f.reshape(-1, 3), "uv": b["uv"], "nn": b["nn"], "pads": pads}
+
+
+class own_turns:
+    """Blender works out what a shape does to the normals from its own smooth ones; the pads bring theirs. While this is open the FBX exporter writes a
+    shape as every point that moves or whose normal turns, with the shift and the turn given here (shapes in their order in the mesh)."""
+
+    def __init__(self, pads):
+        self.left = list(pads.values())
+
+    def __enter__(self):
+        from io_scene_fbx import export_fbx_bin as X
+
+        self.X, self.was = X, X.shape_difference_exclude_similar
+        X.shape_difference_exclude_similar = self.write
+
+    def __exit__(self, *a):
+        self.X.shape_difference_exclude_similar = self.was
+        assert not self.left, "the exporter wrote its shapes some other way"
+
+    def write(self, shape, base, e=1e-6):
+        move, turn = self.left.pop(0)
+        assert np.abs((shape[0] - base[0]).reshape(-1, 3) - move).max() < 1e-5
+        idx = np.nonzero((np.abs(move) > 1e-6).any(1) | (np.abs(turn) > 1e-4).any(1))[0]
+        return move[idx].astype(float), turn[idx].astype(float), idx.astype(np.int32)
 
 
 def scene(out):
@@ -53,10 +78,28 @@ def scene(out):
         g = o.vertex_groups.new(name=bone)
         for i in np.nonzero(W[:, k] > 0)[0]:
             g.add([int(i)], float(W[i, k]), "REPLACE")
+    o.shape_key_add(name="Basis", from_mix=False)
+    for name, (move, _) in b["pads"].items():
+        k = o.shape_key_add(name=name, from_mix=False)
+        k.points.foreach_set("co", (v + move).astype(np.float32).ravel())
+        k.value = 0
     r = EB.rig()
     o.parent = r
     o.modifiers.new("Armature", "ARMATURE").object = r
     return o, r
+
+
+def shape_turns(path, name):
+    """A shape's points and what it does to their normals, as they stand in the file (Blender's importer leaves these out)."""
+    from io_scene_fbx import parse_fbx
+
+    root, _ = parse_fbx.parse(path)
+    for objects in (e for e in root.elems if e.id == b"Objects"):
+        for g in objects.elems:
+            if g.id == b"Geometry" and g.props[2] == b"Shape" and g.props[1].split(b"\x00")[0] == name.encode():
+                got = {e.id: np.array(e.props[0]) for e in g.elems if e.id in (b"Indexes", b"Normals")}
+                return got[b"Indexes"], got[b"Normals"].reshape(-1, 3)
+    raise KeyError(name)
 
 
 def read_back(out):
@@ -93,6 +136,13 @@ def read_back(out):
     way = lambda q: (q[1] - q[0]) / np.linalg.norm(q[1] - q[0])
     lean = max(np.degrees(np.arccos(np.clip(way(bones[k]) @ way(G.BONES[k]), -1, 1))) for k in bones)
     corners = np.concatenate([f.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 65536), np.round(n1 * 1024)], 1).astype(int)
+    for name, (move, turn) in b["pads"].items():
+        k = np.empty(len(v) * 3, np.float32)
+        me.shape_keys.key_blocks[name].points.foreach_get("co", k)
+        d = np.abs(k.reshape(-1, 3).astype(float) @ M[:3, :3].T + M[:3, 3] - v2 - move).max()
+        i, dn = shape_turns(os.path.join(out, "TU_Eagle.fbx"), name)
+        rest = np.setdiff1d(np.arange(len(v)), i)
+        print(f"  {name}: {len(i)} points, off by at most {d * 1000:.4f} mm, turns by {np.abs(dn - turn[i]).max():.6f}, and none left out over {np.abs(turn[rest]).max():.6f}")
     print(f"read back: {len(v2)} points ({len(np.unique(corners, axis=0))} once split for the game), {len(f2)} triangles, {len(bones)} bones, at most {(W2 > 0).sum(1).max()} a point")
     print(
         f"  off by at most {np.abs(v2 - v).max() * 1000:.4f} mm, normals {turned.max():.3f} degrees, uv {np.abs(got(me.uv_layers.active.data, 'uv', 2) - uv.reshape(-1, 2)).max():.6f},"
@@ -106,7 +156,8 @@ def main():
     for n in ("BaseColor", "Normal", "MetalSmooth"):
         shutil.copy(os.path.join(SHEET, f"TU_EagleCarved_{n}.png"), out)
     o, r = scene(out)
-    EB.export(out, o, r)
+    with own_turns(bird()["pads"]):
+        EB.export(out, o, r)
     read_back(out)
     print(*(f"{n} {os.path.getsize(os.path.join(out, n)) / 1e6:.2f} MB" for n in sorted(os.listdir(out))), sep=", ")
 

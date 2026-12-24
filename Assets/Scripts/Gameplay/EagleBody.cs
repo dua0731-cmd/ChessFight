@@ -41,7 +41,7 @@ namespace ChessFight.Gameplay
         {
             Neck1, Neck2, Head, Tail, HumerusL, ForearmL, HandL, ThighL, ShankL, FootL, HumerusR, ForearmR, HandR, ThighR, ShankR, FootR,
             Chest, Medal, TailL, TailR, ToesL, ClawsL, HeelL, SpurL, OuterL, OuterClawL, InnerL, InnerClawL, ToesR, ClawsR, HeelR, SpurR, OuterR, OuterClawR, InnerR, InnerClawR,
-            Jaw, Crest, EyeL, EyeR, LidL, LidR, UnderL, UnderR, BrowL, BrowR, MouthL, MouthR, Count
+            Jaw, Crest, EyeL, EyeR, LidL, LidR, UnderL, UnderR, BrowL, BrowR, BrowInL, BrowInR, BrowOutL, BrowOutR, MouthL, MouthR, Count
         }
         const int Needed = (int)B.Chest;
         static readonly string[] BoneNames =
@@ -50,7 +50,8 @@ namespace ChessFight.Gameplay
             "Humerus_R", "Forearm_R", "Hand_R", "Thigh_R", "Shank_R", "Foot_R",
             "Chest", "Medal", "TailS_L", "TailS_R", "Toe1_L", "Claw1_L", "Toe2_L", "Claw2_L", "Toe3_L", "Claw3_L", "Toe4_L", "Claw4_L",
             "Toe1_R", "Claw1_R", "Toe2_R", "Claw2_R", "Toe3_R", "Claw3_R", "Toe4_R", "Claw4_R",
-            "Jaw", "CrestMid", "Eye_L", "Eye_R", "LidUp_L", "LidUp_R", "LidLo_L", "LidLo_R", "Brow_L", "Brow_R", "Mouth_L", "Mouth_R",
+            "Jaw", "CrestMid", "Eye_L", "Eye_R", "LidUp_L", "LidUp_R", "LidLo_L", "LidLo_R",
+            "Brow_L", "Brow_R", "BrowIn_L", "BrowIn_R", "BrowOut_L", "BrowOut_R", "Mouth_L", "Mouth_R",
         };
 
         // The tail was modelled open (0): each side lies this far in when it is shut, and every step of tailSpread draws it out
@@ -102,7 +103,11 @@ namespace ChessFight.Gameplay
             Whole = whole;
             if (!whole) return;
             // It flies far from where the mesh was bound: its bounds follow the bones.
-            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) skin.updateWhenOffscreen = true;
+            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                skin.updateWhenOffscreen = true;
+                FindPads(skin);
+            }
             model.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             Vector3 toHead = P(B.Head) - P(B.Tail), toLeft = P(B.HumerusL) - P(B.HumerusR);
             fwd = Mathf.Abs(toHead.z) >= Mathf.Abs(toHead.y) ? new Vector3(0f, 0f, Mathf.Sign(toHead.z)) : new Vector3(0f, Mathf.Sign(toHead.y), 0f);
