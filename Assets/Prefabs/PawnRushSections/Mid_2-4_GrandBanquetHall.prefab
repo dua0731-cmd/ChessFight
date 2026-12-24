@@ -48,7 +48,7 @@ MonoBehaviour:
   id: Mid_2-4_GrandBanquetHall
   displayName: "대연회장"
   kind: 0
-  entry: {x: 0, y: 0, z: 0}
+  entry: {x: 17, y: 4.8, z: 0}
   exit: {x: 0, y: 16, z: 72}
   exitYaw: 0
   beats: []

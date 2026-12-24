@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-24 R1176 · 대연회장: 식탁 정면의 높은 층계참으로 입구를 옮겨 홀이 한눈에 보이게, 식탁보를 접시 아래로, 큰 북 지름길 막기, 초코분수의 단에서 미끄러짐, 막대 대신 들보에 건 샹들리에, 통과 빵파레 삭제. 프로토콜 v96, 브랜치 `claude/project-thread-2qdaxc`, main 아님, 사용자 Unity · Steam 미확인.
 - 2026-12-24 R1177 · 대계단 현관홀: 중앙 층계참에 단상과 벽을 세워 왼쪽으로 도는 길로 바꾸고(`LandingDetour`, `ChandelierSchedule.Landing`), 홀 전체에 천장을 지음(`StairHallVault`). 봇 길 `mid_2-1.bytes`도 옮김. 프로토콜 v96, 작업 브랜치 `claude/project-thread-rdt8o0`에 커밋(12-24), main에는 아직, 사용자 Unity · Steam 미확인.
 - 2026-12-24 R1175 · 왕실 마차뜰: 첫 마당을 마차고로(세워 둔 마차 · 말 · 대장간 · 바퀴 길), 목재 크레인 둘은 새 저수지에 뗏목 다리를 놓았다 걷고, 하역장은 상자 벽의 다섯 문을 궤짝이 번갈아 내리찍음(`SortingYardRules`, `SlewCrane`, `CraneRaft`, `CargoSlam.Gateway`). 프로토콜 v97, 작업 브랜치 `claude/project-thread-8gz8yy`에만 커밋(12-24, main 아님), 사용자 Unity · Steam 미확인 — [마차뜰 §22](../PawnRush/ROYAL_CARRIAGE_YARD.md)
 - 2026-12-24 R1173 · 왕실 수로 정원의 북 발판 여덟 개가 밟는 면까지 흔들리고 낮은 쪽으로 미끄러지게(`GardenDrumRules`, `GardenDrumDip`, `ObstacleMotion.tilt`), Unity 점검 `Tools/Run-GardenDrums.ps1`. 프로토콜 v95, 작업 브랜치 `claude/project-thread-vdjlvb`에 커밋(12-24), main에는 아직 없음, 사용자 Unity · Steam 미확인 — [정원 §3-1](../PawnRush/PAWN_RUSH_ROYAL_GARDEN.md)

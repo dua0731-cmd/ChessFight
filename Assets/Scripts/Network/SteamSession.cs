@@ -408,6 +408,10 @@ namespace ChessFight.Network
         // v96 (R1177, 2026-12-24): the grand stair hall's landing has a podium and a wall across its right side, and its
         //      chandeliers fall in other places at other times (ChandelierSchedule.Landing). No packet changed, but an older PC
         //      would show pawns walking through the wall and chandeliers where none strike.
+        // v95 is the garden's drums' (R1173, its own branch).
+        // v96 (R1176, 2026-12-24, the grand banquet hall): its doorway is over the servery (every piece after the hall stands
+        //      elsewhere), chocolate runs over the fountain's middle tiers, an organ closes the big kettledrum's side. No packet
+        //      changed, but a v94 PC would build another course.
         public const string Protocol = "chessfight.dua0731.network.v95";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).

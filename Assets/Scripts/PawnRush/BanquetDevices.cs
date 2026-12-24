@@ -23,7 +23,7 @@ namespace ChessFight.PawnRush
         [SerializeField] Vector3 clothMin, clothMax;           // the cloth's top area, y = the table top
         [SerializeField] Vector2[] plates = new Vector2[0];    // (x, z) of each plate on the runner
         [SerializeField] float plateRadius = 1.2f;
-        [SerializeField] float landingZ = 9f, landingX0 = 15f, landingX1 = 25f, clearance = 1.5f;
+        [SerializeField] float landingZ = 9f, landingY, landingX0 = 15f, landingX1 = 25f, clearance = 1.5f;
         [SerializeField] float lie = 3.5f, roll = 2f, pull = .3f, gone = 2.2f, lay = 2f, pullDistance = 30f;
         [SerializeField] Transform cloth;                       // the picture, pivoted on its south end; scaled along z to lay it
         [SerializeField] Material lying, rolling;
@@ -47,7 +47,7 @@ namespace ChessFight.PawnRush
         public int Throws { get; private set; }
         public int Pulls { get; private set; }
 
-        public void Configure(Vector3 areaMin, Vector3 areaMax, Vector2[] plateCentres, float plateRadiusMetres, float landingAtZ,
+        public void Configure(Vector3 areaMin, Vector3 areaMax, Vector2[] plateCentres, float plateRadiusMetres, float landingAtZ, float landingAtY,
                               Transform clothPicture, Material lyingMaterial, Material rollingMaterial)
         {
             clothMin = areaMin;
@@ -55,6 +55,7 @@ namespace ChessFight.PawnRush
             plates = plateCentres;
             plateRadius = plateRadiusMetres;
             landingZ = landingAtZ;
+            landingY = landingAtY;
             landingX0 = areaMin.x + 1f;
             landingX1 = areaMax.x - 1f;
             cloth = clothPicture;
@@ -132,7 +133,7 @@ namespace ChessFight.PawnRush
                 foreach (var p in plates)
                     if ((new Vector2(local.x, local.z) - p).sqrMagnitude < (plateRadius + .05f) * (plateRadius + .05f)) { onPlate = true; break; }
                 if (onPlate) continue;
-                var to = frame.TransformPoint(new Vector3(Mathf.Clamp(local.x, landingX0, landingX1), 0f, landingZ));
+                var to = frame.TransformPoint(new Vector3(Mathf.Clamp(local.x, landingX0, landingX1), landingY, landingZ));
                 who.Launch(LaunchPad.ArcVelocity(from, to, clearance, gravity));
                 Throws++;
                 Threw?.Invoke(from);
@@ -175,8 +176,10 @@ namespace ChessFight.PawnRush
     {
         [SerializeField] float down = .4f, outward, stillBand = 1.3f;
 
-        // The top's flow is for what stands on it: a point this far over the top (a standing pawn's hips).
-        const float StandingAbove = .5f;
+        // The top's flow is for what stands on it: a point inside its rim, this far over the top or more (a standing pawn's
+        // hips are .26 m over its floor; R1176 - it asked for .5 m, which no pawn's hips reach). Hands on the lip and a body
+        // climbing over it are outside the rim, or lower.
+        const float StandingAbove = .1f, InsideRim = .02f;
 
         public float Down => down;
         public float Outward => outward;
@@ -197,7 +200,8 @@ namespace ChessFight.PawnRush
             if (over < StandingAbove || outward <= 0f) return Vector3.zero;
             Vector3 d = worldPoint - transform.position;
             d -= up * Vector3.Dot(d, up);
-            return d.sqrMagnitude < 1e-4f ? Vector3.zero : d.normalized * outward;
+            float r = d.magnitude, rim = .5f * transform.lossyScale.x - InsideRim;   // (a cylinder 1 across, scaled)
+            return r < 1e-2f || r > rim ? Vector3.zero : d * (outward / r);
         }
 
         public Quaternion DeltaRotation => Quaternion.identity;
