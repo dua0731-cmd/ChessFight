@@ -9,6 +9,8 @@
 1. `python Tools/CharacterSkins/make.py` (Python과 numpy만 있으면 된다. Blender에 든 Python도 된다). 9초쯤 걸리고 FBX 14개와 `PawnSkin.fbx.meta`를 쓴다. FBX가 Git LFS 포인터가 아니라 실제 파일이어야 한다. `--out <폴더>`를 붙이면 `Assets`는 그대로 두고 그 폴더에 쓴다.
 2. Unity에서 **ChessFight > Development > Ragdoll Lab > Bake Character Skins**. 명령줄에서는 `-executeMethod ChessFight.RagdollLab.Editor.PieceModelBaker.BakeSkins`. 폰의 살, 공유 기물, 폰 러쉬 기물, 메뉴의 기물을 차례로 굽는다.
 
+3. 바꾸기 전과 뒤를 견주어 볼 때: **Film Character Skins**(같은 메뉴, 명령줄은 `CharacterSkinFilm.RunBatch`). 서기, 달리기, 점프, 다이빙, 걸려 넘어짐, 맞고 날아감, 추락, 벽 타기, 끌려가기를 늘 같은 순서와 걸음으로 찍는다. 물리는 살을 보지 않으므로 두 영상을 나란히 놓을 수 있다.
+
 이미 끼운 파일에 다시 돌려도 된다(결과가 바이트까지 같다). 몸 말고 다른 것이 바뀌게 되면 스스로 멈춘다(`make.py`의 `untouched`).
 
 ## 쓰는 파일
