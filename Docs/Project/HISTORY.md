@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-24 R1175 · 왕실 마차뜰: 첫 마당을 마차고로(세워 둔 마차 · 말 · 대장간 · 바퀴 길), 목재 크레인 둘은 새 저수지에 뗏목 다리를 놓았다 걷고, 하역장은 상자 벽의 다섯 문을 궤짝이 번갈아 내리찍음(`SortingYardRules`, `SlewCrane`, `CraneRaft`, `CargoSlam.Gateway`). 프로토콜 v97, 작업 브랜치 `claude/project-thread-8gz8yy`에만 커밋(12-24, main 아님), 사용자 Unity · Steam 미확인 — [마차뜰 §22](../PawnRush/ROYAL_CARRIAGE_YARD.md)
 - 2026-12-24 R1127 ⑥ 규칙 · 카메라 실루엣이 스킬 밧줄 · 사슬 위에 파란 얼룩을 만들지 않고, 폰이 바짝 붙은 난간 · 판자 뒤에서도 구멍 없이 보이게(가린 것으로 치는 거리: 코스가 시야를 가리면 0.05 m, 스킬 밧줄이 감겨 있는 동안만 0.4 m). PC의 Unity 사본에서 보고 main에 커밋(12-24, 메인 기획자 카드 선택), 사용자 미확인.
 - 2026-12-24 R1172 · 연습장 Esc 메뉴의 모드 카드 그림을 사진에서 모드 선택 화면의 왕관 메달로(`CrestPicture`). main을 받을 때 겹친 문서 넷(HANDOFF, REQUIREMENTS, HISTORY, VALIDATION)은 양쪽 기록을 모두 남겨 정리. main에 커밋(12-24), 사용자 미확인.
 - 2026-12-24 R1170 · 소드 파이트 로비 카드의 영상에 두 편(나이트 대 룩, 비숍 대 킹)을 더해 네 편이 무작위로 시작해 번갈아 돎(`ModeSwordFights.mp4`, `ModeFilm.Fights`, `motion3/4.py`, `fight3/4.py`). 프로토콜 v93 그대로, main에 커밋(12-24), 사용자 Unity · Steam 미확인.
