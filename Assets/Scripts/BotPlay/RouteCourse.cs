@@ -137,6 +137,12 @@ namespace ChessFight.BotPlay
             Stacks = Rows.Find(round.Sections[section]);
             Crossing = Boats.Find(round.Sections[section]);
             Dance = Waltz.Find(round.Sections[section]);
+            Choc = Tiers.Find(round.Sections[section]);
+            Winders = Drums.Find(round.Sections[section]);
+            Portrait = Turnstile.Find(round.Sections[section]);
+            Lanes = Frames.Find(round.Sections[section]);
+            Watched = Keepers.Find(round.Sections[section], Origin, book.Stand);
+            Store = PictureStore.Find(round.Sections[section], Origin, book.Stand);
             Lights = Crowns.Find(round.Sections[section]);
             Hay = Bales.Find(round.Sections[section]);
             Domes = Dishes.Find(round.Sections[section]);
@@ -730,6 +736,9 @@ namespace ChessFight.BotPlay
             foreach (var (q, row) in a.Glass) if (row >= from && q.State == 2) return true;
             return false;
         }
+
+        // One of the squares it has yet to tread on from there is known to give way.
+        public bool GivesWay(Clip c, int from) => glass.Count > 0 && GlassOf(c) != null && Gives(asks[c.Index], from);
 
         // Squares it treads on that nobody knows yet: the seconds they may cost it.
         public float Guesses(Clip c)

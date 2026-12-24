@@ -21,8 +21,9 @@ namespace ChessFight.BotPlay
 
         // Not enough of it for the wall ahead: it stands and gets it back, six seconds at the most (each time it comes there:
         // bots that slid back down went up again at once and slid down again, the banquet's fountain, 12-24).
-        bool Rests(ref PawnInput input, RagdollPawn pawn, in Act a, double T)
+        bool Rests(ref PawnInput input, RagdollPawn pawn, int i, double T)
         {
+            var a = clip.Acts[i];
             if (!a.Climbs || clip.R[a.Row].Kind != RouteBook.On.Ground || restedAt == clip.Index * 64 + a.Row % 64 && T < restedTill) return false;
             if (pawn.Stamina >= a.Breath || restSince >= 0 && T - restSince > 6.0)
             {
@@ -38,6 +39,7 @@ namespace ChessFight.BotPlay
                 return true;
             }
             if (restSince < 0) restSince = T;
+            if (Sidewards(i, T)) return true;
             OnTime(T);
             Intent = "숨 고르기";
             Waiting = true;

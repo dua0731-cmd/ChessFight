@@ -159,6 +159,75 @@ namespace ChessFight.BotPlay
             return b;
         }
 
+        // What a body would stand on there at this moment, the things that move as well as the still floor: from `up` over those feet to
+        // `down` under them. BrinkAt knows the still floor only; a boat's side, a tray's rim, a drawer that is out it does not.
+        static readonly RaycastHit[] under = new RaycastHit[16];
+        bool FloorNow(Vector3 feet, float up, float down, out float y)
+        {
+            Spend(1);
+            y = float.NegativeInfinity;
+            int hits = Physics.RaycastNonAlloc(feet + Vector3.up * up, Vector3.down, under, up + down, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
+                if (under[i].normal.y > .5f && under[i].point.y > y && under[i].collider.GetComponentInParent<ChessFight.RagdollLab.RagdollPawn>() == null) y = under[i].point.y;
+            return y > float.NegativeInfinity;
+        }
+
+        // The nearest edge as things stand now, within `most`: sixteen looks round, and the middle of those that see it equally near.
+        public Brink EdgeNow(Vector3 hips, float most)
+        {
+            var b = new Brink { At = BrinkMost };
+            var sum = Vector3.zero;
+            for (int k = 0; k < 16; k++)
+            {
+                var way = Quaternion.AngleAxis(k * 22.5f, Vector3.up) * Vector3.forward;
+                float y = hips.y - Book.Stand;
+                for (float m = .2f; m <= most && m - .1f < b.At + .05f; m += .2f)
+                {
+                    if (FloorNow(new Vector3(hips.x, y, hips.z) + way * m, .55f, BrinkDrop, out float f))
+                    {
+                        if (f > y + .5f) break;                // (a rail, a wall's top)
+                        y = f;
+                        continue;
+                    }
+                    if (Walled(new Vector3(hips.x, y + Book.Stand, hips.z), way, m + .15f)) break;
+                    if (m - .1f < b.At - .05f) sum = Vector3.zero;
+                    sum += way;
+                    b.At = m - .1f;
+                    break;
+                }
+            }
+            if (b.At < BrinkMost) b.Way = sum.sqrMagnitude > .01f ? sum.normalized : Vector3.forward;
+            return b;
+        }
+
+        // How far it is that way to where the floor ends now (a drop of BrinkDrop at least), to a few centimetres; false: no such drop
+        // within `most`, or something stands before it.
+        public bool Rim(Vector3 hips, Vector3 way, float most, out float at)
+        {
+            at = most;
+            float feet = hips.y - Book.Stand, y = feet, on = 0f;
+            for (float m = .25f; m <= most; m += .25f)
+            {
+                if (FloorNow(new Vector3(hips.x, y, hips.z) + way * m, .55f, BrinkDrop, out float f))
+                {
+                    if (f > y + .5f) return false;
+                    y = f;
+                    on = m;
+                    continue;
+                }
+                float off = m;
+                for (int i = 0; i < 3; i++)
+                {
+                    float mid = (on + off) * .5f;
+                    if (FloorNow(new Vector3(hips.x, y, hips.z) + way * mid, .55f, BrinkDrop, out f)) on = mid; else off = mid;
+                }
+                if (Walled(new Vector3(hips.x, y + Book.Stand, hips.z), way, m + .15f)) return false;
+                at = (on + off) * .5f;
+                return true;
+            }
+            return false;
+        }
+
         // Something of the course itself stands in the way from a place, at a body's height.
         bool Walled(Vector3 hips, Vector3 way, float len)
         {

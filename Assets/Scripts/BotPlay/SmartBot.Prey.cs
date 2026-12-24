@@ -176,6 +176,7 @@ namespace ChessFight.BotPlay
         const float Seen = .1f;
         bool Fancies(SmartBot x)
         {
+            if (x == comboOn && T < comboTill) return !Enough(x);
             var w = Has(x);
             return w.Go || w.Bold && !x.Pawn.Grounded && x.Pawn.Hips.linearVelocity.y < WayMap.Kick - WayMap.GR * Seen && !Enough(x) && !WsSpent(x);
         }
@@ -348,30 +349,117 @@ namespace ChessFight.BotPlay
                 q.y = 0f;
                 float d = q.magnitude;
                 if (d > 3.4f || d < .3f || x.Pawn.HorizontalSpeed > 2.6f || !Has(x).Go) continue;
-                var brink = Ways.Course.BrinkAt(x.Pawn.Hips.position);
-                if (brink.At > EdgeNear || Vector3.Angle(q, brink.Way) > 60f || rng.NextDouble() > .35 + .6 * Mathf.Max(Malice, P.GrabLove)) continue;
+                // (one that stands there, it goes round to the inner side of; one on his way only if it is there already)
+                float most = x.Pawn.HorizontalSpeed < 1.2f && d < 2.6f ? 110f : 60f;
+                bool still = Ways.Course.Under(x.Pawn.Hips.position, out var on) && Mathf.Abs(on.y - x.Pawn.Hips.position.y) < .35f;
+                if (still && Ways.Course.BrinkAt(x.Pawn.Hips.position).At > EdgeNear || rng.NextDouble() > .35 + .6 * Mathf.Max(Malice, P.GrabLove)) continue;
+                var brink = Ways.Course.EdgeNow(x.Pawn.Hips.position, EdgeNear);
+                if (brink.At > EdgeNear || Vector3.Angle(q, brink.Way) > most) continue;
                 if (!world.Claim(this, x, T, T + 3.0)) continue;
                 WsStart(x, "edge", 4f, "edge");
-                wsGrab = wsThrow = true;
+                wsGrab = wsThrow = wsOver = true;
                 Edges++;
                 return true;
             }
             return false;
         }
 
-        // Holding him with a drop near: on towards it, and let go of over it. False: no drop to throw him off.
+        // At him from the inner side of him, hands towards the drop. False: not there yet, and on its way round him.
+        bool WsInside(SmartBot x, Vector3 me, float d, Vector3 dir, Vector3 face, ref PawnInput input)
+        {
+            if (T >= edgeNext || edgeOf != x) { edgeNext = T + .1; edgeOf = x; edgeIs = Ways.Course.EdgeNow(x.Pawn.Hips.position, EdgeNear + .5f); }
+            var brink = edgeIs;
+            if (brink.At > EdgeNear + .5f) return true;
+            float slant = Vector3.Angle(dir, brink.Way);
+            if (slant < 30f && (d > 1.15f || Vector3.Angle(face, brink.Way) < 40f)) return true;
+            if (d > 2f) return true;
+            var to = slant < 30f ? brink.Way : Flat(x.Pawn.Hips.position - brink.Way * 1.05f - me);
+            input.move = input.aim = to.sqrMagnitude > .01f ? to.normalized : brink.Way;
+            input.sprint = false;
+            return false;
+        }
+
+        // A hold ends in a throw by the dive key, a push of FlingFor along what the hands point at; and a body that holds another cannot
+        // turn. So the one that means to throw somebody off comes at him from the inner side, walks him out as he stands, and throws
+        // while there is floor for the push under its own feet. (With the key and the hands let go of at once it was no throw at all:
+        // of 14 thrown off by an edge 2 went down it, 12-25.)
+        const double FlingFor = .22;
+        const float FlingFar = .6f;                   // m that push takes the thrower itself
+        Vector3 outRim, outWay;                       // the edge he is to go over: a point of it, and the way out
+        double outAt = -1, outNext, flingAt = -1, backTill = -1;
+        bool outIs, wsOver;                           // (wsOver: it is after him to throw him over an edge)
+        SmartBot comboOn;                             // thrown just now, back up the floor: a dive after him, till comboTill
+        double comboTill = -1;
+        double edgeNext;
+        SmartBot edgeOf;
+        RouteCourse.Brink edgeIs;                     // the edge nearest to edgeOf, looked at every tenth of a second
+
+        // The edge nearest to him, more or less where the hands point.
+        bool OutOver(Vector3 him, Vector3 face)
+        {
+            float best = float.MaxValue;
+            for (int k = 0; k < 5; k++)
+            {
+                float turn = (k + 1) / 2 * ((k & 1) == 0 ? 22.5f : -22.5f);
+                var way = Quaternion.AngleAxis(turn, Vector3.up) * face;
+                if (!Ways.Course.Rim(him, way, EdgeNear + .5f, out float at) || at + Mathf.Abs(turn) * .012f >= best) continue;
+                best = at + Mathf.Abs(turn) * .012f;
+                outRim = him + way * at;
+                outWay = way;
+            }
+            return best < float.MaxValue;
+        }
+
+        // Holding him with a drop near: on towards it, and over it with him. False: no drop to throw him off.
         bool WsWalkOut(RagdollPawn pawn, SmartBot x, ref PawnInput input)
         {
             if (Ways == null) return false;
-            var brink = Ways.Course.BrinkAt(x.Pawn.Hips.position);
+            var him = x.Pawn.Hips.position;
+            var me = pawn.Hips.position;
             var face = Flat(pawn.Facing).normalized;
-            if (brink.At > EdgeNear + .5f || Vector3.Angle(face, brink.Way) > 65f) return false;
-            float own = Ways.Course.BrinkAt(pawn.Hips.position).At;
+            if (outAt < 0) { outAt = T; outNext = T + .1; outIs = OutOver(him, face); }
+            // (it moves, or he is over it already)
+            else if (outIs && T >= outNext) { outNext = T + .1; if (Ways.Course.Rim(him, outWay, EdgeNear + .5f, out float now)) outRim = him + outWay * now; }
+            if (!outIs) return false;
+            float his = Vector3.Dot(outRim - him, outWay), own = Vector3.Dot(outRim - me, outWay), slant = Vector3.Angle(face, outWay);
             Intent = "가장자리로 끌고 가기";
-            input.move = input.aim = brink.Way;
-            wsPull = brink.Way;
-            if (brink.At < .5f || own < .95f || T >= wsHoldUntil) { wsThrow = true; wsHoldUntil = T; }
-            else input.grab = true;
+            input.move = input.aim = outWay;
+            input.grab = true;
+            wsPull = outWay;
+            bool flings = slant < 40f && own > FlingFar * Mathf.Cos(slant * Mathf.Deg2Rad) + .12f;
+            if (flings ? his < .5f : his < .02f || own < .45f) { wsThrow = flings; wsHoldUntil = T; }
+            else if (T >= wsHoldUntil) wsThrow = flings;
+            return true;
+        }
+
+        // The end of a hold: thrown (true: still at it), or let go of.
+        bool WsFling(RagdollPawn pawn, SmartBot x, ref PawnInput input)
+        {
+            if (wsThrow && flingAt < 0) { flingAt = T; wsThrows++; input.shove = true; }
+            else if (!wsThrow || T - flingAt >= FlingFor || !pawn.Grabbing)
+            {
+                if (outIs && outAt >= 0) { backTill = T + .3; input.move = -outWay; }
+                // (thrown clear on the open floor, he has not his feet under him yet: the dive after him)
+                else if (wsThrow && Ways != null && rng.NextDouble() < .35 + .6 * Malice) { comboOn = x; comboTill = T + 1.3; preyNext = T + .24; }
+                wsHitOn = x;
+                wsHitAt = T;
+                WsEnd(wsThrow ? "threw" : "released");
+                return true;
+            }
+            input.grab = true;
+            input.move = Vector3.zero;
+            input.aim = Flat(pawn.Facing).normalized;
+            Intent = "던지기";
+            return true;
+        }
+
+        // Back from the edge that somebody has just gone over.
+        bool WsBack(RagdollPawn pawn, ref PawnInput input)
+        {
+            if (backTill < 0) return false;
+            if (T >= backTill || !pawn.Grounded) { backTill = -1; wayPilot.Rejoin(T, "thrown"); return false; }
+            input.move = input.aim = -outWay;
+            Intent = "가장자리에서 물러서기";
             return true;
         }
 
@@ -434,7 +522,7 @@ namespace ChessFight.BotPlay
         // (for the bench: what it is about - PawnRushBotRunner.Turns.cs)
         public string About => wsAct != WsAct.None ? wsAct + " " + wsWhy : T < evadeTill ? "Evade" : wsToyOn != null ? "Toy" : Intent;
 
-        public bool Acting => Ways != null && Pawn != null && (wsAct == WsAct.Pounce || wsAct == WsAct.Hold || wsAct == WsAct.Chase && wsWhy == "edge" || T < evadeTill || T - divedAt < .3);
+        public bool Acting => Ways != null && Pawn != null && (wsAct == WsAct.Pounce || wsAct == WsAct.Hold || wsAct == WsAct.Lurk || wsAct == WsAct.Chase && wsOver || T < evadeTill || T < backTill || T - divedAt < .3);
 
         // Somebody else has its body for this frame (the vault's coins and scales, a promotion pad): on from wherever that leaves it.
         public void Led() => Ways?.Led(T);
@@ -503,7 +591,7 @@ namespace ChessFight.BotPlay
         {
             var r = wayPilot != null ? wayPilot.PreparedOf : null;
             if (r == null) return;
-            line.I("pounces", Pounces).I("pounce_leaps", PounceLeaps).I("pounce_lane", PounceLane).I("edges", Edges).I("evades", Evades).I("evade_jumps", EvadeJumps).I("taunts", Taunts)
+            line.I("pounces", Pounces).I("pounce_leaps", PounceLeaps).I("pounce_lane", PounceLane).I("edges", Edges).I("evades", Evades).I("evade_jumps", EvadeJumps).I("taunts", Taunts).I("lurks", Lurks).I("lurk_meets", LurkMeets)
                 .I("rhops", r.Hops).I("rhops_floor", r.HopsFloor).I("rhops_short", r.HopShort).I("rhops_lane", r.HopLane).I("rhops_crowd", r.HopCrowd).I("rhops_off", r.HopOff).I("rhops_aimed", r.HopAims);
         }
     }

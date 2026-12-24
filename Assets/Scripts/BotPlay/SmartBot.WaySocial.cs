@@ -27,7 +27,7 @@ namespace ChessFight.BotPlay
     {
         public static readonly bool WayNoSocial = System.Array.IndexOf(BotPlayConfig.Args, "-botWayNoSocial") >= 0;
 
-        enum WsAct { None, Chase, Hold, Pounce }      // (Pounce: SmartBot.Prey.cs)
+        enum WsAct { None, Chase, Hold, Pounce, Lurk }   // (Pounce: SmartBot.Prey.cs; Lurk: SmartBot.Ambush.cs)
         WsAct wsAct;
         SmartBot wsTarget;
         string wsWhy = "";
@@ -150,7 +150,8 @@ namespace ChessFight.BotPlay
                 if (wsAct == WsAct.None && wsToyOn != null && WsToy(pawn, ref input)) return true;
             }
             if (wsAct == WsAct.None) wsLiveS += gap;
-            if (wsAct == WsAct.None && (Evade(pawn, ref input) || Pounce(pawn, ref input) || Taunt(pawn, ref input))) return true;
+            if (wsAct == WsAct.None && WsBack(pawn, ref input)) return true;
+            if (wsAct == WsAct.None && (Evade(pawn, ref input) || Pounce(pawn, ref input) || Taunt(pawn, ref input) || Ambush(pawn, ref input))) return true;
             // (on prepared ways the pieces' own pilot throws it along: RoutePilot.Hops.cs)
             if (wsAct == WsAct.None && Ways == null && WsHop(pawn, ref input)) return true;
             if (wsAct == WsAct.None)
@@ -410,6 +411,15 @@ namespace ChessFight.BotPlay
             wsSince = T;
             wsUntil = T + secs;
             wsGrab = why != "rescue" && rng.NextDouble() < (why == "shove" ? .55 + P.GrabLove * .5 : why == "toy" ? P.GrabLove * .6 : P.GrabLove);
+            wsOver = why == "edge";
+            // (on prepared ways hands are for throwing somebody down something, or now and then for the fun of it: dragged about for a
+            // second and let go of again, as 25 of 47 were, 12-25, he has lost nothing)
+            if (Ways != null && !NoPounce && why != "edge" && why != "rescue" && why != "ambush")
+            {
+                wsOver = why != "toy" && WsDist(x) < 6f && Ways.Course.EdgeNow(x.Pawn.Hips.position, EdgeNear).At <= EdgeNear;
+                wsGrab = wsOver ? rng.NextDouble() < .5 + .5 * P.GrabLove : rng.NextDouble() < P.GrabLove * .4;
+                wsOver &= wsGrab;
+            }
             wsStarts++;
             world.Line("way_social")?.S("bot", Name).S("act", why).S("on", x.Name).B("grab", wsGrab).F("d", WsDist(x), "0.#").S("where", where).End();
         }
@@ -429,6 +439,7 @@ namespace ChessFight.BotPlay
             var x = wsTarget;
             if (x == null || x.Pawn == null || x.Pawn.Hips == null) { WsEnd("gone"); return false; }
             if (wsAct == WsAct.Pounce) return PounceStep(pawn, ref input);
+            if (wsAct == WsAct.Lurk && T <= wsUntil) return LurkStep(pawn, ref input);
             // (a payback or a rescue runs on with no budget left: the garden's "nor does a low budget hold back a payback")
             bool paying = wsWhy == "revenge" || wsWhy == "rescue";
             if (T > wsUntil || (wsBudget <= 0f && !paying)) { WsEnd(T > wsUntil ? "time" : "budget"); return false; }
@@ -439,18 +450,11 @@ namespace ChessFight.BotPlay
             var dir = d > .01f ? rel / d : Flat(pawn.Facing).normalized;
             if (wsAct == WsAct.Hold)
             {
+                if (flingAt >= 0) return WsFling(pawn, x, ref input);
                 if (!pawn.HoldingPawn(out _)) { WsEnd("let_go"); return false; }
-                if (T < wsHoldUntil && WsWalkOut(pawn, x, ref input) && T < wsHoldUntil) return true;
-                if (T >= wsHoldUntil)
-                {
-                    // the end of a hold: let go, or throw it (the dive key while holding)
-                    if (wsThrow) { input.shove = true; wsThrows++; }
-                    input.move = wsPull;
-                    wsHitOn = x;
-                    wsHitAt = T;
-                    WsEnd(wsThrow ? "threw" : "released");
-                    return true;
-                }
+                if (WsWalkOut(pawn, x, ref input) && T < wsHoldUntil) return true;
+                // the end of a hold: let go, or throw it (the dive key while holding)
+                if (T >= wsHoldUntil) return WsFling(pawn, x, ref input);
                 input.grab = true;
                 input.move = wsPull * .8f;
                 input.aim = dir;
@@ -462,8 +466,9 @@ namespace ChessFight.BotPlay
             if (wsGrab && pawn.HoldingPawn(out _) && x.Pawn.BeingHeld)
             {
                 wsAct = WsAct.Hold;
-                wsHoldUntil = T + .7 + rng.NextDouble() * 1.3 + (wsWhy == "edge" ? 1.2 : 0.0);
-                wsThrow = wsWhy == "edge" || rng.NextDouble() < .35 + P.Toy * .3;
+                outAt = flingAt = -1;
+                wsHoldUntil = T + .7 + rng.NextDouble() * 1.3 + (wsOver ? 1.2 : 0.0);
+                wsThrow = wsOver || Ways != null && !NoPounce || rng.NextDouble() < .35 + P.Toy * .3;
                 var away = -Flat(x.Pawn.Hips.linearVelocity);
                 wsPull = away.sqrMagnitude > .25f ? away.normalized : -dir;
                 wsGrabs++;
@@ -480,7 +485,7 @@ namespace ChessFight.BotPlay
             {
                 if (!wayPilot.Calm(T) || !wayPilot.OpenLine(me, x.Pawn.Hips.position, T)) { WsEnd("not_calm"); return false; }
             }
-            else if (wsWhy == "edge" ? !Ways?.OpenLine(me, me + dir * Mathf.Max(.2f, d - .9f), T) ?? true : !wayPilot.ShortClear(me, dir, Mathf.Min(1.6f, Ways != null ? Mathf.Max(.3f, d - .6f) : d), T))
+            else if (wsOver ? !Ways?.OpenLine(me, me + dir * Mathf.Max(.2f, d - .9f), T) ?? true : !wayPilot.ShortClear(me, dir, Mathf.Min(1.6f, Ways != null ? Mathf.Max(.3f, d - .6f) : d), T))
             {
                 if (wsHeldUp < 0) wsHeldUp = T;
                 if (T - wsHeldUp > 1.5) { WsEnd("not_calm"); return false; }
@@ -503,6 +508,7 @@ namespace ChessFight.BotPlay
             float off = Vector3.Angle(face, dir);
             if (wsGrab)
             {
+                if (wsOver && Ways != null && !WsInside(x, me, d, dir, face, ref input)) return true;
                 if (d < 1.15f) input.grab = true;
                 return true;
             }

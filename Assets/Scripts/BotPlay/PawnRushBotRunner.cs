@@ -459,6 +459,9 @@ namespace ChessFight.BotPlay
             if (config.Realtime) MatchNameplate.Attach(pawn);
             var driver = pawn.GetComponent<RagdollDriver>();
             if (driver == null) driver = pawn.gameObject.AddComponent<RagdollDriver>();
+            // (R1098, as SteamPawnRushLink.Spawn: the 8 m drop rule - without it the bench's bots fell from the clock tower's drums on
+            // to the causeways under them and walked all the way back up, 12-25)
+            if (pawn.GetComponentInChildren<FallDistanceRespawn>() == null) pawn.gameObject.AddComponent<FallDistanceRespawn>();
             driver.Teleport(at, rotation);
             var bot = new Bot
             {

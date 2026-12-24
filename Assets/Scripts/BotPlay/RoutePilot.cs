@@ -211,6 +211,9 @@ namespace ChessFight.BotPlay
             if (gap > .3 && clip != null && going && !leaping && !bounding && !Engaged && !hanging && !turning) rejoin = true;
             if (ledAt >= 0 && T - ledAt > .05) { ledAt = -1; rejoin = true; }
             if (rejoin && ground) Rejoined(T);
+            // (what it was going to tread on or go through has given way since, under it or under another: not into that. One of the
+            // gallery's bots went through the same torn canvas 22 times, 12-25)
+            if (clip != null && ground && !leaping && !bounding && !hanging && !Engaged && course.GivesWay(clip, going ? row : 0)) { Closed++; Drop("gives"); }
             if (clip != null || stood != null) riding = false;
             if (home != null && (clip != null || stood != null)) HomeOver(T);
             if (Swept(ref input, pawn, T, ref dived, ref jumped)) return input;
@@ -221,7 +224,9 @@ namespace ChessFight.BotPlay
                 || OnTrays(ref input, pawn, T, ref dived, ref jumped) || OnWaltz(ref input, T, ref dived, ref jumped)
                 || OnRows(ref input, T, gap, ref dived, ref jumped) || OnBoats(ref input, T, ref jumped)
                 || OnSiege(ref input, pawn, T, ref jumped) || OnFace(ref input, pawn, T, ref jumped) || OnCrowns(ref input, pawn, T, ref jumped)
-                || OnBales(ref input, pawn, T, ref jumped) || OnDishes(ref input, T, ref dived, ref jumped)) return input;
+                || OnBales(ref input, pawn, T, ref jumped) || OnDishes(ref input, T, ref dived, ref jumped) || OnTiers(ref input, pawn, T, ref jumped)
+                || OnDrums(ref input, pawn, T, ref jumped) || OnTurnstile(ref input, pawn, T) || OnFrames(ref input, pawn, T, ref dived, ref jumped)
+                || OnKeepers(ref input, pawn, T, ref jumped) || OnStore(ref input, pawn, T, ref jumped)) return input;
             if (bounding && clip == null && !Homing) HopReset();
             if (bounding && Hopping(ref input, T, gap, ref dived, ref jumped)) return input;
             if (clip == null)
@@ -553,15 +558,17 @@ namespace ChessFight.BotPlay
                     if (lateFrom < 0) lateFrom = T;
                     else if (T - lateFrom > LateMost) { Drop("no_start"); return; }
                     // (late: when it will be there)
-                    t0 = T + d / 2.8 - row * Step;
+                    // (and not before what it is out of the way of just now is over: it went in under it and out again, five times a
+                    // second, before the gallery's revolving door, 12-25)
+                    left = d / 2.8f + Mathf.Max(0f, (float)(dodgeTill - T));
+                    t0 = T + left - row * Step;
                     if (!course.Still(clip, row, t0)) { Closed++; Drop("late_start"); return; }
                     Later();
-                    left = d / 2.8f;
                 }
             }
             Intent = d > .6f ? "길로 가기" : "때 기다리기";
             if (left > .35f && d < 1.6f) { Waiting = true; WaitSeconds += dt; }
-            if (left > .12f && Dodge(ref input, stood ?? clip, T, at, left)) { dived |= flung; return; }
+            if ((left > .12f || T < dodgeTill && d > .5f) && Dodge(ref input, stood ?? clip, T, at, Mathf.Max(left, .12f))) { dived |= flung; return; }
             if (startRun > 0f && left > startRun + .04f)
             {
                 WaitBy(ref input, startFrom, T, left - startRun, 2.5f, .35f);
@@ -811,7 +818,7 @@ namespace ChessFight.BotPlay
                 {
                     if (row >= a.Row - 3 && (plain || by >= a.Row - 1.5f) && pawn.Grounded && Flat(course.Place(clip, a.Row, T) - hips).magnitude < .7f)
                     {
-                        if (Rests(ref input, pawn, a, T) || Awaits(ref input, act, T)) return;
+                        if (Rests(ref input, pawn, act, T) || Awaits(ref input, act, T)) return;
                         Leave(act, T);
                         Air(ref input, pawn, T, 0, ref dived, ref jumped);
                         return;
@@ -825,7 +832,7 @@ namespace ChessFight.BotPlay
                     float on = Vector3.Dot(q, dir), side = (q - dir * on).magnitude;
                     float fast = Mathf.Max(0f, Vector3.Dot(Flat(vel) - Carry(row, T), dir));
                     bool time = plain || by >= a.Row - (a.Hung ? .5f : 1.5f);
-                    if (a.Climbs && a.What == Do.Jump && ((on < -.25f || fast < 1.2f) && Rests(ref input, pawn, a, T) || on > -1.2f && Awaits(ref input, act, T))) return;
+                    if (a.Climbs && a.What == Do.Jump && ((on < -.25f || fast < 1.2f) && Rests(ref input, pawn, act, T) || on > -1.2f && Awaits(ref input, act, T))) return;
                     if (on > -.9f && (a.What == Do.Dive && course.RunsOn(clip, act) && !Sails(act, T) || Boards(a, T)) && StrollTo(a.Land, T))
                     {
                         Stroll(ref input, T, ref dived, ref jumped);

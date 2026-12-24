@@ -9,9 +9,11 @@ using On = ChessFight.BotPlay.RouteBook.On;
 
 namespace ChessFight.BotPlay
 {
-    // A wall of the course itself that is as good to go up a stride to the side as where the person did (the clock tower's oil store
-    // and the war room's side wall have room for two). Once somebody is to go up it: how far it goes on to either side with the same
-    // floor before it, the same face and the same edge on top, and so where several can go up out of each other's reach.
+    // A wall of the course itself, that stands still from the floor before it to its edge. Once somebody is to go up it: how far it
+    // goes on to either side with the same floor before it, the same face and the same edge on top, and so where several can go up
+    // out of each other's reach (the clock tower's oil store and the war room's side wall have room for two). And up a wall that
+    // stands still one need not wait for the moment at which a person once went: the kitchen's riser pipe is a metre wide, and
+    // because the pump goes up and down beside it each bot waited for the pump as well, 5 s one after the other (12-25).
     // (-botRouteFaces tells of every wall the pieces of a course go up, 12-25: the others have none that is wider than one but the
     // stables' hay stair while its lowest steps are away, and there the bots go by the stair itself, RouteCourse.Bales.cs.)
     public sealed partial class RouteCourse
@@ -32,17 +34,34 @@ namespace ChessFight.BotPlay
         string narrow = "";                               // (why the last one looked at is no wider: for the log)
         public static readonly bool Wide = Array.IndexOf(BotPlayConfig.Args, "-botRouteFaces") >= 0;
 
-        // The wall of a leap of a piece, if there is room for more than one on it (null: none, or it moves).
+        // The wall of a leap of a piece (null: none, or it moves).
         public Face FaceOf(Clip c, int act, double t0)
         {
             int key = c.Index * 64 + act;
             if (faces.TryGetValue(key, out var f)) return f;
             narrow = "";
             f = Look(c, c.Acts[act], t0);
+            if (f != null) f = Known(f);
             faces[key] = f;
             if ((Explain || Wide) && f != null)
                 world.Line("route_face")?.I("piece", c.Index).I("act", act).I("lanes", f.Lanes.Length).F("from", f.Lanes[0], "0.#").F("to", f.Lanes[f.Lanes.Length - 1], "0.#").F("rise", f.Top - f.Foot, "0.#").V("hold", f.Hold - Origin).V("into", f.Into).S("ends", narrow).End();
             else if (Explain) world.Line("route_face")?.I("piece", c.Index).I("act", act).I("lanes", 0).S("why", narrow).V("pos", c.R[c.Acts[act].Row].P).End();
+            return f;
+        }
+
+        // The same wall as another piece goes up, a little to the side: that one, so that all who go up it stand in one line.
+        readonly List<Face> known = new List<Face>();
+
+        Face Known(Face f)
+        {
+            foreach (var k in known)
+            {
+                var q = f.Hold - k.Hold;
+                float aside = Vector3.Dot(q, k.Along);
+                if (Vector3.Dot(k.Into, f.Into) > .97f && Mathf.Abs(k.Foot - f.Foot) < .2f && Mathf.Abs(k.Top - f.Top) < .2f && Mathf.Abs(Vector3.Dot(q, k.Into)) < .4f
+                    && aside > k.Lanes[0] - .7f && aside < k.Lanes[k.Lanes.Length - 1] + .7f && f.Lanes.Length <= k.Lanes.Length) return k;
+            }
+            known.Add(f);
             return f;
         }
 
@@ -85,7 +104,6 @@ namespace ChessFight.BotPlay
             float left = Reach(f, -1f, depth);
             narrow = $"{right:0.0} {ends}, {-left:0.0} {narrow}";
             int more = Mathf.FloorToInt(right / FaceApart), less = Mathf.FloorToInt(left / FaceApart);
-            if (more + less == 0) return null;
             f.Lanes = new float[more + less + 1];
             for (int i = 0; i < f.Lanes.Length; i++) f.Lanes[i] = (i - less) * FaceApart;
             return f;
