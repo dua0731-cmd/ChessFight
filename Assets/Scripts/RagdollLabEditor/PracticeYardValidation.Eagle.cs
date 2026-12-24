@@ -30,14 +30,21 @@ namespace ChessFight.RagdollLab.Editor
                 Check("EF1 the eagle has a face and shows the one asked for (R1151)", e.HasFace && e.Feeling == EagleMood.Displeased, (e.HasFace ? "face, " : "no face, ") + e.Feeling);
                 FacePicture("70_eagle_displeased", e);
             });
-            Add("the eagle glares slowly", EagleBody.GlareTakes + 0.4f, () => Eagle(0).GlareForTest(EagleBody.GlareTakes + 1.5f));
-            Add("the slow glare, all there", 0.6f, () =>
+            // (A step waits first and acts then. The glare is awaited by the game's own clock: slow frames leave it behind the steps' one.)
+            float glares = 0f;
+            Add("the eagle glares slowly", 0.2f, () =>
+            {
+                glares = Time.time;
+                Eagle(0).GlareForTest(EagleBody.GlareTakes + 2f);
+            });
+            Add("the slow glare, all there", 0.2f, () =>
             {
                 var e = Eagle(0);
                 float over = BrowOverBrow(e);
-                Check("EF7 as it glares one brow climbs well over the other (R1151)", over > 0.04f, "one ridge " + F(over * 1000f) + " mm further up over its eye than the other over its own");
+                Check("EF7 as it glares one brow climbs well over the other (R1151)", e.Feeling == EagleMood.Displeased && over > 0.04f,
+                      e.Feeling + " " + F(Time.time - glares) + " s on, one ridge " + F(over * 1000f) + " mm further up over its eye than the other over its own");
                 FacePicture("76_eagle_glares", e);
-            });
+            }, () => Time.time > glares + EagleBody.GlareTakes + 0.2f, 20f);
             Add("the eagle's angry face", 1.4f, () => Eagle(0).FeelForTest(EagleMood.Angry, 1.5f));
             Add("the eagle's angry face, shown", 0.6f, () =>
             {
