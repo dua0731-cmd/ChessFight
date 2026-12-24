@@ -379,7 +379,7 @@ RAGDOLL.md 5절 규칙을 반드시 지키세요. 특히 Assets/Scripts 코드�
 
 공유 모델(`Art/Pieces/*_Rigged.fbx` → `Resources/PieceModels/<기물>.prefab`, 폰은 `RagdollLabBuilder`가 칠함)은 그대로 두고 폰 러쉬용을 따로 만든다.
 
-1. **Blender:** `blender -b -P Tools/PieceRig/rig_pawnrush.py -- Assets/Art/PawnRushRig` (기본 3개: King Queen Rook. 폰, 비숍, 나이트는 R1171부터 아래 "이어진 살"이 만든다). 기물은 `Art/Pieces/<기물>/<기물>_Rigged.fbx`를 읽어 `PawnRushRig/<이름>_Rigged_PawnRush.fbx`를 쓴다(.meta는 `King_Rigged.fbx.meta` 설정 복사, guid 새로).
+1. **Blender:** `blender -b -P Tools/PieceRig/rig_pawnrush.py -- Assets/Art/PawnRushRig` (기물 이름을 뒤에 적는다. R1171부터 여섯 기물은 아래 "이어진 살"이 만들므로, 떨어진 조각으로 된 새 기물을 들여올 때만 쓴다). 기물은 `Art/Pieces/<기물>/<기물>_Rigged.fbx`를 읽어 `PawnRushRig/<이름>_Rigged_PawnRush.fbx`를 쓴다(.meta는 `King_Rigged.fbx.meta` 설정 복사, guid 새로).
 2. **Unity:** ChessFight > Ragdoll Lab > **Bake Pawn Rush Piece Models**(`PieceModelBaker.BakePawnRush`) → `PawnRushRig/<이름>_Skinned_PawnRush.asset`, `Resources/PieceModels/PawnRush/<이름>.prefab`(폰은 표시 없이 메시만, 재질은 팀 색 그대로).
 3. **게임:** `RagdollPawn.ShowPieceModel`이 `PawnRushPhysics`가 있으면 `PieceModels/PawnRush/<기물>`을 먼저 찾고(없으면 공유), 폰은 `ShowPawnRushPawnMesh`가 메시만 바꾼다. (R527) 폰 러쉬의 **흑팀** 기물은 재질만 `Resources/PieceModels/Black/<기물>.mat`(흑단색 몸 · 금색 손 · 신발 · 눈, 텍스처 `Art/Pieces/<기물>/<기물>_Black_Albedo.png`)으로 입는다(`PieceMaterial`). 텍스처는 `Tools/PieceRig/black_set.py`(numpy · Pillow)가 원본 아틀라스를 다시 칠해 만든다: 아주 검은 핵심에서 이어진 어두운 부분 → 금색, 나머지 몸 → 흑단색, 눈의 흰 반짝임 · 분홍 볼 그대로. 팀이 바뀌면(`Team`) 승격한 기물을 다시 입힌다. 재질이 없으면 원래 재질. `PawnRushPhysics`를 넣는 순간(`PawnRushCourseSkills`) 다시 입힌다. 구운 파일이 없으면 예전 모델 그대로라 안전하다.
 
@@ -393,11 +393,11 @@ RAGDOLL.md 5절 규칙을 반드시 지키세요. 특히 Assets/Scripts 코드�
 
 Blender 렌더(달리는 자세 · 무게 색)로 전후를 비교했다. 다리를 크게 벌리면 폰 신발이 치마 옆으로 비치는 것은 모델 모양 그대로(공유 모델도 같음).
 
-### 이어진 살: 폰, 비숍, 나이트 (R1171, 2026-12-24)
+### 이어진 살: 여섯 기물 (R1171, 2026-12-24)
 
 팔과 장화를 따로 만들어 몸통에 꽂던 것을, 몸에서 이어져 나오는 한 장의 살로 바꾼다. 넘어지거나 매달려도 관절에서 조각이 튀어나오지 않는다. 뼈대, 물리, 충돌체, 네트워크, 감정표현의 움직임은 그대로다.
 
-1. **만들기:** `python Tools/CharacterSkins/make.py`가 폰, 비숍, 나이트가 든 FBX 21개의 몸만 바꾼다. 모양의 숫자, 정한 것, 되돌리는 법은 [Tools/CharacterSkins](../../Tools/CharacterSkins/README.md).
+1. **만들기:** `python Tools/CharacterSkins/make.py`가 여섯 기물이 든 FBX 37개의 몸만 바꾼다. 모양의 숫자, 정한 것, 되돌리는 법은 [Tools/CharacterSkins](../../Tools/CharacterSkins/README.md).
 2. **굽기:** ChessFight > Development > Ragdoll Lab > **Bake Character Skins**(`PieceModelBaker.BakeSkins`). 그려지는 폰은 새 `Art/Pawn/PawnSkin.fbx`이고, 무게는 파일의 것을 그대로 쓴다. `Pawn.fbx`는 래그돌을 재는 데만 쓴다(`RagdollLabBuilder`가 떨어진 조각에서 관절과 충돌체를 잰다).
 3. **그리기(`RagdollVisualSync`):** 물리의 팔 관절은 제한이 없고 몸의 부분끼리는 서로 통과한다. 그대로 그리면 이어진 살이 비틀리고 몸속으로 빨려 들어가므로, 그림에서만 두 가지를 고친다.
    - **꼬임 빼기(`Unroll`, 늘):** 팔이 제 축으로 도는 만큼은 그리지 않는다. 팔과 장갑이 둥글어서 겉보기는 같다. 기물도 같다.
@@ -406,6 +406,8 @@ Blender 렌더(달리는 자세 · 무게 색)로 전후를 비교했다. 다리
 4. **나이트의 갈기(`PieceMane`):** 갈기 다섯 갈래가 머리뼈 아래의 제 뼈(`Mane1` 이마부터 `Mane5` 목덜미까지)에 달려 있다. 갈래의 끝은 머리가 붙들고 있는 자리를 뒤따르는 무른 용수철이라, 달리면 뒤로 흐르고 돌거나 서면 한 번 지나쳤다가 가라앉는다. 갈래는 뿌리를 두고 돌기만 하므로 모양이 변하지 않고, 목 안으로는 들어가지 않는다. 그림만 바꾼다: 물리, 네트워크, 감정표현의 기록과는 상관없다.
    - 뼈가 없는 몸(다른 기물)에는 아무 일도 하지 않는다. 구운 나이트 메시만 뼈 자리가 38개(폰의 33개 + 갈기 5개)이고, 폰이 나이트가 되면 `PieceMane.Fit`이 뼈를 만들고 다른 기물이 되면 없앤다. 키를 맞추느라 메시를 키울 때(R668) 갈기의 뿌리도 같이 옮긴다(`ScaleRoots`).
    - 부드러움은 파일 위쪽의 숫자다: `Swings`(1초에 흔들리는 횟수, 작을수록 느긋함), `Damping`(멎는 빠르기), `Air`(달릴 때 뒤로 밀리는 정도).
+5. **목과 어깨:** 게임은 기물을 파일보다 작게 그리므로(R668) 폰의 목 관절은 기물의 파일에서 더 높은 자리(0.609 m ÷ 배율)에 온다. 경기 파일의 무게를 그 높이에 맞춰, 고개는 목에서 꺾이고 몸통과 팔은 가슴과 같이 움직인다. 전에는 킹, 퀸, 비숍의 몸통 윗부분까지 머리뼈를 따라 돌았다.
+6. **소드 파이트는 그대로다(R1025 잠금).** 이 모드는 그려진 장갑의 가운데에 칼을 쥐고, 그려진 몸의 윤곽을 피해 칼을 돌린다. 그 숫자를 모드를 완성한 모델에서 한 번 재어 `Resources/SwordBodies.asset`에 적어 두고 읽는다(`SwordBodies`, 재는 도구는 `SwordBodyMeasure`). 새 몸은 그림으로만 쓰인다. 칼을 쥐거나 자세를 잡은 팔은 쓰러져 있어도 몸 겉에 얹지 않는다.
 
 ### 다이빙 뒤 빨리 일어나기 (R252, 2026-10-30)
 

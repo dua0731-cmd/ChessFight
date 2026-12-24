@@ -105,8 +105,8 @@ def marks(scene, name, piece):
 
 
 def make_piece(place, name, piece, films=(), renamed={}, faces={}, still=None, moving=None):
-    """A piece's body in its two files, and its films. renamed, faces: see film_bones, a face part named without its side; still, moving: what
-    else its files and its films need."""
+    """A piece's body in its two files, and its films. renamed, faces: see film_bones, a face part named without its side;
+    still, moving: what else its files and its films need."""
     def change(scene):
         marks(scene, name, piece)
         if still:

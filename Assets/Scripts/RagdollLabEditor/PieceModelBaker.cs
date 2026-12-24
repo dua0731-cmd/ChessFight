@@ -16,9 +16,9 @@ namespace ChessFight.RagdollLab.Editor
     /// which holds it with the material and six marks for RagdollVisualSync, in the pawn's rest space:
     /// where each arm stub leaves the body (LeftShoulder, RightShoulder), where its mitten begins
     /// (LeftWrist, RightWrist) and the middle of each foot (LeftFoot, RightFoot).
-    /// The pawn's, the bishop's and the knight's bodies come from Tools/CharacterSkins/make.py instead (R1171): one skin from
-    /// the body into arms and boots, so a file of theirs says itself where its six marks are. The knight's mane hangs on five
-    /// bones of its own: their bind poses come after the pawn's in its mesh (PieceMane makes the bones for them).
+    /// Since R1171 the pawn's and all the pieces' bodies come from Tools/CharacterSkins/make.py instead: one skin from the body
+    /// into arms and boots, so a file says itself where its six marks are. The knight's mane hangs on five bones of its own:
+    /// their bind poses come after the pawn's in its mesh (PieceMane makes the bones for them).
     /// Menu: ChessFight/Development/Ragdoll Lab/Bake Piece Models, or Bake Character Skins for everything at once.
     /// </summary>
     public static class PieceModelBaker
