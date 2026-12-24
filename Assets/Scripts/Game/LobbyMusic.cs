@@ -92,7 +92,7 @@ namespace ChessFight.Game
             bool held = Hold != null && Hold();
             bool wanted = menu && !held && !LoadingScreenView.MusicPlaying;
             fade = Mathf.MoveTowards(fade, wanted ? 1f : 0f, Time.unscaledDeltaTime / (wanted ? FadeIn : FadeOut));
-            opening.volume = loop.volume = GameSettings.Music * Gain * fade;
+            opening.volume = loop.volume = GameSettings.Music * Gain * fade * MusicDuck.Emote;
             if (!menu && fade <= 0f) Destroy(gameObject);
         }
 

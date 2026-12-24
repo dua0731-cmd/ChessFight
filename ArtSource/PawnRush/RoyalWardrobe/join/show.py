@@ -19,7 +19,7 @@ def _image(name, a, srgb):
 
 
 def one_sided(nt, shader):
-    """a face seen from behind is not drawn, as in the game (Docs/Environment/PITFALLS.md 195); light and shadow take it as it is"""
+    """a face seen from behind is not drawn, as in the game (Docs/Environment/PITFALLS.md 198); light and shadow take it as it is"""
     face, ray, both, clear, mix = (nt.nodes.new("ShaderNode" + n) for n in ("NewGeometry", "LightPath", "Math", "BsdfTransparent", "MixShader"))
     both.operation = "MULTIPLY"
     nt.links.new(face.outputs["Backfacing"], both.inputs[0])

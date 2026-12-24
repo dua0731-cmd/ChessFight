@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
@@ -73,6 +74,14 @@ namespace ChessFight.RagdollLab
         /// <summary>Set by the match link: this PC may open the skill tree and change the loadout - the manager of a room a
         /// player made (R965: no one in a random match). Unset (offline): yes.</summary>
         public System.Func<bool> LoadoutManager { get; set; }
+
+        /// <summary>R1149: the loadout being played began as this PC's own (offline: always). Not so for a player the room came to
+        /// during the match, who plays on with the last manager's.</summary>
+        public bool PlaysOwn { get; set; } = true;
+
+        /// <summary>R1149: the course has taken the loadout a match begins with (Update: the game's; what is played over it before
+        /// that would be lost).</summary>
+        public bool PlaysMatch => loadoutPreset == MatchLoadout;
 
         /// <summary>Goes up with every change to the loadout made on this PC (the host sends it to everyone again).</summary>
         public int LoadoutVersion { get; private set; }
@@ -181,7 +190,7 @@ namespace ChessFight.RagdollLab
             for (int k = 0; k < lo.SlotCount; k++)
             {
                 int id = lo.Skill(piece, k);
-                if (id != 0) names += (names.Length > 0 ? " · " : "") + PawnRushSkillBook.Name(id);
+                if (id != 0) names += (names.Length > 0 ? ", " : "") + PawnRushSkillBook.Name(id);
             }
             return names.Length > 0 ? names : "스킬 없음";
         }
@@ -194,7 +203,23 @@ namespace ChessFight.RagdollLab
                 int id = lo.Skill(piece, k);
                 if (id != 0) return PawnRushSkillBook.Card(id);
             }
-            return "칸이 비어 있다 (스킬트리 F2)";
+            return "고를 수 있는 스킬이 없습니다";
+        }
+
+        // R1160: the skills one by one, with their pictures' names (the promotion cards).
+        (string name, string file, string line)[] CardSkills(PieceKind piece)
+        {
+            var lo = skills.loadout;
+            var rows = new List<(string, string, string)>();
+            for (int k = 0; k < lo.SlotCount; k++)
+            {
+                int id = lo.Skill(piece, k);
+                if (id == 0) continue;
+                int from = PawnRushSkillIds.BaseOf(id);
+                string file = PawnRushSkillFacts.IdName(id);
+                rows.Add((PawnRushSkillBook.Name(id), from != id ? file + "|" + PawnRushSkillFacts.IdName(from) : file, PawnRushSkillBook.Card(id)));
+            }
+            return rows.ToArray();
         }
 
         /// <summary>The pawn played at this PC (set by the online link; offline it is the playtest's).</summary>
@@ -257,6 +282,7 @@ namespace ChessFight.RagdollLab
             window.KeyName = CourseKey;
             window.Apply = (op, value) => EditLoadout(op, value, Manager, Viewer);
             window.MyPiece = () => Viewer != null ? Viewer.Piece : PieceKind.Pawn;
+            window.MyTeam = () => Viewer != null ? Viewer.Team : Teams.White;
             window.CanEdit = op => SkillTest && Manager && op != PawnRushLoadout.OpHostOnly;
             window.LockedNote = op => "스킬트리는 방장만 바꿀 수 있어요";
             window.ShowLock = () => false;
@@ -269,6 +295,7 @@ namespace ChessFight.RagdollLab
             // The promotion cards name the skills in the piece's slots (the plain round: their own names, as on main).
             PawnRushPromotion.NameNow = piece => Kit ? CardName(piece) : null;
             PawnRushPromotion.LineNow = piece => Kit ? CardLine(piece) : null;
+            PawnRushPromotion.SkillsNow = piece => Kit ? CardSkills(piece) : null;
             spawner = FindFirstObjectByType<PlaytestSpawner>(FindObjectsInactive.Include);
             // 2026-11-27: the skill test's stamina is a ring beside this player's piece, as in the skill lab (StaminaHud;
             // the match's bar at the bottom gives its place to the skill bar there).
@@ -320,6 +347,7 @@ namespace ChessFight.RagdollLab
             if (Current != this) return;
             Current = null;
             PawnRushPromotion.NameNow = PawnRushPromotion.LineNow = null;
+            PawnRushPromotion.SkillsNow = null;
         }
 
         /// <summary>The key of a slot as the settings bind it: 기물 스킬 (Use), then 두 번째 스킬 (Skill). The third slot (the
@@ -396,11 +424,18 @@ namespace ChessFight.RagdollLab
         // 0.14 s; a skill hit is 0.1 - 0.2 over 0.2 - 0.3 s). Nothing is sent: the other players do not hear or feel it.
         const float MashShake = .06f, MashShakeFor = .14f;
 
+        /// <summary>This PC's own view judders, as a struggle click makes it (R1159: a snowball in the practice yard, YardSnow).</summary>
+        public void ShakeView(float amplitude, float seconds)
+        {
+            if (fx != null) fx.ShakeView(amplitude, seconds);
+        }
+
         void Mash()
         {
             var me = Viewer;
             if (me == null || !me.BeingHeld || me.State == PawnState.Ragdoll) return;
-            if (ChessFight.Game.GameMenu.IsOpen || ChessFight.Game.SettingsWindow.IsOpen) return;
+            // R1166: while the chat is open the pawn does not struggle, so the click makes no sound of it either.
+            if (ChessFight.Game.GameMenu.IsOpen || ChessFight.Game.SettingsWindow.IsOpen || ChessFight.Game.ChatBox.KeysHeld) return;
             if (!ChessFight.Game.GameSettings.Pressed(ChessFight.Game.GameKey.Shove)) return;
             if (sfx != null) sfx.PlayMash(me.Hips.position);
             if (fx != null) fx.ShakeView(MashShake, MashShakeFor);

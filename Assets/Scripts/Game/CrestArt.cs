@@ -110,13 +110,21 @@ namespace ChessFight.Game
                 style.backgroundImage = new StyleBackground(Background.FromRenderTexture(picture));
             }
 
-            float finer = density > 2.2f ? 1.5f : 2f, now = still ? StillTime : Time.unscaledTime % 3600f;
-            int bw = Mathf.RoundToInt(pw * finer), bh = Mathf.RoundToInt(ph * finer);
-            float k = bw / w, ease = over * over * (3f - 2f * over);
-            float width = size * (1f + Grow * ease) * k;
+            float k = pw / w, ease = over * over * (3f - 2f * over);
+            Paint(paint, sword, picture, size * (1f + Grow * ease) * k, (top + size * .5f - 3f * ease) * k, density > 2.2f ? 1.5f : 2f, on, ease, lean, still);
+            drawnAt = Time.unscaledTime;
+            dirty = false;
+            MarkDirtyRepaint();
+        }
+
+        // A crest `width` pixels across, its middle `middle` pixels under the picture's top (CrestPicture's too).
+        internal static void Paint(Material paint, bool sword, RenderTexture picture, float width, float middle, float finer, float on, float ease, Vector2 lean, bool still)
+        {
+            int bw = Mathf.RoundToInt(picture.width * finer), bh = Mathf.RoundToInt(picture.height * finer);
+            float k = bw / (float)picture.width, now = still ? StillTime : Time.unscaledTime % 3600f;
             var idle = still ? Vector2.zero : new Vector2(.16f * Mathf.Sin(now * .53f + (sword ? 2f : 0f)), .07f * Mathf.Sin(now * .37f));
             paint.SetVector(SizeId, new Vector4(bw, bh, 0f, 0f));
-            paint.SetVector(PlaceId, new Vector4(bw * .5f, bh - (top + size * .5f - 3f * ease) * k, width, 0f));
+            paint.SetVector(PlaceId, new Vector4(bw * .5f, bh - middle * k, width * k, 0f));
             paint.SetVector(LightId, new Vector4(-.42f + idle.x + lean.x * .55f, .60f + idle.y + lean.y * .45f, lean.x, lean.y));
             paint.SetVector(ModeId, new Vector4(sword ? 1f : 0f, on, ease, now));
             var look = sword ? Steel : Gold;
@@ -144,9 +152,6 @@ namespace ChessFight.Game
             RenderTexture.ReleaseTemporary(big);
             RenderTexture.ReleaseTemporary(one);
             RenderTexture.ReleaseTemporary(two);
-            drawnAt = Time.unscaledTime;
-            dirty = false;
-            MarkDirtyRepaint();
         }
 
         static Vector4 Lit(int hex, float power, float w)
@@ -155,17 +160,20 @@ namespace ChessFight.Game
             return new Vector4(c.r * power, c.g * power, c.b * power, w);
         }
 
-        bool Prepare()
+        bool Prepare() => (paint = Prepare(sword)) != null;
+
+        // The crest's paint; null where the shader does not run.
+        internal static Material Prepare(bool sword)
         {
             var shader = Resources.Load<Shader>("Menu/ModeCrest");
             string name = "Menu/ModeCrest_" + (sword ? "SwordFight" : "PawnRush");
             Texture2D colour = Resources.Load<Texture2D>(name), relief = Resources.Load<Texture2D>(name + "_N"), stuff = Resources.Load<Texture2D>(name + "_M");
-            if (shader == null || !shader.isSupported || colour == null || relief == null || stuff == null) return false;
-            paint = new Material(shader) { name = "Mode crest", hideFlags = HideFlags.HideAndDontSave };
+            if (shader == null || !shader.isSupported || colour == null || relief == null || stuff == null) return null;
+            var paint = new Material(shader) { name = "Mode crest", hideFlags = HideFlags.HideAndDontSave };
             paint.SetTexture(ColourId, colour);
             paint.SetTexture(ReliefId, relief);
             paint.SetTexture(StuffId, stuff);
-            return true;
+            return paint;
         }
 
         // Where the shader does not run: the flat crest as it was.
@@ -195,6 +203,73 @@ namespace ChessFight.Game
             if (paint != null) Object.Destroy(paint);
             paint = null;
             dirty = true;
+        }
+    }
+
+    // The same crest as a picture of its own, for a screen drawn with IMGUI: the modes of the practice yard's menu (GameMenu.ModeTile;
+    // the user 2026-12-24, over that menu's two tiles and the mode screen's two crests: "연습장 여기 이 로고로 가는 게 좋을 듯").
+    // Asked for as the screen is drawn, painted in the frame's Update.
+    public sealed class CrestPicture
+    {
+        // What of the crest's square is drawn on, crown to ribbon (the pictures' own), and how much of the picture's height that takes.
+        const float Head = .04f, Foot = .905f, Fills = .90f, Frame = 1f / 31f;
+
+        readonly bool sword;
+        Material paint;
+        RenderTexture picture;
+        Texture flat;
+        int wide, tall, askedFrame = -10;
+        float on, over, drawnOn = -1f, drawnOver = -1f, drawnAt = -1f;
+
+        public CrestPicture(string mode) { sword = GameModes.Sword(mode); }
+
+        /// <summary>The crest and its light for a box this many pixels large, to lie on something dark; null until it is painted. Where
+        /// the shader does not run: the flat crest, square.</summary>
+        public Texture For(int wide, int tall, bool on, float over)
+        {
+            this.wide = wide;
+            this.tall = tall;
+            this.on = on ? 1f : 0f;
+            this.over = over;
+            askedFrame = Time.frameCount;
+            return flat != null ? flat : picture;
+        }
+
+        public void Tick()
+        {
+            if (flat != null || Time.frameCount - askedFrame > 2 || wide < 2 || tall < 2) return;
+            bool still = GameSettings.ReduceShake, there = picture != null && picture.IsCreated() && picture.width == wide && picture.height == tall;
+            if (there && (still ? on == drawnOn && over == drawnOver : Time.unscaledTime - drawnAt < Frame)) return;
+            if (paint == null && (paint = CrestArt.Prepare(sword)) == null)
+            {
+                flat = Resources.Load<Texture2D>("Menu/ModeLogo_" + (sword ? "SwordFight" : "PawnRush"));
+                return;
+            }
+            if (!there)
+            {
+                Drop();
+                picture = new RenderTexture(wide, tall, 0, RenderTextureFormat.ARGB32) { name = "Mode crest", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+            }
+            float size = tall * Fills / (Foot - Head), ease = over * over * (3f - 2f * over);
+            CrestArt.Paint(paint, sword, picture, size * (1f + .035f * ease), tall * .5f + (.5f - (Head + Foot) * .5f) * size, 2f, on, ease, Vector2.zero, still);
+            drawnOn = on;
+            drawnOver = over;
+            drawnAt = Time.unscaledTime;
+        }
+
+        void Drop()
+        {
+            if (picture == null) return;
+            picture.Release();
+            Object.Destroy(picture);
+            picture = null;
+        }
+
+        public void Release()
+        {
+            Drop();
+            if (paint != null) Object.Destroy(paint);
+            paint = null;
         }
     }
 }

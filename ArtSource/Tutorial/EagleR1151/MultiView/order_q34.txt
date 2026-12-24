@@ -1,0 +1,13 @@
+Draw a THREE-QUARTER FRONT VIEW of the carved wooden toy eagle of Image 1, for a 3D modeller.
+
+THE CHARACTER. Image 1 is the approved front view of one existing toy: a carved and painted wooden eagle. Draw the same eagle in the same pose at the same moment; only the camera has moved. Keep its design, colours and finish exactly: satin-varnished reddish walnut-brown wood with a fine grain on the body and the wings, pale cream wood on the head and on the tail, polished gold beak, feet, collar and medallion. Every feather is a broad, thick, rounded scallop carved in shallow relief and fused to the layer below it. Chunky, clean, friendly and proud, with crisp but soft-edged carving. No thin, loose, fluffy or spiky feathers anywhere.
+
+THE POSE (fixed, the same in every view). The eagle stands on straight legs. Both wings are stretched straight out to its two sides in one flat upright plane, like the arms of a cross, with their broad feathered faces looking to the front and to the back. The head is upright and looks straight ahead. The tail is a fan of broad cream feathers that hangs down and back behind the legs. The left half is the mirror image of the right half.
+
+THE CAMERA. In front of the eagle, about 35 degrees round to its left side and about 18 degrees above it, far away with a long lens, so that there is almost no perspective.
+
+WHAT THIS VIEW SHOWS. The same eagle as in Image 1, turned: the face with the same proud, friendly expression, both eyes, the hooked beak and its small smile, the collar with the medallion on the chest, both wings stretched straight out to its two sides in one plane with three rows of feathers, the feathered trousers, both gold feet, and the cream tail fan behind the legs.
+
+THE LAYOUT. Image 3 is a rough 3D mock-up of this same eagle, seen by exactly this camera. Trust it for where everything is: the outline, the heights, the sizes and the angle of the body, the wings, the legs and the tail. Do not copy its faults: the facets, the torn edges, the gaps, the dull surface, the yellow light. Shapes, feather rows, colours and finish come from Image 1 and Image 2 (the same eagle seen from above; use it only for the feather rows, not for its pose or outline).
+
+RULES. One single picture with one single eagle. Pure white background (#FFFFFF), edge to edge. Soft, even studio light, the same as in Image 1. No shadow on the ground, no floor, no stand. No text, no letters, no numbers, no lines, no rulers, no arrows, no frame, no second view, no inset. Nothing cropped: the whole eagle is inside the picture with a little white space around it.

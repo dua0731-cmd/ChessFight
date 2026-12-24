@@ -7,7 +7,7 @@ using PawnState = ChessFight.RagdollLab.PawnState;
 
 namespace ChessFight.BotPlay
 {
-    // R1150 (dy 12-23: the bots stay in, their big faults fixed - getting lost first): a bot that is stuck gets itself out,
+    // R1156 (dy 12-23: the bots stay in, their big faults fixed - getting lost first): a bot that is stuck gets itself out,
     // on a real match's host too, where nothing did (R1124: no rescue teleport there, and the progress clock did not run).
     //  - Pinned (Core BotUnstick: it pushes and stays within a metre): it backs off, goes round one side, then the other,
     //    then walks the route for a while instead of the planner's way; if it is still held there it asks the host to be put
@@ -122,6 +122,10 @@ namespace ChessFight.BotPlay
         // No further along the course for a while, whatever its feet do.
         void Lost(Bot b, Unstick u, float now)
         {
+            // (on prepared ways waiting for what moves is no being lost, and RoutePilot.Stuck asks for help itself: at the banquet's
+            // waiters bots were led off their places eleven times a match, just before their start, 12-24)
+            var pilot = b.Smart.WayPilotOf;
+            if (pilot != null && pilot.Prepared != null && !pilot.Lost) { u.NextLost = -1f; return; }
             float idle = now - b.ProgressAt;
             if (idle < config.StuckSeconds || (b.FallsSinceBest > 0 && (idle < LoopSeconds || b.FallsSinceBest < LoopFalls)))
             {
@@ -179,5 +183,14 @@ namespace ChessFight.BotPlay
         // Metres free that way at the hips, up to 2. (It starts outside its own body: that is no wall.)
         static float Room(Vector3 at, Vector3 dir) =>
             Physics.Raycast(at + dir * .45f, dir, out var hit, 2f, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : 2f;
+
+        // The bench's bench.json (.HostBenchBook.cs): what each bot did to get itself out.
+        partial void BenchMore(Bot host, System.Text.StringBuilder o)
+        {
+            if (host == null) return;
+            var u = host.Unstick;
+            o.Append(",\"unstick\":[").Append(u.Did[1]).Append(',').Append(u.Did[2]).Append(',').Append(u.Did[3]).Append(',').Append(u.Did[4])
+             .Append(',').Append(u.LostWays).Append(']');
+        }
     }
 }

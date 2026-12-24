@@ -152,7 +152,8 @@ namespace ChessFight.BotPlay
             if (hop && pawn.Grounded && T >= keyJumpReady)
             {
                 input.jump = true;
-                keyJumpReady = T + .6;
+                // (R1149: a real match's clock is too big for a float - up to a minute without a hop, or no wait at all)
+                keyJumpReady = T < 1e6 ? (double)(float)((float)T + .6f) : T + .6;
                 KeyHops++;
             }
             return true;

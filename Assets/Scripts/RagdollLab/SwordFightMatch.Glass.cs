@@ -315,8 +315,8 @@ namespace ChessFight.RagdollLab
             return t != null ? t : MatchNameplate.Icon(kind, team != 1);
         }
 
-        /// <summary>R1008: the skill icons of 12-03 (ArtSource/SwordFight/SkillIcons/Final: Color for White, Black_Color for
-        /// Black), in Resources/SwordFightSkillIcons. Null for a piece with no such skill (the pawn).</summary>
+        /// <summary>R1008: the skill icons, a set a team (R1163: drawn by Tools/SkillIcons/sword-icons.html), in
+        /// Resources/SwordFightSkillIcons. Null for a piece with no such skill (the pawn).</summary>
         static Texture2D SkillIcon(PieceKind kind, bool edge, int team)
         {
             string file = kind switch
@@ -328,6 +328,14 @@ namespace ChessFight.RagdollLab
                 PieceKind.Knight => edge ? "SF_Knight_E_CliffReversal" : "SF_Knight_F_ForkDive",
                 _ => null,
             };
+            return file == null ? null : LoadIcon("SwordFightSkillIcons/" + (team == 1 ? "Black/" : "White/") + file);
+        }
+
+        /// <summary>R1163: the ultimate's picture, a set a team (CodexSkillMedia's names). Null for the pawn, and for the
+        /// versions whose ultimate is not the Pawn Rush one it shows.</summary>
+        static Texture2D UltIcon(PieceKind kind, int team)
+        {
+            string file = SwordReworkNow.Has(SwordFeature.RushUlt) ? CodexSkillMedia.SwordUltFile(kind) : null;
             return file == null ? null : LoadIcon("SwordFightSkillIcons/" + (team == 1 ? "Black/" : "White/") + file);
         }
 
@@ -549,8 +557,8 @@ namespace ChessFight.RagdollLab
                 SwordCause.Skill => SkillIcon(row.CausePiece, false, row.CreditTeam),
                 SwordCause.Edge => SkillIcon(row.CausePiece, true, row.CreditTeam),
                 SwordCause.Collapse => SkillIcon(PieceKind.Rook, true, row.CreditTeam),
-                // JY-sword-rework: no art yet - the ultimate shows its piece, the board a rook (a charged cut is the sword's).
-                SwordCause.Ultimate => ChessIcon(row.CausePiece, row.CreditTeam),
+                // JY-sword-rework: the board shows a rook, an ultimate without a picture its piece (a charged cut is the sword's).
+                SwordCause.Ultimate => UltIcon(row.CausePiece, row.CreditTeam) ?? ChessIcon(row.CausePiece, row.CreditTeam),
                 SwordCause.Board => ChessIcon(PieceKind.Rook, row.CreditTeam),
                 _ => null,
             };

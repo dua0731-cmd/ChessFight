@@ -34,7 +34,7 @@
 | ev | 언제 | 필드 |
 |---|---|---|
 | `match_start` | 파일 첫 줄 | version 1, recorder "game", kind host/pc, seed, team_size, sections(구간 이름들), build(빌드 GUID), protocol, dev, editor, match(경기 키), room, role(host/client/offline), mode(fun/normal), start_clock, shared_start(방의 `go`), utc, physics_hz, solver, solver_vel, notice(동의 문구 버전), hz |
-| `seat_info` | 출발 때 · 새 자리 | bot(자리 W1..B6), team, human, input(keyboard_mouse/bot), self, host, consent, pc(기물). **자기 자리에만**: pk(익명 키), party(파티 익명 키), games · rush_games(이 PC 전적의 판 수), first(첫 폰 러쉬), run_min(이번 실행 분), sens · invert · sprint(hold/toggle) · fov · cam_dist |
+| `seat_info` | 출발 때 · 새 자리 | bot(자리 W1..B6), team, human, input(keyboard_mouse/bot), self, host, consent, pc(기물). **자기 자리에만**: pk(익명 키), party(파티 익명 키), games · rush_games(이 PC 전적의 판 수), first(첫 폰 러쉬), run_min(이번 실행 분), sens · invert · sprint(hold/toggle) · fov · cam_dist **(R1149)** 자기 자리는 판마다 처음부터 다시 정한다: 전에는 앞 판의 자리가 남아, 한 번 켜서 여러 판을 한 PC의 둘째 판부터 자리 이름이 틀릴 수 있었다(12-22 기록 넷에서 B1로 적힌 사람이 실제로는 W2 — 경기 로그의 `self=1` 줄이 맞다) |
 | `race_start` | 출발 신호 | oc(장애물 시계), utc |
 | `rec_info` | 출발 · 자리 늘 때 | seats(열 순서), humans, cols, pr · held · fl · st 이름표, pc(기물 이름), cam 열, oc0 |
 | `beat_name` | 그 비트가 처음 나올 때 | id, name("구간 이름 / 비트" 또는 "구간 사이 복도"), idx(구간 번호) |

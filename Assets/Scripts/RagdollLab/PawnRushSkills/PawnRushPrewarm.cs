@@ -83,6 +83,16 @@ namespace ChessFight.RagdollLab
             var fx = GetComponent<PawnRushSkillFx>();
             if (stopped == null && fx == null) stopped = "효과 없음";
 
+            // R1149: and what they first made in the middle of the race (their sounds and pictures), a frame each.
+            for (int step = 0; step < PawnRushSkillFx.PrewarmSoundSteps && stopped == null; step++)
+            {
+                try { fx.PrewarmSounds(step); }
+                catch (Exception e) { Fail("스킬 소리", e); }
+                yield return null;
+                Note();
+                stopped = Stopped(began);
+            }
+
             // 1. The skills' parts, with the particles and the knock-down names, for two frames.
             if (stopped == null)
             {
@@ -138,6 +148,16 @@ namespace ChessFight.RagdollLab
                 LoadWarmup.Hold(this, .95f);
             }
 
+            // R1149: the skill tree's letters, for the room's manager, who alone opens it.
+            for (int step = 0; step < PawnRushSkillWindow.LetterSteps && stopped == null && OpensTree(); step++)
+            {
+                try { PawnRushSkillWindow.PrewarmLetters(step); }
+                catch (Exception e) { Fail("스킬트리 글자", e); }
+                yield return null;
+                Note();
+                stopped = Stopped(began);
+            }
+
             Report(Time.realtimeSinceStartup - began, stopped);
             Clear();
             LoadWarmup.Release(this);
@@ -176,6 +196,12 @@ namespace ChessFight.RagdollLab
             catch (Exception e) { Fail("입자", e); }
             try { words = fx.PrewarmWords(holder.transform); }
             catch (Exception e) { Fail("상태 이름", e); }
+        }
+
+        static bool OpensTree()
+        {
+            var course = PawnRushCourseSkills.Current;
+            return course != null && course.LoadoutManager != null && course.LoadoutManager();
         }
 
         bool Wanted()

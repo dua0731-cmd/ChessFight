@@ -3,13 +3,14 @@ using ChessFight.Game;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
+using static ChessFight.Gameplay.EagleBody;
 
 namespace ChessFight.RagdollLab
 {
     /// <summary>
     /// The tutorial's opening (R839, user 11-25: "시작 초기에 독수리가 날 때 폰이 독수리 위에 올라가서 맵 안에 우스광 스럽게 착지
     /// 하는 연출"): the royal eagle (Assets/Art/Tutorial/Models/TU_Eagle.fbx - since R1105 the carved one-piece eagle of
-    /// ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py, before it ArtSource/Tutorial/tu_eagle_v1.py) flies in
+    /// ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py, since R1151 the one of ArtSource/Tutorial/EagleR1151/Whole) flies in
     /// over the south wall with the player's pawn standing on its back, comes down too fast, stumbles, belly-flops and
     /// skids across the yard; the pawn is thrown off over its head and tumbles to the start. The eagle lies winded,
     /// lifts and shakes its head, gets up, ruffles itself, and flaps off over the north wall. The first lesson waits
@@ -24,8 +25,8 @@ namespace ChessFight.RagdollLab
     /// the push up on the wings, the ruffle, the crouch and the leap into the first down stroke.
     ///
     /// The eagle has a skeleton (user 11-25: "독수리 뼈대 넣어서 더 사실적으로": neck, head, tail, and for each side upper
-    /// arm, forearm, hand, thigh, shank and foot) and no animation clips: this script turns the bones, so the wings fold
-    /// at the elbow and wrist and the legs bend under its weight.
+    /// arm, forearm, hand, thigh, shank and foot; since R1151 the feathers, the toes and the face too) and no animation
+    /// clips: this script says how the body and the wings, legs and head go, EagleBody turns the bones.
     /// Nothing here collides. The pawn is held on the back by teleporting it there every frame (its keys are off, the
     /// spawner is disabled); the throw is a knockdown and a launch, so its fall is the game's own ragdoll.
     /// No key does anything while it plays (user 11-25; the jump key's skip and its screen line are gone, the Esc menu
@@ -49,24 +50,11 @@ namespace ChessFight.RagdollLab
         // The pawn's speed forward as it is thrown: it comes to rest about 1 m past the start (measured), well short of
         // lesson 1's mark. At 6.5 m/s it landed on the mark and the lesson was done with no key touched (R856).
         const float ThrowSpeed = 3f;
-        const float StandHeight = 0.84f;     // the body's middle above the floor standing on bent legs
         const float SquatHeight = 0.64f;     // with the legs folded under it
         const float BellyHeight = 0.5f;      // lying on its belly
-        const float CruiseBeat = 2.3f, BrakeBeat = 4.3f;   // wing beats a second
-        const float DownShare = 0.56f;       // the power stroke's share of a beat
+        const float CruiseBeat = 1.5f, BrakeBeat = 2.9f;   // wing beats a second (R1151: slower and deeper, a bird this big)
         const float RunSpeed = 10.5f, SlideSpeed = 8f, SlideDrag = 4f;   // the landing: m/s at the feet, at the trip, and the slide's decay
-        static readonly Vector3 SeatLocal = new Vector3(0f, 0.5f, -0.05f);   // on the back between the wings (forward z, up y)
-
-        // The skeleton (TU_Eagle.fbx; v1's bones() in ArtSource/Tutorial/tu_eagle_v1.py, the same names and rest pose in
-        // ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py stage_rig() since R1105): each bone's turn is given about the
-        // model's own axes in its rest pose (wings spread, legs straight down), a child's on top of its parent's.
-        enum B { Neck1, Neck2, Head, Tail, HumerusL, ForearmL, HandL, ThighL, ShankL, FootL, HumerusR, ForearmR, HandR, ThighR, ShankR, FootR, Count }
-        static readonly string[] BoneNames = { "Neck1", "Neck2", "Head", "Tail", "Humerus_L", "Forearm_L", "Hand_L", "Thigh_L", "Shank_L", "Foot_L",
-                                               "Humerus_R", "Forearm_R", "Hand_R", "Thigh_R", "Shank_R", "Foot_R" };
-        readonly Transform[] bone = new Transform[(int)B.Count];
-        readonly Quaternion[] rest = new Quaternion[(int)B.Count];
-        Vector3 fwd = Vector3.forward, up = Vector3.up, left = Vector3.left;   // the model's own axes in this object's space
-        Quaternion modelToLook = Quaternion.identity;
+        EagleBody eagle;                     // its skeleton, and how a wing beats and folds (Gameplay)
         PlaytestSpawner spawner;
         RagdollPawn pawn;
         float started = -1f;
@@ -81,35 +69,12 @@ namespace ChessFight.RagdollLab
         void Awake()
         {
             Clock = 0f;
-            bool whole = !Application.isBatchMode;
-            if (whole)
-            {
-                var all = GetComponentsInChildren<Transform>(true);
-                for (int i = 0; i < BoneNames.Length; i++)
-                {
-                    foreach (var t in all)
-                        if (t.name == BoneNames[i]) { bone[i] = t; break; }
-                    whole &= bone[i] != null;
-                }
-            }
-            if (!whole)
+            if (!Application.isBatchMode) eagle = new EagleBody(transform);
+            if (eagle == null || !eagle.Whole)
             {
                 gameObject.SetActive(false);
                 return;
             }
-            // It flies far from where the mesh was bound: its bounds follow the bones.
-            foreach (var skin in GetComponentsInChildren<SkinnedMeshRenderer>(true)) skin.updateWhenOffscreen = true;
-            // The model's axes, from where its joints are (the FBX comes in with Blender's own axes under this object:
-            // forward -Y, up +Z, left -X; this only reads the signs, so another import still flies head first, back up).
-            transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            Vector3 P(B b) => bone[(int)b].position;
-            Vector3 toHead = P(B.Head) - P(B.Tail), toLeft = P(B.HumerusL) - P(B.HumerusR);
-            fwd = Mathf.Abs(toHead.z) >= Mathf.Abs(toHead.y) ? new Vector3(0f, 0f, Mathf.Sign(toHead.z)) : new Vector3(0f, Mathf.Sign(toHead.y), 0f);
-            left = new Vector3(Mathf.Sign(toLeft.x), 0f, 0f);
-            Vector3 toBack = (P(B.HumerusL) + P(B.HumerusR)) * 0.5f - (P(B.ThighL) + P(B.ThighR)) * 0.5f;
-            up = fwd.z != 0f ? new Vector3(0f, Mathf.Sign(toBack.y), 0f) : new Vector3(0f, 0f, Mathf.Sign(toBack.z));
-            modelToLook = Quaternion.Inverse(Quaternion.LookRotation(fwd, up));
-            for (int i = 0; i < rest.Length; i++) rest[i] = Quaternion.Inverse(transform.rotation) * bone[i].rotation;
 
             // The landing runs along the yard's middle line toward the start and stops just short of it.
             face = Quaternion.Euler(0f, TutorialLayout.StartYaw, 0f) * Vector3.forward;
@@ -241,7 +206,7 @@ namespace ChessFight.RagdollLab
         /// yawOffset and pitchOffset (degrees, kept small by TutorialIntroCamera) swing it round what it looks at.
         public void ViewFromHead(float yawOffset, float pitchOffset, out Vector3 position, out Quaternion rotation)
         {
-            Vector3 at = bone[(int)B.Head].position;
+            Vector3 at = eagle.Head;
             Vector3 heading = Heading();
             Vector3 inward = new Vector3(0f, 0f, -1f) - at;
             inward.y = 0f;
@@ -257,17 +222,13 @@ namespace ChessFight.RagdollLab
 
         Vector3 Heading()
         {
-            Vector3 heading = transform.rotation * fwd;
+            Vector3 heading = eagle.Body * Vector3.forward;
             heading.y = 0f;
             return heading.sqrMagnitude > 1e-4f ? heading.normalized : face;
         }
 
         // Where the pawn's hips are: on the back between the wings, sunk a little into the feathers.
-        Vector3 RiderSeat()
-        {
-            Quaternion body = transform.rotation * Quaternion.Inverse(modelToLook);
-            return transform.TransformPoint(Quaternion.Inverse(modelToLook) * SeatLocal) + body * Vector3.up * (0.1f + riderDrop);
-        }
+        Vector3 RiderSeat() => eagle.Seat(riderDrop);
 
         // The player's own camera again, looking the way the pawn was thrown.
         void GiveViewBack()
@@ -285,8 +246,7 @@ namespace ChessFight.RagdollLab
             Vector3 seat = RiderSeat();
             pawn.Teleport(seat, heading);
             // The pawn leans and banks with the eagle under it, most of the way.
-            Quaternion body = transform.rotation * Quaternion.Inverse(modelToLook);
-            Quaternion tilt = Quaternion.Slerp(Quaternion.identity, body * Quaternion.Inverse(Quaternion.LookRotation(heading, Vector3.up)), 0.8f);
+            Quaternion tilt = Quaternion.Slerp(Quaternion.identity, eagle.Body * Quaternion.Inverse(Quaternion.LookRotation(heading, Vector3.up)), 0.8f);
             PoseRider(seat, heading, tilt);
         }
 
@@ -379,71 +339,9 @@ namespace ChessFight.RagdollLab
         // A damped swing: 1 at x = 0, ringing at hertz and dying at decay.
         static float Ring(float x, float hertz, float decay) => x < 0f ? 0f : Mathf.Exp(-decay * x) * Mathf.Cos(x * hertz * Mathf.PI * 2f);
 
-        // Everything that turns, in degrees.
-        //   Wing: the upper arm at the shoulder - raise (up from level), sweep (back toward the tail), twist (leading edge
-        //   down); the forearm at the elbow - elbow (back; a folding wing brings it forward, so negative) and elbowRaise;
-        //   the hand at the wrist - handRaise, handSweep (back), handTwist.
-        //   Leg: thigh, shank and foot, each forward from the one above (a standing bird: thigh forward, shank back).
-        //   Neck: neckYaw turns it round at its root, neckPitch bends it and nods the head; curl drew v1's long neck back
-        //   and its head down into the S a perched bird holds (the R1105 model, its neck inside the hood, does not show
-        //   it - see Apply); headPitch (nose down), headYaw and headRoll are the head's own.
-        struct Bird
-        {
-            public float raiseL, raiseR, sweep, twist, elbow, elbowRaise, handRaiseL, handRaiseR, handSweep, handTwist;
-            public float thighL, thighR, shankL, shankR, footL, footR;
-            public float neckPitch, neckYaw, curl, headPitch, headYaw, headRoll, tailPitch, tailRoll;
-
-            public void Legs(float thigh, float shank, float foot) { thighL = thighR = thigh; shankL = shankR = shank; footL = footR = foot; }
-        }
-
-        // Leg shapes (thigh, shank, foot): tucked against the belly in flight, thrown forward with the toes open to land,
-        // standing, folded under it, and left trailing behind it on its belly.
-        static readonly Vector3 Tucked = new Vector3(62f, -118f, 50f), Reaching = new Vector3(58f, -22f, -30f), Standing = new Vector3(34f, -56f, 22f),
-                                Squatting = new Vector3(62f, -112f, 50f), Trailing = new Vector3(-62f, -8f, -35f), Pushing = new Vector3(-30f, -5f, -40f);
-
-        static void Legs(ref Bird b, Vector3 a, Vector3 c, float x)
-        {
-            var l = Vector3.LerpUnclamped(a, c, x);
-            b.Legs(l.x, l.y, l.z);
-        }
-
-        // The wings from one shape to another (x 0..1): spread flat, or folded against the body. R1105: the carved
-        // eagle's one-plate wing sweeps straight back along the flank, leading edge up (EagleRig.Fold says why; v1's
-        // Z-fold was raise -22 sweep 58 elbow -112 hand -6 / 128).
-        static void Fold(ref Bird b, float x)
-        {
-            b.raiseL = b.raiseR = Mathf.Lerp(b.raiseL, -18f, x);
-            b.sweep = Mathf.Lerp(b.sweep, 90f, x);
-            b.elbow = Mathf.Lerp(b.elbow, -20f, x);
-            b.elbowRaise = Mathf.Lerp(b.elbowRaise, 0f, x);
-            b.handRaiseL = b.handRaiseR = Mathf.Lerp(b.handRaiseL, -10f, x);
-            b.handSweep = Mathf.Lerp(b.handSweep, 40f, x);
-            b.twist = Mathf.Lerp(b.twist, -60f, x);
-            b.handTwist = Mathf.Lerp(b.handTwist, 0f, x);
-        }
-
-        // One wing beat at phase (in beats) blended in by weight over the shape the wings hold otherwise. The power
-        // stroke comes down slower with the arm stretched and a little forward, the leading edge down, the hand bent up
-        // by the air; the recovery is quicker: the elbow and wrist fold so the wing shortens and its tip trails below,
-        // the leading edge up. rise: how far the body is lifted by it (m); kick: its nod (degrees, nose up on the power
-        // stroke).
-        static void Beat(ref Bird b, float phase, float weight, float mid, float reach, out float rise, out float kick)
-        {
-            float p = Mathf.Repeat(phase, 1f), angle, speed;
-            if (p < DownShare) { float x = p / DownShare; angle = Mathf.Cos(x * Mathf.PI); speed = -Mathf.Sin(x * Mathf.PI); }
-            else { float x = (p - DownShare) / (1f - DownShare); angle = -Mathf.Cos(x * Mathf.PI); speed = Mathf.Sin(x * Mathf.PI); }
-            float upStroke = Mathf.Max(0f, speed), downStroke = Mathf.Max(0f, -speed);
-            b.raiseL = b.raiseR = Mathf.Lerp(b.raiseL, mid + reach * angle, weight);
-            b.sweep = Mathf.Lerp(b.sweep, 15f * upStroke - 6f * downStroke, weight);
-            b.twist = Mathf.Lerp(b.twist, 9f * downStroke - 15f * upStroke, weight);
-            b.elbow = Mathf.Lerp(b.elbow, -30f * upStroke, weight);
-            b.elbowRaise = Mathf.Lerp(b.elbowRaise, 5f * downStroke - 7f * upStroke, weight);
-            b.handRaiseL = b.handRaiseR = Mathf.Lerp(b.handRaiseL, 17f * downStroke - 22f * upStroke, weight);
-            b.handSweep = Mathf.Lerp(b.handSweep, 52f * upStroke, weight);
-            b.handTwist = Mathf.Lerp(b.handTwist, 8f * downStroke - 12f * upStroke, weight);
-            rise = -0.085f * Mathf.Cos((p - 0.3f) * Mathf.PI * 2f) * weight;
-            kick = -2.4f * speed * weight;
-        }
+        // Its own leg shapes (thigh, shank, foot; the others are EagleBody's): left trailing behind it on its belly, and
+        // pushing off.
+        static readonly Vector3 Trailing = new Vector3(-62f, -8f, -35f), Pushing = new Vector3(-30f, -5f, -40f);
 
         // The eagle at t seconds into the opening.
         void Pose(float t)
@@ -463,10 +361,7 @@ namespace ChessFight.RagdollLab
                 float turn = Vector3.SignedAngle(new Vector3(dir.x, 0f, dir.z), new Vector3(later.x - soon.x, 0f, later.z - soon.z), Vector3.up) / 0.33f;
                 roll = -Mathf.Clamp(turn * 1.0f, -44f, 44f) + 1.6f * air;
                 float flare = Smooth(FlareFrom, Approach - 0.15f, t);
-                // The glide it holds between beats: wings a little above level, hands higher, elbow and wrist just bent.
-                b.raiseL = b.raiseR = 9f + 1.5f * air;
-                b.handRaiseL = b.handRaiseR = 7f;
-                b.sweep = 5f; b.elbow = -8f; b.handSweep = 9f; b.twist = 2f;
+                Glide(ref b, air);
                 // Bursts of beats and glides round the lap, then braking.
                 float beats = Mathf.Max(Mathf.Max(Window(t, -1f, 2.0f), Window(t, 4.2f, 5.7f)), Smooth(FlareFrom - 0.1f, FlareFrom + 0.3f, t));
                 float phase = t < FlareFrom ? t * CruiseBeat : FlareFrom * CruiseBeat + (t - FlareFrom) * BrakeBeat;
@@ -478,6 +373,7 @@ namespace ChessFight.RagdollLab
                 b.sweep -= 14f * flare;
                 b.twist -= 20f * flare;
                 b.handTwist -= 10f * flare;
+                b.toes = Mathf.Lerp(14f, -14f, flare);
                 b.tailPitch = 36f * flare + 4f * Mathf.Abs(roll) / 44f;
                 b.tailRoll = -roll * 0.45f;
                 Legs(ref b, Tucked, Reaching, Smooth(FlareFrom - 0.5f, Approach - 0.1f, t));
@@ -487,6 +383,9 @@ namespace ChessFight.RagdollLab
                 b.neckPitch = -pitch * 0.85f + 10f * flare;
                 b.headRoll = -roll * 0.65f;
                 b.neckYaw = Mathf.Clamp(turn * 0.55f, -30f, 30f);
+                b.eyeYaw = Mathf.Clamp(turn * 0.35f, -18f, 18f);
+                // (too fast, and it knows)
+                eagle.Mood = t > FlareFrom + 0.35f ? EagleMood.Surprised : EagleMood.Calm;
                 // The rider: pressed into the seat by each beat, looking into the turn; thrown back, arms up, by the flare.
                 float alarm = Smooth(FlareFrom + 0.15f, Approach - 0.2f, t);
                 riderLean = 14f + 2f * air - 2.5f * kick - 36f * alarm;
@@ -504,6 +403,7 @@ namespace ChessFight.RagdollLab
                 pos = touchdown + face * gone;
                 dir = face;
                 float stride = (s - 0.1f) / 0.3f * Mathf.PI * 2f;     // the running hops
+                eagle.Mood = s < TripAt + 0.12f ? EagleMood.Surprised : EagleMood.Dazed;
                 if (s < TripAt)
                 {
                     // The feet take it: the legs fold right down under the weight and push back up, then two hops, the
@@ -552,6 +452,8 @@ namespace ChessFight.RagdollLab
                     b.elbow = Mathf.Lerp(-14f, -30f, Smooth(0.1f, 0.7f, slid));
                     b.handSweep = Mathf.Lerp(10f, 34f, Smooth(0.1f, 0.7f, slid));
                     b.twist = Mathf.Lerp(-24f, 4f, slap);
+                    b.toes = 24f * slap;
+                    b.lid = 45f * Window(slid, 0.08f, 0.55f, 0.08f);     // eyes shut tight as it ploughs
                     Legs(ref b, Standing, Trailing, Smooth(0f, 0.24f, slid));
                     b.thighL += 8f * Ring(slid - 0.22f, 3f, 5f);
                     b.thighR += 8f * Ring(slid - 0.28f, 3f, 5f);
@@ -590,14 +492,20 @@ namespace ChessFight.RagdollLab
                 b.raiseL += 9f * shiver; b.raiseR -= 9f * shiver; b.elbow += 10f * Mathf.Abs(shiver);
                 Legs(ref b, Trailing, Squatting, gather);
                 Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Standing, up01);
+                b.ground = stop;                                       // the feet under it, flat on the floor, before it pushes up
+                b.stand = gather;
                 float lifted = Smooth(0.45f, 1.15f, s);
                 float shake = Window(s, 1.35f, 1.95f, 0.12f);
+                b.toes = 24f * (1f - gather);
+                // Its eyes roll until it has shaken its head clear; sorry for it as it looks about, then itself again.
+                eagle.Mood = s < 1.8f ? EagleMood.Dazed : s < Dazed + 0.5f ? EagleMood.Sorry : EagleMood.Calm;
+                b.lid = 40f * Window(s, 0f, 0.35f, 0.15f) + 30f * shake;
                 b.neckPitch = Mathf.Lerp(30f, -14f, lifted) * (1f - up01) + 24f * up01 + 5f * Mathf.Sin(s * 2.1f) * lifted * (1f - up01) - 6f * ruffle;
                 b.curl = Mathf.Lerp(-10f, 8f, lifted) + 22f * up01;
                 b.headRoll = 13f * Mathf.Sin(s * 3.3f) * lifted * (1f - shake) * (1f - up01) + 10f * shiver;
                 b.headYaw = 32f * Mathf.Sin((s - 1.35f) * Mathf.PI * 2f * 6.5f) * shake + 8f * shiver;
                 b.neckYaw = 30f * Window(s, 2.05f, 2.4f, 0.15f) - 22f * Window(s, Dazed + 0.9f, Dazed + Rise, 0.2f);
-                b.tailPitch = Mathf.Lerp(-16f, 6f, lifted) + 14f * up01 + 14f * shiver;
+                b.tailPitch = Mathf.Lerp(-16f, 6f, lifted) - 2f * up01 + 14f * shiver;
                 b.tailRoll = 12f * shiver;
             }
             else
@@ -618,7 +526,7 @@ namespace ChessFight.RagdollLab
                 Fold(ref b, 1f - open);
                 b.raiseL = b.raiseR = Mathf.Lerp(b.raiseL, 58f, open);
                 b.handRaiseL = b.handRaiseR = Mathf.Lerp(b.handRaiseL, 14f, open);
-                float phase = fly * 3.9f - 0.24f * fly * fly;         // from the top of the first power stroke
+                float phase = fly * 2.7f - 0.16f * fly * fly;         // from the top of the first power stroke
                 Beat(ref b, phase, airborne, 10f, Mathf.Lerp(48f, 36f, u), out float rise, out float kick);
                 if (phase >= 0f) { beatPhase = phase; beatWeight = airborne; beatStage = 1; }   // for the wing sound
                 pos += Vector3.up * rise * airborne;
@@ -629,52 +537,19 @@ namespace ChessFight.RagdollLab
                 Legs(ref b, Standing, Squatting, open);
                 Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Pushing, Smooth(0f, 0.16f, fly));
                 Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Tucked, Smooth(0.35f, 1.1f, fly));
+                b.ground = stop;
+                b.stand = 1f - Smooth(0.12f, 0.32f, fly);             // (planted until the legs are straight under it)
+                b.toes = 14f * Smooth(0f, 0.5f, fly);
+                eagle.Mood = EagleMood.Keen;
                 b.neckPitch = -pitch * 0.8f;
                 b.curl = 30f * (1f - open);
                 b.headRoll = -roll * 0.6f;
-                b.tailPitch = Mathf.Lerp(20f, 30f, open) * (1f - airborne);
+                b.tailPitch = Mathf.Lerp(4f, 30f, open) * (1f - airborne);
                 b.tailRoll = -roll * 0.4f;
             }
 
             // The body: nose along dir, slewed, then pitched about its own side axis and rolled about its length.
-            Quaternion look = Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(pitch, yaw, roll);
-            transform.SetPositionAndRotation(pos, look * modelToLook);
-
-            // The bones, each turned about the model's own axes from its rest, down each chain from the body.
-            Vector3 nod = Vector3.Cross(up, fwd), tilt = Vector3.Cross(fwd, -up);
-            Quaternion root = transform.rotation;
-            void Set(B which, Quaternion turned) => bone[(int)which].rotation = root * turned * rest[(int)which];
-            Quaternion Wing(Vector3 out_, float raise, float sweep, float twist) =>
-                Quaternion.AngleAxis(raise, Vector3.Cross(out_, up)) * Quaternion.AngleAxis(sweep, Vector3.Cross(out_, -fwd)) * Quaternion.AngleAxis(twist, tilt);
-            Quaternion Nod(float degrees) => Quaternion.AngleAxis(degrees, nod);
-            Quaternion Yaw(float degrees) => Quaternion.AngleAxis(degrees, up);
-
-            Quaternion q = Wing(left, b.raiseL, b.sweep, b.twist);
-            Set(B.HumerusL, q);
-            q *= Wing(left, b.elbowRaise, b.elbow, 0f);
-            Set(B.ForearmL, q);
-            Set(B.HandL, q * Wing(left, b.handRaiseL, b.handSweep, b.handTwist));
-            q = Wing(-left, b.raiseR, b.sweep, b.twist);
-            Set(B.HumerusR, q);
-            q *= Wing(-left, b.elbowRaise, b.elbow, 0f);
-            Set(B.ForearmR, q);
-            Set(B.HandR, q * Wing(-left, b.handRaiseR, b.handSweep, b.handTwist));
-
-            q = Nod(-b.thighL); Set(B.ThighL, q);                     // > 0: forward
-            q *= Nod(-b.shankL); Set(B.ShankL, q);
-            Set(B.FootL, q * Nod(-b.footL));
-            q = Nod(-b.thighR); Set(B.ThighR, q);
-            q *= Nod(-b.shankR); Set(B.ShankR, q);
-            Set(B.FootR, q * Nod(-b.footR));
-
-            // The neck as EagleRig.Apply has it since R1105: Neck1 (the root at the collar) only turns, Neck2 bends,
-            // the head nods and turns on it; the curl is not shown (it kinked the hood's rim under the chin).
-            q = Yaw(b.neckYaw);
-            Set(B.Neck1, q);
-            q *= Nod(b.neckPitch * 0.65f);   // > 0: nose down
-            Set(B.Neck2, q);
-            Set(B.Head, q * Yaw(b.headYaw) * Nod(b.neckPitch * 0.35f + b.headPitch) * Quaternion.AngleAxis(b.headRoll, fwd));
-            Set(B.Tail, Nod(-b.tailPitch) * Quaternion.AngleAxis(b.tailRoll, fwd));   // tailPitch > 0: tail tip down
+            eagle.Apply(pos, Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(pitch, yaw, roll), b);
         }
     }
 }

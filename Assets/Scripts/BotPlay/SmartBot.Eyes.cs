@@ -85,6 +85,7 @@ namespace ChessFight.BotPlay
                     world.Line("eyes_error")?.S("bot", Name).S("what", "pilot").S("msg", e.GetType().Name + ": " + e.Message)
                          .S("at", e.StackTrace != null && e.StackTrace.Length > 300 ? e.StackTrace.Substring(0, 300) : e.StackTrace).End();
                 }
+                world.Fault(Name + "'s eyes pilot", e);
                 eyesPilot.Reset("error");
                 return route.Step(pawn, routeTarget, false, clock, dt);
             }
@@ -133,7 +134,8 @@ namespace ChessFight.BotPlay
                     world.Line("way_error")?.S("bot", Name).S("what", "pilot").S("msg", e.GetType().Name + ": " + e.Message)
                          .S("at", e.StackTrace != null && e.StackTrace.Length > 400 ? e.StackTrace.Substring(0, 400) : e.StackTrace).End();
                 }
-                wayPilot.Reset("error");
+                world.Fault(Name + "'s way pilot in section " + (eyesSection + 1), e);
+                wayPilot.Faulted();
                 return false;
             }
             if (wayPilot.Lost) return false;

@@ -91,12 +91,13 @@ namespace ChessFight.BotPlay
         readonly HashSet<int> leapClimbs = new HashSet<int>();
         public bool LeapClimb(int l) => leapClimbs.Contains(l);
 
-        void LeapClimbs()
+        IEnumerable<int> LeapSteps()
         {
-            int made = 0;
+            int made = 0, done = 0;
             for (int i = 0; i < N; i++)
             {
                 if (Shut[i] || Rim[i] == 0) continue;
+                if ((++done & 15) == 0) yield return FloorSlot;
                 for (int d = 0; d < 8; d++)
                 {
                     if ((Rim[i] >> d & 1) == 0) continue;
@@ -117,13 +118,14 @@ namespace ChessFight.BotPlay
             if (made > 0) BuildText += $" leapclimbs={made}";
         }
 
-        void ClimbLinks()
+        IEnumerable<int> WallSteps()
         {
-            int made = 0;
+            int made = 0, done = 0;
             for (int i = 0, n = N; i < n; i++)
             {
                 // (every other spot along a wall is enough)
                 if (Shut[i] || Side[i] > .3f || ((Ix(P[i].x) + Iz(P[i].z)) & 1) != 0) continue;
+                if ((++done & 15) == 0) yield return FloorSlot;
                 for (int d = 0; d < 8; d += 2)
                 {
                     int j = Nb[i * 8 + d];
@@ -139,7 +141,7 @@ namespace ChessFight.BotPlay
                 }
             }
             if (made > 0) BuildText += $" climbs={made}";
-            LeapClimbs();
+            foreach (int slot in LeapSteps()) yield return slot;
         }
 
         // ------------------------------------------------------------------ on a platform

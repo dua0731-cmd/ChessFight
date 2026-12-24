@@ -87,7 +87,7 @@ namespace ChessFight.RagdollLab
                 Debug.LogError($"[Emote] Resources/{path}: model {(source != null)}, clip {(clip != null)}, manifest {(text != null)}");
                 return;
             }
-            data = RookEmoteData.Parse(text.text);
+            data = EmoteTexts.Read(path, text, RookEmoteData.Parse);
             model = Object.Instantiate(source, root, false);
             model.name = Info.model;
             foreach (var a in model.GetComponentsInChildren<Animator>(true)) Destroy(a);
@@ -302,6 +302,13 @@ namespace ChessFight.RagdollLab
             }
             RunCues(from, time);
             fx.Tick(time, camera);
+        }
+
+        /// <summary>R1164: back to before its first moment, to be shown again (the shop's stand); what is in the air goes.</summary>
+        public void Rewind()
+        {
+            time = -1f;
+            fx?.Clear();
         }
 
         /// <summary>Stops at once: the model and devices go, and the effects with them.</summary>

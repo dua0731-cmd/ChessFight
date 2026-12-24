@@ -46,6 +46,36 @@ namespace ChessFight.PawnRush
         readonly List<string> skipped = new List<string>();
         GameObject holder;
 
+        // R1149: each section's progress path and its points in the world, kept: the look through all of a section's objects cost
+        // 0.2 ms a call, and in a match with bots TryProgress is asked for every pawn every frame. (Points again if it is moved.)
+        sealed class Way
+        {
+            public ProgressPath Path;
+            public int Looked = -1;     // the frame it was last looked for in
+            public Matrix4x4 At;
+            public readonly List<Vector3>[] World = new List<Vector3>[2];
+        }
+
+        readonly Dictionary<PawnRushSection, Way> ways = new Dictionary<PawnRushSection, Way>();
+
+        List<Vector3> WayOf(PawnRushSection s, int team)
+        {
+            if (!ways.TryGetValue(s, out var way)) ways[s] = way = new Way();
+            if (way.Path == null)
+            {
+                // (none yet, or gone: once a frame is enough)
+                if (way.Looked == Time.frameCount) return null;
+                way.Looked = Time.frameCount;
+                way.Path = s.GetComponentInChildren<ProgressPath>(true);
+                way.World[0] = way.World[1] = null;
+            }
+            if (way.Path == null || way.Path.Count < 2) return null;
+            var at = way.Path.transform.localToWorldMatrix;
+            if (way.At != at) { way.At = at; way.World[0] = way.World[1] = null; }
+            int side = team == Teams.Black ? 1 : 0;
+            return way.World[side] ?? (way.World[side] = way.Path.World(team));
+        }
+
         public static PawnRushRound Current { get; private set; }
         public static event Action<PawnRushRound> Built;
 
@@ -297,10 +327,11 @@ namespace ChessFight.PawnRush
         void StartSpots(Transform parent, PawnRushSection first)
         {
             var entry = first.EntryWorld;
+            var rows = StartRows(first.Id);
             for (int team = 0; team < 2; team++)
             {
                 int index = 0;
-                foreach (float row in new[] { 8f, 4f })
+                foreach (float row in rows)
                     foreach (float x in new[] { 1.5f, 3f, 4.5f })
                     {
                         var spot = new GameObject("Start " + Teams.Name(team) + " " + index);
@@ -311,6 +342,13 @@ namespace ChessFight.PawnRush
                     }
             }
         }
+
+        // R1149: the two rows' metres in from the entry. 8 and 4 stood eight of the twelve inside something in the two first
+        // sections whose building begins that near: the Knight Stables' south wall (from 4 m in; the two bots that stood there
+        // from the go to the end on 12-22) and the Rook Rampart's siege ramp (from 2.5 m) and outer gate (from 4.5 m). A table,
+        // not a look round: every PC and the bots' runs stand the pawns alike.
+        static float[] StartRows(string id) => id == KnightStablesSection.Id ? new[] { 2.6f, .6f }
+            : id == RookRampartSection.Id ? new[] { 1.8f, -.2f } : new[] { 8f, 4f };
 
         // The team size changed (the playtest's key): every section switches its wings and lifts.
         public void SetTeamSize(int size)
@@ -326,6 +364,7 @@ namespace ChessFight.PawnRush
             sections.Clear();
             corridors.Clear();
             skipped.Clear();
+            ways.Clear();
             if (holder == null) return;
             if (Application.isPlaying) Destroy(holder);
             else DestroyImmediate(holder);
@@ -382,8 +421,8 @@ namespace ChessFight.PawnRush
             {
                 var s = sections[section];
                 miniGame = s.Kind == PawnRushSection.SlotKind.MiniGame || s.GetComponent<MiniGameSection>() != null;
-                var path = s.GetComponentInChildren<ProgressPath>(true);
-                if (path != null && path.Count >= 2) metres = ProgressPath.Along(path.World(team), world, out _);
+                var way = WayOf(s, team);
+                if (way != null) metres = ProgressPath.Along(way, world, out _);
                 else
                 {
                     Vector3 a = s.EntryWorld.position, ab = s.ExitWorld.position - a;

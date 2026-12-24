@@ -18,8 +18,14 @@ namespace UnityEngine
         public void LoadRawTextureData(byte[] data) { }
         public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { }
     }
-    public static class Time { public static float realtimeSinceStartup; }
-    public static class Debug { public static readonly List<string> Lines = new List<string>(); public static void Log(object message) => Lines.Add(message?.ToString() ?? ""); public static void LogWarning(object message) => Log(message); }
+    public static class Time { public static float realtimeSinceStartup, unscaledDeltaTime; }
+    public static class Mathf
+    {
+        public static float Lerp(float a,float b,float t) => a+(b-a)*Math.Max(0,Math.Min(1,t));
+        public static float MoveTowards(float a,float b,float by) => Math.Abs(b-a)<=by?b:a+Math.Sign(b-a)*by;
+        public static int Clamp(int v,int min,int max) => v<min?min:v>max?max:v;
+    }
+    public static class Debug { public static readonly List<string> Lines = new List<string>(); public static void Log(object message) => Lines.Add(message?.ToString() ?? ""); public static void LogWarning(object message) => Log(message); public static void LogException(Exception e) => Log(e); }
     public static class Application { public static string dataPath = ""; }
     public static class Random { public static float Range(float a,float b) => (a+b)/2; }
     public static class JsonUtility
@@ -123,7 +129,7 @@ namespace Steamworks
         public static HashSet<int> Superseded=new HashSet<int>();
         public static int SupersededSearches;
         static ulong nextLobby=1000; static int nextCall;
-        public static void Reset() {Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
+        public static void Reset() {Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();FakeVoice.Reset();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
         // A game that dies without leaving: Steam drops the user from every lobby
         // and hands an owned lobby to the next member, and nothing of it runs again.
         public static void Crash(ulong user)
@@ -152,9 +158,20 @@ namespace Steamworks
     public static class Packsize { public static bool Test()=>true; }
     public static class DllCheck { public static bool Test()=>true; }
     public static class SteamAPI {public static ESteamAPIInitResult InitEx(out string message){message="";return ESteamAPIInitResult.k_ESteamAPIInitResult_OK;}public static void RunCallbacks()=>FakeSteam.Dispatch();public static void Shutdown(){} }
-    public static class SteamUser { public static CSteamID GetSteamID()=>new CSteamID(FakeSteam.User);public static bool BLoggedOn()=>!FakeSteam.LoggedOff.Contains(FakeSteam.User); }
+    public static class SteamUser { public static CSteamID GetSteamID()=>new CSteamID(FakeSteam.User);public static bool BLoggedOn()=>!FakeSteam.LoggedOff.Contains(FakeSteam.User);
+        // R1168: voice (FakeVoice.cs).
+        public static void StartVoiceRecording()=>FakeVoice.Mic(FakeSteam.User).Start();
+        public static void StopVoiceRecording()=>FakeVoice.Mic(FakeSteam.User).Stop();
+        public static EVoiceResult GetAvailableVoice(out uint size)=>FakeVoice.Mic(FakeSteam.User).Available(out size);
+        public static EVoiceResult GetVoice(bool compressed,byte[] into,uint size,out uint written)=>FakeVoice.Mic(FakeSteam.User).Take(into,size,out written);
+        public static EVoiceResult DecompressVoice(byte[] voice,uint size,byte[] into,uint room,out uint written,uint rate)=>FakeVoice.Decompress(voice,size,into,room,out written,rate);
+    }
     public struct SteamNetworkPingLocation_t { public string Text; }
-    public static class Constants { public const int k_cchMaxSteamNetworkingPingLocationString=1024; }
+    public static class Constants
+    {
+        public const int k_cchMaxSteamNetworkingPingLocationString=1024;
+        public const int k_nSteamNetworkingSend_Unreliable=0,k_nSteamNetworkingSend_NoNagle=1,k_nSteamNetworkingSend_Reliable=8,k_nSteamNetworkingSend_AutoRestartBrokenSession=32,k_nSteamNetworkConnectionInfoFlags_Relayed=16;
+    }
     public static class SteamNetworkingUtils
     {
         public static void InitRelayNetworkAccess(){}

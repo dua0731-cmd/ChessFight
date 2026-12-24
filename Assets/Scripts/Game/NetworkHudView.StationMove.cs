@@ -29,7 +29,7 @@ namespace ChessFight.Game
         // How far past the block's box its mask reaches while the show's sparks still fly over it; how far its buttons come in from.
         const float MaskPast = 60f, RowRises = 16f, RowTakes = .2f;
 
-        VisualElement stationHome, topCenter, stationMask, stationBlock, stationRow, stationRing;
+        VisualElement stationHome, topCenter, stationMask, stationBlock, stationRow;
         StationFlight flight;
         int stationPlace;
         bool stationUp, stationTold, gliding, landed;
@@ -49,7 +49,6 @@ namespace ChessFight.Game
                 stationMask = root.Q<VisualElement>("lb-mask");
                 stationBlock = root.Q<VisualElement>("lb-block");
                 stationRow = root.Q<VisualElement>("lb-row");
-                stationRing = modeCard?.Q<SearchRing>();
                 stationHome.Add(flight = new StationFlight());
             }
             if (topCenter == null) return;
@@ -63,14 +62,14 @@ namespace ChessFight.Game
 
             // From where its upper left corner is now. It keeps its shape until it is shut.
             Rect page = stationHome.layout, column = topCenter.layout;
-            Vector2 from = stationHome.WorldToLocal(bottomRight.worldBound.position), lift = MedalAt();
+            Vector2 from = stationHome.WorldToLocal(bottomRight.worldBound.position), lift = MedalAt(!up);
             if (up) topCenter.Add(bottomRight); else stationHome.Insert(stationPlace, bottomRight);
             bottomRight.EnableInClassList("st-top", up);
             Vector2 to = up ? new Vector2(column.x + (column.width - Stacked.x) * .5f, column.y)
                             : new Vector2(page.width - StationEdge - Stacked.x, page.height - StationEdge - Stacked.y);
             glideFrom = from - to;
             // (under the banner of a match found there is no card: it is there at once)
-            gliding = glide && !stationTold && !wasTold && !GameSettings.ReduceShake && !ModeSelectOpen && Tab == LobbyTab.Play && stationRing != null
+            gliding = glide && !stationTold && !wasTold && !GameSettings.ReduceShake && !ModeSelectOpen && Tab == LobbyTab.Play && cardEmblem != null
                       && !float.IsNaN(glideFrom.x + glideFrom.y + lift.x + lift.y);
             landed = false;
             liftFrom = lift;
@@ -91,6 +90,11 @@ namespace ChessFight.Game
             float t = glideHeld >= 0f ? glideHeld : Time.unscaledTime - glideBegan;
             if (gliding && (t >= beat.Over || ModeSelectOpen || Tab != LobbyTab.Play || stationTold)) EndGlide();
             bool still = gliding && t < beat.Lift;   // where it was, as it was
+            if (cardEmblem != null)
+            {
+                cardEmblem.Held = still;
+                cardEmblem.Covered = ModeSelectOpen || Tab != LobbyTab.Play;
+            }
             bottomRight.EnableInClassList("st-row", stationUp && !stationTold && !still && stationHome.layout.height < LowPage);
             float shift = 0f;
             if (stationUp && (Visible(friendsPanel) || Visible(partyPanel) || ChattingWith != 0))
@@ -107,9 +111,9 @@ namespace ChessFight.Game
             if (gliding) Glide(t, beat, still);
         }
 
-        // Where the medallion of the card is on the page.
-        Vector2 MedalAt() => stationRing == null ? new Vector2(float.NaN, float.NaN)
-            : stationHome.WorldToLocal(stationRing.parent.LocalToWorld(stationRing.layout.center));
+        // Where the card has its medallion on the page: in the ring at the top centre, before the mode's name at the bottom right (R1169).
+        Vector2 MedalAt(bool inRing) => cardEmblem == null ? new Vector2(float.NaN, float.NaN)
+            : stationHome.WorldToLocal(cardEmblem.LocalToWorld(cardEmblem.Place(inRing)));
 
         void Glide(float t, StationFlight.Beats beat, bool still)
         {
@@ -119,9 +123,10 @@ namespace ChessFight.Game
             bottomRight.style.translate = new Translate(at.x, at.y);
 
             float wide = bottomRight.layout.width, tall = still && stationUp ? stationBlock.layout.height : modeCard.layout.height;   // (else its buttons are not there)
-            Vector2 medal = MedalAt(), corner = stationHome.WorldToLocal(bottomRight.LocalToWorld(Vector2.zero));
+            // It shuts on the medallion as it is there, and opens from it as it will be here.
+            Vector2 medal = MedalAt(stationUp != still), corner = stationHome.WorldToLocal(bottomRight.LocalToWorld(Vector2.zero));
             if (float.IsNaN(wide + tall + medal.x + medal.y + corner.x + corner.y)) return;
-            // The card's medallion draws in as the search begins: from where it is when the card shuts. (Not before the first layout here.)
+            // (not before the first layout here)
             if (still && stationUp && t > .1f) liftFrom = medal;
 
             // How far it is open: shut quicker and quicker, thrown open and then slower.
@@ -141,8 +146,8 @@ namespace ChessFight.Game
 
             flight.Show(new StationFlight.Moment
             {
-                Sword = GameModes.Sword(msModel.ModeKey), Up = stationUp, Time = t, From = liftFrom, To = medal - at,
-                Radius = stationRing.layout.width * .5f, Box = new Rect(corner.x, corner.y, wide, tall), Left = corner.x + left, Right = corner.x + right,
+                Sword = GameModes.Sword(msModel.ModeKey), Up = stationUp, Time = t, From = liftFrom, To = MedalAt(stationUp) - at,
+                Radius = cardEmblem.RingSize, Box = new Rect(corner.x, corner.y, wide, tall), Left = corner.x + left, Right = corner.x + right,
             });
             if (landed || after < 0f) return;
             landed = true;
@@ -197,6 +202,9 @@ namespace ChessFight.Game
             if (seconds < 0f) SettleStation();
             StepStation();
         }
+
+        // Another mode was picked so long ago (LobbyArt.ModeEmblem); less than 0: by the clock again.
+        public void PreviewPick(float seconds) => cardEmblem?.HoldPick(seconds);
 
         public void SettleStation()
         {

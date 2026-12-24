@@ -45,6 +45,10 @@ namespace ChessFight.PawnRush.Editor
             ("2_codex_knight_white", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(0); hud.SelectCodex(PieceKind.Knight, 0); }),
             // R1135: the same piece in 소드 파이트, its sword in its hand; the king and the pawn each play one mode only.
             ("2b_codex_knight_sword", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Knight, 0); }),
+            // R1158: the skills' pictures, the white and the black team's, both modes.
+            ("2m_codex_rook_white", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(0); hud.SelectCodex(PieceKind.Rook, 0); }),
+            ("2n_codex_queen_black", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(0); hud.SelectCodex(PieceKind.Queen, 1); }),
+            ("2o_codex_bishop_sword_black", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Bishop, 1); }),
             // The skin worn in 꾸미기 is in its hand here too, and its own sword again once it is taken off.
             ("2c_codex_rook_skin", () => { if (!CourtCloset.Worn(37)) CourtCloset.Wear(37); hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Rook, 0); }),
             ("2d_codex_rook_own", () => { Is("도감: the skin worn, in the hand", InHand("Skin Sword")); if (CourtCloset.Worn(37)) CourtCloset.Wear(37); hud.SelectCodex(PieceKind.Rook, 0); }),
@@ -157,16 +161,22 @@ namespace ChessFight.PawnRush.Editor
             ("12t4_film_chat", () => { Press("party-close"); hud.ChattingWith = 12; }),
             ("12t5_film_settled", () => hud.ChattingWith = 0),
             ("12t6_film", () => { Crowd(false); Stand(false); hud.Render(SwordCard()); }), ("12t7_film", () => { }), ("12t8_film", () => { }), ("12t9_film", () => { }),
-            // its two fights take turns, and either may come first: opened with the second, round the end of the file into the first, and opened with the first
+            // its four fights take turns, and any may come first: opened with the second, round the end of the file into the first, and opened with the first, the third and the fourth
             ("12u0_rush_between", () => hud.Render(Picking(GameModes.KingRush.Key, 5, true))),
-            ("12u1_second_first", () => { FightFirst(true); hud.Render(Picking(GameModes.SwordFight.Key, 4, true)); }), ("12u2_second", () => { }), ("12u3_second", () => { }), ("12u4_second", () => { }),
+            ("12u1_second_first", () => { FightFirst(1); hud.Render(Picking(GameModes.SwordFight.Key, 4, true)); }), ("12u2_second", () => { }), ("12u3_second", () => { }), ("12u4_second", () => { }),
             ("12u5_second", () => { long at = FightFrame(); lines.Add("opened with the second fight: frame " + at); Is("the second fight came first", at >= 725 && at < 1439); }),
-            ("12u6_round", () => FightTo(1400)), ("12u7_round", () => { }), ("12u8_round", () => { }), ("12u9_round", () => { }), ("12ua_round", () => { }), ("12ub_round", () => { }),
-            ("12uc_round", () => { long at = FightFrame(); lines.Add("round the end: frame " + at); Is("the first fight follows the second", at >= 0 && at < 725); }),
+            ("12u6_round", () => FightTo(2802)), ("12u7_round", () => { }), ("12u8_round", () => { }), ("12u9_round", () => { }), ("12ua_round", () => { }), ("12ub_round", () => { }),
+            ("12uc_round", () => { long at = FightFrame(); lines.Add("round the end: frame " + at); Is("the first fight follows the last", at >= 0 && at < 725); }),
             ("12ud_rush_between", () => hud.Render(Picking(GameModes.KingRush.Key, 5, true))),
-            ("12ue_first_first", () => { FightFirst(false); hud.Render(SwordCard()); }), ("12uf_first", () => { }), ("12ug_first", () => { }), ("12uh_first", () => { }),
+            ("12ue_first_first", () => { FightFirst(0); hud.Render(SwordCard()); }), ("12uf_first", () => { }), ("12ug_first", () => { }), ("12uh_first", () => { }),
             ("12ui_first", () => { long at = FightFrame(); lines.Add("opened with the first fight: frame " + at); Is("the first fight came first", at >= 0 && at < 725); }),
-            ("12uj_toss", () => { int two = Tosses(40); lines.Add("40 openings: the second fight first in " + two); Is("either fight comes first by chance", two > 5 && two < 35); }),
+            ("12uj_rush_between", () => hud.Render(Picking(GameModes.KingRush.Key, 5, true))),
+            ("12uk_third_first", () => { FightFirst(2); hud.Render(Picking(GameModes.SwordFight.Key, 4, true)); }), ("12ul_third", () => { }), ("12um_third", () => { }), ("12un_third", () => { }),
+            ("12uo_third", () => { long at = FightFrame(); lines.Add("opened with the third fight: frame " + at); Is("the third fight came first", at >= 1439 && at < 2147); }),
+            ("12up_rush_between", () => hud.Render(Picking(GameModes.KingRush.Key, 5, true))),
+            ("12uq_fourth_first", () => { FightFirst(3); hud.Render(SwordCard()); }), ("12ur_fourth", () => { }), ("12us_fourth", () => { }), ("12ut_fourth", () => { }),
+            ("12uu_fourth", () => { long at = FightFrame(); lines.Add("opened with the fourth fight: frame " + at); Is("the fourth fight came first", at >= 2147 && at < 2841); }),
+            ("12uv_toss", () => { var first = Tosses(40); lines.Add("40 openings, how often each fight came first: " + string.Join(", ", first)); Is("any fight comes first by chance", System.Array.TrueForAll(first, n => n > 0)); }),
             ("12c_lobby_version", () => hud.Render(Picking(GameModes.PawnRushFun.Key, 6, true))),
             ("12d_lobby_too_big", () => { var m = Picking(GameModes.SwordFight.Key, 5, true); m.LeastMatchSize = m.PartySize = 5; hud.Render(m); }),
             ("12e_lobby_member", () => hud.Render(Picking(GameModes.KingRush.Key, 5, false))),
@@ -242,6 +252,16 @@ namespace ChessFight.PawnRush.Editor
             ("15c_press_match", () => { Press("rc-row", 1); Is("a match opens", hud.RecordDetailOpen); }),
             ("15d_press_list", () => { Press("rd-back"); Is("‹ 목록으로", !hud.RecordDetailOpen); }),
             ("15e_press_rank", () => { Press("lt-rank"); Is("순위", hud.Tab == LobbyTab.Rank); }),
+            // R1161: this player's line under the list goes to 내 주변; the arrow keys turn the pages.
+            ("15e2_press_pin", () => { Press("rk-pin-row"); Is("내 주변", hud.RankingScope == RankScope.Around); }),
+            ("15e3_key_page", () => { hud.SelectRanking(RankBoard.PawnRush, RankScope.Global); Key(KeyCode.RightArrow); }),
+            ("15e4_key_page", () => { Is("right arrow: the second page", hud.RankingPage == 1); Key(KeyCode.LeftArrow); }),
+            ("15e5_key_page", () => Is("left arrow: the first page again", hud.RankingPage == 0)),
+            // The rules: the icon opens them over the list, again closes them; Esc closes them and stays on the page.
+            ("15e6_press_rules", () => { Press("rk-info"); Is("the icon opens the rules", hud.RulesOpen); }),
+            ("15e7_press_rules", () => { Press("rk-info"); Is("the icon again closes them", !hud.RulesOpen); Press("rk-info"); }),
+            ("15e8_key_rules", () => Key(KeyCode.Escape)),
+            ("15e9_key_rules", () => Is("Esc closes the rules only", !hud.RulesOpen && hud.Tab == LobbyTab.Rank)),
             ("15f_press_mine", () => { Press("rk-tab", 1); Press("rk-scope", 2); Press("lt-mine"); Is("내 전적", hud.Tab == LobbyTab.Record); }),
             ("15g_press_back", () => { Press("lt-rank"); Press("lt-back"); Is("돌아가기", hud.Tab == LobbyTab.Play); }),
             ("15h_press_gear", () =>
@@ -480,7 +500,7 @@ namespace ChessFight.PawnRush.Editor
 
         // ModeFilm's own: which fight comes first when the sword film is opened next, where the film is, and to go there.
         const System.Reflection.BindingFlags Kept = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-        static void FightFirst(bool second) => typeof(ModeFilm).GetField("second", Kept).SetValue(null, second);
+        static void FightFirst(int fight) => typeof(ModeFilm).GetField("fight", Kept).SetValue(null, fight);
         static UnityEngine.Video.VideoPlayer FightPlayer()
         {
             var film = (ModeFilm)typeof(ModeFilm).GetField("current", Kept).GetValue(null);
@@ -488,18 +508,18 @@ namespace ChessFight.PawnRush.Editor
         }
         static long FightFrame() { var player = FightPlayer(); return player == null ? -1 : player.frame; }
         static void FightTo(long at) { var player = FightPlayer(); if (player != null) player.frame = at; }
-        // The film opened and let go so many times: how often the second fight would have come first.
-        static int Tosses(int times)
+        // The film opened and let go so many times: how often each fight would have come first.
+        static int[] Tosses(int times)
         {
-            int two = 0;
+            var first = new int[4];
             for (int i = 0; i < times; i++)
             {
                 var player = FightPlayer();
                 if (player != null) Object.DestroyImmediate(player.gameObject);
-                if ((bool)typeof(ModeFilm).GetField("second", Kept).GetValue(null)) two++;
+                first[(int)typeof(ModeFilm).GetField("fight", Kept).GetValue(null)]++;
                 ModeFilm.Show(ModeFilm.SwordVideo);
             }
-            return two;
+            return first;
         }
 
         // The lobby's own field.
@@ -1322,7 +1342,7 @@ namespace ChessFight.PawnRush.Editor
                     else errors.Add("the string table has no column '" + switchTo + "'");
                     switchTo = null;
                 }
-                if (held == 0) { DropOver(run[index].name); run[index].show(); hud.SettleStation(); }
+                if (held == 0) { DropOver(run[index].name); run[index].show(); hud.SettleStation(); if (!Filmed(run[index].name)) hud.PreviewPick(-1f); }
                 if (++held < (index == 0 ? FirstHold : Filmed(run[index].name) ? FilmHold : HoldFrames)) return;
                 held = 0;
                 if (Filmed(run[index].name)) { Save(run[index++].name); return; }

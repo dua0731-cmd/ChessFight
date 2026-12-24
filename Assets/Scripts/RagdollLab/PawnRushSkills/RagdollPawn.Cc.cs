@@ -21,7 +21,7 @@ namespace ChessFight.RagdollLab
     ///   묶임 (BoundHop)      legs tied: no walking, the jump key hops it 1.2 m (one every 0.5 s)
     ///   묶임 (BoundRoot)     feet stuck where it is (a pit, a pin): no walking, no jumping; the arms still work
     ///   미끌미끌 (Slippery)  speeding up, stopping and turning take only 20%
-    ///   쪼꼬미 (Tiny)        drawn at half size (PawnRushSkillFx), base match: move and jump speeds 50%, pushed twice as far
+    ///   쪼꼬미 (Tiny)        drawn at half size (PawnRushSkillFx), base match: moves at 40%, jumps at 50% speed, pushed twice as far
     ///
     /// Two more from the skills the user wrote (USER_SKILLS 3장, 11-26):
     ///
@@ -333,6 +333,10 @@ namespace ChessFight.RagdollLab
             body.MovePosition(at);
             body.MoveRotation(rotation);
         }
+
+        /// <summary>R1165: the box of this piece's own flat top (<see cref="HoldFlatTop"/>; only on the PC that drives it). To the
+        /// others it is a floor; what looks for the floor under this piece goes past it.</summary>
+        public bool IsOwnFlatTop(Collider c) => flatTop != null && c != null && c.gameObject == flatTop;
 
         /// <summary>Every step before anything else (RagdollPawn.FixedUpdate): a frozen piece keeps exactly its pose and
         /// place, and its clock runs; true while it is held (the step does nothing else).</summary>

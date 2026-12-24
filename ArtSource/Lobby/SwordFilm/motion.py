@@ -27,7 +27,7 @@ class Track:
             k.append([t,v,e,0])
         s.last=max(s.last,t); return s
     HZ=480; PRE=.5
-    SIG=dict(x=.034,z=.034,y=.014,face=.034,lean=.040,roll=.045,flip=.03,sq=.028,hy=.024,hp=.024,by=.022,bp=.022,oy=.03,op=.03,cy=.022,cp=.022,tuck=.035)
+    SIG=dict(x=.034,z=.034,y=.014,face=.034,lean=.040,roll=.045,flip=.03,sq=.028,hy=.024,hp=.024,by=.022,bp=.022,oy=.03,op=.03,cy=.022,cp=.022,tuck=.035,big=.05)
     def bake(s):
         T=np.arange(-s.PRE,END+s.PRE,1/s.HZ); s.T=T; s.b={}
         for n,k in s.k.items():

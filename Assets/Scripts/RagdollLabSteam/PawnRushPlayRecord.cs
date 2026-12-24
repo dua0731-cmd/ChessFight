@@ -287,6 +287,7 @@ namespace ChessFight.RagdollLab.Net
             matchNumber++;
             part = 0;
             fileRole = "";
+            selfSeat = "";   // R1149: the next match's own is looked up again - the last match's stood in the records of 12-22
             seats.Clear();
             byPawn.Clear();
             beatIds.Clear();

@@ -78,6 +78,8 @@ namespace ChessFight.RagdollLab
         public Func<int, int, bool> Apply;
         /// <summary>The piece this player plays now (the piece cheat's button); unset: no button.</summary>
         public Func<PieceKind> MyPiece;
+        /// <summary>This player's team, whose pictures are shown (R1158); unset: white's.</summary>
+        public Func<int> MyTeam;
         /// <summary>This player may change the options at the right (the room's manager); unset: yes.</summary>
         public Func<bool> Manager;
         /// <summary>A change made through <see cref="Send"/> or <see cref="Apply"/> is kept on this PC as well (R965: the room
@@ -145,7 +147,10 @@ namespace ChessFight.RagdollLab
         GUIStyle label, small, smallOne, smallRight, title, cardName, cardNameWrap, nameBig, center, emptyText, keyHead, glyph, glyphList, tabName, tiny;
         GUIContent measure;
         Texture2D white;
-        readonly Dictionary<(string, int, int), string> fitted = new Dictionary<(string, int, int), string>();
+        // R1149: one for the run, as the window's two fonts: made anew every match, every letter of the window was drawn into them again
+        // (0.5 s as a room's manager first opened it, in the logs of 12-22).
+        static readonly Dictionary<(string, int, int), string> fitted = new Dictionary<(string, int, int), string>();
+        static Font letters, symbols;
         readonly int[] slotIndex = new int[PawnRushLoadout.Slots];
         readonly int[] rowIndex = new int[PawnRushLoadout.Rows];
 
@@ -162,9 +167,10 @@ namespace ChessFight.RagdollLab
         const float StripW = 88f, OptW = 272f, Gap = 14f, HeadH = 44f, CardMinW = 232f, CardH = 118f, CardGap = 10f, GroupH = 28f,
                     PanelW = 392f;
 
-        // The skills' pictures (Tools/SkillIcons), by skill number, loaded when first shown.
+        // The skills' pictures (Tools/SkillIcons), by skill number, loaded when first shown: the white team's, and the black
+        // team's in "Black/" (R1158: the same drawings with the pieces' colours changed over).
         const string IconFolder = "PawnRushSkillIcons/";
-        static readonly Dictionary<int, Texture2D> icons = new Dictionary<int, Texture2D>();
+        static readonly Dictionary<(int id, bool black), Texture2D> icons = new Dictionary<(int id, bool black), Texture2D>();
         static Texture2D unknownIcon;
         static bool unknownTried;
 
@@ -282,10 +288,12 @@ namespace ChessFight.RagdollLab
             }
             if (KeepsOwn && (Send != null || Apply != null))
             {
-                // Kept as it will be once made (R965: the manager's setup, for its next room).
-                var keep = new PawnRushLoadout();
-                keep.CopyFrom(Skills.loadout);
-                if (keep.Apply(op, value)) Save(keep);
+                // Kept as it will be once made (R965: the manager's setup, for its next room). R1149: always on what this PC had kept,
+                // never on the loadout being played - that is the same one when it plays its own, and else the game's (3, 2, 1 being
+                // counted, the host not answered yet) or the last manager's: one change then took the place of everything kept.
+                var own = new PawnRushSkillParams();
+                LoadSaved(own);
+                if (own.loadout.Apply(op, value)) Save(own.loadout);
             }
             if (Send != null)
             {
@@ -324,11 +332,48 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- drawing parts
 
+        static Font Letters() => letters != null ? letters : letters = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Arial" }, 13);
+
+        /// <summary>How many steps <see cref="PrewarmLetters"/> has.</summary>
+        internal const int LetterSteps = 6;
+
+        /// <summary>R1149: the window's letters put in its font behind a match's loading screen (PawnRushPrewarm, on the PC of the
+        /// room's manager), a frame each step: drawn as the window first opened, they stopped that PC for half a second (12-22) - and
+        /// the whole match, where it hosts. Each step asks for the ones before it again (a millisecond), so that none is put out as
+        /// the font's picture grows. In EnsureStyles' sizes.</summary>
+        internal static void PrewarmLetters(int step)
+        {
+            const string Fixed = "0123456789.,:%+-×…·()[]'?!~←①②③ABCDEFGKMQRSabcdefgkm폰나이트비숍룩퀸킹초중상급개발자러쉬스킬리차확정최종후보폐기옵션칸수지원궁극게이지치쿨타임해금밍바꿀있는사람물변경켬끔꺼짐모두방장만전체닫기어있음내";
+            var named = new HashSet<char>(Fixed);
+            foreach (var entry in PawnRushSkillBook.All) named.UnionWith(entry.name ?? "");
+            var every = new HashSet<char>(named);
+            foreach (var entry in PawnRushSkillBook.All)
+            {
+                every.UnionWith(PawnRushSkillBook.Card(entry.id) ?? "");
+                every.UnionWith(PawnRushSkillBook.How(entry.id) ?? "");
+            }
+            string names = string.Concat(named), all = string.Concat(every);
+            var font = Letters();
+            for (int i = 0; i <= step; i++)
+                switch (i)
+                {
+                    case 0: font.RequestCharactersInTexture(all, 11); break;
+                    case 1: font.RequestCharactersInTexture(all, 13); break;
+                    case 2: font.RequestCharactersInTexture(names, 13, FontStyle.Bold); break;
+                    case 3: font.RequestCharactersInTexture(names, 11, FontStyle.Bold); break;
+                    case 4: font.RequestCharactersInTexture(names, 17, FontStyle.Bold); break;
+                    case 5:
+                        font.RequestCharactersInTexture(Fixed, 10);
+                        foreach (int size in new[] { 12, 18, 24 }) font.RequestCharactersInTexture(Fixed, size, FontStyle.Bold);
+                        break;
+                }
+        }
+
         void EnsureStyles()
         {
             if (label != null) return;
-            var font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Arial" }, 13);
-            label = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13, richText = true, wordWrap = false, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip };
+            Letters();
+            label = new GUIStyle(GUI.skin.label) { font = letters, fontSize = 13, richText = true, wordWrap = false, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip };
             label.normal.textColor = Ink;
             small = new GUIStyle(label) { fontSize = 11, wordWrap = true, alignment = TextAnchor.UpperLeft };
             small.normal.textColor = Faint;
@@ -345,7 +390,7 @@ namespace ChessFight.RagdollLab
             emptyText = new GUIStyle(smallOne) { alignment = TextAnchor.MiddleCenter };
             keyHead = new GUIStyle(label) { fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             keyHead.normal.textColor = Lit;
-            var symbols = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI Symbol", "Malgun Gothic", "Arial Unicode MS" }, 34);
+            if (symbols == null) symbols = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI Symbol", "Malgun Gothic", "Arial Unicode MS" }, 34);
             glyph = new GUIStyle(GUI.skin.label) { font = symbols, fontSize = 28, alignment = TextAnchor.MiddleCenter };
             glyph.normal.textColor = Ink;
             glyphList = new GUIStyle(glyph) { fontSize = 22 };
@@ -478,8 +523,9 @@ namespace ChessFight.RagdollLab
             return unknownIcon;
         }
 
-        /// <summary>A skill's picture (the skill bar's and its sheet's, PawnRushSkillBar).</summary>
-        public static Texture2D SkillIcon(int id) => id != 0 ? IconOf(id) : null;
+        /// <summary>A skill's picture for a player of <paramref name="team"/> (the skill bar's and its sheet's,
+        /// PawnRushSkillBar).</summary>
+        public static Texture2D SkillIcon(int id, int team) => id != 0 ? IconOf(id, team) : null;
 
         /// <summary>A graded skill's cooldown under the room's cooldown option (0: none, or no grade): the 4판's by its grade,
         /// a 3판 one brought back by its own number.</summary>
@@ -490,25 +536,32 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A skill's picture: the one named after its PawnRushSkillIds constant, else its base skill's (a set's
-        /// variant), else the question mark.</summary>
-        static Texture2D IconOf(int id)
+        /// variant), else the question mark. The black team's own where there is one, else the white team's.</summary>
+        static Texture2D IconOf(int id, int team)
         {
-            if (icons.TryGetValue(id, out var tex)) return tex;
+            bool black = team == ChessFight.Gameplay.Teams.Black;
+            if (icons.TryGetValue((id, black), out var tex)) return tex;
             string name = PawnRushSkillFacts.IdName(id);
-            if (name != null) tex = Resources.Load<Texture2D>(IconFolder + name);
+            if (name != null) tex = Picture(name, black);
             int baseId = PawnRushSkillIds.BaseOf(id);
             string baseName = baseId != id ? PawnRushSkillFacts.IdName(baseId) : null;
-            if (tex == null && baseName != null) tex = Resources.Load<Texture2D>(IconFolder + baseName);
+            if (tex == null && baseName != null) tex = Picture(baseName, black);
             if (tex == null) tex = UnknownIcon();
-            icons[id] = tex;
+            icons[(id, black)] = tex;
             return tex;
+        }
+
+        static Texture2D Picture(string name, bool black)
+        {
+            var tex = black ? Resources.Load<Texture2D>(IconFolder + "Black/" + name) : null;
+            return tex != null ? tex : Resources.Load<Texture2D>(IconFolder + name);
         }
 
         /// <summary>The skill's picture in <paramref name="r"/> (a skill that is only a plan: the question mark; no
         /// pictures at all: its piece's glyph).</summary>
         void DrawIcon(Rect r, SkillEntry entry, float alpha = 1f)
         {
-            var tex = entry.built ? IconOf(entry.id) : UnknownIcon();
+            var tex = entry.built ? IconOf(entry.id, MyTeam != null ? MyTeam() : ChessFight.Gameplay.Teams.White) : UnknownIcon();
             var old = GUI.color;
             GUI.color = new Color(old.r, old.g, old.b, old.a * alpha);
             if (tex != null) GUI.DrawTexture(r, tex, ScaleMode.ScaleToFit, true);

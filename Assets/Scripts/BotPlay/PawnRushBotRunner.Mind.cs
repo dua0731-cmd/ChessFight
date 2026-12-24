@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Gameplay;
 using ChessFight.RagdollLab;
 using UnityEngine;
 using PawnState = ChessFight.RagdollLab.PawnState;
@@ -360,7 +361,8 @@ namespace ChessFight.BotPlay
             // (round 23: the pace only where nothing timed is near - WayPilot.Calm: on its floor, quiet around for 1.5 s, an
             // edge a metre off, no deck in its plan. r21-mr29 / r22-mr31 / mr32: with the body the clearing went from 34 - 36
             // rescues to 50 - 55 whatever the gaze; elsewhere it walks as the plan says)
-            if (!MindNoPace && (MindPaceAnywhere || (MindRaceClock ? wp.Calm(clock) : wp.Calm(smart.Now, MindQuiet))))
+            // (R1149: offline as it was measured, on the race's clock - cheap there)
+            if (!MindNoPace && (MindPaceAnywhere || (MindRaceClock || !ObstacleClock.Shared ? wp.Calm(clock) : wp.Calm(smart.Now, MindQuiet))))
             {
                 // the pace goes to the plan too (WayPilot.MindPace); the sprint stays the pilot's (its spells and the plan's
                 // speed go together), except that a bot in a hurry may hold it

@@ -432,6 +432,7 @@ namespace ChessFight.Game
                         {
                             Bind(GameKey.Spray, "스프레이", "발밑에 장착한 스프레이를 남깁니다."),
                             Bind(GameKey.YardRide, "탈것 타고 내리기", "연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다."),
+                            Bind(GameKey.Snow, "눈 뭉치기", "연습장의 눈 위에서 길게 눌러 눈을 뭉칩니다. 뭉친 뒤 한 번 더 길게 누르면 눈 속에 돌을 숨깁니다."),   // R1159
                             Bind(GameKey.Chat, "채팅 열기", "채팅 입력창을 엽니다."),
                             Bind(GameKey.Sheet, "경기 명단 (기보지)", "경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다."),
                             Bind(GameKey.Talk, "누르고 말하기", "누르고 있는 동안 음성이 전송됩니다."),
@@ -1204,18 +1205,31 @@ namespace ChessFight.Game
             var listen = Arrow(val, Loc.T("들어 보기"));
             listen.AddToClassList("s2-test");
             listen.clicked += () => { if (VoiceLevel != null) { VoiceEcho = !VoiceEcho; Refresh(); } };
-            refreshers.Add(() =>
+            float lookedAt = float.NegativeInfinity;
+            bool none = false;
+            (string, bool, bool)? drawn = null;
+            void State()
             {
                 bool steam = VoiceLevel != null;
                 string problem = "";
                 try { problem = VoiceProblem?.Invoke() ?? ""; } catch (Exception e) { Debug.LogException(e); }
-                if (problem == "" && !steam && Microphone.devices.Length == 0) problem = Loc.T("마이크가 없어요");
+                // R1168: with Steam too - its voice says nothing of a missing microphone, the meter just stood still. Only a
+                // look at the list of devices: nothing is recorded. The look takes 5 to 40 ms, so there is no second one while
+                // the meter moves.
+                if (lookedAt < 0f || Level <= 0f && Time.unscaledTime - lookedAt >= 5f) { lookedAt = Time.unscaledTime; none = Microphone.devices.Length == 0; }
+                if (problem == "" && none) problem = Loc.T("마이크가 없어요");
+                if (drawn == (problem, steam, VoiceEcho)) return;
+                drawn = (problem, steam, VoiceEcho);
                 note.text = problem;
                 note.style.display = problem != "" ? DisplayStyle.Flex : DisplayStyle.None;
                 meter.style.display = problem == "" ? DisplayStyle.Flex : DisplayStyle.None;
                 listen.SetEnabled(steam);
                 SetText(listen, Loc.T(!steam ? "Steam 필요" : VoiceEcho ? "그만 듣기" : "들어 보기"));
-            });
+            }
+            refreshers.Add(State);
+            // R1168: read again while the page is open. Steam says that an account may not use voice only once the microphone
+            // runs, a moment after the page is drawn; the note then never came (nor when the microphone was pulled out).
+            live.Add(State);
             meter.schedule.Execute(() =>
             {
                 int lit = Mathf.RoundToInt(Mathf.Clamp01(Level) * cells.Length);

@@ -9,6 +9,10 @@ namespace ChessFight.Game
         Transform Root { get; }
         // Seconds an emote takes, after which it starts over; 0 for what does not move by itself.
         float Length { get; }
+        // An emote that goes on by itself after that (a dance): its time only rises.
+        bool Loops { get; }
+        // Whether an emote's sounds are heard (R1164); not unless asked for.
+        bool Aloud { get; set; }
         // How tall an emote's actor is (metres).
         float Tall { get; }
         // An emote at that second, wherever and however big its root is by now; its effects face the camera.

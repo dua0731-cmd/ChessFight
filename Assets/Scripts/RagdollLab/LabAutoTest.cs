@@ -174,7 +174,7 @@ namespace ChessFight.RagdollLab
             ("GaitShape", GaitShape), ("Turn", Turn), ("NoAutoHop", NoAutoHop), ("JumpCheck", JumpCheck),
             ("JumpNoStack", JumpNoStack), ("SprintJump", SprintJump), ("GetUp", GetUp), ("Fall", Fall), ("Slope", Slope),
             ("DiveSlope", DiveSlope), ("Contact", Contact), ("GrabDrag", GrabDrag),
-            ("StruggleEscape", StruggleEscape), ("Climb", Climb), ("ClimbBugs", ClimbBugs),
+            ("StruggleEscape", StruggleEscape), ("StruggleTwoWays", StruggleTwoWays), ("Climb", Climb), ("ClimbBugs", ClimbBugs),
             ("ClimbSurfaces", ClimbSurfaces), ("ClimbMoves", ClimbMoves), ("DiveTackle", DiveTackle), ("Bar", Bar), ("Beam", Beam),
             ("WallClimb", WallClimb), ("Mechanics", Mechanics), ("Hook", HookChecks), ("Pioneer", PioneerChecks),
             ("Launch", LaunchChecks), ("Rope", RopeChecks), ("Status", StatusChecks),
@@ -1113,7 +1113,10 @@ namespace ChessFight.RagdollLab
             });
             bool stillHeld = victim.BeingHeld;
 
-            // Phase 2: mash it standing still, one click every 0.12 s. It should take 22-27 clicks (R1149).
+            // Phase 2: mash it standing still, one click every 0.12 s. It should take 22-27 clicks (R1155), or 26-33 when it
+            // is the repulsion that counts (R1155, 12-24: about 3.5 s at any pace; both ways side by side in StruggleTwoWays).
+            bool byForce = game.tuning.values.struggleByForce >= 0.5f;
+            int fewest = byForce ? 26 : 22, most = byForce ? 33 : 27;
             int plain = -1;
             float highest = 0f;
             yield return MashOut(holder, victim, Vector3.zero, false, n => plain = n, y => highest = Mathf.Max(highest, y));
@@ -1129,8 +1132,8 @@ namespace ChessFight.RagdollLab
             regrabbed &= victim.BeingHeld;
             int power = -1;
             yield return MashOut(holder, victim, Vector3.forward, true, n => power = n, y => highest = Mathf.Max(highest, y));
-            Report("버둥대기: 가만히 22~27번, 당기며 점프하면 더 빨리, 천천히 누르면 못 빠져나감",
-                caught && stillHeld && regrabbed && plain >= 22 && plain <= 27 && power >= 14 && power < plain
+            Report($"버둥대기: 가만히 {fewest}~{most}번, 당기며 점프하면 더 빨리, 천천히 누르면 못 빠져나감",
+                caught && stillHeld && regrabbed && plain >= fewest && plain <= most && power >= 14 && power < plain
                 && slow < 0 && slowHeld && highest < 1.2f,
                 $"잡힘 {caught}, 1초 가만히 둔 뒤에도 잡힘 {stillHeld}, 다시 잡힘 {regrabbed}, 탈출까지 클릭: 가만히 {plain}번 / 당기며 점프 {power}번 / "
                 + $"0.6초 간격 20초 {(slow < 0 ? "못 빠져나감" : slow + "번")} (끝까지 잡혀 있음 {slowHeld}), 버둥대는 동안 골반 최고 {highest:F2} m (튀어 오름 없음)");

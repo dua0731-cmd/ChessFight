@@ -123,7 +123,7 @@ namespace ChessFight.RagdollLab.Editor
                     Add("emotes: wear " + one.piece, 0.5f, () =>
                     {
                         GameEmotes.Stop(Pawn);
-                        Pawn.SetPiece(one.piece);
+                        Wear(one.piece);
                     });
                 }
                 Add("emotes: " + one.piece + " Ctrl+" + one.slot, 0.9f, () => Command(one.slot));
@@ -148,14 +148,14 @@ namespace ChessFight.RagdollLab.Editor
                 Check("EM5 the pawn stood where it was through them (the emote only draws)", Flat(Pawn.Hips.position - stand).magnitude < 0.5f,
                       "moved " + F(Flat(Pawn.Hips.position - stand).magnitude) + " m");
                 GameEmotes.Stop(Pawn);
-                Pawn.SetPiece(PieceKind.King);
+                Wear(PieceKind.King);
             });
             Add("emotes: the king", 0.9f, () =>
             {
                 int before = emoteMoments;
                 Command(SlotOf(EmoteSlots.Basic));
                 Check("EM6 the king has no emotes: nothing starts", !Emoting(Pawn) && emoteMoments == before, "moments " + (emoteMoments - before));
-                Pawn.SetPiece(PieceKind.Pawn);
+                Wear(PieceKind.Pawn);
             });
             Add("emotes: the dance", 0.9f, () => Command(SlotOf(EmoteSlots.Joy)));
             Add("emotes: walking off ends it", 2.6f, () =>

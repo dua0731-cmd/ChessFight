@@ -1,0 +1,530 @@
+[
+{
+"id": "Early_1-1_RoyalWaterGarden",
+"name": "왕실 수로 정원",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+-61.0
+],
+"exit": [
+0.0,
+2.8,
+72.5
+],
+"exitYaw": 0.0
+},
+{
+"id": "Early_1-2_RoyalCarriageYard",
+"name": "왕실 마차뜰",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+-16.0
+],
+"exit": [
+0.0,
+7.0,
+181.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Early_1-3_FlagDrillYard",
+"name": "깃발 연무뜰",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+12.0,
+136.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Early_1-4_KnightStables",
+"name": "나이트 마구간",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+11.5,
+106.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Early_1-5_RookRampart",
+"name": "룩 성벽길",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+30.0,
+147.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Early_A_Paint",
+"name": "정문 의장 광장",
+"kind": 1,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+36.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Early_C_Drawbridge",
+"name": "해자 도개교",
+"kind": 1,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+36.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Early_D_Capstan",
+"name": "정문 쇠살문 누각",
+"kind": 1,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+36.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Final_AudienceHall",
+"name": "국왕 알현실",
+"kind": 2,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+22.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Final_AudienceHall_B_Cathedral",
+"name": "국왕 알현실 B · 대성당",
+"kind": 2,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+64.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Final_AudienceHall_C_Rotunda",
+"name": "국왕 알현실 C · 원형 돔",
+"kind": 2,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+44.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Final_AudienceHall_D_GiantThrone",
+"name": "국왕 알현실 D · 거인의 왕좌",
+"kind": 2,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+44.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Final_AudienceHall_E_ThroneStair",
+"name": "국왕 알현실 E · 왕좌 계단",
+"kind": 2,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+50.02
+],
+"exitYaw": 0.0
+},
+{
+"id": "Final_AudienceHall_Temp",
+"name": "국왕 알현실 (임시)",
+"kind": 2,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+20.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Final_WarRoom",
+"name": "국왕 작전실",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+-22.5
+],
+"exit": [
+0.0,
+1.2,
+31.07
+],
+"exitYaw": 0.0
+},
+{
+"id": "Late_3-0_TempFloor",
+"name": "후반 장애물 (임시 바닥)",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+24.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Late_3-1_RoyalLibrary",
+"name": "왕의 서재",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+-151.0
+],
+"exit": [
+0.0,
+0.0,
+171.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Late_3-2_RoyalObservatory",
+"name": "왕실 천문대 (회색 상자)",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+9.0,
+20.0,
+130.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Late_3-3_RoyalVault",
+"name": "왕실 금고실",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+9.6,
+207.4
+],
+"exitYaw": 0.0
+},
+{
+"id": "Late_3-4_RoyalWardrobe",
+"name": "왕실 옷방",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+16.8,
+187.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Late_3-5_KingsCabinet",
+"name": "국왕 집무실",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+22.0,
+56.6
+],
+"exitYaw": 0.0
+},
+{
+"id": "Late_G_KingEscort",
+"name": "왕의 행차 회랑",
+"kind": 1,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+36.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Late_H_Checkmate",
+"name": "국왕 체스 홀",
+"kind": 1,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+36.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Late_I_CheckBlock",
+"name": "국왕 침실",
+"kind": 1,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+36.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Mid_2-1_GrandStairHall",
+"name": "대계단 현관홀",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+-12.0
+],
+"exit": [
+0.0,
+15.0,
+158.3
+],
+"exitYaw": 0.0
+},
+{
+"id": "Mid_2-2_RoyalClockTower",
+"name": "왕실 시계탑",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+8.0,
+74.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Mid_2-4_GrandBanquetHall",
+"name": "대연회장",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+16.0,
+72.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Mid_2-5_RoyalKitchen",
+"name": "왕궁 주방",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+-30.0,
+6.2,
+112.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Mid_2-6_PortraitGallery",
+"name": "왕실 초상화 회랑",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+18.5,
+160.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Mid_B_Planks",
+"name": "보수 중인 동관",
+"kind": 1,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+36.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Mid_E_Bells",
+"name": "왕궁 서고",
+"kind": 1,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+36.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Mid_F_EnPassant",
+"name": "대무도회장",
+"kind": 1,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+36.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Mid_J_KnightPads",
+"name": "왕궁 세탁장",
+"kind": 1,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+0.0,
+36.0
+],
+"exitYaw": 0.0
+}
+]

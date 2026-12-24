@@ -269,7 +269,7 @@ namespace ChessFight.BotPlay
             wayPilot?.Reset("respawn");
         }
 
-        /// <summary>R1150: every plan dropped where it stands (it is stuck, not put back: its social life goes on).</summary>
+        /// <summary>R1156: every plan dropped where it stands (it is stuck, not put back: its social life goes on).</summary>
         public void Replan(string why)
         {
             ResetPlans(why);
@@ -277,7 +277,7 @@ namespace ChessFight.BotPlay
             wayPilot?.Reset(why);
         }
 
-        /// <summary>R1150: walked by the route's rules now, not the planner's (what the way pilot last held is old).</summary>
+        /// <summary>R1156: walked by the route's rules now, not the planner's (what the way pilot last held is old).</summary>
         public bool OnRoute => eyesRoute == null;
 
         void ResetPlans(string why)
@@ -1447,7 +1447,8 @@ namespace ChessFight.BotPlay
         {
             var input = default(PawnInput);
             Intent = ownDive ? "일어나기" : "넘어짐";
-            if (ownDive && tapUp && T - divedAt > .18 && pawn.HorizontalSpeed < 3f && T >= nextTap)
+            // (only while it lies: a press on its last step of getting up is a jump on its first step up - R1152)
+            if (ownDive && tapUp && pawn.State == PawnState.Ragdoll && T - divedAt > .18 && pawn.HorizontalSpeed < 3f && T >= nextTap)
             {
                 input.jump = true;
                 nextTap = T + .12;
@@ -1457,7 +1458,7 @@ namespace ChessFight.BotPlay
 
         // Held: a moment's surprise (0.6-1.8 s), then a click every 0.65-0.95 TapEvery with a jump every third one, pulling away
         // from the captor - or against the way it hauls when that is toward the water (TutorialBots.cs:133-146; the struggle
-        // counts both as pulling, RagdollPawn.cs:1916-1921). R1149: the game's meter is 24 clicks now (x1.25 pulling, x1.15
+        // counts both as pulling, RagdollPawn.cs:1916-1921). R1155: the game's meter is 24 clicks now (x1.25 pulling, x1.15
         // jumping, was 9), so bots click at a person's mashing rate (5-7 a second; it was 1-1.5 TapEvery) or they would hang
         // on for 5-8 s. Worked out, not measured: free of a person ~3-4 s after the grab for a good bot, ~5-6 s a novice.
         PawnInput Struggle()

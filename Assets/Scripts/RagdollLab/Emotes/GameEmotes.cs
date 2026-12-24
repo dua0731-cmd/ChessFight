@@ -27,6 +27,9 @@ namespace ChessFight.RagdollLab
         /// <summary>Emotes started on this screen (the checks read it).</summary>
         public static int Started { get; private set; }
 
+        /// <summary>One started on this screen: the pawn and its number (0 basic .. 4 rage). The yard's eagles answer it.</summary>
+        public static event System.Action<RagdollPawn, int> Shown;
+
         static void OnFx(SkillFxEvent e)
         {
             // 12-05, the tease loop (PawnRushBlame): a word about who made whom fall, not something the pawn does - it must
@@ -60,7 +63,11 @@ namespace ChessFight.RagdollLab
                 case PieceKind.Queen: on = QueenEmoteShow.Play(pawn, QueenEmoteCatalog.All[emote], ground, facing); break;
                 default: return false;
             }
-            if (on) Started++;
+            if (on)
+            {
+                Started++;
+                Shown?.Invoke(pawn, emote);
+            }
             return on;
         }
 

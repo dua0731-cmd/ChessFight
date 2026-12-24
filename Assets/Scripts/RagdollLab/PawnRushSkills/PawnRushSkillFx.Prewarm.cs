@@ -28,6 +28,21 @@ namespace ChessFight.RagdollLab
             finally { Random.state = random; }
         }
 
+        /// <summary>R1149: what the first new skill's moment made on every screen at once, right after the go (0.2 - 0.3 s; the first
+        /// JyStep in the logs of 12-22, on all four PCs), one part a step: its pictures with half of its sounds (made in code,
+        /// some 50 s of them), then the other half.</summary>
+        internal const int PrewarmSoundSteps = 2;
+        internal void PrewarmSounds(int step)
+        {
+            var random = Random.state;
+            try
+            {
+                if (step == 0) S3Build();
+                else UltSoundsBuild();
+            }
+            finally { Random.state = random; }
+        }
+
         void PrewarmCourseParts(System.Action<Material, Mesh> draw, List<Object> made)
         {
             void Pair(Material m, Mesh mesh)

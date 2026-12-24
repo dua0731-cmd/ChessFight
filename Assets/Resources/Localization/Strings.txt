@@ -115,6 +115,8 @@ STEAM 오프라인	STEAM OFFLINE	STEAM 离线	STEAM НЕ В СЕТИ
 {0} 비공개 방	{0} private room	{0}私人房间	{0}: закрытая комната
 상대를 찾는 중	Finding opponents	正在寻找对手	Поиск соперников
 파티원들이 경기를 마치기를 기다리는 중	Waiting for your party to finish their match	正在等待队友结束比赛	Ждём, пока группа закончит матч
+파티 매칭 중	Party in matchmaking	队伍匹配中	Группа ищет матч
+파티원들이 상대를 찾는 중	Your party is finding an opponent	队友正在寻找对手	Ваша группа ищет соперников
 파티장이 방을 찾는 중...	The party leader is finding a room...	队长正在寻找房间...	Лидер группы ищет комнату...
 상대 팀 찾는 중	Finding an opposing team	正在寻找对方队伍	Поиск команды соперников
 경기를 시작합니다!	The match is starting!	比赛即将开始！	Начинаем матч!
@@ -268,7 +270,7 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 왕의 반격	Royal Riposte	王之反击	Ответный удар
 꼬치 베기	Skewer Slash	串刺斩	Сквозной удар
 열린 파일 포격	File Barrage	开放线炮击	Обстрел линии
-관통 핀	Piercing Pin	穿透牵制	Связка-укол
+두 칼 던지기	Twin Throw	双剑投掷	Два клинка
 포크 강하	Fork Dive	捉双突袭	Вилка с неба
 (폰은 스킬 없음)	(Pawns have no skill)	（兵没有技能）	(У пешки нет навыка)
 왕의 귀환	King's Return	王者归来	Возврат короля
@@ -301,27 +303,33 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 내 {0} 순위	My {0} rank	我的{0}排名	Мой рейтинг: {0}
 {0}위	#{0}	第 {0} 名	№{0}
 순위 규칙	Ranking rules	排名规则	Правила рейтинга
-폰 러쉬와 소드 파이트는 순위를 따로 집계합니다.	Pawn Rush and Sword Fight are ranked separately.	兵卒冲锋和剑斗分别排名。	У каждого режима свой рейтинг.
-모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다.	Play {0}+ ranked matches in a mode to be ranked in it.	在某模式中进行 {0} 场以上排位赛即可上榜。	Для рейтинга нужно {0}+ рейтинговых матчей.
-봇 없는 {0} 대 {0} 이상의 랜덤 매칭이 순위 판입니다.	Ranked: Quick match, no bots, {0} vs {0} or more.	没有机器人的 {0} 对 {0} 及以上随机匹配即为排位赛。	Рейтинговый матч: быстрая игра без ботов, от {0} на {0}.
-누적 승률 순이며, 같으면 판수가 많은 쪽이 위입니다.	Ordered by overall win rate; ties go to whoever played more.	按累计胜率排序，胜率相同时场数多者在前。	Порядок: процент побед, затем число матчей.
-시즌 없이 누적되며, 이탈하면 패배로 처리됩니다.	No seasons; leaving a match counts as a loss.	无赛季，持续累计；中途退出记为失败。	Без сезонов; выход из матча — поражение.
-{0}일간 쉬어도 순위는 유지되며 '쉬는 중'으로 표시됩니다.	After {0} days away you keep your place, shown as 'Resting'.	{0} 天未游玩仍保留名次，并显示为“休息中”。	После {0} дн. без игр место сохраняется с пометкой «Отдых».
+승패	Record	胜负	Итоги
+순위 판수	Ranked matches	排位场数	Рейтинговые матчи
+{0}판, 승률 {1}%	{0} matches, {1}% won	{0} 场，胜率 {1}%	Матчи: {0}, побед {1}%
+아직 순위 판이 없습니다	No ranked matches yet	还没有排位赛	Рейтинговых матчей пока нет
+대상	Counted	计入	Зачёт
+봇 없는 {0} 대 {0} 이상 랜덤 매칭만 셉니다	Only quick matches with no bots, {0} vs {0} or more	只计入没有机器人的 {0} 对 {0} 及以上随机匹配	Только быстрая игра без ботов, от {0} на {0}
+조건	Needed	条件	Условие
+그 모드의 순위 판을 {0}판 이상 하면 오릅니다	{0}+ ranked matches in that mode	该模式 {0} 场以上排位赛	От {0} рейтинговых матчей в этом режиме
+순서	Order	排序	Порядок
+승률 순이며, 같으면 판수가 많은 쪽이 먼저입니다	Win rate, then most matches	累计胜率，相同时场数多者在前	Процент побед, затем число матчей
+이탈	Leaving	退出	Выход
+패배로 처리합니다	Counts as a loss	记为失败	Засчитывается поражение
+휴식	Breaks	休息	Перерыв
+{0}일을 쉬어도 순위가 유지됩니다	You keep your rank after {0} days away	{0} 天未游玩仍保留名次	Место сохраняется и после {0} дней
+갱신	Updated	更新	Данные
+경기가 끝날 때마다 갱신합니다	After every match	每场比赛结束后	После каждого матча
+기물	Piece	棋子	Фигура
+판수	Matches	场数	Матчи
+승수	Wins	胜场	Победы
+내 주변 보기	See nearby	查看附近	Кто рядом
 순위표	Rankings	排行榜	Лидеры
 내 주변	Nearby	我的附近	Рядом
-플레이어 (가장 많이 쓴 기물)	Player (most played piece)	玩家（最常用棋子）	Игрок (самая частая фигура)
-누적 승률	Win rate	累计胜率	Процент побед
-순위 판 전적	Ranked (wins)	排位赛战绩	Матчи (победы)
 마지막 경기	Last match	最近比赛	Последний матч
-Steam 순위표는 경기가 끝날 때마다 갱신됩니다	The Steam leaderboard updates after every match	Steam 排行榜在每场比赛结束后更新	Таблица лидеров Steam обновляется после каждого матча
 {0}승 {1}패 {2}무	{0} W {1} L {2} D	{0} 胜 {1} 负 {2} 平	{0} В {1} П {2} Н
 {0}승 {1}패	{0} W {1} L	{0} 胜 {1} 负	{0} В {1} П
 {0}판	{0} matches	{0} 场	{0}
 순위 판 {0}판을 더 하면\n순위에 오릅니다	{0} more ranked\nmatches to go	再进行 {0} 场排位赛\n即可上榜	Ещё {0} рейтинговых\nматчей до рейтинга
-현재 승률 {0}% ({1})\n{2}판을 채우면 그때 승률로 순위에 오릅니다	Win rate now {0}% ({1})\nAt {2} matches you're ranked with that win rate	当前胜率 {0}%（{1}）\n满 {2} 场后按当时胜率上榜	Сейчас побед {0}% ({1})\nПосле {2} матчей вы попадёте в рейтинг с этим процентом
-승률 <color=#F3EBDD>{0}%</color>	Win rate <color=#F3EBDD>{0}%</color>	胜率 <color=#F3EBDD>{0}%</color>	Доля побед <color=#F3EBDD>{0}%</color>
-{0}판 {1}	{0} matches, {1}	{0} 场 {1}	Матчи: {0}, {1}
-{0}판 {1}%, {2}	{0} matches {1}%, {2}	{0} 场 {1}%，{2}	Матчи: {0}, {1}%, {2}
 Steam에 연결하면 순위를 볼 수 있습니다	Connect to Steam to see the rankings	连接 Steam 后即可查看排名	Подключитесь к Steam, чтобы увидеть рейтинг
 순위를 불러오는 중입니다…	Loading rankings…	正在加载排名…	Загрузка рейтинга…
 Steam 순위표를 불러오지 못했습니다	Couldn't load the Steam leaderboard	无法加载 Steam 排行榜	Не удалось загрузить таблицу лидеров Steam
@@ -375,7 +383,7 @@ Steam 순위표를 받지 못했어요. 잠시 뒤에 다시 볼게요.	Couldn't
 승리	Winner	胜利	Победитель
 {0}위 {1}	#{0} {1}	第 {0} 名 {1}	№{0} {1}
 점수 흐름	Score	得分走势	Счёт
-내가 떨어짐	My falls	我的坠落	Мои падения
+내가 떨어짐	My falls	我的坠落	Падения
 떨어뜨림	Knockouts	击落	Сбросы
 나와 관련된 장외	Knockouts and falls involving me	与我相关的出界	Сбросы и падения с моим участием
 {0} 님을 떨어뜨림	Knocked out {0}	击落了 {0}	Сбросил игрока {0}
@@ -673,7 +681,7 @@ E 왕좌 계단	E Throne stair	E 王座阶梯	E Тронная лестница
 다른 플레이어가 결과를 보고 있어 방을 다시 여는 중이에요	reopening the room while others view results	其他玩家正在查看结果，房间正在重新开放	комната откроется снова, другие смотрят итоги
 결과를 보는 {0}명이 돌아오면 시작할 수 있어요	Can start once the {0} viewing results return	查看结果的 {0} 名玩家返回后即可开始	Можно начать, когда вернутся смотрящие итоги ({0})
 방으로	To room	返回房间	В комнату
-{0}초 뒤 자동으로 방으로	Back to the room in {0} s	{0} 秒后自动返回房间	В комнату через {0} с
+{0}초 뒤 방으로	Back to the room in {0} s	{0} 秒后自动返回房间	В комнату через {0} с
 방으로 가는 중	Going to the room	正在返回房间	Переход в комнату
 곧 방으로 돌아갑니다	Returning to the room shortly	即将返回房间	Скоро возвращение в комнату
 방으로 돌아가기	Back to room	返回房间	Вернуться в комнату
@@ -705,28 +713,31 @@ Steam 전송 오류: {0}	Steam send error: {0}	Steam 发送错误：{0}	Ошиб
 # --- Game/PawnRushResultHud.cs (the Pawn Rush result screen)
 미리보기    R 다시 재생    H 결과판 숨기기	Preview    R replay    H hide results	预览    R 重播    H 隐藏结果板	Предпросмотр    R повтор    H скрыть итоги
 결승	Finish	终点	Финиш
-순서	Order	顺序	Порядок
-승리 확정	Win sealed	胜局已定	Победа обеспечена
-승리 {0}/{1}	Win {0}/{1}	胜利 {0}/{1}	Победа {0}/{1}
-두 팀 모두 결승 인원을 채우지 못했어요	Neither team got enough players to the finish	两队都未凑够到达终点的人数	Ни одна команда не довела до финиша нужное число игроков
-{0} {1}명이 먼저 결승선을 넘었어요	{0} got {1} across the finish line first	{0} {1} 人率先越过终点线	{0} — первыми на финише: {1}
-{0}이 먼저 {1}명 결승선을 넘었어요	{0} got {1} across the finish line first	{0} 率先让 {1} 人越过终点线	{0} — первыми на финише: {1}
+승리 확정	Win sealed	胜局已定	Решающий
+두 팀 모두 결승 인원을 채우지 못했습니다	Neither team got enough players to the finish	两队都未凑够到达终点的人数	Ни одна команда не довела до финиша нужное число игроков
+{0} {1}명이 먼저 결승선을 넘었습니다	{0} got {1} across the finish line first	{0} {1} 人率先越过终点线	{0} первыми на финише: {1}
 경기 시간	Match time	比赛时间	Время матча
 미도착	Not finished	未到达	Не финишировал
 없음	None	无	Нет
 다시 매칭	Play again	再次匹配	Играть ещё
+파티장을 기다리는 중	Waiting for the party leader	等待队长	Ждём лидера группы
+매칭 정지, {0} 남음	Matchmaking blocked, {0} left	匹配已禁止，剩余 {0}	Подбор закрыт, осталось {0}
+파티원이 매칭 정지 중입니다	A party member is blocked from matchmaking	有队友被禁止匹配	Участнику группы закрыт подбор
+로비로 가서 바로 상대를 찾습니다	Back to the lobby to find the next match	返回大厅后立即匹配	В лобби и сразу в поиск
+파티원이 돌아오면 바로 상대를 찾습니다	Matchmaking starts as soon as your party is back	队友返回后立即开始匹配	Поиск начнётся, как только группа вернётся
+외 {0}명	and {0} more	等 {0} 人	и ещё {0}
 로비로	To lobby	返回大厅	В лобби
 결과판 숨기기	Hide results	隐藏结果板	Скрыть итоги
 결과판 보기	Show results	查看结果板	Показать итоги
 승리!	Victory!	胜利！	Победа!
 패배	Defeat	失败	Поражение
-{0}초 뒤 자동으로 로비로	Back to the lobby in {0} s	{0} 秒后自动返回大厅	В лобби через {0} с
-미리보기라 여기서 멈춰요	Preview: it stops here	预览到此为止	Предпросмотр: на этом всё
+{0}초 뒤 로비로	Back to the lobby in {0} s	{0} 秒后自动返回大厅	В лобби через {0} с
+미리보기라 여기서 멈춥니다	Preview: it stops here	预览到此为止	Предпросмотр: на этом всё
 로비로 가는 중	Going to the lobby	正在前往大厅	Переход в лобби
 # --- Game/PawnRushResultDirector.cs (preview toasts)
-미리보기라 다시 매칭하지 않아요. 게임에서는 파티 그대로 다음 경기를 찾아요.	Preview: no matchmaking. In the game, your party looks for the next match together.	这是预览，不会再次匹配。游戏中会保持小队寻找下一场比赛。	Предпросмотр: без подбора. В игре ваша группа вместе ищет следующий матч.
-미리보기라 로비로 가지 않아요. 게임에서는 바로 로비로 가요.	Preview: staying here. In the game, this goes straight to the lobby.	这是预览，不会返回大厅。游戏中会直接返回大厅。	Предпросмотр: остаёмся здесь. В игре вы сразу вернётесь в лобби.
-12초가 지나 게임이라면 로비로 가요. 미리보기에서는 여기 머물러요 (R 다시 재생).	12 s are up: the game would go to the lobby now. The preview stays here (R replay).	已过 12 秒，游戏中此时会返回大厅。预览会停在这里（R 重播）。	Прошло 12 с: в игре сейчас был бы переход в лобби. Предпросмотр остаётся здесь (R повтор).
+미리보기라 다시 매칭하지 않습니다. 게임에서는 파티 그대로 다음 경기를 찾습니다.	Preview: no matchmaking. In the game, your party looks for the next match together.	这是预览，不会再次匹配。游戏中会保持小队寻找下一场比赛。	Предпросмотр: без подбора. В игре ваша группа вместе ищет следующий матч.
+미리보기라 로비로 가지 않습니다. 게임에서는 바로 로비로 갑니다.	Preview: staying here. In the game, this goes straight to the lobby.	这是预览，不会返回大厅。游戏中会直接返回大厅。	Предпросмотр: остаёмся здесь. В игре вы сразу вернётесь в лобби.
+12초가 지나 게임이라면 로비로 갑니다. 미리보기에서는 여기 머무릅니다 (R 다시 재생).	12 s are up: the game would go to the lobby now. The preview stays here (R replay).	已过 12 秒，游戏中此时会返回大厅。预览会停在这里（R 重播）。	Прошло 12 с: в игре сейчас был бы переход в лобби. Предпросмотр остаётся здесь (R повтор).
 # --- Game/SwordFightHud.cs
 백팀  {0}   :   {1}  흑팀	White team  {0}   :   {1}  Black team	白队  {0}   :   {1}  黑队	Белые  {0}   :   {1}  Чёрные
 소드파이트 폰     {0:0}:{1:00}     {2}점	Sword Fight Pawn     {0:0}:{1:00}     {2} pts	剑斗 兵     {0:0}:{1:00}     {2} 分	Бой на мечах, пешка     {0:0}:{1:00}     {2} очк.
@@ -742,11 +753,15 @@ Steam 전송 오류: {0}	Steam send error: {0}	Steam 发送错误：{0}	Ошиб
 무게감 있는 드래그입니다. 넓고 빠른 베기만 넉다운되고, 놓으면 칼을 넣습니다	A weighty drag. Only wide, fast slashes knock down; let go to sheathe	有分量的拖动。只有大幅快速的斩击能击倒，松开即收剑	Весомый замах. С ног сбивают только широкие быстрые удары; отпустите, чтобы убрать меч
 물리 드래그로 전환 (F6)	Switch to physics drag (F6)	切换为物理拖动（F6）	Включить физ. замах (F6)
 # --- Game/GameMenu.cs (the Esc menu, OnGUI)
-팀은 한 명이 빠진 채로 계속 싸웁니다. 끝나기 전에는 로비에서 다시 돌아올 수 있어요.	Your team fights on one player short. You can come back from the lobby before the match ends.	队伍将少一人继续战斗。比赛结束前可以从大厅返回。	Ваша команда продолжит бой без одного игрока. До конца матча вы можете вернуться из лобби.
+팀은 한 명이 빠진 채로 계속 싸웁니다. 끝나기 전에는 로비에서 돌아올 수 있습니다.	Your team fights on one player short. You can come back from the lobby before the match ends.	队伍将少一人继续战斗。比赛结束前可以从大厅返回。	Ваша команда продолжит бой без одного игрока. До конца матча вы можете вернуться из лобби.
 연습을 끝내고 로비로 돌아갑니다. 지금까지의 진행은 저장되지 않습니다.	Ends the practice and returns to the lobby. Progress so far is not saved.	结束练习并返回大厅。目前的进度不会保存。	Завершает тренировку и возвращает в лобби. Прогресс не сохранится.
 메뉴	Menu	菜单	Меню
 경기 진행 중	Match live	比赛进行中	Идёт матч
-메뉴를 열어도 경기는 멈추지 않아요	Opening the menu doesn't pause the match	打开菜单不会暂停比赛	Меню не ставит матч на паузу
+메뉴를 열어도 경기는 멈추지 않습니다	Opening the menu doesn't pause the match	打开菜单不会暂停比赛	Меню не ставит матч на паузу
+파티 {0}명	Party of {0}	小队 {0} 人	Группа: {0}
+{0} 대 {1}로 찾습니다	Looking for {0} vs {1}	按 {0} 对 {1} 匹配	Поиск матча {0} на {1}
+{0} 대 {1}으로 찾습니다	Looking for {0} vs {1}	按 {0} 对 {1} 匹配	Поиск матча {0} на {1}
+{0} 상대를 찾습니다	Looking for a {0} match	匹配{0}的对手	Поиск матча: {0}
 게임으로 돌아가기	Back to game	返回游戏	Вернуться в игру
 정말 나가시겠습니까?	Really leave?	确定要离开吗？	Точно выйти?
 남아서 계속하기	Stay in the match	留下继续	Остаться в матче
@@ -756,9 +771,9 @@ Steam 전송 오류: {0}	Steam send error: {0}	Steam 发送错误：{0}	Ошиб
 튜토리얼로 돌아가기	Back to tutorial	返回教程	Вернуться к обучению
 튜토리얼 건너뛰기	Skip tutorial	跳过教程	Пропустить обучение
 로비로 가기	Go to lobby	前往大厅	В лобби
-튜토리얼을 건너뛸까요?	Skip the tutorial?	要跳过教程吗？	Пропустить обучение?
-로비로 돌아가고, 튜토리얼은 마친 것으로 처리돼요.	You'll return to the lobby, and the tutorial counts as finished.	将返回大厅，教程视为已完成。	Вы вернётесь в лобби, обучение будет засчитано как пройденное.
-설정의 '튜토리얼 다시 하기'로 언제든 다시 할 수 있어요.	You can replay it any time with 'Play the tutorial again' in Settings.	随时可在设置中通过“重玩教程”再次游玩。	Пройти его снова можно в любой момент: «Пройти обучение снова» в настройках.
+튜토리얼을 건너뛰시겠습니까?	Skip the tutorial?	要跳过教程吗？	Пропустить обучение?
+로비로 돌아가고, 튜토리얼은 마친 것으로 처리됩니다.	You'll return to the lobby, and the tutorial counts as finished.	将返回大厅，教程视为已完成。	Вы вернётесь в лобби, обучение будет засчитано как пройденное.
+설정의 '튜토리얼 다시 하기'로 언제든 다시 할 수 있습니다.	You can replay it any time with 'Play the tutorial again' in Settings.	随时可在设置中通过“重玩教程”再次游玩。	Пройти его снова можно в любой момент: «Пройти обучение снова» в настройках.
 계속 배우기	Keep learning	继续学习	Продолжить обучение
 모든 단계를 마쳤어요	All steps complete	已完成全部步骤	Все шаги пройдены
 첫 튜토리얼은 끝까지 마쳐야 로비로 갈 수 있어요	Finish your first tutorial to go to the lobby	首次教程需完成后才能前往大厅	Первое обучение нужно пройти до конца, чтобы попасть в лобби
@@ -791,6 +806,7 @@ STEAM 연결됨 ({0})	STEAM ONLINE ({0})	STEAM 已连接（{0}）	STEAM подк
 로비로 이동합니다	Heading to the lobby	即将前往大厅	Переход в лобби
 도움말	Tip	提示	Совет
 성공!	Success!	成功！	Успех!
+{0}개 중 {1}개 완료	{1} of {0} done	共 {0} 课，已完成 {1} 课	Пройдено {1} из {0}
 {0} 완료	{0} complete	{0} 完成	{0}: готово
 Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tutorial from the Esc menu	可在 Esc 菜单中跳过教程	Обучение можно пропустить в меню Esc
 {0}단계를 완료하면 건너뛸 수 있습니다	You can skip once you finish step {0}	完成第 {0} 步后即可跳过	Пропустить можно после шага {0}
@@ -808,27 +824,27 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 화면을 클릭하면 마우스로 시점을 조작할 수 있습니다	Click the screen to look around with the mouse	点击画面后可用鼠标控制视角	Щёлкните по экрану, чтобы управлять камерой мышью
 {0} 로 장애물 2개를 뛰어넘으세요	Jump over the 2 obstacles with {0}	用 {0} 跳过 2 个障碍	Перепрыгните 2 препятствия клавишей {0}
 장애물 바로 앞에서 {0} 를 누르세요	Press {0} right in front of the obstacle	在障碍正前方按 {0}	Нажмите {0} прямо перед препятствием
-달리는 중 {0} 로 봉 아래를 통과하세요	While running, dive under the bar with {0}	奔跑中用 {0} 从横杆下穿过	На бегу нырните под перекладину клавишей {0}
+달리면서 {0} 로 봉 아래를 통과하세요	While running, dive under the bar with {0}	奔跑中用 {0} 从横杆下穿过	На бегу нырните под перекладину клавишей {0}
 걸어서 지나가거나 위로 넘으면 인정되지 않습니다	Walking through or jumping over does not count	走过去或从上方越过都不算	Пройти пешком или перепрыгнуть не засчитывается
 다이빙으로 봉 아래를 통과해야 합니다	Dive to get under the bar	必须飞扑从横杆下方通过	Нырните под перекладину
-{0} 점프 중 {1} 로 몸을 날려 빛기둥에 도착하세요	Jump with {0}, then dive in mid-air with {1} to reach the pillar of light	用 {0} 跳起后在空中按 {1} 飞扑，到达光柱	Прыгните клавишей {0} и в воздухе нырните клавишей {1}, чтобы достичь столба света
+{0} 로 점프해 {1} 로 빛기둥까지 다이빙하세요	Jump with {0}, then dive in the air with {1} to the pillar of light	用 {0} 跳起，再用 {1} 飞扑到光柱	Прыгните клавишей {0}, затем нырните в воздухе клавишей {1} к столбу света
 발이 땅에서 떨어진 뒤에 {0} 를 누르세요	Press {0} after your feet leave the ground	双脚离地后再按 {0}	Нажмите {0}, когда ноги оторвутся от земли
 {0} 를 누른 채 벽 앞까지 질주하세요	Hold {0} and sprint to the wall	按住 {0} 冲刺到墙前	Удерживая {0}, добегите до стены
-질주 중에는 스테미나가 소모됩니다	Sprinting uses stamina	冲刺会消耗体力	Бег расходует выносливость
-{0} 점프 후 {1} 를 누른 채 벽 위로 올라가세요	Jump with {0}, then hold {1} to climb onto the wall	用 {0} 跳起后按住 {1} 爬上墙顶	Прыгните клавишей {0}, затем удерживайте {1}, чтобы забраться на стену
+질주하면 스태미나가 줄어듭니다	Sprinting uses stamina	冲刺会消耗体力	Бег расходует выносливость
+{0} 로 점프해 {1} 를 누른 채 벽을 오르세요	Jump with {0}, then hold {1} to climb onto the wall	用 {0} 跳起后按住 {1} 爬上墙顶	Прыгните клавишей {0}, затем удерживайте {1}, чтобы забраться на стену
 모서리에 매달린 상태에서 {0} 를 누르면 올라갑니다	While hanging from the ledge, press {0} to pull yourself up	挂在边缘时按 {0} 即可翻上去	Повиснув на краю, нажмите {0}, чтобы подтянуться
-벽에 붙어 {0} + {1} 로 꼭대기까지 오르세요	Get against the wall and climb to the top with {0} + {1}	贴住墙壁，用 {0} + {1} 爬到顶	Прижмитесь к стене и поднимитесь наверх клавишами {0} + {1}
-멈춰 있으면 스테미나가 소모되지 않습니다	Holding still uses no stamina	停住不动时不消耗体力	Пока вы не двигаетесь, выносливость не тратится
+벽에 붙어 {0} 를 누른 채 {1} 로 오르세요	Get against the wall, hold {0} and climb to the top with {1}	贴住墙壁，按住 {0} 再用 {1} 爬到顶	Прижмитесь к стене и, удерживая {0}, поднимитесь наверх клавишей {1}
+멈춰 있으면 스태미나가 줄지 않습니다	Holding still uses no stamina	停住不动时不消耗体力	Пока вы не двигаетесь, выносливость не тратится
 {0} 로 연습 상대를 넘어뜨리세요	Knock down a sparring partner with {0}	用 {0} 撞倒陪练	Сбейте спарринг-партнёра клавишей {0}
-정면 공격은 피합니다. 뒤나 옆에서 접근하세요	They dodge attacks from the front. Come in from behind or the side	正面攻击会被躲开。请从背后或侧面接近	От атаки в лоб они уклоняются. Заходите сзади или сбоку
+연습 상대는 정면 공격을 피합니다. 뒤나 옆에서 접근하세요	They dodge attacks from the front. Come in from behind or the side	正面攻击会被躲开。请从背后或侧面接近	От атаки в лоб они уклоняются. Заходите сзади или сбоку
 {0} 를 누른 채 연습 상대를 붙잡으세요	Hold {0} to grab a sparring partner	按住 {0} 抓住陪练	Удерживая {0}, схватите спарринг-партнёра
 {0} 로 추격하세요. 잡은 상태에서 {1} 로 던질 수 있습니다	Chase them with {0}. While holding one, throw it with {1}	用 {0} 追上去。抓住后可用 {1} 投掷	Догоняйте клавишей {0}. Схватив, можно бросить клавишей {1}
 잡히면 {0} 연타로 탈출하세요	When grabbed, mash {0} to break free	被抓住时连按 {0} 挣脱	Если вас схватили, быстро нажимайте {0}, чтобы вырваться
 연타하면서 반대 방향으로 이동하면 더 빨리 풀립니다	Moving away while mashing frees you faster	连按的同时向反方向移动能更快挣脱	Двигайтесь в противоположную сторону — вырветесь быстрее
 {0} 로 첫 두걸음을 사용하세요	Use First Two Steps with {0}	用 {0} 使出首步双进	Используйте «Первые два шага» клавишей {0}
-보는 방향으로 두 걸음 내닫습니다. 정면으로 부딪힌 상대는 살짝 밀립니다	You dash two steps the way you face. An opponent you run straight into is pushed back a little	朝面向的方向冲出两步。正面撞到的对手会被轻轻推开	Два быстрых шага туда, куда вы смотрите. Противник, в которого вы врезались лоб в лоб, слегка отлетает
+보는 방향으로 두 걸음 나아갑니다. 부딪힌 상대는 살짝 밀립니다	You dash two steps the way you face. Anyone you run into is pushed back a little	朝面向的方向冲出两步。撞到的对手会被轻轻推开	Два быстрых шага вперёд. Противник, в которого вы врезались, слегка отлетает
 연습 상대를 앞 대각선에 두고 {0} 로 대각선 공격하세요	With a sparring partner diagonally in front of you, use Diagonal Attack with {0}	让陪练位于你的斜前方，用 {0} 使出斜线攻击	Когда спарринг-партнёр стоит по диагонали впереди, проведите диагональную атаку клавишей {0}
-정면이 아니라 비스듬히 앞(2.5 m 안)에 상대가 있을 때만 나갑니다	It only goes off with an opponent diagonally in front (within 2.5 m), not straight ahead	只有对手在斜前方（2.5 米内）而不是正前方时才会使出	Срабатывает, только если противник впереди по диагонали (в пределах 2,5 м), а не прямо перед вами
+상대가 비스듬히 앞 가까이에 있을 때만 나갑니다	It only works on an opponent close by, diagonally in front of you	只有对手在斜前方近处时才会使出	Срабатывает, только если противник близко и впереди по диагонали
 다리를 건너 금빛 문에 도착하세요	Cross the bridge and reach the golden gate	走过独木桥，到达金色之门	Перейдите мост и дойдите до золотых ворот
 떨어지면 다리 앞에서 다시 시작합니다	If you fall, you restart in front of the bridge	掉下去会从桥前重新开始	Упав, вы начнёте заново перед мостом
 # (R842, Game/SettingsWindow.cs: the tutorial again from the settings window)
@@ -1059,11 +1075,11 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 다른 사람의 놀림	Others' teasing	他人的嘲讽	Дразнилки других
 우리 팀만	My team only	仅我方队伍	Только моя команда
 다른 플레이어의 메롱 그림과 소리를 내 화면에 보여 줄지 고릅니다.	Choose whether other players' tease pictures and sounds show on your screen.	选择是否在你的画面中显示其他玩家的嘲讽图案和声音。	Показывать ли на вашем экране дразнилки и звуки других игроков.
-승격! 원하는 기물을 고르세요	Promotion! Pick your piece	升变！选择你想要的棋子	Превращение! Выберите фигуру
-1~4 키나 클릭으로 고르기 ({0}초 뒤 무작위)	Pick with keys 1-4 or a click (random in {0} s)	按 1~4 键或点击选择（{0} 秒后随机）	Клавиши 1-4 или клик (случайно через {0} с)
+승격할 기물 선택	Choose Your Promotion	选择升变棋子	Выберите превращение
+시간이 끝나면 무작위로 승격합니다	When time runs out, a piece is picked at random	时间结束后将随机升变	Когда время выйдет, фигура выберется случайно
 # (12-05 fun test: PromotionChooser no duplicates, PawnRushPromoCountText over the pad)
-팀에 이미 있는 기물은 네 기물이 다 모일 때까지 못 골라요	Pieces your team already has can't be picked until it has all four	在队伍集齐四种棋子之前，不能选择队伍里已有的棋子	Фигуры, которые уже есть в команде, нельзя выбрать, пока не собраны все четыре
-팀에 이미 있어요	Already on your team	队伍里已经有了	Уже есть в команде
+네 기물이 모두 나올 때까지 팀에 있는 기물은 고를 수 없습니다	Pieces your team already has can't be picked until it has all four	在队伍集齐四种棋子之前，不能选择队伍里已有的棋子	Фигуры, которые уже есть в команде, нельзя выбрать, пока не собраны все четыре
+팀에 이미 있습니다	Already on your team	队伍里已经有了	Уже есть в команде
 팀 {0}/{1}명 승격	Team {0}/{1} promoted	队伍 {0}/{1} 人已升变	Команда: превращено {0}/{1}
 남은 승격 {0}	Promotions left {0}	剩余升变 {0}	Осталось превращений: {0}
 승격 다 했어요	All promoted	已全部升变	Все превращены
@@ -1118,6 +1134,10 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 {0} / {1}명	{0} / {1} players	{0} / {1} 人	Игроков: {0} / {1}
 상대 팀이 먼저 통과했습니다. {0}초 뒤 우리 문도 열립니다	The other team got through first. Our door opens in {0} s	对方先通过了。{0} 秒后我方的门也会打开	Соперники прошли первыми. Наша дверь откроется через {0} с
 관전	Watch	观战	Смотреть
+# (R1160, PawnRush/PawnRushWatchBar.cs + PawnRushStandingsHud.cs: a spectator watching)
+관전 중	Watching	观战中	Смотрите
+백팀 관전 중	Watching White team	正在观看白队	Смотрите за белыми
+흑팀 관전 중	Watching Black team	正在观看黑队	Смотрите за чёрными
 실시간 순위	Live standings	实时排名	Текущие места
 위	th	名	-е
 조준 (마우스로 방향, 좌클릭으로 밧줄 던지기, 우클릭이나 F로 취소)	Aim (mouse sets the direction, left click throws the rope, right click or F cancels)	瞄准（鼠标定方向，左键扔绳，右键或 F 取消）	Прицел (мышью направление, ЛКМ бросает верёвку, ПКМ или F отменяет)
@@ -1443,6 +1463,23 @@ Space나 더블클릭으로 확정	Space or double-click	Space 或双击确认	S
 내리는 중	Getting off	正在下来	Слезаем
 높아서 횃대로 돌아가 내려 줄게요	Too high - flying back to the perch to let you off	太高了，先飞回栖架再放你下来	Слишком высоко — орёл вернётся на насест и высадит вас
 독수리에서 내렸어요	Off the eagle	已从雄鹰上下来	Вы слезли с орла
+# --- R1159: the other pieces, the two sides and the snowball fight in the practice yard (PracticeYard/YardPieces.cs, YardSnow.cs, YardSnow.Look.cs, SettingsWindow; 폰 · 나이트 · 비숍 · 룩 · 퀸 · 킹 are above)
+{0} 키를 누르면 {1} 기물로 바뀝니다	Press {0} to become the {1}	按 {0} 变成{1}	Нажмите {0}, чтобы сменить фигуру: {1}
+지금 {0} 기물입니다	You are the {0} now	你现在是{0}	Сейчас ваша фигура: {0}
+{0} 기물로 바뀌었습니다	You are now the {0}	你变成了{0}	Новая фигура: {0}
+킹 기물로 바뀌었습니다. 아직 스킬과 감정표현은 없습니다.	You are now the King. The King has no skills or emotes yet.	你变成了王。王暂时还没有技能和表情。	Новая фигура: Король. Навыков и эмоций у него пока нет.
+{0} 키를 누르면 흑으로 바뀝니다	Press {0} to switch to Black	按 {0} 变为黑方	Нажмите {0}, чтобы стать чёрной фигурой
+{0} 키를 누르면 백으로 바뀝니다	Press {0} to switch to White	按 {0} 变为白方	Нажмите {0}, чтобы стать белой фигурой
+흑이 되었습니다. 백과 흑은 서로 잡거나 스킬을 쓸 수 있습니다.	You are now Black. White and Black can grab each other and use skills on each other.	你现在是黑方。黑白双方可以互相抓取、互相使用技能。	Теперь вы чёрная фигура. Белые и чёрные могут хватать друг друга и применять друг к другу навыки.
+백이 되었습니다	You are now White	你现在是白方	Теперь вы белая фигура
+눈 뭉치기	Pack a snowball	捏雪球	Слепить снежок
+연습장의 눈 위에서 길게 눌러 눈을 뭉칩니다. 뭉친 뒤 한 번 더 길게 누르면 눈 속에 돌을 숨깁니다.	Hold it on the snow in the Practice Yard to pack a snowball. Hold it again once it is packed to hide a stone inside.	在练习场的雪地上长按可捏雪球。捏好后再长按一次，可在雪球里藏一块石头。	Удерживайте на снегу в тренировочном дворе, чтобы слепить снежок. Когда он готов, удерживайте ещё раз, чтобы спрятать внутри камень.
+{0} 키를 길게 누르면 눈을 뭉칩니다	Hold {0} to pack a snowball	长按 {0} 捏雪球	Удерживайте {0}, чтобы слепить снежок
+{0} 키를 누르면 던집니다. {1} 키를 한 번 더 길게 누르면 눈 속에 돌을 숨깁니다.	Press {0} to throw it. Hold {1} again to hide a stone inside.	按 {0} 扔出雪球。再长按一次 {1}，可在雪球里藏一块石头。	Нажмите {0}, чтобы бросить. Удерживайте {1} ещё раз, чтобы спрятать внутри камень.
+눈 뭉치는 중...	Packing snow...	正在捏雪球...	Лепим снежок...
+돌 숨기는 중...	Hiding a stone...	正在藏石头...	Прячем камень...
+돌을 숨겼습니다. 맞으면 넘어집니다.	The stone is hidden. Whoever it hits falls over.	石头藏好了。被打中的人会摔倒。	Камень спрятан. В кого попадёт, тот упадёт.
+누군가 눈 속에 돌을 숨겼어요!	Someone hid a stone in that snowball!	有人在雪球里藏了石头！	Кто-то спрятал в снежке камень!
 # --- Game/FriendChatWindow.cs, NetworkHudView.FriendChat.cs, Bootstrap/LobbyFriendChat.cs, Network/SteamFriendChat.cs (R862: the friend 1:1 chat)
 대화	Chat	聊天	Чат
 보내기	Send	发送	Отправить
@@ -1457,7 +1494,6 @@ Enter 보내기 · Esc 닫기	Enter send · Esc close	Enter 发送 · Esc 关闭
 방 번호로 참가	Join with room code	用房间号加入	Войти по коду комнаты
 매칭 시작	Start Matchmaking	开始匹配	Начать поиск матча
 방 만들기	Create Room	开设房间	Создать комнату
-인원을 고르세요	Choose team size	请选择人数	Выберите состав
 연타	Mash	连点	Жми
 # --- Game/SettingsWindow.cs, Network/SteamPlayLogs.cs, Bootstrap/NetworkRuntime.cs (R1013: the play-log page of test builds, 게임플레이 → 플레이 로그; Steam 연결 시 사용 가능 is above)
 플레이 로그	Play logs	游戏日志	Журналы игры
@@ -1519,6 +1555,9 @@ Steam 친구를 파티에 초대하거나 1:1 대화를 보냅니다. 그 옆의
 # --- R1047: the practice yard's Esc menu starts a random matching (GameMenu.DrawYardStart, PracticeYardBootstrap)
 Esc 메뉴에서 매칭을 시작할 수 있습니다	You can start matchmaking from the Esc menu	可在 Esc 菜单中开始匹配	Поиск матча можно начать в меню Esc
 매칭을 취소했습니다. Esc 메뉴에서 다시 시작할 수 있습니다	Matchmaking cancelled. You can start again from the Esc menu	已取消匹配。可在 Esc 菜单中重新开始	Поиск отменён. Начать снова можно в меню Esc
+# --- Network/SteamSession.Leave.cs (R1150: a cancel asks the room's host first; undone when the match has just started)
+매칭을 취소하는 중...	Cancelling matchmaking...	正在取消匹配...	Отмена поиска...
+방금 경기가 시작되어 매칭을 취소하지 못했습니다	The match just started, so matchmaking couldn't be cancelled	对局刚刚开始，无法取消匹配	Матч только что начался, поэтому отменить поиск не удалось
 # --- Bootstrap/ChatRouter.cs, Core/ChatCommands.cs, Game/ChatBox.cs (R1024: chat commands and the 친구 channel)
 {0}님에게 말하기	Say to {0}	对{0}说	Сообщение для {0}
 /w 친구이름 할 말, /? 명령어 보기	/w FriendName message, /? for commands	/w 好友名 内容，/? 查看命令	/w ИмяДруга текст, /? — команды
@@ -1609,9 +1648,9 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 바꾸지 않고 로비로 돌아갑니다. Esc 키로도 됩니다.	Goes back to the lobby without changing anything. The Esc key works too.	不作更改，返回大厅。也可以按 Esc 键。	Возвращает в лобби без изменений. Можно и клавишей Esc.
 매칭은 그대로 계속됩니다. 연습장을 누르면 파티와 함께 들어가 놀며 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.	Matchmaking keeps going. Click Practice Yard to go in with your party and play while you wait. When a match is found you're taken to it automatically.	匹配会继续进行。点击练习场即可与小队一起进去边玩边等，找到对手后会自动进入对局。	Поиск продолжается. Нажмите «Тренировочный двор», чтобы войти с группой и скоротать ожидание: когда матч найдётся, вас перенесёт туда автоматически.
 매칭은 그대로 계속됩니다. 이 카드를 누르면 연습장으로 가는 버튼이 나옵니다. 놀며 기다리면 상대를 찾았을 때 자동으로 경기로 이동합니다.	Matchmaking keeps going. Click this card for the button to the Practice Yard. Play while you wait, and when a match is found you're taken to it automatically.	匹配会继续进行。点击此卡片会出现前往练习场的按钮。边玩边等，找到对手后会自动进入对局。	Поиск продолжается. Нажмите эту карточку, и появится кнопка на тренировочный двор. Когда матч найдётся, вас перенесёт туда автоматически.
-# --- R1135: the lobby's front and its pages 기물 도감, 도전과제 and 꾸미기 (NetworkHudView.Front / Codex / Goals / Dress / Near, CourtCloset)
+# --- R1135: the lobby's front and its pages 기물 도감, 도전과제 and 상점 (꾸미기 until R1164; NetworkHudView.Front / Codex / Goals / Dress / Near, CourtCloset)
 도전과제	Challenges	挑战	Испытания
-꾸미기	Customize	装扮	Облик
+상점	Shop	商店	Магазин
 파티 초대	Party invite	小队邀请	Приглашение в группу
 도전과제 달성!	Challenge complete!	挑战达成！	Испытание выполнено!
 다음 도전과제	Next challenge	下一个挑战	Следующее испытание
@@ -1622,7 +1661,7 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 달성 보상	Reward	达成奖励	Награда
 {0} 달성 완료	{0} complete	{0} 已达成	{0}: выполнено
 {0} ({1}회 남음)	{0} ({1} to go)	{0}（还差 {1} 次）	{0} (осталось {1})
-꾸미기에서 보기	View in Customize	在装扮中查看	Открыть в «Облике»
+상점에서 보기	View in Shop	在商店中查看	Открыть в магазине
 첫 대국	First Match	首场对局	Первый матч
 다섯 판의 우정	Five Together	五局情谊	Пять матчей
 왕좌까지 한 걸음	One Step to the Throne	王座在望	Шаг до трона
@@ -1727,11 +1766,11 @@ Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назна�
 잠시 실례	Pardon Me	失陪了	Прошу простить
 여왕의 진노	Queen's Wrath	女王之怒	Гнев королевы
 위쪽 메뉴	The top menu	上方菜单	Меню сверху
-기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 꾸미기에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills, your challenges and their rewards, your past matches and the Steam leaderboards. Spend the crowns you earn by finishing matches on items in Customize. Press Lobby to come back here.	查看每种棋子的技能、挑战与奖励、过往对局和 Steam 排行榜。打完对局可获得王冠，用它在装扮中购买并装备物品。点击大厅返回此画面。	Навыки фигур, испытания и награды, прошлые матчи и таблицы лидеров Steam. За доигранные матчи дают короны: тратьте их в «Облике». Нажмите «Лобби», чтобы вернуться сюда.
+기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 상점에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills, your challenges and their rewards, your past matches and the Steam leaderboards. Spend the crowns you earn by finishing matches on items in the Shop. Press Lobby to come back here.	查看每种棋子的技能、挑战与奖励、过往对局和 Steam 排行榜。打完对局可获得王冠，用它在商店中购买并装备物品。点击大厅返回此画面。	Навыки фигур, испытания и награды, прошлые матчи и таблицы лидеров Steam. За доигранные матчи дают короны: тратьте их в магазине. Нажмите «Лобби», чтобы вернуться сюда.
 # --- R1135: the rides in the practice yard and their keys (PracticeYard/YardRide.cs, SettingsWindow)
 발밑에 장착한 스프레이를 남깁니다.	Leaves your spray on the ground at your feet.	在脚下留下已装备的喷漆。	Оставляет граффити у ваших ног.
 연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다.	Gets on and off the horse or the cart in the practice yard. The duck opens by itself when you touch water.	在练习场骑上或离开木马、大炮车。小鸭会在入水时自动展开。	Сесть на лошадку или тележку и слезть в тренировочном дворе. Уточка раскрывается сама в воде.
-꾸미기에서 탈것을 먼저 장착하세요	Equip a ride in Customize first	请先在装扮中装备坐骑	Сначала выберите транспорт в «Облике»
+상점에서 탈것을 먼저 장착하세요	Equip a ride in the Shop first	请先在商店中装备坐骑	Сначала выберите транспорт в магазине
 오리 둥둥!   이동 키로 헤엄치기   R 출발점으로	Floating Duck!   Move keys to paddle   R to the start	漂浮小鸭！   移动键划水   R 回到起点	Уточка!   Клавиши движения: плыть   R: к старту
 이동 키로 운전   {0} 내리기   R 출발점으로	Move keys to drive   {0} Get off   R to the start	移动键驾驶   {0} 下车   R 回到起点	Клавиши движения — ехать   {0} — слезть   R — к старту
 평평한 땅에서만 탈 수 있습니다	You can only get on where the ground is level	只能在平地上乘坐	Садиться можно только на ровном месте
@@ -1743,10 +1782,10 @@ Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назна�
 빛의 사슬로 모든 적을 판 가운데로 끌어와 거대한 성검으로 날려 버린다	Chains of light drag every enemy to the middle, and a giant holy sword sends them flying	用光之锁链把所有敌人拖到棋盘中央，再用巨大的圣剑将其击飞	Цепи света стягивают врагов в центр, и огромный святой меч сметает их
 클릭한 곳으로 거듭 높이 뛰어올라 적을 밟아 날린다	Leaps high to each spot you click, stomping enemies and sending them flying	连续高高跃向点击的位置，踩踏敌人并将其击飞	Раз за разом прыгает туда, куда вы щёлкнете, топчет врагов и отбрасывает их
 폰은 스킬이 없다	Pawns have no skill	兵没有技能	У пешек нет навыков
-적의 칼 한 번을 막아 내고, 주위의 적을 밀쳐 낸다	Blocks one enemy slash and shoves everyone around away	挡下敌人的一次斩击，并推开周围的敌人	Отражает один удар врага и отталкивает всех вокруг
+적의 칼 한 번을 막아 내고, 앞쪽의 적을 크게 베어 밀쳐 낸다	Blocks one enemy slash, then a wide cut shoves away enemies in front	挡下敌人的一次斩击，再挥出一记大斩推开前方的敌人	Отражает один удар врага и широким взмахом отталкивает тех, кто впереди
 겨눈 방향으로 길게 찔러 한 줄의 적을 밀친다. 멀수록 약하다	A long thrust where you aim that shoves a line of enemies, weaker the farther they are	朝瞄准方向长刺，推开一条线上的敌人，距离越远越弱	Длинный выпад в сторону прицела отталкивает врагов на линии: чем дальше, тем слабее
 앞으로 충격파를 쏘아 벽이나 기물에 막힐 때까지 한 줄을 민다	Sends a shockwave ahead that pushes a whole line until a wall or a piece stops it	向前发出冲击波，推开一整条线，直到被墙或棋子挡住	Пускает вперёд ударную волну: она толкает всех на линии, пока её не остановит стена или фигура
-두 손을 대각선으로 뻗어 한 점의 적을 붙잡고, 발을 묶어 느리게 한다	Reaches out both hands on the diagonals, grabs whoever is where they meet and slows them	双手沿斜线伸出，抓住交点上的敌人并使其减速	Тянет обе руки по диагоналям, хватает врага там, где они сходятся, и замедляет его
+두 칼을 던져 겨눈 곳에서 X자로 베고, 맞은 적을 밀쳐 낸다	Throws two swords that cut an X where you aim and shove away enemies they hit	投出双剑，在瞄准处交叉斩出X形，并推开命中的敌人	Бросает два меча: они рубят крест-накрест там, куда вы целитесь, и отталкивают врагов
 고른 자리로 뛰어내려 그 앞 두 칸의 적을 맞혀 넘어뜨린다	Leaps to the spot you pick and knocks down enemies on the two squares ahead	跳到选定的位置，击倒前方两格的敌人	Прыгает на выбранное место и сбивает врагов на двух клетках впереди
 떨어질 때 칼을 벽에 박고 매달렸다가 다시 올라와 주위를 민다	When falling, stabs the wall, hangs on, climbs back up and shoves everyone around	坠落时把剑插进墙壁挂住，再爬上来推开周围的敌人	Падая, вонзает меч в стену, повисает, взбирается обратно и расталкивает всех вокруг
 가장자리 가까이의 적에게 날아가 베어 밖으로 쳐낸다	Flies at an enemy near the edge and slashes them off the board	飞向靠近边缘的敌人，一剑将其击出场外	Летит к врагу у края и ударом сбрасывает его с доски
@@ -1755,7 +1794,7 @@ Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назна�
 벼랑 끝에 몰리면 적 뒤로 뛰어넘어 벼랑 쪽으로 차 낸다	Cornered at the edge, leaps behind the enemy and kicks them towards the drop	被逼到边缘时，跃到敌人身后，把其踢向悬崖	Прижатый к краю, перепрыгивает врага и пинает его к обрыву
 두 걸음 내닫는다. 곧게 부딪힌 적은 살짝 밀린다	Dashes two steps ahead. An enemy hit head-on is nudged back	向前冲出两步，正面撞到的敌人会被轻轻推开	Рывок на два шага вперёд. Врага на пути слегка отталкивает
 앞 대각선의 적에게 뛰어들어 박치기	Lunges at an enemy on the diagonal ahead and headbutts them	扑向斜前方的敌人并用头撞击	Бросается на врага по диагонали впереди и бьёт его головой
-앞 대각선의 적을 박치기로 1초간 넘어뜨린다	Headbutts an enemy on the diagonal ahead and floors them for 1 second	用头撞击斜前方的敌人，使其倒地1秒	Бьёт головой врага по диагонали впереди и валит его на 1 секунду
+앞 대각선의 적을 박치기로 1.5초간 넘어뜨린다	Headbutts an enemy on the diagonal ahead and floors them for 1.5 seconds	用头撞击斜前方的敌人，使其倒地1.5秒	Бьёт головой врага по диагонали впереди и валит его на 1,5 секунды
 적에게 밧줄을 걸어 붙잡는다. 낭떠러지에서는 함께 끌려갈 수 있다	Ropes an enemy and holds them. At a drop you can be dragged down together	用绳索套住敌人。在悬崖边可能会被一起拖下去	Набрасывает верёвку на врага и держит его. У обрыва может утянуть и вас
 힘세지기	Mighty	力大无穷	Силач
 15초 동안 힘이 센다. 적을 들어 던진다	Strong for 15 seconds: picks enemies up and throws them	15 秒内力气大增，可以举起敌人并扔出去	15 секунд невероятной силы: поднимает врагов и швыряет их

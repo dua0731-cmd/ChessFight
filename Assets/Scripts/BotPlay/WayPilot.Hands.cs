@@ -26,7 +26,7 @@ namespace ChessFight.BotPlay
         }
 
         // A hand of it holds that device.
-        static bool HoldsOn(RagdollPawn pawn, WayMap.Hand x)
+        internal static bool HoldsOn(RagdollPawn pawn, WayMap.Hand x)
         {
             for (int i = 0; i < 2; i++)
             {
@@ -187,16 +187,8 @@ namespace ChessFight.BotPlay
         // Seconds till a jump from here has its palm meet a paddle's board coming up (with this bot's own slip in timing).
         float NextPaddle(WayMap.Hand x, double T)
         {
-            if (!x.PalmMeets(x.Local(feet), out float meet, out float r)) return 9f;
-            float aim = meet - x.Speed * WayMap.PalmTime, best = float.MaxValue;
-            for (int b = 0; b < x.Blades; b++)
-            {
-                float s = Mathf.DeltaAngle(x.FaceAngle(b, r), aim);
-                if (s < -.06f * x.Speed) s += 360f;
-                s /= x.Speed;
-                if (s < best) best = s;
-            }
-            return best + (leap != null ? leap.Noise : 0f);
+            float s = x.NextPaddle(x.Local(feet));
+            return s >= 9f ? s : s + (leap != null ? leap.Noise : 0f);
         }
 
         // The palms against the handles' bars and the paddles' faces (the wheel's own frame: across, up, along).

@@ -32,7 +32,7 @@ namespace ChessFight.RagdollLab.Editor
         const string ActiveKey = "ChessFight.R870.Yard.Play", ExitKey = "ChessFight.R870.Yard.Exit",
                      CodeKey = "ChessFight.R870.Yard.Code", EditBadKey = "ChessFight.R870.Yard.EditBad";
         const string Folder = "Logs/PracticeYardValidation", Report = "yard.txt";
-        const float RuntimeLimit = 620f;
+        const float RuntimeLimit = 760f;
 
         static readonly List<string> failures = new List<string>();
         static readonly List<string> errors = new List<string>();
@@ -226,6 +226,13 @@ namespace ChessFight.RagdollLab.Editor
 
         static void Plan()
         {
+            if (OnlySnow)
+            {
+                // R1159: the pieces to try and the snow by themselves (Run-PracticeYard.ps1 -OnlySnow).
+                AddPieceSteps();
+                AddSnowSteps();
+                return;
+            }
             Add("start", 0f, () =>
             {
                 Check("P1 pawn spawned", Pawn != null, Pawn != null ? V(Pawn.Hips.position) : "none");
@@ -835,8 +842,14 @@ namespace ChessFight.RagdollLab.Editor
             AddStepSixSteps();
             // R967: the emote keys offline (PracticeYardValidation.Emote.cs; its online part is in AddNetSteps).
             AddEmoteSteps();
+            // R1151: the eagle's face, and its answers to a pawn's emotes (PracticeYardValidation.Eagle.cs).
+            AddEagleAnswerSteps();
             // R1135: 꾸미기's rides and sprays (PracticeYardValidation.Ride.cs; the online part in AddNetSteps).
             AddRideSteps();
+            // R1159: the other pieces and the sides to try, and the snowball fight (PracticeYardValidation.Snow.cs; the
+            // online part in AddNetSteps).
+            AddPieceSteps();
+            AddSnowSteps();
             // R895: the online yard (PracticeYardValidation.Net.cs); its last step gives the shared settings back.
             AddNetSteps();
             Add("gave back", 0.3f, () =>
@@ -885,14 +898,14 @@ namespace ChessFight.RagdollLab.Editor
         // device - a comparison of the same Editor with 4 and with 12 pawns, not a player build's number.
         static RenderTexture screenShot;
 
-        // R1007: the lobby's matching card at the top - `key` names the picture's case, `found` the gold tick.
+        // R1007: the lobby's matching card at the top - `key` names the picture's case, `found` the cream card of a match found (R1157).
         static void TabPicture(string file, string mode, string key, string line = "상대를 찾는 중", bool found = false)
         {
             Add("screen: the matching tab, " + key, 0.1f, () =>
             {
                 var hud = PracticeYardHud.Current;
                 if (hud == null || Array.IndexOf(Environment.GetCommandLineArgs(), "-yardNoCapture") >= 0) return;
-                hud.ShowMatch(true, mode, line, "01:23", found);
+                hud.ShowMatch(true, mode, line, mode == "swordfight" ? "" : "5 대 5", "1:23", found);
                 screenShot = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
                 hud.DrawToForTest(screenShot);
             });
@@ -913,7 +926,7 @@ namespace ChessFight.RagdollLab.Editor
                 File.WriteAllBytes(Path.Combine(Folder, file + ".png"), tex.EncodeToPNG());
                 Object.DestroyImmediate(tex);
                 hud.DrawToForTest(null);
-                hud.ShowMatch(false, "", "", "");
+                hud.ShowMatch(false, null, "", "", "");
                 screenShot.Release();
                 Object.DestroyImmediate(screenShot);
                 screenShot = null;
@@ -932,10 +945,10 @@ namespace ChessFight.RagdollLab.Editor
                 if (Spawner != null && Spawner.Driver is RagdollDriver mine) mine.Teleport(new Vector3(10f, 0.5f, 9.5f), Quaternion.Euler(0f, 180f, 0f));
             });
             // R909: one per mode (its colours and badge).
-            TabPicture("60_matching_tab", "폰 러쉬", "kingrush");
-            TabPicture("61_matching_tab_sword", "소드 파이트", "swordfight");
-            TabPicture("62_matching_tab_found", "폰 러쉬", "found", "상대를 찾았습니다", true);
-            TabPicture("63_matching_tab_follow", "소드 파이트", "following", "파티장을 따라가는 중");
+            TabPicture("60_matching_tab", "kingrush", "kingrush");
+            TabPicture("61_matching_tab_sword", "swordfight", "swordfight");
+            TabPicture("62_matching_tab_found", "kingrush", "found", "상대를 찾았습니다", true);
+            TabPicture("63_matching_tab_follow", "swordfight", "following", "파티장을 따라가는 중");
             Add("bots: two players in the yard", 0.4f, () =>
             {
                 // Off the wall perch's ring first (F15 let it off there): standing in a ring the check's AutoBoardForTest

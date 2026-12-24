@@ -13,9 +13,14 @@ namespace ChessFight.BotPlay
     // the link's part: a fall, the water or a kill volume puts the pawn back on its checkpoint (CheckRespawn) and the hosted
     // runner hears of it (Respawned). A -botSeat seat joins as a person (it stands: nobody plays it). No rescue, no stand-in
     // for the mini-games, no end of the match: after the seconds the game quits (BotHostBench).
+    // R1156: what the run was like goes to bench.json in -botOut (.HostBenchBook.cs), and with -botHostBenchTrace every
+    // pawn's way to trace.bin.gz (BenchTrace.cs). -botHostBenchNoBrains: the pawns stand, nobody drives them - the frames
+    // without bots. These files use only what main's bots of 4c863f62 have too, so both are measured by the same code
+    // (Tools/BotBench).
     public sealed partial class PawnRushBotRunner
     {
         internal static readonly float BenchSeconds = BenchArg();
+        static readonly bool BenchNoBrains = Array.IndexOf(BotPlayConfig.Args, "-botHostBenchNoBrains") >= 0;
 
         static float BenchArg()
         {
@@ -24,6 +29,17 @@ namespace ChessFight.BotPlay
             if (i < 0) return 0f;
             return i + 1 < args.Length && float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float,
                        System.Globalization.CultureInfo.InvariantCulture, out float s) && s > 0f ? s : 300f;
+        }
+
+        // The hosted runners' loop, timed in a bench whatever it holds (Stopwatch ticks since the start).
+        internal static long BenchBotTicks;
+
+        void HostedFrame()
+        {
+            if (BenchSeconds <= 0f) { HostedUpdate(); return; }
+            long t = System.Diagnostics.Stopwatch.GetTimestamp();
+            HostedUpdate();
+            BenchBotTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t;
         }
 
         // The run's own (offline) runner, the one Boot made.
@@ -35,85 +51,82 @@ namespace ChessFight.BotPlay
         }
 
         internal bool BenchReady => !hosted && round != null && racing && !ending && bots.Count > 0;
+        internal float BenchStand => bots.Count > 0 && bots[0].Pawn != null ? bots[0].Pawn.standHeight : 0f;   // (RouteAnnotator)
 
         sealed class BenchSeat
         {
-            public Bot Bot;
+            public Bot Bot;      // the offline runner's: its checkpoint and its way back
+            public Bot Host;     // the hosted runner's: what drives it (null: nothing does)
             public ulong Id;
+            public BenchBook Book;
         }
 
         readonly List<BenchSeat> benchSeats = new List<BenchSeat>();
         MatchBotBrains.IRace benchRace;
         BotPlayLog benchLog;
+        BenchTrace benchTrace;
 
         // The go: every seat to a hosted runner, as the link does; this runner's Update then stops at its empty bot list.
         internal bool BenchHandOver()
         {
-            benchRace = Host(seed, () => true);
-            if (benchRace == null) return false;
+            PawnRushBotRunner host = null;
+            if (!BenchNoBrains)
+            {
+                benchRace = Host(seed, () => true);
+                if (benchRace == null) return false;
+                host = (benchRace as HostRace)?.Runner;
+            }
             foreach (var b in bots)
             {
                 if (b.Pawn == null || b.Driver == null) continue;
-                var s = new BenchSeat { Bot = b, Id = (ulong)(b.Index + 1) };
+                var s = new BenchSeat { Bot = b, Id = (ulong)(b.Index + 1), Book = new BenchBook() };
                 benchSeats.Add(s);
-                benchRace.Join(s.Id, b.Pawn, b.Driver, b.Team, b.Slot, !b.IsSeat);
+                if (benchRace != null) benchRace.Join(s.Id, b.Pawn, b.Driver, b.Team, b.Slot, !b.IsSeat);
+                else b.Pawn.SetInput(default);
+                if (host != null) host.hostById.TryGetValue(s.Id, out s.Host);
             }
             bots.Clear();
             // -botHostBenchLog: the hosted world's own lines (way_map, way_rebuild, way_caught, way_swap, way_spike,
             // way_build_spike ...) to host_world.jsonl in -botOut. A real host has none (world.Log null); bench only.
-            if (System.Array.IndexOf(BotPlayConfig.Args, "-botHostBenchLog") >= 0 && benchRace is HostRace race && race.Runner != null
-                && race.Runner.world != null && !string.IsNullOrEmpty(config.Out))
+            if (Array.IndexOf(BotPlayConfig.Args, "-botHostBenchLog") >= 0 && host != null && host.world != null && !string.IsNullOrEmpty(config.Out))
             {
                 benchLog = new BotPlayLog(System.IO.Path.Combine(config.Out, "host_world.jsonl"));
-                race.Runner.world.Log = benchLog;
+                host.world.Log = benchLog;
+            }
+            if (Array.IndexOf(BotPlayConfig.Args, "-botHostBenchTrace") >= 0 && !string.IsNullOrEmpty(config.Out))
+            {
+                benchTrace = new BenchTrace(System.IO.Path.Combine(config.Out, "trace.bin.gz"), round, seed, config.TeamSize);
+                foreach (var s in benchSeats) benchTrace.Add(s.Bot.Name, s.Bot.Team, s.Bot.Pawn);
             }
             int people = 0;
             foreach (var s in benchSeats) if (s.Bot.IsSeat) people++;
-            Debug.Log($"[BotPlay] host bench (R1128): {benchSeats.Count - people} bots and {people} people handed to a hosted runner, "
-                      + $"seed {seed}, {BenchSeconds:0} s");
+            Debug.Log($"[BotPlay] host bench (R1128): {benchSeats.Count - people} {(BenchNoBrains ? "pawns nobody drives" : "bots")} and {people} people handed to a hosted runner, "
+                      + $"seed {seed}, {BenchSeconds:0} s of {(config.Realtime ? "real" : "simulated")} time");
             return true;
         }
 
-        // R1150: how long each bot got no further, whatever kept it (seconds: the longest stretch, all of it past LongIdle).
-        const float LongIdle = 20f;
-        readonly Dictionary<Bot, Vector2> benchIdle = new Dictionary<Bot, Vector2>();
-
-        void BenchIdle(float now, float dt)
+        // -botFilm: whom the camera goes behind.
+        internal List<BotFilm.Actor> BenchActors()
         {
-            if (!(benchRace is HostRace race) || race.Runner == null) return;
-            foreach (var b in race.Runner.bots)
+            var all = new List<BotFilm.Actor>();
+            foreach (var s in benchSeats)
             {
-                if (b.IsSeat || b.Pawn == null) continue;
-                float idle = now - b.ProgressAt;
-                var v = benchIdle.TryGetValue(b, out var had) ? had : Vector2.zero;
-                benchIdle[b] = new Vector2(Mathf.Max(v.x, idle), v.y + (idle > LongIdle ? dt : 0f));
+                var k = s.Book;
+                if (!s.Bot.IsSeat)
+                    all.Add(new BotFilm.Actor
+                    {
+                        Name = s.Bot.Name, Pawn = s.Bot.Pawn, Far = () => k.Best * 10000f + k.BestAlong,
+                        Through = () => pilotIdx < 0 || pilotIdx == round.Sections.Count - 1 ? k.Crown >= 0f : BenchThrough(k, pilotIdx),
+                    });
             }
-        }
-
-        // Every bot in a line, and all of them in one: to compare a run with -botNoUnstick.
-        internal void BenchReport()
-        {
-            float worst = 0f, over = 0f, way = 0f;
-            int n = 0, falls = 0, downs = 0, back = 0, ways = 0, tries = 0;
-            foreach (var pair in benchIdle)
-            {
-                var b = pair.Key;
-                var u = b.Unstick;
-                float p = b.Section + (b.RouteLength > 0f ? Mathf.Clamp01(b.Along / b.RouteLength) : 0f);
-                int tried = u.Did[1] + u.Did[2] + u.Did[3];
-                Debug.Log($"[BotPlay] host bench bot (R1150): {b.Name} at {p:0.00}, longest without progress {pair.Value.x:0} s, past {LongIdle:0} s {pair.Value.y:0} s in all; "
-                          + $"back {u.Did[1]} round {u.Did[2]} round_other {u.Did[3]} other_way {u.Did[4]} lost {u.LostWays} R {u.Backs}; falls {b.Falls} downs {b.Downs} respawns {b.Respawns}");
-                n++; way += p; worst = Mathf.Max(worst, pair.Value.x); over += pair.Value.y;
-                falls += b.Falls; downs += b.Downs; back += u.Backs; ways += u.Did[4] + u.LostWays; tries += tried;
-            }
-            if (n > 0)
-                Debug.Log($"[BotPlay] host bench total (R1150{(NoUnstick ? ", -botNoUnstick" : "")}): {n} bots, mean way {way / n:0.00}, longest without progress {worst:0} s, "
-                          + $"past {LongIdle:0} s {over:0} bot seconds; tries {tries} other ways {ways} R {back}; falls {falls} downs {downs}");
+            return all;
         }
 
         // The bench's end: its world log closed (taken off the world first - the frame's last lines go nowhere).
         internal void BenchClose()
         {
+            benchTrace?.Dispose();
+            benchTrace = null;
             if (benchLog == null) return;
             if (benchRace is HostRace race && race.Runner != null && race.Runner.world != null) race.Runner.world.Log = null;
             benchLog.Dispose();
@@ -123,25 +136,29 @@ namespace ChessFight.BotPlay
         // Every frame: the link's respawns (SteamPawnRushLink.CheckRespawn, then Respawned).
         internal void BenchLinkStep()
         {
-            if (benchRace == null) return;
             // (-nographics: the ballroom mirror's probe goes before it renders, as Update does - its early return skips it here)
             if (Time.time >= nextSweep) { nextSweep = Time.time + 1f; HeadlessSweep(); benchLog?.Flush(); }
             float clock = RaceClock;
-            BenchIdle(Time.time, Time.deltaTime);
             foreach (var s in benchSeats)
             {
                 var b = s.Bot;
                 if (b.Pawn == null || b.Pawn.Hips == null) continue;
                 int r0 = b.Respawns;
                 CheckRespawn(b, clock);
-                if (b.Respawns != r0) benchRace.Respawned(s.Id);
-                // (R1150: a pinned bot's R, as SteamPawnRushLink.StepUnstuck takes it, on its last checkpoint)
-                else if (b.RespawnTime < 0f && benchRace.WantsBack(s.Id))
+                bool back = b.Respawns != r0;
+                if (back) benchRace?.Respawned(s.Id);
+                // (R1156: a pinned bot's R, as SteamPawnRushLink.StepUnstuck takes it, on its last checkpoint)
+                else if (b.RespawnTime < 0f && benchRace != null && benchRace.WantsBack(s.Id))
                 {
                     b.RespawnTime = Time.time + ChessFight.Network.StuckWatch.BackDelay;
                     benchRace.SentBack(s.Id);
+                    s.Book.Back();
                 }
+                BenchNote(s, clock, back);
             }
         }
+
+        // Every physics step, before the pawns take it.
+        internal void BenchTraceStep() => benchTrace?.Step(RaceClock);
     }
 }

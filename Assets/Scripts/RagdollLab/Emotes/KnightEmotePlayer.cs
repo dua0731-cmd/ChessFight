@@ -95,7 +95,7 @@ namespace ChessFight.RagdollLab
                 Debug.LogError($"[Emote] Resources/{path}: model {(source != null)}, clip {(clip != null)}, manifest {(text != null)}");
                 return;
             }
-            data = RookEmoteData.Parse(text.text);
+            data = EmoteTexts.Read(path, text, RookEmoteData.Parse);
             model = Object.Instantiate(source, root, false);
             model.name = Info.model;
             foreach (var a in model.GetComponentsInChildren<Animator>(true)) Destroy(a);
@@ -112,7 +112,7 @@ namespace ChessFight.RagdollLab
             block = new MaterialPropertyBlock();
             Dress(teamMaterial);
             BuildPolys();
-            BuildFlames(text.text);
+            BuildFlames(EmoteTexts.Lines(path, text, "flame\t"));
             fx = new PawnEmoteFx(parent, 3947 + (int)id);
             BuildCues();
         }
@@ -338,6 +338,13 @@ namespace ChessFight.RagdollLab
             fx.Tick(time, camera);
         }
 
+        /// <summary>R1164: back to before its first moment, to be shown again (the shop's stand); what is in the air goes.</summary>
+        public void Rewind()
+        {
+            time = -1f;
+            fx?.Clear();
+        }
+
         /// <summary>Stops at once: the model and devices go, and the effects with them.</summary>
         public void Dispose()
         {
@@ -424,13 +431,12 @@ namespace ChessFight.RagdollLab
 
         public int FlameCount => flames.Count;
 
-        void BuildFlames(string text)
+        void BuildFlames(string[] lines)
         {
             if (alphaShader == null || addShader == null) return;
-            foreach (var line in text.Split('\n'))
+            foreach (var line in lines)
             {
-                if (!line.StartsWith("flame\t", StringComparison.Ordinal)) continue;
-                var cells = line.TrimEnd('\r').Split('\t');
+                var cells = line.Split('\t');
                 var flame = new Flame { phase = flames.Count * 2.39f };
                 foreach (var key in cells[2].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
                 {

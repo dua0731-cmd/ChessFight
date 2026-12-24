@@ -4,6 +4,8 @@
 
 **상태(11-25, R841): main에 있음 — 수업 · 독수리 오프닝 · 소리 · 인트로 연결(이름 화면 뒤, 아래 "인트로 연결" 절). 튜토리얼 안은 사용자가 Unity에서 봄, 인트로 → 튜토리얼 → 로비 흐름과 플레이어 빌드는 확인 전.** 처음에는 회색 상자 1차(수업 1 ~ 7 · 10, 7은 연습 상대 봇 셋)를 seoungtest에 만들었다 — 아래 "회색 상자 1차" 절. 처음 번호는 R829였으나 같은 시각 다른 세션이 R828 ~ R833을 써서 R834로 옮겼다. 시간 · 거리는 손계산이다. 배치도: [R834_TutorialLayout.svg](Mockups/R834_TutorialLayout.svg).
 
+**화면의 지금 모습(R1160, 12-24, 사용자 시안 2-A, 사용자 확인 전):** 안내판 · 진행 줄 · 알림을 경기 HUD와 같은 유리 모양으로 바꿨다. 자리와 수업의 조건은 그대로, 글은 다듬었다. 그리는 코드는 `TutorialCourse.Look.cs`로 나눔 → [UI R1160](../Architecture/UI.md#r1160-over-the-play).
+
 **R1043(12-09, 사용자 "튜토리얼 맵에 적용되어있는 폰의 스킬은 예전 버전 스킬이야. 최신 버전으로 업데이트 해줘"):** 튜토리얼의 폰은 경기의 기본 구성(`PawnRushLoadout.GameDefault`)으로 논다 — F 첫 두걸음 · E 대각선 공격, 오른쪽 아래 경기 스킬 칸(`CourseSkills.MatchKit`, 스킬트리 없음). 수업 8은 **8-1 "첫 두걸음"**(F를 한 번 — 스킬 순간 `JyStep` 0) · **8-2 "대각선 공격"**(연습 상대를 앞 대각선 2.5 m 안에 두고 E로 맞힘 — `JyStep` 2, 대상 있음)으로 바뀌었다(전: 옛 스텝 F · 두 번째 스텝 F F). 코드 `TutorialCourse.BuildLessons` · `OnSkillFx`. 아래 §3 표의 8단계 설명은 옛 기획이다.
 
 ## 회색 상자 1차 (11-25, seoungtest)
@@ -16,7 +18,7 @@
 | 짓는 코드 | `Assets/Scripts/RagdollLabEditor/RagdollLabBuilder.Tutorial.cs`(`RagdollLabBuilder`를 partial로 바꿈 — 시험장 짓는 코드는 그대로) |
 | 진행기 | `Assets/Scripts/RagdollLab/Tutorial/TutorialCourse.cs` — 폰 러쉬 이동 · 스킬 · 스킬 카드 켬(`CourseSkills.PawnRush`), 갈고리 막음, 수업마다 체크포인트, 맵 아래 전체에 낙사 구역, 금빛 칸과 기둥, 아래 가운데 한 줄(지금 키 그림 `KeyCap`, 번역 `Loc`), 위 "기본기 n / 10", 20초 지나면 힌트, 떨어지면 안내, 스테미나 막대, 끝나면 "준비 끝!" 3초 뒤 로비 · `tutorialdone` 저장 |
 | 좌표 | `Assets/Scripts/RagdollLab/Tutorial/TutorialLayout.cs` |
-| 자동 점검 | `Assets/Scripts/RagdollLabEditor/TutorialValidation.cs` + `Tools/Run-Tutorial.ps1` — 키를 누르지 않고 폰을 옮겨 각 수업이 넘어가는지(봉 옆으로 돌아가면 안 넘어감, 질주 없이 도착하면 안 넘어감 포함), 다리에서 떨어지면 다리 앞으로 돌아오는지, Play 중 오류, 사진 |
+| 자동 점검 | `Assets/Scripts/RagdollLabEditor/TutorialValidation.cs` + `Tools/Run-Tutorial.ps1` — 키를 누르지 않고 폰을 옮겨 각 수업이 넘어가는지(봉 옆으로 돌아가면 안 넘어감, 질주 없이 도착하면 안 넘어감 포함), 다리에서 떨어지면 다리 앞으로 돌아오는지, Play 중 오류, 사진. **12-24 지금 상태: L7-2(달아나는 봇을 쫓아가 0.8초 붙잡기)가 거의 늘 실패한다** — JY PC에서 일곱 판 가운데 여섯 판(main `60c97d59` 세 판 모두, 작업 브랜치 네 판 중 셋). 몸이 닿는 0.5 m까지 가고도 6초 안에 손이 봇을 못 잡는다. 이어지는 B10(잡힌 봇이 풀려나기)과 B9(나머지 둘이 길목을 막기)는 판마다 다르다. 게임이 그런지 점검의 쫓는 방식이 그런지 모르므로, 먼저 사람이 7-2에서 봇을 잡아 본다. 11-25에 같은 줄이 실패했을 때는 점검 쪽이 까닭이었다([기록](../Archive/HANDOFF_LOG_R810_R965.md) "R839 이어서") |
 
 수업이 끝나는 조건(코드):
 

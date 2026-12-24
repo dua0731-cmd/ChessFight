@@ -107,7 +107,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.StepsDiag, "첫 두걸음", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block | SkillTag.Ally,
                 "키 = 이동 방향으로 두 걸음 (멈춰 있으면 조준 방향, 3 m, 0.35초, 바닥에서만)\n곧게 부딪힌 적은 살짝 밀림, 넘어진 팀원은 일으킴 · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.DiagHit, "대각선 공격", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Block,
-                "키 = 앞 대각선 (좌우 25~65°, 2.5 m)의 적에게 뛰어들어 박치기 · 콰당! 1초 (둘이면 겨눈 쪽)\n대각선에 적이 없으면 두 칸만 보이고 안 나감 (쿨 없음) · 초급 · 쿨 6초"),
+                "키 = 앞 대각선 (좌우 25~65°, 2.5 m)의 적에게 뛰어들어 박치기 · 콰당! 1.5초 (둘이면 겨눈 쪽)\n대각선에 적이 없으면 두 칸만 보이고 안 나감 (쿨 없음) · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.RopePassant, "앙파상-밧줄", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
                 "키 = 밧줄을 듦 (다시 키 = 넣음) · 좌클릭 누르고 있기 = 빙빙 돌리기 (1초까지), 놓기 = 던짐 (1.4 m ~ 3.4 m 포물선)\n맞은 적은 끌려오고 폰은 앞으로 당겨짐 · 닿으면 뒷목 \"탁!\" 콰당! 1.5초 · 중급 · 쿨 12초 (던질 때부터)"),
             Made(PawnRushSkillIds.JumpStomp, "점프&밟기", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Block,
@@ -185,7 +185,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.CrownToss, "왕관 헌납", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block,
                 "키 = 겨눈 쪽으로 왕관을 던짐 (12 m 포물선)\n맞은 적의 머리에 씌워짐: 무거움 3초 · 빗나가면 사라짐 · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.Insolent, "무엄하다!", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block,
-                "키 = 0.4초 숨을 들이쉬고 호통 \"무엄하다!\"\n앞쪽 (90°, 8 m)의 적: 쪼꼬미 5초 (이동 속도와 점프 초속 50%, 밀림 2배) · 상급 · 쿨 30초"),
+                "키 = 0.4초 숨을 들이쉬고 호통 \"무엄하다!\"\n앞쪽 (90°, 8 m)의 적: 쪼꼬미 6초 (이동 속도 40%, 점프 초속 50%, 밀림 2배) · 상급 · 쿨 30초"),
             Made(PawnRushSkillIds.Procession, "행차", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Place | SkillTag.Block | SkillTag.Move,
                 "키 = 겨눈 쪽으로 붉은 카펫이 굴러 나감 (폭 3 m, 초속 12 m, 20 m), 카펫은 5초 (퀸은 빨라지지 않음)\n굴러가는 앞부분에 닿은 적은 김밥처럼 말려 3 m 밀리고 1.5초 뒤 풀림 (콰당!) · 상급 · 쿨 30초"),
             Made(PawnRushSkillIds.ThroneDrop, "착석!", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
@@ -492,7 +492,7 @@ namespace ChessFight.RagdollLab
         static readonly System.Collections.Generic.Dictionary<int, string> cards = new System.Collections.Generic.Dictionary<int, string>
         {
             { PawnRushSkillIds.StepsDiag, "두 걸음 내닫는다. 곧게 부딪힌 적은 살짝 밀린다" },
-            { PawnRushSkillIds.DiagHit, "앞 대각선의 적을 박치기로 1초간 넘어뜨린다" },
+            { PawnRushSkillIds.DiagHit, "앞 대각선의 적을 박치기로 1.5초간 넘어뜨린다" },
             { PawnRushSkillIds.RopePassant, "밧줄을 돌려 던져 적을 끌어오고 뒷목을 탁!" },
             { PawnRushSkillIds.JumpStomp, "높이 솟아 바닥의 편자 표시로 내리꽂힌다. 밟힌 적은 납작이" },
             { PawnRushSkillIds.SwordThrow, "성검을 던져 맞은 자리에 큰 십자가를 세운다" },
