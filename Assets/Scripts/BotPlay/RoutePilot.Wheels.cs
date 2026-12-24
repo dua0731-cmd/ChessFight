@@ -21,6 +21,7 @@ namespace ChessFight.BotPlay
             turning = false;
             turnSince = turnJump = -1;
             turnMissed = 0;
+            HaulReset();
         }
 
         // True: nothing else steers now.

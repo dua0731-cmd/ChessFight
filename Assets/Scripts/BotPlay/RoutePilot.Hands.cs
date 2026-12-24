@@ -69,6 +69,46 @@ namespace ChessFight.BotPlay
             return true;
         }
 
+        // A wall that goes by the clock (the wardrobe's robes come past every two seconds, the rampart's ladders are pushed off
+        // every twelve): each has a moment of its own there, 1.6 s from the next one's (RouteCourse.Crowd), so nobody need stand
+        // at the hold before that. Nine bots did, all at the one place, and 75 times in three minutes whoever took hold went
+        // down with them (12-24). True while it keeps behind.
+        double noRoom = -1;
+
+        bool Keeps(ref PawnInput input, int i, Vector3 start, float d, float left, double T, float dt)
+        {
+            int before = Books(i, T, out var hold, out var into);
+            float walk = d / 2.8f + .3f;
+            if (before == 0 && left <= walk)
+            {
+                if (left > .3f || WallTurns.Free(hold, Me?.Pawn)) { if (left <= .3f) noRoom = -1; return false; }
+                // (somebody lies there still: a later one - but not for ever)
+                if (noRoom < 0 || T - noRoom > 12.0) noRoom = T;
+                if (T - noRoom > RoomWait) return false;
+                Closed++;
+                Drop("no_room");
+                return true;
+            }
+            if (left < .15f) { Closed++; Drop("late_start"); return true; }
+            Waiting = true;
+            WaitSeconds += dt;
+            Intent = "벽 차례 기다리기";
+            GoTo(ref input, InLine(hold, into, before == 0 ? 0 : before - 1, T), 2.5f);
+            return true;
+        }
+
+        // It says when and where it takes hold of act i's wall: how many do sooner.
+        int Books(int i, double T, out Vector3 hold, out Vector3 into)
+        {
+            var a = clip.Acts[i];
+            double take = t0 + a.Wall * Step;
+            // (a part that comes past: where it will be then; one it rides on itself: where that is now)
+            int r = a.Wall;
+            while (r > row && clip.R[r].Kind != RouteBook.On.Mover && !clip.R[r].Stands) r--;
+            course.Wall(clip, a, t0, clip.R[r].Kind == RouteBook.On.Mover ? T : Mathf.Max((float)(take - T), 0f) + T, out hold, out into);
+            return world.Walls.Book(this, hold, into, take, T);
+        }
+
         // At a wall further along the piece it is on, the same. (What goes by the clock would be gone by then: it goes on and
         // takes its chance.)
         bool Awaits(ref PawnInput input, int i, double T)

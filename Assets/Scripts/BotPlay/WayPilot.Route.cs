@@ -36,6 +36,20 @@ namespace ChessFight.BotPlay
         const int FaultsMost = 3;
         int faults, faultsIn = -1, offIn = -1;
 
+        // The course whose pieces it is on. Its first piece may begin a step or two behind the line between two courses: asked
+        // for by where it stood, the course changed there and back with every step, and bots ran to and fro over the vault's exit
+        // for 150 s and the library's for 46 (12-24). It is the one behind again once the bot is some way back in it - from that
+        // one's exit: ten metres of corridor may lie before the next one's first floor.
+        int routedIn = -1;
+        const float BackIn = 4f;
+
+        int Course(RagdollPawn pawn, int section)
+        {
+            if (section >= 0 && section == routedIn - 1 && way.RoutesOf(routedIn) != null && pawn.Hips.position.z > way.ExitZ(section) - BackIn) return routedIn;
+            routedIn = section;
+            return section;
+        }
+
         public void Faulted()
         {
             if (routed)
@@ -72,6 +86,7 @@ namespace ChessFight.BotPlay
         bool Routed(RagdollPawn pawn, int section, double T, float dt, ref PawnInput input, out bool dived, out bool jumped)
         {
             dived = jumped = false;
+            section = Course(pawn, section);
             var course = way.RoutesOf(section);
             routed = course != null && section != offIn;
             if (helping && (course == null || section != helpSection || HelpOver(course, pawn, T)))

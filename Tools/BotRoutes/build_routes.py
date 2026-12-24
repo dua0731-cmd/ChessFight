@@ -141,12 +141,14 @@ class Row:
     __slots__ = "t x y z vx vy vz kind sup lx ly lz hit clear mx mz keys aim ride".split()
 
 
-def kinds(c, marks):
+def kinds(c, marks, tube=None):
     n = len(c["t"])
     k = [0] * n
     down = False
     for i in range(n):
         st, fl, sup = c["st"][i] or 0, c["fl"][i] or 0, marks[i][0]
+        if fl & 256 and tube and all(tube[2 * j] < c[a][i] < tube[2 * j + 1] for j, a in enumerate("xyz")):
+            fl &= ~256                              # (carried through one of the course's own tubes)
         if fl & (4 | 128 | 256 | 1024):             # (256: flown there by a skill or the test build's F1, no way for a bot)
             k[i] = BAD
         elif st == 1:
@@ -205,11 +207,11 @@ def rolled(c, movers, marks):
     return out
 
 
-def pieces(v, marks):
+def pieces(v, marks, tube=None):
     """A visit as runs of rows STEP ms apart, cut where the person was held, knocked down, fell or came back."""
     c = v["c"]
     n = len(c["t"])
-    k = kinds(c, marks)
+    k = kinds(c, marks, tube)
     t = c["t"]
     known = [-1] * n                                # how long the spot stays clear, from the looks every fifth row
     for i in range(n):
@@ -289,7 +291,12 @@ def flat(a, b):
     return math.hypot(a.x - b.x, a.z - b.z)
 
 
-def cuts_of(run):
+# What leaps off with whoever gets on top of it (the stables' training knights): when it goes is the rider's doing, so a ride is
+# one piece from the floor before it to the floor after it.
+LEAPER = "TrainingKnight"
+
+
+def cuts_of(run, movers):
     """Where a way through may be left and joined: quiet still floor (after a landing, before the next jump with room for a
     run-up, every two seconds between) and the moment a moving part has been stood on."""
     cut = []
@@ -319,7 +326,7 @@ def cuts_of(run):
                         last = x
                 if b - last >= 6:
                     cut.append(b)
-        elif k == MOVER and j - i >= 3:
+        elif k == MOVER and j - i >= 3 and movers[s][0] != LEAPER:
             a = min(i + 2, j - 1)
             cut.append(a)
             if j - 1 - a >= 24:
@@ -343,10 +350,11 @@ WALK = 3.                                          # m: two clips this far apart
 
 # Courses built the same on both sides of a line for a stretch, where the records know one side only: the banquet hall's
 # chandeliers, two lines of ropes 5.2 m apart (left and right of x 0) of which one a rank falls with its rider, and the
-# kitchen's five spit racks, two roasts each (z 101 and 103) of which one swings round - which one is another every match. The
-# ways there are put in the other way round as well. (the line: across "x" or "z", where; the stretch: x from, to, y from, to,
+# kitchen's five spit racks, two roasts each (z 101 and 103) of which one swings round - which one is another every match -, and the
+# stables' five rows of two knights on the bridge, one of which bucks. The ways there are put in the other way round as well. (the line: across "x" or "z", where; the stretch: x from, to, y from, to,
 # z from, to; cm; how far over a floor of it one walks to the other side, m)
-MIRROR = {"mid_2-4": ("x", 0, (-560, 560, 1450, 99999, 200, 99999), 6.5),
+MIRROR = {"early_1-4": ("z", 9900, (800, 3060, 1150, 1700, 9420, 10380), 4.2),
+          "mid_2-4": ("x", 0, (-560, 560, 1450, 99999, 200, 99999), 6.5),
           "mid_2-5": ("z", 10200, (-950, 3080, 120, 420, 9940, 10460), 3.2)}
 
 
@@ -391,12 +399,17 @@ def mirrored(key, clips):
 # siege towers half a cycle apart, whose doors on the wall lie further north by the slant of that wall.
 # course: [(the parts' names - their number or letter in the brackets -, all of them in a row, cm east from one to the next,
 #           cm north for a way that touches still floor north of that line, the line)]
-ROWS = {"early_1-5": [(r"RR siege ladder (\d)$", "123456", 400, 0, 0), (r"RR siege tower ([AB])( bridge)?$", "AB", 750, 208, 5000)],
+ROWS = {"early_1-4": [(r"KS training knight (\d)$", "123", 600, 0, 0)],
+        "early_1-5": [(r"RR siege ladder (\d)$", "123456", 400, 0, 0), (r"RR siege tower ([AB])( bridge)?$", "AB", 750, 208, 5000)],
         # (the vault's wall of drawers: five files alike, each drawer with a time of its own to come out)
-        "late_3-3": [(r"RV face drawer (\d)-\d$", "01234", 200, 0, 0)]}
+        "late_3-3": [(r"RV face drawer (\d)-\d$", "01234", 200, 0, 0)],
+        # (the wardrobe's two rails: eight robes come round the same way one after the other, and which of them hang there is
+        # another matter every match. A way on one recorded robe alone was open once a round, or never)
+        "late_3-4": [(r"RW (?:robe|hanger) 1-(\d)$", "12345678", 0, 0, 0), (r"RW (?:robe|hanger) 2-(\d)$", "12345678", 0, 0, 0)]}
 # Floor one can walk about on all over: the mound before those ladders, the walk above them and to the towers, the middle wall's.
 # course: [(x from, to, z from, to, the hips' height, how far one walks; cm)]
-OPEN = {"early_1-5": [(-2950, -250, 750, 1420, 176, 900), (-3000, 1400, 1870, 2550, 626, 600), (1300, 3400, 1850, 2620, 626, 900), (900, 3500, 5900, 6800, 1428, 600)],
+OPEN = {"early_1-4": [(-900, 1000, 5880, 6500, 27, 900), (-900, 1500, 3700, 4250, 27, 900)],
+        "early_1-5": [(-2950, -250, 750, 1420, 176, 900), (-3000, 1400, 1870, 2550, 626, 600), (1300, 3400, 1850, 2620, 626, 900), (900, 3500, 5900, 6800, 1428, 600)],
         "late_3-3": [(-560, 560, 9530, 10060, 426, 600)],
         "late_3-4": [(-1400, 1400, 330, 790, 27, 1500), (-1400, 1400, 830, 1090, 267, 1500), (-1400, 1400, 1130, 1390, 507, 1500), (-1400, 1400, 1430, 1690, 747, 900)]}
 # Rooms alike of which only some lead on, others every match: the wardrobe's nine on three storeys, each with a ladder up its back
@@ -406,6 +419,87 @@ OPEN = {"early_1-5": [(-2950, -250, 750, 1420, 176, 900), (-3000, 1400, 1870, 25
 ROOMS = {"late_3-4": ([(x, 240 * s, 800 + 300 * s) for s, row in enumerate(((-1050, -350, 350, 1050), (-700, 0, 700), (-350, 350))) for x in row],
                       220, 320, 300, 90, 180)}
 ROOMED = 9                                         # ways up that are put into every room, the quickest
+
+
+# Mouths that take whoever walks into one along a tube and let them go at its other end (the king's cabinet's three): one of them
+# leads on, another every match. The way through the one that did is put in for all of them, its run-up led over to the other's
+# mouth; which it is this time the bots find out (RouteCourse.Tubes.cs).
+# course: (the box of the whole ride: x from, to, y from, to, z from, to; the mouths' middles on the floor: x, z; cm)
+TUBES = {"late_3-5": ((-400, 500, 1750, 2500, 3550, 5080), [(-186, 3696), (25, 3720), (234, 3681)])}
+
+
+# Floors of boards laid end to end over an abyss, of which some are always missing, others from second to second (the portrait
+# gallery's frame beam: 14 boards, three gaps two boards wide that creep toward the runners). A record is one crossing at one
+# moment; its steps are cut up instead, from the middle of every board on: a run on to the next one, a running jump over one that
+# is gone, a jump and a dive over two. Which goes when the match looks itself, board by board (WayBlink), and joins them.
+# course: [(the boards' names, the first middle and the last (x, y, z of the hips; cm), their number, the hips over a board's
+#           middle, the sideways places of the runs)]
+BOARDS = {"mid_2-6": [("Content/PG frame beam/PG beam board %d", (-1000, 1427, 10400), (1000, 1427, 11000), 14, 33, (-45, 45))]}
+# metres on from where the feet leave the floor and the hips' height over it, look by look: people's own on that beam (their
+# jumps are all alike: 12 looks in the air at a sprint; 7 and a dive of 14 with two to get up)
+JUMPED = [(.19, .15), (.39, .36), (.55, .50), (.73, .62), (.89, .72), (1.07, .78), (1.24, .81), (1.43, .80), (1.61, .76), (1.79, .68), (1.97, .56), (2.15, .40), (2.33, .20)]
+DIVED = [(.18, .08), (.36, .29), (.55, .46), (.74, .60), (.92, .70), (1.10, .77), (1.28, .81), (1.52, .82), (1.85, .81), (2.18, .77), (2.50, .71), (2.83, .61),
+         (3.16, .46), (3.50, .27), (3.83, .07), (4.12, -.05), (4.37, -.05), (4.60, -.05), (4.83, -.05), (5.03, -.05), (5.23, -.05), (5.43, -.05), (5.60, -.03), (5.75, -.01)]
+
+
+def boarded(key, paths, at, add):
+    """The steps over such floors: from every board (and the floor before the first) one, two or three on."""
+    out = []
+    for name, first, last, count, over, sides in BOARDS[key]:
+        ex, ez = last[0] - first[0], last[2] - first[2]
+        length = math.hypot(ex, ez) / 100
+        ux, uz, board = ex / length / 100, ez / length / 100, length / count
+        part = [at[name % (j + 1)] if name % (j + 1) in at else add(name % (j + 1)) for j in range(count)]
+        num = list(range(len(paths)))
+
+        def row(s, up, kind, keys, side, v):
+            r = Row()
+            r.t = r.sup = r.hit = -1
+            j = int(s // board)
+            r.x, r.y, r.z = first[0] + ux * s * 100 - uz * side, first[1] + up * 100, first[2] + uz * s * 100 + ux * side
+            r.vx, r.vy, r.vz = ux * v * 100, 0, uz * v * 100
+            r.kind, r.keys, r.lx, r.ly, r.lz, r.ride = kind, keys, 0, 0, 0, False
+            r.mx, r.mz, r.aim, r.clear = round(ux * 100), round(uz * 100), math.degrees(math.atan2(ux, uz)) % 360, -1
+            if kind == GROUND:
+                if 0 <= j < count:
+                    r.kind, r.sup = MOVER, part[j]
+                    r.lx, r.ly, r.lz = -side, over + up * 100, (s - (j + .5) * board) * 100
+                else:
+                    r.clear = 320
+            return r
+
+        def put(rows):
+            c = Clip()
+            c.num, c.rows, c.bot, c.steps = num, rows, False, True
+            c.sec, c.a, c.b, c.prev, c.next = (len(rows) - 1) * STEP / 1000, rows[0], rows[-1], None, None
+            c.moves = sum(1 for p, q in zip(rows, rows[1:]) if p.kind in (GROUND, MOVER) and q.kind in (GROUND, MOVER) and (p.kind, p.sup) != (q.kind, q.sup))
+            out.append(c)
+
+        def runs(s0, s1, side, keys=K_SPRINT):
+            n = max(1, round((s1 - s0) / .175))
+            return [row(s0 + (s1 - s0) * i / n, 0, GROUND, keys, side, 3.5) for i in range(n + 1)]
+        for side in sides:
+            for j in range(-1, count):
+                mid, edge = (j + .5) * board, (j + 1) * board
+                put(runs(mid, mid + board, side))
+                if j + 1 < count:
+                    # (off 0.35 m before the edge, down half a metre behind the next one)
+                    off = edge - .35
+                    r = runs(mid, off, side)
+                    r[-1].keys |= K_JUMP
+                    r += [row(off + s, up, AIR, K_SPRINT, side, 3.6) for s, up in JUMPED]
+                    r += runs(off + 2.5, max(off + 2.6, mid + 2 * board), side)
+                    put(r)
+                if j + 2 < count:
+                    off = edge - .45
+                    r = runs(mid, off, side)
+                    r[-1].keys |= K_JUMP
+                    for i, (s, up) in enumerate(DIVED):
+                        kind = AIR if i < 8 else UP if i >= 22 else DIVE
+                        r.append(row(off + s, up, kind, (K_SPRINT if i < 8 else 0) | (K_DIVE if i == 6 else 0), side, 3.6 if i < 8 else 6 if i < 15 else 4))
+                    r += runs(off + 5.89, off + 6.06, side)
+                    put(r)
+    return out
 
 
 def rowed(key, clips, paths, at, add):
@@ -433,8 +527,9 @@ def rowed(key, clips, paths, at, add):
                     continue
                 up = north * d if any(r.kind == GROUND and r.z > line for r in c.rows) else 0
                 chain, q, before = [c], c.next, None
+                here = not east and not north       # (the next one comes by the same place)
                 # (up on the sill of the wall a way is not done with yet: on till it stands where the others are walked about on)
-                while chain[-1].b.kind == GROUND and spot(key, chain[-1].b) is None and q is not None and not ({on(q, r) for r in q.rows} - {None}) and len(chain) < 3:
+                while not here and chain[-1].b.kind == GROUND and spot(key, chain[-1].b) is None and q is not None and not ({on(q, r) for r in q.rows} - {None}) and len(chain) < 3:
                     chain.append(q)
                     q = q.next
                 for one in chain:
@@ -450,7 +545,7 @@ def rowed(key, clips, paths, at, add):
                             w.hit = -1
                         e.rows.append(w)
                     e.num = [0 if j is None else j for j in e.num]
-                    e.sec, e.moves, e.a, e.b, e.prev, e.next, e.bot = one.sec, one.moves, e.rows[0], e.rows[-1], before, None, one.bot
+                    e.sec, e.moves, e.a, e.b, e.prev, e.next, e.bot = one.sec, one.moves, e.rows[0], e.rows[-1], before, one.next if here else None, one.bot
                     if before is not None:
                         before.next = e
                     before = e
@@ -481,6 +576,35 @@ def roomed(key, clips):
                 for a in Row.__slots__:
                     setattr(w, a, getattr(r, a))
                 w.x, w.y, w.z, w.hit = r.x + o[0] - m[0], r.y + o[1] - m[1], r.z + o[2] - m[2], -1
+                e.rows.append(w)
+            e.sec, e.moves, e.a, e.b, e.prev, e.next, e.bot = c.sec, c.moves, e.rows[0], e.rows[-1], None, None, c.bot
+            out.append(e)
+    return out
+
+
+def tubed(key, clips):
+    """The ways through the tube that led on, for each of the other mouths."""
+    out = []
+    for c in clips:
+        i = next((j for j, r in enumerate(c.rows) if r.kind == AIR and r.keys & K_THROWN), None)
+        if i is None or any(r.kind != GROUND for r in c.rows[:i]):
+            continue
+        m = min(TUBES[key][1], key=lambda m: math.hypot(c.rows[i].x - m[0], c.rows[i].z - m[1]))
+        run = [0.]
+        for p, q in zip(c.rows[:i], c.rows[1:i + 1]):
+            run.append(run[-1] + flat(p, q))
+        for o in TUBES[key][1]:
+            if o == m:
+                continue
+            e = Clip()
+            e.num, e.rows = c.num, []
+            for j, r in enumerate(c.rows):
+                w = Row()
+                for a in Row.__slots__:
+                    setattr(w, a, getattr(r, a))
+                # (over to the other mouth by and by, and back within the first second of the ride)
+                f = run[j] / max(1., run[i]) if j <= i else max(0., 1 - (j - i) / 20)
+                w.x, w.z = r.x + (o[0] - m[0]) * f, r.z + (o[1] - m[1]) * f
                 e.rows.append(w)
             e.sec, e.moves, e.a, e.b, e.prev, e.next, e.bot = c.sec, c.moves, e.rows[0], e.rows[-1], None, None, c.bot
             out.append(e)
@@ -602,9 +726,9 @@ def course(key, visits, marks, stand, sections, a):
                 types.append(ty)
                 how.append(ex)
             num.append(at[path])
-        for run in pieces(v, rolled(v["c"], movers, rows)):
+        for run in pieces(v, rolled(v["c"], movers, rows), TUBES[key][0] if key in TUBES else None):
             over_wheels(run, movers)
-            cut = cuts_of(run)
+            cut = cuts_of(run, movers)
             before = None
             for c0, c1 in zip(cut, cut[1:]):
                 r = run[c0:c1 + 1]
@@ -653,6 +777,16 @@ def course(key, visits, marks, stand, sections, a):
         other = mirrored(key, clips)
         clips += other
         print(f"{key}: {len(other)} clips put in the other way round as well")
+    if key in BOARDS:
+        def lay(p):
+            at[p] = len(paths)
+            paths.append(p)
+            types.append("BeamBoard")
+            how.append("exact")
+            return at[p]
+        other = boarded(key, paths, at, lay)
+        clips += other
+        print(f"{key}: {len(other)} steps put in over its boards")
     if key in ROWS:
         def add(p, like):
             at[p] = len(paths)
@@ -667,6 +801,10 @@ def course(key, visits, marks, stand, sections, a):
         other = roomed(key, clips)
         clips += other
         print(f"{key}: {len(other)} clips put in for the other rooms of a kind as well")
+    if key in TUBES:
+        other = tubed(key, clips)
+        clips += other
+        print(f"{key}: {len(other)} clips put in for the other mouths of its tubes as well")
     for i, c in enumerate(clips):
         c.i = i
         c.goal = c.b.kind == GROUND and c.b.z / 100 >= exit_z - 1.5 and abs(c.b.y / 100 - exit_y) < 1.5
@@ -782,7 +920,7 @@ def course(key, visits, marks, stand, sections, a):
                       and abs(s.a.y - c.a.y) < 60 or s is c)
         c.behind = g[c.i] - here[0]
         c.rank = bisect.bisect_left(here, g[c.i])
-        if c.behind <= a.slack and not c.bot or c.rank < 4:
+        if c.behind <= a.slack and not c.bot or c.rank < 4 or getattr(c, "steps", False):
             keep.append(c)
         else:
             why["much slower than others from there"] += 1

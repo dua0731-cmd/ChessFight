@@ -127,16 +127,15 @@ namespace ChessFight.BotPlay
         public Vector3 Carries(Clip c, int r, double t)
         {
             if (c.R[r].Kind != On.Mover) return Vector3.zero;
-            var part = parts[c.R[r].Part];
-            var p = eyes.PoseAt(part, t, out _);
-            var q = eyes.PoseAt(part, t + .05, out _);
+            var p = PartAt(c, r, t, t);
+            var q = PartAt(c, r, t, t + .05);
             var l = Local(c, r, p);
             var d = q.position + q.rotation * l - p.position - p.rotation * l;
             d.y = 0f;
             // (a pose that is cut to another between the two moves nobody on it: the vault's coins, VaultMover.JumpsBetween)
             if (d.sqrMagnitude > .5f * .5f)
             {
-                q = eyes.PoseAt(part, t - .05, out _);
+                q = PartAt(c, r, t, t - .05);
                 d = p.position + p.rotation * l - q.position - q.rotation * l;
                 d.y = 0f;
                 if (d.sqrMagnitude > .5f * .5f) return Vector3.zero;

@@ -97,8 +97,10 @@ namespace ChessFight.BotPlay
 
         // The prepared ways steer (-botNoRoutes: off, the way planner everywhere).
         public static readonly bool Steer = Array.IndexOf(BotPlayConfig.Args, "-botNoRoutes") < 0;
+        // Marks are being made of recorded ways (RouteAnnotator), nobody plays.
+        public static readonly bool Annotates = Array.IndexOf(BotPlayConfig.Args, "-botRouteAnnotate") >= 0;
         // The eyes know the war room's carriage: there are prepared ways over it, or its marks are being made.
-        public static bool Rides => Array.IndexOf(BotPlayConfig.Args, "-botRouteAnnotate") >= 0 || Steer && For("Final_WarRoom") != null;
+        public static bool Rides => Annotates || Steer && For("Final_WarRoom") != null;
 
         // The courses whose prepared ways steer in the game: where they did better on the bench than the planner's live ways
         // (Docs/Network/BOTS.md). On any other the planner goes on as before, whether there is a file or not; -botAllRoutes takes

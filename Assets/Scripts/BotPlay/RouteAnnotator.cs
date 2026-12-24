@@ -167,7 +167,20 @@ namespace ChessFight.BotPlay
             var blinks = new HashSet<Collider>(WayBlink.Floors());
             foreach (var c in blinks) c.enabled = true;
             Physics.SyncTransforms();
+            // (the gallery's seesaw stood as whoever was on it made it stand: their height on it says how; the stables' knights went
+            // when somebody got on)
+            void Tell(double shift)
+            {
+                var stood = new List<KeyValuePair<double, Vector3>>();
+                for (int i = 0; i < v.N; i++)
+                    if ((v.Fl[i] & 1) != 0 && (v.Fl[i] & 2) == 0 && v.St[i] == 0)
+                        stood.Add(new KeyValuePair<double, Vector3>(v.Start + shift + v.T[i] / 1000.0, root.TransformPoint(new Vector3(v.X[i], v.Y[i], v.Z[i]) * .01f) - Vector3.up * stand));
+                eyes.TellPlanks(index, stood);
+                eyes.TellKnights(index, stood);
+            }
+            Tell(0.0);
             double off = Offset(eyes, near, v, root, stand, index, out string how);
+            if (off != 0.0) Tell(off);
             for (int i = 0; i < v.N; i++)
             {
                 var hips = root.TransformPoint(new Vector3(v.X[i], v.Y[i], v.Z[i]) * .01f);
