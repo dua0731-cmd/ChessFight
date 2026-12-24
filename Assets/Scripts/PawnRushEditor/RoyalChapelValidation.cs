@@ -14,19 +14,20 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush.Editor
 {
-    // R1131: the Royal Chapel's own checks (왕실 예배당), on the wardrobe's framework (RoyalWardrobeValidation), for v5 (12-24:
-    // v4 with the votive candles on the chute, the organ's keyboards and the censers' cradle). Two runs, both on a copy of the project
+    // R1131: the Royal Chapel's own checks (왕실 예배당), on the wardrobe's framework (RoyalWardrobeValidation), for v6 (12-24:
+    // v5 with the waves of wax and the scallops on the stair after the font). Two runs, both on a copy of the project
     // in batch mode (Tools/Run-RoyalChapel.ps1):
     //   Edit  the prefab's stored values and the section set's draft entry; the chapel built by RoyalChapelBuilder in a
     //         scratch scene without waking: what is there and the state bytes (E2), what may be climbed (E3), the section
     //         checks (SectionValidator, E5), and rays with the section at the origin (E6): the font's dishes, water and rim,
-    //         the jet's way up, the drums' openings and shells, the wax's flow, every votive candle and socket, the organ's keys,
+    //         the jet's way up, the stair with its shells, its balustrade and the way past them, the drums' openings and shells, the
+    //         wax's flow, every votive candle and socket, the organ's keys,
     //         ledge, trumpets and pit, every pane of the bridge of light and the holes where there is none, the censers over their
     //         depth; what every picture wears (E7: no part left grey, none that reads the light), and nothing right before a sign.
     //   Play  the chapel alone in Play Mode: every body kinematic and the seed through (P1); the drums set off by hand and
     //         watched through their phases (P2), the angel's jet too (P6); at several moments of the clock every dish, key
     //         and censer where the Rules have it, the keys' lamps with them (P3, P5) and every pane solid exactly while its light
-    //         holds it (P4); every
+    //         holds it (P4); the wave of wax drawn just as high as the Rules have it, and nowhere in a shell's lee, between its points neither (P10); every
     //         view as bright with the scene's lights out as with them on, and no view with a dark part (P7); no error logged
     //         (P9); pictures.
     // Every timing and layout number comes from RoyalChapelRules or the built geometry; the tolerances are the checks' own.
@@ -218,6 +219,8 @@ namespace ChessFight.PawnRush.Editor
             int Count<T>() where T : Component => content.GetComponentsInChildren<T>(true).Length;
             int drums = Count<ChapelDrum>(), dishes = Count<ChapelDish>(), keys = Count<ChapelKey>(), censers = Count<ChapelCenser>();
             int fonts = Count<ChapelFont>(), roses = Count<ChapelRose>(), votives = Count<ChapelVotives>(), flows = Count<ChapelWaxFlow>(), boards = Count<ChapelKeyboards>(), trumpets = Count<ChapelTrumpets>(), cradles = Count<ChapelCradle>(), shades = Count<ChapelPawnShade>();
+            int waves = Count<ChapelWave>(), scallops = Enumerable.Range(0, RC.ScallopCount).Count(k => content.Find(N.Scallop(k)) != null);
+            Check(waves == 1 && scallops == RC.ScallopCount && content.Find(N.Candle) != null, "E2 the stair: " + waves + " waves of wax, " + scallops + " scallops" + (content.Find(N.Candle) == null ? ", no candle" : ""));
             int cps = Count<CourseCheckpoint>(), kills = Count<KillVolume>(), paths = Count<ProgressPath>(), gaps = Count<IntendedGap>();
             bool all = drums == RC.DrumCount && dishes == RC.DishCount && keys == RC.AllKeys && censers == RC.CenserCount && fonts == 1 && roses == 1 && votives == 1 && flows == 1 && boards == 1 && trumpets == 1 && cradles == 1 && shades == 1;
             Check(all, "E2 devices: " + drums + " drums, " + dishes + " dishes, " + keys + " organ keys, " + censers + " censers, " + fonts + " fonts, " + roses + " rose windows, " + votives + " votive stands, " + flows + " flows, " + boards + " keyboards, " + trumpets + " trumpets, " + cradles + " cradles, " + shades + " pawn shades");
@@ -326,7 +329,7 @@ namespace ChessFight.PawnRush.Editor
                 int covered = hidden.Count(h => h);
                 Check(covered == 0, "E7 " + sign.name + " is hidden at " + covered + " of " + hidden.Length + " points by " + string.Join(", ", by.Take(4)));
             }
-            Check(signs == 8, "E7 " + signs + " signs, not the name and the seven hints");
+            Check(signs == 9, "E7 " + signs + " signs, not the name and the eight hints");
             if (failures.Count == before) Pass("E7 the " + signs + " signs: nothing within " + NearSign.ToString("0.0", CultureInfo.InvariantCulture) + " m before what they say");
         }
 
@@ -366,6 +369,7 @@ namespace ChessFight.PawnRush.Editor
         static void E6Rays()
         {
             E6Font();
+            E6Stair();
             E6Loft();
             E6Votives();
             E6Organ();
@@ -373,8 +377,8 @@ namespace ChessFight.PawnRush.Editor
             E6Bridge();
         }
 
-        // The font: every dish's top, the water open round them, the rim over a jump from beside it, the landing and the stair;
-        // the angel's jet's way up to the north balcony clear.
+        // The font: every dish's top, the water open round them, the rim over a jump from beside it, the landing; the angel's jet's
+        // way up to the north balcony clear.
         static void E6Font()
         {
             int before = failures.Count;
@@ -420,13 +424,6 @@ namespace ChessFight.PawnRush.Editor
             RC.FontPoint(96, 12.5, out double lx, out double lz);
             float land = Down(lx, RC.LandingY, lz, 1f, 3f, out string ln);
             Check(ln == N.Landing && Mathf.Abs(land - F(RC.LandingY)) < .02f, "E6 the east landing: " + ln + " at " + D(land));
-            for (int i = 0; i <= 12; i++)
-            {
-                double a = RC.StairA0 - 1 + (RC.StairA1 - RC.StairA0 + 2) * i / 12.0;
-                RC.FontPoint(a, RC.StairMid, out double x, out double z);
-                float y = Down(x, RC.StairY(a), z, 1f, 3f, out string n);
-                Check(n == N.Stair && Mathf.Abs(y - F(RC.StairY(a))) < .12f, "E6 the stair at " + D(F(a)) + " degrees: " + n + " at " + D(y) + ", the Rules " + D(F(RC.StairY(a))));
-            }
             // The jet: a pawn's width clear from the basin to the balcony, from every side of the angel, off it and against it.
             for (int k = 0; k < 16; k++)
             {
@@ -446,7 +443,75 @@ namespace ChessFight.PawnRush.Editor
                 Check(n == N.NorthBalcony && Mathf.Abs(y - F(RC.LoftY)) < .02f, "E6 the jet's landing from " + 45 * k + " degrees: " + n + " at " + D(y));
             }
             if (failures.Count == before)
-                Pass("E6 the font: " + RC.DishCount + " dish tops, the pool open between the balcony, the rings and the basin and deadly from " + D(F(RC.DrownY)) + " m down, the rim " + D(F(RC.RimY)) + " m up all round, the landing, the stair; the angel's jet clear from 8 sides to the north balcony, against the angel too");
+                Pass("E6 the font: " + RC.DishCount + " dish tops, the pool open between the balcony, the rings and the basin and deadly from " + D(F(RC.DrownY)) + " m down, the rim " + D(F(RC.RimY)) + " m up all round, the landing; the angel's jet clear from 8 sides to the north balcony, against the angel too");
+        }
+
+        // The stair: its slope from edge to edge; each shell's back and hollow where the Rules have them, as tall as they say; beside each
+        // the way open, a pawn wide and a jump high; the balustrade (at the foot the rim) between it and the pool; nothing over it lower
+        // than a jumping pawn's head.
+        static void E6Stair()
+        {
+            int before = failures.Count, slope = 0, backs = 0;
+            Vector3 On(double s, double r, double up)
+            {
+                double a = RC.StairAngle(s);
+                RC.FontPoint(a, r, out double x, out double z);
+                return V(x, RC.StairY(a) + up, z);
+            }
+            for (double s = -.41; s < RC.StairLong + .4; s += .2)      // (not on a seam)
+            {
+                double wall = RC.WallAt(RC.StairAngle(s));
+                foreach (double r in new[] { RC.StairIn + .15, RC.LaneR(s), wall - .25 })
+                {
+                    if (RC.Dry(s, r) > 0) continue;      // under a shell
+                    var at = On(s, r, 0);
+                    float y = Down(at.x, at.y, at.z, .4f, 1f, out string n);
+                    if (n.StartsWith("RC scallop", StringComparison.Ordinal)) continue;
+                    slope++;
+                    Check((n == N.Stair || n == N.Landing || n == N.NorthBalcony) && Mathf.Abs(y - at.y) < .04f, "E6 the stair " + D(F(s)) + " m up, " + D(F(r)) + " out: " + n + " at " + D(y) + ", the Rules " + D(at.y));
+                }
+                double lane = RC.LaneR(s);
+                if (s < .2 || s > RC.StairLong - .4) continue;
+                var over = On(s, lane, 0);
+                foreach (var c in Physics.OverlapCapsule(W(over + Vector3.up * .55f), W(over + Vector3.up * 1.6f), .3f, ~0, QueryTriggerInteraction.Ignore))
+                    if (c.name != N.Stair) Check(false, "E6 " + c.name + " stands in the way past the shells, " + D(F(s)) + " m up");
+                // Towards the pool, a jump up and at the hips: the balustrade, or lower down the rim.
+                Vector3 inward = (On(s, RC.StairIn - 1, 0) - over).normalized;
+                foreach (double up in new[] { .3, 1.1 })
+                {
+                    bool shut = Ray(On(s, RC.StairIn + .4, up), inward, 1.2f, out var h);
+                    Check(shut && (h.collider.name == N.StairRail || h.collider.name.StartsWith(N.Rim, StringComparison.Ordinal) || h.collider.name.StartsWith("RC scallop", StringComparison.Ordinal)), "E6 between the stair and the pool, " + D(F(s)) + " m up, " + D(F(up)) + " over it: " + (shut ? h.collider.name : "nothing"));
+                }
+            }
+            for (int k = 0; k < RC.ScallopCount; k++)
+            {
+                string name = N.Scallop(k) + " solid";
+                Vector3 By(double c, double d, double up)
+                {
+                    RC.FromScallop(k, c, d, out double s, out double r);
+                    var at = On(s, r, 0);
+                    at.y = On(RC.ScallopS(k), RC.ScallopR(k), 0).y + F(up);
+                    return at;
+                }
+                Vector3 down = (By(0, .5, 0) - By(0, -.5, 0)).normalized;
+                foreach (double c in new[] { -.8, -.4, 0, .4, .8 })
+                    foreach (double up in new[] { .5, 1.3 })
+                    {
+                        double back = RC.ScallopCup(c) - RC.ScallopThick / 2, front = RC.ScallopCup(c) + RC.ScallopThick / 2;
+                        backs++;
+                        bool hit = Ray(By(c, back - .8, up), down, 1.6f, out var h);
+                        Check(hit && h.collider.name == name && Mathf.Abs(h.distance - .8f) < .13f, "E6 shell " + k + "'s back at " + D(F(c)) + ", " + D(F(up)) + " up: " + (hit ? h.collider.name + " after " + D(h.distance) : "nothing") + ", it should be after 0.80");
+                        hit = Ray(By(c, front + .8, up), -down, 1.6f, out h);
+                        Check(hit && h.collider.name == name && Mathf.Abs(h.distance - .8f) < .13f, "E6 shell " + k + "'s hollow at " + D(F(c)) + ", " + D(F(up)) + " up: " + (hit ? h.collider.name + " after " + D(h.distance) : "nothing") + ", it should be after 0.80");
+                    }
+                // Its highest point, over the slope under it.
+                var top = By(0, RC.ScallopCup(0), 0);
+                var foot = On(RC.ScallopS(k) - RC.ScallopCup(0) * RC.StairMid / RC.ScallopR(k), RC.ScallopR(k), 0);
+                float tall = Down(top.x, foot.y + RC.ScallopTall, top.z, .5f, 1f, out string n) - foot.y;
+                Check(n == name && Mathf.Abs(tall - F(RC.ScallopTall)) < .06f, "E6 shell " + k + " is " + D(tall) + " m tall (" + n + "), the Rules " + D(F(RC.ScallopTall)));
+            }
+            if (failures.Count == before)
+                Pass("E6 the stair: " + slope + " points of its slope, " + backs + " of the " + RC.ScallopCount + " shells' backs and as many of their hollows, each " + D(F(RC.ScallopTall)) + " m tall; the way past them open a pawn wide and a jump high; the balustrade between it and the pool");
         }
 
         // The drums, the screen beside them, the chute's wax.
@@ -835,6 +900,7 @@ namespace ChessFight.PawnRush.Editor
         static ChapelCenser[] censers;
         static ChapelFont font;
         static ChapelRose rose;
+        static ChapelWave wave;
         static int looks, panesUp, panesDown;
 
         static void Next(int to)
@@ -868,6 +934,7 @@ namespace ChessFight.PawnRush.Editor
                         Overview();
                         Cost("the nave from the west gallery", V(RC.NaveX0 + 1.5, RC.GalleryY + 2.5, 50), V(RC.NaveX1, RC.WindowY, RC.WindowZ), 60f);
                         Cost("the font from the entry", V(0, 2.5, 2), V(0, 1, RC.FontZ), 60f);
+                        Cost("the stair from the landing", V(13.4, 3.1, 13), V(9.5, 3.2, 30), 60f);
                         Cost("the crossing from the east gallery", V(0, RC.GalleryY + 2.5, 82), V(-12, RC.AltarY, 117), 60f);
                         Next(2);
                         return;
@@ -936,6 +1003,7 @@ namespace ChessFight.PawnRush.Editor
             censers = content.GetComponentsInChildren<ChapelCenser>();
             font = content.GetComponentInChildren<ChapelFont>();
             rose = content.GetComponentInChildren<ChapelRose>();
+            wave = content.GetComponentInChildren<ChapelWave>();
             looks = panesUp = panesDown = 0;
             Log("Placed at " + Fmt(PlayEntry) + ", slot " + (LateSlot + 1) + ", seed " + PlaySeed);
         }
@@ -952,7 +1020,7 @@ namespace ChessFight.PawnRush.Editor
             Check(loose == 0, "P1 " + loose + " of " + bodies + " bodies are not kinematic");
             var round = content.GetComponent<ChapelRound>();
             Check(round != null && round.Seed == PlaySeed, "P1 the chapel's seed is " + (round != null ? round.Seed : -1) + ", the round's " + PlaySeed);
-            Check(drums.Length == RC.DrumCount && keys.Length == RC.AllKeys && censers.Length == RC.CenserCount && font != null && rose != null, "P1 the devices woke");
+            Check(drums.Length == RC.DrumCount && keys.Length == RC.AllKeys && censers.Length == RC.CenserCount && font != null && rose != null && wave != null, "P1 the devices woke");
             Check(drums.All(d => d.Phase == RC.DrumIdle), "P1 every device at rest at the start");
             // The candles this round leaves out: their glasses gone, solid and picture, and the red ring in the open socket.
             for (int i = 0; i < RC.VotiveCount; i++)
@@ -1032,11 +1100,97 @@ namespace ChessFight.PawnRush.Editor
                 if (then != soon) continue;   // changing just now
                 Check(rose.Holds(i) == then, "P4 pane " + pane + " is " + (rose.Holds(i) ? "solid" : "open") + ", the Rules say " + (then ? "solid" : "open"));
             }
+            Wax(now);
             LightPicture("light_" + looks);
             // The organ playing and the cradle swinging, from where a player stands.
             if (looks % 2 == 0) Picture("keys_" + looks, In(RC.OrganFrame, 1.2, -6.5, RC.NaveY + 3), In(RC.OrganFrame, 0, 3, 1.6), 72f);
             else Picture("cradle_" + looks, In(RC.BridgeFrame, 0, -4.6, RC.GalleryY + 3.1), In(RC.BridgeFrame, 0, 14, RC.GalleryY + .6), 72f);
             if (looks % 3 == 0) Picture("cradle_side_" + looks, V(-15, 9.5, 95), V(-5, 7.6, 102), 80f);
+        }
+
+        // P10: the wave as it is drawn at a clock time: over the steps wherever the Rules have wax, just as high, and nowhere else; the
+        // candle's flame and brim as the clock has them.
+        static void Wax(double now)
+        {
+            wave.Show(now);
+            double since = RC.WaveSince(now, PlaySeed);
+            var sheet = wave.GetComponentsInChildren<MeshFilter>(true).First(f => f.name.StartsWith("Cue wax wave", StringComparison.Ordinal));
+            bool runs = RC.WaveRuns(since);
+            Check(sheet.GetComponent<Renderer>().enabled == runs, "P10 the wave is " + (runs ? "not " : "") + "drawn " + D(F(since)) + " s after the last came down");
+            if (!runs) return;
+            int wet = 0;
+            float apart = 0f, highest = 0f;
+            foreach (var v in sheet.sharedMesh.vertices)
+            {
+                var at = L(sheet.transform.TransformPoint(v));
+                double dx = at.x - RC.FontX, dz = at.z - RC.FontZ, a = Math.Atan2(dx, dz) * RC.Rad, r = Math.Sqrt(dx * dx + dz * dz), s = RC.StairS(a);
+                float over = at.y - F(RC.StairY(a)), high = F(RC.WaveHeight(since, s, r, RC.WallAt(a), ChapelWave.ShortOfShells));
+                if (over < .03f) continue;
+                wet++;
+                highest = Mathf.Max(highest, over);
+                apart = Mathf.Max(apart, Mathf.Abs(over - high));
+                Check(RC.Dry(s, r) < .9 || over < RC.WaveCatch / 2, "P10 wax drawn " + D(over) + " m high in the dry, " + D(F(s)) + " m up the stair, " + D(F(r)) + " out");
+            }
+            // (its front is steep: a hand's width along the stair is a quarter of a metre up)
+            Check(apart < .05f, "P10 " + D(F(since)) + " s after it came down the wave is drawn up to " + D(apart) + " m from where the Rules have it");
+            waxLooks.Add(D(F(since)) + " s: " + wet + " points up to " + D(highest) + " m");
+        }
+
+        static readonly List<string> waxLooks = new List<string>();
+
+        // P10: a sheet drawn from point to point can come up between two of them where neither has any wax: all over its faces, through
+        // a whole wave, nothing of it stands over the steps in a shell's hollow, on the near side of the sill at its back.
+        static void Hollows()
+        {
+            double now = ObstacleClock.Now, start = now - RC.WaveSince(now, PlaySeed) + RC.WavePeriod;
+            var sheet = wave.GetComponentsInChildren<MeshFilter>(true).First(f => f.name.StartsWith("Cue wax wave", StringComparison.Ordinal));
+            const int parts = 6;
+            float highest = 0f;
+            string where = "";
+            int looked = 0, times = 0;
+            for (double since = .02; RC.WaveRuns(since); since += .025, times++)
+            {
+                wave.Show(start + since);
+                var at = sheet.sharedMesh.vertices.Select(v => L(sheet.transform.TransformPoint(v))).ToArray();
+                var faces = sheet.sharedMesh.triangles;
+                for (int i = 0; i < faces.Length; i += 3)
+                {
+                    Vector3 p = at[faces[i]], q = at[faces[i + 1]], o = at[faces[i + 2]];
+                    double s0 = RC.StairS(Math.Atan2(p.x - RC.FontX, p.z - RC.FontZ) * RC.Rad);
+                    int k = Enumerable.Range(0, RC.ScallopCount).OrderBy(n => Math.Abs(RC.ScallopS(n) - s0)).First();
+                    if (Math.Abs(RC.ScallopS(k) - s0) > 1) continue;
+                    for (int a = 0; a <= parts; a++)
+                        for (int b = 0; a + b <= parts; b++)
+                        {
+                            var spot = (p * a + q * b + o * (parts - a - b)) / parts;
+                            double dx = spot.x - RC.FontX, dz = spot.z - RC.FontZ, angle = Math.Atan2(dx, dz) * RC.Rad;
+                            float over = spot.y - F(RC.StairY(angle));
+                            RC.ByScallop(k, RC.StairS(angle), Math.Sqrt(dx * dx + dz * dz), out double c, out double d);
+                            looked++;
+                            if (over < .03f || over <= highest || c < -RC.ScallopHalf + .02 || c > .8 || d > RC.LeeFrom || (d - RC.ScallopCup(c)) / RC.ScallopSlant(c) < RoyalChapelBuilder.SillThick / 2 - RoyalChapelBuilder.SillAt) continue;
+                            highest = over;
+                            where = "shell " + k + ", " + D(F(c)) + " from its middle, " + D(F(d)) + " down, " + D(F(since)) + " s after it came down";
+                        }
+                }
+            }
+            Check(times > 50 && looked > 100000, "P10 the hollows were looked into only " + times + " times, at " + looked + " points");
+            Check(highest == 0f, "P10 wax drawn " + D(highest) + " m high in a hollow: " + where);
+            waxLooks.Add("between its points: none in the hollows at " + times + " times");
+        }
+
+        // The stair with the wave as it is `since` seconds after coming down (below 0: before it does).
+        static void WavePicture(string name, double since, Vector3 eye, Vector3 target, float fieldOfView) =>
+            Picture(name, eye, target, fieldOfView, () =>
+            {
+                double now = ObstacleClock.Now;
+                wave.Show(now - RC.WaveSince(now, PlaySeed) + RC.WavePeriod + since);
+            });
+
+        // A point of the stair, `up` over its slope.
+        static Vector3 OnStair(double a, double r, double up)
+        {
+            RC.FontPoint(a, r, out double x, out double z);
+            return V(x, RC.StairY(a) + up, z);
         }
 
         // A point of a frame of the Rules', `y` up in the section.
@@ -1048,6 +1202,8 @@ namespace ChessFight.PawnRush.Editor
 
         static void ClockDone()
         {
+            Hollows();
+            if (!failures.Any(f => f.StartsWith("P10", StringComparison.Ordinal))) Pass("P10 the wave of wax drawn as high as the Rules have it, nowhere in a shell's lee (" + string.Join(", ", waxLooks) + ")");
             int bad = failures.Count(f => f.StartsWith("P3", StringComparison.Ordinal) || f.StartsWith("P4", StringComparison.Ordinal) || f.StartsWith("P5", StringComparison.Ordinal));
             if (bad == 0)
                 Pass("P3, P4, P5 at " + Looks + " moments " + D(LookPause) + " s apart: all " + RC.DishCount + " dishes, " + keys.Length + " keys and " + censers.Length + " censers at the clock's places, the keys' amber and green as the Rules have them; all " + rose.PaneCount +
@@ -1074,6 +1230,28 @@ namespace ChessFight.PawnRush.Editor
             RC.FontPoint(100, 15.4, out double x, out double z);
             RC.FontPoint(45, 14.5, out double x2, out double z2);
             Picture("view_stair", V(x, 3.2, z), V(x2, 2.6, z2), 70f);
+            // The stair: the steps, the shells and the candle; then a wave's whole life, from the landing, from over the pool, from a shell's lee.
+            var landing = OnStair(97, 14.2, 2.7);
+            var middle = OnStair(47, 14.8, 1.2);
+            var high = V(1.5, 9.5, 15.5);
+            Picture("stair_down", OnStair(8, 14.6, 2.9), OnStair(58, 14.6, .3), 72f);
+            Picture("stair_shell", OnStair(82, 14.4, 2.2), OnStair(66, 15.4, .7), 60f);
+            Picture("stair_shell_back", OnStair(RC.StairAngle(RC.ScallopS(1) + 3.4), 15.2, 2.4), OnStair(RC.StairAngle(RC.ScallopS(1)), 14.2, .6), 58f);
+            Picture("stair_candle", OnStair(48, 14.2, 2.4), V(4.2, 9.2, 33.1), 62f);
+            Picture("stair_font", V(-2, 2.6, 13), V(12, 3.2, 29), 72f);
+            int k = 0;
+            foreach (double since in new[] { -1.0, -.5, -.12, .25, .7, 1.3, 1.9, 2.6 })
+            {
+                WavePicture("stair_wave" + k + "_landing", since, landing, middle, 68f);
+                WavePicture("stair_wave" + k + "_high", since, high, OnStair(45, 15, 1), 66f);
+                k++;
+            }
+            // Behind shell 2 as the wave comes to it, breaks on it and runs by; a wave seen from the balcony.
+            double there = (RC.WaveS0 - RC.ScallopS(2)) / RC.WaveSpeed;
+            k = 0;
+            foreach (double after in new[] { -.25, .05, .3 }) WavePicture("stair_lee" + k++, there + after, OnStair(RC.StairAngle(RC.ScallopS(2) - 4.2), 15.4, 2.3), OnStair(RC.StairAngle(RC.ScallopS(2)), 15.2, 1), 62f);
+            WavePicture("stair_wave_down", .8, OnStair(8, 14.6, 2.9), OnStair(58, 14.6, .3), 72f);
+            WavePicture("stair_boil", -.5, OnStair(48, 14.2, 2.4), V(4.2, 9.2, 33.1), 62f);
             Picture("view_north_balcony", V(-4.5, RC.LoftY + 3, RC.NorthZ0 + .8), V(1, RC.LoftY + 1, RC.ScreenZ), 75f);
             Picture("view_loft", V(0, RC.LoftY + 3.2, RC.RoomZ1 + .8), V(0, RC.LoftY + 1, RC.ScreenZ), 80f);
             Picture("view_chute", In(RC.ChuteFrame, 0, -3, RC.LoftY + 3.4), In(RC.ChuteFrame, 0, 20, RC.NaveY + 1), 70f);
@@ -1106,10 +1284,24 @@ namespace ChessFight.PawnRush.Editor
 
         // ------------------------------------------------------------------ pictures
 
-        static void Picture(string name, Vector3 eye, Vector3 target, float fieldOfView)
+        // Only the views whose names begin so ("-chapelViews stair"): a quick look at one place.
+        static readonly string Views = Argument("-chapelViews");
+
+        static string Argument(string name)
         {
-            if (NoCapture) return;
-            pictures.Enqueue(() => CaptureView(name, eye, target, Vector3.up, fieldOfView, false, 1536, 1024, shot => Bright(name, eye, target, fieldOfView, shot)));
+            var line = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(line, name);
+            return at >= 0 && at + 1 < line.Length ? line[at + 1] : "";
+        }
+
+        static void Picture(string name, Vector3 eye, Vector3 target, float fieldOfView, Action ready = null)
+        {
+            if (NoCapture || !name.StartsWith(Views, StringComparison.Ordinal)) return;
+            pictures.Enqueue(() =>
+            {
+                ready?.Invoke();
+                CaptureView(name, eye, target, Vector3.up, fieldOfView, false, 1536, 1024, shot => Bright(name, eye, target, fieldOfView, shot));
+            });
         }
 
         // P7: a picture's brightness (the screen's own values, 0 .. 1): its mean, the share of it darker than DarkBelow, and how far
@@ -1192,12 +1384,13 @@ namespace ChessFight.PawnRush.Editor
 
         static void Top(string name, float x, float z, float half)
         {
-            if (NoCapture) return;
+            if (NoCapture || !name.StartsWith(Views, StringComparison.Ordinal)) return;
             var middle = new Vector3(x, 0f, z);
             pictures.Enqueue(() =>
             {
                 // Without the roofs, the vaults and what is built against them.
-                var over = content.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.enabled && (r.name.StartsWith("RC roof", StringComparison.Ordinal) || r.name.StartsWith("RC dress", StringComparison.Ordinal))).ToArray();
+                var over = content.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.enabled && !r.name.StartsWith("RC dress stair", StringComparison.Ordinal) &&
+                    (r.name.StartsWith("RC roof", StringComparison.Ordinal) || r.name.StartsWith("RC dress", StringComparison.Ordinal))).ToArray();
                 foreach (var r in over) r.enabled = false;
                 CaptureView(name, middle + Vector3.up * 150f, middle, Vector3.forward, half, true, 1280, 1280);
                 foreach (var r in over) r.enabled = true;

@@ -16,16 +16,19 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush.Editor
 {
-    // R1131: bots cross the Royal Chapel (Late_3-6_RoyalChapel, v5 of 12-24) alone in Play Mode, from the entry balcony to the
+    // R1131: bots cross the Royal Chapel (Late_3-6_RoyalChapel, v6 of 12-24) alone in Play Mode, from the entry balcony to the
     // gate, to measure the grey box: how long each part takes and where people fall, wait and jam. The lifecycle and the
     // bodies are the wardrobe's (RoyalWardrobeBotTest); real ragdoll pawns with Pawn Rush's movement and the 8 m drop rule, in
     // three tempers:
-    //   Run      no sprint, no timing: goes at every device as it comes, dives straight down among the votive candles without looking,
+    //   Run      no sprint, no timing: goes at every device as it comes, walks up the stair as if there were no waves until one has
+    //            taken it (then a shell a wave, slow to set off), dives straight down among the votive candles without looking,
     //            runs after the organ's key that is down (not yet for the amber one), leaps for a censer where it sees it and does not
     //            know of the cradle's blow, changes dishes only for a much better one, and on the bridge of light runs for whatever
     //            pane is lit ahead (after two falls it learns the blow and to read the window)
-    //   Sprint   sprints whenever the stamina holds, hops on from dish to dish, dives where the wax lies clear longest
-    //   Careful  runs, sprints where it counts, changes drum when its own is busy, walks down between the candles
+    //   Sprint   sprints whenever the stamina holds, hops on from dish to dish, goes on past a shell when there is time for the next,
+    //            dives where the wax lies clear longest
+    //   Careful  runs, sprints where it counts, leaves itself room before a wave, changes drum when its own is busy, walks down between
+    //            the candles
     // Over the font each bot sets out one of three ways by its number and the run - the outer ring round to the stair, the
     // inner ring back to it, or the angel's basin to wait for the jet - and takes whatever dish it can reach that looks quicker
     // by what a player sees: which way it goes round, and its candles when it is about to turn. The water kills: it starts
@@ -35,16 +38,18 @@ namespace ChessFight.PawnRush.Editor
     //   -executeMethod ChessFight.PawnRush.Editor.RoyalChapelBotTest.RunBatch
     //   -chapelBots n (12)   -chapelSeconds n (300, each run's limit)   -chapelRuns n (2)   -chapelSeed n (7; each run one more)
     //   -chapelFrom n (0: CP n)   -chapelSplit n (half of the bots, two in every four, start from CP n: one short run
-    //   measures both halves of the course)   -chapelNoCapture
+    //   measures both halves of the course)   -chapelUntil n (whoever gets to CP n is through: from 1 until 2 the stair alone)   -chapelNoCapture
     //   -chapelRealtime: at the clock's pace. Without it a frame is FrameSeconds of the game however long it takes to work out
     //               (Time.captureDeltaTime, as the project's other bot runs have it): the same steps, sooner
     //   -chapelJet: no run; five pawns are dropped into the font's water one after another - each one life, the fifth sends the
     //               jet up - and then pawns are put round the angel just before its jet, to see where it puts each down
+    //   -chapelWaves: no run; pawns are put on the stair between two waves of wax and stand, run, jump and dive as the next one comes, and stand
+    //               two and three to a shell: whom it takes, how far down and how long after each stands again
     //   -chapelPins: no run; every bot goes down the votive candles again and again, -chapelSeconds (15) for every pattern of empty
     //               sockets: how long it takes, how often one is thrown, how many end in a socket
     // Results: Logs/RoyalChapelBots (bots.txt, crossings.csv, beats.csv, hits.csv, trace.csv, hops.csv: every jump over the font, how far
-    // it had to go and went, flings.txt: whoever was thrown and the first jumps that fell short, slides.csv: every way down of
-    // -chapelPins, *.png).
+    // it had to go and went, flings.txt: whoever was thrown and the first jumps that fell short, washed.csv: whom the waves took and where, slides.csv: every way
+    // down of -chapelPins, waves.csv: every pawn of -chapelWaves, *.png).
     // Bots are not people: a proxy for time and for what jams, no test of fun, not online, not verification.
     [InitializeOnLoad]
     public static class RoyalChapelBotTest
@@ -56,7 +61,7 @@ namespace ChessFight.PawnRush.Editor
         const float RuntimeLimit = 3600f, SettleSeconds = 1f, TraceStep = .25f, FrameSeconds = 1f / 60f;
 
         enum Policy { Run, Sprint, Careful }
-        enum Step { Pass, Font, Drum, Chute, Keys, Trumpets, Light, Censers }
+        enum Step { Pass, Font, Stair, Drum, Chute, Keys, Trumpets, Light, Censers }
 
         struct Node
         {
@@ -76,7 +81,7 @@ namespace ChessFight.PawnRush.Editor
             public Component Pawn;
             public Rigidbody Hips;
             public readonly List<Node> Route = new List<Node>();
-            public int Next, Pick = -1, HighestNumber, Beat = -1, FootBeat = -1, FallRun, HopTo = NoHop, LastDish = -1, Fancy = NoHop, Slides;
+            public int Next, Pick = -1, HighestNumber, Beat = -1, FootBeat = -1, FallRun, HopTo = NoHop, LastDish = -1, Fancy = NoHop, Slides, Goal = NoGoal, Washed;
             public bool Running, Done, Feet, Waiting, Grab, Held, FallPending, RespawnQueued, HopFast, Flew, Dive;
             public float Started, FinishedAt, RespawnAt, LastJump = -9f, PressSince = -1f, CheckTime, LastHitAt = -9f, ReleasedAt = -9f, SettledAt, WaitSince = -1f, OpenHandsUntil = -9f, Perch, BasinSince = -1f;
             // The votive candles: where along the chute's mouth it goes over (NaN: not chosen yet), when it did (-1: not yet), and when for the
@@ -107,7 +112,7 @@ namespace ChessFight.PawnRush.Editor
 
         sealed class Crossing
         {
-            public int Run, Index, From, Falls, Hits, Downs, Stuck, Flung, Thrown, Hops, Way;
+            public int Run, Index, From, Falls, Hits, Downs, Stuck, Flung, Thrown, Hops, Way, Washed;
             public Policy Policy;
             public bool Finished, Flew;
             public float Seconds;
@@ -118,6 +123,8 @@ namespace ChessFight.PawnRush.Editor
 
         // Where a hop is meant to come down: a dish's number, or one of these.
         const int NoHop = -1, ToLanding = -2, ToBasin = -3;
+        // Where it is on the stair, and where it is going: a shell's number (ScallopCount: up past the waves), or one of these.
+        const int AtFoot = -1, OnSteps = -2, NoGoal = -3;
 
         static readonly List<Bot> bots = new List<Bot>();
         static readonly List<Crossing> crossings = new List<Crossing>();
@@ -133,13 +140,14 @@ namespace ChessFight.PawnRush.Editor
         static ChapelKey[] keys;
         static ChapelTrumpets trumpets;
         static ChapelFont font;
+        static ChapelWave wave;
         static ChapelVotives votives;
         static ChapelCradle cradle;
         static int glassThrows;
         static RoyalChapelLightPlan running, sprinting;    // the ways over the bridge of light for this run's shutters
         static int planned = -1;
         static Camera captureCamera;
-        static int phase, run, runs, seed, firstSeed, botCount, from, split, volley, volleyStage, carried, stood, kicked, fellShort;
+        static int phase, run, runs, seed, firstSeed, botCount, from, until, split, volley, volleyStage, carried, stood, kicked, fellShort;
         static float runLimit, runBegan, startAt, lastTick, nextTrace;
         static double beganAt, playRequestedAt, editorIdleAt;
         static bool stopping;
@@ -198,6 +206,7 @@ namespace ChessFight.PawnRush.Editor
         static bool NoCapture => Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelNoCapture") >= 0;
         static bool JetOnly => Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelJet") >= 0;
         static bool PinsOnly => Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelPins") >= 0;
+        static bool WavesOnly => Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelWaves") >= 0;
 
         static void OnPlayMode(PlayModeStateChange change)
         {
@@ -206,6 +215,8 @@ namespace ChessFight.PawnRush.Editor
                 phase = run = volley = volleyStage = carried = stood = kicked = fellShort = glassThrows = 0;
                 slides.Clear();
                 slideWays.Clear();
+                washed.Clear();
+                washRows.Clear();
                 bots.Clear(); crossings.Clear(); errors.Clear(); anomalies.Clear(); falls.Clear(); hitsBy.Clear(); trace.Clear(); hops.Clear(); hitRows.Clear(); flings.Clear(); pictures.Clear(); checkpoints.Clear();
                 offCensers.Clear();
                 recalled = 0;
@@ -247,7 +258,7 @@ namespace ChessFight.PawnRush.Editor
                 {
                     case 0:
                         Build();
-                        phase = JetOnly ? 6 : PinsOnly ? 7 : 1;
+                        phase = JetOnly ? 6 : PinsOnly ? 7 : WavesOnly ? 8 : 1;
                         return;
                     case 4:
                         JetTrial();
@@ -257,6 +268,9 @@ namespace ChessFight.PawnRush.Editor
                         return;
                     case 7:
                         Pins(now, dt);
+                        return;
+                    case 8:
+                        Waves(now);
                         return;
                     case 1:
                         if (now < startAt)
@@ -300,8 +314,9 @@ namespace ChessFight.PawnRush.Editor
             runLimit = Mathf.Clamp(Arg("-chapelSeconds", 300), 30, 900);
             from = Mathf.Clamp(Arg("-chapelFrom", 0), 0, RC.CheckpointZ.Length - 1);
             split = Mathf.Clamp(Arg("-chapelSplit", 0), 0, RC.CheckpointZ.Length - 1);
+            until = Mathf.Clamp(Arg("-chapelUntil", 0), 0, RC.CheckpointZ.Length - 1);
             firstSeed = seed;
-            Log(runs + " run(s), " + botCount + " bots, seed " + seed + ", from CP" + from + (split > from ? " and half of them from CP" + split : "") + ", each run at most " + runLimit + " s");
+            Log(runs + " run(s), " + botCount + " bots, seed " + seed + ", from CP" + from + (split > from ? " and half of them from CP" + split : "") + (until > 0 ? " until CP" + until : "") + ", each run at most " + runLimit + " s");
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelRealtime") < 0)
             {
                 QualitySettings.vSyncCount = 0;
@@ -339,10 +354,12 @@ namespace ChessFight.PawnRush.Editor
             keys = root.GetComponentsInChildren<ChapelKey>(true).OrderBy(b => b.Index).ToArray();
             trumpets = root.GetComponentInChildren<ChapelTrumpets>(true);
             font = root.GetComponentInChildren<ChapelFont>(true);
+            wave = root.GetComponentInChildren<ChapelWave>(true);
+            if (wave != null) wave.Took += OnWave;
             votives = root.GetComponentInChildren<ChapelVotives>(true);
             cradle = root.GetComponentInChildren<ChapelCradle>(true);
             if (cradle != null) cradle.Threw += OnCradle;
-            if (drums.Length != RC.DrumCount || keys.Length != RC.AllKeys || font == null || votives == null || trumpets == null || cradle == null)
+            if (drums.Length != RC.DrumCount || keys.Length != RC.AllKeys || font == null || wave == null || votives == null || trumpets == null || cradle == null)
                 throw new InvalidOperationException("the chapel's devices are not all there");
             Log("checkpoints " + string.Join(" ", checkpoints.Keys.OrderBy(k => k).Select(k => "CP" + k)));
             // Where bots that are through stand: off the course, behind the entry.
@@ -407,7 +424,9 @@ namespace ChessFight.PawnRush.Editor
                 if (bots.Count == 1) bot.Policy = (Policy)(run % 3);
                 bot.HighestNumber = bot.From = StartOf(i);
                 bot.Highest = checkpoints.TryGetValue(bot.From, out var cp) ? cp : null;
-                bot.Driver.Teleport(bot.From == 0 || cp == null ? World(Spot(i)) : cp.SpotWorld(i % 6), cp != null ? cp.transform.rotation : root.rotation);
+                // (On the landing the second six stand behind the first: two to a spot they shove each other into the pool.)
+                var back = bot.From == 1 && cp != null ? cp.transform.forward * (-.95f * (i / 6)) : Vector3.zero;
+                bot.Driver.Teleport(bot.From == 0 || cp == null ? World(Spot(i)) : cp.SpotWorld(i % 6) + back, cp != null ? cp.transform.rotation : root.rotation);
                 bot.Driver.SetCommand(default);
                 WayFrom(bot, bot.From);
             }
@@ -456,6 +475,7 @@ namespace ChessFight.PawnRush.Editor
             if (from == 0)
             {
                 Shots("font", fontEye, fontAt, 72f, 3f, 6f, 10f, 15f, 21f, 28f);
+                Shots("stair", new Vector3(1.5f, 9.5f, 15.5f), Stand(9.5, 15, 1f), 66f, 14f, 20f, 26f, 33f, 41f);
                 Shots("drums", new Vector3(-4f, F(RC.LoftY) + 5f, F(RC.NorthZ0) + .8f), new Vector3(1f, F(RC.LoftY), F(RC.ScreenZ)), 75f, 18f, 30f, 42f);
                 Shots("chute", In(RC.ChuteFrame, 2, -3, RC.LoftY + 6.5), In(RC.ChuteFrame, 0, 13, 0), 70f, 26f, 34f, 42f, 54f);
                 Shots("organ", organEye, organAt, 72f, 45f, 60f, 75f);
@@ -464,7 +484,13 @@ namespace ChessFight.PawnRush.Editor
                 Shots("trumpets", hornEye, hornAt, 70f, 50f, 65f, 80f);
                 Shots("censers", swingEye, swingAt, 75f, 95f, 110f, 125f, 140f);
             }
-            if (from >= 4 && from <= 6 || split >= 4 && split <= 6)
+            if (from == 1)
+            {
+                Shots("stair", new Vector3(1.5f, 9.5f, 15.5f), Stand(9.5, 15, 1f), 66f, 2f, 4f, 6f, 8.5f, 11f, 14f, 18f);
+                Shots("stair_foot", Stand(-3.4, 14.2, 2.7f), Stand(9.5, 14.8, 1.2f), 68f, 3f, 5f, 7f, 10f);
+                Shots("stair_down", Stand(19.5, 14.6, 2.9f), Stand(6.7, 14.6, .3f), 72f, 6f, 9f, 12f, 16f);
+            }
+            if (from >= 5 && from <= 7 || split >= 5 && split <= 7)
             {
                 Shots("trumpets", hornEye, hornAt, 70f, 2f, 5f, 9f);
                 Shots("censers", swingEye, swingAt, 75f, 24f, 32f, 40f);
@@ -625,6 +651,7 @@ namespace ChessFight.PawnRush.Editor
         static readonly List<(int pattern, Policy policy, bool leaper, int slides, int throws, float slide, float all)> slides = new List<(int, Policy, bool, int, int, float, float)>();
         static float pinsBegan;
         const float PinsAfter = 25f;
+        const int Porch = 3;
 
         static void Descend(int i, float now)
         {
@@ -634,13 +661,13 @@ namespace ChessFight.PawnRush.Editor
             bot.Parts = old.Parts;
             bot.Bodies = old.Bodies;
             foreach (var body in bot.Bodies ?? new Rigidbody[0]) if (body.TryGetComponent<Ear>(out var ear)) ear.Owner = bot;
-            bot.HighestNumber = bot.From = 2;
-            bot.Highest = checkpoints[2];
+            bot.HighestNumber = bot.From = Porch;
+            bot.Highest = checkpoints[Porch];
             bot.Slides = old.Slides;
             bot.Hops = bot.Slides;                    // how many it had been down before
             bot.Driver.Teleport(bot.Highest.SpotWorld(i % 6), bot.Highest.transform.rotation);
             bot.Driver.SetCommand(default);
-            WayFrom(bot, 2);
+            WayFrom(bot, Porch);
             bot.Started = bot.CheckTime = now;
             bot.SettledAt = now + .6f;
             bot.CheckAt = bot.Was = Local(bot.Hips.position);
@@ -761,6 +788,183 @@ namespace ChessFight.PawnRush.Editor
             StopPlay(errors.Count == 0 ? 0 : 1);
         }
 
+        // ------------------------------------------------------------------ the wax waves' bench
+
+        // Pawns put on the stair between two waves, each in another place, all doing one thing as the next one comes, WashTurns times over: whom it takes,
+        // how far down each stands again and after how long. Nobody may be left above it unharmed or go over the balustrade; nobody may be taken
+        // who stands two to a shell.
+        static readonly (string what, float speed, float jumps, float dives, bool down, bool hollow)[] washes =
+        {
+            ("standing", 0f, 0f, 0f, false, false), ("running up at it", 2.5f, 0f, 0f, false, false), ("sprinting at it", 3.6f, 0f, 0f, false, false), ("jumping where it stands", 0f, .3f, 0f, false, false),
+            ("jumping early", 2.5f, .4f, 0f, false, false), ("jumping late", 2.5f, .2f, 0f, false, false), ("diving at it", 2.5f, 0f, .3f, false, false), ("diving late", 3.6f, 0f, .12f, false, false),
+            ("jumping, then diving", 3.6f, .45f, .2f, false, false), ("knocked down before", 0f, 0f, 0f, true, false), ("in the shells", 0f, 0f, 0f, false, true),
+        };
+        const int WashTurns = 2;
+        const float WashPlaced = 3.35f, WashLong = 5.6f;      // they are put there so long after the wave before; so long after theirs came down it is over
+
+        sealed class Wash
+        {
+            public bool Took, Stood, Jumped, Dived, Knocked;
+            public bool Dry;                                  // as the wave came to it it had got into a shell's hollow, or lay down at the grating
+            public int With;                                  // how many share its shell
+            public float TookAt, TookS, StoodAt, StoodS, Top = -9f, PlacedS, PlacedR;
+            public string Wrong;
+        }
+
+        static Wash[] wash = new Wash[0];
+        static float washBegan;                               // when the wave they wait for comes down on the steps
+        static readonly List<(int kind, int bot, Wash was)> washed = new List<(int, int, Wash)>();
+        static readonly StringBuilder washRows = new StringBuilder();     // whom the waves took in a run
+
+        static void Waves(float now)
+        {
+            if (volley >= washes.Length * WashTurns) { WavesDone(); return; }
+            int kind = volley % washes.Length, turn = volley / washes.Length;
+            var v = washes[kind];
+            double since = RC.WaveSince(ObstacleClock.Now, seed);
+            if (volleyStage == 0)
+            {
+                if (since < WashPlaced || since > WashPlaced + .1) return;
+                washBegan = now + F(RC.WavePeriod - since);
+                wash = bots.Select(b => new Wash()).ToArray();
+                for (int i = 0; i < bots.Count; i++)
+                {
+                    double s, r;
+                    if (v.hollow)
+                    {
+                        int k = i % RC.ScallopCount;
+                        wash[i].With = bots.Count / RC.ScallopCount + (k < bots.Count % RC.ScallopCount ? 1 : 0);
+                        var place = Rooms[Mathf.Min(i / RC.ScallopCount, Rooms.Length - 1)];
+                        RC.FromScallop(k, place.c, place.d, out s, out r);
+                    }
+                    else
+                    {
+                        s = 1.4 + (v.speed > 0f ? 11.2 : 15.4) * ((i + .5 * turn + .13 * kind) % bots.Count) / bots.Count;     // (whoever runs up meets it on the stair, not on the balcony)
+                        double across = (i * .618 + kind * .37 + turn * .21) % 1;
+                        r = RC.StairIn + .45 + across * (RC.WallAt(RC.StairAngle(s)) - RC.StairIn - .9);
+                        for (int k = 0; k < RC.ScallopCount; k++)
+                        {
+                            RC.ByScallop(k, s, r, out double c, out double d);
+                            if (Math.Abs(c) < 1.35 && d > -1 && d < 1.1) r = RC.LaneR(s);
+                        }
+                    }
+                    wash[i].PlacedS = F(s);
+                    wash[i].PlacedR = F(r);
+                    bots[i].Driver.SetCommand(default);
+                    bots[i].Driver.Teleport(World(Stand(s, r, .05f)), root.rotation * Quaternion.LookRotation(Toward(Stand(s, r, 0f), Stand(s + 1, r, 0f))));
+                }
+                volleyStage = 1;
+                if (NoCapture || turn != 0) return;
+                string name = "waves_" + kind.ToString("00") + "_" + v.what.Replace(" ", "_").Replace(",", "");
+                foreach (float at in new[] { .6f, 1.5f, 2.6f }) Later(washBegan - now + at, name + "_" + (at * 10f).ToString("00"), new Vector3(1.5f, 9.5f, 15.5f), Stand(9.5, 15, 1f), 60f);
+                return;
+            }
+            float into = now - washBegan;
+            for (int i = 0; i < bots.Count; i++)
+            {
+                var bot = bots[i];
+                var w = wash[i];
+                var p = Local(bot.Hips.position);
+                double s = StairPlace(p, out double r);
+                float over = p.y - F(RC.StairY(RC.StairAngle(s))), off = F(RC.WaveS0 - RC.WaveSpeed * into - s), meets = off / (F(RC.WaveSpeed) + v.speed);
+                bot.Feet = OnFeet(bot);
+                if (Mathf.Abs(off) < 1f) w.Top = Mathf.Max(w.Top, over);
+                if (Mathf.Abs(off) < .4f && (RC.Dry(s, r) > .5 || s < RC.WaveS1 + 1.1)) w.Dry = true;
+                if (w.Wrong == null && s > 1.7 && s < RC.StairLong && r < RC.StairIn - .15) w.Wrong = "over the balustrade at " + V(p);
+                if (w.Wrong == null && s > 0 && r > RC.StairIn && over < -.35f) w.Wrong = "under the steps at " + V(p);
+                var ahead = root.TransformDirection(Toward(p, Stand(s + 1.5, RC.LaneR(s + 1.5), 0f)));
+                var command = new CharacterCommand { Aim = ahead };
+                if (!w.Took && !v.hollow && into > -.8f)
+                {
+                    if (v.speed > 0f && meets < 1.2f && meets > -.3f) { command.Move = ahead; command.Sprint = v.speed > 3f; }
+                    if (v.jumps > 0f && !w.Jumped && meets < v.jumps) command.Jump = w.Jumped = true;
+                    if (v.dives > 0f && !w.Dived && meets < v.dives) command.Shove = w.Dived = true;
+                    if (v.down && !w.Knocked && meets < 1f) { w.Knocked = true; (bot.Driver as IHitReceiver)?.ApplyHit(Vector3.up * .5f, 2f, 0f, true); }
+                }
+                bot.Driver.SetCommand(command);
+                if (!w.Took || w.Stood || now - w.TookAt < .3f || !bot.Feet || bot.Mini == null || bot.Mini.Down) continue;
+                w.Stood = true;
+                w.StoodAt = now;
+                w.StoodS = F(s);
+            }
+            if (into < WashLong) return;
+            for (int i = 0; i < bots.Count; i++) washed.Add((kind, i, wash[i]));
+            volley++;
+            volleyStage = 0;
+        }
+
+        static void WavesDone()
+        {
+            Log("");
+            Log("Pawns before the wax waves (" + RC.WaveTall.ToString("0.0", CultureInfo.InvariantCulture) + " m high, " + RC.WaveSpeed + " m/s, one every " + RC.WavePeriod.ToString("0.0", CultureInfo.InvariantCulture) + " s; bots, not people):");
+            float At(List<float> a, float share) => a[Mathf.Clamp(Mathf.RoundToInt(share * (a.Count - 1)), 0, a.Count - 1)];
+            string Spread(IEnumerable<float> all, string unit)
+            {
+                var a = all.OrderBy(x => x).ToList();
+                return a.Count == 0 ? "-" : N(At(a, .1f)) + " / " + N(At(a, .5f)) + " / " + N(At(a, .9f)) + unit;
+            }
+            int unharmed = 0, wrong = 0, wet = 0, lying = 0;
+            for (int k = 0; k < washes.Length; k++)
+            {
+                var set = washed.Where(x => x.kind == k).Select(x => x.was).ToList();
+                var up = set.Where(w => w.Took && w.Stood).ToList();
+                string line = "  " + washes[k].what.PadRight(24);
+                if (washes[k].hollow)
+                {
+                    foreach (var g in set.GroupBy(w => w.With).OrderBy(g => g.Key)) line += g.Key + " to a shell: " + g.Count(w => w.Took) + " of " + g.Count() + " taken; ";
+                    wet += set.Count(w => w.Took && w.With <= 2);
+                }
+                else
+                {
+                    int dry = set.Count(w => !w.Took && w.Dry);
+                    line += set.Count(w => w.Took) + " of " + set.Count + " taken" + (dry > 0 ? " (" + dry + " had got into a shell or lay at the grating)" : "") + "; stand again after " + Spread(up.Select(w => w.StoodAt - w.TookAt), " s") + ", " + Spread(up.Select(w => w.TookS - w.StoodS), " m down") + "; hips up to " +
+                            N(set.Max(w => w.Top)) + " m over the steps before it";
+                    unharmed += set.Count(w => !w.Took && !w.Dry);
+                }
+                lying += set.Count(w => w.Took && !w.Stood);
+                wrong += set.Count(w => w.Wrong != null);
+                Log(line);
+            }
+            foreach (var x in washed.Where(x => x.was.Wrong != null || x.was.Took && !x.was.Stood || !x.was.Took && !x.was.Dry && !washes[x.kind].hollow))
+                Log("  " + washes[x.kind].what + ", put at " + N(x.was.PlacedS) + " m up, " + N(x.was.PlacedR) + " out: " + (x.was.Wrong ?? (x.was.Took ? "taken and not up again" : "NOT TAKEN, hips " + N(x.was.Top) + " m up")));
+            var rows = new StringBuilder("kind,bot,with,s,r,took,dry,took_s,top,stood,after,down,wrong\n");
+            foreach (var x in washed)
+                rows.Append(string.Join(",", washes[x.kind].what.Replace(",", ""), x.bot + 1, x.was.With, N(x.was.PlacedS), N(x.was.PlacedR), x.was.Took ? 1 : 0, x.was.Dry ? 1 : 0, N(x.was.TookS), N(x.was.Top), x.was.Stood ? 1 : 0,
+                                        N(x.was.StoodAt - x.was.TookAt), N(x.was.TookS - x.was.StoodS), x.was.Wrong)).Append('\n');
+            File.WriteAllText(Path.Combine(Folder, "waves.csv"), rows.ToString());
+            foreach (string e in errors.Select(e => e.Split('\n')[0]).Distinct()) Log("ERROR logged in Play: " + e);
+            bool ok = unharmed == 0 && wrong == 0 && wet == 0 && lying == 0 && errors.Count == 0;
+            Log("Wave bench result: " + (ok ? "PASS" : "FAIL") + " - left standing above a wave " + unharmed + ", out of bounds " + wrong + ", taken two to a shell " + wet + ", not up again " + lying + " (bot proxies)");
+            CourseSkills.PawnRush = false;
+            StopPlay(ok ? 0 : 1);
+        }
+
+        // A wave takes somebody: in a run, where he was, where he was going and with how many (washed.csv).
+        static void OnWave(ICharacterDriver driver, double s)
+        {
+            var bot = Find(driver);
+            if (bot == null || root == null) return;
+            float now = Time.time;
+            if (WavesOnly)
+            {
+                var w = bot.Index < wash.Length ? wash[bot.Index] : null;
+                if (w == null || w.Took || volleyStage == 0) return;
+                w.Took = true;
+                w.TookAt = now;
+                w.TookS = F(s);
+                return;
+            }
+            if (!bot.Running || bot.Done) return;
+            var p = Local(bot.Hips.position);
+            StairPlace(p, out double r);
+            int k = Mathf.Clamp(Mathf.FloorToInt(F((s + .8) / RC.ScallopGap)) - 1, 0, RC.ScallopCount - 1);      // the shell over it, or the one it is beside
+            RC.ByScallop(k, s, r, out double c, out double d);
+            bot.Washed++;
+            washRows.Append(string.Join(",", run + 1, bot.Index + 1, bot.Policy, N(now - bot.Started), N(F(s)), N(F(r)), bot.Goal, k, F(c).ToString("0.00", CultureInfo.InvariantCulture), F(d).ToString("0.00", CultureInfo.InvariantCulture), Crowd(bot, k),
+                                        bot.Mini != null && bot.Mini.Down ? 1 : 0)).Append('\n');
+            bot.Goal = NoGoal;
+        }
+
         // ------------------------------------------------------------------ the way
 
         static void Add(Bot bot, Step kind, int which = 0) => bot.Route.Add(new Node { Kind = kind, Which = which });
@@ -777,25 +981,27 @@ namespace ChessFight.PawnRush.Editor
             bot.HopTo = NoHop;
             bot.Mouth = float.NaN;
             bot.OverAt = -1f;
+            bot.Goal = NoGoal;
             float spread = Spread(bot);
             if (cp <= 0) Add(bot, Step.Font);
-            if (cp <= 1)
+            if (cp <= 1) Add(bot, Step.Stair);
+            if (cp <= 2)
             {
                 int drum = bot.Index % RC.DrumCount;
                 Pass(bot, Mathf.Clamp(F(RC.DrumX[drum]) + spread * .5f, F(RC.NorthX0) + 1f, F(RC.DoorX1) - 1f), RC.LoftY, RC.RoomZ1 + .9, 1f);
                 Add(bot, Step.Drum, drum);
             }
-            if (cp <= 2) Add(bot, Step.Chute);
-            if (cp <= 3)
+            if (cp <= 3) Add(bot, Step.Chute);
+            if (cp <= 4)
             {
                 RC.OrganFrame.To(spread * 2.2, -2.4, out double x, out double z);
                 Pass(bot, x, RC.NaveY, z, 1.4f);
                 Add(bot, Step.Keys);
             }
-            if (cp <= 4) Add(bot, Step.Trumpets);
-            if (cp <= 5) Pass(bot, -27 + spread * .4, RC.GalleryY, 59, 1f);
-            if (cp <= 6) Add(bot, Step.Light);
-            if (cp <= 7)
+            if (cp <= 5) Add(bot, Step.Trumpets);
+            if (cp <= 6) Pass(bot, -27 + spread * .4, RC.GalleryY, 59, 1f);
+            if (cp <= 7) Add(bot, Step.Light);
+            if (cp <= 8)
             {
                 Pass(bot, 1.2 + spread * .5, RC.GalleryY, 82.6, 1.2f);
                 Add(bot, Step.Censers);
@@ -840,7 +1046,7 @@ namespace ChessFight.PawnRush.Editor
                     bot.Pick = -1;
                     bot.WaitSince = -1f;
                 }
-                if (step == Step.Pass) jump |= Unstick(bot, dir, now);
+                if (step == Step.Pass || step == Step.Stair) jump |= Unstick(bot, dir, now);
                 if (bot.Waiting && bot.WaitKind != null) bot.WaitBy[bot.WaitKind] = (bot.WaitBy.TryGetValue(bot.WaitKind, out float w) ? w : 0f) + dt;
                 if (jump && now - bot.LastJump < .45f) jump = false;
                 if (jump) bot.LastJump = now;
@@ -856,21 +1062,23 @@ namespace ChessFight.PawnRush.Editor
                 if (tracing)
                     trace.Append(string.Join(",", bot.Index + 1, bot.Policy, N(now - bot.Started), N(p.x), N(p.y), N(p.z), bot.Beat, step, bot.Feet ? 1 : 0, bot.Waiting ? bot.WaitKind : "",
                                              bot.Mini != null ? N(bot.Mini.Stamina01) : "", PawnClimbing(bot) ? 1 : 0, run + 1)).Append('\n');
-                if (p.z >= RC.ExitZ - 1.2 && p.y > RC.ExitY - .3)
-                {
-                    bot.Done = true;
-                    bot.FinishedAt = now;
-                    var b = bot;
-                    EditorApplication.delayCall += () => { if (EditorApplication.isPlaying && b.Done && bots.Contains(b)) b.Driver.Teleport(World(new Vector3(-11f + 2f * b.Index, 0f, -40f)), root.rotation); };
-                }
+                if (p.z >= RC.ExitZ - 1.2 && p.y > RC.ExitY - .3) Through(bot, now);
             }
+        }
+
+        static void Through(Bot bot, float now)
+        {
+            bot.Done = true;
+            bot.FinishedAt = now;
+            EditorApplication.delayCall += () => { if (EditorApplication.isPlaying && bot.Done && bots.Contains(bot)) bot.Driver.Teleport(World(new Vector3(-11f + 2f * bot.Index, 0f, -40f)), root.rotation); };
         }
 
         static bool Sprinting(Bot bot, Step step)
         {
             if (bot.Waiting || bot.Held || (bot.Mini != null && bot.Mini.Stamina01 < .12f)) return false;
-            // Nobody sprints about on a dish, a trumpet or a censer - but for a hop at a sprint -, nor before the keys but to one far off.
-            if (step == Step.Font || step == Step.Censers || step == Step.Keys) return bot.HopFast;
+            // Nobody sprints about on a dish, a trumpet or a censer - but for a hop at a sprint -, nor before the keys but to one far off; on the stair
+            // whoever is in a hurry.
+            if (step == Step.Font || step == Step.Stair || step == Step.Censers || step == Step.Keys) return bot.HopFast;
             if (bot.Policy == Policy.Run || step == Step.Trumpets) return false;
             if (step == Step.Light) return Fast(bot);
             if (bot.Policy == Policy.Sprint) return true;
@@ -890,6 +1098,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 case Step.Drum: return Drum(bot, node.Which, p, now, ref dir);
                 case Step.Font: return Font(bot, p, now, ref dir, ref jump);
+                case Step.Stair: return Stair(bot, p, now, ref dir, ref jump);
                 case Step.Chute: return Chute(bot, p, now, ref dir, ref jump);
                 case Step.Keys: return Keys(bot, p, now, ref dir, ref jump);
                 case Step.Trumpets: return Trumpets(bot, p, now, ref dir, ref jump);
@@ -1067,16 +1276,11 @@ namespace ChessFight.PawnRush.Editor
                 else if (r > RC.WaterR - .6 && p.y < RC.RimY + 1 && p.z > RC.BalconyZ1 + 1) dir = Toward(p, new Vector3(F(RC.FontX), 0f, F(RC.FontZ)));
                 return true;
             }
-            // The landing and the stair; over the stair's side onto the rim's ledge: back along it, down to where the stair is no
-            // higher, and across.
+            // On the landing, or the stair: that is over.
             if (r > RC.LandingIn - .15 && (a <= RC.LandingA1 + 3 || a > 350) && on < 0)
             {
                 bot.HopTo = NoHop;
-                bool ledge = r < RC.StairIn - .1 && a < RC.StairA0 - 1 && p.y < RC.StairY(a) - .15;
-                double aim = ledge ? a + 7 : a > RC.StairA0 + 4 ? RC.StairA0 - 2 : Math.Max(RC.StairA1 - 6, a - 7);
-                RC.FontPoint(aim, ledge ? (RC.WaterR + RC.StairIn) / 2 : RC.StairMid + Spread(bot) * .5, out double x, out double z);
-                dir = Toward(p, new Vector3(F(x), 0f, F(z)));
-                return true;
+                return false;
             }
             if (r > RC.WaterR - .1 && p.y > RC.RimY - .1 && p.z > RC.BalconyZ1) { dir = Toward(p, new Vector3(F(RC.FontX), 0f, F(RC.FontZ))); return true; }
             if (p.z < RC.BalconyZ1 + .4 && p.y > -.2 && on < 0) return Board(bot, p, now, t, ref dir, ref jump);
@@ -1170,6 +1374,225 @@ namespace ChessFight.PawnRush.Editor
             if (best >= 0 && Hop(bot, p, NoHop, best, u => DishAt(best, u), F(RC.DishR) - .15f, 0f, ref dir, ref jump)) return true;
             if (far > .25f) dir = Toward(p, spot) * Mathf.Clamp01(far * 1.5f);
             Wait(bot, "font (boarding)", now);
+            return true;
+        }
+
+        // ---- the stair of the wax waves
+
+        // A point of the stair, `over` its slope; where on it a point is.
+        static Vector3 Stand(double s, double r, float over)
+        {
+            RC.FontPoint(RC.StairAngle(s), r, out double x, out double z);
+            return new Vector3(F(x), F(RC.StairY(RC.StairAngle(s))) + over, F(z));
+        }
+
+        static double StairPlace(Vector3 p, out double r)
+        {
+            RC.FontPolar(p.x, p.z, out double a, out r);
+            return RC.StairS(a > 180 ? a - 360 : a);
+        }
+
+        // Where one stands in a shell's hollow (its c and d): deep in it, by the wall or the balustrade; beside whoever does; in what is left of it.
+        static readonly (double c, double d)[] Rooms = { (-.5, .2), (.2, .1), (.62, .25) };
+
+        // Whether a pawn is in shell k's hollow, and how far out in it (c).
+        static bool InShell(Vector3 p, int k, out double c)
+        {
+            double s = StairPlace(p, out double r);
+            RC.ByScallop(k, s, r, out c, out double d);
+            return Math.Abs(c) < 1 && d > RC.ScallopCup(c) && d < .8 && p.y < RC.StairY(RC.StairAngle(s)) + 1.2;
+        }
+
+        // How many others are in it; how many of them deeper than `out_`.
+        static int Crowd(Bot bot, int k, double out_ = 9)
+        {
+            int n = 0;
+            foreach (var o in bots)
+                if (o != bot && o.Hips != null && !o.Done && !o.FallPending && InShell(Local(o.Hips.position), k, out double c) && c < out_) n++;
+            return n;
+        }
+
+        // How many others will be in it before this one: on their way to it and nearer, or in it and not on their way out.
+        static int Ahead(Bot bot, int k, float mine)
+        {
+            int n = 0;
+            foreach (var o in bots)
+            {
+                if (o == bot || o.Hips == null || o.Done || o.FallPending) continue;
+                var q = Local(o.Hips.position);
+                if (InShell(q, k, out _) ? o.Goal != NoGoal && o.Goal != k : o.Goal != k) continue;
+                if (Flat(q - Hollow(k)).magnitude < mine) n++;
+            }
+            return n;
+        }
+
+        static Vector3 Hollow(int k)
+        {
+            RC.FromScallop(k, Rooms[1].c, Rooms[1].d, out double s, out double r);
+            return Stand(s, r, 0f);
+        }
+
+        // Too many before it for shell k (two have room in one).
+        static bool Full(Bot bot, Vector3 p, int k) => k >= 0 && k < RC.ScallopCount && Ahead(bot, k, Flat(p - Hollow(k)).magnitude) > 1;
+
+        // The way from s up the stair, r out, into shell `to`'s hollow (ScallopCount: up past the waves): past a shell by its open side, out from under it
+        // first. How long it is, and the next point of it.
+        static float StairWay(Bot bot, double s, double r, int to, (double c, double d) place, out Vector3 next)
+        {
+            Vector3 first = Vector3.zero, was = Stand(s, r, 0f);
+            bool any = false;
+            float far = 0f;
+            double wide = 1.35 + .12 * (bot.Index % 3);
+            void By(double ps, double pr)
+            {
+                var at = Stand(ps, pr, 0f);
+                if (!any) first = at;
+                any = true;
+                far += Flat(at - was).magnitude;
+                was = at;
+            }
+            void Off(int k, double c, double d)
+            {
+                RC.FromScallop(k, c, d, out double ps, out double pr);
+                By(ps, pr);
+            }
+            for (int k = 0; k < to && k < RC.ScallopCount; k++)
+            {
+                RC.ByScallop(k, s, r, out double c, out double d);
+                if (d < -.6) continue;
+                // Straight on past its side, or that is in the way: out from under it first.
+                double side = d <= .25 ? 0 : c + (wide - c) * (d - .25) / (d + .65);
+                if (d > .25 ? side < 1.15 : c < .95 && d > RC.ScallopCup(c)) Off(k, 1.1, Math.Max(.66, Math.Min(d, .9)));
+                Off(k, wide, -.65);
+            }
+            if (to >= RC.ScallopCount) By(RC.WaveTop + 1, 14.4);
+            else
+            {
+                RC.ByScallop(to, s, r, out double c, out double d);
+                bool behind = c < 1.1 && d < RC.ScallopCup(c);
+                if (behind) Off(to, wide, d);
+                if (behind || c > .75 && d < .6) Off(to, 1.2, .85);
+                Off(to, place.c, place.d);
+            }
+            next = first;
+            return far;
+        }
+
+        // Seconds to spare if it set off for shell k's hollow (up past the waves; back to the stair's foot) now: till the front of the next wave is there,
+        // less the way at `speed`. `next`: till it comes to where the pawn is.
+        static float Spare(Bot bot, double s, double r, int k, float next, float speed)
+        {
+            if (k == AtFoot) return next + F((s - StairFrom) / RC.WaveSpeed) - F(s + .5) / speed;
+            bool top = k >= RC.ScallopCount;
+            float way = StairWay(bot, s, r, k, Rooms[1], out _) - (top ? .8f : .3f);
+            return next - F(((top ? RC.WaveS0 : RC.ScallopS(k) + RC.ScallopBack) - Math.Max(s, StairFrom)) / RC.WaveSpeed) - way / speed;
+        }
+
+        // The waves die at the grating: from the landing it goes by when they come to the first steps.
+        const double StairFrom = .3;
+
+        // The furthest of the next `most` shells up (past the last: the balcony) it has `margin` seconds to spare for and that has room; `pushy`: one
+        // without, should there be no other.
+        static int Further(Bot bot, Vector3 p, double s, double r, float next, float speed, float margin, int most, bool pushy)
+        {
+            int up = 0, best = NoGoal, full = NoGoal;
+            while (up < RC.ScallopCount && RC.ScallopS(up) < s + .6) up++;
+            for (int k = up; k < up + most && k <= RC.ScallopCount; k++)
+            {
+                if (Spare(bot, s, r, k, next, speed) < margin) continue;
+                if (Full(bot, p, k)) full = k;
+                else best = k;
+            }
+            return best != NoGoal || !pushy ? best : full;
+        }
+
+        // The shell it has most time to spare for, up the stair or down, or the stair's foot; one with no room only if it must.
+        static int Nearest(Bot bot, Vector3 p, double s, double r, float next, float speed)
+        {
+            int best = NoGoal;
+            float most = -99f;
+            for (int k = AtFoot; k <= RC.ScallopCount; k++)
+            {
+                float left = Spare(bot, s, r, k, next, speed) - (Full(bot, p, k) ? 1f : 0f);
+                if (left <= most) continue;
+                most = left;
+                best = k;
+            }
+            return best;
+        }
+
+        // Up the stair from shell to shell between the waves.
+        static bool Stair(Bot bot, Vector3 p, float now, ref Vector3 dir, ref bool jump)
+        {
+            double s = StairPlace(p, out double r);
+            bot.HopFast = false;
+            // Up past the waves (the jet's riders come down there at once).
+            if (bot.Feet && p.y > F(RC.LoftY) - .3f && s > RC.WaveTop + .2) return false;
+            // Shoved off the landing: over the dishes again.
+            if (r < RC.LandingIn - .15) { if (!Font(bot, p, now, ref dir, ref jump)) dir = Toward(p, Stand(-2, 14, 0f)); return true; }
+            bot.HopTo = NoHop;
+            if (bot.Mini != null && bot.Mini.Down) { bot.Goal = NoGoal; return true; }
+            // Over the balustrade on the rim: back along it and down onto the landing.
+            if (r < RC.StairIn - .1 && s > .3) { dir = Toward(p, Stand(s - 1.8, (RC.WaterR + RC.StairIn) / 2, 0f)); return true; }
+            int here = s < RC.WaveS1 ? AtFoot : OnSteps;
+            for (int k = 0; k < RC.ScallopCount && here == OnSteps; k++) if (InShell(p, k, out _)) here = k;
+            float next = F(RC.WaveUntil(ObstacleClock.Now, seed, Math.Max(s, StairFrom))), past = F(RC.WavePeriod) - next;
+            bool breath = bot.Policy != Policy.Run && bot.Mini != null && bot.Mini.Stamina01 > .25f;
+            const float run_ = 2.25f, sprint = 3.3f;          // up the slope, round the shells
+            float speed = breath && bot.Policy == Policy.Sprint ? sprint : run_, margin = bot.Policy == Policy.Careful ? .35f : bot.Policy == Policy.Sprint ? .1f : 0f;
+            // The Run temper walks up as if there were nothing until a wave has taken it once - but that it sees one coming, and a shell.
+            bool knows = bot.Policy != Policy.Run || bot.Washed > 0;
+            if (!knows)
+            {
+                bool sees = next < 1f || past < F(RC.WaveSeconds) + .3f;
+                if (here == OnSteps && next < 1f) bot.Goal = Nearest(bot, p, s, r, next, speed);
+                else bot.Goal = here >= 0 && sees ? here : RC.ScallopCount;
+            }
+            else if (here != OnSteps && (bot.Goal == NoGoal || bot.Goal == here))
+            {
+                // In a shell, or at the stair's foot: on as soon as the wave has run by (and it has seen so), if there is time to get anywhere.
+                // The slow one is quicker the longer it has sat there. Only the Run temper goes where there is no room.
+                float slow = bot.Policy == Policy.Run ? (bot.WaitSince >= 0f && now - bot.WaitSince > RC.WavePeriod ? .2f : .45f + .1f * (bot.Index % 4)) : bot.Policy == Policy.Sprint ? .1f : .25f;
+                bot.Goal = NoGoal;
+                if (past > RC.WaveSeconds + slow)
+                {
+                    bot.Goal = Further(bot, p, s, r, next, speed, margin, bot.Policy == Policy.Run ? 1 : bot.Policy == Policy.Careful ? 2 : RC.ScallopCount + 1, bot.Policy == Policy.Run);
+                    if (bot.Goal == NoGoal && breath && bot.Policy == Policy.Careful) bot.Goal = Further(bot, p, s, r, next, sprint, margin, 1, false);
+                }
+            }
+            else if (here == OnSteps && (bot.Goal == NoGoal || bot.Policy != Policy.Run && Full(bot, p, bot.Goal) || Spare(bot, s, r, bot.Goal, next, breath ? sprint : run_) < -.25f))
+            {
+                // Out on the steps with nowhere to go, too late for where it was going, or others are there first: the best that is left.
+                bot.Goal = Further(bot, p, s, r, next, breath ? sprint : run_, 0f, 2, false);
+                if (bot.Goal == NoGoal) bot.Goal = Nearest(bot, p, s, r, next, breath ? sprint : run_);
+            }
+            if (bot.Goal == NoGoal || bot.Goal == here)
+            {
+                Vector3 stand;
+                if (here >= 0)
+                {
+                    InShell(p, here, out double c);
+                    var room = Rooms[Mathf.Min(Crowd(bot, here, c), Rooms.Length - 1)];
+                    RC.FromScallop(here, room.c, room.d, out double hs, out double hr);
+                    stand = Stand(hs, hr, 0f);
+                }
+                else stand = Stand(-.9 - .5 * (bot.Index % 3), 14.1 + Spread(bot) * .8, 0f);
+                float off = Flat(stand - p).magnitude;
+                if (off > .15f) dir = Toward(p, stand) * Mathf.Clamp(off * 2f, .3f, 1f);
+                Wait(bot, here >= 0 ? "stair (shell)" : "stair (foot)", now);
+                return true;
+            }
+            bot.WaitSince = -1f;
+            if (bot.Goal == AtFoot)
+            {
+                dir = Toward(p, Stand(-.8, r, 0f));
+                bot.HopFast = breath;
+                return true;
+            }
+            var to = bot.Goal < RC.ScallopCount ? Rooms[Mathf.Min(Crowd(bot, bot.Goal), Rooms.Length - 1)] : (0, 0);
+            StairWay(bot, s, r, bot.Goal, to, out var leg);
+            dir = Toward(p, leg);
+            bot.HopFast = breath && (bot.Policy == Policy.Sprint || Spare(bot, s, r, bot.Goal, next, run_) < .35f);
             return true;
         }
 
@@ -1963,6 +2386,7 @@ namespace ChessFight.PawnRush.Editor
             bot.HighestNumber = course.Number;
             bot.Highest = course;
             bot.CpAt[course.Number] = Time.time - bot.Started;
+            if (until > 0 && course.Number >= until) Through(bot, Time.time);
         }
 
         // ------------------------------------------------------------------ the body
@@ -2061,7 +2485,7 @@ namespace ChessFight.PawnRush.Editor
                 crossings.Add(new Crossing
                 {
                     Run = run, Index = bot.Index, From = bot.From, Policy = bot.Policy, Finished = bot.Done, Seconds = (bot.Done ? bot.FinishedAt : now) - bot.Started, Falls = bot.Falls, Hits = bot.Hits,
-                    Downs = bot.Downs, Stuck = bot.Stuck, Flung = bot.Flung, Thrown = bot.Thrown, Hops = bot.Hops, Way = FontWay(bot), Flew = bot.Flew,
+                    Downs = bot.Downs, Stuck = bot.Stuck, Flung = bot.Flung, Thrown = bot.Thrown, Hops = bot.Hops, Way = FontWay(bot), Flew = bot.Flew, Washed = bot.Washed,
                     BeatTime = new Dictionary<int, float>(bot.BeatTime), CpAt = new Dictionary<int, float>(bot.CpAt),
                     FallsAt = new Dictionary<int, int>(bot.FallsAt), WaitBy = new Dictionary<string, float>(bot.WaitBy),
                 });
@@ -2110,10 +2534,10 @@ namespace ChessFight.PawnRush.Editor
                 void Over(string what, Func<Crossing, bool> which)
                 {
                     var all = crossings.Where(c => c.From == 0 && which(c)).ToList();
-                    var set = all.Where(c => c.CpAt.ContainsKey(1)).ToList();
+                    var set = all.Where(c => c.CpAt.ContainsKey(2)).ToList();
                     if (set.Count == 0) return;
-                    var times = set.Select(c => c.CpAt[1]).ToList();
-                    Log("Font, " + what + ": " + set.Count + " of " + all.Count + " over, median " + N(Median(times)) + " s (" + N(times.Min()) + "-" + N(times.Max()) + "), falls " + N(all.Average(FontFalls)) + " (without one " +
+                    var times = set.Select(c => c.CpAt[2]).ToList();
+                    Log("Font and stair, " + what + ": " + set.Count + " of " + all.Count + " up on the balcony, median " + N(Median(times)) + " s (" + N(times.Min()) + "-" + N(times.Max()) + "), falls " + N(all.Average(FontFalls)) + " (without one " +
                         all.Count(c => FontFalls(c) == 0) + "), dishes " + N(set.Average(c => (float)c.Hops)));
                 }
                 Over("all", c => true);
@@ -2122,6 +2546,22 @@ namespace ChessFight.PawnRush.Editor
                 for (int w = 0; w < 3; w++) { int way = w; Over(ways[w], c => c.Way == way); }
                 Over("up the jet", c => c.Flew);
                 Over("by the landing", c => !c.Flew);
+            }
+            if (from <= 1)
+            {
+                // From the landing (its checkpoint, or the start) to the balcony.
+                void Up(string what, Func<Crossing, bool> which)
+                {
+                    var set = crossings.Where(c => c.From <= 1 && c.CpAt.ContainsKey(2) && (c.From == 1 || c.CpAt.ContainsKey(1)) && which(c)).ToList();
+                    if (set.Count == 0) return;
+                    var times = set.Select(c => c.CpAt[2] - (c.CpAt.TryGetValue(1, out float at) ? at : 0f)).ToList();
+                    string median = N(Median(times));             // (it sorts them)
+                    Log("Stair, " + what + ": " + set.Count + " up, median " + median + " s (" + N(times[0]) + "-" + N(times[times.Count - 1]) + ", nine of ten in " + N(times[Mathf.RoundToInt(.9f * (times.Count - 1))]) + "), washed down " +
+                        set.Average(c => (float)c.Washed).ToString("0.00", CultureInfo.InvariantCulture) + " times (never " + set.Count(c => c.Washed == 0) + ")");
+                }
+                Up("all", c => true);
+                foreach (Policy policy in Enum.GetValues(typeof(Policy))) Up(policy.ToString(), c => c.Policy == policy);
+                Log("Stair, washed down in all: " + crossings.Where(c => c.From <= 1).Sum(c => c.Washed) + " (washed.csv)");
             }
             Log("Beats (those who were there: median seconds in it, falls in all):");
             for (int b = 0; b < RC.BeatLabel.Length; b++)
@@ -2134,7 +2574,7 @@ namespace ChessFight.PawnRush.Editor
             }
             Log("Waits (mean seconds of those who waited there): " + string.Join(", ", crossings.SelectMany(c => c.WaitBy).GroupBy(w => w.Key).OrderBy(g => g.Key).Select(g => g.Key + " " + N(g.Average(w => w.Value)) + " (" + g.Count() + ")")));
             Log("Devices, the last run's: the font threw " + font.Thrown + " up its jet; drums turned " + string.Join("/", drums.Select(d => d.Turns)) + " (ejected " + drums.Sum(d => d.Ejected) +
-                "); the votive glasses threw " + votives.Thrown + ", the trumpets " + trumpets.Thrown + ", the cradle " + cradle.Thrown + " and missed " + cradle.Saved);
+                "); the waves took " + wave.Taken + "; the votive glasses threw " + votives.Thrown + ", the trumpets " + trumpets.Thrown + ", the cradle " + cradle.Thrown + " and missed " + cradle.Saved);
             Log("Falls: " + falls.Count);
             foreach (var g in falls.GroupBy(f => f).OrderByDescending(g => g.Count())) Log("  " + g.Count() + " x " + g.Key);
             Log("Hits: " + string.Join(", ", hitsBy.OrderByDescending(h => h.Value).Select(h => h.Key + " " + h.Value)));
@@ -2142,11 +2582,11 @@ namespace ChessFight.PawnRush.Editor
             Log("Anomalies: " + anomalies.Count);
             foreach (string a in anomalies) Log("  " + a);
             foreach (string e in errors.Select(e => e.Split('\n')[0]).Distinct()) Log("ERROR logged in Play: " + e);
-            var rows = new StringBuilder("run,bot,policy,from,finished,seconds,falls,hits,downs,stuck,flung,thrown,fontway,flew,hops," + string.Join(",", Enumerable.Range(1, RC.CheckpointX.Length - 1).Select(n => "cp" + n)) + "\n");
+            var rows = new StringBuilder("run,bot,policy,from,finished,seconds,falls,hits,downs,stuck,flung,thrown,fontway,flew,hops,washed," + string.Join(",", Enumerable.Range(1, RC.CheckpointX.Length - 1).Select(n => "cp" + n)) + "\n");
             var beats = new StringBuilder("run,bot,policy,beat,seconds,falls\n");
             foreach (var c in crossings)
             {
-                rows.Append(string.Join(",", c.Run + 1, c.Index + 1, c.Policy, c.From, c.Finished ? 1 : 0, N(c.Seconds), c.Falls, c.Hits, c.Downs, c.Stuck, c.Flung, c.Thrown, c.Way, c.Flew ? 1 : 0, c.Hops)).Append(',')
+                rows.Append(string.Join(",", c.Run + 1, c.Index + 1, c.Policy, c.From, c.Finished ? 1 : 0, N(c.Seconds), c.Falls, c.Hits, c.Downs, c.Stuck, c.Flung, c.Thrown, c.Way, c.Flew ? 1 : 0, c.Hops, c.Washed)).Append(',')
                     .Append(string.Join(",", Enumerable.Range(1, RC.CheckpointX.Length - 1).Select(n => c.CpAt.TryGetValue(n, out float at) ? N(at) : ""))).Append('\n');
                 foreach (var b in c.BeatTime) beats.Append(string.Join(",", c.Run + 1, c.Index + 1, c.Policy, BeatName(b.Key), N(b.Value), c.FallsAt.TryGetValue(b.Key, out int n) ? n : 0)).Append('\n');
             }
@@ -2155,6 +2595,7 @@ namespace ChessFight.PawnRush.Editor
             File.WriteAllText(Path.Combine(Folder, "trace.csv"), trace.ToString());
             File.WriteAllText(Path.Combine(Folder, "hops.csv"), "run,bot,policy,t,off,for,sprint,need,after,startspeed,went,air,miss,end\n" + hops);
             File.WriteAllText(Path.Combine(Folder, "hits.csv"), hitRows.ToString());
+            File.WriteAllText(Path.Combine(Folder, "washed.csv"), "run,bot,policy,t,s,r,goal,shell,c,d,others,down\n" + washRows);
             File.WriteAllText(Path.Combine(Folder, "offcensers.csv"), "run,bot,policy,t,place,end,since,jumped,over,along,right,feet,others,down,fell\n" + offCensers);
             File.WriteAllText(Path.Combine(Folder, "flings.txt"), flings.Length > 0 ? flings.ToString() : "nobody was thrown\n");
             Log("Bot test result: " + (errors.Count == 0 ? "DONE" : "DONE with " + errors.Count + " errors in Play") + " (bot proxies)");

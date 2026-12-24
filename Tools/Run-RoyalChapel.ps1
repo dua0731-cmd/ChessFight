@@ -1,5 +1,5 @@
 ﻿param(
-    [Parameter(Mandatory = $true)][ValidateSet('ValidateEdit', 'Validate', 'Bots', 'Jet', 'Pins')][string]$What,
+    [Parameter(Mandatory = $true)][ValidateSet('ValidateEdit', 'Validate', 'Bots', 'Jet', 'Pins', 'Waves')][string]$What,
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
     [switch]$NoCapture,
@@ -9,7 +9,9 @@
     [int]$Seed = 7,
     [int]$From = 0,
     [int]$Split = 0,
-    [int]$PinSeconds = 15
+    [int]$Until = 0,
+    [int]$PinSeconds = 15,
+    [string]$Views = ''
 )
 # R1131: the Royal Chapel's (왕실 예배당) checks on a copy of this project, so the Editor can keep the original open. Brings
 # the copy up to date with this folder (robocopy: the first time everything with the Library, later only what changed and
@@ -18,22 +20,25 @@
 #   -What ValidateEdit  RoyalChapelValidation.RunEditBatch: the prefab, the chapel built in Edit mode, E1-E7 and the
 #                       section checks (SectionValidator)
 #   -What Validate      RoyalChapelValidation.RunPlayBatch: the chapel alone in Play Mode, every device set off and
-#                       watched, P1-P9 and the pictures
+#                       watched, P1-P10 and the pictures; -Views stair takes only those whose names begin so
 #   -What Bots          RoyalChapelBotTest.RunBatch: -Bots bots (12) run the chapel for up to -Seconds (300) a run, -Runs
-#                       runs (2) with -Seed (7) and one more each run, from checkpoint -From (0: the entry); -Split 3 starts
-#                       half of them from checkpoint 3, so a run of 100 s measures both halves of the course
+#                       runs (2) with -Seed (7) and one more each run, from checkpoint -From (0: the entry); -Split 4 starts
+#                       half of them from checkpoint 4 (the nave), so a run of 100 s measures both halves of the course;
+#                       -Until n: whoever gets to checkpoint n is through (-From 1 -Until 2: the stair of the wax waves alone)
 #   -What Jet           the same test, no run: five pawns dropped into the font's water one after another, each one life, the
 #                       fifth sends the angel's jet up; then pawns put round the angel as its jet comes (standing, against its
 #                       plinth, running, diving, knocked down, twelve at once), where it puts each down; a minute of play
 #   -What Pins          the same test, no run: -Bots bots go down the votive candles again and again, -PinSeconds (15) for each of
 #                       the six patterns of empty sockets: how long, how often thrown, how many end in a socket; three minutes
+#   -What Waves         the same test, no run: pawns put on the stair stand, run, jump and dive as a wave of wax comes and stand two and
+#                       three to a shell: whom it takes, how far down and how long after they stand again; three minutes of play
 # -NoCapture: no pictures. Every batch method exits by itself (never -quit). Results: <copy>/Logs/RoyalChapelValidation
 # (chapel.txt, the last run; chapel_edit.txt and chapel_play.txt each mode's last; *.png), <copy>/Logs/RoyalChapelBots
 # (bots.txt), Unity's log <copy>/Logs/royalchapel_unity.log. Not a play test with people and not online.
 #   ./Tools/Run-RoyalChapel.ps1 -What ValidateEdit
 #   ./Tools/Run-RoyalChapel.ps1 -What Validate
 #   ./Tools/Run-RoyalChapel.ps1 -What Bots
-#   ./Tools/Run-RoyalChapel.ps1 -What Bots -Split 3 -Runs 1 -Seconds 100
+#   ./Tools/Run-RoyalChapel.ps1 -What Bots -Split 4 -Runs 1 -Seconds 100
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 # A Unity still open on the copy (the Editor, or a batch run that never exited) holds its lock file and would refuse this
@@ -69,12 +74,20 @@ switch ($What) {
     'Validate' {
         $method = 'RoyalChapelValidation.RunPlayBatch'
         if ($NoCapture) { $extra += '-chapelNoCapture' }
+        if ($Views) { $extra += @('-chapelViews', $Views) }
     }
     'Jet' {
         $method = 'RoyalChapelBotTest.RunBatch'
         $results = 'RoyalChapelBots'
         $reportName = 'bots.txt'
         $extra += @('-chapelJet', '-chapelNoCapture', '-chapelSeed', "$Seed")
+    }
+    'Waves' {
+        $method = 'RoyalChapelBotTest.RunBatch'
+        $results = 'RoyalChapelBots'
+        $reportName = 'bots.txt'
+        $extra += @('-chapelWaves', '-chapelSeed', "$Seed")
+        if ($NoCapture) { $extra += '-chapelNoCapture' }
     }
     'Pins' {
         $method = 'RoyalChapelBotTest.RunBatch'
@@ -87,7 +100,7 @@ switch ($What) {
         $method = 'RoyalChapelBotTest.RunBatch'
         $results = 'RoyalChapelBots'
         $reportName = 'bots.txt'
-        $extra += @('-chapelBots', "$Bots", '-chapelSeconds', "$Seconds", '-chapelRuns', "$Runs", '-chapelSeed', "$Seed", '-chapelFrom', "$From", '-chapelSplit', "$Split")
+        $extra += @('-chapelBots', "$Bots", '-chapelSeconds', "$Seconds", '-chapelRuns', "$Runs", '-chapelSeed', "$Seed", '-chapelFrom', "$From", '-chapelSplit', "$Split", '-chapelUntil', "$Until")
         if ($NoCapture) { $extra += '-chapelNoCapture' }
     }
 }

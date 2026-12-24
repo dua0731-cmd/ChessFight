@@ -3,9 +3,9 @@ using System;
 namespace ChessFight.Network
 {
     // The Royal Chapel's layout (R1131 v3, 12-23, structure 가 "신랑을 X자로"; v4 the same day: the organ and the last course
-    // made anew; v5, 12-24: what stands on the chute, the organ's first act and the censers): every room, floor, wall and device position
-    // but the font's, the votive candles', the light's, the organ's and the censers' (their own files), the checkpoints, the progress
-    // route and the beats. What the drums do over time is .Devices.cs.
+    // made anew; v5, 12-24: what stands on the chute, the organ's first act and the censers; v6, 12-24: the waves of wax on the stair):
+    // every room, floor, wall and device position but the font's, the stair's, the votive candles', the light's, the organ's and the
+    // censers' (their own files), the checkpoints, the progress route and the beats. What the drums do over time is .Devices.cs.
     //   The nave is crossed twice, as an X: down on the wax chute from the loft in the south-east to the organ in the north-
     //   west, and back over it from the west gallery in the south-west to the east gallery in the north-east on the light.
     public static partial class RoyalChapelRules
@@ -95,28 +95,29 @@ namespace ChessFight.Network
 
         // ------------------------------------------------------------------ checkpoints
 
-        // CP0 the entry balcony, CP1 the north balcony, CP2 the porch at the chute's mouth (v5: whoever drops into an empty socket
-        // begins there again), CP3 the nave before the organ, CP4 the organ's walk (facing down the trumpets), CP5 the west gallery
-        // (facing the light), CP6 the island half way over the bridge of light, CP7 the east gallery, CP8 the altar's foot. Each one's
+        // CP0 the entry balcony, CP1 the east landing at the stair's foot (v6; whom the angel's jet throws up never comes by it: only a
+        // higher number counts), CP2 the north balcony, CP3 the porch at the chute's mouth (v5: whoever drops into an empty socket
+        // begins there again), CP4 the nave before the organ, CP5 the organ's walk (facing down the trumpets), CP6 the west gallery
+        // (facing the light), CP7 the island half way over the bridge of light, CP8 the east gallery, CP9 the altar's foot. Each one's
         // trigger covers the floor given in its own frame (right0 .. right1 across its way, on0 .. on1 along it); the island's reaches
         // across the whole bridge, so whoever runs past beside it has come half way too.
-        public static readonly double[] CheckpointX = { 0, -.8, ChuteX + PorchBefore * Diagonal, -14.2, -25.2, -27, LightX0 + 18 * Diagonal, 1.2, AltarX },
-                                        CheckpointY = { Ground, LoftY, LoftY, NaveY, LedgeY, GalleryY, GalleryY - PaneUnder, GalleryY, AltarY },
-                                        CheckpointZ = { 3, 33.4, ChuteZ - PorchBefore * Diagonal, 74, LedgeWalkMid, 57, LightZ0 + 18 * Diagonal, 82.6, 119.8 },
-                                        CheckpointYaw = { 0, 0, ChuteYaw, -20, 180, 90, LightYaw, -22.62, 0 },
-                                        CheckpointWidth = { 12, 7, 8, 6, 6, 9, 4, 6, 10 };
-        public static readonly double[] CheckpointRight0 = { -6, -5.7, -ChuteHalf, -7, -5, -6.5, -LightHalf, -5.2, -5 }, CheckpointRight1 = { 6, 3.7, ChuteHalf, 7, 4, 11.6, LightHalf, 6, 5 },
-                                        CheckpointOn0 = { -3, -3.4, -1.8, -4, -.7, -2, -2, -.5, -1.4 }, CheckpointOn1 = { 3, 3.6, 1.9, 4, .75, 2, 2, 3.4, 1.2 };
-        const double PorchBefore = 2.2;                                     // CP2, before the chute's mouth
+        public static readonly double[] CheckpointX = { 0, FontX + LandingMid * Sin(90 + LandingYaw), -.8, ChuteX + PorchBefore * Diagonal, -14.2, -25.2, -27, LightX0 + 18 * Diagonal, 1.2, AltarX },
+                                        CheckpointY = { Ground, LandingY, LoftY, LoftY, NaveY, LedgeY, GalleryY, GalleryY - PaneUnder, GalleryY, AltarY },
+                                        CheckpointZ = { 3, FontZ + LandingMid * Cos(90 + LandingYaw), 33.4, ChuteZ - PorchBefore * Diagonal, 74, LedgeWalkMid, 57, LightZ0 + 18 * Diagonal, 82.6, 119.8 },
+                                        CheckpointYaw = { 0, LandingYaw, 0, ChuteYaw, -20, 180, 90, LightYaw, -22.62, 0 },
+                                        CheckpointWidth = { 12, 4.6, 7, 8, 6, 6, 9, 4, 6, 10 };
+        public static readonly double[] CheckpointRight0 = { -6, -2.8, -5.7, -ChuteHalf, -7, -5, -6.5, -LightHalf, -5.2, -5 }, CheckpointRight1 = { 6, 2.5, 3.7, ChuteHalf, 7, 4, 11.6, LightHalf, 6, 5 },
+                                        CheckpointOn0 = { -3, -2.9, -3.4, -1.8, -4, -.7, -2, -2, -.5, -1.4 }, CheckpointOn1 = { 3, 2.4, 3.6, 1.9, 4, .75, 2, 2, 3.4, 1.2 };
+        const double PorchBefore = 2.2;                                     // CP3, before the chute's mouth
         const double LedgeWalkMid = OrganZ - OrganHalf - LedgeWalk / 2;      // the middle of the organ's walk
         const double Diagonal = .70710678118654752;   // a metre along a 45 degree way, on either axis
-        // CP6's spots stand on the light's island, not on a floor of the building.
-        public const int IslandCheckpoint = 6;
+        // CP7's spots stand on the light's island, not on a floor of the building.
+        public const int IslandCheckpoint = 7;
 
         // ------------------------------------------------------------------ the route and the beats
 
-        // The progress route, one way for both teams: round the font on the outer dishes to the east landing, up the stair,
-        // through the middle drum, down the chute's middle, up the organ's keyboards, over its trumpets, along the west gallery, up
+        // The progress route, one way for both teams: round the font on the outer dishes to the east landing, up the stair past the
+        // open side of each shell, through the middle drum, down the chute's middle, up the organ's keyboards, over its trumpets, along the west gallery, up
         // the bridge of light on its right side (the panes of that side make an unbroken row), the east gallery, over the
         // crossing, the altar.
         public static readonly double[] RouteX, RouteY, RouteZ;
@@ -125,7 +126,7 @@ namespace ChessFight.Network
 
         public const int BeatFont = 0, BeatStair = 1, BeatDrums = 2, BeatChute = 3, BeatKeys = 4, BeatTrumpets = 5, BeatWest = 6, BeatLight = 7, BeatEast = 8,
                          BeatCensers = 9, BeatAltar = 10;
-        public static readonly string[] BeatLabel = { "세례반 소용돌이", "세례당 층계", "고해실 회전 드럼", "봉헌초 핀볼", "오르간 1막 · 건반 세 단", "오르간 2막 · 나팔관",
+        public static readonly string[] BeatLabel = { "세례반 소용돌이", "촛농 물결 층계", "고해실 회전 드럼", "봉헌초 핀볼", "오르간 1막 · 건반 세 단", "오르간 2막 · 나팔관",
                                                       "서쪽 회랑", "장미창 빛다리", "동쪽 회랑", "향로 요람", "왕관 제단" };
 
         public const double TrumpetMid = (TrumpetX0 + TrumpetX1) / 2 - .4;   // where one runs along the trumpets
@@ -157,10 +158,10 @@ namespace ChessFight.Network
             To(BeatFont, 0, Ground, BalconyZ1 - .4);
             for (int a = 180; a <= 450; a += 30) Ring(BeatFont, a, OuterR, DishTop);
             Ring(BeatFont, 93, StairIn, LandingY);
-            for (int i = 0; i <= 4; i++)
+            for (int k = -1; k <= ScallopCount; k++)
             {
-                double a = StairA0 + (StairA1 - StairA0) * i / 4;
-                Ring(BeatStair, a, StairMid, StairY(a));
+                double s = ScallopGap * (k + 1), a = StairAngle(s);
+                Ring(BeatStair, a, LaneR(s), StairY(a));
             }
             To(BeatDrums, 0, LoftY, 32.6);
             To(BeatDrums, 0, LoftY, 36.4);

@@ -35,7 +35,7 @@ namespace ChessFight.PawnRush
         static readonly KeyValuePair<string, System.Func<Material>>[] Wears =
         {
             // The baptistery.
-            W("RC pool floor", () => ChapelLook.Blue), W("RC font rim", () => ChapelLook.Marble), W("RC stair step", () => ChapelLook.Marble),
+            W("RC pool floor", () => ChapelLook.Blue), W("RC font rim", () => ChapelLook.Marble),
             W("RC dish candle", () => ChapelLook.Candle), W("RC dish lotus", () => ChapelLook.Gold), W("RC dish ", () => ChapelLook.Marble),
             W("RC basin lip", () => ChapelLook.Gold), W("RC angel halo", () => ChapelLook.Gold), W("RC angel candle ring", () => ChapelLook.Gold), W("RC angel candle", () => ChapelLook.Candle),
             W("RC angel wing", () => ChapelLook.Paper), W("RC angel", () => ChapelLook.Marble),
@@ -174,9 +174,16 @@ namespace ChessFight.PawnRush
                     float x0 = -corner, x1 = corner, y0 = i == 0 ? 13f : i == 1 ? 4.2f : i == 2 ? 2.4f : rim, y1 = 4.9f;
                     if (i != 0) Dado(m, V(x0, 0f, inn), x1 - x0, y0, y1, South);
                 }
-                // The corner between this wall and the next.
+                // The corner between this wall and the next. The two over the stair: one from a corbel over the uppermost shell, one from
+                // the steps.
                 m.At = Matrix4x4.TRS(middle, Quaternion.Euler(0f, 45f * i + 22.5f, 0f), Vector3.one);
-                m.Pier(V(0f, rim, inn / Mathf.Cos(22.5f * Mathf.Deg2Rad) - .12f), spring + .1f, .34f, South);
+                var nook = V(0f, i == 0 ? 6.62f : i == 1 ? F(RC.StairY(67.5)) - .1f : rim, inn / Mathf.Cos(22.5f * Mathf.Deg2Rad) - .12f);
+                m.Pier(nook, spring + .1f, .34f, South);
+                if (i == 0)
+                {
+                    m.Lathe(ChapelLook.Marble, nook + Vector3.down * .5f, Vector3.up, 16, new Vector2(0f, 0f), new Vector2(.1f, .01f), new Vector2(.3f, .14f), new Vector2(.62f, .36f), new Vector2(.62f, .36f), new Vector2(.7f, .38f), new Vector2(.7f, .5f), new Vector2(.7f, .5f), new Vector2(0f, .5f));
+                    m.Ball(ChapelLook.Gold, nook + Vector3.down * .52f + South * .06f, .1f);
+                }
             }
             m.At = Matrix4x4.identity;
             m.Dome(middle + Vector3.up * spring, inn, 9.4f, 8, 2.4f);

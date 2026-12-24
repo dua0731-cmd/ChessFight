@@ -5,9 +5,10 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // What the chapel's three courses of 12-24 sound like (R1131 v5): their rules speak of it ("the key that sounds comes down",
-    // "at the clack one has to be in the air"), and an organ that plays by itself without a sound would be read as moving boxes
-    // again. The rest of the chapel has no sounds yet.
+    // What the chapel's courses of 12-24 sound like (R1131 v5, v6): their rules speak of it ("the key that sounds comes down",
+    // "at the clack one has to be in the air"), an organ that plays by itself without a sound would be read as moving boxes
+    // again, and whoever crouches behind a shell hears the next wave rather than sees it. The rest of the chapel has no sounds yet.
+    //   the great candle its wax bubbling up as the brim swells, then the wave's rush, which runs down the stair with its front
     //   the keyboards    each has one voice, holding the note of the key that is down: C major from left to right, each keyboard
     //                    an octave over the one below
     //   the trumpets     a blare out of the bell of each that throws
@@ -34,13 +35,13 @@ namespace ChessFight.PawnRush
 
         const float PipeHz = 524f, TrumpetHz = 262f;
 
-        static AudioClip pipe, ring, clack, jingle;
+        static AudioClip pipe, ring, clack, jingle, boil, rush;
         static readonly AudioClip[] blares = new AudioClip[RC.TrumpetCount];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            pipe = ring = clack = jingle = null;
+            pipe = ring = clack = jingle = boil = rush = null;
             for (int k = 0; k < blares.Length; k++) blares[k] = null;
         }
 
@@ -49,6 +50,7 @@ namespace ChessFight.PawnRush
         readonly AudioSource[] keyboards = new AudioSource[RC.KeyboardCount];
         readonly long[] note = new long[RC.KeyboardCount];
         readonly AudioSource[] voices = new AudioSource[Voices];
+        AudioSource wave;
         readonly float[] struck = new float[RC.VotiveCount];
         int nextVoice;
         double before = double.NaN;
@@ -69,6 +71,11 @@ namespace ChessFight.PawnRush
                 keyboards[b] = a;
                 note[b] = long.MinValue;
             }
+            wave = Source("Wax wave", 4f, 26f);
+            wave.clip = rush != null ? rush : rush = Rush();
+            wave.loop = true;
+            wave.volume = 0f;
+            wave.Play();
             for (int i = 0; i < struck.Length; i++) struck[i] = float.NegativeInfinity;
         }
 
@@ -94,8 +101,10 @@ namespace ChessFight.PawnRush
             bool live = step > 0 && step < LongestStep;
             int seed = round != null ? round.Seed : 1;
             Keyboards(now, seed);
+            Wax(now, seed);
             if (live)
             {
+                Boil(before, now, seed);
                 Trumpets(now, seed);
                 Cradle(before, now, seed);
             }
@@ -122,6 +131,30 @@ namespace ChessFight.PawnRush
                 float want = sounds && note[b] == n ? Heard(KeyboardDb[b]) : 0f;
                 a.volume = Mathf.MoveTowards(a.volume, want, Time.unscaledDeltaTime / (want > a.volume ? .05f : .07f));
             }
+        }
+
+        // The wave's voice goes down the stair with its front, from a moment before the wax is on the steps till it is through the grating.
+        void Wax(double now, int seed)
+        {
+            double since = RC.WaveSince(now, seed), run = (RC.WaveS0 - RC.WaveS1) / RC.WaveSpeed;
+            bool runs = since < run || since > RC.WavePeriod - .25;
+            if (runs)
+            {
+                double s = since < run ? RC.WaveFront(since) : RC.WaveS0, a = RC.StairAngle(s);
+                RC.FontPoint(a, RC.StairMid, out double x, out double z);
+                wave.transform.localPosition = new Vector3((float)x, (float)RC.StairY(a) + .7f, (float)z);
+            }
+            float want = runs ? Heard(-24f) : 0f;
+            wave.volume = Mathf.MoveTowards(wave.volume, want, Time.unscaledDeltaTime * Heard(-24f) / (runs ? .25f : .5f));
+        }
+
+        void Boil(double from, double to, int seed)
+        {
+            const double Starts = RC.WavePeriod - RC.BoilWarn;
+            if (RC.WaveSince(from, seed) >= Starts || RC.WaveSince(to, seed) < Starts) return;
+            if (boil == null) boil = Bubbling();
+            RC.FontPoint(RC.CandleA, RC.CandleR, out double x, out double z);
+            Play(boil, new Vector3((float)x, (float)RC.CandleTop, (float)z), -24f, 1f);
         }
 
         void Trumpets(double now, int seed)
@@ -236,6 +269,56 @@ namespace ChessFight.PawnRush
                 for (int n = 1; n <= 9 && hz * n < Rate * .45f; n++) v += Wave(at * n, t) * Mathf.Pow(.62f + .2f * open, n - 1);
                 return v * open * close;
             });
+        }
+
+        // A cauldron coming to the boil: bubbles, each a short rising note, more and more of them till the wax runs over.
+        static AudioClip Bubbling()
+        {
+            var random = new System.Random(6);
+            const int bubbles = 26;
+            float length = (float)(RC.BoilWarn - RC.BoilOver) + .5f;
+            float[] at = new float[bubbles], hz = new float[bubbles], loud = new float[bubbles];
+            for (int i = 0; i < bubbles; i++)
+            {
+                at[i] = (length - .2f) * Mathf.Sqrt((i + (float)random.NextDouble()) / bubbles);
+                hz[i] = Mathf.Lerp(170f, 520f, (float)random.NextDouble());
+                loud[i] = Mathf.Lerp(.45f, 1f, (float)random.NextDouble()) * (.5f + .5f * at[i] / length);
+            }
+            return Make("ChapelWaxBoil", length, false, t =>
+            {
+                float v = 0f;
+                for (int i = 0; i < bubbles; i++)
+                {
+                    float into = t - at[i];
+                    if (into < 0f || into > .14f) continue;
+                    v += loud[i] * Mathf.Sin(2f * Mathf.PI * hz[i] * (into + 3.2f * into * into)) * Mathf.Clamp01(into / .008f) * Mathf.Exp(-into / .035f);
+                }
+                return v;
+            });
+        }
+
+        // Thick wax running over steps: deep noise with a slow heave in it, two seconds whose end runs into their beginning.
+        static AudioClip Rush()
+        {
+            const float Seconds = 2f, Over = .3f;
+            var random = new System.Random(17);
+            int length = Mathf.RoundToInt(Seconds * Rate), over = Mathf.RoundToInt(Over * Rate);
+            var all = new float[length + over];
+            float deep = 0f, soft = 0f, low = 0f;
+            for (int i = 0; i < all.Length; i++)
+            {
+                float white = (float)(random.NextDouble() * 2.0 - 1.0), heave = .5f + .5f * Mathf.Sin(2f * Mathf.PI * (3f / Seconds) * i / Rate);
+                deep += (white - deep) * (.035f + .03f * heave);
+                soft += (white - soft) * .22f;
+                low += (deep - low) * .004f;                  // what would only rumble
+                all[i] = (deep - low) * (2.2f + .9f * heave) + soft * .22f;
+            }
+            for (int i = 0; i < over; i++)
+            {
+                float u = i / (float)over;
+                all[i] = all[i] * Mathf.Sqrt(u) + all[length + i] * Mathf.Sqrt(1f - u);
+            }
+            return Make("ChapelWaxRush", Seconds, true, t => all[Mathf.Min(length - 1, Mathf.RoundToInt(t * Rate))]);
         }
 
         // A thick glass struck.

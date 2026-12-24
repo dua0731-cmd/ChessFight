@@ -8965,7 +8965,7 @@ public static class NetworkCoreTests
                 finally { System.Threading.Thread.CurrentThread.CurrentCulture = ci; }
                 Check(PlayRecordFiles.Quote("구간 \"A\"\n\\") == "\"구간 \\\"A\\\"\\n\\\\\"" && PlayRecordFiles.Quote(null) == "null" && PlayRecordFiles.Quote("\u0001") == "\"\\u0001\"", "JSON strings");
             });
-            Test("Royal chapel layout (R1131 v5, 12-24: the structure the user chose, \"가안으로\", round their own two courses - the font's whirlpool and the rose window's bridge of light -, with the three they chose on 12-24, \"권장안으로 지어\"): the font's hops, its rim, the stair and the jet's way up; the drums; the chute down across the nave; the organ's three keyboards, its ledge and its trumpets; the bridge of light back over it all; the censers' cradle over the crossing; the altar steps; every floor a pawn walks, every hop one it can make, every drop one it cannot leap", () => {
+            Test("Royal chapel layout (R1131 v5, 12-24: the structure the user chose, \"가안으로\", round their own two courses - the font's whirlpool and the rose window's bridge of light -, with the three they chose on 12-24, \"권장안으로 지어\", and v6's stair, \"촛농 물결로\"): the font's hops, its rim, the stair and the jet's way up; the drums; the chute down across the nave; the organ's three keyboards, its ledge and its trumpets; the bridge of light back over it all; the censers' cradle over the crossing; the altar steps; every floor a pawn walks, every hop one it can make, every drop one it cannot leap", () => {
                 // ① the font
                 double RingGap(double r, int n) => 2 * r * Math.Sin(Math.PI / n) - 2 * RC.DishR;
                 double board = RC.FontZ - RC.BalconyZ1 - RC.OuterR - RC.DishR, land = RC.LandingIn - RC.OuterR - RC.DishR, rings = RC.OuterR - RC.InnerR - 2 * RC.DishR, basin = RC.InnerR - RC.DishR - RC.BasinR;
@@ -9091,8 +9091,8 @@ public static class NetworkCoreTests
                       && RC.ExitX == RC.AltarX && RC.ExitX == -12 && RC.ExitY == 10.8 && RC.ExitZ == 136, "the altar steps up to the exit platform, the crown arch over it");
                 Check(RC.GalleryY - RC.DeepY > RC.FallRespawn + 3 && RC.KillTop > RC.DeepY && RC.KillTop < RC.GalleryY - RC.FallRespawn - 3, "who falls from the censers goes back to his checkpoint before the floor far below");
                 // the checkpoints, the route, the beats
-                Check(RC.CheckpointX.Length == 9 && new[] { RC.CheckpointY.Length, RC.CheckpointZ.Length, RC.CheckpointYaw.Length, RC.CheckpointWidth.Length, RC.CheckpointRight0.Length,
-                      RC.CheckpointRight1.Length, RC.CheckpointOn0.Length, RC.CheckpointOn1.Length }.All(l => l == 9), "nine checkpoints");
+                Check(RC.CheckpointX.Length == 10 && new[] { RC.CheckpointY.Length, RC.CheckpointZ.Length, RC.CheckpointYaw.Length, RC.CheckpointWidth.Length, RC.CheckpointRight0.Length,
+                      RC.CheckpointRight1.Length, RC.CheckpointOn0.Length, RC.CheckpointOn1.Length }.All(l => l == 10), "ten checkpoints");
                 // How far along the route a point is (to its nearest leg, as ProgressPath measures).
                 double Along(double px, double py, double pz)
                 {
@@ -9107,7 +9107,7 @@ public static class NetworkCoreTests
                     }
                     return at;
                 }
-                for (int n = 0; n < 9; n++)
+                for (int n = 0; n < 10; n++)
                     Check(RC.CheckpointRight0[n] < 0 && RC.CheckpointRight1[n] > 0 && RC.CheckpointOn0[n] < 0 && RC.CheckpointOn1[n] > 0
                           && (n == 0 || Along(RC.CheckpointX[n], RC.CheckpointY[n], RC.CheckpointZ[n]) > Along(RC.CheckpointX[n - 1], RC.CheckpointY[n - 1], RC.CheckpointZ[n - 1]) + 10),
                           "checkpoint " + n + " in its trigger, in the route's order");
@@ -9259,6 +9259,191 @@ public static class NetworkCoreTests
                 for (int souls = 0; souls <= 7; souls++)
                     Check(Enumerable.Range(0, RC.JetSouls).Count(k => RC.SoulCue(k, RC.JetRest, souls) == RC.Cue.Go) == Math.Min(souls, RC.JetSouls) && Enumerable.Range(0, RC.JetSouls).All(k => RC.SoulCue(k, RC.JetRising, souls) == RC.Cue.Warn),
                           "a candle a life, all of them blinking as it rises");
+            });
+            Test("Royal chapel's waves of wax (R1131 v6, 12-24, \"촛농 물결로\"): five shells up the stair, by the wall and by the water in turn; every period one wave down the whole of it, alike on every PC, over any jump and never over a shell; dry in each shell's hollow for two and a third, wet everywhere else; one shell a wave at a run, two at a sprint only, three never; whom it takes it carries down round the shells and lets go short of the landing", () => {
+                double t0 = 1.79e9 + 77.125;
+                Check(RC.StairLong > 19 && RC.StairLong < 19.1 && Math.Abs(RC.StairS(RC.StairAngle(7.3)) - 7.3) < 1e-9 && Math.Abs(RC.StairAngle(0) - RC.StairA0) < 1e-9 && Math.Abs(RC.StairAngle(RC.StairLong) - RC.StairA1) < 1e-9, "a place on the stair");
+                Check(RC.LandingY + RC.JumpRise + .3 < RC.RimY && RC.RailTall > RC.JumpRise + .3, "nobody jumps from the steps onto the balustrade, nor from the landing onto the rim");
+                double Wall(double s) => RC.WallAt(RC.StairAngle(s));
+                // the shells
+                for (int k = 0; k < RC.ScallopCount; k++)
+                {
+                    double s = RC.ScallopS(k), r = RC.ScallopR(k), lane = RC.LaneR(s);
+                    bool wall = RC.ScallopByWall(k);
+                    Check(wall == (k % 2 == 0) && r - RC.ScallopHalf >= RC.StairIn && r + RC.ScallopHalf <= Wall(s), "shell " + k + " on the stair, by the wall and by the water in turn");
+                    double open = wall ? r - RC.ScallopHalf - RC.StairIn : Wall(s) - r - RC.ScallopHalf, shut = wall ? Wall(s) - r - RC.ScallopHalf : r - RC.ScallopHalf - RC.StairIn;
+                    Check(open > 2 * RC.BodyHalf + .8 && open < 3.2 && shut < .12, "shell " + k + ": a way past it for two abreast (" + open.ToString("0.00") + " m), none behind it");
+                    RC.ByScallop(k, s, lane, out double lc, out double ld);
+                    Check(Math.Abs(ld) < 1e-9 && lc - RC.ScallopHalf > RC.BodyHalf + .3 && lane > RC.StairIn + RC.BodyHalf + .3 && lane < Wall(s) - RC.BodyHalf - .3, "the lane runs through the middle of that way");
+                    RC.FromScallop(k, .4, -.7, out double s1, out double r1);
+                    RC.ByScallop(k, s1, r1, out double c1, out double d1);
+                    Check(Math.Abs(c1 - .4) < 1e-9 && Math.Abs(d1 + .7) < 1e-9, "from a shell's frame and back");
+                }
+                Check(RC.ScallopGap > 3 && RC.ScallopS(0) > 2.5 && RC.ScallopS(RC.ScallopCount - 1) + 1.2 < RC.WaveS0 && RC.WaveS0 < RC.StairLong - 1.5, "the first shell a dash from the landing, the last short of where the wax comes down, the balcony's end of the stair beyond it");
+                Check(RC.WaveTall > RC.PawnHips + RC.JumpRise + .2 && RC.ScallopTall > RC.WaveTall + .3 && RC.ScallopTall > RC.JumpRise + .6, "the wave is over a jump, a shell over the wave and out of a jump's reach");
+                // the wave: a function of the clock and the seed
+                Check(Enumerable.Range(1, 60).Select(seed => Math.Round(RC.WaveSince(t0, seed), 2)).Distinct().Count() > 40, "the seed sets the beat's start");
+                foreach (int seed in new[] { 1, 7, 20261224 })
+                    for (double t = t0; t < t0 + 3 * RC.WavePeriod; t += .37)
+                    {
+                        double since = RC.WaveSince(t, seed);
+                        Check(since >= 0 && since < RC.WavePeriod && Math.Abs(RC.WaveSince(t + RC.WavePeriod, seed) - since) < 1e-6 && RC.WaveNumber(t + RC.WavePeriod, seed) == RC.WaveNumber(t, seed) + 1, "wave after wave alike");
+                        foreach (double s in new[] { 1.0, 6.4, 15.0 })
+                        {
+                            double until = RC.WaveUntil(t, seed, s), past = RC.WavePast(t, seed, s);
+                            Check(until > 0 && until <= RC.WavePeriod && Math.Abs(until + past - RC.WavePeriod) < 1e-9 && Math.Abs(RC.Wrap(RC.WaveFront(RC.WaveSince(t + until, seed)) - s + .5, RC.WavePeriod * RC.WaveSpeed) - .5) < 1e-5, "when its front comes by");
+                        }
+                    }
+                // where it stands: over the whole width of the stair, wherever no shell keeps it off
+                double topmost = 0;
+                int wet = 0, dry = 0;
+                for (double s = -1; s <= RC.StairLong; s += .2)
+                    for (double r = RC.StairIn - .28; r <= Wall(s) + .3; r += .2)
+                    {
+                        double high = 0, longest = 0;
+                        bool standing = false, jumping = false;
+                        for (double since = 0; since < RC.WavePeriod; since += .01)
+                        {
+                            double h = RC.WaveHeight(since, s, r);
+                            Check(h >= 0 && (h == 0 || RC.WaveRuns(since)), "only while it runs");
+                            high = Math.Max(high, h);
+                            if (h > RC.WaveCatch) longest += .01;
+                            standing |= RC.WaveTakes(since, s, r, RC.PawnHips);
+                            jumping |= RC.WaveTakes(since, s, r, RC.PawnHips + RC.JumpRise);
+                        }
+                        topmost = Math.Max(topmost, high);
+                        if (s <= RC.WaveS1 || s >= RC.WaveS0 + .5 || r > Wall(s) + .02) Check(high == 0, "nothing on the landing, on the balcony's end of the stair, beyond the wall");
+                        double shelter = RC.Dry(s, r);
+                        if (s > 1.4 && s < RC.WaveS0 - 1.4 && r > RC.StairIn && r < Wall(s))
+                        {
+                            if (shelter < .02)
+                            {
+                                Check(high > RC.WaveTall * .9 && standing && jumping && longest < RC.WaveSeconds + .12, "every open place " + s.ToString("0.0") + " m up, " + r.ToString("0.0") + " out is swept, jump or no jump, and soon free again");
+                                wet++;
+                            }
+                            else if (shelter > .98) { Check(high < .03 && !standing, "a dry place stays dry"); dry++; }
+                        }
+                    }
+                Check(topmost < RC.ScallopTall && topmost > RC.WaveTall, "it heaps up against the shells and never comes over one (" + topmost.ToString("0.00") + " m)");
+                Check(wet > 6 * dry && dry > 40, "most of the stair is swept (" + wet + " places to " + dry + ")");
+                // the hollow: hips there are dry; two stand side by side, a third squeezes in, a fourth never
+                for (int k = 0; k < RC.ScallopCount; k++)
+                {
+                    foreach (double c in new[] { -.45, -.3, 0, .3, .45 })
+                        foreach (double d in new[] { .02, .15, .3 })
+                        {
+                            RC.FromScallop(k, c, d, out double s, out double r);
+                            Check(RC.Dry(s, r) > .97, "dry in shell " + k + " at " + c + ", " + d);
+                        }
+                    // (what is drawn of the wave ends `before` a shell's back, square to it, along its slanting sides too)
+                    foreach (double c in new[] { -.8, -.4, 0, .4, .7 })
+                        foreach (double off in new[] { -.36, -.06 })
+                        {
+                            RC.FromScallop(k, c, RC.ScallopCup(c) + off * RC.ScallopSlant(c), out double s, out double r);
+                            Check(off < -.2 ? RC.Dry(s, r, .22) < .03 : RC.Dry(s, r, .22) > .97 && RC.Dry(s, r) < .6, "drawn up to " + off + " before shell " + k + "'s back at " + c + ": " + RC.Dry(s, r, .22).ToString("0.00"));
+                        }
+                    var spots = new List<double[]>();
+                    for (double c = -.72; c <= .9; c += .09)
+                        for (double d = -.15; d <= 1.2; d += .09)
+                        {
+                            RC.FromScallop(k, c, d, out double s, out double r);
+                            // Clear of the shell itself (its sides are walls down to ScallopSides) and dry over the hips.
+                            bool clear = d - RC.ScallopCup(c) > RC.BodyHalf + RC.ScallopThick / 2 && (d > RC.ScallopSides + .2 || Math.Abs(c) < RC.ScallopHalf - RC.ScallopThick / 2 - RC.BodyHalf);
+                            if (clear && RC.WaveTall * (1 - RC.Dry(s, r)) < RC.PawnHips) spots.Add(new[] { c, d });
+                        }
+                    int Most(List<double[]> left)
+                    {
+                        int best = 0;
+                        for (int i = 0; i < left.Count && best < 4; i++)
+                        {
+                            var at = left[i];
+                            best = Math.Max(best, 1 + Most(left.Skip(i + 1).Where(o => (o[0] - at[0]) * (o[0] - at[0]) + (o[1] - at[1]) * (o[1] - at[1]) >= 4 * RC.BodyHalf * RC.BodyHalf).ToList()));
+                        }
+                        return best;
+                    }
+                    int room = Most(spots);
+                    Check(room >= 2 && room <= 3, "shell " + k + " keeps " + room + " dry, shoulder to shoulder");
+                }
+                // from shell to shell between two waves
+                double Far(int from, int to)
+                {
+                    // out of the hollow on its open side, up the lane past the ones between, into the other from below
+                    var at = new List<double[]>();
+                    void Put(double s, double r)
+                    {
+                        RC.FontPoint(RC.StairAngle(s), r, out double x, out double z);
+                        at.Add(new[] { x, RC.StairY(RC.StairAngle(s)), z });
+                    }
+                    void By(int k, double c, double d)
+                    {
+                        RC.FromScallop(k, c, d, out double s, out double r);
+                        Put(s, r);
+                    }
+                    if (from < 0) Put(-.3, RC.LaneR(0));
+                    else { By(from, .2, .05); By(from, 1.3, .3); By(from, 1.3, -.4); }
+                    for (int k = from + 1; k < to; k++) { By(k, 1.3, .3); By(k, 1.3, -.4); }
+                    if (to >= RC.ScallopCount) Put(RC.WaveS0 + .3, RC.LaneR(RC.WaveS0));
+                    else { By(to, .5, .75); By(to, .2, .1); }
+                    double far = 0;
+                    for (int i = 1; i < at.Count; i++) far += Math.Sqrt(Math.Pow(at[i][0] - at[i - 1][0], 2) + Math.Pow(at[i][1] - at[i - 1][1], 2) + Math.Pow(at[i][2] - at[i - 1][2], 2));
+                    return far;
+                }
+                double Window(int from, int to)
+                {
+                    double s0 = from < 0 ? RC.WaveS1 : RC.ScallopS(from), s1 = to >= RC.ScallopCount ? RC.WaveS0 : RC.ScallopS(to) + RC.ScallopBack;
+                    return RC.WavePeriod - RC.WaveSeconds - (s1 - s0) / RC.WaveSpeed;
+                }
+                for (int k = -1; k < RC.ScallopCount; k++)
+                {
+                    Check(Far(k, k + 1) / RC.RunSpeed + .7 < Window(k, k + 1), "one shell on at a run, with time to see that the wave is by (" + Far(k, k + 1).ToString("0.0") + " m in " + Window(k, k + 1).ToString("0.0") + " s)");
+                    if (k + 2 <= RC.ScallopCount)
+                        Check(Far(k, k + 2) / RC.SprintSpeed < Window(k, k + 2) && (k < 0 || k + 2 == RC.ScallopCount || Far(k, k + 2) / RC.RunSpeed > Window(k, k + 2)), "two at a sprint, not at a run (" + Far(k, k + 2).ToString("0.0") + " m in " + Window(k, k + 2).ToString("0.0") + " s)");
+                    if (k + 3 <= RC.ScallopCount) Check(Far(k, k + 3) / RC.SprintSpeed > Window(k, k + 3), "three never (" + Far(k, k + 3).ToString("0.0") + " m in " + Window(k, k + 3).ToString("0.0") + " s)");
+                }
+                // whom it takes: down with it, round the shells, off the balustrade and the wall, let go on the stair
+                double longestRide = 0, farthest = 0, sumRide = 0, sumFar = 0, atBack = 0;
+                int rides = 0;
+                for (double s0 = 1.5; s0 < RC.WaveS0 - .5; s0 += .35)
+                    for (double r0 = RC.StairIn + .35; r0 < Wall(s0) - .3; r0 += .3)
+                    {
+                        if (RC.Dry(s0, r0) > .02) continue;
+                        double since = 0, s = s0, r = r0;
+                        while (since < RC.WavePeriod && !RC.WaveTakes(since, s, r, RC.PawnHips)) since += .02;
+                        if (since >= RC.WavePeriod) continue;
+                        double from = since;
+                        while (RC.WaveHeight(since, s, r) > RC.WaveHold)
+                        {
+                            RC.WaveFlow(s, r, out double down, out double outward);
+                            s -= down * .02 * RC.StairMid / r;
+                            r += outward * .02;
+                            since += .02;
+                            Check(r > RC.StairIn + .1 && r < Wall(s) - .1 && s > RC.WaveS1 - .05, "the wave keeps whom it carries on the stair");
+                            // A shell's back stops him; the wax takes him along it to its open side.
+                            for (int k = 0; k < RC.ScallopCount; k++)
+                            {
+                                RC.ByScallop(k, s, r, out double c, out double d);
+                                double stand = RC.ScallopCup(c) - RC.BodyHalf;
+                                if (Math.Abs(c) > RC.ScallopHalf + .1 || d < stand || d > RC.ScallopSides) continue;
+                                RC.FromScallop(k, c, stand, out s, out r);
+                                atBack = Math.Max(atBack, since - from);
+                            }
+                        }
+                        double ride = since - from, far = s0 - s;
+                        longestRide = Math.Max(longestRide, ride);
+                        farthest = Math.Max(farthest, far);
+                        sumRide += ride;
+                        sumFar += far;
+                        rides++;
+                    }
+                Check(rides > 300 && longestRide < 1.8 && farthest < 5.5 && sumRide / rides > .7 && sumFar / rides > 2.2 && sumFar / rides < 4.2,
+                      "about a second under it and some three metres down (" + (sumRide / rides).ToString("0.00") + " s, " + (sumFar / rides).ToString("0.0") + " m, at most " + longestRide.ToString("0.0") + " s, " + farthest.ToString("0.0") + " m, against a shell's back till " + atBack.ToString("0.0") + " s; " + rides + " rides)");
+                // the candle tells of it
+                RC.CandleFall(0, out double head, out double tail);
+                Check(head == 1 && tail > 0 && tail < 1 && RC.CandleSwell(RC.WavePeriod - RC.BoilOver) > .99 && RC.CandleFlare(RC.WavePeriod - RC.BoilOver) > .99, "its wax reaches the steps as the wave sets off; before that its flame flares and its brim swells");
+                Check(RC.CandleSwell(RC.WavePeriod - RC.BoilWarn - .01) == 0 && RC.CandleFlare(RC.WavePeriod - RC.BoilWarn - .01) == 0 && RC.BoilWarn - RC.BoilOver >= .9 && RC.BoilWarn < RC.WavePeriod / 2, "a second's notice before it runs over");
+                RC.CandleFall(1.4, out head, out tail);
+                Check(head == tail && RC.CandleSwell(1.4) == 0 && RC.CandleFlare(1.4) == 0, "between two waves it burns quietly");
+                Check(RC.WaveS0 / RC.WaveSpeed + RC.WaveFilm / RC.WaveSpeed < RC.WavePeriod, "one wave at a time on the stair");
             });
             Test("Royal chapel's bridge of light (R1131 v3, the user's 회전 장미창 빛다리): the window's light on the lattice, four shutter patterns and the way they turn from the seed; a pane holds while lit and CrackSeconds into the shadow; whoever reads the window gets over at a run whenever he starts, with every pattern", () => {
                 RC.WindowToBridge(1.5, -4, out double s0, out double d0);

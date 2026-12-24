@@ -10,7 +10,7 @@ namespace ChessFight.PawnRush
     // into the wall): three keyboards of eight white keys, black ones on five of them (ChapelKey, kinematic bodies nobody climbs:
     // tall wooden bodies under ivory tops), what they tell - amber on the key about to sound, green round the one that is down and an
     // arrow up over it (ChapelKeyboards) -, between them the strips that never move, the case's cheeks at both ends, the ledge behind and the walk along their south side
-    // (CP4). Act 2, in the section's frame: six trumpets out of the case over the pit (ChapelTrumpets: what is stood on is still,
+    // (CP5). Act 2, in the section's frame: six trumpets out of the case over the pit (ChapelTrumpets: what is stood on is still,
     // its picture trembles), the case they stick out of, the grille beyond the last. What the organ looks like above that - its
     // walnut front, its stops, the great tin pipes, its crown - is the dresser's (DressOrgan).
     public static partial class RoyalChapelBuilder

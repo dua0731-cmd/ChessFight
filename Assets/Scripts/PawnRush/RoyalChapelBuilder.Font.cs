@@ -10,9 +10,9 @@ namespace ChessFight.PawnRush
     // ① The baptistery (R1131 v3, 12-23): an octagon filled by the font. The entry balcony in the south; the pool (a floor far
     // under the water's face, no WaterZone: a KillVolume) with its rim, a ledge nobody climbs onto, out to the walls; the two
     // rings of candle dishes (ChapelDish, moved by the clock, changing rings, leaning to their riders) and the angel's basin in
-    // the middle, both looked after by ChapelFont (the lean, the lives, the jet); the east landing and the stair along the wall up to the north
-    // balcony, whose door leads to the loft. Everything in the section's frame; angles are RoyalChapelRules' (degrees from
-    // north, the way the clock goes).
+    // the middle, both looked after by ChapelFont (the lean, the lives, the jet); the east landing, from which the stair goes up along
+    // the wall (Stair), and the north balcony, whose door leads to the loft. Everything in the section's frame; angles are
+    // RoyalChapelRules' (degrees from north, the way the clock goes).
     public static partial class RoyalChapelBuilder
     {
         static Material foam, flare;
@@ -68,6 +68,7 @@ namespace ChessFight.PawnRush
             FloorNC(b, Names.Pool, -pool, pool, foot, F(RC.PoolY), z1 - 1f, fz + pool);
             Rim(b, foot);
             EastSide(b, foot);
+            WaxStair(b, round, foot);
             WaterPictures(b, out var whirl);
             Font(b, round, whirl);
         }
@@ -120,7 +121,7 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // The east landing, the stair along the wall (wedges, its steps drawn on them) and the north balcony with its rails.
+        // The two ends of the stair (Stair): the east landing, and the north balcony with its rails.
         static void EastSide(CourseBuilder b, float foot)
         {
             float y0 = F(RC.LandingY), loft = F(RC.LoftY);
@@ -129,21 +130,6 @@ namespace ChessFight.PawnRush
             {
                 double a0 = la + (lb - la) * i / 3, a1 = la + (lb - la) * (i + 1) / 3;
                 Prism(b, Names.Landing, new[] { P(a0, li), P(a0, RC.WallAt(a0)), P(a1, RC.WallAt(a1)), P(a1, li) }, foot, true, y0);
-            }
-            double[] cut = { RC.StairA0, 75.75, 67.5, 60, 52.5, 45, 37.5, 30, 22.5, 16.25, RC.StairA1 };
-            for (int i = 0; i + 1 < cut.Length; i++)
-            {
-                float h0 = F(RC.StairY(cut[i])), h1 = F(RC.StairY(cut[i + 1]));
-                Prism(b, Names.Stair, new[] { P(cut[i], RC.StairIn), P(cut[i], RC.WallAt(cut[i])), P(cut[i + 1], RC.WallAt(cut[i + 1])), P(cut[i + 1], RC.StairIn) },
-                      foot, true, h0, h0, h1, h1);
-            }
-            // The steps' edges (pictures on the ramp).
-            const int steps = 26;
-            for (int i = 1; i < steps; i++)
-            {
-                double a = RC.StairA0 + (RC.StairA1 - RC.StairA0) * i / steps, mid = (RC.StairIn + RC.WallAt(a)) / 2, wide = RC.WallAt(a) - RC.StairIn - .1;
-                var at = P(a, mid);
-                Part(b.parent, "RC stair step", V(at.x, F(RC.StairY(a)) + .01f, at.y), V(.12f, .1f, F(wide)), Solid.None, Quaternion.Euler(0f, F(a), 0f));
             }
             float x0 = F(RC.NorthX0), z0 = F(RC.NorthZ0), z1 = F(RC.RoomZ1), rail = F(RC.RailThick), t = Mathf.Tan(F(RC.StairA1) * Mathf.Deg2Rad), fz = F(RC.FontZ);
             Prism(b, Names.NorthBalcony, new[] { new Vector2(x0, z0), new Vector2(x0, z1), new Vector2(t * (z1 - fz), z1), new Vector2(t * (z0 - fz), z0) }, foot, true, loft);

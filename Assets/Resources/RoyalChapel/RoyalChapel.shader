@@ -362,6 +362,16 @@ Shader "ChessFight/Royal Chapel"
                 return lerp(c, _ColorC.rgb, shine * 0.55);
             }
 
+            // Hot wax on the move (ChapelWave): thick streaks drawn out along uv.y, paler where it stands high (`high` 0 .. 1).
+            half3 HotWax(float2 uv, float high)
+            {
+                float2 q = float2(uv.x * 1.6, uv.y * 0.7 + _Time.y * _Flow);
+                float s = fbm(q + float2(fbm(q * 0.7 + 4.0) * 1.3, 0)), fw = fwidth(q.x) + 1e-3;
+                half3 c = lerp(_BaseColor.rgb, _ColorB.rgb, smoothstep(0.34, 0.66, s));
+                c = lerp(c, _ColorC.rgb, smoothstep(0.5, 1.0, high) * 0.85);
+                return lerp(c, _ColorC.rgb, smoothstep(0.03 + fw * 0.3, 0.0, abs(s - 0.5)) * 0.5);
+            }
+
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
@@ -381,6 +391,7 @@ Shader "ChessFight/Royal Chapel"
                 else if (kind == 11) c = Wax(i.p);
                 else if (kind == 12) c = Mosaic(i.p);
                 else if (kind == 14) c = Votive(i.uv, nws, i.ws);
+                else if (kind == 15) c = HotWax(i.uv, 1 - i.color.a);
                 else if (kind == 13) c = lerp(_BaseColor.rgb, _ColorB.rgb, noise(i.p.xz * 7 + _Time.y * 0.7) * 0.6 + 0.4 * noise(i.p.zx * 3 - _Time.y * 0.4));
                 c *= i.color.rgb;
                 // Shade: up 1, sideways a little less (walls that meet differ), down least - never darker than that.

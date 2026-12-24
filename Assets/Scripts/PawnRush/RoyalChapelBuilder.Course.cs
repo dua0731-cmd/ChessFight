@@ -4,7 +4,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // What makes the Royal Chapel a section of the round rather than a set of floors (R1131): the nine checkpoints, the kill
+    // What makes the Royal Chapel a section of the round rather than a set of floors (R1131): the ten checkpoints, the kill
     // volumes, the progress path for the HUD and the validator, the gaps the way crosses on purpose, the beats and the
     // signs. Every place and size is RoyalChapelRules'. It runs after every floor and device is built.
     public static partial class RoyalChapelBuilder
@@ -18,7 +18,7 @@ namespace ChessFight.PawnRush
             Signs(b, round);
         }
 
-        // CP0..CP8 at RoyalChapelRules.Checkpoint's ground points, facing CheckpointYaw; each trigger covers the floor the
+        // CP0..CP9 at RoyalChapelRules.Checkpoint's ground points, facing CheckpointYaw; each trigger covers the floor the
         // Rules give it, in the checkpoint's own frame.
         static void Checkpoints(CourseBuilder b)
         {
@@ -154,6 +154,9 @@ namespace ChessFight.PawnRush
             // West of the way, turned to the entry: straight ahead it would hang before the drums' grid.
             Say(RC.BeatFont, "촛불 접시를 옮겨 타고 동쪽 층계로 · 촛불이 타오르는 접시는 곧 안팎 자리를 바꾼다 · 둘 이상 서면 접시가 기운다 · 물에 빠지면 출발점에서 다시 · 다섯이 빠지면 천사 분수가 받침의 폰을 위 발코니로 올린다",
                 V(-4.8f, 5.8f, 10f), -27f, .6f, 14f);
+            // Over the first steps, high enough to see the candle and the wave under it.
+            RC.FontPoint(73, 14.8, out double sx, out double sz);
+            Say(RC.BeatStair, "물결이 오면 조개 속으로 · 지나가면 다음 조개로", V(F(sx), 4.5f, F(sz)), 12f, .7f, 13.4f);
             Say(RC.BeatDrums, "드럼 안 방석에 서면 반 바퀴 돈다 · 같이 탄 폰은 모두 건너편으로", V(0f, loft + 4.9f, F(RC.ScreenZ) - .55f), 0f, .7f, 0f);
             RC.ChuteFrame.To(0, -.4, out double x, out double z);
             Say(RC.BeatChute, "미끄러져 내려간다 · 초에 맞으면 맞은 쪽 옆으로 튕긴다 · 초가 빠진 자리에 빠지면 여기서 다시", V(F(x), loft + 4.4f, F(z)), F(RC.ChuteYaw), .6f, 11f);

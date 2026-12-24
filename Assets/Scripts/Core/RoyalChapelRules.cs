@@ -3,7 +3,7 @@ using System;
 namespace ChessFight.Network
 {
     // The Royal Chapel (왕실 예배당, R1131), late obstacle draft Late_3-6_RoyalChapel (slot 5's drafts, after the King's
-    // cabinet). Five layouts so far:
+    // cabinet). Six layouts so far:
     //   v1, v2 (12-22)  the user's level design specification v1.0, one straight hall: loft, drums, wax chute, organ pedals,
     //                   giant book, organ pipes, two belfry bridges, altar.
     //   v3 (12-23)      the user brought two courses of their own - the baptismal font's whirlpool and the rose
@@ -14,15 +14,20 @@ namespace ChessFight.Network
     //   v4 (12-23)      Having played v3 the user found the bells hard to make out and dull for a last course, and
     //                   the organ's wall too easy for the upper palace; of what was proposed (3.13) they chose the organ in
     //                   two acts and the swinging censers ("그렇게 지어보고"), and asked for the whole look: no longer grey.
-    //   v5 (12-24)      this one. Having played v4: one dive goes all the way down the chute, so its drips might as well not be
+    //   v5 (12-24)      Having played v4: one dive goes all the way down the chute, so its drips might as well not be
     //                   there; nobody can tell what the organ's rising pipes are meant to be; the censers are too easy and do not
     //                   look like censers. Of what was proposed (3.14) the user chose all three first ways ("권장안으로 지어"): the
     //                   votive candles as a pinball table, the organ's three keyboards, the censers as Newton's cradle.
+    //   v6 (12-24)      this one. Having opened v5: the way up after the font is too short and nothing but a slope, so the
+    //                   angel's fountain, which throws one past it, saves next to nothing. Of what was proposed (3.15) the user
+    //                   chose the first ("촛농 물결로"): a great candle that boils over, waves of wax down the stair, giant
+    //                   scallop shells to stand in while they pass - and with it a checkpoint at the stair's foot.
     // One way through three rooms:
     //   the baptistery   the entry balcony -> ① the font: two rings of floating candle dishes turning against each other and
     //                    changing places over deadly water, round an angel's fountain that throws whoever stands on it up to
-    //                    the north balcony each time the water has taken five; the way across leads to the east landing and
-    //                    the stair along the wall -> ② the confessional screen: three revolving drums
+    //                    the north balcony each time the water has taken five; the way across leads to the east landing ->
+    //                    the stair along the wall, from shell to shell between the great candle's waves of wax -> ② the
+    //                    confessional screen: three revolving drums
     //   the nave         ③ the slope of votive candles, down across the nave to the north-west: a pinball table -> ④ the organ: up its
     //                    three keyboards on whichever key sounds, then along its trumpets while they play -> ⑤ the bridge of light,
     //                    back across the nave to the north-east over the slope: the panes hold only where the rose window's light falls
@@ -36,11 +41,11 @@ namespace ChessFight.Network
     //           (Turned): the chute, the organ, the bridge of light, the way over the crossing.
     //   time    `t` is ObstacleClock time at Unix scale; all the maths is in double. What a round's seed changes (where the
     //           dishes start and which of them change places when, which votive candles are missing, the shutters' pattern and the
-    //           way they turn, the organ's tunes, the censers' beat) comes from an integer hash of the seed and the part's
-    //           own number. What people set off (the drums, the dishes' tilt, the jet) is state the authority judges and sends
+    //           way they turn, the organ's tunes, the waves' and the censers' beat) comes from an integer hash of the seed and the
+    //           part's own number. What people set off (the drums, the dishes' tilt, the jet) is state the authority judges and sends
     //           (ISectionNetPart): NetBytes in all. The rest is on the clock, nothing sent.
-    // The partials: .Route.cs the layout, the checkpoints, the way and the beats; .Font.cs the font; .Votives.cs the votive candles;
-    // .Light.cs the rose window and its bridge; .Organ.cs the organ; .Censers.cs the censers; .Devices.cs the drums.
+    // The partials: .Route.cs the layout, the checkpoints, the way and the beats; .Font.cs the font; .Stair.cs the landing, the
+    // stair and its waves of wax; .Votives.cs the votive candles; .Light.cs the rose window and its bridge; .Organ.cs the organ; .Censers.cs the censers; .Devices.cs the drums.
     public static partial class RoyalChapelRules
     {
         public enum Cue { Off, Go, Warn, Stop }

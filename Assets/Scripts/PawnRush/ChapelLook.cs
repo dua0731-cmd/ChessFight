@@ -10,7 +10,7 @@ namespace ChessFight.PawnRush
     // ("맵이 조명의 영향을 받지 않고 모든 구간이 어둡지 않게"). Without the shader each falls back to a plain lit colour.
     public static class ChapelLook
     {
-        public enum Kind { Plain, Ashlar, Marble, Checker, Wood, Metal, Velvet, Stars, Glass, Sky, Water, Wax, Mosaic, Coals, Votive }
+        public enum Kind { Plain, Ashlar, Marble, Checker, Wood, Metal, Velvet, Stars, Glass, Sky, Water, Wax, Mosaic, Coals, Votive, HotWax }
 
         static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
         static Shader shader;
@@ -80,6 +80,8 @@ namespace ChessFight.PawnRush
         public static Material Sky => Make("M_ChapelSky", Kind.Sky, "#6FB4F2", "#DCEBF8", "#FFFFFF", 1f, 1f, 0f, false, 1f);
         public static Material Water(Vector3 center) => Make("M_ChapelFontWater", Kind.Water, "#4CC4D8", "#D8FAFB", "#38A9CC", 1f, 1f, 0f, false, .6f, .16f, false, center);
         public static Material Wax => Make("M_ChapelWax", Kind.Wax, "#FFDD93", "#F9C566", "#FFF6DA", 1f, 1f, 0f, true, .2f, (float)Network.RoyalChapelRules.WaxFlow);
+        // Wax just off the boil: what comes down the stair in waves and burns whom it takes. No other thing in the chapel is this orange.
+        public static Material HotWax => Make("M_ChapelHotWax", Kind.HotWax, "#FF9A2B", "#FFC256", "#FFF1C8", 1f, 1f, 0f, false, .55f, .5f, true);
         public static Material Candle => Make("M_ChapelCandle", Kind.Plain, "#FFF6E2", null, null, 1f, 1f, 0f, false, .5f);
         public static Material Coals => Make("M_ChapelCoals", Kind.Coals, "#FFB24A", "#FF7A3C", null, 1f, 1f, 0f, false, 1f);
         public static Material Paper => Make("M_ChapelPaper", Kind.Plain, "#FFFBF0", null, null, 1f, 1f, 0f, false, .3f);
@@ -89,6 +91,9 @@ namespace ChessFight.PawnRush
         static readonly string[] VotiveNames = { "Ruby", "Sapphire", "Amber", "Amethyst" }, VotiveLight = { "#FF9AA6", "#93D2FF", "#FFD98A", "#D7B4FF" }, VotiveDeep = { "#D83A5C", "#3E74DE", "#E08A35", "#8447C9" };
         public static Material Votive(int k, float tall) =>
             Make("M_ChapelVotive" + VotiveNames[k & 3] + (tall == 1.25f ? "" : " " + tall.ToString("0.00")), Kind.Votive, VotiveLight[k & 3], VotiveDeep[k & 3], "#FFFDF2", 1f, 1f, tall, false, .9f);
+        // The scallops on the stair: the ribs and what lies between them.
+        public static Material Scallop => Make("M_ChapelScallop", Kind.Plain, "#FFF6EF", null, null, 1f, 1f, 0f, false, .25f);
+        public static Material ScallopRose => Make("M_ChapelScallopRose", Kind.Plain, "#F6C3B4", null, null, 1f, 1f, 0f, false, .25f);
         // What is dark: down in an open socket, a wick.
         public static Material Pit => Make("M_ChapelPit", Kind.Plain, "#3B2A45", null, null, 1f, 1f, 0f, false, .4f);
         // The rose window's light in its glass and on the panes it holds: the one strong gold in the chapel.

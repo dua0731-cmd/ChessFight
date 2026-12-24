@@ -12,7 +12,7 @@ namespace ChessFight.Network
     //   the jet is paid   every fifth life the water takes sends it up (it used to beat every 7 s)
     //   the dishes swap   the inner and the outer ones keep changing places, and the two rings run at very different speeds
     // Nobody can ride one dish to the landing any more: it turns in, or out, every ten seconds or so. Out along the outer ring
-    // clockwise to the east landing (276 degrees), or back against it on the fast inner one (84 degrees) and out again; or the
+    // clockwise to the east landing and its stair (.Stair.cs, 276 degrees), or back against it on the fast inner one (84 degrees) and out again; or the
     // angel's basin, dry and still, for whoever dares to wait for the lives.
     // Angles are degrees from north, clockwise from above, round the font's middle.
     public static partial class RoyalChapelRules
@@ -21,7 +21,7 @@ namespace ChessFight.Network
 
         // An octagon, RoomIn from its middle to each wall; the font fills it: the pool WaterR round the middle, its floor at
         // PoolY, the water's face at WaterY - over a pawn's head and deadly (a KillVolume from DrownY down: whoever sinks a hand
-        // into it goes back to his checkpoint, the entry for all who have not been up on the north balcony); its rim, a ledge at
+        // into it goes back to his checkpoint, the entry for all who have not been on the east landing); its rim, a ledge at
         // RimY from the pool to the walls, higher than a jump from anything beside it. The entry balcony (Ground) runs in from
         // the threshold to BalconyZ1, EntryHalf either side.
         public const double FontX = 0, FontZ = 18, RoomIn = 16.5, WaterR = 11.5, WaterY = -1.2, DrownY = WaterY - .1, PoolY = -3.2, RimY = 1.2, BalconyZ1 = 6.8;
@@ -45,15 +45,6 @@ namespace ChessFight.Network
             a = Wrap(Math.Atan2(px, pz) * Rad, 360);
             r = Math.Sqrt(px * px + pz * pz);
         }
-
-        // The east landing, from LandingA1 (south) to LandingA0, a hand over the dishes' tops (it is the way out for whoever
-        // rides round: half a metre up, two thirds of the bots' running jumps fell short of it); the stair from it up along
-        // the wall to the north balcony at LoftY, StairIn out from the middle: nothing keeps a pawn from going over its inner
-        // side onto the rim's ledge and into the pool.
-        public const double LandingA0 = 84, LandingA1 = 108, LandingY = -.5, LandingIn = 11.2, StairA1 = 10, StairIn = 13, StairMid = 14.75;
-        public static double StairA0 => LandingA0;
-        public static double StairY(double a) => LandingY + (LoftY - LandingY) * Clamp01((StairA0 - a) / (StairA0 - StairA1));
-        public static double StairSlopeDegrees(double r) => Math.Atan2(LoftY - LandingY, r * (StairA0 - StairA1) / Rad) * Rad;
 
         // The north balcony, from NorthZ0 to the wall, from NorthX0 east to the stair's head; the door in the wall behind it
         // to the loft (NorthX0 .. DoorX1). Where the jet's riders come down its edge is open (JetGapX0 .. JetGapX1).
