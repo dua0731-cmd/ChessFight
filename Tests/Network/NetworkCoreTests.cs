@@ -1061,6 +1061,54 @@ public static class NetworkCoreTests
                 var one = RoyalWaterGardenRules.RollBoatLanes(1); var two = RoyalWaterGardenRules.RollBoatLanes(2);
                 for (int i = 0; i < one.Length; i++) differs |= one[i].Dir != two[i].Dir || one[i].Speed != two[i].Speed;
                 Check(differs, "another seed, other lanes"); });
+            Test("Royal water garden drums (R1173): they rock hard but never past what a pawn walks up; the middle holds a while, an edge slips; PCs agree", () => {
+                const double dt = 1.0 / 60;
+                foreach (double start in new[] { 0.0, 1.7e9 })
+                    for (int drum = 0; drum < 8; drum++)
+                    {
+                        // empty, a drum rocks on the swell alone - plainly to be seen, and nobody would slip much
+                        var empty = new GardenDrumRules.Rock();
+                        double most = 0;
+                        for (int i = 0; i < 1800; i++) { GardenDrumRules.Step(ref empty, drum, start + i * dt, 0, 0, false, dt); if (i > 600) most = Math.Max(most, GardenDrumRules.Tilt(empty)); }
+                        Check(most > 5 && most < 11, "the swell alone, degrees: " + most);
+                        // six pieces landing at the edge again and again: against its stop, not past it
+                        var crowd = new GardenDrumRules.Rock();
+                        for (int i = 0; i < 1800; i++)
+                        {
+                            if (i % 40 == 0) GardenDrumRules.Land(ref crowd, i % 80 == 0 ? .6 : -.6, .8, 9);
+                            GardenDrumRules.Step(ref crowd, drum, start + i * dt, 1.5, 5, false, dt);
+                            Check(GardenDrumRules.Tilt(crowd) <= GardenDrumRules.MaxTilt + 1e-9, "no farther than its stop");
+                            double sx, sz;
+                            GardenDrumRules.Slide(crowd, out sx, out sz);
+                            Check(Math.Sqrt(sx * sx + sz * sz) <= GardenDrumRules.SlideMost + 1e-9, "a run (2.5 m/s) always gets back up");
+                        }
+                        // two PCs that saw a landing differently lean alike again within 5 s
+                        var one = crowd; var two = new GardenDrumRules.Rock { X = 3, Z = -14, SpeedZ = 20 };
+                        for (int i = 0; i < 300; i++) { GardenDrumRules.Step(ref one, drum, start + i * dt, .1, .4, false, dt); GardenDrumRules.Step(ref two, drum, start + i * dt, .1, .4, false, dt); }
+                        Check(Math.Abs(one.X - two.X) < .75 && Math.Abs(one.Z - two.Z) < .75, "the same lean again: " + (one.Z - two.Z));
+                        // the easy way's calm water: level within the 2.5 s the drum takes to settle
+                        var calm = crowd;
+                        for (int i = 0; i < 150; i++) GardenDrumRules.Step(ref calm, drum, start + i * dt, .5, 1, true, dt);
+                        Check(GardenDrumRules.Tilt(calm) < .1, "calm: " + GardenDrumRules.Tilt(calm));
+                    }
+                // who does nothing: in the middle it stays on 6 s or more, a metre from the side it is off sooner (3 m drum)
+                Func<double, int, double> stands = (z0, drum) => {
+                    var r = new GardenDrumRules.Rock(); double x = 0, z = z0;
+                    for (int i = 0; i < 1200; i++)
+                    {
+                        double sx, sz;
+                        GardenDrumRules.Step(ref r, drum, i * dt, x / 3, z / 3, false, dt);
+                        GardenDrumRules.Slide(r, out sx, out sz);
+                        x += sx * dt; z += sz * dt;
+                        if (x * x + z * z > 9) return i * dt;
+                    }
+                    return 20;
+                };
+                for (int drum = 0; drum < 8; drum++)
+                {
+                    Check(stands(0, drum) >= 6, "in the middle it holds on a good while: " + stands(0, drum));
+                    Check(stands(2, drum) < 6 && stands(-2, drum) < 6, "a metre from the side it slips off: " + stands(2, drum) + " / " + stands(-2, drum));
+                } });
             Test("Royal water garden pontoon (R1056): each lane's boats row to the line and alongside it, never passing or touching, smoothly, within 10 s", () => {
                 double longest = 0;
                 int cases = 0, zeroToLine = 0;

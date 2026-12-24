@@ -587,7 +587,7 @@ namespace ChessFight.BotPlay
                     return up;
                 }
             }
-            bool standing = Pawn.Grounded && (stage == GardenStage.WestLanding || (on >= 0 && Mathf.Abs(feetY - g.Drums[on].Top(g, T)) < .45f));
+            bool standing = Pawn.Grounded && (stage == GardenStage.WestLanding || (on >= 0 && Mathf.Abs(feetY - g.Drums[on].Top(g, T)) < 1.2f));   // (R1173: at a leaning drum's edge, 0.83 m off its middle)
             if (drumPhase == 3)
             {
                 // In the air: keep going at the landing spot.

@@ -795,6 +795,8 @@ namespace ChessFight.BotPlay
                 if (m.Exact && now >= m.UntrustedUntil && m.Body != null)
                 {
                     var want = Exact(m, fixedNow);
+                    // (R1173: a garden drum also leans under the pieces on it, which no clock foretells: no miss)
+                    if (m.Motion != null) want.rotation = m.Motion.Tilt * want.rotation;
                     Check(m, "exact", want, new Pose(m.Body.position, m.Body.rotation), now);
                     continue;
                 }

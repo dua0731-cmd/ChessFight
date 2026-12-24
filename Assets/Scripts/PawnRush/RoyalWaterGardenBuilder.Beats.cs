@@ -185,6 +185,8 @@ namespace ChessFight.PawnRush
                     b.Cylinder("Drum", V(0f, -.8f, 0f), PlatformDiameter, .8f, k.floorChecker, true, true).AddComponent<CourseFloor>();
                     b.Cylinder("Drum rim", V(0f, -.05f, 0f), PlatformDiameter + .1f, .07f, k.hazard, false);
                 });
+                // R1173: it rocks on the swell and under the pieces on it, which slip toward its low side.
+                root.gameObject.AddComponent<GardenDrumDip>().Configure(i, PlatformDiameter * .5f);
                 b.Cylinder("Bobbing platform P" + (i + 1) + " stem", V(top.x, Deep, top.z), 1.8f, top.y - PlatformBob - .9f - Deep, k.wallNoClimb, true, true);
             }
         }
