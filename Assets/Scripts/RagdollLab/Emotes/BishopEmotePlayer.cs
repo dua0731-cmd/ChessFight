@@ -294,7 +294,7 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A point given in the preview's coordinates, in the world.</summary>
-        Vector3 At(Vector3 blend) => root.TransformPoint(blendOrigin + (blendX * blend.x + blendY * blend.y + blendZ * blend.z) * unit);
+        public Vector3 At(Vector3 blend) => root.TransformPoint(blendOrigin + (blendX * blend.x + blendY * blend.y + blendZ * blend.z) * unit);
         Vector3 At(float x, float y, float z) => At(new Vector3(x, y, z));
         Vector3 Direction(Vector3 blend) => root.TransformDirection(blendX * blend.x + blendY * blend.y + blendZ * blend.z).normalized;
         Vector3 Ground => At(0f, 0f, 0f);
