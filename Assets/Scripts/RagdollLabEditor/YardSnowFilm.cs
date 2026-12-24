@@ -26,15 +26,16 @@ namespace ChessFight.RagdollLab.Editor
     /// bots, a pawn that is a snowman itself, and one after every piece. No button is pressed: the pawn is placed, the right one is
     /// YardSnow.KeyForTest, the left one and a step the pawn's own command, as PracticeYardValidation does.
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.RagdollLab.Editor.YardSnowFilm.RunBatch -logFile &lt;file&gt;
-    /// Results: Logs/YardSnowFilm/snow.mp4 (H.264, Unity's own encoder, 30 a second of the scene's time), a picture out of
-    /// every part (NN_name.jpg) and film.txt (when each part begins). It needs a graphics device. It draws the world, and the
+    /// Results: Logs/YardSnowFilm/snow.mp4 and snowman.mp4 (from the big ball on; -filmOnlySnowmen makes only that one; H.264,
+    /// Unity's own encoder, 30 a second of the scene's time), a picture out of every part (NN_name.jpg) and film.txt (when each
+    /// part begins). It needs a graphics device. It draws the world, and the
     /// aiming dot where a part is seen as its player sees it; the screen's texts are not in it. It checks nothing.
     /// </summary>
     [InitializeOnLoad]
     public static class YardSnowFilm
     {
         const string ActiveKey = "ChessFight.R1159.Film.Play", ExitKey = "ChessFight.R1159.Film.Exit", CodeKey = "ChessFight.R1159.Film.Code";
-        const string Folder = "Logs/YardSnowFilm", Report = "film.txt", Film = "snow.mp4";
+        const string Folder = "Logs/YardSnowFilm", Report = "film.txt", First = "snow.mp4", Snowmen = "snowman.mp4";
         const int Fps = 30, Width = 1280, Height = 720;
         const float RealLimit = 900f;            // s of real time at most
 
@@ -52,6 +53,7 @@ namespace ChessFight.RagdollLab.Editor
         static Cut now;
         static float cutAt;
         static int lastFrame, frames, cutNumber;
+        static string film;                      // the file the pictures go to now, and frames of it so far (`frames`)
         static bool stillTaken, stopping, seenByPlayer;
         static double beganAt;
         static Camera view;
@@ -65,6 +67,9 @@ namespace ChessFight.RagdollLab.Editor
             if (SessionState.GetBool(ExitKey, false) && !EditorApplication.isPlayingOrWillChangePlaymode)
                 EditorApplication.delayCall += CompleteExit;
         }
+
+        /// <summary>-filmOnlySnowmen: the second film by itself.</summary>
+        static bool OnlySnowmen => Array.IndexOf(Environment.GetCommandLineArgs(), "-filmOnlySnowmen") >= 0;
 
         static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -129,13 +134,30 @@ namespace ChessFight.RagdollLab.Editor
             target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
             target.Create();
             picture = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
-            encoder = new MediaEncoder(Path.Combine(Folder, Film), new VideoTrackAttributes
-            {
-                frameRate = new MediaRational(Fps), width = Width, height = Height, includeAlpha = false, bitRateMode = VideoBitrateMode.High,
-            });
+            film = null;
             Plan();
             EditorApplication.update -= Tick;
             EditorApplication.update += Tick;
+        }
+
+        // From now on the pictures go to this file.
+        static void OpenFilm(string name)
+        {
+            CloseFilm();
+            film = name;
+            encoder = new MediaEncoder(Path.Combine(Folder, film), new VideoTrackAttributes
+            {
+                frameRate = new MediaRational(Fps), width = Width, height = Height, includeAlpha = false, bitRateMode = VideoBitrateMode.High,
+            });
+        }
+
+        static void CloseFilm()
+        {
+            encoder?.Dispose();
+            encoder = null;
+            if (film != null) Log("film " + film + ": " + frames + " frames at " + Fps + " a second (" + F(frames / (double)Fps) + " s)");
+            film = null;
+            frames = 0;
         }
 
         // ------------------------------------------------------------------ what is filmed
@@ -213,7 +235,9 @@ namespace ChessFight.RagdollLab.Editor
                 Pin(1, new Vector3(8f, 0f, 8f), 200f);
                 Pin(2, new Vector3(1f, 0f, 9f), 160f);
                 Put(new Vector3(-12.9f, 0f, -.75f), 180f);
+                if (!OnlySnowmen) OpenFilm(First);
             });
+            if (OnlySnowmen) { PlanSnowman(); return; }
 
             // The row, and what each pad does.
             Vector3 row = L.PieceRow, last = L.PieceRow + Vector3.right * (L.PieceApart * 6f);
@@ -370,6 +394,7 @@ namespace ChessFight.RagdollLab.Editor
 
             Unseen("to the snow", 1.4f, () =>
             {
+                OpenFilm(Snowmen);
                 YardSnow.KeyForTest = false;
                 Yard.Snow.ClearBigs();
                 Yard.Local.Piece = PieceKind.Pawn;
@@ -611,11 +636,10 @@ namespace ChessFight.RagdollLab.Editor
         {
             stopping = true;
             EditorApplication.update -= Tick;
-            encoder?.Dispose();
-            encoder = null;
+            CloseFilm();
             Time.captureDeltaTime = 0f;
             YardSnow.KeyForTest = false;
-            Log("film " + Film + ": " + frames + " frames at " + Fps + " a second (" + F(frames / (double)Fps) + " s), " + F(EditorApplication.timeSinceStartup - beganAt) + " s to make");
+            Log(F(EditorApplication.timeSinceStartup - beganAt) + " s to make");
             SessionState.SetBool(ActiveKey, false);
             SessionState.SetBool(ExitKey, true);
             SessionState.SetInt(CodeKey, code);
