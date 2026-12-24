@@ -182,7 +182,7 @@ namespace ChessFight.RagdollLab
                 if (SlotLocked(k))
                 {
                     // Not open yet: the skill test opens a piece's slots at the course's mini-game places (SkillSlotLocks).
-                    if (slotPress[k]) SkillDetail = "아직 안 열린 칸이에요";
+                    if (slotPress[k]) SkillDetail = Loc.T("아직 열리지 않은 칸입니다");
                     continue;
                 }
                 cdSlot = k;

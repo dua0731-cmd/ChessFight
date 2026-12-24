@@ -33,7 +33,7 @@ namespace ChessFight.RagdollLab.Net
     /// Off with the fun test's switch off (12-05 review: as origin/main, no [PRLOG] lines in a player's Player.log or a
     /// teammate's Console) - and ON with it on, this branch's default (see the 12-05 merge below): a build made from this
     /// branch writes [PRLOG] lines unless started with -noPlayLog or -funTest off. Other ways on: start the game with
-    /// -playLog; in the editor ChessFight > Pawn Rush > Play Log [PRLOG] (this editor session); in code
+    /// -playLog (a test build, R1183); in the editor ChessFight > Pawn Rush > Play Log [PRLOG] (this editor session); in code
     /// PawnRushPlayLog.TurnOn(). -noPlayLog wins over all of them. Enabled = false stops it at once.
     /// Nothing is allocated per step except on a moment it writes.
     ///
@@ -105,14 +105,15 @@ namespace ChessFight.RagdollLab.Net
                 Enabled = false;
                 return;
             }
-            if (HasArgument(OnArgument) || OnInEditor() || PawnRushFunTest.On || InEveryTestMatch) Enabled = true;
+            if (AskedFor || OnInEditor() || PawnRushFunTest.On || InEveryTestMatch) Enabled = true;
             if (Enabled) TurnOn();
         }
 
         /// <summary>R1116 (12-15 record request, item 1: the 12-09 test's plain Pawn Rush rooms wrote no line - R1017 had it on
         /// only with the fun test): on in every match of a test build (NetworkRuntime.TestRules - while TestRulesInEveryBuild,
-        /// every build). -noPlayLog still keeps it off.</summary>
-        static bool InEveryTestMatch => NetworkRuntime.TestRules;
+        /// every build). -noPlayLog still keeps it off. R1183: with the other logs (TestSwitch.Logs).</summary>
+        static bool InEveryTestMatch => NetworkRuntime.TestRules && TestSwitch.Logs;
+        static bool AskedFor => NetworkRuntime.TestRules && HasArgument(OnArgument);
 
         // The switch turned (the editor menu, a test): on, the log too (not past -noPlayLog: TurnOn); off, the log as well
         // unless something else asked for it (-playLog, the editor menu).
@@ -122,7 +123,7 @@ namespace ChessFight.RagdollLab.Net
             {
                 if (on) TurnOn();
                 // (R1116: not in a test build, where it is on for every match - else a fun-test match's end turned it off)
-                else if (!HasArgument(OnArgument) && !OnInEditor() && !InEveryTestMatch) Enabled = false;
+                else if (!AskedFor && !OnInEditor() && !InEveryTestMatch) Enabled = false;
             }
             catch (Exception e) { Debug.LogException(e); }
         }

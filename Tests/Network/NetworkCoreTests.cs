@@ -7979,6 +7979,21 @@ public static class NetworkCoreTests
                     int at = Array.FindIndex(source, line => line.Contains(place[1]));
                     Check(at >= 0, place[0] + ": the key moved (" + place[1] + ")");
                     Check(source.Skip(Math.Max(0, at - 3)).Take(4).Any(line => line.Contains("ChatBox.KeysHeld")), place[0] + " reads a key typed in the chat"); } });
+            // R1183 (user 12-25: "중계로 바꿔줘"): a stream that sent or accepted by itself would show strangers this player's IP address.
+            Test("R1183 relays: every message this game sends over Steam, and every session it takes in, goes through SteamPeer", () => {
+                var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());
+                while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "RagdollLabSteam"))) dir = dir.Parent;
+                Check(dir != null, "Assets/Scripts not found");
+                string door = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "Network", "SteamRoute.cs");
+                var own = new System.Text.RegularExpressions.Regex(@"\b(SendMessageToUser|AcceptSessionWithUser|SteamNetworkingSockets|SendP2PPacket|AcceptP2PSessionWithUser|AcceptP2PChannelWithUser|P2P_Transport_ICE_Enable)\b");
+                int seen = 0;
+                foreach (string file in System.IO.Directory.GetFiles(System.IO.Path.Combine(dir.FullName, "Assets"), "*.cs", System.IO.SearchOption.AllDirectories))
+                {
+                    string source = System.IO.File.ReadAllText(file);
+                    if (source.Contains("SteamPeer.Send(")) seen++;
+                    if (file != door) Check(!own.IsMatch(source), file + " talks to Steam past SteamPeer: " + own.Match(source).Value);
+                }
+                Check(System.IO.File.Exists(door) && seen == 8, seen + " streams send through SteamPeer, not 8"); });
             Test("R1024 chat commands: /w names a friend by the start of their name, /r answers, // sends a slash", () => {
                 Check(ChatCommands.Parse("안녕").Kind == ChatCommandKind.None && ChatCommands.Parse("안녕").Rest == "안녕", "a plain line");
                 Check(ChatCommands.Parse("//샵").Kind == ChatCommandKind.None && ChatCommands.Parse("//샵").Rest == "/샵", "a slash line");
@@ -8886,6 +8901,54 @@ public static class NetworkCoreTests
                 bad = (byte[])good.Clone(); Array.Copy(bad, 30, bad, 30 + 67 + 76, 8); Check(!RagdollWire.ReadSnapshot(bad, 5, into), "an id twice");
                 Check(!RagdollWire.ReadSnapshot(RagdollWire.Snapshot(5, 1, 1, double.NaN, new List<PoseWire> { WirePose(1, 0) }, 1), 5, into), "NaN clock");
                 Check(RagdollWire.ReadSnapshot(good, 5, into) && into.Count == 3, "a refused packet leaves the next one readable"); });
+            // R1183 (user 12-24: "핵, 보안 문제를 점검해줘"): what a changed game may send, and what is done with it.
+            Test("R1183: a snapshot's clock years ahead is refused, and a clock that leaps does not have hours of obstacles planned", () => {
+                var into = new SnapshotWire(); var one = new List<PoseWire> { WirePose(1, 0) };
+                foreach (double t in new[] { 1e17, -1e17, 1e12, double.MaxValue }) Check(!RagdollWire.ReadSnapshot(RagdollWire.Snapshot(5, 1, 1, t, one, 1), 5, into), "clock " + t);
+                Check(RagdollWire.ReadSnapshot(RagdollWire.Snapshot(5, 1, 1, 1.9e9, one, 1), 5, into) && RagdollWire.ReadSnapshot(RagdollWire.Snapshot(5, 1, 1, 0, one, 1), 5, into), "an honest clock");
+                foreach (double to in new[] { 1.8e9 + 3e4, 1.8e9 + 1e7, 1.8e9 + 1e10, RagdollWire.MostObstacleTime })
+                {
+                    var roll = new RollingSchedule(3, 1.8e9); roll.Advance(1.8e9 + 60); int n = roll.Count; roll.Advance(to);
+                    var drop = new ChandelierSchedule(3, 1.8e9); drop.Advance(1.8e9 + 60); int m = drop.Count; drop.Advance(to);
+                    Check(n > 20 && roll.Count <= n + 2 && m > 30 && drop.Count <= m + 2, "planned " + (roll.Count - n) + " rolls and " + (drop.Count - m) + " drops for " + to);
+                    roll.Advance(to + 60); drop.Advance(to + 60); Check(roll.Count > n + 20 && drop.Count > m + 30, "nothing after the leap");
+                    var rules = new RoamingFleet.Rules { MinX = -12, MaxX = 12, MinZ = 0, MaxZ = 30, BodyRadius = 2.4, Tries = 64, MinCharge = 8, MaxCharge = 26 };
+                    var fleet = new RoamingFleet(7, 1.8e9, new double[] { 9, 9.3 }, new double[] { -6, 6 }, new double[] { 15, 15 }, new double[] { 90, -90 }, rules);
+                    fleet.At(0, 1.8e9 + 5); fleet.At(0, to); fleet.At(1, to + 5);
+                }
+                // A start of 1970 (the room's "go" set to 1) with the clock at now.
+                var old = new RollingSchedule(3, 1); old.Advance(1.8e9); Check(old.Count <= 2, "since 1970: " + old.Count);
+                Check(MatchStart.Sane(1000, 990) == 1000 && MatchStart.Sane(1000, 1000 + 5 * 3600) == 1000, "an honest start");
+                Check(MatchStart.Sane(1000, 900) == 0 && MatchStart.Sane(1, 1.8e9) == 0 && MatchStart.Sane(1e12, 1.8e9) == 0, "no start at all"); });
+            Test("R1183: a ranked match's end is asked whether it can be true", () => {
+                Func<string, RecordResult, int, int, double, double, bool> can = (mode, result, ours, theirs, clock, since) => ResultCheck.Possible(
+                    new MatchRecord { Mode = mode, Result = result, ScoreOurs = ours, ScoreTheirs = theirs, Detail = new MatchDetail { Duration = (float)clock } }, since, out _);
+                string sf = GameModes.SwordFight.Key, pr = GameModes.KingRush.Key;
+                Check(can(sf, RecordResult.Win, 12, 9, 240, 262) && can(sf, RecordResult.Loss, 9, 12, 240, 262) && can(sf, RecordResult.Draw, 9, 9, 300, 322) && can(sf, RecordResult.Win, 10, 9, 251, double.NaN), "honest sword ends");
+                Check(!can(sf, RecordResult.Win, 12, 9, 5, 20) && !can(sf, RecordResult.Win, 12, 9, 240, 30) && !can(sf, RecordResult.Win, 9, 12, 240, 262) && !can(sf, RecordResult.Loss, 0, 0, 240, 262) && !can(sf, RecordResult.Win, 3, -1, 240, 262), "sword ends that cannot be");
+                Check(can(pr, RecordResult.Win, 1, 0, 0, 300) && can(pr, RecordResult.Loss, 0, 1, 0, double.NaN) && !can(pr, RecordResult.Win, 1, 0, 0, 5) && !can(pr, RecordResult.Loss, 0, 1, 0, 59), "pawn rush");
+                Check(can(pr, RecordResult.Left, 0, 0, 0, 5) && can(sf, RecordResult.Left, 0, 0, 0, 5), "leaving is no result");
+                var w = new SwordMatchRules(5); w.Add(1, 0); w.Add(2, 1); w.Advance(15.1); w.Advance(3.1); var s = w.State(); SwordMatchState back = null;
+                Check(SwordMatchWire.Decode(SwordMatchWire.Encode(s, id => (byte)id), b => (ulong)b, out back), "setup");
+                s.Winner = 7; Check(!SwordMatchWire.Decode(SwordMatchWire.Encode(s, id => (byte)id), b => (ulong)b, out back), "a winner that is no team"); });
+            Test("R1183: asks over the budget are dropped, one player's loss weighs little, a party's mark is not its number", () => {
+                var b = new AskBudget(); int took = 0; for (int i = 0; i < 100; i++) if (b.Take(5, 8, 1)) took++;
+                Check(took == 8 && b.Take(6, 8, 1) && !b.Take(6, 8, 1) && b.Take(3, 8, 1) == false && b.Take(20, 8, 1), "budget " + took);
+                var many = new AskBudget(); took = 0; for (int i = 0; i < 600; i++) if (many.Take(i / 60.0, 10, 10)) took++; Check(took >= 105 && took <= 111, "a second's ten: " + took);
+                var line = new LineTrial(); int sent = 0;
+                for (int k = 0; k < 165; k++) { var l = new List<LinkLoad>(); for (int i = 0; i < 11; i++) l.Add(new LinkLoad { Id = (ulong)(100 + i), PingMs = 40, Delivered = -1f, TripMs = 60, Lost = i == 0 ? 1f : 0f }); sent += line.Step(k / 30.0, 11, 11 * 834, l); }
+                Check(sent > 0, "one player who says it gets nothing stopped the trial for ten");
+                ulong mark = TeamReservations.Mark(109775241000000001, "a");
+                Check(mark != 0 && mark != 109775241000000001 && mark == TeamReservations.Mark(109775241000000001, "a") && mark != TeamReservations.Mark(109775241000000001, "b") && mark != TeamReservations.Mark(109775241000000002, "a") && TeamReservations.Mark(0, "a") == 0 && TeamReservations.Mark(1, null) != 0, "mark"); });
+            Test("R1183: names and log files from other players", () => {
+                Check(PlayerNames.FromSteam("<size=400>King</size>") == "(size=400)King(/size)" && PlayerNames.FromSteam("a\n\tb\u202Ec\u200B") == "a bc", "markup and marks: " + PlayerNames.FromSteam("a\n\tb\u202Ec\u200B"));
+                Check(PlayerNames.FromSteam("운영자") == "" && PlayerNames.FromSteam("[Admin] 7") == "" && PlayerNames.FromSteam("BadmintonKing") == "BadmintonKing" && PlayerNames.FromSteam("운영자", true) == "운영자" && PlayerNames.FromSteam(null) == "" && PlayerNames.FromSteam(" \u200B ") == "", "staff and nothing");
+                Check(PlayerNames.FromSteam("승규 ♟ [CF]") == "승규 ♟ [CF]" && PlayerNames.FromSteam(new string('x', 80)).Length == 32 && !PlayerNames.FromSteam(new string('x', 31) + "😀").Any(char.IsSurrogate), "plain, long, a cut pair");
+                Check(!PlayerNames.Check("\u0430dminx", false).Ok && !PlayerNames.Check("P\u0430wnking", false).Ok && PlayerNames.Check("Иван Rook", false).Ok && PlayerNames.Check("철벽Rook", false).Ok && PlayerNames.Check("DJКирилл", false).Ok, "look-alike letters");
+                var random = new Random(1); string session = PlayLogFiles.NewSession(new DateTime(2026, 12, 24, 20, 0, 0), random);
+                foreach (var key in new[] { session + "_Player.log", "prev-20261224-200000_Player.log", "sections_20261224_200000.csv", "pr_" + session + "_1a2b3c4d-2_host.jsonl.gz", "sf_" + session + "_off3_pc_1.jsonl.gz" }) Check(PlayLogFiles.KnownKey(key), key);
+                foreach (var key in new[] { "a.exe", "Player.log.exe", "open.lnk", "desktop.ini", "CON", session + "_Player.log\n", "../x_Player.log", "pr_a.jsonl", "sections_x.csv", "pr_a.bat.jsonl.gz", null }) Check(!PlayLogFiles.KnownKey(key), "taken: " + key);
+                Check(!PlayLogFiles.ValidKey("Player.log\n"), "a line break"); });
             Test("Ragdoll snapshot (R297): the 16-bit echo of a send time still gives the round trip across its wrap", () => {
                 Check(RagdollWire.AckAge(70000, 69950u & 0xFFFF) == 50, "plain");
                 Check(RagdollWire.AckAge(65540u, 65500u & 0xFFFF) == 40, "across 65536");
@@ -9468,7 +9531,7 @@ public static class NetworkCoreTests
                 Check(RankText.Last(today, today) == "오늘" && RankText.Last(today - 1, today) == "어제" && RankText.Last(today - 3, today) == "3일 전" &&
                       RankText.Last(today - 35, today) == "35일째 쉬는 중" && RankText.Last(0, today) == "", "the last match");
                 Check(RankText.Top(128, 712) == "상위 18%" && RankText.Top(1, 712) == "상위 1%" && RankText.Top(0, 712) == "", "the top share");
-                Check(RankText.Games(62, 32) == "62판 32승" && RankText.Progress(6, 20) == "6/20판", "matches and wins, matches so far");
+                Check(RankText.Games(62, 32) == "62판 32승" && RankText.Progress(6, 20) == "20판 중 6판", "matches and wins, matches so far");
                 // A line's details (R745, version 2: the ranked matches of the board's mode).
                 var d = RankDetails.Pack(new RankEntry { Games = 62, Wins = 32, LastDay = today - 2, Piece = PieceKind.Knight }, "나이트메어");
                 var e = RankDetails.Read(7, 128, RankRules.Score(62, 32), d, d.Length);
@@ -9616,10 +9679,21 @@ public static class NetworkCoreTests
                 for (int i = 0; i < 3; i++) pc.Add(new MatchRecord { Match = (ulong)(600 + i), Mode = sf, Result = RecordResult.Win, Piece = PieceKind.Pawn, When = t0 + 100 + i });
                 Check(read.RestoreInto(pc) && pc.Mode(pr).Games == 35 && pc.Mode(pr).Wins == 0 && pc.Mode(sf).Games == 12 && pc.Mode(sf).Wins == 6 && pc.Recent.Count == 38,
                       "each mode from where it has more matches; the list stays this PC's");
+                // R1183: a book that cannot be believed takes Steam's ranked numbers, more or fewer, and keeps its list; with none
+                // on Steam nothing in it is ranked - and what comes out goes up again from the next match.
+                var forged = new RecordBook();
+                for (int i = 0; i < 90; i++) forged.Add(new MatchRecord { Match = (ulong)(700 + i), Mode = pr, Result = RecordResult.Win, Piece = PieceKind.King, When = t0 + i, Ranked = true });
+                var nowhere = RecordBook.Decode(forged.Encode());
+                RankProgress.Settle(forged, read);
+                Check(forged.Mode(pr).RankedGames == 24 && forged.Mode(pr).RankedWins == 16 && forged.Mode(sf).RankedGames == 12 && forged.Recent.Count == 50 &&
+                      RankGuard.Growth(forged.Mode(pr), read.Rush, 0, out _), "ninety forged wins went");
+                RankProgress.Settle(nowhere, null);
+                Check(nowhere.Mode(pr).Games == 90 && nowhere.Mode(pr).RankedGames == 0 && nowhere.Mode(pr).RankedWins == 0 && RankUpload.From(nowhere, RankBoard.PawnRush) == null &&
+                      RankGuard.Growth(nowhere.Mode(pr), null, 0, out _) && RankProgress.From(nowhere).Pack("x").Length > 0, "on empty boards none is ranked, and the book may go up");
                 // A friend who is not on a board yet, as the 친구 view shows them.
                 var friend = read.Waiting(RankBoard.SwordFight);
                 Check(friend.Waiting && friend.Rank == 0 && friend.Have == 12 && friend.Need == 20 && friend.Games == 12 && friend.Wins == 6 && friend.Piece == PieceKind.Queen &&
-                      RankText.Progress(friend.Have, friend.Need) == "12/20판", "a friend 12 of Sword Fight's 20 along");
+                      RankText.Progress(friend.Have, friend.Need) == "20판 중 12판", "a friend 12 of Sword Fight's 20 along");
                 var swordOnly = read.Waiting(RankBoard.SwordFight);
                 Check(swordOnly.Have == 12 && swordOnly.Need == 20 && swordOnly.Piece == PieceKind.Queen && read.Count(RankBoard.PawnRush).Ranked, "12 of Sword Fight's 20; on Pawn Rush's board"); });
             // R1052 (the 12-09 build test: everyone in a room a player made got "탈주"; user "커스텀 판은 탈주로 기록하지 말고
@@ -9834,6 +9908,78 @@ public static class NetworkCoreTests
                     if (tab > 0 && !row.StartsWith("#", StringComparison.Ordinal) && row.IndexOf('·') > tab && !row.Contains("···")) found.Add("Strings.txt: " + row);
                 }
                 Check(found.Count == 0, string.Join(" | ", found)); });
+            // R1174 (user 12-25: "번역표 전부 시험 돌려줘", "번역은 .(중앙), / 같은 건 쓰지 마"): every line of the shipped table in all
+            // four languages: all there, the same values in it, no middle dot, dash or slash joining words; and every line the
+            // code asks the table for is in it.
+            Test("R1174: the whole string table, line by line", () => {
+                var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+                while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"))) dir = dir.Parent;
+                Check(dir != null, "Strings.txt not found");
+                var found = new List<string>();
+                var keys = new HashSet<string>();
+                bool head = false;
+                foreach (var row in System.IO.File.ReadAllLines(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"), System.Text.Encoding.UTF8))
+                {
+                    if (row.Length == 0 || row[0] == '#' || row[0] == '@') continue;
+                    var cells = row.Split('\t');
+                    if (!head) { head = true; Check(row == "ko\ten\tzh-Hans\tru", "the languages: " + row); continue; }
+                    if (cells.Length != 4 || cells.Any(string.IsNullOrWhiteSpace)) { found.Add("not in every language: " + row); continue; }
+                    if (!keys.Add(cells[0])) found.Add("twice: " + cells[0]);
+                    string slots = StringTable.Slots(cells[0]);
+                    for (int i = 0; i < cells.Length; i++)
+                    {
+                        string c = cells[i];
+                        if (StringTable.Slots(c) != slots) found.Add("other values: " + c);
+                        // The throne rooms' names are what prefabs and records hold; the screen shows them without the dot (PawnRushSections.Words).
+                        bool saved = i == 0 && c.StartsWith("국왕 알현실 ", StringComparison.Ordinal);
+                        string bare = System.Text.RegularExpressions.Regex.Replace(c, "(^|[^\\p{L}\\p{N}}])/[\\p{L}?{]", "$1");   // chat commands: /w, /?
+                        if ((!saved && c.IndexOfAny(new[] { '·', '•', '・', '—', '–' }) >= 0) || c.Contains(" - ") || bare.Contains("/")) found.Add("a mark joining words: " + c);
+                    }
+                }
+                Check(keys.Count > 1700, "rows read: " + keys.Count);
+                foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(dir.FullName, "Assets", "Scripts"), "*.cs", System.IO.SearchOption.AllDirectories))
+                {
+                    if (file.Contains("Editor")) continue;
+                    foreach (var line in System.IO.File.ReadAllLines(file, System.Text.Encoding.UTF8))
+                    {
+                        if (line.TrimStart().StartsWith("//", StringComparison.Ordinal)) continue;
+                        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(line, "Loc\\.[TF]\\(\"((?:[^\"\\\\]|\\\\.)*)\"[,)]"))
+                        {
+                            string key = m.Groups[1].Value.Replace("\\\"", "\"");
+                            if (System.Text.RegularExpressions.Regex.IsMatch(key, "[가-힣]") && !keys.Contains(key)) found.Add(System.IO.Path.GetFileName(file) + " asks for: " + key);
+                        }
+                    }
+                }
+                Check(found.Count == 0, found.Count + ": " + string.Join(" | ", found.Take(40))); });
+            // R1174 (user 12-25, a photo of two notices over each other): the rows of notices at the screen's top and bottom.
+            Test("R1174: notices in one column stand past each other", () => {
+                var rows = new ScreenRows();
+                Check(rows.Place("rule", 10, 64f, 30f, 8f, 100) == 64f, "alone, its own place");
+                Check(rows.Place("eagles", 20, 100f, 36f, 8f, 100) == 102f, "past the rule");
+                Check(rows.Place("strip", 0, 0f, 80f, 8f, 101) == 0f, "the strip at the edge");
+                Check(rows.Place("rule", 10, 64f, 30f, 8f, 101) == 88f && rows.Place("eagles", 20, 100f, 36f, 8f, 101) == 126f, "both make way for it");
+                Check(rows.Place("fall", 60, 300f, 144f, 8f, 101) == 300f, "one with room stays where it was");
+                Check(rows.Place("eagles", 20, 100f, 36f, 8f, 102) == 126f, "drawn first in the next frame: the others still count");
+                Check(rows.Reach(102) == 444f, "how far down they reach, the fall notice of the frame before with them: " + rows.Reach(102));
+                Check(rows.Place("eagles", 20, 100f, 36f, 8f, 104) == 100f, "back when they are gone");
+                Check(rows.Reach(104) == 136f && rows.Reach(110) == 0f, "nobody up reaches nowhere");
+                Check(rows.Place("eagles", 20, 100f, 36f, 8f, 3) == 100f, "the frames began again");
+                var any = new Random(11);
+                var orders = new[] { 0, 10, 20, 30, 40, 41, 42, 60, 70, 80 };
+                rows.Clear();
+                for (int frame = 1; frame < 400; frame++)
+                {
+                    // Whatever is up, in whatever order it draws: the second frame of the same notices has none over another.
+                    var up = orders.Where(_ => any.Next(3) > 0).Select(o => (Order: o, Alone: (float)any.Next(0, 500), Tall: (float)any.Next(10, 180))).OrderBy(_ => any.Next()).ToList();
+                    int now = frame * 10;
+                    foreach (var n in up) rows.Place("n" + n.Order, n.Order, n.Alone, n.Tall, 8f, now);
+                    var at = up.Select(n => (n.Order, Top: rows.Place("n" + n.Order, n.Order, n.Alone, n.Tall, 8f, now + 1), n.Alone, n.Tall)).OrderBy(n => n.Order).ToList();
+                    for (int i = 0; i < at.Count; i++)
+                    {
+                        Check(at[i].Top >= at[i].Alone, "never nearer the edge than its own place");
+                        if (i > 0) Check(at[i].Top >= at[i - 1].Top + at[i - 1].Tall + 7.99f, "over another: " + at[i - 1] + " " + at[i]);
+                    }
+                } });
             Test("localization: the shipped table", () => {
                 string path = null;
                 for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
@@ -10167,11 +10313,11 @@ public static class NetworkCoreTests
                 Check(PlayRecordFiles.MatchKey(lobby, 3, 0) != k1 && PlayRecordFiles.MatchKey(lobby + 1, 2, 0) != k1, "the next match or another room differ");
                 Check(PlayRecordFiles.LobbyHash(0) == "0" && PlayRecordFiles.MatchKey(0, 5, 3) == "off3", "offline");
                 string name = PlayRecordFiles.FileName("20261218-101500-ab12", k1, "host", 0);
-                Check(name == "pr_20261218-101500-ab12_" + k1 + "_host.jsonl" && PlayLogFiles.ValidKey(name + ".gz"), "the name, and the sharing takes it gzipped");
+                Check(name == "pr_20261218-101500-ab12_" + k1 + "_host.jsonl" && PlayLogFiles.KnownKey(name + ".gz"), "the name, and the sharing takes it gzipped");
                 Check(PlayRecordFiles.FileName("a b/c", "k", "pc", 2) == "pr_a-b-c_k_pc_2.jsonl", "no path or odd letters in a name, the part number last");
                 // R1125: the Sword Fight record's own files, shared the same way
                 string sword = PlayRecordFiles.FileName(PlayRecordFiles.SwordPrefix, "20261220-101500-ab12", k1, "host", 1);
-                Check(sword == "sf_20261220-101500-ab12_" + k1 + "_host_1.jsonl" && PlayLogFiles.ValidKey(sword + ".gz") && !sword.StartsWith("pr_"), "a fight's file: sf_, never read as a Pawn Rush one");
+                Check(sword == "sf_20261220-101500-ab12_" + k1 + "_host_1.jsonl" && PlayLogFiles.KnownKey(sword + ".gz") && !sword.StartsWith("pr_"), "a fight's file: sf_, never read as a Pawn Rush one");
                 Check(PlayRecordFiles.SwordSharedPattern == "sf_*.jsonl.gz" && PlayRecordFiles.SeatCode(0, 0) == "W1" && PlayRecordFiles.SeatCode(1, 5) == "B6" && PlayRecordFiles.SeatCode(1, -2) == "B1", "the seats as W1..B6");
                 var secret = new byte[] { 1, 2, 3, 4 };
                 string pk = PlayRecordFiles.PlayerKey(secret, 76561198000000003UL);

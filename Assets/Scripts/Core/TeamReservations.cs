@@ -48,6 +48,19 @@ namespace ChessFight.Network
             return Admit(sender, party, ticket, members, now, out result);
         }
 
+        // R1183: a party as other rooms know it (SteamSession.PartyMark): out of its lobby's number and the word its maker drew
+        // for it, which only the party can read. Never 0.
+        public static ulong Mark(ulong party, string key)
+        {
+            if (party == 0) return 0;
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                var hash = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(
+                    "party:" + party.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + (key ?? "")));
+                return Math.Max(1, BitConverter.ToUInt64(hash, 0));
+            }
+        }
+
         // The shape every seat request must have, in a waiting room or from a player
         // coming back into a started match (R538: then for themselves alone).
         public static bool ValidRequest(ulong sender, ulong party, string ticket, ulong[] members)

@@ -194,7 +194,7 @@ namespace ChessFight.RagdollLab
 
         void SkipNoTarget4(string what)
         {
-            SkillDetail = $"{what}: 겨눈 적이 없어요 (쿨 없음)";
+            SkillDetail = Loc.F("{0}: 겨눈 적이 없습니다", Loc.T(what));
             Fx(SkillFxKind.SkillFail, null, FeetPoint, AimFlat(), (int)piece);
         }
 
@@ -383,7 +383,7 @@ namespace ChessFight.RagdollLab
             Vector3 from = Chest + Vector3.up * 0.4f, to = AimFloor4(s.water4Range, true);   // (R1034: not on a wall's top)
             waters4.Add(new Water4 { at = to, wait = s.water4Flight, left = s.water4Seconds });
             Fx(SkillFxKind.S3WaterThrow, null, from, FlatDir(to - from), 0, s.water4Flight, to);
-            SkillDetail = "성수병 (겨눈 곳에)";
+            SkillDetail = Loc.T("성수병");
             StartCooldown(SetFourCooldown(PawnRushSkillIds.HolyWater4, s));
         }
 
@@ -546,7 +546,7 @@ namespace ChessFight.RagdollLab
                     SkillUses++;
                     planPhase = PlanPhase.Windup;
                     planTime = 0f;
-                    SkillDetail = "무엄하다! (숨 들이쉬기)";
+                    SkillDetail = Loc.T("무엄하다!");
                     Fx(SkillFxKind.S4Shout, null, Chest, FlatDir(facing), 0, s.shoutBreath);
                     break;
                 case PlanPhase.Windup:
@@ -569,7 +569,7 @@ namespace ChessFight.RagdollLab
                     }
                     Fx(SkillFxKind.S4Shout, null, Chest, way, 1, s.shoutRange);
                     Say4(this, SayInsolent);
-                    SkillDetail = n > 0 ? $"무엄하다! {n}명 쪼꼬미" : "무엄하다! (아무도 없음)";
+                    SkillDetail = n > 0 ? Loc.F("무엄하다! {0}명이 작아졌습니다", n) : Loc.T("무엄하다! 맞은 적이 없습니다");
                     planPhase = PlanPhase.Recovery;
                     planTime = 0f;
                     break;

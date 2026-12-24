@@ -150,7 +150,7 @@ namespace ChessFight.PawnRush
             float size = 16f * s, need = HudGlass.Width(line, HudGlass.Body, size, true) + 48f * s;
             float width = Mathf.Min(need, Screen.width - 16f), h = 34f * s;
             if (need > width) size *= width / need;
-            var box = new Rect((Screen.width - width) * .5f, Screen.height * .62f, width, h);
+            var box = new Rect((Screen.width - width) * .5f, HudRows.Down("waltz", HudRows.Waltz, Screen.height * .62f, h), width, h);
             HudGlass.Shadow(box, s, 6f, 2f, .35f);
             HudGlass.Box(box, s);
             float edge = Mathf.Max(1f, s);

@@ -136,6 +136,7 @@ namespace ChessFight.RagdollLab.Net
         {
             if (!RagdollNetProtocol.ReadUnstuck(bytes, session.Match, out byte seq) || seq == r.UnstuckSeq) return;
             r.UnstuckSeq = seq;
+            if (!r.UnstuckAsks.Take(Time.realtimeSinceStartup, 5, 1)) return;   // R1183: each one refused writes a line
             TryUnstuck(r);
         }
 
@@ -253,7 +254,16 @@ namespace ChessFight.RagdollLab.Net
             if (unstuckText == null)
                 unstuckText = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, alignment = TextAnchor.MiddleCenter, richText = false, wordWrap = false };
             float w = 560f * unit, h = (line != null ? 86f : 50f) * unit;
-            var box = new Rect(Screen.width * .5f - w * .5f, Screen.height * .64f, w, h);
+            if (line != null)
+            {
+                // R1174: as wide as its words in the language shown, under a skill's prompt or whatever else is up there
+                unstuckText.fontSize = Mathf.Max(10, Mathf.RoundToInt(17f * unit));
+                unstuckText.fontStyle = FontStyle.Normal;
+                w = Mathf.Min(Screen.width - 16f, Mathf.Max(w, unstuckText.CalcSize(new GUIContent(line)).x + 40f * unit));
+            }
+            float top = Screen.height * .64f;
+            if (Event.current.type == EventType.Repaint) top = HudRows.Down("stuck", HudRows.Stuck, top, h);
+            var box = new Rect(Screen.width * .5f - w * .5f, top, w, h);
             GUI.color = new Color(0f, 0f, 0f, .6f);
             GUI.DrawTexture(box, Texture2D.whiteTexture);
             unstuckText.fontSize = Mathf.Max(12, Mathf.RoundToInt(24f * unit));

@@ -561,7 +561,7 @@ namespace ChessFight.Network
             foreach (ulong id in inRoom)
             {
                 held += YardRoom.Held(id == Self ? OwnHold() : MemberData(Yard, id, "hold"), inRoom, t);
-                string party = id == Self ? (Party != 0 ? Party.ToString(CultureInfo.InvariantCulture) : "") : MemberData(Yard, id, "party");
+                string party = id == Self ? (Party != 0 ? PartyMark.ToString(CultureInfo.InvariantCulture) : "") : MemberData(Yard, id, "party");
                 parties.Add(party != "" ? party : "#" + id.ToString(CultureInfo.InvariantCulture));
             }
             string free = YardRoom.Free(inRoom.Count, held).ToString(CultureInfo.InvariantCulture);
@@ -643,7 +643,7 @@ namespace ChessFight.Network
             PutYard("nick", localName);
             PutYard("hold", OwnHold());
             // Which party this player is of: the room's owner counts the parties in it ("groups").
-            PutYard("party", Party != 0 ? Party.ToString(CultureInfo.InvariantCulture) : "");
+            PutYard("party", Party != 0 ? PartyMark.ToString(CultureInfo.InvariantCulture) : "");
         }
 
         void PutYard(string key, string value)

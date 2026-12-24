@@ -291,7 +291,7 @@ namespace ChessFight.RagdollLab
             {
                 if (riding) { Cancel(hud); return; }
                 int left = Mathf.Clamp(Mathf.CeilToInt((float)((startAt - now) / Beat)), 1, 4);
-                hud?.Coach(Loc.F("분신 녹화 {0} / {1}", clones.Count + 1, L.MaxClones), Loc.F("준비… {0}", left), 0f);
+                hud?.Coach(Loc.F("분신 녹화 {1}개 중 {0}번째", clones.Count + 1, L.MaxClones), Loc.F("준비… {0}", left), 0f);
                 if (now >= startAt) { phase = Phase.Recording; lastFrame = -1; }
             }
             if (phase == Phase.Recording && pawn != null)
@@ -306,7 +306,7 @@ namespace ChessFight.RagdollLab
                     nextTickAt += Beat;
                 }
                 float share = (float)((now - startAt) / L.LoopSeconds);
-                hud?.Coach(Loc.F("분신 녹화 {0} / {1}", clones.Count + 1, L.MaxClones), Loc.T("녹화 중! 움직이고, 건반을 연주해 보세요"), share);
+                hud?.Coach(Loc.F("분신 녹화 {1}개 중 {0}번째", clones.Count + 1, L.MaxClones), Loc.T("녹화 중! 움직이고, 건반을 연주해 보세요"), share);
                 if (share >= 1f) { Finish(pawn); hud?.Coach(null, null, 0f); }
             }
 

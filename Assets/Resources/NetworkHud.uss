@@ -1226,7 +1226,8 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .ms-room-team { flex-direction: row; align-items: center; height: 38px; margin-top: 7px; padding: 0 8px; border-radius: 4px; color: rgb(54, 31, 17);
                 background-color: rgb(222, 206, 178); }
 .ms-room-black { margin-top: 5px; color: rgb(255, 247, 234); background-color: rgb(18, 12, 9); }
-.ms-room-side { width: 24px; font-size: 14px; -unity-font-style: bold; white-space: nowrap; }
+.ms-room-side { width: 24px; flex-shrink: 0; font-size: 14px; -unity-font-style: bold; white-space: nowrap; }
+.ms-room-side-long { width: 60px; }
 .ms-room-seat { width: 27px; height: 27px; margin-left: 3px; -unity-background-scale-mode: scale-to-fit; }
 .ms-room-watch { margin-top: 7px; font-size: 12px; -unity-font-style: normal; color: rgb(214, 196, 170); -unity-text-align: middle-right; }
 .ms-back { position: absolute; left: 24px; bottom: 24px; height: 34px; padding: 0 12px; font-size: 13px; }

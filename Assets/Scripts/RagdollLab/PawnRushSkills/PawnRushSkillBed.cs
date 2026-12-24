@@ -895,7 +895,7 @@ namespace ChessFight.RagdollLab
 
         public static string StageName(RagdollPawn pawn)
         {
-            if (pawn.PlanBusy) return !string.IsNullOrEmpty(pawn.SkillDetail) ? pawn.SkillDetail : PlanPhaseName(pawn.PlanPhaseNow);
+            if (pawn.PlanBusy) return !string.IsNullOrEmpty(pawn.SkillDetail) ? pawn.SkillDetail : Loc.T(PlanPhaseName(pawn.PlanPhaseNow));
             if (pawn.SkillStage == SkillStage.None) return Loc.T(pawn.SkillCooldown > 0f ? "쿨타임" : "준비됨");
             if (!string.IsNullOrEmpty(pawn.SkillDetail)) return pawn.SkillDetail;
             // An online client's puppet has the stage but not the host's wording (R111).

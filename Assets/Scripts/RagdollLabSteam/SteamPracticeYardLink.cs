@@ -81,7 +81,7 @@ namespace ChessFight.RagdollLab.Net
             {
                 ulong id = c.m_identityRemote.GetSteamID64();
                 // R918: a player of the yard is mostly not of this PC's match room or party.
-                if (session.IsPeer(id) || session.IsYardPeer(id)) SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
+                if (session.IsPeer(id) || session.IsYardPeer(id)) SteamPeer.Accept(session, ref c.m_identityRemote);
             });
         }
 
@@ -145,13 +145,10 @@ namespace ChessFight.RagdollLab.Net
         {
             if (session == null || bytes == null || to == 0 || to == session.Self || !session.IsYardPeer(to) || BotIdentity.IsBot(to)) return;
             talked.Add(to);
-            var identity = new SteamNetworkingIdentity();
-            identity.SetSteamID64(to);
             var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
             try
             {
-                SteamNetworkingMessages.SendMessageToUser(ref identity, handle.AddrOfPinnedObject(), (uint)bytes.Length,
-                    SteamSend.Flags(reliable), Channel);
+                SteamPeer.Send(session, to, handle.AddrOfPinnedObject(), bytes.Length, SteamSend.Flags(reliable), Channel);
             }
             finally { handle.Free(); }
         }

@@ -97,6 +97,9 @@ namespace ChessFight.Network
         static void ReadCommandLine()
         {
             read = true;
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            if (!TestSwitch.Allowed(false)) return;   // R1183: no launch option changes a released game's rules
+#endif
             string[] args;
             try { args = Environment.GetCommandLineArgs(); }
             catch { return; }

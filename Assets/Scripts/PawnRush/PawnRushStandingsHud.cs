@@ -234,6 +234,7 @@ namespace ChessFight.PawnRush
             // unless the screen is narrow enough (4:3, 5:4) for the line to reach its right end; then it moves down too.
             stripTop = PerfLine.Shown && PerfLine.Left < stripLeft + 984f * unit ? PerfLine.Drop : 0f;
             Bottom = stripTop + 74f * unit;
+            HudRows.Down("strip", HudRows.Strip, 0f, Bottom + 2f * unit);   // R1174: the notices under it stand off it
             myTeam = self >= 0 ? racers[self].Runner.Team : MissionStation.LocalTeam == Teams.Black ? Teams.Black : Teams.White;
             var old = GUI.color;
             Strip();
@@ -343,6 +344,7 @@ namespace ChessFight.PawnRush
             bool skipped = lineCount > 0 && lines[lineCount - 1] == marked && order[lineCount - 1] != marked;
             float height = 8f + 20f + lineCount * 24f + (skipped ? 10f : 0f) + 6f;
             var box = L(1066, 12, 198, height);
+            HudRows.ListAt(box.x);   // R1174: a long notice under the strip keeps off the list
             HudGlass.Shadow(box, unit, 6f, 3f, .35f);
             HudGlass.Box(box, unit);
             HudGlass.Kicker(L(1079, 20, 170, 16), Loc.T("실시간 순위"), 11f * unit, HudGlass.Kick, 2f * unit);
