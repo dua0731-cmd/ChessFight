@@ -3,6 +3,8 @@
 python views.py check <view>=<picture> ...            view: front back left q34; prints heights, widths and colours in the front's units
 python views.py lay <out folder> front=.. back=.. left=..     one 2048 square a view (front left back right), all at one scale, the right
                                                               one the mirror image of the left one (the bird is the same on both sides)
+python views.py body <out folder> front=.. back=.. left=..    the same for the bird without its wings
+python views.py wing <out folder> front=.. back=.. left=..    the same for the wing alone (left: from its tip; there is no right one)
 Units: 100 = the bird's height in the front picture, head to claws; 0 at the top of the head."""
 
 import os
@@ -160,6 +162,31 @@ def lay(folder, paths, side=2048, wide=0.95):
     print("laid out in", folder)
 
 
+def lay_part(folder, paths, name, side=2048, wide=0.92):
+    """The views of a part: all as tall as the front one, each in the middle of its square."""
+    os.makedirs(folder, exist_ok=True)
+    got = {n: cut(p) for n, p in paths.items()}
+    b = got["front"][2]
+    k = side * wide / max(q * (b[3] - b[1]) / (c[3] - c[1]) for _, _, c in got.values() for q in (c[2] - c[0], c[3] - c[1]))
+    for n, (im, m, c) in got.items():
+        s = k * (b[3] - b[1]) / (c[3] - c[1])
+        a = np.asarray(im).copy()
+        near = m.copy()
+        for d in range(1, 4):
+            near |= np.roll(m, d, 0) | np.roll(m, -d, 0) | np.roll(m, d, 1) | np.roll(m, -d, 1)
+        a[~near] = 255
+        q = Image.fromarray(a).crop(c)
+        # (the back is the front's outline from behind: just as wide)
+        w = (b[2] - b[0]) * k if n == "back" else q.width * s
+        q = q.resize((round(w), round(q.height * s)), Image.LANCZOS)
+        page = Image.new("RGB", (side, side), (255, 255, 255))
+        page.paste(q, ((side - q.width) // 2, (side - q.height) // 2))
+        page.save(os.path.join(folder, f"{name}_{n}.png"))
+        if n == "left" and name == "body":
+            page.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(folder, "body_right.png"))
+        print(f"{name} {n}: {q.width} x {q.height} of {side}")
+
+
 if __name__ == "__main__":
     pairs = dict(a.split("=", 1) for a in sys.argv[2:] if "=" in a)
     if sys.argv[1] == "check":
@@ -168,5 +195,7 @@ if __name__ == "__main__":
             if n.startswith("back") and "front" in seen:
                 print(n, end=" ")
                 outline(seen["front"], seen[n])
+    elif sys.argv[1] in ("body", "wing"):
+        lay_part(sys.argv[2], pairs, sys.argv[1])
     else:
         lay(sys.argv[2], pairs)
