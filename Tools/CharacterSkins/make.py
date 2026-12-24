@@ -1,0 +1,110 @@
+"""Puts the pawn's and the bishop's new bodies into the game's FBX files.
+
+    python Tools/CharacterSkins/make.py                    writes into Assets, from the repository's root or anywhere else
+    python Tools/CharacterSkins/make.py --out <folder>     leaves Assets alone and writes the files there
+    python Tools/CharacterSkins/make.py pawn               one piece only
+
+Any Python with numpy (Blender's own too); the FBX files must be there, not their Git LFS pointers. Only the body's mesh and its hold
+on the bones change: skeletons, bind poses, animation curves and props stay as they are, byte for byte. A file may be put through
+again. Afterwards in Unity: ChessFight > Development > Ragdoll Lab > Bake Character Skins (PieceModelBaker.BakeSkins).
+"""
+import argparse
+import os
+
+import numpy as np
+
+import bishop
+import film
+import pawn
+from fbxbody import body_of, put_body, put_mark
+from fbxfile import Scene
+from normals import corner_normals
+
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets")
+PAWN_FILMS = "CoverEyes", "FistPump", "HopDance", "March", "Tantrum"
+BISHOP_FILMS = "Dance", "Fury", "Glide", "Spill", "Taunt"
+
+# Pawn.fbx stays as it is: RagdollLabBuilder measures the ragdoll's joints and colliders on its separate parts.
+PAWN_SKIN, PAWN_SKIN_ID = "Art/Pawn/PawnSkin.fbx", "7d0f3b52c6f94a0fb1a6e3c98d24175e"
+
+
+def write(skin, source, target, change=None, bones=None):
+    """The skin in a copy of an FBX file. change: what else is done to the file first; bones: other bones for some points."""
+    scene = Scene(os.path.join(ASSETS, source))
+    if change:
+        change(scene)
+    points = np.array(skin.points)
+    put_body(scene, points, skin.faces, np.array(skin.stripes), bones or skin.weights, corner_normals(points, skin.faces, skin.limbs()))
+    kept = untouched(Scene(os.path.join(ASSETS, source)), scene)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    scene.write(target)
+    print(f"{os.path.basename(target)}: {len(points)} points, {sum(len(f) - 2 for f in skin.faces)} triangles; "
+          f"{kept} of its curves as they were")
+
+
+def untouched(before, after):
+    """Makes sure that nothing but the body changed; returns how many animation curves came through."""
+    changed = [o for o in before.objects.children if o.id not in after.by_id or not o.same(after.by_id[o.id])]
+    meshes = [body_of(before)[0].id]
+    for ball in "ElbowLeft", "ElbowRight":       # the pawn's films: fitted to the thinner arm
+        if before.model(ball):
+            meshes += [g.id for g in before.under(before.model(ball), b"Geometry")]
+    wrong = [f"{o.name.decode()} {o.label}" for o in changed if o.name not in (b"Deformer", b"Pose") and o.id not in meshes]
+    if wrong:
+        raise RuntimeError("this would change more than the body: " + ", ".join(wrong[:8]))
+    return len(before.of(b"AnimationCurve"))
+
+
+def film_bones(skin, renamed, faces):
+    """The bones the emote films move a body by. renamed: bones that got a second one of their own; faces: the bone of each part of
+    the face, which the films blink and squint with."""
+    return [{faces[part]: 1.0} if part in faces else {renamed.get(bone, bone): w for bone, w in weights.items()}
+            for part, weights in zip(skin.parts, skin.weights)]
+
+
+def both(names):
+    return {side + a: side + b for a, b in names.items() for side in ("Left", "Right")}
+
+
+def make_pawn(place):
+    write(pawn.build(), "Art/Pawn/Pawn.fbx", place(PAWN_SKIN))
+    if not os.path.exists(place(PAWN_SKIN) + ".meta"):
+        with open(os.path.join(ASSETS, "Art/Pawn/Pawn.fbx.meta"), encoding="utf-8") as like:
+            lines = [f"guid: {PAWN_SKIN_ID}\n" if line.startswith("guid:") else line for line in like]
+        with open(place(PAWN_SKIN) + ".meta", "w", encoding="utf-8", newline="\n") as meta:
+            meta.writelines(lines)
+    rush = "Art/PawnRushRig/Pawn_Rigged_PawnRush.fbx"
+    write(pawn.build(pawn_rush=True), rush, place(rush))
+    skin = pawn.build(film=True)
+    bones = film_bones(skin, both({"Arm": "ArmSkin", "ForeArm": "ForeArmSkin"}),
+                       {"eyeL": "EyeL", "glintL": "EyeL", "eyeR": "EyeR", "glintR": "EyeR"})
+    for name in PAWN_FILMS:
+        path = f"Resources/Emotes/Pawn/PawnEmote_{name}.fbx"
+        write(skin, path, place(path), film.pawn_arms, bones)
+
+
+def make_bishop(place):
+    def marks(scene):
+        for side, mirror in (("Left", 1), ("Right", -1)):
+            for name, at in (("Shoulder", bishop.SHOULDER), ("Wrist", bishop.WRIST), ("Foot", bishop.FOOT)):
+                put_mark(scene, f"Mark{side}{name}", at * [mirror, 1, 1])
+
+    write(bishop.build(), "Art/Pieces/Bishop/Bishop_Rigged.fbx", place("Art/Pieces/Bishop/Bishop_Rigged.fbx"), marks)
+    skin, rush = bishop.build(pawn_rush=True), "Art/PawnRushRig/Bishop_Rigged_PawnRush.fbx"
+    write(skin, rush, place(rush), marks)
+    faces = {part + side: bone + side for part, bone in (("eye", "Eye"), ("glint", "Star"), ("cheek", "Cheek")) for side in "LR"}
+    bones = film_bones(skin, both({"Arm": "ArmSkin", "Hand": "HandSkin"}), faces)
+    for name in BISHOP_FILMS:
+        path = f"Resources/Emotes/Bishop/BishopEmote_{name}.fbx"
+        write(skin, path, place(path), film.bishop_hands, bones)
+
+
+PIECES = {"pawn": make_pawn, "bishop": make_bishop}
+
+if __name__ == "__main__":
+    ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ask.add_argument("pieces", nargs="*", choices=[*PIECES, []], help="pawn, bishop (default: both)")
+    ask.add_argument("--out", help="a folder to write to instead of Assets")
+    given = ask.parse_args()
+    for piece in given.pieces or PIECES:
+        PIECES[piece](lambda path: os.path.join(given.out or ASSETS, path))

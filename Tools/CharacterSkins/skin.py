@@ -1,0 +1,191 @@
+"""A chess piece's skin: points with their bone weights, faces with their colour, and the shapes every piece is built from.
+
+Metres, z up; the piece looks along -y and its left side is +x, which is how the body files are read. A limb is described once,
+for the left side: "*Arm" stands for LeftArm there and for RightArm on the other side, where the shape is mirrored.
+"""
+import numpy as np
+
+BODY, LIMB, EYE, GLINT, CHEEK = range(5)     # the colour stripes of the characters' atlas (CFCharacter.shader) that a face can wear
+AROUND = 32                                  # points in a ring of the body
+TUBE = 16                                    # points in a ring of an arm or a boot
+CORNERS = np.radians(-135 + 22.5 * np.arange(TUBE))      # where they lie, seen from outside: 0 toward the back, 90 up
+DOOR = np.arange(-1, 4)                      # the body's columns that an arm or a leg grows out of: a little behind the middle
+LEFT, RIGHT = 1, -1
+
+
+def unit(a):
+    return np.asarray(a, float) / max(1e-12, np.linalg.norm(a))
+
+
+def ramp(a, b, x):
+    """0 below a, 1 above b, soft at both ends."""
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def blend(a, b, t):
+    """Bone weights part of the way from one set to another."""
+    out = {}
+    for weights, share in ((a, 1 - t), (b, t)):
+        for bone, w in weights.items():
+            out[bone] = out.get(bone, 0) + w * share
+    return {bone: w for bone, w in out.items() if w > 1e-4}
+
+
+def by_height(table, z):
+    """The body's weights at a height, from rows of (height, weights)."""
+    heights = [row[0] for row in table]
+    if z <= heights[0]:
+        return dict(table[0][1])
+    if z >= heights[-1]:
+        return dict(table[-1][1])
+    i = int(np.searchsorted(heights, z)) - 1
+    return blend(table[i][1], table[i + 1][1], (z - heights[i]) / (heights[i + 1] - heights[i]))
+
+
+def circle(centre, radius):
+    """A ring of an arm, which runs along x."""
+    return np.asarray(centre) + radius * np.c_[np.zeros(TUBE), np.cos(CORNERS), np.sin(CORNERS)]
+
+
+def boot_ring(z, y, width, depth, corner=2.2, x=.148):
+    """A ring of a boot: a soft-cornered oval whose outline turns by the same angle at every point, so no facet stands out."""
+    c, s = np.cos(CORNERS), np.sin(CORNERS)
+    u, v = np.abs(s * width) ** (1 / (corner - 1)), np.abs(c * depth) ** (1 / (corner - 1))
+    k = (u ** corner + v ** corner) ** (-1 / corner)
+    return np.c_[x + width * np.sign(s) * u * k, y + depth * np.sign(c) * v * k, np.full(TUBE, z)]
+
+
+class Skin:
+    def __init__(self):
+        self.points, self.weights, self.parts = [], [], []
+        self.faces, self.stripes = [], []
+
+    def point(self, at, weights, part):
+        self.points.append(np.asarray(at, float))
+        self.weights.append(weights)
+        self.parts.append(part)
+        return len(self.points) - 1
+
+    def face(self, corners, stripe):
+        self.faces.append(tuple(corners))
+        self.stripes.append(stripe)
+
+    # ---- the body
+
+    def body(self, rows, weights, doors, bottom, crown):
+        """Rings stacked from the underside up, closed at both ends. rows: (height, half width, half depth); weights: by height;
+        doors: the rows from which an opening four rows high is left on either side. Returns the openings' rims,
+        {(row, side): 16 points}, in the order of CORNERS."""
+        inside = {(row + i, column) for row in doors for side in (LEFT, RIGHT) for column in _door(side)[1:4] for i in (1, 2, 3)}
+        angle = 2 * np.pi * np.arange(AROUND) / AROUND
+        ring = np.full((len(rows), AROUND), -1)
+        for i, (z, width, depth) in enumerate(rows):
+            for j in range(AROUND):
+                if (i, j) not in inside:
+                    ring[i, j] = self.point((width * np.cos(angle[j]), depth * np.sin(angle[j]), z), weights(z), "body")
+        open_columns = [set(_door(side)) for side in (LEFT, RIGHT)]
+        for i in range(len(rows) - 1):
+            opening = any(row <= i < row + 4 for row in doors)
+            for j in range(AROUND):
+                k = (j + 1) % AROUND
+                if not (opening and any(j in c and k in c for c in open_columns)):
+                    self.face((ring[i, j], ring[i, k], ring[i + 1, k], ring[i + 1, j]), BODY)
+        low = self.point((0, 0, bottom), weights(bottom), "body")
+        top = self.point((0, 0, crown), weights(crown), "body")
+        for j in range(AROUND):
+            k = (j + 1) % AROUND
+            self.face((low, ring[0, k], ring[0, j]), BODY)
+            self.face((top, ring[-1, j], ring[-1, k]), BODY)
+        return {(row, side): _rim(ring, row, _door(side)) for row in doors for side in (LEFT, RIGHT)}
+
+    def move_rim(self, rim, to, side, weights=None):
+        for i, p in zip(rim, to):
+            self.points[i] = p * [side, 1, 1]
+            if weights is not None:
+                self.weights[i] = weights(p[2])
+
+    # ---- limbs
+
+    def tube(self, rim, rings, tip, side, part):
+        """Rings that grow out of a rim and close in a tip. rings: (points, weights, stripe of the band that leads there);
+        tip: the same with one point."""
+        for points, weights, stripe in rings:
+            now = [self.point(p * [side, 1, 1], _sided(weights, side), part) for p in points]
+            for k in range(TUBE):
+                self.face((rim[k], rim[(k + 1) % TUBE], now[(k + 1) % TUBE], now[k]), stripe)
+            rim = now
+        at, weights, stripe = tip
+        end = self.point(np.asarray(at) * [side, 1, 1], _sided(weights, side), part)
+        for k in range(TUBE):
+            self.face((rim[k], rim[(k + 1) % TUBE], end), stripe)
+
+    def boot(self, rim, rings, side):
+        """A soft boot out of the underside. rings: (height, middle, half width, half depth, how much it goes with the foot): the
+        weight fades from the foot to the hips over the boot's own dome, so a boot stretches and swings and never comes off."""
+        hips, foot = {"Hips": 1.0}, {"*Foot": 1.0}
+        self.tube(rim, [(boot_ring(z, y, w, d), blend(hips, foot, share), LIMB) for z, y, w, d, share in rings],
+                  ((.148, -.002, 0), foot, LIMB), side, "boot")
+
+    # ---- the whole
+
+    def finish(self):
+        """Every face turned outward and every point on the four bones that hold it most, as the engine blends them."""
+        self.faces = _outward(np.array(self.points), self.faces)
+        for i, weights in enumerate(self.weights):
+            most = sorted(weights.items(), key=lambda q: -q[1])[:4]
+            total = sum(w for _, w in most)
+            self.weights[i] = {bone: w / total for bone, w in most}
+        return self
+
+    def limbs(self):
+        """Which points hang on a hand or a foot: the game shades those rounder (GameCharacters.RoundParts)."""
+        return np.array([max(w, key=w.get).endswith(("Hand", "HandSkin", "Foot", "ToeBase")) for w in self.weights])
+
+
+def _door(side):
+    return [int(c) for c in (DOOR if side == LEFT else AROUND // 2 - DOOR) % AROUND]
+
+
+def _rim(ring, row, c):
+    return ([ring[row, c[k]] for k in range(4)] + [ring[row + k, c[4]] for k in range(4)]
+            + [ring[row + 4, c[4 - k]] for k in range(4)] + [ring[row + 4 - k, c[0]] for k in range(4)])
+
+
+def _sided(weights, side):
+    name = "Left" if side == LEFT else "Right"
+    return {name + bone[1:] if bone[0] == "*" else bone: w for bone, w in weights.items()}
+
+
+def _outward(points, faces):
+    """Each closed part's faces wound one way, and that way outward."""
+    faces = [list(f) for f in faces]
+    sides = {}
+    for i, f in enumerate(faces):
+        for a, b in zip(f, f[1:] + f[:1]):
+            sides.setdefault((min(a, b), max(a, b)), []).append(i)
+    waiting = set(range(len(faces)))
+    while waiting:
+        first = waiting.pop()
+        part, front = [first], [first]
+        while front:
+            f = faces[front.pop()]
+            for a, b in zip(f, f[1:] + f[:1]):
+                for j in sides[(min(a, b), max(a, b))]:
+                    if j not in waiting:
+                        continue
+                    g = faces[j]
+                    if (a, b) in zip(g, g[1:] + g[:1]):
+                        faces[j] = g[::-1]
+                    waiting.remove(j)
+                    part.append(j)
+                    front.append(j)
+        middle = points[[v for i in part for v in faces[i]]].mean(0)
+        volume = 0.
+        for i in part:
+            p = points[faces[i]] - middle
+            volume += (p[0] * np.cross(p[1:-1], p[2:])).sum()
+        if volume < 0:
+            for i in part:
+                faces[i] = faces[i][::-1]
+    return [tuple(f) for f in faces]
