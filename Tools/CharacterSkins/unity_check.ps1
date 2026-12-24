@@ -9,13 +9,14 @@
 #              what Sword Fight goes by       then: film -Tag new
 #     film     CharacterSkinFilm.RunBatch into <Out>\<Tag>
 #     emotes   the emote checks' pictures of the pieces named into <Out>\<Tag>\emotes_<piece>
+#     sword    Sword Fight's own checks, the hit's numbers and every piece's charged cut, into <Out>\<Tag>\sword_feel and sword_charge
 #     lobby    the lobby's pictures that show the pieces into <Out>\<Tag>\lobby
 #     keep     every file that is not as in the copy's commit into <Out>\files, with a list
 #     commit   these files as one commit on top of this branch, made in -Repo (a clone that may push: the borrowed copy may not) and
 #              pushed to -Branch; Git LFS uploads the FBX files with it. Neither the files nor the index of -Repo change
 #     back     the copy as it was found
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('state', 'old', 'measure', 'new', 'film', 'emotes', 'lobby', 'keep', 'commit', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('state', 'old', 'measure', 'new', 'film', 'emotes', 'sword', 'lobby', 'keep', 'commit', 'back')][string]$Run,
     [string]$Copy = 'C:\cf-aitxma\unity',
     [string]$Out = 'C:\cf-aitxma\skin_out',
     [string]$Source = 'claude/project-thread-0zmpva',
@@ -127,11 +128,22 @@ switch ($Run) {
     }
     'emotes' {
         foreach ($piece in ($Pieces -split ',')) {
+            if (-not (Test-Path -LiteralPath (In-Copy ('Assets/Scripts/RagdollLabEditor/' + $piece + 'EmoteCheck.cs')))) { Say ($piece + ' has no emotes'); continue }
             Unity ('emotes_' + $piece + '_' + $Tag) ('ChessFight.RagdollLab.Editor.' + $piece + 'EmoteCheck.RunBatch') @()
             $to = Join-Path $Out ($Tag + '\emotes_' + $piece)
             New-Item -ItemType Directory -Force -Path $to | Out-Null
             Copy-Item -Path (Join-Path $Copy ('Logs\' + $piece + 'EmoteCheck\*')) -Destination $to -Force
             foreach ($t in 'assets.txt', 'emotes.txt') { if (Test-Path -LiteralPath (Join-Path $to $t)) { Get-Content -LiteralPath (Join-Path $to $t) -Encoding UTF8 } }
+        }
+    }
+    'sword' {
+        foreach ($check in @('feel', 'SwordHitFeel'), @('charge', 'SwordChargeFilm')) {
+            $began = Get-Date
+            Unity ('sword_' + $check[0] + '_' + $Tag) ('ChessFight.RagdollLab.Editor.' + $check[1] + 'Check.RunPlayBatch') @()
+            $to = Join-Path $Out ($Tag + '\sword_' + $check[0])
+            New-Item -ItemType Directory -Force -Path $to | Out-Null
+            Get-ChildItem -LiteralPath (Join-Path $Copy ('Logs\' + $check[1])) -File | Where-Object { $_.LastWriteTime -ge $began } | Copy-Item -Destination $to -Force
+            if (Test-Path -LiteralPath (Join-Path $to 'report.txt')) { Get-Content -LiteralPath (Join-Path $to 'report.txt') -Encoding UTF8 }
         }
     }
     'lobby' {
