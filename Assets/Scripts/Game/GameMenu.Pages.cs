@@ -217,11 +217,9 @@ namespace ChessFight.Game
             for (int i = 0; i < modes.Count; i++)
             {
                 var m = modes[i];
-                bool sword = GameModes.Sword(m.Key);
                 // The party's own (its Pawn Rush version on Pawn Rush's tile) is lit.
                 bool on = GameModes.CardKey(mode) == m.Key;
-                if (ModeTile("mode " + m.Key, Side + i * (w + 10f), y, w, Loc.T(m.Name), StreamingArt.Picture(sword ? ModeFilm.SwordPicture : ModeFilm.Still, true),
-                             sword ? new Vector2(.25f, .4f) : new Vector2(.5f, .6f), on)) Call(yardStart.PickMode, m.Key);
+                if (ModeTile("mode " + m.Key, Side + i * (w + 10f), y, w, Loc.T(m.Name), Crest(m.Key), on)) Call(yardStart.PickMode, m.Key);
             }
             y += TileTall + 12f;
             int size = MatchFormat.Fixed(mode);

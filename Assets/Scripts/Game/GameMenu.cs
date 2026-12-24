@@ -171,6 +171,8 @@ namespace ChessFight.Game
 
         void OnDestroy()
         {
+            foreach (var crest in crests.Values) crest.Release();
+            crests.Clear();
             if (current == this)
             {
                 GiveCursorBack();

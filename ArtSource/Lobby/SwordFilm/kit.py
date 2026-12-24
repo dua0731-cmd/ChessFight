@@ -1,6 +1,6 @@
 # What both sword films share (R1146): the board and its room, the pieces' bodies, the game's effects worked out here, the light, the camera and the render.
 # A film (fight.py, fight2.py) sets these, runs this file in its own names, adds its story and calls shoot():
-#   FILM  the module with its times, poses and camera   SKIP  board squares (i, j) it draws itself   LIFT(piece, t)  how far a sword has left the hand, upwards
+#   FILM  the module with its times, poses and camera   SKIP  board squares (i, j) it draws itself, and 'near': no towers on the camera's side, for one that goes behind them   LIFT(piece, t)  how far a sword has left the hand, upwards
 import bpy, sys, math, os
 from mathutils import Vector, Matrix, Euler
 HERE=os.path.dirname(os.path.abspath(sys.argv[sys.argv.index('--python')+1])).replace('\\','/'); ROOT=os.path.abspath(HERE+'/../../..').replace('\\','/'); R=ROOT+'/Assets/Resources/'; OUT=os.environ['SWORDFILM_OUT']
@@ -71,7 +71,8 @@ for n in range(8):
         if fall and ij in FALL or ij in SKIP: continue
         put(K+'SF_Frame_2m.fbx',at,yaw,RIM)
 for x in(-5,5):
-    for z in(-5,5): put(K+'SF_RookPedestal.fbx',U(x,0,z)); 
+    for z in(-5,5):
+        if z>0 or 'near' not in SKIP: put(K+'SF_RookPedestal.fbx',U(x,0,z))
 put(K+'SF_Desk.fbx',U(0,DESK-1,0),90)
 for s,(x,z) in enumerate(((-6.2,-6.2),(6.2,-6.2),(-6.2,6.2),(6.2,6.2))): put(K+'SF_Prop_BookStack_'+'ABCD'[s]+'.fbx',U(x,DESK,z),0)
 put(K+'SF_Prop_ChessClock.fbx',U(11,DESK,-11),-28.6)
@@ -128,12 +129,12 @@ class Body:
         for b in s.arm.pose.bones: b.rotation_mode='QUATERNION'
         s.last={}
     def solve(s,k,t):
-        breathe=math.sin(t*5.2+(2 if s.sword.name[0]=='K' else 0)); sq=k['sq']*(1+.008*breathe); f=math.radians(k['face'])
-        R=Matrix.Translation(U(k['x'],k['y'],k['z']))@Matrix.Rotation(math.radians(90)+f,4,'Z')@Matrix.Translation((0,0,.8))@Matrix.Rotation(math.radians(k['flip']),4,'X')@Matrix.Translation((0,0,-.8))@Matrix.Rotation(math.radians(k['lean']+breathe*.7),4,'X')@Matrix.Rotation(math.radians(k['roll']),4,'Y')@Matrix.Diagonal((sq**-.5,sq**-.5,sq,1))
+        breathe=math.sin(t*5.2+(2 if s.sword.name[0]=='K' else 0)); sq=k['sq']*(1+.008*breathe); big=k.get('big',1); f=math.radians(k['face'])
+        R=Matrix.Translation(U(k['x'],k['y'],k['z']))@Matrix.Rotation(math.radians(90)+f,4,'Z')@Matrix.Translation((0,0,.8))@Matrix.Rotation(math.radians(k['flip']),4,'X')@Matrix.Translation((0,0,-.8))@Matrix.Rotation(math.radians(k['lean']+breathe*.7),4,'X')@Matrix.Rotation(math.radians(k['roll']),4,'Y')@Matrix.Diagonal((big*sq**-.5,big*sq**-.5,big*sq,1))
         d=lambda y,p:(lambda y,p:Vector((math.cos(p)*math.cos(y+f),math.cos(p)*math.sin(y+f),math.sin(p))))(math.radians(y),math.radians(p))
         tilt=Matrix.Rotation(math.radians(90)+f,3,'Z')@Matrix.Rotation(math.radians(k['flip']),3,'X')@Matrix.Rotation(math.radians(90)+f,3,'Z').inverted()
         hand=tilt@d(k['hy'],k['hp']); off=tilt@d(k['oy'],k['op']); blade=tilt@d(k['by'],k['bp']+2*breathe)
-        grip=R@Vector((-.14,.02,.57))+hand*.27
+        grip=R@Vector((-.14,.02,.57))+hand*.27*big
         if 'cy' in k: s.left=(R@Vector((.14,.02,.57))+off*.27,tilt@d(k['cy'],k['cp']+2*breathe))     # a second sword in the free hand
         return R,hand,off,blade,grip
     def pose(s,k,t,frame):
@@ -150,7 +151,7 @@ class Body:
             for x in names: aim(x,hand if side=='Right' else off)
         fw=R.to_3x3()@Vector((0,-1,0)); dn=R.to_3x3()@Vector((0,0,-1)); st=math.sin(k['x']*5.5)*.75*(1-k['tuck'])*(1 if k['y']<.05 else .3)
         for side,g in(('Right',1),('Left',-1)): aim('mixamorig:'+side+'UpLeg',dn+fw*(g*st+k['tuck']*.9))
-        z=Vector((0,0,1)); qs=z.rotation_difference(blade); up=Vector((0,0,LIFT(s.sword.name[0],t))); s.key(s.sword,'sword',grip+blade*.10+up,qs,Vector((1.12,1.12,1.12)),frame)
+        z=Vector((0,0,1)); qs=z.rotation_difference(blade); up=Vector((0,0,LIFT(s.sword.name[0],t))); s.key(s.sword,'sword',grip+blade*.10+up,qs,Vector((1.12,1.12,1.12))*k.get('big',1),frame)
         for o in(s.arm,s.mesh,s.sword): o.hide_render=o.hide_viewport=k['show']<.5
     def key(s,o,n,l,q,c,frame):
         w=s.last.get(n)
@@ -286,6 +287,50 @@ class Chips:                                                # WallChips: bits of
             if p[2]<s.floor and s.floor>-5: p[2]=s.floor+z*.2; w=w*0
             f=1-sat((a-1.05)/.25); o.hide_render=False; o.location=p; o.rotation_euler=e+w*a; o.scale=[z*f*k for k in sc]
 u=lambda x,y,z:V(x,z,y)
+# ---------------------------------------------------------------- effects the later films share
+def plane(c,eye): d=np.array(eye)-c; d=d/np.linalg.norm(d); x=np.cross(d,V(0,0,1)); x/=np.linalg.norm(x); return x,np.cross(d,x)*-1
+def vring(c,rad,w,col,eye,n=72):                         # a ring that faces the camera
+    X,Y_=plane(c,eye); a=np.linspace(0,2*math.pi,n+1); x=V(-1,-.3,-.1,.1,.3,1); g=V(0,.25,1,1,.25,0); D=np.cos(a)[:,None]*X+np.sin(a)[:,None]*Y_; fx.grid(np.array(c)+(rad+x*w)[:,None,None]*D,(g[:,None,None]*col).repeat(n+1,1))
+def streak(p,q,w,col,eye,tail=False):                    # a line that thins and fades to its ends: brightest near q (a spark), or from p outwards (tail)
+    p,q=np.array(p),np.array(q); n=np.cross(q-p,eye-p); n=n/(np.linalg.norm(n)+1e-9); z=np.linspace(0,1,12); x=V(-1,-.45,-.15,.15,.45,1); g=V(0,.22,1,1,.22,0)
+    wd=(1-z)**.55 if tail else np.clip(z/.75,0,1)**.8*np.clip((1-z)/.25,0,1)**.5; al=(1-z)**.8 if tail else np.clip(z/.75,0,1)**1.2*np.clip((1-z)/.18,0,1)**.7
+    fx.grid(p+(q-p)*z[:,None,None]+n*(x[None,:]*wd[:,None]*w+x[None,:]*1e-4)[...,None],col*(al[:,None]*g[None,:])[...,None])
+def sparks(a,b,n,at,way,speed,spread,col,t,eye,life=(.25,.55),size=.014,seed=0,g=4.9,floor=None):  # bright short lines, thrown and falling
+    for i in range(n):
+        h1,h2,h3,h4,h5=[float(hsh(i*7.13+seed*3.7+q)) for q in(1,2.3,3.1,4.7,5.9)]; s=a+(b-a)*h1; L=life[0]+(life[1]-life[0])*h2; q=t-s
+        if not 0<=q<L: continue
+        p0=np.array(at(s) if callable(at) else at); v=np.array(way(s) if callable(way) else way)*speed*(.4+.8*h3)+V(h4-.5,h5-.5,h2*1.3-.5)*2*spread; f=lambda q:p0+v*(1-math.exp(-1.8*q))/1.8-V(0,0,g*q*q)
+        c,d=f(max(0,q-.05)),f(q); m=np.linalg.norm(d-c)+1e-9; c=d-(d-c)*max(1,.09/m)
+        if floor is not None and d[2]<floor: continue
+        streak(c,d+(d-c)*.15,size*(.80-.4*q/L),col*(2.6*(1-q/L)),eye)
+def star2(c,s,k,glow,core,eye,look,rays=26,seed=0):
+    X=across(eye,look); Y_=plane(c,eye)[1]; fx.dot(c,s*.26,core*3.4*k,eye); fx.dot(c,s*1.0,glow*.55*k,eye)
+    for i in range(rays): h=float(hsh(i*1.7+seed)); w=(i+h)*2*math.pi/rays; L=s*(.35+.75*float(hsh(i+5.3+seed))); streak(c,c+(X*math.cos(w)+Y_*math.sin(w))*L*1.1,.026*s,(glow+core)*.8*k*(.5+.5*h),eye,True)
+    for g in(-1,1): streak(c,c+X*g*s*2.1,.040*s,(glow*.5+core)*1.6*k,eye,True)
+def dust(s,at,rad,seed,t,eye,n=26,col=V(.62,.50,.38),life=.8,rise=.22):
+    a=(t-s)/life
+    if not 0<=a<1: return
+    r=random.Random(seed); at=np.array(at); inn=smooth(0,.06,a)
+    for i in range(n): w=r.uniform(0,6.28); d=r.uniform(.5,1)*rad*(1-(1-a)**3); h=.34*(1-a)**1.5*inn; fx.dot(at+V(math.cos(w)*d,math.sin(w)*d,.10+rise*a*r.random()),.13+.40*a*rad**.5,col*h*.8,eye,h,10)
+def blade(n,t,col,k,eye):                                # light standing on a blade
+    g,d=grip(n,t); fx.line(g+d*.10,g+d*1.02,.13,col[0]*1.1*k,eye,.35,1); fx.line(g+d*.10,g+d*1.02,.03,col[1]*1.6*k,eye,.3,1)
+def cracks(c,t0,t,reach=2.4,col=V(1,.3,.05),core=V(.98,.88,.7),ways=6,seed=3,hold=.6):          # glowing cracks out of a blow on the board
+    a=t-t0
+    if not 0<=a<hold: return
+    r=random.Random(seed); L0=reach*(1-(1-sat(a/.12))**2); heat=1-smooth(.12*hold,hold,a)
+    for q in range(ways):
+        for br in range(2):
+            w=q*2*math.pi/ways+r.uniform(-.25,.25)+(0,.45)[br]; p=np.array(c)+V(0,0,.03); m=(11,6)[br]; L=L0*(1,.55)[br]*r.uniform(.7,1.1); step=reach/11
+            for i in range(m):
+                d=w+r.uniform(-.28,.28); e=p+V(math.cos(d),math.sin(d),0)*step
+                if np.hypot(*(e-c)[:2])<L: th=.05*(1-i/m)+.012; fx.line(p,e,th*3.2,col*1.1*heat,p+V(0,0,5)); fx.line(p,e,th,core*2.4*heat,p+V(0,0,5))
+                p=e
+def rise(way,a,b,t,col,core,eye,life=.24,w=.24):         # the way a leap went, drawn in light: way(t) its middle
+    if not a<t<b+life: return
+    T=np.linspace(max(a,t-life),min(b,t),24)
+    if T[-1]<=T[0]: return
+    P=[way(q) for q in T]; al=np.clip(1-(t-T)/life,0,1)**1.5*np.clip((T-a)/.08,0,1)
+    for p,q,x in zip(P,P[1:],al): fx.line(p,q,w*x+.004,col*.6*x,eye); fx.line(p,q,w*.2*x+.004,core*x,eye)
 # ---------------------------------------------------------------- the room's light
 light('SUN',U(-9,20,-8),U(0,0,0),'#fff1dc',1.9); light('SPOT',U(-7,14.7,8),U(-1,0,1),'#ffcf8a',17000,.6,95); light('SPOT',U(0,14,46),U(0,-2,0),'#8fb0ff',30000,3,60)
 fl=bpy.data.lights.new('flash','POINT'); fl.shadow_soft_size=.3; flo=bpy.data.objects.new('flash',fl); bpy.context.collection.objects.link(flo)

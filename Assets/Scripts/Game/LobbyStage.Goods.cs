@@ -257,6 +257,10 @@ namespace ChessFight.Game
 
         void TickGood(float t, float dt)
         {
+            // R1164: an emote is heard and the music is off, also while it loads or rests between two rounds; not under a loading
+            // screen, nor under the settings, where the music's volume is set.
+            bool aloud = goodKind == CourtInventory.Emote && !LoadingScreenView.Showing && !SettingsWindow.IsOpen;
+            if (aloud) MusicDuck.HoldForEmote();
             if (!goodMade)
             {
                 if (goodLoading != null && !goodLoading.isDone) return;
@@ -329,7 +333,8 @@ namespace ChessFight.Game
             if (lookNear) TipAll(foot);
             TickFloor();
             if (goodKind != CourtInventory.Emote || good == null) return;
-            good.Pose(Mathf.Min(Mathf.Repeat(age, good.Length + GoodRest), good.Length - .02f), view);
+            good.Aloud = aloud;
+            good.Pose(good.Loops ? age : Mathf.Min(Mathf.Repeat(age, good.Length + GoodRest), good.Length - .02f), view);
             LookOf(good.Root);
         }
 

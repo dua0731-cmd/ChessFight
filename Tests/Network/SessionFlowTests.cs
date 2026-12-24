@@ -4,7 +4,7 @@ using System.Linq;
 using ChessFight.Network;
 using Steamworks;
 
-public static class SessionFlowTests
+public static partial class SessionFlowTests
 {
     static List<SteamSession> clients;
     static int passed;
@@ -153,6 +153,75 @@ public static class SessionFlowTests
         Queue(party[0],mode);Step(25);
         Check(party.All(c=>c.Match!=0&&c.Match==party[0].Match&&c.Roster.ContainsKey(c.Self)),"setup: the party seated in its match room");
         return party;
+    }
+
+    // ---- R1166 (user 12-24: "실제 채팅할 때 번역표 대로 채팅하는 모의 세션을 진행해주고 이 중에서 채팅을 칠 때 끊기거나 버그가 있으면 고쳐"): a
+    // chat held with the game's own string table - every line of it, in all four languages, as what people type. ----
+    // What someone reads in one channel, kept as it arrives (the log itself keeps the last 50 lines of a channel).
+    sealed class Reader
+    {
+        public SteamSession Who;public ChatChannel Channel;public int Last;public readonly List<string> Got=new List<string>();public string Broken="";
+        public void Read()
+        {
+            foreach(var e in Who.Chat.In(Channel))
+            {
+                if(e.Number<=Last)continue;
+                if(e.Number!=Last+1)Broken=Who.Self+" "+Channel+": line "+(Last+1)+" went by unread (now "+e.Number+")";
+                Last=e.Number;
+                if(e.Notice)continue;
+                Got.Add(e.Sender+"|"+e.Text);
+                if(e.Mine!=(e.Sender==Who.Self))Broken=Who.Self+" "+Channel+": whose line is it: "+e.Text;
+                if(e.Name!="Player "+e.Sender)Broken=Who.Self+" "+Channel+": the name on the line: "+e.Name;
+            }
+        }
+    }
+    static List<string> TableLines()
+    {
+        var dir=new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());string path=null;
+        for(;dir!=null;dir=dir.Parent){path=System.IO.Path.Combine(dir.FullName,"Assets","Resources","Localization","Strings.txt");if(System.IO.File.Exists(path))break;}
+        if(dir==null)throw new Exception("Strings.txt not found");
+        var said=new List<string>();bool header=true;
+        foreach(var raw in System.IO.File.ReadAllText(path).Replace("\r\n","\n").Split('\n'))
+        {
+            var line=raw.TrimStart('\uFEFF');
+            if(line.Trim().Length==0||line[0]=='#')continue;
+            if(header){header=false;continue;}
+            var cells=line.Split('\t');if(cells[0]=="@ready")continue;
+            foreach(var cell in cells)if(cell.Trim().Length>0)said.Add(StringTable.Unescape(cell));
+        }
+        return said;
+    }
+    // Twelve people, four parties of three, in one room; its seats the same for everyone.
+    static void Crowd()
+    {
+        Setup(12);
+        for(int i=0;i<12;i+=3){JoinParty(i+1,i);JoinParty(i+2,i);}
+        As(clients[0],()=>clients[0].FindMatch(true));Step(10);
+        for(int i=3;i<12;i+=3){var c=clients[i];As(c,()=>c.JoinPrivateMatch(clients[0].Match));Step(10);}
+        Step(20);
+        Check(clients.All(c=>c.Match==clients[0].Match&&c.Match!=0&&c.Roster.Count==12)&&clients.Select(c=>c.Party).Distinct().Count()==4,"setup: four parties of three in one room");
+    }
+    static List<Reader> Readers()
+    {
+        var all=clients.SelectMany(c=>new[]{ChatChannel.Party,ChatChannel.Team,ChatChannel.All}.Select(h=>new Reader{Who=c,Channel=h})).ToList();
+        foreach(var r in all){r.Read();r.Got.Clear();}
+        return all;
+    }
+    // Who should read a line of `who`'s in `channel`.
+    static bool Hears(SteamSession c,SteamSession who,ChatChannel channel)=>
+        channel==ChatChannel.All||(channel==ChatChannel.Party?c.Party==who.Party:c.Roster[c.Self].Team==c.Roster[who.Self].Team);
+    static void Compare(List<Reader> readers,Dictionary<Reader,List<string>> want)
+    {
+        foreach(var r in readers)
+        {
+            Check(r.Broken=="",r.Broken);
+            var right=want[r];
+            for(int i=0;i<Math.Max(right.Count,r.Got.Count);i++)
+            {
+                string a=i<right.Count?right[i]:"(nothing)",b=i<r.Got.Count?r.Got[i]:"(nothing)";
+                Check(a==b,r.Who.Self+" "+r.Channel+", line "+(i+1)+" of "+right.Count+": said ["+a+"], read ["+b+"]");
+            }
+        }
     }
 
     public static int Main()
@@ -1060,6 +1129,140 @@ public static class SessionFlowTests
                 var leaver=rivals[1];As(leaver,leaver.Cancel);Step(10);
                 Check(clients.Where(c=>c!=leaver).All(c=>c.Chat.In(ChatChannel.All).Any(e=>e.Notice&&e.Text=="Player "+leaver.Self+" 님이 경기를 나갔어요")),"a player leaving the match was not noted");
                 Check(!leaver.Chat.In(ChatChannel.All).Any()&&!leaver.Chat.In(ChatChannel.Team).Any(),"the old room's lines followed the leaver");});
+            Test("R1166 mock chat: twelve people say every line of the string table in four languages; each arrives once, whole, in order, and only where it should",()=>{
+                Crowd();
+                var said=TableLines();
+                Check(said.Count>6000,"setup: the table's lines: "+said.Count);
+                // What a table cell does not hold: marks that look like this game's own messages, the cut in the middle of a
+                // surrogate pair, invisible characters, only spaces.
+                said.AddRange(new[]{"<color=#ff0000>빨강</color> <size=200>크게</size>","CFC1|a|가짜 줄","CFC1|","{\"kind\":\"reserve\",\"ticket\":\"x\"}","{0} {1} {{0}}","\\n \\t \\","100% :) ^^;; ㅋㅋㅋㅋ ㅠㅠ",
+                    "\t앞뒤\r\n공백  여러   칸\n","\u200b보이지\u200e않는\ufeff글자",new string('가',79)+"\ud83d\ude00\ud83d\ude00",new string('漢',200),string.Concat(Enumerable.Repeat("ё́",60)),"  \n\t ","/파티 말고 그냥 빗금","|||","\u3000全角\u3000空格"});
+                var readers=Readers();var want=readers.ToDictionary(r=>r,r=>new List<string>());
+                bool started=false;int sent=0,blank=0;
+                for(int i=0;i<said.Count;)
+                {
+                    // Half of it in the waiting room, half in the match.
+                    if(!started&&i>=said.Count/2){started=true;As(clients[0],clients[0].StartGame);Step(5);Check(clients.All(c=>c.Started),"setup: started");}
+                    for(int k=0;k<12&&i<said.Count;k++,i++)
+                    {
+                        // Another speaker and channel for each language and line.
+                        var who=clients[(k*5+i/12)%12];var channel=(ChatChannel)((i/3+k)%3);string typed=said[i],line=ChatText.Clean(typed),error="?";
+                        As(who,()=>error=who.Say(channel,typed));
+                        Check(error=="","["+typed+"] refused: "+error);
+                        Check(line.Length<=ChatText.MaxLength&&!char.IsHighSurrogate(line.Length>0?line[line.Length-1]:' '),"the cut: "+line);
+                        if(line==""){blank++;continue;}
+                        sent++;
+                        foreach(var r in readers)if(r.Channel==channel&&Hears(r.Who,who,channel))want[r].Add(who.Self+"|"+line);
+                    }
+                    // A second on, in one step.
+                    UnityEngine.Time.realtimeSinceStartup+=.8f;Step(1);foreach(var r in readers)r.Read();
+                }
+                Check(blank==1&&sent==said.Count-1,"lines that did not go: "+blank);
+                Compare(readers,want);
+                Console.WriteLine("  "+sent+" lines said, "+want.Values.Sum(w=>w.Count)+" read");});
+            Test("R1166 mock chat: lines typed in a rush - the refused ones say why, the ones that went arrive once each and in order",()=>{
+                Crowd();var readers=Readers();var want=readers.ToDictionary(r=>r,r=>new List<string>());
+                var said=TableLines().Where((x,i)=>i%97==0).ToList();var next=clients.ToDictionary(c=>c,c=>0);int went=0,refused=0;
+                // Everyone presses Enter every .3 s, the same line again until it goes.
+                for(int t=0;t<80;t++)
+                {
+                    foreach(var c in clients.ToArray())
+                    {
+                        var who=c;string typed=said[(next[c]*12+(int)c.Self)%said.Count],error="?";var channel=(ChatChannel)(next[c]%3);
+                        As(who,()=>error=who.Say(channel,typed));
+                        if(error!=""){Check(error.Contains("1초"),"refused for another reason: "+error);refused++;continue;}
+                        next[c]++;went++;
+                        foreach(var r in readers)if(r.Channel==channel&&Hears(r.Who,who,channel))want[r].Add(who.Self+"|"+ChatText.Clean(typed));
+                    }
+                    Step(1);foreach(var r in readers)r.Read();
+                }
+                Step(4);foreach(var r in readers)r.Read();
+                Check(went==12*20&&refused==12*60,"one line a second each: "+went+" went, "+refused+" refused");
+                Compare(readers,want);});
+            Test("R1166 mock chat: a last word said on the way out still reaches the others, before the note that the player left",()=>{
+                Crowd();var match=clients[0];
+                As(match,match.StartGame);Step(5);Check(clients.All(c=>c.Started),"setup: started");
+                // "수고하셨습니다" and out of the match in the same moment.
+                var leaver=clients[4];string error="?";
+                As(leaver,()=>{error=leaver.Say(ChatChannel.All,"수고하셨습니다");leaver.Cancel();});
+                Check(error=="","refused: "+error);Step(10);
+                foreach(var c in clients.Where(c=>c!=leaver&&c.Match!=0))
+                {
+                    var read=c.Chat.In(ChatChannel.All).Select(e=>e.Notice?"* "+e.Text:e.Sender+"|"+e.Text).ToList();
+                    int line=read.IndexOf(leaver.Self+"|수고하셨습니다"),note=read.FindIndex(x=>x.StartsWith("* Player "+leaver.Self+" "));
+                    Check(line>=0,c.Self+" never read the last line of the player who left: "+string.Join(" / ",read));
+                    Check(note>line,c.Self+" read that the player had left before the line: "+string.Join(" / ",read));
+                }
+                // The same in the party: a line, then out of it.
+                var mate=clients[8];
+                As(mate,()=>{error=mate.Say(ChatChannel.Party,"먼저 갈게");mate.LeaveParty();});
+                Check(error=="","refused: "+error);Step(10);
+                foreach(var c in new[]{clients[6],clients[7]})
+                {
+                    var read=c.Chat.In(ChatChannel.Party).Select(e=>e.Notice?"* "+e.Text:e.Sender+"|"+e.Text).ToList();
+                    int line=read.IndexOf(mate.Self+"|먼저 갈게"),note=read.IndexOf("* Player "+mate.Self+" 님이 파티를 나갔어요");
+                    Check(line>=0&&note>line,c.Self+" did not read the party member's last line before the note: "+string.Join(" / ",read));
+                }
+                // Someone who was never in the room is still not heard.
+                byte[] stray=System.Text.Encoding.UTF8.GetBytes(ChatText.Encode(ChatChannel.All,0,"밖에서"));
+                FakeSteam.User=99;SteamMatchmaking.SendLobbyChatMsg(new CSteamID(clients[0].Match),stray,stray.Length);Step(3);
+                Check(clients.All(c=>!c.Chat.Entries.Any(e=>e.Text=="밖에서")),"a line from outside the room was shown");});
+            Test("R1166 mock chat: the first line of someone who has just come in stands after the note, a last line and the leaving carry the chosen name, and a member Steam does not list yet is heard",()=>{
+                Setup(3);var a=clients[0];var b=clients[1];var c=clients[2];string error="?";
+                a.LocalName="철벽 룩";b.LocalName="번개 폰";c.LocalName="검은 여왕";Step();
+                As(b,()=>b.JoinParty(a.Party));
+                // The very moment it is in, it says hello.
+                for(int t=0;t<20&&b.Party!=a.Party;t++)
+                {
+                    UnityEngine.Time.realtimeSinceStartup+=.3f;
+                    foreach(var x in clients)As(x,()=>{x.Tick();if(x==b&&b.Party==a.Party)error=b.Say(ChatChannel.Party,"안녕하세요");});
+                }
+                Check(b.Party==a.Party&&error=="","setup: b joined and said hello: "+error);Step(4);
+                var read=a.Chat.In(ChatChannel.Party).Select(e=>e.Notice?"* "+e.Text:e.Name+"|"+e.Text).ToList();
+                Check(read.Count==2&&read[0].EndsWith("님이 파티에 들어왔어요")&&read[1].EndsWith("|안녕하세요"),"the hello and the note: "+string.Join(" / ",read));
+                As(b,()=>{error=b.Say(ChatChannel.Party,"먼저 갈게");b.LeaveParty();});Check(error=="","refused: "+error);Step(4);
+                read=a.Chat.In(ChatChannel.Party).Select(e=>e.Notice?"* "+e.Text:e.Name+"|"+e.Text).ToList();
+                Check(read.Count==4&&read[2]=="번개 폰|먼저 갈게"&&read[3]=="* 번개 폰 님이 파티를 나갔어요","the last line and the note: "+string.Join(" / ",read));
+                // A match: the leaver's name there too.
+                As(a,()=>a.FindMatch(true));Step(6);foreach(var x in new[]{b,c})As(x,()=>x.JoinPrivateMatch(a.Match));Step(12);
+                Check(clients.All(x=>x.Match==a.Match&&x.Roster.Count==3),"setup: three in the room");
+                As(a,a.StartGame);Step(5);Check(clients.All(x=>x.Started),"setup: started");
+                FakeSteam.Unseen.Add((b.Self,c.Self));Step(2);
+                As(c,()=>error=c.Say(ChatChannel.All,"저 보여요?"));Check(error=="","refused: "+error);Step(2);
+                Check(!b.IsHost&&b.Chat.In(ChatChannel.All).Any(e=>e.Text=="저 보여요?"&&e.Sender==c.Self),"a member Steam does not list yet was not heard");
+                FakeSteam.Unseen.Clear();Step(2);
+                As(b,()=>{error=b.Say(ChatChannel.All,"gg");b.Cancel();});Check(error=="","refused: "+error);Step(6);
+                read=a.Chat.In(ChatChannel.All).Select(e=>e.Notice?"* "+e.Text:e.Name+"|"+e.Text).ToList();
+                Check(read.Contains("번개 폰|gg")&&read.IndexOf("* 번개 폰 님이 경기를 나갔어요")>read.IndexOf("번개 폰|gg"),"the leaver's name in the match: "+string.Join(" / ",read));});
+            Test("R1166 mock chat: the talk goes on while the host leaves and another PC takes the match over",()=>{
+                Crowd();As(clients[0],clients[0].StartGame);Step(5);Check(clients.All(c=>c.Started),"setup: started");
+                var host=clients.First(c=>c.IsHost);var stay=clients.Where(c=>c!=host).ToList();
+                var said=TableLines().Where((x,i)=>i%211==0).ToList();
+                var readers=Readers().Where(r=>r.Who!=host).ToList();var want=readers.ToDictionary(r=>r,r=>new List<string>());
+                for(int round=0;round<12;round++)
+                {
+                    if(round==4)As(host,host.Cancel);
+                    for(int k=0;k<stay.Count;k++)
+                    {
+                        var who=stay[k];var channel=(ChatChannel)((round+k)%3);string typed=said[(round*stay.Count+k)%said.Count],error="?";
+                        As(who,()=>error=who.Say(channel,typed));Check(error=="","refused while the host changes: "+error);
+                        foreach(var r in readers)if(r.Channel==channel&&Hears(r.Who,who,channel))want[r].Add(who.Self+"|"+ChatText.Clean(typed));
+                    }
+                    Step(4);foreach(var r in readers)r.Read();
+                }
+                Check(stay.Count(c=>c.IsHost)==1&&stay.All(c=>c.Started),"setup: another PC hosts");
+                Compare(readers,want);});
+            Test("R1166 mock chat: a player who has just changed sides is read by the new side and no longer by the old one",()=>{
+                Room(new[]{900,800,700,600});var mover=clients[3];
+                int from=mover.Roster[mover.Self].Team;string error="?";
+                As(mover,()=>mover.TakeSeat(1-from));
+                for(int t=0;t<20&&mover.Roster[mover.Self].Team==from;t++)Step(1);
+                Check(mover.Roster[mover.Self].Team==1-from,"setup: the player changed sides");
+                // The moment its own PC knows, the line it had ready goes.
+                As(mover,()=>error=mover.Say(ChatChannel.Team,"옮겼어요"));Check(error=="","refused: "+error);Step(4);
+                foreach(var c in clients)
+                    Check(c.Chat.In(ChatChannel.Team).Any(e=>e.Text=="옮겼어요")==(c.Roster[c.Self].Team==1-from),c.Self+" (team "+c.Roster[c.Self].Team+") and the line of the player who came to team "+(1-from));});
+            VoiceTests();   // R1168: VoiceFlowTests.cs
             Test("Chosen names travel with the party and the match room, Steam names otherwise",()=>{
                 Setup(2);JoinParty(1,0);var a=clients[0];var b=clients[1];
                 Check(b.Name(a.Self)=="Player "+a.Self,"no chosen name yet: the Steam name");

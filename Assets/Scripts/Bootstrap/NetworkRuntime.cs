@@ -404,19 +404,23 @@ namespace ChessFight.Game
                     : active == SceneNames.PracticeYard ? VoiceHud.Layout.Match   // R870: talkers top left, the sheet on its key
                     : VoiceHud.Layout.Hidden;
                 voiceHud.TalkersTop = active == SceneNames.SwordFight ? 78f : 18f;
+                // R1168: the scene is up and still covered - the sheet's letters are made now, not as it first opens.
+                voiceHud.Behind = !loading && (inMatchScene ? active == matchScene && loader.Covering
+                                                            : active == SceneNames.PracticeYard && SceneTransition.Busy);
             }
         }
 
         // ---------- voice chat (R131) ----------
 
         ulong voiceMatch;
+        readonly VoiceKey talkKey = new VoiceKey();
 
         void StartVoice()
         {
             if (Voice != null || !Session.Online) return;
             Voice = new SteamVoice(Session) { Muted = VoiceBoard.IsMuted };
             Voice.Sink = (id, pcm, bytes, gain) => { if (speakers != null) speakers.Push(id, pcm, bytes, gain); };
-            if (speakers != null) Voice.SampleRate = speakers.DecodeRate;
+            Voice.Missed = (id, bytes) => { if (speakers != null) speakers.Missing(id, bytes); };
             SettingsWindow.VoiceLevel = () => Voice != null ? Voice.MicLevel : 0f;
             SettingsWindow.VoiceProblem = () => Voice != null ? Voice.Problem : "";
         }
@@ -430,9 +434,12 @@ namespace ChessFight.Game
                 Voice.ListenParty = GameSettings.VoicePartyAuto;
                 Voice.ListenTeam = GameSettings.VoiceTeamAuto;
                 Voice.PushToTalk = GameSettings.PushToTalk;
-                // Not while typing a chat line or a name, nor behind the settings window.
-                Voice.TalkHeld = Application.isFocused && !ChatBox.KeysHeld && !NameScreen.Showing && !SettingsWindow.IsOpen &&
-                                 GameSettings.Held(GameKey.Talk);
+                // Not while typing (a chat line, a name, a room number: ImeGuard), nor behind the settings window; and a key
+                // still down from there is no talk key until it is let go (R1168, VoiceKey).
+                Voice.TalkHeld = talkKey.Talking(GameSettings.TalkHeld, Application.isFocused && !ChatBox.KeysHeld && !ImeGuard.Typing &&
+                                                                        !NameScreen.Showing && !SettingsWindow.IsOpen);
+                // The output device may have changed (a headset put in).
+                if (speakers != null) Voice.SampleRate = speakers.DecodeRate;
                 Voice.Threshold = GameSettings.VoiceThreshold;
                 Voice.GainPercent = Mathf.RoundToInt(GameSettings.MicGain * 100f);
                 // The sheet's pick lasts for one match; the next one starts from the rule again.

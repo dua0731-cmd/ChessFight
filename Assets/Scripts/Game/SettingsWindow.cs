@@ -1205,18 +1205,31 @@ namespace ChessFight.Game
             var listen = Arrow(val, Loc.T("들어 보기"));
             listen.AddToClassList("s2-test");
             listen.clicked += () => { if (VoiceLevel != null) { VoiceEcho = !VoiceEcho; Refresh(); } };
-            refreshers.Add(() =>
+            float lookedAt = float.NegativeInfinity;
+            bool none = false;
+            (string, bool, bool)? drawn = null;
+            void State()
             {
                 bool steam = VoiceLevel != null;
                 string problem = "";
                 try { problem = VoiceProblem?.Invoke() ?? ""; } catch (Exception e) { Debug.LogException(e); }
-                if (problem == "" && !steam && Microphone.devices.Length == 0) problem = Loc.T("마이크가 없어요");
+                // R1168: with Steam too - its voice says nothing of a missing microphone, the meter just stood still. Only a
+                // look at the list of devices: nothing is recorded. The look takes 5 to 40 ms, so there is no second one while
+                // the meter moves.
+                if (lookedAt < 0f || Level <= 0f && Time.unscaledTime - lookedAt >= 5f) { lookedAt = Time.unscaledTime; none = Microphone.devices.Length == 0; }
+                if (problem == "" && none) problem = Loc.T("마이크가 없어요");
+                if (drawn == (problem, steam, VoiceEcho)) return;
+                drawn = (problem, steam, VoiceEcho);
                 note.text = problem;
                 note.style.display = problem != "" ? DisplayStyle.Flex : DisplayStyle.None;
                 meter.style.display = problem == "" ? DisplayStyle.Flex : DisplayStyle.None;
                 listen.SetEnabled(steam);
                 SetText(listen, Loc.T(!steam ? "Steam 필요" : VoiceEcho ? "그만 듣기" : "들어 보기"));
-            });
+            }
+            refreshers.Add(State);
+            // R1168: read again while the page is open. Steam says that an account may not use voice only once the microphone
+            // runs, a moment after the page is drawn; the note then never came (nor when the microphone was pulled out).
+            live.Add(State);
             meter.schedule.Execute(() =>
             {
                 int lit = Mathf.RoundToInt(Mathf.Clamp01(Level) * cells.Length);

@@ -202,7 +202,13 @@ namespace ChessFight.Game
                 Skill(n++, "E", SwordSkillNames.Edge(kind), SwordSkillNames.EdgeLine(kind), CodexSkillMedia.SwordIcon(kind, true, codexTeam), true);
                 var ult = SwordSkillNames.Ultimate?.Invoke(kind) ?? default;
                 if (!string.IsNullOrEmpty(ult.name))
-                    Skill(n++, "Q", ult.name, SwordSkillNames.UltimateLine(kind), CodexSkillMedia.PawnRushArt(ult.file, codexTeam, out bool framed), framed);
+                {
+                    // R1163: Sword Fight's own picture; Pawn Rush's of the same ultimate without one.
+                    bool framed = true;
+                    var art = CodexSkillMedia.SwordUltIcon(kind, codexTeam);
+                    if (art == null) art = CodexSkillMedia.PawnRushArt(ult.file, codexTeam, out framed);
+                    Skill(n++, "Q", ult.name, SwordSkillNames.UltimateLine(kind), art, framed);
+                }
             }
             for (int i = 0; i < SkillCards; i++) Show(cxCards[i].Root, i < n);
             cxCount = Mathf.Min(n, SkillCards);

@@ -75,32 +75,6 @@ def keyed(f,t):
         p,e=shard(s,t); s['o'].location=p; s['o'].rotation_euler=e; s['o'].scale=(1-.012*smooth(CUT,DROP,t),)*3
         for x in('location','rotation_euler','scale'): s['o'].keyframe_insert(x,frame=f)
 # ---------------------------------------------------------------- this film's effects
-def plane(c,eye): d=np.array(eye)-c; d=d/np.linalg.norm(d); x=np.cross(d,V(0,0,1)); x/=np.linalg.norm(x); return x,np.cross(d,x)*-1
-def vring(c,rad,w,col,eye,n=72):                         # a ring that faces the camera
-    X,Y_=plane(c,eye); a=np.linspace(0,2*math.pi,n+1); x=V(-1,-.3,-.1,.1,.3,1); g=V(0,.25,1,1,.25,0); D=np.cos(a)[:,None]*X+np.sin(a)[:,None]*Y_; fx.grid(np.array(c)+(rad+x*w)[:,None,None]*D,(g[:,None,None]*col).repeat(n+1,1))
-def streak(p,q,w,col,eye,tail=False):                    # a line that thins and fades to its ends: brightest near q (a spark), or from p outwards (tail)
-    p,q=np.array(p),np.array(q); n=np.cross(q-p,eye-p); n=n/(np.linalg.norm(n)+1e-9); z=np.linspace(0,1,12); x=V(-1,-.45,-.15,.15,.45,1); g=V(0,.22,1,1,.22,0)
-    wd=(1-z)**.55 if tail else np.clip(z/.75,0,1)**.8*np.clip((1-z)/.25,0,1)**.5; al=(1-z)**.8 if tail else np.clip(z/.75,0,1)**1.2*np.clip((1-z)/.18,0,1)**.7
-    fx.grid(p+(q-p)*z[:,None,None]+n*(x[None,:]*wd[:,None]*w+x[None,:]*1e-4)[...,None],col*(al[:,None]*g[None,:])[...,None])
-def sparks(a,b,n,at,way,speed,spread,col,t,eye,life=(.25,.55),size=.014,seed=0,g=4.9,floor=None):  # bright short lines, thrown and falling
-    for i in range(n):
-        h1,h2,h3,h4,h5=[float(hsh(i*7.13+seed*3.7+q)) for q in(1,2.3,3.1,4.7,5.9)]; s=a+(b-a)*h1; L=life[0]+(life[1]-life[0])*h2; q=t-s
-        if not 0<=q<L: continue
-        p0=np.array(at(s) if callable(at) else at); v=np.array(way(s) if callable(way) else way)*speed*(.4+.8*h3)+V(h4-.5,h5-.5,h2*1.3-.5)*2*spread; f=lambda q:p0+v*(1-math.exp(-1.8*q))/1.8-V(0,0,g*q*q)
-        c,d=f(max(0,q-.05)),f(q); m=np.linalg.norm(d-c)+1e-9; c=d-(d-c)*max(1,.09/m)
-        if floor is not None and d[2]<floor: continue
-        streak(c,d+(d-c)*.15,size*(.80-.4*q/L),col*(2.6*(1-q/L)),eye)
-def star2(c,s,k,glow,core,eye,look,rays=26,seed=0):
-    X=across(eye,look); Y_=plane(c,eye)[1]; fx.dot(c,s*.26,core*3.4*k,eye); fx.dot(c,s*1.0,glow*.55*k,eye)
-    for i in range(rays): h=float(hsh(i*1.7+seed)); w=(i+h)*2*math.pi/rays; L=s*(.35+.75*float(hsh(i+5.3+seed))); streak(c,c+(X*math.cos(w)+Y_*math.sin(w))*L*1.1,.026*s,(glow+core)*.8*k*(.5+.5*h),eye,True)
-    for g in(-1,1): streak(c,c+X*g*s*2.1,.040*s,(glow*.5+core)*1.6*k,eye,True)
-def dust(s,at,rad,seed,t,eye,n=26,col=V(.62,.50,.38),life=.8,rise=.22):
-    a=(t-s)/life
-    if not 0<=a<1: return
-    r=random.Random(seed); at=np.array(at); inn=smooth(0,.06,a)
-    for i in range(n): w=r.uniform(0,6.28); d=r.uniform(.5,1)*rad*(1-(1-a)**3); h=.34*(1-a)**1.5*inn; fx.dot(at+V(math.cos(w)*d,math.sin(w)*d,.10+rise*a*r.random()),.13+.40*a*rad**.5,col*h*.8,eye,h,10)
-def blade(n,t,col,k,eye):                                # light standing on a blade
-    g,d=grip(n,t); fx.line(g+d*.10,g+d*1.02,.13,col[0]*1.1*k,eye,.35,1); fx.line(g+d*.10,g+d*1.02,.03,col[1]*1.6*k,eye,.3,1)
 LEFT=lambda t:hands(t)[1]
 def ribbon2(a,b,t,side=.92):                             # the second sword's afterimage: kit.py's ribbon for the free hand
     global grip; keep=grip; grip=lambda n,q:LEFT(q); ribbon('B',a,b,t,BLACK,side); grip=keep

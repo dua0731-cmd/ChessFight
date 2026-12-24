@@ -1405,13 +1405,14 @@ namespace ChessFight.RagdollLab
 
         static Vector3 HeadOf(RagdollPawn p) => p != null ? p.bodies[(int)BodyId.Head].position : Vector3.zero;
 
-        /// <summary>The floor under a piece, not the piece itself.</summary>
+        /// <summary>The floor under a piece, not the piece itself. R1165: nor the top of its own when it is flattened
+        /// (RagdollPawn.HoldFlatTop): that loose box, 0.42 m up, was taken for its floor, and the piece drawn 0.3 m in the air.</summary>
         static Vector3 FloorUnder(RagdollPawn p)
         {
             Vector3 at = p.Hips.position, floor = at - Vector3.up * p.standHeight;
             float best = float.MaxValue;
             foreach (var hit in Physics.RaycastAll(at + Vector3.up * 0.3f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore))
-                if (hit.distance < best && !hit.collider.GetComponentInParent<RagdollPawn>())
+                if (hit.distance < best && !hit.collider.GetComponentInParent<RagdollPawn>() && !p.IsOwnFlatTop(hit.collider))
                 {
                     best = hit.distance;
                     floor = hit.point;

@@ -88,7 +88,8 @@ namespace ChessFight.PawnRush
             }
             if (pad == null) { GiveCursorBack(); return; }
             TakeCursor();
-            for (int i = 0; i < PawnRushPromotion.Pieces.Length && !EmoteKeys.CtrlHeld; i++)   // Ctrl+number is an emote (R967)
+            // Ctrl+number is an emote (R967); a number typed in the chat is a letter of the line (R1166)
+            for (int i = 0; i < PawnRushPromotion.Pieces.Length && !EmoteKeys.CtrlHeld && !ChatBox.KeysHeld; i++)
                 if ((LegacyKeys.Down(KeyCode.Alpha1 + i) || LegacyKeys.Down(KeyCode.Keypad1 + i))
                     && PawnRushPromoTeam.Offered(pad, PawnRushPromotion.Pieces[i])) Pick(PawnRushPromotion.Pieces[i]);   // (12-05 fun test: a held piece's card is shut)
         }

@@ -270,7 +270,7 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 왕의 반격	Royal Riposte	王之反击	Ответный удар
 꼬치 베기	Skewer Slash	串刺斩	Сквозной удар
 열린 파일 포격	File Barrage	开放线炮击	Обстрел линии
-관통 핀	Piercing Pin	穿透牵制	Связка-укол
+두 칼 던지기	Twin Throw	双剑投掷	Два клинка
 포크 강하	Fork Dive	捉双突袭	Вилка с неба
 (폰은 스킬 없음)	(Pawns have no skill)	（兵没有技能）	(У пешки нет навыка)
 왕의 귀환	King's Return	王者归来	Возврат короля
@@ -303,27 +303,33 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 내 {0} 순위	My {0} rank	我的{0}排名	Мой рейтинг: {0}
 {0}위	#{0}	第 {0} 名	№{0}
 순위 규칙	Ranking rules	排名规则	Правила рейтинга
-폰 러쉬와 소드 파이트는 순위를 따로 집계합니다.	Pawn Rush and Sword Fight are ranked separately.	兵卒冲锋和剑斗分别排名。	У каждого режима свой рейтинг.
-모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다.	Play {0}+ ranked matches in a mode to be ranked in it.	在某模式中进行 {0} 场以上排位赛即可上榜。	Для рейтинга нужно {0}+ рейтинговых матчей.
-봇 없는 {0} 대 {0} 이상의 랜덤 매칭이 순위 판입니다.	Ranked: Quick match, no bots, {0} vs {0} or more.	没有机器人的 {0} 对 {0} 及以上随机匹配即为排位赛。	Рейтинговый матч: быстрая игра без ботов, от {0} на {0}.
-누적 승률 순이며, 같으면 판수가 많은 쪽이 위입니다.	Ordered by overall win rate; ties go to whoever played more.	按累计胜率排序，胜率相同时场数多者在前。	Порядок: процент побед, затем число матчей.
-시즌 없이 누적되며, 이탈하면 패배로 처리됩니다.	No seasons; leaving a match counts as a loss.	无赛季，持续累计；中途退出记为失败。	Без сезонов; выход из матча — поражение.
-{0}일간 쉬어도 순위는 유지되며 '쉬는 중'으로 표시됩니다.	After {0} days away you keep your place, shown as 'Resting'.	{0} 天未游玩仍保留名次，并显示为“休息中”。	После {0} дн. без игр место сохраняется с пометкой «Отдых».
+승패	Record	胜负	Итоги
+순위 판수	Ranked matches	排位场数	Рейтинговые матчи
+{0}판, 승률 {1}%	{0} matches, {1}% won	{0} 场，胜率 {1}%	Матчи: {0}, побед {1}%
+아직 순위 판이 없습니다	No ranked matches yet	还没有排位赛	Рейтинговых матчей пока нет
+대상	Counted	计入	Зачёт
+봇 없는 {0} 대 {0} 이상 랜덤 매칭만 셉니다	Only quick matches with no bots, {0} vs {0} or more	只计入没有机器人的 {0} 对 {0} 及以上随机匹配	Только быстрая игра без ботов, от {0} на {0}
+조건	Needed	条件	Условие
+그 모드의 순위 판을 {0}판 이상 하면 오릅니다	{0}+ ranked matches in that mode	该模式 {0} 场以上排位赛	От {0} рейтинговых матчей в этом режиме
+순서	Order	排序	Порядок
+승률 순이며, 같으면 판수가 많은 쪽이 먼저입니다	Win rate, then most matches	累计胜率，相同时场数多者在前	Процент побед, затем число матчей
+이탈	Leaving	退出	Выход
+패배로 처리합니다	Counts as a loss	记为失败	Засчитывается поражение
+휴식	Breaks	休息	Перерыв
+{0}일을 쉬어도 순위가 유지됩니다	You keep your rank after {0} days away	{0} 天未游玩仍保留名次	Место сохраняется и после {0} дней
+갱신	Updated	更新	Данные
+경기가 끝날 때마다 갱신합니다	After every match	每场比赛结束后	После каждого матча
+기물	Piece	棋子	Фигура
+판수	Matches	场数	Матчи
+승수	Wins	胜场	Победы
+내 주변 보기	See nearby	查看附近	Кто рядом
 순위표	Rankings	排行榜	Лидеры
 내 주변	Nearby	我的附近	Рядом
-플레이어 (가장 많이 쓴 기물)	Player (most played piece)	玩家（最常用棋子）	Игрок (самая частая фигура)
-누적 승률	Win rate	累计胜率	Процент побед
-순위 판 전적	Ranked (wins)	排位赛战绩	Матчи (победы)
 마지막 경기	Last match	最近比赛	Последний матч
-Steam 순위표는 경기가 끝날 때마다 갱신됩니다	The Steam leaderboard updates after every match	Steam 排行榜在每场比赛结束后更新	Таблица лидеров Steam обновляется после каждого матча
 {0}승 {1}패 {2}무	{0} W {1} L {2} D	{0} 胜 {1} 负 {2} 平	{0} В {1} П {2} Н
 {0}승 {1}패	{0} W {1} L	{0} 胜 {1} 负	{0} В {1} П
 {0}판	{0} matches	{0} 场	{0}
 순위 판 {0}판을 더 하면\n순위에 오릅니다	{0} more ranked\nmatches to go	再进行 {0} 场排位赛\n即可上榜	Ещё {0} рейтинговых\nматчей до рейтинга
-현재 승률 {0}% ({1})\n{2}판을 채우면 그때 승률로 순위에 오릅니다	Win rate now {0}% ({1})\nAt {2} matches you're ranked with that win rate	当前胜率 {0}%（{1}）\n满 {2} 场后按当时胜率上榜	Сейчас побед {0}% ({1})\nПосле {2} матчей вы попадёте в рейтинг с этим процентом
-승률 <color=#F3EBDD>{0}%</color>	Win rate <color=#F3EBDD>{0}%</color>	胜率 <color=#F3EBDD>{0}%</color>	Доля побед <color=#F3EBDD>{0}%</color>
-{0}판 {1}	{0} matches, {1}	{0} 场 {1}	Матчи: {0}, {1}
-{0}판 {1}%, {2}	{0} matches {1}%, {2}	{0} 场 {1}%，{2}	Матчи: {0}, {1}%, {2}
 Steam에 연결하면 순위를 볼 수 있습니다	Connect to Steam to see the rankings	连接 Steam 后即可查看排名	Подключитесь к Steam, чтобы увидеть рейтинг
 순위를 불러오는 중입니다…	Loading rankings…	正在加载排名…	Загрузка рейтинга…
 Steam 순위표를 불러오지 못했습니다	Couldn't load the Steam leaderboard	无法加载 Steam 排行榜	Не удалось загрузить таблицу лидеров Steam
@@ -377,7 +383,7 @@ Steam 순위표를 받지 못했어요. 잠시 뒤에 다시 볼게요.	Couldn't
 승리	Winner	胜利	Победитель
 {0}위 {1}	#{0} {1}	第 {0} 名 {1}	№{0} {1}
 점수 흐름	Score	得分走势	Счёт
-내가 떨어짐	My falls	我的坠落	Мои падения
+내가 떨어짐	My falls	我的坠落	Падения
 떨어뜨림	Knockouts	击落	Сбросы
 나와 관련된 장외	Knockouts and falls involving me	与我相关的出界	Сбросы и падения с моим участием
 {0} 님을 떨어뜨림	Knocked out {0}	击落了 {0}	Сбросил игрока {0}
@@ -1642,9 +1648,9 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 바꾸지 않고 로비로 돌아갑니다. Esc 키로도 됩니다.	Goes back to the lobby without changing anything. The Esc key works too.	不作更改，返回大厅。也可以按 Esc 键。	Возвращает в лобби без изменений. Можно и клавишей Esc.
 매칭은 그대로 계속됩니다. 연습장을 누르면 파티와 함께 들어가 놀며 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.	Matchmaking keeps going. Click Practice Yard to go in with your party and play while you wait. When a match is found you're taken to it automatically.	匹配会继续进行。点击练习场即可与小队一起进去边玩边等，找到对手后会自动进入对局。	Поиск продолжается. Нажмите «Тренировочный двор», чтобы войти с группой и скоротать ожидание: когда матч найдётся, вас перенесёт туда автоматически.
 매칭은 그대로 계속됩니다. 이 카드를 누르면 연습장으로 가는 버튼이 나옵니다. 놀며 기다리면 상대를 찾았을 때 자동으로 경기로 이동합니다.	Matchmaking keeps going. Click this card for the button to the Practice Yard. Play while you wait, and when a match is found you're taken to it automatically.	匹配会继续进行。点击此卡片会出现前往练习场的按钮。边玩边等，找到对手后会自动进入对局。	Поиск продолжается. Нажмите эту карточку, и появится кнопка на тренировочный двор. Когда матч найдётся, вас перенесёт туда автоматически.
-# --- R1135: the lobby's front and its pages 기물 도감, 도전과제 and 꾸미기 (NetworkHudView.Front / Codex / Goals / Dress / Near, CourtCloset)
+# --- R1135: the lobby's front and its pages 기물 도감, 도전과제 and 상점 (꾸미기 until R1164; NetworkHudView.Front / Codex / Goals / Dress / Near, CourtCloset)
 도전과제	Challenges	挑战	Испытания
-꾸미기	Customize	装扮	Облик
+상점	Shop	商店	Магазин
 파티 초대	Party invite	小队邀请	Приглашение в группу
 도전과제 달성!	Challenge complete!	挑战达成！	Испытание выполнено!
 다음 도전과제	Next challenge	下一个挑战	Следующее испытание
@@ -1655,7 +1661,7 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 달성 보상	Reward	达成奖励	Награда
 {0} 달성 완료	{0} complete	{0} 已达成	{0}: выполнено
 {0} ({1}회 남음)	{0} ({1} to go)	{0}（还差 {1} 次）	{0} (осталось {1})
-꾸미기에서 보기	View in Customize	在装扮中查看	Открыть в «Облике»
+상점에서 보기	View in Shop	在商店中查看	Открыть в магазине
 첫 대국	First Match	首场对局	Первый матч
 다섯 판의 우정	Five Together	五局情谊	Пять матчей
 왕좌까지 한 걸음	One Step to the Throne	王座在望	Шаг до трона
@@ -1760,11 +1766,11 @@ Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назна�
 잠시 실례	Pardon Me	失陪了	Прошу простить
 여왕의 진노	Queen's Wrath	女王之怒	Гнев королевы
 위쪽 메뉴	The top menu	上方菜单	Меню сверху
-기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 꾸미기에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills, your challenges and their rewards, your past matches and the Steam leaderboards. Spend the crowns you earn by finishing matches on items in Customize. Press Lobby to come back here.	查看每种棋子的技能、挑战与奖励、过往对局和 Steam 排行榜。打完对局可获得王冠，用它在装扮中购买并装备物品。点击大厅返回此画面。	Навыки фигур, испытания и награды, прошлые матчи и таблицы лидеров Steam. За доигранные матчи дают короны: тратьте их в «Облике». Нажмите «Лобби», чтобы вернуться сюда.
+기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 상점에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills, your challenges and their rewards, your past matches and the Steam leaderboards. Spend the crowns you earn by finishing matches on items in the Shop. Press Lobby to come back here.	查看每种棋子的技能、挑战与奖励、过往对局和 Steam 排行榜。打完对局可获得王冠，用它在商店中购买并装备物品。点击大厅返回此画面。	Навыки фигур, испытания и награды, прошлые матчи и таблицы лидеров Steam. За доигранные матчи дают короны: тратьте их в магазине. Нажмите «Лобби», чтобы вернуться сюда.
 # --- R1135: the rides in the practice yard and their keys (PracticeYard/YardRide.cs, SettingsWindow)
 발밑에 장착한 스프레이를 남깁니다.	Leaves your spray on the ground at your feet.	在脚下留下已装备的喷漆。	Оставляет граффити у ваших ног.
 연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다.	Gets on and off the horse or the cart in the practice yard. The duck opens by itself when you touch water.	在练习场骑上或离开木马、大炮车。小鸭会在入水时自动展开。	Сесть на лошадку или тележку и слезть в тренировочном дворе. Уточка раскрывается сама в воде.
-꾸미기에서 탈것을 먼저 장착하세요	Equip a ride in Customize first	请先在装扮中装备坐骑	Сначала выберите транспорт в «Облике»
+상점에서 탈것을 먼저 장착하세요	Equip a ride in the Shop first	请先在商店中装备坐骑	Сначала выберите транспорт в магазине
 오리 둥둥!   이동 키로 헤엄치기   R 출발점으로	Floating Duck!   Move keys to paddle   R to the start	漂浮小鸭！   移动键划水   R 回到起点	Уточка!   Клавиши движения: плыть   R: к старту
 이동 키로 운전   {0} 내리기   R 출발점으로	Move keys to drive   {0} Get off   R to the start	移动键驾驶   {0} 下车   R 回到起点	Клавиши движения — ехать   {0} — слезть   R — к старту
 평평한 땅에서만 탈 수 있습니다	You can only get on where the ground is level	只能在平地上乘坐	Садиться можно только на ровном месте
@@ -1776,10 +1782,10 @@ Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назна�
 빛의 사슬로 모든 적을 판 가운데로 끌어와 거대한 성검으로 날려 버린다	Chains of light drag every enemy to the middle, and a giant holy sword sends them flying	用光之锁链把所有敌人拖到棋盘中央，再用巨大的圣剑将其击飞	Цепи света стягивают врагов в центр, и огромный святой меч сметает их
 클릭한 곳으로 거듭 높이 뛰어올라 적을 밟아 날린다	Leaps high to each spot you click, stomping enemies and sending them flying	连续高高跃向点击的位置，踩踏敌人并将其击飞	Раз за разом прыгает туда, куда вы щёлкнете, топчет врагов и отбрасывает их
 폰은 스킬이 없다	Pawns have no skill	兵没有技能	У пешек нет навыков
-적의 칼 한 번을 막아 내고, 주위의 적을 밀쳐 낸다	Blocks one enemy slash and shoves everyone around away	挡下敌人的一次斩击，并推开周围的敌人	Отражает один удар врага и отталкивает всех вокруг
+적의 칼 한 번을 막아 내고, 앞쪽의 적을 크게 베어 밀쳐 낸다	Blocks one enemy slash, then a wide cut shoves away enemies in front	挡下敌人的一次斩击，再挥出一记大斩推开前方的敌人	Отражает один удар врага и широким взмахом отталкивает тех, кто впереди
 겨눈 방향으로 길게 찔러 한 줄의 적을 밀친다. 멀수록 약하다	A long thrust where you aim that shoves a line of enemies, weaker the farther they are	朝瞄准方向长刺，推开一条线上的敌人，距离越远越弱	Длинный выпад в сторону прицела отталкивает врагов на линии: чем дальше, тем слабее
 앞으로 충격파를 쏘아 벽이나 기물에 막힐 때까지 한 줄을 민다	Sends a shockwave ahead that pushes a whole line until a wall or a piece stops it	向前发出冲击波，推开一整条线，直到被墙或棋子挡住	Пускает вперёд ударную волну: она толкает всех на линии, пока её не остановит стена или фигура
-두 손을 대각선으로 뻗어 한 점의 적을 붙잡고, 발을 묶어 느리게 한다	Reaches out both hands on the diagonals, grabs whoever is where they meet and slows them	双手沿斜线伸出，抓住交点上的敌人并使其减速	Тянет обе руки по диагоналям, хватает врага там, где они сходятся, и замедляет его
+두 칼을 던져 겨눈 곳에서 X자로 베고, 맞은 적을 밀쳐 낸다	Throws two swords that cut an X where you aim and shove away enemies they hit	投出双剑，在瞄准处交叉斩出X形，并推开命中的敌人	Бросает два меча: они рубят крест-накрест там, куда вы целитесь, и отталкивают врагов
 고른 자리로 뛰어내려 그 앞 두 칸의 적을 맞혀 넘어뜨린다	Leaps to the spot you pick and knocks down enemies on the two squares ahead	跳到选定的位置，击倒前方两格的敌人	Прыгает на выбранное место и сбивает врагов на двух клетках впереди
 떨어질 때 칼을 벽에 박고 매달렸다가 다시 올라와 주위를 민다	When falling, stabs the wall, hangs on, climbs back up and shoves everyone around	坠落时把剑插进墙壁挂住，再爬上来推开周围的敌人	Падая, вонзает меч в стену, повисает, взбирается обратно и расталкивает всех вокруг
 가장자리 가까이의 적에게 날아가 베어 밖으로 쳐낸다	Flies at an enemy near the edge and slashes them off the board	飞向靠近边缘的敌人，一剑将其击出场外	Летит к врагу у края и ударом сбрасывает его с доски

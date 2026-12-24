@@ -291,6 +291,7 @@ namespace ChessFight.Game
             }
             if (tab == LobbyTab.Codex) RefreshCodex();
             CloseRecordDetail();   // R742: a tab always opens on its own first view
+            ShowRules(false);
             if (tab == LobbyTab.Record) { recordPageAt = 0; RefreshRecord(); }
             if (tab == LobbyTab.Rank) OpenRanking();
             if (tab == LobbyTab.Goals) { CourtCloset.SeenNews(); RefreshGoals(); }   // R1142: the dot by its name
@@ -302,6 +303,8 @@ namespace ChessFight.Game
         void PageKeys()
         {
             if (Tab == LobbyTab.Codex) CodexKeys();
+            else if (Tab == LobbyTab.Record) RecordKeys();
+            else if (Tab == LobbyTab.Rank) RankKeys();
             else if (Tab == LobbyTab.Goals) GoalKeys();
             else if (nearOpen) NearKeys();
             else if (Tab == LobbyTab.Dress) DressKeys();
@@ -493,6 +496,7 @@ namespace ChessFight.Game
                 var main = Element("rc-main-cell", row.Root);
                 row.Main = Text("", "rc-main", main);
                 row.Sub = Text("", "rc-sub", main);
+                KeepIn(row.Sub, () => main.contentRect.width, 14f, 12f);   // R1161: two-digit numbers in it, a 4:3 window
                 row.When = Text("", "rc-when", row.Root);
                 Text(Loc.T("자세히 보기"), "rc-hint", row.Root);   // R802: under the pointer, in the time's place
                 var next = new MenuMarks.IconMark(MenuMarks.Icon.Next, 2.4f);
@@ -520,6 +524,16 @@ namespace ChessFight.Game
             Text(Loc.T("온라인 경기만 기록됩니다. 통계는 Steam에, 최근 경기 목록은 이 PC에 저장됩니다."), "rc-note", notes);
             Text(Loc.F("방 생성 판은 승률에 넣지 않고 따로 모으며, 최근 {0}판까지 보관합니다.", RecordBook.Kept), "rc-note", notes);
             BuildRecordDetail(list);
+        }
+
+        // R1161: ← → turn the list's pages, as its ‹ › do.
+        void RecordKeys()
+        {
+            int by = LegacyKeys.Down(KeyCode.RightArrow) ? 1 : LegacyKeys.Down(KeyCode.LeftArrow) ? -1 : 0;
+            if (by == 0 || RecordDetailOpen || !Visible(rcPager) || !(by > 0 ? rcNext : rcPrev).enabledSelf) return;
+            MenuSound.Play(MenuSound.Kind.Page);
+            recordPageAt += by;
+            RefreshRecord();
         }
 
         // The first of the page numbers shown: a window of PageNumbers that follows the page.

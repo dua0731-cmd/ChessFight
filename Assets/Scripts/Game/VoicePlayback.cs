@@ -48,6 +48,26 @@ namespace ChessFight.Game
             speaker.Stream.Write(pcm, bytes, gain, Time.realtimeSinceStartupAsDouble);
         }
 
+        // R1168: sound of this speaker's was lost on the way (SteamVoice.Missed).
+        public void Missing(ulong id, int bytes)
+        {
+            if (speakers.TryGetValue(id, out var speaker)) speaker.Stream.Missing(bytes);
+        }
+
+        void OnEnable() => AudioSettings.OnAudioConfigurationChanged += OutputChanged;
+        void OnDisable() => AudioSettings.OnAudioConfigurationChanged -= OutputChanged;
+
+        // R1168: another output device (a headset put in or taken out). Unity stops every source and empties the clips made in
+        // code, so whoever was talking went silent until they had said nothing for IdleSeconds. All is made anew, at the new
+        // device's rate, with the next piece.
+        void OutputChanged(bool deviceWasChanged)
+        {
+            Clear();
+            if (silence != null) Destroy(silence);
+            silence = null;
+            outputRate = 0;
+        }
+
         Speaker Create(ulong id)
         {
             var host = new GameObject("Voice " + id);

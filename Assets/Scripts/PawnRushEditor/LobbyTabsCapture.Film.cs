@@ -10,7 +10,7 @@ using UnityEngine;
 namespace ChessFight.PawnRush.Editor
 {
     // A film of 매칭 시작 pressed and called off again: the start's show, the lobby block's flight to the top centre (StationFlight.cs)
-    // and back, in 폰 러쉬 (film_net) and 소드 파이트 (film_cut). Only when asked for: -Only film_net_,film_cut_ (or with -Language
+    // and back, in 폰 러쉬 (film_net) and 소드 파이트 (film_cut), and one of another mode picked (film_pick). Only when asked for: -Only film_net_,film_cut_ (or with -Language
     // "ko=film_net_"). Every moment is held and drawn by itself at 60 a second, so the film is as smooth as the game however slow the
     // drawing is: <folder>/film_net.mp4, with every third picture beside it.
     public static partial class LobbyTabsCapture
@@ -53,6 +53,14 @@ namespace ChessFight.PawnRush.Editor
                 }
                 for (int i = 0; i < 24; i++) { bool first = i == 0; yield return One(() => { if (first) hud.HoldStation(-1f); }); }
             }
+            // R1169: the other mode picked, there and back: its medallion large, then on its way to its seal.
+            int k = 0;
+            foreach (string mode in new[] { GameModes.SwordFight.Key, GameModes.KingRush.Key })
+                for (int i = 0; i < 108; i++)
+                {
+                    float at = i / (float)FilmRate;
+                    yield return ($"film_pick_{k++:000}", () => { if (at == 0f) hud.Render(Picking(mode, mode == GameModes.SwordFight.Key ? 4 : 5, true)); hud.PreviewPick(at); });
+                }
         }
 
         static void FilmFrame(string name, Texture2D picture)
