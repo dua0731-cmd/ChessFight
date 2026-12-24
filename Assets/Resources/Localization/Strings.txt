@@ -1760,7 +1760,7 @@ Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назна�
 벼랑 끝에 몰리면 적 뒤로 뛰어넘어 벼랑 쪽으로 차 낸다	Cornered at the edge, leaps behind the enemy and kicks them towards the drop	被逼到边缘时，跃到敌人身后，把其踢向悬崖	Прижатый к краю, перепрыгивает врага и пинает его к обрыву
 두 걸음 내닫는다. 곧게 부딪힌 적은 살짝 밀린다	Dashes two steps ahead. An enemy hit head-on is nudged back	向前冲出两步，正面撞到的敌人会被轻轻推开	Рывок на два шага вперёд. Врага на пути слегка отталкивает
 앞 대각선의 적에게 뛰어들어 박치기	Lunges at an enemy on the diagonal ahead and headbutts them	扑向斜前方的敌人并用头撞击	Бросается на врага по диагонали впереди и бьёт его головой
-앞 대각선의 적을 박치기로 1초간 넘어뜨린다	Headbutts an enemy on the diagonal ahead and floors them for 1 second	用头撞击斜前方的敌人，使其倒地1秒	Бьёт головой врага по диагонали впереди и валит его на 1 секунду
+앞 대각선의 적을 박치기로 1.5초간 넘어뜨린다	Headbutts an enemy on the diagonal ahead and floors them for 1.5 seconds	用头撞击斜前方的敌人，使其倒地1.5秒	Бьёт головой врага по диагонали впереди и валит его на 1,5 секунды
 적에게 밧줄을 걸어 붙잡는다. 낭떠러지에서는 함께 끌려갈 수 있다	Ropes an enemy and holds them. At a drop you can be dragged down together	用绳索套住敌人。在悬崖边可能会被一起拖下去	Набрасывает верёвку на врага и держит его. У обрыва может утянуть и вас
 힘세지기	Mighty	力大无穷	Силач
 15초 동안 힘이 센다. 적을 들어 던진다	Strong for 15 seconds: picks enemies up and throws them	15 秒内力气大增，可以举起敌人并扔出去	15 секунд невероятной силы: поднимает врагов и швыряет их
