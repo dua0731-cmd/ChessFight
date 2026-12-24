@@ -504,6 +504,15 @@ namespace ChessFight.PawnRush
             lineSlide = sliding;
         }
 
+        /// <summary>The dressing's look for the line: a flat strip in place of its box (made for the box's size), and other materials for its three states.</summary>
+        public void Repaint(Func<Vector3, Mesh> strip, Material rest, Material glow, Material sliding)
+        {
+            lineRest = rest;
+            lineGlow = glow;
+            lineSlide = sliding;
+            if (line != null && line.TryGetComponent<MeshFilter>(out var filter)) filter.sharedMesh = strip(line.transform.localScale);
+        }
+
         public int State(double time)
         {
             RookRampartTimes.Slide(time, delay, slide, out int state);

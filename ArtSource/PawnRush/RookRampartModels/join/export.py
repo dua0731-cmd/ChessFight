@@ -39,7 +39,7 @@ COLOUR_META, NORMAL_META = ("Assets/Art/RoyalClockTower/Textures/CT_Stone_%s.png
 MATERIAL = "Assets/Resources/RoyalClockTower/Materials/CT_Stone.mat"
 CHUNK = 18.0  # a long wall is drawn in pieces about this long, so that only the near ones are drawn whole
 SIZES = dict(wall=2048, tower=2048, gate=2048, siege=2048, rock=2048)  # pictures wider than 1024
-EDGE = dict(x=(-34.0, 6.0), z=(-0.5, 23.5))  # the picture that says how far the bare earth's edge is (RR_Ground.shader) lies over this
+EDGE = dict(x=(-34.0, 36.0), z=(-0.5, 64.0))  # the picture that says how far the bare earth's edge is (RR_Ground.shader) lies over this
 SHADER = ART + "/Shaders/RR_Ground.shader"
 WATER, WAVES = "Assets/Art/PawnRushMap/Shaders/PR_Water.shader", "Assets/Art/PawnRushMap/Resources/PR_Water_Normal.png"  # the other maps' water
 FAR = ("wall", "tower", "gate", "rook", "ladder", "siege", "knight", "wheel", "planks", "roof", "rock", "bush")  # the generated pieces; the floors' pictures repeat as well
@@ -146,8 +146,8 @@ def mesh(name, parts):
     return len(t)
 
 
-def fbx(path, objects):
-    """objects: name -> [(material, soup)]; -> triangles"""
+def fbx(path, objects, readable=False):
+    """objects: name -> [(material, soup)]; readable: the game's code joins its points (RookRampartChains.cs); -> triangles"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     n = sum(mesh(k, v) for k, v in objects.items())
     here = os.path.join(REPO, path)
@@ -167,7 +167,7 @@ def fbx(path, objects):
         embed_textures=False,
         colors_type="LINEAR",
     )
-    meta(path, MODEL_META, isReadable=0)
+    meta(path, MODEL_META, isReadable=int(readable))
     folders(path)
     print("%-62s %8d triangles in %3d objects, %5.1f MB" % (path[len(GAME) + 1 :], n, len(objects), os.path.getsize(here) / 1e6), flush=True)
     return n
@@ -221,7 +221,7 @@ def castle(folder, have, total):
 def devices(have, total):
     near, far = O.devices(have)
     for n in near:
-        total[0] += fbx("%s/Models/devices/%s.fbx" % (GAME, n), {n: near[n]})
+        total[0] += fbx("%s/Models/devices/%s.fbx" % (GAME, n), {n: near[n]}, n == "chain")
         if len(far[n][0][1]) < len(near[n][0][1]):
             total[1] += fbx("%s/Models/devices/LOD/%s_LOD1.fbx" % (GAME, n), {n: far[n]})
 
@@ -352,11 +352,11 @@ def ground(folder):
         g[n] = png("%s/Textures/RR_%s_Albedo.png" % (ART, n.capitalize()), im, 1024, COLOUR_META, "colour", aniso=8)
         looks[n] = G.linear(im).reshape(-1, 3).mean(0)
     (x0, x1), (z0, z1) = EDGE["x"], EDGE["z"]
-    w, h = 512, 256
+    w, h = 1024, 1024
     X, Z = np.meshgrid(x0 + (np.arange(w) + 0.5) * (x1 - x0) / w, z1 - (np.arange(h) + 0.5) * (z1 - z0) / h)
     im = np.clip((0.5 - P.earth(X, Z) / 3) * 255 + 0.5, 0, 255).astype(np.uint8)
     assert not np.concatenate([im[0], im[-1], im[:, 0], im[:, -1]]).any()  # the lawn goes on beyond it
-    e = png(ART + "/Textures/RR_GroundEdge.png", im, w, COLOUR_META, "metres", sRGBTexture=0, textureCompression=0, wrapU=1, wrapV=1)
+    e = png(ART + "/Textures/RR_GroundEdge.png", im, w, COLOUR_META, "metres", sRGBTexture=0, textureCompression=0, textureType=10, singleChannelComponent=1, wrapU=1, wrapV=1)
     for name, earth, edge, bare, slow in (("RR_Lawn", "earth", e, 0, P.SLOW), ("RR_Meadow", "earth", None, 0, LA.SLOW), ("RR_Ditch", "ditch", None, 1, P.SLOW)):
         colours = {"_EdgeBox": (x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)), "_Slow": (*slow, 0, 0)}
         for slot, n, m in (("_Grass", "grass", "grass"), ("_Earth", "earth", earth)):

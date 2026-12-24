@@ -18,6 +18,8 @@ RUNGS = (0.2756, 0.2965)  # the long ladder's lowest rung and the step between t
 HATCH = [-1.5, 1.5, -1.5]  # x of the ladders up to floors 2, 3, 4; each through a hatch 1.3 m wide, 1.0 .. 2.6 m south of the middle
 ROOF = dict(x=9.75, y=33.45, z=105.0, pole=2.9, top=44.2)  # the gatehouse's two blue roofs; the pennants' poles on them end at `top` (RookRampartFlags.cs)
 CRANE = dict(crown=3.75, floor=0.95, merlon=1.2, body=2.15, foot=2.6, low=-7.0)  # the ridden rook: its floor lies at y 0
+RING = dict(at=(-0.8812, 2.6949, -0.0601), out=(-0.9844, 0.1758, 0.0033), round=0.3233, bar=0.1117)  # an iron ring on the knight's collar, in the knight's frame
+LINK = dict(long=0.8, wide=0.54, eye=(1.4, 0.25), first=0.884, pitch=0.525, over=2.9)  # the cranes' chains, as RookRampartChains.cs lays them
 
 
 def flipped(s, axis):
@@ -175,6 +177,56 @@ def crane_rook(t, seed=8):
     return joined([body, crown])
 
 
+def link(knight):
+    """a link of the cranes' chains, standing along y: the quarter of the ring on the knight's collar that lies free of the neck, four times, its two bows
+    drawn apart"""
+    r = RING
+    w = np.array(r["out"]) / np.linalg.norm(r["out"])
+    v = np.array([0, 1, 0]) - w * w[1]
+    v /= np.linalg.norm(v)
+    M = np.stack([np.cross(v, w), v, w]).astype(np.float32)
+    s = S.Soup((knight.P - np.float32(r["at"])) @ M.T, knight.N @ M.T, knight.UV).cut(1, 0, -1).cut(2, 0, 1)
+    off = np.hypot(np.hypot(s.P[..., 0], s.P[..., 1]) - r["round"], s.P[..., 2]) - r["bar"]
+    s = s.pick((np.abs(off) < 0.05).all(1))
+    out = r["round"] + r["bar"]
+    k = LINK["wide"] / 2 / out
+    apart = LINK["long"] / 2 / k - out
+    s = K.spread(s, 1, [-1, -0.05, 0], [-1 - apart, -0.05 - apart, 0])
+    n = s.N.copy()
+    for a in (1, 2):  # where a quarter meets its likeness neither leans over
+        n[np.abs(s.P[..., a]) < 1e-4, a] = 0
+    s = S.Soup(s.P * np.float32(k), n / np.linalg.norm(n, axis=-1, keepdims=True), s.UV)
+    s = joined([s, flipped(s, 2)])
+    return joined([s, flipped(s, 1)])
+
+
+def strand(link, foot, top):
+    """the chain that hangs along the grey box's rod from `top` to its load at `foot`, for the look pictures: RookRampartChains.cs"""
+    foot, top = np.float64(foot), np.float64(top)
+    d = (top - foot) / np.linalg.norm(top - foot)
+    size, up = LINK["eye"]
+    n = int((np.linalg.norm(top - foot) + LINK["over"] / d[1] - LINK["first"]) / LINK["pitch"]) + 1
+    out = [S.Soup(link.P * np.float32(size) + np.float32([0, up, 0]), link.N, link.UV)]
+    out += [moved(link if i % 2 else D.turned(link, 90), y=LINK["first"] + i * LINK["pitch"]) for i in range(n)]
+    s = D.axes(joined(out), toward(d))
+    return moved(s, *foot)
+
+
+def toward(d):
+    """the turn that brings y to the direction d, x as near to x as may be"""
+    x = np.array([1.0, 0, 0]) if abs(d[0]) < 0.9 else np.array([0, 0, 1.0])
+    u = x - d * d.dot(x)
+    u /= np.linalg.norm(u)
+    return np.stack([u, d, np.cross(u, d)], 1)
+
+
+def strut(post, a, b, thick):
+    """a square beam from the point a to the point b"""
+    a, b = np.float64(a), np.float64(b)
+    long = np.linalg.norm(b - a)
+    return moved(D.axes(timber(post, long, thick, thick), toward((b - a) / long)), *a)
+
+
 def slotted(shell):
     """the siege tower's outside with a slot in its roof's front edge, where the bridge stands when it is drawn up, and open below, where its crew walks"""
     c, down = shell.P.mean(1), np.cross(shell.P[:, 1] - shell.P[:, 0], shell.P[:, 2] - shell.P[:, 0])
@@ -277,11 +329,32 @@ def rail(ladder, length, thick):
     return S.Soup(s.P * np.float32([thick, length / hi[1], thick]), s.N, s.UV)
 
 
+def forked(ladder, length=4.6):
+    """a rook defender's pole, its middle at the origin: a round pole whose lower end parts in two (what stands off from a ladder's rail)"""
+    s = [moved(rail(ladder, length, 0.8), y=-length / 2)]
+    for k in (-1, 1):
+        s.append(moved(D.axes(rail(ladder, 0.75, 0.62), toward(np.array([np.sin(np.radians(30)) * k, -np.cos(np.radians(30)), 0]))), y=0.12 - length / 2))
+    return joined(s)
+
+
+def cart(planks, wheel, ladder, floor=1.7):
+    """what runs on a gantry's two beams and lets the chains down between them: a floor of boards on four wheels, on it two drums on one axle. y 0 is the grey
+    box's trolley, 0.7 m under the beams' lower side; floor: the beams' upper side from there"""
+    k = lambda wide, across: np.array([wide / 0.95, across / 4, across / 4])  # noqa: E731
+    small, drum = (wheel.moved(lambda p, k=k(*size): p * k) for size in ((0.42, 1.0), (0.62, 1.7)))
+    wheels = [moved(small, x, floor + 0.5, z) for x in (-2.2, 2.2) for z in (-1.0, 1.0)]
+    top = floor + 1.25
+    wheels += [moved(D.axes(drum, toward(np.array([0, np.cos(a), np.sin(a)]))), x, top + 0.55, 0) for x, a in ((-0.85, 0.0), (0.85, 0.4))]
+    axle = moved(D.axes(rail(ladder, 3.2, 1.2), toward(np.array([1.0, 0, 0]))), -1.6, top + 0.55, 0)
+    return [("planks", boards(planks, -2.75, 2.75, -1.55, 1.55, top, 0.3, sets=2)), ("wheel", joined(wheels)), ("ladder", axle)]
+
+
 def lighter(have):
-    """still lighter copies of two pieces, for what hangs or stands in great numbers. pieces.npz brings them along: making them needs more than Blender"""
+    """still lighter copies of some pieces, for what hangs or stands in great numbers. pieces.npz brings them along: making them needs more than Blender"""
     return dict(
         ladder=light.half(have["ladder"]["far"], 0.4),
         post=light.half(leg(have["siege"]["soup"]), 0.45, round_=False),
+        link=light.half(link(have["knight"]["soup"]), 0.35),
     )
 
 
@@ -308,14 +381,17 @@ def devices(have):
             "crane_rook": [("rook", crane_rook(t))],
             "knight": [("knight", g("knight"))],
             "treadwheel": [("wheel", g("wheel"))],
-            "trolley": [("planks", boards(planks, -2.5, 2.5, -1.1, 1.1, 0.35, 0.7))],
+            "trolley": cart(planks, have["wheel"]["far"], ladder),  # high up and small: light wheels will do
+            "forked_pole": [("ladder", forked(less["ladder"]))],
             # the king's banner hangs from a pole along z, where its rungs sat turned to the wall; the pennants' poles stand
             "banner_rod": [("ladder", moved(D.axes(rail(ladder, 5.8, 0.8), [[-1, 0, 0], [0, 0, 1], [0, 1, 0]]), z=-2.9))],
             "pennant_pole": [("ladder", moved(D.axes(rail(ladder, 3.6, 0.6), [[-1, 0, 0], [0, 1, 0], [0, 0, -1]]), y=-1.8))],
         }
         return out
 
-    return made(False), made(True)
+    near, far = made(False), made(True)
+    near["chain"] = far["chain"] = [("knight", less["link"])]  # one link
+    return near, far
 
 
 # ---------------------------------------------------------------- where the grey box puts them (RookRampartBuilder), x east, y up, z north
@@ -338,6 +414,22 @@ def wall3_face(x):
     return on((-63.0, 96.0), (-15.0, 105.0), x)
 
 
+def gantry(post, x):
+    """a crane's frame: four legs, a tie on every two of them, two beams over the yard on the ties, and knees that keep it upright"""
+    zs, zn = wall2_inner(x) - 7.5, wall3_face(x) + 9.4
+    beam = lambda length, w, d: timber(post, length, w, d, 1.5 * max(w, d) / 0.6)  # noqa: E731
+    s = []
+    for e in (-2.2, 2.2):
+        for z, y, way in ((zs, FLOOR2, 1), (zn, FLOOR3, -1)):
+            s.append(moved(beam(BEAM - 0.7 - y, 0.7, 0.7), x + e, y - 0.05, -z))
+            s.append(strut(post, (x + e, BEAM - 2.7, -z), (x + e, BEAM + 0.25, -(z + way * 2.8)), 0.42))
+            s.append(strut(post, (x + e, BEAM - 2.5, -z), (x + e * 0.12, BEAM - 0.45, -z), 0.4))
+        s.append(moved(lying(beam(zn - zs + 2.6, 0.74, 1.0), "z"), x + e, BEAM + 0.5, -(zs - 1.3)))
+    for z in (zs, zn):
+        s.append(moved(lying(beam(6.2, 0.74, 0.74), "x"), x - 3.1, BEAM - 0.37, -z))
+    return joined(s)
+
+
 def statics(have, far=False):
     """what stands still beside the castle, in the section's frame (z south): name -> (material, soup)"""
     g = lambda n: have[n]["far" if far else "soup"]  # noqa: E731
@@ -349,16 +441,15 @@ def statics(have, far=False):
     post = leg(have["siege"]["soup"])
     if far:
         post = (have.get("lighter") or lighter(have))["post"]
-    for n, x in zip(("rook", "knight"), CRANES):
-        zs, zn = wall2_inner(x) - 7.5, wall3_face(x) + 9.4
-        s = []
-        for e in (-2.2, 2.2):
-            s.append(moved(timber(post, BEAM - FLOOR2 + 0.13, 0.56, 0.56), x + e, FLOOR2 - 0.05, -zs))
-            s.append(moved(timber(post, BEAM - FLOOR3 + 0.13, 0.56, 0.56), x + e, FLOOR3 - 0.05, -zn))
-            s.append(moved(lying(timber(post, zn - zs + 1.4, 0.5, 0.72), "z"), x + e, BEAM + 0.35, -(zs - 0.7)))
-        for z in (zs, zn):
-            s.append(moved(lying(timber(post, 4.9, 0.5, 0.5), "x"), x - 2.45, BEAM + 0.36, -z))
-        out["gantry " + n] = ("siege", joined(s))
+    planks, ladder = reversible(g("planks")), g("ladder")
+    for n, x, wheel in zip(("rook", "knight"), CRANES, (CRANES[0] - 5, CRANES[1] + 5)):
+        out["gantry " + n] = ("siege", gantry(post, x))
+        y, z = FLOOR3 + 2.1, wall3_face(wheel) + 6.5  # the treadwheel turns on an axle between two trestles
+        feet = [strut(post, (wheel + e, FLOOR3 - 0.05, -(z + f * 1.35)), (wheel + e, y + 0.25, -(z + f * 0.08)), 0.3) for e in (-0.82, 0.82) for f in (-1, 1)]
+        out["wheel trestles " + n] = ("siege", joined(feet))
+        out["wheel axle " + n] = ("ladder", moved(D.axes(rail(ladder, 2.1, 1.3), toward(np.array([1.0, 0, 0]))), wheel - 1.05, y, -z))
+    # what the knight is set down on
+    out["landing"] = ("planks", moved(boards(planks, -2.2, 2.2, -2.2, 2.2, 0.05, 0.1, sets=2), CRANES[1], FLOOR3, -(wall3_face(CRANES[1]) + 3.5)))
     m = have["wall"]["parts"]["merlons"]
     at = (-16.2, -14.55, 25.7, 26.0, -122.5, -108.0)
     s, ats = ledge(m, *at)
@@ -397,6 +488,9 @@ def standing(outfits):
     put("knight", kn, FLOOR2 - 2.4, zk)
     put("trolley", rc, BEAM - 0.7, zr)
     put("trolley", kn, BEAM - 0.7, zk)
+    chain, top = outfits["chain"][0][1], BEAM - 0.8
+    rods = [((rc + e * 3.35, FLOOR2 + 1.15, -zr), (rc + e * 1.34, top, -zr)) for e in (-1, 1)] + [((kn, FLOOR2 - 2.4 + 5.95, -zk), (kn, top, -zk))]
+    out += [("knight", strand(chain, *rod)) for rod in rods]
     for x in (rc - 5, kn + 5):
         put("treadwheel", x, FLOOR3 + 2.1, wall3_face(x) + 6.5)
     return out

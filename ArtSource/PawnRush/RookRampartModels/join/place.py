@@ -48,8 +48,8 @@ COVERED = (  # the grey box's own names, without their "RR "
     *("outer wall", "outer gate", "middle wall", "inner wall", "round tower", "great tower", "inner gatehouse", "gatehouse", "keep", "board square"),
     *("siege ladder", "siege mound", "siege tower", "trapdoor", "drill rook", "gantry", "rook crane", "knight crane", "knight base", "knight body"),
     *("knight neck", "knight head", "knight ear", "knight mane", "treadwheel", "banner ledge", "rook defender", "murder holes"),
+    *("knight landing mark", "siege rut", "portcullis bar", "forked pole", "ladder crew"),
 )
-SEEN = ("siege tower A crew", "siege tower B crew", "treadwheel worker", "rook crane chain", "knight crane cable")  # under a covered name, but still drawn
 
 
 def soft(t):
@@ -69,8 +69,21 @@ def ground_height(x, z):
     return top * ramp * side + wave * ramp * side
 
 
+def rolled(x, z):
+    """the same for the ruts of the siege towers' wheels, from the outer wall to the middle one"""
+    (xa, za), (xb, zb) = B.MIDDLE["middle E"][:2]
+    d = np.full(np.broadcast(x, z).shape, np.inf)
+    for tower, _ in O.SIEGE:
+        end = za + (zb - za) * (tower - xa) / (xb - xa) - 3.0 + 2.6  # the wheels stand 2 m before and behind the tower's middle
+        for e in (-3.2, 3.2):
+            stray = 0.07 * np.sin(z * 1.3 + tower + e) + 0.05 * np.sin(z * 3.1 + 2 * e)
+            broad = 0.3 + 0.05 * np.sin(z * 2.3 + e * tower)
+            d = np.minimum(d, np.hypot(x - tower - e - stray, z - np.clip(z, 27.7, end)) - broad)
+    return d
+
+
 def earth(x, z):
-    """metres to the edge of the bare earth, less than nothing on it: the bank, what slid off it, and the strip between it and the gatehouse"""
+    """metres to the edge of the bare earth, less than nothing on it: the bank, what slid off it, and the strip between it and the gatehouse; the ruts"""
     x0, x1, z0, z1, _ = MOUND
     corners = [(x0 - 0.4, z0 - 5), (x1 + 0.2, z0 - 5), (0.9, z0 - 3.1), (2.0, z1 + 2), (x0 - 0.4, z1 + 2)]  # behind the bank it ends under the wall
     inside, near = -np.inf, np.inf
@@ -81,7 +94,8 @@ def earth(x, z):
         t = np.clip(((x - a) * u + (z - b) * v) / long**2, 0, 1)
         near = np.minimum(near, np.hypot(x - a - t * u, z - b - t * v))
     d = np.where(inside > 0, near, inside)
-    return d - 0.5 - 0.2 * np.sin(x * 0.55 + 0.8 * np.sin(z * 0.5)) - 0.14 * np.sin(z * 0.9 + x * 0.3) - 0.06 * np.sin(x * 1.9 - z * 1.4)
+    d = d - 0.5 - 0.2 * np.sin(x * 0.55 + 0.8 * np.sin(z * 0.5)) - 0.14 * np.sin(z * 0.9 + x * 0.3) - 0.06 * np.sin(x * 1.9 - z * 1.4)
+    return np.minimum(d, rolled(x, z))
 
 
 def put(st, q, m):
@@ -188,7 +202,7 @@ def scene(st, folder, stone=C.STONE, light=False, eye=None):
     }
     meadow(st, folder)
     greybox.gorges(st)
-    hidden = lambda n: (n.startswith(COVERED) and not n.startswith(SEEN)) or "lower ward" in n  # noqa: E731
+    hidden = lambda n: n.startswith(COVERED) or "lower ward" in n  # noqa: E731
     greybox.draw(st, lambda s: greybox.place(s) and not hidden(s["name"]))
     mats = {}
     for n, (im, normal) in pictures(have, folder, stone).items():

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ChessFight.Game;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -35,6 +36,10 @@ namespace ChessFight.PawnRush
         public static float CullBelow = .012f;
         const float LodFov = 60f;
 
+        // The grey box's people (the ladders' and the towers' crews, the men in the treadwheels) are pegs with a ball for a head: they
+        // stay out of sight until the user's own models of people come (the map skill: people only from the user's Tripo).
+        public static readonly string[] People = { "RR ladder crew", "RR siege tower A crew", "RR siege tower B crew", "RR treadwheel worker" };
+
         public readonly struct Hang
         {
             public readonly string model, on;
@@ -60,12 +65,14 @@ namespace ChessFight.PawnRush
         static IEnumerable<Hang> Hangs()
         {
             // What stands still, in the section's frame.
-            yield return new Hang("castle/outer", null, "RR outer wall*", "RR outer gate*", "RR round tower*");
+            // (the outer gate has its own portcullis of iron: the builder's ten bars go)
+            yield return new Hang("castle/outer", null, "RR outer wall*", "RR outer gate*", "RR round tower*", "RR portcullis bar");
             yield return new Hang("castle/middle", null, "RR middle wall*", "RR great tower*");
-            yield return new Hang("castle/inner", null, "RR inner wall*", "RR inner gatehouse*", "RR gatehouse*", "RR keep*", "RR gantry*", "RR banner ledge");
+            yield return new Hang("castle/inner", null, "RR inner wall*", "RR inner gatehouse*", "RR gatehouse*", "RR keep*", "RR gantry*", "RR banner ledge",
+                                  "RR knight landing mark");
             yield return new Hang("castle/flat", null, "RR board square");
             yield return new Hang("ground/ground", null, "RR glacis and lower ward", "RR lower ward by the middle wall", "RR ditch floor", "RR inner bailey",
-                                  "RR siege mound*");
+                                  "RR siege mound*", "RR siege rut");
             // The land round the castle, without a collider: the river in its gorge, the meadows, the hills, the rocks of the castle's
             // side, and what is never seen from close by, the other bank's rocks and the bushes there (RookRampartLand).
             yield return new Hang(Land + "meadow", null, "RR cliff*");
@@ -79,6 +86,7 @@ namespace ChessFight.PawnRush
                 foreach (var h in SiegeTower(t)) yield return h;
             yield return new Hang("devices/trapdoor", "RR trapdoor lid", "RR trapdoor lid plank");
             yield return new Hang("devices/defender_rook", "RR rook defender*", "RR rook defender body", "RR rook defender crown", "RR rook defender merlon");
+            yield return new Hang("devices/forked_pole", "RR forked pole", "RR forked pole shaft", "RR forked pole fork");
             for (int i = 1; i <= RookRampartBuilder.DrillFile.Length; i++)
                 yield return new Hang("devices/drill_rook", "RR drill rook " + i + "*", "RR drill rook body", "RR drill rook crown", "RR drill rook merlon");
             yield return new Hang("devices/crane_rook", "RR rook crane", "RR rook crane crown", "RR rook crane merlon", "RR rook crane body");
@@ -127,8 +135,13 @@ namespace ChessFight.PawnRush
                 }
             }
             foreach (var lid in darkLids) Tint(lid);
-            Portcullis();
-            if (Models > 0) Words();
+            if (Models > 0)
+            {
+                Words();
+                Chains();
+                DrillLines();
+                foreach (var person in People) Cover(transform, person, Covered);
+            }
             Debug.Log("[룩 성벽길 입히기] 모델 " + Models + "개 · 덮은 회색 상자 " + Covered.Count + "개 · 삼각형 " + Near.ToString("N0") + " (멀리서 " + Far.ToString("N0")
                       + ")" + (Missing.Length > 0 ? " · 없는 FBX:" + Missing : ""));
             RookRampartLight.AddTo(gameObject);
@@ -155,6 +168,8 @@ namespace ChessFight.PawnRush
         void OnDestroy()
         {
             if (darkLid != null) Destroy(darkLid);
+            foreach (var o in own)
+                if (o != null) Destroy(o);
         }
 
         static string FarOf(string model)
@@ -327,21 +342,69 @@ namespace ChessFight.PawnRush
                 if (words.TryGetComponent<MeshRenderer>(out var r) && r.enabled) { r.enabled = false; Covered.Add(r); }
         }
 
-        // The builder's portcullis is a picture of ten bars across the gate block's face; the gate's arch is narrower and
-        // deeper: the bars that stand in it move back into it, the others go.
-        void Portcullis()
+        // The cranes' loads hang on chains, not on the grey box's rods.
+        void Chains()
         {
-            var bars = new List<Transform>();
-            Find(transform, "RR portcullis bar", bars);
-            foreach (var bar in bars)
-            {
-                var at = bar.localPosition;
-                bool inside = at.x > ArchX0 && at.x < ArchX1;
-                if (bar.TryGetComponent<Renderer>(out var r)) r.enabled = inside;
-                if (inside) bar.localPosition = at + new Vector3(0f, 0f, ArchDeep);
-            }
+            var fbx = Resources.Load<GameObject>(ModelFolder + "devices/chain");
+            var link = fbx != null ? fbx.GetComponentInChildren<MeshFilter>(true) : null;
+            if (link == null || !link.TryGetComponent<Renderer>(out var look)) { Missing += " devices/chain"; return; }
+            var rods = new List<Transform>();
+            foreach (var rod in RookRampartChains.Rods) Find(transform, rod, rods);
+            var iron = look.sharedMaterial != null ? Library(look.sharedMaterial.name) : null;
+            var chains = RookRampartChains.AddTo(gameObject, link, iron != null ? iron : look.sharedMaterial, rods);
+            if (chains == null) return;
+            Models++;
+            Near += chains.Triangles;
+            Far += chains.Triangles;
+            foreach (var rod in RookRampartChains.Rods) Cover(transform, rod, Covered);
         }
 
-        const float ArchX0 = 4.1f, ArchX1 = 11.1f, ArchDeep = .9f;
+        // The drill rooks' lines are a row of blue slabs let into the board: the paving's picture on the builder's own strips, whose
+        // looks (at rest, about to slide, sliding) DrillRook still changes.
+        void DrillLines()
+        {
+            var stone = Library("RR | slabs");
+            if (stone == null || stone.mainTexture == null) return;
+            var rest = Slab(stone, "rest", new Color(.40f, .50f, .80f), Color.black);
+            var glow = Slab(stone, "glow", new Color(.96f, .64f, .20f), new Color(1f, .45f, .05f) * .3f);
+            var slide = Slab(stone, "slide", new Color(.80f, .24f, .16f), new Color(.9f, .10f, .05f) * .3f);
+            foreach (var rook in GetComponentsInChildren<DrillRook>(true)) rook.Repaint(LineMesh, rest, glow, slide);
+        }
+
+        Material Slab(Material stone, string name, Color colour, Color light)
+        {
+            var m = new Material(stone) { name = "RR_Slabs drill line " + name };
+            m.SetColor("_BaseColor", colour);
+            if (light != Color.black) LitMaterials.SetEmission(m, light);
+            own.Add(m);
+            return m;
+        }
+
+        // The strip's upper side, a cube's size like the grey one, with one course of the paving's picture (a fifth of it) along it:
+        // as wide as the strip, so the picture is five strips' widths long.
+        Mesh LineMesh(Vector3 size)
+        {
+            bool east = size.x > size.z;
+            float wide = east ? size.z : size.x, repeats = (east ? size.x : size.z) / (wide / Course);
+            float top = east ? .5f : .9f;   // where two cross, the one along z lies 4 mm higher
+            var points = new[] { new Vector3(-.5f, top, -.5f), new Vector3(-.5f, top, .5f), new Vector3(.5f, top, .5f), new Vector3(.5f, top, -.5f) };
+            var uv = new Vector2[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float a = (east ? points[i].x : points[i].z) + .5f, c = (east ? points[i].z : -points[i].x) + .5f;
+                uv[i] = new Vector2(a * repeats, (LineCourse + c) * Course);
+            }
+            var mesh = new Mesh
+            {
+                name = "RR drill line", vertices = points, uv = uv, triangles = new[] { 0, 1, 2, 0, 2, 3 },
+                normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }
+            };
+            mesh.RecalculateTangents();
+            own.Add(mesh);
+            return mesh;
+        }
+
+        const float Course = .2f, LineCourse = 1.035f;   // the paving's picture: five courses high; from the middle of one joint to the next
+        readonly List<UnityEngine.Object> own = new List<UnityEngine.Object>();
     }
 }
