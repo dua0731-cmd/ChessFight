@@ -176,3 +176,6 @@ LightingData.asset     binary
 # JY-gfx baked indirect light (GfxBakedLight assets exceed 100 MB)
 Assets/Resources/Gfx/Baked/*.asset lfs
 Assets/Resources/Gfx/Baked/**/*.asset lfs
+
+# The Steam build icon (R1190): 348 KB, kept in git itself, so that a session without the LFS server can change it
+Assets/Art/Store/GameIcon.png -filter -diff -merge -text

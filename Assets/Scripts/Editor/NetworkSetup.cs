@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using ChessFight.Network;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.PackageManager;
 using UnityEditor.PackageManager.Requests;
@@ -157,6 +158,9 @@ namespace ChessFight.Editor
         public static void BuildStore()
         {
             string company = PlayerSettings.companyName, product = PlayerSettings.productName;
+            var icons = PlayerSettings.GetIcons(NamedBuildTarget.Standalone, IconKind.Application);
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(StoreIcon);
+            if (icon == null) throw new InvalidOperationException("The build for Steam has no icon: " + StoreIcon);
             // A build made over an older one could keep files the older one had. Nothing but this menu writes there.
             foreach (string old in new[] { StoreFolder, StoreFolder + "_symbols" }) if (Directory.Exists(old)) Directory.Delete(old, true);
             try
@@ -164,6 +168,9 @@ namespace ChessFight.Editor
                 BuildingStore = true;
                 PlayerSettings.companyName = StoreCompany;
                 PlayerSettings.productName = StoreProduct;
+                // The one picture for every size Windows asks for.
+                PlayerSettings.SetIcons(NamedBuildTarget.Standalone, PlayerSettings.GetIconSizes(NamedBuildTarget.Standalone, IconKind.Application)
+                    .Select(_ => icon).ToArray(), IconKind.Application);
                 BuildPlayer(Path.Combine(StoreFolder, "ChessFight.exe"), BuildOptions.None, StoreScenes, BuildKind.StoreDefine);
             }
             finally
@@ -171,12 +178,15 @@ namespace ChessFight.Editor
                 BuildingStore = false;
                 PlayerSettings.companyName = company;
                 PlayerSettings.productName = product;
+                // None at all goes back as none, not as a list of empty ones that Unity would write into ProjectSettings.
+                PlayerSettings.SetIcons(NamedBuildTarget.Standalone, icons.Any(i => i != null) ? icons : new Texture2D[0], IconKind.Application);
             }
             foreach (string symbols in Directory.GetDirectories(StoreFolder, "*DoNotShip*"))
             {
                 Directory.CreateDirectory(StoreFolder + "_symbols");
                 Directory.Move(symbols, Path.Combine(StoreFolder + "_symbols", Path.GetFileName(symbols)));
             }
+            WriteNotices();
             var problems = StoreBuildCheck.Problems(StoreFolder, StoreScenes, TestScenes);
             if (problems.Count > 0)
                 throw new InvalidOperationException("This build must NOT go to Steam:\n  " + string.Join("\n  ", problems));
@@ -185,11 +195,27 @@ namespace ChessFight.Editor
                       $"version {PlayerSettings.bundleVersion}, App ID {(BuildKind.StoreAppId == 0 ? "not in the code yet" : BuildKind.StoreAppId.ToString())})");
         }
 
+        // What the game carries from others under a licence that asks for its text in every copy: the two fonts (SIL OFL 1.1) and
+        // Steamworks.NET (MIT). One file beside the exe, until the game has a screen for it.
+        internal const string Notices = "ThirdPartyNotices.txt";
+
+        static void WriteNotices()
+        {
+            var licences = Directory.GetFiles("Assets/Resources/Fonts", "*-OFL.txt").OrderBy(path => path, StringComparer.Ordinal).ToList();
+            licences.Add(Path.Combine(UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().First(p => p.name == Steamworks).resolvedPath, "LICENSE.md"));
+            string line = new string('-', 72);
+            File.WriteAllText(Path.Combine(StoreFolder, Notices), "This game includes the following third-party software and fonts.\n\n" +
+                string.Join("\n\n", licences.Select(path => line + "\n" + (path.EndsWith("-OFL.txt") ? Path.GetFileName(path).Replace("-OFL.txt", " (font)") : "Steamworks.NET") +
+                                                            "\n" + line + "\n\n" + File.ReadAllText(path).Trim())) + "\n");
+        }
+
         // The names in the build for Steam: the window's title, the exe's properties, and the folder and registry key a player's
         // settings are kept under. They must not change after the release, or every player's settings are gone. The test builds
         // keep the project's (ChessFighter), so a tester's settings stay and the two kinds do not mix.
         // NOT DECIDED by the team yet (WORKPLAN_UI_BOTS_STEAM.md 4-4): taken from the logo in the lobby until then.
         const string StoreCompany = "Chess Fight", StoreProduct = "Chess Fight";
+        // The exe's picture, for the build for Steam alone: a draft of 12-25 from the game's own pawn, not picked by the user yet.
+        const string StoreIcon = "Assets/Art/Store/GameIcon.png";
         internal static string StoreFolder => Path.GetFullPath("Builds/SteamReview");
         /// <summary>The build being made is the one for Steam (SteamAppIdBuildStep leaves its file out of it).</summary>
         internal static bool BuildingStore { get; private set; }

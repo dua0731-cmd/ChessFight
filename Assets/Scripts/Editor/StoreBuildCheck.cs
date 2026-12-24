@@ -124,6 +124,7 @@ namespace ChessFight.Editor
                     name.IndexOf("DoNotShip", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("DontShipIt", StringComparison.OrdinalIgnoreCase) >= 0)
                     problems.Add(name + " must not be in the folder that is uploaded");
             }
+            if (!File.Exists(Path.Combine(folder, NetworkSetup.Notices))) problems.Add(NetworkSetup.Notices + " is missing: the licences of the fonts and of Steamworks.NET have to go with every copy");
             if (Directory.GetFiles(data, "steam_api64.dll", SearchOption.AllDirectories).Length == 0) problems.Add("steam_api64.dll is missing: the game cannot reach Steam");
         }
 
