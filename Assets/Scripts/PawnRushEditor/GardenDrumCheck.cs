@@ -35,7 +35,29 @@ namespace ChessFight.PawnRush.Editor
         const int Runs = 6;
         const float EdgeHeight = .38f, Quick = 3f;
 
+        const double GiveUp = 480;   // real seconds in Play Mode
+
         static int bad;
+        static double began;
+
+        // A run that hangs ends here with what it had, rather than hold the copy of the project.
+        static void Watch()
+        {
+            if (!EditorApplication.isPlaying) { EditorApplication.update -= Watch; return; }
+            if (EditorApplication.timeSinceStartup - began < GiveUp) return;
+            Check("D0 run", false, "not done after " + F(GiveUp) + " s");
+            End();
+        }
+
+        static void End()
+        {
+            EditorApplication.update -= Watch;
+            Time.timeScale = 1f;
+            SessionState.SetInt(BadKey, bad);
+            SessionState.SetBool(ActiveKey, false);
+            SessionState.SetBool(ExitKey, true);
+            EditorApplication.isPlaying = false;
+        }
 
         static GardenDrumCheck()
         {
@@ -44,7 +66,9 @@ namespace ChessFight.PawnRush.Editor
                 if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
                 {
                     bad = 0;
-                    new GameObject("R1173 drum check").AddComponent<Runner>();
+                    began = EditorApplication.timeSinceStartup;
+                    EditorApplication.update += Watch;
+                    new Runner().Begin();
                 }
                 if (change == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(ExitKey, false)) Finish();
             };
@@ -98,14 +122,27 @@ namespace ChessFight.PawnRush.Editor
                 driver.SetCommand(new CharacterCommand { Move = move, Sprint = sprint, Jump = jump });
         }
 
-        sealed class Runner : MonoBehaviour
+        // The section's own component runs its coroutine.
+        sealed class Runner
         {
             GameObject placed;
             PawnRushSection section;
             GardenDrumDip[] drums;
             Camera eye;
 
-            IEnumerator Start()
+            public void Begin()
+            {
+                Application.runInBackground = true;
+                try
+                {
+                    placed = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(SectionPath));
+                    section = placed.GetComponent<PawnRushSection>();
+                    section.StartCoroutine(Run());
+                }
+                catch (Exception e) { Check("D0 run", false, e.ToString()); End(); }
+            }
+
+            IEnumerator Run()
             {
                 var work = Work();
                 while (true)
@@ -116,11 +153,7 @@ namespace ChessFight.PawnRush.Editor
                     if (!more) break;
                     yield return work.Current;
                 }
-                Time.timeScale = 1f;
-                SessionState.SetInt(BadKey, bad);
-                SessionState.SetBool(ActiveKey, false);
-                SessionState.SetBool(ExitKey, true);
-                EditorApplication.isPlaying = false;
+                End();
             }
 
             // Section coordinates to the world's.
@@ -136,8 +169,6 @@ namespace ChessFight.PawnRush.Editor
                 var sun = new GameObject("sun").AddComponent<Light>();
                 sun.type = LightType.Directional;
                 sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
-                placed = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(SectionPath));
-                section = placed.GetComponent<PawnRushSection>();
                 yield return new WaitForSeconds(1.5f);
                 drums = placed.GetComponentsInChildren<GardenDrumDip>(true).OrderBy(d => d.name, StringComparer.Ordinal).ToArray();
                 Check("D0 eight rocking drums", drums.Length == RoyalWaterGardenBuilder.PlatformCount, drums.Length.ToString());
@@ -176,7 +207,7 @@ namespace ChessFight.PawnRush.Editor
                     if (side == 0f) Check("D2 idle in the middle holds a while", stayed > 5f, told);
                     else if (Mathf.Abs(side) > 1.5f) Check("D3 idle " + F(side) + " m to the side slips off", !on && stayed > .8f, told);
                     else Log("      idle " + F(side) + " m to the side: " + told);
-                    Destroy(pawn.go);
+                    Object.Destroy(pawn.go);
                     yield return new WaitForSeconds(2f);
                 }
 
@@ -195,7 +226,7 @@ namespace ChessFight.PawnRush.Editor
                     }
                     Check("D4 two on one side lean it to its stop, nobody thrown", lean > 13f && lean < (float)GardenDrumRules.MaxTilt + .5f && high < 1.2f,
                         F(lean) + " degrees, the higher hips " + F(high) + " m over its middle");
-                    Destroy(a.go); Destroy(b.go);
+                    Object.Destroy(a.go); Object.Destroy(b.go);
                 }
 
                 // D5: across
@@ -223,7 +254,7 @@ namespace ChessFight.PawnRush.Editor
                         {
                             falls++;
                             t += 1.5f;
-                            Destroy(pawn.go);
+                            Object.Destroy(pawn.go);
                             pawn = Put(null, 0f);
                             on = -1; air = going = false;
                             continue;
@@ -258,7 +289,7 @@ namespace ChessFight.PawnRush.Editor
                     waited += wait;
                     if (on >= drums.Length) times.Add(t);
                     Log("      run " + (run + 1) + ": " + (on >= drums.Length ? "across in " + F(t) + " s" : "not across") + ", waited " + F(wait) + " s, falls so far " + falls);
-                    Destroy(pawn.go);
+                    Object.Destroy(pawn.go);
                     yield return new WaitForSeconds(1f);
                 }
                 Check("D5 a simple runner gets across", times.Count >= Runs - 1, times.Count + " of " + Runs + (times.Count > 0 ? ", " + F(times.Average()) + " s on average" : "") +
@@ -304,7 +335,7 @@ namespace ChessFight.PawnRush.Editor
             // From the way's west, a little up: the side to side lean is seen square on.
             IEnumerator Shot(string name, Vector3 at)
             {
-                yield return new WaitForEndOfFrame();
+                yield return null;   // WaitForEndOfFrame never comes in batch mode
                 eye.transform.position = at + Dir(new Vector3(-9.5f, 3.2f, 0f));
                 eye.transform.rotation = Quaternion.LookRotation(at - eye.transform.position);
                 eye.fieldOfView = 55f;
@@ -323,9 +354,9 @@ namespace ChessFight.PawnRush.Editor
                 picture.Apply();
                 RenderTexture.active = before;
                 File.WriteAllBytes(Path.Combine(Folder, name + ".jpg"), picture.EncodeToJPG(88));
-                Destroy(picture);
+                Object.Destroy(picture);
                 texture.Release();
-                Destroy(texture);
+                Object.Destroy(texture);
                 Log("      picture " + name + ".jpg");
             }
         }
