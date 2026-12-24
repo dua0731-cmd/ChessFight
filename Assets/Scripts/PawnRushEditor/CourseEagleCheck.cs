@@ -630,7 +630,7 @@ namespace ChessFight.PawnRush.Editor
                     }
                     if (!skip && !glass)
                         foreach (var m in r.sharedMaterials)
-                            if (m != null && (m.renderQueue >= 2600 || Words(m.name, SeenGlass))) { if (Words(m.name, SeenGlass)) glass = true; else { skip = true; clearOut++; if (clearNames.Count < 6 && !clearNames.Contains(m.name)) clearNames.Add(m.name); } }
+                            if (!skip && m != null && (m.renderQueue >= 2600 || Words(m.name, SeenGlass))) { if (Words(m.name, SeenGlass)) glass = true; else { skip = true; clearOut++; if (clearNames.Count < 6 && !clearNames.Contains(m.name)) clearNames.Add(m.name); } }
                     if (skip) { seenLeftOut++; continue; }
                     Mesh mesh;
                     var go = new GameObject("copy");
@@ -754,6 +754,7 @@ namespace ChessFight.PawnRush.Editor
                     for (int i = 0; i < n; i++)
                         if (copyOf.TryGetValue(seenFound[i], out var c)) { inside = true; Note(v2By, c.name, dt, b.center, phase); }
                 }
+                if (!counted) continue;   // (taken from the floor, put down on it: not swinging)
                 float aside = new Vector2(b.center.x - eagle.x, b.center.z - eagle.z).magnitude;
                 hipsAside = Mathf.Max(hipsAside, aside);
                 if (line != null && line.Count > 1)
@@ -781,7 +782,7 @@ namespace ChessFight.PawnRush.Editor
             Check("V2 " + tag + " the pawn not in drawn models", v2 <= 0.0, $"{F(v2)} s in the carry (its first and last second left out)");
             Top(v2By);
             Log($"      wing span in the carry: most {F(spanMax)} m, mean {(spanN > 0 ? F(spanSum / spanN) : "-")} m; the pawn's bodies at most {F(lineOff)} m from the eagle's line " +
-                $"(lowered {Hang} m) at {Vs(lineOffAt)}, at most {F(hipsAside)} m aside of the eagle");
+                $"(lowered {Hang} m) at {Vs(lineOffAt)}, at most {F(hipsAside)} m aside of the eagle (the carry's first and last second left out)");
         }
 
         static void Top(Dictionary<string, (double t, Vector3 at, int phase)> by)
