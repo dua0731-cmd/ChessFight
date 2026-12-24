@@ -12,7 +12,7 @@ namespace ChessFight.RagdollLab
     /// the screen itself is captured and a window is needed (no -batchmode, no -nographics):
     ///
     ///   RagdollLab.exe -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -ragdollGripCue &lt;folder&gt; [-ragdollGripRate 6]
-    ///                  [-ragdollGripWay 1]   (R1163: 1 by repulsion, 0 by count; else as the settings say)
+    ///                  [-ragdollGripWay 1]   (1 by repulsion, 0 by count; else as the settings say)
     ///
     /// One captor, then two. Each writes &lt;folder&gt;/&lt;name&gt;/f_0000.png... at 30 fps and a line of clicks and seconds in
     /// &lt;folder&gt;/grip_cue.txt.

@@ -1114,7 +1114,7 @@ namespace ChessFight.RagdollLab
             bool stillHeld = victim.BeingHeld;
 
             // Phase 2: mash it standing still, one click every 0.12 s. It should take 22-27 clicks (R1155), or 26-33 when it
-            // is the repulsion that counts (R1163: about 3.5 s at any pace; both ways side by side in StruggleTwoWays).
+            // is the repulsion that counts (R1155, 12-24: about 3.5 s at any pace; both ways side by side in StruggleTwoWays).
             bool byForce = game.tuning.values.struggleByForce >= 0.5f;
             int fewest = byForce ? 26 : 22, most = byForce ? 33 : 27;
             int plain = -1;

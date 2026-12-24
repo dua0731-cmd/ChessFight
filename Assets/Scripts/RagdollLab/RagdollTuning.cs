@@ -165,7 +165,7 @@ namespace ChessFight.RagdollLab
 
         // Escaping a grab is a meter, not a physics accident: the clicks fill it, it drains when they stop, and full =
         // free. The grip itself no longer breaks from a thrash (pawnGrabBreakForce is only a safety valve). Two ways to
-        // fill it (R1163, dy 12-24), told apart by struggleByForce:
+        // fill it (R1155, dy 12-24), told apart by struggleByForce:
         //   1  by repulsion: the impulse each click really puts on the body (struggleShake with its bonuses, N s) adds up
         //      until it is more than the hands holding it can bear (struggleGripForce for one captor).
         //   0  by count: every click fills 1 / struggleTaps, times the bonuses, however hard the body is thrown (R1155).

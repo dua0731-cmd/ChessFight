@@ -1,10 +1,10 @@
 # 변경 이력
 - 2026-12-24 R1159 · 연습장에서 다른 기물 다섯과 흑백을 골라 써 보고, 눈밭에서 눈싸움(뭉치기 · 던지기 · 돌 숨기기)을 할 수 있게 함. 연습 상대도 맞으면 되던짐. 온라인 연습장 버전 `yardv` 3(경기 프로토콜은 그대로). 작업 브랜치 `claude/project-thread-aitxma`, 12-28 심사용 빌드에 넣음(dy), 사용자 확인 전 — [연습장 설계 §6-D](../Player/PRACTICE_YARD_DESIGN_v0.2.md)
-- 2026-12-24 R1163 · 붙잡기 탈출: 클릭 수를 세는 대신 클릭마다 준 반발력을 쌓는다. `struggleByForce` 1이 기본, 0이면 R1155의 24번. 작업 브랜치 `claude/project-thread-aitxma`, 사용자 미확인 — [랩 문서](../RagdollLab/README.md)
+- 2026-12-24 R1155(12-24) · 붙잡기 탈출: 클릭 수를 세는 대신 클릭마다 준 반발력을 쌓는다. `struggleByForce` 1이 기본, 0이면 12-23의 24번. 작업 브랜치 `claude/project-thread-aitxma`, 사용자 미확인 — [랩 문서](../RagdollLab/README.md)
 - 2026-12-24 R1152 · 방장 PC에서 봇의 계산이 한 번 실패해도 판 끝까지 서 있지 않고 2초 뒤 다시 감(`hostFailed`), 준비된 길에서 거듭 실패하면 길 셈으로, 잡은 오류를 `Player.log`에 남김(`BotWorld.Fault`). 작업 브랜치, 컴파일만 통과 — [BOTS §9-6](../Network/BOTS.md)
 - 2026-12-24 R1152 · 봇이 심사용 다섯 코스(정원 · 마차뜰 · 대계단 · 대연회장 · 천문대)에서 사람 기록으로 만든 준비된 길을 따라감(`RouteBook` · `RouteCourse` · `RoutePilot`, `Assets/Resources/BotRoutes`, `Tools/BotRoutes` · `Tools/BotBench`). JY PC 측정에서 모든 판 전원 통과. 작전실과 나머지 코스는 전의 길 셈. 작업 브랜치, 사람이 본 적 없음 — [BOTS §9](../Network/BOTS.md)
 - 2026-12-24 R1151 · 왕실 독수리 v3: main의 Tripo 독수리를 그대로 쓰고 움직이는 곳만 자른 모델(뼈 71), 느리고 깊은 날갯짓, 표정 열 가지, 폰의 감정표현에 대답하는 몸짓 다섯. 연습장 · 폰 러쉬 · 오프닝이 `Gameplay/EagleBody` 하나를 씀. 새로 만든 두 안(깃털마다 나눈 것, 통째)은 얼굴이 원본만 못해 쓰지 않음. 작업 브랜치, 사용자 확인 전.
-- 2026-12-24 R1162 · 폰 대각선 공격 넘어짐 1 → 1.5초, 퀸 무엄하다! 5 → 6초 · 이동 50 → 40 %. 작업 브랜치 `claude/project-thread-zljs1f`(`claude/project-thread-aitxma` 위), main 아님, Unity · Steam 미확인.
+- 2026-12-24 R1155(12-24) · 폰 대각선 공격 넘어짐 1 → 1.5초, 퀸 무엄하다! 5 → 6초 · 이동 50 → 40 %. 작업 브랜치 `claude/project-thread-zljs1f`(`claude/project-thread-aitxma` 위), main 아님, Unity · Steam 미확인.
 - 2026-12-23 R1156 · AI 봇이 온라인에서도 막히면 스스로 빠져나옴(물러나기 · 돌기 · 다른 길 · 사람과 같은 R), 온라인에서 안 돌던 진행 시계를 돌림, 방장의 쓰지 않는 기록 글 없앰. 작업 브랜치, Unity · Steam 미확인.
 - 2026-12-23 R1155 · `JY-skills-graphics-ai`를 합침(프로토콜 v94). 잡혔을 때 연타 탈출 9번 → 24번, 여럿이 잡으면 한 명마다 +50 %(2.5배까지), 클릭마다 반응하는 연타 UI. 작업 브랜치 `claude/project-thread-aitxma`, Unity · Steam 미확인.
 - 2026-12-24 R1160 · 폰 러쉬 승격 카드(기울어진 카드 넷, `PromotionChooser.Cards.cs`), 튜토리얼 안내판(`TutorialCourse.Look.cs`), 관전 중 안내(`PawnRushWatchBar.cs`)를 사용자 시안 1-A · 2-A · 3-B로. 세 화면의 글 정리. main에 커밋(12-24), 사용자 확인 전 — [UI R1160](../Architecture/UI.md#r1160-over-the-play)

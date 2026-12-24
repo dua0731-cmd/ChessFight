@@ -8,7 +8,7 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1163: the two ways out of a grab (RagdollTuning.struggleByForce) under the physics itself, one after the other: by
+    /// R1155 (12-24): the two ways out of a grab (RagdollTuning.struggleByForce) under the physics itself, one after the other: by
     /// repulsion and by count. What the lab before September got wrong is what is looked for: free after a click or two, never
     /// free however hard one mashes, flung across the room on getting out, the grip snapping by itself.
     ///

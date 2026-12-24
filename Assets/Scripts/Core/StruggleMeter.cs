@@ -3,7 +3,7 @@ using System;
 namespace ChessFight.Network
 {
     /// <summary>
-    /// R1155, R1163: the arithmetic of mashing out of a grab, apart from the physics so it can be checked without Unity. The
+    /// R1155: the arithmetic of mashing out of a grab, apart from the physics so it can be checked without Unity. The
     /// numbers themselves are tunables (RagdollTuning, struggle*); RagdollPawn.Struggle asks here what one click is worth.
     /// </summary>
     public static class StruggleMeter
@@ -28,7 +28,7 @@ namespace ChessFight.Network
 
         static float Clamp01(float x) => Math.Min(1f, Math.Max(0f, x));
 
-        // R1163 (dy 12-24): the other way out, by the repulsion the clicks really give. Every left click throws the body against
+        // R1155 (dy 12-24): the other way out, by the repulsion the clicks really give. Every left click throws the body against
         // the grip; the impulses of those throws (N s, the very ones RagdollPawn puts on the body) add up, and past what the
         // hands on it can bear it is free. A throw comes from a body that has coiled up again, so clicking faster than that
         // wins less and less: the way out takes about as long for a macro as for a person mashing hard.
