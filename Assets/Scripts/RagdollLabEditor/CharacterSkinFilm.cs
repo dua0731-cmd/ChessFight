@@ -16,9 +16,9 @@ namespace ChessFight.RagdollLab.Editor
 {
     /// <summary>
     /// R1171: a film of a body doing what shows its joints: standing, running, a jump, a dive, a trip, a hit, a long drop,
-    /// climbing a wall, dragged off by the hand, and the menus' figures. The script and the steps are the same every time and
-    /// the physics does not see the skin, so a film from before a change of the bodies (Tools/CharacterSkins, PieceModelBaker,
-    /// RagdollVisualSync) and one from after it can be laid side by side.
+    /// climbing a wall (from the side, then from behind), dragged off by the hand, and the menus' figures. The script and the
+    /// steps are the same every time and the physics does not see the skin, so a film from before a change of the bodies
+    /// (Tools/CharacterSkins, PieceModelBaker) and one from after it can be laid side by side.
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.RagdollLab.Editor.CharacterSkinFilm.RunBatch
     ///         [-skinPieces Pawn,Rook,Knight,Bishop,Queen,King] [-skinOut &lt;folder&gt;] -logFile &lt;file&gt;
     /// Results, in Logs/CharacterSkinFilm or the folder given: &lt;piece&gt;.mp4 (H.264, Unity's own encoder), a picture out of
@@ -333,12 +333,15 @@ namespace ChessFight.RagdollLab.Editor
                 focus = star.Hips.position;
             }, t => Follow(new Vector3(-.9f, .9f, -3.1f), 36f, .5f));
 
-            Unseen("cast", .8f, () => Alone(kind, new Vector3(WallFace - 1.6f, 0f, 20f), x));
-            Add("wall", 4.6f, 1.6f, false, null, t =>
+            foreach (var (name, eye) in new[] { ("wall", new Vector3(-1.9f, .8f, -2.7f)), ("wall_behind", new Vector3(-3.3f, .5f, 0f)) })
             {
-                Drive(star, x, grab: true);
-                Follow(new Vector3(-1.9f, .8f, -2.7f));
-            });
+                Unseen("cast", .8f, () => Alone(kind, new Vector3(WallFace - 1.6f, 0f, 20f), x));
+                Add(name, 4.6f, 1.6f, false, null, t =>
+                {
+                    Drive(star, x, grab: true);
+                    Follow(eye);
+                });
+            }
 
             Unseen("cast", .8f, () =>
             {

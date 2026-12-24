@@ -1,12 +1,12 @@
-# New bodies looked at in Unity on a borrowed copy of the project: films before and after with the same script, bakes, and puts the
-# copy back the way it was found. Nothing is committed in the copy; the results lie outside of it.
+# The corrected bodies looked at in Unity on a borrowed copy of the project: films before and after with the same script, bakes, and puts
+# the copy back the way it was found. Nothing is committed in the copy; the results lie outside of it.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File unity_check.ps1 -Run <what> [-Copy <folder>] [-Out <folder>]
 #     state    what the copy is on, what is free, whether a Unity is open on it, which Python has numpy
 #     old      only the film tool goes in: the bodies as they are       then: film -Tag old
 #     measure  this branch's code goes in on the bodies as they are: writes Resources/SwordBodies.asset, what Sword Fight goes by. For
 #              the one time that it is not on the branch yet, and only before "new"
-#     new      this branch's code goes in, make.py writes the FBX files, Unity bakes them, and says how far the new bodies are from
-#              what Sword Fight goes by       then: film -Tag new
+#     new      this branch's code goes in, make.py corrects the FBX files, Unity bakes them, and says how far the bodies are now
+#              from what Sword Fight goes by       then: film -Tag new
 #     film     CharacterSkinFilm.RunBatch into <Out>\<Tag>
 #     emotes   the emote checks' pictures of the pieces named into <Out>\<Tag>\emotes_<piece>
 #     sword    Sword Fight's own checks, the hit's numbers and every piece's charged cut, into <Out>\<Tag>\sword_feel and sword_charge
@@ -38,7 +38,7 @@ $put = Join-Path $Out 'put.txt'          # every file this script wrote into the
 $film = '^Assets/Scripts/RagdollLabEditor/CharacterSkinFilm\.cs(\.meta)?$'
 $sword = 'Assets/Resources/SwordBodies.asset'
 # What make.py and the bake write. Unity writes other files of its own when it plays (Resources/Loading/PawnRushCourse.txt): those stay out.
-$made = '^Assets/(Art/(Pawn|PawnGenerated|PawnRushRig|Pieces)/|Resources/((Emotes|MenuPieces|PieceModels)/|SwordBodies\.asset))'
+$made = '^Assets/(Art/(PawnGenerated|PawnRushRig|Pieces)/|Resources/((Emotes|MenuPieces|PieceModels)/|SwordBodies\.asset))'
 
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
 function Say([string]$t) { $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t; Write-Host $line; Add-Content -LiteralPath (Join-Path $Out 'check.txt') -Value $line -Encoding UTF8 }
@@ -84,7 +84,7 @@ function Unity([string]$name, [string]$method, [string[]]$more) {
         if ($late -or (Free) -lt $KeepFree) { & taskkill.exe /PID $p.Id /T /F | Out-Null; Say ('ended our own process ' + $p.Id + ', late: ' + $late + ', C: ' + (Free) + ' GB free'); return }
     }
     Say ('unity ' + $name + ' done, exit ' + $p.ExitCode + ', ' + [int]((Get-Date) - $began).TotalSeconds + ' s, C: ' + (Free) + ' GB free')
-    Select-String -LiteralPath $log -Pattern 'error CS\d+|^(\w+)?Exception:|Shader error|\[PawnSkin\]|\[PieceModels\]|\[PawnRushModels\]|\[MenuPieces\]|\[SwordBodies\]|m from its wrist' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 30 | ForEach-Object { Say ('  LOG ' + $_) }
+    Select-String -LiteralPath $log -Pattern 'error CS\d+|^(\w+)?Exception:|Shader error|\[PawnSkin\]|\[PieceModels|\[MenuPieces\]|\[SwordBodies\]|m from its wrist' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 30 | ForEach-Object { Say ('  LOG ' + $_) }
 }
 
 switch ($Run) {
@@ -101,7 +101,7 @@ switch ($Run) {
     }
     'measure' {
         Guard
-        if (Test-Path -LiteralPath $put) { if (@(Get-Content -LiteralPath $put -Encoding UTF8) -like '*.fbx') { throw 'The new bodies are in the copy already.' } }
+        if (Test-Path -LiteralPath $put) { if (@(Get-Content -LiteralPath $put -Encoding UTF8) -like '*.fbx') { throw 'The corrected bodies are in the copy already.' } }
         if (-not (Test-Path -LiteralPath $found)) { Set-Content -LiteralPath $found -Value (@((Git-Copy rev-parse HEAD)) + @(Status)) -Encoding UTF8 }
         Put-In '^Assets/Scripts/'
         Unity 'measure' 'ChessFight.RagdollLab.Editor.SwordBodyMeasure.Run' @('-quit')
@@ -182,7 +182,7 @@ switch ($Run) {
             Git-Repo add '--' @files
             $tree = (Git-Repo write-tree).Trim()
             $message = Join-Path $Out 'message.txt'
-            [System.IO.File]::WriteAllText($message, "R1171: The six new bodies, made by Tools/CharacterSkins and baked in Unity`n`nResources/SwordBodies.asset holds what Sword Fight goes by, measured on the bodies before them.`n", (New-Object System.Text.UTF8Encoding $false))
+            [System.IO.File]::WriteAllText($message, "R1171: The six bodies, corrected by Tools/CharacterSkins and baked in Unity`n`nResources/SwordBodies.asset holds what Sword Fight goes by, measured on the bodies before them.`n", (New-Object System.Text.UTF8Encoding $false))
             $commit = (Git-Repo commit-tree $tree -p $top -F $message).Trim()
         }
         finally { Remove-Item Env:GIT_INDEX_FILE }

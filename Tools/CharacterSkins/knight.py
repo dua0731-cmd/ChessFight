@@ -1,84 +1,31 @@
-"""The knight: the game's own outline, head and face; its arms and boots grow out of the body, and its mane sways on bones of its own
-(dy, 2026-12-24)."""
-import json
-import os
-
+"""The knight's mane sways (user, 2026-12-24): each of its five tufts hangs on a bone of its own under the head, which PieceMane
+swings. A tuft's shape stays as it is, and so does the way its root hangs on the body."""
 import numpy as np
 
-import pawn
-from arms import Arm
-from skin import LEFT, RIGHT, Skin, blend, by_height, ramp, upright
+from fbxbody import BODY, LEAST, put_bone, ramp
 
-HEAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "knight_head.json")
-ROUNDER = .9975      # the game's knight has twenty sides under the neck, this one thirty-two
-
-# height, half width, depth in front and behind: the game's knight, ring by ring
-OUTLINE = np.array([
-    (.1262, .2324, .2474, .2485), (.1310, .2852, .3075, .3075), (.1350, .3018, .3258, .3258), (.1492, .3121, .3367, .3367),
-    (.2600, .2821, .3052, .3023), (.3090, .2316, .2537, .2474), (.3680, .2236, .2462, .2388), (.4066, .1887, .2142, .2021),
-    (.5046, .1670, .1880, .1625), (.5630, .1542, .1626, .1560), (.6120, .1430, .1311, .1552)])
-UNDER = [0, .1465, .2400], [.1200, .1236, .1262]
-SKIRT = [.1262, .1310, .1350, .1492, .1860, .2230, .2600, .3090, .3380, .3680, .4066]
-ARM_RINGS = [.4500, .4790, .5080, .5370, .5660]
-NECK = [.5900]
-
-# the bones by height: in the matches, and in the emote films, which were made with these
-MATCH = upright(.250, .430, .470, .760)
-FILM = [
-    (.129, dict(Hips=1)), (.154, dict(Hips=.94, Spine=.06)), (.260, dict(Hips=.74, Spine=.23, Spine1=.03)),
-    (.309, dict(Spine=.47, Hips=.36, Spine1=.17)), (.368, dict(Spine1=.44, Spine=.42, Hips=.10, Head=.04)),
-    (.407, dict(Spine1=.48, Head=.21, Spine=.16, Spine2=.15)), (.505, dict(Head=.57, Spine2=.43)), (.562, dict(Head=1))]
-
-SHOULDER = np.array([.1140, .0140, .5080])           # the arm's line, inside the body
-WRIST = np.array([.2230, .0135, .5080])
-FOOT = np.array([.1480, 0, .0660])
-
-# the mane, tuft by tuft from the brow down: where each is rooted in the neck and where it points
-MANE = [((0, .045, 1.150), (0, .186, 1.227)), ((0, .105, 1.120), (0, .290, 1.135)), ((0, .155, 1.020), (0, .351, .981)),
-        ((0, .165, .880), (0, .364, .801)), ((0, .125, .610), (0, .264, .567))]
+# root and tip of every tuft, from the brow to the nape
+MANE = np.array([((0, .045, 1.150), (0, .186, 1.227)), ((0, .105, 1.120), (0, .290, 1.135)), ((0, .155, 1.020), (0, .351, .981)),
+                 ((0, .165, .880), (0, .364, .801)), ((0, .125, .610), (0, .264, .567))])
+ROOT, LOOSE = .02, .62           # over a tuft's length: from where its own bone holds it too, and from where it alone does
 
 
-def outline(z):
-    return [float(np.interp(z, OUTLINE[:, 0], OUTLINE[:, k])) * ROUNDER for k in (1, 2, 3)]
-
-
-def under(r):
-    return float(np.interp(r, *UNDER))
-
-
-ARM = Arm(outline, SHOULDER, (.0610, .0560, .0560), .0495, [(.1960, .0498, 0), (.2120, .0506, .3), (.2215, .0512, 1)], .2222, (.3155, .0135, .5080))
-
-
-def build(film=False, mane=True):
-    """mane: its tufts hang on Mane1 to Mane5 (else on the head, as stiff as they were)."""
-    weights = lambda z: by_height(FILM if film else MATCH, z)
-    skin = Skin()
-    rows = [(under(r), r, r) for r in (.046, *pawn.LEG_RINGS)] + [(z, *outline(z)) for z in SKIRT]
-    arms = len(rows)
-    rows += [(z, *outline(z)) for z in ARM_RINGS + NECK]
-    rims = skin.body(rows, weights, (1, arms), UNDER[1][0])
-    for side in (LEFT, RIGHT):
-        ARM.grow(skin, rims[arms, side], side, weights)
-    skin.boots(rims, 1, under, pawn.BOOT)
-    _head(skin, rims["top"], weights, mane)
-    return skin.finish()
-
-
-def _head(skin, neck, weights, mane):
-    """The game's own head, as it was modelled: only what holds it changes."""
-    with open(HEAD, encoding="utf-8") as file:
-        parts = json.load(file)
-    for name, part in parts.items():
-        tuft = int(name[4:]) - 1 if name.startswith("tuft") else None
-        ids = []
-        for p in part["points"]:
-            hold = weights(p[2])
-            if tuft is not None and mane:
-                root, tip = np.array(MANE[tuft])
-                share = float(ramp(.02, .62, (p - root) @ (tip - root) / ((tip - root) @ (tip - root))))
-                hold = blend(hold, {f"Mane{tuft + 1}": 1.0}, share)
-            ids.append(skin.point(p, hold, name))
-        for face in part["faces"]:
-            skin.face([ids[k] for k in face], part["stripe"])
-        if name == "head":
-            skin.join(neck, ids[:20])
+def mane(body):
+    if body.scene.model("Mane1"):
+        return                                                             # done already
+    for k, (root, tip) in enumerate(MANE):
+        put_bone(body.scene, f"Mane{k + 1}", "Head", root, tip)
+    found = []
+    for points, stripes, _ in body.parts():
+        at = body.points[points]
+        middle, size = at.mean(0), np.ptp(at, axis=0)
+        if stripes != {BODY} or abs(middle[0]) > .01 or middle[1] < .03 or size[0] > .2:
+            continue                                                       # a tuft is a small part, behind, in the middle
+        k = int(np.argmin(np.linalg.norm(MANE.mean(1) - middle, axis=1)))
+        found.append(k)
+        root, along = MANE[k, 0], MANE[k, 1] - MANE[k, 0]
+        for i, much in zip(points, ramp(ROOT, LOOSE, (at - root) @ along / (along @ along)).round(6).tolist()):
+            if much > LEAST:
+                body.hold[i] = {**{bone: share * (1 - much) for bone, share in body.hold[i].items()}, f"Mane{k + 1}": much}
+    if sorted(found) != list(range(len(MANE))):
+        raise ValueError(f"the mane's tufts are not where they were: found {found}")

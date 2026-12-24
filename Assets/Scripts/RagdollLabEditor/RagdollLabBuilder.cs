@@ -51,8 +51,6 @@ namespace ChessFight.RagdollLab.Editor
             var materials = BuildMaterials();
             var tuning = BuildTuning();
             var prefab = BuildPawnPrefab(materials, tuning);
-            // Pawn.fbx is what the ragdoll is measured on; what is drawn is the skin of Tools/CharacterSkins (R1171).
-            PieceModelBaker.BakePawnSkin();
             BuildScene(prefab, tuning, materials);
             AssetDatabase.SaveAssets();
             Debug.Log("[RagdollLab] Rebuild complete: " + ScenePath);
@@ -406,6 +404,7 @@ namespace ChessFight.RagdollLab.Editor
                 var skinned = Object.Instantiate(source);
                 skinned.name = "PawnSkinned";
                 skinned.boneWeights = weights;
+                PawnLegs.TakeOff(skinned, skin.bones);
                 skinned = SaveAsset(skinned, GeneratedDir + "/PawnSkinned.asset");
                 skin.sharedMesh = skinned;
                 skin.sharedMaterial = materials.pawnP1;

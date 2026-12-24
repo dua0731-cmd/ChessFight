@@ -8,8 +8,8 @@ namespace ChessFight.RagdollLab
     /// R1171: each piece's body as Sword Fight goes by it: the middles of its mittens, which the swords are held by, and how far
     /// it reaches out at every height and to every side, which a posed blade is turned clear of. The mode used to measure them on
     /// the drawn mesh. Its rules are locked (R1025), and a body that is only drawn another way must not move a sword, so this
-    /// keeps them as the models had them that the mode was finished with, measured once by the mode's own code before the new
-    /// bodies went in (SwordBodyMeasure, in the editor). A piece that is not in here is measured as it is drawn.
+    /// keeps them as the models had them that the mode was finished with, measured once by the mode's own code before
+    /// Tools/CharacterSkins changed the models (SwordBodyMeasure, in the editor). A piece that is not in here is measured as it is drawn.
     /// </summary>
     public class SwordBodies : ScriptableObject
     {

@@ -311,9 +311,7 @@ namespace ChessFight.RagdollLab
             return $"bishop drawing hidden {hidden}, emote objects left {objects}";
         }
 
-        /// <summary>The ball hands of the imported clip against the preview's, over the whole clip. A body that is one skin has its
-        /// hands on bones of their own (Tools/CharacterSkins/film.py): they are smaller, two centimetres farther out and drawn
-        /// together where the old ones met, so they may be that far from the preview's.</summary>
+        /// <summary>The ball hands of the imported clip against the preview's, over the whole clip.</summary>
         void CheckHands(BishopEmoteId id, StringBuilder report)
         {
             var player = new BishopEmotePlayer(id, white, Vector3.zero, Vector3.forward, BishopEmoteShow.DrawnHeight(pawns[0]));
@@ -330,8 +328,6 @@ namespace ChessFight.RagdollLab
             var weights = mesh.boneWeights;
             var bind = mesh.bindposes;
             var bones = skin.bones;
-            bool own = System.Array.Exists(bones, b => b.name == "SkinLeftHand");
-            float limit = own ? 0.04f : 0.015f;
             float worst = 0f;
             int worstFrame = 0;
             foreach (var sample in player.Data.HandSamples)
@@ -339,8 +335,7 @@ namespace ChessFight.RagdollLab
                 player.Pose(sample.frame);
                 for (int s = 0; s < 2; s++)
                 {
-                    string hand = (s == 0 ? "Left" : "Right") + "Hand";
-                    int bone = System.Array.FindIndex(bones, b => b.name == (own ? "Skin" : "mixamorig:") + hand);
+                    int bone = System.Array.FindIndex(bones, b => b.name == (s == 0 ? "mixamorig:LeftHand" : "mixamorig:RightHand"));
                     Matrix4x4 m = bones[bone].localToWorldMatrix * bind[bone];
                     Vector3 sum = Vector3.zero;
                     int n = 0;
@@ -354,9 +349,9 @@ namespace ChessFight.RagdollLab
                     if (off > worst) { worst = off; worstFrame = sample.frame; }
                 }
             }
-            bool ok = player.Data.HandSamples.Count > 0 && worst < limit;
+            bool ok = player.Data.HandSamples.Count > 0 && worst < 0.015f;
             if (!ok) CaptureErrors++;
-            report.AppendLine($"{(ok ? "PASS" : "FAIL")} {id} hands against the preview: worst {worst:F4} of {limit:F3} allowed (preview units, bishop 1.45 tall) at frame {worstFrame}, {player.Data.HandSamples.Count} frames");
+            report.AppendLine($"{(ok ? "PASS" : "FAIL")} {id} hands against the preview: worst {worst:F4} (preview units, bishop 1.45 tall) at frame {worstFrame}, {player.Data.HandSamples.Count} frames");
             player.Dispose();
         }
 

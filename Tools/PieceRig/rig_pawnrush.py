@@ -1,8 +1,7 @@
 # Pawn Rush skin weights (seoungtest, 10-30, 승규 님: "섬세하게 폰 러쉬에서만 리깅을 다시 해줘").
 #
 # Usage (Blender 5.2, from the repository root):
-#   blender -b -P Tools/PieceRig/rig_pawnrush.py -- <out folder> <Piece> [<Piece> ...]
-# Only for a new model of separate parts: since R1171 Tools/CharacterSkins/make.py writes the game's six pieces, body and weights.
+#   blender -b -P Tools/PieceRig/rig_pawnrush.py -- <out folder> [Pawn King Queen Rook Bishop Knight]
 # Reads Assets/Art/Pawn/Pawn.fbx for the pawn and Assets/Art/Pieces/<Piece>/<Piece>_Rigged.fbx (rig_piece.py's output)
 # for the others, and writes <out>/<Name>_Rigged_PawnRush.fbx on the same Mixamo skeleton. Then in Unity:
 # ChessFight/Ragdoll Lab/Bake Pawn Rush Piece Models (PieceModelBaker.BakePawnRush). The shared models, used by Sword
@@ -25,9 +24,7 @@ from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
 outdir = args[0]
-names = args[1:]
-if not names:
-    raise SystemExit("Name the pieces: the game's own come from Tools/CharacterSkins/make.py")
+names = args[1:] or ["Pawn", "King", "Queen", "Rook", "Bishop", "Knight"]
 P = "mixamorig:"
 CHAIN = ["Hips", "Spine", "Spine1", "Spine2", "Head"]
 LIMBS = ["LeftArm", "LeftHand", "RightArm", "RightHand", "LeftFoot", "RightFoot"]

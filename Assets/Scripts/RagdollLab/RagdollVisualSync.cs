@@ -67,10 +67,6 @@ namespace ChessFight.RagdollLab
         Quaternion[] armRest;      // per arm entry: the arm body's rest rotation in the chest body's
         Vector3[] handRest;        // per hand entry: the hand body at rest in its arm body's space
         readonly Quaternion[] armDrawn = new Quaternion[2];   // this frame's drawn arm, left and right
-        readonly Quaternion[] unroll = { Quaternion.identity, Quaternion.identity };   // takes this frame's roll out of each arm (Unroll)
-        readonly Quaternion[] aside = { Quaternion.identity, Quaternion.identity };    // turns this frame's arm out of the body (OutOfBody)
-        readonly Vector3[] shoulder = new Vector3[2];
-        float loose;                                          // how limp the pawn's arms are drawn: 1 lying, 0 up
         float rightShare;                                     // how free the drawn sword arm is (RightArmFree, eased off)
 
         void Awake() => Setup();
@@ -133,46 +129,6 @@ namespace ChessFight.RagdollLab
                 stretch[i] = helper;
             }
         }
-
-        /// <summary>
-        /// R1171: what takes the roll out of an arm that has turned by <paramref name="turn"/> from its rest pose, in the arm
-        /// body's own space. The arm joints are free, so in a fall an arm rolls about the line it lies on, half a turn and
-        /// more. Sleeve, cuff and mitten are round about that line: a roll never shows on them, but the skin of a body that
-        /// runs over into its arms is wrung by it at the shoulder. So arm and hand are drawn pointing where their bodies
-        /// point, without the roll.
-        /// </summary>
-        static Quaternion Unroll(Quaternion turn)
-        {
-            float size = Mathf.Sqrt(turn.x * turn.x + turn.w * turn.w);
-            return size < 1e-4f ? Quaternion.identity : new Quaternion(-turn.x / size, 0f, 0f, turn.w / size);
-        }
-
-        // How far a limp arm turns from its line, which is straight out from the shoulder, before its mitten would sink into
-        // the pawn: into the round head above it or the wide skirt below it, and past the chest in front and behind.
-        const float LooseUpDown = 55f, LooseFrontBack = 115f, LooseEase = .15f;
-
-        /// <summary>
-        /// R1171: the turn that lays a limp arm on the body, for one that points along <paramref name="way"/> (the chest's space;
-        /// <paramref name="outward"/>: -1 left, 1 right). A pawn's own parts pass through one another and the arm joints are
-        /// free, so for a good part of every fall an arm hung inside the body: it was gone, or its cut end or its mitten came
-        /// out somewhere else, and a skin that runs over into its arms was sucked in after it. The deeper the arm goes, the
-        /// longer it stays lying where it went in; about to come out on the other side it swings round there on the outside,
-        /// so it never jumps.
-        /// </summary>
-        static Quaternion OutOfBody(Vector3 way, float outward, float share)
-        {
-            float across = Mathf.Sqrt(way.y * way.y + way.z * way.z);
-            if (share <= 0f || across < 1e-4f) return Quaternion.identity;
-            float angle = Mathf.Atan2(across, way.x * outward) * Mathf.Rad2Deg;
-            float front = Mathf.Abs(way.z) / across;
-            float most = Mathf.Lerp(LooseUpDown, LooseFrontBack, front * front * front);
-            if (angle <= most) return Quaternion.identity;
-            float deep = (angle - most) / (180f - most);
-            float drawn = most * (1f - deep * deep * deep * deep);
-            return Quaternion.AngleAxis((drawn - angle) * share, Vector3.Cross(new Vector3(outward, 0f, 0f), way));
-        }
-
-        static int SideOf(Entry e) => e.driverA == (int)BodyId.ArmL || e.driverA == (int)BodyId.HandL ? 0 : 1;
 
         static bool IsHand(Entry e) => e.setPosition && e.bone != null && (e.driverA == (int)BodyId.HandL || e.driverA == (int)BodyId.HandR);
         static bool IsFoot(Entry e) => e.setPosition && e.bone != null && (e.driverA == (int)BodyId.FootL || e.driverA == (int)BodyId.FootR);
@@ -245,11 +201,6 @@ namespace ChessFight.RagdollLab
         void PoseAsPawn()
         {
             var bodies = pawn.bodies;
-            Quaternion chest = bodies[(int)BodyId.Chest].transform.rotation;
-            // Reaching arms (a dive), one that somebody may be pulling at, and one that holds a sword or strikes a pose
-            // stay where their bodies are.
-            float limp = pawn.Diving || pawn.BeingHeld ? 0f : 1f - pawn.StateFactor;
-            loose = Mathf.MoveTowards(loose, limp, Time.deltaTime / LooseEase);
             for (int i = 0; i < entries.Length; i++)
             {
                 Entry e = entries[i];
@@ -259,24 +210,8 @@ namespace ChessFight.RagdollLab
                     float k = 1f;
                     if (pawn.ArmsStretched)
                         k = Mathf.Max(1f, Vector3.Distance(a.position, bodies[e.driverA + 1].transform.position) / restLength[i]);
-                    int side = SideOf(e);
-                    float outward = Mathf.Sign(restInParent[i].x);
-                    Vector3 way = Quaternion.Inverse(chest) * (a.rotation * new Vector3(outward, 0f, 0f));
-                    unroll[side] = Unroll(Quaternion.Inverse(chest * armRest[i]) * a.rotation);
-                    float free = side == 0 ? pawn.LeftArmShare : pawn.RightArmFree ? 1f : 0f;
-                    aside[side] = chest * OutOfBody(way, outward, loose * (1f - free)) * Quaternion.Inverse(chest);
-                    shoulder[side] = a.position;
-                    stretch[i].SetPositionAndRotation(a.position, aside[side] * a.rotation * unroll[side]);
+                    stretch[i].SetPositionAndRotation(a.position, a.rotation);
                     stretch[i].localScale = new Vector3(k, 1f, 1f);
-                    continue;
-                }
-                if (IsHand(e))
-                {
-                    // Its arm comes before it in the entries; the hand's body lies along the same line at rest.
-                    int side = SideOf(e);
-                    Vector3 fromShoulder = a.TransformPoint(unroll[side] * e.positionOffset) - shoulder[side];
-                    e.bone.SetPositionAndRotation(shoulder[side] + aside[side] * fromShoulder,
-                        aside[side] * a.rotation * unroll[side] * e.rotationOffset);
                     continue;
                 }
                 Quaternion rotation = e.driverB >= 0
@@ -338,7 +273,7 @@ namespace ChessFight.RagdollLab
                                 Quaternion calm = armRest[i] * Quaternion.RotateTowards(Quaternion.identity, swing, PieceArmMost);
                                 inChest = share > 0f ? Quaternion.Slerp(calm, inChest, share) : calm;
                             }
-                            Quaternion arm = chest * inChest * Unroll(Quaternion.Inverse(armRest[i]) * inChest);
+                            Quaternion arm = chest * inChest;
                             armDrawn[e.driverA == (int)BodyId.ArmL ? 0 : 1] = arm;
                             // About the piece's shoulder; drawn out so the stub still meets the mitten at the hand.
                             stretch[i].SetPositionAndRotation(waist + chest * (restInParent[i] + pieceShift[i]), arm);

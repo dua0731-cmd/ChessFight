@@ -145,7 +145,7 @@ namespace ChessFight.Game
         // hand's bone is not in them (measured from the models, in the bone's own space).
         public Vector3 Mitten => hands[1].TransformPoint(Kind == PieceKind.King ? new Vector3(-.00222f, .00064f, .00015f)
             : Kind == PieceKind.Queen ? new Vector3(-.00289f, -.00009f, .00029f) : Kind == PieceKind.Rook ? new Vector3(-.00008f, .00123f, -.00009f)
-            : Kind == PieceKind.Bishop ? new Vector3(-.0013f, .00096f, .00006f) : new Vector3(0f, .0006f, 0f));
+            : Kind == PieceKind.Bishop ? new Vector3(-.00128f, .00078f, .00008f) : new Vector3(0f, .0006f, 0f));
         // Which way it faces and up, squash and lean included.
         public Quaternion Facing => rig.rotation;
         // How high its hips are over its feet, at a scale of 1.
