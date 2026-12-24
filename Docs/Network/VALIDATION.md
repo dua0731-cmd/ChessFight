@@ -4,6 +4,8 @@
 
 AI 검사(클라우드): Core 361 · 모의 세션 255 통과, 게임 코드 컴파일 오류 없음. 실제 코드 · 프리팹 · 모델을 Unity 없이 읽어 구간과 미니게임의 쉰 조합을 모두 지어 보고(오류 0) 열 곳을 AI가 그림으로 봄. 바닥이 이어지고 새는 틈이 없으며, 겹친 면 열다섯 곳을 찾아 고침. Unity에서는 아직 안 돌렸다.
 
+AI가 PC의 Unity에서 돌릴 점검: `Tools/Run-SectionCourts.ps1`(쉰 조합의 사진 · 밝기 · 그리는 시간 · 바닥 · 폰이 지나가기, [읽는 법](../PawnRush/SECTION_COURTS.md)). 아직 안 돌렸다.
+
 여는 곳: ① 한 구간과 그 끝은 `ChessFight → Pawn Rush → Open Course Prefab Test` → Play → 구간을 고르고 **F9**(누를 때마다 끝의 공간에 다음 미니게임) ② 한 판 전체는 `Open Section Test`, `[` `]`로 구간 사이를 건너뜀. 공간마다의 모습은 [구간 끝의 미니게임 공간 §2](../PawnRush/SECTION_COURTS.md).
 
 | # | 볼 것 | 어디서 | 결과 |

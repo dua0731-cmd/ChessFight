@@ -1,0 +1,718 @@
+#if CF_URP
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using ChessFight.Game;
+using ChessFight.Gameplay;
+using ChessFight.Network;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
+
+namespace ChessFight.PawnRush.Editor
+{
+    // R1178: the spaces at the end of the early and mid obstacle sections, with the mini-games in them (SectionCourt), seen
+    // and measured in Unity: Play Mode, offline, each section and mini-game built as a round builds them (PawnRushRound on a
+    // section set of its own), under the game's own light.
+    //   C1  every pair stands: the court is there, the mini-game right on the section's exit, nothing red on the console
+    //   C2  the floor goes on from the section into the court, and from either team's door to the next section: a ray every
+    //       0.25 m, no hole, no step over 0.35 m
+    //   C3  the player pawn runs from the section into the court, and, the mini-game completed, from either team's door on
+    //   C4  how bright the way is: the game camera's picture every 2 m, from the section's last 20 m into the court
+    //   C5  what it costs: the same views with the court, and with the mini-game's own room and corridor as before R1178
+    //   C6  what flickers: a picture against one taken 4 mm further on (faces laid on one another change places)
+    // C1 and the first two pictures for every pair; the rest for each section's first mini-game. Nobody plays it: how it
+    // looks and feels is for a person.
+    //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.SectionCourtCheck.RunBatch -logFile <file>
+    //         [-courtSections 1-1,2-4] [-courtGames C,H]        (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
+    // Results: Logs/SectionCourts/report.txt, <section>_<game>_<view>.jpg, sheet_early.jpg and sheet_mid.jpg.
+    [InitializeOnLoad]
+    public static class SectionCourtCheck
+    {
+        const string ActiveKey = "ChessFight.R1178.Courts.Play", ExitKey = "ChessFight.R1178.Courts.Exit", BadKey = "ChessFight.R1178.Courts.Bad";
+        const string Folder = "Logs/SectionCourts", ScenePath = "Assets/Scenes/PawnRush_Sections.unity",
+            SetPath = "Assets/Settings/PawnRushSections.asset", PawnPath = "Assets/Prefabs/RagdollPawn.prefab";
+        const int Width = 1600, Height = 900, ThumbWidth = 480, ThumbHeight = 270, Seed = 7;
+        const float MostStep = .35f, MostJump = .15f;
+        const double GiveUp = 2400;   // real seconds in Play Mode
+
+        static int bad;
+        static double began;
+
+        static SectionCourtCheck()
+        {
+            EditorApplication.playModeStateChanged += change =>
+            {
+                if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
+                {
+                    bad = 0;
+                    began = EditorApplication.timeSinceStartup;
+                    EditorApplication.update += Watch;
+                    new GameObject("Section court check").AddComponent<Runner>();
+                }
+                if (change == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(ExitKey, false)) Finish();
+            };
+        }
+
+        [MenuItem("ChessFight/Pawn Rush/Validate/Section Courts (Play)", false, 232)]
+        public static void RunBatch()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Directory.CreateDirectory(Folder);
+            foreach (var old in Directory.GetFiles(Folder, "*.jpg")) File.Delete(old);
+            File.WriteAllText(Path.Combine(Folder, "report.txt"), "R1178 section courts (" +
+                DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "), Play, offline, " + SystemInfo.graphicsDeviceName + "\n");
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            // The scene's own round, playtest and camera off: the rounds come in one at a time.
+            foreach (var go in scene.GetRootGameObjects())
+                if (go.name == "Pawn Rush Round" || go.name == "Playtest" || go.name == "Main Camera") go.SetActive(false);
+            EditorSceneManager.playModeStartScene = null;
+            SessionState.SetBool(ActiveKey, true);
+            SessionState.SetBool(ExitKey, false);
+            SessionState.SetInt(BadKey, 1);
+            EditorApplication.isPlaying = true;
+        }
+
+        // A run that hangs ends here with what it had, rather than hold the copy of the project.
+        static void Watch()
+        {
+            if (!EditorApplication.isPlaying) { EditorApplication.update -= Watch; return; }
+            // The console's Error Pause (an editor setting of the PC) stops Play at any error, the editor's own too.
+            if (EditorApplication.isPaused) EditorApplication.isPaused = false;
+            if (EditorApplication.timeSinceStartup - began < GiveUp) return;
+            Check("C0 run", false, "not done after " + F(GiveUp) + " s");
+            End();
+        }
+
+        static void End()
+        {
+            EditorApplication.update -= Watch;
+            Time.timeScale = 1f;
+            SessionState.SetInt(BadKey, bad);
+            SessionState.SetBool(ActiveKey, false);
+            SessionState.SetBool(ExitKey, true);
+            EditorApplication.isPlaying = false;
+        }
+
+        static void Finish()
+        {
+            SessionState.SetBool(ExitKey, false);
+            int n = SessionState.GetInt(BadKey, 1);
+            Log(n == 0 ? "ALL PASS" : n + " FAILED");
+            if (Application.isBatchMode) EditorApplication.Exit(n == 0 ? 0 : 1);
+        }
+
+        static void Log(string line)
+        {
+            File.AppendAllText(Path.Combine(Folder, "report.txt"), line + "\n");
+            Debug.Log("[SectionCourts] " + line);
+        }
+
+        static void Check(string name, bool ok, string detail)
+        {
+            Log((ok ? "PASS  " : "FAIL  ") + name + ": " + detail);
+            if (!ok) bad++;
+        }
+
+        static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+        static string[] Asked(string name)
+        {
+            var args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, name);
+            return at >= 0 && at + 1 < args.Length ? args[at + 1].Split(',') : new string[0];
+        }
+
+        // "Early_1-1_RoyalWaterGarden" -> "1-1", "Early_MG_C_MoatDrawbridge" -> "C"
+        static string Short(GameObject prefab)
+        {
+            var parts = prefab.name.Split('_');
+            return parts.Length > 2 && parts[1] == "MG" ? parts[2] : parts.Length > 1 ? parts[1] : prefab.name;
+        }
+
+        sealed class Pawn
+        {
+            public GameObject go;
+            public ICharacterDriver driver;
+            public Rigidbody hips;
+        }
+
+        sealed class Trip
+        {
+            public bool there;
+            public float seconds;
+            public string end = "";
+        }
+
+        sealed class Step
+        {
+            public float high;
+            public Vector3 at;
+            public override string ToString() => "largest step " + F(high) + " m" + (high > .02f ? " at " + at.ToString("F1") : "");
+        }
+
+        sealed class Runner : MonoBehaviour
+        {
+            readonly List<string> red = new List<string>();
+            readonly Dictionary<string, Color32[]> thumbs = new Dictionary<string, Color32[]>();
+            Camera eye;
+            RenderTexture full, small, thumb, tiny;
+            Texture2D fullRead, smallRead, thumbRead, tinyRead;
+            PawnRushRound round;
+            PawnRushSectionSet slots;
+            GameObject shelf;        // sections without their court, to compare with (never awake)
+
+            PawnRushSection Before => round.Sections[0];
+            PawnRushSection Game => round.Sections[1];
+
+            // The court's frame: the section's exit, the way on +z.
+            Vector3 W(float x, float y, float z) { var at = Game.EntryWorld; return at.position + at.rotation * new Vector3(x, y, z); }
+            Vector3 L(Vector3 world) { var at = Game.EntryWorld; return Quaternion.Inverse(at.rotation) * (world - at.position); }
+
+            void Heard(string message, string stack, LogType type)
+            {
+                if (type == LogType.Log || type == LogType.Warning) return;
+                string line = message.Split('\n')[0];
+                if (!red.Contains(line)) red.Add(line);
+            }
+
+            void OnDestroy()
+            {
+                Application.logMessageReceived -= Heard;
+                foreach (var rt in new[] { full, small, thumb, tiny }) if (rt != null) rt.Release();
+            }
+
+            IEnumerator Start()
+            {
+                Application.runInBackground = true;   // or a batch Unity, never in front, stands still
+                Application.targetFrameRate = -1;
+                Application.logMessageReceived += Heard;
+                yield return Safely("C0 run", Work());
+                End();
+            }
+
+            // Runs `work` and the enumerators it yields; an exception in any of them ends that work alone, said in the report.
+            IEnumerator Safely(string name, IEnumerator work)
+            {
+                var stack = new Stack<IEnumerator>();
+                stack.Push(work);
+                while (stack.Count > 0)
+                {
+                    bool more;
+                    object now = null;
+                    try
+                    {
+                        more = stack.Peek().MoveNext();
+                        if (more) now = stack.Peek().Current;
+                    }
+                    catch (Exception e)
+                    {
+                        Check(name, false, e.ToString());
+                        yield break;
+                    }
+                    if (!more) stack.Pop();
+                    else if (now is IEnumerator inner) stack.Push(inner);
+                    else yield return now;
+                }
+            }
+
+            IEnumerator Work()
+            {
+                Eye();
+                var set = AssetDatabase.LoadAssetAtPath<PawnRushSectionSet>(SetPath);
+                string[] sections = Asked("-courtSections"), games = Asked("-courtGames");
+                int pairs = 0;
+                foreach (int slot in new[] { 0, 2 })
+                {
+                    var names = new List<string>();
+                    var kinds = set[slot + 1].prefabs.Where(p => p != null && (games.Length == 0 || games.Contains(Short(p)))).ToArray();
+                    // the sections a round draws, and those a room's manager may pick (the slot's drafts)
+                    foreach (var section in set[slot].prefabs.Concat(set[slot].drafts).Where(p => p != null && p.GetComponent<SectionCourt>() != null &&
+                                                                                                 (sections.Length == 0 || sections.Contains(Short(p)))))
+                    {
+                        names.Add(Short(section));
+                        for (int i = 0; i < kinds.Length; i++)
+                        {
+                            // The first mini-game with the section after it, for the way on; the others end at their own exit.
+                            var next = i == 0 ? set[slot + 2].prefabs.FirstOrDefault(p => p != null) : null;
+                            string pair = Short(section) + "_" + Short(kinds[i]);
+                            yield return Safely("C0 " + pair, Pair(pair, slot, section, kinds[i], next, i == 0));
+                            pairs++;
+                            yield return Clear();
+                        }
+                    }
+                    Sheet(slot == 0 ? "sheet_early" : "sheet_mid", names, kinds.Select(Short).ToList());
+                }
+                Check("C0 pairs", pairs > 0, pairs + " looked at");
+            }
+
+            // The pictures' camera, as GameLook sets the game's (GfxShots).
+            void Eye()
+            {
+                eye = new GameObject("Section court eye").AddComponent<Camera>();
+                eye.tag = "MainCamera";
+                eye.nearClipPlane = .1f;
+                eye.farClipPlane = 3000f;
+                eye.allowHDR = true;
+                GameShafts.CaptureCamera = eye;
+                var data = eye.GetUniversalAdditionalCameraData();
+                data.renderPostProcessing = true;
+                data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+                data.antialiasingQuality = AntialiasingQuality.High;
+                data.renderShadows = true;
+                ZoneLight.Instant = true;
+                var pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+                full = Texture(Width, Height, 24, pipe != null ? pipe.msaaSampleCount : 1);
+                small = Texture(320, 180, 24, 1);
+                thumb = Texture(ThumbWidth, ThumbHeight, 0, 1);
+                tiny = Texture(4, 4, 0, 1);
+                fullRead = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+                smallRead = new Texture2D(320, 180, TextureFormat.RGB24, false);
+                thumbRead = new Texture2D(ThumbWidth, ThumbHeight, TextureFormat.RGB24, false);
+                tinyRead = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            }
+
+            static RenderTexture Texture(int width, int height, int depth, int samples)
+            {
+                var made = new RenderTexture(width, height, depth, RenderTextureFormat.ARGB32) { antiAliasing = samples };
+                made.Create();
+                return made;
+            }
+
+            // ----------------------------------------------------------------------------------------------- the round
+
+            // A round of these prefabs from `slot` on, dressed, in its light.
+            IEnumerator Build(int slot, params GameObject[] prefabs)
+            {
+                slots = ScriptableObject.CreateInstance<PawnRushSectionSet>();
+                for (int i = 0; i < slots.SlotCount; i++)
+                {
+                    int k = i - slot;
+                    slots[i].prefabs = k >= 0 && k < prefabs.Length && prefabs[k] != null ? new[] { prefabs[k] } : new GameObject[0];
+                    slots[i].drafts = new GameObject[0];
+                }
+                var go = new GameObject("Section court round");
+                go.SetActive(false);
+                round = go.AddComponent<PawnRushRound>();
+                var fields = new SerializedObject(round);
+                fields.FindProperty("set").objectReferenceValue = slots;
+                fields.FindProperty("buildOnAwake").boolValue = false;
+                fields.FindProperty("startSpots").boolValue = false;
+                fields.ApplyModifiedPropertiesWithoutUndo();
+                go.SetActive(true);
+                Time.timeScale = 1f;
+                round.Build(Seed);
+                for (int i = 0; i < 40; i++) yield return null;   // Awake and Start dress the sections; what moves settles
+                GameSurfaces.Dress(GameSurfaces.LitOn);
+                GameGrass.Grow();
+                GfxSections.Find();
+                Physics.SyncTransforms();
+                yield return null;
+            }
+
+            IEnumerator Clear()
+            {
+                Time.timeScale = 1f;
+                if (round != null) Destroy(round.gameObject);
+                if (slots != null) Destroy(slots);
+                if (shelf != null) Destroy(shelf);
+                round = null;
+                yield return null;
+                yield return null;
+                yield return Resources.UnloadUnusedAssets();
+            }
+
+            IEnumerator Pair(string pair, int slot, GameObject section, GameObject game, GameObject next, bool all)
+            {
+                red.Clear();
+                yield return Build(slot, section, game, next);
+                var dock = Game.GetComponent<SectionCourtDock>();
+                float apart = Vector3.Distance(Before.ExitWorld.position, Game.EntryWorld.position);
+                bool stands = dock != null && dock.Court != null && apart < .01f;
+
+                Time.timeScale = 0f;
+                yield return Shot(pair, "1_from_the_section", Back(3.3f, 9f), W(0f, 4.2f, 14f), 60f, true);
+                yield return Shot(pair, "2_inside", W(0f, 3.4f, 2.5f), W(0f, 5.2f, 24f), 60f, true);
+                if (all)
+                {
+                    yield return Shot(pair, "3_corner", W(-19f, 8.5f, 3f), W(6f, 3f, 24f), 66f);
+                    yield return Shot(pair, "4_back", W(0f, 4.2f, 23f), W(0f, 3.6f, -6f), 66f);
+                    yield return Bright(pair);
+                }
+                Time.timeScale = 1f;
+                if (all)
+                {
+                    Into(pair);
+                    yield return Walk(pair);
+                }
+                Check("C1 " + pair, stands && red.Count == 0, (stands ? "in " + dock.CourtId : "no court, or " + F(apart) + " m off the exit") +
+                    (red.Count == 0 ? "" : "; " + red.Count + " errors: " + string.Join(" | ", red.Take(4))));
+                if (all) yield return Cost(pair, slot, section, game);
+            }
+
+            // ----------------------------------------------------------------------------------------------- C2, C3: the way
+
+            void Into(string pair)
+            {
+                string wrong = "";
+                var step = new Step();
+                foreach (float x in new[] { -1f, 0f, 1f })
+                    wrong += Floor(new List<Vector3> { W(x, 0f, -6f), W(x, 0f, 2f) }, step);
+                Check("C2 " + pair + " floor into the court", wrong.Length == 0 && step.high <= MostStep, step + wrong);
+            }
+
+            // Rays every 0.25 m along a way: the holes found, and the largest step from one to the next.
+            string Floor(List<Vector3> way, Step step)
+            {
+                string holes = "";
+                float last = float.NaN, length = ProgressPath.Length(way);
+                for (float d = 0f; d <= length; d += .25f)
+                {
+                    var at = PointAt(way, d);
+                    if (!Physics.Raycast(at + Vector3.up * 1.6f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        if (holes.Length < 200) holes += "; no floor at " + L(at).ToString("F1");
+                        last = float.NaN;
+                        continue;
+                    }
+                    if (!float.IsNaN(last) && Mathf.Abs(hit.point.y - last) > step.high)
+                    {
+                        step.high = Mathf.Abs(hit.point.y - last);
+                        step.at = L(hit.point);
+                    }
+                    last = hit.point.y;
+                }
+                return holes;
+            }
+
+            static Vector3 PointAt(List<Vector3> way, float distance)
+            {
+                for (int i = 1; i < way.Count; i++)
+                {
+                    float leg = Vector3.Distance(way[i - 1], way[i]);
+                    if (distance <= leg) return Vector3.Lerp(way[i - 1], way[i], leg > 0f ? distance / leg : 0f);
+                    distance -= leg;
+                }
+                return way[way.Count - 1];
+            }
+
+            IEnumerator Walk(string pair)
+            {
+                // The section's own way to its exit, its last 8 m, and on into white's half of the court.
+                var path = Before.GetComponentInChildren<ProgressPath>(true);
+                var way = path != null ? path.World(Teams.White) : null;
+                Vector3 from = way != null && way.Count > 1 ? PointAt(way, ProgressPath.Length(way) - 8f) : W(0f, 0f, -8f);
+                var trip = new Trip();
+                yield return Run(trip, Teams.White, new List<Vector3> { from, W(0f, 0f, -.5f), W(-5f, 0f, 4f) });
+                Check("C3 " + pair + " into the court", trip.there, F(trip.seconds) + " s" + trip.end);
+
+                // Both teams' mini-games done, their doors open (C's bridge takes its time).
+                var stations = Game.GetComponent<MiniGameSection>().Stations.Where(s => s != null).ToArray();
+                foreach (var station in stations)
+                {
+                    if (station.Game != null) station.Game.ForceComplete();
+                    station.OpenGateNow();
+                }
+                Time.timeScale = 4f;
+                yield return new WaitForSeconds(20f);
+                Time.timeScale = 1f;
+                foreach (var station in stations)
+                {
+                    string team = station.Team == Teams.White ? "white" : "black";
+                    var on = On(station);
+                    var step = new Step();
+                    string wrong = Floor(on, step);
+                    Check("C2 " + pair + " floor from the " + team + " door on", wrong.Length == 0 && step.high <= MostStep, step + wrong);
+                    trip = new Trip();
+                    yield return Run(trip, station.Team, on);
+                    Check("C3 " + pair + " from the " + team + " door on", trip.there, F(trip.seconds) + " s" + trip.end);
+                    if (station.Team != Teams.White) continue;
+                    Time.timeScale = 0f;
+                    var exit = Game.ExitWorld;
+                    float x = L(station.Gate.transform.position).x, doorZ = L(station.Gate.transform.position).z;
+                    yield return Shot(pair, "5_the_door", W(x, 3.2f, doorZ - 8f), W(x, 2.4f, doorZ + 4f), 60f);
+                    yield return Shot(pair, "6_the_way_on", W(x * .95f, 3f, doorZ + 6.3f), W(x * .4f, 2.6f, doorZ + 11.9f), 68f);
+                    yield return Shot(pair, "7_the_next", exit.position + exit.rotation * new Vector3(0f, 3.1f, -.2f), exit.position + exit.rotation * new Vector3(0f, 3.1f, 14f), 62f);
+                    Time.timeScale = 1f;
+                }
+            }
+
+            // From 2 m before a team's door through it, the mini-game's own way to its exit, and 5 m into the corridor there is.
+            List<Vector3> On(MissionStation station)
+            {
+                var door = L(station.Gate.transform.position);
+                var on = new List<Vector3> { W(door.x, 0f, door.z - 2f), W(door.x, 0f, door.z + 1.5f) };
+                var route = Game.GetComponentInChildren<ProgressPath>(true);
+                if (route != null) on.AddRange(route.World(station.Team).Where(p => L(p).z > door.z + 1.5f));
+                var exit = Game.ExitWorld;
+                on.Add(exit.position);
+                if (round.Sections.Count > 2) on.Add(exit.position + exit.rotation * new Vector3(0f, 0f, 5f));
+                return on;
+            }
+
+            // A pawn set down on the way's first point runs it to the last.
+            IEnumerator Run(Trip trip, int team, List<Vector3> way)
+            {
+                Time.timeScale = 1f;
+                var pawn = Put(way[0], way[1] - way[0], team);
+                yield return new WaitForSeconds(.6f);
+                int to = 1, jumps = 0;
+                float still = 0f;
+                while (trip.seconds < 25f)
+                {
+                    yield return new WaitForFixedUpdate();
+                    trip.seconds += Time.fixedDeltaTime;
+                    var at = pawn.hips.position;
+                    if (at.y < Mathf.Min(way[to - 1].y, way[to].y) - 2f)
+                    {
+                        trip.end = ", fell at " + L(at).ToString("F1");
+                        break;
+                    }
+                    var left = way[to] - at;
+                    left.y = 0f;
+                    if (left.magnitude < .8f && ++to >= way.Count)
+                    {
+                        trip.there = true;
+                        break;
+                    }
+                    // Held up by something: a jump, as a player would.
+                    var speed = pawn.hips.linearVelocity;
+                    speed.y = 0f;
+                    still = trip.seconds > 1f && speed.magnitude < .7f ? still + Time.fixedDeltaTime : 0f;
+                    bool jump = still > .4f;
+                    if (jump) { jumps++; still = 0f; }
+                    left = way[Mathf.Min(to, way.Count - 1)] - at;
+                    left.y = 0f;
+                    pawn.driver.SetCommand(new CharacterCommand { Move = left.normalized, Sprint = true, Jump = jump });
+                }
+                if (!trip.there && trip.end.Length == 0) trip.end = ", stopped at " + L(pawn.hips.position).ToString("F1") + " on the way to " + L(way[to]).ToString("F1");
+                if (jumps > 0) trip.end += ", held up " + jumps + " times (jumped)";
+                Destroy(pawn.go);
+            }
+
+            static Pawn Put(Vector3 at, Vector3 way, int team)
+            {
+                if (Physics.Raycast(at + Vector3.up * 1.6f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore)) at = hit.point;
+                way.y = 0f;
+                var go = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath), at + Vector3.up * .15f, Quaternion.LookRotation(way));
+                var driver = go.GetComponentInChildren<ICharacterDriver>();
+                if (driver is ITeamAssignable member) member.AssignTeam(team);
+                // The Pawn Rush physics (this assembly does not know the ragdoll's own types).
+                var body = go.GetComponentsInChildren<MonoBehaviour>(true).FirstOrDefault(c => c != null && c.GetType().GetProperty("PawnRushPhysics") != null);
+                if (body == null) throw new InvalidOperationException("no PawnRushPhysics on the pawn");
+                var physics = body.GetType().GetProperty("PawnRushPhysics");
+                physics.SetValue(body, Activator.CreateInstance(physics.PropertyType));
+                return new Pawn { go = go, driver = driver, hips = driver.FollowTarget.GetComponent<Rigidbody>() };
+            }
+
+            // ----------------------------------------------------------------------------------------------- C4: how bright
+
+            // The game's camera behind a pawn that walks from 20 m before the exit to 16 m into the court. The section's end
+            // may turn: its own way there where it has one.
+            IEnumerator Bright(string pair)
+            {
+                var path = Before.GetComponentInChildren<ProgressPath>(true);
+                var way = path != null ? path.World(Teams.White) : new List<Vector3> { W(0f, 0f, -30f) };
+                way.Add(W(0f, 0f, 0f));
+                float exit = ProgressPath.Length(way);
+                way.Add(W(0f, 0f, 20f));
+                var list = new List<float>();
+                float most = 0f, where = 0f;
+                for (float d = -20f; d <= 16f; d += 2f)
+                {
+                    var at = PointAt(way, Mathf.Max(0f, exit + d));
+                    if (Physics.Raycast(at + Vector3.up * 2.5f, Vector3.down, out var hit, 8f, ~0, QueryTriggerInteraction.Ignore)) at = hit.point;
+                    var on = PointAt(way, Mathf.Max(0f, exit + d) + 3f) - PointAt(way, Mathf.Max(0f, exit + d - .5f));
+                    on.y = 0f;
+                    Behind(at, on.sqrMagnitude > 1e-4f ? on.normalized : Before.ExitWorld.rotation * Vector3.forward);
+                    for (int i = 0; i < 4; i++) { Draw(small); yield return null; }
+                    float luma = Luma(small, smallRead);
+                    if (list.Count > 0 && Mathf.Abs(luma - list[list.Count - 1]) > most)
+                    {
+                        most = Mathf.Abs(luma - list[list.Count - 1]);
+                        where = d;
+                    }
+                    list.Add(luma);
+                }
+                float section = list.Take(8).Average(), court = list.Skip(11).Average();
+                Check("C4 " + pair + " light", most <= MostJump, "section " + F(section) + ", court " + F(court) + " (0 black, 1 white); most in 2 m " + F(most) + " at " + F(where) +
+                    " m; every 2 m from -20: " + string.Join(" ", list.Select(v => F(v))));
+            }
+
+            // OrbitCamera in Pawn Rush: 6 m behind, 15 degrees down, 0.6 m over the feet, over the right shoulder (GfxShots).
+            void Behind(Vector3 feet, Vector3 way)
+            {
+                var look = Quaternion.LookRotation(way, Vector3.up) * Quaternion.Euler(15f, 0f, 0f);
+                var pivot = feet + Vector3.up * .6f + Vector3.Cross(Vector3.up, way).normalized * .45f;
+                float back = 6f;
+                if (Physics.SphereCast(pivot, .2f, -(look * Vector3.forward), out var hit, back, ~0, QueryTriggerInteraction.Ignore)) back = Mathf.Max(1.5f, hit.distance - .05f);
+                eye.transform.SetPositionAndRotation(pivot - look * Vector3.forward * back, look);
+                eye.fieldOfView = 60f;
+            }
+
+            static float Luma(RenderTexture from, Texture2D into)
+            {
+                Read(from, into);
+                double sum = 0;
+                var pixels = into.GetPixels32();
+                foreach (var p in pixels) sum += .2126 * p.r + .7152 * p.g + .0722 * p.b;
+                return (float)(sum / pixels.Length / 255);
+            }
+
+            // ----------------------------------------------------------------------------------------------- C5: what it costs
+
+            static readonly (string name, Vector3 eye, Vector3 target)[] Views =
+            {
+                ("before the exit", new Vector3(0f, 3.2f, -3f), new Vector3(0f, 3.6f, 20f)),
+                ("inside", new Vector3(0f, 3.4f, 4f), new Vector3(0f, 3.6f, 24f)),
+                ("looking back", new Vector3(0f, 4.2f, 23f), new Vector3(0f, 3.4f, -6f)),
+            };
+
+            // One frame of each view drawn and waited out on the GPU (more than a game frame, whose CPU and GPU overlap: the
+            // difference is what to read), with the court and with the mini-game's own room and corridor.
+            IEnumerator Cost(string pair, int slot, GameObject section, GameObject game)
+            {
+                var with = new List<double>();
+                Time.timeScale = 0f;
+                yield return Clock(with);
+                yield return Clear();
+                shelf = new GameObject("Sections without their court");
+                shelf.SetActive(false);
+                var bare = Instantiate(section, shelf.transform);
+                bare.name = section.name;
+                DestroyImmediate(bare.GetComponent<SectionCourt>());
+                yield return Build(slot, bare, game);
+                Time.timeScale = 0f;
+                if (Game.GetComponent<SectionCourtDock>() != null) throw new InvalidOperationException("a court without its section's part");
+                yield return Shot(pair, "8_as_before_R1178", W(0f, 3.4f, 2.5f), W(0f, 5.2f, 24f), 60f);
+                var without = new List<double>();
+                yield return Clock(without);
+                for (int i = 0; i < Views.Length; i++)
+                    Log("      C5 " + pair + " " + Views[i].name + ": " + F(with[i]) + " ms a frame with the court, " + F(without[i]) + " ms with the mini-game's own room (" + Width + "x" + Height + ")");
+            }
+
+            IEnumerator Clock(List<double> medians)
+            {
+                foreach (var view in Views)
+                {
+                    var from = W(view.eye.x, view.eye.y, view.eye.z);
+                    eye.transform.SetPositionAndRotation(from, Quaternion.LookRotation(W(view.target.x, view.target.y, view.target.z) - from));
+                    eye.fieldOfView = 60f;
+                    for (int i = 0; i < 8; i++) { Draw(full); yield return null; }
+                    Sync();
+                    var times = new List<double>();
+                    for (int i = 0; i < 40; i++)
+                    {
+                        var watch = System.Diagnostics.Stopwatch.StartNew();
+                        Draw(full);
+                        Sync();
+                        times.Add(watch.Elapsed.TotalMilliseconds);
+                        if (i % 8 == 7) yield return null;
+                    }
+                    times.Sort();
+                    medians.Add(times[times.Count / 2]);
+                }
+            }
+
+            // Waits until the GPU has drawn everything asked of it so far.
+            void Sync()
+            {
+                Graphics.Blit(full, tiny);
+                Read(tiny, tinyRead);
+            }
+
+            // ----------------------------------------------------------------------------------------------- pictures
+
+            // From up to `far` m behind the exit, on the section's side, clear of what stands there.
+            Vector3 Back(float up, float far)
+            {
+                var from = W(0f, up, 0f);
+                var way = W(0f, up, -1f) - from;
+                return from + way * (Physics.SphereCast(from, .3f, way, out var hit, far, ~0, QueryTriggerInteraction.Ignore) ? Mathf.Max(1f, hit.distance - .3f) : far);
+            }
+
+            IEnumerator Shot(string pair, string view, Vector3 from, Vector3 at, float field, bool look = false)
+            {
+                eye.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at - from));
+                eye.fieldOfView = field;
+                GameProbes.Now(eye);
+                // A few frames there: the zone lights, the shadow cascades and the exposure settle.
+                for (int i = 0; i < 8; i++) { Draw(full); yield return null; }
+                Draw(full);
+                Read(full, fullRead);
+                File.WriteAllBytes(Path.Combine(Folder, pair + "_" + view + ".jpg"), fullRead.EncodeToJPG(88));
+                Graphics.Blit(full, thumb);
+                float luma = Luma(thumb, thumbRead);
+                string said = "      picture " + pair + "_" + view + ".jpg, light " + F(luma);
+                if (look)
+                {
+                    thumbs[pair + view[0]] = thumbRead.GetPixels32();
+                    var before = fullRead.GetPixels32();
+                    eye.transform.position += eye.transform.forward * .004f;
+                    Draw(full);
+                    Read(full, fullRead);
+                    said += Flicker(before, fullRead.GetPixels32());
+                }
+                Log(said);
+            }
+
+            // C6: blocks of 16 x 16 pixels a third of which changed much for 4 mm of way (an edge moves by less than half a
+            // pixel). Water, glass and thin far things may show here too: a list of places to look at.
+            static string Flicker(Color32[] a, Color32[] b)
+            {
+                const int Size = 16;
+                int across = Width / Size, down = Height / Size;
+                var changed = new int[across * down];
+                for (int y = 0; y < down * Size; y++)
+                    for (int x = 0; x < across * Size; x++)
+                    {
+                        Color32 p = a[y * Width + x], q = b[y * Width + x];
+                        if (Mathf.Abs(p.r - q.r) + Mathf.Abs(p.g - q.g) + Mathf.Abs(p.b - q.b) > 75) changed[y / Size * across + x / Size]++;
+                    }
+                var blocks = Enumerable.Range(0, changed.Length).Where(i => changed[i] > Size * Size / 3).OrderByDescending(i => changed[i]).ToList();
+                // where, in the picture's pixels from its top left
+                return blocks.Count == 0 ? "" : ", C6 LOOK: " + blocks.Count + " blocks flicker, at " +
+                    string.Join(" ", blocks.Take(5).Select(i => "(" + (i % across * Size + Size / 2) + "," + (Height - i / across * Size - Size / 2) + ")"));
+            }
+
+            void Draw(RenderTexture into)
+            {
+                var request = new RenderPipeline.StandardRequest { destination = into };
+                if (RenderPipeline.SupportsRenderRequest(eye, request)) RenderPipeline.SubmitRenderRequest(eye, request);
+            }
+
+            static void Read(RenderTexture from, Texture2D into)
+            {
+                var before = RenderTexture.active;
+                RenderTexture.active = from;
+                into.ReadPixels(new Rect(0f, 0f, from.width, from.height), 0, 0);
+                into.Apply();
+                RenderTexture.active = before;
+            }
+
+            // One picture of all: a section a pair of rows (from it, inside), a mini-game a column.
+            void Sheet(string name, List<string> sections, List<string> games)
+            {
+                if (sections.Count == 0 || games.Count == 0) return;
+                var sheet = new Texture2D(games.Count * ThumbWidth, sections.Count * 2 * ThumbHeight, TextureFormat.RGB24, false);
+                for (int s = 0; s < sections.Count; s++)
+                    for (int g = 0; g < games.Count; g++)
+                        for (int v = 0; v < 2; v++)
+                            if (thumbs.TryGetValue(sections[s] + "_" + games[g] + (v == 0 ? '1' : '2'), out var pixels))
+                                sheet.SetPixels32(g * ThumbWidth, (sections.Count * 2 - 1 - s * 2 - v) * ThumbHeight, ThumbWidth, ThumbHeight, pixels);
+                sheet.Apply();
+                File.WriteAllBytes(Path.Combine(Folder, name + ".jpg"), sheet.EncodeToJPG(85));
+                Destroy(sheet);
+                Log("      " + name + ".jpg: down " + string.Join(", ", sections) + " (two rows each: from the section, inside); across " + string.Join(", ", games));
+            }
+        }
+    }
+}
+#endif

@@ -220,7 +220,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ### 3-1. 먼저 할 일
 
-- **R1178 구간 끝의 미니게임 공간(`develop`)**: Unity에서 열 곳의 모습 · 밝기 · 프레임을 먼저 본다([VALIDATION R1178 표](Docs/Network/VALIDATION.md)). 밝기는 `SectionCourtLight.Look` · `Plan`, 모델은 `ArtSource/PawnRush/Courts`의 스크립트에서 고친다. 남은 것: 코스 공개 화면의 미니게임 그림(아직 옛 방), 봇 한 판, 독수리가 구간 끝에서 떠나는 모습.
+- **R1178 구간 끝의 미니게임 공간(`develop`)**: Unity에서 열 곳의 모습 · 밝기 · 프레임을 먼저 본다(`Tools/Run-SectionCourts.ps1`이 한꺼번에 찍고 잼, [VALIDATION R1178 표](Docs/Network/VALIDATION.md)). 밝기는 `SectionCourtLight.Look` · `Plan`, 모델은 `ArtSource/PawnRush/Courts`의 스크립트에서 고친다. 남은 것: 코스 공개 화면의 미니게임 그림(아직 옛 방), 봇 한 판, 독수리가 구간 끝에서 떠나는 모습.
 - **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 dy가 하자고 하면 따로 만든다.
 - **R1151 독수리(새 모델은 아직 main에 없음):** 새 3D의 몸 손질 → 선 자세로 펴기 → 삼각형 줄이고 굽기 → 뼈대 · 움직임 · 표정 옮기기 → Unity 점검. 새 모델이 지금 것보다 나을 때만 바꾼다.
 - **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 심사용 여섯 코스에서 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 나머지 코스는 길 기록이 끝까지 이어지는 것부터(1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5는 F1 비행 없이 끝까지 간 기록이 더 있어야 함).
