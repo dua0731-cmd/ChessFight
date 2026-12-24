@@ -1,11 +1,14 @@
 """The rook's eyes, a little squarer (user, 2026-12-25: "눈이 살짝만 더 네모나야 돼. 지금은 그 눈 라운드에 베벨이 너무 많이 되어 있어서
 눈이 너무 순해 보이는데 아주 살짝만 더 그거 해줘야 되고"). An eye is a rectangle with round corners that lies on the tower; only the
-corners change, to two thirds of their old radius. The eye's size, its place, its glint and its domed shading stay."""
+corners change. The eye's size, its place, its glint and its domed shading stay.
+
+The user has seen three and chosen none yet (the same day: "룩은 지금은 안 고를게. 애매하네. 다 괜찮아가지고"), so CORNER is None and the
+eyes stay as they are."""
 import numpy as np
 
 from fbxbody import EYE
 
-CORNER = .475                    # the corners' radius over the eye's half width; it was .72
+CORNER = None                    # the corners' radius over the eye's half width: .72 now; the three to choose from are .59, .475, .36
 
 
 def reach(way, high, corner):

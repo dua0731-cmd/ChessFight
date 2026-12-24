@@ -49,9 +49,12 @@ def make_pawn(change):
 
 
 def make_rook(change):
-    change(shared("Rook"), rook.eyes, Body.write_points)
     like = Body(Scene(os.path.join(ASSETS, shared("Rook"))))
-    rook.eyes(like)                                                     # with --out the file still has its old ones
+    if rook.CORNER is None:                                             # not chosen yet: the eyes stay
+        change(rush("Rook"), lambda body: rook.as_shared(body, like), Body.write_hold)
+        return
+    change(shared("Rook"), rook.eyes, Body.write_points)
+    rook.eyes(like)
 
     def rush_rook(body):
         rook.eyes(body)
@@ -74,14 +77,14 @@ def make_knight(change):
 
 
 def make_bishop(change):
-    def bend_and_head(body):
-        bishop.head(body)
+    def match(body):
+        bishop.shape(body)
         bends.bend(body, "Bishop")
 
     for path in shared("Bishop"), rush("Bishop"):
-        change(path, bend_and_head, Body.write)
+        change(path, match, Body.write)
     for path in films("Bishop"):
-        change(path, bishop.head, Body.write)
+        change(path, lambda body: bishop.shape(body, emote=True), Body.write)
 
 
 def make_queen(change):
