@@ -18,9 +18,10 @@ namespace ChessFight.PawnRush
     ///              dessert buffet, the great chandelier's pool on the waltz and its glow on the vault, the sconces;
     ///   the goal   the royal balcony's arch, the brightest upright thing in the hall.
     /// Floors stay under white, so the gold arrows of the way read on them; only the sun's panes go up to it. For the same
-    /// reason the marble is honed rather than polished, and the gold is satin (GfxMapLights.Rig.FloorHone, GoldSatin): polished,
-    /// the one burns white at the players' feet and the other mirrors the dark walnut and goes black. The dance floor's dark
-    /// squares are a browner walnut (FloorTint), for the windows lie on them as a blue sheen.
+    /// reason the marble is honed a little (GfxMapLights.Rig.FloorHone): polished, it burns white at the players' feet. The gold
+    /// is polished as it was made and mirrors the hall itself (BallroomReflection); its colour is a paler, truer gold than the
+    /// texture's (GoldTint), which between walnut walls came out as orange. The dance floor's dark squares are a browner walnut
+    /// (FloorTint), for the windows lie on them as a blue sheen.
     /// Bright and light on its feet, as JY wants the game (Docs/Environment/GRAPHICS_ROLLBACK.md): no shafts in the air, no
     /// dark corners, no yellow cast, the grade's colour as strong as outdoors.
     /// Every line is in the hall's frame (x east, y up, z the way in to the way out). Ranges are cut so that nothing
@@ -49,11 +50,11 @@ namespace ChessFight.PawnRush
                 (new Vector3(1f, .1f, .2f), new Color(.98f, .97f, .96f), .16f),    // the sunlit table and the wall behind it
                 (new Vector3(0f, -1f, 0f), new Color(.98f, .96f, .95f), .18f),     // the marble floor
             };
-            // A look's grade is mixed into the outdoors' (GameGrade.CourseColour). These come out at exposure +.5, contrast 24 and
-            // saturation 16: a little softer than outdoors, for the hall's own light has the contrast (sun and shade) already.
-            look.Exposure = .286f;
-            look.Contrast = 15.5f;
-            look.Saturation = -5f;
+            // A look's grade is mixed into the outdoors' (GameGrade.CourseColour). These come out at exposure +.45, contrast 32 and
+            // saturation 18: close to outdoors' own, so the gold has depth and the hall is no paler than the maps beside it.
+            look.Exposure = .214f;
+            look.Contrast = 40.5f;
+            look.Saturation = 0f;
             look.BloomIntensity = .35f;
             look.BloomThreshold = 1.1f;
             return look;
@@ -63,7 +64,7 @@ namespace ChessFight.PawnRush
         public static GfxMapLights.Rig Rig() => new GfxMapLights.Rig
         {
             LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = GameSky.SunIntensity * 2.9f, MorningSky = .067f,
-            FloorHone = .7f, GoldSatin = .85f, GoldTint = new Color(1.35f, 1.4f, 2.3f),
+            FloorHone = .8f, GoldTint = new Color(1.6f, 2.1f, 6.5f),
             FloorFrom = "BH_FloorDark", FloorTint = new Color(1.045f, 1.146f, .7f),
         };
 
