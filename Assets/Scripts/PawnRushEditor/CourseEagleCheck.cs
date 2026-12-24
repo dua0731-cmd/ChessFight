@@ -685,6 +685,7 @@ namespace ChessFight.PawnRush.Editor
             for (int i = 0; i < 3; i++) v1[i] = 0;
             v2 = 0; seenClock = -1;
             v1By.Clear(); v2By.Clear();
+            touchedOnce.Clear(); touchNotes.Clear();
             spanMax = spanSum = lineOff = hipsAside = 0f; spanN = 0;
         }
 
@@ -726,11 +727,11 @@ namespace ChessFight.PawnRush.Editor
                 Vector3 body = root != null ? root.position : bird.transform.position;
                 Vector3 tipL = rig.WingTip(true), tipR = rig.WingTip(false);
                 bool touched = false;
-                foreach (var (at, size) in new[] { (body, BodyBall), (tipL, TipBall), (tipR, TipBall) })
+                foreach (var (at, size, part) in new[] { (body, BodyBall, "몸"), (tipL, TipBall, "왼날개 끝"), (tipR, TipBall, "오른날개 끝") })
                 {
                     int n = seen.OverlapSphere(at, size, seenFound, ~0, QueryTriggerInteraction.Ignore);
                     for (int i = 0; i < n; i++)
-                        if (copyOf.TryGetValue(seenFound[i], out var c)) { touched = true; Note(v1By, c.name, dt, at, phase); }
+                        if (copyOf.TryGetValue(seenFound[i], out var c)) { touched = true; Note(v1By, c.name, dt, at, phase); Touch(part, c.name, phase, body, at); }
                 }
                 if (touched) v1[phase] += dt;
                 if (phase == 1)
@@ -752,7 +753,7 @@ namespace ChessFight.PawnRush.Editor
                 {
                     int n = seen.OverlapBox(b.center, b.extents * BoxShare, seenFound, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
                     for (int i = 0; i < n; i++)
-                        if (copyOf.TryGetValue(seenFound[i], out var c)) { inside = true; Note(v2By, c.name, dt, b.center, phase); }
+                        if (copyOf.TryGetValue(seenFound[i], out var c)) { inside = true; Note(v2By, c.name, dt, b.center, phase); Touch("폰 " + col.name, c.name, phase, eagle, b.center); }
                 }
                 if (!counted) continue;   // (taken from the floor, put down on it: not swinging)
                 float aside = new Vector2(b.center.x - eagle.x, b.center.z - eagle.z).magnitude;
@@ -773,6 +774,47 @@ namespace ChessFight.PawnRush.Editor
             if (inside) v2 += dt;
         }
 
+        // Each model first touched by a part (once a trip): the moment, where the eagle was and how far off its planned way
+        // (the route's points), and how near the drop at the exit.
+        static readonly HashSet<string> touchedOnce = new HashSet<string>();
+        static readonly List<string> touchNotes = new List<string>();
+        static void Touch(string part, string model, int phase, Vector3 eagle, Vector3 at)
+        {
+            if (!touchedOnce.Add(part + "|" + model) || touchNotes.Count >= 40) return;
+            var way = flights.Routes[Mathf.Min(route, flights.Routes.Count - 1)];
+            float off = float.MaxValue;
+            for (int i = 1; i < way.Points.Count; i++)
+            {
+                Vector3 a = way.Points[i - 1], d = way.Points[i] - a;
+                float k = d.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(eagle - a, d) / d.sqrMagnitude) : 0f;
+                off = Mathf.Min(off, (a + d * k - eagle).magnitude);
+            }
+            string drop = "";
+            foreach (var stop in way.Stops) if (stop.drop) drop = $", {F(Vector3.Distance(eagle, stop.hover))} m from the drop";
+            touchNotes.Add($"t{F(ObstacleClock.Now)} {PhaseNames[phase]} · {part} · {model} · the eagle at {Vs(section.transform.InverseTransformPoint(eagle))}, {(off == float.MaxValue ? "-" : F(off))} m off its planned way{drop}");
+        }
+
+        // The exit's opening round the drop (the copies of what is drawn): from the drop point, rays across the way's heading
+        // there and up and down.
+        static string Opening()
+        {
+            var way = flights.Routes[Mathf.Min(route, flights.Routes.Count - 1)];
+            foreach (var stop in way.Stops)
+            {
+                if (!stop.drop) continue;
+                way.At(Mathf.Max(0f, stop.s - 2f), out Vector3 dir);
+                dir.y = 0f;
+                dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward;
+                Vector3 across = Vector3.Cross(Vector3.up, dir), p = stop.hover;
+                float Ray(Vector3 d) => seen.Raycast(p, d, out RaycastHit h, 30f, ~0, QueryTriggerInteraction.Ignore) && copyOf.ContainsKey(h.collider) ? h.distance : 30f;
+                string Hit(Vector3 d) => seen.Raycast(p, d, out RaycastHit h, 30f, ~0, QueryTriggerInteraction.Ignore) && copyOf.TryGetValue(h.collider, out var c) ? c.name : "-";
+                float l = Ray(-across), r = Ray(across), u = Ray(Vector3.up), dn = Ray(Vector3.down);
+                return $"the drop at {Vs(section.transform.InverseTransformPoint(p))} (heading {Vs(dir)}): drawn models {F(l)} m left ({Hit(-across)}), {F(r)} m right ({Hit(across)}) - {F(l + r)} m wide; " +
+                       $"{F(u)} m up ({Hit(Vector3.up)}), {F(dn)} m down ({Hit(Vector3.down)}) - {F(u + dn)} m high (30 = nothing within 30 m)";
+            }
+            return "no drop";
+        }
+
         static void ReportSeen(string tag)
         {
             double all = v1[0] + v1[1] + v1[2];
@@ -781,6 +823,12 @@ namespace ChessFight.PawnRush.Editor
             Top(v1By);
             Check("V2 " + tag + " the pawn not in drawn models", v2 <= 0.0, $"{F(v2)} s in the carry (its first and last second left out)");
             Top(v2By);
+            if (touchNotes.Count > 0)
+            {
+                Log("      first touches (each part and model once):");
+                foreach (var n in touchNotes) Log("        " + n);
+            }
+            Log("      " + Opening());
             Log($"      wing span in the carry: most {F(spanMax)} m, mean {(spanN > 0 ? F(spanSum / spanN) : "-")} m; the pawn's bodies at most {F(lineOff)} m from the eagle's line " +
                 $"(lowered {Hang} m) at {Vs(lineOffAt)}, at most {F(hipsAside)} m aside of the eagle (the carry's first and last second left out)");
         }
