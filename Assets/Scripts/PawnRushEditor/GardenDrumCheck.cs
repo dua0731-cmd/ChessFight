@@ -45,9 +45,11 @@ namespace ChessFight.PawnRush.Editor
         {
             if (!EditorApplication.isPlaying) { EditorApplication.update -= Watch; return; }
             if (EditorApplication.timeSinceStartup - began < GiveUp) return;
-            Check("D0 run", false, "not done after " + F(GiveUp) + " s");
+            Check("D0 run", false, "not done after " + F(GiveUp) + " s;" + Clock("the end"));
             End();
         }
+
+        static string Clock(string what) => "      " + what + ": time " + F(Time.time) + ", frame " + Time.frameCount + ", scale " + F(Time.timeScale) + ", paused " + EditorApplication.isPaused;
 
         static void End()
         {
@@ -132,11 +134,14 @@ namespace ChessFight.PawnRush.Editor
 
             public void Begin()
             {
-                Application.runInBackground = true;
+                Application.runInBackground = true;   // or a batch Unity, never in front, stands still
+                Time.timeScale = 1f;
+                Log(Clock("Play Mode"));
                 try
                 {
                     placed = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(SectionPath));
                     section = placed.GetComponent<PawnRushSection>();
+                    Log(Clock("section made, active " + section.isActiveAndEnabled));
                     section.StartCoroutine(Run());
                 }
                 catch (Exception e) { Check("D0 run", false, e.ToString()); End(); }
@@ -169,7 +174,8 @@ namespace ChessFight.PawnRush.Editor
                 var sun = new GameObject("sun").AddComponent<Light>();
                 sun.type = LightType.Directional;
                 sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
-                yield return new WaitForSeconds(1.5f);
+                for (double from = Time.realtimeSinceStartupAsDouble; Time.realtimeSinceStartupAsDouble - from < 1.5;) yield return null;
+                Log(Clock("waited"));
                 drums = placed.GetComponentsInChildren<GardenDrumDip>(true).OrderBy(d => d.name, StringComparer.Ordinal).ToArray();
                 Check("D0 eight rocking drums", drums.Length == RoyalWaterGardenBuilder.PlatformCount, drums.Length.ToString());
 
