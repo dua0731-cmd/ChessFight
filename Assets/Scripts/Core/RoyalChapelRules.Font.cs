@@ -2,8 +2,8 @@ using System;
 
 namespace ChessFight.Network
 {
-    // ① The baptismal font (세례반 소용돌이 & 부유 촛불 접시, R1131 v3, 12-23; its water, its jet and its dishes' ways again the
-    // same day, once the user had tried it) - the user's first course (their words: PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md 3.11
+    // ① The fountain court (분수 안뜰) and the baptismal font in it (세례반 소용돌이, R1131 v3, 12-23; its water, its jet and its
+    // dishes' ways again the same day, once the user had tried it; v8, 12-25: under the open sky, one ring wider) - the user's first course (their words: PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md 3.11
     // and 3.12). What is theirs: a round font for an arena; candle dishes afloat in two rings, the outer turning clockwise, the
     // inner against it; a dish with two or more on it leans to where they stand and its edge turns slippery; an angel's
     // fountain in the middle whose jet throws whoever stands there straight up to the exit balcony. And, after they played it
@@ -11,20 +11,22 @@ namespace ChessFight.Network
     //   the water kills   whoever falls in is dead and starts again (he used to wade and climb a dish)
     //   the jet is paid   every fifth life the water takes sends it up (it used to beat every 7 s)
     //   the dishes swap   the inner and the outer ones keep changing places, and the two rings run at very different speeds
-    // Nobody can ride one dish to the landing any more: it turns in, or out, every ten seconds or so. Out along the outer ring
-    // clockwise to the east landing and its stair (.Stair.cs, 276 degrees), or back against it on the fast inner one (84 degrees) and out again; or the
-    // angel's basin, dry and still, for whoever dares to wait for the lives.
+    // Nobody can ride one dish to the landing any more: it turns in, or out, every ten seconds or so. And v8, after the wax waves of
+    // v6 and v7 (their words in 3.16: "원형을 바깥쪽에 크게 하나를 더 추가해서", "대칭적인 느낌"): a third ring round the two, against the
+    // middle one's way, whose marble shells go under water every so often; and a landing with a stair of water on either side (.Stair.cs).
+    // Whoever sits on the outermost ring comes to the east one, on the middle ring to the west one; or there is the angel's basin,
+    // dry and still, for whoever dares to wait for the lives.
     // Angles are degrees from north, clockwise from above, round the font's middle.
     public static partial class RoyalChapelRules
     {
-        // ------------------------------------------------------------------ the baptistery
+        // ------------------------------------------------------------------ the court
 
         // An octagon, RoomIn from its middle to each wall; the font fills it: the pool WaterR round the middle, its floor at
         // PoolY, the water's face at WaterY - over a pawn's head and deadly (a KillVolume from DrownY down: whoever sinks a hand
-        // into it goes back to his checkpoint, the entry for all who have not been on the east landing); its rim, a ledge at
+        // into it goes back to his checkpoint, the entry for all who have not been on a landing); its rim, a ledge at
         // RimY from the pool to the walls, higher than a jump from anything beside it. The entry balcony (Ground) runs in from
         // the threshold to BalconyZ1, EntryHalf either side.
-        public const double FontX = 0, FontZ = 18, RoomIn = 16.5, WaterR = 11.5, WaterY = -1.2, DrownY = WaterY - .1, PoolY = -3.2, RimY = 1.2, BalconyZ1 = 6.8;
+        public const double FontX = 0, FontZ = 22.4, RoomIn = 20.9, WaterR = 15.9, WaterY = -1.2, DrownY = WaterY - .1, PoolY = -3.2, RimY = 1.2, BalconyZ1 = 6.8;
         public static double RoomZ0 => FontZ - RoomIn;
         public static double RoomZ1 => FontZ + RoomIn;
         // Half a wall's length.
@@ -46,22 +48,28 @@ namespace ChessFight.Network
             r = Math.Sqrt(px * px + pz * pz);
         }
 
-        // The north balcony, from NorthZ0 to the wall, from NorthX0 east to the stair's head; the door in the wall behind it
-        // to the loft (NorthX0 .. DoorX1). Where the jet's riders come down its edge is open (JetGapX0 .. JetGapX1).
-        public const double NorthZ0 = 30, NorthX0 = -6.5, DoorX1 = 3, JetGapX0 = -3.2;
+        // The court's north wall is the chapel's front (FacadeZ), three doors in it (.Devices.cs, .Route.cs). Before it, at LoftY, the
+        // terrace: between the heads of the two stairs, its edge TerraceZ0 (TerraceHalf either side) just over the pool's north
+        // end. Where the jet's riders come down that edge is open (JetGapHalf either side).
+        public const double FacadeZ = FontZ + RoomIn, JetGapHalf = 2.8;
+        public static double TerraceZ0 => FontZ + StairIn * Cos(StairA1);
+        public static double TerraceHalf => StairIn * Sin(StairA1);
 
         // ------------------------------------------------------------------ the dishes
 
         // Two rings of places: OuterCount of them OuterR out, going round clockwise once in OuterTurn (1.5 m/s), InnerCount
-        // InnerR out, the other way once in InnerTurn (24 degrees a second to the outer ring's 10). Each has a dish: DishR
-        // round, its top at DishTop, DishDeep down. A running jump apart between the rings (1.4 m) and to the basin, the landing
-        // and the balcony; neighbours on a ring 2.4 and 2.1 m apart, a sprinting jump.
-        public const int OuterCount = 10, InnerCount = 5, DishCount = OuterCount + InnerCount;
-        public const double OuterR = 8.7, InnerR = 4.3, OuterTurn = 36, InnerTurn = 15, DishR = 1.5, DishTop = -.6, DishDeep = 1.4;
-        const double OuterRate = 360 / OuterTurn, InnerRate = 360 / InnerTurn, OuterPitch = 360.0 / OuterCount, InnerPitch = 360.0 / InnerCount;
+        // InnerR out, the other way once in InnerTurn (24 degrees a second to the outer ring's 10). Each has a candle dish: DishR
+        // round, its top at DishTop, DishDeep down. Round them (v8) the wide ring, WideCount marble shells of the same size WideR
+        // out, against the outer ring's way once in WideTurn (1.5 m/s too). A running jump apart between the rings (1.4 m) and to
+        // the basin, the landings and the balcony (1 m); neighbours on a ring 2.4, 2.1 and 2.4 m apart, a sprinting jump.
+        //   Dishes 0 .. RingDishes - 1 are the candle dishes (they change places, below), the others the shells of the wide ring.
+        public const int OuterCount = 10, InnerCount = 5, RingDishes = OuterCount + InnerCount, WideCount = 15, DishCount = RingDishes + WideCount;
+        public const double OuterR = 8.7, InnerR = 4.3, WideR = 13.1, OuterTurn = 36, InnerTurn = 15, WideTurn = 55, DishR = 1.5, DishTop = -.6, DishDeep = 1.4;
+        const double OuterRate = 360 / OuterTurn, InnerRate = 360 / InnerTurn, WideRate = 360 / WideTurn, OuterPitch = 360.0 / OuterCount, InnerPitch = 360.0 / InnerCount,
+                     WidePitch = 360.0 / WideCount;
         const int DishSalt = 0x5C5, ChangeSalt = 0x5C6;
 
-        // The dishes change places by a timetable. Every Beat (1.06 s) each of the five inner places passes an outer one (the
+        // The candle dishes change places by a timetable. Every Beat (1.06 s) each of the five inner places passes an outer one (the
         // inner place j the outer one 2j - beat: MeetsOuter); at some of these the two dishes swap rings. Neither goes through
         // the other: each turns back where they would have met, the outer one curving in, the inner one out, side by side, for
         // ChangeBeats altogether (ChangeSeconds: 4.2 s), as fast as the rings go all the way, and each comes out in the other's
@@ -106,7 +114,7 @@ namespace ChessFight.Network
             public readonly int Seed;
             public readonly double Turned, Late;        // where the rings start (degrees), how far into the block the clock's 0 is
             public readonly Swap[] Swaps;
-            public readonly int[][] Way = new int[DishCount][];     // the swaps of whoever begins a block in a place, in order
+            public readonly int[][] Way = new int[RingDishes][];    // the swaps of whoever begins a block in a place, in order
             public readonly int[][] Home;               // [block, over and over][dish]: the place it begins that block in
 
             public DishPlan(int seed)
@@ -129,8 +137,8 @@ namespace ChessFight.Network
                         last[swap.Outer] = beat;
                     }
                 Swaps = swaps.ToArray();
-                var ends = new int[DishCount];
-                for (int place = 0; place < DishCount; place++)
+                var ends = new int[RingDishes];
+                for (int place = 0; place < RingDishes; place++)
                 {
                     int at = place;
                     var way = new System.Collections.Generic.List<int>();
@@ -145,13 +153,13 @@ namespace ChessFight.Network
                 }
                 // Block after block, until every dish is back where it began (a hundred or so at the most).
                 var homes = new System.Collections.Generic.List<int[]>();
-                var now = new int[DishCount];
-                for (int d = 0; d < DishCount; d++) now[d] = d;
+                var now = new int[RingDishes];
+                for (int d = 0; d < RingDishes; d++) now[d] = d;
                 do
                 {
                     homes.Add(now);
-                    var next = new int[DishCount];
-                    for (int d = 0; d < DishCount; d++) next[d] = ends[now[d]];
+                    var next = new int[RingDishes];
+                    for (int d = 0; d < RingDishes; d++) next[d] = ends[now[d]];
                     now = next;
                 }
                 while (!Array.TrueForAll(now, place => now[place] == place));
@@ -173,12 +181,13 @@ namespace ChessFight.Network
 
         // How a dish goes at a moment: its angle round the font and how far out it is, how fast the angle grows (degrees a
         // second, clockwise +); which way it is turning (-1 in, +1 out, 0 it keeps to its ring); on the outer ring, or on its
-        // way there; when it next starts to turn (seconds from now); whether it is past the middle of its turn.
+        // way there; when it next starts to turn (seconds from now); whether it is past the middle of its turn; whether it is one of
+        // the wide ring's shells, which never turn.
         public struct DishState
         {
             public double Angle, Out, Rate, Until;
             public int Turning;
-            public bool Outer, Past;
+            public bool Outer, Past, Wide;
         }
 
         // How far through a change of rings (0 .. 1) the way in or out is done, `w` of its time gone: early, so that the dish
@@ -187,6 +196,8 @@ namespace ChessFight.Network
 
         public static DishState DishAtTime(double t, int seed, int dish)
         {
+            if (dish >= RingDishes)
+                return new DishState { Angle = Wrap(Share(seed, DishSalt, 2) * 360 + WidePitch * (dish - RingDishes) - WideRate * Wrap(t, WideTurn), 360), Out = WideR, Rate = -WideRate, Until = double.PositiveInfinity, Wide = true };
             var plan = PlanOf(seed);
             double at = t + plan.Late;
             long block = (long)Math.Floor(at / BlockSeconds);
@@ -233,6 +244,43 @@ namespace ChessFight.Network
             var state = DishAtTime(t, seed, dish);
             return state.Until <= ChangeWarn && !state.Past;
         }
+
+        // ------------------------------------------------------------------ the shells of the wide ring go under
+
+        // Each of them is under water for a while: every SinkEvery it goes down SinkDeep within SinkDown and is up again SinkFor after
+        // it began, neighbours far apart in time (a golden section of the beat from one to the next). Whoever is still on it is in the
+        // water. SinkWarn before, bubbles come up round it and its rim blinks red: longer than it takes the next dish of the middle ring to
+        // come by (2.2 s), so that whoever leaves at the warning has one to go to (with 1.2 s, and under every 7, bots drowned more than
+        // twice as often as in the font of two rings, 12-25).
+        public const double SinkEvery = 9, SinkFor = 2, SinkDown = .8, SinkUp = .8, SinkDeep = 1.15, SinkWarn = 2.4;
+
+        static double SinkTime(double t, int seed, int dish) => Wrap(t + (Share(seed, DishSalt, 3) + (dish - RingDishes) * .381966) * SinkEvery, SinkEvery);
+
+        // How far under its place a dish is, metres.
+        public static double DishDip(double t, int seed, int dish)
+        {
+            if (dish < RingDishes) return 0;
+            double u = SinkTime(t, seed, dish);
+            return u >= SinkFor ? 0 : SinkDeep * Math.Min(Smooth(u / SinkDown), Smooth((SinkFor - u) / SinkUp));
+        }
+
+        // Seconds until it next begins to go under; 0 while it is down.
+        public static double DishDry(double t, int seed, int dish)
+        {
+            if (dish < RingDishes) return double.PositiveInfinity;
+            double u = SinkTime(t, seed, dish);
+            return u < SinkFor ? 0 : SinkEvery - u;
+        }
+
+        public static bool DishBubbles(double t, int seed, int dish)
+        {
+            double dry = DishDry(t, seed, dish);
+            return dry > 0 && dry <= SinkWarn;
+        }
+
+        public static double DishY(double t, int seed, int dish) => DishTop - DishDip(t, seed, dish);
+
+        // ------------------------------------------------------------------ where they are
 
         // The dish's own turn is its angle round the font too: it goes round like a horse on a carousel.
         public static double DishAngle(double t, int seed, int dish) => DishAtTime(t, seed, dish).Angle;
@@ -303,14 +351,13 @@ namespace ChessFight.Network
         // near to leap onto the basin, then it blows for JetBlow and the candles go out; lives taken meanwhile count towards the
         // next. Who falls when is no clock's business: the authority counts and sends two bytes (JetCode0, SinceCode).
         //   Whoever is on the basin as it blows is carried up (ILaunchable) - straight up for JetLift, till he is clear of the
-        // angel, then over the north balcony's edge and down onto it, side by side as they stood, a little closer front to back
+        // angel, then over the terrace's edge and down onto it, side by side as they stood, a little closer front to back
         // (JetSpread: the hindmost well over the edge). The water keeps hold of its riders: a limp one (knocked down, diving) falls
         // faster than a pawn on its feet, one who gets up in the air slows to his own pace, one who knocks against another is
         // thrown off his way, so whoever strays is aimed again, until JetHold before he is down. (Thrown once and let go, as first
         // built, a third of those on their feet came down short - on the angel's plinth, on each other - and every limp one.)
         public const int JetSouls = 5, JetRest = 0, JetRising = 1, JetBlowing = 2;
-        public const double BasinR = 1.6, BasinTop = -.5, JetWarn = 2, JetBlow = .9, JetUp = 11.9, JetLift = .16, JetHold = .2, JetLandX = -.5, JetLandZ = 32.4, JetSpread = .6;
-        public static double JetGapX1 => FontX + (NorthZ0 - FontZ) * Math.Tan(StairA1 / Rad);
+        public const double BasinR = 1.6, BasinTop = -.5, JetWarn = 2, JetBlow = .9, JetUp = 13, JetLift = .16, JetHold = .2, JetLandX = 0, JetLandZ = 40.6, JetSpread = .6;
 
         public static double JetPhaseSeconds(int phase) => phase == JetRising ? JetWarn : phase == JetBlowing ? JetBlow : double.PositiveInfinity;
 

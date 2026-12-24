@@ -2,17 +2,20 @@ using System.Collections.Generic;
 using ChessFight.Game;
 using ChessFight.Gameplay;
 using UnityEngine;
+using Object = UnityEngine.Object;
 using RC = ChessFight.Network.RoyalChapelRules;
 using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ① The baptistery (R1131 v3, 12-23): an octagon filled by the font. The entry balcony in the south; the pool (a floor far
+    // ① The fountain court (분수 안뜰, R1131 v3, 12-23; v8, 12-25: under the open sky, the same to the left and the right): an octagon
+    // filled by the font. Its walls stand up to a cornice and end there for the eye; what goes on up to the roof wears the sky, and so does
+    // the roof. In the north the chapel's front with its three doors. The entry balcony in the south; the pool (a floor far
     // under the water's face, no WaterZone: a KillVolume) with its rim, a ledge nobody climbs onto, out to the walls; the two
-    // rings of candle dishes (ChapelDish, moved by the clock, changing rings, leaning to their riders) and the angel's basin in
-    // the middle, both looked after by ChapelFont (the lean, the lives, the jet); the east landing, from which the stair goes up along
-    // the wall (Stair), and the north balcony, whose door leads to the loft. Everything in the section's frame; angles are
-    // RoyalChapelRules' (degrees from north, the way the clock goes).
+    // rings of candle dishes, the wide ring of shells round them (ChapelDish, moved by the clock, changing rings or going under, leaning to
+    // their riders) and the angel's basin in the middle, all looked after by ChapelFont (the lean, the lives, the jet); on either side a
+    // landing from which a stair goes up along the wall (Stair) to the terrace before the doors. Everything in the section's frame;
+    // angles are RoyalChapelRules' (degrees from north, the way the clock goes).
     public static partial class RoyalChapelBuilder
     {
         static Material foam, flare;
@@ -41,12 +44,32 @@ namespace ChessFight.PawnRush
             return kept;
         }
 
-        // A point of the font's plan.
+        // A point of the font's plan (the east half's angles; `Handed` turns a plan into the west's).
         static Vector2 P(double a, double r)
         {
             RC.FontPoint(a, r, out double x, out double z);
             return new Vector2(F(x), F(z));
         }
+
+        // A plan of the east half as it lies on `side` (0 east, 1 west: its mirror image in the font's middle line).
+        static Vector2[] Handed(int side, params Vector2[] plan)
+        {
+            if (side == 1)
+                for (int i = 0; i < plan.Length; i++) plan[i] = Handed(plan[i], side);
+            return plan;
+        }
+
+        static Vector2 Handed(Vector2 p, int side) => side == 1 ? new Vector2(2f * F(RC.FontX) - p.x, p.y) : p;
+
+        // A root for pictures drawn with the east half's places, turned over for the west (never for a collider).
+        static Transform Mirrored(CourseBuilder b, string name, int side)
+        {
+            var root = Root(b, name, V(side == 1 ? 2f * F(RC.FontX) : 0f, 0f, 0f));
+            if (side == 1) root.localScale = V(-1f, 1f, 1f);
+            return root;
+        }
+
+        static string Hand(int side) => side == 0 ? "E" : "W";
 
         // A solid on a convex plan, never climbed; a floor unless it is said not to be.
         static GameObject Prism(CourseBuilder b, string name, Vector2[] plan, float y0, bool floor, params float[] top)
@@ -58,102 +81,123 @@ namespace ChessFight.PawnRush
             return Walkable(go, sloped);
         }
 
-        static void Baptistery(CourseBuilder b, ChapelRound round)
+        static void Court(CourseBuilder b, ChapelRound round)
         {
-            BaptisteryWalls(b);
+            CourtWalls(b);
+            Facade(b);
             float foot = F(RC.PoolY) - SlabDeep, half = F(RC.EntryHalf), z1 = F(RC.BalconyZ1);
             Slab(b, Names.Balcony, -half, half, 0f, z1, F(RC.Ground));
             Block(b, "RC entry balcony mass", -half, half, foot, F(RC.Ground) - SlabDeep, 0f, z1);
             float pool = F(RC.WaterR) + .7f, fz = F(RC.FontZ);
             FloorNC(b, Names.Pool, -pool, pool, foot, F(RC.PoolY), z1 - 1f, fz + pool);
-            Rim(b, foot);
-            EastSide(b, foot);
-            WaxStair(b, round, foot);
+            Terrace(b, foot);
+            for (int side = 0; side < RC.StairCount; side++)
+            {
+                Rim(b, foot, side);
+                Landing(b, foot, side);
+                WaterStair(b, round, foot, side);
+            }
             WaterPictures(b, out var whirl);
             Font(b, round, whirl);
         }
 
-        // The octagon's walls; the threshold in the south one, the door to the loft in the north one.
-        static void BaptisteryWalls(CourseBuilder b)
+        // Where the court's walls end for the eye, and the chapel's front (its gable stands over that: Dress).
+        const float CorniceY = 12.4f, FrontTop = 17.6f;
+
+        // The octagon's walls, each a wall up to the cornice and the sky from there; the threshold in the south one.
+        static void CourtWalls(CourseBuilder b)
         {
             float inn = F(RC.RoomIn), wall = F(RC.WallThick), corner = F(RC.RoomCorner) + .25f, top = F(RC.ShellTop), foot = F(RC.PoolY) - SlabDeep;
-            float entry = F(RC.EntryHalf), lintel = F(RC.EntryLintelY), z0 = F(RC.RoomZ0), z1 = F(RC.RoomZ1), loft = F(RC.LoftY), wide = F(RC.LoftHalf) + wall;
-            float doorTop = loft + 7.5f, d0 = F(RC.NorthX0), d1 = F(RC.DoorX1);
+            float entry = F(RC.EntryHalf), lintel = F(RC.EntryLintelY), z0 = F(RC.RoomZ0);
             for (int i = 1; i < 8; i++)
             {
                 if (i == 4) continue;
-                var side = new CourseBuilder(b.kit, Root(b, "RC baptistery side " + i, V(F(RC.FontX), 0f, F(RC.FontZ)), 45f * i));
-                Block(side, "RC baptistery wall " + i, -corner, corner, foot, top, inn, inn + wall);
+                var side = new CourseBuilder(b.kit, Root(b, "RC court side " + i, V(F(RC.FontX), 0f, F(RC.FontZ)), 45f * i));
+                Block(side, "RC court wall " + i, -corner, corner, foot, CorniceY, inn, inn + wall);
+                Block(side, "RC sky wall " + i, -corner, corner, CorniceY, top, inn, inn + wall);
             }
             // South: the threshold, a passage through the wall.
-            Block(b, "RC entrance W", -corner, -entry, foot, top, -wall, z0);
-            Block(b, "RC entrance E", entry, corner, foot, top, -wall, z0);
-            Block(b, "RC entrance lintel", -entry, entry, lintel, top, -wall, z0);
+            Block(b, "RC entrance W", -corner, -entry, foot, CorniceY, -wall, z0);
+            Block(b, "RC entrance E", entry, corner, foot, CorniceY, -wall, z0);
+            Block(b, "RC entrance lintel", -entry, entry, lintel, CorniceY, -wall, z0);
             Block(b, "RC entrance foot", -entry, entry, foot, F(RC.Ground) - SlabDeep, -wall, 0f);
-            // North: the door from the balcony to the loft (the wall is the loft's south wall too).
-            Block(b, "RC baptistery wall N-W", -wide, d0, foot, top, z1, z1 + wall);
-            Block(b, "RC baptistery wall N-E", d1, wide, foot, top, z1, z1 + wall);
-            Block(b, "RC baptistery wall N-under", d0, d1, foot, loft - SlabDeep, z1, z1 + wall);
-            Block(b, "RC loft door lintel", d0, d1, doorTop, top, z1, z1 + wall);
+            Block(b, "RC sky wall 4", -corner, corner, CorniceY, top, -wall, z0);
         }
 
-        // The rim round the pool: from the east landing the way the clock goes to the north balcony out to the walls, cut by the
-        // entry balcony; under the stair only its inner ledge.
-        static void Rim(CourseBuilder b, float foot)
+        // North: the chapel's front, which is the porch's south wall too, open before each of the three doors.
+        static void Facade(CourseBuilder b)
         {
-            double r = RC.WaterR, gapA = Mathf.Asin(F(RC.EntryHalf / RC.WaterR)) * RC.Rad;   // where the balcony's sides meet the pool
+            float z0 = F(RC.FacadeZ), z1 = z0 + F(RC.WallThick), foot = F(RC.PoolY) - SlabDeep, loft = F(RC.LoftY), wide = F(RC.LoftHalf) + F(RC.WallThick), door = F(RC.DoorHalf), head = loft + F(RC.DoorTall);
+            Block(b, "RC front foot", -wide, wide, foot, loft - SlabDeep, z0, z1);
+            float x = -wide;
+            for (int k = 0; k <= RC.DrumCount; k++)
+            {
+                float to = k < RC.DrumCount ? F(RC.DrumX[k]) - door : wide;
+                Block(b, "RC front pier " + k, x, to, loft - SlabDeep, head, z0, z1);
+                if (k < RC.DrumCount) x = F(RC.DrumX[k]) + door;
+            }
+            Block(b, "RC front wall", -wide, wide, head, FrontTop, z0, z1);
+            Block(b, "RC sky wall 0", -wide, wide, FrontTop, F(RC.ShellTop), z0, z1);
+        }
+
+        // The rim round the pool on one side: from the landing the way the clock goes to the entry balcony out to the walls; under the
+        // stair and the terrace only its inner ledge.
+        static void Rim(CourseBuilder b, float foot, int side)
+        {
+            double r = RC.WaterR, gapA = Mathf.Asin(F(RC.EntryHalf / RC.WaterR)) * RC.Rad, end = 180 - gapA;   // where the balcony's side meets the pool
             float rim = F(RC.RimY);
-            void Piece(double a0, double a1, bool ledge)
-            {
-                double o0 = ledge ? RC.StairIn : RC.WallAt(a0), o1 = ledge ? RC.StairIn : RC.WallAt(a1);
-                Prism(b, Names.Rim, new[] { P(a0, r), P(a0, o0), P(a1, o1), P(a1, r) }, foot, true, rim);
-            }
-            Piece(RC.LandingA1, 112.5, false);
-            for (double a = 112.5; a < 180 - gapA; a += 7.5) Piece(a, System.Math.Min(a + 7.5, 180 - gapA), false);
-            Piece(180 + gapA, 217.5, false);
-            for (double a = 217.5; a < 367; a += 7.5) Piece(a, a + 7.5, false);
-            for (double a = 7.5; a < RC.LandingA0 - .1; a += 7.5) Piece(a, System.Math.Min(a + 7.5, RC.LandingA0), true);
-            float x = F(RC.EntryHalf), z = F(RC.RoomZ0), c = F(RC.RoomCorner);
-            foreach (int s in new[] { -1, 1 })
-            {
-                Vector2 pool = P(180 - s * gapA, r), wall = P(180 - s * gapA, RC.WallAt(180 - gapA));
-                Prism(b, Names.Rim + " corner " + (s < 0 ? "W" : "E"), new[] { new Vector2(s * x, z), new Vector2(s * c, z), wall, pool }, foot, true, rim);
-            }
+            void Piece(double a0, double a1, double o0, double o1) => Prism(b, Names.Rim, Handed(side, P(a0, r), P(a0, o0), P(a1, o1), P(a1, r)), foot, true, rim);
+            Piece(RC.LandingA1, 112.5, RC.WallAt(RC.LandingA1), RC.WallAt(112.5));
+            for (double a = 112.5; a < end; a += 7.5) Piece(a, System.Math.Min(a + 7.5, end), RC.WallAt(a), RC.WallAt(System.Math.Min(a + 7.5, end)));
+            // Under the stair, and before the terrace's foot, which stands just clear of the pool in the middle.
+            for (double a = RC.StairA1; a < RC.LandingA0 - .1; a += 9.5) Piece(a, System.Math.Min(a + 9.5, RC.LandingA0), RC.StairIn, RC.StairIn);
+            double Front(double a) => (RC.TerraceZ0 - RC.FontZ) / RC.Cos(a) + .05;
+            for (int i = 0; i < 4; i++) Piece(RC.StairA1 * i / 4, RC.StairA1 * (i + 1) / 4, Front(RC.StairA1 * i / 4), Front(RC.StairA1 * (i + 1) / 4));
+            // The corner beside the balcony.
+            float x = F(RC.EntryHalf), z = F(RC.RoomZ0);
+            Vector2 pool = P(end, r), wall = P(end, RC.WallAt(end));
+            var plan = end > 157.5 ? new[] { new Vector2(x, z), wall, pool } : new[] { new Vector2(x, z), new Vector2(F(RC.RoomCorner), z), wall, pool };
+            Prism(b, Names.Rim + " corner " + Hand(side), Handed(side, plan), foot, true, rim);
         }
 
-        // The two ends of the stair (Stair): the east landing, and the north balcony with its rails.
-        static void EastSide(CourseBuilder b, float foot)
+        // The foot of one stair.
+        static void Landing(CourseBuilder b, float foot, int side)
         {
-            float y0 = F(RC.LandingY), loft = F(RC.LoftY);
             double la = RC.LandingA0, lb = RC.LandingA1, li = RC.LandingIn;
             for (int i = 0; i < 3; i++)
             {
                 double a0 = la + (lb - la) * i / 3, a1 = la + (lb - la) * (i + 1) / 3;
-                Prism(b, Names.Landing, new[] { P(a0, li), P(a0, RC.WallAt(a0)), P(a1, RC.WallAt(a1)), P(a1, li) }, foot, true, y0);
+                Prism(b, Names.Landing(side), Handed(side, P(a0, li), P(a0, RC.WallAt(a0)), P(a1, RC.WallAt(a1)), P(a1, li)), foot, true, F(RC.LandingY));
             }
-            float x0 = F(RC.NorthX0), z0 = F(RC.NorthZ0), z1 = F(RC.RoomZ1), rail = F(RC.RailThick), t = Mathf.Tan(F(RC.StairA1) * Mathf.Deg2Rad), fz = F(RC.FontZ);
-            Prism(b, Names.NorthBalcony, new[] { new Vector2(x0, z0), new Vector2(x0, z1), new Vector2(t * (z1 - fz), z1), new Vector2(t * (z0 - fz), z0) }, foot, true, loft);
-            Rail(b, "RC north balcony rail W", x0, x0 + rail, z0, z1, loft);
-            Rail(b, "RC north balcony rail S", x0, F(RC.JetGapX0), z0, z0 + rail, loft);
         }
 
-        // The water's face and the whirl's marks on it (ChapelFont turns them with the water).
+        // The terrace between the two stairs' heads, before the doors; towards the pool a balustrade, open where the jet's riders come down.
+        static void Terrace(CourseBuilder b, float foot)
+        {
+            float half = F(RC.TerraceHalf), z0 = F(RC.TerraceZ0), z1 = F(RC.FacadeZ), loft = F(RC.LoftY), gap = F(RC.JetGapHalf), rail = F(RC.RailThick), corner = F(RC.RoomCorner);
+            var head = P(RC.StairA1, RC.WallAt(RC.StairA1));
+            Prism(b, Names.Terrace, new[] { new Vector2(-half, z0), new Vector2(half, z0), head, new Vector2(corner, z1), new Vector2(-corner, z1), Handed(head, 1) }, foot, true, loft);
+            Rail(b, "RC terrace rail W", -half, -gap, z0, z0 + rail, loft);
+            Rail(b, "RC terrace rail E", gap, half, z0, z0 + rail, loft);
+        }
+
+        // The water's face - out under the rim - and the whirl's marks on it (ChapelFont turns them with the water).
         static void WaterPictures(CourseBuilder b, out Transform whirl)
         {
-            double gapA = Mathf.Asin(F(RC.EntryHalf / RC.WaterR)) * RC.Rad;
+            double gapA = Mathf.Asin(F(RC.EntryHalf / RC.WaterR)) * RC.Rad, far = RC.WaterR + .2;
             var outline = new List<Vector2>();
-            for (double a = 180 + gapA; a < 540 - gapA; a += 5) outline.Add(P(a, RC.WaterR));
-            outline.Add(P(180 - gapA, RC.WaterR));
-            outline.Add(new Vector2(F(RC.EntryHalf), F(RC.BalconyZ1)));
-            outline.Add(new Vector2(-F(RC.EntryHalf), F(RC.BalconyZ1)));
+            for (double a = 180 + gapA; a < 540 - gapA; a += 5) outline.Add(P(a, far));
+            outline.Add(P(180 - gapA, far));
+            outline.Add(new Vector2(F(RC.EntryHalf), F(RC.BalconyZ1) - .1f));
+            outline.Add(new Vector2(-F(RC.EntryHalf), F(RC.BalconyZ1) - .1f));
             Shape(b.parent, "Cue water", ChapelMesh.Sheet("Cue water", new Vector2(F(RC.FontX), F(RC.FontZ)), outline, F(RC.WaterY)), Vector3.zero, Solid.None, ChapelLook.Water(V(F(RC.FontX), 0f, F(RC.FontZ))));
             var arms = new List<Vector2[]>();
-            for (int arm = 0; arm < 7; arm++)
+            for (int arm = 0; arm < 9; arm++)
             {
-                var line = new Vector2[22];
+                var line = new Vector2[28];
                 for (int i = 0; i < line.Length; i++)
                 {
-                    float u = i / (line.Length - 1f), r = Mathf.Lerp(2.2f, F(RC.WaterR) - .5f, u), a = (360f / 7f * arm - 130f * u) * Mathf.Deg2Rad;
+                    float u = i / (line.Length - 1f), r = Mathf.Lerp(2.2f, F(RC.WaterR) - .5f, u), a = (360f / 9f * arm - 150f * u) * Mathf.Deg2Rad;
                     line[i] = new Vector2(r * Mathf.Sin(a), r * Mathf.Cos(a));
                 }
                 arms.Add(line);
@@ -171,17 +215,25 @@ namespace ChessFight.PawnRush
             var dishes = new ChapelDish[RC.DishCount];
             float r = F(RC.DishR), deep = F(RC.DishDeep), slip = F(RC.SlipIn);
             Mesh lotus = ChapelMesh.Lotus("RC lotus", r - .05f, 12, .34f, .2f), wax = ChapelMesh.Sector("RC dish wax", slip, r - .06f, 0f, 360f, 0f, .02f);
+            var shell = Shell(root, r);
             for (int i = 0; i < dishes.Length; i++)
             {
+                bool wide = i >= RC.RingDishes;
                 RC.DishPoint(0, 0, i, out double x, out double z);
                 var body = Body(root, Names.Dish(i));
                 body.transform.localPosition = V(F(x - RC.FontX), F(RC.DishTop), F(z - RC.FontZ));
                 var plate = YardKit.Cylinder(body.transform, Names.Dish(i) + " plate", V(0f, -deep * .5f, 0f), Vector3.up, 2f * r, deep, Grey, Solid.NoClimb);
                 plate.AddComponent<CourseFloor>();
-                Shape(body.transform, "RC dish lotus", lotus, V(0f, -.12f, 0f), Solid.None);
+                if (wide)
+                {
+                    var look = Object.Instantiate(shell, body.transform, false);
+                    look.name = "RC shell look";
+                    look.SetActive(true);
+                }
+                else Shape(body.transform, "RC dish lotus", lotus, V(0f, -.12f, 0f), Solid.None);
                 // Its candles, whose flames (a ball each) flare up when it is about to change rings.
                 var flames = new List<Renderer>();
-                foreach (float a in new[] { 0f, 120f, 240f })
+                foreach (float a in wide ? new float[0] : new[] { 0f, 120f, 240f })
                 {
                     var at = Quaternion.Euler(0f, a, 0f) * V(0f, .16f, r + .06f);
                     YardKit.Cylinder(body.transform, "RC dish candle", at, Vector3.up, .12f, .34f, Grey, Solid.None);
@@ -192,8 +244,9 @@ namespace ChessFight.PawnRush
                 var edge = Shape(body.transform, "Cue dish wax " + i, wax, V(0f, .01f, 0f), Solid.None, ChapelLook.CueRed).GetComponent<Renderer>();
                 edge.enabled = false;
                 dishes[i] = body.gameObject.AddComponent<ChapelDish>();
-                dishes[i].Configure(round, i, edge, flames.ToArray());
+                dishes[i].Configure(round, i, edge, flames.ToArray(), wide ? Bubbles(body.transform, i, r) : null);
             }
+            Object.DestroyImmediate(shell);
             // The basin the angel stands in: a floor out of reach from the water.
             float basin = F(RC.BasinR), top = F(RC.BasinTop), foot = F(RC.PoolY);
             Walkable(YardKit.Cylinder(root, Names.Basin, V(0f, (foot + top) * .5f, 0f), Vector3.up, 2f * basin, top - foot, Grey, Solid.NoClimb));
@@ -222,6 +275,49 @@ namespace ChessFight.PawnRush
                 var at = Quaternion.Euler(0f, 45f + 90f * k, 0f) * V(0f, top + .12f, basin - .1f);
                 Lamp(root, "Cue jet lamp " + k, at, .26f, () => font.JetCue);
             }
+        }
+
+        // What makes a floating dish one of the wide ring's shells: ribs of white and rose on its face, a scalloped hem round it, a gilded
+        // rim. One picture for all fifteen.
+        static GameObject Shell(Transform parent, float r)
+        {
+            var one = new GameObject("RC shell");
+            one.transform.SetParent(parent, false);
+            var m = new ChapelMason(one.transform, "RC shell");
+            const int ribs = 20;
+            Vector3 At(float turn, float far, float up) => V(Mathf.Sin(turn) * far, up, Mathf.Cos(turn) * far);
+            for (int k = 0; k < ribs; k++)
+            {
+                float a = 2f * Mathf.PI * k / ribs, z = 2f * Mathf.PI * (k + 1) / ribs, mid = (a + z) * .5f;
+                var wears = k % 2 == 0 ? ChapelLook.Scallop : ChapelLook.ScallopRose;
+                m.Face(wears, At(a, .28f, .012f), At(a, r - .09f, .012f), At(mid, r - .06f, .012f), At(z, r - .09f, .012f), At(z, .28f, .012f));
+                // The hem: out over the water and up a little, seen from above and from the side.
+                Vector3 p = At(a, r - .02f, -.03f), q = At(z, r - .02f, -.03f), tip = At(mid, r + .24f, .05f), low = At(mid, r + .10f, -.30f), pl = At(a, r - .02f, -.40f), ql = At(z, r - .02f, -.40f);
+                m.Face(wears, p, tip, q);
+                m.Face(wears, tip, p, pl, low);
+                m.Face(wears, q, tip, low, ql);
+            }
+            m.Lathe(ChapelLook.Gold, Vector3.zero, Vector3.up, 20, new Vector2(.30f, .012f), new Vector2(.26f, .03f), new Vector2(0f, .034f));
+            Hoop(m, ChapelLook.Gold, V(0f, .0f, 0f), r - .03f, .035f, 40);
+            m.Raise();
+            one.SetActive(false);
+            return one;
+        }
+
+        // The bubbles that come up round a shell before it goes under: a ring of them, two sizes.
+        static Transform Bubbles(Transform body, int i, float r)
+        {
+            var root = new GameObject("Cue bubbles " + i).transform;
+            root.SetParent(body, false);
+            var m = new ChapelMason(root, "Cue bubbles " + i);
+            for (int k = 0; k < 16; k++)
+            {
+                float a = 2f * Mathf.PI * (k + .35f * Mathf.Sin(k * 5.1f)) / 16f, far = r + .16f + .16f * Mathf.Abs(Mathf.Sin(k * 2.3f));
+                m.Ball(ChapelLook.Paper, V(Mathf.Sin(a) * far, 0f, Mathf.Cos(a) * far), .06f + .07f * Mathf.Abs(Mathf.Sin(k * 3.7f)), 8);
+            }
+            m.Raise();
+            root.gameObject.SetActive(false);
+            return root;
         }
     }
 }

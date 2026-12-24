@@ -4,7 +4,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // What makes the Royal Chapel a section of the round rather than a set of floors (R1131): the ten checkpoints, the kill
+    // What makes the Royal Chapel a section of the round rather than a set of floors (R1131): the eleven checkpoints, the kill
     // volumes, the progress path for the HUD and the validator, the gaps the way crosses on purpose, the beats and the
     // signs. Every place and size is RoyalChapelRules'. It runs after every floor and device is built.
     public static partial class RoyalChapelBuilder
@@ -18,7 +18,7 @@ namespace ChessFight.PawnRush
             Signs(b, round);
         }
 
-        // CP0..CP9 at RoyalChapelRules.Checkpoint's ground points, facing CheckpointYaw; each trigger covers the floor the
+        // CP0..CP10 at RoyalChapelRules.Checkpoint's ground points, facing CheckpointYaw; each trigger covers the floor the
         // Rules give it, in the checkpoint's own frame.
         static void Checkpoints(CourseBuilder b)
         {
@@ -62,12 +62,12 @@ namespace ChessFight.PawnRush
         }
 
         // Where the route has no floor on purpose (IntendedGap: SectionValidator's 1.5 m rule does not apply there): over the
-        // font from dish to dish, over the open sockets among the votive candles, up the organ's keyboards and along its trumpets,
+        // font from dish to dish and up to the terrace (the route runs up the court's middle, the stairs either side of it), over the open sockets among the votive candles, up the organ's keyboards and along its trumpets,
         // over the bridge of light, whose panes hold only in the light, and over the crossing from censer to censer.
         static void MeantGaps(CourseBuilder b)
         {
-            Root(b, "RC meant gap (font)", V(F(RC.FontX), F(RC.DishTop) + 1f, F(RC.FontZ))).gameObject.AddComponent<IntendedGap>()
-                .Configure(V(2f * F(RC.WaterR), 4f, 2f * F(RC.WaterR) + 1f), "안팎으로 자리를 바꾸며 도는 촛불 접시를 옮겨 탄다 - 물에 빠지면 출발점에서 다시");
+            Root(b, "RC meant gap (font)", V(F(RC.FontX), F(RC.DishTop) + 3f, F(RC.FontZ))).gameObject.AddComponent<IntendedGap>()
+                .Configure(V(2f * F(RC.StairMid), 8f, 2f * F(RC.WaterR) + 1.6f), "물에 잠겼다 뜨는 조개 접시와 안팎으로 자리를 바꾸는 촛불 접시를 옮겨 타고 왼쪽이나 오른쪽 층계로 - 물에 빠지면 출발점에서 다시");
             var slope = Sloped(b, "RC meant gap frame (votives)");
             Root(slope, "RC meant gap (votives)", V(0f, 0f, F(RC.ChuteLong) * .5f)).gameObject.AddComponent<IntendedGap>()
                 .Configure(V(F(RC.ChuteHalf) * 2f, 4f, F(RC.ChuteLong)), "봉헌초에 튕기며 미끄러져 내려간다 - 초가 빠진 자리에 빠지면 비탈 맨 위에서 다시");
@@ -80,7 +80,7 @@ namespace ChessFight.PawnRush
                 .Configure(V(t1 - t0, high - low, north - south + .6f), "벽에서 튀어나온 나팔관을 건너뛴다 - 울리는 나팔은 위의 폰을 옆으로 불어 낸다, 떨어지면 오르간 위에서 다시");
             RC.BridgeFrame.To(0, RC.BridgeRun / 2, out double mx, out double mz);
             Root(b, "RC meant gap (censers)", V(F(mx), F(RC.GalleryY) + 1f, F(mz)), F(RC.BridgeYaw)).gameObject.AddComponent<IntendedGap>()
-                .Configure(V(F(RC.BridgeHalf) * 2f, 5f, F(RC.BridgeRun) + 1f), "다가온 첫 향로를 타고 들어가 줄을 건넌 뒤 초록 테의 끝 향로를 탄 채 튀어 나가 제단으로 - 다른 향로에서는 부딪치는 순간 발이 붙어 있으면 옆으로 튕긴다, 떨어지면 동쪽 회랑에서 다시");
+                .Configure(V(F(RC.BridgeHalf) * 2f, 5f, F(RC.BridgeRun) + 1f), "좌우로 흔들리는 향로 일곱을 나란해지는 순간마다 건너뛴다 - 흔들림의 끝에서는 바닥이 기울어 미끄러진다, 떨어지면 동쪽 회랑에서 다시");
             Root(b, "RC meant gap (light)", V(F(RC.LightX0 + RC.LightFrame.Fx * RC.LightLong / 2), F(RC.GalleryY) + .5f, F(RC.LightZ0 + RC.LightFrame.Fz * RC.LightLong / 2)), F(RC.LightYaw))
                 .gameObject.AddComponent<IntendedGap>().Configure(V(F(RC.LightHalf) * 2f, 4f, F(RC.LightLong) + 3f), "장미창의 햇빛이 닿는 칸만 유리 바닥이 된다 - 그림자 칸으로 빠지면 다리 앞이나 가운데 섬에서 다시");
         }
@@ -135,9 +135,9 @@ namespace ChessFight.PawnRush
                 foreach (int s in new[] { -1, 1 }) Star(m, V(s * half * .55f, mid, .1f), RightOf(North), North, star * .5f);
                 m.Raise();
             }
-            void Say(int beat, string hint, Vector3 at, float yaw, float size, float cords)
+            void Say(int beat, string hint, Vector3 at, float yaw, float size, float cords, string which = "")
             {
-                var sign = Root(b, "RC sign " + RC.BeatLabel[beat], at, yaw);
+                var sign = Root(b, "RC sign " + RC.BeatLabel[beat] + (which == "" ? "" : " " + which), at, yaw);
                 var title = RoyalVaultLook.Sign(sign, RC.BeatLabel[beat], V(0f, .85f, 0f), 1f);
                 string[] said = hint.Split(new[] { " · " }, System.StringSplitOptions.None);
                 var lines = RoyalVaultLook.Sign(sign, string.Join("\n", said), V(0f, .5f, 0f), size);
@@ -150,26 +150,27 @@ namespace ChessFight.PawnRush
             }
             var name = Root(b, "RC sign name", V(0f, 6.4f, 1.6f));
             RoyalVaultLook.Sign(name, RoyalChapelSection.DisplayName, Vector3.zero, 2f).color = gold;
-            Banner(name, Wide(RoyalChapelSection.DisplayName) * Em * 2f, -Em * 1.2f, Em * 1.2f, 11f);
-            // West of the way, turned to the entry: straight ahead it would hang before the drums' grid.
-            Say(RC.BeatFont, "촛불 접시를 옮겨 타고 동쪽 층계로 · 촛불이 타오르는 접시는 곧 안팎 자리를 바꾼다 · 둘 이상 서면 접시가 기운다 · 물에 빠지면 출발점에서 다시 · 다섯이 빠지면 천사 분수가 받침의 폰을 위 발코니로 올린다",
-                V(-4.8f, 5.8f, 10f), -27f, .6f, 14f);
-            // Over the first steps, high enough to see the candle and the wave under it.
-            RC.FontPoint(73, 14.8, out double sx, out double sz);
-            Say(RC.BeatStair, "물결이 오면 조개 속으로 · 지나가면 다음 조개로", V(F(sx), 4.5f, F(sz)), 12f, .7f, 13.4f);
-            Say(RC.BeatDrums, "드럼 안 방석에 서면 반 바퀴 돈다 · 같이 탄 폰은 모두 건너편으로", V(0f, loft + 4.9f, F(RC.ScreenZ) - .55f), 0f, .7f, 0f);
+            Banner(name, Wide(RoyalChapelSection.DisplayName) * Em * 2f, -Em * 1.2f, Em * 1.2f, 0f);
+            // Under the open sky nothing hangs from a vault: the font's stands on the rim beside the balcony, clear of the middle, where one
+            // sees the angel and the doors; each stair's at its outer wall, clear of the way up and of the jar over its head, which one
+            // watches; the doors' on the chapel's front.
+            Say(RC.BeatFont, "접시를 옮겨 타고 양쪽 층계로 · 거품이 이는 조개는 곧 잠긴다 · 촛불 켜진 접시는 곧 자리를 바꾼다 · 둘 이상 서면 기운다 · 빠지면 출발점에서 다시 · 다섯이 빠지면 천사 분수가 받침의 폰을 올린다",
+                V(-F(RC.EntryHalf) - .6f, 5.2f, F(RC.BalconyZ1) + 1.2f), -30f, .45f, 0f);
+            for (int side = 0; side < RC.StairCount; side++)
+                Say(RC.BeatStair, "물결이 오면 조개 속으로 · 지나가면 다음 조개로", V(F(RC.FontX) + (side == 0 ? 1f : -1f) * (F(RC.RoomIn) - 2.05f), 4.5f, F(RC.FontZ) + 5.6f), side == 0 ? 8f : -8f, .7f, 0f, Hand(side));
+            Say(RC.BeatDrums, "초록 등이 켜진 문이 돈다 · 주황은 다음에 돌 문 · 머뭇거리면 도로 실려 나온다", V(0f, loft + 9.2f, F(RC.FacadeZ) - .32f), 0f, .7f, 0f);
             RC.ChuteFrame.To(0, -.4, out double x, out double z);
             Say(RC.BeatChute, "미끄러져 내려간다 · 초에 맞으면 맞은 쪽 옆으로 튕긴다 · 초가 빠진 자리에 빠지면 여기서 다시", V(F(x), loft + 4.4f, F(z)), F(RC.ChuteYaw), .6f, 11f);
             // Over the keyboards on the front of the organ's case, read coming at them from the chute; the trumpets' over the case they
             // come out of.
             Say(RC.BeatKeys, "소리 나는 건반이 아래로 내려온다 · 초록 건반에 올라타면 위 단으로 올려 준다 · 주황은 다음에 내려올 건반 · 보랏빛 융단 턱은 움직이지 않는다", V(F(RC.NaveX0) + CaseDeep + .35f, F(RC.LedgeY) + 3.5f, F(RC.OrganZ)), F(RC.OrganFrame.Yaw), .7f, 0f);
-            Say(RC.BeatTrumpets, "나팔관을 건너뛰어 서쪽 회랑으로 · 떨리는 나팔은 곧 울려 위의 폰을 날린다 · 떨어지면 여기서 다시", V(F(RC.TrumpetMid), F(RC.LedgeY) + 4.6f, F(RC.LedgeSouth) - 1.2f), 180f, .6f, 12f);
+            Say(RC.BeatTrumpets, "나팔관을 건너뛰어 서쪽 회랑으로 · 떨리는 나팔은 곧 울려 위의 폰을 날린다 · 떨어지면 여기서 다시", V(F(RC.TrumpetMid) + .7f, F(RC.LedgeY) + 4.6f, F(RC.LedgeSouth) - 1.2f), 180f, .6f, 12f);
             // At the gallery's south end, read coming down it from the organ: over the bridge's start it would hang before the
             // window, which is what one has to read there.
             Say(RC.BeatLight, "장미창을 올려다보고 빛을 따라 달린다 · 빛이 닿는 칸만 바닥이 된다 · 붉게 깜빡이면 곧 꺼진다 · 가운데 섬은 늘 밝다", V(F(RC.GalleryX1) - 1.4f, gallery + 3.6f, F(RC.NaveZ0) + 1.6f), 180f, .6f, 0f);
             // Beside the edge one leaps from, read looking along the way over.
             RC.BridgeFrame.To(-3.2, 1.5, out x, out z);
-            Say(RC.BeatCensers, "다가온 첫 향로를 타고 들어간다 · 향로끼리 부딪치는 순간에는 뛰어 있어야 한다 · 초록 테의 끝 향로는 탄 채로 제단까지 튀어 나간다", V(F(x), gallery + 4.2f, F(z)), F(RC.BridgeYaw), .55f, 9f);
+            Say(RC.BeatCensers, "두 향로가 나란해지는 순간 건너뛴다 · 놓치면 다음에 만날 때까지 기다린다 · 흔들림의 끝에서는 미끄러진다", V(F(x), gallery + 4.2f, F(z)), F(RC.BridgeYaw), .55f, 9f);
             FlagDrillYardText.OneSided(b.parent);
         }
     }

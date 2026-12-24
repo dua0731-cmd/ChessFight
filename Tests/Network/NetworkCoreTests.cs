@@ -8965,35 +8965,45 @@ public static class NetworkCoreTests
                 finally { System.Threading.Thread.CurrentThread.CurrentCulture = ci; }
                 Check(PlayRecordFiles.Quote("구간 \"A\"\n\\") == "\"구간 \\\"A\\\"\\n\\\\\"" && PlayRecordFiles.Quote(null) == "null" && PlayRecordFiles.Quote("\u0001") == "\"\\u0001\"", "JSON strings");
             });
-            Test("Royal chapel layout (R1131 v5, 12-24: the structure the user chose, \"가안으로\", round their own two courses - the font's whirlpool and the rose window's bridge of light -, with the three they chose on 12-24, \"권장안으로 지어\", and v6's stair, \"촛농 물결로\"): the font's hops, its rim, the stair and the jet's way up; the drums; the chute down across the nave; the organ's three keyboards, its ledge and its trumpets; the bridge of light back over it all; the censers' cradle over the crossing; the altar steps; every floor a pawn walks, every hop one it can make, every drop one it cannot leap", () => {
+            Test("Royal chapel layout (R1131 v5, 12-24: the structure the user chose, \"가안으로\", round their own two courses - the font's whirlpool and the rose window's bridge of light -, with the three they chose on 12-24, \"권장안으로 지어\", and v8's fountain court, \"이대로 지어\"): the font's hops, its rim, the two stairs and the jet's way up; the doors; the chute down across the nave; the organ's three keyboards, its ledge and its trumpets; the bridge of light back over it all; the censers over the crossing; the altar steps; every floor a pawn walks, every hop one it can make, every drop one it cannot leap", () => {
                 // ① the font
                 double RingGap(double r, int n) => 2 * r * Math.Sin(Math.PI / n) - 2 * RC.DishR;
-                double board = RC.FontZ - RC.BalconyZ1 - RC.OuterR - RC.DishR, land = RC.LandingIn - RC.OuterR - RC.DishR, rings = RC.OuterR - RC.InnerR - 2 * RC.DishR, basin = RC.InnerR - RC.DishR - RC.BasinR;
-                foreach (double gap in new[] { board, land, rings, basin })
+                double board = RC.FontZ - RC.BalconyZ1 - RC.WideR - RC.DishR, land = RC.LandingIn - RC.WideR - RC.DishR, wide = RC.WideR - RC.OuterR - 2 * RC.DishR, rings = RC.OuterR - RC.InnerR - 2 * RC.DishR, basin = RC.InnerR - RC.DishR - RC.BasinR;
+                foreach (double gap in new[] { board, land, wide, rings, basin })
                     Check(gap > .9 && gap <= RC.RunGap + 1e-9, "onto the dishes, between the rings, to the basin and the landing: a running jump (" + gap.ToString("0.00") + " m)");
-                foreach (double gap in new[] { RingGap(RC.OuterR, RC.OuterCount), RingGap(RC.InnerR, RC.InnerCount) })
+                foreach (double gap in new[] { RingGap(RC.WideR, RC.WideCount), RingGap(RC.OuterR, RC.OuterCount), RingGap(RC.InnerR, RC.InnerCount) })
                     Check(gap > RC.RunGap + .4 && gap < 2.5, "from dish to dish along a ring: no run reaches, a sprint does (" + gap.ToString("0.00") + " m)");
                 Check(RC.Ground > RC.DishTop && RC.LandingY - RC.DishTop < RC.JumpRise - .3 && RC.BasinTop - RC.DishTop < RC.StepLip, "down onto the dishes, a small rise off them to the landing and the basin");
                 Check(RC.RimY - RC.Ground > RC.JumpRise + .2, "nobody jumps from the balcony or a dish onto the rim");
                 Check(RC.WaterY - RC.PoolY > RC.PawnTall + .5 && RC.DrownY < RC.WaterY && RC.DrownY > RC.WaterY - .2 && RC.WaterY < RC.DishTop - .5 && RC.DishTop - RC.DishDeep < RC.WaterY - .5,
                       "the water is over a pawn's head and kills from its face down, half a metre and more under every floor; the dishes reach well into it");
+                Check(RC.DishTop - RC.SinkDeep < RC.DrownY - .4 && RC.DishTop - RC.SinkDeep - RC.DishDeep > RC.PoolY && RC.WideR + RC.DishR < RC.WaterR - 1, "a shell that goes under takes whoever is on it below the water's face, and does not touch the pool's floor or its edge");
                 foreach (double r in new[] { RC.StairIn, RC.StairMid, RC.RoomIn }) Check(RC.StairSlopeDegrees(r) > 10 && RC.StairSlopeDegrees(r) <= RC.WalkSlopeMax, "the stair is a floor one walks up at " + r + " m out");
-                Check(RC.StairY(RC.StairA0) == RC.LandingY && RC.StairY(RC.StairA1) == RC.LoftY && RC.StairMid > RC.StairIn && RC.StairMid < RC.RoomIn, "the stair goes from the landing to the north balcony");
-                double turnToLanding = RC.Wrap((RC.LandingA0 + RC.LandingA1) / 2 - 180, 360);
-                Check(turnToLanding > 240, "the outer ring is the long way round to the landing");
+                Check(RC.StairY(RC.StairA0) == RC.LandingY && RC.StairY(RC.StairA1) == RC.LoftY && RC.StairMid > RC.StairIn && RC.StairMid < RC.RoomIn, "the stair goes from the landing to the terrace");
+                Check(RC.LandingA1 < 180 - 60 && RC.LandingA0 > 60 && RC.StairCount == 2, "a landing on either side, a quarter of the way round from the entry");
+                foreach (int side in new[] { 0, 1 })
+                    foreach (double s in new[] { -2.0, 0, 7.7, RC.StairLong })
+                        foreach (double r in new[] { RC.StairIn, RC.StairMid, 20.5 })
+                        {
+                            RC.StairPoint(side, s, r, out double sx, out double sz);
+                            RC.StairPlace(sx, sz, out int side1, out double s1, out double r1);
+                            Check(side1 == side && Math.Abs(s1 - s) < 1e-9 && Math.Abs(r1 - r) < 1e-9 && sx > 0 == (side == 0), "a place on either stair and back");
+                        }
+                // The terrace: between the stairs' heads, the doors' whole width behind it.
+                Check(Math.Abs(RC.TerraceZ0 - (RC.FontZ + RC.WaterR)) < .05 && RC.FacadeZ - RC.TerraceZ0 > 4.5 && RC.FacadeZ == RC.RoomZ1 && RC.RoomCorner > RC.DrumX[2] + RC.HousingOut && RC.TerraceHalf > RC.DrumX[2] + 1, "the terrace before the doors: room to stand and shove, and as wide as the three of them");
                 for (double a = 0; a < 360; a += 15)
                     foreach (double r in new[] { .7, 1.2, RC.BasinR })
                     {
                         double x = RC.FontX + r * RC.Sin(a), z = RC.FontZ + r * RC.Cos(a), y = RC.BasinTop + RC.PawnHips;
                         double t = RC.JetRide(x, y, z, out double landX, out double landZ, out double fall);
-                        Check(landZ > RC.NorthZ0 + RC.BodyHalf + 1 && landZ < RC.RoomZ1 - 1 && landX > RC.NorthX0 + 1 && landX < 2 - RC.BodyHalf && fall < RC.KnockSpeed - 1, "the jet puts its riders down on the north balcony on their feet");
+                        Check(landZ > RC.TerraceZ0 + RC.BodyHalf + 1 && landZ < RC.FacadeZ - 1 && Math.Abs(landX) < RC.JetGapHalf - RC.BodyHalf && fall < RC.KnockSpeed - 1, "the jet puts its riders down on the terrace on their feet (" + fall.ToString("0.0") + " m/s)");
                         RC.JetAt(x, y, z, RC.JetLift, out double liftX, out double liftY, out double liftZ);
                         Check(liftX == x && liftZ == z && liftY - RC.PawnHips > RC.BasinTop + 1.2, "straight up first, clear of the angel's plinth");
                         RC.JetAt(x, y, z, t, out double downX, out double downY, out double downZ);
                         Check(Math.Abs(downX - landX) + Math.Abs(downZ - landZ) + Math.Abs(downY - RC.LoftY - RC.PawnHips) < 1e-6, "and down where it says");
                         double u = 0, atX = x, atY = y, atZ = z;
-                        for (; u < t && atZ < RC.NorthZ0; u += .005) RC.JetAt(x, y, z, u, out atX, out atY, out atZ);
-                        Check(u > RC.JetLift && u < t - .1 && atY - RC.LoftY > RC.PawnHips + .7 && atX > RC.JetGapX0 + RC.BodyHalf && atX < RC.JetGapX1 - RC.BodyHalf + .1, "over its edge where it is open");
+                        for (; u < t && atZ < RC.TerraceZ0; u += .005) RC.JetAt(x, y, z, u, out atX, out atY, out atZ);
+                        Check(u > RC.JetLift && u < t - .1 && atY - RC.LoftY > RC.PawnHips + .7 && Math.Abs(atX) < RC.JetGapHalf - RC.BodyHalf, "over its edge where it is open");
                         foreach (double when in new[] { RC.JetLift, .7, 1.2 })
                         {
                             // Aimed again on the way it goes on as it was; knocked half a metre off it, it still comes down there.
@@ -9005,14 +9015,16 @@ public static class NetworkCoreTests
                             Check(Math.Abs(px + .4 + vx * left - landX) < 1e-6 && Math.Abs(pz - .3 + vz * left - landZ) < 1e-6 && Math.Abs(py - .3 + vy * left - RC.Gravity / 2 * left * left - RC.LoftY - RC.PawnHips) < 1e-6, "knocked off it, it still comes down there");
                         }
                     }
-                // ② the drums
-                Check(RC.DrumX.Length == RC.DrumCount && RC.DrumX[0] - RC.HousingOut >= -RC.LoftHalf && RC.DrumX[2] + RC.HousingOut <= RC.LoftHalf, "the drums stand in the loft's width");
+                // ② the doors
+                Check(RC.DrumX.Length == RC.DrumCount && RC.DrumX[0] - RC.HousingOut >= -RC.LoftHalf && RC.DrumX[2] + RC.HousingOut <= RC.LoftHalf, "the drums stand in the porch's width");
                 for (int i = 0; i + 1 < RC.DrumCount; i++) Check(RC.DrumX[i + 1] - RC.DrumX[i] > 2 * RC.HousingOut, "the drums' housings do not meet");
                 Check(2 * RC.DrumRadius * RC.Sin(RC.DrumOpenHalf) >= 2.5 && RC.HousingIn > RC.DrumRadius + RC.DrumShellThick / 2 && RC.HousingHalf > RC.DrumOpenHalf + 5 && 90 - RC.HousingHalf > RC.DrumOpenHalf,
                       "a drum's openings let pawns in, and its housing shuts them while it turns but not at rest");
-                Check(RC.DrumRimSpeed < 8 && RC.CushionDeep < RC.DrumRadius - 1 && RC.CushionHalf < RC.DrumRadius * RC.Sin(RC.DrumOpenHalf + 20), "the drum turns at a speed a rider keeps his feet in, its cushion at its back");
+                Check(RC.DrumRimSpeed < 8 && RC.DrumRadius - RC.DrumShellThick - RC.DrumGridThick / 2 > 2 * RC.BodyHalf + 1.3, "the drum turns at a speed a rider keeps his feet in, and holds three");
+                double jamb = Math.Sqrt(RC.DoorHalf * RC.DoorHalf + Math.Pow(RC.DrumRadius - RC.WallThick, 2));
+                Check(RC.ScreenZ - RC.DrumRadius == RC.FacadeZ && jamb > RC.DrumRadius + .1 && jamb < RC.HousingOut && RC.DoorHalf > RC.DrumRadius * RC.Sin(RC.DrumOpenHalf) + .2 && RC.DoorTall > RC.DrumTall + RC.DrumFloorTop, "the doors stand in the chapel's front: it is open before each, and shut beside it (" + jamb.ToString("0.00") + ")");
                 Check(RC.ScreenTall > RC.PawnTall + RC.JumpRise + 4 && RC.DrumTall > RC.PawnTall + RC.JumpRise + .8, "nobody leaps the screen or a drum's shell");
-                Check(RC.ScreenZ - RC.DrumRadius - RC.RoomZ1 > 2.5 && RC.PorchZ1 > RC.ScreenZ + RC.DrumRadius + 2, "room before the drums and behind them");
+                Check(RC.PorchZ1 > RC.ScreenZ + RC.DrumRadius + 2, "room behind the doors");
                 // ③ the chute, ④ the organ
                 Check(RC.ChuteSlopeDegrees > 15 && RC.ChuteSlopeDegrees <= RC.WalkSlopeMax && RC.ChuteY(0) == RC.LoftY && RC.ChuteY(RC.ChuteRun) == RC.NaveY, "the chute drops from the porch to the nave, steep but still a floor a pawn stands on");
                 Check(RC.WaxFlow > RC.RunSpeed && RC.WaxFlow < RC.SprintSpeed + 1, "the wax runs faster than a pawn walks back up it");
@@ -9062,22 +9074,28 @@ public static class NetworkCoreTests
                     }
                 Check(RC.LightKillY1 < RC.GalleryY - 1.5 && RC.LightKillY1 > RC.GalleryY - 2.5 && RC.LightKillLeft < -RC.LightHalf && RC.LightKillRight > RC.LightHalf, "who falls through the light goes back within a second");
                 // ⑥ the censers, ⑦ the altar
-                Check(Math.Abs(RC.CenserMid(0) - RC.SwingOut - RC.CenserR - RC.SwingNear) < 1e-9 && Math.Abs(RC.CenserMid(RC.CenserCount - 1) + RC.SwingOut + RC.CenserR + RC.SwingNear - RC.BridgeRun) < 1e-9 && RC.SwingNear + RC.CenserR - RC.PlateR < RC.RunGap * .6,
-                      "at the ends of their swings the outer two come within a short jump of the gallery and of the altar's foot: " + (RC.SwingNear + RC.CenserR - RC.PlateR));
-                Check(RC.SwingOut > RC.RunGap * 2 + 1 && RC.SwingAngle < 30 && RC.SwingAngle * RC.CenserLean < 10 && RC.CenserStep <= RC.StepLip, "at rest nobody reaches them; they swing under thirty degrees and lean a third of that; a step from each to the next");
-                double onto = RC.CenserLow(0) + RC.SwingRise - RC.GalleryY, off = RC.AltarY - RC.CenserLow(RC.CenserCount - 1) - RC.SwingRise;
-                Check(onto > 0 && onto < RC.JumpRise * .5 && off > 0 && off < RC.JumpRise * .5, "a small rise onto the first, a small one off the last: " + onto + ", " + off);
-                Check(Math.Abs(RC.CradlePeriod - 2 * Math.PI * Math.Sqrt(RC.ChainLong / RC.Gravity)) < .15, "the beat is the pendulum's own");
-                Check(RC.CenserR > RC.PlateR && RC.CenserR - RC.PlateR < .15 && RC.BridgeHalf > RC.CenserR + 1, "from plate to plate over the two rims a step, open air on both sides");
-                Check(RC.LipHalf > .3 + .2 && RC.LipHalf < RC.PlateR - .3 && RC.PlateR * RC.PlateR > RC.LipHalf * RC.LipHalf + 1, "over the lips a pawn walks from plate to plate, no wider than that");
-                Check(RC.CenserKillY0 > RC.NaveY + RC.JumpRise + RC.PawnTall + 1 && RC.CenserKillY1 < RC.CenserLow0 - 2.5 - 1 && RC.CenserKillHalf > RC.PlateR + RC.BlowSide * 1.35, "who falls off the censers goes back over the heads in the nave, wherever he was thrown");
+                Check(RC.GapOn > .9 && RC.GapOn < RC.RunGap - .2 && Math.Abs(RC.GapOn - RC.GapOff) < 1e-9 && RC.CenserPitch - 2 * RC.CenserR > .4 && RC.CenserPitch - 2 * RC.PlateR > .5, "a leap from the ledge onto the first and from the last one off; two neighbours never touch: " + RC.GapOn);
+                Check(RC.SwingFirst + 1 < -RC.LedgeLeft && RC.SwingLast > RC.SwingFirst && RC.CenserStep <= RC.StepLip, "the ledges are as wide as the swing; each a step higher than the one before");
+                double onto = RC.CenserLow(0) - RC.GalleryY, off = RC.AltarY - RC.CenserLow(RC.CenserCount - 1);
+                Check(onto > -.4 && onto < 0 && off > 0 && off < RC.JumpRise * .5 + .1, "a little down onto the first, a small rise off the last: " + onto + ", " + off);
+                Check(Math.Abs(RC.SwingPeriod - 2 * Math.PI * Math.Sqrt(RC.ChainLong / RC.Gravity)) < 1e-9 && RC.ChainLong > 8, "the beat is the pendulum's own");
+                Check(RC.CenserR > RC.PlateR && RC.CenserR - RC.PlateR < .15, "the bowl's rim round the plate");
+                Check(RC.CenserKillY0 > RC.NaveY + RC.JumpRise + RC.PawnTall + 1 && RC.CenserKillY1 < RC.CenserLow0 - 2.5 - 1 && RC.CenserKillHalf > RC.SwingLast + RC.PlateR + 2.4, "who falls off the censers goes back over the heads in the nave, wherever he flew");
                 for (int i = 0; i < RC.CenserCount; i++)
-                    Check(RC.PivotY(i) < RC.ArchTop - 2 && RC.CenserLow(i) - 3 > RC.KillTop + RC.FallRespawn - 3, "censer " + i + " hangs under the arch, far over the depth");
-                foreach (double at in new[] { -RC.SwingOut, 0 })
                 {
-                    // The first censer swings through the arch between the nave and the crossing.
-                    RC.BridgeFrame.To(0, RC.CenserMid(0) + at, out double cx, out _);
-                    Check(cx - RC.CenserR > RC.ArchX0 + .3 && cx + RC.CenserR < RC.ArchX1 - .3, "the first censer clears the arch's sides: " + cx);
+                    Check(RC.PivotY(i) < RC.ArchTop - 2 && RC.CenserLow(i) - 3 > RC.KillTop + RC.FallRespawn - 3, "censer " + i + " hangs under the arch, far over the depth");
+                    // The first of them swing beside the arch between the nave and the crossing.
+                    foreach (int way in new[] { -1, 1 })
+                    {
+                        RC.BridgeFrame.To(way * (RC.CenserSwing(i) + RC.CenserR), RC.CenserMid(i), out double cx, out double cz);
+                        if (cz < RC.NaveZ1 + RC.WallThick + RC.CenserR) Check(cx > RC.ArchX0 + .3 && cx < RC.ArchX1 - .3, "censer " + i + " clears the arch's sides: " + cx);
+                        Check(cx > RC.BelfryX0 + 1 && cx < RC.BelfryX1 - 1, "and the crossing's walls");
+                    }
+                }
+                foreach (double right in new[] { RC.LedgeLeft, RC.LedgeRight })
+                {
+                    RC.BridgeFrame.To(right, RC.CenserLedge, out double lx, out double lz);
+                    Check(lz < RC.NaveZ1 && lx < RC.NaveX1, "the gallery's ledge ends before the arch's wall: " + lz);
                 }
                 foreach (var f in new[] { RC.ChuteFrame, RC.OrganFrame, RC.LightFrame, RC.BridgeFrame })
                 {
@@ -9088,11 +9106,11 @@ public static class NetworkCoreTests
                 RC.OrganFrame.To(1, 0, out _, out double northOfOrgan);
                 Check(northOfOrgan > RC.OrganZ + .99, "the organ's keys go north along its front");
                 Check(RC.StairsSlopeDegrees <= RC.WalkSlopeMax && RC.StairsSlopeDegrees > 15 && RC.ArchZ > RC.StairsZ1 && RC.ArchZ < RC.ExitZ && RC.ArchTall > RC.PawnTall + RC.JumpRise
-                      && RC.ExitX == RC.AltarX && RC.ExitX == -12 && RC.ExitY == 10.8 && RC.ExitZ == 136, "the altar steps up to the exit platform, the crown arch over it");
+                      && RC.ExitX == RC.AltarX && RC.ExitX == -12 && RC.ExitY == 10.8 && RC.ExitZ == 141.7, "the altar steps up to the exit platform, the crown arch over it");
                 Check(RC.GalleryY - RC.DeepY > RC.FallRespawn + 3 && RC.KillTop > RC.DeepY && RC.KillTop < RC.GalleryY - RC.FallRespawn - 3, "who falls from the censers goes back to his checkpoint before the floor far below");
                 // the checkpoints, the route, the beats
-                Check(RC.CheckpointX.Length == 10 && new[] { RC.CheckpointY.Length, RC.CheckpointZ.Length, RC.CheckpointYaw.Length, RC.CheckpointWidth.Length, RC.CheckpointRight0.Length,
-                      RC.CheckpointRight1.Length, RC.CheckpointOn0.Length, RC.CheckpointOn1.Length }.All(l => l == 10), "ten checkpoints");
+                Check(RC.CheckpointX.Length == 11 && new[] { RC.CheckpointY.Length, RC.CheckpointZ.Length, RC.CheckpointYaw.Length, RC.CheckpointWidth.Length, RC.CheckpointRight0.Length,
+                      RC.CheckpointRight1.Length, RC.CheckpointOn0.Length, RC.CheckpointOn1.Length }.All(l => l == 11), "eleven checkpoints");
                 // How far along the route a point is (to its nearest leg, as ProgressPath measures).
                 double Along(double px, double py, double pz)
                 {
@@ -9107,10 +9125,10 @@ public static class NetworkCoreTests
                     }
                     return at;
                 }
-                for (int n = 0; n < 10; n++)
+                for (int n = 0; n < 11; n++)
                     Check(RC.CheckpointRight0[n] < 0 && RC.CheckpointRight1[n] > 0 && RC.CheckpointOn0[n] < 0 && RC.CheckpointOn1[n] > 0
-                          && (n == 0 || Along(RC.CheckpointX[n], RC.CheckpointY[n], RC.CheckpointZ[n]) > Along(RC.CheckpointX[n - 1], RC.CheckpointY[n - 1], RC.CheckpointZ[n - 1]) + 10),
-                          "checkpoint " + n + " in its trigger, in the route's order");
+                          && (n == 0 || Along(RC.CheckpointX[n], RC.CheckpointY[n], RC.CheckpointZ[n]) > Along(RC.CheckpointX[n - 1], RC.CheckpointY[n - 1], RC.CheckpointZ[n - 1]) + (n == 2 ? -1e-9 : 10)),
+                          "checkpoint " + n + " in its trigger, in the route's order (the two landings level)");
                 for (double s = -1.9; s <= 1.9; s += .95)
                     for (double d = -1.9; d <= 1.9; d += .95)
                     {
@@ -9125,17 +9143,28 @@ public static class NetworkCoreTests
                 for (int i = 0; i + 1 < RC.RouteX.Length; i++)
                 {
                     int beat = RC.BeatAt((RC.RouteX[i] + RC.RouteX[i + 1]) / 2, (RC.RouteY[i] + RC.RouteY[i + 1]) / 2, (RC.RouteZ[i] + RC.RouteZ[i + 1]) / 2);
-                    Check(beat == RC.RouteLeg[i], "route leg " + i + " lies in its beat (" + beat + ")");
+                    // (up the stairs' leg runs between the two of them, over the font)
+                    Check(beat == RC.RouteLeg[i] || RC.RouteLeg[i] == RC.BeatStair, "route leg " + i + " lies in its beat (" + beat + ")");
                     Check(i == 0 || RC.RouteLeg[i] >= RC.RouteLeg[i - 1], "the beats in order");
                     double ex = RC.RouteX[i + 1] - RC.RouteX[i], ey = RC.RouteY[i + 1] - RC.RouteY[i], ez = RC.RouteZ[i + 1] - RC.RouteZ[i];
                     routeLong += Math.Sqrt(ex * ex + ey * ey + ez * ez);
                 }
-                Check(routeLong > 240 && routeLong < 300, "the way is " + routeLong.ToString("0") + " m (the skill: 200 - 300 m and the climbs)");
+                for (int k = -1; k <= RC.ScallopCount; k++)
+                {
+                    // Both sides count alike, and further up counts for more.
+                    double s = RC.ScallopGap * (k + 1), up = RC.StairY(RC.StairAngle(s));
+                    RC.StairPoint(0, s, RC.StairMid, out double ex, out double ez);
+                    RC.StairPoint(1, s, RC.StairMid, out double wx, out double wz);
+                    RC.StairPoint(0, s + .5, RC.StairMid, out double fx, out double fz);
+                    Check(Math.Abs(Along(ex, up, ez) - Along(wx, up, wz)) < 1e-9 && Along(fx, RC.StairY(RC.StairAngle(s + .5)), fz) > Along(ex, up, ez) + .05, "up either stair one gets further along the route");
+                    Check(RC.BeatAt(ex, up + .3, ez) == (k == RC.ScallopCount ? RC.BeatDrums : RC.BeatStair) == true && RC.BeatAt(wx, up + .3, wz) == RC.BeatAt(ex, up + .3, ez), "and is on the stair's beat: " + RC.BeatAt(ex, up + .3, ez));
+                }
+                Check(routeLong > 200 && routeLong < 270, "the way is " + routeLong.ToString("0") + " m (the skill: 200 - 300 m and the climbs)");
                 Check(RC.RouteX[0] == RC.EntryX && RC.RouteZ[0] == 0 && RC.RouteX[RC.RouteX.Length - 1] == RC.ExitX && RC.RouteZ[RC.RouteZ.Length - 1] == RC.ExitZ && RC.RouteY[RC.RouteY.Length - 1] == RC.ExitY, "the route from the entry to the exit");
             });
-            Test("Royal chapel's font (R1131 v3, the user's 세례반 소용돌이, harder as they asked on 12-23): two rings of dishes turning against each other and changing places by a timetable from the seed, alike on every PC, no two ever touching; a dish leans to two riders' weight and its edge turns slippery, the lean in a byte; five lives send the angel's jet up", () => {
+            Test("Royal chapel's font (R1131 v3, the user's 세례반 소용돌이, harder as they asked on 12-23): two rings of dishes turning against each other and changing places by a timetable from the seed, alike on every PC, no two ever touching; round them a third whose shells go under by turns (v8, 12-25); a dish leans to two riders' weight and its edge turns slippery, the lean in a byte; five lives send the angel's jet up", () => {
                 double t0 = 1.79e9 + 123.456;
-                Check(RC.DishCount == 15 && RC.OuterCount == 10 && RC.InnerCount == 5, "ten dishes out, five in");
+                Check(RC.DishCount == 30 && RC.RingDishes == 15 && RC.OuterCount == 10 && RC.InnerCount == 5 && RC.WideCount == 15, "five dishes in, ten round them, fifteen shells round those");
                 Check(360 / RC.InnerTurn > 2 * 360 / RC.OuterTurn, "the inner ring goes round more than twice as fast as the outer one");
                 double Flat(double x0, double z0, double x1, double z1) => Math.Sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0));
                 var px = new double[RC.DishCount];
@@ -9168,6 +9197,12 @@ public static class NetworkCoreTests
                             }
                             px[k] = x;
                             pz[k] = z;
+                            for (int o = 0; o < k; o++) nearest = Math.Min(nearest, Flat(px[o], pz[o], x, z));
+                            if (k >= RC.RingDishes)
+                            {
+                                Check(at.Wide && !at.Outer && at.Turning == 0 && at.Out == RC.WideR && at.Rate == -360 / RC.WideTurn && !RC.DishTurns(t, seed, k), "a shell keeps to the wide ring, against the outer one's way");
+                                continue;
+                            }
                             if (at.Outer && at.Turning == 0) outside++;
                             if (at.Turning == 0) Check(at.Out == (at.Outer ? RC.OuterR : RC.InnerR) && at.Rate == (at.Outer ? 360 / RC.OuterTurn : -360 / RC.InnerTurn), "on its ring a dish goes with it");
                             else Check(RC.DishTurns(t, seed, k) != at.Past && at.Out >= RC.InnerR && at.Out <= RC.OuterR, "its candles flare till it is half round, between the rings");
@@ -9178,12 +9213,11 @@ public static class NetworkCoreTests
                                 if (at.Turning != 0) { longest = Math.Max(longest, since[k]); since[k] = 0; }
                                 turned[k] = at.Turning;
                             }
-                            for (int o = 0; o < k; o++) nearest = Math.Min(nearest, Flat(px[o], pz[o], x, z));
                         }
                         Check(outside <= RC.OuterCount, "no ring has more dishes than places");
                     }
                     // The candles flare ChangeWarn before a dish starts to turn, over the block's end too; the angle's rate is the angle's.
-                    for (int k = 0; k < RC.DishCount; k++)
+                    for (int k = 0; k < RC.RingDishes; k++)
                         for (int n = 0; n < 40; n++)
                         {
                             double t = t0 + seed * 3331.7 + n * 1.37;
@@ -9198,7 +9232,7 @@ public static class NetworkCoreTests
                 Check(nearest - 2 * RC.DishR > .5, "no two dishes come nearer than half a metre, edge to edge (" + (nearest - 2 * RC.DishR).ToString("0.00") + " m)");
                 Check(slowest > 1.2 && fastest < 2 && fastest < RC.RunSpeed - .5, "a dish never stops and never outruns a pawn (" + slowest.ToString("0.00") + " - " + fastest.ToString("0.00") + " m/s)");
                 Check(alight > looks * .2 && alight < looks * .42, "about a third of the dishes have their candles flaring at a time (" + (100.0 * alight / looks).ToString("0") + " in a hundred)");
-                double every = RC.BlockSeconds * RC.DishCount / (2.0 * swaps / seeds);
+                double every = RC.BlockSeconds * RC.RingDishes / (2.0 * swaps / seeds);
                 Check(every > 7 && every < 13 && longest < 45, "a dish changes rings every " + every.ToString("0.0") + " s, none keeps to one longer than " + longest.ToString("0") + " s");
                 Check(Enumerable.Range(1, 40).Select(seed => string.Join(",", RC.SwapsOf(seed).Select(w => w.Beat + "-" + w.Inner))).Distinct().Count() == 40, "every seed its own timetable");
                 Check(Enumerable.Range(1, 40).Select(seed => Math.Round(RC.DishAngle(t0, seed, 0), 3)).Distinct().Count() > 30, "and its own start");
@@ -9207,25 +9241,30 @@ public static class NetworkCoreTests
                     RC.DishPoint(t0, 5, k, out double x, out double z);
                     Check(RC.DishAt(t0, 5, x, z) == k, "a dish under its middle");
                 }
-                // Sitting on whatever comes by is no way over: of the dishes that pass the entry, how many carry a pawn who does nothing
-                // to the landing within the half minute it used to take.
-                int rides = 0, carried = 0;
+                // The shells: each is down two seconds in nine, says so before, and never at once with its neighbour.
+                double wet = 0, looked = 0;
                 for (int seed = 1; seed <= 12; seed++)
-                    for (double t = t0; t < t0 + 80; t += 4)
-                        for (int k = 0; k < RC.DishCount; k++)
+                    for (double t = t0; t < t0 + 2 * RC.SinkEvery; t += .05)
+                    {
+                        for (int k = 0; k < RC.RingDishes; k++) Check(RC.DishDip(t, seed, k) == 0 && RC.DishY(t, seed, k) == RC.DishTop && !RC.DishBubbles(t, seed, k) && double.IsPositiveInfinity(RC.DishDry(t, seed, k)), "the candle dishes stay up");
+                        for (int i = 0; i < RC.WideCount; i++)
                         {
-                            RC.DishPoint(t, seed, k, out double x, out double z);
-                            if (Math.Abs(x) > 1.2 || z > RC.FontZ - RC.OuterR + .5) continue;
-                            rides++;
-                            for (double u = 2; u < 30; u += .25)
-                            {
-                                var at = RC.DishAtTime(t + u, seed, k);
-                                if (at.Out < RC.OuterR - .3 || at.Angle < RC.LandingA0 || at.Angle > RC.LandingA1) continue;
-                                carried++;
-                                break;
-                            }
+                            int k = RC.RingDishes + i, next = RC.RingDishes + (i + 1) % RC.WideCount;
+                            double dip = RC.DishDip(t, seed, k), dry = RC.DishDry(t, seed, k);
+                            Check(dip >= 0 && dip <= RC.SinkDeep && Math.Abs(RC.DishDip(t + RC.SinkEvery, seed, k) - dip) < 1e-6 && (dip == 0 || dry == 0) && dry <= RC.SinkEvery - RC.SinkFor + 1e-9, "down and up again");
+                            Check(RC.DishBubbles(t, seed, k) == (dry > 0 && dry <= RC.SinkWarn) && (dry <= .02 || RC.DishDip(t + dry - .01, seed, k) == 0 && RC.DishDip(t + dry + .1, seed, k) > 0), "it bubbles before it goes, and goes when it was to");
+                            // (the ring's ends meet out of step: the first and the last may be down together)
+                            if (i + 1 < RC.WideCount) Check(dip == 0 || RC.DishDip(t, seed, next) == 0, "never two neighbours at once");
+                            looked++;
+                            if (dip > 0) wet++;
                         }
-                Check(rides > 60 && carried < rides / 2, "of " + rides + " dishes that pass the entry " + carried + " carry whoever just sits there to the landing in half a minute");
+                    }
+                Check(Math.Abs(wet / looked - RC.SinkFor / RC.SinkEvery) < .02, "under for " + (100 * wet / looked).ToString("0") + " in a hundred");
+                Check(360.0 / RC.OuterCount / (360 / RC.OuterTurn + 360 / RC.WideTurn) < RC.SinkWarn, "a dish of the middle ring comes by while it bubbles");
+                Check(6 * RC.SinkDeep / (RC.SinkDown * RC.SinkDown) < RC.Gravity * 1.4 && 1.5 * RC.SinkDeep / RC.SinkDown < RC.RunSpeed, "it goes down no faster than one can follow it");
+                // Sitting on a shell is no way over: whichever comes by the entry goes under before it is at a landing.
+                double quarter = (180 - RC.LandingA1) / (360 / RC.WideTurn);
+                Check(quarter > RC.SinkEvery && 360 / RC.WideTurn / RC.Rad * RC.WideR > 1.4 && 360 / RC.WideTurn / RC.Rad * RC.WideR < 1.6, "from the entry to the landing it takes " + quarter.ToString("0.0") + " s, longer than any shell stays up");
                 // the lean
                 RC.TiltFor(1, 1.2, 0, out double tx, out double tz);
                 Check(Math.Sqrt(tx * tx + tz * tz) <= RC.TiltSolo + 1e-9 && tx > 0, "one alone only dips a dish");
@@ -9260,9 +9299,9 @@ public static class NetworkCoreTests
                     Check(Enumerable.Range(0, RC.JetSouls).Count(k => RC.SoulCue(k, RC.JetRest, souls) == RC.Cue.Go) == Math.Min(souls, RC.JetSouls) && Enumerable.Range(0, RC.JetSouls).All(k => RC.SoulCue(k, RC.JetRising, souls) == RC.Cue.Warn),
                           "a candle a life, all of them blinking as it rises");
             });
-            Test("Royal chapel's waves of wax (R1131 v6, 12-24, \"촛농 물결로\"; v7, \"높은 파도로 바꿔\"): five shells up the stair, by the wall and by the water in turn; every period one wave down the whole of it, alike on every PC, over any jump and over every shell; dry under it in each shell's hollow for two and a third, wet everywhere else; one shell a wave at a run, two at a sprint only, three never; whom it takes it carries down round the shells and lets go short of the landing", () => {
+            Test("Royal chapel's waves (R1131 v6, 12-24, \"촛농 물결로\"; v7, \"높은 파도로 바꿔\"; v8, 12-25: of water, down two stairs): five shells up each stair, by the wall and by the water in turn; every period one wave down the whole of it, alike on every PC, over any jump and over every shell; dry under it in each shell's hollow for two and a third, wet everywhere else; one shell a wave at a run, two at a sprint only, three never; whom it takes it carries down round the shells and lets go short of the landing", () => {
                 double t0 = 1.79e9 + 77.125;
-                Check(RC.StairLong > 19 && RC.StairLong < 19.1 && Math.Abs(RC.StairS(RC.StairAngle(7.3)) - 7.3) < 1e-9 && Math.Abs(RC.StairAngle(0) - RC.StairA0) < 1e-9 && Math.Abs(RC.StairAngle(RC.StairLong) - RC.StairA1) < 1e-9, "a place on the stair");
+                Check(RC.StairLong > 19 && RC.StairLong < 19.1 && RC.StairLong - RC.WaveS0 > 1.5 && Math.Abs(RC.StairS(RC.StairAngle(7.3)) - 7.3) < 1e-9 && Math.Abs(RC.StairAngle(0) - RC.StairA0) < 1e-9 && Math.Abs(RC.StairAngle(RC.StairLong) - RC.StairA1) < 1e-9, "a place on the stair");
                 Check(RC.LandingY + RC.JumpRise + .3 < RC.RimY && RC.RailTall > RC.JumpRise + .3, "nobody jumps from the steps onto the balustrade, nor from the landing onto the rim");
                 double Wall(double s) => RC.WallAt(RC.StairAngle(s));
                 // the shells
@@ -9279,8 +9318,8 @@ public static class NetworkCoreTests
                     RC.ByScallop(k, s1, r1, out double c1, out double d1);
                     Check(Math.Abs(c1 - .4) < 1e-9 && Math.Abs(d1 + .7) < 1e-9, "from a shell's frame and back");
                 }
-                Check(RC.ScallopGap > 3 && RC.ScallopS(0) > 2.5 && RC.ScallopS(RC.ScallopCount - 1) + 1.2 < RC.WaveS0 && RC.WaveS0 < RC.StairLong - 1.5, "the first shell a dash from the landing, the last short of where the wax comes down, the balcony's end of the stair beyond it");
-                Check(RC.WaveTall > RC.ScallopTall + 1 && RC.WaveTall + RC.LandingY < RC.CandleFoot && RC.ScallopTall > RC.JumpRise + .6, "the wave is well over the shells, a shell out of a jump's reach");
+                Check(RC.ScallopGap > 3 && RC.ScallopS(0) > 2.5 && RC.ScallopS(RC.ScallopCount - 1) + 1.2 < RC.WaveS0 && RC.WaveS0 < RC.StairLong - 1.5, "the first shell a dash from the landing, the last short of where the water comes down, the terrace's end of the stair beyond it");
+                Check(RC.WaveTall > RC.ScallopTall + 1 && RC.JarFoot > RC.LoftY + RC.PawnTall + RC.JumpRise + 1 && RC.ScallopTall > RC.JumpRise + .6, "the wave is well over the shells, a shell out of a jump's reach");
                 // the wave: a function of the clock and the seed
                 Check(Enumerable.Range(1, 60).Select(seed => Math.Round(RC.WaveSince(t0, seed), 2)).Distinct().Count() > 40, "the seed sets the beat's start");
                 foreach (int seed in new[] { 1, 7, 20261224 })
@@ -9288,6 +9327,7 @@ public static class NetworkCoreTests
                     {
                         double since = RC.WaveSince(t, seed);
                         Check(since >= 0 && since < RC.WavePeriod && Math.Abs(RC.WaveSince(t + RC.WavePeriod, seed) - since) < 1e-6 && RC.WaveNumber(t + RC.WavePeriod, seed) == RC.WaveNumber(t, seed) + 1, "wave after wave alike");
+                        Check(Math.Abs(RC.Wrap(RC.WaveSince(t, seed, 1) - since + RC.WavePeriod, RC.WavePeriod) - RC.WavePeriod / 2) < 1e-6 && Math.Abs(RC.WaveUntil(t, seed, 5, 1) - RC.WaveUntil(t + RC.WavePeriod / 2, seed, 5)) < 1e-6, "the west stair's half a beat after the east one's");
                         foreach (double s in new[] { 1.0, 6.4, 15.0 })
                         {
                             double until = RC.WaveUntil(t, seed, s), past = RC.WavePast(t, seed, s);
@@ -9312,7 +9352,7 @@ public static class NetworkCoreTests
                             jumping |= RC.WaveTakes(since, s, r, RC.PawnHips + RC.JumpRise);
                         }
                         topmost = Math.Max(topmost, high);
-                        if (s <= RC.WaveS1 || s >= RC.WaveS0 + .5 || r > Wall(s) + .02) Check(high == 0, "nothing on the landing, on the balcony's end of the stair, beyond the wall");
+                        if (s <= RC.WaveS1 || s >= RC.WaveS0 + .5 || r > Wall(s) + .02) Check(high == 0, "nothing on the landing, on the terrace's end of the stair, beyond the wall");
                         double roof = RC.WaveRoof(s, r);
                         if (s > 1.4 && s < RC.WaveS0 - 1.4 && r > RC.StairIn && r < Wall(s))
                         {
@@ -9453,12 +9493,14 @@ public static class NetworkCoreTests
                     }
                 Check(rides > 300 && longestRide < 1.8 && farthest < 5.5 && sumRide / rides > .7 && sumFar / rides > 2.2 && sumFar / rides < 4.2,
                       "about a second under it and some three metres down (" + (sumRide / rides).ToString("0.00") + " s, " + (sumFar / rides).ToString("0.0") + " m, at most " + longestRide.ToString("0.0") + " s, " + farthest.ToString("0.0") + " m, against a shell's back till " + atBack.ToString("0.0") + " s; " + rides + " rides)");
-                // the candle tells of it
-                RC.CandleFall(0, out double head, out double tail);
-                Check(head == 1 && tail > 0 && tail < 1 && RC.CandleSwell(RC.WavePeriod - RC.BoilOver) > .99 && RC.CandleFlare(RC.WavePeriod - RC.BoilOver) > .99, "its wax reaches the steps as the wave sets off; before that its flame flares and its brim swells");
-                Check(RC.CandleSwell(RC.WavePeriod - RC.BoilWarn - .01) == 0 && RC.CandleFlare(RC.WavePeriod - RC.BoilWarn - .01) == 0 && RC.BoilWarn - RC.BoilOver >= .9 && RC.BoilWarn < RC.WavePeriod / 2, "a second's notice before it runs over");
-                RC.CandleFall(1.4, out head, out tail);
-                Check(head == tail && RC.CandleSwell(1.4) == 0 && RC.CandleFlare(1.4) == 0, "between two waves it burns quietly");
+                // the jar tells of it
+                RC.JarFall(0, out double head, out double tail);
+                Check(head == 1 && tail > 0 && tail < 1 && RC.JarTips(RC.WavePeriod - RC.JarPours + .15) > .99 && RC.JarTips(0) > .5, "its water reaches the steps as the wave sets off; before that it tips");
+                Check(RC.JarTips(RC.WavePeriod - RC.JarWarn - .01) == 0 && RC.JarTips(RC.WavePeriod - RC.JarPours - .3) > .25 && RC.JarWarn - RC.JarPours >= .9 && RC.JarWarn < RC.WavePeriod / 2, "a second's notice before it pours");
+                RC.JarFall(1.4, out head, out tail);
+                Check(head == tail && RC.JarTips(1.4) == 0 && RC.JarFull(RC.WavePeriod - RC.JarWarn) > .99 && RC.JarFull(.2) < .1 && RC.JarFull(1.5) > .1 && RC.JarFull(1.5) < .9, "between two waves it stands and fills");
+                for (double since = 0; since < RC.WavePeriod; since += .02)
+                    Check(RC.JarTips(since) > -1e-9 && RC.JarTips(since) <= 1 + 1e-9 && RC.JarFull(since) >= 0 && RC.JarFull(since) <= 1 && Math.Abs(RC.JarTips(since) - RC.JarTips(RC.Wrap(since + .02, RC.WavePeriod))) < .12 && Math.Abs(RC.JarFull(since) - RC.JarFull(RC.Wrap(since + .02, RC.WavePeriod))) < .12, "it tips and fills without a jump: " + since);
                 Check(RC.WaveS0 / RC.WaveSpeed + RC.WaveFilm / RC.WaveSpeed < RC.WavePeriod, "one wave at a time on the stair");
             });
             Test("Royal chapel's bridge of light (R1131 v3, the user's 회전 장미창 빛다리): the window's light on the lattice, four shutter patterns and the way they turn from the seed; a pane holds while lit and CrackSeconds into the shadow; whoever reads the window gets over at a run whenever he starts, with every pattern", () => {
@@ -9601,19 +9643,42 @@ public static class NetworkCoreTests
                 Check(RC.VotiveClear(1, 0, 0, 0, 99, out int glass) < RC.VotiveW[1] && glass == RC.MeetsGlass && Math.Abs(RC.VotiveClear(1, 0, 0, 0, 2, out int none) - 2) < 1e-9 && none == RC.MeetsNothing
                       && RC.VotiveClear(1, 4, 1, 80, 99, out int wall) < 1 && wall == RC.MeetsWall, "what lies ahead: a glass, nothing, the wall");
             });
-            Test("Royal chapel devices (R1131): the drums turn half round when someone kneels; the drums' state, the dishes' lean and the jet in 23 bytes", () => {
-                Check(RC.DrumAngle(0, RC.DrumIdle, 0) == 0 && RC.DrumAngle(1, RC.DrumIdle, 0) == 180 && Math.Abs(RC.DrumAngle(0, RC.DrumTurning, RC.DrumTurnSeconds) - 180) < 1e-9
-                      && Math.Abs(RC.DrumAngle(1, RC.DrumTurning, RC.DrumTurnSeconds) - 360) < 1e-9, "half round each turn, from where it rests");
-                Check(RC.DrumNext(RC.DrumWarn) == RC.DrumTurning && RC.DrumNext(RC.DrumTurning) == RC.DrumEject && RC.DrumNext(RC.DrumEject) == RC.DrumIdle, "warn, turn, eject, rest");
+            Test("Royal chapel's doors (R1131 v8, 12-25, \"3개나 만들었냐고 물어보면 달리 할 말이 없다고 느껴져\"): one of the three turns at a time, left, middle, right, middle, all from the clock and the seed; its lamp says so, the next one's too; what is sent, the dishes' leans and the jet, is 32 bytes", () => {
+                double t0 = 1.79e9 + 87.654;
+                Check(RC.DoorEvery > RC.DrumTurnSeconds + 1 && RC.DoorRound == 4 * RC.DoorEvery && Enumerable.Range(0, 8).Select(g => RC.DoorOf(g)).SequenceEqual(new[] { 0, 1, 2, 1, 0, 1, 2, 1 }) && RC.DoorOf(-1) == 1 && RC.DoorOf(-2) == 2, "left, middle, right, middle, a second to walk in between two");
+                Check(Enumerable.Range(1, 60).Select(seed => { long go = RC.DoorGo(t0, seed, out double into); return Math.Round(go + into, 2); }).Distinct().Count() > 40, "the seed sets the beat's start");
                 double peak = 0;
-                for (double t = 0; t <= RC.DrumTurnSeconds; t += .01) peak = Math.Max(peak, RC.DrumRate(RC.DrumTurning, t));
-                Check(Math.Abs(peak * Math.PI / 180 * RC.DrumRadius - RC.DrumRimSpeed) < .05, "its rim's speed");
-                Check(RC.MaxTimedPhase < 255 * RC.NetStep && RC.NetBytes == 23, "every drum's state fits its two bytes, the angel's jet too, and every dish's lean its one: 23 in all");
-                for (int ph = 0; ph < 8; ph++)
-                    for (int f = 0; f < 2; f++) Check(RC.CodePhase(RC.Code0(ph, f)) == ph && RC.CodeFlag(RC.Code0(ph, f)) == f, "phase and flag in a byte");
+                foreach (int seed in new[] { 1, 7, 20261225 })
+                {
+                    var turned = new int[RC.DrumCount];
+                    const double step = .02;
+                    for (double t = t0; t < t0 + 4 * RC.DoorRound; t += step)
+                    {
+                        int going = 0, next = 0;
+                        for (int k = 0; k < RC.DrumCount; k++)
+                        {
+                            double angle = RC.DrumAngle(t, seed, k), moved = RC.Wrap(RC.DrumAngle(t + step, seed, k) - angle + 180, 360) - 180, until = RC.DrumUntil(t, seed, k), since = RC.DrumSince(t, seed, k), full = RC.DrumFull(t, seed, k);
+                            bool turns = RC.DrumTurns(t, seed, k);
+                            var cue = RC.DrumCue(t, seed, k);
+                            peak = Math.Max(peak, moved / step);
+                            Check(moved >= -1e-6 && (turns || RC.Wrap(angle, 180) < 1e-6 || RC.Wrap(angle, 180) > 180 - 1e-6), "it turns one way, and rests with an opening before one: " + angle);
+                            Check(until > 0 && until <= RC.DoorRound && (until < .03 || !RC.DrumTurns(t + until - .01, seed, k) || turns) && RC.DrumTurns(t + until + .01, seed, k) && since >= 0 && Math.Abs(since + until - (k == 1 ? 2 : 4) * RC.DoorEvery) < 1e-5, "when it turns next");
+                            Check(cue == (turns ? RC.Cue.Go : until <= RC.DoorEvery ? RC.Cue.Warn : RC.Cue.Off), "green while it turns, amber when it is the next");
+                            Check(full >= 0 && full <= 1 && (turns || until > .05 || full > .98) && (since < RC.DrumTurnSeconds || since > RC.DrumTurnSeconds + .05 || full < .03), "its bowl fills till it turns");
+                            if (turns) going++;
+                            if (cue == RC.Cue.Warn) next++;
+                            if (turns && !RC.DrumTurns(t - step, seed, k)) turned[k]++;
+                        }
+                        Check(going <= 1 && next == 1, "one at a time, and always one that is the next");
+                    }
+                    Check(turned[0] >= 3 && turned[0] <= 5 && turned[2] >= 3 && turned[2] <= 5 && turned[1] >= 7 && turned[1] <= 9, "the middle one twice as often as the others: " + string.Join(", ", turned));
+                    Check(Math.Abs(RC.Wrap(RC.DrumAngle(t0 + 5 * RC.DoorRound, seed, 0) - RC.DrumAngle(t0, seed, 0), 360) - 180) < 1e-3 || RC.DrumTurns(t0, seed, 0), "half round each time");
+                }
+                Check(Math.Abs(peak * Math.PI / 180 * RC.DrumRadius - RC.DrumRimSpeed) < .1, "its rim's speed: " + peak);
+                Check(RC.JetWarn < 255 * RC.NetStep && RC.NetBytes == 32, "every dish's lean its byte, the jet two: 32 in all");
                 Check(Math.Abs(RC.CodeSince(RC.SinceCode(1.234)) - 1.22) < 1e-9 && RC.SinceCode(99) == 255 && RC.SinceCode(-1) == 0, "the time since in a byte");
             });
-            Test("Royal chapel's organ and censers (R1131 v5, 12-24, \"권장안으로 지어\"): on every keyboard one key sounds at a time, the next one glowing before it, never far off, and whoever follows them is up in some nine seconds; four scores for the trumpets, each passable for whoever looks; the censers a Newton's cradle whose blow comes every three and a half seconds; all from the clock and the seed", () => {
+            Test("Royal chapel's organ and censers (R1131 v5, 12-24, \"권장안으로 지어\"): on every keyboard one key sounds at a time, the next one glowing before it, never far off, and whoever follows them is up in some nine seconds; four scores for the trumpets, each passable for whoever looks; the censers (v8, 12-25, \"크로스 되는 순간에\") swinging from side to side, one pair after the other drawing level; all from the clock and the seed", () => {
                 double t0 = 1.79e9 + 321.654;
                 // act 1: a key's way down and up
                 for (int board = 0; board < RC.KeyboardCount; board++)
@@ -9730,60 +9795,50 @@ public static class NetworkCoreTests
                         }
                 }
                 // the censers
-                Check(Enumerable.Range(1, 30).Select(seed => Math.Round(RC.CradleBeat(t0, seed), 4)).Distinct().Count() > 20, "the seed sets the beat");
-                Check((RC.CenserCount - 2) * 2 * RC.CenserR / RC.RunSpeed > RC.BlowEvery + 1 && RC.BlowWarn < RC.BlowEvery / 3, "the row is too long for one beat");
-                // how long a jump has its feet off the plate, and how long before the blow it may begin
-                double aloft = 2 * Math.Sqrt(2 * (RC.JumpRise - (RC.FeetOff - RC.PawnHips)) / (RC.Gravity * 1.4)), room = aloft - (RC.BlowRed - RC.BlowGrace);
-                Check(RC.BlowGrace > .1 && RC.BlowRed > 2 * RC.BlowGrace && room > .35 && room < .5 && room / (aloft + .1) < .6, "whoever jumps with the beat has time enough, whoever only hops comes down in the red every other time: " + room);
-                Check(RC.BlowOut(0) == RC.CenserCount - 1 && RC.BlowOut(1) == 0, "the one at the far end flies out");
-                Check(Math.Abs(RC.BlowSpeed - RC.SwingAngle / RC.Rad * RC.ChainLong * 2 * Math.PI / RC.CradlePeriod) < 1e-9 && RC.BlowSpeed > 4 && RC.BlowSpeed < 6, "how fast it strikes: " + RC.BlowSpeed);
-                Check(RC.BlowSide * 2 * RC.BlowUp / (RC.Gravity * 1.4) > RC.PlateR + .3 && RC.FeetOff > RC.PawnHips + .1 && RC.FeetOff < RC.PawnHips + RC.JumpRise * .5, "whoever is thrown comes down beside the row; half a jump is off it");
+                Check(Enumerable.Range(1, 30).Select(seed => Math.Round(RC.CenserTurn(t0, seed, 0), 2)).Distinct().Count() > 20, "the seed sets the beat");
+                Check(Math.Abs(RC.MeetEvery - 1.5) < 1e-9 && RC.CenserSlide(0) == 0 && RC.CenserSlide(RC.SlideFrom - .1) == 0 && RC.CenserSlide(RC.SlideAll) == -RC.SlideSpeed && RC.CenserSlide(-RC.SlideAll) == RC.SlideSpeed && RC.SlideSpeed < RC.RunSpeed / 2, "down the side that hangs lower, slower than one walks");
+                var crossings = new List<double>();
                 for (int seed = 1; seed <= 8; seed++)
                 {
-                    double start = t0;
-                    while (RC.CradleBeat(start, seed) > .002) start += .005;     // the first one strikes
-                    double inOpen = 0, outOpen = 0, nearIn = 99, nearOut = 99;
-                    for (double t = start; t < start + RC.CradlePeriod; t += .01)
+                    for (double t = t0; t < t0 + RC.SwingPeriod; t += .01)
+                        for (int i = 0; i < RC.CenserCount; i++)
+                        {
+                            RC.CenserAt(t, seed, i, out double d, out double top, out double lean);
+                            double up = RC.PivotY(i) - top;
+                            Check(Math.Abs(Math.Sqrt(up * up + d * d) - RC.ChainLong) < 1e-9 && Math.Abs(d) <= RC.CenserSwing(i) + 1e-9 && Math.Abs(lean) < RC.WalkSlopeMax - 1 && lean > 0 == d > 0, "censer " + i + " on its chain, never steeper than one stands on");
+                            Check(Math.Abs(RC.CenserSpeed(t, seed, i) - (RC.CenserAcross(t + 1e-3, seed, i) - RC.CenserAcross(t - 1e-3, seed, i)) / 2e-3) < .01, "how fast it goes");
+                            Check(RC.CenserUnder(t, seed, RC.CenserMid(i), d) == i && RC.CenserUnder(t, seed, RC.CenserMid(i), d + RC.PlateR + .1) == -1 && RC.CenserUnder(t, seed, RC.CenserMid(i) + RC.CenserPitch / 2, d) == -1, "a censer under its middle, nothing between two");
+                            if (i + 1 == RC.CenserCount) continue;
+                            double since = RC.MeetSince(t, seed, i), until = RC.MeetUntil(t, seed, i);
+                            Check(since >= 0 && until > 0 && Math.Abs(since + until - RC.SwingPeriod / 2) < 1e-9 && Math.Abs(RC.CenserAcross(t + until, seed, i) - RC.CenserAcross(t + until, seed, i + 1)) < 1e-4, "when it and the next one are level");
+                            if (until > .02 && since > .02) Check(RC.MeetNumber(t + until + .01, seed, i) == RC.MeetNumber(t, seed, i) + 1 && RC.MeetNumber(t + until - .01, seed, i) == RC.MeetNumber(t, seed, i), "counted");
+                            if (i + 2 < RC.CenserCount) Check(Math.Abs(RC.Wrap(until + RC.MeetEvery - RC.MeetUntil(t, seed, i + 1) + 1.5, 3) - 1.5) < .1, "the next pair a second and a half after");
+                        }
+                    // How long one can leap at a run before each meeting's done, and with a sprint.
+                    for (int k = 0; k + 1 < RC.CenserCount; k++)
                     {
-                        double beat = RC.CradleBeat(t, seed);
-                        double lastS = -99;
-                        for (int i = 0; i < RC.CenserCount; i++)
+                        double run = 0, dash = 0;
+                        for (double t = t0; t < t0 + RC.SwingPeriod; t += .01)
                         {
-                            RC.CenserAt(t, seed, i, out double s, out double top, out double lean);
-                            double dy = RC.PivotY(i) - top, ds = s - RC.CenserMid(i);
-                            Check(Math.Abs(Math.Sqrt(dy * dy + ds * ds) - RC.ChainLong) < 1e-9 && Math.Abs(lean) <= RC.SwingAngle * RC.CenserLean + 1e-9, "censer " + i + " on its chain");
-                            Check(s - lastS >= 2 * RC.CenserR - 1e-9, "no two of them go through each other");
-                            Check(i > 0 && i < RC.CenserCount - 1 ? ds == 0 : i == 0 ? ds <= 1e-9 && (beat >= .5 || ds == 0) : ds >= -1e-9 && (beat < .5 || ds == 0), "the outer two swing by turns, the others only hang there");
-                            Check(RC.CenserUnder(t, seed, s, 0) == i && RC.CenserUnder(t, seed, s, RC.PlateR + .1) == -1, "a censer under its middle");
-                            lastS = s;
+                            if (RC.CenserLeap(t, seed, k, RC.RunGap)) run += .01;
+                            if (RC.CenserLeap(t, seed, k, 2.2)) dash += .01;
                         }
-                        double gapIn = RC.GapIn(t, seed), gapOut = RC.GapOut(t, seed);
-                        nearIn = Math.Min(nearIn, gapIn);
-                        nearOut = Math.Min(nearOut, gapOut);
-                        if (gapIn <= RC.RunGap) inOpen += .01;
-                        if (gapOut <= RC.RunGap) outOpen += .01;
-                        double since = RC.BlowSince(t, seed), until = RC.BlowUntil(t, seed);
-                        long number = RC.BlowNumber(t, seed);
-                        Check(since >= 0 && until > 0 && Math.Abs(since + until - RC.BlowEvery) < 1e-9 && RC.BlowNumber(t + until + .01, seed) == number + 1 && RC.BlowNumber(t + until - .01, seed) == number, "a blow every " + RC.BlowEvery + " s");
-                        Check(until < .02 || since < .02 || RC.BlowEnd(number) == (beat < .5 ? 0 : 1), "the first one strikes, then the last one");
-                        for (int i = 0; i < RC.CenserCount; i++)
-                        {
-                            var cue = RC.BlowCue(t, seed, i);
-                            // The one that flies out with this blow (as long as it is red) or with the next takes its riders along.
-                            bool goes = RC.BlowOut(since < RC.BlowRed ? number : number + 1) == i;
-                            if (goes) Check(cue == (i == 0 ? RC.Cue.Off : RC.Cue.Go), "the last one is green while it is the next to fly, the first one says nothing: " + i + " " + cue);
-                            else if (i == RC.CenserCount - 1 && beat < .25) Check(cue == RC.Cue.Go, "green all the way out");
-                            else Check(cue == (since < RC.BlowRed ? RC.Cue.Stop : until <= RC.BlowWarn ? RC.Cue.Warn : RC.Cue.Off), "the others' rims blink before a blow and are red as it strikes");
-                        }
+                        Check(run / 2 > .8 && run / 2 < 1.25 && dash / 2 > run / 2 + .3 && dash / 2 < 2.6, "pair " + k + ": " + (run / 2).ToString("0.00") + " s of every three at a run, " + (dash / 2).ToString("0.00") + " at a sprint");
                     }
-                    Check(inOpen > .9 && inOpen < 1.6 && outOpen > .9 && outOpen < 1.6 && Math.Abs(nearIn - nearOut) < .01, "one gets on a second or so of every beat, and off: " + inOpen + ", " + outOpen);
-                    // One beat's ride: on as the first comes over, in with it, the row, out with the last.
-                    double board = start;
-                    while (RC.GapIn(board, seed) > nearIn + .001) board += .001;
-                    Check(Math.Abs(RC.BlowUntil(board, seed) - RC.BlowEvery / 2) < .1, "half way to the next blow it is nearest");
-                    Check(RC.GapOut(board + RC.CradlePeriod * 1.5, seed) < nearOut + .02, "a beat and a half after boarding the last one comes to the altar");
+                    // Over all seven at a run, leaping as soon as one can: about as long as one swing goes on for each pair.
+                    for (int from = 0; from < 10; from++)
+                    {
+                        double t = t0 + from * .61, begun = t;
+                        t += .8 + (2 * RC.PlateR - .9) / RC.RunSpeed;
+                        for (int k = 0; k + 1 < RC.CenserCount; k++)
+                        {
+                            while (!RC.CenserLeap(t, seed, k, RC.RunGap)) t += .01;
+                            t += RC.JumpSeconds + (2 * RC.PlateR - .9) / RC.RunSpeed;
+                        }
+                        crossings.Add(t + RC.JumpSeconds - begun);
+                    }
                 }
-                Check(RC.BlowAt(0) > RC.CenserMid(0) && RC.BlowAt(0) < RC.CenserMid(1) && RC.BlowAt(1) > RC.CenserMid(RC.CenserCount - 2) && RC.BlowAt(1) < RC.CenserMid(RC.CenserCount - 1), "where it strikes: between the outer one and its neighbour");
+                Check(crossings.Average() > 9 && crossings.Average() < 16, "who misses nothing is over in " + crossings.Average().ToString("0.0") + " s");
             });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }

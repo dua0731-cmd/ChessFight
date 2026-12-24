@@ -24,7 +24,7 @@ namespace ChessFight.Network
 
         // From the west gallery's edge north-east to the east gallery, PaneCols x PaneRows panes of PaneSize, their tops
         // PaneUnder below the galleries' floor (where a gallery's floor lies over a pane's corner it wins).
-        public const double LightX0 = GalleryX1, LightZ0 = 53, LightYaw = 45, PaneSize = 2, LightLong = PaneSize * PaneCols, LightHalf = PaneSize * PaneRows / 2,
+        public const double LightX0 = GalleryX1, LightZ0 = 58.7, LightYaw = 45, PaneSize = 2, LightLong = PaneSize * PaneCols, LightHalf = PaneSize * PaneRows / 2,
                             PaneThick = .12, PaneUnder = .02;
         public const int PaneCols = 18, PaneRows = 6, PaneCount = PaneCols * PaneRows;
         public static readonly Turned LightFrame = new Turned(LightX0, LightZ0, LightYaw);

@@ -5,18 +5,21 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ⑥ The censers over the crossing (R1131 v4, 12-23; v5, 12-24: Newton's cradle), in the frame of the way over (x to its right, z
-    // along it, heights the section's): seven great thuribles in a row (ChapelCenser, kinematic bodies: a round plate a pawn stands
-    // on; what is seen is a round silver bowl on a gilded foot, embers behind its pierced band and under the grille one stands round, the
-    // lid with its crown drawn up the stays to one ring, a chain of links), the beam they hang from, and what tells of the
-    // blows (ChapelCradle): a ring on every plate, red or green, a flash at each end, smoke behind the two that swing.
+    // ⑥ The censers over the crossing (R1131 v4, 12-23; v8, 12-25: all seven swing from side to side), in the frame of the way over (x to
+    // its right, z along it, heights the section's): seven great thuribles in a row (ChapelCenser, kinematic bodies: a round plate a pawn
+    // stands on; what is seen is a round silver bowl on a gilded foot, embers behind its pierced band and under the grille one stands round,
+    // the lid with its crown drawn up the stays to one ring, a chain of links), the beam they hang from, their smoke (ChapelSmoke), and
+    // at either end a ledge as wide as they swing.
     public static partial class RoyalChapelBuilder
     {
         static void Crossing(CourseBuilder b, ChapelRound round)
         {
             var way = Framed(b, Names.Bridge, RC.BridgeFrame);
-            var rims = new Renderer[RC.CenserCount];
-            for (int i = 0; i < rims.Length; i++) rims[i] = Censer(way, round, i);
+            Ledge(way, Names.CenserLedge(0), 0f, F(RC.CenserLedge), F(RC.GalleryY), F(RC.GalleryY) - 1.2f);
+            Ledge(way, Names.CenserLedge(1), F(RC.BridgeRun - RC.CenserLedge), F(RC.BridgeRun), F(RC.AltarY), F(RC.AltarY) - 1.2f);
+            // Where it is wider than the altar's apron behind it.
+            Rail(way, Names.CenserLedge(1) + " rail end", F(RC.BridgeHalf), F(RC.LedgeRight + RC.RailThick), F(RC.BridgeRun), F(RC.BridgeRun + RC.RailThick), F(RC.AltarY));
+            for (int i = 0; i < RC.CenserCount; i++) Censer(way, round, i);
             // One long beam over the row, hung from the vault, a gilded wheel for every chain.
             var look = new ChapelMason(way.parent, "RC censer beam");
             int last = RC.CenserCount - 1;
@@ -29,9 +32,10 @@ namespace ChessFight.PawnRush
             foreach (float z in new[] { z0 + .15f, z1 - .15f }) look.Box(ChapelLook.Gold, V(0f, High(z) + .85f, z), V(.7f, .7f, .3f), turn);
             for (int i = 0; i < RC.CenserCount; i++)
             {
+                // The wheel lies in the plane its censer swings in, its axle along the way.
                 float y = F(RC.PivotY(i)), z = F(RC.CenserMid(i));
-                look.Lathe(ChapelLook.Gold, V(-.14f, y + .06f, z), Vector3.right, 20, new Vector2(0f, 0f), new Vector2(.42f, 0f), new Vector2(.42f, 0f), new Vector2(.42f, .06f), new Vector2(.3f, .14f), new Vector2(.42f, .22f), new Vector2(.42f, .28f), new Vector2(.42f, .28f), new Vector2(0f, .28f));
-                foreach (int s in new[] { -1, 1 }) look.Box(ChapelLook.Wood, V(s * .22f - .05f, y - .12f, z - .14f), V(s * .22f + .05f, y + .62f, z + .14f));
+                look.Lathe(ChapelLook.Gold, V(0f, y + .06f, z - .14f), Vector3.forward, 20, new Vector2(0f, 0f), new Vector2(.42f, 0f), new Vector2(.42f, 0f), new Vector2(.42f, .06f), new Vector2(.3f, .14f), new Vector2(.42f, .22f), new Vector2(.42f, .28f), new Vector2(.42f, .28f), new Vector2(0f, .28f));
+                foreach (int s in new[] { -1, 1 }) look.Box(ChapelLook.Wood, V(-.14f, y - .12f, z + s * .22f - .05f), V(.14f, y + .62f, z + s * .22f + .05f));
             }
             foreach (float z in new[] { z0 + 1.6f, mid, z1 - 1.6f })
             {
@@ -39,36 +43,37 @@ namespace ChessFight.PawnRush
                 look.Ball(ChapelLook.Gold, V(0f, High(z) + 1.25f, z), .2f);
             }
             look.Raise();
-            // Where each end strikes: a burst of light standing between the two bowls, over their plates and out to both sides.
-            var stars = new Transform[2];
-            for (int end = 0; end < 2; end++)
-            {
-                int near = end == 0 ? 0 : last - 1;
-                stars[end] = Root(way, "Cue blow " + end, V(0f, F(RC.CenserLow(near) + RC.CenserLow(near + 1)) * .5f - .5f, F(RC.BlowAt(end))));
-                var star = new ChapelMason(stars[end], "Cue blow " + end);
-                star.Ball(ChapelLook.Flame, Vector3.zero, .34f);
-                for (int k = 0; k < 16; k++)
-                {
-                    float far = k % 2 == 0 ? 2.5f : 1.7f;
-                    star.Lathe(ChapelLook.Flame, Vector3.zero, Quaternion.Euler(0f, 0f, k * 22.5f) * Vector3.up, 6, new Vector2(.17f, 0f), new Vector2(0f, far));
-                }
-                star.Raise();
-                stars[end].gameObject.SetActive(false);
-            }
-            // Smoke behind the two that swing.
-            var puffs = new Transform[2 * ChapelCradle.PuffsEach];
+            var puffs = new Transform[RC.CenserCount * ChapelSmoke.PuffsEach];
             for (int i = 0; i < puffs.Length; i++)
             {
-                puffs[i] = Root(way, "Cue smoke " + i, V(0f, F(RC.CenserLow0) + 5f, F(RC.CenserMid(i < ChapelCradle.PuffsEach ? 0 : last))));
+                int censer = i / ChapelSmoke.PuffsEach;
+                puffs[i] = Root(way, "Cue smoke " + i, V(0f, F(RC.CenserLow(censer)) + 5f, F(RC.CenserMid(censer))));
                 var puff = new ChapelMason(puffs[i], "Cue smoke " + i);
                 puff.Ball(Foam, Vector3.zero, .5f, 14);
                 puff.Raise();
             }
-            way.parent.gameObject.AddComponent<ChapelCradle>().Configure(round, rims, stars, puffs);
+            way.parent.gameObject.AddComponent<ChapelSmoke>().Configure(round, puffs);
         }
 
-        // Censer i; returns the ring round its plate, out of sight until it has something to say.
-        static Renderer Censer(CourseBuilder way, ChapelRound round, int i)
+        // A ledge over the depth, s0 to s1 along the way and as wide as the censers swing, a balustrade either side; its end open.
+        static void Ledge(CourseBuilder way, string name, float s0, float s1, float top, float under)
+        {
+            float left = F(RC.LedgeLeft), right = F(RC.LedgeRight), rail = F(RC.RailThick);
+            // A finger's breadth lower than what it lies against, so that nothing flickers where they meet.
+            FloorNC(way, name, left, right, under, top - .006f, s0 - (s0 > 1f ? 0f : .2f), s1 + (s0 > 1f ? .2f : 0f));
+            Rail(way, name + " rail L", left - rail, left, s0, s1, top);
+            Rail(way, name + " rail R", right, right + rail, s0, s1, top);
+            var m = new ChapelMason(way.parent, name + " look");
+            float edge = s0 > 1f ? s0 : s1;
+            m.Box(ChapelLook.Gold, V(left - rail, top - .10f, edge - .03f), V(right + rail, top + .006f, edge + .03f));
+            // What bears it: three marble brackets under its open end.
+            foreach (float x in new[] { left + .4f, (left + right) * .5f, right - .4f })
+                m.Box(ChapelLook.Marble, V(x - .18f, under - .5f, Mathf.Min(s0, s1) + .1f), V(x + .18f, under, Mathf.Max(s0, s1) - .1f));
+            m.Raise();
+        }
+
+        // Censer i.
+        static void Censer(CourseBuilder way, ChapelRound round, int i)
         {
             float r = F(RC.CenserR), plate = F(RC.PlateR), deep = F(RC.PlateDeep), low = -Mathf.Sqrt(r * r - plate * plate);
             string name = Names.Censer(i);
@@ -76,15 +81,7 @@ namespace ChessFight.PawnRush
             var body = Body(way.parent, name);
             body.transform.localPosition = V(0f, F(RC.CenserLow(i)), F(RC.CenserMid(i)));
             Walkable(Unseen(YardKit.Cylinder(body.transform, name + " plate", V(0f, -deep * .5f, 0f), Vector3.up, 2f * plate, deep, Grey, Solid.NoClimb)));
-            // The lips over which one walks to the next plate: gilded, a boss under each where the bowls knock together.
-            float lip = F(RC.LipHalf);
-            Walkable(Unseen(YardKit.Box(body.transform, name + " plate lips", V(0f, -.15f, 0f), V(2f * lip, .3f, 2f * r), Grey, Solid.NoClimb)));
             var look = new ChapelMason(body.transform, name + " look");
-            foreach (int s in new[] { -1, 1 })
-            {
-                look.Box(gold, V(-lip, -.2f, s > 0 ? plate * .8f : -r + .005f), V(lip, 0f, s > 0 ? r - .005f : -plate * .8f));
-                foreach (float across in new[] { -.5f, 0f, .5f }) look.Lathe(gold, V(across, -.1f, s * (r - .02f)), V(0f, 0f, s), 12, new Vector2(.065f, 0f), new Vector2(0f, .03f));
-            }
             // The bowl: a silver ball cut off level at the plate, on a gilded foot, hooped with gold.
             var ball = new List<Vector2>();
             for (int k = 1; k < 18; k++)
@@ -150,7 +147,6 @@ namespace ChessFight.PawnRush
             lid.Crown(hat + Vector3.up * .84f, .26f);
             lid.Raise();
             body.gameObject.AddComponent<ChapelCenser>().Configure(round, i, Links(body.transform, name + " chain", F(RC.ChainLong) - ChapelCenser.Ring), top, stays, ends);
-            return Told(body.transform, "Cue censer " + i, ChapelLook.CueRed, m => m.Lathe(ChapelLook.CueRed, Vector3.zero, Vector3.up, 36, new Vector2(plate + .125f, -.17f), new Vector2(plate + .125f, .045f), new Vector2(plate + .125f, .045f), new Vector2(plate - .2f, .045f)));
         }
 
         // A thin gilded rod a metre long up its own y, stretched by who holds it.

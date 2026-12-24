@@ -19,7 +19,7 @@ namespace ChessFight.Network
     {
         // ------------------------------------------------------------------ act 1's place
 
-        public const double OrganX = -18.2, OrganZ = 86.6;
+        public const double OrganX = -18.2, OrganZ = 92.3;
         public static readonly Turned OrganFrame = new Turned(OrganX, OrganZ, -90);
         // A keyboard every KeyDeep: KeyCount keys KeyWide wide and KeyLong deep, KeyGap between neighbours (a pawn's hand does not
         // fit in it). At rest the lowest one's tops lie KeyLift over KeyLow, a step over the floor; every next keyboard KeyLift

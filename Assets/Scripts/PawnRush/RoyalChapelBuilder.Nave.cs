@@ -32,8 +32,9 @@ namespace ChessFight.PawnRush
             LowWall(b, "RC forecourt wall E", new Vector2(F(ex), F(ez)), bend, bottom, low);
             LowWall(b, "RC forecourt wall E north", bend, new Vector2(bend.x, F(RC.NaveZ1)), bottom, low);
             // The pews beyond, facing the altar: pictures on the nave's floor.
-            for (float z = 72f; z < 90f; z += 2.4f) Pew(b, F(RC.CourtX1) + 1.2f, F(RC.NaveX1) - 1.2f, z);
-            for (float z = 50f; z < 60f; z += 2.4f) Pew(b, F(RC.GalleryX1) + .8f, 40.5f - z, z);   // to the chute's side wall
+            float south = F(RC.NaveZ0);
+            for (float z = south + 26.6f; z < south + 44.6f; z += 2.4f) Pew(b, F(RC.CourtX1) + 1.2f, F(RC.NaveX1) - 1.2f, z);
+            for (float z = south + 4.6f; z < south + 14.6f; z += 2.4f) Pew(b, F(RC.GalleryX1) + .8f, south + .8f - z, z);   // to the chute's side wall
         }
 
         static void LowWall(CourseBuilder b, string name, Vector2 p, Vector2 q, float floor, float tall)

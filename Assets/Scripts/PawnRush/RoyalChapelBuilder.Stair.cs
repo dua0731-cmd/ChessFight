@@ -5,19 +5,21 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // The stair after the font (촛농 물결 층계, R1131 v6, 12-24, "촛농 물결로"; what it does and why: RoyalChapelRules.Stair, who moves
-    // the wax: ChapelWave). What a pawn walks on is wedges on the slope, never drawn; what one sees is steps whose noses lie on it.
-    // Towards the pool a balustrade nobody gets over. On the stair five giant scallops on edge, each a small object of its own (the
-    // follow camera's round window then takes it out of the way whole), and in the lee of each the dry place laid in blue with a gold
-    // edge: blue is dry, orange is hot. At the foot the gilded grating the wax runs off by. Over the head, on a console out of the
-    // wall, the great candle: its flame, its brim, the wax that falls from it.
+    // The two stairs after the font (물 층계, R1131 v8, 12-25: clear water where v6 and v7 had wax, and one on either side; what it does and
+    // why: RoyalChapelRules.Stair, who moves the water: ChapelWave). What a pawn walks on is wedges on the slope, never drawn; what one
+    // sees is steps whose noses lie on it. Towards the pool a balustrade nobody gets over. On the stair five giant scallops on edge, each
+    // a small object of its own (the follow camera's round window then takes it out of the way whole), and in the lee of each the dry place
+    // laid in white marble with a gold edge: white is dry, blue is wet. At the foot the gilded grating the water runs off by. Over the head
+    // the great stone jar in its yoke, the spout that fills it, the water that falls from it.
+    //   The west stair is the east one's mirror image in the font's middle line: its colliders are made from mirrored plans (Handed), its
+    //   pictures are the east one's in a root turned over (Mirrored).
     public static partial class RoyalChapelBuilder
     {
         const int StairSteps = 52, GrateSteps = 2, ScallopRibs = 14;
         // The sill at a shell's back: its middle so far up the stair from the shell, square to it, and so thick.
         public const float SillAt = .17f, SillThick = .26f;
 
-        // A point `s` metres up the stair, r out from the font's middle, `up` over its slope.
+        // A point `s` metres up the east stair, r out from the font's middle, `up` over its slope.
         static Vector3 OnStair(double s, double r, float up)
         {
             double a = RC.StairAngle(s);
@@ -25,37 +27,36 @@ namespace ChessFight.PawnRush
             return V(p.x, F(RC.StairY(a)) + up, p.y);
         }
 
-        static void WaxStair(CourseBuilder b, ChapelRound round, float foot)
+        static void WaterStair(CourseBuilder b, ChapelRound round, float foot, int hand)
         {
-            // Wedges narrow enough that the fold in each one's top stays within two fingers of the slope, with seams in the room's corners.
+            // Wedges narrow enough that the fold in each one's top stays within two fingers of the slope, with a seam in the court's corner.
             var cut = new List<double>();
             void Cut(double a0, double a1, int n) { for (int i = 0; i < n; i++) cut.Add(a0 + (a1 - a0) * i / n); }
             Cut(RC.StairA0, 67.5, 5);
-            Cut(67.5, 22.5, 12);
-            Cut(22.5, RC.StairA1, 4);
+            Cut(67.5, RC.StairA1, 13);
             cut.Add(RC.StairA1);
             for (int i = 0; i + 1 < cut.Count; i++)
             {
                 float h0 = F(RC.StairY(cut[i])), h1 = F(RC.StairY(cut[i + 1]));
-                Prism(b, Names.Stair, new[] { P(cut[i], RC.StairIn), P(cut[i], RC.WallAt(cut[i])), P(cut[i + 1], RC.WallAt(cut[i + 1])), P(cut[i + 1], RC.StairIn) },
+                Prism(b, Names.Stair(hand), Handed(hand, P(cut[i], RC.StairIn), P(cut[i], RC.WallAt(cut[i])), P(cut[i + 1], RC.WallAt(cut[i + 1])), P(cut[i + 1], RC.StairIn)),
                       foot, true, h0, h0, h1, h1).GetComponent<MeshRenderer>().enabled = false;
             }
-            var m = new ChapelMason(b.parent, "RC dress stair");
+            var m = new ChapelMason(Mirrored(b, "RC dress stair " + Hand(hand), hand), "RC dress stair " + Hand(hand));
             Steps(m);
             Grating(m);
-            StairRail(b, m);
+            StairRail(b, m, hand);
             for (int k = 0; k < RC.ScallopCount; k++)
             {
                 Lee(m, k);
-                Scallop(b, k);
+                Scallop(b, hand, k);
             }
             m.Raise();
-            Candle(b, round);
+            Jar(b, round, hand);
         }
 
         // ------------------------------------------------------------------ the steps, the grating, the balustrade
 
-        // Steps whose noses lie on the slope a pawn walks up, a gold line on each.
+        // Steps whose noses lie on the slope a pawn walks up, a gold line on each: royal blue, against which one sees the water and its foam.
         static void Steps(ChapelMason m)
         {
             for (int i = GrateSteps - 1; i < StairSteps; i++)
@@ -63,15 +64,15 @@ namespace ChessFight.PawnRush
                 double a0 = RC.StairAngle(RC.StairLong * i / StairSteps), a1 = RC.StairAngle(RC.StairLong * (i + 1) / StairSteps), w0 = RC.WallAt(a0) + .12, w1 = RC.WallAt(a1) + .12;
                 float y = F(RC.StairY(a0)), up = F(RC.StairY(a1));
                 Vector2 in0 = P(a0, RC.StairIn), out0 = P(a0, w0), in1 = P(a1, RC.StairIn), out1 = P(a1, w1);
-                if (i >= GrateSteps) m.Face(ChapelLook.Marble, OnPlan(in1, y), OnPlan(out1, y), OnPlan(out0, y), OnPlan(in0, y));
-                if (i == StairSteps - 1) continue;      // the balcony's own side
-                m.Face(ChapelLook.Marble, OnPlan(in1, y - .1f), OnPlan(in1, up), OnPlan(out1, up), OnPlan(out1, y - .1f));
+                if (i >= GrateSteps) m.Face(ChapelLook.Blue, OnPlan(in1, y), OnPlan(out1, y), OnPlan(out0, y), OnPlan(in0, y));
+                if (i == StairSteps - 1) continue;      // the terrace's own side
+                m.Face(ChapelLook.Blue, OnPlan(in1, y - .1f), OnPlan(in1, up), OnPlan(out1, up), OnPlan(out1, y - .1f));
                 double mid = (RC.StairIn + w1) / 2;
                 m.Box(ChapelLook.Gold, OnPlan(P(a1, mid), up - .018f), V(.05f, .05f, F(w1 - RC.StairIn)), Quaternion.Euler(0f, F(a1), 0f));
             }
         }
 
-        // The grating the wax runs off by: gold bars over a dark drain, at the stair's foot.
+        // The grating the water runs off by: gold bars over a dark drain, at the stair's foot.
         static void Grating(ChapelMason m)
         {
             double s0 = .05, s1 = RC.StairLong * GrateSteps / StairSteps - .03;
@@ -91,7 +92,7 @@ namespace ChessFight.PawnRush
         // On the rim's ledge along the stair: a low wall that rises with it, balusters, a rail. What stops a pawn is seen by nobody, the
         // camera neither, and leans down towards the stair, so that nobody comes to stand on it. Where the rim itself is a rail's height
         // over the steps it does without.
-        static void StairRail(CourseBuilder b, ChapelMason m)
+        static void StairRail(CourseBuilder b, ChapelMason m, int hand)
         {
             float rim = F(RC.RimY), tall = F(RC.RailTall), top = tall - .12f;
             double water = RC.StairIn - RC.RailThick, mid = RC.StairIn - RC.RailThick / 2, from = RC.StairLong * (RC.RimY - RC.RailTall - RC.LandingY) / (RC.LoftY - RC.LandingY), open = from + 1.7;
@@ -100,7 +101,7 @@ namespace ChessFight.PawnRush
             {
                 double a0 = RC.StairAngle(from + (RC.StairLong - from) * i / pieces), a1 = RC.StairAngle(from + (RC.StairLong - from) * (i + 1) / pieces);
                 float h0 = F(RC.StairY(a0)) + tall, h1 = F(RC.StairY(a1)) + tall;
-                Unseen(Prism(b, Names.StairRail, new[] { P(a0, water), P(a0, RC.StairIn), P(a1, RC.StairIn), P(a1, water) }, rim - .3f, false, h0 + .25f, h0, h1, h1 + .25f));
+                Unseen(Prism(b, Names.StairRail(hand), Handed(hand, P(a0, water), P(a0, RC.StairIn), P(a1, RC.StairIn), P(a1, water)), rim - .3f, false, h0 + .25f, h0, h1, h1 + .25f));
             }
             // The wall: as high as the rail where there is no room for balusters yet.
             const int bays = 36;
@@ -167,7 +168,7 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the scallops
 
-        // The dry place behind shell k: whoever's hips are over it stands dry.
+        // The dry place behind shell k, laid in white marble on the blue steps: whoever's hips are over it stands dry.
         static void Lee(ChapelMason m, int k)
         {
             Vector3 On(double c, double d, float up)
@@ -185,7 +186,7 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < n; i++)
             {
                 double a = c0 + (c1 - c0) * i / n, z = c0 + (c1 - c0) * (i + 1) / n;
-                Flat(m, ChapelLook.Blue, On(a, Back(a), .03f), On(z, Back(z), .03f), On(z, System.Math.Max(Back(z), Edge(z)), .03f), On(a, System.Math.Max(Back(a), Edge(a)), .03f));
+                Flat(m, ChapelLook.Marble, On(a, Back(a), .03f), On(z, Back(z), .03f), On(z, System.Math.Max(Back(z), Edge(z)), .03f), On(a, System.Math.Max(Back(a), Edge(a)), .03f));
                 // Its lower side, down onto the steps.
                 Vector3 p = On(a, System.Math.Max(Back(a), Edge(a)), .03f), q = On(z, System.Math.Max(Back(z), Edge(z)), .03f), low = Vector3.down * .16f;
                 bool turned = Vector3.Dot(Vector3.Cross(Vector3.up, q - p), On(0, 2, 0f) - On(0, 0, 0f)) < 0f;
@@ -210,11 +211,12 @@ namespace ChessFight.PawnRush
             m.Face(material, c);
         }
 
-        // Shell k in a frame of its own: x to the font's middle, z down the stair, y up from the slope at its place.
-        static void Scallop(CourseBuilder b, int k)
+        // Shell k in a frame of its own: x to the font's middle (on the west stair away from it), z down the stair, y up from the slope at its place.
+        static void Scallop(CourseBuilder b, int hand, int k)
         {
             double at = RC.ScallopS(k), r = RC.ScallopR(k), a = RC.StairAngle(at);
-            var root = Root(b, Names.Scallop(k), OnStair(at, r, 0f), F(a) + 90f);
+            var place = Handed(P(a, r), hand);
+            var root = Root(b, Names.Scallop(hand, k), V(place.x, OnStair(at, r, 0f).y, place.y), hand == 0 ? F(a) + 90f : -F(a) - 90f);
             var own = new CourseBuilder(b.kit, root);
             float side = RC.ScallopByWall(k) ? 1f : -1f, steep = Mathf.Tan(F(RC.StairSlopeDegrees(r)) * Mathf.Deg2Rad), half = F(RC.ScallopHalf), thick = F(RC.ScallopThick) * .5f, tall = F(RC.ScallopTall);
             // Its solid: five uprights along its cup, unseen, the outer ones as much lower as its rim is there.
@@ -230,7 +232,7 @@ namespace ChessFight.PawnRush
             {
                 float c0 = Mathf.Lerp(-half, half, i / (float)uprights), c1 = Mathf.Lerp(-half, half, (i + 1f) / uprights), out1 = Mathf.Abs(i - uprights / 2) / (uprights * .5f);
                 float y = -steep * F(RC.ScallopCup((c0 + c1) * .5f)), top = y + tall * (out1 < .3f ? 1f : out1 < .7f ? .97f : .82f);
-                Prism(own, Names.Scallop(k) + " solid", new[] { Along(c0, -thick), Along(c0, thick), Along(c1, thick), Along(c1, -thick) }, y - .5f, false, top).GetComponent<MeshRenderer>().enabled = false;
+                Prism(own, Names.Scallop(hand, k) + " solid", Handed(hand, Along(c0, -thick), Along(c0, thick), Along(c1, thick), Along(c1, -thick)), y - .5f, false, top).GetComponent<MeshRenderer>().enabled = false;
             }
             // Its picture: ribs from the hinge to a scalloped rim, white and rose, seen from both sides; a gilded edge and hinge.
             Vector3 Spot(float f, float u, float back)
@@ -241,7 +243,7 @@ namespace ChessFight.PawnRush
                 float lean = Mathf.Max(0f, up - .9f), d = F(RC.ScallopCup(c)) + .28f * lean * lean + .035f * rib * Mathf.Min(1f, u * 1.6f) - back;
                 return V(side * c, up - steep * F(RC.ScallopCup(c)), d);
             }
-            var m = new ChapelMason(root, Names.Scallop(k) + " look");
+            var m = new ChapelMason(Mirrored(own, Names.Scallop(hand, k) + " picture", hand), Names.Scallop(hand, k) + " look");
             for (int rib = -ScallopRibs; rib <= ScallopRibs; rib++)
             {
                 float f0 = Mathf.Max(-1f, (rib - .5f) / ScallopRibs), f1 = Mathf.Min(1f, (rib + .5f) / ScallopRibs);
@@ -267,7 +269,7 @@ namespace ChessFight.PawnRush
             m.Ball(ChapelLook.Gold, V(0f, hinge + .13f, F(RC.ScallopCup(0)) + .05f), .15f);
             foreach (int s in new[] { -1, 1 })
                 m.Box(ChapelLook.Gold, V(s * .25f, hinge + .15f, F(RC.ScallopCup(.25)) + .03f), V(.34f, .17f, .1f), Quaternion.Euler(0f, -s * 14f, s * 10f));
-            // At its back a sill of marble, and the wax of all the waves before, gone hard where they broke on it.
+            // At its back a sill of marble, on which the waves break.
             const int sill = 9;
             for (int i = 0; i < sill; i++)
             {
@@ -276,99 +278,92 @@ namespace ChessFight.PawnRush
                 float y = -steep * mid.y;
                 m.Box(ChapelLook.Marble, V(mid.x, y + .1f, mid.y), V(SillThick, .62f, way.magnitude + .05f), Quaternion.Euler(0f, Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg, 0f));
             }
-            m.Sheet(ChapelLook.Candle, 26, 7, (u, v) =>
-            {
-                Vector3 On(float x, float y)
-                {
-                    float c = Mathf.Lerp(-half - .02f, half + .02f, x), q = c / half, d = F(RC.ScallopCup(c)) - .06f - (.62f + .08f * Mathf.Sin(c * 13f)) * y;
-                    float up = (.98f - .42f * q * q + .06f * Mathf.Sin(c * 11f + 1f)) * Mathf.Pow(1f - y, 1.7f) - .14f * y + .03f * Mathf.Sin(c * 23f) * y * (1f - y) * 4f;
-                    return V(side * c, up - steep * d, d);
-                }
-                const float e = .01f;
-                var n = Vector3.Cross(On(u + e, v) - On(u - e, v), On(u, Mathf.Min(1f, v + e)) - On(u, Mathf.Max(0f, v - e)));
-                if (n.y < 0f) n = -n;
-                return (On(u, v), n, new Vector2(u * 2f, v));
-            });
             m.Raise();
         }
 
-        // ------------------------------------------------------------------ the great candle
+        // ------------------------------------------------------------------ the jar
 
-        // Which side it runs over on, degrees from north: down the stair and a little to the pool, so that the wax comes down on the
-        // steps before the uppermost shell, in sight of the landing.
-        const float RunsOver = 142f;
+        // How far out from the font's middle, by the wall, the jar's water comes down on the steps.
+        const double WaterDown = 20.4;
 
-        static void Candle(CourseBuilder b, ChapelRound round)
+        // The jar over the head of the stair: marble with gilded hoops, hung by its two trunnions in a yoke out of the corner, over it a
+        // spout; and the wave it pours (ChapelWave, whose frame is the east stair's).
+        static void Jar(CourseBuilder b, ChapelRound round, int hand)
         {
-            var axis = P(RC.CandleA, RC.CandleR);
-            float r = F(RC.CandleWide), foot = F(RC.CandleFoot), top = F(RC.CandleTop);
-            var root = Root(b, Names.Candle, V(axis.x, 0f, axis.y));
+            var at = P(RC.JarA, RC.JarR);
+            float wide = F(RC.JarWide), foot = F(RC.JarFoot - RC.JarAxis), top = F(RC.JarTop - RC.JarAxis), axis = F(RC.JarAxis);
             // Solid so that the camera goes round it; nobody gets up to it.
-            foreach (var part in new[] { YardKit.Cylinder(root, Names.Candle + " solid", V(0f, (foot + top) * .5f, 0f), Vector3.up, 2f * r + .1f, top - foot, Grey, Solid.NoClimb),
-                                         YardKit.Cylinder(root, Names.Candle + " console solid", V(0f, foot - .25f, 0f), Vector3.up, 2.7f, .5f, Grey, Solid.NoClimb) })
-                part.GetComponent<MeshRenderer>().enabled = false;
-            var m = new ChapelMason(root, Names.Candle + " look");
-            Material gold = ChapelLook.Gold, marble = ChapelLook.Marble, wax = ChapelLook.Candle;
-            void Ring(float radius, float y, float thick)
+            var stands = Handed(at, hand);
+            YardKit.Cylinder(b.parent, Names.Jar(hand) + " solid", V(stands.x, axis + (foot + top) * .5f, stands.y), Vector3.up, 2f * wide + .1f, top - foot, Grey, Solid.NoClimb).GetComponent<MeshRenderer>().enabled = false;
+            var root = Mirrored(b, Names.Wave(hand), hand);
+            Vector3 pivot = V(at.x, axis, at.y), lands = OnStair(RC.WaveS0, WaterDown, .05f), way = lands - pivot;
+            var turn = Quaternion.Euler(0f, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg, 0f);
+            Material gold = ChapelLook.Gold, marble = ChapelLook.Marble;
+            // The yoke: from each trunnion a gilded arm out to the wall, a marble corbel at its end.
+            var yoke = new ChapelMason(root, "RC jar yoke " + Hand(hand));
+            foreach (int s in new[] { -1, 1 })
             {
-                var line = new List<Vector3>();
-                for (int i = 0; i < 32; i++) line.Add(V(radius * Mathf.Sin(i * Mathf.PI / 16f), y, radius * Mathf.Cos(i * Mathf.PI / 16f)));
-                m.Tube(gold, line, thick, 6, true);
+                Vector3 end = pivot + turn * V(s * (wide + .24f), 0f, 0f);
+                RC.FontPolar(end.x, end.z, out double a, out double r);
+                var wall = P(a, RC.WallAt(a));
+                var to = V(wall.x, axis, wall.y);
+                var outward = V(F(RC.Sin(a)), 0f, F(RC.Cos(a)));
+                yoke.Ball(gold, end, .19f);
+                yoke.Rod(gold, pivot + turn * V(s * (wide - .1f), 0f, 0f), end, .085f);
+                if (r > RC.WallAt(a) - .1) continue;
+                yoke.Rod(gold, end, to, .085f);
+                yoke.Rod(gold, V(end.x, axis, end.z) + outward * .15f, to + Vector3.down * 1.15f, .055f);
+                yoke.Lathe(marble, to + outward * .02f, -outward, 16, new Vector2(.42f, 0f), new Vector2(.42f, .1f), new Vector2(.42f, .1f), new Vector2(.24f, .24f), new Vector2(0f, .26f));
             }
-            // The console: three tiers stepping out of the wall, the candle's gilded foot on it.
-            foreach (var (far, wide, y0, y1) in new[] { (16.75, .42f, 5.75f, 6.45f), (16.3, .85f, 6.4f, 7.0f), (RC.CandleR + .06, 1.35f, 6.95f, foot) })
+            // The spout that fills it: a gilded shell under the cornice, in the corner behind.
+            var corner = P(RC.JarA, RC.WallAt(RC.JarA) - .05);
+            Vector3 mouth = V(at.x, CorniceY - .75f, at.y), back = V(corner.x, CorniceY - .6f, corner.y);
+            yoke.Rod(gold, back, mouth, .13f, 10);
+            yoke.Ball(gold, mouth, .17f);
+            yoke.Lathe(marble, back, (mouth - back).normalized, 16, new Vector2(.5f, 0f), new Vector2(.5f, .12f), new Vector2(.5f, .12f), new Vector2(.2f, .3f), new Vector2(0f, .32f));
+            yoke.Raise();
+            // The jar, about its axis.
+            var jar = Root(new CourseBuilder(b.kit, root), Names.Jar(hand), pivot);
+            jar.localRotation = turn;
+            var m = new ChapelMason(jar, Names.Jar(hand) + " look");
+            float rim = wide * .86f;
+            m.Lathe(marble, Vector3.zero, Vector3.up, 32, new Vector2(0f, foot), new Vector2(wide * .46f, foot), new Vector2(wide * .46f, foot), new Vector2(wide * .5f, foot + .1f), new Vector2(wide * .34f, foot + .24f), new Vector2(wide * .36f, foot + .32f),
+                    new Vector2(wide * .70f, foot + .62f), new Vector2(wide * .94f, foot + 1.02f), new Vector2(wide, foot + 1.36f), new Vector2(wide * .93f, foot + 1.72f), new Vector2(wide * .74f, foot + 1.98f), new Vector2(wide * .66f, foot + 2.14f),
+                    new Vector2(wide * .72f, top - .24f), new Vector2(rim, top), new Vector2(rim, top), new Vector2(rim - .09f, top), new Vector2(rim - .09f, top), new Vector2(wide * .60f, top - .28f), new Vector2(wide * .54f, foot + 2.12f),
+                    new Vector2(wide * .60f, foot + 1.9f), new Vector2(wide * .80f, foot + 1.4f), new Vector2(0f, foot + .5f));
+            Hoop(m, gold, V(0f, top, 0f), rim - .03f, .065f, 36);
+            Hoop(m, gold, V(0f, foot + 1.36f, 0f), wide + .01f, .05f, 36);
+            Hoop(m, gold, V(0f, foot + 1.98f, 0f), wide * .755f, .04f, 32);
+            Hoop(m, gold, V(0f, foot + .28f, 0f), wide * .36f, .055f, 24);
+            for (int k = 0; k < 8; k++)
             {
-                var p = P(RC.CandleA, far) - axis;
-                float tall = y1 - y0;
-                m.Lathe(marble, V(p.x, y0, p.y), Vector3.up, 24, new Vector2(0f, 0f), new Vector2(wide * .35f, .02f), new Vector2(wide * .72f, tall * .38f), new Vector2(wide * .95f, tall * .7f), new Vector2(wide * .95f, tall * .7f),
-                        new Vector2(wide, tall * .72f), new Vector2(wide, tall), new Vector2(wide, tall), new Vector2(0f, tall));
+                // Fluting on its shoulder, a star on every other of its sides.
+                var outward = Quaternion.Euler(0f, 22.5f + 45f * k, 0f) * Vector3.forward;
+                if (k % 2 == 0) Star(m, outward * (wide * .985f) + Vector3.up * (foot + 1.02f), RightOf(outward), outward, .26f);
+                m.Rod(gold, outward * (wide * .95f) + Vector3.up * (foot + 1.74f), outward * (wide * .97f) + Vector3.up * (foot + 1.42f), .03f, 6);
             }
-            Ring(1.36f, foot - .09f, .06f);
-            m.Lathe(gold, V(0f, foot, 0f), Vector3.up, 28, new Vector2(1.16f, 0f), new Vector2(1.24f, .14f), new Vector2(1.06f, .42f), new Vector2(r + .06f, .5f), new Vector2(r + .06f, .5f), new Vector2(r - .02f, .52f));
-            // The candle, a rim of wax standing round its top, runs of wax down its sides, two gold bands, a star.
-            m.Lathe(wax, V(0f, foot + .4f, 0f), Vector3.up, 32, new Vector2(r, 0f), new Vector2(r, top - foot - .75f), new Vector2(r * 1.05f, top - foot - .52f), new Vector2(r * 1.06f, top - foot - .40f), new Vector2(r * .93f, top - foot - .42f), new Vector2(r * .8f, top - foot - .56f), new Vector2(0f, top - foot - .56f));
-            Ring(r + .02f, foot + .95f, .06f);
-            Ring(r + .02f, top - .95f, .06f);
-            var random = new System.Random(8);
-            for (int i = 0; i < 17; i++)
-            {
-                float turn = (i + .7f * (float)random.NextDouble()) * 2f * Mathf.PI / 17f, run = .35f + 1.5f * (float)random.NextDouble(), thick = .075f + .05f * (float)random.NextDouble();
-                var way = V(Mathf.Sin(turn), 0f, Mathf.Cos(turn));
-                m.Rod(wax, way * (r + .02f) + Vector3.up * (top - .1f), way * (r + .02f) + Vector3.up * (top - run), thick, 8);
-                m.Ball(wax, way * (r + .03f) + Vector3.up * (top - run), thick * 1.25f, 8);
-            }
-            foreach (float turn in new[] { RunsOver + 75f, RunsOver + 150f, RunsOver - 80f })
-            {
-                var outward = Quaternion.Euler(0f, turn, 0f) * Vector3.forward;
-                Star(m, outward * (r + .05f) + Vector3.up * (foot + 2.5f), RightOf(outward), outward, .46f);
-            }
-            m.Rod(ChapelLook.Pit, V(0f, top - .3f, 0f), V(.03f, top + .5f, 0f), .06f, 8);
+            foreach (int s in new[] { -1, 1 }) m.Lathe(gold, V(s * (wide - .06f), 0f, 0f), V(s, 0f, 0f), 16, new Vector2(.22f, 0f), new Vector2(.22f, .08f), new Vector2(.22f, .08f), new Vector2(0f, .1f));
             m.Raise();
-            // Its flame and its brim, which ChapelWave scales about their feet.
-            var flame = Root(b, "Cue great flame", V(axis.x, top + .28f, axis.y));
-            var fire = new ChapelMason(flame, "Cue great flame");
-            fire.Lathe(ChapelLook.Flame, Vector3.zero, Vector3.up, 18, new Vector2(0f, 0f), new Vector2(.24f, .16f), new Vector2(.38f, .5f), new Vector2(.36f, .85f), new Vector2(.24f, 1.35f), new Vector2(.10f, 1.85f), new Vector2(0f, 2.2f));
-            fire.Raise();
-            var brim = Root(b, "Cue great brim", V(axis.x, top - .16f, axis.y));
-            var hot = new ChapelMason(brim, "Cue great brim");
-            hot.Lathe(ChapelLook.HotWax, Vector3.zero, Vector3.up, 28, new Vector2(r * 1.03f, 0f), new Vector2(r * 1.03f, .1f), new Vector2(r * .92f, .24f), new Vector2(r * .6f, .34f), new Vector2(0f, .38f));
-            hot.Raise();
-            // The wave on the steps and the wax falling to them (as much as a wave WaveTall high looks to need): meshes ChapelWave draws. ("fx": what the camera's round window need not list.)
-            var waves = Root(b, Names.Wave, Vector3.zero);
+            var inIt = Root(new CourseBuilder(b.kit, jar), "Cue jar water " + Hand(hand), Vector3.zero);
+            var face = new ChapelMason(inIt, "Cue jar water " + Hand(hand));
+            face.Lathe(ChapelLook.Pool, Vector3.zero, Vector3.up, 24, new Vector2(wide * .62f, 0f), new Vector2(0f, .02f));
+            face.Raise();
+            // What fills it, from the spout down into the jar.
+            var filling = Root(new CourseBuilder(b.kit, root), "Cue jar spout " + Hand(hand), Vector3.zero);
+            var stream = new ChapelMason(filling, "Cue jar spout " + Hand(hand));
+            stream.Rod(Foam, mouth, pivot + Vector3.up * (foot + 1.6f), .1f, 10);
+            stream.Raise();
+            // The wave on the steps and the water falling to them: meshes ChapelWave draws. ("fx": what the camera's round window need not list.)
             MeshFilter Drawn(string name)
             {
                 var go = new GameObject(name);
-                go.transform.SetParent(waves, false);
+                go.transform.SetParent(root, false);
                 var look = go.AddComponent<MeshRenderer>();
-                look.sharedMaterial = ChapelLook.HotWax;
+                look.sharedMaterials = new[] { ChapelLook.FloodDepth, ChapelLook.Flood };
                 look.enabled = false;
                 return go.AddComponent<MeshFilter>();
             }
-            waves.gameObject.AddComponent<ChapelWave>().Configure(round, Drawn("Cue wax wave fx"), Drawn("Cue wax fall fx"), flame, brim, V(axis.x, 0f, axis.y), RunsOver, new[]
-            {
-                V(r * .55f, top + .06f, 1.1f), V(r * 1.02f, top + .12f, 1.1f), V(r * 1.10f, top - .05f, 1.1f), V(r * 1.12f, top - .8f, 1.05f), V(r * 1.12f, foot + .9f, .98f), V(r * 1.18f, foot + .5f, .96f),
-                V(1.40f, foot + .12f, .92f), V(1.47f, foot - .1f, .88f), V(1.52f, foot - .7f, .82f), V(1.62f, foot - 1.9f, .76f), V(1.78f, F(RC.StairY(18)) + .35f, .76f), V(2.05f, F(RC.StairY(19)) + .02f, .80f),
-            });
+            root.gameObject.AddComponent<ChapelWave>().Configure(round, hand, Drawn("Cue water wave fx"), Drawn("Cue water fall fx"), jar, inIt, filling, new Vector2(rim, top), lands);
         }
     }
 }

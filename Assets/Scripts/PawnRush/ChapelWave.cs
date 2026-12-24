@@ -6,41 +6,48 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // The great candle over the stair after the font and its waves of hot wax (촛농 물결 층계, R1131 v6, 12-24, "촛농 물결로"). All
-    // of it is the shared clock's and the seed's (RoyalChapelRules.Stair), so nothing is sent.
-    //   What one sees   the flame flares and the brim swells, the wax runs over and falls down the candle's side, and as it reaches
-    //                   the steps the wave sets off: just as high at each place as the rule has it at this moment, so it goes over the
-    //                   shells, hangs before their hollows and dies at the grating by itself (its shape: ChapelWaveSheet). Near the
-    //                   camera, and before the player's own pawn, the shader thins it (_ChapelOwn: ChapelPawnShade).
+    // The great stone jar over the head of one of the two stairs and its waves of clear water (물 층계, R1131 v8, 12-25; v6 and v7 of 12-24
+    // had a giant candle there and hot wax). All of it is the shared clock's and the seed's (RoyalChapelRules.Stair), so nothing is sent.
+    //   What one sees   a spout fills the jar, the full jar tips in its yoke, the water falls over its lip, and as it reaches the
+    //                   steps the wave sets off: just as high at each place as the rule has it at this moment, so it goes over the
+    //                   shells, hangs before their hollows and dies at the grating by itself (its shape: ChapelWaveSheet). One sees
+    //                   through it; near the camera, and before the player's own pawn, the shader thins it more (_ChapelOwn:
+    //                   ChapelPawnShade).
     //   Whom it takes   (the PC that simulates the characters) whoever's hips are in it: knocked over once a wave, then carried
     //                   along, down the stair and round the shells, till it has run on past him.
-    // This object lies in the section's frame, as the rule's places do.
+    // This object lies in the section's frame, as the rule's places do; the west stair's is that frame's mirror image (its x turned
+    // round), for the rule has only the east one's places. So directions go to the world by TransformVector.
     public sealed class ChapelWave : MonoBehaviour
     {
         [SerializeField] ChapelRound round;
-        [SerializeField] MeshFilter sheet, fall;              // the wave on the steps, the wax falling from the candle
-        [SerializeField] Transform flame, brim;               // each scaled about its foot
-        [SerializeField] Vector3 candle;                      // the foot of its axis
-        [SerializeField] float runsOver;                      // the side it runs over on, degrees from north
-        [SerializeField] Vector3[] way = new Vector3[0];      // the wax's way down that side: metres out from the axis, metres up, half its width round the axis (radians)
+        [SerializeField] int side;                            // 0 the east stair, 1 the west one
+        [SerializeField] MeshFilter sheet, fall;              // the wave on the steps, the water falling from the jar
+        [SerializeField] Transform jar, bowlful, spout;       // the jar hung in its yoke (it tips about its own x), what is in it, what fills it
+        [SerializeField] Vector3 lands;                       // where the water comes down on the steps
+        [SerializeField] Vector2 lip;                         // the jar's lip in its own frame: metres out, metres up
 
         int Seed => round != null ? round.Seed : 1;
+
+        public int Side => side;
 
         // Whom a wave takes, how far up the stair (on the PC that simulates the characters; for the checks), and how many since the
         // round began.
         public event Action<ICharacterDriver, double> Took;
         public int Taken { get; private set; }
 
-        public void Configure(ChapelRound seed, MeshFilter waves, MeshFilter curtain, Transform fire, Transform wax, Vector3 foot, float overSide, Vector3[] down)
+        public void Configure(ChapelRound seed, int stair, MeshFilter waves, MeshFilter curtain, Transform hung, Transform inIt, Transform filling, Vector2 rim, Vector3 steps)
         {
             round = seed;
+            side = stair;
             sheet = waves;
             fall = curtain;
-            flame = fire;
-            brim = wax;
-            candle = foot;
-            runsOver = overSide;
-            way = down;
+            jar = hung;
+            bowlful = inIt;
+            spout = filling;
+            lip = rim;
+            lands = steps;
+            upright = hung.localRotation;
+            standsUp = true;
         }
 
         // ------------------------------------------------------------------ whom it takes
@@ -58,17 +65,17 @@ namespace ChessFight.PawnRush
         readonly Dictionary<ICharacterDriver, One> known = new Dictionary<ICharacterDriver, One>();
         double judged = double.NaN;
 
-        const float Reach = 11f, StrikeAgain = .5f;
+        const float Reach = 12.5f, StrikeAgain = .5f;
         // How high over the steps it bears whom it carries, a part of its own height, and at most.
         const float Bears = .5f, BearsMost = .5f;
 
         void FixedUpdate()
         {
             if (!ObstacleClock.Authority) return;
-            double now = ObstacleClock.Now, since = RC.WaveSince(now, Seed), last = judged;
+            double now = ObstacleClock.Now, since = RC.WaveSince(now, Seed, side), last = judged;
             judged = now;
             if (!RC.WaveRuns(since)) return;
-            long wave = RC.WaveNumber(now, Seed);
+            long wave = RC.WaveNumber(now, Seed, side);
             RC.FontPoint((RC.StairA0 + RC.StairA1) / 2, RC.StairMid - 1.5, out double mx, out double mz);
             ChapelReach.Near(transform.TransformPoint(new Vector3((float)mx, 2.4f, (float)mz)), Reach, near);
             foreach (var who in near)
@@ -99,7 +106,7 @@ namespace ChessFight.PawnRush
                     one.Wave = wave;
                     one.StruckAt = Time.time;
                     var push = first ? Down(a, r, RC.WavePush, 0, (float)RC.WaveLift) : Vector3.zero;
-                    ChapelReach.Hit(who, this, transform.TransformDirection(push), (float)RC.WaveKnock);
+                    ChapelReach.Hit(who, this, transform.TransformVector(push), (float)RC.WaveKnock);
                     if (first)
                     {
                         Taken++;
@@ -137,20 +144,22 @@ namespace ChessFight.PawnRush
             if (pawn == null) return;
             RC.WaveFlow(s, r, out double down, out double outward);
             float bears = Mathf.Min(BearsMost, (float)high * Bears), up = Mathf.Clamp((bears - (float)over) * 4f, -1.5f, 1.6f);
-            var flow = transform.TransformDirection(Down(a, r, down, outward, up));
+            var flow = transform.TransformVector(Down(a, r, down, outward, up));
             pawn.AddVelocity((flow - pawn.HipsVelocity) * (float)RC.WaveGrip - Physics.gravity * Time.fixedDeltaTime);
         }
 
         // ------------------------------------------------------------------ what one sees
 
-        const int FallRows = 26, FallAcross = 19;
+        const int FallRows = 22, FallAcross = 17;
+        // The water in the jar: how far under its axis when it is all but empty, over it when it is full.
+        const float Shallow = -.55f, Brim = 1.12f;
 
+        [SerializeField] Quaternion upright = Quaternion.identity;
+        [SerializeField] bool standsUp;
         Mesh wave, curtain;
         Renderer waveLook, curtainLook;
-        readonly Vector3[] fallAt = new Vector3[FallRows * FallAcross], fallFacing = new Vector3[FallRows * FallAcross];
-        readonly Vector2[] fallUv = new Vector2[FallRows * FallAcross];
+        readonly Vector3[] fallAt = new Vector3[FallRows * FallAcross], fallFacing = new Vector3[FallRows * FallAcross], fallUv = new Vector3[FallRows * FallAcross];
         readonly Color32[] fallTone = new Color32[FallRows * FallAcross];
-        float[] along = new float[0];
 
         void OnDestroy()
         {
@@ -164,32 +173,43 @@ namespace ChessFight.PawnRush
         public void Show(double now, bool all = true)
         {
             int seed = Seed;
-            double since = RC.WaveSince(now, seed);
-            float flare = (float)RC.CandleFlare(since), swell = (float)RC.CandleSwell(since), t = Time.time;
-            if (flame != null)
+            double since = RC.WaveSince(now, seed, side);
+            float tips = (float)RC.JarTips(since), full = (float)RC.JarFull(since);
+            if (jar != null && standsUp)
             {
-                float shiver = .05f * Mathf.Sin(t * 8.3f) + .03f * Mathf.Sin(t * 21f), wide = 1f + .3f * flare - shiver * .5f;
-                flame.localScale = new Vector3(wide, 1f + .7f * flare + shiver * (1f + flare), wide);
+                // It trembles as it is about to go over.
+                float shiver = tips > .05f && tips < .45f && full > .9f ? .012f * Mathf.Sin(Time.time * 41f) : 0f;
+                jar.localRotation = upright * Quaternion.Euler((float)RC.JarTilt * (tips + shiver), 0f, 0f);
             }
-            if (brim != null) brim.localScale = new Vector3(1f + .10f * swell, .3f + 1.9f * swell + .08f * swell * Mathf.Sin(t * 17f), 1f + .10f * swell);
+            if (bowlful != null)
+            {
+                bool holds = full > .02f && tips < .6f;
+                if (bowlful.gameObject.activeSelf != holds) bowlful.gameObject.SetActive(holds);
+                if (holds) bowlful.localPosition = new Vector3(0f, Mathf.Lerp(Shallow, Brim, full), 0f);
+            }
+            if (spout != null)
+            {
+                bool fills = full < .995f && tips < .12f;
+                if (spout.gameObject.activeSelf != fills) spout.gameObject.SetActive(fills);
+            }
             if (sheet != null)
             {
                 if (wave == null) Lay();
                 bool runs = RC.WaveRuns(since);
                 if (waveLook.enabled != runs) waveLook.enabled = runs;
-                if (runs && (all || waveLook.isVisible)) Pour(since, RC.WaveNumber(now, seed));
+                if (runs && (all || waveLook.isVisible)) Pour(since, RC.WaveNumber(now, seed, side));
             }
-            if (fall != null && way.Length > 1)
+            if (fall != null)
             {
                 if (curtain == null) Hang();
-                RC.CandleFall(since, out double head, out double tail);
+                RC.JarFall(since, out double head, out double tail);
                 bool falls = head > tail;
                 if (curtainLook.enabled != falls) curtainLook.enabled = falls;
-                if (falls) Drop(head, tail, RC.WaveNumber(now, seed));
+                if (falls) Drop((float)head, (float)tail, tips, RC.WaveNumber(now, seed, side));
             }
         }
 
-        static Mesh Grid(string name, int rows, int columns, bool turned)
+        static Mesh Grid(string name, int rows, int columns)
         {
             var mesh = new Mesh { name = name };
             mesh.MarkDynamic();
@@ -199,8 +219,7 @@ namespace ChessFight.PawnRush
                 for (int k = 0; k + 1 < columns; k++)
                 {
                     int q = i * columns + k, u = q + columns;
-                    if (turned) { faces.Add(q); faces.Add(q + 1); faces.Add(u + 1); faces.Add(q); faces.Add(u + 1); faces.Add(u); }
-                    else { faces.Add(q); faces.Add(u); faces.Add(u + 1); faces.Add(q); faces.Add(u + 1); faces.Add(q + 1); }
+                    faces.Add(q); faces.Add(u); faces.Add(u + 1); faces.Add(q); faces.Add(u + 1); faces.Add(q + 1);
                 }
             mesh.SetTriangles(faces, 0, false);
             return mesh;
@@ -209,12 +228,12 @@ namespace ChessFight.PawnRush
         void Lay()
         {
             Shape = new ChapelWaveSheet();
-            wave = new Mesh { name = "Cue wax wave" };
+            wave = new Mesh { name = "Cue water wave" };
             wave.MarkDynamic();
             wave.SetVertices(Shape.At);
             wave.SetTriangles(Shape.Faces, 0, false);
-            RC.FontPoint(47, 12, out double x, out double z);
-            wave.bounds = new Bounds(new Vector3((float)x, 4f, (float)z), new Vector3(24f, 12f, 24f));
+            RC.FontPoint((RC.StairA0 + RC.StairA1) / 2, 16, out double x, out double z);
+            wave.bounds = new Bounds(new Vector3((float)x, 4f, (float)z), new Vector3(26f, 13f, 26f));
             sheet.sharedMesh = wave;
             waveLook = sheet.GetComponent<Renderer>();
         }
@@ -233,41 +252,40 @@ namespace ChessFight.PawnRush
 
         void Hang()
         {
-            curtain = Grid("Cue wax fall", FallRows, FallAcross, true);
-            curtain.bounds = new Bounds(candle + Vector3.up * way[0].y * .7f, new Vector3(7f, way[0].y, 7f));
+            curtain = Grid("Cue water fall", FallRows, FallAcross);
+            curtain.bounds = new Bounds(Vector3.Lerp(jar != null ? jar.localPosition : lands, lands, .5f), new Vector3(6f, 9f, 6f));
             fall.sharedMesh = curtain;
             curtainLook = fall.GetComponent<Renderer>();
-            // How far along its way each point of it lies, 0 .. 1.
-            along = new float[way.Length];
-            for (int i = 1; i < way.Length; i++) along[i] = along[i - 1] + new Vector2(way[i].x - way[i - 1].x, way[i].y - way[i - 1].y).magnitude;
-            for (int i = 1; i < way.Length; i++) along[i] /= along[way.Length - 1];
         }
 
-        Vector3 Way(float u)
+        // From the jar's lip, where it is just now, in a bow down to the steps: narrow and round at the lip, wide at the foot; `head` and
+        // `tail` how much of that height the two ends of the water have fallen.
+        void Drop(float head, float tail, float tips, long number)
         {
-            int i = 1;
-            while (i < way.Length - 1 && along[i] < u) i++;
-            return Vector3.Lerp(way[i - 1], way[i], Mathf.InverseLerp(along[i - 1], along[i], u));
-        }
-
-        void Drop(double head, double tail, long number)
-        {
+            if (jar == null) return;
+            float tilt = (float)RC.JarTilt * tips * Mathf.Deg2Rad, sin = Mathf.Sin(tilt), cos = Mathf.Cos(tilt);
+            var from = jar.localPosition + upright * new Vector3(0f, lip.y * cos - lip.x * sin, lip.y * sin + lip.x * cos);
+            var way = lands - from;
+            float down = -way.y;
+            way.y = 0f;
+            float far = way.magnitude;
+            way /= Mathf.Max(.01f, far);
+            var aside = new Vector3(way.z, 0f, -way.x);
             for (int k = 0; k < FallAcross; k++)
             {
-                float u = 2f * k / (FallAcross - 1) - 1f, tongue = .5f + .5f * Mathf.Sin(u * 8f + number % 7), edge = 1f - u * u;
-                float to = (float)head * (head < 1 ? 1f - .13f * tongue - .10f * u * u : 1f), from = Mathf.Min((float)tail * (1f + .1f * tongue), to);
+                float u = 2f * k / (FallAcross - 1) - 1f, tongue = .5f + .5f * Mathf.Sin(u * 7f + number % 7), edge = Mathf.Sqrt(Mathf.Max(0f, 1f - u * u));
+                float to = head < 1f ? head * (1f - .12f * tongue - .10f * u * u) : 1f, start = Mathf.Min(tail * (1f + .12f * tongue), to);
                 for (int i = 0; i < FallRows; i++)
                 {
-                    float f = Mathf.Lerp(from, to, i / (FallRows - 1f));
-                    var w = Way(f);
-                    float turn = runsOver * Mathf.Deg2Rad + u * w.z, fat = .20f * Mathf.Sqrt(edge) + .045f * Mathf.Cos(u * 17f + f * 6f), sin = Mathf.Sin(turn), cos = Mathf.Cos(turn);
-                    // Its lower end round and thick, its upper end running out thin.
-                    fat *= Mathf.Clamp01((to - f) * 14f + .15f) * Mathf.Clamp01((f - from) * 6f + .2f);
+                    float f = Mathf.Lerp(start, to, i / (FallRows - 1f)), wide = Mathf.Lerp(.46f, 1.15f, f), ripple = Mathf.Cos(u * 15f + f * 9f - (float)head * 5f);
+                    // What it is thick by, square to its bow (roughly: out over the steps and up).
+                    float fat = (.16f + .10f * f) * edge + .035f * ripple;
                     int q = i * FallAcross + k;
-                    fallAt[q] = candle + new Vector3(sin * (w.x + fat), w.y, cos * (w.x + fat));
-                    fallFacing[q] = new Vector3(sin + cos * .5f * Mathf.Sin(u * 17f + f * 6f), .25f, cos - sin * .5f * Mathf.Sin(u * 17f + f * 6f)).normalized;
-                    fallUv[q] = new Vector2(u * w.z * w.x, f * 8f - (float)head * 3f);
-                    fallTone[q] = new Color32(255, 255, 255, (byte)(255 - 200 * Mathf.Clamp01(1f - (to - f) * 5f)));
+                    fallAt[q] = from + way * (far * Mathf.Pow(f, .62f) + fat * .8f) + aside * (u * wide) + Vector3.up * (fat * .45f - down * f);
+                    fallFacing[q] = (way + Vector3.up * .35f + aside * (u * .9f + .35f * Mathf.Sin(u * 15f + f * 9f - (float)head * 5f))).normalized;
+                    fallUv[q] = new Vector3(u * wide, f * 5f, 1f);
+                    float foam = .30f + .45f * u * u + .5f * f * f + .5f * Mathf.Clamp01(1f - (to - f) * 5f);
+                    fallTone[q] = new Color32((byte)(255f * Mathf.Clamp01(foam)), 255, 255, 120);
                 }
             }
             curtain.SetVertices(fallAt);

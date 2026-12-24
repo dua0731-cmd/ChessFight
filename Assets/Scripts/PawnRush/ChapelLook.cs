@@ -4,13 +4,13 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // The Royal Chapel's materials (R1131 v4, 12-23, "맵의 전체적인 디자인도 예배당에 어울리도록 배경까지"): cream stone, white
+    // The Royal Chapel's materials (R1131 v4, 12-23, "맵의 전체적인 디자인도 예배당에 어울리도록 배경까지"; v8, 12-25: clear water): cream stone, white
     // marble, royal blue strewn with gold stars, walnut, purple velvet, tin and gold, glass that glows by itself - all of one
     // shader (Resources/RoyalChapel/RoyalChapel.shader) that reads no light, so no lamp, roof or shadow darkens any of it
     // ("맵이 조명의 영향을 받지 않고 모든 구간이 어둡지 않게"). Without the shader each falls back to a plain lit colour.
     public static class ChapelLook
     {
-        public enum Kind { Plain, Ashlar, Marble, Checker, Wood, Metal, Velvet, Stars, Glass, Sky, Water, Wax, Mosaic, Coals, Votive, HotWax }
+        public enum Kind { Plain, Ashlar, Marble, Checker, Wood, Metal, Velvet, Stars, Glass, Sky, Water, Wax, Mosaic, Coals, Votive, Flood }
 
         static readonly Dictionary<string, Material> made = new Dictionary<string, Material>();
         static Shader shader;
@@ -41,6 +41,21 @@ namespace ChessFight.PawnRush
             }
             m.enableInstancing = true;
             return made[name] = m;
+        }
+
+        // The same one sees through: drawn after everything solid, laid over it by how much of it there is; or (`depth`) not drawn at all but
+        // told to the depth buffer just before, so that of a folded sheet of water only the nearest face shows.
+        static Material SeenThrough(Material m, bool depth)
+        {
+            int queue = depth ? 2990 : 3000;
+            if (m.renderQueue == queue) return m;
+            m.SetFloat("_SrcBlend", depth ? 1f : 5f);        // One : SrcAlpha
+            m.SetFloat("_DstBlend", depth ? 0f : 10f);       // Zero : OneMinusSrcAlpha
+            m.SetFloat("_ZWrite", depth ? 1f : 0f);
+            m.SetFloat("_ColorMask", depth ? 0f : 15f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.renderQueue = queue;
+            return m;
         }
 
         // ------------------------------------------------------------------ stone
@@ -78,10 +93,16 @@ namespace ChessFight.PawnRush
         public static Material Glass(float wide, float tall, float pitch) =>
             Make("M_ChapelGlass " + wide.ToString("0.00") + "x" + tall.ToString("0.0") + "x" + pitch.ToString("0.0"), Kind.Glass, "#FFFFFF", null, null, wide, pitch, tall, false, 1f);
         public static Material Sky => Make("M_ChapelSky", Kind.Sky, "#6FB4F2", "#DCEBF8", "#FFFFFF", 1f, 1f, 0f, false, 1f);
+        // The same from the fountain court: below it the palace's paved square, not its garden (proposal 3.16: no flowers, no grass there).
+        public static Material SkyCourt => Make("M_ChapelSkyCourt", Kind.Sky, "#6FB4F2", "#DCEBF8", "#FFFFFF", 1f, 1f, 1f, false, 1f);
         public static Material Water(Vector3 center) => Make("M_ChapelFontWater", Kind.Water, "#4CC4D8", "#D8FAFB", "#38A9CC", 1f, 1f, 0f, false, .6f, .16f, false, center);
         public static Material Wax => Make("M_ChapelWax", Kind.Wax, "#FFDD93", "#F9C566", "#FFF6DA", 1f, 1f, 0f, true, .2f, (float)Network.RoyalChapelRules.WaxFlow);
-        // Wax just off the boil: what comes down the stair in waves and burns whom it takes. No other thing in the chapel is this orange.
-        public static Material HotWax => Make("M_ChapelHotWax", Kind.HotWax, "#FF9A2B", "#FFC256", "#FFF1C8", 1f, 1f, 0f, false, .55f, .5f, true);
+        // Clear water on the move, what comes down the stairs in waves: aqua one sees through, white with foam where it breaks. On a
+        // renderer both, the depth's first.
+        public static Material Flood => SeenThrough(Make("M_ChapelFlood", Kind.Flood, "#A9EBF5", "#49BEE2", "#FFFFFF", 1f, 1f, 0f, false, .7f, .55f, true), false);
+        public static Material FloodDepth => SeenThrough(Make("M_ChapelFloodDepth", Kind.Flood, "#A9EBF5", "#49BEE2", "#FFFFFF", 1f, 1f, 0f, false, .7f, .55f, true), true);
+        // Water standing in a jar or a bowl.
+        public static Material Pool => Make("M_ChapelPool", Kind.Plain, "#5CCBE6", null, null, 1f, 1f, 0f, false, .7f);
         public static Material Candle => Make("M_ChapelCandle", Kind.Plain, "#FFF6E2", null, null, 1f, 1f, 0f, false, .5f);
         public static Material Coals => Make("M_ChapelCoals", Kind.Coals, "#FFB24A", "#FF7A3C", null, 1f, 1f, 0f, false, 1f);
         public static Material Paper => Make("M_ChapelPaper", Kind.Plain, "#FFFBF0", null, null, 1f, 1f, 0f, false, .3f);
@@ -106,16 +127,19 @@ namespace ChessFight.PawnRush
     }
 
     // One of the chapel's lamps (R1131 v4): off, green, red, or blinking red as a machine is about to move - the vault's vocabulary
-    // (VaultCue), in colours that read no light.
+    // (VaultCue), in colours that read no light. One that tells whose turn is next (`amber`; v8: the three doors') is a steady amber then,
+    // as the organ's keys are.
     public sealed class ChapelCue : MonoBehaviour
     {
         System.Func<double, Network.RoyalChapelRules.Cue> state;
         Renderer look;
+        bool amber;
         Network.RoyalChapelRules.Cue shown = (Network.RoyalChapelRules.Cue)(-1);
 
-        public void Configure(System.Func<double, Network.RoyalChapelRules.Cue> cue)
+        public void Configure(System.Func<double, Network.RoyalChapelRules.Cue> cue, bool nextInTurn = false)
         {
             state = cue;
+            amber = nextInTurn;
             look = GetComponent<Renderer>();
             shown = (Network.RoyalChapelRules.Cue)(-1);
         }
@@ -131,9 +155,9 @@ namespace ChessFight.PawnRush
             if (cue != shown)
             {
                 shown = cue;
-                look.sharedMaterial = cue == Network.RoyalChapelRules.Cue.Go ? ChapelLook.CueGreen : ChapelLook.CueRed;
+                look.sharedMaterial = cue == Network.RoyalChapelRules.Cue.Go ? ChapelLook.CueGreen : amber && cue == Network.RoyalChapelRules.Cue.Warn ? ChapelLook.CueAmber : ChapelLook.CueRed;
             }
-            bool drawn = cue == Network.RoyalChapelRules.Cue.Go || cue == Network.RoyalChapelRules.Cue.Stop || cue == Network.RoyalChapelRules.Cue.Warn && Network.RoyalVaultRules.Blink(now);
+            bool drawn = cue == Network.RoyalChapelRules.Cue.Go || cue == Network.RoyalChapelRules.Cue.Stop || cue == Network.RoyalChapelRules.Cue.Warn && (amber || Network.RoyalVaultRules.Blink(now));
             if (look.enabled != drawn) look.enabled = drawn;
         }
     }
@@ -165,7 +189,7 @@ namespace ChessFight.PawnRush
             if (now >= next || now < next - 2f * LookEvery)
             {
                 next = now + LookEvery;
-                ChapelReach.Near(transform.TransformPoint(new Vector3(0f, 0f, 68f)), Reach, pawns);
+                ChapelReach.Near(transform.TransformPoint(new Vector3(-4f, 0f, (float)Network.RoyalChapelRules.ExitZ * .5f)), Reach, pawns);
             }
             int n = 0;
             foreach (var pawn in pawns)
@@ -177,7 +201,7 @@ namespace ChessFight.PawnRush
             }
             UnityEngine.Shader.SetGlobalVectorArray(Pawns, at);
             UnityEngine.Shader.SetGlobalFloat(Count, n);
-            // The player's own pawn, which the hot wax must not hide from him.
+            // The player's own pawn, which the waves must not hide from him.
             var me = MiniGameBase.LocalDriver;
             var own = Vector4.zero;
             if (me != null && !(me is Object m && m == null) && me.FollowTarget != null)

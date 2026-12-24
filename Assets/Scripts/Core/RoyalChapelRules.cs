@@ -3,7 +3,7 @@ using System;
 namespace ChessFight.Network
 {
     // The Royal Chapel (왕실 예배당, R1131), late obstacle draft Late_3-6_RoyalChapel (slot 5's drafts, after the King's
-    // cabinet). Six layouts so far:
+    // cabinet). Eight layouts so far:
     //   v1, v2 (12-22)  the user's level design specification v1.0, one straight hall: loft, drums, wax chute, organ pedals,
     //                   giant book, organ pipes, two belfry bridges, altar.
     //   v3 (12-23)      the user brought two courses of their own - the baptismal font's whirlpool and the rose
@@ -18,20 +18,26 @@ namespace ChessFight.Network
     //                   there; nobody can tell what the organ's rising pipes are meant to be; the censers are too easy and do not
     //                   look like censers. Of what was proposed (3.14) the user chose all three first ways ("권장안으로 지어"): the
     //                   votive candles as a pinball table, the organ's three keyboards, the censers as Newton's cradle.
-    //   v6 (12-24)      this one. Having opened v5: the way up after the font is too short and nothing but a slope, so the
+    //   v6 (12-24)      Having opened v5: the way up after the font is too short and nothing but a slope, so the
     //                   angel's fountain, which throws one past it, saves next to nothing. Of what was proposed (3.15) the user
     //                   chose the first ("촛농 물결로"): a great candle that boils over, waves of wax down the stair, giant
     //                   scallop shells to stand in while they pass - and with it a checkpoint at the stair's foot.
+    //   v7 (12-24)      the wave higher than the shells, so that it no longer goes through them ("높은 파도로 바꿔").
+    //   v8 (12-25)      this one. Having played v7: so much candle wax feels wrong in a chapel, the stair on one side only is
+    //                   lopsided, nobody could say why there are three drums, and the censers ought to swing from side to side
+    //                   and be leapt as they cross. The user chose the plan as proposed (3.16, "이대로 지어"): a fountain court
+    //                   under the open sky before the chapel's front, a third ring round the font, clear water down a stair on
+    //                   either side, the three drums as the chapel's doors of which one turns at a time, seven censers crossing.
     // One way through three rooms:
-    //   the baptistery   the entry balcony -> ① the font: two rings of floating candle dishes turning against each other and
-    //                    changing places over deadly water, round an angel's fountain that throws whoever stands on it up to
-    //                    the north balcony each time the water has taken five; the way across leads to the east landing ->
-    //                    the stair along the wall, from shell to shell between the great candle's waves of wax -> ② the
-    //                    confessional screen: three revolving drums
+    //   the court        the entry balcony -> ① the font: two rings of floating candle dishes turning against each other and
+    //                    changing places over deadly water, round them a third of marble shells that go under by turns, in the
+    //                    middle an angel's fountain that throws whoever stands on it up to the terrace each time the water has
+    //                    taken five; across to the east or the west landing -> the stair along the wall there, from shell to shell
+    //                    between the waves out of a great stone jar -> the terrace -> ② the chapel's front: three revolving doors
     //   the nave         ③ the slope of votive candles, down across the nave to the north-west: a pinball table -> ④ the organ: up its
     //                    three keyboards on whichever key sounds, then along its trumpets while they play -> ⑤ the bridge of light,
     //                    back across the nave to the north-east over the slope: the panes hold only where the rose window's light falls
-    //   the crossing     ⑥ the censers: seven in a row over the depth, Newton's cradle, ridden in on the first and out on the last ->
+    //   the crossing     ⑥ the censers: seven in a row over the depth, swinging from side to side, leapt as they draw level ->
     //                    ⑦ the altar steps under the crown canopy -> the gate
     // Layout, timing and every query the machines, cues, validators and bots ask, worked out from numbers alone, so every PC
     // moves the chapel alike from the shared obstacle clock and the Core tests check it without Unity. This file is the truth.
@@ -41,11 +47,12 @@ namespace ChessFight.Network
     //           (Turned): the chute, the organ, the bridge of light, the way over the crossing.
     //   time    `t` is ObstacleClock time at Unix scale; all the maths is in double. What a round's seed changes (where the
     //           dishes start and which of them change places when, which votive candles are missing, the shutters' pattern and the
-    //           way they turn, the organ's tunes, the waves' and the censers' beat) comes from an integer hash of the seed and the
-    //           part's own number. What people set off (the drums, the dishes' tilt, the jet) is state the authority judges and sends
+    //           way they turn, the organ's tunes, the waves', the doors' and the censers' beat) comes from an integer hash of the seed
+    //           and the part's own number. What people set off (the dishes' tilt, the jet) is state the authority judges and sends
     //           (ISectionNetPart): NetBytes in all. The rest is on the clock, nothing sent.
-    // The partials: .Route.cs the layout, the checkpoints, the way and the beats; .Font.cs the font; .Stair.cs the landing, the
-    // stair and its waves of wax; .Votives.cs the votive candles; .Light.cs the rose window and its bridge; .Organ.cs the organ; .Censers.cs the censers; .Devices.cs the drums.
+    // The partials: .Route.cs the layout, the checkpoints, the way and the beats; .Font.cs the court and the font; .Stair.cs the
+    // landings, the stairs and their waves; .Votives.cs the votive candles; .Light.cs the rose window and its bridge; .Organ.cs the
+    // organ; .Censers.cs the censers; .Devices.cs the doors.
     public static partial class RoyalChapelRules
     {
         public enum Cue { Off, Go, Warn, Stop }

@@ -5,14 +5,15 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // The shape of a wave of wax (ChapelWave) at a moment, as the points and faces of one mesh in the section's frame (R1131 v7, 12-24,
-    // "높은 파도로 바꿔"). Where the wax is the Rules say (RoyalChapelRules.Stair); what is only looks: the curl of its front, the drops.
-    //   the face     from the grating's side: up its curled front, over the crest, down its long back. Over a shell's hollow the wax
+    // The shape of a wave of water (ChapelWave) at a moment, as the points and faces of one mesh in the section's frame (R1131 v7, 12-24,
+    // "높은 파도로 바꿔"; v8, 12-25: water, no longer wax, and drawn see-through). Where the water is the Rules say (RoyalChapelRules.Stair);
+    // what is only looks: the curl of its front, the drops, the foam (Tone.r: how much of a place is foam; Tone.a: how low it stands).
+    //   the face     from the grating's side: up its curled front, over the crest, down its long back. Over a shell's hollow the water
     //                hangs in the air: there the face ends where it would dip under the hollow's roof (WaveRoof).
     //   the curtains that roof itself, a bow from each shell's rim down to the steps, seen by whoever sits under it.
-    //   the rail     over the balustrade the wax leans out, runs over and falls on the rim outside, where nobody is.
+    //   the rail     over the balustrade the water leans out, runs over and falls on the rim outside, where nobody is.
     //   the drops    thrown up where it breaks on a shell, and flecks off its lip.
-    // Points lie a hand's width apart, but where the wax ends is told to the pixel: Uv.z is how far inside the wax a point is, and the
+    // Points lie a hand's width apart, but where the water ends is told to the pixel: Uv.z is how far inside the water a point is, and the
     // shader draws nothing where it falls below 0 (up to v6 such points sank under the steps, and the faces between a sunk point and its
     // neighbour stood up as orange spikes in the hollows: PITFALLS 177).
     public sealed class ChapelWaveSheet
@@ -20,10 +21,12 @@ namespace ChessFight.PawnRush
         // The front's outline, metres behind its foot and parts of the crest's height: hollow, with a lip that leans out over the steps.
         static readonly double[] CurlBehind = { 0, .07, .15, .21, .25, .26, .23, .15, .04, -.09, -.18, -.20, -.15, -.05, .08, .21, .35 };
         static readonly double[] CurlHigh = { 0, .06, .14, .24, .36, .49, .62, .74, .83, .885, .915, .94, .965, .985, .996, 1, 1 };
+        // How much of each of these points is foam: the front's foot, and its lip and crest.
+        static readonly double[] CurlFoam = { .95, .6, .28, .14, .10, .12, .22, .45, .8, 1, 1, 1, 1, 1, .92, .82, .72 };
         const int Ease = 5, Rest = 34, Across = 32, LeeRows = 9, LeeAcross = 16, RailAcross = 5, FallRows = 76, FallAcross = 6, Splash = 14, Flecks = 18;
         const double RowStep = .12, FallFrom = 1.9, FallTo = 17.0;
         const float Sunk = .16f;
-        // So far before the middle of a shell's back the wax before it ends: at the back one sees.
+        // So far before the middle of a shell's back the water before it ends: at the back one sees.
         public const double ShortOfShells = .03;
         // The balustrade's top, over which it runs.
         const double RailTop = RC.RailTall + .07;
@@ -139,7 +142,10 @@ namespace ChessFight.PawnRush
 
         static Vector3 Point(double sin, double cos, double r, double y) => new Vector3((float)(RC.FontX + r * sin), (float)y, (float)(RC.FontZ + r * cos));
 
-        static Color32 Shown(double high) => new Color32(255, 255, 255, (byte)(255 - 255 * RC.Clamp01(high / RC.WaveTall)));
+        static Color32 Shown(double high, double foam) => new Color32((byte)(255 * RC.Clamp01(foam)), 255, 255, (byte)(255 - 255 * RC.Clamp01(high / RC.WaveTall)));
+
+        // Behind the crest the foam thins out, and there is some again where the water runs out.
+        static double Foam(double behind, double high) => Math.Max(.72 * RC.Clamp01(1 - (behind - .35) / 1.1) + .08, .55 * RC.Clamp01(1 - high / .5));
 
         // The normals of a patch from its points: whichever side one sees is lit as that side (the shader turns them).
         void Turn(Patch p, int from = 0)
@@ -172,13 +178,15 @@ namespace ChessFight.PawnRush
                 for (int k = 1; k < face.Columns; k++)
                 {
                     int q = face.First + i * face.Columns + k, column = Math.Max(0, k - Skirt);
-                    double share, along;
+                    double share, along, foam;
                     Spot at;
                     if (fixed1)
                     {
                         at = still[row * Across + column];
-                        share = RC.WaveShare(RC.WaveBehind(at.S - front, at.Bowed, at.Held));
+                        double behind = RC.WaveBehind(at.S - front, at.Bowed, at.Held);
+                        share = RC.WaveShare(behind);
                         along = crestLong + at.S - front - CurlBehind[curl - 1];
+                        foam = Foam(behind, share * at.Crest);
                     }
                     else
                     {
@@ -189,19 +197,22 @@ namespace ChessFight.PawnRush
                         if (behind < .05 && c > 6) behind = .05 + (behind - .05) * (.75 + .45 * Math.Sin(near * 2.3 + since * 1.7) + .3 * Math.Sin(near * 5.9 - since * 4.1));
                         double s = foot + behind * (behind > 0 ? (crests[k] - foot) / CurlBehind[curl - 1] : .3 + .7 * size);
                         share = CurlHigh[c];
+                        foam = CurlFoam[c];
                         along = curlLong[c] * size;
                         if (i >= curl) s += (rest - s) * (i - curl + 1) / (Ease + 1.0);
                         at = new Spot(s, column);
                         if (i >= curl)
                         {
-                            share = RC.WaveShare(RC.WaveBehind(s - front, at.Bowed, at.Held));
+                            double after = RC.WaveBehind(s - front, at.Bowed, at.Held);
+                            share = RC.WaveShare(after);
                             along = crestLong * size + s - foot - CurlBehind[c];
+                            foam = Foam(after, share * at.Crest);
                         }
                     }
                     double high = share * at.Crest * (share > .6 ? 1 + (share - .6) * at.Wobble : 1);
                     At[q] = new Vector3(at.X, (float)(at.Floor + high), at.Z);
                     Uv[q] = new Vector3((float)at.R, (float)along, (float)at.Inside(high));
-                    Tone[q] = Shown(high);
+                    Tone[q] = Shown(high, foam);
                 }
             }
             Turn(face, 1);
@@ -213,7 +224,7 @@ namespace ChessFight.PawnRush
                 double px = top.x - RC.FontX, pz = top.z - RC.FontZ, r = Math.Sqrt(px * px + pz * pz), sin = px / r, cos = pz / r, floor = RC.StairY(Math.Atan2(sin, cos) * RC.Rad), high = top.y - floor;
                 At[foot] = new Vector3(top.x, (float)floor - Sunk, top.z);
                 Uv[foot] = new Vector3(Uv[head].x - (float)high - Sunk, Uv[head].y, Uv[head].z);
-                Tone[foot] = Shown(0);
+                Tone[foot] = Shown(0, .3);
                 Facing[foot] = Facing[head] = new Vector3((float)-sin, 0f, (float)-cos);
                 double out1 = Math.Max(0, high - RailTop);
                 for (int j = 0; j < rail.Columns; j++)
@@ -222,7 +233,7 @@ namespace ChessFight.PawnRush
                     double part = j / (rail.Columns - 1.0);       // from the rail's outer edge up to the face's own
                     At[q] = Point(sin, cos, r - .34 * Math.Pow(1 - part, .6), floor + RailTop - .04 + (out1 + .04) * Math.Pow(part, .6));
                     Uv[q] = new Vector3((float)(r - (1 - part) * (.34 + out1)), Uv[head].y, (float)Math.Min(Uv[head].z, high - RailTop - .02));
-                    Tone[q] = Shown(high * part);
+                    Tone[q] = Shown(high * part, .75);
                 }
             }
             Turn(rail);
@@ -282,9 +293,9 @@ namespace ChessFight.PawnRush
                 }
             }
 
-            // How far inside the wax a point here is, `high` over the steps: over them, before a shell's back or over its hollow's roof. None
+            // How far inside the water a point here is, `high` over the steps: over them, before a shell's back or over its hollow's roof. None
             // is told deeper than Deep in or out, and what is past the back counts at once as well out: so the face ends about half way
-            // between a point in the wax and its neighbour in the hollow, and never far inside that.
+            // between a point in the water and its neighbour in the hollow, and never far inside that.
             const double Deep = .2;
             public double Inside(double high)
             {
@@ -306,7 +317,7 @@ namespace ChessFight.PawnRush
             return all;
         }
 
-        // Under the wax over shell k's hollow, as far as there is any over it.
+        // Under the water over shell k's hollow, as far as there is any over it.
         void Lee(int k, double since)
         {
             var p = lees[k];
@@ -329,7 +340,7 @@ namespace ChessFight.PawnRush
                     double a = RC.StairAngle(s);
                     At[q] = Point(RC.Sin(a), RC.Cos(a), r, RC.StairY(a) + roof);
                     Uv[q] = new Vector3((float)c, (float)(u * 1.6), (float)(RC.WaveHeight(since, s, r) - roof - .01));
-                    Tone[q] = Shown(.45 * RC.WaveTall * (1 - u));
+                    Tone[q] = Shown(.45 * RC.WaveTall * (1 - u), .25 + .55 * u * u);
                 }
             }
             if (!idle) Turn(p);
@@ -344,7 +355,7 @@ namespace ChessFight.PawnRush
             Tone[q] = new Color32(255, 255, 255, 255);
         }
 
-        // How far the wax has fallen `t` seconds after it left the rail.
+        // How far the water has fallen `t` seconds after it left the rail.
         static double Fallen(double t) => t <= 0 ? 0 : .9 * t + 4.9 * t * t;
 
         // What runs over the balustrade: at each place, as long as the wave stands over the rail there, it pours; then it falls off, in tongues.
@@ -372,7 +383,7 @@ namespace ChessFight.PawnRush
                     far = Math.Min(room, Math.Max(0, far));
                     At[q] = Point(sin, cos, r - .33 - .22 * Math.Sqrt(far), floor + RailTop - .02 - far);
                     Uv[q] = new Vector3((float)s, (float)(-far * 1.4), there ? (float)(.35 + .65 * tongue - .30 * far - (part > .99 ? .3 : 0)) : -1f);
-                    Tone[q] = Shown(.35 * RC.WaveTall * (1 - part));
+                    Tone[q] = Shown(.35 * RC.WaveTall * (1 - part), .55 + .4 * part);
                 }
             }
             Turn(fall);
@@ -430,7 +441,7 @@ namespace ChessFight.PawnRush
                 At[q + k] = at + new Vector3(way.x, way.y * 1.2f, way.z) * big;
                 Facing[q + k] = way;
                 Uv[q + k] = new Vector3(n * .37f + way.x * big, way.y * big, 1f);
-                Tone[q + k] = Shown(.62 * RC.WaveTall);
+                Tone[q + k] = Shown(.62 * RC.WaveTall, .85);
             }
         }
     }

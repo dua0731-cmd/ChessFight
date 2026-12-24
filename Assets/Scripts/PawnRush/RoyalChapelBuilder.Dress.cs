@@ -7,7 +7,8 @@ namespace ChessFight.PawnRush
     // What the Royal Chapel looks like (R1131 v4, 12-23, the user: "맵의 전체적인 디자인도 예배당에 어울리도록 배경까지 전부
     // 세부적으로 기획하고 구현해봐"; the plan is the design record's part 14): the king's feast-day morning. Cream stone rises in one
     // sweep to a blue vault strewn with gold stars, every window glows by itself, and through the clear ones stand the morning sky
-    // and the palace's towers.
+    // and the palace's towers. v8 (12-25): before the chapel a court of white marble, navy and gold under that sky itself, all water, no
+    // garden.
     //   Wear     which material each of the builder's parts wears, by its name (one table, the first match).
     //   Dress... the architecture, room by room, drawn on the walls by the mason: pictures, no colliders, never further out than
     //            a pier's shafts. Suns, stars and crowns; no cross, no chandelier, no figure.
@@ -17,7 +18,7 @@ namespace ChessFight.PawnRush
         static void Dress(CourseBuilder b, ChapelRound round)
         {
             Wear(b.parent);
-            DressBaptistery(b.parent);
+            DressCourt(b.parent);
             DressLoft(b.parent);
             DressNave(b.parent);
             DressOrgan(b.parent);
@@ -34,12 +35,13 @@ namespace ChessFight.PawnRush
         // By how a part's name begins; the first that fits.
         static readonly KeyValuePair<string, System.Func<Material>>[] Wears =
         {
-            // The baptistery.
+            // The court and the chapel's front; what wears the sky over them.
+            W("RC sky wall", () => ChapelLook.SkyCourt), W("RC sky", () => ChapelLook.Sky), W("RC front", () => ChapelLook.Wall),
             W("RC pool floor", () => ChapelLook.Blue), W("RC font rim", () => ChapelLook.Marble),
             W("RC dish candle", () => ChapelLook.Candle), W("RC dish lotus", () => ChapelLook.Gold), W("RC dish ", () => ChapelLook.Marble),
             W("RC basin lip", () => ChapelLook.Gold), W("RC angel halo", () => ChapelLook.Gold), W("RC angel candle ring", () => ChapelLook.Gold), W("RC angel candle", () => ChapelLook.Candle),
             W("RC angel wing", () => ChapelLook.Paper), W("RC angel", () => ChapelLook.Marble),
-            // The confessional screen.
+            // The screen between the doors.
             W("RC screen grille", () => ChapelLook.Gold), W("RC screen", () => ChapelLook.Wood), W("RC drum 0 grille", () => ChapelLook.Gold), W("RC drum 1 grille", () => ChapelLook.Gold), W("RC drum 2 grille", () => ChapelLook.Gold),
             // The wax chute.
             W("RC wax chute", () => ChapelLook.Wax), W("RC chute wall", () => ChapelLook.Marble), W("RC chute mass", () => ChapelLook.Marble), W("RC votive", () => ChapelLook.Votive(0, F(RC.VotiveTall))),
@@ -62,7 +64,7 @@ namespace ChessFight.PawnRush
         {
             foreach (var pair in Wears)
                 if (name.StartsWith(pair.Key)) return pair.Value();
-            if (name.Contains("shell") || name.Contains("cushion")) return ChapelLook.Velvet;
+            if (name.Contains("shell")) return ChapelLook.Velvet;
             if (name.Contains("housing")) return ChapelLook.Wood;
             if (name.StartsWith("RC drum ")) return ChapelLook.WoodPale;
             if (name.EndsWith(" cap") || name.EndsWith(" plinth") || name.EndsWith(" baluster") || name.EndsWith(" foot") || name.Contains("rail")) return ChapelLook.Marble;
@@ -141,109 +143,185 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // ------------------------------------------------------------------ ① the baptistery: water and sky
+        // ------------------------------------------------------------------ ① the fountain court: white marble, navy, gold, the open sky
 
-        static void DressBaptistery(Transform parent)
+        // An arcade on a wall, `arches` wide, the sky behind it: marble columns, a gold line over the arches, a low balustrade before
+        // the depth. `o` the middle of its sill.
+        static void Arcade(ChapelMason m, Vector3 o, Vector3 right, Vector3 outward, float half, float tall, int arches)
         {
-            var m = new ChapelMason(parent, "RC dress baptistery");
+            float pitch = 2f * half / arches, open = pitch * .5f - .24f, rise = open * 1.08f, spring = tall - rise;
+            Vector3 up = Vector3.up;
+            for (int i = 0; i < arches; i++)
+            {
+                var at = o + right * ((i - (arches - 1) * .5f) * pitch);
+                m.Fill(ChapelLook.SkyCourt, at, right, outward, ChapelMason.Opening(open, spring, rise), .02f);
+                m.Moulding(ChapelLook.Marble, at, right, outward, ChapelMason.Opening(open, spring, rise), .2f, .24f);
+                m.Moulding(ChapelLook.Gold, at, right, outward, ChapelMason.Opening(open + .2f, spring, rise + .2f), .05f, .15f);
+                if (tall < 4f) continue;
+                m.Rod(ChapelLook.Marble, at - right * open + up * .82f + outward * .1f, at + right * open + up * .82f + outward * .1f, .075f, 6);
+                for (int k = 0; k < 6; k++) m.Rod(ChapelLook.Marble, at + right * (open * ((k + .5f) / 3f - 1f)) + outward * .1f, at + right * (open * ((k + .5f) / 3f - 1f)) + outward * .1f + up * .78f, .05f, 6);
+            }
+            for (int i = 0; i <= arches; i++)
+            {
+                var foot = o + right * ((i - arches * .5f) * pitch) + outward * .2f;
+                m.Lathe(ChapelLook.Marble, foot, up, 12, new Vector2(.28f, 0f), new Vector2(.28f, .2f), new Vector2(.28f, .2f), new Vector2(.18f, .32f), new Vector2(.18f, .32f), new Vector2(.155f, spring - .4f));
+                m.Lathe(ChapelLook.Gold, foot + up * (spring - .4f), up, 12, new Vector2(.19f, 0f), new Vector2(.17f, .08f), new Vector2(.3f, .34f), new Vector2(.3f, .34f), new Vector2(.3f, .42f), new Vector2(0f, .42f));
+            }
+            Vector3 Size(float wide, float high, float deep) => new Vector3(Mathf.Abs(right.x) * wide + Mathf.Abs(outward.x) * deep, high, Mathf.Abs(right.z) * wide + Mathf.Abs(outward.z) * deep);
+            m.Box(ChapelLook.Marble, o - up * .12f + outward * .2f, Size(2f * half + .8f, .24f, .46f), Quaternion.identity);
+            m.Box(ChapelLook.Gold, o - up * .28f + outward * .1f, Size(2f * half + .7f, .07f, .26f), Quaternion.identity);
+        }
+
+        static void DressCourt(Transform parent)
+        {
+            var m = new ChapelMason(parent, "RC dress court");
             var middle = V(F(RC.FontX), 0f, F(RC.FontZ));
-            float inn = F(RC.RoomIn), corner = F(RC.RoomCorner), rim = F(RC.RimY), spring = 18f;
+            float inn = F(RC.RoomIn), corner = F(RC.RoomCorner), rim = F(RC.RimY);
             for (int i = 0; i < 8; i++)
             {
                 m.At = Matrix4x4.TRS(middle, Quaternion.Euler(0f, 45f * i, 0f), Vector3.one);
                 var wall = V(0f, 0f, inn);
-                if (i == 0)
+                bool stair = i == 1 || i == 7, foot = i == 2 || i == 6;
+                if (i == 4)
                 {
-                    // Over the door to the loft: a sun with a crown before it.
-                    m.Glory(wall + Vector3.up * 14.4f, Vector3.right, South, 1.2f, 3.3f, 28);
-                    m.Lathe(ChapelLook.Blue, wall + Vector3.up * 14.4f, South, 28, new Vector2(1.25f, 0f), new Vector2(1.25f, .16f), new Vector2(1.25f, .16f), new Vector2(0f, .2f));
-                    m.Crown(wall + Vector3.up * 13.95f + South * .34f, .62f);
-                }
-                else if (i == 4)
-                {
-                    m.Window(wall + Vector3.up * 9f, Vector3.right, South, 3.3f, 8.4f, 3, ClearGlass);
+                    Arcade(m, wall + Vector3.up * 8.6f, Vector3.right, South, 6.2f, 2.9f, 5);
                     // The entrance's frame.
                     float half = F(RC.EntryHalf), high = F(RC.EntryLintelY);
                     m.Box(ChapelLook.Marble, V(-half - .5f, high, inn - .16f), V(half + .5f, high + .5f, inn));
                     m.Box(ChapelLook.Gold, V(-half - .5f, high + .5f, inn - .22f), V(half + .5f, high + .6f, inn));
                 }
-                else m.Window(wall + Vector3.up * 5.9f, Vector3.right, South, 3.7f, 11.4f, 3, ClearGlass);
-                if (i != 4)
+                else if (i != 0)
                 {
-                    // Blue panelling between the rim and the windows' sills.
-                    float x0 = -corner, x1 = corner, y0 = i == 0 ? 13f : i == 1 ? 4.2f : i == 2 ? 2.4f : rim, y1 = 4.9f;
-                    if (i != 0) Dado(m, V(x0, 0f, inn), x1 - x0, y0, y1, South);
+                    Arcade(m, wall + Vector3.up * (stair ? 6.8f : 3.7f), Vector3.right, South, stair ? 5.7f : 7.2f, stair ? 4.6f : 7.7f, 3);
+                    // Navy panelling between the rim, or the foot of the stair, and the sills.
+                    if (!stair) Dado(m, V(-corner, 0f, inn), 2f * corner, foot ? 1.4f : rim, 3.1f, South);
                 }
-                // The corner between this wall and the next. The two over the stair: one from a corbel over the uppermost shell, one from
-                // the steps.
+                if (i != 0)
+                {
+                    m.Box(ChapelLook.Marble, V(-corner - .1f, CorniceY - .42f, inn - .42f), V(corner + .1f, CorniceY + .03f, inn + .02f));
+                    m.Box(ChapelLook.Gold, V(-corner - .1f, CorniceY - .54f, inn - .3f), V(corner + .1f, CorniceY - .42f, inn));
+                    // On the cornice, before the sky: gilded balls on their posts.
+                    for (int k = -1; k <= 1; k++)
+                    {
+                        var post = V(k * corner * .5f, CorniceY, inn - .22f);
+                        m.Box(ChapelLook.Marble, post + Vector3.up * .3f, V(.34f, .6f, .34f), Quaternion.identity);
+                        m.Ball(ChapelLook.Gold, post + Vector3.up * .8f, .22f);
+                    }
+                }
+                // The corner between this wall and the next; over the two stairs' heads the jars hang there.
+                if (i == 0 || i == 7) continue;
                 m.At = Matrix4x4.TRS(middle, Quaternion.Euler(0f, 45f * i + 22.5f, 0f), Vector3.one);
-                var nook = V(0f, i == 0 ? 6.62f : i == 1 ? F(RC.StairY(67.5)) - .1f : rim, inn / Mathf.Cos(22.5f * Mathf.Deg2Rad) - .12f);
-                m.Pier(nook, spring + .1f, .34f, South);
-                if (i == 0)
-                {
-                    m.Lathe(ChapelLook.Marble, nook + Vector3.down * .5f, Vector3.up, 16, new Vector2(0f, 0f), new Vector2(.1f, .01f), new Vector2(.3f, .14f), new Vector2(.62f, .36f), new Vector2(.62f, .36f), new Vector2(.7f, .38f), new Vector2(.7f, .5f), new Vector2(.7f, .5f), new Vector2(0f, .5f));
-                    m.Ball(ChapelLook.Gold, nook + Vector3.down * .52f + South * .06f, .1f);
-                }
+                var nook = V(0f, i == 1 || i == 6 ? F(RC.StairY(67.5)) - .1f : rim, inn / Mathf.Cos(22.5f * Mathf.Deg2Rad) - .12f);
+                m.Pier(nook, CorniceY - .4f, .34f, South);
+                nook.y = CorniceY;
+                m.Box(ChapelLook.Marble, nook + V(0f, .45f, -.25f), V(.62f, .9f, .62f), Quaternion.identity);
+                m.Lathe(ChapelLook.Blue, nook + V(0f, .9f, -.25f), Vector3.up, 8, new Vector2(.42f, 0f), new Vector2(.2f, .8f), new Vector2(0f, 1.9f));
+                m.Ball(ChapelLook.Gold, nook + V(0f, 2.85f, -.25f), .15f);
             }
             m.At = Matrix4x4.identity;
-            m.Dome(middle + Vector3.up * spring, inn, 9.4f, 8, 2.4f);
-            // The ring of light at the crown: the sky, and a gilded sun's rays round it.
-            float crown = spring + 9.4f * ChapelMason.Arch(2.4f / inn);
-            m.Lathe(ChapelLook.Sky, middle + Vector3.up * (crown + .3f), Vector3.down, 24, new Vector2(2.9f, 0f), new Vector2(0f, .001f));
-            for (int k = 0; k < 16; k++)
-            {
-                var way = Quaternion.Euler(0f, k * 22.5f, 0f) * Vector3.forward;
-                var side = new Vector3(way.z, 0f, -way.x);
-                var c = middle + Vector3.up * (crown - .15f);
-                m.Face(ChapelLook.Gold, c + way * 2.3f - side * .2f, c + way * 2.3f + side * .2f, c + way * (k % 2 == 0 ? 4.4f : 3.6f) - Vector3.up * .15f);
-            }
-            // A gold line round the pool's rim, and on the balcony's edges.
-            var pool = new List<Vector3>();
+            DressFront(m);
+            // A gold line round the pool, and on the terrace's front edge.
             double gapA = System.Math.Asin(RC.EntryHalf / RC.WaterR) * RC.Rad;
-            for (double a = 180 + gapA; a < 367; a += 5) pool.Add(OnPlan(P(a, RC.WaterR), F(RC.RimY)));
-            m.Tube(ChapelLook.Gold, pool, .07f);
+            for (int side = 0; side < RC.StairCount; side++)
+            {
+                foreach (var part in new[] { (from: 6.0, to: RC.LandingA0, y: RC.RimY), (from: RC.LandingA1, to: 180 - gapA, y: RC.RimY) })
+                {
+                    var line = new List<Vector3>();
+                    int steps = Mathf.CeilToInt(F(part.to - part.from) / 5f);
+                    for (int k = 0; k <= steps; k++) line.Add(OnPlan(Handed(P(part.from + (part.to - part.from) * k / steps, RC.WaterR), side), F(part.y)));
+                    m.Tube(ChapelLook.Gold, line, .07f);
+                }
+            }
+            float gap = F(RC.JetGapHalf), at = F(RC.TerraceZ0), loft = F(RC.LoftY);
+            m.Box(ChapelLook.Gold, V(-gap, loft - .1f, at - .03f), V(gap, loft + .006f, at + .03f));
+            m.Box(ChapelLook.Marble, V(-F(RC.TerraceHalf) - .1f, loft - .5f, at - .14f), V(F(RC.TerraceHalf) + .1f, loft - .22f, at));
+            for (int k = 0; k < 7; k++) Star(m, V((k - 3) * 2f, loft - 1.5f, at), Vector3.right, South, .42f);
             m.Raise();
+        }
+
+        // The chapel's front: a pointed hood on two columns over each door, in it the works that turn the door (Works); over them its
+        // gable with a sun and a crown, a turret with a navy spire at either corner.
+        static void DressFront(ChapelMason m)
+        {
+            float z = F(RC.FacadeZ), loft = F(RC.LoftY), head = loft + F(RC.DoorTall), door = F(RC.DoorHalf), wide = F(RC.RoomCorner);
+            Vector3 up = Vector3.up, right = Vector3.right;
+            Material gold = ChapelLook.Gold, marble = ChapelLook.Marble;
+            for (int k = 0; k < RC.DrumCount; k++)
+            {
+                var o = V(F(RC.DrumX[k]), head, z);
+                const float half = 2.2f, spring = 2f, rise = 2.5f;
+                m.Fill(ChapelLook.Blue, o, right, South, ChapelMason.Opening(half, spring, rise), .02f);
+                m.Moulding(marble, o, right, South, ChapelMason.Opening(half, spring, rise), .3f, .34f);
+                m.Moulding(gold, o, right, South, ChapelMason.Opening(half + .3f, spring, rise + .3f), .07f, .2f);
+                m.Box(marble, V(o.x - half - .3f, head, z - .3f), V(o.x + half + .3f, head + .26f, z));
+                m.Box(gold, V(o.x - half - .3f, head + .26f, z - .2f), V(o.x + half + .3f, head + .33f, z));
+                foreach (int s in new[] { -1, 1 })
+                {
+                    var foot = V(o.x + s * (door + .32f), loft, z - .16f);
+                    m.Lathe(marble, foot, up, 12, new Vector2(.27f, 0f), new Vector2(.27f, .28f), new Vector2(.27f, .28f), new Vector2(.17f, .42f), new Vector2(.17f, .42f), new Vector2(.15f, F(RC.DoorTall) - .45f));
+                    m.Lathe(gold, foot + up * (F(RC.DoorTall) - .45f), up, 12, new Vector2(.19f, 0f), new Vector2(.17f, .08f), new Vector2(.29f, .36f), new Vector2(.29f, .36f), new Vector2(.29f, .45f), new Vector2(0f, .45f));
+                    Star(m, o + right * s * 1.55f + up * 2.6f + South * .03f, right, South, .24f);
+                }
+            }
+            // The gable.
+            const float Apex = 7.2f;
+            var foot0 = V(0f, FrontTop, z);
+            m.Fill(ChapelLook.Wall, foot0, right, South, new List<Vector2> { new Vector2(-wide, 0f), new Vector2(0f, Apex), new Vector2(wide, 0f) }, .04f);
+            m.Moulding(marble, foot0, right, South, new List<Vector2> { new Vector2(-wide, 0f), new Vector2(0f, Apex), new Vector2(wide, 0f) }, .4f, .4f);
+            m.Moulding(gold, foot0, right, South, new List<Vector2> { new Vector2(-wide, .42f), new Vector2(0f, Apex + .42f), new Vector2(wide, .42f) }, .09f, .46f);
+            m.Box(marble, V(-wide, FrontTop - .32f, z - .34f), V(wide, FrontTop + .06f, z));
+            m.Box(gold, V(-wide, FrontTop - .42f, z - .24f), V(wide, FrontTop - .32f, z));
+            m.Crown(V(0f, FrontTop + Apex + .5f, z - .2f), .7f);
+            var sun = V(0f, FrontTop + 2.75f, z - .04f);
+            m.Glory(sun, right, South, 1f, 2.35f, 28);
+            m.Lathe(ChapelLook.Blue, sun, South, 28, new Vector2(1.05f, 0f), new Vector2(1.05f, .16f), new Vector2(1.05f, .16f), new Vector2(0f, .2f));
+            m.Crown(sun + V(0f, -.36f, -.32f), .52f);
+            // The turrets.
+            foreach (int s in new[] { -1, 1 })
+            {
+                var at = V(s * (wide - .55f), CorniceY + .9f, z - .3f);
+                m.Lathe(marble, at + up * -.9f, up, 16, new Vector2(0f, 0f), new Vector2(.2f, .03f), new Vector2(.55f, .3f), new Vector2(1f, .75f), new Vector2(1f, .75f), new Vector2(1.08f, .78f), new Vector2(1.08f, .95f), new Vector2(1.08f, .95f), new Vector2(0f, .95f));
+                m.Lathe(ChapelLook.Wall, at, up, 16, new Vector2(.95f, 0f), new Vector2(.95f, 6.1f));
+                m.Lathe(marble, at + up * 6.1f, up, 16, new Vector2(.95f, 0f), new Vector2(1.15f, .2f), new Vector2(1.15f, .2f), new Vector2(1.15f, .46f), new Vector2(1.15f, .46f), new Vector2(0f, .46f));
+                m.Lathe(gold, at + up * 3f, up, 16, new Vector2(.95f, 0f), new Vector2(1.02f, .05f), new Vector2(1.02f, .15f), new Vector2(.95f, .2f));
+                m.Lathe(ChapelLook.Blue, at + up * 6.56f, up, 8, new Vector2(1.12f, 0f), new Vector2(.62f, 1.7f), new Vector2(.12f, 4.4f), new Vector2(0f, 4.45f));
+                m.Ball(gold, at + up * 11.1f, .2f);
+                var window = at + South * .9f + up * 3.7f;
+                m.Fill(ChapelLook.Blue, window, right, South, ChapelMason.Opening(.24f, 1f, .32f), .07f);
+                m.Moulding(gold, window, right, South, ChapelMason.Opening(.24f, 1f, .32f), .06f, .12f);
+            }
         }
 
         static Vector3 OnPlan(Vector2 p, float y) => new Vector3(p.x, y, p.y);
 
-        // ------------------------------------------------------------------ ② the confessional: velvet and walnut
+        // ------------------------------------------------------------------ ② behind the three doors: velvet and walnut
 
         static void DressLoft(Transform parent)
         {
             var m = new ChapelMason(parent, "RC dress loft");
-            float half = F(RC.LoftHalf), z0 = F(RC.RoomZ1 + RC.WallThick), z1 = F(RC.NaveZ0), y = F(RC.LoftY), spring = y + 7.4f, mid = (z0 + z1) * .5f;
+            float half = F(RC.LoftHalf), z0 = F(RC.FacadeZ + RC.WallThick), z1 = F(RC.NaveZ0), y = F(RC.LoftY), spring = y + 7.4f, mid = (z0 + z1) * .5f, back = F(RC.ScreenZ + RC.ScreenThick / 2);
             m.Vault(V(0f, spring, mid), half, (z1 - z0) * .5f, 5f, .14f);
             foreach (int s in new[] { -1, 1 })
             {
                 var outward = s < 0 ? East : West;
                 foreach (float z in new[] { z0 + .02f, z1 - .1f }) m.Pier(V(s * half, y, z), spring + .1f, .3f, outward);
-                // Small coloured windows in the side walls, velvet either side of each.
-                foreach (float z in new[] { 37.6f, 42.8f })
+                // A small coloured window in either side wall of the porch, velvet either side of it.
+                var at = V(s * half, y + 2f, (back + z1) * .5f);
+                m.Window(at, RightOf(outward), outward, .85f, 4f, 1, Stained);
+                foreach (int k in new[] { -1, 1 })
                 {
-                    var at = V(s * half, y + 2f, z);
-                    m.Window(at, RightOf(outward), outward, .85f, 4f, 1, Stained);
-                    foreach (int k in new[] { -1, 1 })
-                    {
-                        Vector3 a = at + V(0f, 4.3f, k * 1.35f - .45f), c = at + V(0f, 4.3f, k * 1.35f + .45f);
-                        m.Drape(ChapelLook.Velvet, a, c, y + .1f, outward, .09f, outward.x * k < 0f ? .9f : -.9f);
-                        m.Rod(ChapelLook.Gold, a + outward * .12f, c + outward * .12f, .05f);
-                    }
+                    Vector3 a = at + V(0f, 4.3f, k * 1.35f - .45f), c = at + V(0f, 4.3f, k * 1.35f + .45f);
+                    m.Drape(ChapelLook.Velvet, a, c, y + .1f, outward, .09f, outward.x * k < 0f ? .9f : -.9f);
+                    m.Rod(ChapelLook.Gold, a + outward * .12f, c + outward * .12f, .05f);
                 }
             }
-            // On the screen: a crown over the middle drum, velvet looped over each.
-            float face = F(RC.ScreenZ - RC.ScreenThick / 2), top = y + F(RC.ScreenTall);
-            m.Box(ChapelLook.Gold, V(-half, top - .02f, face - .12f), V(half, top + .14f, face + F(RC.ScreenThick) + .12f));
+            // On the screen, seen from the porch: a gilded top, a crown over the middle door, a column either side of each.
+            float top = y + F(RC.ScreenTall);
+            m.Box(ChapelLook.Gold, V(-half, top - .02f, back - F(RC.ScreenThick) - .12f), V(half, top + .14f, back + .12f));
             m.Crown(V(0f, top + .15f, F(RC.ScreenZ)), .85f);
             for (int k = 0; k < RC.DrumCount; k++)
-            {
-                float x = F(RC.DrumX[k]);
                 foreach (int s in new[] { -1, 1 })
-                {
-                    float w = s * F(RC.HousingOut);
-                    m.Lathe(ChapelLook.Gold, V(x + w, y, face - .06f), Vector3.up, 10, new Vector2(.13f, 0f), new Vector2(.13f, .3f), new Vector2(.08f, .4f), new Vector2(.08f, 3.2f), new Vector2(.14f, 3.36f), new Vector2(.14f, 3.5f), new Vector2(0f, 3.62f));
-                }
-            }
+                    m.Lathe(ChapelLook.Gold, V(F(RC.DrumX[k]) + s * F(RC.HousingOut), y, back + .06f), Vector3.up, 10, new Vector2(.13f, 0f), new Vector2(.13f, .3f), new Vector2(.08f, .4f), new Vector2(.08f, 3.2f), new Vector2(.14f, 3.36f), new Vector2(.14f, 3.5f), new Vector2(0f, 3.62f));
             // The arch toward the nave, over the porch.
             Spandrel(m, V(0f, y - .2f, z1 + .06f), Vector3.right, South, half - .75f, spring - y - .4f, 5.4f, half, F(RC.ShellTop) - y, .3f);
             m.Raise();
@@ -252,7 +330,7 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ ③⑤ the nave: the starry hall
 
         // The nave's bays along z, the last one round the rose window.
-        static readonly float[] Bays = { 45.4f, 59.4f, 73.6f, 92f };
+        static readonly float[] Bays = { F(RC.NaveZ0), F(RC.NaveZ0) + 14f, F(RC.NaveZ0) + 28.2f, F(RC.NaveZ1) };
         const float NaveSpring = 16.4f, NaveRise = 12.6f;
 
         static void DressNave(Transform parent)
@@ -270,14 +348,14 @@ namespace ChessFight.PawnRush
             m.Window(V(x0, gallery + 2.1f, (Bays[0] + Bays[1]) * .5f), RightOf(East), East, 4.4f, 15.2f, 3, ClearGlass);
             m.Window(V(x0, F(RC.GrilleTop) + 1f, (Bays[1] + Bays[2]) * .5f), RightOf(East), East, 4.4f, 12.2f, 3, ClearGlass);
             m.Window(V(x1, 4.4f, (Bays[1] + Bays[2]) * .5f), RightOf(West), West, 4.6f, 20f, 3, ClearGlass);
-            m.Window(V(x1, 9f, 55.3f), RightOf(West), West, 1.9f, 12.5f, 2, Stained);
+            m.Window(V(x1, 9f, z0 + 9.9f), RightOf(West), West, 1.9f, 12.5f, 2, Stained);
             m.Window(V((x0 - F(RC.LoftHalf)) * .5f, gallery + 2.4f, z0), RightOf(North), North, 6.2f, 15.4f, 4, Stained);
             m.Window(V((x0 + F(RC.ArchX0)) * .5f + .6f, 3.4f, z1), RightOf(South), South, 6.4f, 21.5f, 4, Stained);
             // Panelling: along the west gallery, and round the floor.
             Dado(m, V(x0, 0f, F(RC.GalleryZ1)), F(RC.GalleryZ1) - z0, gallery, gallery + 1.5f, East);
             Dado(m, V(F(RC.OrganX), 0f, z1), F(RC.ArchX0) - F(RC.OrganX), nave, nave + 3.4f, South);
             Dado(m, V(F(RC.ArchX0), 0f, z1), x1 - F(RC.ArchX0), nave, nave + 3.4f, South);
-            Dado(m, V(x1, 0f, z1), z1 - 51.5f, nave, nave + 3.4f, West);
+            Dado(m, V(x1, 0f, z1), z1 - z0 - 6.1f, nave, nave + 3.4f, West);
             // The rose window's own frame: a ring of marble and gold, a small sun at each quarter.
             var rose = V(x1, F(RC.WindowY), F(RC.WindowZ));
             float outer = F(RC.PetalOut) + .55f;

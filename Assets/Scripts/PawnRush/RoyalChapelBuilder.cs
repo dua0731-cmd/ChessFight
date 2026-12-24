@@ -11,17 +11,19 @@ namespace ChessFight.PawnRush
     // of three proposed round their own two courses ("가안으로", Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md 3;
     // PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md); v4 (12-23): the organ in two acts and the censers ("그렇게 지어보고"), and the whole
     // chapel dressed, no longer grey; v5 (12-24): the votive candles' pinball table, the organ's keyboards and the censers' cradle
-    // ("권장안으로 지어"); v6 (12-24): waves of hot wax down the stair after the font, and shells to stand behind ("촛농 물결로") -
-    // one way through three rooms, the nave crossed twice, as an X:
-    //   ① the baptistery: the entry balcony (CP0), the font's two rings of candle dishes and the angel's jet (ChapelDish,
-    //   ChapelFont), the east landing (CP1), the stair the great candle's wax runs down, from shell to shell (ChapelWave), the north
-    //   balcony (CP2) -> ② the confessional screen: three revolving drums (ChapelDrum) -> the porch (CP3) -> ③ the slope of votive
-    //   candles down across the nave to the north-west (ChapelVotives, ChapelWaxFlow) -> the nave's floor (CP4) -> ④ the organ on
-    //   the west wall: up its three keyboards on the keys that sound (ChapelKey, ChapelKeyboards) to the ledge and its walk (CP5),
-    //   then south from trumpet to trumpet while they play (ChapelTrumpets) -> the west gallery (CP6) -> ⑤ the bridge of light back
+    // ("권장안으로 지어"); v6 (12-24): waves of hot wax down the stair after the font, and shells to stand behind ("촛농 물결로"); v8
+    // (12-25): a fountain court before the chapel, clear water instead of the wax, the drums as its doors, the censers swinging across
+    // the way ("이대로 지어") - one way through three rooms, the nave crossed twice, as an X:
+    //   ① the fountain court under the open sky: the entry balcony (CP0), the font's two rings of candle dishes and its wide ring of
+    //   shells, the angel's jet (ChapelDish, ChapelFont), the east or the west landing (CP1, CP2), the stair there down which a great
+    //   jar's water comes in waves, from shell to shell (ChapelWave), the terrace (CP3) -> ② the chapel's front, its three revolving
+    //   doors (ChapelDrum) -> the porch (CP4) -> ③ the slope of votive
+    //   candles down across the nave to the north-west (ChapelVotives, ChapelWaxFlow) -> the nave's floor (CP5) -> ④ the organ on
+    //   the west wall: up its three keyboards on the keys that sound (ChapelKey, ChapelKeyboards) to the ledge and its walk (CP6),
+    //   then south from trumpet to trumpet while they play (ChapelTrumpets) -> the west gallery (CP7) -> ⑤ the bridge of light back
     //   over the nave to the north-east, its panes solid only where the rose window's light falls (ChapelRose), an island half way
-    //   (CP7) -> the east gallery (CP8) -> ⑥ seven great censers in a row over the crossing's depth, Newton's cradle (ChapelCenser,
-    //   ChapelCradle) -> the altar's foot (CP9) -> ⑦ the altar steps, the crown arch, the gate.
+    //   (CP8) -> the east gallery (CP9) -> ⑥ seven great censers in a row over the crossing's depth, swinging from side to side
+    //   (ChapelCenser) -> the altar's foot (CP10) -> ⑦ the altar steps, the crown arch, the gate.
     //   Whoever falls into the font's water, or anywhere more than FallRespawn, goes back to his checkpoint.
     // Section frame: x across (east +), y up, +z north, metres; entry (0, 0, 0) in the middle of the threshold, exit
     // (RC.ExitX, ExitY, ExitZ), exit yaw 0. Every extent and timing a device, a validator or a bot also reads is
@@ -32,26 +34,29 @@ namespace ChessFight.PawnRush
     //   Late_3-6_RoyalChapel (RoyalChapelSection, PawnRushSection)
     //     Content (ChapelRound: the round's seed)   built inactive and switched on at the end (Build)
     //       RC ...                 every solid and picture; every solid is NoClimb: nothing in the chapel is climbed
-    //       RC font                ChapelFont; under it RC dish 0 .. 14 (ChapelDish, kinematic bodies)
-    //       RC baptistery stair    its wedges, never drawn: the steps are the mason's (RC dress stair); RC stair rail, unseen, its balustrade too
-    //       RC scallop 0 .. 4      the shells on the stair, each a small thing of its own with its solid and its picture
-    //       RC great candle        over the stair's head; its flame and its brim (Cue great flame, Cue great brim) are ChapelWave's to move
-    //       RC wax wave            ChapelWave: the wave on the steps and the wax falling to them, meshes it draws
-    //       RC drum 0 .. 2         ChapelDrum: its rotor (a kinematic body: floor, grid wall, shell) and its static housing
+    //       RC court ..., RC sky ...   the court's walls up to their cornice, and over it what wears the sky
+    //       RC front ...           the chapel's front, open before each door; RC terrace before it
+    //       RC font                ChapelFont; under it RC dish 0 .. 29 (ChapelDish, kinematic bodies; from 15 on the wide ring's shells)
+    //       RC water stair E, W    its wedges, never drawn: the steps are the mason's (RC dress stair); RC stair rail, unseen, its balustrade too
+    //       RC scallop E0 .. W4    the shells on the stairs, each a small thing of its own with its solid and its picture
+    //       RC water wave E, W     ChapelWave: the jar over the stair's head (RC jar), the wave on the steps and the water falling to them,
+    //                              meshes it draws (the west one's in a root turned over)
+    //       RC drum 0 .. 2         a door: its rotor (ChapelDrum, a kinematic body: floor, grid wall, shell) and its static housing;
+    //                              RC works 0 .. 2, over it on the front: the bowl, the water wheel, the lamp
     //       RC chute frame         the chute's side walls and the mass under it
     //       RC votives             ChapelVotives: the pierced slope, RC votive 0 .. 14, the open sockets
     //       RC organ frame         ChapelKeyboards: the organ's first act; under it RC organ key 0 .. 23 (ChapelKey, kinematic bodies), RC organ strip 0, 1
     //       RC trumpets            ChapelTrumpets: the trembling horns; what is stood on is RC trumpet 0 .. 5, still
     //       RC light bridge        ChapelRose: the lattice, its panes, the light's patches and rays
     //       RC rose window         the window's pictures and its wheel of shutters
-    //       RC censer frame        ChapelCradle: the way over the crossing; under it RC censer 0 .. 6 (ChapelCenser, kinematic bodies)
+    //       RC censer frame        the way over the crossing: its two ledges, RC censer 0 .. 6 (ChapelCenser, kinematic bodies), their smoke (ChapelSmoke)
     //       RC dress ...           what the chapel looks like: meshes the mason built, no colliders
     //       Cue ...                every gameplay cue (ChapelCue lamps, red and green that glow by themselves; the light, the water)
     //       Label ...              the signs
-    //       CP0 .. CP9, RC kill volume ..., ProgressPath, RC meant gap ..., Start
+    //       CP0 .. CP10, RC kill volume ..., ProgressPath, RC meant gap ..., Start
     //
-    // The partials: this file (Build, the names, the vocabulary), Font (①), Stair (the stair after it, its candle, its shells),
-    // Loft (②, the porch), Nave (③, the nave), Organ (④), Light (⑤ and the galleries), Crossing (⑥), Altar (⑦), Course
+    // The partials: this file (Build, the names, the vocabulary), Font (①, the court, the chapel's front), Stair (the stairs after it, their
+    // jars, their shells), Loft (②, the porch), Nave (③, the nave), Organ (④), Light (⑤ and the galleries), Crossing (⑥), Altar (⑦), Course
     // (checkpoints, kill volumes, the progress path, the beats, the signs) and Dress (the look: which material each part wears, and
     // the architecture zone by zone).
     //
@@ -74,8 +79,8 @@ namespace ChessFight.PawnRush
             var b = new CourseBuilder(RoyalVaultLook.Kit, content.transform);
 
             Shell(b);
-            Baptistery(b, round);
-            Loft(b);
+            Court(b, round);
+            Loft(b, round);
             Nave(b, round);
             Organ(b, round);
             WestGallery(b);
@@ -97,7 +102,7 @@ namespace ChessFight.PawnRush
                 r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             }
             content.AddComponent<ChapelPawnShade>();
-            if (Application.isPlaying) content.AddComponent<RoyalChapelSound>();   // v5: the organ, the glasses, the cradle's clack
+            if (Application.isPlaying) content.AddComponent<RoyalChapelSound>();   // v5: the organ, the glasses; v8: the water, the doors, the censers
 
             chapel.GetComponent<PawnRushSection>().Describe(RoyalChapelSection.Id, RoyalChapelSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalChapelSection.Entry, RoyalChapelSection.Exit, 0f, Beats());
@@ -108,13 +113,20 @@ namespace ChessFight.PawnRush
 
         public static class Names
         {
-            public const string Balcony = "RC entry balcony", Pool = "RC pool floor", Rim = "RC font rim", Landing = "RC east landing", Stair = "RC baptistery stair", StairRail = "RC stair rail", Candle = "RC great candle", Wave = "RC wax wave",
-                                NorthBalcony = "RC north balcony", Font = "RC font", Water = "RC kill volume (font)", Basin = "RC angel basin", Loft = "RC loft", Porch = "RC porch",
+            public const string Balcony = "RC entry balcony", Pool = "RC pool floor", Rim = "RC font rim", Terrace = "RC terrace", Font = "RC font", Water = "RC kill volume (font)", Basin = "RC angel basin", Loft = "RC loft", Porch = "RC porch",
                                 NaveFloor = "RC nave floor", ChuteFrame = "RC chute frame", Chute = "RC wax chute", Votives = "RC votives", OrganFrame = "RC organ frame",
                                 OrganLedge = "RC organ ledge", OrganStrip = "RC organ strip", Trumpets = "RC trumpets", WestGallery = "RC west gallery", Light = "RC light bridge", Rose = "RC rose window", EastGallery = "RC east gallery",
                                 Bridge = "RC censer frame", AltarFoot = "RC altar foot", Steps = "RC altar steps", Platform = "RC exit platform";
             public static string Dish(int k) => "RC dish " + k;
-            public static string Scallop(int k) => "RC scallop " + k;
+            // On the east stair (side 0) or the west one (1).
+            public static string Landing(int side) => side == 0 ? "RC east landing" : "RC west landing";
+            public static string Stair(int side) => "RC water stair " + Hand(side);
+            public static string StairRail(int side) => "RC stair rail " + Hand(side);
+            public static string Jar(int side) => "RC jar " + Hand(side);
+            public static string Wave(int side) => "RC water wave " + Hand(side);
+            public static string Scallop(int side, int k) => "RC scallop " + Hand(side) + k;
+            // Before the first censer (0) and after the last (1).
+            public static string CenserLedge(int end) => "RC censer ledge " + end;
             public static string Votive(int i) => "RC votive " + i;
             public static string Key(int i) => "RC organ key " + i;
             public static string Trumpet(int k) => "RC trumpet " + k;
@@ -125,7 +137,7 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the shell
 
-        // The rooms behind the baptistery (its own walls: Font): the nave, the crossing and the altar's room - their outer walls,
+        // The rooms behind the court (its own walls: Font): the nave, the crossing and the altar's room - their outer walls,
         // the wall with the arch between the nave and the crossing, their floors (the crossing's far below the censers), a
         // shadowless roof over everything. Where the map test drops the pawn: "Start".
         static void Shell(CourseBuilder b)
@@ -157,8 +169,9 @@ namespace ChessFight.PawnRush
             Block(b, "RC wall N-E", g1, ax1 + wall, under, top, az1, az1 + wall);
             Block(b, "RC gate lintel", g0, g1, exit + F(RC.GateTall), top, az1, az1 + wall);
             Block(b, "RC gate foot", g0, g1, under, exit - SlabDeep, az1, az1 + wall);
-            float room = F(RC.RoomIn) + wall;
-            Shadowless(Picture(b, "RC roof S", V(-room, top, -wall), V(room, top + .5f, nz0 - wall)));
+            float room = F(RC.RoomIn) + wall, front = F(RC.FacadeZ);
+            Shadowless(Picture(b, "RC sky roof", V(-room, top, -wall), V(room, top + .5f, front + .1f)));
+            Shadowless(Picture(b, "RC roof S", V(-loft - wall, top, front + .1f), V(loft + wall, top + .5f, nz0 - wall)));
             Shadowless(Picture(b, "RC roof N", V(nx0 - wall, top, nz0 - wall), V(loft + wall, top + .5f, az1 + wall)));
 
             var start = new GameObject("Start").transform;
@@ -324,7 +337,7 @@ namespace ChessFight.PawnRush
             if (renderer != null) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        // A cue lamp (a ball, painted by ChapelCue) showing `state`.
+        // A cue lamp (a ball, painted by ChapelCue) showing `state`; `amber`: its warning is a steady amber, "the next one".
         static GameObject Lamp(Transform parent, string name, Vector3 at, float diameter, System.Func<RC.Cue> state)
         {
             var lamp = YardKit.Ball(parent, name, at, diameter, ChapelLook.CueRed, Solid.None);
@@ -332,11 +345,11 @@ namespace ChessFight.PawnRush
             return lamp;
         }
 
-        // A lamp on the clock (the trumpets').
-        static GameObject ClockLamp(Transform parent, string name, Vector3 at, float diameter, System.Func<double, RC.Cue> state)
+        // A lamp on the clock (the trumpets', the doors').
+        static GameObject ClockLamp(Transform parent, string name, Vector3 at, float diameter, System.Func<double, RC.Cue> state, bool amber = false)
         {
             var lamp = YardKit.Ball(parent, name, at, diameter, ChapelLook.CueRed, Solid.None);
-            lamp.AddComponent<ChapelCue>().Configure(state);
+            lamp.AddComponent<ChapelCue>().Configure(state, amber);
             return lamp;
         }
 
