@@ -95,18 +95,41 @@ namespace ChessFight.PawnRush
             Spray(since, number);
         }
 
-        // A drop: twelve points, twenty faces.
-        const float Gold = .525731f, Gilt = .850651f;
-        static readonly Vector3[] Round =
+        // A drop: a ball, its top, DropRings rings of DropSides points and its foot.
+        const int DropSides = 10, DropRings = 3;
+        static readonly Vector3[] Round = Ball();
+        static readonly int[] RoundFaces = BallFaces();
+
+        static Vector3[] Ball()
         {
-            new Vector3(-Gold, Gilt, 0f), new Vector3(Gold, Gilt, 0f), new Vector3(-Gold, -Gilt, 0f), new Vector3(Gold, -Gilt, 0f), new Vector3(0f, -Gold, Gilt), new Vector3(0f, Gold, Gilt),
-            new Vector3(0f, -Gold, -Gilt), new Vector3(0f, Gold, -Gilt), new Vector3(Gilt, 0f, -Gold), new Vector3(Gilt, 0f, Gold), new Vector3(-Gilt, 0f, -Gold), new Vector3(-Gilt, 0f, Gold),
-        };
-        static readonly int[] RoundFaces =
+            var ball = new Vector3[DropSides * DropRings + 2];
+            ball[0] = Vector3.up;
+            ball[ball.Length - 1] = Vector3.down;
+            for (int i = 0; i < DropRings; i++)
+                for (int k = 0; k < DropSides; k++)
+                {
+                    double low = Math.PI * (i + 1) / (DropRings + 1), round = 2 * Math.PI * (k + i * .5) / DropSides;
+                    ball[1 + i * DropSides + k] = new Vector3((float)(Math.Sin(low) * Math.Sin(round)), (float)Math.Cos(low), (float)(Math.Sin(low) * Math.Cos(round)));
+                }
+            return ball;
+        }
+
+        static int[] BallFaces()
         {
-            0, 5, 11, 0, 1, 5, 0, 7, 1, 0, 10, 7, 0, 11, 10, 1, 9, 5, 5, 4, 11, 11, 2, 10, 10, 6, 7, 7, 8, 1,
-            3, 4, 9, 3, 2, 4, 3, 6, 2, 3, 8, 6, 3, 9, 8, 4, 5, 9, 2, 11, 4, 6, 10, 2, 8, 7, 6, 9, 1, 8,
-        };
+            var ball = new List<int>();
+            int last = DropSides * DropRings + 1;
+            for (int k = 0; k < DropSides; k++)
+            {
+                int next = (k + 1) % DropSides;
+                ball.AddRange(new[] { 0, 1 + k, 1 + next, last, last - DropSides + next, last - DropSides + k });
+                for (int i = 0; i + 1 < DropRings; i++)
+                {
+                    int up = 1 + i * DropSides, down = up + DropSides;
+                    ball.AddRange(new[] { up + k, down + k, up + next, up + next, down + k, down + next });
+                }
+            }
+            return ball.ToArray();
+        }
 
         static double Hash(double n)
         {
@@ -138,10 +161,9 @@ namespace ChessFight.PawnRush
             // Where along the stair the front stands and the crest behind it, in each column, and how high that is, by the crest's full height.
             for (int k = 1; k < face.Columns; k++)
             {
-                double r = RC.StairIn + .02 + (wallAtFront - RC.StairIn - .02) * (Math.Max(0, k - Skirt) / (Across - 1.0));
-                feet[k] = RC.WavePlace(front, 0, r, wallAtFront);
-                crests[k] = RC.WavePlace(front, CurlBehind[curl - 1], r, wallAtFront);
-                sizes[k] = RC.Clamp01(RC.WaveCrest(feet[k] + .2, r, wallAtFront) / RC.WaveTall);
+                feet[k] = Place(front, 0, k, wallAtFront, out double r, out double wall);
+                crests[k] = Place(front, CurlBehind[curl - 1], k, wallAtFront, out _, out _);
+                sizes[k] = RC.Clamp01(RC.WaveCrest(feet[k] + .2, r, wall) / RC.WaveTall);
             }
             for (int i = 0; i < face.Rows; i++)
             {
@@ -204,6 +226,22 @@ namespace ChessFight.PawnRush
                 }
             }
             Turn(rail);
+        }
+
+        // WavePlace in a column of the face, its place across the stair by the wall where it comes out (the wall comes and goes in the room's
+        // corners).
+        static double Place(double front, double behind, int k, double wallAtFront, out double r, out double wall)
+        {
+            double part = Math.Max(0, k - Skirt) / (Across - 1.0), s = front;
+            wall = wallAtFront;
+            r = 0;
+            for (int turn = 0; turn < 2; turn++)
+            {
+                if (turn > 0) wall = RC.WallAt(RC.StairAngle(s));
+                r = RC.StairIn + .02 + (wall - RC.StairIn - .02) * part;
+                s = RC.WavePlace(front, behind, r, wall);
+            }
+            return s;
         }
 
         // What there is to know of a place of the face but for the time: `column` of Across across the stair, S up it. Behind its crest the
@@ -325,7 +363,7 @@ namespace ChessFight.PawnRush
                     head = Fallen((behind - .25) / RC.WaveSpeed);
                     tail = Fallen((behind - till) / RC.WaveSpeed);
                 }
-                double tongue = .5 + .28 * Math.Sin(s * 6.7 + number * 1.9) + .22 * Math.Sin(s * 15.1 - number);
+                double tongue = .5 + .28 * Math.Sin(s * 6.7 + number * 1.9) + .22 * Math.Sin(s * 10.3 - number);
                 for (int j = 0; j < fall.Columns; j++)
                 {
                     int q = fall.First + i * fall.Columns + j;
@@ -389,7 +427,7 @@ namespace ChessFight.PawnRush
             for (int k = 0; k < Round.Length; k++)
             {
                 var way = Round[k];
-                At[q + k] = at + way * big;
+                At[q + k] = at + new Vector3(way.x, way.y * 1.2f, way.z) * big;
                 Facing[q + k] = way;
                 Uv[q + k] = new Vector3(n * .37f + way.x * big, way.y * big, 1f);
                 Tone[q + k] = Shown(.62 * RC.WaveTall);

@@ -857,13 +857,13 @@ namespace ChessFight.PawnRush.Editor
                 if (NoCapture || turn != 0) return;
                 string name = "waves_" + kind.ToString("00") + "_" + v.what.Replace(" ", "_").Replace(",", "");
                 foreach (float at in new[] { .6f, 1.5f, 2.6f }) Later(washBegan - now + at, name + "_" + (at * 10f).ToString("00"), new Vector3(1.5f, 9.5f, 15.5f), Stand(9.5, 15, 1f), 60f);
-                // As the first of them sees it whose wave it is: the follow camera, five metres down the stair from him, and the window kept open before him.
+                // As the first of them sees it whose wave it is: the follow camera, five metres down the stair's bend from him, and the window kept open before him.
                 MiniGameBase.LocalDriver = bots[0].Driver;
                 var mine = Stand(wash[0].PlacedS, wash[0].PlacedR, .65f);
-                var back = Toward(Stand(wash[0].PlacedS + 1.0, wash[0].PlacedR, 0f), Stand(wash[0].PlacedS - .5, wash[0].PlacedR, 0f));
-                back.y = 0f;
+                var eye = Stand(wash[0].PlacedS - 4.83, 14.3, 0f);
+                eye.y = mine.y + 1.3f;
                 float comes = F((RC.WaveS0 - wash[0].PlacedS) / RC.WaveSpeed);
-                foreach (float at in new[] { -.25f, 0f, .12f, .25f, .45f, .7f }) Later(washBegan - now + comes + at, name + "_mine_" + Mathf.RoundToInt(comes * 100f + at * 100f).ToString("000"), mine + back.normalized * 4.83f + Vector3.up * 1.3f, mine, 60f);
+                foreach (float at in new[] { -.25f, 0f, .12f, .25f, .45f, .7f }) Later(washBegan - now + comes + at, name + "_mine_" + Mathf.RoundToInt(comes * 100f + at * 100f).ToString("000"), eye, mine, 60f);
                 return;
             }
             float into = now - washBegan;
@@ -1690,7 +1690,9 @@ namespace ChessFight.PawnRush.Editor
             }
             double w = on * RC.ChuteLong / RC.ChuteRun, way = 0;
             bool looks = bot.Policy != Policy.Run, dives = bot.Policy != Policy.Careful, up = bot.Feet && bot.Mini != null && !bot.Mini.Diving && !bot.Mini.Down;
-            if (on < 0 && bot.OverAt < 0f)
+            // (the porch's corner west of the mouth lies past the mouth's line too, but beside the chute: whoever comes out of the west drum there
+            // is not over the edge)
+            if ((on < 0 || Math.Abs(u) > RC.ChuteHalf) && bot.OverAt < 0f)
             {
                 if (float.IsNaN(bot.Mouth)) bot.Mouth = looks ? Clearest(bot) : (bot.Index * 5 + run * 3 + bot.Falls * 4 + bot.Slides * 2) % 9 * .9f - 3.6f;
                 if (Math.Abs(u - bot.Mouth) > .45 && up)

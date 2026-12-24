@@ -1133,7 +1133,9 @@ namespace ChessFight.PawnRush.Editor
                     float over = p.y - F(RC.StairY(a)), high = F(RC.WaveHeight(since, s, r));
                     if (row == 0)
                     {
-                        if (s > RC.WaveS1 + .3 && s < RC.WaveS0 - .3) Check(RC.WaveHeight(since, s - .04, r) < .06 && RC.WaveHeight(since, s + .25, r) > .05, "P10 the front is drawn " + D(F(s)) + " m up the stair, " + D(F(r)) + " out, not where the Rules have it");
+                        // (beside the wall as it is a little further down or up; under the candle not where the wax has not spread to)
+                        double At(double off) => RC.WaveHeight(since, s + off, Math.Min(r, RC.WallAt(RC.StairAngle(s + off)) - .01));
+                        if (s > RC.WaveS1 + .3 && s < RC.WaveS0 - .3 && RC.WaveCrest(s + .25, r - .1, RC.WallAt(RC.StairAngle(s + .25))) > .3) Check(At(-.04) < .06 && At(.25) > .05, "P10 the front is drawn " + D(F(s)) + " m up the stair, " + D(F(r)) + " out, not where the Rules have it");
                         continue;
                     }
                     if (row < ChapelWaveSheet.CurlRows || over < .03f || uv[q].z < 0f) continue;

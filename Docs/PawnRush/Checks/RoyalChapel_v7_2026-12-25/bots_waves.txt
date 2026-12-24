@@ -1,0 +1,19 @@
+Royal Chapel bot test (R1131): ragdoll pawns cross the chapel from the entry to the gate in Play Mode (2026-12-25 03:02).
+Bot proxies: not people, not online, not verification.
+2 run(s), 12 bots, seed 7, from CP0, each run at most 300 s
+checkpoints CP0 CP1 CP2 CP3 CP4 CP5 CP6 CP7 CP8 CP9
+
+Pawns before the wax waves (3.0 m high, 6 m/s, one every 4.2 s; bots, not people):
+  standing                24 of 24 taken; stand again after 1.2 / 1.4 / 1.5 s, 3.1 / 3.6 / 4.2 m down; hips up to 0.4 m over the steps before it
+  running up at it        24 of 24 taken; stand again after 1.4 / 1.5 / 1.5 s, 3.7 / 3.9 / 4.7 m down; hips up to 0.4 m over the steps before it
+  sprinting at it         23 of 24 taken (1 had got into a shell or lay at the grating); stand again after 1.4 / 1.4 / 1.5 s, 3.6 / 3.8 / 4.2 m down; hips up to 0.4 m over the steps before it
+  jumping where it stands 24 of 24 taken; stand again after 1.4 / 1.5 / 1.6 s, 3.4 / 4.0 / 4.6 m down; hips up to 1.1 m over the steps before it
+  jumping early           23 of 24 taken (1 had got into a shell or lay at the grating); stand again after 1.4 / 1.5 / 1.5 s, 3.6 / 3.9 / 4.8 m down; hips up to 0.9 m over the steps before it
+  jumping late            23 of 24 taken (1 had got into a shell or lay at the grating); stand again after 1.4 / 1.5 / 1.5 s, 3.6 / 4.0 / 4.7 m down; hips up to 1.0 m over the steps before it
+  diving at it            24 of 24 taken; stand again after 1.3 / 1.4 / 1.5 s, 3.1 / 3.5 / 4.0 m down; hips up to 0.5 m over the steps before it
+  diving late             24 of 24 taken; stand again after 1.4 / 1.4 / 1.5 s, 3.4 / 3.6 / 3.9 m down; hips up to 0.5 m over the steps before it
+  jumping, then diving    24 of 24 taken; stand again after 1.3 / 1.4 / 1.5 s, 3.3 / 3.7 / 4.0 m down; hips up to 0.8 m over the steps before it
+  knocked down before     23 of 24 taken (1 had got into a shell or lay at the grating); stand again after 0.8 / 1.3 / 1.4 s, 2.5 / 3.2 / 3.8 m down; hips up to 0.4 m over the steps before it
+  in the shells           2 to a shell: 0 of 12 taken; 3 to a shell: 4 of 12 taken; 
+Wave bench result: PASS - left standing above a wave 0, out of bounds 0, taken two to a shell 0, not up again 0 (bot proxies)
+(183.3 s of the game in 41.5 s)
