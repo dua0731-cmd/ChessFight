@@ -1926,8 +1926,10 @@ namespace ChessFight.RagdollLab
             struggleBuilt = escapeProgress * bears;
             if (State == PawnState.Ragdoll) return;
             Vector3 away = holder != null ? Flat(bodies[0].position - holder.Hips.position) : -facing;
-            if (input.shove) StruggleClick(p, byForce, captors, grip, bears, away);
-            if (escapeProgress >= 1f - 1e-4f) BreakFree(p, away, byForce, grip);
+            bool clicked = input.shove;
+            if (clicked) StruggleClick(p, byForce, captors, grip, bears, away);
+            // (nobody left holding: it is let go, not broken free)
+            if (escapeProgress >= 1f - 1e-4f && (clicked || captors > 0)) BreakFree(p, away, byForce, grip);
         }
 
         void StruggleClick(RagdollParams p, bool byForce, int captors, float grip, float bears, Vector3 away)
