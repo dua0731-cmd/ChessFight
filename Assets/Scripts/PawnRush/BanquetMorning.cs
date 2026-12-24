@@ -76,8 +76,10 @@ namespace ChessFight.PawnRush
                 plan.Add(new GfxMapLights.Fixture { Layer = layer, Note = note, Type = LightType.Spot, At = at, To = to, Count = count,
                     Aim = aim, Angle = angle, Inner = inner, Range = range, Intensity = intensity, Color = color });
 
-            // The first look: the doorway's daylight, and candlelight down the walnut screen the players walk up to.
-            Spot("daylight", "Morning through the doorway", V(0f, 5f, -1.5f), default, 1, V(0f, -.35f, 1f), 130f, 60f, 16f, 12f, Day);
+            // The first look: the doorway's daylight, and candlelight down the walnut screen the players walk up to. It hangs
+            // inside the doorway, clear of the corridor's gate frame whatever its height (its lintel stands at y 4.5 to 8.4,
+            // z -.9 to .1, by the corridor's style): from the corridor's side it burned a white disc onto the low one.
+            Spot("daylight", "Morning through the doorway", V(0f, 5.8f, .6f), default, 1, V(0f, -.9f, 1f), 140f, 60f, 16f, 8f, Day);
             Spot("wash", "The first screen", V(-3f, 6.8f, 3.2f), V(11f, 6.8f, 3.2f), 4, V(0f, -1f, .7f), 104f, 40f, 8.5f, 26f, Candle);
 
             // The feast: the waltz under the great chandelier and its glow on the vault, the orchestra, the king's table.
