@@ -292,7 +292,7 @@ namespace ChessFight.RagdollLab
                 }
                 bool black = pawn.Team == Teams.Black;
                 if (s.Piece == pawn.Piece && s.Black == black) continue;
-                if (s.Mounted || pawn.State != PawnState.Active || pawn.BeingHeld || pawn.Climbing || pawn.Floating) continue;
+                if (s.Mounted || pawn.State != PawnState.Active || pawn.BeingHeld || pawn.Climbing || pawn.Floating || pawn.SkillRunning) continue;
                 if (s.Black != black) Dress(pawn, s.Black);
                 if (s.Piece != pawn.Piece && pawn.TryGetComponent<RagdollDriver>(out var driver)) driver.Promote(s.Piece);
             }
@@ -323,6 +323,7 @@ namespace ChessFight.RagdollLab
                 bool known = worn.TryGetValue(pawn, out var was);
                 if (known && was.piece == pawn.Piece && was.team == pawn.Team) continue;
                 worn[pawn] = (pawn.Piece, pawn.Team);
+                GameCharacters.Again(pawn.skin);   // its new model as smooth as everybody's
                 if (known && !quiet) Puff(pawn, was.team != pawn.Team);
             }
         }

@@ -106,7 +106,7 @@ namespace ChessFight.RagdollLab
             return boxes;
         }
 
-        /// <summary>Snow's own colour: near white with a little blue and a fine grain in it.</summary>
+        /// <summary>A fine grain, over the snow's own colour (YardSnow.Snowy).</summary>
         public static Texture2D Grain()
         {
             const int n = 128;
@@ -118,7 +118,7 @@ namespace ChessFight.RagdollLab
                     float u = x / (float)n, v = y / (float)n;
                     float a = Tiled(u, v, 6f), b = Tiled(u, v, 23f);
                     float light = 0.93f + 0.05f * a + 0.035f * b;
-                    px[y * n + x] = new Color(light * 0.955f, light * 0.98f, Mathf.Min(1f, light * 1.03f));
+                    px[y * n + x] = new Color(light, light, light);
                 }
             var t = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "Yard snow", wrapMode = TextureWrapMode.Repeat, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave };
             t.SetPixels32(px);

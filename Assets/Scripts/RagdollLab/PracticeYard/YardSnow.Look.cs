@@ -65,9 +65,9 @@ namespace ChessFight.RagdollLab
         void BuildLook()
         {
             var grain = Own(YardSnowField.Grain());
-            snowLook = Own(LitMaterials.NewLit(Color.white, .22f));
+            snowLook = Own(Snowy(.22f));
             snowLook.mainTexture = grain;
-            ballLook = Own(LitMaterials.NewLit(new Color(.93f, .96f, 1f), .3f));
+            ballLook = Own(Snowy(.3f));
             stoneLook = Own(LitMaterials.NewLit(new Color(.33f, .31f, .31f), .35f));
             ballMesh = Own(Lump("Yard snowball", L.SnowballRadius, .07f, 1f, 3));
             stoneMesh = Own(Lump("Yard stone", StoneRadius, .22f, .72f, 11));
@@ -104,6 +104,16 @@ namespace ChessFight.RagdollLab
             if (OrbitCamera.AimShare == view)
                 OrbitCamera.AimShare = viewBefore?.Target is UnityEngine.Object still && still == null ? null : viewBefore;
             foreach (var thing in made) if (thing != null) Destroy(thing);
+        }
+
+        // The yard's light is a low orange sun under a violet sky (TutorialSunset): plain white in it comes out salmon pink. The
+        // snow gives off the green and the blue that light has too little of, so that it is white in the sun and blue in the
+        // shade, as snow is seen at that hour (reckoned for the player's camera, with the yard's grade on: TutorialClearAir).
+        static Material Snowy(float smoothness)
+        {
+            var look = LitMaterials.NewLit(Color.white, smoothness);
+            LitMaterials.SetEmission(look, new Color(.02f, .24f, .38f));
+            return look;
         }
 
         // ------------------------------------------------------------------ shapes

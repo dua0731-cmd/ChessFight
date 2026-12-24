@@ -9,6 +9,9 @@ using UnityEditor.Media;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+#if CF_URP
+using UnityEngine.Rendering.Universal;
+#endif
 using L = ChessFight.RagdollLab.PracticeYardLayout;
 using Object = UnityEngine.Object;
 
@@ -113,6 +116,13 @@ namespace ChessFight.RagdollLab.Editor
             view.nearClipPlane = .1f;
             view.farClipPlane = 600f;
             view.aspect = (float)Width / Height;
+#if CF_URP
+            // The grade and the edges of the player's own camera (GameLook gives them only to a camera that draws to the screen).
+            var data = view.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            data.antialiasingQuality = AntialiasingQuality.High;
+#endif
             Object.DontDestroyOnLoad(view.gameObject);
             target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
             target.Create();

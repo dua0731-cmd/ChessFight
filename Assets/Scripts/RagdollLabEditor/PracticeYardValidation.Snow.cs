@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ChessFight.Game;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
@@ -83,6 +84,7 @@ namespace ChessFight.RagdollLab.Editor
                 Check("PC1 the row: a pad for each of the six pieces and one that changes sides, every figure in the way like a post, the bots kept off it",
                       kinds.Count == 6 && sides == 1 && solid == 7 && barred == 7, kinds.Count + " pieces, " + sides + " side pads, " + solid + " solid, " + barred + " barred to the bots");
                 Pawn.SetPiece(PieceKind.Pawn);   // in the mesh every pawn of Pawn Rush wears once its piece has been set (R251)
+                GameCharacters.Again(Pawn.skin);
                 pawnMesh = Pawn.skin != null ? Pawn.skin.sharedMesh : null;
                 pawnLook = Pawn.skin != null ? Pawn.skin.sharedMaterial : null;
                 Yard.Bots.PinForTest(0, new Vector3(9f, 0.3f, 3f), 200f, 60f);
@@ -106,6 +108,7 @@ namespace ChessFight.RagdollLab.Editor
                           && Pawn.State == PawnState.Active && Yard.Pieces.ChangesShown == shown + 1,
                           Pawn.Piece + ", model " + (Pawn.skin != null && Pawn.skin.sharedMesh != null ? Pawn.skin.sharedMesh.name : "none") + ", changes shown " + shown + " -> " + Yard.Pieces.ChangesShown);
                     Check("PC2b standing there and pressing again changes nothing", !Yard.Pieces.Press(i), "");
+                    Check("PC2c the " + kind + " is as smooth as the others in the yard", !GameGfx.Upgrade || Pawn.skin.sharedMesh.name.EndsWith("(smooth)"), Pawn.skin.sharedMesh.name);
                     Vector3 at = Pawn.Hips.position;
                     Picture("91_worn_" + kind.ToString().ToLowerInvariant(), at + new Vector3(1.5f, 0.7f, -2.6f), at + new Vector3(0f, 0.15f, 0.5f), 46f);
                 });
