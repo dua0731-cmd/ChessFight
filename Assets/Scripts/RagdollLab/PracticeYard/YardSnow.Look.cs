@@ -44,7 +44,6 @@ namespace ChessFight.RagdollLab
         readonly List<Mark> marks = new List<Mark>();
         readonly List<Stone> stones = new List<Stone>();
         readonly Dictionary<Mesh, Mittens> mittens = new Dictionary<Mesh, Mittens>();
-        readonly Dictionary<RagdollPawn, float> stepAt = new Dictionary<RagdollPawn, float>();
         Material snowLook, ballLook, stoneLook;
         Mesh ballMesh, stoneMesh;
         readonly Mesh[] splats = new Mesh[3];
@@ -204,7 +203,7 @@ namespace ChessFight.RagdollLab
                         : hands.Phase == SnowPhase.Packing ? Mathf.Clamp01((hands.Since - .22f) / (SnowRules.PackSeconds - .22f)) * .9f : 1f;
             if (hands.Phase != t.was) Turned(t, hands, had, mine, now);
             // Patting: a crumb falls now and then.
-            if (hands.Kneading && seen && UnityEngine.Random.value < dt * 26f) Crumbs(t.ballAt, Vector3.down * .3f, 1, .5f, .16f);
+            if (hands.Kneading && had && seen && UnityEngine.Random.value < dt * 26f) Crumbs(t.ballAt, Vector3.down * .3f, 1, .5f, .16f);
             t.was = hands.Phase;
             t.stoneWas = hands.Stone;
             t.grown = grown;
@@ -465,7 +464,10 @@ namespace ChessFight.RagdollLab
         // The stone out of a ball: it hops off what it hit, lies there a moment, and is gone.
         void Drop(Vector3 from, Vector3 speed)
         {
-            float floor = Physics.Raycast(from + Vector3.up * .1f, Vector3.down, out var under, 12f, ~0, QueryTriggerInteraction.Ignore) && under.rigidbody == null ? under.point.y : from.y - 12f;
+            // The map under it (not whoever it hit); over the moat's edge there is none, and it is gone in the water.
+            float floor = from.y - 12f;
+            int n = Physics.RaycastNonAlloc(from + Vector3.up * .1f, Vector3.down, hits, 12f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (hits[i].rigidbody == null) floor = Mathf.Max(floor, hits[i].point.y);
             var model = LastSceneArt.Part(transform, "Stone", stoneMesh, stoneLook, from).transform;
             stones.Add(new Stone { model = model, speed = Vector3.ClampMagnitude(speed, 4f), spin = UnityEngine.Random.onUnitSphere * 700f, floor = floor + StoneRadius * .7f, born = Time.time });
         }
@@ -528,12 +530,12 @@ namespace ChessFight.RagdollLab
             {
                 var pawn = t.pawn;
                 if (pawn == null || pawn.Hips == null || !pawn.isActiveAndEnabled) continue;
-                stepAt.TryGetValue(pawn, out float last);
                 Vector3 hips = pawn.Hips.position, was = t.stood;
-                if (now - last < .15f) continue;
-                stepAt[pawn] = now;
+                float since = now - t.stepAt;
+                if (since < .15f) continue;
+                t.stepAt = now;
                 t.stood = hips;
-                float speed = Flat(hips - was).magnitude / Mathf.Max(.02f, now - last);
+                float speed = Flat(hips - was).magnitude / since;
                 if (speed < 1.2f || speed > 14f || !OnSnow(pawn)) continue;
                 Powder(hips - Vector3.up * (pawn.standHeight - .06f), Flat(hips - was).normalized * (speed * .2f) + Vector3.up * .8f, speed > 4f ? 3 : 1, .5f, .2f);
             }

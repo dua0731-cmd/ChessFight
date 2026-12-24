@@ -42,7 +42,9 @@ namespace ChessFight.RagdollLab
             public bool stoneWas;
             public Transform ball;
             public float grown, armShare;
-            public Vector3 ballAt, hold, stood;    // hold: the ball in the pawn's own frame; stood: where it was a step ago
+            public Vector3 ballAt, hold;           // hold: the ball in the pawn's own frame
+            public Vector3 stood;                  // where it was at the last look at its steps, and when that was
+            public float stepAt;
             public RagdollVisualSync sync;
             // The model it wears, and the bones its two mittens hang on.
             public Mesh worn;
@@ -162,7 +164,11 @@ namespace ChessFight.RagdollLab
                     t.play.Aim = t.seat.AimPoint;
                 }
             else
+            {
                 foreach (var t in throwers) t.play.Hands.Run(Time.deltaTime);
+                // Told of a throw but never of its end (the one who simulated it is gone): it does not fly on for ever.
+                for (int i = balls.Count - 1; i >= 0; i--) if (balls[i].age > L.SnowFlies + 0.5f) Remove(i);
+            }
             Tell();
         }
 

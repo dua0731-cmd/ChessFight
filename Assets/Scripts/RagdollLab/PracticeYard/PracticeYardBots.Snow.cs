@@ -20,6 +20,7 @@ namespace ChessFight.RagdollLab
             public RagdollPawn foe;
             public int owes;
             public float until, throwAt = -1f, askAt;
+            public float thrownAt = -1f;   // its last throw: the click is the hands' from the next physics step on
             public Vector3 spot;
             public bool found;
         }
@@ -51,6 +52,7 @@ namespace ChessFight.RagdollLab
         bool ThrowBack(Bot bot, RagdollPawn pawn, Vector3 hips, float now, ref CharacterCommand command, ref Vector3 move)
         {
             var g = bot.grudge;
+            if (now - g.thrownAt < 0.3f) return true;
             if (g.owes <= 0)
             {
                 // Over it with a ball still in its hands: that falls apart, it does not walk about with it.
@@ -107,6 +109,7 @@ namespace ChessFight.RagdollLab
                     pawn.Snow.Aim = g.foe.Hips.position + Vector3.up * 0.25f + ahead + new Vector3(Range(-off, off), Range(-off, off) * 0.6f, Range(-off, off));
                     command.Shove = true;
                     g.owes--;
+                    g.thrownAt = now;
                     g.throwAt = -1f;
                     ThrownBack++;
                     return true;
