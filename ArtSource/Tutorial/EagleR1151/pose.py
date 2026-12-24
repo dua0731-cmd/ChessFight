@@ -50,7 +50,7 @@ class Bird(dict):
         return 0.0
 
 
-LEGS = {"tucked": (62, -118, 50), "reach": (58, -22, -30), "stand": (34, -56, 22), "squat": (62, -112, 50), "hang": (38, -64, 6), "rest": (0, 0, 0)}
+LEGS = {"tucked": (12, -82, 2), "reach": (52, -22, -26), "stand": (20, -50, 22), "squat": (46, -104, 46), "hang": (22, -50, 4), "rest": (0, 0, 0)}
 
 
 def legs(b, name, other=None, x=0.0):
@@ -105,8 +105,8 @@ def fold(b, x):
     b["fold"] = x
 
 
-# (a tighter Z, 66, -112, 124, crumples the wing's skin at the elbow)
-FOLD = {"raise": -66, "sweep": 52, "elbow": -82, "handSweep": 118, "twist": 0, "elbowRaise": 0, "handRaise": 0, "handTwist": 0}
+# (EagleBody.FoldRaise ... FoldHand. The wing is a deep carved plate: the Z of a real bird's arm, 52, -82, 118, crumples it at the elbow)
+FOLD = {"raise": -64, "sweep": 95, "elbow": -10, "handSweep": 50, "twist": 0, "elbowRaise": 0, "handRaise": 0, "handTwist": 0}
 DOWN = .56
 
 
@@ -139,8 +139,9 @@ def beat(b, phase, w, mid=6.0, reach=31.0):
 
 def use(module):
     """Poses that eagle from now on: eagle_gen, or Whole/whole_gen (the same bones where both have them)."""
-    global G, REST, FLIGHT
+    global G, REST, FLIGHT, SHARE
     G = module
+    SHARE = getattr(G, "share", lambda ang: float(np.clip((91.0 - ang) / 82.0, 0, 1)))
     REST = G.all_bones()
     FLIGHT = {n: (par, root, ang, ln) for n, par, root, ang, ln, _ in G.flights()}
 
@@ -198,7 +199,7 @@ def solve(b, body=None):
         inner = B0 @ wing_turn(out, r, 0, (b["twist"] + b["twist" + s]) * .5)
         f = b["fold"]
         for n, (par, root, ang, ln) in FLIGHT.items():
-            share = float(np.clip((91.0 - ang) / 82.0, 0, 1))
+            share = SHARE(ang)
             d = slerp(inner, q3, share)
             fan = -b["spread"] * (share - .15) * (1 if s == "L" else 1)          # (opened: the outer ones further forward)
             extra = fan + f * FOLD_FAN(share)
@@ -240,8 +241,8 @@ def solve(b, body=None):
         up_ = unit(UP - gz * np.dot(gz, UP))
         put("Eye_" + s, H @ swing(FWD, LEFT, b["lookYaw"]) @ swing(FWD, UP, b["lookPitch"]))
         lid = b["lid"] + b["lid" + s]
-        put("LidUp_" + s, H @ swing(up_, gz, lid + getattr(G, "LID_MORE", 0.) * float(smooth(0., 20., lid))))
-        put("LidLo_" + s, H @ swing(-up_, gz, b["under"] + b["under" + s]))
+        put("LidUp_" + s, H @ swing(up_, gz, lid * getattr(G, "LID_GAIN", 1.) + getattr(G, "LID_MORE", 0.) * float(smooth(0., 20., lid))))
+        put("LidLo_" + s, H @ swing(-up_, gz, (b["under"] + b["under" + s]) * getattr(G, "UNDER_GAIN", 1.)))
         put("Brow_" + s, H @ swing(UP, out, b["brow"] + b["brow" + s]))          # (+ : the outer end down, a worried brow)
         P["Brow_" + s] = P["Brow_" + s] + H @ (UP * (b["browUp"] + b["browUp" + s]) * .001)
         put("Mouth_" + s, H)
@@ -253,7 +254,7 @@ def solve(b, body=None):
         put(f"TailF{k + 4}", d @ swing(-FWD, LEFT, k * b["tailSpread"]) @ swing(UP, LEFT, k * b["tailCup"]))
     # (the whole tail: its two sides drawn out as far as the outer feathers went)
     for s, m in (("L", 1), ("R", -1)):
-        put("TailS_" + s, d @ swing(-FWD, LEFT, m * 2.4 * b["tailSpread"]) @ swing(UP, LEFT, m * 2.4 * b["tailCup"]))
+        put("TailS_" + s, d @ swing(-FWD, LEFT, m * min(getattr(G, "TAIL_SHUT", 0.) + getattr(G, "TAIL_SIDE", 2.4) * b["tailSpread"], getattr(G, "TAIL_MOST", 90.))) @ swing(UP, LEFT, m * 2.4 * b["tailCup"]))
     if "medal" in b:
         put("Medal", b["medal"])
     else:
