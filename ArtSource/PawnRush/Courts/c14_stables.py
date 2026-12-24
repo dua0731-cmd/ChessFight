@@ -214,7 +214,7 @@ def boxes(q, side):
     for way, z in (("n", START + .02), ("s", END - .25)):          # the palace's gold band runs behind the north one
         q.ashlar(facing(way, z), *sorted((S.x(.42), S.x(DEEPNESS))), 0., 3.4, STONE, course=.62, block=.86, depth=.04, r=.045, puff=.34)
     for a, b in ((START, STEP), (STEP, END)):
-        q.panel(facing("up", floor_at(b) - .012), *sorted((S.x(-.3), S.x(DEEPNESS))), a, b, BEDDING)
+        q.panel(facing("up", floor_at(b) - .02), *sorted((S.x(-.3), S.x(DEEPNESS))), a, b, BEDDING)     # under the palace's apron (.388), not on it
     q.cbox(facing("s", STEP - .22), *sorted((S.x(.44), S.x(DEEPNESS))), -.02, .39, -.3, .02, DEEP, .04, skip="bd")
     for a, b in zip(PIERS, PIERS[1:]):
         y = floor_at((a + b) / 2)

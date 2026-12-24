@@ -75,6 +75,9 @@ namespace ChessFight.PawnRush
             foreach (Transform child in Children(content)) Room(child, floors);
             foreach (var station in owner.Stations)
                 if (station != null) Station(station, layout, floors);
+            if (game == 'B')
+                foreach (var station in owner.Stations)
+                    if (station != null && station.Game != null) Lining(station.Game.transform.Find("MODEL_Env"));
             if (floorOf != owner.GameIndex)
             {
                 floorOf = owner.GameIndex;
@@ -160,6 +163,13 @@ namespace ChessFight.PawnRush
             Door(station);
             foreach (var t in station.GetComponentsInChildren<Transform>(true))
                 if (t.name == "DEC_GameSign") Sign(t, layout);
+        }
+
+        // B's chasm: its stone lining goes up the room's side wall to .38 m over the floor, 1 cm before that wall and so on
+        // the very plane of the courts' own stones. It is made 2.5 cm wider here, to end behind them.
+        static void Lining(Transform chasm)
+        {
+            if (chasm != null) chasm.localScale = new Vector3(1.0025f, 1f, 1f);
         }
 
         // A's door goes back to where the other games' stand, so one wall fits them all.

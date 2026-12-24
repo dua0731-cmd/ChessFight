@@ -1033,3 +1033,14 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **증상:** 코드의 `Section.Entry`를 옮겼는데 판을 이어 붙일 때는 옛 자리로 붙는다(겪기 전에 코드에서 찾음).
 - **까닭:** 코드로 짓는 구간도 프리팹의 `PawnRushSection.entry`가 저장된 값이다. 빌더의 `Describe`는 깨어난 뒤에야 덮어쓴다.
 - **이렇게 한다:** 입구 · 출구를 옮기면 `Assets/Prefabs/PawnRushSections/<구간>.prefab`의 `entry` · `exit`와 `Tools/BotRoutes/sections.json`을 함께 고친다. 그 자리를 지나던 봇 길 조각은 `Tools/BotRoutes/drop_pieces.py`로 뺀다.
+
+## 200. 돌마다 깊이가 다른 벽 위의 부품은 고정 간격으로 띄우면 겹친다 (R1178, 2026-12-24, 계산으로 찾음)
+
+- **증상:** 문틀 · 들보 · 감실 바닥처럼 벽에 얹은 부품이 뒤의 돌과 1 mm도 안 떨어져, 멀리서 두 면이 번갈아 깜빡인다(z-fighting). 새 공간 열 곳을 만들며 여러 군데에서 나왔다.
+- **까닭:** 벽의 돌은 하나하나 깊이를 조금씩 다르게 쌓는다. 벽의 기준면에서 1.5 cm를 띄워도, 그만큼 튀어나온 돌과는 거의 같은 면이 된다. 어느 돌이 튀어나올지는 무작위라 그림 한 장으로는 안 보인다.
+- **이렇게 한다:** 띄우는 거리는 숫자로 적지 말고 그 벽의 돌에서 셈한다(`돌의 깊이 + 흔들림`보다 더 멀리). `ArtSource/PawnRush/Courts/upper_gate.py`의 들보가 그렇게 되어 있다. 한 부품을 여러 구간의 돌 위에 얹을 때는 구간마다 다시 본다.
+
+## 201. 판의 복도 목록에는 빈 칸이 있을 수 있다 (R1178, 2026-12-24)
+
+- **까닭:** 초반 · 중반 미니게임은 앞 장애물 구간의 출구에 바로 붙어서 그 앞에 복도가 없다(`SectionCourt`). `PawnRushRound.Corridors[i]`는 여전히 "`Sections[i]` 다음의 이음"이지만 그 자리에는 `null`이 들어 있다.
+- **이렇게 한다:** 복도를 도는 코드는 `null`을 건너뛰고, 구간과 구간 사이를 물을 때는 복도 대신 `PawnRushRound.TryLocate` · `AheadOnRoute`를 쓴다.

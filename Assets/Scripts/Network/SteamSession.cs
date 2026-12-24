@@ -413,6 +413,9 @@ namespace ChessFight.Network
         //      stamping chests in a wall of crates. No packet changed, but an older PC would build other floors and obstacles.
         // v98 (R1179, 2026-12-24): v95, both v96 and v97 each lived on a branch of its own; this is all of them together, so
         //      a test build of one of those branches does not meet it.
+        // v99 (R1178, 2026-12-24): an early or middle mini-game stands in the court at the end of the obstacle section before
+        //      it (SectionCourt), with no corridor between them: from there on the round stands 10 m, and later 20 m, nearer.
+        //      No packet changed, but an older PC would build every section after the first somewhere else.
         public const string Protocol = "chessfight.dua0731.network.v99";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
