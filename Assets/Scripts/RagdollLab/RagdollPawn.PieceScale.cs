@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Game;
 using ChessFight.Network;
 using UnityEngine;
 
@@ -73,6 +74,7 @@ namespace ChessFight.RagdollLab
             var vertices = made.vertices;
             for (int i = 0; i < vertices.Length; i++) vertices[i] = ground + (vertices[i] - ground) * scale;
             made.vertices = vertices;
+            PieceMane.ScaleRoots(skin, made, ground, scale);
             made.RecalculateBounds();
             scaledPieceMeshes[key] = made;
             return made;

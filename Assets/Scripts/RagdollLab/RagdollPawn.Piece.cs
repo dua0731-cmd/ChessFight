@@ -125,7 +125,7 @@ namespace ChessFight.RagdollLab
             if (prefab == null) prefab = Resources.Load<GameObject>("PieceModels/" + piece);
             var look = prefab != null ? prefab.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
             if (look == null || look.sharedMesh == null) return false;
-            if (look.sharedMesh.bindposes.Length != skin.sharedMesh.bindposes.Length && pawnMesh == null) return false;
+            if (pawnMesh == null && !PieceMane.CanWear(skin, look.sharedMesh)) return false;
             if (pawnMesh == null)
             {
                 pawnMesh = skin.sharedMesh;
@@ -185,11 +185,12 @@ namespace ChessFight.RagdollLab
         // The skin is switched off for the swap so its GPU skinning buffer is made again for the new mesh: swapped
         // while on, a render in the same frame (a capture or a render texture) still has the old mesh's vertex count
         // and Unity stops drawing the skin ("does not match the expected mesh data size and vertex stride").
+        // A knight's mane has bones of its own (R1171): they come and go with its mesh.
         void SwapSkinMesh(Mesh mesh)
         {
             bool on = skin.enabled;
             skin.enabled = false;
-            skin.sharedMesh = mesh;
+            PieceMane.Fit(skin, mesh);
             skin.enabled = on;
         }
 

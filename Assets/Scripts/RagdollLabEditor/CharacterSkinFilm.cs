@@ -20,7 +20,7 @@ namespace ChessFight.RagdollLab.Editor
     /// the physics does not see the skin, so a film from before a change of the bodies (Tools/CharacterSkins, PieceModelBaker,
     /// RagdollVisualSync) and one from after it can be laid side by side.
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.RagdollLab.Editor.CharacterSkinFilm.RunBatch
-    ///         [-skinPieces Pawn,Bishop] [-skinOut &lt;folder&gt;] -logFile &lt;file&gt;
+    ///         [-skinPieces Pawn,Bishop,Knight] [-skinOut &lt;folder&gt;] -logFile &lt;file&gt;
     /// Results, in Logs/CharacterSkinFilm or the folder given: &lt;piece&gt;.mp4 (H.264, Unity's own encoder), a picture out of
     /// every part (&lt;piece&gt;_NN_name.jpg) and film.txt (when each part begins, where its pawn ended up: the same in two films
     /// whose physics was the same). The falls are half as fast as they are. It needs a graphics device. It shows how things
@@ -82,7 +82,7 @@ namespace ChessFight.RagdollLab.Editor
 
         static string Folder => Path.GetFullPath(Arg("-skinOut") ?? "Logs/CharacterSkinFilm");
 
-        static PieceKind[] Pieces => Array.ConvertAll((Arg("-skinPieces") ?? "Pawn,Bishop").Split(','), s => (PieceKind)Enum.Parse(typeof(PieceKind), s.Trim(), true));
+        static PieceKind[] Pieces => Array.ConvertAll((Arg("-skinPieces") ?? "Pawn,Bishop,Knight").Split(','), s => (PieceKind)Enum.Parse(typeof(PieceKind), s.Trim(), true));
 
         static void Log(string line)
         {

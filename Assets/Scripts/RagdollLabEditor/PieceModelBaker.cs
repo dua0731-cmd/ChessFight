@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using ChessFight.Game;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -15,8 +16,9 @@ namespace ChessFight.RagdollLab.Editor
     /// which holds it with the material and six marks for RagdollVisualSync, in the pawn's rest space:
     /// where each arm stub leaves the body (LeftShoulder, RightShoulder), where its mitten begins
     /// (LeftWrist, RightWrist) and the middle of each foot (LeftFoot, RightFoot).
-    /// The pawn's and the bishop's bodies come from Tools/CharacterSkins/make.py instead (R1171): one skin from the body
-    /// into arms and boots, so a file of theirs says itself where its six marks are.
+    /// The pawn's, the bishop's and the knight's bodies come from Tools/CharacterSkins/make.py instead (R1171): one skin from
+    /// the body into arms and boots, so a file of theirs says itself where its six marks are. The knight's mane hangs on five
+    /// bones of its own: their bind poses come after the pawn's in its mesh (PieceMane makes the bones for them).
     /// Menu: ChessFight/Development/Ragdoll Lab/Bake Piece Models, or Bake Character Skins for everything at once.
     /// </summary>
     public static class PieceModelBaker
@@ -49,7 +51,7 @@ namespace ChessFight.RagdollLab.Editor
         {
             Body body = Read(Root + "/Art/Pawn/PawnSkin.fbx", pawn, skin, index);
             if (body == null) return "no Art/Pawn/PawnSkin.fbx: the pawn keeps its old skin";
-            Mesh mesh = Fill(body, Root + "/Art/PawnGenerated/PawnSkinned.asset", "PawnSkinned", skin.sharedMesh.bindposes);
+            Mesh mesh = Fill(body, Root + "/Art/PawnGenerated/PawnSkinned.asset", "PawnSkinned");
             return $"{body.vertices.Length} vertices, lowest point {LowestPoint(skin, mesh, pawn):0.000} m";
         });
 
@@ -121,7 +123,7 @@ namespace ChessFight.RagdollLab.Editor
         {
             Body body = material != null ? Read(fbxPath, pawn, pawnSkin, index) : null;
             if (body == null) return piece + " has no model";
-            Mesh mesh = Fill(body, meshPath, piece + "_Skinned", pawnSkin.sharedMesh.bindposes);
+            Mesh mesh = Fill(body, meshPath, piece + "_Skinned");
             var holder = new GameObject(piece);
             try
             {
@@ -145,14 +147,16 @@ namespace ChessFight.RagdollLab.Editor
             return $"{piece} {body.vertices.Length} vertices, lowest point {LowestPoint(pawnSkin, mesh, pawn):0.000} m{own}";
         }
 
-        /// <summary>A body read from its file: its mesh in the pawn skin's space, weighted to the pawn's bones, and the marks
-        /// that the file brings (empty nodes named Mark + LeftShoulder and so on), in the pawn's rest space.</summary>
+        /// <summary>A body read from its file: its mesh in the pawn skin's space, weighted to the pawn's bones (and after them its
+        /// mane's), the bind poses of those bones, and the marks that the file brings (empty nodes named Mark + LeftShoulder and
+        /// so on), in the pawn's rest space.</summary>
         sealed class Body
         {
             public Vector3[] vertices, normals;
             public Vector2[] uv;
             public int[] triangles;
             public BoneWeight[] weights;
+            public Matrix4x4[] poses;
             public readonly Dictionary<string, Vector3> marks = new Dictionary<string, Vector3>();
         }
 
@@ -184,9 +188,21 @@ namespace ChessFight.RagdollLab.Editor
                     if (body.normals.Length > 0) body.normals[i] = toPawn.MultiplyVector(body.normals[i]).normalized;
                 }
                 int hipsIndex = index["mixamorig:Hips"];
+                var poses = new List<Matrix4x4>(pawnSkin.sharedMesh.bindposes);
+                int own = poses.Count;
+                Matrix4x4 head = poses[index["mixamorig:Head"]];
+                for (int k = 0; k < PieceMane.Tufts; k++)
+                {
+                    Transform tuft = System.Array.Find(skin.bones, b => b != null && PieceMane.TuftOf(b.name) == k);
+                    if (tuft != null) poses.Add(PieceMane.Pose(head, pawnSkin.transform.InverseTransformPoint(tuft.position)));
+                }
+                body.poses = poses.ToArray();
                 var remap = new int[skin.bones.Length];
                 for (int i = 0; i < remap.Length; i++)
-                    remap[i] = skin.bones[i] != null && index.TryGetValue(skin.bones[i].name, out int j) ? j : hipsIndex;
+                {
+                    string name = skin.bones[i] != null ? skin.bones[i].name : "";
+                    remap[i] = index.TryGetValue(name, out int j) ? j : PieceMane.TuftOf(name) >= 0 ? own + PieceMane.TuftOf(name) : hipsIndex;
+                }
                 for (int i = 0; i < body.weights.Length; i++)
                 {
                     BoneWeight w = body.weights[i];
@@ -208,7 +224,7 @@ namespace ChessFight.RagdollLab.Editor
         }
 
         // Filled in place: a new mesh copied over the old asset once left the old vertices in it.
-        static Mesh Fill(Body body, string meshPath, string name, Matrix4x4[] bindposes)
+        static Mesh Fill(Body body, string meshPath, string name)
         {
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
             bool created = mesh == null;
@@ -221,7 +237,7 @@ namespace ChessFight.RagdollLab.Editor
             mesh.subMeshCount = 1;
             mesh.SetTriangles(body.triangles, 0);
             mesh.boneWeights = body.weights;
-            mesh.bindposes = bindposes;
+            mesh.bindposes = body.poses;
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
             if (created) AssetDatabase.CreateAsset(mesh, meshPath);
@@ -304,10 +320,10 @@ namespace ChessFight.RagdollLab.Editor
         static float LowestPoint(SkinnedMeshRenderer pawnSkin, Mesh mesh, Transform pawn)
         {
             Mesh own = pawnSkin.sharedMesh;
-            pawnSkin.sharedMesh = mesh;
+            PieceMane.Fit(pawnSkin, mesh);
             var baked = new Mesh();
             pawnSkin.BakeMesh(baked, true);
-            pawnSkin.sharedMesh = own;
+            PieceMane.Fit(pawnSkin, own);
             float lowest = float.MaxValue;
             foreach (Vector3 v in baked.vertices)
                 lowest = Mathf.Min(lowest, pawn.InverseTransformPoint(pawnSkin.transform.TransformPoint(v)).y);

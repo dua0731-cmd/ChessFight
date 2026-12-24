@@ -18,7 +18,7 @@ param(
     [string]$Source = 'claude/project-thread-0zmpva',
     [string]$Base = 'c884cf94',              # main as this branch has it: what differs from it goes in
     [string]$Tag = 'new',
-    [string]$Pieces = 'Pawn,Bishop',
+    [string]$Pieces = 'Pawn,Bishop,Knight',
     [string]$Branch = '',
     [string]$Repo = '',
     [string]$Python = 'python',
