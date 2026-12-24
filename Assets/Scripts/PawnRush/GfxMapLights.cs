@@ -33,6 +33,9 @@ namespace ChessFight.PawnRush
             public bool Lid = true, ClearGlass = true;
             public float FixtureBoost = 1f, FixtureReach = 1f;
             public bool BallroomReflection;
+            /// <summary>The grand banquet hall's morning sun through its windows (BanquetSunlight): its pools' strength on a
+            /// surface facing it, and its lit air's. 0: none.</summary>
+            public float MorningSun, MorningShafts;
             public float LampIntensity = 2f;
             public Color LampColor = new Color(1f, .8f, .58f);
             public float UplightIntensity;
@@ -164,13 +167,11 @@ namespace ChessFight.PawnRush
 
         public static readonly List<Map> Maps = new List<Map>
         {
-            // Shut to the sun: a hall wider than the shadow distance.
+            // Its lighting is designed and built in BanquetMorning and BanquetSunlight.
             new Map
             {
                 Key = "GrandBanquetHall",
-                Concept = "course 2's plain bright interior, shut to the sun (a hall wider than the shadow distance)",
-                Look = SunOut(Course2Default.Look.Copy("Grand banquet hall")),
-                Rig = new Rig(),
+                Concept = BanquetMorning.Concept, Look = BanquetMorning.Look(), Rig = BanquetMorning.Rig(), Plan = BanquetMorning.Plan(),
             },
             // ---- course 2: the castle's entrance, light but grand
             new Map
@@ -317,12 +318,6 @@ namespace ChessFight.PawnRush
             },
         };
 
-        static GameCourses.Look SunOut(GameCourses.Look look)
-        {
-            look.SunInside = 0f;
-            return look;
-        }
-
         public static Map For(string sectionName, int course)
         {
             foreach (var m in Maps) if (sectionName.Contains(m.Key)) return m;
@@ -434,6 +429,7 @@ namespace ChessFight.PawnRush
         readonly List<Fixture> fixtures = new List<Fixture>();
         readonly List<(Renderer renderer, ShadowCastingMode mode)> glass = new List<(Renderer, ShadowCastingMode)>();
         Renderer lid;
+        BanquetSunlight morning;
         // The map's light plan as built: each light with the plan line it came from.
         readonly List<(Light light, GfxMapLights.Fixture line)> planned = new List<(Light, GfxMapLights.Fixture)>();
         readonly List<(Renderer beam, Light light)> beams = new List<(Renderer, Light)>();
@@ -588,6 +584,11 @@ namespace ChessFight.PawnRush
 
             // The map's light plan, line by line.
             Plan(box);
+            if (map.Rig.MorningSun > 0f)
+            {
+                morning = gameObject.AddComponent<BanquetSunlight>();
+                morning.Build(box);
+            }
 #if CF_URP
             if (section.TryGetComponent<GrandBanquetHallSection>(out _)) PrepareHallShadows(renderers);
 #endif
@@ -1292,6 +1293,7 @@ namespace ChessFight.PawnRush
             }
             foreach (var (beam, light) in beams)
                 if (beam != null) beam.enabled = light != null && light.enabled;
+            if (morning != null) morning.Drive(on, rig.MorningSun, rig.MorningShafts);
             if (rig.BallroomReflection || hallProbe != null) BallroomReflection(on);
 #if CF_URP
             HallShadows(on);
