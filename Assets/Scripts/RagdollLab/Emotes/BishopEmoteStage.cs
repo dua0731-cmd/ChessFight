@@ -330,7 +330,7 @@ namespace ChessFight.RagdollLab
             var weights = mesh.boneWeights;
             var bind = mesh.bindposes;
             var bones = skin.bones;
-            bool own = System.Array.Exists(bones, b => b.name == "LeftHandSkin");
+            bool own = System.Array.Exists(bones, b => b.name == "SkinLeftHand");
             float limit = own ? 0.04f : 0.015f;
             float worst = 0f;
             int worstFrame = 0;
@@ -340,7 +340,7 @@ namespace ChessFight.RagdollLab
                 for (int s = 0; s < 2; s++)
                 {
                     string hand = (s == 0 ? "Left" : "Right") + "Hand";
-                    int bone = System.Array.FindIndex(bones, b => b.name == (own ? hand + "Skin" : "mixamorig:" + hand));
+                    int bone = System.Array.FindIndex(bones, b => b.name == (own ? "Skin" : "mixamorig:") + hand);
                     Matrix4x4 m = bones[bone].localToWorldMatrix * bind[bone];
                     Vector3 sum = Vector3.zero;
                     int n = 0;

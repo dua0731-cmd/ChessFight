@@ -62,8 +62,9 @@ def film_bones(skin, renamed, faces):
             for part, weights in zip(skin.parts, skin.weights)]
 
 
-def both(names):
-    return {side + a: side + b for a, b in names.items() for side in ("Left", "Right")}
+def own(*limbs):
+    """These bones on both sides, and the names of the ones that take their place in a film (the game goes by a name's end)."""
+    return {side + limb: "Skin" + side + limb for limb in limbs for side in ("Left", "Right")}
 
 
 def make_pawn(place):
@@ -76,7 +77,7 @@ def make_pawn(place):
     rush = "Art/PawnRushRig/Pawn_Rigged_PawnRush.fbx"
     write(pawn.build(pawn_rush=True), rush, place(rush))
     skin = pawn.build(film=True)
-    bones = film_bones(skin, both({"Arm": "ArmSkin", "ForeArm": "ForeArmSkin"}),
+    bones = film_bones(skin, own("Arm", "ForeArm"),
                        {"eyeL": "EyeL", "glintL": "EyeL", "eyeR": "EyeR", "glintR": "EyeR"})
     for name in PAWN_FILMS:
         path = f"Resources/Emotes/Pawn/PawnEmote_{name}.fbx"
@@ -93,7 +94,7 @@ def make_bishop(place):
     skin, rush = bishop.build(pawn_rush=True), "Art/PawnRushRig/Bishop_Rigged_PawnRush.fbx"
     write(skin, rush, place(rush), marks)
     faces = {part + side: bone + side for part, bone in (("eye", "Eye"), ("glint", "Star"), ("cheek", "Cheek")) for side in "LR"}
-    bones = film_bones(skin, both({"Arm": "ArmSkin", "Hand": "HandSkin"}), faces)
+    bones = film_bones(skin, own("Arm", "Hand"), faces)
     for name in BISHOP_FILMS:
         path = f"Resources/Emotes/Bishop/BishopEmote_{name}.fbx"
         write(skin, path, place(path), film.bishop_hands, bones)

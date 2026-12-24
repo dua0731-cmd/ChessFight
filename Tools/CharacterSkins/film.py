@@ -116,8 +116,8 @@ class Film:
 
 
 def pawn_arms(scene):
-    """Adds the bones LeftArmSkin, LeftForeArmSkin and the right ones, and fits the film's elbow balls to the thinner arm."""
-    if scene.model("LeftArmSkin"):
+    """Adds the bones SkinLeftArm, SkinLeftForeArm and the right ones, and fits the film's elbow balls to the thinner arm."""
+    if scene.model("SkinLeftArm"):
         return
     film = Film(scene)
     for side, mirror in SIDES:
@@ -131,7 +131,7 @@ def pawn_arms(scene):
         bent = np.minimum(real, ramp(.07, .115, length))[:, None]
         shoulder = shoulder + (upper[:, :3, 3] - shoulder) * RISE * bent
         elbow = elbow * bent + (shoulder + wrist) / 2 * (1 - bent)
-        for name, a, b, starts, ends in ((side + "ArmSkin", rest[0], rest[1], shoulder, elbow), (side + "ForeArmSkin", rest[1], rest[2], elbow, wrist)):
+        for name, a, b, starts, ends in (("Skin" + side + "Arm", rest[0], rest[1], shoulder, elbow), ("Skin" + side + "ForeArm", rest[1], rest[2], elbow, wrist)):
             film.add_bone(name, _bone_at(a, b - a), np.array([_drawn(a, b, start, end) for start, end in zip(starts, ends)]))
         ball = scene.model("Elbow" + side)
         if ball is not None:
@@ -143,9 +143,9 @@ def pawn_arms(scene):
 
 
 def bishop_hands(scene):
-    """Adds the bones LeftArmSkin, LeftHandSkin and the right ones: the film's own arm and hand, drawn together by what the hands
+    """Adds the bones SkinLeftArm, SkinLeftHand and the right ones: the film's own arm and hand, drawn together by what the hands
     have become smaller, where the old ones met."""
-    if scene.model("LeftArmSkin"):
+    if scene.model("SkinLeftArm"):
         return
     film = Film(scene)
     hands = {side: film.carried(side + "Hand") for side, _ in SIDES}
@@ -162,8 +162,8 @@ def bishop_hands(scene):
         moved[:, :3, 3] += shift
         roots, ends = _at(arm, shoulder), _at(hands[side], wrist)
         bent = np.array([_toward(root, end, end + by) @ m for root, end, by, m in zip(roots, ends, shift, arm)])
-        film.add_bone(side + "ArmSkin", _bone_at(shoulder, wrist - shoulder), bent)
-        film.add_bone(side + "HandSkin", _bone_at(bishop.HAND * mirror, wrist - shoulder), moved)
+        film.add_bone("Skin" + side + "Arm", _bone_at(shoulder, wrist - shoulder), bent)
+        film.add_bone("Skin" + side + "Hand", _bone_at(bishop.HAND * mirror, wrist - shoulder), moved)
 
 
 def _at(m, p):

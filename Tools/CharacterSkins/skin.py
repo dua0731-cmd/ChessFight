@@ -163,7 +163,7 @@ class Skin:
 
     def limbs(self):
         """Which points hang on a hand or a foot: the game shades those rounder (GameCharacters.RoundParts)."""
-        return np.array([max(w, key=w.get).endswith(("Hand", "HandSkin", "Foot", "ToeBase")) for w in self.weights])
+        return np.array([max(w, key=w.get).endswith(("Hand", "Foot", "ToeBase")) for w in self.weights])
 
 
 def _door(side):
