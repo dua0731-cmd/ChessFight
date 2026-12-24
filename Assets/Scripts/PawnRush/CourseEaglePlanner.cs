@@ -128,6 +128,10 @@ namespace ChessFight.PawnRush
         /// <summary>Its middle over the floor while it hovers at a stop (the legs' ends 1.83 m up - a pawn takes them
         /// standing, CourseEagleFlights.Talon).</summary>
         public const float HoverUp = 2.45f;
+        /// <summary>(12-24, the user: "나한테 올 때 길찾기 ai를 넣어서 버그 없이 잘 오도록") The room an eagle flying alone needs
+        /// under its middle (its legs), and how narrow it draws itself in, wings tucked, to come down over a pawn in a tight
+        /// place (a balcony between columns) - the wings fold there (CourseEagleFlights.Narrow).</summary>
+        public const float AloneDepth = 1.2f, TightGirth = .9f;
         /// <summary>The height band over the floor below that the way keeps to between stops (its middle, m).</summary>
         public const float BandLow = 5.5f, BandHigh = 12f;   // R1131 PC check: 4.5 swept the pawn through cooks and horses
         /// <summary>How far above the section's highest wall or roof the search may go, and round its sides.</summary>
@@ -184,6 +188,11 @@ namespace ChessFight.PawnRush
         // MoverMargin / within the room / the same of what moves without the clock, FWall / FWallBreak a solid / only
         // breakable drawn model (CourseEagleWalls). Room reads the try's answer out of it. Comfort and floor in their own maps.
         readonly Dictionary<int, byte> facts = new Dictionary<int, byte>();
+        // the same for an eagle flying alone (AloneDepth under it: the fetch's searched ways), and whether a search is one
+        readonly Dictionary<int, byte> factsAlone = new Dictionary<int, byte>();
+        bool aloneRoom;
+        // the room's girth for RoomAt (Girth; TightGirth while asked for a tight place over a pawn)
+        float girthNow = Girth;
         const byte FSolid = 1, FBreak = 2, FKill = 4, FMoverWide = 8, FMover = 16, FBody = 32, FWall = 64, FWallBreak = 128;
         // Whether a try of the search turned a cell down for what moves, for a drawn model: if not, the tries that leave
         // them out cannot find more (PC check 13: the library's tries that could not help).
@@ -220,12 +229,13 @@ namespace ChessFight.PawnRush
         /// <summary>R1149: and the longest it works in one frame (ms): whole rounds of the search ask nothing new, so the queries
         /// alone let it run on - 0.1 s frames as the relief was given, in the logs of 12-22.</summary>
         public const double SliceMs = 12;
+        double sliceMs = SliceMs;
         readonly System.Diagnostics.Stopwatch slice = System.Diagnostics.Stopwatch.StartNew();
 
         // Its share of this frame is used up: give the frame back, and slice.Restart() in the next.
         bool FrameSpent()
         {
-            if (perFrame <= 0 || (spent < perFrame && slice.Elapsed.TotalMilliseconds < SliceMs)) return false;
+            if (perFrame <= 0 || (spent < perFrame && slice.Elapsed.TotalMilliseconds < sliceMs)) return false;
             spent = 0;
             return true;
         }
@@ -689,8 +699,10 @@ namespace ChessFight.PawnRush
         // What a cell's room costs on top of its length: something to break, a drawn model to pass through (the last try).
         float RoomCost(byte r) => r == 2 ? breakCost : r == 3 ? wallBreakCost : r == 4 ? WallThrough : 0f;
 
-        // sFrom, sTo: where the leg's ends are along the smoothed walking line (none: -1).
-        IEnumerator Leg(Vector3 from, Vector3 to, List<Vector3> leg, CourseEagleRoute route, float sFrom = -1f, float sTo = -1f)
+        // sFrom, sTo: where the leg's ends are along the smoothed walking line (none: -1). alone: for an eagle flying alone
+        // (AloneDepth under it; a tight place at its ends; only the comfort already known), its tries up to lastTry.
+        IEnumerator Leg(Vector3 from, Vector3 to, List<Vector3> leg, CourseEagleRoute route, float sFrom = -1f, float sTo = -1f,
+                        bool alone = false, int lastTry = 5)
         {
             leg.Clear();
             lastForced.Clear();
@@ -708,7 +720,7 @@ namespace ChessFight.PawnRush
             // A try is left out when the one before it turned no cell down for what it would leave out (PC check 13: the
             // library's 49 s went mostly to tries that could not find more).
             bool moverMatters = true, wallMatters = true, ran3 = false, ran4 = false;
-            for (int pass = 0; pass < 6 && !found; pass++)
+            for (int pass = 0; pass < 6 && pass <= lastTry && !found; pass++)
             {
             if ((pass == 1 || pass == 2 || pass == 4 || pass == 5) && movers.Count == 0) continue;
             if ((pass == 3 || pass == 5) && walls == null) continue;
@@ -720,6 +732,7 @@ namespace ChessFight.PawnRush
             moverMargin = pass == 0 ? MoverMargin : 0f;
             bodiesOnly = pass == 2;   // R1131 PC check 3: the library's proximity doors (a body, no Obstacle) still count
             wallsSoft = pass == 3 || pass == 5;
+            aloneRoom = alone;
             moverBlocked = wallBlocked = false;
             nodes.Clear();
             open = new Heap();
@@ -756,9 +769,10 @@ namespace ChessFight.PawnRush
                                 Vector3 there = Centre(next);
                                 // R1131 PC check 5: the cabinet's way still went round outside its hall at any cost: in a hinted
                                 // indoor section the outside is shut, but for 12 m round the leg's ends (an entry in the yard).
-                                if (hinted && Outside(next) && (there - from).sqrMagnitude > 144f && (there - to).sqrMagnitude > 144f) continue;
+                                if (!alone && hinted && Outside(next) && (there - from).sqrMagnitude > 144f && (there - to).sqrMagnitude > 144f) continue;
                                 float step = Vector3.Distance(here, there);
-                                float cost = step * (1f + Extra(next) + SpineExtra(next)) + RoomCost(r) + (dj != 0 ? step * .15f : 0f);
+                                float comfort = alone ? (extra.TryGetValue(next, out float known) ? known : 0f) : Extra(next);
+                                float cost = step * (1f + comfort + SpineExtra(next)) + RoomCost(r) + (dj != 0 ? step * .15f : 0f);
                                 float g = node.g + cost;
                                 if (nodes.TryGetValue(next, out seen) && seen.g <= g) continue;
                                 nodes[next] = new Node { g = g, parent = cell };
@@ -782,7 +796,7 @@ namespace ChessFight.PawnRush
             }
             if (!found)
             {
-                moversOn = true; moverMargin = MoverMargin; bodiesOnly = false; wallsSoft = false;
+                moversOn = true; moverMargin = MoverMargin; bodiesOnly = false; wallsSoft = false; aloneRoom = false;
                 // No room found: straight up, over and down (a pawn carried this way may be caught; it is let go then).
                 route.Unplanned++;
                 string why = start < 0 ? "출발 칸 없음" : goal < 0 ? "도착 칸 없음" : popped >= popLimit ? "탐색 한도 " + popLimit : "막힘(" + popped + "칸)";
@@ -805,6 +819,8 @@ namespace ChessFight.PawnRush
             raw.Add(to);
             breaks.Add(false);
             // Pulled straight where the room allows (through what may be broken only where the search went through it).
+            float depthOf = alone ? AloneDepth : HangDepth;
+            aloneRoom = false;   // (the cells are known: the lines are asked of RoomAt, which reads depthOf)
             var pulled = new List<Vector3> { raw[0] };
             var pulledBreak = new List<bool> { false };
             int at = 0;
@@ -817,7 +833,7 @@ namespace ChessFight.PawnRush
                 {
                     bool through = false;
                     for (int q = at; q <= j; q++) through |= breaks[q];
-                    if (Clear(raw[at], raw[j], through)) { far = j; any = through; break; }
+                    if (Clear(raw[at], raw[j], through, depthOf, depthOf)) { far = j; any = through; break; }
                 }
                 pulled.Add(raw[far]);
                 pulledBreak.Add(any);
@@ -832,7 +848,7 @@ namespace ChessFight.PawnRush
                 {
                     Vector3 a = Vector3.Lerp(pulled[i - 1], pulled[i], .75f), b = Vector3.Lerp(pulled[i], pulled[i + 1], .25f);
                     bool through = pulledBreak[i] || pulledBreak[i + 1];
-                    if (Clear(round[round.Count - 1], a, through) && Clear(a, b, through))
+                    if (Clear(round[round.Count - 1], a, through, depthOf, depthOf) && Clear(a, b, through, depthOf, depthOf))
                     {
                         round.Add(a); roundBreak.Add(pulledBreak[i]);
                         round.Add(b); roundBreak.Add(pulledBreak[i + 1]);
@@ -845,7 +861,7 @@ namespace ChessFight.PawnRush
                 pulledBreak = roundBreak;
             }
             leg.AddRange(pulled);
-            moversOn = true; moverMargin = MoverMargin; bodiesOnly = false; wallsSoft = false;
+            moversOn = true; moverMargin = MoverMargin; bodiesOnly = false; wallsSoft = false; aloneRoom = false;
             spineLo = spineHi = -1;
         }
 
@@ -1007,6 +1023,79 @@ namespace ChessFight.PawnRush
             perFrame = keepFrame;
             popLimit = keepLimit;
             return scratch.Unplanned > 0 ? null : leg;
+        }
+
+        /// <summary>Room for the eagle drawn in (TightGirth) over a pawn standing under it, overFloor over its floor.</summary>
+        public bool FreeOverTight(Vector3 p, float overFloor)
+        {
+            girthNow = TightGirth;
+            bool free = RoomAt(p, Mathf.Max(.5f, overFloor - .15f)) == 0;
+            girthNow = Girth;
+            return free;
+        }
+
+        /// <summary>A straight line with room for the eagle drawn in (TightGirth) all along it.</summary>
+        public bool ClearLineTight(Vector3 a, Vector3 b, float depthA, float depthB)
+        {
+            girthNow = TightGirth;
+            bool clear = Clear(a, b, false, depthA, depthB);
+            girthNow = Girth;
+            return clear;
+        }
+
+        /// <summary>(12-24, the user: "나한테 올 때 길찾기 ai를 넣어서 버그 없이 잘 오도록") A way for an eagle flying alone to
+        /// a place over its pawn, searched a little at a time (Step) while it flies: the room of an eagle alone, its last
+        /// metres to a pawn in a tight place drawn in, what moves kept clear of (with its margin, then without), never through
+        /// a drawn model. Way: the points (from where it was asked to `To`), null while searching or if there is none.</summary>
+        public sealed class Search
+        {
+            internal IEnumerator work;
+            internal readonly List<Vector3> leg = new List<Vector3>();
+            internal readonly CourseEagleRoute scratch = new CourseEagleRoute();
+            internal bool started, on, bodies, soft, alone;
+            internal float margin;
+            public Vector3 From, To;
+            public bool Done { get; internal set; }
+            public int Steps { get; internal set; }
+            public List<Vector3> Way => Done && scratch.Unplanned == 0 && leg.Count >= 2 ? leg : null;
+        }
+
+        /// <summary>The cells a fetch's search may take.</summary>
+        public const int FetchPops = 6000;
+
+        public Search FetchSearch(Vector3 from, Vector3 to)
+        {
+            var s = new Search { From = from, To = to };
+            s.work = Leg(from, to, s.leg, s.scratch, -1f, -1f, true, 1);
+            return s;
+        }
+
+        /// <summary>The search on by about `queries` queries (and 2.5 ms at most); the planner's own state as it was after.</summary>
+        public void Step(Search s, int queries)
+        {
+            if (s == null || s.Done) return;
+            int keepFrame = perFrame, keepLimit = popLimit;
+            double keepSlice = sliceMs;
+            perFrame = Mathf.Max(1, queries);
+            sliceMs = 2.5;
+            popLimit = FetchPops;
+            if (s.started) { moversOn = s.on; moverMargin = s.margin; bodiesOnly = s.bodies; wallsSoft = s.soft; aloneRoom = s.alone; }
+            spent = 0;
+            slice.Restart();
+            bool more;
+            try { more = s.work.MoveNext(); }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+                more = false;
+                s.scratch.Unplanned++;
+            }
+            s.started = true;
+            s.Steps++;
+            s.on = moversOn; s.margin = moverMargin; s.bodies = bodiesOnly; s.soft = wallsSoft; s.alone = aloneRoom;
+            moversOn = true; moverMargin = MoverMargin; bodiesOnly = false; wallsSoft = false; aloneRoom = false; girthNow = Girth;
+            perFrame = keepFrame; popLimit = keepLimit; sliceMs = keepSlice;
+            if (!more) s.Done = true;
         }
 
         // (12-22, P1 of PC check 8: the eagle slowed to 1.3 - 2 m/s in eight sections where two legs met at a checkpoint at
@@ -1184,7 +1273,11 @@ namespace ChessFight.PawnRush
                             int n = Index(i, j, k);
                             if (Room(n) != 0) continue;
                             float d = Vector3.Distance(Centre(n), world);
-                            if (d < bestD && Clear(world, Centre(n), false, HoverUp - .15f)) { bestD = d; best = n; }
+                            if (d >= bestD) continue;
+                            if (aloneRoom) girthNow = TightGirth;   // (a fetch's end: over a pawn in a tight place)
+                            bool clear = Clear(world, Centre(n), false, HoverUp - .15f);
+                            girthNow = Girth;
+                            if (clear) { bestD = d; best = n; }
                         }
             return best;
         }
@@ -1205,9 +1298,11 @@ namespace ChessFight.PawnRush
 
         byte Facts(int cell)
         {
-            if (facts.TryGetValue(cell, out byte f)) return f;
+            var map = aloneRoom ? factsAlone : facts;
+            if (map.TryGetValue(cell, out byte f)) return f;
             Vector3 p = Centre(cell);
-            Capsule(p, HangDepth, out Vector3 top, out Vector3 bottom);
+            float depth = aloneRoom ? AloneDepth : HangDepth;
+            Capsule(p, depth, Girth, out Vector3 top, out Vector3 bottom);
             int n = Physics.OverlapCapsuleNonAlloc(top, bottom, Girth, hits, ~0, QueryTriggerInteraction.Ignore);
             Queries++; spent++;
             f = 0;
@@ -1219,19 +1314,20 @@ namespace ChessFight.PawnRush
             }
             if (f != FSolid)
             {
-                if (InKill(top, bottom)) f |= FKill;
-                if (NearMover(p, HangDepth, MoverMargin, false)) f |= FMoverWide;
-                if (NearMover(p, HangDepth, 0f, false)) f |= FMover;
-                if (NearMover(p, HangDepth, 0f, true)) f |= FBody;
+                if (!aloneRoom && InKill(top, bottom)) f |= FKill;
+                if (NearMover(p, depth, MoverMargin, false)) f |= FMoverWide;
+                if (NearMover(p, depth, 0f, false)) f |= FMover;
+                if (NearMover(p, depth, 0f, true)) f |= FBody;
                 if (walls != null)
                 {
                     Queries++; spent++;
-                    byte w = walls.Room(top, bottom, Girth + WallMargin, false);
+                    Vector3 lift = aloneRoom ? Vector3.up * WallFloor : Vector3.zero;
+                    byte w = walls.Room(top + lift, bottom + lift, aloneRoom ? Girth : Girth + WallMargin, false);
                     if (w == 1) f |= FWall;
                     else if (w != 0) f |= FWallBreak;
                 }
             }
-            facts[cell] = f;
+            map[cell] = f;
             return f;
         }
 
@@ -1239,10 +1335,12 @@ namespace ChessFight.PawnRush
         // (CourseEagleWalls), 4 a drawn model (the last try, wallsSoft).
         byte RoomAt(Vector3 p) => RoomAt(p, HangDepth);
 
-        // The capsule's two ball centres for a reach of WingTop up and `depth` down, Girth round.
-        static void Capsule(Vector3 p, float depth, out Vector3 top, out Vector3 bottom)
+        // The capsule's two ball centres for a reach of WingTop up and `depth` down, Girth (or `girth`) round.
+        static void Capsule(Vector3 p, float depth, out Vector3 top, out Vector3 bottom) => Capsule(p, depth, Girth, out top, out bottom);
+
+        static void Capsule(Vector3 p, float depth, float girth, out Vector3 top, out Vector3 bottom)
         {
-            float up = WingTop - Girth, down = depth - Girth;
+            float up = WingTop - girth, down = depth - girth;
             if (up < -down) up = -down;
             top = p + Vector3.up * up;
             bottom = p - Vector3.up * down;
@@ -1250,8 +1348,8 @@ namespace ChessFight.PawnRush
 
         byte RoomAt(Vector3 p, float depth)
         {
-            Capsule(p, depth, out Vector3 top, out Vector3 bottom);
-            int n = Physics.OverlapCapsuleNonAlloc(top, bottom, Girth, hits, ~0, QueryTriggerInteraction.Ignore);
+            Capsule(p, depth, girthNow, out Vector3 top, out Vector3 bottom);
+            int n = Physics.OverlapCapsuleNonAlloc(top, bottom, girthNow, hits, ~0, QueryTriggerInteraction.Ignore);
             Queries++; spent++;
             byte worst = 0;
             for (int i = 0; i < n; i++)
@@ -1276,9 +1374,9 @@ namespace ChessFight.PawnRush
         byte WallRoom(Vector3 top, Vector3 bottom, float depth)
         {
             Queries++; spent++;
-            if (depth >= HangDepth - .01f) return walls.Room(top, bottom, Girth + WallMargin, wallsSoft);
+            if (depth >= HangDepth - .01f) return walls.Room(top, bottom, girthNow + WallMargin, wallsSoft);
             Vector3 lift = Vector3.up * WallFloor;
-            return walls.Room(top + lift, bottom + lift, Girth, wallsSoft);
+            return walls.Room(top + lift, bottom + lift, girthNow, wallsSoft);
         }
 
         // Whether the eagle's room at p (the hanging pawn swinging a little lower, `depth` down) comes within `margin` of a
@@ -1286,7 +1384,7 @@ namespace ChessFight.PawnRush
         bool NearMover(Vector3 p, float depth, float margin, bool bodies)
         {
             Vector3 top = p + Vector3.up * WingTop, bottom = p - Vector3.up * Mathf.Min(depth, HangDepth);
-            float reach = Girth + margin;
+            float reach = girthNow + margin;
             foreach (var m in movers)
             {
                 if (bodies && m.clocked) continue;
