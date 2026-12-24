@@ -55,10 +55,21 @@ def eyeball(sg):
 # where the lids' edges lie at rest, degrees over the look, how far their shells go on from there, how far over the ball
 LID=dict(up=(42.,150.,.0032),lo=(-43.,-140.,.0020))
 def lid(sg,which):
-    a0,a1,over=LID[which]; e,n,k=eye(sg); g=gaze(sg); ax=unit(np.cross(UP,g)); up=np.cross(g,ax); s=1 if a1>a0 else -1; L=np.radians(np.linspace(-86,86,19)); E=np.array([a0+.6*s,a0,a0+1.0*s,a0+4*s,a0+11*s,a0+22*s,a0+38*s,a0+60*s,a0+84*s,a1]); R=BALL+np.array([-.002,over*.7,over+.0008,over+.0005,over,over,over,over,over,over]); t=np.array([0,.01,.05,.16,.32,.5,.65,.78,.9,1.]); P=np.array([[k+r*(np.cos(l)*(np.cos(b)*g+np.sin(b)*up)+np.sin(l)*ax) for l in L] for b,r in zip(np.radians(E),R)]); T=S.at('lid',t[:,None],np.linspace(.08,.92,len(L))[None]); v,f,u=grid(P,T,False,k); return dict(name='Lid'+which,side=sg,v=v,f=f,uv=u,nn=smooth_normals(v,f),kind='lid')
+    a0,a1,over=LID[which]; e,n,k=eye(sg); g=gaze(sg); ax=unit(np.cross(UP,g)); up=np.cross(g,ax); s=1 if a1>a0 else -1; L=np.radians(np.linspace(-86,86,19)); o=np.array([.6,0,1,5,17,32,47,62,77,92,abs(a1-a0)]); E=a0+s*o      # (never over 16 degrees apart, or the ball would come through the flats between two rows)
+    R=BALL+np.r_[-.002,over*.7,over+.0008,over+.0005,np.full(len(o)-4,over)]; t=np.r_[0,.01,np.interp(o[2:],(1,4,11,22,38,60,84,97),(.05,.16,.32,.5,.65,.78,.9,1.))]; P=np.array([[k+r*(np.cos(l)*(np.cos(b)*g+np.sin(b)*up)+np.sin(l)*ax) for l in L] for b,r in zip(np.radians(E),R)]); T=S.at('lid',t[:,None],np.linspace(.08,.92,len(L))[None]); v,f,u=grid(P,T,False,k); return dict(name='Lid'+which,side=sg,v=v,f=f,uv=u,nn=smooth_normals(v,f),kind='lid')
 def ring(sg,p,ids):
     """The dark line round the opening: from the skin's edge a little in, then down behind the ball."""
     e,n,k=eye(sg); q=p-k; flat=q-(q@n)[:,None]*n; w=unit(flat); a=p-w*.0052-n*.0022; h=a-k; ang=np.arccos(np.clip(unit(h)@n,-1,1)); b=k+(BALL-.010)*(np.cos(ang+.05)[:,None]*n+np.sin(ang+.05)[:,None]*w); a=np.where((np.linalg.norm(q,axis=1)<BALL+.001)[:,None],p-n*.004,a); P=np.stack([p,a,b]); m=len(p); T=S.at('ring',np.array([0,.45,1.])[:,None],(np.arange(m+1)/m*4%1.)[None]); v,f,u=grid(P,T,True,n*100.); return dict(name='Ring',side=sg,v=v,f=f,uv=u,nn=smooth_normals(v,f),kind='ring',skin=np.tile(ids,3),row=np.repeat([0,1,2],m))
+def socket(r):
+    """The socket's roof: from the ring's inner edge, which goes with the skin, to the ball's back, which does not. Folded away inside the ball at rest; a ridge that rises off its eye draws it out,
+    or one would look past the eye into the empty head (from below above all)."""
+    m=len(r['v'])//3; e,n,k=eye(r['side']); b=r['v'][2*m:]; q=b-k; w=unit(q-(q@n)[:,None]*n); c=k+(BALL-.012)*(np.cos(1.80)*n+np.sin(1.80)*w); v,f,u=grid(np.stack([b,c]),S.at('lid',np.array([.45,.12])[:,None],np.full(m+1,.5)[None]),True,k); f,u=f[:,::-1],u[:,::-1]      # (it is seen from the eye's side)
+    look=unit(.6*n-.8*w); return dict(name='Socket',side=r['side'],v=v,f=f,uv=u,nn=np.concatenate([look,look])[f],kind='skin',skin=r['skin'][:m],row=np.repeat([0,1],m))
+def ceiling(v,l):
+    """A dark tent inside the head over its open underside: where the head comes up off the ball it sits on, tilted, one would look through it at the sky. v: the head's points, l: the open edge."""
+    l=np.asarray(l)[::2]; m=len(l); top=v[l].mean(0)+UP*.15; p=np.concatenate([v[l],top[None]]); f=np.stack([np.arange(m),(np.arange(m)+1)%m,np.full(m,m)],1); n=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]])
+    if n[:,2].sum()>0: f=f[:,::-1]
+    return dict(name='Ceiling',v=p,f=f,uv=np.broadcast_to(S.at('hidden',.5,.5),(m,3,2)).copy(),nn=np.broadcast_to(-UP,(m,3,3)).astype(float).copy(),kind='skin',skin=l)
 # --- the inside of the beak ---
 def under(y): return np.interp(y,(-1.045,-1.035,-1.02,-1.0,-.95,-.90,-.85,-.80,-.70),(.376,.376,.386,.391,.395,.394,.387,.39,.40))      # the lower beak's own underside along its middle
 def beak_inside(up_pts,lo_pts):
@@ -112,7 +123,7 @@ def main():
     L=[l for l in body1.loops(f2)]; print('open edges of the head',[len(l) for l in L])
     for sg in (1,-1):
         k=eye(sg)[0]; l=min(L,key=lambda l:np.linalg.norm(v2[l].mean(0)-k)); parts.append(ring(sg,v2[l],l)); parts.append(eyeball(sg)); parts+= [lid(sg,'up'),lid(sg,'lo')]
-    parts+=beak_inside(v2[w],v2[lower]); parts+=small_parts()
+    parts+=beak_inside(v2[w],v2[lower]); parts+=small_parts(); parts+=[socket(p) for p in parts if p['name']=='Ring']; parts.append(ceiling(v2,max((l for l in L if v2[l][:,1].max()>-.2),key=len)))
     for p in parts:
         if p['nn'] is None: p['nn']=smooth_normals(p['v'],p['f'])
     print({p['name']+('' if 'side' not in p else 'LR'[p['side']<0]):len(p['f']) for p in parts},'all',sum(len(p['f']) for p in parts)); np.save('/tmp/b/low2.npy',np.array(parts,dtype=object),allow_pickle=True)

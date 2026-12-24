@@ -52,12 +52,12 @@ namespace UnityEngine
         public static float Repeat(float t,float l)=>Clamp(t-(float)Math.Floor(t/l)*l,0,l);
     }
     public class Component { public Transform transform; }
-    public class Mesh { public Bounds bounds; }
+    public class Mesh { public Bounds bounds; public string[] shapes = {}; public int blendShapeCount => shapes.Length; public string GetBlendShapeName(int i) => shapes[i]; }
     public struct Bounds { public Vector3 center, extents; }
-    public class SkinnedMeshRenderer : Component { public bool updateWhenOffscreen; public Mesh sharedMesh; }
+    public class SkinnedMeshRenderer : Component { public bool updateWhenOffscreen; public Mesh sharedMesh; public float[] weights = new float[8]; public void SetBlendShapeWeight(int i, float w) => weights[i] = w; }
     public class Transform : Component
     {
-        public string name; public Transform parent; public Vector3 localPosition; public Quaternion localRotation = Quaternion.identity; public Vector3 localScale = Vector3.one; public List<Transform> kids = new List<Transform>();
+        public string name; public Transform parent; public Vector3 localPosition; public Quaternion localRotation = Quaternion.identity; public Vector3 localScale = Vector3.one; public List<Transform> kids = new List<Transform>(); public List<Component> parts = new List<Component>();
         public Transform(string n, Transform p) { name=n; parent=p; transform=this; if(p!=null) p.kids.Add(this); }
         public Quaternion rotation { get => parent==null?localRotation:parent.rotation*localRotation; set => localRotation = parent==null?value:Quaternion.Inverse(parent.rotation)*value; }
         public Vector3 TransformPoint(Vector3 v) { var s=Vector3.Scale(v,localScale); s=localPosition+localRotation*s; return parent==null?s:parent.TransformPoint(s); }
@@ -66,8 +66,9 @@ namespace UnityEngine
         public Vector3 lossyScale => parent==null?localScale:Vector3.Scale(parent.lossyScale,localScale);
         public void SetPositionAndRotation(Vector3 p, Quaternion q) { position=p; rotation=q; }
         public T[] GetComponentsInChildren<T>(bool all) where T:class { var l=new List<T>(); Walk(l); return l.ToArray(); }
-        void Walk<T>(List<T> l) where T:class { if(this is T t) l.Add(t); foreach(var k in kids) k.Walk(l); }
+        void Walk<T>(List<T> l) where T:class { if(this is T t) l.Add(t); foreach(var c in parts) if(c is T p) l.Add(p); foreach(var k in kids) k.Walk(l); }
     }
     public static class Time { public static float time, deltaTime; }
-    public static class Random { static System.Random r=new System.Random(5); public static float Range(float a,float b)=>a+(b-a)*(float)r.NextDouble(); }
+    // (still: nothing comes by chance - the middle of a span about 0, and any wait for ever)
+    public static class Random { static System.Random r=new System.Random(5); public static bool still; public static float Range(float a,float b)=>still?(a>0f?1e6f:(a+b)/2f):a+(b-a)*(float)r.NextDouble(); }
 }

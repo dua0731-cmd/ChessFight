@@ -4,12 +4,13 @@
 using System; using System.Collections.Generic; using System.Globalization; using System.IO; using System.Text; using ChessFight.Gameplay; using ChessFight.PawnRush; using ChessFight.RagdollLab; using UnityEngine;
 public sealed class Skeleton
 {
-    public readonly Transform Root; readonly List<Transform> bones = new List<Transform>(); readonly Dictionary<string, Quaternion> rest = new Dictionary<string, Quaternion>();
+    public readonly Transform Root; readonly SkinnedMeshRenderer skin; readonly List<Transform> bones = new List<Transform>(); readonly Dictionary<string, Quaternion> rest = new Dictionary<string, Quaternion>();
     static string F(float v) => v.ToString("0.######", CultureInfo.InvariantCulture); static float N(string s) => float.Parse(s, CultureInfo.InvariantCulture);
     public Skeleton(string file)
     {
         // (hung under a turned node, every bone rolled about its own length by chance, as an importer might leave them)
         var rnd = new System.Random(3); Root = new Transform("TU_Eagle", null); var rig = new Transform("TU_Eagle_Rig", Root) { localRotation = Quaternion.AngleAxis(-90f, Vector3.right) }; var by = new Dictionary<string, Transform>();
+        skin = new SkinnedMeshRenderer { transform = Root, sharedMesh = new Mesh { shapes = new[] { "Pad_L", "Pad_R" } } }; Root.parts.Add(skin);
         foreach (var line in File.ReadAllLines(file))
         {
             var w = line.Split(' '); var t = new Transform(w[0], w[1] == "-" ? rig : by[w[1]]); by[w[0]] = t; bones.Add(t); var d = new Vector3(N(w[5]), N(w[6]), N(w[7]));
@@ -18,7 +19,7 @@ public sealed class Skeleton
     }
     public void Write(StringBuilder o, string name, string more = "")
     {
-        o.Append(o.Length < 3 ? "" : ",\n").Append('"').Append(name).Append("\":{").Append(more).Append("\"bones\":{"); bool f = true;
+        o.Append(o.Length < 3 ? "" : ",\n").Append('"').Append(name).Append("\":{").Append(more).Append("\"pads\":[" + F(skin.weights[0]) + "," + F(skin.weights[1]) + "],\"bones\":{"); bool f = true;
         foreach (var b in bones)
         {
             var q = b.rotation * Quaternion.Inverse(rest[b.name]); var p = b.position; o.Append(f ? "" : ",").Append('"').Append(b.name).Append("\":["); f = false;
@@ -53,6 +54,10 @@ static class H
         { var b = B(); EagleBody.Fold(ref b, 1f); EagleBody.Unfold(ref b, false, 1f, 34f, .86f); EagleBody.Unfold(ref b, true, 1f, 20f, .5f); b.spread = 6f; Still("=unfold", b); }
         { var b = B(); b.sweepR = 11f; b.sweepL = -3f; b.elbowR = -13f; b.handSweepR = 15f; b.raiseR -= 5f; b.raiseL += 5f; b.twistR = 4f; b.handTwist = 7f; b.elbowRaise = 5f; Still("=turn", b); }
         { var b = B(); b.neckYaw = 40f; b.neckPitch = 25f; b.headYaw = -12f; b.headPitch = 18f; b.headRoll = 9f; b.tailPitch = 20f; b.tailYaw = 9f; b.tailRoll = -11f; b.jaw = 12f; b.crest = 9f; b.breath = 3f; b.Legs(20f, -40f, 12f); Still("=neck", b); }
+        // Its faces, each until it is all there, and the slow glare on its way (nothing by chance: no darting eyes, no blink of its own).
+        UnityEngine.Random.still = true; { var b = B(); EagleBody.Fold(ref b, 1f); b.crest = 0f; foreach (EagleMood m in Enum.GetValues(typeof(EagleMood))) { eagle.Mood = m; Still("=face_" + m.ToString().ToLowerInvariant(), b); }
+            eagle.Mood = EagleMood.Calm; Still("=face_calm_again", b); float from = Time.time; eagle.Glare(30f); for (int i = 0; i <= 420; i++) { if (i % 30 == 0) { eagle.Apply(Vector3.zero, 0f, 0f, 0f, b); s.Write(o, "=glare_" + (Time.time - from).ToString("0.0000", CultureInfo.InvariantCulture), Skeleton.Numbers(b)); } Time.deltaTime = 1f / 60f; Time.time += 1f / 60f; eagle.Apply(Vector3.zero, 0f, 0f, 0f, b); }
+            eagle.Show(EagleMood.Calm, 0f); Still("=face_calm_after", b); } UnityEngine.Random.still = false;
         Console.WriteLine("tips " + eagle.WingTip(true).x + " " + eagle.WingTip(false).x + ", head " + eagle.Head.y + " " + eagle.Head.z + ", seat " + eagle.Seat(0f).y + " " + eagle.Seat(0f).z);
     }
     // The course eagle: waiting with its legs down, and flying off with a pawn on them.

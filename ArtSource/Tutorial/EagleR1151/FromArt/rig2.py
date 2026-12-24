@@ -1,7 +1,7 @@
 """The new eagle's skeleton and which bone each point follows. low3.npy, wing_made.npz -> bird2.npz
 Rest: the game's model in Blender's axes, x the bird's left, y back, z up, its origin the body's middle, metres. The left side; the right one mirrored."""
 import sys; import where
-import numpy as np, low2, body1, sheet2 as S, kin as KN, weights2 as W2, unbend as U
+import numpy as np, low2, body1, ridge, pad, sheet2 as S, kin as KN, weights2 as W2, unbend as U
 from bodyset import st
 from face_lines import eye
 V=lambda *a: np.array(a,float)
@@ -11,7 +11,7 @@ FOOT=V(.322,.030,-.88)                                                   # the m
 # the toes: which way each points (degrees from ahead, + outward), its root and its claw's joint from the foot's middle (m)
 TOES=((4.,.130,.235),(180.,.075,.140),(47.,.125,.225),(-33.,.125,.230))   # ahead, behind, the outer side, the inner side
 TAIL=V(0,.516,.087); TAILS=V(.30,.50,.03)
-BROW=V(.205,-.800,.735); CREST=V(0,-.56,.86); MEDAL=V(0,-.735,-.175); CHEST=V(0,-.28,-.12)
+BROW=V(.205,-.800,.735); BROW_IN,BROW_OUT=V(.104,-.880,.668),V(.300,-.680,.760); CREST=V(0,-.56,.86); MEDAL=V(0,-.735,-.175); CHEST=V(0,-.28,-.12)
 ARMS=(('Humerus',KN.SHOULDER),('Forearm',KN.ELBOW),('Hand',KN.WRIST))
 def toe(k):
     a,r,c=TOES[k]; d=V(np.sin(np.radians(a)),-np.cos(np.radians(a)),0); return FOOT+d*r+V(0,0,.0),FOOT+d*c+V(0,0,.0),d
@@ -19,7 +19,7 @@ def bones():
     """{name: (head, tail, parent)}. The wing's bones lie along the way they stretch, straight on the body: their places are set by the game."""
     b={'Body':(V(0,0,0),V(0,.5,0),None),'Chest':(CHEST,CHEST+V(0,-.3,-.05),'Body'),'Neck1':(NECK,NECK+V(0,-.05,.12),'Body'),'Neck2':(NECK,NECK+V(0,-.05,.24),'Neck1'),'Head':(NECK,NECK+V(0,-.10,.50),'Neck2'),
        'Tail':(TAIL,TAIL+V(0,.55,0),'Body'),'Medal':(MEDAL,MEDAL+V(0,-.01,-.2),'Chest'),'Jaw':(low2.HINGE,low2.HINGE+V(0,-.24,-.07),'Head'),'CrestMid':(CREST,CREST+V(0,.3,.02),'Head')}
-    L={'Thigh':(HIP,KNEE,'Body'),'Shank':(KNEE,ANKLE,'Thigh'),'Foot':(ANKLE,ANKLE+V(0,-.02,-.12),'Shank'),'TailS':(TAILS,TAILS+V(.35,.35,0),'Tail'),'Brow':(BROW,BROW+V(.10,.03,.02),'Head'),'Mouth':(low2.CORNER,low2.CORNER+V(.03,.05,0),'Head')}
+    L={'Thigh':(HIP,KNEE,'Body'),'Shank':(KNEE,ANKLE,'Thigh'),'Foot':(ANKLE,ANKLE+V(0,-.02,-.12),'Shank'),'TailS':(TAILS,TAILS+V(.35,.35,0),'Tail'),'Brow':(BROW,BROW+V(.10,.03,.02),'Head'),'BrowIn':(BROW_IN,BROW_IN+V(-.05,-.02,-.02),'Head'),'BrowOut':(BROW_OUT,BROW_OUT+V(.03,.06,0),'Head'),'Mouth':(low2.CORNER,low2.CORNER+V(.03,.05,0),'Head')}
     for i in range(4): r,c,d=toe(i); L[f'Toe{i+1}']=(r,c,'Foot'); L[f'Claw{i+1}']=(c,c+d*.09+V(0,0,-.05),f'Toe{i+1}')
     for n,j in ARMS: L[n]=(j,j+V(.3,0,0),'Body')
     for i in range(KN.FEATHERS):
@@ -46,18 +46,16 @@ def torso(p):
         w['Foot'+s]=ft*np.clip(1-own,0,1)
     left=np.clip(1-g-t,0,1); c=chest(v); w['Chest']=left*c; w['Body']=left*(1-c); return w
 # ---------------------------------------------------------------- the head
-RIDGE=np.array([(.055,.640),(.085,.648),(.110,.662),(.135,.682),(.160,.700),(.185,.713),(.210,.722),(.235,.730),(.260,.738),(.300,.742),(.345,.735)])      # the crease under the brow, seen from ahead: (outward, up)
-def brow(v,sg):
-    x,y,z=v[:,0]*sg,v[:,1],v[:,2]; d=z-np.interp(x,*RIDGE.T); front=1-st(-.64,-.50,y); return st(-.020,.004,d)*(1-st(.030,.135,d))*st(.066,.128,x)*(1-st(.27,.39,x))*front
 def crest(v): x,y,z=v.T; return st(-.56,-.24,y)*st(.70,.86,z)*.75
-def corner(v,sg): r=np.linalg.norm((v-low2.CORNER*V(sg,1,1))*V(1,.8,1),axis=1); return 1-st(.012,.085,r)
 def head(p):
-    v=p['v']; j=W2.jaw(p); w={'Jaw':j}; left=1-j; bl,br=brow(v,1),brow(v,-1)
-    for s,sg,b in (('_L',1,bl),('_R',-1,br)): w['Brow'+s]=left*b; w['Mouth'+s]=left*corner(v,sg)*(1-j)*.85*(1-b)
-    w['CrestMid']=left*crest(v)*(1-bl)*(1-br); w['Head']=1-sum(w.values()); return w
+    v=p['v']; r,_=ridge.shares(v,p['f'],W2.head_colours(p)[:,2]<95); m=ridge.corners(p)*(1-r.sum(1))[:,None]; j=W2.jaw(p)*(1-m.sum(1)); w={'Jaw':j}; r=r*(1-j-m.sum(1))[:,None]; left=1-j-m.sum(1)-r.sum(1)
+    for i,s in enumerate(('_L','_R')): w['BrowIn'+s],w['Brow'+s],w['BrowOut'+s]=r[:,3*i:3*i+3].T; w['Mouth'+s]=m[:,i]
+    w['CrestMid']=left*crest(v); w['Head']=1-sum(w.values()); return w
 def small(p,hw):
     n=len(p['v']); one=np.ones(n); s='' if 'side' not in p else ('_L' if p['side']>0 else '_R'); k=p['name']
     if k=='Ring': return {b:x[p['skin']] for b,x in hw.items()}
+    if k=='Socket': up=p['row']==0; q={b:np.r_[x[p['skin']],np.zeros((~up).sum())] for b,x in hw.items()}; q['Head']=q['Head']+~up; return q
+    if k=='Ceiling': q={b:np.r_[x[p['skin']],0.] for b,x in hw.items()}; q['Head'][-1]=1; return q
     if k=='Eye': return {'Eye'+s:one}
     if k=='Lidup': return {'LidUp'+s:one}
     if k=='Lidlo': return {'LidLo'+s:one}
@@ -102,7 +100,7 @@ def wing():
     uv=np.stack([.5+uv[...,0]*.5,1-uv[...,1]],-1); m=V(-1,1,1); return [(v,f,uv,nn,w,'WingL'),(v*m,f[:,::-1],uv[:,::-1],(nn*m)[:,::-1],{k[:-1]+'R':x for k,x in w.items()},'WingR')]
 def build():
     global HEAD
-    parts=list(np.load('/tmp/b/low3.npy',allow_pickle=True)); HEAD=next(p for p in parts if p['name']=='Head'); hw=head(HEAD); out=[]
+    parts=list(np.load('/tmp/b/low3.npy',allow_pickle=True)); HEAD=next(p for p in parts if p['name']=='Head'); hw=head(HEAD); out=[]; HEAD['nn'],HEAD['uv']=ridge.raised(HEAD['v'],HEAD['f'],HEAD['nn'],HEAD['uv'],lambda a,b: S.at('lid',.55+.25*a,.35+.3*b),W2.head_colours(HEAD)[:,2]<95,np.stack([hw[n+s] for s in ('_L','_R') for n in ('BrowIn','Brow','BrowOut')],1),BROW)
     for p in parts:
         if p['name']=='Torso': out+=legs_apart(p); continue
         w=hw if p is HEAD else small(p,hw); out.append((p['v'],p['f'],p['uv'],p['nn'],w,p['name']+('' if 'side' not in p else 'LR'[p['side']<0])))
@@ -113,5 +111,5 @@ def build():
         VV.append(v); F.append(f+k); UV.append(u); N.append(n); W.append(x); T.append(np.full(len(f),i)); names.append(name); k+=len(v)
     v,f,uv,nn,W,T=(np.concatenate(a) for a in (VV,F,UV,N,W,T)); s=W.sum(1); print(f'{len(v)} points {len(f)} triangles {len(NAMES)} bones, shares sum to {s.min():.4f}..{s.max():.4f}')
     W=np.clip(W,0,None); o=np.sort(W,1)[:,-4][:,None]; cut=np.where(W>=np.maximum(o,1e-4),W,0); print('dropped at most',(W.sum(1)-cut.sum(1)).max().round(4)); W=cut/cut.sum(1,keepdims=True)
-    np.savez('/tmp/b/bird2.npz',v=v,f=f,uv=uv,nn=nn,W=W,tag=T,tags=np.array(names),bones=np.array(NAMES)); return v,f,uv,nn,W
+    P=pad.shapes(v,f,T,names,nn); np.savez('/tmp/b/bird2.npz',v=v,f=f,uv=uv,nn=nn,W=W,tag=T,tags=np.array(names),bones=np.array(NAMES),**{f'pad{s}{k}':P[s][i] for s in 'LR' for i,k in enumerate(('','n'))}); return v,f,uv,nn,W
 if __name__=='__main__': build()

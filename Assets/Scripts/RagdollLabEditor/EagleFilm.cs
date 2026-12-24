@@ -17,12 +17,12 @@ namespace ChessFight.RagdollLab.Editor
     /// <summary>
     /// R1151: a film of the practice yard's eagle as the game draws it, for a look at the model and its motions without
     /// anybody playing: on its perch with a pawn in front (its feet and a folded wing close up, then what it answers the
-    /// pawn's five emotes), its faces close up, the pawn getting on, the flight (the beat from the side, from ahead and from
+    /// pawn's five emotes), its faces close up and the slow glare, near and as the player sees it, the pawn getting on, the flight (the beat from the side, from ahead and from
     /// below, the glide, a hard turn, a climb, a dive and out of it, a hover, the surge and the cry) and the landing. No key
     /// is pressed: the pawn is placed, the eagle flown by YardEagle.DriveForTest, as PracticeYardValidation does.
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.RagdollLab.Editor.EagleFilm.RunBatch -logFile &lt;file&gt;
     /// Results: Logs/EagleFilm/eagle.mp4 (H.264, Unity's own encoder, 30 a second of the scene's time), a picture from
-    /// the middle of every part (NN_name.jpg) and film.txt (when each part begins). It needs a graphics device.
+    /// the middle of every part (NN_name.jpg) and film.txt (the model, and when each part begins). It needs a graphics device.
     /// RunOpeningBatch films the tutorial's opening the same way (Logs/EagleFilm/Opening): the ride as the player sees it,
     /// then from the side as the eagle comes down, lies there, gets up and flies off.
     /// It shows how the eagle looks; it checks nothing.
@@ -32,7 +32,7 @@ namespace ChessFight.RagdollLab.Editor
     {
         const string ActiveKey = "ChessFight.R1151.Film.Play", ExitKey = "ChessFight.R1151.Film.Exit", CodeKey = "ChessFight.R1151.Film.Code",
                      OpeningKey = "ChessFight.R1151.Film.Opening";
-        const string Report = "film.txt";
+        const string Report = "film.txt", Model = "Assets/Art/Tutorial/Models/TU_Eagle.fbx";
         const int Fps = 30, Width = 1280, Height = 720;
         const float RealLimit = 900f;            // s of real time at most
 
@@ -44,13 +44,14 @@ namespace ChessFight.RagdollLab.Editor
             public Action begin, end;
             public Action<float> each;           // every frame: s since it began; places the camera
             public Func<bool> over;              // it may end before its seconds
+            public float[] stills;               // when pictures are kept (s since it began; none: one, halfway)
         }
 
         static readonly Queue<Cut> cuts = new Queue<Cut>();
         static Cut now;
         static float cutAt;
-        static int lastFrame, frames, cutNumber;
-        static bool stillTaken, fresh, stopping;
+        static int lastFrame, frames, cutNumber, stillsTaken;
+        static bool fresh, stopping;
         static double beganAt;
         static Camera view;
         static RenderTexture target;
@@ -96,12 +97,39 @@ namespace ChessFight.RagdollLab.Editor
             foreach (var old in Directory.GetFiles(Folder, "*.jpg")) File.Delete(old);
             File.WriteAllText(Path.Combine(Folder, Report), "R1151: " + (opening ? "the tutorial's opening" : "the practice yard's eagle") + ", filmed ("
                               + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + ")\n");
+            LogModel();
             EditorSceneManager.OpenScene(opening ? RagdollLabBuilder.TutorialScenePath : RagdollLabBuilder.PracticeYardScenePath);
             SessionState.SetBool(ActiveKey, true);
             SessionState.SetBool(ExitKey, false);
             SessionState.SetInt(CodeKey, 1);
             EditorApplication.update -= PlayWhenIdle;
             EditorApplication.update += PlayWhenIdle;
+        }
+
+        // The model as Unity took it in: its size, and what the ridges' pads do (their own normals come with the file: with none
+        // of them a pad would come out lit as if it lay flat).
+        static void LogModel()
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(Model);
+            var skin = model != null ? model.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
+            if (skin == null || skin.sharedMesh == null) { Log("model: none"); return; }
+            Mesh mesh = skin.sharedMesh;
+            Log("model: " + mesh.vertexCount + " points, " + mesh.triangles.Length / 3 + " triangles, " + skin.bones.Length + " bones, " + mesh.blendShapeCount + " shapes");
+            Vector3[] moved = new Vector3[mesh.vertexCount], turned = new Vector3[mesh.vertexCount], along = new Vector3[mesh.vertexCount];
+            float scale = skin.transform.lossyScale.x;
+            for (int i = 0; i < mesh.blendShapeCount; i++)
+            {
+                mesh.GetBlendShapeFrameVertices(i, mesh.GetBlendShapeFrameCount(i) - 1, moved, turned, along);
+                float far = 0f, turn = 0f;
+                int many = 0;
+                for (int k = 0; k < moved.Length; k++)
+                {
+                    far = Mathf.Max(far, moved[k].magnitude * scale);
+                    turn = Mathf.Max(turn, turned[k].magnitude);
+                    if (moved[k] != Vector3.zero || turned[k] != Vector3.zero) many++;
+                }
+                Log("  " + mesh.GetBlendShapeName(i) + ": " + many + " points, out by " + F(far * 1000f) + " mm at most, normals off by " + turn.ToString("0.000", CultureInfo.InvariantCulture) + " at most");
+            }
         }
 
         static void PlayWhenIdle()
@@ -163,8 +191,8 @@ namespace ChessFight.RagdollLab.Editor
             orbit.StopFly();
         }
 
-        static void Add(string name, float seconds, Action begin, Action<float> each, Func<bool> over = null, Action end = null, bool shown = true) =>
-            cuts.Enqueue(new Cut { name = name, seconds = seconds, begin = begin, each = each, over = over, end = end, shown = shown });
+        static void Add(string name, float seconds, Action begin, Action<float> each, Func<bool> over = null, Action end = null, bool shown = true, params float[] stills) =>
+            cuts.Enqueue(new Cut { name = name, seconds = seconds, begin = begin, each = each, over = over, end = end, shown = shown, stills = stills.Length > 0 ? stills : new[] { seconds * .5f } });
 
         // The camera, held still or eased after what it looks at (`ease`: s it stays behind; a cut starts there at once).
         static void See(Vector3 from, Vector3 at, float fov, float ease = 0f)
@@ -238,10 +266,15 @@ namespace ChessFight.RagdollLab.Editor
             foreach (EagleMood mood in Enum.GetValues(typeof(EagleMood)))
             {
                 var one = mood;
-                float side = one == EagleMood.Wink ? .45f : -.45f;   // (it winks with its right eye)
+                float side = one == EagleMood.Wink ? .45f : one == EagleMood.Displeased ? .22f : -.45f;   // (it winks with its right eye, and looks past its beak at whoever displeases it)
                 Add("face_" + one.ToString().ToLowerInvariant(), 1.6f, () => Eagle.FeelForTest(one, 1.65f),
                     t => See(Eagle.HeadNow + ahead * 2.15f + right * side + Vector3.up * .12f, Eagle.HeadNow + ahead * .15f + Vector3.up * .04f, 25f, .5f));
             }
+
+            // The displeased face the slow way: near, then from where the player stands.
+            Add("glare", 8.2f, () => Eagle.GlareForTest(8.4f), t => See(Eagle.HeadNow + ahead * 2.5f + right * .26f + Vector3.up * .1f, Eagle.HeadNow + ahead * .1f + Vector3.up * .05f, 27f, .6f), stills: new[] { .1f, 2.9f, 3.9f, 5f, 5.9f, 7.4f });
+            Unseen("back in the ring", 2.5f, () => { Stand(.6f); Look(Eagle.Perch.yaw + 180f, L.LevelPitch); });
+            Add("glare_as_the_player", 6.6f, () => Eagle.GlareForTest(6.8f), t => AsThePlayer(), stills: new[] { 2.9f, 5f });
 
             Add("getting_on", 5f, () =>
             {
@@ -331,7 +364,7 @@ namespace ChessFight.RagdollLab.Editor
                     now = cuts.Dequeue();
                     cutAt = Time.time;
                     fresh = true;
-                    stillTaken = false;
+                    stillsTaken = 0;
                     if (now.shown) { cutNumber++; Log(F(frames / (double)Fps) + " s  " + now.name); }
                     now.begin?.Invoke();
                 }
@@ -358,9 +391,9 @@ namespace ChessFight.RagdollLab.Editor
             RenderTexture.active = before;
             encoder.AddFrame(picture);
             frames++;
-            if (stillTaken || Time.time - cutAt < now.seconds * .5f) return;
-            stillTaken = true;
-            File.WriteAllBytes(Path.Combine(Folder, cutNumber.ToString("00", CultureInfo.InvariantCulture) + "_" + now.name + ".jpg"), picture.EncodeToJPG(92));
+            if (stillsTaken >= now.stills.Length || Time.time - cutAt < now.stills[stillsTaken]) return;
+            stillsTaken++;
+            File.WriteAllBytes(Path.Combine(Folder, cutNumber.ToString("00", CultureInfo.InvariantCulture) + "_" + now.name + (now.stills.Length > 1 ? "_" + stillsTaken : "") + ".jpg"), picture.EncodeToJPG(92));
         }
 
         static void Finish(int code)
