@@ -49,7 +49,8 @@ namespace ChessFight.PawnRush
         // The pieces' shader (CFCharacter) looks the windows up itself.
         static readonly int SunId = Shader.PropertyToID("_HallSun"), SunMatrixId = Shader.PropertyToID("_HallSunMatrix"), SunCookieId = Shader.PropertyToID("_HallSunCookie");
 
-        public void Build(Bounds hall, Renderer lid)
+        /// <summary>Made with the hall, the windows' picture too (share: as Drive's): nothing is worked out on the way in.</summary>
+        public void Build(Bounds hall, Renderer lid, float share)
         {
             this.hall = hall;
             this.lid = lid;
@@ -69,6 +70,7 @@ namespace ChessFight.PawnRush
             sun.shadows = LightShadows.None;
             sun.enabled = false;
             ZoneLight.Own(sun);
+            MakeCookie(this.share = Mathf.Clamp01(share));
 #if CF_URP
             var data = sun.GetUniversalAdditionalLightData();
             data.lightCookieSize = new Vector2(Size, Size);
