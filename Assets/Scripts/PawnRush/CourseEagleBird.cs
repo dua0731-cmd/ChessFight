@@ -31,12 +31,12 @@ namespace ChessFight.PawnRush
         float beatPhase, lastBeat;
         int beatCount;
         bool cried, carried;
-        float criedAt = -100f, toesNow = 22f;
+        float criedAt = -100f, toesNow = 14f;
 
         public Rigidbody Leg(bool left) => left ? legL : legR;
         public bool Whole => rig != null && rig.Whole;
 
-        static readonly Vector3 Hanging = new Vector3(38f, -64f, 6f), Clutching = new Vector3(20f, -30f, 34f);
+        static readonly Vector3 Hanging = new Vector3(22f, -50f, 4f), Clutching = new Vector3(20f, -30f, 34f);
 
         public static CourseEagleBird Make(Transform parent, string name)
         {
@@ -259,7 +259,7 @@ namespace ChessFight.PawnRush
             // The legs: hanging to be taken (swinging a little under a hover); drawn up a little round what they hold.
             var legs = carrying ? Clutching : Vector3.Lerp(Clutching, Hanging, Mathf.Max(hover, .6f));
             b.Legs(legs.x, legs.y, legs.z);
-            b.toes = Mathf.MoveTowards(toesNow, carrying ? 46f : Mathf.Lerp(22f, -8f, hover), 160f * dt);
+            b.toes = Mathf.MoveTowards(toesNow, carrying ? 46f : Mathf.Lerp(14f, -8f, hover), 160f * dt);
             toesNow = b.toes;
             float dangle = hover * (carrying ? .3f : 1f);
             b.shankL += 6f * dangle * Mathf.Sin(beatPhase * Mathf.PI * 2f + .6f);

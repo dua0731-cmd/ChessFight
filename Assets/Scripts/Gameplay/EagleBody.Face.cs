@@ -36,9 +36,9 @@ namespace ChessFight.Gameplay
             new[] { -4f, 58f, 0f, 16f, 0f, -4f, 18f, -8f, 16f, 8f, 0f, 0f, 0f, 0f, 0f, -8f },                         // Wink (its right eye)
         };
 
-        // Where an eye looks at rest, in the model's axes (outward, ahead, up: whole_gen.py GAZE); the upper lid lies open this
-        // much deeper than the lower one, and comes that much further (LID_MORE).
-        const float GazeOut = 0.439f, GazeAhead = 0.898f, GazeUp = 0.02f, LidMore = 14f;
+        // Where an eye looks at rest, in the model's axes (outward, ahead, up: carved_gen.py GAZE); these big eyes' lids lie open
+        // that much further than the faces' numbers say (62 shuts), and go that much more (LID_GAIN, UNDER_GAIN).
+        const float GazeOut = 0.36f, GazeAhead = 0.93f, GazeUp = 0f, LidGain = 1.45f, UnderGain = 1.6f;
         const float BlinkTime = 0.18f;
 
         readonly float[] face = new float[(int)F.Count];
@@ -99,8 +99,8 @@ namespace ChessFight.Gameplay
                 float lid = Mathf.Lerp(face[(int)F.LidL + s] + b.lid, 62f, blink), under = Mathf.Max(face[(int)F.UnderL + s], 14f * blink);
                 Set(B.EyeL + s, head * Yaw(Mathf.Clamp(face[(int)F.EyeYaw] + b.eyeYaw + dartYaw * eyes, -27f, 27f))
                                      * Nod(Mathf.Clamp(face[(int)F.EyePitch] + b.eyePitch + dartPitch * eyes, -18f, 18f)));
-                Set(B.LidL + s, head * Toward(over, gaze, lid + LidMore * Mathf.SmoothStep(0f, 1f, lid / 20f)));
-                Set(B.UnderL + s, head * Toward(-over, gaze, under));
+                Set(B.LidL + s, head * Toward(over, gaze, lid * LidGain));
+                Set(B.UnderL + s, head * Toward(-over, gaze, under * UnderGain));
                 Set(B.BrowL + s, head * Toward(up, o, face[(int)F.BrowL + s]));
                 Raise(B.BrowL + s, head, face[(int)F.LiftL + s]);
                 Raise(B.MouthL + s, head, face[(int)F.Corner]);

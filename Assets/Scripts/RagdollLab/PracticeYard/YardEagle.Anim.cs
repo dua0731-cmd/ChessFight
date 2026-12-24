@@ -37,7 +37,7 @@ namespace ChessFight.RagdollLab
     {
         // Leg shapes of its own (thigh, shank, foot - EagleRig's are the opening's): hanging under a hover, straight
         // behind it leaving the perch.
-        static readonly Vector3 Hanging = new Vector3(38f, -64f, 6f), Trailing = new Vector3(-14f, -8f, -34f);
+        static readonly Vector3 Hanging = new Vector3(22f, -50f, 4f), Trailing = new Vector3(-14f, -8f, -34f);
         // The talons' (R877): thrown down and forward with the toes open to take a pawn; closed round one, a little drawn up.
         static readonly Vector3 Snatching = new Vector3(26f, -18f, -34f), Clutching = new Vector3(20f, -30f, 34f);
 
@@ -171,7 +171,7 @@ namespace ChessFight.RagdollLab
             // (the eyes there before the head; dozing, the lids go all the way down and half up again)
             b.eyeYaw = Mathf.Clamp((lookWantYaw - lookYaw) * 0.5f, -24f, 24f);
             b.lid = 9f * doze * (1f + Mathf.Sin(t * 0.8f));
-            b.tailPitch = 14f + 10f * give - 6f * rouse;
+            b.tailPitch = 4f + 4f * give - 6f * rouse;
 
             float pitch = -30f + 1.2f * breath + 9f * give - 4f * rouse - 10f * (1f - arm);
             float roll = 2.2f * shift + 2f * rouse * shiver;
@@ -209,7 +209,7 @@ namespace ChessFight.RagdollLab
                 b.spread = 5f * crouch;
                 b.neckPitch = Mathf.Lerp(24f, 4f, crouch);
                 b.curl = Mathf.Lerp(22f, 4f, crouch);
-                b.tailPitch = Mathf.Lerp(14f, 26f, crouch);
+                b.tailPitch = Mathf.Lerp(4f, 26f, crouch);
             }
             else
             {
@@ -220,7 +220,7 @@ namespace ChessFight.RagdollLab
                 var legs = Vector3.Lerp(Vector3.Lerp(EagleRig.Squatting, Trailing, push), EagleRig.Tucked, draw);
                 b.Legs(legs.x, legs.y, legs.z);
                 b.stand = 1f - push;
-                b.toes = 34f * Mathf.Max(draw, 0.6f * push);
+                b.toes = 14f * Mathf.Max(draw, 0.6f * push);
                 pitch = Mathf.Lerp(-26f, -8f, Mathf.SmoothStep(0f, 1f, leap)) + kick * 1.5f;
                 drop = 0.2f * (1f - push);
                 b.neckPitch = -pitch * 0.7f;
@@ -313,7 +313,7 @@ namespace ChessFight.RagdollLab
 
             // --- the legs ---
             // The toes: curled against the belly, loose under a hover, open for the perch and to take.
-            b.toes = Mathf.Lerp(Mathf.Lerp(35f, 14f, hover), -14f, Mathf.Max(reach, 0.7f * flare));
+            b.toes = Mathf.Lerp(Mathf.Lerp(14f, 8f, hover), -14f, Mathf.Max(reach, 0.7f * flare));
             // Drawn up in flight; hanging under a hover; reaching for the perch; kicked back in a surge; out at a bump.
             var legs = Vector3.Lerp(EagleRig.Tucked, Hanging, 0.8f * hover * (1f - reach));
             legs = Vector3.Lerp(legs, EagleRig.Reaching, Mathf.Max(reach, 0.7f * flare));

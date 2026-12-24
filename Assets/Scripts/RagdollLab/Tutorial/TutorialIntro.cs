@@ -373,7 +373,7 @@ namespace ChessFight.RagdollLab
                 b.sweep -= 14f * flare;
                 b.twist -= 20f * flare;
                 b.handTwist -= 10f * flare;
-                b.toes = Mathf.Lerp(35f, -14f, flare);
+                b.toes = Mathf.Lerp(14f, -14f, flare);
                 b.tailPitch = 36f * flare + 4f * Mathf.Abs(roll) / 44f;
                 b.tailRoll = -roll * 0.45f;
                 Legs(ref b, Tucked, Reaching, Smooth(FlareFrom - 0.5f, Approach - 0.1f, t));
@@ -505,7 +505,7 @@ namespace ChessFight.RagdollLab
                 b.headRoll = 13f * Mathf.Sin(s * 3.3f) * lifted * (1f - shake) * (1f - up01) + 10f * shiver;
                 b.headYaw = 32f * Mathf.Sin((s - 1.35f) * Mathf.PI * 2f * 6.5f) * shake + 8f * shiver;
                 b.neckYaw = 30f * Window(s, 2.05f, 2.4f, 0.15f) - 22f * Window(s, Dazed + 0.9f, Dazed + Rise, 0.2f);
-                b.tailPitch = Mathf.Lerp(-16f, 6f, lifted) + 14f * up01 + 14f * shiver;
+                b.tailPitch = Mathf.Lerp(-16f, 6f, lifted) - 2f * up01 + 14f * shiver;
                 b.tailRoll = 12f * shiver;
             }
             else
@@ -539,12 +539,12 @@ namespace ChessFight.RagdollLab
                 Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Tucked, Smooth(0.35f, 1.1f, fly));
                 b.ground = stop;
                 b.stand = 1f - Smooth(0.12f, 0.32f, fly);             // (planted until the legs are straight under it)
-                b.toes = 35f * Smooth(0f, 0.5f, fly);
+                b.toes = 14f * Smooth(0f, 0.5f, fly);
                 eagle.Mood = EagleMood.Keen;
                 b.neckPitch = -pitch * 0.8f;
                 b.curl = 30f * (1f - open);
                 b.headRoll = -roll * 0.6f;
-                b.tailPitch = Mathf.Lerp(20f, 30f, open) * (1f - airborne);
+                b.tailPitch = Mathf.Lerp(4f, 30f, open) * (1f - airborne);
                 b.tailRoll = -roll * 0.4f;
             }
 

@@ -93,8 +93,8 @@ namespace ChessFight.Gameplay
                     float sigh = Mathf.Sin(t * Mathf.PI * 2f * 0.45f);
                     b.neckPitch += (17f + 3f * sigh) * w;
                     b.headRoll += 9f * w;
-                    b.raiseL -= 5f * w; b.raiseR -= 5f * w;
-                    b.tailPitch += 10f * w;
+                    b.sweep -= 9f * w;                                // (the folded wings hang)
+                    b.tailPitch += 4f * w;
                     b.breath += 2.5f * sigh * w;
                     lift -= 0.05f * w;
                     pitch += 7f * w;
