@@ -12,8 +12,9 @@
 #     sword    Sword Fight's own checks, the hit's numbers and every piece's charged cut, into <Out>\<Tag>\sword_feel and sword_charge
 #     lobby    the lobby's pictures that show the pieces into <Out>\<Tag>\lobby
 #     keep     every file that is not as in the copy's commit into <Out>\files, with a list
-#     commit   these files as one commit on top of this branch, made in -Repo (a clone that may push: the borrowed copy may not) and
-#              pushed to -Branch; Git LFS uploads the FBX files with it. Neither the files nor the index of -Repo change
+#     commit   those of these files that make.py and the bake made, as one commit on top of this branch, made in -Repo (a clone that
+#              may push: the borrowed copy may not) and pushed to -Branch; Git LFS uploads the FBX files with it. Neither the files nor
+#              the index of -Repo change
 #     back     the copy as it was found
 param(
     [Parameter(Mandatory = $true)][ValidateSet('state', 'old', 'measure', 'new', 'film', 'emotes', 'sword', 'lobby', 'keep', 'commit', 'back')][string]$Run,
@@ -36,6 +37,8 @@ $found = Join-Path $Out 'found.txt'
 $put = Join-Path $Out 'put.txt'          # every file this script wrote into the copy
 $film = '^Assets/Scripts/RagdollLabEditor/CharacterSkinFilm\.cs(\.meta)?$'
 $sword = 'Assets/Resources/SwordBodies.asset'
+# What make.py and the bake write. Unity writes other files of its own when it plays (Resources/Loading/PawnRushCourse.txt): those stay out.
+$made = '^Assets/(Art/(Pawn|PawnGenerated|PawnRushRig|Pieces)/|Resources/((Emotes|MenuPieces|PieceModels)/|SwordBodies\.asset))'
 
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
 function Say([string]$t) { $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t; Write-Host $line; Add-Content -LiteralPath (Join-Path $Out 'check.txt') -Value $line -Encoding UTF8 }
@@ -169,7 +172,7 @@ switch ($Run) {
         if (-not $Branch -or -not $Repo) { throw 'Say where and to which branch: -Repo <a clone that pushes> -Branch <this session''s own>' }
         $kept = Join-Path $Out 'files'
         $top = (Get-Content -LiteralPath (Join-Path $Out 'top.txt')).Trim()
-        $files = @(Get-Content -LiteralPath (Join-Path $Out 'files.txt') -Encoding UTF8 | Where-Object { $_ })
+        $files = @(Get-Content -LiteralPath (Join-Path $Out 'files.txt') -Encoding UTF8 | Where-Object { $_ -match $made })
         $dir = (& git -C $Repo rev-parse --absolute-git-dir).Trim()
         function Git-Repo { $ErrorActionPreference = 'Continue'; & git "--git-dir=$dir" "--work-tree=$kept" -C $kept -c gc.auto=0 -c maintenance.auto=false -c core.quotepath=false @args; if ($LASTEXITCODE -ne 0) { throw ('git ' + ($args -join ' ') + ' failed') } }
         Git-Repo fetch --quiet --no-auto-maintenance origin $Source
