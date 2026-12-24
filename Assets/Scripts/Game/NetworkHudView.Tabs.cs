@@ -240,13 +240,17 @@ namespace ChessFight.Game
         }
 
         // 내 전적 / 순위 and 돌아가기 (R1135): the lobby's own buttons (.ms-pick, .fb-wood), over both pages.
+        // R1190: a build without the 순위 boards (BuildKind.Ranks) has one page here and nothing to switch to.
         void BuildRecordFrame()
         {
-            var pick = Element("pg-seg lt-switch", recordFrame);
-            recordMine = Pressable(Loc.T("내 전적"), "pg-pick lt-switch-btn", pick, () => SetTab(LobbyTab.Record));
-            recordMine.name = "lt-mine";
-            recordRank = Pressable(Loc.T("순위"), "pg-pick lt-switch-btn", pick, () => SetTab(LobbyTab.Rank));
-            recordRank.name = "lt-rank";
+            if (BuildKind.Ranks)
+            {
+                var pick = Element("pg-seg lt-switch", recordFrame);
+                recordMine = Pressable(Loc.T("내 전적"), "pg-pick lt-switch-btn", pick, () => SetTab(LobbyTab.Record));
+                recordMine.name = "lt-mine";
+                recordRank = Pressable(Loc.T("순위"), "pg-pick lt-switch-btn", pick, () => SetTab(LobbyTab.Rank));
+                recordRank.name = "lt-rank";
+            }
             // Over a match's detail it goes back to the list, as Esc does.
             recordBack = BackButton(recordFrame, () => { if (RecordDetailOpen) CloseRecordDetail(); else SetTab(LobbyTab.Play); }).Q<Label>(className: "fb-text");
         }
@@ -254,6 +258,7 @@ namespace ChessFight.Game
         // Shows a tab: its page, its rule under the name, the 3D stage's showcase (through TabChanged).
         public void SetTab(LobbyTab tab, bool force = false)
         {
+            if (tab == LobbyTab.Rank && !BuildKind.Ranks) tab = LobbyTab.Record;   // R1190
             if (Tab == tab && !force) return;
             Turned();
             bool frame = Tab == LobbyTab.Record || Tab == LobbyTab.Rank;

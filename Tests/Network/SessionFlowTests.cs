@@ -333,6 +333,13 @@ public static partial class SessionFlowTests
                 foreach(var c in clients)As(c,c.Cancel);Step(5);
                 As(steam,()=>steam.FindMatch(true));Step(10);As(test,()=>test.JoinPrivateMatch(steam.Match));Step(30);
                 Check(steam.Match!=0&&test.Match!=steam.Match&&steam.Roster.Count==1&&test.Error!="","the test build came into the room: "+test.Error);});
+            // BuildKind.Ranks is off in the build for Steam (the user 12-25: no 순위 in the first submission); here one PC has it so.
+            Test("R1190: a build without the 순위 boards counts no match for them",()=>{
+                PublicRoom(new[]{500,400,300,200});var maker=clients[0];var steam=clients[3];
+                Check(clients.All(c=>c.Ranks),"the test builds have the boards");steam.Ranks=false;
+                As(maker,maker.StartGame);Step(6);
+                Check(clients.All(c=>c.Started)&&clients.Take(3).All(c=>c.RankedMatch),"setup: a match that counts");
+                Check(!steam.RankedMatch,"it counted where there are no boards");});
             Test("Rich presence offers the idle party and a Steam join request follows it",()=>{
                 Setup(2);var host=clients[0];var guest=clients[1];
                 Check(Presence(host,"connect")=="+connect_lobby "+host.Party,"no join offer");

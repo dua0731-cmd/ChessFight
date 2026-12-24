@@ -913,11 +913,13 @@ namespace ChessFight.Network
         // made, every seat a person's, RankRules.MinSide a side or more (RankRules.RankedMatch). Read from what the
         // room wrote at its start ("private", "seats", "starters"), so every PC in the match, a new host and a player
         // who comes back read the same answer, whoever leaves later. A room whose "private" is not "0" never counts.
+        // R1190: nor does any match in a build without the boards (the build for Steam, BuildKind.Ranks; a test sets it).
+        internal bool Ranks = BuildKind.Ranks;
         public bool RankedMatch
         {
             get
             {
-                if (Match == 0 || !Started) return false;
+                if (!Ranks || Match == 0 || !Started) return false;
                 if (rankedFor == Match) return rankedIs;
                 // R1183: nor with a bot in it, whatever the room's line-up calls it (the room's owner writes that).
                 if (Roster.Keys.Any(BotIdentity.IsBot)) return false;

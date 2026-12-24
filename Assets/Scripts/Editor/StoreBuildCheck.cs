@@ -25,6 +25,7 @@ namespace ChessFight.Editor
         {
             "PawnRushPlayRecord", "SwordFightPlayRecord", "PawnRushPlayLog", "PlayRecordFiles",   // what a match writes down
             "PlayLogWire", "PlayLogSender", "PlayLogStore", "PlayLogHooks",                       // the log share and its settings page
+            "SteamLeaderboards", "FindOrCreateLeaderboard",                                       // the 순위 boards (BuildKind.Ranks), Steam's own call
         };
 
         // Texts of the parts left out, as the DLLs keep them.

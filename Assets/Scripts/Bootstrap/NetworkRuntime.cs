@@ -312,8 +312,10 @@ namespace ChessFight.Game
 
         // R736: whose match records the lobby shows and the matches write (one book for each Steam account on this PC).
         ulong recordsOwner = ulong.MaxValue;
+#if !CHESSFIGHT_STORE   // R1190: BuildKind.Ranks
         // R743: the 순위 tab's Steam leaderboards (this player's line up, the boards down).
         SteamLeaderboards leaderboards;
+#endif
 
         void Update()
         {
@@ -350,6 +352,7 @@ namespace ChessFight.Game
             }
             try { UpdateVoice(); }
             catch (Exception e) { Debug.LogException(e); }
+#if !CHESSFIGHT_STORE
             // A leaderboard that fails must not take the session down with it.
             try
             {
@@ -357,7 +360,6 @@ namespace ChessFight.Game
                 leaderboards?.Tick();
             }
             catch (Exception e) { Debug.LogException(e); }
-#if !CHESSFIGHT_STORE
             UpdatePlayLogs();
 #endif
 
@@ -603,9 +605,11 @@ namespace ChessFight.Game
             GameMenu.OnlineHead = null;
             PawnRushResultFlow.Rematch = null;
             PawnRushResultFlow.AskRematch = null;
+#if !CHESSFIGHT_STORE
             // The leaderboards' Steam calls go while Steam is still up.
             leaderboards?.Dispose();
             leaderboards = null;
+#endif
             // R862: stops listening for friend messages while Steam is still up.
             FriendChat?.Dispose();
             FriendChat = null;

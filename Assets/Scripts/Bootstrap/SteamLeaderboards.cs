@@ -1,3 +1,4 @@
+#if !CHESSFIGHT_STORE   // R1190: the build for Steam starts without the 순위 boards (BuildKind.Ranks)
 using System;
 using System.Collections.Generic;
 using ChessFight.Network;
@@ -548,3 +549,4 @@ namespace ChessFight.Game
         }
     }
 }
+#endif
