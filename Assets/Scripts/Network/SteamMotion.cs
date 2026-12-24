@@ -96,7 +96,7 @@ namespace ChessFight.Network
             requests = Callback<SteamNetworkingMessagesSessionRequest_t>.Create(c =>
             {
                 ulong id = c.m_identityRemote.GetSteamID64();
-                if (session.IsPeer(id)) SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
+                if (session.IsPeer(id)) SteamPeer.Accept(session, ref c.m_identityRemote);
             });
             failures = Callback<SteamNetworkingMessagesSessionFailed_t>.Create(c =>
             {
@@ -263,8 +263,8 @@ namespace ChessFight.Network
                 // A started match hands the host role on after a few seconds (HOST.md);
                 // the return to the party is only the last resort. A waiting room waits (R525).
                 ConnectionStatus = session.Started
-                    ? Loc.F("물리 담당 PC 응답 없음 - 멈춤. 다음 PC로 넘기는 중... ({0}초 안에 안 되면 파티로 복귀)", Math.Max(0, Math.Ceiling(LinkMonitor.LostAfter - Silence)))
-                    : Loc.T("물리 담당 PC의 신호가 오지 않습니다 - 기다리는 중");
+                    ? Loc.F("물리 담당 PC가 응답하지 않아 멈췄습니다. 다음 PC로 넘기는 중... ({0}초 안에 안 되면 파티로 복귀)", Math.Max(0, Math.Ceiling(LinkMonitor.LostAfter - Silence)))
+                    : Loc.T("물리 담당 PC의 신호를 기다리는 중");
             else if (previous != LinkHealth.Ok) ConnectionStatus = Loc.T("Steam으로 연결됨");
         }
 
@@ -295,12 +295,10 @@ namespace ChessFight.Network
         void Transmit(ulong id, byte[] bytes)
         {
             if (session.Match == 0) return;
-            var remote = new SteamNetworkingIdentity(); remote.SetSteamID64(id);
             var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
             try
             {
-                var result = SteamNetworkingMessages.SendMessageToUser(ref remote, handle.AddrOfPinnedObject(), (uint)bytes.Length,
-                    SteamSend.Unreliable, Channel);
+                var result = SteamPeer.Send(session, id, handle.AddrOfPinnedObject(), bytes.Length, SteamSend.Unreliable, Channel);
                 if (result != EResult.k_EResultOK) ConnectionStatus = Loc.F("Steam 전송 오류: {0}", result);
                 connected.Add(id);
             }

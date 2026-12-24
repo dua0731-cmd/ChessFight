@@ -40,7 +40,7 @@ namespace ChessFight.Game
 
         UIDocument document;
         PanelSettings owned;
-        VisualElement root, holdBox, holdFill, statusCard, statusTrack, statusFill, toast, askCard, askRow;
+        VisualElement root, bottom, holdBox, holdFill, statusCard, statusTrack, statusFill, toast, askCard, askRow;
         Label askTitle;
         Action<int> askChosen;
         bool askOn;
@@ -80,7 +80,8 @@ namespace ChessFight.Game
             BuildMatch(theme);   // top middle (PracticeYardHud.Match.cs)
 
             // Bottom middle, from the top down: the hold bar, the notice, the status card.
-            var bottom = Layer(root);
+            // R1174: over the stamina bar (Update keeps them there at every window size).
+            bottom = Layer(root);
             bottom.style.bottom = 44; bottom.style.left = 0; bottom.style.right = 0;
             bottom.style.alignItems = Align.Center;
 
@@ -282,7 +283,26 @@ namespace ChessFight.Game
                     if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) { Answer(i); break; }
             }
             toastShown = Ease(toast, toastShown, toastOn, dt);
+            StandClear();
         }
+
+        // R1174 (user 12-25: "연습장에서 기물 스테미나랑 안내 글 ... 겹치고"): the cards' foot was 44 of 1080 over the bottom, on the
+        // stamina bar (R1057 brought it into the yard, StaminaBarGui, in screen pixels). Now over the bar, and over the skill
+        // slots when a card is wide enough to reach them.
+        void StandClear()
+        {
+            float high = root.layout.height;
+            if (float.IsNaN(high) || high <= 0f || Screen.height <= 0) return;
+            float px = Screen.height / high, wide = 0f;
+            foreach (var card in bottom.Children())
+                if (card.resolvedStyle.display != DisplayStyle.None && !float.IsNaN(card.layout.width)) wide = Mathf.Max(wide, card.layout.width);
+            float foot = HudRows.Foot(56f * HudGlass.Scale, wide * px) / px;
+            if (Mathf.Abs(foot - footNow) < .5f) return;
+            footNow = foot;
+            bottom.style.bottom = foot;
+        }
+
+        float footNow = 44f;
 
         // Coming: fades in and rises a little. Going: fades out (and takes no room once it is gone).
         static float Ease(VisualElement element, float shown, bool on, float dt)

@@ -118,7 +118,7 @@ namespace ChessFight.Game
                 Show(row.Tick, reached);
                 GoodsPictures.Put(row.Picture, CourtInventory.Prize(i));
             }
-            glDone.text = Loc.F("{0} / {1} 달성", all, glRows.Length);
+            glDone.text = Loc.F("{1}개 중 {0}개 달성", all, glRows.Length);
             int prize = CourtInventory.Prize(goalPicked), left = CourtInventory.Target(goalPicked) - CourtCloset.Progress(goalPicked);
             glCap.text = (left <= 0 ? Loc.T("획득한 보상") : Loc.T("달성 보상")) + "  <color=#F3EBDD>"
                 + (CourtCloset.Kind(prize) == CourtInventory.Blade ? CourtCloset.Use(prize) : CourtCloset.KindName(CourtCloset.Kind(prize))) + "</color>";

@@ -342,7 +342,7 @@ namespace ChessFight.Game
                     Shown(roomRows[team][k].Root, k < rows);
                     if (k >= seen[team] && k < rows) SyncEmpty(roomRows[team][k], State.CanSit[team], now);
                 }
-                Say(teamCounts[team], Loc.F("{0}/{1}명", seen[team], size));
+                Say(teamCounts[team], Loc.F("{1}명 중 {0}명", seen[team], size));
                 Shown(botBoxes[team], State.ShowTeamBots);
                 Say(botCounts[team], bots[team].ToString());
                 botMore[team].SetEnabled(State.CanAddTeamBot[team]);
@@ -353,7 +353,7 @@ namespace ChessFight.Game
         void SyncSpectators(float now)
         {
             int seated = Mathf.Min(State.SpecNames.Count, specRows.Count);
-            Say(specCount, Loc.F("{0}/{1}명", seated, specRows.Count));
+            Say(specCount, Loc.F("{1}명 중 {0}명", seated, specRows.Count));
             for (int i = 0; i < specRows.Count; i++)
             {
                 if (i >= seated) { SyncEmpty(specRows[i], State.CanSit[SpectatorSeat], now); continue; }

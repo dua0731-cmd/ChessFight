@@ -839,8 +839,8 @@ namespace ChessFight.RagdollLab
             else if (me.Slowed && me.PawnRushSkills != null)
             {
                 // (A fianchetto's, or since the kits' second version a flank shot's.)
-                line = "발이 무거워요!";
-                sub = $"전력질주가 안 돼요 ({me.SlowLeft:0.0}초)";
+                line = Loc.T("발이 무겁습니다!");
+                sub = Loc.F("전력질주를 할 수 없습니다 ({0}초)", me.SlowLeft.ToString("0.0"));
                 share = Mathf.Clamp01(me.SlowLeft / Mathf.Max(0.1f, me.PawnRushSkills.fianSlowSeconds));
             }
             else if (me.Warded && me.PawnRushSkills != null)
@@ -928,7 +928,7 @@ namespace ChessFight.RagdollLab
                 sub = $"비켜 나갔어요. 스킬 키로 한 번 더 ({me.CheckAgainLeft:0.0}초)";
                 share = Mathf.Clamp01(me.CheckAgainLeft / Mathf.Max(0.1f, me.PawnRushSkills.checkAgainWindow));
             }
-            if (line == null) return;
+            if (line == null || Event.current.type != EventType.Repaint) return;
             if (big == null)
             {
                 var font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI" }, 32);
@@ -939,7 +939,7 @@ namespace ChessFight.RagdollLab
             }
             var white = Texture2D.whiteTexture;
             GUI.depth = -10;
-            float w = 380f, h = 96f, x = (Screen.width - w) * 0.5f, y = Screen.height * 0.62f;
+            float w = 380f, h = 96f, x = (Screen.width - w) * 0.5f, y = ChessFight.Game.HudRows.Down("prompt", ChessFight.Game.HudRows.Prompt, Screen.height * 0.62f, h);
             GUI.color = new Color(0.05f, 0.08f, 0.16f, 0.78f);
             GUI.DrawTexture(new Rect(x, y, w, h), white);
             GUI.color = Color.white;

@@ -35,6 +35,7 @@ namespace ChessFight.Gameplay
             if (Event.current == null || Event.current.type != EventType.Repaint) return;
             stamina = Mathf.Clamp01(stamina);
             float s = HudGlass.Scale;
+            HudRows.Up("stamina", HudRows.Stamina, (FromBottom + (BarHeight - SymbolHeight) * .5f) * s, SymbolHeight * s);   // R1174: nothing over it
             float symbolWidth = SymbolWidth * s, width = BarWidth * s, height = BarHeight * s, gap = Gap * s;
             float x = (Screen.width - (symbolWidth + gap + width)) * .5f;
             var bar = new Rect(x + symbolWidth + gap, Screen.height - FromBottom * s - height, width, height);

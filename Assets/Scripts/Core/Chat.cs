@@ -42,6 +42,8 @@ namespace ChessFight.Network
         // Characters per line, and seconds between two lines from one player.
         public const int MaxLength = 80;
         public const double MinInterval = 1.0;
+        // R1183: lines from one other player taken at once before that interval counts (a stalled connection's come together).
+        public const double Burst = 8;
         // Every chat line starts with this. The match room's chat also carries the
         // JSON seat requests ("{...}"), and this tells the two apart.
         public const string Prefix = "CFC1|";
