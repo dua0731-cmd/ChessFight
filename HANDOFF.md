@@ -28,6 +28,13 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1177 · 2026-12-24 · 대계단 현관홀: 샹들리에 구간의 왼쪽이 길이 되고, 홀에 천장이 생김 (코드 · 봇 길 · 시험 · 문서, 프로토콜 v94 → v96, 작업 브랜치 `claude/project-thread-rdt8o0`에 커밋(12-24), main에는 아직, 사용자 Unity · Steam 미확인):** 사용자 "3. 대계단의 샹들리에 떨어지는 구간의 왼쪽 공간이 의미가 없어. 샹들리에가 떨어지긴 하지만, 길도 없는 곳이라 사실상 버려지는 공간이야. 그리고 천장이 없어. 대계단은 실내 공간인데 하늘이 뻥 뚫려있어. 모델링 된 것과 주변 환경들에 맞춰서 천장도 지어줘."
+> - **왼쪽(서쪽):** 계단을 올라오면 바로 오른쪽 나선 계단으로 갈 수 있어서 왼쪽 반이 버려졌다. 층계참 오른쪽 앞에 단상(떨어진 대형 샹들리에가 얹힘)과 난간 벽을 세워 왼쪽 끝으로만 돌아가게 했다. 길이 약 10 m, 어림 3 ~ 6초 길어진다. 샹들리에는 새 길 위에만 떨어지고(0.65 ~ 1.3초마다), 바닥에 금빛 갈매기가 길을 알려 준다.
+> - **천장:** 현관, 앞 홀, 대계단 위(갈비뼈와 금테 격자의 둥근 천장, 가운데 유리 천창), 돔 뒤의 막, 발코니, 출구 복도까지 모두 막았다. 그림자를 만들지 않아 홀의 햇빛은 그대로다. 단단한 면은 충돌도 있다(약 3만 4천 삼각형).
+> - **지은 방식:** 구운 프리팹은 그대로 두고 `GrandStairHall.Awake`에서 붙인다. 모양은 Core `StairHallVault`, 붙이기는 `Course01v4Builder.GrandStairHallCeiling.cs`, 길은 `GrandStairHallBuilder.Detour.cs`, 낙하는 `ChandelierSchedule.Landing()`. → [구간 문서](Docs/PawnRush/PAWN_RUSH_SECTIONS.md), [홀 아트 §2](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md)
+> - **봇:** `mid_2-1.bytes`의 길을 새 우회로로 옮겼다(`Tools/BotRoutes/detour_routes.py`). 계산으로는 400번 모두 끝까지 간다. 실제 봇 판으로는 아직 안 쟀다.
+> - 점검: Core 359 · 모의 세션 255 통과, Blender에서 전후 그림을 AI가 봄. 볼 것은 [VALIDATION R1177](Docs/Network/VALIDATION.md).
+
 > **R1127 ⑥ 규칙 · 2026-12-24 · 카메라 실루엣: 스킬 밧줄 위의 파란 얼룩, 바짝 붙은 난간 뒤의 구멍 (코드 · 점검 도구 · 문서, 프로토콜 v94 그대로, 메인 기획자 카드 선택 "점검 통과하면 main에 올리기"로 main에 커밋(12-24), 사용자 Unity · Steam 미확인):** 12-22에 실루엣을 점검하다 AI가 찾은 두 흠.
 > - **난간 · 판자:** 폰이 바짝 붙은 얇은 것 뒤에서 실루엣에 구멍이 났다. → 코스 판정이 눈과 폰 사이에 걸려 있으면 폰에서 0.05 m(발밑 0.25 m) 넘게 앞의 것은 모두 가린 것으로 친다(그전에는 늘 0.25 m).
 > - **밧줄 · 사슬:** 스킬의 밧줄이나 사슬이 내 폰에 감기면 그 위에 파란 얼룩이 생겼다. → 표시 · 채움 · 테두리를 같은 거리로 당기고, 스킬 그림이 폰에 감겨 있는 동안만 그 거리를 0.4 m로 한다. 숫자와 까닭은 [CAMERA_FOLLOW 4-3](Docs/Player/CAMERA_FOLLOW.md), 코드는 `CameraSilhouette` · `CameraSight.Covered`, 스킬 그림의 자리는 `SkillInkKit`이 알린다(소드 파이트의 규칙 · 그림은 그대로).
@@ -118,8 +125,6 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **만드는 중(12-24 낮):** dy가 준 원화로 멀티뷰를 새로 그리고 Tripo로 몸과 날개를 한 번씩 뽑았다(합쳐 115 크레딧, dy 승인. **더 쓰려면 다시 묻는다**). 날개는 통째로 뽑아 깃 경계에서 나눴고 큰 깃이 한 장씩 움직인다(dy에게 영상으로 보임). 몸을 손본 뒤 뼈대 · 움직임 · 표정을 옮긴다. 아직 게임에 없다.
 > - 일부러 뒤에 남은 고수를 못마땅하게 보는 이스터에그는 넣지 않았다(dy가 생각 중). [만드는 법](ArtSource/Tutorial/README.md), 볼 것 [VALIDATION R1151](Docs/Network/VALIDATION.md).
 
-> **R1156 · 2026-12-23 · 봇: 온라인에서 막히면 스스로 빠져나옴, 방장 PC 렉:** 4초 동안 밀어도 1 m를 못 벗어나면 물러나기, 돌기, 다른 길, 마지막에는 사람의 R과 같은 규칙으로 되돌아가기. 순간이동 없음. `Core/BotUnstick.cs` · `PawnRushBotRunner.Unstick.cs`, 끄는 스위치 `-botNoUnstick`. 볼 것 [VALIDATION R1156](Docs/Network/VALIDATION.md).
-
 ## 1. 현재 상태 스냅샷
 
 지금 상태만 적는다. 줄마다의 자세한 옛 설명은 [기록 보관 §2](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에 있다.
@@ -127,7 +132,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
-| 프로토콜 | **v94**(`SteamSession.Protocol`, R1155. 12-24 저녁 전의 main은 v93이라 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
+| 프로토콜 | **v94**(작업 브랜치 `claude/project-thread-rdt8o0`은 R1177로 v96, `claude/project-thread-vdjlvb`는 v95. 아래는 main 기준. `SteamSession.Protocol`, R1155. 12-24 저녁 전의 main은 v93이라 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
 | 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(dy).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
 | Unity | 6000.3.11f1, Windows, URP 17.3, 레거시 Input Manager(Old) |
@@ -207,7 +212,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1173**부터 기록한다(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24), R1171 캐릭터 모델(`claude/project-thread-0zmpva`).
+다음 새 요청은 **R1178**부터 기록한다(R1177은 대계단 현관홀, R1173 ~ R1176은 다른 작업 브랜치들이 쓰고 있어 비워 둔다. R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24), R1171 캐릭터 모델(`claude/project-thread-0zmpva`).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
@@ -222,6 +227,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **R1131 독수리 구간 스킵**: 메인 기획자가 코스 시험 F6으로 타 보고 피드백. 남은 것은 [문서 §8](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 12차.
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
 - **main 밖에 남은 dy 쪽 브랜치**(합치는 것은 dy가 말할 때): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
+- **R1177 대계단(작업 브랜치)**: main에 합친 뒤 대계단을 달려 보고 왼쪽 우회로의 길이와 난이도, 천장의 밝기를 정한다. 길이는 `StairHallVault.Wall`의 서쪽 끝(-6), 낙하는 `ChandelierSchedule.Landing()`. 이 값을 바꾸면 봇 길(`detour_routes.py`)과 프로토콜도 함께.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
 ### 3-2. 사용자의 답을 기다리는 것

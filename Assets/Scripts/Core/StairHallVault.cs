@@ -672,7 +672,7 @@ namespace ChessFight.Network
             const int n = 5;
             for (int i = 0; i < n; i++) Pier(stone, gold, Wall[0] + .32 + (Wall[1] - Wall[0]) * i / n, z, i == 0);
             Pier(stone, gold, Podium[0] + .3, z, true);
-            Pier(stone, gold, Podium[0] + .3, Podium[2] + .4, true);
+            // No pier at the podium's south-west corner: the stair's own newel post stands there.
             return s.Parts;
         }
 
