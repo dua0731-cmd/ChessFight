@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using ChessFight.Game;
 using UnityEditor;
 using UnityEngine;
@@ -18,8 +19,8 @@ namespace ChessFight.PawnRush.Editor
     //   gloss=.13  every surface that is no metal at this smoothness
     //   bump=0     the normal maps at this strength (0: none)
     //   paint=0    no pictures on the surfaces, their average colour instead
-    //   yard=1     the practice yard's sky, sunlight and grade (the scene PracticeYard and its TutorialClearAir) on this map; the
-    //              sun keeps its way
+    //   yard=1     the practice yard's sky, sunlight and grade on this map: the scene PracticeYard as the game lights it, with
+    //              TutorialSunset over its own day and TutorialClearAir. The sun keeps its way
     // The section wears copies of its materials for these pictures and gets its own back (Done): nothing of the project changes.
     internal static class GfxTrials
     {
@@ -46,14 +47,14 @@ namespace ChessFight.PawnRush.Editor
                 if (yard == null) yard = new GameObject("The practice yard's light (GfxTrials)").AddComponent<YardLight>();
                 yard.Show(atYard);
             }
+            Undress();
             float? gloss = Number(look, "gloss"), bump = Number(look, "bump"), paint = Number(look, "paint");
-            if (gloss == null && bump == null && paint == null)
-            {
-                Undress();
-                return;
-            }
+            if (gloss == null && bump == null && paint == null) return;
             foreach (var r in (everything.Length > 0 ? everything : new[] { section }).SelectMany(root => root.GetComponentsInChildren<MeshRenderer>(true)))
             {
+                // A grey box under its model draws nothing, and another material on it means a warning: the models would go and the
+                // boxes come back (KnightStablesDressing.Follow).
+                if (!r.enabled || r.forceRenderingOff || !r.TryGetComponent<MeshFilter>(out var mesh) || mesh.sharedMesh == null) continue;
                 if (!own.TryGetValue(r, out var was)) own[r] = was = r.sharedMaterials;
                 var worn = new Material[was.Length];
                 for (int i = 0; i < was.Length; i++) worn[i] = Copy(was[i], gloss, bump, paint);
@@ -103,17 +104,9 @@ namespace ChessFight.PawnRush.Editor
             if (m == null || !m.HasProperty("_Smoothness") || !m.HasProperty("_BaseMap") || !m.HasProperty("_BaseColor")) return m;
             if (copies.TryGetValue(m, out var copy) && copy != null) copy.CopyPropertiesFromMaterial(m);
             else copies[m] = copy = new Material(m) { name = m.name + " (trial)" };
-            const string glossMap = "_METALLICSPECGLOSSMAP";
-            bool mapped = m.IsKeywordEnabled(glossMap);
-            if (gloss is float g && (mapped || !m.HasProperty("_Metallic") || m.GetFloat("_Metallic") < Metal))
-            {
-                if (mapped)
-                {
-                    copy.DisableKeyword(glossMap);
-                    copy.SetFloat("_Metallic", 0f);
-                }
+            // With a picture of its metal and gloss a surface keeps that picture (gold inlaid in a floor stays gold), its gloss times this.
+            if (gloss is float g && (m.IsKeywordEnabled("_METALLICSPECGLOSSMAP") || !m.HasProperty("_Metallic") || m.GetFloat("_Metallic") < Metal))
                 copy.SetFloat("_Smoothness", g);
-            }
             if (bump is float b && m.HasProperty("_BumpScale"))
             {
                 copy.SetFloat("_BumpScale", b);
@@ -195,8 +188,20 @@ namespace ChessFight.PawnRush.Editor
         // The practice yard's light, every frame: the places' mixer (ZoneLightMixer) puts the round's back in the first one.
         sealed class YardLight : MonoBehaviour
         {
-            const string Sky = "Assets/Art/Tutorial/Materials/TU_Sky.mat";
+            const string Sky = "Assets/Art/Tutorial/Materials/TU_Sky.mat", SunsetSky = "TutorialSky/TU_SkyCloudsSunset";
 
+            // The sunset's numbers, read from it (this assembly does not see RagdollLab).
+            static T Sunset<T>(string name) =>
+                (T)System.Type.GetType("ChessFight.RagdollLab.TutorialSunset, ChessFight.RagdollLab", true).GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetRawConstantValue();
+
+            static Color Colour(string name)
+            {
+                int rgb = Sunset<int>(name);
+                return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+            }
+
+            Color sunLight, above, around, below, haze;
+            float sunPower;
             Material sky, sky0;
             Light sun;
             Color sunColour0;
@@ -225,7 +230,17 @@ namespace ChessFight.PawnRush.Editor
                         sunColour0 = sun.color;
                         sunStrength0 = sun.intensity;
                     }
-                    if (sky == null) sky = new Material(AssetDatabase.LoadAssetAtPath<Material>(Sky)) { name = "The yard's sky (trial)" };
+                    if (sky == null)
+                    {
+                        sky = new Material(AssetDatabase.LoadAssetAtPath<Material>(Sky)) { name = "The yard's sky (trial)" };
+                        sky.SetTexture("_MainTex", Resources.Load<Texture>(SunsetSky));
+                        sunLight = Colour("SunColor");
+                        sunPower = Sunset<float>("SunIntensity");
+                        above = Colour("AmbientSky");
+                        around = Colour("AmbientEquator");
+                        below = Colour("AmbientGround");
+                        haze = Colour("HazeColor");
+                    }
                     if (air == null) air = Air();
                     air.enabled = true;
                     Shine();
@@ -259,15 +274,15 @@ namespace ChessFight.PawnRush.Editor
                 RenderSettings.skybox = sky;
                 RenderSettings.ambientMode = AmbientMode.Trilight;
                 RenderSettings.ambientIntensity = 1f;
-                RenderSettings.ambientSkyColor = new Color(.56f, .70f, .95f);
-                RenderSettings.ambientEquatorColor = new Color(.56f, .62f, .66f);
-                RenderSettings.ambientGroundColor = new Color(.34f, .36f, .30f);
-                RenderSettings.fogColor = new Color(.80f, .90f, 1f);
+                RenderSettings.ambientSkyColor = above;
+                RenderSettings.ambientEquatorColor = around;
+                RenderSettings.ambientGroundColor = below;
+                RenderSettings.fogColor = haze;
                 RenderSettings.fogStartDistance = 900f;
                 RenderSettings.fogEndDistance = 6000f;
                 if (sun == null) return;
-                sun.color = new Color(1f, .95f, .86f);
-                sun.intensity = 1.9f;
+                sun.color = sunLight;
+                sun.intensity = sunPower;
             }
 
             // TutorialClearAir's volume over GameLook's grade (its ACES tonemapper).
