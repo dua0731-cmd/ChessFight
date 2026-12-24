@@ -28,7 +28,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
-> **12-24 저녁에 main에 합친 dy 쪽 작업 다섯(R1159 · R1155 · R1152 · R1151 · R1156, 프로토콜 v94, 모두 사용자 Unity · Steam 미확인).** 작업 브랜치 `claude/project-thread-aitxma`에서 하던 것으로, 승규 님이 이어서 작업하고 점검용 빌드를 돌릴 수 있게 dy가 main에 올리라고 했다. 여기에는 짧게만 적고 원문은 [작업 브랜치 기록 원문](Docs/Archive/HANDOFF_LOG_AITXMA_2026-12-24.md)에 있다(그 글의 "main 아님"은 합치기 전의 말).
+> **12-24 저녁에 main에 합친 dy 쪽 작업 다섯(R1159 · R1155 · R1152 · R1151 · R1156, 프로토콜 v94, 모두 사용자 Unity · Steam 미확인).** 작업 브랜치 `claude/project-thread-aitxma`에서 하던 것이다. dy는 승규 님이 확인한 뒤에 합치기를 바랐는데 AI가 먼저 합쳤고, dy가 여쭤본 뒤 승규 님이 그대로 두기로 했다. **앞으로 dy 쪽 작업은 브랜치에 올리고, 승규 님이 확인한 뒤에 main에 합친다**(dy 12-24). 여기에는 짧게만 적고 원문은 [작업 브랜치 기록 원문](Docs/Archive/HANDOFF_LOG_AITXMA_2026-12-24.md)에 있다(그 글의 "main 아님"은 합치기 전의 말).
 > - **v93 빌드와는 서로 만나지 않는다.** 함께 시험하는 PC는 모두 새 빌드(v94)로 바꾼다.
 > - **빌드:** dy의 PC `Builds\12.24-main-1835`(커밋 `48c868d5`, 게임 내용은 이 합치기와 같다. 메뉴 "Build Windows release test"). 이전 시험 빌드 `12.24-review`는 지웠다.
 > - **안 넣은 것:** 대연회장 새 조명, 룩 성벽길 · 옷방 그래픽, 새 캐릭터 모델, 새 독수리 모델, 나머지 맵의 봇 → §3-1 "main 밖에 남은 dy 쪽 브랜치".
@@ -145,7 +145,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 항목 | 현재 상태 |
 |---|---|
 | 프로토콜 | **v94**(`SteamSession.Protocol`, R1155. 12-24 저녁 전의 main은 v93이라 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
-| 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(dy).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다 |
+| 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(승규 님이 그대로 두기로 함).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
 | Unity | 6000.3.11f1, Windows, URP 17.3, 레거시 Input Manager(Old) |
 | 렌더 설정(R719) | URP `PC_RPAsset`(Forward+ · SRP Batcher), `Mobile_RPAsset`('낮음' · Forward). **GPU Resident Drawer · GPU 가림 컬링은 끔**(승규 결정 11-19, [GPU_RESIDENT_DRAWER](Docs/Environment/GPU_RESIDENT_DRAWER.md)) |
@@ -238,7 +238,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **R1127 카메라 실루엣(⑥)**: 국왕 집무실 · 초상화 회랑에서 본다. 안 보이면 콘솔의 `[CameraSilhouette]` 줄, 그다음 `Tools/Run-CameraSilhouette.ps1`(실루엣을 고친 뒤에도 돌린다).
 - **R1131 독수리 구간 스킵**: 메인 기획자가 코스 시험 F6으로 타 보고 피드백. 남은 것은 [문서 §8](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 12차.
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
-- **main 밖에 남은 dy 쪽 브랜치**(합치는 것은 dy가 말할 때): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
+- **main 밖에 남은 dy 쪽 브랜치**(dy가 넣자고 하고 승규 님이 확인한 뒤에 합친다): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
 ### 3-2. 사용자의 답을 기다리는 것
@@ -471,5 +471,5 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 4. 변경 분야의 상세 문서와 실제 코드·파일·메뉴·리소스 경로를 맞춘다.
 5. 사용자 Unity·Steam 확인 항목은 [VALIDATION](Docs/Network/VALIDATION.md) 최상단에 미확인 표로 남긴다.
 6. 이 파일의 최신 날짜·번호와 §1 상태·§2 범위·§3 다음 작업·§6 경로를 갱신한다. **§0에는 최근 기록 열 개 안팎만 둔다**: 새 기록을 쓰고 열 개가 넘으면 가장 오래된 것부터 원문 그대로 [기록 보관](Docs/Archive/HANDOFF_LOG_R966_R1144.md) §1 맨 위로 옮긴다(링크 앞에 `../../`). §1 · §3은 줄을 덧붙이지 말고 낡은 줄을 고쳐 쓰며, 끝난 할 일은 지운다. 확인할 것의 자세한 표는 VALIDATION에만 둔다.
-7. [HISTORY](Docs/Project/HISTORY.md)에 결과를 한 줄 기록하고 **main에 커밋·푸시**한다. 관련 없는 사용자 변경을 함께 stage하지 않는다.
+7. [HISTORY](Docs/Project/HISTORY.md)에 결과를 한 줄 기록하고 **main에 커밋·푸시**한다. dy 쪽 작업은 main 대신 작업 브랜치에 푸시하고, 승규 님이 확인한 뒤에 main에 합친다(dy 12-24). 관련 없는 사용자 변경을 함께 stage하지 않는다.
 8. 검사를 끄거나 경고를 숨겨 통과시키지 않는다. 자동 검사·사용자 확인·플레이어 빌드·Steam·성능을 각각 구분해 보고한다.
