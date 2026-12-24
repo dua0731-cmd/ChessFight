@@ -17,7 +17,7 @@
 
 1. `python Tools/CharacterSkins/make.py` (Python과 numpy만 있으면 된다. Blender에 든 Python도 된다). 10초쯤 걸리고 FBX 31개를 고친다. 기물 하나만은 `make.py queen`처럼. FBX가 Git LFS 포인터가 아니라 실제 파일이어야 한다. `--out <폴더>`를 붙이면 `Assets`는 그대로 두고 그 폴더에 쓴다.
 2. Unity에서 **ChessFight > Development > Ragdoll Lab > Bake Character Skins**. 명령줄에서는 `-executeMethod ChessFight.RagdollLab.Editor.PieceModelBaker.BakeSkins`. 공유 폰의 다리를 떼고(`PawnLegs`), 공유 기물, 폰 러쉬 기물, 메뉴의 기물을 차례로 굽는다.
-3. 앞뒤를 견주어 볼 때: 같은 메뉴의 **Film Character Skins**(명령줄은 `CharacterSkinFilm.RunBatch`). 서기, 달리기, 점프, 다이빙, 넘어짐, 추락, 벽 타기, 끌려가기, 메뉴의 기물을 늘 같은 순서로 찍는다. PC의 프로젝트 사본에서 이 모두를 차례로 하고 사본을 되돌리는 것은 `unity_check.ps1`(쓰는 차례는 파일 머리말).
+3. 앞뒤를 견주어 볼 때: 같은 메뉴의 **Film Character Skins**(명령줄은 `CharacterSkinFilm.RunBatch`). 서기, 달리기, 점프, 다이빙, 넘어짐, 추락, 벽 타기, 끌려가기, 메뉴의 기물을 늘 같은 순서로 찍는다. PC의 프로젝트 사본에서 이 모두를 차례로 하고 사본을 되돌리는 것은 `unity_check.ps1`(쓰는 차례는 파일 머리말). PC의 기본 python에 numpy가 없으면 `-Python <numpy가 있는 python.exe>`를 붙인다.
 
 고친 파일에 다시 돌려도 된다(바뀌는 것이 없다). 몸 말고 다른 것이 바뀌게 되면 스스로 멈춘다(`make.py`의 `untouched`).
 

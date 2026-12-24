@@ -51,10 +51,11 @@ def make_pawn(change):
 def make_rook(change):
     change(shared("Rook"), rook.eyes, Body.write_points)
     like = Body(Scene(os.path.join(ASSETS, shared("Rook"))))
+    rook.eyes(like)                                                     # with --out the file still has its old ones
 
     def rush_rook(body):
-        rook.as_shared(body, like)
         rook.eyes(body)
+        rook.as_shared(body, like)
 
     change(rush("Rook"), rush_rook, write_points_and_hold)
     for path in films("Rook"):
