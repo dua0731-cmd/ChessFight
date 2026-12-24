@@ -587,12 +587,11 @@ namespace ChessFight.PawnRush
             if (map.Rig.MorningSun > 0f)
             {
                 morning = gameObject.AddComponent<BanquetSunlight>();
-                morning.Build(box);
+                morning.Build(box, lid);
             }
 #if CF_URP
             if (section.TryGetComponent<GrandBanquetHallSection>(out _)) PrepareHallShadows(renderers);
 #endif
-            if (morning != null) morning.Mark(lid);
             LateUpdate();
         }
 

@@ -39,6 +39,7 @@ namespace ChessFight.PawnRush
         static readonly float[] Transoms = { 22.37f, 26.63f };
 
         Bounds hall;
+        Renderer lid;
         Light sun, putOut;
         Texture2D cookie;
         Vector3 way;
@@ -48,9 +49,10 @@ namespace ChessFight.PawnRush
         // The pieces' shader (CFCharacter) looks the windows up itself.
         static readonly int SunId = Shader.PropertyToID("_HallSun"), SunMatrixId = Shader.PropertyToID("_HallSunMatrix"), SunCookieId = Shader.PropertyToID("_HallSunCookie");
 
-        public void Build(Bounds hall)
+        public void Build(Bounds hall, Renderer lid)
         {
             this.hall = hall;
+            this.lid = lid;
             // The scene's own sun where it is the morning this hall was made for (from the east, the north and above).
             var scene = RenderSettings.sun;
             way = scene != null ? transform.InverseTransformDirection(scene.transform.forward).normalized : Morning.normalized;
@@ -76,9 +78,10 @@ namespace ChessFight.PawnRush
 #endif
         }
 
-        /// <summary>The hall's parts as this sun sees them (once, when all of them stand): every one takes its light, and all but
-        /// the shell - the walls, their windows, pilasters and hearths, the ceiling, the floor - cast its shadows.</summary>
-        public void Mark(Renderer lid)
+        // The hall's parts as this sun sees them, each time it comes on (the hall may have been dressed after its light was
+        // built): every one takes its light, and all but the shell - the walls, their windows, pilasters and hearths, the
+        // ceiling, the floor, the rig's lid - cast its shadows.
+        void Mark()
         {
             foreach (var r in GetComponentsInChildren<Renderer>(true))
             {
@@ -180,6 +183,7 @@ namespace ChessFight.PawnRush
             if (on && strength > 0f && share != sky) MakeCookie(share);
             float w = on ? fade.Ease(ZoneLight.Inside(transform, hall, SectionCorridor.Length)) : fade.Ease(0f);
             sun.intensity = strength * w;
+            if (sun.intensity > .001f && !sun.enabled) Mark();
             sun.enabled = sun.intensity > .001f;
 
             // Out all the way, the scene's sun leaves the frame's lights (or it would still be the main one, at no strength);
