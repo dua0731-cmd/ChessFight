@@ -20,10 +20,11 @@ namespace ChessFight.RagdollLab
         {
             public bool caught, snapped;        // every captor had hold; the grip was gone without an escape
             public float free = -1f;            // s from the first click, -1 never
+            public float lostAt;                // s from the first click, when the grip went by itself
             public int clicks;
             public float flung, highest, back;  // m: the escaped one's way on the flat in the 1.5 s after, its hips' height, the captors' way
             public string Line(string what) => string.Format(CultureInfo.InvariantCulture, "{0} {1}", what,
-                !caught ? "잡히지 않음" : snapped ? "손이 저절로 풀림" : free < 0f ? $"못 빠져나감({clicks}번)" :
+                !caught ? "잡히지 않음" : snapped ? string.Format(CultureInfo.InvariantCulture, "손이 저절로 풀림({0:0.0}초)", lostAt) : free < 0f ? $"못 빠져나감({clicks}번)" :
                 string.Format(CultureInfo.InvariantCulture, "{0:0.0}초/{1}번(튕김 {2:0.0} m)", free, clicks, flung));
         }
 
@@ -72,7 +73,8 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>One pawn held by <paramref name="captors"/> around it, clicking <paramref name="rate"/> times a second until it is
-        /// free or <paramref name="limit"/> s are over. <paramref name="all"/>: pulling away and jumping with every click.</summary>
+        /// free or <paramref name="limit"/> s are over. <paramref name="all"/>: pulling away and jumping with every click; the captors
+        /// haul the other way then, as people do, or the two would run off together and over the floor's edge.</summary>
         IEnumerator Mash(Mashed run, int captors, float rate, bool all, float limit, float letGoAt = -1f)
         {
             yield return Clear();
@@ -82,41 +84,42 @@ namespace ChessFight.RagdollLab
             var from = new Vector3[captors];
             for (int i = 0; i < captors; i++)
             {
-                from[i] = Quaternion.Euler(0f, captors == 3 ? i * 120f : i * 180f, 0f) * Vector3.forward;
+                from[i] = Quaternion.Euler(0f, i * 120f, 0f) * Vector3.forward;
                 holders[i] = Spawn(middle + from[i] * 1.05f, -from[i], "잡는쪽");
             }
             int before = victim.Escapes;
-            float t = 0f, since = 0f;
-            // take hold first
-            yield return Sim(2.4f, () =>
+            // take hold first: all of them, and for a moment
+            float t = 0f, held = 0f;
+            yield return Steps(5f, () => held >= .3f, () =>
             {
                 t += Dt;
                 for (int i = 0; i < captors; i++) Drive(holders[i], -from[i] * (t < .8f ? .3f : .12f), grab: t > .3f);
                 Drive(victim, Vector3.zero);
+                held = victim.BeingHeld && holders.All(h => h.HoldingPawn(out _)) ? held + Dt : 0f;
             });
-            run.caught = holders.All(h => h.HoldingPawn(out _)) && victim.BeingHeld;
+            run.caught = held >= .3f;
             if (!run.caught) yield break;
-            float next = 0f;
+            float since = 0f, next = 0f;
             Vector3 outAt = victim.Hips.position;
             var stood = holders.Select(h => h.Hips.position).ToArray();
             int gone = 0;
-            yield return Sim(limit, () =>
+            yield return Steps(limit, () => run.free >= 0f || run.snapped, () =>
             {
-                if (run.free >= 0f || run.snapped) return;
                 bool click = since >= next;
                 if (click) { next += 1f / rate; run.clicks++; }
                 for (int i = 0; i < captors; i++)
-                    Drive(holders[i], -from[i] * .12f, grab: !(letGoAt >= 0f && i == captors - 1 && since >= letGoAt));
+                    Drive(holders[i], from[i] * (all ? .5f : -.12f), grab: !(letGoAt >= 0f && i == captors - 1 && since >= letGoAt));
                 Drive(victim, all ? -from[0] : Vector3.zero, shove: click, jump: click && all);
                 run.highest = Mathf.Max(run.highest, victim.Hips.position.y);
                 outAt = victim.Hips.position;
                 for (int i = 0; i < captors; i++) stood[i] = holders[i].Hips.position;
                 if (victim.Escapes > before) run.free = since;
-                else if (!victim.BeingHeld && ++gone > 30) run.snapped = true;
+                else if (!victim.BeingHeld && ++gone > 30) { run.snapped = true; run.lostAt = since; }
                 else if (victim.BeingHeld) gone = 0;
                 since += Dt;
             });
             if (run.free < 0f) yield break;
+            // (everybody's hands off the keys from here on: what is measured is the throw, not a run)
             yield return Sim(1.5f, () =>
             {
                 for (int i = 0; i < captors; i++) Drive(holders[i], Vector3.zero);
@@ -126,6 +129,18 @@ namespace ChessFight.RagdollLab
                 for (int i = 0; i < captors; i++) run.back = Mathf.Max(run.back, Flat(holders[i].Hips.position - stood[i]).magnitude);
             });
             yield return Clear();
+        }
+
+        /// <summary>Sim, over as soon as <paramref name="done"/> says so.</summary>
+        IEnumerator Steps(float seconds, Func<bool> done, Action perStep)
+        {
+            for (int i = Mathf.CeilToInt(seconds / Dt); i > 0 && !done(); i--)
+            {
+                perStep();
+                yield return new WaitForFixedUpdate();
+                foreach (var pawn in RagdollPawn.All)
+                    if (!pawn.IsFinite()) allFinite = false;
+            }
         }
     }
 }
