@@ -20,13 +20,13 @@ namespace ChessFight.RagdollLab.Editor
     /// <summary>
     /// R1159: a film of the practice yard's row of pieces and of its snowball fight as the game draws them, for a look without
     /// anybody playing: along the row, the pawn turning into every piece and then black, the snow, a ball packed close up, a
-    /// throw as its player sees it, a bot throwing back, the same from the side, a stone hidden and what it does, another
-    /// piece's throw, and a fight with all three bots. No key is pressed: the pawn is placed, the snow key is
-    /// YardSnow.KeyForTest, a click and a step the pawn's own command, as PracticeYardValidation does.
+    /// throw aimed as its player sees it, a bot throwing back, the same from the side, the snow it leaves on a head, a stone
+    /// hidden and what it does, another piece's throw, and a fight with all three bots. No button is pressed: the pawn is placed,
+    /// the right one is YardSnow.KeyForTest, the left one and a step the pawn's own command, as PracticeYardValidation does.
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.RagdollLab.Editor.YardSnowFilm.RunBatch -logFile &lt;file&gt;
     /// Results: Logs/YardSnowFilm/snow.mp4 (H.264, Unity's own encoder, 30 a second of the scene's time), a picture out of
-    /// every part (NN_name.jpg) and film.txt (when each part begins). It needs a graphics device. It draws the world only: the
-    /// screen's texts and the aiming dot are not in it. It shows how things look; it checks nothing.
+    /// every part (NN_name.jpg) and film.txt (when each part begins). It needs a graphics device. It draws the world, and the
+    /// aiming dot where a part is seen as its player sees it; the screen's texts are not in it. It checks nothing.
     /// </summary>
     [InitializeOnLoad]
     public static class YardSnowFilm
@@ -50,7 +50,7 @@ namespace ChessFight.RagdollLab.Editor
         static Cut now;
         static float cutAt;
         static int lastFrame, frames, cutNumber;
-        static bool stillTaken, stopping;
+        static bool stillTaken, stopping, seenByPlayer;
         static double beganAt;
         static Camera view;
         static RenderTexture target;
@@ -143,14 +143,16 @@ namespace ChessFight.RagdollLab.Editor
         static SnowHands Hands => Pawn.Snow.Hands;
         static RagdollPawn Bot(int i) => Yard.Bots[i];
         static Vector3 Middle(RagdollPawn pawn) => pawn.Hips.position + Vector3.up * .25f;
+        static Vector3 Head(RagdollPawn pawn) => pawn.bodies[(int)BodyId.Head].position;
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
         static void Put(Vector3 at, float yaw) => Yard.Spawner.MoveTo(at + Vector3.up * .05f, Quaternion.Euler(0f, yaw, 0f));
 
         static void Pin(int bot, Vector3 at, float yaw, float seconds = 300f) => Yard.Bots.PinForTest(bot, at + Vector3.up * .1f, yaw, seconds);
 
-        static void Order(Vector3 move, bool click = false) =>
-            Yard.Spawner.Driver.SetCommand(new CharacterCommand { Move = move, Shove = click, Aim = move.sqrMagnitude > .01f ? move.normalized : Pawn.Facing });
+        // hold: the left button is down (it is up again when the next order does not say so).
+        static void Order(Vector3 move, bool hold = false) =>
+            Yard.Spawner.Driver.SetCommand(new CharacterCommand { Move = move, ShoveHeld = hold, Aim = move.sqrMagnitude > .01f ? move.normalized : Pawn.Facing });
 
         static void Look(float yaw, float pitch)
         {
@@ -183,6 +185,7 @@ namespace ChessFight.RagdollLab.Editor
             view.transform.SetPositionAndRotation(eye.position, eye.rotation);
             var main = Camera.main;
             if (main != null) view.fieldOfView = main.fieldOfView;
+            seenByPlayer = true;
         }
 
         static void Add(string name, float seconds, float still, Action begin, Action<float> each, Func<bool> over = null, Action end = null) =>
@@ -192,12 +195,12 @@ namespace ChessFight.RagdollLab.Editor
         static void Unseen(string name, float seconds, Action begin, Action<float> each = null, Func<bool> over = null, Action end = null) =>
             cuts.Enqueue(new Cut { name = name, seconds = seconds, begin = begin, each = each, over = over, end = end, shown = false });
 
-        static void PackUnseen() => Unseen("a ball packed", 3f, () => YardSnow.KeyForTest = true, null, () => Hands.Phase == SnowPhase.Ball, () => YardSnow.KeyForTest = false);
+        // One click of the right button, and half a second for it.
+        static void PackUnseen() => Unseen("a ball packed", 3f, null, t => YardSnow.KeyForTest = t < .15f, () => Hands.Phase == SnowPhase.Ball, () => YardSnow.KeyForTest = false);
 
         static void Plan()
         {
             Vector3 stand = new Vector3(8.6f, 0f, 7.6f), foe = new Vector3(3.4f, 0f, 7.4f), near = new Vector3(4.4f, 0f, 7.5f);
-            bool clicked = false;
 
             Unseen("settle", 20f, null, null, () => Time.time > 3f && Pawn != null && Pawn.Hips != null && Pawn.Snow != null && Yard.Pieces != null && Yard.Bots.Count > 2);
             Unseen("ready", 1.2f, () =>
@@ -253,17 +256,17 @@ namespace ChessFight.RagdollLab.Editor
             });
             Add("packing", 1.8f, .62f, null, t =>
             {
-                YardSnow.KeyForTest = t > .25f && Hands.Phase != SnowPhase.Ball;
+                YardSnow.KeyForTest = t > .25f && t < .4f;
                 Vector3 at = Pawn.Hips.position;
                 See(at + new Vector3(-1.45f, .5f, -1.55f), at + Vector3.up * .16f, 40f);
             }, null, () => YardSnow.KeyForTest = false);
 
-            // Thrown, as its player sees it, and what comes back.
+            // Aimed and thrown, as its player sees it, and what comes back.
             Unseen("the view turned to the bot", 1.2f, null, t => TurnTo(Middle(Bot(0)), 6f));
-            Add("throw_seen_by_the_player", 2f, .98f, () => clicked = false, t =>
+            Add("aimed_and_thrown_as_the_player_sees_it", 4f, 1.9f, null, t =>
             {
-                if (!clicked) TurnTo(Middle(Bot(0)), 3f);
-                if (!clicked && t > .6f) { clicked = true; Order(Vector3.zero, true); }
+                TurnTo(Middle(Bot(0)) + Vector3.forward * (1.6f * Mathf.Clamp01((1.5f - t) / .8f)), 2f);   // from beside it onto it
+                Order(Vector3.zero, t > .5f && t < 2.2f);
                 SeeAsPlayer();
             });
             int back = 0, taken = 0;
@@ -275,14 +278,30 @@ namespace ChessFight.RagdollLab.Editor
             Unseen("in place again", 1f, () => { Pin(0, near, 90f); Put(stand, 270f); Look(270f, 14f); });
             PackUnseen();
             Unseen("the view turned to the bot", 1f, null, t => TurnTo(Middle(Bot(0)), 6f));
-            Add("throw_from_the_side", 1.9f, .53f, () => clicked = false, t =>
+            Add("throw_from_the_side", 2.6f, .85f, null, t =>
             {
                 TurnTo(Middle(Bot(0)), 3f);
-                if (!clicked && t > .3f) { clicked = true; Order(Vector3.zero, true); }
+                Order(Vector3.zero, t > .2f && t < 1f);
                 See(new Vector3(6.5f, 1f, 3.7f), new Vector3(6.5f, .5f, 7.5f), 50f);
             });
 
+            // What stays on a head: a ball on each side of it.
+            for (int n = 0; n < 2; n++)
+            {
+                int side = n;
+                Unseen("beside it", .8f, () => { Pin(0, near, 90f); Put(near + new Vector3(3.2f, 0f, side == 0 ? 1.6f : -1.6f), 270f); });
+                PackUnseen();
+                Unseen("at its head", 1.4f, null, t => { TurnTo(Head(Bot(0)), 6f); Order(Vector3.zero, t > .5f && t < 1.1f); });
+            }
+            Add("the_snow_on_a_head", 3.4f, 1.2f, null, t =>
+            {
+                Vector3 at = Head(Bot(0));
+                float round = (20f + 28f * t) * Mathf.Deg2Rad;
+                See(at + new Vector3(Mathf.Cos(round), .28f, Mathf.Sin(round) - .35f) * 1.05f, at - Vector3.up * .08f, 42f);
+            });
+
             // The stone.
+            Unseen("back in place", 1f, () => { Put(stand, 270f); Look(270f, 14f); });
             PackUnseen();
             Add("hiding_a_stone", 1.7f, .75f, null, t =>
             {
@@ -291,10 +310,10 @@ namespace ChessFight.RagdollLab.Editor
                 See(at + new Vector3(-1.45f, .5f, -1.55f), at + Vector3.up * .16f, 40f);
             }, null, () => YardSnow.KeyForTest = false);
             Unseen("the view turned to the bot", 1f, () => Pin(0, near, 90f), t => TurnTo(Middle(Bot(0)), 6f));
-            Add("the_stone", 2.6f, 1f, () => clicked = false, t =>
+            Add("the_stone", 3f, 1.4f, null, t =>
             {
                 TurnTo(Middle(Bot(0)), 3f);
-                if (!clicked && t > .3f) { clicked = true; Order(Vector3.zero, true); }
+                Order(Vector3.zero, t > .2f && t < .7f);
                 See(new Vector3(5.9f - .2f * t, 1f, 4.1f), new Vector3(5.9f - .35f * t, .4f, 7.5f), 48f);
             });
 
@@ -302,10 +321,10 @@ namespace ChessFight.RagdollLab.Editor
             Unseen("a queen", 1.2f, () => { Yard.Local.Piece = PieceKind.Queen; Pin(0, near, 90f); Put(stand, 270f); Look(270f, 14f); });
             PackUnseen();
             Unseen("the view turned to the bot", 1f, null, t => TurnTo(Middle(Bot(0)), 6f));
-            Add("a_queen_throws", 1.9f, .4f, () => clicked = false, t =>
+            Add("a_queen_throws", 2.2f, .7f, null, t =>
             {
                 TurnTo(Middle(Bot(0)), 3f);
-                if (!clicked && t > .3f) { clicked = true; Order(Vector3.zero, true); }
+                Order(Vector3.zero, t > .2f && t < .8f);
                 See(new Vector3(6.6f, 1.1f, 3.5f), new Vector3(6.6f, .65f, 7.5f), 50f);
             });
 
@@ -319,10 +338,10 @@ namespace ChessFight.RagdollLab.Editor
                 Pin(1, new Vector3(1.8f, 0f, 6.8f), 90f, 0f);
                 Pin(2, new Vector3(4f, 0f, 4.9f), 90f, 0f);
             }, t => TurnTo(Middle(Bot(1)), 6f), null, () => { for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) Yard.Bots.HitBySnow(Bot(i), Pawn); });
-            Add("a_fight", 9f, 2.5f, () => clicked = false, t => { Fight(t); SeeAsPlayer(); }, null, () => YardSnow.KeyForTest = false);
+            Add("a_fight", 10f, 2.5f, null, t => { Fight(t); SeeAsPlayer(); }, null, () => YardSnow.KeyForTest = false);
         }
 
-        // To and fro in front of the nearest bot, a ball packed and thrown whenever the hands are free.
+        // To and fro in front of the nearest bot, a ball packed, aimed and thrown whenever the hands are free.
         static void Fight(float t)
         {
             RagdollPawn foe = null;
@@ -333,10 +352,10 @@ namespace ChessFight.RagdollLab.Editor
                 if (far < nearest) { nearest = far; foe = Bot(i); }
             }
             TurnTo(Middle(foe), 4f);
-            YardSnow.KeyForTest = Hands.Phase == SnowPhase.Empty || Hands.Phase == SnowPhase.Packing;
+            YardSnow.KeyForTest = Hands.Phase == SnowPhase.Empty;
             Vector3 to = Flat(foe.Hips.position - Pawn.Hips.position).normalized, side = Vector3.Cross(Vector3.up, to) * (Mathf.Sin(t * 1.5f) >= 0f ? 1f : -1f);
             bool aimed = (Yard.Local.AimPoint - Middle(foe)).magnitude < .45f;
-            Order(side, Hands.Phase == SnowPhase.Ball && Hands.Since > .45f && aimed);
+            Order(side, Hands.Phase == SnowPhase.Ball ? Hands.Since > .3f : Hands.Phase == SnowPhase.Aiming && (Hands.Since < .5f || !aimed));
         }
 
         // ------------------------------------------------------------------ every frame
@@ -362,6 +381,7 @@ namespace ChessFight.RagdollLab.Editor
                     if (now.shown) { cutNumber++; Log(F(frames / (double)Fps) + " s  " + now.name); }
                     now.begin?.Invoke();
                 }
+                seenByPlayer = false;
                 now.each?.Invoke(Time.time - cutAt);
                 if (now.shown) Shoot();
             }
@@ -380,6 +400,7 @@ namespace ChessFight.RagdollLab.Editor
             else { view.targetTexture = target; view.Render(); view.targetTexture = null; }
             RenderTexture.active = target;
             picture.ReadPixels(new Rect(0f, 0f, Width, Height), 0, 0);
+            if (seenByPlayer && Pawn != null && Pawn.Snow != null && Pawn.Snow.Hands.HasBall) DrawDot(Yard.Snow.Aims ? 9f : 5.5f);
             picture.Apply();
             RenderTexture.active = before;
             encoder.AddFrame(picture);
@@ -387,6 +408,20 @@ namespace ChessFight.RagdollLab.Editor
             if (stillTaken || Time.time - cutAt < now.still) return;
             stillTaken = true;
             File.WriteAllBytes(Path.Combine(Folder, cutNumber.ToString("00", CultureInfo.InvariantCulture) + "_" + now.name + ".jpg"), picture.EncodeToJPG(92));
+        }
+
+        // The aiming dot, which the game draws on the screen and not in the world (YardSnow.Look.cs).
+        static void DrawDot(float size)
+        {
+            float half = size * .5f;
+            for (int y = -8; y <= 8; y++)
+                for (int x = -8; x <= 8; x++)
+                {
+                    float off = Mathf.Sqrt(x * x + y * y), all = Mathf.Clamp01(half - off + .5f), white = Mathf.Clamp01(half * .72f - off + .5f);
+                    if (all <= 0f) continue;
+                    int u = Width / 2 + x, v = Height / 2 + y;
+                    picture.SetPixel(u, v, Color.Lerp(picture.GetPixel(u, v), Color.Lerp(Color.black, Color.white, white), Mathf.Max(all * .8f, white)));
+                }
         }
 
         static void Finish(int code)

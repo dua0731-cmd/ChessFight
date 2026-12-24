@@ -175,8 +175,8 @@ namespace ChessFight.RagdollLab
         public const float SnowballRadius = 0.105f;
         /// <summary>A throw: m/s, its own fall (m/s2, a little quicker than the world's so the arc shows), how far off the view is
         /// looked along for what a player aims at, how far ahead it aims when there is nothing (m), and how long a ball flies at
-        /// most (s). About 21 m far.</summary>
-        public const float SnowSpeed = 16f, SnowFall = 12f, SnowAimFar = 40f, SnowAimSky = 14f, SnowFlies = 4f;
+        /// most (s). About 27 m far.</summary>
+        public const float SnowSpeed = 18f, SnowFall = 12f, SnowAimFar = 40f, SnowAimSky = 14f, SnowFlies = 4f;
         /// <summary>What a snowball does: m/s it shoves, s it sways. With a stone in it: m/s, s on the ground - and for so long
         /// after one another stone only counts as snow.</summary>
         public const float SnowPush = 1.6f, SnowSway = 0.25f, StonePush = 3.2f, StoneDown = 1f, StoneSpare = 4f;

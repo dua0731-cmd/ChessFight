@@ -38,7 +38,7 @@ namespace ChessFight.RagdollLab
         /// its pawn by the PC that simulates the yard).</summary>
         public PieceKind Piece;
         public bool Black;
-        /// <summary>R1159 (YardSnow): the snow key is held, and the point its player aims at.</summary>
+        /// <summary>R1159 (YardSnow): the right button is held and was pressed for the snow, and the point its player aims at.</summary>
         public bool Snow;
         public Vector3 AimPoint;
         /// <summary>Where its camera looks: degrees round, and the way it points.</summary>

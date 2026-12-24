@@ -383,7 +383,6 @@ namespace ChessFight.RagdollLab
                 p.black = (bits & 1) != 0;
                 p.snow = (SnowPhase)((bits >> 1) & 7);
                 p.stone = (bits & 16) != 0;
-                if (p.snow > SnowPhase.Throwing) return false;
                 into.Add(p);
             }
             return true;

@@ -50,12 +50,12 @@ namespace ChessFight.RagdollLab.Editor
 
         // One packet of the other player's keys, as its PC would send them.
         static void Feed(Vector2 move, float camYaw, bool use = false, bool usePress = false, bool snow = false, bool shovePress = false,
-                         PieceKind piece = PieceKind.Pawn, bool black = false, Vector3 aimPoint = default)
+                         PieceKind piece = PieceKind.Pawn, bool black = false, Vector3 aimPoint = default, bool hold = false)
         {
             if (fake == null) return;
             if (usePress) fedSkills++;
             if (shovePress) fedShoves++;
-            var i = new YardInput { move = move, camYaw = camYaw, camPitch = 0f, use = use, skills = fedSkills, shoves = fedShoves, snow = snow, piece = piece, black = black, aimPoint = aimPoint };
+            var i = new YardInput { move = move, camYaw = camYaw, camPitch = 0f, use = use, skills = fedSkills, shoves = fedShoves, shoveHeld = hold, snow = snow, piece = piece, black = black, aimPoint = aimPoint };
             fake.Inbox.Enqueue(new FakeCarrier.Packet { peer = Other, bytes = (byte[])YardWire.Input(fake.Match, ++fedSequence, 0, i).Clone() });
         }
 

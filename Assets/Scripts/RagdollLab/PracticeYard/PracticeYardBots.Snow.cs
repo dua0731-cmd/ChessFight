@@ -7,9 +7,9 @@ using L = ChessFight.RagdollLab.PracticeYardLayout;
 namespace ChessFight.RagdollLab
 {
     // The practice bots in the snowball fight (R1159, YardSnow): one that is hit bears a grudge for a while. It goes to the
-    // nearest snow, packs a ball like a player (the same hands, SnowHands), turns to whoever hit it, comes near enough and
-    // throws - a little ahead of somebody running, and not very well. One ball or two for each it took, never with a stone in
-    // it, and never of its own accord: a player who does not throw is left alone.
+    // nearest snow, packs a ball like a player (the same hands, SnowHands), turns to whoever hit it, comes near enough, draws
+    // its arm back so that it can be seen coming, and throws - a little ahead of somebody running, and not very well. One ball
+    // or two for each it took, never with a stone in it, and never of its own accord: a player who does not throw is left alone.
     public sealed partial class PracticeYardBots
     {
         const float GrudgeFor = 16f, ThrowRange = 10f, SpotEvery = 0.6f;
@@ -19,8 +19,9 @@ namespace ChessFight.RagdollLab
         {
             public RagdollPawn foe;
             public int owes;
-            public float until, throwAt = -1f, askAt;
-            public float thrownAt = -1f;   // its last throw: the click is the hands' from the next physics step on
+            public float until, throwAt = -1f, askAt, letGoAt = -1f;   // letGoAt: until when it holds its arm back
+            public float thrownAt = -1f;   // its last throw: the hands need a physics step or two to follow the button
+            public Vector3 off;            // by how much it misses the middle of whom it aims at
             public Vector3 spot;
             public bool found;
         }
@@ -56,7 +57,7 @@ namespace ChessFight.RagdollLab
             if (g.owes <= 0)
             {
                 // Over it with a ball still in its hands: that falls apart, it does not walk about with it.
-                if (pawn.Snow != null && pawn.Snow.Hands.Phase == SnowPhase.Ball) pawn.Snow.Hands.Drop();
+                if (pawn.Snow != null && (pawn.Snow.Hands.Phase == SnowPhase.Ball || pawn.Snow.Hands.Phase == SnowPhase.Aiming)) pawn.Snow.Hands.Drop();
                 return false;
             }
             var seat = course != null ? course.SeatOf(g.foe) : null;
@@ -76,7 +77,7 @@ namespace ChessFight.RagdollLab
                     if (YardSnow.OnSnow(pawn))
                     {
                         Watch(pawn, toFoe);
-                        pawn.Snow.Key = true;
+                        pawn.Snow.Key = pawn.Snow.Hands.Phase == SnowPhase.Empty;   // one click: held on it would hide a stone
                         g.found = false;
                         return true;
                     }
@@ -104,10 +105,17 @@ namespace ChessFight.RagdollLab
                         move = (Vector3.Cross(Vector3.up, toFoe).normalized + toFoe.normalized * 0.4f).normalized * JogInput;
                         return true;
                     }
-                    Vector3 ahead = Flat(g.foe.Hips.linearVelocity) * (d / L.SnowSpeed * 0.8f);
-                    float off = 0.1f + d * 0.05f;
-                    pawn.Snow.Aim = g.foe.Hips.position + Vector3.up * 0.25f + ahead + new Vector3(Range(-off, off), Range(-off, off) * 0.6f, Range(-off, off));
-                    command.Shove = true;
+                    // The arm goes back, for long enough to be seen: whoever threw at it can still get out of the way.
+                    float wide = 0.1f + d * 0.05f;
+                    g.off = new Vector3(Range(-wide, wide), Range(-wide, wide) * 0.6f, Range(-wide, wide));
+                    g.letGoAt = now + Range(0.35f, 0.65f);
+                    Aim(pawn, g, d);
+                    command.ShoveHeld = true;
+                    return true;
+                case SnowPhase.Aiming:
+                    Watch(pawn, toFoe);
+                    Aim(pawn, g, d);
+                    if (now < g.letGoAt) { command.ShoveHeld = true; return true; }
                     g.owes--;
                     g.thrownAt = now;
                     g.throwAt = -1f;
@@ -117,6 +125,10 @@ namespace ChessFight.RagdollLab
                     return true;   // the arm is coming over
             }
         }
+
+        // Where it throws: at the middle of its foe, a little ahead of it if it runs, and a little beside.
+        static void Aim(RagdollPawn pawn, Grudge g, float far) =>
+            pawn.Snow.Aim = g.foe.Hips.position + Vector3.up * 0.25f + Flat(g.foe.Hips.linearVelocity) * (far / L.SnowSpeed * 0.8f) + g.off;
 
         // The nearest place in the drifts it can walk straight to.
         bool NearestSnow(Vector3 from, out Vector3 spot)

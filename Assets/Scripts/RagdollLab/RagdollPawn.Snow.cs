@@ -11,29 +11,34 @@ namespace ChessFight.RagdollLab
         /// <summary>What the hands are doing: stepped here by the PC that simulates the pawn (RagdollPawn.UpdateSnow), set from
         /// that PC's word on every other one (YardNet).</summary>
         public SnowHands Hands;
-        /// <summary>The snow key is held, and the point in the world its player throws at.</summary>
+        /// <summary>The right button is held and that press was meant for the snow (YardSnow.Aim.cs), and the point in the world
+        /// its player throws at.</summary>
         public bool Key;
         public Vector3 Aim;
-        /// <summary>Whether the pawn stands where there is snow to take up.</summary>
-        public Func<RagdollPawn, bool> OnSnow;
+        /// <summary>Whether the pawn stands where there is snow to take up, whether a big ball is in reach, and whether there may
+        /// be one more of them (null: never).</summary>
+        public Func<RagdollPawn, bool> OnSnow, Near, Room;
         /// <summary>A step that brought something about, on the PC that simulates the pawn, during its physics step.</summary>
         public Action<RagdollPawn, SnowStep> Happened;
     }
 
     /// <summary>
-    /// A pawn's hands in the snow (R1159; user 12-24: "눈을 뭉쳐가지고 눈싸움도 하고"): the snow key held bows it down for a handful
-    /// and pats it round in front of the chest, at a walk; the ball is carried beside the head, the left click throws it where
-    /// its player looks instead of the dive, and the snow key held again works a stone into it (SnowRules has the times). The
-    /// hands do it only when they are the pawn's own: a hit that floors it, a grab, a skill, a wall or the water and the ball
-    /// falls apart.
+    /// A pawn's hands in the snow (R1159; user 12-24: "눈을 뭉쳐가지고 눈싸움도 하고"): one click of the snow key bows it down for a
+    /// handful and pats it round in front of the chest, at a walk; the ball is carried beside the head. Held, the left button
+    /// aims it as a third-person game's throw is aimed (R1159 ②, user 12-25: "일반적인 3인칭 게임에서 투사체를 던질 때처럼"): the body
+    /// turns to where its player looks and walks round that way, the arm goes back, and let go of it throws; the snow key then
+    /// calls it off. The snow key held with a ball in the hand works a stone into it (SnowRules has the times). The hands do it
+    /// only when they are the pawn's own: a hit that floors it, a grab, a skill, a wall or the water and the ball falls apart.
     /// </summary>
     public partial class RagdollPawn
     {
         public SnowPlay Snow;
         bool snowFaced;
 
-        /// <summary>How fast the body turns to where it throws (degrees a second).</summary>
-        const float SnowTurn = 1440f;
+        /// <summary>How fast the body turns to where it throws, and to where it aims (degrees a second).</summary>
+        const float SnowTurn = 1440f, SnowAimTurn = 900f;
+        /// <summary>A point aimed at nearer than this (m, along the floor) says nothing about where to face: the view does.</summary>
+        const float SnowAimNear = 0.8f;
 
         void UpdateSnow(float dt)
         {
@@ -41,40 +46,58 @@ namespace ChessFight.RagdollLab
             if (snow == null) return;
             bool free = State == PawnState.Active && !Climbing && !Floating && !Diving && rope == null && !Squashed
                         && !SkillRunning && !SkillBound && !Grabbing && !BeingHeld && !OuterFlying;
-            bool click = false;
-            if (free && snow.Hands.TakesClick)
-            {
-                click = input.shove;
-                input.shove = false;   // a throw, not the pawn's dive
-            }
-            bool key = snow.Key && !Staggered;
-            bool taking = key && (snow.Hands.Phase == SnowPhase.Empty || snow.Hands.Phase == SnowPhase.Packing);
-            bool onSnow = taking && (Grounded || coyote > 0f) && snow.OnSnow != null && snow.OnSnow(this);
-            var step = snow.Hands.Step(dt, key, click, onSnow, free);
+            // Swayed by a ball of somebody else's, a handful half packed is lost.
+            bool shaken = Staggered && (snow.Hands.Phase == SnowPhase.Packing || snow.Hands.Phase == SnowPhase.Heaping);
+            bool hold = rawShoveHeld || input.shove;
+            if (free && snow.Hands.TakesClick) input.shove = false;   // a throw, not the pawn's dive
+            // This press of the right button was meant for the snow: no grab, no climb comes of it.
+            if (snow.Key) input.grab = false;
+            bool key = snow.Key && !Staggered, idle = snow.Hands.Phase == SnowPhase.Empty;
+            bool near = key && free && (idle || snow.Hands.Phase == SnowPhase.Rolling) && snow.Near != null && snow.Near(this);
+            bool onSnow = key && idle && (Grounded || coyote > 0f) && snow.OnSnow != null && snow.OnSnow(this);
+            bool room = key && snow.Hands.Phase == SnowPhase.Packing && snow.Room != null && snow.Room(this);
+            var step = snow.Hands.Step(dt, key, hold, onSnow, free && !shaken, near, room);
+            var phase = snow.Hands.Phase;
             if (snow.Hands.Kneading)
             {
                 // Bent over the snow it goes at a walk, and its hands are taken.
                 input.move = Vector3.ClampMagnitude(input.move, SnowRules.KneadingWalk);
                 input.sprint = input.jump = input.grab = false;
             }
-            bool throwing = snow.Hands.Phase == SnowPhase.Throwing;
-            if (throwing)
+            else if (phase == SnowPhase.Aiming)
             {
-                FaceHold = Flat(snow.Aim - bodies[0].position);
-                FaceHoldRate = SnowTurn;
+                input.move = Vector3.ClampMagnitude(input.move, SnowRules.AimingWalk);
+                input.sprint = input.grab = false;
+            }
+            bool facing = phase == SnowPhase.Throwing || phase == SnowPhase.Aiming;
+            if (facing)
+            {
+                Vector3 way = Flat(snow.Aim - bodies[0].position);
+                if (way.sqrMagnitude < SnowAimNear * SnowAimNear && Flat(input.aim).sqrMagnitude > 0.04f) way = Flat(input.aim);
+                FaceHold = way;
+                FaceHoldRate = phase == SnowPhase.Throwing ? SnowTurn : SnowAimTurn;
             }
             else if (snowFaced) FaceHoldRate = 0f;
-            snowFaced = throwing;
+            snowFaced = facing;
             if (step != SnowStep.None) snow.Happened?.Invoke(this, step);
         }
 
-        // The arm that throws, over the shoulder: seconds since the click and where it points (the chest's frame: right, up,
-        // forward). The ball leaves at SnowRules.ReleaseSeconds, between the top and the front.
-        static readonly float[] ThrowAt = { 0f, 0.05f, 0.09f, 0.13f, 0.21f };
-        static readonly Vector3[] ThrowArm =
+        /// <summary>Where a ball leaves this pawn's hand when it throws along `way` (level, unit), its hips at `hips`: beside the
+        /// head, a little in front. It goes by where the body stands, not by the arm (which is somewhere on its way over): so the
+        /// way drawn while its player aims is the way the ball goes.</summary>
+        public Vector3 SnowHand(Vector3 hips, Vector3 way)
         {
-            new Vector3(.6f, .72f, -.05f), new Vector3(.5f, .7f, -.65f), new Vector3(.4f, .95f, .1f), new Vector3(.12f, .3f, 1f), new Vector3(-.35f, -.5f, .7f),
-        };
+            float tall = PieceHeightOverPawn(Piece);
+            return hips + Vector3.up * (0.46f * tall) + way * (0.24f + 0.08f * tall) + Vector3.Cross(Vector3.up, way) * (0.19f * tall);
+        }
+
+        // The arm that carries the ball beside the head, and the one that is drawn back to throw (the chest's frame: right, up,
+        // forward).
+        static readonly Vector3 CarryArm = new Vector3(.6f, .72f, -.05f), DrawnArm = new Vector3(.52f, .72f, -.62f);
+        // From there over the shoulder: seconds since it was let go of and where the arm points. The ball leaves at
+        // SnowRules.ReleaseSeconds, between the top and the front.
+        static readonly float[] ThrowAt = { 0f, 0.05f, 0.1f, 0.19f };
+        static readonly Vector3[] ThrowArm = { DrawnArm, new Vector3(.4f, .95f, .05f), new Vector3(.12f, .3f, 1f), new Vector3(-.35f, -.5f, .7f) };
 
         void SnowPose(ref Quaternion armL, ref Quaternion armR, ref Quaternion chest, ref Quaternion head)
         {
@@ -101,22 +124,31 @@ namespace ChessFight.RagdollLab
                     head *= Quaternion.Euler(0f, 24f * Mathf.Sin(t * 7f) * Mathf.Clamp01(t / 0.15f), 0f);
                     break;
                 case SnowPhase.Ball:
-                    if (!input.grab) armR = Quaternion.Slerp(armR, ArmAlong(false, ThrowArm[0]), 0.85f * Smooth(Mathf.Clamp01(t / 0.16f)));
+                    if (!input.grab) armR = Quaternion.Slerp(armR, ArmAlong(false, CarryArm), 0.85f * Smooth(Mathf.Clamp01(t / 0.16f)));
                     break;
+                case SnowPhase.Aiming:
+                {
+                    // Drawn back, side on, the left arm out along the throw: held so until it is let go of.
+                    float back = Smooth(Mathf.Clamp01(t / SnowRules.AimSeconds)), sway = Mathf.Sin(t * 5f) * 0.03f;
+                    armR = Quaternion.Slerp(armR, ArmAlong(false, DrawnArm + Vector3.up * sway), back);
+                    armL = Quaternion.Slerp(armL, ArmAlong(true, new Vector3(-.3f, .22f + sway, .92f)), back);
+                    chest *= Quaternion.Euler(-9f * back, 24f * back, 0f);
+                    head *= Quaternion.Euler(0f, -20f * back, 0f);   // its eyes stay on it
+                    break;
+                }
                 case SnowPhase.Throwing:
                 {
-                    float over = Smooth(Mathf.Clamp01((t - 0.21f) / (SnowRules.ThrowSeconds - 0.21f)));   // back to the run
+                    float over = Smooth(Mathf.Clamp01((t - 0.19f) / (SnowRules.ThrowSeconds - 0.19f)));   // back to the run
                     int k = 1;
                     while (k < ThrowAt.Length - 1 && t > ThrowAt[k]) k++;
                     float part = Mathf.Clamp01((t - ThrowAt[k - 1]) / (ThrowAt[k] - ThrowAt[k - 1]));
                     armR = Quaternion.Slerp(ArmAlong(false, Vector3.Slerp(ThrowArm[k - 1], ThrowArm[k], part)), armR, over);
                     // The left arm out in front to aim, then back past the side as the shoulders come round.
-                    float swing = Smooth(Mathf.Clamp01((t - 0.05f) / 0.09f));
-                    armL = Quaternion.Slerp(ArmAlong(true, Vector3.Slerp(new Vector3(-.35f, .15f, .9f), new Vector3(-.8f, -.35f, -.4f), swing)), armL, over);
-                    float back = Smooth(Mathf.Clamp01(t / 0.05f)) * (1f - swing);
-                    Quaternion twist = Quaternion.Euler(-8f * back + 18f * swing, 22f * back - 26f * swing, 0f);
+                    float swing = Smooth(Mathf.Clamp01((t - 0.02f) / 0.09f)), drawn = 1f - swing;
+                    armL = Quaternion.Slerp(ArmAlong(true, Vector3.Slerp(new Vector3(-.3f, .22f, .92f), new Vector3(-.8f, -.35f, -.4f), swing)), armL, over);
+                    Quaternion twist = Quaternion.Euler(-9f * drawn + 20f * swing, 24f * drawn - 28f * swing, 0f);
                     chest *= Quaternion.Slerp(twist, Quaternion.identity, over);
-                    head *= Quaternion.Slerp(Quaternion.Euler(-9f * swing, -18f * back + 20f * swing, 0f), Quaternion.identity, over);
+                    head *= Quaternion.Slerp(Quaternion.Euler(-10f * swing, -20f * drawn + 22f * swing, 0f), Quaternion.identity, over);
                     break;
                 }
             }

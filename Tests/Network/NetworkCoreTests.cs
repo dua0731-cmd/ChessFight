@@ -7661,69 +7661,113 @@ public static class NetworkCoreTests
                 double wrap = 4294967.296;   // the low 32 bits of a millisecond clock start over
                 Check(Math.Abs(YardPicture.Lag(wrap + 0.05, YardPicture.Stamp(wrap - 0.05)) - SkillLag.Seconds(100, 0)) < 0.0011f, "over the clock's turn"); });
             // R1159 (user 12-24: "눈을 뭉쳐가지고 눈싸움도 하고", "눈 사이에 몰래 돌을 넣어가지고"): the practice yard's snowballs.
-            Test("R1159 a pair of hands in the snow: the key held packs a ball, held again works a stone into it, a click throws it; let go of too soon there is nothing", () => {
-                const float dt = 1 / 120f;
-                // So many seconds of the same keys; what they brought about, in order.
-                List<SnowStep> Go(ref SnowHands h, float seconds, bool key, bool click = false, bool onSnow = true, bool free = true)
-                {
-                    var came = new List<SnowStep>();
-                    for (int i = 0, n = (int)Math.Round(seconds / dt); i < n; i++) { var step = h.Step(dt, key, click && i == 0, onSnow, free); if (step != SnowStep.None) came.Add(step); }
-                    return came;
-                }
-                bool Only(List<SnowStep> came, params SnowStep[] want) => came.SequenceEqual(want);
+            // R1159 ② (user 12-25: "일반적인 3인칭 게임에서 투사체를 던질 때처럼 해야 돼", "눈을 보면서 우클릭을 하면은 던질 눈을 뭉치는 걸로").
+            const float snowStep = 1 / 120f;
+            // So many seconds of the same buttons; what they brought about, in order.
+            List<SnowStep> Hands(ref SnowHands h, float seconds, bool key = false, bool hold = false, bool onSnow = true, bool free = true, bool near = false, bool room = false)
+            {
+                var came = new List<SnowStep>();
+                for (int i = 0, n = Math.Max(1, (int)Math.Round(seconds / snowStep)); i < n; i++) { var step = h.Step(snowStep, key, hold, onSnow, free, near, room); if (step != SnowStep.None) came.Add(step); }
+                return came;
+            }
+            bool Came(List<SnowStep> came, params SnowStep[] want) => came.SequenceEqual(want);
+            Test("R1159 a right click in the snow packs a ball; the left button held aims it for as long as it is held, and let go of throws it", () => {
                 var hands = new SnowHands();
-                Check(Only(Go(ref hands, 1f, false)) && hands.Phase == SnowPhase.Empty && !hands.TakesClick, "no key: empty hands, and a click is the pawn's dive");
-                Check(Only(Go(ref hands, 1f, true, onSnow: false)) && hands.Phase == SnowPhase.Empty, "no snow under it: nothing");
-                Check(Only(Go(ref hands, .3f, true)) && hands.Phase == SnowPhase.Packing && hands.Kneading && !hands.HasBall && !hands.TakesClick && hands.Share > .5f && hands.Share < .7f, "packing");
-                Check(Only(Go(ref hands, .05f, false)) && hands.Phase == SnowPhase.Empty, "let go of too soon: nothing in the hands");
-                Check(Only(Go(ref hands, SnowRules.PackSeconds + .05f, true), SnowStep.Packed) && hands.Phase == SnowPhase.Ball && hands.HasBall && hands.TakesClick && !hands.Stone, "a ball");
-                Check(Only(Go(ref hands, 3f, true)) && hands.Phase == SnowPhase.Ball && !hands.Stone, "the same press goes on: no stone from it");
-                Go(ref hands, .1f, false);
-                Check(Only(Go(ref hands, .4f, true, onSnow: false)) && hands.Phase == SnowPhase.Hiding && hands.HasBall, "pressed again, off the snow too: a stone on its way in");
-                Go(ref hands, .1f, false);
+                Check(Came(Hands(ref hands, 1f, hold: true)) && hands.Phase == SnowPhase.Empty && !hands.TakesClick, "nothing in the hands: the left button is the pawn's dive");
+                Check(Came(Hands(ref hands, 1f, key: true, onSnow: false)) && hands.Phase == SnowPhase.Empty, "no snow there: nothing");
+                Hands(ref hands, .1f);
+                Hands(ref hands, 0f, key: true);
+                Check(Came(Hands(ref hands, .3f)) && hands.Phase == SnowPhase.Packing && hands.Kneading && !hands.HasBall && hands.TakesClick && hands.Share > .5f && hands.Share < .7f, "one click, let go of at once: it is being packed");
+                Check(Came(Hands(ref hands, .3f), SnowStep.Packed) && hands.Phase == SnowPhase.Ball && hands.HasBall && !hands.Stone, "a ball");
+                Check(Came(Hands(ref hands, 2f, hold: true)) && hands.Phase == SnowPhase.Aiming && hands.HasBall && !hands.Kneading, "aimed for as long as the button is down");
+                int steps = 0;
+                while (hands.Step(snowStep, false, false, true, true) != SnowStep.Thrown && steps < 60) steps++;
+                Check(Math.Abs(steps * snowStep - SnowRules.ReleaseSeconds) < 3 * snowStep && !hands.HasBall && hands.TakesClick, "let go of: it leaves the hand as the arm comes over, " + steps * snowStep);
+                Check(Came(Hands(ref hands, SnowRules.ThrowSeconds)) && hands.Phase == SnowPhase.Empty && !hands.TakesClick, "once, and the hands are empty again"); });
+            Test("R1159 a short click throws as well, the arm goes back first; one while the ball is still being packed throws it as soon as it is round", () => {
+                var hands = new SnowHands();
+                Hands(ref hands, 0f, key: true);
+                Hands(ref hands, SnowRules.PackSeconds + .05f);
+                Hands(ref hands, 0f, hold: true);
+                Check(Came(Hands(ref hands, SnowRules.AimSeconds * .6f)) && hands.Phase == SnowPhase.Aiming, "the button up again already, the arm still goes back");
+                Check(Came(Hands(ref hands, SnowRules.AimSeconds * .4f + SnowRules.ReleaseSeconds + .03f), SnowStep.Thrown), "thrown");
+                Hands(ref hands, .5f);
+                Hands(ref hands, 0f, key: true);
+                Hands(ref hands, .1f);
+                Hands(ref hands, .05f, hold: true);
+                Check(Came(Hands(ref hands, SnowRules.PackSeconds + SnowRules.AimSeconds + SnowRules.ReleaseSeconds - .1f), SnowStep.Packed, SnowStep.Thrown), "clicked while it was packed: packed and thrown");
+                Hands(ref hands, .5f);
+                Hands(ref hands, 0f, key: true);
+                Check(Came(Hands(ref hands, 1.5f, hold: true), SnowStep.Packed) && hands.Phase == SnowPhase.Aiming, "and held since then: aimed"); });
+            Test("R1159 the right button calls a throw off, and the left one must go down anew; held with the ball in the hand it works a stone into it", () => {
+                var hands = new SnowHands();
+                Hands(ref hands, 0f, key: true);
+                Hands(ref hands, 1f);
+                Hands(ref hands, .5f, hold: true);
+                Check(Came(Hands(ref hands, .05f, key: true, hold: true)) && hands.Phase == SnowPhase.Ball && hands.HasBall, "called off, the ball is still there");
+                Check(Came(Hands(ref hands, 1f, hold: true)) && hands.Phase == SnowPhase.Ball, "the left button still down since before: nothing");
+                Check(Came(Hands(ref hands, .5f)) && hands.Phase == SnowPhase.Ball, "nor when it is let go of");
+                Hands(ref hands, .3f, hold: true);
+                Check(hands.Phase == SnowPhase.Aiming && Came(Hands(ref hands, .2f), SnowStep.Thrown), "pressed anew: aimed, thrown");
+                Hands(ref hands, .5f);
+                Check(Came(Hands(ref hands, 3f, key: true), SnowStep.Packed) && hands.Phase == SnowPhase.Ball && !hands.Stone, "the press that packed it goes on: no stone from that");
+                Hands(ref hands, .1f);
+                Check(Came(Hands(ref hands, .4f, key: true, onSnow: false)) && hands.Phase == SnowPhase.Hiding && hands.HasBall && hands.Kneading, "pressed again, off the snow too: a stone on its way in");
+                Hands(ref hands, .1f);
                 Check(hands.Phase == SnowPhase.Ball && !hands.Stone, "let go of too soon: the ball still, no stone");
-                Check(Only(Go(ref hands, SnowRules.StoneSeconds + .05f, true), SnowStep.StoneIn) && hands.Phase == SnowPhase.Ball && hands.Stone, "a stone in it");
-                Go(ref hands, .1f, false);
-                Check(Only(Go(ref hands, 2f, true)) && hands.Phase == SnowPhase.Ball && hands.Stone, "one is enough");
-                Go(ref hands, .1f, false);
+                Check(Came(Hands(ref hands, SnowRules.StoneSeconds + .05f, key: true), SnowStep.StoneIn) && hands.Phase == SnowPhase.Ball && hands.Stone, "a stone in it");
+                Hands(ref hands, .1f);
+                Check(Came(Hands(ref hands, 2f, key: true)) && hands.Phase == SnowPhase.Ball && hands.Stone, "one is enough");
+                Hands(ref hands, .2f, hold: true);
                 bool stone = false;
-                int thrown = 0;
-                for (int i = 0; i < 60; i++)
-                {
-                    var step = hands.Step(dt, false, i == 0, false, true);
-                    if (step == SnowStep.Thrown) { thrown++; stone = hands.Stone; Check(i * dt < SnowRules.ReleaseSeconds + 2 * dt, "it leaves the hand as the arm comes over: " + i * dt); }
-                }
-                Check(thrown == 1 && stone && hands.Phase == SnowPhase.Empty && !hands.Stone && !hands.HasBall, "thrown once, the stone in it, the hands empty again"); });
-            Test("R1159 the hands are needed for something else (a hit, a grab, a skill): a ball falls apart once, a half packed one says nothing; the key still down packs another only when pressed anew after a throw", () => {
-                const float dt = 1 / 120f;
+                for (int i = 0; i < 60; i++) if (hands.Step(snowStep, false, false, false, true) == SnowStep.Thrown) stone = hands.Stone;
+                Check(stone && hands.Phase == SnowPhase.Empty && !hands.Stone, "thrown with the stone in it, and nothing left of it"); });
+            Test("R1159 the right button held on after the ball is packed heaps a big one on the ground and rolls it for as long as it is held and in reach; a click kicks it", () => {
                 var hands = new SnowHands();
-                for (int i = 0; i < 30; i++) hands.Step(dt, true, false, true, true);
-                Check(hands.Phase == SnowPhase.Packing && hands.Step(dt, true, false, true, false) == SnowStep.None && hands.Phase == SnowPhase.Empty, "half packed: gone without a word");
-                for (int i = 0; i < 80; i++) hands.Step(dt, true, false, true, true);
+                Check(Came(Hands(ref hands, SnowRules.PackSeconds + .05f, key: true, room: true), SnowStep.Packed) && hands.Phase == SnowPhase.Heaping && hands.HasBall && hands.Kneading, "packed, and more snow comes to it");
+                Check(Came(Hands(ref hands, SnowRules.HeapSeconds, key: true, room: true), SnowStep.Heaped) && hands.Phase == SnowPhase.Rolling && !hands.HasBall && hands.TakesClick && !hands.Kneading, "a big one on the ground");
+                Check(Came(Hands(ref hands, 5f, key: true, near: true)) && hands.Phase == SnowPhase.Rolling, "rolled");
+                Check(Came(Hands(ref hands, SnowRules.ReachSeconds * .6f, key: true)) && Came(Hands(ref hands, .5f, key: true, near: true)) && hands.Phase == SnowPhase.Rolling, "out of reach for a moment only");
+                Check(Came(Hands(ref hands, SnowRules.ReachSeconds + .05f, key: true), SnowStep.LetGo) && hands.Phase == SnowPhase.Empty, "gone too far: let go of");
+                Check(Came(Hands(ref hands, 1f, key: true, near: true)) && hands.Phase == SnowPhase.Empty, "the same press does not take it again");
+                Hands(ref hands, .1f);
+                Check(Came(Hands(ref hands, .5f, key: true, onSnow: false, near: true)) && hands.Phase == SnowPhase.Rolling, "a big one in reach: the button takes hold of that, off the snow too");
+                Check(Came(Hands(ref hands, .05f, near: true), SnowStep.LetGo) && hands.Phase == SnowPhase.Empty, "let go of");
+                Hands(ref hands, .5f, key: true, near: true);
+                Check(Came(Hands(ref hands, .05f, key: true, hold: true, near: true), SnowStep.Kicked) && hands.Phase == SnowPhase.Empty, "kicked");
+                hands = new SnowHands();
+                Hands(ref hands, SnowRules.PackSeconds + .3f, key: true, room: true);
+                Hands(ref hands, .1f);
+                Check(hands.Phase == SnowPhase.Ball && hands.HasBall, "let go of half way: the ball that was there");
+                hands = new SnowHands();
+                Check(Came(Hands(ref hands, 3f, key: true), SnowStep.Packed) && hands.Phase == SnowPhase.Ball, "no room for one more: only the ball"); });
+            Test("R1159 the hands are needed for something else (a hit, a grab, a skill): a ball falls apart once, a half packed one says nothing", () => {
+                var hands = new SnowHands();
+                Hands(ref hands, .2f, key: true);
+                Check(hands.Phase == SnowPhase.Packing && Came(Hands(ref hands, 0f, key: true, free: false)) && hands.Phase == SnowPhase.Empty, "half packed: gone without a word");
+                Hands(ref hands, 1f, key: true);
                 Check(hands.Phase == SnowPhase.Ball, "packed");
-                Check(hands.Step(dt, false, false, true, false) == SnowStep.Crumbled && hands.Phase == SnowPhase.Empty && hands.Step(dt, false, false, true, false) == SnowStep.None, "crumbled, once");
-                for (int i = 0; i < 80; i++) hands.Step(dt, true, false, true, true);
-                hands.Step(dt, true, true, true, true);   // the click with the key still down
-                int packed = 0;
-                for (int i = 0; i < 240; i++) if (hands.Step(dt, true, false, true, true) == SnowStep.Packed) packed++;
-                Check(packed == 0 && hands.Phase == SnowPhase.Empty, "the key held on after the throw: no second ball by itself, " + packed);
-                hands.Step(dt, false, false, true, true);
-                for (int i = 0; i < 80; i++) if (hands.Step(dt, true, false, true, true) == SnowStep.Packed) packed++;
-                Check(packed == 1, "pressed anew: another one"); });
+                Check(Came(Hands(ref hands, .2f, free: false), SnowStep.Crumbled) && hands.Phase == SnowPhase.Empty, "crumbled, once");
+                Hands(ref hands, 1f, key: true);
+                Hands(ref hands, .3f, hold: true);
+                Check(hands.Phase == SnowPhase.Aiming && Came(Hands(ref hands, .1f, hold: true, free: false), SnowStep.Crumbled), "and while it was aimed");
+                Check(Came(Hands(ref hands, .5f, key: true, near: true)) && hands.Phase == SnowPhase.Rolling && Came(Hands(ref hands, .1f, key: true, near: true, free: false)) && hands.Phase == SnowPhase.Empty, "a big one is only let go of"); });
             Test("R1159 a PC that only draws the yard shows the hands it is told of: the time in a phase starts with it, and a thrown ball is out of the hand when it leaves", () => {
                 var hands = new SnowHands();
                 hands.Show(SnowPhase.Packing, false); hands.Run(.2f); hands.Show(SnowPhase.Packing, false); hands.Run(.1f);
                 Check(hands.Phase == SnowPhase.Packing && Math.Abs(hands.Since - .3f) < 1e-5f, "told again of the same: it runs on, " + hands.Since);
                 hands.Show(SnowPhase.Ball, true);
                 Check(hands.Since == 0f && hands.HasBall && hands.Stone, "a ball, its owner's PC told of the stone");
+                hands.Show(SnowPhase.Aiming, true); hands.Run(3f);
+                Check(hands.Phase == SnowPhase.Aiming && hands.HasBall, "aimed until it is told otherwise");
                 hands.Show(SnowPhase.Throwing, true); hands.Run(SnowRules.ReleaseSeconds * .5f);
                 bool still = hands.HasBall; hands.Run(SnowRules.ReleaseSeconds);
                 Check(still && !hands.HasBall, "in the hand until the arm is over");
                 hands.Show(SnowPhase.Empty, false);
                 Check(!hands.HasBall && !hands.Kneading && !hands.TakesClick, "empty"); });
             Test("R1159 a snowball's arc passes the point it is aimed at, by the flatter of the two ways, and goes as far as it can for one out of reach", () => {
-                const double speed = 16, fall = 12;
-                foreach (double flat in new[] { 1.0, 4.0, 9.0, 15.0, 19.0 })
+                const double speed = 18, fall = 12;
+                foreach (double flat in new[] { 1.0, 4.0, 9.0, 15.0, 24.0 })
                     foreach (double rise in new[] { -5.0, -.7, 0.0, 1.5 })
                     {
                         double a = SnowRules.Angle(flat, rise, speed, fall), t = SnowRules.Seconds(flat, a, speed), y = speed * Math.Sin(a) * t - fall * t * t / 2;
