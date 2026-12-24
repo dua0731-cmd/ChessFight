@@ -516,7 +516,7 @@ namespace ChessFight.Network
         public const int MostCopies = 2, SteadyMs = 25, RiseMs = 20, FailsToStay = 2;
         /// <summary>Of the snapshots missed (<see cref="LinkLoad.Lost"/>, whole percents): a player's rise that counts, and
         /// the players' average that leaves the line untried.</summary>
-        public const float LostRise = 0.025f, LossyShare = 0.05f;
+        public const float LostRise = 0.025f, LossyShare = 0.05f, MostOfOne = 0.1f;
 
         /// <summary>One number of a player's over the calm second.</summary>
         struct Level
@@ -598,7 +598,8 @@ namespace ChessFight.Network
                 p.ByTrip = p.Trip.Steady(readings);
                 p.ByPing = p.Ping.Steady(readings);
                 if (p.ByTrip) steady++;
-                if (p.Lost >= 0f) { told++; lost += p.Lost; }
+                // R1183: one player's loss is its own word: of three or more, no single one stops the line for everybody.
+                if (p.Lost >= 0f) { told++; lost += receivers > 2 ? Math.Min(p.Lost, MostOfOne) : p.Lost; }
             }
             if (steady * 2 < receivers || steady < Math.Min(2, receivers) || lost > told * LossyShare) { Restart(now); return 0; }
             Ramping = true;

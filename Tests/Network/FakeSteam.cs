@@ -129,7 +129,13 @@ namespace Steamworks
         public static HashSet<int> Superseded=new HashSet<int>();
         public static int SupersededSearches;
         static ulong nextLobby=1000; static int nextCall;
-        public static void Reset() {Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();FakeVoice.Reset();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
+        // R1183: what each user's Steam may offer a new P2P session (P2P_Transport_ICE_Enable): -1 by the user's own Steam setting,
+        // as it starts, 0 relays only. How often the game set it, and a Steam that refuses it.
+        static readonly Dictionary<ulong,int> ice=new Dictionary<ulong,int>();
+        public static int Ice(ulong user)=>ice.TryGetValue(user,out int v)?v:-1;
+        public static int IceSets; public static bool IceRefused;
+        public static bool SetIce(int value) {if(IceRefused)return false;ice[User]=value;IceSets++;return true;}
+        public static void Reset() {ice.Clear();IceSets=0;IceRefused=false;Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();FakeVoice.Reset();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
         // A game that dies without leaving: Steam drops the user from every lobby
         // and hands an owned lobby to the next member, and nothing of it runs again.
         public static void Crash(ulong user)
@@ -171,10 +177,17 @@ namespace Steamworks
     {
         public const int k_cchMaxSteamNetworkingPingLocationString=1024;
         public const int k_nSteamNetworkingSend_Unreliable=0,k_nSteamNetworkingSend_NoNagle=1,k_nSteamNetworkingSend_Reliable=8,k_nSteamNetworkingSend_AutoRestartBrokenSession=32,k_nSteamNetworkConnectionInfoFlags_Relayed=16;
+        public const int k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Default=-1,k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Disable=0;
     }
+    public enum ESteamNetworkingConfigValue { k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable=104 }
+    public enum ESteamNetworkingConfigScope { k_ESteamNetworkingConfig_Global=1 }
+    public enum ESteamNetworkingConfigDataType { k_ESteamNetworkingConfig_Int32=1 }
     public static class SteamNetworkingUtils
     {
         public static void InitRelayNetworkAccess(){}
+        public static bool SetConfigValue(ESteamNetworkingConfigValue value,ESteamNetworkingConfigScope scope,IntPtr scopeObject,ESteamNetworkingConfigDataType type,IntPtr data)
+        =>value==ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable&&scope==ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Global&&scopeObject==IntPtr.Zero
+          &&type==ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32&&FakeSteam.SetIce(System.Runtime.InteropServices.Marshal.ReadInt32(data));
         public static float GetLocalPingLocation(out SteamNetworkPingLocation_t result)
         {if(FakeSteam.PingLocations.TryGetValue(FakeSteam.User,out var text)){result=new SteamNetworkPingLocation_t{Text=text};return 1f;}result=default;return -1f;}
         public static void ConvertPingLocationToString(ref SteamNetworkPingLocation_t location,out string text,int size)=>text=location.Text;

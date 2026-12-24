@@ -87,7 +87,7 @@ namespace ChessFight.Network
                 ulong id = c.m_identityRemote.GetSteamID64();
                 // Party voice comes from outside any match, where the movement layer accepts nobody.
                 if (session.IsPeer(id) || Array.IndexOf(session.PartyMembers, id) >= 0)
-                    SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
+                    SteamPeer.Accept(session, ref c.m_identityRemote);
             });
         }
 
@@ -202,12 +202,7 @@ namespace ChessFight.Network
             if (recipients.Count == 0) return;
             int bytes = VoiceWire.Encode(outgoing, channel, GainPercent, ++sequence, voice, length);
             foreach (ulong id in recipients)
-            {
-                var remote = new SteamNetworkingIdentity();
-                remote.SetSteamID64(id);
-                SteamNetworkingMessages.SendMessageToUser(ref remote, outgoingPin.AddrOfPinnedObject(), (uint)bytes,
-                    SteamSend.Unreliable, VoiceWire.SteamChannel);
-            }
+                SteamPeer.Send(session, id, outgoingPin.AddrOfPinnedObject(), bytes, SteamSend.Unreliable, VoiceWire.SteamChannel);
         }
 
         // ---------- what arrives ----------

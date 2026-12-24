@@ -5,7 +5,6 @@ using System.IO;
 using System.Text;
 using ChessFight.Game;
 using ChessFight.Gameplay;
-using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -102,7 +101,8 @@ namespace ChessFight.PawnRush
             runStart = Time.time;
             moments.Clear();        // R1052: this round's moments only
             momentsSeen.Clear();
-            if (writeCsv && !BuildKind.Store) OpenCsv();   // (R1190: a record of the play, so none in the build for Steam)
+            // R1183: a file a match on a player's PC, so not in a released build.
+            if (writeCsv && ChessFight.Network.TestSwitch.Logs && ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild)) OpenCsv();
             GameMenu.UseIfNone(gameObject, () => UnityEngine.SceneManagement.SceneManager.LoadScene(SceneNames.Lobby), false);
         }
 

@@ -91,8 +91,7 @@ namespace ChessFight.Game
         float fixedBlend, setupDistance = -1f;
         // The key that toggles the free camera (승규 님's test scene flies with F2 itself: None). R529: F4 (the ragdoll lab's
         // free camera key too); F1 flies the pawn itself now (DevCheats, user 11-09 "f1키 자유카메라에서 캐릭터 비행으로").
-        // R1190: no key in the build for Steam (WORKPLAN_UI_BOTS_STEAM.md 4-2): in a match it looks over the whole course.
-        public static KeyCode DefaultFlyKey => ChessFight.Network.BuildKind.Store ? KeyCode.None : KeyCode.F4;
+        public const KeyCode DefaultFlyKey = KeyCode.F4;
         public static KeyCode FlyKey = DefaultFlyKey;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -171,7 +170,8 @@ namespace ChessFight.Game
                     Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
                 // The free camera (승규 10-22 on F1; was V, which push-to-talk took over in R131; F4 since R529).
-                if (FlyKey != KeyCode.None && Input.GetKeyDown(FlyKey))
+                // R1183: test builds only (a released online match seen from anywhere is a wall hack).
+                if (FlyKey != KeyCode.None && ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild) && Input.GetKeyDown(FlyKey))
                 {
                     FreeFly = !FreeFly;
                     if (!FreeFly) initialized = false;

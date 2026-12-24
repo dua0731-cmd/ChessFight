@@ -66,8 +66,8 @@ namespace ChessFight.Gameplay
 
         void Update()
         {
-            // (R1190: not in the build for Steam - it takes the player's pawn along, over the course.)
-            if (!KeyTaken && !ChessFight.Network.BuildKind.Store && Input.GetKeyDown(Toggle))
+            // (R1190: test builds only, as F4 - it takes the player's pawn along, over the course.)
+            if (!KeyTaken && ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild) && Input.GetKeyDown(Toggle))
             {
                 if (flying) Land(); else TakeOff();
             }

@@ -16,6 +16,8 @@ HANDOFF.md를 짧게 두려고 2026-12-24 R1162에 옮긴 것이다. 지운 것�
 > - **다시 뽑기:** `Tools/SkillIcons/make-icons.ps1 -Sword`(원본 `sword-icons.html`, 30초쯤). 폰 러쉬 쪽 그림은 안 건드린다. → [UI §3-10](../../Docs/Architecture/UI.md)
 > - 점검: Core 341 · 모의 세션 238 · 컴파일 통과, 그림 30장 256 x 256 확인, 스킬 칸(76 px, 식는 중 · 잠김) · 처치 줄(22 px) · 도감의 자르기를 브라우저에서 흉내 내 AI가 봄. **Unity에서는 안 띄워 봄.** 볼 것은 [VALIDATION R1163](../../Docs/Network/VALIDATION.md).
 
+> **R1156 · 2026-12-23 · 봇: 온라인에서 막히면 스스로 빠져나옴, 방장 PC 렉:** 4초 동안 밀어도 1 m를 못 벗어나면 물러나기, 돌기, 다른 길, 마지막에는 사람의 R과 같은 규칙으로 되돌아가기. 순간이동 없음. `Core/BotUnstick.cs` · `PawnRushBotRunner.Unstick.cs`, 끄는 스위치 `-botNoUnstick`. 볼 것 [VALIDATION R1156](../../Docs/Network/VALIDATION.md).
+
 > **R1162 · 2026-12-24 · HANDOFF.md 정리 (문서만, 코드 · 규칙 · 프로토콜 그대로, main에 커밋(12-24)):** 사용자 "HANDOFF.md가 1.2MB 용량 줄일 수 있는 거 줄이고 쓰레기 지워줘". 1,239KB에서 94KB로.
 > - **옮긴 것:** R1144 ~ R966 기록과 옛 §1 · §3 · §6 전문을 원문 그대로 [기록 보관 R966 ~ R1144](../../Docs/Archive/HANDOFF_LOG_R966_R1144.md)로. 지운 내용은 없다.
 > - **새로 쓴 것:** §1 상태, §3 할 일, §6 분야별 안내를 지금 코드와 맞춰 짧게. 천문대 · 금고실 · 옷방이 "판에는 아직 없음"이던 것처럼 낡은 줄, 끝난 할 일, 두 번 적힌 줄을 뺐다. §4 절대 규칙은 한 글자도 바꾸지 않았다.

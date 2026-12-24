@@ -578,6 +578,8 @@ namespace ChessFight.Network
             if (!Int(h[3], out s.Seed) || !Int(h[4], out s.White) || !Int(h[5], out s.Black) || !Int(h[6], out s.Winner) ||
                 !Int(h[7], out s.OutsWhite) || !Int(h[8], out s.OutsBlack) || !Int(h[9], out s.StealsWhite) || !Int(h[10], out s.StealsBlack) ||
                 !Int(h[11], out s.FeedSeq)) return false;
+            // R1183: a winner that is no team (7) read as a loss for both sides, a score is never below zero.
+            if (s.Winner < -1 || s.Winner > 1 || s.White < 0 || s.Black < 0) return false;
             if (double.IsNaN(s.PhaseTime) || double.IsNaN(s.Clock) || s.Clock < 0 || s.Clock > 3600) return false;
             if (!float.TryParse(h[12], NumberStyles.Float, Inv, out s.Cell) || float.IsNaN(s.Cell)) return false;
             if (s.Cell != 0f && (s.Cell < SwordMatchState.MinCell || s.Cell > SwordMatchState.MaxCell)) return false;

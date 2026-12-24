@@ -289,6 +289,7 @@ namespace ChessFight.RagdollLab
         static void ReadArgs(bool tell)
         {
             bool any = false;
+            if (!TestSwitch.Allowed(Debug.isDebugBuild)) return;   // R1183: test builds only
             foreach (string arg in BuildKind.TestArguments)
             {
                 if (arg == null || !arg.StartsWith("-cc.", StringComparison.OrdinalIgnoreCase)) continue;

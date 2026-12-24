@@ -667,10 +667,11 @@ public static partial class SessionFlowTests
                 Check(clients.All(c=>clients.All(o=>c.LoadPercent(o.Self)==40)),"progress not shared");
                 As(clients[1],()=>clients[1].ReportLoading(100));Step();
                 Check(clients.All(c=>c.LoadPercent(clients[1].Self)==100),"ready not shared");
-                As(clients[1],()=>clients[1].AnnounceStart(1234.5));Step();
+                double go=SteamUtils.GetServerRealTime()+20.25;   // (R1183: a start is one near now, MatchStart.Sane)
+                As(clients[1],()=>clients[1].AnnounceStart(go-5));Step();
                 Check(clients.All(c=>c.StartAt==0),"a client set the start");
-                As(host,()=>host.AnnounceStart(2000.25));As(host,()=>host.AnnounceStart(3000));Step();
-                Check(clients.All(c=>Math.Abs(c.StartAt-2000.25)<.001),"start not shared, or overwritten");
+                As(host,()=>host.AnnounceStart(go));As(host,()=>host.AnnounceStart(go+9));Step();
+                Check(clients.All(c=>Math.Abs(c.StartAt-go)<.001),"start not shared, or overwritten");
                 As(host,host.Cancel);Step();
                 Check(host.Match==0&&host.StartAt==0&&host.LoadPercent(host.Self)==0,"leaving the match kept its loading state");});
             // R502: the host's session picks the start (it was the loading screen's job, which stops waiting after
@@ -2568,7 +2569,7 @@ public static partial class SessionFlowTests
                 Queue(sword,GameModes.SwordFight);Queue(three,GameModes.KingRush);Queue(six,GameModes.KingRush);
                 Step(60);
                 Check(sword.Match!=0&&three.Match!=0&&six.Match!=0&&sword.Match!=three.Match&&three.Match!=six.Match,"setup: three rooms: "+sword.Match+" "+three.Match+" "+six.Match);
-                Check(sword.Status=="매칭 중 (1/8명)"&&three.Status=="매칭 중 (1/6명)"&&six.Status=="매칭 중 (1/12명)","the waiting lines: '"+sword.Status+"' '"+three.Status+"' '"+six.Status+"'");});
+                Check(sword.Status=="매칭 중 (8명 중 1명)"&&three.Status=="매칭 중 (6명 중 1명)"&&six.Status=="매칭 중 (12명 중 1명)","the waiting lines: '"+sword.Status+"' '"+three.Status+"' '"+six.Status+"'");});
             // Gaps J and I: with a few rooms to choose from a searcher goes to the fullest (it was the oldest), and rooms
             // gather into the fuller one (it was into the older one, whatever it held).
             Test("R1037 (gaps J, I): of two waiting rooms a searcher goes into the fuller, not the older, and the older room's player follows there",()=>{
@@ -3675,6 +3676,62 @@ public static partial class SessionFlowTests
                 Check(a.PenaltyNotice!="","setup: a stop");As(a,()=>a.AskRematch());As(a,a.Cancel);Step(20);Check(!a.Busy&&!a.Rematching&&a.Error!="","a stopped player got into a search");
                 Room(new[]{900,500});a=clients[0];As(a,a.StartGame);Step(6);foreach(var c in clients)As(c,c.SawResult);As(a,a.EndMatch);Step(3);
                 Check(a.PrivateRoom&&!a.CanRematch,"a room a player made offers a rematch");});
+            // ---- R1183 (user 12-24: "핵, 보안 문제를 점검해줘"): a room's owner, or anybody in it, whose game is not ours ----
+            Test("R1183: a ranked match with a bot in it stays unranked whatever the room says, and its start is a sane one",()=>{
+                PublicRoom(new[]{500,400,300});var a=clients[0];bool ok=false;As(a,()=>ok=a.AddRoomBot());Step(6);As(a,a.StartGame);Step(6);
+                Check(ok&&clients.All(c=>c.Started&&!c.RankedMatch),"setup: a match with a bot");
+                var data=FakeSteam.Lobbies[a.Match].Data;string own=data["starters"];ulong bot=a.Roster.Keys.First(BotIdentity.IsBot);
+                data["starters"]=own.Replace(bot.ToString(),"77777");Step(2);Check(clients.All(c=>!c.RankedMatch),"a bot written out of the line-up made it ranked");data["starters"]=own;
+                double now=SteamUtils.GetServerRealTime();
+                foreach(var c in clients.ToArray()){var x=c;As(x,()=>x.ReportLoading(100));}Step(10);double start=a.StartAt;Check(start>0,"setup: the start");
+                data["begun"]="1e300";Check(clients.Skip(1).All(c=>c.BegunAt==0),"begun years ahead");
+                foreach(var bad in new[]{"1","1e300",(now+1e6).ToString(System.Globalization.CultureInfo.InvariantCulture)}){data["go"]=bad;Check(clients.Skip(1).All(c=>c.StartAt==0),"go "+bad);}
+                data["go"]=start.ToString("F3",System.Globalization.CultureInfo.InvariantCulture);Check(clients.All(c=>Math.Abs(c.StartAt-start)<.01),"the honest one again");});
+            Test("R1183: a random room's owner picks neither its course nor its rules nor its bots",()=>{
+                PublicRoom(new[]{500,400,300,200});var a=clients[0];var data=FakeSteam.Lobbies[a.Match].Data;
+                data["course"]=PawnRushCoursePicks.With(0,0,4).ToString();data["rules"]="3";data["botpicks"]=BotSeatPicks.With("",0,true,1);Step(4);
+                Check(clients.All(c=>c.RoomCourse==0&&c.RoomRules==0&&c.RoomBotPicks==""),"read before the start");
+                As(a,a.StartGame);Step(6);Check(clients.All(c=>c.Started&&c.RoomCourse==0&&c.RoomRules==0&&c.RoomBotPicks==""),"read in the match");});
+            Test("R1183: a match that never answers lets its player go: after two tries there is nothing to go back to, and a new match can be looked for",()=>{
+                PublicRoom(new[]{500,400,300,200});var a=clients[0];As(a,a.StartGame);Step(6);var c=clients[3];ulong room=a.Match;As(c,c.Cancel);Step(5);
+                Check(c.CanRejoin,"setup: the way back");
+                // The three left are one changed game: the room looks alive and nobody answers.
+                clients.Clear();clients.Add(c);Action alive=()=>FakeSteam.Lobbies[room].Data["beat"]=((long)SteamUtils.GetServerRealTime()).ToString();
+                for(int n=0;n<2;n++){alive();Check(c.CanRejoin,"try "+n);As(c,c.Rejoin);Step(3);Check(c.Match==room,"setup: in the room, asking");for(int t=0;t<140&&c.Match!=0;t++){alive();Step(1);}Check(c.Match==0,"still waiting in it");for(int t=0;t<12;t++){alive();Step(1);}}
+                Check(!c.CanRejoin,"still held to it");   // (a way back that worked in between starts the count over: the next test)
+                As(c,()=>c.FindMatch());Step(10);Check(c.Busy,"no new match can be looked for: "+c.Error);});
+            Test("R1183: a way back that worked starts the count of unanswered ones over",()=>{
+                PublicRoom(new[]{500,400,300,200});var a=clients[0];As(a,a.StartGame);Step(6);var c=clients[3];ulong room=a.Match;var rest=clients.Take(3).ToList();
+                Action<bool> back=answered=>{As(c,c.Cancel);Step(5);Check(c.CanRejoin,"setup: the way back");if(!answered)foreach(var x in rest)clients.Remove(x);As(c,c.Rejoin);
+                    for(int t=0;t<140;t++){if(!answered)FakeSteam.Lobbies[room].Data["beat"]=((long)SteamUtils.GetServerRealTime()).ToString();Step(1);if(c.Started||(t>5&&c.Match==0))break;}
+                    if(!answered)clients.InsertRange(0,rest);Check(c.Started==answered,"answered "+answered+": started "+c.Started);Step(5);};
+                back(false);Check(c.CanRejoin,"one unanswered try");back(true);Check(c.Match==room,"setup: back in");back(false);Check(c.CanRejoin,"one before and one after a way back that worked made two");});
+            Test("R1183: a room's stamp from the future is not one, nor is a stop longer than any stop",()=>{
+                PublicRoom(new[]{500,400,300,200});var a=clients[0];As(a,a.StartGame);Step(6);var c=clients[3];ulong room=a.Match;As(c,c.Cancel);Step(5);Check(c.CanRejoin,"setup");
+                clients.Clear();clients.Add(c);FakeSteam.Lobbies[room].Data["beat"]="99999999999";Step(20);Check(!c.CanRejoin,"a room of the year 5138");
+                Setup(2);JoinParty(1,0);var lead=clients[0];double now=SteamUtils.GetServerRealTime();
+                Action<double> says=until=>FakeSteam.Lobbies[lead.Party].MemberData[(clients[1].Self,"ban")]=((long)until).ToString();
+                clients.RemoveRange(1,1);var mate=FakeSteam.Lobbies[lead.Party].Members.First(m=>m!=lead.Self);
+                FakeSteam.Lobbies[lead.Party].MemberData[(mate,"ban")]=((long)now+600).ToString();FakeSteam.User=lead.Self;Check(lead.PenaltyNotice!="","an honest stop");
+                FakeSteam.Lobbies[lead.Party].MemberData[(mate,"ban")]=((long)now+999999).ToString();FakeSteam.User=lead.Self;Check(lead.PenaltyNotice=="","a stop of eleven days: "+lead.PenaltyNotice);});
+            Test("R1183: in a release build nobody is put out of a room matchmaking made",()=>{
+                Setup(4,i=>new SteamSession("r",false));foreach(var c in clients.ToArray()){var x=c;As(x,()=>x.FindMatch());Step(20);}
+                var m=clients.First(c=>c.IsManager);var other=clients.First(c=>c!=m&&c.Party!=m.Party);Check(m.Roster.Count==4&&!m.PrivateRoom,"setup");
+                Check(clients.All(c=>c==m||!m.CanKick(c.Self)),"the button is there");As(m,()=>m.Kick(other.Self));Step(6);Check(m.Roster.Count==4&&other.Match==m.Match,"a stranger was put out");});
+            Test("R1183: a party's lobby number is nowhere outside the party",()=>{
+                Setup(4);JoinParty(1,0);foreach(var c in new[]{clients[0],clients[2],clients[3]}){var x=c;As(x,()=>x.FindMatch());Step(20);}
+                var a=clients[0];Check(a.Roster.Count==4&&clients.All(c=>c.Match==a.Match),"setup");Step(20);
+                foreach(var lobby in FakeSteam.Lobbies.Values)foreach(var c in clients){string id=c.Party.ToString();if(lobby.Id==c.Party)continue;
+                    // (A whole number: a party's mark is a long random one, and once in eighty runs the digits of 1003 were in it.)
+                    Func<string,bool> has=v=>System.Text.RegularExpressions.Regex.IsMatch(v,"(?<![0-9])"+id+"(?![0-9])");
+                    Check(!lobby.Data.Values.Any(has)&&!lobby.MemberData.Values.Any(has),"party "+id+" is written in room "+lobby.Id);}});
+            Test("R1183: a flood of chat lines stops at the budget, a player no longer in the room is not heard",()=>{
+                Room(new[]{900,800,700,600});var h=clients[0];var bad=clients[1];
+                Action<string> say=text=>{byte[] b=System.Text.Encoding.UTF8.GetBytes(ChatText.Encode(ChatChannel.All,0,text));As(bad,()=>SteamMatchmaking.SendLobbyChatMsg(new CSteamID(h.Match),b,b.Length));};
+                Func<SteamSession,int> heard=c=>c.Chat.In(ChatChannel.All).Count(e=>e.Sender==bad.Self);
+                for(int i=0;i<200;i++)say("도배 "+i);Step(1);
+                Check(clients.All(c=>c==bad||(heard(c)>=ChatText.Burst&&heard(c)<=ChatText.Burst+2)),"lines let through: "+string.Join(" ",clients.Select(heard)));
+                Step(40);As(h,()=>h.Kick(bad.Self));say("다시 왔다");Step(4);Check(!h.Chat.Entries.Any(e=>e.Text=="다시 왔다"),"heard after being put out");});
             Console.WriteLine($"{passed} simulated session tests passed (not Steam integration tests).");return 0;
         }
         catch(Exception e){Console.Error.WriteLine(e);return 1;}

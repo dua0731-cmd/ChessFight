@@ -30,7 +30,9 @@ namespace ChessFight.Network
     public sealed partial class SteamSession
     {
         // How many times the room has been opened again (room data "round"; none: 0).
-        public int RoomRound => Match == 0 ? 0 : ParseInt(Data(Match, "round"));
+        // R1183: only of a room a player made - random matchmaking's never opens again, and its host raising the number sent
+        // everyone through EnterRound in the middle of the match.
+        public int RoomRound => Match == 0 || !privateRoom ? 0 : ParseInt(Data(Match, "round"));
         // The room and round of the last match this PC played (or watched), and whether it has gone back to the room's
         // screen since.
         ulong playedIn;

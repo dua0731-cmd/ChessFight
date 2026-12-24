@@ -30,7 +30,7 @@ namespace ChessFight.Editor
         // Texts of the parts left out, as the DLLs keep them.
         static readonly string[] Texts =
         {
-            "-playRecord", "cfrec", "cflogs", "다른 플레이어 로그 받기", "움직임과 입력 기록 허용",
+            "-noPlayRecord", "cfrec", "cflogs", "다른 플레이어 로그 받기", "움직임과 입력 기록 허용",
             "시험 규칙: 탈주 기록을 지웠어요",   // F9 in the lobby
             "botplay_args.txt",
         };

@@ -88,10 +88,10 @@ namespace ChessFight.RagdollLab
 
         bool Manager => LoadoutManager == null || LoadoutManager();
 
-        /// <summary>R1190 (WORKPLAN_UI_BOTS_STEAM.md 4-2): the build for Steam has no developers' skill tree: the window does not
-        /// open, the host takes no change to the loadout, and none kept on this PC is played over the game's - every match
-        /// there is the game's own loadout (PawnRushLoadout.GameDefault).</summary>
-        static bool TreeShut => BuildKind.Store;
+        /// <summary>R1190 (WORKPLAN_UI_BOTS_STEAM.md 4-2): the developers' skill tree is a test build's (TestSwitch), so not the
+        /// build for Steam's: there the window does not open, the host takes no change to the loadout, and none kept on this PC
+        /// is played over the game's - every match is the game's own loadout (PawnRushLoadout.GameDefault).</summary>
+        static bool TreeShut => !TestSwitch.Allowed(Debug.isDebugBuild);
 
         /// <summary>The loadout changed on the PC that runs the skills: every skill under way and every cooldown start over.</summary>
         void OnLoadoutChanged()

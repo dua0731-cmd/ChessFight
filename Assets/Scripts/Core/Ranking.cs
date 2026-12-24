@@ -386,6 +386,14 @@ namespace ChessFight.Network
             changed |= book.RestorePieces(PieceGames, PieceWins);
             return changed;
         }
+
+        // R1183: a book that cannot be believed onto Steam's numbers (RecordBook.Settle); `kept` null when Steam keeps none.
+        public static void Settle(RecordBook book, RankProgress kept)
+        {
+            if (book == null) return;
+            book.Settle(GameModes.KingRush.Key, kept?.Rush);
+            book.Settle(GameModes.SwordFight.Key, kept?.Sword);
+        }
     }
 
     // What the 순위 tab writes.
@@ -400,8 +408,8 @@ namespace ChessFight.Network
         // "62판 32승".
         public static string Games(int games, int wins) => Loc.F("{0}판 {1}승", games, wins);
 
-        // "6/20판": the ranked matches that count toward a board, of the ones it asks for.
-        public static string Progress(int have, int need) => Loc.F("{0}/{1}판", have, need);
+        // "20판 중 6판": the ranked matches that count toward a board, of the ones it asks for.
+        public static string Progress(int have, int need) => Loc.F("{1}판 중 {0}판", have, need);
 
         // "오늘", "어제", "3일 전", "35일째 쉬는 중"; "" when unknown.
         public static string Last(int lastDay, int today)

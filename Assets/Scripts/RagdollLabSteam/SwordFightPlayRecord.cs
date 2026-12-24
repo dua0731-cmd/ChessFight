@@ -35,7 +35,7 @@ namespace ChessFight.RagdollLab.Net
     /// seat's seat line and nothing else, and that PC writes no file. The settings notice already speaks of every test match.
     ///
     /// It only watches: nothing in the game reads it, nothing is sent (the protocol unchanged). On in every test build
-    /// (NetworkRuntime.TestRules); -noPlayRecord keeps it off, -playRecord turns it on anyway. Files go to the same folder
+    /// (NetworkRuntime.TestRules while TestSwitch.Logs) and in no other; -noPlayRecord keeps it off. Files go to the same folder
     /// as Pawn Rush's (PlayRecords), gzipped at the match's end; the log sharing (R1013) sends them with Pawn Rush's.
     /// R1190: like Pawn Rush's, not in the build for Steam (BuildKind.Store).
     /// </summary>
@@ -66,7 +66,7 @@ namespace ChessFight.RagdollLab.Net
         static void Boot()
         {
             if (HasArgument(PawnRushPlayRecord.OffArgument)) return;
-            if (NetworkRuntime.TestRules || HasArgument(PawnRushPlayRecord.OnArgument)) TurnOn();
+            if (NetworkRuntime.TestRules && TestSwitch.Logs) TurnOn();
         }
 
         public static void TurnOn()

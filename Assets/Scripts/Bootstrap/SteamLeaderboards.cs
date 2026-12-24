@@ -102,6 +102,7 @@ namespace ChessFight.Game
             if (!restored) Restore(now);
             // Not under a match: its "나감" is held in the book until its end is written.
             else if (due && !MatchRecords.Armed && now >= uploadAfter) Upload();
+            else if (MatchRecords.ArmedRanked && MatchRecords.ArmedMatch != heldSent && now >= uploadAfter) UploadHeld();
             foreach (var board in RankRules.Boards)
                 if (wanted.Contains(board) && handles.ContainsKey(RankRules.BoardName(board)))
                 {
@@ -177,6 +178,7 @@ namespace ChessFight.Game
                 // A match that started meanwhile holds its "나감" in the book: read again once it is over.
                 if (MatchRecords.Armed) { restoreAfter = Time.realtimeSinceStartup + UploadEvery; return; }
                 if (mine != null) MatchRecords.Restore(mine);
+                MatchRecords.Settle(mine, SteamUtils.GetAppID().m_AppId + "/" + RankRules.ProgressBoard);   // R1183
                 steamKept = mine;
                 restored = true;
                 due = true;
@@ -219,6 +221,28 @@ namespace ChessFight.Game
                     })) return;
             }
             due = false;
+        }
+
+        // R1183: a ranked match under way goes into Steam's count of this account's matches once, as the "나감" the book holds for
+        // it (R745), and its end takes that one's place a few minutes later. It stood only on this PC before: a player about to
+        // lose closed the game, deleted its saved numbers, and got Steam's from before the match back. The count only, not the
+        // board's line: nobody's place moves while they play.
+        ulong heldSent;
+        void UploadHeld()
+        {
+            uploadAfter = Time.realtimeSinceStartup + UploadEvery;
+            if (uploading) return;
+            ulong match = MatchRecords.ArmedMatch;
+            var book = MatchRecords.Book;
+            if (!Trusted(book)) { heldSent = match; return; }
+            var progress = RankProgress.From(book);
+            MatchRecords.Sending();
+            if (!Send(RankRules.ProgressBoard, SentKey + session.Self + ".p", progress.Score, progress.Pack(PlayerProfile.Name), c =>
+                {
+                    steamKept = progress;
+                    MatchRecords.Sent();
+                    heldSent = match;
+                })) heldSent = match;
         }
 
         // R1108: whether this PC's book may go up (RankGuard): sealed, and each mode's ranked count no more over Steam's
@@ -305,13 +329,17 @@ namespace ChessFight.Game
             public bool Failed;
         }
 
+        // R1183: the first page looks this far down for lines that hold together. Ten made-up lines at the top (anybody can write
+        // one; RankGuard.Plausible leaves them off here) used to leave the page empty.
+        const int FirstPageLook = 50;
+
         // The top, the friends and this player's line with its neighbours, put up together once all three are in.
         void Download(RankBoard board)
         {
             if (!handles.TryGetValue(RankRules.BoardName(board), out var handle)) return;
             fetching.Add(board);
             var job = new Job();
-            Request(board, handle, job, ELeaderboardDataRequest.k_ELeaderboardDataRequestGlobal, 1, Rankings.PageSize, job.Data.Top);
+            Request(board, handle, job, ELeaderboardDataRequest.k_ELeaderboardDataRequestGlobal, 1, FirstPageLook, job.Data.Top);
             Request(board, handle, job, ELeaderboardDataRequest.k_ELeaderboardDataRequestFriends, 0, 0, job.Data.Friends);
             Request(board, handle, job, ELeaderboardDataRequest.k_ELeaderboardDataRequestGlobalAroundUser, -Rankings.AroundSpan, Rankings.AroundSpan, job.Data.Around);
         }
@@ -330,6 +358,7 @@ namespace ChessFight.Game
                 if (job.Failed) { Fail(board, FetchFailed); return; }
                 // This player's own line is the one among its neighbours; without it (not on the board, or a line that
                 // does not hold together) there are no neighbours to show.
+                if (job.Data.Top.Count > Rankings.PageSize) job.Data.Top.RemoveRange(Rankings.PageSize, job.Data.Top.Count - Rankings.PageSize);
                 job.Data.Mine = job.Data.Around.Find(e => e.Self);
                 if (job.Data.Mine == null) job.Data.Around.Clear();
                 job.Data.Total = SteamUserStats.GetLeaderboardEntryCount(handle);
@@ -363,6 +392,8 @@ namespace ChessFight.Game
                 else
                 {
                     Read(c, lines, board);
+                    // R1183: the first page reaches further down where false lines were left off it: nobody stands on two pages.
+                    lines.RemoveAll(e => Rankings.Get(board).Top.Exists(t => t.Id == e.Id));
                     pageFetchedAt[key] = Time.realtimeSinceStartup;
                 }
                 Rankings.Get(board).Pages[page] = lines;
@@ -459,7 +490,9 @@ namespace ChessFight.Game
         static string SteamName(ulong id)
         {
             string name = SteamFriends.GetFriendPersonaName(new CSteamID(id));
-            return string.IsNullOrEmpty(name) || name == "[unknown]" ? Unknown : name;
+            if (name == "[unknown]") return Unknown;
+            name = PlayerNames.FromSteam(name);   // R1183
+            return name == "" ? Unknown : name;
         }
 
         // R745: a player's Steam profile picture for the tab (SteamSession.Avatar keeps each once it is read); null

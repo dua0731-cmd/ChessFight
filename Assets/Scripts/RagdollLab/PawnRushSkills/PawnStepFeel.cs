@@ -141,6 +141,7 @@ namespace ChessFight.RagdollLab
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
+            if (!ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild)) return;   // R1183: test builds only
             string[] args;
             try { args = BuildKind.TestArguments; }
             catch (Exception) { return; }

@@ -155,7 +155,7 @@ namespace ChessFight.RagdollLab
         /// <summary>§4-6, bound: a key for a skill that carries the body is turned away (no cooldown).</summary>
         void BoundRefuse4(int id)
         {
-            SkillDetail = $"{PawnRushSkillBook.Name(id)}: 묶여서 몸이 못 나가요 (쿨 없음)";
+            SkillDetail = Loc.F("{0}: 묶여 있어 쓸 수 없습니다", Loc.T(PawnRushSkillBook.Name(id)));
             Fx(SkillFxKind.SkillFail, null, FeetPoint, AimFlat(), (int)piece);
         }
 

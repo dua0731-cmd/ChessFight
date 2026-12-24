@@ -189,6 +189,8 @@ namespace ChessFight.RagdollLab.Net
             public byte PieceSeq;
             // Host only (R967): the last emote ask heard (the lab input's emoteSeq).
             public byte EmoteSeq;
+            // Host only (R1183): what is left of this player's emotes, skill-tree changes and ways back.
+            public AskBudget EmoteAsks, LoadoutAsks, UnstuckAsks;
             public ushort EventAck;
             // Host only (R525): the last mini-game cheat press heard from this player (TypeDevClear's number).
             public byte DevClearSeq;
@@ -346,6 +348,7 @@ namespace ChessFight.RagdollLab.Net
         // The obstacle clock (R126): the shared clock the runtime set, advanced with the physics steps on the host,
         // the host's stamps on a client.
         Func<double> sharedClock;
+        const double StrangeClock = 600;   // R1183 (s)
         readonly HostObstacleClock hostObstacles = new HostObstacleClock();
         double obstacleOffset;
         bool obstacleSynced, startBarSet;
@@ -366,7 +369,7 @@ namespace ChessFight.RagdollLab.Net
             pawnOf = PawnOf;
             requests = Callback<SteamNetworkingMessagesSessionRequest_t>.Create(c =>
             {
-                if (session.IsPeer(c.m_identityRemote.GetSteamID64())) SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
+                if (session.IsPeer(c.m_identityRemote.GetSteamID64())) SteamPeer.Accept(session, ref c.m_identityRemote);
             });
         }
 
@@ -489,6 +492,7 @@ namespace ChessFight.RagdollLab.Net
             // room's next match.
             MatchRecords.Arm(session.Match, GameModes.KingRush.Key,
                              session.RankedMatch && !GameModes.PawnRushFunMode(session.MatchMode?.Key), session.PrivateRoom, session.RoomRound);
+            MatchRecords.Running(session.StartAt > 0 ? SteamUtils.GetServerRealTime() - session.StartAt : double.NaN);   // R1183
             int ours = 0, theirs = 0;
             foreach (var r in runners.Values) { if (r.Team == me.Team) ours++; else theirs++; }
             MatchRecords.Note(me.Pawn != null ? me.Pawn.Piece : PieceKind.Pawn, ours, theirs);
@@ -1529,12 +1533,10 @@ namespace ChessFight.RagdollLab.Net
         void Post(ulong id, byte[] bytes, bool reliable, bool more)
         {
             sentBytes += bytes.Length;
-            var identity = new SteamNetworkingIdentity();
-            identity.SetSteamID64(id);
             var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
             try
             {
-                SteamNetworkingMessages.SendMessageToUser(ref identity, handle.AddrOfPinnedObject(), (uint)bytes.Length,
+                SteamPeer.Send(session, id, handle.AddrOfPinnedObject(), bytes.Length,
                     more && !reliable ? SteamSend.Held : SteamSend.Flags(reliable), Channel);
             }
             finally { handle.Free(); }
@@ -1698,6 +1700,7 @@ namespace ChessFight.RagdollLab.Net
             var course = PawnRushCourseSkills.Current;
             if (course == null || !RagdollNetProtocol.ReadLoadoutAsk(bytes, session.Match, out byte seq, out byte op, out byte value) || seq == r.LoadoutSeq) return;
             r.LoadoutSeq = seq;
+            if (!r.LoadoutAsks.Take(Time.realtimeSinceStartup, 30, 15)) return;   // R1183
             bool taken = course.EditLoadout(op, value, r.Id == session.Manager && session.PrivateRoom, r.Bot ? null : r.Pawn);
             Debug.Log($"[PawnRush] 스킬트리: {session.Name(r.Id)} 님이 바꿈 ({op} = {value})" + (taken ? "" : " - 받지 않음 (방장이 아니거나 같은 값)"));
         }
@@ -1800,7 +1803,7 @@ namespace ChessFight.RagdollLab.Net
             if (fresh.emoteSeq != 0 && fresh.emoteSeq != r.EmoteSeq)
             {
                 r.EmoteSeq = fresh.emoteSeq;
-                if (r.Pawn != null) r.Pawn.PlayEmote(fresh.emoteAsk);
+                if (r.Pawn != null && r.EmoteAsks.Take(Time.realtimeSinceStartup, 10, 10)) r.Pawn.PlayEmote(fresh.emoteAsk);   // R1183
             }
             r.Jump = Mathf.Min(4, r.Jump + PressCount.Take(fresh.jumps, ref r.Jumps));
             r.Shove = Mathf.Min(4, r.Shove + PressCount.Take(fresh.shoves, ref r.Shoves));
@@ -1889,6 +1892,11 @@ namespace ChessFight.RagdollLab.Net
                 spare.Push(snap);
                 return;
             }
+            // R1183: every PC's obstacles run by the one server clock, so an honest host's is within seconds of this PC's own. One
+            // that is not would set every obstacle elsewhere, or have this PC plan hours of them at once: the pose stands, the time is
+            // this PC's.
+            double shared = sharedClock != null ? sharedClock() : 0;
+            if (shared > 1e9 && Math.Abs(snap.obstacleTime - shared) > StrangeClock) snap.obstacleTime = shared;
             // R1134: all of them (it was 30 at most): a line away for two seconds is not a host that stopped (PlaybackDelay).
             int lost = lastPose != 0 ? (int)Math.Min(100000u, snap.tick - lastPose - 1) : 0;
             lastPose = snap.tick;

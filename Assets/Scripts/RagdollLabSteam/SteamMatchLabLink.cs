@@ -62,7 +62,7 @@ namespace ChessFight.RagdollLab.Net
             sessionRequests = Callback<SteamNetworkingMessagesSessionRequest_t>.Create(c =>
             {
                 ulong id = c.m_identityRemote.GetSteamID64();
-                if (session.IsPeer(id)) SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
+                if (session.IsPeer(id)) SteamPeer.Accept(session, ref c.m_identityRemote);
             });
         }
 
@@ -98,8 +98,11 @@ namespace ChessFight.RagdollLab.Net
             // HANDOFF §4 rule 16): the user's fixed Sword Fight is ranked as Classic was (the versions that never were are
             // gone from the lobby).
             if (session.Started && session.Match != 0 && NetStarted && session.Roster.ContainsKey(session.Self))
+            {
                 MatchRecords.Arm(session.Match, GameModes.SwordFight.Key, session.RankedMatch,   // R745: ranked or not
                                  session.PrivateRoom, session.RoomRound);                         // R1052: a room a player made's apart
+                MatchRecords.Running(session.StartAt > 0 ? SteamUtils.GetServerRealTime() - session.StartAt : double.NaN);   // R1183
+            }
         }
 
         // JY-sword-rework: the room's mode key (소드 파이트 or one of its versions), read once a match: the room's "mode" is
@@ -143,13 +146,10 @@ namespace ChessFight.RagdollLab.Net
         protected override void NetSend(ulong id, byte[] bytes)
         {
             if (session == null || id == 0 || id == session.Self || BotIdentity.IsBot(id)) return;
-            var remote = new SteamNetworkingIdentity();
-            remote.SetSteamID64(id);
             var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
             try
             {
-                SteamNetworkingMessages.SendMessageToUser(ref remote, handle.AddrOfPinnedObject(), (uint)bytes.Length,
-                    SteamSend.Unreliable, Channel);
+                SteamPeer.Send(session, id, handle.AddrOfPinnedObject(), bytes.Length, SteamSend.Unreliable, Channel);
                 connected.Add(id);
             }
             finally
