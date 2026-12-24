@@ -1,5 +1,11 @@
-"""Where every model of the hall stands: read off the grey box's own objects and meshes by their names, the same way the game does it
-(RoyalWardrobeDressing.cs: Hall). (model, position, yaw, flipped) in the pieces' frame: x east, y up, z toward the viewer who looks north."""
+"""Where every model stands, read off the grey box's own objects and meshes by their names. Frame: the pieces' (x east, y up, z toward the viewer who looks
+north).
+
+hall(grey)    the room itself: (model, position, yaw, flipped)
+course(grey)  the way and its machines (course.ROWS): (model, the grey object it hangs on (None: the section), its place in there: turn (3, 3), position (3,)),
+              and world(...) puts them where the grey box starts
+hidden(grey)  the grey objects whose pictures the models replace
+"""
 
 import re
 
@@ -75,3 +81,52 @@ def hall(grey):
         else:
             put(kind.replace(" ", "_") + ("_" + w[0] if kind == "floor thing" else ""))
     return out + [(n, np.zeros(3), 0.0, False) for n in ("floor", "skin")]
+
+
+F = np.diag([1.0, 1, -1])
+
+
+def anchors(grey):
+    """{path or path#n: object}: n counts the objects of one path from 0"""
+    count, out = {}, {}
+    for o in grey.objects:
+        i = count[o["path"]] = count.get(o["path"], -1) + 1
+        out["%s#%d" % (o["path"], i)] = o
+        out.setdefault(o["path"], o)
+    return out
+
+
+def turned(yaw, flip):
+    a = np.radians(yaw)
+    m = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+    return m @ np.diag([-1.0, 1, 1]) if flip else m
+
+
+def course(grey):
+    import course as C
+
+    there = anchors(grey)
+    return [(r.model, there[r.anchor] if r.anchor else None, turned(r.yaw, r.flip), np.array(r.at, float)) for r in C.ROWS]
+
+
+def world(o, turn, at):
+    """(3 x 3, position) in the section, in the pieces' frame"""
+    if o is None:
+        return turn, at
+    a, t = F @ o["m"][:, :3] @ F, F @ o["m"][:, 3]
+    return a @ turn, a @ at + t
+
+
+SHELL = "RW wall [A-Z-]+( step| chamber)?|RW entrance lintel|RW gate lintel|RW roof( chamber)?"  # behind the wardrobes; the hall's `skin` is instead of it
+
+
+def hidden(grey, has=lambda model: True):
+    """the paths' numbers in grey.objects of what the models replace; has(model): whether there is one"""
+    import course as C
+
+    want = re.compile("(?:%s)( \\d+)?" % "|".join("(?:%s)" % h for h in [SHELL] + [h for r in C.ROWS if has(r.model) for h in r.hides]))
+    out = set()
+    for i, o in enumerate(grey.objects):
+        if o["mesh"] >= 0 and (o["path"].startswith("RW hall") or want.fullmatch(o["name"])):
+            out.add(i)
+    return out

@@ -5,7 +5,7 @@ import os
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
 def _image(name, a, srgb):
@@ -91,6 +91,16 @@ class Show:
         o.rotation_euler = (0, 0, math.radians(yaw))
         if flip:
             o.scale = (-1, 1, 1)
+        self.S.collection.objects.link(o)
+        return o
+
+    def hang(self, me, turn, at):
+        """turn (3 x 3), at: in the pieces' frame"""
+        q = np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]])
+        m = np.eye(4)
+        m[:3, :3], m[:3, 3] = q @ turn @ q.T, q @ at
+        o = bpy.data.objects.new(me.name, me)
+        o.matrix_world = Matrix(m.tolist())
         self.S.collection.objects.link(o)
         return o
 

@@ -8,6 +8,7 @@ import time
 
 import atlas as A
 import bpy
+import course as W
 import hall as H
 import numpy as np
 import place as P
@@ -28,7 +29,17 @@ VIEWS = {  # eye, what it looks at, how wide (degrees)
     "back": ((3, 18.5, -178), (0, 12.0, -120), 66),
     "ceiling": ((0, 9.0, -30), (0, 27.0, -52), 70),
 }
-FINISH = dict(mahogany=(0.6, 0.12), velvet=(0.95, 0.03), satin=(0.6, 0.15), plaster=(0.9, 0.05), niche=(0.95, 0.03), marble=(0.35, 0.25), sky=(1.0, 0.0))
+FINISH = dict(
+    mahogany=(0.6, 0.12),
+    velvet=(0.95, 0.03),
+    satin=(0.6, 0.15),
+    plaster=(0.9, 0.05),
+    niche=(0.95, 0.03),
+    marble=(0.35, 0.25),
+    marble_cream=(0.4, 0.22),
+    sky=(1.0, 0.0),
+    dress=(0.6, 0.15),
+)
 NICHE = (0.62, 0.50, 0.43)  # the niches' ivory lies in the shade
 
 
@@ -45,25 +56,29 @@ def material(show, m):
 def scene(which="near", keep=None, grey=True, near=None):
     """keep(model, at): which of the placed models to draw; near(at): which are drawn near when `which` is far"""
     g, show, meshes, lacking, n = Grey(), Show(), {}, {}, [0, 0]
-    for name, at, yaw, flip in P.hall(g):
+    rows = [(name, H, P.turned(yaw, flip), at) for name, at, yaw, flip in P.hall(g)]
+    rows += [(name, W, *P.world(o, turn, at)) for name, o, turn, at in P.course(g)]
+    for name, book, turn, at in rows:
         if keep and not keep(name, at):
             continue
         w = "near" if near and near(at) else which
         if (name, w) not in meshes:
-            meshes[name, w] = [show.mesh(s, material(show, m)) for m, s in H.made(name, w)] if name in H.MODELS else None
-        if meshes[name, w] is None:
+            parts = book.made(name, w) if name in book.MODELS else []
+            meshes[name, w] = [(show.mesh(s, material(show, m)), len(s)) for m, s in parts]
+        if not meshes[name, w]:
             lacking[name] = lacking.get(name, 0) + 1
             continue
-        for me in meshes[name, w]:
-            show.put(me, at, yaw, flip)
-            n[0] += len(me.polygons)
+        for me, count in meshes[name, w]:
+            show.hang(me, turn, at)
+            n[0] += count
         n[1] += 1
     print("models placed: %d, triangles %d" % (n[1], n[0]))
     if lacking:
         print("no model yet:", ", ".join("%s x%d" % kv for kv in sorted(lacking.items())))
     if grey:
-        shell = lambda o: o["name"].startswith("RW wall ") and "ridge" not in o["name"] or o["name"] in ("RW roof", "RW roof chamber")  # noqa: E731
-        s, kind = g.soup(lambda o: o["shown"] and not o["path"].startswith("RW hall") and not shell(o))
+        gone = P.hidden(g, lambda model: model not in lacking)
+        number = {id(o): i for i, o in enumerate(g.objects)}
+        s, kind = g.soup(lambda o: o["shown"] and number[id(o)] not in gone)
         for k, c in {0: (0.50, 0.485, 0.455), 1: (0.155, 0.145, 0.135), 2: (0.9, 0.12, 0.06)}.items():
             if (kind == k).any():
                 show.add(s.pick(kind == k), show.material(c, rough=0.9, spec=0.05))

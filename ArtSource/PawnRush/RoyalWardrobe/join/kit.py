@@ -131,6 +131,19 @@ ROD = (3.0, 1.0)  # length, diameter
 BALUSTER = 1.0  # height
 PILLAR = (1.36, 14.2)  # the shaft's width, the height
 HAT_BOX = (2.1, 1.25)  # diameter, height
+# and the way's machines (course.py)
+LAMP, CUP = (0.5, 1.6), (0.5, 0.2)  # a post with its cup, the cup alone: diameter, height
+STAND, COLUMN = (1.9, 6.7), (1.1, 5.0)  # a mahogany post, a gold one: diameter, height
+HUB, HUB_RING = (0.8, 0.62), (1.45, 0.4)  # the head a staff turns on, a collar: diameter, height
+CHEST_END, CHEST_MID = 2.0, 3.0  # a jewel chest's end and a stretch of its middle: length
+CHEST_OPEN, CHEST_FLOOR, CHEST_RIM = 1.26, 6.3, 7.9  # half of the opening in its end; the heights of its floor and of its gold rim's foot (it is 8.4 high)
+LID_END, LID_MID = 2.0, 3.0
+ROSETTE = 1.0  # diameter
+LATTICE, STRAP = (4.95, 1.3), (0.5, 2.2)  # width, height
+BOLSTER = (3.6, 0.5)  # length, thickness
+SCEPTER_HEAD, SCEPTER_SHAFT = 1.6, 2.0  # how far the shaft on the orb reaches from the orb's middle; the length of a stretch of the shaft
+MAID = 16.5  # height
+TASSEL = 1.0  # height
 CAB = dict(sources=("wardrobe",), straight=True)
 
 

@@ -10,7 +10,7 @@ import where  # noqa: F401  (finds soup.py)
 
 import soup as S
 
-METRES = dict(mahogany=3.2, velvet=1.6, satin=2.4, plaster=4.0, niche=4.0, marble=8.0, sky=1.0)  # what one tile covers (tiles.py)
+METRES = dict(mahogany=3.2, velvet=1.6, satin=2.4, plaster=4.0, niche=4.0, marble=8.0, marble_cream=4.0, sky=1.0, dress=1.0)  # what one tile covers (tiles.py)
 
 
 def grid(P, UV, normals=None):
