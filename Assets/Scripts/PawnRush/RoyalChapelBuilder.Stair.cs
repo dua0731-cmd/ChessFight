@@ -353,7 +353,7 @@ namespace ChessFight.PawnRush
             var hot = new ChapelMason(brim, "Cue great brim");
             hot.Lathe(ChapelLook.HotWax, Vector3.zero, Vector3.up, 28, new Vector2(r * 1.03f, 0f), new Vector2(r * 1.03f, .1f), new Vector2(r * .92f, .24f), new Vector2(r * .6f, .34f), new Vector2(0f, .38f));
             hot.Raise();
-            // The wave on the steps and the wax falling to them: meshes ChapelWave draws. ("fx": what the camera's round window need not list.)
+            // The wave on the steps and the wax falling to them (as much as a wave WaveTall high looks to need): meshes ChapelWave draws. ("fx": what the camera's round window need not list.)
             var waves = Root(b, Names.Wave, Vector3.zero);
             MeshFilter Drawn(string name)
             {
@@ -366,8 +366,8 @@ namespace ChessFight.PawnRush
             }
             waves.gameObject.AddComponent<ChapelWave>().Configure(round, Drawn("Cue wax wave fx"), Drawn("Cue wax fall fx"), flame, brim, V(axis.x, 0f, axis.y), RunsOver, new[]
             {
-                V(r * .55f, top + .06f, .80f), V(r * 1.02f, top + .10f, .80f), V(r * 1.10f, top - .05f, .80f), V(r * 1.12f, top - .8f, .78f), V(r * 1.12f, foot + .9f, .72f), V(r * 1.18f, foot + .5f, .72f),
-                V(1.40f, foot + .12f, .70f), V(1.47f, foot - .1f, .68f), V(1.52f, foot - .7f, .64f), V(1.62f, foot - 1.9f, .60f), V(1.78f, F(RC.StairY(18)) + .35f, .62f), V(2.05f, F(RC.StairY(19)) + .02f, .72f),
+                V(r * .55f, top + .06f, 1.1f), V(r * 1.02f, top + .12f, 1.1f), V(r * 1.10f, top - .05f, 1.1f), V(r * 1.12f, top - .8f, 1.05f), V(r * 1.12f, foot + .9f, .98f), V(r * 1.18f, foot + .5f, .96f),
+                V(1.40f, foot + .12f, .92f), V(1.47f, foot - .1f, .88f), V(1.52f, foot - .7f, .82f), V(1.62f, foot - 1.9f, .76f), V(1.78f, F(RC.StairY(18)) + .35f, .76f), V(2.05f, F(RC.StairY(19)) + .02f, .80f),
             });
         }
     }

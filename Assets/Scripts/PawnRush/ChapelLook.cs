@@ -147,7 +147,8 @@ namespace ChessFight.PawnRush
         const int Most = 24;
         const float Radius = .42f, LookEvery = .4f, Reach = 95f;   // from the chapel's middle to its farthest corner
         static readonly int Frame = UnityEngine.Shader.PropertyToID("_ChapelFrame"), Framed = UnityEngine.Shader.PropertyToID("_ChapelFramed"),
-                            Pawns = UnityEngine.Shader.PropertyToID("_ChapelPawns"), Count = UnityEngine.Shader.PropertyToID("_ChapelPawnCount");
+                            Pawns = UnityEngine.Shader.PropertyToID("_ChapelPawns"), Count = UnityEngine.Shader.PropertyToID("_ChapelPawnCount"),
+                            Own = UnityEngine.Shader.PropertyToID("_ChapelOwn");
         readonly Vector4[] at = new Vector4[Most];
         readonly System.Collections.Generic.List<ICharacterDriver> pawns = new System.Collections.Generic.List<ICharacterDriver>();
         float next;
@@ -176,12 +177,22 @@ namespace ChessFight.PawnRush
             }
             UnityEngine.Shader.SetGlobalVectorArray(Pawns, at);
             UnityEngine.Shader.SetGlobalFloat(Count, n);
+            // The player's own pawn, which the hot wax must not hide from him.
+            var me = MiniGameBase.LocalDriver;
+            var own = Vector4.zero;
+            if (me != null && !(me is Object m && m == null) && me.FollowTarget != null)
+            {
+                var p = ChapelReach.Hips(me);
+                own = new Vector4(p.x, p.y + .2f, p.z, 1f);
+            }
+            UnityEngine.Shader.SetGlobalVector(Own, own);
         }
 
         void OnDisable()
         {
             UnityEngine.Shader.SetGlobalFloat(Count, 0f);
             UnityEngine.Shader.SetGlobalFloat(Framed, 0f);
+            UnityEngine.Shader.SetGlobalVector(Own, Vector4.zero);
         }
     }
 }

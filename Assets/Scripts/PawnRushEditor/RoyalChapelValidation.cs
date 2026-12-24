@@ -463,7 +463,7 @@ namespace ChessFight.PawnRush.Editor
                 double wall = RC.WallAt(RC.StairAngle(s));
                 foreach (double r in new[] { RC.StairIn + .15, RC.LaneR(s), wall - .25 })
                 {
-                    if (RC.Dry(s, r) > 0) continue;      // under a shell
+                    if (RC.WaveRoof(s, r) > 0) continue;      // under a shell
                     var at = On(s, r, 0);
                     float y = Down(at.x, at.y, at.z, .4f, 1f, out string n);
                     if (n.StartsWith("RC scallop", StringComparison.Ordinal)) continue;
@@ -1108,8 +1108,8 @@ namespace ChessFight.PawnRush.Editor
             if (looks % 3 == 0) Picture("cradle_side_" + looks, V(-15, 9.5, 95), V(-5, 7.6, 102), 80f);
         }
 
-        // P10: the wave as it is drawn at a clock time: over the steps wherever the Rules have wax, just as high, and nowhere else; the
-        // candle's flame and brim as the clock has them.
+        // P10: the wave as it is drawn at a clock time: its front where the Rules have it, behind that just as high over the steps, but for
+        // the little waves on its crest; the candle's flame and brim as the clock has them.
         static void Wax(double now)
         {
             wave.Show(now);
@@ -1118,64 +1118,85 @@ namespace ChessFight.PawnRush.Editor
             bool runs = RC.WaveRuns(since);
             Check(sheet.GetComponent<Renderer>().enabled == runs, "P10 the wave is " + (runs ? "not " : "") + "drawn " + D(F(since)) + " s after the last came down");
             if (!runs) return;
+            var at = sheet.sharedMesh.vertices;
+            var uv = new List<Vector3>();
+            sheet.sharedMesh.GetUVs(0, uv);
+            Check(at.Length == wave.Shape.At.Length && uv.Count == at.Length, "P10 the wave's mesh is not its shape");
             int wet = 0;
             float apart = 0f, highest = 0f;
-            foreach (var v in sheet.sharedMesh.vertices)
-            {
-                var at = L(sheet.transform.TransformPoint(v));
-                double dx = at.x - RC.FontX, dz = at.z - RC.FontZ, a = Math.Atan2(dx, dz) * RC.Rad, r = Math.Sqrt(dx * dx + dz * dz), s = RC.StairS(a);
-                float over = at.y - F(RC.StairY(a)), high = F(RC.WaveHeight(since, s, r, RC.WallAt(a), ChapelWave.ShortOfShells));
-                if (over < .03f) continue;
-                wet++;
-                highest = Mathf.Max(highest, over);
-                apart = Mathf.Max(apart, Mathf.Abs(over - high));
-                Check(RC.Dry(s, r) < .9 || over < RC.WaveCatch / 2, "P10 wax drawn " + D(over) + " m high in the dry, " + D(F(s)) + " m up the stair, " + D(F(r)) + " out");
-            }
-            // (its front is steep: a hand's width along the stair is a quarter of a metre up)
-            Check(apart < .05f, "P10 " + D(F(since)) + " s after it came down the wave is drawn up to " + D(apart) + " m from where the Rules have it");
+            for (int row = 0; row < ChapelWaveSheet.FaceRows; row++)
+                for (int k = ChapelWaveSheet.Skirt; k < ChapelWaveSheet.FaceColumns; k++)
+                {
+                    int q = row * ChapelWaveSheet.FaceColumns + k;
+                    var p = L(sheet.transform.TransformPoint(at[q]));
+                    double dx = p.x - RC.FontX, dz = p.z - RC.FontZ, a = Math.Atan2(dx, dz) * RC.Rad, r = Math.Sqrt(dx * dx + dz * dz), s = RC.StairS(a);
+                    float over = p.y - F(RC.StairY(a)), high = F(RC.WaveHeight(since, s, r));
+                    if (row == 0)
+                    {
+                        if (s > RC.WaveS1 + .3 && s < RC.WaveS0 - .3) Check(RC.WaveHeight(since, s - .04, r) < .06 && RC.WaveHeight(since, s + .25, r) > .05, "P10 the front is drawn " + D(F(s)) + " m up the stair, " + D(F(r)) + " out, not where the Rules have it");
+                        continue;
+                    }
+                    if (row < ChapelWaveSheet.CurlRows || over < .03f || uv[q].z < 0f) continue;
+                    wet++;
+                    highest = Mathf.Max(highest, over);
+                    apart = Mathf.Max(apart, Mathf.Abs(over - high) - .1f * high);
+                }
+            Check(apart < .06f, "P10 " + D(F(since)) + " s after it came down the wave is drawn up to " + D(apart) + " m from where the Rules have it");
             waxLooks.Add(D(F(since)) + " s: " + wet + " points up to " + D(highest) + " m");
         }
 
         static readonly List<string> waxLooks = new List<string>();
 
-        // P10: a sheet drawn from point to point can come up between two of them where neither has any wax: all over its faces, through
-        // a whole wave, nothing of it stands over the steps in a shell's hollow, on the near side of the sill at its back.
+        // P10: all over the faces of the wave, through a whole one: none of it comes far into a shell's hollow (the shader ends it between
+        // two points, a hand's width apart), and it goes over the rim of every shell.
         static void Hollows()
         {
             double now = ObstacleClock.Now, start = now - RC.WaveSince(now, PlaySeed) + RC.WavePeriod;
-            var sheet = wave.GetComponentsInChildren<MeshFilter>(true).First(f => f.name.StartsWith("Cue wax wave", StringComparison.Ordinal));
             const int parts = 6;
-            float highest = 0f;
-            string where = "";
+            float deepest = 0f, most = 0f;
+            string where = "none";
             int looked = 0, times = 0;
+            var over = new float[RC.ScallopCount];
             for (double since = .02; RC.WaveRuns(since); since += .025, times++)
             {
                 wave.Show(start + since);
-                var at = sheet.sharedMesh.vertices.Select(v => L(sheet.transform.TransformPoint(v))).ToArray();
-                var faces = sheet.sharedMesh.triangles;
-                for (int i = 0; i < faces.Length; i += 3)
+                Vector3[] at = wave.Shape.At, uv = wave.Shape.Uv;
+                var faces = wave.Shape.Faces;
+                float now1 = 0f;
+                for (int i = 0; i < ChapelWaveSheet.FaceFaces * 3; i += 3)
                 {
-                    Vector3 p = at[faces[i]], q = at[faces[i + 1]], o = at[faces[i + 2]];
-                    double s0 = RC.StairS(Math.Atan2(p.x - RC.FontX, p.z - RC.FontZ) * RC.Rad);
+                    int A = faces[i], B = faces[i + 1], C = faces[i + 2];
+                    if (uv[A].z < 0f && uv[B].z < 0f && uv[C].z < 0f) continue;
+                    double s0 = RC.StairS(Math.Atan2(at[A].x - RC.FontX, at[A].z - RC.FontZ) * RC.Rad);
                     int k = Enumerable.Range(0, RC.ScallopCount).OrderBy(n => Math.Abs(RC.ScallopS(n) - s0)).First();
-                    if (Math.Abs(RC.ScallopS(k) - s0) > 1) continue;
-                    for (int a = 0; a <= parts; a++)
-                        for (int b = 0; a + b <= parts; b++)
+                    if (Math.Abs(RC.ScallopS(k) - s0) > 1.4) continue;
+                    float size = Vector3.Cross(at[B] - at[A], at[C] - at[A]).magnitude * .5f / (parts * (parts + 1) * .5f);
+                    for (int a = 0; a < parts; a++)
+                        for (int b = 0; a + b < parts; b++)
                         {
-                            var spot = (p * a + q * b + o * (parts - a - b)) / parts;
-                            double dx = spot.x - RC.FontX, dz = spot.z - RC.FontZ, angle = Math.Atan2(dx, dz) * RC.Rad;
-                            float over = spot.y - F(RC.StairY(angle));
-                            RC.ByScallop(k, RC.StairS(angle), Math.Sqrt(dx * dx + dz * dz), out double c, out double d);
+                            float u = (a + 1f / 3f) / parts, v = (b + 1f / 3f) / parts, w = 1f - u - v;
                             looked++;
-                            if (over < .03f || over <= highest || c < -RC.ScallopHalf + .02 || c > .8 || d > RC.LeeFrom || (d - RC.ScallopCup(c)) / RC.ScallopSlant(c) < RoyalChapelBuilder.SillThick / 2 - RoyalChapelBuilder.SillAt) continue;
-                            highest = over;
-                            where = "shell " + k + ", " + D(F(c)) + " from its middle, " + D(F(d)) + " down, " + D(F(since)) + " s after it came down";
+                            if (uv[A].z * w + uv[B].z * u + uv[C].z * v < 0f) continue;
+                            var spot = at[A] * w + at[B] * u + at[C] * v;
+                            double dx = spot.x - RC.FontX, dz = spot.z - RC.FontZ, angle = Math.Atan2(dx, dz) * RC.Rad, s = RC.StairS(angle), r = Math.Sqrt(dx * dx + dz * dz), high = spot.y - RC.StairY(angle);
+                            RC.ByScallop(k, s, r, out double c, out double d);
+                            if (Math.Abs(c) < .6 && Math.Abs(d - RC.ScallopCup(c)) < .15) over[k] = Mathf.Max(over[k], F(high));
+                            if (Math.Abs(c) > .9) continue;
+                            // How far in: off the shell's back, under the roof, short of where that comes down.
+                            float inside = F(Math.Min(Math.Min((d - RC.ScallopBackAt(c, high)) / RC.ScallopSlant(c), RC.WaveRoof(s, r) - high), (RC.LeeFoot(c) - d) / RC.ScallopSlant(c)));
+                            if (inside <= .03f) continue;
+                            now1 += size;
+                            if (inside <= deepest) continue;
+                            deepest = inside;
+                            where = "shell " + k + ", " + D(F(c)) + " from its middle, " + D(F(d)) + " down, " + D(F(high)) + " up, " + D(F(since)) + " s after it came down";
                         }
                 }
+                most = Mathf.Max(most, now1);
             }
             Check(times > 50 && looked > 100000, "P10 the hollows were looked into only " + times + " times, at " + looked + " points");
-            Check(highest == 0f, "P10 wax drawn " + D(highest) + " m high in a hollow: " + where);
-            waxLooks.Add("between its points: none in the hollows at " + times + " times");
+            Check(deepest < .22f && most < .08f, "P10 wax drawn " + D(deepest) + " m deep in a hollow, " + D(most * 100f) + " dm2 at once: " + where);
+            for (int k = 0; k < RC.ScallopCount; k++) Check(over[k] > RC.ScallopTall + .15, "P10 over shell " + k + " the wax is drawn only " + D(over[k]) + " m high");
+            waxLooks.Add("over the shells " + string.Join(" / ", over.Select(x => D(x))) + " m high; in the hollows at " + times + " times at most " + D(deepest) + " m deep and " + D(most * 100f) + " dm2 at once");
         }
 
         // The stair with the wave as it is `since` seconds after coming down (below 0: before it does).
@@ -1203,7 +1224,7 @@ namespace ChessFight.PawnRush.Editor
         static void ClockDone()
         {
             Hollows();
-            if (!failures.Any(f => f.StartsWith("P10", StringComparison.Ordinal))) Pass("P10 the wave of wax drawn as high as the Rules have it, nowhere in a shell's lee (" + string.Join(", ", waxLooks) + ")");
+            if (!failures.Any(f => f.StartsWith("P10", StringComparison.Ordinal))) Pass("P10 the wave of wax drawn where and as high as the Rules have it, over every shell and hardly in a hollow (" + string.Join(", ", waxLooks) + ")");
             int bad = failures.Count(f => f.StartsWith("P3", StringComparison.Ordinal) || f.StartsWith("P4", StringComparison.Ordinal) || f.StartsWith("P5", StringComparison.Ordinal));
             if (bad == 0)
                 Pass("P3, P4, P5 at " + Looks + " moments " + D(LookPause) + " s apart: all " + RC.DishCount + " dishes, " + keys.Length + " keys and " + censers.Length + " censers at the clock's places, the keys' amber and green as the Rules have them; all " + rose.PaneCount +
@@ -1246,10 +1267,17 @@ namespace ChessFight.PawnRush.Editor
                 WavePicture("stair_wave" + k + "_high", since, high, OnStair(45, 15, 1), 66f);
                 k++;
             }
-            // Behind shell 2 as the wave comes to it, breaks on it and runs by; a wave seen from the balcony.
+            // Shell 2 as the wave comes to it, climbs its back, goes over and comes down before it: from down the stair, from the pool's side,
+            // from up the stair; a wave seen from the balcony; what goes over the balustrade, from the pool.
             double there = (RC.WaveS0 - RC.ScallopS(2)) / RC.WaveSpeed;
             k = 0;
-            foreach (double after in new[] { -.25, .05, .3 }) WavePicture("stair_lee" + k++, there + after, OnStair(RC.StairAngle(RC.ScallopS(2) - 4.2), 15.4, 2.3), OnStair(RC.StairAngle(RC.ScallopS(2)), 15.2, 1), 62f);
+            foreach (double after in new[] { -.1, .02, .1, .18, .28, .45 })
+            {
+                WavePicture("stair_lee" + k + "_below", there + after, OnStair(RC.StairAngle(RC.ScallopS(2) - 4.4), 14.6, 2.6), OnStair(RC.StairAngle(RC.ScallopS(2)), 15.2, 1.2), 62f);
+                WavePicture("stair_lee" + k + "_side", there + after, OnStair(RC.StairAngle(RC.ScallopS(2) - 2.9), 12.3, 3.4), OnStair(RC.StairAngle(RC.ScallopS(2) - .1), 15.4, 1.1), 58f);
+                WavePicture("stair_lee" + k++ + "_above", there + after, OnStair(RC.StairAngle(RC.ScallopS(2) + 3.2), 14.2, 2.7), OnStair(RC.StairAngle(RC.ScallopS(2)), 15.2, .8), 62f);
+            }
+            WavePicture("stair_over_rail", 1.6, V(4, 3.4, 20), OnStair(50, 13, .6), 66f);
             WavePicture("stair_wave_down", .8, OnStair(8, 14.6, 2.9), OnStair(58, 14.6, .3), 72f);
             WavePicture("stair_boil", -.5, OnStair(48, 14.2, 2.4), V(4.2, 9.2, 33.1), 62f);
             Picture("view_north_balcony", V(-4.5, RC.LoftY + 3, RC.NorthZ0 + .8), V(1, RC.LoftY + 1, RC.ScreenZ), 75f);

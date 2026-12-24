@@ -10,8 +10,11 @@ namespace ChessFight.Network
     //                     flares, its brim swells, and a wave of hot wax comes down the whole stair, higher than any pawn's jump.
     //                     Whoever is in its way is knocked over and carried off with it - down the stair, never to his death.
     //   the scallops      five giant shells on edge, by the wall and by the water in turn, their backs up the stair. The wave
-    //                     breaks on a shell's back, runs by on its open side and closes again behind it: in its hollow a place for
-    //                     two, a third only by squeezing in.
+    //                     breaks on a shell's back, goes over it and comes down in front of it like a curtain: in its hollow, under
+    //                     the wax, a dry place for two, a third only by squeezing in.
+    // The wave was 1.4 m high at first, lower than the shells (1.8 m), and closed again half a metre behind each: having played it the
+    // user saw wax go straight through a shell ("조개 방패 오브젝트를 그냥 뚫고 쓸려 내려오는 것처럼"), and thought of a wave so high that it
+    // buries the whole stair ("높은 파도로 바꿔", v7, 12-24). It is WaveTall now, over the shells; beat, speed and dry places are the same.
     // Between two waves everybody gets one shell further, whoever sprints two, nobody three. The wave is a pure function of the
     // clock and the seed, and one function says how high it stands both when it is drawn and when it takes somebody (WaveHeight):
     // what one sees is what one gets. It dies at a gilded grating at the stair's foot, short of the landing.
@@ -38,7 +41,7 @@ namespace ChessFight.Network
         // ------------------------------------------------------------------ the scallops
 
         // Shell k (0 .. ScallopCount - 1, from the foot up) stands ScallopGap further up than the one before, the even ones by the
-        // wall, the odd ones by the water: ScallopHalf either side of its middle, ScallopTall high - over the wave, ScallopThick through.
+        // wall, the odd ones by the water: ScallopHalf either side of its middle, ScallopTall high, ScallopThick through.
         // It is cupped: the middle of its back ScallopBack up the stair from its place, its two sides ScallopSides down from it.
         public const int ScallopCount = 5;
         public const double ScallopHalf = .95, ScallopTall = 1.8, ScallopThick = .12, ScallopBack = .45, ScallopSides = .25;
@@ -86,27 +89,55 @@ namespace ChessFight.Network
             return Math.Sqrt(1 + lean * lean);
         }
 
-        // The dry place behind a shell: from its back down to where the wax, coming round its open side, has closed in to the wall (or
-        // the balustrade) behind it: room for two, for three who stand just so (up to LeeTo 1.0 five would fit, and nobody would have to
-        // shove). LeeEdge: how far towards the open side it reaches, d down from the shell's place.
-        public const double LeeFrom = .15, LeeTo = .72, LeeSoft = .22;
-        public static double LeeEdge(double d) => d <= LeeFrom ? ScallopHalf : ScallopHalf - 2 * ScallopHalf * Math.Pow((d - LeeFrom) / (LeeTo - LeeFrom), 1.25);
-
-        // How dry a place is, whatever the waves do: 1 in a shell's hollow, 0 out on the steps, between on the lee's edge. `before`:
-        // so far before a shell's back, square to it, it counts as dry already (what is drawn must not come through the shell).
-        public static double Dry(double s, double r, double before = 0)
+        // The back of a shell `over` the steps there, the same way: from ScallopLeans up it leans a little over whoever sits in it, to its rim.
+        public const double ScallopLeans = .9, ScallopLean = .28;
+        public static double ScallopBackAt(double c, double over)
         {
-            int up = (int)Math.Floor(s / ScallopGap);      // the shell over it; the one under it is up - 1
-            double dry = 0;
-            for (int k = up - 1; k <= up; k++)
+            ScallopRim(c, out double up, out _);
+            double lean = Math.Max(0, Math.Min(over, up) - ScallopLeans);
+            return ScallopCup(c) + ScallopLean * lean * lean;
+        }
+
+        // A shell's rim, c from its middle: how high over the slope, and how far down the stair from the shell's place (it leans a
+        // little over whoever sits in it). The shape its picture is drawn to, but for the ribs.
+        public static void ScallopRim(double c, out double up, out double down)
+        {
+            double u = Math.Min(1, Math.Abs(c) / ScallopHalf);
+            up = .98 + (ScallopTall - .96) * Math.Pow(1 - Math.Pow(u, 2.5), .4);
+            down = ScallopCup(c) + ScallopLean * (up - ScallopLeans) * (up - ScallopLeans);
+        }
+
+        // The dry place in a shell's hollow: under the wax, which shoots off the rim and comes down in front of it in a bow, by the wall
+        // (or the balustrade) LeeTo down the stair from the shell's place, on the open side close to its edge: room for two, for three
+        // who stand just so (up to LeeTo 1.0 five would fit, and nobody would have to shove). LeeHip: how far down the stair whose hips
+        // are dry; LeeFoot: where that bow comes down on the steps.
+        public const double LeeFrom = .15, LeeTo = .72;
+        const double LeeWet = .05;                         // it closes in so much short of the shell's open side
+        public static double LeeHip(double c) => LeeFrom + (LeeTo - LeeFrom) * Math.Pow(Clamp01((ScallopHalf - LeeWet - c) / (2 * ScallopHalf)), .8);
+
+        public static double LeeFoot(double c)
+        {
+            ScallopRim(c, out double up, out double lip);
+            return lip + Math.Max(.02, (LeeHip(c) - lip) / Math.Sqrt(1 - PawnHips / up));
+        }
+
+        // The wax's underside over a place in a shell's hollow, over the steps: below it one is dry whatever the waves do. 0 anywhere else.
+        public static double WaveRoof(double s, double r)
+        {
+            int over = (int)Math.Floor(s / ScallopGap);    // the shell over it; the one under it is over - 1
+            double roof = 0;
+            for (int k = over - 1; k <= over; k++)
             {
                 if (k < 0 || k >= ScallopCount) continue;
                 ByScallop(k, s, r, out double c, out double d);
-                if (d > LeeTo + .2 || d < -ScallopBack - .1 - before) continue;
-                double early = before > 0 ? before * ScallopSlant(c) : 0;
-                dry = Math.Max(dry, Smooth((d + early - ScallopCup(c)) / .15 + .5) * Smooth((LeeEdge(d) - c) / LeeSoft + .5));
+                if (c > ScallopHalf || d > 1.2 || d <= ScallopCup(c)) continue;
+                double foot = LeeFoot(c);
+                if (d >= foot) continue;
+                ScallopRim(c, out double up, out double lip);
+                double u = Math.Max(0, (d - lip) / (foot - lip));
+                roof = Math.Max(roof, up * (1 - u * u));
             }
-            return dry;
+            return roof;
         }
 
         // The middle of the way past the shells, s metres up: beside each the middle of what it leaves open, from one to the next over.
@@ -158,9 +189,13 @@ namespace ChessFight.Network
 
         // Every WavePeriod, the round's seed setting the beat's start, a wave: its front comes down on the steps at WaveS0 and goes
         // down the stair at WaveSpeed, WaveTall high within WaveRise; behind it the wax sinks to WaveTail over WaveLong, and a thin film
-        // that takes nobody runs after it. At WaveS1 it has all gone through the grating.
-        public const double WavePeriod = 4.2, WaveSpeed = 6, WaveS0 = 17.3, WaveS1 = .2, WaveTall = 1.4, WaveRise = .35, WaveTail = .3, WaveLong = 3, WaveFilm = 3.8;
-        const double WaveBow = .3, WaveSpill = .5, WaveDies = 1, HeapLong = .95, Heap = .22, SpreadS = 15.9;
+        // that takes nobody runs after it. Under the candle's console it is WaveYoung high and grows for WaveGrows down the stair; over the
+        // last WaveDies it bows down into the grating, and at WaveS1 it has all gone through. Towards the pool it is lower, WaveSide of
+        // its height at the balustrade, over which some of it goes (that is a picture: it falls on the rim, where nobody is).
+        public const double WavePeriod = 4.2, WaveSpeed = 6, WaveS0 = 17.3, WaveS1 = .2, WaveTall = 3, WaveRise = .35, WaveTail = .3, WaveLong = 3, WaveFilm = 3.8;
+        public const double WaveYoung = 1.5, WaveGrows = 2.7, WaveDies = 2.1, WaveSide = .72, WaveBow = .3, WaveHeld = .5;
+        public const double WaveBack = 1.25;               // how hollow its back is (1: straight)
+        const double HeldAt = 1.2, HeldLong = 2.4, WaveSpill = .5, WaveSlopes = 1, HeapLong = 1.3, HeapPast = 1.5, Heap = .15, SpreadS = 15.9;
         const int WaveSalt = 0x5C3;
         public static double WaveSeconds => WaveLong / WaveSpeed;
         // Further up the stair than this there is never any wax.
@@ -178,39 +213,96 @@ namespace ChessFight.Network
         public static double WaveUntil(double t, int seed, double s) => WavePeriod - WavePast(t, seed, s);
         public static double WavePast(double t, int seed, double s) => Wrap(WaveSince(t, seed) - (WaveS0 - s) / WaveSpeed, WavePeriod);
 
-        // How high the wax stands `behind` metres behind the wave's front.
-        static double WaveProfile(double behind)
+        // How much of its height there the wave stands `behind` metres behind its front.
+        public static double WaveShare(double behind)
         {
+            const double tail = WaveTail / WaveTall;
             if (behind <= 0 || behind >= WaveFilm) return 0;
-            if (behind < WaveRise) return WaveTall * Smooth(behind / WaveRise);
-            if (behind < WaveLong) return WaveTail + (WaveTall - WaveTail) * Math.Pow(1 - (behind - WaveRise) / (WaveLong - WaveRise), 1.6);
-            return WaveTail * (1 - (behind - WaveLong) / (WaveFilm - WaveLong));
+            if (behind < WaveRise) return Smooth(behind / WaveRise);
+            if (behind < WaveLong) return tail + (1 - tail) * Math.Pow(1 - (behind - WaveRise) / (WaveLong - WaveRise), WaveBack);
+            return tail * (1 - (behind - WaveLong) / (WaveFilm - WaveLong));
         }
 
-        // How high the wax stands over the steps at a place (`wall`: how far out the room's wall is there, for who asks for many
-        // places of one row; `before`: Dry's).
-        public static double WaveHeight(double since, double s, double r) => WaveHeight(since, s, r, WallAt(StairAngle(s)));
+        // How far behind the front's foremost point, in the middle of the stair, it is at a place: a little towards its two sides (WaveBowed),
+        // and by up to WaveHeld where a shell stands in its way: it has to climb that before it falls over the rim (beside it the wave runs
+        // on).
+        public static double WaveBowed(double r, double wall)
+        {
+            double side = (2 * r - StairIn - wall) / (wall - StairIn);
+            return WaveBow * side * side;
+        }
 
-        public static double WaveHeight(double since, double s, double r, double wall, double before = 0)
+        public static double WaveHeldUp(double s, double r)
+        {
+            double lag = 0;
+            int over = (int)Math.Floor(s / ScallopGap);
+            for (int k = Math.Max(0, over - 1); k <= over && k < ScallopCount; k++)
+            {
+                ByScallop(k, s, r, out double c, out double d);
+                double past = d - ScallopCup(c);
+                if (past > 0 && past < HeldLong) lag += WaveHeld * (past < HeldAt ? Smooth(past / HeldAt) : Smooth((HeldLong - past) / (HeldLong - HeldAt))) * Smooth((ScallopHalf + .3 - c) / .8);
+            }
+            return lag;
+        }
+
+        // How far behind the wave's front a place is (what was held up catches up again before the tail), and where, r out, one is `behind`
+        // metres behind it.
+        public static double WavePlace(double front, double behind, double r, double wall)
+        {
+            double least = front + behind + WaveBowed(r, wall), low = least, high = low + WaveHeld;
+            for (int turn = 0; turn < 9; turn++)
+            {
+                double s = (low + high) / 2;
+                if (s - WaveHeldUp(s, r) * (1 - behind / WaveLong) < least) low = s;
+                else high = s;
+            }
+            return (low + high) / 2;
+        }
+
+        // (`behind`: behind its foremost point; the other two for that place)
+        public static double WaveBehind(double behind, double bowed, double held)
+        {
+            behind -= bowed;
+            return behind <= 0 || behind >= WaveLong ? behind : (behind - held) / (1 - held / WaveLong);
+        }
+
+        // How high over the steps the wave's crest goes by at a place (`wall`: how far out the room's wall is there, for who asks for many
+        // places of one row).
+        public static double WaveCrest(double s, double r, double wall)
         {
             if (s <= WaveS1 || s >= WaveS0 + WaveSpill || r < StairIn - RailThick || r > wall + .02) return 0;
-            // The middle of the stream runs ahead of its sides.
-            double side = (2 * r - StairIn - wall) / (wall - StairIn), high = WaveProfile(s - WaveFront(since) - WaveBow * side * side);
-            if (high <= 0) return 0;
+            double high = WaveYoung + (WaveTall - WaveYoung) * Smooth((WaveS0 - s) / WaveGrows);
             high *= Clamp01((s - WaveS1) / WaveDies) * Smooth((WaveS0 + WaveSpill - s) / WaveSpill);
             // It comes down by the wall and spreads over the stair's whole width by SpreadS.
             if (s > SpreadS) high *= Smooth((r - StairIn + .4 - 1.9 * (s - SpreadS) / (WaveS0 - SpreadS)) / .4);
-            // It runs up the balustrade: whoever has got onto that is no safer there.
-            if (r < StairIn + .5) high *= 1 + .2 * Smooth((StairIn + .5 - r) / .5);
-            // It heaps up against the back of the shell it comes to, and leaves the lee of each dry.
-            int below = (int)Math.Floor(s / ScallopGap) - 1;
-            if (below >= 0 && below < ScallopCount)
+            high *= WaveSide + (1 - WaveSide) * Smooth((r - StairIn) / WaveSlopes);
+            // It heaps up on the back of a shell and goes over it.
+            int over = (int)Math.Floor(s / ScallopGap);
+            for (int k = Math.Max(0, over - 1); k <= over && k < ScallopCount; k++)
             {
-                ByScallop(below, s, r, out double c, out double d);
-                double up = ScallopCup(c) - d;
-                if (up > 0 && up < HeapLong) high *= 1 + Heap * Smooth(1 - up / HeapLong) * Smooth((ScallopHalf + .25 - c) / .3);
+                ByScallop(k, s, r, out double c, out double d);
+                double off = ScallopCup(c) - d, far = off > 0 ? off / HeapLong : -off / HeapPast;
+                if (far < 1) high *= 1 + Heap * Smooth(1 - far) * (1 - .5 * Clamp01(c * c / (ScallopHalf * ScallopHalf))) * Smooth((ScallopHalf + .5 - c) / .9);
             }
-            return Math.Min(high, ScallopTall - .08) * (1 - Dry(s, r, before));
+            return high;
+        }
+
+        // How high the wax's face stands over the steps at a place; in a shell's hollow it is over one's head there (WaveRoof).
+        public static double WaveHeight(double since, double s, double r) => WaveHeight(since, s, r, WallAt(StairAngle(s)));
+
+        public static double WaveHeight(double since, double s, double r, double wall)
+        {
+            double behind = s - WaveFront(since);
+            if (behind <= 0 || behind >= WaveFilm + WaveBow) return 0;
+            double share = WaveShare(WaveBehind(behind, WaveBowed(r, wall), WaveHeldUp(s, r)));
+            return share > 0 ? share * WaveCrest(s, r, wall) : 0;
+        }
+
+        // The same as far as it is round something `over` the steps there: none of it under the roof of a shell's hollow.
+        public static double WaveRound(double since, double s, double r, double over)
+        {
+            double high = WaveHeight(since, s, r);
+            return high > 0 && over < WaveRoof(s, r) ? 0 : high;
         }
 
         // ------------------------------------------------------------------ whom it takes
@@ -225,7 +317,7 @@ namespace ChessFight.Network
 
         public static bool WaveTakes(double since, double s, double r, double over)
         {
-            double high = WaveHeight(since, s, r);
+            double high = WaveRound(since, s, r, over);
             return high > WaveCatch && high > over;
         }
 

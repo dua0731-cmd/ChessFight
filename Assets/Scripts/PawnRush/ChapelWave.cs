@@ -9,9 +9,10 @@ namespace ChessFight.PawnRush
     // The great candle over the stair after the font and its waves of hot wax (촛농 물결 층계, R1131 v6, 12-24, "촛농 물결로"). All
     // of it is the shared clock's and the seed's (RoyalChapelRules.Stair), so nothing is sent.
     //   What one sees   the flame flares and the brim swells, the wax runs over and falls down the candle's side, and as it reaches
-    //                   the steps the wave sets off: one sheet drawn over the stair at just the height the rule gives each place at
-    //                   this moment, so it parts at the shells and dies at the grating by itself.
-    //   Whom it takes   (the PC that simulates the characters) whoever's hips are under it: knocked over once a wave, then carried
+    //                   the steps the wave sets off: just as high at each place as the rule has it at this moment, so it goes over the
+    //                   shells, hangs before their hollows and dies at the grating by itself (its shape: ChapelWaveSheet). Near the
+    //                   camera, and before the player's own pawn, the shader thins it (_ChapelOwn: ChapelPawnShade).
+    //   Whom it takes   (the PC that simulates the characters) whoever's hips are in it: knocked over once a wave, then carried
     //                   along, down the stair and round the shells, till it has run on past him.
     // This object lies in the section's frame, as the rule's places do.
     public sealed class ChapelWave : MonoBehaviour
@@ -79,7 +80,7 @@ namespace ChessFight.PawnRush
                 one.Was = hips;
                 one.At = now;
                 Place(hips, out double s, out double r, out double over);
-                double high = RC.WaveHeight(since, s, r);
+                double high = RC.WaveRound(since, s, r, over);
                 if (!(one.In && one.Wave == wave && high > RC.WaveHold && over < Math.Max(high, RC.PawnHips) + .15))
                 {
                     one.In = high > RC.WaveCatch && high > over;
@@ -142,22 +143,10 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ what one sees
 
-        // The sheet's rows lie across the stair: Close ones CloseStep apart about the wave's front, the rest on fixed places of the
-        // stair RowStep apart (so where the shells part it the edge stands still). Its columns: the skirt's foot and head at the
-        // balustrade, then from there to the wall.
-        const int Close = 15, Rows = 47, Across = 30, Columns = Across + 2;
-        const double CloseStep = .06, CloseFrom = -.04, RowStep = .12;
-        const float Sunk = .16f;                              // where there is no wax it lies hidden under the steps
-        // The sheet is drawn from point to point, a hand's width apart: it has to be down so far before a shell's back, or its faces
-        // would come up on the sill's near side, in the hollow. What one misses there the sill and the old wax at the shell's back hide.
-        public const double ShortOfShells = .25;
         const int FallRows = 26, FallAcross = 19;
 
         Mesh wave, curtain;
         Renderer waveLook, curtainLook;
-        readonly Vector3[] at = new Vector3[Rows * Columns], facing = new Vector3[Rows * Columns];
-        readonly Vector2[] uv = new Vector2[Rows * Columns];
-        readonly Color32[] tone = new Color32[Rows * Columns];
         readonly Vector3[] fallAt = new Vector3[FallRows * FallAcross], fallFacing = new Vector3[FallRows * FallAcross];
         readonly Vector2[] fallUv = new Vector2[FallRows * FallAcross];
         readonly Color32[] fallTone = new Color32[FallRows * FallAcross];
@@ -169,10 +158,10 @@ namespace ChessFight.PawnRush
             if (curtain != null) Destroy(curtain);
         }
 
-        void Update() => Show(ObstacleClock.Now);
+        void Update() => Show(ObstacleClock.Now, false);
 
-        // Everything one sees of it at a clock time.
-        public void Show(double now)
+        // Everything one sees of it at a clock time (`all`: also what no camera is looking at).
+        public void Show(double now, bool all = true)
         {
             int seed = Seed;
             double since = RC.WaveSince(now, seed);
@@ -180,15 +169,15 @@ namespace ChessFight.PawnRush
             if (flame != null)
             {
                 float shiver = .05f * Mathf.Sin(t * 8.3f) + .03f * Mathf.Sin(t * 21f), wide = 1f + .3f * flare - shiver * .5f;
-                flame.localScale = new Vector3(wide, 1f + .5f * flare + shiver * (1f + flare), wide);
+                flame.localScale = new Vector3(wide, 1f + .7f * flare + shiver * (1f + flare), wide);
             }
-            if (brim != null) brim.localScale = new Vector3(1f + .06f * swell, .3f + 1.2f * swell + .06f * swell * Mathf.Sin(t * 17f), 1f + .06f * swell);
+            if (brim != null) brim.localScale = new Vector3(1f + .10f * swell, .3f + 1.9f * swell + .08f * swell * Mathf.Sin(t * 17f), 1f + .10f * swell);
             if (sheet != null)
             {
                 if (wave == null) Lay();
                 bool runs = RC.WaveRuns(since);
                 if (waveLook.enabled != runs) waveLook.enabled = runs;
-                if (runs) Pour(since);
+                if (runs && (all || waveLook.isVisible)) Pour(since, RC.WaveNumber(now, seed));
             }
             if (fall != null && way.Length > 1)
             {
@@ -219,44 +208,27 @@ namespace ChessFight.PawnRush
 
         void Lay()
         {
-            wave = Grid("Cue wax wave", Rows, Columns, false);
+            Shape = new ChapelWaveSheet();
+            wave = new Mesh { name = "Cue wax wave" };
+            wave.MarkDynamic();
+            wave.SetVertices(Shape.At);
+            wave.SetTriangles(Shape.Faces, 0, false);
             RC.FontPoint(47, 12, out double x, out double z);
-            wave.bounds = new Bounds(new Vector3((float)x, 3f, (float)z), new Vector3(22f, 9f, 22f));
+            wave.bounds = new Bounds(new Vector3((float)x, 4f, (float)z), new Vector3(24f, 12f, 24f));
             sheet.sharedMesh = wave;
             waveLook = sheet.GetComponent<Renderer>();
         }
 
-        void Pour(double since)
+        // The wave's shape as last drawn (for the checks).
+        public ChapelWaveSheet Shape { get; private set; }
+
+        void Pour(double since, long number)
         {
-            double front = RC.WaveFront(since), rest = Math.Floor((front + CloseFrom + (Close - 1) * CloseStep) / RowStep + 1) * RowStep;
-            for (int i = 0; i < Rows; i++)
-            {
-                double s = i < Close ? front + CloseFrom + i * CloseStep : rest + (i - Close) * RowStep, a = RC.StairAngle(s), sin = RC.Sin(a), cos = RC.Cos(a), wall = RC.WallAt(a), floor = RC.StairY(a);
-                for (int k = 1; k < Columns; k++)
-                {
-                    int q = i * Columns + k;
-                    double r = RC.StairIn + .02 + (wall - RC.StairIn - .02) * Math.Max(0, k - 2) / (Across - 1), high = RC.WaveHeight(since, s, r, wall, ShortOfShells);
-                    at[q] = new Vector3((float)(RC.FontX + r * sin), (float)(floor + (high < .015 ? -Sunk : high)), (float)(RC.FontZ + r * cos));
-                    uv[q] = new Vector2((float)r, (float)(s - front));
-                    tone[q] = new Color32(255, 255, 255, (byte)(255 - 255 * Math.Min(1, high / RC.WaveTall)));
-                }
-                int foot = i * Columns;
-                at[foot] = at[foot + 1];
-                at[foot].y = (float)floor - Sunk;
-                uv[foot] = new Vector2(uv[foot + 1].x - (at[foot + 1].y - at[foot].y), uv[foot + 1].y);
-                tone[foot] = new Color32(255, 255, 255, 255);
-                facing[foot] = facing[foot + 1] = new Vector3((float)-sin, 0f, (float)-cos);
-            }
-            for (int i = 0; i < Rows; i++)
-                for (int k = 2; k < Columns; k++)
-                {
-                    Vector3 up = at[Math.Min(i + 1, Rows - 1) * Columns + k] - at[Math.Max(i - 1, 0) * Columns + k], outward = at[i * Columns + Math.Min(k + 1, Columns - 1)] - at[i * Columns + Math.Max(k - 1, 2)];
-                    facing[i * Columns + k] = Vector3.Cross(up, outward).normalized;
-                }
-            wave.SetVertices(at);
-            wave.SetNormals(facing);
-            wave.SetUVs(0, uv);
-            wave.SetColors(tone);
+            Shape.Fill(since, number);
+            wave.SetVertices(Shape.At);
+            wave.SetNormals(Shape.Facing);
+            wave.SetUVs(0, Shape.Uv);
+            wave.SetColors(Shape.Tone);
         }
 
         void Hang()
@@ -288,7 +260,7 @@ namespace ChessFight.PawnRush
                 {
                     float f = Mathf.Lerp(from, to, i / (FallRows - 1f));
                     var w = Way(f);
-                    float turn = runsOver * Mathf.Deg2Rad + u * w.z, fat = .10f * Mathf.Sqrt(edge) + .035f * Mathf.Cos(u * 17f + f * 6f), sin = Mathf.Sin(turn), cos = Mathf.Cos(turn);
+                    float turn = runsOver * Mathf.Deg2Rad + u * w.z, fat = .20f * Mathf.Sqrt(edge) + .045f * Mathf.Cos(u * 17f + f * 6f), sin = Mathf.Sin(turn), cos = Mathf.Cos(turn);
                     // Its lower end round and thick, its upper end running out thin.
                     fat *= Mathf.Clamp01((to - f) * 14f + .15f) * Mathf.Clamp01((f - from) * 6f + .2f);
                     int q = i * FallAcross + k;

@@ -4,6 +4,8 @@
 // the round shadow straight under each pawn, drawn from the pawns' places (_ChapelPawns, ChapelPawnShade), not from a light.
 //   _Kind picks the pattern; patterns lie in the section's frame (_ChapelFrame), or in the object's own (_Local, a moving piece),
 //   in metres; Glass and Stars read the mesh's uv (metres too: ChapelMason). Sky shows by where one looks, as through a window.
+//   HotWax (the wave down the stair, ChapelWaveSheet) ends where uv.z falls below 0, and is thinned to a fine sieve close to the
+//   camera and before the player's own pawn (_ChapelOwn), so that nobody loses sight of himself in it.
 Shader "ChessFight/Royal Chapel"
 {
     Properties
@@ -38,12 +40,14 @@ Shader "ChessFight/Royal Chapel"
         float _ChapelFramed;
         float4 _ChapelPawns[24];
         float _ChapelPawnCount;
+        // The player's own pawn (xyz: about its middle; w: 1 if there is one).
+        float4 _ChapelOwn;
 
         struct Attributes
         {
             float4 positionOS : POSITION;
             float3 normalOS : NORMAL;
-            float2 uv : TEXCOORD0;
+            float3 uv : TEXCOORD0;
             half4 color : COLOR;
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
@@ -55,7 +59,7 @@ Shader "ChessFight/Royal Chapel"
             float3 n : TEXCOORD1;
             float3 ws : TEXCOORD2;
             float3 nws : TEXCOORD3;
-            float2 uv : TEXCOORD4;
+            float3 uv : TEXCOORD4;
             half4 color : COLOR;
             UNITY_VERTEX_OUTPUT_STEREO
         };
@@ -88,6 +92,24 @@ Shader "ChessFight/Royal Chapel"
                 o.n = o.nws;
             }
             return o;
+        }
+
+        // Where there is no hot wax, and what is left out of it to be seen through (every pass alike).
+        void CutWax(Varyings i)
+        {
+            if (_Kind < 14.5) return;
+            clip(i.uv.z);
+            float3 d = i.ws - _WorldSpaceCameraPos, own = _ChapelOwn.xyz - _WorldSpaceCameraPos;
+            float show = smoothstep(0.5, 1.7, length(d)), far1 = length(own);
+            if (_ChapelOwn.w > 0.5 && far1 > 0.1)
+            {
+                // `along`: how far on the way from the eye to him; `off`: how far beside that line, as it looks where he is.
+                float along = dot(d, own) / (far1 * far1);
+                if (along > 0.02 && along < 0.97) show = min(show, 0.22 + 0.78 * smoothstep(0.55, 1.05, length(d - own * along) / along));
+            }
+            const float4x4 sieve = float4x4(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+            uint2 p = (uint2)i.positionCS.xy & 3;
+            clip(show - (sieve[p.y][p.x] + 0.5) / 16);
         }
         ENDHLSL
 
@@ -375,6 +397,7 @@ Shader "ChessFight/Royal Chapel"
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                CutWax(i);
                 float3 nws = normalize(i.nws) * (front ? 1 : -1), n = normalize(i.n) * (front ? 1 : -1);
                 int kind = (int)(_Kind + 0.5);
                 half3 c = _BaseColor.rgb;
@@ -384,14 +407,14 @@ Shader "ChessFight/Royal Chapel"
                 else if (kind == 4) c = Wood(i.p, n);
                 else if (kind == 5) c = Metal(nws);
                 else if (kind == 6) c = Velvet(nws, i.ws);
-                else if (kind == 7) c = Stars(i.uv, i.p);
-                else if (kind == 8) c = Glass(i.uv);
+                else if (kind == 7) c = Stars(i.uv.xy, i.p);
+                else if (kind == 8) c = Glass(i.uv.xy);
                 else if (kind == 9) return half4(Sky(i.ws), 1);
                 else if (kind == 10) c = Water(i.p);
                 else if (kind == 11) c = Wax(i.p);
                 else if (kind == 12) c = Mosaic(i.p);
-                else if (kind == 14) c = Votive(i.uv, nws, i.ws);
-                else if (kind == 15) c = HotWax(i.uv, 1 - i.color.a);
+                else if (kind == 14) c = Votive(i.uv.xy, nws, i.ws);
+                else if (kind == 15) c = HotWax(i.uv.xy, 1 - i.color.a);
                 else if (kind == 13) c = lerp(_BaseColor.rgb, _ColorB.rgb, noise(i.p.xz * 7 + _Time.y * 0.7) * 0.6 + 0.4 * noise(i.p.zx * 3 - _Time.y * 0.4));
                 c *= i.color.rgb;
                 // Shade: up 1, sideways a little less (walls that meet differ), down least - never darker than that.
@@ -427,10 +450,11 @@ Shader "ChessFight/Royal Chapel"
             ZWrite On ColorMask R
 
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment DepthFrag
             #pragma multi_compile_instancing
-            half DepthFrag(Varyings i) : SV_Target { return i.positionCS.z; }
+            half DepthFrag(Varyings i) : SV_Target { CutWax(i); return i.positionCS.z; }
             ENDHLSL
         }
 
@@ -441,10 +465,11 @@ Shader "ChessFight/Royal Chapel"
             ZWrite On
 
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment NormalFrag
             #pragma multi_compile_instancing
-            half4 NormalFrag(Varyings i) : SV_Target { return half4(NormalizeNormalPerPixel(i.nws), 0); }
+            half4 NormalFrag(Varyings i) : SV_Target { CutWax(i); return half4(NormalizeNormalPerPixel(i.nws), 0); }
             ENDHLSL
         }
     }

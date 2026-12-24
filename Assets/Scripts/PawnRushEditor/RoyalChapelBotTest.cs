@@ -857,6 +857,13 @@ namespace ChessFight.PawnRush.Editor
                 if (NoCapture || turn != 0) return;
                 string name = "waves_" + kind.ToString("00") + "_" + v.what.Replace(" ", "_").Replace(",", "");
                 foreach (float at in new[] { .6f, 1.5f, 2.6f }) Later(washBegan - now + at, name + "_" + (at * 10f).ToString("00"), new Vector3(1.5f, 9.5f, 15.5f), Stand(9.5, 15, 1f), 60f);
+                // As the first of them sees it whose wave it is: the follow camera, five metres down the stair from him, and the window kept open before him.
+                MiniGameBase.LocalDriver = bots[0].Driver;
+                var mine = Stand(wash[0].PlacedS, wash[0].PlacedR, .65f);
+                var back = Toward(Stand(wash[0].PlacedS + 1.0, wash[0].PlacedR, 0f), Stand(wash[0].PlacedS - .5, wash[0].PlacedR, 0f));
+                back.y = 0f;
+                float comes = F((RC.WaveS0 - wash[0].PlacedS) / RC.WaveSpeed);
+                foreach (float at in new[] { -.25f, 0f, .12f, .25f, .45f, .7f }) Later(washBegan - now + comes + at, name + "_mine_" + Mathf.RoundToInt(comes * 100f + at * 100f).ToString("000"), mine + back.normalized * 4.83f + Vector3.up * 1.3f, mine, 60f);
                 return;
             }
             float into = now - washBegan;
@@ -869,7 +876,7 @@ namespace ChessFight.PawnRush.Editor
                 float over = p.y - F(RC.StairY(RC.StairAngle(s))), off = F(RC.WaveS0 - RC.WaveSpeed * into - s), meets = off / (F(RC.WaveSpeed) + v.speed);
                 bot.Feet = OnFeet(bot);
                 if (Mathf.Abs(off) < 1f) w.Top = Mathf.Max(w.Top, over);
-                if (Mathf.Abs(off) < .4f && (RC.Dry(s, r) > .5 || s < RC.WaveS1 + 1.1)) w.Dry = true;
+                if (Mathf.Abs(off) < .4f && (RC.WaveRoof(s, r) > over || s < RC.WaveS1 + 1.1)) w.Dry = true;
                 if (w.Wrong == null && s > 1.7 && s < RC.StairLong && r < RC.StairIn - .15) w.Wrong = "over the balustrade at " + V(p);
                 if (w.Wrong == null && s > 0 && r > RC.StairIn && over < -.35f) w.Wrong = "under the steps at " + V(p);
                 var ahead = root.TransformDirection(Toward(p, Stand(s + 1.5, RC.LaneR(s + 1.5), 0f)));
@@ -895,6 +902,7 @@ namespace ChessFight.PawnRush.Editor
 
         static void WavesDone()
         {
+            MiniGameBase.LocalDriver = null;
             Log("");
             Log("Pawns before the wax waves (" + RC.WaveTall.ToString("0.0", CultureInfo.InvariantCulture) + " m high, " + RC.WaveSpeed + " m/s, one every " + RC.WavePeriod.ToString("0.0", CultureInfo.InvariantCulture) + " s; bots, not people):");
             float At(List<float> a, float share) => a[Mathf.Clamp(Mathf.RoundToInt(share * (a.Count - 1)), 0, a.Count - 1)];
