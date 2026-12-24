@@ -764,5 +764,6 @@ def render(name):
     print("done", name, sum(len(v) for v in k.v.values()), "points", flush=True)
 
 
-for one in WANT or list(SCENES):
-    render(one)
+if __name__ == "__main__":            # chapel_stair_ideas_scenes.py borrows the shapes above
+    for one in WANT or list(SCENES):
+        render(one)

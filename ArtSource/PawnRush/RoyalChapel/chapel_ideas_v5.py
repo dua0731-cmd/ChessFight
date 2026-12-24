@@ -233,15 +233,16 @@ def write(target, height, body):
 
 
 MAKERS = (("slide", card_slide), ("organ", card_organ), ("cradle", card_cradle), ("others", card_others))
-if CARDS:
-    for name, make in MAKERS:
-        out.clear()
-        h = make(0)
-        write(os.path.join(CARDS, f"card_{name}.svg"), h, list(out))
-out.clear()
-y = 0
-for i, (_, make) in enumerate(MAKERS):
-    y += make(y) + 40
-FOOT = "2026-12-24 · R1131 제안서 3.14의 그림. 단순한 도형으로 그린 생각 그림이고 게임을 찍은 것이 아니다. 숫자는 손으로 만든 모형의 셈이고 사람이 달려 본 것이 아니다."
-text(34, y + 14, FOOT, 24, DIM)
-write(TARGET, y + 50, list(out))
+if __name__ == "__main__":            # chapel_stair_ideas.py borrows the drawing above
+    if CARDS:
+        for name, make in MAKERS:
+            out.clear()
+            h = make(0)
+            write(os.path.join(CARDS, f"card_{name}.svg"), h, list(out))
+    out.clear()
+    y = 0
+    for i, (_, make) in enumerate(MAKERS):
+        y += make(y) + 40
+    FOOT = "2026-12-24 · R1131 제안서 3.14의 그림. 단순한 도형으로 그린 생각 그림이고 게임을 찍은 것이 아니다. 숫자는 손으로 만든 모형의 셈이고 사람이 달려 본 것이 아니다."
+    text(34, y + 14, FOOT, 24, DIM)
+    write(TARGET, y + 50, list(out))
