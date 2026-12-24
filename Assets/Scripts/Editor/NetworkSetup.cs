@@ -223,9 +223,10 @@ namespace ChessFight.Editor
                                                             "\n" + line + "\n\n" + File.ReadAllText(path).Trim())) + "\n");
         }
 
-        // The names in the build for Steam: the window's title, the exe's properties, and the folder and registry key a player's
-        // settings are kept under. They must not change after the release, or every player's settings are gone. The test builds
-        // keep the project's (ChessFighter), so a tester's settings stay and the two kinds do not mix.
+        // The names in the build for Steam: the window's title and the folder and registry key a player's settings are kept under
+        // (the exe's own properties stay empty: Unity fills in no name there). They must not change after the release, or every
+        // player's settings are gone. The test builds keep the project's (ChessFighter), so a tester's settings stay and the two
+        // kinds do not mix.
         // NOT DECIDED by the team yet (WORKPLAN_UI_BOTS_STEAM.md 4-4): taken from the logo in the lobby until then.
         const string StoreCompany = "Chess Fight", StoreProduct = "Chess Fight";
         // The exe's picture, for the build for Steam alone: a draft of 12-25 from the game's own pawn, not picked by the user yet.

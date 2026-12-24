@@ -83,6 +83,9 @@ namespace ChessFight.Editor
             foreach (string name in Classes) Look("the class", name, ours, Name(name));
             foreach (string text in Texts) Look("the text", "\"" + text + "\"", ours, Encoding.Unicode.GetBytes(text));
             if (secret != null && secret.Length > 0) Look("the play records' secret", "(" + secret.Length + " bytes)", dlls, secret);
+            foreach (string name in StoreAssemblyFilter.LeftOut)
+                if (dlls.Any(d => string.Equals(d.name, name, StringComparison.OrdinalIgnoreCase))) problems.Add(name + " is in it: the game does not use it (StoreAssemblyFilter)");
+                else missed.Add(name);
             foreach (string name in ArgumentReaders)
                 foreach (var dll in ours.Where(d => d.name != InviteReader && Has(d.bytes, Name(name))))
                     problems.Add(dll.name + " reads the start arguments itself (" + name + "): it has to ask BuildKind.TestArguments");
