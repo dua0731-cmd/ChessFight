@@ -148,7 +148,7 @@ namespace ChessFight.PawnRush
         // JY-gfx: on marble in morning light, gold light added to white is white. There the chevrons are laid over the
         // stone instead, in the deeper gold of the other maps' way decals; the texture's soft halo then shades the stone
         // round them. The same quads, texture and material: only how they are blended.
-        static readonly Color Leaf = new Color(1.5f, .62f, .045f, 1f);
+        static readonly Color Leaf = new Color(1.05f, .68f, .1f, 1f);
         bool laid;
 
         sealed class Run { public Vector3 from, dir; public float length; public readonly List<Renderer> quads = new List<Renderer>(); }

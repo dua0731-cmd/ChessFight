@@ -47,9 +47,9 @@ namespace ChessFight.PawnRush
         float sky = -1f, dark;
         // Not one of the mixer's: only the same easing over the same metres as the hall's look.
         readonly ZoneLight fade = new ZoneLight();
-        // The pieces' shader (CFCharacter) looks the windows up itself, and the floors' (Gfx Lit) for where not to glare.
+        // The pieces' shader (CFCharacter) looks the windows up itself; the floors' (Gfx Lit) asks only whether it shines.
         static readonly int SunId = Shader.PropertyToID("_HallSun"), SunMatrixId = Shader.PropertyToID("_HallSunMatrix"),
-            SunCookieId = Shader.PropertyToID("_HallSunCookie"), SunShareId = Shader.PropertyToID("_HallSunShare");
+            SunCookieId = Shader.PropertyToID("_HallSunCookie");
 
         /// <summary>Made with the hall, the windows' picture too (share: as Drive's): nothing is worked out on the way in.</summary>
         public void Build(Bounds hall, Renderer lid, float share)
@@ -87,6 +87,7 @@ namespace ChessFight.PawnRush
         // ceiling, the floor, the rig's lid - cast its shadows.
         void Mark()
         {
+            arrows = GetComponentInChildren<BanquetWayArrows>(true);
             foreach (var r in GetComponentsInChildren<Renderer>(true))
             {
                 if (r is ParticleSystemRenderer) continue;
@@ -185,13 +186,12 @@ namespace ChessFight.PawnRush
         {
             if (sun == null) return;
             if (on && strength > 0f && share != sky) MakeCookie(share);
-            // On a floor this bright the way's gold chevrons are read only laid over it.
-            if (arrows == null) TryGetComponent(out arrows);
-            if (arrows != null) arrows.Lay(on && strength > 0f);
             float w = on ? fade.Ease(ZoneLight.Inside(transform, hall, SectionCorridor.Length)) : fade.Ease(0f);
             sun.intensity = strength * w;
             if (sun.intensity > .001f && !sun.enabled) Mark();
             sun.enabled = sun.intensity > .001f;
+            // On a floor this bright the way's gold chevrons are read only laid over it.
+            if (arrows != null) arrows.Lay(sun.enabled);
 
             // Out all the way, the scene's sun leaves the frame's lights (or it would still be the main one, at no strength);
             // it is back the moment it has any.
@@ -217,7 +217,6 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalVector(SunId, to);
             Shader.SetGlobalMatrix(SunMatrixId, Matrix4x4.TRS(new Vector3(.5f, .5f, 0f), Quaternion.identity, new Vector3(1f / Size, 1f / Size, 1f)) * at.worldToLocalMatrix);
             Shader.SetGlobalTexture(SunCookieId, cookie);
-            Shader.SetGlobalFloat(SunShareId, sky);
         }
 
         void Forget()

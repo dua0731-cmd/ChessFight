@@ -4,13 +4,15 @@
 #     state   what the copy is on, what is free, whether a Unity is open on it
 #     put     the version into the copy: none (before the lighting), current (the one in the review build), new (this branch)
 #     shots   pictures of what is in now       [-Tune "a:GrandBanquetHall.WashScale=0;b:..."] [-Spots enter,table]
+#             -Tune parts: the light as it is (a), then in a straight grade all of it (k) and each part of it alone
 #     time    what a frame costs with it       (60 frames at each spot, waited out on the GPU)
 #     film    a run through the hall with it   (30 pictures a second; an MP4 too where -Ffmpeg or the path has one)
+#     mix     every look of one shots run (its -Tag and -Tune again), small, on a few big sheets: to add lights up elsewhere
 #     jpg     every picture as a JPG, a sheet of all the spots for each version (and look) and a page of them all, for
 #             looking at elsewhere
 #     back    the copy as it was found
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('state', 'put', 'shots', 'time', 'film', 'jpg', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('state', 'put', 'shots', 'time', 'film', 'mix', 'jpg', 'back')][string]$Run,
     [ValidateSet('none', 'current', 'new')][string]$Version = 'new',
     [string]$Tag = '',
     [string]$Tune = '',
@@ -29,6 +31,24 @@ $tool = 'Assets/Scripts/PawnRushEditor/GfxShots.cs'
 $order = 'enter,passage,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after,top,wide'
 New-Item -ItemType Directory -Force -Path $here, $saved | Out-Null
 if (-not $Tag) { $Tag = $Version }
+if ($Tune -eq 'parts') {
+    # The straight grade: one stop down, no contrast, no added colour, no bloom (GameGrade.CourseColour mixes the looks' own
+    # with the outdoors'). Of the sun a trace stays on, so the floors are as with it.
+    $straight = 'Exposure=-1.857', 'Contrast=-59.5', 'Saturation=-45', 'BloomIntensity=0'
+    $dark = @{ Indoor = '0'; SideScale = '0'; MorningSun = '.002'; PlanScale = '0'; FixtureBoost = '0' }
+    $parts = @([pscustomobject]@{ Name = 'z'; On = @{} }, [pscustomobject]@{ Name = 'amb'; On = @{ Indoor = '1' } })
+    foreach ($i in 0..4) { $parts += [pscustomobject]@{ Name = "s$i"; On = @{ SideScale = '1'; Sides = ((0..4 | ForEach-Object { [int]($_ -eq $i) }) -join '|') } } }
+    $parts += [pscustomobject]@{ Name = 'u'; On = @{ MorningSun = '2'; MorningSky = '1' } }, [pscustomobject]@{ Name = 'p'; On = @{ MorningSun = '2'; MorningSky = '0' } }, [pscustomobject]@{ Name = 'fix'; On = @{ FixtureBoost = '1' } }
+    $lines = @('door', 'Morning through'), @('screen', 'The first screen'), @('crown', 'Great chandelier over'), @('vault', 'Great chandelier on'), @('orch', 'Orchestra'), @('gal', 'King'), @('chk', 'Chocolate key'), @('che', 'Chocolate edge'), @('tab', 'Sun given back'), @('arch', 'The royal balcony'), @('sco', 'Sconce')
+    foreach ($line in $lines) { $parts += [pscustomobject]@{ Name = $line[0]; On = @{ PlanScale = '1'; only = $line[1] } } }
+    $made = @('a:', ('k:' + (($straight | ForEach-Object { 'GrandBanquetHall.' + $_ }) -join ',')))
+    foreach ($part in $parts) {
+        $keys = @{} + $dark
+        foreach ($k in @($part.On.Keys)) { $keys[$k] = $part.On[$k] }
+        $made += $part.Name + ':' + ((@($straight) + @($keys.Keys | Sort-Object | ForEach-Object { $_ + '=' + $keys[$_] }) | ForEach-Object { 'GrandBanquetHall.' + $_ }) -join ',')
+    }
+    $Tune = $made -join ';'
+}
 
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
 function Say([string]$t) { $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t; Write-Host $line; Add-Content -LiteralPath (Join-Path $here 'pass.txt') -Value $line -Encoding UTF8 }
@@ -118,6 +138,38 @@ switch ($Run) {
             Say ('film_' + $Tag + '.mp4, ffmpeg said ' + $LASTEXITCODE)
         }
         else { Say 'no ffmpeg here: the frames only' }
+    }
+    'mix' {
+        # Tiles with no gap and no writing, spot by spot, each spot's looks in -Tune's order; mix_<tag>.txt says which is which.
+        Add-Type -AssemblyName System.Drawing
+        $to = Join-Path $here 'jpg'
+        New-Item -ItemType Directory -Force -Path $to | Out-Null
+        $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+        $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
+        $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 95L
+        $looks = @($Tune -split ';' | ForEach-Object { ($_ -split ':')[0].Trim() } | Where-Object { $_ })
+        $tiles = @(foreach ($spot in ($order -split ',')) { foreach ($look in $looks) {
+            $png = Join-Path $here ('shots\' + $Tag + '\2-4_GrandBanquetHall_' + $spot + '_' + $Tag + '_' + $look + '.png')
+            if (Test-Path -LiteralPath $png) { [pscustomobject]@{ Spot = $spot; Look = $look; File = $png } }
+        } })
+        $w = 480; $h = 270; $across = 8; $down = 6
+        $list = @("$w $h $across $down")
+        for ($n = 0; $n * $across * $down -lt $tiles.Count; $n++) {
+            $sheet = New-Object System.Drawing.Bitmap ($across * $w), ($down * $h), ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+            $draw = [System.Drawing.Graphics]::FromImage($sheet)
+            $draw.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $draw.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+            for ($i = 0; $i -lt $across * $down -and $n * $across * $down + $i -lt $tiles.Count; $i++) {
+                $tile = $tiles[$n * $across * $down + $i]
+                $image = [System.Drawing.Image]::FromFile($tile.File)
+                try { $draw.DrawImage($image, (New-Object System.Drawing.Rectangle (($i % $across) * $w), ([int][math]::Floor($i / $across) * $h), $w, $h)) } finally { $image.Dispose() }
+                $list += "$n $i $($tile.Spot) $($tile.Look)"
+            }
+            $draw.Dispose()
+            try { $sheet.Save((Join-Path $to ('mix_' + $Tag + '_' + $n + '.jpg')), $codec, $quality) } finally { $sheet.Dispose() }
+        }
+        Set-Content -LiteralPath (Join-Path $to ('mix_' + $Tag + '.txt')) -Value $list -Encoding UTF8
+        Say ('' + $tiles.Count + ' tiles on ' + $n + ' sheets, mix_' + $Tag + ' in ' + $to)
     }
     'jpg' {
         Add-Type -AssemblyName System.Drawing

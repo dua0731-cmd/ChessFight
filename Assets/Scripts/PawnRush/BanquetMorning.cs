@@ -34,14 +34,15 @@ namespace ChessFight.PawnRush
             var look = GfxMapLights.Course2Default.Look.Copy("Grand banquet hall");
             look.SunInside = 0f;                             // the hall has its own (BanquetSunlight)
             look.BlendMetres = SectionCorridor.Length;       // the open-air game before either doorway keeps the scene's
-            look.Indoor = .5f;
-            look.Bounce = .75f;
+            look.Indoor = .42f;
+            look.Bounce = .8f;
             look.Sides = new[]
             {
-                (new Vector3(.35f, 1f, .3f), new Color(.88f, .94f, 1f), .15f),     // the sky in the windows of the sun's side
-                (new Vector3(0f, .1f, -1f), new Color(1f, .97f, .93f), .36f),      // the south wall and its loft
-                (new Vector3(-1f, .1f, 0f), new Color(1f, .96f, .9f), .22f),       // the west wall, opposite the sun
-                (new Vector3(0f, -1f, 0f), new Color(1f, .94f, .85f), .2f),        // the marble floor
+                (new Vector3(.35f, 1f, .3f), new Color(.88f, .94f, 1f), .13f),     // the sky in the windows of the sun's side
+                (new Vector3(0f, .1f, -1f), new Color(1f, .97f, .93f), .32f),      // the south wall and its loft
+                (new Vector3(-1f, .1f, 0f), new Color(1f, .96f, .9f), .2f),        // the west wall, opposite the sun
+                (new Vector3(1f, .1f, .2f), new Color(1f, .95f, .88f), .2f),       // the sunlit table and the wall behind it
+                (new Vector3(0f, -1f, 0f), new Color(1f, .94f, .85f), .18f),       // the marble floor
             };
             look.Contrast = 22f;
             look.Saturation = 20f;                           // with the halls' lift: the outdoors' own colour strength
@@ -53,7 +54,7 @@ namespace ChessFight.PawnRush
         // The sun a little over the outdoors' own: in a hall the eye has opened to, and half of it goes into the glass.
         public static GfxMapLights.Rig Rig() => new GfxMapLights.Rig
         {
-            LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = GameSky.SunIntensity * 1.35f, MorningSky = .155f,
+            LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = GameSky.SunIntensity * 1.5f, MorningSky = .11f,
         };
 
         public static List<GfxMapLights.Fixture> Plan()
@@ -65,29 +66,24 @@ namespace ChessFight.PawnRush
                     Aim = aim, Angle = angle, Inner = inner, Range = range, Intensity = intensity, Color = color });
 
             // The first look: the doorway's daylight, and candlelight down the walnut screen the players walk up to.
-            Spot("daylight", "Morning through the doorway", V(0f, 5f, -1.5f), default, 1, V(0f, -.35f, 1f), 130f, 60f, 16f, 18f, Day);
+            Spot("daylight", "Morning through the doorway", V(0f, 5f, -1.5f), default, 1, V(0f, -.35f, 1f), 130f, 60f, 16f, 12f, Day);
             Spot("wash", "The first screen", V(-3f, 6.8f, 3.2f), V(11f, 6.8f, 3.2f), 4, V(0f, -1f, .7f), 104f, 40f, 8.5f, 26f, Candle);
 
             // The feast: the waltz under the great chandelier and its glow on the vault, the orchestra, the king's table.
-            // (Its pool from six places round its ring: one bright lamp drew one white blot on the polished floor.)
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i * Mathf.PI / 3f, r = GrandBanquetHallBuilder.GreatR;
-                Spot("general", "Great chandelier over the waltz", V(r * Mathf.Cos(a), 16f, GrandBanquetHallBuilder.GreatZ + r * Mathf.Sin(a)), default, 1,
-                    V(0f, -1f, 0f), 130f, 50f, 30f, 26f, Crown);
-            }
-            Spot("uplight", "Great chandelier on the vault", V(0f, 24.5f, GrandBanquetHallBuilder.GreatZ), default, 1, V(0f, 1f, 0f), 150f, 60f, 22f, 75f, Crown);
+            Spot("general", "Great chandelier over the waltz", V(0f, 16f, GrandBanquetHallBuilder.GreatZ), default, 1, V(0f, -1f, 0f), 130f, 50f, 30f, 120f, Crown);
+            Spot("uplight", "Great chandelier on the vault", V(0f, 24.5f, GrandBanquetHallBuilder.GreatZ), default, 1, V(0f, 1f, 0f), 150f, 60f, 22f, 60f, Day);
             Spot("general", "Orchestra", V(-15f, 22f, 39f), default, 1, V(-.6f, -1f, 0f), 80f, 40f, 26f, 300f, Candle);
-            // The gallery before the king's table lies in the table's own shade all morning: its candles light it.
+            // The gallery before the king's table lies in the table's own shade all morning: its candles light the floor there
+            // (and only the foot of its white cloth, or that would be the brightest thing on the way).
             foreach (float x in new[] { -21f, 9f })
-                Spot("general", "The king's candles over the gallery", V(x, 17f, 59.4f), V(x + 12f, 17f, 59.4f), 3, V(0f, -1f, .25f), 130f, 60f, 12f, 13f, Candle);
+                Spot("general", "King's candles over the gallery", V(x, 17f, 58.9f), V(x + 12f, 17f, 58.9f), 3, V(0f, -1f, 0f), 76f, 40f, 12f, 20f, Candle);
 
-            // The chocolate: a low warm key across its glossy sides from where the players come, a cool edge from behind.
-            Spot("accent", "The chocolate fountain", V(-19.5f, 13f, 18.5f), default, 1, V(-8.2f, -2.2f, -9.3f), 60f, 30f, 24f, 190f, Candle);
-            Spot("accent", "The chocolate fountain's edge", V(-31.2f, 18.6f, 3.6f), default, 1, V(3.5f, -6.6f, 5.6f), 70f, 30f, 14f, 60f, Day);
+            // The chocolate: a low key across its glossy sides from where the players come, a cool edge from behind.
+            Spot("accent", "Chocolate key", V(-19.5f, 13f, 18.5f), default, 1, V(-8.2f, -2.2f, -9.3f), 60f, 30f, 24f, 110f, Day);
+            Spot("accent", "Chocolate edge", V(-31.2f, 18.6f, 3.6f), default, 1, V(3.5f, -6.6f, 5.6f), 70f, 30f, 14f, 60f, Day);
 
             // Where the sun lies on the white cloth, the cloth lights the guests and the silver from below.
-            Spot("bounce", "The sun given back by the long table", V(15.8f, 4.55f, 25f), V(15.8f, 4.55f, 45f), 3, V(0f, 1f, 0f), 150f, 60f, 9f, 2.5f, Day);
+            Spot("bounce", "Sun given back by the long table", V(15.8f, 4.55f, 25f), V(15.8f, 4.55f, 45f), 3, V(0f, 1f, 0f), 150f, 60f, 9f, 2.5f, Day);
 
             // The way out: level at the arch, so none of it glares from the balcony's floor.
             Spot("accent", "The royal balcony's arch, the way out", V(0f, 27.5f, 57f), default, 1, V(0f, -.17f, 1f), 56f, 36f, 26f, 200f, Day);

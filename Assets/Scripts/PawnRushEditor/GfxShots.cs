@@ -684,6 +684,7 @@ namespace ChessFight.PawnRush.Editor
             }
 
             static Dictionary<string, object> mapBase;
+            static readonly Dictionary<GfxMapLights.Fixture, float> planBase = new Dictionary<GfxMapLights.Fixture, float>();
 
             // MG_F_ClockworkBallroom.Indoor=.7 or WarRoom.GoalColor=1|.8|.5: one number of a map's look
             // (GameCourses.Look) or rig (GfxMapLights.Rig) for this look; every number not given goes back to how the run
@@ -714,9 +715,23 @@ namespace ChessFight.PawnRush.Editor
                                 else if (f.FieldType == typeof(Color)) value = new Color(P(0), P(1), P(2), 1f);
                                 else if (f.FieldType == typeof(Vector3)) value = new Vector3(P(0), P(1), P(2));
                                 else if (f.FieldType == typeof(string)) value = text;
+                                // Sides=1|0|0: each side's light times its number.
+                                else if (f.FieldType == typeof((Vector3, Color, float)[]))
+                                    value = (((Vector3 from, Color color, float strength)[])value).Select((side, i) => (side.from, side.color, side.strength * (i < parts.Length ? P(i) : 0f))).ToArray();
                             }
                             f.SetValue(o, value);
                         }
+                // GrandBanquetHall.only=Orchestra|Sconce: of its light plan the lines whose note starts so, and no other.
+                foreach (var m in GfxMapLights.Maps)
+                {
+                    if (m.Plan == null) continue;
+                    var only = s.TryGetValue(m.Key + ".only", out var notes) ? notes.Split('|') : null;
+                    foreach (var line in m.Plan)
+                    {
+                        if (!planBase.TryGetValue(line, out float was)) planBase[line] = was = line.Intensity;
+                        line.Intensity = only == null || only.Any(n => line.Note.StartsWith(n, System.StringComparison.Ordinal)) ? was : 0f;
+                    }
+                }
                 GameCourses.Refresh();
             }
 
@@ -729,14 +744,18 @@ namespace ChessFight.PawnRush.Editor
             {
                 if (section.GetComponent<GrandBanquetHallSection>() == null) yield break;
                 var p = section.InverseTransformPoint(cam.transform.position);
-                if (Mathf.Abs(p.x) > 32f || p.y < 0f || p.y > 34f || p.z < 0f || p.z > 72f || reflected == look) yield break;
+                if (Mathf.Abs(p.x) > 32f || p.y < 0f || p.y > 34f || p.z < -8f || p.z > 72f || reflected == look) yield break;
                 reflected = look;
+                // From the hall's middle: the first views look in from the doorway, where the game has not taken it yet.
+                var (at, way) = (cam.transform.position, cam.transform.rotation);
+                cam.transform.position = section.TransformPoint(new Vector3(0f, 15f, 36f));
                 yield return null;   // the look's light in, then the picture of it
                 foreach (var own in section.GetComponentsInChildren<ReflectionProbe>(true))
                     if (own.name == "Banquet hall reflection") own.enabled = false;
                 ZoneLight.Instant = false;
                 for (int i = 0; i < 24; i++) yield return null;
                 ZoneLight.Instant = true;
+                cam.transform.SetPositionAndRotation(at, way);
             }
 
             bool probeOn;
