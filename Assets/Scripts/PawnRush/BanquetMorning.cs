@@ -12,8 +12,8 @@ namespace ChessFight.PawnRush
     ///              a share of it everywhere, so every pawn, chair and candlestick stands in a shadow of its own;
     ///   the fill   what the cream walls and the marble floor give back (Look.Sides), as part of the ambient light: from the
     ///              south wall above all, for the way runs into the sun and the players see everything from its shaded side.
-    ///              The shade stays cool and quiet - blue from the sky, near white from the walls, warm only from the sunlit
-    ///              floor - so that the warm panes stand out of it and no wall goes yellow; and it costs nothing to draw;
+    ///              The shade is cool, just enough that the cream marble and the cloths read white in it: what is warm is the
+    ///              sun in the panes and the flames, never the whole picture. And it costs nothing to draw;
     ///   the flames warm only where something burns, small and few: the first screen by the doorway, the orchestra, the
     ///              dessert buffet, the great chandelier's pool on the waltz and its glow on the vault, the sconces;
     ///   the goal   the royal balcony's arch, the brightest upright thing in the hall.
@@ -37,21 +37,22 @@ namespace ChessFight.PawnRush
             var look = GfxMapLights.Course2Default.Look.Copy("Grand banquet hall");
             look.SunInside = 0f;                             // the hall has its own (BanquetSunlight)
             look.BlendMetres = SectionCorridor.Length;       // the open-air game before either doorway keeps the scene's
-            look.Indoor = .42f;
+            look.Indoor = .4f;
             look.Bounce = .8f;
+            look.BounceTint = new Color(.91f, 1f, 1.19f);    // the hall's stone is cream already: lit by white light it goes yellow
             look.Sides = new[]
             {
                 (new Vector3(.35f, 1f, .3f), new Color(.7f, .87f, 1.08f), .05f),   // the sky in the windows of the sun's side
-                (new Vector3(0f, .1f, -1f), new Color(.96f, .98f, 1f), .205f),     // the south wall and its loft, in the shade
-                (new Vector3(-1f, .1f, 0f), new Color(1f, .975f, .94f), .16f),     // the west wall, opposite the sun
-                (new Vector3(1f, .1f, .2f), new Color(1f, .96f, .9f), .175f),      // the sunlit table and the wall behind it
-                (new Vector3(0f, -1f, 0f), new Color(1f, .93f, .84f), .19f),       // the marble floor
+                (new Vector3(0f, .1f, -1f), new Color(.92f, .98f, 1.06f), .22f),   // the south wall and its loft, in the shade
+                (new Vector3(-1f, .1f, 0f), new Color(.96f, .98f, 1f), .16f),      // the west wall, opposite the sun
+                (new Vector3(1f, .1f, .2f), new Color(1f, .97f, .93f), .16f),      // the sunlit table and the wall behind it
+                (new Vector3(0f, -1f, 0f), new Color(1f, .96f, .92f), .18f),       // the marble floor
             };
-            // A look's grade is mixed into the outdoors' (GameGrade.CourseColour). These come out at exposure +.4, contrast 14 and
-            // saturation 18: softer than outdoors, for the hall's own light has the contrast (sun and shade) already.
-            look.Exposure = .143f;
-            look.Contrast = -15.75f;
-            look.Saturation = 0f;
+            // A look's grade is mixed into the outdoors' (GameGrade.CourseColour). These come out at exposure +.5, contrast 24 and
+            // saturation 16: a little softer than outdoors, for the hall's own light has the contrast (sun and shade) already.
+            look.Exposure = .286f;
+            look.Contrast = 15.5f;
+            look.Saturation = -5f;
             look.BloomIntensity = .35f;
             look.BloomThreshold = 1.1f;
             return look;
@@ -60,8 +61,8 @@ namespace ChessFight.PawnRush
         // The sun well over the outdoors' own: the eye has opened to a hall, so what the windows let in is dazzling there.
         public static GfxMapLights.Rig Rig() => new GfxMapLights.Rig
         {
-            LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = GameSky.SunIntensity * 2.35f, MorningSky = .09f,
-            FloorHone = .7f, GoldSatin = .75f, GoldShine = 1.25f,
+            LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = GameSky.SunIntensity * 2.9f, MorningSky = .067f,
+            FloorHone = .7f, GoldSatin = .75f, GoldTint = new Color(1.2f, 1.42f, 3.2f),
         };
 
         public static List<GfxMapLights.Fixture> Plan()

@@ -162,10 +162,10 @@ Shader "ChessFight/Character"
             }
 
             // What of a light comes to this point of the hall (1 for any light but the hall's own sun).
-            half ThroughWindows(Light light, half part, float3 positionWS)
+            half3 ThroughWindows(Light light, half part, float3 positionWS)
             {
                 [branch] if (_HallSun.w != part || dot(light.direction, _HallSun.xyz) < 0.9999) return 1;
-                return SAMPLE_TEXTURE2D_LOD(_HallSunCookie, sampler_HallSunCookie, mul(_HallSunMatrix, float4(positionWS, 1)).xy, 0).r;
+                return SAMPLE_TEXTURE2D_LOD(_HallSunCookie, sampler_HallSunCookie, mul(_HallSunMatrix, float4(positionWS, 1)).xy, 0).rgb;
             }
 
             half4 frag(Varyings i) : SV_Target

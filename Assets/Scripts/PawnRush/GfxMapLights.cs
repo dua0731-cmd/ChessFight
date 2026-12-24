@@ -55,9 +55,11 @@ namespace ChessFight.PawnRush
             /// at the players' feet; honed, it shows the same light wide and soft. Like the gold's finish it comes with the camera
             /// (over the look's own distance), for other maps wear the same materials.</summary>
             public float FloorHone = 1f;
-            /// <summary>The map's gold (its materials named so) times these: its own smoothness (satin: a wide soft shine that does
-            /// not go black where it mirrors dark wood) and how much of the room it gives back.</summary>
-            public float GoldSatin = 1f, GoldShine = 1f;
+            /// <summary>The map's gold (its materials named so): its own smoothness times GoldSatin (a wide soft shine that does not
+            /// go black where it mirrors dark wood), its colour times GoldTint (in linear light, and past 1 too: a metal's colour
+            /// is all it gives back of the room, and gold with next to no blue in it turns lemon in the sun).</summary>
+            public float GoldSatin = 1f;
+            public Color GoldTint = Color.white;
             /// <summary>A floor to change: the material named FloorFrom (its name without " (Gfx)") becomes FloorTo (a
             /// material in Resources/PawnRushMiniGames/Materials, the swatch family's; empty keeps it), times FloorTint.</summary>
             public string FloorFrom = "", FloorTo = "";
@@ -432,9 +434,10 @@ namespace ChessFight.PawnRush
         readonly List<(Renderer renderer, int slot, Material original)> floorSlots = new List<(Renderer, int, Material)>();
         string floorKey = "", floorFrom = "";
         Material floorMade;
-        // The gold (Rig.GoldSatin, GoldShine) and how it is now.
+        // The gold (Rig.GoldSatin, GoldTint) and how it is now.
         readonly HashSet<Material> gold = new HashSet<Material>();
-        Vector2 gilt = Vector2.one;
+        float satin = 1f;
+        Color gilt = Color.white;
         // The section's box, and how much of the floors' and the gold's finish is on (the camera in it: all).
         Bounds area;
         float finish;
@@ -473,7 +476,7 @@ namespace ChessFight.PawnRush
             if (shadowsBack.Count > 0) s += $"; shadows back on {shadowsBack.Count} parts";
             if (glows.Count > 0) s += $"; {glows.Count} parts glowing";
             if (floors.Count > 0 && map.Rig.FloorHone != 1f) s += string.Format(inv, "; {0} floor materials honed x{1:0.00}", floors.Count, map.Rig.FloorHone);
-            if (gilt != Vector2.one) s += string.Format(inv, "; {0} gold materials satin x{1:0.00}, shine x{2:0.00}", gold.Count, gilt.x, gilt.y);
+            if (gold.Count > 0 && satin != 1f) s += string.Format(inv, "; {0} gold materials satin x{1:0.00}, colour x{2:0.00} {3:0.00} {4:0.00}", gold.Count, satin, gilt.r, gilt.g, gilt.b);
             if (moon != null)
                 s += string.Format(inv, "; moon at {0} ({1}), {2:0.0} m wide, through {3}, way {4}", moon.transform.position, moon.enabled ? "on" : "off",
                     moon.transform.lossyScale.x, MoonThrough, MoonWay);
@@ -988,18 +991,17 @@ namespace ChessFight.PawnRush
             return own;
         }
 
-        // The gold as the rig wants it. A metal's colour is what it mirrors, so `shine` goes on that (in linear light).
-        void Gild(float satin, float shine)
+        // The gold as the rig wants it (the tint is in linear light, a material's colour is not).
+        void Gild(float satin, Color tint)
         {
-            if (gilt.x == satin && gilt.y == shine) return;
-            gilt = new Vector2(satin, shine);
-            float up = Mathf.LinearToGammaSpace(shine);
+            if (this.satin == satin && gilt.r == tint.r && gilt.g == tint.g && gilt.b == tint.b) return;
+            (this.satin, gilt) = (satin, tint);
             foreach (var m in gold)
             {
                 if (m == null) continue;
                 var (smooth, colour) = AsMade(m);
                 m.SetFloat(SmoothnessId, smooth * satin);
-                m.SetColor(BaseColorId, new Color(colour.r * up, colour.g * up, colour.b * up, colour.a));
+                m.SetColor(BaseColorId, new Color(colour.r * Mathf.LinearToGammaSpace(tint.r), colour.g * Mathf.LinearToGammaSpace(tint.g), colour.b * Mathf.LinearToGammaSpace(tint.b), colour.a));
             }
         }
 
@@ -1297,7 +1299,7 @@ namespace ChessFight.PawnRush
             // The materials outlive the section (in the editor they are the project's own files).
             foreach (var kv in floors)
                 if (kv.Key != null) kv.Key.SetFloat(SmoothnessId, kv.Value);
-            Gild(1f, 1f);
+            Gild(1f, Color.white);
             GfxBaked.Set(transform, false);
             if (tracery != null) Destroy(tracery);
         }
@@ -1353,7 +1355,7 @@ namespace ChessFight.PawnRush
             float part = on ? finish : 0f;
             foreach (var kv in floors)
                 if (kv.Key != null) kv.Key.SetFloat(SmoothnessId, Mathf.Max(kv.Value * Mathf.Lerp(1f, rig.FloorHone, part), on ? rig.FloorGloss : 0f));
-            Gild(Mathf.Lerp(1f, rig.GoldSatin, part), Mathf.Lerp(1f, rig.GoldShine, part));
+            Gild(Mathf.Lerp(1f, rig.GoldSatin, part), Color.LerpUnclamped(Color.white, rig.GoldTint, part));
             foreach (var (r, mode) in glass)
                 if (r != null) r.shadowCastingMode = on && rig.ClearGlass ? ShadowCastingMode.Off : mode;
         }

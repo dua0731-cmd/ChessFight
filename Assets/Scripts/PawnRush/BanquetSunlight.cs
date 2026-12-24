@@ -11,7 +11,8 @@ namespace ChessFight.PawnRush
     /// in there: its shadows end 40 m from the camera and past them the shut hall would stand in full sun
     /// (GameCourses.Look.SunInside). So the hall has a second one, along the very same way:
     ///   a cookie   worked out from the hall's own numbers says where the sun gets in: each arched window's panes with their
-    ///              glazing bars, a soft glow round them, and everywhere else a share of it (the bright sky about the sun).
+    ///              glazing bars, a soft glow round them, and everywhere else a share of it (the bright sky about the sun). It
+    ///              has the colours too: warm in the panes, cool in the share, or every white floor in the shade goes yellow.
     ///              Past the shadow distance the pools are still where they belong, for they do not come from shadows;
     ///   shadows    of the furniture, the figures and the pieces, near the camera as outdoors, so nothing stands on air. The
     ///              walls and the ceiling cast none: the cookie has already said what gets through them;
@@ -32,7 +33,8 @@ namespace ChessFight.PawnRush
         const int Texels = 1024;
         const float Shade = .9f;            // how dark its shadows are
         static readonly Vector3 Middle = new Vector3(0f, 15f, 36f), Morning = new Vector3(-.5f, -.6f, -.62f);
-        static readonly Color Colour = new Color(1f, .94f, .85f);
+        // In linear light, in the cookie (the light itself is white): the sun in the panes, and the bright sky about it.
+        static readonly Vector3 Sunlit = new Vector3(1f, .845f, .625f), Skylit = new Vector3(.8f, .9f, 1.05f);
         // The windows its rays come down inside the hall through: the east wall's five northern ones, the north wall's four.
         static readonly float[] EastZ = { 26.06f, 36f, 45.94f, 55.89f, 65.83f }, NorthX = { -25.72f, -15.58f, 15.58f, 25.72f };
         // The glazing: one upright bar in the middle, two across.
@@ -67,7 +69,7 @@ namespace ChessFight.PawnRush
             go.transform.localRotation = Quaternion.LookRotation(way, Vector3.up);
             sun = go.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = Colour;
+            sun.color = Color.white;
             sun.intensity = 0f;
             sun.shadows = LightShadows.None;
             sun.enabled = false;
@@ -118,13 +120,12 @@ namespace ChessFight.PawnRush
             return Mathf.Max(light, .1f * Mathf.Exp(-out_ * out_ / 1.4f));
         }
 
-        // The sun's strength over the square it comes from, seen along its way: `sky` everywhere, all of it through the panes.
+        // The sun over the square it comes from, seen along its way: all of it through the panes, `sky` of it everywhere else.
         void MakeCookie(float sky)
         {
             this.sky = sky;
             const int n = Texels;
-            var share = new float[n * n];
-            for (int i = 0; i < share.Length; i++) share[i] = sky;
+            var through = new float[n * n];
             Vector3 right = sun.transform.localRotation * Vector3.right, up = sun.transform.localRotation * Vector3.up;
 
             void Window(Vector3 foot, Vector3 along, Vector3 face)
@@ -146,23 +147,29 @@ namespace ChessFight.PawnRush
                         float light = Panes(Vector3.Dot(at - foot, along), at.y);
                         // Only what comes down inside the south wall, not on it.
                         light *= Mathf.SmoothStep(0f, 1f, at.z + way.z * (-at.y / way.y) - .3f);
-                        share[r * n + c] = Mathf.Max(share[r * n + c], sky + (1f - sky) * light);
+                        through[r * n + c] = Mathf.Max(through[r * n + c], light);
                     }
             }
             foreach (float z in EastZ) Window(new Vector3(GlassX, 0f, z), Vector3.forward, Vector3.right);
             foreach (float x in NorthX) Window(new Vector3(x, 0f, GlassZ), Vector3.right, Vector3.forward);
 
+            // Kept in gamma (an sRGB texture): the share is dark, and in linear steps its colour and the glow round the panes show.
+            Color32 Texel(float light, float rim)
+            {
+                var v = (Skylit * (sky * (1f - light)) + Sunlit * light) * rim;
+                return new Color(Mathf.LinearToGammaSpace(v.x), Mathf.LinearToGammaSpace(v.y), Mathf.LinearToGammaSpace(v.z), 1f);
+            }
             var pixels = new Color32[n * n];
+            var shade = Texel(0f, 1f);
             for (int r = 0; r < n; r++)
                 for (int c = 0; c < n; c++)
                 {
                     // Nothing at the rim: the texture is held there, past the square there must be no sun.
-                    float rim = Mathf.Clamp01(Mathf.Min(Mathf.Min(r, c), n - 1 - Mathf.Max(r, c)) / 16f);
-                    byte v = (byte)(Mathf.Clamp01(share[r * n + c] * rim) * 255f + .5f);
-                    pixels[r * n + c] = new Color32(v, v, v, v);
+                    float rim = Mathf.Clamp01(Mathf.Min(Mathf.Min(r, c), n - 1 - Mathf.Max(r, c)) / 16f), light = through[r * n + c];
+                    pixels[r * n + c] = rim >= 1f && light < .0005f ? shade : Texel(light, rim);
                 }
             if (cookie == null)
-                cookie = new Texture2D(n, n, TextureFormat.RGBA32, false, true)
+                cookie = new Texture2D(n, n, TextureFormat.RGBA32, false, false)
                 {
                     name = "Banquet windows", hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
                 };
