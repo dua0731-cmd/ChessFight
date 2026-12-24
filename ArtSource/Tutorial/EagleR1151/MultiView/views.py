@@ -5,13 +5,15 @@ python views.py lay <out folder> front=.. back=.. left=..     one 2048 square a 
                                                               one the mirror image of the left one (the bird is the same on both sides)
 python views.py body <out folder> front=.. back=.. left=..    the same for the bird without its wings
 python views.py wing <out folder> front=.. back=.. left=..    the same for the wing alone (left: from its tip; there is no right one)
+python views.py fan <out folder> front=.. back=..             the same for the wing with its feathers spread; the gap between its two topmost
+                                                              feathers, which the painter left closed at the root, is opened (GAP)
 Units: 100 = the bird's height in the front picture, head to claws; 0 at the top of the head."""
 
 import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 
 def cut(path):
@@ -162,6 +164,22 @@ def lay(folder, paths, side=2048, wide=0.95):
     print("laid out in", folder)
 
 
+# Where the picked spread wing's topmost gap ends too early: the wedge to add, in the pictures' own points.
+GAP = {
+    "front": ((968, 402.2), (1090, 396.6), (1090, 409.2), (968, 405.8)),
+    "back": ((567, 402.2), (441, 396.6), (441, 409.2), (567, 405.8)),
+}
+
+
+def opened(path, name):
+    """The picture with that gap open to the edge of the feather over it."""
+    im = Image.open(path).convert("RGB")
+    m = Image.new("L", (im.width * 4, im.height * 4), 0)
+    ImageDraw.Draw(m).polygon([(x * 4, y * 4) for x, y in GAP[name]], fill=255)
+    im.paste((255, 255, 255), (0, 0), m.resize(im.size, Image.BOX))
+    return im
+
+
 def lay_part(folder, paths, name, side=2048, wide=0.92):
     """The views of a part: all as tall as the front one, each in the middle of its square."""
     os.makedirs(folder, exist_ok=True)
@@ -195,6 +213,14 @@ if __name__ == "__main__":
             if n.startswith("back") and "front" in seen:
                 print(n, end=" ")
                 outline(seen["front"], seen[n])
+    elif sys.argv[1] == "fan":
+        os.makedirs(sys.argv[2], exist_ok=True)
+        for n in pairs:
+            opened(pairs[n], n).save(os.path.join(sys.argv[2], f"_{n}.png"))
+            pairs[n] = os.path.join(sys.argv[2], f"_{n}.png")
+        lay_part(sys.argv[2], pairs, "fan")
+        for n in pairs:
+            os.remove(pairs[n])
     elif sys.argv[1] in ("body", "wing"):
         lay_part(sys.argv[2], pairs, sys.argv[1])
     else:
