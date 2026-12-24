@@ -9,23 +9,27 @@ namespace ChessFight.PawnRush
     // eagle's way through one obstacle section, worked out from the section as it is built - the same on every PC, so
     // nothing is sent. Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md has the rules and each map's way.
     //
-    //   Stops      the places the way passes over: the section's entry, then its checkpoints in order (the shared
-    //              ones and one team's - a section with team checkpoints gets one way per team), then the exit (low
-    //              over its floor: riders are let go there). Since 12-22 ("경로의 각 포인트마다 멈췄다가 이동하고있어
-    //              ... 멈추지 않고 쭉") nothing is stopped at: a checkpoint is passed over at cruise height (CruiseUp);
-    //              one with no room over it for the eagle and the pawn hanging under it (in a wall passage - Passage -,
-    //              under a low ceiling) is flown past by the open space beside it ("좁거나 높이가 낮거나 ... 과감히
-    //              버리고 넓은 공간으로").
+    //   Stops      the places the way passes: over the section's entry, then over places on the walking course's line,
+    //              then low over the exit (riders are let go there). Since 12-22 ("멈추지 않고 쭉") nothing is stopped at.
+    //              Since 12-24 (the user: "지그재그인 코스의 경우엔 그냥 가운대로 가로질러도 돼. 그런데 원형으로 이동하게되는
+    //              대계단이나 대연회장같은 코스는 그래도 대충이라도 돌아서 가면 좋겠어 ... 시야적으로 '아 저기가 길이구나'
+    //              정도는 알 수 있는"): not over each checkpoint any more. The walking course (the section's ProgressPath,
+    //              the team's; where it has none, the checkpoints) is smoothed over SpineSmooth m (Spine) - a zigzag's
+    //              legs come to their middle, a ring (the grand stair hall's climb, the banquet hall's round) stays a ring
+    //              - and every GoalEvery m along that line the way passes the most open place with room within GoalReach
+    //              of it, high over the floor under it (FindGoal); a place with no room there is left out.
     //   Between    a search through a grid of cells over the section (StepCell) for the room the eagle needs - its
     //              body and a pawn hanging under it, a capsule Girth round from WingTop above its middle to HangDepth
-    //              below - among what stands still (walls, floors, roofs), clear of what keeps moving after the relief
-    //              by its swept bounds (MoverMargin). The cheapest way is the shortest, kept away from walls and out of
-    //              narrow gaps (Comfort) and in a band of height over the floor below (Band) - a drone's shot down the
-    //              course, not a scrape along it. Then the corners are pulled straight where the room allows and
+    //              below - among what stands still (walls, floors, roofs: the game's colliders, and since 12-24 what the
+    //              section draws, CourseEagleWalls - "콜라이더가 들어가있지 않은 벽들"), clear of what keeps moving after
+    //              the relief by its swept bounds (MoverMargin), not far from the smoothed line (SpineTol). The cheapest
+    //              way is the shortest, kept away from walls and out of narrow gaps (Comfort) and in a band of height
+    //              over the floor below (Band) - a drone's shot down the course, not a scrape along it. Then the corners are pulled straight where the room allows and
     //              rounded; CourseEagleFlights flies it as one smooth curve (CourseEaglePath).
     //   Smashing   where a section names what may be broken (CourseEagleHints - the portrait gallery's partitions
-    //              and portraits), the search may go through it at a price, and the eagle breaks it on its first pass
-    //              (CourseEagleFlights).
+    //              and portraits), and a drawn model standing free and small enough (CourseEagleWalls: "좁은 공간에서는
+    //              벽을 부숴도 상관없어"), the search may go through it at a price, and the eagle breaks it on its first
+    //              pass (CourseEagleFlights).
     public sealed class CourseEagleRoute
     {
         public struct Stop
@@ -93,6 +97,11 @@ namespace ChessFight.PawnRush
         // portraits than thread the narrow doors beside them).
         public static float BreakCost(string sectionId) => sectionId == PortraitGallerySection.Id ? 3f : 40f;
 
+        // R1131 (7): what breaking a drawn model standing free costs (CourseEagleWalls; the user 12-24: "초상화 회랑처럼
+        // 좁은 공간에서는 벽을 부숴도 상관없어") - in the gallery as its portraits, elsewhere enough that the way rather goes
+        // round in the open and breaks only where it is narrow.
+        public static float WallBreakCost(string sectionId) => sectionId == PortraitGallerySection.Id ? 3f : 14f;
+
         // R1131 PC check 3: sections that are one building, whose way must stay inside it (the gallery's flew round its
         // outside wall, the cabinet's round its round hall and back in through a wall): outside costs more there.
         public static bool Indoors(string sectionId) =>
@@ -128,20 +137,39 @@ namespace ChessFight.PawnRush
         const float MoverMargin = 1.2f;
         /// <summary>Room wanted over the eagle's wings, and what a cell with less costs (in cells' length).</summary>
         const float HeadRoom = 2f, Ceilinged = 1f;
-        /// <summary>A checkpoint stop with walls on both sides within this (m) is in a passage and is flown past.</summary>
-        const float Passage = 4.5f;
-        /// <summary>A stop closer than this to the one before it is flown past.</summary>
+        /// <summary>A stop closer than this to the one before it is left out.</summary>
         const float StopSpacing = 7f;
-        /// <summary>(12-22) A checkpoint is a point the way passes over, not a stop: this high over its floor where there is
-        /// room (the eagle's middle, m), lower ones tried after.</summary>
-        static readonly float[] CruiseUp = { 6f, 5f, 4.2f, 3.5f };
+        /// <summary>(12-24) The walking course's line: cut every SpineStep m and smoothed over SpineSmooth m (the Gaussian's
+        /// sigma along it - a zigzag 20 m a leg keeps a third of its swing, a ring 25 m round 90 % of its radius).</summary>
+        const float SpineStep = 2f, SpineSmooth = 10f;
+        /// <summary>A place on the line every GoalEvery m (the first GoalFirst m in, none in the last GoalLast), looked for
+        /// within GoalReach of it, this high over the floor under it (the eagle's middle, m; the first with room).</summary>
+        const float GoalEvery = 26f, GoalFirst = 14f, GoalLast = 10f, GoalReach = 7f;
+        static readonly float[] GoalUp = { 7f, 6f, 8f, 5.5f, 9f, 10f, 4.5f };
+        /// <summary>A cell farther than SpineTol (across; up and down SpineLoose more, round SpineLift over the line) from the
+        /// smoothed line costs SpineCost more a metre of its distance (in cells' length): a ring is gone round, not cut.</summary>
+        const float SpineTol = 8f, SpineLoose = 5f, SpineLift = 7f, SpineCost = .06f;
+        /// <summary>(12-24) The drawn models (CourseEagleWalls): the carrying room reaches WallMargin farther into them; the
+        /// low room over a standing pawn starts WallFloor higher (a rug, a floor's trim); a way that finds no room among them
+        /// at all goes through them at WallThrough a cell (the last try).</summary>
+        const float WallMargin = .25f, WallFloor = .45f, WallThrough = 30f;
         /// <summary>The search's limit per leg (cells taken from the queue).</summary>
         const int MaxPops = 250000;   // R1131 PC check: the library's 455 m way ran out at 60000
 
         readonly PawnRushSection section;
         readonly Transform frame;
         readonly string[] breakable;
-        readonly float breakCost;
+        readonly float breakCost, wallBreakCost;
+        readonly CourseEagleWalls walls;
+        // the last try of a leg: the drawn models' solid ones passable at WallThrough
+        bool wallsSoft;
+        readonly Dictionary<int, byte> roomSoft = new Dictionary<int, byte>();
+        // (12-24) the smoothed walking line (every SpineStep m before smoothing), metres along it, and the part of it the
+        // leg being searched is near (spineLo .. spineHi; -1: none) with its cells' cost
+        readonly List<Vector3> spine = new List<Vector3>();
+        readonly List<float> spineAlong = new List<float>();
+        int spineLo = -1, spineHi = -1;
+        readonly Dictionary<int, float> spineCost = new Dictionary<int, float>();
         int perFrame;
         int popLimit = MaxPops;
         int spent;
@@ -195,15 +223,19 @@ namespace ChessFight.PawnRush
             return true;
         }
 
-        /// <summary>perFrame: queries before the planning gives the frame back (0: all at once, the editor check).</summary>
-        public CourseEaglePlanner(PawnRushSection section, int perFrame)
+        /// <summary>perFrame: queries before the planning gives the frame back (0: all at once, the editor check). clock: the
+        /// relief's moment (the shared clock) the moving things are swept from - the same on every PC however long its model
+        /// walls took; walls: the section's drawn models (none: its colliders only).</summary>
+        public CourseEaglePlanner(PawnRushSection section, int perFrame, double clock = double.NaN, CourseEagleWalls walls = null)
         {
             this.section = section;
             frame = section.transform;
             breakable = CourseEagleHints.Breakable(section.Id);
             breakCost = CourseEagleHints.BreakCost(section.Id);
+            wallBreakCost = CourseEagleHints.WallBreakCost(section.Id);
+            this.walls = walls != null && walls.Ready && walls.Count > 0 ? walls : null;
             this.perFrame = perFrame;
-            Movers();
+            Movers(double.IsNaN(clock) ? ObstacleClock.Now : clock);
             Bounds();
             Kills();
             // Indoors: two thirds of the places it stops at (entry, checkpoints, exit) have a roof over them.
@@ -238,49 +270,13 @@ namespace ChessFight.PawnRush
 
         IEnumerator Plan(CourseEagleRoute route)
         {
-            // The stops.
-            var stops = new List<(Vector3 hover, string name, bool drop)>();
+            // The ends: over the entry, low over the exit (riders are let go there).
+            var stops = new List<(Vector3 hover, string name, bool drop, float s)>();
             Pose entry = section.EntryWorld, exit = section.ExitWorld;
-            if (FindHover(entry.position, entry.rotation * Vector3.forward, 4f, out Vector3 first)) stops.Add((first, "입구", false));
-            else
+            if (!FindHover(entry.position, entry.rotation * Vector3.forward, 4f, out Vector3 first))
             {
                 first = Floor(entry.position) + Vector3.up * HoverUp;
                 route.Notes.Add("입구 위에 자리가 없어 입구 높이 그대로 둠");
-                stops.Add((first, "입구", false));
-            }
-            var cps = new List<CourseCheckpoint>();
-            foreach (var cp in section.GetComponentsInChildren<CourseCheckpoint>(true))
-                if (cp.Shared || cp.Team == route.Team) cps.Add(cp);
-            cps.Sort((a, b) => a.Number != b.Number ? a.Number.CompareTo(b.Number) : a.Team.CompareTo(b.Team));
-            foreach (var cp in cps)
-            {
-                Vector3 spot = cp.SpotCount >= 4 ? (cp.SpotWorld(2) + cp.SpotWorld(3)) * .5f : cp.transform.position;
-                string name = "체크포인트 " + cp.Number;
-                if (!FindCruise(spot, cp.transform.forward, 3f, out Vector3 hover))
-                {
-                    route.Skipped++;
-                    route.Notes.Add(name + ": 위에 독수리와 매달린 폰이 들어갈 자리가 없어 지나침");
-                    continue;
-                }
-                if (InPassage(hover))
-                {
-                    route.Skipped++;
-                    route.Notes.Add(name + ": 양옆 " + Passage + " m 안에 벽이 있는 통로라 지나침(넓은 데로 날아감)");
-                    continue;
-                }
-                if (NearestFree(hover) < 0)
-                {
-                    route.Skipped++;
-                    route.Notes.Add(name + ": 둘레에 빈 칸이 없어 지나침");
-                    continue;
-                }
-                if (Vector3.Distance(hover, stops[stops.Count - 1].hover) < StopSpacing)
-                {
-                    route.Skipped++;
-                    route.Notes.Add(name + ": 앞 정류장과 " + StopSpacing + " m 안이라 지나침");
-                    continue;
-                }
-                stops.Add((hover, name, false));
             }
             Vector3 exitAhead = exit.rotation * Vector3.forward;
             if (!FindHover(exit.position - exitAhead * 1.5f, exitAhead, 3f, out Vector3 drop))
@@ -288,12 +284,29 @@ namespace ChessFight.PawnRush
                 drop = Floor(exit.position) + Vector3.up * HoverUp;
                 route.Notes.Add("출구 위에 자리가 없어 출구 높이 그대로 둠");
             }
-            stops.Add((drop, "출구", true));
+            // Between them (12-24): places near the walking course's smoothed line, every GoalEvery m.
+            Spine(route, Floor(entry.position + Vector3.up * .5f), Floor(exit.position + Vector3.up * .5f));
+            float length = SpineLength;
+            stops.Add((first, "입구", false, 0f));
+            for (float s = GoalFirst; s < length - GoalLast; s += GoalEvery)
+            {
+                if (FrameSpent()) { yield return null; slice.Restart(); }
+                string name = $"길 {s:0} m";
+                if (!FindGoal(s, out Vector3 goal))
+                {
+                    route.Skipped++;
+                    route.Notes.Add($"{name}: 둘레 {GoalReach:0} m 안에 독수리와 매달린 폰이 들어갈 자리가 없어 건너뜀");
+                    continue;
+                }
+                if (Vector3.Distance(goal, stops[stops.Count - 1].hover) < StopSpacing) { route.Skipped++; continue; }
+                stops.Add((goal, name, false, s));
+            }
+            stops.Add((drop, "출구", true, length));
 
             // The legs between them. R1131 PC check 10: every slow place left (1.5 - 2 m/s in five sections) was within 5 m
             // of a checkpoint the way came to and went back from (124 - 175 degrees) - a switchback of the walking course. A
-            // checkpoint the way turns back over by more than TurnBack is flown past and the legs are searched again
-            // ("좁거나 … 날기에 부적합하다고 판단되는 경로는 과감히 버리고").
+            // place the way turns back over by more than TurnBack is left out and the legs are searched again ("좁거나 …
+            // 날기에 부적합하다고 판단되는 경로는 과감히 버리고"; since 12-24 the smoothed line seldom turns back at all).
             var stopPoint = new List<int>();
             int unplanned = route.Unplanned, notes = route.Notes.Count;
             for (int round = 0; ; round++)
@@ -307,7 +320,7 @@ namespace ChessFight.PawnRush
                 for (int i = 1; i < stops.Count; i++)
                 {
                     var leg = new List<Vector3>();
-                    var search = Leg(stops[i - 1].hover, stops[i].hover, leg, route);
+                    var search = Leg(stops[i - 1].hover, stops[i].hover, leg, route, stops[i - 1].s, stops[i].s);
                     while (search.MoveNext()) yield return search.Current;
                     for (int k = 1; k < leg.Count; k++) route.Points.Add(leg[k]);
                     stopPoint.Add(route.Points.Count - 1);
@@ -323,18 +336,212 @@ namespace ChessFight.PawnRush
                 }
                 if (worst < 0) break;
                 route.Skipped++;
-                skippedNotes.Add($"{stops[worst].name}: 지나가면 길이 {worstTurn:0}° 되돌아 나가 지나침");
+                skippedNotes.Add($"{stops[worst].name}: 지나가면 길이 {worstTurn:0}° 되돌아 나가 건너뜀");
                 stops.RemoveAt(worst);
             }
             route.Notes.AddRange(skippedNotes);
             skippedNotes.Clear();
             for (int i = 0; i < stops.Count; i++)
                 route.Stops.Add(new CourseEagleRoute.Stop { s = route.AlongTo(stopPoint[i]), hover = stops[i].hover, name = stops[i].name, drop = stops[i].drop });
-            moversOn = true; moverMargin = MoverMargin; bodiesOnly = false;
+            moversOn = true; moverMargin = MoverMargin; bodiesOnly = false; wallsSoft = false;
             FindSmashes(route);
         }
 
-        /// <summary>A checkpoint the way turns back over by more than this (degrees, over TurnSpan m each side) is flown past.
+        // ------------------------------------------------------------------ the walking course's line (12-24)
+
+        float SpineLength => spineAlong.Count > 0 ? spineAlong[spineAlong.Count - 1] : 0f;
+
+        // The section's walking course from the entry to the exit - its ProgressPath (the team's), from where it passes the
+        // entry to where it passes the exit; where it has none or it does not come by them, the entry, the checkpoints (the
+        // shared ones and the team's, in order) and the exit - cut every SpineStep m and smoothed along itself over
+        // SpineSmooth m, less toward its ends (they stay where they are).
+        void Spine(CourseEagleRoute route, Vector3 entryFloor, Vector3 exitFloor)
+        {
+            var raw = new List<Vector3>();
+            string from = null;
+            var path = section.GetComponentInChildren<ProgressPath>(true);
+            if (path != null && path.Count >= 2)
+            {
+                var pts = path.World(route.Team == Teams.Black ? Teams.Black : Teams.White);
+                float a = ProgressPath.Along(pts, entryFloor, out int legA), b = ProgressPath.Along(pts, exitFloor, out int legB);
+                if (b - a > 3f * SpineStep && Vector3.Distance(PointAlong(pts, a), entryFloor) < 20f && Vector3.Distance(PointAlong(pts, b), exitFloor) < 20f)
+                {
+                    raw.Add(entryFloor);
+                    for (int i = legA + 1; i <= legB && i < pts.Count; i++) raw.Add(pts[i]);
+                    raw.Add(exitFloor);
+                    from = "걷는 길";
+                }
+            }
+            if (from == null)
+            {
+                raw.Add(entryFloor);
+                var cps = new List<CourseCheckpoint>();
+                foreach (var cp in section.GetComponentsInChildren<CourseCheckpoint>(true))
+                    if (cp.Shared || cp.Team == route.Team) cps.Add(cp);
+                cps.Sort((x, y) => x.Number != y.Number ? x.Number.CompareTo(y.Number) : x.Team.CompareTo(y.Team));
+                foreach (var cp in cps) raw.Add(cp.SpotCount >= 4 ? (cp.SpotWorld(2) + cp.SpotWorld(3)) * .5f : cp.transform.position);
+                raw.Add(exitFloor);
+                from = "체크포인트 줄";
+            }
+            float walked = 0f;
+            for (int i = 1; i < raw.Count; i++) walked += Vector3.Distance(raw[i - 1], raw[i]);
+            var even = new List<Vector3>();
+            Even(raw, SpineStep, even);
+            Smooth(even, spine, SpineSmooth / SpineStep);
+            spineAlong.Clear();
+            for (int i = 0; i < spine.Count; i++) spineAlong.Add(i == 0 ? 0f : spineAlong[i - 1] + Vector3.Distance(spine[i - 1], spine[i]));
+            route.Notes.Add($"{from} {walked:0} m를 다듬은 선 {SpineLength:0} m 따라감");
+        }
+
+        static Vector3 PointAlong(List<Vector3> pts, float s)
+        {
+            for (int i = 1; i < pts.Count; i++)
+            {
+                float len = Vector3.Distance(pts[i - 1], pts[i]);
+                if (s <= len || i == pts.Count - 1) return Vector3.Lerp(pts[i - 1], pts[i], len > 1e-4f ? Mathf.Clamp01(s / len) : 0f);
+                s -= len;
+            }
+            return pts.Count > 0 ? pts[0] : Vector3.zero;
+        }
+
+        // A line cut into even steps (its ends kept).
+        static void Even(List<Vector3> line, float step, List<Vector3> into)
+        {
+            into.Clear();
+            if (line.Count == 0) return;
+            into.Add(line[0]);
+            float carry = 0f;
+            for (int i = 1; i < line.Count; i++)
+            {
+                Vector3 a = line[i - 1], b = line[i];
+                float len = Vector3.Distance(a, b), at = step - carry;
+                while (at < len) { into.Add(Vector3.Lerp(a, b, at / len)); at += step; }
+                carry = len - (at - step);
+            }
+            if ((into[into.Count - 1] - line[line.Count - 1]).sqrMagnitude > .01f) into.Add(line[line.Count - 1]);
+            else into[into.Count - 1] = line[line.Count - 1];
+        }
+
+        // Each point the weighted middle of its neighbours (a Gaussian `sigma` points wide, narrower toward the ends: no
+        // wider than a fifth of the way to the nearer end).
+        static void Smooth(List<Vector3> even, List<Vector3> into, float sigma)
+        {
+            into.Clear();
+            int n = even.Count;
+            for (int k = 0; k < n; k++)
+            {
+                float sk = Mathf.Min(sigma, Mathf.Min(k, n - 1 - k) / 2.5f);
+                if (sk < .3f) { into.Add(even[k]); continue; }
+                int w = Mathf.CeilToInt(sk * 3f);
+                Vector3 sum = Vector3.zero;
+                float weights = 0f;
+                for (int j = Mathf.Max(0, k - w); j <= Mathf.Min(n - 1, k + w); j++)
+                {
+                    float x = (j - k) / sk, wt = Mathf.Exp(-.5f * x * x);
+                    sum += even[j] * wt;
+                    weights += wt;
+                }
+                into.Add(sum / weights);
+            }
+        }
+
+        // The smoothed line at `s` metres along it, and its way there.
+        Vector3 SpineAt(float s, out Vector3 dir)
+        {
+            dir = Vector3.forward;
+            int n = spine.Count;
+            if (n == 0) return section.EntryWorld.position;
+            if (n == 1) return spine[0];
+            int hi = SpineIndex(s);
+            if (hi < 1) hi = 1;
+            int lo = hi - 1;
+            Vector3 d = spine[hi] - spine[lo];
+            if (d.sqrMagnitude > 1e-8f) dir = d.normalized;
+            float span = spineAlong[hi] - spineAlong[lo];
+            return Vector3.Lerp(spine[lo], spine[hi], span > 1e-4f ? Mathf.Clamp01((s - spineAlong[lo]) / span) : 0f);
+        }
+
+        // The first point of the line at or past `s` metres (the last point for past its end).
+        int SpineIndex(float s)
+        {
+            int lo = 0, hi = spineAlong.Count - 1;
+            if (hi < 0) return -1;
+            if (s >= spineAlong[hi]) return hi;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (spineAlong[mid] < s) lo = mid + 1; else hi = mid;
+            }
+            return lo;
+        }
+
+        // A place for the way to pass near the line at `s`: over the floor under it (GoalUp, the first height there with room
+        // for the eagle and the pawn hanging under it), there or round it within GoalReach - the most open (nothing within
+        // 2.6, 4.2, 6 m), then the nearest, then the height first tried.
+        bool FindGoal(float s, out Vector3 goal)
+        {
+            Vector3 c = SpineAt(s, out Vector3 dir);
+            dir.y = 0f;
+            dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, dir);
+            goal = c + Vector3.up * GoalUp[0];
+            float best = float.MinValue;
+            bool any = false;
+            for (int ring = 0; ring <= 2; ring++)
+            {
+                float d = ring * GoalReach * .5f;
+                for (int a = 0; a < (ring == 0 ? 1 : 8); a++)
+                {
+                    float ang = a * Mathf.PI / 4f;
+                    Vector3 q = c + (dir * Mathf.Cos(ang) + side * Mathf.Sin(ang)) * d;
+                    // the floor under it, no lower than 3 m under the line (not down a shaft or over a pit's bottom)
+                    float floor = Mathf.Max(Floor(q + Vector3.up * 2f).y, c.y - 3f);
+                    for (int h = 0; h < GoalUp.Length; h++)
+                    {
+                        Vector3 p = new Vector3(q.x, floor + GoalUp[h], q.z);
+                        if (RoomAt(p) != 0) continue;
+                        int open = Solid(p, 2.6f) ? 0 : Solid(p, 4.2f) ? 1 : Solid(p, 6f) ? 2 : 3;
+                        float score = open * 2f - d * .3f - h * .15f;
+                        if (score > best) { best = score; goal = p; any = true; }
+                        break;
+                    }
+                }
+                if (any && best >= 6f) break;   // wide open on the line itself
+            }
+            return any && NearestFree(goal) >= 0;
+        }
+
+        // The part of the line a leg from `sFrom` to `sTo` metres along it is near (16 m past each end; none for a leg not
+        // on it - the flights' own).
+        void SpineWindow(float sFrom, float sTo)
+        {
+            spineCost.Clear();
+            spineLo = spineHi = -1;
+            if (sFrom < 0f || sTo < 0f || spine.Count < 2) return;
+            spineLo = Mathf.Max(0, SpineIndex(Mathf.Min(sFrom, sTo) - 16f) - 1);
+            spineHi = Mathf.Min(spine.Count - 1, SpineIndex(Mathf.Max(sFrom, sTo) + 16f));
+        }
+
+        // What being away from the line costs a cell over its length (SpineTol).
+        float SpineExtra(int cell)
+        {
+            if (spineLo < 0) return 0f;
+            if (spineCost.TryGetValue(cell, out float e)) return e;
+            Vector3 p = Centre(cell);
+            float best = float.MaxValue;
+            for (int i = spineLo; i <= spineHi; i++)
+            {
+                Vector3 d = p - spine[i];
+                float dy = Mathf.Max(0f, Mathf.Abs(d.y - SpineLift) - SpineLoose);
+                float dd = d.x * d.x + d.z * d.z + dy * dy;
+                if (dd < best) best = dd;
+            }
+            e = SpineCost * Mathf.Max(0f, Mathf.Sqrt(best) - SpineTol);
+            spineCost[cell] = e;
+            return e;
+        }
+
+        /// <summary>A place the way turns back over by more than this (degrees, over TurnSpan m each side) is left out.
         /// (PC check 11 at 95: every corner smooth, but checkpoints of plain corners went too - flights 60 % as long, the banquet
         /// hall's first half skipped - and the user asked for a tour along the walking course; the slow ones were 124 - 178.)</summary>
         const float TurnBack = 115f, TurnSpan = 6f;
@@ -360,25 +567,30 @@ namespace ChessFight.PawnRush
 
         struct Node { public float g; public int parent; public bool shut; }
 
-        IEnumerator Leg(Vector3 from, Vector3 to, List<Vector3> leg, CourseEagleRoute route)
+        // What a cell's room costs on top of its length: something to break, a drawn model to pass through (the last try).
+        float RoomCost(byte r) => r == 2 ? breakCost : r == 3 ? wallBreakCost : r == 4 ? WallThrough : 0f;
+
+        // sFrom, sTo: where the leg's ends are along the smoothed walking line (none: -1).
+        IEnumerator Leg(Vector3 from, Vector3 to, List<Vector3> leg, CourseEagleRoute route, float sFrom = -1f, float sTo = -1f)
         {
             leg.Clear();
+            SpineWindow(sFrom, sTo);
             int start = -1, goal = -1;
             var nodes = new Dictionary<int, Node>();
             var open = new Heap();
             bool found = false;
-            int popped = 0;
-            for (int pass = 0; pass < 4 && !found; pass++)
+            int popped = 0, passFound = -1;
+            for (int pass = 0; pass < 5 && !found; pass++)
             {
+            if (pass >= 1 && pass <= 3 && movers.Count == 0) continue;
+            if (pass == 4 && walls == null) continue;
             moversOn = pass < 3;
             moverMargin = pass == 0 ? MoverMargin : 0f;
             bodiesOnly = pass == 2;   // R1131 PC check 3: the library's proximity doors (a body, no Obstacle) still count
-            if (pass > 0)
-            {
-                if (movers.Count == 0) break;
-                nodes.Clear();
-                open = new Heap();
-            }
+            // 12-24: the last try - no room among the drawn models at all: through them (as before they were seen)
+            wallsSoft = pass == 4;
+            nodes.Clear();
+            open = new Heap();
             start = NearestFree(from); goal = NearestFree(to);
             if (start >= 0 && goal >= 0)
             {
@@ -413,7 +625,7 @@ namespace ChessFight.PawnRush
                                 // indoor section the outside is shut, but for 12 m round the leg's ends (an entry in the yard).
                                 if (hinted && Outside(next) && (there - from).sqrMagnitude > 144f && (there - to).sqrMagnitude > 144f) continue;
                                 float step = Vector3.Distance(here, there);
-                                float cost = step * (1f + Extra(next)) + (r == 2 ? breakCost : 0f) + (dj != 0 ? step * .15f : 0f);
+                                float cost = step * (1f + Extra(next) + SpineExtra(next)) + RoomCost(r) + (dj != 0 ? step * .15f : 0f);
                                 float g = node.g + cost;
                                 if (nodes.TryGetValue(next, out seen) && seen.g <= g) continue;
                                 nodes[next] = new Node { g = g, parent = cell };
@@ -423,13 +635,15 @@ namespace ChessFight.PawnRush
                 }
                 popped = pops;
             }
+            if (found) passFound = pass;
             if (found && pass == 1) route.Notes.Add($"{from:F0} → {to:F0}: 움직이는 장치의 여유 {MoverMargin} m 없이 지남");
             if (found && pass == 2) route.Notes.Add($"{from:F0} → {to:F0}: 시계로 움직이는 장치를 비켜 갈 길이 없어 장치 곁을 지남(문 같은 것은 비킴)");
             if (found && pass == 3) route.Notes.Add($"{from:F0} → {to:F0}: 움직이는 것을 비켜 갈 길이 없어 그 곁을 지남");
+            if (found && pass == 4) route.Notes.Add($"{from:F0} → {to:F0}: 그려진 모델 사이에 자리가 없어 모델을 지나감");
             }
             if (!found)
             {
-                moversOn = true; moverMargin = MoverMargin; bodiesOnly = false;
+                moversOn = true; moverMargin = MoverMargin; bodiesOnly = false; wallsSoft = false;
                 // No room found: straight up, over and down (a pawn carried this way may be caught; it is let go then).
                 route.Unplanned++;
                 string why = start < 0 ? "출발 칸 없음" : goal < 0 ? "도착 칸 없음" : popped >= popLimit ? "탐색 한도 " + popLimit : "막힘(" + popped + "칸)";
@@ -447,7 +661,7 @@ namespace ChessFight.PawnRush
             cells.Reverse();
             var raw = new List<Vector3> { from };
             var breaks = new List<bool> { false };
-            foreach (int c in cells) { raw.Add(Centre(c)); breaks.Add(Room(c) == 2); }
+            foreach (int c in cells) { raw.Add(Centre(c)); breaks.Add(Room(c) >= 2); }
             raw.Add(to);
             breaks.Add(false);
             // Pulled straight where the room allows (through what may be broken only where the search went through it).
@@ -491,6 +705,8 @@ namespace ChessFight.PawnRush
                 pulledBreak = roundBreak;
             }
             leg.AddRange(pulled);
+            moversOn = true; moverMargin = MoverMargin; bodiesOnly = false; wallsSoft = false;
+            spineLo = spineHi = -1;
         }
 
         // A straight line has room all along it (every 0.6 m).
@@ -502,7 +718,7 @@ namespace ChessFight.PawnRush
             {
                 float t = i / (float)n;
                 byte r = RoomAt(Vector3.Lerp(a, b, t), Mathf.Lerp(fromDepth, toDepth, t));
-                if (r == 1 || r == 2 && !mayBreak) return false;
+                if (r == 1 || r >= 2 && !mayBreak) return false;
             }
             return true;
         }
@@ -538,34 +754,6 @@ namespace ChessFight.PawnRush
             return false;
         }
 
-        // (12-22, the user: "경로의 각 포인트마다 멈췄다가 이동하고있어 ... 멈추지 않고 쭉") A checkpoint is passed over in
-        // flight: the highest of CruiseUp over its floor with room for the eagle and the pawn hanging under it, there or
-        // within `reach`.
-        bool FindCruise(Vector3 spot, Vector3 ahead, float reach, out Vector3 at)
-        {
-            Vector3 floor = Floor(spot + Vector3.up * .5f);
-            Vector3 f = ahead; f.y = 0f;
-            f = f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.forward;
-            Vector3 r = Vector3.Cross(Vector3.up, f);
-            foreach (float up in CruiseUp)
-            {
-                at = floor + Vector3.up * up;
-                if (RoomAt(at) == 0) return true;
-                for (float d = 1.5f; d <= reach + .01f; d += 1.5f)
-                    for (int a = 0; a < 8; a++)
-                    {
-                        float ang = a * Mathf.PI / 4f;
-                        Vector3 p = spot + (f * Mathf.Cos(ang) + r * Mathf.Sin(ang)) * d;
-                        Vector3 fl = Floor(p + Vector3.up * .5f);
-                        if (Mathf.Abs(fl.y - floor.y) > 1.2f) continue;
-                        at = fl + Vector3.up * up;
-                        if (RoomAt(at) == 0) return true;
-                    }
-            }
-            at = floor + Vector3.up * CruiseUp[0];
-            return false;
-        }
-
         // ------------------------------------------------------------------ for the flights (12-22: each eagle fetches its pawn)
 
         /// <summary>Room for the eagle with a pawn hanging under it.</summary>
@@ -596,7 +784,7 @@ namespace ChessFight.PawnRush
             popLimit = maxPops;
             var leg = new List<Vector3>();
             var scratch = new CourseEagleRoute();
-            var work = Leg(a, b, leg, scratch);
+            var work = Leg(a, b, leg, scratch);   // (no line: the flights' own legs)
             while (work.MoveNext()) { }
             perFrame = keepFrame;
             popLimit = keepLimit;
@@ -649,6 +837,12 @@ namespace ChessFight.PawnRush
                 if (Kind(rays[i].collider) == 0 || rays[i].distance >= best) continue;
                 best = rays[i].distance;
                 at = rays[i].point;
+            }
+            if (walls != null)
+            {
+                Queries++; spent++;
+                float d = walls.Ray(p, Vector3.down, 30f, out Vector3 model);
+                if (d >= 0f && d < best) at = model;
             }
             return at;
         }
@@ -779,14 +973,15 @@ namespace ChessFight.PawnRush
 
         byte Room(int cell)
         {
-            var map = !moversOn ? roomLoose : bodiesOnly ? roomBodies : moverMargin > 0f ? room : roomTight;
+            var map = wallsSoft ? roomSoft : !moversOn ? roomLoose : bodiesOnly ? roomBodies : moverMargin > 0f ? room : roomTight;
             if (map.TryGetValue(cell, out byte r)) return r;
             r = RoomAt(Centre(cell));
             map[cell] = r;
             return r;
         }
 
-        // 0 free, 1 something solid, 2 only something that may be broken.
+        // 0 free, 1 something solid, 2 only something that may be broken, 3 only a drawn model that may be broken
+        // (CourseEagleWalls), 4 a drawn model (the last try, wallsSoft).
         byte RoomAt(Vector3 p) => RoomAt(p, HangDepth);
 
         // The capsule's two ball centres for a reach of WingTop up and `depth` down, Girth round.
@@ -813,7 +1008,23 @@ namespace ChessFight.PawnRush
             if (depth >= HangDepth - .01f && InKill(top, bottom)) return 1;
             depthNow = depth;
             if (moversOn && NearMover(p)) return 1;
+            if (walls != null)
+            {
+                byte w = WallRoom(top, bottom, depth);
+                if (w == 1) return 1;
+                if (w > worst) worst = w;
+            }
             return worst;
+        }
+
+        // R1131 (7): the same room among the drawn models (CourseEagleWalls) - carrying, WallMargin wider; low over a standing
+        // pawn, WallFloor higher (a model's floor, a rug lies a little over the grey box's).
+        byte WallRoom(Vector3 top, Vector3 bottom, float depth)
+        {
+            Queries++; spent++;
+            if (depth >= HangDepth - .01f) return walls.Room(top, bottom, Girth + WallMargin, wallsSoft);
+            Vector3 lift = Vector3.up * WallFloor;
+            return walls.Room(top + lift, bottom + lift, Girth, wallsSoft);
         }
 
         // Whether the eagle's room at p (the hanging pawn swinging a little lower) comes within MoverMargin of a moving thing.
@@ -842,11 +1053,10 @@ namespace ChessFight.PawnRush
 
         // What keeps moving in the section: colliders on a body or under an Obstacle (not characters, not the eagles), one
         // bounds for each such thing.
-        void Movers()
+        void Movers(double now)
         {
             var groups = new Dictionary<int, Bounds>();
             var clocked = new HashSet<int>();
-            double now = ObstacleClock.Now;
             foreach (var c in section.GetComponentsInChildren<Collider>(false))
             {
                 if (c == null || !c.enabled || c.isTrigger) continue;
@@ -917,19 +1127,6 @@ namespace ChessFight.PawnRush
             return swept;
         }
 
-        // A stop between walls on both sides (a passage in a wall, a doorway): looked for left-right and fore-aft, at the
-        // eagle and at the hanging pawn.
-        bool InPassage(Vector3 hover)
-        {
-            foreach (float down in new[] { 0f, 1.3f })
-            {
-                Vector3 p = hover - Vector3.up * down;
-                if (Hits(p, Vector3.right) && Hits(p, Vector3.left)) return true;
-                if (Hits(p, Vector3.forward) && Hits(p, Vector3.back)) return true;
-            }
-            return false;
-        }
-
         bool Squeezed(Vector3 p)
         {
             Vector3 low = p - Vector3.up * 1.3f;
@@ -941,14 +1138,22 @@ namespace ChessFight.PawnRush
             return false;
         }
 
-        bool Hits(Vector3 p, Vector3 dir, float reach = Passage)
+        bool Hits(Vector3 p, Vector3 dir, float reach)
         {
             dir = frame.TransformDirection(dir);
             int n = Physics.RaycastNonAlloc(p, dir, rays, reach, ~0, QueryTriggerInteraction.Ignore);
             Queries++; spent++;
             for (int i = 0; i < n; i++)
                 if (Kind(rays[i].collider) != 0) return true;
-            return false;
+            return WallRay(p, dir, reach) >= 0f;
+        }
+
+        // How far a line goes before a drawn model (-1: not within reach, or no models).
+        float WallRay(Vector3 p, Vector3 dir, float reach)
+        {
+            if (walls == null) return -1f;
+            Queries++; spent++;
+            return walls.Ray(p, dir, reach);
         }
 
         // How much a cell's way costs over its length: near walls, and out of the height band over the floor.
@@ -959,9 +1164,10 @@ namespace ChessFight.PawnRush
             e = 0f;
             if (Solid(p, 2.6f)) e += 2f;   // R1131 PC check: 1 / .35 still took the telescope's tube, wall-hugging climbs
             else if (Solid(p, 4.2f)) e += .6f;
+            else if (Solid(p, 6f)) e += .2f;   // 12-24 "여유롭게 공간을 확보해서": the open middle of a room before its sides
             int n = Physics.RaycastNonAlloc(p, Vector3.down, rays, 40f, ~0, QueryTriggerInteraction.Ignore);
             Queries++; spent++;
-            float below = -1f;
+            float below = WallRay(p, Vector3.down, 40f);
             for (int i = 0; i < n; i++)
                 if (Kind(rays[i].collider) != 0 && (below < 0f || rays[i].distance < below)) below = rays[i].distance;
             foreach (var kb in kills)
@@ -976,8 +1182,9 @@ namespace ChessFight.PawnRush
             // Ceilinged more (in a low room every cell does, and nothing changes there).
             int over = Physics.RaycastNonAlloc(p, Vector3.up, rays, WingTop + HeadRoom, ~0, QueryTriggerInteraction.Ignore);
             Queries++; spent++;
-            for (int i = 0; i < over; i++)
-                if (Kind(rays[i].collider) != 0) { e += Ceilinged; break; }
+            bool ceiling = WallRay(p, Vector3.up, WingTop + HeadRoom) >= 0f;
+            for (int i = 0; i < over && !ceiling; i++) ceiling = Kind(rays[i].collider) != 0;
+            if (ceiling) e += Ceilinged;
             if (indoors && (hinted ? Outside(cell) : !Roofed(p))) e += hinted ? OutdoorsHinted : Outdoors;
             extra[cell] = e;
             return e;
@@ -1006,6 +1213,7 @@ namespace ChessFight.PawnRush
                 Queries++; spent++;
                 bool hit = false;
                 for (int i = 0; i < n && !hit; i++) hit = Kind(rays[i].collider) != 0;
+                if (!hit) hit = WallRay(p, dir, 60f) >= 0f;
                 if (!hit) open++;
             }
             return open;
@@ -1017,7 +1225,7 @@ namespace ChessFight.PawnRush
             Queries++; spent++;
             for (int i = 0; i < n; i++)
                 if (Kind(rays[i].collider) != 0) return true;
-            return false;
+            return WallRay(p, Vector3.up, 80f) >= 0f;
         }
 
         bool Solid(Vector3 p, float radius)
@@ -1026,7 +1234,9 @@ namespace ChessFight.PawnRush
             Queries++; spent++;
             for (int i = 0; i < n; i++)
                 if (Kind(hits[i]) != 0) return true;
-            return false;
+            if (walls == null) return false;
+            Queries++; spent++;
+            return walls.Near(p, radius);
         }
 
         // What a collider is to the eagle: 0 nothing (a trigger, a moving thing - it has a body or is a clock-driven
@@ -1063,27 +1273,50 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ breaking through
 
         // Along the finished way: what may be broken that it passes through, gathered into one smash per stretch, with the
-        // pictures round it (by name, or thin small boards - a dressing's model of the same wall).
+        // pictures round it (by name, or thin small boards - a dressing's model of the same wall). Since 12-24 also the drawn
+        // models standing free it passes through (CourseEagleWalls: their copies go with them, so a later look at the room
+        // finds them gone); and the stretches where the last try went through a model that may not be broken, for the notes.
         void FindSmashes(CourseEagleRoute route)
         {
-            if (breakable == null || route.Length <= 0f) return;
+            if (route.Length <= 0f || breakable == null && walls == null) return;
             // R1131 PC check 4: the gallery's portrait rooms are 3.3 m deep, so one stretch took all four partitions at the
             // first one's moment. Each broken thing now has its own moment (where the eagle first reaches it); things
             // reached within 1 m of each other go together.
             var first = new Dictionary<Collider, float>();
             var last = new Dictionary<Collider, float>();
             var order = new List<Collider>();
+            var shells = new List<Collider>();
+            int through = 0;
+            float throughM = 0f;
+            bool inside = false;
             for (float s = 0f; s <= route.Length; s += .5f)
             {
                 Vector3 p = route.At(s, out _);
                 Capsule(p, HangDepth, out Vector3 top, out Vector3 bottom);
-                int n = Physics.OverlapCapsuleNonAlloc(top, bottom, Girth + .3f, hits, ~0, QueryTriggerInteraction.Ignore);
-                Queries++;
-                for (int i = 0; i < n; i++)
+                if (breakable != null)
                 {
-                    if (Kind(hits[i]) != 2) continue;
-                    if (!first.ContainsKey(hits[i])) { first[hits[i]] = s; order.Add(hits[i]); }
-                    last[hits[i]] = s;
+                    int n = Physics.OverlapCapsuleNonAlloc(top, bottom, Girth + .3f, hits, ~0, QueryTriggerInteraction.Ignore);
+                    Queries++;
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (Kind(hits[i]) != 2) continue;
+                        if (!first.ContainsKey(hits[i])) { first[hits[i]] = s; order.Add(hits[i]); }
+                        last[hits[i]] = s;
+                    }
+                }
+                if (walls != null)
+                {
+                    shells.Clear();
+                    if (walls.Breakables > 0) walls.Breaking(top, bottom, Girth + WallMargin + .3f, shells);
+                    foreach (var c in shells)
+                    {
+                        if (!first.ContainsKey(c)) { first[c] = s; order.Add(c); }
+                        last[c] = s;
+                    }
+                    bool now = walls.Solids(top, bottom, Girth) > 0;
+                    Queries += 2;
+                    if (now) { throughM += .5f; if (!inside) through++; }
+                    inside = now;
                 }
             }
             order.Sort((x, y) => first[x] != first[y] ? first[x].CompareTo(first[y]) : x.GetInstanceID().CompareTo(y.GetInstanceID()));
@@ -1101,21 +1334,32 @@ namespace ChessFight.PawnRush
             }
             foreach (var smash in route.Smashes)
             {
-                route.At((smash.s0 + smash.s1) * .5f, out _);
-                Vector3 a = route.At(smash.s0 - 1f, out _), b = route.At(smash.s1 + 1f, out _);
-                foreach (var r in section.GetComponentsInChildren<Renderer>(true))
+                bool games = false;
+                foreach (var c in smash.colliders)
                 {
-                    if (r is SkinnedMeshRenderer || r is ParticleSystemRenderer || r.GetComponentInParent<CourseEagleBird>() != null) continue;
-                    var box = r.bounds;
-                    Vector3 near = Closest(a, b, box.center);
-                    box.Expand(Girth * 2f + .6f);
-                    if (!box.Contains(near)) continue;
-                    // (Not thin things in general: the skylight's glass went with the partitions under it.)
-                    if (Breakable(r.transform) || InsideSmashed(r.bounds, smash.colliders)) smash.renderers.Add(r);
+                    var model = walls != null ? walls.SourceOf(c) : null;
+                    if (model != null) { if (!smash.renderers.Contains(model)) smash.renderers.Add(model); }
+                    else games = true;
+                }
+                if (games)
+                {
+                    Vector3 a = route.At(smash.s0 - 1f, out _), b = route.At(smash.s1 + 1f, out _);
+                    foreach (var r in section.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (r is SkinnedMeshRenderer || r is ParticleSystemRenderer || r.GetComponentInParent<CourseEagleBird>() != null) continue;
+                        if (smash.renderers.Contains(r)) continue;
+                        var box = r.bounds;
+                        Vector3 near = Closest(a, b, box.center);
+                        box.Expand(Girth * 2f + .6f);
+                        if (!box.Contains(near)) continue;
+                        // (Not thin things in general: the skylight's glass went with the partitions under it.)
+                        if (Breakable(r.transform) || InsideSmashed(r.bounds, smash.colliders)) smash.renderers.Add(r);
+                    }
                 }
                 smash.at = route.At(smash.s0, out _);
             }
             route.Notes.Add($"부수고 지나가는 곳 {route.Smashes.Count}");
+            if (through > 0) route.Notes.Add($"부술 수 없는 모델을 그대로 지나는 곳 {through} ({throughM:0.#} m)");
         }
 
         // R1131 PC check 3: the gallery's dressed partition (a model over the grey block, neither thin nor named) stood

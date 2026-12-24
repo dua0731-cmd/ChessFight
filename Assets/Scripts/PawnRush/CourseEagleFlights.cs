@@ -80,7 +80,7 @@ namespace ChessFight.PawnRush
             public int route;
             public Doing doing = Doing.Fetching;
             public readonly List<Rider> riders = new List<Rider>();
-            public bool arrived, aimOk, aimTrack, done;
+            public bool arrived, aimOk, aimTrack, done, leaveFast;
             public Vector3 pos, prev, vel, aim, lastHips, pawnVel, leaveDir;
             public float age, carrot, sPawn, aimAt, seenAt, leaveT, runT, rate = 1f, arrivedAt = -1f;
             public CourseEagleRun run;
@@ -121,15 +121,21 @@ namespace ChessFight.PawnRush
             birds = new GameObject("Course eagles").transform;
             birds.SetParent(transform, false);
             crash = Resources.Load<AudioClip>("TutorialSfx/EagleCrash");
-            planner = new CourseEaglePlanner(owner, atOnce ? 0 : 4000);
-            var work = Plan();
+            var work = Plan(at, atOnce);
             if (atOnce) { while (work.MoveNext()) { } }
             else StartCoroutine(work);
         }
 
-        IEnumerator Plan()
+        CourseEagleWalls walls;
+
+        IEnumerator Plan(double at, bool atOnce)
         {
             float began = Time.realtimeSinceStartup;
+            // R1131 (7): the section's drawn models as walls first (made from the relief's notice on - CourseEagles.Prepare -,
+            // so mostly ready by now); the moving things swept from the relief's moment, whenever this PC gets to it.
+            walls = CourseEagleWalls.For(section, atOnce);
+            while (walls != null && !walls.Ready && !atOnce) yield return null;
+            planner = new CourseEaglePlanner(section, atOnce ? 0 : 4000, at, walls);
             var all = planner.PlanAll(routes);
             while (all.MoveNext()) yield return all.Current;
             foreach (var route in routes)
@@ -147,8 +153,9 @@ namespace ChessFight.PawnRush
             {
                 var r = routes[i];
                 Debug.Log($"[PawnRush] 독수리 길 - {section.DisplayName}{(r.Team == Teams.None ? "" : " (" + Teams.Name(r.Team) + "팀)")}: " +
-                          $"{ways[i].Length:0} m, 처음부터 끝까지 {wayRuns[i].Total:0.0}초, 지나는 체크포인트 {r.Stops.Count - 2}, 지나친 체크포인트 {r.Skipped}, " +
-                          $"못 찾은 구간 {r.Unplanned}, 부수는 곳 {r.Smashes.Count}, 짜는 데 {Time.realtimeSinceStartup - began:0.00}초 · 질의 {planner.Queries}" +
+                          $"{ways[i].Length:0} m, 처음부터 끝까지 {wayRuns[i].Total:0.0}초, 지나는 길 지점 {r.Stops.Count - 2}, 건너뛴 지점 {r.Skipped}, " +
+                          $"못 찾은 구간 {r.Unplanned}, 부수는 곳 {r.Smashes.Count}, 모델 벽 {(walls != null ? walls.Count : 0)}, " +
+                          $"짜는 데 {Time.realtimeSinceStartup - began:0.00}초 · 질의 {planner.Queries}" +
                           (r.Notes.Count > 0 ? " - " + string.Join(" / ", r.Notes) : ""));
                 LogSlow(wayRuns[i], r, float.MaxValue, "길");
             }
@@ -644,12 +651,28 @@ namespace ChessFight.PawnRush
             if (f.sqrMagnitude < 1f) f = e.bird.Body * Vector3.forward;
             f.y = 0f;
             e.leaveDir = f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.forward;
+            // R1131 (7) (12-24, "벽들을 뚫고 가는 경우가 많아"): on, climbing, where there is room for it (the walls and the
+            // drawn models; turned up to 110 degrees from where it was going); with room nowhere, it fades at once.
+            e.leaveFast = true;
+            if (planner == null) return;
+            Vector3 lead = e.leaveDir;
+            foreach (float turn in LeaveTurns)
+            {
+                Vector3 d = Quaternion.Euler(0f, turn, 0f) * lead;
+                Vector3 end = e.pos + d * (Speed * LeaveTime * .7f) + Vector3.up * (2.2f * LeaveTime * .7f);
+                if (!planner.ClearLine(e.pos, end, AloneDepth, AloneDepth)) continue;
+                e.leaveDir = d;
+                e.leaveFast = false;
+                return;
+            }
         }
+
+        static readonly float[] LeaveTurns = { 0f, 30f, -30f, 60f, -60f, 110f, -110f };
 
         // On, climbing, fading.
         void Away(Eagle e, float dt)
         {
-            e.leaveT += dt;
+            e.leaveT += e.leaveFast ? dt * 2.5f : dt;
             Vector3 want = e.leaveDir * Speed + Vector3.up * 2.2f;
             e.vel = Vector3.MoveTowards(e.vel, want, Accel * 1.5f * dt);
             e.pos += e.vel * dt;
@@ -712,6 +735,7 @@ namespace ChessFight.PawnRush
                 if (look == null) look = r.sharedMaterial;
                 if (r.enabled) hidden++;
                 r.enabled = false;
+                CameraSolids.Drop(r.transform);   // (its camera wall goes with it)
             }
             foreach (var c in smash.colliders)
             {
