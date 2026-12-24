@@ -63,6 +63,7 @@ namespace ChessFight.BotPlay
             public float ChoosingSince = -1f;
             public float FirstOn = -1f;
             public Vector3 Spread;
+            public readonly Unstick Unstick = new Unstick();   // R1156 (PawnRushBotRunner.Unstick.cs)
             public KnightRun Knight;   // 왕궁 세탁장's knight road after the team's game (PawnRushBotRunner.Knight.cs)
             public VaultCoinRun Coins;   // 왕실 금고실's coin field of stacks, pistons, gems and guards (PawnRushBotRunner.VaultCoins.cs)
             public VaultBridgeRun Bridge;   // 왕실 금고실's bridge of turning coins and dial hammers (PawnRushBotRunner.VaultBridge.cs)
@@ -620,7 +621,7 @@ namespace ChessFight.BotPlay
         {
             // R1124: on a real match's host, the bots' loop only (PawnRushBotRunner.Host.cs; keep its loop in step with the
             // one below).
-            if (hosted) { HostedUpdate(); return; }
+            if (hosted) { HostedFrame(); return; }   // (HostedUpdate, timed in a bench)
             Mute(config);
             FrameStats();
             // The skills: the game's default loadout (PawnRushLoadout.GameDefault, as a random match plays it) on every PC.
@@ -697,12 +698,17 @@ namespace ChessFight.BotPlay
                 if (RlBody != null && !b.IsSeat) input = RlBody.Body(b.Index, b.Pawn, input, clock, dt);
                 if (!b.IsSeat) MindStep(b, clock, dt, ref input);   // (bots as people, -botMind: .Mind.cs)
                 if (!b.IsSeat) HumanTouch(b, clock, dt, ref input);   // (the look of a person: .Human.cs)
+                if (!b.IsSeat && RlBody == null) SkillStep(b, clock, ref input);
+                UnstickStep(b, now, dt, ref input);   // (R1156: pinned or lost: .Unstick.cs)
+                HopOffTheCloth(b, ref input);         // (R1156: the banquet's cloth as it is pulled: .Cloth.cs)
                 if (!b.IsSeat) HumanStill(b, dt, input);
                 if (b.IsSeat || Recording) NoteInput(b, input);
                 b.Pawn.SetInput(input);
                 WatchState(b, clock);
                 if (!b.IsSeat) Promote(b, now, clock);   // (the person picks a card in the game's own chooser)
                 SafetyNet(b, now, clock);
+                // (offline the runner is the host: a person's R, StuckWatch.BackDelay later, on its last checkpoint)
+                if (WantsBack(b)) { b.RespawnTime = now + StuckWatch.BackDelay; b.Unstick.Ladder.Reset(); }
             }
             RlBody?.FrameEnd(clock);
             if (world != null && world.Way != null) world.Way.Builds();
@@ -743,9 +749,9 @@ namespace ChessFight.BotPlay
             int count = round.Sections.Count;
             bool eyes = world != null && world.Eyes != null;
             if (eyes) b.EyesRoute = null;
-            if (round.TryProgress(hips, b.Team, out int si, out float metres, out _))
+            if (round.TryLocate(hips, out int si, out bool inCorridor))
             {
-                b.InCorridor = metres == float.MaxValue;
+                b.InCorridor = inCorridor;
                 if (si != b.Section) b.Section = si;
                 if (!b.InCorridor && si > b.MaxSection)
                 {
@@ -1038,6 +1044,7 @@ namespace ChessFight.BotPlay
         // again, or 3 s back from the break (a fall). Riding a deck or in a change, the planner keeps it.
         bool RouteOnlyFor(Bot b, int si)
         {
+            if (ForcedRoute(b)) return true;   // (R1156: the planner did not get it on: .Unstick.cs)
             if (!RouteOnly(si, b.Team)) { b.PartialRoute = false; return false; }
             if (!WayWorld.Partial || MiniGameAt(si) || world == null || world.Way == null || b.Pawn == null || b.Pawn.Hips == null) return true;
             var wp = b.Smart != null ? b.Smart.WayPilotOf : null;
@@ -1337,7 +1344,9 @@ namespace ChessFight.BotPlay
                    .V("goal", b.Smart != null ? b.Smart.LastGoal : Vector3.zero).V("move", b.Smart != null ? b.Smart.LastMove : Vector3.zero).End();
             }
             // (no rescue teleport for a person's seat: its stuck line is written, nothing more; nor on a real match's host,
-            // R1124 - a teleport there is a cheat anyone watching sees: the progress clocks above still run, the bots' own)
+            // R1124 - a teleport there is a cheat anyone watching sees: the progress clocks above still run, the bots' own.
+            // R1156: they do now - HostStep did not call this before, so a bot online never heard that it got on: after two
+            // scuffles in a match it started no more, SmartBot.WsBrawled)
             if (idle > config.RescueSeconds && !b.IsSeat && !hosted) Rescue(b, clock);
         }
 

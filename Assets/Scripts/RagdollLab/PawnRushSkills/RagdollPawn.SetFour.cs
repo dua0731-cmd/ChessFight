@@ -397,7 +397,13 @@ namespace ChessFight.RagdollLab
                 return;
             }
             SkillUses++;
-            aimed.GiveCc(Cc4.Tired, s.sermonTired, this);
+            if (!aimed.GiveCc(Cc4.Tired, s.sermonTired, this))
+            {
+                // No shoulder puppet or false success when a higher-priority state rejected the sermon.
+                SkillDetail = "설교 (효과 없음)";
+                StartCooldown(SetFourCooldown(PawnRushSkillIds.Sermon, s));
+                return;
+            }
             Fx(SkillFxKind.S4Sermon, aimed, Chest + Vector3.up * 0.4f, FlatDir(aimed.bodies[0].position - bodies[0].position), 0, s.sermonTired);
             SkillDetail = $"설교 → {aimed.DisplayName} 지침";
             StartCooldown(SetFourCooldown(PawnRushSkillIds.Sermon, s));
@@ -557,7 +563,7 @@ namespace ChessFight.RagdollLab
                         // R1034 (skill priority §4-2, B8): a wall between (not its own team's) or another floor - or one high
                         // in a jump - keeps the shout off.
                         if (Mathf.Abs(o.bodies[0].position.y - me.y) > s.shoutHigh || !InSight4(o)) continue;
-                        if (!o.GiveCc(Cc4.Tiny, s.shoutTiny, this)) continue;   // (a stronger state on it: not taken, §4-4)
+                        if (!o.GiveCc(Cc4.Tiny, s.ShoutSeconds, this)) continue;   // (a stronger state on it: not taken, §4-4)
                         FunInsolentPop4(s, o, off);   // 12-05 fun test: 뿅 back 1 m, a teeter at an edge instead (RagdollPawn.FunQueenRook.cs)
                         n++;
                     }

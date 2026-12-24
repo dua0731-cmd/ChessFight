@@ -89,6 +89,7 @@ namespace ChessFight.BotPlay
         void LateUpdate()
         {
             if (config != null && !config.Sound && AudioListener.volume != 0f) AudioListener.volume = 0f;
+            cost?.Frame();   // R1128
         }
 
         IEnumerator Start()
@@ -252,12 +253,18 @@ namespace ChessFight.BotPlay
             }
         }
 
+        // R1128: -botRealtime - what the brains cost the frames, as on a real match's host (HostBotCost; SwordHostBots the same).
+        HostBotCost cost;
+
         // Once a physics step, before the skills: each bot's input.
         void FixedUpdate()
         {
             if (game == null) return;
             if (!picksAsked && game.Match != null && game.Match.Phase == SwordPhase.Pick && game.PieceRequest != null) AskPicks();
             float dt = Time.fixedDeltaTime;
+            if (config.Realtime && cost == null) cost = new HostBotCost("swordfight offline", new[] { "brains" }, lapsInFixed: true);
+            cost?.Step();
+            long t = HostBotCost.Now;
             foreach (var kv in brains)
             {
                 var b = kv.Value;
@@ -268,6 +275,11 @@ namespace ChessFight.BotPlay
                     if (!b.Failed) log?.Line("error", matchClock).S("type", "brain").S("msg", ex.GetType().Name + ": " + ex.Message).End();
                     b.Failed = true;
                 }
+            }
+            if (cost != null)
+            {
+                cost.Lap(0, t);
+                cost.Seats(brains.Count, 0);
             }
         }
 

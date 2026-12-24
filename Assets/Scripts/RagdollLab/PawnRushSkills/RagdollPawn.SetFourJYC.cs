@@ -77,7 +77,9 @@ namespace ChessFight.RagdollLab
         public bool JyBuilding => PlanSkill == PawnRushSkillIds.WallBuild && planPhase == PlanPhase.Active;
 
         /// <summary>Where the camera follows instead of the body (LabCamera): the clone while building.</summary>
-        public Vector3? CameraFollowOverride => JyBuilding ? planPoint + Vector3.up * 0.9f : (Vector3?)null;
+        public Vector3? CameraFollowOverride => JyBuilding
+            ? planPoint + Vector3.up * ((PawnRushSkills != null ? PawnRushSkills.jyWallHigh : 2f) + 0.12f)
+            : (Vector3?)null;
         /// <summary>How far back the camera stands (LabCamera): a giant's 2.5 times.</summary>
         public float CameraReachScale => JyGiantNow ? 2.5f : JySwordAiming ? 0.45f : 1f;
 
@@ -205,6 +207,8 @@ namespace ChessFight.RagdollLab
                             planNote |= JyHoldNote;
                             o.LastSkillHit = "힘세지기: 들림";
                             Fx(SkillFxKind.JyStrong, o, o.Chest, FlatDir(facing), 2, s.jyStrongEscape);
+                            // A grab and a throw pressed in the same tick still form a throw, not a dive.
+                            if (jyThrowKey) JyHoldStep(s, dt);
                         }
                     }
                     JyThrownStep(dt);
@@ -653,7 +657,7 @@ namespace ChessFight.RagdollLab
                     // The right button lifts (no plain grab meanwhile); with one held, the left button throws (no dive).
                     jyGrabKey = input.grab;
                     input.grab = false;
-                    if (jyHeld != null)
+                    if (jyHeld != null || (jyGrabKey && input.shove && !HoldBreaks4 && JyLiftable(PawnRushSkills) != null))
                     {
                         jyThrowKey |= input.shove;
                         input.shove = false;

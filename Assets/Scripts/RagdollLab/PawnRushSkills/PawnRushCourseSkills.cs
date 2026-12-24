@@ -333,7 +333,7 @@ namespace ChessFight.RagdollLab
         /// <summary>The key of a slot as the settings bind it: 기물 스킬 (Use), then 두 번째 스킬 (Skill). The third slot (the
         /// queen's R, JY-skill-lab's kits' second version) has no key on the course (R is main's way back when stuck, R786),
         /// and neither has the ultimate's since main's R786 took Q (Skill2) out of the settings.</summary>
-        static string CourseKey(int slot) =>
+        internal static string CourseKey(int slot) =>
             slot == 2 ? (SkillTest ? "R" : "R (아직 코스 없음)")
             : slot == PawnRushLoadout.UltSlot ? (SkillTest ? "Q" : "Q (코스에 키 없음)")
             : ChessFight.Game.GameSettings.KeyCap(slot == 0 ? ChessFight.Game.GameKey.Use : ChessFight.Game.GameKey.Skill);

@@ -345,7 +345,6 @@ namespace ChessFight.RagdollLab
                 }
                 else if (look && KickSeen(s, back, was, other)) SeenNote4("뒷발차기", other);
                 else continue;
-                n++;
                 Vector3 away = d > 0.05f ? flat / d : back;
                 // The set 4판's (11-26, ROUND1 4.2): a bang over no edge guard, and 헤롱헤롱 on top (RagdollPawn.SetFour.cs).
                 // (R965: the set 4판's weaker - its own short throw, ThrowArc, in place of the set's bang.)
@@ -353,10 +352,15 @@ namespace ChessFight.RagdollLab
                 if (activeSkill == PawnRushSkillIds.BackKick4)
                 {
                     result = SkillHit(other, ThrowArc(away, s.kick4Throw, s.kick4ThrowUp), true, "뒷발차기");
-                    other.GiveCc(Cc4.Dizzy, s.kick4Dizzy, this);
-                    Fx(SkillFxKind.S3Hit, other, other.LassoBelly, FlatDir(away), n);
+                    bool dizzy = other.GiveCc(Cc4.Dizzy, s.kick4Dizzy, this);
+                    if (!PawnRushFunTest.On && !dizzy && !skillHitFloored) continue;
+                    Fx(SkillFxKind.S3Hit, other, other.LassoBelly, FlatDir(away), ++n);
                 }
-                else result = SkillHit(other, S3Push(away, s.kickThrow), true, "뒷발차기", false, s.kickKnockHold, true);
+                else
+                {
+                    n++;
+                    result = SkillHit(other, S3Push(away, s.kickThrow), true, "뒷발차기", false, s.kickKnockHold, true);
+                }
                 Fx(SkillFxKind.PawnHit, other, SkillContact(other), away, 1);
                 FeelHit(other, SkillContact(other), away, FeelHard);
                 Log($"뒷발차기 → {other.DisplayName}: {result}");

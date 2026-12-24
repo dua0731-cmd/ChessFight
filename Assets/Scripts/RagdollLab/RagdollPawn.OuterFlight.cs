@@ -35,7 +35,7 @@ namespace ChessFight.RagdollLab
                 // Off the wall, out of anyone's hands, nothing held: the flight is the only thing moving it.
                 LetGo(0.3f);
                 ReleaseHolders(0.5f);
-                heldTimer = struggleTimer = escapeProgress = 0f;
+                heldTimer = struggleTimer = escapeProgress = struggleBuilt = 0f;
                 holder = null;
                 heldCollider = null;
                 spinApplied = Vector3.zero;

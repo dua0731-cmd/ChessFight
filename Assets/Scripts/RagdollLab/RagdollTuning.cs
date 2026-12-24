@@ -163,12 +163,24 @@ namespace ChessFight.RagdollLab
         // at 143% of its run speed. On by default because that is a bug, not a mechanic.
         [Tunable(GroupWeight, "최고 속도 상한 (달리기 배수, 0=무제한)")] [Range(0f, 2f)] public float overspeedClamp = 1.1f;
 
-        // Escaping a grab is a meter, not a physics accident: every left click fills it by
-        // 1 / struggleTaps (times the bonuses), it drains when the clicks stop, and full = free. The
-        // grip itself no longer breaks from a thrash (pawnGrabBreakForce is only a safety valve).
-        [Tunable(GroupAction, "버둥 탈출 연타 수 (가만히)")] [Range(2f, 20f)] public float struggleTaps = 9f;
-        [Tunable(GroupAction, "버둥 게이지 감소 (1/초)")] [Range(0f, 2f)] public float struggleDecay = 0.6f;
-        [Tunable(GroupAction, "버둥 게이지 유지 (초)")] [Range(0f, 1.5f)] public float struggleGrace = 0.25f;
+        // Escaping a grab is a meter, not a physics accident: the clicks fill it, it drains when they stop, and full =
+        // free. The grip itself no longer breaks from a thrash (pawnGrabBreakForce is only a safety valve). Two ways to
+        // fill it (R1158, dy 12-24), told apart by struggleByForce:
+        //   1  by repulsion: the impulse each click really puts on the body (struggleShake with its bonuses, N s) adds up
+        //      until it is more than the hands holding it can bear (struggleGripForce for one captor).
+        //   0  by count: every click fills 1 / struggleTaps, times the bonuses, however hard the body is thrown (R1155).
+        [Tunable(GroupAction, "버둥 탈출 방식 (1=반발력 누적, 0=연타 수)")] [Range(0f, 1f)] public float struggleByForce = 1f;
+        [Tunable(GroupAction, "반발력: 한 명이 버티는 힘 (N·s)")] [Range(200f, 6000f)] public float struggleGripForce = 1700f;
+        [Tunable(GroupAction, "반발력: 클릭 한 번 최대 (N·s)")] [Range(20f, 400f)] public float struggleThrowMost = 140f;
+        [Tunable(GroupAction, "반발력: 다시 웅크리는 시간 (초, 0=끔)")] [Range(0f, 0.5f)] public float struggleWindUp = 0.15f;
+        [Tunable(GroupAction, "반발력: 한 명에게서 가장 빨리 풀리는 시간 (초)")] [Range(0.5f, 8f)] public float struggleFastest = 3f;
+        [Tunable(GroupAction, "반발력: 여럿에게서 풀릴 때 튕겨 나가는 속도 상한 (m/s)")] [Range(0f, 8f)] public float struggleEscapePushMax = 5f;
+        [Tunable(GroupAction, "연타 수: 버둥 탈출 연타 수 (가만히)")] [Range(2f, 60f)] public float struggleTaps = 24f;
+        // R1155: each further piece holding the same pawn makes a click worth less: 1 + struggleCrowd per extra captor, up to the cap.
+        [Tunable(GroupAction, "여럿이 잡을 때 한 명마다 더 어려움 (배 추가)")] [Range(0f, 2f)] public float struggleCrowd = 0.5f;
+        [Tunable(GroupAction, "여럿이 잡을 때 어려움 상한 (배)")] [Range(1f, 5f)] public float struggleCrowdMax = 2.5f;
+        [Tunable(GroupAction, "버둥 게이지 감소 (1/초)")] [Range(0f, 2f)] public float struggleDecay = 0.3f;
+        [Tunable(GroupAction, "버둥 게이지 유지 (초)")] [Range(0f, 1.5f)] public float struggleGrace = 0.4f;
         [Tunable(GroupAction, "탈출 뒤 다시 안 잡히는 시간 (초)")] [Range(0f, 3f)] public float struggleFreeTime = 1f;
         [Tunable(GroupAction, "탈출할 때 튕겨 나가는 속도 (m/s)")] [Range(0f, 6f)] public float struggleEscapePush = 3.5f;
         // R1006: only the first hand counts. A pawn held by someone never takes hold of that someone back; two
@@ -177,12 +189,12 @@ namespace ChessFight.RagdollLab
         [Tunable(GroupAction, "맞잡기 튕겨 나가는 속도 (m/s)")] [Range(0f, 6f)] public float grabClashPush = 2.5f;
         [Tunable(GroupAction, "맞잡기 뒤 다시 잡기 대기 (초)")] [Range(0f, 2f)] public float grabClashCooldown = 0.5f;
         [Tunable(GroupAction, "버둥 1회 지속 (초)")] [Range(0.05f, 0.8f)] public float struggleBurst = 0.22f;
-        [Tunable(GroupAction, "연타 보너스 상한 (배, 흔들림만)")] [Range(1f, 4f)] public float struggleRushBonus = 1.5f;
-        [Tunable(GroupAction, "반대로 당기며 연타 (게이지 배)")] [Range(1f, 3f)] public float struggleAwayBonus = 1.35f;
-        [Tunable(GroupAction, "점프하며 연타 (게이지 배)")] [Range(1f, 3f)] public float struggleJumpBonus = 1.3f;
-        [Tunable(GroupAction, "버둥 1회 스테미나 (초)")] [Range(0f, 2f)] public float struggleStamina = 0.15f;
+        [Tunable(GroupAction, "연타 보너스 상한 (흔들림과 반발력 배)")] [Range(1f, 4f)] public float struggleRushBonus = 1.5f;
+        [Tunable(GroupAction, "반대로 당기며 연타 (배)")] [Range(1f, 3f)] public float struggleAwayBonus = 1.25f;
+        [Tunable(GroupAction, "점프하며 연타 (배)")] [Range(1f, 3f)] public float struggleJumpBonus = 1.15f;
+        [Tunable(GroupAction, "버둥 1회 스테미나 (초)")] [Range(0f, 2f)] public float struggleStamina = 0.06f;
         [Tunable(GroupAction, "버둥 팔 진폭 (도)")] [Range(0f, 160f)] public float struggleSwing = 95f;
-        [Tunable(GroupAction, "버둥 몸부림 흔들림")] [Range(0f, 120f)] public float struggleShake = 35f;
+        [Tunable(GroupAction, "버둥 몸부림 흔들림 (N·s, 반발력의 바탕)")] [Range(0f, 120f)] public float struggleShake = 35f;
         [Tunable(GroupAction, "버둥 중 팔 강성 배율")] [Range(1f, 20f)] public float struggleArmMultiplier = 8f;
         // The climb moves the body itself (RagdollPawn.UpdateClimb): up at climbSpeed (slower while
         // a hand is in the air, faster once it lands), down and sideways at their own speeds.

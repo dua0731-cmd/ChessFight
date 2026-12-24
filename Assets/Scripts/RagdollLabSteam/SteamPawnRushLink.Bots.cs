@@ -82,6 +82,19 @@ namespace ChessFight.RagdollLab.Net
             catch (Exception e) { Debug.LogException(e); }
         }
 
+        // R1156: a pinned bot's R (StepUnstuck judges it by the person's rule).
+        bool BotWantsBack(ulong id)
+        {
+            try { return botBrains != null && botBrains.WantsBack(id); }
+            catch (Exception e) { Debug.LogException(e); return false; }
+        }
+
+        void BotSentBack(ulong id)
+        {
+            try { botBrains?.SentBack(id); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
         void DropBotBrains()
         {
             botBrainsAsked = false;
