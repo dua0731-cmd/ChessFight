@@ -36,14 +36,15 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **Unity Play 사진(12-24 13:03, dy의 PC):** 모델 644곳 모두 걸림, 컴파일 오류 0, 회색 상자보다 느리지 않음. 이 방의 맵 조명이 없어 그늘이 검음(회색 상자도 같음. 하늘빛만 왕궁 주방만큼 올리면 살아남). 벽장 위로 하늘이 비치던 틈은 찍은 뒤 도구에서 막음(미리보기가 뒷면을 그려 놓쳤던 것, 이제 구멍을 재는 검사가 있음). 이음매의 흰 점선은 최종본에서(PLAN 7.1). 연습은 여기서 끝
 > - **게임 쪽:** `RoyalWardrobeDressing.cs`(Play에서만, `Resources/RoyalWardrobe`가 없으면 아무 일도 하지 않음)와 사진 도구 `RoyalWardrobePlayShots.cs`. 내보내기는 `ArtSource/PawnRush/RoyalWardrobe/join/unity.py`. **dy는 사진만 봄, 사용자 Unity 확인 전.**
 
-> **R1153 · 2026-12-23 ~ 24 · 1-5 룩 성벽길 그래픽 — 컨셉 A "룩을 닮은 성"을 Unity에 입힘 (코드 · 모델 · 텍스처 · 재질 · 촬영 도구 · 문서, 판정 · 배치 · 주기 · 프로토콜 그대로, 작업 브랜치 `claude/project-thread-kmc770`, main 아님, 사용자 Unity 미확인):** dy가 박승규 님에게서 그래픽을 넘겨받음. 순서는 [맵 제작 스킬](.claude/skills/pawn-rush-map-production/SKILL.md)대로. dy(조각 그림을 보고): "괜찮아. 근데 색은 이것보다 살짝 더 흰색이나 회색에 가까웠으면 좋겠어", "괜찮으면 그거 그냥 그대로 쭉 진행해도 괜찮을 것 같은데"
+> **R1153 · 2026-12-23 ~ 25 · 1-5 룩 성벽길 그래픽 — 컨셉 A "룩을 닮은 성"을 Unity에 입힘 (코드 · 모델 · 텍스처 · 재질 · 촬영 도구 · 문서, 판정 · 배치 · 주기 · 프로토콜 그대로, 작업 브랜치 `claude/project-thread-kmc770`, main 아님, dy가 12-24 23:59 Unity에서 봄: 방향은 괜찮고 맵은 더 다듬어야 함):** dy가 박승규 님에게서 그래픽을 넘겨받음. 순서는 [맵 제작 스킬](.claude/skills/pawn-rush-map-production/SKILL.md)대로. dy(조각 그림을 보고): "괜찮아. 근데 색은 이것보다 살짝 더 흰색이나 회색에 가까웠으면 좋겠어", "괜찮으면 그거 그냥 그대로 쭉 진행해도 괜찮을 것 같은데"
 > - **만든 것:** 새 컨셉 네 안에서 A를 고른 뒤 Tripo로 하이폴 조각 아홉 개(크레딧은 모두 약 555로 어림, 원래 있던 것만 씀) → 스킬대로 줄이기 → **규칙은 잇는 데만**: 8 m짜리 벽 한 조각과 탑 하나의 돌을 통째로 이어 성벽 여덟 구간(332 m)과 탑 열, 성문, 큰 탑, 문루, 본성을 지음. 승규 님의 성벽 조각은 하나도 쓰지 않았다.
 > - **Unity:** `RookRampartDressing`이 Play에서 회색 상자 위에 모델을 걸고 회색 조각은 그리기만 끈다(콜라이더 · 피벗 · 시계 그대로). 바닥 길 안내는 금빛 갈매기 데칼 5 m(`RookRampartWayDecals`), 왕의 깃발과 작은 깃발은 바람에 흔들리는 파란 천(`RookRampartFlags`), 널문의 예고는 빛나는 테두리 대신 덜컹임과 틈의 먼지(`RookRampartFx`), 그늘진 앞면은 그림자 없는 보조 조명(`RookRampartLight`), 해는 그대로. 모델이 없으면 회색 상자가 보인다.
 > - **그만둔 것 셋:** 돌을 규칙으로 쌓은 벽(조악), 작고 삐뚤빼뚤한 돌(징그러움), 승규 님 성벽 조각 재배치. dy의 말과 이유는 [PLAN §2](ArtSource/PawnRush/RookRampartModels/PLAN.md).
 > - **회색 상자에서 찾아 고친 것(그림만, 박승규 님의 코드):** 룩 크레인의 쇠사슬 두 줄이 룩에서 45 m 떨어진 허공에 걸려 있던 것을 룩의 톱니 위로 옮김(`RookRampartMovers.cs` `RookCrane.Rig` · `RookRampartBuilder.Devices.cs`).
 > - **아직 회색 상자의 것:** 사람들, 쇠사슬과 밧줄의 생김새, 본성 문, 연습 마당의 색 줄과 나이트의 빨간 착지 표시. 알고 있는 흠은 PLAN §11.
 > - **점검(AI):** 사본 Unity(dy의 PC)에서 여섯 번 입혀 보며 고침. 마지막 판: 재질이 빠진 부분 0, 덮은 회색 조각 908개, 한 벌씩 센 삼각형 975,398(먼 모델 661,939), 사진 20장의 한 장면 3.6 ~ 7.7 ms(RTX 4080). 회색 상자의 배치 검사와 Play 검사 모두 통과, 오류 0. 폰으로 달려 본 것과 온라인은 아직. 사진: `Docs/PawnRush/Checks/RookRampart_2026-12-24/`. 볼 것: [VALIDATION R1153](Docs/Network/VALIDATION.md).
-> - **▶ 다음:** 12-24 23:59에 dy의 PC에 Play로 띄웠고(메뉴 Play the Rook Rampart, `CourseOpen`) dy의 말을 기다린다. 고칠 것을 고친 뒤 박승규 님께 브랜치 확인을 부탁한다. 그다음 사람(dy의 Tripo) · 맵 조명. 12-25에 main `8a9dc4f8`을 이 브랜치로 받아 두었다(코드 겹침 없음).
+> - **dy가 본 것(12-25 00:07):** "맵 자체의 퀄리티는 아쉽고 다듬어야 할 게 있거든. 방향은 괜찮지만. 근데 이거 그래픽이 갑자기 왜 이렇게 좋아졌어?" (00:14) "그게 거의 내가 생각했던 최종 그래픽에 가까워서." → 하나씩 끄고 켜며 재 보니 가장 큰 것은 그늘을 채우는 전용 조명(`RookRampartLight`), 다음은 방금 있던 연습장의 노을과 맑은 아침의 차이다. 다른 야외 맵에도 옮길 수 있다. 숫자, 주의할 것, 다시 찍는 법은 **[최종 그래픽의 기준 화면](Docs/Environment/GRAPHICS_LOOK.md)**. 도구: `GfxTrials.cs`(`GfxShots`의 열쇠 `rook` · `fill` · `gloss` · `bump` · `paint` · `yard`), `YardLookShots.cs`, `ArtSource/Gfx/look_sheets.py`.
+> - **▶ 다음:** 어디를 다듬을지 dy에게 물어 둠(12-25). 고친 뒤 박승규 님께 브랜치 확인을 부탁한다. 최종 그래픽은 dy가 시작하라고 할 때. 그다음 사람(dy의 Tripo). 12-25에 main `8a9dc4f8`을 이 브랜치로 받아 두었고(코드 겹침 없음) 합친 채로 Unity에서 컴파일과 사진까지 확인했다. 여는 법: 메뉴 Play the Rook Rampart(`CourseOpen`).
 
 > **R1127 ⑥ 규칙 · 2026-12-24 · 카메라 실루엣: 스킬 밧줄 위의 파란 얼룩, 바짝 붙은 난간 뒤의 구멍 (코드 · 점검 도구 · 문서, 프로토콜 v94 그대로, 메인 기획자 카드 선택 "점검 통과하면 main에 올리기"로 main에 커밋(12-24), 사용자 Unity · Steam 미확인):** 12-22에 실루엣을 점검하다 AI가 찾은 두 흠.
 > - **난간 · 판자:** 폰이 바짝 붙은 얇은 것 뒤에서 실루엣에 구멍이 났다. → 코스 판정이 눈과 폰 사이에 걸려 있으면 폰에서 0.05 m(발밑 0.25 m) 넘게 앞의 것은 모두 가린 것으로 친다(그전에는 늘 0.25 m).
@@ -268,7 +269,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 |---|---|
 | 1-4 나이트 마구간(R1072) | 정할 것: 훈련 나이트 '태워 나름' 표시(권함: 바닥 보라 고리), 출구 통과 연출, 마부 장대 미리 미끄러짐, A01 빨간 안장 깔개, Z1 A15 성가퀴 · A07 · A10 색, 바닥 재질 두 갈래, 건초 구멍 등불 세기. 연출은 [합친 기획 §8](Docs/PawnRush/ConceptArt/KnightStablesAssets/FxPlan/README.md) 순서. **주의:** `ks_unity_export.py`는 다시 돌리지 말 것(A12 자리 버그), 날뛰는 말 A01은 Blender를 거치면 귀가 어긋남, 다시 내보낼 땐 `z2_lite.py` → `ks_lod.py` 순서, 다시 구우면 링 모래가 착지 판 밑으로 밀림(PITFALLS 163) |
 | 1-3 깃발 연무뜰(R1080) | 정할 것: 팔이 떨어진 새 사람 모델(A 자세), 깃대 색. 사운드는 사용자가 말할 때. 알려진 흠은 구역 NOTES |
-| 1-5 룩 성벽길(R1153) | 그래픽을 입힘([PLAN §7](ArtSource/PawnRush/RookRampartModels/PLAN.md)), 아직 초안 구간. 남은 것: dy가 보고 말할 것, 사람(사용자 Tripo), 쇠사슬 · 밧줄, 본성 문, 맵 조명, 장치 소리. 깃발 · 사다리에서 정말 떨어지는지 사람 확인 |
+| 1-5 룩 성벽길(R1153) | 그래픽을 입힘([PLAN §7](ArtSource/PawnRush/RookRampartModels/PLAN.md)), 아직 초안 구간. dy가 봄(12-25): 방향은 괜찮고 더 다듬어야 함. 남은 것: dy가 말할 다듬을 곳, 사람(사용자 Tripo), 쇠사슬 · 밧줄, 본성 문, 맵 조명, 장치 소리. 깃발 · 사다리에서 정말 떨어지는지 사람 확인 |
 | 2-2 왕실 시계탑(R1098) | 정할 것: 문자판 로마 숫자와 색, 작은 종, 다리 밑 물 · 정원, 진자 렌즈 투명도, 까마귀. 남은 제작은 [`PLAN.md` 7절](ArtSource/PawnRush/RoyalClockTowerModels/PLAN.md). 까마귀가 정해지면 꼭대기 공간음을 다시 고름. 못 푼 것: 1판 W1이 다음 구간 체크포인트로 103.7 m 앞에서 되살아남 |
 | 2-2 초상화 회랑(R1083) | 소리까지 끝. [`PLAN.md`](ArtSource/PawnRush/PortraitGalleryModels/PLAN.md) |
 | 2-5 왕궁 주방(R1097) | 정할 것: 칼 든 요리사의 팔, 그릇장 동쪽 선반, 큰 구리 솥 무늬, 귀로 고를 신호음 A5 ~ A8([소리 문서](Docs/PawnRush/PAWN_RUSH_ROYAL_KITCHEN_SFX.md)). 남은 제작은 [`PLAN.md` 7절](ArtSource/PawnRush/RoyalKitchenModels/PLAN.md) |
@@ -318,7 +319,7 @@ HANDOFF.md                           현재 상태·규칙·작업 경로
 Docs/
 ├─ Project/                          REQUIREMENTS · DECISIONS · HISTORY · MONETIZATION(R901 스킨 · 감정표현 수익 모델) · EMOTES(R902 · R903 감정표현 새 기획) · EMOTE_SCRIPTS(R906 동작 대본, 폰) · SYSTEM_REQUIREMENTS(R1052 최소 · 권장 사양 제안) · BUGS_FOUND_R1134(12-22 찾았지만 아직 안 고친 버그와 정할 것 D1 ~ D6)
 ├─ Architecture/                     STRUCTURE · SCENES · UI · PROJECT_CLEANUP_R497 · PROJECT_CLEANUP_R961(용량)
-├─ Environment/                      SETUP · AI_WORKFLOW · PITFALLS · GPU_RESIDENT_DRAWER(R719 GRD 시험)
+├─ Environment/                      SETUP · AI_WORKFLOW · PITFALLS · GPU_RESIDENT_DRAWER(R719 GRD 시험) · GRAPHICS_ROLLBACK(JY 12-02) · GRAPHICS_LOOK(최종 그래픽의 기준 화면, dy 12-25)
 ├─ Network/                          SESSION · MOTION · HOST · HOST_AUTHORITY · VALIDATION
 ├─ Player/                           MOVEMENT_INPUT · RAGDOLL · CAMERA_FOLLOW(R1127 폰 러쉬 따라가는 카메라 기획)
 ├─ RagdollLab/                       공용 물리 시험·어댑터 설명
@@ -366,6 +367,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 파일 · 메뉴 · Prototype 정리 | [R497 정리 안내](Docs/Architecture/PROJECT_CLEANUP_R497.md) → [STRUCTURE](Docs/Architecture/STRUCTURE.md) | 경로 문자열 · asmref · 메타 · 생성기 |
 | 용량 정리 · 지운 파일 되살리기 | [R961 정리 기록](Docs/Architecture/PROJECT_CLEANUP_R961.md) | `git checkout 3f06ec13 -- <경로>` |
 | 렌더 파이프라인 · GPU Resident Drawer | [GPU_RESIDENT_DRAWER](Docs/Environment/GPU_RESIDENT_DRAWER.md) · [경량화 조사](Docs/PawnRush/COURSE_OPTIMIZATION_2026-11-13.md) · [PITFALLS 53 ~ 56](Docs/Environment/PITFALLS.md) | `Assets/Settings/PC_RPAsset` · `GameSettings.ApplyGraphics` · `Tools/GrdProbe` |
+| 최종 그래픽 · 화면의 빛과 색(dy가 시작하라고 할 때) | **[기준 화면](Docs/Environment/GRAPHICS_LOOK.md)** → [그래픽 롤백](Docs/Environment/GRAPHICS_ROLLBACK.md) → [PITFALLS 200](Docs/Environment/PITFALLS.md) · 실내의 본보기는 브랜치 `claude/project-thread-8ltvj4`(R1170 대연회장) | `GameSky` · `GameGrade` · `ZoneLight` · `ZoneLightMixer` · `RookRampartLight` · `GfxShots` · `GfxTrials` · `YardLookShots` |
 | GPT · Claude 계정 연결 | [AI_WORKFLOW](Docs/Environment/AI_WORKFLOW.md) → [연결 사용법](Tools/AiBridge/README.md) | `Tools/AiBridge` |
 | 폐기 모드 · 과거 근거 | [R496까지](Docs/Archive/HANDOFF_BEFORE_R497.md) · [Queen 기록](Docs/Archive/QueenOfTheHill/README.md) | 새 작업 지시로 쓰지 않음 |
 

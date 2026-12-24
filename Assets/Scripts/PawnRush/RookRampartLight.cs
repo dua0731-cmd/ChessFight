@@ -3,11 +3,13 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // The rook rampart's own share of the light (R1153): the round's sun, sky light, fog and grade stay as they are (JY: "1코스,
+    // The rook rampart's own share of the light (R1153): the round's sun, sky, fog and grade stay as they are (JY: "1코스,
     // 2코스, 3코스 다 시간은 그냥 아침이야. 맵을 진행할수록 해 위치가 변하는 기믹은 없어"), but the way goes north and the walls it climbs face
     // south, away from that sun, so they stood in one flat shade. A second light without shadows from where the runner comes
     // brings their stones out, as the carriage yard's fill does (YardAtmosphere). It fades in and out with the camera like
     // every place's light (ZoneLight, R734). Pictures only.
+    // JY saw it on 2026-12-24 and called the screen close to the final graphics they have in mind ("거의 내가 생각했던 최종 그래픽에
+    // 가까워서"): this light is most of the reason (Docs/Environment/GRAPHICS_LOOK.md). Change it only when they ask.
     public sealed class RookRampartLight : MonoBehaviour
     {
         public static bool Enabled = true;
@@ -43,7 +45,9 @@ namespace ChessFight.PawnRush
             ZoneLight.Own(lamp);   // never taken for the round's sun
             zone = ZoneLight.Add("Rook rampart");
             zone.KeepSun = true;
-            zone.AmbientScale = 1f;   // the sky's own light, unchanged
+            // The sky's own light, which comes out at about .6 of it: ZoneLightMixer makes up for the ambient intensity in the
+            // scene's share alone. The look JY likes has that in it, less blue in the shade, so neither is to be "put right".
+            zone.AmbientScale = 1f;
         }
 
         void LateUpdate()
