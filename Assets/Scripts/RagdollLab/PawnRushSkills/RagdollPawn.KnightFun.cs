@@ -79,7 +79,7 @@ namespace ChessFight.RagdollLab
             if (skillCooldownLeft <= 0f && Time.time >= knightRefusedAt + 0.5f)
             {
                 knightRefusedAt = Time.time;
-                SkillDetail = "공중 밟기: 땅에서 너무 멀어요";
+                SkillDetail = Loc.T("땅에서 너무 멀어 밟을 수 없습니다");
                 KnightLog("knight_air_refused", null, kv, $"공중 포크 밟기 안 됨 ({why})");
             }
             return false;
@@ -239,12 +239,12 @@ namespace ChessFight.RagdollLab
                     b.GiveCc(Cc4.Dizzy, dizzy, this);
                 }
                 Fx(SkillFxKind.S4Bonk, a, mid, Vector3.up, 2, 0f, hb);
-                SkillDetail = b != null ? $"밟음! {e.DisplayName} 납작 · {a.DisplayName} · {b.DisplayName} 박치기" : $"밟음! {e.DisplayName} 납작 · {a.DisplayName} 박치기";
+                SkillDetail = Loc.F("{0} 납작!", e.DisplayName) + "  " + (b != null ? Loc.F("{0}, {1} 박치기!", a.DisplayName, b.DisplayName) : Loc.F("{0} 박치기!", a.DisplayName));
                 KnightLog("knight_bonk", a, "pair=" + (b != null ? "2" : "1") + " dizzy=" + F1(dizzy),
                           $"박치기 {a.DisplayName}{(b != null ? " · " + b.DisplayName : " (혼자: 납작한 머리에)")} 헤롱 {dizzy:0.#}초");
                 if (b != null) KnightLog("knight_bonk", b, "pair=2 dizzy=" + F1(dizzy), null);
             }
-            else SkillDetail = $"밟음! {e.DisplayName} 납작";
+            else SkillDetail = Loc.F("{0} 납작!", e.DisplayName);
             if (KnightForkHomeNow()) return true;
             // No way home (its knob off): off its back a metre up, as before.
             Vector3 side = Vector3.Cross(Vector3.up, dir);

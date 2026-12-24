@@ -70,7 +70,7 @@ namespace ChessFight.RagdollLab.Net
             sessionRequests = Callback<SteamNetworkingMessagesSessionRequest_t>.Create(c =>
             {
                 ulong id = c.m_identityRemote.GetSteamID64();
-                if (session.IsPeer(id)) SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
+                if (session.IsPeer(id)) SteamPeer.Accept(session, ref c.m_identityRemote);
             });
             sessionFailures = Callback<SteamNetworkingMessagesSessionFailed_t>.Create(c =>
                 message = "스팀 연결이 끊겨 다시 연결하는 중이에요.");   // R683: the next send starts a new session (SteamSend)
@@ -159,13 +159,10 @@ namespace ChessFight.RagdollLab.Net
         protected override void NetSend(ulong id, byte[] bytes)
         {
             if (session == null || id == 0 || id == session.Self) return;
-            var remote = new SteamNetworkingIdentity();
-            remote.SetSteamID64(id);
             var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
             try
             {
-                var result = SteamNetworkingMessages.SendMessageToUser(ref remote, handle.AddrOfPinnedObject(), (uint)bytes.Length,
-                    SteamSend.Unreliable, Channel);
+                var result = SteamPeer.Send(session, id, handle.AddrOfPinnedObject(), bytes.Length, SteamSend.Unreliable, Channel);
                 if (result != EResult.k_EResultOK) message = "스팀 전송 오류: " + result;
                 connected.Add(id);
             }

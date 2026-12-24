@@ -71,7 +71,7 @@ namespace ChessFight.RagdollLab
                     planPoint = FeetPoint;
                     planTime = 0f;
                     planPhase = PlanPhase.Windup;
-                    SkillDetail = "행차 (두루마리)";
+                    SkillDetail = Loc.T("행차");
                     Fx(SkillFxKind.S4Carpet, null, FeetPoint, planDir, FunCarpetPrep, prep, new Vector3(s.carpetLength, s.carpetWide, 0f));
                     return;
                 }
@@ -82,7 +82,7 @@ namespace ChessFight.RagdollLab
                     Vector3 from = FeetPoint, dir = FlatDir(planDir);
                     RollCarpet4(s, from, dir);   // (R1034: up to the first wall, RagdollPawn.SetFourC.cs)
                     EndPlanSkill();
-                    SkillDetail = "행차";
+                    SkillDetail = Loc.T("행차");
                     StartCooldown(SetFourCooldown(PawnRushSkillIds.Procession, s));
                     return;
                 }
@@ -124,7 +124,7 @@ namespace ChessFight.RagdollLab
                 who = o, way = way, hold = hold, most = most, speed = speed, down = down, cc = o.CurrentCc,
                 lost = down + Mathf.Max(0f, PawnRushQueenRookFun.GetUpGuess) + most / PawnRushQueenRookFun.SprintRef,
             });
-            SkillDetail = $"행차 → {o.DisplayName} 김밥 (되감기 {most:0.#} m)";
+            SkillDetail = Loc.F("행차 → {0} 돌돌 말기!", o.DisplayName);
             return true;
         }
 

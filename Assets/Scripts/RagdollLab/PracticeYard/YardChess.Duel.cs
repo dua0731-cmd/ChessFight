@@ -330,7 +330,7 @@ namespace ChessFight.RagdollLab
                 else if (!ahead)
                 {
                     var set = ChessPosition.FromFen(n.fen);
-                    if (set == null) return;
+                    if (set == null || n.ply > ChessPosition.MostPly) return;   // R1183
                     set.Ply = n.ply;
                     position = set;
                     selected = -1;

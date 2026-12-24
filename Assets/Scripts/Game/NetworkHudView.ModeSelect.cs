@@ -148,7 +148,8 @@ namespace ChessFight.Game
             for (int team = 0; team < 2; team++)
             {
                 var row = Element(team == 0 ? "ms-room-team" : "ms-room-team ms-room-black", msRoomSetup);
-                Text(team == 0 ? Loc.T("백") : Loc.T("흑"), "ms-room-side", row);
+                string side = team == 0 ? Loc.T("백") : Loc.T("흑");
+                Text(side, side.Length > 2 ? "ms-room-side ms-room-side-long" : "ms-room-side", row);   // R1174: "White", "Чёрные" ran under the pieces
                 msRoomSeats[team] = new VisualElement[MatchFormat.Largest];
                 for (int i = 0; i < MatchFormat.Largest; i++)
                 {

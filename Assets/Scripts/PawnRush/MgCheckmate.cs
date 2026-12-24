@@ -369,7 +369,7 @@ namespace ChessFight.PawnRush
             bool final = captured == hunt.Count;
             if (final) Sound("sfx_king_sweep", BoardSfx + "sfx_paint_team_complete", at, .82f);
             else Sound("sfx_king_capture", RevealSfx + "RevealSlam", at, 1f, .92f + .04f * captured);
-            captureNotice = Loc.F("킹 포획   {0} / {1}", captured, hunt.Count);
+            captureNotice = Loc.F("킹 포획   {1}명 중 {0}명", captured, hunt.Count);
             noticeUntil = Time.time + 1.2f;
         }
 

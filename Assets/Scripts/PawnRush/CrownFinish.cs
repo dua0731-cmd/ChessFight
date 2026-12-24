@@ -399,9 +399,9 @@ namespace ChessFight.PawnRush
             }
             int w = Players(Teams.White), b = Players(Teams.Black);
             bool hold = PawnRushRules.Current.Hold == PawnRushRules.HoldOn;
-            string count = Loc.F("왕관 발판    백 {0}/{1}    흑 {2}/{3}", OnPlatform(Teams.White), PawnRushFinish.Needed(w), OnPlatform(Teams.Black), PawnRushFinish.Needed(b))
+            string count = Loc.F("왕관 발판    백 {1}명 중 {0}명    흑 {3}명 중 {2}명", OnPlatform(Teams.White), PawnRushFinish.Needed(w), OnPlatform(Teams.Black), PawnRushFinish.Needed(b))
                            + "  " + (hold ? (holdTeam != PawnRushFinish.None && Winner == PawnRushFinish.None
-                                        ? Loc.F("({0}팀 버티는 중 {1}/{2}초)", Teams.Name(holdTeam), holdTime.ToString("0.0"), PawnRushFinish.HoldSeconds.ToString("0.#"))
+                                        ? Loc.F("({0} 버티는 중, {1}초 남음)", Loc.T(Teams.Name(holdTeam) + "팀"), Mathf.Max(0f, PawnRushFinish.HoldSeconds - holdTime).ToString("0.0"))
                                         : Loc.F("(팀 과반이 {0}초 버티면 승리)", PawnRushFinish.HoldSeconds.ToString("0.#")))
                               : Loc.T("(팀 과반이 동시에 올라가면 승리)"));
             // R682: the standings strip (PawnRushStandingsHud) stands in this place and carries the count; this box is
@@ -410,14 +410,15 @@ namespace ChessFight.PawnRush
             if (!strip)
             {
                 var box = new Rect((Screen.width - 520) * .5f, 10, 520, 26);
+                HudRows.Down("strip", HudRows.Strip, 0f, box.yMax);
                 GUI.Box(box, GUIContent.none);
                 GUI.Label(box, count, line);
             }
             NoteNeeded(w, b);
             if (Winner == PawnRushFinish.None && Time.time < needNoteUntil)
             {
-                float noteTop = strip ? PawnRushStandingsHud.Bottom + 4f : 38;
-                var under = new Rect((Screen.width - 520) * .5f, noteTop, 520, 24);
+                float noteWide = Mathf.Max(520f, line.CalcSize(new GUIContent(needNote)).x + 24f);
+                var under = new Rect((Screen.width - noteWide) * .5f, HudRows.Down("crown", HudRows.Crown, 38f, 24f), noteWide, 24);
                 GUI.Box(under, GUIContent.none);
                 GUI.Label(under, needNote, line);
             }

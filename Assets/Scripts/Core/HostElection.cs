@@ -33,6 +33,9 @@ namespace ChessFight.Network
             return Math.Max(GpuFloor, Math.Sqrt(ReferenceGpuMs / gpuMs));
         }
 
+        // The most a machine scores (R1183: nor is another PC's word taken for more, SteamSession.ParseScore).
+        public const int MaxScore = 99999;
+
         // The machine alone, 0 when not measured yet.
         // benchMs  best time of the probe's fixed CPU workload
         // cores    logical processors (physics uses worker threads)
@@ -47,7 +50,7 @@ namespace ChessFight.Network
             if (memoryMb > 0 && memoryMb < 8000) score *= 0.85;
             if (editor) score *= 0.85;
             score *= GpuFactor(gpuMs);
-            return (int)Math.Round(Math.Min(Math.Max(score, 1), 99999));
+            return (int)Math.Round(Math.Min(Math.Max(score, 1), MaxScore));
         }
 
         // The machine as it runs right now: a PC already slow in the lobby will be

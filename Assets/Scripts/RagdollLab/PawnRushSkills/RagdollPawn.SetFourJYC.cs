@@ -176,7 +176,7 @@ namespace ChessFight.RagdollLab
                     planTime = 0f;
                     planTarget = null;
                     planNote = 0;
-                    SkillDetail = "힘세지기 (으랏차!)";
+                    SkillDetail = Loc.T("힘세지기");
                     Fx(SkillFxKind.JyStrong, null, FeetPoint, FlatDir(facing), 0, s.jyStrongPrep);
                     break;
                 case PlanPhase.Windup:
@@ -185,7 +185,7 @@ namespace ChessFight.RagdollLab
                     if (planTime < s.jyStrongPrep) break;
                     planPhase = PlanPhase.Active;
                     planTime = 0f;
-                    SkillDetail = "힘세지기 (우클릭 꾹 = 들기, 좌클릭 = 던지기)";
+                    SkillDetail = Loc.T("우클릭을 누르고 있으면 들고, 좌클릭으로 던집니다");
                     Fx(SkillFxKind.JyStrong, null, FeetPoint, FlatDir(facing), 1, s.jyStrongSeconds);
                     break;
                 case PlanPhase.Active:
