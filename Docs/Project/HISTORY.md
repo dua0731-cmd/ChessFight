@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-24 R1162 · HANDOFF.md를 1,239KB에서 94KB로. 지난 기록(R1144 ~ R966)과 옛 상태 · 할 일 · 안내는 원문 그대로 [기록 보관](../Archive/HANDOFF_LOG_R966_R1144.md)으로. 문서만, main에 커밋(12-24).
 - 2026-12-24 R1160 · 폰 러쉬 승격 카드(기울어진 카드 넷, `PromotionChooser.Cards.cs`), 튜토리얼 안내판(`TutorialCourse.Look.cs`), 관전 중 안내(`PawnRushWatchBar.cs`)를 사용자 시안 1-A · 2-A · 3-B로. 세 화면의 글 정리. main에 커밋(12-24), 사용자 확인 전 — [UI R1160](../Architecture/UI.md#r1160-over-the-play)
 - 2026-12-24 R1158 · 폰 러쉬 스킬 아이콘 119장을 크림 판으로, 백팀 · 흑팀 두 벌(`PawnRushSkillIcons/Black`), 도감용 테두리 없는 그림(`Art`). 15개는 동작에 맞게 다시 그림, 성검 소환은 새 그림. `Tools/SkillIcons`가 네 벌을 한 번에 만듦. main에 커밋(12-24), 사용자 미확인.
 - 2026-12-24 R1157 · 경기 Esc 메뉴, 연습장 Esc 메뉴와 위의 매칭 카드, 결과 화면을 새 로비 모양으로. 결과의 다시 매칭이 실제로 같은 모드의 상대를 찾음(`SteamSession.Rematch.cs`, 파티 함께). 결과 화면이 21:9에서 잘리던 것 고침. `Run-YardMenuCapture.ps1`이 이 화면들을 모두 찍음. main에 커밋(12-24), 사용자 확인 전 — [UI R1157](../Architecture/UI.md#r1157-over-the-match) · [SESSION §21](../Network/SESSION.md)
