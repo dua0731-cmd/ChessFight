@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using ChessFight.Gameplay;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace ChessFight.PawnRush.Editor
@@ -230,13 +232,15 @@ namespace ChessFight.PawnRush.Editor
             if (change == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(ExitKey, false)) Finish();
         }
 
-        // The eagles' own "slow corner" lines (the planner and Board log where the carry slows under 2.4 m/s), from any
-        // thread: kept here and written into the report on the next Tick, under the section they belong to.
+        // The eagles' own lines (the planner and Board log where the carry slows under 2.4 m/s; 12-24 the walls from the
+        // section's models, the way planned and how long it took), from any thread: kept here and written into the report
+        // on the next Tick, under the section they belong to.
         const string SlowPrefix = "[PawnRush] 독수리 느린 굽이";
+        static readonly string[] KeptPrefixes = { SlowPrefix, "[PawnRush] 독수리가 보는 모델 벽", "[PawnRush] 독수리 길 -", "[PawnRush] 독수리가 부수고 지나감" };
         static readonly Queue<string> slowLines = new Queue<string>();
         static void OnLogThreaded(string condition, string stack, LogType type)
         {
-            if (condition == null || !condition.StartsWith(SlowPrefix)) return;
+            if (condition == null || !Array.Exists(KeptPrefixes, p => condition.StartsWith(p))) return;
             lock (slowLines) slowLines.Enqueue(condition);
         }
         static void DrainSlow()
@@ -248,6 +252,7 @@ namespace ChessFight.PawnRush.Editor
         static void OnLog(string condition, string stack, LogType type)
         {
             if (condition != null && condition.StartsWith("Host type is not matching any asset type")) return;
+            if (buildingSeen) { if (type != LogType.Log) seenComplaints++; return; }   // the check's own model copies (unreadable meshes), not the eagles
             if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert)
                 if (stack != null && (stack.Contains("CourseEagle") || condition.Contains("CourseEagle"))) errors.Add(condition + "\n" + stack);
         }
@@ -284,7 +289,9 @@ namespace ChessFight.PawnRush.Editor
                         return;
                     case 1:   // the ways planned
                         if (!flights.Ready) return;
+                        DrainSlow();
                         Ways();
+                        BuildSeen();
                         stage = 2;
                         return;
                     case 2:   // the rider put down just inside the entry: its eagle comes for it
@@ -342,11 +349,14 @@ namespace ChessFight.PawnRush.Editor
                         slowest = float.MaxValue; slowedFor = 0f;
                         losses = 0; lossNotes.Clear(); refetchFailed = false;
                         lookedBack.Clear();
+                        ResetSeen();
+                        track = 0;
                         if (route == 0 && Array.Exists(Filmed, f => section.Id.Contains(f))) BeginFilm();
                         stage = 6;
                         return;
                     case 6:   // its eagle fetching it: over it, it takes a leg a second later
                         {
+                            Measure(0, -1f, 0f);
                             double waited = ObstacleClock.Now - riderAt;
                             if (filming && flights.HasEagle(rider))
                             {
@@ -385,6 +395,8 @@ namespace ChessFight.PawnRush.Editor
                             float total = flights.RideSeconds(rider);
                             var at = flights.EagleAt(rider, out float yaw, out float speed);
                             float dt = (float)(ObstacleClock.Now - lastClock);
+                            if (rider != null && flights.IsCarrying(rider)) Measure(1, tau, total);
+                            if (track < Tracks.Length && total > 0f && tau > total * Tracks[track]) { TrackShot(at, yaw, track); track++; }
                             if (rider != null)
                             {
                                 Vector3 now = RiderAt;
@@ -472,9 +484,18 @@ namespace ChessFight.PawnRush.Editor
                             if (rider == null && (drone >= Drones || over || tau >= total))
                             {
                                 if (filming) EndFilm();
-                                route++;
-                                stage = route < flights.Routes.Count ? 4 : 5;
+                                leaveFrom = ObstacleClock.Now;
+                                stage = 8;
                             }
+                            return;
+                        }
+                    case 8:   // let go: its eagle flies off (V1 while it leaves), then the seen-through report
+                        {
+                            bool flying = placed.GetComponentsInChildren<CourseEagleBird>().Length > 0;   // (the hidden ones are inactive)
+                            if (flying && ObstacleClock.Now - leaveFrom < 15.0) { Measure(2, -1f, 0f); return; }
+                            ReportSeen(section.Id + (flights.Routes.Count > 1 ? " way " + route : ""));
+                            route++;
+                            stage = route < flights.Routes.Count ? 4 : 5;
                             return;
                         }
                     case 7:   // pulled off: its eagle comes back over it, it takes the leg again a second later
@@ -496,6 +517,7 @@ namespace ChessFight.PawnRush.Editor
                             }
                             lastClock = ObstacleClock.Now;
                             if (over) { refetchFailed = true; stage = 3; return; }   // judged there: not carried, over time
+                            Measure(0, -1f, 0f);
                             if (arrivedAt < 0 && flights.Arrived(rider))
                             {
                                 arrivedAt = ObstacleClock.Now;
@@ -523,8 +545,272 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
+        // ---- V1 / V2 (12-24, the user: "콜라이더가 들어가있지 않은 벽들도 많은데, 독수리가 그런 벽들을 뚫고 가는 경우가 많아"):
+        // what the eagle and the pawn under it go through of what the section draws. Hidden copies of every drawn mesh of
+        // the section (MeshRenderers, LOD0 where there are levels, readable or not; skinned ones baked in their pose of the
+        // moment) as MeshColliders in a physics scene of the check's own (nothing of the game meets them, the eagles' own
+        // queries never see them); not effects (fire, smoke, water, light, people - by the words of a name, as the eagles'
+        // CourseEagleWalls) nor what is drawn see-through but not glass. Moved with what they copy (a moving obstacle), off
+        // while it is off (a wall the eagle broke). Each update of the fetch, the carry and the flight off:
+        //   V1 the eagle's body (a 0.5 m ball at its root) and its wing tips (0.12 m) touching a copy - seconds of the clock;
+        //   V2 a body of the carried pawn (its collider's box, 80 %) in a copy - seconds, the carry's first and last second
+        //      left out (it is taken from the floor, put down on it).
+        // Also the wing span (tip to tip) in the carry and how far the pawn's bodies swing from the eagle's line (the line
+        // lowered by the hang, 1.34 m): what the planner's Girth (1.4 m) has to hold.
+        const float BodyBall = .5f, TipBall = .12f, BoxShare = .8f, Hang = 1.34f;
+        const double V1Limit = .3;
+        static readonly string[] PhaseNames = { "데리러 옴", "운반", "떠남" };
+        static readonly HashSet<string> SeenSkip = new HashSet<string>
+        {
+            "fx", "vfx", "fire", "fires", "ember", "embers", "flame", "flames", "smoke", "steam", "spark", "sparks", "sparkle",
+            "water", "splash", "splashes", "light", "lights", "glow", "glows", "halo", "shaft", "shafts", "ray", "rays", "godray",
+            "godrays", "fog", "mist", "haze", "dust", "cloud", "clouds", "sky", "skybox", "volume", "caustic", "caustics",
+            "particle", "particles", "strand", "strands", "trail", "trails", "decal", "decals", "shadow", "shadows", "guide",
+            "person", "people", "cook", "cooks", "worker", "workers", "rigged", "guest", "guests", "waiter", "waiters",
+        };
+        static readonly HashSet<string> SeenGlass = new HashSet<string> { "glass", "window", "windows", "pane", "panes", "skylight", "skylights", "lens", "dome", "globe", "crystal" };
+        static readonly char[] NameSplit = { ' ', '_', '-', '/', '(', ')', '.', '\'', ',' };
+
+        sealed class Copy { public Renderer r; public Transform src; public GameObject go; public string name; }
+        static Scene seenScene;
+        static PhysicsScene seen;
+        static readonly List<Copy> copies = new List<Copy>();
+        static readonly Dictionary<Collider, Copy> copyOf = new Dictionary<Collider, Copy>();
+        static bool buildingSeen;
+        static int seenComplaints, seenUnreadable, seenLeftOut;
+        static double seenSeconds;
+        static readonly double[] v1 = new double[3];
+        static double v2, seenClock = -1;
+        static readonly Dictionary<string, (double t, Vector3 at, int phase)> v1By = new Dictionary<string, (double, Vector3, int)>();
+        static readonly Dictionary<string, (double t, Vector3 at, int phase)> v2By = new Dictionary<string, (double, Vector3, int)>();
+        static float spanMax, spanSum, lineOff, hipsAside;
+        static int spanN;
+        static Vector3 lineOffAt;
+        static readonly Collider[] seenFound = new Collider[32];
+        static FieldInfo rigField, rootField;
+        // Tracking pictures in the carry: from behind and above, looking down ahead (is the walking course seen below?).
+        static readonly float[] Tracks = { .25f, .5f, .75f };
+        static int track;
+        static double leaveFrom;
+
+        static bool Words(string name, HashSet<string> set)
+        {
+            foreach (var w in name.ToLowerInvariant().Split(NameSplit, StringSplitOptions.RemoveEmptyEntries)) if (set.Contains(w)) return true;
+            return false;
+        }
+
+        static void BuildSeen()
+        {
+            DropSeen();
+            var t0 = DateTime.Now;
+            seenScene = SceneManager.CreateScene("R1131 check - drawn models " + next, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            seen = seenScene.GetPhysicsScene();
+            seenUnreadable = 0; seenLeftOut = 0; seenComplaints = 0;
+            var lod1 = new HashSet<Renderer>();
+            foreach (var g in placed.GetComponentsInChildren<LODGroup>(true))
+            {
+                var lods = g.GetLODs();
+                for (int i = 1; i < lods.Length; i++) foreach (var r in lods[i].renderers) if (r != null) lod1.Add(r);
+            }
+            int clearOut = 0;
+            var clearNames = new List<string>(); var wordNames = new List<string>();
+            buildingSeen = true;
+            try
+            {
+                foreach (var r in placed.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)) continue;
+                    if (lod1.Contains(r) || r.GetComponent<TextMesh>() != null || r.GetComponentInParent<CourseEagleBird>(true) != null) continue;
+                    if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) continue;
+                    bool skip = false, glass = false;
+                    for (var t = r.transform; t != null && t != placed.transform.parent; t = t.parent)
+                    {
+                        if (Words(t.name, SeenSkip)) { skip = true; if (wordNames.Count < 6 && !wordNames.Contains(t.name)) wordNames.Add(t.name); break; }
+                        if (Words(t.name, SeenGlass)) glass = true;
+                    }
+                    if (!skip && !glass)
+                        foreach (var m in r.sharedMaterials)
+                            if (m != null && (m.renderQueue >= 2600 || Words(m.name, SeenGlass))) { if (Words(m.name, SeenGlass)) glass = true; else { skip = true; clearOut++; if (clearNames.Count < 6 && !clearNames.Contains(m.name)) clearNames.Add(m.name); } }
+                    if (skip) { seenLeftOut++; continue; }
+                    Mesh mesh;
+                    var go = new GameObject("copy");
+                    SceneManager.MoveGameObjectToScene(go, seenScene);
+                    if (r is SkinnedMeshRenderer sk)
+                    {
+                        if (sk.sharedMesh == null) { Object.Destroy(go); continue; }
+                        mesh = new Mesh();
+                        sk.BakeMesh(mesh, false);
+                        go.transform.SetPositionAndRotation(sk.transform.position, sk.transform.rotation);
+                    }
+                    else
+                    {
+                        var mf = r.GetComponent<MeshFilter>();
+                        if (mf == null || mf.sharedMesh == null) { Object.Destroy(go); continue; }
+                        mesh = mf.sharedMesh;
+                        go.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation);
+                        go.transform.localScale = r.transform.lossyScale;
+                    }
+                    if (!mesh.isReadable) seenUnreadable++;
+                    var mc = go.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mesh;
+                    var copy = new Copy { r = r, src = r.transform, go = go, name = PathUnder(r.transform) };
+                    r.transform.hasChanged = false;
+                    go.SetActive(r.enabled && r.gameObject.activeInHierarchy);
+                    copies.Add(copy);
+                    copyOf[mc] = copy;
+                }
+            }
+            finally { buildingSeen = false; }
+            seenSeconds = (DateTime.Now - t0).TotalSeconds;
+            Log($"      the check's copies of the drawn models (V1, V2): {copies.Count} (unreadable among them {seenUnreadable}, left out as effects {seenLeftOut - clearOut} e.g. {string.Join(", ", wordNames)}; as see-through {clearOut} e.g. {string.Join(", ", clearNames)}; complaints {seenComplaints}), {F(seenSeconds)} s");
+        }
+
+        static string PathUnder(Transform t)
+        {
+            var names = new List<string>();
+            for (; t != null && t != placed.transform && names.Count < 4; t = t.parent) names.Insert(0, t.name);
+            return string.Join("/", names);
+        }
+
+        static void DropSeen()
+        {
+            foreach (var c in copies) if (c.go != null) Object.Destroy(c.go);
+            copies.Clear(); copyOf.Clear();
+            if (seenScene.IsValid() && seenScene.isLoaded) SceneManager.UnloadSceneAsync(seenScene);
+            seenScene = default;
+        }
+
+        static void ResetSeen()
+        {
+            for (int i = 0; i < 3; i++) v1[i] = 0;
+            v2 = 0; seenClock = -1;
+            v1By.Clear(); v2By.Clear();
+            spanMax = spanSum = lineOff = hipsAside = 0f; spanN = 0;
+        }
+
+        static void Note(Dictionary<string, (double t, Vector3 at, int phase)> by, string name, double dt, Vector3 at, int phase)
+        {
+            by[name] = by.TryGetValue(name, out var o) ? (o.t + dt, o.at, o.phase) : (dt, at, phase);
+        }
+
+        // One update: phase 0 fetch, 1 carry, 2 off; tau and total: the carry's clock (V2 leaves out its first and last second).
+        static void Measure(int phase, float tau, float total)
+        {
+            double now = ObstacleClock.Now;
+            double dt = seenClock < 0 ? 0 : now - seenClock;
+            seenClock = now;
+            if (copies.Count == 0 || placed == null) return;
+            foreach (var c in copies)
+            {
+                if (c.r == null) { if (c.go.activeSelf) c.go.SetActive(false); continue; }
+                bool on = c.r.enabled && c.r.gameObject.activeInHierarchy;
+                if (c.go.activeSelf != on) c.go.SetActive(on);
+                if (on && c.src.hasChanged)
+                {
+                    c.go.transform.SetPositionAndRotation(c.src.position, c.src.rotation);
+                    if (!(c.r is SkinnedMeshRenderer)) c.go.transform.localScale = c.src.lossyScale;
+                    c.src.hasChanged = false;
+                }
+            }
+            Physics.SyncTransforms();
+            if (rigField == null)
+            {
+                rigField = typeof(CourseEagleBird).GetField("rig", BindingFlags.NonPublic | BindingFlags.Instance);
+                rootField = typeof(EagleBody).GetField("root", BindingFlags.NonPublic | BindingFlags.Instance);
+            }
+            foreach (var bird in placed.GetComponentsInChildren<CourseEagleBird>())
+            {
+                var rig = rigField?.GetValue(bird) as EagleBody;
+                if (rig == null || !rig.Whole) continue;
+                var root = rootField?.GetValue(rig) as Transform;
+                Vector3 body = root != null ? root.position : bird.transform.position;
+                Vector3 tipL = rig.WingTip(true), tipR = rig.WingTip(false);
+                bool touched = false;
+                foreach (var (at, size) in new[] { (body, BodyBall), (tipL, TipBall), (tipR, TipBall) })
+                {
+                    int n = seen.OverlapSphere(at, size, seenFound, ~0, QueryTriggerInteraction.Ignore);
+                    for (int i = 0; i < n; i++)
+                        if (copyOf.TryGetValue(seenFound[i], out var c)) { touched = true; Note(v1By, c.name, dt, at, phase); }
+                }
+                if (touched) v1[phase] += dt;
+                if (phase == 1)
+                {
+                    float span = Vector3.Distance(tipL, tipR);
+                    spanMax = Mathf.Max(spanMax, span); spanSum += span; spanN++;
+                }
+            }
+            if (phase != 1 || riderGo == null) return;
+            var line = flights.RidePoints(rider);
+            Vector3 eagle = flights.EagleAt(rider, out _, out _);
+            bool inside = false;
+            bool counted = tau > 1f && tau < total - 1f;
+            foreach (var col in riderGo.GetComponentsInChildren<Collider>())
+            {
+                if (col.isTrigger) continue;
+                var b = col.bounds;
+                if (counted)
+                {
+                    int n = seen.OverlapBox(b.center, b.extents * BoxShare, seenFound, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+                    for (int i = 0; i < n; i++)
+                        if (copyOf.TryGetValue(seenFound[i], out var c)) { inside = true; Note(v2By, c.name, dt, b.center, phase); }
+                }
+                float aside = new Vector2(b.center.x - eagle.x, b.center.z - eagle.z).magnitude;
+                hipsAside = Mathf.Max(hipsAside, aside);
+                if (line != null && line.Count > 1)
+                {
+                    float best = float.MaxValue;
+                    for (int i = 1; i < line.Count; i++)
+                    {
+                        Vector3 a = line[i - 1] - Vector3.up * Hang, d = line[i] - line[i - 1];
+                        float k = d.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(b.center - a, d) / d.sqrMagnitude) : 0f;
+                        best = Mathf.Min(best, (a + d * k - b.center).sqrMagnitude);
+                    }
+                    best = Mathf.Sqrt(best);
+                    if (best > lineOff) { lineOff = best; lineOffAt = b.center; }
+                }
+            }
+            if (inside) v2 += dt;
+        }
+
+        static void ReportSeen(string tag)
+        {
+            double all = v1[0] + v1[1] + v1[2];
+            Check("V1 " + tag + " the eagle clear of drawn models", all <= V1Limit,
+                  $"{F(all)} s touching (fetch {F(v1[0])} s, carry {F(v1[1])} s, off {F(v1[2])} s; body {BodyBall} m ball, wing tips {TipBall} m)");
+            Top(v1By);
+            Check("V2 " + tag + " the pawn not in drawn models", v2 <= 0.0, $"{F(v2)} s in the carry (its first and last second left out)");
+            Top(v2By);
+            Log($"      wing span in the carry: most {F(spanMax)} m, mean {(spanN > 0 ? F(spanSum / spanN) : "-")} m; the pawn's bodies at most {F(lineOff)} m from the eagle's line " +
+                $"(lowered {Hang} m) at {Vs(lineOffAt)}, at most {F(hipsAside)} m aside of the eagle");
+        }
+
+        static void Top(Dictionary<string, (double t, Vector3 at, int phase)> by)
+        {
+            var list = new List<KeyValuePair<string, (double t, Vector3 at, int phase)>>(by);
+            list.Sort((a, b) => b.Value.t.CompareTo(a.Value.t));
+            for (int i = 0; i < list.Count && i < 10; i++)
+                Log($"        {F(list[i].Value.t)} s  {list[i].Key}  at {Vs(list[i].Value.at)} (section {Vs(section.transform.InverseTransformPoint(list[i].Value.at))}), first in {PhaseNames[list[i].Value.phase]}");
+        }
+
+        // From behind and above the eagle, looking down ahead of it (the way drawn thin red).
+        static void TrackShot(Vector3 eagle, float yaw, int n)
+        {
+            var line = Line((rider != null ? flights.RidePoints(rider) : null) ?? flights.WayPoints(route), new Color(1f, .15f, .1f), .12f);
+            Vector3 back = Quaternion.Euler(0f, yaw, 0f) * Vector3.back;
+            camera.orthographic = false;
+            camera.fieldOfView = 66f;
+            camera.nearClipPlane = .2f;
+            camera.farClipPlane = 600f;
+            Vector3 put = Clear(eagle + Vector3.up * .5f, eagle + back * 7f + Vector3.up * 5f, .8f);
+            camera.transform.position = put;
+            camera.transform.rotation = Quaternion.LookRotation(eagle - back * 7f - Vector3.up * 4f - put, Vector3.up);
+            Shot(section.Id + (flights.Routes.Count > 1 ? "_way" + route : "") + "_track" + (n + 1), 1600, 900);
+            Object.Destroy(line);
+        }
+
         static void Next()
         {
+            DropSeen();
             if (placed != null) Object.Destroy(placed);
             placed = null;
             next++;
@@ -567,8 +853,15 @@ namespace ChessFight.PawnRush.Editor
             foreach (var way in flights.Routes)
             {
                 var pts = flights.WayPoints(r);
-                Color c = r == 0 ? new Color(.1f, .85f, 1f) : new Color(1f, .45f, .1f);
+                Color c = r == 0 ? new Color(1f, .12f, .08f) : new Color(1f, .45f, .1f);   // (12-24) the eagle's way red, the walking course white
                 lines.Add(Line(pts, c, 1.1f));
+                var path = section.GetComponentInChildren<ProgressPath>(true);
+                if (path != null && path.Count >= 2)
+                {
+                    var walk = path.World(way.Team == Teams.Black ? Teams.Black : Teams.White);
+                    for (int i = 0; i < walk.Count; i++) walk[i] += Vector3.up * .4f;
+                    lines.Add(Line(walk, Color.white, .7f));
+                }
                 foreach (var p in pts) { if (!any) { bounds = new Bounds(p, Vector3.zero); any = true; } else bounds.Encapsulate(p); }
                 foreach (var stop in way.Stops) lines.Add(Ball(stop.hover, new Color(1f, .8f, .15f), 2.4f));
                 foreach (var smash in way.Smashes) lines.Add(Ball(smash.at, new Color(1f, .2f, .9f), 3f));
