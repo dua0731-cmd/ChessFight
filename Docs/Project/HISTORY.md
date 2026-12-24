@@ -1,5 +1,5 @@
 # 변경 이력
-- 2026-12-24 R1154 · 3-4 왕실 옷방 그래픽: 웃기는 첫 네 안을 버리고 왕궁 의상실로 새 네 안 → B 마호가니와 붉은 벨벳. 조각 셋을 PC의 로컬 3D 키트로 시험 → dy가 나머지도 같은 방법으로 고름(09:53), 첫 묶음 19점부터. 작업 브랜치 `claude/project-thread-kmc770`, Unity에 들어간 것 없음.
+- 2026-12-24 R1154 · 3-4 왕실 옷방 그래픽: 웃기는 첫 네 안을 버리고 왕궁 의상실로 새 네 안 → B 마호가니와 붉은 벨벳. 조각 셋을 PC의 로컬 3D 키트로 시험 → dy가 나머지도 같은 방법으로 고름(09:53) → 지금 것은 연습이고 진짜는 더 예쁜 시안으로 다시 만들기로(11:45). 눈에 띄는 24점을 더 만들어 방 전체를 이은 연습판과 배운 점(PLAN 7절). 작업 브랜치 `claude/project-thread-kmc770`, 모델과 그림은 저장소에 넣지 않음.
 - 2026-12-24 R1153 · 1-5 룩 성벽길 그래픽: 컨셉 A "룩을 닮은 성"의 Tripo 조각 아홉 개를 줄이고 규칙으로 이어 성 전체를 회색 상자 위에 입힘(`RookRampartDressing` · `RookRampartWayDecals` · `RookRampartFlags` · `RookRampartFx` · `RookRampartLight` · `RookRampartPlayShots`, `Assets/Resources/RookRampart/`). 깃발은 흔들리는 천, 널문의 예고는 덜컹임과 먼지. 판정 · 배치 · 주기 · 프로토콜 그대로. 작업 브랜치 `claude/project-thread-kmc770`, Unity · Steam 미확인.
 - 2026-12-23 R1150 · AI 봇이 온라인에서도 막히면 스스로 빠져나옴(물러나기 · 돌기 · 다른 길 · 사람과 같은 R), 온라인에서 안 돌던 진행 시계를 돌림, 방장의 쓰지 않는 기록 글 없앰. 작업 브랜치, Unity · Steam 미확인.
 - 2026-12-23 R1149 · `JY-skills-graphics-ai`를 합침(프로토콜 v94). 잡혔을 때 연타 탈출 9번 → 24번, 여럿이 잡으면 한 명마다 +50 %(2.5배까지), 클릭마다 반응하는 연타 UI. 작업 브랜치 `claude/project-thread-aitxma`, Unity · Steam 미확인.
