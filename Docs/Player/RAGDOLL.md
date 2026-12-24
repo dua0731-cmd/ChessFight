@@ -379,7 +379,7 @@ RAGDOLL.md 5절 규칙을 반드시 지키세요. 특히 Assets/Scripts 코드�
 
 공유 모델(`Art/Pieces/*_Rigged.fbx` → `Resources/PieceModels/<기물>.prefab`, 폰은 `RagdollLabBuilder`가 칠함)은 그대로 두고 폰 러쉬용을 따로 만든다.
 
-1. **Blender:** `blender -b -P Tools/PieceRig/rig_pawnrush.py -- Assets/Art/PawnRushRig` (기본 4개: King Queen Rook Knight. 폰과 비숍은 R1163부터 아래 "이어진 살"이 만든다). 기물은 `Art/Pieces/<기물>/<기물>_Rigged.fbx`를 읽어 `PawnRushRig/<이름>_Rigged_PawnRush.fbx`를 쓴다(.meta는 `King_Rigged.fbx.meta` 설정 복사, guid 새로).
+1. **Blender:** `blender -b -P Tools/PieceRig/rig_pawnrush.py -- Assets/Art/PawnRushRig` (기본 4개: King Queen Rook Knight. 폰과 비숍은 R1171부터 아래 "이어진 살"이 만든다). 기물은 `Art/Pieces/<기물>/<기물>_Rigged.fbx`를 읽어 `PawnRushRig/<이름>_Rigged_PawnRush.fbx`를 쓴다(.meta는 `King_Rigged.fbx.meta` 설정 복사, guid 새로).
 2. **Unity:** ChessFight > Ragdoll Lab > **Bake Pawn Rush Piece Models**(`PieceModelBaker.BakePawnRush`) → `PawnRushRig/<이름>_Skinned_PawnRush.asset`, `Resources/PieceModels/PawnRush/<이름>.prefab`(폰은 표시 없이 메시만, 재질은 팀 색 그대로).
 3. **게임:** `RagdollPawn.ShowPieceModel`이 `PawnRushPhysics`가 있으면 `PieceModels/PawnRush/<기물>`을 먼저 찾고(없으면 공유), 폰은 `ShowPawnRushPawnMesh`가 메시만 바꾼다. (R527) 폰 러쉬의 **흑팀** 기물은 재질만 `Resources/PieceModels/Black/<기물>.mat`(흑단색 몸 · 금색 손 · 신발 · 눈, 텍스처 `Art/Pieces/<기물>/<기물>_Black_Albedo.png`)으로 입는다(`PieceMaterial`). 텍스처는 `Tools/PieceRig/black_set.py`(numpy · Pillow)가 원본 아틀라스를 다시 칠해 만든다: 아주 검은 핵심에서 이어진 어두운 부분 → 금색, 나머지 몸 → 흑단색, 눈의 흰 반짝임 · 분홍 볼 그대로. 팀이 바뀌면(`Team`) 승격한 기물을 다시 입힌다. 재질이 없으면 원래 재질. `PawnRushPhysics`를 넣는 순간(`PawnRushCourseSkills`) 다시 입힌다. 구운 파일이 없으면 예전 모델 그대로라 안전하다.
 
@@ -393,7 +393,7 @@ RAGDOLL.md 5절 규칙을 반드시 지키세요. 특히 Assets/Scripts 코드�
 
 Blender 렌더(달리는 자세 · 무게 색)로 전후를 비교했다. 다리를 크게 벌리면 폰 신발이 치마 옆으로 비치는 것은 모델 모양 그대로(공유 모델도 같음).
 
-### 이어진 살: 폰과 비숍 (R1163, 2026-12-24)
+### 이어진 살: 폰과 비숍 (R1171, 2026-12-24)
 
 팔과 장화를 따로 만들어 몸통에 꽂던 것을, 몸에서 이어져 나오는 한 장의 살로 바꾼다. 넘어지거나 매달려도 관절에서 조각이 튀어나오지 않는다. 뼈대, 물리, 충돌체, 네트워크, 감정표현의 움직임은 그대로다.
 

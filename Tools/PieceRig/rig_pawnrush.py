@@ -2,7 +2,7 @@
 #
 # Usage (Blender 5.2, from the repository root):
 #   blender -b -P Tools/PieceRig/rig_pawnrush.py -- <out folder> [King Queen Rook Knight]
-# Not the pawn and the bishop any more (R1163): Tools/CharacterSkins/make.py writes their files, body and weights; named here
+# Not the pawn and the bishop any more (R1171): Tools/CharacterSkins/make.py writes their files, body and weights; named here
 # they would get the bodies of separate parts back.
 # Reads Assets/Art/Pawn/Pawn.fbx for the pawn and Assets/Art/Pieces/<Piece>/<Piece>_Rigged.fbx (rig_piece.py's output)
 # for the others, and writes <out>/<Name>_Rigged_PawnRush.fbx on the same Mixamo skeleton. Then in Unity:
