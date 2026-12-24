@@ -42,6 +42,11 @@ namespace ChessFight.Network
             double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double time) &&
             time > 0 && !double.IsInfinity(time) && !double.IsNaN(time) ? time : 0;
 
+        // R1183: a start is picked a few seconds ahead (Lead); one further off than this is not one.
+        // Nor is one of hours ago: every roll of the grand stair since then would be planned before the next frame.
+        public const double Furthest = 60, Oldest = 6 * 60 * 60;
+        public static double Sane(double start, double now) => start > now + Furthest || start < now - Oldest ? 0 : start;
+
         public static string FormatTime(double time) => time.ToString("F3", CultureInfo.InvariantCulture);
 
         // Whether a new load report is worth a lobby write: the first one, every

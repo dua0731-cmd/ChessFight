@@ -89,8 +89,9 @@ namespace ChessFight.Game
         public static bool MuteInBackground => Bool("bgmute", true);
 
         // Vertical field of view of the match camera (the ragdoll camera's own default is 60).
-        public static float Fov => Float("fov", 60f);
-        public static float Brightness => Float("bright", 1f);
+        // R1183: kept to the menu's own range (SettingsWindow), whatever number stands in the registry.
+        public static float Fov => Math.Max(50f, Math.Min(80f, Float("fov", 60f)));
+        public static float Brightness => Math.Max(.5f, Math.Min(1.5f, Float("bright", 1f)));
         // R1100: the performance line (PerfLine, drawn by ScreenOverlay), each item on its own switch. 핑 표시 is off by default
         // now: it was on while only a placeholder scene's status line read it, and the line must stay away from anyone
         // who did not ask for it. 패킷 손실 표시 is new.

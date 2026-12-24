@@ -1023,7 +1023,7 @@ namespace ChessFight.Game
             // R999: the pager only when there is somewhere to turn to.
             var pager = root?.Q<VisualElement>("friends-pager");
             if (pager != null) pager.style.display = pages > 1 ? DisplayStyle.Flex : DisplayStyle.None;
-            if (friendsInfo != null) friendsInfo.text = friends.Count == 0 ? "" : Loc.F("{0} / {1} 온라인", online, friends.Count);
+            if (friendsInfo != null) friendsInfo.text = friends.Count == 0 ? "" : Loc.F("{1}명 중 {0}명 온라인", online, friends.Count);
 
             if (shown.Count == 0)
             {
@@ -1152,7 +1152,8 @@ namespace ChessFight.Game
             KeepIn(name, () => text.contentRect.width, 15f, 12f);
             var state = new Label(!string.IsNullOrEmpty(friend.Detail) ? friend.Detail
                                 : friend.Presence == FriendPresence.Offline ? Loc.T("오프라인")
-                                : friend.Presence == FriendPresence.Away ? Loc.T("자리 비움") : Loc.T("Steam 온라인"));
+                                : friend.Presence == FriendPresence.Away ? Loc.T("자리 비움") : Loc.T("Steam 온라인"))
+                { enableRichText = false, parseEscapeSequences = false };   // R1183: Detail is the friend's own text
             state.AddToClassList("friend-state");
             state.EnableInClassList("friend-state-ingame", friend.Presence == FriendPresence.InGame);
             text.Add(name); text.Add(state);

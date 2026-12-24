@@ -56,7 +56,7 @@ namespace ChessFight.PawnRush
         {
             int team = pad.Station.Team, quota = PawnRushPromoTeam.Quota(team), taken = PawnRushPromoTeam.Taken(team);
             // (12-05 merge: in the player's language, as the pad's own label - StationPromotion.)
-            string under = "\n<size=40>" + Loc.F("팀 {0}/{1}명 승격", Mathf.Min(taken, quota), quota) + "</size>";
+            string under = "\n<size=40>" + Loc.F("팀 {1}명 중 {0}명 승격", Mathf.Min(taken, quota), quota) + "</size>";
             if (pad.Choosing != null) return Loc.T("고르는 중") + under;
             int left = PawnRushPromoTeam.Left(pad);
             if (left > 0) return Loc.F("남은 승격 {0}", left) + under;

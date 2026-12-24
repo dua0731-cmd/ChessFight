@@ -225,7 +225,7 @@ namespace ChessFight.RagdollLab
             GUI.matrix = keep;
             GUI.color = Color.white;
             // The skill's name beside it, toward the middle of the screen.
-            string name = PawnRushSkillBook.Name(t.id);
+            string name = Loc.T(PawnRushSkillBook.Name(t.id));
             if (string.IsNullOrEmpty(name)) return;
             Vector2 toward = (c - at).sqrMagnitude > 1f ? (c - at).normalized : Vector2.up;
             Vector2 label = onScreen ? at + new Vector2(0f, -size * 0.85f) : at + toward * (size * 1.05f);

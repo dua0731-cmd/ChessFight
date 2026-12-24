@@ -203,7 +203,10 @@ namespace ChessFight.Network
         static readonly Regex SessionIn = new Regex(Regex.Escape(Marker) + @"(\d{8}-\d{6}-[0-9a-f]{4})", RegexOptions.CultureInvariant);
         static readonly Regex BuildIn = new Regex(Regex.Escape(Marker) + @"\d{8}-\d{6}-[0-9a-f]{4} · [^\r\n]*? · ([0-9A-Za-z._\-]{1,64})",
                                                   RegexOptions.CultureInvariant);
-        static readonly Regex KeyShape = new Regex(@"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,95}$", RegexOptions.CultureInvariant);
+        static readonly Regex KeyShape = new Regex(@"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,95}\z", RegexOptions.CultureInvariant);
+        // R1183: what the game really sends (LogKey, UnmarkedKey, SectionPlaytest's CSV, PlayRecordFiles.FileName + ".gz").
+        static readonly Regex Known = new Regex(@"^(?:(?:prev-\d{8}-\d{6}|\d{8}-\d{6}-[0-9a-f]{4})_Player\.log|sections_\d{8}_\d{6}\.csv|(?:pr|sf)_[A-Za-z0-9_\-]{1,80}\.jsonl\.gz)\z",
+                                                 RegexOptions.CultureInvariant);
 
         /// <summary>A new run's session: its local start time and four random hex digits.</summary>
         public static string NewSession(DateTime localNow, Random random) =>
@@ -243,6 +246,10 @@ namespace ChessFight.Network
         /// leaves the player's folder.</summary>
         public static bool ValidKey(string key) => key != null && KeyShape.IsMatch(key) && !key.Contains("..");
 
+        /// <summary>R1183: whether the game sends files of this name. A collector takes no other: a changed game could leave
+        /// anything at all, an .exe or a .bat too, in the folder its owner opens.</summary>
+        public static bool KnownKey(string key) => ValidKey(key) && Known.IsMatch(key);
+
         /// <summary>A player's folder at the collector: their name made safe for Windows, and their Steam ID (the ID
         /// finds the folder again whatever the name is later).</summary>
         public static string Folder(string name, ulong id) => Safe(name) + IdSuffix(id);
@@ -272,7 +279,8 @@ namespace ChessFight.Network
                 foreach (var csv in csvs.Where(c => now - c.lastWrite <= CsvAge).OrderBy(c => Path.GetFileName(c.path), StringComparer.Ordinal))
                 {
                     string key = Path.GetFileName(csv.path);
-                    if (ValidKey(key) && list.All(s => s.Key != key)) list.Add(new PlayLogSource(key, csv.path));
+                    // (KnownKey: a collector gives no answer to any other, and the files after it would wait for ever.)
+                    if (KnownKey(key) && list.All(s => s.Key != key)) list.Add(new PlayLogSource(key, csv.path));
                 }
             return list;
         }

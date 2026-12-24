@@ -71,6 +71,7 @@ namespace ChessFight.Game
             written = false;
             log = null;
             holdAt = 0f;
+            sinceStart = double.NaN;
             pendingRush = pendingSword = 0;
             laterRush = laterSword = 0;
             tampered = false;
@@ -117,13 +118,15 @@ namespace ChessFight.Game
                 {
                     // R1108: a book from before the seal (or none yet) is taken as it is, once, with nothing still to go
                     // up, and sealed from here on.
+                    // R1183: not taken as it is any more: whoever deleted the seal got two free wins a start. It waits,
+                    // unsealed, for Steam's numbers (Settle).
                     pendingRush = pendingSword = 0;
-                    if (!string.IsNullOrEmpty(text)) WriteSeal(text);
+                    tampered = !string.IsNullOrEmpty(text);
                 }
                 else if (!RankGuard.Sealed(owner, text, pending, seal))
                 {
                     tampered = true;
-                    Debug.LogWarning("[ChessFight] 전적 기록이 게임 밖에서 바뀌었어요 - 이 PC의 기록은 순위표에 올리지 않습니다 (R1108)");
+                    Debug.LogWarning("[ChessFight] 전적 기록이 게임 밖에서 바뀌었어요 - 순위 판수를 Steam에 보관된 숫자로 되돌립니다 (R1108, R1183)");
                 }
                 return loaded;
             }
@@ -161,7 +164,14 @@ namespace ChessFight.Game
         }
 
         // R1138 (R1): the Steam side, as it takes this account's whole count to send it.
-        public static void Sending() => laterRush = laterSword = 0;
+        // R1183: nor is the end of a match under way (its "나감" goes up while it is played, SteamLeaderboards.UploadHeld).
+        public static void Sending()
+        {
+            laterRush = laterSword = 0;
+            if (!ArmedRanked) return;
+            if (armedMode == GameModes.SwordFight.Key) laterSword = 1;
+            else if (armedMode == GameModes.KingRush.Key) laterRush = 1;
+        }
 
         // R1108: the Steam side, once this account's whole count went up: nothing of it is still to go. R1138: the end of a
         // match armed while it was on its way is, whether written by now or not (its "나감" was in it, or it was not yet).
@@ -190,6 +200,9 @@ namespace ChessFight.Game
         public static void Arm(ulong match, string mode, bool ranked = false, bool custom = false, int round = 0)
         {
             if (match == 0 || string.IsNullOrEmpty(mode)) return;
+            // R1183: only a room a player made opens again (R1048), so in random matchmaking's the round is always 0. Its host
+            // writes that number: one that counted it up during a match made every other PC write a ranked loss a number.
+            if (!custom) round = 0;
             bool same = armed == match && armedMode == mode && armedRound == round;
             if (same && !written)
             {
@@ -217,11 +230,26 @@ namespace ChessFight.Game
             armedRanked = ranked && !custom;
             armedCustom = custom;
             armedRound = round;
+            sinceStart = double.NaN;
             written = false;
             notedPiece = PieceKind.Pawn;
             notedOurs = notedTheirs = 0;
             log = new MatchDetail();
             if (!custom) Hold();
+        }
+
+        // R1183: seconds since the armed match's shared start by Steam's clock (the links, every frame), for ResultCheck; NaN
+        // while it is not known.
+        static double sinceStart = double.NaN;
+        // The first one read stands and this PC's own clock counts on from it: the room's owner can write the start again in
+        // the middle of the match (then its "we won" of the fifth second passed, or everybody's honest end did not). One that
+        // wrote it hours back from the very first is still believed.
+        static double startedReal;
+        public static void Running(double seconds)
+        {
+            double real = Time.realtimeSinceStartupAsDouble;
+            if (!double.IsNaN(sinceStart)) sinceStart = real - startedReal;
+            else if (!double.IsNaN(seconds) && seconds >= 0) { startedReal = real - seconds; sinceStart = seconds; }
         }
 
         static void KeepOnePending(string mode)
@@ -243,6 +271,7 @@ namespace ChessFight.Game
 
         // The armed match counts for the 순위 boards.
         public static bool ArmedRanked => Armed && armedRanked;
+        public static ulong ArmedMatch => Armed ? armed : 0;
 
         // The piece this player is now and the players a side, for a "나감".
         public static void Note(PieceKind piece, int ours, int theirs)
@@ -283,6 +312,12 @@ namespace ChessFight.Game
         {
             if (!Armed || record == null || record.Mode != armedMode) return;
             written = true;
+            // R1183: an end the rules make impossible moves nobody's place (the held "나감" goes with it).
+            if (armedRanked && !ResultCheck.Possible(record, sinceStart, out string why))
+            {
+                armedRanked = false;
+                Debug.LogWarning("[ChessFight] 이 판은 순위에 세지 않음 (R1183 결과 확인): " + why);
+            }
             record.Match = armed;
             record.Ranked = armedRanked;
             record.Custom = armedCustom;   // R1052
@@ -331,6 +366,30 @@ namespace ChessFight.Game
                     Debug.Log(LogLine(left));
                 }
                 // The held "나감" is this player's result from here on: the Steam side may send it.
+                Changed?.Invoke();
+            }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
+        // R1183: Steam has answered with its count of this account (null: it keeps none). A book edited outside the game or
+        // without its seal takes Steam's ranked numbers and is sealed again: an edit wins nothing, and an honest book that lost
+        // its seal goes up again from the next match. The same for a book counted for other boards (`boards`: the App ID and the
+        // progress board's name): on new, empty ones its old matches would be held for forged ones for good (RankGuard.Growth).
+        const string BoardsSuffix = ".boards", FirstBoards = "480/" + RankRules.ProgressBoard;
+        public static void Settle(RankProgress kept, string boards)
+        {
+            if (Armed || Previewing || string.IsNullOrEmpty(boards)) return;
+            try
+            {
+                var b = Book;
+                bool moved = PlayerPrefs.GetString(KeyPrefix + owner + BoardsSuffix, FirstBoards) != boards;
+                if (!tampered && !moved) return;
+                RankProgress.Settle(b, kept);
+                pendingRush = pendingSword = laterRush = laterSword = 0;
+                tampered = false;
+                PlayerPrefs.SetString(KeyPrefix + owner + BoardsSuffix, boards);
+                Save();
+                Debug.Log("[ChessFight] 순위 판수를 Steam에 보관된 숫자에 맞춤 (R1183): " + (moved ? "새 순위표" : "전적 기록의 봉인이 맞지 않음"));
                 Changed?.Invoke();
             }
             catch (Exception e) { Debug.LogException(e); }

@@ -31,7 +31,7 @@ namespace ChessFight.RagdollLab
             var me = game != null ? game.LocalPawn : null;
             if (me == null) return;
             var rook = me.RookOfferingMe();
-            if (rook == null || rook.PawnRushSkills == null) return;
+            if (rook == null || rook.PawnRushSkills == null || Event.current.type != EventType.Repaint) return;
             if (big == null)
             {
                 var font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Microsoft YaHei" }, 32);
@@ -44,7 +44,8 @@ namespace ChessFight.RagdollLab
             GUI.depth = -10;
             float window = Mathf.Max(0.1f, rook.PawnRushSkills.rookAllyWindow);
             float left = rook.RookOfferLeft, share = Mathf.Clamp01(left / window);
-            float w = 340f, h = 96f, x = (Screen.width - w) * 0.5f, y = Screen.height * 0.62f;
+            float w = 340f, h = 96f, x = (Screen.width - w) * 0.5f;
+            float y = ChessFight.Game.HudRows.Down("chain", ChessFight.Game.HudRows.Chain, Screen.height * 0.62f, h);   // R1174
             GUI.color = new Color(0.05f, 0.08f, 0.16f, 0.78f);
             GUI.DrawTexture(new Rect(x, y, w, h), white);
             GUI.color = Color.white;
