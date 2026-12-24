@@ -1,0 +1,175 @@
+# New bodies looked at in Unity on a borrowed copy of the project: films before and after with the same script, bakes, and puts the
+# copy back the way it was found. Nothing is committed in the copy; the results lie outside of it.
+#   powershell -NoProfile -ExecutionPolicy Bypass -File unity_check.ps1 -Run <what> [-Copy <folder>] [-Out <folder>]
+#     state    what the copy is on, what is free, whether a Unity is open on it, which Python has numpy
+#     old      only the film tool goes in: the bodies as they are       then: film -Tag old
+#     new      this branch's code goes in, make.py writes the FBX files, Unity bakes them       then: film -Tag new
+#     film     CharacterSkinFilm.RunBatch into <Out>\<Tag>
+#     emotes   the emote checks' pictures of the pieces named into <Out>\<Tag>\emotes_<piece>
+#     lobby    the lobby's pictures that show the pieces into <Out>\<Tag>\lobby
+#     keep     every file that is not as in the copy's commit into <Out>\files, with a list
+#     commit   these files as one commit on top of this branch, pushed to -Branch (Git LFS uploads the FBX files with it)
+#     back     the copy as it was found
+param(
+    [Parameter(Mandatory = $true)][ValidateSet('state', 'old', 'new', 'film', 'emotes', 'lobby', 'keep', 'commit', 'back')][string]$Run,
+    [string]$Copy = 'C:\cf-aitxma\unity',
+    [string]$Out = 'C:\cf-aitxma\skin_out',
+    [string]$Source = 'claude/project-thread-0zmpva',
+    [string]$Base = 'c884cf94',              # main as this branch has it: what differs from it goes in
+    [string]$Tag = 'new',
+    [string]$Pieces = 'Pawn,Bishop',
+    [string]$Branch = '',
+    [string]$Python = 'python',
+    [double]$KeepFree = 4.5,                 # GB of C: that a run needs; it is ended when half a GB less is left
+    [int]$Minutes = 20
+)
+$ErrorActionPreference = 'Stop'
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+New-Item -ItemType Directory -Force -Path $Out | Out-Null
+$found = Join-Path $Out 'found.txt'
+$put = Join-Path $Out 'put.txt'          # every file this script wrote into the copy
+$film = 'Assets/Scripts/RagdollLabEditor/CharacterSkinFilm.cs', 'Assets/Scripts/RagdollLabEditor/CharacterSkinFilm.cs.meta'
+
+function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
+function Say([string]$t) { $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t; Write-Host $line; Add-Content -LiteralPath (Join-Path $Out 'check.txt') -Value $line -Encoding UTF8 }
+function On-Copy { @(Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($Copy) }) }
+function Guard([double]$need) { if (@(On-Copy).Count -gt 0) { throw 'A Unity is open on the copy.' }; if ((Free) -lt $need) { throw ('Only ' + (Free) + ' GB free on C:') } }
+function Git-Copy { $ErrorActionPreference = 'Continue'; & git -C $Copy -c gc.auto=0 -c maintenance.auto=false -c core.quotepath=false @args; if ($LASTEXITCODE -ne 0) { throw ('git ' + ($args -join ' ') + ' failed') } }
+function Status { @(Git-Copy status --porcelain --untracked-files=all | ForEach-Object { [string]$_ }) }
+function In-Copy([string]$file) { Join-Path $Copy ($file -replace '/', '\') }
+
+# The files of this branch that go in: what it changed on main under Assets and Tools. The copy may be on another branch, so
+# each of them has to be there as it was on main, or not at all.
+function Put-In([string[]]$only) {
+    Git-Copy fetch --quiet --no-auto-maintenance origin $Source
+    $top = (Git-Copy rev-parse FETCH_HEAD).Trim()
+    $files = @(Git-Copy diff --name-only $Base $top '--' Assets Tools)
+    if ($only) { $files = @($files | Where-Object { $only -contains $_ }) }
+    $other = @(Git-Copy diff --name-only $Base HEAD '--' @files)
+    if ($other.Count -gt 0) { throw ('changed on the copy''s branch too: ' + ($other -join ', ')) }
+    $mine = @(if (Test-Path -LiteralPath $put) { Get-Content -LiteralPath $put -Encoding UTF8 })
+    $dirty = @(Status | ForEach-Object { $_.Substring(3).Trim('"') } | Where-Object { $files -contains $_ -and $mine -notcontains $_ })
+    if ($dirty.Count -gt 0) { throw ('not committed in the copy: ' + ($dirty -join ', ')) }
+    Git-Copy restore "--source=$top" --worktree '--' @files
+    Set-Content -LiteralPath $put -Value @(@($mine) + $files | Where-Object { $_ } | Sort-Object -Unique) -Encoding UTF8
+    Set-Content -LiteralPath (Join-Path $Out 'top.txt') -Value $top -Encoding ASCII
+    Say ('' + $files.Count + ' files of ' + $top.Substring(0, 8) + ' are in')
+}
+
+function Unity([string]$name, [string]$method, [string[]]$more) {
+    Guard $KeepFree
+    $exe = @('C:\Program Files\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe', 'D:\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe', 'D:\Unity\6000.3.11f1\Editor\Unity.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $exe) { throw 'Unity 6000.3.11f1 was not found.' }
+    $log = Join-Path $Out ('unity_' + $name + '.log')
+    $arguments = @('-batchmode', '-projectPath', ('"' + $Copy + '"'), '-executeMethod', $method, '-logFile', ('"' + $log + '"')) + $more
+    $began = Get-Date
+    Say ('unity ' + $name + ' starts, C: ' + (Free) + ' GB free')
+    $p = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru -WindowStyle Hidden
+    $null = $p.Handle
+    # Our own process only: ended when it takes too long or the disk runs low.
+    while (-not $p.WaitForExit(3000)) {
+        $late = ((Get-Date) - $began).TotalMinutes -gt $Minutes
+        if ($late -or (Free) -lt ($KeepFree - .5)) { & taskkill.exe /PID $p.Id /T /F | Out-Null; Say ('ended our own process ' + $p.Id + ', late: ' + $late + ', C: ' + (Free) + ' GB free'); return }
+    }
+    Say ('unity ' + $name + ' done, exit ' + $p.ExitCode + ', ' + [int]((Get-Date) - $began).TotalSeconds + ' s, C: ' + (Free) + ' GB free')
+    Select-String -LiteralPath $log -Pattern 'error CS\d+|^(\w+)?Exception:|Shader error|\[PawnSkin\]|\[PieceModels\]|\[PawnRushModels\]|\[MenuPieces\]' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 30 | ForEach-Object { Say ('  LOG ' + $_) }
+}
+
+switch ($Run) {
+    'state' {
+        Say ('copy at ' + (Git-Copy rev-parse --short HEAD) + ', C: ' + (Free) + ' GB, Unity on it: ' + @(On-Copy).Count)
+        Status | Select-Object -First 40
+        foreach ($p in 'python', 'python3', 'py') { if (Get-Command $p -ErrorAction SilentlyContinue) { $ErrorActionPreference = 'Continue'; Say ($p + ': ' + (& $p -c 'import sys; print(sys.version.split()[0], end=str()); import numpy; print(chr(32) + numpy.__version__)' 2>&1 | Select-Object -Last 1)); $ErrorActionPreference = 'Stop' } }
+        if (Get-Command ffmpeg -ErrorAction SilentlyContinue) { Say 'ffmpeg is here' }
+    }
+    'old' {
+        Guard ($KeepFree + .5)
+        if (-not (Test-Path -LiteralPath $found)) { Set-Content -LiteralPath $found -Value (@((Git-Copy rev-parse HEAD)) + @(Status)) -Encoding UTF8 }
+        Put-In $film
+    }
+    'new' {
+        Guard ($KeepFree + .5)
+        if (-not (Test-Path -LiteralPath $found)) { Set-Content -LiteralPath $found -Value (@((Git-Copy rev-parse HEAD)) + @(Status)) -Encoding UTF8 }
+        Put-In
+        $ErrorActionPreference = 'Continue'
+        $env:PYTHONDONTWRITEBYTECODE = '1'
+        & $Python (In-Copy 'Tools/CharacterSkins/make.py') 2>&1 | ForEach-Object { Say ('  ' + $_) }
+        if ($LASTEXITCODE -ne 0) { throw 'make.py failed' }
+        $ErrorActionPreference = 'Stop'
+        Unity 'bake' 'ChessFight.RagdollLab.Editor.PieceModelBaker.BakeSkins' @('-quit')
+        Status | ForEach-Object { Say ('  ' + $_) }
+    }
+    'film' {
+        $to = Join-Path $Out $Tag
+        New-Item -ItemType Directory -Force -Path $to | Out-Null
+        Unity ('film_' + $Tag) 'ChessFight.RagdollLab.Editor.CharacterSkinFilm.RunBatch' @('-skinPieces', $Pieces, '-skinOut', ('"' + $to + '"'))
+        if (Test-Path -LiteralPath (Join-Path $to 'film.txt')) { Get-Content -LiteralPath (Join-Path $to 'film.txt') -Encoding UTF8 }
+        Get-ChildItem -LiteralPath $to -File | ForEach-Object { Say ('  ' + $_.Name + ' ' + [math]::Round($_.Length / 1MB, 2) + ' MB') }
+    }
+    'emotes' {
+        foreach ($piece in ($Pieces -split ',')) {
+            Unity ('emotes_' + $piece + '_' + $Tag) ('ChessFight.RagdollLab.Editor.' + $piece + 'EmoteCheck.RunBatch') @()
+            $to = Join-Path $Out ($Tag + '\emotes_' + $piece)
+            New-Item -ItemType Directory -Force -Path $to | Out-Null
+            Copy-Item -Path (Join-Path $Copy ('Logs\' + $piece + 'EmoteCheck\*')) -Destination $to -Force
+            foreach ($t in 'assets.txt', 'emotes.txt') { if (Test-Path -LiteralPath (Join-Path $to $t)) { Get-Content -LiteralPath (Join-Path $to $t) -Encoding UTF8 } }
+        }
+    }
+    'lobby' {
+        Unity ('lobby_' + $Tag) 'ChessFight.PawnRush.Editor.LobbyTabsCapture.RunPlayBatch' @('-captureLanguage', 'ko', '-captureOnly', '1_,2o_,4_,4b_')
+        $to = Join-Path $Out ($Tag + '\lobby')
+        New-Item -ItemType Directory -Force -Path $to | Out-Null
+        Copy-Item -Path (Join-Path $Copy 'Logs\LobbyTabsCapture\*') -Destination $to -Recurse -Force
+        Get-ChildItem -LiteralPath $to -Recurse -File | ForEach-Object { Say ('  ' + $_.Name) }
+    }
+    'keep' {
+        $to = Join-Path $Out 'files'
+        $before = @(Get-Content -LiteralPath $found -Encoding UTF8 | Select-Object -Skip 1)
+        $files = @(Status | Where-Object { $before -notcontains $_ -and $_.Substring(0, 2) -notmatch 'D' } | ForEach-Object { $_.Substring(3).Trim('"') })
+        foreach ($file in $files) {
+            $at = Join-Path $to ($file -replace '/', '\')
+            New-Item -ItemType Directory -Force -Path (Split-Path $at -Parent) | Out-Null
+            Copy-Item -LiteralPath (In-Copy $file) -Destination $at -Force
+        }
+        Set-Content -LiteralPath (Join-Path $Out 'files.txt') -Value $files -Encoding UTF8
+        Say ('' + $files.Count + ' files kept in ' + $to); $files
+    }
+    'commit' {
+        if (-not $Branch) { throw 'Say which branch: -Branch <this session''s own>' }
+        $top = (Get-Content -LiteralPath (Join-Path $Out 'top.txt')).Trim()
+        $files = @(Get-Content -LiteralPath (Join-Path $Out 'files.txt') -Encoding UTF8 | Where-Object { $_ })
+        $env:GIT_INDEX_FILE = Join-Path $Out 'index'
+        try {
+            Git-Copy read-tree $top
+            Git-Copy add '--' @files
+            $tree = (Git-Copy write-tree --missing-ok).Trim()
+            $message = Join-Path $Out 'message.txt'
+            [System.IO.File]::WriteAllText($message, "R1171: The pawn's and the bishop's new bodies, made by Tools/CharacterSkins and baked in Unity`n", (New-Object System.Text.UTF8Encoding $false))
+            $commit = (Git-Copy commit-tree $tree -p $top -F $message).Trim()
+        }
+        finally { Remove-Item Env:GIT_INDEX_FILE }
+        Git-Copy diff --stat $top $commit
+        Git-Copy push origin ($commit + ':refs/heads/' + $Branch)
+        Say ('commit ' + $commit + ' is on ' + $Branch)
+    }
+    'back' {
+        if (@(On-Copy).Count -gt 0) { throw 'A Unity is open on the copy.' }
+        if (-not (Test-Path -LiteralPath $found)) { throw 'The copy was not changed by this script.' }
+        $lines = @(Get-Content -LiteralPath $found -Encoding UTF8)
+        $before = @($lines | Select-Object -Skip 1)
+        foreach ($line in (Status)) {
+            if ($before -contains $line) { continue }
+            $file = $line.Substring(3).Trim('"')
+            if ($line.StartsWith('??')) { Remove-Item -LiteralPath (In-Copy $file) -Force } else { Git-Copy checkout '--' $file }
+        }
+        foreach ($folder in 'Tools\CharacterSkins\__pycache__', 'Tools\CharacterSkins') {
+            $at = Join-Path $Copy $folder
+            if ((Test-Path -LiteralPath $at) -and @(Get-ChildItem -LiteralPath $at -Recurse -File).Count -eq 0) { Remove-Item -LiteralPath $at -Recurse -Force }
+        }
+        $same = -not (Compare-Object @($before) @(Status))
+        Say ('the copy is back at ' + (Git-Copy rev-parse --short HEAD) + ' (was ' + $lines[0].Substring(0, 8) + '), its own changes the same: ' + $same)
+        Move-Item -LiteralPath $found -Destination (Join-Path $Out ('found_' + (Get-Date -Format 'HHmmss') + '.txt'))
+        Remove-Item -LiteralPath $put -Force -ErrorAction SilentlyContinue
+        Status
+    }
+}

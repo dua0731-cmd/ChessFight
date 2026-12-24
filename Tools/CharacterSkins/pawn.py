@@ -2,7 +2,7 @@
 import numpy as np
 
 import face
-from skin import AROUND, BODY, CHEEK, CORNERS, EYE, GLINT, LEFT, LIMB, RIGHT, Skin, blend, boot_ring, by_height, circle
+from skin import BODY, CHEEK, CORNERS, EYE, GLINT, LEFT, LIMB, RIGHT, Skin, blend, boot_ring, by_height, circle
 
 ROUNDER = .9926      # the game's pawn has sixteen sides, this one thirty-two: the outline runs where the old one ran on average
 
