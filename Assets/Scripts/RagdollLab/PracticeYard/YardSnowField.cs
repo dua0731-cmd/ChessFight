@@ -11,14 +11,17 @@ namespace ChessFight.RagdollLab
     /// </summary>
     static class YardSnowField
     {
-        /// <summary>The drawn sheet's cells (m), and how far under the floor its edge goes so that the snow ends in a soft line.</summary>
-        const float Cell = 0.2f, Under = 0.03f;
+        /// <summary>The drawn sheet's cells (m), and how many times as steep its rises and falls are lit as they are: in the yard's
+        /// strong sun white hides them, and the snow looks like paper.</summary>
+        const float Cell = 0.15f, Relief = 2f;
+        /// <summary>The Cover its edge is at, and over how much more of it the snow rounds up to its height.</summary>
+        const float Edge = 0.25f, Lip = 0.3f;
 
         /// <summary>How much of the snow lies at a point, 0 (none) .. 1.</summary>
         public static float Cover(float x, float z)
         {
             float wander = (Mathf.PerlinNoise(x * 0.55f + 31.7f, z * 0.55f + 12.3f) - 0.5f) * 0.34f
-                         + (Mathf.PerlinNoise(x * 1.7f + 53.1f, z * 1.7f + 47f) - 0.5f) * 0.12f;
+                         + (Mathf.PerlinNoise(x * 1.7f + 53.1f, z * 1.7f + 47f) - 0.5f) * 0.07f;
             float bare = 1f;
             foreach (var d in L.SnowDrifts)
             {
@@ -32,10 +35,13 @@ namespace ChessFight.RagdollLab
         /// <summary>The snow's top over the floor (m; under 0 where there is none to see).</summary>
         public static float Height(float x, float z)
         {
-            float cover = Cover(x, z);
-            if (cover <= 0f) return -Under;
-            float swell = Mathf.PerlinNoise(x * 0.9f + 48f, z * 0.9f + 71f), grain = Mathf.PerlinNoise(x * 3.1f + 90f, z * 3.1f + 19f) - 0.5f;
-            return -Under + (Under + L.SnowDeep * (0.6f + 0.4f * swell) + 0.02f * grain) * cover;
+            float inside = (Cover(x, z) - Edge) / Lip;
+            float full = L.SnowDeep * (0.6f + 0.4f * Mathf.PerlinNoise(x * 0.9f + 48f, z * 0.9f + 71f));
+            // Past its edge it goes straight on, down under the floor: where the two meet is then a smooth line, not steps of a cell.
+            if (inside <= 0f) return 2f * inside * full;
+            float up = Mathf.Min(inside, 1f);
+            float lump = Mathf.PerlinNoise(x * 1.9f + 11f, z * 1.9f + 37f) - 0.5f, grain = Mathf.PerlinNoise(x * 3.1f + 90f, z * 3.1f + 19f) - 0.5f;
+            return full * (1f - (1f - up) * (1f - up)) + (0.045f * lump + 0.02f * grain) * up;
         }
 
         /// <summary>Enough snow under a pair of feet at this height to pack a ball of.</summary>
@@ -61,7 +67,7 @@ namespace ChessFight.RagdollLab
                 points.Add(new Vector3(x, height[k], z));
                 float west = height[i > 0 ? k - 1 : k], east = height[i < across ? k + 1 : k];
                 float south = height[j > 0 ? k - across - 1 : k], north = height[j < along ? k + across + 1 : k];
-                normals.Add(new Vector3(west - east, 2f * Cell, south - north).normalized);
+                normals.Add(new Vector3((west - east) * Relief, 2f * Cell, (south - north) * Relief).normalized);
                 spots.Add(new Vector2(x, z) * 0.35f);
                 number[k] = points.Count;
                 return points.Count - 1;
@@ -70,7 +76,7 @@ namespace ChessFight.RagdollLab
                 for (int i = 0; i < across; i++)
                 {
                     int k = j * (across + 1) + i;
-                    if (Mathf.Max(Mathf.Max(height[k], height[k + 1]), Mathf.Max(height[k + across + 1], height[k + across + 2])) <= -Under + 0.004f) continue;
+                    if (Mathf.Max(Mathf.Max(height[k], height[k + 1]), Mathf.Max(height[k + across + 1], height[k + across + 2])) <= 0f) continue;   // all under the floor
                     int a = Point(i, j), b = Point(i, j + 1), c = Point(i + 1, j + 1), d = Point(i + 1, j);
                     tris.Add(a); tris.Add(b); tris.Add(c);
                     tris.Add(a); tris.Add(c); tris.Add(d);
