@@ -18,11 +18,12 @@ $others = Join-Path $here 'others'
 $list = Join-Path $here 'added.txt'
 $before = Join-Path $here 'before.txt'
 $zip = Join-Path $here 'files.zip'
-# The grey box's files it changes, each with git's name for the words it must have before: with others nothing is put in.
+# The grey box's files it changes, each with git's names for the words it may have before (main's of 2026-12-22, and 1056d726's): with others nothing is
+# put in.
 $changed = @{
-    'Assets/Scripts/PawnRush/RoyalWardrobeBuilder.cs'        = '51ac433adc22e2a7d579b2abaebacf9b2f368413'
-    'Assets/Scripts/PawnRush/RoyalWardrobeBuilder.Chests.cs' = '4d45187203c0f7ae7e61fb301f125fa39250a2be'
-    'Assets/Scripts/PawnRush/RoyalWardrobeBuilder.North.cs'  = '04adf9f67fe3467586ed7c90acca591a40e51dff'
+    'Assets/Scripts/PawnRush/RoyalWardrobeBuilder.cs'        = 'b6060dbb88b235efcd4f9b6e1eabd2961680636f', '51ac433adc22e2a7d579b2abaebacf9b2f368413'
+    'Assets/Scripts/PawnRush/RoyalWardrobeBuilder.Chests.cs' = 'b5efb3bb3bc8afb91ae673a086cf22c6efa399ff', '4d45187203c0f7ae7e61fb301f125fa39250a2be'
+    'Assets/Scripts/PawnRush/RoyalWardrobeBuilder.North.cs'  = '1d57500a68884482bb54172df4d81e250730eebe', '04adf9f67fe3467586ed7c90acca591a40e51dff'
 }
 $own = '^(Assets/Resources/RoyalWardrobe(\.meta$|/)|Assets/Art/RoyalWardrobe(\.meta$|/)|Assets/Scripts/PawnRush/RoyalWardrobeDressing\.cs(\.meta)?$|Assets/Scripts/PawnRushEditor/RoyalWardrobePlayShots\.cs(\.meta)?$)'
 New-Item -ItemType Directory -Force -Path $out, $backup | Out-Null
@@ -89,7 +90,7 @@ switch ($Run) {
         }
         if (-not (Test-Path -LiteralPath $before)) {
             foreach ($file in $changed.Keys) {
-                if ((Ask @('hash-object', $file)) -ne $changed[$file]) { throw ('The copy has other words in ' + $file + ': nothing was put in.') }
+                if ($changed[$file] -notcontains "$(Ask @('hash-object', $file))") { throw ('The copy has other words in ' + $file + ': nothing was put in.') }
                 Copy-Item -LiteralPath (Join-Path $copy $file) -Destination (Kept $file) -Force
             }
             # Somebody else's changes: a copy of each, because Unity may write into them (PawnRushCourse.txt) while it is open.
