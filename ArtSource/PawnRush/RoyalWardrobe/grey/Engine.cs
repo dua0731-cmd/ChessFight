@@ -25,6 +25,8 @@ namespace UnityEngine
         public static void LogError(object o) => Console.WriteLine("ERROR: " + o);
     }
 
+    public static class Application { public static bool isPlaying => false; }
+
     public static class Mathf
     {
         public const float PI = (float)Math.PI, Deg2Rad = PI / 180f, Rad2Deg = 180f / PI, Infinity = float.PositiveInfinity, Epsilon = 1.4e-45f;

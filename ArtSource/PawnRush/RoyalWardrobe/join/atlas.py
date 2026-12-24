@@ -19,9 +19,9 @@ import soup as S
 
 #            piece: how wide its picture is in there
 GROUPS = {
-    "cloth": dict(gown=1024, robe=1024, uniform=1024, coat=1024, mantle=1024),
-    "wall": dict(),
-    "things": dict(),
+    "cloth": dict(gown=1024, robe=1024, uniform=1024, coat=1024, mantle=1024, crown=512, mitre=512, pearl_crown=512, hat_box=512),
+    "wall": dict(crown_cap=512),
+    "things": dict(great_crown=1024),
 }
 FAR = 256  # every far copy's picture, unless the maker's far_px is smaller
 

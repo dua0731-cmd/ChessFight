@@ -121,6 +121,66 @@ def mantle(p):
     return hung(p, 3.95, 0.72, 0.62, s.pick(~((h < 0.42) | (dark & (h < 1.02) & (r < 0.75)))))
 
 
+# ---------------------------------------------------------------- hats and boxes, for the shelves: about their foot's middle
+
+
+def stood(s, wide=None, tall=None, deep=None):
+    """on its foot, about its middle, brought to a size; what is not told keeps its proportion to the rest"""
+    lo, hi = s.box()
+    d = hi - lo
+    have = [w / x for w, x in zip((wide, tall, deep), d) if w]
+    k = [w / x if w else sum(have) / len(have) for w, x in zip((wide, tall, deep), d)]
+    c = (lo + hi) / 2
+    return scaled(shift(s, (-c[0], -lo[1], -c[2])), k)
+
+
+def shelved(p, wide, tall, deep, keep=0.7):
+    """on a shelf of a wardrobe: as deep as the shelf, without its back"""
+    return stood(p.soup, wide, tall, deep).cut(2, deep * (0.5 - keep), 1)
+
+
+@piece(1500, 560, 512, 256)
+def crown(p):
+    return shelved(p, 2.05, 1.40, 1.35)
+
+
+@piece(1300, 480, 512, 256)
+def mitre(p):
+    return shelved(p, 1.65, 1.75, 1.25)
+
+
+@piece(1500, 620, 512, 256)
+def pearl_crown(p):
+    return shelved(p, 2.05, 1.40, 1.35)
+
+
+@piece(700, 260, 512, 256)
+def hat_box(p):
+    """round, 2.1 m wide (its knobs beside that) and 1.25 high"""
+    s = p.soup
+    lo, hi = s.box()
+    k = 2.1 / (hi - lo)[0]
+    return shift(scaled(shift(s, -(lo + hi) / 2), (k, 1.25 / (hi - lo)[1], k)), (0, 0.625, 0))
+
+
+@piece(5000, 1800, 1024, 256)
+def great_crown(p):
+    """5.9 m wide over its foot's rim, an open ring"""
+    return stood(p.soup, 5.9, 2.9, 5.9)
+
+
+@piece(800, 330, 512, 128, sources=("crown",))
+def crown_cap(p):
+    """the front of the king's crown for the pillars' heads, 1.9 m wide; its back plane at z 0"""
+    s = p.soup
+    lo, hi = s.box()
+    c, m, k = (lo + hi) / 2, s.P.mean(1), colours(p, s)
+    r = np.hypot(m[:, 0] - c[0], m[:, 2] - c[2])
+    s = s.pick((k[:, 1] > 0.5 * k[:, 0]) & (r < 0.95) & (r > 0.55)).cut(1, lo[1] + 0.72, 1).cut(2, c[2], 1)
+    lo, hi = s.box()
+    return scaled(shift(s, (-(lo + hi)[0] / 2, -lo[1], -lo[2])), (1.9 / (hi - lo)[0], 1.05 / (hi - lo)[1], 1.0))
+
+
 # ---------------------------------------------------------------- the walls' parts
 
 import parts as T  # noqa: E402

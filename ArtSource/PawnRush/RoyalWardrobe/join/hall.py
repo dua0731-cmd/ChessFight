@@ -185,13 +185,13 @@ def hanging(which, names, y, span):
 def on_shelves(which, hats, boxes, span):
     out = []
     for i, n in enumerate(hats):
-        out += use(n, which, ((i + 0.5 - len(hats) / 2) * span / len(hats), 12.55, -0.72))
+        out += use(n, which, ((i + 0.5 - len(hats) / 2) * span / len(hats), 12.55, -0.75))
     for i, n in enumerate(boxes):
         x, y = (i + 0.5 - len(boxes) / 2) * span / len(boxes), SHELF
         for k in range(n):
-            size = (1.0, 0.72)[k] if n == 2 else 0.86
-            tall = 0.82 if n == 2 and k == 0 else 1.0
-            out += use("hat_box", which, (x, y, -0.72), (size, size * tall, size), turn=(37 * i + 80 * k) % 360)
+            size = (1.0, 0.70)[k] if n == 2 else 0.84
+            tall = 0.80 if n == 2 and k == 0 else 1.0
+            out += use("hat_box", which, (x, y, -0.75), (size, size * tall, min(size, 0.66)), flip=i % 2 == 1)  # no deeper than the shelf
             y += K.HAT_BOX[1] * size * tall
     return out
 
@@ -527,7 +527,6 @@ def skin(which):
         F.wall(-3, 3, BALCONY + 8, top, 187.0, t),
     ]
     out += [moved(w, turn=180.0) for w in north]
-    out += [F.level(-a, a, turn, 0, top, t), F.level(-b, b, end, turn, top, t)]
     # the thickness of the walls in the two openings
     out += [F.side(-6, -0.6, 0, 0, 7.5, t, 1), F.side(6, -0.6, 0, 0, 7.5, t, -1), F.level(-6, 6, -0.6, 0, 7.5, t, up=False)]
     out += [
@@ -536,6 +535,13 @@ def skin(which):
         F.level(-3, 3, -187, -186.4, BALCONY + 8, t, up=False),
     ]
     return [(t, F.joined(out))]
+
+
+@model
+def roof(which):
+    """over the skin; a model of its own, because it throws no shadow: the sun lights the hall through it"""
+    a, b, top, turn = 15 - SKIN, 24 - SKIN, CEILING + 0.9, -(120.45 + SKIN)
+    return [("plaster", F.joined([F.level(-a, a, turn, 0, top, "plaster"), F.level(-b, b, -187.0, turn, top, "plaster")]))]
 
 
 COVES = {"119853": 119.853, "65947": 65.947, "48000": 48.0, "30000": 30.0, "9000": 9.0}

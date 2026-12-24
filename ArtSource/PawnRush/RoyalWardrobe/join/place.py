@@ -23,7 +23,7 @@ def pick(i, side, n):
 def hall(grey):
     out, count = [], {}
     for o in grey.objects:
-        if o["mesh"] < 0 or not o["path"].startswith("RW hall"):
+        if o["mesh"] < 0 or not o["path"].startswith("RW hall") or "maid" in o["name"]:
             continue
         name = grey.meshes[o["mesh"]][0]
         m = o["m"]
@@ -80,7 +80,7 @@ def hall(grey):
             put("runner_%d" % round(float(w[0]) * 10))
         else:
             put(kind.replace(" ", "_") + ("_" + w[0] if kind == "floor thing" else ""))
-    return out + [(n, np.zeros(3), 0.0, False) for n in ("floor", "skin")]
+    return out + [(n, np.zeros(3), 0.0, False) for n in ("floor", "skin", "roof")]
 
 
 F = np.diag([1.0, 1, -1])

@@ -108,6 +108,7 @@ namespace ChessFight.PawnRush
     {
         public void Configure(Func<Vector3, Vector3> away, Func<double, float> push, Func<double, float> down = null, Func<double, bool> bites = null, Collider[] solids = null, bool overlap = false) { }
     }
+    public sealed class RoyalWardrobeDressing : MonoBehaviour { }
     public sealed class WardrobeTrunk : MonoBehaviour { public void Configure(BoxCollider a, BoxCollider[] b, Func<int> c) { } }
 
     public sealed class WardrobeMover : Obstacle
