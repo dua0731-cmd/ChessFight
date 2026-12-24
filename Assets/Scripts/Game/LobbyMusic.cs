@@ -11,6 +11,13 @@ namespace ChessFight.Game
     // the loop exactly where the opening ends (as the entrance screens' music does), so that join is sample exact; then
     // the loop repeats by itself.
     //
+    // R1184 (user 12-25, "로비 main bgm이 테이크가 초반에 2번 겹쳐서 나오는 것 같아"): it did. The lobby starts the music in the
+    // frame that builds it, seconds long. A sound begins only once the frame that asked for it is over, so the opening
+    // began that much late, while the loop still came at the time first set - on top of the opening's last six seconds
+    // (measured). Now both are put
+    // on the clock only once the frames run evenly (Calm), and until the join the loop is held to where the opening
+    // really is (KeepJoin): whatever makes the opening late moves the loop with it.
+    //
     // R654 (11-15, 사용자 "로비 BGM은 인트로씬의 체스파이트 제목 연출 이후 … 화면이 나왔을 때부터 게임 매칭 전까지가 재생
     // 범위야"): one piece of music from the title screen to the matching. It starts when the opening logo has played
     // (IntroController, LogoIntro's done) and carries on, not restarted, through the scene change into the lobby
@@ -28,6 +35,14 @@ namespace ChessFight.Game
         const float FadeIn = 1.5f, FadeOut = .8f;
         // How far ahead the first start is put on the audio clock.
         const double Lead = .1;
+        // R1184: a frame longer than LongFrame is a load; CalmFrames short ones in a row and it is over; no longer than
+        // LongestWait is waited for them (a PC that never runs evenly).
+        const float LongFrame = .1f, LongestWait = 4f;
+        const int CalmFrames = 3;
+        // The opening's end, read from the clock and its place in the clip, is off by an audio buffer or two at most; more
+        // than Slip is the opening late. This many readings, the middle one taken. Nothing is moved in the last NoMore.
+        const double Slip = .04, NoMore = .25;
+        const int Readings = 9;
 
         static LobbyMusic current;
 
@@ -52,7 +67,11 @@ namespace ChessFight.Game
         }
 
         AudioSource opening, loop;
-        float fade;
+        float fade, waited;
+        int calm, read;
+        bool started, joined;
+        double loopAt;
+        readonly double[] ends = new double[Readings];
 
         void Start()
         {
@@ -65,9 +84,42 @@ namespace ChessFight.Game
             }
             opening = Source(first, false);
             loop = Source(again, true);
+        }
+
+        static double Length(AudioClip clip) => (double)clip.samples / clip.frequency;
+
+        // True from the frame the music is on the audio clock.
+        bool Calm()
+        {
+            if (started) return true;
+            float frame = Time.unscaledDeltaTime;
+            waited += Mathf.Min(frame, LongFrame);
+            calm = frame < LongFrame ? calm + 1 : 0;
+            if (calm < CalmFrames && waited < LongestWait) return false;
+            started = true;
             double at = AudioSettings.dspTime + Lead;
+            loopAt = at + Length(opening.clip);
             opening.PlayScheduled(at);
-            loop.PlayScheduled(at + (double)first.samples / first.frequency);
+            loop.PlayScheduled(loopAt);
+            return true;
+        }
+
+        // The loop starts where the opening really ends, even if the opening did not start, or run, when it was told to.
+        void KeepJoin()
+        {
+            if (joined || opening.timeSamples <= 0) return;
+            if (!opening.isPlaying) { joined = true; return; }
+            double now = AudioSettings.dspTime, end = now + Length(opening.clip) - (double)opening.timeSamples / opening.clip.frequency;
+            if (end - now < NoMore) { joined = true; return; }
+            if (Math.Abs(end - loopAt) <= Slip) { read = 0; return; }
+            ends[read++] = end;
+            if (read < Readings) return;
+            read = 0;
+            Array.Sort(ends);
+            loopAt = ends[Readings / 2];
+            loop.Stop();
+            loop.timeSamples = 0;
+            loop.PlayScheduled(loopAt);
         }
 
         AudioSource Source(AudioClip clip, bool repeat)
@@ -86,7 +138,8 @@ namespace ChessFight.Game
 
         void Update()
         {
-            if (opening == null) return;
+            if (opening == null || !Calm()) return;
+            KeepJoin();
             string scene = SceneManager.GetActiveScene().name;
             bool menu = scene == SceneNames.Intro || scene == SceneNames.Lobby;
             bool held = Hold != null && Hold();

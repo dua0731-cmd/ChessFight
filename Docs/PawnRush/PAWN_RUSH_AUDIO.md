@@ -547,8 +547,8 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 | 승리 팀 정해짐 | `PawnRushMiniGameSfx/sfx_race_won.wav` | 이긴 팀이 정해지는 순간, 모든 PC · 2D | `CrownFinish.Sound.cs` `HearWinner`(`Decide`) | 2.0초, 끝 0.4초 페이드, −18 dB |
 | 벽타기 반복음 | `PawnRushMiniGameSfx/sfx_climb_loop.wav` | 폰이 벽에 붙어 있는 동안, 모든 PC · 폰 자리에서(거리 6 ~ 26 m로 줄고 좌우 ±.4) | `PawnRushClimbSfx`(`PawnRushCourseSkills`가 붙임) | 3초 통째(ElevenLabs Loop), −30 dB(볼륨 .5) × 골반 속도(0.12 → 0.7 m/s) |
 | 매칭 성사 | `UiSound/MenuMatchFound.wav` | 로비 · 연습장에서 경기 장면을 불러오기 시작할 때 | `NetworkRuntime.FollowMatch` | 0.73초, 앞 100 ms −15 dB |
-| 메시지 | `UiSound/MenuMessage.wav` | 경기 · 연습장 채팅이 닫혀 있을 때 남의 줄(0.6초에 한 번), 로비 1:1 대화 알림 | `ChatBox.HearNew` · `LobbyFriendChat.OnHeard` | 0.42초, −20 dB |
-| 파티 초대 | `UiSound/MenuInvite.wav` | 초대 카드에 새 초대가 뜰 때 | `NetworkHudView.SetInvite` | 0.71초, −16 dB(L/R이 서로 상쇄돼 큰 L 채널만) |
+| 메시지 (R1184에 다른 소리로 바꿈, [UI §3-2](../Architecture/UI.md)) | `UiSound/MenuMessage.wav` | 경기 · 연습장 채팅이 닫혀 있을 때 남의 줄(0.6초에 한 번), 로비 1:1 대화 알림 | `ChatBox.HearNew` · `LobbyFriendChat.OnHeard` | 0.42초, −20 dB |
+| 파티 초대 (R1184에 다른 소리로 바꿈, 같은 표) | `UiSound/MenuInvite.wav` | 초대 카드에 새 초대가 뜰 때 | `NetworkHudView.SetInvite` | 0.71초, −16 dB(L/R이 서로 상쇄돼 큰 L 채널만) |
 
 - **크기:** 폰 러쉬 소리는 R654 '들리는 크기'(§0), 메뉴 소리는 버튼 소리 크기(설정 → 버튼 소리)를 따른다. 결과 음악은 음악 크기.
 - **굽기:** 원본은 `ArtSource/ResultMusic/raw/` · `ArtSource/PawnRush/Sfx/raw/RookWall_2026-12-05.wav` · `ArtSource/PawnRush/Sfx/raw/MiniGame/<이름>.wav` · `ArtSource/Lobby/UiSound/raw_R1014/`. 스크립트는 `ArtSource/ResultMusic/bake.py`, `ArtSource/PawnRush/Sfx/bake_rook_wall.py`, `ArtSource/PawnRush/Sfx/bake_minigame.py <이름…>`(이름을 주면 그것만 — 다른 미니게임 소리를 다시 굽지 않게), `ArtSource/Lobby/UiSound/bake_notify.py`. 하나만 바꾸려면 raw 파일을 같은 이름으로 바꾸고 그 스크립트를 다시 돌린다.
@@ -572,6 +572,8 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 - **MenuInvite** (1초): `A friendly invitation notification: a quick two-note brass and bell flourish like a tiny royal herald, warm and inviting, about 0.7 seconds, clean, dry, no voice`
 
 ## 21. 도전과제 달성 소리 (R1142, 2026-12-23)
+
+> **R1184(12-25): 다른 메뉴 소리를 바꿀 때도 이 소리는 그대로 둔다**(사용자 "도전과제 달성은 그대로 두고", [UI §3-2](../Architecture/UI.md)).
 
 사용자 "일레븐 랩스에서 소리 시안 받을게". 로비의 훈장 배너가 올라올 때와 다음 훈장으로 뒤집힐 때 한 번씩 난다(버튼 소리 크기). 파일은 `UiSound/MenuGoal.wav`(1.6초, −15 dB).
 

@@ -270,13 +270,16 @@ namespace ChessFight.Game
             if (!CourtCloset.Owned(item))
             {
                 int goal = CourtInventory.GoalFor(item);
-                if (goal >= 0) { OpenGoal(goal); return; }
-                if (!dressConfirm) { dressConfirm = true; RefreshDress(); return; }
+                if (goal >= 0) { MenuSound.Play(MenuSound.Kind.Tab); OpenGoal(goal); return; }
+                if (!dressConfirm) { MenuSound.Play(MenuSound.Kind.Confirm); dressConfirm = true; RefreshDress(); return; }
                 dressConfirm = false;
-                if (CourtCloset.Buy(item)) ShowToast(Loc.F("{0} 획득", CourtCloset.Name(item)));
+                bool bought = CourtCloset.Buy(item);
+                MenuSound.Play(bought ? MenuSound.Kind.Buy : MenuSound.Kind.Error);
+                if (bought) ShowToast(Loc.F("{0} 획득", CourtCloset.Name(item)));
             }
             else if (CourtCloset.Kind(item) == CourtInventory.Emote)
             {
+                MenuSound.Play(MenuSound.Kind.Wear);
                 if (CourtCloset.BoundTo(item) > 0)
                 {
                     if (CourtCloset.Assign(item, 0)) ShowToast(Loc.T("단축키를 해제했어요"));
@@ -291,6 +294,7 @@ namespace ChessFight.Game
             else
             {
                 bool on = CourtCloset.Worn(item);
+                MenuSound.Play(MenuSound.Kind.Wear);
                 if (CourtCloset.Wear(item)) ShowToast(Loc.F(on ? "{0} 장착 해제" : "{0} 장착 완료", CourtCloset.Name(item)));
             }
             RefreshDress();
@@ -302,13 +306,15 @@ namespace ChessFight.Game
             int there = CourtCloset.Slot(dressItem, key);
             if (there == dressItem)
             {
+                MenuSound.Play(MenuSound.Kind.Wear);
                 if (CourtCloset.Assign(dressItem, 0)) ShowToast(Loc.T("단축키를 해제했어요"));
             }
             else if (CourtCloset.Owned(dressItem))
             {
+                MenuSound.Play(MenuSound.Kind.Wear);
                 if (CourtCloset.Assign(dressItem, key)) ShowToast(Loc.F("Ctrl + {0}에 지정했어요", key));
             }
-            else if (there >= 0) { PickGood(there); return; }
+            else if (there >= 0) { MenuSound.Play(MenuSound.Kind.Item); PickGood(there); return; }
             RefreshDress();
         }
 
@@ -318,8 +324,7 @@ namespace ChessFight.Game
             if (EnterDown)
             {
                 if (!Usable(dsPanel.Main)) return;
-                MenuSound.Play(MenuSound.Kind.Confirm);
-                PressDress();
+                PressDress();   // (its sound too)
                 return;
             }
             int by = LegacyKeys.Down(KeyCode.RightArrow) ? 1 : LegacyKeys.Down(KeyCode.LeftArrow) ? -1 : 0;
@@ -340,7 +345,7 @@ namespace ChessFight.Game
                 to = next[Mathf.Min(dsShelf[row].IndexOf(dressItem), next.Count - 1)];
             }
             dressPageAt = PageOf(to);
-            MenuSound.Play(MenuSound.Kind.Piece);
+            MenuSound.Play(MenuSound.Kind.Item);
             PickGood(to);
         }
 

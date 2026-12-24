@@ -1,0 +1,653 @@
+{
+ "hover_a": {
+  "prompt": "Tiny soft game menu hover tick, one very short muted click with a faint airy flick, esports matchmaking interface, close-mic, dry, quiet, no ring, no beep, no chime, no voice",
+  "duration": 0.5,
+  "generations": [
+   "orEdUS3kbJvq6Dv2s3RV",
+   "MX8Zp5xA8D4r695OO0N1"
+  ]
+ },
+ "hover_b": {
+  "prompt": "One very faint fingertip tap on polished hardwood, tiny and short, close-mic, dry, quiet, no ring, no voice",
+  "duration": 0.5,
+  "generations": [
+   "Bp3Ke3AIlHNRbSCI1mz6",
+   "EO96h9K7buugZrtSdpxo"
+  ]
+ },
+ "click_a": {
+  "prompt": "Crisp punchy game menu button click, one tight short snap with a small low thump under it, esports matchmaking interface, close-mic, dry, no ring, no beep, no chime, no voice",
+  "duration": 0.5,
+  "generations": [
+   "7ZCj7HX2QEVWsUIAVAN9",
+   "hiPIPgv3vpxXEpyYWdkI"
+  ]
+ },
+ "click_b": {
+  "prompt": "Short firm press of a heavy steel latch button, one tight metal click with a muted low knock, close-mic, dry, no ring, no voice",
+  "duration": 0.5,
+  "generations": [
+   "pxeX5IzeXWzn93mO5rva",
+   "rzIi6AzI8oXrs8kFiIk0"
+  ]
+ },
+ "tab_a": {
+  "prompt": "Quick light swipe whoosh ending on a tight crisp snap, menu tab switching, esports matchmaking interface, short, dry, no chime, no voice",
+  "duration": 0.6,
+  "generations": [
+   "eF9ehkbmynOrVmjEjGo8",
+   "66dsDcxEt5KrSMWoDoz9"
+  ]
+ },
+ "tab_b": {
+  "prompt": "Small hardwood slider shoved fast and stopping with one crisp knock, close-mic, short, dry, no ring, no voice",
+  "duration": 0.6,
+  "generations": [
+   "ePyEezFv4vMEiOpNBHTg",
+   "EuNbysiXmz5swd5aus7X"
+  ]
+ },
+ "open_a": {
+  "prompt": "Fast airy swoosh in that lands on a tight low thump, game menu panel sliding open, esports matchmaking interface, dry, no music, no chime, no voice",
+  "duration": 0.8,
+  "generations": [
+   "s1Hh5MvIANc6YJihDx44",
+   "4BpGD8KAW78alWmIoyJc"
+  ]
+ },
+ "open_b": {
+  "prompt": "Steel bolt sliding open quickly, short smooth metal slide ending in a soft heavy clunk, close-mic, dry, no ring, no voice",
+  "duration": 0.8,
+  "generations": [
+   "B6c2XG1tgM9R6s4NIXll",
+   "olP7q19f4LrcaNZptFux"
+  ]
+ },
+ "close_a": {
+  "prompt": "Short soft reverse swoosh pulling away and ending on a muted tap, game menu panel closing, esports interface, dry, no chime, no voice",
+  "duration": 0.6,
+  "generations": [
+   "Y0XORKjxNyzpzOwYUeyY",
+   "LW3UygjkNpDGaMDPYEHA"
+  ]
+ },
+ "close_b": {
+  "prompt": "Small heavy wooden lid closing quickly, soft short thud with a quiet steel latch click, close-mic, dry, no ring, no voice",
+  "duration": 0.6,
+  "generations": [
+   "ko9zxU90rnYJ1n8Jwnbu",
+   "UGXWJ8qf317HDMJ1Use3"
+  ]
+ },
+ "toggle_a": {
+  "prompt": "Tiny precise switch flick, one sharp dry click with a small low tap under it, game option changed, esports interface, close-mic, very short, no ring, no beep, no voice",
+  "duration": 0.5,
+  "generations": [
+   "q6QlEnqQnSeAxwtEHef3",
+   "wmHkp7me85VH4MsV83g8"
+  ]
+ },
+ "toggle_b": {
+  "prompt": "Small steel toggle lever snapped once, short crisp mechanical click, close-mic, dry, no ring, no voice",
+  "duration": 0.5,
+  "generations": [
+   "jQs4RwFpQcbXq2R3b3VS",
+   "YLDIdqdiVA5KKWMPaFyL"
+  ]
+ },
+ "confirm_a": {
+  "prompt": "Punchy game UI confirm, a hard tight snap with a deep thick thump and a very short airy tail, choice locked in, esports matchmaking menu, dry, no chime, no music, no voice",
+  "duration": 0.7,
+  "generations": [
+   "zpaq3zsW6pKgMFfEOyYp",
+   "lQRe3a59fe80LxENt95m"
+  ]
+ },
+ "confirm_b": {
+  "prompt": "Steel latch snapping shut with one solid heavy clunk, crisp and punchy, short and tight, close-mic, dry, no ring, no voice",
+  "duration": 0.7,
+  "generations": [
+   "NWSsAwQDfEnpg8cbP4rY",
+   "VcltwIGE29LyBUGzobBP"
+  ]
+ },
+ "item_a": {
+  "prompt": "Light crisp game UI selection tick with a small soft pop under it, item picked from a list, esports interface, close-mic, dry, short, no ring, no chime, no voice",
+  "duration": 0.5,
+  "generations": [
+   "m9WcERm6IkrCkXhir8Eb",
+   "7H0zLYOzFz0JwjkwfxoE"
+  ]
+ },
+ "item_b": {
+  "prompt": "Small polished steel object set down on felt covered hardwood, one soft short tap with a tiny clink, close-mic, dry, no voice",
+  "duration": 0.5,
+  "generations": [
+   "xSP9Vj0puB7Vn0tl1dPh",
+   "dSYXJFGunFoAUYP4uK0Q"
+  ]
+ },
+ "land_a": {
+  "prompt": "Very short drop ending in a tight punchy thud with a crisp snap on top, heavy token locking into its slot, esports matchmaking interface, dry, no ring, no chime, no voice",
+  "duration": 0.6,
+  "generations": [
+   "IcbjLzLMGAO1rfclkmDn",
+   "cfpzmGeQsYAZNu2qMev6"
+  ]
+ },
+ "land_b": {
+  "prompt": "Heavy brass medallion slapped flat onto a hardwood table, one short solid thud with a brief metal edge, close-mic, dry, no long ring, no voice",
+  "duration": 0.6,
+  "generations": [
+   "rbp8zvWpSjdKcSE0pJN8",
+   "cOWkKEVpF2Ywkhi7X1xZ"
+  ]
+ },
+ "page_a": {
+  "prompt": "Quick thin swipe whoosh with a light crisp snap at the end, next page in a game menu, esports interface, short, dry, no chime, no voice",
+  "duration": 0.5,
+  "generations": [
+   "51eMv2hQllilbmM4Z2pX",
+   "06KFwQBunFOwjYrGBlRA"
+  ]
+ },
+ "page_b": {
+  "prompt": "One stiff thick card flipped over fast onto a wooden table, light sharp snap, close-mic, dry, no voice",
+  "duration": 0.5,
+  "generations": [
+   "deKZJ8APXokAIXQHyl3K",
+   "djzwB0R8y0y3j6Ub0km8"
+  ]
+ },
+ "message_a": {
+  "prompt": "Short chat message notification, two quick low rounded synth blips, soft and tight, esports game interface, dry, not alarming, no long ring, no voice",
+  "duration": 0.6,
+  "generations": [
+   "WHjXkq6itCNLeHDUkP9O",
+   "QTLGkj8tfYMH23tsSbTE"
+  ]
+ },
+ "message_b": {
+  "prompt": "Two quick gentle knocks on hollow hardwood, warm friendly message notice, close-mic, dry, short, no voice",
+  "duration": 0.6,
+  "generations": [
+   "j3bW1pCvULVmb4MGOoea",
+   "owDTmucg2IfdmafjTawS"
+  ]
+ },
+ "invite_a": {
+  "prompt": "Party invite alert, a quick rising swoosh into two tight bright synth stabs with a low punch under them, confident and exciting, esports matchmaking interface, short tail, no voice",
+  "duration": 1,
+  "generations": [
+   "MW5QsJM1RApC7ZcJKCCG",
+   "YiUJNyAdMBxnLdq19PsN"
+  ]
+ },
+ "invite_b": {
+  "prompt": "Short royal brass horn stab, two quick rising notes over one low drum hit, tight and proud, dry, short tail, no voice",
+  "duration": 1,
+  "generations": [
+   "fh86kxI5jQKdK45jfp1H",
+   "M37jTUvcdTUGvHMfHgaH"
+  ]
+ },
+ "startnet_a": {
+  "prompt": "Net thrown fast, a quick spreading cloth whoosh followed by a rapid run of tiny crisp clicks fading out, energetic, tight, dry, no music, no voice",
+  "duration": 1.1,
+  "generations": [
+   "wvOv12mpDu9jkNrNZH6o",
+   "9JqXwrkpGArhvc6Q9uTv"
+  ]
+ },
+ "startnet_b": {
+  "prompt": "Racing flag snapping open hard, one sharp cloth crack with a fast short flutter after it, close-mic, dry, no crowd, no voice",
+  "duration": 1.1,
+  "generations": [
+   "8SQaodhnDR4HFG4Q81kZ",
+   "Tp8FVXMRyM8JwhRQCuOP"
+  ]
+ },
+ "startsword_a": {
+  "prompt": "Two very fast sword swishes in quick succession ending in one sharp steel clash, tight and punchy, short tail, dry, no voice",
+  "duration": 1,
+  "generations": [
+   "LPuufpc0oLSsqzFf1w7b",
+   "CKO2utValRtfc8TZYiDu"
+  ]
+ },
+ "swish_layer": {
+  "prompt": "Single very fast thin sword swing whoosh, sharp airy slice, close-mic, dry, no impact, no voice",
+  "duration": 0.5,
+  "generations": [
+   "KISy4NlmWRDvcsAUZgVs",
+   "XaOuoWiYpB0s8YRqmEXq"
+  ]
+ },
+ "clash_layer": {
+  "prompt": "Two steel sword blades striking once, hard sharp clash with a heavy low punch, very short tail, close-mic, dry, no voice",
+  "duration": 0.8,
+  "generations": [
+   "AG7YZizu7nnaj8cwATG5",
+   "7am1POYTJGBIVaOFm5Pk"
+  ]
+ },
+ "flight_a": {
+  "prompt": "Fast light whoosh with a quick spinning flutter, tossed coin rushing past, esports interface, short, dry, no impact, no chime, no voice",
+  "duration": 0.6,
+  "generations": [
+   "d5p1S3sGeva5YEJm310a",
+   "CtOtAwuNWKuYodrxXmDR"
+  ]
+ },
+ "flight_b": {
+  "prompt": "Heavy metal disc thrown through the air, short low whirring whoosh, close, dry, no impact, no voice",
+  "duration": 0.6,
+  "generations": [
+   "hoGkXGkmnSICvV7u0UHR",
+   "4UzUWmBdyWNjfqcAbQhn"
+  ]
+ },
+ "modestamp_a": {
+  "prompt": "Big punchy game UI stamp impact, deep tight sub thump with a hard crisp snap on top, short tail, mode selected, esports matchmaking, single hit, no chime, no voice",
+  "duration": 0.9,
+  "generations": [
+   "847LTBOskliOzOLMvq3S",
+   "XAKXHgh7IJnplxlnLAqZ"
+  ]
+ },
+ "modestamp_b": {
+  "prompt": "Heavy steel seal stamped hard onto thick hardwood, loud solid thud with a sharp crack, single hit, close-mic, dry, no ring, no voice",
+  "duration": 0.9,
+  "generations": [
+   "JlGWDFXtLNkAssgUgr07",
+   "mPN3WmCO0VB7m1jWJGcE"
+  ]
+ },
+ "partyjoin_a": {
+  "prompt": "Teammate joined the lobby, a tight punchy thump followed at once by one short bright rising synth blip, esports matchmaking interface, dry, short tail, no voice",
+  "duration": 0.8,
+  "generations": [
+   "9CeXoSW7sRjQlnmyUh88",
+   "6jWZbjI1Z05paMBJzlJ0"
+  ]
+ },
+ "partyjoin_b": {
+  "prompt": "Large wooden chess piece dropped upright onto a wooden board, clean hollow knock with a low thump and a tiny settling wobble, lively, close-mic, dry, no voice",
+  "duration": 0.8,
+  "generations": [
+   "vsN0M2bekDwIVS47lusY",
+   "2tLj2fiL4WKDPLakmJ3E"
+  ]
+ },
+ "partyleave_a": {
+  "prompt": "Teammate left the lobby, one short soft falling synth blip with a light whoosh pulling away, esports interface, subdued, dry, no voice",
+  "duration": 0.7,
+  "generations": [
+   "n2GYTlmDeS4mqK3jE2K9",
+   "lXLuim30P92L9PJXtiPM"
+  ]
+ },
+ "partyleave_b": {
+  "prompt": "Wooden chess piece dragged off a wooden board and lifted away, short soft scrape and one light hollow tap, subdued, close-mic, dry, no voice",
+  "duration": 0.7,
+  "generations": [
+   "GmehIKNJlXP0GOf9VTVV",
+   "MvOmYSWdIrD3PpVIa3FP"
+  ]
+ },
+ "buy_a": {
+  "prompt": "Purchase confirmed in a game shop, a hard tight snap then a quick burst of bright metal coins, punchy and satisfying, short tail, dry, no voice",
+  "duration": 1,
+  "generations": [
+   "IzpfiOEOtGYIZlHUXUt0",
+   "EIZ4vYMsNWlGhD8wsccj"
+  ]
+ },
+ "buy_b": {
+  "prompt": "Small heavy pouch of gold coins dropped on a wooden counter, one solid thud with a rich short jingle, close-mic, dry, no voice",
+  "duration": 1,
+  "generations": [
+   "AkrhsxZ8YKlwZWkglAm2",
+   "XYzbZizNHIj4xaZnPfLQ"
+  ]
+ },
+ "wear_a": {
+  "prompt": "Gear equipped, a very quick metallic slide into a tight snap lock with a low thump, esports game interface, short, dry, no chime, no voice",
+  "duration": 0.6,
+  "generations": [
+   "ul9OsWArLycTmrd9xeAW",
+   "j80NCHCC3MOcWdEaC0Df"
+  ]
+ },
+ "wear_b": {
+  "prompt": "Leather strap pulled tight and a steel buckle clicking shut, one quick short motion, close-mic, dry, no voice",
+  "duration": 0.6,
+  "generations": [
+   "W2CvzGrPf5o8xmONjht3",
+   "dAA8Jzb5T2iRiQNbhpyU"
+  ]
+ },
+ "error_a": {
+  "prompt": "Soft low denied UI sound, two quick muted dull synth thuds, not harsh, esports game interface, short, dry, no buzzer, no voice",
+  "duration": 0.5,
+  "generations": [
+   "XjRFu7hWntWHNqtelXRG",
+   "4D60qzYIiGjMUIciwgiV"
+  ]
+ },
+ "error_b": {
+  "prompt": "Locked wooden door nudged once, one short dull low double knock, close-mic, dry, soft, no rattle, no voice",
+  "duration": 0.5,
+  "generations": [
+   "WggzlXWLT9v8y2AFrSOc",
+   "2s1LFpKh7Kp6SN8fw4lh"
+  ]
+ },
+ "curtainclose_a": {
+  "prompt": "Fast sweeping whoosh rushing in and slamming into one tight deep thump at the end, screen transition closing, esports matchmaking interface, dry, no chime, no voice",
+  "duration": 0.8,
+  "generations": [
+   "jNzu9p2oyIvS3vnGQ7AD",
+   "fhsXi4E59G6VAjTeP0j8"
+  ]
+ },
+ "curtainclose_b": {
+  "prompt": "Many small wooden tiles clattering together very fast and locking with one solid heavy knock at the end, close-mic, dry, no voice",
+  "duration": 0.8,
+  "generations": [
+   "NXNk1uggjjX8EXEVP506",
+   "hXvo2jIq3WhxEmiCuXEO"
+  ]
+ },
+ "curtainopen_a": {
+  "prompt": "Tight low punch releasing at once into a wide airy whoosh that opens outward and fades, screen transition opening, esports matchmaking interface, dry, no chime, no voice",
+  "duration": 0.8,
+  "generations": [
+   "lfWVQ1ZfFxmLUwxzsbnU",
+   "9aN1EcBaDm94Ks7o7CJn"
+  ]
+ },
+ "curtainopen_b": {
+  "prompt": "One solid wooden knock, then many small wooden tiles flipping away very fast in a light clatter that spreads out and fades, close-mic, dry, no voice",
+  "duration": 0.8,
+  "generations": [
+   "FyqHLvc3a06QLm9ON4NB",
+   "tVFMmJvjAXUe6BDVJ24d"
+  ]
+ },
+ "hover_c": {
+  "prompt": "One short crisp wooden tick, small hardwood peg tapped once, close-mic, dry, clear, no ring, no voice",
+  "duration": 0.5,
+  "generations": [
+   "hyjI2eIjLirrkitDVURr",
+   "LCB7AyPLNGenvKyQVUuR"
+  ]
+ },
+ "tab_c": {
+  "prompt": "Loud quick wooden slide and a sharp solid clack at the end, drawer latch snapping into place, close-mic, punchy, dry, no ring, no voice",
+  "duration": 0.6,
+  "generations": [
+   "k7zU2J9WbKbFc9rJWzA6",
+   "3NFcLzqdOFXMdXuWw3dU"
+  ]
+ },
+ "close_c": {
+  "prompt": "Quick punchy UI swoosh out ending on a tight low tap, game menu panel snapping shut, modern esports interface, dry, no chime, no voice",
+  "duration": 0.6,
+  "generations": [
+   "ATDz2K4FYBuibgQSTAA0",
+   "NHybrooEYUVxn7Y0DtGP"
+  ]
+ },
+ "confirm_c": {
+  "prompt": "Loud mechanical latch lock-in clunk, heavy steel bolt slamming shut at once, crisp and punchy, close-mic, short, no ring, no voice",
+  "duration": 0.7,
+  "generations": [
+   "EJvJLuatCNMAofDe7dKn",
+   "eBymkcWWPXvQSuOZDvmE"
+  ]
+ },
+ "item_c": {
+  "prompt": "Loud crisp game UI selection tick, one sharp short plastic click with a tight low thump under it, close-mic, dry, punchy, no ring, no chime, no voice",
+  "duration": 0.5,
+  "generations": [
+   "RzcopdOyhQimH9ValjRJ",
+   "N2b4VqG7w15zS1QvqPGC"
+  ]
+ },
+ "curtainopen_c": {
+  "prompt": "Fast cascade of small wooden tiles flipping over one after another, rapid light clatter that thins out and fades, close-mic, dry, no voice",
+  "duration": 0.9,
+  "generations": [
+   "1NcmM9WNQECBVDXFgbpp",
+   "fHnOpbbtv9uuUznp3iG0"
+  ]
+ },
+ "startnet_c": {
+  "prompt": "Rapid run of tiny wooden beads rattling out across a wooden board over a soft cloth whoosh, fast and energetic, fading, close-mic, dry, no voice",
+  "duration": 1.2,
+  "generations": [
+   "cAl8R6vkUKy96owZ0GBu",
+   "W7Xat9ayskMNtrCnukka"
+  ]
+ },
+ "open_d": {
+  "prompt": "Fast UI swoosh that ends in a hard punchy thud, a game menu panel slides in and slams into place, tight and heavy, modern game interface, dry, no voice",
+  "duration": 0.8,
+  "generations": [
+   "C1OH5GIie4IiJ2Q7qW9P",
+   "UgjfChwNZiQ8s2nPk50x"
+  ]
+ },
+ "open_e": {
+  "prompt": "Sharp crisp snap at the very start opening into a short bright airy whoosh, sleek game menu window popping open, modern esports interface, dry, no chime, no voice",
+  "duration": 0.8,
+  "generations": [
+   "XUW3RZTodBpJeeKgXZGH",
+   "ac1ZWHHDlSHSujSQoIuN"
+  ]
+ },
+ "open_f": {
+  "prompt": "Heavy wooden panel slid open fast on a smooth rail, short woody rush ending in one solid knock, close-mic, punchy, dry, no squeak, no voice",
+  "duration": 0.8,
+  "generations": [
+   "Nd69u0nCwTRF1zxAmm1A",
+   "E4RxNTkoMBryoOR51goU"
+  ]
+ },
+ "land_d": {
+  "prompt": "Heavy mechanical clunk, big steel lever slamming into place, punchy single hit with a tight low thump, dry, no ring, no voice",
+  "duration": 0.6,
+  "generations": [
+   "iQpWeDc6nNNIBv2csbrz",
+   "ieBpJeFhhNqtlBejxxqB"
+  ]
+ },
+ "land_e": {
+  "prompt": "Large wooden chess piece slammed down hard on a thick wooden board, loud crisp knock with a deep thump, single hit, close-mic, dry, no voice",
+  "duration": 0.6,
+  "generations": [
+   "vhW94LAAhzJDgwAisvZU",
+   "fECeqDqEn8QoAHMPqV50"
+  ]
+ },
+ "land_f": {
+  "prompt": "Thick metal badge snapping onto a strong magnet, one sharp bright snap with a tight sub thump under it, satisfying, close-mic, dry, short, no voice",
+  "duration": 0.6,
+  "generations": [
+   "ToMpteEgYJP8vMlsR7Ac",
+   "C86NKCJOsTAqiUAp1GeO"
+  ]
+ },
+ "message_d": {
+  "prompt": "Bright short two-note glassy notification, second note higher, quick, clean and polished, premium game chat message, short tail, no voice",
+  "duration": 0.6,
+  "generations": [
+   "5XgUfFJAvJV6nsUMx54U",
+   "BnFft9fUGKRQxGMzGGnn"
+  ]
+ },
+ "message_e": {
+  "prompt": "Two quick rising marimba notes, warm wooden mallet, bright and friendly, short chat message notification, close-mic, dry, no voice",
+  "duration": 0.6,
+  "generations": [
+   "T7kl976rawulsc6fttga",
+   "B5RwjYgPvS4bpPuA1Fmk"
+  ]
+ },
+ "message_f": {
+  "prompt": "Single rounded bubbly pop with a quick upward flick, chat message received, modern game interface, clear and tight, dry, no ring, no voice",
+  "duration": 0.6,
+  "generations": [
+   "p2kBE6pODiCZjdm90miW",
+   "IKqUXJ2h5dfWoHKnW9Iv"
+  ]
+ },
+ "invite_d": {
+  "prompt": "Bright rising two-note glassy chime over one tight low punch, party invite received, confident and inviting, premium esports game interface, short tail, no voice",
+  "duration": 1,
+  "generations": [
+   "zu7wEsx5PnYIP99tXUxh",
+   "6edqq0H3gPTHJvQHDcry"
+  ]
+ },
+ "invite_e": {
+  "prompt": "Two firm knocks on a big wooden door followed by one short warm bell note, royal invitation, clear and friendly, close-mic, short tail, no voice",
+  "duration": 1,
+  "generations": [
+   "xbNxGXUscLrYrB1bpmNz",
+   "Ghe2qku6LIn6ljuqnvtm"
+  ]
+ },
+ "invite_f": {
+  "prompt": "Three quick rising plucked harp notes ending on a bright metal sparkle, game party invitation, elegant and lively, short tail, no voice",
+  "duration": 1,
+  "generations": [
+   "3B9hkUYWfay7hppBrOh2",
+   "DJ1qgldrlfcI1FMQDcuD"
+  ]
+ },
+ "hover_d": {
+  "prompt": "Tiny tight low thump with a very soft crisp tick on top, game menu button hover, esports matchmaking interface, single hit, extremely short, muted, dry, no beep, no ring, no voice",
+  "duration": 0.5,
+  "generations": [
+   "6jiB5I4tlMmMuAR0UWQA",
+   "TQW7f2n24Nh72KvNcuy5"
+  ]
+ },
+ "hover_e": {
+  "prompt": "Felt-bottomed wooden chess piece touching a wooden board once, very gentle, warm muted tap, close-mic, extremely short, dry, no ring, no voice",
+  "duration": 0.5,
+  "generations": [
+   "p3UiJkG1fvAhqpLcrpCq",
+   "icFB2pqVrwlYSyZyVkgf"
+  ]
+ },
+ "hover_f": {
+  "prompt": "Very short soft airy flick, a quick light swish of air passing by, game menu button hover, smooth and subtle, dry, no click, no tone, no voice",
+  "duration": 0.5,
+  "generations": [
+   "r1BQmcb1NnLLkOrcm1Kt",
+   "3v2BkS8iHtjJAJmUutEs"
+  ]
+ },
+ "hover_g": {
+  "prompt": "Small steel latch barely clicking once, tiny precise metallic tick with a soft low body, game menu hover, close-mic, extremely short, dry, no ring, no voice",
+  "duration": 0.5,
+  "generations": [
+   "1qOcqt955BW27ODDFD0J",
+   "aw7cnZQ3vL8wV5OBIW69"
+  ]
+ },
+ "hover_h": {
+  "prompt": "Loud clear game UI selection tick, one short rounded wooden knock in the middle range with a small thump under it, esports matchmaking interface, close-mic, dry, no ring, no chime, no voice",
+  "duration": 0.5,
+  "generations": [
+   "M4V2eTBpIAgyPV3STj81",
+   "x3RQhKYsrvS1GMDDqBeK"
+  ]
+ },
+ "hover_i": {
+  "prompt": "Wooden chess piece set down firmly on a wooden chessboard, one short clear knock, close-mic, loud, dry, no ring, no voice",
+  "duration": 0.5,
+  "generations": [
+   "mDtwSfnFN6UFvjVwitj9",
+   "xVaEbySGrV199Nq9iBlB"
+  ]
+ },
+ "hover_j": {
+  "prompt": "Very fast short whoosh ending on a tiny tight snap, game menu highlight moving to a button, esports matchmaking interface, close-mic, loud, dry, no chime, no voice",
+  "duration": 0.5,
+  "generations": [
+   "EExQAeSNgSIiYfLeh88j",
+   "qk07vgVTf3OsJJQgeeMO"
+  ]
+ },
+ "hover_k": {
+  "prompt": "One muted hollow pop, soft round game menu cursor tick, short and tight, mid pitch, close-mic, loud, dry, no ring, no beep, no voice",
+  "duration": 0.5,
+  "generations": [
+   "5mE7rjkUx7bg8IImaoFR",
+   "BrKYDJyBdXqVLKkf5N61"
+  ]
+ },
+ "gamestart_a": {
+  "prompt": "Big game start button press on a title screen, one hard punchy snap with a deep thick thump and a short airy tail, confident and heavy, modern esports game interface, loud, dry, no chime, no music, no voice",
+  "duration": 0.9,
+  "generations": [
+   "drFe7bKE0cYd0bL1lWgt",
+   "LBBuxCEaFGoSCZwZ9fPW",
+   "dGUHtDP2OkQJKvupUGU2"
+  ]
+ },
+ "gamestart_b": {
+  "prompt": "Heavy wooden chess king slammed down on a thick wooden board, one bold solid knock with a deep low body, then a quick rush of air, close-mic, loud, dry, no ring, no voice",
+  "duration": 0.9,
+  "generations": [
+   "lKLusVKGL15huDDkH3Jl",
+   "ubsuXvNx6N0wbYqLtphR",
+   "IZs2KgfFmOasCB8Xrjwn"
+  ]
+ },
+ "gamestart_c": {
+  "prompt": "Castle gate iron bolt thrown open, one tight heavy metal clack straight into a deep wooden thud, short and powerful, close-mic, loud, dry, no creak, no long echo, no voice",
+  "duration": 0.9,
+  "generations": [
+   "HOXaqJfuYnE4bftVtr1n",
+   "BXBIgALqNiaZbzh2WznT",
+   "3q6d1kwovgRNr9NCRQau"
+  ]
+ },
+ "hover_l": {
+  "prompt": "One soft squishy rubber tap, a small silicone button gently pressed, bouncy and round, mid pitch, close-mic, loud, dry, no click, no squeak, no voice",
+  "duration": 0.5,
+  "generations": [
+   "P9nzOM16izpJACfhemco",
+   "NLTt4hl9y26btfpGJ8cO"
+  ]
+ },
+ "hover_m": {
+  "prompt": "One tiny jelly blip, soft wobbly plop, cute party game menu cursor, short and round, close-mic, loud, dry, no ring, no beep, no voice",
+  "duration": 0.5,
+  "generations": [
+   "Qy3e0nRPqkxDzCOihtFg",
+   "zXNqaAuqjLrDUIQrvRqI"
+  ]
+ },
+ "hover_n": {
+  "prompt": "One small soft bubble pop, gentle lips-like pop, warm and round, mid pitch, game menu hover, close-mic, loud, dry, no splash, no ring, no voice",
+  "duration": 0.5,
+  "generations": [
+   "CHEJ0rq2m4aohaSM6vi7",
+   "jiDzxkVNy4iI5VXKkFC4"
+  ]
+ },
+ "hover_o": {
+  "prompt": "One soft padded thup, a finger tapping a thick foam cushion with a rubbery bounce, warm mid tone, close-mic, loud, dry, no click, no voice",
+  "duration": 0.5,
+  "generations": [
+   "5Dg3r4V2JvDT66Uf6ZIt",
+   "MLsLsmr8vKEFziXJGU6v"
+  ]
+ }
+}

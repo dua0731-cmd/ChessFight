@@ -133,7 +133,12 @@ namespace ChessFight.Game
             int size = StartSize(msModel);
             if (size != msModel.MatchSize) PickSize?.Invoke(size);
             var show = ShowOf(msModel.ModeKey);
-            if (show != null) { show.Throw(); thrownAt = Time.unscaledTime; }
+            if (show != null)
+            {
+                show.Throw();
+                thrownAt = Time.unscaledTime;
+                MenuSound.Play(GameModes.Sword(msModel.ModeKey) ? MenuSound.Kind.StartSword : MenuSound.Kind.StartNet);   // R1184
+            }
             Play?.Invoke();
         }
 
@@ -177,6 +182,8 @@ namespace ChessFight.Game
             int yardUnits = Units(Loc.T("연습장"));
             yardButton?.EnableInClassList("lb-long", yardUnits > 9);
             yardButton?.EnableInClassList("lb-longer", yardUnits > 15);
+            // R1184: 매칭 시작 has its own sound, the same button's 연습장에서 파티 합류 the others' 확정.
+            play?.EnableInClassList(MenuSound.SoundClass(MenuSound.Kind.Confirm), toYard);
             string words = toYard ? model.BrowseYardLabel : member ? Loc.T("파티장이 고르는 중") : Loc.T("매칭 시작");
             Say(playText, words);
             play?.EnableInClassList("lb-long", Units(words) > (member ? 24 : 13));

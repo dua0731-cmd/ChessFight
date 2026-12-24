@@ -261,7 +261,7 @@ namespace ChessFight.Game
             var verdict = PlayerNames.Check(field.value, false);
             if (!verdict.Ok) return;
             confirming = true;
-            MenuSound.Play(MenuSound.Kind.Confirm);
+            MenuSound.Play(MenuSound.Kind.MatchStart);   // R1184 (user 12-25, "게임 시작은 전 버전이 더 낫고"): the old confirm, as before
             fromSuggestion = true;
             field.value = PlayerNames.Tidy(field.value);
             ShowBubble(false);
