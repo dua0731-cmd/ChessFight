@@ -1004,6 +1004,10 @@ namespace ChessFight.Network
         ulong chatParty, chatMatch;
         bool chatMatchLive;
         readonly HashSet<ulong> chatPartyMembers = new HashSet<ulong>(), chatMatchPlayers = new HashSet<ulong>();
+        // R1166: everyone in the match room at the last look (FollowChat), and the name each person of the party and the match
+        // chose: Steam forgets both the moment they leave, and their last line and the note of their leaving come after.
+        readonly HashSet<ulong> chatMatchMembers = new HashSet<ulong>();
+        readonly Dictionary<ulong, string> chatNicks = new Dictionary<ulong, string>();
 
         readonly FrameMonitor frames = new FrameMonitor();
         int epoch, publishedFit, publishedBase;
@@ -1256,6 +1260,15 @@ namespace ChessFight.Network
             }
         }
         public ulong[] PartyMembers => Party == 0 ? Array.Empty<ulong>() : Members(Party).OrderBy(x => x).ToArray();
+        // R1168: the same without new memory, for one who asks every frame (SteamVoice).
+        public void PartyInto(HashSet<ulong> into)
+        {
+            into.Clear();
+            if (Party == 0) return;
+            var lobby = Id(Party);
+            for (int i = 0, n = SteamMatchmaking.GetNumLobbyMembers(lobby); i < n && i < MaxRoomMembers; i++)
+                into.Add(SteamMatchmaking.GetLobbyMemberByIndex(lobby, i).m_SteamID);
+        }
         static ulong Owner(ulong lobby) => lobby == 0 ? 0 : SteamMatchmaking.GetLobbyOwner(Id(lobby)).m_SteamID;
         static string Data(ulong lobby, string key) => lobby == 0 ? "" : SteamMatchmaking.GetLobbyData(Id(lobby), key);
         static string Route(ulong lobby) { string r = Data(lobby, "route"); return string.IsNullOrEmpty(r) ? "idle" : r; }
@@ -3341,7 +3354,32 @@ namespace ChessFight.Network
                 (!Roster.TryGetValue(Self, out var me) || me.Team != team ||
                  !Roster.TryGetValue(sender, out var them) || them.Team != team)) return;
             ChatRooms();
-            Chat.Add(channel, sender, Name(sender), text, false, sender == Self, Time.realtimeSinceStartup);
+            // R1166: a first line said right on coming in stands after the note that they came, not before it.
+            if (channel == ChatChannel.Party ? !chatPartyMembers.Contains(sender) : chatMatchLive && Started && !chatMatchPlayers.Contains(sender)) FollowChat();
+            Chat.Add(channel, sender, ChatName(sender), text, false, sender == Self, Time.realtimeSinceStartup);
+        }
+        // R1166: whether a line from this player counts: in the room now, or a moment ago. "수고하셨습니다" and out: Steam hands
+        // the line over together with the leaving, its member list already without the player, and the line was dropped. Nor
+        // does a member Steam does not list yet (R689) go unheard: the host's roster names them. Lines only, never a request.
+        bool ChatsHere(ulong lobby, ulong sender) =>
+            (lobby == Party && chatParty == Party && chatPartyMembers.Contains(sender)) ||
+            (lobby == Match && ((chatMatch == Match && chatMatchMembers.Contains(sender)) || Roster.ContainsKey(sender)));
+        // The name on a line and in the notes: the one the player chose, also just after they left.
+        string ChatName(ulong id)
+        {
+            if (Nick(Match, id) == "" && Nick(Party, id) == "" && chatNicks.TryGetValue(id, out string nick))
+                return StreamerMode.Name(id, nick, id == Self);
+            return Name(id);
+        }
+        void KeepNicks(ulong lobby, IEnumerable<ulong> members)
+        {
+            foreach (ulong id in members)
+            {
+                if (id == Self) continue;
+                string nick = Nick(lobby, id);
+                if (nick != "") chatNicks[id] = nick;
+                else if (Nick(Match, id) == "" && Nick(Party, id) == "") chatNicks.Remove(id);
+            }
         }
         // A new party or a new match room starts its channels afresh.
         void ChatRooms()
@@ -3357,7 +3395,7 @@ namespace ChessFight.Network
             {
                 chatMatch = Match;
                 Chat.Clear(ChatChannel.All); Chat.Clear(ChatChannel.Team);
-                chatMatchPlayers.Clear(); chatMatchLive = false;
+                chatMatchPlayers.Clear(); chatMatchMembers.Clear(); chatMatchLive = false;
             }
         }
         // Notices in the log: who joined or left the party, and, once a match has
@@ -3370,19 +3408,25 @@ namespace ChessFight.Network
             {
                 var members = Members(Party);
                 foreach (ulong id in members.Except(chatPartyMembers).OrderBy(x => x))
-                    Chat.Add(ChatChannel.Party, 0, "", Loc.F("{0} 님이 파티에 들어왔어요", Name(id)), true, false, now);
+                    Chat.Add(ChatChannel.Party, 0, "", Loc.F("{0} 님이 파티에 들어왔어요", ChatName(id)), true, false, now);
                 foreach (ulong id in chatPartyMembers.Except(members).OrderBy(x => x))
-                    Chat.Add(ChatChannel.Party, 0, "", Loc.F("{0} 님이 파티를 나갔어요", Name(id)), true, false, now);
+                    Chat.Add(ChatChannel.Party, 0, "", Loc.F("{0} 님이 파티를 나갔어요", ChatName(id)), true, false, now);
                 chatPartyMembers.Clear(); chatPartyMembers.UnionWith(members);
+                KeepNicks(Party, members);
+            }
+            if (Match != 0)
+            {
+                chatMatchMembers.Clear(); chatMatchMembers.UnionWith(Members(Match));
+                KeepNicks(Match, chatMatchMembers);
             }
             if (Match == 0 || !Started) return;
             var players = new HashSet<ulong>(Roster.Keys.Where(id => !BotIdentity.IsBot(id)));
             if (chatMatchLive)
             {
                 foreach (ulong id in players.Except(chatMatchPlayers).OrderBy(x => x))
-                    Chat.Add(ChatChannel.All, 0, "", Loc.F("{0} 님이 빈자리에 들어왔어요", Name(id)), true, false, now);
+                    Chat.Add(ChatChannel.All, 0, "", Loc.F("{0} 님이 빈자리에 들어왔어요", ChatName(id)), true, false, now);
                 foreach (ulong id in chatMatchPlayers.Except(players).OrderBy(x => x))
-                    Chat.Add(ChatChannel.All, 0, "", Loc.F("{0} 님이 경기를 나갔어요", Name(id)), true, false, now);
+                    Chat.Add(ChatChannel.All, 0, "", Loc.F("{0} 님이 경기를 나갔어요", ChatName(id)), true, false, now);
             }
             chatMatchLive = true;
             chatMatchPlayers.Clear(); chatMatchPlayers.UnionWith(players);
@@ -3400,10 +3444,12 @@ namespace ChessFight.Network
             ulong lobby = c.m_ulSteamIDLobby;
             if (lobby == 0 || (lobby != Match && lobby != Party)) return;
             int length = SteamMatchmaking.GetLobbyChatEntry(Id(lobby), (int)c.m_iChatID, out CSteamID sender, chatBuffer, chatBuffer.Length, out EChatEntryType type);
-            if (length <= 0 || length >= chatBuffer.Length || type != EChatEntryType.k_EChatEntryTypeChatMsg || !Members(lobby).Contains(sender.m_SteamID)) return;
+            if (length <= 0 || length >= chatBuffer.Length || type != EChatEntryType.k_EChatEntryTypeChatMsg) return;
             string text = Encoding.UTF8.GetString(chatBuffer, 0, length);
-            if (text.StartsWith(ChatText.Prefix, StringComparison.Ordinal)) { Hear(lobby, sender.m_SteamID, text); return; }
-            if (lobby != Match || !IsHost) return;
+            bool member = Members(lobby).Contains(sender.m_SteamID);
+            if (text.StartsWith(ChatText.Prefix, StringComparison.Ordinal))
+            { if (member || ChatsHere(lobby, sender.m_SteamID)) Hear(lobby, sender.m_SteamID, text); return; }
+            if (!member || lobby != Match || !IsHost) return;
             // Only the room's owner can grant a seat. A host still waiting for
             // ownership (HOST.md; since R159 in a waiting room too) leaves requests
             // to the joiner's next try, two seconds later.

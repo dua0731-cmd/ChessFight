@@ -434,7 +434,8 @@ namespace ChessFight.RagdollLab
         {
             var me = Viewer;
             if (me == null || !me.BeingHeld || me.State == PawnState.Ragdoll) return;
-            if (ChessFight.Game.GameMenu.IsOpen || ChessFight.Game.SettingsWindow.IsOpen) return;
+            // R1166: while the chat is open the pawn does not struggle, so the click makes no sound of it either.
+            if (ChessFight.Game.GameMenu.IsOpen || ChessFight.Game.SettingsWindow.IsOpen || ChessFight.Game.ChatBox.KeysHeld) return;
             if (!ChessFight.Game.GameSettings.Pressed(ChessFight.Game.GameKey.Shove)) return;
             if (sfx != null) sfx.PlayMash(me.Hips.position);
             if (fx != null) fx.ShakeView(MashShake, MashShakeFor);

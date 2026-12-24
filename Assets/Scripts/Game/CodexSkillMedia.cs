@@ -11,7 +11,7 @@ namespace ChessFight.Game
     //    the codex's cards take the same drawings without their frame, Art/<White|Black>/) and its clips the skill tree's
     //    GIF-like sheets, Resources/PawnRushSkillClips/<name>.bytes with clips.txt ("# width height columns", then
     //    "<name> <frames> <fps>"; Tools/Film-SkillFx.ps1 → Tools/Make-SkillGifSheets.ps1).
-    //  - Sword Fight's logos are the 12-03 icons, Resources/SwordFightSkillIcons/<White|Black>/SF_<piece>_<F|E>_<name>.png
+    //  - Sword Fight's logos (R1163: drawn by Tools/SkillIcons/sword-icons.html) are Resources/SwordFightSkillIcons/<White|Black>/SF_<piece>_<F|E|Q>_<name>.png
     //    (as SwordFightMatch.Glass.SkillIcon). Its clips are read from Resources/SwordFightSkillClips the same way once
     //    they are baked; until then the codex shows the logo only.
     public static class CodexSkillMedia
@@ -85,6 +85,23 @@ namespace ChessFight.Game
         public static Texture2D SwordIcon(PieceKind kind, bool edge, int team)
         {
             string file = SwordFile(kind, edge);
+            return file == null ? null : FirstIcon("SwordFightSkillIcons/" + (team == 1 ? "Black/" : "White/"), file);
+        }
+
+        // R1163: Sword Fight's own picture of the piece's ultimate (Q, SwordFightSkills.RushUltOf); null for the pawn.
+        public static string SwordUltFile(PieceKind kind) => kind switch
+        {
+            PieceKind.King => "SF_King_Q_KingWalk",
+            PieceKind.Queen => "SF_Queen_Q_QueenDescent",
+            PieceKind.Rook => "SF_Rook_Q_RookRoll",
+            PieceKind.Bishop => "SF_Bishop_Q_HolySword",
+            PieceKind.Knight => "SF_Knight_Q_Nightmare",
+            _ => null,
+        };
+
+        public static Texture2D SwordUltIcon(PieceKind kind, int team)
+        {
+            string file = SwordUltFile(kind);
             return file == null ? null : FirstIcon("SwordFightSkillIcons/" + (team == 1 ? "Black/" : "White/"), file);
         }
 

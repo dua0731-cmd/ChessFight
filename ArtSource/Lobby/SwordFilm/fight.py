@@ -1,9 +1,10 @@
-# R1146: the sword fight behind 소드 파이트's matching card (Assets/StreamingAssets/ModeSword.mp4, .jpg), drawn with the game's own pieces and swords.
-# motion.py: the times, poses and camera. kit.py: the scene, the effects and the render both films share. fight.py: this one's own (Blender 5.2). motion2.py, fight2.py: the second film, the rook and the bishop. finish.py: glow, the seamless loop. band.py: the band the card shows. encode.py: the mp4.
-# The pictures go to a work folder, not into the repository: set SWORDFILM_OUT (about 2 GB a film), SWORDFILM_OUT2 to the second film's.
+# R1146: the sword fight behind 소드 파이트's matching card (Assets/StreamingAssets/ModeSwordFights.mp4, ModeSword.jpg), drawn with the game's own pieces and swords.
+# motion.py: the times, poses and camera. kit.py: the scene, the effects and the render the films share. fight.py: this one's own (Blender 5.2). motion2.py, fight2.py: the second film, the rook and the bishop. motion3.py, fight3.py: the third, the knight and the rook. motion4.py, fight4.py: the fourth, the bishop and the king (R1170). finish.py: glow, the seamless loop. band.py: the band the card shows. encode.py: the mp4.
+# The pictures go to a work folder, not into the repository: set SWORDFILM_OUT (about 2 GB a film), SWORDFILM_OUT2, 3 and 4 to the other films' (band.py).
 #   blender -b --factory-startup --python ArtSource/Lobby/SwordFilm/fight.py -- empty film 0-761      all of it; run ranges side by side, "empty look 20" for a small draft
-#   the second film into its own folder: fight2.py -- empty film 0-750
-#   python ArtSource/Lobby/SwordFilm/finish.py (the second film, in its folder: finish.py 2), then band.py: both films as one loop, in the card's band
+#   each other film into its own folder: fight2.py -- empty film 0-750, fight3.py 0-744, fight4.py 0-730
+#   python ArtSource/Lobby/SwordFilm/finish.py (the others, each in its folder: finish.py 2, 3, 4), then band.py: the four as one loop, in the card's band
+#   films that stay as they are need not be drawn again: only their ends (film 0-36 and the last 36, finish.py [2] ends), with SWORDFILM_KEEP (band.py)
 #   blender -b --factory-startup --python ArtSource/Lobby/SwordFilm/encode.py
 import os, sys
 FILM='motion'; SKIP=set(); LIFT=lambda n,t:40*max(0,t-9.12)**2 if n=='B' else 0

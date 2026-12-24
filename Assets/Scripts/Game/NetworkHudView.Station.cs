@@ -42,7 +42,7 @@ namespace ChessFight.Game
             cardSize = root.Q<Label>("lb-size");
             cardMore = root.Q<Label>("lb-more");
             cardName = root.Q<Label>("lb-name");
-            KeepIn(cardName, 190f, 26f, 15f);   // up to the medallion
+            KeepIn(cardName, 190f, 26f, 15f);   // up to the ring, and beside the seal to the arrow
             KeepRowIn(cardName?.parent.Q(className: "lb-small"), 210f);
             cardLine = root.Q<VisualElement>("lb-line");
             if (modeCard != null)

@@ -1,11 +1,11 @@
-# The frames of fight.py (fight2.py: "finish.py 2") -> glow, vignette, the last 36 dissolved into the first 36, 1920 x 960 (see fight.py).
+# The frames of fight.py (fight2.py to fight4.py: "finish.py 2" to "finish.py 4") -> glow, vignette, the last 36 dissolved into the first 36, 1920 x 960 (see fight.py).
 import sys,json
 import numpy as np
 from PIL import Image
 import cv2; cv2.setNumThreads(1)
 from multiprocessing import Pool
 import os; S=os.environ['SWORDFILM_OUT'].rstrip('/\\')+'/'
-import importlib; M=importlib.import_module('motion2' if '2' in sys.argv[1:] else 'motion')      # "finish.py 2": the second film
+import importlib; M=importlib.import_module('motion'+next((a for a in sys.argv[1:] if a in('2','3','4')),''))      # "finish.py 2": the second film; and "ends": only its first and last Q
 film=M.film; N=M.FR; Q=M.SEAM; W,H=1920,960; yy,xx=np.mgrid[0:H,0:W]; vig=(1-.36*np.clip(np.hypot((xx-W/2)/(W/2),(yy-H/2)/(H/2))-.6,0,1)**1.5)[...,None].astype('f')
 def look(f):
     t=film[f]; im=Image.open(S+'film3/%04d.png'%f).convert('RGB'); a=np.asarray(im).astype('f')/255

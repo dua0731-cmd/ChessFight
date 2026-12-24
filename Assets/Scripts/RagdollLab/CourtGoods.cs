@@ -6,23 +6,25 @@ using Object = UnityEngine.Object;
 
 namespace ChessFight.RagdollLab
 {
-    // The things of 꾸미기 for the lobby (CourtTheatre): the sword skins (SwordSkins), the rides of CourtProps, and each piece's
-    // emotes by the players a match uses - the same actor, clip, face, props and effects. No ragdoll, no sound.
+    // The things of 상점 for the lobby (CourtTheatre): the sword skins (SwordSkins), the rides of CourtProps, and each piece's
+    // emotes by the players a match uses - the same actor, clip, face, props, effects and sounds (R1164). No ragdoll.
     public sealed class CourtGoods : ICourtGood
     {
         readonly CourtProps prop;
         readonly Material suit;
         readonly Action<float, Camera> sample;
-        readonly Action release;
+        readonly Action rewind, release;
         // An emote is played where it was made and then put where its root is, with all its effects: they are laid out in the world and
         // could not follow a turning actor. `eye` is the camera as seen from there.
         readonly Vector3 homeAt;
         readonly Quaternion homeTurn = Quaternion.identity;
         readonly Camera eye;
-        bool disposed;
+        float posed = -1f;
+        bool aloud, disposed;
 
         public Transform Root { get; private set; }
         public float Length { get; private set; }
+        public bool Loops { get; private set; }
         public float Tall { get; private set; } = PieceTall;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -91,7 +93,7 @@ namespace ChessFight.RagdollLab
                         ? new Material(skin.sharedMaterial) : LitMaterials.NewLit(MenuArt.Hex(0xFFF0D1), .45f, .03f);
                     if (suit.HasProperty("_OwnLights")) suit.SetFloat("_OwnLights", 1f);   // the light of where it stands alone
                     if (piece == PieceKind.Pawn) Tall = PawnTall;
-                    (Length, sample, release) = Actor(piece, i, ground, facing);
+                    (Length, Loops, sample, rewind, release) = Actor(piece, i, ground, facing);
                     return;
                 }
                 default:   // a spray is a picture (CourtCloset.SprayPicture)
@@ -102,35 +104,35 @@ namespace ChessFight.RagdollLab
             Root.SetPositionAndRotation(ground, Quaternion.LookRotation(facing));
         }
 
-        (float, Action<float, Camera>, Action) Actor(PieceKind piece, int i, Vector3 ground, Vector3 facing)
+        (float, bool, Action<float, Camera>, Action, Action) Actor(PieceKind piece, int i, Vector3 ground, Vector3 facing)
         {
             float flash = GameSettings.FlashScale;
             switch (piece)
             {
                 case PieceKind.Pawn:
                 {
-                    var p = new PawnEmotePlayer(PawnEmoteCatalog.All[i], suit, ground, facing, Root) { FlashScale = flash };
-                    return (p.Info.length, p.Valid ? p.Evaluate : (Action<float, Camera>)null, p.Dispose);
+                    var p = new PawnEmotePlayer(PawnEmoteCatalog.All[i], suit, ground, facing, Root) { FlashScale = flash, Sound = Say };
+                    return (p.Info.length, p.Info.loop, p.Valid ? p.Evaluate : (Action<float, Camera>)null, p.Rewind, p.Dispose);
                 }
                 case PieceKind.Rook:
                 {
-                    var p = new RookEmotePlayer(RookEmoteCatalog.All[i], suit, ground, facing, PieceTall, false, Root) { FlashScale = flash };
-                    return (p.Info.length, p.Valid ? p.Evaluate : (Action<float, Camera>)null, p.Dispose);
+                    var p = new RookEmotePlayer(RookEmoteCatalog.All[i], suit, ground, facing, PieceTall, false, Root) { FlashScale = flash, Sound = Say };
+                    return (p.Info.length, p.Info.loop, p.Valid ? p.Evaluate : (Action<float, Camera>)null, p.Rewind, p.Dispose);
                 }
                 case PieceKind.Knight:
                 {
-                    var p = new KnightEmotePlayer(KnightEmoteCatalog.All[i], suit, ground, facing, PieceTall, false, Root) { FlashScale = flash };
-                    return (p.Info.length, p.Valid ? p.Evaluate : (Action<float, Camera>)null, p.Dispose);
+                    var p = new KnightEmotePlayer(KnightEmoteCatalog.All[i], suit, ground, facing, PieceTall, false, Root) { FlashScale = flash, Sound = Say };
+                    return (p.Info.length, p.Info.loop, p.Valid ? p.Evaluate : (Action<float, Camera>)null, p.Rewind, p.Dispose);
                 }
                 case PieceKind.Bishop:
                 {
-                    var p = new BishopEmotePlayer(BishopEmoteCatalog.All[i], suit, ground, facing, PieceTall, false, Root) { FlashScale = flash };
-                    return (p.Info.length, p.Valid ? p.Evaluate : (Action<float, Camera>)null, p.Dispose);
+                    var p = new BishopEmotePlayer(BishopEmoteCatalog.All[i], suit, ground, facing, PieceTall, false, Root) { FlashScale = flash, Sound = Say };
+                    return (p.Info.length, p.Info.loop, p.Valid ? p.Evaluate : (Action<float, Camera>)null, p.Rewind, p.Dispose);
                 }
                 default:
                 {
-                    var p = new QueenEmotePlayer(QueenEmoteCatalog.All[i], suit, ground, facing, PieceTall, false, Root) { FlashScale = flash };
-                    return (p.Info.length, p.Valid ? p.Evaluate : (Action<float, Camera>)null, p.Dispose);
+                    var p = new QueenEmotePlayer(QueenEmoteCatalog.All[i], suit, ground, facing, PieceTall, false, Root) { FlashScale = flash, Sound = Say };
+                    return (p.Info.length, p.Info.loop, p.Valid ? p.Evaluate : (Action<float, Camera>)null, p.Rewind, p.Dispose);
                 }
             }
         }
@@ -144,9 +146,50 @@ namespace ChessFight.RagdollLab
             eye.transform.SetPositionAndRotation(homeAt + back * (view.transform.position - at) / Mathf.Max(.001f, size.x), back * view.transform.rotation);
             Root.localScale = Vector3.one;
             Root.SetPositionAndRotation(homeAt, homeTurn);
-            sample(Mathf.Repeat(time, Mathf.Max(.1f, Length)), eye);
+            if (!Loops) time = Mathf.Repeat(time, Mathf.Max(.1f, Length));
+            if (time < posed) rewind();   // the players' time only rises
+            posed = time;
+            sample(time, eye);
             Root.localScale = size;
             Root.SetPositionAndRotation(at, turn);
+        }
+
+        // R1164: as the *EmoteShow play them in a match, but the same wherever the camera is.
+        const int Voices = 14;
+        AudioSource[] voices;
+        int nextVoice;
+
+        public bool Aloud
+        {
+            get => aloud;
+            set
+            {
+                if (aloud == value) return;
+                aloud = value;
+                if (!aloud && voices != null) foreach (var v in voices) v.Stop();
+            }
+        }
+
+        void Say(string name, float level, float pitch, Vector3 at)
+        {
+            if (!aloud) return;
+            var clip = Resources.Load<AudioClip>("Emotes/Sfx/" + name);
+            if (clip == null) return;
+            if (voices == null)
+            {
+                voices = new AudioSource[Voices];
+                for (int i = 0; i < Voices; i++)
+                {
+                    voices[i] = eye.gameObject.AddComponent<AudioSource>();
+                    voices[i].playOnAwake = false;
+                    voices[i].spatialBlend = 0f;
+                }
+            }
+            var voice = voices[nextVoice++ % Voices];
+            voice.pitch = pitch;
+            voice.volume = Mathf.Clamp01(level * .7f * GameSettings.Effects);
+            voice.clip = clip;
+            voice.Play();
         }
 
         public void Dispose()

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using ChessFight.Network;
 using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UIElements;
+using FontAsset = UnityEngine.TextCore.Text.FontAsset;
 
 namespace ChessFight.Game
 {
@@ -188,6 +190,64 @@ namespace ChessFight.Game
 
         static PanelTextSettings wholeWords;
 
+        // R1166 (the user 12-24: "채팅을 칠 때 끊기거나 버그가 있으면 고쳐"): the body font as the chat draws it. The one Unity makes
+        // of a Font by itself holds some 80 letters a page (90 points on 1024 x 1024), so most Hangul and Chinese lands on a
+        // later page, and for every letter from there, every time a line is made, the text generator copies a whole material
+        // (TextCore MaterialManager.GetFallbackMaterial). That, and drawing a new letter at 90 points, was the hitch when a chat
+        // line came. This one is the same face at half the size (chat text is 45 pixels tall at most, at 4K) on a 2048 page:
+        // some 1,400 letters on the first page, each drawn in a fraction of the time. The padding is Unity's 9 at 90 halved,
+        // edge pixel and all ((4 + 1) / 45 = (9 + 1) / 90): with another ratio the bold names came out heavier.
+        const string ChatFaceClass = "chat-face";
+        const int ChatFacePoints = 45, ChatFacePadding = 4, ChatFacePage = 2048;
+        static readonly Dictionary<Script, FontAsset> chatFaces = new Dictionary<Script, FontAsset>();
+
+        /// <summary>A panel's root, or a part of it, and everything under it in the chat's own copy of the body font (follows
+        /// the language).</summary>
+        public static void ChatFace(VisualElement root)
+        {
+            if (root == null) return;
+            root.AddToClassList(ChatFaceClass);
+            var face = ChatFont;
+            root.style.unityFontDefinition = face != null ? new StyleFontDefinition(face) : new StyleFontDefinition(StyleKeyword.Null);
+        }
+
+        public static FontAsset ChatFont
+        {
+            get
+            {
+                var script = Loc.Current.Script;
+                if (chatFaces.TryGetValue(script, out var face) && face != null) return face;
+                bool chinese = script == Script.SimplifiedChinese;
+                // The other script's face stands behind the first: Koreans and Chinese talk in one room.
+                face = FaceFromFile(chinese ? "msyh.ttc" : "malgun.ttf");
+                var behind = face == null ? null : FaceFromFile(chinese ? "malgun.ttf" : "msyh.ttc");
+                if (behind != null) face.fallbackFontAssetTable = new List<FontAsset> { behind };
+                if (face == null) Debug.LogWarning("[ChessFight] 채팅 글꼴을 만들지 못해 본문 글꼴을 그대로 씁니다.");
+                return chatFaces[script] = face;
+            }
+        }
+
+        // From the font's own file (맑은 고딕, Microsoft YaHei: every Windows 10/11 has both): made from the Font or by its family
+        // name, Unity ignores the size asked for and goes back to 90 points on 1024. Null where the file is not there.
+        static FontAsset FaceFromFile(string file)
+        {
+            try
+            {
+                foreach (var path in Font.GetPathsToOSFonts())
+                {
+                    if (!string.Equals(System.IO.Path.GetFileName(path), file, StringComparison.OrdinalIgnoreCase)) continue;
+                    var face = FontAsset.CreateFontAsset(path, 0, ChatFacePoints, ChatFacePadding, GlyphRenderMode.SDFAA, ChatFacePage, ChatFacePage);
+                    if (face == null) return null;
+                    face.name = "Chat " + file;
+                    // No kerning: with it, every frame that meets a new letter searches the whole pair table of the file (25 ms).
+                    face.getFontFeatures = false;
+                    return face;
+                }
+            }
+            catch (Exception e) { Debug.LogException(e); }
+            return null;
+        }
+
         // R747: a layout's own words (the UXML's text) through the string table, once as it is made; a line the
         // table has not translated stays Korean. Text the code sets later goes through Loc.T at the call site.
         public static void Translate(VisualElement root)
@@ -217,6 +277,8 @@ namespace ChessFight.Game
             {
                 Retranslate(root);
                 root.style.unityFont = BodyFont;
+                if (root.ClassListContains(ChatFaceClass)) ChatFace(root);
+                root.Query<VisualElement>(className: ChatFaceClass).ForEach(ChatFace);   // R1168: parts of a panel too (VoiceHud's names)
                 root.Query<VisualElement>(className: DisplayClass).ForEach(FaceFor);
             }
         }

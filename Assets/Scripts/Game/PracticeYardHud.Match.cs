@@ -67,6 +67,7 @@ namespace ChessFight.Game
             matchTitle = Words(matchCard, "lb-name");
             NetworkHudView.KeepIn(matchTitle, 210f, 26f, 15f);
             NetworkHudView.KeepRowIn(small, 210f);
+            matchEmblem.Words = new VisualElement[] { matchTitle, small };
             SlantPlate.On(matchCard, true);
             matchCard.style.display = DisplayStyle.None;
             matchFound = new NetworkHudView.FoundCard { Low = true, LowTitle = 24f };   // (one line of words: the yard is played behind it)
