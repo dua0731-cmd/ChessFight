@@ -244,6 +244,19 @@ namespace ChessFight.BotPlay
             Box = box;
         }
 
+        public string Name => shower.name;
+
+        // Those whose ring has been showing for `seen` s and that are still to land.
+        public void ToCome(double now, float seen, System.Collections.Generic.List<Hit> into)
+        {
+            into.Clear();
+            for (long i = Math.Max(0L, known - ring.Length); i < known; i++)
+            {
+                var h = ring[i % ring.Length];
+                if (h.Time > now - .06 && now - (h.Time - shower.Warning) >= seen) into.Add(h);
+            }
+        }
+
         // MeteorShower.At and LineOf, the same numbers.
         MeteorShower.Meteor At(long n)
         {

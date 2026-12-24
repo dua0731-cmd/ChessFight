@@ -6,9 +6,10 @@ using Harness = ChessFight.BotPlay.RouteCourse.Straps;
 
 namespace ChessFight.BotPlay
 {
-    // Up the stables' tack wall (RouteCourse.Straps.cs): two at a time from the two edges of the ridge's catwalk, where a climber
-    // has to do with the straps of one column only, when they hang so that it gets up, round the ones the groom lifts away; the
-    // others in two rows behind them, too far away for a hold taken there to strike them.
+    // Up the stables' tack wall (RouteCourse.Straps.cs): from the two edges of the ridge's catwalk, where a climber has to do with
+    // the straps of one column only, when they hang so that it gets up, round the ones the groom lifts away. The catwalk is so
+    // narrow that the one at its other edge is in the reach of the hands: whose side is good the sooner goes first, the other
+    // stands a step back till then (they kept each other from going for half a minute, 12-25). The rest in two rows behind them.
     public sealed partial class RoutePilot
     {
         const float StrapsZ = B.TowerZ0 - B.Strap;    // their face
@@ -19,7 +20,9 @@ namespace ChessFight.BotPlay
         const double StrapsFor = 70.0, StrapsOff = 8.0;
         static readonly float StrapsFrom = K.ChimneyZ[K.ChimneyZ.Length - 1] + 2.3f;
         int strapMove;
-        double strapHold = -1, strapNext;
+        const float StrapBack = 1.3f;                 // m that the one at the other edge stands back while one takes hold (1.53 m apart both went down, 12-25)
+        double strapHold = -1, strapNext, strapLook;
+        bool strapFirst;
 
         void LeaveStraps(double off = 0.0)
         {
@@ -82,18 +85,25 @@ namespace ChessFight.BotPlay
             if (spot < 0)
             {
                 n = Mathf.Max(0, n - 2);
-                var at = new Vector3((B.CatX0 + B.CatX1) * .5f + (n % 2 == 0 ? -.45f : .45f), p.y, Mathf.Max(StrapsFrom + .3f, StrapStep - 1.65f - .8f * (n / 2)));
+                var at = new Vector3((B.CatX0 + B.CatX1) * .5f + (n % 2 == 0 ? -.45f : .45f), p.y, Mathf.Max(StrapsFrom + .3f, StrapStep - 2.1f - .8f * (n / 2)));
                 StandBy(ref input, course.Origin + at, into);
                 return true;
             }
             var stand = new Vector3(StrapX[spot] + (spot == 0 ? .08f : -.05f), p.y, StrapStep);
+            if (T >= strapLook || T < strapLook - 1.0)
+            {
+                strapLook = T + .2;
+                float mine = s.Soon(T + .35, StrapX[spot], StrapsQuick), its = s.Line.Spots[1 - spot] != null ? s.Soon(T + .35, StrapX[1 - spot], StrapsQuick) : 99f;
+                strapFirst = mine < its - .3f || mine < its + .3f && spot == 0;
+            }
+            if (!strapFirst && strapHold < 0) stand.z -= StrapBack;
             float dx = stand.x - p.x, dz = stand.z - p.z;
             if (strapHold < 0)
             {
                 if (Mathf.Abs(dx) > .12f || dz > .12f || dz < -.25f) { GoTo(ref input, course.Origin + stand, 2.2f); return true; }
                 // (one step back and forth turns it to the wall)
                 if (Vector3.Dot(Flat(pawn.Facing).normalized, into) < .8f) { input.move = into * .3f; return true; }
-                if (T < strapNext || s.Till(T + .35, StrapX[spot], B.RoofY) > StrapsQuick || !Alone(stand.x)) return true;
+                if (!strapFirst || T < strapNext || s.Till(T + .35, StrapX[spot], B.RoofY) > StrapsQuick || !Alone(stand.x)) return true;
                 strapHold = T;
             }
             if (T - strapHold > 1.0) { strapHold = -1; strapNext = T + .4; return true; }
@@ -114,12 +124,17 @@ namespace ChessFight.BotPlay
             return false;
         }
 
-        // Nobody a hold taken there would throw down? (whoever is within 1.35 m goes, and it goes with them)
+        // Nobody a hold taken there would throw down? (whoever is so near goes, and it goes with them)
         bool Alone(float x)
         {
-            var at = new Vector3(x, B.RoofY + course.Book.Stand, StrapsZ - .3f);
+            var at = new Vector3(x, B.RoofY + course.Book.Stand, StrapStep + .15f);
             foreach (var o in RagdollPawn.All)
-                if (o != null && o != me && o.Hips != null && (o.Hips.position - course.Origin - at).sqrMagnitude < 1.4f * 1.4f) return false;
+            {
+                if (o == null || o == me || o.Hips == null) continue;
+                var d = o.Hips.position - course.Origin - at;
+                float near = d.y > .9f ? StrapsClear : 1.55f;    // (over it on the wall, or at the foot)
+                if (d.sqrMagnitude < near * near) return false;
+            }
             return true;
         }
     }

@@ -37,7 +37,7 @@ namespace ChessFight.BotPlay
             bool there = Watch.On(p, feet);
             if (device != Device.Keepers)
             {
-                if (!there || !Engage(Device.Keepers, T, "눈을 피해 올라가기")) return false;
+                if (!there || feet > B.BridgeY - .4f && p.z > B.LadderZ + 1f || !Engage(Device.Keepers, T, "눈을 피해 올라가기")) return false;
                 rungLane = -1;
                 rungAsk = 0;
                 watchStill = false;

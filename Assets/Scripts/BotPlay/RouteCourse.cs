@@ -143,6 +143,8 @@ namespace ChessFight.BotPlay
             Lanes = Frames.Find(round.Sections[section]);
             Watched = Keepers.Find(round.Sections[section], Origin, book.Stand);
             Store = PictureStore.Find(round.Sections[section], Origin, book.Stand);
+            Bowl = Planets.Find(round.Sections[section]);
+            Dipper = Handle.Find(round.Sections[section], dangers);
             Lights = Crowns.Find(round.Sections[section]);
             Hay = Bales.Find(round.Sections[section]);
             Domes = Dishes.Find(round.Sections[section]);
@@ -154,7 +156,7 @@ namespace ChessFight.BotPlay
             foreach (var c in book.Clips)
             {
                 foreach (var x in c.R) if (x.Kind == On.Mover && (x.Part < 0 || parts[x.Part] == null || !parts[x.Part].Exact)) { asks[c.Index].Out = true; break; }
-                if (!asks[c.Index].Out && Thrown(c)) asks[c.Index].Out = true;
+                if (!asks[c.Index].Out && (Thrown(c) || Bowl != null && Planets.Back(c, book.Stand))) asks[c.Index].Out = true;
                 if (!asks[c.Index].Out) FindRides(c);
                 if (asks[c.Index].Out) { Missing++; continue; }
                 for (int r = 0; r < c.R.Length - 1; r += 4)

@@ -110,6 +110,11 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **합친 것:** JY의 스킬 · 코스 그래픽 · 봇. 스킬 변경은 모두 의도한 것이라 유지하고, 임시 그래픽은 심사 빌드에 그대로 넣은 뒤 심사용 여섯 맵부터 최종본으로 바꾼다(dy 12-24).
 > - **번호:** 반발력(처음 R1158)과 스킬 버프(처음 R1157)는 main이 그 번호를 먼저 써서 여기로 모았다. 지난 커밋 제목에는 옛 번호(R1157 · R1158 · R1162 · R1163)가 남아 있다. 볼 것은 [VALIDATION R1155](Docs/Network/VALIDATION.md).
 
+> **R1152(12-24 밤 ~ 12-25 새벽) · 봇: 열일곱 맵 모두 준비된 길, 장치는 스스로 읽고, 서로 싸운다 (작업 브랜치 `claude/project-thread-hkz4sz`, main에 아직 없음 · 승규 님 확인 전, 사용자 Unity · Steam 미확인):** dy "봇은 완주뿐만 아니라 실제 사람처럼 똑똑하게 막 움직이고 서로 괴롭히고 스킬 쓰고 …".
+> - 클라우드의 화면 없는 판에서 열일곱 맵 모두 12명 전원 통과(맵마다 가운데 봇 71 ~ 188초, 작전실 36초, 알현실 17초). 전에는 3-4 · 3-5 · 2-6을 거의 못 끝냈다. 맵마다의 값은 [BOTS §9-1](Docs/Network/BOTS.md).
+> - 점프 다이빙으로 달리기, 뛰는 상대 노려 덮치기, 가장자리에서 붙잡아 던지기, 날아오는 다이빙과 떨어지는 것 피하기, 스킬 노려 쓰기. 끄는 스위치와 덜 된 것은 [BOTS §9-7](Docs/Network/BOTS.md), 볼 것은 [VALIDATION R1152](Docs/Network/VALIDATION.md).
+> - 길 파일 열일곱은 모두 dy가 공개를 허락했다(12-24 카드 둘). 원본 기록은 여전히 올리지 않는다. 프로토콜은 v94 그대로다.
+
 > **R1152 · 2026-12-24 · 봇: 심사용 다섯 코스는 사람 기록에서 만든 '준비된 길'로 간다:** dy "맵마다 지정해둔 프리셋이고 … 굳이 실시간 길찾기가 필요할까 싶긴 해 … 암튼 너 추천대로".
 > - 1-1 · 1-2 · 2-1 · 2-4 · 3-2에서 봇이 `Assets/Resources/BotRoutes/`의 길 파일을 따라간다. JY PC에서 화면 없이 잰 스물아홉 판에서 모든 판 12명 전원 통과, 봇이 쓰는 시간도 크게 줄었다(정원 평균 32 → 1.4 ms). 국왕 작전실과 나머지 코스는 전의 길 셈이라 길도 렉도 전과 같다.
 > - **길 파일 공개:** 저장소가 공개라 dy가 허락한 맵의 `.bytes`만 올린다. 원본 기록은 올리지 않는다. 규칙과 만드는 법 [BOTS §9](Docs/Network/BOTS.md), 볼 것 [VALIDATION R1152](Docs/Network/VALIDATION.md).
@@ -146,7 +151,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 왕실 독수리(R1151) | 연습장 · 폰 러쉬 구제 · 오프닝이 한 코드. 표정 열 가지, 폰의 감정표현에 대답 → [만드는 법](ArtSource/Tutorial/README.md) |
 | 🔒 소드 파이트 | 확정판 하나(`SwordVariant.Final`, R1025). **§4 규칙 16 — 사용자 본인 말 없이는 바꾸지 않음** |
 | 네트워크 | 폰 러쉬 6 대 6(R1134)과 소드 파이트 4 대 4(R1054)는 스냅샷 초당 60장 + 안정장치. 경기 중에도 물리 담당이 넘어감(R536 · R1052). 방장이 아닌 사람의 스킬 판정은 누른 사람이 본 그림으로도 고름(R1137) |
-| 봇 | 시험 규칙인 방에서 물리 담당 PC가 규칙 기반 두뇌를 돌림(R1124, 비용 고침 R1149 → [BOTS](Docs/Network/BOTS.md)). 심사용 다섯 코스는 준비된 길로 가고(R1152) 막히면 스스로 빠져나옴(R1156) |
+| 봇 | 시험 규칙인 방에서 물리 담당 PC가 규칙 기반 두뇌를 돌림(R1124, 비용 고침 R1149 → [BOTS](Docs/Network/BOTS.md)). 준비된 길로 가고(R1152: main은 다섯 코스, 브랜치 `claude/project-thread-hkz4sz`는 열일곱 코스 모두와 싸움) 막히면 스스로 빠져나옴(R1156) |
 | 매칭 연습장(R1159) | 다른 기물 · 흑백 · 눈싸움 → [연습장 설계 §6-D](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md) |
 | 로비 · 메뉴 | R1135 ~ R1148 · R1157 · R1160 · R1161 · R1164(꾸미기 → 상점) · R1169(모드 카드) · R1172(연습장 메뉴의 메달): 로비 · 모드 선택 · 방 · 매칭 · 결과 · 경기 메뉴 · 연습장 · 튜토리얼이 한 벌 → [UI](Docs/Architecture/UI.md). 칼 스킨 15종은 모양만, 값과 보상은 임시 |
 | 전적 · 순위 | 화면은 R1161([UI §3-3 · §3-6](Docs/Architecture/UI.md)). Steam 순위표는 폰 러쉬 · 소드 파이트 둘, 순위 판만 셈(랜덤 매칭 · 봇 없음 · 각 팀 사람 2명 이상 · 20판부터, R745). 방 생성 판은 따로 셈(R1052) |
@@ -215,14 +220,14 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 - **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 dy가 하자고 하면 따로 만든다.
 - **R1151 독수리(새 모델은 아직 main에 없음):** 새 3D의 몸 손질 → 선 자세로 펴기 → 삼각형 줄이고 굽기 → 뼈대 · 움직임 · 표정 옮기기 → Unity 점검. 새 모델이 지금 것보다 나을 때만 바꾼다.
-- **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 심사용 여섯 코스에서 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 나머지 코스는 길 기록이 끝까지 이어지는 것부터(1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5는 F1 비행 없이 끝까지 간 기록이 더 있어야 함).
+- **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 심사용 여섯 코스에서 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 나머지 열두 코스와 싸움은 브랜치 `claude/project-thread-hkz4sz`에 끝나 있고 승규 님 확인을 기다린다. 이어서 할 것은 [BOTS §9-7 "덜 된 것"](Docs/Network/BOTS.md)이다.
 - **UI/UX → AI 봇 → Steam 심사**([작업 계획](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md)): 사용자의 촬영 가이드가 오면 모드 그림을 찍어 넣는다(그 전에는 찍지 않음). 심사 빌드에서 플레이 기록 · 로그 공유를 빼는 것(K24)은 Steam 차례에.
 - **새 빌드(v94)로 볼 것**, 표는 모두 [VALIDATION](Docs/Network/VALIDATION.md): R1157(가장 먼저 파티로 다시 매칭) · R1158 · R1160 · R1161 · R1163 · R1164 · R1165 · R1166 · R1168 · R1172 · R1149와 R1150(봇 여섯인 판에서 물리 담당 PC의 `[프레임]` 줄) · R1137 · R1138 · R1135.
 - **R1134 폰 러쉬 6 대 6 초당 60번**은 세 단계로 본다: PC 2대 + 봇 10 → **방장 + 3명 + 봇 8** → 사람 12명. 방장 Player.log의 `초당 60번 회선 시험` · `물리 담당으로 보낸 …` 줄. 문제가 있으면 개발 빌드 `-latencyBefore=5` 또는 `PawnRushBudgetBytes`를 `128 * 1024`로.
 - **R1127 카메라 실루엣(⑥)**: 국왕 집무실 · 초상화 회랑에서 본다. 안 보이면 콘솔의 `[CameraSilhouette]` 줄, 그다음 `Tools/Run-CameraSilhouette.ps1`(실루엣을 고친 뒤에도 돌린다).
 - **R1131 독수리 구간 스킵**: 메인 기획자가 코스 시험 F6으로 타 보고 피드백. 남은 것은 [문서 §8](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 12차.
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
-- **main 밖에 남은 dy 쪽 브랜치**(합치는 것은 dy가 말할 때): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
+- **main 밖에 남은 dy 쪽 브랜치**(합치는 것은 dy가 말할 때): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇과 싸움 R1152 `claude/project-thread-hkz4sz`(12-25 끝냄, 승규 님 확인 전). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
 ### 3-2. 사용자의 답을 기다리는 것

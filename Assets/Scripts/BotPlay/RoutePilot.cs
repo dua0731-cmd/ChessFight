@@ -52,6 +52,8 @@ namespace ChessFight.BotPlay
         double tookAt, wentAt;                        // (for the log: when it had the piece, when it set off along it)
         bool hopped;
         readonly Dictionary<int, float> bad = new Dictionary<int, float>();   // s a piece costs it more: it went wrong there
+        const double NothingIn = 25.0;                // s
+        readonly Dictionary<int, (int N, double At)> nothing = new Dictionary<int, (int, double)>();   // how often it was let go of before it began, and when last
         int stroll = -1;                              // the look it runs straight to (a dive it leaves out, or came down short of)
         float strollLeft;
         double strollAt;
@@ -61,6 +63,8 @@ namespace ChessFight.BotPlay
         bool Berthed => berthOf != null && berthOf == stood;
         double heldFrom = -1, tiredFrom = -1;         // since when it lets somebody out of the way of a dive first, gets its breath back
         double lateFrom = -1;                         // since when it has been late at the piece's first place
+        float nearest;                                // m, the nearest it has been to the first place of this piece, and since when
+        double nearestAt, balkLook, stepAt;
         bool headed;                                  // it is on its way there, and no longer by the end of the piece before
 
         struct Leg { public Clip C; public int From; public double T0; }
@@ -130,6 +134,7 @@ namespace ChessFight.BotPlay
             HopReset();
             TurnReset();
             bad.Clear();
+            nothing.Clear();
             dodgeTill = -1;
             cameFrom = -1;
             Reset("section");
@@ -141,11 +146,26 @@ namespace ChessFight.BotPlay
             if (clip != null && course != null)
             {
                 // (fallen on the way to its start or waiting for it: that is what the piece costs from here, too)
-                float cost = going || leaping || why == "fall" || why == "respawn" || why == "no_start" ? Cost(why) : 0f;
+                float cost = going || leaping || why == "fall" || why == "respawn" || why == "no_start" ? Cost(why) : 0f, most = 8f;
+                // (come to nothing before it had begun, and again, and again: what is free once is no way on the third time. One went
+                // round between three pieces before the kitchen's boards for as long as the match lasted, 12-25)
+                if (cost <= 0f && !going && why != "device" && why != "social" && why != "section")
+                {
+                    int n = nothing.TryGetValue(clip.Index, out var was) && now - was.At < NothingIn ? was.N + 1 : 1;
+                    nothing[clip.Index] = (n, now);
+                    if (n >= 3) { cost = 3f * (n - 2); most = 24f; }
+                }
+                // (it says it goes on from a thing that moves, and here it stands on the floor beside it: the piece before did not
+                // bring it on to it)
+                if (why == "ashore" && cameFrom >= 0 && cameFrom != clip.Index)
+                {
+                    bad.TryGetValue(cameFrom, out float a);
+                    bad[cameFrom] = Mathf.Min(24f, a + 4f);
+                }
                 if (cost > 0f)
                 {
                     bad.TryGetValue(clip.Index, out float b);
-                    bad[clip.Index] = Mathf.Min(8f, b + cost);
+                    bad[clip.Index] = Mathf.Max(b, Mathf.Min(most, b + cost));
                     course.Went(clip, cost);
                     if (!going && !leaping && stood != null) course.Went(stood, cost * .5f);
                 }
@@ -226,7 +246,8 @@ namespace ChessFight.BotPlay
                 || OnSiege(ref input, pawn, T, ref jumped) || OnFace(ref input, pawn, T, ref jumped) || OnCrowns(ref input, pawn, T, ref jumped)
                 || OnBales(ref input, pawn, T, ref jumped) || OnDishes(ref input, T, ref dived, ref jumped) || OnTiers(ref input, pawn, T, ref jumped)
                 || OnDrums(ref input, pawn, T, ref jumped) || OnTurnstile(ref input, pawn, T) || OnFrames(ref input, pawn, T, ref dived, ref jumped)
-                || OnKeepers(ref input, pawn, T, ref jumped) || OnStore(ref input, pawn, T, ref jumped)) return input;
+                || OnKeepers(ref input, pawn, T, ref jumped) || OnStore(ref input, pawn, T, ref jumped)
+                || OnHandle(ref input, T, gap, ref dived, ref jumped) || OnPlanets(ref input, T)) return input;
             if (bounding && clip == null && !Homing) HopReset();
             if (bounding && Hopping(ref input, T, gap, ref dived, ref jumped)) return input;
             if (clip == null)
@@ -569,6 +590,7 @@ namespace ChessFight.BotPlay
             Intent = d > .6f ? "길로 가기" : "때 기다리기";
             if (left > .35f && d < 1.6f) { Waiting = true; WaitSeconds += dt; }
             if ((left > .12f || T < dodgeTill && d > .5f) && Dodge(ref input, stood ?? clip, T, at, Mathf.Max(left, .12f))) { dived |= flung; return; }
+            if (plain && Balked(ref input, at, d, T, ref jumped)) return;
             if (startRun > 0f && left > startRun + .04f)
             {
                 WaitBy(ref input, startFrom, T, left - startRun, 2.5f, .35f);
@@ -602,6 +624,23 @@ namespace ChessFight.BotPlay
             headed = true;
             if (solid && left > d / 4f && HopTo(ref input, at, d, T, ref dived, ref jumped)) return;
             GoTo(ref input, !solid || left < 1f ? at : Spaced(at), 3.4f);
+        }
+
+        // It does not get any nearer to where a piece starts on which nothing moves: up over it with a jump, as people do, then
+        // another way. (such a one is always "just ahead" however long it takes: two of twelve pushed at the side of the clock tower's
+        // greased ramp, .4 m high, for more than two minutes, 12-25)
+        bool Balked(ref PawnInput input, Vector3 at, float d, double T, ref bool jumped)
+        {
+            bool on = T - balkLook < .15;             // (not the time it has stood waiting or dodged something)
+            balkLook = T;
+            if (!on || d < nearest - .15f || d < .5f || !ground) { nearest = Mathf.Min(nearest, d); nearestAt = T; return false; }
+            double since = T - nearestAt;
+            if (since > 3.0) { Drop("no_start"); return true; }
+            if (since < .5 || T < stepAt || d > 3f) return false;
+            stepAt = T + .9;
+            input.jump = jumped = true;
+            Move(ref input, Flat(at - hips).normalized * 3f, true);
+            return true;
         }
 
         // The piece starts on a part that has gone off without it, or is not here yet: nobody walks over the edge after that.
@@ -1192,6 +1231,8 @@ namespace ChessFight.BotPlay
             stroll = -1;
             heldFrom = -1;
             lateFrom = queueFrom = roomFrom = -1;
+            nearest = 99f;
+            nearestAt = T;
             ride = null;
             hanging = false;
             TurnReset();

@@ -7,6 +7,7 @@
 | `bot_dll.py` | 이미 만든 빌드의 봇 DLL(`ChessFight.BotPlay.dll`)만 Unity의 Roslyn으로 몇 초 만에 다시 만들어, 하드 링크 사본에 바꿔 끼운다. `--source tree`는 작업 트리의 봇, `--source <커밋>`은 그 커밋의 봇에 지금의 측정 파일을 얹은 것 |
 | `run_bench.py` | 코스 · 씨앗 · 빌드마다 한 판씩 여러 판을 함께 돌린다. 기본은 화면 없이 게임 시간으로(완주 비교), `--real`은 창을 띄워 실제 시간으로 한 판씩(프레임 비교) |
 | `sum_bench.py` | 폴더의 `bench.json`을 표 하나로: 혼자 통과한 봇, 걸린 시간, 떨어짐, 넘어짐, 20초 넘게 막힌 봇, 봇 계산 시간, 막힌 자리 |
+| `motion.py` | 봇이 사람처럼 움직이는지: 되돌아서기 · 멈춤 · 서 있기가 1분에 몇 번인지 사람 기록과 같은 자로 잰다(`--people`, 사람 기록은 PC에만 둔다) |
 | `route_log.py` | 준비된 길로 가는 봇(R1152)이 어디서 무엇을 잘못했나: 가장 자주 틀어진 조각, 뛰어서 빗나간 거리와 빠르기, 기다린 시간, 길 셈의 도움을 받은 시간. `--extra "-botHostBenchLog"`로 돌린 폴더에만 쓴다 |
 
 ```
@@ -23,6 +24,7 @@ python Tools/BotBench/run_bench.py --player work=<빌드>/ChessFight.exe --playe
 | `-botHostBenchTrace` | 모든 기물의 길을 초당 25번 `trace.bin.gz`에 남긴다 (형식은 `BenchTrace.cs` 머리말) |
 | `-botHostBenchNoBrains` | 두뇌 없이 기물만 서 있는 판. 봇이 없을 때의 프레임 |
 | `-botHostBenchLog` | 봇의 길 기록(`host_world.jsonl`)도 남긴다. 느려질 수 있으니 비용을 잴 때는 끈다 |
+| `-botFilm <폴더>` | 그 판을 사진으로 찍는다(창이 있어야 함, `run_bench.py --film`). `-botFilmFights` 싸우는 봇을 따라감, `-botFilmCams <수>` 여러 봇을 한꺼번에 따로 찍고 나중에 고름, `-botFilmList <파일>` 적어 준 장면만. 사진마다 누구를 왜 찍었는지 `frames.txt`에 남는다 (`BotFilm.cs` 머리말) |
 | `-botNoDraw` | 카메라가 아무것도 그리지 않는다. 화면 없이 재는 판에는 `run_bench.py`가 늘 붙인다 |
 | `-botPilotFrom <번호>` | `-botPilot` 코스의 그 체크포인트에서 시작한다. 한 구간만 짧게 볼 때(`--seconds 60`과 함께) |
 | `-botHostOld` | 길 계산 이전의 봇(수로 정원은 손으로 짠 두뇌, 나머지는 길 선을 따라감) |

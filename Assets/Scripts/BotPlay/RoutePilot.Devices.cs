@@ -6,12 +6,12 @@ namespace ChessFight.BotPlay
     // At a device it goes over by the device's own measures and clock - the king's cabinet's abacus, number board, rolling ladders,
     // cash carriers and paternoster, the stables' hay stair, knights, ridge, tack wall and bridge, the wardrobe's robe rails, the
     // banquet hall's silver dishes, waiters, queens, chocolate fountain and chandeliers, the clock tower's winding drums, the
-    // portrait gallery's carried frames, revolving door, watched stair and picture store, the carriage yard's storage rows, the water garden's boats, the rampart's siege ladders and
-    // towers: a person's piece over one fits a single moment of it and a single place in a crowd of twelve. Meanwhile no piece is
-    // looked for, and nothing calls it stuck.
+    // portrait gallery's carried frames, revolving door, watched stair and picture store, the observatory's folding stars and planets, the carriage
+    // yard's storage rows, the water garden's boats, the rampart's siege ladders and towers: a person's piece over one fits a single
+    // moment of it and a single place in a crowd of twelve. Meanwhile no piece is looked for, and nothing calls it stuck.
     public sealed partial class RoutePilot
     {
-        enum Device { None, Beads, Board, Ladders, Carriers, Cabins, Bridge, Robes, Mounts, Ridge, Straps, Arches, Towers, Trays, Waltz, Rows, Boats, Siege, Face, Crowns, Bales, Dishes, Tiers, Drums, Turnstile, Frames, Keepers, Store }
+        enum Device { None, Beads, Board, Ladders, Carriers, Cabins, Bridge, Robes, Mounts, Ridge, Straps, Arches, Towers, Trays, Waltz, Rows, Boats, Siege, Face, Crowns, Bales, Dishes, Tiers, Drums, Turnstile, Frames, Keepers, Store, Planets, Handle }
 
         RagdollPawn me;                               // its own body, to tell from the others
         Device device;
@@ -79,6 +79,8 @@ namespace ChessFight.BotPlay
             LeaveFrames();
             LeaveKeepers();
             LeaveStore();
+            LeavePlanets();
+            LeaveHandle();
         }
     }
 }

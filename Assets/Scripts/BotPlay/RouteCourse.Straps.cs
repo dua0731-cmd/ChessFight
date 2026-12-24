@@ -121,6 +121,14 @@ namespace ChessFight.BotPlay
                 return n == No ? float.PositiveInfinity : n * Dt;
             }
 
+            // s from t on till a hold taken at the foot there gets it to the top within `quick` s.
+            public float Soon(double t, float x, float quick)
+            {
+                float s = 0f;
+                while (s < 9f && Till(t + s, x, B.RoofY) > quick) s += Dt;
+                return s;
+            }
+
             // How whoever hangs there goes on: `was` unless something else is better by more than a step.
             public int Next(double t, float x, float up, int was)
             {

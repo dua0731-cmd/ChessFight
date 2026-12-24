@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-25 새벽 R1152 · 봇: 열일곱 맵 모두 준비된 길로 가고, 움직이는 장치 서른 가까이를 장치의 시계로 스스로 건너고, 서로 덮치고 던지고 피하고 스킬을 노려 씀. 클라우드의 화면 없는 판에서 열일곱 맵 모두 12명 전원 통과. 프로토콜 v94 그대로, 작업 브랜치 `claude/project-thread-hkz4sz`에만 있음(승규 님 확인 전), 사용자 Unity · Steam 미확인 — [BOTS §9-7](../Network/BOTS.md)
 - 2026-12-24 R1172 · 연습장 Esc 메뉴의 모드 카드 그림을 사진에서 모드 선택 화면의 왕관 메달로(`CrestPicture`). main을 받을 때 겹친 문서 넷(HANDOFF, REQUIREMENTS, HISTORY, VALIDATION)은 양쪽 기록을 모두 남겨 정리. main에 커밋(12-24), 사용자 미확인.
 - 2026-12-24 R1170 · 소드 파이트 로비 카드의 영상에 두 편(나이트 대 룩, 비숍 대 킹)을 더해 네 편이 무작위로 시작해 번갈아 돎(`ModeSwordFights.mp4`, `ModeFilm.Fights`, `motion3/4.py`, `fight3/4.py`). 프로토콜 v93 그대로, main에 커밋(12-24), 사용자 Unity · Steam 미확인.
 - 2026-12-24 R1168 · 음성 채팅: 모의 음성 세션 시험 11개(`VoiceFlowTests.cs`, `FakeVoice.cs`)와 배치 Unity로 재는 `Tools/Run-VoiceCheck.ps1`. 재생 버퍼(`VoiceStream`)를 시간 기준으로 다시 짬, 긴 멈춤 뒤의 먹통, 첫머리(`VoiceLead`), 여닫는 기준 차이(`VoiceGate.Slack`), 말하기 키(`VoiceKey`), 출력 장치 변경, 설정 쪽 안내를 고침. 프로토콜 v93 그대로, main에 커밋(12-24), 사용자 미확인 — [UI §16](../Architecture/UI.md)
