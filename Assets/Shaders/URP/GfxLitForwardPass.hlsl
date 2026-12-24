@@ -9,9 +9,6 @@
 #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
 #include "Assets/Shaders/URP/CFSurface.hlsl"
 
-// JY-gfx: the grand banquet hall's own sun (PawnRush BanquetSunlight): w is 2 while it is the main light, in there.
-float4 _HallSun;
-
 void GfxLitPassFragment(
     Varyings input
     , out half4 outColor : SV_Target0
@@ -56,11 +53,6 @@ void GfxLitPassFragment(
         // The hollows hold the sky's light back a little more than the direct light.
         surfaceData.occlusion *= lerp(1.0, hollow, 0.5);
     }
-
-    // JY-gfx: that hall's white marble is polished like glass, and each lamp over it drew a burnt-out blot at the players'
-    // feet. There its floors are honed: the same light, wide and soft.
-    if (_HallSun.w > 1.5 && input.normalWS.y > 0.95 && surfaceData.metallic < 0.5)
-        surfaceData.smoothness = min(surfaceData.smoothness, 0.56);
 
     InitializeBakedGIData(input, inputData);
 

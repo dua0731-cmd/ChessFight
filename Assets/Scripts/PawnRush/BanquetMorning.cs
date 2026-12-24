@@ -12,11 +12,14 @@ namespace ChessFight.PawnRush
     ///              a share of it everywhere, so every pawn, chair and candlestick stands in a shadow of its own;
     ///   the fill   what the cream walls and the marble floor give back (Look.Sides), as part of the ambient light: from the
     ///              south wall above all, for the way runs into the sun and the players see everything from its shaded side.
-    ///              A little warmer from the floor and the stone, a little cooler from the sky, and nothing to draw;
+    ///              The shade stays cool and quiet - blue from the sky, near white from the walls, warm only from the sunlit
+    ///              floor - so that the warm panes stand out of it and no wall goes yellow; and it costs nothing to draw;
     ///   the flames warm only where something burns, small and few: the first screen by the doorway, the orchestra, the
     ///              dessert buffet, the great chandelier's pool on the waltz and its glow on the vault, the sconces;
     ///   the goal   the royal balcony's arch, the brightest upright thing in the hall.
-    /// Floors stay under white, so the gold arrows of the way read on them; only the sun's panes go up to it.
+    /// Floors stay under white, so the gold arrows of the way read on them; only the sun's panes go up to it. For the same
+    /// reason the marble is honed rather than polished, and the gold is satin (GfxMapLights.Rig.FloorHone, GoldSatin): polished,
+    /// the one burns white at the players' feet and the other mirrors the dark walnut and goes black.
     /// Bright and light on its feet, as JY wants the game (Docs/Environment/GRAPHICS_ROLLBACK.md): no shafts in the air, no
     /// dark corners, no yellow cast, the grade's colour as strong as outdoors.
     /// Every line is in the hall's frame (x east, y up, z the way in to the way out). Ranges are cut so that nothing
@@ -38,23 +41,27 @@ namespace ChessFight.PawnRush
             look.Bounce = .8f;
             look.Sides = new[]
             {
-                (new Vector3(.35f, 1f, .3f), new Color(.88f, .94f, 1f), .13f),     // the sky in the windows of the sun's side
-                (new Vector3(0f, .1f, -1f), new Color(1f, .97f, .93f), .32f),      // the south wall and its loft
-                (new Vector3(-1f, .1f, 0f), new Color(1f, .96f, .9f), .2f),        // the west wall, opposite the sun
-                (new Vector3(1f, .1f, .2f), new Color(1f, .95f, .88f), .2f),       // the sunlit table and the wall behind it
-                (new Vector3(0f, -1f, 0f), new Color(1f, .94f, .85f), .18f),       // the marble floor
+                (new Vector3(.35f, 1f, .3f), new Color(.7f, .87f, 1.08f), .05f),   // the sky in the windows of the sun's side
+                (new Vector3(0f, .1f, -1f), new Color(.96f, .98f, 1f), .205f),     // the south wall and its loft, in the shade
+                (new Vector3(-1f, .1f, 0f), new Color(1f, .975f, .94f), .16f),     // the west wall, opposite the sun
+                (new Vector3(1f, .1f, .2f), new Color(1f, .96f, .9f), .175f),      // the sunlit table and the wall behind it
+                (new Vector3(0f, -1f, 0f), new Color(1f, .93f, .84f), .19f),       // the marble floor
             };
-            look.Contrast = 22f;
-            look.Saturation = 20f;                           // with the halls' lift: the outdoors' own colour strength
+            // A look's grade is mixed into the outdoors' (GameGrade.CourseColour). These come out at exposure +.4, contrast 14 and
+            // saturation 18: softer than outdoors, for the hall's own light has the contrast (sun and shade) already.
+            look.Exposure = .143f;
+            look.Contrast = -15.75f;
+            look.Saturation = 0f;
             look.BloomIntensity = .35f;
             look.BloomThreshold = 1.1f;
             return look;
         }
 
-        // The sun a little over the outdoors' own: in a hall the eye has opened to, and half of it goes into the glass.
+        // The sun well over the outdoors' own: the eye has opened to a hall, so what the windows let in is dazzling there.
         public static GfxMapLights.Rig Rig() => new GfxMapLights.Rig
         {
-            LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = GameSky.SunIntensity * 1.5f, MorningSky = .11f,
+            LampIntensity = 0f, GoalIntensity = 0f, BallroomReflection = true, MorningSun = GameSky.SunIntensity * 2.35f, MorningSky = .09f,
+            FloorHone = .7f, GoldSatin = .75f, GoldShine = 1.25f,
         };
 
         public static List<GfxMapLights.Fixture> Plan()
@@ -70,13 +77,13 @@ namespace ChessFight.PawnRush
             Spot("wash", "The first screen", V(-3f, 6.8f, 3.2f), V(11f, 6.8f, 3.2f), 4, V(0f, -1f, .7f), 104f, 40f, 8.5f, 26f, Candle);
 
             // The feast: the waltz under the great chandelier and its glow on the vault, the orchestra, the king's table.
-            Spot("general", "Great chandelier over the waltz", V(0f, 16f, GrandBanquetHallBuilder.GreatZ), default, 1, V(0f, -1f, 0f), 130f, 50f, 30f, 120f, Crown);
+            Spot("general", "Great chandelier over the waltz", V(0f, 16f, GrandBanquetHallBuilder.GreatZ), default, 1, V(0f, -1f, 0f), 130f, 50f, 30f, 150f, Crown);
             Spot("uplight", "Great chandelier on the vault", V(0f, 24.5f, GrandBanquetHallBuilder.GreatZ), default, 1, V(0f, 1f, 0f), 150f, 60f, 22f, 60f, Day);
             Spot("general", "Orchestra", V(-15f, 22f, 39f), default, 1, V(-.6f, -1f, 0f), 80f, 40f, 26f, 300f, Candle);
             // The gallery before the king's table lies in the table's own shade all morning: its candles light the floor there
             // (and only the foot of its white cloth, or that would be the brightest thing on the way).
             foreach (float x in new[] { -21f, 9f })
-                Spot("general", "King's candles over the gallery", V(x, 17f, 58.9f), V(x + 12f, 17f, 58.9f), 3, V(0f, -1f, 0f), 76f, 40f, 12f, 20f, Candle);
+                Spot("general", "King's candles over the gallery", V(x, 17f, 58.9f), V(x + 12f, 17f, 58.9f), 3, V(0f, -1f, 0f), 76f, 40f, 12f, 9f, Day);
 
             // The chocolate: a low key across its glossy sides from where the players come, a cool edge from behind.
             Spot("accent", "Chocolate key", V(-19.5f, 13f, 18.5f), default, 1, V(-8.2f, -2.2f, -9.3f), 60f, 30f, 24f, 110f, Day);

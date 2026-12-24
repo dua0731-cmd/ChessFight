@@ -316,6 +316,10 @@ namespace ChessFight.PawnRush.Editor
                                 pipe.shadowCascadeCount = settings.TryGetValue("casc", out var sc) && int.TryParse(sc, out var c) ? c : cascades0;
                             }
                             var rt = Target(samples);
+                            // The places' reflections of the looks before this one hold their light: each look mirrors its own.
+                            if (tunes.Count > 1)
+                                foreach (var old in FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None))
+                                    if (old.name == "Gfx probe (JY-gfx)") DestroyImmediate(old.gameObject);
                             Reflect();
                             yield return HallReflection(section.transform, tuneName);
                             // The place's own reflections where this picture is (GameProbes; probes=0 to compare).

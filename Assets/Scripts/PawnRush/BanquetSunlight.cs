@@ -32,7 +32,7 @@ namespace ChessFight.PawnRush
         const int Texels = 1024;
         const float Shade = .9f;            // how dark its shadows are
         static readonly Vector3 Middle = new Vector3(0f, 15f, 36f), Morning = new Vector3(-.5f, -.6f, -.62f);
-        static readonly Color Colour = new Color(1f, .955f, .885f);
+        static readonly Color Colour = new Color(1f, .94f, .85f);
         // The windows its rays come down inside the hall through: the east wall's five northern ones, the north wall's four.
         static readonly float[] EastZ = { 26.06f, 36f, 45.94f, 55.89f, 65.83f }, NorthX = { -25.72f, -15.58f, 15.58f, 25.72f };
         // The glazing: one upright bar in the middle, two across.
@@ -47,7 +47,7 @@ namespace ChessFight.PawnRush
         float sky = -1f, dark;
         // Not one of the mixer's: only the same easing over the same metres as the hall's look.
         readonly ZoneLight fade = new ZoneLight();
-        // The pieces' shader (CFCharacter) looks the windows up itself; the floors' (Gfx Lit) asks only whether it shines.
+        // The pieces' shader (CFCharacter) looks the windows up itself.
         static readonly int SunId = Shader.PropertyToID("_HallSun"), SunMatrixId = Shader.PropertyToID("_HallSunMatrix"),
             SunCookieId = Shader.PropertyToID("_HallSunCookie");
 
