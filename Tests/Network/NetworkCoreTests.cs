@@ -6775,8 +6775,8 @@ public static class NetworkCoreTests
                 Func<float,BotUnstick.Move> pin=x=>{ got=BotUnstick.Move.None; for(int i=0;i<400&&got==BotUnstick.Move.None;i++){now+=dt; got=u.Step(dt,now,x,1,0,true,false,false);} return got; };
                 Check(pin(0)==BotUnstick.Move.Back,"first"); now+=dt; u.Step(dt,now,-2f,1,0,true,false,false);
                 Check(pin(0)==BotUnstick.Move.Round,"pinned there again"); Check(pin(20)==BotUnstick.Move.Back,"another place"); });
-            Test("R1155 struggle: a steady masher needs about 3 s, more captors make it longer, a slow tap never gets out", () => {
-                // The numbers of Assets/Settings/RagdollTuning.asset (struggle*), read from the file so a retune is seen here.
+            // The numbers of Assets/Settings/RagdollTuning.asset (struggle*), read from the file so a retune is seen here.
+            Func<Func<string, float>> tuning = () => {
                 string path = null;
                 for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
                 {
@@ -6785,8 +6785,49 @@ public static class NetworkCoreTests
                 }
                 Check(path != null, "Assets/Settings/RagdollTuning.asset not found");
                 string asset = System.IO.File.ReadAllText(path);
-                Func<string, float> v = name => float.Parse(System.Text.RegularExpressions.Regex.Match(asset, @"\b" + name + @": ([0-9.]+)").Groups[1].Value,
+                return name => float.Parse(System.Text.RegularExpressions.Regex.Match(asset, @"\b" + name + @": ([0-9.]+)").Groups[1].Value,
                     System.Globalization.CultureInfo.InvariantCulture);
+            };
+            Test("R1158 struggle by repulsion: one captor holds 3 to 4 s whatever the pace of the clicks, none gets free at once, a slow tap never does", () => {
+                var v = tuning();
+                // What RagdollPawn.Struggle does, at its 120 steps a second: seconds until free (-1: not in a minute), clicks, the hardest throw.
+                Func<float, bool, bool, int, float[]> mash = (rate, pull, jump, captors) => {
+                    const float dt = 1f / 120f; float rush = 0f, since = 9f, built = 0f, most = 0f; int n = 0; double next = 0;
+                    float grip = StruggleMeter.Grip(captors, v("struggleCrowd"), v("struggleCrowdMax")), bears = v("struggleGripForce") * grip;
+                    float slant = (float)Math.Sqrt(1 + (jump ? .4 * .4 : .15 * .15)), boost = (pull ? v("struggleAwayBonus") : 1f) * (jump ? v("struggleJumpBonus") : 1f);
+                    for (int i = 0; i < 60 * 120; i++)
+                    {
+                        rush = Math.Max(0f, rush - dt); since += dt;
+                        if (since > v("struggleGrace")) built = Math.Max(0f, built - v("struggleDecay") * bears * dt);
+                        if (i * (double)dt < next - 1e-6) continue;
+                        next += 1 / (double)rate; n++;
+                        rush = Math.Min(1f, rush + StruggleMeter.RushPerClick);
+                        float thrown = StruggleMeter.Throw(StruggleMeter.Shake(v("struggleShake"), v("struggleRushBonus"), rush, boost, built / bears) * slant,
+                            since, v("struggleWindUp"), v("struggleThrowMost"), v("struggleGripForce"), v("struggleFastest"));
+                        since = 0f; built += thrown; most = Math.Max(most, thrown);
+                        if (built >= bears * (1f - 1e-4f)) return new[] { i * dt, n, most };
+                    }
+                    return new[] { -1f, n, most };
+                };
+                string all = "";
+                foreach (float rate in new[] { 5f, 6f, 8f, 10f, 12f, 20f })
+                    foreach (int how in new[] { 0, 1, 3 })
+                    {
+                        var got = mash(rate, (how & 1) != 0, (how & 2) != 0, 1);
+                        all += " " + rate + "/s" + (how == 0 ? "" : how == 1 ? " pulling" : " pulling, jumping") + " " + got[0].ToString("0.00") + " s " + got[1] + ";";
+                        Check(got[0] >= 2.8f && got[0] <= 4.3f, "one captor, " + rate + " clicks a second (" + how + "): " + got[0] + " s");
+                        Check(got[2] <= v("struggleThrowMost") + 1e-3f && got[1] >= 13, "no click is worth a leap: " + got[2] + " N s, " + got[1] + " clicks");
+                    }
+                Check(mash(4f, true, false, 1)[0] < 4.2f && mash(3f, true, false, 1)[0] < 6f, "an unhurried hand, pulling, still gets out: " + mash(4f, true, false, 1)[0] + ", " + mash(3f, true, false, 1)[0]);
+                Check(mash(1 / .6f, true, true, 1)[0] < 0f, "a slow tap does not, whatever else it does");
+                float one = mash(6f, true, false, 1)[0], two = mash(6f, true, false, 2)[0], three = mash(6f, true, false, 3)[0], four = mash(6f, true, false, 4)[0];
+                Check(two > one * 1.35f && three > two * 1.25f && four > three * 1.15f && four < 10f, "more captors, longer: " + one + ", " + two + ", " + three + ", " + four);
+                Check(mash(20f, true, true, 2)[0] >= 4.2f && mash(20f, true, true, 9)[0] >= 7f, "and a macro does not beat a crowd either");
+                Check(StruggleMeter.Coil(1f / 6f, .15f) == 1f && StruggleMeter.Coil(9f, .15f) == 1.25f && StruggleMeter.Coil(.02f, .15f) < .2f, "a body has to coil up again");
+                Check(StruggleMeter.Burst(3.5f, 1f, 5f) == 3.5f && StruggleMeter.Burst(3.5f, 1.5f, 5f) > 4.2f && StruggleMeter.Burst(3.5f, 2.5f, 5f) == 5f, "bursts out harder from a crowd, up to a limit");
+            });
+            Test("R1155 struggle: a steady masher needs about 3 s, more captors make it longer, a slow tap never gets out", () => {
+                var v = tuning();
                 float taps = v("struggleTaps"), away = v("struggleAwayBonus"), jump = v("struggleJumpBonus"), grace = v("struggleGrace"), decay = v("struggleDecay");
                 Func<int, float, float, int> clicks = (captors, boost, every) => StruggleMeter.Clicks(
                     StruggleMeter.Gain(taps, boost, StruggleMeter.Grip(captors, v("struggleCrowd"), v("struggleCrowdMax")), false), every, grace, decay);
