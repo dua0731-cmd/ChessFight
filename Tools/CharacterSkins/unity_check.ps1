@@ -204,7 +204,11 @@ switch ($Run) {
             $tree = (Git-Repo write-tree).Trim()
             $message = Join-Path $Out 'message.txt'
             [System.IO.File]::WriteAllText($message, "R1171: The six bodies, corrected by Tools/CharacterSkins and baked in Unity`n`nResources/SwordBodies.asset holds what Sword Fight goes by, measured on the bodies before them.`n", (New-Object System.Text.UTF8Encoding $false))
-            $commit = (Git-Repo commit-tree $tree -p $top -F $message).Trim()
+            # What the branch holds from an earlier run stays as the second parent, so that the push needs no force.
+            $parents = @('-p', $top)
+            $held = [string](Git-Repo ls-remote origin ('refs/heads/' + $Branch))
+            if ($held) { Git-Repo fetch --quiet --no-auto-maintenance origin $Branch; $parents += @('-p', $held.Substring(0, 40)) }
+            $commit = (Git-Repo commit-tree $tree @parents -F $message).Trim()
         }
         finally { Remove-Item Env:GIT_INDEX_FILE }
         Git-Repo diff --stat $top $commit

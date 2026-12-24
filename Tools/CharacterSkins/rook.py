@@ -110,10 +110,15 @@ def wall(body):
         old, = [b for b in boards if {hem[i], hem[j]} <= set(body.faces[b])]
         corners = body.faces[old]
         onward = corners[(corners.index(hem[i]) + 1) % len(corners)] == hem[j]
+        # Every other board is cut along the other diagonal: then the game's smoothing (GameCharacters.Smooth), which weighs the faces
+        # at a corner by their size, finds as much on both sides of it, and a shine runs straight up the wall.
+        halves = ((0, 1, 2), (0, 2, 3)) if i % 2 else ((0, 1, 3), (1, 2, 3))
         for low, up in zip(rows, rows[1:]):
-            face = low[i], low[j], up[j], up[i]
-            faces.append(face if onward else face[::-1])
-            normals.append(np.repeat(body.normals[old][:1], 4, axis=0))      # a board is flat, and so is its shading in the file
+            ring = low[i], low[j], up[j], up[i]
+            for half in halves:
+                face = tuple(ring[k] for k in half)
+                faces.append(face if onward else face[::-1])
+                normals.append(np.repeat(body.normals[old][:1], 3, axis=0))  # a board is flat, and so is its shading in the file
     body.add(np.concatenate(points), [hold(z) for z in ROWS for _ in hem], faces, [BODY] * len(faces), normals)
     body.drop(boards)
     for points, stripes, _ in body.parts():
