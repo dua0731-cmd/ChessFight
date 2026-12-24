@@ -107,8 +107,8 @@ namespace ChessFight.BotPlay
         // every file there is, -botRoutes <folder> the ones of that folder.
         static readonly HashSet<string> InUse = new HashSet<string>
         {
-            "early_1-1", "early_1-2", "early_1-3", "early_1-4", "early_1-5", "mid_2-1", "mid_2-4", "mid_2-5", "mid_2-6",
-            "late_3-2", "late_3-3", "late_3-4", "late_3-5", "final_audiencehall", "final_warroom"
+            "early_1-1", "early_1-2", "early_1-3", "early_1-4", "early_1-5", "mid_2-1", "mid_2-2", "mid_2-4", "mid_2-5",
+            "mid_2-6", "late_3-1", "late_3-2", "late_3-3", "late_3-4", "late_3-5", "final_audiencehall", "final_warroom"
         };
         static readonly bool All = Array.IndexOf(BotPlayConfig.Args, "-botAllRoutes") >= 0;
 
