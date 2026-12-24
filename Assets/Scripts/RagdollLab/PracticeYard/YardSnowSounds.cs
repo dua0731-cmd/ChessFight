@@ -4,7 +4,8 @@ namespace ChessFight.RagdollLab
 {
     /// <summary>
     /// The snowball fight's sounds, made from numbers (R1159, YardSnow.Look.cs): snow squeezed together, a pat, a throw, a ball
-    /// going to pieces and a stone knocking on wood. Each is a second at most, one voice, -1 .. 1.
+    /// going to pieces, a stone knocking on wood and the bells of a snowman that is done. Each is a second at most, one voice,
+    /// -1 .. 1.
     /// </summary>
     static class YardSnowSounds
     {
@@ -89,6 +90,26 @@ namespace ChessFight.RagdollLab
                 s[i] = .95f * Mathf.Sin(2f * Mathf.PI * turn) * Mathf.Exp(-t * 26f) + 2.6f * low * Mathf.Exp(-t * 32f) + .75f * wide * spray;
             }
             return Finish(s, rate, .9f);
+        }
+
+        /// <summary>A snowman is done: three small bells, one after the other, each a little higher.</summary>
+        public static float[] Chime(int rate)
+        {
+            var s = new float[(int)(rate * .9f)];
+            float[] bells = { 1046.5f, 1318.5f, 1568f }, at = { 0f, .085f, .17f };
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = i / (float)rate, v = 0f;
+                for (int k = 0; k < bells.Length; k++)
+                {
+                    float since = t - at[k];
+                    if (since < 0f) continue;
+                    float turn = 2f * Mathf.PI * bells[k] * since, soft = Mathf.Min(1f, since * 400f);
+                    v += soft * (Mathf.Sin(turn) * Mathf.Exp(-since * 6f) + .35f * Mathf.Sin(turn * 2.76f) * Mathf.Exp(-since * 14f) + .12f * Mathf.Sin(turn * 5.4f) * Mathf.Exp(-since * 30f));
+                }
+                s[i] = v;
+            }
+            return Finish(s, rate, .5f);
         }
 
         /// <summary>A stone against wood: a hard knock with a short ring.</summary>

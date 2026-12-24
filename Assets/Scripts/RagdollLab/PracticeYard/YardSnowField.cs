@@ -13,7 +13,8 @@ namespace ChessFight.RagdollLab
     {
         /// <summary>The drawn sheet's cells (m), and how many times as steep its rises and falls are lit as they are: in the yard's
         /// strong sun white hides them, and the snow looks like paper.</summary>
-        const float Cell = 0.15f, Relief = 2f;
+        const float Cell = 0.15f;
+        internal const float Relief = 2f;
         /// <summary>The Cover its edge is at, and over how much more of it the snow rounds up to its height.</summary>
         const float Edge = 0.25f, Lip = 0.3f;
 
@@ -48,7 +49,7 @@ namespace ChessFight.RagdollLab
         public static bool Enough(Vector3 feet) => Mathf.Abs(feet.y) < 0.6f && Cover(feet.x, feet.z) >= L.SnowEnough;
 
         /// <summary>The sheet drawn over one drift or a few that touch: everything of the snow between two corners (x, z).</summary>
-        public static Mesh Sheet(string title, Vector2 from, Vector2 to)
+        public static YardSnowSheet Sheet(string title, Vector2 from, Vector2 to)
         {
             int across = Mathf.CeilToInt((to.x - from.x) / Cell), along = Mathf.CeilToInt((to.y - from.y) / Cell);
             var height = new float[(across + 1) * (along + 1)];
@@ -88,7 +89,8 @@ namespace ChessFight.RagdollLab
             mesh.SetUVs(0, spots);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
-            return mesh;
+            mesh.MarkDynamic();   // tracks (YardSnowSheet)
+            return new YardSnowSheet(mesh, from, Cell, across, along, height, number, points, normals);
         }
 
         /// <summary>The corners of the drifts that touch each other, one box a group (min x, min z, max x, max z).</summary>

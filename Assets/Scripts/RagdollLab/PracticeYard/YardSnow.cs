@@ -21,6 +21,8 @@ namespace ChessFight.RagdollLab
     ///   Every screen by itself draws the snow on the ground and in the air, the balls in the hands and in flight (YardSnow.Look.cs),
     ///   the snow they leave where they land and on whom, shaped after what it lies on (YardSnow.Marks.cs), and tells its own
     ///   player what to press.
+    ///   The right button held on makes a big ball of it, to be rolled, stacked into a snowman and pushed off (YardSnow.Big.cs).
+    ///   Whoever is hit again and again in a short time is a snowman itself for a moment (YardSnow.Coat.cs).
     ///   The practice bots throw back at whoever hit them (PracticeYardBots.Snow.cs).
     /// </summary>
     [DefaultExecutionOrder(110)]   // after the skeletons are drawn (RagdollVisualSync, 100), before the camera (150)
@@ -41,6 +43,14 @@ namespace ChessFight.RagdollLab
             public SnowPlay play;
             // The PC that simulates the yard: until when another stone only counts as snow, and when a ball sways it again.
             public float spareUntil, swayAt;
+            // The big ball it rolls, one it let go of a moment ago and until when its arms are not solid to that, its arms and legs;
+            // and until when another big ball does not floor it again (YardSnow.Big.cs).
+            public Big roll, freed;
+            public float freeAt, bowledUntil;
+            public List<Collider> limbs;
+            // The snow on it (YardSnow.Coat.cs).
+            public SnowCoat coat;
+            public Coat dressed;
             // What is drawn (YardSnow.Look.cs).
             public SnowPhase was;
             public bool stoneWas;
@@ -110,6 +120,8 @@ namespace ChessFight.RagdollLab
                 t.play.Hands.Drop();
                 t.was = SnowPhase.Empty;   // gone without a word: nobody dropped anything
                 t.stoneWas = false;
+                t.coat.Free();
+                t.play.Buried = false;
             }
         }
 
@@ -121,9 +133,11 @@ namespace ChessFight.RagdollLab
             {
                 var t = throwers[i];
                 if (t.pawn != null && (t.seat != null ? course.SeatOf(t.pawn) == t.seat : IsBot(t.pawn))) continue;
+                LetGo(t);
                 if (t.pawn != null) t.pawn.Snow = null;
                 byPawn.Remove(t.pawn);
                 if (t.ball != null) Destroy(t.ball.gameObject);
+                Undress(t);
                 throwers.RemoveAt(i);
             }
             foreach (var s in course.Seats) if (s.Pawn != null && s.Pawn.Hips != null && !byPawn.ContainsKey(s.Pawn)) Add(s.Pawn, s);
@@ -143,6 +157,12 @@ namespace ChessFight.RagdollLab
         void Add(RagdollPawn pawn, YardSeat seat)
         {
             var t = new Thrower { pawn = pawn, seat = seat, play = new SnowPlay { OnSnow = OnSnow, Happened = OnHands }, sync = pawn.GetComponent<RagdollVisualSync>() };
+            if (seat != null)
+            {
+                // The big balls are the players' (a bot clicks for a ball to throw, wherever it stands).
+                t.play.Near = NearBig;
+                t.play.Room = RoomForBig;
+            }
             pawn.Snow = t.play;
             throwers.Add(t);
             byPawn[pawn] = t;
@@ -202,13 +222,18 @@ namespace ChessFight.RagdollLab
             foreach (var t in throwers)
                 if (t.pawn != null && (t.pawn.NetworkPuppet || (t.seat != null && t.seat.Mounted))) t.play.Hands.Drop();
             for (int i = balls.Count - 1; i >= 0; i--) Fly(i, dt);
+            StepBigs(dt);
+            StepCoats(dt);
         }
 
         // ------------------------------------------------------------------ throwing (the PC that simulates the yard)
 
         void OnHands(RagdollPawn pawn, SnowStep step)
         {
-            if (step != SnowStep.Thrown || course.Remote || !byPawn.TryGetValue(pawn, out var t)) return;
+            if (course.Remote || !byPawn.TryGetValue(pawn, out var t)) return;
+            if (step == SnowStep.Heaped) Heap(t);
+            else if (step == SnowStep.Kicked) PushOff(t);
+            if (step != SnowStep.Thrown) return;
             Vector3 chest = pawn.bodies[(int)BodyId.Chest].position;
             Throw(pawn, pawn.Hips.position, t.play.Aim, out Vector3 from, out Vector3 speed);
             var ball = Launch(++nextBall, pawn, from, speed, 0f);
@@ -225,11 +250,17 @@ namespace ChessFight.RagdollLab
             Vector3 way = Flat(aim - hips);
             way = way.sqrMagnitude > 0.04f ? way.normalized : Front(pawn);
             from = pawn.SnowHand(hips, way);
+            speed = Towards(from, aim, way);
+        }
+
+        // How a ball has to leave this point to pass that one: straight at it, unless it is as good as at the thrower's feet
+        // (`way`: level, where the thrower faces).
+        static Vector3 Towards(Vector3 from, Vector3 aim, Vector3 way)
+        {
             Vector3 to = aim - from, dir = Flat(to);
-            // Straight at the point from the hand, unless it is as good as at the thrower's feet.
             dir = dir.sqrMagnitude > 0.09f && Vector3.Dot(dir, way) > 0f ? dir.normalized : way;
             float angle = (float)SnowRules.Angle(Mathf.Max(0.3f, Vector3.Dot(to, dir)), to.y, L.SnowSpeed, L.SnowFall);
-            speed = dir * (Mathf.Cos(angle) * L.SnowSpeed) + Vector3.up * (Mathf.Sin(angle) * L.SnowSpeed);
+            return dir * (Mathf.Cos(angle) * L.SnowSpeed) + Vector3.up * (Mathf.Sin(angle) * L.SnowSpeed);
         }
 
         static Vector3 At(Vector3 from, Vector3 speed, float age) => from + speed * age + Vector3.down * (0.5f * L.SnowFall * age * age);
@@ -308,6 +339,7 @@ namespace ChessFight.RagdollLab
             if (!Touches(b.by, b.age, from, to, out var touch)) return false;
             if (touch.moved != null && !touch.moved.isKinematic) touch.moved.AddForceAtPosition(b.speed * BallMass, touch.at, ForceMode.Impulse);
             struck = touch.who;
+            struckBig = OfBody(touch.moved);
             note = new SnowNote
             {
                 kind = SnowNote.End, ball = b.id, body = (byte)touch.body, at = touch.at, way = touch.normal, stone = b.stone,
@@ -317,6 +349,7 @@ namespace ChessFight.RagdollLab
         }
 
         RagdollPawn struck;   // whom the last Meets met (offline nobody has a number)
+        Big struckBig;        // or which big ball or snowman
 
         static int PartOf(RagdollPawn pawn, Collider c)
         {
@@ -358,8 +391,11 @@ namespace ChessFight.RagdollLab
             if (i < 0) return;
             var b = balls[i];
             var who = struck;
+            var big = struckBig;
             struck = null;
+            struckBig = null;
             if (who != null) Strike(b, who);
+            else if (big != null && !big.gone) HitBig(big, b);
             // A clone is on this PC only: on the others the ball goes to pieces in the air, and leaves nothing hanging there.
             var told = note;
             if (who != null && told.who == 0) told.body = 1;
@@ -388,8 +424,12 @@ namespace ChessFight.RagdollLab
                     who.Stagger(L.SnowSway);
                 }
             }
+            Cake(t);
             if (t.seat == null) course.Bots?.HitBySnow(who, b.by);
         }
+
+        /// <summary>For the check: one more ball of `by`'s has hit this pawn, from in front.</summary>
+        public void HitForTest(RagdollPawn who, RagdollPawn by) => Strike(new Ball { by = by, speed = who.Facing * -8f }, who);
 
         // ------------------------------------------------------------------ the balls on every screen
 

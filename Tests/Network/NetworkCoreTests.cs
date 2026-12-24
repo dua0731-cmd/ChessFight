@@ -7726,7 +7726,7 @@ public static class NetworkCoreTests
                 var hands = new SnowHands();
                 Check(Came(Hands(ref hands, SnowRules.PackSeconds + .05f, key: true, room: true), SnowStep.Packed) && hands.Phase == SnowPhase.Heaping && hands.HasBall && hands.Kneading, "packed, and more snow comes to it");
                 Check(Came(Hands(ref hands, SnowRules.HeapSeconds, key: true, room: true), SnowStep.Heaped) && hands.Phase == SnowPhase.Rolling && !hands.HasBall && hands.TakesClick && !hands.Kneading, "a big one on the ground");
-                Check(Came(Hands(ref hands, 5f, key: true, near: true)) && hands.Phase == SnowPhase.Rolling, "rolled");
+                Check(Came(Hands(ref hands, 5f, key: true, near: true)) && hands.Phase == SnowPhase.Rolling && hands.Since > 4.9f, "rolled, and its time runs on for the arms");
                 Check(Came(Hands(ref hands, SnowRules.ReachSeconds * .6f, key: true)) && Came(Hands(ref hands, .5f, key: true, near: true)) && hands.Phase == SnowPhase.Rolling, "out of reach for a moment only");
                 Check(Came(Hands(ref hands, SnowRules.ReachSeconds + .05f, key: true), SnowStep.LetGo) && hands.Phase == SnowPhase.Empty, "gone too far: let go of");
                 Check(Came(Hands(ref hands, 1f, key: true, near: true)) && hands.Phase == SnowPhase.Empty, "the same press does not take it again");
@@ -7765,6 +7765,46 @@ public static class NetworkCoreTests
                 Check(still && !hands.HasBall, "in the hand until the arm is over");
                 hands.Show(SnowPhase.Empty, false);
                 Check(!hands.HasBall && !hands.Kneading && !hands.TakesClick, "empty"); });
+            // R1159 ② (user 12-24: "눈사람도 만들고", 12-25: "눈사람 만들기는 계속 진행해도 될 것 같아 ... 너 알아서 더 재밌게 해줘").
+            Test("R1159 a big snowball grows by the metres it is rolled over snow, up to the largest; one put on top is trimmed to what is under it, and the larger it is the slower it is pushed", () => {
+                float r = SnowRules.HeapRadius, before = r;
+                for (int i = 0; i < 2000; i++) { r = SnowRules.Grown(r, .02f); Check(r >= before && r <= SnowRules.MostRadius, "never smaller, never too large: " + r); before = r; }
+                Check(r == SnowRules.MostRadius, "the largest after 40 m, " + r);
+                Check(Math.Abs(SnowRules.Grown(.3f, 2f) - (.3f + 2f * SnowRules.GrowsPerMetre)) < 1e-6f && SnowRules.Grown(.3f, 0f) == .3f && SnowRules.Grown(.3f, -5f) == .3f && SnowRules.Grown(.7f, 1f) == .7f, "by the metre; nothing takes any off");
+                float metres = (SnowRules.MostRadius - SnowRules.HeapRadius) / SnowRules.GrowsPerMetre;
+                Check(metres > 5f && metres < 12f, "a drift is long enough for the largest: " + metres + " m");
+                float low = SnowRules.MostRadius, mid = SnowRules.OnTop(.6f, low), head = SnowRules.OnTop(.2f, mid);
+                Check(mid == low * SnowRules.TopShare && head == .2f, "too large for its place: trimmed; small enough: as it is");
+                Check(SnowRules.Rise(low, mid) < low + mid && SnowRules.Rise(low, mid) > low, "pressed into each other a little, the middle of the upper one over the lower one's top");
+                Check(SnowRules.RollingWalk(SnowRules.HeapRadius) > SnowRules.RollingWalk(.4f) && SnowRules.RollingWalk(.4f) > SnowRules.RollingWalk(.5f) && SnowRules.RollingWalk(.5f) == SnowRules.RollingWalk(.9f) && SnowRules.RollingWalk(.5f) > .5f, "heavier: slower, never at a crawl");
+                Check(SnowRules.RollingTurn(.24f) > SnowRules.RollingTurn(.5f) && SnowRules.RollingTurn(.5f) > 90f, "and slower round"); });
+            Test("R1159 the hands' big ball went up on another: they are empty, and the press still held neither packs nor takes hold again", () => {
+                var hands = new SnowHands();
+                Hands(ref hands, .5f, key: true, near: true);
+                Check(hands.Phase == SnowPhase.Rolling, "rolling");
+                hands.Done();
+                Check(hands.Phase == SnowPhase.Empty && Came(Hands(ref hands, 2f, key: true, near: true)) && hands.Phase == SnowPhase.Empty, "done, for as long as it is held");
+                Hands(ref hands, .05f);
+                Check(Came(Hands(ref hands, .1f, key: true)) && hands.Phase == SnowPhase.Packing, "a new press packs again"); });
+            Test("R1159 whoever is hit by snowball after snowball is a snowman for a moment: not by one now and then, sooner out of it by pressing, and spared for a while after", () => {
+                bool Pelt(ref SnowCoat coat, int balls, float apart) { for (int i = 0; i < balls; i++) { if (coat.Hit()) return true; for (int k = 0; k < apart * 120f; k++) coat.Step(snowStep); } return false; }
+                float Out(ref SnowCoat coat, int everySteps) { int n = 0; while (n < 6000) { n++; if (coat.Step(snowStep, everySteps > 0 && n % everySteps == 0 ? 1 : 0)) return n * snowStep; } return -1f; }
+                var calm = new SnowCoat();
+                Check(!Pelt(ref calm, 20, SnowCoat.MeltSeconds * 1.05f) && !calm.Buried, "one ball every few seconds: never");
+                Check(!Pelt(ref calm, 3, .4f), "three in a row: not yet");
+                var hit = new SnowCoat();
+                Check(!hit.Hit() && !hit.Hit() && !hit.Hit() && hit.Hit() && hit.Buried && hit.Left == SnowCoat.Lasts, "the fourth at once");
+                Check(!hit.Hit(), "no deeper than that");
+                float slow = Out(ref hit, 0);
+                Check(Math.Abs(slow - SnowCoat.Lasts) < .05f && !hit.Buried, "out by itself after " + slow);
+                Check(!Pelt(ref hit, 12, .3f), "spared after it");
+                for (int i = 0; i < SnowCoat.Spared * 120f; i++) hit.Step(snowStep);
+                Check(Pelt(ref hit, 6, .5f), "and then again, half a second apart");
+                float quick = Out(ref hit, 18);
+                Check(quick > 0f && quick < slow * .45f, "pressing seven times a second: out after " + quick);
+                var down = new SnowCoat();
+                Pelt(ref down, 4, .1f);
+                Check(down.Free() && !down.Buried && !down.Free() && !down.Hit(), "knocked down: out at once, told once, spared"); });
             Test("R1159 a snowball's arc passes the point it is aimed at, by the flatter of the two ways, and goes as far as it can for one out of reach", () => {
                 const double speed = 18, fall = 12;
                 foreach (double flat in new[] { 1.0, 4.0, 9.0, 15.0, 24.0 })

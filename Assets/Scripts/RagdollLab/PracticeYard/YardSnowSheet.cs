@@ -1,0 +1,135 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ChessFight.RagdollLab
+{
+    /// <summary>
+    /// One sheet of the yard's snow as this screen draws it (R1159 ②, YardSnowField): whoever walks over it and every big ball
+    /// rolled over it (YardSnow.BigLook.cs) leaves a track, and the snow that goes on falling fills it again. Only drawn, each
+    /// screen by itself: what can be packed and how the pawns run is the same with and without a track.
+    /// </summary>
+    sealed class YardSnowSheet
+    {
+        /// <summary>How long the deepest track is there (s), what stays of the snow in it (a share of it), and how often the drawn
+        /// sheet is put right at most, and how often while only the snow falls (s).</summary>
+        const float FillsIn = 80f, Trodden = 0.2f, Every = 0.05f, EveryFilling = 0.7f;
+
+        public readonly Mesh Mesh;
+        readonly Vector2 from;
+        readonly float cell;
+        readonly int across, along;
+        readonly float[] lies, low;              // the untouched snow's top; how far it is pressed down there
+        readonly int[] number;                   // a corner's number among the drawn points, and one more (0: not drawn)
+        readonly List<Vector3> points, normals;
+        readonly List<int> tracks = new List<int>(), healed = new List<int>();
+        bool pressed;
+        float next, filledAt;
+
+        public YardSnowSheet(Mesh mesh, Vector2 from, float cell, int across, int along, float[] lies, int[] number, List<Vector3> points, List<Vector3> normals)
+        {
+            Mesh = mesh;
+            this.from = from;
+            this.cell = cell;
+            this.across = across;
+            this.along = along;
+            this.lies = lies;
+            this.number = number;
+            this.points = points;
+            this.normals = normals;
+            low = new float[lies.Length];
+        }
+
+        /// <summary>How many of its corners are pressed down now (for the check).</summary>
+        public int Tracks => tracks.Count;
+
+        /// <summary>The snow's top at a corner now.</summary>
+        float Top(int k) => lies[k] - low[k];
+
+        /// <summary>Something round of this radius, its middle here, rests on the snow or in it.</summary>
+        public void Press(Vector3 at, float radius)
+        {
+            int left = Mathf.Max(0, Mathf.CeilToInt((at.x - radius - from.x) / cell)), right = Mathf.Min(across, Mathf.FloorToInt((at.x + radius - from.x) / cell));
+            int near = Mathf.Max(0, Mathf.CeilToInt((at.z - radius - from.y) / cell)), far = Mathf.Min(along, Mathf.FloorToInt((at.z + radius - from.y) / cell));
+            for (int j = near; j <= far; j++)
+                for (int i = left; i <= right; i++)
+                {
+                    int k = j * (across + 1) + i;
+                    if (number[k] == 0 || lies[k] <= 0f) continue;
+                    float x = from.x + i * cell - at.x, z = from.y + j * cell - at.z, under = radius * radius - x * x - z * z;
+                    if (under <= 0f) continue;
+                    float top = Mathf.Max(lies[k] * Trodden, at.y - Mathf.Sqrt(under));
+                    if (top >= Top(k) - 0.002f) continue;
+                    if (low[k] <= 0f) tracks.Add(k);
+                    low[k] = lies[k] - top;
+                    pressed = true;
+                }
+        }
+
+        /// <summary>Every frame: the snow falls into the tracks, and the drawn sheet follows, not more often than it has to.</summary>
+        public void Step(float now)
+        {
+            if (tracks.Count == 0 || now < next) return;
+            bool fills = now - filledAt >= EveryFilling;
+            if (!pressed && !fills) return;
+            next = now + Every;
+            healed.Clear();
+            if (fills)
+            {
+                float comes = Mathf.Min(now - filledAt, 2f) / FillsIn;
+                filledAt = now;
+                for (int n = tracks.Count - 1; n >= 0; n--)
+                {
+                    int k = tracks[n];
+                    low[k] -= lies[k] * comes;
+                    if (low[k] > 0f) continue;
+                    low[k] = 0f;
+                    healed.Add(k);
+                    tracks[n] = tracks[tracks.Count - 1];
+                    tracks.RemoveAt(tracks.Count - 1);
+                }
+            }
+            pressed = false;
+            // The heights first: a corner's light comes from the four beside it.
+            foreach (int k in tracks) Draw(k);
+            foreach (int k in healed) Draw(k);
+            foreach (int k in tracks) LightRound(k);
+            foreach (int k in healed) LightRound(k);
+            Mesh.SetVertices(points);
+            Mesh.SetNormals(normals);
+        }
+
+        void LightRound(int k)
+        {
+            int i = k % (across + 1), j = k / (across + 1);
+            Light(i, j);
+            Light(i - 1, j);
+            Light(i + 1, j);
+            Light(i, j - 1);
+            Light(i, j + 1);
+        }
+
+        void Draw(int k)
+        {
+            int n = number[k] - 1;
+            if (n < 0) return;
+            var p = points[n];
+            p.y = Top(k);
+            points[n] = p;
+        }
+
+        void Light(int i, int j)
+        {
+            if (i < 0 || j < 0 || i > across || j > along) return;
+            int k = j * (across + 1) + i, n = number[k] - 1;
+            if (n >= 0) normals[n] = Slope(i, j);
+        }
+
+        Vector3 Slope(int i, int j)
+        {
+            int k = j * (across + 1) + i;
+            float west = Top(i > 0 ? k - 1 : k), east = Top(i < across ? k + 1 : k);
+            float south = Top(j > 0 ? k - across - 1 : k), north = Top(j < along ? k + across + 1 : k);
+            return new Vector3((west - east) * YardSnowField.Relief, 2f * cell, (south - north) * YardSnowField.Relief).normalized;
+        }
+    }
+}

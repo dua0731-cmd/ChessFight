@@ -52,7 +52,8 @@ namespace ChessFight.RagdollLab
     ///   R1159, the pieces and the two sides to try (YardPieces) and the snow (YardSnow): what a player wants to be, its snow
     ///   key and the point it aims at travel with its keys; the simulating PC tells everybody's side and hands with its
     ///   snapshots (YardWire.People) and each ball thrown and landed as it happens (YardWire.Snow), shown when the bodies
-    ///   drawn reach that moment.
+    ///   drawn reach that moment. The big balls and the snowmen (R1159 ②, YardWire.Big) are the simulating PC's bodies, drawn by
+    ///   the others where it says; whoever simulates next goes on with them.
     /// Not shared: a chess game against the computer, the keyboard's tunes and the clones are each PC's own (a chess game
     /// between two players is shared, R896 - YardChess.Duel.cs, over SendChess here; a clone is not solid while
     /// others are here). The keyboard sounds wherever a pawn drawn here steps on it, so everybody hears everybody.
@@ -201,6 +202,20 @@ namespace ChessFight.RagdollLab
         readonly List<SnowNote> snowNotes = new List<SnowNote>(), snowDue = new List<SnowNote>();
         float peopleBusyUntil;
         ulong peopleTold;
+
+        // R1159 2: the big snowballs and the snowmen: every snapshot while one of them moves, a couple of times a second else.
+        sealed class BigFrame
+        {
+            public uint hostMs;
+            public readonly List<BigNet> bigs = new List<BigNet>();
+        }
+
+        /// <summary>Between two words further apart than this (ms) they lay still until so long before the second one.</summary>
+        const double BigMoves = 60d;
+        readonly List<BigNet> bigOut = new List<BigNet>(), bigIn = new List<BigNet>();
+        readonly List<BigFrame> bigFrames = new List<BigFrame>();
+        readonly Stack<BigFrame> spareBigs = new Stack<BigFrame>();
+        bool bigsShown, adoptedBigs;
         public int SkillPacketsSent { get; private set; }
         public int SkillMomentsPlayed { get; private set; }
 
@@ -328,7 +343,7 @@ namespace ChessFight.RagdollLab
                 // A PC that simulated this yard on its own until now may hand it over (Adopt). R1138: not to the one whose yard
                 // is the room's already - that one goes on as it is, whatever somebody coming in had going alone.
                 tookOverAt = settled ? -100f : Time.realtimeSinceStartup;
-                adoptedPlayers = adoptedBots = adoptedEagles = false;
+                adoptedPlayers = adoptedBots = adoptedEagles = adoptedBigs = false;
                 Debug.Log("[PracticeYard] 연습장 온라인: 같은 대기방의 " + members.Count + "명이 연습장에 있습니다.");
             }
             bool owner = c.Owner == c.Self;
@@ -497,13 +512,18 @@ namespace ChessFight.RagdollLab
                 ApplyNewest(players);
                 ApplyNewest(bots);
                 if (eagleFrames.Count > 0) ApplyEagles(eagleFrames[eagleFrames.Count - 1], eagleFrames[eagleFrames.Count - 1], 1f);
+                if (bigFrames.Count > 0) ShowBigs(bigFrames[bigFrames.Count - 1].bigs);
                 tick = Math.Max(tick, Math.Max(lastPlayers, lastEagles));
                 tookOverAt = Time.realtimeSinceStartup;
                 adoptedPlayers = players.Count > 0;
                 adoptedBots = bots.Count > 0;
                 adoptedEagles = eagleFrames.Count > 0;
+                adoptedBigs = bigFrames.Count > 0;
             }
             course.SetRemote(!mine);
+            if (mine != was) course.Snow?.BigsChangeHands();   // the balls that lie about are the new one's bodies now
+            while (bigFrames.Count > 0) { spareBigs.Push(bigFrames[0]); bigFrames.RemoveAt(0); }
+            bigsShown = false;
             if (own != null) own.SetNetworkPuppet(!mine || course.Local.Vehicle.Active);
             foreach (var r in runners.Values) if (r.Pawn != null) r.Pawn.SetNetworkPuppet(!mine || r.Seat.Vehicle.Active);
             if (practice != null)
@@ -663,6 +683,11 @@ namespace ChessFight.RagdollLab
             int n = Mathf.Min(eagles.Count, YardWire.MaxEagles);
             for (int i = 0; i < n; i++) eaglesOut[i] = eagles[i].CaptureNet(idOf);
             Broadcast(YardWire.State(matchId, tick, stamp, eaglesOut, n), to, reliable);
+            if (course.Snow != null && (to != 0 || course.Snow.BigsBusy || tick % PeopleEvery == 0))
+            {
+                course.Snow.CaptureBigs(bigOut);
+                Broadcast(YardWire.Big(matchId, stamp, bigOut), to, reliable);
+            }
             if (to == 0)
             {
                 SnapshotsSent++;
@@ -681,10 +706,10 @@ namespace ChessFight.RagdollLab
             {
                 if (!pawn.isActiveAndEnabled || peopleOut.Count >= YardWire.MaxPeople) continue;
                 var hands = pawn.Snow != null ? pawn.Snow.Hands : default;
-                var person = new PersonNet { id = IdOf(pawn), black = pawn.Team == Teams.Black, snow = hands.Phase, stone = hands.Stone };
+                var person = new PersonNet { id = IdOf(pawn), black = pawn.Team == Teams.Black, snow = hands.Phase, stone = hands.Stone, buried = pawn.Snow != null && pawn.Snow.Buried };
                 peopleOut.Add(person);
-                told = unchecked(told * 31 + person.id * 64 + (ulong)((person.black ? 1 : 0) | (person.stone ? 2 : 0) | ((int)person.snow << 2)));
-                if (person.snow != SnowPhase.Empty) peopleBusyUntil = Time.realtimeSinceStartup + 1f;
+                told = unchecked(told * 31 + person.id * 64 + (ulong)((person.black ? 1 : 0) | (person.stone ? 2 : 0) | ((int)person.snow << 2) | (person.buried ? 32 : 0)));
+                if (person.snow != SnowPhase.Empty || person.buried) peopleBusyUntil = Time.realtimeSinceStartup + 1f;
             }
             if (told != peopleTold) peopleBusyUntil = Time.realtimeSinceStartup + 1f;
             peopleTold = told;
@@ -880,6 +905,18 @@ namespace ChessFight.RagdollLab
                 if (YardWire.ReadSnow(bytes, matchId, out var note) && snowNotes.Count < 128) snowNotes.Add(note);
                 return;
             }
+            if (type == YardWire.TypeBig)
+            {
+                if (!YardWire.ReadBig(bytes, matchId, out uint bigMs, bigIn)) return;
+                if (bigFrames.Count > 0 && unchecked((int)(bigMs - bigFrames[bigFrames.Count - 1].hostMs)) <= 0) return;
+                if (bigFrames.Count >= 64) { spareBigs.Push(bigFrames[0]); bigFrames.RemoveAt(0); }
+                var frame = spareBigs.Count > 0 ? spareBigs.Pop() : new BigFrame();
+                frame.hostMs = bigMs;
+                frame.bigs.Clear();
+                frame.bigs.AddRange(bigIn);
+                bigFrames.Add(frame);
+                return;
+            }
             if (type != 0) return;
             // R1043: the skills packet (the matches' own, not a yard packet).
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeSkills)
@@ -918,6 +955,14 @@ namespace ChessFight.RagdollLab
                     eagles[i].ApplyNet(eaglesIn[i], eaglesIn[i], 1f, pawnOf);
                     eagles[i].NetTakeOver();
                 }
+                return;
+            }
+            if (type == YardWire.TypeBig)
+            {
+                if (adoptedBigs || !YardWire.ReadBig(bytes, matchId, out _, bigIn)) return;
+                adoptedBigs = true;
+                ShowBigs(bigIn);
+                course.Snow?.BigsChangeHands();
                 return;
             }
             if (type != 0) return;
@@ -1004,6 +1049,7 @@ namespace ChessFight.RagdollLab
             DispatchEvents();
             ShowPeople();
             ShowSnow();
+            ShowBigs();
             if (eagleFrames.Count > 0)
             {
                 EagleFrame from = eagleFrames[0], to = from;
@@ -1096,7 +1142,9 @@ namespace ChessFight.RagdollLab
                 var pawn = PawnOf(person.id);
                 if (pawn == null) continue;
                 if (person.id >= BotIdBase + 64) course.Pieces?.Dress(pawn, person.black);   // the bots are nobody's side
-                if (pawn.Snow != null) pawn.Snow.Hands.Show(person.snow, person.stone);
+                if (pawn.Snow == null) continue;
+                pawn.Snow.Hands.Show(person.snow, person.stone);
+                pawn.Snow.Buried = person.buried;
             }
             while (due-- > 0) { sparePeople.Push(peopleFrames[0]); peopleFrames.RemoveAt(0); }
         }
@@ -1120,6 +1168,27 @@ namespace ChessFight.RagdollLab
                 catch (Exception e) { Debug.LogException(e); }
             }
         }
+
+        // The big snowballs and the snowmen at the moment drawn, between the two words round it. The first word of a yard's PC is
+        // shown as it is: what stands there already was not built this moment.
+        void ShowBigs()
+        {
+            if (bigFrames.Count == 0 || course.Snow == null || bigFrames[0].hostMs > playback + 0.5d) return;
+            BigFrame from = bigFrames[0], to = from;
+            foreach (var frame in bigFrames)
+            {
+                to = frame;
+                if (frame.hostMs > playback + 0.5d) break;
+                from = frame;
+            }
+            double moves = Math.Max(1d, Math.Min(BigMoves, (double)to.hostMs - from.hostMs));
+            course.Snow.ShowBigs(from.bigs, to.bigs, Mathf.Clamp01((float)((playback - (to.hostMs - moves)) / moves)), !bigsShown);
+            bigsShown = true;
+            while (bigFrames.Count > 1 && bigFrames[1].hostMs <= playback + 0.5d) { spareBigs.Push(bigFrames[0]); bigFrames.RemoveAt(0); }
+        }
+
+        // At once and without a word: this PC simulates them from now on.
+        void ShowBigs(List<BigNet> newest) => course.Snow?.ShowBigs(newest, newest, 0f, true);
 
         void ApplyEagles(EagleFrame from, EagleFrame to, float t)
         {

@@ -80,6 +80,7 @@ namespace ChessFight.RagdollLab.Editor
         static void AddNetSteps()
         {
             AddSnowPacketSteps();   // R1159
+            AddSnowmanPacketSteps();
             Add("the online yard: the packets", 0.2f, () =>
             {
                 var sent = new YardInput { move = new Vector2(-0.5f, 1f), camYaw = 271.5f, camPitch = -23.25f, grab = true, sprint = true, use = true,
@@ -169,6 +170,7 @@ namespace ChessFight.RagdollLab.Editor
                 tapeFrom = fake.Sent.Count;
                 tapeStart = Time.realtimeSinceStartup;
                 stepStart = Time.time;
+                for (int i = 0; i < Yard.Bots.Count; i++) Yard.Bots.PinForTest(i, new Vector3(11f + 2f * i, 0.3f, 2f), 200f, TapeSeconds + 2f);   // out of the snow (SnowmanForTape)
             }, () =>
             {
                 // Still for a moment, then the key (a press, then held).
@@ -187,16 +189,19 @@ namespace ChessFight.RagdollLab.Editor
                 tape = fake.Sent.GetRange(tapeFrom, fake.Sent.Count - tapeFrom);
                 tape.RemoveAll(p => (p.reliable && YardWire.TypeOf(p.bytes) != YardWire.TypeSnow) || p.peer != Other);
                 tapeFrom = fake.Sent.Count;
-                BeginSnowReplay();   // R1159: this PC's pawn turned black and threw a snowball meanwhile
+                BeginSnowReplay();   // R1159: this PC's pawn turned black, threw a snowball and made a snowman meanwhile
+                BeginSnowmanReplay();
                 fake.Owner = Other;
                 tapeNext = 0;
                 replayStart = Time.realtimeSinceStartup + 0.1f;
             }, () =>
             {
-                Feed(new Vector2(0f, 1f), Eagle(1).Perch.yaw);
+                // Off it flies, then holds back to a hover for as long as the tape still runs.
+                Feed(new Vector2(0f, Time.time - stepStart < 4.5f ? 1f : -1f), Eagle(1).Perch.yaw);
                 SnowForTape(Time.time - stepStart);
-                return Eagle(1).Now == YardEagle.Mode.Flying && Time.time - stepStart > 4.5f;
-            }, 9f);
+                SnowmanForTape(Time.time - stepStart);
+                return Eagle(1).Now == YardEagle.Mode.Flying && Time.time - stepStart > TapeSeconds;
+            }, TapeSeconds + 4.5f);
             Add("the online yard: another PC simulates", 0f, () =>
             {
                 var e = Eagle(1);
@@ -223,19 +228,21 @@ namespace ChessFight.RagdollLab.Editor
                 Check("N12 this PC's own pawn is drawn where the simulating PC has it", (Pawn.Hips.position - mineAt).magnitude < 0.6f,
                       "hips " + V(Pawn.Hips.position) + ", the packets' " + V(mineAt));
                 CheckSnowReplay();   // R1159
+                CheckSnowmanReplay();
                 // (R967: this PC simulates again after the emotes' remote steps, AddRemoteEmoteSteps.)
             }, () =>
             {
                 // The tape, at the pace it was recorded.
                 float t = Time.realtimeSinceStartup - replayStart;
                 WatchSnowReplay();
+                WatchSnowmanReplay();
                 while (tapeNext < tape.Count && tape[tapeNext].at - tapeStart <= t)
                 {
                     fake.Inbox.Enqueue(new FakeCarrier.Packet { peer = Other, bytes = tape[tapeNext].bytes });
                     tapeNext++;
                 }
                 return tapeNext >= tape.Count - 6 && tape.Count > 60;
-            }, 12f);
+            }, TapeSeconds + 7f);
             AddRemoteRideSteps();   // R1135
             // R967: an emote told by the simulating PC, and this PC's key as an ask; the last step hands the yard back.
             AddRemoteEmoteSteps();
@@ -247,6 +254,7 @@ namespace ChessFight.RagdollLab.Editor
                       && OtherPawn != null && !OtherPawn.NetworkPuppet && e.Rider == OtherPawn && seat != null && seat.Ridden == e
                       && (e.Now == YardEagle.Mode.Flying || e.Now == YardEagle.Mode.Returning),
                       "remote " + Yard.Remote + ", puppet " + Pawn.NetworkPuppet + ", eagle " + e.Now + ", rider " + (e.Rider != null ? "on" : "off"));
+                CheckSnowmanKept();   // R1159 2
                 // The other player leaves the yard.
                 fake.In.Remove(Other);
             });

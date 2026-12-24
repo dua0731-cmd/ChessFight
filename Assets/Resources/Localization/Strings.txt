@@ -1460,6 +1460,15 @@ Space나 더블클릭으로 확정	Space or double-click	Space 或双击确认	S
 돌 숨기는 중...	Hiding a stone...	正在藏石头...	Прячем камень...
 돌을 숨겼습니다. 맞으면 넘어집니다.	The stone is hidden. Whoever it hits falls over.	石头藏好了。被打中的人会摔倒。	Камень спрятан. В кого попадёт, тот упадёт.
 누군가 눈 속에 돌을 숨겼어요!	Someone hid a stone in that snowball!	有人在雪球里藏了石头！	Кто-то спрятал в снежке камень!
+큰 눈덩이 만드는 중...	Making a big snowball...	正在堆大雪球...	Лепим большой ком...
+{0} 계속 누르면 눈사람 만들 큰 눈덩이	Keep holding {0} for a big snowman ball	一直按住 {0} 堆出做雪人的大雪球	Держите {0} дольше, чтобы слепить ком для снеговика
+{0} 누르고 있으면 눈덩이 굴리기	Hold {0} to roll the big snowball	按住 {0} 滚大雪球	Удерживайте {0}, чтобы катить ком
+눈 위에서 굴리면 커집니다	It grows as it rolls over snow	在雪地上滚会越来越大	По снегу ком растёт
+다른 눈덩이에 밀어붙이면 눈사람	Push it against another ball to make a snowman	推到另一个大雪球上就能堆成雪人	Прижмите к другому кому, чтобы вышел снеговик
+{0} 밀어 보내기	{0} Send it rolling	{0} 推出去	{0} Толкнуть ком
+{0} 연타해서 눈 털어 내기	Mash {0} to shake the snow off	连按 {0} 抖掉身上的雪	Быстро нажимайте {0}, чтобы стряхнуть снег
+눈사람 완성! 눈덩이로 맞히면 눈을 되던집니다.	The snowman is done! Hit it with a snowball and it throws one back.	雪人堆好了！用雪球打它，它会扔回来。	Снеговик готов! Попадите в него снежком, и он бросит в ответ.
+눈사람은 다이빙하거나 큰 눈덩이를 굴려서 부술 수 있습니다.	Dive into a snowman or roll a big ball at it to break it.	飞扑或推大雪球可以撞碎雪人。	Снеговика можно разбить нырком или большим комом.
 # --- Game/FriendChatWindow.cs, NetworkHudView.FriendChat.cs, Bootstrap/LobbyFriendChat.cs, Network/SteamFriendChat.cs (R862: the friend 1:1 chat)
 대화	Chat	聊天	Чат
 보내기	Send	发送	Отправить

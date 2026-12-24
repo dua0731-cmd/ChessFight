@@ -231,6 +231,7 @@ namespace ChessFight.RagdollLab.Editor
                 // R1159: the pieces to try and the snow by themselves (Run-PracticeYard.ps1 -OnlySnow).
                 AddPieceSteps();
                 AddSnowSteps();
+                AddSnowmanSteps();
                 return;
             }
             Add("start", 0f, () =>
@@ -850,6 +851,7 @@ namespace ChessFight.RagdollLab.Editor
             // online part in AddNetSteps).
             AddPieceSteps();
             AddSnowSteps();
+            AddSnowmanSteps();
             // R895: the online yard (PracticeYardValidation.Net.cs); its last step gives the shared settings back.
             AddNetSteps();
             Add("gave back", 0.3f, () =>

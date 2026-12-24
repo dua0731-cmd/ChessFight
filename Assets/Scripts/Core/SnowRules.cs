@@ -29,6 +29,32 @@ namespace ChessFight.Network
         // A big ball out of reach for so long is let go of (it hops over an edge, somebody bumps it).
         public const float ReachSeconds = .3f;
 
+        // The big balls (YardSnow.Big.cs). What two hands heap up, the largest one is rolled to, and what a metre over snow adds to
+        // its radius (m).
+        public const float HeapRadius = .24f, MostRadius = .5f, GrowsPerMetre = .032f;
+        // On top of another goes at most so much of that one's radius (what is more falls off it); so many go on each other, and
+        // from so many up it is a snowman. They are pressed together: their middles are this share of the two radii apart.
+        public const float TopShare = .82f, Pressed = .87f;
+        public const int MostStacked = 3, SnowmanFrom = 2;
+        // So many snowballs knock the head off a snowman; one with a stone in it counts for more.
+        public const int HeadOff = 4, StoneCounts = 3;
+        // The share of a run a player rolling one goes at, and how fast it comes round with it (degrees a second): the smallest
+        // and the largest.
+        const float LightWalk = .84f, HeavyWalk = .58f, LightTurn = 280f, HeavyTurn = 170f;
+
+        // A ball that has gone so many metres over snow.
+        public static float Grown(float radius, float metres) => Math.Max(radius, Math.Min(MostRadius, radius + Math.Max(0f, metres) * GrowsPerMetre));
+
+        // What is left of a ball put on one of this radius.
+        public static float OnTop(float radius, float under) => Math.Min(radius, under * TopShare);
+
+        // How far over the middle of one the middle of the one on top of it is.
+        public static float Rise(float under, float over) => (under + over) * Pressed;
+
+        static float Heavy(float radius) => Math.Max(0f, Math.Min(1f, (radius - HeapRadius) / (MostRadius - HeapRadius)));
+        public static float RollingWalk(float radius) => LightWalk + (HeavyWalk - LightWalk) * Heavy(radius);
+        public static float RollingTurn(float radius) => LightTurn + (HeavyTurn - LightTurn) * Heavy(radius);
+
         // The angle (radians over level) to throw at so that a ball leaving at `speed` under `gravity` passes a point `flat`
         // metres away and `rise` metres higher: the lower of the two there are (the flatter, quicker throw). Out of reach: the
         // angle that comes nearest to it (half way between straight up and the line to it).
@@ -64,6 +90,8 @@ namespace ChessFight.Network
         bool held, early;
         // This throw's ball has left the hand.
         bool gone;
+        // For how long the big ball it rolls has been out of reach (s).
+        float lost;
 
         public bool Kneading => Phase == SnowPhase.Packing || Phase == SnowPhase.Hiding || Phase == SnowPhase.Heaping;
         public bool HasBall => Phase == SnowPhase.Ball || Phase == SnowPhase.Hiding || Phase == SnowPhase.Aiming || Phase == SnowPhase.Heaping
@@ -79,7 +107,7 @@ namespace ChessFight.Network
         void Go(SnowPhase phase)
         {
             Phase = phase;
-            Since = 0f;
+            Since = lost = 0f;
             gone = early = false;
         }
 
@@ -115,7 +143,8 @@ namespace ChessFight.Network
                     return SnowStep.Heaped;
                 case SnowPhase.Rolling:
                     if (press) { spent = key; Go(SnowPhase.Empty); return SnowStep.Kicked; }
-                    if (key && (near || Since < SnowRules.ReachSeconds)) { if (near) Since = 0f; return SnowStep.None; }
+                    lost = near ? 0f : lost + dt;
+                    if (key && lost < SnowRules.ReachSeconds) return SnowStep.None;
                     spent = key;
                     Go(SnowPhase.Empty);
                     return SnowStep.LetGo;
@@ -149,6 +178,13 @@ namespace ChessFight.Network
             }
         }
 
+        // What they were at is done without them (the big ball they rolled went up on another): the key has to come up first.
+        public void Done()
+        {
+            Drop();
+            spent = true;
+        }
+
         // The hands are needed for something else, or were knocked open: a ball in them falls apart.
         public SnowStep Drop()
         {
@@ -169,6 +205,52 @@ namespace ChessFight.Network
         {
             Since += dt;
             if (Phase == SnowPhase.Throwing && Since >= SnowRules.ReleaseSeconds) gone = true;
+        }
+    }
+
+    // The snow on a body (R1159 ②; user 12-25: "너 알아서 더 재밌게 해줘"): whoever is hit again and again in a short time is a
+    // snowman itself for a moment. Every press of a button shakes some of it off, and for a while after it cannot happen again.
+    public struct SnowCoat
+    {
+        // So many balls make one, each one's snow is gone again after so many seconds; how long it lasts, what a press takes off
+        // that, and how long it is spared after (s).
+        public const float From = 4f, MeltSeconds = 2.6f, Lasts = 3.6f, PressTakes = .3f, Spared = 8f;
+
+        public float Snow { get; private set; }      // balls' worth of it
+        public float Left { get; private set; }      // seconds it is a snowman still
+        float spare;
+        public bool Buried => Left > 0f;
+
+        // A ball has hit it. True: that one made a snowman of it.
+        public bool Hit()
+        {
+            if (Buried || spare > 0f) return false;
+            Snow += 1f;
+            if (Snow <= From - 1f) return false;     // the last one may come a little late: what melted of the others is forgiven
+            Snow = 0f;
+            Left = Lasts;
+            return true;
+        }
+
+        // So much later, so many buttons pressed meanwhile. True: it has just come out of it.
+        public bool Step(float dt, int presses = 0)
+        {
+            Snow = Math.Max(0f, Snow - dt / MeltSeconds);
+            spare = Math.Max(0f, spare - dt);
+            if (!Buried) return false;
+            Left = Math.Max(0f, Left - dt - presses * PressTakes);
+            if (Buried) return false;
+            spare = Spared;
+            return true;
+        }
+
+        // Out of it at once (it was knocked down, or put back at the start). True: it was in it.
+        public bool Free()
+        {
+            bool was = Buried;
+            Left = Snow = 0f;
+            if (was) spare = Spared;
+            return was;
         }
     }
 }

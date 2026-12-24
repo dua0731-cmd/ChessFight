@@ -95,7 +95,7 @@ namespace ChessFight.RagdollLab
             var hands = pawn.Snow.Hands;
             if (Aims || hands.Phase == SnowPhase.Aiming) return true;   // it calls the throw off
             if (hands.Phase != SnowPhase.Empty && hands.Phase != SnowPhase.Throwing) return !ToGrab(pawn);
-            return CanTake(pawn);
+            return InReach(pawn) != null || CanTake(pawn);   // a big ball to roll, or snow to pack
         }
 
         // Whether a press now takes up snow.
@@ -119,8 +119,9 @@ namespace ChessFight.RagdollLab
                 if (far < HandsReach && (Vector3.Dot(to, front) > far * 0.5f || Vector3.Dot(to, view) > far * 0.5f)) return true;
             }
             int n = Physics.OverlapSphereNonAlloc(hips + Vector3.up * 0.22f + front * 0.48f, 0.38f, around, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++) if (around[i] != null && !pawn.Owns(around[i]) && !RagdollPawn.ColliderOwner.ContainsKey(around[i])) return true;
-            return false;
+            for (int i = 0; i < n; i++)
+                if (around[i] != null && !pawn.Owns(around[i]) && !RagdollPawn.ColliderOwner.ContainsKey(around[i]) && OfBody(around[i].attachedRigidbody) == null) return true;
+            return false;   // (what is made of snow is no hold)
         }
 
         // The middle of the screen lies on snow at its feet.

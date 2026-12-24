@@ -11,19 +11,21 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// What this screen shows and sounds of the snow (R1159, YardSnow): the drifts and a light fall of flakes round the camera,
     /// the ball in a pair of hands and in flight, the stone that drops out of a ball, and what this PC's own player is told (the
-    /// snow a ball leaves behind: YardSnow.Marks.cs; its player's aim: YardSnow.Aim.cs). Everything is made in code - the
-    /// shapes, the snow's colour, the sounds - so the yard needs no new files for it.
+    /// snow a ball leaves behind: YardSnow.Marks.cs; its player's aim: YardSnow.Aim.cs; the big balls and the snowmen:
+    /// YardSnow.BigLook.cs). Everything is made in code - the shapes, the snow's colour, the sounds - so the yard needs no new
+    /// files for it.
     /// </summary>
     public sealed partial class YardSnow
     {
-        const int Voices = 8, Lessons = 3;
+        const int Voices = 12, Lessons = 3, Rolls = 4;
         const float StoneRadius = 0.05f, StoneLies = 5f, FlakesPerSecond = 46f, SlipSeconds = 0.09f;
 
-        sealed class Stone
+        // Something that falls and lies there for a while: a stone, a lump of a snowman, its hat.
+        sealed class Fallen
         {
             public Transform model;
-            public Vector3 speed, spin;
-            public float floor, born;
+            public Vector3 speed, spin, size;
+            public float floor, born, lies;
         }
 
         // Where a drawn pawn's two mittens are: the middle of what each hand's bone carries, in the bone's space.
@@ -31,14 +33,14 @@ namespace ChessFight.RagdollLab
 
         readonly List<UnityEngine.Object> made = new List<UnityEngine.Object>();
         readonly Stack<Transform> shelf = new Stack<Transform>();
-        readonly List<Stone> stones = new List<Stone>();
+        readonly List<Fallen> fallen = new List<Fallen>();
         readonly Dictionary<Mesh, Mittens> mittens = new Dictionary<Mesh, Mittens>();
         Material snowLook, ballLook, stoneLook;
         Mesh ballMesh, stoneMesh;
         ParticleSystem powder, crumbs, flakes;
         readonly List<AudioSource> voices = new List<AudioSource>();
-        int nextVoice, packed, thrown;
-        AudioClip crunch, pat, whoosh, thud, clack, crumble;
+        int nextVoice, packed, thrown, rolled;
+        AudioClip crunch, pat, whoosh, thud, clack, crumble, chime;
         float flakeDebt, hitAt = -10f;
         bool barOn;
         Texture2D dot, ring;
@@ -63,9 +65,11 @@ namespace ChessFight.RagdollLab
             ground.SetParent(transform, false);
             foreach (var box in YardSnowField.Groups())
             {
-                var sheet = Own(YardSnowField.Sheet("Yard snow", new Vector2(box.x, box.y), new Vector2(box.z, box.w)));
-                LastSceneArt.Part(ground, "Drift", sheet, snowLook, Vector3.zero, null, null, false);
+                var sheet = YardSnowField.Sheet("Yard snow", new Vector2(box.x, box.y), new Vector2(box.z, box.w));
+                sheets.Add(sheet);
+                LastSceneArt.Part(ground, "Drift", Own(sheet.Mesh), snowLook, Vector3.zero, null, null, false);
             }
+            BuildBigLook();
             powder = YardEffects.Particles(transform, "Snow powder", Own(YardEffects.PuffLook(new Color(.95f, .97f, 1f))), 700, .12f, 2.4f, 3.2f);
             flakes = YardEffects.Particles(transform, "Snowfall", Own(YardEffects.PuffLook(new Color(1f, 1f, 1f, .85f))), 600, 0f, 1f);
             crumbs = YardEffects.Particles(transform, "Snow crumbs", ballLook, 400, 1f, .15f);
@@ -107,9 +111,8 @@ namespace ChessFight.RagdollLab
         // ------------------------------------------------------------------ shapes
 
         // A ball with an uneven skin (rough: a share of its radius), pressed flat by `flat`.
-        static Mesh Lump(string title, float radius, float rough, float flat, int seed)
+        static Mesh Lump(string title, float radius, float rough, float flat, int seed, int around = 20, int rings = 12)
         {
-            const int around = 20, rings = 12;
             var points = new Vector3[(rings + 1) * (around + 1)];
             var spots = new Vector2[points.Length];
             for (int j = 0; j <= rings; j++)
@@ -176,8 +179,10 @@ namespace ChessFight.RagdollLab
             foreach (var t in throwers) if (t.pawn != null && t.pawn.Hips != null) DrawHands(t, now, dt);
             foreach (var b in balls) DrawFlight(b, now, dt);
             DrawMarks(now);
-            DrawStones(now, dt);
+            DrawFallen(now, dt);
             Steps(now);
+            DrawBigs(now, dt);
+            foreach (var t in throwers) DrawCoat(t, now);
             Snowfall(dt);
             if (OrbitCamera.AimShare != view) { viewBefore = OrbitCamera.AimShare; OrbitCamera.AimShare = view; }
         }
@@ -211,6 +216,16 @@ namespace ChessFight.RagdollLab
             // Between the two mittens while it is kneaded, in the right one else.
             Vector3 front = pawn.Hips.rotation * Vector3.forward;
             Vector3 want = hands.Kneading ? (left + right) * .5f + front * (L.SnowballRadius * .5f) : right + along * (L.SnowballRadius * .95f);
+            if (hands.Phase == SnowPhase.Heaping)
+            {
+                // Down onto the snow before it, and larger there, up to the big ball that takes its place.
+                float down = Smoothed(hands.Share);
+                Vector3 there = pawn.Hips.position + Front(pawn) * (SnowRules.HeapRadius + Apart);
+                there.y += SnowRules.HeapRadius - pawn.standHeight;
+                want = Vector3.Lerp(want, there, Mathf.Clamp01(down * 2f));
+                grown = Mathf.Lerp(1f, SnowRules.HeapRadius / L.SnowballRadius, down);
+                if (UnityEngine.Random.value < dt * 16f) Powder(there, Vector3.up * .5f, 1, .6f, .2f);
+            }
             bool fresh = !had;
             Vector3 body = pawn.Hips.position;
             // Eased from one hold to the other, in the pawn's own frame (it runs meanwhile).
@@ -243,6 +258,12 @@ namespace ChessFight.RagdollLab
                 case SnowPhase.Hiding:
                     Sound(crunch, t.pawn.Hips.position, .5f, .92f);
                     break;
+                case SnowPhase.Heaping:
+                    Sound(crunch, t.pawn.Hips.position, .6f, .8f);
+                    break;
+                case SnowPhase.Rolling:
+                    if (mine) rolled++;
+                    break;
                 case SnowPhase.Ball:
                     // Another's stone, or a hold let go of too soon: there is nothing to hear of it.
                     if (t.was != SnowPhase.Hiding || !hands.Stone || t.stoneWas) break;
@@ -252,6 +273,7 @@ namespace ChessFight.RagdollLab
                     PracticeYardHud.Current?.Notice(Loc.T("돌을 숨겼습니다. 맞으면 넘어집니다."), 3.5f);
                     break;
                 case SnowPhase.Empty:
+                    if (t.was == SnowPhase.Rolling) Sound(pat, t.pawn.Hips.position + t.pawn.Facing * .4f, .5f, .7f);
                     // It fell apart in the hands (a hit, a grab, a skill): not when it was thrown.
                     if (!had || t.was == SnowPhase.Packing) break;
                     Sound(crumble, at, .5f, 1f);
@@ -361,6 +383,7 @@ namespace ChessFight.RagdollLab
                 if (t.grown > 0f) b.slip = Vector3.ClampMagnitude(t.ballAt - b.from, .7f);
                 if (t.seat == course.Local && t.seat != null) thrown++;
             }
+            else if (b.by == null) ShowManThrow(b.from);
             Sound(whoosh, b.from, .6f, UnityEngine.Random.Range(.94f, 1.08f));
             Powder(b.from, b.speed * .08f, 5, .5f, .16f);
         }
@@ -399,26 +422,34 @@ namespace ChessFight.RagdollLab
         }
 
         // The stone out of a ball: it hops off what it hit, lies there a moment, and is gone.
-        void Drop(Vector3 from, Vector3 speed)
+        void Drop(Vector3 from, Vector3 speed) =>
+            Fall(LastSceneArt.Part(transform, "Stone", stoneMesh, stoneLook, from).transform, Vector3.ClampMagnitude(speed, 4f), 700f, StoneLies, StoneRadius * .7f);
+
+        // Down it goes from where it is, tumbling, and comes to lie so high over the floor (m) for so long (s).
+        void Fall(Transform model, Vector3 speed, float tumble, float lies, float high)
         {
+            Vector3 from = model.position;
             // The map under it (not whoever it hit); over the moat's edge there is none, and it is gone in the water.
             float floor = from.y - 12f;
             int n = Physics.RaycastNonAlloc(from + Vector3.up * .1f, Vector3.down, hits, 12f, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++) if (hits[i].rigidbody == null) floor = Mathf.Max(floor, hits[i].point.y);
-            var model = LastSceneArt.Part(transform, "Stone", stoneMesh, stoneLook, from).transform;
-            stones.Add(new Stone { model = model, speed = Vector3.ClampMagnitude(speed, 4f), spin = UnityEngine.Random.onUnitSphere * 700f, floor = floor + StoneRadius * .7f, born = Time.time });
+            fallen.Add(new Fallen
+            {
+                model = model, size = model.localScale, speed = Vector3.ClampMagnitude(speed, 7f), spin = UnityEngine.Random.onUnitSphere * tumble,
+                floor = floor + high, born = Time.time, lies = lies,
+            });
         }
 
-        void DrawStones(float now, float dt)
+        void DrawFallen(float now, float dt)
         {
-            for (int i = stones.Count - 1; i >= 0; i--)
+            for (int i = fallen.Count - 1; i >= 0; i--)
             {
-                var s = stones[i];
+                var s = fallen[i];
                 float age = now - s.born;
-                if (age > StoneLies || s.model == null)
+                if (age > s.lies || s.model == null)
                 {
                     if (s.model != null) Destroy(s.model.gameObject);
-                    stones.RemoveAt(i);
+                    fallen.RemoveAt(i);
                     continue;
                 }
                 s.speed += Physics.gravity * dt;
@@ -429,8 +460,8 @@ namespace ChessFight.RagdollLab
                     s.speed = new Vector3(s.speed.x * .5f, s.speed.y < -1.2f ? -s.speed.y * .32f : 0f, s.speed.z * .5f);
                     s.spin *= .45f;
                 }
-                s.model.SetPositionAndRotation(at, s.model.rotation * Quaternion.Euler(s.spin * dt));
-                if (age > StoneLies - .4f) s.model.localScale = Vector3.one * Mathf.Max(.01f, (StoneLies - age) / .4f);
+                s.model.SetPositionAndRotation(at, Quaternion.Euler(s.spin * dt) * s.model.rotation);
+                if (age > s.lies - .4f) s.model.localScale = s.size * Mathf.Max(.01f, (s.lies - age) / .4f);
             }
         }
 
@@ -473,7 +504,11 @@ namespace ChessFight.RagdollLab
                 t.stepAt = now;
                 t.stood = hips;
                 float speed = Flat(hips - was).magnitude / since;
-                if (speed < 1.2f || speed > 14f || !YardSnowField.Enough(Feet(pawn))) continue;
+                if (speed < .3f || speed > 14f || !YardSnowField.Enough(Feet(pawn))) continue;
+                // A track where it goes (YardSnowSheet), and a little powder when it runs.
+                Vector3 sole = Feet(pawn) + Vector3.up * .13f;
+                foreach (var s in sheets) { s.Press(sole, .17f); s.Press(Vector3.Lerp(sole, new Vector3(was.x, sole.y, was.z), .5f), .17f); }
+                if (speed < 1.2f) continue;
                 Powder(hips - Vector3.up * (pawn.standHeight - .06f), Flat(hips - was).normalized * (speed * .2f) + Vector3.up * .8f, speed > 4f ? 3 : 1, .5f, .2f);
             }
         }
@@ -510,7 +545,7 @@ namespace ChessFight.RagdollLab
             var hands = play.Hands;
             if (hands.Kneading)
             {
-                hud.Hold(hands.Share, hands.Phase == SnowPhase.Packing ? Loc.T("눈 뭉치는 중...") : Loc.T("돌 숨기는 중..."));
+                hud.Hold(hands.Share, hands.Phase == SnowPhase.Packing ? Loc.T("눈 뭉치는 중...") : hands.Phase == SnowPhase.Heaping ? Loc.T("큰 눈덩이 만드는 중...") : Loc.T("돌 숨기는 중..."));
                 barOn = true;
             }
             else if (barOn)
@@ -518,23 +553,33 @@ namespace ChessFight.RagdollLab
                 barOn = false;
                 hud.Hold(-1f, "");
             }
-            hud.Keys(course.Local.Mounted ? null : Lesson(pawn, hands));
+            hud.Keys(course.Local.Mounted ? null : Lesson(pawn, play));
         }
 
         // What the two buttons do now, under the middle of the screen, until this player has done it a few times.
-        string Lesson(RagdollPawn pawn, in SnowHands hands)
+        string Lesson(RagdollPawn pawn, SnowPlay play)
         {
+            if (play.Buried) return Loc.F("{0} 연타해서 눈 털어 내기", Cap(GameKey.Jump));
+            var hands = play.Hands;
+            string right = Cap(GameKey.Grab), left = Cap(GameKey.Shove);
             switch (hands.Phase)
             {
                 case SnowPhase.Empty:
-                    return packed < Lessons && CanTake(pawn) ? Loc.F("{0} 눈 뭉치기", Cap(GameKey.Grab)) : null;
+                    if (rolled < Rolls && InReach(pawn) != null) return Loc.F("{0} 누르고 있으면 눈덩이 굴리기", right);
+                    if ((packed >= Lessons && rolled >= Rolls) || !CanTake(pawn)) return null;
+                    return Both(packed < Lessons ? Loc.F("{0} 눈 뭉치기", right) : null, packed > 0 && rolled < Rolls ? Loc.F("{0} 계속 누르면 눈사람 만들 큰 눈덩이", right) : null);
                 case SnowPhase.Ball:
-                    return thrown < Lessons ? Loc.F("{0} 누르면 조준, 떼면 던지기", Cap(GameKey.Shove)) + "     " + (hands.Stone ? "" : Loc.F("{0} 길게 누르면 돌 숨기기", Cap(GameKey.Grab))) : null;
+                    return thrown < Lessons ? Both(Loc.F("{0} 누르면 조준, 떼면 던지기", left), hands.Stone ? null : Loc.F("{0} 길게 누르면 돌 숨기기", right)) : null;
                 case SnowPhase.Aiming:
-                    return thrown < Lessons ? Loc.F("떼면 던지기, {0} 그만두기", Cap(GameKey.Grab)) : null;
+                    return thrown < Lessons ? Loc.F("떼면 던지기, {0} 그만두기", right) : null;
+                case SnowPhase.Rolling:
+                    if (rolled > Rolls) return null;
+                    return Both(bigs.Count > 1 ? Loc.T("다른 눈덩이에 밀어붙이면 눈사람") : Loc.T("눈 위에서 굴리면 커집니다"), Loc.F("{0} 밀어 보내기", left));
             }
             return null;
         }
+
+        static string Both(string one, string other) => one == null ? other : other == null ? one : one + "     " + other;
 
         // The middle of the screen, while there is a ball in the hand: a small dot, larger while it is aimed (warm with a stone in
         // the ball: only its owner sees that), and a ring round it for a moment when a ball of this player's hits somebody.
@@ -544,7 +589,7 @@ namespace ChessFight.RagdollLab
             if (SettingsWindow.IsOpen || GameMenu.IsOpen || LoadingScreenView.Showing || course.Local.Mounted) return;
             var play = PlayOf(course.Pawn);
             float since = Time.unscaledTime - hitAt;
-            bool ball = play != null && play.Hands.HasBall;
+            bool ball = play != null && (play.Hands.HasBall || play.Hands.Phase == SnowPhase.Rolling);   // (a big one goes off that way too)
             if (!ball && since > .35f) return;
             if (dot == null) { dot = Own(Disc(false)); ring = Own(Disc(true)); }
             float unit = Screen.height / 1080f;
@@ -606,6 +651,7 @@ namespace ChessFight.RagdollLab
             thud = Own(YardEffects.Clip("Snowball lands", YardSnowSounds.Thud(rate, dice), rate));
             clack = Own(YardEffects.Clip("Stone", YardSnowSounds.Clack(rate, dice), rate));
             crumble = Own(YardEffects.Clip("Snowball falls apart", YardSnowSounds.Crunch(rate, .3f, 1, dice), rate));
+            chime = Own(YardEffects.Clip("Snowman done", YardSnowSounds.Chime(rate), rate));
         }
     }
 }

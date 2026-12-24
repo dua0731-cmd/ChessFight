@@ -37,6 +37,25 @@ namespace ChessFight.RagdollLab.Editor
         // for any more.
         static void Hold() => Spawner.Driver.SetCommand(new CharacterCommand { ShoveHeld = true, Aim = Pawn.Facing });
 
+        // One click of the right button.
+        static void Pack(string name)
+        {
+            Add("snow: " + name, 0.1f, () => { YardSnow.KeyForTest = true; settled = 0; });
+            Add("snow: " + name + ", the button up", 0.15f, () => YardSnow.KeyForTest = false);
+        }
+
+        // The left button held and the view turned to a point, until both have been there for a while; then it is let go of.
+        static void Aim(string name, Func<Vector3> at, float held, Action act) =>
+            Add(name, 0f, act, () =>
+            {
+                Hold();
+                LookAt(at());
+                settled = Pawn.Snow.Hands.Phase == SnowPhase.Aiming && Pawn.Snow.Hands.Since > held && (Yard.Local.AimPoint - at()).magnitude < 0.45f ? settled + 1 : 0;
+                return settled > 6;
+            }, 6f);
+
+        static int settled;
+
         // Whether a press of the right button would be the snow's (else it is the grab), standing and looking as it does now.
         static bool RightIsTheSnows()
         {
@@ -50,7 +69,8 @@ namespace ChessFight.RagdollLab.Editor
         static Vector3 HeadOf(RagdollPawn pawn) => pawn.bodies[(int)BodyId.Head].position;
 
         // The newest snow on a body and that body's skin, both as they are drawn now: how far any of the snow is from the skin at
-        // most, how far it stands out of it at most (m), and the share of it that lies deeper in it than its own rim should.
+        // most, how far it stands out of it at most (m), and the share of it that lies deeper in it than its own rim should. By the
+        // skin's faces, not by its points: a rook's tower has none between its hem and its battlements.
         static bool LiesOn(SkinnedMeshRenderer body, out float away, out float thick, out float within, out int points)
         {
             away = thick = within = 0f;
@@ -61,38 +81,62 @@ namespace ChessFight.RagdollLab.Editor
             body.BakeMesh(baked, true);
             var place = body.transform.localToWorldMatrix;
             var at = baked.vertices;
-            var normals = baked.normals;
+            var faces = baked.triangles;
+            Object.DestroyImmediate(baked);
             Vector3 middle = Vector3.zero;
             foreach (var p in snow) middle += p / snow.Count;
-            var near = new List<Vector3>();
-            var outward = new List<Vector3>();
-            for (int i = 0; i < at.Length; i++)
+            for (int i = 0; i < at.Length; i++) at[i] = place.MultiplyPoint3x4(at[i]);
+            var near = new List<Vector3>();   // three to a face
+            for (int f = 0; f < faces.Length; f += 3)
             {
-                Vector3 p = place.MultiplyPoint3x4(at[i]);
-                if ((p - middle).sqrMagnitude > 0.16f) continue;
-                near.Add(p);
-                outward.Add(place.MultiplyVector(normals[i]).normalized);
+                Vector3 a = at[faces[f]], b = at[faces[f + 1]], c = at[faces[f + 2]];
+                if ((OnFace(middle, a, b, c) - middle).sqrMagnitude > 0.09f || Vector3.Cross(b - a, c - a).sqrMagnitude < 1e-16f) continue;
+                near.Add(a); near.Add(b); near.Add(c);
             }
-            Object.DestroyImmediate(baked);
             if (near.Count == 0) return false;
             int deep = 0;
             foreach (var p in snow)
             {
-                int best = 0;
-                float least = float.MaxValue;
-                for (int i = 0; i < near.Count; i++)
+                // The nearest face; of several that share the nearest point, the one that says most clearly on which side it is.
+                float least = float.MaxValue, high = 0f;
+                for (int f = 0; f < near.Count; f += 3)
                 {
-                    float d = (near[i] - p).sqrMagnitude;
-                    if (d < least) { least = d; best = i; }
+                    Vector3 off = p - OnFace(p, near[f], near[f + 1], near[f + 2]);
+                    float d = off.magnitude;
+                    if (d > least + 1e-5f) continue;
+                    float side = Vector3.Dot(off, Vector3.Cross(near[f + 1] - near[f], near[f + 2] - near[f]).normalized);
+                    if (d < least - 1e-5f || Mathf.Abs(side) > Mathf.Abs(high)) high = side;
+                    least = Mathf.Min(least, d);
                 }
-                float high = Vector3.Dot(p - near[best], outward[best]);
-                away = Mathf.Max(away, Mathf.Sqrt(least));
-                thick = Mathf.Max(thick, high);
-                if (high < -0.02f) deep++;
+                away = Mathf.Max(away, least);
+                thick = Mathf.Max(thick, high > 0f ? least : 0f);
+                if (high < 0f && least > 0.015f) deep++;
             }
             points = snow.Count;
             within = deep / (float)snow.Count;
             return true;
+        }
+
+        // The point of a triangle that is nearest to p.
+        static Vector3 OnFace(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+        {
+            Vector3 ab = b - a, ac = c - a, ap = p - a;
+            float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
+            if (d1 <= 0f && d2 <= 0f) return a;
+            Vector3 bp = p - b;
+            float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
+            if (d3 >= 0f && d4 <= d3) return b;
+            float vc = d1 * d4 - d3 * d2;
+            if (vc <= 0f && d1 >= 0f && d3 <= 0f) return a + ab * (d1 / (d1 - d3));
+            Vector3 cp = p - c;
+            float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+            if (d6 >= 0f && d5 <= d6) return c;
+            float vb = d5 * d2 - d1 * d6;
+            if (vb <= 0f && d2 >= 0f && d6 <= 0f) return a + ac * (d2 / (d2 - d6));
+            float va = d3 * d6 - d5 * d4;
+            if (va <= 0f && d4 - d3 >= 0f && d5 - d6 >= 0f) return b + (c - b) * ((d4 - d3) / (d4 - d3 + d5 - d6));
+            float all = 1f / (va + vb + vc);
+            return a + ab * (vb * all) + ac * (vc * all);
         }
 
         // The game's camera turned until that point stands under the middle of the screen (it goes round the pawn as it turns, so
@@ -263,26 +307,11 @@ namespace ChessFight.RagdollLab.Editor
         {
             // In the east drift, the bot six metres west of it.
             Vector3 stand = new Vector3(8.6f, 0f, 7.6f), foe = new Vector3(2.6f, 0f, 7.4f), close = new Vector3(7.75f, 0f, 7.6f);
-            int thrown = 0, hits = 0, stones = 0, landed = 0, settled = 0, back = 0;
+            int thrown = 0, hits = 0, stones = 0, landed = 0, back = 0;
             float eyeWas = 0f, fovWas = 0f;
             Vector3 pawnWas = Vector3.zero, botWas = Vector3.zero, drawnEnd = Vector3.zero;
             RagdollPawn Bot() => Yard.Bots[0];
             float EyeOff() => (Yard.Orbit.transform.position - MiddleOf(Pawn)).magnitude;
-            // One click of the right button.
-            void Pack(string name)
-            {
-                Add("snow: " + name, 0.1f, () => YardSnow.KeyForTest = true);
-                Add("snow: " + name + ", the button up", 0.15f, () => YardSnow.KeyForTest = false);
-            }
-            // The left button held and the view turned to a point, until both have been there for a while; then it is let go of.
-            void Aim(string name, Func<Vector3> at, float held, Action act) =>
-                Add(name, 0f, act, () =>
-                {
-                    Hold();
-                    LookAt(at());
-                    settled = Pawn.Snow.Hands.Phase == SnowPhase.Aiming && Pawn.Snow.Hands.Since > held && (Yard.Local.AimPoint - at()).magnitude < 0.45f ? settled + 1 : 0;
-                    return settled > 6;
-                }, 6f);
 
             Add("snow: on the ground", 0.4f, () =>
             {
@@ -554,6 +583,7 @@ namespace ChessFight.RagdollLab.Editor
                 held = hold;
                 return Yard.Snow.HitsShown > hits;
             }, 8f);
+            AddNetSnowmanSteps();
             Add("the online yard: the second player is a white pawn again", 0f, () =>
             {
                 Check("SNN7 and back again", OtherPawn.Piece == PieceKind.Pawn && OtherPawn.Team == Teams.White, OtherPawn.Piece + ", team " + OtherPawn.Team);

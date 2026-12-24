@@ -1,0 +1,678 @@
+using System.Collections.Generic;
+using ChessFight.Game;
+using ChessFight.Gameplay;
+using ChessFight.Network;
+using UnityEngine;
+using L = ChessFight.RagdollLab.PracticeYardLayout;
+
+namespace ChessFight.RagdollLab
+{
+    /// <summary>
+    /// The big snowballs and the snowmen (R1159 ②; user 12-24: "눈사람도 만들고", 12-25: "눈싸움이랑 눈사람 만들기는 계속 진행해도 될 것
+    /// 같아 ... 너 알아서 더 재밌게 해줘"). The right button held on as a ball is packed heaps up a big one in front of the pawn; held
+    /// on, it is rolled, and grows by the snow it goes over (SnowRules.Grown). Pushed against another one it goes up on it, up to
+    /// three on each other; from two up it is a snowman, with a face and its maker's hat (YardSnow.BigLook.cs).
+    ///   There is more to do with them than look at them. A click sends the ball that is being rolled off along the floor: whoever
+    ///   it runs into goes over, and a snowman bursts. A snowman hit by a snowball throws one back at whoever threw it, and after a
+    ///   few its head comes off, a loose ball again to put back. Diving into one, riding or flying into one goes right through it.
+    ///   On the PC that simulates the yard a loose ball is a body of the physics', a snowman stands where it is; every other PC is
+    ///   told where they all are (YardNet, YardWire.Big) and works out from what changed what to show of it.
+    /// </summary>
+    public sealed partial class YardSnow
+    {
+        /// <summary>So many of them at once (a head that came off may be one more).</summary>
+        const int MostBig = 9;
+        /// <summary>From the pawn's middle to the skin of the ball it rolls (m); to one it can take hold of, and until it has lost
+        /// it; and how far to the side that one may lie (the cosine).</summary>
+        const float Apart = 0.34f, TakeReach = 0.62f, KeepReach = 1.1f, TakeSide = 0.35f;
+        /// <summary>The ball before the pawn: how fast it goes at most to be where it should (m/s), how hard it is pushed (m/s2), and
+        /// how much of what is missing it makes good in a second.</summary>
+        const float RollFast = 4.5f, RollPush = 45f, RollPull = 9f;
+        /// <summary>Pushed off: the smallest and the largest (m/s), how much of it upwards, and how long it does nothing to whoever
+        /// pushed it (s).</summary>
+        const float KickLight = 8f, KickHeavy = 6.4f, KickUp = 1.1f, KickerSpared = 0.6f;
+        /// <summary>From how fast it floors whom it runs into, how soon again the same one, and for how long (m/s, s, s).</summary>
+        const float BowlFrom = 3.2f, BowlAgain = 1.4f, BowlDown = 1.1f;
+        /// <summary>How fast somebody has to come diving or flying to go through a snowman, a loose ball has to be to break one, and
+        /// has to meet a wall to break itself (m/s).</summary>
+        const float CrashFrom = 4f, BallBreaks = 3.4f, WallBreaks = 5.4f;
+        /// <summary>A loose ball nobody touches lies for so long (s), then melts (m of radius a second) until it is so small (m).</summary>
+        const float LiesFor = 80f, MeltRate = 0.05f, MeltedAt = 0.1f;
+        /// <summary>Pushed against another for so long it goes up on it (s); a snowman throws back so long after it was hit, so far
+        /// at most (m), and forgets the hits it took after so long (s).</summary>
+        const float StackAfter = 0.12f, BackAfter = 0.55f, BackRange = 17f, HitsForgotten = 25f;
+
+        sealed partial class Big
+        {
+            public ushort id, last;           // last: the ball that was put on it last, or the snowman it fell off
+            public int count = 1, hits;       // hits: snowballs the head has taken
+            public readonly float[] round = new float[SnowRules.MostStacked];
+            public bool held, black;          // black, piece: its maker's, for the scarf and the hat
+            public PieceKind piece;
+            public Vector3 at;                // the middle of the lowest ball
+            public Quaternion turn = Quaternion.identity;   // how a loose one has rolled; which way a snowman faces
+            public bool gone;
+            public Transform root;
+            public Rigidbody body;
+            public readonly SphereCollider[] shells = new SphereCollider[SnowRules.MostStacked];
+            // The PC that simulates the yard: who rolls it, its speed before the last physics step, since when nobody touched it.
+            public Thrower by;
+            public Vector3 was;
+            public float touched, against, kickedAt = -10f, throwAt;
+            public RagdollPawn kicker, foe;   // foe: whom a snowman throws at next
+        }
+
+        // Something a loose ball ran into in the last physics step.
+        struct Bump
+        {
+            public Big big;
+            public Collider with;
+            public Rigidbody body;
+            public Vector3 normal;
+        }
+
+        readonly List<Big> bigs = new List<Big>(), stepping = new List<Big>();
+        readonly List<Bump> bumps = new List<Bump>();
+        PhysicsMaterial bigGrip;
+        ushort nextBig;
+        float bigsChanged = -10f;
+
+        /// <summary>For the check and the packets: the big balls and snowmen here, how many of them are snowmen, and whether any of
+        /// them moves or has changed a moment ago.</summary>
+        public int Bigs => bigs.Count;
+        public int Snowmen { get { int n = 0; foreach (var b in bigs) if (b.count >= SnowRules.SnowmanFrom) n++; return n; } }
+        public bool BigsBusy => Time.time - bigsChanged < 1f;
+        /// <summary>For the check: snowmen gone to pieces, heads that came off, and balls snowmen threw back, as this PC saw them.</summary>
+        public int BigsBurst { get; private set; }
+        public int HeadsOff { get; private set; }
+        public int SnowmenThrew { get; private set; }
+
+        Big ById(ushort id)
+        {
+            foreach (var b in bigs) if (b.id == id) return b;
+            return null;
+        }
+
+        Big OfBody(Rigidbody body)
+        {
+            if (body == null) return null;
+            foreach (var b in bigs) if (b.body == body) return b;
+            return null;
+        }
+
+        // The next one's number: never 0, which means none.
+        ushort NextBig()
+        {
+            do nextBig++; while (nextBig == 0 || ById(nextBig) != null);
+            return nextBig;
+        }
+
+        // How far over the middle of the lowest ball the middle of this one is.
+        static float Up(Big b, int ball)
+        {
+            float up = 0f;
+            for (int i = 1; i <= ball; i++) up += SnowRules.Rise(b.round[i - 1], b.round[i]);
+            return up;
+        }
+
+        static Vector3 Middle(Big b, int ball) => b.at + Vector3.up * Up(b, ball);
+
+        // Whether a point is within so much of the skin of one of its balls.
+        static bool Reaches(Big b, Vector3 at, float within)
+        {
+            for (int i = 0; i < b.count; i++) if ((at - Middle(b, i)).magnitude < b.round[i] + within) return true;
+            return false;
+        }
+
+        // ------------------------------------------------------------------ one more, one less
+
+        Big AddBig(ushort id, float radius, Vector3 at, Quaternion turn)
+        {
+            var go = new GameObject("Big snowball " + id);
+            go.transform.SetParent(transform, false);
+            go.transform.SetPositionAndRotation(at, turn);
+            go.AddComponent<CameraSeeThrough>();   // the camera looks past it, it does not pull in for it
+            var b = new Big { id = id, root = go.transform, at = at, turn = turn, touched = Time.time };
+            b.round[0] = radius;
+            if (bigGrip == null) bigGrip = Own(new PhysicsMaterial("Yard big snowball") { dynamicFriction = .7f, staticFriction = .8f, bounciness = .05f, bounceCombine = PhysicsMaterialCombine.Minimum });
+            for (int i = 0; i < b.shells.Length; i++)
+            {
+                b.shells[i] = go.AddComponent<SphereCollider>();
+                b.shells[i].sharedMaterial = bigGrip;
+            }
+            b.body = go.AddComponent<Rigidbody>();
+            b.body.linearDamping = .3f;
+            b.body.angularDamping = .9f;
+            b.body.maxAngularVelocity = 40f;
+            go.AddComponent<YardSnowTouch>().Met = c => { if (bumps.Count < 64 && c.contactCount > 0) bumps.Add(new Bump { big = b, with = c.collider, body = c.rigidbody, normal = c.GetContact(0).normal }); };
+            bigs.Add(b);
+            nextBig = id;   // whoever simulates the yard next goes on from here
+            Shape(b);
+            bigsChanged = Time.time;
+            return b;
+        }
+
+        // Its body as many and as large as the balls it is made of. A loose one is the physics' own on the PC that simulates the
+        // yard; a snowman, and every one on the other PCs, stays where it is put.
+        void Shape(Big b)
+        {
+            bool loose = b.count == 1 && !course.Remote;
+            if (b.body.isKinematic == loose) b.body.isKinematic = !loose;
+            b.body.interpolation = loose ? RigidbodyInterpolation.Interpolate : RigidbodyInterpolation.None;
+            b.body.mass = 60f * b.round[0];
+            for (int i = 0; i < b.shells.Length; i++)
+            {
+                bool there = i < b.count;
+                if (b.shells[i].enabled != there) b.shells[i].enabled = there;
+                if (!there) continue;
+                b.shells[i].radius = b.round[i];
+                b.shells[i].center = Vector3.up * Up(b, i);
+            }
+        }
+
+        void Put(Big b, Vector3 at, Quaternion turn)
+        {
+            b.at = at;
+            b.turn = turn;
+            b.root.SetPositionAndRotation(at, turn);
+        }
+
+        void RemoveBig(Big b)
+        {
+            if (b.gone) return;
+            b.gone = true;
+            if (b.by != null) LetGo(b.by);
+            foreach (var t in throwers) if (t.freed == b) t.freed = null;
+            bigs.Remove(b);
+            if (b.root != null) Destroy(b.root.gameObject);
+            bigsChanged = Time.time;
+        }
+
+        /// <summary>For the check and the film: one of these radii, from the lowest up, stands on the floor there at once.</summary>
+        public void MakeForTest(Vector3 floor, float yaw, PieceKind piece, bool black, params float[] radii)
+        {
+            var b = AddBig(NextBig(), radii[0], floor + Vector3.up * radii[0], Quaternion.Euler(0f, yaw, 0f));
+            b.count = Mathf.Min(radii.Length, SnowRules.MostStacked);
+            for (int i = 0; i < b.count; i++) b.round[i] = radii[i];
+            b.piece = piece;
+            b.black = black;
+            Shape(b);
+            Put(b, b.at, b.turn);
+        }
+
+        /// <summary>For the check and the film: all of them are gone, without a word.</summary>
+        public void ClearBigs()
+        {
+            for (int i = bigs.Count - 1; i >= 0; i--) RemoveBig(bigs[i]);
+        }
+
+        // ------------------------------------------------------------------ whose hands are on which
+
+        // The nearest loose one right in front of a pawn that nobody else rolls.
+        Big InReach(RagdollPawn pawn)
+        {
+            Vector3 hips = pawn.Hips.position, front = Front(pawn);
+            float feet = hips.y - pawn.standHeight, nearest = TakeReach;
+            Big best = null;
+            foreach (var b in bigs)
+            {
+                if (b.count > 1 || b.held || Mathf.Abs(b.at.y - b.round[0] - feet) > 0.6f) continue;
+                Vector3 to = Flat(b.at - hips);
+                float far = to.magnitude, skin = far - b.round[0];
+                if (skin >= nearest || Vector3.Dot(to, front) < far * TakeSide) continue;
+                nearest = skin;
+                best = b;
+            }
+            return best;
+        }
+
+        // SnowPlay.Near: the ball it rolls is still before it; or, its hands empty, there is one to take hold of.
+        bool NearBig(RagdollPawn pawn)
+        {
+            if (!byPawn.TryGetValue(pawn, out var t)) return false;
+            if (t.play.Hands.Phase != SnowPhase.Rolling) return InReach(pawn) != null;
+            return t.roll != null && Mathf.Abs(t.roll.at.y - pawn.Hips.position.y) < 1.1f && Flat(t.roll.at - pawn.Hips.position).magnitude - t.roll.round[0] < KeepReach;
+        }
+
+        // SnowPlay.Room: one more may be made; a full yard gives up one that has stood for a while.
+        bool RoomForBig(RagdollPawn pawn) => bigs.Count < MostBig || Oldest() != null;
+
+        Big Oldest()
+        {
+            Big old = null;
+            foreach (var b in bigs)
+            {
+                if (b.held || Time.time - b.touched < 25f) continue;
+                if (old == null || (b.count == 1 && old.count > 1) || (b.count == 1 == (old.count == 1) && b.touched < old.touched)) old = b;
+            }
+            return old;
+        }
+
+        void HoldBig(Thrower t, float now)
+        {
+            if (t.freed != null && now >= t.freeAt) { Limbs(t, t.freed, true); t.freed = null; }
+            bool rolls = t.pawn != null && t.pawn.Hips != null && !t.pawn.NetworkPuppet && t.play.Hands.Phase == SnowPhase.Rolling;
+            if (!rolls) LetGo(t);
+            else if (t.roll == null)
+            {
+                var b = InReach(t.pawn);
+                if (b != null)
+                {
+                    if (t.freed != null && t.freed != b) { Limbs(t, t.freed, true); t.freed = null; }
+                    t.roll = b;
+                    b.by = t;
+                    b.held = true;
+                    b.against = 0f;
+                    Limbs(t, b, false);
+                    bigsChanged = now;
+                }
+            }
+            t.play.Load = t.roll != null ? t.roll.round[0] : 0f;
+            if (t.roll == null) t.play.Stuck = 0f;
+        }
+
+        void LetGo(Thrower t)
+        {
+            var b = t.roll;
+            if (b == null) return;
+            t.roll = null;
+            t.play.Load = t.play.Stuck = 0f;
+            b.by = null;
+            b.held = false;
+            bigsChanged = b.touched = Time.time;
+            if (b.gone) return;
+            // Its arms are still over it: solid to them again once they are back.
+            t.freed = b;
+            t.freeAt = Time.time + 0.35f;
+        }
+
+        // The arms and legs of whoever rolls it do not push the ball away before the hands lie on it; the body does stop at it.
+        void Limbs(Thrower t, Big b, bool solid)
+        {
+            if (t.pawn == null || b.gone || b.root == null) return;
+            if (t.limbs == null)
+            {
+                var hips = t.pawn.bodies[(int)BodyId.Hips];
+                var chest = t.pawn.bodies[(int)BodyId.Chest];
+                t.limbs = new List<Collider>();
+                foreach (var c in t.pawn.GetComponentsInChildren<Collider>(true))
+                    if (!c.isTrigger && c.attachedRigidbody != null && c.attachedRigidbody != hips && c.attachedRigidbody != chest) t.limbs.Add(c);
+            }
+            foreach (var c in t.limbs)
+                if (c != null) Physics.IgnoreCollision(b.shells[0], c, !solid);
+        }
+
+        // ------------------------------------------------------------------ what the hands did (the PC that simulates the yard)
+
+        // The snow gathered round the ball in its hands lies before it, and is rolled from now on.
+        void Heap(Thrower t)
+        {
+            var pawn = t.pawn;
+            if (bigs.Count >= MostBig)
+            {
+                var old = Oldest();
+                if (old == null) return;
+                Burst(old, Vector3.up);
+            }
+            const float r = SnowRules.HeapRadius;
+            Vector3 hips = pawn.Hips.position, front = pawn.Facing;
+            float floor = hips.y - pawn.standHeight;
+            for (int i = 0; i < 7; i++)
+            {
+                // Before it, or as near to that as there is room.
+                Vector3 way = Quaternion.Euler(0f, (i + 1) / 2 * (i % 2 == 0 ? 35f : -35f), 0f) * front;
+                Vector3 at = new Vector3(hips.x, floor + r + 0.005f, hips.z) + way * (r + Apart);
+                int n = Physics.OverlapSphereNonAlloc(at + Vector3.up * 0.04f, r * 0.9f, around, ~0, QueryTriggerInteraction.Ignore);
+                bool free = true;
+                for (int k = 0; k < n && free; k++) free = around[k] == null || pawn.Owns(around[k]);
+                if (!free) continue;
+                ShowBorn(AddBig(NextBig(), r, at, Quaternion.LookRotation(way)));
+                HoldBig(t, Time.time);
+                return;
+            }
+        }
+
+        // A click: off it goes, the way its player looks.
+        void PushOff(Thrower t)
+        {
+            var b = t.roll;
+            if (b == null) return;
+            Vector3 front = t.pawn.Facing, look = t.seat != null ? Flat(t.seat.Aim) : front;
+            Vector3 way = look.sqrMagnitude > 0.01f && Vector3.Dot(look.normalized, front) > 0.3f ? look.normalized : front;
+            LetGo(t);
+            float fast = Mathf.Lerp(KickLight, KickHeavy, Mathf.InverseLerp(SnowRules.HeapRadius, SnowRules.MostRadius, b.round[0]));
+            b.body.linearVelocity = way * fast + Vector3.up * KickUp;
+            b.body.angularVelocity = Vector3.Cross(Vector3.up, way) * (fast / b.round[0]);
+            b.was = b.body.linearVelocity;
+            b.kicker = t.pawn;
+            b.kickedAt = Time.time;
+        }
+
+        // ------------------------------------------------------------------ every physics step (the PC that simulates the yard)
+
+        void StepBigs(float dt)
+        {
+            float now = Time.time;
+            Bumps(now);
+            foreach (var t in throwers) HoldBig(t, now);
+            stepping.Clear();
+            stepping.AddRange(bigs);
+            foreach (var b in stepping)
+            {
+                if (b.gone) continue;
+                if (b.count == 1) Loose(b, now, dt); else Stand(b, now);
+            }
+        }
+
+        void Loose(Big b, float now, float dt)
+        {
+            Vector3 before = b.at;
+            b.at = b.body.position;
+            b.turn = b.body.rotation;
+            if (b.at.y < L.WaterTopY) { Burst(b, Vector3.up); return; }
+            if (b.by != null) Steer(b, b.by, dt);
+            b.was = b.body.linearVelocity;
+            float gone = Mathf.Min(Flat(b.at - before).magnitude, 0.2f), r = b.round[0];
+            if (b.held || b.was.sqrMagnitude > 0.0025f) bigsChanged = now;
+            if (b.held) b.touched = now;
+            if (gone > 1e-4f && YardSnowField.Enough(b.at - Vector3.up * r)) b.round[0] = SnowRules.Grown(r, gone);
+            else if (now - b.touched > LiesFor)
+            {
+                b.round[0] = r - MeltRate * dt;
+                bigsChanged = now;
+                if (b.round[0] < MeltedAt) { RemoveBig(b); return; }
+            }
+            if (Mathf.Abs(b.round[0] - b.shells[0].radius) > 0.001f) Shape(b);
+            if (b.by != null) Stack(b, b.by, now, dt);
+        }
+
+        // Before whoever rolls it, turning as a ball that size does going so fast.
+        void Steer(Big b, Thrower t, float dt)
+        {
+            var pawn = t.pawn;
+            Vector3 front = pawn.Facing, miss = Flat(pawn.Hips.position + front * (b.round[0] + Apart) - b.at), v = b.body.linearVelocity;
+            Vector3 want = Vector3.ClampMagnitude(Flat(pawn.Hips.linearVelocity) + miss * RollPull, RollFast);
+            v += Vector3.ClampMagnitude(want - Flat(v), RollPush * dt);
+            b.body.linearVelocity = v;
+            b.body.angularVelocity = Vector3.Cross(Vector3.up, Flat(v)) / b.round[0];
+            // It hangs back, against a wall or somebody: its roller does not walk into it.
+            t.play.Stuck = Mathf.Clamp01((Vector3.Dot(miss, front) - 0.07f) / 0.13f);
+        }
+
+        // Pushed against another one for a moment: the smaller goes up on the larger. One that already carries another takes a
+        // third whatever its size (it is trimmed to its place: SnowRules.OnTop).
+        void Stack(Big b, Thrower t, float now, float dt)
+        {
+            Big on = null;
+            foreach (var o in bigs)
+            {
+                if (o == b || o.held || o.count >= SnowRules.MostStacked || Mathf.Abs(o.at.y - o.round[0] - b.at.y + b.round[0]) > 0.5f) continue;
+                Vector3 to = Flat(o.at - b.at);
+                if (to.magnitude - o.round[0] - b.round[0] > 0.05f || Vector3.Dot(to.normalized, t.pawn.Facing) < 0.3f) continue;
+                on = o;
+                break;
+            }
+            if (on == null) { b.against = 0f; return; }
+            if ((b.against += dt) < StackAfter) return;
+            bool under = on.count == 1 && b.round[0] > on.round[0] * 1.02f;
+            PutOn(under ? b : on, under ? on : b, t.pawn);
+            t.play.Hands.Done();
+        }
+
+        void PutOn(Big low, Big top, RagdollPawn maker)
+        {
+            if (low.by != null) LetGo(low.by);
+            if (top.by != null) LetGo(top.by);
+            Vector3 from = top.at;
+            Quaternion rolled = top.turn;
+            float size = top.round[0];
+            low.at = low.count == 1 ? low.body.position : low.at;
+            if (low.count == 1)
+            {
+                // It looks at whoever made it.
+                Vector3 way = Flat(maker.Hips.position - low.at);
+                low.rolled = low.turn;
+                low.turn = Quaternion.LookRotation(way.sqrMagnitude > 0.01f ? way.normalized : -maker.Facing);
+            }
+            low.round[low.count] = SnowRules.OnTop(size, low.round[low.count - 1]);
+            low.count++;
+            low.last = top.id;
+            low.hits = 0;
+            low.black = maker.Team == Teams.Black;
+            low.piece = maker.Piece;
+            low.touched = Time.time;
+            RemoveBig(top);
+            Shape(low);
+            Put(low, low.at, low.turn);
+            ShowHop(low, from, rolled, size);
+        }
+
+        // A snowman stands there; somebody comes flying into it, or it owes somebody a ball.
+        void Stand(Big b, float now)
+        {
+            if (Crashed(b, out Vector3 way)) { Burst(b, way); return; }
+            if (b.hits > 0 && now - b.touched > HitsForgotten) { b.hits = 0; bigsChanged = now; }
+            if (b.foe != null && now >= b.throwAt) ThrowBack(b);
+        }
+
+        bool Crashed(Big b, out Vector3 way)
+        {
+            way = Vector3.zero;
+            foreach (var t in throwers)
+            {
+                var p = t.pawn;
+                if (p == null || p.Hips == null || !p.isActiveAndEnabled) continue;
+                if (t.seat != null && t.seat.Vehicle.Active)
+                {
+                    var cart = t.seat.Vehicle.Model;
+                    if (cart == null || Mathf.Abs(t.seat.Vehicle.Speed) < 3.2f) continue;
+                    way = cart.forward * t.seat.Vehicle.Speed;
+                    if (Reaches(b, new Vector3(cart.position.x, Mathf.Min(cart.position.y, b.at.y + 0.3f), cart.position.z) + way * 0.1f, 0.75f)) return true;
+                    continue;
+                }
+                if ((t.seat != null && t.seat.Mounted) || (!p.Diving && !p.SkillDashing && p.State != PawnState.Ragdoll)) continue;
+                way = p.Hips.linearVelocity;
+                if (Flat(way).sqrMagnitude < CrashFrom * CrashFrom) continue;
+                if (Reaches(b, p.Hips.position + way * 0.04f, 0.36f) || Reaches(b, p.bodies[(int)BodyId.Head].position + way * 0.04f, 0.3f)) return true;
+            }
+            foreach (var e in course.Eagles)
+            {
+                if (e == null || e.Velocity.sqrMagnitude < 25f || !Reaches(b, e.transform.position + Vector3.up * 0.4f, 0.9f)) continue;
+                way = e.Velocity * 0.5f;
+                return true;
+            }
+            return false;
+        }
+
+        // What the loose balls ran into in the last physics step, by how fast they were before it.
+        void Bumps(float now)
+        {
+            foreach (var m in bumps)
+            {
+                var b = m.big;
+                if (b.gone || b.count > 1 || m.with == null) continue;
+                if (RagdollPawn.ColliderOwner.TryGetValue(m.with, out var who) && who != null)
+                {
+                    b.touched = now;
+                    Bowl(b, who, now);
+                    continue;
+                }
+                if (b.by != null || b.was.sqrMagnitude < BallBreaks * BallBreaks) continue;
+                var other = OfBody(m.body);
+                if (other != null)
+                {
+                    if (other.count < SnowRules.SnowmanFrom) continue;   // two loose ones knock together
+                    Burst(other, b.was);
+                    b.body.linearVelocity = b.was * 0.8f;                // and it rolls on
+                    continue;
+                }
+                if ((m.body == null || m.body.isKinematic) && Mathf.Abs(Vector3.Dot(b.was, m.normal)) > WallBreaks) Burst(b, m.normal * 2f);
+            }
+            bumps.Clear();
+        }
+
+        // A ball sent off, or rolling down a slope, runs into somebody.
+        void Bowl(Big b, RagdollPawn who, float now)
+        {
+            if (b.by != null || (who == b.kicker && now - b.kickedAt < KickerSpared) || !byPawn.TryGetValue(who, out var t)) return;
+            if (who.NetworkPuppet || now < t.bowledUntil || (t.seat != null && (t.seat.Mounted || t.seat.Safe))) return;
+            Vector3 way = Flat(b.was);
+            float fast = way.magnitude;
+            if (fast < BowlFrom || Vector3.Dot(way, Flat(who.Hips.position - b.at)) < 0f) return;
+            t.bowledUntil = now + BowlAgain;
+            who.TakeHit(way / fast * Mathf.Min(fast * 0.5f, 4f) + Vector3.up * 1.4f, BowlDown, 0f, true);
+            b.body.linearVelocity = new Vector3(way.x * 0.8f, b.body.linearVelocity.y, way.z * 0.8f);
+            if (t.seat == null) course.Bots?.HitBySnow(who, b.kicker);
+        }
+
+        // ------------------------------------------------------------------ a snowman under fire (the PC that simulates the yard)
+
+        void HitBig(Big b, Ball ball)
+        {
+            b.touched = bigsChanged = Time.time;
+            if (b.count < SnowRules.SnowmanFrom || ball.by == null) return;   // (another snowman's ball does it no harm)
+            b.hits += ball.stone ? SnowRules.StoneCounts : 1;
+            b.foe = ball.by;
+            b.throwAt = Time.time + BackAfter;
+            Vector3 way = ball.speed.normalized;
+            if (b.hits < SnowRules.HeadOff) { ShowShake(b, way); return; }
+            // Off comes its head: a loose ball again.
+            int top = b.count - 1;
+            float r = b.round[top];
+            Vector3 at = Middle(b, top);
+            b.count--;
+            b.hits = 0;
+            if (b.count == 1) Put(b, b.at, b.rolled);   // as it had rolled: nothing of it turns
+            Shape(b);
+            var head = AddBig(NextBig(), r, at + Vector3.up * 0.03f, b.turn);
+            head.last = b.id;
+            Vector3 off = Flat(way).normalized;
+            head.body.linearVelocity = off * 2.4f + Vector3.up * 1.7f;
+            head.body.angularVelocity = Vector3.Cross(Vector3.up, off) * 6f;
+            ShowHeadOff(b, at, r, way);
+        }
+
+        // Its arm comes over: a ball at whoever hit it, a little ahead of somebody running and not very exact.
+        void ThrowBack(Big b)
+        {
+            var foe = b.foe;
+            b.foe = null;
+            if (foe == null || foe.Hips == null || !foe.isActiveAndEnabled) return;
+            int top = b.count - 1;
+            Vector3 head = Middle(b, top), way = Flat(foe.Hips.position - head);
+            float far = way.magnitude;
+            if (far > BackRange || far < b.round[0] + 0.3f) return;
+            way /= far;
+            Vector3 from = head + way * (b.round[top] + L.SnowballRadius * 1.7f) + Vector3.up * (b.round[top] * 0.35f);
+            Vector3 aim = foe.Hips.position + Vector3.up * 0.25f + Flat(foe.Hips.linearVelocity) * (far / L.SnowSpeed * 0.75f) + Random.insideUnitSphere * (0.05f + far * 0.022f);
+            var ball = Launch(++nextBall, null, from, Towards(from, aim, way), 0f);
+            course.Net?.SendSnow(new SnowNote { kind = SnowNote.Throw, ball = ball.id, who = 0, at = from, way = ball.speed });
+        }
+
+        void Burst(Big b, Vector3 way)
+        {
+            if (b.gone) return;
+            ShowBurst(b, way);
+            RemoveBig(b);
+        }
+
+        // ------------------------------------------------------------------ on the other PCs
+
+        /// <summary>Everything big that lies or stands here, for the other PCs (YardNet).</summary>
+        public void CaptureBigs(List<BigNet> into)
+        {
+            into.Clear();
+            foreach (var b in bigs)
+                into.Add(new BigNet
+                {
+                    id = b.id, last = b.last, count = (byte)b.count, hits = (byte)Mathf.Clamp(b.hits, 0, 15), held = b.held, black = b.black, piece = b.piece,
+                    r0 = b.round[0], r1 = b.count > 1 ? b.round[1] : 0f, r2 = b.count > 2 ? b.round[2] : 0f, at = b.at, turn = b.turn,
+                });
+        }
+
+        /// <summary>What the PC that simulates the yard said of them at the moment drawn, and at the next one it told of, and how far
+        /// it is between the two. Quiet: as it is, without a sight or a sound of how it came about.</summary>
+        public void ShowBigs(List<BigNet> now, List<BigNet> next, float share, bool quiet)
+        {
+            for (int i = bigs.Count - 1; i >= 0; i--)
+            {
+                var b = bigs[i];
+                if (Find(now, b.id) >= 0) continue;
+                // Not there any more: up on another one, melted, or in pieces.
+                bool up = false;
+                foreach (var n in now)
+                {
+                    var low = n.last == b.id ? ById(n.id) : null;
+                    if (low == null || n.count <= low.count) continue;
+                    up = true;
+                    low.from = b.at;
+                    low.fromTurn = b.turn;
+                    low.fromSize = b.round[0];
+                }
+                if (!up && !quiet && b.round[0] > MeltedAt * 1.3f) ShowBurst(b, Vector3.up);
+                RemoveBig(b);
+            }
+            foreach (var n in now)
+            {
+                var b = ById(n.id);
+                bool fresh = b == null;
+                if (fresh) b = AddBig(n.id, n.r0, n.at, n.turn);
+                int was = b.count, hits = b.hits;
+                float topSize = b.round[was - 1];
+                Vector3 topAt = Middle(b, was - 1);
+                if (!fresh && was == 1 && n.count > 1) b.rolled = b.turn;
+                b.count = Mathf.Clamp(n.count, 1, SnowRules.MostStacked);
+                b.hits = n.hits;
+                b.last = n.last;
+                b.held = n.held;
+                b.black = n.black;
+                b.piece = n.piece;
+                bool changed = fresh || b.count != was || Mathf.Abs(b.round[0] - n.r0) > 0.001f || b.round[1] != n.r1 || b.round[2] != n.r2;
+                b.round[0] = n.r0;
+                b.round[1] = n.r1;
+                b.round[2] = n.r2;
+                int k = Find(next, n.id);
+                bool on = k >= 0 && next[k].count == n.count;
+                Put(b, on ? Vector3.Lerp(n.at, next[k].at, share) : n.at, on ? Quaternion.Slerp(n.turn, next[k].turn, share) : n.turn);
+                if (changed) Shape(b);
+                if (quiet) continue;
+                if (fresh && ById(n.last) == null) ShowBorn(b);
+                if (fresh) continue;
+                if (b.count > was) ShowHop(b, b.from, b.fromTurn, b.fromSize);
+                else if (b.count < was) ShowHeadOff(b, topAt, topSize, Vector3.zero);
+                else if (b.hits > hits) ShowShake(b, Vector3.zero);
+            }
+        }
+
+        static int Find(List<BigNet> list, ushort id)
+        {
+            for (int i = 0; i < list.Count; i++) if (list[i].id == id) return i;
+            return -1;
+        }
+
+        /// <summary>This PC simulates the yard from now on, or another one does: they stay where they are, and nobody holds one.</summary>
+        public void BigsChangeHands()
+        {
+            foreach (var t in throwers) LetGo(t);
+            bumps.Clear();
+            foreach (var b in bigs)
+            {
+                b.held = false;
+                b.by = null;
+                b.foe = null;
+                b.was = Vector3.zero;
+                b.touched = Time.time;
+                Shape(b);
+            }
+            bigsChanged = Time.time;
+        }
+    }
+
+    /// <summary>What a big snowball's body meets, told to YardSnow (which works on it in its own physics step, not in here).</summary>
+    public sealed class YardSnowTouch : MonoBehaviour
+    {
+        public System.Action<Collision> Met;
+
+        void OnCollisionEnter(Collision c) => Met?.Invoke(c);
+    }
+}
