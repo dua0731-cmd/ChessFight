@@ -75,17 +75,67 @@ def put_body(scene, points, faces, stripes, weights, normals):
             cluster.children[at:at] = [Node(b"Indexes", np.array(ids, "<i4")), Node(b"Weights", np.array(much, "<f8"))]
 
 
-def put_mark(scene, name, at):
-    """An empty node at a point of the body, for the game's baker to read (PieceModelBaker). One that is there already is moved."""
-    _, _, body = body_of(scene)
+def put_mark(scene, name, at, under=None):
+    """An empty node at a point of the body, for the game's baker to read (PieceModelBaker), or of another node. One that is there
+    already is moved."""
     mark = scene.model(name)
     if mark is None:
         mark = scene.model("Armature").copy()          # an empty node as well
         mark[1] = name.encode() + b"\0\1Model"
         scene.add(mark)
-        scene.link(mark, body)
+        scene.link(mark, under or body_of(scene)[2])
+    _put(mark, at)
+
+
+def _put(node, at):
     for (line, _), value in zip(Motion.PARTS, (at, (0, 0, 0), (1, 1, 1))):
-        mark.set_setting(line, *value)
+        node.set_setting(line, *value)
+
+
+# ---------------------------------------------------------------- bones of the body's own
+
+def add_node(scene, name, like, over):
+    """The node of one more bone, made as the bone `like` is and hung on another node."""
+    new, shape = like.copy(), scene.under(like, b"NodeAttribute")[0].copy()
+    new[1], shape[1] = name.encode() + b"\0\1Model", name.encode() + b"\0\1NodeAttribute"
+    scene.link(scene.add(new), over)
+    scene.link(scene.add(shape), new)
+    return new
+
+
+def add_cluster(scene, node, like, rest, body_rest):
+    """That bone's hold on the body, made as another's is and still empty, and its place in the bind pose. rest, body_rest: where
+    the bone and the body are at rest, 4 x 4 in the file's space."""
+    cluster = like.copy()
+    cluster[1] = node.label.encode() + b"\0\1SubDeformer"
+    cluster.drop(b"Indexes")
+    cluster.drop(b"Weights")
+    cluster.put(b"Transform", (np.linalg.inv(rest) @ body_rest).T.ravel())
+    cluster.put(b"TransformLink", rest.T.ravel())
+    scene.link(scene.add(cluster), body_of(scene)[1])
+    scene.link(node, cluster)
+    pose, = scene.of(b"Pose")
+    entry = pose.all(b"PoseNode")[-1].copy()
+    entry.child(b"Node")[0] = np.int64(node.id)
+    entry.put(b"Matrix", rest.T.ravel())
+    pose.children.append(entry)
+    pose.put(b"NbPoseNodes", len(pose.all(b"PoseNode")))
+
+
+def put_bone(scene, name, over, root, tip):
+    """A bone of the body's own that hangs on another (named without "mixamorig:"), turned as that one is, from one point of the
+    body to another: an empty node Name + Tip marks its end. No film moves it; the game does. One that is there stays."""
+    if scene.model(name):
+        return
+    above, held = scene.model("mixamorig:" + over), clusters_of(scene, body_of(scene)[1])[over]
+    to_above, above_rest = bind(held)
+    inside = lambda p: (to_above @ np.append(p, 1.))[:3]
+    step = np.eye(4)
+    step[:3, 3] = inside(root)
+    bone = add_node(scene, name, above, above)
+    _put(bone, inside(root))
+    add_cluster(scene, bone, held, above_rest @ step, above_rest @ to_above)
+    put_mark(scene, name + "Tip", inside(tip) - inside(root), bone)
 
 
 # ---------------------------------------------------------------- where things are

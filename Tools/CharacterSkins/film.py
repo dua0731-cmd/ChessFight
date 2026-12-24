@@ -10,7 +10,7 @@ import numpy as np
 
 import bishop
 import pawn
-from fbxbody import Motion, angles, bind, body_of, clusters_of
+from fbxbody import Motion, add_cluster, add_node, angles, bind, body_of, clusters_of
 from skin import ramp, unit
 
 # The pawn's left arm at rest, in the body's own space.
@@ -67,18 +67,9 @@ class Film:
             near = angles(m[:3, :3] / size, near)
             keys[f] = m[:3, 3], near, size
 
-        def label(kind):
-            return name.encode() + b"\0\1" + kind
-
-        new = like.copy()
-        new[1] = label(b"Model")
+        new = add_node(scene, name, like, self.armature)
         for (line, _), value in zip(Motion.PARTS, keys[0]):
             new.set_setting(line, *value)
-        scene.add(new)
-        scene.link(new, self.armature)
-        shape = scene.under(like, b"NodeAttribute")[0].copy()
-        shape[1] = label(b"NodeAttribute")
-        scene.link(scene.add(shape), new)
 
         layer, = scene.of(b"AnimationLayer")
         for k, (line, _) in enumerate(Motion.PARTS):
@@ -98,21 +89,7 @@ class Film:
                 scene.add(curve)
                 scene.link(curve, moves, part)
 
-        rest = self.armature_rest @ still
-        cluster = self.clusters["LeftForeArm"].copy()
-        cluster[1] = label(b"SubDeformer")
-        cluster.drop(b"Indexes")
-        cluster.drop(b"Weights")
-        cluster.put(b"Transform", (np.linalg.inv(rest) @ self.body_rest).T.ravel())
-        cluster.put(b"TransformLink", rest.T.ravel())
-        scene.add(cluster)
-        scene.link(cluster, self.skin)
-        scene.link(new, cluster)
-        entry = self.pose.all(b"PoseNode")[-1].copy()
-        entry.child(b"Node")[0] = np.int64(new.id)
-        entry.put(b"Matrix", rest.T.ravel())
-        self.pose.children.append(entry)
-        self.pose.put(b"NbPoseNodes", len(self.pose.all(b"PoseNode")))
+        add_cluster(scene, new, self.clusters["LeftForeArm"], self.armature_rest @ still, self.body_rest)
 
 
 def pawn_arms(scene):

@@ -1,4 +1,4 @@
-"""Puts the pawn's and the bishop's new bodies into the game's FBX files.
+"""Puts the pawn's, the bishop's and the knight's new bodies into the game's FBX files.
 
     python Tools/CharacterSkins/make.py                    writes into Assets, from the repository's root or anywhere else
     python Tools/CharacterSkins/make.py --out <folder>     leaves Assets alone and writes the files there
@@ -15,14 +15,16 @@ import numpy as np
 
 import bishop
 import film
+import knight
 import pawn
-from fbxbody import body_of, put_body, put_mark
+from fbxbody import body_of, put_body, put_bone, put_mark
 from fbxfile import Scene
 from normals import corner_normals
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets")
 PAWN_FILMS = "CoverEyes", "FistPump", "HopDance", "March", "Tantrum"
 BISHOP_FILMS = "Dance", "Fury", "Glide", "Spill", "Taunt"
+KNIGHT_FILMS = "Dance", "Fury", "Hay", "Joust", "LJump"
 
 # Pawn.fbx stays as it is: RagdollLabBuilder measures the ragdoll's joints and colliders on its separate parts.
 PAWN_SKIN, PAWN_SKIN_ID = "Art/Pawn/PawnSkin.fbx", "7d0f3b52c6f94a0fb1a6e3c98d24175e"
@@ -84,15 +86,18 @@ def make_pawn(place):
         write(skin, path, place(path), film.pawn_arms, bones)
 
 
-def make_bishop(place):
-    def marks(scene):
-        for side, mirror in (("Left", 1), ("Right", -1)):
-            for name, at in (("Shoulder", bishop.SHOULDER), ("Wrist", bishop.WRIST), ("Foot", bishop.FOOT)):
-                put_mark(scene, f"Mark{side}{name}", at * [mirror, 1, 1])
+def marks(scene, piece):
+    """Where the arms leave the body, where the hands begin and what the boots turn about."""
+    for side, mirror in (("Left", 1), ("Right", -1)):
+        for name, at in (("Shoulder", piece.SHOULDER), ("Wrist", piece.WRIST), ("Foot", piece.FOOT)):
+            put_mark(scene, f"Mark{side}{name}", at * [mirror, 1, 1])
 
-    write(bishop.build(), "Art/Pieces/Bishop/Bishop_Rigged.fbx", place("Art/Pieces/Bishop/Bishop_Rigged.fbx"), marks)
-    skin, rush = bishop.build(pawn_rush=True), "Art/PawnRushRig/Bishop_Rigged_PawnRush.fbx"
-    write(skin, rush, place(rush), marks)
+
+def make_bishop(place):
+    still, rush = "Art/Pieces/Bishop/Bishop_Rigged.fbx", "Art/PawnRushRig/Bishop_Rigged_PawnRush.fbx"
+    write(bishop.build(), still, place(still), lambda scene: marks(scene, bishop))
+    skin = bishop.build(pawn_rush=True)
+    write(skin, rush, place(rush), lambda scene: marks(scene, bishop))
     faces = {part + side: bone + side for part, bone in (("eye", "Eye"), ("glint", "Star"), ("cheek", "Cheek")) for side in "LR"}
     bones = film_bones(skin, own("Arm", "Hand"), faces)
     for name in BISHOP_FILMS:
@@ -100,11 +105,31 @@ def make_bishop(place):
         write(skin, path, place(path), film.bishop_hands, bones)
 
 
-PIECES = {"pawn": make_pawn, "bishop": make_bishop}
+def make_knight(place):
+    def mane(scene):
+        for k, (root, tip) in enumerate(knight.MANE):
+            put_bone(scene, f"Mane{k + 1}", "Head", root, tip)
+
+    def still(scene):
+        marks(scene, knight)
+        mane(scene)
+
+    shared, rush = "Art/Pieces/Knight/Knight_Rigged.fbx", "Art/PawnRushRig/Knight_Rigged_PawnRush.fbx"
+    write(knight.build(), shared, place(shared), still)
+    skin = knight.build(pawn_rush=True)
+    write(skin, rush, place(rush), still)
+    faces = {part + side: bone + side for part, bone in (("eye", "Eye"), ("glint", "Eye"), ("brow", "Brow"), ("cheek", "Cheek"))
+             for side in "LR"}
+    for name in KNIGHT_FILMS:        # its arms and hands stay together in them: they need no bones of their own
+        path = f"Resources/Emotes/Knight/KnightEmote_{name}.fbx"
+        write(skin, path, place(path), mane, film_bones(skin, {}, faces))
+
+
+PIECES = {"pawn": make_pawn, "bishop": make_bishop, "knight": make_knight}
 
 if __name__ == "__main__":
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ask.add_argument("pieces", nargs="*", choices=[*PIECES, []], help="pawn, bishop (default: both)")
+    ask.add_argument("pieces", nargs="*", choices=[*PIECES, []], help="pawn, bishop, knight (default: all)")
     ask.add_argument("--out", help="a folder to write to instead of Assets")
     given = ask.parse_args()
     for piece in given.pieces or PIECES:
