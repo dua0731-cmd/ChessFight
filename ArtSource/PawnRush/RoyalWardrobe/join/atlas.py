@@ -19,9 +19,23 @@ import soup as S
 
 #            piece: how wide its picture is in there
 GROUPS = {
-    "cloth": dict(gown=1024, robe=1024, uniform=1024, coat=1024, mantle=1024, crown=512, mitre=512, pearl_crown=512, hat_box=512),
-    "wall": dict(crown_cap=512),
-    "things": dict(great_crown=1024),
+    "cloth": dict(gown=1024, robe=1024, uniform=1024, coat=1024, mantle=1024, curtain=1024, crown=512, mitre=512, pearl_crown=512, hat_box=512),
+    "wall": dict(crown_cap=512, door=512, pillar=512, beam=512, window=512, arch=512, closet=512, baluster=256, newel=256, stand=256, ring_half=256),
+    "things": dict(
+        great_crown=1024,
+        chest_end=512,
+        chest_mid=512,
+        lid_end=512,
+        lid_mid=512,
+        chandelier_stem=512,
+        chandelier_arm=512,
+        shear_blade=512,
+        shear_handle=512,
+        hanger=256,
+        rod=128,
+        ball=128,
+        strap=128,
+    ),
 }
 FAR = 256  # every far copy's picture, unless the maker's far_px is smaller
 
@@ -89,7 +103,7 @@ def pack(name):
     for n in names:
         p, s, (x, y) = K.part(n), sizes[n], at[n]
         full = p.far_base if far else p.near_base
-        pic = spread_out(full, covered(p.far if far else p.near, full.shape[0]))
+        pic = spread_out(full, covered(p.far if far else p.near, full.shape[0]) & (full.max(-1) > 3))  # black: the baker did not get there
         pic = _fit(pic, s)
         base[y : y + s, x : x + s] = np.dstack([pic, C.gloss(pic)])
         if not far:

@@ -189,7 +189,7 @@ import parts as T  # noqa: E402
 DOOR = (1.95, 3.85)  # width, height
 ROD = (3.0, 1.0)  # length, diameter
 BALUSTER = 1.0  # height
-PILLAR = (1.36, 14.2)  # the shaft's width, the height
+PILLAR = (1.42, 14.2)  # the shaft's width, the height
 HAT_BOX = (2.1, 1.25)  # diameter, height
 # and the way's machines (course.py)
 LAMP, CUP = (0.5, 1.6), (0.5, 0.2)  # a post with its cup, the cup alone: diameter, height
@@ -204,37 +204,249 @@ BOLSTER = (3.6, 0.5)  # length, thickness
 SCEPTER_HEAD, SCEPTER_SHAFT = 1.6, 2.0  # how far the shaft on the orb reaches from the orb's middle; the length of a stretch of the shaft
 MAID = 16.5  # height
 TASSEL = 1.0  # height
-CAB = dict(sources=("wardrobe",), straight=True)
 
 
-def slab(s, x=None, y=None, z=None):
-    for axis, r in enumerate((x, y, z)):
-        if r is not None:
-            s = s.slab(axis, *r)
-    return s
+FLAT = dict(straight=True)
 
 
-def doubled(s, at, left=True):
-    """one half of a symmetrical piece and its mirror image, about x = at; zero there"""
-    h = shift(s, (-at, 0, 0)).cut(0, 0, -1 if left else 1)
-    return h + h.mirrored()
+def steps(s, axis, at, to):
+    """a piece-wise change of size along one axis (parts.spread): what lies between two of its planes is stretched evenly"""
+    return T.spread(s, axis, list(at), list(to))
 
 
-@piece(420, 90, 512, 128, **CAB)
+@piece(380, 90, 512, 128, **FLAT)
 def door(p):
-    """a cupboard's door with its share of the frame, 1.95 x 3.85 m. Zero: the middle of its foot, on the cupboard's face"""
-    s = slab(p.soup, x=(-0.1, 2.17), y=(0.95, 4.7), z=(-0.2, 9))
-    lo, hi = s.box()
-    s = shift(s, (-1.035, -lo[1], 0))
-    s = scaled(s, (1.95 / 2.27, 3.85 / (hi - lo)[1], 1))
-    return shift(T.spread(s, 2, [-0.2, 1.5, 2.4], [-1.0, 0, 0.3]).cut(2, -0.15, 1), (0, 0, 0))
+    """a cupboard's door, its knob on the right. Zero: the middle of its foot, on the cupboard's face"""
+    lo, hi = p.soup.box()
+    s = shift(p.soup, (-(lo + hi)[0] / 2, -lo[1], -0.12))
+    return scaled(s, (DOOR[0] / (hi - lo)[0], DOOR[1] / (hi - lo)[1], 1)).cut(2, -0.15, 1)
 
 
-@piece(420, 90, 512, 128, **CAB)
+@piece(300, 70, 512, 128, **FLAT)
 def pillar(p):
-    s = doubled(slab(p.soup, x=(-6.6, -4.93), y=(-1, 13.05), z=(-1.7, 9)), -5.68)
-    s = T.spread(s, 1, [0, 1.2, 4.4, 5.4, 12.3, 13.1], [0, 1.15, 4.6, 5.55, 13.4, 14.2])
-    return T.spread(s, 2, [-1.7, 1.4, 2.3], [-1.5, -0.5, 0.33])
+    """its front half; only the shaft is stretched. Zero: the middle of its foot"""
+    s = steps(p.soup, 1, (0, 0.64, 4.03, 4.5), (0, 0.95, PILLAR[1] - 0.75, PILLAR[1]))
+    return scaled(s, (PILLAR[0] / 0.87, 1, 1.36)).cut(2, 0.0, 1)
+
+
+@piece(160, 44, 512, 128, **FLAT)
+def beam(p):
+    """a stretch of the moulded beam, 3.2 m long about x = 0, 1 high and 1 deep, without its ends and its back"""
+    s = p.soup.slab(0, -1.6, 1.6)
+    lo, hi = s.box()
+    return scaled(shift(s, (0, -lo[1], -lo[2])), (1, 1 / (hi - lo)[1], 1 / (hi - lo)[2])).cut(2, 0.03, 1)
+
+
+@piece(170, 84, 256, 64, reach=0.06)
+def baluster(p):
+    return stood(p.soup, tall=BALUSTER)
+
+
+@piece(240, 100, 256, 64, reach=0.06)
+def newel(p):
+    return stood(p.soup, 0.62, 1.85, 0.62)
+
+
+@piece(420, 110, 512, 128, **FLAT)
+def arch(p):
+    """round an opening of the upper storey (5.2 m wide, its half round from 4.8 m up), a little proud of its edge. Zero: the middle of its foot"""
+    spring, r = 5.2, ((0, 2.08, 2.16, 2.96, 3.04, 3.14, 4.0), (0, 2.50, 2.54, 3.12, 3.17, 3.28, 4.14))
+
+    def bend(q):
+        x, y = q[:, 0], q[:, 1] - spring
+        a, b = np.arctan2(np.maximum(y, 0), x), np.interp(np.hypot(x, np.maximum(y, 0)), *r)
+        return np.stack([b * np.cos(a), np.where(y > 0, 4.8 + b * np.sin(a), q[:, 1] * 4.8 / spring), q[:, 2] * 0.55], 1)
+
+    return p.soup.moved(bend).cut(2, -0.2, 1)
+
+
+@piece(900, 220, 512, 128, **FLAT)
+def window(p):
+    """in the same opening, without its back. Zero: the middle of its foot"""
+    s = steps(p.soup, 1, (0, 4.53, 7.4), (0, 4.8, 7.42))
+    return scaled(s, (2.62 / 2.87, 1, 0.42)).cut(2, -0.06, 1)
+
+
+@piece(1500, 360, 1024, 256)
+def curtain(p):
+    """drawn to the sides, in the same opening (closed as it is: cut open, it would not become light)"""
+    return scaled(steps(p.soup, 1, (0, 5.0, 7.4), (0, 4.85, 7.42)), (1.06, 1, 0.8))
+
+
+@piece(500, 140, 256, 128)
+def hanger(p):
+    """its shoulders' foot at zero, its hook over a bar 1.55 m higher: the stem is stretched"""
+    s = steps(p.soup, 1, (0, 0.55, 0.62, 1.1), (0, 0.38, 1.16, 1.60))
+    return scaled(s, (1.52 / 1.82, 1, 0.9))
+
+
+@piece(360, 100, 512, 128, **FLAT)
+def closet(p):
+    """the frame of a closet one climbs out of: 4.4 x 2.2 m clear, a thin head, hardly before the storey's face. Zero: the middle of its foot"""
+    s = steps(p.soup, 1, (0, 1.97, 2.5), (0, 2.2, 2.4))
+    return scaled(steps(s, 0, (-3.245, -2.57, 2.57, 3.245), (-2.55, -2.2, 2.2, 2.55)), (1, 1, 0.41)).cut(2, -0.06, 1)
+
+
+# ---------------------------------------------------------------- the jewel chests and their lids: an end and a stretch of the middle
+
+CHEST = 3.5 / 5.39  # the model is wider and longer than the game's chests
+
+
+def turned(s, m):
+    """turned by a matrix of whole quarter turns"""
+    m = np.float32(m)
+    assert np.isclose(np.linalg.det(m), 1)
+    return S.Soup(s.P @ m.T, s.N @ m.T, s.UV)
+
+
+def box(p, x0, x1):
+    """a stretch of the chest's length, now along z (its east end toward the viewer), its heights the rules' ones, without the filling that shows as its floor"""
+    k = colours(p, p.soup)
+    floor = (k.min(1) > 150) & (k[:, 2] > 0.6 * k[:, 0]) & (p.soup.N.mean(1)[:, 1] > 0.5)
+    s = p.soup.pick(~floor).slab(0, x0, x1)
+    s = steps(s, 1, (0, 3.83, 6.97, 7.75, 8.5), (0, 4.0, CHEST_FLOOR, CHEST_RIM, 8.4))
+    s = scaled(turned(s, [[0, 0, -1], [0, 1, 0], [1, 0, 0]]), (CHEST, 1, CHEST))
+    out, inner = 3.5, 4.4 * CHEST
+    return steps(s, 0, (-out, -inner, -1.65 * CHEST, 1.65 * CHEST, inner, out), (-out, -3.1, -CHEST_OPEN, CHEST_OPEN, 3.1, out))
+
+
+@piece(900, 260, 512, 256, **FLAT)
+def chest_end(p):
+    """zero: the middle of its outer face's foot; it goes back to -CHEST_END"""
+    s = shift(box(p, 10.69 - CHEST_END / CHEST, 11), (0, 0, -10.69 * CHEST))
+    return steps(s, 2, (-CHEST_END, -1.04 * CHEST, 0), (-CHEST_END, -0.45, 0))
+
+
+@piece(420, 120, 512, 128, **FLAT)
+def chest_mid(p):
+    """a gold strap in its middle"""
+    return box(p, -CHEST_MID / 2 / CHEST, CHEST_MID / 2 / CHEST)
+
+
+def dome(p):
+    """the lid the right way up, its length along z, its rim on y = 0"""
+    s = turned(p.soup, [[0, 0, 1], [0, -1, 0], [1, 0, 0]])
+    return scaled(shift(s, (0, 2.5, 0)), (3.5 / 3.095, 2.4 / 2.5, 3.5 / 3.095))
+
+
+@piece(900, 260, 512, 256)
+def lid_end(p):
+    s = dome(p)
+    s = shift(s, (0, 0, -s.box()[1][2])).cut(2, -LID_END, 1)
+    lo, hi = s.box()
+    return scaled(s, (3.5 / hi[0], 2.4 / hi[1], 1))  # as high as the middle where they meet
+
+
+@piece(420, 120, 512, 128)
+def lid_mid(p):
+    """about one of its straps: the half of it toward the lid's middle, and that half's mirror image"""
+    s = shift(dome(p), (0, 0, -2.4 * 3.5 / 3.095)).slab(2, -LID_MID / 2, 0)
+    k = np.float32([1, 1, -1])
+    return s + S.Soup((s.P * k)[:, ::-1], (s.N * k)[:, ::-1], s.UV[:, ::-1])
+
+
+for _f in ("chest_end", "chest_mid"):
+    SPEC[_f]["sources"] = ("chest",)
+for _f in ("lid_end", "lid_mid"):
+    SPEC[_f]["sources"] = ("chest_lid",)
+
+
+# ---------------------------------------------------------------- the chandeliers, the shears
+
+
+@piece(700, 180, 512, 128)
+def chandelier_stem(p):
+    """5.2 m high, zero its foot: only the shaft is stretched"""
+    return steps(p.soup, 1, (0, 1.62, 2.28, 3.0), (0, 1.62, 4.48, 5.2))
+
+
+@piece(260, 80, 512, 128)
+def chandelier_arm(p):
+    """from the stem's axis (zero) out to x 2.36, its candle up"""
+    s = scaled(turned(p.soup, np.diag([-1, 1, -1])), 0.84)
+    lo, hi = s.box()
+    return shift(s, (2.36 - hi[0], -0.535 * 0.84, 0))
+
+
+@piece(400, 120, 512, 128)
+def shear_blade(p):
+    """as it lies in the right arm's frame (RoyalWardrobeRules.Shears.cs): the edge along x .03, from z -2.7 to the tip at -7.6; 1.27 m wide there, .97 here"""
+
+    def lay(q):
+        t = (q[:, 0] + 2.45) / 4.9
+        wide = (0.595 - q[:, 2]) / np.interp(t, [0, 1], [1.19, 0.90])
+        return np.stack([0.03 + wide * np.interp(t, [0, 1], [1.27, 0.97]), -q[:, 1] * 0.4 / 0.45, -2.7 - 4.9 * t], 1)
+
+    return p.soup.moved(lay)
+
+
+@piece(420, 120, 512, 128)
+def shear_handle(p):
+    """the same arm's shank and eye: from z 2.7 to 8.6; the shank beside the middle line, the eye 1.35 m from it"""
+
+    def lay(q):
+        z = q[:, 0] + 2.95 + 2.7
+        t = np.clip((z - 2.7) / 3.0, 0, 1)
+        return np.stack([-0.55 - 0.8 * t - q[:, 2] * np.interp(z, [2.7, 5.2], [1.0, 0.81]), (q[:, 1] - 0.45) * 0.39 / 0.45, z], 1)
+
+    return p.soup.moved(lay)
+
+
+# ---------------------------------------------------------------- small parts cut from the others
+
+
+@piece(48, 20, 128, 64, sources=("chandelier_arm",))
+def rod(p):
+    """a round gold bar along x, 3 m long and 1 thick (its straight stretch before the bowl)"""
+    s = p.soup.slab(0, 0.92, 1.12)
+    lo, hi = s.box()
+    return scaled(shift(s, -(lo + hi) / 2), (ROD[0], ROD[1], ROD[1]) / (hi - lo))
+
+
+@piece(120, 48, 128, 64, sources=("chandelier_stem",))
+def ball(p):
+    """gold, 1 thick: the knob under the bowl, its lower half twice"""
+    s = p.soup.cut(1, 0.145, -1)
+    s = shift(s, (0, -0.145, 0))
+    lo, hi = s.box()
+    s = scaled(s, (1 / (hi - lo)[0], 0.5 / -lo[1], 1 / (hi - lo)[2]))
+    return s + S.Soup((s.P * np.float32([1, -1, 1]))[:, ::-1], (s.N * np.float32([1, -1, 1]))[:, ::-1], s.UV[:, ::-1])
+
+
+@piece(170, 70, 256, 64, sources=("baluster",), reach=0.3)
+def stand(p):
+    """a turned mahogany leg"""
+    return stood(p.soup, STAND[0], STAND[1], STAND[0])
+
+
+@piece(60, 24, 128, 64, sources=("chest",))
+def strap(p):
+    """a gold band, its back on z 0. Zero: its foot"""
+    k = colours(p, p.soup)
+    m = p.soup.P.mean(1)
+    s = p.soup.pick((k[:, 2] < 0.6 * k[:, 0]) & (k[:, 1] > 0.5 * k[:, 0]) & (np.abs(m[:, 0]) < 1.2) & (m[:, 2] > 5.0)).slab(1, 4.1, 7.5)
+    lo, hi = s.box()
+    return scaled(shift(s, (-(lo + hi)[0] / 2, -lo[1], -lo[2])), (STRAP[0] / (hi - lo)[0], STRAP[1] / (hi - lo)[1], 1))
+
+
+@piece(140, 40, 256, 64, sources=("arch",))
+def ring_half(p):
+    """the arch's half round about zero, 1.05 m its inner radius, without its keystone"""
+
+    def small(q):
+        a, r = np.arctan2(q[:, 1] - 5.2, q[:, 0]), np.hypot(q[:, 0], q[:, 1] - 5.2)
+        r = np.interp(r, [0, 2.13, 2.96, 3.2], [0, 1.03, 1.36, 1.38])
+        return np.stack([r * np.cos(a), r * np.sin(a), q[:, 2] * 0.4], 1)
+
+    s = p.soup.cut(1, 5.7, 1).moved(small)  # from over its imposts on; the last bit is stretched down to the middle line
+    a = np.arcsin(0.5 / 2.6)
+
+    def open_(q):
+        t, r = np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1])
+        t = (t - a) / (np.pi - 2 * a) * np.pi
+        return np.stack([r * np.cos(t), r * np.sin(t), q[:, 2]], 1)
+
+    return s.moved(open_).cut(2, 0.0, 1)
 
 
 # ---------------------------------------------------------------- the work
@@ -312,6 +524,9 @@ def make(name):
         d[which + "_base"] = b
         if which == "near":
             d["near_normal"] = held(n)
+    if len(d["far_P"]) > 0.8 * len(d["near_P"]):  # it does not become lighter: the same once more, with a smaller picture
+        d.update({"far_" + k: d["near_" + k] for k in ("P", "N", "UV")})
+        d["far_base"] = np.asarray(Image.fromarray(d["near_base"]).resize((spec["far_px"],) * 2, Image.LANCZOS))
     np.savez(out("kit/" + name + ".npz"), key=_key(name), **d)
     print(
         "%-16s %7d -> %5d and %4d triangles, %.2f x %.2f x %.2f m" % (name, len(s), len(d["near_P"]), len(d["far_P"]), *np.ptp(s.P.reshape(-1, 3), axis=0)),

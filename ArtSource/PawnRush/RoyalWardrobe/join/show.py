@@ -44,7 +44,10 @@ class Show:
             nt.links.new(c.outputs[0], b.inputs["Base Color"])
             if glow:
                 nt.links.new(c.outputs[0], b.inputs["Emission Color"])
-                b.inputs["Emission Strength"].default_value = glow
+                seen, k2 = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeMath")  # it is seen, but lights nothing round it, as in the game
+                k2.operation, k2.inputs[1].default_value = "MULTIPLY", glow
+                nt.links.new(seen.outputs["Is Camera Ray"], k2.inputs[0])
+                nt.links.new(k2.outputs[0], b.inputs["Emission Strength"])
             if base.shape[2] == 4:
                 r = nt.nodes.new("ShaderNodeTexImage")
                 r.image = _image("r%d" % len(self.mats), np.repeat(255 - base[..., 3:], 3, 2), False)

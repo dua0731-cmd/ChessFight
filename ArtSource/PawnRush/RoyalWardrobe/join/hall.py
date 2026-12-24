@@ -41,8 +41,15 @@ def model(f):
 # ---------------------------------------------------------------- tools
 
 
+SPARE = {"rosette", "rosette_flat", "cup", "stand"}  # what a model can do without; one that lacks any other piece is not made at all (made)
+lacking = set()
+
+
 def there(piece):
-    return any(piece in v for v in A.GROUPS.values()) and piece in A.book(A.group_of(piece))[2]
+    if any(piece in v for v in A.GROUPS.values()) and piece in A.book(A.group_of(piece))[2]:
+        return True
+    lacking.add(piece)
+    return False
 
 
 def use(piece, which, at=(0, 0, 0), size=1.0, flip=False, turn=0.0):
@@ -343,7 +350,7 @@ for _n, _w in UPPER.items():
 def rose(which):
     """over the doorway: two windows side by side, a pilaster between them"""
     out = [(m, K.shift(s, (x, 0, 0))) for x, i in ((-3.375, 2), (3.375, 5)) for m, s in windowed(which, 6.75, i)]
-    return out + use("pillar", which, (0, BALCONY, -0.62), (0.92, 8.0 / K.PILLAR[1], 0.92))
+    return out + use("pillar", which, (0, BALCONY, -0.45), (0.92, 8.0 / K.PILLAR[1], 0.92))
 
 
 @model
@@ -373,7 +380,7 @@ MODELS["cornice_750"] = lambda which: cornice(which, 0.75) + [("plaster", F.wall
 @model
 def pilaster(which):
     """over a pier: the upper storey's pilaster and the balustrade's post before it"""
-    return use("pillar", which, (0, BALCONY, -0.62), (0.92, 8.0 / K.PILLAR[1], 0.92)) + use("newel", which, (0, BALCONY, EDGE - 0.17))
+    return use("pillar", which, (0, BALCONY, -0.45), (0.92, 8.0 / K.PILLAR[1], 0.92)) + use("newel", which, (0, BALCONY, EDGE - 0.17))
 
 
 # ---------------------------------------------------------------- the ceiling
@@ -549,8 +556,15 @@ for _n, _w in COVES.items():
     MODELS["cove_" + _n] = lambda which, w=_w: [("mahogany", F.cove(-w / 2, w / 2, COVE_Y, COVE_OUT, COVE_R, "mahogany", 10 if which == "near" else 6))]
 
 
+def whole(maker, which):
+    """what a maker gives; nothing when one of its pieces is not made yet: the grey box stays there, in its plain colours (plain.py)"""
+    lacking.clear()
+    parts = maker(which)
+    return [] if lacking - SPARE else total(parts)
+
+
 def made(name, which):
-    return total(MODELS[name](which))
+    return whole(MODELS[name], which)
 
 
 if __name__ == "__main__":

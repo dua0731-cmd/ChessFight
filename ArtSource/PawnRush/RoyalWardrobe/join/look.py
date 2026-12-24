@@ -9,10 +9,13 @@ import time
 import atlas as A
 import bpy
 import course as W
+import flats as F
 import hall as H
 import numpy as np
 import place as P
+import plain as L
 import tiles
+import tone as C
 from grey import Grey
 from show import Show
 from where import out
@@ -77,11 +80,20 @@ def scene(which="near", keep=None, grey=True, near=None):
         print("no model yet:", ", ".join("%s x%d" % kv for kv in sorted(lacking.items())))
     if grey:
         gone = P.hidden(g, lambda model: model not in lacking)
-        number = {id(o): i for i, o in enumerate(g.objects)}
-        s, kind = g.soup(lambda o: o["shown"] and number[id(o)] not in gone)
-        for k, c in {0: (0.50, 0.485, 0.455), 1: (0.155, 0.145, 0.135), 2: (0.9, 0.12, 0.06)}.items():
-            if (kind == k).any():
-                show.add(s.pick(kind == k), show.material(c, rough=0.9, spec=0.05))
+        have = {}  # the grey pieces without a model, by what they are drawn with
+        for i, o in enumerate(g.objects):
+            if o["mesh"] < 0 or not o["shown"] or i in gone:
+                continue
+            c = L.of(o["name"])
+            s, kind = g.soup(lambda q, o=o: q is o)
+            for k in np.unique(kind):
+                have.setdefault(c[1 if k == 1 else 0] if c else int(k), []).append(s.pick(kind == k))
+        for k, v in have.items():
+            if isinstance(k, str):
+                colour, gloss = L.COLOURS[k]
+                show.add(F.joined(v), show.material(tuple(C.linear(colour)), rough=1 - gloss, spec=0.25, key="plain " + k))
+            else:
+                show.add(F.joined(v), show.material(((0.50, 0.485, 0.455), (0.155, 0.145, 0.135), (0.9, 0.12, 0.06))[k], rough=0.9, spec=0.05))
     return show
 
 

@@ -21,6 +21,9 @@ namespace ChessFight.PawnRush
     //                                                                      that object's frame; it moves and stretches with it
     //     grey <model or *> <name>                                         a grey piece the model covers; a '#' at its end
     //                                                                      stands for any number
+    //     plain <colour> <colour> <name>                                   a grey piece without a model: its two greys in a plain
+    //                                                                      colour each (Materials/RW_Plain<Colour>), the trial's
+    //                                                                      stand-in
     // One mesh is drawn in many places (a wardrobe bay, a garment set, a chest's strap): the FBX files under Models/ hold every
     // model once, as an object of its name, and the same under LOD/ for its far copy.
     //
@@ -79,6 +82,7 @@ namespace ChessFight.PawnRush
             var there = new HashSet<string> { "*" };
             var lacking = new HashSet<string>();
             var grey = new HashSet<string>();
+            var plain = new Dictionary<string, Material[]>();
             foreach (var raw in table.text.Split('\n'))
             {
                 var line = raw.Trim();
@@ -96,8 +100,13 @@ namespace ChessFight.PawnRush
                     var w = line.Split(new[] { ' ' }, 3);
                     if (w.Length == 3 && there.Contains(w[1])) grey.Add(w[2]);
                 }
+                else if (line.StartsWith("plain ", StringComparison.Ordinal))
+                {
+                    var w = line.Split(new[] { ' ' }, 4);
+                    if (w.Length == 4) plain[w[3]] = new[] { Library("RW plain " + w[1]), Library("RW plain " + w[2]) };
+                }
             }
-            if (Models > 0) Cover(transform, grey);
+            if (Models > 0) Cover(transform, grey, plain);
             Missing = string.Join(", ", lacking);
             Debug.Log("[왕실 옷방 입히기] 모델 " + Models + "개 · 덮은 회색 상자 " + Covered.Count + "개 · 삼각형 " + Near.ToString("N0") + " (멀리서 " + Far.ToString("N0")
                       + ")" + (Missing.Length > 0 ? " · 없는 것: " + Missing : ""));
@@ -115,7 +124,7 @@ namespace ChessFight.PawnRush
             {
                 if (filter.sharedMesh == null || !filter.TryGetComponent<MeshRenderer>(out var r)) continue;
                 var look = new Look { mesh = filter.sharedMesh, materials = Painted(r.sharedMaterials), turn = Quaternion.identity, scale = Vector3.one };
-                for (var t = filter.transform; t != null && t != fbx.transform; t = t.parent)
+                for (var t = filter.transform; t != null; t = t.parent)
                 {
                     look.turn = t.localRotation * look.turn;
                     look.scale = Vector3.Scale(t.localScale, look.scale);
@@ -213,7 +222,7 @@ namespace ChessFight.PawnRush
 
         static bool IsModel(Transform t) => t.name.EndsWith(" (model)", StringComparison.Ordinal);
 
-        void Cover(Transform t, HashSet<string> names)
+        void Cover(Transform t, HashSet<string> names, Dictionary<string, Material[]> plain)
         {
             if (IsModel(t)) return;
             // The grey box's words in the air go with it, as the user had it on the finished maps (the clock tower 12-20 "글 안내 지워").
@@ -222,7 +231,17 @@ namespace ChessFight.PawnRush
                 r.enabled = false;
                 Covered.Add(r);
             }
-            for (int i = 0; i < t.childCount; i++) Cover(t.GetChild(i), names);
+            else if (r != null && r.enabled && plain.TryGetValue(Numberless(t.name), out var colours))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var ours = colours[mats[i] != null && mats[i].name.Contains("Deep") ? 1 : 0];
+                    if (ours != null) mats[i] = ours;
+                }
+                r.sharedMaterials = mats;
+            }
+            for (int i = 0; i < t.childCount; i++) Cover(t.GetChild(i), names, plain);
         }
 
         // "RW ring band 12" -> "RW ring band #".

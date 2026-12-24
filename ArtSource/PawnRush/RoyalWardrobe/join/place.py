@@ -127,6 +127,7 @@ def hidden(grey, has=lambda model: True):
     want = re.compile("(?:%s)( \\d+)?" % "|".join("(?:%s)" % h for h in [SHELL] + [h for r in C.ROWS if has(r.model) for h in r.hides]))
     out = set()
     for i, o in enumerate(grey.objects):
-        if o["mesh"] >= 0 and (o["path"].startswith("RW hall") or want.fullmatch(o["name"])):
+        mine = o["path"].startswith("RW hall") and "maid" not in o["name"]  # the hall's own pieces are all replaced but for its maids
+        if o["mesh"] >= 0 and (mine or want.fullmatch(o["name"])):
             out.add(i)
     return out

@@ -200,7 +200,6 @@ def storey(which, k):
                 ),
             ),
         ]
-        out += use("ladder", which, (x, 0, -deep))
         out += rod(which, 4.4, 0.07, (x, clear - 0.13, -0.5))
         for j, side in enumerate((-1.78, -1.28, 1.28, 1.78)):  # to the sides, so that the ladder shows
             g = ROBES[(3 * i + 2 * k + j) % len(ROBES)]
@@ -213,9 +212,11 @@ for _k in range(3):
     fixed(
         "storey_%d" % (_k + 1),
         (0, STOREY * _k, 8 + 3 * _k),
-        ("RW storey %d pier \\d" % (_k + 1), "RW wardrobe %d-\\d back" % (_k + 1), "Climb ladder %d-\\d" % (_k + 1), "RW hanging robe"),
+        ("RW storey %d pier \\d" % (_k + 1), "RW wardrobe %d-\\d back" % (_k + 1), "RW hanging robe"),
         lambda which, k=_k: storey(which, k),
     )
+    for _i, _x in enumerate(CLOSETS[_k]):
+        fixed("ladder", (_x, STOREY * _k, 8 + 3 * _k + 2.1), ("Climb ladder %d-%d" % (_k + 1, _i + 1),), lambda which: use("ladder", which))
 fixed(
     "terraces",
     (0, 0, 8.5),
@@ -589,10 +590,6 @@ def trunk(which):
         for z, high in ((long / 2 - 0.2, tall), (-long / 2 + 0.2, 1.3)):  # its ends beside the doorways: the south one whole, the north one low
             x = side * (1.5 + INSIDE) / 2
             out += put(both(put(facade(which, INSIDE - 1.5, 0.0, high, rows=1, top=0.2, foot=0.05, out=0.0), (0, 0, 0.2))), (x, 0, z))
-        out += use("lattice", which, (side * (1.5 + INSIDE) / 2, 1.3, -long / 2 + 0.2), ((INSIDE - 1.5) / K.LATTICE[0], 0.9 / K.LATTICE[1], 1))
-    for i, z in enumerate((3.2, 6.2, 9.2)):
-        side = -1 if i % 2 == 0 else 1
-        out += use("lattice", which, (side * 0.625, 0, long / 2 - z), (4.95 / K.LATTICE[0], 1.32 / K.LATTICE[1], 1))
     out += use("rosette_flat", which, (-HALF - 0.12, tall - 0.6, 0), 1.2 / K.ROSETTE, turn=-90.0)
     for x in (-1.85, 1.85):
         for z in (-long / 2 + 0.2, long / 2 - 0.2):
@@ -605,7 +602,20 @@ def strap(which, wide, tall):
     return use("strap", which, (0, 0, 0), (wide / K.STRAP[0], tall / K.STRAP[1], 1))
 
 
-on("RW trunk shell", "trunk", trunk, hides=("RW trunk (wall|end|end strap|strap|lock|divider strap|divider roll)",))
+on("RW trunk shell", "trunk", trunk, hides=("RW trunk (wall|end|strap|lock)",))
+
+
+def trunk_dividers(which):
+    """the straps one sees the next room of the trunk through, and those over its low north end"""
+    out = []
+    for i, z in enumerate((3.2, 6.2, 9.2)):
+        out += use("lattice", which, ((-1 if i % 2 == 0 else 1) * 0.625, 0, 6.25 - z), (4.95 / K.LATTICE[0], 1.32 / K.LATTICE[1], 1))
+    for side in (-1, 1):
+        out += use("lattice", which, (side * (1.5 + INSIDE) / 2, 1.3, -6.05), ((INSIDE - 1.5) / K.LATTICE[0], 0.9 / K.LATTICE[1], 1))
+    return out
+
+
+on("RW trunk shell", "trunk_dividers", trunk_dividers, hides=("RW trunk (end strap|divider strap|divider roll)",))
 
 
 def trunk_lid(which):
@@ -929,7 +939,7 @@ for _o in grey().objects:
 
 
 def made(name, which):
-    return total(MODELS[name](which))
+    return H.whole(MODELS[name], which)
 
 
 if __name__ == "__main__":

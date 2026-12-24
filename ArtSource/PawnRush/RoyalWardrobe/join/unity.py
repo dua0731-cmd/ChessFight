@@ -19,7 +19,9 @@ import course as W
 import hall as H
 import numpy as np
 import place as P
+import plain as L
 import tiles
+import tone as C
 from grey import Grey
 from PIL import Image
 from where import REPO
@@ -252,6 +254,8 @@ def pictures():
             material("RW_Niche", c, k, NICHE, 0.04)
     c = png(ART + "/Textures/RW_Sky_Albedo.png", tiles.load("sky")[0][..., :3], 2048, COLOUR_META)
     material("RW_Sky", c, smooth=0.0, lit=False)
+    for n, (colour, smooth) in L.COLOURS.items():
+        material("RW_Plain" + n.capitalize(), None, None, tuple(C.linear(colour)), smooth)
 
 
 # ---------------------------------------------------------------- the table
@@ -286,9 +290,16 @@ def table(has=None):
     for model, h in grey:
         want = re.compile("(?:%s)( [0-9]+|#)?" % h)
         for name in names:
-            if (name in under_hall if model == "*" else want.fullmatch(name.replace("#", "1")) or want.fullmatch(name)) and (model, name) not in seen:
+            if (name in under_hall and "maid" not in name if model == "*" else want.fullmatch(name.replace("#", "1")) or want.fullmatch(name)) and (
+                model,
+                name,
+            ) not in seen:
                 seen.add((model, name))
                 lines.append("grey %s %s" % (model, name))
+    for name in names:  # what is left, when no model covers it: a plain colour
+        c = L.of(name.replace("#", "1"))
+        if c and ("*", name) not in seen:
+            lines.append("plain %s %s %s" % (*c, name))
     path = GAME + "/dressing.txt"
     write(path, ("\n".join(lines) + "\n").encode())
     meta(path, "text")
@@ -307,7 +318,9 @@ def check(lines):
     odd = {g.objects[i]["name"] for i in a ^ b}
     assert not odd, sorted(odd)[:40]
     left = {numberless(o["name"]) for i, o in enumerate(g.objects) if o["mesh"] >= 0 and o["shown"] and i not in a}
-    print("still grey:", ", ".join(sorted(left)))
+    plain = {line.split(" ", 3)[3] for line in lines if line.startswith("plain ")}
+    print("in a plain colour:", ", ".join(sorted(left & plain)))
+    print("still grey:", ", ".join(sorted(left - plain)))
 
 
 if __name__ == "__main__":
