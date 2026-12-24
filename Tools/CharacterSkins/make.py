@@ -1,4 +1,4 @@
-"""Puts the pawn's, the bishop's and the knight's new bodies into the game's FBX files.
+"""Puts the characters' new bodies into the game's FBX files.
 
     python Tools/CharacterSkins/make.py                    writes into Assets, from the repository's root or anywhere else
     python Tools/CharacterSkins/make.py --out <folder>     leaves Assets alone and writes the files there
@@ -15,8 +15,11 @@ import numpy as np
 
 import bishop
 import film
+import king
 import knight
 import pawn
+import queen
+import rook
 from fbxbody import body_of, put_body, put_bone, put_mark
 from fbxfile import Scene
 from normals import corner_normals
@@ -25,6 +28,8 @@ ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "A
 PAWN_FILMS = "CoverEyes", "FistPump", "HopDance", "March", "Tantrum"
 BISHOP_FILMS = "Dance", "Fury", "Glide", "Spill", "Taunt"
 KNIGHT_FILMS = "Dance", "Fury", "Hay", "Joust", "LJump"
+ROOK_FILMS = "Crumble", "Dance", "Fury", "Slide", "Taunt"
+QUEEN_FILMS = "Fluster", "Fury", "Spin", "Taunt", "Waltz"
 
 # Pawn.fbx stays as it is: RagdollLabBuilder measures the ragdoll's joints and colliders on its separate parts.
 PAWN_SKIN, PAWN_SKIN_ID = "Art/Pawn/PawnSkin.fbx", "7d0f3b52c6f94a0fb1a6e3c98d24175e"
@@ -93,16 +98,27 @@ def marks(scene, piece):
             put_mark(scene, f"Mark{side}{name}", at * [mirror, 1, 1])
 
 
+def make_piece(place, name, piece, films=(), renamed={}, faces={}, still=None, moving=None):
+    """A piece's two bodies and its films. renamed, faces: see film_bones, a face part named without its side; still, moving: what
+    else its files and its films need."""
+    def change(scene):
+        marks(scene, piece)
+        if still:
+            still(scene)
+
+    shared, rush = f"Art/Pieces/{name}/{name}_Rigged.fbx", f"Art/PawnRushRig/{name}_Rigged_PawnRush.fbx"
+    write(piece.build(), shared, place(shared), change)
+    skin = piece.build(pawn_rush=True)
+    write(skin, rush, place(rush), change)
+    bones = film_bones(skin, renamed, {part + side: bone + side for part, bone in faces.items() for side in "LR"})
+    for title in films:
+        path = f"Resources/Emotes/{name}/{name}Emote_{title}.fbx"
+        write(skin, path, place(path), moving, bones)
+
+
 def make_bishop(place):
-    still, rush = "Art/Pieces/Bishop/Bishop_Rigged.fbx", "Art/PawnRushRig/Bishop_Rigged_PawnRush.fbx"
-    write(bishop.build(), still, place(still), lambda scene: marks(scene, bishop))
-    skin = bishop.build(pawn_rush=True)
-    write(skin, rush, place(rush), lambda scene: marks(scene, bishop))
-    faces = {part + side: bone + side for part, bone in (("eye", "Eye"), ("glint", "Star"), ("cheek", "Cheek")) for side in "LR"}
-    bones = film_bones(skin, own("Arm", "Hand"), faces)
-    for name in BISHOP_FILMS:
-        path = f"Resources/Emotes/Bishop/BishopEmote_{name}.fbx"
-        write(skin, path, place(path), film.bishop_hands, bones)
+    make_piece(place, "Bishop", bishop, BISHOP_FILMS, own("Arm", "Hand"), dict(eye="Eye", glint="Star", cheek="Cheek"),
+               moving=film.bishop_hands)
 
 
 def make_knight(place):
@@ -110,26 +126,26 @@ def make_knight(place):
         for k, (root, tip) in enumerate(knight.MANE):
             put_bone(scene, f"Mane{k + 1}", "Head", root, tip)
 
-    def still(scene):
-        marks(scene, knight)
-        mane(scene)
-
-    shared, rush = "Art/Pieces/Knight/Knight_Rigged.fbx", "Art/PawnRushRig/Knight_Rigged_PawnRush.fbx"
-    write(knight.build(), shared, place(shared), still)
-    skin = knight.build(pawn_rush=True)
-    write(skin, rush, place(rush), still)
-    faces = {part + side: bone + side for part, bone in (("eye", "Eye"), ("glint", "Eye"), ("brow", "Brow"), ("cheek", "Cheek"))
-             for side in "LR"}
-    for name in KNIGHT_FILMS:        # its arms and hands stay together in them: they need no bones of their own
-        path = f"Resources/Emotes/Knight/KnightEmote_{name}.fbx"
-        write(skin, path, place(path), mane, film_bones(skin, {}, faces))
+    make_piece(place, "Knight", knight, KNIGHT_FILMS, {}, dict(eye="Eye", glint="Eye", brow="Brow", cheek="Cheek"), mane, mane)
 
 
-PIECES = {"pawn": make_pawn, "bishop": make_bishop, "knight": make_knight}
+def make_rook(place):
+    make_piece(place, "Rook", rook, ROOK_FILMS, {}, dict(eye="Eye", glint="Eye", cheek="Cheek"))
+
+
+def make_queen(place):
+    make_piece(place, "Queen", queen, QUEEN_FILMS, {}, dict(eye="Eye", star="Star", brow="Lash", lash="Lash", tip="Lash"))
+
+
+def make_king(place):
+    make_piece(place, "King", king)          # it has no emote films
+
+
+PIECES = {"pawn": make_pawn, "bishop": make_bishop, "knight": make_knight, "rook": make_rook, "queen": make_queen, "king": make_king}
 
 if __name__ == "__main__":
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ask.add_argument("pieces", nargs="*", choices=[*PIECES, []], help="pawn, bishop, knight (default: all)")
+    ask.add_argument("pieces", nargs="*", choices=[*PIECES, []], help=f"{', '.join(PIECES)} (default: all)")
     ask.add_argument("--out", help="a folder to write to instead of Assets")
     given = ask.parse_args()
     for piece in given.pieces or PIECES:

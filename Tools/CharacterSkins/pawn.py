@@ -2,7 +2,7 @@
 import numpy as np
 
 import face
-from skin import BODY, CHEEK, CORNERS, EYE, GLINT, LEFT, LIMB, RIGHT, Skin, blend, boot_ring, by_height, circle
+from skin import BODY, CHEEK, CORNERS, EYE, GLINT, LEFT, LIMB, RIGHT, Skin, blend, by_height, circle
 
 ROUNDER = .9926      # the game's pawn has sixteen sides, this one thirty-two: the outline runs where the old one ran on average
 
@@ -102,11 +102,7 @@ def build(pawn_rush=False, film=False):
     rims = skin.body(rows, weights, (1, arms), .1195, 1.0)
     for side in (LEFT, RIGHT):
         _arm(skin, rims[arms, side], side, weights, film)
-    opening = boot_ring(0, .0290, .0715, .0755, 2.0, .1465)
-    opening[:, 2] = [under(np.hypot(x, y)) for x, y in opening[:, :2]]
-    for side in (LEFT, RIGHT):
-        skin.move_rim(rims[1, side], opening, side)
-        skin.boot(rims[1, side], BOOT, side)
+    skin.boots(rims, 1, under, BOOT)
     head = face.Head(skin.points, [f for f, s in zip(skin.faces, skin.stripes) if s == BODY and min(skin.points[i][2] for i in f) > .62])
     for stripe, name in ((CHEEK, "cheek"), (EYE, "eye"), (GLINT, "glint")):
         face.lay(skin, head, stripe, name, *face.outline("pawn", name))

@@ -3,7 +3,7 @@
 import numpy as np
 
 import face
-from skin import BODY, CHEEK, CORNERS, EYE, GLINT, LEFT, LIMB, RIGHT, Skin, blend, boot_ring, by_height, circle
+from skin import BODY, CHEEK, CORNERS, EYE, GLINT, LEFT, LIMB, RIGHT, Skin, blend, by_height, circle
 
 ROUNDER = .9926      # as the pawn's: thirty-two sides where the old outline of sixteen ran on average
 
@@ -101,11 +101,7 @@ def build(pawn_rush=False):
     rims = skin.body([(z, r * ROUNDER, r * ROUNDER) for z, r in rows], weights, (1, arms), .0995, .7885)
     for side in (LEFT, RIGHT):
         _arm(skin, rims[arms, side], side, weights)
-    opening = boot_ring(0, .0290, .0715, .0755, 2.0, .1465)
-    opening[:, 2] = [under(np.hypot(x, y)) for x, y in opening[:, :2]]
-    for side in (LEFT, RIGHT):
-        skin.move_rim(rims[1, side], opening, side)
-        skin.boot(rims[1, side], BOOT, side)
+    skin.boots(rims, 1, under, BOOT)
     front = _front(skin)
     _back(skin)
     _ball(skin)

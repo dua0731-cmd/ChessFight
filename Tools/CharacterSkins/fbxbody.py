@@ -26,7 +26,7 @@ def put_body(scene, points, faces, stripes, weights, normals):
     """weights: for each point {bone: share}, bones without "mixamorig:". normals: one for each corner, face after face."""
     geometry, skin, _ = body_of(scene)
     old = geometry.child(b"Vertices")[0].reshape(-1, 3)
-    if abs(old[:, 2].min()) > .02 or not .8 < old[:, 2].max() < 1.6:
+    if abs(old[:, 2].min()) > .02 or not .8 < old[:, 2].max() < 1.9:
         raise ValueError("the file's body does not stand on z = 0 in metres")
     points = np.asarray(points, float)
     corner = np.concatenate([np.asarray(f) for f in faces]).astype("<i4")

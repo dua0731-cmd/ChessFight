@@ -5,11 +5,12 @@ for the left side: "*Arm" stands for LeftArm there and for RightArm on the other
 """
 import numpy as np
 
-BODY, LIMB, EYE, GLINT, CHEEK = range(5)     # the colour stripes of the characters' atlas (CFCharacter.shader) that a face can wear
+BODY, LIMB, EYE, GLINT, CHEEK, LASH = range(6)           # the colour stripes of the characters' atlas (CFCharacter.shader)
 AROUND = 32                                  # points in a ring of the body
 TUBE = 16                                    # points in a ring of an arm or a boot
 CORNERS = np.radians(-135 + 22.5 * np.arange(TUBE))      # where they lie, seen from outside: 0 toward the back, 90 up
-DOOR = np.arange(-1, 4)                      # the body's columns that an arm or a leg grows out of: a little behind the middle
+DOOR = range(-1, 4), 4                       # what an arm or a leg grows out of: these columns of the body, a little behind the
+                                             # middle, and so many rows high
 LEFT, RIGHT = 1, -1
 
 
@@ -43,9 +44,34 @@ def by_height(table, z):
     return blend(table[i][1], table[i + 1][1], (z - heights[i]) / (heights[i + 1] - heights[i]))
 
 
-def circle(centre, radius):
+def corners(columns, high):
+    """CORNERS for an opening of another size than DOOR: along its bottom, up behind, back along its top and down in front."""
+    wide = len(columns) - 1
+    around = 2 * (wide + high)
+    return 2 * np.pi * np.arange(around) / around - np.pi / 2 - np.pi * wide / around
+
+
+def circle(centre, radius, way=CORNERS):
     """A ring of an arm, which runs along x."""
-    return np.asarray(centre) + radius * np.c_[np.zeros(TUBE), np.cos(CORNERS), np.sin(CORNERS)]
+    return np.asarray(centre) + radius * np.c_[np.zeros(len(way)), np.cos(way), np.sin(way)]
+
+
+def curve(points, steps):
+    """A soft line through points, that many steps from each to the next."""
+    p = np.asarray(points, float)
+    p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+    out = []
+    for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
+        near, far = np.linalg.norm(c - b) / np.linalg.norm(b - a), np.linalg.norm(c - b) / np.linalg.norm(d - c)
+        begin, end = ((b - a) * near + (c - b)) / 2, ((c - b) + (d - c) * far) / 2
+        for t in np.arange(steps) / steps:
+            out.append(b * (1 + 2 * t) * (1 - t) ** 2 + begin * t * (1 - t) ** 2 + c * t * t * (3 - 2 * t) - end * t * t * (1 - t))
+    return np.array(out + [p[-2]])
+
+
+def dome(middle, wide, high, turns):
+    """(height, radius) up a ball: degrees from its widest place."""
+    return [(middle + high * np.sin(t), wide * np.cos(t)) for t in np.radians(turns)]
 
 
 def boot_ring(z, y, width, depth, corner=2.2, x=.148):
@@ -76,9 +102,11 @@ class Skin:
     def body(self, rows, weights, doors, bottom, crown=None):
         """Rings stacked from the underside up, closed at both ends, or left open on top when there is no crown to close them.
         rows: (height, half width, half depth), or with two depths: in front and behind; weights: by height; doors: the rows from
-        which an opening four rows high is left on either side. Returns the openings' rims, {(row, side): 16 points}, in the
-        order of CORNERS, and under "top" the last ring."""
-        inside = {(row + i, column) for row in doors for side in (LEFT, RIGHT) for column in _door(side)[1:4] for i in (1, 2, 3)}
+        which an opening is left on either side, or {row: (its columns, how many rows high)}. Returns the openings' rims,
+        {(row, side): points}, in the order of CORNERS, and under "top" the last ring."""
+        doors = doors if isinstance(doors, dict) else dict.fromkeys(doors, DOOR)
+        inside = {(row + i, column) for row, (columns, high) in doors.items() for side in (LEFT, RIGHT)
+                  for column in _door(columns, side)[1:-1] for i in range(1, high)}
         angle = 2 * np.pi * np.arange(AROUND) / AROUND
         ring = np.full((len(rows), AROUND), -1)
         for i, (z, width, *depth) in enumerate(rows):
@@ -86,12 +114,11 @@ class Skin:
                 if (i, j) not in inside:
                     deep = depth[-1] if np.sin(angle[j]) > 0 else depth[0]
                     ring[i, j] = self.point((width * np.cos(angle[j]), deep * np.sin(angle[j]), z), weights(z), "body")
-        open_columns = [set(_door(side)) for side in (LEFT, RIGHT)]
         for i in range(len(rows) - 1):
-            opening = any(row <= i < row + 4 for row in doors)
+            holes = [set(_door(columns, side)) for row, (columns, high) in doors.items() if row <= i < row + high for side in (LEFT, RIGHT)]
             for j in range(AROUND):
                 k = (j + 1) % AROUND
-                if not (opening and any(j in c and k in c for c in open_columns)):
+                if not any(j in c and k in c for c in holes):
                     self.face((ring[i, j], ring[i, k], ring[i + 1, k], ring[i + 1, j]), BODY)
         low = self.point((0, 0, bottom), weights(bottom), "body")
         top = None if crown is None else self.point((0, 0, crown), weights(crown), "body")
@@ -100,7 +127,7 @@ class Skin:
             self.face((low, ring[0, k], ring[0, j]), BODY)
             if top is not None:
                 self.face((top, ring[-1, j], ring[-1, k]), BODY)
-        rims = {(row, side): _rim(ring, row, _door(side)) for row in doors for side in (LEFT, RIGHT)}
+        rims = {(row, side): _rim(ring, row, _door(columns, side), high) for row, (columns, high) in doors.items() for side in (LEFT, RIGHT)}
         return {**rims, "top": [int(i) for i in ring[-1]]}
 
     def move_rim(self, rim, to, side, weights=None):
@@ -128,6 +155,21 @@ class Skin:
                 self.face((low[i], high[j + 1], high[j]), BODY)
                 j += 1
 
+    def rise(self, ring, rows, weights, part="body"):
+        """More rings on top of one: each a point over every point of the one below. Returns the last."""
+        for row in rows:
+            now = [self.point(p, weights(p[2]), part) for p in row]
+            for j in range(len(ring)):
+                k = (j + 1) % len(ring)
+                self.face((ring[j], ring[k], now[k], now[j]), BODY)
+            ring = now
+        return ring
+
+    def close(self, ring, at, weights, part="body"):
+        end = self.point(at, weights(at[2]), part)
+        for j in range(len(ring)):
+            self.face((ring[j], ring[(j + 1) % len(ring)], end), BODY)
+
     # ---- limbs
 
     def tube(self, rim, rings, tip, side, part):
@@ -135,20 +177,26 @@ class Skin:
         tip: the same with one point."""
         for points, weights, stripe in rings:
             now = [self.point(p * [side, 1, 1], _sided(weights, side), part) for p in points]
-            for k in range(TUBE):
-                self.face((rim[k], rim[(k + 1) % TUBE], now[(k + 1) % TUBE], now[k]), stripe)
+            for k in range(len(rim)):
+                j = (k + 1) % len(rim)
+                self.face((rim[k], rim[j], now[j], now[k]), stripe)
             rim = now
         at, weights, stripe = tip
         end = self.point(np.asarray(at) * [side, 1, 1], _sided(weights, side), part)
-        for k in range(TUBE):
-            self.face((rim[k], rim[(k + 1) % TUBE], end), stripe)
+        for k in range(len(rim)):
+            self.face((rim[k], rim[(k + 1) % len(rim)], end), stripe)
 
-    def boot(self, rim, rings, side):
-        """A soft boot out of the underside. rings: (height, middle, half width, half depth, how much it goes with the foot): the
-        weight fades from the foot to the hips over the boot's own dome, so a boot stretches and swings and never comes off."""
+    def boots(self, rims, row, under, rings):
+        """Two soft boots out of the underside, whose height at a distance from the middle `under` tells. rings: (height, middle,
+        half width, half depth, how much it goes with the foot): the weight fades from the foot to the hips over the boot's own
+        dome, so a boot stretches and swings and never comes off."""
+        opening = boot_ring(0, .0290, .0715, .0755, 2.0, .1465)
+        opening[:, 2] = [under(np.hypot(x, y)) for x, y in opening[:, :2]]
         hips, foot = {"Hips": 1.0}, {"*Foot": 1.0}
-        self.tube(rim, [(boot_ring(z, y, w, d), blend(hips, foot, share), LIMB) for z, y, w, d, share in rings],
-                  ((.148, -.002, 0), foot, LIMB), side, "boot")
+        for side in (LEFT, RIGHT):
+            self.move_rim(rims[row, side], opening, side)
+            self.tube(rims[row, side], [(boot_ring(z, y, w, d), blend(hips, foot, share), LIMB) for z, y, w, d, share in rings],
+                      ((.148, -.002, 0), foot, LIMB), side, "boot")
 
     # ---- the whole
 
@@ -166,13 +214,14 @@ class Skin:
         return np.array([max(w, key=w.get).endswith(("Hand", "Foot", "ToeBase")) for w in self.weights])
 
 
-def _door(side):
-    return [int(c) for c in (DOOR if side == LEFT else AROUND // 2 - DOOR) % AROUND]
+def _door(columns, side):
+    return [(c if side == LEFT else AROUND // 2 - c) % AROUND for c in columns]
 
 
-def _rim(ring, row, c):
-    return ([ring[row, c[k]] for k in range(4)] + [ring[row + k, c[4]] for k in range(4)]
-            + [ring[row + 4, c[4 - k]] for k in range(4)] + [ring[row + 4 - k, c[0]] for k in range(4)])
+def _rim(ring, row, c, high):
+    top = row + high
+    return ([ring[row, k] for k in c[:-1]] + [ring[row + k, c[-1]] for k in range(high)]
+            + [ring[top, k] for k in c[:0:-1]] + [ring[top - k, c[0]] for k in range(high)])
 
 
 def _sided(weights, side):

@@ -6,7 +6,8 @@ import os
 import numpy as np
 
 import pawn
-from skin import BODY, CORNERS, LEFT, LIMB, RIGHT, Skin, blend, boot_ring, by_height, circle, ramp
+from arms import Arm
+from skin import LEFT, RIGHT, Skin, blend, by_height, ramp
 
 HEAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "knight_head.json")
 ROUNDER = .9975      # the game's knight has twenty sides under the neck, this one thirty-two
@@ -32,9 +33,6 @@ PAWN_RUSH = [
 SHOULDER = np.array([.1140, .0140, .5080])           # what the arm turns about, inside the body
 WRIST = np.array([.2230, .0135, .5080])
 FOOT = np.array([.1480, 0, .0660])
-OPENING, ARM = (.0610, .0560), .0495                 # the arm's opening (half width, half height) and its radius there
-HAND, HAND_WIDE, HAND_ROUND = np.array([.3155, .0135, .5080]), .0785, .0805
-CUFF = [(.2222, .0576), (.2270, .0600), (.2450, .0600), (.2500, .0575), (.2522, .0500)]
 
 # the mane, tuft by tuft from the brow down: where each is rooted in the neck and where it points
 MANE = [((0, .045, 1.150), (0, .186, 1.227)), ((0, .105, 1.120), (0, .290, 1.135)), ((0, .155, 1.020), (0, .351, .981)),
@@ -49,23 +47,7 @@ def under(r):
     return float(np.interp(r, *UNDER))
 
 
-def wall(across, up):
-    """The body's side round the arm: a distance around it and up from the arm's middle."""
-    z = SHOULDER[2] + up
-    wide, _, back = outline(z)
-    a = np.arcsin(SHOULDER[1] / back) + across / wide
-    return np.array([wide * np.cos(a), (back if a > 0 else outline(z)[1]) * np.sin(a), z])
-
-
-def root_ring(f):
-    """The arm's root: 0 on the body, 1 on the arm, a quarter round between them."""
-    turn = f * np.pi / 2
-    half, high = OPENING
-    out = []
-    for c, s in zip(np.cos(CORNERS), np.sin(CORNERS)):
-        lift = np.hypot((half - ARM) * c, (high - ARM) * s) * (1 - np.cos(turn)) + .002 * f
-        out.append(wall((half + (ARM - half) * np.sin(turn)) * c, (high + (ARM - high) * np.sin(turn)) * s) + [lift, 0, 0])
-    return np.array(out)
+ARM = Arm(outline, SHOULDER, (.0610, .0560, .0560), .0495, [(.1960, .0498, 0), (.2120, .0506, .3), (.2215, .0512, 1)], .2222, (.3155, .0135, .5080))
 
 
 def build(pawn_rush=False, mane=True):
@@ -78,27 +60,10 @@ def build(pawn_rush=False, mane=True):
     rows += [(z, *outline(z)) for z in ARM_RINGS + NECK]
     rims = skin.body(rows, weights, (1, arms), UNDER[1][0])
     for side in (LEFT, RIGHT):
-        _arm(skin, rims[arms, side], side, weights)
-    opening = boot_ring(0, .0290, .0715, .0755, 2.0, .1465)
-    opening[:, 2] = [under(np.hypot(x, y)) for x, y in opening[:, :2]]
-    for side in (LEFT, RIGHT):
-        skin.move_rim(rims[1, side], opening, side)
-        skin.boot(rims[1, side], pawn.BOOT, side)
+        ARM.grow(skin, rims[arms, side], side, weights)
+    skin.boots(rims, 1, under, pawn.BOOT)
     _head(skin, rims["top"], weights, mane)
     return skin.finish()
-
-
-def _arm(skin, rim, side, weights):
-    skin.move_rim(rim, root_ring(0), side, weights)
-    chest, arm, hand = weights(SHOULDER[2]), {"*Arm": 1.0}, {"*Hand": 1.0}
-    rings = [(root_ring(f), blend(chest, arm, share), BODY) for f, share in zip(pawn.ROOT, pawn.ROOT_SHARE)]
-    at = lambda x: SHOULDER * [0, 1, 1] + [x, 0, 0]
-    rings += [(circle(at(.1960), .0498), arm, BODY), (circle(at(.2120), .0506), blend(arm, hand, .3), BODY),
-              (circle(at(.2215), .0512), hand, BODY)]
-    rings += [(circle(at(x), r), hand, LIMB) for x, r in CUFF]
-    for turn in np.radians((47, 62, 78, 94, 110, 126, 142, 157, 169)):
-        rings.append((circle(HAND - [HAND_WIDE * np.cos(turn), 0, 0], HAND_ROUND * np.sin(turn)), hand, LIMB))
-    skin.tube(rim, rings, (HAND + [HAND_WIDE, 0, 0], hand, LIMB), side, "arm")
 
 
 def _head(skin, neck, weights, mane):
