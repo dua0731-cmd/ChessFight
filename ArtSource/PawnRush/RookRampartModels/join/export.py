@@ -101,7 +101,7 @@ def mesh(name, parts):
         if m not in slots:
             slots.append(m)
         P_.append(s.P)
-        N_.append(s.N)
+        N_.append(S.settled(s.P, s.N))
         UV_.append(s.UV - np.array([L.FAR * m.endswith(" far"), 0], np.float32))
         M_.append(np.full(len(s), slots.index(m), np.int32))
     p, n, uv, mi = np.concatenate(P_), np.concatenate(N_), np.concatenate(UV_), np.concatenate(M_)

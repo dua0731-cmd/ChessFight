@@ -36,6 +36,14 @@ def pack(s, pic, tris, size=1024, far=0.3, reach=0.03, round_=None):
     return dict(soup=l, far=light.half(l, far, round_=round_, relief=light.whole(*pics)[1]), pics=pics, tris=len(l))
 
 
+def straight(d):
+    """a piece of flat boards, which is pressed or stretched to other shapes later: its faces look straight ahead (light.straightened). The far copy has no
+    normal picture to agree with: its own shape is enough"""
+    s, n = light.straightened(d["soup"], light.whole(*d["pics"])[1])
+    f = d["far"]
+    return dict(d, soup=s, far=S.Soup(f.P, S.smooth_normals(f.P, 32), f.UV), pics=[d["pics"][0], n], straight=True)
+
+
 def siege(path):
     """four walls and a roof round the grey box's hides: open behind, open in front over the top floor, its posts slim enough to leave the way in free"""
     s, pic = S.load(path)
@@ -78,7 +86,7 @@ def siege(path):
         return S.Soup(np.concatenate([o.P for o in out]), np.concatenate([o.N for o in out]), np.concatenate([o.UV for o in out]))
 
     d["soup"], d["far"] = shell(d["soup"]), shell(d["far"])
-    return d
+    return straight(d)
 
 
 def knight(path):
@@ -128,7 +136,7 @@ def planks(path):
     print("boards' upper side at", round(float(wood), 3), "of", round(float(hi[1]), 3))
     s = K.spread(s, 1, [lo[1], wood, hi[1]], [-0.05, 0.0, 0.018])
     s = K.spread(K.spread(s, 0, [lo[0], hi[0]], [-0.5, 0.5]), 2, [lo[2], hi[2]], [-0.5, 0.5])
-    return pack(s, pic, 1200, 1024, far=0.35, reach=0.015)
+    return straight(pack(s, pic, 1200, 1024, far=0.35, reach=0.015))
 
 
 def roof(path, across=9.4, cone=6.4):

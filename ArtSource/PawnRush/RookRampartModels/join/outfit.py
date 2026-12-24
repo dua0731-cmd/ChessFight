@@ -10,7 +10,7 @@ import numpy as np
 import parts as K
 import soup as S
 import tower as T
-from build import capped, core, joined, moved
+from build import LIP, MERLON, capped, core, evened, joined, moved, plain
 
 BAND = (0.21, 0.335)  # the planks' iron bands lie at these x, both ways
 FLOORS = [6.0, 9.0333, 12.0667, 15.1]  # the siege tower's floors
@@ -33,10 +33,11 @@ def facing(s, *ways, least=0.4):
     return s.pick(np.any([n @ np.float32(w) > least for w in ways], 0))
 
 
-def reversible(planks):
-    """the set of boards with its upper side below as well: the generated underside is smeared with the iron of the bands"""
-    up, k = planks.cut(1, -0.025, 1), np.float32([1, -1, -1])
-    return joined([up, S.Soup(up.P * k - np.float32([0, 0.05, 0]), up.N * k, up.UV)])
+def reversible(planks, under=None):
+    """the set of boards with its upper side below as well: the generated underside is smeared with the iron of the bands. under: a lighter copy for that"""
+    k = np.float32([1, -1, -1])
+    up, low = (p.cut(1, -0.028, 1) for p in (planks, under or planks))  # a little over the middle: their outlines are not quite the same
+    return joined([up, S.Soup(low.P * k - np.float32([0, 0.05, 0]), low.N * k, low.UV)])
 
 
 def boards(planks, x0, x1, z0, z1, top=0.0, thick=0.2, sets=1, turned=False, lift=0.018, band=0.16):
@@ -55,7 +56,11 @@ def boards(planks, x0, x1, z0, z1, top=0.0, thick=0.2, sets=1, turned=False, lif
         t = K.spread(t, a, [-0.5, -BAND[1], -BAND[0], BAND[0], BAND[1], 0.5], [lo[0], lo[0] + e, lo[0] + e + c, lo[1] - e - c, lo[1] - e, lo[1]])
         d = (hi[1] - hi[0]) / sets
         out.append(K.spread(t, b, [-0.5, 0.5], [hi[0] + i * d, hi[0] + (i + 1) * d]))
-    return joined(out)
+    out = joined(out)
+    far = light.is_far(out)  # its corners' normals were made for another thickness; there is no normal picture that they belong to, so they are made anew
+    if far.any():
+        out.N[far] = S.smooth_normals(out.P[far], 32)
+    return out
 
 
 def leg(siege):
@@ -69,7 +74,7 @@ def leg(siege):
 
 def timber(leg, length, w, d, piece=1.5):
     """a beam along y from 0 to length: the post's foot at both ends, its middle again and again between them, mirrored at every joint"""
-    n = max(3, int(round(length / piece)))
+    n = 2 * max(1, int(round(length / piece / 2)))  # an odd number would end on the wrong side of a joint: a step with the sky in it
     foot, mid = 1.05, 0.75  # how much of the post an end and a middle piece use
     k = length / (2 * foot + (n - 2) * mid)
     size = np.array([w, k, d], np.float32)
@@ -181,6 +186,8 @@ def slotted(shell):
     uv = lid.UV[np.linalg.norm(np.cross(lid.P[:, 1] - lid.P[:, 0], lid.P[:, 2] - lid.P[:, 0]), axis=1).argmax()].mean(0)
     front = top.cut(2, z, -1)
     ends = [capped(front, -x, 1, uv), capped(front, x, -1, uv), core((-x - 0.01, 17.08, z - 0.02), (x + 0.01, 17.415, z + 0.2), uv)]  # the roof is hollow
+    for a, b, c, d in ((x + 0.04, 3.16, -3.27, z + 0.1), (-3.16, -x - 0.04, -3.27, z + 0.1), (-3.16, 3.16, 2.94, 3.285)):  # a lintel under its edges
+        ends.append(core((a, 16.99, c), (b, 17.34, d), uv))
     return joined([rest, top.cut(2, z, 1), front.cut(0, -x, -1), front.cut(0, x, 1), *ends])
 
 
@@ -197,8 +204,9 @@ def lining(shell, post):
     front = D.turned(shell.slab(1, 1.26, FLOORS[-1]).slab(0, -3.0, 3.0).cut(2, -2.95, -1), 180)
     out.append(K.spread(front, 2, at, [-v for v in to]))
     for k in (1, -1):
-        out.append(facing(moved(timber(post, 17.1, 0.49, 0.43), 2.975 * k, 0, 3.005), (-k, 0, 0), (0, 0, -1)))
-        out.append(facing(moved(timber(post, 17.12 - FLOORS[-1], 0.49, 0.43), 2.975 * k, FLOORS[-1] - 0.02, -3.005), (-k, 0, 0), (0, 0, 1)))
+        for y, z in ((0, 3.03), (FLOORS[-1] - 0.02, -3.03)):  # their outer sides close the corner behind the shell's own
+            t = moved(timber(post, 17.1 - y, 0.49, 0.48), 2.975 * k, y, z)
+            out.append(facing(t.cut(0, 3.05 * k, -k), (-k, 0, 0), (0, 0, -1), (0, 0, 1)))
     return joined(out)
 
 
@@ -237,28 +245,26 @@ def leaning(s, a, x, y, z):
     return S.Soup(s.P @ M.T + np.array([x, y, z], np.float32), s.N @ M.T, s.UV)
 
 
-def ledge(merlon, x0, x1, y0, y1, z0, z1, n=5):
-    """the banner's ledge, n slabs of stone side by side along z (z south): a merlon's upper half and the same turned upside down"""
-    m = merlon.cut(1, 0.75, 1).slab(0, -1.3, 1.3)
-    lo, hi = m.box()
-    m = S.Soup(
-        (m.P - np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2], np.float32))
-        / np.array([hi[0] - lo[0], (hi[1] - lo[1]) * 2, hi[2] - lo[2]], np.float32),
-        m.N,
-        m.UV,
-    )
-    m = joined([m, flipped(m, 1)])
-    m = D.turned(m, 90)
-    out = []
+def ledge(merlons, x0, x1, y0, y1, z0, z1, ats=None):
+    """the banner's ledge along z (z south): merlons laid on their backs side by side, their round tops at x0, their feet in the wall at x1, pressed as thin
+    as the grey box's ledge. ats: evened's measures, for the light copies"""
+    n = int(round((z1 - z0) / MERLON))
     d = (z1 - z0) / n
+    out, own = [], []
     for i in range(n):
-        t = flipped(m, 2) if i % 2 else m
-        out.append(
-            S.Soup(
-                t.P * np.array([x1 - x0, y1 - y0, d * 1.05], np.float32) + np.array([(x0 + x1) / 2, (y0 + y1) / 2, z0 + (i + 0.5) * d], np.float32), t.N, t.UV
-            )
-        )
-    return joined(out)
+        m, at = evened(merlons[i % len(merlons)], ats and ats[i % len(merlons)])
+        own.append(at)
+        m = m.cut(1, LIP + 0.1, 1).slab(0, -1.32, 1.32)
+        lo, hi = m.box()
+        if i // len(merlons) % 2:
+            m = flipped(m, 0)
+        m = K.spread(m, 0, [-MERLON / 2, MERLON / 2], [-d / 2 - 0.02, d / 2 + 0.02])
+        m = K.spread(m, 1, [lo[1], hi[1] - 0.45, hi[1]], [-x1, -x0 - 0.45, -x0])  # its round top keeps its shape
+        m = K.spread(m, 2, [lo[2], hi[2]], [y0, y1])
+        m = D.axes(m, [[0, -1, 0], [0, 0, 1], [-1, 0, 0]])  # a turn: its top to -x, its face up
+        out.append(moved(m, z=z0 + (i + 0.5) * d))
+    a, b = (y0 + y1) / 2, (y1 - y0) / 6
+    return joined(out + [core((x0 + 0.5, a - b, z0 + 0.3), (x1, a + b, z1 - 0.3), plain(merlons[0]))]), own  # and stone in the grooves between them
 
 
 def rail(ladder, length, thick):
@@ -272,9 +278,8 @@ def rail(ladder, length, thick):
 
 
 def lighter(have):
-    """still lighter copies of three pieces, for what hangs or stands in great numbers. pieces.npz brings them along: making them needs more than Blender"""
+    """still lighter copies of two pieces, for what hangs or stands in great numbers. pieces.npz brings them along: making them needs more than Blender"""
     return dict(
-        floor=light.half(have["planks"]["soup"], 0.1, round_=False),
         ladder=light.half(have["ladder"]["far"], 0.4),
         post=light.half(leg(have["siege"]["soup"]), 0.45, round_=False),
     )
@@ -289,7 +294,7 @@ def devices(have):
         g = lambda n: have[n]["far" if far else "soup"]  # noqa: E731
         t = have["tower"]["far" if far else "parts"]
         planks, ladder = reversible(g("planks")), g("ladder")
-        floor = reversible(have["planks"]["far"] if not far else less["floor"])  # many of them lie in a tower
+        floor = reversible(g("planks"), have["planks"]["far"])  # one walks on them and seldom sees them from below
         post = leg(g("siege")) if not far else less["post"]
         out = {
             "ladder_a": [("ladder", ladder)],
@@ -348,14 +353,16 @@ def statics(have, far=False):
         zs, zn = wall2_inner(x) - 7.5, wall3_face(x) + 9.4
         s = []
         for e in (-2.2, 2.2):
-            s.append(moved(timber(post, BEAM - FLOOR2 + 0.05, 0.56, 0.56), x + e, FLOOR2 - 0.05, -zs))
-            s.append(moved(timber(post, BEAM - FLOOR3 + 0.05, 0.56, 0.56), x + e, FLOOR3 - 0.05, -zn))
+            s.append(moved(timber(post, BEAM - FLOOR2 + 0.13, 0.56, 0.56), x + e, FLOOR2 - 0.05, -zs))
+            s.append(moved(timber(post, BEAM - FLOOR3 + 0.13, 0.56, 0.56), x + e, FLOOR3 - 0.05, -zn))
             s.append(moved(lying(timber(post, zn - zs + 1.4, 0.5, 0.72), "z"), x + e, BEAM + 0.35, -(zs - 0.7)))
         for z in (zs, zn):
             s.append(moved(lying(timber(post, 4.9, 0.5, 0.5), "x"), x - 2.45, BEAM + 0.36, -z))
         out["gantry " + n] = ("siege", joined(s))
-    m = have["wall"]["far" if far else "parts"]["merlons"][0]
-    out["banner ledge"] = ("wall", ledge(m, -16.2, -14.9, 25.7, 26.0, -122.5, -108.0))
+    m = have["wall"]["parts"]["merlons"]
+    at = (-16.2, -14.55, 25.7, 26.0, -122.5, -108.0)
+    s, ats = ledge(m, *at)
+    out["banner ledge"] = ("wall", s if not far else ledge(have["wall"]["far"]["merlons"], *at, ats)[0])
     return out
 
 

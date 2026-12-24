@@ -13,6 +13,8 @@ param(
     [int]$Walk = 0,
     [string]$Sets = '',
     [string]$Unity = '',
+    # Without a window a build takes Direct3D 11 by itself; with one, on JY's PC, it takes 12.
+    [ValidateSet('d3d12', 'd3d11')][string]$Api = 'd3d12',
     [int]$Minutes = 15
 )
 $ErrorActionPreference = 'Stop'
@@ -93,7 +95,7 @@ if (@($json.root | Where-Object { $_.assemblyName -eq 'CfBuildLook' }).Count -eq
 
 # 5. Settings a player had picked go into the copy's own key first, in a start of their own.
 function Start-Copy([string[]]$more, [string]$log, [int]$limit) {
-    $arguments = @('-batchmode', '-logFile', "`"$log`"", '-look', "`"$Out`"") + $more
+    $arguments = @('-batchmode', "-force-$Api", '-logFile', "`"$log`"", '-look', "`"$Out`"") + $more
     $process = Start-Process -FilePath $exe.FullName -ArgumentList $arguments -WorkingDirectory $Copy -PassThru -WindowStyle Hidden
     # Somebody may be working or playing at this PC.
     try { $process.PriorityClass = 'BelowNormal' } catch { }

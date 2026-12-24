@@ -68,7 +68,7 @@ def put(st, q, m):
     if isinstance(m, tuple):
         k = L.is_far(q)
         return sum(put(st, q.pick(i), n) for i, n in ((~k, m[0]), (k, m[1])) if i.any())
-    st.S.add(q.P.reshape(-1, 3), np.arange(len(q) * 3).reshape(-1, 3), m, N=q.N, UV=q.UV)
+    st.S.add(q.P.reshape(-1, 3), np.arange(len(q) * 3).reshape(-1, 3), m, N=S.settled(q.P, q.N), UV=q.UV)
     return len(q)
 
 

@@ -124,12 +124,57 @@ def true_normals(s, normal, n=5):
     return P.reshape(-1, 3), out.reshape(-1, 3), np.repeat(unit(np.cross(e, f)), len(B), 0)
 
 
-def _shaded_as(far, near, round_=None, k=8, relief=None):
+def told_anew(s, normal, N):
+    """a light soup's normal picture as it has to be when its corners get other normals (N): every dot shows the same shape as before"""
+    from scipy.ndimage import distance_transform_edt
+
+    unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-20)  # noqa: E731
+    h, w = normal.shape[:2]
+    old, out, done = normal.astype(np.float64) / 127.5 - 1, np.zeros((h, w, 3)), np.zeros((h, w), bool)
+    for P, A, C, UV in zip(s.P.astype(np.float64), s.N.astype(np.float64), N.astype(np.float64), s.UV.astype(np.float64)):
+        q = np.stack([UV[:, 0] * w, (1 - UV[:, 1]) * h], 1) - 0.5  # in dots, their middles at whole numbers
+        lo, hi = np.floor(q.min(0)).astype(int).clip(0, [w - 1, h - 1]), np.ceil(q.max(0)).astype(int).clip(0, [w - 1, h - 1])
+        x, y = (a.ravel() for a in np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1)))
+        (ax, ay), (bx, by) = q[1] - q[0], q[2] - q[0]
+        d = ax * by - ay * bx
+        if abs(d) < 1e-9:
+            continue
+        u, v = ((x - q[0, 0]) * by - (y - q[0, 1]) * bx) / d, ((y - q[0, 1]) * ax - (x - q[0, 0]) * ay) / d
+        k = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6)
+        x, y, b = x[k], y[k], np.stack([1 - u - v, u, v], 1)[k]
+        e, f, (gu, gv), (ku, kv) = P[1] - P[0], P[2] - P[0], UV[1] - UV[0], UV[2] - UV[0]
+        side = -1.0 if gu * kv - gv * ku < 0 else 1.0
+        along = (e * kv - f * gv) * side
+
+        def frame(n):
+            n = unit(b @ n)
+            t = unit(along - n * (n @ along)[:, None])
+            return t, np.cross(n, t) * side, n
+
+        m = old[y, x]
+        true = unit(sum(a * m[:, i : i + 1] for i, a in enumerate(frame(A))))
+        out[y, x] = np.stack([(true * a).sum(1) for a in frame(C)], 1)
+        done[y, x] = True
+    out[..., 2] = out[..., 2].clip(0.1)
+    out = unit(out)[tuple(distance_transform_edt(~done, return_distances=False, return_indices=True))]
+    return ((out + 1) * 127.5 + 0.5).clip(0, 255).astype(np.uint8)
+
+
+def straightened(s, normal, round_=False):
+    """a piece whose flat faces look straight ahead at every corner, with its normal picture told anew to match -> (soup, picture). Else its corners hold the
+    rounded edges' normals and the picture takes them back: right as it was baked, but stretched to another shape (a floor of boards) that does not cancel
+    out any more, and shade lies on the boards like clouds"""
+    out = _shaded_as(s, s, round_, relief=normal, close=True)
+    return out, told_anew(s, normal, out.N)
+
+
+def _shaded_as(far, near, round_=None, k=8, relief=None, close=False):
     """the far copy's corners get the near one's normals, one for every point where the surface is smooth. A stone's flat face, which now runs to its
     rounded edge in one triangle, looks straight ahead instead: with the edge's normals at its corners every stone turns patchy. round_: False: straight
     ahead is one of the axes; True: out of a tower's middle, or up; None: nothing here is flat (rolls, roofs, figures).
     The far copy is drawn without the normal picture: that holds what the near copy's own triangles lack, and would show them on the far ones.
-    relief: the near copy's normal picture, which tells what is flat better than its few corners do (without it a stone's face shows slanting shades)"""
+    relief: the near copy's normal picture, which tells what is flat better than its few corners do (without it a stone's face shows slanting shades)
+    close: a rounded edge begins and ends with the normals of the flat faces beside it, so that nothing jumps where they meet"""
     from scipy.sparse import csr_matrix
     from scipy.spatial import cKDTree
 
@@ -177,6 +222,15 @@ def _shaded_as(far, near, round_=None, k=8, relief=None):
         best = near_to.mean(1).argmax(1)
         flat = (np.take_along_axis(near_to, best[:, None, None], 2)[:, :, 0] > np.cos(np.radians(16))).mean(1) >= least
         corner[flat] = np.take_along_axis(ways, best[:, None, None, None], 2)[:, :, 0][flat]
+        if close:
+            c, of = corner.reshape(-1, 3), np.repeat(flat, 3)
+            i = of[pair.col] & ~of[pair.row]
+            a, b = pair.row[i], pair.col[i]
+            near_to = (c[a] * c[b]).sum(1)
+            i = np.lexsort((near_to, a))
+            i = i[np.r_[a[i][1:] != a[i][:-1], True]] if len(i) else i  # of each corner's flat neighbours the one that looks its way most
+            i = i[near_to[i] > np.cos(np.radians(60))]
+            c[a[i]] = c[b[i]]
     return S.Soup(far.P, corner.astype(np.float32), far.UV)
 
 

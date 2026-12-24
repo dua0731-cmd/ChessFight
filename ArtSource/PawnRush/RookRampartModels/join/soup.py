@@ -85,6 +85,18 @@ def smooth_normals(P, crease=50.0):
     return n.astype(np.float32)
 
 
+def settled(P, N, least=0.3, high=0.01):
+    """the corners' normals as the game gets them: one that looks more than 72 degrees away from its own face (a flat piece stretched to a thick one, a light
+    copy's odd corner) lays a smear of shade over it, so it takes the face's own. A strip with one normal on purpose keeps it"""
+    f = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    a = np.linalg.norm(f, axis=1)
+    f = f / np.maximum(a, 1e-12)[:, None]
+    n = N / np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+    long = np.stack([np.linalg.norm(P[:, i] - P[:, (i + 1) % 3], axis=1) for i in range(3)]).max(0)
+    odd = ((n * f[:, None]).sum(2) < least) & (a / np.maximum(long, 1e-9) > high)[:, None] & (np.linalg.norm(n.mean(1), axis=1) < 0.98)[:, None]
+    return np.where(odd[..., None], f[:, None], n).astype(np.float32)
+
+
 def load(path):
     """(soup, {base, normal, orm}: pictures or None) of a GLB; one material"""
     import trimesh  # only here: whoever lays the prepared pieces (export.py under Blender) can do without
