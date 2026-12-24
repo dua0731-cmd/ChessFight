@@ -95,7 +95,7 @@ MonoBehaviour:
     anchorBrakeLeash: 0.3
     anchorDamperRatio: 0.21
     overspeedClamp: 1.1
-    struggleByForce: 0
+    struggleByForce: 1
     struggleGripForce: 1700
     struggleThrowMost: 140
     struggleWindUp: 0.15
