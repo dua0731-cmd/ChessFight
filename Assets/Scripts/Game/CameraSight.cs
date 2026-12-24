@@ -145,8 +145,8 @@ namespace ChessFight.Game
             Count(eye, body, right, PieceAt(body, own), Marks.Length, false);
 
         // R1127 ⑥: whether something of the place begins on one of the six lines from `eye` in its last `within` metres
-        // before the piece's middle (CameraSilhouette). The other pieces do not count, nor what has no collider: a rope or a
-        // chain wound round the piece.
+        // before the piece's middle (CameraSilhouette; infinity: anywhere on it). The other pieces do not count, nor what has
+        // no collider and no camera shell.
         public static bool Covered(Vector3 eye, Vector3 body, Vector3 right, Transform own, float within)
         {
             var p = PieceAt(body, own);

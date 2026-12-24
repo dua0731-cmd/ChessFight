@@ -21,10 +21,13 @@ namespace ChessFight.Game
     //      round the fill, on what hides the piece only. The light fill reads on dark walls and wood, the dark line on
     //      bright marble and the pale devices, where the fill alone was faint (12-22, the pictures from Unity).
     // All three are pulled towards the eye along their line of sight (they keep their place on the screen, only their depth
-    // changes): what stands less than that in front of the piece does not hide it. That is Pull, for all that lies on it: the
-    // floor its feet sink a little into, a rope or a chain a skill winds round it. With something of the place right in front
-    // of it (CameraSight.Covered within CoverNear, and CoverHold longer: no flicker running along posts) it is PullLow at its
-    // lowest part and PullHigh over it, so a rail or a board it is pressed against hides it too.
+    // changes): what stands less than that in front of the piece does not hide it. With something of the place on its sight
+    // lines (CameraSight.Covered, and CoverHold longer: no flicker running along posts) that is PullLow at its lowest part -
+    // the floor its feet sink a little into - and PullHigh over it, so a rail or a board it is pressed against hides it too;
+    // with nothing there PullLow all over it (another piece's hands on it). A rope or a chain that a skill winds round it
+    // would be painted over by so little: with something of a skill's on it (SkillsUnder, Roped) it is Pull, and only what
+    // begins right in front of the piece (within CoverNear) brings the short ones back. (12-24, in Unity: with that rule for
+    // every place the banquet's timpanist, a figure without a collider the pawn stood half inside, left a hole in it.)
     // The draws are asked for as the camera's frame begins, not in LateUpdate: a draw asked for lasts for one render only
     // (12-22 in Unity: one render request took LateUpdate's), and so it is there too when a paused Editor draws the view again.
     // Every pixel of the piece that something hides shows. Which hiding things bring the camera in is CameraSight's
@@ -43,10 +46,11 @@ namespace ChessFight.Game
         // How far the edge is grown out, in pixels of a screen 1080 high (the line it leaves is about 2 wide).
         public const float EdgeWidth = 2.5f;
 
-        // The nearest the camera may be (m). How far in front of the piece's surface a thing must stand to hide it (m): Pull;
-        // with something of the place right in front of it PullLow up to LowTo above its lowest point, PullHigh from HighFrom
-        // up, in between by height. Right in front: beginning within CoverNear of its middle (its body reaches 0.3 m out, so
-        // what begins further off hides it by Pull too). How long that goes on once the place has left its sight lines (s).
+        // The nearest the camera may be (m). How far in front of the piece's surface a thing must stand to hide it (m): PullLow;
+        // with something of the place on its sight lines PullLow up to LowTo above its lowest point and PullHigh from HighFrom
+        // up, in between by height. With a skill's rope on it Pull, and of the place only what begins within CoverNear of its
+        // middle counts for the other two (its body reaches 0.3 m out, so what begins further off hides it by Pull too). How
+        // long the place goes on counting once it has left the sight lines, and the rope once it is gone (s).
         // (Pull: the skills' ropes and chains lie up to 0.36 m from the piece's middle; worked out on the pawn's mesh, at
         // 0.25 m the sides of its body still showed through them, at 0.4 m next to nothing does.)
         public const float MinDepth = 1.2f, Pull = .4f, PullLow = .25f, PullHigh = .05f, LowTo = .06f, HighFrom = .14f, CoverNear = .8f, CoverHold = .3f;
@@ -54,8 +58,9 @@ namespace ChessFight.Game
         // the silhouette drawn. The render queues: after the sky (the opaque range ends at 2500), before the transparent
         // things (3000), so glass and effects still lie over it.
         const int SeenBit = 8, DrawnBit = 4, MarkQueue = 2990, FillQueue = 2994, EdgeQueue = 2997, OpaqueLast = 2500;
-        // How often the piece's models are listed again (s): a piece's model swapped in, a marker added.
-        const float Relist = 1f;
+        // How often the piece's models are listed again (s): a piece's model swapped in, a marker added; and how often a
+        // skill's rope is looked for on it.
+        const float Relist = 1f, Relook = .1f;
         const string ShaderPath = "Gfx/CameraSilhouette";
 
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -70,6 +75,8 @@ namespace ChessFight.Game
         static readonly int WriteId = Shader.PropertyToID("_StencilWrite");
         static readonly int CompId = Shader.PropertyToID("_StencilComp");
         static readonly List<Material> materials = new List<Material>();
+        // What the skills' effects are drawn under (SkillsUnder).
+        static readonly List<Transform> skills = new List<Transform>();
         static Shader shader;
         static bool looked, warnedUnreadable;
 
@@ -80,6 +87,15 @@ namespace ChessFight.Game
             Tint = FirstTint;
             Edge = FirstEdge;
             warnedUnreadable = false;
+            skills.Clear();
+        }
+
+        // The skills' effects are drawn under `root` (RagdollLab's SkillInkKit tells): an opaque one on the piece - a rope, a
+        // chain - lies on it and is no part of the place.
+        public static void SkillsUnder(Transform root)
+        {
+            skills.RemoveAll(t => t == null);
+            if (root != null && !skills.Contains(root)) skills.Add(root);
         }
 
         // Whether the silhouette can be drawn here: switched on, a render pipeline (the URP) and the shader there.
@@ -113,10 +129,12 @@ namespace ChessFight.Game
         readonly List<Stand> stands = new List<Stand>();
         readonly List<Vector3> points = new List<Vector3>();
         int takenIn = -1;
-        // Whether something of the place is right in front of the piece (last seen there at `coveredAt`), and the height of
-        // the piece's lowest point then (world, m).
-        bool covered;
+        // Whether something of the place is on the piece's sight lines (last seen there at `coveredAt`), and the height of
+        // the piece's lowest point then (world, m). Whether a skill's rope is on it (looked for last at `lookedAt`, seen last
+        // at `ropedAt`).
+        bool covered, roped;
         float coveredAt = float.NegativeInfinity, low;
+        float lookedAt = float.NegativeInfinity, ropedAt = float.NegativeInfinity;
 
         public CameraSilhouette(Camera view)
         {
@@ -133,7 +151,10 @@ namespace ChessFight.Game
             if (view == null || own == null || !Works || (eye - body).sqrMagnitude < MinDepth * MinDepth) return;
             if (own != root || Time.unscaledTime >= listedAt + Relist) List(own);
             if (mark == null) Make();
-            if (CameraSight.Covered(eye, body, view.transform.right, own, CoverNear)) coveredAt = Time.time;
+            bool rope = Roped();
+            if (rope && !roped) coveredAt = float.NegativeInfinity;   // (what stood further off no longer counts, nor is it held)
+            roped = rope;
+            if (CameraSight.Covered(eye, body, view.transform.right, own, roped ? CoverNear : float.PositiveInfinity)) coveredAt = Time.time;
             covered = Time.time - coveredAt < CoverHold;
             low = float.PositiveInfinity;
             foreach (var r in models)
@@ -203,9 +224,48 @@ namespace ChessFight.Game
         // piece's nearest surface between them.
         void Reach(Material m)
         {
-            m.SetFloat(PullId, covered ? PullLow : Pull);
-            m.SetFloat(PullHighId, covered ? PullHigh : Pull);
+            float bare = roped ? Pull : PullLow;
+            m.SetFloat(PullId, covered ? PullLow : bare);
+            m.SetFloat(PullHighId, covered ? PullHigh : bare);
             m.SetVector(RiseId, covered ? new Vector4(low + LowTo, low + HighFrom, 0f, 0f) : new Vector4(0f, 1f, 0f, 0f));
+        }
+
+        // Whether something opaque that a skill draws is on the piece: its box meets the piece's, 0.1 m larger all round (one
+        // much larger than what it holds only means the rule for a rope). Looked for every Relook s and believed CoverHold
+        // longer, so that a rope's box passing the piece's does not flicker.
+        bool Roped()
+        {
+            if (skills.Count == 0) return false;
+            if (Time.unscaledTime >= lookedAt + Relook)
+            {
+                lookedAt = Time.unscaledTime;
+                if (SkillOnIt()) ropedAt = Time.unscaledTime;
+            }
+            return Time.unscaledTime - ropedAt < Relook + CoverHold;
+        }
+
+        bool SkillOnIt()
+        {
+            Bounds piece = default;
+            bool any = false;
+            foreach (var r in models)
+            {
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (any) piece.Encapsulate(r.bounds);
+                else piece = r.bounds;
+                any = true;
+            }
+            piece.Expand(.2f);
+            bool on = false;
+            for (int i = skills.Count - 1; i >= 0 && any && !on; i--)
+            {
+                if (skills[i] == null) { skills.RemoveAt(i); continue; }
+                skills[i].GetComponentsInChildren(false, found);
+                foreach (var r in found)
+                    if (r.enabled && !r.forceRenderingOff && r.bounds.Intersects(piece) && Opaque(r)) { on = true; break; }
+                found.Clear();
+            }
+            return on;
         }
 
         // The height of a baked skin's lowest point (`up`: its matrix's row for y), of every fourth vertex - they lie a
@@ -244,7 +304,7 @@ namespace ChessFight.Game
             {
                 foreach (var mesh in baked.Values) Gone(mesh);
                 baked.Clear();
-                coveredAt = float.NegativeInfinity;
+                coveredAt = lookedAt = ropedAt = float.NegativeInfinity;
             }
             root = own;
             listedAt = Time.unscaledTime;

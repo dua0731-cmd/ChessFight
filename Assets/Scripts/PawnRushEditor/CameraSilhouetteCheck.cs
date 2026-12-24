@@ -34,10 +34,11 @@ namespace ChessFight.PawnRush.Editor
     // colours, a pale fill alone, came to about .07 on bright marble.)
     // The places: a yard 400 m off the course with one thing at a time between the camera and the pawn (nothing, a pillar, a
     // low and a high crate row, a crate row as bright as lit marble and one as pale as the King's Cabinet's devices, a shelf
-    // the camera passes through, a railing, a board right at its back, a rope and a chain wound round it as the skills lay
-    // them (no cover: nothing may be drawn), the rope again beside a pillar over its side (the pillar's part shows, the rope
-    // stays bare), a wall's end, a wall, running past a row of pillars and along a railing right
-    // behind it; and in plain view, where nothing may be drawn: running, seen low and from above, and climbing a wall),
+    // the camera passes through, a railing, a board right at its back, a figure without a collider it stands half inside
+    // with a rail further off, a rope and a chain wound round it as the skills lay them, under a skill kit's own root (no
+    // cover: nothing may be drawn), the rope again beside a pillar over its side (the pillar's part shows, the rope stays
+    // bare), a wall's end, a wall, running past a row of pillars and along a railing right behind it; and in plain view,
+    // where nothing may be drawn: running, seen low and from above, and climbing a wall),
     // then places near the checkpoints of six courses where the resting camera has something in front of the pawn.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CameraSilhouetteCheck.RunBatch
     //         -logFile <file> [-only yard|courses]          (Tools/Run-CameraSilhouette.ps1 does it on a copy)
@@ -73,7 +74,8 @@ namespace ChessFight.PawnRush.Editor
         static readonly FieldInfo YawField = Private(typeof(OrbitCamera), "yaw"), PitchField = Private(typeof(OrbitCamera), "pitch"),
                                   SilhouetteField = Private(typeof(OrbitCamera), "silhouette"), FillField = Private(typeof(CameraSilhouette), "fill"),
                                   EdgeField = Private(typeof(CameraSilhouette), "edge"),
-                                  EntriesField = Private(typeof(CoursePrefabTest), "entries");
+                                  EntriesField = Private(typeof(CoursePrefabTest), "entries"),
+                                  SkillsField = typeof(CameraSilhouette).GetField("skills", BindingFlags.Static | BindingFlags.NonPublic);
         static readonly int ColorMaskId = Shader.PropertyToID("_ColorMask");
 
         static readonly List<string> failures = new List<string>();
@@ -95,6 +97,8 @@ namespace ChessFight.PawnRush.Editor
         static OrbitCamera orbit;
         static Camera view;
         static Transform root;
+        // Where the check's ropes are drawn: under the root of a kit of the skills' effects, as theirs.
+        static Transform skills;
         static Vector3 walk;
         static bool grab;
         static Material flat;
@@ -355,9 +359,9 @@ namespace ChessFight.PawnRush.Editor
 
         // ------------------------------------------------------------------ the yard
 
-        static GameObject Box(string name, Vector3 at, Vector3 size, Color color, bool through = false)
+        static GameObject Box(string name, Vector3 at, Vector3 size, Color color, bool through = false, PrimitiveType shape = PrimitiveType.Cube)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var go = GameObject.CreatePrimitive(shape);
             go.name = "Silhouette check " + name;
             go.transform.position = Yard + at;
             go.transform.localScale = size;
@@ -367,8 +371,23 @@ namespace ChessFight.PawnRush.Editor
             return go;
         }
 
+        // A kit of the skills' effects as the game makes one (RagdollLab's SkillInkKit, by its name: this assembly does not
+        // know it). It must have told the silhouette where it draws.
+        static object SkillKit()
+        {
+            var type = Type.GetType("ChessFight.RagdollLab.SkillInkKit, ChessFight.RagdollLab");
+            object kit = type != null ? type.GetConstructors()[0].Invoke(new object[] { null, null, null }) : null;
+            skills = kit != null ? type.GetField("root").GetValue(kit) as Transform : null;
+            bool told = skills != null && ((List<Transform>)SkillsField.GetValue(null)).Contains(skills);
+            Check("K1 a kit of the skills' effects tells the silhouette where it draws", told,
+                skills != null ? skills.name : type != null ? "no root in the kit" : "no such type");
+            if (skills == null) skills = new GameObject("Silhouette check skill effects").transform;
+            if (!told) CameraSilhouette.SkillsUnder(skills);
+            return kit;
+        }
+
         // What a skill winds round a piece: turns of it, `radius` from the pawn's middle, from `low` over the floor up by
-        // `rise`, `thick` across; drawn only, as the skills' are (no colliders).
+        // `rise`, `thick` across; drawn only, as the skills' are (no colliders), under their root.
         static void Coil(float radius, float low, float rise, float turns, float thick, Color color)
         {
             const int Round = 24;
@@ -379,6 +398,7 @@ namespace ChessFight.PawnRush.Editor
                 var at = Quaternion.Euler(0f, turn, 0f) * new Vector3(0f, 0f, radius) + Vector3.up * (low + along * rise);
                 var part = Box("coil", at, new Vector3(2f * Mathf.PI * radius / Round * 1.1f, thick, thick), color);
                 part.transform.rotation = Quaternion.Euler(0f, turn, 0f);
+                part.transform.SetParent(skills, true);
                 Object.DestroyImmediate(part.GetComponent<Collider>());
             }
         }
@@ -414,6 +434,7 @@ namespace ChessFight.PawnRush.Editor
             Log("== the yard");
             var floor = Box("floor", new Vector3(0f, -.5f, 0f), new Vector3(60f, 1f, 60f), new Color(.55f, .55f, .5f));
             built.Remove(floor);
+            object kit = SkillKit();
             var places = new (string key, string title, Want want, Action build)[]
             {
                 ("yard_open", "nothing in between", Want.None, () => { }),
@@ -429,6 +450,12 @@ namespace ChessFight.PawnRush.Editor
                     for (int i = -6; i <= 6; i++) Box("post", new Vector3(i * .3f, .42f, -.7f), new Vector3(.14f, .8f, .14f), stone);
                 }),
                 ("yard_board", "a board 6 cm thick 0.1 m behind its back", Want.Shown, () => Box("board", new Vector3(0f, .9f, -.4f), new Vector3(2f, 1.2f, .06f), wood)),
+                ("yard_figure", "a figure 2.4 m across it stands half inside (drawn only, as the banquet's timpanist), a rail 2 m behind", Want.Shown, () =>
+                {
+                    var figure = Box("figure", new Vector3(-.92f, .8f, .35f), new Vector3(2.4f, .8f, 2.4f), dark, false, PrimitiveType.Cylinder);
+                    Object.DestroyImmediate(figure.GetComponent<Collider>());
+                    Box("rail", new Vector3(0f, 1.16f, -2f), new Vector3(4f, .16f, .16f), stone);   // (thicker than the sight lines lie apart there: on one at least)
+                }),
                 ("yard_rope", "a rope round its waist, 0.36 m from its middle, as the pawn's lasso lies (drawn only)", Want.None, () => Coil(.36f, .31f, 0f, 1f, .07f, dark)),
                 ("yard_chain", "a chain coiled round it from under its hips to its chest, 0.3 m from its middle, as the bishop's (drawn only)", Want.None, () => Coil(.3f, .11f, .48f, 1.75f, .1f, dark)),
                 ("yard_wall_end", "a wall's end over its right side", Want.Told, () => Box("wall", new Vector3(3.2f, 2f, -1.2f), new Vector3(6f, 4f, .3f), stone)),
@@ -452,7 +479,7 @@ namespace ChessFight.PawnRush.Editor
             yield return 1.5f;
             var bare = Measure("yard_pillar_side", "a pillar 2 m behind its right side", Want.Told, true);
             Coil(.36f, .31f, 0f, 1f, .07f, dark);
-            yield return .1f;
+            yield return .2f;   // (the silhouette looks for a rope every 0.1 s)
             var bound = Measure("yard_rope_pillar", "the same with a rope round its waist (drawn only)", Want.Told, true);
             Check("yard_rope_pillar: the pillar's part shows and the rope stays bare", bare.drawn * 20 >= bare.pawn && bound.hidden > bare.hidden && Mathf.Abs(bound.drawn - bare.drawn) * 50 <= bare.pawn,
                 "hidden " + bare.hidden + " px without the rope, " + bound.hidden + " with it; drawn " + bare.drawn + " and " + bound.drawn);
@@ -541,6 +568,8 @@ namespace ChessFight.PawnRush.Editor
                 yield return .3f;
             }
             Object.Destroy(floor);
+            if (kit != null) kit.GetType().GetMethod("Destroy").Invoke(kit, null);
+            else Object.Destroy(skills.gameObject);
             yield return .2f;
         }
 
