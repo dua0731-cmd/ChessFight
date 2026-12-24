@@ -47,12 +47,18 @@ HOUSE = (-15.0, 15.0, 105.0, 123.0)
 HOUSE_TOWERS = [(-9.75, 105.0, 6.0, 33.5, DITCH), (9.75, 105.0, 6.0, 33.5, DITCH)]
 BANNER = (107.9, 114.1)  # no parapet over the banner, z
 KEEP = (-21.0, 21.0, 147.0, 44.0)  # x0, x1, z, top
+KEEP_DEEP, BIG = 7.4, 1.6  # the way to the next section is 10 m long (SectionCorridor) and its walls begin 2.4 m before that; how large the keep's stones are
 BRIDGE = 3.0
 
 
 def moved(s, x=0.0, y=0.0, z=0.0, k=1.0):
     """k: a change of height about y = 0"""
     return S.Soup(s.P * np.array([1, k, 1], np.float32) + np.array([x, y, z], np.float32), s.N, s.UV)
+
+
+def larger(s, k):
+    """a face laid out k times as small as it is to be: larger stones"""
+    return S.Soup(s.P * np.float32(k), s.N, s.UV)
 
 
 def joined(a):
@@ -365,6 +371,23 @@ class Mason:
         """a roll whose top is the edge of a floor. caps: both its ends lie open"""
         s = self.row("collar", x0, x1, top - COLLAR, COLLAR, corners)
         return joined([s, capped(s, x0, -1, self.kit.plain), capped(s, x1, 1, self.kit.plain)]) if caps else s
+
+    def beam(self, x0, x1, y, high, which=0, end=0.42):
+        """one long stone from x0 to x1: one of the wall's own longest, drawn out between its two ends, which keep their shape"""
+        runs = self.kit.near["courses"]
+        wide = sorted(((r.joints[j + 1] - r.joints[j], n, j) for n, r in enumerate(runs) for j in range(1, len(r.joints) - 2)), reverse=True)
+        _, n, j = wide[which % len(wide)]
+        a, b = runs[n].joints[j : j + 2]
+        end = min(end, 0.4 * (x1 - x0), 0.4 * (b - a))
+        r = runs[n] if self.near(y + high / 2) else self.kit.far["courses"][n]
+        out = []
+        for (u, v), (c, d) in zip(((a, a + end), (a + end, b - end), (b - end, b)), ((x0, x0 + end), (x0 + end, x1 - end), (x1 - end, x1))):
+            t, k = r.s.slab(0, u, v), (d - c) / (v - u)
+            P, N = t.P.copy(), t.N / np.array([k, 1, 1], np.float32)
+            P[:, :, 0] = c + (P[:, :, 0] - u) * k
+            P[:, :, 1] = y + P[:, :, 1] * (high / COURSE)
+            out.append(S.Soup(P, N / np.linalg.norm(N, axis=2, keepdims=True), t.UV))
+        return joined(out)
 
     def sill(self, x0, x1, y, high=LIP, deep=PARAPET, corners=(False, False)):
         """the plain slab on the collar"""
@@ -800,39 +823,75 @@ class Castle:
             self.round("gatehouse tower %d" % (i + 1), x, z, r, top, foot, 81 + i, close=(20.0, 99.0))
 
     def keep(self):
+        """the last building, as the concept has it: a plain block of large stones, one long stone over its door, a heavy roll along its top. Before the
+        next section it is as deep as the way between the two (KEEP_DEEP); that way lies open to the sky inside it, so whatever looks inward stays away.
+        The wall with the door is as thick as the grey box's, and has a face to that way as well"""
         x0, x1, z, top = KEEP
-        p, q, length = (x0, z), (x1, z), x1 - x0
-        m = Mason(self.kit, 91, (27.0, 37.0))
-        both, i = (True, True), -FACE
-        # the front in three storeys: up to the bridge, beside the door (as wide as the bridge's walk, four courses high), over it
-        high, n = 5.0, 4
-        sides = ((i, length / 2 - BRIDGE), (length / 2 + BRIDGE, length - i))
-        rows = [m.face(0, length, BAILEY, ROOF - COLLAR, both), m.row("collar", 0, length, ROOF - COLLAR, COLLAR, both)]
-        below = [m.below, m.below]
-        for k in range(n):
-            for j, (a, b) in enumerate(sides):
-                m.below = below[j]
-                rows.append(m.row("courses", a, b, ROOF + k * high / n, high / n, both))
-                below[j] = m.below
-        m.below = below[0] + below[1]
-        rows += [m.row("collar", 0, length, ROOF + high, COLLAR, both), m.face(0, length, ROOF + high + COLLAR, top - COLLAR, both, foot=False), m.edge(0, length, top, both)]
-        self.add("keep", "wall", stand(joined(rows), p, q))
-        for k, (a, b) in enumerate((((x0, z), (-BRIDGE - 0.4, z)), ((BRIDGE + 0.4, z), (x1, z)))):
-            self.add("keep back", "dark", behind(a, b, BAILEY - 1, top - 0.2, corners=(k == 0, k == 1)))
-        self.add("keep back", "dark", behind((-BRIDGE - 0.4, z), (BRIDGE + 0.4, z), ROOF + high + 0.3, top - 0.2))
-        self.add("keep back", "dark", behind((-BRIDGE - 0.4, z), (BRIDGE + 0.4, z), BAILEY, ROOF - 0.4))
-        # its two sides, 3 m deep, and the way in
-        for k, (a, b) in enumerate((((x1, z), (x1, z + 6.0)), ((x0, z + 6.0), (x0, z)))):
-            m = Mason(self.kit, 95 + k, None)
-            c = (k == 0, k == 1)
-            self.add("keep", "wall", stand(joined([m.face(0, 6.0, BAILEY, top - COLLAR, c, belts=(ROOF - COLLAR, ROOF + high)), m.edge(0, 6.0, top, c)]), a, b))
-        x = BRIDGE - i  # so that the stones' fronts stand at the walk's edge
-        for k, (a, b) in enumerate((((-x, z), (-x, z + 3.0)), ((x, z + 3.0), (x, z)))):
-            m = Mason(self.kit, 97 + k, (27.0, 37.0))
-            c = (k == 0, k == 1)
-            self.add("keep", "wall", stand(joined([m.row("courses", i * c[0], 3.0 - i * c[1], ROOF + j * high / n, high / n, c) for j in range(n)]), a, b))
-            self.add("keep back", "dark", behind(a, b, ROOF - 0.4, ROOF + high + 0.3, corners=c))
-        self.add("keep", "wall", core((-BRIDGE - 0.3, ROOF + high + 0.03, -z - 3.0), (BRIDGE + 0.3, ROOF + high + 0.6, -z - 0.2), self.kit.plain))  # over the door
+        k, e = BIG, (BIG - 1) * -FACE  # e: so far out that the large stones' fronts, too, lie FACE behind the grey box's faces
+        south = z - 0.65  # its front stands a hand before the grey box's, or the floor and the walls of the way behind it would show in its joints
+        door, over, thick, reach = ROOF + 5.0, 2.0, 3.0, BRIDGE + 1.15
+        spans = ((BAILEY + FOOT * k, ROOF, 7), (ROOF, door, 3), (door, door + over, 1), (door + over, top - COLLAR * k, 3))
+        courses = [(a + i * (b - a) / n, (b - a) / n) for a, b, n in spans for i in range(n)]
+        near, turns, i = (27.0 / k, 37.0 / k), (True, True), -FACE
+        put = lambda rows, p, q: stand(larger(joined(rows), k), p, q)  # noqa: E731
+
+        def wall(m, length, low):
+            """a face with the door in its middle, from the height `low` up; its rows are measured in stones, not in metres (/ k)"""
+            mid, rows = length / 2, []
+            if low < ROOF:
+                rows.append(m.row("foot", 0, length / k, BAILEY / k, FOOT, turns))
+            for y, h in courses:
+                if y < low - 0.01:
+                    continue
+                half = 0.0 if y < ROOF - 0.01 or y > door + 0.01 else BRIDGE if y < door - 0.01 else reach
+                ends = ((i, (mid - half) / k, half < reach), ((mid + half) / k, length / k - i, half < reach)) if half else ((i, length / k - i, True),)
+                below, all_ = m.below, []
+                for a, b, turn in ends:
+                    m.below = below
+                    rows.append(m.row("courses", a, b, y / k, h / k, (a == i or turn, a != i or turn)))
+                    all_ += list(m.below)
+                m.below = all_
+                if half == reach:
+                    rows.append(m.beam((mid - half) / k, (mid + half) / k, y / k, h / k))
+            return rows + [m.edge(0, length / k, top / k, turns)]
+
+        def dark(p, q, y0, y1, a, b, deep=0.75):
+            """the dark plane behind a face, from a metres along it to b metres before its end"""
+            u = (np.array(q, float) - np.array(p, float)) / along(p, q)[0]
+            self.add("keep back", "dark", behind(tuple(np.array(p) + u * a), tuple(np.array(q) - u * b), y0, y1, deep))
+
+        long, side = x1 - x0 + 2 * e, BRIDGE - i * k + 0.75  # side: x of the dark planes beside the way in
+        for name, seed, low, p, q in (
+            ("keep", 91, BAILEY, (x0 - e, south), (x1 + e, south)),
+            ("keep rear", 93, ROOF, (x1 + e, z + thick + e), (x0 - e, z + thick + e)),
+        ):
+            self.add(name, "wall", put(wall(Mason(self.kit, seed, near), long, low), p, q))
+            for a, b in ((0.75, long / 2 + side), (long / 2 + side, 0.75)):
+                dark(p, q, low - 1, top - 0.3, a, b)
+            dark(p, q, door + 0.5, top - 0.3, long / 2 - side, long / 2 - side)
+            dark(p, q, low - 1, ROOF - 0.4, long / 2 - side, long / 2 - side)
+        # its two sides, and the way in
+        for j, (p, q) in enumerate((((x1 + e, south), (x1 + e, z + KEEP_DEEP)), ((x0 - e, z + KEEP_DEEP), (x0 - e, south)))):
+            m, length = Mason(self.kit, 95 + j, None), z + KEEP_DEEP - south
+            rows = [m.row("foot", 0, length / k, BAILEY / k, FOOT, turns)]
+            rows += [m.row("courses", i, length / k - i, y / k, h / k, turns) for y, h in courses]
+            self.add("keep side %d" % (j + 1), "wall", put(rows + [m.edge(0, length / k, top / k, turns)], p, q))
+            dark(p, q, BAILEY - 1, top - 0.3, 0.75, 0.75)
+        x, length = BRIDGE - i * k, z + thick + e - south  # so that the stones' fronts stand at the walk's edge
+        for j, (p, q) in enumerate((((-x, south), (-x, z + thick + e)), ((x, z + thick + e), (x, south)))):
+            m, rows = Mason(self.kit, 97 + j, near), []
+            for n, (y, h) in enumerate(c for c in courses if ROOF - 0.01 < c[0] < door - 0.01):  # whole blocks, as thick as the wall
+                s = m.beam(i - ROUND_ON, length / k - i + ROUND_ON, y / k, h / k, 1 + n + 3 * j)
+                rows.append(rounded(rounded(s, i, -1), length / k - i, 1))
+            self.add("keep", "wall", put(rows, p, q))
+            dark(p, q, ROOF - 0.4, door + 0.5, 0.75, 0.75)
+        # over the way in: two rows of the same stones, looking down
+        m, a, b = Mason(self.kit, 99, near), south + i * k + 0.16, z + thick - i - 0.16
+        rows = larger(joined([m.row("courses", -(BRIDGE + 0.4) / k, (BRIDGE + 0.4) / k, j * (b - a) / 2 / k, (b - a) / 2 / k) for j in range(2)]), k)
+        down = lambda v: np.stack([v[:, :, 0], -v[:, :, 2], v[:, :, 1]], 2)  # noqa: E731
+        self.add("keep", "wall", S.Soup(down(rows.P) + np.array([0, door + FACE * k + 0.06, -b], np.float32), down(rows.N), rows.UV))
+        self.add("keep", "wall", core((-BRIDGE - 0.3, door + 0.26, -b + 0.2), (BRIDGE + 0.3, door + 0.8, -a - 0.2), self.kit.plain))
+        self.add("keep roof", "slabs", flat(x0 + 0.1, x1 - 0.1, z + 0.1, z + KEEP_DEEP, top - 0.2, 4.0))
         # the bridge: its two sides with a roll as the floor's edge, the railings, which stand outside the walk, the piers
         zs, deep = (123.0, z), 0.6
         x = BRIDGE + deep + 0.04
@@ -840,7 +899,7 @@ class Castle:
             m = Mason(self.kit, 101 + k)
             d, on = along(a, b)[0], 0.35  # how far it runs on into the walls at its ends
             ends, u, v = m.stops(0, d, (k == 1, k == 0), ROOF - 0.02, ROOF + 1.52, deep)  # where the railings begin on the gatehouse's roof
-            u, v = (u, d + on) if k else (-on, v)
+            u, v = (u, d - 0.1) if k else (0.1, v)  # and where they meet the last building's front
             s = joined(ends + [m.row("courses", -on, d + on, ROOF - 1.5, 1.5 - COLLAR), m.edge(-on, d + on, ROOF), m.rail(u, v, ROOF, 1.2, deep)])
             self.add("keep bridge", "wall", stand(s, a, b))
         self.add("keep bridge", "wall", core((0.5 - x, ROOF - 1.47, -zs[1] - 0.3), (x - 0.5, ROOF - 0.03, 0.3 - zs[0]), self.kit.plain))  # joints, underside

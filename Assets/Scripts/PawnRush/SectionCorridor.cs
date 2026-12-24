@@ -97,8 +97,10 @@ namespace ChessFight.PawnRush
         }
 
         // An obstacle section whose own end at the join is framed already, so the corridor puts no gate frame there:
-        // the grand stair hall's entry porch has its arch and lintel (R303).
-        static bool FramesItsEnd(PawnRushSection section, bool exit) => !exit && section.Id == GrandStairHall.Id;
+        // the grand stair hall's entry porch has its arch and lintel (R303), and the rook rampart ends at the door of its
+        // last building (R1153), whose stones the frame stood before.
+        static bool FramesItsEnd(PawnRushSection section, bool exit) =>
+            exit ? section.Id == RookRampartSection.Id && RookRampartDressing.Enabled : section.Id == GrandStairHall.Id;
 
         public static Pose Exit(Transform corridor) => new Pose(corridor.TransformPoint(new Vector3(0f, 0f, Length)), corridor.rotation);
 

@@ -13,7 +13,7 @@ import soup as S
 
 WATER, BED = -18.0, -20.5  # the river's surface; how deep the rocks go under it
 DITCH, BAILEY = -6.0, 14.0
-RIDGE = 26.5  # the ground behind the keep: the next section's floor lies at 30 and nothing of it reaches below 28.5
+RIDGE, BEYOND = 29.6, 26.5  # the ground behind the keep, right under the next section's floor (30), and farther on, where others follow
 CASTLE = (0.0, 60.0)
 END = 1400.0  # the haze is whole there (GameSky.HazeEnd)
 SIDE, SOUTH = 69.75, -18.75  # where the rock's edge runs: the grey box's ground ends at 69 and -18
@@ -171,7 +171,7 @@ def hills():
             x, z = CASTLE[0] + d * np.sin(a), CASTLE[1] + d * np.cos(a)
             w = r.uniform(*wide)
             h = r.uniform(*high)
-            if z > 150 and abs(x) < 95 + w * 0.7:  # the course goes on there, above the ridge
+            if z > 150 and abs(x) < 95 + w * 0.7:  # the course goes on there, on the ridge
                 continue
             out.append((x, z, w, h))
     return np.array(out)
@@ -203,7 +203,7 @@ def height(edges, x, z):
         q += (h * (1 - r) ** 2) ** 3
     roll = np.cbrt(q) + 0.8 + 0.7 * np.sin(x / 43.0 + 0.6) * np.cos(z / 57.0) + 0.5 * np.sin(z / 27.0 + x / 71.0)
     north = soft((z - 140) / 8)
-    ridge = RIDGE * (1 - soft((np.abs(x) - 40) / 80)) * north
+    ridge = (RIDGE + (BEYOND - RIDGE) * soft((z - 205) / 50)) * (1 - soft((np.abs(x) - 40) / 80)) * north
     inner = north * soft((nearest(x, z, (edges.far,))[0] - d) / 6)  # on the castle's side of the river
     k = soft(d / (60 - 38 * inner * (1 - soft((z - 160) / 90))))
     return top * (1 - k) + np.maximum(roll, ridge) * k
