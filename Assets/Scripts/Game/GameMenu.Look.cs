@@ -63,11 +63,12 @@ namespace ChessFight.Game
 
         static bool Painting => Event.current.type == EventType.Repaint;
 
-        void Fill(Rect r, Color colour, float radius)
+        void Fill(Rect r, Color colour, float radius) => Fill(r, colour, radius, radius);
+
+        void Fill(Rect r, Color colour, float above, float below)
         {
             if (!Painting || colour.a <= 0f) return;
-            float k = radius * u;
-            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Faded(colour), Vector4.zero, new Vector4(k, k, k, k));
+            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Faded(colour), Vector4.zero, new Vector4(above, above, below, below) * u);
         }
 
         void Rim(Rect r, Color colour, float radius, float wide = 1f)
@@ -236,38 +237,42 @@ namespace ChessFight.Game
             return hit;
         }
 
-        // A mode's tile: its picture (the lobby's card film's first frame) over its name; the picked one cream with a gold edge.
-        const float TileTall = 104f, TilePicture = 68f;
+        // A mode's tile: its crowned crest, lit as on the mode screen's card (the user 2026-12-24: "연습장 여기 이 로고로 가는 게 좋을 듯";
+        // the lobby film's first frame before), over its name; the picked one cream with a gold edge.
+        const float TileTall = 130f, TilePicture = 94f;
+        static readonly Color CrestWall = C(44, 25, 14);   // the mode screen's card (.ms-card)
 
-        bool ModeTile(string id, float x, float y, float w, string name, Texture picture, Vector2 look, bool on)
+        bool ModeTile(string id, float x, float y, float w, string name, CrestPicture crest, bool on)
         {
             var r = Place(x, y, w, TileTall);
             Touch t = null;
             bool hit = Press(id, r, MenuSound.Kind.Toggle, out t);
             var face = on ? r : Moved(r, t);
-            Fill(face, on ? CreamPlate : Color.Lerp(Row, WoodLook.Fill, t.Over), 4f);
-            float line = Mathf.Max(1f, Mathf.Round((on ? 2f : 1f) * u));
-            var top = new Rect(face.x + line, face.y + line, face.width - line * 2f, Mathf.Round(TilePicture * u) - line);
-            if (Painting && picture != null)
+            float line = Mathf.Max(1f, Mathf.Round((on ? 2f : 1f) * u)), foot = Mathf.Round(TilePicture * u);
+            // The two halves side by side, not one over the other: the cream would show through the crest while the menu comes up.
+            Fill(new Rect(face.x, face.y, face.width, foot), CrestWall, 4f, 0f);
+            Fill(new Rect(face.x, face.y + foot, face.width, face.height - foot), on ? CreamPlate : Color.Lerp(Row, WoodLook.Fill, t.Over), 0f, 4f);
+            var top = new Rect(face.x + line, face.y + line, face.width - line * 2f, foot - line);
+            var picture = Painting ? crest.For(Mathf.RoundToInt(top.width), Mathf.RoundToInt(top.height), on, t.Over) : null;
+            if (picture != null)
             {
-                float light = on ? 1f : Mathf.Lerp(.6f, .85f, t.Over);
                 var was = GUI.color;
-                GUI.color = Faded(new Color(light, light, light));
-                GUI.DrawTextureWithTexCoords(top, picture, Covering(picture, top, look));
+                GUI.color = Faded(Color.white);
+                GUI.DrawTexture(top, picture, picture is RenderTexture ? ScaleMode.StretchToFill : ScaleMode.ScaleToFit, true);
                 GUI.color = was;
             }
             Rim(face, on ? GoldText : Color.Lerp(Edge, WoodLook.RimOver, t.Over), 4f, on ? 2f : 1f);
-            float foot = Mathf.Round(TilePicture * u);
             Say(name, new Rect(face.x + 8f * u, face.y + foot, face.width - 16f * u, face.height - foot), 16f, FontStyle.Bold, on ? CreamInk : White, TextAnchor.MiddleCenter);
             return hit && !on;
         }
 
-        // The part of a picture that covers a box, taken from where `look` is (0..1 across, 0..1 down).
-        static Rect Covering(Texture picture, Rect box, Vector2 look)
+        readonly Dictionary<string, CrestPicture> crests = new Dictionary<string, CrestPicture>();
+
+        CrestPicture Crest(string mode) => crests.TryGetValue(mode, out var crest) ? crest : crests[mode] = new CrestPicture(mode);
+
+        void LateUpdate()
         {
-            float a = picture.width / (float)picture.height, b = box.width / Mathf.Max(1f, box.height);
-            float w = a > b ? b / a : 1f, h = a > b ? 1f : a / b;
-            return new Rect((1f - w) * look.x, (1f - h) * (1f - look.y), w, h);
+            if (open) foreach (var crest in crests.Values) crest.Tick();
         }
 
         // A size to pick ("5 대 5"), beside the others; one the party does not fit in is off.

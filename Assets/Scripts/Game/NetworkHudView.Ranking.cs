@@ -22,6 +22,11 @@ namespace ChessFight.Game
     // yet ("6/20판", from the progress board).
     // R746 (user 11-21: "전체 승률로 하면 안돼 폰 러쉬랑 소드파이트 순위를 구분 지어야 해"): two boards, Pawn Rush's and
     // Sword Fight's - no 전체 tab, no rank over both modes; each takes a player from 20 ranked matches of its own mode.
+    // R1161 (user 12-24: "전적 순위 UI/UX를 업그레이드 해주고 글 가독성이 좀 떨어져 그 부분 수정해줘"): the first three of the
+    // global list are cards over it (rkCards), a line's matches and wins are columns of their own, no words under 13 px, a
+    // resting line is dimmer but reads, the pages turn at the foot (and with the arrow keys), and this player's line under the
+    // list is a button to 내 주변. The rules took a third of the left for words read once: they open from the icon beside the
+    // title (user 12-24: "순위 아이콘을 누르면 순위 항목이 나올 수 있게 하면 어때").
     public sealed partial class NetworkHudView
     {
         VisualElement rankPage;
@@ -29,24 +34,28 @@ namespace ChessFight.Game
         RankScope rankScope = RankScope.Global;
         int rankPageAt;
 
-        Label rkMineKicker, rkMineRank, rkMineOf, rkMineRate, rkMineGames, rkMineNote;
+        Label rkMineKicker, rkMineRank, rkMineOf, rkMineTop, rkMineNote;
         VisualElement rkMineBar, rkMineFill;
+        readonly Label[] rkMineStat = new Label[3];   // the rate, wins and losses, ranked matches
         // One of each for a board (RankRules.Boards).
         readonly Button[] rkModeRows = new Button[RankRules.Boards.Length];
-        readonly Label[] rkModeLine = new Label[RankRules.Boards.Length];
+        readonly Label[] rkModeRank = new Label[RankRules.Boards.Length], rkModeLine = new Label[RankRules.Boards.Length];
         readonly Button[] rkTabs = new Button[RankRules.Boards.Length];
         readonly Button[] rkScopes = new Button[3];
         VisualElement rkPager;
         Button rkPrev, rkNext;
         Label rkPageText;
+        // A line of the list, or a card of the first three: a card has no Fill, and its matches and wins are one text (no Wins).
         sealed class RankRow
         {
             public VisualElement Root, Icon, Fill, Face;
-            public Label Rank, Name, Tag, Sub, Rate, Games, Last, Letter;
+            public Label Rank, Name, Tag, Sub, Rate, Games, Wins, Last, Letter;
         }
-        readonly List<RankRow> rkRows = new List<RankRow>();
+        const int Podium = 3;
+        readonly List<RankRow> rkRows = new List<RankRow>(), rkCards = new List<RankRow>();
         RankRow rkPin;
-        VisualElement rkPinBox;
+        VisualElement rkPodium, rkCols, rkPinBox, rkRules;
+        Button rkInfo;
         Label rkStatus, rkStatusSub, rkFootLeft;
         // A line of the view and the place it shows (0: "-", not on the board).
         readonly List<(RankEntry entry, int place)> rkLines = new List<(RankEntry, int)>(), rkFriendLines = new List<(RankEntry, int)>();
@@ -59,41 +68,45 @@ namespace ChessFight.Game
         {
             var left = Element("rk-left", rankPage);
             var mine = Element("lt-card rk-mine", left);
-            rkMineKicker = Text("", "rk-mine-cap", mine);
+            rkMineKicker = Text("", "rk-cap", mine);
             var top = Element("rk-mine-row", mine);
             rkMineRank = Text("", "rk-mine-rank", top);
+            KeepIn(rkMineRank, 200f, 58f, 34f);   // "第 322 名" left the words beside it no room
             rkMineOf = Text("", "rk-mine-of", top);
             var texts = Element("rk-mine-texts", top);
-            rkMineRate = Text("", "rk-mine-rate", texts);
-            rkMineGames = Text("", "rk-mine-games", texts);
+            rkMineTop = Text("", "rk-mine-top", texts);
+            rkMineNote = Text("", "rk-mine-note", texts);
             rkMineBar = Element("rk-mine-bar", mine);
             rkMineFill = Element("rk-mine-fill", rkMineBar);
-            rkMineNote = Text("", "rk-mine-note", mine);
+            var stats = Element("rk-stats", mine);
+            string[] captions = { Loc.T("승률"), Loc.T("승패"), Loc.T("순위 판수") };
+            for (int i = 0; i < rkMineStat.Length; i++)
+            {
+                var stat = Element("rk-stat", stats);
+                rkMineStat[i] = Text("", "rk-stat-value", stat);
+                Text(captions[i], "rk-stat-cap", stat);
+            }
 
             var modes = Element("lt-card rk-modes", left);
-            Text(Loc.T("모드별 내 순위"), "rk-mine-cap rk-modes-label", modes);
+            Text(Loc.T("모드별 내 순위"), "rk-cap rk-modes-label", modes);
             for (int i = 0; i < RankRules.Boards.Length; i++)
             {
                 var board = RankRules.Boards[i];
                 rkModeRows[i] = Pressable("", "rk-mode-row", modes, () => SelectRanking(board, rankScope));
-                var name = Element("row", rkModeRows[i]);
-                Element(board == RankBoard.SwordFight ? "cx-dot cx-dot-sf" : "cx-dot cx-dot-pr", name);
-                Text(Loc.T(RankRules.Title(board)), "rk-mode-name", name);
-                rkModeLine[i] = Text("", "rk-mode-line", rkModeRows[i]);
+                var words = Element("rk-mode-texts", rkModeRows[i]);
+                Text(Loc.T(RankRules.Title(board)), "rk-mode-name", words);
+                rkModeLine[i] = Text("", "rk-mode-line", words);
+                rkModeRank[i] = Text("", "rk-mode-rank", rkModeRows[i]);
+                KeepIn(rkModeRank[i], 140f, 25f, 17f);   // "4/20 matches"
             }
-
-            var rules = Element("lt-card rk-rules", left);
-            Text(Loc.T("순위 규칙"), "rk-mine-cap", rules);
-            Text(Loc.T("폰 러쉬와 소드 파이트는 순위를 따로 집계합니다."), "rk-rule", rules);
-            Text(Loc.F("모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다.", RankRules.MinGames), "rk-rule", rules);
-            Text(Loc.F("봇 없는 {0} 대 {0} 이상의 랜덤 매칭이 순위 판입니다.", RankRules.MinSide), "rk-rule", rules);
-            Text(Loc.T("누적 승률 순이며, 같으면 판수가 많은 쪽이 위입니다."), "rk-rule", rules);
-            Text(Loc.T("시즌 없이 누적되며, 이탈하면 패배로 처리됩니다."), "rk-rule", rules);
-            Text(Loc.F("{0}일간 쉬어도 순위는 유지되며 '쉬는 중'으로 표시됩니다.", RankRules.RestDays), "rk-rule rk-rule-dim", rules);
 
             var card = Element("lt-card rk-board", rankPage, PickingMode.Position);
             var head = Element("rk-head", card);
             Text(Loc.T("순위표"), "rk-title", head);
+            rkInfo = Pressable("", "ms-pick rk-info", head, () => ShowRules(!RulesOpen));
+            var mark = new MenuMarks.IconMark(MenuMarks.Icon.Info, 2.2f);
+            mark.AddToClassList("rk-info-mark");
+            rkInfo.Add(mark);
             var tabs = Element("pg-seg", head);
             for (int i = 0; i < RankRules.Boards.Length; i++)
             {
@@ -101,11 +114,6 @@ namespace ChessFight.Game
                 rkTabs[i] = Pressable(Loc.T(RankRules.Title(board)), "pg-pick rk-tab", tabs, () => SelectRanking(board, rankScope));
             }
             Element("grow", head);
-            // R745: the pages of the list shown (the global list past the tenth place, a long friend list).
-            rkPager = Element("rc-pager rk-pager", head);
-            rkPrev = Pressable("‹", "ms-pick rc-page-btn", rkPager, () => TurnRanking(-1));
-            rkPageText = Text("1 / 1", "rc-page", rkPager);
-            rkNext = Pressable("›", "ms-pick rc-page-btn", rkPager, () => TurnRanking(1));
             var seg = Element("pg-seg", head);
             string[] scopes = { "전체", "내 주변", "친구" };
             for (int i = 0; i < 3; i++)
@@ -114,49 +122,121 @@ namespace ChessFight.Game
                 rkScopes[i] = Pressable(Loc.T(scopes[i]), "pg-pick rk-scope", seg, () => SelectRanking(rankBoard, scope));
             }
 
-            var cols = Element("rk-cols", card);
-            Text(Loc.T("순위"), "rk-col rk-c-rank", cols);
-            Element("rk-c-icon", cols);
-            Text(Loc.T("플레이어 (가장 많이 쓴 기물)"), "rk-col rk-c-name", cols);
-            Text(Loc.T("누적 승률"), "rk-col rk-c-rate", cols);
-            Text(Loc.T("순위 판 전적"), "rk-col rk-c-games", cols);
-            Text(Loc.T("마지막 경기"), "rk-col rk-c-last", cols);
+            rkPodium = Element("rk-podium", card);
+            for (int i = 0; i < Podium; i++) rkCards.Add(RankCard(rkPodium));
+
+            rkCols = Element("rk-cols", card);
+            Text(Loc.T("순위"), "rk-col rk-c-rank", rkCols);
+            Text(Loc.T("기물"), "rk-col rk-c-icon", rkCols);
+            Text(Loc.T("플레이어"), "rk-col rk-c-name", rkCols);
+            Text(Loc.T("승률"), "rk-col rk-c-rate", rkCols);
+            Text(Loc.T("판수"), "rk-col rk-c-games", rkCols);
+            Text(Loc.T("승수"), "rk-col rk-c-wins", rkCols);
+            Text(Loc.T("마지막 경기"), "rk-col rk-c-last", rkCols);
 
             var rows = Element("rk-rows", card);
-            for (int i = 0; i < Rankings.PageSize; i++) rkRows.Add(RankLine(rows));
+            for (int i = 0; i < Rankings.PageSize; i++) rkRows.Add(RankLine(Element("rk-row", rows)));
             rkStatus = Text("", "rk-status", rows);
             rkStatusSub = Text("", "rk-status-sub", rows);
             Element("grow", card);
+            // This player's own line, held under the list; a press shows the players around it.
             rkPinBox = Element("rk-pin", card);
-            Text("···", "rk-dots", rkPinBox);
-            rkPin = RankLine(rkPinBox);
+            rkPin = RankLine(Pressable("", "rk-row rk-pin-row", rkPinBox, () => SelectRanking(rankBoard, RankScope.Around)));
+            Text(Loc.T("내 주변 보기"), "rk-hint", rkPin.Last.parent);
             var foot = Element("rk-foot", card);
             rkFootLeft = Text("", "rk-foot-text", foot);
-            Text(Loc.T("Steam 순위표는 경기가 끝날 때마다 갱신됩니다"), "rk-foot-text", foot);
+            // R745: the pages of the list shown (the global list past the tenth place, a long friend list).
+            rkPager = Element("rc-pager rk-pager", foot);
+            rkPrev = Pressable("‹", "ms-pick rc-page-btn", rkPager, () => TurnRanking(-1));
+            rkPageText = Text("1 / 1", "rc-page", rkPager);
+            rkNext = Pressable("›", "ms-pick rc-page-btn", rkPager, () => TurnRanking(1));
+            BuildRules(card);
         }
 
-        RankRow RankLine(VisualElement parent)
+        // Each rule a word for what it is about and its answer, to find one without reading them all. Last in the board, so it
+        // lies over the list; the icon again, a press anywhere else (the root's PointerDownEvent) and Esc close it.
+        void BuildRules(VisualElement card)
         {
-            var row = new RankRow { Root = Element("rk-row", parent) };
+            rkRules = Element("lt-card rk-rules", card, PickingMode.Position);
+            Text(Loc.T("순위 규칙"), "rk-cap rk-rules-label", rkRules);
+            Rule(Loc.T("대상"), Loc.F("봇 없는 {0} 대 {0} 이상 랜덤 매칭만 셉니다", RankRules.MinSide));
+            Rule(Loc.T("조건"), Loc.F("그 모드의 순위 판을 {0}판 이상 하면 오릅니다", RankRules.MinGames));
+            Rule(Loc.T("순서"), Loc.T("승률 순이며, 같으면 판수가 많은 쪽이 먼저입니다"));
+            Rule(Loc.T("이탈"), Loc.T("패배로 처리합니다"));
+            Rule(Loc.T("휴식"), Loc.F("{0}일을 쉬어도 순위가 유지됩니다", RankRules.RestDays));
+            Rule(Loc.T("갱신"), Loc.T("경기가 끝날 때마다 갱신합니다"));
+            ShowRules(false);
+            void Rule(string about, string words)
+            {
+                var line = Element("rk-rule", rkRules);
+                Text(about, "rk-rule-about", line);
+                Text(words, "rk-rule-text", line);
+            }
+        }
+
+        public bool RulesOpen => rkRules != null && Visible(rkRules);
+
+        void ShowRules(bool open)
+        {
+            Show(rkRules, open);
+            Lit(rkInfo, open);
+        }
+
+        bool OnRules(VisualElement target) =>
+            target != null && (target == rkRules || rkRules.Contains(target) || target == rkInfo || rkInfo.Contains(target));
+
+        RankRow RankLine(VisualElement root)
+        {
+            var row = new RankRow { Root = root };
             var rank = Element("rk-c-rank rk-rank-cell", row.Root);
             row.Rank = Text("", "rk-medal", rank);
-            row.Icon = Element("rk-c-icon rk-icon", row.Root);
+            row.Icon = Element("rk-icon", Element("rk-c-icon rk-icon-cell", row.Root));
             var name = Element("rk-c-name rk-name-cell", row.Root);
-            // R745: the player's Steam profile picture; a coloured initial until it comes (or without Steam).
-            row.Face = Element("rk-face", name);
-            row.Letter = Text("", "rk-face-letter", row.Face);
-            row.Name = Text("", "rk-name", name);
-            row.Tag = Text("", "rk-tag", name);
-            row.Sub = Text("", "rk-sub", name);
-            KeepIn(row.Name, () => Room(row.Name), 15f, 10f);
+            Face(row, name, "rk-face");
+            Name(row, name, 17f);
             var rate = Element("rk-c-rate rk-rate-cell", row.Root);
+            row.Rate = Text("", "rk-rate", rate);
             var track = Element("rk-track", rate);
             row.Fill = Element("rk-fill", track);
-            row.Rate = Text("", "rk-rate", rate);
-            row.Games = Text("", "rk-c-games rk-games", row.Root);
+            row.Games = Text("", "rk-c-games rk-count", row.Root);
+            row.Wins = Text("", "rk-c-wins rk-count", row.Root);
             var last = Element("rk-c-last rk-last-cell", row.Root);
             row.Last = Text("", "rk-last", last);
             return row;
+        }
+
+        // One of the first three: the picture with its medal, the name, the rate large, the matches under it.
+        RankRow RankCard(VisualElement parent)
+        {
+            var row = new RankRow { Root = Element("rk-card", parent) };
+            var side = Element("rk-card-side", row.Root);
+            Face(row, side, "rk-face rk-face-big");
+            row.Rank = Text("", "rk-medal rk-card-medal", side);
+            var body = Element("rk-card-body", row.Root);
+            Name(row, Element("rk-name-cell rk-card-line", body), 18f);
+            var middle = Element("rk-card-line rk-card-middle", body);
+            row.Rate = Text("", "rk-rate rk-card-rate", middle);
+            row.Icon = Element("rk-icon", middle);
+            var under = Element("rk-card-line rk-card-under", body);
+            row.Games = Text("", "rk-count rk-card-count", under);
+            row.Last = Text("", "rk-last", under);
+            KeepIn(row.Last, () => Room(row.Last) - 8f, 14f, 10f);   // "35일째 쉬는 중" beside "24판 16승"
+            return row;
+        }
+
+        // R745: the player's Steam profile picture; a coloured initial until it comes (or without Steam).
+        static void Face(RankRow row, VisualElement parent, string classes)
+        {
+            row.Face = Element(classes, parent);
+            row.Letter = Text("", "rk-face-letter", row.Face);
+        }
+
+        static void Name(RankRow row, VisualElement parent, float size)
+        {
+            row.Name = Text("", "rk-name", parent);
+            row.Tag = Text("", "rk-tag", parent);
+            row.Sub = Text("", "rk-sub", parent);
+            KeepIn(row.Name, () => Room(row.Name), size, 10f);
         }
 
         void OnRankingsChanged()
@@ -190,6 +270,15 @@ namespace ChessFight.Game
             rankPageAt = Mathf.Max(0, rankPageAt + by);
             if (rankScope == RankScope.Global) Rankings.RequestPage(rankBoard, rankPageAt);
             RefreshRanking();
+        }
+
+        // ← →: the page buttons.
+        void RankKeys()
+        {
+            int by = LegacyKeys.Down(KeyCode.RightArrow) ? 1 : LegacyKeys.Down(KeyCode.LeftArrow) ? -1 : 0;
+            if (by == 0 || !Visible(rkPager) || !(by > 0 ? rkNext : rkPrev).enabledSelf) return;
+            MenuSound.Play(MenuSound.Kind.Page);
+            TurnRanking(by);
         }
 
         // This account's Steam ID (the record book's owner), 0 without Steam.
@@ -238,41 +327,36 @@ namespace ChessFight.Game
             rkMineKicker.text = Loc.F("내 {0} 순위", Loc.T(RankRules.Title(rankBoard)));
             Show(rkMineOf, under);
             Show(rkMineBar, under);
-            Show(rkMineGames, !under);
             if (under)
             {
                 rkMineRank.text = own.Have.ToString();
                 rkMineOf.text = " / " + Loc.F("{0}판", own.Need);
+                rkMineTop.text = "";
                 // Beside the big number the label is narrow: broken where it reads well, not in the middle of a word
                 // (RankText.Need's sentence with a line break, a pattern of its own so each language breaks it itself).
-                rkMineRate.text = Loc.F("순위 판 {0}판을 더 하면\n순위에 오릅니다", Mathf.Max(1, own.ToGo));
+                rkMineNote.text = Loc.F("순위 판 {0}판을 더 하면\n순위에 오릅니다", Mathf.Max(1, own.ToGo));
                 rkMineFill.style.width = Length.Percent(100f * Mathf.Clamp01((float)own.Have / Mathf.Max(1, own.Need)));
-                rkMineNote.text = own.Games > 0
-                    ? Loc.F("현재 승률 {0}% ({1})\n{2}판을 채우면 그때 승률로 순위에 오릅니다", RankText.Rate(own.Wins, own.Games), Tally(own), RankRules.MinGames)
-                    : Loc.F("봇 없는 {0} 대 {0} 이상의 랜덤 매칭이 순위 판입니다.", RankRules.MinSide);
             }
             else
             {
                 var mine = shown.Mine;
                 rkMineRank.text = mine != null ? Loc.F("{0}위", mine.Rank) : "—";
-                rkMineRate.text = Loc.F("승률 <color=#F3EBDD>{0}%</color>", RankText.Rate(own.Wins, own.Games));
-                rkMineGames.text = Loc.F("{0}판 {1}", own.Games, Tally(own));
-                if (mine != null)
-                {
-                    string top = RankText.Top(mine.Rank, shown.Total), friends = FriendPlace(shown);
-                    rkMineNote.text = top != "" && friends != "" ? top + ", " + friends : top + friends;
-                }
-                else rkMineNote.text = Waiting(shown.Status);
+                rkMineTop.text = mine != null ? RankText.Top(mine.Rank, shown.Total) : "";
+                rkMineNote.text = mine != null ? FriendPlace(shown) : Waiting(shown.Status);
             }
+            Show(rkMineTop, rkMineTop.text != "");
+            Show(rkMineNote, rkMineNote.text != "");
+            rkMineStat[0].text = own.Games > 0 ? RankText.Rate(own.Wins, own.Games) + "%" : "—";
+            rkMineStat[1].text = own.Games > 0 ? Tally(own) : "—";
+            rkMineStat[2].text = own.Games.ToString();
 
             for (int i = 0; i < RankRules.Boards.Length; i++)
             {
                 var board = RankRules.Boards[i];
                 var c = RankCount.Of(book, board);
                 var m = Rankings.Get(board).Mine;
-                rkModeLine[i].text = !c.Ranked ? RankText.Progress(c.Have, c.Need)
-                    : m == null ? Loc.F("{0}판", c.Games) + "  " + RankText.Rate(c.Wins, c.Games) + "%"
-                    : Loc.F("{0}판 {1}%, {2}", c.Games, RankText.Rate(c.Wins, c.Games), board == rankBoard ? Loc.F("{0}위", m.Rank) : "<color=#FFDC98>" + Loc.F("{0}위", m.Rank) + "</color>");
+                rkModeRank[i].text = !c.Ranked ? RankText.Progress(c.Have, c.Need) : m == null ? "—" : Loc.F("{0}위", m.Rank);
+                rkModeLine[i].text = c.Games > 0 ? Loc.F("{0}판, 승률 {1}%", c.Games, RankText.Rate(c.Wins, c.Games)) : Loc.T("아직 순위 판이 없습니다");
                 rkModeRows[i].EnableInClassList("rk-mode-on", board == rankBoard);
                 Lit(rkTabs[i], board == rankBoard);
             }
@@ -313,18 +397,20 @@ namespace ChessFight.Game
             }
             if (rankScope == RankScope.Around) rankPageAt = 0;
 
-            bool meShown = false;
-            for (int i = 0; i < rkRows.Count; i++)
+            // The first three of the global list are cards, the rest of the page lines under them.
+            bool podium = rankScope == RankScope.Global && rankPageAt == 0 && rkLines.Count >= Podium, meShown = false;
+            int first = podium ? Podium : 0;
+            Show(rkPodium, podium);
+            Show(rkCols, rkLines.Count > first);
+            for (int i = 0; i < rkLines.Count && i < first + rkRows.Count; i++)
             {
-                bool has = i < rkLines.Count;
-                Show(rkRows[i].Root, has);
-                if (!has) continue;
                 meShown |= rkLines[i].entry.Self;
-                FillRank(rkRows[i], rkLines[i].place, rkLines[i].entry, today);
+                FillRank(i < first ? rkCards[i] : rkRows[i - first], rkLines[i].place, rkLines[i].entry, today);
             }
+            for (int i = 0; i < rkRows.Count; i++) Show(rkRows[i].Root, i + first < rkLines.Count);
 
             // This player's line under the list when it is not among the lines shown: their line on the board, or -
-            // while they are not on it - their own numbers with "6/20판" in place of the matches.
+            // while they are not on it - their own numbers with "6/20" in place of the matches.
             RankEntry pin = null;
             int pinPlace = 0;
             if (ready && !meShown)
@@ -339,6 +425,7 @@ namespace ChessFight.Game
             }
             Show(rkPinBox, pin != null);
             if (pin != null) FillRank(rkPin, pinPlace, pin, today);
+            rkPin.Root.SetEnabled(shown.Mine != null);   // not on the board: nobody is around them yet
 
             Show(rkPager, ready && pages > 1 && rankScope != RankScope.Around);
             rkPageText.text = (rankPageAt + 1) + " / " + pages;
@@ -401,11 +488,16 @@ namespace ChessFight.Game
             Show(row.Tag, tag != "");
             row.Sub.text = sub;
             Show(row.Sub, sub != "");
-            row.Fill.style.width = Length.Percent(RankRules.Permille(e.Wins, e.Games) / 10f);
+            if (row.Fill != null) row.Fill.style.width = Length.Percent(RankRules.Permille(e.Wins, e.Games) / 10f);
             row.Rate.text = e.Games > 0 ? RankText.Rate(e.Wins, e.Games) + "%" : "—";
             row.Rate.EnableInClassList("rk-rate-gold", e.Self || (place >= 1 && place <= 3));
-            // A player still short of the board: "6/20판" in place of the matches and wins.
-            row.Games.text = e.Waiting && e.Have < e.Need ? RankText.Progress(e.Have, e.Need) : RankText.Games(e.Games, e.Wins);
+            // A player still short of the board: "6/20" in place of the matches.
+            if (row.Wins == null) row.Games.text = RankText.Games(e.Games, e.Wins);
+            else
+            {
+                row.Games.text = e.Waiting && e.Have < e.Need ? e.Have + "/" + e.Need : e.Games.ToString();
+                row.Wins.text = e.Wins.ToString();
+            }
             bool resting = RankRules.Resting(e.LastDay, today);
             row.Last.text = RankText.Last(e.LastDay, today);
             row.Last.EnableInClassList("rk-rest", resting);

@@ -1,8 +1,9 @@
 # Draws the skill pictures again: headless Edge shoots skill-icons.html on a clear background at twice its size, once a team
 # and once more without the frame for the codex, and slice_icons.py cuts the sheets into
 # Assets/Resources/PawnRushSkillIcons (see the page's head).
+# -Sword: Sword Fight's own ten instead (sword-icons.html, both teams, into Assets/Resources/SwordFightSkillIcons).
 # -Python: a python to use when the PC's own is missing or only the Store's stub (else Blender's is looked for).
-param([string]$Python = '')
+param([switch]$Sword, [string]$Python = '')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 if (-not $Python) {
@@ -12,10 +13,12 @@ if (-not $Python) {
 }
 if (-not $Python) { throw 'No python found: give one with -Python.' }
 $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
-$count = ([regex]::Matches((Get-Content (Join-Path $here 'skill-icons.html') -Raw), "(?m)^\s*(?:def|alias)\('")).Count
+$file = if ($Sword) { 'sword-icons.html' } else { 'skill-icons.html' }
+$count = ([regex]::Matches((Get-Content (Join-Path $here $file) -Raw), "(?m)^\s*(?:def|alias)\('")).Count
 $height = [math]::Ceiling($count / 10) * 128
-$page = 'file:///' + ($here -replace '\\', '/') + '/skill-icons.html'
+$page = 'file:///' + ($here -replace '\\', '/') + '/' + $file
 $sheets = [ordered]@{ white = ''; black = '?team=b'; art_white = '?art'; art_black = '?art&team=b' }
+if ($Sword) { $sheets = [ordered]@{ sword_white = ''; sword_black = '?team=b' } }
 # Edge needs its own profile folder for each, or it writes no file.
 $runs = foreach ($name in $sheets.Keys) {
     $sheet = Join-Path $env:TEMP "pawnrush-skill-icons-$name.png"

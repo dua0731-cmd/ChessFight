@@ -34,7 +34,7 @@ run_tests() {
       Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Tests/Network/NetworkCoreTests.cs
   mono "$OUT/NetworkCoreTests.exe"
   mcs -nologo -langversion:experimental -nowarn:414 -r:System.Web.Extensions.dll -out:"$OUT/SessionFlowTests.exe" \
-      Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Assets/Scripts/Network/SteamSession.cs Assets/Scripts/Network/SteamSession.Yard.cs Assets/Scripts/Network/SteamSession.Again.cs Assets/Scripts/Network/SteamSession.Leave.cs Assets/Scripts/Network/SteamSession.Rematch.cs Tests/Network/FakeSteam.cs Tests/Network/SessionFlowTests.cs
+      Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Assets/Scripts/Network/SteamSession.cs Assets/Scripts/Network/SteamSession.Yard.cs Assets/Scripts/Network/SteamSession.Again.cs Assets/Scripts/Network/SteamSession.Leave.cs Assets/Scripts/Network/SteamSession.Rematch.cs Assets/Scripts/Network/SteamVoice.cs Assets/Scripts/Network/SteamRoute.cs Assets/Scripts/Network/ReceiveErrors.cs Tests/Network/FakeVoice.cs Tests/Network/VoiceFlowTests.cs Tests/Network/FakeSteam.cs Tests/Network/SessionFlowTests.cs
   mono "$OUT/SessionFlowTests.exe"
 }
 

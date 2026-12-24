@@ -136,7 +136,8 @@ namespace ChessFight.Game
             // A change to holdHidden in the Inspector while playing hides or shows the package.
             if (preview && holdHidden != hiddenApplied) { hiddenApplied = holdHidden; SetBoard(!holdHidden); }
             float tp = preview && holdAt >= 0 ? holdAt : Time.time - startedAt;
-            if (Input.GetKeyDown(KeyCode.H) && tp >= BoardAt) SetBoard(!boardOn);
+            // R1166: not an H (ㅗ) typed in the chat
+            if (Input.GetKeyDown(KeyCode.H) && !ChatBox.KeysHeld && tp >= BoardAt) SetBoard(!boardOn);
 
             // R1157: the party's leader has pressed 다시 매칭 on its own result - out with it.
             if (!preview && !timeUp && Time.unscaledTime >= calledAt)

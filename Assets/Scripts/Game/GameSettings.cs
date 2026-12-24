@@ -261,10 +261,25 @@ namespace ChessFight.Game
         public static bool Held(GameKey key) => Get(Key(key, 0), false) || Get(Key(key, 1), false);
         public static bool Pressed(GameKey key) => Get(Key(key, 0), true) || Get(Key(key, 1), true);
 
+        // R1168: the talk key. Also while the match sheet or the Esc menu has the mouse (PointerTaken): the left and the
+        // right button are theirs then, but a side button someone talks with went dead in the middle of the word.
+        public static bool TalkHeld => Talks(Key(GameKey.Talk, 0)) || Talks(Key(GameKey.Talk, 1));
+
+        static bool Talks(KeyCode code)
+        {
+            if (code < KeyCode.Mouse2 || code > KeyCode.Mouse6) return Get(code, false);
+            try { return Input.GetKey(code); }
+            catch (InvalidOperationException) { return false; }
+        }
+
         static bool Get(KeyCode code, bool down)
         {
             if (code == KeyCode.None) return false;
             if (PointerTaken && code >= KeyCode.Mouse0 && code <= KeyCode.Mouse6) return false;
+#if UNITY_EDITOR
+            // R1166: a key a check presses (LegacyKeys.Pretend; ChatTypingCheck).
+            if (down && code == LegacyKeys.Pretend && Time.frameCount == LegacyKeys.PretendFrame) return true;
+#endif
             try { return down ? Input.GetKeyDown(code) : Input.GetKey(code); }
             catch (InvalidOperationException) { return false; }
         }

@@ -170,7 +170,8 @@ namespace ChessFight.RagdollLab
                 me.KingCallList(candidates);
                 picks.RemoveAll(p => p == null || !candidates.Contains(p));
                 // Not on the press that opened it (a client draws its own press at once).
-                if (openBefore && !game.SuppressInput && !ChessFight.Game.GameMenu.IsOpen)
+                // R1166: nor on an F (ㄹ) typed in the chat.
+                if (openBefore && !game.SuppressInput && !ChessFight.Game.GameMenu.IsOpen && !ChessFight.Game.ChatBox.KeysHeld)
                 {
                     if (game.SkillKey != KeyCode.None && Input.GetKeyDown(game.SkillKey))
                         Ask(me, picks.Count > 0 ? picks[0] : null, picks.Count > 1 ? picks[1] : null);

@@ -109,7 +109,8 @@ namespace ChessFight.Game
         void Lay()
         {
             Vector2 low = now.Up ? now.From : now.To, high = now.Up ? now.To : now.From, d = high - low;
-            Vector2 a = low + new Vector2(-d.x * .12f, d.y * .5f), b = high + new Vector2(-d.x * .62f, d.y * .02f);
+            // (from the seal at the card's left end it swings out to the right, over the card and its buttons)
+            Vector2 a = low + new Vector2(110f, d.y * .5f), b = high + new Vector2(-d.x * .62f, d.y * .02f);
             for (int i = 0; i <= Steps; i++)
             {
                 float u = now.Up ? i / (float)Steps : 1f - i / (float)Steps, v = 1f - u;
@@ -159,8 +160,8 @@ namespace ChessFight.Game
                 float x = Mathf.Clamp01(landed / .13f);
                 size = Mathf.Lerp(stamp, 1f, 1f - (1f - x) * (1f - x) * (1f - x));
                 if (x >= 1f) size -= .07f * Mathf.Exp(-(landed - .13f) * 16f) * Mathf.Sin((landed - .13f) * 38f);
-                // Up, the card's own is the same one under it by now; back, that one is the large one of the idle card.
-                left = now.Up ? 1f - Mathf.Clamp01((landed - .4f) / .1f) : 1f - Mathf.Clamp01(landed / .14f);
+                // The card's own is the same one under it by now.
+                left = 1f - Mathf.Clamp01((landed - .4f) / .1f);
             }
             radius = now.Radius * RingShare * size;
             // Up it goes on from the turn the card's medallion made when the search began (ModeEmblem.Coin).
@@ -201,7 +202,7 @@ namespace ChessFight.Game
             Put(ring, middle, radius / RingShare);
             ring.style.opacity = left;
             ring.style.scale = new Scale(new Vector3(give.x, give.y, 1f));
-            ring.Set(sword, now.Up ? 1f : 1f - fold, t);
+            ring.Set(sword, now.Up ? fold : 1f - fold, t);   // (the seal has none, R1169)
             float shine = (t < beat.Lift ? fold : 1f) * (landed > 0f ? Mathf.Exp(-landed * 9f) : 1f);
             Put(glow, middle, radius * 2.6f);
             glow.style.unityBackgroundImageTintColor = Fade(Gold, .5f * shine);

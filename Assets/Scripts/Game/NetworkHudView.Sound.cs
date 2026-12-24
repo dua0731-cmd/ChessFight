@@ -49,6 +49,7 @@ namespace ChessFight.Game
             if (b.ClassListContains("rc-row") || b.ClassListContains("rc-empty-go")) return MenuSound.Kind.Open;
             // R743: the 순위 page's boards (폰 러쉬 · 소드 파이트, and the left's rows) and 전체 / 내 주변 / 친구.
             if (b.ClassListContains("rk-tab") || b.ClassListContains("rk-mode-row")) return MenuSound.Kind.Page;
+            if (b.ClassListContains("rk-pin-row")) return MenuSound.Kind.Toggle;   // R1161: to 내 주변, as that pick
             if (b.ClassListContains("pg-pick") || b.ClassListContains("ms-card") || b.ClassListContains("ms-pick")) return MenuSound.Kind.Toggle;
             if (b.ClassListContains("cx-record")) return MenuSound.Kind.Tab;
             if (b.ClassListContains("invite-accept")) return MenuSound.Kind.Confirm;

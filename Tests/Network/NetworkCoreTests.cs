@@ -7949,6 +7949,36 @@ public static class NetworkCoreTests
                 Check(ChatFilter.Mask("시 발") == "* *" && ChatFilter.Mask("f u c k") == "* * * *", "spaced out on its own");
                 Check(ChatFilter.Mask("개 새로운 맵") == "개 새로운 맵" && ChatFilter.Mask("1등 시 발표") == "1등 시 발표", "a space between two ordinary words is not filler");
                 Check(ChatFilter.Mask("1") == "1" && ChatFilter.Mask("gg 1:1 ㄱㄱ") == "gg 1:1 ㄱㄱ" && ChatFilter.Mask("") == "" && ChatFilter.Mask(null) == null, "nothing to hide"); });
+            // R1166 (the mock chat of 12-24): everyday lines came out in stars.
+            Test("R1166 chat filter: everyday words that only hold a listed one stay, and so does every line of the string table", () => {
+                foreach (var said in new[] { "마이크 꺼져 있어요", "마이크 꺼져있음", "컴이 꺼져서 나갔다 옴", "화면이 꺼져버렸어", "스킬 씹혔어", "점프가 자꾸 씹혀", "키 씹힘", "아니미안ㅋㅋ", "미니미 폰 귀엽다",
+                                             "임시발판 밟아", "동시발사 하자", "즉시발동이야?", "다시발견함", "문제가 동시발생", "시발점이 어디야", "새끼손가락 걸고", "시간 닥쳐서 하네", "허리띠 졸라매자", "3개새로 나옴",
+                                             "push-it now", "Mishit, sorry" })
+                    Check(ChatFilter.Mask(said) == said, "[" + said + "] became [" + ChatFilter.Mask(said) + "]");
+                // The words themselves are starred as before, beside an ordinary one too.
+                Check(ChatFilter.Mask("꺼져") == "**" && ChatFilter.Mask("너 꺼져라") == "너 **라" && ChatFilter.Mask("닥쳐!") == "**!" && ChatFilter.Mask("씹새") == "*새", "the listed words alone");
+                Check(ChatFilter.Mask("아시발 동시발사") == "아** 동시발사" && ChatFilter.Mask("역시발 왜") == "역** 왜" && ChatFilter.Mask("시1발점") == "***점" && ChatFilter.Mask("bullshit") == "bull****"
+                      && ChatFilter.Mask("s-h-i-t") == "*******", "beside an ordinary word, or with something slipped in");
+                var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());
+                while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"))) dir = dir.Parent;
+                Check(dir != null, "Strings.txt not found");
+                foreach (var line in System.IO.File.ReadAllLines(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt")))
+                    if (!line.StartsWith("#"))
+                        foreach (var cell in line.Split('\t')) Check(ChatFilter.Mask(cell) == cell, "a line of the table starred: " + ChatFilter.Mask(cell)); });
+            // R1166: what a player types into the chat must press nothing in the match. Every file of the game that reads a letter,
+            // a digit or a click by itself while the chat can be open says so by looking at ChatBox.KeysHeld.
+            Test("R1166 chat keys: the promotion cards, the result's board, King's Call and the struggle wait while the chat is typed into", () => {
+                var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());
+                while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "PawnRush"))) dir = dir.Parent;
+                Check(dir != null, "Assets/Scripts not found");
+                foreach (var place in new[] {
+                    new[] { "PawnRush/PromotionChooser.cs", "KeyCode.Alpha1 + i" }, new[] { "Game/PawnRushResultDirector.cs", "GetKeyDown(KeyCode.H)" },
+                    new[] { "RagdollLab/PawnRushSkills/PawnRushKingCallUi.cs", "GetKeyDown(game.SkillKey)" }, new[] { "RagdollLab/PawnRushSkills/PawnRushCourseSkills.cs", "Pressed(ChessFight.Game.GameKey.Shove)" } })
+                {
+                    var source = System.IO.File.ReadAllLines(System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", place[0].Replace('/', System.IO.Path.DirectorySeparatorChar)));
+                    int at = Array.FindIndex(source, line => line.Contains(place[1]));
+                    Check(at >= 0, place[0] + ": the key moved (" + place[1] + ")");
+                    Check(source.Skip(Math.Max(0, at - 3)).Take(4).Any(line => line.Contains("ChatBox.KeysHeld")), place[0] + " reads a key typed in the chat"); } });
             Test("R1024 chat commands: /w names a friend by the start of their name, /r answers, // sends a slash", () => {
                 Check(ChatCommands.Parse("안녕").Kind == ChatCommandKind.None && ChatCommands.Parse("안녕").Rest == "안녕", "a plain line");
                 Check(ChatCommands.Parse("//샵").Kind == ChatCommandKind.None && ChatCommands.Parse("//샵").Rest == "/샵", "a slash line");
@@ -8124,30 +8154,92 @@ public static class NetworkCoreTests
                 var full = new VoiceMuteList();
                 for (ulong id = 1; id <= VoiceMuteList.Capacity + 10; id++) full.Set(id, true);
                 Check(full.Count == VoiceMuteList.Capacity, "capped"); });
-            Test("Voice stream: waits for its cushion, resamples, drops the oldest past the limit, refills after running dry", () => {
-                var s = new VoiceStream(8000, .05, .2);   // 400 samples to start, 1600 at most
+            Test("Voice packet into a buffer used again: the same bytes", () => {
+                var voice = new byte[] { 9, 8, 7, 6, 5 };
+                var into = new byte[VoiceWire.HeaderBytes + VoiceWire.MaxPayload];
+                for (int i = 0; i < into.Length; i++) into[i] = 0xEE;
+                int n = VoiceWire.Encode(into, VoiceChannel.Party, 80, 12, voice, voice.Length);
+                Check(n == VoiceWire.HeaderBytes + 5 && into.Take(n).SequenceEqual(VoiceWire.Encode(VoiceChannel.Party, 80, 12, voice, 5)) && into[n] == 0xEE, "bytes"); });
+            Test("Voice activation, once open, stays open a little under the threshold (R1168)", () => {
+                var g = new VoiceGate();
+                Check(!g.Update(0, .3f, .35f), "under the threshold it does not open");
+                Check(g.Update(1, .36f, .35f), "opens");
+                for (double t = 1.02; t < 5; t += .02) Check(g.Update(t, .28f, .35f), "closed at " + t + " by a voice just under the threshold");
+                Check(!g.Update(5 + VoiceGate.Hold + .01, .26f, .35f), "really quiet: closes");
+                Check(!g.Update(5.5, .3f, .35f), "and needs the threshold again"); });
+            Test("Voice activation keeps the last moment before it opens (R1168)", () => {
+                var lead = new VoiceLead(); byte[] piece; int length;
+                Check(!lead.Take(out piece, out length), "empty");
+                for (int i = 0; i < 40; i++) lead.Keep(new[] { (byte)i, (byte)i }, 2, .02, i * .02);
+                lead.Trim(.8); Check(lead.Count == 8, "150 ms of 20 ms pieces: " + lead.Count);
+                for (int i = 32; i < 40; i++) Check(lead.Take(out piece, out length) && length == 2 && piece[0] == i, "in order: " + i);
+                Check(lead.Count == 0 && !lead.Take(out piece, out length), "all taken");
+                lead.Keep(new byte[900], 900, .24, 1); lead.Trim(1.24); Check(lead.Take(out piece, out length) && length == 900, "one long piece is kept whole");
+                lead.Keep(new byte[] { 1 }, 1, .02, 2); lead.Trim(2.4); Check(lead.Count == 0, "too long ago");
+                lead.Keep(new byte[] { 1 }, 1, .02, 3); lead.Clear(); Check(lead.Count == 0, "clear"); });
+            Test("Talk key: a key that was down for the chat is no talk key until it is let go (R1168)", () => {
+                var k = new VoiceKey();
+                Check(!k.Talking(false, true) && k.Talking(true, true) && k.Talking(true, true) && !k.Talking(false, true), "held: talks; let go: not");
+                // "...ㅍ", Enter: the chat shuts with the V of the last letter still down.
+                Check(!k.Talking(true, false) && !k.Talking(true, true) && !k.Talking(true, true), "the chat's last letter opened the microphone");
+                Check(!k.Talking(false, true) && k.Talking(true, true), "pressed anew it talks");
+                // Down through the chat and let go in it.
+                Check(!k.Talking(true, false) && !k.Talking(false, false) && k.Talking(true, true), "let go in the chat, pressed after it"); });
+            Test("Voice stream: starts a moment after the first sound, resamples, stays under the limit, plays to the last sample", () => {
+                var s = new VoiceStream(8000, .2);   // 480 samples of margin, 1600 at most
                 var pcm = new byte[600];   // 300 samples of 0.5
                 for (int i = 0; i < 300; i++) { pcm[2 * i] = 0; pcm[2 * i + 1] = 0x40; }
                 s.Write(pcm, pcm.Length, 1f, 0);
-                var stereo = new float[200];   // 100 stereo frames
-                Check(s.Read(stereo, 100, 2, 1, 1f) == 0 && stereo[0] == 0f, "silent until primed");
-                s.Write(pcm, pcm.Length, 1f, 0);   // 600 waiting now
-                Check(s.Read(stereo, 100, 2, 1, 1f) == 100 && Math.Abs(stereo[0] - .5f) < 1e-4 && stereo[0] == stereo[1], "plays, both channels");
-                Check(s.Buffered == 500, "a hundred taken");
+                var stereo = new float[800];   // 400 stereo frames
+                Check(s.Read(stereo, 400, 2, 1, 1f) == 0 && stereo[0] == 0f, "silent for 50 ms");
+                s.Write(pcm, pcm.Length, 1f, 0);
+                int n = s.Read(stereo, 400, 2, 1, 1f);
+                Check(n == 321 && Math.Abs(stereo[798] - .5f) < 1e-4 && stereo[798] == stereo[799], "plays from the 480th on, both channels: " + n);
+                Check(Math.Abs(stereo[2 * 79]) < .05f && stereo[2 * 90] < .5f, "faded in");
+                Check(s.Buffered == 279, "taken: " + s.Buffered);
                 var mono = new float[100];
-                Check(s.Read(mono, 100, 1, .5, 1f) == 100 && s.Buffered == 450, "half speed takes half as many");
+                Check(s.Read(mono, 100, 1, .5, 1f) == 100 && s.Buffered == 229, "half speed takes half as many: " + s.Buffered);
                 for (int i = 0; i < 10; i++) s.Write(pcm, pcm.Length, 1f, 1);
-                Check(s.Buffered == 1600, "capped at the limit");
+                Check(s.Buffered <= 1600 && s.Buffered > 1300, "capped at the limit: " + s.Buffered);
                 var lots = new float[2000];
-                Check(s.Read(lots, 2000, 1, 1, 1f) < 2000 && !s.Playing, "ran dry");
-                s.Write(pcm, pcm.Length, 2f, 2);
-                Check(s.Read(mono, 10, 1, 1, 1f) == 0, "waits for the cushion again");
-                s.Write(pcm, pcm.Length, 2f, 2);
-                Check(s.Read(mono, 10, 1, 1, 1f) == 10, "and plays again");
-                s.Clear(); Check(s.Buffered == 0 && !s.Playing, "clear");
-                var loud = new VoiceStream(8000, .001, .2);   // starts at once
-                loud.Write(pcm, pcm.Length, 4f, 0);
-                Check(loud.Read(mono, 1, 1, 1, .5f) == 1 && Math.Abs(mono[0] - .5f) < 1e-4, "gain clipped to 1, then volume"); });
+                n = s.Read(lots, 2000, 1, 1, 1f);
+                Check(n < 2000 && n > 1200 && !s.Playing && s.Buffered == 0 && Math.Abs(lots[n - 1]) < .05f, "played to the end, faded out: " + n);
+                for (int i = 1; i < lots.Length; i++) Check(Math.Abs(lots[i] - lots[i - 1]) < .05f, "a click at " + i + ": " + lots[i - 1] + " " + lots[i]);
+                s.Write(pcm, pcm.Length, 1f, 2); s.Clear(); Check(s.Buffered == 0 && !s.Playing, "clear");
+                var loud = new VoiceStream(8000, .2);
+                loud.Write(pcm, pcm.Length, 4f, 0); loud.Read(lots, 600, 1, 1, .5f);
+                Check(Math.Abs(lots[599] - .5f) < 1e-4, "gain clipped to 1, then volume: " + lots[599]); });
+            Test("Voice stream: a word shorter than the margin is heard at once and whole, not in front of the next one (R1168)", () => {
+                foreach (int ms in new[] { 20, 40, 60, 200 })
+                {
+                    var s = new VoiceStream(48000); var pcm = new byte[ms * 48 * 2]; for (int i = 1; i < pcm.Length; i += 2) pcm[i] = 0x20;
+                    var block = new float[1024];
+                    for (int word = 0; word < 4; word++)
+                    {
+                        s.Write(pcm, pcm.Length, 1f, word); int heard = 0, first = -1;
+                        for (int b = 0; b < 47; b++) { int n = s.Read(block, 1024, 1, 1, 1f); if (n > 0 && first < 0) first = b; heard += n; }
+                        Check(Math.Abs(heard - ms * 48) <= 96 && s.Buffered == 0, ms + " ms, word " + word + ": " + heard / 48 + " ms heard, " + s.Buffered / 48 + " left");
+                        Check(first <= 3, ms + " ms, word " + word + ": begins in block " + first);
+                    }
+                } });
+            Test("Voice stream: thirty seconds of talk in pieces of 20 to 250 ms, at 144 to 30 frames a second, without a break (R1168)", () => {
+                foreach (int piece in new[] { 20, 60, 100, 250 }) foreach (double fps in new[] { 144.0, 60, 30 }) for (int seed = 1; seed <= 3; seed++)
+                {
+                    var talk = new VoiceTalk(piece, fps, seed); talk.Run(30);
+                    Check(talk.Breaks == 0, piece + " ms pieces at " + fps + " fps: " + talk.Breaks + " breaks");
+                } });
+            Test("Voice stream: a stall is caught up with, lost pieces leave no click, and the margin comes back down (R1168)", () => {
+                var talk = new VoiceTalk(20, 60, 1); talk.Run(5); talk.Stall(1); talk.Run(8);
+                Check(talk.Stream.Buffered < 48000 * .13, "8 s after a stall of a second: " + talk.Stream.Buffered / 48 + " ms behind");
+                Check(talk.Clicks == 0, talk.Clicks + " clicks around a stall");
+                talk = new VoiceTalk(20, 60, 2) { Loss = .03 }; talk.Run(30);
+                Check(talk.Lost > 20 && talk.Clicks == 0, talk.Lost + " pieces lost, " + talk.Clicks + " clicks");
+                Check(talk.Silent < 48000 * .2, "silent for " + talk.Silent / 48 + " ms with 3 % lost");
+                // Four stalls of 200 ms, five seconds apart: only the first few are heard.
+                talk = new VoiceTalk(20, 60, 3); talk.Run(3); int broke = 0;
+                for (int i = 0; i < 6; i++) { int before = talk.Breaks; talk.Stall(.2); talk.Run(5); if (i >= 3) broke += talk.Breaks - before; }
+                Check(broke <= 1, "still breaks at the 4th to 6th stall: " + broke); Check(talk.Stream.MarginNow > .15, "the margin: " + talk.Stream.MarginNow);
+                talk.Run(60); Check(talk.Stream.MarginNow < .1, "a minute later the margin is still " + talk.Stream.MarginNow); });
             Test("Skill grades: a ring-out or a crowd is !!, a lone hit earns nothing, a miss on an attack is ?", () => {
                 var attack=SkillGradeRule.Attack(3); var move=SkillGradeRule.Move(2);
                 Check(SkillGrades.Decide(new SkillTally{Enemies=1,RingOuts=1},attack)==SkillGrade.Brilliant,"ring-out");
@@ -9768,12 +9860,12 @@ public static class NetworkCoreTests
                 Check(Languages.Choose("ko", Languages.FromSteam("english"), "", table) == "ko", "the settings' pick wins over Steam");
                 // R865: the rank tab's rules carry values (Loc.F) and are built once; after a change of language they are
                 // made again from what is on screen (Loc.Again -> Refill), in the order languages are switched in game.
-                string rule = string.Format("모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다.", 20);
+                string rule = string.Format("그 모드의 순위 판을 {0}판 이상 하면 오릅니다", 20);
                 string en = table.Refill(rule, "ko", "en"), zh = table.Refill(en, "en", "zh-Hans"), ru = table.Refill(zh, "zh-Hans", "ru");
-                Check(en == string.Format(table.Get("모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다.", "en"), 20) && en.Contains("20") && en != rule, "a rule with a value: Korean to English: " + en);
+                Check(en == string.Format(table.Get("그 모드의 순위 판을 {0}판 이상 하면 오릅니다", "en"), 20) && en.Contains("20") && en != rule, "a rule with a value: Korean to English: " + en);
                 Check(zh != null && zh.Contains("20") && ru != null && ru.Contains("20") && table.Refill(ru, "ru", "ko") == rule, "on to Chinese, Russian and back to Korean");
-                string vs = string.Format("봇 없는 {0} 대 {0} 이상의 랜덤 매칭이 순위 판입니다.", 2);
-                Check(table.Refill(vs, "ko", "en") == string.Format(table.Get("봇 없는 {0} 대 {0} 이상의 랜덤 매칭이 순위 판입니다.", "en"), 2), "one value used twice"); });
+                string vs = string.Format("봇 없는 {0} 대 {0} 이상 랜덤 매칭만 셉니다", 2);
+                Check(table.Refill(vs, "ko", "en") == string.Format(table.Get("봇 없는 {0} 대 {0} 이상 랜덤 매칭만 셉니다", "en"), 2), "one value used twice"); });
             // R1013: the play-log share of test builds (Core PlayLogShare, Docs/Network/PLAY_LOGS.md).
             Test("R1013 play logs: messages read back, and nothing else does", () => {
                 byte[] offer = PlayLogWire.Offer("20261207-213015-ab12_Player.log", 123456789012L, "트레푸스");
@@ -10099,5 +10191,59 @@ public static class NetworkCoreTests
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}
+    }
+}
+
+// R1168: one who talks (a tone) and one who listens, by the clock: the microphone makes pieces of `piece` ms, the speaker's
+// frame picks them up, the network takes 30 to 40 ms, the listener's frame writes them, the sound card reads 1024 at a time.
+sealed class VoiceTalk
+{
+    const int Rate = 48000;
+    public readonly VoiceStream Stream = new VoiceStream(Rate);
+    public double Loss;
+    public int Breaks, Silent, Clicks, Lost;
+    readonly int piece;
+    readonly double fps;
+    readonly Random dice;
+    readonly Queue<KeyValuePair<double, int[]>> way = new Queue<KeyValuePair<double, int[]>>();
+    double speaker, listener, card, last, until;
+    int made, due;
+    float before;
+    bool begun, dry;
+    readonly float[] block = new float[1024];
+
+    public VoiceTalk(int pieceMs, double framesPerSecond, int seed) { piece = pieceMs; fps = framesPerSecond; dice = new Random(seed); speaker = dice.NextDouble() / fps; listener = dice.NextDouble() / fps; }
+
+    // The listener's PC stands still for so long.
+    public void Stall(double seconds) { listener += seconds; }
+
+    public void Run(double seconds)
+    {
+        for (until += seconds; card < until; card += 1024.0 / Rate)
+        {
+            for (; speaker <= card; speaker += (.9 + .2 * dice.NextDouble()) / fps)
+            {
+                int n = 0; while ((made + n + 1) * piece / 1000.0 <= speaker) n++;
+                if (n == 0) continue;
+                last = Math.Max(last, speaker + .03 + .01 * dice.NextDouble());
+                if (dice.NextDouble() >= Loss) way.Enqueue(new KeyValuePair<double, int[]>(last, new[] { made, n })); else Lost += n;
+                made += n;
+            }
+            for (; listener <= card; listener += (.9 + .2 * dice.NextDouble()) / fps)
+                while (way.Count > 0 && way.Peek().Key <= listener)
+                {
+                    var p = way.Dequeue().Value; int per = piece * Rate / 1000; var pcm = new byte[p[1] * per * 2];
+                    for (int i = 0; i < p[1] * per; i++) { short v = (short)(9830 * Math.Sin(2 * Math.PI * 233 * ((long)p[0] * per + i) / Rate)); pcm[2 * i] = (byte)v; pcm[2 * i + 1] = (byte)(v >> 8); }
+                    if (p[0] > due && due > 0) Stream.Missing((p[0] - due) * per * 2);
+                    due = p[0] + p[1];
+                    Stream.Write(pcm, pcm.Length, 1f, listener);
+                }
+            int heard = Stream.Read(block, 1024, 1, 1, 1f);
+            // A break: silence after the sound had begun (the block it begins in is half silent, and no break).
+            if (begun && heard < 1024) { if (!dry) Breaks++; Silent += 1024 - heard; }
+            dry = begun && heard < 1024;
+            if (heard > 0) begun = true;
+            foreach (float v in block) { if (Math.Abs(v - before) > .3 * 2 * Math.PI * 233 / Rate * 2.5) Clicks++; before = v; }
+        }
     }
 }

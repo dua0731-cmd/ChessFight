@@ -6,7 +6,9 @@
 #   art_black  .../Art/Black/<Name>.png
 # A picture new to a folder gets a texture .meta like the loading screen's chess icons' (alpha is transparency), with a
 # GUID made from its path so drawing again keeps it.
-# Usage: python -I Tools/SkillIcons/slice_icons.py <sheet.png> [white|black|art_white|art_black]
+# R1163: sword_white and sword_black cut sword-icons.html's sheet into Sword Fight's own folder instead,
+#   Assets/Resources/SwordFightSkillIcons/<White|Black>/<Name>.png (CodexSkillMedia.SwordFile's names; 256 px in the game).
+# Usage: python -I Tools/SkillIcons/slice_icons.py <sheet.png> [white|black|art_white|art_black|sword_white|sword_black]
 import hashlib
 import os
 import re
@@ -22,6 +24,8 @@ OUT_REL = 'Assets/Resources/PawnRushSkillIcons'
 TEMPLATE = os.path.join(ROOT, 'Assets', 'Resources', 'Loading', 'ChessIcons', 'Knight_White.png.meta')
 CELL, COLS = 256, 10
 SETS = {'white': '', 'black': '/Black', 'art_white': '/Art/White', 'art_black': '/Art/Black'}
+SWORD_REL = 'Assets/Resources/SwordFightSkillIcons'
+SWORD = {'sword_white': '/White', 'sword_black': '/Black'}
 # What the codex shows: the skills of PawnRushLoadout.Confirmed (and the pawn's old step) and Sword Fight's ultimates
 # (SwordFightSkills.RushUltOf). One missing here is shown with its framed picture.
 ART = {'TwoSteps', 'StepsDiag', 'DiagHit', 'RopePassant', 'JumpStomp', 'BackKick4', 'Neigh', 'PinBeam', 'HolyWater4', 'Sermon',
@@ -29,8 +33,8 @@ ART = {'TwoSteps', 'StepsDiag', 'DiagHit', 'RopePassant', 'JumpStomp', 'BackKick
        'Nightmare', 'HolyDescent', 'RookRoll', 'QueenDescent', 'KingWalk'}
 
 
-def names():
-    src = open(os.path.join(HERE, 'skill-icons.html'), encoding='utf-8').read()
+def names(page):
+    src = open(os.path.join(HERE, page), encoding='utf-8').read()
     return re.findall(r"^\s*(?:def|alias)\('(\w+)'", src, re.M)
 
 
@@ -41,7 +45,7 @@ def guid(rel):
 def folder(rel):
     """The folder and its .meta, the ones over it first."""
     path = os.path.join(ROOT, *rel.split('/'))
-    if rel != OUT_REL:
+    if rel not in (OUT_REL, SWORD_REL):
         folder(rel.rsplit('/', 1)[0])
     os.makedirs(path, exist_ok=True)
     if not os.path.exists(path + '.meta'):
@@ -52,9 +56,10 @@ def folder(rel):
 
 
 def main(sheet, which='white'):
-    rel, art = OUT_REL + SETS[which], which.startswith('art')
+    sword, art = which in SWORD, which.startswith('art')
+    rel = SWORD_REL + SWORD[which] if sword else OUT_REL + SETS[which]
     w, h, rows = pngio.read(sheet)
-    todo = names()
+    todo = names('sword-icons.html' if sword else 'skill-icons.html')
     need = ((len(todo) + COLS - 1) // COLS) * CELL
     if w < COLS * CELL or h < need:
         raise SystemExit(f'the sheet is {w}x{h}, {len(todo)} pictures need {COLS * CELL}x{need}')
@@ -80,7 +85,7 @@ def main(sheet, which='white'):
         meta = path + '.meta'
         if not os.path.exists(meta):
             body = re.sub(r'^guid: \w+', 'guid: ' + guid(rel + '/' + name + '.png'), template, count=1, flags=re.M)
-            open(meta, 'w', encoding='utf-8', newline='').write(body.replace('maxTextureSize: 1024', f'maxTextureSize: {256 if art else 128}'))
+            open(meta, 'w', encoding='utf-8', newline='').write(body.replace('maxTextureSize: 1024', f'maxTextureSize: {256 if art or sword else 128}'))
     left = sorted(f[:-4] for f in os.listdir(out) if f.endswith('.png') and f[:-4] not in drawn)
     print(f'{len(drawn)} pictures in {rel}' + (f'; no longer drawn (left as they are): {", ".join(left)}' if left else ''))
 
