@@ -20,7 +20,7 @@ param(
     [string]$Pieces = 'Pawn,Bishop',
     [string]$Branch = '',
     [string]$Python = 'python',
-    [double]$KeepFree = 4.5,                 # GB of C: that a run needs; it is ended when half a GB less is left
+    [double]$KeepFree = 4.0,                 # GB of C: that stay free: Unity is ended when it gets there, and not started close to it
     [int]$Minutes = 20
 )
 $ErrorActionPreference = 'Stop'
@@ -33,7 +33,7 @@ $film = 'Assets/Scripts/RagdollLabEditor/CharacterSkinFilm.cs', 'Assets/Scripts/
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
 function Say([string]$t) { $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t; Write-Host $line; Add-Content -LiteralPath (Join-Path $Out 'check.txt') -Value $line -Encoding UTF8 }
 function On-Copy { @(Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($Copy) }) }
-function Guard([double]$need) { if (@(On-Copy).Count -gt 0) { throw 'A Unity is open on the copy.' }; if ((Free) -lt $need) { throw ('Only ' + (Free) + ' GB free on C:') } }
+function Guard { if (@(On-Copy).Count -gt 0) { throw 'A Unity is open on the copy.' }; if ((Free) -lt ($KeepFree + .2)) { throw ('Only ' + (Free) + ' GB free on C:') } }
 function Git-Copy { $ErrorActionPreference = 'Continue'; & git -C $Copy -c gc.auto=0 -c maintenance.auto=false -c core.quotepath=false @args; if ($LASTEXITCODE -ne 0) { throw ('git ' + ($args -join ' ') + ' failed') } }
 function Status { @(Git-Copy status --porcelain --untracked-files=all | ForEach-Object { [string]$_ }) }
 function In-Copy([string]$file) { Join-Path $Copy ($file -replace '/', '\') }
@@ -57,7 +57,7 @@ function Put-In([string[]]$only) {
 }
 
 function Unity([string]$name, [string]$method, [string[]]$more) {
-    Guard $KeepFree
+    Guard
     $exe = @('C:\Program Files\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe', 'D:\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe', 'D:\Unity\6000.3.11f1\Editor\Unity.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $exe) { throw 'Unity 6000.3.11f1 was not found.' }
     $log = Join-Path $Out ('unity_' + $name + '.log')
@@ -69,7 +69,7 @@ function Unity([string]$name, [string]$method, [string[]]$more) {
     # Our own process only: ended when it takes too long or the disk runs low.
     while (-not $p.WaitForExit(3000)) {
         $late = ((Get-Date) - $began).TotalMinutes -gt $Minutes
-        if ($late -or (Free) -lt ($KeepFree - .5)) { & taskkill.exe /PID $p.Id /T /F | Out-Null; Say ('ended our own process ' + $p.Id + ', late: ' + $late + ', C: ' + (Free) + ' GB free'); return }
+        if ($late -or (Free) -lt $KeepFree) { & taskkill.exe /PID $p.Id /T /F | Out-Null; Say ('ended our own process ' + $p.Id + ', late: ' + $late + ', C: ' + (Free) + ' GB free'); return }
     }
     Say ('unity ' + $name + ' done, exit ' + $p.ExitCode + ', ' + [int]((Get-Date) - $began).TotalSeconds + ' s, C: ' + (Free) + ' GB free')
     Select-String -LiteralPath $log -Pattern 'error CS\d+|^(\w+)?Exception:|Shader error|\[PawnSkin\]|\[PieceModels\]|\[PawnRushModels\]|\[MenuPieces\]' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 30 | ForEach-Object { Say ('  LOG ' + $_) }
@@ -83,12 +83,12 @@ switch ($Run) {
         if (Get-Command ffmpeg -ErrorAction SilentlyContinue) { Say 'ffmpeg is here' }
     }
     'old' {
-        Guard ($KeepFree + .5)
+        Guard
         if (-not (Test-Path -LiteralPath $found)) { Set-Content -LiteralPath $found -Value (@((Git-Copy rev-parse HEAD)) + @(Status)) -Encoding UTF8 }
         Put-In $film
     }
     'new' {
-        Guard ($KeepFree + .5)
+        Guard
         if (-not (Test-Path -LiteralPath $found)) { Set-Content -LiteralPath $found -Value (@((Git-Copy rev-parse HEAD)) + @(Status)) -Encoding UTF8 }
         Put-In
         $ErrorActionPreference = 'Continue'
