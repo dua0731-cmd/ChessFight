@@ -1,10 +1,11 @@
 """The three pictures of the sheet: BaseColor, Normal, MetalSmooth (metal in red, smoothness in alpha). -> /tmp/b/sheet/TU_EagleCarved_*.png"""
-import sys,time; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import sys,time; import where
 import numpy as np, sheet2 as S, tone as TN
 from PIL import Image
 from scipy import ndimage as nd
 from bodyset import st
 lin,srgb=TN.lin,TN.srgb
+DULL=.72                     # how much of the shine is taken from the wood that looks down or lies between the legs: the sky's glint there read as a grey stain
 FEATHER,GOLD=.376,.655        # smoothness as the eagle on main has it
 def mix(a,b,t): return np.asarray(a,float)*(1-t[...,None])+np.asarray(b,float)*t[...,None]
 def halve(a,m):
@@ -15,6 +16,22 @@ def halve(a,m):
 def beak_root(n):
     """Where the triangles round the beak's root lie on the body's sheet (n x n), softened."""
     import bake as K; p=next(q for q in np.load('/tmp/b/low3.npy',allow_pickle=True) if q['name']=='Head'); a=p['v'][p['f']].mean(1); on=(np.abs(a[:,0])<.115)&(a[:,1]<-.80)&(a[:,1]>-.96)&(a[:,2]>.625+.35*np.abs(a[:,0])*0)&(a[:,2]<.725); uv=p['uv'][on]*[S.W,-S.H]+[0,S.H]; T,_,D=K.texels(uv*(n/S.BODY),n,n); return nd.gaussian_filter((D>-1.5).astype(np.float32)*(T>=0),2.)
+def hems(n):
+    """Where the feathers' hem over the legs and the legs' tops lie on the body's sheet: the light mesh parts them along its own edges, not along the colours."""
+    import bake as K; p=next(q for q in np.load('/tmp/b/low3.npy',allow_pickle=True) if q['name']=='Torso'); f=p['f']; a=p['v'][f].mean(1); gold=(np.load('/tmp/b/high2.npz')['labt'][p['old']]==3)[f].sum(1)>=2; out=[]
+    for on in ((~gold)&(a[:,2]<-.50)&(np.abs(a[:,0])>.10)&(np.abs(a[:,1])<.25),gold&(a[:,2]>-.68)): T,_,D=K.texels((p['uv'][on]*[S.W,-S.H]+[0,S.H])*(n/S.BODY),n,n); out.append((D>-1.)&(T>=0))
+    return out
+def crotch(n):
+    """How much a texel lies in the fold between the belly and the legs (0..1): the generator saw nothing there and left dents and stains."""
+    import bake as K; p=next(q for q in np.load('/tmp/b/low3.npy',allow_pickle=True) if q['name']=='Torso'); f,v=p['f'],p['v']; x,y,z=np.abs(v[:,0]),v[:,1],v[:,2]; w=st(-.31,-.25,y+.10*st(.05,.13,x))*(1-st(.32,.42,y))*(1-st(.33,.39,x))*(1-st(-.40,-.35,z))*(1-st(-.56,-.60,z)*st(.17,.20,x)); w=np.where((np.load('/tmp/b/high2.npz')['labt'][p['old']]==3),0,w)
+    T,B,D=K.texels((p['uv']*[S.W,-S.H]+[0,S.H])*(n/S.BODY),n,n); on=(T>=0)&(D>-1.5); out=np.zeros((n,n),np.float32); q=np.clip(B[on],0,1); out[on]=(w[f[T[on]]]*q).sum(1)/np.maximum(q.sum(1),1e-6); return out
+def below(n):
+    """How much a texel of the body's skin looks down (0..1), on the light mesh; softened."""
+    import bake as K; out=np.zeros((n,n),np.float32); on=np.zeros((n,n),np.float32)
+    for p in np.load('/tmp/b/low3.npy',allow_pickle=True):
+        if p['name']!='Torso': continue
+        T,B,D=K.texels((p['uv']*[S.W,-S.H]+[0,S.H])*(n/S.BODY),n,n); m=(T>=0)&(D>-1.5); q=np.clip(B[m],0,1); w=st(.05,.75,-p['nn'][...,2]); out[m]=(w[T[m]]*q).sum(1)/np.maximum(q.sum(1),1e-6); on[m]=1
+    a=nd.gaussian_filter(on,3.); return np.clip(np.where(on>0,np.maximum(nd.gaussian_filter(out*on,3.)/np.maximum(a,1e-3),.9*crotch(n)),0),0,1)
 def quiet(N,m):
     """The small bumps the generator leaves on smooth wood taken out, the feathers' edges kept: what is finer than a dozen texels counts only where it is strong."""
     w=m.astype(np.float32); g=lambda a,s: nd.gaussian_filter(a*w,s)/np.maximum(nd.gaussian_filter(w,s),1e-4); out=N.copy(); low=[g(N[...,i],7.) for i in (0,1)]; hi=[N[...,i]-low[i] for i in (0,1)]; a=np.sqrt(g(hi[0]**2+hi[1]**2,3.)); k=st(.07,.20,a)
@@ -25,21 +42,25 @@ def body():
     c=TN.body(C); t=np.clip((c[...,2]/np.maximum(c[...,1],1)-.82)/.08,0,1)[...,None]*(C[...,:1]>120); c=c*(1-t)+np.minimum(TN.gain(C,TN.CREAM_NOW,TN.CREAM),[255,200,158])*t; cream=TN.kinds(C)[2]; gold=TN.kinds(C)[1]; gold=np.where(kind>=4,1.,np.where(kind==3,0.,gold)); occ=np.clip(1-sky,0,1); mo=np.load('/tmp/b/sheet/more.npz')['more']; mo=np.asarray(Image.fromarray(mo).resize((len(m),len(m)),Image.BILINEAR)); occ=np.clip(occ-1.15*mo,0,1); N=quiet(N,m)
     # the crevice between the beak's root and the forehead: the generator left a brown stain in it; gold up to the feathers
     q=beak_root(len(m)); br=np.clip(TN.kinds(C)[0]*1.6,0,1)*q; c=c*(1-br[...,None])+np.array(TN.GOLD)*[.93,.90,.8]*br[...,None]; gold=np.maximum(gold,br); occ=occ*(1-.75*q)
+    hem,shaft=hems(len(m)); w=(np.clip(gold*4,0,1)*(hem&~shaft))[...,None]; c=c*(1-w)+np.array(TN.WOOD)*[.44,.40,.40]*w; gold=gold*(1-w[...,0]); w=(np.clip((1-gold)*4,0,1)*shaft)[...,None]; c=c*(1-w)+np.array(TN.GOLD)*[.80,.72,.6]*w; gold=np.maximum(gold,w[...,0])
+    w=crotch(len(m)); near=(w>.01)&m; a=nd.gaussian_filter(near.astype(np.float32),14.); g=lambda x: nd.gaussian_filter(x*near,14.)/np.maximum(a,1e-3); w=np.where(near,w,0)*.93
+    for A in (c,N): A[...]=np.stack([A[...,i]*(1-w)+g(A[...,i])*w for i in range(3)],-1)
+    occ=occ*(1-w)+g(occ)*w*.8
     # what lies in the crevices darker and warmer, never grey
     k=np.clip(occ*1.55-.10,0,1)[...,None]; L=lin(c/255); L=np.maximum(L,1e-5)**(1+.55*k)*(1-.32*k); c=srgb(np.clip(L,0,1))*255
     if len(m)>S.BODY: (c,_),(N,_),(gold,m2)=halve(c,m),halve(N,m),halve(gold,m); m=m2
     n=N/np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-6); i=nd.distance_transform_edt(~m,return_distances=False,return_indices=True); c,n,gold=c[i[0],i[1]],n[i[0],i[1]],gold[i[0],i[1]]; far=nd.distance_transform_edt(~m)>12; n[far]=(0,0,1); return c,n,np.clip(gold,0,1)
 def put(C,N,M,name,col,metal,smooth):
-    x0,y0,x1,y1=S.PLACES[name]; h,w=y1-y0,x1-x0; t=np.linspace(0,1,h)[:,None]*np.ones(w); s=np.linspace(0,1,w)[None]*np.ones((h,1)); C[y0:y1,x0:x1]=np.clip(np.broadcast_to(col(t,s),(h,w,3)),0,1)*255; N[y0-2:y1+2,x0-2:x1+2]=(0,0,1); M[y0:y1,x0:x1]=np.stack(np.broadcast_arrays(metal,smooth(t,s) if callable(smooth) else smooth*np.ones((h,w))),-1)
-    for A in (C,M): A[y0-3:y0,x0:x1]=A[y0,x0:x1]; A[y1:min(y1+3,2048),x0:x1]=A[y1-1,x0:x1]; A[y0-3:y1+3,x0-3:x0]=A[y0-3:y1+3,x0:x0+1]; A[y0-3:y1+3,x1:x1+3]=A[y0-3:y1+3,x1-1:x1]
+    x0,y0,x1,y1=S.PLACES[name]; h,w=y1-y0,x1-x0; t=np.linspace(0,1,h)[:,None]*np.ones(w); s=np.linspace(0,1,w)[None]*np.ones((h,1)); C[y0:y1,x0:x1]=np.clip(np.broadcast_to(col(t,s),(h,w,3)),0,1)*255; N[y0-1:y1+2,x0-2:x1+2]=(0,0,1); M[y0:y1,x0:x1]=np.stack(np.broadcast_arrays(metal,smooth(t,s) if callable(smooth) else smooth*np.ones((h,w))),-1)
+    for A in (C,M): A[y0-1:y0,x0:x1]=A[y0,x0:x1]; A[y1:min(y1+3,2048),x0:x1]=A[y1-1,x0:x1]; A[y0-1:y1+3,x0-3:x0]=A[y0-1:y1+3,x0:x0+1]; A[y0-1:y1+3,x1:x1+3]=A[y0-1:y1+3,x1-1:x1]        # (not further up: the lowest charts of the skin end just above the band)
 def eye(t,s):
     """As the art has it: a black pupil in a dark brown disc, amber round it, a dark line at its edge, one small white light over the pupil."""
     x0,y0,x1,y1=S.PLACES['eye']; w,h=x1-x0,y1-y0; x=(s*(w-1)-2)/(w-5)*2-1; y=1-(t*(h-1)-2)/(h-5)*2; r=np.hypot(x,y); W=np.array(S.WIDE); a=np.interp(r,W[:,1],W[:,0]); up=y/np.maximum(r,1e-6)
     amber=mix((.955,.60,.085),(.80,.40,.035),st(-.1,1.,up)*st(20,34,a)); amber=mix(amber,(1.,.72,.20),st(20.5,23,a)*(1-st(23,31,a))*st(.2,-.9,-up*-1)*.75) if False else amber; glow=np.clip(-up,0,1)*st(21,24,a)*(1-st(26,36,a)); amber=mix(amber,(1.,.74,.22),glow*.8); amber=mix(amber,(.50,.21,.03),st(31,43,a)*.85); amber=mix(amber,(.30,.12,.02),st(43,56,a)); disc=mix((.215,.085,.03),(.115,.045,.018),st(.6,-.8,up)*.0+st(-.2,1.,up)); c=mix(disc,amber,st(19.9,21.1,a)); c=mix((.030,.016,.012),c,st(10.3,11.9,a)); gx,gy=-x*0+x,y; g=np.hypot(x-LIGHT[0],y-LIGHT[1]); return mix(c,(1.,1.,1.),1-st(LIGHT[2]-.012,LIGHT[2]+.012,g))
 LIGHT=(.060,.140,.082)        # the light's place on the eye's picture (the left eye: + is to the bird's left) and its size
 def main():
-    C=np.zeros((S.H,S.W,3),np.float32); N=np.zeros((S.H,S.W,3),np.float32)+[0,0,1.]; M=np.zeros((S.H,S.W,2),np.float32); c,n,g=body(); C[:,:S.BODY],N[:,:S.BODY]=c,n; M[:,:S.BODY,0]=g; M[:,:S.BODY,1]=FEATHER+(GOLD-FEATHER)*g
-    C[S.BAND-2:,:S.BODY]=TN.CREAM; N[S.BAND-2:,:S.BODY]=(0,0,1); M[S.BAND-2:,:S.BODY]=(0,FEATHER); b,nn,m=C[:,:S.BODY],N[:,:S.BODY],M[:,:S.BODY]; cream=np.array(TN.CREAM)/255
+    C=np.zeros((S.H,S.W,3),np.float32); N=np.zeros((S.H,S.W,3),np.float32)+[0,0,1.]; M=np.zeros((S.H,S.W,2),np.float32); c,n,g=body(); C[:,:S.BODY],N[:,:S.BODY]=c,n; M[:,:S.BODY,0]=g; M[:,:S.BODY,1]=FEATHER*(1-DULL*below(S.BODY)*(1-g))+(GOLD-FEATHER)*g
+    C[S.BAND+3:,:S.BODY]=TN.CREAM; N[S.BAND+3:,:S.BODY]=(0,0,1); M[S.BAND+3:,:S.BODY]=(0,FEATHER); b,nn,m=C[:,:S.BODY],N[:,:S.BODY],M[:,:S.BODY]; cream=np.array(TN.CREAM)/255
     put(b,nn,m,'eye',eye,0.,.80)
     put(b,nn,m,'lid',lambda t,s: mix((.20,.095,.035),mix(cream*[.86,.80,.72],cream*[1.,.985,.96],st(.10,.55,t)),st(.045,.085,t)),0.,.40)
     put(b,nn,m,'ring',lambda t,s: mix((.19,.085,.03),(.05,.022,.010),st(.3,.9,t)),0.,.35)

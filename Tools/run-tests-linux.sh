@@ -74,6 +74,8 @@ unity6_to_2021() {
   # the 2021.3 equivalents are refreshRate and customReflection (a Cubemap, which is what is set).
   grep -rlE 'refreshRateRatio|customReflectionTexture' "$dir" | xargs -r sed -i \
     -e 's/\.refreshRateRatio\.value/.refreshRate/g' -e 's/customReflectionTexture/customReflection/g'
+  # FontAsset.getFontFeatures is Unity 2022.2+ (the chat's fonts read no kerning): dropped from the copy.
+  grep -rl 'getFontFeatures' "$dir" | xargs -r sed -i -E -e 's/[A-Za-z_.]+\.getFontFeatures *= *(true|false);//g'
   # Painter2D (MeshGenerationContext.painter2D) is Unity 2022.1+. The menu art draws with it, so
   # the copy gets a signature-only stand-in: the calls are type-checked, nothing is drawn.
   if grep -rlq 'painter2D' "$dir"; then

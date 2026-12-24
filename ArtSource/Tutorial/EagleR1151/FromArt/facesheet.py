@@ -1,4 +1,4 @@
-import sys; sys.path[:0]=['/tmp/w3']
+import sys; import where
 import numpy as np, scene2 as S, pose2 as P
 D=S.D; T=D.Sheets('/tmp/b/sheet')
 def main(names,view,size,cols,out,look=0.):

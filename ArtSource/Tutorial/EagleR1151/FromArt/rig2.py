@@ -1,6 +1,6 @@
 """The new eagle's skeleton and which bone each point follows. low3.npy, wing_made.npz -> bird2.npz
 Rest: the game's model in Blender's axes, x the bird's left, y back, z up, its origin the body's middle, metres. The left side; the right one mirrored."""
-import sys; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import sys; import where
 import numpy as np, low2, body1, sheet2 as S, kin as KN, weights2 as W2, unbend as U
 from bodyset import st
 from face_lines import eye
@@ -79,12 +79,16 @@ def legs_apart(p):
     ids,g=take(~gold); rv,ru,rn=v[ids],uv[~gold],nn[~gold]; rw={}
     for k,x in w.items():
         s=k[-2:]; rw[k]=x[ids]+(w['Shank'+s][ids] if k[:5]=='Thigh' else 0) if k[:5]!='Shank' else np.zeros(len(ids))
-    pieces=[]
+    pieces=[]; rv=rv.copy()
     for sg,s in ((1,'_L'),(-1,'_R')):
+        r=np.linalg.norm(rv[:,:2]-[.305*sg,.030],axis=1); by=(r<.13)&(rv[:,2]<-.55); rv[by,2]=np.maximum(rv[by,2],-.600+.5*np.maximum(0,.112-r[by]))       # (no tip of the hem hangs down along the leg)
         L=max((l for l in body1.loops(g) if abs(rv[l].mean(0)[0]-.306*sg)<.08 and rv[l].mean(0)[2]<-.5),key=len); m=len(L); c=np.array([.306*sg,.028,-.535]); k=len(rv); up=rv[L]*.35+c*.65; up[:,2]=-.545; rv=np.concatenate([rv,up,c[None]]); a=np.arange(m); n=(a+1)%m; F=np.concatenate([np.stack([L[a],L[n],k+n],1),np.stack([L[a],k+n,k+a],1),np.stack([k+a,k+n,np.full(m,k+m)],1)]); q=np.cross(rv[F[0,1]]-rv[F[0,0]],rv[F[0,2]]-rv[F[0,0]]); F=orient(F,g,L); g=np.concatenate([g,F]); ru=np.concatenate([ru,np.broadcast_to(S.at('hidden',.5,.5),(len(F),3,2))]); rn=np.concatenate([rn,np.broadcast_to(np.array([0,0,-1.]),(len(F),3,3))]); near=np.r_[L,L[np.zeros(1,int)]]; rw={b:np.r_[x,x[near]] for b,x in rw.items()}
-        t=gold&(v[f].mean(1)[:,0]*sg>0); i2,h=take(t); tv,tu,tn=v[i2],uv[t],nn[t]; tw={b:x[i2].copy() for b,x in w.items()}; tw['Shank'+s]=tw['Shank'+s]+tw['Thigh'+s]; tw['Thigh'+s]=0*tw['Thigh'+s]; E=max(body1.loops(h),key=len); m=len(E); k=len(tv); mid=np.array([.306*sg,.028,0]); r1=mid+(tv[E]-mid)*[.95,.95,0]+[0,0,-.553]; r2=mid+(tv[E]-mid)*[.72,.72,0]+[0,0,-.541]; top=mid+[0,0,-.538]; tv=np.concatenate([tv,r1,r2,top[None]]); a=np.arange(m); n=(a+1)%m
+        t=gold&(v[f].mean(1)[:,0]*sg>0); i2,h=take(t); tv,tu,tn=v[i2],uv[t],nn[t]; tw={b:x[i2].copy() for b,x in w.items()}; tw['Shank'+s]=tw['Shank'+s]+tw['Thigh'+s]; tw['Thigh'+s]=0*tw['Thigh'+s]; tv=shaft(tv,sg); E=max(body1.loops(h),key=len); m=len(E); k=len(tv); mid=np.array([.306*sg,.028,0]); r1=mid+(tv[E]-mid)*[.95,.95,0]+[0,0,-.553]; r2=mid+(tv[E]-mid)*[.72,.72,0]+[0,0,-.541]; top=mid+[0,0,-.538]; tv=np.concatenate([tv,r1,r2,top[None]]); a=np.arange(m); n=(a+1)%m
         F=np.concatenate([np.stack([E[a],E[n],k+n],1),np.stack([E[a],k+n,k+a],1),np.stack([k+a,k+n,k+m+n],1),np.stack([k+a,k+m+n,k+m+a],1),np.stack([k+m+a,k+m+n,np.full(m,k+2*m)],1)]); F=orient(F,h,E); nr=unitrow((tv[F]-mid)*[1,1,0]+[0,0,1e-6]); h=np.concatenate([h,F]); tu=np.concatenate([tu,np.broadcast_to(S.at('lip',.15,.5),(len(F),3,2))]); tn=np.concatenate([tn,nr]); near=np.r_[E,E,E[:1]]; tw={b:np.r_[x,x[near]*0+(1. if b=='Shank'+s else 0.)] for b,x in tw.items()}; pieces.append((tv,h,tu,tn,tw,'Leg'+s[1]))
     return [(rv,g,ru,rn,rw,'Torso')]+pieces
+def shaft(v,sg):
+    """The leg's tube kept round where it goes up into the feathers (the edge it was cut along flares out under the hem)."""
+    v=v.copy(); mid=np.array([.305*sg,.030]); d=v[:,:2]-mid; r=np.linalg.norm(d,axis=1); most=.092-.022*st(-.60,-.54,v[:,2]); k=st(-.645,-.62,v[:,2])*np.maximum(0,1-most/np.maximum(r,1e-6)); v[:,:2]-=d*k[:,None]; return v
 def unitrow(x): return x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1e-9)
 def orient(F,g,L):
     """New triangles along an open edge L of g turned the way g is."""

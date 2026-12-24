@@ -49,7 +49,7 @@ namespace ChessFight.RagdollLab.Editor
             ("TU_EagleCream", "TU_EagleFeather_BaseColor", new Color32(0xF4, 0xE2, 0xB8, 255), .45f, 0f, "TU_EagleFeather_Normal"),
             ("TU_EagleEye", null, new Color32(0xC7, 0x78, 0x0F, 255), .85f, 0f, null),
             ("TU_EagleDark", null, new Color32(0x24, 0x12, 0x0A, 255), .8f, 0f, null),
-            // The carved eagle (TU_Eagle.fbx; since R1151 ArtSource/Tutorial/EagleR1151/Whole, before it R1105's
+            // The carved eagle (TU_Eagle.fbx; since R1151 ArtSource/Tutorial/EagleR1151/FromArt, before it R1105's
             // EagleRemodel/tu_eagle_v2.py): one material, its brown, cream, gold and eyes painted in the base map; metal (R)
             // and smoothness (A) come from TU_EagleCarved_MetalSmooth (EagleCarvedLook below), so the smoothness here is that
             // map's multiplier.
@@ -347,11 +347,12 @@ namespace ChessFight.RagdollLab.Editor
             if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) { Debug.LogWarning("[Tutorial] 텍스처 없음: " + path); return; }
             var want = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             bool srgbOk = !linear || !ti.sRGBTexture;   // only a linear map is set here; colour maps keep what they have
+            int most = name.StartsWith(EagleCarvedLook) && !linear ? 4096 : 2048;   // (the eagle's sheet is 4096 x 2048: seen from the saddle)
             // crisp at a slant and far off (11-25 "바닥도 아주 맑아 보이게"): 16x anisotropic, Kaiser mips
-            if (ti.textureType == want && srgbOk && ti.maxTextureSize == 2048 && ti.anisoLevel == 16 && ti.mipmapFilter == TextureImporterMipFilter.KaiserFilter) return;
+            if (ti.textureType == want && srgbOk && ti.maxTextureSize == most && ti.anisoLevel == 16 && ti.mipmapFilter == TextureImporterMipFilter.KaiserFilter) return;
             ti.textureType = want;
             if (linear) ti.sRGBTexture = false;
-            ti.maxTextureSize = 2048;
+            ti.maxTextureSize = most;
             ti.anisoLevel = 16;
             ti.mipmapFilter = TextureImporterMipFilter.KaiserFilter;
             ti.SaveAndReimport();

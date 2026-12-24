@@ -1,6 +1,6 @@
 """The new eagle posed from numbers as the game does it (EagleBody.Apply): every bone's turn about the model's own axes from the rest pose, a child's
 on top of its parent's; the wings by kin.py. A point p of a bone at rest goes to P + A (p - J)."""
-import sys; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151']
+import sys; import where
 import numpy as np, kin as KN, rig2 as G, low2
 import pose as Q
 from shapes import turn, lerp, smooth
@@ -55,7 +55,7 @@ def solve(b,body=None,at=None):
         ey=np.clip((f('eyeYaw')+b['eyeYaw'])*EYE_GAIN,-EYE_MAX[0],EYE_MAX[0]); ep=np.clip((f('eyePitch')+b['eyePitch'])*EYE_GAIN,-EYE_MAX[1],EYE_MAX[1])
         put('Eye_'+s,H@sw(F,L,-ey)@sw(F,-U,ep)); put('LidUp_'+s,H@sw(aside,-over,f('slant')*np.clip((62-lid)/20,0,1))@sw(over,g,lid*LID_GAIN)); put('LidLo_'+s,H@sw(-over,g,under*UNDER_GAIN))
         put('Brow_'+s,H@sw(U,o,br)); J,A,P=out['Brow_'+s]; out['Brow_'+s]=(J,A,P+H@(U*lift*.001)); put('Mouth_'+s,H); J,A,P=out['Mouth_'+s]; out['Mouth_'+s]=(J,A,P+H@(U*f('corner')*.001))
-    T=R0@sw(-F,-L,b['tailYaw'])@sw(-F,U,-b['tailPitch'])@sw(U,L,b['tailRoll']); put('Tail',T); op=min(TAIL_SHUT+TAIL_STEP*(b['tailSpread']+.11*max(0,b['tailPitch'])*(1-b['fold'])),TAIL_MOST)
+    T=R0@sw(-F,L,b['tailYaw'])@sw(-F,U,-b['tailPitch'])@sw(U,L,b['tailRoll']); put('Tail',T); op=min(TAIL_SHUT+TAIL_STEP*(b['tailSpread']+.11*max(0,b['tailPitch'])*(1-b['fold'])),TAIL_MOST)
     for s,m in (('L',1),('R',-1)): put('TailS_'+s,T@sw(-F,L,m*op)@sw(U,L,m*2.4*b['tailCup']))
     return out
 BIRD=None

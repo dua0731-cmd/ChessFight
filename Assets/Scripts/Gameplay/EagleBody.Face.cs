@@ -7,8 +7,8 @@ namespace ChessFight.Gameplay
 
     /// <summary>
     /// The eagle's face (R1151, dy 12-23: "표정 기능도 있었으면 좋겠어"): two lids and a brow over each eye, the eyes, the beak and its
-    /// corners and the crest, each its own bone on the head. A face is a row of numbers (Faces; pose.py FACES draws the same
-    /// ones); the face goes over from one to another in a tenth of a second and blinks by itself.
+    /// corners and the crest, each its own bone on the head. A face is a row of numbers (Faces; FromArt/pose2.py draws the
+    /// same ones); the face goes over from one to another in a tenth of a second and blinks by itself.
     /// Drawn on each screen from what that screen sees; nothing of it is sent.
     /// </summary>
     public partial class EagleBody
@@ -27,20 +27,20 @@ namespace ChessFight.Gameplay
         static readonly float[][] Faces =
         {
             Both(),   // Calm
-            Both(lid: 20f, under: 17f, brow: -14f, lift: -14f, crest: 12f, slant: -6f),   // Keen
-            Both(lid: 12f, under: 24f, brow: 11f, lift: 18f, corner: 18f, jaw: 15f, crest: 8f, headPitch: -5f, headRoll: -6f, slant: 6f),   // Happy
-            Both(lid: 8f, under: 8f, brow: -20f, lift: -20f, corner: -8f, jaw: 27f, crest: 28f, headPitch: -9f, slant: -10f),   // Angry
-            Both(lid: -14f, under: -9f, brow: 5f, lift: 36f, jaw: 24f, crest: 34f, headPitch: -4f),   // Surprised
-            Both(lid: 34f, under: 16f, brow: -20f, lift: -14f, corner: -20f, eyeYaw: -24f, eyePitch: 4f, headYaw: 16f, headPitch: 6f, headRoll: 7f, slant: -8f),   // Displeased
-            Both(lid: 44f, under: 8f, brow: 12f, lift: -12f, eyePitch: 10f, headPitch: 12f, headRoll: 9f, slant: 8f),   // Sleepy
-            Both(lid: 30f, brow: 46f, lift: 16f, corner: -18f, crest: -6f, eyePitch: -14f, headPitch: 13f, headRoll: 8f, slant: 36f),   // Sorry
+            Both(lid: 22f, under: 17f, brow: -12f, lift: -12f, crest: 12f, slant: -6f),   // Keen
+            Both(lid: 6f, under: 26f, brow: 15f, lift: 24f, corner: 18f, jaw: 15f, crest: 8f, headPitch: -5f, headRoll: -6f, slant: 6f),   // Happy
+            Both(lid: 26f, under: 12f, brow: -16f, lift: -24f, corner: -8f, jaw: 27f, crest: 28f, headPitch: -9f, slant: -16f),   // Angry
+            Both(lid: -20f, under: -9f, brow: 13f, lift: 46f, jaw: 24f, crest: 34f, headPitch: -4f),   // Surprised
+            Both(lid: 34f, under: 16f, brow: -16f, lift: -14f, corner: -20f, eyeYaw: -24f, eyePitch: 4f, headYaw: 16f, headPitch: 5f, headRoll: 7f, slant: -8f),   // Displeased
+            Both(lid: 44f, under: 8f, brow: 10f, lift: -8f, eyePitch: 10f, headPitch: 7f, headRoll: 9f, slant: 8f),   // Sleepy
+            Both(lid: 26f, under: 4f, brow: 26f, lift: 24f, corner: -18f, crest: -6f, eyePitch: -14f, headPitch: 7f, headRoll: 8f, slant: 30f),   // Sorry
             Both(lid: 20f, under: 12f, brow: 16f, lift: 12f, corner: -6f, jaw: 11f, crest: 16f),   // Dazed (its eyes roll)
             new[] { -4f, 58f, 0f, 16f, 0f, -4f, 18f, -8f, 16f, 8f, 0f, 0f, 0f, 0f, 0f, -8f, 0f },   // Wink (its right eye)
         };
 
-        // Where an eye looks at rest, in the model's axes (outward, ahead, up: carved_gen.py GAZE); these big eyes' lids lie open
-        // that much further than the faces' numbers say (62 shuts), and go that much more (LID_GAIN, UNDER_GAIN).
-        const float GazeOut = 0.36f, GazeAhead = 0.93f, GazeUp = 0f, LidGain = 1.45f, UnderGain = 1.6f;
+        // Where an eye looks at rest, in the model's axes (outward, ahead, up); how much further the lids of these eyes go than the
+        // faces' numbers say (62 shuts), how much less the eyes themselves turn, and how far at most (degrees aside, up and down).
+        const float GazeOut = 0.603f, GazeAhead = 0.796f, GazeUp = -0.058f, LidGain = 1.15f, UnderGain = 1.2f, EyeGain = 0.72f, EyeAside = 19f, EyeUp = 13f;
         const float BlinkTime = 0.18f;
 
         readonly float[] face = new float[(int)F.Count];
@@ -100,8 +100,8 @@ namespace ChessFight.Gameplay
                 Vector3 over = (up - gaze * Vector3.Dot(gaze, up)).normalized, aside = (o - gaze * Vector3.Dot(gaze, o)).normalized;
                 float lid = Mathf.Lerp(face[(int)F.LidL + s] + b.lid, 62f, blink);
                 float under = Mathf.Lerp(face[(int)F.UnderL + s], Mathf.Max(face[(int)F.UnderL + s], 14f), blink);
-                Set(B.EyeL + s, head * Yaw(Mathf.Clamp(face[(int)F.EyeYaw] + b.eyeYaw + dartYaw * eyes, -27f, 27f))
-                                     * Nod(Mathf.Clamp(face[(int)F.EyePitch] + b.eyePitch + dartPitch * eyes, -18f, 18f)));
+                Set(B.EyeL + s, head * Yaw(Mathf.Clamp((face[(int)F.EyeYaw] + b.eyeYaw + dartYaw * eyes) * EyeGain, -EyeAside, EyeAside))
+                                     * Nod(Mathf.Clamp((face[(int)F.EyePitch] + b.eyePitch + dartPitch * eyes) * EyeGain, -EyeUp, EyeUp)));
                 // (level again as it shuts, or the eye would show under it)
                 float slant = face[(int)F.Slant] * Mathf.Clamp01((62f - lid) / 20f);
                 Set(B.LidL + s, head * Toward(aside, -over, slant) * Toward(over, gaze, lid * LidGain));
@@ -112,7 +112,7 @@ namespace ChessFight.Gameplay
             }
         }
 
-        // A part of the face so many millimetres up from where it lies on the head.
+        // A part of the face, or the head itself, so many millimetres up from where it lies.
         void Raise(B which, Quaternion head, float mm)
         {
             Joint j = joints[(int)which];

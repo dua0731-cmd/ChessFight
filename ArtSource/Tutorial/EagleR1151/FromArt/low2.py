@@ -1,6 +1,6 @@
 """The light bird's parts: the mouth slit open, the eyeballs, lids and rings, the inside of the beak, the collar. low1.npz -> low2.npz
 A part: points v, triangles f, normals nn at the corners, the sheet's places uv at the corners (None: a chart of its own is made), what it is."""
-import sys; sys.path[:0]=['/tmp/w3']
+import sys; import where
 import numpy as np, sheet2 as S, rest, unbend as U, body1
 from face_lines import eye, BALL, OPEN, LOOK
 unit=lambda x:x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1e-12)

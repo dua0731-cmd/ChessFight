@@ -10,34 +10,37 @@ namespace ChessFight.Gameplay
     /// turned about the model's own axes from its rest pose (wings spread level, legs straight down), a child's turn on top
     /// of its parent's.
     ///
-    /// R1151 (dy 12-23: "자연스럽게 날아다니는 독수리", 12-24: "내가 말한 잘생긴 버전은 저거 맞아 ... 승규님 버전도 그걸 잘 작업하면 조금
-    /// 나아지지 않을까"; ArtSource/Tutorial/EagleR1151/Carved): the carved eagle of R1105 as it looked, cut along its own lines
-    /// only where it has to move - the wing's feathers, the beak, the eyes in their lids. What moves:
-    ///   the wing      the arm's three bones, and behind them eight lines of feathers (T1 by the body .. P5 the tip), each
-    ///                 turned part of the way from the body's line to the hand's, so the wing opens and shuts like a fan
-    ///   the air       bends the feathers up on the stroke down and lets them trail on the way up, the tips the most and last
-    ///   the neck      a turn and a bend are spread over its two bones and the head: the ruff's rim stays on the back
-    ///   the tail      its two sides drawn in as it stands and out as it brakes; the toes curl, each along its own line
+    /// R1151 (dy 12-23: "자연스럽게 날아다니는 독수리", 12-24: "독수리 원화도 도착했어. 이걸로 멀티뷰부터 제대로 생성하고"): the bird of
+    /// the original art, made in one piece from drawings of it on all sides and parted only where it has to move
+    /// (ArtSource/Tutorial/EagleR1151/FromArt). What moves:
+    ///   the wing      EagleBody.Wing.cs: the arm's three bones and nine long feathers under its edge, so the wing opens and
+    ///                 shuts like a fan; the air bends the feathers up on the stroke down and lets them trail on the way up
+    ///   the neck      the head sits on a ball in its collar: nodded against the body's lean, then turned about its own
+    ///                 upright, so that it looks round level however the body stands
+    ///   the legs      each slides up into its feathered trouser as it is drawn up; the toes curl, each along its own line
+    ///   the tail      its two sides drawn in as it stands and out as it brakes
     ///   the face      EagleBody.Face.cs; the gestures (its emotes) EagleBody.Gestures.cs
-    /// ArtSource/Tutorial/EagleR1151/pose.py poses the model the same way for its pictures and film: change both.
-    /// The models before it (17 bones) are posed as well, without what they have no bones for.
+    /// FromArt/pose2.py poses the model the same way for its pictures: change both.
     /// </summary>
     public partial class EagleBody
     {
         /// <summary>The body's middle above the floor standing on bent legs.</summary>
-        public const float StandHeight = 0.84f;
+        public const float StandHeight = 0.99f;
+        /// <summary>How it stands: the body leant back this far (degrees nose down, so up), the head level again on it.</summary>
+        public const float StandPitch = -36f, StandNeck = 36f;
         // Standing, its feet end this far ahead of the body's middle; their joints are this high over the ground (m).
-        const float FeetAhead = 0.08f, SoleUnder = 0.22f;
+        const float FeetAhead = 0.14f, SoleUnder = 0.244f;
         /// <summary>The power stroke's share of a wing beat.</summary>
         public const float DownShare = 0.56f;
-        // On the back between the wings, in the model's own axes (forward z, up y).
-        static readonly Vector3 SeatLocal = new Vector3(0f, 0.5f, -0.05f);
+        // On the back between the wings behind the head's feathers, and the middle of the head at rest, in the model's own
+        // axes (forward z, up y).
+        static readonly Vector3 SeatLocal = new Vector3(0f, 0.36f, -0.28f), HeadLocal = new Vector3(0f, 0.5f, 0.6f);
 
         // The bones it cannot do without (Needed of them), then what the R1151 model has besides.
         enum B
         {
             Neck1, Neck2, Head, Tail, HumerusL, ForearmL, HandL, ThighL, ShankL, FootL, HumerusR, ForearmR, HandR, ThighR, ShankR, FootR,
-            Chest, Medal, TailL, TailR, ToesL, ClawsL, HeelL, SpurL, SideL, SideClawL, ToesR, ClawsR, HeelR, SpurR, SideR, SideClawR,
+            Chest, Medal, TailL, TailR, ToesL, ClawsL, HeelL, SpurL, OuterL, OuterClawL, InnerL, InnerClawL, ToesR, ClawsR, HeelR, SpurR, OuterR, OuterClawR, InnerR, InnerClawR,
             Jaw, Crest, EyeL, EyeR, LidL, LidR, UnderL, UnderR, BrowL, BrowR, MouthL, MouthR, Count
         }
         const int Needed = (int)B.Chest;
@@ -45,23 +48,17 @@ namespace ChessFight.Gameplay
         {
             "Neck1", "Neck2", "Head", "Tail", "Humerus_L", "Forearm_L", "Hand_L", "Thigh_L", "Shank_L", "Foot_L",
             "Humerus_R", "Forearm_R", "Hand_R", "Thigh_R", "Shank_R", "Foot_R",
-            "Chest", "Medal", "TailS_L", "TailS_R", "Toe1_L", "Claw1_L", "Toe2_L", "Claw2_L", "Toe3_L", "Claw3_L",
-            "Toe1_R", "Claw1_R", "Toe2_R", "Claw2_R", "Toe3_R", "Claw3_R",
+            "Chest", "Medal", "TailS_L", "TailS_R", "Toe1_L", "Claw1_L", "Toe2_L", "Claw2_L", "Toe3_L", "Claw3_L", "Toe4_L", "Claw4_L",
+            "Toe1_R", "Claw1_R", "Toe2_R", "Claw2_R", "Toe3_R", "Claw3_R", "Toe4_R", "Claw4_R",
             "Jaw", "CrestMid", "Eye_L", "Eye_R", "LidUp_L", "LidUp_R", "LidLo_L", "LidLo_R", "Brow_L", "Brow_R", "Mouth_L", "Mouth_R",
         };
 
-        // The wing's lines of feathers from the body out: their names, and how each lies at rest (degrees: 0 straight out
-        // along the wing, 90 straight back; carved_gen.py LINES). The five P have a second bone half way out.
-        static readonly string[] LineNames = { "T1", "S2", "S1", "P1", "P2", "P3", "P4", "P5" };
-        static readonly float[] LineAngles = { 68.5f, 52.7f, 41.2f, 30.7f, 18.2f, 3.5f, -10.2f, -16.5f };
-        const int Lines = 8;
-        // Shut, the lines by the body turn this much further out over the ones on the hand (degrees).
-        const float FanIn = 16f, FanOut = 2f;
-        // The tail was carved as a full fan (0): each side lies this far in when it is shut, and every step of tailSpread draws
-        // it out by so much, a little past the fan at most (degrees).
-        const float TailShut = -30f, TailStep = 7f, TailMost = 8f;
-        // The air bends a line this far under a full stroke (degrees, by the body and at the tip), this late (s).
-        const float BendIn = 5f, BendOut = 25f, LateIn = 0.035f, LateOut = 0.15f;
+        // The tail was modelled open (0): each side lies this far in when it is shut, and every step of tailSpread draws it out
+        // by so much, a little past that at most (degrees).
+        const float TailShut = -42f, TailStep = 9f, TailMost = 8f;
+        // The head comes up a little as it is bent down past how it stands or is tilted, or its bib would dig into the collar (m a
+        // degree of each, and at most).
+        const float HeadRise = 0.0055f, HeadRiseTilt = 0.0050f, HeadRiseMost = 0.10f;
 
         // A leg at rest, seen from the side: how long its two bones are and how far forward of straight down each points
         // (degrees); aside: how far further out than the hip the foot is (m, along the model's left).
@@ -76,26 +73,18 @@ namespace ChessFight.Gameplay
 
         readonly Transform root;
         readonly Joint[] joints = new Joint[(int)B.Count];
-        readonly Joint[] lines = new Joint[2 * Lines], ends = new Joint[2 * Lines];   // left wing first
-        readonly Vector3[] bendAxis = new Vector3[2 * Lines];
-        readonly float[] bend = new float[2 * Lines];
-        const int Toes = 3;                                                            // of a foot: ahead, behind, aside
+        const int Toes = 4;                                                            // of a foot: ahead, behind, to the outer side, to the inner
         readonly Vector3[] toeAhead = new Vector3[2 * Toes];                            // which way each points, left foot first
-        static readonly float[] Out = new float[Lines];                                // 0 by the body .. 1 the tip's
         Vector3 fwd = Vector3.forward, up = Vector3.up, left = Vector3.left;            // the model's own axes in the root's space
         Quaternion modelToLook = Quaternion.identity, now = Quaternion.identity, heading = Quaternion.identity;
         Reach legL, legR;
         float medal, medalSpeed;
-
-        static EagleBody()
-        {
-            for (int i = 0; i < Lines; i++) Out[i] = Mathf.Clamp01((90f - LineAngles[i]) / 106.5f);
-        }
+        Vector3 headAt;                                                                // the middle of the head in its bone's space
 
         /// <summary>Every bone it cannot do without was found (an FBX imported without its skeleton poses nothing).</summary>
         public bool Whole { get; }
 
-        /// <summary>The model has the feathers' and the face's bones (R1151).</summary>
+        /// <summary>The model has the face's bones (R1151).</summary>
         public bool HasFace => joints[(int)B.EyeL].Bone != null;
 
         /// <summary>Binds the skeleton under `model`. The model is put at the origin unturned for a moment to read its
@@ -112,12 +101,6 @@ namespace ChessFight.Gameplay
                 if (!named.TryGetValue(BoneNames[i], out joints[i].Bone) && i < Needed) whole = false;
             Whole = whole;
             if (!whole) return;
-            for (int k = 0; k < 2 * Lines; k++)
-            {
-                string side = k < Lines ? "_L" : "_R";
-                named.TryGetValue(LineNames[k % Lines] + side, out lines[k].Bone);
-                named.TryGetValue(LineNames[k % Lines] + "t" + side, out ends[k].Bone);
-            }
             // It flies far from where the mesh was bound: its bounds follow the bones.
             foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) skin.updateWhenOffscreen = true;
             model.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -130,20 +113,15 @@ namespace ChessFight.Gameplay
             legL = Measure(B.ThighL);
             legR = Measure(B.ThighR);
             for (int i = 0; i < joints.Length; i++) Rest(ref joints[i]);
-            for (int k = 0; k < 2 * Lines; k++)
-            {
-                Rest(ref lines[k]);
-                Rest(ref ends[k]);
-                float a = LineAngles[k % Lines] * Mathf.Deg2Rad;
-                bendAxis[k] = Vector3.Cross(Mathf.Cos(a) * (k < Lines ? left : -left) - Mathf.Sin(a) * fwd, up);
-            }
             for (int k = 0; k < 2 * Toes; k++)
             {
                 Transform toe = joints[(int)B.ToesL + 2 * k].Bone, claw = joints[(int)B.ClawsL + 2 * k].Bone;
                 Vector3 along = toe != null && claw != null ? claw.position - toe.position : fwd;
                 toeAhead[k] = (along - up * Vector3.Dot(along, up)).normalized;
             }
-            FindTips(model);
+            headAt = joints[(int)B.Head].Bone.InverseTransformPoint(root.TransformPoint(Quaternion.Inverse(modelToLook) * HeadLocal));
+            BindWings(named);
+            FindTips();
         }
 
         Vector3 P(B b) => joints[(int)b].Bone.position;
@@ -167,46 +145,6 @@ namespace ChessFight.Gameplay
             };
         }
 
-        // ------------------------------------------------------------------ the wing tips (R875: the wind off them)
-
-        Vector3 tipL, tipR;
-        Transform tipBoneL, tipBoneR;
-
-        // Kept in the outermost feather's own space (the hand's on a model without feather bones: out along the wing from
-        // there as far as the mesh reaches; at rest the wings are spread).
-        void FindTips(Transform model)
-        {
-            if (ends[Lines - 1].Bone != null && ends[2 * Lines - 1].Bone != null)
-            {
-                Vector3 End(int k) => ends[k].Bone.position + (ends[k].Bone.position - lines[k].Bone.position) * 0.96f;
-                tipBoneL = ends[Lines - 1].Bone;
-                tipBoneR = ends[2 * Lines - 1].Bone;
-                tipL = tipBoneL.InverseTransformPoint(End(Lines - 1));
-                tipR = tipBoneR.InverseTransformPoint(End(2 * Lines - 1));
-                return;
-            }
-            float half = 0f;
-            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                if (skin.sharedMesh == null) continue;
-                Bounds box = skin.sharedMesh.bounds;
-                for (int i = 0; i < 8; i++)
-                {
-                    Vector3 corner = box.center + Vector3.Scale(box.extents, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
-                    half = Mathf.Max(half, Mathf.Abs(Vector3.Dot(skin.transform.TransformPoint(corner), left)));
-                }
-            }
-            float reach = half - Mathf.Abs(Vector3.Dot(P(B.HandL), left));
-            if (reach < 0.2f || reach > 2.5f) reach = 0.9f;
-            tipBoneL = joints[(int)B.HandL].Bone;
-            tipBoneR = joints[(int)B.HandR].Bone;
-            tipL = tipBoneL.InverseTransformPoint(tipBoneL.position + left * (reach * 0.94f));
-            tipR = tipBoneR.InverseTransformPoint(tipBoneR.position - left * (reach * 0.94f));
-        }
-
-        /// <summary>The tip of a wing (the longest feather's end) in the world, as posed.</summary>
-        public Vector3 WingTip(bool leftWing) => !Whole ? root.position : leftWing ? tipBoneL.TransformPoint(tipL) : tipBoneR.TransformPoint(tipR);
-
         // ------------------------------------------------------------------ the pose
 
         /// <summary>Everything that turns, in degrees.
@@ -222,7 +160,7 @@ namespace ChessFight.Gameplay
         ///   head's own. (curl: the S of the first model's long neck; the ones since R1105 do not show it.)
         ///   Tail: tailPitch (tip down), tailRoll, tailYaw, tailSpread (each side out), tailCup (its sides down).
         ///   The face's own on top of its mood: jaw (open), crest (up), lid (down), eyeYaw and eyePitch (right and down).
-        ///   breath: the chest's.</summary>
+        ///   breath: the chest's. lying: on its breast (0..1), the medal under it instead of hanging.</summary>
         public struct Bird
         {
             public float raiseL, raiseR, sweep, twist, elbow, elbowRaise, handRaiseL, handRaiseR, handSweep, handTwist;
@@ -233,16 +171,16 @@ namespace ChessFight.Gameplay
             public float stand, stepL, stepR;
             public Vector3 ground;
             public float neckPitch, neckYaw, curl, headPitch, headYaw, headRoll, tailPitch, tailRoll, tailSpread, tailCup;
-            public float jaw, crest, lid, eyeYaw, eyePitch, breath;
+            public float jaw, crest, lid, eyeYaw, eyePitch, breath, lying;
 
             public void Legs(float thigh, float shank, float foot) { thighL = thighR = thigh; shankL = shankR = shank; footL = footR = foot; }
         }
 
-        // Leg shapes (thigh, shank, foot): tucked against the belly in flight, thrown forward with the toes open to land,
-        // standing, folded under it. The feathered trouser is short and wide: the thigh inside it turns little, the shank
-        // folds up into it.
-        public static readonly Vector3 Tucked = new Vector3(12f, -82f, 2f), Reaching = new Vector3(52f, -22f, -26f),
-                                       Standing = new Vector3(20f, -50f, 22f), Squatting = new Vector3(46f, -104f, 46f);
+        // Leg shapes (thigh, shank, foot; all 0: straight down under a level body): drawn back under the tail in flight, thrown
+        // forward with the toes open to land, standing, folded under it. In the air the feathered trouser moves little (the thigh from
+        // -40 to -10: further forward it would pull at the feathers under the tail); it is the bare leg that goes forward or back.
+        public static readonly Vector3 Tucked = new Vector3(-36f, -52f, -8f), Reaching = new Vector3(-12f, 24f, -18f),
+                                       Standing = new Vector3(-35f, -2f, 0f), Squatting = new Vector3(34f, -94f, 44f);
 
         public static void Legs(ref Bird b, Vector3 a, Vector3 c, float x)
         {
@@ -260,19 +198,18 @@ namespace ChessFight.Gameplay
             b.tailSpread = 3.4f; b.tailCup = 2f;
         }
 
-        // The folded arm: this wing is a deep carved plate with its feathers behind it, so the whole arm lies back along the
-        // flank and the hand goes on under the tail. The Z of a real bird's (52, -82, 118) crumples the plate at the elbow.
-        // The tail stays open just enough to cover the wing tips.
-        const float FoldRaise = -64f, FoldSweep = 95f, FoldElbow = -10f, FoldHand = 50f, FoldTail = 2f;
+        // The folded arm: the wing lies back along the flank, its feathers shut over one another and slid in under it
+        // (EagleBody.Wing), the tail shut between the two.
+        const float FoldRaise = -74f, FoldSweep = 84f;
 
         /// <summary>The wings from the shape they hold to folded against the body (x 0..1): first drawn back level with the
-        /// feathers shut like a fan, then laid down on the flanks. pose.py FOLD holds the same numbers.</summary>
+        /// feathers shut like a fan, then laid down on the flanks.</summary>
         public static void Fold(ref Bird b, float x)
         {
             float drawn = Mathf.SmoothStep(0f, 1f, x / 0.85f), laid = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 1f, x));
             b.raiseL = Mathf.Lerp(b.raiseL, FoldRaise, laid);
             b.raiseR = Mathf.Lerp(b.raiseR, FoldRaise, laid);
-            Draw(ref b, drawn, FoldSweep, FoldElbow, FoldHand, FoldTail);
+            Draw(ref b, drawn, FoldSweep, 0f, 0f);
             b.fold = Mathf.Max(b.fold, x);
         }
 
@@ -281,11 +218,11 @@ namespace ChessFight.Gameplay
         {
             b.raiseL = Mathf.Lerp(b.raiseL, -6f, x);
             b.raiseR = Mathf.Lerp(b.raiseR, -6f, x);
-            Draw(ref b, x, 66f, -18f, 50f, 0f);
+            Draw(ref b, x, 66f, -18f, 50f);
             b.fold = Mathf.Max(b.fold, 0.7f * x);
         }
 
-        static void Draw(ref Bird b, float x, float sweep, float elbow, float handSweep, float tail)
+        static void Draw(ref Bird b, float x, float sweep, float elbow, float handSweep)
         {
             b.sweep = Mathf.Lerp(b.sweep, sweep, x);
             b.elbow = Mathf.Lerp(b.elbow, elbow, x);
@@ -297,14 +234,15 @@ namespace ChessFight.Gameplay
             b.handTwist = Mathf.Lerp(b.handTwist, 0f, x);
             b.spread = Mathf.Lerp(b.spread, 0f, x);
             b.load = Mathf.Lerp(b.load, 0f, x);
-            b.tailSpread = Mathf.Lerp(b.tailSpread, tail, x);
+            b.tailSpread = Mathf.Lerp(b.tailSpread, 0f, x);
+            b.tailCup = Mathf.Lerp(b.tailCup, 0f, x);
         }
 
         /// <summary>One wing out of the folded pose (x 0..1), held raised by `raise` and as open as `open` (0 the elbow only .. 1
         /// spread): a wave, a stretch.</summary>
         public static void Unfold(ref Bird b, bool leftWing, float x, float raise, float open)
         {
-            float sweep = (Mathf.Lerp(46f, 4f, open) - FoldSweep) * x, elbow = (Mathf.Lerp(-82f, -6f, open) - FoldElbow) * x, hand = (Mathf.Lerp(104f, 6f, open) - FoldHand) * x;
+            float sweep = (Mathf.Lerp(70f, 4f, open) - FoldSweep) * x, elbow = Mathf.Lerp(-20f, -6f, open) * x, hand = Mathf.Lerp(30f, 6f, open) * x;
             if (leftWing) { b.raiseL = Mathf.Lerp(b.raiseL, raise, x); b.sweepL += sweep; b.elbowL += elbow; b.handSweepL += hand; b.foldL -= x * open; }
             else { b.raiseR = Mathf.Lerp(b.raiseR, raise, x); b.sweepR += sweep; b.elbowR += elbow; b.handSweepR += hand; b.foldR -= x * open; }
         }
@@ -312,7 +250,7 @@ namespace ChessFight.Gameplay
         /// <summary>One wing beat at phase (in beats) blended in by weight over the shape the wings hold otherwise: a slower
         /// power stroke with the arm stretched, the leading edge down and the hand bent up by the air, a quicker recovery
         /// with the elbow and wrist folded; the hand runs a little behind the arm. rise: the body lifted by it (m); kick: its
-        /// nod (degrees, nose up on the power stroke). pose.py beat() is the same.</summary>
+        /// nod (degrees, nose up on the power stroke).</summary>
         public static void Beat(ref Bird b, float phase, float weight, float mid, float reach, out float rise, out float kick)
         {
             float p = Mathf.Repeat(phase, 1f), angle, speed = Speed(p);
@@ -366,22 +304,21 @@ namespace ChessFight.Gameplay
             Quaternion chest = Toward(fwd, up, b.breath);
             Set(B.Chest, chest);
             // The medal hangs from the collar: on the breast, off it as the nose goes down, swinging on.
-            medalSpeed += ((Mathf.Clamp(pitch, 0f, 70f) - medal) * 50f - medalSpeed * 2.6f) * dt;
+            medalSpeed += ((Mathf.Clamp(pitch, 0f, 70f) * (1f - b.lying) - medal) * 50f - medalSpeed * 2.6f) * dt;
             medal += medalSpeed * dt;
             if (medal < 0f) { medal = 0f; medalSpeed *= -0.3f; }
             Set(B.Medal, chest * Toward(-up, fwd, medal));
 
-            // The neck: a turn and a bend spread over its two bones and the head, so its skin is never wrung at one place
-            // (the 17-bone models: the root only turns, the rest bends - their neck lies inside the hood, R1105).
-            bool spread = HasFace;
-            float y1 = spread ? 0.36f : 1f, y2 = spread ? 0.34f : 0f, p1 = spread ? 0.22f : 0f, p2 = spread ? 0.43f : 0.65f;
-            Quaternion q = Yaw(b.neckYaw * y1) * Nod(b.neckPitch * p1);
+            // The neck: its bones all turn about the middle of the ball the head sits on - nodded against the body's lean, turned
+            // about the head's own upright, then what the head does by itself.
+            Quaternion q = Nod(b.neckPitch);
             Set(B.Neck1, q);
-            q *= Yaw(b.neckYaw * y2) * Nod(b.neckPitch * p2);
+            q *= Yaw(b.neckYaw + b.headYaw + face[(int)F.HeadYaw]);
             Set(B.Neck2, q);
-            q *= Yaw(b.neckYaw * (1f - y1 - y2) + b.headYaw + face[(int)F.HeadYaw]) * Nod(b.neckPitch * (1f - p1 - p2) + b.headPitch + face[(int)F.HeadPitch])
-                 * Quaternion.AngleAxis(b.headRoll + face[(int)F.HeadRoll], fwd);
+            float nod = b.headPitch + face[(int)F.HeadPitch], tilt = b.headRoll + face[(int)F.HeadRoll];
+            q *= Nod(nod) * Quaternion.AngleAxis(tilt, fwd);
             Set(B.Head, q);
+            Raise(B.Head, q, 1000f * Mathf.Min(HeadRise * Mathf.Max(0f, b.neckPitch + nod - StandNeck) + HeadRiseTilt * Mathf.Abs(tilt), HeadRiseMost));
             PoseFace(q, b);
 
             q = Yaw(b.tailYaw) * Nod(-b.tailPitch) * Quaternion.AngleAxis(b.tailRoll, fwd);
@@ -399,35 +336,6 @@ namespace ChessFight.Gameplay
 
         void Set(B which, Quaternion turned) => Set(joints[(int)which], turned);
         void Set(in Joint j, Quaternion turned) { if (j.Bone != null) j.Bone.rotation = now * turned * j.Rest; }
-
-        Quaternion Arm(Vector3 outward, float raise, float sweep, float twist) =>
-            Toward(outward, up, raise) * Toward(outward, -fwd, sweep) * Toward(fwd, -up, twist);
-
-        void Wing(bool l, in Bird b, float load, float dt)
-        {
-            Vector3 o = l ? left : -left;
-            float raise = l ? b.raiseL : b.raiseR, twist = b.twist + (l ? b.twistL : b.twistR), shut = Mathf.Clamp01(b.fold + (l ? b.foldL : b.foldR));
-            Quaternion q = Arm(o, raise, b.sweep + (l ? b.sweepL : b.sweepR), twist);
-            Set(l ? B.HumerusL : B.HumerusR, q);
-            q *= Arm(o, b.elbowRaise, b.elbow + (l ? b.elbowL : b.elbowR), 0f);
-            Set(l ? B.ForearmL : B.ForearmR, q);
-            q *= Arm(o, l ? b.handRaiseL : b.handRaiseR, b.handSweep + (l ? b.handSweepL : b.handSweepR), b.handTwist);
-            Set(l ? B.HandL : B.HandR, q);
-            int first = l ? 0 : Lines;
-            if (lines[first].Bone == null) return;
-            // Each line of feathers between the body's and the hand's, bent by the air.
-            Quaternion inner = Arm(o, raise, 0f, twist * 0.5f);
-            for (int i = 0; i < Lines; i++)
-            {
-                int k = first + i;
-                float x = Out[i];
-                bend[k] += (-load * Mathf.Lerp(BendIn, BendOut, x) - bend[k]) * (1f - Mathf.Exp(-dt / Mathf.Lerp(LateIn, LateOut, x)));
-                Quaternion d = Quaternion.Slerp(inner, q, x) * Toward(o, -fwd, -b.spread * (x - 0.15f) - shut * Mathf.Lerp(FanIn, FanOut, x))
-                               * Quaternion.AngleAxis(bend[k] * 0.35f, bendAxis[k]);
-                Set(lines[k], d);
-                Set(ends[k], d * Quaternion.AngleAxis(bend[k], bendAxis[k]));
-            }
-        }
 
         void Leg(B thigh, B toes, float t, float s, float f, in Reach leg, float step, in Bird b)
         {
@@ -486,7 +394,7 @@ namespace ChessFight.Gameplay
         /// <summary>One foot (the talons of one leg), in the world.</summary>
         public Vector3 Foot(bool leftFoot) => Whole ? P(leftFoot ? B.FootL : B.FootR) : root.position;
 
-        /// <summary>The head bone's place (for the camera, a cry's sound).</summary>
-        public Vector3 Head => Whole ? P(B.Head) : root.position;
+        /// <summary>The middle of its head (for the camera, a cry's sound, what looks at it).</summary>
+        public Vector3 Head => Whole ? joints[(int)B.Head].Bone.TransformPoint(headAt) : root.position;
     }
 }

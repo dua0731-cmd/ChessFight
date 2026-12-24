@@ -1,5 +1,5 @@
 """The wing's half of the sheet: its normals out of the fine heights. -> /tmp/b/sheet/wing.npz (colour as made, normal in the light mesh's tangent frame)"""
-import sys,time; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import sys,time; import where
 import numpy as np, made as MD, real as R
 from bake import texels, tangents, unit
 from scipy import ndimage as nd
