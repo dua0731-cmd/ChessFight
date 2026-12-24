@@ -438,6 +438,39 @@ namespace ChessFight.PawnRush.Editor
                     Add("side", new Vector3(-9.3f, 1.7f, 26f), new Vector3(-8f, 2.5f, 48f), 70f);
                     Add("back", new Vector3(1.5f, 7.6f, 43f), new Vector3(-.5f, 1f, 8f), 60f);
                 }
+                // The grand banquet hall's beats, from the game's camera behind a pawn standing there (feet and way in the
+                // hall's frame): the way in, the servery, the long table, the table's look over the waltz, the dais, the
+                // stage's rostrum, the fountain, the loft, a candle beam, the balcony, back over the hall, and both corridors
+                // (-gfxSpots enter,serve,table,waltz,dais,stage,fountain,loft,beam,exit,back,before,after).
+                if (name.Contains("GrandBanquetHall"))
+                {
+                    var hallFrame = section.transform;
+                    void Beat(string spot, Vector3 feet, Vector3 heading)
+                    {
+                        var p = hallFrame.TransformPoint(feet);
+                        var way = hallFrame.TransformDirection(heading).normalized;
+                        var look = Quaternion.LookRotation(way, Vector3.up) * Quaternion.Euler(15f, 0f, 0f);
+                        var pivot = p + Vector3.up * .6f + Vector3.Cross(Vector3.up, way).normalized * .45f;
+                        float back = 6f;
+                        if (Physics.SphereCast(pivot, .2f, -(look * Vector3.forward), out var hit, back, ~0, QueryTriggerInteraction.Ignore))
+                            back = Mathf.Max(1.5f, hit.distance - .05f);
+                        var eye = pivot - look * Vector3.forward * back;
+                        list.Add(new Spot { name = $"{Short(name)}_{spot}", at = p, way = way, eye = eye, target = eye + look * Vector3.forward * 10f });
+                    }
+                    Beat("enter", new Vector3(0f, 0f, 5f), new Vector3(.12f, 0f, 1f));
+                    Beat("serve", new Vector3(20f, 0f, 3f), new Vector3(.7f, 0f, 1f));
+                    Beat("table", new Vector3(20f, 4.4f, 21f), new Vector3(0f, 0f, 1f));
+                    Beat("waltz", new Vector3(16f, 4.4f, 32f), new Vector3(-1f, 0f, .15f));
+                    Beat("dais", new Vector3(20f, 10.4f, 61f), new Vector3(-1f, 0f, -.1f));
+                    Beat("stage", new Vector3(-21.3f, 10.4f, 44f), new Vector3(0f, 0f, -1f));
+                    Beat("fountain", new Vector3(-25.2f, 7.4f, 15.5f), new Vector3(-.35f, 0f, -1f));
+                    Beat("loft", new Vector3(-8f, 20f, 3.4f), new Vector3(1f, 0f, .7f));
+                    Beat("beam", new Vector3(0f, 19f, 24.2f), new Vector3(0f, 0f, 1f));
+                    Beat("exit", new Vector3(0f, 16f, 63f), new Vector3(0f, 0f, 1f));
+                    Beat("back", new Vector3(0f, 16f, 66f), new Vector3(0f, 0f, -1f));
+                    Beat("before", new Vector3(0f, 0f, -5f), new Vector3(0f, 0f, 1f));
+                    Beat("after", new Vector3(0f, 16f, 77f), new Vector3(0f, 0f, 1f));
+                }
                 // Straight down over the hall from just under its lid, the way on upward, orthographic: where the sun's
                 // pools and the lamps' light fall. Inside the place, so its light is on; what is above is not drawn.
                 // Only when asked (-gfxSpots ...,top).

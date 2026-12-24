@@ -164,18 +164,13 @@ namespace ChessFight.PawnRush
 
         public static readonly List<Map> Maps = new List<Map>
         {
-            // Closed hall. Its windows, hearths and chandelier drive the interior.
+            // Shut to the sun: a hall wider than the shadow distance.
             new Map
             {
                 Key = "GrandBanquetHall",
-                Concept = "Candlelit ballroom, rose pilasters, a gold chandelier canopy and light through the high windows",
-                Look = BanquetLight(),
-                Plan = BanquetPlan(),
-                Rig = new Rig
-                {
-                    LampIntensity = 1.25f, FixtureBoost = 1.06f, BallroomReflection = true,
-                    WashScale = 1.46f, UplightScale = .98f, DaylightScale = 1.31f
-                },
+                Concept = "course 2's plain bright interior, shut to the sun (a hall wider than the shadow distance)",
+                Look = SunOut(Course2Default.Look.Copy("Grand banquet hall")),
+                Rig = new Rig(),
             },
             // ---- course 2: the castle's entrance, light but grand
             new Map
@@ -322,139 +317,11 @@ namespace ChessFight.PawnRush
             },
         };
 
-        // The chandelier row, the upper order of windows and the lower ring of candles
-        // are independent light sources. All positions are in the hall's local frame.
-        static List<Fixture> BanquetPlan()
+        static GameCourses.Look SunOut(GameCourses.Look look)
         {
-            var result = new List<Fixture>();
-            var honey = new Color(1, .754f, .466f);
-            var rose = new Color(1, .414f, .482f);
-            var iris = new Color(.39f, .55f, 1);
-            var pearl = new Color(.64f, .775f, 1);
-            var silk = new Color(1, .81f, .60f);
-
-            Fixture Spot(string layer, string note, Vector3 at, Vector3 aim, Color color,
-                         float power, float range, float cone, float inner, bool shade = false, bool window = false)
-            {
-                var spot = new Fixture { Layer = layer, Note = note, Type = LightType.Spot, At = at, Aim = aim,
-                    Color = color, Intensity = power, Range = range, Angle = cone, Inner = inner,
-                    Shadows = shade, Window = window };
-                result.Add(spot);
-                return spot;
-            }
-
-            void Row(Fixture f, int count, float endZ)
-            {
-                f.To = new Vector3(f.At.x, f.At.y, endZ);
-                f.Count = count;
-            }
-
-            // Amber candlelight on the walnut and brass below the gallery. One pool per
-            // real wall fixture, including the end walls, never one per mesh LOD.
-            result.Add(new Fixture { Layer = "decorative", Note = "Sconce flames", Each = "BH hall wall sconce",
-                Anchor = "top", Radial = true, Offset = new Vector3(.88f, .34f, 0), Spacing = 2.6f, Max = 28,
-                Color = new Color(1, .58f, .235f), Range = 9.5f, Intensity = 8.3f });
-            foreach (int s in new [] { -1, 1 })
-            {
-                // Light the shafts between windows from the foot of the upper order.
-                Row(Spot("uplight", "Rose pilasters", new Vector3(s * 25.6f, 16.7f, 11.14f),
-                    new Vector3(s * 5.2f, 7.8f, 0), rose, 139, 20, 68, 24), 6, 60.86f);
-                // Cool skylight returning into the outer ceiling coffers.
-                Row(Spot("wash", "Cove over the windows", new Vector3(s * 22, 24.5f, 11),
-                    new Vector3(s * 3, 8, 0), iris, 187, 23, 122, 63), 3, 61);
-                Spot("uplight", "High table return", new Vector3(s * 17, 16, 65.5f),
-                    new Vector3(s * 3.5f, 8, 6), iris, 242, 22, 90, 44);
-                Spot("uplight", "Organ return", new Vector3(s * 17, 21, 6),
-                    new Vector3(s * 2, 5, -6), rose, 119, 17, 86, 40);
-            }
-            // Overlapping, soft returns at the perimeter. The outer row grazes the
-            // walls behind the columns. Its partner faces into the room, where the
-            // undersides of the gallery and the backs of the dancers face away
-            // from the chandelier keys. No extra shadow maps or cookie textures.
-            foreach (int side in new [] { -1, 1 })
-            {
-                Row(Spot("bounce", "Lower gallery wall", new Vector3(18 * side, 14.6f, 9),
-                    new Vector3(12 * side, -8, 0), new Color(1, .872f, .735f),
-                    226, 26, 106, 58), 4, 63);
-                Row(Spot("bounce", "Arcade daylight", new Vector3(23 * side, 17, 10),
-                    new Vector3(-17 * side, -11, 0), new Color(.83f, .898f, 1),
-                    269, 33, 112, 63), 4, 62);
-                Row(Spot("wash", "High gallery vault", new Vector3(11.5f * side, 17.6f, 12),
-                    new Vector3(3 * side, 13, 0), new Color(1, .914f, .79f),
-                    145, 27, 121, 73), 3, 60);
-                Spot("bounce", "Musicians loft return", new Vector3(10 * side, 17.5f, 16),
-                    new Vector3(0, -3, -14), silk, 226, 29, 117, 59);
-                Spot("bounce", "Balcony underside", new Vector3(11 * side, 8.2f, 49),
-                    new Vector3(0, 3, 16), new Color(1, .89f, .755f), 184, 27, 113, 62);
-            }
-            // Return from the chandeliers onto the ceiling, and the much broader light
-            // below. Leave the ride signals and candle animation entirely to the game.
-            Row(Spot("wash", "Chandelier crowns", new Vector3(0, 24, 13), Vector3.up,
-                honey, 154, 23, 124, 73), 3, 59);
-            Spot("general", "First chandelier", new Vector3(0, 17.5f, 14), new Vector3(0, -18, 4),
-                silk, 301, 27, 96, 48);
-            Spot("general", "Waltz shadows", new Vector3(3.5f, 16.6f, 34.3f), new Vector3(-6, -16, 3),
-                silk, 556, 29, 105, 59, true);
-            Spot("bounce", "Gilt return over the dancers", new Vector3(-15, 13, 48), new Vector3(12, -6, -13),
-                new Color(1, .655f, .44f), 265, 30, 94, 45);
-            Spot("daylight", "Blue rim on the dancers", new Vector3(19, 20, 27), new Vector3(-14, -12, 10),
-                pearl, 448, 34, 79, 47);
-            Spot("wash", "Balcony arch", new Vector3(0, 18.2f, 61), new Vector3(0, 4, 10),
-                honey, 171, 20, 85, 40);
-            Spot("wash", "Entry arch", new Vector3(0, 14, 10), new Vector3(0, -5, -10),
-                honey, 220, 22, 78, 41);
-            Spot("bounce", "Table end", new Vector3(19.6f, 16, 47), new Vector3(.5f, -12, -6),
-                silk, 198, 21, 76, 42, true);
-            Spot("accent", "Gilt rim of the crown", new Vector3(9, 23, 31),
-                new Vector3(-9, -4, 5), honey, 266, 19, 58, 29);
-            Spot("accent", "Back of the crown", new Vector3(-9, 21, 42),
-                new Vector3(9, -2, -6), iris, 326, 19, 62, 28);
-
-            // Tall windows, feathered on the receiver. Occluders such as the dancers
-            // and the serving tray can cross these pools in real time.
-            Spot("daylight", "Servery", new Vector3(17, 21.5f, 1.6f), new Vector3(4, -19, 7),
-                new Color(1, .845f, .73f), 613, 34, 57, 41, true, true);
-            Spot("daylight", "Long table", new Vector3(30, 23, 36), new Vector3(-10, -18, -2),
-                pearl, 504, 34, 77, 53, false, true);
-            Spot("daylight", "Window above the lift", new Vector3(30, 22, 55.9f), new Vector3(-12, -14, -4),
-                pearl, 221, 30, 70, 43);
-            Spot("daylight", "West loft", new Vector3(-30, 27, 16), new Vector3(16, -6.4f, -11),
-                new Color(.83f, .89f, 1), 540, 34, 44, 34, true, true);
-            Spot("general", "High table", new Vector3(-6, 21.3f, 49.5f), new Vector3(5, -10, 8),
-                new Color(1, .88f, .74f), 250, 25, 66, 39, true);
-            // The head table is set back on a raised dais. Graze both returns evenly
-            // from the window sides, leaving the middle clear for the high table key.
-            foreach (int s in new [] { -1, 1 })
-                Spot("wash", "High table side wall", new Vector3(22.5f * s, 15.5f, 48.8f),
-                    new Vector3(-8 * s, -3, 10), new Color(.64f, .75f, 1), 134, 23, 90, 42);
-            // Theatre cross-light from both sides of the orchestra and over the fountain.
-            Spot("accent", "Orchestra velvet", new Vector3(-17, 20, 30), new Vector3(-10, -9, 11),
-                new Color(1, .33f, .45f), 389, 29, 67, 36);
-            Spot("accent", "Orchestra edge", new Vector3(-25, 20, 50), new Vector3(2, -11, -10),
-                iris, 454, 25, 72, 37);
-            Spot("general", "Orchestra key", new Vector3(-15, 23, 42), new Vector3(-8, -14, -4),
-                silk, 372, 27, 57, 31, true);
-            Spot("accent", "Chocolate fountain", new Vector3(-21.4f, 18.5f, 18), new Vector3(-6, -9, -7),
-                silk, 197, 25, 82, 50);
-            Spot("accent", "Exit gallery", new Vector3(-6, 26, 63), new Vector3(6, -10, 5),
-                silk, 152, 21, 74, 48);
-            result.Add(new Fixture { Layer = "bounce", Note = "Servery hearth", At = new Vector3(27.2f, 5.5f, 5.2f),
-                Range = 10, Intensity = 9, Color = honey });
-            result.Add(new Fixture { Layer = "bounce", Note = "Loft panelling", At = new Vector3(-8, 23.4f, 2.5f),
-                Range = 12, Intensity = 9, Color = honey });
-            return result;
-        }
-
-        static GameCourses.Look BanquetLight()
-        {
-            var look = Course2Default.Look.Copy("Grand banquet hall");
             look.SunInside = 0f;
-            look.Indoor = 1.12f;
-            // Direct sun must still reach the open-air game in front of either doorway.
-            look.BlendMetres = SectionCorridor.Length;
             return look;
         }
-
 
         public static Map For(string sectionName, int course)
         {
