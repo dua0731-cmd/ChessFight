@@ -44,7 +44,14 @@ namespace ChessFight.PawnRush
         {
             if (kit == null) return;
             if (buildIfEmpty && !HasCurrentLayout) GrandStairHallBuilder.Build(this);
-            if (dressInPlay && HasContent) Course01v4Builder.DressGrandStairHall(this);
+            // R1177: the landing's podium and wall with the way round them - over a prefab baked before them too.
+            GrandStairHallBuilder.LandingDetour(this);
+            if (dressInPlay && HasContent)
+            {
+                Course01v4Builder.DressGrandStairHall(this);
+                Course01v4Builder.GrandStairHallLanding(this);
+                Course01v4Builder.GrandStairHallCeiling(this);
+            }
             // R558: the floating stones dip and knock when a piece lands (FloatingPadFx) - here too, because a scene
             // saved already dressed skips DressGrandStairHall.
             var content = transform.Find(ContentName);

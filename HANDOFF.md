@@ -28,6 +28,13 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1177 · 2026-12-24 · 대계단 현관홀: 샹들리에 구간의 왼쪽이 길이 되고, 홀에 천장이 생김 (코드 · 봇 길 · 시험 · 문서, 프로토콜 v94 → v96, 작업 브랜치 `claude/project-thread-rdt8o0`에 커밋(12-24), main에는 아직, 사용자 Unity · Steam 미확인):** 사용자 "3. 대계단의 샹들리에 떨어지는 구간의 왼쪽 공간이 의미가 없어. 샹들리에가 떨어지긴 하지만, 길도 없는 곳이라 사실상 버려지는 공간이야. 그리고 천장이 없어. 대계단은 실내 공간인데 하늘이 뻥 뚫려있어. 모델링 된 것과 주변 환경들에 맞춰서 천장도 지어줘."
+> - **왼쪽(서쪽):** 계단을 올라오면 바로 오른쪽 나선 계단으로 갈 수 있어서 왼쪽 반이 버려졌다. 층계참 오른쪽 앞에 단상(떨어진 대형 샹들리에가 얹힘)과 난간 벽을 세워 왼쪽 끝으로만 돌아가게 했다. 길이 약 10 m, 어림 3 ~ 6초 길어진다. 샹들리에는 새 길 위에만 떨어지고(0.65 ~ 1.3초마다), 바닥에 금빛 갈매기가 길을 알려 준다.
+> - **천장:** 현관, 앞 홀, 대계단 위(갈비뼈와 금테 격자의 둥근 천장, 가운데 유리 천창), 돔 뒤의 막, 발코니, 출구 복도까지 모두 막았다. 그림자를 만들지 않아 홀의 햇빛은 그대로다. 단단한 면은 충돌도 있다(약 3만 4천 삼각형).
+> - **지은 방식:** 구운 프리팹은 그대로 두고 `GrandStairHall.Awake`에서 붙인다. 모양은 Core `StairHallVault`, 붙이기는 `Course01v4Builder.GrandStairHallCeiling.cs`, 길은 `GrandStairHallBuilder.Detour.cs`, 낙하는 `ChandelierSchedule.Landing()`. → [구간 문서](Docs/PawnRush/PAWN_RUSH_SECTIONS.md), [홀 아트 §2](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md)
+> - **봇:** `mid_2-1.bytes`의 길을 새 우회로로 옮겼다(`Tools/BotRoutes/detour_routes.py`). 계산으로는 400번 모두 끝까지 간다. 실제 봇 판으로는 아직 안 쟀다.
+> - 점검: Core 359 · 모의 세션 255 통과, Blender에서 전후 그림을 AI가 봄. 볼 것은 [VALIDATION R1177](Docs/Network/VALIDATION.md).
+
 > **R1175 · 2026-12-24 · 왕실 마차뜰: 마차고 마당, 뗏목을 놓는 목재 크레인, 다섯 문을 내리찍는 하역대 (코드 · 모델 · 문서, 프로토콜 v97, 작업 브랜치 `claude/project-thread-8gz8yy`에만 커밋(12-24, main 아님), 사용자 Unity · Steam 미확인):** 사용자 "마차뜰의 마차들이 너무 뜬금없이 돌아다니는 느낌이 나. 마차들이 돌아다니는건 좋은데, 주변 환경이 마차가 돌아다니는 환경이었으면 좋겠어. 그리고 목재 크레인은 사실상 의미가 없는 장애물과 마찬가지야. 크레인이란 요소 자체는 좋은데, 좀 더 의미있는 장애물로 기획하고 만들어줘. 잡고 올라가는 물레방아 전에 있는 큰 박스를 잡고 놓는 크레인도 의미가 없어. 너무 느리고 단순해서 피하기도 너무 쉬워."
 > - **마당:** 양쪽 벽이 왕실 마차고가 됐다(세워 둔 마차, 말, 대장간, 바퀴 고치는 곳, 건초, 칸에서 나오는 바퀴 길). 돌아다니는 마차의 움직임은 그대로.
 > - **목재 크레인:** 벽에서 벽까지 저수지를 파고, 크레인 두 대가 놓았다 걷는 뗏목이 유일한 다리다. 탄 채 실려 갈 수도 있다.
@@ -234,6 +241,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **R1131 독수리 구간 스킵**: 메인 기획자가 코스 시험 F6으로 타 보고 피드백. 남은 것은 [문서 §8](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 12차.
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
 - **main 밖에 남은 dy 쪽 브랜치**(합치는 것은 dy가 말할 때): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
+- **R1177 대계단(작업 브랜치)**: main에 합친 뒤 대계단을 달려 보고 왼쪽 우회로의 길이와 난이도, 천장의 밝기를 정한다. 길이는 `StairHallVault.Wall`의 서쪽 끝(-6), 낙하는 `ChandelierSchedule.Landing()`. 이 값을 바꾸면 봇 길(`detour_routes.py`)과 프로토콜도 함께.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
 ### 3-2. 사용자의 답을 기다리는 것

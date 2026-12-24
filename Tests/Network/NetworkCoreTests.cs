@@ -967,6 +967,53 @@ public static class NetworkCoreTests
                 a.Advance(30); b.Advance(10); b.Advance(30);
                 Check(a.Count == b.Count, "same count");
                 for (int i = 0; i < a.Count; i++) Check(a[i].X == b[i].X && a[i].Z == b[i].Z && a[i].Time == b[i].Time, "same drops"); });
+            Test("Grand stair hall landing (R1177): the podium and the wall keep the chandeliers off, as dense as before elsewhere", () => {
+                double[] p = StairHallVault.Podium, w = StairHallVault.Wall;
+                int left = 0, all = 0;
+                for (int seed = 1; seed <= 30; seed++)
+                {
+                    var c = new ChandelierSchedule(SeededSchedule.Hash(seed, 2), 50.0, ChandelierSchedule.Landing());
+                    c.Advance(650.0);
+                    Check(c.Count > 400 && c.Count < 950, "about one a second: " + c.Count);
+                    for (int i = 0; i < c.Count; i++)
+                    {
+                        var d = c[i];
+                        Check(d.X >= -13 && d.X <= 13 && d.Z >= 53 && d.Z <= 65, "in the area");
+                        foreach (var r in new[] { p, w })
+                            Check(!(d.X > r[0] - 1.5 && d.X < r[1] && d.Z > r[2] - 1.5 && d.Z < r[3] + 1.5), "off the podium and the wall");
+                        Check(!(d.X > -2 && d.X < 2 && d.Z > 61 && d.Z < 65), "not on the queen");
+                        all++;
+                        if (d.X < 0) left++;
+                    }
+                }
+                Check(left > all * .45, "the left half gets its share: " + left + " of " + all);
+                // One way round: the wall runs from the podium west and leaves 8 m of the landing (x -14) open.
+                Check(w[1] == p[0] && p[1] == 14 && p[2] < 51.5 && w[3] == p[3], "podium and wall close the right side");
+                Check(w[0] + 14 >= 6, "room round the wall's west end"); });
+            Test("Grand stair hall ceiling (R1177): over the whole way, clear of it, every face into the hall", () => {
+                foreach (var part in StairHallVault.Ceiling())
+                {
+                    Check(part.Points.Count == part.Normals.Count && part.Points.Count < 65000, part.Name + " points");
+                    Check(part.Triangles.Count > 0 && part.Triangles.Count % 3 == 0, part.Name + " triangles");
+                    for (int i = 0; i < part.Triangles.Count; i += 3)
+                    {
+                        var a = part.Points[part.Triangles[i]];
+                        var n = StairHallVault.V3.Cross(part.Points[part.Triangles[i + 1]] - a, part.Points[part.Triangles[i + 2]] - a);
+                        Check(StairHallVault.V3.Dot(n, part.Normals[part.Triangles[i]]) > 0, part.Name + " winding");
+                    }
+                }
+                for (double z = -13; z <= 158; z += .5)
+                {
+                    double floor = z < 14 ? 0 : z < 51 ? 8 : 16, half = z < 0 ? 6 : z < 14 ? 20 : z < 51 ? 8 : z < 66 ? 14 : z < 121 ? 9 : z < 128 ? 8 : 6;
+                    for (double x = -half; x <= half; x += 1)
+                    {
+                        double y = StairHallVault.CeilingOver(x, z);
+                        Check(!double.IsNaN(y) && y > floor + 6.4, "ceiling over " + x + ", " + z + ": " + y);
+                    }
+                }
+                for (double phi = 0; phi < 360; phi += 3)   // the round hall, wall to wall
+                    for (double r = 0; r <= 31; r += 1)
+                        Check(StairHallVault.CeilingOver(r * Math.Cos(phi * Math.PI / 180), 92 + r * Math.Sin(phi * Math.PI / 180)) >= 25.4, "dome at " + phi); });
             Test("Grand stair hall wings: one for 3 and 4 a side (either, by the seed), both from 5", () => {
                 Check(!GrandStairHallRules.BothWings(3) && !GrandStairHallRules.BothWings(4), "one wing");
                 Check(GrandStairHallRules.BothWings(5) && GrandStairHallRules.BothWings(6), "two wings");

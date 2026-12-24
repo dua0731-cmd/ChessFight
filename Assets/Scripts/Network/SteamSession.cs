@@ -405,6 +405,9 @@ namespace ChessFight.Network
         // v97 (R1175, 2026-12-24, the carriage yard; v95 and v96 are the garden's drums and the stair hall, on their own
         //      branches): the Royal Carriage Yard's sorting yard has a log pond its two timber cranes bridge with rafts, and five
         //      stamping chests in a wall of crates. No packet changed, but an older PC would build other floors and obstacles.
+        // v96 (R1177, 2026-12-24): the grand stair hall's landing has a podium and a wall across its right side, and its
+        //      chandeliers fall in other places at other times (ChandelierSchedule.Landing). No packet changed, but an older PC
+        //      would show pawns walking through the wall and chandeliers where none strike.
         public const string Protocol = "chessfight.dua0731.network.v95";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
