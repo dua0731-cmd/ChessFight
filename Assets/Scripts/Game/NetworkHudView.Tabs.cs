@@ -336,7 +336,7 @@ namespace ChessFight.Game
 
         // A line of one's own place in every language: `most` large, and smaller, down to `least`, when it comes out wider than the
         // place. By its measure, not by its letters: Russian is wider than Korean, and a name may be anything.
-        static void KeepIn(Label label, float width, float most, float least) => KeepIn(label, () => width, most, least);
+        internal static void KeepIn(Label label, float width, float most, float least) => KeepIn(label, () => width, most, least);
 
         // `place`: the room there is now, for a line whose neighbours come and go.
         static void KeepIn(Label label, Func<float> place, float most, float least)
@@ -376,7 +376,7 @@ namespace ChessFight.Game
         }
 
         // The same for a line made of several parts: drawn smaller as a whole, from its left end.
-        static void KeepRowIn(VisualElement row, float width)
+        internal static void KeepRowIn(VisualElement row, float width)
         {
             if (row == null) return;
             row.style.transformOrigin = new TransformOrigin(Length.Percent(0f), Length.Percent(50f));

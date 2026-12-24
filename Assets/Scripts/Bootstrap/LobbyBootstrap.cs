@@ -355,7 +355,7 @@ namespace ChessFight.Game
                 // 11-11: while the left match runs, 매칭 시작 stays shut and says why (the green button goes back in). R1135:
                 // so it does while a member is still in the last match.
                 PlayNote = stop != "" ? stop : session.CanRejoin && !session.Busy ? Loc.T("진행 중인 경기가 끝나기 전에는 새 경기를 시작할 수 없어요")
-                         : idleLeader && session.PartyStillPlaying ? Loc.T(SteamSession.PartyPlayingMessage) : "",
+                         : idleLeader && session.PartyStillPlaying ? Loc.T(session.Rematching ? "파티원이 돌아오면 바로 상대를 찾습니다" : SteamSession.PartyPlayingMessage) : "",   // R1157
                 RejoinNote = session.CanRejoin ? Loc.F("나갔던 {0} 경기가 아직 진행 중이에요. 내 자리로 돌아갈 수 있어요", Loc.T(session.RejoinMode.Name)) : "",
                 BusyTitle = theyMatch ? Loc.T("파티 매칭 중")
                           : waiting ? Loc.T("파티원 경기 중")

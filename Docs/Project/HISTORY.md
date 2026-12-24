@@ -7,6 +7,9 @@
 - 2026-12-24 R1162 · 폰 대각선 공격 넘어짐 1 → 1.5초, 퀸 무엄하다! 5 → 6초 · 이동 50 → 40 %. 작업 브랜치 `claude/project-thread-zljs1f`(`claude/project-thread-aitxma` 위), main 아님, Unity · Steam 미확인.
 - 2026-12-23 R1156 · AI 봇이 온라인에서도 막히면 스스로 빠져나옴(물러나기 · 돌기 · 다른 길 · 사람과 같은 R), 온라인에서 안 돌던 진행 시계를 돌림, 방장의 쓰지 않는 기록 글 없앰. 작업 브랜치, Unity · Steam 미확인.
 - 2026-12-23 R1155 · `JY-skills-graphics-ai`를 합침(프로토콜 v94). 잡혔을 때 연타 탈출 9번 → 24번, 여럿이 잡으면 한 명마다 +50 %(2.5배까지), 클릭마다 반응하는 연타 UI. 작업 브랜치 `claude/project-thread-aitxma`, Unity · Steam 미확인.
+- 2026-12-24 R1160 · 폰 러쉬 승격 카드(기울어진 카드 넷, `PromotionChooser.Cards.cs`), 튜토리얼 안내판(`TutorialCourse.Look.cs`), 관전 중 안내(`PawnRushWatchBar.cs`)를 사용자 시안 1-A · 2-A · 3-B로. 세 화면의 글 정리. main에 커밋(12-24), 사용자 확인 전 — [UI R1160](../Architecture/UI.md#r1160-over-the-play)
+- 2026-12-24 R1158 · 폰 러쉬 스킬 아이콘 119장을 크림 판으로, 백팀 · 흑팀 두 벌(`PawnRushSkillIcons/Black`), 도감용 테두리 없는 그림(`Art`). 15개는 동작에 맞게 다시 그림, 성검 소환은 새 그림. `Tools/SkillIcons`가 네 벌을 한 번에 만듦. main에 커밋(12-24), 사용자 미확인.
+- 2026-12-24 R1157 · 경기 Esc 메뉴, 연습장 Esc 메뉴와 위의 매칭 카드, 결과 화면을 새 로비 모양으로. 결과의 다시 매칭이 실제로 같은 모드의 상대를 찾음(`SteamSession.Rematch.cs`, 파티 함께). 결과 화면이 21:9에서 잘리던 것 고침. `Run-YardMenuCapture.ps1`이 이 화면들을 모두 찍음. main에 커밋(12-24), 사용자 확인 전 — [UI R1157](../Architecture/UI.md#r1157-over-the-match) · [SESSION §21](../Network/SESSION.md)
 - 2026-12-23 R1150 · 매칭 취소가 경기 시작과 겹치면 취소를 무르고 파티 모두 들어감(버그 목록 R7) — 취소를 물리 담당 PC에 먼저 묻고, 그 PC가 나갈 때까지 시작을 최대 3초 미룸. 프로토콜 v93 그대로, main에 커밋, Unity · Steam 미확인 — [SESSION §20](../Network/SESSION.md)
 - 2026-12-23 R1149 · 봇이 있으면 물리 담당 PC가 버벅이던 것(12-22 시험, 국왕 집무실 6 fps)을 고침: 온라인 시계(약 18억)를 0부터 세던 봇의 길 셈, 시계 섞임, 매 프레임 구간의 오브젝트 전부 뒤지기. 같은 로그에서 나온 것도: 거의 멈춘 담당이 역할을 못 넘김, 마구간 · 룩 성벽길 출발 자리가 벽 속, 담당이 바뀔 때 튕김, 판 도중 바뀌는 스킬 구성, 첫 스킬 · 감정표현 · 로그의 순간 멈춤 등. 렉 고침 일부는 `JY-skills-graphics-ai`에서. 프로토콜 그대로, main에 커밋, Unity · Steam 미확인 — [빌드 시험 12-22](../Network/BUILD_TEST_2026-12-22.md)
 - 2026-12-23 R1098 · 왕실 시계탑의 겹친 면 표를 지금 모델로 다시 만듦 — 깜박일 수 있는 면 1,254쌍(185 m²) → 0쌍. main에 커밋, Unity 미확인

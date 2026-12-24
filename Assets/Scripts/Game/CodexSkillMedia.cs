@@ -7,7 +7,8 @@ namespace ChessFight.Game
 {
     // R1110 (team 12-16, 박승규 list item 4: "기물도감 최신화 (스킬 로고 교체, 스킬 영상 인게임 적용)"): the pictures the lobby's
     // 기물 도감 shows for a skill - its logo, and its clip where one is baked.
-    //  - Pawn Rush's logos are Resources/PawnRushSkillIcons/<PawnRushSkillIds name>.png and its clips the skill tree's
+    //  - Pawn Rush's logos are Resources/PawnRushSkillIcons/<PawnRushSkillIds name>.png (the black team's in Black/; R1158:
+    //    the codex's cards take the same drawings without their frame, Art/<White|Black>/) and its clips the skill tree's
     //    GIF-like sheets, Resources/PawnRushSkillClips/<name>.bytes with clips.txt ("# width height columns", then
     //    "<name> <frames> <fps>"; Tools/Film-SkillFx.ps1 → Tools/Make-SkillGifSheets.ps1).
     //  - Sword Fight's logos are the 12-03 icons, Resources/SwordFightSkillIcons/<White|Black>/SF_<piece>_<F|E>_<name>.png
@@ -49,8 +50,15 @@ namespace ChessFight.Game
             clipOrder.Clear();
         }
 
-        // The first of `names` ("Name|BaseName") that has a Pawn Rush logo; null when none.
-        public static Texture2D PawnRushIcon(string names) => FirstIcon(PawnRushIcons, names);
+        // The first of `names` ("Name|BaseName") that has a Pawn Rush picture, in the team's colours; null when none. R1158: the
+        // drawing without its rounded frame; `framed` when only the one with the frame is there.
+        public static Texture2D PawnRushArt(string names, int team, out bool framed)
+        {
+            var art = FirstIcon(PawnRushIcons + (team == 1 ? "Art/Black/" : "Art/White/"), names);
+            framed = art == null;
+            if (art == null && team == 1) art = FirstIcon(PawnRushIcons + "Black/", names);
+            return art != null ? art : FirstIcon(PawnRushIcons, names);
+        }
 
         public static Clip PawnRushClip(string names)
         {
