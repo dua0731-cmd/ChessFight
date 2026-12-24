@@ -23,10 +23,12 @@ def norm(a):
 
 class Box:
     # centre, size, and a lean about the x axis (degrees, Unity's sense: the top goes towards +z); R1127 5: `see` a part
-    # the camera passes through (CameraSeeThrough), `drawn` whether a model is drawn there (False: an invisible blocker)
-    def __init__(self, name, centre, size, lean=0.0, see=False, drawn=True):
+    # the camera passes through (CameraSeeThrough), `drawn` whether a model is drawn there (False: an invisible blocker);
+    # R1127 6: `met` whether it has a collider (False: drawn only), `skill` whether a skill draws it (a rope wound round
+    # the piece: drawn only, under the root of the skills' effects)
+    def __init__(self, name, centre, size, lean=0.0, see=False, drawn=True, met=True, skill=False):
         self.name, self.c, self.h = name, centre, mul(size, .5)
-        self.see, self.drawn = see, drawn
+        self.see, self.drawn, self.met, self.skill = see, drawn, met and not skill, skill
         t = math.radians(lean)
         self.axes = ((1, 0, 0), (0, math.cos(t), math.sin(t)), (0, -math.sin(t), math.cos(t)))
     def local(self, p):
@@ -212,11 +214,14 @@ STEP, SPOTS, FLOOR_REACH, SKIN2, FACES, CLOSEST = .3, 10, 40, .03, 10, .3
 SEEN_ENOUGH, SEEN_STAY = 3, 2          # R1127 5 (3 had 2 / 1)
 MARKS = [(0, .45), (0, .25), (0, .05), (0, -.17), (-.2, .25), (.2, .25)]
 FLOOR_UP, FEET_BELOW, WALL_SIDE = .15, .26, 3.0
-PULL = .25                              # CameraSilhouette.Pull: what stands nearer than this to the piece does not hide it
+# CameraSilhouette's: what stands nearer than this in front of the piece does not hide it - PULL with a skill's rope on it
+# (unless something of the place begins within COVER_NEAR of its middle), else PULL_LOW; with something of the place on its
+# sight lines PULL_LOW at its lowest part and PULL_HIGH above it (the heights over its lowest point between the two)
+PULL, PULL_LOW, PULL_HIGH, LOW_TO, HIGH_FROM, COVER_NEAR = .4, .25, .05, .06, .14, .8
 CLEAR, BEHIND, BLOCKED = 0, 1, 2
 SILHOUETTE = [True]                     # CameraSilhouette.Works (the URP and its shader there)
 
-def solid(world): return [b for b in world if not b.see]   # what the sweep, the eye's checks and Inside meet (Stops)
+def solid(world): return [b for b in world if b.met and not b.see]   # what the sweep, the eye's checks and Inside meet (Stops)
 
 def touching(world, eye, r):
     return any(math.dist(eye, b.closest(eye)) <= r for b in solid(world))
@@ -254,7 +259,7 @@ def line_cover(world, a, b, body, found=None):
     d = mul(d, 1 / length); length -= .05
     worst = CLEAR
     for box in world:
-        r = box.ray(a, d, length)
+        r = box.ray(a, d, length) if box.met else None
         if r is None: continue
         cover = hit_cover(box, add(a, mul(d, r[0])), body)
         if cover == BEHIND and found is not None: found.append(box.name)
@@ -271,14 +276,34 @@ def shown_count(world, eye, body, right):
     c, k, _ = look(world, eye, body, right)
     return c + k
 
-def silhouette_at(world, eye, point):
+def covered(world, eye, body, right, within=math.inf):
+    # CameraSight.Covered
+    def near(to):
+        d = sub(eye, to); length = math.sqrt(dot(d, d))
+        return add(to, mul(d, min(within, length) / length))
+    return any(line_cover(world, near(mark(body, right, m)), mark(body, right, m), body) != CLEAR for m in MARKS)
+
+def roped(world, body):
+    # CameraSilhouette.Roped: a skill's drawing whose box meets the piece's (0.8 x 1 x 0.54 m on its feet, 0.1 m larger all round)
+    middle, half = add(body, (0, .244, 0)), (.5, .6, .37)
+    return any(b.skill and b.drawn and all(abs(b.c[k] - middle[k]) <= b.h[k] + half[k] for k in range(3)) for b in world)
+
+def pull_at(world, eye, point, body, right):
+    # CameraSilhouette.Reach (the piece's lowest point: its feet, on the floor)
+    rope = roped(world, body)
+    if not covered(world, eye, body, right, COVER_NEAR if rope else math.inf): return PULL if rope else PULL_LOW
+    up = point[1] - (body[1] - .256)
+    return PULL_LOW + (PULL_HIGH - PULL_LOW) * max(0, min(1, (up - LOW_TO) / (HIGH_FROM - LOW_TO)))
+
+def silhouette_at(world, eye, point, body=(0, .256, 0), right=(1, 0, 0)):
     # CameraSilhouette's fill at one pixel of the piece (`point` on its surface): something drawn - a wall, an obstacle or
-    # the floor alike, see-through or not - stands more than PULL in front of it
+    # the floor alike, see-through or not - stands more than the pull in front of it
     d = sub(point, eye); length = math.sqrt(dot(d, d)); d = mul(d, 1 / length)
-    return any(b.drawn and b.ray(eye, d, length) is not None and b.ray(eye, d, length)[0] < length - PULL for b in world)
+    pull = pull_at(world, eye, point, body, right)
+    return any(b.drawn and b.ray(eye, d, length) is not None and b.ray(eye, d, length)[0] < length - pull for b in world)
 
 def outlined(world, eye, body, right):
-    return sum(silhouette_at(world, eye, mark(body, right, m)) for m in MARKS)
+    return sum(silhouette_at(world, eye, mark(body, right, m), body, right) for m in MARKS)
 
 def need(d, standing, step): return SEEN_STAY if d <= standing + step * .5 else SEEN_ENOUGH
 
@@ -405,6 +430,21 @@ look([ground, shelf], eye_of(), BODY, RIGHT, found)
 case("  ... the piece is behind it, not skipped (R1127 4 skipped it), and the silhouette shows", ("rolling shelf" in found, outlined([ground, shelf], eye_of(), BODY, RIGHT) >= 2), (True, True))
 rail = Box("tower railing", (0, .5, -.35), (3, 1, .12), see=True)
 case("a railing 0.35 m behind the piece (4's near cut could not reach it): stays out, the silhouette shows over it", (camera([ground, rail], pitch=5)[1], outlined([ground, rail], eye_of(pitch=5), BODY, RIGHT) > 0), (6, True))
+board = Box("board", (0, .9, -.33), (2, 1.2, .06))
+back = (0, .45, -.2)     # a point on the piece's back
+case("a board 0.1 m behind its back: the silhouette shows over it", silhouette_at([ground, board], eye_of(), back), True)
+figure = Box("figure", (-.5, .8, .15), (1.4, 1.6, 1.1), met=False)     # its near face 0.4 m from the piece's middle, 0.2 m from its back
+rail_off = Box("rail 2 m off", (0, 1.16, -2), (4, .16, .16))
+case("a figure drawn only that it stands half inside (the banquet's timpanist), a rail further off on its sight lines: the silhouette shows over it", silhouette_at([ground, figure, rail_off], eye_of(), back), True)
+case("  ... the limit: with nothing of the place on its sight lines what is drawn only and lies nearer than %.2f m leaves it bare" % PULL_LOW, silhouette_at([ground, figure], eye_of(), back), False)
+rope = [Box("rope", (0, .36, -.36), (.72, .06, .04), skill=True)]     # its near side; the points behind it: its back, its two sides
+behind_rope = [(0, .3, -.2), (-.2, .25, -.1), (.2, .25, -.1)]
+case("a rope a skill winds round it, 0.36 m from its middle (drawn only): in front of its back and both sides", all(nearest(rope, eye_of(), mul(sub(p, eye_of()), 1 / math.dist(p, eye_of())), math.dist(p, eye_of())) for p in behind_rope), True)
+case("  ... no silhouette over it", [silhouette_at([ground] + rope, eye_of(), p) for p in behind_rope], [False] * 3)
+aside = Box("pillar aside", (.62, 2, -2), (.7, 4, .7))
+case("  ... nor beside a pillar 2 m off that hides its right side - which shows over the pillar", [silhouette_at([ground, aside] + rope, eye_of(), p) for p in behind_rope], [False, False, True])
+case("  ... the limit: with a board right at its back as well the rope is painted too", silhouette_at([ground, board] + rope, eye_of(), back), True)
+case("  ... a skill's rope that lies elsewhere (2 m to the side) changes nothing: the figure's place as without it", silhouette_at([ground, figure, rail_off, Box("rope", (2, .36, 0), (.72, .06, .72), skill=True)], eye_of(), back), True)
 cabin_body = (0, 6 + .256, 0)
 cabin = [ground, Box("cabin floor", (0, 5.925, 0), (2.4, .15, 1.9), see=True)]
 safe, at = camera(cabin, pitch=-40, body=cabin_body)
@@ -427,7 +467,7 @@ platform = [ground, Box("platform", (0, .5, 1), (8, 1, 6))]
 low_eye = add(top, (.45, -1.2, -5))
 case("the piece on a platform, the camera low: lines in through the platform's side are under the floor line - none behind an obstacle", look(platform, low_eye, top, RIGHT)[1], 0)
 sole = (0, -.05, 0)                     # the bottom of a foot 5 cm into the floor
-case("a foot 5 cm into the floor, the camera at 15 degrees: no silhouette there (the floor is less than %.2f m in front)" % PULL, silhouette_at([ground], eye_of(), sole), False)
+case("a foot 5 cm into the floor, the camera at 15 degrees: no silhouette there (the floor is less than %.2f m in front)" % PULL_LOW, silhouette_at([ground], eye_of(), sole), False)
 case("  ... nor from a low camera (5 degrees)", silhouette_at([ground], eye_of(pitch=5), sole), False)
 case("  ... but behind a 0.3 m step ending 0.5 m in front of it, the foot shows", silhouette_at([ground, Box("step", (0, .15, -1.5), (4, .3, 2))], eye_of(pitch=5), (0, .02, 0)), True)
 safe, at = camera([ground, crate_row], silhouette=False)

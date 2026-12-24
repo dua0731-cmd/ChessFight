@@ -24,16 +24,20 @@ namespace ChessFight.RagdollLab.Editor
     /// Results: Logs/EagleFilm/eagle.mp4 (H.264, Unity's own encoder, 30 a second of the scene's time), a picture from
     /// the middle of every part (NN_name.jpg) and film.txt (the model, and when each part begins). It needs a graphics device.
     /// RunOpeningBatch films the tutorial's opening the same way (Logs/EagleFilm/Opening): the ride as the player sees it,
-    /// then from the side as the eagle comes down, lies there, gets up and flies off.
+    /// then from the side as the eagle comes down, lies there, gets up and flies off. RunFacesBatch films its face alone, larger
+    /// (Logs/EagleFilm/Faces): what it answers a pawn's taunt, as the player sees it and near, then its faces in turn.
     /// It shows how the eagle looks; it checks nothing.
     /// </summary>
     [InitializeOnLoad]
     public static class EagleFilm
     {
+        enum What { Yard, Opening, Faces }
+
         const string ActiveKey = "ChessFight.R1151.Film.Play", ExitKey = "ChessFight.R1151.Film.Exit", CodeKey = "ChessFight.R1151.Film.Code",
-                     OpeningKey = "ChessFight.R1151.Film.Opening";
+                     WhatKey = "ChessFight.R1151.Film.What";
         const string Report = "film.txt", Model = "Assets/Art/Tutorial/Models/TU_Eagle.fbx";
-        const int Fps = 30, Width = 1280, Height = 720;
+        const int Fps = 30;
+        const int BitRate = 12000000;            // a second (Unity's own "High" gives 3.5 million: blocks and noise wherever something moves fast)
         const float RealLimit = 900f;            // s of real time at most
 
         sealed class Cut
@@ -60,13 +64,15 @@ namespace ChessFight.RagdollLab.Editor
         static Vector3 eye, look;
         static bool coachHad, coachWas;
 
-        static bool Opening => SessionState.GetBool(OpeningKey, false);
-        static string Folder => Opening ? "Logs/EagleFilm/Opening" : "Logs/EagleFilm";
-        static string Film => Opening ? "opening.mp4" : "eagle.mp4";
+        static What Filmed => (What)SessionState.GetInt(WhatKey, 0);
+        static string Folder => Filmed == What.Yard ? "Logs/EagleFilm" : "Logs/EagleFilm/" + Filmed;
+        static string Film => Filmed == What.Yard ? "eagle.mp4" : Filmed.ToString().ToLowerInvariant() + ".mp4";
+        static int Height => Filmed == What.Faces ? 1080 : 720;
+        static int Width => Height * 16 / 9;
 
         static EagleFilm()
         {
-            if (SessionState.GetBool(ActiveKey, false)) TutorialIntro.InBatchForTest = Opening;
+            if (SessionState.GetBool(ActiveKey, false)) TutorialIntro.InBatchForTest = Filmed == What.Opening;
             EditorApplication.playModeStateChanged += OnPlayMode;
             if (SessionState.GetBool(ExitKey, false) && !EditorApplication.isPlayingOrWillChangePlaymode)
                 EditorApplication.delayCall += CompleteExit;
@@ -82,23 +88,26 @@ namespace ChessFight.RagdollLab.Editor
         }
 
         [MenuItem("ChessFight/Development/Practice Yard/Film the eagle (R1151)", false, 24)]
-        public static void RunBatch() => Run(false);
+        public static void RunBatch() => Run(What.Yard);
+
+        [MenuItem("ChessFight/Development/Practice Yard/Film the eagle's faces (R1151)", false, 25)]
+        public static void RunFacesBatch() => Run(What.Faces);
 
         [MenuItem("ChessFight/Development/Tutorial/Film the opening (R1151)", false, 24)]
-        public static void RunOpeningBatch() => Run(true);
+        public static void RunOpeningBatch() => Run(What.Opening);
 
-        static void Run(bool opening)
+        static void Run(What what)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            SessionState.SetBool(OpeningKey, opening);
-            TutorialIntro.InBatchForTest = opening;
+            SessionState.SetInt(WhatKey, (int)what);
+            TutorialIntro.InBatchForTest = what == What.Opening;
             Directory.CreateDirectory(Folder);
             foreach (var old in Directory.GetFiles(Folder, "*.jpg")) File.Delete(old);
-            File.WriteAllText(Path.Combine(Folder, Report), "R1151: " + (opening ? "the tutorial's opening" : "the practice yard's eagle") + ", filmed ("
+            File.WriteAllText(Path.Combine(Folder, Report), "R1151: " + (what == What.Opening ? "the tutorial's opening" : what == What.Faces ? "the practice yard's eagle, its faces" : "the practice yard's eagle") + ", filmed ("
                               + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + ")\n");
             LogModel();
-            EditorSceneManager.OpenScene(opening ? RagdollLabBuilder.TutorialScenePath : RagdollLabBuilder.PracticeYardScenePath);
+            EditorSceneManager.OpenScene(what == What.Opening ? RagdollLabBuilder.TutorialScenePath : RagdollLabBuilder.PracticeYardScenePath);
             SessionState.SetBool(ActiveKey, true);
             SessionState.SetBool(ExitKey, false);
             SessionState.SetInt(CodeKey, 1);
@@ -163,16 +172,16 @@ namespace ChessFight.RagdollLab.Editor
             target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
             target.Create();
             picture = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
-            encoder = new MediaEncoder(Path.Combine(Folder, Film), new VideoTrackAttributes
+            encoder = new MediaEncoder(Path.Combine(Folder, Film), new VideoTrackEncoderAttributes(new H264EncoderAttributes { gopSize = Fps, numConsecutiveBFrames = 2, profile = VideoEncodingProfile.H264High })
             {
-                frameRate = new MediaRational(Fps), width = Width, height = Height, includeAlpha = false, bitRateMode = VideoBitrateMode.High,
+                frameRate = new MediaRational(Fps), width = (uint)Width, height = (uint)Height, includeAlpha = false, targetBitRate = BitRate,
             });
             // The first rides' flying lesson is not wanted in the picture; this PC's own note of it is put back at the end.
             coachHad = GameSettings.Has(YardFlightCoach.DoneKey);
             coachWas = GameSettings.Bool(YardFlightCoach.DoneKey, false);
             GameSettings.SetBool(YardFlightCoach.DoneKey, true);
-            if (Opening) PlanOpening();
-            else Plan();
+            if (Filmed == What.Opening) PlanOpening();
+            else Plan(Filmed == What.Faces);
             EditorApplication.update -= Tick;
             EditorApplication.update += Tick;
         }
@@ -224,13 +233,20 @@ namespace ChessFight.RagdollLab.Editor
         // Beside the eagle in the air: `off` in its own heading's directions (right, up, ahead).
         static void Chase(YardEagle e, Vector3 off, float fov, float ease, float yaw) => See(e.Position + Quaternion.Euler(0f, yaw, 0f) * off, e.Position + Vector3.up * .15f, fov, ease);
 
-        static void Plan()
+        static void Plan(bool facesOnly)
         {
             Vector3 ahead = Vector3.forward, right = Vector3.right, between = Vector3.zero;
             // The pawn in the ring, or `back` further off, facing the eagle.
             void Stand(float back) => Yard.Spawner.MoveTo(Eagle.RingCentre + ahead * back + Vector3.up * .05f, Quaternion.Euler(0f, Eagle.Perch.yaw + 180f, 0f));
             // Something nobody sees: up to speed before a part begins, on its way home.
             void Unseen(string name, float seconds, Action begin, Func<bool> over = null, Action end = null) => Add(name, seconds, begin, null, over, end, false);
+            void Emote(int emote)
+            {
+                var p = Pawn;
+                Vector3 to = Eagle.Home - p.Hips.position;
+                to.y = 0f;
+                if (!GameEmotes.Show(p, p.Piece, emote, GameEmotes.GroundUnder(p), to.normalized)) Log("      the pawn did not do emote " + emote);
+            }
 
             Unseen("settle", 20f, null, () => Time.time > 3f && Eagle != null && Eagle.Bound && Pawn != null && Pawn.Hips != null);
             Unseen("ready", 1.5f, () =>
@@ -243,6 +259,17 @@ namespace ChessFight.RagdollLab.Editor
                 LikeTheGames();
                 Stand(.25f);
             });
+            if (facesOnly)
+            {
+                Vector3 Top() => Eagle.Home - Vector3.up * EagleBody.StandHeight;
+                float[] when = { .6f, 1.5f, 2.6f, 3.6f, 4.7f };
+                Unseen("behind the pawn", 2f, () => Look(Eagle.Perch.yaw + 180f, L.LevelPitch));
+                Add("taunt_as_the_player", 5f, () => Emote(1), t => AsThePlayer(), end: () => GameEmotes.Stop(Pawn), stills: when);
+                Unseen("calm again", 1.5f, null);
+                Add("taunt_near", 5f, () => Emote(1), t => See(Top() + ahead * 4.2f + right * .25f + Vector3.up * 1.95f, Top() + ahead * .75f + Vector3.up * 1.62f, 20.6f), end: () => GameEmotes.Stop(Pawn), stills: when);
+                Faces();
+                return;
+            }
             Add("perch", 3f, null, t => See(Eagle.Home + ahead * 4.4f - right * (2.6f - .25f * t) + Vector3.up * .9f, Eagle.Home + Vector3.up * .25f, 38f));
             Add("feet", 2f, null, t => See(Eagle.Home + ahead * 2f - right * (1.45f - .15f * t) - Vector3.up * .3f, Eagle.Home + ahead * .12f - Vector3.up * .55f, 36f));
             Add("folded_wing", 2f, null, t => See(Eagle.Home + ahead * (.75f - .3f * t) - right * 3f + Vector3.up * .45f, Eagle.Home - ahead * .15f - right * .15f + Vector3.up * .05f, 42f));
@@ -252,24 +279,23 @@ namespace ChessFight.RagdollLab.Editor
             for (int i = 0; i < answers.Length; i++)
             {
                 int emote = i;
-                Add("emote_" + answers[i], i == 2 ? 4.6f : 3.7f, () =>
-                {
-                    var p = Pawn;
-                    Vector3 to = Eagle.Home - p.Hips.position;
-                    to.y = 0f;
-                    if (!GameEmotes.Show(p, p.Piece, emote, GameEmotes.GroundUnder(p), to.normalized)) Log("      the pawn did not do emote " + emote);
-                }, t => See(between - right * 4.6f + ahead * 1.3f + Vector3.up * .75f, between + Vector3.up * .1f, 46f), null, () => GameEmotes.Stop(Pawn));
+                Add("emote_" + answers[i], i == 1 || i == 2 ? 4.6f : 3.7f, () => Emote(emote), t => See(between - right * 4.6f + ahead * 1.3f + Vector3.up * .75f, between + Vector3.up * .1f, 46f), end: () => GameEmotes.Stop(Pawn),
+                    stills: i == 1 ? new[] { 1.4f, 3.3f } : new float[0]);
             }
 
             // The faces, one after the other, the pawn out of the picture behind the camera.
-            Unseen("aside", 1.5f, () => Stand(.9f));
-            foreach (EagleMood mood in Enum.GetValues(typeof(EagleMood)))
+            void Faces()
             {
-                var one = mood;
-                float side = one == EagleMood.Wink ? .45f : one == EagleMood.Displeased ? -.1f : -.45f;   // (it winks with its right eye, and looks out of the corner of its eyes at whoever displeases it)
-                Add("face_" + one.ToString().ToLowerInvariant(), 1.6f, () => Eagle.FeelForTest(one, 1.65f),
-                    t => See(Eagle.HeadNow + ahead * 2.15f + right * side + Vector3.up * .12f, Eagle.HeadNow + ahead * .15f + Vector3.up * .04f, 25f, .5f));
+                Unseen("aside", 1.5f, () => Stand(.9f));
+                foreach (EagleMood mood in Enum.GetValues(typeof(EagleMood)))
+                {
+                    var one = mood;
+                    float side = one == EagleMood.Wink ? .45f : one == EagleMood.Displeased ? -.1f : -.45f;   // (it winks with its right eye, and looks out of the corner of its eyes at whoever displeases it)
+                    Add("face_" + one.ToString().ToLowerInvariant(), 1.6f, () => Eagle.FeelForTest(one, 1.65f),
+                        t => See(Eagle.HeadNow + ahead * 2.15f + right * side + Vector3.up * .12f, Eagle.HeadNow + ahead * .15f + Vector3.up * .04f, 25f, .5f));
+                }
             }
+            Faces();
 
             // The displeased face the slow way: near, then from where the player stands.
             Add("glare", 7.4f, () => Eagle.GlareForTest(7.6f), t => See(Eagle.HeadNow + ahead * 2.5f - right * .12f + Vector3.up * .1f, Eagle.HeadNow + ahead * .1f + Vector3.up * .05f, 27f, .6f), stills: new[] { .1f, 1.3f, 2.7f, 3.5f, 4.4f, 5.08f, 6.6f });

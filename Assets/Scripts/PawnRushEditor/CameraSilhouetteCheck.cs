@@ -34,8 +34,12 @@ namespace ChessFight.PawnRush.Editor
     // colours, a pale fill alone, came to about .07 on bright marble.)
     // The places: a yard 400 m off the course with one thing at a time between the camera and the pawn (nothing, a pillar, a
     // low and a high crate row, a crate row as bright as lit marble and one as pale as the King's Cabinet's devices, a shelf
-    // the camera passes through, a railing, a wall's end, a wall, running past a row of pillars), then places near the
-    // checkpoints of six courses where the resting camera has something in front of the pawn.
+    // the camera passes through, a railing, a board right at its back, a figure without a collider it stands half inside
+    // with a rail further off, a rope and a chain wound round it as the skills lay them, under a skill kit's own root (no
+    // cover: nothing may be drawn), the rope again beside a pillar over its side (the pillar's part shows, the rope stays
+    // bare), a wall's end, a wall, running past a row of pillars and along a railing right behind it; and in plain view,
+    // where nothing may be drawn: running, seen low and from above, and climbing a wall),
+    // then places near the checkpoints of six courses where the resting camera has something in front of the pawn.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CameraSilhouetteCheck.RunBatch
     //         -logFile <file> [-only yard|courses]          (Tools/Run-CameraSilhouette.ps1 does it on a copy)
     // Results: Logs/CameraSilhouette/report.txt, <place>.jpg (as the game shows it), sheet.jpg (each place cut out,
@@ -70,7 +74,8 @@ namespace ChessFight.PawnRush.Editor
         static readonly FieldInfo YawField = Private(typeof(OrbitCamera), "yaw"), PitchField = Private(typeof(OrbitCamera), "pitch"),
                                   SilhouetteField = Private(typeof(OrbitCamera), "silhouette"), FillField = Private(typeof(CameraSilhouette), "fill"),
                                   EdgeField = Private(typeof(CameraSilhouette), "edge"),
-                                  EntriesField = Private(typeof(CoursePrefabTest), "entries");
+                                  EntriesField = Private(typeof(CoursePrefabTest), "entries"),
+                                  SkillsField = typeof(CameraSilhouette).GetField("skills", BindingFlags.Static | BindingFlags.NonPublic);
         static readonly int ColorMaskId = Shader.PropertyToID("_ColorMask");
 
         static readonly List<string> failures = new List<string>();
@@ -92,7 +97,10 @@ namespace ChessFight.PawnRush.Editor
         static OrbitCamera orbit;
         static Camera view;
         static Transform root;
+        // Where the check's ropes are drawn: under the root of a kit of the skills' effects, as theirs.
+        static Transform skills;
         static Vector3 walk;
+        static bool grab;
         static Material flat;
 
         static FieldInfo Private(Type type, string name) => type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
@@ -163,6 +171,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 failures.Clear(); errors.Clear(); cells.Clear(); models.Clear(); built.Clear();
                 walk = Vector3.zero;
+                grab = false;
                 wakeAt = 0f;
                 over = false;
                 began = EditorApplication.timeSinceStartup;
@@ -251,7 +260,7 @@ namespace ChessFight.PawnRush.Editor
         static void Walk()
         {
             if (walk == Vector3.zero || spawner == null || spawner.Driver == null || orbit == null) return;
-            spawner.Driver.SetCommand(new CharacterCommand { Move = walk, Aim = orbit.AimForward });
+            spawner.Driver.SetCommand(new CharacterCommand { Move = walk, Grab = grab, Aim = orbit.AimForward });
         }
 
         // One frame of the check: its next step, unless it waits (s of the player's own time).
@@ -350,9 +359,9 @@ namespace ChessFight.PawnRush.Editor
 
         // ------------------------------------------------------------------ the yard
 
-        static GameObject Box(string name, Vector3 at, Vector3 size, Color color, bool through = false)
+        static GameObject Box(string name, Vector3 at, Vector3 size, Color color, bool through = false, PrimitiveType shape = PrimitiveType.Cube)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var go = GameObject.CreatePrimitive(shape);
             go.name = "Silhouette check " + name;
             go.transform.position = Yard + at;
             go.transform.localScale = size;
@@ -360,6 +369,38 @@ namespace ChessFight.PawnRush.Editor
             if (through) go.AddComponent<CameraSeeThrough>();
             built.Add(go);
             return go;
+        }
+
+        // A kit of the skills' effects as the game makes one (RagdollLab's SkillInkKit, by its name: this assembly does not
+        // know it). It must have told the silhouette where it draws.
+        static object SkillKit()
+        {
+            var type = Type.GetType("ChessFight.RagdollLab.SkillInkKit, ChessFight.RagdollLab");
+            object kit = type != null ? type.GetConstructors()[0].Invoke(new object[] { null, null, null }) : null;
+            skills = kit != null ? type.GetField("root").GetValue(kit) as Transform : null;
+            bool told = skills != null && ((List<Transform>)SkillsField.GetValue(null)).Contains(skills);
+            Check("K1 a kit of the skills' effects tells the silhouette where it draws", told,
+                skills != null ? skills.name : type != null ? "no root in the kit" : "no such type");
+            if (skills == null) skills = new GameObject("Silhouette check skill effects").transform;
+            if (!told) CameraSilhouette.SkillsUnder(skills);
+            return kit;
+        }
+
+        // What a skill winds round a piece: turns of it, `radius` from the pawn's middle, from `low` over the floor up by
+        // `rise`, `thick` across; drawn only, as the skills' are (no colliders), under their root.
+        static void Coil(float radius, float low, float rise, float turns, float thick, Color color)
+        {
+            const int Round = 24;
+            int parts = Mathf.CeilToInt(Round * turns);
+            for (int i = 0; i < parts; i++)
+            {
+                float along = (i + .5f) / parts, turn = along * turns * 360f;
+                var at = Quaternion.Euler(0f, turn, 0f) * new Vector3(0f, 0f, radius) + Vector3.up * (low + along * rise);
+                var part = Box("coil", at, new Vector3(2f * Mathf.PI * radius / Round * 1.1f, thick, thick), color);
+                part.transform.rotation = Quaternion.Euler(0f, turn, 0f);
+                part.transform.SetParent(skills, true);
+                Object.DestroyImmediate(part.GetComponent<Collider>());
+            }
         }
 
         static void Clear()
@@ -373,8 +414,13 @@ namespace ChessFight.PawnRush.Editor
         static void Put(Vector3 floor, float yaw)
         {
             spawner.SetStart(floor, Quaternion.Euler(0f, yaw, 0f));
+            Look(yaw, Pitch);
+        }
+
+        static void Look(float yaw, float pitch)
+        {
             YawField.SetValue(orbit, yaw);
-            PitchField.SetValue(orbit, Pitch);
+            PitchField.SetValue(orbit, pitch);
             orbit.Cut();
         }
 
@@ -388,6 +434,7 @@ namespace ChessFight.PawnRush.Editor
             Log("== the yard");
             var floor = Box("floor", new Vector3(0f, -.5f, 0f), new Vector3(60f, 1f, 60f), new Color(.55f, .55f, .5f));
             built.Remove(floor);
+            object kit = SkillKit();
             var places = new (string key, string title, Want want, Action build)[]
             {
                 ("yard_open", "nothing in between", Want.None, () => { }),
@@ -402,6 +449,15 @@ namespace ChessFight.PawnRush.Editor
                     Box("rail", new Vector3(0f, .85f, -.7f), new Vector3(4f, .12f, .12f), stone);
                     for (int i = -6; i <= 6; i++) Box("post", new Vector3(i * .3f, .42f, -.7f), new Vector3(.14f, .8f, .14f), stone);
                 }),
+                ("yard_board", "a board 6 cm thick 0.1 m behind its back", Want.Shown, () => Box("board", new Vector3(0f, .9f, -.4f), new Vector3(2f, 1.2f, .06f), wood)),
+                ("yard_figure", "a figure 2.4 m across it stands half inside (drawn only, as the banquet's timpanist), a rail 2 m behind", Want.Shown, () =>
+                {
+                    var figure = Box("figure", new Vector3(-.92f, .8f, .35f), new Vector3(2.4f, .8f, 2.4f), dark, false, PrimitiveType.Cylinder);
+                    Object.DestroyImmediate(figure.GetComponent<Collider>());
+                    Box("rail", new Vector3(0f, 1.16f, -2f), new Vector3(4f, .16f, .16f), stone);   // (thicker than the sight lines lie apart there: on one at least)
+                }),
+                ("yard_rope", "a rope round its waist, 0.36 m from its middle, as the pawn's lasso lies (drawn only)", Want.None, () => Coil(.36f, .31f, 0f, 1f, .07f, dark)),
+                ("yard_chain", "a chain coiled round it from under its hips to its chest, 0.3 m from its middle, as the bishop's (drawn only)", Want.None, () => Coil(.3f, .11f, .48f, 1.75f, .1f, dark)),
                 ("yard_wall_end", "a wall's end over its right side", Want.Told, () => Box("wall", new Vector3(3.2f, 2f, -1.2f), new Vector3(6f, 4f, .3f), stone)),
                 ("yard_wall", "a wall 6 x 4 m: the camera comes in front of it", Want.None, () => Box("wall", new Vector3(0f, 2f, -2f), new Vector3(6f, 4f, .3f), stone)),
             };
@@ -416,37 +472,104 @@ namespace ChessFight.PawnRush.Editor
                 yield return null;
             }
 
-            // running along a row of pillars between it and the camera: the silhouette on the pose of the same frame
-            for (int i = 0; i < 18; i++) Box("pillar", new Vector3(-1f + i * 1.5f, 2f, -2f), new Vector3(.6f, 4f, .6f), stone);
+            // a pillar 2 m off over its right side, then the rope round its waist as well: the silhouette stays on the pillar
+            Box("pillar", new Vector3(.62f, 2f, -2f), new Vector3(.7f, 4f, .7f), stone);
             Physics.SyncTransforms();
-            Put(Yard + new Vector3(-3f, 0f, 0f), 0f);
-            yield return 1f;
-            walk = Vector3.right;
-            yield return .4f;
-            int least = 100, most = 0, counted = 0, pictures = 0;
-            for (int i = 0; i < 14; i++)
-            {
-                var seen = Measure("yard_run_" + (i + 1), "running past pillars", Want.Told, false);
-                if (seen.hidden > seen.pawn / 5)
-                {
-                    counted++;
-                    least = Mathf.Min(least, 100 * seen.covers / seen.hidden);
-                    if (seen.plain > 0) most = Mathf.Max(most, 100 * seen.over / seen.plain);
-                    if (pictures < 2)
-                    {
-                        pictures++;
-                        yield return .1f;
-                        Measure("yard_run_picture_" + pictures, "running past pillars", Want.Told, true);
-                    }
-                }
-                yield return .12f;
-            }
-            walk = Vector3.zero;
-            Check("S9 running: the silhouette stays on the pawn", counted >= 3 && least >= 80 && most <= 3,
-                counted + " looks with a fifth or more hidden; covers at least " + least + "% of the hidden part, lies on at most " + most + "% of the plain part");
+            Put(Yard, 0f);
+            yield return 1.5f;
+            var bare = Measure("yard_pillar_side", "a pillar 2 m behind its right side", Want.Told, true);
+            Coil(.36f, .31f, 0f, 1f, .07f, dark);
+            yield return .2f;   // (the silhouette looks for a rope every 0.1 s)
+            var bound = Measure("yard_rope_pillar", "the same with a rope round its waist (drawn only)", Want.Told, true);
+            Check("yard_rope_pillar: the pillar's part shows and the rope stays bare", bare.drawn * 20 >= bare.pawn && bound.hidden > bare.hidden && Mathf.Abs(bound.drawn - bare.drawn) * 50 <= bare.pawn,
+                "hidden " + bare.hidden + " px without the rope, " + bound.hidden + " with it; drawn " + bare.drawn + " and " + bound.drawn);
             Clear();
+            yield return null;
+
+            // running along a row of pillars between it and the camera (the silhouette on the pose of the same frame), then
+            // along a railing 0.2 m behind its back, the posts going by its sight lines (no flicker; the posts' feet, over its
+            // own, may stay bare)
+            var runs = new (string key, string title, int least, int hides, Action build)[]
+            {
+                ("yard_run", "running past pillars", 80, 20, () => { for (int i = 0; i < 18; i++) Box("pillar", new Vector3(-1f + i * 1.5f, 2f, -2f), new Vector3(.6f, 4f, .6f), stone); }),
+                ("yard_run_rail", "running along a railing 0.2 m behind it", 75, 10, () =>
+                {
+                    Box("rail", new Vector3(10f, .85f, -.5f), new Vector3(30f, .06f, .06f), stone);
+                    for (int i = 0; i < 90; i++) Box("post", new Vector3(-4f + i * .33f, .42f, -.5f), new Vector3(.08f, .8f, .06f), stone);
+                }),
+            };
+            foreach (var run in runs)
+            {
+                run.build();
+                Physics.SyncTransforms();
+                Put(Yard + new Vector3(-3f, 0f, 0f), 0f);
+                yield return 1f;
+                walk = Vector3.right;
+                yield return .4f;
+                int least = 100, most = 0, counted = 0, pictures = 0;
+                for (int i = 0; i < 14; i++)
+                {
+                    var seen = Measure(run.key + "_" + (i + 1), run.title, Want.Told, false);
+                    if (seen.pawn > 0 && seen.hidden * 100 > seen.pawn * run.hides)
+                    {
+                        counted++;
+                        least = Mathf.Min(least, 100 * seen.covers / seen.hidden);
+                        if (seen.plain > 0) most = Mathf.Max(most, 100 * seen.over / seen.plain);
+                        if (pictures < 2)
+                        {
+                            pictures++;
+                            yield return .1f;
+                            Measure(run.key + "_picture_" + pictures, run.title, Want.Told, true);
+                        }
+                    }
+                    yield return .12f;
+                }
+                walk = Vector3.zero;
+                Check("S9 " + run.key + ": the silhouette stays on the pawn", counted >= 3 && least >= run.least && most <= 3,
+                    counted + " looks with " + run.hides + "% or more hidden; covers at least " + least + "% of the hidden part, lies on at most " + most + "% of the plain part");
+                Clear();
+                yield return null;
+            }
             Cost();
+
+            // in plain view: its feet on the floor, its hands and belly on a wall are no silhouette
+            var plain = new (string key, string title, float yaw, float pitch, bool climb)[]
+            {
+                ("yard_plain_low", "running, seen 4 degrees down", 0f, 4f, false),
+                ("yard_plain_high", "running, seen 35 degrees down", 0f, 35f, false),
+                ("yard_climb", "climbing a wall, seen from behind", 0f, 5f, true),
+                ("yard_climb_side", "climbing a wall, seen along it", 65f, 5f, true),
+            };
+            foreach (var look in plain)
+            {
+                if (look.climb) Box("climbed", new Vector3(0f, 5f, 1.4f), new Vector3(8f, 10f, 1f), stone);
+                Physics.SyncTransforms();
+                Put(Yard, 0f);
+                Look(look.yaw, look.pitch);
+                yield return 1f;
+                walk = look.climb ? Vector3.forward : Vector3.right;
+                grab = look.climb;
+                yield return look.climb ? 1.2f : .4f;
+                int worst = 0, looks = 0;
+                float from = spawner.Driver.FollowTarget.position.y;
+                for (int i = 0; i < 8; i++)
+                {
+                    var seen = Measure(look.key + "_" + (i + 1), look.title, Want.Told, false);
+                    if (seen.pawn > 0) { looks++; worst = Mathf.Max(worst, 1000 * seen.drawn / seen.pawn); }
+                    yield return .15f;
+                }
+                Measure(look.key + "_picture", look.title, Want.Told, true);
+                float up = spawner.Driver.FollowTarget.position.y - from, over = spawner.Driver.FollowTarget.position.y - Yard.y;
+                walk = Vector3.zero;
+                grab = false;
+                Check("S8 " + look.key + ": nothing drawn in plain view", looks >= 6 && worst <= 20 && (!look.climb || up > .3f),
+                    looks + " looks; drawn at most " + F(worst / 10f) + "% of the pawn" + (look.climb ? "; hips " + F(over) + " m over the floor, " + F(up) + " m higher than at the first look" : ""));
+                Clear();
+                yield return .3f;
+            }
             Object.Destroy(floor);
+            if (kit != null) kit.GetType().GetMethod("Destroy").Invoke(kit, null);
+            else Object.Destroy(skills.gameObject);
             yield return .2f;
         }
 

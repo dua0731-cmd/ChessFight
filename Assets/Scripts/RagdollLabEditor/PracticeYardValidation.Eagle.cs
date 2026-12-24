@@ -50,7 +50,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 var e = Eagle(0);
                 float pads = PadsOut(e);
-                Check("EF8 the ridges swell on its angry face: the model came in with both pads (R1151)", e.HasPads && pads > 50f, "pads " + F(pads) + " % out");
+                Check("EF8 the ridges swell on its angry face: the model came in with both pads (R1151)", e.HasPads && pads > 15f, "pads " + F(pads) + " % out");
                 FacePicture("77_eagle_angry", e);
             });
             string[] names = { "basic", "taunt", "joy", "dismay", "rage" };

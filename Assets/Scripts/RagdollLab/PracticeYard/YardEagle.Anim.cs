@@ -161,12 +161,14 @@ namespace ChessFight.RagdollLab
             lookPitch = Mathf.MoveTowards(lookPitch, lookWantPitch, 200f * dt);
             // (level on the leaning body. Only 0.6 of a look down (0.35 + 0.25) bends the head on the collar: at the whole look,
             // 35 degrees for a pawn at its feet, the beak dug into it - the user saw the head bent too far, R1105)
-            b.neckPitch = EagleRig.StandNeck + lookPitch * 0.35f - 10f * rouse + 10f * doze;
+            // (and none of it while it shows somebody a face: its head comes up for that, R1151)
+            float seen = rig.HeadUp, bent = lookPitch > 0f ? lookPitch * (1f - seen) : lookPitch;
+            b.neckPitch = EagleRig.StandNeck + bent * 0.35f - 10f * rouse + 10f * doze;
             b.curl = 22f - 6f * rouse + 8f * give;
             b.neckYaw = lookYaw * 0.8f;
             b.headYaw = lookYaw * 0.2f + 4f * rouse * shiver;
-            b.headPitch = lookPitch * 0.25f;
-            b.headRoll = ((watching ? 10f * Mathf.Sin(t * 0.7f) : 5f * Mathf.Sin(t * 0.9f)) + 6f * rouse * shiver) * (1f - doze);
+            b.headPitch = bent * 0.25f;
+            b.headRoll = ((watching ? 10f * Mathf.Sin(t * 0.7f) * (1f - seen) : 5f * Mathf.Sin(t * 0.9f)) + 6f * rouse * shiver) * (1f - doze);
             // (the eyes there before the head; dozing, the lids go all the way down and half up again)
             b.eyeYaw = Mathf.Clamp((lookWantYaw - lookYaw) * 0.5f, -24f, 24f);
             b.lid = 9f * doze * (1f + Mathf.Sin(t * 0.8f));
