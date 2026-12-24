@@ -8,6 +8,31 @@
 
 #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
 #include "Assets/Shaders/URP/CFSurface.hlsl"
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/GlobalSamplers.hlsl"
+
+// JY-gfx: the grand banquet hall's own sun (PawnRush BanquetSunlight). w of the first: 0 no such sun, 2 it is the main
+// light. The matrix and the texture: what its windows let through, anywhere; the last: how much that is outside their pools.
+float4 _HallSun;
+float4x4 _HallSunMatrix;
+TEXTURE2D(_HallSunCookie);
+float _HallSunShare;
+
+// The highlight that sun's light outside the pools draws on a polished floor. That light stands for the bright sky about the
+// sun: wide, with no one spot to glare from. The pools keep their highlight.
+half3 GfxHallSunGlare(InputData inputData, SurfaceData surfaceData)
+{
+    Light sun = GetMainLight();
+#ifdef _LIGHT_LAYERS
+    if (!IsMatchingLightLayer(sun.layerMask, GetMeshRenderingLayer())) return 0.0;
+#endif
+    half through = SAMPLE_TEXTURE2D_LOD(_HallSunCookie, sampler_LinearClamp, mul(_HallSunMatrix, float4(inputData.positionWS, 1.0)).xy, 0).r;
+    half about = saturate(_HallSunShare * (1.0 - through) / max((1.0 - _HallSunShare) * through, 0.0001));
+    half lit = saturate(dot(inputData.normalWS, sun.direction)) * sun.distanceAttenuation
+             * MainLightShadow(inputData.shadowCoord, inputData.positionWS, inputData.shadowMask, _MainLightOcclusionProbes);
+    BRDFData brdfData;
+    InitializeBRDFData(surfaceData, brdfData);
+    return sun.color * brdfData.specular * (through * about * lit * DirectBRDFSpecular(brdfData, inputData.normalWS, sun.direction, inputData.viewDirectionWS));
+}
 
 void GfxLitPassFragment(
     Varyings input
@@ -71,6 +96,10 @@ void GfxLitPassFragment(
 #endif
 
     half4 color = UniversalFragmentPBR(inputData, surfaceData);
+#if !defined(_SPECULARHIGHLIGHTS_OFF)
+    [branch] if (_HallSun.w > 1.5 && input.normalWS.y > 0.95 && surfaceData.metallic < 0.5)
+        color.rgb = max(color.rgb - GfxHallSunGlare(inputData, surfaceData), 0.0);
+#endif
 #if defined(_PARALLAXMAP) && defined(REQUIRES_WORLD_SPACE_TANGENT_INTERPOLATOR)
     // That shadow takes its share of the sun's light back out (the sky's light stays).
     if (reliefShadow < 0.999)

@@ -479,7 +479,7 @@ namespace ChessFight.PawnRush.Editor
                     Beat("serve", new Vector3(20f, 0f, 3f), new Vector3(.7f, 0f, 1f));
                     Beat("table", new Vector3(20f, 4.4f, 21f), new Vector3(0f, 0f, 1f));
                     Beat("waltz", new Vector3(16f, 4.4f, 32f), new Vector3(-1f, 0f, .15f));
-                    Beat("dais", new Vector3(20f, 10.4f, 61f), new Vector3(-1f, 0f, -.1f));
+                    Beat("dais", new Vector3(17f, 10.4f, 58.6f), new Vector3(-1f, 0f, .05f));
                     Beat("stage", new Vector3(-21.3f, 10.4f, 44f), new Vector3(0f, 0f, -1f));
                     Beat("fountain", new Vector3(-25.2f, 7.4f, 15.5f), new Vector3(-.35f, 0f, -1f));
                     Beat("loft", new Vector3(-15.5f, 20f, 4.2f), new Vector3(1f, 0f, .3f));
@@ -497,6 +497,9 @@ namespace ChessFight.PawnRush.Editor
                 if (SessionState.GetString(SpotsKey, "").Split(',').Any(s => s.Trim() == "top") && GfxMapLights.Box(section.transform, out var hall))
                 {
                     var frame = section.transform;
+                    // (The banquet hall's cloths keep room for their whole sway, out into both neighbours: its walls instead.)
+                    if (section.GetComponent<GrandBanquetHallSection>() != null)
+                        hall.SetMinMax(new Vector3(GrandBanquetHallBuilder.HallX0, hall.min.y, 0f), new Vector3(GrandBanquetHallBuilder.HallX1, hall.max.y, GrandBanquetHallBuilder.HallZ1));
                     float y = hall.max.y - .1f;
                     var lid = section.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name.StartsWith("Sun lid"));
                     if (lid != null && lid.sharedMesh != null) y = Mathf.Min(y, lid.sharedMesh.bounds.min.y - .4f);

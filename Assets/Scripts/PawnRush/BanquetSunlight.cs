@@ -41,13 +41,15 @@ namespace ChessFight.PawnRush
         Bounds hall;
         Renderer lid;
         Light sun, putOut;
+        BanquetWayArrows arrows;
         Texture2D cookie;
         Vector3 way;
         float sky = -1f, dark;
         // Not one of the mixer's: only the same easing over the same metres as the hall's look.
         readonly ZoneLight fade = new ZoneLight();
-        // The pieces' shader (CFCharacter) looks the windows up itself.
-        static readonly int SunId = Shader.PropertyToID("_HallSun"), SunMatrixId = Shader.PropertyToID("_HallSunMatrix"), SunCookieId = Shader.PropertyToID("_HallSunCookie");
+        // The pieces' shader (CFCharacter) looks the windows up itself, and the floors' (Gfx Lit) for where not to glare.
+        static readonly int SunId = Shader.PropertyToID("_HallSun"), SunMatrixId = Shader.PropertyToID("_HallSunMatrix"),
+            SunCookieId = Shader.PropertyToID("_HallSunCookie"), SunShareId = Shader.PropertyToID("_HallSunShare");
 
         /// <summary>Made with the hall, the windows' picture too (share: as Drive's): nothing is worked out on the way in.</summary>
         public void Build(Bounds hall, Renderer lid, float share)
@@ -107,12 +109,12 @@ namespace ChessFight.PawnRush
         static float Panes(float across, float y)
         {
             float inside = Inside(across, y);
-            float light = Mathf.SmoothStep(0f, 1f, .5f + inside / .34f);
+            float light = Mathf.SmoothStep(0f, 1f, .5f + inside / .26f);
             float bar = Mathf.Abs(across);
             foreach (float t in Transoms) bar = Mathf.Min(bar, Mathf.Abs(y - t));
-            light *= Mathf.Lerp(.42f, 1f, Mathf.SmoothStep(0f, 1f, (bar - .03f) / .16f));
+            light *= Mathf.Lerp(.3f, 1f, Mathf.SmoothStep(0f, 1f, (bar - .04f) / .14f));
             float out_ = Mathf.Max(0f, -inside);
-            return Mathf.Max(light, .2f * Mathf.Exp(-out_ * out_ / 2.2f));
+            return Mathf.Max(light, .1f * Mathf.Exp(-out_ * out_ / 1.4f));
         }
 
         // The sun's strength over the square it comes from, seen along its way: `sky` everywhere, all of it through the panes.
@@ -183,6 +185,9 @@ namespace ChessFight.PawnRush
         {
             if (sun == null) return;
             if (on && strength > 0f && share != sky) MakeCookie(share);
+            // On a floor this bright the way's gold chevrons are read only laid over it.
+            if (arrows == null) TryGetComponent(out arrows);
+            if (arrows != null) arrows.Lay(on && strength > 0f);
             float w = on ? fade.Ease(ZoneLight.Inside(transform, hall, SectionCorridor.Length)) : fade.Ease(0f);
             sun.intensity = strength * w;
             if (sun.intensity > .001f && !sun.enabled) Mark();
@@ -212,6 +217,7 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalVector(SunId, to);
             Shader.SetGlobalMatrix(SunMatrixId, Matrix4x4.TRS(new Vector3(.5f, .5f, 0f), Quaternion.identity, new Vector3(1f / Size, 1f / Size, 1f)) * at.worldToLocalMatrix);
             Shader.SetGlobalTexture(SunCookieId, cookie);
+            Shader.SetGlobalFloat(SunShareId, sky);
         }
 
         void Forget()

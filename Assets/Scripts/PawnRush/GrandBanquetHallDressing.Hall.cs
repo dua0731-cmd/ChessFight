@@ -145,6 +145,11 @@ namespace ChessFight.PawnRush
     {
         const float Spacing = 1.5f, Speed = .9f, Size = .8f, Lift = .03f;     // m, m/s, m, m over the surface
         static readonly Color Gold = new Color(2.6f, 1.75f, .55f, 1f);
+        // JY-gfx: on marble in morning light, gold light added to white is white. There the chevrons are laid over the
+        // stone instead, in the deeper gold of the other maps' way decals; the texture's soft halo then shades the stone
+        // round them. The same quads, texture and material: only how they are blended.
+        static readonly Color Leaf = new Color(1.5f, .62f, .045f, 1f);
+        bool laid;
 
         sealed class Run { public Vector3 from, dir; public float length; public readonly List<Renderer> quads = new List<Renderer>(); }
 
@@ -194,6 +199,14 @@ namespace ChessFight.PawnRush
             return true;
         }
 
+        /// <summary>Laid over the floor (a bright hall) or added to it (the hall as it was dressed).</summary>
+        public void Lay(bool over)
+        {
+            if (additive == null || over == laid) return;
+            laid = over;
+            additive.SetFloat("_DstBlend", (float)(over ? UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha : UnityEngine.Rendering.BlendMode.One));
+        }
+
         int CountFlowing() { int n = 0; foreach (var r in runs) n += r.quads.Count; return n; }
 
         Renderer Quad()
@@ -237,7 +250,8 @@ namespace ChessFight.PawnRush
         void Paint(Renderer r, float a)
         {
             block.Clear(); r.GetPropertyBlock(block);
-            block.SetColor("_BaseColor", new Color(Gold.r * a, Gold.g * a, Gold.b * a, a));   // premultiplied (additive)
+            if (laid) block.SetColor("_BaseColor", new Color(Leaf.r, Leaf.g, Leaf.b, Mathf.Sqrt(a)));   // never as faint as light may be
+            else block.SetColor("_BaseColor", new Color(Gold.r * a, Gold.g * a, Gold.b * a, a));   // premultiplied (additive)
             r.SetPropertyBlock(block);
             r.enabled = a > .01f;
         }
