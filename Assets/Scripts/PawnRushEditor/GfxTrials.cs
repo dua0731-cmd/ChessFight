@@ -1,16 +1,25 @@
+#if CF_URP
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using ChessFight.Game;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace ChessFight.PawnRush.Editor
 {
     // GfxShots' keys for what a map's own look is made of, to take one thing from a map or give it to another and compare (JY
     // 2026-12-25, the rook rampart open on the screen: "이거 그래픽이 갑자기 왜 이렇게 좋아졌어?"):
-    //   fill=1     the rampart's second light, without shadows and from where the runner comes (RookRampartLight), on any map;
-    //              on the rampart itself its own at this strength (fill=0: without it)
+    //   rook=0     the rook rampart without its own light (RookRampartLight): lit as an outdoor map that has none
+    //   rook=1     that light on another map. For one without a light of its own: two share the place (ZoneLight)
+    //   fill=1     only its lamp, without shadows and from where the runner comes, at this strength; on the rampart its own (0: off)
     //   gloss=.13  every surface that is no metal at this smoothness
     //   bump=0     the normal maps at this strength (0: none)
+    //   paint=0    no pictures on the surfaces, their average colour instead
+    //   yard=1     the practice yard's sky, sunlight and grade (the scene PracticeYard and its TutorialClearAir) on this map; the
+    //              sun keeps its way
     // The section wears copies of its materials for these pictures and gets its own back (Done): nothing of the project changes.
     internal static class GfxTrials
     {
@@ -18,25 +27,36 @@ namespace ChessFight.PawnRush.Editor
 
         static readonly Dictionary<Renderer, Material[]> own = new Dictionary<Renderer, Material[]>();
         static readonly Dictionary<Material, Material> copies = new Dictionary<Material, Material>();
-        static RookRampartLight rampart;
-        static float rampartStrength;
+        static readonly Dictionary<Texture, Color> averages = new Dictionary<Texture, Color>();
+        static RookRampartLight light;   // the section's own, or the one given to it
+        static bool given;
+        static float strength;
         static Light lamp;
+        static YardLight yard;
 
-        /// <summary>One look's keys on this section; a key not given leaves the section as the game made it.</summary>
-        public static void Set(GameObject section, Dictionary<string, string> look)
+        /// <summary>One look's keys on this section (or whole scene: a root of it that holds the lamp, and every root); a key not
+        /// given leaves the place as the game made it.</summary>
+        public static void Set(GameObject section, Dictionary<string, string> look, params GameObject[] everything)
         {
+            bool atYard = (Number(look, "yard") ?? 0f) > .5f;
+            Rook(section, atYard ? 0f : Number(look, "rook"));
             Fill(section, Number(look, "fill"));
-            float? gloss = Number(look, "gloss"), bump = Number(look, "bump");
-            if (gloss == null && bump == null)
+            if (yard != null || atYard)
+            {
+                if (yard == null) yard = new GameObject("The practice yard's light (GfxTrials)").AddComponent<YardLight>();
+                yard.Show(atYard);
+            }
+            float? gloss = Number(look, "gloss"), bump = Number(look, "bump"), paint = Number(look, "paint");
+            if (gloss == null && bump == null && paint == null)
             {
                 Undress();
                 return;
             }
-            foreach (var r in section.GetComponentsInChildren<MeshRenderer>(true))
+            foreach (var r in (everything.Length > 0 ? everything : new[] { section }).SelectMany(root => root.GetComponentsInChildren<MeshRenderer>(true)))
             {
                 if (!own.TryGetValue(r, out var was)) own[r] = was = r.sharedMaterials;
                 var worn = new Material[was.Length];
-                for (int i = 0; i < was.Length; i++) worn[i] = Copy(was[i], gloss, bump);
+                for (int i = 0; i < was.Length; i++) worn[i] = Copy(was[i], gloss, bump, paint);
                 r.sharedMaterials = worn;
             }
         }
@@ -49,14 +69,27 @@ namespace ChessFight.PawnRush.Editor
             foreach (var copy in copies.Values)
                 if (copy != null) Object.Destroy(copy);
             copies.Clear();
-            if (rampart != null) rampart.strength = rampartStrength;
-            rampart = null;
+            if (light != null)
+            {
+                light.strength = strength;
+                light.enabled = !given;
+            }
+            light = null;
+            given = false;
             if (lamp != null) Object.Destroy(lamp.gameObject);
             lamp = null;
+            if (yard != null)
+            {
+                yard.Show(false);
+                Object.Destroy(yard.gameObject);
+            }
+            yard = null;
         }
 
         static float? Number(Dictionary<string, string> look, string key) =>
             look.TryGetValue(key, out var text) && float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : (float?)null;
+
+        // ------------------------------------------------------------------ the surfaces
 
         static void Undress()
         {
@@ -64,10 +97,10 @@ namespace ChessFight.PawnRush.Editor
                 if (pair.Key != null) pair.Key.sharedMaterials = pair.Value;
         }
 
-        static Material Copy(Material m, float? gloss, float? bump)
+        static Material Copy(Material m, float? gloss, float? bump, float? paint)
         {
             // Water, flames, decals and the like have no such numbers and stay as they are.
-            if (m == null || !m.HasProperty("_Smoothness") || !m.HasProperty("_BaseMap")) return m;
+            if (m == null || !m.HasProperty("_Smoothness") || !m.HasProperty("_BaseMap") || !m.HasProperty("_BaseColor")) return m;
             if (copies.TryGetValue(m, out var copy) && copy != null) copy.CopyPropertiesFromMaterial(m);
             else copies[m] = copy = new Material(m) { name = m.name + " (trial)" };
             const string glossMap = "_METALLICSPECGLOSSMAP";
@@ -86,24 +119,56 @@ namespace ChessFight.PawnRush.Editor
                 copy.SetFloat("_BumpScale", b);
                 if (b <= 0f) copy.DisableKeyword("_NORMALMAP");
             }
+            var picture = m.GetTexture("_BaseMap");
+            if (paint is float p && p <= 0f && picture != null)
+            {
+                copy.SetTexture("_BaseMap", null);
+                copy.SetColor("_BaseColor", m.GetColor("_BaseColor") * Average(picture));
+            }
             return copy;
         }
 
-        static void Fill(GameObject section, float? strength)
+        static Color Average(Texture picture)
         {
-            var light = section.GetComponentInChildren<RookRampartLight>(true);
-            if (light != null)
+            if (averages.TryGetValue(picture, out var colour)) return colour;
+            const int n = 16;
+            var small = RenderTexture.GetTemporary(n, n, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(picture, small);
+            var before = RenderTexture.active;
+            RenderTexture.active = small;
+            var read = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            read.ReadPixels(new Rect(0f, 0f, n, n), 0, 0);
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(small);
+            var sum = Vector4.zero;
+            foreach (var c in read.GetPixels()) sum += (Vector4)c;
+            Object.Destroy(read);
+            sum /= n * n;
+            return averages[picture] = new Color(sum.x, sum.y, sum.z, 1f);
+        }
+
+        // ------------------------------------------------------------------ the light
+
+        static void Rook(GameObject section, float? on)
+        {
+            if (light == null)
             {
-                if (rampart != light)
+                light = section.GetComponentInChildren<RookRampartLight>(true);
+                given = false;
+                if (light == null && on > .5f)
                 {
-                    rampart = light;
-                    rampartStrength = light.strength;
+                    light = section.AddComponent<RookRampartLight>();
+                    given = true;
                 }
-                light.strength = strength ?? rampartStrength;
-                return;
+                if (light != null) strength = light.strength;
             }
-            float now = strength ?? 0f;
-            if (now <= 0f)
+            if (light != null) light.enabled = on != null ? on > .5f : !given;
+        }
+
+        static void Fill(GameObject section, float? now)
+        {
+            if (light != null && !given) light.strength = now ?? strength;
+            if (light != null || (now ?? 0f) <= 0f)
             {
                 if (lamp != null) lamp.enabled = false;
                 return;
@@ -123,8 +188,109 @@ namespace ChessFight.PawnRush.Editor
                 ZoneLight.Own(lamp);   // never taken for the round's sun
                 Object.Destroy(numbers.gameObject);
             }
-            lamp.intensity = now;
+            lamp.intensity = now.Value;
             lamp.enabled = true;
+        }
+
+        // The practice yard's light, every frame: the places' mixer (ZoneLightMixer) puts the round's back in the first one.
+        sealed class YardLight : MonoBehaviour
+        {
+            const string Sky = "Assets/Art/Tutorial/Materials/TU_Sky.mat";
+
+            Material sky, sky0;
+            Light sun;
+            Color sunColour0;
+            float sunStrength0, ambient0, fogStart0, fogEnd0;
+            AmbientMode mode0;
+            Color fogColour0;
+            Volume air;
+            bool on;
+
+            public void Show(bool now)
+            {
+                if (now == on) return;
+                on = now;
+                if (now)
+                {
+                    sky0 = RenderSettings.skybox;
+                    mode0 = RenderSettings.ambientMode;
+                    ambient0 = RenderSettings.ambientIntensity;
+                    fogStart0 = RenderSettings.fogStartDistance;
+                    fogEnd0 = RenderSettings.fogEndDistance;
+                    fogColour0 = RenderSettings.fogColor;
+                    sun = RenderSettings.sun != null ? RenderSettings.sun : ZoneLight.Sun != null ? ZoneLight.Sun
+                        : FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.type == LightType.Directional && l.isActiveAndEnabled).OrderByDescending(l => l.intensity).FirstOrDefault();
+                    if (sun != null)
+                    {
+                        sunColour0 = sun.color;
+                        sunStrength0 = sun.intensity;
+                    }
+                    if (sky == null) sky = new Material(AssetDatabase.LoadAssetAtPath<Material>(Sky)) { name = "The yard's sky (trial)" };
+                    if (air == null) air = Air();
+                    air.enabled = true;
+                    Shine();
+                    DynamicGI.UpdateEnvironment();   // the sky in what shines
+                    return;
+                }
+                air.enabled = false;
+                GameGrade.Enable(true);
+                RenderSettings.skybox = sky0;
+                RenderSettings.ambientMode = mode0;
+                RenderSettings.ambientIntensity = ambient0;
+                RenderSettings.fogStartDistance = fogStart0;
+                RenderSettings.fogEndDistance = fogEnd0;
+                RenderSettings.fogColor = fogColour0;
+                if (sun != null)
+                {
+                    sun.color = sunColour0;
+                    sun.intensity = sunStrength0;
+                }
+                DynamicGI.UpdateEnvironment();
+            }
+
+            void LateUpdate()
+            {
+                if (on) Shine();
+            }
+
+            void Shine()
+            {
+                if (GameGrade.On) GameGrade.Enable(false);   // (every look of GfxShots turns it on again)
+                RenderSettings.skybox = sky;
+                RenderSettings.ambientMode = AmbientMode.Trilight;
+                RenderSettings.ambientIntensity = 1f;
+                RenderSettings.ambientSkyColor = new Color(.56f, .70f, .95f);
+                RenderSettings.ambientEquatorColor = new Color(.56f, .62f, .66f);
+                RenderSettings.ambientGroundColor = new Color(.34f, .36f, .30f);
+                RenderSettings.fogColor = new Color(.80f, .90f, 1f);
+                RenderSettings.fogStartDistance = 900f;
+                RenderSettings.fogEndDistance = 6000f;
+                if (sun == null) return;
+                sun.color = new Color(1f, .95f, .86f);
+                sun.intensity = 1.9f;
+            }
+
+            // TutorialClearAir's volume over GameLook's grade (its ACES tonemapper).
+            static Volume Air()
+            {
+                var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                profile.name = "The yard's clear air (trial)";
+                var colour = profile.Add<ColorAdjustments>(false);
+                colour.postExposure.Override(.12f);
+                colour.contrast.Override(30f);
+                colour.saturation.Override(30f);
+                var bloom = profile.Add<Bloom>(false);
+                bloom.intensity.Override(.1f);
+                bloom.threshold.Override(1.35f);
+                bloom.scatter.Override(.45f);
+                profile.Add<Vignette>(false).intensity.Override(0f);
+                var volume = new GameObject("The yard's clear air (GfxTrials)").AddComponent<Volume>();
+                volume.isGlobal = true;
+                volume.priority = 30f;
+                volume.sharedProfile = profile;
+                return volume;
+            }
         }
     }
 }
+#endif

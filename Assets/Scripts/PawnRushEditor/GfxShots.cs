@@ -294,7 +294,7 @@ namespace ChessFight.PawnRush.Editor
                         foreach (var (tuneName, settings) in tunes)
                         {
                             Look(settings);
-                            // fill=1, gloss=.13, bump=0: one thing of a map's own look taken away or given to it (GfxTrials).
+                            // rook=0, fill=1, gloss=.13, bump=0, paint=0, yard=1: one thing of a map's own look taken away or given to it (GfxTrials).
                             GfxTrials.Set(section, settings);
                             // msaa=1, shd=40, casc=2: the pipeline's MSAA and shadows for this look (the game before the
                             // upgrade had MSAA off and 40 m of shadows in 2 cascades; the switch does not touch them).
