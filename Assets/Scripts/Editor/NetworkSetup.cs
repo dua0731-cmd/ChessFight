@@ -154,7 +154,7 @@ namespace ChessFight.Editor
             });
             if (report.summary.result != BuildResult.Succeeded) throw new InvalidOperationException("Network test build failed.");
             // steam_appid.txt is copied next to the exe by SteamAppIdBuildStep, as for every player build (R523).
-            Debug.Log("[ChessFight] Build: " + Path.GetFullPath(path));
+            Debug.Log("[ChessFight] " + (options.HasFlag(BuildOptions.Development) ? "Development" : "Release") + " build: " + Path.GetFullPath(path));
         }
     }
 }
