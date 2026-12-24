@@ -200,5 +200,47 @@
    "ref_q34.jpg"
   ],
   "shape": "Landscape format, 3:2. The wing fills nine tenths of the picture's width."
+ },
+ "fan_front_a": {
+  "prompt": "order_fan_front.txt",
+  "refs": [
+   "ref_closed_front.png",
+   "ref_open_front.png"
+  ],
+  "shape": "Landscape format, 3:2. The wing fills nine tenths of the picture's width."
+ },
+ "fan_front_b": {
+  "prompt": "order_fan_front.txt",
+  "refs": [
+   "ref_closed_front.png",
+   "ref_open_front.png"
+  ],
+  "shape": "Landscape format, 3:2. The wing fills nine tenths of the picture's width."
+ },
+ "fan_front_c": {
+  "prompt": "order_fan_front.txt",
+  "refs": [
+   "ref_closed_front.png",
+   "ref_open_front.png"
+  ],
+  "shape": "Landscape format, 3:2. The wing fills nine tenths of the picture's width."
+ },
+ "fan_back_a": {
+  "prompt": "order_fan_back.txt",
+  "refs": [
+   "ref_fan_front.png",
+   "guide_fan_back.png",
+   "ref_closed_back.png"
+  ],
+  "shape": "Landscape format, 3:2. The wing fills nine tenths of the picture's width."
+ },
+ "fan_back_b": {
+  "prompt": "order_fan_back.txt",
+  "refs": [
+   "ref_fan_front.png",
+   "guide_fan_back.png",
+   "ref_closed_back.png"
+  ],
+  "shape": "Landscape format, 3:2. The wing fills nine tenths of the picture's width."
  }
 }
