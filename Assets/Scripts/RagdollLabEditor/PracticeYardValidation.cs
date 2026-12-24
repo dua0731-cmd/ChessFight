@@ -32,7 +32,7 @@ namespace ChessFight.RagdollLab.Editor
         const string ActiveKey = "ChessFight.R870.Yard.Play", ExitKey = "ChessFight.R870.Yard.Exit",
                      CodeKey = "ChessFight.R870.Yard.Code", EditBadKey = "ChessFight.R870.Yard.EditBad";
         const string Folder = "Logs/PracticeYardValidation", Report = "yard.txt";
-        const float RuntimeLimit = 620f;
+        const float RuntimeLimit = 760f;
 
         static readonly List<string> failures = new List<string>();
         static readonly List<string> errors = new List<string>();
@@ -226,6 +226,13 @@ namespace ChessFight.RagdollLab.Editor
 
         static void Plan()
         {
+            if (OnlySnow)
+            {
+                // R1159: the pieces to try and the snow by themselves (Run-PracticeYard.ps1 -OnlySnow).
+                AddPieceSteps();
+                AddSnowSteps();
+                return;
+            }
             Add("start", 0f, () =>
             {
                 Check("P1 pawn spawned", Pawn != null, Pawn != null ? V(Pawn.Hips.position) : "none");
@@ -837,6 +844,10 @@ namespace ChessFight.RagdollLab.Editor
             AddEmoteSteps();
             // R1135: 꾸미기's rides and sprays (PracticeYardValidation.Ride.cs; the online part in AddNetSteps).
             AddRideSteps();
+            // R1159: the other pieces and the sides to try, and the snowball fight (PracticeYardValidation.Snow.cs; the
+            // online part in AddNetSteps).
+            AddPieceSteps();
+            AddSnowSteps();
             // R895: the online yard (PracticeYardValidation.Net.cs); its last step gives the shared settings back.
             AddNetSteps();
             Add("gave back", 0.3f, () =>

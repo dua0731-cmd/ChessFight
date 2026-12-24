@@ -40,6 +40,8 @@ namespace ChessFight.RagdollLab
             public readonly List<Note> notes = new List<Note>();
             public Color tint;
             public Material look;
+            // R1159: a piece's own look in this clone's colour, for a player who was another piece while it was recorded.
+            public readonly Dictionary<PieceKind, Material> pieceLooks = new Dictionary<PieceKind, Material>();
             public bool awake;
             public float backAt = -1f;
         }
@@ -163,6 +165,7 @@ namespace ChessFight.RagdollLab
                 Destroy(c.made != null ? c.made : c.pawn.gameObject);
             }
             if (c.look != null) Destroy(c.look);
+            foreach (var look in c.pieceLooks.Values) if (look != null) Destroy(look);
         }
 
         // ------------------------------------------------------------------ recording
@@ -345,6 +348,7 @@ namespace ChessFight.RagdollLab
                     for (int i = 0; i < RagdollPawn.Count; i++) scratch.rotations[i] = Quaternion.Slerp(one.rotations[i], two.rotations[i], t);
                 }
                 c.pawn.ApplyNetworkPose(scratch);
+                Colour(c);
                 // Its notes that fall between what was handed over already and a moment ahead of now.
                 foreach (var note in c.notes)
                 {
@@ -356,6 +360,25 @@ namespace ChessFight.RagdollLab
                 }
             }
             heardTo = ahead;
+        }
+
+        // The recorded pose says what piece it was (R1159, YardPieces), and a piece comes in its side's look: back into this
+        // clone's colour, over the piece's own (white) look.
+        static void Colour(Clone c)
+        {
+            var skin = c.pawn.skin;
+            if (skin == null || c.look == null) return;
+            var kind = c.pawn.Piece;
+            Material look = c.look;
+            if (kind != PieceKind.Pawn && !c.pieceLooks.TryGetValue(kind, out look))
+            {
+                var prefab = Resources.Load<GameObject>("PieceModels/PawnRush/" + kind);
+                if (prefab == null) prefab = Resources.Load<GameObject>("PieceModels/" + kind);
+                var drawn = prefab != null ? prefab.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
+                look = drawn != null && drawn.sharedMaterial != null ? new Material(drawn.sharedMaterial) { color = c.tint } : null;
+                c.pieceLooks[kind] = look;
+            }
+            if (look != null && skin.sharedMaterial != look) skin.sharedMaterial = look;
         }
 
         // Taken by an eagle, a clone wakes into a real pawn (a puppet cannot be pulled along); let go, it goes back

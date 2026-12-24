@@ -7578,6 +7578,80 @@ public static class NetworkCoreTests
                 Check(YardPicture.Lag(20, YardPicture.Stamp(19.2)) == SkillLag.MostSeconds && YardPicture.Lag(20, YardPicture.Stamp(18.9)) == 0f, "never past the cap, and none for one over a second old");
                 double wrap = 4294967.296;   // the low 32 bits of a millisecond clock start over
                 Check(Math.Abs(YardPicture.Lag(wrap + 0.05, YardPicture.Stamp(wrap - 0.05)) - SkillLag.Seconds(100, 0)) < 0.0011f, "over the clock's turn"); });
+            // R1159 (user 12-24: "눈을 뭉쳐가지고 눈싸움도 하고", "눈 사이에 몰래 돌을 넣어가지고"): the practice yard's snowballs.
+            Test("R1159 a pair of hands in the snow: the key held packs a ball, held again works a stone into it, a click throws it; let go of too soon there is nothing", () => {
+                const float dt = 1 / 120f;
+                // So many seconds of the same keys; what they brought about, in order.
+                List<SnowStep> Go(ref SnowHands h, float seconds, bool key, bool click = false, bool onSnow = true, bool free = true)
+                {
+                    var came = new List<SnowStep>();
+                    for (int i = 0, n = (int)Math.Round(seconds / dt); i < n; i++) { var step = h.Step(dt, key, click && i == 0, onSnow, free); if (step != SnowStep.None) came.Add(step); }
+                    return came;
+                }
+                bool Only(List<SnowStep> came, params SnowStep[] want) => came.SequenceEqual(want);
+                var hands = new SnowHands();
+                Check(Only(Go(ref hands, 1f, false)) && hands.Phase == SnowPhase.Empty && !hands.TakesClick, "no key: empty hands, and a click is the pawn's dive");
+                Check(Only(Go(ref hands, 1f, true, onSnow: false)) && hands.Phase == SnowPhase.Empty, "no snow under it: nothing");
+                Check(Only(Go(ref hands, .3f, true)) && hands.Phase == SnowPhase.Packing && hands.Kneading && !hands.HasBall && !hands.TakesClick && hands.Share > .5f && hands.Share < .7f, "packing");
+                Check(Only(Go(ref hands, .05f, false)) && hands.Phase == SnowPhase.Empty, "let go of too soon: nothing in the hands");
+                Check(Only(Go(ref hands, SnowRules.PackSeconds + .05f, true), SnowStep.Packed) && hands.Phase == SnowPhase.Ball && hands.HasBall && hands.TakesClick && !hands.Stone, "a ball");
+                Check(Only(Go(ref hands, 3f, true)) && hands.Phase == SnowPhase.Ball && !hands.Stone, "the same press goes on: no stone from it");
+                Go(ref hands, .1f, false);
+                Check(Only(Go(ref hands, .4f, true, onSnow: false)) && hands.Phase == SnowPhase.Hiding && hands.HasBall, "pressed again, off the snow too: a stone on its way in");
+                Go(ref hands, .1f, false);
+                Check(hands.Phase == SnowPhase.Ball && !hands.Stone, "let go of too soon: the ball still, no stone");
+                Check(Only(Go(ref hands, SnowRules.StoneSeconds + .05f, true), SnowStep.StoneIn) && hands.Phase == SnowPhase.Ball && hands.Stone, "a stone in it");
+                Go(ref hands, .1f, false);
+                Check(Only(Go(ref hands, 2f, true)) && hands.Phase == SnowPhase.Ball && hands.Stone, "one is enough");
+                Go(ref hands, .1f, false);
+                bool stone = false;
+                int thrown = 0;
+                for (int i = 0; i < 60; i++)
+                {
+                    var step = hands.Step(dt, false, i == 0, false, true);
+                    if (step == SnowStep.Thrown) { thrown++; stone = hands.Stone; Check(i * dt < SnowRules.ReleaseSeconds + 2 * dt, "it leaves the hand as the arm comes over: " + i * dt); }
+                }
+                Check(thrown == 1 && stone && hands.Phase == SnowPhase.Empty && !hands.Stone && !hands.HasBall, "thrown once, the stone in it, the hands empty again"); });
+            Test("R1159 the hands are needed for something else (a hit, a grab, a skill): a ball falls apart once, a half packed one says nothing; the key still down packs another only when pressed anew after a throw", () => {
+                const float dt = 1 / 120f;
+                var hands = new SnowHands();
+                for (int i = 0; i < 30; i++) hands.Step(dt, true, false, true, true);
+                Check(hands.Phase == SnowPhase.Packing && hands.Step(dt, true, false, true, false) == SnowStep.None && hands.Phase == SnowPhase.Empty, "half packed: gone without a word");
+                for (int i = 0; i < 80; i++) hands.Step(dt, true, false, true, true);
+                Check(hands.Phase == SnowPhase.Ball, "packed");
+                Check(hands.Step(dt, false, false, true, false) == SnowStep.Crumbled && hands.Phase == SnowPhase.Empty && hands.Step(dt, false, false, true, false) == SnowStep.None, "crumbled, once");
+                for (int i = 0; i < 80; i++) hands.Step(dt, true, false, true, true);
+                hands.Step(dt, true, true, true, true);   // the click with the key still down
+                int packed = 0;
+                for (int i = 0; i < 240; i++) if (hands.Step(dt, true, false, true, true) == SnowStep.Packed) packed++;
+                Check(packed == 0 && hands.Phase == SnowPhase.Empty, "the key held on after the throw: no second ball by itself, " + packed);
+                hands.Step(dt, false, false, true, true);
+                for (int i = 0; i < 80; i++) if (hands.Step(dt, true, false, true, true) == SnowStep.Packed) packed++;
+                Check(packed == 1, "pressed anew: another one"); });
+            Test("R1159 a PC that only draws the yard shows the hands it is told of: the time in a phase starts with it, and a thrown ball is out of the hand when it leaves", () => {
+                var hands = new SnowHands();
+                hands.Show(SnowPhase.Packing, false); hands.Run(.2f); hands.Show(SnowPhase.Packing, false); hands.Run(.1f);
+                Check(hands.Phase == SnowPhase.Packing && Math.Abs(hands.Since - .3f) < 1e-5f, "told again of the same: it runs on, " + hands.Since);
+                hands.Show(SnowPhase.Ball, true);
+                Check(hands.Since == 0f && hands.HasBall && hands.Stone, "a ball, its owner's PC told of the stone");
+                hands.Show(SnowPhase.Throwing, true); hands.Run(SnowRules.ReleaseSeconds * .5f);
+                bool still = hands.HasBall; hands.Run(SnowRules.ReleaseSeconds);
+                Check(still && !hands.HasBall, "in the hand until the arm is over");
+                hands.Show(SnowPhase.Empty, false);
+                Check(!hands.HasBall && !hands.Kneading && !hands.TakesClick, "empty"); });
+            Test("R1159 a snowball's arc passes the point it is aimed at, by the flatter of the two ways, and goes as far as it can for one out of reach", () => {
+                const double speed = 16, fall = 12;
+                foreach (double flat in new[] { 1.0, 4.0, 9.0, 15.0, 19.0 })
+                    foreach (double rise in new[] { -5.0, -.7, 0.0, 1.5 })
+                    {
+                        double a = SnowRules.Angle(flat, rise, speed, fall), t = SnowRules.Seconds(flat, a, speed), y = speed * Math.Sin(a) * t - fall * t * t / 2;
+                        // The flatter one: under half way between straight up and the line to the point.
+                        Check(Math.Abs(y - rise) < 1e-6 && a < (Math.PI / 2 + Math.Atan2(rise, flat)) / 2, "at " + flat + " m, " + rise + " m up: " + y + ", angle " + a);
+                    }
+                double far = SnowRules.Angle(40, 0, speed, fall);
+                Check(Math.Abs(far - Math.PI / 4) < 1e-9, "too far on the level: at 45 degrees, " + far);
+                Check(SnowRules.Angle(3, 30, speed, fall) > Math.PI / 4 && SnowRules.Angle(3, 30, speed, fall) < Math.PI / 2, "too high up: steeply");
+                Check(SnowRules.Angle(0, 2, speed, fall) == Math.PI / 2 && SnowRules.Angle(0, -2, speed, fall) == -Math.PI / 2 && SnowRules.Seconds(5, Math.PI / 2, speed) == 0, "straight up and down: no nonsense"); });
             // R504: a next in line that never claimed stopped the walk, and the match ended with healthy players after it.
             Test("Host claims (R504): the one right after a next in line that never claims may pass it over, saying so, two epochs up", () => {
                 var order = new List<ulong> { 2, 3, 4 };

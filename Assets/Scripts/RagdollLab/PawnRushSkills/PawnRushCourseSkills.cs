@@ -404,6 +404,12 @@ namespace ChessFight.RagdollLab
         // 0.14 s; a skill hit is 0.1 - 0.2 over 0.2 - 0.3 s). Nothing is sent: the other players do not hear or feel it.
         const float MashShake = .06f, MashShakeFor = .14f;
 
+        /// <summary>This PC's own view judders, as a struggle click makes it (R1159: a snowball in the practice yard, YardSnow).</summary>
+        public void ShakeView(float amplitude, float seconds)
+        {
+            if (fx != null) fx.ShakeView(amplitude, seconds);
+        }
+
         void Mash()
         {
             var me = Viewer;

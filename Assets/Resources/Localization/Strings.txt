@@ -1445,6 +1445,23 @@ Space나 더블클릭으로 확정	Space or double-click	Space 或双击确认	S
 내리는 중	Getting off	正在下来	Слезаем
 높아서 횃대로 돌아가 내려 줄게요	Too high - flying back to the perch to let you off	太高了，先飞回栖架再放你下来	Слишком высоко — орёл вернётся на насест и высадит вас
 독수리에서 내렸어요	Off the eagle	已从雄鹰上下来	Вы слезли с орла
+# --- R1159: the other pieces, the two sides and the snowball fight in the practice yard (PracticeYard/YardPieces.cs, YardSnow.cs, YardSnow.Look.cs, SettingsWindow; 폰 · 나이트 · 비숍 · 룩 · 퀸 · 킹 are above)
+{0} 키를 누르면 {1} 기물로 바뀝니다	Press {0} to become the {1}	按 {0} 变成{1}	Нажмите {0}, чтобы сменить фигуру: {1}
+지금 {0} 기물입니다	You are the {0} now	你现在是{0}	Сейчас ваша фигура: {0}
+{0} 기물로 바뀌었습니다	You are now the {0}	你变成了{0}	Новая фигура: {0}
+킹 기물로 바뀌었습니다. 아직 스킬과 감정표현은 없습니다.	You are now the King. The King has no skills or emotes yet.	你变成了王。王暂时还没有技能和表情。	Новая фигура: Король. Навыков и эмоций у него пока нет.
+{0} 키를 누르면 흑으로 바뀝니다	Press {0} to switch to Black	按 {0} 变为黑方	Нажмите {0}, чтобы стать чёрной фигурой
+{0} 키를 누르면 백으로 바뀝니다	Press {0} to switch to White	按 {0} 变为白方	Нажмите {0}, чтобы стать белой фигурой
+흑이 되었습니다. 백과 흑은 서로 잡거나 스킬을 쓸 수 있습니다.	You are now Black. White and Black can grab each other and use skills on each other.	你现在是黑方。黑白双方可以互相抓取、互相使用技能。	Теперь вы чёрная фигура. Белые и чёрные могут хватать друг друга и применять друг к другу навыки.
+백이 되었습니다	You are now White	你现在是白方	Теперь вы белая фигура
+눈 뭉치기	Pack a snowball	捏雪球	Слепить снежок
+연습장의 눈 위에서 길게 눌러 눈을 뭉칩니다. 뭉친 뒤 한 번 더 길게 누르면 눈 속에 돌을 숨깁니다.	Hold it on the snow in the Practice Yard to pack a snowball. Hold it again once it is packed to hide a stone inside.	在练习场的雪地上长按可捏雪球。捏好后再长按一次，可在雪球里藏一块石头。	Удерживайте на снегу в тренировочном дворе, чтобы слепить снежок. Когда он готов, удерживайте ещё раз, чтобы спрятать внутри камень.
+{0} 키를 길게 누르면 눈을 뭉칩니다	Hold {0} to pack a snowball	长按 {0} 捏雪球	Удерживайте {0}, чтобы слепить снежок
+{0} 키를 누르면 던집니다. {1} 키를 한 번 더 길게 누르면 눈 속에 돌을 숨깁니다.	Press {0} to throw it. Hold {1} again to hide a stone inside.	按 {0} 扔出雪球。再长按一次 {1}，可在雪球里藏一块石头。	Нажмите {0}, чтобы бросить. Удерживайте {1} ещё раз, чтобы спрятать внутри камень.
+눈 뭉치는 중...	Packing snow...	正在捏雪球...	Лепим снежок...
+돌 숨기는 중...	Hiding a stone...	正在藏石头...	Прячем камень...
+돌을 숨겼습니다. 맞으면 넘어집니다.	The stone is hidden. Whoever it hits falls over.	石头藏好了。被打中的人会摔倒。	Камень спрятан. В кого попадёт, тот упадёт.
+누군가 눈 속에 돌을 숨겼어요!	Someone hid a stone in that snowball!	有人在雪球里藏了石头！	Кто-то спрятал в снежке камень!
 # --- Game/FriendChatWindow.cs, NetworkHudView.FriendChat.cs, Bootstrap/LobbyFriendChat.cs, Network/SteamFriendChat.cs (R862: the friend 1:1 chat)
 대화	Chat	聊天	Чат
 보내기	Send	发送	Отправить

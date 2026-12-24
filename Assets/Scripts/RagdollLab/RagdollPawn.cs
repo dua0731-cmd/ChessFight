@@ -769,6 +769,7 @@ namespace ChessFight.RagdollLab
             bumpCooldown -= dt;
             UpdateStatus(dt);
             UpdateEmote(dt);
+            UpdateSnow(dt);   // the practice yard's snowballs only (R1159, RagdollPawn.Snow.cs)
 
             SenseGround();
             SenseWater(p);
@@ -3036,6 +3037,7 @@ namespace ChessFight.RagdollLab
             SkillPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);   // Pawn Rush skills only
             HookPose(p, ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);
             RopeHangPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);
+            SnowPose(ref armL, ref armR, ref chest, ref head);   // the practice yard only (R1159)
             EmotePose(ref armL, ref armR, ref chest, ref head);
             StatusPose(ref armL, ref armR, ref chest, ref head);
             HangPose(ref armL, ref armR, ref chest, ref thighL, ref thighR, ref footL, ref footR);   // R1131: on the course eagle's legs
