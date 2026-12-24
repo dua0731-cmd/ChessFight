@@ -36,7 +36,7 @@ namespace ChessFight.PawnRush
     //                       basin docks (sluice, barge, jib crane, banners)
     //   zone 3's machines   (sorting_machines_model.py) RcyConveyor and its loads RcyConveyorCrate / RcyConveyorStack;
     //                       RcyStackRow, RcyStackCrate, RcyRowTrolley; the heavy berth's RcySlamGantry, RcySlamChest,
-    //                       RcySlamTrolley; the timber cranes' RcySlewCrane and RcySlewJib; the loft hoists'
+    //                       RcySlamTrolley; the timber cranes' RcySlewCrane, RcySlewJib and RcyCraneRaft; the loft hoists'
     //                       RcyHoistFrame and RcyHoistPalletP / N; the lifting wheel's RcyLiftWheel (DressSortingMachines)
     //   RcyPlatform         zone 4 (platform_model.py, R680): the cliff's marble face over the basin (flush with or set
     //                       back from its collider's face), its coping, the platform's paving, the edge balustrades
@@ -100,7 +100,7 @@ namespace ChessFight.PawnRush
                 group = "3-4 (own frame)/3 Loading and sorting yard",
                 keep = new[]
                 {
-                    "Pool water", "Waterfall", "Foam", "Sluice water", "Sluice foam", "Sluice tunnel", "Hatch tunnel", "Lamp",
+                    "Pool water", "Pond water", "Waterfall", "Foam", "Sluice water", "Sluice foam", "Sluice tunnel", "Hatch tunnel", "Lamp",
                     "Landing edge trim", "Landing trim", "Loft edge", "Loft lip",
                 },
             },
@@ -140,7 +140,8 @@ namespace ChessFight.PawnRush
                 foreach (var r in group.GetComponentsInChildren<Renderer>(true))
                 {
                     // Moving obstacles get their own models (DressMovers); text (signs) always stays.
-                    if (Moving(r) || r.GetComponent<TextMesh>() != null || Kept(r.name, zone.keep)) continue;
+                    // (R1175: a stalled horse too, with every other horse.)
+                    if (Moving(r) || r.GetComponentInParent<MewsHorse>(true) != null || r.GetComponent<TextMesh>() != null || Kept(r.name, zone.keep)) continue;
                     if (zone.only != null && !Kept(r.name, zone.only)) continue;
                     r.enabled = false;
                     hidden++;
@@ -151,6 +152,9 @@ namespace ChessFight.PawnRush
             // The parked carriage in the start court (a picture over its own solid box).
             var parked = root.Find("1 Entrance/Parked carriage/Carriage");
             if (parked != null) DressCarriage(parked);
+            // R1175: the coaches standing in the mews (RoyalCarriageYard.Granaries.cs).
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == "Mews coach") DressCarriage(t.Find("Carriage"));
             Debug.Log("[RoyalCarriageYard] 모델 " + shown + "구역 · 블록아웃 " + hidden + "개 그림 끔(충돌은 그대로)");
             // The castle kit over both gates (and the section's end), in its own textures (RoyalCarriageYard.Castle.cs).
             DressCastle();
@@ -318,16 +322,17 @@ namespace ChessFight.PawnRush
             foreach (var slam in root.GetComponentsInChildren<CargoSlam>(true))
             {
                 hidden += Unpaint(slam, "Beam band", "Slam chain", "Slam circle", "Slam circle rim", "Slam wave", "Slam dust");
-                Ride(slam.transform, "RcySlamGantry");
+                if (!slam.SharesGantry) Ride(slam.transform, "RcySlamGantry");
                 foreach (var chest in slam.GetComponentsInChildren<SlamChest>(true)) Ride(chest.transform, "RcySlamChest");
                 var trolley = slam.transform.Find("Slam trolley");
                 if (trolley != null) RideUnscaled(trolley, "RcySlamTrolley");
             }
             foreach (var crane in root.GetComponentsInChildren<SlewCrane>(true))
             {
-                hidden += Unpaint(crane, "Jib trim", "Jib lamp", "Lantern*", "Slew reach", "Slew sector");
+                hidden += Unpaint(crane, "Jib lamp", "Lantern*", "Raft shadow", "Raft rope");
                 Ride(crane.transform, "RcySlewCrane");
                 foreach (var jib in crane.GetComponentsInChildren<SlewJib>(true)) Ride(jib.transform, "RcySlewJib");
+                foreach (var raft in crane.GetComponentsInChildren<CraneRaft>(true)) Ride(raft.transform, "RcyCraneRaft");
             }
             foreach (var hoist in root.GetComponentsInChildren<PalletHoist>(true))
             {

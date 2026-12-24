@@ -1,5 +1,6 @@
 using System;
 using ChessFight.Gameplay;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -18,10 +19,10 @@ namespace ChessFight.PawnRush
     //   3  Loading and sorting yard       z 82..143   (R659, the whole 52 m: the cargo ramps and the R532 loading yard
     //                                                 between them are gone; R661 a flow of cargo; R662 17 m longer) a
     //                                                 conveyor across the yard to hop over between its loads, a storage
-    //                                                 row whose cranes keep moving the one gap in each half, a field two
-    //                                                 slewing timber cranes sweep with their low loads (hop them), a loft
+    //                                                 row whose cranes keep moving the one gap in each half, a log pond (R1175)
+    //                                                 two timber cranes lay their rafts over as bridges and take up again, a loft
     //                                                 whose two hoist pairs lift pallets to its deck, a second row, the
-    //                                                 heavy berth where a giant chest is set down with a shockwave,
+    //                                                 heavy berths, five gateways a giant chest stamps in each of,
     //                                                 sorting stalls along the walls; then the lifting waterwheel up the
     //                                                 waterfall, as it always was (hold right click), barges and sluices
     //   4  The final gate                 z 143..179  the wheel's landing on the platform (y 8); the gate is pushed
@@ -33,7 +34,7 @@ namespace ChessFight.PawnRush
     // Built from code when the prefab is placed (Awake), like the map test's calibration yard, so the prefab itself is
     // this one component and the numbers below are its Inspector. Every obstacle is its own reusable component
     // (CarriageFleet/RoamingCarriage, HorizontalWaterwheel, StableCharger, CargoConveyor/ConveyorCrate, StackRow/StackCrate,
-    // CargoSlam/SlamChest, SlewCrane/SlewJib, PalletHoist/HoistPallet, VerticalWaterwheel, TimedGate, PushGate;
+    // CargoSlam/SlamChest, SlewCrane/SlewJib/CraneRaft, PalletHoist/HoistPallet, VerticalWaterwheel, TimedGate, PushGate;
     // ChargingCarriage, RotatingCarriageGroup - the centre
     // way's carousel until R532 - CargoChute/RollingCargo - the ramps' cargo until R659 - CraneDrop/CraneCrate - the crane
     // lines until R661 - and TiltingWoodenBridge are not on this map's route)
@@ -129,8 +130,8 @@ namespace ChessFight.PawnRush
 
         // Zone 2, the royal loading and sorting yard (R661, rebuilt as a flow of cargo; the user: "플레이어들을 확실히 방해할
         // 수 있을만한 동선과 장애물 형태"; R662 half again as long, with two new machines): a conveyor across the yard, two
-        // storage rows whose cranes keep moving their gaps, the timber crane field, the loft hoists, the heavy berth where a
-        // giant chest is set down with a shockwave (RoyalCarriageYard.SortingYard.cs).
+        // storage rows whose cranes keep moving their gaps, the log pond the timber cranes bridge, the loft hoists, the heavy
+        // berths' stamping chests (RoyalCarriageYard.SortingYard.cs).
         [Serializable]
         public sealed class SortingYardSettings
         {
@@ -148,22 +149,22 @@ namespace ChessFight.PawnRush
             public float rowCarry = .7f;
             [Tooltip("Push of a stack swinging into a pawn in the gap (m/s), out of the row")]
             public float rowKnockback = 4.5f;
-            [Tooltip("Seconds a timber crane's load rests on its chocks, slews half a turn, and takes to reach full turning "
-                     + "speed (a slew of 6 s with 1 s ramps turns at 36 deg/s, its far end at 6.3 m/s)")]
-            public float craneRest = 1.4f, craneSlew = 6f, craneRamp = 1f;
-            [Tooltip("Push of a timber load (m/s) barely moving, at most (it grows 0.5 per m/s of the load's speed), and the "
-                     + "load's speed (m/s) from which it knocks down")]
-            public float craneKnockback = 2.5f, cranePush = 5.5f, craneKnockdownSpeed = 2f;
+            [Tooltip("Seconds a timber crane's raft lies over the log pond as a bridge, is hoisted (and lowered), and is slewed to "
+                     + "its other dock (a round there and back: twice all of it)")]
+            public float craneDock = (float)SortingYardRules.CraneDock, craneRaise = (float)SortingYardRules.CraneRaise, craneSwing = (float)SortingYardRules.CraneSwing;
+            [Tooltip("Push of a raft coming down onto someone (m/s), to the side they are on")]
+            public float cranePush = 4.5f;
             [Tooltip("Seconds a loft hoist's pallet sits at each end, and takes to move between them (a pair: one down while "
                      + "the other is up)")]
             public float hoistDown = 2.2f, hoistMove = 1.5f;
             [Tooltip("Push of a pallet coming down onto someone (m/s), out of its well")]
             public float hoistPush = 4.5f;
-            [Tooltip("How far the heavy chest's wave runs from its centre (m): its red circle (CP3 stays outside it)")]
-            public float slamRadius = 6f;
-            [Tooltip("Seconds the heavy chest is carried to its berth (circle dim), held over it and lowered on its chains "
-                     + "(circle bright), sits there and is hoisted: a trip of 10.4 s")]
-            public float slamCarry = 2.4f, slamHold = 1f, slamFall = 1.1f, slamSit = 4.5f, slamHoist = 1.4f;
+            [Tooltip("How far a heavy chest's wave runs from its centre (m): its red circle (CP3 stays outside it)")]
+            public float slamRadius = (float)SortingYardRules.BerthRadius;
+            [Tooltip("Seconds a heavy chest hangs still, is held over its gateway (circle bright), drops, lies in it and is hoisted: "
+                     + "a round of 3.4 s, each gateway 0.4 of it behind the one to its west")]
+            public float slamCarry = (float)SortingYardRules.BerthCarry, slamHold = (float)SortingYardRules.BerthHold, slamFall = (float)SortingYardRules.BerthFall,
+                         slamSit = (float)SortingYardRules.BerthSit, slamHoist = (float)SortingYardRules.BerthHoist;
             [Tooltip("Push straight out from the chest (m/s) and how long the wave keeps them down (s)")]
             public float shockPush = 4f, shockKnockdown = 1.3f;
         }
@@ -292,17 +293,22 @@ namespace ChessFight.PawnRush
                 .Configure(new Vector3(3f, 3.2f, 3.4f), "승강대를 타고 다락으로 올라감");
             Place<IntendedGap>(parts, "Loft drop (meant)", new Vector3(2.1f, 1.4f, 140.9f + LaterShift))
                 .Configure(new Vector3(3f, 3.2f, 1.4f), "다락에서 뛰어내림");
+            // R1175: the log pond is crossed on a timber crane's raft (own z 125.6 .. 131.3), the east one's inner dock.
+            Place<IntendedGap>(parts, "Log raft crossing (meant)", new Vector3(6.6f, .5f, 128.45f + LaterShift))
+                .Configure(new Vector3(6f, 3f, 6.6f), "크레인이 놓는 뗏목으로 저수지를 건넘");
             var route = new[]
             {
                 SectionEntry, new Vector3(0f, 0f, -6f), new Vector3(0f, 0f, 1f), new Vector3(0f, 0f, 40f),
                 new Vector3(-4.6f, 0f, CanalZ0 + 4f), new Vector3(-4.6f, 0f, WalkZ1), new Vector3(0f, 0f, CanalZ1 + 2f),
-                // R662: through the crane field to the east inner hoist, up it, along the loft's deck, off its edge.
+                // R1175: over the log pond on the east crane's raft at its inner dock; R662: to the east inner hoist, up it, along
+                // the loft's deck, off its edge.
+                new Vector3(8.2f, 0f, 125.2f + LaterShift), new Vector3(5f, 0f, 131.7f + LaterShift),
                 new Vector3(2.1f, 0f, 134.6f + LaterShift), new Vector3(2.1f, 2.4f, 136.2f + LaterShift), new Vector3(2.1f, 2.4f, 140.4f + LaterShift),
                 new Vector3(2.1f, 0f, 141.2f + LaterShift), new Vector3(0f, 0f, pool - .25f), new Vector3(0f, Top, pool - .25f), new Vector3(0f, Top, landing + .2f),
                 new Vector3(0f, Top, 130f + SortGrow), new Vector3(0f, Top, 152f + SortGrow), new Vector3(0f, Top, 158f + SortGrow),
                 new Vector3(0f, Top - 1f, 160f + SortGrow), SectionExit,
             };
-            var beats = new[] { "1", "1", "1", "1", "2", "2", "3", "3", "3", "3", "3", "3", "3", "4", "4", "4", "4", "4", "4" };
+            var beats = new[] { "1", "1", "1", "1", "2", "2", "3", "3", "3", "3", "3", "3", "3", "3", "3", "4", "4", "4", "4", "4", "4" };
             var path = new GameObject("ProgressPath");
             path.transform.SetParent(parts, false);
             path.AddComponent<ProgressPath>().Configure(route, (Vector3[])route.Clone(), beats);

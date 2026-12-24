@@ -1217,15 +1217,15 @@ J 나이트의 길	J Knight's Path	J 骑士之路	J Путь коня
 방패 수레를 밀어 공격선을 막으세요\n나이트는 끌어내리고 폰은 들이받아 체크를 모두 풉니다	Push shield carts to block attack lines\npull knights down and ram pawns to clear every check	推动盾车挡住攻击线\n把马拉下来、撞开兵，解除所有将军	Толкайте тележки-щиты, чтобы перекрыть линии атаки\nстаскивайте коней и тараньте пешек, чтобы снять все шахи
 점프대에서 Space로 높이 뛰어 상대 기물이 있는 통에 올라서면 그 기물을 잡습니다\n금색 통 둘을 함께 밟으면 물에 잠긴 킹이 떠오릅니다	Jump high with Space on a launch pad and land on a barrel with an enemy piece to catch it\nstep on both gold barrels together to raise the sunken king	在跳台上按 Space 高高跳起，站上有对方棋子的桶即可抓住它\n一起踩两个金色桶，沉在水里的王就会浮起来	Прыгните высоко с трамплина на Space и приземлитесь на бочку с фигурой соперника, чтобы взять её\nвстаньте вместе на обе золотые бочки, чтобы поднять затонувшего короля
 # ===== course signs and 3D words (R753): SignText sweeps the round's TextMesh words through the table; the carriage yard's signs, push gate, mini-game team plaques, the typewriter note; the grab HUD
-1. 짐마차 마당: 돌진하는 마차와 말 피하기	1. Wagon Yard: dodge the charging carts	1. 马车院：躲开冲撞的马车和马	1. Двор повозок: уклоняйтесь от мчащихся телег
+1. 왕실 마차고 마당: 드나드는 마차 피하기	1. Royal Mews: dodge the carriages coming and going	1. 王室马车房：躲开进出的马车	1. Королевские конюшни: уклоняйтесь от карет
 2. 거대 물레방아: 바퀴살 사이 구멍으로 점프 + 다이빙	2. Giant Waterwheel: jump + dive through the gaps	2. 巨型水车：从辐条间的空隙跳跃 + 飞扑	2. Водяное колесо: прыжок + нырок в просветы
 물레방아에 점프해서 매달리기 (우클릭을 누른 채로)	Jump and hang on (hold right click)	跳上水车并抓住（按住右键）	Прыгните и повисните (удерживайте ПКМ)
 2. 거대 물레방아: 멈춘 바퀴 옆 디딤판으로 건너기	2. Giant Waterwheel: cross on the step boards beside the stopped wheel	2. 巨型水车：从停住的水车旁的踏板走过去	2. Водяное колесо: пройдите по мосткам у остановленного колеса
 물레방아 두레박: 멈추면 걸어 들어가 타기	Waterwheel buckets: walk in when one stops	水车吊斗：停下时走进去乘坐	Ковши колеса: заходите, когда ковш остановится
 4. 최종 성문: 우클릭을 누른 채로 밀기	4. Final Gate: hold right click and push	4. 最终城门：按住右键推开	4. Последние ворота: удерживайте ПКМ и толкайте
 3. 왕실 하역 창고: 컨베이어는 짐 사이로, 짐더미 줄은 초록 빈칸으로	3. Loading Depot: conveyors between cargo, green gaps in the rows	3. 王室卸货仓库：从货物之间穿过传送带，货堆行走绿色空位	3. Склад: конвейеры между грузами, ряды по зелёным
-들보 크레인은 넘거나 뒤따라, 승강대는 초록 불에, 궤짝엔 점프	Beam cranes: jump or follow, lifts on green, jump the crates	横梁吊车跳过或跟在后面，升降台绿灯时乘坐，遇到木箱就跳	Краны: прыжок или следом, лифт на зелёный, через ящик прыжок
-목재 크레인: 낮은 들보는 점프, 아니면 지나간 뒤를 따라가기	Timber crane: jump the beam or follow it	木材吊车：跳过低横梁，或跟在它后面走	Кран с брусом: перепрыгните балку или идите за ней
+연못은 크레인 뗏목으로, 승강대는 초록 불에, 궤짝은 올라갈 때 통과	Cross the pond by crane raft, lifts on green, run under rising chests	乘吊车木筏过池塘，升降台等绿灯，木箱升起时通过	Пруд: на плоту крана, лифт на зелёный, под сундуком на подъёме
+목재 크레인: 뗏목이 내려오면 건너기, 타고 옮겨 가도 됨	Timber crane: cross when the raft lands, or ride it over	木材吊车：木筏落下时过去，也可以乘着过去	Кран: переходите по опущенному плоту или катитесь на нём
 도르래 승강대: 초록 불에 타기	Pulley lift: ride on green	滑轮升降台：绿灯时乘坐	Блочный лифт: садитесь на зелёный
 매달린 짐 아래 서지 말 것	Don't stand under hanging loads	不要站在悬挂的货物下面	Не стойте под висящими грузами
 입고	In	入库	Приём

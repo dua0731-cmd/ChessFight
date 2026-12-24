@@ -1030,3 +1030,11 @@ Inspected in Blender (temporary scene, removed afterwards). Stills: stills/rcy_a
 - 내보내기: `rcy_kit` → `entrance_model` · `sorting_model`(RCY_BUILD = False) → `movers_model`(RCY_BUILD_MOVERS = False) → `sorting_machines_model`(RCY_BUILD_MACHINES = False) → `build_sorting_machines(only=["RCY Lift wheel"])` → `export("RCY Lift wheel", "RcyLiftWheel")`, Blender 백그라운드. 모델 전체가 다시 나감(23,752 삼각형); 재질 칸은 전과 같음(`Materials/RcyLiftWheel/RCY_Oak` 그대로).
 - Unity: `DressSortingMachines`가 `Unpaint(wheel)` — 손잡이 · 기둥까지 코드 그림을 끔. 콜라이더(잡기 전용)는 그대로. `RoyalCarriageYard.Fx.cs` `NoGoldEdges`의 `GoldKept`는 그대로(모델이 없을 때를 위해).
 - 확인한 것: Blender 렌더(물레방아 전체 · 손잡이 가까이)만. 컴파일 · Core 229 · 세션 115 통과. **Unity · 사용자 확인 없음.**
+
+## R1175 마차고 · 저수지 · 뗏목 · 하역대 벽 (2026-12-24, 작업 브랜치, 사용자 Unity 확인 전)
+
+- `entrance_model.py`: 곳간의 짐을 빼고 `mews_bay`로 칸을 채움(`MEWS` = 코드의 `MewsBays`: C 마차 · H 말 · W 바퀴 · S 대장간 · Y 건초). 뒷벽의 마차 문 아치 `coach_house`, 바닥의 바퀴 길 `carriage_ways`. 마차와 말은 모델에 없고 `RoyalCarriageYard.Granaries.cs`가 세운다.
+- `sorting_model.py`: `log_pond`(돌 둑 · 고리 · 뜬 통나무), `berth_wall`(상자 벽 · 문틀 다섯). 바닥 판석은 저수지 자리를 비움.
+- `sorting_machines_model.py`: 들보 짐과 받침을 빼고 멍에를 더함. 새 `crane_raft` → `RcyCraneRaft`.
+- 숫자를 바꾸면 `Core/SortingYardRules`와 두 모델 스크립트의 `POND_*` · `BERTH_*`를 같이 고친다.
+- 삼각형: RcyEntrance 287,968(LOD1 143,978), RcySorting 385,638(LOD1 192,816). 마감(z-fighting)은 렌더에서 눈으로만 봤고 표는 다시 굽지 않았다.
