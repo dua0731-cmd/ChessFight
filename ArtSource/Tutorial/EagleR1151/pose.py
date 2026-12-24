@@ -151,15 +151,15 @@ use(G)
 
 # What it shows on its face (R1151, dy 12-23: "표정 기능도 있었으면 좋겠어"): the lids (lid + down over the eye, 62 shut, - wide open), the
 # lower lids (under + up), the brows (brow + the outer end down, browUp mm), the beak (jaw degrees open, mouth mm the corners up),
-# the crest, the eyes' turn.
+# the crest, the eyes' turn, the slant of the upper lids' edges (+ the outer end down, sad; - the inner one, cross).
 FACES = {
     "calm": {},
-    "displeased": {"lid": 32, "under": 10, "brow": -11, "browUp": -12, "mouth": -14, "lookYaw": 24, "lookPitch": -6, "headYaw": -16, "headPitch": 6, "headRoll": 7},
-    "angry": {"lid": 8, "under": 8, "brow": -20, "browUp": -20, "jaw": 22, "mouth": -8, "crest": 26, "headPitch": 5},
-    "happy": {"lid": 12, "under": 24, "brow": 11, "browUp": 18, "jaw": 15, "mouth": 18, "crest": 8, "headPitch": -5, "headRoll": -6},
+    "displeased": {"lid": 34, "under": 16, "slant": -8, "brow": -20, "browUp": -14, "mouth": -20, "lookYaw": 24, "lookPitch": -4, "headYaw": -16, "headPitch": 6, "headRoll": 7},
+    "angry": {"lid": 8, "under": 8, "slant": -10, "brow": -20, "browUp": -20, "jaw": 22, "mouth": -8, "crest": 26, "headPitch": 5},
+    "happy": {"lid": 12, "under": 24, "slant": 6, "brow": 11, "browUp": 18, "jaw": 15, "mouth": 18, "crest": 8, "headPitch": -5, "headRoll": -6},
     "surprised": {"lid": -14, "under": -9, "brow": 5, "browUp": 36, "jaw": 24, "crest": 34, "headPitch": -4},
-    "sleepy": {"lid": 44, "under": 8, "brow": 12, "browUp": 2, "lookPitch": -10, "headPitch": 12, "headRoll": 9},
-    "sorry": {"lid": 12, "under": 6, "brow": 26, "browUp": 14, "mouth": -14, "lookPitch": -16, "headPitch": 13, "crest": -4},
+    "sleepy": {"lid": 44, "under": 8, "slant": 8, "brow": 12, "browUp": -12, "lookPitch": -10, "headPitch": 12, "headRoll": 9},
+    "sorry": {"lid": 30, "slant": 32, "brow": 38, "browUp": 10, "mouth": -18, "lookPitch": 10, "headPitch": 10, "headRoll": 8, "crest": -6},
     "wink": {"lidR": 58, "underR": 16, "browR": -4, "browUpR": -8, "lidL": -4, "browUpL": 18, "mouth": 16, "jaw": 8, "headRoll": -8},
 }
 
@@ -238,10 +238,10 @@ def solve(b, body=None):
     for s, m in (("L", np.array([1.0, 1, 1])), ("R", np.array([-1.0, 1, 1]))):
         out = LEFT if s == "L" else -LEFT
         gz = G.GAZE * m
-        up_ = unit(UP - gz * np.dot(gz, UP))
+        up_, aside = unit(UP - gz * np.dot(gz, UP)), unit(out - gz * np.dot(gz, out))
         put("Eye_" + s, H @ swing(FWD, LEFT, b["lookYaw"]) @ swing(FWD, UP, b["lookPitch"]))
         lid = b["lid"] + b["lid" + s]
-        put("LidUp_" + s, H @ swing(up_, gz, lid * getattr(G, "LID_GAIN", 1.) + getattr(G, "LID_MORE", 0.) * float(smooth(0., 20., lid))))
+        put("LidUp_" + s, H @ swing(aside, -up_, b["slant"] * np.clip((62 - lid) / 20, 0, 1)) @ swing(up_, gz, lid * getattr(G, "LID_GAIN", 1.) + getattr(G, "LID_MORE", 0.) * float(smooth(0., 20., lid))))
         put("LidLo_" + s, H @ swing(-up_, gz, (b["under"] + b["under" + s]) * getattr(G, "UNDER_GAIN", 1.)))
         put("Brow_" + s, H @ swing(UP, out, b["brow"] + b["brow" + s]))          # (+ : the outer end down, a worried brow)
         P["Brow_" + s] = P["Brow_" + s] + H @ (UP * (b["browUp"] + b["browUp" + s]) * .001)
