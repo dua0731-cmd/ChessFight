@@ -155,11 +155,11 @@ use(G)
 FACES = {
     "calm": {},
     "displeased": {"lid": 34, "under": 16, "slant": -8, "brow": -20, "browUp": -14, "mouth": -20, "lookYaw": 24, "lookPitch": -4, "headYaw": -16, "headPitch": 6, "headRoll": 7},
-    "angry": {"lid": 8, "under": 8, "slant": -10, "brow": -20, "browUp": -20, "jaw": 22, "mouth": -8, "crest": 26, "headPitch": 5},
+    "angry": {"lid": 8, "under": 8, "slant": -10, "brow": -20, "browUp": -20, "jaw": 27, "mouth": -8, "crest": 28, "headPitch": -9},
     "happy": {"lid": 12, "under": 24, "slant": 6, "brow": 11, "browUp": 18, "jaw": 15, "mouth": 18, "crest": 8, "headPitch": -5, "headRoll": -6},
     "surprised": {"lid": -14, "under": -9, "brow": 5, "browUp": 36, "jaw": 24, "crest": 34, "headPitch": -4},
     "sleepy": {"lid": 44, "under": 8, "slant": 8, "brow": 12, "browUp": -12, "lookPitch": -10, "headPitch": 12, "headRoll": 9},
-    "sorry": {"lid": 30, "slant": 32, "brow": 38, "browUp": 10, "mouth": -18, "lookPitch": 10, "headPitch": 10, "headRoll": 8, "crest": -6},
+    "sorry": {"lid": 30, "slant": 36, "brow": 46, "browUp": 16, "mouth": -18, "lookPitch": 14, "headPitch": 13, "headRoll": 8, "crest": -6},
     "wink": {"lidR": 58, "underR": 16, "browR": -4, "browUpR": -8, "lidL": -4, "browUpL": 18, "mouth": 16, "jaw": 8, "headRoll": -8},
 }
 

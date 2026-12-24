@@ -29,11 +29,11 @@ namespace ChessFight.Gameplay
             Both(),   // Calm
             Both(lid: 20f, under: 17f, brow: -14f, lift: -14f, crest: 12f, slant: -6f),   // Keen
             Both(lid: 12f, under: 24f, brow: 11f, lift: 18f, corner: 18f, jaw: 15f, crest: 8f, headPitch: -5f, headRoll: -6f, slant: 6f),   // Happy
-            Both(lid: 8f, under: 8f, brow: -20f, lift: -20f, corner: -8f, jaw: 22f, crest: 26f, headPitch: 5f, slant: -10f),   // Angry
+            Both(lid: 8f, under: 8f, brow: -20f, lift: -20f, corner: -8f, jaw: 27f, crest: 28f, headPitch: -9f, slant: -10f),   // Angry
             Both(lid: -14f, under: -9f, brow: 5f, lift: 36f, jaw: 24f, crest: 34f, headPitch: -4f),   // Surprised
             Both(lid: 34f, under: 16f, brow: -20f, lift: -14f, corner: -20f, eyeYaw: -24f, eyePitch: 4f, headYaw: 16f, headPitch: 6f, headRoll: 7f, slant: -8f),   // Displeased
             Both(lid: 44f, under: 8f, brow: 12f, lift: -12f, eyePitch: 10f, headPitch: 12f, headRoll: 9f, slant: 8f),   // Sleepy
-            Both(lid: 30f, brow: 38f, lift: 10f, corner: -18f, crest: -6f, eyePitch: -10f, headPitch: 10f, headRoll: 8f, slant: 32f),   // Sorry
+            Both(lid: 30f, brow: 46f, lift: 16f, corner: -18f, crest: -6f, eyePitch: -14f, headPitch: 13f, headRoll: 8f, slant: 36f),   // Sorry
             Both(lid: 20f, under: 12f, brow: 16f, lift: 12f, corner: -6f, jaw: 11f, crest: 16f),   // Dazed (its eyes roll)
             new[] { -4f, 58f, 0f, 16f, 0f, -4f, 18f, -8f, 16f, 8f, 0f, 0f, 0f, 0f, 0f, -8f, 0f },   // Wink (its right eye)
         };
