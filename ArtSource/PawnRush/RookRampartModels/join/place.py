@@ -21,9 +21,17 @@ import colour as C  # noqa: E402
 import ground as G  # noqa: E402
 import light as L  # noqa: E402
 import outfit as O  # noqa: E402
+import soup as S  # noqa: E402
 
 MOUND = (-30.0, -2.0, 7.5, 16.5, 1.5)  # x0, x1, z0, z1, top; its ramp starts 5 m farther out
-GROUND = {"grass.png": (0.135, 0.230, 0.043), "earth.png": (0.350, 0.225, 0.140)}  # mean colour, linear: the concept's fresh lawn and its earth
+GROUND = dict(  # picture: its mean colour in the game (linear), how strong its light and dark, metres across, how far a look at it turns (radians)
+    grass=((0.168, 0.283, 0.065), 0.9, 2.0, 0.35),  # the concept's fresh lawn once it went through the game's grade, its blades upright
+    earth=((0.370, 0.205, 0.110), 0.7, 5.0, np.pi),
+    ditch=((0.270, 0.215, 0.165), 0.8, 7.0, np.pi),  # the same earth, greyed to rock
+)
+EYE = np.array([0.3, 0.6, 0.1], np.float32)  # how light a colour is to the eye, roughly
+SLOW = (1.0, 38.0)  # the slow light and dark over a wide lawn: the earth picture's own mottling, so many metres across
+BLADES = (0.45, 0.12)  # how far the grass's light tips reach over the earth (metres for a tip twice as light as the mean), how soft that edge is
 VIEWS = {  # eye, what it looks at, field of view, width : height
     "concept": ((-38.5, 2.7, -13.5), (-17.0, 5.6, 17.0), 57, 1.5),  # the picked concept's own place
     "runner": ((-15.0, 2.4, 1.0), (-14.0, 4.4, 17.0), 62, 1.78),  # as a runner sees it
@@ -44,23 +52,36 @@ COVERED = (  # the grey box's own names, without their "RR "
 SEEN = ("siege tower A crew", "siege tower B crew", "treadwheel worker", "rook crane chain", "knight crane cable")  # under a covered name, but still drawn
 
 
+def soft(t):
+    t = np.clip(t, 0, 1)
+    return t * t * (3 - 2 * t)
+
+
 def ground_height(x, z):
-    """the meadow and the bank of earth: soft shoulders, the grey box's top and ramp"""
+    """the meadow and the bank of earth: the grey box's top and ramp, and steep sides a metre wide whose middle keeps to the grey box's edge, a hand to
+    either side of it: heaped earth has no ruled edge"""
     x0, x1, z0, z1, top = MOUND
     ramp = np.clip((z - (z0 - 5)) / 5, 0, 1)
     ramp = ramp - 0.05 * np.sin(ramp * 2 * np.pi)  # rounded foot and shoulder, never more than 8 cm off the ramp
-    s = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))  # noqa: E731
-    side = s((x - x0 + 0.45) / 0.6) * s((x1 + 0.45 - x) / 0.6)  # the bank's steep sides, just outside the grey box's edge
+    stray = lambda k: 0.08 * np.sin(z * 0.8 + k) + 0.05 * np.sin(z * 2.1 + 2 * k)  # noqa: E731
+    side = soft(x - x0 - stray(0.4) + 0.5) * soft(x1 - x - stray(2.1) + 0.5)
     wave = 0.035 * np.sin(x * 0.9 + 1.7 * np.sin(z * 0.6)) + 0.03 * np.sin(z * 1.3 + x * 0.35)
     return top * ramp * side + wave * ramp * side
 
 
 def earth(x, z):
-    """1 on the bank and on the way from the entry to it, 0 on the lawn; ragged at its edge"""
+    """metres to the edge of the bare earth, less than nothing on it: the bank, what slid off it, and the strip between it and the gatehouse"""
     x0, x1, z0, z1, _ = MOUND
-    d = np.maximum(np.maximum(x0 - x, x - x1) - 1.0, np.maximum(z0 - 5.2 - z, z - z1 - 2))  # the bank's steep sides are earth down to their foot
-    d = d + 0.25 * np.sin(x * 1.7 + 0.6 * np.sin(z * 2.1)) + 0.18 * np.sin(z * 2.6 + x)
-    return np.clip(0.5 - d / 0.8, 0, 1)
+    corners = [(x0 - 0.4, z0 - 5), (x1 + 0.2, z0 - 5), (0.9, z0 - 3.1), (2.0, z1 + 2), (x0 - 0.4, z1 + 2)]  # behind the bank it ends under the wall
+    inside, near = -np.inf, np.inf
+    for (a, b), (c, d) in zip(corners, corners[1:] + corners[:1]):
+        u, v = c - a, d - b
+        long = np.hypot(u, v)
+        inside = np.maximum(inside, ((x - a) * v - (z - b) * u) / long)  # to the right of a side is outside
+        t = np.clip(((x - a) * u + (z - b) * v) / long**2, 0, 1)
+        near = np.minimum(near, np.hypot(x - a - t * u, z - b - t * v))
+    d = np.where(inside > 0, near, inside)
+    return d - 0.5 - 0.2 * np.sin(x * 0.55 + 0.8 * np.sin(z * 0.5)) - 0.14 * np.sin(z * 0.9 + x * 0.3) - 0.06 * np.sin(x * 1.9 - z * 1.4)
 
 
 def put(st, q, m):
@@ -72,29 +93,38 @@ def put(st, q, m):
     return len(q)
 
 
-def meadow_picture(folder, x0, x1, z0, z1, w, h, bare=False):
-    """lawn and bank of earth out of the two ordered pictures, without a repeat to be seen, as bright as the game's own ground (GROUND); north is up.
-    bare: earth alone, greyed to rock (the ditch)"""
-
+def ground_picture(folder, name):
+    """one of the two ordered pictures (linear), and what GROUND says of it"""
     from PIL import Image
 
-    def pic(n, mean):
-        c = G.linear(Image.open(os.path.join(folder, n)).convert("RGB"))
-        return c * (np.array(mean) / c.reshape(-1, 3).mean(0)).astype(np.float32)
+    pic = G.linear(Image.open(os.path.join(folder, ("grass" if name == "grass" else "earth") + ".png")).convert("RGB"))
+    return pic, pic.reshape(-1, 3).mean(0), GROUND[name]
 
+
+def meadow_picture(folder, x0, x1, z0, z1, w, h, bare=False):
+    """the lawn and the bank of earth as the game's shader draws them (RR_Ground.shader), in one picture seen from above, north up. bare: the ditch's floor"""
     X, Z = np.meshgrid(x0 + (np.arange(w, dtype=np.float32) + 0.5) * (x1 - x0) / w, z1 - (np.arange(h, dtype=np.float32) + 0.5) * (z1 - z0) / h)
+    px = (x1 - x0) / w
+
+    def look(name, X, Z, seed):
+        pic, mean, (colour, strong, size, turn) = ground_picture(folder, name)
+        c = G.scattered(pic, X, Z, size, turn, px, seed=seed)
+        return (mean + (c - mean) * strong) * (np.array(colour, np.float32) / mean), c @ EYE / (mean @ EYE) - 1
+
     if bare:
-        return G.srgb8(G.scattered(pic("earth.png", (0.27, 0.215, 0.165)), X, Z, 7.0, seed=5))
-    c = G.scattered(pic("grass.png", GROUND["grass.png"]), X, Z, 5.0)
-    k = earth(X, Z)
-    r = np.where(k.max(1) > 0)[0]
-    q = np.where(k.max(0) > 0)[0]
+        return G.srgb8(look("ditch", X, Z, 2)[0])
+    c, high = look("grass", X, Z, 1)
+    pic, mean, _ = ground_picture(folder, "earth")
+    wide = G.shrunk(pic, 32)
+    u, v = X / SLOW[1], Z / SLOW[1]
+    at = lambda u, v: wide[((1 - v % 1) * 32).astype(int).clip(0, 31), (u % 1 * 32).astype(int).clip(0, 31)] @ EYE  # noqa: E731
+    c = c * (1 + ((at(u, v) + at(v * 2.7 + 0.37, u * 2.7 + 0.37)) / (mean @ EYE) - 2) * SLOW[0])[..., None]
+    k = np.clip((-earth(X, Z) - high * BLADES[0]) / BLADES[1] + 0.5, 0, 1)
+    r, q = np.where(k.max(1) > 0)[0], np.where(k.max(0) > 0)[0]
     if len(r):
         a = (slice(r[0], r[-1] + 1), slice(q[0], q[-1] + 1))
-        e = G.scattered(pic("earth.png", GROUND["earth.png"]), X[a], Z[a], 5.0, seed=2)
-        lum = c[a].mean(-1)
-        m = np.clip((k[a] + (lum / lum.mean() - 1) * 0.3 - 0.5) / 0.2 + 0.5, 0, 1)[..., None]
-        c[a] = c[a] * (1 - m) + e * m
+        m = k[a][..., None]
+        c[a] = c[a] * (1 - m) + look("earth", X[a], Z[a], 2)[0] * m
     return G.srgb8(c)
 
 

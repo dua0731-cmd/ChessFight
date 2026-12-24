@@ -585,7 +585,8 @@ class Castle:
     ):
         """one curtain wall: its face from `bottom`, the parapet, the walk, the face to the yard behind it from `inside_bottom`.
         reach: how far the face under the parapet runs on at its two ends, into what stands there. stop: x where the next wall's parapet takes over.
-        gap: x between which there is no parapet at all; bare: x west of which the parapet has no merlons. bent: which end (-1, 1) is bent into a tower"""
+        gap: x between which there is no parapet at all; bare: x west of which the parapet has no merlons. bent: which end (-1, 1) is bent into a tower.
+        bank: earth heaped against the face: how high, and between which metres along the wall nothing under it is seen"""
         length, _ = along(p, q)
         put = lambda s: stand(tucked(s, length if bent > 0 else 0.0, bent), p, q)  # noqa: E731
         e = (np.array(q) - np.array(p)) / length
@@ -593,9 +594,11 @@ class Castle:
         x0, x1 = -min(reach[0], 0.3), length + min(reach[1], 0.3)
         a, b = -reach[0], length + reach[1]
         low = floor - COLLAR
-        if bank:  # the foot roll lies on the bank of earth, a hand deep in it
-            under = m.row("courses", length - 1.6, b, 0.0, bank - FOOT + 0.86) if reach[1] > 1 else None  # where the bank ends beside the gate
-            s = joined([under, m.row("foot", a, b, bank - FOOT + 0.86, FOOT), m.face(a, b, bank + 0.86, low, foot=False, belts=belts)])
+        if bank:  # two rolls like the round towers' own foot: the upper one lies on the bank of earth, a hand deep in it, the lower one shows beside the bank
+            top, earth0, earth1 = bank
+            y = top - FOOT + 0.86
+            under = [Mason(self.kit, seed + 60 + i, close).row("foot", *span, 0.0, y) for i, span in enumerate(((a, earth0), (earth1, b)))]
+            s = joined([m.row("foot", a, b, y, FOOT), m.face(a, b, y + FOOT, low, foot=False, belts=belts), *under])
         else:
             s = m.face(a, b, bottom, low, belts=belts)
         self.add(name, "wall", put(s))
@@ -670,7 +673,7 @@ class Castle:
             # and the wings end inside the round towers, before they would come out of them again
             reach = {"outer W": (0.3, 1.4), "outer E": (1.4, 0.3), "outer W wing": (0.3, -2.5), "outer E wing": (-2.5, 0.3)}[n]
             bent = {"outer W": -1, "outer E": 1}.get(n, 0)
-            bank, stop = (1.5, 34.0) if n == "outer W" else (None, 99.0)
+            bank, stop = ((1.5, 6.8, 33.2), 34.0) if n == "outer W" else (None, 99.0)
             self.curtain(n, p, q, first, 0.0, W1, 11 + i, 0.0, bank=bank, reach=reach, stop=stop, bent=bent)
         # over the gate: the parapet before the trapdoors (from 2 m before it, so that the merlon at its corner is one piece), and the passage's walls
         # under them
@@ -684,7 +687,8 @@ class Castle:
             d = along(a, b)[0]
             self.add("gate passage", "wall", stand(joined([m.face(0, d, 0.0, W1 - 0.25 - COLLAR), m.edge(0, d, W1 - 0.25)]), a, b))
             self.add("gate passage back", "dark", behind(a, b, -1, W1 - 0.3))
-        self.add("gate passage floor", "slabs", flat(-0.3, 15.3, 15.0, 27.3, 0.03, 4.0))
+        self.add("gate passage floor", "slabs", flat(0.1, 14.9, 15.0, 17.0, 0.03, 4.0))  # before the wall no wider than the gate block
+        self.add("gate passage floor", "slabs", flat(-0.3, 15.3, 17.0, 27.3, 0.03, 4.0))
         if self.gate is not None:  # its back reaches into the wall
             g = self.gate
             z = np.where(g.P[:, :, 2] < -11.0, -11.0 + (g.P[:, :, 2] + 11.0) * 1.7, g.P[:, :, 2]).astype(np.float32)
