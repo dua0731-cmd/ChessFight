@@ -1,0 +1,74 @@
+{
+ "back_a": {
+  "prompt": "order_back.txt",
+  "refs": [
+   "ref_front.jpg",
+   "ref_above.jpg",
+   "guide_back.jpg"
+  ],
+  "shape": "Landscape format, 3:2."
+ },
+ "back_b": {
+  "prompt": "order_back.txt",
+  "refs": [
+   "ref_front.jpg",
+   "ref_above.jpg",
+   "guide_back.jpg"
+  ],
+  "shape": "Landscape format, 3:2."
+ },
+ "back_c": {
+  "prompt": "order_back.txt",
+  "refs": [
+   "ref_front.jpg",
+   "ref_above.jpg",
+   "guide_back.jpg"
+  ],
+  "shape": "Landscape format, 3:2."
+ },
+ "left_a": {
+  "prompt": "order_left.txt",
+  "refs": [
+   "ref_front.jpg",
+   "ref_above.jpg",
+   "guide_left.jpg"
+  ],
+  "shape": "Square format, 1:1. The eagle fills about nine tenths of the picture's height."
+ },
+ "left_b": {
+  "prompt": "order_left.txt",
+  "refs": [
+   "ref_front.jpg",
+   "ref_above.jpg",
+   "guide_left.jpg"
+  ],
+  "shape": "Square format, 1:1. The eagle fills about nine tenths of the picture's height."
+ },
+ "left_c": {
+  "prompt": "order_left.txt",
+  "refs": [
+   "ref_front.jpg",
+   "ref_above.jpg",
+   "guide_left.jpg"
+  ],
+  "shape": "Square format, 1:1. The eagle fills about nine tenths of the picture's height."
+ },
+ "q34_a": {
+  "prompt": "order_q34.txt",
+  "refs": [
+   "ref_front.jpg",
+   "ref_above.jpg",
+   "guide_q34.jpg"
+  ],
+  "shape": "Landscape format, 3:2."
+ },
+ "q34_b": {
+  "prompt": "order_q34.txt",
+  "refs": [
+   "ref_front.jpg",
+   "ref_above.jpg",
+   "guide_q34.jpg"
+  ],
+  "shape": "Landscape format, 3:2."
+ }
+}
