@@ -164,6 +164,7 @@ namespace ChessFight.PawnRush
         // the last try of a leg: the drawn models' solid ones passable at WallThrough
         bool wallsSoft;
         readonly Dictionary<int, byte> roomSoft = new Dictionary<int, byte>();
+        readonly Dictionary<int, byte> roomSoftLoose = new Dictionary<int, byte>();
         // (12-24) the smoothed walking line (every SpineStep m before smoothing), metres along it, and the part of it the
         // leg being searched is near (spineLo .. spineHi; -1: none) with its cells' cost
         readonly List<Vector3> spine = new List<Vector3>();
@@ -309,6 +310,11 @@ namespace ChessFight.PawnRush
             // 날기에 부적합하다고 판단되는 경로는 과감히 버리고"; since 12-24 the smoothed line seldom turns back at all).
             var stopPoint = new List<int>();
             int unplanned = route.Unplanned, notes = route.Notes.Count;
+            // (PC check 13) A place on the line the way can come to or leave only through the drawn models or past what moves
+            // - inside the observatory's glass globe, which the walking course goes through - is left out as well, and the legs
+            // round it searched again (a leg searched once is kept for the next rounds: the same ends, the same way).
+            var legs = new Dictionary<(Vector3, Vector3), (List<Vector3> points, int pass, List<string> notes, int unplanned)>();
+            var forced = new List<bool>();
             for (int round = 0; ; round++)
             {
                 route.Unplanned = unplanned;
@@ -317,26 +323,50 @@ namespace ChessFight.PawnRush
                 route.Points.Add(stops[0].hover);
                 stopPoint.Clear();
                 stopPoint.Add(0);
+                forced.Clear();
+                forced.Add(false);
                 for (int i = 1; i < stops.Count; i++)
                 {
-                    var leg = new List<Vector3>();
-                    var search = Leg(stops[i - 1].hover, stops[i].hover, leg, route, stops[i - 1].s, stops[i].s);
-                    while (search.MoveNext()) yield return search.Current;
-                    for (int k = 1; k < leg.Count; k++) route.Points.Add(leg[k]);
+                    var key = (stops[i - 1].hover, stops[i].hover);
+                    if (!legs.TryGetValue(key, out var found))
+                    {
+                        var leg = new List<Vector3>();
+                        var scratch = new CourseEagleRoute { Team = route.Team };
+                        var search = Leg(stops[i - 1].hover, stops[i].hover, leg, scratch, stops[i - 1].s, stops[i].s);
+                        while (search.MoveNext()) yield return search.Current;
+                        legs[key] = found = (leg, scratch.Unplanned > 0 ? 99 : lastPass, new List<string>(scratch.Notes), scratch.Unplanned);
+                    }
+                    route.Unplanned += found.unplanned;
+                    route.Notes.AddRange(found.notes);
+                    for (int k = 1; k < found.points.Count; k++) route.Points.Add(found.points[k]);
                     stopPoint.Add(route.Points.Count - 1);
+                    forced.Add(found.pass >= ForcedPass);
                 }
                 route.Measure();
-                if (round >= MaxTurnBackRounds) break;
+                if (round >= MaxRounds) break;
                 int worst = -1;
-                float worstTurn = TurnBack;
-                for (int i = 1; i < stops.Count - 1; i++)
+                string why = null;
+                for (int i = 1; i < stops.Count && worst < 0; i++)
                 {
-                    float turn = TurnAt(route, stopPoint[i], TurnSpan);
-                    if (turn > worstTurn) { worstTurn = turn; worst = i; }
+                    if (!forced[i]) continue;
+                    int place = i < stops.Count - 1 ? i : i - 1;   // the place it comes to, or (the exit's leg) the one it leaves
+                    if (place <= 0) continue;
+                    worst = place;
+                    why = $"{stops[place].name}: 모델이나 움직이는 것을 지나야만 닿는 곳이라 건너뜀";
+                }
+                if (worst < 0)
+                {
+                    float worstTurn = TurnBack;
+                    for (int i = 1; i < stops.Count - 1; i++)
+                    {
+                        float turn = TurnAt(route, stopPoint[i], TurnSpan);
+                        if (turn > worstTurn) { worstTurn = turn; worst = i; }
+                    }
+                    if (worst >= 0) why = $"{stops[worst].name}: 지나가면 길이 {worstTurn:0}° 되돌아 나가 건너뜀";
                 }
                 if (worst < 0) break;
                 route.Skipped++;
-                skippedNotes.Add($"{stops[worst].name}: 지나가면 길이 {worstTurn:0}° 되돌아 나가 건너뜀");
+                skippedNotes.Add(why);
                 stops.RemoveAt(worst);
             }
             route.Notes.AddRange(skippedNotes);
@@ -545,7 +575,7 @@ namespace ChessFight.PawnRush
         /// (PC check 11 at 95: every corner smooth, but checkpoints of plain corners went too - flights 60 % as long, the banquet
         /// hall's first half skipped - and the user asked for a tour along the walking course; the slow ones were 124 - 178.)</summary>
         const float TurnBack = 115f, TurnSpan = 6f;
-        const int MaxTurnBackRounds = 4;
+        const int MaxRounds = 8;
         readonly List<string> skippedNotes = new List<string>();
 
         // How far the way turns at one of its points (degrees): between where it comes from `span` metres before and where
@@ -567,6 +597,10 @@ namespace ChessFight.PawnRush
 
         struct Node { public float g; public int parent; public bool shut; }
 
+        // The try the last leg was found in (-1: none; Leg's passes).
+        int lastPass = -1;
+        const int ForcedPass = 3;
+
         // What a cell's room costs on top of its length: something to break, a drawn model to pass through (the last try).
         float RoomCost(byte r) => r == 2 ? breakCost : r == 3 ? wallBreakCost : r == 4 ? WallThrough : 0f;
 
@@ -579,16 +613,20 @@ namespace ChessFight.PawnRush
             var nodes = new Dictionary<int, Node>();
             var open = new Heap();
             bool found = false;
-            int popped = 0, passFound = -1;
-            for (int pass = 0; pass < 5 && !found; pass++)
+            int popped = 0;
+            lastPass = -1;
+            // The tries, each less careful: what keeps moving with its margin, without it, only what moves without the clock;
+            // (12-24) the drawn models passable (at WallThrough a cell: what only looks wrong before what knocks a rider
+            // off - PC check 13: the observatory's way went through its turning glass globe with the moving things left out,
+            // and the pawn was caught on the glass); what moves left out; both.
+            for (int pass = 0; pass < 6 && !found; pass++)
             {
-            if (pass >= 1 && pass <= 3 && movers.Count == 0) continue;
-            if (pass == 4 && walls == null) continue;
-            moversOn = pass < 3;
+            if ((pass == 1 || pass == 2 || pass == 4 || pass == 5) && movers.Count == 0) continue;
+            if ((pass == 3 || pass == 5) && walls == null) continue;
+            moversOn = pass < 4;
             moverMargin = pass == 0 ? MoverMargin : 0f;
             bodiesOnly = pass == 2;   // R1131 PC check 3: the library's proximity doors (a body, no Obstacle) still count
-            // 12-24: the last try - no room among the drawn models at all: through them (as before they were seen)
-            wallsSoft = pass == 4;
+            wallsSoft = pass == 3 || pass == 5;
             nodes.Clear();
             open = new Heap();
             start = NearestFree(from); goal = NearestFree(to);
@@ -635,11 +673,11 @@ namespace ChessFight.PawnRush
                 }
                 popped = pops;
             }
-            if (found) passFound = pass;
+            if (found) lastPass = pass;
             if (found && pass == 1) route.Notes.Add($"{from:F0} → {to:F0}: 움직이는 장치의 여유 {MoverMargin} m 없이 지남");
             if (found && pass == 2) route.Notes.Add($"{from:F0} → {to:F0}: 시계로 움직이는 장치를 비켜 갈 길이 없어 장치 곁을 지남(문 같은 것은 비킴)");
-            if (found && pass == 3) route.Notes.Add($"{from:F0} → {to:F0}: 움직이는 것을 비켜 갈 길이 없어 그 곁을 지남");
-            if (found && pass == 4) route.Notes.Add($"{from:F0} → {to:F0}: 그려진 모델 사이에 자리가 없어 모델을 지나감");
+            if (found && pass == 3) route.Notes.Add($"{from:F0} → {to:F0}: 그려진 모델 사이에 자리가 없어 모델을 지나감");
+            if (found && pass >= 4) route.Notes.Add($"{from:F0} → {to:F0}: 움직이는 것을 비켜 갈 길이 없어 그 곁을 지남" + (pass == 5 ? "(모델도 지나감)" : ""));
             }
             if (!found)
             {
@@ -973,7 +1011,7 @@ namespace ChessFight.PawnRush
 
         byte Room(int cell)
         {
-            var map = wallsSoft ? roomSoft : !moversOn ? roomLoose : bodiesOnly ? roomBodies : moverMargin > 0f ? room : roomTight;
+            var map = wallsSoft ? (moversOn ? roomSoft : roomSoftLoose) : !moversOn ? roomLoose : bodiesOnly ? roomBodies : moverMargin > 0f ? room : roomTight;
             if (map.TryGetValue(cell, out byte r)) return r;
             r = RoomAt(Centre(cell));
             map[cell] = r;
