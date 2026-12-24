@@ -54,6 +54,6 @@ Queen of the Hill의 이전 전송 번호는 다른 모드 번호로 재사용�
 1. `GameModes.cs`에 고유 키·표시 이름·설명을 추가한다. 키는 영문 소문자,16자 이하이고 기존 키와 겹치지 않아야 한다.
 2. 준비 전 Scene은 비워 두고 로비에서 플레이 가능으로 표시하지 않는다.
 3. 경기 씬과 필요한 `GameSceneConfig`·캐릭터 권한·승패 처리를 만든다.
-4. `SceneNames`·`EditorBuildSettings`·개발 빌드의 `ShippedScenes`를 맞춘다. 상세는 [SCENES](../Architecture/SCENES.md)다.
+4. `SceneNames`와 `EditorBuildSettings`를 맞춘다(빌드 메뉴도 같은 목록을 쓴다). 상세는 [SCENES](../Architecture/SCENES.md)다.
 5. 모드별 전송 값은 기존 번호와 충돌하지 않게 정하고 Core·세션·실제 경기 검사를 구분한다.
 6. 이 문서와 [사용자 확인 목록](../Network/VALIDATION.md)을 갱신한다. 컴파일·AI 화면 관찰을 사용자 Unity·Steam 확인으로 표시하지 않는다.

@@ -234,7 +234,7 @@ namespace ChessFight.Game
                     var row = Element("rd-player" + (p.Self ? " rd-player-me" : ""), grid);
                     SetIcon(Element("rd-player-icon", row), p.Piece, ours ? 0 : 1);
                     var texts = Element("rd-player-texts", row);
-                    KeepIn(Text(Shown(d, p), "rd-player-name", texts), 138f, 13f, 10f);
+                    KeepIn(Text(Shown(d, p), "rd-player-name", texts), 138f, 14f, 10f);
                     Text(p.Place > 0 ? Loc.F("{0}위 {1}", p.Place, MatchResult.Clock(p.Seconds)) : Loc.T("도착 못 함"), "rd-player-result", texts);
                 }
             }
@@ -277,14 +277,14 @@ namespace ChessFight.Game
             var roster = Element("rd-col rd-col-end", bottom);
             var head = Element("rd-sword-row rd-sword-head", roster);
             Text(Loc.T("명단"), "rd-title rd-sword-who", head);
-            Text(Loc.T("떨어뜨림"), "rd-sword-num rd-title", head);
-            Text(Loc.T("떨어짐"), "rd-sword-num rd-title", head);
+            KeepIn(Text(Loc.T("떨어뜨림"), "rd-sword-num rd-title", head), 66f, 13f, 11f);
+            KeepIn(Text(Loc.T("떨어짐"), "rd-sword-num rd-title", head), 66f, 13f, 11f);
             foreach (var p in d.Players)
             {
                 var row = Element("rd-sword-row" + (p.Self ? " rd-player-me" : p.Ours ? "" : " rd-player-them"), roster);
                 var who = Element("rd-sword-who", row);
                 SetIcon(Element("rd-player-icon", who), p.Piece, p.Ours ? 0 : 1);
-                KeepIn(Text(Shown(d, p), "rd-player-name rd-sword-name", who), 138f, 13f, 10f);
+                KeepIn(Text(Shown(d, p), "rd-player-name rd-sword-name", who), 138f, 14f, 10f);
                 Text(p.Knockouts.ToString(), "rd-sword-num rd-sword-ko", row);
                 Text(p.Falls.ToString(), "rd-sword-num", row);
             }

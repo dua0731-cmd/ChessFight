@@ -1,13 +1,15 @@
 ﻿param(
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
-    [switch]$NoCapture
+    [switch]$NoCapture,
+    [switch]$OnlySnow
 )
 # R870: the matchmaking practice yard's checks on a copy of this project (Run-Tutorial.ps1's way), so the Editor can
 # keep the original open. Brings the copy up to date with this folder (never the copy's own Library), then runs
 # PracticeYardValidation.RunBatch there in batch mode with a graphics device: builds Assets/Scenes/PracticeYard.unity
 # in the copy from its tutorial scene, then plays it - the pawn gets on an eagle, the eagle is flown by the check's keys
 # (no key is pressed), gets off low and high, the yard gives the shared settings back. -NoCapture: no pictures.
+# -OnlySnow: only the pieces to try and the snowball fight, offline (R1159), a minute or two instead of the whole check.
 # Results: <copy>/Logs/PracticeYardValidation (yard.txt, *.png), Unity's log <copy>/Logs/yard_unity.log.
 # The scene built in the copy stays there: build it in the real project with ChessFight > Development > Practice Yard.
 #   ./Tools/Run-PracticeYard.ps1
@@ -37,6 +39,7 @@ New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $unityLog = Join-Path $logs 'yard_unity.log'
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', 'ChessFight.RagdollLab.Editor.PracticeYardValidation.RunBatch')
 if ($NoCapture) { $arguments += '-yardNoCapture' }
+if ($OnlySnow) { $arguments += '-yardOnlySnow' }
 $arguments += @('-logFile', "`"$unityLog`"")
 Write-Host 'Running PracticeYardValidation.RunBatch in Unity (batch mode)...'
 $started = Get-Date

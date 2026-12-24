@@ -30,7 +30,7 @@ QueenOfTheHill 본 장면·스킬 시험·메뉴는 폐기해 제거한다. 과�
 
 `ProjectSettings/EditorBuildSettings.asset`의 활성 장면은 런타임에서 이름으로 로드할 수 있어야 한다. Intro·Lobby·**PawnRush_Round**(R508)·SwordFight·폰 러시 결과 장면과 **이동한 구형 PawnRush_Course01**을 유지한다. 기존 스킬/아레나 장면의 필요한 활성 설정은 별도로 관리한다. 새 구간·미니게임·랩·샌드박스를 정리 편의로 온라인 경기 목록에 추가하지 않는다.
 
-**R508부터** `GameModes.KingRush.Scene` = `SceneNames.PawnRushRound` = **`PawnRush_Round`**다(통신 키 `kingrush` 그대로). 장면이 열리면 `SteamPawnRushLink`가 Start 전에 판을 매치 번호로 짓고(`PawnRushRound.BuildForMatch`), go가 오면 구간 시각을 옮긴다. 구형 `PawnRush_Course01`(`SceneNames.PawnRushCourse01`)은 Prototype 폴더에서 빌드 목록 · `NetworkSetup.ShippedScenes`에 남고, 같은 링크가 `MatchCourse`로 그것도 돌린다(로비는 안 엶).
+**R508부터** `GameModes.KingRush.Scene` = `SceneNames.PawnRushRound` = **`PawnRush_Round`**다(통신 키 `kingrush` 그대로). 장면이 열리면 `SteamPawnRushLink`가 Start 전에 판을 매치 번호로 짓고(`PawnRushRound.BuildForMatch`), go가 오면 구간 시각을 옮긴다. 구형 `PawnRush_Course01`(`SceneNames.PawnRushCourse01`)은 Prototype 폴더에서 빌드 목록에 남고(빌드 메뉴도 이 목록을 그대로 쓴다, R1159), 같은 링크가 `MatchCourse`로 그것도 돌린다(로비는 안 엶).
 
 `PawnRush_Sections`·`PawnRush_MiniGames`·`PawnRush_MapTest`는 오프라인 시험이다. `PawnRush_Round`는 `PawnRush_Sections`를 복사해 `PawnRushRound`(buildOnAwake 끔 · buildOnStart · finishRace)와 `ChessFight Game Root`(`GameSceneConfig` customMatchSimulation · escapeLeavesMatch)를 바꾼 것이다. 구간 시험 장면을 고치면 경기 장면에도 같은 변경이 필요한지 본다.
 

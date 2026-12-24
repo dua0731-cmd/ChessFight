@@ -165,11 +165,11 @@ namespace ChessFight.RagdollLab
 
         // Escaping a grab is a meter, not a physics accident: the clicks fill it, it drains when they stop, and full =
         // free. The grip itself no longer breaks from a thrash (pawnGrabBreakForce is only a safety valve). Two ways to
-        // fill it (R1158, dy 12-24), told apart by struggleByForce:
+        // fill it (R1155, dy 12-24), told apart by struggleByForce:
         //   1  by repulsion: the impulse each click really puts on the body (struggleShake with its bonuses, N s) adds up
         //      until it is more than the hands holding it can bear (struggleGripForce for one captor).
         //   0  by count: every click fills 1 / struggleTaps, times the bonuses, however hard the body is thrown (R1155).
-        [Tunable(GroupAction, "버둥 탈출 방식 (1=반발력 누적, 0=연타 수)")] [Range(0f, 1f)] public float struggleByForce;
+        [Tunable(GroupAction, "버둥 탈출 방식 (1=반발력 누적, 0=연타 수)")] [Range(0f, 1f)] public float struggleByForce = 1f;
         [Tunable(GroupAction, "반발력: 한 명이 버티는 힘 (N·s)")] [Range(200f, 6000f)] public float struggleGripForce = 1700f;
         [Tunable(GroupAction, "반발력: 클릭 한 번 최대 (N·s)")] [Range(20f, 400f)] public float struggleThrowMost = 140f;
         [Tunable(GroupAction, "반발력: 다시 웅크리는 시간 (초, 0=끔)")] [Range(0f, 0.5f)] public float struggleWindUp = 0.15f;

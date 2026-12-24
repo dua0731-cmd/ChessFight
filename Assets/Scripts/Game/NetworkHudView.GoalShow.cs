@@ -59,7 +59,7 @@ namespace ChessFight.Game
             var foot = Element("gb-row", bannerWords);
             bannerKind = Text("", "gb-kind", foot);
             Element("gb-bar", foot);
-            Text(Loc.T("꾸미기에서 보기") + "  ›", "gb-look", foot);
+            Text(Loc.T("상점에서 보기") + "  ›", "gb-look", foot);
             bannerMedal = Element("gb-medal", bannerBody);
             bannerMedal.Add(bannerDisc = GoalMedal.Disc());
             bannerShadow = Element("gb-pic gb-pic-shadow", bannerMedal);

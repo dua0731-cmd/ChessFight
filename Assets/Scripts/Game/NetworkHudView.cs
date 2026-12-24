@@ -188,6 +188,8 @@ namespace ChessFight.Game
             profile = root.Q<Label>("profile"); version = root.Q<Label>("version");
             profileDot = root.Q<VisualElement>("profile-dot");
             toast = root.Q<Label>("toast"); offline = root.Q<VisualElement>("offline");
+            // R1166: names and a friend's message are shown here too, as written, never read as markup.
+            if (toast != null) { toast.enableRichText = false; toast.parseEscapeSequences = false; }
             offlineText = root.Q<Label>("offline-text");
             partyCount = root.Q<Label>("party-count"); partyCode = root.Q<Label>("party-code");
             bots = root.Q<Label>("bots"); botsNote = root.Q<Label>("bots-note");
@@ -230,6 +232,7 @@ namespace ChessFight.Game
                 if (voiceMenu != null && voiceMenuIndex >= 0 &&
                     !(target != null && (target == voiceMenu || voiceMenu.Contains(target) || target.ClassListContains("plate-hit"))))
                     CloseVoiceMenu();
+                if (RulesOpen && !OnRules(target)) ShowRules(false);   // R1161: the same for the ranking's rules
                 // Clicking anywhere but the number field hands focus back, so the
                 // keyboard shortcuts work again.
                 if (code == null) return;
@@ -435,6 +438,7 @@ namespace ChessFight.Game
                 else if (Visible(partyPanel)) { MenuSound.Play(MenuSound.Kind.Close); Close(partyPanel); }
                 else if (ModeSelectOpen) CloseModeSelect(true);   // 돌아가기: back to the lobby
                 else if (RecordDetailOpen) { MenuSound.Play(MenuSound.Kind.Close); CloseRecordDetail(); }   // R742: back to the list
+                else if (RulesOpen) { MenuSound.Play(MenuSound.Kind.Close); ShowRules(false); }   // R1161: back to the ranking
                 else if (nearOpen) { MenuSound.Play(MenuSound.Kind.Close); CloseNear(); }   // R1135: back to 꾸미기 or 도전과제
                 else if (Tab != LobbyTab.Play) { MenuSound.Play(MenuSound.Kind.Tab); SetTab(LobbyTab.Play); }   // R736: back from 기물 도감 · 전적
                 else SettingsWindow.Open();

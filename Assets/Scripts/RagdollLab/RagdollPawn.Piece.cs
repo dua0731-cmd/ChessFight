@@ -182,6 +182,17 @@ namespace ChessFight.RagdollLab
             if (VisualSync != null) VisualSync.ClearPieceLook();
         }
 
+        /// <summary>
+        /// R1159 (the practice yard's black and white, YardPieces): what this one wears as a pawn from now on - at once, or when
+        /// it is a pawn again if it wears another piece's model now (that one's look is its side's, PieceMaterial).
+        /// </summary>
+        public void SetPawnSkin(Material look)
+        {
+            if (skin == null || look == null) return;
+            if (pawnMesh != null) pawnSkinMaterial = look;
+            if (piece == PieceKind.Pawn || pawnMesh == null) skin.sharedMaterial = look;
+        }
+
         // The skin is switched off for the swap so its GPU skinning buffer is made again for the new mesh: swapped
         // while on, a render in the same frame (a capture or a render texture) still has the old mesh's vertex count
         // and Unity stops drawing the skin ("does not match the expected mesh data size and vertex stride").

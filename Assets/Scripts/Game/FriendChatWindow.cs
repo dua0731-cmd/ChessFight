@@ -71,6 +71,7 @@ namespace ChessFight.Game
             if (root == null) return;
             if (ownedPanel != null) ownedPanel.sortingOrder = SortingOrder;
             RuntimePanels.WholeWords(ownedPanel);
+            RuntimePanels.ChatFace(root);   // R1166: no hitch as a line comes
             var sheet = Resources.Load<StyleSheet>("FriendChat");
             if (sheet != null) root.styleSheets.Add(sheet);
             else Debug.LogError("[ChessFight] Resources/FriendChat.uss를 불러오지 못했습니다.");
@@ -90,7 +91,9 @@ namespace ChessFight.Game
             field = root.Q<TextField>("fc-field");
             if (window == null || lines == null || field == null)
             { Debug.LogError("[ChessFight] FriendChatHud.uxml의 이름이 FriendChatWindow와 맞지 않습니다."); window = null; return; }
-            if (nameLabel != null) { nameLabel.enableRichText = false; nameLabel.parseEscapeSequences = false; }
+            // Names are players' own: shown as written, never read as markup (R1166: the line's "○○님에게 보내기" too).
+            foreach (var label in new[] { letter, nameLabel, placeholder, hint })
+                if (label != null) { label.enableRichText = false; label.parseEscapeSequences = false; }
 
             var close = root.Q<Button>("fc-close");
             if (close != null) { close.focusable = false; close.clicked += () => { MenuSound.Play(MenuSound.Kind.Close); Close(); }; }

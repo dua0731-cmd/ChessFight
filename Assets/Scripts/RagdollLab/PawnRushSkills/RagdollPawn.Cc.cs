@@ -334,6 +334,10 @@ namespace ChessFight.RagdollLab
             body.MoveRotation(rotation);
         }
 
+        /// <summary>R1165: the box of this piece's own flat top (<see cref="HoldFlatTop"/>; only on the PC that drives it). To the
+        /// others it is a floor; what looks for the floor under this piece goes past it.</summary>
+        public bool IsOwnFlatTop(Collider c) => flatTop != null && c != null && c.gameObject == flatTop;
+
         /// <summary>Every step before anything else (RagdollPawn.FixedUpdate): a frozen piece keeps exactly its pose and
         /// place, and its clock runs; true while it is held (the step does nothing else).</summary>
         bool FrozenStep(float dt)

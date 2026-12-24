@@ -21,10 +21,9 @@ namespace ChessFight.Game
     // matching, PracticeYardBootstrap fills the card and takes its two buttons.
     //
     // While the mouse is over the matching card the clicks are the card's, not the camera's (GameSettings.PointerTaken).
-    public sealed class PracticeYardHud : MonoBehaviour
+    public sealed partial class PracticeYardHud : MonoBehaviour
     {
         static readonly Color Ink = new Color(.98f, .97f, .94f);
-        static readonly Color Dim = new Color(.78f, .78f, .80f);
         static readonly Color Gold = new Color(1f, .80f, .30f);
         static readonly Color Glass = new Color(.055f, .055f, .075f, .80f);
         static readonly Color Edge = new Color(1f, 1f, 1f, .11f);
@@ -41,16 +40,13 @@ namespace ChessFight.Game
 
         UIDocument document;
         PanelSettings owned;
-        VisualElement root, matchCard, holdBox, holdFill, statusCard, statusTrack, statusFill, toast, askCard, askRow;
+        VisualElement root, holdBox, holdFill, statusCard, statusTrack, statusFill, toast, askCard, askRow;
         Label askTitle;
         Action<int> askChosen;
         bool askOn;
         float askShown;
         int askCount;
-        Label title, clock, modePill, toastText, holdLabel, statusKicker, statusWords, matchHint;
-        VisualElement spinner, doneMark;
-        bool matchShown, matchFound;
-        float spin;
+        Label toastText, holdLabel, statusKicker, statusWords;
         bool taking, built, statusOn, toastOn;
         float noticeUntil = -1f, statusShown, toastShown;
 
@@ -81,85 +77,7 @@ namespace ChessFight.Game
             root.pickingMode = PickingMode.Ignore;
             root.style.unityFont = RuntimePanels.BodyFont;
 
-            // Top middle: the matching card (only in a matching). R907 hung an ebony lacquered tab here and R909 put the
-            // mode's badge and colours in it; R1007 (user 12-05: "매칭 중 연습장을 갔을 때 위에 상단에 나오는 UI를 로비랑
-            // 관련 되게", picked draft A, "폰러쉬 소드 파이트 해") takes the lobby's own matching card (NetworkHud's busy card,
-            // bottom right there) up here instead, so the card seen in the lobby is the card that comes along: the smoked
-            // glass with the thin gold edge (GlassPlate, drawn as the lobby draws it), the gold ring turning (a gold tick
-            // once a match is found), "상대를 찾는 중" in the title face over the time, and the mode - 폰 러쉬 or 소드
-            // 파이트 - in a small gold-edged pill like the lobby's mode badges. No buttons on it (R909: the Esc menu leaves).
-            // The lobby's HUD is laid out at 1280 x 720 and this one at 1920 x 1080: every size here is the lobby's x Lobby.
-            var top = Layer(root);
-            top.style.top = 16 * Lobby; top.style.left = 0; top.style.right = 0;
-            top.style.alignItems = Align.Center;
-            matchCard = new VisualElement { pickingMode = PickingMode.Ignore };
-            matchCard.style.width = 400 * Lobby;
-            matchCard.style.flexDirection = FlexDirection.Row;
-            matchCard.style.alignItems = Align.Center;
-            matchCard.style.paddingLeft = 16 * Lobby; matchCard.style.paddingRight = 16 * Lobby;
-            matchCard.style.paddingTop = 12 * Lobby; matchCard.style.paddingBottom = 12 * Lobby;
-            GlassPlate.On(matchCard, 12f * Lobby).Line = Lobby;
-            // R1007 (2) (user, a picture: "살짝 로비에 있는 색이랑 달라 이건 더 투명하잖아"): in the lobby the card sits on the
-            // screen's right and bottom shades (scrim-right, scrim-bottom - its floor colour at about .5 and .6, some .75
-            // together), so its glass reads darker there; up here over the bright sky it read thin. The same shade under
-            // the glass, inside the card's own rounded edge.
-            matchCard.style.backgroundColor = new Color(16 / 255f, 12 / 255f, 9 / 255f, .75f);
-            Round(matchCard, 12f * Lobby);
-            top.Add(matchCard);
-            // The lobby's spinner (.spinner): a ring, faint, its top quarter bright; turned in Update.
-            spinner = new VisualElement { pickingMode = PickingMode.Ignore };
-            spinner.style.width = 26 * Lobby; spinner.style.height = 26 * Lobby;
-            spinner.style.flexShrink = 0;
-            spinner.style.marginRight = 12 * Lobby;
-            float ring = 4 * Lobby;
-            spinner.style.borderLeftWidth = ring; spinner.style.borderRightWidth = ring;
-            spinner.style.borderTopWidth = ring; spinner.style.borderBottomWidth = ring;
-            var faint = new Color(GlassPlate.Gold.r, GlassPlate.Gold.g, GlassPlate.Gold.b, .16f);
-            spinner.style.borderLeftColor = faint; spinner.style.borderRightColor = faint; spinner.style.borderBottomColor = faint;
-            spinner.style.borderTopColor = new Color(1f, 226 / 255f, 160 / 255f);
-            Round(spinner, 13 * Lobby);
-            matchCard.Add(spinner);
-            // A match found: a gold disc with a dark tick in the ring's place.
-            doneMark = new VisualElement { pickingMode = PickingMode.Ignore };
-            doneMark.style.width = 26 * Lobby; doneMark.style.height = 26 * Lobby;
-            doneMark.style.flexShrink = 0;
-            doneMark.style.marginRight = 12 * Lobby;
-            doneMark.style.backgroundColor = GlassPlate.Gold;
-            Round(doneMark, 13 * Lobby);
-            doneMark.generateVisualContent += DrawTick;
-            doneMark.style.display = DisplayStyle.None;
-            matchCard.Add(doneMark);
-            var words = new VisualElement { pickingMode = PickingMode.Ignore };
-            words.style.flexGrow = 1; words.style.flexShrink = 1; words.style.minWidth = 0;
-            matchCard.Add(words);
-            // .busy-title (the title face, 22) and .busy-sub (12, margin 3) of NetworkHud.uss.
-            title = Text(words, "", Mathf.RoundToInt(22 * Lobby), new Color(1f, 243 / 255f, 218 / 255f), false);
-            title.style.textShadow = new TextShadow { offset = new Vector2(0f, 1.5f), blurRadius = 6f, color = new Color(0f, 0f, 0f, .6f) };
-            RuntimePanels.Display(title);
-            clock = Text(words, "", Mathf.RoundToInt(12 * Lobby), new Color(220 / 255f, 200 / 255f, 172 / 255f), false);
-            clock.style.marginTop = 3 * Lobby;
-            // The mode, as the lobby's mode badges (.rail-badge): gold edge, gold words, round ends.
-            modePill = Text(matchCard, "", Mathf.RoundToInt(12 * Lobby), new Color(1f, 220 / 255f, 149 / 255f), true);
-            modePill.style.flexShrink = 0;
-            modePill.style.marginLeft = 12 * Lobby;
-            modePill.style.paddingLeft = 10 * Lobby; modePill.style.paddingRight = 10 * Lobby;
-            modePill.style.paddingTop = 2 * Lobby; modePill.style.paddingBottom = 3 * Lobby;
-            float pillEdge = Lobby;
-            var pillLine = new Color(GlassPlate.Gold.r, GlassPlate.Gold.g, GlassPlate.Gold.b, .5f);
-            modePill.style.borderLeftWidth = pillEdge; modePill.style.borderRightWidth = pillEdge;
-            modePill.style.borderTopWidth = pillEdge; modePill.style.borderBottomWidth = pillEdge;
-            modePill.style.borderLeftColor = pillLine; modePill.style.borderRightColor = pillLine;
-            modePill.style.borderTopColor = pillLine; modePill.style.borderBottomColor = pillLine;
-            Round(modePill, 9 * Lobby);
-            modePill.style.unityTextAlign = TextAnchor.MiddleCenter;
-            matchCard.style.display = DisplayStyle.None;
-            // R1022 (the user 12-08: "대기열 중 광장 들어가는 것에 대한 친절도"): under the card, one quiet line saying what
-            // happens to the waiting here - the match takes this player along by itself, Esc calls it off.
-            matchHint = Text(top, "", 15, Dim, false);
-            matchHint.style.marginTop = 8;
-            matchHint.style.unityTextAlign = TextAnchor.MiddleCenter;
-            matchHint.style.textShadow = new TextShadow { offset = new Vector2(0f, 1f), blurRadius = 4f, color = new Color(0f, 0f, 0f, .85f) };
-            matchHint.style.display = DisplayStyle.None;
+            BuildMatch(theme);   // top middle (PracticeYardHud.Match.cs)
 
             // Bottom middle, from the top down: the hold bar, the notice, the status card.
             var bottom = Layer(root);
@@ -253,57 +171,12 @@ namespace ChessFight.Game
             built = true;
         }
 
-        /// <summary>The matching card (the bootstrap, every refresh): hidden when shown is false. `modeText` is the mode's
-        /// name in the pill (폰 러쉬, 소드 파이트; empty: no pill), `titleText` the line ("상대를 찾는 중"), `clockText` the
-        /// time under it; `found` puts the gold tick in the turning ring's place; `hintText` the line under the card (R1022).</summary>
-        public void ShowMatch(bool shown, string modeText, string titleText, string clockText, bool found = false, string hintText = null)
-        {
-            if (!built) return;
-            matchShown = shown;
-            matchCard.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
-            // R1022: the line under the card (none: hidden).
-            bool hinted = shown && !string.IsNullOrEmpty(hintText);
-            matchHint.style.display = hinted ? DisplayStyle.Flex : DisplayStyle.None;
-            if (hinted && matchHint.text != hintText) matchHint.text = hintText;
-            if (!shown) return;
-            title.text = titleText ?? "";
-            clock.text = clockText ?? "";
-            modePill.text = modeText ?? "";
-            modePill.style.display = string.IsNullOrEmpty(modeText) ? DisplayStyle.None : DisplayStyle.Flex;
-            if (found != matchFound)
-            {
-                matchFound = found;
-                spinner.style.display = found ? DisplayStyle.None : DisplayStyle.Flex;
-                doneMark.style.display = found ? DisplayStyle.Flex : DisplayStyle.None;
-            }
-        }
-
-        // The lobby's sizes are for a 1280 x 720 panel, this screen's for 1920 x 1080.
-        const float Lobby = 1.5f;
-
-        // The tick on the gold disc (a match is found).
-        static void DrawTick(MeshGenerationContext context)
-        {
-            var r = context.visualElement.layout;
-            float w = r.width, h = r.height;
-            if (float.IsNaN(w) || w <= 2f || h <= 2f) return;
-            var p = context.painter2D;
-            p.strokeColor = new Color(42 / 255f, 28 / 255f, 12 / 255f);
-            p.lineWidth = w * .1f;
-            p.lineCap = LineCap.Round;
-            p.lineJoin = LineJoin.Round;
-            p.BeginPath();
-            p.MoveTo(new Vector2(w * .29f, h * .53f));
-            p.LineTo(new Vector2(w * .45f, h * .69f));
-            p.LineTo(new Vector2(w * .73f, h * .34f));
-            p.Stroke();
-        }
-
         /// <summary>The automatic check's picture of the screen: draws the whole screen into `target` (null: on the
         /// screen again) - a camera picture does not have the UI on it.</summary>
         public void DrawToForTest(RenderTexture target)
         {
             if (owned != null) owned.targetTexture = target;
+            if (matchPanel != null) matchPanel.targetTexture = target;
         }
 
         /// <summary>A short notice over the status card for a few seconds ("" takes it away).</summary>
@@ -396,12 +269,7 @@ namespace ChessFight.Game
             if (!built) return;
             if (noticeUntil >= 0f && Time.unscaledTime >= noticeUntil) { toastOn = false; noticeUntil = -1f; }
             float dt = Time.unscaledDeltaTime;
-            // The matching card's ring turns once a second, as the lobby's does.
-            if (matchShown && !matchFound)
-            {
-                spin = (spin + dt * 360f) % 360f;
-                spinner.style.rotate = new StyleRotate(new Rotate(new Angle(spin, AngleUnit.Degree)));
-            }
+            StepMatch();
             statusShown = Ease(statusCard, statusShown, statusOn, dt);
             askShown = Ease(askCard, askShown, askOn, dt);
             if (askOn && !GameMenu.IsOpen && !SettingsWindow.IsOpen && !ChatBox.KeysHeld)
@@ -512,6 +380,8 @@ namespace ChessFight.Game
             if (taking || askOn) GameSettings.PointerTaken = false;
             if (Current == this) { Current = null; Riding = false; }
             if (owned != null) Destroy(owned);
+            if (matchHost != null) Destroy(matchHost);
+            if (matchPanel != null) Destroy(matchPanel);
         }
     }
 }

@@ -9,26 +9,26 @@ namespace ChessFight.Game
     // through the grand stair hall, the royal water garden, the grand banquet hall and the royal observatory, joined end to end so that it goes round without
     // a seam (StreamingAssets/ModeRush.mp4, 60 frames a second, no sound; only the band the card shows). Whoever shows it says so every frame (Show): unasked for a moment it
     // stands still, unasked for longer it is let go - nothing is decoded in a match.
-    // 소드 파이트's (R1146, ModeSword.mp4): sword fights drawn in Blender with the game's pieces (ArtSource/Lobby/SwordFilm). One mode's plays at
-    // a time: asked for the other's, the first is let go. Its file is two fights one after the other, dissolved into each other at both
-    // joins (band.py): they take turns, and which comes first is a toss each time the film is opened (the user 2026-12-23: "번갈아 넣게 해 무작위로").
+    // 소드 파이트's (R1146, ModeSwordFights.mp4): sword fights drawn in Blender with the game's pieces (ArtSource/Lobby/SwordFilm). One mode's plays at
+    // a time: asked for the other's, the first is let go. Its file is four fights one after the other (R1170: the third and the fourth), each
+    // dissolved into the next and the last into the first (band.py): they take turns, and which comes first is a toss each time the film is opened (the user 2026-12-23: "번갈아 넣게 해 무작위로").
     // Until its first frame, when it cannot play, and with 화면 흔들림 줄이기, its first frame as a picture (ModeRush.jpg) stands there.
     // The card is smaller than the film, so each picture is kept with its smaller copies (mips): without them thin lines crawl.
     [DisallowMultipleComponent]
     public sealed class ModeFilm : MonoBehaviour
     {
-        public const string Video = "ModeRush.mp4", Still = "ModeRush.jpg", SwordVideo = "ModeSword.mp4";
-        const string SwordStill = "ModeSword.jpg", SwordStill2 = "ModeSword2.jpg";
-        const int SecondFight = 725;   // its first frame in the file (band.py prints it)
-        const float PauseAfter = .4f, LetGoAfter = 6f;
+        public const string Video = "ModeRush.mp4", Still = "ModeRush.jpg", SwordVideo = "ModeSwordFights.mp4";
+        static readonly int[] Fights = { 0, 725, 1439, 2147 };   // each fight's first frame in the file (band.py prints them)
+        const float PauseAfter = .4f, LetGoAfter = 6f, StuckAfter = 1f;
+        const int StuckTimes = 4;
         const int PauseAfterFrames = 3;   // one long frame is not a card put away
         public const float Sharpen = -.5f;   // the mips alone are a little soft
 
         // The picture that stands there until the film runs: the first frame of the fight that will come first.
-        public static string SwordPicture => second ? SwordStill2 : SwordStill;
+        public static string SwordPicture => fight == 0 ? "ModeSword.jpg" : "ModeSword" + (fight + 1) + ".jpg";
 
         static readonly System.Random toss = new System.Random();   // its own: a match's draws are not touched
-        static bool second = toss.Next(2) == 1;   // the second fight comes first; tossed again when the film is let go
+        static int fight = toss.Next(Fights.Length);   // the one that comes first; tossed again when the film is let go
 
         static ModeFilm current;
         static readonly HashSet<string> broken = new HashSet<string>();   // once this run: not tried again every frame
@@ -37,7 +37,10 @@ namespace ChessFight.Game
         RenderTexture frame;
         float asked;
         int askedFrame;
-        bool running;
+        bool running, again;   // again: opened anew because it stuck, with the same fight
+        static int stuck;   // times this run
+        long stoodAt = -1;
+        float stood;
         int from;   // the frame it begins with
         string file;
 
@@ -85,17 +88,29 @@ namespace ChessFight.Game
                 Debug.LogWarning("[ChessFight] 모드 카드 영상을 재생하지 못해 정지 그림을 씁니다: " + message);
                 Destroy(gameObject);
             };
-            from = file == SwordVideo && second ? SecondFight : 0;
-            if (from == 0) { player.Play(); return; }
-            player.seekCompleted += Begin;
-            player.prepareCompleted += p => p.frame = from;
-            player.Prepare();
+            from = file == SwordVideo ? Fights[fight] : 0;
+            // It plays first and then goes there: sent there before it played, it now and then stood still for good, "playing" (12-24).
+            if (from > 0) player.started += Go;
+            player.Play();
         }
 
-        void Begin(VideoPlayer p)
+        void Go(VideoPlayer p)
         {
-            p.seekCompleted -= Begin;
-            p.Play();
+            p.started -= Go;   // once: it starts again after every pause
+            p.frame = from;
+        }
+
+        // The player says it plays, but its picture stands: opened again, and after a few times the still one is kept.
+        bool Stuck()
+        {
+            if (!player.isPrepared || !player.isPlaying || player.frame != stoodAt) { stoodAt = player.frame; stood = 0f; return false; }
+            stood += Mathf.Min(Time.unscaledDeltaTime, .1f);   // one long frame is not it
+            if (stood < StuckAfter) return false;
+            if (++stuck >= StuckTimes) broken.Add(file);
+            Debug.LogWarning("[ChessFight] 모드 카드 영상이 " + stoodAt + "번 장에서 멈춰 " + (stuck >= StuckTimes ? "정지 그림을 씁니다." : "다시 엽니다."));
+            again = true;
+            Destroy(gameObject);
+            return true;
         }
 
         // The player's picture into ours, with its mips.
@@ -103,7 +118,7 @@ namespace ChessFight.Game
         {
             var now = player.texture;
             if (now == null || player.frame < 0 || (running && !player.isPlaying)) return;
-            if (!running && player.frame < from) return;   // not there yet: the other fight's first picture would flash
+            if (!running && player.frame < from) return;   // not there yet: another fight's picture would flash
             if (frame == null)
             {
                 frame = new RenderTexture(now.width, now.height, 0, RenderTextureFormat.ARGB32)
@@ -124,6 +139,7 @@ namespace ChessFight.Game
         {
             float quiet = Time.unscaledTime - asked;
             if (quiet > LetGoAfter) { Destroy(gameObject); return; }
+            if (Stuck()) return;
             if (!running) return;
             if (quiet > PauseAfter && Time.frameCount - askedFrame > PauseAfterFrames) { if (player.isPlaying) player.Pause(); }
             else if (!player.isPlaying) player.Play();
@@ -132,7 +148,7 @@ namespace ChessFight.Game
         void OnDestroy()
         {
             if (current == this) current = null;
-            if (file == SwordVideo) second = toss.Next(2) == 1;
+            if (file == SwordVideo && !again) fight = toss.Next(Fights.Length);
             if (frame == null) return;
             frame.Release();
             Destroy(frame);
