@@ -102,6 +102,14 @@ PARTS = {
         text="Draw one wing of a carved wooden toy eagle seen END-ON, FROM ITS TIP, for a 3D modeller's turnaround.\n\n" + ONE_WING.replace("Image 2", "Image 3")
         + "\nTHE CAMERA. Image 1 is the same wing seen straight from the front; the camera now stands to the right of Image 1 and looks along the wing from its tip toward its shoulder, level, without perspective. The wing's front face is at the LEFT edge of what one sees, its back face at the RIGHT edge, its thick upper edge on top.\n\nWHAT THIS VIEW SHOWS. Only a narrow, upright shape, about five times as tall as it is thick: the rounded ends of the outer flight feathers, one below the other like the ends of flat boards standing on edge, the topmost feather highest, each a little further back than the one above it, and behind them, a little wider, the smooth rounded shoulder part. In Image 2 the same stack of feather ends can be seen in front of the eagle's shoulder; draw it alone, about a third thinner than it is there, and with rounded, not square, feather ends.\n\n" + STYLE,
         refs=("ref_wing_front.jpg", "ref_left.jpg", "ref_q34.jpg"), shape="Portrait format, 2:3. The wing fills about eight tenths of the picture's height."),
+    # dy, 12-24: "근데 날개는 깃털 하나하나 해야 하는 거 아니야? 그래야 자연스러운 거 아니야?" The flight feathers are to move one by one, so
+    # they are drawn (and come out in 3D) fanned apart; the rig closes them again to the approved wing.
+    "wing_open": dict(
+        text="Repaint Image 1 with its flight feathers FANNED OPEN. Image 1 is one wing of a carved wooden toy eagle seen straight from the front, its shoulder end at the left, its finger-like tips at the right. Image 2 shows the whole eagle it belongs to, for the forms and the finish.\n\n"
+        "WHAT CHANGES. The long flight feathers of the lowest layer are spread like the fingers of an open hand, as an eagle spreads them when it soars. There are ten of them. Between each two neighbours there is now a clear, clean gap of pure white background, a narrow wedge that begins at the scalloped edge of the feather row above them and gets wider toward the tips. The gaps are widest between the outer six feathers and narrow, but still open and white, between the inner four. No flight feather touches or overlaps another one anywhere outside the row above it. The topmost feather goes on straight to the right in line with the upper edge of the wing; each next one points a little further down, the innermost one straight down.\n\n"
+        "WHAT STAYS. The two upper layers exactly as in Image 1: the long smooth shoulder part with its scalloped lower edge and, under it, the one row of broad scallop feathers; both cover the roots of the flight feathers. Each flight feather keeps its length, its width and its form: one thick, solid, smooth board of wood with parallel sides, a rounded tip and one shallow line along its middle. The shoulder end at the left is a smooth, closed, rounded end of the same brown wood: no hole, no peg, no cut surface.\n\n"
+        "THE CAMERA. As in Image 1: straight in front of the wing's broad face, level, without perspective.\n\n" + STYLE,
+        refs=("ref_wing_front.jpg", "ref_q34.jpg"), shape="Landscape format, 3:2. The wing fills nine tenths of the picture's width."),
 }
 
 
@@ -109,7 +117,7 @@ def part(name):
     return PARTS[name]["text"] + RULES.replace("One single picture with one single eagle.", "One single picture with one single object.").replace("the whole eagle is inside", "the whole object is inside")
 
 
-TAKES = {"back": 3, "left": 3, "q34": 2, "body_front": 3, "body_left": 2, "body_back": 2, "wing_front": 2, "wing_back": 2, "wing_tip": 2}
+TAKES = {"back": 3, "left": 3, "q34": 2, "body_front": 3, "body_left": 2, "body_back": 2, "wing_front": 2, "wing_back": 2, "wing_tip": 2, "wing_open": 3}
 
 
 def order(view):

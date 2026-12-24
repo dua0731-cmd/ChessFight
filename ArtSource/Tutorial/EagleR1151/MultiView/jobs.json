@@ -176,5 +176,29 @@
    "ref_q34.jpg"
   ],
   "shape": "Portrait format, 2:3. The wing fills about eight tenths of the picture's height."
+ },
+ "wing_open_a": {
+  "prompt": "order_wing_open.txt",
+  "refs": [
+   "ref_wing_front.jpg",
+   "ref_q34.jpg"
+  ],
+  "shape": "Landscape format, 3:2. The wing fills nine tenths of the picture's width."
+ },
+ "wing_open_b": {
+  "prompt": "order_wing_open.txt",
+  "refs": [
+   "ref_wing_front.jpg",
+   "ref_q34.jpg"
+  ],
+  "shape": "Landscape format, 3:2. The wing fills nine tenths of the picture's width."
+ },
+ "wing_open_c": {
+  "prompt": "order_wing_open.txt",
+  "refs": [
+   "ref_wing_front.jpg",
+   "ref_q34.jpg"
+  ],
+  "shape": "Landscape format, 3:2. The wing fills nine tenths of the picture's width."
  }
 }
