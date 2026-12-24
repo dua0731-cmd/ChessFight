@@ -188,9 +188,10 @@ namespace ChessFight.PawnRush
 
         /// <summary>
         /// Drawn for this frame: its middle at `pos` moving at `vel`; `face`: which way to look when it is slow (its pawn,
-        /// the way on); carrying: the legs drawn round what they hold; scale: coming into sight and going.
+        /// the way on); carrying: the legs drawn round what they hold; scale: coming into sight and going; narrow (0..1): how
+        /// near something is to its sides - the wings drawn in through a gap, gliding (R1131 (7)).
         /// </summary>
-        public void Fly(Vector3 pos, Vector3 vel, Vector3 face, bool carrying, float scale, float dt)
+        public void Fly(Vector3 pos, Vector3 vel, Vector3 face, bool carrying, float scale, float dt, float narrow = 0f)
         {
             if (!primed) Prime(vel, face);
             voice.transform.position = pos;
@@ -232,8 +233,10 @@ namespace ChessFight.PawnRush
             float now = cycle < .22f ? Mathf.Sin(cycle / .22f * Mathf.PI) : 0f;
             float flapWant = Mathf.Clamp01(Mathf.Max(Mathf.Max(hover * 1.2f, up * 1.4f), Mathf.Max(effortNow * 1.3f, Mathf.Max(carrying ? .38f : 0f, .75f * now))));
             if (down > .3f) flapWant *= 1f - down;   // coming down it glides
-            flapNow = Mathf.MoveTowards(flapNow, flapWant, 1.4f * dt);
-            tuckNow = Mathf.MoveTowards(tuckNow, down * fast * .35f, .8f * dt);
+            flapWant *= 1f - .75f * narrow;            // and through a gap, the wings drawn in
+            flapNow = Mathf.MoveTowards(flapNow, flapWant, (1.4f + 3f * narrow) * dt);
+            float tuckWant = Mathf.Max(down * fast * .35f, narrow);
+            tuckNow = Mathf.MoveTowards(tuckNow, tuckWant, (tuckWant > tuckNow ? .8f + 3.5f * narrow : .8f) * dt);
 
             // (R1151, dy 12-23: a bird this big beats slowly)
             beatPhase += dt * (Mathf.Lerp(1.3f, 2.2f, hover) + .45f * effortNow + (carrying ? .15f : 0f));
