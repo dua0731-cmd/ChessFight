@@ -57,14 +57,14 @@ namespace ChessFight.RagdollLab
         /// The piece's mesh drawn to its height over <paramref name="pawn"/> (shared between pawns; the asset itself is never
         /// changed) and the factor it was scaled by. Without a pawn mesh to measure against, the mesh as it is.
         /// </summary>
-        Mesh PieceMeshAtHeight(Mesh look, Mesh pawn, out float scale)
+        public Mesh PieceMeshAtHeight(PieceKind kind, Mesh look, Mesh pawn, out float scale)
         {
             scale = 1f;
             if (look == null || pawn == null || skin == null) return look;
             float pawnHeight = MeshHeight(pawn, out _);
             float pieceHeight = MeshHeight(look, out Vector3 ground);
             if (pawnHeight < 0.1f || pieceHeight < 0.1f) return look;
-            scale = PieceHeightOverPawn(piece) * pawnHeight / pieceHeight;
+            scale = PieceHeightOverPawn(kind) * pawnHeight / pieceHeight;
             drawnRise = Mathf.Max(0f, pieceHeight * scale - pawnHeight);
             if (Mathf.Abs(scale - 1f) < 0.005f) { scale = 1f; return look; }
             var key = (look, Mathf.RoundToInt(scale * 1000f));

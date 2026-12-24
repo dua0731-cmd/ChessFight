@@ -132,7 +132,7 @@ namespace ChessFight.RagdollLab
                 pawnSkinMaterial = skin.sharedMaterial;
             }
             // R668: drawn to its height over the pawn (RagdollPawn.PieceScale.cs), marks and all.
-            SwapSkinMesh(PieceMeshAtHeight(look.sharedMesh, pawnMesh, out float scale));
+            SwapSkinMesh(PieceMeshAtHeight(piece, look.sharedMesh, pawnMesh, out float scale));
             skin.sharedMaterial = PieceMaterial(look.sharedMaterial);
             if (VisualSync != null) VisualSync.SetPieceLook(look.transform, scale);
             return true;

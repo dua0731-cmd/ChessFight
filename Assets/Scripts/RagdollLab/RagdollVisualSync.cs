@@ -246,7 +246,8 @@ namespace ChessFight.RagdollLab
         {
             var bodies = pawn.bodies;
             Quaternion chest = bodies[(int)BodyId.Chest].transform.rotation;
-            // Reaching arms (a dive) and one that somebody may be pulling at stay where their bodies are.
+            // Reaching arms (a dive), one that somebody may be pulling at, and one that holds a sword or strikes a pose
+            // stay where their bodies are.
             float limp = pawn.Diving || pawn.BeingHeld ? 0f : 1f - pawn.StateFactor;
             loose = Mathf.MoveTowards(loose, limp, Time.deltaTime / LooseEase);
             for (int i = 0; i < entries.Length; i++)
@@ -262,7 +263,8 @@ namespace ChessFight.RagdollLab
                     float outward = Mathf.Sign(restInParent[i].x);
                     Vector3 way = Quaternion.Inverse(chest) * (a.rotation * new Vector3(outward, 0f, 0f));
                     unroll[side] = Unroll(Quaternion.Inverse(chest * armRest[i]) * a.rotation);
-                    aside[side] = chest * OutOfBody(way, outward, loose) * Quaternion.Inverse(chest);
+                    float free = side == 0 ? pawn.LeftArmShare : pawn.RightArmFree ? 1f : 0f;
+                    aside[side] = chest * OutOfBody(way, outward, loose * (1f - free)) * Quaternion.Inverse(chest);
                     shoulder[side] = a.position;
                     stretch[i].SetPositionAndRotation(a.position, aside[side] * a.rotation * unroll[side]);
                     stretch[i].localScale = new Vector3(k, 1f, 1f);
