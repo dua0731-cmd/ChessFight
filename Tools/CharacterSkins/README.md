@@ -1,4 +1,4 @@
-# Tools/CharacterSkins: 폰과 비숍의 몸 (R1161)
+# Tools/CharacterSkins: 폰과 비숍의 몸 (R1163)
 
 폰과 비숍의 몸을 숫자와 규칙으로 만들어 게임의 FBX 파일에 끼워 넣는다. 팔과 장화가 몸통에서 이어져 나오는 **한 장의 살**이라, 넘어지거나 매달려도 관절에서 조각이 튀어나오지 않는다. 뼈대, 감정표현의 움직임, 소품은 파일에서 한 바이트도 바꾸지 않는다.
 
@@ -34,7 +34,7 @@
 
 ## 알아 둘 것
 
-- 팔에는 끝을 막는 조각이 없다. 대신 `RagdollVisualSync`가 팔이 **제 축으로 도는 것만** 빼고 그린다(`Unroll`). 이것이 없으면 넘어질 때 어깨 살이 비틀린다.
+- 팔에는 끝을 막는 조각이 없다. 대신 `RagdollVisualSync`가 팔이 제 축으로 도는 것을 빼고(`Unroll`), 쓰러진 폰의 팔은 몸 겉에 얹어 그린다(`OutOfBody`). 이 둘이 없으면 넘어질 때 어깨 살이 비틀리거나 움푹 들어간다. 자세한 것은 [RAGDOLL "이어진 살"](../../Docs/Player/RAGDOLL.md).
 - `Tools/PieceRig/rig_pawnrush.py`는 이제 킹, 퀸, 룩, 나이트만 만든다.
 - `ArtSource/Emotes/Pawn`과 `ArtSource/Emotes/Bishop`의 스크립트는 떨어진 조각으로 된 옛 몸을 읽는다. 감정표현을 거기서 다시 만들려면 이 작업 앞의 커밋에서 옛 `Bishop_Rigged_PawnRush.fbx`를 꺼내 쓰고(폰은 `Pawn.fbx`가 그대로라 그냥 된다), 만든 뒤 `make.py`를 돌린다.
 - 되돌리려면 이 작업 앞의 커밋에서 FBX들을 꺼내고 `PawnSkin.fbx`를 지운 뒤 **Rebuild Pawn + Scene**과 다시 굽기를 한다.

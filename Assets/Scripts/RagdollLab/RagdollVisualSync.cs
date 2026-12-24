@@ -135,7 +135,7 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>
-        /// R1161: what takes the roll out of an arm that has turned by <paramref name="turn"/> from its rest pose, in the arm
+        /// R1163: what takes the roll out of an arm that has turned by <paramref name="turn"/> from its rest pose, in the arm
         /// body's own space. The arm joints are free, so in a fall an arm rolls about the line it lies on, half a turn and
         /// more. Sleeve, cuff and mitten are round about that line: a roll never shows on them, but the skin of a body that
         /// runs over into its arms is wrung by it at the shoulder. So arm and hand are drawn pointing where their bodies
@@ -152,7 +152,7 @@ namespace ChessFight.RagdollLab
         const float LooseUpDown = 55f, LooseFrontBack = 115f, LooseEase = .15f;
 
         /// <summary>
-        /// R1161: the turn that lays a limp arm on the body, for one that points along <paramref name="way"/> (the chest's space;
+        /// R1163: the turn that lays a limp arm on the body, for one that points along <paramref name="way"/> (the chest's space;
         /// <paramref name="outward"/>: -1 left, 1 right). A pawn's own parts pass through one another and the arm joints are
         /// free, so for a good part of every fall an arm hung inside the body: it was gone, or its cut end or its mitten came
         /// out somewhere else, and a skin that runs over into its arms was sucked in after it. The deeper the arm goes, the

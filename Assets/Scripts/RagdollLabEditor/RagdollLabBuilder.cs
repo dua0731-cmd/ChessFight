@@ -51,7 +51,7 @@ namespace ChessFight.RagdollLab.Editor
             var materials = BuildMaterials();
             var tuning = BuildTuning();
             var prefab = BuildPawnPrefab(materials, tuning);
-            // Pawn.fbx is what the ragdoll is measured on; what is drawn is the skin of Tools/CharacterSkins (R1161).
+            // Pawn.fbx is what the ragdoll is measured on; what is drawn is the skin of Tools/CharacterSkins (R1163).
             PieceModelBaker.BakePawnSkin();
             BuildScene(prefab, tuning, materials);
             AssetDatabase.SaveAssets();

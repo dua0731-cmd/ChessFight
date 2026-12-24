@@ -15,7 +15,7 @@ namespace ChessFight.RagdollLab.Editor
     /// which holds it with the material and six marks for RagdollVisualSync, in the pawn's rest space:
     /// where each arm stub leaves the body (LeftShoulder, RightShoulder), where its mitten begins
     /// (LeftWrist, RightWrist) and the middle of each foot (LeftFoot, RightFoot).
-    /// The pawn's and the bishop's bodies come from Tools/CharacterSkins/make.py instead (R1161): one skin from the body
+    /// The pawn's and the bishop's bodies come from Tools/CharacterSkins/make.py instead (R1163): one skin from the body
     /// into arms and boots, so a file of theirs says itself where its six marks are.
     /// Menu: ChessFight/Development/Ragdoll Lab/Bake Piece Models, or Bake Character Skins for everything at once.
     /// </summary>
@@ -28,7 +28,7 @@ namespace ChessFight.RagdollLab.Editor
         static readonly string[] Pieces = { "King", "Queen", "Rook", "Bishop", "Knight" };
 
         /// <summary>
-        /// Every body that a match and the menus draw, baked again from its file (R1161): run it after
+        /// Every body that a match and the menus draw, baked again from its file (R1163): run it after
         /// Tools/CharacterSkins/make.py has written new ones. Also for -executeMethod.
         /// </summary>
         [MenuItem("ChessFight/Development/Ragdoll Lab/Bake Character Skins")]
@@ -41,7 +41,7 @@ namespace ChessFight.RagdollLab.Editor
         }
 
         /// <summary>
-        /// The pawn's own skin (R1161): Art/Pawn/PawnSkin.fbx, with the weights it was made with, into the mesh that the pawn's
+        /// The pawn's own skin (R1163): Art/Pawn/PawnSkin.fbx, with the weights it was made with, into the mesh that the pawn's
         /// prefab wears. Art/Pawn/Pawn.fbx stays what RagdollLabBuilder measures the ragdoll on: the joints, hulls and
         /// colliders come from the separate parts of that file.
         /// </summary>
