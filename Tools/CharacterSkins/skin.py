@@ -73,17 +73,19 @@ class Skin:
 
     # ---- the body
 
-    def body(self, rows, weights, doors, bottom, crown):
-        """Rings stacked from the underside up, closed at both ends. rows: (height, half width, half depth); weights: by height;
-        doors: the rows from which an opening four rows high is left on either side. Returns the openings' rims,
-        {(row, side): 16 points}, in the order of CORNERS."""
+    def body(self, rows, weights, doors, bottom, crown=None):
+        """Rings stacked from the underside up, closed at both ends, or left open on top when there is no crown to close them.
+        rows: (height, half width, half depth), or with two depths: in front and behind; weights: by height; doors: the rows from
+        which an opening four rows high is left on either side. Returns the openings' rims, {(row, side): 16 points}, in the
+        order of CORNERS, and under "top" the last ring."""
         inside = {(row + i, column) for row in doors for side in (LEFT, RIGHT) for column in _door(side)[1:4] for i in (1, 2, 3)}
         angle = 2 * np.pi * np.arange(AROUND) / AROUND
         ring = np.full((len(rows), AROUND), -1)
-        for i, (z, width, depth) in enumerate(rows):
+        for i, (z, width, *depth) in enumerate(rows):
             for j in range(AROUND):
                 if (i, j) not in inside:
-                    ring[i, j] = self.point((width * np.cos(angle[j]), depth * np.sin(angle[j]), z), weights(z), "body")
+                    deep = depth[-1] if np.sin(angle[j]) > 0 else depth[0]
+                    ring[i, j] = self.point((width * np.cos(angle[j]), deep * np.sin(angle[j]), z), weights(z), "body")
         open_columns = [set(_door(side)) for side in (LEFT, RIGHT)]
         for i in range(len(rows) - 1):
             opening = any(row <= i < row + 4 for row in doors)
@@ -92,18 +94,39 @@ class Skin:
                 if not (opening and any(j in c and k in c for c in open_columns)):
                     self.face((ring[i, j], ring[i, k], ring[i + 1, k], ring[i + 1, j]), BODY)
         low = self.point((0, 0, bottom), weights(bottom), "body")
-        top = self.point((0, 0, crown), weights(crown), "body")
+        top = None if crown is None else self.point((0, 0, crown), weights(crown), "body")
         for j in range(AROUND):
             k = (j + 1) % AROUND
             self.face((low, ring[0, k], ring[0, j]), BODY)
-            self.face((top, ring[-1, j], ring[-1, k]), BODY)
-        return {(row, side): _rim(ring, row, _door(side)) for row in doors for side in (LEFT, RIGHT)}
+            if top is not None:
+                self.face((top, ring[-1, j], ring[-1, k]), BODY)
+        rims = {(row, side): _rim(ring, row, _door(side)) for row in doors for side in (LEFT, RIGHT)}
+        return {**rims, "top": [int(i) for i in ring[-1]]}
 
     def move_rim(self, rim, to, side, weights=None):
         for i, p in zip(rim, to):
             self.points[i] = p * [side, 1, 1]
             if weights is not None:
                 self.weights[i] = weights(p[2])
+
+    def join(self, ring, other):
+        """A band of faces between two rings of any number of points, both told the same way round the body."""
+        def turns(points):
+            way = np.arctan2(*np.array([self.points[i][:2] for i in points]).T[::-1]) / (2 * np.pi)
+            start = int(np.argmin(np.mod(way, 1)))
+            points = points[start:] + points[:start]
+            way = np.unwrap(np.r_[way[start:], way[:start]], period=1)
+            return points + points[:1], np.r_[way, way[0] + 1] - np.floor(way[0])
+
+        (low, a), (high, b) = turns(list(ring)), turns(list(other))
+        i = j = 0
+        while i + 1 < len(low) or j + 1 < len(high):
+            if j + 1 == len(high) or i + 1 < len(low) and a[i] + a[i + 1] <= b[j] + b[j + 1]:
+                self.face((low[i], low[i + 1], high[j]), BODY)
+                i += 1
+            else:
+                self.face((low[i], high[j + 1], high[j]), BODY)
+                j += 1
 
     # ---- limbs
 
