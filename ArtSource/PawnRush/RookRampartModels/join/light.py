@@ -93,24 +93,63 @@ def is_far(s):
     return s.UV[:, :, 0].mean(1) > FAR / 2
 
 
-def whole(colour, normal):
+def whole(colour, normal, s=None):
     """the empty ground of a baked piece's two pictures, and the few places of its own that no ray reached or that hit the wrong side of the dense model, take
     the nearest colour and shape that were baked. Else a triangle thinner than a dot of the picture looks up black, and the small copies of a picture,
-    which the game draws from farther away, mix the black beside every piece into its seams: dashes and slits on the stones (PITFALLS 201)"""
+    which the game draws from farther away, mix the black beside every piece into its seams: dashes and slits on the stones (PITFALLS 201).
+    s: the piece's triangles; those thinner than a dot are told by their neighbours on the piece (untold), not by whatever lies near them in the picture"""
     from scipy.ndimage import distance_transform_edt
 
     def filled(pic, empty):
         return pic[tuple(distance_transform_edt(empty, return_distances=False, return_indices=True))] if empty.any() else pic
 
     n = normal.astype(np.float32) / 127.5 - 1
-    return filled(colour, colour.max(-1) == 0), filled(normal, (np.abs(np.linalg.norm(n, axis=-1) - 1) > 0.15) | (n[..., 2] < 0.1))
+    empty = colour.max(-1) == 0
+    pics = filled(colour, empty), filled(normal, (np.abs(np.linalg.norm(n, axis=-1) - 1) > 0.15) | (n[..., 2] < 0.1))
+    return pics if s is None else untold(*pics, empty, s)
+
+
+def spots(n):
+    """points all over a triangle: the shares of its three corners"""
+    q = [(i + 1 / 3, j + 1 / 3) for i in range(n) for j in range(n - i)] + [(i + 2 / 3, j + 2 / 3) for i in range(n - 1) for j in range(n - 1 - i)]
+    return np.array([(a, b, n - a - b) for a, b in q], np.float32) / n
+
+
+def untold(colour, normal, empty, s):
+    """a triangle thinner than a dot was not baked at all. Its place in the picture takes the mean colour of the triangles round it on the piece and a level
+    shape: what lies nearest in the picture may be another stone's edge, turned the other way, and draws a dark hair across a merlon's corner"""
+
+    def dots(uv, shape, wide=0):
+        h, w = shape[:2]
+        x, y = (np.mod(uv[..., 0], 1) * w).astype(int), ((1 - np.mod(uv[..., 1], 1)) * h).astype(int)
+        r = range(-wide, wide + 1)
+        return np.stack([y + j for j in r for _ in r]).clip(0, h - 1), np.stack([x + i for _ in r for i in r]).clip(0, w - 1)
+
+    at = lambda t, n: np.einsum("bk,tkc->tbc", spots(n), s.UV[t].astype(np.float64))  # noqa: E731
+    bare = empty[dots(at(np.arange(len(s)), 7), empty.shape)][0].mean(1) > 0.95
+    if not bare.any():
+        return colour, normal
+    _, corner = np.unique(np.round(s.P.reshape(-1, 3), 3), axis=0, return_inverse=True)
+    corner = corner.reshape(-1, 3)
+    told = np.flatnonzero(~bare)
+    own = colour[dots(s.UV[told].mean(1), colour.shape)][0].astype(np.float32)
+    colour, normal = colour.copy(), normal.copy()
+    level = np.array([128, 128, 255], np.uint8)
+    for t in np.flatnonzero(bare):
+        n = int(np.clip(np.ptp(s.UV[t] % 1, 0).max() * empty.shape[0] * 2, 4, 60))  # so close that no dot under it is left out
+        beside = np.isin(corner[told], corner[t]).any(1)
+        for pic, value in ((colour, own[beside].mean(0) if beside.any() else None), (normal, level)):
+            y, x = dots(at([t], n), pic.shape, 1)
+            k = empty[y * (empty.shape[0] // pic.shape[0]), x * (empty.shape[1] // pic.shape[1])]
+            if value is not None:
+                pic[y[k], x[k]] = value
+    return colour, normal
 
 
 def true_normals(s, normal, n=5):
     """points all over a light soup with the dense model's own normals there, out of its normal picture -> (points, normals, the triangles' own directions)"""
     unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-20)  # noqa: E731
-    B = [(i + 1 / 3, j + 1 / 3) for i in range(n) for j in range(n - i)] + [(i + 2 / 3, j + 2 / 3) for i in range(n - 1) for j in range(n - 1 - i)]
-    B = np.array([(a, b, n - a - b) for a, b in B], np.float32) / n
+    B = spots(n)
     P, N, UV = (np.einsum("bk,tkc->tbc", B, a.astype(np.float64)) for a in (s.P, s.N, s.UV))
     N = unit(N)
     e, f, d, g = (np.asarray(a, np.float64) for a in (s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0], s.UV[:, 1] - s.UV[:, 0], s.UV[:, 2] - s.UV[:, 0]))

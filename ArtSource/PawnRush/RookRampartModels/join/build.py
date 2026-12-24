@@ -890,7 +890,7 @@ class Castle:
         rows = larger(joined([m.row("courses", -(BRIDGE + 0.4) / k, (BRIDGE + 0.4) / k, j * (b - a) / 2 / k, (b - a) / 2 / k) for j in range(2)]), k)
         down = lambda v: np.stack([v[:, :, 0], -v[:, :, 2], v[:, :, 1]], 2)  # noqa: E731
         self.add("keep", "wall", S.Soup(down(rows.P) + np.array([0, door + FACE * k + 0.06, -b], np.float32), down(rows.N), rows.UV))
-        self.add("keep", "wall", core((-BRIDGE - 0.3, door + 0.26, -b + 0.2), (BRIDGE + 0.3, door + 0.8, -a - 0.2), self.kit.plain))
+        self.add("keep", "wall", core((-BRIDGE - 0.3, door + 0.26, -b - 0.1), (BRIDGE + 0.3, door + 0.8, -a + 0.1), self.kit.plain))  # up to the long stones
         self.add("keep roof", "slabs", flat(x0 + 0.1, x1 - 0.1, z + 0.1, z + KEEP_DEEP, top - 0.2, 4.0))
         # the bridge: its two sides with a roll as the floor's edge, the railings, which stand outside the walk, the piers
         zs, deep = (123.0, z), 0.6

@@ -168,6 +168,17 @@ def castle(folder, have, light=False):
     return pickle.load(open(kept, "rb"))
 
 
+def soups(x):
+    """every soup in a prepared piece, near and far"""
+    if isinstance(x, S.Soup):
+        yield x
+    elif isinstance(x, (dict, list, tuple)):
+        for v in x.values() if isinstance(x, dict) else x:
+            yield from soups(v)
+    elif hasattr(x, "s"):  # wall.Run
+        yield x.s
+
+
 def pictures(have, folder, stone=C.STONE):
     """material -> (colour picture, normal picture or None), sRGB bytes, as the game gets them: the pieces' without the bake's empty black ground"""
     from PIL import Image
@@ -180,7 +191,7 @@ def pictures(have, folder, stone=C.STONE):
     out["knight"] = (C.calmer(have["knight"]["pics"][0], 0.5), have["knight"]["pics"][1])
     out["roof"] = (C.shingles(have["roof"]["pics"][0]), have["roof"]["pics"][1])
     out.update({n: (C.toward(have[n]["pics"][0], code), have[n]["pics"][1]) for n, code in (("rock", C.ROCK), ("bush", C.LEAF)) if n in have})
-    out = {n: L.whole(*p) for n, p in out.items()}
+    out = {n: L.whole(*p, B.joined(list(soups(have["tower" if n == "rook" else n])))) for n, p in out.items()}
     out["slabs"] = (C.toward(slab, stone), None)
     for n, c in zip(("board light", "board dark"), C.BOARD):
         out[n] = (C.toward(slab, c), None)
