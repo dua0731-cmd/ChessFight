@@ -8,7 +8,8 @@
 #     emotes   the emote checks' pictures of the pieces named into <Out>\<Tag>\emotes_<piece>
 #     lobby    the lobby's pictures that show the pieces into <Out>\<Tag>\lobby
 #     keep     every file that is not as in the copy's commit into <Out>\files, with a list
-#     commit   these files as one commit on top of this branch, pushed to -Branch (Git LFS uploads the FBX files with it)
+#     commit   these files as one commit on top of this branch, made in -Repo (a clone that may push: the borrowed copy may not) and
+#              pushed to -Branch; Git LFS uploads the FBX files with it. Neither the files nor the index of -Repo change
 #     back     the copy as it was found
 param(
     [Parameter(Mandatory = $true)][ValidateSet('state', 'old', 'new', 'film', 'emotes', 'lobby', 'keep', 'commit', 'back')][string]$Run,
@@ -19,6 +20,7 @@ param(
     [string]$Tag = 'new',
     [string]$Pieces = 'Pawn,Bishop',
     [string]$Branch = '',
+    [string]$Repo = '',
     [string]$Python = 'python',
     [double]$KeepFree = 4.0,                 # GB of C: that stay free: Unity is ended when it gets there, and not started close to it
     [int]$Minutes = 20
@@ -135,21 +137,28 @@ switch ($Run) {
         Say ('' + $files.Count + ' files kept in ' + $to); $files
     }
     'commit' {
-        if (-not $Branch) { throw 'Say which branch: -Branch <this session''s own>' }
+        if (-not $Branch -or -not $Repo) { throw 'Say where and to which branch: -Repo <a clone that pushes> -Branch <this session''s own>' }
+        $kept = Join-Path $Out 'files'
         $top = (Get-Content -LiteralPath (Join-Path $Out 'top.txt')).Trim()
         $files = @(Get-Content -LiteralPath (Join-Path $Out 'files.txt') -Encoding UTF8 | Where-Object { $_ })
+        $dir = (& git -C $Repo rev-parse --absolute-git-dir).Trim()
+        function Git-Repo { $ErrorActionPreference = 'Continue'; & git "--git-dir=$dir" "--work-tree=$kept" -C $kept -c gc.auto=0 -c maintenance.auto=false -c core.quotepath=false @args; if ($LASTEXITCODE -ne 0) { throw ('git ' + ($args -join ' ') + ' failed') } }
+        Git-Repo fetch --quiet --no-auto-maintenance origin $Source
         $env:GIT_INDEX_FILE = Join-Path $Out 'index'
         try {
-            Git-Copy read-tree $top
-            Git-Copy add '--' @files
-            $tree = (Git-Copy write-tree --missing-ok).Trim()
+            Git-Repo read-tree $top
+            Git-Repo add '--' @files
+            $tree = (Git-Repo write-tree).Trim()
             $message = Join-Path $Out 'message.txt'
             [System.IO.File]::WriteAllText($message, "R1171: The pawn's and the bishop's new bodies, made by Tools/CharacterSkins and baked in Unity`n", (New-Object System.Text.UTF8Encoding $false))
-            $commit = (Git-Copy commit-tree $tree -p $top -F $message).Trim()
+            $commit = (Git-Repo commit-tree $tree -p $top -F $message).Trim()
         }
         finally { Remove-Item Env:GIT_INDEX_FILE }
-        Git-Copy diff --stat $top $commit
-        Git-Copy push origin ($commit + ':refs/heads/' + $Branch)
+        Git-Repo diff --stat $top $commit
+        foreach ($file in @(Git-Repo diff --name-only $top $commit)) {
+            if ($file -like '*.fbx' -and -not ([string](Git-Repo cat-file blob ($commit + ':' + $file) | Select-Object -First 1)).StartsWith('version https://git-lfs')) { throw ($file + ' is not a Git LFS pointer') }
+        }
+        Git-Repo push origin ($commit + ':refs/heads/' + $Branch)
         Say ('commit ' + $commit + ' is on ' + $Branch)
     }
     'back' {
