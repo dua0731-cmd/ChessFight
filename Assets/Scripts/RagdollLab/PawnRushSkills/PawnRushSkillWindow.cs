@@ -78,6 +78,8 @@ namespace ChessFight.RagdollLab
         public Func<int, int, bool> Apply;
         /// <summary>The piece this player plays now (the piece cheat's button); unset: no button.</summary>
         public Func<PieceKind> MyPiece;
+        /// <summary>This player's team, whose pictures are shown (R1158); unset: white's.</summary>
+        public Func<int> MyTeam;
         /// <summary>This player may change the options at the right (the room's manager); unset: yes.</summary>
         public Func<bool> Manager;
         /// <summary>A change made through <see cref="Send"/> or <see cref="Apply"/> is kept on this PC as well (R965: the room
@@ -165,9 +167,10 @@ namespace ChessFight.RagdollLab
         const float StripW = 88f, OptW = 272f, Gap = 14f, HeadH = 44f, CardMinW = 232f, CardH = 118f, CardGap = 10f, GroupH = 28f,
                     PanelW = 392f;
 
-        // The skills' pictures (Tools/SkillIcons), by skill number, loaded when first shown.
+        // The skills' pictures (Tools/SkillIcons), by skill number, loaded when first shown: the white team's, and the black
+        // team's in "Black/" (R1158: the same drawings with the pieces' colours changed over).
         const string IconFolder = "PawnRushSkillIcons/";
-        static readonly Dictionary<int, Texture2D> icons = new Dictionary<int, Texture2D>();
+        static readonly Dictionary<(int id, bool black), Texture2D> icons = new Dictionary<(int id, bool black), Texture2D>();
         static Texture2D unknownIcon;
         static bool unknownTried;
 
@@ -520,8 +523,9 @@ namespace ChessFight.RagdollLab
             return unknownIcon;
         }
 
-        /// <summary>A skill's picture (the skill bar's and its sheet's, PawnRushSkillBar).</summary>
-        public static Texture2D SkillIcon(int id) => id != 0 ? IconOf(id) : null;
+        /// <summary>A skill's picture for a player of <paramref name="team"/> (the skill bar's and its sheet's,
+        /// PawnRushSkillBar).</summary>
+        public static Texture2D SkillIcon(int id, int team) => id != 0 ? IconOf(id, team) : null;
 
         /// <summary>A graded skill's cooldown under the room's cooldown option (0: none, or no grade): the 4판's by its grade,
         /// a 3판 one brought back by its own number.</summary>
@@ -532,25 +536,32 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A skill's picture: the one named after its PawnRushSkillIds constant, else its base skill's (a set's
-        /// variant), else the question mark.</summary>
-        static Texture2D IconOf(int id)
+        /// variant), else the question mark. The black team's own where there is one, else the white team's.</summary>
+        static Texture2D IconOf(int id, int team)
         {
-            if (icons.TryGetValue(id, out var tex)) return tex;
+            bool black = team == ChessFight.Gameplay.Teams.Black;
+            if (icons.TryGetValue((id, black), out var tex)) return tex;
             string name = PawnRushSkillFacts.IdName(id);
-            if (name != null) tex = Resources.Load<Texture2D>(IconFolder + name);
+            if (name != null) tex = Picture(name, black);
             int baseId = PawnRushSkillIds.BaseOf(id);
             string baseName = baseId != id ? PawnRushSkillFacts.IdName(baseId) : null;
-            if (tex == null && baseName != null) tex = Resources.Load<Texture2D>(IconFolder + baseName);
+            if (tex == null && baseName != null) tex = Picture(baseName, black);
             if (tex == null) tex = UnknownIcon();
-            icons[id] = tex;
+            icons[(id, black)] = tex;
             return tex;
+        }
+
+        static Texture2D Picture(string name, bool black)
+        {
+            var tex = black ? Resources.Load<Texture2D>(IconFolder + "Black/" + name) : null;
+            return tex != null ? tex : Resources.Load<Texture2D>(IconFolder + name);
         }
 
         /// <summary>The skill's picture in <paramref name="r"/> (a skill that is only a plan: the question mark; no
         /// pictures at all: its piece's glyph).</summary>
         void DrawIcon(Rect r, SkillEntry entry, float alpha = 1f)
         {
-            var tex = entry.built ? IconOf(entry.id) : UnknownIcon();
+            var tex = entry.built ? IconOf(entry.id, MyTeam != null ? MyTeam() : ChessFight.Gameplay.Teams.White) : UnknownIcon();
             var old = GUI.color;
             GUI.color = new Color(old.r, old.g, old.b, old.a * alpha);
             if (tex != null) GUI.DrawTexture(r, tex, ScaleMode.ScaleToFit, true);

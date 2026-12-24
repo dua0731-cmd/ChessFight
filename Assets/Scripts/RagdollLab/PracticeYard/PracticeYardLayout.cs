@@ -93,14 +93,14 @@ namespace ChessFight.RagdollLab
         // ---- its body for everything else (R872, user 11-27: "독수리에 충돌 판정") ----
         // A capsule along the body and a ball at the head, kinematic: pawns bump into it, stand on it and are knocked by
         // it in flight; its rider passes through it.
-        public const float ShellRadius = 0.5f, ShellLength = 1.9f, ShellHeadRadius = 0.3f;
+        public const float ShellRadius = 0.5f, ShellLength = 1.9f, ShellHeadRadius = 0.42f;
         public const float RiderClear = 2.2f;                                          // a rider who got off touches it again from this far
 
         // ---- the moat (R873, user 11-27: the inner walls were flown through; the feet skim the water) ----
         public const float MoatWallReach = 0.85f;                                      // the body and the moat walls' arches and buttresses
         public const float SkimFrom = 2.2f;                                            // lower than this over the water the legs come down
         public const float SkimDip = -0.20f, SkimTouch = 0.34f;                        // the ankles this deep at the lowest (above it: the talons hang lower); ankles this near the water have their talons in it
-        public static readonly Vector3 SkimLegs = new Vector3(12f, -14f, 10f);         // thigh, shank, foot let down to the water (EagleRig's leg shapes)
+        public static readonly Vector3 SkimLegs = new Vector3(-14f, 6f, 8f);         // thigh, shank, foot let down to the water (EagleRig's leg shapes)
         public const float SkimFootBend = 38f, SkimShankBend = 16f;                    // degrees the water bends the feet and shanks back at flapping speed
         public const float SprayPerMetre = 12f, WakePerMetre = 2.2f;                    // drops and rings per metre skimmed
 
@@ -151,6 +151,37 @@ namespace ChessFight.RagdollLab
         public const float LoopSeconds = 16f, LoopBpm = 120f, LoopSnap = 0.7f;
         public const int MaxClones = 4;
         public static readonly Vector3 LoopRecordPad = new Vector3(1.9f, 0f, PianoFrontZ + 1.3f), LoopClearPad = new Vector3(0.4f, 0f, PianoFrontZ + 1.3f);
+
+        // ---- the other pieces and the two sides (R1159, YardPieces) ----
+        /// <summary>The row of pieces between the chess board and the snow: the first pad's middle, how far apart they stand
+        /// (along +x), and how far behind its pad (north) each piece stands on its little base.</summary>
+        public static readonly Vector3 PieceRow = new Vector3(-12.9f, 0f, -0.75f);
+        public const float PieceApart = 1.45f, PieceBehind = 1.35f;
+        /// <summary>What a figure takes up (m, from its middle), for the players and the snowballs.</summary>
+        public const float PieceBodyRadius = 0.36f, PieceBodyHeight = 1.1f;
+
+        // ---- the snow and the snowball fight (R1159, YardSnow; user 12-24: "지금 겨울 시즌이잖아") ----
+        /// <summary>The winter's snow lies in the yard and can be thrown. false: the yard as it is out of season.</summary>
+        public static readonly bool Winter = true;
+        /// <summary>Where it lies (YardSnowField): drifts as (middle x, middle z, half width, half depth). The main floor's north
+        /// half - where the bots start, clear of the hurdles and the climbing walls - and the west floor between the slopes.</summary>
+        public static readonly Vector4[] SnowDrifts =
+        {
+            new Vector4(-6.6f, 7.5f, 7.6f, 4.6f), new Vector4(6.2f, 7.6f, 7.0f, 4.5f), new Vector4(0f, 5.9f, 4.6f, 2.9f),
+            new Vector4(-22.4f, 8.6f, 6.9f, 5.0f),
+        };
+        /// <summary>The thickest it lies (m), and how much of it has to be under the feet to take some up (0..1).</summary>
+        public const float SnowDeep = 0.11f, SnowEnough = 0.35f;
+        public const float SnowballRadius = 0.105f;
+        /// <summary>A throw: m/s, its own fall (m/s2, a little quicker than the world's so the arc shows), how far off the view is
+        /// looked along for what a player aims at, how far ahead it aims when there is nothing (m), and how long a ball flies at
+        /// most (s). About 21 m far.</summary>
+        public const float SnowSpeed = 16f, SnowFall = 12f, SnowAimFar = 40f, SnowAimSky = 14f, SnowFlies = 4f;
+        /// <summary>What a snowball does: m/s it shoves, s it sways. With a stone in it: m/s, s on the ground - and for so long
+        /// after one another stone only counts as snow.</summary>
+        public const float SnowPush = 1.6f, SnowSway = 0.25f, StonePush = 3.2f, StoneDown = 1f, StoneSpare = 4f;
+        /// <summary>s the snow sticks to whoever it hit, and lies where it hit the map.</summary>
+        public const float SnowSticks = 6f, SnowLies = 8f;
 
         public const float DismountHold
 

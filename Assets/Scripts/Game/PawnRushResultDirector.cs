@@ -12,7 +12,8 @@ namespace ChessFight.Game
     // Opened on its own it shows the design sample's match (MatchResult.Example): R replays,
     // H hides the package. Since R125 the race loads it (PawnRushResultFlow.Show) with the real
     // match: no preview keys then, and the 12 s countdown or either button goes back to the
-    // lobby (PawnRushResultFlow.ToLobby; "다시 매칭" also goes to the lobby for now).
+    // lobby (PawnRushResultFlow.ToLobby). R1157: "다시 매칭" looks for the next match from there (Again); a party's
+    // members leave their results with their leader's press.
     [DisallowMultipleComponent]
     public sealed class PawnRushResultDirector : MonoBehaviour
     {
@@ -35,7 +36,7 @@ namespace ChessFight.Game
         Transform world;
         PawnRushResultHud hud;
         PawnRushResultStage stage;
-        float startedAt, savedShadowDistance = -1;
+        float startedAt, calledAt, savedShadowDistance = -1;
 
         // Show `match` as the player on `team` sees it.
         public void Show(MatchResult match, int team)
@@ -79,7 +80,7 @@ namespace ChessFight.Game
                 result = raced;
                 myTeam = racedTeam;
                 LobbyRequested += PawnRushResultFlow.ToLobby;
-                RequeueRequested += PawnRushResultFlow.ToLobby;
+                RequeueRequested += PawnRushResultFlow.Again;
                 // The course's camera held the mouse; the result's buttons need it back.
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
@@ -89,9 +90,10 @@ namespace ChessFight.Game
             hudHost.transform.SetParent(transform, false);
             hud = hudHost.AddComponent<PawnRushResultHud>();
             hud.Build(preview);
+            hud.Rematch = () => preview ? new RematchView(RematchState.Ready) : PawnRushResultFlow.RematchNow();
             hud.ToggleBoard += () => SetBoard(!boardOn);
-            hud.Requeue += () => { RequeueRequested?.Invoke(); if (preview) hud.Toast(Loc.T("미리보기라 다시 매칭하지 않아요. 게임에서는 파티 그대로 다음 경기를 찾아요.")); };
-            hud.Lobby += () => { LobbyRequested?.Invoke(); if (preview) hud.Toast(Loc.T("미리보기라 로비로 가지 않아요. 게임에서는 바로 로비로 가요.")); };
+            hud.Requeue += () => { RequeueRequested?.Invoke(); if (preview) hud.Toast(Loc.T("미리보기라 다시 매칭하지 않습니다. 게임에서는 파티 그대로 다음 경기를 찾습니다.")); };
+            hud.Lobby += () => { LobbyRequested?.Invoke(); if (preview) hud.Toast(Loc.T("미리보기라 로비로 가지 않습니다. 게임에서는 바로 로비로 갑니다.")); };
 
             // Nothing passed in: the design sample's match, where white wins.
             if (result == null)
@@ -134,7 +136,15 @@ namespace ChessFight.Game
             // A change to holdHidden in the Inspector while playing hides or shows the package.
             if (preview && holdHidden != hiddenApplied) { hiddenApplied = holdHidden; SetBoard(!holdHidden); }
             float tp = preview && holdAt >= 0 ? holdAt : Time.time - startedAt;
-            if (Input.GetKeyDown(KeyCode.H) && tp >= BoardAt) SetBoard(!boardOn);
+            // R1166: not an H (ㅗ) typed in the chat
+            if (Input.GetKeyDown(KeyCode.H) && !ChatBox.KeysHeld && tp >= BoardAt) SetBoard(!boardOn);
+
+            // R1157: the party's leader has pressed 다시 매칭 on its own result - out with it.
+            if (!preview && !timeUp && Time.unscaledTime >= calledAt)
+            {
+                calledAt = Time.unscaledTime + .25f;
+                if (PawnRushResultFlow.RematchNow().State == RematchState.Called) { timeUp = true; LobbyRequested?.Invoke(); }
+            }
 
             stage.Update(Time.time, tp, boardOn);
             hud.Tick(tp);
@@ -143,7 +153,7 @@ namespace ChessFight.Game
             {
                 timeUp = true;
                 LobbyRequested?.Invoke();
-                if (preview) hud.Toast(Loc.T("12초가 지나 게임이라면 로비로 가요. 미리보기에서는 여기 머물러요 (R 다시 재생)."));
+                if (preview) hud.Toast(Loc.T("12초가 지나 게임이라면 로비로 갑니다. 미리보기에서는 여기 머무릅니다 (R 다시 재생)."));
             }
         }
 

@@ -90,7 +90,7 @@
                 <ui:Button name="tab-record" text="전적" class="a-tab a-tab-btn" />
             </ui:VisualElement>
             <ui:VisualElement class="a-tab-box" picking-mode="Ignore">
-                <ui:Button name="tab-dress" text="꾸미기" class="a-tab a-tab-btn" />
+                <ui:Button name="tab-dress" text="상점" class="a-tab a-tab-btn" />
             </ui:VisualElement>
             <ui:VisualElement class="grow" picking-mode="Ignore" />
             <!-- 2026-12-23 (the user's picture): my piece and name, a rule, the friends, the settings - nothing else. The party's card
@@ -159,8 +159,8 @@
         <!-- R1135 (JY's layout, chosen by the user 2026-12-22, "조금 약간만 크게 배치"): the mode card - what 매칭 시작 will look
              for; pressed, or M, it opens the mode screen - over 연습장 and 매칭 시작. While matching the card says so with the
              time and only 매칭 취소 is under it (the user 12-05: "상대를 찾는 중 이랑 취소 버튼만 남기고"); the leader's card
-             opens the mode screen then too, where the way into the yard is. lb-art: the place for the mode's picture, its
-             medallion before a castle until the user's shots are in (LobbyArt.ModeEmblem). The view puts the way back into a
+             opens the mode screen then too, where the way into the yard is. lb-art: the mode's film, and its
+             medallion before the name (LobbyArt.ModeEmblem, R1169). The view puts the way back into a
              left match over it and why the start is off under it (NetworkHudView.Station.cs). 2026-12-23: while matching all of
              it stands at the top centre (NetworkHudView.StationMove.cs). -->
         <ui:VisualElement name="bottom-right" class="bottom-right" picking-mode="Ignore">

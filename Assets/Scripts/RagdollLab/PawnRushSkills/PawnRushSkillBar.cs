@@ -249,7 +249,7 @@ namespace ChessFight.RagdollLab
             else Ring(slot, HudGlass.Alpha(HudGlass.Kick, .45f), Mathf.Max(1f, scale), 0f, 0f, radius);
             // the picture
             HudGlass.Round(slot, new Color(30 / 255f, 24 / 255f, 18 / 255f, .95f), radius);
-            if (entry != null) HudGlass.Image(slot, PawnRushSkillWindow.SkillIcon(id), ready || running ? 1f : 0.42f, 1f, radius, ScaleMode.StretchToFill);
+            if (entry != null) HudGlass.Image(slot, PawnRushSkillWindow.SkillIcon(id, me.Team), ready || running ? 1f : 0.42f, 1f, radius, ScaleMode.StretchToFill);
             else HudGlass.Text(slot, "비어 있음", HudGlass.Body, 11f * scale, HudGlass.Alpha(HudGlass.Ivory, .6f), TextAnchor.MiddleCenter, true);
             // the seconds (the gauge's percent for an ultimate) on the dimmed picture
             if (left > 0f && !locked)
@@ -357,7 +357,7 @@ namespace ChessFight.RagdollLab
                 string key = k == Support ? "G" : keyName != null ? KeyShort(keyName(k)) : "";
                 int id = k == Support ? 0 : me.SlotSkill(k);
                 var entry = id != 0 ? PawnRushSkillBook.Find(id) : null;
-                var icon = id != 0 ? PawnRushSkillWindow.SkillIcon(id) : null;
+                var icon = id != 0 ? PawnRushSkillWindow.SkillIcon(id, me.Team) : null;
                 var ir = new Rect(ix, iy, s56, s56);
                 Fill(ir, Slot);
                 if (icon != null) GUI.DrawTexture(ir, icon, ScaleMode.ScaleToFit, true);

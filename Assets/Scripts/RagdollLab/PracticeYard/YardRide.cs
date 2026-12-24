@@ -65,7 +65,7 @@ namespace ChessFight.RagdollLab
             if (!key || seat.Home || seat.Ridden != null || seat.Safe) return;
             if (gear == 0)
             {
-                PracticeYardHud.Current?.Notice(Loc.T("꾸미기에서 탈것을 먼저 장착하세요"));
+                PracticeYardHud.Current?.Notice(Loc.T("상점에서 탈것을 먼저 장착하세요"));
                 return;
             }
             seat.RideRequest = seat.Vehicle.Active || seat.RideRequest != 0 ? (byte)0 : gear;

@@ -14,7 +14,7 @@ namespace ChessFight.Game
     {
         const float FoundWide = 418f, FoundTall = 168f, FoundLowTall = 104f, FoundTitle = 38f, FoundLowTitle = 28f;
         // It opens in this long; a picture taken for the capture tool holds it at a moment.
-        const float FoundOpens = .34f;
+        internal const float FoundOpens = .34f;
 
         FoundCard found;
         float foundAt = -1f, foundHeld = -1f;
@@ -56,7 +56,8 @@ namespace ChessFight.Game
             StepFound();
         }
 
-        sealed class FoundCard : VisualElement
+        // (R1157: the practice yard shows the same card, PracticeYardHud.Match.cs)
+        internal sealed class FoundCard : VisualElement
         {
             // How wide the picture is, and over how much of that it comes out of the card.
             const float PictureWide = 230f, PictureFades = 130f;
@@ -147,6 +148,8 @@ namespace ChessFight.Game
                 Break();
             }
 
+            // How large the title is in the low card (the yard's is smaller, so that it ends before the picture is full).
+            public float LowTitle = FoundLowTitle;
             string words = "";
             const int FitFrames = 6;
             int fits;
@@ -155,7 +158,7 @@ namespace ChessFight.Game
             {
                 string text = low ? words.Replace('\n', ' ') : words;
                 if (Title.text == text) return;
-                Title.style.fontSize = low ? FoundLowTitle : FoundTitle;
+                Title.style.fontSize = low ? LowTitle : FoundTitle;
                 Title.text = text;
                 fits = 0;
             }
@@ -163,7 +166,7 @@ namespace ChessFight.Game
             // Another language's words, smaller when they would run far into the picture.
             void FitTitle()
             {
-                float now = Title.resolvedStyle.fontSize, most = low ? FoundLowTitle : FoundTitle, room = low ? 290f : 240f;
+                float now = Title.resolvedStyle.fontSize, most = low ? LowTitle : FoundTitle, room = low ? 290f : 240f;
                 if (fits >= FitFrames || Title.panel == null || !(now > 1f) || Title.text == "") return;
                 float wide = Title.MeasureTextSize(Title.text, 0f, MeasureMode.Undefined, 0f, MeasureMode.Undefined).x * most / now;
                 if (!(wide > 1f)) return;

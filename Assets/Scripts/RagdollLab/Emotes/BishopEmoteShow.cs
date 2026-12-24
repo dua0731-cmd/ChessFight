@@ -113,6 +113,7 @@ namespace ChessFight.RagdollLab
             }
             t += Time.deltaTime;
             player.Evaluate(t, View != null ? View : Camera.main);
+            if (pawn.IsSelf && !restored) ChessFight.Game.MusicDuck.HoldForEmote();   // R1164
             if (player.Info.loop) return;
             if (t >= player.Info.length && !restored) Restore();
             if (t >= player.Info.length + Tail || (t >= player.Info.length && player.EffectCount == 0)) End();

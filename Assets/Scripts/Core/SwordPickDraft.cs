@@ -177,7 +177,7 @@ namespace ChessFight.Network
                 case PieceKind.King: return "왕의 반격";
                 case PieceKind.Queen: return "꼬치 베기";
                 case PieceKind.Rook: return "열린 파일 포격";
-                case PieceKind.Bishop: return "관통 핀";
+                case PieceKind.Bishop: return "두 칼 던지기";
                 case PieceKind.Knight: return "포크 강하";
                 default: return "(폰은 스킬 없음)";
             }
@@ -202,10 +202,10 @@ namespace ChessFight.Network
         {
             switch (kind)
             {
-                case PieceKind.King: return "적의 칼 한 번을 막아 내고, 주위의 적을 밀쳐 낸다";
+                case PieceKind.King: return "적의 칼 한 번을 막아 내고, 앞쪽의 적을 크게 베어 밀쳐 낸다";
                 case PieceKind.Queen: return "겨눈 방향으로 길게 찔러 한 줄의 적을 밀친다. 멀수록 약하다";
                 case PieceKind.Rook: return "앞으로 충격파를 쏘아 벽이나 기물에 막힐 때까지 한 줄을 민다";
-                case PieceKind.Bishop: return "두 손을 대각선으로 뻗어 한 점의 적을 붙잡고, 발을 묶어 느리게 한다";
+                case PieceKind.Bishop: return "두 칼을 던져 겨눈 곳에서 X자로 베고, 맞은 적을 밀쳐 낸다";
                 case PieceKind.Knight: return "고른 자리로 뛰어내려 그 앞 두 칸의 적을 맞혀 넘어뜨린다";
                 default: return "폰은 스킬이 없다";
             }

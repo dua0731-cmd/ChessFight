@@ -222,6 +222,13 @@ namespace ChessFight.RagdollLab
             fx.Tick(time, camera);
         }
 
+        /// <summary>R1164: back to before its first moment, to be shown again (the shop's stand); what is in the air goes.</summary>
+        public void Rewind()
+        {
+            time = -1f;
+            fx?.Clear();
+        }
+
         /// <summary>Stops at once: the model goes, and the effects with it.</summary>
         public void Dispose()
         {

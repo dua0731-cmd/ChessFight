@@ -13,7 +13,7 @@ namespace ChessFight.Game
     // own materials:
     //   - the names over the pieces in plain white letters, as they were before R1135's cloth ribbons (the user 2026-12-23: "이름
     //     표는 전이 더 나아"). Two that would touch take two lines, the farther one higher on a thin pole.
-    //   - the mode card's medallion, for 폰 러쉬 over the camera's film of its maps (R1139, LobbyArt.ModeEmblem, ModeFilm).
+    //   - the mode card's medallion before the mode's name, beside the mode's film (R1139, R1169, LobbyArt.ModeEmblem, ModeFilm).
     //   - at the bottom left, for a few seconds after a match, the challenge it brought on (R1142, NetworkHudView.GoalShow.cs); a press
     //     opens 도전과제 on it.
     //   - my crowns beside my name: 꾸미기.
@@ -32,7 +32,7 @@ namespace ChessFight.Game
         void BuildFront()
         {
             var art = root.Q<VisualElement>("lb-art");
-            if (art != null) art.Add(cardEmblem = new LobbyArt.ModeEmblem());
+            if (art != null) art.Add(cardEmblem = new LobbyArt.ModeEmblem { Words = new[] { root.Q<VisualElement>("lb-name"), root.Q<VisualElement>(className: "lb-small") } });
             if (modeCard != null && cardEmblem != null)
             {
                 modeCard.RegisterCallback<PointerEnterEvent>(_ => cardEmblem.Over = modeCard.enabledInHierarchy);

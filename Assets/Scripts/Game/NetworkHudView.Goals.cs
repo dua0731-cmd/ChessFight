@@ -66,7 +66,7 @@ namespace ChessFight.Game
             glPrize = Text("", "pg-title gl-prize", side);
             glLeft = Text("", "gl-left", side);
             var go = Pressable("", "fb fb-gold gl-go", side, () => OpenDressOn(CourtInventory.Prize(goalPicked)));
-            Text(Loc.T("꾸미기에서 보기"), "fb-text", go);
+            Text(Loc.T("상점에서 보기"), "fb-text", go);
             AddIcon(go, MenuMarks.Icon.Swap);
             BackButton(goalsPage);
         }

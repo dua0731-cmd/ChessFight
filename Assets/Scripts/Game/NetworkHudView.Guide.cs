@@ -131,7 +131,7 @@ namespace ChessFight.Game
             new GuideStep { Title = Loc.T("내 파티"), Targets = Plates,
                             Body = Loc.T("체스판 위의 기물이 지금 파티입니다. 빈자리의 '+ 친구 초대'로 Steam 친구를 부르고, 다른 사람의 이름표를 누르면 그 사람의 음성을 끌 수 있습니다.") },
             new GuideStep { Title = Loc.T("위쪽 메뉴"), Targets = () => Named("tab-play", "tab-codex", "tab-goals", "tab-record", "tab-dress"),
-                            Body = Loc.T("기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 꾸미기에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.") },
+                            Body = Loc.T("기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 상점에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.") },
             new GuideStep { Title = Loc.T("친구"), Targets = () => Named("friends-open"),
                             Body = Loc.T("Steam 친구를 파티에 초대하거나 1:1 대화를 보냅니다. 그 옆의 '파티'에서 파티 코드 복사, 코드로 참가, AI 봇, 파티 나가기를 합니다. F 키로도 엽니다.") },
             new GuideStep { Title = Loc.T("내 이름"), Targets = () => Named("profile-open"),

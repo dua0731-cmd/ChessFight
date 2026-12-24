@@ -26,14 +26,21 @@ namespace ChessFight.Network
 
         public static byte[] Encode(VoiceChannel channel, int gainPercent, ushort sequence, byte[] payload, int length)
         {
-            length = Math.Max(0, Math.Min(length, Math.Min(MaxPayload, payload?.Length ?? 0)));
-            var b = new byte[HeaderBytes + length];
+            var b = new byte[HeaderBytes + Math.Max(0, Math.Min(length, Math.Min(MaxPayload, payload?.Length ?? 0)))];
+            Encode(b, channel, gainPercent, sequence, payload, length);
+            return b;
+        }
+
+        // The same into a buffer that is used again (HeaderBytes + MaxPayload holds any); how many bytes of it.
+        public static int Encode(byte[] b, VoiceChannel channel, int gainPercent, ushort sequence, byte[] payload, int length)
+        {
+            length = Math.Max(0, Math.Min(length, Math.Min(Math.Min(MaxPayload, b.Length - HeaderBytes), payload?.Length ?? 0)));
             unchecked { b[0] = (byte)Magic; b[1] = (byte)(Magic >> 8); b[2] = (byte)(Magic >> 16); b[3] = (byte)(Magic >> 24); }
             b[4] = (byte)channel;
             b[5] = (byte)Math.Max(0, Math.Min(MaxGain, gainPercent));
             b[6] = (byte)sequence; b[7] = (byte)(sequence >> 8);
             if (length > 0) Array.Copy(payload, 0, b, HeaderBytes, length);
-            return b;
+            return HeaderBytes + length;
         }
 
         // False for anything that is not a voice packet: another magic, an unknown channel, no voice.
@@ -113,18 +120,21 @@ namespace ChessFight.Network
         }
     }
 
-    // The voice-activated mode (자동으로 켜지기): open when the level reaches the threshold, and held
+    // The voice-activated mode (음성 감지): open when the level reaches the threshold, and held
     // open a moment after it drops, so the ends of words are not clipped.
     public sealed class VoiceGate
     {
         public const double Hold = .35;
+        // R1168: once open it stays open down to this much under the threshold (5 dB), so that a voice about as loud as
+        // the threshold does not break up.
+        public const float Slack = .08f;
         double openUntil = double.NegativeInfinity;
 
         public bool Open { get; private set; }
 
         public bool Update(double now, float level, float threshold)
         {
-            if (level >= threshold) openUntil = now + Hold;
+            if (level >= threshold - (now < openUntil ? Slack : 0f)) openUntil = now + Hold;
             Open = now < openUntil;
             return Open;
         }
@@ -133,6 +143,73 @@ namespace ChessFight.Network
         {
             openUntil = double.NegativeInfinity;
             Open = false;
+        }
+    }
+
+    // R1168: the last moment of sound before the voice was loud enough (voice activated): a word that starts softly (ㅅ, ㅎ)
+    // is sent from its start. Steam's compressed pieces as they came, each in a buffer that is used again.
+    public sealed class VoiceLead
+    {
+        // How much is sent of it, and how long ago the last of it may have been, in seconds.
+        public const double Length = .15, Fresh = .3;
+        const int Slots = 16;
+        readonly byte[][] pieces = new byte[Slots][];
+        readonly int[] lengths = new int[Slots];
+        readonly double[] seconds = new double[Slots], times = new double[Slots];
+        int first, count;
+
+        public int Count => count;
+
+        public void Keep(byte[] piece, int length, double sound, double now)
+        {
+            if (piece == null || length <= 0 || length > piece.Length) return;
+            if (count == Slots) { first = (first + 1) % Slots; count--; }
+            int at = (first + count++) % Slots;
+            if (pieces[at] == null || pieces[at].Length < length) pieces[at] = new byte[Math.Max(length, 512)];
+            Array.Copy(piece, pieces[at], length);
+            lengths[at] = length;
+            seconds[at] = sound;
+            times[at] = now;
+        }
+
+        // Drops all but the last Length seconds (one piece at least); nothing is left when the last one is not Fresh.
+        public void Trim(double now)
+        {
+            if (count > 0 && now - times[(first + count - 1) % Slots] > Fresh) count = 0;
+            int keep = 0;
+            for (double sound = 0; keep < count && sound < Length - 1e-6; keep++) sound += seconds[(first + count - 1 - keep) % Slots];
+            first = (first + count - keep) % Slots;
+            count = keep;
+        }
+
+        // The oldest one out; its buffer is good until the next Keep.
+        public bool Take(out byte[] piece, out int length)
+        {
+            piece = null;
+            length = 0;
+            if (count == 0) return false;
+            piece = pieces[first];
+            length = lengths[first];
+            first = (first + 1) % Slots;
+            count--;
+            return true;
+        }
+
+        public void Clear() => count = 0;
+    }
+
+    // R1168: the talk key (push to talk). `free`: the keys are the game's now, no text field's and no window's. A key that is
+    // already down when they come back was meant for the other - the last letter of a chat line, let go a moment after
+    // Enter - and is no talk key until it has been let go: else every such line opened the microphone for half a second.
+    public sealed class VoiceKey
+    {
+        bool stale;
+
+        public bool Talking(bool down, bool free)
+        {
+            if (!free) { stale = down; return false; }
+            if (!down) stale = false;
+            return down && !stale;
         }
     }
 
@@ -168,30 +245,54 @@ namespace ChessFight.Network
 
     // One speaker's sound between the network and the audio thread: 16-bit PCM in on the main thread,
     // floats out on the audio thread at the output's rate (linear interpolation when the two differ).
-    // Playback starts once Prime seconds are waiting, so a late packet does not crackle, and the oldest
-    // sound is dropped past MaxLatency, so a stall never leaves someone talking seconds behind.
+    //
+    // R1168 (user 12-24: "마이크도 확인해줘"). Playback starts a moment (the margin) after the first sound arrives, however
+    // much came with it: Steam does not say how long its pieces are, and counted in sound, 60 ms were reached by one long
+    // piece with nothing left for the next one's delay (a break every few seconds), while a word shorter than that never
+    // began - it came out in front of the next word. The margin grows when sound comes too late for it, and shrinks
+    // again while none does. Nearly run dry, the sound is played a little slower until there is more; what is never needed
+    // any more (after a stall) a little faster, so nobody stays a third of a second behind; past the most it may hold
+    // (maxSeconds) the oldest is cut. Every start, end and cut is faded: no clicks.
     public sealed class VoiceStream
     {
+        // The margin at the start, and the most it grows to, in seconds.
+        public const double Margin = .06, MaxMargin = .24;
+        // A break longer than this is no late piece any more: the talk paused, or everything stood still.
+        const double Late = .5;
+        // The margin given back in a second of playing without a late piece.
+        const double Settle = .004;
+        const double Fade = .004;
+        // How much faster sound nobody needs any more is played off: a little of it, and a lot.
+        const double Hurry = .04, BigHurry = .08, Big = .1;
+        // Less than this left at the lowest is too close to running dry: played that much slower until it is made up.
+        const double Close = .012;
+
         readonly object gate = new object();
         readonly float[] ring;
-        readonly int prime, cap;
-        int read, count;
+        readonly int cap, fade;
+        int read, count, low, spare;
         bool playing;
-        double fraction;
+        double fraction, margin, waited, dryFor, watched, hurried;
+        double piece;   // how long the pieces usually are, in samples
+        float level;    // the fade, 0..1
+        int rise;       // samples still to come that fade in (after a lost piece)
 
         public int SampleRate { get; }
         public double LastWrite { get; private set; } = double.NegativeInfinity;
 
-        public VoiceStream(int sampleRate, double primeSeconds = .06, double maxSeconds = .4)
+        public VoiceStream(int sampleRate, double maxSeconds = .4)
         {
             SampleRate = Math.Max(8000, sampleRate);
             ring = new float[SampleRate];   // one second
-            prime = Math.Max(2, (int)(SampleRate * primeSeconds));
-            cap = Math.Max(prime + 2, Math.Min(ring.Length, (int)(SampleRate * maxSeconds)));
+            fade = Math.Max(2, (int)(SampleRate * Fade));
+            cap = Math.Max(4 * fade, Math.Min(ring.Length, (int)(SampleRate * maxSeconds)));
+            margin = Margin;
+            dryFor = double.PositiveInfinity;
         }
 
         public int Buffered { get { lock (gate) return count; } }
         public bool Playing { get { lock (gate) return playing; } }
+        public double MarginNow { get { lock (gate) return margin; } }
 
         public void Write(byte[] pcm16, int bytes, float gain, double now)
         {
@@ -201,16 +302,59 @@ namespace ChessFight.Network
             if (float.IsNaN(gain) || gain < 0) gain = 0;
             lock (gate)
             {
-                for (int i = 0; i < n; i++)
+                LastWrite = now;
+                if (!playing && count == 0) waited = 0;
+                piece = piece <= 0 ? n : piece + (n - piece) * .1;
+                // Longer than all there is room for: its end.
+                int from = Math.Max(0, n - cap);
+                if (count + n - from > cap) Cut(count + n - from - cap);
+                for (int i = from; i < n; i++)
                 {
                     float s = (short)(pcm16[2 * i] | pcm16[2 * i + 1] << 8) / 32768f * gain;
-                    if (s > 1f) s = 1f; else if (s < -1f) s = -1f;
-                    if (count >= cap) { read = (read + 1) % ring.Length; count--; }
-                    ring[(read + count) % ring.Length] = s;
-                    count++;
+                    s = s > 1f ? 1f : s < -1f ? -1f : s;
+                    if (rise > 0) s *= 1f - (float)rise-- / fade;
+                    Append(s);
                 }
-                LastWrite = now;
             }
+        }
+
+        // `bytes` of sound were lost on the way (Voice packets are numbered). While the talk is being played its place is
+        // kept - the last sound run backwards and faded away, no edge at either end - so the talk after it is not early and
+        // the margin is not used up.
+        public void Missing(int bytes)
+        {
+            lock (gate)
+            {
+                int n = Math.Min(bytes / 2, cap - count), known = Math.Min(count, ring.Length / 2);
+                if (!playing || n <= 0 || known < 2) return;
+                int end = read + count, turn = Math.Min(Math.Min(n, known - 1), SampleRate / 50);
+                for (int i = 0; i < n; i++) Append(i < turn ? ring[(end - 2 - i + ring.Length) % ring.Length] * (1f - (i + 1f) / turn) : 0f);
+                rise = fade;
+            }
+        }
+
+        void Append(float s)
+        {
+            ring[(read + count) % ring.Length] = s;
+            count++;
+        }
+
+        // The oldest `n` samples go (20 ms at least, not a sliver with every piece), the sound before and after faded into
+        // each other.
+        void Cut(int n)
+        {
+            n = Math.Min(Math.Max(n, SampleRate / 50), count);
+            int soft = playing ? Math.Min(fade, count - n) : 0;
+            for (int i = 0; i < soft; i++)
+            {
+                int to = (read + n + i) % ring.Length;
+                float w = (i + 1f) / (soft + 1f);
+                ring[to] = ring[(read + i) % ring.Length] * (1f - w) + ring[to] * w;
+            }
+            read = (read + n) % ring.Length;
+            count -= n;
+            spare = 0;
+            low = Math.Min(low, count);
         }
 
         // Fills `frames` frames of `channels` interleaved samples; `step` is the stream's rate over the
@@ -223,31 +367,74 @@ namespace ChessFight.Network
             int sounded = 0;
             lock (gate)
             {
+                double second = SampleRate / step;   // output frames in a second
+                float soft = (float)(step / fade);
                 for (int f = 0; f < frames; f++)
                 {
-                    if (!playing && count >= prime) playing = true;
                     float s = 0f;
+                    if (!playing)
+                    {
+                        if (count == 0) dryFor += 1 / second;
+                        // Or at once, with the margin in hand and a piece more (what a stall held back comes together).
+                        else if ((waited += 1 / second) >= (dryFor < Late ? Margin : margin) || count >= margin * SampleRate + piece)
+                        {
+                            // It ran dry and as much sound as the break was long came at once: that was late, not a pause.
+                            if (dryFor < Late && count >= (waited + dryFor * .7) * SampleRate) margin = Math.Min(MaxMargin, margin + dryFor + .02);
+                            playing = true;
+                            level = 0f;
+                            fraction = watched = 0;
+                            low = count;
+                            spare = 0;
+                        }
+                    }
                     if (playing)
                     {
-                        if (count < 2) { playing = false; fraction = 0; }
+                        if (count < 2) { playing = false; count = 0; fraction = dryFor = 0; }
                         else
                         {
                             float a = ring[read], b = ring[(read + 1) % ring.Length];
-                            s = (float)(a + (b - a) * fraction) * volume;
-                            fraction += step;
+                            // Down to nothing with the last of the sound, up again when there is more.
+                            level = Math.Max(0f, Math.Min(1f, level + (count > fade ? soft : -soft)));
+                            s = (float)(a + (b - a) * fraction) * volume * level;
+                            double extra = spare == 0 ? 0 : step * (spare < 0 ? -Hurry : spare > Big * SampleRate ? BigHurry : Hurry);
+                            fraction += step + extra;
+                            hurried += extra;
                             while (fraction >= 1 && count >= 2) { fraction -= 1; read = (read + 1) % ring.Length; count--; }
+                            if (hurried >= 1) { hurried -= 1; spare--; }
+                            else if (hurried <= -1) { hurried += 1; spare++; }
                             sounded++;
                         }
                     }
                     for (int c = 0; c < channels; c++) data[f * channels + c] = s;
                 }
+                if (playing) Settled(frames / second);
             }
             return sounded;
         }
 
+        // Once a second: what was never touched in it, past the margin, is sound nobody needs to wait for.
+        void Settled(double seconds)
+        {
+            low = Math.Min(low, count);
+            int close = (int)(Close * SampleRate);
+            if (low > 2 * close) margin = Math.Max(Margin, margin - Settle * seconds);
+            // Too little: at once (not at the end of a talk, when nothing more comes: it is the same sound, drawn out by 4 %).
+            if (low < close && spare >= 0) { spare = low - close; low = count; watched = 0; return; }
+            if ((watched += seconds) < 1) return;
+            watched = 0;
+            spare = Math.Max(0, low - (int)(margin * SampleRate));
+            low = count;
+        }
+
         public void Clear()
         {
-            lock (gate) { read = count = 0; playing = false; fraction = 0; }
+            lock (gate)
+            {
+                read = count = spare = rise = 0;
+                playing = false;
+                fraction = waited = hurried = 0;
+                dryFor = double.PositiveInfinity;
+            }
         }
     }
 }

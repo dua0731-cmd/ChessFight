@@ -1,0 +1,200 @@
+<!doctype html>
+<!--
+  Sword Fight's skill pictures (R1163, 2026-12-24): F, E and Q of the five pieces, for the match's skill slots, the kill feed
+  and the lobby's 기물 도감. The user picked the night arena with the skill's gold light out of four drafts ("B로 해주고 소드
+  파이트 전체 교체 해"). Each picture shows what the skill does in the code (SwordFightSkills), with the game's own piece
+  pictures (pieces.js) as the actors: ours bright, theirs dark with a warm rim, the skill itself the only gold.
+
+  ?team=b  the black team's: the same drawings, us in black and them in white
+  ?review  big, with the slot's and the kill feed's sizes; ?only=A,B those alone
+
+  To make the PNGs again: Tools/SkillIcons/make-icons.ps1 -Sword (the names are CodexSkillMedia.SwordFile's).
+-->
+<html><head><meta charset="utf-8"><title>Sword Fight skill icons</title>
+<style>
+html,body{margin:0;background:transparent;font-family:'Malgun Gothic',sans-serif}
+#sheet{display:grid;grid-template-columns:repeat(10,128px);grid-auto-rows:128px}
+#sheet svg{display:block}
+body.review{background:#5b5650;color:#fff}
+body.review #sheet{grid-template-columns:repeat(4,330px);grid-auto-rows:250px;gap:8px;padding:8px}
+.cell{display:flex;gap:8px;align-items:flex-start;font-size:12px}
+</style></head><body>
+<div id="sheet"></div>
+<script src="pieces.js"></script>
+<script>
+const qs = new URLSearchParams(location.search), review = qs.has('review'), black = qs.get('team') === 'b';
+const LINE = '#2A180D', RIM = '#5A3208', LIT = '#FFD873', STEEL = '#EDF1F6';
+// [body, line]
+const US = black ? ['#1E1410', '#F2C46A'] : ['#FFFDF7', LINE], THEM = black ? ['#EFE6D4', LINE] : ['#1A110C', '#D9985A'];
+const STONE = ['#C79A5E', RIM];
+let UID = 0;
+const n1 = v => Math.round(v * 10) / 10, rad = d => d * Math.PI / 180;
+const pts = a => a.map(p => n1(p[0]) + ',' + n1(p[1])).join(' ');
+const pd = a => 'M' + a.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L');
+
+// ---------------------------------------------------------------- shapes
+
+// One of the game's piece pictures standing on (x, y), s its picture's size, r turned round its foot, f facing the other way.
+// Ours in black gets a light of its own, behind everything (BACK), or it sinks into the dark plate at the kill feed's size.
+const BACK = [];
+const P = (kind, col, x, y, s, r = 0, o = {}) => (black && col === US && BACK.push(glow(x + Math.sin(rad(r)) * s * 0.45, y - Math.cos(rad(r)) * s * 0.45, s * 0.7, 0.95)), '') + `<g transform="translate(${x} ${y}) rotate(${r}) scale(${(o.f ? -1 : 1) * s / 100} ${s / 100}) translate(-50 -94)"${o.op ? ` opacity="${o.op}"` : ''}>` +
+  PIECES[kind].replace(/@B/g, col[0]).replace(/@L/g, col[1]) + '</g>';
+const poly = (a, f, s = LINE, w = 2.5) => `<polygon points="${pts(a)}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const line = (a, c, w, x = '') => `<path d="${pd(a)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+const q = (p0, c, p1, n = 30) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; });
+const arc = (cx, cy, r, a0, a1, n = 30) => Array.from({ length: n + 1 }, (_, i) => { const a = rad(a0 + (a1 - a0) * i / n); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+// The skill's gold, brightest up left.
+const gold = () => { const id = 'g' + ++UID; return [`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFDF0"/><stop offset=".45" stop-color="${LIT}"/><stop offset="1" stop-color="#E08A1C"/></linearGradient>`, `url(#${id})`]; };
+function glow(x, y, r, op = 0.65) { const id = 'w' + ++UID; return `<radialGradient id="${id}"><stop stop-color="#FFC95A" stop-opacity="${op}"/><stop offset="1" stop-color="#FFC95A" stop-opacity="0"/></radialGradient><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/>`; }
+// A shape in the skill's gold.
+const lit = (a, w = 2.4) => { const [d, f] = gold(); return d + poly(a, f, RIM, w); };
+// A cut's crescent: an arc whose inside bends in by thick, a white edge along it.
+function crescent(cx, cy, R, a0, a1, thick) {
+  const out = arc(cx, cy, R, a0, a1), inn = out.map(([x, y], i) => { const k = 1 - thick * Math.sin(Math.PI * i / 30) / R; return [cx + (x - cx) * k, cy + (y - cy) * k]; }).reverse();
+  const m = (a1 - a0) * 0.19;
+  return lit(out.concat(inn)) + line(arc(cx, cy, R - 3.6, a0 + m, a1 - m), '#fff', 2.4, 'opacity=".9"');
+}
+// A leap's or a throw's trail along points: a point at its start, w half wide at its thickest.
+function ribbon(a, w, end = 0.85) {
+  const l = [], r = [], n = a.length - 1;
+  a.forEach((p, i) => { const b = a[Math.max(0, i - 1)], c = a[Math.min(n, i + 1)], L = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, k = 0.6 + w * Math.sin(Math.PI * i / n * end), dx = (c[1] - b[1]) / L * k, dy = (c[0] - b[0]) / L * k; l.push([p[0] - dx, p[1] + dy]); r.unshift([p[0] + dx, p[1] - dy]); });
+  return lit(l.concat(r), 2.2);
+}
+function burst(x, y, R, n = 8, rot = 0) {
+  const a = [], b = [];
+  for (let i = 0; i < n * 2; i++) { const t = rad(rot + i * 180 / n), k = i % 2 ? R * 0.46 : R * (i % 4 ? 0.78 : 1); a.push([x + Math.cos(t) * k, y + Math.sin(t) * k]); b.push([x + Math.cos(t) * k * 0.55, y + Math.sin(t) * k * 0.55]); }
+  return poly(a, LIT, RIM, 2.4) + `<polygon points="${pts(b)}" fill="#fff"/>`;
+}
+// A sword, its grip at (x, y), blade L long toward rot (0 = up), k its thickness.
+function sword(x, y, L, rot, k = 1) {
+  const w = 6.5 * k;
+  return `<g transform="translate(${x} ${y}) rotate(${rot})">` + poly([[-w, -7 * k], [w, -7 * k], [w, -L + 13 * k], [0, -L], [-w, -L + 13 * k]], STEEL, LINE, 2.8) +
+    `<path d="M0 ${n1(-8 * k)}V${n1(-L + 15 * k)}" stroke="#98A6BB" stroke-width="${n1(2.6 * k)}" stroke-linecap="round"/>` +
+    `<rect x="${n1(-3.6 * k)}" y="${n1(-2 * k)}" width="${n1(7.2 * k)}" height="${n1(15 * k)}" fill="#7A3B22" stroke="${LINE}" stroke-width="2.5"/>` +
+    `<path d="M${n1(-17 * k)} ${n1(-9.5 * k)}Q0 ${n1(-4 * k)} ${n1(17 * k)} ${n1(-9.5 * k)}L${n1(16 * k)} ${n1(-1.5 * k)}Q0 ${n1(1.5 * k)} ${n1(-16 * k)} ${n1(-1.5 * k)}Z" fill="#E3A02F" stroke="${LINE}" stroke-width="2.6" stroke-linejoin="round"/>` +
+    `<circle cy="${n1(16 * k)}" r="${n1(5 * k)}" fill="#E3A02F" stroke="${LINE}" stroke-width="2.6"/></g>`;
+}
+// The board's top between y0 and y1, leaning by skew, in two rows.
+function top2(x0, x1, y0, y1, skew, n) {
+  let s = '';
+  for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const w = (x1 - x0) / n, h = (y1 - y0) / 2, X = (c, l) => x0 + c * w + skew * (1 - l / 2); s += `<polygon points="${pts([[X(i, r), y0 + r * h], [X(i + 1, r), y0 + r * h], [X(i + 1, r + 1), y0 + (r + 1) * h], [X(i, r + 1), y0 + (r + 1) * h]])}" fill="${(r + i) % 2 ? '#5E3A20' : '#E9CF9A'}"/>`; }
+  return s + line([[x0 + skew, y0], [x1 + skew, y0], [x1, y1], [x0, y1], [x0 + skew, y0]], LIT, 2.2);
+}
+// The board's edge with its broken side, the void to its right (from x) or, mirrored, to its left.
+const cliff = (x, y0, y1, n = 4, mirror) => { const s = `<path d="M-6 ${y1}H${x}L${x - 4} ${y1 + 9}L${x + 3} ${y1 + 17}L${x - 2} ${y1 + 27}L${x + 2} 134H-6Z" fill="#4A3020" stroke="#120D0A" stroke-width="3" stroke-linejoin="round"/>` + top2(-8, x, y0, y1, 8, n); return mirror ? `<g transform="translate(128 0) scale(-1 1)">${s}</g>` : s; };
+const cracks = (list, w = 2.4) => list.map(a => line(a, LIT, w)).join('');
+const chips = list => list.map(([x, y, r, t]) => `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${LIT}" stroke="${RIM}" stroke-width="1.5" transform="rotate(${t} ${x} ${y})"/>`).join('');
+const rubble = list => list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#B98A5A"/>`).join('');
+const square = (x, y, w, h, op = 1) => { const [d, f] = gold(); return d + `<g opacity="${op}">` + poly([[x + w * 0.16, y], [x + w * 1.16, y], [x + w, y + h], [x, y + h]], f, RIM, 2.4) + '</g>'; };
+
+// ---------------------------------------------------------------- the plate
+
+// The drawing keeps a little clear of the frame: the codex shows the middle 86% (.cx-logo-framed, 8% cut off every side).
+function plate(body, [cx, cy]) {
+  const id = ++UID;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="4 4 120 120"><radialGradient id="b${id}" cx="${cx / 128}" cy="${cy / 128}" r=".75"><stop stop-color="#7A4A1E"/><stop offset=".45" stop-color="#3A2415"/><stop offset="1" stop-color="#120D0A"/></radialGradient>` +
+    `<clipPath id="c${id}"><rect x="6" y="6" width="116" height="116" rx="18"/></clipPath><g clip-path="url(#c${id})"><rect width="128" height="128" fill="url(#b${id})"/><g transform="translate(3.84 3.84) scale(.94)">${BACK.splice(0).join('')}${body}</g></g>` +
+    `<rect x="6" y="6" width="116" height="116" rx="18" fill="none" stroke="#D9AE62" stroke-width="3"/></svg>`;
+}
+
+// ---------------------------------------------------------------- the pictures (name = the file's)
+
+const ICONS = [];
+// at: where the light is
+const def = (name, at, fn) => ICONS.push({ name, at, fn });
+
+// He takes one cut in his guard, then cuts once, wide, across his front (150 degrees); the guard's wall flies apart.
+def('SF_King_F_Counter', [74, 58], () => glow(80, 54, 60) + P('Knight', THEM, 97, 62, 60, 8) +
+  P('King', US, 40, 117, 94, -6) + crescent(34, 68, 54, -80, 47, 20) + sword(41, 74, 48, 134) + chips([[18, 24, 5, 20], [106, 92, 5.5, 25], [92, 108, 4.5, -20]]));
+
+// Falling, he drives his sword into the board's side, springs from it and comes down on the board.
+def('SF_King_E_Return', [80, 45], () => glow(80, 46, 58, 0.7) + cliff(54, 80, 93) +
+  cracks([[[54, 105], [43, 101], [36, 105], [25, 101]], [[53, 109], [43, 113], [38, 122]]]) + ribbon(q([60, 106], [128, 114], [100, 50]), 8.5) +
+  `<circle cx="55" cy="106" r="7" fill="#FFF3C8" stroke="#E08A1C" stroke-width="2.6"/>` + P('King', US, 92, 80, 80, -20) + sword(68, 56, 48, -120) + rubble([[74, 116, 3], [86, 113, 2.4]]));
+
+// She runs down a long line with her sword out in front and cuts through whoever stands on it, thrown off to the sides.
+def('SF_Queen_F_Skewer', [84, 48], () => glow(82, 50, 58) + P('Bishop', THEM, 94, 103, 52, 22) + P('Pawn', THEM, 37, 52, 48, -20) +
+  lit([[-4, 104], [98, 20], [116, 10], [108, 28], [24, 134]]) + line([[12, 106], [36, 86]], '#fff', 3, 'opacity=".85"') + line([[24, 114], [34, 106]], '#fff', 3, 'opacity=".85"') +
+  P('Queen', US, 36, 106, 80, 36) + sword(68, 60, 58, 50));
+
+// An enemy by the edge: she is beside it at once and cuts it up and out over the void.
+def('SF_Queen_E_CheckmateFlash', [84, 48], () => glow(90, 44, 58) + cliff(80, 94, 107, 5) +
+  P('Queen', [LIT, RIM], 14, 102, 60, 6, { op: 0.45 }) + P('Rook', THEM, 98, 51, 46, 12) + P('Queen', US, 42, 103, 84, 4) +
+  crescent(38, 60, 58, 56, -58, 18) + sword(60, 74, 42, 62, 0.95));
+
+// He slams the floor and stone towers come up square after square down the line, throwing what stands there.
+def('SF_Rook_F_FileBarrage', [84, 54], () => glow(88, 52, 58) + lit([[50, 122], [108, 58], [122, 62], [100, 122]]) +
+  P('Rook', STONE, 109, 74, 32) + P('Rook', STONE, 95, 94, 45) + P('Pawn', THEM, 92, 50, 48, 18) + P('Rook', STONE, 77, 117, 58) +
+  P('Rook', US, 35, 105, 78, -3) + burst(56, 112, 14, 8, 10) + sword(46, 74, 40, 159));
+
+// At the edge he hacks off a piece of the board; it drops with whoever is on it.
+def('SF_Rook_E_WallCollapse', [66, 62], () => glow(76, 60, 56, 0.7) +
+  `<g transform="translate(3 6) rotate(13 66 90)"><path d="M62 98H112L110 109L101 107L92 119L82 110L72 117L64 108Z" fill="#4A3020" stroke="#120D0A" stroke-width="3" stroke-linejoin="round"/>${top2(62, 110, 85, 98, 6, 4)}${P('Knight', THEM, 88, 93, 60, 6)}</g>` +
+  cliff(52, 82, 96) + line([[62, 80], [53, 88], [57, 96], [50, 105], [55, 113], [50, 124]], LIT, 4.5) + line([[62, 80], [53, 88], [57, 96], [50, 105], [55, 113], [50, 124]], '#fff', 1.6) +
+  P('Rook', US, 34, 92, 77) + burst(58, 85, 14, 8, 10) + sword(44, 53, 37, 154) + rubble([[64, 116, 3], [74, 119, 2.4]]));
+
+// He stays where he is; his two swords fly out wide on either side and cut across each other in front of the enemy.
+def('SF_Bishop_F_TwinBladeX', [84, 46], () => glow(86, 48, 58, 0.7) + P('Rook', THEM, 98, 58, 52, 10) +
+  ribbon(q([28, 56], [22, 6], [60, 34]), 4.5, 1) + ribbon(q([46, 106], [100, 124], [110, 92]), 4, 1) +
+  lit([[42, 22], [81, 54], [116, 96], [75, 64]], 2.2) + lit([[114, 22], [81, 64], [42, 98], [75, 54]], 2.2) +
+  sword(56, 84, 50, 43, 0.9) + sword(100, 84, 50, -43, 0.9) + `<circle cx="78" cy="59" r="6" fill="#fff"/>` + P('Bishop', US, 28, 116, 70));
+
+// Cornered at the edge, he slides away along two squares of a diagonal, brushing whoever is in the way aside.
+def('SF_Bishop_E_DiagonalSlide', [84, 56], () => {
+  const cell = (c, r) => [[2 + c * 34 + r * 4, 111 - r * 19], [36 + c * 34 + r * 4, 111 - r * 19], [40 + c * 34 + r * 4, 92 - r * 19], [6 + c * 34 + r * 4, 92 - r * 19]];
+  let s = glow(90, 44, 56);
+  for (let r = 0; r < 3; r++) for (let c = -1; c < 4; c++) s += `<polygon points="${pts(cell(c, r))}" fill="${(c + r) % 2 ? '#2A1A10' : '#6B4426'}"/>`;
+  s += line([[-6, 111], [134, 111]], LIT, 2.4) + '<path d="M-6 112.5H134V134H-6Z" fill="#1A110B"/>' + lit(cell(0, 0)) + lit(cell(1, 1)) + lit(cell(2, 2));
+  s += P('Pawn', THEM, 92, 113, 46, 20) + lit([[16, 98], [76, 30], [84, 46]], 2.2) + lit([[24, 101], [80, 52], [86, 66]], 2.2);
+  return s + P('Bishop', US, 91, 74, 76, 10);
+});
+
+// It drops out of the sky onto a square, and every square a knight's move away is struck with it.
+def('SF_Knight_F_ForkDive', [64, 70], () => glow(64, 78, 60, 0.7) + lit([[36, -4], [92, -4], [78, 62], [50, 62]]) +
+  square(9, 87, 23, 15) + square(91, 87, 23, 15) + line([[23, 96], [23, 112], [105, 112], [105, 96]], RIM, 9.5) + line([[23, 96], [23, 112], [105, 112], [105, 96]], LIT, 5) +
+  P('Pawn', THEM, 24, 82, 48, -10) + P('Pawn', THEM, 104, 82, 48, 10) + burst(64, 107, 14, 8, 0) + sword(64, 63, 42, 180) + P('Knight', US, 64, 70, 70, -4));
+
+// Its back to the drop, it somersaults over the enemy, lands behind it and kicks it off the edge.
+def('SF_Knight_E_CliffReversal', [84, 56], () => glow(90, 62, 56) + cliff(72, 95, 108, 5) + ribbon(q([112, 52], [104, -18], [52, 24]), 8) +
+  P('Bishop', THEM, 94, 92, 54, 22) + line([[48, 86], [64, 90], [77, 78]], US[1], 16) + line([[48, 86], [64, 90], [77, 78]], US[0], 10.5) +
+  burst(82, 75, 14, 8, 8) + P('Knight', US, 41, 104, 76, -6));
+
+// ---------------------------------------------------------------- Q, the ultimates (SwordFightSkills.RushUltOf)
+
+const stars = list => list.map(([x, y, r]) => { const k = r * 0.28; return `<polygon points="${pts([[x, y - r], [x + k, y - k], [x + r, y], [x + k, y + k], [x, y + r], [x - k, y + k], [x - r, y], [x - k, y - k]])}" fill="#FFF3C8"/>`; }).join('');
+// Trodden flat: a piece at 42% of its height.
+const flat = (kind, x, y, s) => `<g transform="translate(${x} ${y}) scale(1.12 .42) translate(${-x} ${-y})">${P(kind, THEM, x, y, s)}</g>`;
+const rays = (x, y, R, n, op) => `<g opacity="${op}">` + Array.from({ length: n }, (_, i) => { const a = i * 360 / n; return `<polygon points="${pts([[x, y], ...arc(x, y, R, a - 80 / n, a + 80 / n, 1)])}" fill="${LIT}"/>`; }).join('') + '</g>';
+const hoop = (x, y, rx, ry, w) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="${RIM}" stroke-width="${w + 4}"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="${LIT}" stroke-width="${w}"/>`;
+
+// Under the night's moon it leaps from head to head, each one trodden on thrown away.
+def('SF_Knight_Q_Nightmare', [80, 44], () => glow(78, 42, 62, 0.8) + `<circle cx="82" cy="40" r="33" fill="#FFE7A6" stroke="${RIM}" stroke-width="2.4"/><circle cx="102" cy="50" r="7" fill="#EFC873"/><circle cx="94" cy="22" r="4" fill="#EFC873"/>` +
+  stars([[18, 18, 7], [40, 12, 4], [12, 44, 4]]) + ribbon(q([30, 108], [14, 34], [66, 58]), 8) + P('Pawn', THEM, 32, 113, 44, -30) + flat('Rook', 82, 119, 74) + burst(82, 91, 17, 8, 8) + P('Knight', US, 78, 88, 84, -8));
+
+// A gate opens in the sky and his sword, grown huge, comes down between the enemies his chains hold.
+def('SF_Bishop_Q_HolySword', [66, 60], () => glow(66, 62, 64, 0.8) + rays(66, 100, 100, 12, 0.22) + hoop(66, 16, 34, 9, 4) +
+  P('Rook', THEM, 28, 112, 54, -16) + P('Knight', THEM, 105, 112, 56, 16) + line([[10, 92], [40, 82]], RIM, 10) + line([[10, 92], [40, 82]], LIT, 5.4, 'stroke-dasharray="0.1 7.5"') + line([[92, 82], [122, 92]], RIM, 10) + line([[92, 82], [122, 92]], LIT, 5.4, 'stroke-dasharray="0.1 7.5"') +
+  burst(66, 108, 22, 9, 10) + sword(66, 35, 74, 180, 1.75) + P('Bishop', US, 24, 62, 52));
+
+// It topples and rolls on its side, a stone column, and whoever is in the way flies off like a bowling pin.
+def('SF_Rook_Q_RookRoll', [80, 60], () => glow(80, 62, 62, 0.8) + lit([[-6, 124], [-6, 104], [50, 100], [88, 112], [54, 124]]) + line([[4, 113], [38, 111]], '#fff', 3, 'opacity=".85"') +
+  P('Pawn', THEM, 60, 40, 42, -22) + P('Bishop', THEM, 92, 50, 48, 24) + P('Pawn', THEM, 99, 113, 44, 40) +
+  crescent(48, 78, 45, 170, 292, 10) + P('Rook', US, 81, 107, 86, -66) + burst(90, 78, 15, 8, 8));
+
+// High over the board she dives where she pointed, burning like a meteor, and everyone round it is thrown.
+def('SF_Queen_Q_QueenDescent', [66, 84], () => glow(64, 88, 64, 0.85) + lit([[150, -26], [96, 92], [34, 60], [96, -26]]) + `<polygon points="${pts([[134, -12], [84, 78], [56, 62], [110, -12]])}" fill="#fff" opacity=".55"/>` +
+  hoop(56, 106, 46, 13, 4.5) + P('Pawn', THEM, 27, 98, 46, -34) + P('Bishop', THEM, 101, 112, 50, 34) + burst(52, 108, 17, 9, 5) + P('Queen', US, 74, 88, 82, -14) + sword(49, 68, 42, 186));
+
+// He walks on, grown half as big again, and his crown throws wave after wave at whoever is in front.
+def('SF_King_Q_KingWalk', [50, 40], () => glow(48, 40, 66, 0.85) + rays(47, 34, 90, 14, 0.2) + crescent(30, 62, 62, -54, 46, 11) + crescent(30, 62, 84, -44, 38, 12) +
+  P('Pawn', THEM, 96, 48, 40, 26) + P('Knight', THEM, 101, 113, 46, 18) + stars([[45, 17, 22]]) + P('King', US, 44, 121, 114, 2));
+
+// ---------------------------------------------------------------- the sheet
+
+const only = qs.get('only') ? qs.get('only').split(',') : null, sheet = document.getElementById('sheet');
+if (review) document.body.classList.add('review');
+ICONS.filter(i => !only || only.includes(i.name)).forEach(i => {
+  const svg = plate(i.fn(), i.at), at = z => svg.replace('width="128" height="128"', `width="${z}" height="${z}"`);
+  sheet.insertAdjacentHTML('beforeend', review ? `<div class="cell">${at(230)}<div>${at(76)}<br>${at(22)}<br>${i.name.slice(3, 14)}</div></div>` : svg);
+});
+</script></body></html>

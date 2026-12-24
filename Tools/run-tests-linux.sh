@@ -34,7 +34,7 @@ run_tests() {
       Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Tests/Network/NetworkCoreTests.cs
   mono "$OUT/NetworkCoreTests.exe"
   mcs -nologo -langversion:experimental -nowarn:414 -r:System.Web.Extensions.dll -out:"$OUT/SessionFlowTests.exe" \
-      Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Assets/Scripts/Network/SteamSession.cs Assets/Scripts/Network/SteamSession.Yard.cs Assets/Scripts/Network/SteamSession.Again.cs Assets/Scripts/Network/SteamSession.Leave.cs Tests/Network/FakeSteam.cs Tests/Network/SessionFlowTests.cs
+      Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Assets/Scripts/Network/SteamSession.cs Assets/Scripts/Network/SteamSession.Yard.cs Assets/Scripts/Network/SteamSession.Again.cs Assets/Scripts/Network/SteamSession.Leave.cs Assets/Scripts/Network/SteamSession.Rematch.cs Assets/Scripts/Network/SteamVoice.cs Assets/Scripts/Network/SteamRoute.cs Assets/Scripts/Network/ReceiveErrors.cs Tests/Network/FakeVoice.cs Tests/Network/VoiceFlowTests.cs Tests/Network/FakeSteam.cs Tests/Network/SessionFlowTests.cs
   mono "$OUT/SessionFlowTests.exe"
 }
 
@@ -74,6 +74,8 @@ unity6_to_2021() {
   # the 2021.3 equivalents are refreshRate and customReflection (a Cubemap, which is what is set).
   grep -rlE 'refreshRateRatio|customReflectionTexture' "$dir" | xargs -r sed -i \
     -e 's/\.refreshRateRatio\.value/.refreshRate/g' -e 's/customReflectionTexture/customReflection/g'
+  # FontAsset.getFontFeatures is Unity 2022.2+ (the chat's fonts read no kerning): dropped from the copy.
+  grep -rl 'getFontFeatures' "$dir" | xargs -r sed -i -E -e 's/[A-Za-z_.]+\.getFontFeatures *= *(true|false);//g'
   # Painter2D (MeshGenerationContext.painter2D) is Unity 2022.1+. The menu art draws with it, so
   # the copy gets a signature-only stand-in: the calls are type-checked, nothing is drawn.
   if grep -rlq 'painter2D' "$dir"; then
