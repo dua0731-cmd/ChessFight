@@ -247,7 +247,7 @@ def pieces(v, marks, tube=None):
                 setattr(r, a, c[a][i] + (c[a][i + 1] - c[a][i]) * f)
             r.kind, r.sup = k[q], m[0] if k[q] == MOVER else -1
             r.lx, r.ly, r.lz = m[1:4]
-            if k[q] == MOVER and k[i] == k[i + 1] == MOVER and marks[i][0] == marks[i + 1][0]:
+            if k[q] == MOVER and k[i] == k[i + 1] == MOVER and marks[i][0] == marks[i + 1][0] >= 0:
                 r.lx, r.ly, r.lz = (marks[i][w] + (marks[i + 1][w] - marks[i][w]) * f for w in (1, 2, 3))
             elif k[q] == MOVER and m[0] < 0:        # (a hop over it taken for running: where it was)
                 r.kind = AIR

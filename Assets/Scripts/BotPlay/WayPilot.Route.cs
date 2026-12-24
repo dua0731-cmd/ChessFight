@@ -7,7 +7,9 @@ namespace ChessFight.BotPlay
     // A section with prepared ways (R1152) is gone along by RoutePilot; the planner makes no map of it (WayWorld.Routes.cs).
     // To everyone who asks this pilot, such a bot is busy (no map, no node): the person layer and the mind leave it be.
     // One that the pieces do not get on - fallen to where no piece is near, or failing at one place - goes by the planner's own
-    // map until the pieces can have it again (route_help, route_help_end). -botRouteNoHelp: never.
+    // map until the pieces can have it again (route_help, route_help_end). Making that map takes whole frames of the host
+    // (20-35 ms at a time), and the pieces get all twelve through every course without it (12-24): so it is the last resort,
+    // for one that has got nowhere for a very long while. -botRouteHelp: as soon as one fails at a place; -botRouteNoHelp: never.
     public sealed partial class WayPilot
     {
         RoutePilot prepared;
@@ -17,6 +19,7 @@ namespace ChessFight.BotPlay
         public RoutePilot PreparedOf => prepared;
 
         static readonly bool NoHelp = System.Array.IndexOf(BotPlayConfig.Args, "-botRouteNoHelp") >= 0;
+        static readonly bool LateHelp = System.Array.IndexOf(BotPlayConfig.Args, "-botRouteHelp") < 0;
         const double HelpMost = 90.0, HelpShort = 30.0;   // s at the most (the short one: on a map with no way through)
         bool helpShort;
         bool helping;
@@ -113,7 +116,7 @@ namespace ChessFight.BotPlay
             feet = hips - Vector3.up * stand;
             if (prepared == null) prepared = new RoutePilot(world, name, persona, seedOf);
             input = prepared.Drive(pawn, course, T, dt, out dived, out jumped);
-            if (!NoHelp && T >= helpAgain && pawn.Grounded && prepared.Stuck(T, out string why, out helpUnder))
+            if (!NoHelp && T >= helpAgain && pawn.Grounded && prepared.Stuck(T, LateHelp, out string why, out helpUnder))
             {
                 var m = way.HelpMap(section, team);
                 if (m != null && m.Building) m = null;   // (on a real host it takes some seconds: the pieces have it till then)

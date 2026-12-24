@@ -196,6 +196,7 @@ namespace ChessFight.BotPlay
             // (after a dive or a knock nobody asked here for a while: it is only just up, not in the air since then)
             if (ground || gap > .12) lastGround = T;
             if (gap > .3) { asideSince = -1; rowSince = T; idleSince = -1; }
+            if (gap > 5.0) leastAt = System.Math.Min(T, leastAt + gap);   // (the typewriter or the chess board had it: not stuck here)
             if (Out(ref input, T)) return input;
             if (clip != null || stood != null) riding = false;
             if (gate == null && !Engaged) { Think(T); Mark(T); }
@@ -243,6 +244,7 @@ namespace ChessFight.BotPlay
 
         const double StuckFor = 25.0, StuckLong = 70.0;   // s without getting further: with some tries gone wrong, without any
         const double StuckCarried = 110.0;            // and on a part that moves
+        const double StuckLate = 100.0, LostLate = 20.0;  // the same where the help is the last resort; with no piece near
         const int StuckDrops = 3;
         float leastLeft = float.MaxValue;             // the least it had left to the end so far, by the book's own seconds
         double leastAt;
@@ -263,17 +265,18 @@ namespace ChessFight.BotPlay
         }
 
         // Somebody else should have it a while: no piece near, or one place too many times (`under`: the seconds it should
-        // have left when it takes to the pieces again).
-        public bool Stuck(double T, out string why, out float under)
+        // have left when it takes to the pieces again). `late`: only one that has got nowhere for a very long while.
+        public bool Stuck(double T, bool late, out string why, out float under)
         {
             why = null;
             under = float.MaxValue;
             if (clip != null && (leaping || hanging || turning) || gate != null || Engaged || Lost && LostWhy == "goal") return false;
-            if (clip == null && Lost && LostWhy == "no_piece" && idleSince >= 0 && T - idleSince > 1.7) { why = "no_piece"; return true; }
+            if (clip == null && Lost && LostWhy == "no_piece" && idleSince >= 0 && T - idleSince > (late ? LostLate : 1.7)) { why = "no_piece"; return true; }
             // (one that got going nowhere since it was helped has no least to be measured by: it was never helped again, 12-24.
             // On a part that moves nobody's map leads anywhere: a good while longer there)
             bool carried = clip == null && (stood != null ? stood.R[stood.R.Length - 1].Kind == On.Mover : riding);
-            if ((leastLeft < 9000f || back) && (!carried && T - leastAt > StuckFor && Drops - leastDrops >= StuckDrops || T - leastAt > (carried ? StuckCarried : StuckLong)))
+            double since = T - leastAt - (late ? StuckLate - StuckFor : 0.0);
+            if ((leastLeft < 9000f || back) && (!carried && since > StuckFor && Drops - leastDrops >= StuckDrops || since > (carried ? StuckCarried : StuckLong)))
             {
                 why = "stuck";
                 if (leastLeft < 9000f) under = leastLeft - 3f;
@@ -487,6 +490,7 @@ namespace ChessFight.BotPlay
             left = (float)(t0 + row * Step - T);
             if (d > .7f && ground && clip.R[row].Kind == On.Mover && Ashore(at, T))
             {
+                if (left > -1.5f && GoRound(ref input, at, T)) { Intent = "구멍 돌아가기"; return; }
                 if (left < .3f) { Closed++; Drop("ashore"); return; }
                 Intent = "때 기다리기";
                 Waiting = true;
@@ -731,6 +735,17 @@ namespace ChessFight.BotPlay
             }
             if (course.FreshAt(clip) > freshSeen) { freshSeen = course.FreshAt(clip); if (Halt(T)) { GoTo(ref input, course.Place(clip, row, T), 2.5f); return; } }
             bool plain = course.Plain(clip);
+            if (act < acts.Length && acts[act].Row - row <= 8 && Across(acts[act], T))
+            {
+                // (it slid or was pushed off the edge before its leap and stands where that would have come down: bots went back to
+                // the edge above them till they were given up, and came round again by the same way, for two minutes, 12-24)
+                row = acts[act].Land;
+                act = ActAfter(row);
+                rowWas = -1;
+                if (plain) t0 = T - row * Step;
+                by = (float)((T - t0) / Step);
+                Later();
+            }
             // (it says so before it takes hold of a wall: the others stand back)
             if (!plain) { int wall = WallAhead(30); if (wall >= 0) Books(wall, T, out _, out _); }
             // behind its time: the piece is that much later, if that still goes
@@ -824,6 +839,16 @@ namespace ChessFight.BotPlay
             else if (breath > SpareTill) sparing = false;
             bool spare = plain && sparing && !(act < acts.Length && acts[act].Row - row < SpareRows);
             Move(ref input, want, !spare && ((clip.R[row].Keys & RouteBook.Sprint) != 0 || want.magnitude > 2.9f));
+        }
+
+        // It stands where a step or a leap of the piece comes down, and no longer where that sets off.
+        bool Across(in Act a, double T)
+        {
+            if (!ground || a.Climbs || a.Hung || a.What == Do.Thrown || a.Land >= clip.R.Length || clip.R[a.Land].Kind != On.Ground && clip.R[a.Land].Kind != On.Mover) return false;
+            var to = course.Place(clip, a.Land, T);
+            if (Mathf.Abs(to.y - hips.y) > .3f || Flat(to - hips).magnitude > .6f) return false;
+            var from = course.Place(clip, a.Row, T);
+            return Mathf.Abs(from.y - hips.y) > .3f || Flat(from - hips).magnitude > .6f;
         }
 
         const float SpareUnder = .5f, SpareTill = .8f;
@@ -1636,15 +1661,24 @@ namespace ChessFight.BotPlay
             Begin(T);
             rootAt = T;
             rootGo = float.MaxValue;
-            int asked = 0;
+            int asked = 0, rounds = 0;
             for (int pass = 0; pass < 2 && cands.Count == 0; pass++)
                 foreach (var o in order)
                 {
                     if (cands.Count >= 10 || ++asked > (pass + 1) * most) break;
                     var at = course.Place(o.c.C, o.c.From, T);
+                    float d = Flat(at - hips).magnitude;
+                    var c = o.c;
+                    if (aboard && d > .7f && course.Gap(hips, at) > .55f)
+                    {
+                        // (across a hole in it: only by the way round)
+                        if (++rounds > 3) continue;
+                        c.Link = RoundTakes(at, T);
+                        if (c.Link < 0f) continue;
+                    }
                     // (one with something over the way there only when there is no other: standing here is no better)
-                    if (Flat(at - hips).magnitude > (aboard ? 1.6f : .5f) && (!(aboard || riding ? course.Decked(hips, at) : course.Walk(hips, at)) || !aboard && pass == 0 && !course.WayClear(hips, at, T))) continue;
-                    cands.Add(o.c);
+                    else if (d > (aboard ? 1.6f : .5f) && (!(aboard || riding ? course.Decked(hips, at) : course.Walk(hips, at)) || !aboard && pass == 0 && !course.WayClear(hips, at, T))) continue;
+                    cands.Add(c);
                     rootGo = Mathf.Min(rootGo, (o.c.C.R.Length - 1 - o.c.From) * Step + course.ToGo(o.c.C));
                 }
             if (cands.Count == 0) { searching = false; return false; }
