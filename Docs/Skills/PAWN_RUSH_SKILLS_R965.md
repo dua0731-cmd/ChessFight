@@ -87,7 +87,7 @@
 | 퀸 | 퀸 희생!!(169) | 상급 30초 | — | 없음 |
 
 - 목록과 순서는 `PawnRushSkillIds.Confirmed`(Core) 한 곳에 있다. 기본 칸은 그 순서의 앞 둘(폰은 셋)이다.
-- 대각선 공격의 그림 · 영상은 당분간 첫 두걸음 것을 쓴다(`Resources/PawnRushSkillIcons/DiagHit.png` · `PawnRushSkillClips/DiagHit.bytes` = 복사본). 따로 촬영하려면 `Tools/Film-SkillFx.ps1`.
+- 대각선 공격의 그림은 R1158(12-24)부터 자기 것이다. 영상은 당분간 첫 두걸음 것을 쓴다(`PawnRushSkillClips/DiagHit.bytes` = 복사본). 따로 촬영하려면 `Tools/Film-SkillFx.ps1`.
 
 ### 3-1. 앙파상 밧줄의 돌리기 (R966)
 

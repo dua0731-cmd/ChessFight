@@ -223,7 +223,7 @@ namespace ChessFight.RagdollLab.Net
         readonly Dictionary<ulong, Watcher> watchers = new Dictionary<ulong, Watcher>();
         readonly List<Runner> watchOrder = new List<Runner>();
         ulong watchId;
-        GUIStyle watchText;
+        readonly List<PawnRushWatchBar.Seat> watchSeats = new List<PawnRushWatchBar.Seat>();
         bool Spectating => !session.Roster.ContainsKey(session.Self);
         IMoveInputSource controls;
         Material white, black;
@@ -1161,9 +1161,10 @@ namespace ChessFight.RagdollLab.Net
                 else if (LegacyKeys.Down(KeyCode.LeftArrow) || LegacyKeys.Down(KeyCode.A)) step = -1;
             }
             int next = at < 0 ? 0 : (at + step + watchOrder.Count) % watchOrder.Count;
-            if (next == at) return;
+            if (next == at) { PawnRushStandingsHud.Watched = watchOrder[at].Driver; return; }
             var to = watchOrder[next];
             watchId = to.Id;
+            PawnRushStandingsHud.Watched = to.Driver;   // R1160: marked in the live ranking
             orbit.Follow(to.Driver.FollowTarget, to.Pawn.transform, to.Pawn.transform.forward);
             orbit.Cut();
         }
@@ -1172,19 +1173,17 @@ namespace ChessFight.RagdollLab.Net
         {
             UnstuckGui();   // R786
             if (session == null || !session.Started || session.Match == 0 || !Spectating || ended || !Started() || LoadingScreenView.Showing) return;
-            if (!runners.TryGetValue(watchId, out var r) || r.Pawn == null) return;
-            float unit = Screen.height / 1080f;
-            if (watchText == null) watchText = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, alignment = TextAnchor.MiddleCenter, richText = false, wordWrap = false };
-            watchText.fontSize = Mathf.Max(11, Mathf.RoundToInt(22f * unit));
-            watchText.fontStyle = FontStyle.Bold;
-            string line = $"관전 중: {r.Pawn.DisplayName} ({(r.Team == Teams.White ? "백팀" : "흑팀")})    A 키와 D 키로 보는 사람 바꾸기";
-            var box = new Rect(Screen.width * .5f - 420f * unit, Screen.height - 96f * unit, 840f * unit, 44f * unit);
-            var was = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, .55f);
-            GUI.DrawTexture(box, Texture2D.whiteTexture);
-            GUI.color = new Color(1f, .96f, .86f, 1f);
-            GUI.Label(box, line, watchText);
-            GUI.color = was;
+            if (Event.current.type != EventType.Repaint || GameMenu.IsOpen || SettingsWindow.IsOpen) return;
+            // R1160 ("3-B"): every player in a row, the watched one opened (PawnRushWatchBar).
+            watchSeats.Clear();
+            int at = -1;
+            foreach (var r in watchOrder)
+            {
+                if (r.Pawn == null) continue;
+                if (r.Id == watchId) at = watchSeats.Count;
+                watchSeats.Add(new PawnRushWatchBar.Seat { Name = r.Pawn.DisplayName, Piece = r.Pawn.Piece, Team = r.Team });
+            }
+            PawnRushWatchBar.Draw(watchSeats, at);
         }
 
         // ------------------------------------------------------------------ the race's end

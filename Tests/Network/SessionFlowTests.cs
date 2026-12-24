@@ -3390,6 +3390,64 @@ public static class SessionFlowTests
                 As(left,()=>left.JoinPrivateMatch(room));Step(40);
                 play("the third match",null);
                 Check(string.Join(",",played.Select(v=>v.Item2))=="0,1,2","the rounds: "+string.Join(",",played.Select(v=>v.Item2)));});
+            // ---- R1157: 다시 매칭 on a random match's result ----
+            Test("R1157: a rematch leaves the finished match and looks for the next one, in the same mode, and only for who pressed it",()=>{
+                Setup(2);var a=clients[0];var b=clients[1];
+                As(a,()=>a.SetMode(GameModes.SwordFight.Key));As(b,()=>b.SetMode(GameModes.SwordFight.Key));Duel(a,b);ulong room=a.Match;
+                bool asked=true;As(a,()=>asked=a.AskRematch());
+                Check(!a.CanRematch&&!asked&&!a.Rematching,"a rematch was taken in a match still running");
+                foreach(var c in clients)As(c,c.SawResult);Check(a.CanRematch&&b.CanRematch,"the result offers no rematch");
+                As(a,a.EndMatch);Step(3);
+                As(a,()=>asked=a.AskRematch());Check(asked&&a.Rematching&&a.Match==room,"the wish was not taken");
+                As(a,a.Cancel);Check(a.Match==0&&!a.Searching,"the leaving itself searches: the runtime must see this PC without a match first");
+                As(b,b.Cancel);Step(20);
+                Check((a.Searching||a.Match!=0)&&a.Match!=room&&!a.Rematching&&a.Error=="","the rematch does not search: "+a.Error);
+                Check(a.PartyMode.Key==GameModes.SwordFight.Key&&a.PartySize==MatchFormat.SwordFightSize,"another mode or size: "+a.PartyMode.Key+" "+a.PartySize);
+                Step(40);Check(b.Match==0&&!b.Busy&&!b.Rematching,"the player who only went to the lobby was put into a search");});
+            Test("R1157: a party's rematch - its members leave their result with it and all look together, whoever is out first",()=>{
+                foreach(bool memberFirst in new[]{false,true})
+                {
+                    Setup(3);var leader=clients[0];var member=clients[1];var solo=clients[2];JoinParty(1,0);
+                    As(leader,()=>leader.FindMatch());Step(20);As(solo,()=>solo.FindMatch());Step(20);ulong room=leader.Match;
+                    Check(member.Match==room&&solo.Match==room,"setup: one room");
+                    // (uneven sides: the host starts it as the last seat would)
+                    var host=clients.First(c=>c.IsHost);var starter=clients.First(c=>c.IsManager);
+                    if(!starter.CanStartGame){As(solo,()=>solo.Cancel("out"));Setup(4);leader=clients[0];member=clients[1];solo=clients[2];var fourth=clients[3];JoinParty(1,0);
+                        foreach(var c in new[]{leader,solo,fourth}){var x=c;As(x,()=>x.FindMatch());Step(20);}
+                        room=leader.Match;starter=clients.First(c=>c.IsManager);}
+                    As(starter,starter.StartGame);Step(6);Check(clients.All(c=>c.Started&&c.Match==room),"setup: under way");
+                    foreach(var c in clients)As(c,c.SawResult);host=clients.First(c=>c.IsHost);As(host,host.EndMatch);Step(4);
+                    Check(!member.PartyGoesAgain,"the member is called before its leader pressed");
+                    bool asked=true;As(member,()=>asked=member.AskRematch());Check(!asked,"a member started the party's rematch");
+                    if(memberFirst){As(member,member.Cancel);Step(4);Check(member.WaitingForParty,"setup: the member waits for its party");}
+                    As(leader,()=>leader.AskRematch());As(leader,leader.Cancel);Step(5);
+                    if(!memberFirst)
+                    {
+                        Check(member.PartyGoesAgain&&leader.Rematching&&!leader.Searching&&leader.Match==0,"the leader does not wait for its member, or the member is not told");
+                        Check(!solo.PartyGoesAgain,"another party is called");
+                        As(member,member.Cancel);
+                    }
+                    Step(60);
+                    Check(leader.Match!=0&&leader.Match!=room&&member.Match==leader.Match&&leader.Roster.Count>=2&&leader.Roster.ContainsKey(member.Self)&&!leader.Rematching&&leader.Error==""&&member.Error=="",
+                          (memberFirst?"member first":"leader first")+": the party is not in a new room together: "+leader.Error+" / "+member.Error);
+                }});
+            Test("R1157: a rematch lets go by itself - a member who stays, another mode, a new party, a desertion's stop - and a made room has none",()=>{
+                Action party=()=>{Setup(4);JoinParty(1,0);foreach(var c in new[]{clients[0],clients[2],clients[3]}){var x=c;As(x,()=>x.FindMatch());Step(20);}
+                    var m=clients.First(c=>c.IsManager);As(m,m.StartGame);Step(6);Check(clients.All(c=>c.Started),"setup: under way");
+                    foreach(var c in clients)As(c,c.SawResult);var h=clients.First(c=>c.IsHost);As(h,h.EndMatch);Step(4);
+                    As(clients[0],()=>clients[0].AskRematch());As(clients[0],clients[0].Cancel);Step(5);Check(clients[0].Rematching,"setup: waiting for the member");};
+                party();var a=clients[0];
+                for(float t=0;t<SteamSession.RematchWait+3;t+=.3f)Step(1);
+                Check(!a.Rematching&&!a.Busy,"still waiting past RematchWait");As(clients[1],clients[1].Cancel);Step(20);Check(!a.Busy,"a search began long after the press");
+                party();a=clients[0];As(a,()=>a.SetMode(GameModes.SwordFight.Key));Step(4);Check(!a.Rematching,"another mode was picked and the rematch went on");
+                As(clients[1],clients[1].Cancel);Step(20);Check(!a.Busy,"searching for a mode nobody pressed for");
+                party();a=clients[0];As(a,a.LeaveParty);Step(20);Check(!a.Rematching&&!a.Busy,"a new party of one went looking by itself");
+                // a stop on matchmaking: FindMatch says why, as the lobby's button does
+                Setup(2);a=clients[0];var b=clients[1];var store=new Dictionary<ulong,string>();Duel(a,b);foreach(var c in clients)As(c,c.SawResult);As(a,a.EndMatch);Step(3);
+                store[a.Self]=LeavePenalty.Encode(Enumerable.Repeat(SteamUtils.GetServerRealTime()-5d,LeavePenalty.Free+3).ToList());Penalised(a,store);
+                Check(a.PenaltyNotice!="","setup: a stop");As(a,()=>a.AskRematch());As(a,a.Cancel);Step(20);Check(!a.Busy&&!a.Rematching&&a.Error!="","a stopped player got into a search");
+                Room(new[]{900,500});a=clients[0];As(a,a.StartGame);Step(6);foreach(var c in clients)As(c,c.SawResult);As(a,a.EndMatch);Step(3);
+                Check(a.PrivateRoom&&!a.CanRematch,"a room a player made offers a rematch");});
             Console.WriteLine($"{passed} simulated session tests passed (not Steam integration tests).");return 0;
         }
         catch(Exception e){Console.Error.WriteLine(e);return 1;}

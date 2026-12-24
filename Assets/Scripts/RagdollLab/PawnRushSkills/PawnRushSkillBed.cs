@@ -240,6 +240,7 @@ namespace ChessFight.RagdollLab
             window.CanEdit = op => !Online;
             window.LockedNote = op => "스킬넷 온라인에서는 아직 못 바꿔요 (방에서 하는 폰 러쉬 경기에서는 돼요)";
             window.KeyName = SlotKey;
+            window.MyTeam = () => Me != null ? Me.Team : Teams.White;
             window.Changed = OnLoadoutChanged;
             // F is the skills' key here, not the lab's interact (bells, levers, cutting a hook).
             if (game != null && skillKey == KeyCode.F) game.InteractKeyOff = true;

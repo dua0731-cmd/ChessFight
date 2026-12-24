@@ -12,6 +12,7 @@ namespace ChessFight.RagdollLab
     /// the screen itself is captured and a window is needed (no -batchmode, no -nographics):
     ///
     ///   RagdollLab.exe -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -ragdollGripCue &lt;folder&gt; [-ragdollGripRate 6]
+    ///                  [-ragdollGripWay 1]   (1 by repulsion, 0 by count; else as the settings say)
     ///
     /// One captor, then two. Each writes &lt;folder&gt;/&lt;name&gt;/f_0000.png... at 30 fps and a line of clicks and seconds in
     /// &lt;folder&gt;/grip_cue.txt.
@@ -40,9 +41,13 @@ namespace ChessFight.RagdollLab
             cam.enabled = true;
             LabCamera.GameTimeClock = true;
             float rate = float.TryParse(Arg("-ragdollGripRate"), NumberStyles.Float, CultureInfo.InvariantCulture, out float r) && r > 0f ? r : 6f;
-            var lines = new StringBuilder();
+            var p = game.tuning.values;
+            float way = p.struggleByForce;
+            if (float.TryParse(Arg("-ragdollGripWay"), NumberStyles.Float, CultureInfo.InvariantCulture, out float asked)) p.struggleByForce = asked;
+            var lines = new StringBuilder(p.struggleByForce >= .5f ? "by repulsion\n" : "by count\n");
             foreach (int captors in new[] { 1, 2 }) yield return GripCue(folder, captors, rate, lines);
             File.WriteAllText(Path.Combine(folder, "grip_cue.txt"), lines.ToString());
+            p.struggleByForce = way;
             Time.captureFramerate = 0;
             LabCamera.GameTimeClock = false;
         }

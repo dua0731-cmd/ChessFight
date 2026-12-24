@@ -66,6 +66,40 @@ namespace ChessFight.Game
             }
         }
 
+        static GUIStyle sheet;
+
+        /// <summary>R1160: a leaning sheet (the promotion cards, as the cards of Sword Fight's piece pick): the rect with its top
+        /// moved right and its bottom left by <paramref name="lean"/> of the height between them. Its sides are soft by a pixel.</summary>
+        public static void Slant(Rect r, float lean, Color c)
+        {
+            if (!Painting || r.width <= 0f || r.height <= 0f || c.a * GUI.color.a <= 0f) return;
+            if (sheet == null || sheet.normal.background == null)
+            {
+                var t = new Texture2D(16, 16, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+                var px = new Color[256];
+                for (int i = 0; i < px.Length; i++)
+                    px[i] = new Color(1f, 1f, 1f, i % 16 == 0 || i % 16 == 15 || i < 16 || i >= 240 ? 0f : 1f);
+                t.SetPixels(px);
+                t.Apply(false, true);
+                sheet = new GUIStyle { border = new RectOffset(4, 4, 4, 4) };
+                sheet.normal.background = t;
+            }
+            var colour = GUI.color;
+            var matrix = GUI.matrix;
+            var skew = Matrix4x4.identity;
+            skew.m01 = -lean;
+            skew.m03 = lean * r.center.y;
+            GUI.matrix = matrix * skew;
+            GUI.color = new Color(c.r, c.g, c.b, c.a * colour.a);
+            sheet.Draw(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f), GUIContent.none, false, false, false, false);
+            GUI.matrix = matrix;
+            GUI.color = colour;
+        }
+
+        /// <summary>The point is on the sheet <see cref="Slant"/> draws.</summary>
+        public static bool OnSlant(Rect r, float lean, Vector2 at) =>
+            at.y >= r.y && at.y <= r.yMax && at.x - lean * (r.center.y - at.y) >= r.x && at.x - lean * (r.center.y - at.y) <= r.xMax;
+
         /// <summary>A rounded pill (the "나" and "우리 팀" tags).</summary>
         public static void Pill(Rect r, Color fill) => Round(r, fill, r.height * .5f);
 
@@ -153,6 +187,59 @@ namespace ChessFight.Game
             }
         }
 
+        /// <summary>R1160: bold leaning words, as the lobby's and the piece pick's titles.</summary>
+        public static void Italic(Rect r, string text, float size, Color colour, TextAnchor anchor = TextAnchor.MiddleCenter, float shadow = 0f)
+        {
+            if (!Painting || string.IsNullOrEmpty(text)) return;
+            var style = Style(Body, size, anchor, true);
+            style.fontStyle = FontStyle.BoldAndItalic;
+            var old = GUI.color;
+            if (shadow > 0f)
+            {
+                GUI.color = new Color(0f, 0f, 0f, .7f * colour.a * old.a);
+                GUI.Label(new Rect(r.x, r.y + shadow, r.width, r.height), text, style);
+            }
+            GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * old.a);
+            GUI.Label(r, text, style);
+            GUI.color = old;
+        }
+
+        /// <summary>A text cut with "…" to the room it has, in px.</summary>
+        public static string Fit(string text, float room, float size, bool bold = true)
+        {
+            if (string.IsNullOrEmpty(text) || Width(text, Body, size, bold) <= room) return text ?? "";
+            for (int n = text.Length - 1; n > 1; n--)
+            {
+                string cut = text.Substring(0, n).TrimEnd() + "…";
+                if (Width(cut, Body, size, bold) <= room) return cut;
+            }
+            return text.Substring(0, 1) + "…";
+        }
+
+        /// <summary>R1160: a text broken into rows of <paramref name="room"/> px between its words (the text engine breaks Korean
+        /// inside a word), a word too long for a row by its letters (Chinese has no spaces).</summary>
+        public static List<string> Rows(string text, float room, float size, bool bold = true)
+        {
+            var rows = new List<string>();
+            string row = "";
+            foreach (string word in (text ?? "").Split(' '))
+            {
+                string next = row.Length > 0 ? row + " " + word : word;
+                if (Width(next, Body, size, bold) <= room) { row = next; continue; }
+                if (row.Length > 0) rows.Add(row);
+                row = word;
+                while (row.Length > 1 && Width(row, Body, size, bold) > room)
+                {
+                    int n = row.Length - 1;
+                    while (n > 1 && Width(row.Substring(0, n), Body, size, bold) > room) n--;
+                    rows.Add(row.Substring(0, n));
+                    row = row.Substring(n);
+                }
+            }
+            if (row.Length > 0) rows.Add(row);
+            return rows;
+        }
+
         // ---------------------------------------------------------------- pictures
 
         static readonly Dictionary<int, Texture2D> icons = new Dictionary<int, Texture2D>();
@@ -176,14 +263,14 @@ namespace ChessFight.Game
         }
 
         /// <summary>A keyboard key, drawn: a dark base with a light edge and a lighter face set in, more at the bottom.</summary>
-        public static void KeyCap(Rect r, string key, float s)
+        public static void KeyCap(Rect r, string key, float s, float size = 11f)
         {
             Round(r, Hex(0x17120E), 5f * s);
             Round(r, new Color(243 / 255f, 235 / 255f, 221 / 255f, .55f), 5f * s, Mathf.Max(1f, s));
             var face = new Rect(r.x + 2f * s + 1f, r.y + 1f * s + 1f, r.width - 4f * s - 2f, r.height - 5f * s - 2f);
             Round(face, Hex(0x3B322A), 3f * s);
             Round(new Rect(face.x, face.y, face.width, face.height * .5f), new Color(1f, 1f, 1f, .05f), 3f * s);
-            Text(face, key, Body, 11f * s, Ivory, TextAnchor.MiddleCenter, true);
+            Text(face, key, Body, size * s, Ivory, TextAnchor.MiddleCenter, true);
         }
 
         static readonly Dictionary<string, Texture2D> baked = new Dictionary<string, Texture2D>();
@@ -191,6 +278,16 @@ namespace ChessFight.Game
         /// <summary>The controls' mouse (the canvas's 18 x 26 drawing), its left or right button lit gold, baked at
         /// <paramref name="height"/> px.</summary>
         public static Texture2D Mouse(bool right, float height) => Bake("mouse" + right, height, 18f, 26f, (u, v, aa) => MousePixel(u, v, aa, 0f, right, true, false));
+
+        /// <summary>R1160: a gold arrow head to the left or the right (the spectators' row), of the canvas's 9 x 14.</summary>
+        public static Texture2D Arrow(bool right, float height) => Bake("arrow" + right, height, 9f, 14f, (u, v, aa) =>
+        {
+            float x = right ? 9f - u : u;
+            float d = Mathf.Min(SegSdf(x, v, 7.5f, 1.5f, 1.5f, 7f), SegSdf(x, v, 1.5f, 7f, 7.5f, 12.5f));
+            var c = Gold;
+            c.a = Mathf.Clamp01((1.2f - d) / aa + .5f);
+            return c;
+        });
 
         /// <summary>The grab cue's mouse (the canvas's 30 x 28 drawing): the left button lit gold and two tick marks either
         /// side, the clicks.</summary>

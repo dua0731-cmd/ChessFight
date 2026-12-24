@@ -12,7 +12,7 @@ namespace ChessFight.Game
     // Unstuck (R, R786) is held to go back when the match says the pawn is stuck (SteamPawnRushLink.Unstuck, StuckWatch);
     // a new name, so a key once swapped onto the old Respawn does not come back with it.
     // Tease (12-05, the tease loop's 메롱, C; PawnRushTease.KeyPressed): a short picture over the head in a Pawn Rush round.
-    public enum GameKey { Forward, Back, Left, Right, Jump, Sprint, Shove, Grab, Skill, Use, Unstuck, Chat, Sheet, Talk, Tease, Spray, YardRide }
+    public enum GameKey { Forward, Back, Left, Right, Jump, Sprint, Shove, Grab, Skill, Use, Unstuck, Chat, Sheet, Talk, Tease, Spray, YardRide, Snow }
 
     // What the settings window (R64, laid out again in R77) changes, kept on this
     // PC in PlayerPrefs and read by whoever it concerns: the movement code asks
@@ -202,6 +202,7 @@ namespace ChessFight.Game
             { GameKey.Tease, new[] { KeyCode.C, KeyCode.None } },
             { GameKey.Spray, new[] { KeyCode.G, KeyCode.None } },
             { GameKey.YardRide, new[] { KeyCode.B, KeyCode.None } },
+            { GameKey.Snow, new[] { KeyCode.Q, KeyCode.None } },   // R1159: the practice yard only
         };
         static readonly Dictionary<GameKey, KeyCode[]> keys = new Dictionary<GameKey, KeyCode[]>();
 

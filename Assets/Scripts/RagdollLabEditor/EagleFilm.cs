@@ -206,9 +206,9 @@ namespace ChessFight.RagdollLab.Editor
             foreach (EagleMood mood in Enum.GetValues(typeof(EagleMood)))
             {
                 var one = mood;
-                float side = one == EagleMood.Wink ? .6f : -.6f;   // (it winks with its right eye)
-                Add("face_" + one.ToString().ToLowerInvariant(), 1.3f, () => Eagle.FeelForTest(one, 1.35f),
-                    t => See(Eagle.HeadNow + ahead * 2.15f + right * side + Vector3.up * .3f, Eagle.HeadNow + ahead * .15f + Vector3.up * .06f, 25f, .5f));
+                float side = one == EagleMood.Wink ? .45f : -.45f;   // (it winks with its right eye)
+                Add("face_" + one.ToString().ToLowerInvariant(), 1.6f, () => Eagle.FeelForTest(one, 1.65f),
+                    t => See(Eagle.HeadNow + ahead * 2.15f + right * side + Vector3.up * .12f, Eagle.HeadNow + ahead * .15f + Vector3.up * .04f, 25f, .5f));
             }
 
             Add("getting_on", 5f, () =>

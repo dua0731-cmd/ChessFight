@@ -1,0 +1,19 @@
+Draw the exact BACK VIEW of the carved wooden toy eagle of Image 1, for a 3D modeller's turnaround.
+
+THE CHARACTER. Image 1 is the approved front view of one existing toy: a carved and painted wooden eagle. Draw the same eagle in the same pose at the same moment; only the camera has moved. Keep its design, colours and finish exactly: satin-varnished reddish walnut-brown wood with a fine grain on the body and the wings, pale cream wood on the head and on the tail, polished gold beak, feet, collar and medallion. Every feather is a broad, thick, rounded scallop carved in shallow relief and fused to the layer below it. Chunky, clean, friendly and proud, with crisp but soft-edged carving. No thin, loose, fluffy or spiky feathers anywhere.
+
+THE POSE (fixed, the same in every view). The eagle stands on straight legs. Both wings are stretched straight out to its two sides in one flat upright plane, like the arms of a cross, with their broad feathered faces looking to the front and to the back. The head is upright and looks straight ahead. The tail is a fan of broad cream feathers that hangs down and back behind the legs. The left half is the mirror image of the right half.
+
+THE CAMERA. Straight behind the eagle, at the height of its middle, level. An orthographic view without any perspective. The eagle has the same size as in Image 1, and its outline is the mirror image of its outline in Image 1: the same wing span, the same straight upper edge of the wings, the same finger-like wing tips, the same head width, the feet at the same height.
+
+WHAT THIS VIEW SHOWS.
+- The back of the cream head. No face at all: no eye, no brow, no beak is visible from here. The head is covered with broad cream scallop feathers in four rows that point straight down, each row lying over the next; the lowest row ends in rounded scallops just over the collar.
+- The thin gold collar comes out from under the lowest cream feathers and runs round the back of the neck as a shallow curve. The medallion hangs on the chest and cannot be seen.
+- The back: a smooth, broad, rounded brown mass with three rows of broad scallop feathers, as on the back in Image 2.
+- The wings show their other side, laid out as in Image 2 but in the outline of Image 1: a long smooth shoulder part with a scalloped edge, below it one row of broad scallop feathers, below that the long flight feathers; the outer ones reach past the rest as thick rounded fingers.
+- The tail is nearest to the camera: the whole fan of nine broad cream feathers comes out from under the last brown scallops, spreads downward and to both sides, covers the thighs, and ends in a rounded scalloped edge a little above the feet. It is as wide as the fan in Image 1.
+- Under the tail: the two gold lower legs and the feet from behind, each with one short thick back toe that points at the camera and the ends of the three front toes on both sides of it.
+
+THE LAYOUT. Image 3 is a rough 3D mock-up of this same eagle, seen by exactly this camera. Trust it for where everything is: the outline, the heights, the sizes and the angle of the body, the wings, the legs and the tail. Do not copy its faults: the facets, the torn edges, the gaps, the dull surface, the yellow light. Shapes, feather rows, colours and finish come from Image 1 and Image 2 (the same eagle seen from above; use it only for the feather rows of the head, the back, the wings and the tail, not for its pose or outline).
+
+RULES. One single picture with one single eagle. Pure white background (#FFFFFF), edge to edge. Soft, even studio light, the same as in Image 1. No shadow on the ground, no floor, no stand. No text, no letters, no numbers, no lines, no rulers, no arrows, no frame, no second view, no inset. Nothing cropped: the whole eagle is inside the picture with a little white space around it.

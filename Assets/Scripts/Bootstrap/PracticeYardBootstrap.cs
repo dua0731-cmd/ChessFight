@@ -52,12 +52,13 @@ namespace ChessFight.Game
             var menu = GameMenu.UseYard(gameObject, LeaveMenu, CancelMenu,
                              () => session != null && session.Online && session.Busy && !session.Started && !session.WaitingForParty && !leaving,
                              () => session != null && session.Online && session.IsLeader && session.PartyMembers.Length > 1);
+            if (menu != null) menu.YardParty = () => session != null && session.Online ? session.PartyMembers.Length : 0;   // R1157
             // R1047 (the user 12-09: "광장(연습장)에서도 게임 매칭 잡을 수 있게"): the menu starts a random matching too.
             menu?.UseYardStart(new GameMenu.YardStart
             {
                 Shown = CanStartHere,
                 Mode = () => session.PartyMode.Key,
-                Size = () => session.PartySize,
+                Size = StartSize,
                 Sizes = () => MatchFormat.Fixed(session.PartyMode.Key) > 0 ? null : MatchFormat.Picks(session.PartyMode.Key, session.AllowPublicBots),
                 Least = () => session.PartyMembers.Length + session.PartyBots,
                 Blocked = StartBlocked,
@@ -86,11 +87,13 @@ namespace ChessFight.Game
             var mode = session.PartyMode;
             if (!mode.Playable) return Loc.T("준비 중");
             if (session.TooBigForMode) return Loc.F(MatchFormat.TooBigMessage(mode.Key), MatchFormat.MostParty(mode.Key));
-            // Pawn Rush offers five a side (R1147): a size the party has from elsewhere is picked again here.
-            if (MatchFormat.Fixed(mode.Key) == 0 && Array.IndexOf(MatchFormat.Picks(mode.Key, session.AllowPublicBots), session.PartySize) < 0)
-                return Loc.T("인원을 고르세요");
             return "";
         }
+
+        // R1157: how many a side the matching would look for now, as the lobby's 매칭 시작 has it: the party's pick, or the size the
+        // mode is matched at that comes nearest to it (a size picked for a room is not one). It asked for a size to be picked
+        // instead, which Pawn Rush has had only one of since R1147.
+        int StartSize() => MatchFormat.Queue(session.PartyMode.Key, session.PartySize, session.PartyMembers.Length + session.PartyBots);
 
         // R1047: a mode chip - 폰 러쉬's keeps the version the party already plays (R1017, as the lobby's card does).
         void PickMode(string key)
@@ -109,9 +112,8 @@ namespace ChessFight.Game
         {
             if (!CanStartHere()) return;
             var mode = session.PartyMode;
-            // R1011: a mode played at one size queues at it (the lobby's PressMatchButton).
-            int fixedSize = MatchFormat.Fixed(mode.Key);
-            if (fixedSize > 0 && session.PartySize != fixedSize) session.SetSize(fixedSize);
+            int size = StartSize();
+            if (session.PartySize != size) session.SetSize(size);
             session.FindMatch();
             if (!string.IsNullOrEmpty(session.Error))
             {
@@ -187,7 +189,9 @@ namespace ChessFight.Game
                         : session.Started ? Loc.T("곧 경기로 이동합니다")
                         : session.Leaving ? ""
                         : Loc.T("상대를 찾으면 자동으로 경기로 이동합니다. 매칭 취소는 Esc 메뉴에서");
-            hud.ShowMatch(busy, mode != null ? Loc.T(mode.Name) : "", title, Clock(now), session.Started, hint);
+            // R1157: the lobby's card as it is now (R1140): the size (not Sword Fight's, written nowhere) and the time over the title.
+            string size = mode != null && MatchFormat.Fixed(mode.Key) == 0 ? Loc.F("{0} 대 {1}", session.QueueSize, session.QueueSize) : "";
+            hud.ShowMatch(busy, mode?.Key, title, size, Clock(now), session.Started, hint);
             Greet(hud, busy);
         }
 

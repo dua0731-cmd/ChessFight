@@ -118,6 +118,16 @@ namespace ChessFight.Game
             }
         }
 
+        /// <summary>One skinned piece now. A renderer is looked at once, so whoever puts another piece's mesh on it while it
+        /// is on the screen says so here, else it stays flat (R1159, the practice yard's row of pieces).</summary>
+        public static void Again(SkinnedMeshRenderer r)
+        {
+            if (r == null || !Wears(r)) return;
+            seen.Add(r.GetInstanceID());
+            var mesh = Swap(r.sharedMesh, On && shown && GameGfx.Upgrade, r.bones);
+            if (mesh != null && mesh != r.sharedMesh) r.sharedMesh = mesh;
+        }
+
         /// <summary>Something new came in (a round's sections, GfxSections' watch): every piece looked at on the next
         /// frame.</summary>
         public static void Wake() => woken = true;

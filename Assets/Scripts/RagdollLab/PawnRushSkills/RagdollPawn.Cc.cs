@@ -21,7 +21,7 @@ namespace ChessFight.RagdollLab
     ///   묶임 (BoundHop)      legs tied: no walking, the jump key hops it 1.2 m (one every 0.5 s)
     ///   묶임 (BoundRoot)     feet stuck where it is (a pit, a pin): no walking, no jumping; the arms still work
     ///   미끌미끌 (Slippery)  speeding up, stopping and turning take only 20%
-    ///   쪼꼬미 (Tiny)        drawn at half size (PawnRushSkillFx), base match: move and jump speeds 50%, pushed twice as far
+    ///   쪼꼬미 (Tiny)        drawn at half size (PawnRushSkillFx), base match: moves at 40%, jumps at 50% speed, pushed twice as far
     ///
     /// Two more from the skills the user wrote (USER_SKILLS 3장, 11-26):
     ///
