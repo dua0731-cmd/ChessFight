@@ -254,9 +254,6 @@ namespace ChessFight.RagdollLab.Editor
             Add("snowman: hit again and again", 0.45f, () =>
             {
                 Check("SM12 four snowballs one after another and the pawn is a snowman itself", Pawn.Snow.Buried && count == 4 && Pawn.State == PawnState.Active, count + " balls, " + Pawn.State);
-                Vector3 at = Pawn.Hips.position;
-                Picture("111_snowman_itself", at + new Vector3(-1.9f, 0.55f, -1.4f), at + Vector3.up * 0.25f, 42f);
-                PlayerPicture("111_snowman_itself_player_view");
                 began = Time.time;
                 next = 0f;
             }, () =>
@@ -264,6 +261,12 @@ namespace ChessFight.RagdollLab.Editor
                 if (Time.time >= next) { next = Time.time + 0.3f; Yard.Snow.HitForTest(Pawn, Bot()); count++; }
                 return Pawn.Snow.Buried;
             }, 4f);
+            Add("snowman: stuck in it", 0f, () =>
+            {
+                Vector3 at = Pawn.Hips.position;
+                Picture("111_snowman_itself", at + new Vector3(-1.9f, 0.55f, -1.4f), at + Vector3.up * 0.25f, 42f);
+                PlayerPicture("111_snowman_itself_player_view");
+            });
             Add("snowman: shaken off", 0f, () =>
             {
                 Check("SM13 pressing the buttons shakes it off sooner than it goes by itself", !Pawn.Snow.Buried && took < SnowCoat.Lasts - 1.2f, "out of it after " + M(took) + " s more, by itself " + M(SnowCoat.Lasts));

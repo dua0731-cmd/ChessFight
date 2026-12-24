@@ -524,7 +524,7 @@ namespace ChessFight.RagdollLab.Editor
                 Pin(2, new Vector3(4.6f, 0f, 5.4f), 90f, 0f);
                 buriedAt = freeAt = -1f;
             }, t => { for (int i = 0; i < 3; i++) Yard.Bots.HitBySnow(Bot(i), Pawn); }, () => Yard.Snow.InFlight > 0);
-            Add("a_snowman_itself", 16f, 6f, null, t =>
+            Add("a_snowman_itself", 16f, 3.6f, null, t =>
             {
                 if (Pawn.Snow.Buried && buriedAt < 0f) buriedAt = t;
                 if (buriedAt < 0f) for (int i = 0; i < 3; i++) Yard.Bots.HitBySnow(Bot(i), Pawn);

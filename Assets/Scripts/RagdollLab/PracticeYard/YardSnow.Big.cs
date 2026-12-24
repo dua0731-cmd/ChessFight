@@ -36,9 +36,9 @@ namespace ChessFight.RagdollLab
         /// <summary>How fast somebody has to come diving or flying to go through a snowman, a loose ball has to be to break one, and
         /// has to meet a wall, or come down on a floor, to break itself (m/s): a head that is knocked off lands whole.</summary>
         const float CrashFrom = 4f, BallBreaks = 3.4f, WallBreaks = 5.4f, FloorBreaks = 9f;
-        /// <summary>It is snow: rolling by itself it runs on while it is fast (m/s), and soon comes to lie once it is not (damping, 1/s);
-        /// and what it keeps of its speed when its roller only lets go of it.</summary>
-        const float RunsOnFrom = 2.4f, Runs = .3f, Settles = 2.6f, KeepsOn = .3f;
+        /// <summary>It is snow: rolling by itself it runs on while it is fast (m/s), and soon comes to lie once it is not (damping of
+        /// its way and its turning, 1/s); and what it keeps of its speed when its roller only lets go of it.</summary>
+        const float RunsOnFrom = 2.4f, Runs = .3f, Turns = .9f, Settles = 3f, KeepsOn = .2f;
         /// <summary>A loose ball nobody touches lies for so long (s), then melts (m of radius a second) until it is so small (m).</summary>
         const float LiesFor = 80f, MeltRate = 0.05f, MeltedAt = 0.1f;
         /// <summary>Pushed against another for so long it goes up on it (s); a snowman throws back so long after it was hit, so far
@@ -149,7 +149,7 @@ namespace ChessFight.RagdollLab
             }
             b.body = go.AddComponent<Rigidbody>();
             b.body.linearDamping = Runs;
-            b.body.angularDamping = .9f;
+            b.body.angularDamping = Turns;
             b.body.maxAngularVelocity = 40f;
             go.AddComponent<YardSnowTouch>().Met = c => { if (bumps.Count < 64 && c.contactCount > 0) bumps.Add(new Bump { big = b, with = c.collider, body = c.rigidbody, normal = c.GetContact(0).normal }); };
             bigs.Add(b);
@@ -386,7 +386,9 @@ namespace ChessFight.RagdollLab
             if (b.at.y < L.WaterTopY) { Burst(b, Vector3.up); return; }
             if (b.by != null) Steer(b, b.by, dt);
             b.was = b.body.linearVelocity;
-            b.body.linearDamping = b.held || Flat(b.was).sqrMagnitude > RunsOnFrom * RunsOnFrom || Mathf.Abs(b.was.y) > .6f ? Runs : Settles;
+            bool runs = b.held || Flat(b.was).sqrMagnitude > RunsOnFrom * RunsOnFrom || Mathf.Abs(b.was.y) > .6f;
+            b.body.linearDamping = runs ? Runs : Settles;
+            b.body.angularDamping = runs ? Turns : Settles;
             float gone = Mathf.Min(Flat(b.at - before).magnitude, 0.2f), r = b.round[0];
             if (b.held || b.was.sqrMagnitude > 0.0025f) bigsChanged = now;
             if (b.held) b.touched = now;
@@ -562,7 +564,8 @@ namespace ChessFight.RagdollLab
             b.hits = 0;
             if (b.count == 1) Put(b, b.at, b.rolled);   // as it had rolled: nothing of it turns
             Shape(b);
-            var head = AddBig(NextBig(), r, at + Vector3.up * 0.03f, b.turn);
+            // (Clear of the one it sat pressed on: nothing pushes it off that but the hit.)
+            var head = AddBig(NextBig(), r, at + Vector3.up * ((b.round[top - 1] + r) * (1f - SnowRules.Pressed) + 0.01f), b.turn);
             head.last = b.id;
             Vector3 off = Flat(way).normalized;
             head.body.linearVelocity = off * 2.4f + Vector3.up * 1.7f;
