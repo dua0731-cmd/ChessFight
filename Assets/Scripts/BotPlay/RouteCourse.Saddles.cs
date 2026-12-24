@@ -9,10 +9,25 @@ namespace ChessFight.BotPlay
     // been over one of the two. Then everybody sees it, the thrower rearing or the calm one with its head down.
     public sealed partial class RouteCourse
     {
+        /// The bridge as the pilots go over it by its own measures (RoutePilot.Saddles.cs).
+        public sealed class Stalls
+        {
+            public BuckingKnights Knights;
+            // Who tries a knight nobody knows yet, by row * 2 + lane, and since when.
+            public readonly RoutePilot[] Tries = new RoutePilot[T.RowsX.Length * 2];
+            public readonly double[] TriedAt = new double[T.RowsX.Length * 2];
+
+            // The lane one can cross a row in (-1: nobody knows).
+            public int Calm(int row) => Knights.Upset(row) || Knights.Proven(row) ? Knights.CalmLane(row) : -1;
+        }
+
+        public Stalls Bridge { get; private set; }     // (null: this course has none)
+
         void FindSaddles(PawnRushSection section)
         {
             foreach (var knights in section.GetComponentsInChildren<BuckingKnights>(true))
             {
+                Bridge = new Stalls { Knights = knights };
                 float top = WayDangers.Read<float>(knights, "deckY") + WayDangers.Read<float>(knights, "floorH") + WayDangers.Read<float>(knights, "plinthTop");
                 for (int row = 0; row < T.RowsX.Length; row++)
                 {

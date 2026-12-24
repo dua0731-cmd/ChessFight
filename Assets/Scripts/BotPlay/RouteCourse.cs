@@ -45,7 +45,6 @@ namespace ChessFight.BotPlay
             public List<(Square q, int row)> Glass;    // the guessing squares it treads on, and its last look there
             public List<Ride> Rides;                   // the ropes it swings on (RouteCourse.Ropes.cs)
             public List<Turn> Turns;                   // the wheels that carry it over (RouteCourse.Wheels.cs)
-            public List<Haul> Hauls;                   // the cash carriers it hangs on (RouteCourse.Carriers.cs)
             public Dictionary<int, int> Same;          // its parts that look the same a part of a turn on: how many times in one (RouteCourse.Cogs.cs)
             public bool Plain;                         // nothing ever comes near it and it rides nothing: any time will do
             public double FreshAt = double.NegativeInfinity;   // when something over it last showed its warning
@@ -126,6 +125,12 @@ namespace ChessFight.BotPlay
             FindCars(round.Sections[section]);
             FindGates(round.Sections[section]);
             FindRollers(round.Sections[section]);
+            FindBeads(round.Sections[section]);
+            FindFlaps(round.Sections[section]);
+            FindLadders(round.Sections[section]);
+            FindRobes(round.Sections[section]);
+            Chargers = Mounts.Find(round.Sections[section]);
+            FindTack(round.Sections[section]);
             asks = new Ask[book.Clips.Length];
             for (int i = 0; i < asks.Length; i++) asks[i] = new Ask();
             foreach (var c in book.Clips) if (c.Goal) goalLow = Mathf.Min(goalLow, c.R[c.R.Length - 1].P.y);
@@ -145,7 +150,7 @@ namespace ChessFight.BotPlay
                     }
                     if (c.R[r].Kind != On.Ground || c.R[r].Clear < 3f) continue;
                     // (got on to from a stand: with the run its next jump needs - none at a wheel, which is stood before)
-                    if (RunTo(c, r, out float fast) < RunNeed(fast) && (r > 4 || c.Speed0 > 1.2f) && !NextTurn(c, r) && !NextHaul(c, r)) continue;
+                    if (RunTo(c, r, out float fast) < RunNeed(fast) && (r > 4 || c.Speed0 > 1.2f) && !NextTurn(c, r)) continue;
                     long key = Cell(c.R[r].P.x, c.R[r].P.z);
                     if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<Spot>();
                     list.Add(new Spot { Clip = c.Index, Row = r });
@@ -190,7 +195,7 @@ namespace ChessFight.BotPlay
         {
             var a = asks[c.Index];
             if (a.Into >= 0f) return a.Into;
-            if (a.Turns != null && a.Turns[0].Act == 0 || a.Hauls != null && a.Hauls[0].Act == 0) { a.Room = true; return a.Into = 0f; }   // (at a wheel it is stood before)
+            if (a.Turns != null && a.Turns[0].Act == 0) { a.Room = true; return a.Into = 0f; }   // (at a wheel it is stood before)
             float have = RunTo(c, 0, out float fast), v2 = fast * fast - 2f * Accel * Mathf.Max(0f, have - .1f);
             a.Into = v2 > 1f ? Mathf.Sqrt(v2) : 0f;
             a.Room = a.Into <= 0f;
@@ -358,7 +363,6 @@ namespace ChessFight.BotPlay
             {
                 if (m.Section != Section || m.Dead || !m.HasSwept || m.Shapes.Length == 0 || !m.Swept.Intersects(box)) continue;
                 if (a.Turns != null && a.Turns.Exists(x => m.Body != null && m.Body.transform == x.Wheel.Body)) continue;   // (held, not run into)
-                if (a.Hauls != null && m.Obs is CashCarrier) continue;
                 // (floor side by side: when one of them strikes, and how far, is known exactly, WayBlink. As a mover as fast as its
                 // lift it met whoever ran up to its edge, at every moment)
                 if (m.Obs is BeamBoard) continue;
