@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using ChessFight.Game;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEditor;
@@ -15,9 +16,9 @@ namespace ChessFight.RagdollLab.Editor
 {
     /// <summary>
     /// R1171: a film of a body doing what shows its joints: standing, running, a jump, a dive, a trip, a hit, a long drop,
-    /// climbing a wall, dragged off by the hand. The script and the steps are the same every time and the physics does not
-    /// see the skin, so a film from before a change of the bodies (Tools/CharacterSkins, PieceModelBaker, RagdollVisualSync)
-    /// and one from after it can be laid side by side.
+    /// climbing a wall, dragged off by the hand, and the menus' figures. The script and the steps are the same every time and
+    /// the physics does not see the skin, so a film from before a change of the bodies (Tools/CharacterSkins, PieceModelBaker,
+    /// RagdollVisualSync) and one from after it can be laid side by side.
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.RagdollLab.Editor.CharacterSkinFilm.RunBatch
     ///         [-skinPieces Pawn,Bishop] [-skinOut &lt;folder&gt;] -logFile &lt;file&gt;
     /// Results, in Logs/CharacterSkinFilm or the folder given: &lt;piece&gt;.mp4 (H.264, Unity's own encoder), a picture out of
@@ -266,6 +267,37 @@ namespace ChessFight.RagdollLab.Editor
             });
             Add("stand_shared", .8f, .3f, false, null, t => See(new Vector3(1.6f, 1.45f, 4f), new Vector3(0f, .72f, 0f), 36f));
 
+            // The menus' figures (the lobby, the codex, the results): their arms down, out and up, then a stick where a sword is held.
+            var figures = new LastSceneFigure[2];
+            var sticks = new Transform[2];
+            Unseen("cast", .1f, () =>
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    figures[i] = LastSceneFigure.Build(kind, i, null);
+                    figures[i].Place(new Vector3(i == 0 ? -1.3f : 1.3f, 0f, 0f), new Vector3(0f, 0f, 30f));
+                    GameCharacters.Round(figures[i].Root);
+                    sticks[i] = GameObject.CreatePrimitive(PrimitiveType.Cylinder).transform;
+                    sticks[i].localScale = new Vector3(.06f, .55f, .06f);
+                    sticks[i].GetComponent<Renderer>().material.color = new Color(.75f, .22f, .2f);
+                    cast.Add(figures[i].Root);
+                    cast.Add(sticks[i].gameObject);
+                }
+            });
+            Add("menu", 5f, 4.4f, false, null, t =>
+            {
+                bool held = t > 3.4f;
+                for (int i = 0; i < 2; i++)
+                {
+                    float wave = Mathf.Clamp01(t / 3f);
+                    figures[i].Pose(new FigurePose { Arm = held ? .25f : .25f + (wave < .35f ? -1.2f * Mathf.Sin(wave / .35f * Mathf.PI) : 1.9f * Mathf.Sin((wave - .35f) / .65f * Mathf.PI)), Yaw = held ? -.35f : 0f });
+                    sticks[i].gameObject.SetActive(held);
+                    var along = figures[i].Facing * Quaternion.Euler(12f, 0f, -18f);
+                    sticks[i].SetPositionAndRotation(figures[i].Mitten + along * Vector3.up * .35f, along);
+                }
+                See(new Vector3(0f, 1.7f, 7.4f), new Vector3(0f, 1.25f, 0f), 36f);
+            });
+
             Unseen("cast", .8f, () => Alone(kind, new Vector3(-12f, 0f, 0f), x));
             bool jumped = false, dived = false;
             Add("run_jump_dive", 6.4f, 1.2f, false, () => jumped = dived = false, t =>
@@ -376,6 +408,8 @@ namespace ChessFight.RagdollLab.Editor
                     Time.captureDeltaTime = (now.slow ? .5f : 1f) / Fps;
                     UnityEngine.Random.InitState(7);
                     now.begin?.Invoke();
+                    // The game's round shading reaches a new body within a second of real time: here before its first picture.
+                    if (now.shown) GameCharacters.SweepSkinned();
                     if (now.shown) { cutNumber++; Log(F(frames / (double)Fps) + " s  " + piece + " " + now.name); }
                 }
                 now.each?.Invoke(Time.time - cutAt);

@@ -116,7 +116,7 @@ switch ($Run) {
         }
     }
     'lobby' {
-        Unity ('lobby_' + $Tag) 'ChessFight.PawnRush.Editor.LobbyTabsCapture.RunPlayBatch' @('-captureLanguage', 'ko', '-captureOnly', '1_,2o_,4_,4b_')
+        Unity ('lobby_' + $Tag) 'ChessFight.PawnRush.Editor.LobbyTabsCapture.RunPlayBatch' @('-captureLanguage', 'ko', '-captureOnly', '1_,4_,10p')
         $to = Join-Path $Out ($Tag + '\lobby')
         New-Item -ItemType Directory -Force -Path $to | Out-Null
         Copy-Item -Path (Join-Path $Copy 'Logs\LobbyTabsCapture\*') -Destination $to -Recurse -Force

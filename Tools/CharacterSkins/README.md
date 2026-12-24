@@ -9,7 +9,7 @@
 1. `python Tools/CharacterSkins/make.py` (Python과 numpy만 있으면 된다. Blender에 든 Python도 된다). 9초쯤 걸리고 FBX 14개와 `PawnSkin.fbx.meta`를 쓴다. FBX가 Git LFS 포인터가 아니라 실제 파일이어야 한다. `--out <폴더>`를 붙이면 `Assets`는 그대로 두고 그 폴더에 쓴다.
 2. Unity에서 **ChessFight > Development > Ragdoll Lab > Bake Character Skins**. 명령줄에서는 `-executeMethod ChessFight.RagdollLab.Editor.PieceModelBaker.BakeSkins`. 폰의 살, 공유 기물, 폰 러쉬 기물, 메뉴의 기물을 차례로 굽는다.
 
-3. 바꾸기 전과 뒤를 견주어 볼 때: **Film Character Skins**(같은 메뉴, 명령줄은 `CharacterSkinFilm.RunBatch`). 서기, 달리기, 점프, 다이빙, 걸려 넘어짐, 맞고 날아감, 추락, 벽 타기, 끌려가기를 늘 같은 순서와 걸음으로 찍는다. 물리는 살을 보지 않으므로 두 영상을 나란히 놓을 수 있다.
+3. 바꾸기 전과 뒤를 견주어 볼 때: **Film Character Skins**(같은 메뉴, 명령줄은 `CharacterSkinFilm.RunBatch`). 서기, 달리기, 점프, 다이빙, 걸려 넘어짐, 맞고 날아감, 추락, 벽 타기, 끌려가기, 메뉴에 서는 기물을 늘 같은 순서와 걸음으로 찍는다. 물리는 살을 보지 않으므로 두 영상을 나란히 놓을 수 있다.
 
 이미 끼운 파일에 다시 돌려도 된다(결과가 바이트까지 같다). 몸 말고 다른 것이 바뀌게 되면 스스로 멈춘다(`make.py`의 `untouched`).
 
@@ -38,6 +38,7 @@
 ## 알아 둘 것
 
 - 팔에는 끝을 막는 조각이 없다. 대신 `RagdollVisualSync`가 팔이 제 축으로 도는 것을 빼고(`Unroll`), 쓰러진 폰의 팔은 몸 겉에 얹어 그린다(`OutOfBody`). 이 둘이 없으면 넘어질 때 어깨 살이 비틀리거나 움푹 들어간다. 자세한 것은 [RAGDOLL "이어진 살"](../../Docs/Player/RAGDOLL.md).
+- 손의 자리를 옮기면 `LastSceneFigure.Mitten`(메뉴의 기물이 칼을 쥐는 자리, 손뼈 기준)도 새로 재어 넣는다. 경기에서는 `MittenBounds`가 메시에서 스스로 잰다.
 - `Tools/PieceRig/rig_pawnrush.py`는 이제 킹, 퀸, 룩, 나이트만 만든다.
 - `ArtSource/Emotes/Pawn`과 `ArtSource/Emotes/Bishop`의 스크립트는 떨어진 조각으로 된 옛 몸을 읽는다. 감정표현을 거기서 다시 만들려면 이 작업 앞의 커밋에서 옛 `Bishop_Rigged_PawnRush.fbx`를 꺼내 쓰고(폰은 `Pawn.fbx`가 그대로라 그냥 된다), 만든 뒤 `make.py`를 돌린다.
 - 되돌리려면 이 작업 앞의 커밋에서 FBX들을 꺼내고 `PawnSkin.fbx`를 지운 뒤 **Rebuild Pawn + Scene**과 다시 굽기를 한다.
