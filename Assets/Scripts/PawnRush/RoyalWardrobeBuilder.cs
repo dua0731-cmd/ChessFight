@@ -78,6 +78,11 @@ namespace ChessFight.PawnRush
             wardrobe.GetComponent<PawnRushSection>().Describe(RoyalWardrobeSection.Id, RoyalWardrobeSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalWardrobeSection.Entry, RoyalWardrobeSection.Exit, 0f, Beats());
             content.SetActive(true);   // the Obstacles wake here with their final world pose
+            if (Application.isPlaying)
+            {
+                content.AddComponent<RoyalWardrobeDressing>();   // R1154: the models over the graybox
+                RoyalWardrobeLighting.Build(content);            // and the room's own light
+            }
         }
 
         // ------------------------------------------------------------------ the names validators and bots look parts up by

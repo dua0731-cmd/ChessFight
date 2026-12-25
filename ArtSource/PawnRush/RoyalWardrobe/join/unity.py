@@ -1,0 +1,365 @@
+"""Writes the wardrobe for Unity: models (FBX, each with its far copy), pictures, materials, the king's robe and the table of places, with their .meta files.
+
+    python unity.py [models] [pictures] [robe] [table]          all of them without a word; RW_REPO: another folder to write into, laid out like the repository
+
+Models: Assets/Resources/RoyalWardrobe/Models/<book>.fbx and LOD/<book>_LOD1.fbx, every model an object of its name (hall.py, course.py); slots are named
+"RW | <material>". Pictures: Assets/Art/RoyalWardrobe/Textures. The robe on the ironing board: robe.bytes (robe.py; RoyalWardrobeRobe.cs reads it). The table:
+Assets/Resources/RoyalWardrobe/dressing.txt (RoyalWardrobeDressing.cs reads it). A file whose content did not change is left alone, so that git and Unity see
+only what is new.
+"""
+
+import hashlib
+import os
+import re
+import sys
+from io import BytesIO
+
+import atlas as A
+import bpy
+import course as W
+import hall as H
+import look as L
+import numpy as np
+import place as P
+import tiles
+from grey import Grey
+from PIL import Image
+from where import REPO, out
+
+GAME = "Assets/Resources/RoyalWardrobe"
+ART = "Assets/Art/RoyalWardrobe"
+MODEL_META = "ArtSource/Common/ModelImportTemplate.fbx.meta"
+COLOUR_META, NORMAL_META = ("Assets/Art/RoyalClockTower/Textures/CT_Stone_%s.png.meta" % n for n in ("Albedo", "Normal"))
+LIT = "Assets/Resources/RoyalClockTower/Materials/CT_Stone.mat"
+SHADER_META = "Assets/Resources/RoyalKitchenFx/KitchenGlint.shader.meta"
+# materials of our own shaders (Shaders/<name>.shader): the candles' flames and the drops of scent
+OWN = {"flame": "RoyalWardrobeFlame", "drop": "RoyalWardrobeDrop"}
+
+# the repeating pictures: how polished, how strong their relief is
+TILES = {
+    "walnut": (0.52, 1.0),
+    "ink": (0.46, 1.0),
+    "crimson": (0.08, 1.0),
+    "claret": (0.08, 1.0),
+    "marble_cream": (0.68, 0.0),
+    "plaster": (0.12, 1.0),
+    "floor": (0.74, 0.0),
+}
+GLOW = 2.4  # how much brighter than white paper a lamp's light is: the game's bloom does the rest
+# models that throw no shadow: the grey box's roof, ceiling and floor things throw none either
+NO_SHADOW = re.compile("floor|skin|roof|ceiling_.*|beam_.*|rib|cove_.*|eye|chamber_arch|chandelier|terraces|lane_board|robe_trim")
+
+
+# ---------------------------------------------------------------- files with their .meta (as the rook rampart's export.py writes them)
+
+
+def guid(path):
+    return hashlib.md5(("chessfight:" + path).encode()).hexdigest()
+
+
+def write(path, data):
+    """data: bytes; the file only if it changed"""
+    here = os.path.join(REPO, path)
+    os.makedirs(os.path.dirname(here), exist_ok=True)
+    if os.path.exists(here) and open(here, "rb").read() == data:
+        return False
+    with open(here, "wb") as f:
+        f.write(data)
+    return True
+
+
+def meta(path, template=None, **changes):
+    """the .meta beside a file (template: another's, with its own guid), or a folder's"""
+    if template is None:
+        text = (
+            "fileFormatVersion: 2\nguid: %s\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n"
+            % guid(path)
+        )
+    elif template == "text":
+        text = "fileFormatVersion: 2\nguid: %s\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n" % guid(
+            path
+        )
+    else:
+        lines = open(os.path.join(REPO, template), encoding="utf-8").read().split("\n")
+        assert lines[1].startswith("guid: ")
+        lines[1] = "guid: " + guid(path)
+        for k, v in changes.items():
+            hit = [i for i, line in enumerate(lines) if line.strip().startswith(k + ": ")]
+            assert hit, k
+            for i in hit:
+                lines[i] = lines[i].split(k + ": ")[0] + k + ": " + str(v)
+        text = "\n".join(lines)
+    write(path + ".meta", text.encode())
+
+
+def folders(path):
+    """the .meta of every folder of ours above a file"""
+    d = os.path.dirname(path)
+    while d.startswith((GAME, ART)):
+        meta(d)
+        d = os.path.dirname(d)
+
+
+# ---------------------------------------------------------------- models
+
+
+def mesh(name, parts):
+    """one object out of [(material, soup)]: points shared, every corner its own normal and UV. Blender's x east, y north, z up"""
+    slots = [m for m, _ in parts]
+    p, n, uv = (np.concatenate([getattr(s, k) for _, s in parts]) for k in ("P", "N", "UV"))
+    mi = np.concatenate([np.full(len(s), i, np.int32) for i, (_, s) in enumerate(parts)])
+    turn = lambda v: np.stack([v[..., 0], -v[..., 2], v[..., 1]], -1)  # noqa: E731
+    v, idx = np.unique(np.round(turn(p).reshape(-1, 3), 4), axis=0, return_inverse=True)
+    t = idx.reshape(-1, 3)
+    ok = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])
+    _, first = np.unique(np.sort(t, 1), axis=0, return_index=True)  # the same three points twice is one face to Blender
+    once = np.zeros(len(t), bool)
+    once[first] = True
+    k = ok & once
+    t, n, uv, mi = t[k], turn(n[k]), uv[k], mi[k]
+    me = bpy.data.meshes.new(name)
+    me.vertices.add(len(v))
+    me.vertices.foreach_set("co", v.astype(np.float32).ravel())
+    me.loops.add(3 * len(t))
+    me.loops.foreach_set("vertex_index", t.astype(np.int32).ravel())
+    me.polygons.add(len(t))
+    me.polygons.foreach_set("loop_start", np.arange(0, 3 * len(t), 3, dtype=np.int32))
+    me.polygons.foreach_set("material_index", mi)
+    me.polygons.foreach_set("use_smooth", np.ones(len(t), bool))
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.astype(np.float32).ravel())
+    for m in slots:
+        q = "RW | " + m.replace("_", " ")
+        me.materials.append(bpy.data.materials.get(q) or bpy.data.materials.new(q))
+    me.update(calc_edges=True)
+    n = n.reshape(-1, 3)
+    n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    me.normals_split_custom_set(n.astype(np.float32))
+    bpy.context.collection.objects.link(bpy.data.objects.new(name, me))
+    return len(t)
+
+
+def fbx(path, objects):
+    """objects: name -> [(material, soup)]; -> triangles of each"""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    n = {k: mesh(k, v) for k, v in objects.items()}
+    here = os.path.join(REPO, path)
+    os.makedirs(os.path.dirname(here), exist_ok=True)
+    bpy.ops.export_scene.fbx(
+        filepath=here,
+        use_selection=False,
+        apply_unit_scale=True,
+        apply_scale_options="FBX_SCALE_NONE",
+        axis_forward="-Z",
+        axis_up="Y",
+        bake_anim=False,
+        use_mesh_modifiers=True,
+        mesh_smooth_type="FACE",
+        add_leaf_bones=False,
+        path_mode="AUTO",
+        embed_textures=False,
+        colors_type="LINEAR",
+    )
+    meta(path, MODEL_META, isReadable=0)
+    folders(path)
+    print("%-26s %7d triangles in %3d models, %5.1f MB" % (path[len(GAME) + 8 :], sum(n.values()), len(n), os.path.getsize(here) / 1e6), flush=True)
+    return n
+
+
+def books():
+    """book -> {model: its maker}"""
+    both = set(H.MODELS) & set(W.MODELS)
+    assert not both, both
+    cloth = {n: f for n, f in H.MODELS.items() if n.startswith(("low_", "high_", "hats_", "alcove_"))}
+    return dict(clothes=cloth, hall={n: f for n, f in H.MODELS.items() if n not in cloth}, course={n: f for n, f in W.MODELS.items() if n not in W.PREVIEW})
+
+
+def models():
+    """-> {model: (near, far) triangles}"""
+    count = {}
+    for book, made in books().items():
+        near = {n: H.whole(f, "near") for n, f in made.items()}
+        near = {n: v for n, v in near.items() if v}
+        a = fbx("%s/Models/%s.fbx" % (GAME, book), near)
+        less = {n: H.whole(made[n], "far") for n in near}
+        less = {n: v for n, v in less.items() if sum(len(s) for _, s in v) < 0.8 * a[n]}
+        b = fbx("%s/Models/LOD/%s_LOD1.fbx" % (GAME, book), less)
+        count.update({n: (a[n], b.get(n, a[n])) for n in near})
+    return count
+
+
+# ---------------------------------------------------------------- pictures and materials
+
+
+def png(path, im, width, template, **more):
+    i = Image.fromarray(im)
+    if i.width > width:
+        i = i.resize((width, width * i.height // i.width), Image.LANCZOS)
+    f = BytesIO()
+    i.save(f, "PNG")
+    write(path, f.getvalue())
+    meta(path, template, maxTextureSize=max(i.size), **more)
+    folders(path)
+    print("%-34s %d x %d, %.1f MB" % (path[len(ART) + 10 :], *i.size, len(f.getvalue()) / 1e6), flush=True)
+    return guid(path)
+
+
+def material(name, colour=None, normal=None, metal=None, base=(1, 1, 1), smooth=0.5, metallic=0.0, relief=1.0, glow=0.0):
+    """a material of Unity's Lit shader, after the clock tower's stone: its pictures (their guids); base: what they are multiplied with (linear); metal: the picture
+    that says what is metal (red) and how polished it is (alpha), else the numbers metallic and smooth do; glow: the light it gives by itself"""
+    path = "%s/Materials/%s.mat" % (GAME, name)
+    keys = (["_EMISSION"] if glow else []) + (["_METALLICSPECGLOSSMAP"] if metal else []) + (["_NORMALMAP"] if normal else [])
+    pictures_ = {"_BaseMap": colour, "_MainTex": colour, "_BumpMap": normal, "_MetallicGlossMap": metal}
+    numbers = {"_Smoothness": 1 if metal else smooth, "_SmoothnessTextureChannel": 0, "_BumpScale": relief, "_Metallic": 1 if metal else metallic}
+    tint = np.array(base, float)
+    tint = np.where(tint <= 0.0031308, 12.92 * tint, 1.055 * tint ** (1 / 2.4) - 0.055)
+    rows, slot = [], None
+    for line in open(os.path.join(REPO, LIT), encoding="utf-8").read().split("\n"):
+        key = line.strip().split(":")[0]
+        if key.startswith("- _") and line.endswith("Map:") or key in ("- _MainTex", "- _DetailMask"):
+            slot = key[2:]
+        if key == "m_Name" and line.strip() != "m_Name:":
+            line = "  m_Name: " + name
+        elif key == "m_ValidKeywords":
+            line = "  m_ValidKeywords:" + ("".join("\n  - " + k for k in keys) or " []")
+        elif key.startswith("- _") and key == line.strip():  # the template's own keywords
+            continue
+        elif key == "m_LightmapFlags" and glow:
+            line = "  m_LightmapFlags: 2"
+        elif key == "m_Texture":
+            g = pictures_.get(slot)
+            line = "        m_Texture: " + ("{fileID: 2800000, guid: %s, type: 3}" % g if g else "{fileID: 0}")
+        elif key == "m_Scale":
+            line = "        m_Scale: {x: 1, y: 1}"
+        elif key[2:] in numbers:
+            line = "    %s: %g" % (key, numbers[key[2:]])
+        elif key in ("- _BaseColor", "- _Color"):
+            line = "    %s: {r: %.4f, g: %.4f, b: %.4f, a: 1}" % (key, *tint)
+        elif key == "- _EmissionColor" and glow:
+            line = "    %s: {r: %.4f, g: %.4f, b: %.4f, a: 1}" % (key, *(np.array(base, float) * glow))
+        rows.append(line)
+    write(path, "\n".join(rows).encode())
+    meta(path, LIT + ".meta")
+    folders(path)
+
+
+def own_material(name, shader):
+    """a material of one of our own shaders, with the numbers that stand in the shader"""
+    path, code = "%s/Materials/%s.mat" % (GAME, name), "%s/Shaders/%s.shader" % (GAME, shader)
+    rows = ["%YAML 1.1", "%TAG !u! tag:unity3d.com,2011:", "--- !u!21 &2100000", "Material:", "  serializedVersion: 8", "  m_ObjectHideFlags: 0"]
+    rows += ["  %s: {fileID: 0}" % k for k in ("m_CorrespondingSourceObject", "m_PrefabInstance", "m_PrefabAsset")]
+    rows += ["  m_Name: " + name, "  m_Shader: {fileID: 4800000, guid: %s, type: 3}" % guid(code), "  m_Parent: {fileID: 0}", "  m_ModifiedSerializedProperties: 0"]
+    rows += ["  m_ValidKeywords: []", "  m_InvalidKeywords: []", "  m_LightmapFlags: 4", "  m_EnableInstancingVariants: 0", "  m_DoubleSidedGI: 0", "  m_CustomRenderQueue: -1"]
+    rows += ["  stringTagMap: {}", "  disabledShaderPasses: []", "  m_LockedProperties: ", "  m_SavedProperties:", "    serializedVersion: 3"]
+    rows += ["    m_%s: []" % k for k in ("TexEnvs", "Ints", "Floats", "Colors")] + ["  m_BuildTextureStacks: []", "  m_AllowLocking: 1", ""]
+    write(path, "\n".join(rows).encode())
+    meta(path, LIT + ".meta")
+    meta(code, SHADER_META)
+    folders(path)
+    folders(code)
+
+
+def asset_name(slot):
+    return "RW_" + "".join(w.capitalize() for w in slot.split("_"))
+
+
+def pictures():
+    for g in [*A.GROUPS, "far", "robe"]:
+        base, normal, metal = A.book(g)[:3]
+        n = asset_name(g)
+        c = png("%s/Textures/%s_Albedo.png" % (ART, n), base, 4096, COLOUR_META)
+        k = None if g == "far" else png("%s/Textures/%s_Normal.png" % (ART, n), normal, 2048, NORMAL_META)
+        m = png("%s/Textures/%s_Metal.png" % (ART, n), metal, 1024 if g == "far" else 2048, COLOUR_META, sRGBTexture=0)
+        material(n, c, k, m)
+    for t, (smooth, relief) in TILES.items():
+        base, normal = tiles.load(t)
+        n = asset_name(t)
+        c = png("%s/Textures/%s_Albedo.png" % (ART, n), base[..., :3], 2048, COLOUR_META)
+        k = None if normal is None else png("%s/Textures/%s_Normal.png" % (ART, n), normal, 1024, NORMAL_META)
+        material(n, c, k, smooth=smooth, relief=relief)
+    for n, (colour, rough, metallic, glow) in L.PLAIN.items():
+        if n not in OWN:
+            material(asset_name(n), base=colour, smooth=1 - rough, metallic=metallic, glow=GLOW * glow / 6)
+    for n, shader in OWN.items():
+        own_material(asset_name(n), shader)
+
+
+def robe():
+    path = GAME + "/robe.bytes"
+    write(path, open(out("robe.bytes"), "rb").read())
+    meta(path, "text")
+    folders(path)
+
+
+# ---------------------------------------------------------------- the table
+
+
+def numberless(name):
+    return re.sub(r"[0-9]+$", "#", name)
+
+
+def table(has=None):
+    """RoyalWardrobeDressing.cs says what its lines mean. Unity's frame: x east, y up, z north; has(model): whether the model exists"""
+    g = Grey()
+    n3 = lambda v: " ".join("%.4f" % (x + 0.0) for x in np.round(np.asarray(v, float), 4) + 0.0)  # noqa: E731
+    lines = ["# written by ArtSource/PawnRush/RoyalWardrobe/join/unity.py"]
+    used = set()
+
+    def row(model, at, yaw, flip, on):
+        if has and not has(model):
+            return
+        used.add(model)
+        yaw = (-yaw + 180) % 360 - 180
+        lines.append("model %s %s %.4g %d %d %s" % (model, n3([at[0], at[1], -at[2]]), yaw + 0.0, flip, not NO_SHADOW.fullmatch(model), on))
+
+    for model, at, yaw, flip in P.hall(g):
+        row(model, at, yaw, flip, "-")
+    for r in W.ROWS:
+        row(r.model, r.at, r.yaw, r.flip, r.anchor or "-")
+    grey = [("*", "RW hall.*"), ("skin", P.SHELL)] + [(r.model, h) for r in W.ROWS for h in r.hides if r.model in used]
+    names = sorted({numberless(o["name"]) for o in g.objects if o["mesh"] >= 0} | {numberless(o["name"]) for o in g.objects if o["path"].startswith("RW hall")})
+    under_hall = {numberless(o["name"]) for o in g.objects if o["path"].startswith("RW hall")}
+    seen = set()
+    for model, h in grey:
+        want = re.compile("(?:%s)( [0-9]+|#)?" % h)
+        for name in names:
+            if (name in under_hall and "maid" not in name if model == "*" else want.fullmatch(name.replace("#", "1")) or want.fullmatch(name)) and (
+                model,
+                name,
+            ) not in seen:
+                seen.add((model, name))
+                lines.append("grey %s %s" % (model, name))
+    path = GAME + "/dressing.txt"
+    write(path, ("\n".join(lines) + "\n").encode())
+    meta(path, "text")
+    folders(path)
+    print("%d places, %d kinds of grey pieces covered" % (sum(line.startswith("model ") for line in lines), len({n for _, n in seen})))
+    return lines
+
+
+def check(lines):
+    """the table read back as the game does it: what it covers is what place.hidden says"""
+    g = Grey()
+    there = {line.split(" ")[1] for line in lines if line.startswith("model ")} | {"*"}
+    names = {line.split(" ", 2)[2] for line in lines if line.startswith("grey ") and line.split(" ")[1] in there}
+    a = {i for i, o in enumerate(g.objects) if o["mesh"] >= 0 and numberless(o["name"]) in names}
+    b = P.hidden(g, lambda m: m in there)
+    odd = {g.objects[i]["name"] for i in a ^ b}
+    assert not odd, sorted(odd)[:40]
+    print("still grey:", ", ".join(sorted({numberless(o["name"]) for i, o in enumerate(g.objects) if o["mesh"] >= 0 and o["shown"] and i not in a})))
+
+
+if __name__ == "__main__":
+    what = sys.argv[1:]
+    count = {}
+    if not what or "pictures" in what:
+        pictures()
+    if not what or "models" in what:
+        count = models()
+    if not what or "robe" in what:
+        robe()
+    if not what or "table" in what:
+        lines = table((lambda m: m in count) if count else None)
+        check(lines)
+        if count:
+            rows = [line.split(" ")[1] for line in lines if line.startswith("model ")]
+            print("everything as it stands, near and far: {:,} and {:,} triangles".format(*(sum(count[m][i] for m in rows) for i in (0, 1))))
