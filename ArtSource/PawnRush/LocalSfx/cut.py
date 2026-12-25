@@ -114,7 +114,7 @@ def humless(x, sr):
     over = P - np.median(np.lib.stride_tricks.sliding_window_view(np.pad(P, 40, mode='edge'), 81), -1)
     X, f = np.fft.rfft(x), np.fft.rfftfreq(len(x), 1 / sr)
     for i in range(80, 8000):
-        if i % 50 and over[i] > 14 and over[i] == over[i - 6:i + 7].max():                             # clean() has seen to the 50 Hz grid
+        if (i % 50 or i < 3000) and over[i] > 14 and over[i] == over[i - 6:i + 7].max():               # from 3 kHz on clean() has seen to the 50 Hz grid
             near = np.flatnonzero(np.abs(f - i) < 1.5)
             X *= 1 - .98 * np.exp(-((f - f[near[np.argmax(np.abs(X[near]))]]) / 3) ** 2)
     return np.fft.irfft(X, len(x))
@@ -206,6 +206,12 @@ def one_shots(x, sr, sound):
 def seam(want): return min(1.0, max(.15, want * .12))
 
 
+def apart(y, sr):
+    """By how many dB the first and the last 20 ms of a loop differ; the maps' own checks refuse more than 9."""
+    a, b = (float(db(np.sqrt((v * v).mean()))) for v in (y[:sr // 50], y[-(sr // 50):]))
+    return abs(a - b)
+
+
 def loops(x, sr, sound):
     want = sound['seconds']
     e = curve(x, sr, .05)
@@ -261,9 +267,10 @@ def piece(x, sr, sound, c, level=True):
         # the end runs on into what followed it in the take, while the beginning comes up: no seam to hear
         y[:k] = y[:k] * np.sin(t) + y[n:n + k] * np.cos(t)
         y = y[:n]
-        a, b = (float(db(np.sqrt((v * v).mean()))) for v in (y[:sr // 50], y[-(sr // 50):]))
-        # a ring may begin anywhere: with a stroke of the sound right on the seam (over 9 dB apart, as the maps check) it begins in its quietest 50 ms instead
-        if abs(a - b) > 9: y = np.roll(y, -int(HOP * sr) * int(np.argmin(curve(np.concatenate([y, y[:sr // 20]]), sr, .05)[:int(want / HOP)])))
+        # a ring may begin anywhere: with a stroke of the sound right on the seam it begins in its quietest 50 ms instead, where its ends are alike
+        if apart(y, sr) > 9:
+            quiet = np.argsort(curve(np.concatenate([y, y[:sr // 20]]), sr, .05)[:int(want / HOP)], kind='stable')
+            y = next((z for z in (np.roll(y, -int(HOP * sr) * int(q)) for q in quiet) if apart(z, sr) <= 9), y)
         now = float(db(np.sqrt((y * y).mean())))
     else:
         i = begins(x, sr, c, n, sound['shape'] == 'hit')

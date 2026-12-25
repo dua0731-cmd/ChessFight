@@ -22,6 +22,8 @@ h1, h2, h3 { font-family: "Jua", "Noto Sans KR", sans-serif; font-weight: 400; m
 header { background: var(--blue); color: var(--on-blue); padding-block: 30px 26px }
 h1 { font-size: clamp(32px, 6vw, 48px) }
 header p { margin: 10px 0 0; max-width: 62ch }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px }
+.jump button { background: #fff; color: #1a49c4; border-radius: 999px; padding: 0 18px; font-weight: 700 }
 .map { padding-block: 30px 38px; background: var(--ground); color: var(--ink) }
 .map.rampart { --ground: var(--stone); --card: var(--stone-card); --ink: var(--stone-ink); --soft: var(--stone-soft); --line: var(--stone-line); --wave: var(--stone-wave); --on-wave: light-dark(#fff, #0c1428) }
 .map.wardrobe { --ground: var(--robe); --card: var(--robe-card); --ink: var(--robe-ink); --soft: var(--robe-soft); --line: var(--robe-line); --wave: var(--robe-wave); --on-wave: #3a1226 }
@@ -69,6 +71,7 @@ footer p { margin: 0 0 6px; max-width: 75ch }
 <header><div class="in">
   <h1>맵 장치 소리 견본</h1>
   <p>장치 그림을 누르면 그 장치의 소리가 차례로 나와요. 하나만 듣고 싶으면 그 줄을 누르세요. 마음에 안 드는 소리는 <b>바꾸기</b>를 눌러 다른 후보를 듣고 고르시면 저장돼요. 손대지 않은 소리는 지금 것이 그대로 들어가요.</p>
+  <div class="jump" id="jump"></div>
 </div></header>
 <main id="maps"></main>
 <footer><div class="in">
@@ -186,6 +189,9 @@ function wave(canvas, peaks) {
 for (const m of maps) {
   const part = el('section', 'map ' + m.id), inner = el('div', 'in'), cards = el('div', 'cards');
   inner.append(el('h2', '', m.title), cards); part.append(inner);
+  const to = press('button', '', `${m.title} ${m.devices.reduce((n, d) => n + d.sounds.length, 0)}가지`);
+  to.addEventListener('click', () => part.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+  document.getElementById('jump').append(to);
   for (const d of m.devices) {
     const card = el('article'), face = press('button', 'face'), go = el('span', 'go', '이어 듣기');
     if (d.picture) { const i = el('img'); i.src = d.picture; i.alt = ''; i.loading = 'lazy'; face.append(i); }

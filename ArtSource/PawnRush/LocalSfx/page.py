@@ -53,8 +53,9 @@ def main():
 
     def card(name):
         loop, (label, when, now) = sounds[name]['loop'], (titles[name] + [None])[:3]
-        clips = [clip(os.path.join(o.picked, r['file']), f'{name}_{i}', i, loop) for i, r in enumerate(report[name]['best'], 1)]
-        if o.now and now: clips.append(clip(os.path.join(o.now, now + '.wav'), 'now_' + now, 0, loop))
+        place = [s['name'] for s in table['sounds']].index(name)              # files are s/<place in sounds.json>_<number>.wav, 0 = the present sound
+        clips = [clip(os.path.join(o.picked, r['file']), f'{place}_{i}', i, loop) for i, r in enumerate(report[name]['best'], 1)]
+        if o.now and now: clips.append(clip(os.path.join(o.now, now + '.wav'), f'{place}_0', 0, loop))
         return dict(name=name, title=label, when=when, loop=loop, use=report[name].get('use', 1), clips=clips)
 
     maps = []
