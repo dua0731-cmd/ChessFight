@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using ChessFight.Network;
 using Steamworks;
 
@@ -221,5 +222,216 @@ public static partial class SessionFlowTests
             // Off with the page open.
             a.Voice.Testing=true;Talk(.2);a.Voice.Enabled=false;Talk(.1);Check(!a.Mic.On,"voice chat off, the page open: the microphone runs");
             Done();});
+
+        RelayTests();
+    }
+
+    // ---------- R1183 (user 12-25: "중계로 바꿔줘"): with whom a straight connection may be tried ----------
+
+    // One message and its answer, through the door every stream of the game uses. The one written to takes the session in as the
+    // game's own callbacks do, or by writing back before Steam asked it (`atOnce`).
+    static void Post(SteamSession from,SteamSession to)=>As(from,()=>{var pin=GCHandle.Alloc(new byte[8],GCHandleType.Pinned);
+        try{SteamPeer.Send(from,to.Self,pin.AddrOfPinnedObject(),8,SteamSend.Unreliable,77);}finally{pin.Free();}});
+    static void Meet(SteamSession a,SteamSession b,bool atOnce=false)
+    {
+        Post(a,b);
+        if(!atOnce)As(b,()=>{var who=new SteamNetworkingIdentity();who.SetSteamID64(a.Self);SteamPeer.Accept(b,ref who);});
+        Post(b,a);
+    }
+    static void Part(){foreach(var a in clients)foreach(var b in clients)if(a!=b)FakeVoice.Close(a.Self,b.Self);}
+    // Everybody meets everybody: the lower number first, the higher first, both at once. Each PC gives its address to exactly
+    // those `friends` says.
+    static void Lines(string where,Func<SteamSession,SteamSession,bool> friends)
+    {
+        for(int round=0;round<3;round++)
+        {
+            Part();
+            foreach(var a in clients)foreach(var b in clients)if(round==1?a.Self>b.Self:a.Self<b.Self)Meet(a,b,round==2);
+            foreach(var a in clients)foreach(var b in clients)if(a!=b)
+                Check(FakeVoice.Offers[(a.Self,b.Self)]==(friends(a,b)?-1:0),where+", round "+round+": "+a.Self+(friends(a,b)?" offers "+b.Self+", a friend, relays only":" shows "+b.Self+", a stranger, its address"));
+        }
+    }
+    static void RelayTests()
+    {
+        Test("R1183 relays: in a random match a PC gives its address to its own party and nobody else, whoever writes first",()=>{
+            Setup(6);JoinParty(1,0);JoinParty(3,2);
+            foreach(int i in new[]{0,2,4,5}){var x=clients[i];As(x,()=>x.FindMatch());Step(20);}
+            Check(clients.All(c=>c.Match==clients[0].Match&&c.Match!=0&&c.Roster.Count==6&&!c.PrivateRoom),"setup: one random room");
+            Lines("the waiting room",(a,b)=>a.Party==b.Party);
+            Check(clients.All(c=>FakeSteam.Ice(c.Self)==0),"a door left open between two messages");
+            As(clients[0],clients[0].StartGame);Step(6);Check(clients.All(c=>c.Started),"setup: started");
+            Lines("the match",(a,b)=>a.Party==b.Party);
+            Check(clients.All(c=>FakeSteam.Ice(c.Self)==0),"a door left open in the match");
+            // A message to a friend and a friend's session taken in: the door is shut behind each.
+            Post(clients[0],clients[1]);Check(FakeSteam.Ice(1)==0,"left open by a message to a friend");Part();
+            As(clients[0],()=>{var who=new SteamNetworkingIdentity();who.SetSteamID64(2);SteamPeer.Accept(clients[0],ref who);});
+            Check(FakeVoice.Offers[(1,2)]==-1&&FakeSteam.Ice(1)==0,"left open by a friend's session taken in");
+            // Out of the party in the middle of it: a session opened from then on is a stranger's.
+            As(clients[1],clients[1].LeaveParty);Step(2);Check(clients[0].Match==clients[1].Match||clients[1].Match==0,"setup");
+            Lines("one left the party",(a,b)=>a.Party==b.Party);});
+
+        Test("R1183 relays: a room a player made is as it was, those who came by its number too",()=>{
+            Crowd();Lines("the room",(a,b)=>true);Check(clients.All(c=>FakeSteam.Ice(c.Self)==-1),"shut between two messages");
+            As(clients[0],clients[0].StartGame);Step(5);Check(clients.All(c=>c.Started),"setup: started");Lines("its match",(a,b)=>true);
+            // One message after another in it: Steam is told once, not with each.
+            Part();int told=FakeSteam.IceSets;for(int i=0;i<50;i++)foreach(var b in clients.Skip(1))Post(clients[0],b);
+            Check(FakeSteam.IceSets-told<=1,"Steam was told "+(FakeSteam.IceSets-told)+" times for 550 messages");});
+
+        Test("R1183 relays: so are the spectators of a room a player made",()=>{
+            Room(new[]{500,400,300});var maker=clients[0];var c=clients[2];As(c,()=>c.TakeSeat(2));Step(20);
+            Check(maker.IsSpectator(c.Self)&&!maker.Roster.ContainsKey(c.Self)&&maker.CanStartGame,"setup: a spectator in its seat");
+            Lines("the room",(a,b)=>true);As(maker,maker.StartGame);Step(40);
+            Check(clients.All(x=>x.Started&&x.IsSpectator(c.Self)),"setup: started");Lines("its match",(a,b)=>true);});
+
+        Test("R1183 relays: out of a room of one's own and into the practice yard, everybody there is met on relays",()=>{
+            Setup(4);var a=clients[0];As(a,()=>a.FindMatch(true));Step(10);As(clients[1],()=>clients[1].JoinPrivateMatch(a.Match));Step(20);
+            Check(a.Roster.Count==2,"setup: a room of two");foreach(int i in new[]{1,0}){var x=clients[i];As(x,x.Cancel);Step(5);}
+            foreach(var c in clients.ToArray()){Check(Go(c),"setup: "+c.Self+" into the yard");YStep(20);}
+            Check(clients.All(c=>c.Yard!=0&&c.Yard==a.Yard&&c.Match==0)&&a.PrivateRoom,"setup: one yard, and the last room was one's own: "+State(clients));
+            Lines("the yard",(x,y)=>false);Check(clients.All(c=>FakeSteam.Ice(c.Self)==0),"a door left open in the yard");});
+
+        Test("R1183 relays: the practice yard's strangers are met on relays, whether they wait for a match or not; the party there is not",()=>{
+            Setup(6);JoinParty(1,0);
+            // Clients 2 and 3 wait in a random match's room, the others in none; everybody in one yard.
+            foreach(int i in new[]{2,3}){var x=clients[i];As(x,()=>x.FindMatch());Step(20);}
+            foreach(int i in new[]{0,2,3,4,5}){Check(Go(clients[i]),"setup: "+(i+1)+" into the yard");YStep(20);}
+            Check(clients.All(c=>c.Yard!=0&&c.Yard==clients[0].Yard)&&clients[2].Match!=0&&clients[2].Match==clients[3].Match&&clients[0].Match==0,"setup: one yard: "+State(clients));
+            Lines("the yard",(a,b)=>a.Party==b.Party);Check(clients.All(c=>FakeSteam.Ice(c.Self)==0),"a door left open in the yard");
+            // Out of it again, with the party alone: as before the yard.
+            foreach(var c in clients.ToArray())Out(c);YStep(10);Check(clients.All(c=>c.Yard==0),"setup: out");
+            Post(clients[0],clients[1]);Check(FakeSteam.Ice(clients[0].Self)==-1,"still shut in the lobby");});
+
+        Test("R1183 relays: one who has just joined the party is no stranger, and a stranger who joins it later is met anew as a friend",()=>{
+            Setup(4);var a=clients[0];var b=clients[1];
+            Meet(a,b);Check(FakeVoice.Offers[(1,2)]==0&&FakeVoice.Offers[(2,1)]==0,"nobody known is a stranger");
+            // The party's lobby lists b, and a's own look at it is still the last frame's.
+            As(b,()=>b.JoinParty(a.Party));for(int t=0;t<20&&b.Party!=a.Party;t++){UnityEngine.Time.realtimeSinceStartup+=.3f;As(b,b.Tick);}
+            Check(b.Party==a.Party&&!a.MayGoStraight(b.Self),"setup: a has not looked yet");
+            Part();Meet(b,a);Check(FakeVoice.Offers[(1,2)]==-1&&FakeVoice.Offers[(2,1)]==-1,"its first message was met as a stranger's");
+            // The other way round: c met as a stranger; what is open stays as it is, the next one is a friend's.
+            var c=clients[2];Meet(a,c);JoinParty(2,0);Meet(a,c);Check(FakeVoice.Offers[(1,3)]==0,"an open session changed its way");
+            Part();Meet(a,c);Check(FakeVoice.Offers[(1,3)]==-1&&FakeVoice.Offers[(3,1)]==-1,"a member of the party met as a stranger");});
+
+        Test("R1183 relays: a random match's room that calls itself private is a stranger's all the same, to a member following its leader into it and to a player coming back to it",()=>{
+            // The room's owner writes that word. Turned once the leader is in, the member after it reads it so.
+            Setup(3);JoinParty(2,1);var evil=clients[0];var lead=clients[1];var mate=clients[2];
+            As(evil,()=>evil.FindMatch());Step(20);var room=FakeSteam.Lobbies[evil.Match];
+            As(lead,()=>lead.FindMatch());for(int t=0;t<60&&lead.Match==0;t++)Step(1);
+            Check(lead.Match==evil.Match&&mate.Match==0&&!lead.PrivateRoom,"setup: the leader alone in first");
+            room.Data["private"]="1";for(int t=0;t<60&&mate.Match==0;t++)Step(1);Step(10);
+            Check(mate.Match==evil.Match&&mate.PrivateRoom&&mate.Roster.Count==3,"setup: the member read it as private");
+            Lines("a false private room",(a,b)=>a.Party==b.Party);Check(FakeSteam.Ice(mate.Self)==0,"a door left open in it");
+            // And on the way back into a match one has left.
+            Setup(6);foreach(var c in clients.ToArray()){var x=c;As(x,()=>x.FindMatch());Step(20);}
+            As(clients[0],clients[0].StartGame);Step(6);Check(clients.All(c=>c.Started),"setup: started");
+            var back=clients.Last(c=>!c.IsHost);ulong match=back.Match;As(back,back.Cancel);Step(3);Check(back.Match==0,"setup: out");
+            FakeSteam.Lobbies[match].Data["private"]="1";Step(20);As(back,back.Rejoin);Step(20);
+            Check(back.Match==match&&back.Started&&back.PrivateRoom,"setup: back, and it reads private: "+back.Error);
+            Lines("back in a false private room",(a,b)=>false);Check(FakeSteam.Ice(back.Self)==0,"a door left open on the way back");});
+
+        Test("R1183 relays: a room that was the party's own is a stranger's once the search brings the party back into it, whoever leads it by then",()=>{
+            foreach(bool newcomer in new[]{false,true})
+            {
+                Setup(5);JoinParty(1,0);var lead=clients[0];var mate=clients[1];var evil=clients[2];var other=clients[3];
+                // The party makes a room, a guest comes by its number, the party goes: the room is the guest's.
+                As(lead,()=>lead.FindMatch(true));Step(20);ulong own=lead.Match;As(evil,()=>evil.JoinPrivateMatch(own));Step(20);
+                Check(clients.Take(3).All(c=>c.Match==own&&c.PrivateRoom&&c.MayGoStraight(evil.Self==c.Self?1:evil.Self)),"setup: a room of its own");
+                As(lead,lead.Cancel);Step(20);Check(lead.Match==0&&mate.Match==0&&evil.Match==own&&!lead.Busy,"setup: the party is out");
+                if(newcomer)
+                {
+                    // One who never saw that room leads the party by now.
+                    As(mate,mate.LeaveParty);Step();JoinParty(4,0);JoinParty(1,0);As(lead,lead.LeaveParty);Step();lead=clients[4];
+                    Check(lead.IsLeader&&mate.Party==lead.Party&&clients[0].Party!=lead.Party,"setup: another leader");
+                }
+                // The guest opens it to random matching, and turns it back once the leader is in.
+                var room=FakeSteam.Lobbies[own];room.Type=ELobbyType.k_ELobbyTypePublic;room.Joinable=true;room.Data["private"]="0";room.Data["open"]="1";room.Data["size"]="6";
+                As(other,()=>other.FindMatch());Step(20);Check(other.Match==own,"setup: a stranger found it");
+                As(lead,()=>lead.FindMatch());for(int t=0;t<4000&&lead.Match==0;t++){UnityEngine.Time.realtimeSinceStartup+=.05f;foreach(var c in clients.ToArray())As(c,c.Tick);}
+                Check(lead.Match==own&&!lead.PrivateRoom&&mate.Match==0,"setup: the leader alone in first");
+                room.Data["private"]="1";Step(20);Check(mate.Match==own&&mate.PrivateRoom,"setup: the member read it as private");
+                // (The guest itself has never left its room, and what it shows of itself is its own business.)
+                Lines(newcomer?"another leader":"the same leader",(a,b)=>a==evil?b.Match==own:a.Party==b.Party);
+                Check(FakeSteam.Ice(mate.Self)==0&&FakeSteam.Ice(lead.Self)==0,"a door left open in it");
+            }});
+
+        Test("R1183 relays: a random match's room one came into by its number is a stranger's, and on the way back into its match",()=>{
+            Setup(4);foreach(int i in new[]{0,1,2}){var x=clients[i];As(x,()=>x.FindMatch());Step(20);}
+            var v=clients[3];ulong room=clients[0].Match;As(v,()=>v.JoinPrivateMatch(room));Step(30);
+            Check(clients.All(c=>c.Match==room&&!c.PrivateRoom&&c.Roster.Count==4),"setup: one random room");Lines("by its number",(a,b)=>false);
+            As(clients[0],clients[0].StartGame);Step(6);Check(clients.All(c=>c.Started),"setup: started");
+            As(v,v.Cancel);Step(3);Check(v.Match==0,"setup: out");FakeSteam.Lobbies[room].Data["private"]="1";Step(20);As(v,v.Rejoin);Step(20);
+            Check(v.Match==room&&v.Started&&v.PrivateRoom,"setup: back, and it reads private: "+v.Error);Lines("back in it",(a,b)=>false);});
+
+        Test("R1183: a room the search found that turns private once somebody is in it is left at once and let be: those looking find each other",()=>{
+            // Its owner stays in it (the game as it is would go to the fuller room).
+            Setup(3);var evil=clients[0];As(evil,()=>evil.FindMatch());Step(20);var room=FakeSteam.Lobbies[evil.Match];PowerOff(evil);
+            foreach(var c in clients.ToArray()){var x=c;As(x,()=>x.FindMatch());}
+            var came=new HashSet<ulong>();int times=0;ulong[] before={};
+            for(int t=0;t<100;t++)
+            {
+                var guests=room.Members.Where(m=>m!=evil.Self).ToArray();times+=guests.Except(before).Count();came.UnionWith(guests);before=guests;
+                room.Data["private"]=guests.Length>0?"1":"0";Step(1);
+                Check(clients.All(c=>c.Match!=room.Id&&!c.PrivateRoom&&c.Error==""),"played by its maker's rules");
+            }
+            Check(came.Count>0&&times==came.Count,"setup: "+came.Count+" came in, "+times+" times");
+            Check(clients[0].Match!=0&&clients[0].Match==clients[1].Match&&clients[0].Roster.Count==2,"kept from each other by one room");});
+
+        Test("R1183 relays: one who has just come into a room a player made, on nobody's roster yet, is met as its players are",()=>{
+            Setup(4);var maker=clients[0];As(maker,()=>maker.FindMatch(true));Step(10);var second=clients[1];As(second,()=>second.JoinPrivateMatch(maker.Match));Step(20);
+            var c=clients[2];As(c,()=>c.JoinPrivateMatch(maker.Match));
+            for(int t=0;t<20&&c.Match==0;t++){UnityEngine.Time.realtimeSinceStartup+=.05f;foreach(var x in clients.ToArray())As(x,x.Tick);}
+            Check(c.Match==maker.Match&&second.Roster.Count==2&&!maker.Roster.ContainsKey(c.Self)&&!second.Roster.ContainsKey(c.Self),"setup: seated already");
+            Lines("just in",(a,b)=>a.Match!=0&&a.Match==b.Match);});
+
+        Test("R1183 relays: back in a match of a room of one's own a PC meets the others as before; after its game was closed it keeps to relays, and plays on",()=>{
+            // Steam brings what a leader writes to its party a moment later.
+            Setup(4);FakeSteam.DataDelay=.4f;JoinParty(1,0);var maker=clients[0];As(maker,()=>maker.FindMatch(true));Step(20);
+            foreach(int i in new[]{2,3}){var x=clients[i];As(x,()=>x.JoinPrivateMatch(maker.Match));Step(20);}
+            Check(clients.All(c=>c.Match==maker.Match&&c.Match!=0&&c.PrivateRoom&&c.Roster.Count==4),"setup: one room of a player's own");
+            Lines("the room",(a,b)=>true);As(maker,maker.StartGame);Step(20);Check(clients.All(c=>c.Started),"setup: started");
+            var back=clients[3];ulong room=back.Match;As(back,back.Cancel);Step(5);Check(back.Match==0,"setup: out");As(back,back.Rejoin);Step(40);
+            Check(back.Match==room&&back.Started,"setup: back: "+back.Error);Lines("back in it",(a,b)=>true);
+            FakeSteam.Crash(back.Self);clients.Remove(back);Step(20);FakeSteam.User=back.Self;var again=new SteamSession();again.DefaultMatchSize=TeamReservations.TeamSize;
+            again.LoadRejoin=()=>room.ToString();again.Initialize();clients.Add(again);Step(20);As(again,again.Rejoin);Step(40);
+            Check(again.Match==room&&again.Started&&again.PrivateRoom&&clients.All(c=>c.Roster.Count==4),"setup: back after a crash: "+again.Error);
+            Lines("after a crash",(a,b)=>a!=again);});
+
+        Test("R1183 relays: Player.log says how each player is met: once in a room, again when it changes and in the next place",()=>{
+            Setup(4);JoinParty(1,0);foreach(int i in new[]{0,2,3}){var x=clients[i];As(x,()=>x.FindMatch());Step(20);}
+            var a=clients[0];Check(clients.All(c=>c.Match==a.Match&&c.Match!=0),"setup: one random room");Part();
+            foreach(var b in clients.Skip(1))Meet(b,a);
+            // (The four share one SteamPeer here, which starts over with each that uses it: from now on it is a's alone.)
+            Post(clients[3],a);UnityEngine.Debug.Lines.Clear();
+            Action<int> seconds=n=>{for(int i=0;i<n*4;i++){UnityEngine.Time.realtimeSinceStartup+=.25f;foreach(var b in clients.Skip(1))Post(a,b);}};
+            Func<int,string> said=i=>string.Join(" / ",UnityEngine.Debug.Lines.Where(l=>l.Contains("Steam 연결: ")&&l.Contains("("+(i+1)+")")).Select(l=>l.Substring(l.IndexOf(')')+4)));
+            string friend="직접 연결 · 핑 12 ms",stranger="중계 서버를 거침 · 핑 12 ms · 모르는 사람";
+            seconds(5);Check(said(1)==friend&&said(2)==stranger&&said(3)==stranger,"the party's: "+said(1)+", the strangers': "+said(2)+", "+said(3));
+            // Steam finds an open session another way.
+            FakeVoice.Offers[(1,2)]=0;FakeVoice.Offers[(1,3)]=FakeVoice.Offers[(3,1)]=-1;seconds(3);
+            Check(said(1)==friend+" / 중계 서버를 거침 · 핑 12 ms"&&said(2).StartsWith(stranger+" / 직접 연결 · 핑 12 ms · 모르는 사람인데 직접")&&said(3)==stranger,"changed: "+said(1)+", "+said(2)+", "+said(3));
+            As(a,a.Cancel);Step(3);Check(a.Match==0,"setup: out");UnityEngine.Debug.Lines.Clear();seconds(3);Check(said(1)=="중계 서버를 거침 · 핑 12 ms"&&said(3)==stranger,"in the lobby after it: "+said(1)+", "+said(3));});
+
+        Test("R1183 relays: a Steam that refuses the setting stops nobody: the messages go, and Player.log says so once",()=>{
+            Setup(4);JoinParty(1,0);foreach(int i in new[]{0,2,3}){var x=clients[i];As(x,()=>x.FindMatch());Step(20);}
+            var a=clients[0];Check(clients.All(c=>c.Roster.Count==4)&&a.MayGoStraight(2)&&!a.MayGoStraight(3)&&!a.MayGoStraight(4),"setup: a friend and two strangers");
+            // To each in turn, so that it is set again and again.
+            FakeSteam.IceRefused=true;UnityEngine.Debug.Lines.Clear();int sent=0;FakeVoice.Sent=(from,to,data)=>sent++;
+            for(int i=0;i<20;i++)foreach(var b in clients.Skip(1))Post(a,b);
+            Check(sent==60&&UnityEngine.Debug.Lines.Count(l=>l.Contains("Steam이 받지 않음"))==1,sent+" sent, "+UnityEngine.Debug.Lines.Count(l=>l.Contains("Steam이 받지 않음"))+" lines");});
+
+        Test("R1183 relays: a message goes out as its stream sent it, reliable or not, and its stream hears what Steam answered",()=>{
+            Setup(2);var a=clients[0];byte[] got=null;FakeVoice.Sent=(from,to,data)=>got=from==1&&to==2?data:null;
+            foreach(int flags in new[]{SteamSend.Unreliable,SteamSend.Reliable,SteamSend.Held})foreach(var answer in new[]{EResult.k_EResultOK,EResult.k_EResultFail})As(a,()=>{
+                FakeVoice.Answer=answer;var pin=GCHandle.Alloc(new byte[]{7,8,9,10,11,12},GCHandleType.Pinned);EResult said;
+                try{said=SteamPeer.Send(a,2,pin.AddrOfPinnedObject(),5,flags,41);}finally{pin.Free();}
+                Check(got!=null&&got.SequenceEqual(new byte[]{7,8,9,10,11})&&FakeVoice.SentFlags==flags&&FakeVoice.SentChannel==41&&said==answer,"flags "+FakeVoice.SentFlags+" for "+flags+", channel "+FakeVoice.SentChannel+", "+said+" for "+answer);});});
+
+        Test("R1183 relays: the voice of a random match goes the same way: straight within the party, over relays to the rest of the team",()=>{
+            Setup(6);JoinParty(1,0);foreach(int i in new[]{0,2,3,4,5}){var x=clients[i];As(x,()=>x.FindMatch());Step(20);}
+            Check(clients.All(c=>c.Roster.Count==6&&!c.PrivateRoom),"setup");Phones();foreach(var p in phones)p.Voice.Picked=VoiceChannel.Team;
+            Key(true,phones.ToArray());Talk(1);Key(false,phones.ToArray());Talk(.5);int lines=0;
+            foreach(var a in clients)foreach(var b in clients)if(a!=b&&Team(a)==Team(b)){lines++;Check(FakeVoice.Offers[(a.Self,b.Self)]==(a.Party==b.Party?-1:0),a.Self+" to "+b.Self);
+                Check(At(b).From(a).Count>20,b.Self+" does not hear "+a.Self);}
+            Check(lines>=6,"setup: two teams of three");Done();});
     }
 }

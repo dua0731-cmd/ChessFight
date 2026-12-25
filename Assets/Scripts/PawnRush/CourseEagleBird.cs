@@ -36,7 +36,7 @@ namespace ChessFight.PawnRush
         public Rigidbody Leg(bool left) => left ? legL : legR;
         public bool Whole => rig != null && rig.Whole;
 
-        static readonly Vector3 Hanging = new Vector3(22f, -50f, 4f), Clutching = new Vector3(20f, -30f, 34f);
+        static readonly Vector3 Hanging = new Vector3(-22f, -12f, -4f), Clutching = new Vector3(-22f, 2f, 16f);
 
         public static CourseEagleBird Make(Transform parent, string name)
         {

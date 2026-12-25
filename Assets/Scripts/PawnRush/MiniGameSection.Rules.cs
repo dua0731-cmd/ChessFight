@@ -155,20 +155,20 @@ namespace ChessFight.PawnRush
             string words = null;
             if (gatherOn >= 0)
                 words = Loc.T(inRoom ? "미니게임 클리어! 문 앞 금색 발판에 모이세요" : "우리 팀이 미니게임을 깼습니다. 문 앞 금색 발판으로 오세요")
-                        + "  " + Loc.F("{0} / {1}명", gatherOn, gatherNeed);
+                        + "  " + Loc.F("{1}명 중 {0}명", gatherOn, gatherNeed);
             else if (inRoom && gateOpensIn >= 0f)
                 words = Loc.F("상대 팀이 먼저 통과했습니다. {0}초 뒤 우리 문도 열립니다", Mathf.CeilToInt(gateOpensIn));
             if (words == null) return;
-            float size = 15f * s, need = HudGlass.Width(words, HudGlass.Body, size, true) + 44f * s;
-            float width = Mathf.Min(need, Screen.width - 8f), h = 34f * s;
-            if (need > width) size *= width / need;
-            var box = new Rect((Screen.width - width) * .5f, Screen.height - 148f * s, width, h);
+            float size = 15f * s;
+            var rows = HudRows.Words(words, Screen.width - 52f * s, ref size, out float wide);
+            float width = wide + 44f * s, h = HudRows.Tall(rows, size, 34f * s);
+            var box = new Rect((Screen.width - width) * .5f, HudRows.Up("gather", HudRows.Gather, 114f * s, h, width), width, h);
             GUI.color = Color.white;
             HudGlass.Shadow(box, s, 6f, 2f, .35f);
             HudGlass.Box(box, s);
             float line = Mathf.Max(1f, s);
             HudGlass.Round(new Rect(box.x + line, box.y + line, 4f * s, h - 2f * line), HudGlass.Gold, 0f);
-            HudGlass.Text(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), words, HudGlass.Body, size, HudGlass.GoldText, TextAnchor.MiddleCenter, true);
+            HudRows.Draw(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), rows, size, HudGlass.GoldText);
         }
     }
 }

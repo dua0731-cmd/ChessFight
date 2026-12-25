@@ -29,6 +29,10 @@ ROOT = os.path.normpath(os.path.join(HERE, '../../..'))
 RAW = 'raw_R1014'
 OUT_REL = 'Assets/Resources/UiSound'
 
+# R1184 (user 12-25): only the match-found chime and the challenge's stay in the game; the others have new ones (pick_r1184.py).
+# Take a name in here when its new take is to go into the game.
+KEPT = {'MenuMatchFound', 'MenuGoal'}
+
 # name: loudest 100 ms (dBFS), fade out (s)
 CLIPS = {
     'MenuMatchFound': dict(loud=-15., fade=.25),
@@ -99,13 +103,14 @@ for name, c in CLIPS.items():
     y[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2
     y *= 10 ** ((c['loud'] - loud(y, sr, .1)) / 20)
     if np.abs(y).max() > 10 ** (-1 / 20): y *= 10 ** (-1 / 20) / np.abs(y).max()
-    rel = f'{OUT_REL}/{name}.wav'
+    rel = f'{OUT_REL if name in KEPT else "ArtSource/Lobby/UiSound/retired"}/{name}.wav'
+    os.makedirs(os.path.dirname(os.path.join(ROOT, rel)), exist_ok=True)
     path = os.path.join(ROOT, rel)
     with wave.open(path, 'wb') as o:
         o.setnchannels(1); o.setsampwidth(2); o.setframerate(sr)
         o.writeframes(np.rint(np.clip(y, -1, 1) * 32767).astype('<i2').tobytes())
     state = 'kept'
-    if not os.path.exists(path + '.meta'):
+    if name in KEPT and not os.path.exists(path + '.meta'):
         with open(path + '.meta', 'w', newline='\n') as fm:
             fm.write(META.format(g=hashlib.md5(('chessfight:' + rel).encode()).hexdigest()))
         state = 'new'

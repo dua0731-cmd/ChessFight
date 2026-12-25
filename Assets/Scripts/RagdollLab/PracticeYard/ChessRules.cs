@@ -15,6 +15,8 @@ namespace ChessFight.RagdollLab
     /// </summary>
     public sealed class ChessPosition
     {
+        // R1183: the longest game another PC's board may say it is (the undo list holds MaxPly).
+        public const int MostPly = 2000;
         public const int Pawn = 1, Knight = 2, Bishop = 3, Rook = 4, Queen = 5, King = 6;
         public const int FlagEnPassant = 1, FlagCastle = 2, FlagDouble = 3;
         public const string StartFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -84,6 +86,7 @@ namespace ChessFight.RagdollLab
                     if (c >= '1' && c <= '8') { file += c - '0'; continue; }
                     int piece = "pnbrqk".IndexOf(char.ToLowerInvariant(c)) + 1;
                     if (piece == 0 || file > 7) return null;
+                    if (piece == 1 && (r == 0 || r == 7)) return null;   // R1183: no pawn stands there; its next move left the board
                     int s = (7 - r) * 8 + file++;
                     p.Sq[s] = char.IsUpper(c) ? piece : -piece;
                     if (piece == King) p.king[char.IsUpper(c) ? 0 : 1] = s;

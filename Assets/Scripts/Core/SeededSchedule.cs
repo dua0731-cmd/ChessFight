@@ -38,6 +38,12 @@ namespace ChessFight.Network
 
     public static class SeededSchedule
     {
+        // R1183: the clock comes from the PC that runs the physics. One set years ahead had every PC plan each roll and each drop up to
+        // then, millions of them, before it drew its next frame. Further than this from the next one, the plan starts again at the
+        // clock (as RoamingFleet.Leapt does); no match runs so long, and one that comes back late plans the same rolls as the host.
+        public const double Leap = MatchStart.Oldest;
+        public static double Start(double next, double until) => until - next > Leap ? until : next;
+
         // Two numbers into one well-mixed seed (a round's seed and a section's number, a section's seed and
         // an obstacle's own number, ...). Murmur3's finaliser.
         public static uint Hash(uint a, uint b)
@@ -112,6 +118,7 @@ namespace ChessFight.Network
         // Writes every roll up to `until` (the clock time plus the hole's warning).
         public void Advance(double until)
         {
+            next = SeededSchedule.Start(next, until);   // R1183
             while (next <= until)
             {
                 Generate(next);
@@ -282,6 +289,7 @@ namespace ChessFight.Network
 
         public void Advance(double until)
         {
+            next = SeededSchedule.Start(next, until);   // R1183
             while (next <= until)
             {
                 Generate(next);

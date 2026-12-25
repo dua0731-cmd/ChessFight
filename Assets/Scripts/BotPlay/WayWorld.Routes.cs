@@ -33,6 +33,13 @@ namespace ChessFight.BotPlay
             return c;
         }
 
+        // Where a course ends (world z).
+        public float ExitZ(int section)
+        {
+            var s = section >= 0 && section < round.Sections.Count ? round.Sections[section] : null;
+            return s != null ? s.ExitWorld.position.z : float.MaxValue;
+        }
+
         // The planner's map after all, for a bot that the pieces do not get on: down where nobody of the records ever was, or
         // failing at one place again and again (WayPilot.Routed). Made like any other, a little a frame; null till it is there.
         readonly HashSet<int> helped = new HashSet<int>();

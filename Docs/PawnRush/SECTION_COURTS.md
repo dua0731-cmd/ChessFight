@@ -1,6 +1,6 @@
 # 구간 끝의 미니게임 공간 (R1178, 2026-12-24)
 
-> 상태: 작업 브랜치 `develop`에만 있다(프로토콜 v99, main 아님). 12-25에 PC의 Unity에서 열 곳을 자동 점검으로 봤고, 사용자가 플레이하며 1-2의 바닥 색을 짚어 고쳤다. **나머지는 사용자가 아직 확인하지 않았다.** 볼 것은 [VALIDATION R1178](../Network/VALIDATION.md).
+> 상태: 12-26 main에 합침(R1188). 12-25에 PC의 Unity에서 열 곳을 자동 점검으로 봤고, 사용자가 플레이하며 1-2의 바닥 색을 짚어 고쳤다. **나머지는 사용자가 아직 확인하지 않았다.** 볼 것은 [VALIDATION R1178](../Network/VALIDATION.md).
 
 ## 1. 사용자 요청
 
@@ -62,9 +62,9 @@
 | 파일(`Assets/Scripts/PawnRush/`) | 하는 일 |
 |---|---|
 | `SectionCourt` | 장애물 프리팹 뿌리의 컴포넌트(`courtId`). 판에서는 `PawnRushRound.Build`가 `SectionCourt.For(앞 구간, 미니게임)`으로 묻고 `TakeIn`. 혼자 놓인 구간은 빈 공간과 걸어 다닐 바닥을 스스로 짓는다(`StandAlone`). 구간 끝의 가리던 것을 치운다(`Open`) |
-| `SectionCourtDock` | 미니게임 뿌리에 붙는다. 미니게임 방의 그림을 끄고 공간을 짓는다(`Apply`, `MiniGameSectionBuilder.RebuildGames`의 끝에서). 출구의 인원 글자(`0 / 12`)는 옛 방의 어두운 벽에 맞춘 색이라 뒤에 판을 단다(`CountBoard`, 진척을 세는 게임만). **경기 도중 자기를 다시 짓는 게임(G의 길, I의 배치: 방장의 씨앗이 온 때)은 간판도 새로 지으므로 끝에서 `Again`을 부른다**([PITFALLS 212](../Environment/PITFALLS.md)). 게임 이름판은 계단(경사) 위에 걸리고(`Sign`), 받치는 기둥은 계단 양옆의 아래 바닥에 선다 |
+| `SectionCourtDock` | 미니게임 뿌리에 붙는다. 미니게임 방의 그림을 끄고 공간을 짓는다(`Apply`, `MiniGameSectionBuilder.RebuildGames`의 끝에서). 출구의 인원 글자(`0 / 12`)는 옛 방의 어두운 벽에 맞춘 색이라 뒤에 판을 단다(`CountBoard`, 진척을 세는 게임만). **경기 도중 자기를 다시 짓는 게임(G의 길, I의 배치: 방장의 씨앗이 온 때)은 간판도 새로 지으므로 끝에서 `Again`을 부른다**([PITFALLS 228](../Environment/PITFALLS.md)). 게임 이름판은 계단(경사) 위에 걸리고(`Sign`), 받치는 기둥은 계단 양옆의 아래 바닥에 선다 |
 | `SectionCourtKit` | 배치 파일을 읽어 모델 · 단단한 면 · 등불 · 깃발 · 말 · 사람 · 불을 놓는다. 칸의 뜻은 `Layout` 아래 클래스마다 주석 |
-| `SectionCourtFloor` | 미니게임마다 다른 바닥 상자를 따라 구간의 바닥재를 깐다(왕의 융단 길 · 테두리 · 단의 턱). 꼭짓점 색의 뜻이 재질의 셰이더마다 달라서(마차뜰은 밝기, 정원은 때 · 이끼 · 물 자국) `Face.Colour`가 나눠 적는다([PITFALLS 203](../Environment/PITFALLS.md)) |
+| `SectionCourtFloor` | 미니게임마다 다른 바닥 상자를 따라 구간의 바닥재를 깐다(왕의 융단 길 · 테두리 · 단의 턱). 꼭짓점 색의 뜻이 재질의 셰이더마다 달라서(마차뜰은 밝기, 정원은 때 · 이끼 · 물 자국) `Face.Colour`가 나눠 적는다([PITFALLS 219](../Environment/PITFALLS.md)) |
 | `SectionCourtWorks` | 톱니 · 진자(공용 장치 시계의 함수) |
 | `SectionCourtLight` | 빛(§6) |
 | `SectionCourtSky` | 하늘 벽: 공간 뒤에 서서 다음 구간의 밋밋한 뒷면을 하늘로 가린다(§7) |
@@ -78,7 +78,7 @@
 ## 6. 빛
 
 - 초반: 바깥이라 하루의 해를 그대로 받는다. 아침 해가 왕궁 뒤에 있어서 정면이 그늘지므로, 햇빛 받은 앞마당에서 되비치는 빛 둘(그림자 없음)을 더했다. 연무뜰 · 마구간처럼 구간 자체 조명이 있는 곳은 그 빛이 공간까지 이어진다(`SectionCourtLight.Inside`).
-- 왕궁 정면은 그림자를 드리우지 않고, 낮은 상자 하나가 대신 드리운다(배치의 `shade`). 돌을 하나씩 쌓은 문은 줄눈으로 해가 새므로 안에 그림자용 상자를 넣는다(`bodies`의 `shade`, 1-5의 성채 문. [PITFALLS 204](../Environment/PITFALLS.md)).
+- 왕궁 정면은 그림자를 드리우지 않고, 낮은 상자 하나가 대신 드리운다(배치의 `shade`). 돌을 하나씩 쌓은 문은 줄눈으로 해가 새므로 안에 그림자용 상자를 넣는다(`bodies`의 `shade`, 1-5의 성채 문. [PITFALLS 220](../Environment/PITFALLS.md)).
 - 중반: 해는 들지 않는다. 방마다 창 · 천창의 낮빛, 등불, 문을 비추는 빛으로 **문이 가장 밝다**. 왕의 벽(두 팀의 문이 있는 벽)은 바닥에서 천장까지 고르게 비춘다(`Hall`의 마지막 숫자 `wall`): 폰이 그쪽으로 달려가며 화면을 가득 채우는 벽이라, 어두우면 방 전체가 어둡게 느껴진다. 샹들리에는 그림자를 드리우지 않는다(배치 조각의 `still`). 색 보정은 그 구간의 것을 이어받는다. 숫자는 `SectionCourtLight.Look` · `Plan`, 전체를 끄는 것은 `SectionCourtLight.Enabled`.
 - 초상화 회랑(2-6): 출구 앞의 미로는 해가 들지 않아 화면 밝기가 약 .22인데 공간은 약 .5라, 마지막 문에서 갑자기 밝아졌다. 출구 앞 다섯 벽의 초상화마다 그림등 빛 하나(그림자 · 등 모양 없음)를 달아 출구로 갈수록 밝아지게 했다(`SectionCourtLight.PictureLamps`, 세기 3 · 6 · 9 · 13 · 20).
 - 구간에서 공간으로 넘어갈 때 10 m에 걸쳐 바뀐다(사용자가 대연회장 · 폰 러쉬 조명에서 갑자기 바뀌는 것을 싫어했다, R1052).

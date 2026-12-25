@@ -160,7 +160,7 @@ namespace ChessFight.PawnRush
             [Tooltip("Push of a pallet coming down onto someone (m/s), out of its well")]
             public float hoistPush = 4.5f;
             // New names (they were slam...): a PC whose Library holds the prefab with the old values keeps those for a field of
-            // the same name until the prefab is imported again (PITFALLS 202).
+            // the same name until the prefab is imported again (PITFALLS 218).
             [Tooltip("How far a heavy chest's wave runs from its centre (m): its red circle (CP3 stays outside it)")]
             public float berthRadius = (float)SortingYardRules.BerthRadius;
             [Tooltip("Seconds a heavy chest hangs still, is held over its gateway (circle bright), drops, lies in it and is hoisted: "

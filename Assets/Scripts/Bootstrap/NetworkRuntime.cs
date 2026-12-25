@@ -35,7 +35,7 @@ namespace ChessFight.Game
         // the lobby's friends card opens it (LobbyBootstrap, FriendChatWindow), a match's chat box shows what arrives.
         public SteamFriendChat FriendChat { get; private set; }
         bool friendChatFailed;
-        // R1013 (Docs/Network/PLAY_LOGS.md): the play-log share, test builds only (TestRules): this PC's logs go to every
+        // R1013 (Docs/Network/PLAY_LOGS.md): the play-log share, test builds only (TestRules, TestSwitch.Logs): this PC's logs go to every
         // player in its party, match or practice yard who turned on 게임플레이 → 플레이 로그 → "다른 플레이어 로그 받기";
         // with that on, this PC takes theirs. Null until Steam is up, and in a release build.
         public SteamPlayLogs PlayLogs { get; private set; }
@@ -92,8 +92,9 @@ namespace ChessFight.Game
         // this is true a release build has the development build's room rules: the manager starts from one a side
         // with the sides even (SteamSession.MinTeamToStart), the room takes bots (the entrance screen's "봇 추가 +"),
         // and F9 in the lobby wipes this player's desertions (a test leaves matches again and again).
-        // TO REMOVE: set this to false. Nothing else changes: release builds go back to three a side, people only.
-        public const bool TestRulesInEveryBuild = true;
+        // TO REMOVE: set TestSwitch.InEveryBuild (Core/TestSwitch.cs, R1183) to false. Release builds go back to three a side,
+        // people only, and the launch options and the free camera that change a match go with it.
+        public const bool TestRulesInEveryBuild = TestSwitch.InEveryBuild;
         public static bool TestRules => Debug.isDebugBuild || TestRulesInEveryBuild;
 
         public static NetworkRuntime Ensure()
@@ -158,7 +159,7 @@ namespace ChessFight.Game
             // The settings window's top bar shows who is playing (R77).
             SettingsWindow.Identity = () => Session.Online ? Session.Name(Session.Self) : null;
             // R1013: the play-log page, in test builds only.
-            if (TestRules)
+            if (TestRules && TestSwitch.Logs)
                 SettingsWindow.PlayLogs = new SettingsWindow.PlayLogHooks
                 {
                     Sending = () => PlayLogs != null ? PlayLogs.SendingLine() : Loc.T("Steam 연결 시 사용 가능"),
@@ -549,7 +550,7 @@ namespace ChessFight.Game
         // fill the very log it sends.
         void UpdatePlayLogs()
         {
-            if (!TestRules || Session == null || !Session.Online || Time.realtimeSinceStartup < playLogsResume) return;
+            if (!TestRules || !TestSwitch.Logs || Session == null || !Session.Online || Time.realtimeSinceStartup < playLogsResume) return;
             try
             {
                 if (PlayLogs == null) PlayLogs = new SteamPlayLogs(Session, !Application.isEditor);

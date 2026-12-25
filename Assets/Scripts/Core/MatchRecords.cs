@@ -212,6 +212,24 @@ namespace ChessFight.Network
             return true;
         }
 
+        // R1183: a book that cannot be believed (edited outside the game, its seal gone, or counted for other boards) takes the
+        // mode's numbers from Steam whether they are more or fewer; with none on Steam its matches stay and none of them is a
+        // ranked one. The recent list stays.
+        public void Settle(string key, ModeTotals kept)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            var mine = Mode(key);
+            if (kept != null && kept.Games > 0)
+            {
+                var t = kept.Copy();
+                t.Last = Math.Max(mine.Last, kept.Last);
+                modes[key] = t;
+                return;
+            }
+            mine.RankedGames = mine.RankedWins = mine.RankedDraws = 0;
+            mine.RankedLast = 0;
+        }
+
         // The same for the matches and wins by piece (both modes together): Steam's, when it kept more matches.
         public bool RestorePieces(int[] games, int[] wins)
         {

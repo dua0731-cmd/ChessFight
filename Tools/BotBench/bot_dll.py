@@ -8,6 +8,8 @@ from is not touched).
   python bot_dll.py --unity "C:/Program Files/Unity/Hub/Editor/<version>/Editor" --player D:/game/ChessFight.exe
                     --source tree|<commit> --into D:/game-bots-x
 
+  On Linux (a cloud session) leave --unity out: the .NET SDK's Roslyn does it (apt install dotnet-sdk-8.0).
+
   --source tree      the working tree's bots
   --source <commit>  that commit's bots (main's 4c863f62 ...). The bench files of the working tree go with them, and the
                      few lines the bench hangs on (PATCHES), so that both are measured by the same code.
@@ -68,13 +70,22 @@ def sources(source, to):
             o.write(t.replace(was, now))
 
 
-def compile_dll(unity, managed, src, out):
+def compiler(unity):
+    if not unity:
+        found = sorted(glob.glob("/usr/lib/dotnet/sdk/*/Roslyn/bincore/csc.dll") + glob.glob("/usr/share/dotnet/sdk/*/Roslyn/bincore/csc.dll"))
+        if not found:
+            sys.exit("no --unity, and no .NET SDK in /usr/lib/dotnet (apt install dotnet-sdk-8.0)")
+        return "dotnet", found[-1], "6000.3"
     data = os.path.join(unity, "Data")
     csc = os.path.join(data, "DotNetSdkRoslyn", "csc.dll")
     dotnet = os.path.join(data, "NetCoreRuntime", "dotnet.exe")
     if not os.path.exists(csc) or not os.path.exists(dotnet):
         sys.exit(f"no Roslyn under {data}")
-    version = os.path.basename(os.path.dirname(os.path.normpath(unity)))
+    return dotnet, csc, os.path.basename(os.path.dirname(os.path.normpath(unity)))
+
+
+def compile_dll(unity, managed, src, out):
+    dotnet, csc, version = compiler(unity)
     major = version.split(".")[0]
     defines = ["UNITY_STANDALONE", "UNITY_STANDALONE_WIN", "UNITY_64", "ENABLE_MONO", "PLATFORM_STANDALONE", "PLATFORM_STANDALONE_WIN",
                "NET_STANDARD", "NET_STANDARD_2_0", "NET_STANDARD_2_1", "CSHARP_7_3_OR_NEWER", "STEAMWORKS_NET"]
@@ -111,7 +122,7 @@ def link_copy(player, into):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--unity")
+    a.add_argument("--unity", help="the Unity install's Editor folder (none on Linux)")
     a.add_argument("--player")
     a.add_argument("--source", default="tree")
     a.add_argument("--into")

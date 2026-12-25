@@ -395,7 +395,7 @@ namespace ChessFight.Game
             act.Add(home = Press(back, "fb-wood", true, 116f, 46f, 17f, () => Lobby?.Invoke()));
             home.style.marginRight = 8;
             act.Add(again = Press(Loc.T("다시 매칭"), "fb-gold", true, 184f, 46f, 20f, () => Requeue?.Invoke()));
-            again.AddToClassList(MenuSound.SoundClass(MenuSound.Kind.Confirm));
+            again.AddToClassList(MenuSound.SoundClass(MenuSound.Kind.MatchStart));
             // where there is no 다시 매칭, the way back is the main one
             act.Add(homeMain = Press(back, "fb-gold", true, 184f, 46f, 20f, () => Lobby?.Invoke()));
             buttonsSet = false;

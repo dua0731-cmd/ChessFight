@@ -441,7 +441,7 @@ namespace ChessFight.RagdollLab
             SkillUses++;
             Vector3 dir = FlatDir(AimRay()), from = FeetPoint;
             RollCarpet4(s, from, dir);
-            SkillDetail = "행차";
+            SkillDetail = Loc.T("행차");
             StartCooldown(SetFourCooldown(PawnRushSkillIds.Procession, s));
         }
 

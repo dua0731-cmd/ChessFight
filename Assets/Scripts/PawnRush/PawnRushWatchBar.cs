@@ -41,6 +41,7 @@ namespace ChessFight.PawnRush
 
             float bottom = Screen.height - (720f - Top - Tall) * s;
             var box = new Rect((Screen.width - wide * s) * .5f, bottom - Tall * s, wide * s, Tall * s);
+            HudRows.Up("watch", HudRows.Watch, Screen.height - box.yMax, box.height);   // R1174: the notices stand over it
             HudGlass.Shadow(box, s);
             HudGlass.Box(box, s);
             float x = box.x + Pad * s, mid = box.center.y;

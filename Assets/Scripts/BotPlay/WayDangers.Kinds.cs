@@ -39,6 +39,8 @@ namespace ChessFight.BotPlay
             BuildBlink(round, world, into);      // (WayDangers.Blink.cs)
             BuildClock(round, world, into);      // (WayDangers.Clock.cs)
             BuildGallery(round, world, into);    // (WayDangers.Gallery.cs)
+            BuildStables(round, world, into);    // (WayDangers.Stables.cs)
+            BuildRampart(round, world, into);    // (WayDangers.Rampart.cs)
         }
 
         // Every component of one kind under the round (inactive ones too): one danger each; one that fails is logged and

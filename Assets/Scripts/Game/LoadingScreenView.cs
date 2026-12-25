@@ -499,8 +499,8 @@ namespace ChessFight.Game
                 }
                 for (int k = 0; k < cards[team].Count; k++) cards[team][k].Root.style.display = k < shown ? DisplayStyle.Flex : DisplayStyle.None;
                 if (counts[team] != null)
-                    counts[team].text = State.Matching ? Loc.F("{0} / {1} 입장", joined[team], Mathf.Max(shown, 1))
-                                                       : Loc.F("{0} / {1} 준비", ready[team], Mathf.Max(seen[team], 1));
+                    counts[team].text = State.Matching ? Loc.F("{1}명 중 {0}명 입장", joined[team], Mathf.Max(shown, 1))
+                                                       : Loc.F("{1}명 중 {0}명 준비", ready[team], Mathf.Max(seen[team], 1));
             }
         }
 

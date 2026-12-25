@@ -8,14 +8,16 @@ namespace ChessFight.Gameplay
     /// <summary>
     /// The eagle's gestures (R1151, dy 12-23: "되면 걔도 감정표현도 넣으면 좋고"), laid over the pose it stands in:
     ///   Greet    a wing lifted and waved, the head nodding, pleased
-    ///   Refuse   the head shaken, drawn up and turned away, the wings shrugged, displeased
+    ///   Refuse   the head shaken, drawn up and turned away, the wings shrugged; then still, and one brow climbs: displeased
     ///   Dance    from one foot to the other, the wings half out and flapping in turn, the tail wagging
     ///   Droop    the head and the wings let down, sorry for it
     ///   Flare    both wings thrown wide, the beak open, the crest up, shaking with it
     /// </summary>
     public partial class EagleBody
     {
-        static readonly float[] GestureTimes = { 0f, 2.8f, 2.2f, 4.4f, 3.4f, 2.6f };
+        static readonly float[] GestureTimes = { 0f, 2.8f, 3.7f, 4.4f, 3.4f, 2.6f };
+        // (Refuse: s until the head is still again; the brow climbs after that, 1.4 to 2 s on)
+        const float RefuseStill = 1.45f, RefusePace = 2.05f;
         static readonly EagleMood[] GestureMoods = { EagleMood.Calm, EagleMood.Happy, EagleMood.Displeased, EagleMood.Happy, EagleMood.Sorry, EagleMood.Angry };
 
         EagleGesture gesture;
@@ -29,7 +31,9 @@ namespace ChessFight.Gameplay
         {
             gesture = g;
             gestureAt = Time.time;
-            if (g != EagleGesture.None) Show(GestureMoods[(int)g], GestureTimes[(int)g] - 0.25f);
+            float lasts = GestureTimes[(int)g] - 0.25f;
+            if (g == EagleGesture.Refuse) Glare(lasts, RefusePace);
+            else if (g != EagleGesture.None) Show(GestureMoods[(int)g], lasts);
         }
 
         /// <summary>Lets it be (it is getting on with something else).</summary>
@@ -62,13 +66,13 @@ namespace ChessFight.Gameplay
                 }
                 case EagleGesture.Refuse:
                 {
-                    float shake = Mathf.Sin(t * Mathf.PI * 2f * 2.3f) * (1f - 0.35f * t / all);
-                    b.headYaw += 25f * shake * w;
-                    b.neckYaw *= 1f - 0.7f * w;
-                    b.neckPitch -= 13f * w;
-                    b.raiseL += 12f * w; b.raiseR += 12f * w;
-                    b.tailYaw += 7f * shake * w;
-                    pitch -= 4f * w;
+                    float no = w * (1f - Mathf.SmoothStep(0f, 1f, (t - RefuseStill + 0.45f) / 0.45f)), shake = Mathf.Sin(t * Mathf.PI * 2f * 2.3f) * no;
+                    b.headYaw += 25f * shake;
+                    b.neckYaw *= 1f - 0.7f * no;
+                    b.neckPitch -= 9f * no;
+                    b.raiseL += 12f * no; b.raiseR += 12f * no;
+                    b.tailYaw += 7f * shake;
+                    pitch -= 4f * no;
                     break;
                 }
                 case EagleGesture.Dance:

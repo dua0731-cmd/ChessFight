@@ -255,9 +255,20 @@ namespace ChessFight.RagdollLab
                 if (string.IsNullOrEmpty(hint)) continue;
                 float x = x0 + i * step + box * 0.5f, w = step - 4f * scale, h = 15f * scale, y = y0 + 108f * scale;
                 var r = new Rect(x - w * 0.5f, y, w, h);
-                float tw = Mathf.Min(w, HudGlass.Width(hint, HudGlass.Body, 10.5f * scale, true) + 10f * scale);
+                float size = 10.5f * scale;
+                if (HudGlass.Width(hint, HudGlass.Body, size, true) > w - 6f * scale)
+                {
+                    // R1174: longer than its slot in the language shown: two rows, so it does not run into the next slot's
+                    var rows = HudRows.Words(hint, w - 6f * scale, ref size, out float wide);
+                    float tall = Mathf.Min(h, 31f * scale / rows.Count);
+                    HudGlass.Round(new Rect(x - wide * .5f - 4f * scale, y, wide + 8f * scale, tall * rows.Count), new Color(0f, 0f, 0f, .42f), 4f * scale);
+                    for (int j = 0; j < rows.Count; j++)
+                        HudGlass.Text(new Rect(r.x, y + j * tall, w, tall), rows[j], HudGlass.Body, size, HudGlass.GoldText, TextAnchor.MiddleCenter, true, 1f * scale);
+                    continue;
+                }
+                float tw = Mathf.Min(w, HudGlass.Width(hint, HudGlass.Body, size, true) + 10f * scale);
                 HudGlass.Round(new Rect(x - tw * 0.5f, y, tw, h), new Color(0f, 0f, 0f, .42f), 4f * scale);
-                HudGlass.Text(r, hint, HudGlass.Body, 10.5f * scale, HudGlass.GoldText, TextAnchor.MiddleCenter, true, 1f * scale);
+                HudGlass.Text(r, hint, HudGlass.Body, size, HudGlass.GoldText, TextAnchor.MiddleCenter, true, 1f * scale);
             }
         }
 

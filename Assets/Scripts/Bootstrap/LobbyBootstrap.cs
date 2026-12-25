@@ -230,11 +230,18 @@ namespace ChessFight.Game
                 // 4대4 고정 글씨 띄우지 마").
                 if (size != lastSize && lastSize != 0 && !session.IsLeader && MatchFormat.Fixed(mode) == 0)
                     hud.ShowToast(Loc.F("파티장이 인원을 {0} 대 {1}(으)로 바꿨어요", size, size));
+                // R1184: a piece stands on the board .34 s after it came (LobbyStage.Hall.Front, DropSeconds)
+                if (members.Except(lastMembers).Any()) MenuSound.Play(MenuSound.Kind.PartyJoin, .32f);
+                if (lastMembers.Except(members).Any()) MenuSound.Play(MenuSound.Kind.PartyLeave);
                 foreach (ulong id in members.Except(lastMembers)) hud.ShowToast(Loc.F("{0}님이 파티에 참가했어요", session.Name(id)));
                 foreach (ulong id in lastMembers.Except(members)) hud.ShowToast(Loc.F("{0}님이 파티를 나갔어요", session.Name(id)));
                 if (mode != lastMode && !session.IsLeader) hud.ShowToast(Loc.F("파티장이 모드를 {0}(으)로 바꿨어요", Loc.T(session.PartyMode.Name)));
             }
-            else if (primed && session.Party != 0 && lastParty != 0 && members.Length > 1) hud.ShowToast(Loc.T("파티에 참가했어요"));
+            else if (primed && session.Party != 0 && lastParty != 0 && members.Length > 1)
+            {
+                MenuSound.Play(MenuSound.Kind.PartyJoin, .32f);
+                hud.ShowToast(Loc.T("파티에 참가했어요"));
+            }
             if (session.Error != lastError && !string.IsNullOrEmpty(session.Error)) hud.ShowToast(session.Error, true);
             // R1150: called off as the match started - said here once (the found card has no room for it), then on the loading screen
             string undone = session.LeaveUndone;

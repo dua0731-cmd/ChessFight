@@ -186,6 +186,11 @@ namespace ChessFight.Network
             return streams.Finish();
         }
 
+        // R1183: the obstacle clock is Steam's server clock (1.8e9 now) or a scene's own. One of 1e17 read as a number like any
+        // other, a few seconds added to it no longer changed it, and the carriages' plan ran on for ever: one snapshot from
+        // the physics PC froze everybody else's game.
+        public const double MostObstacleTime = 1e11;
+
         public static bool ReadSnapshot(byte[] bytes, ulong session, SnapshotWire into)
         {
             if (into == null || bytes == null || bytes.Length < HeaderBytes || bytes.Length > MaxBytes) return false;
@@ -194,7 +199,7 @@ namespace ChessFight.Network
             uint tick = r.ReadUInt32();
             uint hostTimeMs = r.ReadUInt32();
             double obstacleTime = r.ReadDouble();
-            if (double.IsNaN(obstacleTime) || double.IsInfinity(obstacleTime)) return false;
+            if (double.IsNaN(obstacleTime) || double.IsInfinity(obstacleTime) || Math.Abs(obstacleTime) > MostObstacleTime) return false;
             int count = r.ReadByte();
             if (count > MaxPawns || bytes.Length < HeaderBytes + count * PoseBytes || bytes.Length > HeaderBytes + count * MaxPoseBytes)
                 return false;

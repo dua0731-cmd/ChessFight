@@ -106,7 +106,7 @@ namespace ChessFight.Network
             if (now >= leaveUntil) { Diagnose("매칭 취소의 답이 없어 그대로 나감"); FinishLeaving(); return; }
             if (now < leaveNext) return;
             leaveNext = now + LeaveAskEvery;
-            SendRequest(new Request { kind = "leave", ticket = leaveToken, party = Party, members = IsLeader && Searching && queuedHumans != null ? queuedHumans : new[] { Self } });
+            SendRequest(new Request { kind = "leave", ticket = leaveToken, party = PartyMark, members = IsLeader && Searching && queuedHumans != null ? queuedHumans : new[] { Self } });
         }
 
         void ForgetLeaving() { leaveToken = leaveWhy = ""; leaveStatus = null; leaveRoom = joinAfterLeaving = 0; }

@@ -1,5 +1,5 @@
 """The new wing alone, beating and folding, from above behind and from below in front; and a board of stills."""
-import sys, os, subprocess, time; sys.path[:0]=['/tmp/w3']
+import sys, os, subprocess, time; import where
 import numpy as np, kin as KN, cmp as C, see_kin as SK, pose as Q
 from PIL import Image, ImageDraw, ImageFont
 from multiprocessing import Pool

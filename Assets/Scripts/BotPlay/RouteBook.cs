@@ -13,6 +13,7 @@ namespace ChessFight.BotPlay
     public sealed class RouteBook
     {
         public const float Step = .05f;
+        public const float ClimbRate = .85f, FullBreath = 8f;   // m/s up a wall; s of climbing or sprinting that a full breath is
         public enum On : byte { Ground, Mover, Air, Dive, Up, Climb, Loose }
         public const byte Sprint = 1, Grab = 2, Jump = 4, Dive = 8, Use = 16, Thrown = 32, Hold = 64;
 
@@ -33,6 +34,7 @@ namespace ChessFight.BotPlay
         {
             public int A, B;
             public bool Jumps, Moving;  // (Moving: a moving part at one end)
+            public int Slide;           // the look from which it slid along on the moving part it came down on (0: it did not)
         }
 
         // What the body does at a look: leaves the ground (by a jump, off an edge, thrown, up a wall it stands at), throws
@@ -45,6 +47,10 @@ namespace ChessFight.BotPlay
             public int Land;            // the first look on its feet again (past the end: none)
             public int Down;            // a dive: its last look flat out
             public int Wall, Top;       // up a wall by the hands on the way: its first and last look on it (0: none)
+            public int Held;            // the moving part that wall is, +1 (0: the course's own)
+            public bool Hung;           // the person hung on there for the most part, keys let go: to be carried along
+            public float Breath;        // the breath it takes, a part of a full one (hanging on still takes none)
+            public float Haste;         // the breath there has to be at the wall to be up it as fast as the person was
             public bool Climbs => Wall > 0;
         }
 
@@ -60,9 +66,13 @@ namespace ChessFight.BotPlay
             public float[] Link;        // s between its end and the next one's start
             public Hop[] Hops;
             public int[] HopAt;         // the hop a look is in the middle of (-1: none)
+            public short[] HeldBy;      // the moving part whose wall the hands go up at a look, +1 (0: none; null: none in all of it)
             public int FirstLeave;      // the first look off its feet
             public float Speed0;        // m/s at its start
             public float RunUp;         // m on its feet before the first look off them
+            public float Effort;        // the breath all of it takes
+            public float Need;          // and what there has to be at its start for the first wall it goes up (0: it goes up none)
+            public float Fast;          // the same to be up that wall in the person's time (what comes along there does not wait)
             public float Seconds => (R.Length - 1) * Step;
             // s from its end to another one's start (one that does not go on from it: a step's time)
             public float LinkTo(Clip c)
@@ -87,13 +97,19 @@ namespace ChessFight.BotPlay
 
         // The prepared ways steer (-botNoRoutes: off, the way planner everywhere).
         public static readonly bool Steer = Array.IndexOf(BotPlayConfig.Args, "-botNoRoutes") < 0;
+        // Marks are being made of recorded ways (RouteAnnotator), nobody plays.
+        public static readonly bool Annotates = Array.IndexOf(BotPlayConfig.Args, "-botRouteAnnotate") >= 0;
         // The eyes know the war room's carriage: there are prepared ways over it, or its marks are being made.
-        public static bool Rides => Array.IndexOf(BotPlayConfig.Args, "-botRouteAnnotate") >= 0 || Steer && For("Final_WarRoom") != null;
+        public static bool Rides => Annotates || Steer && For("Final_WarRoom") != null;
 
         // The courses whose prepared ways steer in the game: where they did better on the bench than the planner's live ways
         // (Docs/Network/BOTS.md). On any other the planner goes on as before, whether there is a file or not; -botAllRoutes takes
         // every file there is, -botRoutes <folder> the ones of that folder.
-        static readonly HashSet<string> InUse = new HashSet<string> { "early_1-1", "early_1-2", "mid_2-1", "mid_2-4", "late_3-2" };
+        static readonly HashSet<string> InUse = new HashSet<string>
+        {
+            "early_1-1", "early_1-2", "early_1-3", "early_1-4", "early_1-5", "mid_2-1", "mid_2-2", "mid_2-4", "mid_2-5",
+            "mid_2-6", "late_3-1", "late_3-2", "late_3-3", "late_3-4", "late_3-5", "final_audiencehall", "final_warroom"
+        };
         static readonly bool All = Array.IndexOf(BotPlayConfig.Args, "-botAllRoutes") >= 0;
 
         static readonly Dictionary<string, RouteBook> books = new Dictionary<string, RouteBook>();
@@ -200,7 +216,11 @@ namespace ChessFight.BotPlay
                 {
                     bool moving = c.R[i].Kind == On.Mover || c.R[last].Kind == On.Mover;
                     for (int j = last + 1; j < i; j++) c.HopAt[j] = hops.Count;
-                    hops.Add(new Hop { A = last, B = i, Jumps = i - last > 3, Moving = moving });
+                    int slide = 0;
+                    if (c.R[i].Kind == On.Mover)
+                        for (int j = last + 1; j < i - 1 && slide == 0; j++)
+                            if ((c.R[j].Kind == On.Dive || c.R[j].Kind == On.Up) && c.R[j].P.y < c.R[i].P.y + .1f && Mathf.Abs(c.R[j + 1].P.y - c.R[j].P.y) < .04f) slide = j;
+                    hops.Add(new Hop { A = last, B = i, Jumps = i - last > 3, Moving = moving, Slide = slide });
                 }
                 last = i;
             }
@@ -219,6 +239,16 @@ namespace ChessFight.BotPlay
                 var a = new Act { Row = off, Land = c.R.Length, Down = i };
                 for (int j = i; j < c.R.Length; j++) if (c.R[j].Stands) { a.Land = j; break; }
                 for (int j = i; j < a.Land && j < c.R.Length; j++) if (c.R[j].Kind == On.Climb) { if (a.Wall == 0) a.Wall = j; a.Top = j; }
+                if (a.Climbs)
+                {
+                    a.Held = Touched(c, a.Wall - 2, a.Top + 1) + 1;
+                    int on = 0, still = 0;
+                    for (int j = a.Wall; j <= a.Top; j++) if (c.R[j].Kind == On.Climb) { on++; if (Mathf.Abs(c.R[j].Mx) + Mathf.Abs(c.R[j].Mz) < .2f) still++; }
+                    a.Hung = a.Held > 0 && on >= 12 && still * 2 >= on;
+                    float rise = Mathf.Max(0f, c.R[Mathf.Min(a.Land, c.R.Length - 1)].P.y - c.R[a.Wall].P.y);
+                    a.Breath = a.Hung ? (on - still) * Step / FullBreath + .1f : Mathf.Min(.95f, rise / ClimbRate / FullBreath + .08f);
+                    a.Haste = a.Hung ? a.Breath : Mathf.Max(a.Breath, Hurry(rise, (a.Top - a.Wall) * Step));
+                }
                 if ((now == On.Air || now == On.Climb) && (stood || was == On.Dive || was == On.Up))
                 {
                     bool jump = false, thrown = false;
@@ -240,9 +270,55 @@ namespace ChessFight.BotPlay
                 acts.Add(a);
             }
             c.Acts = acts.ToArray();
+            foreach (var a in c.Acts)
+            {
+                if (!a.Climbs || a.Held <= 0) continue;
+                if (c.HeldBy == null) c.HeldBy = new short[c.R.Length];
+                for (int j = a.Row + 1; j <= a.Land && j < c.R.Length; j++) c.HeldBy[j] = (short)a.Held;
+            }
             for (int i = 1; i < c.FirstLeave; i++) c.RunUp += Flat(c.R[i].P - c.R[i - 1].P).magnitude;
+            int wall = -1;
+            for (int i = 0; i < c.Acts.Length && wall < 0; i++) if (c.Acts[i].Climbs) wall = i;
+            for (int i = 0; i < c.R.Length; i++)
+            {
+                if (wall >= 0 && i == c.Acts[wall].Wall)
+                {
+                    c.Need = Mathf.Min(.95f, c.Effort + c.Acts[wall].Breath);
+                    c.Fast = Mathf.Min(.95f, c.Effort + c.Acts[wall].Haste);
+                }
+                if (c.R[i].Stands && (c.R[i].Keys & Sprint) != 0) c.Effort += Step / FullBreath;
+            }
+            foreach (var a in c.Acts) if (a.Climbs) c.Effort += a.Breath;
             int k = Mathf.Min(2, c.R.Length - 1);
             c.Speed0 = k > 0 ? Flat(c.R[k].P - c.R[0].P).magnitude / (k * Step) : 0f;
+        }
+
+        // The breath for a climb of so many metres in that time: the person jumped up the wall as often as that takes (1 m in 0.3 s
+        // for 1.2 s of breath, one every 0.85 s here), and at each jump there has to be enough for it and for the rest of the way.
+        // (Out of breath on the rampart's banner bots crept up it and the next gust had them, three times in a row, 12-24.)
+        const float ClimbPace = 1.2f, JumpGain = .64f, JumpTakes = 1.2f, JumpEvery = .85f;
+
+        static float Hurry(float rise, float secs)
+        {
+            int jumps = Mathf.Clamp(Mathf.RoundToInt((rise - ClimbPace * secs) / JumpGain), 0, 4);
+            float most = 0f;
+            for (int k = 0; k < jumps; k++)
+                most = Mathf.Max(most, (rise - k * (1f + (JumpEvery - .3f) * ClimbPace)) / ClimbPace + JumpTakes + k * (JumpTakes + JumpEvery));
+            return Mathf.Min(.95f, most / FullBreath + .03f);
+        }
+
+        // The part that touched the person most from one look to another (-1: none did).
+        static int Touched(Clip c, int from, int to)
+        {
+            int best = -1, most = 0;
+            for (int i = Mathf.Max(0, from); i <= to && i < c.R.Length; i++)
+            {
+                if (c.R[i].Hit < 0 || c.R[i].Hit == best) continue;
+                int n = 0;
+                for (int j = i; j <= to && j < c.R.Length; j++) if (c.R[j].Hit == c.R[i].Hit) n++;
+                if (n > most) { most = n; best = c.R[i].Hit; }
+            }
+            return best;
         }
 
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);

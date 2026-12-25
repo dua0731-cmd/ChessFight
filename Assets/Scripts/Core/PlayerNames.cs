@@ -46,7 +46,7 @@ namespace ChessFight.Network
             if (t.Length < MinLength) return new Verdict(false, Loc.F("{0}자 이상", MinLength));
             if (t.Length > MaxLength) return new Verdict(false, Loc.F("{0}자까지", MaxLength));
             if (t.Contains("  ")) return new Verdict(false, Loc.T("띄어쓰기는 한 칸"));
-            if (IsBanned(t)) return new Verdict(false, Loc.T("쓸 수 없는 말"));
+            if (IsBanned(t) || LooksLikeAnother(t)) return new Verdict(false, Loc.T("쓸 수 없는 말"));
             if (jamo) return new Verdict(false, "");
             return new Verdict(true, "");
         }
@@ -66,6 +66,41 @@ namespace ChessFight.Network
 
         // A name another player published, safe to show as it is.
         public static bool Showable(string name) => !string.IsNullOrEmpty(name) && name == Tidy(name) && Check(name, false).Ok;
+
+        // R1183: a Steam name as the game shows it. Steam lets a player write anything there: "<size=400>" and "<color=...>" were
+        // read as the text's own formatting, a line break or a right-to-left mark broke the line it stood in, and "운영자" passed
+        // for one of us. Angle brackets become round ones, what cannot be seen goes; "" when nothing is left to show or it
+        // claims to be staff (the caller has its own word for somebody without a name) - not a `friend`'s: the player knows who that is.
+        public const int MaxSteamLength = 32;
+        public static string FromSteam(string name, bool friend = false)
+        {
+            var sb = new StringBuilder();
+            foreach (char c in name ?? "")
+            {
+                if (sb.Length >= MaxSteamLength) break;
+                if (c == '<') { sb.Append('('); continue; }
+                if (c == '>') { sb.Append(')'); continue; }
+                if (char.IsWhiteSpace(c) || char.IsControl(c)) { sb.Append(' '); continue; }
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format) continue;
+                sb.Append(c);
+            }
+            if (sb.Length > 0 && char.IsHighSurrogate(sb[sb.Length - 1])) sb.Length--;
+            string shown = Tidy(sb.ToString());
+            if (friend) return shown;
+            string low = shown.ToLowerInvariant(), flat = low.Replace(" ", "");
+            foreach (var w in Staff) if (flat.Contains(w)) return "";
+            // Letters that make up longer words (Badminton) count as a word of their own only.
+            var word = new StringBuilder();
+            for (int i = 0; i <= low.Length; i++)
+            {
+                if (i < low.Length && char.IsLetter(low[i])) { word.Append(low[i]); continue; }
+                if (Array.IndexOf(StaffWords, word.ToString()) >= 0) return "";
+                word.Length = 0;
+            }
+            return shown;
+        }
+        static readonly string[] Staff = { "운영자", "관리자", "운영팀", "运营", "管理员" };
+        static readonly string[] StaffWords = { "admin", "administrator", "админ", "администратор", "модератор" };
 
         // A suggestion other than `current`.
         public static string Suggest(string current, Random random)
@@ -94,6 +129,24 @@ namespace ChessFight.Network
         static bool HasJamo(string s)
         {
             foreach (char c in s) if (IsJamo(c)) return true;
+            return false;
+        }
+
+        // R1183: a word of Latin and Russian letters together, where all of the one kind look like the other's, is somebody
+        // else's name drawn anew ("DJКирилл" is not).
+        const string LikeLatin = "АВЕКМНОРСТУХЁавекмнорстухё", LikeRussian = "ABEKMHOPCTYXaekmhopctyxu";
+        static bool LooksLikeAnother(string t)
+        {
+            foreach (var word in t.Split(' '))
+            {
+                bool latin = false, russian = false, latinPlain = false, russianPlain = false;
+                foreach (char c in word)
+                {
+                    if (IsRussian(c)) { russian = true; russianPlain |= LikeLatin.IndexOf(c) < 0; }
+                    else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) { latin = true; latinPlain |= LikeRussian.IndexOf(c) < 0; }
+                }
+                if (latin && russian && !(latinPlain && russianPlain)) return true;
+            }
             return false;
         }
 

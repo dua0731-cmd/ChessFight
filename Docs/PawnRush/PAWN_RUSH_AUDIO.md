@@ -547,8 +547,8 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 | 승리 팀 정해짐 | `PawnRushMiniGameSfx/sfx_race_won.wav` | 이긴 팀이 정해지는 순간, 모든 PC · 2D | `CrownFinish.Sound.cs` `HearWinner`(`Decide`) | 2.0초, 끝 0.4초 페이드, −18 dB |
 | 벽타기 반복음 | `PawnRushMiniGameSfx/sfx_climb_loop.wav` | 폰이 벽에 붙어 있는 동안, 모든 PC · 폰 자리에서(거리 6 ~ 26 m로 줄고 좌우 ±.4) | `PawnRushClimbSfx`(`PawnRushCourseSkills`가 붙임) | 3초 통째(ElevenLabs Loop), −30 dB(볼륨 .5) × 골반 속도(0.12 → 0.7 m/s) |
 | 매칭 성사 | `UiSound/MenuMatchFound.wav` | 로비 · 연습장에서 경기 장면을 불러오기 시작할 때 | `NetworkRuntime.FollowMatch` | 0.73초, 앞 100 ms −15 dB |
-| 메시지 | `UiSound/MenuMessage.wav` | 경기 · 연습장 채팅이 닫혀 있을 때 남의 줄(0.6초에 한 번), 로비 1:1 대화 알림 | `ChatBox.HearNew` · `LobbyFriendChat.OnHeard` | 0.42초, −20 dB |
-| 파티 초대 | `UiSound/MenuInvite.wav` | 초대 카드에 새 초대가 뜰 때 | `NetworkHudView.SetInvite` | 0.71초, −16 dB(L/R이 서로 상쇄돼 큰 L 채널만) |
+| 메시지 (R1184에 다른 소리로 바꿈, [UI §3-2](../Architecture/UI.md)) | `UiSound/MenuMessage.wav` | 경기 · 연습장 채팅이 닫혀 있을 때 남의 줄(0.6초에 한 번), 로비 1:1 대화 알림 | `ChatBox.HearNew` · `LobbyFriendChat.OnHeard` | 0.42초, −20 dB |
+| 파티 초대 (R1184에 다른 소리로 바꿈, 같은 표) | `UiSound/MenuInvite.wav` | 초대 카드에 새 초대가 뜰 때 | `NetworkHudView.SetInvite` | 0.71초, −16 dB(L/R이 서로 상쇄돼 큰 L 채널만) |
 
 - **크기:** 폰 러쉬 소리는 R654 '들리는 크기'(§0), 메뉴 소리는 버튼 소리 크기(설정 → 버튼 소리)를 따른다. 결과 음악은 음악 크기.
 - **굽기:** 원본은 `ArtSource/ResultMusic/raw/` · `ArtSource/PawnRush/Sfx/raw/RookWall_2026-12-05.wav` · `ArtSource/PawnRush/Sfx/raw/MiniGame/<이름>.wav` · `ArtSource/Lobby/UiSound/raw_R1014/`. 스크립트는 `ArtSource/ResultMusic/bake.py`, `ArtSource/PawnRush/Sfx/bake_rook_wall.py`, `ArtSource/PawnRush/Sfx/bake_minigame.py <이름…>`(이름을 주면 그것만 — 다른 미니게임 소리를 다시 굽지 않게), `ArtSource/Lobby/UiSound/bake_notify.py`. 하나만 바꾸려면 raw 파일을 같은 이름으로 바꾸고 그 스크립트를 다시 돌린다.
@@ -573,6 +573,8 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 
 ## 21. 도전과제 달성 소리 (R1142, 2026-12-23)
 
+> **R1184(12-25): 다른 메뉴 소리를 바꿀 때도 이 소리는 그대로 둔다**(사용자 "도전과제 달성은 그대로 두고", [UI §3-2](../Architecture/UI.md)).
+
 사용자 "일레븐 랩스에서 소리 시안 받을게". 로비의 훈장 배너가 올라올 때와 다음 훈장으로 뒤집힐 때 한 번씩 난다(버튼 소리 크기). 파일은 `UiSound/MenuGoal.wav`(1.6초, −15 dB).
 
 사용자 "일레븐 랩스 mcp연결해서 시안 5개 뽑아"(12-23) → 다섯 방향을 하나씩 만들었다. ElevenLabs 흐름 `rRuSWHeGMUKKJvs7AHiX`("Achievement chime drafts"), Sound Effects v3, 2초, prompt influence 0.45, 합계 약 17크레딧. **사용자가 1번을 골랐다**("… 이 프롬포트 소리로"). 두 채널이 서로 달라(상관 −.06) 섞지 않고 큰 왼쪽만 썼다. AI는 소리를 들을 수 없어 크기 숫자로만 다듬었다.
@@ -586,3 +588,23 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 | 5 | 하프 | `Harp glissando sweeping quickly upward into one soft celesta chord, gentle magical reward chime, smooth onset, airy ring-out, no voice` |
 
 **바꾸는 법:** 다른 테이크를 WAV로 바꿔 `ArtSource/Lobby/UiSound/raw_R1142/MenuGoal.wav`에 덮어쓰고 `python ArtSource/Lobby/UiSound/bake_notify.py`. 앞뒤 빈 곳을 자르고 크기를 다른 메뉴 소리에 맞춘다(−15 dB).
+
+## 22. 왕실 예배당의 새 코스들 — 코드로 만든 임시 소리 (R1186 v5 · v6 12-24, v8 · v9 12-25)
+
+봉헌초 핀볼 · 오르간 건반의 규칙이 소리를 말하는데("소리 나는 건반은 내려온다") 소리가 없으면 다시 움직이는 상자로만 보여, 파일 없이 코드가 만드는 합성음을 넣었다(`RoyalChapelSound.cs`). **아무도 들어 보지 않았다** — 크기는 §0의 기준으로 셈한 것이다. 녹음(또는 ElevenLabs) 소리가 생기면 바꾼다.
+
+| 소리 | 언제 | 크기 |
+|---|---|---|
+| 오르간 파이프(반복, 단마다 한 목소리) | 건반이 내려와 있는 동안, 그 건반의 음. 다장조 도 ~ 높은 도, 한 단 위는 한 옥타브 위 | RMS −25 / −26.5 / −28 dB |
+| 나팔 | 2막의 나팔이 위의 폰을 날리는 순간(여섯이 팡파르의 여섯 음) | −23 dB |
+| 유리 울림 | 누가 초에 닿아 튕기는 순간 | −22 dB |
+| 물동이의 돌 소리 (v8) | 다 찬 물동이가 기울기 시작할 때 한 번. 서쪽 것은 조금 낮다 | −24 dB |
+| 쏟아지는 물 (v8, 반복, 층계마다 한 목소리) | 물결이 층계를 내려오는 동안 그 앞머리를 따라감 — 조개 속에 숨은 사람은 물결이 잘 안 보인다 | −24 dB |
+| 문의 물레방아 (v8) | 세 문 가운데 하나가 도는 1.6초 동안: 물소리와 톱니 소리. 문마다 높이가 조금 다르다 | −23 dB |
+| 물벽의 물소리 (v9, 반복, 물벽마다 한 목소리) | 늘. 가까이 가면 들린다 | −31 dB |
+| 소용돌이의 낮은 종 (v9) | 세 고리가 거꾸로 돌기 1.6초 전에 한 번(물 무늬가 떨리기 시작할 때) | −24 dB |
+| 향로의 작은 종 (v8) | 이웃한 두 향로가 나란해지는 순간. 한 짝 건너 4도 높다(하나, 둘, 하나, 둘) | −26 dB |
+
+v8에서 없앤 것: 끓는 촛농 · 흐르는 촛농(촛농 물결과 함께), 향로 요람의 사슬 소리와 '딱!'.
+
+모두 `SectionSoundGate`를 지나 효과음 음량을 따르고, 시계와 판의 씨앗에서 나와 온라인으로 보내는 것이 없다. 끄려면 `RoyalChapelBuilder.Build`에서 `RoyalChapelSound`를 붙이는 줄을 뺀다. 예배당의 다른 구간(빛다리 · 제단)과 세례반의 접시 · 천사 분수에는 아직 소리가 없다.

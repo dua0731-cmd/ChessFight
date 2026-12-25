@@ -56,6 +56,7 @@ namespace ChessFight.BotPlay
                 leaping = true;
                 dove = false;
                 leapAct = a;
+                sails = false;
                 leapAt = T;
                 leapRow = off;
                 leapSpeed = Flat(vel).magnitude;

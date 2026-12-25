@@ -52,11 +52,36 @@ namespace ChessFight.BotPlay
         }
     }
 
+    // The restorer on the gallery's seesaw: she stands in the way on one side of the plank and moves along it by the clock. Only
+    // for the prepared ways (RouteCourse), which pass her on the other side; the way planner has her as a part of the plank.
+    public sealed class RestorerDanger : KindDanger
+    {
+        const float Side = .55f;                       // m from the plank's middle line (PortraitGalleryBuilder.Devices)
+        static readonly Vector3 Half = new Vector3(.24f, 1.9f, .2f);   // her body, and up and down as far as the plank tips
+        readonly Transform at;
+        readonly Bounds box;
+
+        public RestorerDanger(SeesawPlank plank) : base(plank)
+        {
+            at = plank.transform;
+            box = WayDangers.BoxOf(at, new Vector3(Side - Half.x, -Half.y, -T.SeeHalf), new Vector3(Side + Half.x, 1f + Half.y, T.SeeHalf));
+            Box = new Bounds(at.position + Vector3.down * 1000f, Vector3.zero);
+        }
+
+        public override Bounds RouteBox => box;
+
+        public override void MarkRoute(IWayMarks into, double t, double half)
+        {
+            if (!Off) into.Box(at.TransformPoint(new Vector3(Side, .85f, T.RestorerStands(t))), at.rotation, Half, false);
+        }
+    }
+
     public static partial class WayDangers
     {
         static void BuildGallery(PawnRushRound round, BotWorld world, List<WayDanger> into)
         {
             Add<EyeHoles>(round, world, into, c => new EyeDanger(c));
+            Add<SeesawPlank>(round, world, into, c => new RestorerDanger(c));
         }
     }
 }
