@@ -241,7 +241,7 @@ switch ($Run) {
     'cost' {
         $folder = Join-Path $out 'cost'
         New-Item -ItemType Directory -Force -Path $folder | Out-Null
-        $code = Run-Unity 'cost' @('-executeMethod', 'ChessFight.PawnRush.Editor.GfxShots.Run', '-gfxOut', ('"' + $folder + '"'), '-gfxTag', 'cost', '-gfxSections', $Maps, '-gfxSpots', '1,2,3,0wide', '-gfxTime', '60', '-gfxWidth', '1920', '-gfxHeight', '1080')
+        $code = Run-Unity 'cost' @('-executeMethod', 'ChessFight.PawnRush.Editor.GfxShots.Run', '-gfxOut', ('"' + $folder + '"'), '-gfxTag', 'cost', '-gfxSections', $Maps, '-gfxSpots', '1,2,3,0wide', '-gfxTime', '60', '-gfxWidth', '3840', '-gfxHeight', '2160')  # large, or a light map leaves the card half asleep
         $report = Join-Path $folder 'times_cost.csv'
         if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 } else { Say 'no times_cost.csv' }
         Write-Output ('exit ' + $code)

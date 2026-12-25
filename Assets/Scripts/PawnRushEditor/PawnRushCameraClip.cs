@@ -322,6 +322,35 @@ namespace ChessFight.PawnRush.Editor
 
         // ---- the scan ----
 
+        // For a film of a run (BotRunFilm): how far from a body the follow camera comes to rest, with the camera-only shells and without
+        // them, and the first things its sweep touches on the way back, nearest first ("shell" before a shell's model).
+        internal static (float with, float without, string touched) Rests(Vector3 body, float yaw, float pitch, Transform own)
+        {
+            var rot = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 back = rot * Vector3.back, right = rot * Vector3.right, from = body;
+            float Rest()
+            {
+                from = OrbitCamera.Pivot(body, body + Vector3.up * LookHeight, right * Shoulder, Radius, own, hits);
+                return Vector3.Distance(from + back * OrbitCamera.Rest(from, back, Reach, Radius, own, hits, found, body, right), body);
+            }
+            bool on = CameraSolids.Enabled;
+            CameraSolids.Enabled = false;
+            float without = Rest();
+            CameraSolids.Enabled = on;
+            float with = Rest();
+            var touched = new List<(float at, string what)>();
+            int n = Physics.SphereCastNonAlloc(from, Radius, back, hits, Reach, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (hits[i].distance > 0f && OrbitCamera.Stops(hits[i].collider, own)) touched.Add((hits[i].distance, hits[i].collider.name));
+            n = CameraSolids.All(from, back, Reach, hits);
+            for (int i = 0; i < n; i++)
+            {
+                var of = CameraSolids.SourceOf(hits[i].collider);
+                touched.Add((hits[i].distance, "shell " + (of != null ? of.name : "?")));
+            }
+            return (with, without, string.Join(" / ", touched.OrderBy(t => t.at).Take(3).Select(t => t.what + " " + F(t.at))));
+        }
+
         sealed class Group
         {
             public int renderer, count, near, inside;
@@ -536,6 +565,7 @@ namespace ChessFight.PawnRush.Editor
             float[] without = new float[cells.Count * turns], with = new float[cells.Count * turns];
             var by = new Dictionary<string, (int n, float sum, float most, Vector3 at)>();
             var met = new RaycastHit[32];
+            var own = new (int nearer, float sum, string by, int pairs, int without, int with)[cells.Count];   // each place's own, for the table
             int nearer = 0;
             double sumWithout = 0, sumWith = 0, sumNearer = 0;
             for (int c = 0; c < cells.Count; c++)
@@ -563,6 +593,9 @@ namespace ChessFight.PawnRush.Editor
                     by.TryGetValue(what, out var g);
                     if (a - b > g.most) { g.most = a - b; g.at = content.InverseTransformPoint(cells[c]); }
                     by[what] = (g.n + 1, g.sum + a - b, g.most, g.at);
+                    own[c].nearer++;
+                    own[c].sum += a - b;
+                    own[c].by = what;
                 }
             CameraSolids.Enabled = true;
             // the next place along x and along z, on the same floor
@@ -586,8 +619,9 @@ namespace ChessFight.PawnRush.Editor
                         for (int k = 0; k < turns; k++)
                         {
                             pairs++;
-                            if (Mathf.Abs(without[c * turns + k] - without[d * turns + k]) > Jump) jumpsWithout++;
-                            if (Mathf.Abs(with[c * turns + k] - with[d * turns + k]) > Jump) jumpsWith++;
+                            own[c].pairs++;
+                            if (Mathf.Abs(without[c * turns + k] - without[d * turns + k]) > Jump) { jumpsWithout++; own[c].without++; }
+                            if (Mathf.Abs(with[c * turns + k] - with[d * turns + k]) > Jump) { jumpsWith++; own[c].with++; }
                         }
                         break;
                     }
@@ -604,6 +638,16 @@ namespace ChessFight.PawnRush.Editor
             foreach (var kv in by.OrderByDescending(kv => kv.Value.sum).Take(60))
                 text.AppendLine(kv.Value.n.ToString().PadLeft(6) + " | " + F(kv.Value.sum / kv.Value.n) + " | " + F(kv.Value.most) + " | " + V3(kv.Value.at) + " | " + kv.Key);
             File.WriteAllText(Path.Combine(Folder, file + "_pull.txt"), text.ToString());
+            // place by place: most places a piece can stand are never run over, so a map's numbers are read along its way
+            var table = new StringBuilder("x,y,z,nearer,sum_m,by,pairs,jumps_without,jumps_with\n");
+            for (int c = 0; c < cells.Count; c++)
+            {
+                var at = content.InverseTransformPoint(cells[c]);
+                var p = own[c];
+                table.Append(F(at.x)).Append(',').Append(F(at.y)).Append(',').Append(F(at.z)).Append(',').Append(p.nearer).Append(',').Append(F(p.sum)).Append(",\"").Append(p.by)
+                     .Append("\",").Append(p.pairs).Append(',').Append(p.without).Append(',').Append(p.with).Append('\n');
+            }
+            File.WriteAllText(Path.Combine(Folder, file + "_pull.csv"), table.ToString());
             Log(head);
         }
 

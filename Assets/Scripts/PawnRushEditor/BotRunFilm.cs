@@ -25,7 +25,7 @@ namespace ChessFight.PawnRush.Editor
     //         -botMatch pawnrush -botPilot early_1-5 -botHostBench 300 -botBrain route -botPersonas good -botWayPartial -botFrame 60
     //         -botRecord 0 -noPlayRecord -botSound -botOnlineSize -botOut <folder> [-brWho W1] [-brSeconds 240]
     // Results in <folder>: run_1.mp4 ... (a part every 40 s, 30 pictures a second), run.csv (ten lines a second: where the one filmed is
-    // in the section's own frame and how far the camera stands from it), run.txt (what the camera did, which of the rampart's sounds
+    // in the section's own frame, how far the camera stands from it and what holds it there), run.txt (what the camera did, which of the rampart's sounds
     // were heard) and the bench's own bench.json (who got through, and when).
     [InitializeOnLoad]
     public static class BotRunFilm
@@ -93,7 +93,7 @@ namespace ChessFight.PawnRush.Editor
                                       PitchField = typeof(OrbitCamera).GetField("pitch", BindingFlags.NonPublic | BindingFlags.Instance);
             const float Pitch = 14f;
 
-            readonly StringBuilder report = new StringBuilder(), rows = new StringBuilder("s,x,y,z,speed,camera,beat\n");
+            readonly StringBuilder report = new StringBuilder(), rows = new StringBuilder("s,x,y,z,speed,camera,beat,with,without,touched\n");
             readonly SortedDictionary<string, int> heard = new SortedDictionary<string, int>(StringComparer.Ordinal);
             string folder, who;
             float seconds, begun = -1f, passedAt = -1f, partAt, yaw, yawSpeed, nextRow, nextLook;
@@ -236,7 +236,11 @@ namespace ChessFight.PawnRush.Editor
                     nextRow = t + .1f;
                     var at = section.transform.InverseTransformPoint(body.position);
                     rows.Append(F(t)).Append(',').Append(F(at.x)).Append(',').Append(F(at.y)).Append(',').Append(F(at.z)).Append(',').Append(F(hips.linearVelocity.magnitude)).Append(',')
-                        .Append(F(camera)).Append(',').Append(section.BeatAt(body.position)).Append('\n');
+                        .Append(F(camera)).Append(',').Append(section.BeatAt(body.position)).Append(',');
+                    // what holds the camera: where it would come to rest with the models' camera walls and without them, and what it touches
+                    var turn = cam.transform.eulerAngles;
+                    var rests = PawnRushCameraClip.Rests(body.position, turn.y, Mathf.DeltaAngle(0f, turn.x), body.root);
+                    rows.Append(F(rests.with)).Append(',').Append(F(rests.without)).Append(',').Append(rests.touched.Replace(',', ' ')).Append('\n');
                 }
                 var exit = section.ExitWorld;
                 if (passedAt < 0f && Vector3.Dot(body.position - exit.position, exit.rotation * Vector3.forward) > 0f)

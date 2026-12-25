@@ -146,6 +146,7 @@ namespace ChessFight.PawnRush
                 {
                     var model = HangOn(host, fbx, far);
                     if (hang.model.StartsWith(Land, StringComparison.Ordinal)) land.AddRange(model.GetComponentsInChildren<Renderer>(true));
+                    if (hang.model == Way) Narrow(model);
                     foreach (var pattern in hang.covers) Cover(host, pattern, Covered);
                 }
             }
@@ -185,6 +186,20 @@ namespace ChessFight.PawnRush
             if (darkLid != null) Destroy(darkLid);
             foreach (var o in own)
                 if (o != null) Destroy(o);
+        }
+
+        // The outer wall of the next section ends inside the way's own walls (the parade court's from |x| 6.3 on, its rough end a little more),
+        // and here and there it came through their faces: they stand a hand further in than the way's bodies.
+        void Narrow(Transform way)
+        {
+            const float In = .05f;
+            foreach (var view in way.GetComponentsInChildren<Transform>(true))
+            {
+                bool west = view.name.StartsWith("way W", StringComparison.Ordinal);
+                if (!west && !view.name.StartsWith("way E", StringComparison.Ordinal)) continue;
+                if (view.parent.name.StartsWith("way W", StringComparison.Ordinal) || view.parent.name.StartsWith("way E", StringComparison.Ordinal)) continue;   // a far copy goes with its near one
+                view.position += transform.right * (west ? In : -In);
+            }
         }
 
         static string FarOf(string model)
