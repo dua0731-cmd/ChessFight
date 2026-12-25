@@ -59,9 +59,14 @@ try {
     $names = @($names | Sort-Object -Unique)
     Write-Output ('files: ' + $names.Count)
     if ($names.Count -eq 0) { throw ('no pass' + $Pass + '_*.zip in ' + $here) }
-    Run @('-C', $tree, 'add', '--', 'Assets/Resources/RookRampart', 'Assets/Resources/RookRampart.meta', 'Assets/Art/RookRampart', 'Assets/Art/RookRampart.meta') | Select-Object -Last 1
+    # A pass's zips hold only what changed, and nothing else is checked out here: what is missing in this folder must stay on the branch.
+    Run @('-C', $tree, 'add', '--ignore-removal', '--', 'Assets/Resources/RookRampart', 'Assets/Art/RookRampart') | Select-Object -Last 1
     $staged = @(Run @('-C', $tree, 'diff', '--cached', '--name-only'))
-    Write-Output ('staged: ' + $staged.Count)
+    $gone = @(Run @('-C', $tree, 'diff', '--cached', '--name-only', '--diff-filter=D'))
+    Write-Output ('staged: ' + $staged.Count + ', removed: ' + $gone.Count)
+    if ($gone.Count -gt 0) { throw ('files would be removed: ' + (($gone | Select-Object -First 5) -join ', ')) }
+    $old = @(Run @('-C', $tree, 'ls-files', '--', 'Assets/Resources/RookRampart/Models') | Where-Object { $_ -like '*.fbx' -and $names -notcontains $_ })
+    Write-Output ('models on the branch that this pass did not make: ' + $old.Count + ' ' + ($old -join ', '))
     $strange = @($staged | Where-Object { $_ -notmatch $own })
     if ($strange.Count -gt 0) { throw ('strange files staged: ' + (($strange | Select-Object -First 5) -join ', ')) }
     Run @('-C', $tree, '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'commit', '-q', '-F', $message)
