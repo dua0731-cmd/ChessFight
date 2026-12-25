@@ -381,7 +381,7 @@ def layout(parts):
     posts = K.sign_posts(.18, 5.3)
     return {"id": COURT, "place": "의장대 앞뜰", "indoor": False, "opens": ["Label 사열대 뒤 → 출구"], "materials": [], "pieces": pieces, "bodies": posts, "lamps": lamps, "banners": hung, "flags": flags, "people": people,
             "blinds": [{"under": "Content", "min": [-12.6, -12.6, 0.], "max": [12.6, -.02, 1.]}],
-            "pennant": {"at": [12., 14.05, 23.34], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
+            "pennant": {"at": [12., 14.05, 23.2], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
 
 
 if __name__ == "__main__":

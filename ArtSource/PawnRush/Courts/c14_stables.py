@@ -598,7 +598,7 @@ def layout(parts):
     for i in range(1, 6):
         materials += [{"slot": "z3_flag_banner_%03d" % i, "file": "PawnRushCourts/Materials/PRC_StableBanner"}, {"slot": "z3_flag_gold_%03d" % i, "file": "PawnRushCarriageYard/Materials/RCY_Gold"}]
     return {"id": COURT, "place": "출정 마장", "indoor": False, "materials": materials, "pieces": pieces, "bodies": bodies, "lamps": lamps, "banners": [], "people": people,
-            "pennant": {"at": [12., 14.05, 23.34], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
+            "pennant": {"at": [12., 14.05, 23.2], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
 
 
 if __name__ == "__main__":

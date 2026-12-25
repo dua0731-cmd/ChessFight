@@ -473,8 +473,9 @@ class Kit:
         full = abs(span) > 6.28
         last = radius if top is None else top
         # the courses' joints are staggered, so their many-sided rings do not meet edge to edge: a core close behind them
-        core = math.cos(1.3 * abs(span) / (2 * n)) - .02 / radius
-        self.lathe(x, z, [(radius * core, y0), (last * core, y1)], mat, n=max(8, n * 2 // 3), arc=None if full else arc)
+        core = math.cos((1. if self.low else 1.3) * abs(span) / (2 * n)) - .02 / radius
+        # (the far model's few sides are even and its stones have no beds: there it stands right behind them)
+        self.lathe(x, z, [(radius * core, y0), (last * core, y1)], mat, n=(n * 10 + 2) // 3 if self.low else max(8, n * 2 // 3), arc=None if full else arc)
         for k in range(rows):
             a, b = y0 + (y1 - y0) * k / rows, y0 + (y1 - y0) * (k + 1) / rows
             ra, rb = radius + (last - radius) * k / rows, radius + (last - radius) * (k + 1) / rows
@@ -516,7 +517,9 @@ class Kit:
     def cbox(self, F, u0, u1, v0, v1, w0, w1, mat, r=.03, skip="", puff=.12, tint=None, moss=0., along=None):
         """A block with worn edges all round. skip: the sides nobody sees: l r (u), d t (v), b f (w). along: the grain's way
         (0 u, 1 v, 2 w), its longest side unless said."""
-        r = min(r, (u1 - u0) * .4, (v1 - v0) * .4, (w1 - w0) * .4)
+        small = min(u1 - u0, v1 - v0, w1 - w0)
+        # the far model's edges come without their corners: on a thing as small as that one saw through it
+        r = 0. if self.low and r > small * .25 else min(r, small * .4)
         lo, hi = np.array([u0, v0, w0], float), np.array([u1, v1, w1], float)
         axes = np.stack([F.u, F.v, F.w])
         tint = self.rng.random() if tint is None else tint

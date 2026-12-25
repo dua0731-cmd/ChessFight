@@ -402,7 +402,7 @@ def layout(parts):
             z = (BAYS[i] + BAYS[i + 1]) / 2
             lamps.append({"at": [round(side * (FACE_X - .54), 2), 3.8, z], "range": 7., "light": 0., "flame": .2})
     return {"id": COURT, "place": "왕궁 마차 회차장", "indoor": False, "materials": [], "pieces": pieces, "bodies": posts, "lamps": lamps, "banners": [], "horses": horses,
-            "pennant": {"at": [12., 14.05, 23.34], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
+            "pennant": {"at": [12., 14.05, 23.2], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
 
 
 if __name__ == "__main__":

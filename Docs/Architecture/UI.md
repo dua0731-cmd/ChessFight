@@ -1176,7 +1176,7 @@ R62의 `LastScene`(PAWN RUSH 참고 그림의 성·아치 무대, 기울어진 �
 | 기물 선택 | 기울인 카드 다섯(닫힘 230 × 440, 열림 296 × 500, 간격 36). 고른 카드만 크림색으로 커진다. 스킬 설명은 없다(사용자 "설명창은 넣지 말고"). 가운데 위 남은 시간, 아래 우리 팀 네 명의 고르는 중 / 선택 완료, 오른쪽 확정. 팀원이 확정한 기물은 흐려지고 이름이 붙는다 | `.PickCards.cs`, 누르기와 키는 `.SwordPick.cs` |
 | 우리 팀이 선택한 기물 | 같은 카드로 이어진다. 내 것은 크림색으로 크게, 팀원은 닫힌 카드에 이름. F와 E 스킬 이름은 뺐다. 아래에 로딩 줄 | `.PickCards.cs` `SyncTeam` |
 
-- 미니게임 사진 `Resources/Loading/CourseReveal/<프리팹 이름>.jpg` 10장은 12-23의 맵으로 다시 찍었다. 체스 아이콘 12장은 모양 그대로 선의 모서리만 둥글게 다시 그렸다(`ArtSource/Loading/ChessIcons/chess_icons.py`).
+- 미니게임 사진 `Resources/Loading/CourseReveal/<프리팹 이름>.jpg` 10장은 12-25에 다시 찍었다(R1178: 미니게임이 자기 방이 아니라 앞 장애물 구간 끝의 공간에서 열리므로 그 모습으로. 그 전 것은 12-23의 맵). 간판 · 글자 · 이펙트 · 기물을 뺀 오른쪽 모서리 위의 모습인 것은 전과 같다. 다시 찍기: `./Tools/Run-SectionCourts.ps1 -Reveal`([구간 끝의 미니게임 공간 §8](../PawnRush/SECTION_COURTS.md)). 체스 아이콘 12장은 모양 그대로 선의 모서리만 둥글게 다시 그렸다(`ArtSource/Loading/ChessIcons/chess_icons.py`).
 - 점검 도구: `Tools/Run-EntranceScreensCapture.ps1`(`PawnRushEditor/EntranceScreensCapture.cs`). 언어와 창 비율마다 그림을 찍고, 칸을 넘친 글과 버튼이 보낸 것을 적는다. 시험 사본에서만 돈다.
 
 <a id="r1148-found-screens"></a>

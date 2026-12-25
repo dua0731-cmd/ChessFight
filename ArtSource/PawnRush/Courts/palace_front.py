@@ -135,6 +135,11 @@ class Front:
         for a in (-1, 1):
             self.wall(facing("e" if a > 0 else "w", c + a * (W + .5)), FACE - .55, 30.2, top + .38, top + 1.75)
         self.string(c - W - .5, c + W + .5, FACE - .55, top + 1.72, out=.16, high=.3, ends=5.5)
+        # what the team's pennant hangs on, out before the slab: the cloth sways a hand's breadth back (the layouts' `pennant`)
+        with q.aside(11):
+            for a in (-1, 1):
+                q.box(c + a * 1.42 - .035, c + a * 1.42 + .035, 14.015, 14.085, 23.17, 23.5, s.iron, .012, skip="f")
+                q.cbox(G, c + a * 1.42 - .11, c + a * 1.42 + .11, 13.95, 14.17, .14, .2, s.iron, .02, skip="b")
         q.merlons(G, c - W - .5, c + W + .5, top + 2.0, s.wall, wide=.95, gap=.62, high=.95, thick=.6, cap=s.trim, r=s.r, w1=s.depth)
         for a in (-1, 1):
             q.merlons(facing("e" if a > 0 else "w", c + a * (W + .5)), FACE + .9, 30.2, top + 2.0, s.wall, wide=.95, gap=.62, high=.95, thick=.6, cap=s.trim, r=s.r, w1=s.depth)
