@@ -29,6 +29,9 @@ param(
     [string]$With = '',  # claude/project-thread-b6dmj6@9a0655440
     [string]$Name = 'rampart',
     [string]$Builds = 'C:\Users\trews\OneDrive\Desktop\chess5555\Builds',
+    [string]$Case = '',  # built: a run of its own beside the others (built_<Case>)
+    [string]$More = '',  # built: words added to the game's command line ('-force-gfx-mt')
+    [string]$At = '3,10,16,24,32,40,50,60,70,80,90,100,110,120,135,150',  # built: the seconds of the race when another bot is looked at
     [string]$Maps = 'Early_1-5_RookRampart,Early_1-1_RoyalWaterGarden,Early_1-2_RoyalCarriageYard,Early_1-3_FlagDrillYard,Early_1-4_KnightStables,Mid_2-1_GrandStairHall,Mid_2-2_RoyalClockTower,Mid_2-5_RoyalKitchen,Early_1-5_RookRampart',  # the rampart first and last: the first course also pays for the start
     [string]$Root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight',
     [string]$Copy = 'C:\cf-pr5\ChessFight'
@@ -327,7 +330,7 @@ switch ($Run) {
     }
     'built' {
         $game = (Get-Content -LiteralPath (Join-Path $out 'build.txt') -Encoding UTF8 -TotalCount 1).Trim()
-        $folder = Join-Path $out 'built'
+        $folder = Join-Path $out ('built' + $(if ($Case) { '_' + $Case }))
         $player = Join-Path $out 'built_player'  # hard links to the build's files but steam_api64.dll: Steam shall not see a test as dy playing
         foreach ($old in $folder, $player) { if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force } }
         New-Item -ItemType Directory -Force -Path (Join-Path $folder 'film') | Out-Null
@@ -338,12 +341,12 @@ switch ($Run) {
             New-Item -ItemType HardLink -Path $to -Target $f.FullName | Out-Null
         }
         $list = Join-Path $folder 'moments.txt'
-        $at = 3, 10, 16, 24, 32, 40, 50, 60, 70, 80, 90, 100, 110, 120, 135, 150
-        $moments = @('-100 3 W1') + @(for ($i = 0; $i -lt $at.Count; $i++) { '{0} {1} W{2}' -f $at[$i], $(if ($i + 1 -lt $at.Count) { $at[$i + 1] } else { 99999 }), (1 + $i % 3) })  # without a gap: BotFilm does not find its camera again once it is off (Camera.main)
+        $cuts = @($At -split ',' | ForEach-Object { $_.Trim() })
+        $moments = @('-100 ' + $cuts[0] + ' W1') + @(for ($i = 0; $i -lt $cuts.Count; $i++) { '{0} {1} W{2}' -f $cuts[$i], $(if ($i + 1 -lt $cuts.Count) { $cuts[$i + 1] } else { 99999 }), (1 + $i % 3) })  # without a gap: BotFilm does not find its camera again once it is off (Camera.main)
         [System.IO.File]::WriteAllLines($list, [string[]]$moments)
         $arguments = @('-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720', '-botFilm', ('"' + (Join-Path $folder 'film') + '"'), '-botFilmList', ('"' + $list + '"'), '-botMatch', 'pawnrush', '-botMatches', '1',
             '-botSeed', $Seed, '-botTeamSize', '6', '-botBrain', 'route', '-botHostBench', '300', '-botMaxMatchSeconds', '900', '-botWayPartial', '-botRecord', '0', '-noPlayRecord', '-botOnlineSize', '-botPilot', 'early_1-5', '-botFrame', '60',
-            '-botOut', ('"' + $folder + '"'), '-logFile', ('"' + (Join-Path $folder 'player.log') + '"'))
+            '-botOut', ('"' + $folder + '"'), '-logFile', ('"' + (Join-Path $folder 'player.log') + '"')) + @($More -split ' ' | Where-Object { $_ })
         $began = Get-Date
         $p = Start-Process -FilePath (Join-Path $player 'ChessFight.exe') -ArgumentList $arguments -PassThru
         $null = $p.Handle
@@ -354,7 +357,7 @@ switch ($Run) {
         Select-String -LiteralPath (Join-Path $folder 'player.log') -Encoding UTF8 -Pattern 'Exception|Shader|error|Missing' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique | Select-Object -First 25 | ForEach-Object { Say ('  LOG ' + $_) }
         $bench = Join-Path $folder 'bench.json'
         if (-not (Test-Path -LiteralPath $bench)) { Say 'no bench.json' }
-        $send = Join-Path $out 'built.zip'
+        $send = $folder + '.zip'
         if (Test-Path -LiteralPath $send) { Remove-Item -LiteralPath $send -Force }
         Add-Type -AssemblyName System.IO.Compression
         Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -365,7 +368,8 @@ switch ($Run) {
             }
         } finally { $zip.Dispose() }
         Remove-Item -LiteralPath $player -Recurse -Force  # the links only: the build keeps its files
-        Say ('built.zip ' + [math]::Round((Get-Item -LiteralPath $send).Length / 1MB, 1) + ' MB, files of the build: ' + @(Get-ChildItem -LiteralPath $game -Recurse -File).Count)
+        foreach ($p in $pictures) { if ($p.Name -notmatch '_00(001|120)\.jpg$') { Remove-Item -LiteralPath $p.FullName -Force } }  # a run leaves thousands
+        Say ((Split-Path $send -Leaf) + ' ' + [math]::Round((Get-Item -LiteralPath $send).Length / 1MB, 1) + ' MB, files of the build: ' + @(Get-ChildItem -LiteralPath $game -Recurse -File).Count)
     }
     'jpg' {
         $to = Join-Path $out 'jpg'
