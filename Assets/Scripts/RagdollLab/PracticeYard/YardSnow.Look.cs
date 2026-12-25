@@ -20,12 +20,17 @@ namespace ChessFight.RagdollLab
         const int Voices = 12, Lessons = 3, Rolls = 4;
         const float StoneRadius = 0.05f, StoneLies = 5f, FlakesPerSecond = 46f, SlipSeconds = 0.09f;
 
-        // Something that falls and lies there for a while: a stone, a lump of a snowman, its hat.
+        // Something that falls and lies there for a while: a stone, a lump of a snowman, its hat. It comes to lie as it fell, on
+        // its brim (a hat), or along (a twig, a carrot).
+        enum Rest : byte { Anyhow, Upright, Along }
+
         sealed class Fallen
         {
             public Transform model;
             public Vector3 speed, spin, size;
             public float floor, born, lies;
+            public bool ground, down;              // ground: the yard's own, where the snow lies; down: it has come down on it
+            public Rest rest;
         }
 
         // Where a drawn pawn's two mittens are: the middle of what each hand's bone carries, in the bone's space.
@@ -110,6 +115,14 @@ namespace ChessFight.RagdollLab
 
         // ------------------------------------------------------------------ shapes
 
+        // How far out the skin of such a ball is, that way from its middle (a share of its radius).
+        static float Skin(Vector3 d, float rough, int seed)
+        {
+            float bump = Mathf.PerlinNoise(d.x * 1.7f + seed + 10f, d.y * 1.7f + 10f) + Mathf.PerlinNoise(d.z * 1.7f + seed + 30f, d.x * 1.7f + 20f)
+                       + Mathf.PerlinNoise(d.y * 1.7f + seed + 50f, d.z * 1.7f + 40f) - 1.5f;
+            return 1f + rough * 1.4f * bump;
+        }
+
         // A ball with an uneven skin (rough: a share of its radius), pressed flat by `flat`.
         static Mesh Lump(string title, float radius, float rough, float flat, int seed, int around = 20, int rings = 12)
         {
@@ -120,9 +133,7 @@ namespace ChessFight.RagdollLab
                 {
                     float down = Mathf.PI * j / rings, round = 2f * Mathf.PI * (i % around) / around;
                     var d = new Vector3(Mathf.Sin(down) * Mathf.Cos(round), Mathf.Cos(down), Mathf.Sin(down) * Mathf.Sin(round));
-                    float bump = Mathf.PerlinNoise(d.x * 1.7f + seed + 10f, d.y * 1.7f + 10f) + Mathf.PerlinNoise(d.z * 1.7f + seed + 30f, d.x * 1.7f + 20f)
-                               + Mathf.PerlinNoise(d.y * 1.7f + seed + 50f, d.z * 1.7f + 40f) - 1.5f;
-                    var p = d * (radius * (1f + rough * 1.4f * bump));
+                    var p = d * (radius * Skin(d, rough, seed));
                     p.y *= flat;
                     points[j * (around + 1) + i] = p;
                     spots[j * (around + 1) + i] = new Vector2((float)i / around, (float)j / rings);
@@ -434,8 +445,16 @@ namespace ChessFight.RagdollLab
         void Drop(Vector3 from, Vector3 speed) =>
             Fall(LastSceneArt.Part(transform, "Stone", stoneMesh, stoneLook, from).transform, Vector3.ClampMagnitude(speed, 4f), 700f, StoneLies, StoneRadius * .7f);
 
-        // Down it goes from where it is, tumbling, and comes to lie so high over the floor (m) for so long (s).
-        void Fall(Transform model, Vector3 speed, float tumble, float lies, float high)
+        // The snow's top at a point of the yard's ground, as it is drawn now.
+        float SnowTop(Vector3 at)
+        {
+            float top = 0f;
+            foreach (var s in sheets) top = Mathf.Max(top, s.At(at.x, at.z));
+            return top;
+        }
+
+        // Down it goes from where it is, tumbling, and comes to lie so high over the floor, or the snow on it (m), for so long (s).
+        void Fall(Transform model, Vector3 speed, float tumble, float lies, float high, Rest rest = Rest.Anyhow)
         {
             Vector3 from = model.position;
             // The map under it (not whoever it hit); over the moat's edge there is none, and it is gone in the water.
@@ -445,7 +464,7 @@ namespace ChessFight.RagdollLab
             fallen.Add(new Fallen
             {
                 model = model, size = model.localScale, speed = Vector3.ClampMagnitude(speed, 7f), spin = UnityEngine.Random.onUnitSphere * tumble,
-                floor = floor + high, born = Time.time, lies = lies,
+                floor = floor + high, ground = Mathf.Abs(floor) < .1f, born = Time.time, lies = lies, rest = rest,
             });
         }
 
@@ -463,13 +482,21 @@ namespace ChessFight.RagdollLab
                 }
                 s.speed += Physics.gravity * dt;
                 Vector3 at = s.model.position + s.speed * dt;
-                if (at.y < s.floor)
+                float floor = s.floor + (s.ground ? SnowTop(at) : 0f);
+                if (at.y < floor)
                 {
-                    at.y = s.floor;
+                    at.y = floor;
                     s.speed = new Vector3(s.speed.x * .5f, s.speed.y < -1.2f ? -s.speed.y * .32f : 0f, s.speed.z * .5f);
                     s.spin *= .45f;
+                    s.down = true;
                 }
-                s.model.SetPositionAndRotation(at, Quaternion.Euler(s.spin * dt) * s.model.rotation);
+                Quaternion turn = Quaternion.Euler(s.spin * dt) * s.model.rotation;
+                if (s.down && s.rest != Rest.Anyhow)
+                {
+                    Vector3 up = turn * Vector3.up, way = s.rest == Rest.Upright ? new Vector3(.13f, 1f, -.08f) : Flat(up);
+                    if (way.sqrMagnitude > .01f) turn = Quaternion.Slerp(turn, Quaternion.FromToRotation(up, way) * turn, 1f - Mathf.Exp(-9f * dt));
+                }
+                s.model.SetPositionAndRotation(at, turn);
                 if (age > s.lies - .4f) s.model.localScale = s.size * Mathf.Max(.01f, (s.lies - age) / .4f);
             }
         }

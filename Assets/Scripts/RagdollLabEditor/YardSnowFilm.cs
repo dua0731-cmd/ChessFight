@@ -326,7 +326,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 Vector3 at = Head(Bot(0));
                 float round = (20f + 28f * t) * Mathf.Deg2Rad;
-                See(at + new Vector3(Mathf.Cos(round), .28f, Mathf.Sin(round) - .35f) * 1.05f, at - Vector3.up * .08f, 42f);
+                See(at + new Vector3(Mathf.Cos(round), .28f, Mathf.Sin(round) - .35f) * 1.5f, at - Vector3.up * .12f, 40f);
             });
 
             // The stone.
@@ -440,7 +440,7 @@ namespace ChessFight.RagdollLab.Editor
                     Vector3 at = up || of == 3 ? man.at : Lying().at;
                     // (From higher up then: over the head of the one who walks by.)
                     float over = of == 3 ? Mathf.SmoothStep(0f, 1f, (t - 1.8f) / 1.2f) : 0f;
-                    SeeRound(at, Mathf.Lerp(-80f, of == 2 ? -38f : -45f, Mathf.SmoothStep(0f, 1f, t / 2.6f)), (of == 2 ? 2.2f : 2.5f) + .5f * over, (of == 2 ? .7f : .8f) + .85f * over, 42f, of == 2 ? .32f : .48f);
+                    SeeRound(at, Mathf.Lerp(-80f, of == 2 ? -38f : -45f, Mathf.SmoothStep(0f, 1f, t / 2.6f)), (of == 2 ? 2.8f : 3.3f) + .4f * over, (of == 2 ? .8f : .95f) + .85f * over, 43f, of == 2 ? .6f : .82f);
                 });
             }
 
@@ -457,7 +457,7 @@ namespace ChessFight.RagdollLab.Editor
                 TurnTo(Belly(), 3f);
                 Order(Vector3.zero, t > .2f && t < .6f);
                 Vector3 at = Man().at;
-                See(at + new Vector3(2f, .95f, -3.7f), at + new Vector3(1.9f, .38f, 0f), 50f);
+                See(at + new Vector3(2f, 1.05f, -3.9f), at + new Vector3(1.9f, .62f, 0f), 50f);
             });
             // A stone takes its head off; it is put back.
             Off();
@@ -467,7 +467,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 if (Man().count > 2) TurnTo(Top(), 3f);
                 Order(Vector3.zero, t > .2f && t < .6f);
-                SeeRound(Man().at, -62f, 2.7f, .8f, 46f, .5f);
+                SeeRound(Man().at, -62f, 3.5f, 1f, 46f, .8f);
             });
             Unseen("behind its head", .9f, () =>
             {
@@ -483,7 +483,7 @@ namespace ChessFight.RagdollLab.Editor
                 var man = Man();
                 YardSnow.KeyForTest = t > .2f && man.count < 3;
                 Order(Hands.Phase == SnowPhase.Rolling ? Flat(man.at - Pawn.Hips.position).normalized : Vector3.zero);
-                SeeRound(Vector3.Lerp(stood, man.at, Mathf.Clamp01(.4f + t * .3f)), -75f, 2.9f, .8f, 46f, .3f);
+                SeeRound(Vector3.Lerp(stood, man.at, Mathf.Clamp01(.4f + t * .3f)), -75f, 3.5f, 1f, 46f, .7f);
             }, null, () => YardSnow.KeyForTest = false);
             // Right through it.
             Unseen("to run at it", 1f, () => { stood = Man().at; Put(new Vector3(stood.x + 3.7f, 0f, stood.z), 270f); Look(270f, 14f); });
@@ -491,7 +491,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 bool there = Man().id != 0;
                 Order(there && t > .15f ? west : Vector3.zero, false, there && !Pawn.Diving && Flat(stood - Pawn.Hips.position).magnitude < 2f, true);
-                See(stood + new Vector3(1.3f, .8f, -3.2f), stood + new Vector3(.4f, .3f, 0f), 50f);
+                See(stood + new Vector3(1.3f, 1f, -3.8f), stood + new Vector3(.4f, .6f, 0f), 50f);
             });
 
             // One sent off at the bots.
@@ -499,18 +499,20 @@ namespace ChessFight.RagdollLab.Editor
             {
                 Yard.Snow.ClearBigs();
                 Pin(0, new Vector3(4.6f, 0f, 7.6f), 90f);
-                Pin(1, new Vector3(3.7f, 0f, 8.1f), 90f);
-                Pin(2, new Vector3(3.7f, 0f, 7.1f), 90f);
+                Pin(1, new Vector3(3.75f, 0f, 7.8f), 90f);
+                Pin(2, new Vector3(2.9f, 0f, 7.4f), 90f);
                 Put(start, 270f);
                 Look(270f, 14f);
             });
             Unseen("one rolled up", 9f, null, t => { YardSnow.KeyForTest = true; if (Hands.Phase == SnowPhase.Rolling) Order(west); }, () => Rolled().id != 0 && start.x - Rolled().at.x > 1.4f);
-            Add("sent_off_at_the_bots", 3.2f, 1f, null, t =>
+            Add("sent_off_at_the_bots", 3.4f, 1.15f, null, t =>
             {
                 bool rolls = Hands.Phase == SnowPhase.Rolling;
                 YardSnow.KeyForTest = t < .35f;
                 Order(rolls ? west : Vector3.zero, false, rolls && t > .33f);
-                SeeAsPlayer();
+                // From the side, along with it.
+                float x = Mathf.Lerp(6.6f, 3.8f, Mathf.SmoothStep(0f, 1f, (t - .3f) / 1.1f));
+                See(new Vector3(x + .3f, 1.1f, 3.9f), new Vector3(x, .4f, 7.6f), 50f);
             });
 
             // Three against one who stands there: a snowman itself, until it has shaken that off.
@@ -533,7 +535,7 @@ namespace ChessFight.RagdollLab.Editor
                 bool out_ = buriedAt >= 0f && freeAt < 0f && t > buriedAt + 1.5f;
                 Order(Vector3.zero, jump: out_ && Mathf.Repeat(t, .2f) < .5f / Fps);
                 Vector3 at = Pawn.Hips.position;
-                See(at + new Vector3(-2.2f, .65f, -1.7f), at + Vector3.up * .2f, 44f);
+                See(at + new Vector3(-1.85f, .55f, -1.45f), at + Vector3.up * .2f, 44f);
             }, () => freeAt >= 0f && Time.time - cutAt > freeAt + 1f);
 
             // A hat after every piece.
@@ -548,7 +550,7 @@ namespace ChessFight.RagdollLab.Editor
             Add("one_after_every_piece", 4.6f, 2.3f, null, t =>
             {
                 float s = Mathf.SmoothStep(0f, 1f, t / 4.6f), x = Mathf.Lerp(4.9f, 9.5f, s);
-                See(new Vector3(x, 1f, 5.5f), new Vector3(x, .55f, 8.2f), 44f);
+                See(new Vector3(x, 1.15f, 4.7f), new Vector3(x, .85f, 8.2f), 42f);
             }, null, () => Yard.Snow.ClearBigs());
 
             // A bot makes one all by itself (five times as fast), and is pleased with it.

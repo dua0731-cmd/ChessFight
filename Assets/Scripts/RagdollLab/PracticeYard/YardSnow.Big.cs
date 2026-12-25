@@ -31,8 +31,10 @@ namespace ChessFight.RagdollLab
         /// <summary>Pushed off: the smallest and the largest (m/s), how much of it upwards, and how long it does nothing to whoever
         /// pushed it (s).</summary>
         const float KickLight = 8f, KickHeavy = 6.4f, KickUp = 1.1f, KickerSpared = 0.6f;
-        /// <summary>From how fast it floors whom it runs into, how soon again the same one, and for how long (m/s, s, s).</summary>
-        const float BowlFrom = 3.2f, BowlAgain = 1.4f, BowlDown = 1.1f;
+        /// <summary>From how fast it floors whom it runs into, how soon again the same one, and for how long (m/s, s, s). It goes on
+        /// through them, as through skittles, with so much of its speed: they are flung on and out of its way (shares of that), and
+        /// it is solid to them again once it is so far past them (m).</summary>
+        const float BowlFrom = 3.2f, BowlAgain = 1.4f, BowlDown = 1.1f, BowlKeeps = .87f, BowlOn = .42f, BowlAside = .3f, BowlPast = .85f;
         /// <summary>How fast somebody has to come diving or flying to go through a snowman, a loose ball has to be to break one, and
         /// has to meet a wall, or come down on a floor, to break itself (m/s): a head that is knocked off lands whole.</summary>
         const float CrashFrom = 4f, BallBreaks = 3.4f, WallBreaks = 5.4f, FloorBreaks = 9f;
@@ -75,8 +77,16 @@ namespace ChessFight.RagdollLab
             public Vector3 normal;
         }
 
+        // A ball on its way through somebody it has bowled over.
+        struct Passing
+        {
+            public Big big;
+            public Thrower who;
+        }
+
         readonly List<Big> bigs = new List<Big>(), stepping = new List<Big>();
         readonly List<Bump> bumps = new List<Bump>();
+        readonly List<Passing> passing = new List<Passing>();
         PhysicsMaterial bigGrip;
         ushort nextBig;
         float bigsChanged = -10f;
@@ -304,16 +314,26 @@ namespace ChessFight.RagdollLab
         void Limbs(Thrower t, Big b, bool solid)
         {
             if (t.pawn == null || b.gone || b.root == null) return;
-            if (t.limbs == null)
-            {
-                var hips = t.pawn.bodies[(int)BodyId.Hips];
-                var chest = t.pawn.bodies[(int)BodyId.Chest];
-                t.limbs = new List<Collider>();
-                foreach (var c in t.pawn.GetComponentsInChildren<Collider>(true))
-                    if (!c.isTrigger && c.attachedRigidbody != null && c.attachedRigidbody != hips && c.attachedRigidbody != chest) t.limbs.Add(c);
-            }
-            foreach (var c in t.limbs)
-                if (c != null) Physics.IgnoreCollision(b.shells[0], c, !solid);
+            Parts(t);
+            foreach (var c in t.limbs) if (c != null) Physics.IgnoreCollision(b.shells[0], c, !solid);
+        }
+
+        void Trunk(Thrower t, Big b, bool solid)
+        {
+            if (t.pawn == null || b.gone || b.root == null) return;
+            Parts(t);
+            foreach (var c in t.trunk) if (c != null) Physics.IgnoreCollision(b.shells[0], c, !solid);
+        }
+
+        static void Parts(Thrower t)
+        {
+            if (t.limbs != null) return;
+            var hips = t.pawn.bodies[(int)BodyId.Hips];
+            var chest = t.pawn.bodies[(int)BodyId.Chest];
+            t.limbs = new List<Collider>();
+            t.trunk = new List<Collider>();
+            foreach (var c in t.pawn.GetComponentsInChildren<Collider>(true))
+                if (!c.isTrigger && c.attachedRigidbody != null) (c.attachedRigidbody == hips || c.attachedRigidbody == chest ? t.trunk : t.limbs).Add(c);
         }
 
         // ------------------------------------------------------------------ what the hands did (the PC that simulates the yard)
@@ -368,6 +388,7 @@ namespace ChessFight.RagdollLab
         {
             float now = Time.time;
             Bumps(now);
+            Passed();
             foreach (var t in throwers) HoldBig(t, now);
             stepping.Clear();
             stepping.AddRange(bigs);
@@ -540,9 +561,39 @@ namespace ChessFight.RagdollLab
             float fast = way.magnitude;
             if (fast < BowlFrom || Vector3.Dot(way, Flat(who.Hips.position - b.at)) < 0f) return;
             t.bowledUntil = now + BowlAgain;
-            who.TakeHit(way / fast * Mathf.Min(fast * 0.5f, 4f) + Vector3.up * 1.4f, BowlDown, 0f, true);
-            b.body.linearVelocity = new Vector3(way.x * 0.8f, b.body.linearVelocity.y, way.z * 0.8f);
+            way /= fast;
+            Vector3 across = Vector3.Cross(Vector3.up, way);
+            float off = Vector3.Dot(who.Hips.position - b.at, across);
+            if (Mathf.Abs(off) < 0.03f) off = Random.value - 0.5f;   // full on: to one side or the other
+            who.TakeHit(way * Mathf.Min(fast * BowlOn, 3.4f) + across * (Mathf.Sign(off) * Mathf.Min(fast * BowlAside, 2.4f)) + Vector3.up * 1.5f, BowlDown, 0f, true);
+            float keeps = fast * BowlKeeps;
+            b.body.linearVelocity = way * keeps + Vector3.up * Mathf.Min(b.body.linearVelocity.y, 0.5f);
+            b.body.angularVelocity = Vector3.Cross(Vector3.up, way) * (keeps / b.round[0]);
+            b.was = b.body.linearVelocity;
+            if (!passing.Exists(p => p.big == b && p.who == t))
+            {
+                passing.Add(new Passing { big = b, who = t });
+                Limbs(t, b, false);
+                Trunk(t, b, false);
+            }
             if (t.seat == null) course.Bots?.HitBySnow(who, b.kicker);
+        }
+
+        // Whoever a ball has gone through finds it solid again once it is past them. (The arms of one that rolls it by then, or has
+        // just let go of it, are HoldBig's.)
+        void Passed()
+        {
+            for (int i = passing.Count - 1; i >= 0; i--)
+            {
+                Big b = passing[i].big;
+                var t = passing[i].who;
+                bool over = b.gone || t.pawn == null || t.pawn.Hips == null;
+                if (!over && (b.at - t.pawn.Hips.position).magnitude < b.round[0] + BowlPast) continue;
+                passing.RemoveAt(i);
+                if (over) continue;
+                Trunk(t, b, true);
+                if (t.roll != b && t.freed != b) Limbs(t, b, true);
+            }
         }
 
         // ------------------------------------------------------------------ a snowman under fire (the PC that simulates the yard)
@@ -677,6 +728,8 @@ namespace ChessFight.RagdollLab
         {
             foreach (var t in throwers) LetGo(t);
             bumps.Clear();
+            foreach (var p in passing) { Trunk(p.who, p.big, true); Limbs(p.who, p.big, true); }
+            passing.Clear();
             foreach (var b in bigs)
             {
                 b.held = false;

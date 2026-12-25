@@ -1469,6 +1469,8 @@ Space나 더블클릭으로 확정	Space or double-click	Space 或双击确认	S
 {0} 연타해서 눈 털어 내기	Mash {0} to shake the snow off	连按 {0} 抖掉身上的雪	Быстро нажимайте {0}, чтобы стряхнуть снег
 눈사람 완성! 눈덩이로 맞히면 눈을 되던집니다.	The snowman is done! Hit it with a snowball and it throws one back.	雪人堆好了！用雪球打它，它会扔回来。	Снеговик готов! Попадите в него снежком, и он бросит в ответ.
 눈사람은 다이빙하거나 큰 눈덩이를 굴려서 부술 수 있습니다.	Dive into a snowman or roll a big ball at it to break it.	飞扑或推大雪球可以撞碎雪人。	Снеговика можно разбить нырком или большим комом.
+한 번에 {0}명!	{0} in one go!	一球撞倒{0}人！	{0} одним махом!
+스트라이크! 한 번에 {0}명!	Strike! {0} in one go!	全中！一球撞倒{0}人！	Страйк! {0} одним махом!
 # --- Game/FriendChatWindow.cs, NetworkHudView.FriendChat.cs, Bootstrap/LobbyFriendChat.cs, Network/SteamFriendChat.cs (R862: the friend 1:1 chat)
 대화	Chat	聊天	Чат
 보내기	Send	发送	Отправить

@@ -16,8 +16,12 @@ namespace ChessFight.RagdollLab
     {
         /// <summary>The way up onto another ball, the dress coming on, an arm's throw and a head's look round (s, s, s, degrees a second).</summary>
         const float HopSeconds = 0.42f, DressSeconds = 0.34f, SwingSeconds = 0.5f, LookTurn = 150f;
-        /// <summary>How near somebody has to be for a snowman to look at (m), and how far round its head goes (degrees).</summary>
-        const float LooksAt = 8f, LooksRound = 75f;
+        /// <summary>How near somebody has to be for a snowman to look at (m), and how far round, up and down its head goes
+        /// (degrees; no further down than its scarf lets its smile be seen).</summary>
+        const float LooksAt = 8f, LooksRound = 75f, LooksUp = 18f, LooksDown = 8f;
+        /// <summary>How uneven a big ball's skin is (Skin), and which of all such balls it is.</summary>
+        const float BigRough = 0.035f;
+        const int BigSeed = 5;
 
         sealed partial class Big
         {
@@ -32,7 +36,9 @@ namespace ChessFight.RagdollLab
             public int dressed;              // for how many balls the dress was made
             public float dressAt = -10f, shakeAt = -10f, swingAt = -10f, headTurn, headNod;
             public Vector3 shakeWay = Vector3.back, drawnAt;
-            public float went;               // metres since it was last heard
+            public float went, fast;         // metres since it was last heard; how fast it is seen to go (m/s)
+            public int floored;              // whom it has bowled over in one go, as this screen saw it, and when the last of them
+            public float flooredAt = -10f;
         }
 
         Mesh bigMesh, speckMesh;
@@ -45,7 +51,7 @@ namespace ChessFight.RagdollLab
 
         void BuildBigLook()
         {
-            bigMesh = Own(Lump("Yard big snowball", 1f, .035f, 1f, 5, 32, 20));
+            bigMesh = Own(Lump("Yard big snowball", 1f, BigRough, 1f, BigSeed, 32, 20));
             speckMesh = Own(Specks());
             coalLook = LastSceneArt.Lit(0x2A2630, .35f);
             carrotLook = LastSceneArt.Lit(0xF0762A, .3f);
@@ -67,7 +73,7 @@ namespace ChessFight.RagdollLab
                 var d = new Vector3(Mathf.Cos(round) * flat, high, Mathf.Sin(round) * flat);
                 Vector3 along = Vector3.Cross(d, Quaternion.Euler(n * 71f, n * 37f, 0f) * Vector3.up).normalized, side = Vector3.Cross(d, along);
                 float length = .05f + .05f * Mathf.Repeat(n * .618f, 1f), wide = .012f + .008f * Mathf.Repeat(n * .381f, 1f);
-                Vector3 at = d * 1.004f;
+                Vector3 at = d * (Skin(d, BigRough, BigSeed) + .003f);
                 int first = points.Count;
                 points.Add(at + along * length); points.Add(at + side * wide); points.Add(at - along * length); points.Add(at - side * wide);
                 points.Add(at + d * wide); points.Add(at - d * wide);
@@ -101,6 +107,7 @@ namespace ChessFight.RagdollLab
         {
             foreach (var b in bigs) DrawBig(b, now, dt);
             foreach (var s in sheets) s.Step(now);
+            Strikes(now);
         }
 
         void DrawBig(Big b, float now, float dt)
@@ -192,12 +199,11 @@ namespace ChessFight.RagdollLab
             {
                 Vector3 to = Quaternion.Inverse(b.root.rotation) * (near.Hips.position + Vector3.up * .45f - eyes);
                 turn = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -LooksRound, LooksRound);
-                nod = Mathf.Clamp(-Mathf.Atan2(to.y, Mathf.Max(.3f, Flat(to).magnitude)) * Mathf.Rad2Deg, -18f, 18f);
+                nod = Mathf.Clamp(-Mathf.Atan2(to.y, Mathf.Max(.3f, Flat(to).magnitude)) * Mathf.Rad2Deg, -LooksUp, LooksDown);
             }
             b.headTurn = Mathf.MoveTowards(b.headTurn, Mathf.Lerp(b.headTurn, turn, 1f - Mathf.Exp(-8f * dt)), LookTurn * dt);
             b.headNod = Mathf.Lerp(b.headNod, nod, 1f - Mathf.Exp(-5f * dt));
-            b.head.localRotation = Quaternion.Euler(b.headNod, b.headTurn, 0f);
-            b.balls[top].localRotation = Quaternion.Euler(0f, b.headTurn, 0f);
+            b.head.localRotation = b.balls[top].localRotation = Quaternion.Euler(b.headNod, b.headTurn, 0f);
             // Back, over, and home again.
             float swing = (now - b.swingAt) / SwingSeconds, arm = 0f;
             if (swing >= 0f && swing < 1f) arm = swing < .14f ? Mathf.Lerp(-55f, 85f, swing / .14f) : Mathf.Lerp(85f, 0f, Smoothed((swing - .14f) / .86f));
@@ -219,6 +225,7 @@ namespace ChessFight.RagdollLab
             Vector3 at = b.root.position, moved = Flat(at - b.drawnAt);
             float far = moved.magnitude, r = b.round[0];
             b.drawnAt = at;
+            if (dt > 0f && far < 1.5f) b.fast = Mathf.Lerp(b.fast, far / dt, .5f);
             if (far < 1e-4f || far > 1.5f || dt <= 0f) return;
             Vector3 foot = at - Vector3.up * r;
             bool snow = YardSnowField.Enough(foot);
@@ -234,6 +241,39 @@ namespace ChessFight.RagdollLab
             if (!snow && Mathf.Abs(foot.y) > .3f && fast < 1f) return;
             Sound(crunch, at, Mathf.Clamp(.16f + fast * .07f, .16f, .55f) * (snow ? 1f : .6f), Mathf.Lerp(.96f, .66f, Mathf.InverseLerp(SnowRules.HeapRadius, SnowRules.MostRadius, r)) * Random.Range(.95f, 1.05f));
             if (snow) Powder(foot + moved / far * (r * .6f) + Vector3.up * .06f, moved / far * (fast * .25f) + Vector3.up * .7f, fast > 3f ? 6 : 2, .5f, .2f + r * .25f);
+        }
+
+        // Whom a ball bowls over, as this screen sees it: somebody goes down beside one that is rolling. Several of them in one go
+        // are worth a word and a chime.
+        void Strikes(float now)
+        {
+            foreach (var b in bigs) if (b.floored > 0 && (b.held || now - b.flooredAt > 2.5f)) b.floored = 0;
+            foreach (var t in throwers)
+            {
+                bool lies = t.pawn != null && t.pawn.Hips != null && t.pawn.isActiveAndEnabled && t.pawn.State == PawnState.Ragdoll && !t.pawn.Diving;
+                if (lies == t.lay) continue;
+                t.lay = lies;
+                if (!lies) continue;
+                foreach (var b in bigs)
+                {
+                    if (b.count > 1 || b.held || b.fast < 2.5f || Vector3.Distance(b.at, t.pawn.Hips.position) > b.round[0] + 1f) continue;
+                    b.flooredAt = now;
+                    MostFloored = Mathf.Max(MostFloored, ++b.floored);
+                    if (b.floored > 1) ShowStrike(b);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>For the check: the most that one ball has bowled over in one go, as this screen saw it.</summary>
+        public int MostFloored { get; private set; }
+
+        void ShowStrike(Big b)
+        {
+            Sound(chime, b.at, .7f, b.floored > 2 ? 1.2f : 1.06f);
+            var mine = course.Pawn;
+            if (mine == null || mine.Hips == null || Vector3.Distance(mine.Hips.position, b.at) > 14f) return;
+            PracticeYardHud.Current?.Notice(b.floored > 2 ? Loc.F("스트라이크! 한 번에 {0}명!", b.floored) : Loc.F("한 번에 {0}명!", b.floored), 2.5f);
         }
 
         // ------------------------------------------------------------------ what happens to them
@@ -253,7 +293,7 @@ namespace ChessFight.RagdollLab
             low.hopAt = Time.time;
             low.landed = false;
             low.shakeAt = -10f;
-            if (low.dress != null) Shed(low, Vector3.up * 1.2f);
+            if (low.dress != null) Shed(low, Vector3.up * 1.2f, .25f);   // (it is dressed again in a moment)
             Sound(whoosh, from, .5f, .7f);
             Powder(from, Vector3.up * .8f, 8, .8f, .3f);
         }
@@ -348,17 +388,23 @@ namespace ChessFight.RagdollLab
             best.swingAt = Time.time;
         }
 
-        // Its hat, its nose and its arms come off and lie about for a while.
-        void Shed(Big b, Vector3 speed)
+        // Its hat, its nose and its arms come off and lie about for a while (or for this share of it), the hat on its brim.
+        void Shed(Big b, Vector3 speed, float share = 1f)
         {
             if (b.dress == null) return;
-            foreach (var part in new[] { "Hat", "Nose", "Twig" })
+            void Off(string part, Rest rest, float high)
+            {
                 foreach (var t in b.dress.GetComponentsInChildren<Transform>())
                 {
                     if (t.name != part) continue;
                     t.SetParent(transform, true);
-                    Fall(t, speed + Random.insideUnitSphere * 1.1f, 260f, Random.Range(3.5f, 5f), .05f);
+                    Fall(t, speed + Random.insideUnitSphere * 1.1f, 260f, Random.Range(5f, 6.5f) * share, high, rest);
                 }
+            }
+            float head = b.round[b.count - 1];
+            Off("Hat", Rest.Upright, .01f);
+            Off("Nose", Rest.Along, head * .1f);
+            Off("Twig", Rest.Along, .02f);
             Undress(b);
         }
 
@@ -384,11 +430,15 @@ namespace ChessFight.RagdollLab
             b.dress = LastSceneArt.Group(b.tilt, "Dress", Vector3.zero).transform;
             b.head = LastSceneArt.Group(b.dress, "Head", headAt).transform;
             b.head.localScale = Vector3.one * .01f;
-            Face(b.head);
+            Face(b.head, Quaternion.identity);
             Hat(b.head, b.piece, b.black);
-            // Two or three pieces of coal down its front.
+            // (The bits a ball has picked up would be moles on its face.)
+            for (int i = 0; i < b.count; i++) b.balls[i].Find("Bits").gameObject.SetActive(i != top);
+            // Three pieces of coal down its front, on the skin of a ball that lies there as it was rolled.
+            Quaternion rolled = Quaternion.Inverse(b.balls[top - 1].rotation) * b.tilt.rotation;
             foreach (float up in new[] { 22f, -2f, -26f })
-                LastSceneArt.Part(b.dress, "Button", LastSceneArt.Sphere(.5f, 12, 8), coalLook, bodyAt + On(0f, up) * (body * .985f), Quaternion.LookRotation(On(0f, up)), new Vector3(.15f, .15f, .09f) * body, false);
+                LastSceneArt.Part(b.dress, "Button", LastSceneArt.Sphere(.5f, 12, 8), coalLook, bodyAt + On(0f, up) * (body * (Skin(rolled * On(0f, up), BigRough, BigSeed) + .005f)), Quaternion.LookRotation(On(0f, up)),
+                                  new Vector3(.16f, .16f, .1f) * body, false);
             b.leftArm = Twig(b.dress, bodyAt + new Vector3(-.78f, .42f, .06f) * body);
             b.rightArm = Twig(b.dress, bodyAt + new Vector3(.78f, .42f, .06f) * body);
             // The scarf lies where the two balls meet.
@@ -408,18 +458,20 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        // On a ball one metre in radius that looks along +z: eyes and a smile of coal, and a carrot.
-        void Face(Transform head)
+        // On a ball one metre in radius that looks along +z: eyes and a smile of coal, and a carrot. `ball`: how that ball lies in
+        // the face's own frame, for its skin is uneven and the coal lies on it.
+        void Face(Transform head, Quaternion ball)
         {
             var round = LastSceneArt.Sphere(.5f, 12, 8);
-            foreach (float side in new[] { -21f, 21f })
-                LastSceneArt.Part(head, "Eye", round, coalLook, On(side, 15f) * .97f, Quaternion.LookRotation(On(side, 15f)), new Vector3(.2f, .25f, .13f), false);
-            LastSceneArt.Part(head, "Nose", LastSceneArt.Cone(.12f, .62f, 12), carrotLook, On(0f, -2f) * 1.2f, Quaternion.FromToRotation(Vector3.up, On(0f, -5f)));
-            for (int i = -2; i <= 2; i++)
+            Quaternion within = Quaternion.Inverse(ball);
+            void Coal(string title, float side, float up, Vector3 size)
             {
-                Vector3 at = On(i * 12.5f, -29f + i * i * 3.2f);
-                LastSceneArt.Part(head, "Mouth", round, coalLook, at * .975f, Quaternion.LookRotation(at), new Vector3(.11f, .11f, .08f), false);
+                Vector3 at = On(side, up);
+                LastSceneArt.Part(head, title, round, coalLook, at * (Skin(within * at, BigRough, BigSeed) + .005f), Quaternion.LookRotation(at), size, false);
             }
+            foreach (float side in new[] { -21f, 21f }) Coal("Eye", side, 17f, new Vector3(.21f, .27f, .12f));
+            LastSceneArt.Part(head, "Nose", LastSceneArt.Cone(.12f, .62f, 12), carrotLook, On(0f, 1f) * 1.2f, Quaternion.FromToRotation(Vector3.up, On(0f, -2f)));
+            for (int i = -3; i <= 3; i++) Coal("Mouth", i * 9.5f, -25f + i * i * 1.7f, new Vector3(.12f, .12f, .09f));
         }
 
         // A twig with a fork, a metre long along its own up from where it is stuck in.

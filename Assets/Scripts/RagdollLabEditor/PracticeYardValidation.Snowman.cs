@@ -10,8 +10,8 @@ namespace ChessFight.RagdollLab.Editor
     /// The practice yard's automatic check, the big snowballs and the snowmen (R1159 2, YardSnow.Big.cs). Offline: the right button
     /// held on heaps up a big ball, which is rolled and grows, is let go of, and goes up on another one: a snowman that looks at its
     /// maker, a third ball on it; hit, it throws one back, a stone takes its head off and that is rolled back onto it; a dive goes
-    /// through it, a ball sent off with a click floors a bot, and a pawn hit again and again is a snowman itself until it has shaken
-    /// that off; one rolled over the big keyboard plays it; and a bot builds a snowman by itself, and minds when its head is knocked
+    /// through it, a ball sent off with a click floors three bots in a row, and a pawn hit again and again is a snowman itself until it
+    /// has shaken that off; one rolled over the big keyboard plays it; and a bot builds a snowman by itself, and minds when its head is knocked
     /// off. Online (the made-up second player of PracticeYardValidation.Net.cs): its ball is rolled here and told to it; with
     /// the other PC simulating, a ball and a snowman are shown from the packets alone, and stand there still when this PC takes
     /// the yard over again.
@@ -142,7 +142,7 @@ namespace ChessFight.RagdollLab.Editor
                 var b = Snowman();
                 Vector3 face = b.turn * Vector3.forward;
                 Check("SM6 a third one goes on top", Yard.Snow.Bigs == 1 && b.count == 3 && b.r2 <= b.r1 * SnowRules.TopShare + 0.006f && b.r2 > 0.17f, Told(b) + ", " + M(TopOf(b).y + b.r2) + " m tall");
-                Picture("105_snowman_of_three", b.at + face * 1.7f + new Vector3(0f, 0.75f, -1.5f), b.at + Vector3.up * 0.5f, 42f);
+                Picture("105_snowman_of_three", b.at + face * 2.4f + new Vector3(0f, 0.8f, -2.1f), b.at + Vector3.up * 0.75f, 44f);
                 PlayerPicture("105_snowman_of_three_player_view");
                 YardSnow.KeyForTest = false;
                 Put(new Vector3(b.at.x + 4.2f, 0f, b.at.z), 270f);
@@ -193,7 +193,7 @@ namespace ChessFight.RagdollLab.Editor
                 Check("SM9 a loose ball is taken hold of with the right button, and its head goes back on", Yard.Snow.Bigs == 1 && b.count == 3 && b.id == first && Pawn.Snow.Hands.Phase == SnowPhase.Empty, Told(b));
                 YardSnow.KeyForTest = false;
                 Vector3 face = b.turn * Vector3.forward;
-                Picture("108_snowman_whole_again", b.at + face * 1.7f + new Vector3(0f, 0.75f, -1.5f), b.at + Vector3.up * 0.5f, 42f);
+                Picture("108_snowman_whole_again", b.at + face * 2.4f + new Vector3(0f, 0.8f, -2.1f), b.at + Vector3.up * 0.75f, 44f);
                 Put(new Vector3(b.at.x + 3.6f, 0f, b.at.z), 270f);
                 Look(270f, 14f);
             });
@@ -210,12 +210,12 @@ namespace ChessFight.RagdollLab.Editor
                 return false;
             }, 5f);
 
-            // One sent off at the bot.
+            // One sent off at the bots, who stand one behind the other.
             Add("snowman: one more from the start", 2.2f, () =>
             {
                 Put(start, 270f);
                 Look(270f, 14f);
-                Yard.Bots.PinForTest(0, new Vector3(4.4f, 0.3f, 7.6f), 90f, 120f);
+                for (int i = 0; i < Yard.Bots.Count; i++) Yard.Bots.PinForTest(i, new Vector3(4.4f - i, 0.3f, i == 0 ? 7.6f : i == 1 ? 7.75f : 7.45f), 90f, 120f);
             });
             Add("snowman: one to send off", 0.6f, () => YardSnow.KeyForTest = true);
             Add("snowman: rolled up to speed", 0f, () => { }, () =>
@@ -241,6 +241,12 @@ namespace ChessFight.RagdollLab.Editor
                 if (Time.time > next) { if (next > 0f) top = Mathf.Max(top, Flat(now - from).magnitude / (Time.time - next + 0.05f)); from = now; next = Time.time + 0.05f; }
                 return Bot().State != PawnState.Active;
             }, 4f);
+            Add("snowman: it goes on", 0.1f, () =>
+            {
+                Check("SM19 it goes on through whoever it floors, as through skittles: three behind one another", Yard.Snow.MostFloored >= 3 && Lying().at.x < 2.7f, Yard.Snow.MostFloored + " in one go, the ball at " + V(Lying().at));
+                Picture("110_snowman_strike", new Vector3(3f, 1.5f, 3.4f), new Vector3(3f, 0.2f, 7.6f), 54f);
+                for (int i = 1; i < Yard.Bots.Count; i++) Yard.Bots.PinForTest(i, new Vector3(11f + 2f * i, 0.3f, 2f), 200f, 300f);
+            }, () => Yard.Snow.MostFloored >= 3, 3f);
 
             // So much of it that the pawn is one itself.
             Add("snowman: in the open", 1.4f, () =>
@@ -296,8 +302,8 @@ namespace ChessFight.RagdollLab.Editor
             {
                 Check("SM15 there is one after each piece", Yard.Snow.Snowmen == 6 && Yard.Snow.Bigs == 6, Yard.Snow.Snowmen + " snowmen");
                 Picture("112_snowmen_row", new Vector3(7.2f, 1.25f, 3.6f), new Vector3(7.2f, 0.52f, 8.2f), 46f);
-                Picture("112_snowmen_left", new Vector3(5f, 1f, 5.6f), new Vector3(5.4f, 0.55f, 8.2f), 46f);
-                Picture("112_snowmen_right", new Vector3(9.4f, 1f, 5.6f), new Vector3(9f, 0.55f, 8.2f), 46f);
+                Picture("112_snowmen_left", new Vector3(5.2f, 1.15f, 4.9f), new Vector3(5.4f, 0.8f, 8.2f), 44f);
+                Picture("112_snowmen_right", new Vector3(9.2f, 1.15f, 4.9f), new Vector3(9f, 0.8f, 8.2f), 44f);
                 Yard.Snow.ClearBigs();
             });
 

@@ -496,7 +496,8 @@ namespace ChessFight.RagdollLab.Editor
                 Check("SN15 the figures of the row stop a ball, which leaves its snow on them, on their own shape", Yard.Snow.Landed == landed + 1 && Yard.Snow.HitsShown == hits && there && away < 0.07f && thick > 0.012f && within < 0.03f,
                       "landed " + (Yard.Snow.Landed - landed) + ", hits " + (Yard.Snow.HitsShown - hits) + (there ? "; " + points + " points, the farthest " + M(away * 100f) + " cm from the skin, " + M(thick * 100f) + " cm thick, " + M(within * 100f) + " % in it" : "; no snow on it"));
                 Vector3 at = Yard.Snow.LastEnd;
-                Picture("99_snow_on_a_figure", at + new Vector3(0.9f, 0.35f, -1.3f), at, 40f);
+                Vector3 back = Flat(Pawn.Hips.position - at).normalized;   // from where it was thrown, a little to the side
+                Picture("99_snow_on_a_figure", at + back * 1.3f + Vector3.Cross(Vector3.up, back) * 0.6f + Vector3.up * 0.3f, at, 40f);
             });
             // There is more to hit than pawns: the big keyboard, and the eagles.
             Add("snow: a ball at a key", 0f, () =>

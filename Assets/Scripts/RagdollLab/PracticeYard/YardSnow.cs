@@ -43,11 +43,11 @@ namespace ChessFight.RagdollLab
             public SnowPlay play;
             // The PC that simulates the yard: until when another stone only counts as snow, and when a ball sways it again.
             public float spareUntil, swayAt;
-            // The big ball it rolls, one it let go of a moment ago and until when its arms are not solid to that, its arms and legs;
-            // and until when another big ball does not floor it again (YardSnow.Big.cs).
+            // The big ball it rolls, one it let go of a moment ago and until when its arms are not solid to that, its arms and legs
+            // and its trunk; and until when another big ball does not floor it again (YardSnow.Big.cs).
             public Big roll, freed;
             public float freeAt, bowledUntil;
-            public List<Collider> limbs;
+            public List<Collider> limbs, trunk;
             // The snow on it (YardSnow.Coat.cs).
             public SnowCoat coat;
             public Coat dressed;
@@ -59,6 +59,7 @@ namespace ChessFight.RagdollLab
             public Vector3 ballAt, hold;           // hold: the ball in the pawn's own frame
             public Vector3 stood;                  // where it was at the last look at its steps, and when that was
             public float stepAt;
+            public bool lay;                       // it was down at the last look (YardSnow.BigLook.cs, Strikes)
             public RagdollVisualSync sync;
             // The model it wears, and the bones its two mittens hang on.
             public Mesh worn;

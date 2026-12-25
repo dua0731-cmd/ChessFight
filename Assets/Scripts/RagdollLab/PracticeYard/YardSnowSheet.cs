@@ -45,6 +45,18 @@ namespace ChessFight.RagdollLab
         /// <summary>The snow's top at a corner now.</summary>
         float Top(int k) => lies[k] - low[k];
 
+        /// <summary>How high its top is over the floor at a point of the map now, tracks and all (0: none lies there).</summary>
+        public float At(float x, float z)
+        {
+            float u = (x - from.x) / cell, v = (z - from.y) / cell;
+            int i = Mathf.FloorToInt(u), j = Mathf.FloorToInt(v);
+            if (i < 0 || j < 0 || i >= across || j >= along) return 0f;
+            int k = j * (across + 1) + i;
+            u -= i;
+            v -= j;
+            return Mathf.Max(0f, Mathf.Lerp(Mathf.Lerp(Top(k), Top(k + 1), u), Mathf.Lerp(Top(k + across + 1), Top(k + across + 2), u), v));
+        }
+
         /// <summary>Something round of this radius, its middle here, rests on the snow or in it.</summary>
         public void Press(Vector3 at, float radius)
         {
