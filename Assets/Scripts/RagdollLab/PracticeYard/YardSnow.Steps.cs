@@ -218,7 +218,7 @@ namespace ChessFight.RagdollLab
             t.rises = Mathf.Lerp(t.rises, moved.y / dt, 1f - Mathf.Exp(-dt / 0.02f));   // (sooner than its pace, and over more than one step of the physics)
             t.falls = Mathf.Max(t.falls - 11f * dt, -t.pace.y);
             float fast = Flat(t.pace).magnitude;
-            t.quick = Mathf.Max(fast, t.quick - 5f * dt);   // how fast it went a moment ago
+            t.quick = Mathf.Max(fast, t.quick - 5f * Mathf.Min(dt, 0.05f));   // how fast it went a moment ago (one long frame does not forget it)
             if (fast > 1f) t.went = Flat(t.pace) / fast;
             Breathe(t, now, fast);
             Settle(t, now, dt, fast);

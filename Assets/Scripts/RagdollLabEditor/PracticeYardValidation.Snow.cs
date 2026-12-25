@@ -20,12 +20,14 @@ namespace ChessFight.RagdollLab.Editor
     /// PracticeYardValidation.Net.cs): what it asks to be and its throw happen here and are told to it; and with the other PC
     /// simulating, this one shows a throw from the packets alone. No button is pressed: the right one is YardSnow.KeyForTest, the
     /// left one the pawn's own command.
-    /// With -yardOnlySnow (Run-PracticeYard.ps1 -OnlySnow) only the offline ones run.
+    /// With -yardOnlySnow (Run-PracticeYard.ps1 -OnlySnow) only the offline ones run; with -yardOnlyOnline the steps in the snow and
+    /// everything online.
     /// It proves the rules, not that a throw feels good or how it looks: that is the pictures' and the user's own play.
     /// </summary>
     public static partial class PracticeYardValidation
     {
         static bool OnlySnow => Array.IndexOf(Environment.GetCommandLineArgs(), "-yardOnlySnow") >= 0;
+        static bool OnlyOnline => Array.IndexOf(Environment.GetCommandLineArgs(), "-yardOnlyOnline") >= 0;
 
         // A piece put on this PC's pawn as its player's wish: YardPieces puts a pawn back to what its seat says it is.
         static void Wear(PieceKind piece)

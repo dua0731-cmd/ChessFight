@@ -358,11 +358,12 @@ namespace ChessFight.RagdollLab.Editor
         // On the tape of the second player's flight (PracticeYardValidation.Net.cs), in its first seconds: a great ball sent off at a
         // practice bot, which goes round in it until the ball goes to pieces. Played back, this PC has to show that from the packets
         // alone, the bot always at its place in the ball however that turns.
-        const float TapeBuries = 0.2f, TapeFrees = 4.3f, TapeSettles = 0.5f;
+        const float TapeBuries = 0.2f, TapeFrees = 4.3f, TapeSettles = 0.5f, TapeLeaves = 0.2f;
         static ushort tapeGreat;
         static int tapeWent, tapeRound;
         static float tapeIn, tapeOut, tapeSlips, tapeRolls, tapeTaken;
         static Vector3 tapeFromAt, tapePlace;
+        static readonly Queue<(float at, float under, Vector3 place)> tapeSeen = new Queue<(float, float, Vector3)>();
 
         static BigNet Great() => Bigs().Find(b => b.r0 > 1f);
 
@@ -390,6 +391,7 @@ namespace ChessFight.RagdollLab.Editor
             tapeRound = 0;
             tapeIn = tapeOut = tapeSlips = tapeRolls = 0f;
             tapePlace = Vector3.zero;
+            tapeSeen.Clear();
         }
 
         static void WatchBuryReplay()
@@ -401,11 +403,15 @@ namespace ChessFight.RagdollLab.Editor
             tapeRolls = Mathf.Max(tapeRolls, Flat(b.at - tapeFromAt).magnitude);
             if (Time.time - tapeTaken < TapeSettles) return;   // (on its way in)
             Vector3 to = who.bodies[(int)BodyId.Hips].transform.position - b.at, place = Quaternion.Inverse(b.turn) * to.normalized;
-            float under = b.r0 - to.magnitude;
-            if (tapePlace == Vector3.zero) { tapePlace = place; tapeIn = tapeOut = under; }
-            tapeIn = Mathf.Max(tapeIn, under);
-            tapeOut = Mathf.Min(tapeOut, under);
-            tapeSlips = Mathf.Max(tapeSlips, Vector3.Angle(place, tapePlace));
+            tapeSeen.Enqueue((Time.time, b.r0 - to.magnitude, place));
+            while (Time.time - tapeSeen.Peek().at > TapeLeaves)   // (the last moment before it is out again is its way out)
+            {
+                var seen = tapeSeen.Dequeue();
+                if (tapePlace == Vector3.zero) { tapePlace = seen.place; tapeIn = tapeOut = seen.under; }
+                tapeIn = Mathf.Max(tapeIn, seen.under);
+                tapeOut = Mathf.Min(tapeOut, seen.under);
+                tapeSlips = Mathf.Max(tapeSlips, Vector3.Angle(seen.place, tapePlace));
+            }
         }
 
         static void CheckBuryReplay()

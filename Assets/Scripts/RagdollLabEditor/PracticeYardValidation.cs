@@ -239,6 +239,12 @@ namespace ChessFight.RagdollLab.Editor
                 AddBurySteps();
                 return;
             }
+            if (OnlyOnline)
+            {
+                AddFeetSteps();
+                AddNetSteps();
+                return;
+            }
             Add("start", 0f, () =>
             {
                 Check("P1 pawn spawned", Pawn != null, Pawn != null ? V(Pawn.Hips.position) : "none");
