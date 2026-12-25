@@ -1051,7 +1051,7 @@ namespace ChessFight.PawnRush.Editor
                         fetchPassed.Clear(); fetchPath.Clear(); fetchNextPath = 0; fetchShots = 0; fetchArriveNote = "";
                         foreach (var body in riderGo.GetComponentsInChildren<Rigidbody>(true)) body.gameObject.AddComponent<Ear>();
                         riderHits = 0; riderBumped.Clear();
-                        fetchGrabGap = "-"; fetchLastGap = "-"; wallBefore = false; wallShots = 0;
+                        fetchGrabGap = "-"; fetchLastGap = "-"; wallBefore = false; wallShots = 0; fetchDrop = 0f;
                         breachTrialStart = breachComp != null ? breachComp.Holes : 0;
                         fetchPhase = 1;
                         return false;
@@ -1079,7 +1079,7 @@ namespace ChessFight.PawnRush.Editor
                         if (fetchArrived >= 0) { fetchPhase = 2; fetchHoldAt = ObstacleClock.Now; return false; }
                         if (ObstacleClock.Now - fetchAt > 30.0)
                         {
-                            Check(tag + " its eagle came over it", false, $"not over it after 30 s ({(flights.HasEagle(rider) ? "its eagle at " + Vs(section.transform.InverseTransformPoint(flights.EagleAt(rider, out _, out _))) : "no eagle: " + NoEagleWhy())}), {Passed()}; the way it came: {string.Join(" ", fetchPath)}; " + FetchFrames());
+                            Check(tag + " its eagle came over it", false, $"not over it after 30 s ({(flights.HasEagle(rider) ? "its eagle at " + Vs(section.transform.InverseTransformPoint(flights.EagleAt(rider, out _, out _))) : "no eagle: " + NoEagleWhy())}), {Dropped()}; {Passed()}; the way it came: {string.Join(" ", fetchPath)}; " + FetchFrames());
                             fetchPhase = 4;
                         }
                         return false;
@@ -1093,7 +1093,7 @@ namespace ChessFight.PawnRush.Editor
                             fetchGrabs++; fetchTries++;
                             fetchGrabGap = fetchLastGap;
                             Check(tag + " fetched and taken", true, $"over it {F(fetchArrived - fetchAt)} s after it was put down, a leg taken {F(ObstacleClock.Now - fetchHoldAt)} s after it held the grab button; " +
-                                  $"brushing drawn models while it came {F(v1[0])} s; {fetchArriveNote}; just before the leg was taken {fetchGrabGap}; holes broken while it came {(breachComp != null ? breachComp.Holes - breachTrialStart : 0)}; {Passed()}; " + FetchFrames());
+                                  $"brushing drawn models while it came {F(v1[0])} s; {fetchArriveNote}; just before the leg was taken {fetchGrabGap}; holes broken while it came {(breachComp != null ? breachComp.Holes - breachTrialStart : 0)}; {Dropped()}; {Passed()}; " + FetchFrames());
                             // (PC check 17) in the gallery's wall: carried on out (is the pawn lost on the way out?)
                             if (IsWall(spot.kind)) { riderHits = 0; riderBumped.Clear(); fetchCarryTau = 0f; fetchCarryTotal = flights.RideSeconds(rider); fetchPhase = 3; }
                             else fetchPhase = 4;
@@ -1252,6 +1252,8 @@ namespace ChessFight.PawnRush.Editor
         static bool IsWall(string kind) => Array.IndexOf(WallKinds, kind) >= 0;
         static string WallTag() => $"_wall{Array.IndexOf(WallKinds, fetchSpots[fetchSpot].kind) + 1}{(fetchTry == 0 ? "stand" : "walk")}";
         static string fetchGrabGap = "-", fetchLastGap = "-";
+        static float fetchDrop;
+        static string Dropped() => $"the pawn at most {F(Mathf.Max(0f, fetchDrop))} m below where it was put{(fetchDrop > 2f ? " (FELL)" : "")}";
         static bool wallBefore;
         static int wallShots, breachTrialStart;
         static float fetchCarryTau, fetchCarryTotal;
@@ -1443,6 +1445,8 @@ namespace ChessFight.PawnRush.Editor
         // the banquet hall's entrance pictures at 2 and 4 s.
         static void FetchWatch(FetchSpot spot)
         {
+            // (PC check 18) the pawn fallen below the floor it was put on (a floor broken under it?)
+            if (rider != null && fetchArrived < 0) fetchDrop = Mathf.Max(fetchDrop, spot.floor.y + .9f - rider.HipsPosition.y);
             if (!flights.HasEagle(rider)) return;
             Vector3 e = flights.EagleAt(rider, out _, out _);
             double t = ObstacleClock.Now - fetchAt;
