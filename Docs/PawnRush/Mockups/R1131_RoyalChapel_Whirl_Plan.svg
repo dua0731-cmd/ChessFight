@@ -100,5 +100,5 @@
 <text class="th" x="170.0" y="352.0" text-anchor="middle" style="fill:#2b2723">지금</text>
 <text class="ts" x="170.0" y="371.0" text-anchor="middle" style="fill:#6b645c">바깥 조개 셋 → 오른쪽 층계</text>
 <text class="th" x="510.0" y="352.0" text-anchor="middle" style="fill:#2b2723">바꾼 뒤</text>
-<text class="ts" x="510.0" y="371.0" text-anchor="middle" style="fill:#6b645c">물벽 밑은 안쪽 고리로만, 도는 쪽은 번갈아</text>
+<text class="ts" x="510.0" y="371.0" text-anchor="middle" style="fill:#6b645c">물벽을 피해 안쪽 고리로, 도는 방향은 번갈아</text>
 </svg>
