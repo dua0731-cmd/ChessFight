@@ -216,9 +216,16 @@ python3 export.py <폴더>                                    # Assets/Resources
 | 스크립트 | 하는 일 |
 |---|---|
 | `rampart_make.ps1 -Pass N [-Commit <커밋>]` | 이 브랜치의 `pieces.npz`를 받아 PC의 Blender로 FBX를 뽑고 `Logs\rampart_unity\passN_models.zip`으로 묶는다. 텍스처와 재질은 컨테이너에서 `export.py … pictures`로 만들어 `passN_pictures.zip`으로 넘긴다(큰 것은 `_1`, `_2`로 나눠도 `put`이 다 푼다). 소리 파일도 같은 식으로 `passN_sounds.zip`에 담는다 |
-| `rampart_pass.ps1 -Run take,put,open,shots,walk,film,bots,clip,cost,check,play,look,build,built,jpg,back -Pass N` | 함께 쓰는 시험 사본(`C:\cf-pr5\ChessFight`)을 **빌려** 이 브랜치의 커밋에 세우고(`take -Commit`), zip을 풀고, 사진(`shots` 34곳, `walk` 달리는 카메라 24자리)과 소리가 든 영상(`film` 아홉 장면)을 찍고, 봇 열둘을 매치 장면에서 끝까지 달리게 해 하나를 게임 카메라와 게임 소리 그대로 찍고(`bots`, 편집기 도구 `BotRunFilm.cs`, `-Who W1`로 누구를 따라갈지), 카메라가 모델 속으로 들어가는 곳을 세고(`clip`: 카메라 벽이 없을 때와 있을 때 한 번씩, `-Cell`은 살피는 간격 m), 같은 PC에서 다른 맵과 한 장면의 시간을 견주고(`cost`), 판정 검사 둘을 돌리고, 빌릴 때 적어 둔 브랜치 · 커밋 · 바뀐 파일을 해시까지 맞춰 **돌려놓는다**(`back`). 원본 폴더는 건드리지 않는다 |
+| `rampart_pass.ps1 -Run take,put,open,shots,walk,film,bots,court,clip,cost,check,play,look,build,built,jpg,back -Pass N` | 함께 쓰는 시험 사본(`C:\cf-pr5\ChessFight`)을 **빌려** 이 브랜치의 커밋에 세우고(`take -Commit`), zip을 풀고, 사진(`shots` 34곳, `walk` 달리는 카메라 24자리)과 소리가 든 영상(`film` 아홉 장면)을 찍고, 봇 열둘을 매치 장면에서 끝까지 달리게 해 하나를 게임 카메라와 게임 소리 그대로 찍고(`bots`, 편집기 도구 `BotRunFilm.cs`, `-Who W1`로 누구를 따라갈지), 다리 끝의 성채 안마당에 초반 미니게임을 하나씩 세워 검사와 사진을 남기고(`court`: `Tools/Run-SectionCourts.ps1`과 같은 일, `-Only A,C`로 고를 수 있음), 카메라가 모델 속으로 들어가는 곳을 세고(`clip`: 카메라 벽이 없을 때와 있을 때 한 번씩, `-Cell`은 살피는 간격 m), 같은 PC에서 다른 맵과 한 장면의 시간을 견주고(`cost`), 판정 검사 둘을 돌리고, 빌릴 때 적어 둔 브랜치 · 커밋 · 바뀐 파일을 해시까지 맞춰 **돌려놓는다**(`back`). 원본 폴더는 건드리지 않는다 |
 | `rampart_look.ps1 -Pass N` | 사진을 JPG로 줄여 PC의 브랜치(`-Mine`: 그 PC의 Claude 세션이 올릴 수 있는 것, 지금은 `claude/project-thread-rk73y4`)에 올린다 |
 | `rampart_push.ps1 -Pass N` | 그 번호의 zip에 든 모델 · 텍스처 · 재질을 LFS로 같은 브랜치에 올린다. zip에 없는 파일은 브랜치의 것이 그대로 남고, 이번에 만들지 않은 옛 모델이 있으면 이름을 적어 준다. 작업 브랜치는 그것을 그대로 이어받는다(fast-forward) |
+
+**다음 PC 차례(14번)의 순서(12-26 새벽에 준비함).** 시험 사본을 함께 쓰는 스레드와 때를 맞춘 뒤에:
+
+1. PC의 `Logs\rampart_unity`에 이 브랜치의 `join/pc/*.ps1`을 새로 놓고 `pass14_sounds.zip`을 넣는다. 다시 뽑은 임시 소리 넷(`RrLadderFall`, `RrCraneUp`, `RrCraneDown`, `RrCraneTurn`)이고, 프로젝트 파일 `rook_rampart/sounds/temp/`의 그 네 파일을 `sound/pack.py`로 묶으면 언제든 다시 나온다(네 파일 모두 검사를 통과했다).
+2. `take -Commit <이 브랜치의 끝>`, `put`, `open`. main의 새 맵까지 한꺼번에 들여와(열두 번째 이후 바뀐 파일 623개, 273 MB) 평소보다 오래 걸린다. 시작 전에 C: 빈 곳을 본다.
+3. `check`(38개)와 `play`(12개), `shots`(새 자리는 `citadel`, `ward`, `gatefoot`)와 `walk`, `court`, `clip`, `bots`, `cost`. 볼 것은 [VALIDATION R1153](../../../Docs/Network/VALIDATION.md)의 14번과 17번, 그리고 왕궁 정면의 밝기다(우리 보조 조명에 안마당의 되비치는 빛 둘이 더해진다).
+4. `rampart_push.ps1 -Pass 14`로 소리 넷을 올리고 이 브랜치가 이어받는다. 끝나면 `back`.
 
 모델과 텍스처(LFS)는 클라우드 컨테이너에서 올릴 수 없다. 마지막 확인 주소(`lfs.github.com`)가 이 환경의 네트워크 설정에 막혀 있다. 받는 것은 된다.
 

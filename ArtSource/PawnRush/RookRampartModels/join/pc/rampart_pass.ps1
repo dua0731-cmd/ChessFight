@@ -1,6 +1,6 @@
 # R1153 (rook rampart): borrows the shared Unity copy for a commit of the work branch, lays that pass's new models and pictures over it, runs one Unity
 # job there, and gives the copy back exactly as it was found (its branch, its commit and its changed files, all checked by their hashes).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|walk|film|check|play|clip|bots|cost|look|jpg|state|back -Pass 7 [-Commit <sha>]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|walk|film|check|play|clip|bots|court|cost|look|build|built|jpg|state|back -Pass 7 [-Commit <sha>]
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
 # put: unpack pass<N>_*.zip of this folder (rampart_make.ps1's models, the pictures and sounds from the cloud); open: let Unity compile and import
 # shots, walk (what a runner sees along the way), look: pictures; film: each device filmed with the game's sound, in zips small enough to send;
@@ -8,13 +8,15 @@
 # and how much nearer they bring it (-Whole: a third run with whole models as walls, to compare; -Others: other maps as well, when the camera's shared code
 # has changed);
 # bots: twelve bots run the course in the match's own scene, one of them (-Who) filmed through the game's own camera and with its sound, in zips;
+# court: the citadel's ward at the course's end with the mini-games in it (R1178, what Tools/Run-SectionCourts.ps1 does): its checks and pictures, for
+# every early mini-game or those of -Only (A,C);
 # cost: how long one picture of the game takes at four places of this course and of the others (-Maps), all in one run on the same PC;
 # build: the game itself (a release build) with this commit, and with another branch's work for the time of the build (-With branch@commit), moved to
 # -Builds as <day>-<Name>-<time>; built: that game, without its Steam file, photographs a bot's way through the rampart (what the Editor draws, a build
 # can still lose: a shader's variants, a material only the code names);
 # jpg: the pictures small enough to send
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'clip', 'bots', 'cost', 'look', 'build', 'built', 'jpg', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'clip', 'bots', 'court', 'cost', 'look', 'build', 'built', 'jpg', 'state', 'back')][string]$Run,
     [string]$Pass = '7',
     [string]$Commit = '',
     [string]$Only = '',
@@ -259,6 +261,26 @@ switch ($Run) {
         Pack-Films $folder ('bots_' + $Who)
         Write-Output ('exit ' + $code)
     }
+    'court' {
+        $Minutes = [math]::Max($Minutes, 42)  # the tool itself gives up after 40
+        $folder = Join-Path $Copy 'Logs\SectionCourts'
+        $aside = $folder + '_aside'
+        $to = Join-Path $out 'court'
+        if (Test-Path -LiteralPath $aside) { throw ($aside + ' is there: look at it first') }
+        if (Test-Path -LiteralPath $folder) { Move-Item -LiteralPath $folder -Destination $aside }  # another thread's pictures: the tool begins by deleting
+        try {
+            $job = @('-executeMethod', 'ChessFight.PawnRush.Editor.SectionCourtCheck.RunBatch', '-courtSections', '1-5')
+            if ($Only) { $job += @('-courtGames', $Only) }
+            $code = Run-Unity 'court' $job
+            Take 'Logs\SectionCourts' $to
+        } finally {
+            if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+            if (Test-Path -LiteralPath $aside) { Move-Item -LiteralPath $aside -Destination $folder }
+        }
+        $report = Join-Path $to 'report.txt'
+        if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 } else { Say 'no report.txt'; Get-Content -LiteralPath (Join-Path $out 'unity_court.log') -Tail 40 -Encoding UTF8 }
+        Write-Output ('exit ' + $code)
+    }
     'cost' {
         $folder = Join-Path $out 'cost'
         New-Item -ItemType Directory -Force -Path $folder | Out-Null
@@ -387,6 +409,8 @@ switch ($Run) {
                 try { $image.Save((Join-Path $to ($p.BaseName + '.jpg')), $jpg, $quality); $n++ } finally { $image.Dispose() }
             }
         }
+        $court = Join-Path $out 'court'  # these are jpg already
+        if (Test-Path -LiteralPath $court) { foreach ($p in Get-ChildItem -LiteralPath $court -Filter '*.jpg') { Copy-Item -LiteralPath $p.FullName -Destination (Join-Path $to ('court_' + $p.Name)) -Force; $n++ } }
         Say ('pictures as jpg: ' + $n + ' in ' + $to)
     }
     'back' {
