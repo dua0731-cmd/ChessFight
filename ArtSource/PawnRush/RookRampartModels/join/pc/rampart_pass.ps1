@@ -14,7 +14,7 @@
 # can still lose: a shader's variants, a material only the code names);
 # jpg: the pictures small enough to send
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'clip', 'bots', 'cost', 'look', 'jpg', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'clip', 'bots', 'cost', 'look', 'build', 'built', 'jpg', 'state', 'back')][string]$Run,
     [string]$Pass = '7',
     [string]$Commit = '',
     [string]$Only = '',
@@ -280,6 +280,9 @@ switch ($Run) {
         $another = Test-Path -LiteralPath $made
         if ($another) { Move-Item -LiteralPath $made -Destination $aside; Say ('another build stood in the copy: it waits in ' + $aside) }
         $mixed = $false
+        $good = $false
+        $code = 1
+        $began = Get-Date
         try {
             if ($With) {
                 $branchOf, $commitOf = $With -split '@'
@@ -288,36 +291,37 @@ switch ($Run) {
                 $mixed = $true
                 try { Git-Copy @('-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'merge', '--no-ff', '--no-commit', $commitOf) | Out-Null } catch { Say 'the merge stopped at some files' }
                 $open = @(Git-Copy @('diff', '--name-only', '--diff-filter=U'))
-                $code = @($open | Where-Object { $_ -match '^(Assets|Packages|ProjectSettings)/' })
-                if ($code.Count -gt 0) { throw ('these do not go together: ' + ($code -join ', ')) }
+                $clash = @($open | Where-Object { $_ -match '^(Assets|Packages|ProjectSettings)/' })
+                if ($clash.Count -gt 0) { throw ('these do not go together: ' + ($clash -join ', ')) }
                 if (-not (Test-Path -LiteralPath (@(Git-Copy @('rev-parse', '--path-format=absolute', '--git-path', 'MERGE_HEAD')) -join ''))) { throw ('nothing of ' + $With + ' came in') }
                 Say ('with ' + $With + ': ' + @(Git-Copy @('diff', '--cached', '--name-only', 'HEAD', '--', 'Assets')).Count + ' files, left open (documents only): ' + $open.Count)
             }
-            $began = Get-Date
             $code = Run-Unity 'build' @('-quit', '-executeMethod', 'ChessFight.Editor.NetworkSetup.BuildRelease')
+            $good = $code -eq 0 -and (Test-Path -LiteralPath (Join-Path $made 'ChessFight.exe')) -and (Test-Path -LiteralPath (Join-Path $made 'steam_appid.txt'))
+            if ($good -and ((Get-Content -LiteralPath (Join-Path $made 'ChessFight_Data\boot.config') -Encoding UTF8) -match 'player-connection')) { Say 'boot.config names this PC: a development build?'; $good = $false }
+            if ($good) {
+                Get-ChildItem -LiteralPath $made -Directory | Where-Object { $_.Name -match 'DoNotShip|DontShip' } | Remove-Item -Recurse -Force
+                $to = Join-Path $Builds ((Get-Date -Format 'MM.dd') + '-' + $Name + '-' + (Get-Date -Format 'HHmm'))
+                New-Item -ItemType Directory -Force -Path $Builds | Out-Null
+                Move-Item -LiteralPath $made -Destination $to
+                Set-Content -LiteralPath (Join-Path $out 'build.txt') -Value $to -Encoding UTF8
+                $files = @(Get-ChildItem -LiteralPath $to -Recurse -File)
+                Say ('the build: ' + $to + ', ' + $files.Count + ' files, ' + [math]::Round(($files | Measure-Object Length -Sum).Sum / 1GB, 2) + ' GB, ' + [int]((Get-Date) - $began).TotalSeconds + ' s, C: ' + (Free) + ' GB free')
+            } else {
+                Say ('no build, exit ' + $code)
+                $log = Join-Path $out 'unity_build.log'
+                if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 40 -Encoding UTF8 }
+            }
         } finally {
             if ($mixed) {
                 try { Git-Copy @('merge', '--abort') | Out-Null } catch { Say ('merge --abort: ' + $_); Git-Copy @('reset', '--hard', 'HEAD') | Out-Null }
                 Say ('the other branch is out again, changed files: ' + @(Dirty).Count)
             }
+            if ($another) {
+                if (Test-Path -LiteralPath $made) { Move-Item -LiteralPath $made -Destination ($made + '_failed_' + (Get-Date -Format 'MMdd_HHmm')) }
+                Move-Item -LiteralPath $aside -Destination $made
+            }
         }
-        $exe = Join-Path $made 'ChessFight.exe'
-        $good = $code -eq 0 -and (Test-Path -LiteralPath $exe) -and (Test-Path -LiteralPath (Join-Path $made 'steam_appid.txt'))
-        if ($good) {
-            Get-ChildItem -LiteralPath $made -Directory | Where-Object { $_.Name -match 'DoNotShip|DontShip' } | Remove-Item -Recurse -Force
-            $boot = Get-Content -LiteralPath (Join-Path $made 'ChessFight_Data\boot.config') -Encoding UTF8
-            if ($boot -match 'player-connection') { Say 'boot.config names this PC: a development build?'; $good = $false }
-        }
-        if (-not $good) { Get-Content -LiteralPath (Join-Path $out 'unity_build.log') -Tail 40 -Encoding UTF8; Say ('no build, exit ' + $code) }
-        else {
-            $to = Join-Path $Builds ((Get-Date -Format 'MM.dd') + '-' + $Name + '-' + (Get-Date -Format 'HHmm'))
-            New-Item -ItemType Directory -Force -Path $Builds | Out-Null
-            Move-Item -LiteralPath $made -Destination $to
-            Set-Content -LiteralPath (Join-Path $out 'build.txt') -Value $to -Encoding UTF8
-            $files = @(Get-ChildItem -LiteralPath $to -Recurse -File)
-            Say ('the build: ' + $to + ', ' + $files.Count + ' files, ' + [math]::Round(($files | Measure-Object Length -Sum).Sum / 1GB, 2) + ' GB, ' + [int]((Get-Date) - $began).TotalSeconds + ' s, C: ' + (Free) + ' GB free')
-        }
-        if ($another) { if (Test-Path -LiteralPath $made) { Move-Item -LiteralPath $made -Destination ($made + '_failed_' + (Get-Date -Format 'MMdd_HHmm')) }; Move-Item -LiteralPath $aside -Destination $made }
         Write-Output ('exit ' + $code)
     }
     'built' {
