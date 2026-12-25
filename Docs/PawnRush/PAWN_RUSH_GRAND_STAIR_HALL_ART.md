@@ -36,7 +36,7 @@
 | 왕실 발코니 | 벽감 · 시계 대문 · 근위 기사 예고(유령 리허설) | `.GrandStairHallBalcony.cs`, `CavalryWarnFx.cs` | `RoyalBalconyV34.fbx` · `RoyalBalconyMovers.fbx` |
 | 입구 · 현관 옆벽 | 손으로 지은 입구(아치는 호두나무), 막힌 창 | `.GrandStairHallEntrance.cs` | `EntranceV46.fbx` · `FoyerSidesV47.fbx` + `_Lights.txt`, `PR_WorldWood` |
 | 천장(R1177) | 현관 · 앞 홀 · 대계단 위의 둥근 천장(갈비뼈, 금테 격자, 장미 장식, 유리 천창), 돔 뒤의 막, 발코니 · 출구 복도. 그림자 없음, 단단한 면은 충돌 있음 | Core `StairHallVault.cs`(모양), `.GrandStairHallCeiling.cs`(재질과 붙이기) | 없음(코드가 메시를 만듦) |
-| 시계 문 뒤의 높은 천장(R1177 ②) | 발코니의 둥근 천장(꼭대기 35.4 m)이 복도 앞 세 칸(z 141.8)까지 이어지고 문 위가 열려 있음. **독수리가 폰을 매달고 넘는 자리라 막거나 낮추지 않는다**(문 장식 꼭대기 28.3 m) | `StairHallVault.HighNorth` · `BehindGate` | 없음 |
+| 시계 문 뒤의 높은 천장(R1177 ②) | 발코니의 둥근 천장(꼭대기 35.4 m)이 복도 앞 세 칸(z 141.8)까지 이어지고 문 위가 열려 있음. **독수리가 폰을 매달고 넘는 자리라 막거나 낮추지 않는다**(문 장식 꼭대기 28.3 m). 양쪽 벽의 금테와 장미 장식은 아치 바깥에만, 벽에서 0.35 m 안쪽으로 | `StairHallVault.HighNorth` · `BehindGate` | 없음 |
 | 층계참의 단상 · 벽(R1177) | 크림 돌 난간 벽 + 금테, 단상 위에 떨어진 대형 샹들리에(1.15배), 바닥의 금빛 갈매기 | `.GrandStairHallCeiling.cs`(`GrandStairHallLanding`), `GrandStairHallWayDecals.cs` | `FallingChandelier.fbx`를 다시 씀 |
 | 돔 | 크림 돌 뼈대 + 깎인 모서리 금선, 금 천창 | `.GrandStairHallDome.cs`, `HallAnchoredMaterials.cs` | `PR_PalaceTrim` |
 | 난간 | 호두나무(월드 좌표 결) | `.GrandStairHallEntrance.cs`(`WoodenGateAndRails`) | `PR_WorldWood` |

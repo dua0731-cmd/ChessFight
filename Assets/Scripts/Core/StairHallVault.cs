@@ -372,6 +372,7 @@ namespace ChessFight.Network
                     V3 a0 = edge[e] + south * .35, a1 = edge[e + 1] + south * .35;
                     ribs.Quad(a0 - n0 * .35, a1 - n1 * .35, a1 + n1 * .3, a0 + n0 * .3, south);
                     ribs.Quad(a0 + n0 * .3, a1 + n1 * .3, edge[e + 1] - south * .6 + n1 * .3, edge[e] - south * .6 + n0 * .3, n0);
+                    ribs.Quad(edge[e] - south * .6 + n0 * .3, edge[e + 1] - south * .6 + n1 * .3, edge[e + 1] - south * .6 - n1 * .05, edge[e] - south * .6 - n0 * .05, south * -1);   // seen from the gallery, looking back
                     gold.Quad(a0 + n0 * .3 + south * .04, a1 + n1 * .3 + south * .04, a1 + n1 * .16 + south * .04, a0 + n0 * .16 + south * .04, south);
                 }
             }
@@ -516,12 +517,72 @@ namespace ChessFight.Network
                 for (int i = 0; i + 1 < gx.Length; i++)
                     wall.Quad(new V3(gx[i], 21.6, GateNorth + way * .02), new V3(gx[i + 1], 21.6, GateNorth + way * .02),
                         new V3(gx[i + 1], BehindGate(gx[i + 1]), GateNorth + way * .02), new V3(gx[i], BehindGate(gx[i]), GateNorth + way * .02), new V3(0, 0, way));
+                for (int i = 0; way > 0 && i + 1 < gx.Length; i++)   // its thin top
+                    wall.Quad(new V3(gx[i], BehindGate(gx[i]), GateNorth - .02), new V3(gx[i + 1], BehindGate(gx[i + 1]), GateNorth - .02),
+                        new V3(gx[i + 1], BehindGate(gx[i + 1]), GateNorth + .02), new V3(gx[i], BehindGate(gx[i]), GateNorth + .02), new V3(0, 1, 0));
             }
             End(wall, HighNorth, Gate, RunSpring, new V3(0, 0, -1), RunHalf, x => Run.Height(x));
+            BuildStep(s.New("Hall step mouldings", Kind.Stone), gold);
             // The gallery's own end stands apart: where a court follows (R1178, SectionCourt), the barrel runs on into it.
             var last = s.New(GalleryEnd, Kind.Stone, true);
             End(last, RunNorth, Run, 21.5, new V3(0, 0, -1), 0, null);
             End(last, RunNorth + .02, Run, 21.5, north, 0, null);
+        }
+
+        // What the two bare walls of the high bays carry: the one where the ceiling steps down to the gallery (faces the
+        // balcony, in full view of whoever rides an eagle in) a moulding round the arch, a gold line under the barrel and a
+        // great rosette between them; the clock gate's back a gold line along its slopes and a small rosette.
+        // All of it lies outside the gallery's arch and less than .35 m off the walls: the eagles' way keeps its room.
+        static void BuildStep(Part wall, Part gold)
+        {
+            var south = new V3(0, 0, -1);
+            Collar(wall, gold, Run, HighNorth, -1, .1, .75, .3);
+            Collar(gold, null, Run, HighNorth, -1, 1.0, 1.12, .05);
+            const double y = 30.6, r = 2.5;
+            Hoop(gold, wall, y, HighNorth, r, r + .3, .22, -1);
+            Hoop(wall, null, y, HighNorth, r - .5, r, .12, -1);
+            Hoop(gold, null, y, HighNorth, r - .62, r - .5, .1, -1);
+            Flower(gold, new V3(0, y, HighNorth - .04), south, new V3(1, 0, 0), new V3(0, 1, 0), 1.55);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                // a gold line round what is left of the wall on each side: under the barrel, and down beside the arch
+                const int n = 16;
+                for (int i = 0; i < n; i++)
+                {
+                    double a = 8 + 74.0 * i / n, e = 8 + 74.0 * (i + 1) / n;
+                    V3 o = south * .05;
+                    gold.Quad(Gate.At(side, a, HighNorth, .75) + o, Gate.At(side, e, HighNorth, .75) + o, Gate.At(side, e, HighNorth, .87) + o, Gate.At(side, a, HighNorth, .87) + o, south);
+                }
+                // the gate's back
+                double x0 = side * 5.6, z = GateNorth + .06;
+                var north = new V3(0, 0, 1);
+                gold.Quad(new V3(x0, 24.35, z), new V3(0, 27.4, z), new V3(0, 27.26, z), new V3(x0, 24.21, z), north);
+                gold.Quad(new V3(side * 9.1, 24.35, z), new V3(x0, 24.35, z), new V3(x0, 24.21, z), new V3(side * 9.1, 24.21, z), north);
+                gold.Quad(new V3(side * 9.1, 22.5, z), new V3(0, 22.5, z), new V3(0, 22.36, z), new V3(side * 9.1, 22.36, z), north);
+                gold.Quad(new V3(side * 9.1, 22.5, z), new V3(side * 9.1, 24.21, z), new V3(side * 8.96, 24.21, z), new V3(side * 8.96, 22.5, z), north);
+            }
+            Hoop(gold, wall, 24.6, GateNorth + .02, 1.25, 1.42, .1);
+            Flower(gold, new V3(0, 24.6, GateNorth + .06), new V3(0, 0, 1), new V3(1, 0, 0), new V3(0, 1, 0), .95);
+        }
+
+        // A flat moulding on the wall at z round a barrel's arch, from r0 to r1 outside it, its two edges closed.
+        static void Collar(Part face, Part edge, Barrel b, double z, int way, double r0, double r1, double proud)
+        {
+            const int n = 24;
+            var toward = new V3(0, 0, way);
+            for (int side = -1; side <= 1; side += 2)
+                for (int i = 0; i < n; i++)
+                {
+                    double t0 = 90.0 * i / n, t1 = 90.0 * (i + 1) / n;
+                    Func<double, double, double, V3> P = (t, r, d) => b.At(side, t, z + way * d, -r);
+                    var into = b.In(side, (t0 + t1) * .5);
+                    face.Quad(P(t0, r0, proud), P(t1, r0, proud), P(t1, r1, proud), P(t0, r1, proud), toward);
+                    face.Quad(P(t0, r0, 0), P(t1, r0, 0), P(t1, r0, proud), P(t0, r0, proud), into);
+                    face.Quad(P(t0, r1, 0), P(t1, r1, 0), P(t1, r1, proud), P(t0, r1, proud), into * -1);
+                    if (edge == null) continue;
+                    double g = r0 + (r1 - r0) * .3, h = r0 + (r1 - r0) * .5;
+                    edge.Quad(P(t0, g, proud + .03), P(t1, g, proud + .03), P(t1, h, proud + .03), P(t0, h, proud + .03), toward);
+                }
         }
 
         // The clock gate's outline from behind: its pediment's slopes over |x| < 6, its cornice beside them.
@@ -579,15 +640,15 @@ namespace ChessFight.Network
             return list;
         }
 
-        // A round moulding on the nave's south wall.
-        static void Hoop(Part face, Part reveal, double y, double z, double r0, double r1, double proud)
+        // A round moulding on a wall across the hall that faces north (way 1) or south (-1).
+        static void Hoop(Part face, Part reveal, double y, double z, double r0, double r1, double proud, int way = 1)
         {
             const int n = 40;
-            var north = new V3(0, 0, 1);
+            var north = new V3(0, 0, way);
             for (int i = 0; i < n; i++)
             {
                 double a = 2 * Math.PI * i / n, b = 2 * Math.PI * (i + 1) / n;
-                Func<double, double, double, V3> P = (f, r, d) => new V3(r * Math.Cos(f), y + r * Math.Sin(f), z + d);
+                Func<double, double, double, V3> P = (f, r, d) => new V3(r * Math.Cos(f), y + r * Math.Sin(f), z + d * way);
                 var outward = new V3(Math.Cos((a + b) / 2), Math.Sin((a + b) / 2), 0);
                 face.Quad(P(a, r0, proud), P(b, r0, proud), P(b, r1, proud), P(a, r1, proud), north);
                 face.Quad(P(a, r1, 0), P(b, r1, 0), P(b, r1, proud), P(a, r1, proud), outward);
@@ -686,7 +747,12 @@ namespace ChessFight.Network
         // A gold flower in a panel's middle: eight petals round a raised boss.
         static void Rosette(Part gold, Barrel b, int side, double t, double z, double r)
         {
-            V3 at = b.At(side, t, z, .05), into = b.In(side, t), u = new V3(0, 0, 1), v = new V3(into.Y, -into.X, 0);
+            var into = b.In(side, t);
+            Flower(gold, b.At(side, t, z, .05), into, new V3(0, 0, 1), new V3(into.Y, -into.X, 0), r);
+        }
+
+        static void Flower(Part gold, V3 at, V3 into, V3 u, V3 v, double r)
+        {
             Func<double, double, double, V3> P = (f, q, d) => at + u * (q * Math.Cos(f)) + v * (q * Math.Sin(f)) + into * d;
             for (int i = 0; i < 8; i++)
             {
@@ -717,6 +783,7 @@ namespace ChessFight.Network
             for (int i = 0; i < n; i++) Pier(stone, gold, Wall[0] + .32 + (Wall[1] - Wall[0]) * i / n, z, i == 0);
             Pier(stone, gold, Podium[0] + .3, z, true);
             // No pier at the podium's south-west corner: the stair's own newel post stands there.
+            Rubble(s);
             return s.Parts;
         }
 
@@ -750,6 +817,36 @@ namespace ChessFight.Network
                     Bar(a, e, .5, .56); Bar(a, e, 1.17, 1.23); Bar(a, a + .06, .56, 1.17); Bar(e - .06, e, .56, 1.17);
                 }
             }
+        }
+
+        // What the fallen chandelier broke out of the podium's top and lost itself: stone, crystals and gold, thickest under
+        // it (in the podium's shade its own shadow does not show, and it seemed to float). Only looked at: no one gets up here.
+        static void Rubble(Set s)
+        {
+            var stone = s.New("Fallen chandelier rubble", Kind.Web);
+            var glass = s.New("Fallen chandelier crystals", Kind.Glass);
+            var gold = s.New("Fallen chandelier splinters", Kind.Gold);
+            var random = new Random(1177);
+            double cx = (Podium[0] + Podium[1]) * .5, cz = (Podium[2] + Podium[3]) * .5, y = LandingFloor + ParapetHeight;
+            for (int i = 0; i < 150; i++)
+            {
+                double f = random.NextDouble() * 2 * Math.PI, k = Math.Sqrt(random.NextDouble()), reach = i < 90 ? 1.9 : 2.65;
+                var at = new V3(cx + Math.Cos(f) * k * reach, y, cz + Math.Sin(f) * k * reach);
+                double size = i < 90 ? .16 + .24 * random.NextDouble() * (1.25 - k) : .05 + .08 * random.NextDouble();
+                Shard(i < 90 ? stone : i % 3 == 0 ? gold : glass, at, size, random);
+            }
+        }
+
+        // A splinter lying on the ground: a crooked six-cornered lump, half sunk.
+        static void Shard(Part p, V3 at, double size, Random random)
+        {
+            Func<double, double> Near = v => v * (.65 + .7 * random.NextDouble());
+            double turn = random.NextDouble() * Math.PI;
+            V3 u = new V3(Math.Cos(turn), 0, Math.Sin(turn)), w = new V3(-Math.Sin(turn), 0, Math.Cos(turn)), up = new V3(0, 1, 0);
+            V3 a = at + u * Near(size), b = at + w * Near(size * .8), c = at - u * Near(size), d = at - w * Near(size * .8);
+            V3 t0 = at + u * (size * .35) + up * Near(size * .75), t1 = at - u * (size * .3) + up * Near(size * .6);
+            Action<V3, V3, V3, V3> Face = (i, j, k, l) => p.Quad(i, j, k, l, (i + j + k + l) * .25 - at);
+            Face(a, b, t0, a); Face(b, c, t1, t0); Face(c, d, t1, c); Face(d, a, t0, t1);
         }
 
         static void Pier(Part stone, Part gold, double x, double z, bool end)

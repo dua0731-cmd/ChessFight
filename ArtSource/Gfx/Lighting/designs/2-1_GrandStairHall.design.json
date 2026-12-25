@@ -85,22 +85,22 @@
   },
   {
    "layer": "accent",
-   "note": "WAY OUT: the exit portal at the end of the sunlit runout, so its shaded face reads as the door against the closed corridor. Aimed at the frame's upper half so the sunlit floor in front gains only about 0.4-0.9. Range kept short, so only about 0.1 reaches the corridor mouth. Sizing: E +1.5 at 14.6 m, cos 0.93, W 0.81 → I 425.",
+   "note": "WAY OUT: the exit portal and the stretch before it, from inside the gallery's low bays. (R1177: it stood at z 138, and the new wall over the gallery's arch, 3.8 m in front of it, burnt white; now it stands behind that wall and the upper edge of its cone is level, so it touches neither wall nor barrel.) Sizing: 11 m to the portal, E +1.5 -> I 220.",
    "type": "Spot",
    "at": [
     0,
-    25,
-    138
+    24.6,
+    142.7
    ],
    "aim": [
     0,
-    -0.251,
-    0.968
+    -0.515,
+    0.857
    ],
-   "intensity": 425,
+   "intensity": 220,
    "range": 26,
-   "angle": 70,
-   "inner": 46,
+   "angle": 60,
+   "inner": 40,
    "color": [
     1,
     0.98,
