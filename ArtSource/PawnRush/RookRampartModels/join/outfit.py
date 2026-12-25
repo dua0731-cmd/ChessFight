@@ -15,7 +15,8 @@ from build import LIP, MERLON, capped, core, joined, moved, plain
 
 BAND = (0.21, 0.335)  # the planks' iron bands lie at these x, both ways
 FLOORS = [6.0, 9.0333, 12.0667, 15.1]  # the siege tower's floors
-RUNGS = (0.2756, 0.2965)  # the long ladder's lowest rung and the step between two of them (prepare.ladder)
+LONG = (1.01823, 1.47304, 3)  # the long ladder (prepare.ladder): where the middle of the generated one begins, how long it is, how many times it stands there
+STOUT, BROAD, RAIL = 1.5, 1.0, 0.21  # a ladder's logs beside the long one's: the concept's are thick; how wide it is; where the long one's rails begin
 HATCH = [-1.5, 1.5, -1.5]  # x of the ladders up to floors 2, 3, 4; each through a hatch 1.3 m wide, 1.0 .. 2.6 m south of the middle
 ROOF = dict(x=9.75, y=33.45, z=105.0, pole=2.9, top=44.2)  # the gatehouse's two blue roofs; the pennants' poles on them end at `top` (RookRampartFlags.cs)
 CRANE = dict(crown=3.75, floor=0.95, merlon=1.2, body=2.15, foot=2.6, low=-7.0)  # the ridden rook: its floor lies at y 0
@@ -278,19 +279,26 @@ def siege(shell, planks, ladder, post):
     for a, b, x in zip(FLOORS, FLOORS[1:], HATCH):
         rise = b - a + 0.5
         lean = 0.6 * rise / (b - a)
-        ladders.append(leaning(short(ladder, np.hypot(rise, lean)), np.arctan2(lean, rise), x, a, 1.8))
+        ladders.append(leaning(stout(ladder, np.hypot(rise, lean), 0), np.arctan2(lean, rise), x, a, 1.8))
     return [("siege", joined([slotted(shell), lining(shell, post)])), ("planks", joined(floors)), ("ladder", joined(ladders))]
 
 
-def short(ladder, length):
-    """a shorter ladder out of the long one: its lower part and its top, some whole steps between two rungs left out, then drawn to the length"""
-    high = float(ladder.box()[1][1])
-    first, step = RUNGS
-    out = int(round((high - length) / step)) * step
-    at = first + (int((length - 1.0 - first) / step) + 0.5) * step  # half way between two rungs
-    a, b = ladder.cut(1, at, -1), ladder.cut(1, at + out, 1)
-    s = S.Soup(np.concatenate([a.P, b.P - np.array([0, out, 0], np.float32)]), np.concatenate([a.N, b.N]), np.concatenate([a.UV, b.UV]))
-    return S.Soup(s.P * np.array([1, length / (high - out), 1], np.float32), s.N, s.UV)
+def stout(ladder, length, middles):
+    """a ladder with thick logs, as the concept's: the long one with only so many of its middles (1: the generated ladder itself), drawn to `length` so that
+    its logs are STOUT times as thick, its rungs evenly apart, its rails moved together until it is BROAD wide. It stays as deep as it was"""
+    a, one, times = LONG
+    top = a + one * (times - middles)
+    s = joined([ladder.cut(1, a, -1), moved(ladder.cut(1, top if middles else top - 0.01, 1), y=a - top)])  # without a middle its two ends lap over a little
+    high, side = float(s.box()[1][1]), float(ladder.box()[1][0])
+    y = np.sort(s.cut(0, -0.05, 1).cut(0, 0.05, -1).P[:, :, 1].ravel())  # between the rails there are only the rungs
+    gap = np.flatnonzero(np.diff(y) > 0.05)
+    lo, hi = y[np.r_[0, gap + 1]], y[np.r_[gap, len(y) - 1]]
+    at = (lo + hi) / 2
+    to = np.linspace(at[0] * STOUT, length - (high - at[-1]) * STOUT, len(at))
+    half = (hi - lo) / 2 * STOUT
+    s = K.spread(s, 1, [0, *np.stack([lo, hi], 1).ravel(), high], [0, *np.stack([to - half, to + half], 1).ravel(), length])
+    inner = BROAD / 2 - (side - RAIL) * STOUT
+    return K.spread(s, 0, [-side, -RAIL, RAIL, side], [-BROAD / 2, -inner, inner, BROAD / 2])
 
 
 def leaning(s, a, x, y, z):
@@ -370,8 +378,8 @@ def devices(have):
         floor = reversible(g("planks"), have["planks"]["far"])  # one walks on them and seldom sees them from below
         post = leg(g("siege")) if not far else less["post"]
         out = {
-            "ladder_a": [("ladder", ladder)],
-            "ladder_b": [("ladder", ladder.mirrored())],
+            "ladder_a": [("ladder", stout(ladder, 6.45, 1))],
+            "ladder_b": [("ladder", stout(ladder, 6.45, 1).mirrored())],
             "siege_tower": siege(g("siege"), floor, ladder if not far else less["ladder"], post),
             "siege_wheel": [("wheel", spoke(g("wheel")))],
             "siege_bridge": [("planks", boards(planks, -1.7, 1.7, -3.6, 0.0, sets=2))],

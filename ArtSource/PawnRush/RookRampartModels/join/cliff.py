@@ -25,6 +25,7 @@ FRONT = 75  # three of four columns stand no farther out than that
 TRIS, FAR = 4200, 0.36  # triangles of a slice; what is left of them in the far copy
 BUSH = (9.0, 6.0)  # how long the two groups of bushes are
 BUSH_TRIS = 900
+SLOPES = 14  # so many clumps of bushes stand on the slopes beyond the river
 ORDER = ((0, 0), (1, 0), (0, 1), (1, 1), (2, 0), (1, 0), (0, 0), (1, 1), (0, 1), (2, 1))  # which slice, mirrored
 HEADS = 2  # the slice with the overhanging heads
 # its columns without one, from cleft to cleft or to the slice's end, as they are laid anew: from, to (metres along it), mirrored, how much wider, how far back
@@ -264,37 +265,55 @@ def cliffs(rock, edges=None):
     return packed(near), packed(far), packed(away)
 
 
-def places(edges, n=70, seed=8):
-    """where the bushes stand: in twos and fours on the slopes beyond the river, more of them near it -> x, z, turn, size, which"""
+def clump(r, x, z, size):
+    """a large round group and one or two lower ones leaning on it, side by side as one sees them from the castle -> x, z, turn, size, which"""
+    side = np.array([-(z - LA.CASTLE[1]), x - LA.CASTLE[0]])
+    side /= np.linalg.norm(side)
+    out = [(x, z, r.uniform(0, 2 * np.pi), size, 1)]
+    first = r.choice((-1, 1))
+    for way in (first, -first)[: 1 + (r.random() < 0.7)]:
+        k, which = size * r.uniform(0.45, 0.65), int(r.random() < 0.5)
+        a = r.uniform(-0.5, 0.5)
+        go = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) @ side * way
+        d = BUSH[1] / 2 * size * 0.8 + BUSH[which] / 2 * k * 0.6
+        # its long side lies along the row
+        out.append((x + go[0] * d, z + go[1] * d, np.arctan2(go[1], go[0]) + r.uniform(-0.4, 0.4), k, which))
+    return out
+
+
+def places(edges, seed=8):
+    """where the bushes stand, as in the concept: few clumps, large ones, on the slopes beyond the river and on the hills' crests -> x, z, turn, size, which"""
     r = np.random.default_rng(seed)
-    out = []
-    while len(out) < n:
-        i = r.integers(len(edges.far))
-        x, z, _ = edges.far[i]
-        nx, nz = -LA.right(edges.far)[i]
-        d = 7 + 150 * r.random() ** 2.2
-        cx, cz = x + nx * d, z + nz * d
-        for _ in range(r.integers(1, 5)):
-            a, q = r.uniform(0, 2 * np.pi), 6 + 9 * r.random()
-            bx, bz = cx + np.cos(a) * q, cz + np.sin(a) * q
-            if LA.nearest(np.array([bx]), np.array([bz]), edges.banks())[0][0] < 6 or LA.inside(np.array([[bx, bz]]), edges.hole())[0] or (bz > 150 and abs(bx) < 95):
-                continue
-            if any(np.hypot(bx - o[0], bz - o[1]) < 5.5 for o in out):
-                continue
-            out.append((bx, bz, r.uniform(0, 2 * np.pi), r.uniform(0.75, 1.35), int(r.random() < 0.5)))
-    return out[:n]
+    line, away = edges.far, -LA.right(edges.far)
+    spots = []
+    for i in range(SLOPES):
+        k = int((i + r.uniform(0.2, 0.8)) / SLOPES * len(line))
+        spots.append((*(line[k, :2] + away[k] * r.uniform(*((24, 42), (70, 120))[i % 2])), r.uniform(1.9, 2.6)))
+    for x, z, w, _ in LA.HILLS:
+        far = np.hypot(x - LA.CASTLE[0], z - LA.CASTLE[1])
+        if far < 750:
+            a, d = r.uniform(0, 2 * np.pi), r.uniform(0.05, 0.3) * w
+            spots.append((x + np.cos(a) * d, z + np.sin(a) * d, r.uniform(2.6, 3.4) if far < 350 else r.uniform(4.0, 5.5)))
+    out, middles = [], []
+    for x, z, size in spots:
+        clear = LA.nearest(np.array([x]), np.array([z]), edges.banks())[0][0] > 6 + 6 * size and not LA.inside(np.array([[x, z]]), edges.hole())[0]
+        if clear and not (z > 150 and abs(x) < 110) and all(np.hypot(x - a, z - b) > 45 for a, b in middles):
+            middles.append((x, z))
+            out += clump(r, x, z, size)
+    return out
 
 
 def bushland(bush, edges=None):
     """-> {object: [("bush", soup)]}: the bushes of every quarter of the meadows as one"""
     edges = edges or LA.Edges()
     out = {}
+    round_ = np.linspace(0, 2 * np.pi, 8, endpoint=False)
     for x, z, a, k, which in places(edges):
         s = bush["parts"][which]
         c, q = np.cos(a), np.sin(a)
         M = np.array([[c, 0, q], [0, 1, 0], [-q, 0, c]], np.float32)
-        y = float(LA.height(edges, np.array([x]), np.array([z]))[0])
-        t = S.Soup((s.P * k) @ M.T + np.array([x, y - 0.45 * k, -z], np.float32), s.N @ M.T, s.UV)
+        y = LA.height(edges, x + np.cos(round_) * BUSH[which] * 0.4 * k, z + np.sin(round_) * BUSH[which] * 0.4 * k).min()  # no side of it hangs over the slope
+        t = S.Soup((s.P * k) @ M.T + np.array([x, y - 0.3 * k, -z], np.float32), s.N @ M.T, s.UV)
         name = "bushes " + ("north" if z > 110 else "south" if z < 0 else "middle") + (" west" if x < 0 else " east")
         out[name] = out[name] + t if name in out else t
     return {k: [("bush", s)] for k, s in out.items()}

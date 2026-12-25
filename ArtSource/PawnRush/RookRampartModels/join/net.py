@@ -221,20 +221,36 @@ def lids(surface, run, islands, near=True):
         c = np.clip(P, [x0 + LID, -9, LID - COURSE], [x1 - LID, -LID, -LID])
         n = unit(P - c)
         P = c + LID * n
+        side = np.zeros(len(P), int)
+        side[t] = of[:, None]  # each point belongs to one face
+        round_ = n[:, 0] ** 2 / np.maximum(n[:, 0] ** 2 + n[:, 2] ** 2, 1e-12)
+        look = wrapped(P, -P[:, 1], np.where(side == ALL.index("top"), round_, side >= ALL.index("right")), x0, x1)
         face = np.stack([P[:, 0].clip(x0 + 0.1, x1 - 0.1), -P[:, 2].clip(0.1 - COURSE, -0.1), np.full(len(P), FACE)], 1)  # the same place on the wall
         off = filled(surface.off(face, np.broadcast_to([0, 0, 1.0], P.shape), -0.1, 0.1), face)
         P[:, 1] += off * n[:, 1].clip(0, 1)
         toe = np.where(P[:, 1] < 0.01 - HANG, -TOE, CRACK)
         P[:, 0] = P[:, 0].clip(x0 + toe, x1 - toe) + np.where(P[:, 0] < x0 + 1e-6, np.minimum(toe, 0), np.where(P[:, 0] > x1 - 1e-6, np.maximum(-toe, 0), 0))
         T = P[t].astype(np.float32)
-        uv = islands(face[t] + [0, 0, 1] * off[t][:, :, None], np.broadcast_to([0, 0, 1.0], (len(t), 3)), np.zeros(len(t), int))
-        front = np.flatnonzero(of == ALL.index("front"))[0]
         low = beneath(P, len(X), len(Y), len(Z))
+        q = low.reshape(-1, 3)
+        under = wrapped(q, HANG + 2 * np.minimum(-q[:, 2], COURSE + q[:, 2]), 0, x0, x1).reshape(low.shape)  # the picture runs on: HANG, and so far in again
+        ask = np.concatenate([look[t] + [0, 0, 1] * off[t][:, :, None], under])
+        uv = islands(ask, np.broadcast_to([0, 0, 1.0], (len(ask), 3)), np.zeros(len(ask), int))
         T = np.concatenate([T, low])
         N = np.concatenate([S.smooth_normals(T[: len(t)], 180), np.broadcast_to(np.float32([0, -1, 0]), low.shape)])
-        uv = np.concatenate([uv, np.broadcast_to(uv[front].mean(0), (len(low), 3, 2))])
         soups.append(S.Soup(T, N.astype(np.float32), uv.astype(np.float32) + np.float32([L.FAR, 0])))
     return W.Run(together(soups), run.joints, run.name, [len(s) for s in soups])
+
+
+def wrapped(P, down, ends, x0, x1):
+    """points of a flat stone -> the places of the block's face whose picture they show. The picture lies on the top, 0.1 m inside the face's rims, and is
+    folded back over the edges, so that it runs on down the sides undistorted. down: how far below the top a point is, ends: which share of that lies round
+    the stone's ends, the rest round its front or back"""
+    at = []
+    for p, size, d in ((P[:, 0] - x0, x1 - x0, down * ends), (-P[:, 2], COURSE, down * (1 - ends))):
+        a = 0.1 + np.abs(np.minimum(p, size - p) - d) * (1 - 0.2 / size)
+        at.append(np.where(p < size / 2, a, size - a))
+    return np.stack([at[0] + x0, at[1], np.full(len(P), FACE)], 1)
 
 
 def beneath(P, nx, ny, nz):

@@ -7,8 +7,8 @@ from ground import linear, srgb8
 LUM = np.array([0.2126, 0.7152, 0.0722], np.float32)
 STONE = "DDD4C0"  # what the stones' middle becomes: white leaning to grey, a breath of ivory (the round's light and grade bring back more of it)
 FLOOR = "CEC6B3"  # the floors': the same stone a step darker, as where people walk; under the open sky it shines the brightest of all
-WOOD = "9E7352"  # every timber's
-ROOF = "4A6796"  # the gatehouse's shingles: a quiet blue
+WOOD = "AC7452"  # every timber's: as bright and as orange beside the stone as in the concept, so that a ladder stands out from its wall
+ROOF = "3C66B0"  # the gatehouse's shingles: the banners' blue, a little quieter than in the concept
 ROOK = "8391B5"  # the garrison's own rooks, which move (drill rooks, defenders, the crane's): the blue of the roofs in stone, so that what moves is told from what stands
 BOARD = ("ECE8DE", "654B39")  # the drill square's light and dark slabs
 ROCK, LEAF = "977661", "4C703E"  # the cliffs round the castle and the bushes beyond the river: the concept's, taken back through the game's light and grade

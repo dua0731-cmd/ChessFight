@@ -2,8 +2,8 @@
 
     python3 place.py <folder> <view>[=<picture name>] [...] [draft]
 
-folder: wall.pkl, tower.pkl, gate.pkl, ladder.pkl (prepare.py's), floor.pkl (paving.py's) and grass.png, earth.png. castle.pkl, the assembled map, is made on first use
-and again after every change of build.py. What has no generated piece yet is drawn in the grey box's plain colours.
+folder: wall.pkl, tower.pkl, gate.pkl, ladder.pkl (prepare.py's), floor.pkl (paving.py's) and grass.png, earth.png, slabs.png. castle.pkl, the assembled map, is
+made on first use and again after every change of build.py. What has no generated piece yet is drawn in the grey box's plain colours.
 As in Unity a face that looks away from the eye is not drawn: a piece that stands inside out shows here too (PITFALLS 198).
 """
 
@@ -18,6 +18,7 @@ sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "preview")]
 sys.dont_write_bytecode = True
 import build as B  # noqa: E402
 import colour as C  # noqa: E402
+import grain as GR  # noqa: E402
 import ground as G  # noqa: E402
 import light as L  # noqa: E402
 import outfit as O  # noqa: E402
@@ -195,7 +196,10 @@ def soups(x):
 
 
 def pictures(have, folder, stone=C.STONE):
-    """material -> (colour picture, normal picture or None), sRGB bytes, as the game gets them: the pieces' without the bake's empty black ground"""
+    """material -> (colour picture, normal picture or None), sRGB bytes, as the game gets them: the pieces' without the bake's empty black ground,
+    the stones' with their grain"""
+    from PIL import Image
+
     floor, normal = pickle.load(open(os.path.join(folder, "floor.pkl"), "rb"))["pics"]
     out = {n: (C.toward(have[n]["pics"][0], stone), have[n]["pics"][1]) for n in ("wall", "tower", "gate")}
     out["rook"] = (C.toward(have["tower"]["pics"][0], C.ROOK), have["tower"]["pics"][1])
@@ -207,7 +211,7 @@ def pictures(have, folder, stone=C.STONE):
     out = {n: L.whole(*p, B.joined(list(soups(have["tower" if n == "rook" else n])))) for n, p in out.items()}
     for n, c in zip(("floor", "board light", "board dark"), (C.FLOOR, *C.BOARD)):
         out[n] = (C.toward(floor, c), normal)
-    return out
+    return GR.over(out, have, np.asarray(Image.open(os.path.join(folder, "slabs.png")).convert("RGB")))
 
 
 def facing(s, eye):
