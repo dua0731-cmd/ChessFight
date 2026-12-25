@@ -47,6 +47,9 @@ namespace ChessFight.PawnRush
         readonly List<Mesh> made = new List<Mesh>();
         readonly List<GameObject> parts = new List<GameObject>();
         readonly List<MeshRenderer> drawn = new List<MeshRenderer>();
+        readonly List<MeshRenderer> kept = new List<MeshRenderer>();   // drawn things walked on: never cut
+        readonly Dictionary<int, List<MeshRenderer>> keptNear = new Dictionary<int, List<MeshRenderer>>();   // collider: those by it
+        readonly Dictionary<int, bool> group = new Dictionary<int, bool>();   // holder: few drawn things under it
         readonly HashSet<int> skip = new HashSet<int>();
         readonly Dictionary<int, bool> seen = new Dictionary<int, bool>();   // collider: what is drawn on it can be cut
         readonly Dictionary<int, bool> mine = new Dictionary<int, bool>();   // collider: the section's own, may be broken
@@ -87,9 +90,9 @@ namespace ChessFight.PawnRush
                 if (!Mine(c)) { skip.Add(c.GetInstanceID()); continue; }
                 if (c.bounds.max.y <= feet + FloorSkip) continue;   // its floor
                 if (WalkedOn(c)) { skip.Add(c.GetInstanceID()); continue; }
-                if (!mustPass && !Drawable(c)) continue;
-                if (look == null && c.TryGetComponent(out Renderer own)) look = own.sharedMaterial;
                 var region = Region(c);
+                if (!mustPass && (!Drawable(c) || KeptIn(c, faces, region, feet))) continue;
+                if (look == null && c.TryGetComponent(out Renderer own)) look = own.sharedMaterial;
                 bool broke = c is BoxCollider box ? Split(box, hole) : Smash(c);
                 if (!broke) { skip.Add(c.GetInstanceID()); continue; }
                 Draw(faces, region, ref look);
@@ -113,12 +116,47 @@ namespace ChessFight.PawnRush
         }
 
         // A drawn thing walked on, by its name or its holder's (PC check 18: the gallery's servants' stair beside a passage
-        // wall was drawn cut with it): never cut.
-        static bool WalkedOn(Renderer r)
+        // wall was drawn cut with it): never cut. A holder's name counts only for a small group (PC check 19: the stair
+        // hall's whole model hangs under "Grand stair hall v15 model" - its round wall was taken for something walked on,
+        // was not counted as drawn there, and an eagle coming for a pawn broke the wall's collider with its picture whole).
+        bool WalkedOn(Renderer r)
         {
-            var t = r.transform;
-            for (int up = 0; up < 3 && t != null; up++, t = t.parent)
-                if (WalkedOn(t.name)) return true;
+            if (WalkedOn(r.name)) return true;
+            var t = r.transform.parent;
+            for (int up = 0; up < 2 && t != null && t != section; up++, t = t.parent)
+                if (WalkedOn(t.name) && Group(t)) return true;
+            return false;
+        }
+
+        bool Group(Transform holder)
+        {
+            int id = holder.GetInstanceID();
+            if (group.TryGetValue(id, out bool few)) return few;
+            few = holder.GetComponentsInChildren<MeshRenderer>(true).Length <= 6;
+            group[id] = few;
+            return few;
+        }
+
+        // Something drawn and walked on (never cut) where an eagle coming for its pawn would break a collider: it is not
+        // broken - its picture would stay whole there (a floor under the body's feet does not count).
+        bool KeptIn(Collider c, Vector4[] hole, Vector4[] region, float feet)
+        {
+            int id = c.GetInstanceID();
+            if (!keptNear.TryGetValue(id, out var near))
+            {
+                if (!listed) List();
+                near = new List<MeshRenderer>();
+                Bounds b = c.bounds;
+                b.Expand(DrawPad * 2f);
+                foreach (var r in kept) if (r != null && r.bounds.Intersects(b)) near.Add(r);
+                keptNear[id] = near;
+            }
+            if (near.Count == 0) return false;
+            var planes = new Vector4[hole.Length + region.Length];
+            hole.CopyTo(planes, 0);
+            region.CopyTo(planes, hole.Length);
+            foreach (var r in near)
+                if (r != null && r.enabled && r.bounds.max.y > feet + FloorSkip && Touches(r.bounds, planes)) return true;
             return false;
         }
 
@@ -291,8 +329,9 @@ namespace ChessFight.PawnRush
             if (r == null || r.GetComponentInParent<Obstacle>() != null || r.GetComponentInParent<Rigidbody>() != null) return;
             if (r.GetComponentInParent<ICharacterDriver>() != null || r.GetComponentInParent<CourseEagleBird>() != null) return;
             if (r.GetComponent<ParticleSystem>() != null || !r.TryGetComponent(out MeshFilter mf) || mf.sharedMesh == null) return;
-            if (WalkedOn(r) || !Own(r.transform)) return;
-            drawn.Add(r);
+            if (!Own(r.transform)) return;
+            if (WalkedOn(r)) kept.Add(r);
+            else drawn.Add(r);
         }
 
         void List()
@@ -300,6 +339,8 @@ namespace ChessFight.PawnRush
             // (a breach before the slow gathering is through: the rest at once)
             StopAllCoroutines();
             drawn.Clear();
+            kept.Clear();
+            keptNear.Clear();
             listed = true;
             if (section != null) foreach (var r in section.GetComponentsInChildren<MeshRenderer>(false)) Take(r);
         }
