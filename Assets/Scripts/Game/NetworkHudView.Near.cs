@@ -205,8 +205,7 @@ namespace ChessFight.Game
             if (EnterDown)
             {
                 if (!Usable(nrPanel.Main)) return;
-                MenuSound.Play(MenuSound.Kind.Confirm);
-                PressDress();
+                PressDress();   // (its sound too)
                 return;
             }
             if (LegacyKeys.Down(KeyCode.Space) && LobbyStage.Current != null)
@@ -218,7 +217,7 @@ namespace ChessFight.Game
             }
             int by = LegacyKeys.Down(KeyCode.RightArrow) ? 1 : LegacyKeys.Down(KeyCode.LeftArrow) ? -1 : 0;
             if (by == 0) return;
-            MenuSound.Play(MenuSound.Kind.Piece);
+            MenuSound.Play(MenuSound.Kind.Item);
             StepNear(by);
         }
 

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>메뉴 소리 시안 고르기</title>
+<meta name="claude:search" content="게임 메뉴 소리 시안을 듣고 고르는 페이지. 스물세 가지 소리마다 시안 네다섯 개가 파형 버튼으로 놓여 있고, 누르면 들리고 골라진다. 고른 소리를 이어 들어 보고 번호를 한 번에 복사한다. 짙은 나무색 바탕에 금색 표시. UI sound picker, audition board.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#17100b;--band:#241910;--raise:#33241a;--ink:#f5ecdd;--soft:#c9b79c;--gold:#e6b85c;--red:#e0806c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+.band{padding-block:clamp(22px,3.4vw,40px);padding-inline:max(5vw,16px)}
+.in{max-width:1180px;margin:auto}
+h1,h2,h3{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.1}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px}h3{font-size:20px}
+p{margin:8px 0 0;max-width:68ch}.soft{color:var(--soft)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:6px}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.play{background:var(--gold);color:#1a110a}
+.row{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:10px 28px;padding-block:18px;border-top:1px solid #4a3627}
+.row p{margin-top:4px;font-size:14px;line-height:1.5}
+.takes{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;align-content:start}
+.take{background:var(--raise);padding:8px 10px;text-align:left;display:grid;gap:2px}
+.take svg{width:100%;height:30px;display:block}.take path{stroke:var(--soft);stroke-width:1.6;fill:none}
+.take b{font-size:16px}.take span{font-size:13px;color:var(--soft)}.take .warn{color:var(--red)}
+.take[aria-pressed=true]{background:var(--gold);color:#1a110a}
+.take[aria-pressed=true] span,.take[aria-pressed=true] .warn{color:#4a3208}.take[aria-pressed=true] path{stroke:#1a110a}
+.old[aria-pressed=false]{background:none;outline:1px solid #4a3627;outline-offset:-1px}
+.seq,.ref{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.seq button{background:var(--gold);color:#1a110a;padding:8px 16px;font-weight:700}
+.ref button{background:var(--raise);padding:8px 14px}
+#bar{position:fixed;inset:auto 0 0;background:#0e0906;padding:12px max(5vw,16px) calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;align-items:center;justify-content:space-between}
+#bar button{background:var(--gold);color:#1a110a;padding:8px 18px;font-weight:700;flex:none}
+#out{font-size:14px;color:var(--soft);user-select:all}
+@media(max-width:720px){.row{grid-template-columns:minmax(0,1fr)}#out{font-size:13px;max-height:44px;overflow:auto}}
+</style></head><body>
+<header class="band" style="background:var(--band)"><div class="in">
+<h1>메뉴 소리 시안 고르기</h1>
+<p>시안을 누르면 소리가 나고 그 번호가 골라집니다. 새로 고를 소리는 숫자 추천이, 나머지는 고르신 번호가 켜져 있습니다. 숫자 추천은 귀로 들은 것이 아니니 참고만 해 주세요.</p>
+<h2 style="margin-top:26px">고른 소리를 이어 듣기</h2>
+<p class="soft">게임의 연출 시간에 맞춰 이어집니다. 아래에서 번호를 바꾸면 여기서도 바뀝니다.</p>
+<div class="seq" id="seq"></div>
+<h3 style="margin-top:26px">비교용: 지금 게임에 있는 소리</h3>
+<div class="ref" id="ref"></div>
+</div></header>
+<main class="band"><div class="in" id="list"></div></main>
+<div id="bar"><div id="out"></div><button id="copy">번호 복사</button></div>
+<script>
+{
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i), KEY='menu-sound-drafts-r1184';
+let picks={}; try{picks=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+// Once: the picks in the game are the start, and the sound drafted again starts from its new takes.
+if(!picks.again2)picks={again2:1};
+if(!picks.again3){delete picks.hover;picks.again3=1}
+const pick=k=>D.sounds.some(s=>s.k===k&&s.takes[picks[k]-1])?picks[k]:D.sounds.find(s=>s.k===k).best;
+let ctx,live=[];const bufs={};
+const load=async n=>{if(!bufs[n]){const r=atob(D.wav[n]),a=new Uint8Array(r.length);for(let i=0;i<r.length;i++)a[i]=r.charCodeAt(i);bufs[n]=await ctx.decodeAudioData(a.buffer)}return bufs[n]};
+let turn=0;
+const play=async parts=>{
+  const mine=++turn;
+  ctx=ctx||new AudioContext();
+  if(ctx.state!=='running')await ctx.resume();
+  const b=await Promise.all(parts.map(p=>load(p[0])));
+  if(mine!==turn)return;
+  live.forEach(s=>{try{s.stop()}catch(e){}});live=[];
+  const t=ctx.currentTime+.04;
+  parts.forEach((p,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b[i];g.gain.value=p[2]??1;s.connect(g).connect(ctx.destination);s.start(t+p[1]);live.push(s)});
+};
+const say=()=>{$('out').textContent=D.sounds.map(s=>s.name+' '+pick(s.k)).join(', ')};
+const mark=()=>{document.querySelectorAll('.take').forEach(b=>b.setAttribute('aria-pressed',String(pick(b.dataset.k)===+b.dataset.n)));say()};
+$('seq').innerHTML=D.seqs.map((s,i)=>`<button data-i="${i}">${s.name}</button>`).join('');
+$('seq').onclick=e=>{const b=e.target.closest('button');if(b)play(D.seqs[b.dataset.i].parts.map(([k,t,g])=>[D.wav[k]?k:k+'_'+pick(k),t,g]))};
+$('ref').innerHTML=D.refs.map(r=>`<button data-w="${r.w}">${r.name}</button>`).join('');
+$('ref').onclick=e=>{const b=e.target.closest('button');if(b){const r=D.refs.find(r=>r.w===b.dataset.w);play([[r.w,0,r.g]])}};
+$('list').innerHTML=D.groups.map(g=>`<h2 style="margin:0 0 4px">${g.name}</h2><p class="soft" style="margin:0 0 14px">${g.note}</p>`+
+ D.sounds.filter(s=>s.g===g.id).map(s=>`<section class="row"><div><h3>${s.name}</h3><p class="soft">${s.where}</p></div><div class="takes">`+
+ s.takes.map((t,i)=>[t,i]).sort((a,b)=>(a[0].old?1:0)-(b[0].old?1:0)).map(([t,i])=>`<button class="take${t.old?' old':''}" data-k="${s.k}" data-n="${i+1}" aria-label="${s.name} ${i+1}번"><b>${i+1}번</b><svg viewBox="0 0 100 30" preserveAspectRatio="none"><path d="${t.w}" vector-effect="non-scaling-stroke"/></svg><span>${t.kind}</span><span>${t.len}초</span>${s.g===0&&s.best===i+1?'<span>숫자 추천</span>':''}${t.tag?`<span>${t.tag}</span>`:''}${t.flag?`<span class="warn">${t.flag}</span>`:''}</button>`).join('')+'</div></section>').join('')).join('<div style="height:44px"></div>');
+$('list').onclick=e=>{const b=e.target.closest('.take');if(!b)return;picks[b.dataset.k]=+b.dataset.n;try{localStorage.setItem(KEY,JSON.stringify(picks))}catch(x){}mark();play([[b.dataset.k+'_'+b.dataset.n,0]])};
+$('copy').onclick=async()=>{let ok=1;try{await navigator.clipboard.writeText($('out').textContent)}catch(e){ok=0}$('copy').textContent=ok?'복사했습니다':'글을 길게 눌러 복사';setTimeout(()=>$('copy').textContent='번호 복사',1800)};
+mark();
+}
+</script></body></html>

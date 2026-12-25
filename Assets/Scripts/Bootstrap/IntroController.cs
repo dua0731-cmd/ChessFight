@@ -95,7 +95,11 @@ namespace ChessFight.Game
             // A failed Steam start still continues: the lobby has the retry button.
             if (ready && armed && !SettingsWindow.IsOpen)
             {
-                if (Released(press)) leaveAt = Time.unscaledTime;
+                if (Released(press))
+                {
+                    leaveAt = Time.unscaledTime;
+                    MenuSound.Play(MenuSound.Kind.GameStart);   // R1184 (user 12-25): on the click itself, not as the pointer comes onto it
+                }
                 else if (Released(rename))
                 {
                     armed = false;
