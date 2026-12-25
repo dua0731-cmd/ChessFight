@@ -252,15 +252,24 @@ namespace ChessFight.PawnRush
         // of its end. (PC check 16: the observatory's lower balcony and floor lie 30.2 - 30.7 m from its way, 11 m under
         // it - no eagle came at all at 30 m.)
         const float OffWay = 45f;
+        // Out through the exit: in what is past it as wide and high as the court a mini-game is played in (R1178: the court
+        // stands on the exit, with no corridor between; 12-25, a bots' round: a pawn in it 14 - 22 m to the side of the
+        // exit, or up a mini-game's tower, still had an eagle, which followed it through the mini-game).
+        bool PastExit(Vector3 hips)
+        {
+            var exit = section.ExitWorld;
+            Vector3 x = Quaternion.Inverse(exit.rotation) * (hips - exit.position);
+            return x.z > -.5f && x.z < SectionCourt.Depth + 6f && Mathf.Abs(x.x) < SectionCourt.Half + 3f &&
+                   x.y > -4f && x.y < SectionCourt.WallTop + 6f;
+        }
+
         bool InSection(Vector3 hips, int route, out float s)
         {
             s = 0f;
             if (route >= ways.Count || ways[route].P.Count < 2 || !planner.InBounds(hips)) return false;
             var entry = section.EntryWorld;
             if ((Quaternion.Inverse(entry.rotation) * (hips - entry.position)).z < -.5f) return false;
-            var exit = section.ExitWorld;
-            Vector3 x = Quaternion.Inverse(exit.rotation) * (hips - exit.position);
-            if (x.z > -.5f && Mathf.Abs(x.x) < 14f && Mathf.Abs(x.y) < 7f) return false;
+            if (PastExit(hips)) return false;
             var way = ways[route];
             s = way.Nearest(hips, out float off);
             return off < OffWay && s < way.Length - 3f;
@@ -417,6 +426,9 @@ namespace ChessFight.PawnRush
             if (Gone(e.carry)) { Leave(e); return; }
             var way = ways[e.route];
             Vector3 hips = e.carry.HipsPosition;
+            // (12-25, a bots' round) its pawn has walked out through the exit without it (a bot never takes it): it goes,
+            // and does not follow the pawn into the mini-game. The PC that decides says so; another's goes when told.
+            if (authority && PastExit(hips)) { Leave(e); return; }
             if (e.age > dt * 1.5f) e.pawnVel = Vector3.Lerp(e.pawnVel, (hips - e.lastHips) / dt, 1f - Mathf.Exp(-8f * dt));
             e.lastHips = hips;
             // Along the way: a point a little ahead of where it is, toward its pawn's place on the way.

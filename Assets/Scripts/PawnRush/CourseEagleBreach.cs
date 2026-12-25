@@ -16,6 +16,10 @@ namespace ChessFight.PawnRush
     // cut); one carrying breaks what is in its riders' way all the same. What is drawn is cut only where the collider
     // broken was (not the stair beside a wall), a few each frame (PC check 17: up to 1.6 s in one frame).
     // Each PC breaks what its own eagles meet (the host's are what the pawns meet: it moves them).
+    // Only what is the section's own is broken (12-25, a bots' round on develop: an eagle that had followed a bot into the
+    // mini-game broke the team barrier at its exit; a barrier lets its own team through only by the colliders it held from
+    // its start, so the parts left were a wall to both teams, and pawns were shut in): nothing outside the section, nothing
+    // of a mini-game, of its court, of a team gate or barrier.
     public sealed class CourseEagleBreach : MonoBehaviour
     {
         /// <summary>The hole round a body that goes through (m, more than its own room on each side).</summary>
@@ -45,6 +49,7 @@ namespace ChessFight.PawnRush
         readonly List<MeshRenderer> drawn = new List<MeshRenderer>();
         readonly HashSet<int> skip = new HashSet<int>();
         readonly Dictionary<int, bool> seen = new Dictionary<int, bool>();   // collider: what is drawn on it can be cut
+        readonly Dictionary<int, bool> mine = new Dictionary<int, bool>();   // collider: the section's own, may be broken
         readonly Queue<(MeshRenderer r, Vector4[] planes)> cuts = new Queue<(MeshRenderer, Vector4[])>();
         readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
         bool listed;
@@ -79,6 +84,7 @@ namespace ChessFight.PawnRush
                 var c = hits[i];
                 if (c == null || !c.enabled || c is TerrainCollider || skip.Contains(c.GetInstanceID())) continue;
                 if (planner.Kind(c) == 0) continue;   // a trigger, what moves, a character, an eagle
+                if (!Mine(c)) { skip.Add(c.GetInstanceID()); continue; }
                 if (c.bounds.max.y <= feet + FloorSkip) continue;   // its floor
                 if (WalkedOn(c)) { skip.Add(c.GetInstanceID()); continue; }
                 if (!mustPass && !Drawable(c)) continue;
@@ -113,6 +119,30 @@ namespace ChessFight.PawnRush
             var t = r.transform;
             for (int up = 0; up < 3 && t != null; up++, t = t.parent)
                 if (WalkedOn(t.name)) return true;
+            return false;
+        }
+
+        bool Mine(Collider c)
+        {
+            int id = c.GetInstanceID();
+            if (mine.TryGetValue(id, out bool ok)) return ok;
+            ok = Own(c.transform);
+            mine[id] = ok;
+            return ok;
+        }
+
+        // Under the section, and not a mini-game's (what decides who goes on: a team gate, a barrier, the mini-game, its
+        // court - in a round the court stands under the mini-game, in a section on its own under the section).
+        bool Own(Transform t)
+        {
+            if (section == null) return false;
+            for (; t != null; t = t.parent)
+            {
+                if (t == section) return true;
+                if (t.name.StartsWith(SectionCourt.HolderName, System.StringComparison.Ordinal)) return false;
+                if (t.GetComponent<TeamBarrier>() != null || t.GetComponent<TeamGate>() != null ||
+                    t.GetComponent<MiniGameSection>() != null || t.GetComponent<SectionCourtDock>() != null) return false;
+            }
             return false;
         }
 
@@ -261,7 +291,7 @@ namespace ChessFight.PawnRush
             if (r == null || r.GetComponentInParent<Obstacle>() != null || r.GetComponentInParent<Rigidbody>() != null) return;
             if (r.GetComponentInParent<ICharacterDriver>() != null || r.GetComponentInParent<CourseEagleBird>() != null) return;
             if (r.GetComponent<ParticleSystem>() != null || !r.TryGetComponent(out MeshFilter mf) || mf.sharedMesh == null) return;
-            if (WalkedOn(r)) return;
+            if (WalkedOn(r) || !Own(r.transform)) return;
             drawn.Add(r);
         }
 

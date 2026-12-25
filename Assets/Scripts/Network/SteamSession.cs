@@ -438,7 +438,10 @@ namespace ChessFight.Network
         //      only what is drawn so it can be cut, and goes straight in only after a search found nothing. No packet changed.
         // v109 (R1131 (13), 2026-12-25): the course eagle breaks no "walk" (a roof walk) nor draws cut what is walked on, and an
         //      eagle coming for a walking pawn goes on straight past a way gone stale. No packet changed.
-        public const string Protocol = "chessfight.dua0731.network.v109";
+        // v110 (R1131 (14), 2026-12-25): the course eagle breaks only what is its section's own (never a mini-game's, its
+        //      court's, a team gate or barrier), and an eagle coming for a pawn goes once the pawn is out through the exit.
+        //      No packet changed.
+        public const string Protocol = "chessfight.dua0731.network.v110";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
