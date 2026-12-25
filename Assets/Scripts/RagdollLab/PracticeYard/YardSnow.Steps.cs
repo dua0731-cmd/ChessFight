@@ -85,7 +85,7 @@ namespace ChessFight.RagdollLab
                 if (voice != null) stepVoices.Add(voice);
             }
             PawnRushStepSfx.Soft = this;
-            if (stepVoices.Count == 0) return;
+            if (stepVoices.Count == 0 && HeardForFilm == null) return;
             const int rate = 32000;
             var dice = new System.Random(1225);
             for (int i = 0; i < StepTakes; i++)
@@ -431,13 +431,17 @@ namespace ChessFight.RagdollLab
 
         void StepSound(RagdollPawn pawn, Vector3 at, float fast, float loud, bool mine)
         {
-            if (stepVoices.Count == 0 || Away(at) > HeardWithin) return;
+            if (stepVoices.Count == 0 && HeardForFilm == null || Away(at) > HeardWithin) return;
             var takes = fast > 1.7f ? running : walking;
             lastTake = (lastTake + Random.Range(1, StepTakes)) % StepTakes;   // never the same one twice
+            float pitch = Pitch(pawn) * Random.Range(0.94f, 1.06f);
+            loud *= (mine ? MyStep : TheirStep) * Mathf.Lerp(0.8f, 1.1f, Mathf.InverseLerp(0.8f, 3.6f, fast));
+            HeardForFilm?.Invoke(takes[lastTake].name, at, loud, pitch, new Vector2(2.5f, HeardWithin));
+            if (stepVoices.Count == 0) return;
             var voice = stepVoices[nextStepVoice++ % stepVoices.Count];
             voice.transform.position = at;
-            voice.pitch = Pitch(pawn) * Random.Range(0.94f, 1.06f);
-            voice.PlayOneShot(takes[lastTake], (mine ? MyStep : TheirStep) * loud * Mathf.Lerp(0.8f, 1.1f, Mathf.InverseLerp(0.8f, 3.6f, fast)) * GameSettings.Effects);
+            voice.pitch = pitch;
+            voice.PlayOneShot(takes[lastTake], loud * GameSettings.Effects);
         }
     }
 }

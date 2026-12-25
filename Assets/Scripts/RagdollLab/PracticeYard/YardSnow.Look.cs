@@ -96,7 +96,7 @@ namespace ChessFight.RagdollLab
                 var voice = YardEffects.Voice(transform, "Snow sound", 3.5f, 30f);
                 if (voice != null) voices.Add(voice);
             }
-            if (voices.Count > 0) BuildSounds();
+            if (voices.Count > 0 || HeardForFilm != null) BuildSounds();
             BuildSight();
             BuildSteps();
             BuildWeather();
@@ -746,8 +746,13 @@ namespace ChessFight.RagdollLab
 
         // ------------------------------------------------------------------ sounds
 
+        /// <summary>For the film (YardSnowFilm): which sound of the snow began where, how loud and how high, and from how near to how
+        /// far it is heard (m). Its pictures are taken without any sound, and this is mixed to them afterwards.</summary>
+        public static Action<string, Vector3, float, float, Vector2> HeardForFilm;
+
         void Sound(AudioClip clip, Vector3 at, float loud, float pitch)
         {
+            if (clip != null) HeardForFilm?.Invoke(clip.name, at, loud, pitch, new Vector2(3.5f, 30f));
             if (clip == null || voices.Count == 0) return;
             var voice = voices[nextVoice++ % voices.Count];
             voice.transform.position = at;

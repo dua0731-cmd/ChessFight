@@ -36,7 +36,7 @@ namespace ChessFight.RagdollLab
         {
             gustAt = Time.time + Random.Range(5f, 9f);
             windVoice = YardEffects.Voice(transform, "Wind over the snow", 12f, 60f);
-            if (windVoice == null) return;
+            if (windVoice == null && HeardForFilm == null) return;
             const int rate = 22050;
             windClip = Own(YardEffects.Clip("Wind over the snow", YardSnowSounds.Gust(rate, GustLasts + 0.8f, new System.Random(1226)), rate));
         }
@@ -95,6 +95,7 @@ namespace ChessFight.RagdollLab
             if (!blowing)
             {
                 blowing = true;
+                if (windClip != null) HeardForFilm?.Invoke(windClip.name, heard, 0.16f, 1f, new Vector2(12f, 60f));
                 if (windVoice != null && windClip != null)
                 {
                     windVoice.transform.position = heard;

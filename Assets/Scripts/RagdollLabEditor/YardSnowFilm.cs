@@ -72,6 +72,7 @@ namespace ChessFight.RagdollLab.Editor
         static YardSnowFilm()
         {
             EditorApplication.playModeStateChanged += OnPlayMode;
+            if (SessionState.GetBool(ActiveKey, false)) YardSnow.HeardForFilm = Hear;   // (before the yard is built, which asks for it)
             if (SessionState.GetBool(ExitKey, false) && !EditorApplication.isPlayingOrWillChangePlaymode)
                 EditorApplication.delayCall += CompleteExit;
         }
@@ -149,11 +150,24 @@ namespace ChessFight.RagdollLab.Editor
             EditorApplication.update += Tick;
         }
 
+        // What is heard while a cut is on, with the film's own time (s): name, loudness and side for the camera that films (-1 left ..
+        // 1 right), and pitch. The films have no sound; this list beside them says what to mix to them.
+        static void Hear(string sound, Vector3 at, float loud, float pitch, Vector2 within)
+        {
+            if (film == null || now == null || !now.shown || now.every > 1) return;
+            Vector3 there = view.transform.InverseTransformPoint(at);
+            loud *= Mathf.Lerp(1f, 1f - Mathf.InverseLerp(within.x, within.y, there.magnitude), .9f);
+            float side = there.x / Mathf.Max(1f, there.magnitude);
+            string numbers = string.Format(CultureInfo.InvariantCulture, "{0:0.000}\t{1:0.000}\t{2:0.000}\t{3:0.000}\t", frames / (double)Fps, loud, side, pitch);
+            File.AppendAllText(Path.Combine(Folder, film + ".sounds.txt"), numbers + sound + "\n");
+        }
+
         // From now on the pictures go to this file.
         static void OpenFilm(string name)
         {
             CloseFilm();
             film = name;
+            File.WriteAllText(Path.Combine(Folder, film + ".sounds.txt"), "");
             var h264 = new H264EncoderAttributes { gopSize = Fps, numConsecutiveBFrames = 2, profile = VideoEncodingProfile.H264High };
             encoder = new MediaEncoder(Path.Combine(Folder, film), new VideoTrackEncoderAttributes(h264)
             {
