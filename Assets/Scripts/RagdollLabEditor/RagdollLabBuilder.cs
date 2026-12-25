@@ -404,6 +404,7 @@ namespace ChessFight.RagdollLab.Editor
                 var skinned = Object.Instantiate(source);
                 skinned.name = "PawnSkinned";
                 skinned.boneWeights = weights;
+                PawnLegs.TakeOff(skinned, skin.bones);
                 skinned = SaveAsset(skinned, GeneratedDir + "/PawnSkinned.asset");
                 skin.sharedMesh = skinned;
                 skin.sharedMaterial = materials.pawnP1;

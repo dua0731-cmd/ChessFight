@@ -1,0 +1,54 @@
+Royal Chapel bot test (R1131): ragdoll pawns cross the chapel from the entry to the gate in Play Mode (2026-12-24 05:20).
+Bot proxies: not people, not online, not verification.
+4 run(s), 3 bots, seed 7, from CP3, each run at most 40 s
+checkpoints CP0 CP1 CP2 CP3 CP4 CP5 CP6 CP7 CP8
+Run 1 started (clock 2.0, seed 7: shutters 3+, score 3, votives 0, tunes 5/0/3)
+Run 1: 0 of 3 through, 
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+Run 2 started (clock 45.6, seed 8: shutters 0-, score 0, votives 7, tunes 4/7/2)
+Run 2: 0 of 3 through, 
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+Run 3 started (clock 87.7, seed 9: shutters 2-, score 0, votives 4, tunes 7/2/5)
+Run 3: 0 of 3 through, 
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+Run 4 started (clock 131.5, seed 10: shutters 0-, score 0, votives 0, tunes 3/6/1)
+Run 4: 0 of 3 through, 
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+
+RESULTS: 4 run(s) x 3 bots, seed 10, from CP3
+  all        through 0/12, falls 0.3, hits 0.3, downs 0.0, stuck 0, flung 0
+  Run        through 0/4, falls 0.5, hits 0.5, downs 0.0, stuck 0, flung 0
+  Sprint     through 0/4, falls 0.0, hits 0.0, downs 0.0, stuck 0, flung 0
+  Careful    through 0/4, falls 0.3, hits 0.3, downs 0.0, stuck 0, flung 0
+Checkpoints reached (seconds after the start: first / median / last of a run, the runs' means; how many got there):
+  CP4: 17.4 / 18.6 / 21.3 (12 of 12)
+  CP5: 26.8 / 28.0 / 30.5 (11 of 12)
+  CP6: 36.5 / 38.1 / 38.7 (5 of 12)
+Beats (those who were there: median seconds in it, falls in all):
+  오르간 1막 · 건반 세 단: 12 there, median 19.8 s (16.9-26.7), falls 0
+  오르간 2막 · 나팔관: 12 there, median 7.2 s (6.1-9.2), falls 3
+  서쪽 회랑: 11 there, median 9.0 s (3.6-15.3), falls 0
+  장미창 빛다리: 8 there, median 6.1 s (0.2-11.5), falls 0
+Waits (mean seconds of those who waited there): keys 1 (before) 0.5 (9), keys 1 (riding) 1.6 (12), keys 2 (before) 0.4 (10), keys 2 (riding) 1.4 (12), keys 3 (before) 0.6 (12), keys 3 (riding) 1.2 (12), light (on it) 5.1 (11), trumpets (ledge) 0.4 (4), trumpets (on one) 1.1 (8)
+Devices, the last run's: the font threw 0 up its jet; drums turned 0/0/0 (ejected 0); the votive glasses threw 0, the trumpets 3, the cradle 0 and missed 0
+Falls: 3
+  1 x 오르간 2막 · 나팔관 | kill volume | after a hit by trumpets | Careful
+  1 x 오르간 2막 · 나팔관 | kill volume | by itself | Run
+  1 x 오르간 2막 · 나팔관 | kill volume | after a hit by trumpets | Run
+Hits: trumpets 3
+Thrown faster than 16.0 m/s: 0
+Anomalies: 12
+  run 1 bot 1 Run at 40.0 s: never finished at (-14.2 7.6 68.0), step Light 0, 장미창 빛다리
+  run 1 bot 2 Sprint at 40.0 s: never finished at (-11.9 7.7 72.0), step Light 0, 장미창 빛다리
+  run 1 bot 3 Careful at 40.0 s: never finished at (-14.7 7.7 68.4), step Light 0, 장미창 빛다리
+  run 2 bot 1 Run at 40.0 s: never finished at (-4.8 7.6 69.0), step Light 0, 장미창 빛다리
+  run 2 bot 2 Sprint at 40.0 s: never finished at (-9.7 7.7 65.0), step Light 0, 장미창 빛다리
+  run 2 bot 3 Careful at 40.0 s: never finished at (-26.8 7.7 59.5), step Light 0, 서쪽 회랑
+  run 3 bot 1 Run at 40.0 s: never finished at (-25.9 6.0 79.3), step Trumpets 0, 오르간 2막 · 나팔관
+  run 3 bot 2 Sprint at 40.0 s: never finished at (-26.9 7.7 59.3), step Light 0, 서쪽 회랑
+  run 3 bot 3 Careful at 40.0 s: never finished at (-24.6 7.6 58.4), step Light 0, 장미창 빛다리
+  run 4 bot 1 Run at 40.0 s: never finished at (-19.9 7.6 60.3), step Light 0, 장미창 빛다리
+  run 4 bot 2 Sprint at 40.0 s: never finished at (-26.8 7.7 56.2), step Light 0, 서쪽 회랑
+  run 4 bot 3 Careful at 40.0 s: never finished at (-20.5 7.6 57.8), step Light 0, 장미창 빛다리
+Bot test result: DONE (bot proxies)
+(171.5 s of the game in 19.6 s)
