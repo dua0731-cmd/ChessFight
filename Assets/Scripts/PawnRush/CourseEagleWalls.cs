@@ -124,12 +124,9 @@ namespace ChessFight.PawnRush
             float began = Time.realtimeSinceStartup;
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var stage = System.Diagnostics.Stopwatch.StartNew();
-            bool Spent()
-            {
-                if (hurry || clock.Elapsed.TotalMilliseconds < SliceMs) return false;
-                clock.Restart();
-                return true;
-            }
+            // (PC check 14: the stables' walls 41 s, the flag yard's 60 s, of which work under 0.3 s - the slice's clock ran on
+            // through the frame given back, so each frame after took one model: it starts again as the work does)
+            bool Spent() => !hurry && clock.Elapsed.TotalMilliseconds >= SliceMs;
             // (PC check 13: the stables' walls took 17.8 s, 1217 shells, the flag yard's 7.7 s) what each part takes, said in the log
             double choosing = 0, checking = 0, bakingMs = 0, making = 0;
             var chosen = new List<(Renderer, Mesh)>();
@@ -138,12 +135,12 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < all.Length; i++)
             {
                 Take(all[i], lods, chosen);
-                if (Spent()) { choosing += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); }
+                if (Spent()) { choosing += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); clock.Restart(); }
             }
             foreach (var r in section.GetComponentsInChildren<SkinnedMeshRenderer>(false))
             {
                 TakeSkinned(r, chosen);
-                if (Spent()) { choosing += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); }
+                if (Spent()) { choosing += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); clock.Restart(); }
             }
             choosing += stage.Elapsed.TotalMilliseconds;
             stage.Restart();
@@ -163,7 +160,7 @@ namespace ChessFight.PawnRush
                 if (!ok) continue;
                 if (Flush(r)) { Flushed++; continue; }
                 keep.Add((r, mesh, MayBreak(r, named, hinted)));
-                if (Spent()) { checking += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); }
+                if (Spent()) { checking += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); clock.Restart(); }
             }
             checking += stage.Elapsed.TotalMilliseconds;
             stage.Restart();
@@ -181,6 +178,7 @@ namespace ChessFight.PawnRush
                 try
                 {
                     while (!hurry && !job.IsCompleted) yield return null;
+                    clock.Restart();
                 }
                 finally
                 {
@@ -200,7 +198,9 @@ namespace ChessFight.PawnRush
                     var go = new GameObject(r.name);
                     SceneManager.MoveGameObjectToScene(go, scene);
                     go.transform.SetPositionAndRotation(t.position, t.rotation);
-                    go.transform.localScale = t.lossyScale;
+                    // (PC check 14: a skinned model's pose is baked with its scale in it already - scaled again, the banquet
+                    // hall's banners stood at y 388 and blocked its whole way, the library's giants at y 1003)
+                    go.transform.localScale = posed.Contains(mesh) ? Vector3.one : t.lossyScale;
                     var c = go.AddComponent<MeshCollider>();
                     c.sharedMesh = mesh;
                     int id = c.GetInstanceID();
@@ -208,7 +208,7 @@ namespace ChessFight.PawnRush
                     sources[id] = r;
                     if (mayBreak) Breakables++;
                     made.Add(go);
-                    if (Spent()) { making += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); }
+                    if (Spent()) { making += stage.Elapsed.TotalMilliseconds; yield return null; stage.Restart(); clock.Restart(); }
                 }
                 Physics.SyncTransforms();
             }
@@ -240,6 +240,7 @@ namespace ChessFight.PawnRush
             made.Clear();
             foreach (var pose in poses) if (pose != null) Destroy(pose);
             poses.Clear();
+            posed.Clear();
         }
 
         // ------------------------------------------------------------------ what the planner asks
@@ -361,6 +362,7 @@ namespace ChessFight.PawnRush
         // that stays where it is; one moved by a device or thrown about is left out as ever).
         const float SkinnedMin = 6f;
         readonly List<Mesh> poses = new List<Mesh>();
+        readonly HashSet<Mesh> posed = new HashSet<Mesh>();
 
         void TakeSkinned(SkinnedMeshRenderer r, List<(Renderer, Mesh)> into)
         {
@@ -371,6 +373,7 @@ namespace ChessFight.PawnRush
             var pose = new Mesh { name = r.name + " (eagle walls pose)" };
             r.BakeMesh(pose);
             poses.Add(pose);
+            posed.Add(pose);
             if (!Eligible(r, pose, true)) return;
             into.Add((r, pose));
         }

@@ -54,6 +54,8 @@ namespace ChessFight.PawnRush
         /// <summary>A leg is taken within this of its middle; another pawn may take the other leg this long into a carry;
         /// eagles keep this far apart; a smash goes off this near (m, s).</summary>
         const float Reach = 1.3f, BoardLate = .8f, Apart = 3f, SmashReach = 4.5f, GrabFlat = 1.2f;
+        /// <summary>How much farther the legs are taken from while the eagle hovers beside its pawn, not over it (m).</summary>
+        const float SideReach = 1.8f;
         /// <summary>The room an eagle flying alone needs under its middle (its legs).</summary>
         const float AloneDepth = CourseEaglePlanner.AloneDepth;
         /// <summary>(12-24, the user: "나한테 올 때 길찾기 ai를 넣어서 버그 없이 잘 오도록") A fetch's searched way: asked again
@@ -564,6 +566,10 @@ namespace ChessFight.PawnRush
         // (a little forgiving: the hands do not always close round a thin moving leg).
         void TakeLegs(Eagle e)
         {
+            // (PC check 14, F2: under eaves, in a narrow aisle the eagle hovers beside its pawn - no room over it even with its
+            // wings drawn in - 2 - 3 m off and 2.2 - 3.5 m up; a pawn standing there reached for legs it could not touch, one
+            // walking under them got them.) Beside it, a pawn holding the grab is taken from as far again.
+            float side = e.doing == Doing.Fetching && e.wantOk && !e.aimTrack ? SideReach : 0f;
             foreach (bool left in Legs)
             {
                 if (e.riders.Count >= MaxRiders) return;
@@ -572,7 +578,7 @@ namespace ChessFight.PawnRush
                 if (taken) continue;
                 var leg = e.bird.Leg(left);
                 Vector3 grip = leg.position + Vector3.down * (CourseEagleBird.LegReach * .5f);
-                var near = YardKit.CharactersNear(grip, Reach);
+                var near = YardKit.CharactersNear(grip, Reach + side);
                 for (int k = 0; k < near.Count; k++)
                 {
                     var driver = near[k];
@@ -589,7 +595,7 @@ namespace ChessFight.PawnRush
                         flat.y = 0f;
                         // (12-24, the team's play: "언제는 독수리가 잡히고 언제는 안잡힘") a little more forgiving: the eagle sways over
                         // a pawn that walks, and a pawn reaching up from a step or a jump is lower or higher than one standing
-                        if (flat.magnitude > GrabFlat || foot.y - hips.y > 2.1f || foot.y - hips.y < -.4f) continue;
+                        if (flat.magnitude > GrabFlat + side || foot.y - hips.y > 2.1f + side || foot.y - hips.y < -.4f) continue;
                     }
                     Board(e, carry, c.GetComponentInParent<IHangPose>(), driver, left);
                     break;
