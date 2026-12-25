@@ -8,6 +8,7 @@ Stones are laid by wall.lay: whole stones of the generated wall, never stretched
 import arch as A
 import numpy as np
 import parts as K
+import paving as V
 import soup as S
 import tower as T
 import wall as W
@@ -470,61 +471,25 @@ class Mason:
         return joined(out + [self.merlon(q, y).slab(0, x0, x1) for q in merlons])
 
 
-def flat(x0, x1, z0, z1, y, tile):
-    """a floor (slabs): a rectangle at height y, in game coordinates; its picture repeats every `tile` metres"""
-    P = np.array([(x0, y, -z0), (x1, y, -z0), (x1, y, -z1), (x0, y, -z1)], np.float32)
-    uv = P[:, [0, 2]] * np.array([1, -1], np.float32) / tile
-    t = np.array([(0, 1, 2), (0, 2, 3)])
-    s = S.Soup(P[t], np.broadcast_to(np.array([0, 1, 0], np.float32), (2, 3, 3)).copy(), uv[t].astype(np.float32))
-    return joined([s, *(edged(P[i], P[(i + 1) % 4], 1 / tile) for i in range(4))])
+def walk(p, q, y, bent=0):
+    """the floor of a wall's walk, its rows across it. bent: which end (-1, 1) turns into a round tower: from there on its edge keeps inside that tower"""
+    length, _ = along(p, q)
+    foot = PARAPET - 0.1  # whole stones begin at the parapet's foot; under it a strip of their own, seen where there is no parapet
+    s = joined([V.floor(0.0, length, a, b, y, north=True) for a, b in ((0.35, foot), (foot, THICK))])
+    if bent:
+        end = LEAN if bent < 0 else length - LEAN
+        s = joined([s.cut(0, end, -bent), s.cut(0, end, bent).cut(2, -PARAPET + 0.15, -1)])
+    return stand(s, p, q)
 
 
-def edged(p, q, k, deep=0.14):
-    """the side of a floor's slabs from p to q (the floor lies to the left), so that nobody sees under them through the joints of the stones before them. k: its
-    picture's size, per metre"""
-    d = np.array([0, deep, 0], np.float32)
-    n = np.cross(q - p, d)
-    long = np.linalg.norm(q - p)
-    t = np.array([(0, 2, 1), (0, 3, 2)])
-    P, uv = np.stack([p, q, q - d, p - d]), np.array([(0, 0), (long, 0), (long, deep), (0, deep)], np.float32) * k + np.float32([0, 0.1])
-    s = S.Soup(P[t], np.broadcast_to((n / np.linalg.norm(n)).astype(np.float32), (2, 3, 3)).copy(), uv[t].astype(np.float32))
-    return s if np.dot(np.cross(s.P[0, 1] - s.P[0, 0], s.P[0, 2] - s.P[0, 0]), n) > 0 else S.Soup(s.P[:, ::-1], s.N, s.UV[:, ::-1])
-
-
-# whole stones of the slabs' picture (x0, x1, y0, y1 in parts of it, y down), one for every square of the drill square
-STONES = [(0.152, 0.722, 0.003, 0.192), (0.309, 0.783, 0.201, 0.392), (0.121, 0.576, 0.401, 0.592), (0.294, 0.724, 0.601, 0.793), (0.501, 0.905, 0.802, 0.993)]
-
-
-def board(y=W2 + 0.012, n=9, size=3.6, x0=-16.2, z0=54.3, rim=0.12):
-    """the drill square: every square one whole stone of the picture, its rounded edge kept `rim` wide -> [("board light", soup), ("board dark", soup)]"""
+def board(y=W2 + 0.012, n=9, size=3.6, x0=-16.2, z0=54.3):
+    """the drill square, every square of a few large stones -> [("board light", soup), ("board dark", soup)]"""
     rng = np.random.default_rng(4)
     out = {"board light": [], "board dark": []}
     for c in range(n):
         for r in range(n):
-            a, b, u, v = STONES[int(rng.integers(len(STONES)))]
-            fx, fy = (rng.integers(2, size=2) * 2 - 1).tolist()
-            e = 0.011  # the stone's rounded edge in the picture
-            X, Z = x0 + c * size + np.array([0, rim, size - rim, size]), z0 + r * size + np.array([0, rim, size - rim, size])
-            U, V = np.array([a, a + e, b - e, b])[::fx], 1 - np.array([u, u + e, v - e, v])[::fy]
-            for i in range(3):
-                for j in range(3):
-                    P = np.array([(X[i], y, -Z[j]), (X[i + 1], y, -Z[j]), (X[i + 1], y, -Z[j + 1]), (X[i], y, -Z[j + 1])], np.float32)
-                    uv = np.array([(U[i], V[j]), (U[i + 1], V[j]), (U[i + 1], V[j + 1]), (U[i], V[j + 1])], np.float32)
-                    t = np.array([(0, 1, 2), (0, 2, 3)])
-                    up = np.broadcast_to(np.array([0, 1, 0], np.float32), (2, 3, 3)).copy()
-                    out["board dark" if (c + r) % 2 == 0 else "board light"].append(S.Soup(P[t], up, uv[t]))
+            out["board dark" if (c + r) % 2 == 0 else "board light"].append(V.square(x0 + c * size, z0 + r * size, size, y, rng))
     return [(k, joined(v)) for k, v in out.items()]
-
-
-def walk(p, q, y, in0=PARAPET, in1=THICK, tile=4.0, bent=0):
-    """the slabs of a wall's walk, along it. bent: which end (-1, 1) turns into a round tower: from there on its edge keeps inside that tower"""
-    length, _ = along(p, q)
-    a, b = LEAN if bent < 0 else 0.0, length - LEAN if bent > 0 else length
-    parts = []
-    for x0, x1, near in ((a, b, in0), (0.0, a, in0 + 1.0), (b, length, in0 + 1.0)):
-        if x1 > x0:
-            parts.append(flat(x0, x1, near, in1, y, tile))
-    return stand(joined(parts), p, q)
 
 
 def backing(length, y0, y1, deep=0.5, corners=(False, False)):
@@ -631,7 +596,7 @@ class Castle:
         for a, b in doors:
             self.add(name, "wall", stand(m.edge(a - ON, b + ON, floor, whole=True), p, q))  # into the stones that end the parapet there
         # it runs on under the parapet; at a corner two walks lie over each other, one a finger lower
-        self.add(name + " walk", "slabs", walk(p, q, floor + (0.0 if "wing" in name else 0.01), 0.35, bent=bent))
+        self.add(name + " walk", "floor", walk(p, q, floor + (0.0 if "wing" in name else 0.01), bent))
         deep = 0.62 if high else 0.5
         c, d = min(0.0, 0.3 - reach[0]), length + max(0.0, reach[1] - 0.3)  # behind what runs on, too
         self.add(name + " back", "dark", put(moved(backing(d - c, bottom - 1, floor + 0.9 if not gap else floor - 0.1, deep), c)))
@@ -731,8 +696,8 @@ class Castle:
                 self.add("gate passage gate", "gate", stand(joined([ring, gate.grating()]), a, b))
             self.add("gate passage", "wall", stand(joined([foot, s]), a, b))
             self.add("gate passage back", "dark", stand(dark, a, b))
-        self.add("gate passage floor", "slabs", flat(0.1, 14.9, 15.0, 17.0, 0.03, 4.0))  # before the wall no wider than the gate block
-        self.add("gate passage floor", "slabs", flat(-0.3, 15.3, 17.0, 27.3, 0.03, 4.0))
+        s = V.floor(-0.3, 15.3, 15.0, 27.3, 0.03)
+        self.add("gate passage floor", "floor", joined([s.cut(2, -17.0, -1), s.cut(2, -17.0, 1).slab(0, 0.1, 14.9)]))  # before the wall no wider than the gate
         if self.gate is not None:  # its back reaches into the wall; what stands in there goes, or it would show through the closed gate's bars
             g = joined([self.gate.cut(2, -11.85, 1), self.gate.cut(2, -11.85, -1).cut(1, W1 - 0.1, 1)])
             c = g.P.mean(1)
@@ -775,7 +740,7 @@ class Castle:
                 self.add("great tower", "wall", put(m.edge(a - ON, b + ON, W2 - 0.05, whole=True)))
                 u, v = GREAT_WAYS[f]
                 x = (x1 - rim - 0.1, x1 + 0.9) if f == "E" else (x0 - 0.9, x0 + rim + 0.1)
-                self.add("great tower ways", "slabs", flat(*x, u - 0.1, v + 0.1, W2 - 0.015, 4.0))  # a finger under the wall's own walk
+                self.add("great tower ways", "floor", V.floor(*x, u - 0.1, v + 0.1, W2 - 0.015, north=True))  # a finger under the wall's own walk
             for a, b in ways:
                 c = (a == 0.0, b == length)
                 e = [(0.45 if q else 0.03) for q in c]
@@ -800,7 +765,7 @@ class Castle:
             self.post("great tower", x, z, sx, sz, low, low + COLLAR - 0.04)
         x, a, b = x1 - rim, z0 + rim, z1 - rim  # between the drill square and the parapet's foot
         for q in ((-x - 0.5, x + 0.5, a - 0.5, a + 0.2), (-x - 0.5, x + 0.5, b - 0.2, b + 0.5), (-x - 0.5, 0.2 - x, a, b), (x - 0.2, x + 0.5, a, b)):
-            self.add("great tower ways", "slabs", flat(*q, W2 - 0.04, 4.0))
+            self.add("great tower ways", "floor", V.floor(*q, W2 - 0.04, north=q[1] - q[0] < 1.0))
 
     def house(self):
         x0, x1, z0, z1 = HOUSE
@@ -843,9 +808,9 @@ class Castle:
         for x, z, sx, sz in ((x1, z1, 1, 1), (x0, z1, -1, 1)):
             self.post("gatehouse top", x, z, sx, sz, low, ROOF + SILL - LIP - 0.04)
         turn = z0 + LEAN  # south of here the round towers stand in front of the sides
-        self.add("gatehouse roof", "slabs", flat(x0 + 0.35, x1 - 0.35, turn, z1 - 0.35, ROOF + 0.02, 4.0))
-        self.add("gatehouse roof", "slabs", flat(x0 + 1.4, x1 - 1.4, z0 + 0.35, turn, ROOF + 0.02, 4.0))
-        self.add("gatehouse roof", "slabs", flat(-BRIDGE - 0.5, BRIDGE + 0.5, z1 - 0.35, z1 + 0.03, ROOF + 0.02, 4.0))  # the way to the bridge
+        s = V.floor(x0 + 0.35, x1 - 0.35, z0 + 0.35, z1 - 0.35, ROOF + 0.02)
+        self.add("gatehouse roof", "floor", joined([s.cut(2, -turn, -1), s.cut(2, -turn, 1).slab(0, x0 + 1.4, x1 - 1.4)]))
+        self.add("gatehouse roof", "floor", V.floor(-BRIDGE - 0.5, BRIDGE + 0.5, z1 - 0.35, z1 + 0.03, ROOF))  # beside the bridge's own floor
         for i, (x, z, r, top, foot) in enumerate(HOUSE_TOWERS):
             self.round("gatehouse tower %d" % (i + 1), x, z, r, top, foot, 81 + i, close=(12.0, 99.0))
 
@@ -882,8 +847,8 @@ class Castle:
                 long, m.close = np.hypot(*np.diff(line, axis=0).T).sum(), (-99.0, 99.0)
                 row = larger(m.row("courses", 0, long / n, 0, COURSE), n)
                 self.add("keep way", "wall", put(A.lined(row, line, z0, FACE * n, self.kit.plain)))
-        self.add("keep walk", "slabs", flat(-w, w, z + 0.6, rear - 0.35, floor + 0.01, 4.0))
-        self.add("keep walk", "slabs", flat(1.0 - w, w - 1.0, rear - 0.5, rear + 4.2, ROOF - 0.06, 4.0))  # beside the way, as far as the rock behind it
+        self.add("keep walk", "floor", V.floor(-w, w, z + 0.6, rear - 0.35, floor + 0.01))
+        self.add("keep walk", "floor", V.floor(1.0 - w, w - 1.0, rear - 0.5, rear + 4.2, ROOF - 0.06))  # beside the way, as far as the rock behind it
         for i, (x, zt, r, top, low) in enumerate(KEEP_TOWERS):
             self.round("keep tower %d" % (i + 1), x, zt, r, top, low, 191 + i, close=(26.0, 99.0))
         # the bridge: its two sides with a roll as the floor's edge, the railings, which stand outside the walk, the piers
@@ -897,7 +862,7 @@ class Castle:
             s = joined(ends + [m.row("courses", -on, d + on, ROOF - 1.5, 1.5 - COLLAR), m.edge(-on, d + on, ROOF), m.rail(u, v, ROOF, 1.2, deep)])
             self.add("keep bridge", "wall", stand(s, a, b))
         self.add("keep bridge", "wall", core((0.5 - x, ROOF - 1.47, -zs[1] - 0.3), (x - 0.5, ROOF - 0.03, 0.3 - zs[0]), self.kit.plain))  # joints, underside
-        self.add("keep bridge walk", "slabs", flat(0.25 - x, x - 0.25, zs[0], zs[1] + 3.0, ROOF + 0.015, 4.0))
+        self.add("keep bridge walk", "floor", V.floor(0.25 - x, x - 0.25, zs[0] - 0.35, zs[1] + 3.0, ROOF + 0.015))
         for k, zp in enumerate(np.arange(zs[0] + 6.0, zs[1] - 3.0, 9.0)):
             self.box("keep bridge pier %d" % (k + 1), -BRIDGE + 0.1, BRIDGE - 0.1, zp - 1.4, zp + 1.4, BAILEY, ROOF - 1.4, 111 + 4 * k, high=False)
 
@@ -915,7 +880,7 @@ class Castle:
             left = face == "W"  # its free end, toward the next section, lies to its left
             merlon = 3.48 if left else length - 3.48  # as far from the stone at that end as merlons are from each other
             self.add(name, "wall", put(m.battlement(0, length, floor, [merlon], free=(left, not left))))
-        self.add("way floor", "slabs", flat(-x - 0.3, x + 0.3, KEEP[1], end, ROOF + 0.015, 4.0))
+        self.add("way floor", "floor", V.floor(-x - 0.3, x + 0.3, KEEP[1], end, ROOF + 0.015))
 
     def all(self):
         self.outer()

@@ -377,52 +377,59 @@ namespace ChessFight.PawnRush
             foreach (var rod in RookRampartChains.Rods) Cover(transform, rod, Covered);
         }
 
-        // The drill rooks' lines are a row of blue slabs let into the board: the paving's picture on the builder's own strips, whose
-        // looks (at rest, about to slide, sliding) DrillRook still changes. Painted stone, no glow: a strip that shines loses its slabs
-        // and lies on the board like a bar of plain red.
+        // The drill rooks' lines are rows of painted stones let into the board: the board's own picture on the builder's strips, whose
+        // looks (at rest, about to slide, sliding) DrillRook still changes. No glow: a strip that shines loses its stones and lies on
+        // the board like a bar of plain red.
         void DrillLines()
         {
-            var stone = Library("RR | slabs");
+            var stone = Library("RR | board light");
             if (stone == null || stone.mainTexture == null) return;
-            var rest = Slab(stone, "rest", new Color(.40f, .50f, .80f));
-            var glow = Slab(stone, "glow", new Color(.92f, .70f, .50f));
-            var slide = Slab(stone, "slide", new Color(.82f, .40f, .36f));
+            var rest = Painted(stone, "rest", new Color(.37f, .46f, .69f));
+            var glow = Painted(stone, "glow", new Color(.86f, .64f, .43f));
+            var slide = Painted(stone, "slide", new Color(.77f, .36f, .31f));
             foreach (var rook in GetComponentsInChildren<DrillRook>(true)) rook.Repaint(LineMesh, rest, glow, slide);
         }
 
-        Material Slab(Material stone, string name, Color colour)
+        Material Painted(Material stone, string name, Color colour)
         {
-            var m = new Material(stone) { name = "RR_Slabs drill line " + name };
+            var m = new Material(stone) { name = "RR drill line " + name };
             m.SetColor("_BaseColor", colour);
             own.Add(m);
             return m;
         }
 
-        // The strip's upper side, a cube's size like the grey one, with one course of the paving's picture (a fifth of it) along it:
-        // as wide as the strip, so the picture is five strips' widths long.
+        // The strip's upper side, a cube's size like the grey one: one row of the picture's stones laid along it again and again, every
+        // other time the other way round, as wide as the strip and whole at both ends.
         Mesh LineMesh(Vector3 size)
         {
             bool east = size.x > size.z;
-            float wide = east ? size.z : size.x, repeats = (east ? size.x : size.z) / (wide / Course);
+            float wide = east ? size.z : size.x, length = east ? size.x : size.z;
             float top = east ? .5f : .9f;   // where two cross, the one along z lies 4 mm higher
-            var points = new[] { new Vector3(-.5f, top, -.5f), new Vector3(-.5f, top, .5f), new Vector3(.5f, top, .5f), new Vector3(.5f, top, -.5f) };
-            var uv = new Vector2[4];
-            for (int i = 0; i < 4; i++)
+            int times = Mathf.Max(1, Mathf.RoundToInt(length * Row.height / (wide * Row.width)));
+            var points = new Vector3[4 * times];
+            var up = new Vector3[4 * times];
+            var uv = new Vector2[4 * times];
+            var triangles = new int[6 * times];
+            for (int i = 0; i < points.Length; i++)
             {
-                float a = (east ? points[i].x : points[i].z) + .5f, c = (east ? points[i].z : -points[i].x) + .5f;
-                uv[i] = new Vector2(a * repeats, (LineCourse + c) * Course);
+                int k = i / 4;
+                bool far = i % 4 > 1, over = i % 4 == 1 || i % 4 == 2;   // round a piece: x first or last, z first or last
+                bool on = east ? far : over;                             // its far end along the strip
+                float along = (k + (on ? 1 : 0)) / (float)times - .5f;
+                points[i] = east ? new Vector3(along, top, over ? .5f : -.5f) : new Vector3(far ? .5f : -.5f, top, along);
+                up[i] = Vector3.up;
+                uv[i] = new Vector2(on == (k % 2 == 0) ? Row.xMax : Row.xMin, (east ? over : !far) ? Row.yMax : Row.yMin);
             }
-            var mesh = new Mesh
-            {
-                name = "RR drill line", vertices = points, uv = uv, triangles = new[] { 0, 1, 2, 0, 2, 3 },
-                normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }
-            };
+            for (int k = 0; k < times; k++)
+                for (int i = 0; i < 6; i++) triangles[6 * k + i] = 4 * k + (i < 3 ? i : i == 3 ? 0 : i - 2);
+            var mesh = new Mesh { name = "RR drill line", vertices = points, uv = uv, triangles = triangles, normals = up };
             mesh.RecalculateTangents();
             own.Add(mesh);
             return mesh;
         }
 
-        const float Course = .2f, LineCourse = 1.035f;   // the paving's picture: five courses high; from the middle of one joint to the next
+        // One of the six rows of stones in the board's picture (paving.py: PLACES of the blocks 7, 8, 11 and 21).
+        static readonly Rect Row = Rect.MinMaxRect(8f / 2048f, 1414f / 2048f, 2032f / 2048f, 1719f / 2048f);
         readonly List<UnityEngine.Object> own = new List<UnityEngine.Object>();
     }
 }

@@ -38,11 +38,12 @@ MODEL_META = "ArtSource/Common/ModelImportTemplate.fbx.meta"
 COLOUR_META, NORMAL_META = ("Assets/Art/RoyalClockTower/Textures/CT_Stone_%s.png.meta" % n for n in ("Albedo", "Normal"))
 MATERIAL = "Assets/Resources/RoyalClockTower/Materials/CT_Stone.mat"
 CHUNK = 18.0  # a long wall is drawn in pieces about this long, so that only the near ones are drawn whole
-SIZES = dict(wall=2048, tower=2048, gate=2048, siege=2048, rock=2048)  # pictures wider than 1024
+SIZES = dict(wall=2048, tower=2048, gate=2048, siege=2048, rock=2048, floor=2048)  # pictures wider than 1024
+SHARED = {"rook": "tower", "board light": "floor", "board dark": "floor"}  # whose normal picture is another's
 EDGE = dict(x=(-34.0, 36.0), z=(-0.5, 64.0))  # the picture that says how far the bare earth's edge is (RR_Ground.shader) lies over this
 SHADER = ART + "/Shaders/RR_Ground.shader"
 WATER, WAVES = "Assets/Art/PawnRushMap/Shaders/PR_Water.shader", "Assets/Art/PawnRushMap/Resources/PR_Water_Normal.png"  # the other maps' water
-# the generated pieces; the floors' pictures repeat as well
+# the generated pieces with a far copy; the floors have none
 FAR = ("wall", "tower", "gate", "rook", "ladder", "siege", "knight", "wheel", "planks", "roof", "rock", "bush")
 SMOOTH = dict(roof=0.3, rook=0.22)  # how polished; everything else is dull
 DULL = 0.12
@@ -219,7 +220,7 @@ def castle(folder, have, total):
             objects = {}
             for n in names:
                 m, s = src[n]
-                if m in ("slabs", "dark"):
+                if m in ("floor", "dark"):
                     if not light:
                         (beyond if zone == "way" else flat)[n] = [(m, s)]
                     continue
@@ -442,13 +443,14 @@ def asset_name(slot):
 def pictures(folder, have):
     for slot, (im, normal) in P.pictures(have, folder).items():
         n = asset_name(slot)
-        size = SIZES.get(slot, 512 if slot.startswith("board") else 1024)
+        size = SIZES.get(slot, 1024)
         g = png("%s/Textures/%s_Albedo.png" % (ART, n), im, size, COLOUR_META, "colour")
-        k = png("%s/Textures/%s_Normal.png" % (ART, n), normal, max(512, size // 2), NORMAL_META, "normals") if normal is not None and slot != "rook" else None
-        if slot == "rook":
-            k = guid("%s/Textures/RR_Tower_Normal.png" % ART)
+        if slot in SHARED:
+            k = guid("%s/Textures/%s_Normal.png" % (ART, asset_name(SHARED[slot])))
+        else:
+            k = png("%s/Textures/%s_Normal.png" % (ART, n), normal, max(512, size // 2), NORMAL_META, "normals")
         material(n, g, k, smooth=SMOOTH.get(slot, DULL))
-        if k:
+        if slot in FAR:
             material(n + "Far", g, smooth=SMOOTH.get(slot, DULL))
     ground(folder)
     dark = G.srgb8(C.of(C.STONE)[None, None] * 0.35)[0, 0] / 255

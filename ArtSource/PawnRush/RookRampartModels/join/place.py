@@ -2,7 +2,7 @@
 
     python3 place.py <folder> <view>[=<picture name>] [...] [draft]
 
-folder: wall.pkl, tower.pkl, gate.pkl, ladder.pkl (prepare.py's) and grass.png, earth.png, slabs.png. castle.pkl, the assembled map, is made on first use
+folder: wall.pkl, tower.pkl, gate.pkl, ladder.pkl (prepare.py's), floor.pkl (paving.py's) and grass.png, earth.png. castle.pkl, the assembled map, is made on first use
 and again after every change of build.py. What has no generated piece yet is drawn in the grey box's plain colours.
 As in Unity a face that looks away from the eye is not drawn: a piece that stands inside out shows here too (PITFALLS 198).
 """
@@ -162,7 +162,7 @@ def meadow(st, folder, x0=-69.0, x1=69.0, z0=-40.0, z1=74.0, px=0.05, step=0.3):
 def castle(folder, have, light=False):
     """the assembled map, kept until build.py or a piece changes"""
     kept = os.path.join(folder, "castle_far.pkl" if light else "castle.pkl")
-    made = [os.path.join(HERE, n) for n in ("build.py", "wall.py", "tower.py")] + [os.path.join(folder, n + ".pkl") for n in ("wall", "tower", "gate")]
+    made = [os.path.join(HERE, n) for n in ("build.py", "wall.py", "tower.py", "paving.py")] + [os.path.join(folder, n + ".pkl") for n in ("wall", "tower", "gate")]
     if not os.path.exists(kept) or os.path.getmtime(kept) < max(os.path.getmtime(p) for p in made):
         pickle.dump(B.Castle(have["wall"], have["tower"], have["gate"], light).all(), open(kept, "wb"))
     return pickle.load(open(kept, "rb"))
@@ -181,9 +181,7 @@ def soups(x):
 
 def pictures(have, folder, stone=C.STONE):
     """material -> (colour picture, normal picture or None), sRGB bytes, as the game gets them: the pieces' without the bake's empty black ground"""
-    from PIL import Image
-
-    slab = np.asarray(Image.open(os.path.join(folder, "slabs.png")).convert("RGB"))
+    floor, normal = pickle.load(open(os.path.join(folder, "floor.pkl"), "rb"))["pics"]
     out = {n: (C.toward(have[n]["pics"][0], stone), have[n]["pics"][1]) for n in ("wall", "tower", "gate")}
     out["rook"] = (C.toward(have["tower"]["pics"][0], C.ROOK), have["tower"]["pics"][1])
     for n in ("ladder", "siege", "wheel", "planks"):
@@ -192,9 +190,8 @@ def pictures(have, folder, stone=C.STONE):
     out["roof"] = (C.shingles(have["roof"]["pics"][0]), have["roof"]["pics"][1])
     out.update({n: (C.toward(have[n]["pics"][0], code), have[n]["pics"][1]) for n, code in (("rock", C.ROCK), ("bush", C.LEAF)) if n in have})
     out = {n: L.whole(*p, B.joined(list(soups(have["tower" if n == "rook" else n])))) for n, p in out.items()}
-    out["slabs"] = (C.toward(slab, stone), None)
-    for n, c in zip(("board light", "board dark"), C.BOARD):
-        out[n] = (C.toward(slab, c), None)
+    for n, c in zip(("floor", "board light", "board dark"), (C.FLOOR, *C.BOARD)):
+        out[n] = (C.toward(floor, c), normal)
     return out
 
 
