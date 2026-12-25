@@ -1,5 +1,6 @@
-# Builds the page where the takes are heard and picked: page.html filled in, with its sounds and pictures beside it.
+# Builds the page where the sounds are heard device by device and changed: page.html filled in, with its sounds and pictures beside it.
 #   python -I page.py <this folder> <picked folder> <out folder> [--now <folder of the game's present sounds>] [--pictures <folder>] [--only a,b]
+# devices.json says which sounds belong to which device; a device's picture is that of the first of its sounds that has one.
 # <picked folder> is pick.py's (its WAVs and report.json). The page belongs on a private artifact: wardrobe pictures and unpicked
 # takes do not go into this public repository. Sounds are made equally loud here so that they can be compared; the game's own
 # loudness is in sounds.json (level_db).
@@ -35,7 +36,8 @@ def main():
     with open(os.path.join(o.here, 'sounds.json'), encoding='utf-8') as f: table = json.load(f)
     with open(os.path.join(o.here, 'titles.json'), encoding='utf-8') as f: titles = json.load(f)        # name: title, when, present sound
     with open(os.path.join(o.picked, 'report.json'), encoding='utf-8') as f: report = json.load(f)
-    order = [n for n in o.only.split(',') if n] or table['sets']['samples']
+    with open(os.path.join(o.here, 'devices.json'), encoding='utf-8') as f: devices = json.load(f)
+    only = [n for n in o.only.split(',') if n]
     sounds = {s['name']: s for s in table['sounds']}
     for d in ('s', 'p'): os.makedirs(os.path.join(o.out, d), exist_ok=True)
 
@@ -50,25 +52,29 @@ def main():
             w.writeframes((y * 32767).round().astype('<i2').tobytes())
         return dict(n=n, file=file, peaks=peaks(y))
 
+    def card(name):
+        loop, (label, when, now) = sounds[name]['loop'], (titles[name] + [None])[:3]
+        clips = [clip(os.path.join(o.picked, r['file']), f'{name}_{i}', i, loop) for i, r in enumerate(report[name]['best'], 1)]
+        if o.now and now: clips.append(clip(os.path.join(o.now, now + '.wav'), 'now_' + now, 0, loop))
+        return dict(name=name, title=label, when=when, loop=loop, clips=clips)
+
     maps = []
     for key, title in MAPS:
-        cards = []
-        for name in order:
-            if name not in report or sounds[name]['map'] != key: continue
-            loop, (label, when, now) = sounds[name]['loop'], (titles[name] + [None])[:3]
-            clips = [clip(os.path.join(o.now, now + '.wav'), 'now_' + now, 0, loop)] if o.now and now else []
-            clips += [clip(os.path.join(o.picked, r['file']), f'{name}_{i}', i, loop) for i, r in enumerate(report[name]['best'], 1)]
-            card = dict(name=name, title=label, when=when, loop=loop, clips=clips)
-            picture = os.path.join(o.pictures or '', name + '.jpg')
-            if os.path.exists(picture):
-                shutil.copyfile(picture, os.path.join(o.out, 'p', name + '.jpg'))
-                card['picture'] = f'p/{name}.jpg'
-            cards.append(card)
-        if cards: maps.append(dict(id=key, title=title, sounds=cards))
+        shown = []
+        for device, names in devices[key]:
+            names = [n for n in names if n in report and (not only or n in only)]
+            if not names: continue
+            shown.append(dict(title=device, sounds=[card(n) for n in names]))
+            pictures = [p for p in (os.path.join(o.pictures or '', n + '.jpg') for n in names) if os.path.exists(p)]
+            if pictures:
+                shown[-1]['picture'] = f'p/{os.path.basename(pictures[0])}'
+                shutil.copyfile(pictures[0], os.path.join(o.out, shown[-1]['picture']))
+        if shown: maps.append(dict(id=key, title=title, devices=shown))
     with open(os.path.join(o.here, 'page.html'), encoding='utf-8') as f: page = f.read()
     data = json.dumps(maps, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
     with open(os.path.join(o.out, 'index.html'), 'w', encoding='utf-8') as f: f.write(page.replace('/*DATA*/', data))
-    print(sum(len(m['sounds']) for m in maps), 'sounds,', sum(len(s['clips']) for m in maps for s in m['sounds']), 'clips')
+    every = [s for m in maps for d in m['devices'] for s in d['sounds']]
+    print(sum(len(m['devices']) for m in maps), 'devices,', len(every), 'sounds,', sum(len(s['clips']) for s in every), 'clips')
 
 
 if __name__ == '__main__': main()

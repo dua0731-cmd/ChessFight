@@ -1,0 +1,28 @@
+{
+ "rampart": [
+  ["공성 사다리", ["RrLadderFall", "RrLadderLand"]],
+  ["바닥 함정문", ["RrLidRattle", "RrLidOpen", "RrLidShut"]],
+  ["공성탑", ["RrTowerRoll"]],
+  ["체스판의 돌 룩", ["RrLineBell", "RrRookSlide"]],
+  ["기중기", ["RrCraneUp", "RrCraneTurn", "RrCraneDown", "RrTreadwheel"]],
+  ["나무 나이트", ["RrKnightTurn", "RrKnightLeap", "RrKnightLand"]],
+  ["왕의 깃발", ["RrBannerWarn", "RrBannerSnap", "RrBannerGust", "RrBannerFall", "RrClimbCloth"]],
+  ["마당과 바람", ["RrYardTone", "RrWallWind", "RrHighWind"]]
+ ],
+ "wardrobe": [
+  ["세 층의 옷장", ["RwHatchUp", "RwHatchDown", "RwHatBoxSpill", "RwHatBoxBack", "RwRackRoll", "RwRackHit"]],
+  ["도는 반지", ["RwRingFace", "RwRingTurn", "RwRingHit"]],
+  ["티아라", ["RwTiaraSlide", "RwTiaraStop", "RwTiaraPush"]],
+  ["여왕의 지팡이", ["RwStaffTassel", "RwStaffHit"]],
+  ["왕홀", ["RwScepterCatch", "RwScepterRoll"]],
+  ["왕관", ["RwCrownChain", "RwCrownLand", "RwCrownRise"]],
+  ["귀걸이", ["RwEarringRise", "RwEarringWhirl", "RwEarringHit"]],
+  ["큰 트렁크", ["RwTrunkCreak", "RwTrunkSlam", "RwTrunkShake", "RwTrunkLift"]],
+  ["재단 가위", ["RwShearStrain", "RwShearMove", "RwShearShut", "RwBossTap"]],
+  ["메이드의 향수", ["RwBulbDraw", "RwPuffShort", "RwPuffLong", "RwPuffHit"]],
+  ["다리미", ["RwIronHiss", "RwIronGlide", "RwIronHit", "RwFoldPress", "RwFoldRise"]],
+  ["예복 걸이", ["RwRailTurn", "RwRobeSway", "RwClimbCloth"]],
+  ["걸음과 착지", ["RwVelvetStep", "RwVelvetLand", "RwHatBoxLand"]],
+  ["옷방의 공기", ["RwHallTone", "RwChandelier", "RwPressRoom"]]
+ ]
+}

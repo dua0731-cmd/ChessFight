@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>맵 장치 소리 견본</title>
-<meta name="claude:search" content="체스파이트의 두 맵(룩 성벽길, 옷방)에 넣을 장치 소리 견본을 듣고 고르는 페이지. 소리마다 장치 그림, 지금 게임 소리, 무료 AI가 만든 후보 네 개가 파형과 함께 있고, 눌러 듣고 고른 것이 저장된다. A sound audition board for two game maps.">
+<meta name="claude:search" content="체스파이트의 두 맵(룩 성벽길, 옷방)에 넣는 임시 장치 소리를 장치별로 듣는 페이지. 장치 그림을 누르면 그 장치 소리가 차례로 나오고, 소리마다 무료 AI가 만든 다른 후보와 지금 게임 소리를 들어 보고 바꿀 수 있으며, 고른 것이 저장된다. A sound audition board for two game maps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -15,6 +15,7 @@
   --robe: light-dark(#5c1230, #2a0a1a); --robe-card: light-dark(#6f1b3d, #3a1226); --robe-ink: #fff4ec; --robe-soft: #e8c3c4; --robe-line: #97405d; --robe-wave: #f2c062; }
 :root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
 * { box-sizing: border-box; min-width: 0 }
+[hidden] { display: none !important }
 body { margin: 0; background: var(--stone); color: var(--stone-ink); font: 16px/1.55 "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow-x: clip; padding-bottom: 84px }
 h1, h2, h3 { font-family: "Jua", "Noto Sans KR", sans-serif; font-weight: 400; margin: 0; line-height: 1.15 }
 .in { max-width: 1240px; margin: 0 auto; padding-inline: 16px }
@@ -25,24 +26,36 @@ header p { margin: 10px 0 0; max-width: 62ch }
 .map.rampart { --ground: var(--stone); --card: var(--stone-card); --ink: var(--stone-ink); --soft: var(--stone-soft); --line: var(--stone-line); --wave: var(--stone-wave); --on-wave: light-dark(#fff, #0c1428) }
 .map.wardrobe { --ground: var(--robe); --card: var(--robe-card); --ink: var(--robe-ink); --soft: var(--robe-soft); --line: var(--robe-line); --wave: var(--robe-wave); --on-wave: #3a1226 }
 .map h2 { font-size: 30px; margin-bottom: 16px }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 18px }
-article { background: var(--card); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column }
-article img { width: 100%; aspect-ratio: 16/8; object-fit: cover; display: block }
-.body { padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1 }
-h3 { font-size: 22px }
-.when { margin: 0 0 4px; color: var(--soft); font-size: 14.5px }
-.row { display: flex; gap: 8px }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 18px; align-items: start }
+article { background: var(--card); border-radius: 16px; overflow: hidden }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; min-height: 48px; border-radius: 10px }
 button:focus-visible { outline: 3px solid var(--wave, #fff); outline-offset: 2px }
-.play { flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--line); text-align: start }
-.play b { font-weight: 700; flex: none; width: 2.6em }
+.face { display: block; position: relative; width: 100%; padding: 0; border-radius: 0; text-align: start }
+.face:focus-visible { outline-offset: -4px }
+.face img { width: 100%; aspect-ratio: 16/8; object-fit: cover; display: block }
+.face h3 { font-size: 24px; padding: 14px 14px 2px }
+.go { position: absolute; right: 12px; top: 12px; background: #fff; color: #1a49c4; border-radius: 999px; padding: 6px 14px; font-size: 14.5px; font-weight: 700 }
+.face[aria-pressed=true] .go { background: #1a49c4; color: #fff }
+.sound { padding: 8px 14px; border-top: 1px solid var(--line) }
+.sound:first-of-type { border-top: 0 }
+.row { display: flex; gap: 8px; align-items: center }
+.play { flex: 1; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 1px solid transparent; text-align: start }
+.play .t { flex: 1.25 }
+.play .t b { display: block; font-weight: 700; line-height: 1.3 }
+.play .t span { display: block; color: var(--soft); font-size: 13.5px; line-height: 1.4 }
 .play canvas { flex: 1; height: 32px; width: 100%; color: var(--wave) }
-.play.on { border-color: var(--wave); box-shadow: inset 0 0 0 1px var(--wave) }
-.now .play { border-style: dashed }
-.now .play b { width: auto; font-size: 14px; font-weight: 500 }
+.play.on { border-color: var(--wave) }
+.open { flex: none; width: 76px; font-size: 14px; border: 1px solid var(--line) }
+.open[aria-expanded=true] { background: var(--ink); color: var(--card); border-color: var(--ink) }
+.more { display: grid; gap: 8px; padding: 6px 0 8px }
+.more .play { border-color: var(--line); padding: 0 12px }
+.more .play.on { border-color: var(--wave); box-shadow: inset 0 0 0 1px var(--wave) }
+.more .play b { flex: none; width: 2.6em; font-weight: 700 }
+.more .now .play { border-style: dashed }
+.more .now .play b { width: auto; font-size: 14px; font-weight: 500 }
 .pick { flex: none; width: 84px; border: 1px solid var(--line); font-size: 14px }
 .pick[aria-pressed=true] { background: var(--wave); color: var(--on-wave); border-color: var(--wave); font-weight: 700 }
-.none { align-self: flex-start; padding: 0 14px; font-size: 14px; border: 1px solid var(--line); margin-top: auto }
+.none { justify-self: start; padding: 0 14px; font-size: 14px; border: 1px solid var(--line) }
 .none[aria-pressed=true] { background: var(--ink); color: var(--card) }
 .bar { position: fixed; inset: auto 0 0; background: var(--blue); color: #fff; z-index: 5 }
 .bar .in { display: flex; align-items: center; gap: 14px; padding-block: 10px }
@@ -55,22 +68,23 @@ footer p { margin: 0 0 6px; max-width: 75ch }
 <body>
 <header><div class="in">
   <h1>맵 장치 소리 견본</h1>
-  <p>줄을 누르면 소리가 나고, 마음에 드는 번호에서 <b>고르기</b>를 누르시면 저장돼요. 바람이나 바퀴처럼 이어지는 소리는 한 번 더 누를 때까지 계속 돌아요. 점선 줄은 비교용으로 넣은, 지금 게임에 있는 소리예요.</p>
+  <p>장치 그림을 누르면 그 장치의 소리가 차례로 나와요. 하나만 듣고 싶으면 그 줄을 누르세요. 마음에 안 드는 소리는 <b>바꾸기</b>를 눌러 다른 후보를 듣고 고르시면 저장돼요. 손대지 않은 소리는 지금 것이 그대로 들어가요.</p>
 </div></header>
 <main id="maps"></main>
 <footer><div class="in">
-  <p>무료 AI(MOSS-SoundEffect v2)가 dy님 PC에서 만든 소리예요. 비교하기 쉽게 이 페이지에서는 크기를 비슷하게 맞췄고, 게임에서는 장치마다 정한 크기로 들려요.</p>
-  <p>Claude는 소리를 들을 수 없어서 1번부터의 순서는 숫자로만 매겼어요. 고르는 것은 귀로 하시는 게 맞아요.</p>
+  <p>무료 AI(MOSS-SoundEffect v2)가 dy님 PC에서 만든 임시 소리예요. 비교하기 쉽게 이 페이지에서는 크기를 비슷하게 맞췄고, 게임에서는 장치마다 정한 크기로 들려요. 이어지는 소리(바람, 바퀴)는 줄을 누르면 한 번 더 누를 때까지 계속 돌아요.</p>
+  <p>Claude는 소리를 들을 수 없어서 1번부터의 순서는 숫자로만 매겼어요. 귀로 듣고 이상한 것을 짚어 주시는 게 맞아요.</p>
 </div></footer>
-<div class="bar"><div class="in"><span id="count" role="status"></span><button id="copy" type="button">고른 것 복사</button></div></div>
+<div class="bar"><div class="in"><span id="count" role="status"></span><button id="copy" type="button">바꾼 것 복사</button></div></div>
 <script type="application/json" id="data">/*DATA*/</script>
 <script>
 {
 const maps = JSON.parse(document.getElementById('data').textContent);
-const all = maps.flatMap(m => m.sounds), picks = {}, buttons = {};
+const all = maps.flatMap(m => m.devices.flatMap(d => d.sounds)), picks = {}, parts = {};
 const box = document.getElementById('maps'), count = document.getElementById('count');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-let audio = null, store = null, playing = null;
+const press = (tag, cls, text) => { const b = el(tag, cls, text); b.type = 'button'; return b; };
+let audio = null, store = null, playing = null, tour = null;
 const loaded = new Map(), waves = [];
 
 function draw(canvas, peaks, part) {
@@ -99,37 +113,63 @@ function stop() {
   const p = playing; playing = null;
   try { p.source.stop(); } catch {}
   p.button.classList.remove('on'); p.button.setAttribute('aria-pressed', 'false');
-  draw(p.canvas, p.clip.peaks, -1);
+  draw(p.canvas, p.clip().peaks, -1);
+  p.done(false);
 }
-async function play(clip, loop, button, canvas) {
-  const again = playing && playing.button === button;
+// Plays clip() on its row; `most` ends a sound that goes on (a device's sounds one after the other). Resolves to true when it played out.
+function play(clip, loop, button, canvas, most = 0) {
   stop();
-  if (again) return;
   audio = audio || new AudioContext();
   audio.resume();
-  const mine = playing = { button, canvas, clip, source: audio.createBufferSource() };
-  button.classList.add('on'); button.setAttribute('aria-pressed', 'true');
-  try {
-    const buffer = await sound(clip.file);
-    if (playing !== mine) return;
-    mine.source.buffer = buffer; mine.source.loop = loop; mine.source.connect(audio.destination);
-    mine.source.onended = () => { if (playing === mine) stop(); };
-    const began = audio.currentTime + .02;
-    mine.source.start(began);
-    const tick = () => {
+  return new Promise(done => {
+    const now = clip(), mine = playing = { button, canvas, clip, done, source: audio.createBufferSource() };
+    button.classList.add('on'); button.setAttribute('aria-pressed', 'true');
+    const end = () => { if (playing === mine) { mine.done = () => {}; stop(); done(true); } };
+    sound(now.file).then(buffer => {
       if (playing !== mine) return;
-      const t = Math.max(0, audio.currentTime - began) / buffer.duration;
-      draw(canvas, clip.peaks, loop ? t % 1 : Math.min(1, t));
-      requestAnimationFrame(tick);
-    };
-    tick();
-  } catch { loaded.delete(clip.file); if (playing === mine) stop(); count.textContent = '소리를 불러오지 못했어요. 한 번 더 눌러 주세요.'; }
+      const level = audio.createGain(), began = audio.currentTime + .02, last = most && loop ? Math.min(most, buffer.duration) : 0;
+      mine.source.buffer = buffer; mine.source.loop = loop; mine.source.connect(level).connect(audio.destination);
+      mine.source.onended = end;
+      mine.source.start(began);
+      if (last) { level.gain.setValueAtTime(1, began + last - .4); level.gain.linearRampToValueAtTime(0, began + last); mine.source.stop(began + last); }
+      const tick = () => {
+        if (playing !== mine) return;
+        const t = Math.max(0, audio.currentTime - began) / buffer.duration;
+        draw(canvas, now.peaks, loop ? t % 1 : Math.min(1, t));
+        requestAnimationFrame(tick);
+      };
+      tick();
+    }).catch(() => { loaded.delete(now.file); if (playing === mine) stop(); count.textContent = '소리를 불러오지 못했어요. 한 번 더 눌러 주세요.'; });
+  });
+}
+function endTour() { if (tour) { tour.face.setAttribute('aria-pressed', 'false'); tour.go.textContent = '이어 듣기'; tour = null; } }
+function listen(...a) {
+  const again = playing && playing.button === a[2] && !tour;
+  endTour();
+  if (again) stop(); else play(...a);
+}
+async function through(device, face, go) {
+  const again = tour && tour.face === face;
+  endTour(); stop();
+  if (again) return;
+  const mine = tour = { face, go };
+  face.setAttribute('aria-pressed', 'true'); go.textContent = '멈추기';
+  for (const s of device.sounds) {
+    const p = parts[s.name];
+    if (!await play(p.chosen, s.loop, p.button, p.canvas, 4) || tour !== mine) return;
+    await new Promise(r => setTimeout(r, 350));
+    if (tour !== mine) return;
+  }
+  endTour();
 }
 
 function show(name) {
-  for (const [n, b] of buttons[name]) { const on = picks[name] === n; b.setAttribute('aria-pressed', on); b.textContent = n ? (on ? '골랐어요' : '고르기') : '다 별로예요'; }
-  const done = all.filter(s => picks[s.name] !== undefined).length;
-  count.textContent = done ? `${all.length}가지 중 ${done}가지 골랐어요` : `${all.length}가지를 들어 보세요`;
+  const p = parts[name];
+  for (const [n, b] of p.picks) { const on = (picks[name] ?? 1) === n; b.setAttribute('aria-pressed', on); b.textContent = n ? (on ? '이걸로' : '고르기') : '다 별로예요'; }
+  draw(p.canvas, p.chosen().peaks, -1);
+  p.title.textContent = p.sound.title + (picks[name] > 1 ? ` (${picks[name]}번)` : picks[name] === 0 ? ' (다시 뽑기)' : '');
+  const changed = all.filter(s => picks[s.name] !== undefined).length;
+  count.textContent = changed ? `${all.length}가지 중 ${changed}가지에 답하셨어요` : `소리 ${all.length}가지`;
 }
 function choose(name, n) {
   if (picks[name] === n) delete picks[name]; else picks[name] = n;
@@ -137,31 +177,46 @@ function choose(name, n) {
   try { localStorage.setItem('picks', JSON.stringify(picks)); } catch {}
   if (store) store.doc('picks/' + name).set({ pick: picks[name] ?? null }).catch(() => {});
 }
+function wave(canvas, peaks) {
+  const still = () => { if (!playing || playing.canvas !== canvas) draw(canvas, peaks(), -1); };
+  waves.push(still);
+  new ResizeObserver(still).observe(canvas);
+}
 
 for (const m of maps) {
   const part = el('section', 'map ' + m.id), inner = el('div', 'in'), cards = el('div', 'cards');
   inner.append(el('h2', '', m.title), cards); part.append(inner);
-  for (const s of m.sounds) {
-    const card = el('article'), body = el('div', 'body');
-    if (s.picture) { const i = el('img'); i.src = s.picture; i.alt = ''; i.loading = 'lazy'; card.append(i); }
-    body.append(el('h3', '', s.title), el('p', 'when', s.when));
-    buttons[s.name] = [];
-    for (const c of s.clips) {
-      const row = el('div', 'row' + (c.n ? '' : ' now')), b = el('button', 'play'), canvas = el('canvas');
-      b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', `${s.title} ${c.n ? c.n + '번' : '지금 게임 소리'} 듣기`);
-      b.append(el('b', '', c.n ? c.n + '번' : '지금 게임'), canvas);
-      b.addEventListener('click', () => play(c, s.loop, b, canvas));
-      row.append(b);
-      if (c.n) { const p = el('button', 'pick'); p.type = 'button'; p.addEventListener('click', () => choose(s.name, c.n)); row.append(p); buttons[s.name].push([c.n, p]); }
-      body.append(row);
-      const still = () => { if (!playing || playing.canvas !== canvas) draw(canvas, c.peaks, -1); };
-      waves.push(still);
-      const size = new ResizeObserver(still);
-      size.observe(canvas);
+  for (const d of m.devices) {
+    const card = el('article'), face = press('button', 'face'), go = el('span', 'go', '이어 듣기');
+    if (d.picture) { const i = el('img'); i.src = d.picture; i.alt = ''; i.loading = 'lazy'; face.append(i); }
+    face.append(el('h3', '', d.title), go); face.setAttribute('aria-pressed', 'false'); face.setAttribute('aria-label', d.title + ' 소리 이어 듣기');
+    face.addEventListener('click', () => through(d, face, go));
+    card.append(face);
+    for (const s of d.sounds) {
+      const one = el('div', 'sound'), row = el('div', 'row'), b = press('button', 'play'), text = el('span', 't'), title = el('b', '', s.title), canvas = el('canvas');
+      const chosen = () => s.clips.find(c => c.n === picks[s.name]) || s.clips.find(c => c.n === 1);
+      text.append(title, el('span', '', s.when)); b.append(text, canvas); b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => listen(chosen, s.loop, b, canvas));
+      const open = press('button', 'open', '바꾸기'), more = el('div', 'more');
+      more.hidden = true; open.setAttribute('aria-expanded', 'false'); open.setAttribute('aria-label', s.title + ' 바꾸기');
+      open.addEventListener('click', () => { more.hidden = !more.hidden; open.setAttribute('aria-expanded', !more.hidden); open.textContent = more.hidden ? '바꾸기' : '닫기'; });
+      row.append(b, open); one.append(row, more); card.append(one);
+      const p = parts[s.name] = { sound: s, title, button: b, canvas, chosen, picks: [] };
+      wave(canvas, () => chosen().peaks);
+      for (const c of s.clips) {
+        const r = el('div', 'row' + (c.n ? '' : ' now')), q = press('button', 'play'), w = el('canvas');
+        q.setAttribute('aria-pressed', 'false'); q.setAttribute('aria-label', `${s.title} ${c.n ? c.n + '번' : '지금 게임 소리'} 듣기`);
+        q.append(el('b', '', c.n ? c.n + '번' : '지금 게임'), w);
+        q.addEventListener('click', () => listen(() => c, s.loop, q, w));
+        r.append(q);
+        if (c.n) { const k = press('button', 'pick'); k.addEventListener('click', () => choose(s.name, c.n)); r.append(k); p.picks.push([c.n, k]); }
+        more.append(r);
+        wave(w, () => c.peaks);
+      }
+      const none = press('button', 'none'); none.addEventListener('click', () => choose(s.name, 0));
+      p.picks.push([0, none]); more.append(none);
     }
-    const none = el('button', 'none'); none.type = 'button'; none.addEventListener('click', () => choose(s.name, 0));
-    buttons[s.name].push([0, none]); body.append(none);
-    card.append(body); cards.append(card);
+    cards.append(card);
   }
   box.append(part);
 }
@@ -169,13 +224,12 @@ try { Object.assign(picks, JSON.parse(localStorage.getItem('picks') || '{}')); }
 all.forEach(s => show(s.name));
 const recolour = () => requestAnimationFrame(() => waves.forEach(w => w()));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolour);
-const theme = new MutationObserver(recolour);
-theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+new MutationObserver(recolour).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 document.getElementById('copy').addEventListener('click', async e => {
-  const text = all.filter(s => picks[s.name] !== undefined).map(s => `${s.title} ${picks[s.name] ? picks[s.name] + '번' : '다 별로'}`).join(', ') || '아직 고른 것이 없어요';
+  const text = all.filter(s => picks[s.name] !== undefined).map(s => `${s.title} ${picks[s.name] ? picks[s.name] + '번' : '다 별로'}`).join(', ') || '아직 바꾼 것이 없어요';
   try { await navigator.clipboard.writeText(text); e.target.textContent = '복사했어요'; } catch { count.textContent = text; }
-  setTimeout(() => { e.target.textContent = '고른 것 복사'; }, 1800);
+  setTimeout(() => { e.target.textContent = '바꾼 것 복사'; }, 1800);
 });
 
 (async () => {
@@ -183,7 +237,7 @@ document.getElementById('copy').addEventListener('click', async e => {
   if (!store) return;
   try {
     const saved = await store.collection('picks').get();
-    for (const d of saved.docs) { const v = d.data().pick; if (!(d.id in buttons)) continue; if (Number.isInteger(v)) picks[d.id] = v; else delete picks[d.id]; }
+    for (const d of saved.docs) { const v = d.data().pick; if (!(d.id in parts)) continue; if (Number.isInteger(v)) picks[d.id] = v; else delete picks[d.id]; }
     all.forEach(s => show(s.name));
   } catch {}
 })();
