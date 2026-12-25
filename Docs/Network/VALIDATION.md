@@ -90,7 +90,7 @@ PC의 Unity 두 번째 점검(12-25, 커밋 3a36243a, AI가 자동으로 돌리�
 
 ## R1175 · 왕실 마차뜰: 마차고 마당, 크레인 뗏목, 내리찍는 하역대 (2026-12-24, 프로토콜 v97, 작업 브랜치 `develop`(옛 `claude/project-thread-8gz8yy`)에만 커밋(12-24, main 아님), 사용자 Unity · Steam 미확인)
 
-AI 검사(클라우드): Core 358 · 모의 세션 255 통과, 리눅스 컴파일의 오류 목록이 main과 같음, 모델은 Blender 렌더로 봄. PC의 Unity 사본에서 AI가 한 번 보고(12-25, 오류 0) 두 곳을 고쳤으며, 고친 뒤는 아직 안 봤다([마차뜰 §22](../PawnRush/ROYAL_CARRIAGE_YARD.md)의 확인).
+AI 검사(클라우드): Core 358 · 모의 세션 255 통과, 리눅스 컴파일의 오류 목록이 main과 같음, 모델은 Blender 렌더로 봄. PC의 Unity 사본에서 AI가 세 번 보며(12-25, 오류 0) 두 곳을 고쳤다([마차뜰 §22](../PawnRush/ROYAL_CARRIAGE_YARD.md)의 확인).
 
 여는 법: `ChessFight → Pawn Rush → Open Course Prefab Test` → Play → 숫자 2.
 
