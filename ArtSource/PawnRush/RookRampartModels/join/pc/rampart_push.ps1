@@ -1,13 +1,12 @@
 # R1153 (rook rampart): commits the rampart's models, pictures and materials to the work branch from this PC, because the cloud container cannot
 # reach GitHub's LFS check. Works in a small worktree of its own without a checkout; the project folder's own files, branch and index stay as they are.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_push.ps1 -Pass 7            (-Dry: everything but the push)
-param([Parameter(Mandatory = $true)][string]$Pass, [switch]$Dry)
+param([Parameter(Mandatory = $true)][string]$Pass, [switch]$Dry, [string]$Mine = 'claude/project-thread-24rktz')
 $ErrorActionPreference = 'Stop'
 $root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight'
 $here = Join-Path $root 'Logs\rampart_unity'
 $tree = 'C:\cf-rr-push'
 $branch = 'claude/project-thread-kmc770'
-$mine = 'claude/project-thread-dxcij1'
 $own = '^(Assets/Resources/RookRampart(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/))'
 $message = Join-Path $here 'push_message.txt'
 
@@ -22,14 +21,18 @@ function Run([string[]]$a) {
     $lines
 }
 
-# This PC pushes to a branch of its own; the work branch takes it over afterwards. One of the two always contains the other: go on from that one.
+# This PC pushes to a branch of its own (-Mine: the one its Claude session may push to); the work branch takes it over afterwards. One of the two always
+# contains the other: go on from that one. The PC's branch may not be there yet.
 function Newest {
-    $tips = @($branch, $mine | ForEach-Object { Run @('-C', $root, 'fetch', 'origin', $_) | Out-Null; Run @('-C', $root, 'rev-parse', 'FETCH_HEAD') })
+    $there = @($branch, $Mine | Where-Object { (Run @('-C', $root, 'ls-remote', '--heads', 'origin', $_)) -match 'refs/heads/' })
+    $tips = @($there | ForEach-Object { Run @('-C', $root, 'fetch', 'origin', $_) | Out-Null; Run @('-C', $root, 'rev-parse', 'FETCH_HEAD') })
+    if ($there -notcontains $branch) { throw ($branch + ' is not on GitHub') }
+    if ($tips.Count -eq 1) { return $tips[0] }
     & git.exe -C $root merge-base --is-ancestor $tips[0] $tips[1]
     if ($LASTEXITCODE -eq 0) { return $tips[1] }
     & git.exe -C $root merge-base --is-ancestor $tips[1] $tips[0]
     if ($LASTEXITCODE -eq 0) { return $tips[0] }
-    throw ($branch + ' and ' + $mine + ' have grown apart')
+    throw ($branch + ' and ' + $Mine + ' have grown apart')
 }
 
 if (Test-Path -LiteralPath $tree) { throw ($tree + ' is already there') }
@@ -78,7 +81,7 @@ try {
     if ($plain.Count -gt 0) { throw 'Some models or pictures are not LFS pointers: nothing pushed.' }
     Write-Output ('commit ' + (Run @('-C', $tree, 'rev-parse', '--short', 'HEAD')))
     if (-not $Dry) {
-        Run @('-C', $tree, 'push', 'origin', ('HEAD:refs/heads/' + $mine)) | Select-Object -Last 4
+        Run @('-C', $tree, 'push', 'origin', ('HEAD:refs/heads/' + $Mine)) | Select-Object -Last 4
         Write-Output 'pushed'
     }
 } finally {

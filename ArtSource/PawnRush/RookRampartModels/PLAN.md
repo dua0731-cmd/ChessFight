@@ -163,7 +163,7 @@ python3 export.py <폴더>                                    # Assets/Resources
 |---|---|
 | `rampart_make.ps1 -Pass N [-Commit <커밋>]` | 이 브랜치의 `pieces.npz`를 받아 PC의 Blender로 FBX를 뽑고 `Logs\rampart_unity\passN_models.zip`으로 묶는다. 텍스처와 재질은 컨테이너에서 `export.py … pictures`로 만들어 `passN_pictures.zip`으로 넘긴다 |
 | `rampart_pass.ps1 -Run take,put,open,shots,walk,check,play,look,jpg,back -Pass N` | 함께 쓰는 시험 사본(`C:\cf-pr5\ChessFight`)을 **빌려** 이 브랜치의 커밋에 세우고(`take -Commit`), zip을 풀고, 사진(`shots` 31곳, `walk` 달리는 카메라 24자리)을 찍고, 판정 검사 둘을 돌리고, 빌릴 때 적어 둔 브랜치 · 커밋 · 바뀐 파일을 해시까지 맞춰 **돌려놓는다**(`back`). 원본 폴더는 건드리지 않는다 |
-| `rampart_look.ps1 -Pass N` | 사진을 JPG로 줄여 PC의 브랜치(`claude/project-thread-dxcij1`)에 올린다 |
+| `rampart_look.ps1 -Pass N` | 사진을 JPG로 줄여 PC의 브랜치(`-Mine`: 그 PC의 Claude 세션이 올릴 수 있는 것, 지금은 `claude/project-thread-24rktz`)에 올린다 |
 | `rampart_push.ps1 -Pass N` | 그 번호의 zip에 든 모델 · 텍스처 · 재질을 LFS로 같은 브랜치에 올린다. zip에 없는 파일은 브랜치의 것이 그대로 남고, 이번에 만들지 않은 옛 모델이 있으면 이름을 적어 준다. 작업 브랜치는 그것을 그대로 이어받는다(fast-forward) |
 
 모델과 텍스처(LFS)는 클라우드 컨테이너에서 올릴 수 없다. 마지막 확인 주소(`lfs.github.com`)가 이 환경의 네트워크 설정에 막혀 있다. 받는 것은 된다.
