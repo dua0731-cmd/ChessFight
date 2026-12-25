@@ -113,8 +113,12 @@ namespace ChessFight.Network
         public const double NaveSouth = 12.6, NaveReach = 29.35, NaveRise = 20.35, Bay = 7.94;
         public const double FoyerHalf = 20.95, FoyerSpring = 13.1, FoyerRise = 8, FoyerSouth = -.35, FoyerWall = 10.6;
         public const double PorchHalf = 8.55, PorchSpring = 10.3, PorchRise = 4, PorchSouth = -13.1, PorchWall = 8.2;
-        public const double GateHalf = 9.7, GateSpring = 25.4, GateRise = 6.1, GateNorth = 129.4;
+        public const double GateHalf = 9.7, GateSpring = 25.4, GateRise = 10, GateNorth = 129.4;
         public const double RunHalf = 6.62, RunSpring = 22.2, RunRise = 3.5, RunNorth = 158.3, RunFloor = 16;
+        // The balcony's high barrel runs on over the gallery's first three bays: over the clock gate (its pediment 28.3 m
+        // high) stays the room an eagle with a pawn under it needs. With a wall there, and the gate's own arch too low for
+        // it, the eagles' way left the hall by the side and ran under the gallery's floor (the PC's check of R1177).
+        public const double RunBay = (RunNorth - GateNorth) / 7, HighNorth = GateNorth + 3 * RunBay;
         public const string GalleryEnd = "Hall gallery end wall";
 
         // A barrel's cross-section: flat over |x| < Flat, quarter ellipses (Reach x Rise) down to Foot either side.
@@ -172,8 +176,8 @@ namespace ChessFight.Network
                 double y = u <= 0 ? DomeFoot + NaveRise : DomeFoot + NaveRise * Math.Sqrt(Math.Max(0, 1 - u * u));
                 return ax < GateHalf ? Math.Max(y, Gate.Height(x)) : y;
             }
-            if (z > HubZ && z <= GateNorth) return ax <= GateHalf ? Gate.Height(x) : double.NaN;
-            if (z > GateNorth && z <= RunNorth) return ax <= RunHalf ? Run.Height(x) : double.NaN;
+            if (z > HubZ && z <= HighNorth) return ax <= GateHalf ? Gate.Height(x) : double.NaN;
+            if (z > HighNorth && z <= RunNorth) return ax <= RunHalf ? Run.Height(x) : double.NaN;
             return double.NaN;
         }
 
@@ -232,7 +236,7 @@ namespace ChessFight.Network
                         }
                 }
                 for (int b = b0; b <= b1; b++)
-                    if (b < b1 || half == 1) Rib(ribs, gold, Nave, Math.Min(NaveSouth + b * Bay + (b == 0 ? .5 : 0), HubZ - .9), 1.05, 1.0, 28);
+                    if (b < b1 || half == 1) Rib(ribs, gold, Nave, Math.Min(NaveSouth + b * Bay + (b == 0 ? .5 : 0), HubZ - .9), 1.05, 1.0, 28, b == bays ? 89.9 : 90);   // the last one not across the dome's round window
                 // The crown between the two curves: a stone border round one pane a bay; the last bay runs into the
                 // dome's crown ring and is stone, cut round the ring.
                 double y = DomeFoot + NaveRise;
@@ -356,7 +360,7 @@ namespace ChessFight.Network
                     double k = Math.Min(1, (q.Y - DomeFoot) / NaveRise), r = DomeFlat + (DomeReach + .35) * Math.Sqrt(1 - k * k);
                     double z = HubZ + Math.Sqrt(r * r - q.X * q.X);
                     edge[i] = new V3(q.X, q.Y, z);
-                    for (int j = 0; j < 3; j++) p[i, j] = new V3(q.X, q.Y, z + (GateNorth - z) * j / 2.0);
+                    for (int j = 0; j < 3; j++) p[i, j] = new V3(q.X, q.Y, z + (HighNorth - z) * j / 2.0);
                 }
                 skin.Sheet(p, q => new V3(0, GateSpring - 2, q.Z) - q);
                 // The groin where the two run together, a stone roll with a gold edge.
@@ -371,21 +375,42 @@ namespace ChessFight.Network
                     gold.Quad(a0 + n0 * .3 + south * .04, a1 + n1 * .3 + south * .04, a1 + n1 * .16 + south * .04, a0 + n0 * .16 + south * .04, south);
                 }
             }
-            Rib(ribs, gold, Gate, GateNorth - .4, .8, .4, 20);
             Rib(ribs, gold, Gate, GateNorth - 3.2, .6, .35, 20);
+            for (int b = 0; b <= 3; b++) Rib(ribs, gold, Gate, GateNorth + b * RunBay - (b == 3 ? .3 : 0), .6, .4, 20);
+            // a corbel under each rib's foot
+            for (int side = -1; side <= 1; side += 2)
+                for (int b = 0; b <= 3; b++)
+                {
+                    double x = side * GateHalf, z = GateNorth + b * RunBay - (b == 3 ? .3 : 0);
+                    ribs.Box(Math.Min(x, x - side * .5), Math.Max(x, x - side * .5), GateSpring - .5, GateSpring + .1, z - .36, z + .36);
+                }
+            var wall = s.New("Hall clerestory walls", Kind.Stone, true);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int b = 0; b < 3; b++)
+                    for (int c = 0; c < 2; c++)
+                        Frame(gold, Gate, side, 45 * c + 5, 45 * c + 41, GateNorth + b * RunBay + .75, GateNorth + (b + 1) * RunBay - .75, 8, .1);
+                Purlin(ribs, gold, Gate, side, 45, GateNorth, HighNorth, .35, .25);
+                // Over the gallery's walls: a ledge out to the barrel's foot and a low wall up to it.
+                double x0 = side * RunHalf, x1 = side * GateHalf;
+                wall.Quad(new V3(x0, RunSpring + .05, GateNorth), new V3(x1, RunSpring + .05, GateNorth), new V3(x1, RunSpring + .05, HighNorth), new V3(x0, RunSpring + .05, HighNorth), new V3(0, 1, 0));
+                wall.Quad(new V3(x1, RunSpring, GateNorth), new V3(x1, RunSpring, HighNorth), new V3(x1, GateSpring, HighNorth), new V3(x1, GateSpring, GateNorth), new V3(-side, 0, 0));
+                gold.Box(Math.Min(x1, x1 - side * .1), Math.Max(x1, x1 - side * .1), GateSpring - .12, GateSpring, GateNorth, HighNorth);
+            }
+            Purlin(ribs, gold, Gate, 1, 90, GateNorth, HighNorth, .42, .32);
         }
 
         // The runout to the exit arch: walls with a glazed arch a bay behind the rails, under a low barrel.
         static void BuildRun(Set s)
         {
-            BuildLow(s, "gallery", Run, GateNorth, RunNorth, 7, new[] { 0.0, 45, 90 }, .5, .28);
+            BuildLow(s, "gallery", Run, HighNorth, RunNorth, 4, new[] { 0.0, 45, 90 }, .5, .28);
             var wall = s.New("Hall gallery walls", Kind.Stone);
             var gold = s.New("Hall gallery walls gilding", Kind.Gold);
             var glass = s.New("Hall gallery windows", Kind.Glass);
             var bars = s.New("Hall gallery window bars", Kind.Silver);
             const int bays = 7;
             const double half = 1.15, sill = 17.9, spring = 19.9, deep = .3, bottom = 8;
-            double bay = (RunNorth - GateNorth) / bays;
+            double bay = RunBay;
             Func<double, double> Arch = u => Math.Abs(u) >= half ? sill : spring + Math.Sqrt(half * half - u * u);
             for (int side = -1; side <= 1; side += 2)
             {
@@ -459,9 +484,14 @@ namespace ChessFight.Network
                     double ra = Math.Sqrt(Math.Max(0, rose * rose - a * a)), rb = Math.Sqrt(Math.Max(0, rose * rose - b * b));
                     wall.Quad(new V3(a, la, q), new V3(b, lb, q), new V3(b, roseY - rb, q), new V3(a, roseY - ra, q), north);
                     wall.Quad(new V3(a, roseY + ra, q), new V3(b, roseY + rb, q), new V3(b, hb, q), new V3(a, ha, q), north);
-                    glass.Quad(new V3(a, roseY - ra, q - .4), new V3(b, roseY - rb, q - .4), new V3(b, roseY + rb, q - .4), new V3(a, roseY + ra, q - .4), north);
                 }
                 else wall.Quad(new V3(a, la, q), new V3(b, lb, q), new V3(b, hb, q), new V3(a, ha, q), north);
+            }
+            // One round pane, a hand wider than its opening: from below no sky shows past its edge.
+            for (int i = 0; i < 40; i += 2)
+            {
+                Func<int, V3> G = k => new V3((rose + .3) * Math.Cos(Math.PI * k / 20), roseY + (rose + .3) * Math.Sin(Math.PI * k / 20), NaveSouth - .4);
+                glass.Quad(new V3(0, roseY, NaveSouth - .4), G(i), G(i + 1), G(i + 2), north);
             }
             Hoop(gold, wall, roseY, NaveSouth, rose, rose + .55, .3);
             Hoop(bars, null, roseY, NaveSouth - .3, 1.5, 1.72, .12);
@@ -479,13 +509,23 @@ namespace ChessFight.Network
             End(wall, FoyerSouth, Foyer, PorchWall - .1, north, PorchHalf, x => Porch.Height(x));
             End(wall, PorchSouth, Porch, 6.5, north, 0, null);
             End(wall, PorchSouth - .02, Porch, 6.5, new V3(0, 0, -1), 0, null);
-            End(wall, GateNorth - .02, Gate, 21.6, new V3(0, 0, -1), 0, null);
-            End(wall, GateNorth + .02, Run, 21.6, north, 0, null);
+            // Behind the clock gate's front only as high as it stands (both ways), open over it; where the high barrel ends.
+            for (int way = -1; way <= 1; way += 2)
+            {
+                var gx = new[] { -GateHalf, -6, 0, 6, GateHalf };
+                for (int i = 0; i + 1 < gx.Length; i++)
+                    wall.Quad(new V3(gx[i], 21.6, GateNorth + way * .02), new V3(gx[i + 1], 21.6, GateNorth + way * .02),
+                        new V3(gx[i + 1], BehindGate(gx[i + 1]), GateNorth + way * .02), new V3(gx[i], BehindGate(gx[i]), GateNorth + way * .02), new V3(0, 0, way));
+            }
+            End(wall, HighNorth, Gate, RunSpring, new V3(0, 0, -1), RunHalf, x => Run.Height(x));
             // The gallery's own end stands apart: where a court follows (R1178, SectionCourt), the barrel runs on into it.
             var last = s.New(GalleryEnd, Kind.Stone, true);
             End(last, RunNorth, Run, 21.5, new V3(0, 0, -1), 0, null);
             End(last, RunNorth + .02, Run, 21.5, north, 0, null);
         }
+
+        // The clock gate's outline from behind: its pediment's slopes over |x| < 6, its cornice beside them.
+        static double BehindGate(double x) => Math.Abs(x) >= 6 ? 24.7 : 24.7 + 3.3 * (1 - Math.Abs(x) / 6);
 
         // The low walls the foyer's and the porch's barrels stand on (over the entrance's walls, 10.9 and 8.4 m high, behind
         // their finials).
@@ -627,7 +667,7 @@ namespace ChessFight.Network
         // A gold frame lying on the skin round one panel.
         static void Frame(Part gold, Barrel b, int side, double t0, double t1, double z0, double z1, int n, double w)
         {
-            const double lift = .05;
+            const double lift = .09;
             double dt = w / Math.Max(1, b.At(side, t1, 0).Equals(b.At(side, t0, 0)) ? 1 : (b.At(side, t1, 0) - b.At(side, t0, 0)).Length) * (t1 - t0);
             Action<double, double> Bent = (za, zb) =>
             {
@@ -669,7 +709,8 @@ namespace ChessFight.Network
             var s = new Set();
             var stone = s.New("Landing parapet", Kind.Stone);
             var gold = s.New("Landing parapet gilding", Kind.Gold);
-            Block(stone, gold, Podium);
+            // (drawn .1 m behind the stair's newel post at its corner)
+            Block(stone, gold, new[] { Podium[0], Podium[1], Podium[2] + .1, Podium[3] });
             Block(stone, gold, Wall);
             double z = (Wall[2] + Wall[3]) * .5;
             const int n = 5;
@@ -688,7 +729,7 @@ namespace ChessFight.Network
             Course(stone, 0, .26, .05);
             Course(gold, .26, .31, .02);
             Course(stone, .31, 1.42, -.08);
-            Course(gold, 1.42, 1.5, 0);
+            Course(gold, 1.43, 1.52, 0);
             Course(stone, 1.5, ParapetHeight, .07);
             for (int side = 0; side < 4; side++)
             {

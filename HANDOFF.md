@@ -67,6 +67,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **지은 방식:** 구운 프리팹은 그대로 두고 `GrandStairHall.Awake`에서 붙인다. 모양은 Core `StairHallVault`, 붙이기는 `Course01v4Builder.GrandStairHallCeiling.cs`, 길은 `GrandStairHallBuilder.Detour.cs`, 낙하는 `ChandelierSchedule.Landing()`. → [구간 문서](Docs/PawnRush/PAWN_RUSH_SECTIONS.md), [홀 아트 §2](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md)
 > - **봇:** `mid_2-1.bytes`의 길을 새 우회로로 옮겼다(`Tools/BotRoutes/detour_routes.py`). 계산으로는 400번 모두 끝까지 간다. 실제 봇 판으로는 아직 안 쟀다.
 > - 점검: Core 359 · 모의 세션 255 통과, Blender에서 전후 그림을 AI가 봄. 볼 것은 [VALIDATION R1177](Docs/Network/VALIDATION.md).
+> - **② 12-25 PC 점검과 고침(프로토콜 v100):** PC의 Unity에서 오류 0, 봇 24/24 통과, 위쪽 하늘 66.7 → 0.02 %. 찾은 것과 고친 것: ① 독수리가 시계 문을 못 넘어 홀 밖으로 나가 복도 바닥 아래로 날던 것(177 → 246 m) → 발코니의 높은 천장을 복도 앞 세 칸까지 잇고 문 위를 열어 둠 ② 떨어진 샹들리에가 떠 보이던 것 → 옆으로 눕히고 그림자 ③ 앞 홀 둥근 창 위 하늘 틈, 돔 창을 가로지르는 보, 단상 갓돌과 계단 기둥의 겹침 ④ 갈색으로 어둡던 천장 → 돌빛을 밝게, 앞 홀 천장 조명 2개. **고친 뒤의 모습은 Unity에서 아직 안 봄.** 남은 것: 층계참에서 봇이 20초 넘게 막힌 일 5번(24명 가운데), 머문 시간 가운데값 8 ~ 11 → 19 ~ 26초.
 
 > **R1175 · 2026-12-24 · 왕실 마차뜰: 마차고 마당, 뗏목을 놓는 목재 크레인, 다섯 문을 내리찍는 하역대 (코드 · 모델 · 문서, 프로토콜 v97, 작업 브랜치 `develop`(옛 `claude/project-thread-8gz8yy`)에만 커밋(12-24, main 아님), 사용자 Unity · Steam 미확인):** 사용자 "마차뜰의 마차들이 너무 뜬금없이 돌아다니는 느낌이 나. 마차들이 돌아다니는건 좋은데, 주변 환경이 마차가 돌아다니는 환경이었으면 좋겠어. 그리고 목재 크레인은 사실상 의미가 없는 장애물과 마찬가지야. 크레인이란 요소 자체는 좋은데, 좀 더 의미있는 장애물로 기획하고 만들어줘. 잡고 올라가는 물레방아 전에 있는 큰 박스를 잡고 놓는 크레인도 의미가 없어. 너무 느리고 단순해서 피하기도 너무 쉬워."
 > - **마당:** 양쪽 벽이 왕실 마차고가 됐다(세워 둔 마차, 말, 대장간, 바퀴 고치는 곳, 건초, 칸에서 나오는 바퀴 길). 돌아다니는 마차의 움직임은 그대로.
@@ -134,7 +135,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
-| 프로토콜 | `develop`은 **v99**(R1178), main은 **v94**(R1155)라 서로 못 만남(`SteamSession.Protocol`), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
+| 프로토콜 | `develop`은 **v100**(R1177 ②), main은 **v94**(R1155)라 서로 못 만남(`SteamSession.Protocol`), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
 | 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(dy).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다 |
 | 작업 브랜치 | **메인 기획자의 작업은 main에 넣기 전까지 모두 `develop` 하나에 올린다**(사용자 12-24, R1179). main에는 사용자가 말할 때만 합친다. dy · JY · 승규 쪽 브랜치는 그대로 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
