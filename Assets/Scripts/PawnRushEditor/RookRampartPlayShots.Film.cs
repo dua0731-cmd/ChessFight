@@ -70,6 +70,8 @@ namespace ChessFight.PawnRush.Editor
                 cam.gameObject.AddComponent<AudioListener>();
                 bool muted = EditorUtility.audioMasterMute;
                 EditorUtility.audioMasterMute = false;
+                float listener = AudioListener.volume;
+                AudioListener.volume = 1f;
                 Time.captureFramerate = FilmRate;
                 Time.timeScale = 1f;
                 int rate = AudioSettings.outputSampleRate, channels = Channels(AudioSettings.GetConfiguration().speakerMode);
@@ -97,6 +99,7 @@ namespace ChessFight.PawnRush.Editor
                         late = () =>
                         {
                             Look(scene, Mathf.Max(0, frame) / (float)frames);
+                            AudioListener.volume = 1f;   // the game goes quiet in the background (ScreenOverlay), where a Unity without a window always is
                             if (frame >= -Settle) Draw(target);
                             if (frame >= 0)
                             {
@@ -112,11 +115,12 @@ namespace ChessFight.PawnRush.Editor
                     films++;
                     double loud = heard > 0 ? Math.Sqrt(power / heard) : 0.0;
                     Line("film_" + scene.name + ": clock " + scene.clock.ToString("0.0", CultureInfo.InvariantCulture) + " s, " + frames + " frames, "
-                         + (loud > 1e-5 ? "sound " + Db(loud) + " dB, peak " + Db(most) + " dB" : "SILENT"));
+                         + (loud > 1e-5 ? "sound " + Db(loud) + " dB, peak " + Db(most) + " dB" : "SILENT") + "; " + Sources());
                 }
                 if (recording) AudioRenderer.Stop();
                 Time.captureFramerate = 0;
                 EditorUtility.audioMasterMute = muted;
+                AudioListener.volume = listener;
                 target.Release();
                 Destroy(target);
                 Destroy(picture);
@@ -174,6 +178,16 @@ namespace ChessFight.PawnRush.Editor
                 AudioSpeakerMode.Mode7point1 => 8,
                 _ => 2,
             };
+
+            // Who plays right now, the loudest three first: a silent film has to say why.
+            static string Sources()
+            {
+                var all = FindObjectsByType<AudioSource>(FindObjectsSortMode.None);
+                var playing = all.Where(a => a.isPlaying && a.clip != null).OrderByDescending(a => a.volume).ToArray();
+                return playing.Length + " of " + all.Length + " sources play, " + playing.Count(a => !a.isVirtual) + " of them mixed, " + FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length
+                       + " listener at " + F(AudioListener.volume) + (AudioListener.pause ? " PAUSED" : "")
+                       + string.Concat(playing.Take(3).Select(a => ", " + a.clip.name + " " + F(a.volume)));
+            }
 
             static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
             static string Db(double v) => (20.0 * Math.Log10(Math.Max(v, 1e-9))).ToString("0.0", CultureInfo.InvariantCulture);
