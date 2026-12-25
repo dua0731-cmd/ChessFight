@@ -4,7 +4,7 @@
 # https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite ; it hears voices and music.
 # Writes <out>/<sound>_<n>.wav (n = 1 the best by the numbers) and <out>/report.json. An AI cannot listen: this only shortens
 # the list, a person picks.
-import argparse, glob, io, json, os, sys, wave, zipfile
+import argparse, glob, json, multiprocessing, os, sys, wave, zipfile
 import numpy as np, soundfile
 from ai_edge_litert.interpreter import Interpreter
 from scipy.signal import resample_poly
@@ -43,52 +43,61 @@ def write_wav(path, y, sr):
         w.writeframes((np.clip(y, -1, 1) * 32767).round().astype('<i2').tobytes())
 
 
+def ready(o):
+    """Once in every worker."""
+    global options, listener, match, cut
+    options = o
+    sys.path.insert(0, o.here)
+    import cut
+    path = os.path.join(o.takes, 'match.json')
+    match = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {}
+    listener = Listener(o.yamnet)
+
+
+def sort(sound):
+    """All pieces of one sound's takes, the best few written: (name, what the report says) or nothing if it was not drawn."""
+    o, rows = options, []
+    for file in sorted(glob.glob(os.path.join(o.takes, sound['name'] + '_*.flac'))):
+        x, sr = soundfile.read(file)
+        x, scored = cut.clean(x, sr), match.get(os.path.basename(file), [])
+        for c in cut.candidates(x, sr, sound)[:10]:
+            y = cut.piece(x, sr, sound, c)
+            r = dict(take=os.path.basename(file)[:-5], start=round(c['start'], 4), cut=c['penalty'], **listener(y, sr))
+            r['numbers'] = {k: round(float(v), 2) for k, v in c.items() if k not in ('start', 'end', 'penalty')}
+            r['peak_db'], r['loudest_db'] = round(float(cut.db(np.abs(y).max())), 1), round(cut.loudest(y, sr), 1)
+            m = min(scored, key=lambda m: abs(m['start'] - c['start']), default=None)
+            if m and abs(m['start'] - c['start']) < .1: r.update(own=m['own'], rank=m['rank'], reads_as=m['reads_as'], clap={k: m[k] for k in ('voice', 'music', 'animal')})
+            rows.append((r, y, sr))
+    if not rows: return None
+    fits = [r['own'] for r, _, _ in rows if 'own' in r]
+    for r, _, _ in rows:
+        s = min(r['cut'], 25)
+        s += 14 * max(0, r['voice'] - .15) + 10 * max(0, r['music'] - .35) + 10 * max(0, r['beast'] - .25) + 25 * max(0, r['joke'] - .2)
+        if 'own' in r: s += 40 * (max(fits) - r['own']) + 25 * max(0, max(r['clap'].values()) - r['own'] + .05) + .15 * (r['rank'] - 1)
+        r['score'] = round(s, 2)
+    rows.sort(key=lambda t: t[0]['score'])
+    # not the same take twice while others wait
+    order, seen = [], {}
+    for t in rows:
+        k = t[0]['take']
+        order.append((seen.get(k, 0), t[0]['score'], t))
+        seen[k] = seen.get(k, 0) + 1
+    order.sort(key=lambda t: (min(t[0], 2) * 4 + t[1]))
+    best = [t for _, _, t in order[:o.best]]
+    for n, (r, y, sr) in enumerate(best, 1):
+        r['file'] = f"{sound['name']}_{n}.wav"
+        write_wav(os.path.join(o.out, r['file']), y, sr)
+    print(f"{sound['name']}: {len(rows)} pieces -> " + ' | '.join(f"{r['take'].split('_')[1]}@{r['start']:.2f} {r['score']:.1f} {r['hears'][0]}" for r, _, _ in best), flush=True)
+    return sound['name'], dict(pieces=len(rows), best=[r for r, _, _ in best], rest=[r for r, _, _ in rows if 'file' not in r][:30])
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument('here'); a.add_argument('takes'); a.add_argument('yamnet'); a.add_argument('out'); a.add_argument('--best', type=int, default=4)
     o = a.parse_args()
-    sys.path.insert(0, o.here)
-    import cut
     with open(os.path.join(o.here, 'sounds.json'), encoding='utf-8') as f: sounds = json.load(f)['sounds']
-    path = os.path.join(o.takes, 'match.json')
-    match = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {}
-    listener = Listener(o.yamnet)
     os.makedirs(o.out, exist_ok=True)
-    report = {}
-    for sound in sounds:
-        rows = []
-        for file in sorted(glob.glob(os.path.join(o.takes, sound['name'] + '_*.flac'))):
-            x, sr = soundfile.read(file)
-            x, scored = cut.clean(x, sr), match.get(os.path.basename(file), [])
-            for c in cut.candidates(x, sr, sound)[:10]:
-                y = cut.piece(x, sr, sound, c)
-                r = dict(take=os.path.basename(file)[:-5], start=round(c['start'], 4), cut=c['penalty'], **listener(y, sr))
-                r['numbers'] = {k: round(float(v), 2) for k, v in c.items() if k not in ('start', 'end', 'penalty')}
-                r['peak_db'], r['loudest_db'] = round(float(cut.db(np.abs(y).max())), 1), round(cut.loudest(y, sr), 1)
-                m = min(scored, key=lambda m: abs(m['start'] - c['start']), default=None)
-                if m and abs(m['start'] - c['start']) < .1: r.update(own=m['own'], rank=m['rank'], reads_as=m['reads_as'], clap={k: m[k] for k in ('voice', 'music', 'animal')})
-                rows.append((r, y, sr))
-        if not rows: continue
-        fits = [r['own'] for r, _, _ in rows if 'own' in r]
-        for r, _, _ in rows:
-            s = min(r['cut'], 25)
-            s += 14 * max(0, r['voice'] - .15) + 10 * max(0, r['music'] - .35) + 10 * max(0, r['beast'] - .25) + 25 * max(0, r['joke'] - .2)
-            if 'own' in r: s += 40 * (max(fits) - r['own']) + 25 * max(0, max(r['clap'].values()) - r['own'] + .05) + .15 * (r['rank'] - 1)
-            r['score'] = round(s, 2)
-        rows.sort(key=lambda t: t[0]['score'])
-        # not the same take twice while others wait
-        order, seen = [], {}
-        for t in rows:
-            k = t[0]['take']
-            order.append((seen.get(k, 0), t[0]['score'], t))
-            seen[k] = seen.get(k, 0) + 1
-        order.sort(key=lambda t: (min(t[0], 2) * 4 + t[1]))
-        best = [t for _, _, t in order[:o.best]]
-        for n, (r, y, sr) in enumerate(best, 1):
-            r['file'] = f"{sound['name']}_{n}.wav"
-            write_wav(os.path.join(o.out, r['file']), y, sr)
-        report[sound['name']] = dict(pieces=len(rows), best=[r for r, _, _ in best], rest=[r for r, _, _ in rows if 'file' not in r][:30])
-        print(f"{sound['name']}: {len(rows)} pieces -> " + ' | '.join(f"{r['take'].split('_')[1]}@{r['start']:.2f} {r['score']:.1f} {r['hears'][0]}" for r, _, _ in best), flush=True)
+    with multiprocessing.Pool(initializer=ready, initargs=(o,)) as workers: report = dict(filter(None, workers.imap(sort, sounds)))
     with open(os.path.join(o.out, 'report.json'), 'w', encoding='utf-8') as f: json.dump(report, f, ensure_ascii=False, indent=1)
 
 
