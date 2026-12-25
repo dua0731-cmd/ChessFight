@@ -269,12 +269,13 @@ namespace ChessFight.PawnRush.Editor
 
             // Each mini-game in the court of a section the match draws (12-25), both of a slot's courts shown. From the court's
             // near right corner, high up (the user, R562: "오른쪽 모서리 상단에서 찍어야 돼"), over the game to the wall with the
-            // great gate and both teams' doors; A a little to the left (a banner stand at the edge), E past the bookcases.
+            // great gate and both teams' doors; A a little to the left (a banner stand at the edge), E from higher up and a
+            // little nearer the middle, where the king's gate shows between the bookcases.
             static readonly Vector3 Corner = new Vector3(18.6f, 8.6f, 1.4f), Gates = new Vector3(-4f, 3.9f, 25f);
             static readonly (string game, string section, Vector3 eye, Vector3 target)[] Reveals =
             {
                 ("A", "1-2", Corner, new Vector3(-5.6f, 3.9f, 25f)), ("C", "1-1", Corner, Gates), ("D", "1-2", Corner, Gates),
-                ("B", "2-1", Corner, Gates), ("E", "2-4", new Vector3(16.4f, 9f, 1.3f), new Vector3(-4f, 3.7f, 24f)), ("F", "2-1", Corner, Gates),
+                ("B", "2-1", Corner, Gates), ("E", "2-4", new Vector3(14.4f, 10.8f, 1.4f), new Vector3(-3.2f, 2.6f, 24f)), ("F", "2-1", Corner, Gates),
                 ("G", "2-4", Corner, Gates), ("H", "2-1", Corner, Gates), ("I", "2-4", Corner, Gates), ("J", "2-4", Corner, Gates),
             };
 
@@ -300,6 +301,7 @@ namespace ChessFight.PawnRush.Editor
                 RenderTexture large = Texture(PictureWidth * 2, PictureHeight * 2, 24, pipe != null ? pipe.msaaSampleCount : 1), picture = Texture(PictureWidth, PictureHeight, 0, 1);
                 large.filterMode = FilterMode.Bilinear;
                 var read = new Texture2D(PictureWidth, PictureHeight, TextureFormat.RGB24, false);
+                MiniGameMirrorGlass.Size = new Vector2Int(PictureWidth, PictureHeight);   // F's mirror doors: a batch run has a tiny screen
                 int taken = 0;
                 foreach (int slot in new[] { 0, 2 })
                     foreach (var game in set[slot + 1].prefabs.Where(p => p != null && (games.Length == 0 || games.Contains(Short(p)))))
@@ -312,8 +314,12 @@ namespace ChessFight.PawnRush.Editor
                         yield return Build(slot, section, game, set[slot + 2].prefabs.FirstOrDefault(p => p != null));
                         yield return new WaitForSeconds(2f);
                         Time.timeScale = 0f;
-                        foreach (var t in Game.GetComponentsInChildren<Transform>(true))
-                            if (Piece(t.name)) t.gameObject.SetActive(false);
+                        // (not only switched off: J's Update switches its target marks on again)
+                        foreach (var t in Game.GetComponentsInChildren<Transform>(true).Where(t => Piece(t.name)).ToArray())
+                        {
+                            foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
+                            t.gameObject.SetActive(false);
+                        }
                         foreach (var r in Game.GetComponentsInChildren<Renderer>(true))
                             if (Loose(r)) r.forceRenderingOff = true;
                         Vector3 from = W(view.eye.x, view.eye.y, view.eye.z), at = W(view.target.x, view.target.y, view.target.z);
@@ -325,14 +331,75 @@ namespace ChessFight.PawnRush.Editor
                         Read(picture, read);
                         File.WriteAllBytes(Path.Combine(RevealFolder, game.name + ".jpg"), read.EncodeToJPG(90));
                         var dock = Game.GetComponent<SectionCourtDock>();
-                        Check("reveal " + Short(game), dock != null && dock.Court != null && red.Count == 0, game.name + ".jpg in " + (dock != null ? dock.CourtId : "no court") +
-                            ", light " + F(Luma(picture, read)) + (red.Count == 0 ? "" : "; errors: " + string.Join(" | ", red.Take(4))));
+                        string glare = Glare(read);
+                        Check("reveal " + Short(game), dock != null && dock.Court != null && red.Count == 0 && glare == "", game.name + ".jpg in " + (dock != null ? dock.CourtId : "no court") +
+                            ", light " + F(Luma(picture, read)) + glare + (red.Count == 0 ? "" : "; errors: " + string.Join(" | ", red.Take(4))));
                         taken++;
                         yield return Clear();
                     }
                 Check("reveal", taken > 0, taken + " pictures in " + RevealFolder);
+                MiniGameMirrorGlass.Size = Vector2Int.zero;
                 large.Release();
                 picture.Release();
+            }
+
+            // A patch of a picture burnt out in colour (12-25: a gold pool on the floor of E's first picture): how large and
+            // where (pixels from the top left), and the lamps it goes with - each put out alone, and what that takes from it.
+            // "" where there is none.
+            string Glare(Texture2D picture)
+            {
+                const int Cell = 30, Least = 9;
+                var pixels = picture.GetPixels32();
+                var burnt = new List<Vector2>();
+                for (int y = 0; y + Cell <= picture.height; y += Cell)
+                    for (int x = 0; x + Cell <= picture.width; x += Cell)
+                    {
+                        int r = 0, g = 0, b = 0, n = 0;
+                        for (int j = 0; j < Cell; j += 3)
+                            for (int i = 0; i < Cell; i += 3, n++)
+                            {
+                                var p = pixels[(y + j) * picture.width + x + i];
+                                r += p.r; g += p.g; b += p.b;
+                            }
+                        if (r > 235 * n && g > 200 * n && b < 165 * n) burnt.Add(new Vector2(x + Cell * .5f, y + Cell * .5f));
+                    }
+                if (burnt.Count < Least) return "";
+                var middle = burnt.Aggregate(Vector2.zero, (sum, p) => sum + p) / burnt.Count;
+                middle = burnt.OrderBy(p => (p - middle).sqrMagnitude).First();
+                var frame = Before.ExitWorld;
+                string Where(Vector3 at) => Quaternion.Inverse(frame.rotation) * (at - frame.position) + "";
+                string Path(Transform t) => t.parent == null ? t.name : Path(t.parent) + "/" + t.name;
+                float Patch()
+                {
+                    Draw(small);
+                    Read(small, smallRead);
+                    int px = Mathf.RoundToInt(middle.x / picture.width * small.width), py = Mathf.RoundToInt(middle.y / picture.height * small.height), n = 0;
+                    float sum = 0f;
+                    for (int y = Mathf.Max(0, py - 4); y <= Mathf.Min(small.height - 1, py + 4); y++)
+                        for (int x = Mathf.Max(0, px - 4); x <= Mathf.Min(small.width - 1, px + 4); x++, n++)
+                            sum += smallRead.GetPixel(x, y).grayscale;
+                    return sum / n;
+                }
+                float with = Patch();
+                var share = new List<(float takes, string what)>();
+                foreach (var lamp in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                {
+                    if (!lamp.isActiveAndEnabled || lamp.intensity <= 0f) continue;
+                    lamp.enabled = false;
+                    float takes = with - Patch();
+                    lamp.enabled = true;
+                    if (takes > .015f) share.Add((takes, Path(lamp.transform) + " " + lamp.type + " at " + Where(lamp.transform.position) + " i " + F(lamp.intensity) + " r " + F(lamp.range) + " " + lamp.color));
+                }
+                foreach (var probe in FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None))
+                {
+                    if (!probe.isActiveAndEnabled) continue;
+                    probe.enabled = false;
+                    float takes = with - Patch();
+                    probe.enabled = true;
+                    if (takes > .015f) share.Add((takes, Path(probe.transform) + " probe at " + Where(probe.transform.position)));
+                }
+                return "; GLARE " + burnt.Count + " cells round (" + F(middle.x) + ", " + F(picture.height - middle.y) + "), light " + F(with) + ", without " +
+                    (share.Count == 0 ? "any one lamp the same" : string.Join(" | ", share.OrderByDescending(s => s.takes).Take(6).Select(s => "-" + F(s.takes) + " " + s.what)));
             }
 
             // The pictures' camera, as GameLook sets the game's (GfxShots).

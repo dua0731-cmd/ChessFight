@@ -186,7 +186,7 @@ namespace ChessFight.PawnRush
                 {
                     Layer = "wash", Note = "The gallery's portrait wall " + (i + 1), Type = LightType.Spot,
                     At = new Vector3(0f, 4.9f, PortraitGalleryTimes.PartitionZ[i] - exit - 1.9f), Aim = new Vector3(0f, -3.1f, 1.9f),
-                    Color = Candle, Intensity = 2.5f + 1.5f * i, Range = 10f, Angle = 135f, Inner = 80f,
+                    Color = Candle, Intensity = 3f + 3f * i, Range = 10f, Angle = 135f, Inner = 80f,
                 });
             return plan;
         }

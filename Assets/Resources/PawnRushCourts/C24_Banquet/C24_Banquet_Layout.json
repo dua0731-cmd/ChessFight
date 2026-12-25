@@ -164,6 +164,14 @@
    "still": true
   },
   {
+   "name": "Outside",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "Outside",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
    "name": "Rods",
    "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
    "part": "Rods",

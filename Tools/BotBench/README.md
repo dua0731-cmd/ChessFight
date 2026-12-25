@@ -24,7 +24,7 @@ python Tools/BotBench/run_bench.py --player work=<빌드>/ChessFight.exe --playe
 | `-botHostBenchNoBrains` | 두뇌 없이 기물만 서 있는 판. 봇이 없을 때의 프레임 |
 | `-botHostBenchLog` | 봇의 길 기록(`host_world.jsonl`)도 남긴다. 느려질 수 있으니 비용을 잴 때는 끈다 |
 | `-botHostOld` | 길 계산 이전의 봇(수로 정원은 손으로 짠 두뇌, 나머지는 길 선을 따라감) |
-| `-botOnlineSize` | 장애물 시계를 Steam 경기 크기로. 온라인에서만 나던 봇의 시각 버그가 이때 나타난다 |
+| `-botOnlineSize` | 장애물 시계를 Steam 경기 크기로. 온라인에서만 나던 봇의 시각 버그가 이때 나타난다. **대계단(2-1)이 나오는 판에서는 쓰지 않는다:** 판을 지은 뒤에 시계를 바꾸는 스위치라 굴러오는 장애물의 일정 수십억 개가 한꺼번에 만들어져 메모리가 바닥난다(12-25, 14.8 GB). 실제 경기는 시계가 먼저 바뀌고 판을 지어서 그런 일이 없다 |
 
 `stuck`은 자기 최고 기록보다 0.5 m도 더 못 나간 시간이 20초를 넘은 봇의 수다. 미니게임 방과 왕좌 단 위에서 서 있는 시간은 세지 않는다.
 
@@ -35,7 +35,7 @@ python Tools/BotBench/run_bench.py --player work=<빌드>/ChessFight.exe --playe
 ```
 Unity -batchmode -projectPath <사본> -executeMethod ChessFight.PawnRush.Editor.BotMatchRun.RunBatch -logFile <기록>
       -botMatch pawnrush -botSeed 5012 -botTeamSize 6 -botBrain route -botHostBench 600 -botMaxMatchSeconds 1200
-      -botWayPartial -botRecord 0 -botOnlineSize -botFrame 60 -botHostBenchLog -botOut <폴더>
+      -botWayPartial -botRecord 0 -botFrame 60 -botHostBenchLog -botOut <폴더>
 ```
 
 ## 영상으로 찍기 (R1152)

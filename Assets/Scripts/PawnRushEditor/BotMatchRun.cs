@@ -12,7 +12,7 @@ namespace ChessFight.PawnRush.Editor
     // for and the Editor closed. Not people, not online.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.BotMatchRun.RunBatch -logFile <log>
     //         -botMatch pawnrush -botSeed 5012 -botTeamSize 6 -botBrain route -botHostBench 600 -botMaxMatchSeconds 1200
-    //         -botWayPartial -botRecord 0 -botOnlineSize -botFrame 60 -botHostBenchLog -botOut <folder>
+    //         -botWayPartial -botRecord 0 -botFrame 60 -botHostBenchLog -botOut <folder>
     // (without -quit: Play Mode ends by itself)
     [InitializeOnLoad]
     public static class BotMatchRun

@@ -206,6 +206,9 @@ def fender(q, side):
     for i in range(12):
         z = HEARTH - 1.9 + 3.8 * (i + .5) / 12
         q.tube([(x, .12, z), (x, .5, z)], .014, GOLD, n=4)
+    # The hall's mantel has its gilt lip and its walnut top on one plane: a thin board lies over both.
+    F = facing("w" if side > 0 else "e", side * 23.2).moved(HEARTH)
+    q.cbox(F, -3.3, 3.3, 4.545, 4.568, -.1, .665, WOOD, .008, skip="bd")
 
 
 def entry(q):
@@ -213,6 +216,40 @@ def entry(q):
     F = facing("n", ENTRY - .42)
     for a in (-1, 1):
         q.panel(F, a * 16.7 - 2., a * 16.7 + 2., 3.9, 13.2, "PRC_SkyPane")
+
+
+def outside(q):
+    """What the windows beside the teams' doors look out on (12-25: one looked into the gallery behind the doors, whose walls
+    have an inside only, and saw its lamps and beams stand in the air): the wing both teams go on through - its stone, a
+    cornice, a window, a navy roof -, the passages to it and the terrace before it."""
+    wall, eave = 29.97, 7.6
+    S = facing("s", wall)
+    for s in (-1, 1):
+        q.panel(S, *sorted((s * 14.62, s * 22.2)), -.4, 7.5, STONE)
+        q.panel(S, *sorted((s * 9.3, s * 14.62)), 6.1, 7.5, STONE)
+        q.panel(facing("e" if s > 0 else "w", s * 14.62), 24.75, wall, -.4, 6.15, STONE)
+        q.panel(facing("up", 6.15), *sorted((s * 9.3, s * 14.62)), 24.75, wall, MARBLE)
+        q.cbox(S, *sorted((s * 14.58, s * 14.9)), 6.05, 6.3, 0., wall - 24.75, MARBLE, .03, skip="bf")
+        q.cbox(S, *sorted((s * 9.3, s * 22.5)), 7.18, 7.7, -.05, .3, MARBLE, .05, skip="b")
+        q.cbox(S, *sorted((s * 9.3, s * 22.4)), 7.0, 7.18, -.05, .16, MARBLE, .03, skip="b")
+        for u in (15.35, 21.9):
+            q.cbox(S, *sorted((s * u - .36, s * u + .36)), -.4, 7.0, -.05, .14, MARBLE, .04, skip="bdt")
+        h = Hole(s * 18.62, .95, 2.7, 4.9)
+        q.arch(S, h, .3, MARBLE, n=9, front=.14, reveal=0., r=.03, course=.55)
+        U.lights(q, S, h, .02, U.NAVY)
+        q.cbox(S, h.u - 1.3, h.u + 1.3, 2.5, 2.7, -.05, .22, MARBLE, .03, skip="b")
+        q.cbox(S, h.u - .04, h.u + .04, 2.7, h.crown, .0, .07, GOLD, .015, skip="bdt")
+        for v in (3.45, 4.2, 4.95):
+            q.cbox(S, h.u - .95, h.u + .95, v - .035, v + .035, .0, .06, GOLD, .015, skip="blr")
+        q.panel(facing("up", -.4), *sorted((s * 14.62, s * 32.)), 24.75, 36., STONE)
+        # the roof's end
+        q.slope((s * 22.7, eave, 29.55), (s * 22.7, eave, 35.95), (s * 19.6, eave + 2.7, 32.9), (s * 19.6, eave + 2.7, 32.9), U.NAVY, 6)
+    for z in (29.55, 35.95):
+        q.slope((-22.7, eave, z), (22.7, eave, z), (19.6, eave + 2.7, 32.9), (-19.6, eave + 2.7, 32.9), U.NAVY, 6)
+    q.ridge((-19.6, eave + 2.76, 32.9), (19.6, eave + 2.76, 32.9), GOLD)
+    for s in (-1, 1):
+        for z in (29.55, 35.95):
+            q.ridge((s * 22.7, eave + .04, z), (s * 19.6, eave + 2.76, 32.9), GOLD, r=.06)
 
 
 def sign_post(q):
@@ -248,6 +285,8 @@ def build(lod):
         arms(q, side)
     q.part("Corners")
     corners(q)
+    q.part("Outside")
+    outside(q)
     q.part("Rods")
     for x, y, z in LIGHTS:
         q.tube([(x, y - .1, z), (x, 17.8, z)], .05, GOLD, n=6)
@@ -275,7 +314,7 @@ def layout(parts):
         if p == "SignPost":
             continue
         piece = {"name": p, "model": MODEL, "part": p, "lod": .3, "cull": .01}
-        if p in ("Entry", "Strips", "Corners", "Rods"):
+        if p in ("Entry", "Strips", "Corners", "Outside", "Rods"):
             piece["still"] = True
         pieces.append(piece)
     # the hall's ceiling: six coffers by three
