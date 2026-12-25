@@ -26,8 +26,12 @@ namespace ChessFight.BotPlay
         const float Room = .55f;                      // ...and where it stands at its ease
         const int Some = 3, Sure = 6, Full = 10;      // (Under) its middle is on it; three of four pairs of places on either side of it are floor: no nearer to an edge than .2 m, but a gap of .3 m is run over
         const float Air = .69f, Down = .8f;           // a leap: s in the air, s till it runs again
-        const float HopNear = 1.75f, HopFar = 1.95f;  // m it goes off a run, and off a sprint with a run-up
-        const float RunUp = .6f, Miss = .3f, Aside = .3f;   // m of a run-up; m it comes down off its place, and a dive
+        // How far a leap goes, whatever it was meant to: 1.9 m off any step the right way, 2.1 to 2.2 m off a run - and 1.5 m from
+        // standing, less than 1 m from a step back, so nobody leaps before he goes so fast (m/s; some 600 leaps measured, 12-25).
+        // The wide one is reckoned off a full run only: from 2.2 m/s on already, twice as many fell (Tools/BotBench/floors.py).
+        public const float HopNear = 1.85f, HopFar = 2.25f, HopRun = .5f, HopSprint = 3f, ThrowRun = 2.3f;
+        const float Quick = 11f, Past = .1f;          // m/s² it gets up to speed with; m past an edge that it still takes off from
+        const float Miss = .3f, Aside = .3f;          // m it comes down off its place, and a dive
         // A jump with a dive: it comes down after .8 s and slides on, and is up after 1.3 s with a step still in it. How far it is
         // when (fifty-two of them measured, 12-25), a seventh more or less.
         public static readonly float[] ThrowAt = { .8f, .95f, 1.1f, 1.25f }, ThrowM = { 4.35f, 5f, 5.5f, 5.9f };
@@ -39,7 +43,7 @@ namespace ChessFight.BotPlay
         const float Brink = .6f, Edge = 2f;           // ...and not at an edge: least of all with half of itself over it, where a body can be for a moment, to leap off it or as it comes down
         const float Unit = .002f;
         const ushort No = ushort.MaxValue;
-        const byte Hit = 128;                         // (in `under`: struck there then)
+        const byte Hit = 128;                         // (on top of it, in `under`: struck there then)
         const int Ways = 16;
         static readonly float[] Wx = new float[Ways], Wz = new float[Ways];
 
@@ -48,6 +52,7 @@ namespace ChessFight.BotPlay
         readonly double cycle;
         readonly bool toZ1;
         byte[] under;                                 // [turn, z, x]: how much floor there is (Under)
+        bool strikes;                                 // (something on it does)
         ushort[] left;                                // the seconds yet, in Units (No: whoever is there falls)
         Task task;
 
@@ -114,7 +119,8 @@ namespace ChessFight.BotPlay
                     for (int i = 0; i < nx; i++, c++)
                     {
                         float x = x0 + i * S, z = z0 + j * S;
-                        u[c] = Struck(p, x, z) ? Hit : (byte)Under(p, x, z);
+                        u[c] = (byte)Under(p, x, z);
+                        if (Struck(p, x, z)) { u[c] |= Hit; strikes = true; }
                         v[c] = Holds(u[c], Sure) && Over(x, z) ? (ushort)0 : No;
                     }
             }
@@ -166,22 +172,32 @@ namespace ChessFight.BotPlay
             {
                 // (where there is floor to run on nobody needs to leap)
                 if (Stands(k + 3, x + Wx[i] * .8f + vx * .3f, z + Wz[i] * .8f + vz * .3f)) continue;
-                best = Math.Min(best, Leap(k, x, z, vx, vz, Wx[i], Wz[i], out _, out _) - Dt);
+                best = Math.Min(best, Leap(k, x, z, vx, vz, Wx[i], Wz[i], 0f, true, out _, out _) - Dt);
             }
             return best > 1e8f ? best : best + Late * (Math.Min(stays, Fall + 20f) - best);
         }
 
-        // The best leap that way: the seconds from its start on.
-        float Leap(int k, float x, float z, float vx, float vz, float dx, float dz, out Go how, out float far)
+        // The best leap that way: the seconds from now on. Each kind goes off once it is fast enough for it (`along`: how fast it goes
+        // that way now), and only if there is still floor where that is: without the run in the table a bot looked for the best place
+        // to dive from until it was too late to run up, and without the floor it ran over the edge (12-25).
+        float Leap(int k, float x, float z, float vx, float vz, float dx, float dz, float along, bool dives, out Go how, out float far)
         {
             how = Go.Hop;
             far = HopNear;
-            float best = Hop(k, x, z, vx, vz, dx, dz, HopNear);
-            if (!Stands(k - 2, x - dx * RunUp, z - dz * RunUp, Some)) return best;
-            float s = Hop(k, x, z, vx, vz, dx, dz, HopFar);
-            if (s < best) { best = s; far = HopFar; }
-            s = Thrown(k, x, z, vx, vz, dx, dz);
-            if (s < best) { best = s; how = Go.Throw; far = ThrowM[2]; }
+            float best = 1e9f;
+            for (int kind = 0; kind < (dives ? 3 : 2); kind++)
+            {
+                float want = kind == 0 ? HopRun : kind == 1 ? HopSprint : ThrowRun;
+                float s = Math.Max(0f, want - along) / Quick, m = (along + want) * .5f * s;
+                int t = (int)Math.Round(s / Dt);
+                float fx = x + dx * m + vx * t * Dt, fz = z + dz * m + vz * t * Dt;
+                if (t > 0 && kind > 0 && !Stands(k + t, fx - dx * Past, fz - dz * Past, Some)) continue;
+                s = t * Dt + (kind == 2 ? Thrown(k + t, fx, fz, vx, vz, dx, dz) : Hop(k + t, fx, fz, vx, vz, dx, dz, kind == 0 ? HopNear : HopFar));
+                if (s >= best) continue;
+                best = s;
+                how = kind == 2 ? Go.Throw : Go.Hop;
+                far = kind == 0 ? HopNear : kind == 1 ? HopFar : ThrowM[2];
+            }
             return best;
         }
 
@@ -192,9 +208,9 @@ namespace ChessFight.BotPlay
             int land = k + (int)Math.Round(Air / Dt);
             if (!Stands(land, tx, tz) || Barred(x, z, tx, tz) || Crossed(k, land, x, z, tx, tz)) return 1e9f;
             int up = k + (int)Math.Round(Down / Dt);
-            return .3f * Lands(land, up, tx, tz) + .15f * (Lands(land, up, tx + dx * Miss, tz + dz * Miss) + Lands(land, up, tx - dx * Miss, tz - dz * Miss))
-                + .15f * (Lands(land, up, tx + dz * Miss, tz - dx * Miss) + Lands(land, up, tx - dz * Miss, tz + dx * Miss))
-                + .05f * (Lands(land - 1, up - 1, tx, tz) + Lands(land + 1, up + 1, tx, tz)) + Down + HopCost;
+            return .3f * Lands(k, land, up, x, z, tx, tz) + .15f * (Lands(k, land, up, x, z, tx + dx * Miss, tz + dz * Miss) + Lands(k, land, up, x, z, tx - dx * Miss, tz - dz * Miss))
+                + .15f * (Lands(k, land, up, x, z, tx + dz * Miss, tz - dx * Miss) + Lands(k, land, up, x, z, tx - dz * Miss, tz + dx * Miss))
+                + .05f * (Lands(k - 1, land - 1, up - 1, x, z, tx, tz) + Lands(k + 1, land + 1, up + 1, x, z, tx, tz)) + Down + HopCost;
         }
 
         float Thrown(int k, float x, float z, float vx, float vz, float dx, float dz)
@@ -203,7 +219,7 @@ namespace ChessFight.BotPlay
             z += vz * Air;
             // (it slides on, and lies there: not on to something narrow)
             for (int i = 0; i < ThrowAt.Length; i++) if (!Stands(k + (int)Math.Round(ThrowAt[i] / Dt), x + dx * ThrowM[i], z + dz * ThrowM[i], Full - 1)) return 1e9f;
-            if (Barred(x, z, x + dx * ThrowEnds, z + dz * ThrowEnds) || Crossed(k, k + (int)Math.Round(ThrowUp / Dt), x - vx * Air, z - vz * Air, x + dx * ThrowEnds, z + dz * ThrowEnds)) return 1e9f;
+            if (Barred(x, z, x + dx * ThrowEnds, z + dz * ThrowEnds) || Caught(k, x, z, dx, dz, 1f)) return 1e9f;
             float sum = 0f;
             for (int i = 0; i < Off.Length; i++) sum += OffIs[i] * Slides(k, x, z, dx, dz, 1f + Off[i]);
             sum += AsideIs * (Slides(k, x + dz * Aside, z - dx * Aside, dx, dz, 1f) + Slides(k, x - dz * Aside, z + dx * Aside, dx, dz, 1f));
@@ -214,14 +230,15 @@ namespace ChessFight.BotPlay
         float Slides(int k, float x, float z, float dx, float dz, float more)
         {
             for (int i = 0; i < ThrowAt.Length; i++) if (!Stands(k + (int)Math.Round(ThrowAt[i] / Dt), x + dx * ThrowM[i] * more, z + dz * ThrowM[i] * more, Some)) return Fall;
+            if (Caught(k, x, z, dx, dz, more)) return Fall;
             float s = Left(k + (int)Math.Round(ThrowUp / Dt), x + dx * ThrowEnds * more, z + dz * ThrowEnds * more);
             return s > 1e8f ? Fall : s;
         }
 
-        float Lands(int land, int up, float x, float z)
+        float Lands(int k, int land, int up, float x, float z, float tx, float tz)
         {
-            if (!Stands(land, x, z, Some)) return Fall;
-            float s = Left(up, x, z);
+            if (!Stands(land, tx, tz, Some) || Crossed(k, land, x, z, tx, tz)) return Fall;
+            float s = Left(up, tx, tz);
             return s > 1e8f ? Fall : s;
         }
 
@@ -235,16 +252,43 @@ namespace ChessFight.BotPlay
             return i >= 0 && j >= 0 && i < nx && j < nz && Holds(under[(Turn(k) * nz + j) * nx + i], least);
         }
 
+        // Is there floor to stand on, whatever strikes there?
+        bool Bears(int k, float x, float z)
+        {
+            int i = (int)Math.Round((x - x0) / S), j = (int)Math.Round((z - z0) / S);
+            return i >= 0 && j >= 0 && i < nx && j < nz && (under[(Turn(k) * nz + j) * nx + i] & ~Hit) >= Some;
+        }
+
         // Is a leap struck on its way?
         bool Crossed(int from, int to, float x, float z, float tx, float tz)
         {
+            if (!strikes) return false;
             for (int k = from + 1; k <= to; k++)
             {
                 float w = (k - from) / (float)(to - from);
-                int i = (int)Math.Round((x + (tx - x) * w - x0) / S), j = (int)Math.Round((z + (tz - z) * w - z0) / S);
-                if (i >= 0 && j >= 0 && i < nx && j < nz && under[(Turn(k) * nz + j) * nx + i] == Hit) return true;
+                if (IsHit(k, x + (tx - x) * w, z + (tz - z) * w)) return true;
             }
             return false;
+        }
+
+        // ...and a dive on its way, till it is up again?
+        bool Caught(int k, float x, float z, float dx, float dz, float more)
+        {
+            if (!strikes) return false;
+            float s = Dt, at = 0f, m = 0f;
+            for (int n = 0, i = 1; s < ThrowUp + .01f; s += Dt, i++)
+            {
+                while (n < ThrowAt.Length && s > ThrowAt[n]) { at = ThrowAt[n]; m = ThrowM[n++]; }
+                float to = n < ThrowAt.Length ? ThrowAt[n] : ThrowUp, far = (m + ((n < ThrowAt.Length ? ThrowM[n] : ThrowEnds) - m) * (s - at) / (to - at)) * more;
+                if (IsHit(k + i, x + dx * far, z + dz * far)) return true;
+            }
+            return false;
+        }
+
+        bool IsHit(int k, float x, float z)
+        {
+            int i = (int)Math.Round((x - x0) / S), j = (int)Math.Round((z - z0) / S);
+            return i >= 0 && j >= 0 && i < nx && j < nz && under[(Turn(k) * nz + j) * nx + i] >= Hit;
         }
 
         void Carry(in Pose p, float x, float z, out float vx, out float vz)
@@ -285,20 +329,43 @@ namespace ChessFight.BotPlay
         // The seconds yet from there then (1e9: it falls, whatever it does).
         public float Left(double t, float x, float z) => Left(TurnOf(t), x, z);
 
-        // Nothing leads on from there: a step on to what will be floor, or a leap on to it.
-        public void Save(double t, float x, float z, out Go how, out int way, out float far)
+        // Nothing leads on from there for sure: the way out under which it is struck the shortest, or a leap on to what will be floor. ux,
+        // uz: how fast it goes on the floor by itself.
+        public void Save(double t, float x, float z, float ux, float uz, out Go how, out int way, out float far)
         {
+            const float Flee = 3.6f, Blow = 5f;
             Carry(t, x, z, out float vx, out float vz);
             int k = TurnOf(t);
             how = Go.Stay;
             way = -1;
             far = 0f;
-            for (far = .3f; far < .7f; far += .15f)
-                for (int i = 0; i < Ways; i++)
-                    if (Stands(k + 2, x + Wx[i] * far + vx * .2f, z + Wz[i] * far + vz * .2f)) { how = Go.Run; way = i; return; }
-            for (far = 1f; far < 2.6f; far += .3f)
-                for (int i = 0; i < Ways; i++)
-                    if (Stands(k + (int)Math.Round(Air / Dt), x + Wx[i] * far + vx * Air, z + Wz[i] * far + vz * Air) && !Barred(x, z, x + Wx[i] * far, z + Wz[i] * far)) { how = Go.Hop; way = i; return; }
+            float best = 1e9f;
+            for (int i = -1; i < Ways; i++)
+            {
+                float dx = i < 0 ? 0f : Wx[i] * Flee, dz = i < 0 ? 0f : Wz[i] * Flee, s = 0f;
+                for (int m = 1; m <= 12; m++)
+                {
+                    Glide(ux, uz, dx, dz, m * Dt, out float gx, out float gz);
+                    float tx = x + gx + vx * m * Dt, tz = z + gz + vz * m * Dt;
+                    if (!Bears(k + m, tx, tz)) { s = 1e9f; break; }
+                    float yet = Left(k + m, tx, tz);
+                    if (yet < 1e8f) { s += m * Dt + yet; break; }
+                    s += IsHit(k + m, tx, tz) ? Blow : 0f;
+                    if (m == 12) s += 60f;
+                }
+                if (s < best) { best = s; how = i < 0 ? Go.Stay : Go.Run; way = i; }
+            }
+            int land = k + (int)Math.Round(Air / Dt);
+            for (int i = 0; i < Ways; i++)
+                for (float d = 1f; d < 2.1f; d += .25f)
+                {
+                    float tx = x + Wx[i] * d + vx * Air, tz = z + Wz[i] * d + vz * Air;
+                    if (!Bears(land, tx, tz) || Barred(x, z, tx, tz)) continue;
+                    float s = Down + 1f, yet = Left(k + (int)Math.Round(Down / Dt), tx, tz);
+                    for (int m = k + 1; m <= land; m++) if (IsHit(m, x + (tx - x) * (m - k) / (land - k), z + (tz - z) * (m - k) / (land - k))) s += Blow;
+                    s += Math.Min(yet, 60f);
+                    if (s < best) { best = s; how = Go.Hop; way = i; far = d; }
+                }
         }
 
         // Is there none within so many metres of its middle then?
@@ -311,8 +378,9 @@ namespace ChessFight.BotPlay
         public void Carry(double t, float x, float z, out float vx, out float vz) => Carry(At(t), x, z, out vx, out vz);
 
         // What to do now: the kind, and the way (its own frame). `last`: the way it went last (-1: none), kept while another is hardly
-        // better; `wary`: s that somebody in the way is worth; ux, uz: how fast it goes on the floor by itself. The seconds that leaves.
-        public float Next(double t, float x, float z, float ux, float uz, Other[] others, int n, int last, float wary, out Go how, out int way, out float far)
+        // better; `wary`: s that somebody in the way is worth; `lane`: s that those in the way of a dive that way cost (null: nobody
+        // is); ux, uz: how fast it goes on the floor by itself. The seconds that leaves.
+        public float Next(double t, float x, float z, float ux, float uz, Other[] others, int n, int last, float wary, Func<int, float> lane, out Go how, out int way, out float far)
         {
             const float H = .3f;
             var p = At(t);
@@ -341,7 +409,14 @@ namespace ChessFight.BotPlay
             for (int i = 0; i < Ways; i++)
             {
                 if (Stands(k + 3, x + Wx[i] * .8f + vx * .3f, z + Wz[i] * .8f + vz * .3f)) continue;
-                float s = Leap(k, x, z, vx, vz, Wx[i], Wz[i], out var h, out float f);
+                float along = ux * Wx[i] + uz * Wz[i];
+                float s = Leap(k, x, z, vx, vz, Wx[i], Wz[i], along, true, out var h, out float f);
+                if (s < best && h == Go.Throw && lane != null)
+                {
+                    s += lane(i);
+                    float other = Leap(k, x, z, vx, vz, Wx[i], Wz[i], along, false, out var g, out float r);
+                    if (other < s) { s = other; h = g; f = r; }
+                }
                 if (s >= best) continue;
                 s += Met(others, n, x + Wx[i] * f + vx * Air, z + Wz[i] * f + vz * Air, wary * 2f);
                 if (s >= best) continue;

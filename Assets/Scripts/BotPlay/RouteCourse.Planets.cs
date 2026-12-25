@@ -27,6 +27,9 @@ namespace ChessFight.BotPlay
             const float Orbit = 3.6f, Lap = 12f, Step = .02f;
             const float GapOver = .3f, GapShore = .42f;   // m between the edges that are a step
             const float Settles = .5f;                    // s from a step over till the next one can be made
+            const float Runs = 2.9f, Starts = .15f;       // m/s, and the s before it does: a step or two on a platform
+            public const float LeapOver = .35f;           // s after the edges have parted that a leap still makes it
+            const float Air = .69f, Leap = 1.75f, On1 = .35f;   // s in the air, m it goes, m over the rim it had better come down
 
             readonly ObstacleMotion[] ring;
             readonly RollingPlanet ball;
@@ -159,14 +162,37 @@ namespace ChessFight.BotPlay
 
             public bool FromShore(int n, double t, double least, out double from, out double to) => Soonest(shore[n], t, least, out from, out to);
 
+            // Seconds from a place on a platform to the rim of the next one (-1: the star), as they are at `by`: it is carried along
+            // till then. (Whoever gets on to the second ring has one second for the third, or six to wait. Who was a little late ran
+            // after a platform that had gone on, over the rim: two to eight falls a match, 12-25.)
+            public float Needs(int deck, int next, Vector3 p, double t, double by)
+            {
+                Pose a = WayDangers.MotionAt(ring[deck / Each], t), b = WayDangers.MotionAt(ring[deck / Each], by);
+                var at = b.position - origin + b.rotation * (Quaternion.Inverse(a.rotation) * (p + origin - a.position));
+                float gap = next >= 0 ? Flat(Deck(next, by) - at).magnitude - DeckR : Flat(Star7 - at).magnitude - R7;
+                return Mathf.Max(0f, gap) / Runs;
+            }
+
+            // Over to the next one with a leap from there: which way and how fast, on top of what the platform gives it. False: it is
+            // too far.
+            public bool Leaps(int next, Vector3 p, Vector3 carried, double t, out Vector3 own)
+            {
+                var at = next >= 0 ? Deck(next, t + Air) : Star7;
+                var q = Flat(at - p) - carried * Air;
+                float d = q.magnitude, far = d - (next >= 0 ? DeckR : R7) + On1;
+                own = d > .01f ? q / d * (Mathf.Clamp(far, .8f, Leap) / Air) : Vector3.zero;
+                return far < Leap;
+            }
+
             // The soonest way from a platform to star 7: which one next (-1: the star itself), between when and when one steps over.
-            // `who`: with a place free on it.
-            public double Way(int deck, double t, RoutePilot who, double now, out int next, out double from, out double to)
+            // `who`: with a place free on it; `p`: from where on the platform.
+            public double Way(int deck, double t, RoutePilot who, double now, out int next, out double from, out double to, Vector3? p = null)
             {
                 next = -1;
                 if (deck / Each == Rings - 1)
                 {
                     Soonest(shore[Each + deck % Each], t, .2, out from, out to);
+                    if (p.HasValue && to + LeapOver < t + Needs(deck, -1, p.Value, t, to) + Starts) Soonest(shore[Each + deck % Each], to + .1, .2, out from, out to);
                     return System.Math.Max(from, t) + .5;
                 }
                 from = to = double.PositiveInfinity;
@@ -179,7 +205,7 @@ namespace ChessFight.BotPlay
                         for (int k = -1; k < 2; k++)
                         {
                             double a = lap + k * Lap + w.From, b = lap + k * Lap + w.To;
-                            if (b < t + .3 || a > t + Lap) continue;
+                            if (b < t + .3 || a > t + Lap || p.HasValue && b + LeapOver < t + Needs(deck, to1, p.Value, t, b) + Starts) continue;
                             double end = Way(to1, System.Math.Max(a, t) + Settles, null, now, out _, out _, out _);
                             if (end > best + .01 || end > best - .01 && a >= from) continue;
                             best = end;

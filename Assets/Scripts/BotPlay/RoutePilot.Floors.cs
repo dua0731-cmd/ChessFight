@@ -11,8 +11,7 @@ namespace ChessFight.BotPlay
     public sealed partial class RoutePilot
     {
         const double FloorLook = .1, FloorFor = 90.0, FloorOff = 6.0;
-        const float FloorIdle = 1.6f, FloorWary = .35f, FloorNear = 1.9f;
-        const float FloorRun = 2.3f, FloorLeapRun = 1.7f;   // m/s towards it that a dive, and a wide leap want
+        const float FloorIdle = 1.6f, FloorWary = .35f, FloorNear = 1.9f, FloorOwn = 8f;
         readonly MovingFloor.Other[] floorOthers = new MovingFloor.Other[11];
         Go floorGo;
         int floorWay = -1;
@@ -20,6 +19,7 @@ namespace ChessFight.BotPlay
         double floorNext, floorLeapt = double.NegativeInfinity, floorLands;
         Vector3 floorDir, floorTo;
         bool floorDoomed;
+        System.Func<int, float> floorLane;
 
         void LeaveFloor(double off = 0.0)
         {
@@ -28,6 +28,23 @@ namespace ChessFight.BotPlay
             floorNext = 0;
             floorLeapt = double.NegativeInfinity;
             Release(Device.Floor, off);
+        }
+
+        // The seconds that those in the lane of a dive that way are worth: one of its own side goes down with it, somebody lying there
+        // stops it, and one of the others whom it dares to dive at is all the better. No more than that: with its own side waiting
+        // before it on a board about to be lifted, a bot that would not dive for them was thrown off with them (12-25).
+        float FloorLane(int way)
+        {
+            MovingFloor.Way(way, out float dx, out float dz);
+            var self = Me;
+            float sum = 0f;
+            foreach (var b in world.Bots)
+            {
+                if (b == self || b.Pawn == null || b.Pawn.Hips == null || !RunsOver(hips, new Vector3(dx, 0f, dz), MovingFloor.ThrowEnds, true, b.Pawn)) continue;
+                bool own = self == null || b.Team == self.Team;
+                sum += own ? FloorOwn : b.Pawn.State == PawnState.Active && self.Dares(b) ? 0f : FloorOwn * .5f;
+            }
+            return sum;
         }
 
         void TellFloor(string what, Vector3 p, double T) =>
@@ -72,9 +89,9 @@ namespace ChessFight.BotPlay
                     if (Mathf.Abs(q.y) > 1.2f || Flat(q).sqrMagnitude > FloorNear * FloorNear) continue;
                     floorOthers[n++] = new MovingFloor.Other { X = q.x + p.x, Z = q.z + p.z };
                 }
-                float left = f.Next(T, p.x, p.z, vel.x - cx, vel.z - cz, floorOthers, n, floorGo == Go.Run ? floorWay : -1, FloorWary, out floorGo, out floorWay, out floorFar);
+                float left = f.Next(T, p.x, p.z, vel.x - cx, vel.z - cz, floorOthers, n, floorGo == Go.Run ? floorWay : -1, FloorWary, floorLane ??= FloorLane, out floorGo, out floorWay, out floorFar);
                 floorDoomed = left > 1e8f;
-                if (floorDoomed) f.Save(T, p.x, p.z, out floorGo, out floorWay, out floorFar);
+                if (floorDoomed) f.Save(T, p.x, p.z, vel.x - cx, vel.z - cz, out floorGo, out floorWay, out floorFar);
                 MovingFloor.Way(floorWay, out float dx, out float dz);
                 floorDir = new Vector3(dx, 0f, dz);
                 floorSpare = floorGo == Go.Stay && !floorDoomed ? f.Spare(T, p.x, p.z, FloorIdle + .4f) : 0f;
@@ -88,31 +105,24 @@ namespace ChessFight.BotPlay
                 return true;
             }
             float along = (vel.x - cx) * floorDir.x + (vel.z - cz) * floorDir.z;
-            if (floorGo == Go.Throw && along >= FloorRun || floorGo == Go.Hop && (along >= FloorLeapRun || floorFar < 2f || floorDoomed))
+            if (along >= (floorGo == Go.Throw ? MovingFloor.ThrowRun : floorGo == Go.Run ? float.MaxValue : floorFar < MovingFloor.HopFar || floorDoomed ? MovingFloor.HopRun : MovingFloor.HopSprint))
             {
                 var end = hips + floorDir * floorFar + new Vector3(cx, 0f, cz) * .69f;
+                floorNext = 0;
                 if (floorGo == Go.Throw)
                 {
-                    if (HopFree(floorDir, floorFar, true, T))
-                    {
-                        TellFloor("throw", p, T);
-                        HopGo(ref input, floorDir, end, false, T, ref dived, ref jumped);
-                        hopLag = .1f;
-                        hopMust = true;
-                        floorNext = 0;
-                        return true;
-                    }
+                    TellFloor("throw", p, T);
+                    HopGo(ref input, floorDir, end, false, T, ref dived, ref jumped);
+                    hopLag = .1f;
+                    hopMust = true;
+                    return true;
                 }
-                else
-                {
-                    TellFloor(floorDoomed ? "saves" : "leap", p, T);
-                    floorLeapt = T;
-                    floorLands = T + .69;
-                    floorTo = end - course.Origin;
-                    floorNext = 0;
-                    Leaps++;
-                    input.jump = jumped = true;
-                }
+                TellFloor(floorDoomed ? "saves" : "leap", p, T);
+                floorLeapt = T;
+                floorLands = T + .69;
+                floorTo = end - course.Origin;
+                Leaps++;
+                input.jump = jumped = true;
             }
             Move(ref input, floorDir * WayMap.SprintTop, true);
             return true;

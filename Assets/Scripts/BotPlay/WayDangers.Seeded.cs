@@ -246,6 +246,14 @@ namespace ChessFight.BotPlay
 
         public string Name => shower.name;
 
+        // The middles of the lines they come down on, from there.
+        public Vector3[] Places(Vector3 origin)
+        {
+            var mid = new Vector3[shower.LineCount];
+            for (int i = 0; i < mid.Length; i++) mid[i] = shower.transform.TransformPoint((shower.LineAt(i).from + shower.LineAt(i).to) * .5f) - origin;
+            return mid;
+        }
+
         // Those whose ring has been showing for `seen` s and that are still to land.
         public void ToCome(double now, float seen, System.Collections.Generic.List<Hit> into)
         {

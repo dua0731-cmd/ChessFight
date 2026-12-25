@@ -76,12 +76,18 @@ namespace ChessFight.BotPlay
 
     // The frame beam: fourteen loose boards, and three crews who lift one after another away and lay it down in the gap they left
     // before; whoever is on a lifted one then, or so near that his body reaches over it, or in the air above it, is thrown off.
-    // Twelve bots fell off it twenty-five times in a match, people in the records not once (12-25). (The three do the same a third
-    // of a round apart: a third is all there is to reckon.)
+    // Twelve bots fell off it twenty-five times in a match, and people once or twice each time they crossed it (12-25). (The three
+    // do the same a third of a round apart: a third is all there is to reckon.)
     public sealed class BeamFloor : CrossingFloor
     {
         const double Round = (double)T.GapCycle / T.Crews;   // (the clock counts from 1970: a float's third would be a minute out)
-        const float Reach = .5f, Early = .2f, After = .15f;   // m a body reaches round its middle; s before and after the lift that it had better not be there
+        // m a body reaches round its middle, and s before the lift that it had better be gone. A board on its way up stands in the
+        // way of whoever flies over its place: walked over without a game (floors.py) nearly every second body dived into one while
+        // that was not reckoned with (12-25).
+        const float Reach = .6f, Early = .2f, After = T.BoardLift + .05f;
+        // s that a board has lain there before anybody counts on it: whoever comes down through the gap as it closes hangs in it with
+        // his legs below till the crew lifts it again, seven seconds on, and is in everybody's way (12-25).
+        const double Laid = .25;
 
         public BeamFloor() : base(Round, B.BeamW, B.BeamE, B.BoardWide, B.Ledge, new Vector4(B.BeamOpenZ0, B.StoreZ1, B.StepZ, B.StoreZ1), new Vector4(B.UpZ0, B.UpBeamOpenZ1, B.UpZ0, B.UpLadderZ - 1f)) { }
 
@@ -91,7 +97,7 @@ namespace ChessFight.BotPlay
         protected override Pose At(double t)
         {
             int down = 0;
-            for (int j = 0; j < T.Slots; j++) if (T.Board(j, t) != 2 && T.Lifting(j, t, out _) < 0f) down |= 1 << j;
+            for (int j = 0; j < T.Slots; j++) if (T.Board(j, t) != 2 && T.Board(j, t - Laid) != 2 && T.Lifting(j, t, out _) < 0f) down |= 1 << j;
             int lifts = 0;
             for (int c = 0; c < T.Crews; c++)
             {

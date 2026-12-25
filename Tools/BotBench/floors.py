@@ -1,10 +1,10 @@
 """The moving floors a bot reckons (MovingFloor.cs, R1152) walked over without the game. See README.md. Linux with mono and dotnet.
 
-  python3 floors.py [all|shears|beam|skylight] [--bodies 2000] [--top 3.1] [--noise .12]
+  python3 floors.py [all|shears|beam|skylight] [--bodies 2000] [--top 3.6] [--noise .12] [--shoves 2.5]
 
 A floor that is new, or a rule of one that changed, shows here in seconds what a match shows in five minutes: how long it takes over, how
 many of a thousand bodies fall and of what. `top` is how fast they run (m/s), `noise` how untrue their leaps are (.12: a dive meant to go
-5.7 m goes 5.0 to 6.4, and as much to one side). Exit code 1 if more than one in ten fell.
+5.7 m goes 5.0 to 6.4, and as much to one side), `shoves` the seconds between one shove and the next (0: nobody else is there). Exit code 1 if more than one in ten fell.
 """
 import argparse, glob, os, re, subprocess, sys, tempfile
 
@@ -27,8 +27,9 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("floor", nargs="?", default="all")
     a.add_argument("--bodies", type=int, default=2000)
-    a.add_argument("--top", type=float, default=3.1)
+    a.add_argument("--top", type=float, default=3.6)
     a.add_argument("--noise", type=float, default=.12)
+    a.add_argument("--shoves", type=float, default=2.5)
     o = a.parse_args()
     csc = sorted(glob.glob("/usr/lib/dotnet/sdk/*/Roslyn/bincore/csc.dll"))
     if not csc:
@@ -42,7 +43,7 @@ def main():
                               + sorted(glob.glob(os.path.join(SCRIPTS, "Core", "*.cs"))) + bots + sorted(glob.glob(os.path.join(HERE, "floor", "*.cs"))) + [cut])
         if made.returncode:
             sys.exit(made.returncode)
-        sys.exit(subprocess.run(["mono", exe, o.floor, str(o.bodies), str(o.top), str(o.noise)]).returncode)
+        sys.exit(subprocess.run(["mono", exe, o.floor, str(o.bodies), str(o.top), str(o.noise), str(o.shoves)]).returncode)
 
 
 if __name__ == "__main__":

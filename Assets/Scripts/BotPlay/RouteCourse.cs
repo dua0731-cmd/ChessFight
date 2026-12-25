@@ -146,6 +146,8 @@ namespace ChessFight.BotPlay
             Watched = Keepers.Find(round.Sections[section], Origin, book.Stand);
             Store = PictureStore.Find(round.Sections[section], Origin, book.Stand);
             Bowl = Planets.Find(round.Sections[section]);
+            Orrery = Globe.Find(round.Sections[section]);
+            Train = Gears.Find(round.Sections[section], dangers);
             Dipper = Handle.Find(round.Sections[section], dangers);
             Lights = Crowns.Find(round.Sections[section]);
             Hay = Bales.Find(round.Sections[section]);

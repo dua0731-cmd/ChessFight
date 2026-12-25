@@ -255,12 +255,12 @@ namespace ChessFight.BotPlay
                 || Mounts(ref input, pawn, T, ref jumped) || Ridge(ref input, pawn, T) || Straps(ref input, pawn, T) || Arches(ref input, T) || Towers(ref input, pawn, T) || Stalls(ref input, pawn, T, ref jumped) || Robes(ref input, pawn, T)
                 || OnTrays(ref input, pawn, T, ref dived, ref jumped) || OnWaltz(ref input, T, ref dived, ref jumped)
                 || OnRows(ref input, T, gap, ref dived, ref jumped) || OnBoats(ref input, T, ref jumped) || OnLocks(ref input, T)
-                || OnShelves(ref input, T, gap, ref dived, ref jumped) || OnFloor(ref input, pawn, T, gap, ref dived, ref jumped)
+                || OnShelves(ref input, T, gap, ref dived, ref jumped) || OnFloor(ref input, pawn, T, gap, ref dived, ref jumped) || OnGlobe(ref input, T, gap, ref dived, ref jumped) || OnGears(ref input, T)
                 || OnSiege(ref input, pawn, T, ref jumped) || OnFace(ref input, pawn, T, ref jumped) || OnCrowns(ref input, pawn, T, ref jumped)
                 || OnBales(ref input, pawn, T, ref jumped) || OnDishes(ref input, T, ref dived, ref jumped) || OnTiers(ref input, pawn, T, ref jumped)
                 || OnDrums(ref input, pawn, T, ref jumped) || OnTurnstile(ref input, pawn, T) || OnFrames(ref input, pawn, T, ref dived, ref jumped)
                 || OnKeepers(ref input, pawn, T, ref jumped) || OnStore(ref input, pawn, T, ref jumped)
-                || OnHandle(ref input, T, gap, ref dived, ref jumped) || OnPlanets(ref input, T)) return input;
+                || OnHandle(ref input, T, gap, ref dived, ref jumped) || OnPlanets(ref input, T, ref jumped)) return input;
             if (bounding && clip == null && !Homing) HopReset();
             if (bounding && Hopping(ref input, T, gap, ref dived, ref jumped)) return input;
             if (owning && OwnGo(ref input, T, ref dived, ref jumped)) return input;
