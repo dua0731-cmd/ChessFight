@@ -1,8 +1,9 @@
 # Scores every piece of every raw take by how well it fits its description, with LAION's CLAP (larger_clap_general,
 # Apache 2.0), on the PC where the takes were drawn. See README.md.
-#   python match_clap.py <clap model folder> <sounds.json> <takes folder> [--cpu]
+#   python match_clap.py <clap model folder> <sounds.json> <takes folder> [--only a,b] [--cpu]
 # Writes <takes folder>/match.json: {file: [{start, end, own, rank, voice, music, animal, reads_as}]}, the pieces as cut.py finds
 # them. own is the similarity to the sound's own texts, rank its place among all sounds' texts (1 = it reads as itself first).
+# With --only the other sounds keep the scores they have.
 import argparse, glob, json, os
 
 os.environ.setdefault('HF_HUB_OFFLINE', '1')
@@ -26,7 +27,7 @@ def short(text):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('model'); a.add_argument('sounds'); a.add_argument('takes'); a.add_argument('--cpu', action='store_true')
+    a.add_argument('model'); a.add_argument('sounds'); a.add_argument('takes'); a.add_argument('--only', default=''); a.add_argument('--cpu', action='store_true')
     o = a.parse_args()
     device = 'cpu' if o.cpu or not torch.cuda.is_available() else 'cuda'
     model = ClapModel.from_pretrained(o.model).to(device).eval()
@@ -47,9 +48,11 @@ def main():
     names = list(sounds)
     own = {n: of_texts([short(p['text']) for p in sounds[n]['prompts']]) for n in names}
     bad = {k: of_texts(v) for k, v in UNWANTED.items()}
-    result = {}
+    only, written = [n for n in o.only.split(',') if n], os.path.join(o.takes, 'match.json')
+    result = json.load(open(written, encoding='utf-8')) if only and os.path.exists(written) else {}
     for path in sorted(glob.glob(os.path.join(o.takes, '*.flac'))):
         file = os.path.basename(path)
+        if only and file.split('_')[0] not in only: continue
         sound = sounds[file.split('_')[0]]
         x, rate = soundfile.read(path)
         x = cut.clean(x, rate)
@@ -68,7 +71,7 @@ def main():
         result[file] = rows
         best = max(rows, key=lambda r: r['own'])
         print(f"{file}: {len(rows)} pieces, best {best['own']:.2f} (place {best['rank']} of {len(names)})", flush=True)
-    with open(os.path.join(o.takes, 'match.json'), 'w', encoding='utf-8') as f: json.dump(result, f, ensure_ascii=False, indent=0)
+    with open(written, 'w', encoding='utf-8') as f: json.dump(result, f, ensure_ascii=False, indent=0)
     print('wrote match.json,', sum(map(len, result.values())), 'pieces')
 
 
