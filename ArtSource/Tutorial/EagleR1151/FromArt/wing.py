@@ -1,6 +1,6 @@
 """The spread wing's boards closed to the art's wing, on bones, with a sheet of their own; drawn the game's way in any pose."""
 import sys, os, time
-sys.path.insert(0, '/tmp/w3'); sys.path.insert(0, '/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved')
+import where
 import work, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -124,16 +124,16 @@ def light(maps, s, q, k=2):
 if __name__ == "__main__":
     import quick as K
     t = time.time(); D, SZ = .62, 1536; P = pieces(); print("pieces", round(time.time() - t, 1), sum(len(p.m.f) for p in P))
-    os.makedirs("/tmp/w3/tex", exist_ok=True); sheet(P, D, SZ, "/tmp/w3/tex"); print("sheet", round(time.time() - t, 1))
+    os.makedirs("/tmp/new/tex", exist_ok=True); sheet(P, D, SZ, "/tmp/new/tex"); print("sheet", round(time.time() - t, 1))
     v, f, u, n, c = [], [], [], [], 0
     for p in P:
         f_ = p.m.f[:, ::-1] if False else p.m.f; v.append(p.v); f.append(f_ + c); u.append(uv(p, D, SZ)); n.append(normals(p.v, f_)); c += len(p.v)
     v, f, u, n = (np.concatenate(q) for q in (v, f, u, n))
-    np.savez("/tmp/w3/rest.npz", v=v, f=f, uv=u, nn=n)
+    np.savez("/tmp/new/rest.npz", v=v, f=f, uv=u, nn=n)
     a = v[f]; vol = np.einsum("ij,ij->i", a[:, 0], np.cross(a[:, 1], a[:, 2])).sum() / 6; print("volume", vol)
     if vol < 0: f, u, n = f[:, ::-1], u[:, ::-1], -n[:, ::-1]
-    sh = K.Sheets("/tmp/w3/tex"); ims = []
+    sh = K.Sheets("/tmp/new/tex"); ims = []
     V = {"under": ((1.35, -.55, -4.4), (1.35, -.4, 0), 60), "top": ((1.35, -.25, 4.4), (1.35, -.4, 0), 60), "greet": ((1.0, -3.6, -1.6), (1.35, -.35, 0), 60), "back": ((2.2, 3.2, 1.5), (1.35, -.35, 0), 60)}
     for k, (az, el) in (("under", (20, -50)), ("top", (30, 48)), ("greet", (20, -30)), ("back", (30, 48))):
         ims.append(Image.fromarray(K.picture((1000, 640), V[k], v, f, u, n, sh, K.Light(azimuth=az, elevation=el))))
-    I = Image.new("RGB", (2000, 1280)); [I.paste(m, ((i % 2) * 1000, i // 2 * 640)) for i, m in enumerate(ims)]; I.save("/tmp/w3/rest.jpg", quality=88); print(round(time.time() - t, 1))
+    I = Image.new("RGB", (2000, 1280)); [I.paste(m, ((i % 2) * 1000, i // 2 * 640)) for i, m in enumerate(ims)]; I.save("/tmp/new/rest.jpg", quality=88); print(round(time.time() - t, 1))

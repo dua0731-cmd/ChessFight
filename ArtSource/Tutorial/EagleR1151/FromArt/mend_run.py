@@ -1,5 +1,5 @@
 """high.npz -> high2.npz: the repairs of mend.py, the tail's rough root smoothed, and the colours filled in where the old collar and the seams had left stains."""
-import sys,time; sys.path[:0]=['/tmp/w3']
+import sys,time; import where
 import numpy as np, mend, body1 as B
 from mend import around, st
 from PIL import Image

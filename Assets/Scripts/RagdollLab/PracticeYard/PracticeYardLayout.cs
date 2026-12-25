@@ -93,14 +93,14 @@ namespace ChessFight.RagdollLab
         // ---- its body for everything else (R872, user 11-27: "독수리에 충돌 판정") ----
         // A capsule along the body and a ball at the head, kinematic: pawns bump into it, stand on it and are knocked by
         // it in flight; its rider passes through it.
-        public const float ShellRadius = 0.5f, ShellLength = 1.9f, ShellHeadRadius = 0.3f;
+        public const float ShellRadius = 0.5f, ShellLength = 1.9f, ShellHeadRadius = 0.42f;
         public const float RiderClear = 2.2f;                                          // a rider who got off touches it again from this far
 
         // ---- the moat (R873, user 11-27: the inner walls were flown through; the feet skim the water) ----
         public const float MoatWallReach = 0.85f;                                      // the body and the moat walls' arches and buttresses
         public const float SkimFrom = 2.2f;                                            // lower than this over the water the legs come down
         public const float SkimDip = -0.20f, SkimTouch = 0.34f;                        // the ankles this deep at the lowest (above it: the talons hang lower); ankles this near the water have their talons in it
-        public static readonly Vector3 SkimLegs = new Vector3(12f, -14f, 10f);         // thigh, shank, foot let down to the water (EagleRig's leg shapes)
+        public static readonly Vector3 SkimLegs = new Vector3(-14f, 6f, 8f);         // thigh, shank, foot let down to the water (EagleRig's leg shapes)
         public const float SkimFootBend = 38f, SkimShankBend = 16f;                    // degrees the water bends the feet and shanks back at flapping speed
         public const float SprayPerMetre = 12f, WakePerMetre = 2.2f;                    // drops and rings per metre skimmed
 

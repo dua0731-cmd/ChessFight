@@ -4,7 +4,7 @@ lin = lambda c: np.where(c <= .04045, c / 12.92, ((np.maximum(c, 0) + .055) / 1.
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
 WOOD = np.array([160., 65., 18.]); MEAN = {"wing": np.array([171., 53., 13.]), "body": np.array([154., 43., 7.])}; GRAIN = 1.7
 CREAM, CREAM_NOW = np.array([243., 192., 152.]), np.array([246., 199., 139.])
-GOLD, GOLD_NOW = np.array([234., 143., 36.]), np.array([242., 160., 8.])
+GOLD, GOLD_NOW = np.array([240., 165., 54.]), np.array([242., 160., 8.])
 def wood(c, what):
     """c: sRGB 0..255 of brown wood -> the same grain in the common brown."""
     m, t = lin(MEAN[what] / 255), lin(WOOD / 255); l = lin(np.asarray(c, float) / 255); r = np.clip(l / m, .05, 20); y = (r * [.3, .5, .2]).sum(-1, keepdims=True)
