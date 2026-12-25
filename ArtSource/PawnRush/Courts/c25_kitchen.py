@@ -340,7 +340,7 @@ def layout(parts):
     slots = [{"slot": s, "file": M + s} for s in (STONE, BRICK, OAK, IRON, GOLD, BRASS, COPPER, SOOT, PLASTER, CHINA, FLAG)] + [{"slot": "RK | " + a, "file": M + "RK_" + b} for a, b in names.items()]
     return {"id": COURT, "place": "왕실 배선 홀", "indoor": True, "opens": ["K3 exit doors"], "materials": slots, "pieces": pieces, "bodies": bodies, "lamps": lamps, "banners": [],
             "fires": [{"at": [BACK - .72, .42, BAYS[1]], "yaw": 0.}],
-            "pennant": {"at": [12., SPRING + 3.85, 24.1], "width": 2.2, "height": 2.9}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}}
+            "pennant": {"at": [12., SPRING + 3.85, 24.1], "width": 2.2, "height": 2.8}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}}
 
 
 if __name__ == "__main__":

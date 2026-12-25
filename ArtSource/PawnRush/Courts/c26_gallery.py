@@ -272,7 +272,7 @@ def layout(parts):
     slots = [{"slot": s, "file": M + s} for s in (STONE, PIER, CLOTH, WALNUT, GOLD, PLASTER, WOOD, GLASS, CANVAS, "PG_Carpet")]
     slots += [{"slot": "PG | " + a, "file": M + "PG_" + b} for a, b in (("gold", "Gold"), ("wood", "Wood"), ("glass", "Glass"), ("canvas", "Canvas"), ("iron", "Steel"), ("steel", "Steel"), ("stone", "Stone"))]
     return {"id": COURT, "place": "대화랑", "indoor": True, "materials": slots, "pieces": pieces, "bodies": bodies, "lamps": lamps, "banners": [],
-            "pennant": {"at": [12., 11.15, 24.1], "width": 2.0, "height": 2.35}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"},
+            "pennant": {"at": [12., 11.28, 24.05], "width": 1.85, "height": 2.12}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"},
             # through the glass roof one sees the sky and not the next section's outside
             "skies": [{"min": [-160., 7.66, 36.3], "max": [160., 90., 36.3]}]}
 

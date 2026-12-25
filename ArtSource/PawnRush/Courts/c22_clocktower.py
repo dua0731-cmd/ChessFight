@@ -711,7 +711,7 @@ def layout(parts):
     slots = [{"slot": s, "file": M + s} for s in (MORTAR, WOOD, WALNUT, BRASS, GOLD, IRON, IVORY, INK, SLATE)]
     slots += [{"slot": "CT | " + n.lower(), "file": M + "CT_" + n} for n in ("Stone", "Mortar", "Wood", "Walnut", "Brass", "Gold", "Iron", "Ivory", "Ink", "Slate", "Bronze", "Rope", "Glass", "Lens", "Enamel")]
     return {"id": COURT, "place": "톱니 기계 홀", "indoor": True, "opens": [], "materials": slots, "pieces": pieces, "bodies": bodies, "lamps": lamps, "banners": [],
-            "pennant": {"at": [12., 12.4, 24.24], "width": 2.6, "height": 3.6}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}}
+            "pennant": {"at": [12., 12.5, 24.2], "width": 2.6, "height": 3.2}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}}
 
 
 if __name__ == "__main__":
