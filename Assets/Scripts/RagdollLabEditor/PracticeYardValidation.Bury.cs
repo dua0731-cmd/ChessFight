@@ -18,6 +18,8 @@ namespace ChessFight.RagdollLab.Editor
     /// under it and over the top, never through the floor; a bot works itself loose, a player sooner by pressing; it holds several
     /// at once, and lets everybody out when it is gone; a diver sticks in it head first; and pushed against a much smaller one it
     /// becomes the lowest of a snowman.
+    /// Online (the made-up second player of PracticeYardValidation.Net.cs): with the other PC simulating, whoever goes round in
+    /// one is drawn in it from the packets.
     /// It proves the rules, not that it is fun or how it looks: that is the pictures' and the user's own play.
     /// </summary>
     public static partial class PracticeYardValidation
@@ -349,6 +351,68 @@ namespace ChessFight.RagdollLab.Editor
                 for (int i = 0; i < Yard.Bots.Count; i++) Yard.Bots.PinForTest(i, PracticeYardLayout.BotHomes[i % PracticeYardLayout.BotHomes.Length] + Vector3.up * 0.1f, 0f, 0f);
             });
             Add("bury: back", 1.2f, () => { Yard.Snow.FreshSnow(); Put(new Vector3(10f, 0.5f, 9.5f), 180f); });
+        }
+
+        // ------------------------------------------------------------------ online
+
+        // On the tape of the second player's flight (PracticeYardValidation.Net.cs), in its first seconds: a great ball sent off at a
+        // practice bot, which goes round in it until the ball goes to pieces. Played back, this PC has to show that from the packets
+        // alone, the bot always at its place in the ball however that turns.
+        const float TapeBuries = 0.2f, TapeFrees = 4.3f, TapeSettles = 0.5f;
+        static ushort tapeGreat;
+        static int tapeWent, tapeRound;
+        static float tapeIn, tapeOut, tapeSlips, tapeRolls, tapeTaken;
+        static Vector3 tapeFromAt, tapePlace;
+
+        static BigNet Great() => Bigs().Find(b => b.r0 > 1f);
+
+        static void PinForBuryTape(float seconds)
+        {
+            tapeGreat = 0;
+            Yard.Bots.PinForTest(1, new Vector3(-7f, 0.3f, 10f), 270f, seconds);
+        }
+
+        static void BuryForTape(float t)
+        {
+            if (tapeGreat == 0 && t > TapeBuries && t < TapeFrees)
+            {
+                var body = Yard.Snow.MakeForTest(new Vector3(-10.6f, 0f, 10f), 0f, PieceKind.Pawn, false, 1.2f);
+                body.linearVelocity = Vector3.right * 4f;
+                body.angularVelocity = Vector3.Cross(Vector3.up, Vector3.right) * (4f / 1.2f);
+                tapeGreat = Great().id;
+            }
+            if (t > TapeFrees && Great().id != 0) Yard.Snow.BurstForTest(Great().id);
+        }
+
+        static void BeginBuryReplay()
+        {
+            tapeWent = Yard.Snow.WentIn;
+            tapeRound = 0;
+            tapeIn = tapeOut = tapeSlips = tapeRolls = 0f;
+            tapePlace = Vector3.zero;
+        }
+
+        static void WatchBuryReplay()
+        {
+            var who = Yard.Bots[1];
+            var b = Great();
+            if (b.id == 0 || who.Snow == null || !who.Snow.Rolled) return;
+            if (tapeRound++ == 0) { tapeTaken = Time.time; tapeFromAt = b.at; }
+            tapeRolls = Mathf.Max(tapeRolls, Flat(b.at - tapeFromAt).magnitude);
+            if (Time.time - tapeTaken < TapeSettles) return;   // (on its way in)
+            Vector3 to = who.bodies[(int)BodyId.Hips].transform.position - b.at, place = Quaternion.Inverse(b.turn) * to.normalized;
+            float under = b.r0 - to.magnitude;
+            if (tapePlace == Vector3.zero) { tapePlace = place; tapeIn = tapeOut = under; }
+            tapeIn = Mathf.Max(tapeIn, under);
+            tapeOut = Mathf.Min(tapeOut, under);
+            tapeSlips = Mathf.Max(tapeSlips, Vector3.Angle(place, tapePlace));
+        }
+
+        static void CheckBuryReplay()
+        {
+            Check("SNN14 with another PC simulating, whoever goes round in a great ball is shown in it from the packets alone, always at the same place of it",
+                  tapeRound > 60 && Yard.Snow.WentIn == tapeWent + 1 && tapeRolls > 1.5f && tapeOut > 0.05f && tapeIn < 0.75f && tapeSlips < 6f && !Yard.Bots[1].Snow.Rolled && Great().id == 0,
+                  "round in it over " + M(tapeRolls) + " m, " + M(tapeOut * 100f) + " to " + M(tapeIn * 100f) + " cm under its skin, its place slipped " + M(tapeSlips) + " degrees, went in " + (Yard.Snow.WentIn - tapeWent));
         }
     }
 }

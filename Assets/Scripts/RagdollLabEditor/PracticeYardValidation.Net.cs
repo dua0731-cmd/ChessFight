@@ -171,6 +171,7 @@ namespace ChessFight.RagdollLab.Editor
                 tapeStart = Time.realtimeSinceStartup;
                 stepStart = Time.time;
                 for (int i = 0; i < Yard.Bots.Count; i++) Yard.Bots.PinForTest(i, new Vector3(11f + 2f * i, 0.3f, 2f), 200f, TapeSeconds + 2f);   // out of the snow (SnowmanForTape)
+                PinForBuryTape(TapeSeconds + 2f);   // but for one
             }, () =>
             {
                 // Still for a moment, then the key (a press, then held).
@@ -191,6 +192,7 @@ namespace ChessFight.RagdollLab.Editor
                 tapeFrom = fake.Sent.Count;
                 BeginSnowReplay();   // R1159: this PC's pawn turned black, threw a snowball and made a snowman meanwhile
                 BeginSnowmanReplay();
+                BeginBuryReplay();
                 fake.Owner = Other;
                 tapeNext = 0;
                 replayStart = Time.realtimeSinceStartup + 0.1f;
@@ -200,6 +202,7 @@ namespace ChessFight.RagdollLab.Editor
                 Feed(new Vector2(0f, Time.time - stepStart < 4.5f ? 1f : -1f), Eagle(1).Perch.yaw);
                 SnowForTape(Time.time - stepStart);
                 SnowmanForTape(Time.time - stepStart);
+                BuryForTape(Time.time - stepStart);
                 return Eagle(1).Now == YardEagle.Mode.Flying && Time.time - stepStart > TapeSeconds;
             }, TapeSeconds + 4.5f);
             Add("the online yard: another PC simulates", 0f, () =>
@@ -229,6 +232,7 @@ namespace ChessFight.RagdollLab.Editor
                       "hips " + V(Pawn.Hips.position) + ", the packets' " + V(mineAt));
                 CheckSnowReplay();   // R1159
                 CheckSnowmanReplay();
+                CheckBuryReplay();
                 // (R967: this PC simulates again after the emotes' remote steps, AddRemoteEmoteSteps.)
             }, () =>
             {
@@ -236,6 +240,7 @@ namespace ChessFight.RagdollLab.Editor
                 float t = Time.realtimeSinceStartup - replayStart;
                 WatchSnowReplay();
                 WatchSnowmanReplay();
+                WatchBuryReplay();
                 while (tapeNext < tape.Count && tape[tapeNext].at - tapeStart <= t)
                 {
                     fake.Inbox.Enqueue(new FakeCarrier.Packet { peer = Other, bytes = tape[tapeNext].bytes });

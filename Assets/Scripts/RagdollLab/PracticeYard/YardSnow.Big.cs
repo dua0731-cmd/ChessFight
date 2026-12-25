@@ -248,6 +248,13 @@ namespace ChessFight.RagdollLab
             return b.body;
         }
 
+        /// <summary>For the check: this one goes to pieces.</summary>
+        public void BurstForTest(ushort id)
+        {
+            var b = ById(id);
+            if (b != null) Burst(b, Vector3.up);
+        }
+
         /// <summary>For the check and the film: all of them are gone, without a word.</summary>
         public void ClearBigs()
         {
