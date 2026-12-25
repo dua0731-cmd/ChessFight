@@ -86,7 +86,7 @@ def main():
         for n, (r, y, sr) in enumerate(best, 1):
             r['file'] = f"{sound['name']}_{n}.wav"
             write_wav(os.path.join(o.out, r['file']), y, sr)
-        report[sound['name']] = dict(pieces=len(rows), best=[r for r, _, _ in best], rest=[r for r, _, _ in rows if 'file' not in r][:12])
+        report[sound['name']] = dict(pieces=len(rows), best=[r for r, _, _ in best], rest=[r for r, _, _ in rows if 'file' not in r][:30])
         print(f"{sound['name']}: {len(rows)} pieces -> " + ' | '.join(f"{r['take'].split('_')[1]}@{r['start']:.2f} {r['score']:.1f} {r['hears'][0]}" for r, _, _ in best), flush=True)
     with open(os.path.join(o.out, 'report.json'), 'w', encoding='utf-8') as f: json.dump(report, f, ensure_ascii=False, indent=1)
 

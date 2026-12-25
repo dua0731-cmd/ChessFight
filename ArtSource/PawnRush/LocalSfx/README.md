@@ -18,9 +18,10 @@
 | `cut.py` | 뽑은 소리에서 쓸 만한 조각을 찾아 목록의 길이로 자르고, 반복음은 이음매 없이 잇고, 목록의 크기(`level_db`)로 맞춘다 |
 | `match_clap.py` | PC에서 조각마다 설명 글과 얼마나 맞는지 점수를 매긴다(LAION CLAP, Apache 2.0) |
 | `pick.py` | 조각을 숫자로 줄 세워(시작이 빠른지, 두 번 치지 않는지, 목소리나 음악이 섞였는지) 소리마다 몇 개만 남긴다(YAMNet, Apache 2.0) |
+| `finish.py` | 고른 조각(고르지 않은 소리는 숫자로 첫째)을 두 맵의 이름과 길이와 크기 그대로 WAV로 쓰고, 팀 기준까지 얼마나 키우면 되는지 표를 붙인다 |
 | `page.py` · `page.html` | 남은 것을 장치 그림, 지금 게임 소리와 나란히 듣고 고르는 페이지를 만든다. 페이지는 비공개 링크로만 올린다(옷방 그림은 이 공개 저장소에 넣지 않는다) |
 
-순서: `gen_moss.py` → `match_clap.py` (PC) → `pick.py` → `page.py` → 사람이 듣고 고름 → 두 맵의 폴더로.
+순서: `gen_moss.py` → `match_clap.py` (PC) → `pick.py` → `page.py` → 사람이 듣고 고름 → `finish.py` → 두 맵의 폴더(`royal_wardrobe/sounds/temp`, `rook_rampart/sounds/temp`)로.
 
 ## 그래픽카드 (RTX 4080, 16 GB)
 
