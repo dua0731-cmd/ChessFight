@@ -202,10 +202,11 @@ namespace ChessFight.RagdollLab
                     f.last = hips;
                     continue;
                 }
-                Vector3 raw = (hips - f.last) / dt;
+                Vector3 moved = hips - f.last, raw = moved / dt;
                 f.last = hips;
-                // A respawn or a teleport is not a stride.
-                if (raw.sqrMagnitude > 400f) { f.phase = .55f; f.half = -1; continue; }
+                // A respawn or a teleport is not a stride. (Fast is not enough: at some hundred frames a second a single physics
+                // step is all of a frame's way, and looks like more than twenty metres a second.)
+                if (raw.sqrMagnitude > 400f && moved.sqrMagnitude > .16f) { f.phase = .55f; f.half = -1; continue; }
                 f.velocity = Vector3.Lerp(f.velocity, raw, 1f - Mathf.Exp(-dt / .08f));
                 Vector3 floorVel;
                 bool wet, glass, wood;

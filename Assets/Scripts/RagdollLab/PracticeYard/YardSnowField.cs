@@ -13,7 +13,7 @@ namespace ChessFight.RagdollLab
     {
         /// <summary>The drawn sheet's cells (m), and how many times as steep its rises and falls are lit as they are: in the yard's
         /// strong sun white hides them, and the snow looks like paper.</summary>
-        const float Cell = 0.15f;
+        const float Cell = 0.1f;
         internal const float Relief = 2f;
         /// <summary>The Cover its edge is at, and over how much more of it the snow rounds up to its height.</summary>
         const float Edge = 0.25f, Lip = 0.3f;
@@ -55,42 +55,7 @@ namespace ChessFight.RagdollLab
             var height = new float[(across + 1) * (along + 1)];
             for (int j = 0; j <= along; j++)
                 for (int i = 0; i <= across; i++) height[j * (across + 1) + i] = Height(from.x + i * Cell, from.y + j * Cell);
-            var number = new int[height.Length];
-            var points = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var spots = new List<Vector2>();
-            var tris = new List<int>();
-            int Point(int i, int j)
-            {
-                int k = j * (across + 1) + i;
-                if (number[k] > 0) return number[k] - 1;
-                float x = from.x + i * Cell, z = from.y + j * Cell;
-                points.Add(new Vector3(x, height[k], z));
-                float west = height[i > 0 ? k - 1 : k], east = height[i < across ? k + 1 : k];
-                float south = height[j > 0 ? k - across - 1 : k], north = height[j < along ? k + across + 1 : k];
-                normals.Add(new Vector3((west - east) * Relief, 2f * Cell, (south - north) * Relief).normalized);
-                spots.Add(new Vector2(x, z) * 0.35f);
-                number[k] = points.Count;
-                return points.Count - 1;
-            }
-            for (int j = 0; j < along; j++)
-                for (int i = 0; i < across; i++)
-                {
-                    int k = j * (across + 1) + i;
-                    if (Mathf.Max(Mathf.Max(height[k], height[k + 1]), Mathf.Max(height[k + across + 1], height[k + across + 2])) <= 0f) continue;   // all under the floor
-                    int a = Point(i, j), b = Point(i, j + 1), c = Point(i + 1, j + 1), d = Point(i + 1, j);
-                    tris.Add(a); tris.Add(b); tris.Add(c);
-                    tris.Add(a); tris.Add(c); tris.Add(d);
-                }
-            var mesh = new Mesh { name = title };
-            if (points.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            mesh.SetVertices(points);
-            mesh.SetNormals(normals);
-            mesh.SetUVs(0, spots);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateBounds();
-            mesh.MarkDynamic();   // tracks (YardSnowSheet)
-            return new YardSnowSheet(mesh, from, Cell, across, along, height, number, points, normals);
+            return new YardSnowSheet(title, from, Cell, across, along, height);
         }
 
         /// <summary>The corners of the drifts that touch each other, one box a group (min x, min z, max x, max z).</summary>
@@ -114,30 +79,30 @@ namespace ChessFight.RagdollLab
             return boxes;
         }
 
-        /// <summary>A fine grain, over the snow's own colour (YardSnow.Snowy).</summary>
-        public static Texture2D Grain()
+        /// <summary>From the snow's white (left) to the blue of a hollow in it (right), a little grainy the other way: the picture on
+        /// all of the snow that lies there, over its own colour (YardSnow.Snowy).</summary>
+        public static Texture2D Tones()
         {
-            const int n = 128;
+            const int n = 64;
+            var white = new Color(0.965f, 0.965f, 0.965f);
+            var hollow = new Color(0.56f, 0.64f, 0.8f);
             var px = new Color32[n * n];
+            var dice = new System.Random(3);
             for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    // Over its own edge again: the picture repeats.
-                    float u = x / (float)n, v = y / (float)n;
-                    float a = Tiled(u, v, 6f), b = Tiled(u, v, 23f);
-                    float light = 0.93f + 0.05f * a + 0.035f * b;
-                    px[y * n + x] = new Color(light, light, light);
-                }
-            var t = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "Yard snow", wrapMode = TextureWrapMode.Repeat, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave };
+                for (int x = 0; x < n; x++) px[y * n + x] = Color.Lerp(white, hollow, x / (n - 1f)) * (0.97f + 0.04f * (float)dice.NextDouble());
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "Yard snow", wrapModeU = TextureWrapMode.Clamp, wrapModeV = TextureWrapMode.Repeat, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave };
             t.SetPixels32(px);
             t.Apply(true);
             return t;
         }
 
-        static float Tiled(float u, float v, float times)
-        {
-            float N(float x, float y) => Mathf.PerlinNoise(x * times + 7f, y * times + 3f);
-            return Mathf.Lerp(Mathf.Lerp(N(u, v), N(u - 1f, v), u), Mathf.Lerp(N(u, v - 1f), N(u - 1f, v - 1f), u), v) * 2f - 1f;
-        }
+        /// <summary>Where on it, from left to right, snow so blue is (0 white .. 1).</summary>
+        public static float OnTones(float blue) => 0.02f + 0.96f * blue;
+
+        /// <summary>How blue the untouched snow is at a point: a few faint clouds in it, or it looks like paper.</summary>
+        public static float Cloud(float x, float z) => 0.12f * Mathf.PerlinNoise(x * 2.1f + 5f, z * 2.1f + 9f) + 0.1f * Mathf.PerlinNoise(x * 4.4f + 31f, z * 4.4f + 77f);
+
+        /// <summary>And how far up that picture it is there: its grain lies in waves over the snow, as the wind leaves them.</summary>
+        public static float Ripple(float x, float z) => 0.25f * x + 0.6f * z + 0.6f * Mathf.PerlinNoise(x * 0.9f + 3f, z * 0.9f + 8f);
     }
 }

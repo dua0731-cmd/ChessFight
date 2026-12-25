@@ -13,9 +13,11 @@ namespace ChessFight.RagdollLab.Editor
     /// The practice yard's automatic check, the snow as a playground (R1159 ③; user 12-25). Its feet (YardSnow.Steps.cs): whoever
     /// stands in it leaves both prints, whoever runs one a step, and the floor's dry steps are not heard there; a stop, a leap and
     /// a landing are the snow's too; out of it the soles leave a few white prints; a cap grows on whoever stands still; a
-    /// handful and a ball that falls into it leave holes; and what all of it costs a frame. And its great balls (YardSnow.Bury.cs): one of 1.2 m grows on as reckoned in its roller's hands, who sees over it; whoever it meets goes
-    /// into it and round with it, under it and over the top, never through the floor; a bot works itself loose, a player sooner by
-    /// pressing; it holds several at once, and lets everybody out when it is gone; a diver sticks in it head first.
+    /// handful and a ball that falls into it leave holes; and what all of it costs a frame. And its great balls (YardSnow.Bury.cs):
+    /// one of 1.2 m grows on as reckoned in its roller's hands, who sees over it; whoever it meets goes into it and round with it,
+    /// under it and over the top, never through the floor; a bot works itself loose, a player sooner by pressing; it holds several
+    /// at once, and lets everybody out when it is gone; a diver sticks in it head first; and pushed against a much smaller one it
+    /// becomes the lowest of a snowman.
     /// It proves the rules, not that it is fun or how it looks: that is the pictures' and the user's own play.
     /// </summary>
     public static partial class PracticeYardValidation
@@ -243,8 +245,9 @@ namespace ChessFight.RagdollLab.Editor
             Add("bury: on its feet again", 0f, () => Check("SB7 out of it that one is itself again", Bot().State == PawnState.Active && !Bot().NetworkPuppet && Low(Bot()) > -0.05f && Yard.Snow.InBalls == 0, Bot().State + " at " + V(Bot().Hips.position)),
                 () => { YardSnow.KeyForTest = false; return Bot().State == PawnState.Active; }, 5f);
 
-            // Three at once, sent off at them; and all of them out of it when it is gone.
-            Add("bury: three behind one another", 0.7f, () =>
+            // Three at once, sent off at them; and all of them out of it when it is gone. (The one that has just come out of the last
+            // one is spared for a while: SnowHold.Spared.)
+            Add("bury: three behind one another", SnowHold.Spared + 0.4f, () =>
             {
                 Yard.Snow.ClearBigs();
                 Put(new Vector3(12.6f, 0f, lane), 270f);
@@ -322,6 +325,24 @@ namespace ChessFight.RagdollLab.Editor
                 Keys(west, sprint: true, click: !Pawn.Diving && Flat(Lying().at - Pawn.Hips.position).magnitude < 2.6f);
                 return false;
             }, 5f);
+
+            // Pushed against one that is much smaller: that one goes up on it.
+            Add("bury: a great one and a small one", 0.5f, () =>
+            {
+                Yard.Snow.ClearBigs();
+                Yard.Snow.MakeForTest(new Vector3(8f, 0f, lane), 0f, PieceKind.Pawn, false, 0.9f);
+                Yard.Snow.MakeForTest(new Vector3(5.6f, 0f, lane), 0f, PieceKind.Pawn, false, 0.4f);
+                Put(new Vector3(9.3f, 0f, lane), 270f);
+                Look(270f, 14f);
+            });
+            Add("bury: the great one taken hold of", 0f, () => { }, () => { YardSnow.KeyForTest = true; return Rolled().id != 0; }, 3f);
+            Add("bury: pushed against the small one", 0.8f, () =>
+            {
+                YardSnow.KeyForTest = false;
+                var b = Snowman();
+                Check("SB13 a small one goes up on a great one that is pushed against it", Yard.Snow.Bigs == 1 && b.count == 2 && b.r0 > 0.9f && b.r0 < 0.95f && Mathf.Abs(b.r1 - 0.4f) < 0.01f, Told(b) + ", " + Yard.Snow.Bigs + " big ones");
+                Picture("138_bury_a_small_one_on_a_great_one", b.at + new Vector3(2.4f, 0.9f, -3.2f), b.at + Vector3.up * 0.4f, 50f);
+            }, () => { Keys(west); return Yard.Snow.Snowmen > 0; }, 6f);
             Add("bury: over", 0.3f, () =>
             {
                 Yard.Snow.ClearBigs();

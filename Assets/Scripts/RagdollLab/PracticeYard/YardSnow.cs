@@ -68,12 +68,12 @@ namespace ChessFight.RagdollLab
             public float grown, armShare;
             public Vector3 ballAt, hold;           // hold: the ball in the pawn's own frame
             // Its feet in the snow (YardSnow.Steps.cs): where it was at the last look (walked: there was one), how fast it goes, which
-            // way it went last; m/s it fell and went a moment ago; how long it has stood still, and whether both its feet are
-            // printed there; the last foot that came down; how much snow its soles carry, how out of breath it is, and when it
-            // breathes, leapt and stopped last. The soles of the model it wears, and the bones they hang on.
+            // way it went last; m/s it rises now, and it fell and went a moment ago; how long it has stood still, and whether both
+            // its feet are printed there; the last foot that came down; how much snow its soles carry, how out of breath it is, and
+            // when it breathes, leapt and stopped last. The soles of the model it wears, and the bones they hang on.
             public Vector3 stood, pace, went = Vector3.forward;
             public bool walked, inSnow, planted;
-            public float falls, quick, still, carries, winded, breathAt, leaptAt = -10f, stoppedAt = -10f;
+            public float rises, falls, quick, still, carries, winded, breathAt, leaptAt = -10f, stoppedAt = -10f;
             public int foot;
             public Mesh shod;
             public Soles soles;

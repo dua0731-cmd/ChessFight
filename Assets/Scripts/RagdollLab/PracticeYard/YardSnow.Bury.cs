@@ -8,7 +8,7 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// Rolled along (R1159 ③; user 12-25: "굴리던 눈덩이가 어느 정도 커지면은 이제 저걸 거기에 파묻혀가지고 같이 굴릴 수도 있게 하면
     /// 어떨까?"). A ball that has grown to SnowRules.SwallowFrom takes in whoever it meets on its way, pushed along or sent off. They
-    /// are in it up to the back, arms and legs out, and go round with it - under it, up behind it and over the top - until they
+    /// are buried in it, only head, hands, hem and shoes out, and go round with it - under it, up behind it and over the top - until they
     /// have worked themselves loose (every press of jump or of the left button; SnowHold has the times), or it goes to pieces. The
     /// larger it is the more of them it holds. Whoever dives into one of that size, a snowman's too, sticks in it head first.
     ///   On the PC that simulates the yard whoever is in one is no body of the physics' meanwhile: it is posed from here every
@@ -21,13 +21,17 @@ namespace ChessFight.RagdollLab
         /// <summary>It takes in whom its skin comes so near to (m, from the middle of the body), and who is that much ahead of it (the
         /// cosine).</summary>
         const float TakesAt = 0.3f, TakesAhead = 0.25f;
-        /// <summary>The middle of a body in it lies so far under its skin; two of them are so far apart (m); and it is in after so
-        /// long (s).</summary>
-        const float LodgedIn = 0.04f, LodgedApart = 0.62f, InSeconds = 0.16f;
+        /// <summary>The middle of a body in it lies so far under its skin: the trunk is buried, and the head, the mittens, the hem and
+        /// the shoes are out of it. Two of them are so far apart (m), and it is in after so long (s).</summary>
+        const float LodgedIn = 0.18f, LodgedApart = 0.62f, InSeconds = 0.16f;
+        /// <summary>How far its head leans out of the ball (degrees), and how much less of that a taller piece does, for every pawn's
+        /// height it is taller.</summary>
+        const float LeansOut = 12f, TallLeansLess = 40f;
         /// <summary>One that went in head first: how far out of it its hips stay (m).</summary>
         const float LegsOut = 0.14f;
-        /// <summary>How thick the trunk and a limb are where they are pressed against something, and how long a limb is (m).</summary>
-        const float TrunkThick = 0.2f, LimbThick = 0.07f, LimbLong = 0.27f;
+        /// <summary>How thick the trunk, the head, its top and a limb are where they are pressed against something, and how long a limb
+        /// is (m); how softly the body gives way to what it only grazes; and how far limbs point out of the ball at least.</summary>
+        const float TrunkThick = 0.22f, HeadThick = 0.2f, TopThick = 0.13f, LimbThick = 0.07f, LimbLong = 0.27f, Grazes = 0.08f, LimbsOut = 0.5f;
         /// <summary>Out of it again: how fast away from it and up (m/s), how much of its speed they keep, and how long they lie there
         /// (s).</summary>
         const float OutFast = 2.4f, OutUp = 3.2f, OutKeeps = 0.45f, OutDown = 0.4f;
@@ -36,7 +40,7 @@ namespace ChessFight.RagdollLab
         // (out of the snow), or in one head first.
         static readonly BodyId[] LimbPart = { BodyId.ArmL, BodyId.ArmR, BodyId.ThighL, BodyId.ThighR };
         static readonly Vector3[] LimbBind = { Vector3.left, Vector3.right, Vector3.down, Vector3.down };
-        static readonly Vector3[] LimbOut = { new Vector3(-.82f, .42f, .46f), new Vector3(.82f, .42f, .46f), new Vector3(-.36f, -.62f, .7f), new Vector3(.36f, -.62f, .7f) };
+        static readonly Vector3[] LimbOut = { new Vector3(-.8f, .5f, 1.05f), new Vector3(.8f, .5f, 1.05f), new Vector3(-.36f, -.45f, 1.05f), new Vector3(.36f, -.45f, 1.05f) };
         static readonly Vector3[] LimbFirst = { new Vector3(-.5f, .85f, .1f), new Vector3(.5f, .85f, .1f), new Vector3(-.3f, -1f, .1f), new Vector3(.3f, -1f, .1f) };
 
         // Somebody in a ball, on the PC that simulates the yard.
@@ -244,23 +248,30 @@ namespace ChessFight.RagdollLab
             l.kicks = Mathf.MoveTowards(l.kicks, 0f, dt * 2.6f);
             l.beat += dt * (11f + 7f * l.kicks);
 
-            // How much room there is that way, for what is thickest of it.
+            // The trunk lies in it along its skin, face out, the head leaning out of it; or it is straight down in it.
             SidesOf(b, l.ball, middle, way, r + LegsOut + TrunkThick + 0.1f);
-            float stands = l.headFirst ? r + LegsOut : r - LodgedIn, deep = Mathf.Max(0.12f, stands - l.pressed);
-            float bent = l.headFirst ? 0f : Mathf.Min(0.15f / deep, 0.5f), over = l.headFirst ? 0f : Mathf.Min(0.42f / deep, 0.9f);
-            Vector3 hipsWay = way * Mathf.Cos(bent) - up * Mathf.Sin(bent), headWay = way * Mathf.Cos(over) + up * Mathf.Sin(over);
-            float room = Mathf.Min(Room(middle, hipsWay, TrunkThick), Room(middle, headWay, TrunkThick));
-            float pressed = Mathf.Clamp(stands - room, 0f, stands - 0.12f);
-            l.pressed = pressed > l.pressed ? pressed : Mathf.Lerp(pressed, l.pressed, Mathf.Exp(-9f * dt));
-            deep = stands - l.pressed;
-
-            // The trunk along its skin, which the back follows; or straight down into it.
-            Vector3 hipsUp = l.headFirst ? -way : up * Mathf.Cos(bent) + way * Mathf.Sin(bent);
+            float stands = l.headFirst ? r + LegsOut : r - LodgedIn, bent = l.headFirst ? 0f : Mathf.Min(0.12f / stands, 0.5f);
+            Vector3 hipsWay = way * Mathf.Cos(bent) - up * Mathf.Sin(bent), hipsUp = l.headFirst ? -way : up * Mathf.Cos(bent) + way * Mathf.Sin(bent);
+            float sway = Mathf.Sin(l.beat * 0.55f), tall = RagdollPawn.PieceHeightOverPawn(pawn.Piece), lean = l.headFirst ? 0f : LeansOut - TallLeansLess * (tall - 1f);
             Quaternion body = Quaternion.LookRotation(l.headFirst ? up : hipsWay, hipsUp);
-            Vector3 hips = middle + (l.headFirst ? way : hipsWay) * deep;
-            float sway = Mathf.Sin(l.beat * 0.55f), bend = l.headFirst ? 0f : Mathf.Min(0.26f / deep, 0.5f) * Mathf.Rad2Deg;
-            Quaternion chest = body * Quaternion.Euler(-bend, 5f * sway, (4f + 8f * l.kicks) * sway);
-            Quaternion head = chest * Quaternion.Euler(-bend * 0.3f + 9f * Mathf.Sin(l.beat * 0.8f), 24f * Mathf.Sin(l.beat * 0.37f), 10f * sway);
+            Quaternion chest = body * Quaternion.Euler(lean, 5f * sway, (4f + 8f * l.kicks) * sway);
+            Quaternion head = chest * Quaternion.Euler(9f * Mathf.Sin(l.beat * 0.8f), 24f * Mathf.Sin(l.beat * 0.37f), 10f * sway);
+
+            // Where the floor, a wall or its roller leaves no room for the thick of it, it is pressed so much further in; and comes
+            // out again softly.
+            Vector3 hips = middle + hipsWay * stands, neck = hips + hipsUp * 0.07f + chest * Vector3.up * 0.28f;
+            float pressed = 0f;
+            foreach (var side in sides)
+            {
+                float lacks = Lacks(side, hips, TrunkThick), toward = -Vector3.Dot(hipsWay, side.normal);   // (toward: how far a step inwards takes it from there)
+                if (!l.headFirst)
+                    lacks = Mathf.Max(lacks, Mathf.Max(Lacks(side, hips - hipsUp * 0.1f, TrunkThick),
+                                                       Mathf.Max(Lacks(side, neck + head * Vector3.up * 0.2f, HeadThick), Lacks(side, neck + head * Vector3.up * (tall - 0.74f), TopThick))));
+                if (lacks > 0f && toward > 0f) pressed = Mathf.Max(pressed, lacks * toward / (toward * toward + Grazes));
+            }
+            pressed = Mathf.Min(pressed, stands - 0.12f);
+            l.pressed = pressed > l.pressed ? pressed : Mathf.Lerp(pressed, l.pressed, Mathf.Exp(-9f * dt));
+            hips -= hipsWay * l.pressed;
 
             // Arms and legs: they swing after the body, hang, and kick.
             for (int i = 0; i < 4; i++)
@@ -271,7 +282,7 @@ namespace ChessFight.RagdollLab
                 Vector3 want = (body * ((l.headFirst ? LimbFirst : LimbOut)[i] + kick * wild) + Vector3.down * 0.3f).normalized;
                 l.swing[i] += ((want - l.limbs[i]) * 170f - l.swing[i] * 15f) * dt;
                 Vector3 limb = l.limbs[i] + l.swing[i] * dt;
-                if (!l.headFirst) limb += way * Mathf.Max(0f, 0.12f - Vector3.Dot(limb, way));   // on the snow, not in it
+                if (!l.headFirst) limb += way * Mathf.Max(0f, LimbsOut - Vector3.Dot(limb, way));   // out of the snow
                 Vector3 joint = pawn.bodies[(int)LimbPart[i]].transform.position;
                 foreach (var side in sides)
                     limb += side.normal * Mathf.Max(0f, LimbThick - Vector3.Dot(joint + limb * LimbLong - side.at, side.normal)) / LimbLong;
@@ -330,17 +341,8 @@ namespace ChessFight.RagdollLab
             return nearest < float.MaxValue;
         }
 
-        // How far from a ball's middle, that way, something so thick still has room.
-        float Room(Vector3 middle, Vector3 way, float thick)
-        {
-            float room = float.MaxValue;
-            foreach (var side in sides)
-            {
-                float toward = -Vector3.Dot(way, side.normal);
-                if (toward > 0.05f) room = Mathf.Min(room, (Vector3.Dot(middle - side.at, side.normal) - thick) / toward);
-            }
-            return room;
-        }
+        // How much room something so thick lacks there (m).
+        static float Lacks(in Side side, Vector3 at, float thick) => thick - Vector3.Dot(at - side.at, side.normal);
 
         // ------------------------------------------------------------------ out of it (the PC that simulates the yard)
 
@@ -572,9 +574,17 @@ namespace ChessFight.RagdollLab
         {
             if (now - t.wriggledAt < 0.09f) return;
             t.wriggledAt = now;
-            Vector3 at = Of(t.pawn, BodyId.Chest, 0.1f);
-            Crumbs(at, Vector3.up * 0.5f, 5, 1.7f, 0.7f);
-            Powder(at, Vector3.up * 0.3f, 3, 0.9f, 0.24f);
+            // Over its chest, on the skin of the ball.
+            Vector3 at = Of(t.pawn, BodyId.Chest, 0.1f), way = Vector3.up;
+            var b = RoundIt(t.pawn, out int ball);
+            if (b != null)
+            {
+                Vector3 middle = Middle(b, ball);
+                way = (at - middle).normalized;
+                at = middle + way * (b.round[ball] + 0.03f);
+            }
+            Crumbs(at, way * 0.9f + Vector3.up * 0.5f, 6, 1.6f, 0.7f);
+            Powder(at, way * 0.5f + Vector3.up * 0.3f, 3, 0.9f, 0.26f);
             Sound(pat, at, 0.4f, Random.Range(0.8f, 0.95f));
         }
 

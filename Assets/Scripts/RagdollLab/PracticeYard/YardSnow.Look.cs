@@ -62,9 +62,12 @@ namespace ChessFight.RagdollLab
 
         void BuildLook()
         {
-            var grain = Own(YardSnowField.Grain());
             snowLook = Own(Snowy(.22f));
-            snowLook.mainTexture = grain;
+            snowLook.mainTexture = Own(YardSnowField.Tones());
+            // Where it is pressed down it gives off less of its own light too, and is blue in the shade as in the sun. (And white as a
+            // ball's where it is not: the picture's white is a little under that.)
+            snowLook.SetTexture("_EmissionMap", snowLook.mainTexture);
+            LitMaterials.SetEmission(snowLook, SnowGlow * 1.1f);
             ballLook = Own(Snowy(.3f));
             stoneLook = Own(LitMaterials.NewLit(new Color(.33f, .31f, .31f), .35f));
             ballMesh = Own(Lump("Yard snowball", L.SnowballRadius, .07f, 1f, 3));
@@ -114,10 +117,12 @@ namespace ChessFight.RagdollLab
         // The yard's light is a low orange sun under a violet sky (TutorialSunset): plain white in it comes out salmon pink. The
         // snow gives off the green and the blue that light has too little of, so that it is white in the sun and blue in the
         // shade, as snow is seen at that hour (reckoned for the player's camera, with the yard's grade on: TutorialClearAir).
+        static readonly Color SnowGlow = new Color(.02f, .24f, .38f);
+
         static Material Snowy(float smoothness)
         {
             var look = LitMaterials.NewLit(Color.white, smoothness);
-            LitMaterials.SetEmission(look, new Color(.02f, .24f, .38f));
+            LitMaterials.SetEmission(look, SnowGlow);
             return look;
         }
 
@@ -478,19 +483,20 @@ namespace ChessFight.RagdollLab
             return top;
         }
 
-        // And which way it faces there, as it is lit.
-        Vector3 SnowFaces(float x, float z)
+        // And how it looks there: which way it faces, as it is lit, and how blue it is.
+        float SnowThere(float x, float z, out Vector3 faces, out float tone)
         {
             float top = 0f;
-            Vector3 faces = Vector3.up;
+            faces = Vector3.up;
+            tone = 0f;
             foreach (var s in sheets)
             {
                 float high = s.At(x, z);
                 if (high <= top) continue;
                 top = high;
-                faces = s.Faces(x, z);
+                s.Look(x, z, out faces, out tone);
             }
-            return faces;
+            return top;
         }
 
         // Down it goes from where it is, tumbling, and comes to lie so high over the floor, or the snow on it (m), for so long (s).

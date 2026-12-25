@@ -49,13 +49,18 @@ namespace ChessFight.RagdollLab
         /// <summary>One smaller than this share of a snowman's lowest ball goes to pieces on that, not the other way round.</summary>
         const float TooSmall = 0.45f;
         /// <summary>It is snow: rolling by itself it runs on while it is fast (m/s), and soon comes to lie once it is not (damping of
-        /// its way and its turning, 1/s); and what it keeps of its speed when its roller only lets go of it.</summary>
+        /// its way and its turning, 1/s); and what it keeps of its speed when its roller only lets go of it. The weight of a great
+        /// one, from one radius to the other (m), carries it on further.</summary>
         const float RunsOnFrom = 2.4f, Runs = .3f, Turns = .9f, Settles = 3f, KeepsOn = .2f;
+        const float GreatFrom = .4f, GreatAt = 1.1f, GreatRunsOnFrom = 1.2f, GreatRuns = .22f, GreatTurns = .6f;
         /// <summary>A loose ball nobody touches lies for so long (s), then melts (m of radius a second) until it is so small (m).</summary>
         const float LiesFor = 80f, MeltRate = 0.05f, MeltedAt = 0.1f;
         /// <summary>Pushed against another for so long it goes up on it (s); a snowman throws back so long after it was hit, so far
         /// at most (m), and forgets the hits it took after so long (s).</summary>
         const float StackAfter = 0.12f, BackAfter = 0.55f, BackRange = 17f, HitsForgotten = 25f;
+        /// <summary>The one that is pushed goes up on the other, unless it is so many times as large as that: then the other goes up on
+        /// it. (So a head that has been rolled back, and has grown on the way, comes to be the head again.)</summary>
+        const float GoesUnder = 1.25f;
 
         sealed partial class Big
         {
@@ -436,10 +441,10 @@ namespace ChessFight.RagdollLab
             b.was = b.body.linearVelocity;
             Swallow(b, now);
             Dives(b, now);
-            bool runs = b.held || Flat(b.was).sqrMagnitude > RunsOnFrom * RunsOnFrom || Mathf.Abs(b.was.y) > .6f;
-            b.body.linearDamping = runs ? Runs : Settles;
-            b.body.angularDamping = runs ? Turns : Settles;
-            float gone = Mathf.Min(Flat(b.at - before).magnitude, 0.2f), r = b.round[0];
+            float gone = Mathf.Min(Flat(b.at - before).magnitude, 0.2f), r = b.round[0], great = Mathf.InverseLerp(GreatFrom, GreatAt, r);
+            bool runs = b.held || Flat(b.was).magnitude > Mathf.Lerp(RunsOnFrom, GreatRunsOnFrom, great) || Mathf.Abs(b.was.y) > .6f;
+            b.body.linearDamping = runs ? Mathf.Lerp(Runs, GreatRuns, great) : Settles;
+            b.body.angularDamping = runs ? Mathf.Lerp(Turns, GreatTurns, great) : Settles;
             if (b.held || b.was.sqrMagnitude > 0.0025f) bigsChanged = now;
             if (b.held) b.touched = now;
             if (gone > 1e-4f && YardSnowField.Enough(b.at - Vector3.up * r)) b.round[0] = SnowRules.Grown(r, gone);
@@ -488,8 +493,8 @@ namespace ChessFight.RagdollLab
         }
 
         // Pushed against another one for a moment: up it goes on that, each as large as it was rolled (R1159 ③, user 12-25: "눈사람
-        // 쌀 때도 내가 굴린 그 눈덩이 크기가 반영되면 좋고"). One larger than what it is pushed against goes under it: the other hops up on it,
-        // a snowman as it stands.
+        // 쌀 때도 내가 굴린 그 눈덩이 크기가 반영되면 좋고"). One that is much larger than what it is pushed against goes under it: the other
+        // hops up on it, a snowman as it stands.
         void Stack(Big b, Thrower t, float now, float dt)
         {
             Big on = null;
@@ -503,7 +508,7 @@ namespace ChessFight.RagdollLab
             }
             if (on == null) { b.against = 0f; return; }
             if ((b.against += dt) < StackAfter) return;
-            bool under = b.round[0] > on.round[0] * 1.02f;
+            bool under = b.round[0] > on.round[0] * GoesUnder;
             PutOn(under ? b : on, under ? on : b, t.pawn);
             t.play.Hands.Done();
         }

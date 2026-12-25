@@ -642,6 +642,8 @@ namespace ChessFight.RagdollLab.Editor
             void Large(float x, float r) { Yard.Snow.MakeForTest(new Vector3(x, 0f, lane), 0f, PieceKind.Pawn, false, r); Start(new Vector3(x + Mathf.Sqrt(Mathf.Max(0f, r * r - (.82f - r) * (.82f - r))) + .36f, 0f, lane), 270f); }
             // A press of the jump key every so often.
             bool Beat(float t, float every) => Mathf.Repeat(t, every) < .5f / Fps;
+            // How far it is off the ground (m), so that a leap stays in the picture.
+            float Up() => Mathf.Max(0f, Pawn.Hips.position.y - .32f);
 
             Unseen("everybody out of it", .8f, () =>
             {
@@ -658,8 +660,8 @@ namespace ChessFight.RagdollLab.Editor
             Add("walking_in_it", 3f, 1.8f, null, t =>
             {
                 Order(west * .5f);
-                Vector3 at = Pawn.Hips.position;
-                See(at + new Vector3(-.85f, .12f, -1.3f), at + new Vector3(-.02f, -.15f, 0f), 36f);
+                Vector3 at = Flat(Pawn.Hips.position);
+                See(at + new Vector3(-1.3f, .72f, -2f), at + new Vector3(.14f, .4f, 0f), 35f);
             });
             Add("running_in_it", 2.2f, 1.3f, null, t =>
             {
@@ -673,13 +675,13 @@ namespace ChessFight.RagdollLab.Editor
             {
                 Order(west, jump: t > .3f && t < .3f + 1.2f / Fps);
                 Vector3 at = Flat(Pawn.Hips.position);
-                See(at + new Vector3(-.5f, .55f, -2.5f), at + new Vector3(-.15f, .32f, 0f), 42f);
+                See(at + new Vector3(-.5f, .7f + .4f * Up(), -2.5f), at + new Vector3(-.05f, .36f + .75f * Up(), 0f), 42f);
             });
             Add("stopped_short", 1.9f, 1.15f, () => Yard.Snow.BlowNow(), t =>
             {
                 Order(t < 1f ? west : Vector3.zero, sprint: t < 1f);
                 Vector3 at = Flat(Pawn.Hips.position);
-                See(at + new Vector3(-1.75f, .5f, -1.35f), at + new Vector3(-.1f, .15f, 0f), 42f);
+                See(at + new Vector3(-1.75f, .7f, -1.35f), at + new Vector3(-.1f, .3f, 0f), 43f);
             });
             Add("the_way_it_came", 2.9f, 2.2f, null, t =>
             {
@@ -687,7 +689,7 @@ namespace ChessFight.RagdollLab.Editor
                 Vector3 at = Flat(Pawn.Hips.position);
                 See(at + new Vector3(-1.2f + .5f * s, .8f + 2.2f * s, -1.5f - .5f * s), at + new Vector3(.7f + 1.1f * s, .1f, .1f * s), 46f);
             });
-            Unseen("by the edge", 1f, () => Start(new Vector3(3.4f, 0f, 5.6f), 180f));
+            Unseen("by the edge", 1f, () => Start(new Vector3(7.2f, 0f, 5.6f), 180f));
             Add("out_of_the_snow", 2.7f, 2.2f, null, t =>
             {
                 Order(Vector3.back);
@@ -696,8 +698,8 @@ namespace ChessFight.RagdollLab.Editor
             });
             Add("its_breath", 2.6f, 1.3f, null, t =>
             {
-                Vector3 at = Head(Pawn);
-                See(at + new Vector3(.75f, .06f, -.95f), at + new Vector3(.02f, -.03f, -.1f), 38f);
+                Vector3 at = Head(Pawn);   // (from below: the sky is the darkest thing there is behind it)
+                See(at + new Vector3(1.05f, -.36f, -.55f), at + new Vector3(0f, -.01f, -.17f), 37f);
             });
 
             // Snowed on: half a minute of standing still, twelve times as fast; and off with it.
@@ -707,7 +709,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 Order(Vector3.zero, jump: t > .15f && t < .15f + 1.2f / Fps);
                 Vector3 at = Flat(Pawn.Hips.position);
-                See(at + new Vector3(-1.55f, 1.05f, -1.9f), at + new Vector3(-.2f, .72f, .1f), 42f);
+                See(at + new Vector3(-1.55f, 1.05f + .4f * Up(), -1.9f), at + new Vector3(-.2f, .68f + .75f * Up(), .1f), 43f);
             }, null, () => Out());
 
             // One that grows and grows, four times as fast; and what comes of sizes.
@@ -790,7 +792,7 @@ namespace ChessFight.RagdollLab.Editor
 
             // In one oneself.
             Unseen("in the way of one", 1.4f, () => { Yard.Snow.ClearBigs(); Out(); Start(new Vector3(5.2f, 0f, lane), 90f); });
-            Add("in_it_oneself", 7f, 2.4f, () =>
+            Add("in_it_oneself", 8.5f, 2.4f, () =>
             {
                 var body = Yard.Snow.MakeForTest(new Vector3(9.8f, 0f, lane), 0f, PieceKind.Pawn, false, 1.1f);
                 body.linearVelocity = west * 4f;
@@ -800,7 +802,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 bool rolled = Pawn.Snow.Rolled;
                 if (!rolled && freeAt < 0f && t > 1.6f) freeAt = t;
-                Order(Vector3.zero, jump: rolled && t > 2.2f && Beat(t, .1f));
+                Order(Vector3.zero, jump: rolled && t > 3.3f && Beat(t, .1f));
                 SeeAsPlayer();
             }, () => freeAt >= 0f && Time.time - cutAt > freeAt + 1.2f);
 
@@ -825,7 +827,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 Order(west);
                 if (Rolled().id != 0) along = Vector3.Lerp(along, Rolled().at, 1f - Mathf.Exp(-5f / Fps));
-                float round = Mathf.Lerp(-140f, -112f, Mathf.SmoothStep(0f, 1f, t / 4.6f)) * Mathf.Deg2Rad;
+                float round = Mathf.Lerp(-84f, -52f, Mathf.SmoothStep(0f, 1f, t / 4.6f)) * Mathf.Deg2Rad;
                 See(Flat(along) + new Vector3(Mathf.Cos(round) * 6.6f, 1.1f, Mathf.Sin(round) * 6.6f), Flat(along) + new Vector3(.4f, 1.65f, 0f), 48f);
             }, null, () => { YardSnow.KeyForTest = false; Yard.Snow.ClearBigs(); });
         }

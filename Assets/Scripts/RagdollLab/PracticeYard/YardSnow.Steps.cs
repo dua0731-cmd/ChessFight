@@ -77,11 +77,7 @@ namespace ChessFight.RagdollLab
 
         void BuildSteps()
         {
-            var look = Own(Snowy(.2f));
-            look.mainTexture = Own(YardSnowPrints.Tones());
-            // The hollow gives off less of its own light too: it is blue in the shade as in the sun.
-            look.SetTexture("_EmissionMap", look.mainTexture);
-            prints = new YardSnowPrints(transform, look, (x, z) => SnowTop(new Vector3(x, 0f, z)), SnowFaces);
+            prints = new YardSnowPrints(transform, snowLook, SnowThere);
             Own(prints.Mesh);
             for (int i = 0; i < StepVoices; i++)
             {
@@ -214,10 +210,11 @@ namespace ChessFight.RagdollLab
                 // The first look at it, or it was put somewhere else.
                 t.walked = true;
                 t.pace = Vector3.zero;
-                t.falls = t.quick = t.still = 0f;
+                t.rises = t.falls = t.quick = t.still = 0f;
                 return;
             }
             t.pace = Vector3.Lerp(t.pace, moved / dt, 1f - Mathf.Exp(-dt / 0.05f));
+            t.rises = Mathf.Lerp(t.rises, moved.y / dt, 1f - Mathf.Exp(-dt / 0.02f));   // (sooner than its pace, and over more than one step of the physics)
             t.falls = Mathf.Max(t.falls - 11f * dt, -t.pace.y);
             float fast = Flat(t.pace).magnitude;
             t.quick = Mathf.Max(fast, t.quick - 5f * dt);   // how fast it went a moment ago
@@ -228,7 +225,7 @@ namespace ChessFight.RagdollLab
             float snow = Mathf.Abs(feet.y) < 0.6f ? SnowTop(feet) : 0f;
             bool upright = pawn.State != PawnState.Ragdoll && !pawn.Diving, within = snow > Thin && feet.y < snow + 0.03f, before = t.inSnow;
             t.inSnow = within;
-            if (before && !within && upright && snow > Thin && Mathf.Max(t.pace.y, moved.y / dt) > LeapsFrom && now - t.leaptAt > 0.4f) Leap(t, feet, snow, now);
+            if (before && !within && upright && snow > Thin && t.rises > LeapsFrom && now - t.leaptAt > 0.4f) Leap(t, feet, snow, now);
             if (!within || !upright) { t.still = 0f; return; }
             if (t.quick - fast > StopsBy && fast < StopsUnder && now - t.stoppedAt > 0.7f) Stop(t, feet, snow, now);
             t.still = fast < 0.14f ? t.still + dt : 0f;
@@ -288,7 +285,7 @@ namespace ChessFight.RagdollLab
             if (first || t.play.Buried || pawn.Diving || pawn.State == PawnState.Ragdoll || (pawn.skin != null && !pawn.skin.enabled) || Away(t.stood) > BreathWithin) return;
             var head = pawn.bodies[(int)BodyId.Head];
             Vector3 front = head.rotation * Vector3.forward, mouth = head.position + head.rotation * new Vector3(0f, 0.13f * RagdollPawn.PieceHeightOverPawn(pawn.Piece), 0.21f);
-            for (int i = 0; i < 2 + (int)(1.5f * t.winded); i++) Breath(mouth + front * (0.03f * i), Flat(t.pace) * 0.75f + front * (0.42f + 0.12f * i) + Vector3.up * 0.14f, Mathf.Lerp(0.3f, 0.5f, t.winded));
+            for (int i = 0; i < 3 + (int)(2.5f * t.winded); i++) Breath(mouth + front * (0.03f * i), Flat(t.pace) * 0.75f + front * (0.42f + 0.12f * i) + Vector3.up * 0.14f, Mathf.Lerp(0.42f, 0.62f, t.winded));
         }
 
         void Breath(Vector3 at, Vector3 way, float thick)
@@ -296,7 +293,7 @@ namespace ChessFight.RagdollLab
             if (powder == null) return;
             powder.Emit(new ParticleSystem.EmitParams
             {
-                position = at + Random.insideUnitSphere * 0.015f, velocity = way + Random.insideUnitSphere * 0.07f, startSize = Random.Range(0.06f, 0.09f), startLifetime = Random.Range(0.8f, 1.2f),
+                position = at + Random.insideUnitSphere * 0.015f, velocity = way + Random.insideUnitSphere * 0.07f, startSize = Random.Range(0.075f, 0.12f), startLifetime = Random.Range(0.9f, 1.35f),
                 startColor = new Color(1f, 1f, 1f, thick), rotation = Random.Range(0f, 360f),
             }, 1);
         }
