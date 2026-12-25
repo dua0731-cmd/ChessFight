@@ -4,8 +4,9 @@
 # One FLAC per take: <out>/<sound>_<prompt letter><take>.flac (48 kHz, mono), one line per take in <out>/takes.jsonl, and what
 # happened in <out>/log.txt. A take that is there is skipped, so the script can be stopped and started again at any point.
 # It holds about 5 GB of the card and gives it back within a step (a second or two) when <out>/STOP appears, when --minutes
-# (from the start of the program) are used up or when somebody starts a --yield-to program. With --wait it goes on by itself
-# once that program is closed. Exit codes: 0 everything is drawn, and the ones below.
+# (from the start of the program) are used up or when somebody starts a --yield-to program (Unity.exe! with the mark also when
+# it works without a screen). With --wait it goes on by itself once that program is closed. Exit codes: 0 everything is drawn,
+# and the ones below.
 import argparse, gc, json, math, os, subprocess, sys, threading, time, zlib
 
 START = time.time()
@@ -25,14 +26,16 @@ class Stop(Exception): pass
 
 
 def running(names):
-    """The first of the given programs that somebody is using (one started with -batchmode, a test without a screen, does not count)."""
+    """The first of the given programs that somebody is using. One started with -batchmode, a test without a screen, does not count,
+    unless its name is given with a ! at the end: then only one started with -nographics, which leaves the card alone, does not."""
     if os.name != 'nt': return None
     listed = subprocess.run(['tasklist', '/NH', '/FO', 'CSV'], **QUIET).stdout.lower()
     for name in names:
+        name, harmless = name.rstrip('!'), '-nographics' if name.endswith('!') else '-batchmode'
         if f'"{name.lower()}"' not in listed: continue
         query = f"Get-CimInstance Win32_Process -Filter \"Name='{name}'\" | ForEach-Object {{ 'cmd ' + $_.CommandLine }}"
         lines = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', query], **QUIET).stdout.splitlines()
-        if any(line.startswith('cmd ') and '-batchmode' not in line.lower() for line in lines): return name
+        if any(line.startswith('cmd ') and harmless not in line.lower() for line in lines): return name
     return None
 
 
