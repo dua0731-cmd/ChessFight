@@ -508,6 +508,9 @@ namespace ChessFight.RagdollLab
             low.black = maker.Team == Teams.Black;
             low.piece = maker.Piece;
             low.touched = Time.time;
+            // Whoever knocked its head off is not forgiven for putting it back: a ball at them, once it has a face again.
+            if (low.foe != null && Time.time - low.throwAt > HitsForgotten) low.foe = null;
+            low.throwAt = Time.time + HopSeconds + DressSeconds + BackAfter;
             RemoveBig(top);
             Shape(low);
             Put(low, low.at, low.turn);

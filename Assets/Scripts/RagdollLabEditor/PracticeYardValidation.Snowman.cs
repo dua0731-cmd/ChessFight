@@ -352,6 +352,51 @@ namespace ChessFight.RagdollLab.Editor
                 return began > 0f && Time.time - began > 1.8f;
             }, 6f);
 
+            // One of two whose head is knocked off and put back by the same pawn.
+            Add("snowman: one of two", 0.5f, () =>
+            {
+                Yard.Snow.MakeForTest(new Vector3(6f, 0f, 7.6f), 90f, PieceKind.Pawn, false, 0.34f, 0.27f);
+                Put(new Vector3(9.4f, 0f, 7.6f), 270f);
+                Look(270f, 14f);
+                heads = Yard.Snow.HeadsOff;
+                threw = Yard.Snow.SnowmenThrew;
+                next = Time.time + 0.4f;
+            });
+            Add("snowman: its head knocked off that one", 0f, () => { }, () =>
+            {
+                var man = Snowman();
+                if (Yard.Snow.HeadsOff > heads || man.count < 2) return Yard.Snow.HeadsOff > heads;
+                Vector3 head = TopOf(man);
+                if (Time.time >= next) { next = Time.time + 0.3f; Yard.Snow.ThrowForTest(Pawn, head + new Vector3(2f, 0.3f, 0.3f), head); }
+                return false;
+            }, 5f);
+            Add("snowman: two loose ones", 1.8f, () =>
+            {
+                // The one that came off is the smaller.
+                var both = Bigs().OrderBy(one => one.r0).ToList();
+                BigNet a = both.FirstOrDefault(), b = both.LastOrDefault();
+                Check("SM23 what is left of one of two is a ball, and throws nothing", Yard.Snow.Bigs == 2 && Yard.Snow.Snowmen == 0 && a.id != b.id && Yard.Snow.SnowmenThrew == threw,
+                      Told(a) + " and " + Told(b) + ", " + (Yard.Snow.SnowmenThrew - threw) + " thrown");
+                Vector3 way = Flat(b.at - a.at).normalized;
+                Put(new Vector3(a.at.x, 0f, a.at.z) - way * (a.r0 + 0.45f), Yaw(way));
+                Look(Yaw(way), 14f);
+                from = b.at;
+            });
+            Add("snowman: that head taken hold of", 0.6f, () => YardSnow.KeyForTest = true);
+            Add("snowman: that head put back", 0f, () => { began = Time.time; threw = Yard.Snow.SnowmenThrew; }, () =>
+            {
+                if (Pawn.Snow.Hands.Phase == SnowPhase.Rolling) Keys(Flat(from - Pawn.Hips.position).normalized);
+                return Snowman().count == 2;
+            }, 8f);
+            Add("snowman: it has not forgotten", 0f, () =>
+            {
+                took = Time.time - began;
+                Check("SM23b put together again it throws one at whoever knocked its head off, not before it has a face", Yard.Snow.SnowmenThrew == threw + 1 && took > 0.8f && Yard.Snow.SnowmenDressed == 1,
+                      (Yard.Snow.SnowmenThrew - threw) + " thrown after " + M(took) + " s, " + Yard.Snow.SnowmenDressed + " dressed");
+                YardSnow.KeyForTest = false;
+            }, () => Yard.Snow.SnowmenThrew > threw, 4f);
+            Add("snowman: that one gone", 0.8f, () => Yard.Snow.ClearBigs());
+
             // Head first into the snow, where nobody has been yet.
             Add("snowman: at a drift nobody has trodden", 0.2f, () => { Put(new Vector3(9.7f, 0f, 9.5f), 270f); Look(270f, 14f); });
             Add("snowman: a run up", 0.8f, () => { count = Yard.Snow.Flopped; notes = Yard.Snow.Tracks; hits = Yard.Snow.MarksOn(Pawn.skin); });
