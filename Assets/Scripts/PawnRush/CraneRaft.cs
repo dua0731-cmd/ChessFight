@@ -9,7 +9,7 @@ namespace ChessFight.PawnRush
     // ObstacleClock. Riders are carried as on any obstacle (IMovingSurface). No railing: they shove each other off.
     //
     // Only its underside hits, and only coming down (as a HoistPallet's): whoever stands where it lands is shoved out to the
-    // side they are on, never along it into the water, knocked down and let through it until clear; whoever it still comes
+    // side they are on, along the bank and never towards the water, knocked down and let through it until clear; whoever it still comes
     // to rest on is lifted out on top of it, on board, never held inside.
     //
     // This object is the drum's middle on the floor; the raft lies along its local +x.
@@ -65,6 +65,8 @@ namespace ChessFight.PawnRush
             impact.replaceSpeed = true;
             impact.course = crane.Course;
             impact.forwardShare = .6f;
+            impact.shoreFrame = crane.transform;
+            impact.shore = crane.Shore;
         }
 
         protected override void Evaluate(double time, out Vector3 position, out Quaternion rotation)

@@ -83,6 +83,8 @@ namespace ChessFight.PawnRush
         public float JibHeight => jibHeight;
         public float Push => push;
         public Transform Course => course;
+        // The water's two edges in this object's frame (z, z).
+        public Vector2 Shore => new Vector2(water.x, water.y);
         public SlewJib Jib => jib;
         public CraneRaft Raft => raft;
 

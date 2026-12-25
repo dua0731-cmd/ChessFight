@@ -33,7 +33,7 @@ namespace ChessFight.PawnRush.Editor
         const string ActiveKey = "ChessFight.R1131.Eagle.Play", ExitKey = "ChessFight.R1131.Eagle.Exit", BadKey = "ChessFight.R1131.Eagle.Bad";
         const string OnlyKey = "ChessFight.R1131.Eagle.Only";
         const string Folder = "Logs/CourseEagle", Report = "report.txt", PrefabFolder = "Assets/Prefabs/PawnRushSections";
-        const float TimeScale = 4f, Settle = 1.5f, Limit = 1800f;
+        const float TimeScale = 4f, Settle = 1.5f, Limit = 3600f;
         const int Drones = 6;
 
         static readonly List<string> prefabs = new List<string>();
@@ -236,7 +236,7 @@ namespace ChessFight.PawnRush.Editor
         // section's models, the way planned and how long it took), from any thread: kept here and written into the report
         // on the next Tick, under the section they belong to.
         const string SlowPrefix = "[PawnRush] 독수리 느린 굽이";
-        static readonly string[] KeptPrefixes = { SlowPrefix, "[PawnRush] 독수리가 보는 모델 벽", "[PawnRush] 독수리 길 -", "[PawnRush] 독수리가 부수고 지나감" };
+        static readonly string[] KeptPrefixes = { SlowPrefix, "[PawnRush] 독수리가 보는 모델 벽", "[PawnRush] 독수리 길 -", "[PawnRush] 독수리가 부수고 지나감", "[PawnRush] 독수리:" };
         static readonly Queue<string> slowLines = new Queue<string>();
         static void OnLogThreaded(string condition, string stack, LogType type)
         {
@@ -532,6 +532,13 @@ namespace ChessFight.PawnRush.Editor
                     case 4:   // the next way
                         stage = 2;
                         return;
+                    case 5:   // (PC check 14) F2: the eagle fetching a pawn from awkward places
+                        FetchSpots();
+                        stage = fetchSpots.Count > 0 ? 9 : 10;
+                        return;
+                    case 9:
+                        if (FetchTrial()) stage = 10;
+                        return;
                     default:
                         Next();
                         return;
@@ -587,7 +594,12 @@ namespace ChessFight.PawnRush.Editor
         static int spanN;
         static Vector3 lineOffAt;
         static readonly Collider[] seenFound = new Collider[32];
-        static FieldInfo rigField, rootField;
+        static FieldInfo rigField, rootField, tuckField;
+        static float tuckMax, tuckSpanMin = float.MaxValue;
+        static double tuckSeconds;
+        static int tuckCount, foldShots;
+        static bool tucked;
+        static readonly List<string> tuckWhere = new List<string>();
         // Tracking pictures in the carry: from behind and above, looking down ahead (is the walking course seen below?).
         static readonly float[] Tracks = { .25f, .5f, .75f };
         static int track;
@@ -686,6 +698,7 @@ namespace ChessFight.PawnRush.Editor
             v2 = 0; seenClock = -1;
             v1By.Clear(); v2By.Clear();
             touchedOnce.Clear(); touchNotes.Clear();
+            tuckMax = 0f; tuckSpanMin = float.MaxValue; tuckSeconds = 0; tuckCount = foldShots = 0; tucked = false; tuckWhere.Clear();
             spanMax = spanSum = lineOff = hipsAside = 0f; spanN = 0;
         }
 
@@ -738,6 +751,21 @@ namespace ChessFight.PawnRush.Editor
                 {
                     float span = Vector3.Distance(tipL, tipR);
                     spanMax = Mathf.Max(spanMax, span); spanSum += span; spanN++;
+                }
+                // (PC check 14) the wings drawn in near walls: how far, how often, how narrow tip to tip
+                if (tuckField == null) tuckField = typeof(CourseEagleBird).GetField("tuckNow", BindingFlags.NonPublic | BindingFlags.Instance);
+                if (tuckField != null)
+                {
+                    float tuck = (float)tuckField.GetValue(bird), span = Vector3.Distance(tipL, tipR);
+                    tuckMax = Mathf.Max(tuckMax, tuck);
+                    if (tuck > .5f) { tuckSeconds += dt; tuckSpanMin = Mathf.Min(tuckSpanMin, span); }
+                    if (!tucked && tuck > .5f)
+                    {
+                        tucked = true; tuckCount++;
+                        tuckWhere.Add($"{PhaseNames[phase]} {Vs(section.transform.InverseTransformPoint(body))}");
+                        if (foldShots < 2) { foldShots++; FoldShot(body, bird.transform.forward, foldShots); }
+                    }
+                    else if (tucked && tuck < .25f) tucked = false;
                 }
             }
             if (phase != 1 || riderGo == null) return;
@@ -829,6 +857,8 @@ namespace ChessFight.PawnRush.Editor
                 foreach (var n in touchNotes) Log("        " + n);
             }
             Log("      " + Opening());
+            Log($"      wings drawn in (over half): {tuckCount} times, {F((float)tuckSeconds)} s, most {F(tuckMax)}, tip to tip then at least {(tuckSpanMin == float.MaxValue ? "-" : F(tuckSpanMin))} m" +
+                (tuckWhere.Count > 0 ? "; where: " + string.Join(", ", tuckWhere.GetRange(0, Math.Min(8, tuckWhere.Count))) : ""));
             Log($"      wing span in the carry: most {F(spanMax)} m, mean {(spanN > 0 ? F(spanSum / spanN) : "-")} m; the pawn's bodies at most {F(lineOff)} m from the eagle's line " +
                 $"(lowered {Hang} m) at {Vs(lineOffAt)}, at most {F(hipsAside)} m aside of the eagle (the carry's first and last second left out)");
         }
@@ -857,6 +887,247 @@ namespace ChessFight.PawnRush.Editor
             Object.Destroy(line);
         }
 
+        // ---- F2 (PC check 14; the team's play 12-24: "언제는 독수리가 잡히고 언제는 안잡힘", the user: the eagle should come to a
+        // pawn without a bug, finding its way): after the section's carries, a pawn put down in awkward places off the walking
+        // course - under an arch or eave beside it, on a floor well below it, in a narrow passage, on a balcony under a high
+        // way - and its eagle called: how long until it is over the pawn, whether it gets there at all, what it brushes on
+        // the way (V1 while fetching), and whether the pawn holding the grab button really takes a leg, standing and walking.
+        struct FetchSpot { public string kind; public Vector3 floor; public float below, over, narrow; }
+        static readonly List<FetchSpot> fetchSpots = new List<FetchSpot>();
+        static int fetchSpot, fetchTry, fetchPhase, fetchGrabs, fetchTries;
+        static double fetchAt, fetchArrived, fetchHoldAt, fetchLastReal, fetchFrameMax, fetchV1Before;
+        static readonly List<double> fetchFrames = new List<double>();
+        static Component fetchPawn;
+        static Type pawnInputType;
+        static MethodInfo setInput;
+
+        static void FetchSpots()
+        {
+            fetchSpots.Clear(); fetchSpot = fetchTry = fetchPhase = fetchGrabs = fetchTries = 0;
+            var path = section.GetComponentInChildren<ProgressPath>(true);
+            if (path == null || flights.Routes.Count == 0) { Log("      F2: no walking course"); return; }
+            var walk = path.World(0);
+            var inSection = typeof(CourseEagleFlights).GetMethod("InSection", BindingFlags.NonPublic | BindingFlags.Instance);
+            var all = new List<FetchSpot>();
+            float total = ProgressPath.Length(walk);
+            for (float s = 8f; s < total - 8f; s += 5f)
+            {
+                Vector3 p = PathAt(walk, s), dir = PathAt(walk, s + 1f) - PathAt(walk, s - 1f);
+                dir.y = 0f;
+                dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward;
+                Vector3 side = Vector3.Cross(Vector3.up, dir);
+                foreach (float lat in new[] { -12f, -9f, -6f, -4f, -2.5f, 2.5f, 4f, 6f, 9f, 12f })
+                {
+                    Vector3 top = p + side * lat + Vector3.up * 3f;
+                    foreach (var hit in Physics.RaycastAll(top, Vector3.down, 35f, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        if (hit.normal.y < .8f || hit.collider.attachedRigidbody != null || hit.collider.GetComponentInParent<Obstacle>() != null) continue;
+                        Vector3 floor = hit.point;
+                        // standing room for a pawn, and nothing killing it there
+                        if (Physics.CheckCapsule(floor + Vector3.up * .5f, floor + Vector3.up * 1.6f, .35f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        bool kill = false;
+                        foreach (var c in Physics.OverlapSphere(floor + Vector3.up * 1f, 1f, ~0, QueryTriggerInteraction.Collide))
+                            if (c.isTrigger && c.GetComponentInParent<KillVolume>() != null) kill = true;
+                        if (kill) continue;
+                        var args = new object[] { floor + Vector3.up * .9f, 0, 0f };
+                        if (inSection != null && !(bool)inSection.Invoke(flights, args)) continue;
+                        float over = Physics.Raycast(floor + Vector3.up * .3f, Vector3.up, out RaycastHit up, 40f, ~0, QueryTriggerInteraction.Ignore) ? up.distance + .3f : 99f;
+                        float narrow = 99f;
+                        for (int a = 0; a < 4; a++)
+                        {
+                            Vector3 d = Quaternion.Euler(0f, a * 45f, 0f) * Vector3.forward, at = floor + Vector3.up * 1.5f;
+                            float l = Physics.Raycast(at, d, out RaycastHit hl, 10f, ~0, QueryTriggerInteraction.Ignore) ? hl.distance : 10f;
+                            float r = Physics.Raycast(at, -d, out RaycastHit hr, 10f, ~0, QueryTriggerInteraction.Ignore) ? hr.distance : 10f;
+                            narrow = Mathf.Min(narrow, l + r);
+                        }
+                        all.Add(new FetchSpot { floor = floor, below = p.y - floor.y, over = over, narrow = narrow });
+                    }
+                }
+            }
+            void Pick(string kind, Func<FetchSpot, bool> ok, Func<FetchSpot, float> score)
+            {
+                FetchSpot best = default; float bestScore = float.MaxValue; bool any = false;
+                foreach (var c in all)
+                {
+                    if (!ok(c)) continue;
+                    bool near = false;
+                    foreach (var o in fetchSpots) if ((o.floor - c.floor).sqrMagnitude < 100f) near = true;
+                    if (near) continue;
+                    float sc = score(c);
+                    if (sc < bestScore) { bestScore = sc; best = c; any = true; }
+                }
+                if (any) { best.kind = kind; fetchSpots.Add(best); }
+            }
+            Pick("높은 길 아래 발코니", c => c.below >= 3f && c.over < c.below + 4f && c.over > 2.2f, c => -c.below);
+            Pick("길보다 한참 낮은 바닥", c => c.below >= 4f, c => -c.below);
+            Pick("아치·처마 밑", c => Mathf.Abs(c.below) < 2f && c.over > 2.2f && c.over < 6f, c => c.over);
+            Pick("좁은 통로", c => c.narrow > 1.3f && c.narrow < 4f, c => c.narrow);
+            Log($"      F2 places to be fetched from: {fetchSpots.Count} (of {all.Count} floors looked at)");
+            foreach (var c in fetchSpots)
+                Log($"        {c.kind}: {Vs(section.transform.InverseTransformPoint(c.floor))}, {F(c.below)} m under the walking course, room over it {(c.over >= 99f ? "open" : F(c.over) + " m")}, narrowest {(c.narrow >= 20f ? "-" : F(c.narrow) + " m")}");
+        }
+
+        static Vector3 PathAt(List<Vector3> pts, float s)
+        {
+            s = Mathf.Max(0f, s);
+            for (int i = 1; i < pts.Count; i++)
+            {
+                float d = Vector3.Distance(pts[i - 1], pts[i]);
+                if (s <= d) return Vector3.Lerp(pts[i - 1], pts[i], d > 0f ? s / d : 0f);
+                s -= d;
+            }
+            return pts[pts.Count - 1];
+        }
+
+        // One trial (fetchTry 0 standing, 1 walking) at fetchSpots[fetchSpot]; true when every place is done.
+        static bool FetchTrial()
+        {
+            double real = EditorApplication.timeSinceStartup;
+            if (fetchPhase > 0 && fetchPhase < 4 && fetchLastReal > 0)
+            {
+                double ms = (real - fetchLastReal) * 1000.0;
+                fetchFrames.Add(ms);
+                fetchFrameMax = Math.Max(fetchFrameMax, ms);
+            }
+            fetchLastReal = real;
+            var spot = fetchSpots[fetchSpot];
+            string tag = $"F2 {section.Id} {spot.kind} ({(fetchTry == 0 ? "서서" : "걸으며")})";
+            switch (fetchPhase)
+            {
+                case 0:   // the old eagles gone, a pawn put down
+                    {
+                        if (placed.GetComponentsInChildren<CourseEagleBird>().Length > 0 && ObstacleClock.Now - fetchAt < 12.0) return false;
+                        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath);
+                        riderGo = Object.Instantiate(prefab, spot.floor + Vector3.up * .15f, Quaternion.identity);
+                        riderGo.name = "R1131 F2 pawn";
+                        var driver = riderGo.GetComponentInChildren<ICharacterDriver>();
+                        if (driver is ITeamAssignable member) member.AssignTeam(Teams.White);
+                        rider = riderGo.GetComponentInChildren<ICarriable>();
+                        riderHips = driver?.FollowTarget != null ? driver.FollowTarget.GetComponent<Rigidbody>() : null;
+                        fetchPawn = null;
+                        foreach (var mb in riderGo.GetComponentsInChildren<MonoBehaviour>()) if (mb != null && mb.GetType().FullName == "ChessFight.RagdollLab.RagdollPawn") { fetchPawn = mb; break; }
+                        if (fetchPawn != null) { setInput = fetchPawn.GetType().GetMethod("SetInput"); pawnInputType = setInput?.GetParameters()[0].ParameterType; }
+                        fetchAt = ObstacleClock.Now; fetchArrived = -1; fetchHoldAt = -1;
+                        fetchFrames.Clear(); fetchFrameMax = 0; fetchLastReal = 0;
+                        ResetSeen();
+                        fetchV1Before = 0;
+                        fetchPhase = 1;
+                        return false;
+                    }
+                case 1:   // its eagle coming
+                    {
+                        Measure(0, -1f, 0f);
+                        Walk(false);
+                        if (fetchArrived < 0 && flights.Arrived(rider))
+                        {
+                            fetchArrived = ObstacleClock.Now;
+                            if (fetchTry == 0 && fetchSpot < 4) FetchShot(fetchSpot);
+                        }
+                        if (fetchArrived >= 0) { fetchPhase = 2; fetchHoldAt = ObstacleClock.Now; return false; }
+                        if (ObstacleClock.Now - fetchAt > 30.0)
+                        {
+                            Check(tag + " its eagle came over it", false, $"not over it after 30 s ({(flights.HasEagle(rider) ? "its eagle at " + Vs(section.transform.InverseTransformPoint(flights.EagleAt(rider, out _, out _))) : "no eagle")}), " + FetchFrames());
+                            fetchPhase = 4;
+                        }
+                        return false;
+                    }
+                case 2:   // over it: the grab button held (and walking a little, the second time)
+                    {
+                        Measure(0, -1f, 0f);
+                        Walk(true);
+                        if (flights.IsCarrying(rider))
+                        {
+                            fetchGrabs++; fetchTries++;
+                            Check(tag + " fetched and taken", true, $"over it {F(fetchArrived - fetchAt)} s after it was put down, a leg taken {F(ObstacleClock.Now - fetchHoldAt)} s after it held the grab button; " +
+                                  $"brushing drawn models while it came {F(v1[0])} s; " + FetchFrames());
+                            fetchPhase = 4;
+                        }
+                        else if (ObstacleClock.Now - fetchHoldAt > 8.0)
+                        {
+                            fetchTries++;
+                            Vector3 hips = rider.HipsPosition;
+                            var e = flights.EagleAt(rider, out _, out _);
+                            Check(tag + " fetched and taken", false, $"over it {F(fetchArrived - fetchAt)} s after it was put down, but no leg taken in 8 s of the grab button held " +
+                                  $"(the eagle {F(new Vector2(e.x - hips.x, e.z - hips.z).magnitude)} m aside of the hips, {F(e.y - hips.y)} m over them); brushing {F(v1[0])} s; " + FetchFrames());
+                            fetchPhase = 4;
+                        }
+                        return false;
+                    }
+                default:   // done: the pawn taken away (its eagle leaves), the next trial
+                    {
+                        if (v1By.Count > 0) Top(v1By);
+                        if (riderGo != null) Object.Destroy(riderGo);
+                        riderGo = null; rider = null; riderHips = null; fetchPawn = null;
+                        fetchAt = ObstacleClock.Now;
+                        fetchPhase = 0;
+                        if (++fetchTry > 1) { fetchTry = 0; fetchSpot++; }
+                        if (fetchSpot >= fetchSpots.Count)
+                        {
+                            Log($"      F2 {section.Id}: taken {fetchGrabs} of {fetchTries} times");
+                            return true;
+                        }
+                        return false;
+                    }
+            }
+        }
+
+        // The second trial walks a little to and fro (1.2 s each way) and turns; the grab button held once it is over it.
+        static void Walk(bool grab)
+        {
+            if (fetchPawn == null) return;
+            Vector3 move = Vector3.zero;
+            if (fetchTry == 1)
+            {
+                double t = ObstacleClock.Now - fetchAt;
+                float a = (float)(Math.Floor(t / 1.2) % 4) * 90f;
+                move = Quaternion.Euler(0f, a, 0f) * Vector3.forward * .6f;
+            }
+            if (setInput == null || pawnInputType == null) return;
+            object input = Activator.CreateInstance(pawnInputType);
+            pawnInputType.GetField("move").SetValue(input, move);
+            pawnInputType.GetField("grab").SetValue(input, grab);
+            pawnInputType.GetField("aim").SetValue(input, move.sqrMagnitude > 0f ? move.normalized : Vector3.zero);
+            setInput.Invoke(fetchPawn, new[] { input });
+        }
+
+        static string FetchFrames()
+        {
+            if (fetchFrames.Count == 0) return "frames -";
+            var sorted = new List<double>(fetchFrames);
+            sorted.Sort();
+            return $"editor frames while it came: longest {fetchFrameMax:0} ms, middle {sorted[sorted.Count / 2]:0} ms (time x{TimeScale})";
+        }
+
+        static void FetchShot(int n)
+        {
+            var e = flights.EagleAt(rider, out float yaw, out _);
+            Vector3 fwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward, side = Vector3.Cross(Vector3.up, fwd);
+            camera.orthographic = false;
+            camera.fieldOfView = 62f;
+            camera.nearClipPlane = .1f;
+            camera.farClipPlane = 600f;
+            Vector3 put = Clear(e, e + side * 5f + fwd * 2f - Vector3.up * .5f, .4f);
+            camera.transform.position = put;
+            camera.transform.rotation = Quaternion.LookRotation(e - Vector3.up * 1.6f - put, Vector3.up);
+            Shot(section.Id + "_fetch" + (n + 1), 1600, 900);
+        }
+
+        // Close by the eagle as its wings are drawn in: from ahead and to one side, a little over it.
+        static void FoldShot(Vector3 eagle, Vector3 forward, int n)
+        {
+            forward.y = 0f;
+            forward = forward.sqrMagnitude > 1e-4f ? forward.normalized : Vector3.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, forward);
+            camera.orthographic = false;
+            camera.fieldOfView = 60f;
+            camera.nearClipPlane = .1f;
+            camera.farClipPlane = 600f;
+            Vector3 put = Clear(eagle, eagle + forward * 3.5f + side * 2.2f + Vector3.up * .9f, .4f);
+            camera.transform.position = put;
+            camera.transform.rotation = Quaternion.LookRotation(eagle - Vector3.up * .6f - put, Vector3.up);
+            Shot(section.Id + (flights.Routes.Count > 1 ? "_way" + route : "") + "_fold" + n, 1600, 900);
+        }
+
         static void Next()
         {
             DropSeen();
@@ -876,6 +1147,7 @@ namespace ChessFight.PawnRush.Editor
                     $"broken through {way.Smashes.Count}, flown whole without a stop {F(flights.WaySeconds(r))} s");
                 foreach (var stop in way.Stops) Log($"        over {stop.name} at {F(stop.s)} m {Vs(stop.hover)}");
                 foreach (var note in way.Notes) Log("        - " + note);
+                Sky(way);
                 Check("W1 " + section.Id + tag + " every leg found", way.Unplanned == 0, way.Unplanned + " not found");
                 json.Append(json.Length == 0 ? "[" : ",").Append("{\"id\":\"").Append(section.Id).Append("\",\"name\":\"").Append(section.DisplayName)
                     .Append("\",\"team\":").Append(way.Team).Append(",\"length\":").Append(F(way.Length)).Append(",\"seconds\":").Append(F(flights.WaySeconds(r)))
@@ -890,6 +1162,40 @@ namespace ChessFight.PawnRush.Editor
                 r++;
             }
             Above();
+        }
+
+        // (PC check 14) Where the drop is against the exit (the walking course's end), how much of the way is under open sky
+        // (nothing over it, a collider or a drawn model, within 200 m), and in the library its height over the chess board.
+        static void Sky(CourseEagleRoute way)
+        {
+            var path = section.GetComponentInChildren<ProgressPath>(true);
+            var walk = path != null ? path.World(way.Team == Teams.None ? 0 : way.Team) : null;
+            Vector3? exit = walk != null && walk.Count > 0 ? walk[walk.Count - 1] : (Vector3?)null;
+            foreach (var stop in way.Stops)
+                if (stop.drop)
+                {
+                    string ex = "";
+                    if (exit.HasValue)
+                    {
+                        Vector3 d = stop.hover - exit.Value;
+                        ex = $", from the exit (the walking course's end {Vs(section.transform.InverseTransformPoint(exit.Value))}) {F(new Vector2(d.x, d.z).magnitude)} m level, {F(d.y)} m up";
+                    }
+                    Log($"        the drop at {F(stop.s)} m of {F(way.Length)} m {Vs(section.transform.InverseTransformPoint(stop.hover))}{ex}");
+                }
+            var walls = typeof(CourseEagleFlights).GetField("walls", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(flights) as CourseEagleWalls;
+            int open = 0, all = 0;
+            float openRun = 0f, overLo = float.MaxValue, overHi = float.MinValue;
+            var pts = way.Points;
+            for (int i = 0; i < pts.Count; i++)
+            {
+                all++;
+                bool hit = Physics.Raycast(pts[i], Vector3.up, 200f, ~0, QueryTriggerInteraction.Ignore) || (walls != null && walls.Ray(pts[i], Vector3.up, 200f) >= 0f);
+                if (!hit) { open++; if (i > 0) openRun += Vector3.Distance(pts[i - 1], pts[i]); }
+                var l = section.transform.InverseTransformPoint(pts[i]);
+                if (section.Id.Contains("Library") && l.z > 1f && l.z < 81f && Mathf.Abs(l.x) < 41f) { overLo = Mathf.Min(overLo, l.y); overHi = Mathf.Max(overHi, l.y); }
+            }
+            Log($"        under open sky: {open} of {all} way points (about {F(openRun)} m)" +
+                (overLo != float.MaxValue ? $"; over the chess board (z 1..81) the way at y {F(overLo)}..{F(overHi)}" : ""));
         }
 
         // From straight above, below every roof (the camera just over the ways' highest point), the ways drawn on.
