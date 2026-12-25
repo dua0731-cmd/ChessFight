@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>맵 장치 소리 견본</title>
+<meta name="claude:search" content="체스파이트의 두 맵(룩 성벽길, 옷방)에 넣을 장치 소리 견본을 듣고 고르는 페이지. 소리마다 장치 그림, 지금 게임 소리, 무료 AI가 만든 후보 네 개가 파형과 함께 있고, 눌러 듣고 고른 것이 저장된다. A sound audition board for two game maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root { color-scheme: light dark;
+  --blue: #1a49c4; --on-blue: #ffffff;
+  --stone: light-dark(#f3f0e8, #121a2e); --stone-card: light-dark(#ffffff, #1b2540); --stone-ink: light-dark(#1c2438, #eef1fa); --stone-soft: light-dark(#5b6478, #a9b4cf);
+  --stone-line: light-dark(#d9d4c6, #33405f); --stone-wave: light-dark(#1a49c4, #7fa2ff);
+  --robe: light-dark(#5c1230, #2a0a1a); --robe-card: light-dark(#6f1b3d, #3a1226); --robe-ink: #fff4ec; --robe-soft: #e8c3c4; --robe-line: #97405d; --robe-wave: #f2c062; }
+:root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--stone); color: var(--stone-ink); font: 16px/1.55 "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow-x: clip; padding-bottom: 84px }
+h1, h2, h3 { font-family: "Jua", "Noto Sans KR", sans-serif; font-weight: 400; margin: 0; line-height: 1.15 }
+.in { max-width: 1240px; margin: 0 auto; padding-inline: 16px }
+header { background: var(--blue); color: var(--on-blue); padding-block: 30px 26px }
+h1 { font-size: clamp(32px, 6vw, 48px) }
+header p { margin: 10px 0 0; max-width: 62ch }
+.map { padding-block: 30px 38px; background: var(--ground); color: var(--ink) }
+.map.rampart { --ground: var(--stone); --card: var(--stone-card); --ink: var(--stone-ink); --soft: var(--stone-soft); --line: var(--stone-line); --wave: var(--stone-wave); --on-wave: light-dark(#fff, #0c1428) }
+.map.wardrobe { --ground: var(--robe); --card: var(--robe-card); --ink: var(--robe-ink); --soft: var(--robe-soft); --line: var(--robe-line); --wave: var(--robe-wave); --on-wave: #3a1226 }
+.map h2 { font-size: 30px; margin-bottom: 16px }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 18px }
+article { background: var(--card); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column }
+article img { width: 100%; aspect-ratio: 16/8; object-fit: cover; display: block }
+.body { padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1 }
+h3 { font-size: 22px }
+.when { margin: 0 0 4px; color: var(--soft); font-size: 14.5px }
+.row { display: flex; gap: 8px }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; min-height: 48px; border-radius: 10px }
+button:focus-visible { outline: 3px solid var(--wave, #fff); outline-offset: 2px }
+.play { flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--line); text-align: start }
+.play b { font-weight: 700; flex: none; width: 2.6em }
+.play canvas { flex: 1; height: 32px; width: 100%; color: var(--wave) }
+.play.on { border-color: var(--wave); box-shadow: inset 0 0 0 1px var(--wave) }
+.now .play { border-style: dashed }
+.now .play b { width: auto; font-size: 14px; font-weight: 500 }
+.pick { flex: none; width: 84px; border: 1px solid var(--line); font-size: 14px }
+.pick[aria-pressed=true] { background: var(--wave); color: var(--on-wave); border-color: var(--wave); font-weight: 700 }
+.none { align-self: flex-start; padding: 0 14px; font-size: 14px; border: 1px solid var(--line); margin-top: auto }
+.none[aria-pressed=true] { background: var(--ink); color: var(--card) }
+.bar { position: fixed; inset: auto 0 0; background: var(--blue); color: #fff; z-index: 5 }
+.bar .in { display: flex; align-items: center; gap: 14px; padding-block: 10px }
+.bar span { flex: 1; font-size: 15px }
+.bar button { background: #fff; color: #1a49c4; font-weight: 700; padding: 0 18px }
+footer { padding-block: 22px; font-size: 14.5px; color: var(--stone-soft) }
+footer p { margin: 0 0 6px; max-width: 75ch }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>맵 장치 소리 견본</h1>
+  <p>줄을 누르면 소리가 나고, 마음에 드는 번호에서 <b>고르기</b>를 누르시면 저장돼요. 바람이나 바퀴처럼 이어지는 소리는 한 번 더 누를 때까지 계속 돌아요. 점선 줄은 비교용으로 넣은, 지금 게임에 있는 소리예요.</p>
+</div></header>
+<main id="maps"></main>
+<footer><div class="in">
+  <p>무료 AI(MOSS-SoundEffect v2)가 dy님 PC에서 만든 소리예요. 비교하기 쉽게 이 페이지에서는 크기를 비슷하게 맞췄고, 게임에서는 장치마다 정한 크기로 들려요.</p>
+  <p>Claude는 소리를 들을 수 없어서 1번부터의 순서는 숫자로만 매겼어요. 고르는 것은 귀로 하시는 게 맞아요.</p>
+</div></footer>
+<div class="bar"><div class="in"><span id="count" role="status"></span><button id="copy" type="button">고른 것 복사</button></div></div>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+{
+const maps = JSON.parse(document.getElementById('data').textContent);
+const all = maps.flatMap(m => m.sounds), picks = {}, buttons = {};
+const box = document.getElementById('maps'), count = document.getElementById('count');
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+let audio = null, store = null, playing = null;
+const loaded = new Map(), waves = [];
+
+function draw(canvas, peaks, part) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, r = Math.min(devicePixelRatio || 1, 2);
+  if (!w) return;
+  if (canvas.width !== Math.round(w * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
+  const c = canvas.getContext('2d'), color = getComputedStyle(canvas).color;
+  c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, w, h); c.fillStyle = color;
+  const n = Math.max(8, Math.floor(w / 3));
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor(i * peaks.length / n), b = Math.max(a + 1, Math.floor((i + 1) * peaks.length / n));
+    const v = Math.max(...peaks.slice(a, b)) / 100;
+    c.globalAlpha = part < 0 || i / n > part ? .42 : 1;
+    const k = Math.max(1.5, v * h);
+    c.fillRect(i * 3, (h - k) / 2, 2, k);
+  }
+  c.globalAlpha = 1;
+}
+
+async function sound(file) {
+  if (!loaded.has(file)) loaded.set(file, fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => audio.decodeAudioData(b)));
+  return loaded.get(file);
+}
+function stop() {
+  if (!playing) return;
+  const p = playing; playing = null;
+  try { p.source.stop(); } catch {}
+  p.button.classList.remove('on'); p.button.setAttribute('aria-pressed', 'false');
+  draw(p.canvas, p.clip.peaks, -1);
+}
+async function play(clip, loop, button, canvas) {
+  const again = playing && playing.button === button;
+  stop();
+  if (again) return;
+  audio = audio || new AudioContext();
+  audio.resume();
+  const mine = playing = { button, canvas, clip, source: audio.createBufferSource() };
+  button.classList.add('on'); button.setAttribute('aria-pressed', 'true');
+  try {
+    const buffer = await sound(clip.file);
+    if (playing !== mine) return;
+    mine.source.buffer = buffer; mine.source.loop = loop; mine.source.connect(audio.destination);
+    mine.source.onended = () => { if (playing === mine) stop(); };
+    const began = audio.currentTime + .02;
+    mine.source.start(began);
+    const tick = () => {
+      if (playing !== mine) return;
+      const t = Math.max(0, audio.currentTime - began) / buffer.duration;
+      draw(canvas, clip.peaks, loop ? t % 1 : Math.min(1, t));
+      requestAnimationFrame(tick);
+    };
+    tick();
+  } catch { loaded.delete(clip.file); if (playing === mine) stop(); count.textContent = '소리를 불러오지 못했어요. 한 번 더 눌러 주세요.'; }
+}
+
+function show(name) {
+  for (const [n, b] of buttons[name]) { const on = picks[name] === n; b.setAttribute('aria-pressed', on); b.textContent = n ? (on ? '골랐어요' : '고르기') : '다 별로예요'; }
+  const done = all.filter(s => picks[s.name] !== undefined).length;
+  count.textContent = done ? `${all.length}가지 중 ${done}가지 골랐어요` : `${all.length}가지를 들어 보세요`;
+}
+function choose(name, n) {
+  if (picks[name] === n) delete picks[name]; else picks[name] = n;
+  show(name);
+  try { localStorage.setItem('picks', JSON.stringify(picks)); } catch {}
+  if (store) store.doc('picks/' + name).set({ pick: picks[name] ?? null }).catch(() => {});
+}
+
+for (const m of maps) {
+  const part = el('section', 'map ' + m.id), inner = el('div', 'in'), cards = el('div', 'cards');
+  inner.append(el('h2', '', m.title), cards); part.append(inner);
+  for (const s of m.sounds) {
+    const card = el('article'), body = el('div', 'body');
+    if (s.picture) { const i = el('img'); i.src = s.picture; i.alt = ''; i.loading = 'lazy'; card.append(i); }
+    body.append(el('h3', '', s.title), el('p', 'when', s.when));
+    buttons[s.name] = [];
+    for (const c of s.clips) {
+      const row = el('div', 'row' + (c.n ? '' : ' now')), b = el('button', 'play'), canvas = el('canvas');
+      b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', `${s.title} ${c.n ? c.n + '번' : '지금 게임 소리'} 듣기`);
+      b.append(el('b', '', c.n ? c.n + '번' : '지금 게임'), canvas);
+      b.addEventListener('click', () => play(c, s.loop, b, canvas));
+      row.append(b);
+      if (c.n) { const p = el('button', 'pick'); p.type = 'button'; p.addEventListener('click', () => choose(s.name, c.n)); row.append(p); buttons[s.name].push([c.n, p]); }
+      body.append(row);
+      const still = () => { if (!playing || playing.canvas !== canvas) draw(canvas, c.peaks, -1); };
+      waves.push(still);
+      const size = new ResizeObserver(still);
+      size.observe(canvas);
+    }
+    const none = el('button', 'none'); none.type = 'button'; none.addEventListener('click', () => choose(s.name, 0));
+    buttons[s.name].push([0, none]); body.append(none);
+    card.append(body); cards.append(card);
+  }
+  box.append(part);
+}
+try { Object.assign(picks, JSON.parse(localStorage.getItem('picks') || '{}')); } catch {}
+all.forEach(s => show(s.name));
+const recolour = () => requestAnimationFrame(() => waves.forEach(w => w()));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolour);
+const theme = new MutationObserver(recolour);
+theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+document.getElementById('copy').addEventListener('click', async e => {
+  const text = all.filter(s => picks[s.name] !== undefined).map(s => `${s.title} ${picks[s.name] ? picks[s.name] + '번' : '다 별로'}`).join(', ') || '아직 고른 것이 없어요';
+  try { await navigator.clipboard.writeText(text); e.target.textContent = '복사했어요'; } catch { count.textContent = text; }
+  setTimeout(() => { e.target.textContent = '고른 것 복사'; }, 1800);
+});
+
+(async () => {
+  store = await (window.claude?.use ? claude.use('db').catch(() => null) : null);
+  if (!store) return;
+  try {
+    const saved = await store.collection('picks').get();
+    for (const d of saved.docs) { const v = d.data().pick; if (!(d.id in buttons)) continue; if (Number.isInteger(v)) picks[d.id] = v; else delete picks[d.id]; }
+    all.forEach(s => show(s.name));
+  } catch {}
+})();
+}
+</script>
+</body>
+</html>
