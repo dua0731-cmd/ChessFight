@@ -148,8 +148,9 @@
    | `SectionCourt.cs`의 `Open` | 배치 파일의 `trims`에서 이름 둘이 한 조각에 맞으면 먼저 적힌 것만 쓴다("keep bridge walk"가 "keep bridge"보다 먼저) | `trims`를 쓰는 곳은 2-4뿐이고 이름이 하나라 그대로 |
    | 1-5의 안마당: `C15_Rampart_Layout.json`(`c15_rampart.py`), `PRC_FortFlags*.mat` 셋(`court_materials.py`) | 우리 본성이 비켜 서고, 돌과 바닥의 색을 우리 돌에 맞췄다(§5의 14번) | 이 공간만 쓰는 파일이다 |
    | `GfxShots.cs`, `PawnRushCameraClip.cs` | 편집기 도구에 스위치가 늘었다 | 게임에 들어가지 않는다 |
+   | 새 편집기 도구 `BotRunFilm.cs`, `CourseOpen.cs`, `GfxTrials.cs`, `YardLookShots.cs`, 빌드 사진 도구 `Tools/BuildLook/` | 봇이 달리는 영상, 코스 하나 열기, 그래픽 견주기 | 게임에 들어가지 않는다 |
 
-   박승규 님의 룩 성벽길 코드에서는 `RookRampartBuilder.cs`에 입히기, 카메라 벽, 소리를 붙이는 세 줄(Play에서만), `RookRampartBuilder.Devices.cs`와 `RookRampartMovers.cs`에 룩 크레인의 사슬 자리, 떨어뜨린 순간을 알리는 이벤트 셋(소리가 듣는다), 연습 룩의 바닥 줄에 다른 재질을 주는 함수가 들어갔다. 옷방에는 연습판을 입히는 코드(`RoyalWardrobeDressing.cs`)가 붙어 있지만 모델이 저장소에 없어 아무것도 바꾸지 않는다.
+   박승규 님의 룩 성벽길 코드에서는 `RookRampartBuilder.cs`에 입히기, 카메라 벽, 소리를 붙이는 세 줄(Play에서만), `RookRampartBuilder.Devices.cs`와 `RookRampartMovers.cs`에 룩 크레인의 사슬 자리, 떨어뜨린 순간을 알리는 이벤트 셋(소리가 듣는다), 연습 룩의 바닥 줄에 다른 재질을 주는 함수가 들어갔다. 옷방의 코드는 바뀐 것이 없다: 연습판(R1154)을 입히던 코드는 진짜 옷방이 다른 브랜치에서 만들어지므로 12-26에 뺐다(커밋 `863b2d7f6`까지 있음). 연습판의 도구와 기록(`ArtSource/PawnRush/RoyalWardrobe/`)은 아직 이 브랜치에 있고 게임에 들어가지 않는다.
 
 ## 8. 도구
 

@@ -181,4 +181,4 @@
 
 게임에 넣는 파일 한 벌(`files.zip`, 109개, 50 MB)과 3D 원본(2 GB)은 dy의 PC `Logs\wardrobe_unity` · `Logs\wardrobe_first`에 있다. 최종본이 새 시안으로 시작하면 둘 다 필요 없다.
 
-다시 만드는 법(dy의 PC에서 받은 GLB가 `<작업>/glb`에 있을 때): `join/` 안에서 `python tiles.py`, `python kit.py`, `python atlas.py`, `python look.py hall,wall`(미리보기), `python unity.py`(게임 파일). `RW_WORK`가 작업 폴더, `RW_REPO`가 내보낼 곳이다. Unity 사본에 얹어 사진을 찍고 되돌리는 것은 `join/pc/wardrobe_pass.ps1`, 사진 찍는 자리는 `RoyalWardrobePlayShots.cs`.
+다시 만드는 법(dy의 PC에서 받은 GLB가 `<작업>/glb`에 있을 때): `join/` 안에서 `python tiles.py`, `python kit.py`, `python atlas.py`, `python look.py hall,wall`(미리보기), `python unity.py`(게임 파일). `RW_WORK`가 작업 폴더, `RW_REPO`가 내보낼 곳이다. Unity 사본에 얹어 사진을 찍고 되돌리는 것은 `join/pc/wardrobe_pass.ps1`, 사진 찍는 자리는 `RoyalWardrobePlayShots.cs`. 게임 쪽 코드 둘(`RoyalWardrobeDressing.cs`, `RoyalWardrobePlayShots.cs`)과 빌더에 붙이던 한 줄은 12-26에 이 브랜치에서 뺐다: 진짜 옷방의 코드가 다른 브랜치에서 온다. 연습판을 다시 볼 일이 있으면 커밋 `863b2d7f6`에 있다.

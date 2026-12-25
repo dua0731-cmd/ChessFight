@@ -78,8 +78,6 @@ namespace ChessFight.PawnRush
             wardrobe.GetComponent<PawnRushSection>().Describe(RoyalWardrobeSection.Id, RoyalWardrobeSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalWardrobeSection.Entry, RoyalWardrobeSection.Exit, 0f, Beats());
             content.SetActive(true);   // the Obstacles wake here with their final world pose
-            // R1154: the models over the grey box, in Play only (RoyalWardrobeDressing); the grey box keeps every collider.
-            if (Application.isPlaying) content.AddComponent<RoyalWardrobeDressing>();
         }
 
         // ------------------------------------------------------------------ the names validators and bots look parts up by
