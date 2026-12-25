@@ -31,7 +31,7 @@ namespace ChessFight.RagdollLab
         /// <summary>From the camera (m): prints, powder, breath and what is heard.</summary>
         const float PrintsWithin = 34f, PuffsWithin = 24f, BreathWithin = 11f, HeardWithin = 22f;
         const int StepVoices = 8, StepTakes = 5;
-        const float MyStep = 0.4f, TheirStep = 0.3f;
+        const float MyStep = 0.48f, TheirStep = 0.36f;
 
         // A foot that came down, or both, as the legs' clock told of it since the last frame.
         struct Footfall { public Thrower who; public Vector3 over; public bool sprint; public float off; }

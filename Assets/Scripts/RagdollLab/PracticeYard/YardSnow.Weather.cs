@@ -14,7 +14,7 @@ namespace ChessFight.RagdollLab
         const float FlakesPerSecond = 46f;
         /// <summary>From one breath of wind to the next at least, and at most so much longer; how long one blows (s); how fast (m/s);
         /// and how much powder it lifts a second.</summary>
-        const float GustEvery = 12f, GustVaries = 14f, GustLasts = 3.8f, LiftsPerSecond = 26f;
+        const float GustEvery = 12f, GustVaries = 14f, GustLasts = 3.8f, LiftsPerSecond = 26f, WindLoud = 0.2f;
         static readonly Vector3 WindWay = new Vector3(2.7f, 0f, 0.7f);
         /// <summary>The cap: after standing still for so long (s) it lies so wide and so high (m); how slowly it comes (s), how fast its
         /// owner may walk under it (m/s), and how far from the camera there is one (m).</summary>
@@ -95,12 +95,12 @@ namespace ChessFight.RagdollLab
             if (!blowing)
             {
                 blowing = true;
-                if (windClip != null) HeardForFilm?.Invoke(windClip.name, heard, 0.16f, 1f, new Vector2(12f, 60f));
+                if (windClip != null) HeardForFilm?.Invoke(windClip.name, heard, WindLoud, 1f, new Vector2(12f, 60f));
                 if (windVoice != null && windClip != null)
                 {
                     windVoice.transform.position = heard;
                     windVoice.pitch = Random.Range(0.9f, 1.1f);
-                    windVoice.PlayOneShot(windClip, 0.16f * GameSettings.Effects);
+                    windVoice.PlayOneShot(windClip, WindLoud * GameSettings.Effects);
                 }
             }
             float swell = Mathf.Sin(Mathf.PI * since / GustLasts);
