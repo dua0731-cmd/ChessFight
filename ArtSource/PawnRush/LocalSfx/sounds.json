@@ -1,6 +1,7 @@
 {
  "about": "Prompts for the temporary map sounds. seconds, takes, loop, level_db, order come from the two maps' own lists; shape tells cut.py what to look for.",
- "sets": {"samples": ["RrCraneUp", "RwIronHiss", "RwShearShut", "RwPuffShort", "RrTowerRoll", "RwTrunkSlam", "RrRookSlide", "RwCrownChain", "RrLidShut", "RwEarringRise", "RrWallWind", "RwTrunkCreak", "RrBannerSnap", "RrLidOpen"]},
+ "sets": {"samples": ["RrCraneUp", "RwIronHiss", "RwShearShut", "RwPuffShort", "RrTowerRoll", "RwTrunkSlam", "RrRookSlide", "RwCrownChain", "RrLidShut", "RwEarringRise", "RrWallWind", "RwTrunkCreak", "RrBannerSnap", "RrLidOpen"],
+  "again": ["RrKnightLeap", "RrBannerSnap", "RrCraneTurn", "RrYardTone", "RrClimbCloth", "RrLadderFall"]},
  "sounds": [
   {"name": "RrTowerRoll", "map": "rampart", "seconds": 6.0, "takes": 1, "loop": true, "level_db": -30, "order": 1, "shape": "loop", "prompts": [
     {"seconds": 20, "text": "A huge heavy wooden siege tower rolling slowly on thick wooden wheels over packed earth, a deep low continuous rumble, the wooden axle creaking now and then."},
