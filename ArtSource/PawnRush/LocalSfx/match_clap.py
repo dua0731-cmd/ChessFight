@@ -52,6 +52,7 @@ def main():
         file = os.path.basename(path)
         sound = sounds[file.split('_')[0]]
         x, rate = soundfile.read(path)
+        x = cut.clean(x, rate)
         pieces = cut.candidates(x, rate, sound)[:10]
         if not pieces:
             result[file] = []

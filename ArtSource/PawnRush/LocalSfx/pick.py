@@ -13,6 +13,7 @@ VOICE = {'Speech', 'Child speech, kid speaking', 'Conversation', 'Narration, mon
          'Singing', 'Choir', 'Humming', 'Groan', 'Grunt', 'Breathing', 'Gasp', 'Cough', 'Sigh', 'Pant', 'Wheeze', 'Snort'}
 MUSIC = {'Music', 'Musical instrument', 'Synthesizer', 'Electronic music', 'Video game music', 'Drum machine', 'Guitar', 'Piano', 'Orchestra', 'Theremin'}
 BEAST = {'Animal', 'Horse', 'Clip-clop', 'Neigh, whinny', 'Dog', 'Bark', 'Livestock, farm animals, working animals', 'Cat', 'Roaring cats (lions, tigers)', 'Roar'}
+JOKE = {'Fart', 'Burping, eructation', 'Cartoon', 'Boing'}      # a creak can sound like one
 
 
 class Listener:
@@ -33,7 +34,7 @@ class Listener:
             found.append(self.net.get_tensor(self.o)[0].copy())
         m = np.max(found, 0)
         of = lambda names: round(float(max(m[k] for k, n in enumerate(self.names) if n in names)), 3)
-        return dict(hears=[f'{self.names[k]} {m[k]:.2f}' for k in np.argsort(-m)[:5]], voice=of(VOICE), music=of(MUSIC), beast=of(BEAST))
+        return dict(hears=[f'{self.names[k]} {m[k]:.2f}' for k in np.argsort(-m)[:5]], voice=of(VOICE), music=of(MUSIC), beast=of(BEAST), joke=of(JOKE))
 
 
 def write_wav(path, y, sr):
@@ -58,20 +59,20 @@ def main():
         rows = []
         for file in sorted(glob.glob(os.path.join(o.takes, sound['name'] + '_*.flac'))):
             x, sr = soundfile.read(file)
-            scored = {round(m['start'], 4): m for m in match.get(os.path.basename(file), [])}
+            x, scored = cut.clean(x, sr), match.get(os.path.basename(file), [])
             for c in cut.candidates(x, sr, sound)[:10]:
                 y = cut.piece(x, sr, sound, c)
                 r = dict(take=os.path.basename(file)[:-5], start=round(c['start'], 4), cut=c['penalty'], **listener(y, sr))
                 r['numbers'] = {k: round(float(v), 2) for k, v in c.items() if k not in ('start', 'end', 'penalty')}
                 r['peak_db'], r['loudest_db'] = round(float(cut.db(np.abs(y).max())), 1), round(cut.loudest(y, sr), 1)
-                m = scored.get(round(c['start'], 4))
-                if m: r.update(own=m['own'], rank=m['rank'], reads_as=m['reads_as'], clap={k: m[k] for k in ('voice', 'music', 'animal')})
+                m = min(scored, key=lambda m: abs(m['start'] - c['start']), default=None)
+                if m and abs(m['start'] - c['start']) < .1: r.update(own=m['own'], rank=m['rank'], reads_as=m['reads_as'], clap={k: m[k] for k in ('voice', 'music', 'animal')})
                 rows.append((r, y, sr))
         if not rows: continue
         fits = [r['own'] for r, _, _ in rows if 'own' in r]
         for r, _, _ in rows:
             s = min(r['cut'], 25)
-            s += 14 * max(0, r['voice'] - .15) + 5 * max(0, r['music'] - .35) + 10 * max(0, r['beast'] - .25)
+            s += 14 * max(0, r['voice'] - .15) + 10 * max(0, r['music'] - .35) + 10 * max(0, r['beast'] - .25) + 25 * max(0, r['joke'] - .2)
             if 'own' in r: s += 40 * (max(fits) - r['own']) + 25 * max(0, max(r['clap'].values()) - r['own'] + .05) + .15 * (r['rank'] - 1)
             r['score'] = round(s, 2)
         rows.sort(key=lambda t: t[0]['score'])

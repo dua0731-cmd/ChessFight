@@ -39,6 +39,7 @@ def main():
         os.makedirs(folder, exist_ok=True)
         for k, r in enumerate(found, 1):
             x, sr = soundfile.read(os.path.join(o.takes, r['take'] + '.flac'))
+            x = cut.clean(x, sr)
             c = min(cut.candidates(x, sr, s), key=lambda c: abs(c['start'] - r['start']))
             y = cut.piece(x, sr, s, c)
             file = f"{name}{k if s['takes'] > 1 else ''}.wav"

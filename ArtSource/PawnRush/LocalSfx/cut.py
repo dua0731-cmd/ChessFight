@@ -1,10 +1,12 @@
-# Finds the usable pieces in a raw take and cuts them to a game sound's length. numpy only, no files: match_clap.py on
-# the PC and pick.py must see exactly the same pieces. See README.md.
+# Cleans a raw take, finds the usable pieces in it and cuts them to a game sound's length. numpy only, no files: match_clap.py
+# on the PC and pick.py must see the same pieces. See README.md.
+#   x = clean(x, sr), once for a whole take, before anything else
 #   candidates(x, sr, sound) -> [dict(start, end, <numbers>)], best numbers first; piece(x, sr, sound, c) -> the finished sound
 # A sound's shape says what a good piece is: hit (one blow that dies away), act (a movement that fills its time), rise (grows to
 # its end), swell (comes and goes), loop (steady, closes on itself).
 import numpy as np
 
+RATE = 48000                # the model's; clean() counts on it
 HOP = .0025                 # s between two points of the loudness curve
 FADE = {'hit': .35, 'act': .10, 'rise': .04, 'swell': .25}      # share of the piece that fades out at its end
 
@@ -32,6 +34,55 @@ def highpass(x, sr, hz=35.0):
     n = 1 << int(np.ceil(np.log2(len(x) + sr // 4)))
     f = np.fft.rfftfreq(n, 1 / sr)
     return np.fft.irfft(np.fft.rfft(x, n) * (1 / np.sqrt(1 + (hz / np.maximum(f, 1e-3)) ** 6)), n)[:len(x)]
+
+
+def shaped(x, n, gains):
+    """x with each of its short spectra (Hann windows of n samples, a quarter apart) multiplied by gains(spectra)."""
+    hop, w = n // 4, np.hanning(n + 1)[:-1]
+    y = np.concatenate([np.zeros(n), x, np.zeros(2 * n)])
+    S = np.fft.rfft(y[np.arange(n)[None] + hop * np.arange((len(y) - n) // hop + 1)[:, None]] * w)
+    z = np.fft.irfft(S * gains(S), n) * w / 1.5
+    out = np.zeros(len(y) + n)
+    for k in range(4):
+        part = z[k::4].ravel()
+        out[k * hop:k * hop + len(part)] += part
+    return out[n:n + len(x)]
+
+
+def spread(v, k, axis=0):
+    """Running mean over 2k+1 neighbours."""
+    v = np.moveaxis(v, axis, 0)
+    c = np.cumsum(np.concatenate([np.zeros((1,) + v.shape[1:], v.dtype), v[:1].repeat(k, 0), v, v[-1:].repeat(k, 0)]), 0)
+    return np.moveaxis((c[2 * k + 1:] - c[:-2 * k - 1]) / (2 * k + 1), 0, axis)
+
+
+def whine(S):
+    """Gains that take the decoder's own whine down to the noise around it: thin lines that stand on the multiples of 50 Hz (its
+    frame rate) with a phase that does not move. A ringing metal or glass is not on that grid to the hertz and stays."""
+    c = np.arange(3000 // 50, (S.shape[1] - 12) // 4) * 4       # windows of 80 ms: 12.5 Hz a bin, so every 50 Hz is a bin of its own
+    line, P = spread(np.abs(S[:, c]) ** 2, 4), np.abs(S) ** 2
+    still = np.abs(spread(S[:, c], 4)) ** 2 > .5 * line
+    around = spread(sum(P[:, c + d] for d in (-6, -2, 2, 6)) / 4, 4)
+    g, G = np.where(still & (line > 2.5 * around), np.sqrt(around / np.maximum(line, 1e-20)), 1.0), np.ones(S.shape)
+    for d in (-1, 0, 1): G[:, c + d] = g
+    return G
+
+
+def edge(S):
+    """Gains against the hiss that the decoder piles up near the top of metal sounds: a band 1-2 kHz wide somewhere over 10 kHz, up
+    to 25 dB louder than all the rest. A take that has one is held over 10 kHz to the level of 6-9.5 kHz, falling off to the top."""
+    P = spread(np.abs(S) ** 2, 2)                               # windows of 20 ms: 50 Hz a bin
+    ref, bands = P[:, 120:190].mean(1), db(P[:, 160:360].mean(0).reshape(10, 20).mean(1)) / 2      # 8, 9 ... 17 kHz, over the whole take
+    if max(bands[k] - min(db(ref.mean()) / 2, bands[:k].min()) for k in range(2, 10)) < 12: return np.ones(S.shape)
+    f = np.arange(S.shape[1]) * 50.0
+    cap = ref[:, None] * 10 ** ((3 - 2.25 * (f - 10000) / 1000) / 10)
+    return np.where(f > 10000, np.sqrt(np.minimum(1.0, cap / np.maximum(spread(P, 3, 1), 1e-20))), 1.0)
+
+
+def clean(x, sr):
+    """A whole raw take without what the model's decoder adds to it."""
+    if sr != RATE: raise ValueError(f'{sr} Hz')
+    return shaped(shaped(np.asarray(x, float), 3840, whine), 960, edge)
 
 
 def onsets(e, top, floor):
@@ -128,12 +179,15 @@ def candidates(x, sr, sound):
     return loops(x, sr, sound) if sound['loop'] else one_shots(x, sr, sound)
 
 
-def begins(x, sr, c, n):
-    """The sample to cut at: 2 ms before the piece first comes within 30 dB of its own peak, so that it is heard at once."""
+def begins(x, sr, c, n, hit):
+    """The sample to cut at: 2 ms before the piece first comes within 30 dB of its own peak, so that it is heard at once. A blow
+    may not hang back either: its first 12 dB under the peak come after 10 ms at most."""
     i = max(0, int((c['start'] - .012) * sr))
     w = np.abs(x[i:i + n])
     near = w[:int(.08 * sr)] > w.max() * 10 ** (-30 / 20)
-    return max(0, i + (int(np.argmax(near)) if near.any() else int(.012 * sr)) - int(.002 * sr))
+    at = i + (int(np.argmax(near)) if near.any() else int(.012 * sr)) - int(.002 * sr)
+    if hit: at = max(at, i + int(np.argmax(w > w.max() * 10 ** (-12 / 20))) - int(.010 * sr))
+    return max(0, at)
 
 
 def piece(x, sr, sound, c, level=True):
@@ -150,7 +204,7 @@ def piece(x, sr, sound, c, level=True):
         y = y[:n]
         now = float(db(np.sqrt((y * y).mean())))
     else:
-        i = begins(x, sr, c, n)
+        i = begins(x, sr, c, n, sound['shape'] == 'hit')
         y = x[i:i + n].copy()
         y = np.pad(y, (0, n - len(y)))
         a, b = min(n, int(.002 * sr)), max(int(.012 * sr), int(FADE[sound['shape']] * n))
