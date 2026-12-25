@@ -427,7 +427,11 @@ namespace ChessFight.RagdollLab
             var mine = course.Pawn;
             if (mine == null || mine.Hips == null || menSeen >= 2 || Vector3.Distance(mine.Hips.position, b.at) > 3f + b.round[0]) return;
             menSeen++;
-            PracticeYardHud.Current?.Notice(menSeen == 1 ? Loc.T("눈사람 완성! 눈덩이로 맞히면 눈을 되던집니다.") : Loc.T("눈사람은 다이빙하거나 큰 눈덩이를 굴려서 부술 수 있습니다."), 4.5f);
+            bool great = false;   // (one sticks in those: YardSnow.Bury.cs)
+            for (int i = 0; i < b.count; i++) great |= b.round[i] >= SnowRules.SwallowFrom;
+            PracticeYardHud.Current?.Notice(menSeen == 1 ? Loc.T("눈사람 완성! 눈덩이로 맞히면 눈을 되던집니다.")
+                                          : great ? Loc.T("이만큼 큰 눈사람은 다이빙하면 머리부터 박힙니다. 큰 눈덩이를 굴려서 부딪쳐 보세요.")
+                                          : Loc.T("눈사람은 다이빙하거나 큰 눈덩이를 굴려서 부술 수 있습니다."), 4.5f);
         }
 
         void ShowShake(Big b, Vector3 way)

@@ -1469,6 +1469,7 @@ Space나 더블클릭으로 확정	Space or double-click	Space 或双击确认	S
 {0} 연타해서 눈 털어 내기	Mash {0} to shake the snow off	连按 {0} 抖掉身上的雪	Быстро нажимайте {0}, чтобы стряхнуть снег
 눈사람 완성! 눈덩이로 맞히면 눈을 되던집니다.	The snowman is done! Hit it with a snowball and it throws one back.	雪人堆好了！用雪球打它，它会扔回来。	Снеговик готов! Попадите в него снежком, и он бросит в ответ.
 눈사람은 다이빙하거나 큰 눈덩이를 굴려서 부술 수 있습니다.	Dive into a snowman or roll a big ball at it to break it.	飞扑或推大雪球可以撞碎雪人。	Снеговика можно разбить нырком или большим комом.
+이만큼 큰 눈사람은 다이빙하면 머리부터 박힙니다. 큰 눈덩이를 굴려서 부딪쳐 보세요.	Dive into a snowman this big and you stick in it head first. Roll a big ball at it instead.	这么大的雪人，飞扑上去会一头扎进去。试试推大雪球撞它。	В такого большого снеговика при нырке вы застрянете головой. Прикатите к нему большой ком.
 한 번에 {0}명!	{0} in one go!	一球撞倒{0}人！	{0} одним махом!
 스트라이크! 한 번에 {0}명!	Strike! {0} in one go!	全中！一球撞倒{0}人！	Страйк! {0} одним махом!
 눈덩이가 커졌습니다! 이제 부딪치는 상대를 파묻어 함께 굴립니다.	The ball is huge now! It buries whoever it hits and rolls them along.	雪球够大了！现在会把撞到的人埋进去一起滚。	Ком стал огромным! Теперь он затягивает всех, на кого наедет, и катит с собой.
