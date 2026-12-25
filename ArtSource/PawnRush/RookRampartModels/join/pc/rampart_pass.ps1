@@ -1,11 +1,12 @@
 # R1153 (rook rampart): borrows the shared Unity copy for a commit of the work branch, lays that pass's new models and pictures over it, runs one Unity
 # job there, and gives the copy back exactly as it was found (its branch, its commit and its changed files, all checked by their hashes).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|walk|check|play|look|jpg|state|back -Pass 7 [-Commit <sha>]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|walk|film|check|play|look|jpg|state|back -Pass 7 [-Commit <sha>]
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
-# put: unpack pass<N>_*.zip of this folder (rampart_make.ps1's models, the pictures from the cloud); open: let Unity compile and import
-# shots, walk (what a runner sees along the way), look: pictures; check, play: the course's two checks; jpg: the pictures small enough to send
+# put: unpack pass<N>_*.zip of this folder (rampart_make.ps1's models, the pictures and sounds from the cloud); open: let Unity compile and import
+# shots, walk (what a runner sees along the way), look: pictures; film: each device filmed with the game's sound, in zips small enough to send;
+# check, play: the course's two checks; jpg: the pictures small enough to send
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'check', 'play', 'look', 'jpg', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'look', 'jpg', 'state', 'back')][string]$Run,
     [string]$Pass = '7',
     [string]$Commit = '',
     [string]$Only = '',
@@ -20,8 +21,8 @@ $out = Join-Path $here ('out\pass' + $Pass)
 $kept = Join-Path $here 'kept'
 $ticket = Join-Path $kept 'ticket.json'
 $branch = 'claude/project-thread-kmc770'
-$ours = @('Assets/Resources/RookRampart', 'Assets/Art/RookRampart')  # in this copy nothing but the rampart's own files is under these two
-$own = '^(Assets/Resources/RookRampart(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/))'
+$ours = @('Assets/Resources/RookRampart', 'Assets/Art/RookRampart', 'Assets/Resources/RookRampartSfx', 'Assets/Resources/RookRampartSfx.meta')  # in this copy nothing but the rampart's own files is there
+$own = '^(Assets/Resources/RookRampart(Sfx)?(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/))'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
@@ -161,6 +162,23 @@ switch ($Run) {
     'open' { Write-Output ('exit ' + (Run-Unity 'open' @('-quit'))) }
     'shots' { Photograph 'shots' @() }
     'walk' { Photograph 'walk' @('-rrWalk') }
+    'film' {
+        Photograph 'film' @('-rrFilm')
+        Add-Type -AssemblyName System.IO.Compression
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        Get-ChildItem -LiteralPath $out -Filter 'film_*.zip' | Remove-Item -Force
+        $n = 0
+        $size = 0
+        $zip = $null
+        foreach ($p in @(Get-ChildItem -LiteralPath (Join-Path $out 'film') -Filter '*.mp4' -ErrorAction SilentlyContinue | Sort-Object Name)) {
+            if ($zip -and ($size + $p.Length) -gt 28MB) { $zip.Dispose(); $zip = $null }
+            if (-not $zip) { $n++; $size = 0; $zip = [System.IO.Compression.ZipFile]::Open((Join-Path $out ('film_' + $n + '.zip')), [System.IO.Compression.ZipArchiveMode]::Create) }
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $p.FullName, $p.Name, [System.IO.Compression.CompressionLevel]::NoCompression) | Out-Null
+            $size += $p.Length
+        }
+        if ($zip) { $zip.Dispose() }
+        Get-ChildItem -LiteralPath $out -Filter 'film_*.zip' | ForEach-Object { Say ($_.Name + ' ' + [math]::Round($_.Length / 1MB, 1) + ' MB') }
+    }
     'check' {
         $code = Run-Unity 'check' @('-executeMethod', 'ChessFight.PawnRush.Editor.RookRampartValidation.RunBatch')
         Take 'Logs\RookRampartValidation' (Join-Path $out 'validation')

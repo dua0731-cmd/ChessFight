@@ -1,4 +1,4 @@
-# R1153 (rook rampart): commits the rampart's models, pictures and materials to the work branch from this PC, because the cloud container cannot
+# R1153 (rook rampart): commits the rampart's models, pictures, materials and sounds to the work branch from this PC, because the cloud container cannot
 # reach GitHub's LFS check. Works in a small worktree of its own without a checkout; the project folder's own files, branch and index stay as they are.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_push.ps1 -Pass 7            (-Dry: everything but the push)
 param([Parameter(Mandatory = $true)][string]$Pass, [switch]$Dry, [string]$Mine = 'claude/project-thread-24rktz')
@@ -7,7 +7,7 @@ $root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight'
 $here = Join-Path $root 'Logs\rampart_unity'
 $tree = 'C:\cf-rr-push'
 $branch = 'claude/project-thread-kmc770'
-$own = '^(Assets/Resources/RookRampart(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/))'
+$own = '^(Assets/Resources/RookRampart(Sfx)?(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/))'
 $message = Join-Path $here 'push_message.txt'
 
 # git with its messages as plain lines; a failure stops the script.
@@ -63,7 +63,8 @@ try {
     Write-Output ('files: ' + $names.Count)
     if ($names.Count -eq 0) { throw ('no pass' + $Pass + '_*.zip in ' + $here) }
     # A pass's zips hold only what changed, and nothing else is checked out here: what is missing in this folder must stay on the branch.
-    Run @('-C', $tree, 'add', '--ignore-removal', '--', 'Assets/Resources/RookRampart', 'Assets/Art/RookRampart') | Select-Object -Last 1
+    $tops = @('Assets/Resources/RookRampart', 'Assets/Art/RookRampart', 'Assets/Resources/RookRampartSfx', 'Assets/Resources/RookRampartSfx.meta' | Where-Object { Test-Path -LiteralPath (Join-Path $tree ($_ -replace '/', '\')) })
+    Run (@('-C', $tree, 'add', '--ignore-removal', '--') + $tops) | Select-Object -Last 1
     $staged = @(Run @('-C', $tree, 'diff', '--cached', '--name-only'))
     $gone = @(Run @('-C', $tree, 'diff', '--cached', '--name-only', '--diff-filter=D'))
     Write-Output ('staged: ' + $staged.Count + ', removed: ' + $gone.Count)
@@ -73,12 +74,12 @@ try {
     $strange = @($staged | Where-Object { $_ -notmatch $own })
     if ($strange.Count -gt 0) { throw ('strange files staged: ' + (($strange | Select-Object -First 5) -join ', ')) }
     Run @('-C', $tree, '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'commit', '-q', '-F', $message)
-    # Models and pictures must have gone in as LFS pointers.
-    $big = @($names | Where-Object { $_ -match '\.(fbx|png)$' })
+    # Models, pictures and sounds must have gone in as LFS pointers.
+    $big = @($names | Where-Object { $_ -match '\.(fbx|png|wav|ogg)$' })
     $pointers = @(Run @('-C', $tree, 'lfs', 'ls-files', '--name-only', 'HEAD') | Where-Object { $_ -match $own })
     $plain = @($big | Where-Object { $pointers -notcontains $_ })
-    Write-Output ('models and pictures: ' + $big.Count + ', not as LFS: ' + $plain.Count)
-    if ($plain.Count -gt 0) { throw 'Some models or pictures are not LFS pointers: nothing pushed.' }
+    Write-Output ('models, pictures and sounds: ' + $big.Count + ', not as LFS: ' + $plain.Count)
+    if ($plain.Count -gt 0) { throw 'Some models, pictures or sounds are not LFS pointers: nothing pushed.' }
     Write-Output ('commit ' + (Run @('-C', $tree, 'rev-parse', '--short', 'HEAD')))
     if (-not $Dry) {
         Run @('-C', $tree, 'push', 'origin', ('HEAD:refs/heads/' + $Mine)) | Select-Object -Last 4

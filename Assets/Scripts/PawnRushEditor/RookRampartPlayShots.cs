@@ -26,9 +26,10 @@ namespace ChessFight.PawnRush.Editor
     // -rrShots: only these pictures. -rrWalk: what a runner sees along the way (run01 ...) instead of the places judged.
     // -rrGrey: the dressing off (names end in _grey). -rrNoLod: every model drawn whole.
     // -rrTime n: every place drawn n more times, each waited out on the GPU, its median in the report.
+    // -rrFilm: a film of each device with the game's own sound instead of the pictures (RookRampartPlayShots.Film.cs).
     // Results: Logs/RookRampartShots/*.png and shots.txt (with what each picture drew).
     [InitializeOnLoad]
-    public static class RookRampartPlayShots
+    public static partial class RookRampartPlayShots
     {
         const string ScenePath = "Assets/Scenes/PawnRush_Sections.unity", PrefabPath = "Assets/Prefabs/PawnRushSections/Early_1-5_RookRampart.prefab";
         const string Folder = "Logs/RookRampartShots";
@@ -167,7 +168,7 @@ namespace ChessFight.PawnRush.Editor
             else EditorApplication.isPlaying = false;
         }
 
-        sealed class Runner : MonoBehaviour
+        sealed partial class Runner : MonoBehaviour
         {
             readonly StringBuilder report = new StringBuilder();
             Camera cam;
@@ -203,7 +204,13 @@ namespace ChessFight.PawnRush.Editor
                 var land = section.GetComponentInChildren<RookRampartLand>(true);
                 Line(land == null ? "no land round it" : "the land round it: " + land.Parts + " parts");
                 int made = 0;
-                foreach (var shot in Args.Contains("-rrWalk") ? Course.Select((_, i) => Behind(i)).ToArray() : All)
+                bool filming = Args.Contains("-rrFilm");
+                if (filming)
+                {
+                    yield return Film(only);
+                    made = films;
+                }
+                foreach (var shot in filming ? new Shot[0] : Args.Contains("-rrWalk") ? Course.Select((_, i) => Behind(i)).ToArray() : All)
                 {
                     if (only.Length > 0 && !only.Contains(shot.name)) continue;
                     double at = shot.time;
@@ -247,7 +254,7 @@ namespace ChessFight.PawnRush.Editor
                     target.Release();
                     Destroy(target);
                 }
-                Line(made + " pictures");
+                Line(made + (filming ? " films" : " pictures"));
                 File.AppendAllText(Path.Combine(Folder, "shots.txt"), report.ToString() + "\n");
                 ObstacleClock.Use(null);
                 ZoneLight.Instant = false;

@@ -232,9 +232,7 @@ GROUND = {
 """,
     "slabs": """THE GROUND: the walk on top of the castle's walls, about four metres across. Big smooth stone slabs, about one metre each and all a little different in size, laid tight in straight courses, with generously rounded edges and shallow narrow seams. The same warm sandstone as the walls of image 1, average colour about #E3C493, smooth, with a faint hand-painted mottling. No cracks, no moss, no small stones, no pattern.
 """,
-    # The walls' tops (12-25, dy: rammed stone, not a pattern of bricks): two kinds, the better one goes on; several takes, because paving.py joins them
-    "packed": """THE GROUND: the walk on top of the castle's walls, about four metres across. It is not laid of cut slabs: it is rubble stone packed tight into pale lime mortar, rammed level and trodden smooth by two hundred years of feet. Broad, flat-topped, irregular stones of clearly different sizes, from twenty to seventy centimetres, with small chips wedged between them; the mortar shows only as narrow seams, flush with the stones. Every outline is different, with blunt, worn corners; nothing is rectangular and nothing lies in rows. Stones and mortar are the same warm sandstone as the walls of image 1, average colour about #E3C493, and nearly equally light: the seams are only a little darker and the stones differ only faintly from one another. Smooth faces with a faint hand-painted mottling. No bricks, no courses, no grid, no round cobbles, no pebbles, no honeycomb, no black gaps, no cracks, no moss, no grass.
-""",
+    # The walls' tops (12-25, dy: rammed stone, not a pattern of bricks), three takes; rammed.py takes its stones out of all of them
     "rammed": """THE GROUND: the walk on top of the castle's walls, about four metres across: a floor of broken stone and lime mortar, rammed hard and level and trodden smooth by two hundred years of feet. Most of it is one calm, firm, pale surface. In it show the worn flat tops of irregular stones of clearly different sizes, from a hand to half a metre, singly and in loose groups, level with the mortar, only a little lighter or darker than it, with soft, half-buried edges. The same warm sandstone as the walls of image 1, average colour about #E3C493, with a faint hand-painted mottling. No bricks, no courses, no grid, no round cobbles, no spots, no holes, no cracks, no moss, no grass.
 """,
 }
@@ -243,26 +241,17 @@ LIGHT: perfectly even soft light, no shadows, no highlights, no darker or lighte
 Stylized, soft and hand-painted, as in a real-time party game. Not photorealistic. No objects, no text, no frame.
 """
 
-# Real stone (12-25, dy after the first pictures of the new floor: "지금 돌 재질이 너무 스타일라이즈야. 기존의 도개교나 마차뜰 바닥 한번 볼래? ... 그런 게 방향이
-# 맞아"): the surfaces the castle's stones and floors get, ordered as a photographed stone and not as a painted one. ref/game_rough.jpg and ref/game_flat.jpg
-# are the game's own drawbridge and carriage yard. Each is ordered three times, and what is taken gets a height map made of it (HEIGHT).
+# One real slab, ordered three times as a photographed stone, each with a height map made of it (HEIGHT): rammed.py takes the fine unevenness of the walls'
+# tops from those heights, and nothing else of it. (Every stone and floor of the castle ordered this way was too real for dy, 12-25 18:01, and went.)
+# ref/game_rough.jpg and ref/game_flat.jpg are the game's own drawbridge and carriage yard.
 SURFACE_HEAD = """The base colour map of a photo-scanned stone material for a game engine: one seamless, tileable square of a real surface, seen exactly straight on and filling the whole picture edge to edge.
 
 Images 1 and 2 are screenshots of stone that is already in the game. They show the direction only: real, worn stone with a surface one could feel. They are coarse and blurred; yours is much finer and richer. Do not take over their yellow colour, their shadows or their joints.
 
 """
 SURFACE = {
-    "face": """THE SURFACE: the weathered face of one single huge block of limestone in a castle wall, about one and a half metres across, dressed by hand with a pick two hundred years ago. A fine sandy grain covers all of it. Over that lie shallow, uneven hollows and low broad rises, from the size of a palm to the size of a plate, left by the tool and all different. Small pits and pinholes of clearly different sizes are scattered in loose groups, with wide calm places between them. Here and there a chipped spot, two or three short hairline cracks, faint rain stains, a little dust in the hollows. It is one continuous stone: no joints, no bricks, no block edges.
-COLOUR: pale ivory grey limestone, average about #D6CCBA, very low saturation. The rises are a little paler, the hollows and pits a little darker and warmer; nothing is pure white and nothing is black.
-""",
     "worn": """THE SURFACE: the top of one single huge limestone flagstone in an old castle, about two metres across, worn almost flat by two hundred years of feet. A fine dense grain, very shallow broad unevenness, many faint short scratches in all directions, small pits filled with pale dust, singly and in loose groups, a few shell-shaped fossil marks no bigger than a thumb, two or three long hairline cracks, soft cloudy differences of tone. It is one continuous stone: no joints, no tiles, no edges.
 COLOUR: pale ivory grey limestone, average about #DAD1C1, very low saturation, the pits and cracks darker and warmer; nothing is pure white and nothing is black.
-""",
-    "brown": """THE SURFACE: the top of one single huge slab of dark brown stone in the floor of an old castle, about two metres across, worn almost flat by two hundred years of feet. A fine dense grain, very shallow broad unevenness, many faint short scratches in all directions, small pits, singly and in loose groups, two or three long hairline cracks with thin pale veins beside them, soft cloudy differences of tone. It is one continuous stone, not wood and not leather: no joints, no tiles, no edges, no planks.
-COLOUR: dull chestnut brown stone, average about #70503F, low saturation, the scratches and the most worn places paler and dusty, the pits and cracks darker.
-""",
-    "walk": """THE SURFACE: the walk on top of a medieval castle wall, about three and a half metres across: a floor of broken limestone packed into lime mortar, rammed hard and level and trodden for two hundred years. The flat, worn tops of irregular stones of clearly different sizes, from a hand to half a metre, lie close together and level. Between them is rough, sandy lime mortar with gravel and small chips in it, a few millimetres lower than the stones. The stones have worn blunt corners, a fine grain, small pits, scratches and a few hairline cracks; dust lies in the low places. Nothing is rectangular, nothing lies in rows, no two stones are alike. No bricks, no cobbles, no round pebbles, no crazy-paving pattern of equal pieces, no wide dark gaps.
-COLOUR: pale ivory grey limestone, average about #D2C8B6, very low saturation; the mortar is a little darker and warmer than the stones, and the stones differ a little from one another; nothing is pure white and nothing is black.
 """,
 }
 SURFACE_TAIL = """
@@ -274,8 +263,8 @@ Greyscale only. The highest places are nearly white, the average surface is midd
 No light, no shadows, no highlights, no outlines, no text, no frame.
 """
 
-# A stylized floor with real relief (12-25 18:01, dy: "성위 바닥만 이제 그림 텍스처가 아니라 PBR? 근데 그림체는 스타일라이즈인 그런 느낌으로"; the photographed stone above was
-# too real for every stone of the castle and went): the three painted pictures of the rammed floor made over into the maps of a material, stone for stone
+# A stylized floor with real relief (12-25 18:01, dy: "성위 바닥만 이제 그림 텍스처가 아니라 PBR? 근데 그림체는 스타일라이즈인 그런 느낌으로"): the three
+# painted pictures of the rammed floor made over into the maps of a material, stone for stone
 STYLE = """Image 1 is a hand-painted floor in a cheerful party game, seen exactly straight from above: pale lime mortar, rammed hard and level, with the worn flat tops of irregular stones in it. Make the {map} of a STYLIZED PBR material out of it, as a modern stylized game uses it: the same square, with every stone of image 1 at exactly the same place, in exactly the same size and outline.
 
 {text}
@@ -321,7 +310,7 @@ if __name__ == "__main__":
     for name, text in GROUND.items():
         with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write(GROUND_HEAD + text + GROUND_TAIL)
-        for take in ("_a", "_b", "_c") if name in ("packed", "rammed") else ("",):
+        for take in ("_a", "_b", "_c") if name == "rammed" else ("",):
             jobs[name + take] = {"prompt": f"prompts/{name}.txt", "refs": ["ref/castle_near.png", "ref/finish.png"], "shape": "Square format, 1:1."}
     for name, text in SURFACE.items():
         with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
