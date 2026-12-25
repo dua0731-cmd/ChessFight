@@ -32,6 +32,8 @@ namespace ChessFight.PawnRush.Editor
     // looks and feels is for a person.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.SectionCourtCheck.RunBatch -logFile <file>
     //         [-courtSections 1-1,2-4] [-courtGames C,H] [-courtCost]   (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
+    // With -courtReveal nothing is checked: the mini-games' pictures for the course reveal are taken, in the courts, into
+    // Logs/SectionCourts/reveal under the names Resources/Loading/CourseReveal has them by.
     // Results: Logs/SectionCourts/report.txt, <section>_<game>_<view>.jpg, sheet_early.jpg and sheet_mid.jpg; for each
     // section's first mini-game all its views on one picture (views_<section>.jpg) and the way in as the game camera sees it
     // (way_<section>.jpg, C4's pictures).
@@ -39,7 +41,7 @@ namespace ChessFight.PawnRush.Editor
     public static class SectionCourtCheck
     {
         const string ActiveKey = "ChessFight.R1178.Courts.Play", ExitKey = "ChessFight.R1178.Courts.Exit", BadKey = "ChessFight.R1178.Courts.Bad";
-        const string Folder = "Logs/SectionCourts", ScenePath = "Assets/Scenes/PawnRush_Sections.unity",
+        const string Folder = "Logs/SectionCourts", RevealFolder = Folder + "/reveal", ScenePath = "Assets/Scenes/PawnRush_Sections.unity",
             SetPath = "Assets/Settings/PawnRushSections.asset", PawnPath = "Assets/Prefabs/RagdollPawn.prefab";
         const int Width = 1600, Height = 900, ThumbWidth = 480, ThumbHeight = 270, PageWidth = 800, PageHeight = 450, Seed = 7;
         const float MostStep = .35f, MostJump = .15f;
@@ -70,6 +72,7 @@ namespace ChessFight.PawnRush.Editor
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
             foreach (var old in Directory.GetFiles(Folder, "*.jpg")) File.Delete(old);
+            if (Directory.Exists(RevealFolder)) Directory.Delete(RevealFolder, true);
             File.WriteAllText(Path.Combine(Folder, "report.txt"), "R1178 section courts (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "), Play, offline, " + SystemInfo.graphicsDeviceName + "\n");
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -232,6 +235,11 @@ namespace ChessFight.PawnRush.Editor
                 Eye();
                 var set = AssetDatabase.LoadAssetAtPath<PawnRushSectionSet>(SetPath);
                 string[] sections = Asked("-courtSections"), games = Asked("-courtGames");
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtReveal") >= 0)
+                {
+                    yield return Reveal(set, games);
+                    yield break;
+                }
                 int pairs = 0;
                 foreach (int slot in new[] { 0, 2 })
                 {
@@ -255,6 +263,76 @@ namespace ChessFight.PawnRush.Editor
                     Sheet(slot == 0 ? "sheet_early" : "sheet_mid", names, kinds.Select(Short).ToList());
                 }
                 Check("C0 pairs", pairs > 0, pairs + " looked at");
+            }
+
+            // ------------------------------------------------------------------------------- the course reveal's pictures
+
+            // Each mini-game in the court of a section the match draws (12-25), both of a slot's courts shown. From the court's
+            // near right corner, high up (the user, R562: "오른쪽 모서리 상단에서 찍어야 돼"), over the game to the wall with the
+            // great gate and both teams' doors; A a little to the left (a banner stand at the edge), E past the bookcases.
+            static readonly Vector3 Corner = new Vector3(18.6f, 8.6f, 1.4f), Gates = new Vector3(-4f, 3.9f, 25f);
+            static readonly (string game, string section, Vector3 eye, Vector3 target)[] Reveals =
+            {
+                ("A", "1-2", Corner, new Vector3(-5.6f, 3.9f, 25f)), ("C", "1-1", Corner, Gates), ("D", "1-2", Corner, Gates),
+                ("B", "2-1", Corner, Gates), ("E", "2-4", new Vector3(16.4f, 9f, 1.3f), new Vector3(-4f, 3.7f, 24f)), ("F", "2-1", Corner, Gates),
+                ("G", "2-4", Corner, Gates), ("H", "2-1", Corner, Gates), ("I", "2-4", Corner, Gates), ("J", "2-4", Corner, Gates),
+            };
+
+            // Left out, as in the first set (R562, the user: "vfx 글자, 판 기물 승격 등등 임시로 지워 주고"): the signs, the
+            // promotion pad, the chess pieces and their marks; and every word, particle and beam (Loose).
+            static readonly string[] LeftOut =
+            {
+                "DEC_GameSign", "DEC_GateProgress", "Promotion pad", "Statue ", "Piece ", "Target mark ", "Press ring ", "King ring",
+                "Rook in the way ", "King sled", "Attacker ", "Block diamond",
+            };
+
+            static bool Piece(string name) => LeftOut.Any(n => name.StartsWith(n, StringComparison.Ordinal)) ||
+                name.StartsWith("King ", StringComparison.Ordinal) && name.Length > 5 && char.IsDigit(name[5]);   // H's "King 1" and on
+
+            static bool Loose(Renderer r) => r is ParticleSystemRenderer || r is LineRenderer || r is TrailRenderer || r.GetComponent<TextMesh>() != null;
+
+            // Drawn twice as large and brought down, for the edges.
+            IEnumerator Reveal(PawnRushSectionSet set, string[] games)
+            {
+                const int PictureWidth = 1440, PictureHeight = 810;
+                Directory.CreateDirectory(RevealFolder);
+                var pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+                RenderTexture large = Texture(PictureWidth * 2, PictureHeight * 2, 24, pipe != null ? pipe.msaaSampleCount : 1), picture = Texture(PictureWidth, PictureHeight, 0, 1);
+                large.filterMode = FilterMode.Bilinear;
+                var read = new Texture2D(PictureWidth, PictureHeight, TextureFormat.RGB24, false);
+                int taken = 0;
+                foreach (int slot in new[] { 0, 2 })
+                    foreach (var game in set[slot + 1].prefabs.Where(p => p != null && (games.Length == 0 || games.Contains(Short(p)))))
+                    {
+                        var view = Reveals.FirstOrDefault(r => r.game == Short(game));
+                        var section = set[slot].prefabs.Concat(set[slot].drafts).FirstOrDefault(p => p != null && p.GetComponent<SectionCourt>() != null && Short(p) == view.section);
+                        if (section == null) { Check("reveal " + Short(game), false, "no section " + view.section + " for it"); continue; }
+                        red.Clear();
+                        // the section after it too: D's portcullis is seen through
+                        yield return Build(slot, section, game, set[slot + 2].prefabs.FirstOrDefault(p => p != null));
+                        yield return new WaitForSeconds(2f);
+                        Time.timeScale = 0f;
+                        foreach (var t in Game.GetComponentsInChildren<Transform>(true))
+                            if (Piece(t.name)) t.gameObject.SetActive(false);
+                        foreach (var r in Game.GetComponentsInChildren<Renderer>(true))
+                            if (Loose(r)) r.forceRenderingOff = true;
+                        Vector3 from = W(view.eye.x, view.eye.y, view.eye.z), at = W(view.target.x, view.target.y, view.target.z);
+                        eye.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at - from));
+                        eye.fieldOfView = 62f;
+                        GameProbes.Now(eye);
+                        for (int i = 0; i < 12; i++) { Draw(large); yield return null; }
+                        Graphics.Blit(large, picture);
+                        Read(picture, read);
+                        File.WriteAllBytes(Path.Combine(RevealFolder, game.name + ".jpg"), read.EncodeToJPG(90));
+                        var dock = Game.GetComponent<SectionCourtDock>();
+                        Check("reveal " + Short(game), dock != null && dock.Court != null && red.Count == 0, game.name + ".jpg in " + (dock != null ? dock.CourtId : "no court") +
+                            ", light " + F(Luma(picture, read)) + (red.Count == 0 ? "" : "; errors: " + string.Join(" | ", red.Take(4))));
+                        taken++;
+                        yield return Clear();
+                    }
+                Check("reveal", taken > 0, taken + " pictures in " + RevealFolder);
+                large.Release();
+                picture.Release();
             }
 
             // The pictures' camera, as GameLook sets the game's (GfxShots).
