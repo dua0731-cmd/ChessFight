@@ -274,6 +274,32 @@ Greyscale only. The highest places are nearly white, the average surface is midd
 No light, no shadows, no highlights, no outlines, no text, no frame.
 """
 
+# A stylized floor with real relief (12-25 18:01, dy: "성위 바닥만 이제 그림 텍스처가 아니라 PBR? 근데 그림체는 스타일라이즈인 그런 느낌으로"; the photographed stone above was
+# too real for every stone of the castle and went): the three painted pictures of the rammed floor made over into the maps of a material, stone for stone
+STYLE = """Image 1 is a hand-painted floor in a cheerful party game, seen exactly straight from above: pale lime mortar, rammed hard and level, with the worn flat tops of irregular stones in it. Make the {map} of a STYLIZED PBR material out of it, as a modern stylized game uses it: the same square, with every stone of image 1 at exactly the same place, in exactly the same size and outline.
+
+{text}
+The left edge fits onto the right edge and the top onto the bottom without a visible seam. No objects, no text, no frame.
+"""
+MAPS = {
+    "base": (
+        "BASE COLOUR MAP",
+        """Relief, light and gloss come from other maps of this material, so nothing of them is painted here. Take away the painted light and dark rims of the stones, the painted shadows beside them, all brush strokes and all cloudy watercolour mottling.
+What stays is clean, calm colour. Every stone has one even tone of its own, softly but clearly different from its neighbours: some a little lighter, some a little warmer, some a little greyer. Its rim is rubbed a little lighter, and its face has two or three broad, softly meeting planes of nearly the same tone. The mortar is one even tone, a little darker and warmer than the stones, with a few small, clean chips of stone in it.
+COLOUR: pale ivory grey limestone, average about #D2C8B6, very low saturation; nothing is pure white and nothing is black.
+LIGHT: none. Perfectly even, no direction, no shadows, no highlights, no darker or lighter corner.
+Stylized: clear, simple shapes and few details. Not photorealistic: no grain, no pores, no scratches, no cracks. Not a painting: no brush strokes, no canvas, no smears, no stains.""",
+    ),
+    "height": (
+        "HEIGHT MAP",
+        """It shows only how high the surface lies. Greyscale only: white is high, black is low, with smooth, continuous shades between them.
+- The stones stand highest, light grey to nearly white. Each is a flat-topped stone, carved by hand as for a stylized game: a clear, even, rounded bevel runs along its whole outline, and its top is made of two or three broad, slightly tilted planes that meet softly; it is never a dome and never quite flat. Every stone lies a little higher or lower than its neighbours, and a few have a blunt, chipped corner.
+- The mortar lies clearly lower, an even middle grey with slow, shallow waves and a few small, low chips of stone in it.
+- A narrow, soft groove runs round every stone where it meets the mortar. It is the lowest place, dark grey.
+Differences of colour in image 1 are not relief and do not appear. No noise, no grain, no pores, no brush strokes, no cloudy mottling. No light from any side, no cast shadows, no highlights, no drawn outlines.""",
+    ),
+}
+
 if __name__ == "__main__":
     folder = sys.argv[1]
     os.makedirs(os.path.join(folder, "prompts"), exist_ok=True)
@@ -305,6 +331,11 @@ if __name__ == "__main__":
             jobs[f"{name}_{take}_height"] = {"prompt": "prompts/height.txt", "refs": [f"out/{name}_{take}.png"], "shape": "Square format, 1:1."}
     with open(os.path.join(folder, "prompts", "height.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write(HEIGHT)
+    for kind, (called, text) in MAPS.items():
+        with open(os.path.join(folder, "prompts", f"style_{kind}.txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(STYLE.format(map=called, text=text))
+        for take in "abc":
+            jobs[f"rammed_{take}_{kind}"] = {"prompt": f"prompts/style_{kind}.txt", "refs": [f"out/rammed_{take}.png"], "shape": "Square format, 1:1."}
     for name, (shape, text, stuff) in DEVICES.items():
         with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write(HEAD.replace("same stone, ", "same wood and stone, ") + text + TAIL.format(stuff=WOOD if stuff == "WOOD" else stuff))
