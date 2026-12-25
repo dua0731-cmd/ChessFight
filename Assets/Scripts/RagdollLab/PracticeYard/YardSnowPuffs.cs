@@ -7,7 +7,8 @@ namespace ChessFight.RagdollLab
     /// What flies up off the snow (R1159 ③): small heaped clouds, white on top and blue underneath. A plain white puff cannot be
     /// seen over white ground, and the snow a foot or a fall throws up is mostly seen against just that.
     ///   Four of them stand on one picture, a particle takes one by chance and stays nearly upright (their light comes from
-    ///   above). They fade out where they come up to a body or the ground, and right before the camera.
+    ///   above). They burst open, hang there and shrink away as they fade: one that only grew thinner and thinner would lie like a
+    ///   veil over whoever stands behind it. They end softly where they come up to a body or the ground, and right before the camera.
     /// </summary>
     static class YardSnowPuffs
     {
@@ -16,9 +17,9 @@ namespace ChessFight.RagdollLab
         /// player's camera, with the yard's grade on, as YardSnow.SnowGlow.)</summary>
         const float White = 2.2f;
         // Their underside, as a share of that white.
-        static readonly Color Under = new Color(0.47f, 0.525f, 0.735f);
+        static readonly Color Under = new Color(0.42f, 0.48f, 0.7f);
         /// <summary>How near to a surface they fade (m), and from where to where before the camera.</summary>
-        const float SoftOver = 0.14f, NearFrom = 0.35f, NearTo = 1.1f;
+        const float SoftOver = 0.07f, NearFrom = 0.35f, NearTo = 1.1f;
 
         static Texture2D picture;
 
@@ -52,7 +53,7 @@ namespace ChessFight.RagdollLab
                             facing += new Vector3(dx, dy, high) * Mathf.Exp(7f * (high * lump.z + lump.w));   // the foremost counts most
                             open *= 1f - high * Mathf.Sqrt(high);
                         }
-                        float lit = facing.sqrMagnitude > 1e-6f ? Mathf.SmoothStep(0f, 1f, Vector3.Dot(facing.normalized, light) + 0.22f) : 1f;
+                        float lit = facing.sqrMagnitude > 1e-6f ? Mathf.SmoothStep(0f, 1f, Vector3.Dot(facing.normalized, light) + 0.08f) : 1f;
                         float alpha = Mathf.SmoothStep(0f, 1f, 1.15f * (1f - open)) * Mathf.Clamp01((1f - Mathf.Sqrt(u * u + v * v)) / 0.18f);
                         Color32 c = Color.Lerp(Under, Color.white, lit);
                         c.a = (byte)(255f * alpha);
@@ -81,8 +82,14 @@ namespace ChessFight.RagdollLab
             look.SetFloat("_CameraFadingEnabled", 1f);
             look.SetVector("_CameraFadeParams", new Vector4(NearFrom, 1f / (NearTo - NearFrom), 0f, 0f));
             look.EnableKeyword("_FADING_ON");
-            var system = YardEffects.Particles(parent, title, look, most, 0.14f, 1.9f, 3.2f);
+            var system = YardEffects.Particles(parent, title, look, most, 0.14f, 1f, 3.2f);
             if (system == null) return null;
+            var size = system.sizeOverLifetime;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.6f, 5f, 5f), new Keyframe(0.3f, 1.5f, 1f, 1f), new Keyframe(0.6f, 1.65f, 0f, 0f), new Keyframe(1f, 0.75f, -3.5f, -3.5f)));
+            var fade = system.colorOverLifetime;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.55f), new GradientAlphaKey(0f, 1f) });
+            fade.color = g;
             var tiles = system.textureSheetAnimation;
             tiles.enabled = true;
             tiles.numTilesX = tiles.numTilesY = Side;

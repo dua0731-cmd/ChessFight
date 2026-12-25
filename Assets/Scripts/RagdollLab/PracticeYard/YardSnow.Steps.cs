@@ -194,7 +194,7 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < round; i++)
             {
                 Vector3 side = Quaternion.Euler(0f, 360f * i / round + Random.Range(-10f, 10f), 0f) * Vector3.forward;
-                Powder(middle + side * 0.18f, side * (1.4f + 2.2f * hard) + going * 0.2f + Vector3.up * (0.35f + 0.6f * hard), 1, 0.25f, 0.25f + 0.2f * hard);
+                Powder(middle + side * 0.2f, side * (1.7f + 2.3f * hard) + going * 0.2f + Vector3.up * (0.6f + 0.7f * hard), 1, 0.25f, 0.3f + 0.2f * hard);
                 Clods(middle + side * 0.14f, side * (0.8f + 1.1f * hard) + going * 0.25f + Vector3.up * (1.5f + 1.5f * hard), (int)(1f + 1.6f * hard + Random.value), 0.4f, 0.019f + 0.013f * hard);
             }
         }

@@ -322,8 +322,12 @@ namespace ChessFight.RagdollLab
             if (large > 0f) Sound(thud, foot, .12f + .3f * large, Mathf.Lerp(.5f, .3f, large));
             if (!snow) return;
             Vector3 ahead = moved / far, across = Vector3.Cross(Vector3.up, ahead);
-            for (int i = 0, n = 1 + (int)(large * 3f); i < n; i++)
-                Powder(foot + ahead * (r * .6f) + across * (Random.Range(-.5f, .5f) * r * (n > 1 ? 1f : 0f)) + Vector3.up * .06f, ahead * (fast * .25f) + Vector3.up * .7f, fast > 3f ? 5 : 2, .5f, .2f + r * .25f);
+            // Powder before it and to both sides, where its skin comes down on the snow.
+            for (int i = 0, n = 2 + (int)(large * 3f); i < n; i++)
+            {
+                Vector3 side = across * (i % 2 == 0 ? 1f : -1f);
+                Powder(foot + ahead * (r * Random.Range(.25f, .6f)) + side * (r * Random.Range(.2f, .55f)) + Vector3.up * (r * .08f), ahead * (fast * .25f) + side * (.3f + .5f * large) + Vector3.up * (.6f + .5f * large), fast > 3f ? 3 : 1, .4f, .2f + r * .25f);
+            }
             // And its skin lifts some of it behind.
             if (fast > .8f) Clods(foot - ahead * (r * .45f) + Vector3.up * (r * .12f), Vector3.up * (1.1f + .35f * Mathf.Min(fast, 5f)) - ahead * (fast * .1f), 1 + (int)(3f * large + Mathf.Min(fast, 4f) * .5f), .5f + .4f * large, .017f + .02f * large);
         }

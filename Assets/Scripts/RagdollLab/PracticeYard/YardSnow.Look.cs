@@ -562,16 +562,23 @@ namespace ChessFight.RagdollLab
 
         /// <summary>Clods are a little blue all over, as freshly turned snow is: on the snow a white one is not seen.</summary>
         const float ClodBlue = .3f;
+        /// <summary>What flies is drawn larger the farther off the camera is: up to so many times, from there to there (m). True to
+        /// size it is lost at the distance the player's camera stands. Large clouds stay as they are.</summary>
+        const float FarLarger = 1.6f, FarFrom = 2.2f, FarAt = 6f;
+
+        float Seen(Vector3 at, float size) => size * Mathf.Lerp(Mathf.Lerp(1f, FarLarger, Mathf.InverseLerp(FarFrom, FarAt, Away(at))), 1f, Mathf.InverseLerp(.35f, .8f, size));
 
         void Powder(Vector3 at, Vector3 way, int count, float burst, float size)
         {
             if (powder == null) return;
+            size = Seen(at, size);
+            at.y += size * .25f;   // (out of the snow it comes from)
             for (int i = 0; i < count; i++)
                 powder.Emit(new ParticleSystem.EmitParams
                 {
                     position = at + UnityEngine.Random.insideUnitSphere * (size * .25f), velocity = way + UnityEngine.Random.insideUnitSphere * burst,
                     startSize = size * UnityEngine.Random.Range(.6f, 1.15f), startLifetime = UnityEngine.Random.Range(.35f, .8f),
-                    startColor = new Color(1f, 1f, 1f, .8f), rotation = UnityEngine.Random.Range(-28f, 28f),
+                    startColor = new Color(1f, 1f, 1f, .88f), rotation = UnityEngine.Random.Range(-28f, 28f),
                 }, 1);
         }
 
@@ -580,6 +587,7 @@ namespace ChessFight.RagdollLab
         void Clods(Vector3 at, Vector3 way, int count, float burst, float size)
         {
             if (clods == null) return;
+            size = Seen(at, size);
             for (int i = 0; i < count; i++)
                 clods.Emit(new ParticleSystem.EmitParams
                 {
