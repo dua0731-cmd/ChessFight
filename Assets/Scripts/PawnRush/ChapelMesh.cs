@@ -288,15 +288,16 @@ namespace ChessFight.PawnRush
         {
             const int cap = 8, rows = 11, skirt = 2;
             const float step = .3f, drawn = .27f, spread = .62f;
+            // (`along` runs on round the end without a leap: one between two neighbours would squeeze metres of the picture into a hand's breadth)
             var line = new List<(Vector2 at, Vector2 way, float along)>();
             int bays = Mathf.CeilToInt((z1 - z0) / step);
             for (int i = 0; i <= bays; i++) line.Add((new Vector2(half, Mathf.Lerp(z1, z0, i / (float)bays)), Vector2.right, Mathf.Lerp(z1, z0, i / (float)bays)));
             for (int i = 1; i < cap; i++)
             {
                 float a = Mathf.PI * i / cap;
-                line.Add((new Vector2(half * Mathf.Cos(a), z0 - half * Mathf.Sin(a)), new Vector2(Mathf.Cos(a), -Mathf.Sin(a)), z0 - half * Mathf.Sin(a)));
+                line.Add((new Vector2(half * Mathf.Cos(a), z0 - half * Mathf.Sin(a)), new Vector2(Mathf.Cos(a), -Mathf.Sin(a)), z0 - half * a));
             }
-            for (int i = 0; i <= bays; i++) line.Add((new Vector2(-half, Mathf.Lerp(z0, z1, i / (float)bays)), Vector2.left, Mathf.Lerp(z0, z1, i / (float)bays) + 31f));
+            for (int i = 0; i <= bays; i++) line.Add((new Vector2(-half, Mathf.Lerp(z0, z1, i / (float)bays)), Vector2.left, z0 - half * Mathf.PI - (z1 - z0) * i / bays));
             var at = new List<Vector3>();
             var facing = new List<Vector3>();
             var uv = new List<Vector3>();
@@ -305,7 +306,7 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < line.Count; i++)
             {
                 var (foot, way, along) = line[i];
-                float ripple = Mathf.Sin(along * 5.3f) * .6f + Mathf.Sin(along * 11.7f + 1.3f) * .4f, end = Mathf.Clamp01(1f - (Mathf.Repeat(along, 31f) - z0) / .8f);
+                float ripple = Mathf.Sin(along * 5.3f) * .6f + Mathf.Sin(along * 11.7f + 1.3f) * .4f, end = Mathf.Clamp01(1f - (foot.y - z0) / .8f);
                 for (int k = 0; k < rows + skirt; k++)
                 {
                     float f = Mathf.Min(1f, k / (rows - 1f)), off = Mathf.Lerp(-.05f, .07f, f) + .035f * ripple * f, down = Mathf.Lerp(y1, y0, f);

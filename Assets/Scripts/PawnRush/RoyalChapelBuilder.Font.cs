@@ -218,7 +218,7 @@ namespace ChessFight.PawnRush
 
         // How far out the curtain hangs (it ends at the rim's inner edge), the channel's half width and height, where its two piers stand:
         // one in the pool between the outer ring's dishes and the wide ring's shells, one on the rim.
-        const float CurtainOut = 15.85f, ChannelHalf = .42f, ChannelTall = .62f, PoolPierR = 10.9f, PoolPierThick = .27f, RimPierR = 17.1f, RimPierHalf = .62f;
+        const float CurtainOut = 15.85f, ChannelHalf = .42f, ChannelTall = .62f, PoolPierR = 10.9f, PoolPierThick = .36f, RimPierR = 17.1f, RimPierHalf = .62f, BracketHalf = .2f;
 
         // One of them (0 to the east, 1 to the west): in a frame of its own, the font's middle its origin, z out along it.
         static KillVolume Aqueduct(CourseBuilder b, int side)
@@ -262,15 +262,19 @@ namespace ChessFight.PawnRush
             // The pier in the pool: a ring at the water, a spreading head that carries the channel both ways.
             var foot = V(0f, F(RC.WaterY) - .1f, PoolPierR);
             float r = PoolPierThick, tall = y - foot.y;
-            m.Lathe(marble, foot, Vector3.up, 14, new Vector2(r + .16f, 0f), new Vector2(r + .16f, .2f), new Vector2(r + .16f, .2f), new Vector2(r + .02f, .34f));
+            m.Lathe(marble, foot, Vector3.up, 14, new Vector2(r + .1f, 0f), new Vector2(r + .1f, .2f), new Vector2(r + .1f, .2f), new Vector2(r + .02f, .34f));
             m.Lathe(gold, foot + Vector3.up * (tall - .95f), Vector3.up, 14, new Vector2(r + .01f, 0f), new Vector2(r + .07f, .05f), new Vector2(r + .07f, .13f), new Vector2(r + .01f, .18f));
-            m.Lathe(marble, foot + Vector3.up * (tall - .75f), Vector3.up, 14, new Vector2(r + .01f, 0f), new Vector2(r + .06f, .3f), new Vector2(ChannelHalf + .06f, .7f), new Vector2(ChannelHalf + .06f, .7f), new Vector2(0f, .72f));
+            m.Lathe(marble, foot + Vector3.up * (tall - .75f), Vector3.up, 14, new Vector2(r + .01f, 0f), new Vector2(r + .06f, .3f), new Vector2(ChannelHalf + .1f, .7f), new Vector2(ChannelHalf + .1f, .7f), new Vector2(0f, .72f));
             foreach (int s in new[] { -1, 1 })
-                for (int i = 0; i < 7; i++)
+                for (int i = 0; i < 9; i++)
                 {
-                    // A bracket either way under the channel, a quarter of a circle, in steps.
-                    float u = i / 7f, v = (i + 1f) / 7f, drop = 1.05f * (1f - Mathf.Sqrt(Mathf.Max(0f, 1f - (1f - (u + v) * .5f) * (1f - (u + v) * .5f))));
-                    m.Box(marble, V(-.16f, y - .06f - drop - .05f, PoolPierR + s * (r + 1.5f * u)), V(.16f, y - .04f, PoolPierR + s * (r + 1.5f * v)));
+                    // A bracket either way under the channel, a quarter of a circle.
+                    Vector3 At(float x, float f, bool low) => V(x, y - .04f - (low ? .07f + 1.05f * (1f - Mathf.Sqrt(Mathf.Max(0f, 1f - (1f - f) * (1f - f)))) : 0f), PoolPierR + s * (r - .04f + 1.5f * f));
+                    float u = s > 0 ? i / 9f : (i + 1f) / 9f, v = s > 0 ? (i + 1f) / 9f : i / 9f;       // u the one nearer the font's middle
+                    const float w = BracketHalf;
+                    m.Face(marble, At(w, u, true), At(w, u, false), At(w, v, false), At(w, v, true));
+                    m.Face(marble, At(-w, v, true), At(-w, v, false), At(-w, u, false), At(-w, u, true));
+                    m.Face(marble, At(-w, u, true), At(w, u, true), At(w, v, true), At(-w, v, true));
                 }
             // The tower on the rim.
             float rim = F(RC.RimY), head = y + 1.1f, h = RimPierHalf;

@@ -195,12 +195,16 @@ namespace ChessFight.PawnRush
             Sweep(who, volume.transform);
         }
 
-        // Out of the curtain on the side he came at it from, off his dish: the wall's own frame has it along z.
+        // Out of the curtain on the side he came at it from, off his dish: the wall's own frame has it along z. What speed he
+        // had into it is gone first: whoever leaps at it is thrown back too, not only knocked down on its far side.
         void Sweep(ICharacterDriver who, Transform wall)
         {
             if (who == null || who is Object o && o == null || who.FollowTarget == null) return;
             float side = wall.InverseTransformPoint(ChapelReach.Hips(who)).x >= 0f ? 1f : -1f;
+            var pawn = ChapelReach.Part<IMiniGamePawn>(who);
+            float into = pawn != null ? -side * wall.InverseTransformDirection(pawn.HipsVelocity).x : 0f;
             ChapelReach.Hit(who, this, wall.TransformDirection(new Vector3(side * (float)RC.SweepBack, (float)RC.SweepUp, 0f)), (float)RC.SweepDown);
+            if (into > 0f) pawn.AddVelocity(wall.TransformDirection(new Vector3(side * into, 0f, 0f)));
         }
 
         // The checks' way to light the candles without anybody falling.

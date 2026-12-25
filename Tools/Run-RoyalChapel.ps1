@@ -1,5 +1,5 @@
 ﻿param(
-    [Parameter(Mandatory = $true)][ValidateSet('ValidateEdit', 'Validate', 'Bots', 'Jet', 'Pins', 'Waves')][string]$What,
+    [Parameter(Mandatory = $true)][ValidateSet('ValidateEdit', 'Validate', 'Bots', 'Jet', 'Pins', 'Waves', 'Walls')][string]$What,
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
     [switch]$NoCapture,
@@ -32,6 +32,8 @@
 #                       the six patterns of empty sockets: how long, how often thrown, how many end in a socket; three minutes
 #   -What Waves         the same test, no run: pawns put on the stairs stand, run, jump and dive as a wave comes and stand two and
 #                       three to a shell: whom it takes, how far down and how long after they stand again; three minutes of play
+#   -What Walls         the same test, no run: pawns are put on dishes about to go through the font's walls of water and on the
+#                       inner ring that goes round them: whom a wall takes, to which side it throws them
 # -NoCapture: no pictures. Every batch method exits by itself (never -quit). Results: <copy>/Logs/RoyalChapelValidation
 # (chapel.txt, the last run; chapel_edit.txt and chapel_play.txt each mode's last; *.png), <copy>/Logs/RoyalChapelBots
 # (bots.txt), Unity's log <copy>/Logs/royalchapel_unity.log. Not a play test with people and not online.
@@ -87,6 +89,13 @@ switch ($What) {
         $results = 'RoyalChapelBots'
         $reportName = 'bots.txt'
         $extra += @('-chapelWaves', '-chapelSeed', "$Seed")
+        if ($NoCapture) { $extra += '-chapelNoCapture' }
+    }
+    'Walls' {
+        $method = 'RoyalChapelBotTest.RunBatch'
+        $results = 'RoyalChapelBots'
+        $reportName = 'bots.txt'
+        $extra += @('-chapelWalls', '-chapelSeed', "$Seed")
         if ($NoCapture) { $extra += '-chapelNoCapture' }
     }
     'Pins' {

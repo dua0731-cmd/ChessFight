@@ -45,6 +45,8 @@ namespace ChessFight.PawnRush.Editor
     //               jet up - and then pawns are put round the angel just before its jet, to see where it puts each down
     //   -chapelWaves: no run; pawns are put on the stairs, by turns, between two waves and stand, run, jump and dive as the next one comes, and stand
     //               two and three to a shell: whom it takes, how far down and how long after each stands again
+    //   -chapelWalls: no run; pawns are put on dishes that are about to go through a wall of water, standing, knocked down and leaping at it, and
+    //               on the inner ring that goes round it: whom it takes and to which side it throws them before they are put back
     //   -chapelPins: no run; every bot goes down the votive candles again and again, -chapelSeconds (15) for every pattern of empty
     //               sockets: how long it takes, how often one is thrown, how many end in a socket
     // Results: Logs/RoyalChapelBots (bots.txt, crossings.csv, beats.csv, hits.csv, trace.csv, hops.csv: every jump over the font, how far
@@ -92,6 +94,7 @@ namespace ChessFight.PawnRush.Editor
             public readonly float[] Rows = Enumerable.Repeat(float.NaN, RC.VotiveRows).ToArray();
             public Vector3 CheckAt, Was, Carry, LeapFrom;
             public float LeapAt = -1f;
+            public float OnSince, OnSeen = -9f;               // since when it has been on the dish it is on, and when it was last seen there
             // The hop it is on (hops.csv): when it jumped, off what, from where and how fast, and how long it reckoned with.
             public float HopAt = -1f, HopAfter;
             public int HopOff, HopFor;
@@ -207,6 +210,7 @@ namespace ChessFight.PawnRush.Editor
         static bool JetOnly => Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelJet") >= 0;
         static bool PinsOnly => Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelPins") >= 0;
         static bool WavesOnly => Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelWaves") >= 0;
+        static bool WallsOnly => Array.IndexOf(Environment.GetCommandLineArgs(), "-chapelWalls") >= 0;
 
         static void OnPlayMode(PlayModeStateChange change)
         {
@@ -257,7 +261,7 @@ namespace ChessFight.PawnRush.Editor
                 {
                     case 0:
                         Build();
-                        phase = JetOnly ? 6 : PinsOnly ? 7 : WavesOnly ? 8 : 1;
+                        phase = JetOnly ? 6 : PinsOnly ? 7 : WavesOnly ? 8 : WallsOnly ? 9 : 1;
                         return;
                     case 4:
                         JetTrial();
@@ -270,6 +274,9 @@ namespace ChessFight.PawnRush.Editor
                         return;
                     case 8:
                         Waves(now);
+                        return;
+                    case 9:
+                        Walls(now);
                         return;
                     case 1:
                         if (now < startAt)
@@ -642,6 +649,124 @@ namespace ChessFight.PawnRush.Editor
                 lines.Add(N(Angle(i)) + ": " + where + " " + V(p) + " top " + N(bots[i].Was.y) + (bots[i].Mini != null && bots[i].Mini.Down ? " DOWN" : ""));
             }
             Log("Jet, " + count + " " + v.what + " (" + N(v.radius) + " m out) - " + string.Join("; ", lines));
+            volley++;
+            volleyStage = 0;
+        }
+
+        // ------------------------------------------------------------------ the walls of water's trial
+
+        // A pawn put on a dish: when that dish's middle comes to the wall, when the wall took it and where that threw it.
+        sealed class Ferried
+        {
+            public int Bot, Dish;
+            public bool Took, Water, Past, ThrownPast;
+            public float Meets, TookAt, TookOut, Delay;
+            public Vector3 Land;
+        }
+
+        static readonly string[] ferries = { "standing", "knocked down", "leaping at it", "on the inner ring" };
+        static readonly List<Ferried> ferried = new List<Ferried>();
+        static readonly List<string> astray = new List<string>();      // what went wrong
+        static int ferriedInto, sweptAway;
+        const int FerryTurns = 4, InnerWay = 3;
+        const float FerryOver = 5.5f, InnerOver = 10f;
+
+        static void WallTook(ICharacterDriver driver, KillVolume volume, bool wall)
+        {
+            var bot = Find(driver);
+            var f = bot == null ? null : ferried.FirstOrDefault(x => x.Bot == bot.Index);
+            if (f == null || f.Took || f.Water) return;
+            var p = Local(bot.Hips.position);
+            f.Took = wall;
+            f.Water = !wall;
+            f.TookAt = Time.time;
+            f.Delay = volume.RespawnDelay;
+            f.TookOut = Flat(p - new Vector3(F(RC.FontX), 0f, F(RC.FontZ))).magnitude;
+        }
+
+        static void Walls(float now)
+        {
+            if (volley == ferries.Length * FerryTurns)
+            {
+                foreach (string e in errors.Select(e => e.Split('\n')[0]).Distinct()) Log("ERROR logged in Play: " + e);
+                foreach (string wrong in astray) Log("  WRONG " + wrong);
+                bool ok = astray.Count == 0 && errors.Count == 0 && ferriedInto > 0;
+                Log("Wall trial result: " + (ok ? "PASS" : "FAIL") + " - of " + ferriedInto + " pawns ferried into a wall of water " + sweptAway + " taken by it; the inner ring's left alone");
+                CourseSkills.PawnRush = false;
+                StopPlay(ok ? 0 : 1);
+                return;
+            }
+            int way = volley / FerryTurns;
+            double t = ObstacleClock.Now;
+            if (volleyStage == 0)
+            {
+                ferried.Clear();
+                for (int k = 0; k < RC.DishCount && ferried.Count < bots.Count; k++)
+                {
+                    var at = DishAt(k, t);
+                    bool inner = RC.DishAtTime(t, seed, k).Out < (RC.InnerR + RC.OuterR) / 2;
+                    if (way == InnerWay)
+                    {
+                        if (inner) ferried.Add(new Ferried { Bot = ferried.Count, Dish = k });
+                        continue;
+                    }
+                    if (inner || RC.WallOff(at.x, at.z, out _, out bool past) < RC.DishR + .5) continue;
+                    for (double u = 1.1; u <= 1.5; u += .05)
+                    {
+                        var then = DishAt(k, t + u);
+                        if (RC.WallOff(then.x, then.z, out double along, out _) > .12 || along < RC.WallIn + .8) continue;
+                        ferried.Add(new Ferried { Bot = ferried.Count, Dish = k, Meets = now + F(u), Past = past });
+                        break;
+                    }
+                }
+                if (ferried.Count < (way == InnerWay ? 4 : 2)) return;
+                foreach (var bot in bots)
+                {
+                    var f = ferried.FirstOrDefault(x => x.Bot == bot.Index);
+                    bot.Driver.SetCommand(default);
+                    bot.Driver.Teleport(World(f != null ? DishAt(f.Dish, t) + Vector3.up * .03f : new Vector3(-11f + 2f * bot.Index, 0f, -40f)), root.rotation * (f != null ? Quaternion.LookRotation(Flat(DishAt(f.Dish, t + 1) - DishAt(f.Dish, t))) : Quaternion.identity));
+                }
+                startAt = now;
+                volleyStage = 1;
+                if (NoCapture || volley % FerryTurns != 0 || way == InnerWay) return;
+                var mine = ferried[0];
+                Vector3 into = DishAt(mine.Dish, t + (mine.Meets - now)), middle = new Vector3(F(RC.FontX), into.y, F(RC.FontZ));
+                Vector3 eye = into + Quaternion.Euler(0f, 200f, 0f) * (into - middle).normalized * 5.5f + (DishAt(mine.Dish, t) - into).normalized * 3f + Vector3.up * 2.6f;
+                foreach (float after in new[] { -.15f, .15f, .45f, .9f }) Later(mine.Meets - now + after, "walls_" + way + "_" + Mathf.RoundToInt(after * 100f + 20f).ToString("000"), eye, into + Vector3.up * .8f, 68f);
+                return;
+            }
+            float since = now - startAt;
+            foreach (var f in ferried)
+            {
+                var bot = bots[f.Bot];
+                var p = Local(bot.Hips.position);
+                float left = f.Meets - now;
+                if (way == 1 && since > .3f && left > 0f && bot.Mini != null && !bot.Mini.Down) (bot.Driver as IHitReceiver)?.ApplyHit(Vector3.up * .5f, 3f, 0f, true);
+                bool leap = way == 2 && !f.Took && left < .75f && left > 0f;
+                bot.Driver.SetCommand(leap ? new CharacterCommand { Move = root.TransformDirection(Flat(DishAt(f.Dish, t + .5) - DishAt(f.Dish, t)).normalized), Jump = left < .45f } : default);
+                // (Nobody puts a pawn back here: a run's bots are put back after the volume's delay, as in the game.)
+                if (!f.Took || now > f.TookAt + f.Delay) continue;
+                RC.WallOff(p.x, p.z, out _, out f.ThrownPast);
+                f.Land = p;
+            }
+            if (since < (way == InnerWay ? InnerOver : FerryOver)) return;
+            var lines = new List<string>();
+            foreach (var f in ferried)
+            {
+                string who = ferries[way] + ", dish " + f.Dish + (f.Past ? " from the landing's side" : " from the entry's side");
+                if (way == InnerWay)
+                {
+                    if (f.Took && f.TookOut < RC.WallIn - .3) astray.Add(who + ": taken " + N(f.TookOut) + " m out");
+                    lines.Add(f.Dish + ": " + (f.Took ? "taken " + N(f.TookOut) + " m out" : f.Water ? "in the water" : "left alone"));
+                    continue;
+                }
+                ferriedInto++;
+                if (f.Took) sweptAway++;
+                if (!f.Took) astray.Add(who + ": " + (f.Water ? "in the water before it" : "NOT TAKEN, now at " + V(Local(bots[f.Bot].Hips.position))));
+                else if (f.ThrownPast != f.Past) astray.Add(who + ": thrown through to the other side, " + V(f.Land));
+                lines.Add(f.Dish + (f.Past ? " (landing's side)" : "") + ": " + (f.Took ? "taken " + N(f.TookAt - f.Meets) + " s after its middle met it, last seen at " + V(f.Land) : f.Water ? "WATER" : "NOT TAKEN"));
+            }
+            Log("Walls, " + ferries[way] + " - " + string.Join("; ", lines));
             volley++;
             volleyStage = 0;
         }
@@ -1264,7 +1389,8 @@ namespace ChessFight.PawnRush.Editor
                 float pass = F((inn > 0 ? 360 - RC.WallA - a : a - RC.WallA) / Math.Abs(inn));
                 return cost + pass + 2f * RingHop + (at.Wide ? 2f * RingHop : outer ? RingHop : 0f);
             }
-            float onWide = Mathf.Min(Round(a, wide, left, go, true), RingHop + 3f);
+            // (or on from dish to dish: the nearer to a landing the sooner)
+            float round = F(Math.Min(a, 360 - a)), onWide = Mathf.Min(Round(a, wide, left, go, true), RingHop + 3f + .05f * Mathf.Max(F(RC.LandingA0) - round, round - F(RC.LandingA1), 0f));
             if (at.Wide) return cost + onWide;
             float onOuter = RingHop + Mathf.Min(onWide, Round(a, mid, left, go, true));
             return cost + (outer ? onOuter : RingHop + Mathf.Min(onOuter, RingHop + Round(a, inn, left, go, false)));
@@ -1331,6 +1457,11 @@ namespace ChessFight.PawnRush.Editor
             // it was going and braked in mid-air, a quarter of all hops).
             bool aloft = !bot.Feet || bot.HopTo != NoHop && now - bot.LastJump < .25f;
             if (!aloft) bot.HopFast = false;
+            if (bot.Feet && on >= 0)
+            {
+                if (on != bot.LastDish || now - bot.OnSeen > 1f) bot.OnSince = now;
+                bot.OnSeen = now;
+            }
             if (bot.Feet && on >= 0 && on != bot.LastDish)
             {
                 bot.LastDish = on;
@@ -1397,7 +1528,9 @@ namespace ChessFight.PawnRush.Editor
             // Off a dish that is about to go into a wall: to whatever it can reach, and by a leap it would not be sure of rather than with it.
             bool leaving = !basin && Leaving(bot, on, t);
             if (leaving) sloppy = Mathf.Max(sloppy, 0f);
-            float mine = basin || leaving ? 60f : Ahead(bot, on, t), worth = bot.Policy == Policy.Run ? 2.2f : 1.4f, best = mine - worth, soonest = mine - worth;
+            // (Nobody sits on one dish for ever: a shell to the north swings to and fro with the whirl and may never come by a landing.)
+            float bored = basin ? 0f : Mathf.Max(0f, now - bot.OnSince - (bot.Policy == Policy.Careful ? 6f : 4f)) * .6f;
+            float mine = basin || leaving ? 60f : Ahead(bot, on, t) + bored, worth = bot.Policy == Policy.Run ? 2.2f : 1.4f, best = mine - worth, soonest = mine - worth;
             bool passing = !basin && on < RC.RingDishes && Math.Abs(Math.Min(a, 360 - a) - LandingMiddle) < 26;      // a landing just now: out to the wide ring at once
             int pick = NoHop, look = NoHop;
             // (off one that is about to go into a wall everybody sprints, as long as the breath is there)
@@ -2411,6 +2544,7 @@ namespace ChessFight.PawnRush.Editor
         static void OnFall(ICharacterDriver driver, KillVolume volume)
         {
             bool socket = volume.name.Contains("sockets"), wall = volume.name.Contains("water wall");
+            if (WallsOnly) { WallTook(driver, volume, wall); return; }
             Fell(driver, volume.RespawnDelay, socket ? "a socket" : wall ? "a wall of water" : "kill volume", socket ? RC.BeatChute : wall ? RC.BeatFont : -1);
         }
 
