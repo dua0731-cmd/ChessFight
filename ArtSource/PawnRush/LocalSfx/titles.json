@@ -20,7 +20,7 @@
  "RrLadderLand": ["사다리 떨어짐", "넘어간 사다리가 흙둑에 떨어지는 순간", "StackSet0"],
  "RrLineBell": ["체스판 종", "체스판 한 줄이 빛나기 시작할 때", "sfx_attack_squares"],
  "RrWallWind": ["성벽 위 바람", "성벽 위에 있는 내내", "KsRoofWind"],
- "RrYardTone": ["성 마당", "성벽 아래 마당에 있는 내내", "KsYardTone"],
+ "RrYardTone": ["성 마당", "성벽 아래 마당에 있는 내내", "GardenAmbience"],
  "RrHighWind": ["큰 탑 바람", "큰 탑 꼭대기에 있는 내내", "KsHighWind"],
  "RwRingFace": ["반지가 앞을 봄", "도는 반지의 구멍이 앞을 보기 0.3초 전"],
  "RwStaffTassel": ["지팡이 술", "여왕의 지팡이 머리가 벽에 닿기 0.8초 전"],
