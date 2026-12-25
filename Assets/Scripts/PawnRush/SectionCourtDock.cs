@@ -65,7 +65,7 @@ namespace ChessFight.PawnRush
                 SectionCourtKit.Pictures(court, layout, game);
                 SectionCourtKit.Bodies(court, layout, game);
                 SectionCourtKit.Lamps(court, layout);
-                SectionCourtKit.Shade(court, layout);
+                SectionCourtKit.Shade(court, layout, game);
                 SectionCourtKit.Horses(court, layout, host);
                 SectionCourtKit.People(court, layout);
                 SectionCourtKit.Fires(court, layout);
@@ -162,7 +162,22 @@ namespace ChessFight.PawnRush
                 if (edge.name == "Gate passage edge" || edge.name == "Tunnel floor edge" || edge.name == "MODEL_RampStairs") edge.gameObject.SetActive(false);
             Door(station);
             foreach (var t in station.GetComponentsInChildren<Transform>(true))
+            {
                 if (t.name == "DEC_GameSign") Sign(t, layout);
+                if (t.name == "DEC_GateProgress" && station.GameIndex == PawnRushMissions.Drawbridge) ExitBoard(t);
+            }
+        }
+
+        // C's bridge stands drawn up before its door until the game is won, and the exit board hung behind it: here the board
+        // hangs over the bar, clear of the bridge's head (in the court's frame 6.4 m up, under the front's string course).
+        static void ExitBoard(Transform bar)
+        {
+            var board = bar.Find("Team exit plaque");
+            if (board == null) return;
+            bar.localPosition = new Vector3(bar.localPosition.x, 5.15f, bar.localPosition.z);
+            board.localPosition = new Vector3(0f, .83f, 0f);
+            var back = board.Find("Backplate");
+            if (back != null) back.localScale = new Vector3(3.8f, back.localScale.y, back.localScale.z);
         }
 
         // B's chasm: its stone lining goes up the room's side wall to .38 m over the floor, 1 cm before that wall and so on

@@ -164,19 +164,20 @@ namespace ChessFight.PawnRush
         {
             switch (id)
             {
-                //                                          x    under   day          the lamps' colour
-                case "C21_StairHall": return Hall(11f, 12.8f, Day, 150f, Candle, 1f);
-                case "C22_ClockTower": return Hall(11f, 13.6f, Noon, 170f, Candle, 1f);
-                case "C24_Banquet": return Hall(11.1f, 13.4f, Day, 150f, Candle, 1.15f);
-                case "C25_Kitchen": return Hall(15f, 12.4f, Noon, 105f, Hearth, .9f);
-                case "C26_Gallery": return Hall(10.5f, 13.4f, Day, 175f, Candle, .9f);
+                //                                          x    under   day         the lamps' colour   the king's wall
+                case "C21_StairHall": return Hall(11f, 12.8f, Day, 170f, Candle, 1.1f, 430f);
+                case "C22_ClockTower": return Hall(11f, 13.6f, Noon, 170f, Candle, 1f, 200f);
+                case "C24_Banquet": return Hall(11.1f, 13.4f, Day, 170f, Candle, 1.2f, 330f);
+                case "C25_Kitchen": return Hall(15f, 12.4f, Noon, 135f, Hearth, 1.15f, 260f);
+                case "C26_Gallery": return Hall(10.5f, 13.4f, Day, 175f, Candle, .9f, 160f);
                 default: return new List<GfxMapLights.Fixture>();
             }
         }
 
         // The same few lights in every hall (they are all 44 x 24 m before the gate, the ceiling from 12 m up): `x`, `under`
-        // where the two high lights hang, over the middle of each team's side.
-        static List<GfxMapLights.Fixture> Hall(float x, float under, Color day, float power, Color lamps, float warm)
+        // where the two high lights hang, over the middle of each team's side; `wall` what the king's wall gets over all of
+        // it, up to the ceiling: one walks towards it, it fills the picture, and nothing of the roof's light falls on it.
+        static List<GfxMapLights.Fixture> Hall(float x, float under, Color day, float power, Color lamps, float warm, float wall)
         {
             var plan = new List<GfxMapLights.Fixture>();
             GfxMapLights.Fixture Spot(string layer, string note, Vector3 at, Vector3 aim, Color color, float strength, float range, float angle, float inner)
@@ -198,6 +199,7 @@ namespace ChessFight.PawnRush
             rise.To = new Vector3(0f, 3.4f, 18f);
             rise.Count = 2;
             Spot("wash", "Back at the wall one came in by", new Vector3(0f, 9.5f, 12f), new Vector3(0f, -3f, -13f), lamps, 80f * warm, 22f, 126f, 60f);
+            Spot("wash", "The king's wall from side to side, over the gates too", new Vector3(0f, 7.5f, 5f), new Vector3(0f, 3.4f, 20f), Noon, wall, 38f, 118f, 72f);
             Spot("accent", "The king's gate and the crown over it", new Vector3(0f, 9.8f, 11f), new Vector3(0f, -3.6f, 13.5f), lamps, 210f * warm, 24f, 62f, 28f);
             return plan;
         }

@@ -275,7 +275,7 @@ def layout(parts):
         if p == "SignPost":
             continue
         piece = {"name": p, "model": MODEL, "part": p, "lod": .3, "cull": .01}
-        if p in ("Entry", "Strips", "Corners"):
+        if p in ("Entry", "Strips", "Corners", "Rods"):
             piece["still"] = True
         pieces.append(piece)
     # the hall's ceiling: six coffers by three
@@ -300,7 +300,7 @@ def layout(parts):
     lamps = P.gallery_lamps()
     wicks = borrow.wicks("Assets/Resources/" + LUSTRE[0] + ".fbx", "BH chandelier 6.5 candles (lit).001 001_LOD0", "black")
     for i, (x, y, z) in enumerate(LIGHTS):
-        pieces.append(hall_piece("Chandelier %d" % i, LUSTRE, (x, y, z), 0., (1., 1., 1.), .35))
+        pieces.append(dict(hall_piece("Chandelier %d" % i, LUSTRE, (x, y, z), 0., (1., 1., 1.), .35), still=True))
         lamps.append({"at": [x, y - 4.2, z], "range": 18., "light": 2.4, "flame": 0., "color": [1., .84, .62]})
         lamps += [{"at": [round(x + w[0], 3), round(y + w[1] + .07, 3), round(z + w[2], 3)], "range": 0., "light": 0., "flame": .24} for w in wicks]
     wicks = borrow.wicks("Assets/Resources/" + CANDLES[0] + ".fbx", "BH0 candelabra E_LOD0", "black")

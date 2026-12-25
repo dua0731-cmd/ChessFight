@@ -174,7 +174,7 @@ namespace ChessFight.PawnRush
             SectionCourtKit.Pictures(court, layout, (char)0);
             SectionCourtKit.Bodies(court, layout, (char)0);
             SectionCourtKit.Lamps(court, layout);
-            SectionCourtKit.Shade(court, layout);
+            SectionCourtKit.Shade(court, layout, (char)0);
             SectionCourtKit.Horses(court, layout, this);
             SectionCourtKit.People(court, layout);
             SectionCourtKit.Fires(court, layout);

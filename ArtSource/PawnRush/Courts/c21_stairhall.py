@@ -229,7 +229,7 @@ def layout(parts):
         if p == "SignPost":
             continue
         piece = {"name": p, "model": MODEL, "part": p, "lod": .3, "cull": .01}
-        if p in ("Vault", "Entry"):
+        if p in ("Vault", "Entry", "Lights"):          # (a chandelier right under the roof's light lies over the floor like branches)
             piece["still"] = True
         pieces.append(piece)
     for name, x, yaw in (("King", 19.4, -90.), ("Queen", -19.4, 90.)):

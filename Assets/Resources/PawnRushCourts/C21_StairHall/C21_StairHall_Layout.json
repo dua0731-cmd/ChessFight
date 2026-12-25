@@ -110,7 +110,8 @@
    "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
    "part": "Lights",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "still": true
   },
   {
    "name": "King",

@@ -2,6 +2,9 @@
  "id": "C13_FlagYard",
  "place": "의장대 앞뜰",
  "indoor": false,
+ "opens": [
+  "Label 사열대 뒤 → 출구"
+ ],
  "materials": [],
  "pieces": [
   {

@@ -526,14 +526,15 @@ def layout(parts):
     bodies = [{"name": "Sign post", "min": [x - .2, .3, 4.0], "max": [x + .2, 5.3, 4.4], "unseen": True, "when": 1} for x in (-14.9, -9.1, 9.1, 14.9)]
     # the keep's plain front goes (opens): the gate three metres nearer in its place, the ward's foundation, the towers
     edge, low = FACE + OUT, BED - 1.
-    bodies += [{"name": "Citadel gate W", "min": [-edge, low, SOUTH], "max": [-3., 8.3, 0.]}, {"name": "Citadel gate E", "min": [3., low, SOUTH], "max": [edge, 8.3, 0.]},
-               {"name": "Citadel gate lintel", "min": [-3., 5.1, SOUTH], "max": [3., 8.3, 0.]}, {"name": "Citadel under the gate", "min": [-3., low, SOUTH], "max": [3., -1.5, 0.]},
+    # (shade: the sun behind the palace came through the joints between their stones and drew them on the bridge)
+    bodies += [{"name": "Citadel gate W", "min": [-edge, low, SOUTH], "max": [-3., 8.3, 0.], "shade": .1}, {"name": "Citadel gate E", "min": [3., low, SOUTH], "max": [edge, 8.3, 0.], "shade": .1},
+               {"name": "Citadel gate lintel", "min": [-3., 5.1, SOUTH], "max": [3., 8.3, 0.], "shade": .1}, {"name": "Citadel under the gate", "min": [-3., low, SOUTH], "max": [3., -1.5, 0.]},
                {"name": "Court foundation", "min": [-edge, low, 0.], "max": [edge, -.5, 36.]}]
     for x, z, r, top in (GATE_TOWER, CORNER):
         for s in (-1, 1):
             for a, b in ((.98, .42), (.42, .98), (.75, .75)):
                 hi = min(z + r * b, 0.) if x < 20 else z + r * b
-                bodies.append({"name": "Citadel tower", "min": [round(s * x - r * a, 2), low, round(z - r * b, 2)], "max": [round(s * x + r * a, 2), top + 2., round(hi, 2)]})
+                bodies.append({"name": "Citadel tower", "min": [round(s * x - r * a, 2), low, round(z - r * b, 2)], "max": [round(s * x + r * a, 2), top + 2., round(hi, 2)], "shade": .25})
     stone = "PawnRushCourts/Materials/PRC_CastleStone"
     materials = [{"slot": "PRC_FortStone", "file": stone, "tint": [.93, .93, .97]}, {"slot": "PRC_FortTrim", "file": stone, "tint": [1.05, 1.03, 1.02]},
                  {"slot": "PRC_FortDeep", "file": stone, "tint": [.70, .69, .72]}, {"slot": "GC_gate_blue", "file": "PawnRushGardenConcept/Materials/GC_gate_blue", "tint": [1.0, .92, .84]},

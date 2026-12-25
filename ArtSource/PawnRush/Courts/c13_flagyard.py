@@ -378,7 +378,7 @@ def layout(parts):
              "border": cloth + "PRC_DrillHoney", "borderWidth": .5, "grout": cloth + "PRC_DrillHoneyDeep", "curb": cloth + "PRC_DrillHoney", "pit": cloth + "PRC_DrillStone",
              "uv": 1., "curbUv": 1., "carpet": "PawnRushGardenConcept/Materials/GC_royal_blue", "carpetEdge": "PawnRushGardenConcept/Materials/GC_gold", "carpetHalf": 1.3, "carpetEdgeWidth": .16}
     posts = [{"name": "Sign post", "min": [x - .18, .3, 4.02], "max": [x + .18, 5.3, 4.38], "unseen": True, "when": 1} for x in (-14.9, -9.1, 9.1, 14.9)]
-    return {"id": COURT, "place": "의장대 앞뜰", "indoor": False, "materials": [], "pieces": pieces, "bodies": posts, "lamps": lamps, "banners": hung, "flags": flags, "people": people,
+    return {"id": COURT, "place": "의장대 앞뜰", "indoor": False, "opens": ["Label 사열대 뒤 → 출구"], "materials": [], "pieces": pieces, "bodies": posts, "lamps": lamps, "banners": hung, "flags": flags, "people": people,
             "blinds": [{"under": "Content", "min": [-12.6, -12.6, 0.], "max": [12.6, -.02, 1.]}],
             "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE}
 

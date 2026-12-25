@@ -298,7 +298,8 @@
    "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
    "part": "Rings",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "still": true
   },
   {
    "name": "Cask 0",

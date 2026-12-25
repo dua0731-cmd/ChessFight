@@ -84,6 +84,7 @@ namespace ChessFight.PawnRush
             public float[] min = new float[3], max = new float[3];
             public bool floor, unseen;                      // walked on; the camera looks through it
             public int when;
+            public float shade;                             // it stands in the sun's way too, this much smaller all round (0: no; Shade)
         }
 
         [Serializable]
@@ -520,9 +521,10 @@ namespace ChessFight.PawnRush
         // The morning sun stands behind the palace (GameSky.SunWay), whose front, twenty metres high with its towers, would put
         // the whole plaza in the shade. Its models cast no shadow; a battlemented wall of a height of our own, drawn to the
         // shadow map only, does: the front stands in the shade of its foot, and the teams' floors in the sun.
-        public static void Shade(Transform court, Layout layout)
+        // The same for a wall whose stones do cast: laid one by one, they let the sun through their joints and drew them in
+        // light on the floor before the wall (the rampart's gate, seen in Unity 12-25). A plain box inside it closes them.
+        public static void Shade(Transform court, Layout layout, char game)
         {
-            if (layout.shade <= 0f) return;
             const float South = 24.3f, North = 29.9f, Half = 22.6f, Merlon = 1.5f, Gap = 1.1f;
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
@@ -532,14 +534,24 @@ namespace ChessFight.PawnRush
                 for (int i = 0; i < 8; i++) vertices.Add(new Vector3((i & 1) == 0 ? x0 : x1, (i & 2) == 0 ? y0 : y1, (i & 4) == 0 ? z0 : z1));
                 foreach (int k in new[] { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 }) triangles.Add(first + k);
             }
-            Block(-Half, Half, 0f, layout.shade, South, North);
-            for (float x = -Half; x + Merlon <= Half + .01f; x += Merlon + Gap) Block(x, x + Merlon, layout.shade, layout.shade + 1.4f, South, South + .6f);
-            var mesh = new Mesh { name = "Front shade" };
+            if (layout.shade > 0f)
+            {
+                Block(-Half, Half, 0f, layout.shade, South, North);
+                for (float x = -Half; x + Merlon <= Half + .01f; x += Merlon + Gap) Block(x, x + Merlon, layout.shade, layout.shade + 1.4f, South, South + .6f);
+            }
+            foreach (var body in layout.bodies)
+            {
+                if (body == null || body.shade <= 0f || !Wanted(body.when, game)) continue;
+                Vector3 min = V(body.min) + Vector3.one * body.shade, max = V(body.max) - Vector3.one * body.shade;
+                if (min.x < max.x && min.y < max.y && min.z < max.z) Block(min.x, max.x, min.y, max.y, min.z, max.z);
+            }
+            if (vertices.Count == 0) return;
+            var mesh = new Mesh { name = "Court shade" };
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
-            var go = new GameObject("Front shade", typeof(MeshFilter), typeof(MeshRenderer));
+            var go = new GameObject("Court shade", typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(court, false);
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.GetComponent<MeshRenderer>();

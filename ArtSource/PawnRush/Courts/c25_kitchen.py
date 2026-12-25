@@ -317,7 +317,7 @@ def layout(parts):
         if p == "SignPost":
             continue
         piece = {"name": p, "model": MODEL, "part": p, "lod": .3, "cull": .01}
-        if p in ("Vaults", "Entry", "Gables"):
+        if p in ("Vaults", "Entry", "Gables", "Rings"):
             piece["still"] = True
         pieces.append(piece)
     pieces += stores()

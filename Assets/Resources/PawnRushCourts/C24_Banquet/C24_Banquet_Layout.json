@@ -168,7 +168,8 @@
    "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
    "part": "Rods",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "still": true
   },
   {
    "name": "Ceiling",
@@ -1040,7 +1041,8 @@
     0.0
    ],
    "lod": 0.35,
-   "cull": 0.02
+   "cull": 0.02,
+   "still": true
   },
   {
    "name": "Chandelier 1",
@@ -1062,7 +1064,8 @@
     0.0
    ],
    "lod": 0.35,
-   "cull": 0.02
+   "cull": 0.02,
+   "still": true
   }
  ],
  "bodies": [
