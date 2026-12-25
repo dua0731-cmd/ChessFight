@@ -771,16 +771,20 @@ namespace ChessFight.PawnRush.Editor
                 ("middle", new Vector3(0f, 4.2f, -6f), new Vector3(0f, 10f, 24f)),
                 ("left", new Vector3(-17f, 4.5f, 5f), new Vector3(-19.5f, 9.5f, 25f)),
                 ("right", new Vector3(17f, 4.5f, 5f), new Vector3(19.5f, 9.5f, 25f)),
+                ("high", Corner, new Vector3(-17f, 5.5f, 25f)),
             };
 
             // With nothing behind the wall the picture is to be the same with it and without: another blue, or a seam at its
-            // edge, would show. And what it hides: how much of the picture the next section takes up without it.
+            // edge, would show. Only where the wall is seen (a third picture has it black): fires flicker from one picture to
+            // the next. And what it hides: how much of the picture the next section takes up without it.
             IEnumerator Sky(string pair, Transform court)
             {
                 var walls = court.GetComponentsInChildren<SectionCourtSky>(true).Select(s => s.GetComponent<Renderer>()).Where(r => r != null).ToList();
                 if (walls.Count == 0) yield break;
                 var beyond = round.Sections.Skip(2).Cast<Component>().Concat(round.Corridors.Where(c => c != null)).SelectMany(c => c.GetComponentsInChildren<Renderer>(true))
                     .Where(r => !r.forceRenderingOff).ToList();
+                var black = new MaterialPropertyBlock();
+                black.SetColor("_Tint", Color.black);
                 float most = 0f;
                 string said = "";
                 foreach (var view in Skyward)
@@ -790,10 +794,13 @@ namespace ChessFight.PawnRush.Editor
                     foreach (var r in beyond) r.forceRenderingOff = true;
                     for (int i = 0; i < 6; i++) { Draw(full); yield return null; }
                     var with = Taken();
-                    foreach (var w in walls) w.forceRenderingOff = true;
+                    foreach (var w in walls) w.SetPropertyBlock(black);
+                    yield return null;
+                    var marked = Taken();
+                    foreach (var w in walls) { w.SetPropertyBlock(null); w.forceRenderingOff = true; }
                     yield return null;
                     var without = Taken();
-                    float apart = Apart(with, without, out _);
+                    float apart = Apart(with, without, marked, out float seen);
                     most = Mathf.Max(most, apart);
                     foreach (var r in beyond) r.forceRenderingOff = false;
                     for (int i = 0; i < 3; i++) { Draw(full); yield return null; }
@@ -801,9 +808,9 @@ namespace ChessFight.PawnRush.Editor
                     File.WriteAllBytes(Path.Combine(Folder, pair + "_9_sky_" + view.name + "_without_wall.jpg"), fullRead.EncodeToJPG(88));
                     foreach (var w in walls) w.forceRenderingOff = false;
                     yield return null;
-                    Apart(bare, Taken(), out float hides);
+                    Apart(bare, Taken(), null, out float hides);
                     File.WriteAllBytes(Path.Combine(Folder, pair + "_9_sky_" + view.name + ".jpg"), fullRead.EncodeToJPG(88));
-                    said += "; " + view.name + " " + F(apart) + ", hides " + F(hides * 100f) + " %";
+                    said += "; " + view.name + " " + F(apart) + ", seen on " + F(seen * 100f) + " %, hides " + F(hides * 100f) + " %";
                 }
                 bool drawn = walls.All(w => w.enabled && w.gameObject.activeInHierarchy);
                 Check("C8 " + pair + " sky's wall", drawn && most <= 2f, (drawn ? "" : "not drawn; ") + "most a block of 16 x 16 differs by with nothing behind it, of 255: " + F(most) + said);
@@ -817,28 +824,34 @@ namespace ChessFight.PawnRush.Editor
             }
 
             // The most any block of 16 x 16 pixels differs by in one of its colours' means, and the part of the picture that
-            // differs to the eye.
-            static float Apart(Color32[] a, Color32[] b, out float share)
+            // differs to the eye. With `marked` only the pixels that are far from it count (a quarter of a block at the
+            // least), and the part is theirs.
+            static float Apart(Color32[] a, Color32[] b, Color32[] marked, out float share)
             {
                 const int Size = 16;
                 float most = 0f;
-                int changed = 0;
+                int counted = 0;
                 for (int y = 0; y + Size <= Height; y += Size)
                     for (int x = 0; x + Size <= Width; x += Size)
                     {
-                        int r = 0, g = 0, bl = 0;
+                        int r = 0, g = 0, bl = 0, n = 0;
                         for (int j = 0; j < Size; j++)
                             for (int i = 0; i < Size; i++)
                             {
-                                Color32 p = a[(y + j) * Width + x + i], q = b[(y + j) * Width + x + i];
+                                int at = (y + j) * Width + x + i;
+                                Color32 p = a[at], q = b[at];
+                                if (marked != null && Far(p, marked[at]) < 120) continue;
+                                n++;
                                 r += p.r - q.r; g += p.g - q.g; bl += p.b - q.b;
-                                if (Mathf.Abs(p.r - q.r) + Mathf.Abs(p.g - q.g) + Mathf.Abs(p.b - q.b) > 18) changed++;
+                                if (marked != null || Far(p, q) > 18) counted++;
                             }
-                        most = Mathf.Max(most, Mathf.Max(Mathf.Abs(r), Mathf.Max(Mathf.Abs(g), Mathf.Abs(bl))) / (float)(Size * Size));
+                        if (n * 4 >= Size * Size) most = Mathf.Max(most, Mathf.Max(Mathf.Abs(r), Mathf.Max(Mathf.Abs(g), Mathf.Abs(bl))) / (float)n);
                     }
-                share = changed / (float)(Width * Height);
+                share = counted / (float)(Width * Height);
                 return most;
             }
+
+            static int Far(Color32 p, Color32 q) => Mathf.Abs(p.r - q.r) + Mathf.Abs(p.g - q.g) + Mathf.Abs(p.b - q.b);
 
             // ----------------------------------------------------------------------------------------------- C5: what it costs
 

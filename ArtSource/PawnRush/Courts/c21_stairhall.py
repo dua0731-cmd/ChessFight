@@ -158,6 +158,7 @@ def ends(up, side, lo, hi):
     q.grid(np.array(rows), s.wall, out=(0, -.3, -1))
     q.mould([(c + r * math.cos(t), z0 + depth * math.sin(t)) for t in a[::-1]], [(0, 0), (.1, .05), (.12, .16), (0, .2)], s.trim, y=4.9, side=1)
     q.panel(facing("up", U.DADO), c - r, c + r, U.FACE + .05, z0 + depth, s.trim)     # from behind the dado's top on
+    q.panel(facing("up", U.DADO - .012), c - r, c + r, U.FACE - .1, U.FACE + .12, s.trim)     # (under the joint of the two)
     q.lathe(c, STATUE_Z, [(1.02, 0), (1.02, .1), (.92, .16), (.92, .26), (.86, .3), (0., .3)], s.trim, y=U.DADO, n=20)
     U.pilaster(q, F, side * 17.05, U.DADO, U.CORNICE, .4, .3, s.trim, None)
     U.pilaster(q, F, side * 21.75, U.DADO, U.CORNICE, .4, .3, s.trim, None)
