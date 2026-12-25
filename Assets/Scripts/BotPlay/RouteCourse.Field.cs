@@ -13,48 +13,54 @@ namespace ChessFight.BotPlay
         const float PassedTall = .7f, PassedPace = 3.3f;   // m of height that make two floors; m/s to the place itself
         const int PassedEvery = 3;                    // looks from one that is kept to the next
         Dictionary<long, List<Spot>> passedBy;        // every place of the still floor people came by, moving or not
-        readonly Dictionary<long, Passed[]> passed = new Dictionary<long, Passed[]>();   // of a square metre the quickest on each floor
+        readonly Dictionary<long, (Passed[] All, int Made)> passed = new Dictionary<long, (Passed[], int)>();   // of a square metre the quickest on each floor
+        const int PassedKeeps = 3;                    // reckonings of the ways to the end (2 s apart at the least) that a square's is good for
+        int passedNow;
         static readonly Passed[] nobody = new Passed[0];
         static readonly List<Passed> passing = new List<Passed>();
 
-        void PassedAnew() => passed.Clear();
+        void PassedAnew()
+        {
+            passedNow++;
+            if (passedBy != null) return;             // (made with the course, while everything is being made: 10 ms)
+            passedBy = new Dictionary<long, List<Spot>>();
+            foreach (var c in Book.Clips)
+            {
+                if (asks[c.Index].Out) continue;
+                for (int r = 0; r < c.R.Length; r += PassedEvery)
+                {
+                    if (!c.R[r].Stands || c.R[r].Kind != On.Ground) continue;
+                    long at = Cell(c.R[r].P.x, c.R[r].P.z);
+                    if (!passedBy.TryGetValue(at, out var list)) passedBy[at] = list = new List<Spot>();
+                    // (of one coming by the last look there: the least is left from it)
+                    int n = list.Count - 1;
+                    if (n >= 0 && list[n].Clip == c.Index && Mathf.Abs(c.R[list[n].Row].P.y - c.R[r].P.y) < PassedTall) list[n] = new Spot { Clip = c.Index, Row = r };
+                    else list.Add(new Spot { Clip = c.Index, Row = r });
+                }
+            }
+        }
 
         Passed[] PassedAt(int ix, int iz)
         {
             long key = ((long)ix << 32) ^ (uint)iz;
-            if (passed.TryGetValue(key, out var had)) return had;
-            if (passedBy == null)
-            {
-                passedBy = new Dictionary<long, List<Spot>>();
-                foreach (var c in Book.Clips)
-                {
-                    if (asks[c.Index].Out) continue;
-                    for (int r = 0; r < c.R.Length; r += PassedEvery)
-                    {
-                        if (!c.R[r].Stands || c.R[r].Kind != On.Ground) continue;
-                        long at = Cell(c.R[r].P.x, c.R[r].P.z);
-                        if (!passedBy.TryGetValue(at, out var list)) passedBy[at] = list = new List<Spot>();
-                        list.Add(new Spot { Clip = c.Index, Row = r });
-                    }
-                }
-            }
-            var all = nobody;
-            if (passedBy.TryGetValue(key, out var here))
-            {
-                passing.Clear();
+            bool had = passed.TryGetValue(key, out var was);
+            if (had && passedNow - was.Made < PassedKeeps) return was.All;
+            passing.Clear();
+            if (passedBy != null && passedBy.TryGetValue(key, out var here))
                 foreach (var s in here)
                 {
                     var c = Book.Clips[s.Clip];
                     float left = toGo[c.Index] + (c.R.Length - 1 - s.Row) * RouteBook.Step;
                     if (left >= 9000f) continue;
                     var p = c.R[s.Row].P;
-                    int i = passing.FindIndex(x => Mathf.Abs(x.P.y - p.y) < PassedTall);
-                    if (i < 0) passing.Add(new Passed { P = p, Left = left });
+                    int i = 0;
+                    while (i < passing.Count && Mathf.Abs(passing[i].P.y - p.y) >= PassedTall) i++;
+                    if (i == passing.Count) passing.Add(new Passed { P = p, Left = left });
                     else if (left < passing[i].Left) passing[i] = new Passed { P = p, Left = left };
                 }
-                if (passing.Count > 0) all = passing.ToArray();
-            }
-            passed[key] = all;
+            var all = had && was.All.Length == passing.Count ? was.All : passing.Count == 0 ? nobody : new Passed[passing.Count];
+            for (int i = 0; i < all.Length; i++) all[i] = passing[i];
+            passed[key] = (all, passedNow);
             return all;
         }
 
