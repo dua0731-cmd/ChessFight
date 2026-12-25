@@ -176,10 +176,11 @@ namespace ChessFight.PawnRush
     {
         [SerializeField] float down = .4f, outward, stillBand = 1.3f;
 
-        // The top's flow is for what stands on it: a point inside its rim, this far over the top or more (a standing pawn's
-        // hips are .26 m over its floor; R1176 - it asked for .5 m, which no pawn's hips reach). Hands on the lip and a body
-        // climbing over it are outside the rim, or lower.
-        const float StandingAbove = .1f, InsideRim = .02f;
+        // The top's flow is for what stands on it: this far over the top or more (a standing pawn's hips are .26 m over its
+        // floor; R1176 - it asked for .5 m, which no pawn's hips reach), and until the hips are PastRim outside the rim: the
+        // pawn's floor probe is .09 m round, so a flow that ended at the rim left it standing on the edge (measured on the
+        // PC, 12-25). Hands on the lip and a body climbing over it are further out, or lower.
+        const float StandingAbove = .1f, PastRim = .12f;
 
         public float Down => down;
         public float Outward => outward;
@@ -200,7 +201,7 @@ namespace ChessFight.PawnRush
             if (over < StandingAbove || outward <= 0f) return Vector3.zero;
             Vector3 d = worldPoint - transform.position;
             d -= up * Vector3.Dot(d, up);
-            float r = d.magnitude, rim = .5f * transform.lossyScale.x - InsideRim;   // (a cylinder 1 across, scaled)
+            float r = d.magnitude, rim = .5f * transform.lossyScale.x + PastRim;   // (a cylinder 1 across, scaled)
             return r < 1e-2f || r > rim ? Vector3.zero : d * (outward / r);
         }
 
