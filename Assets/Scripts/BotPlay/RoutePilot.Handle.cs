@@ -105,7 +105,7 @@ namespace ChessFight.BotPlay
             var want = way * own + right * Mathf.Clamp((handleLane - side) * 3f, -1.2f, 1.2f);
             if (go == 0 && Mathf.Abs(handleLane - side) < .3f) { input.move = Vector3.zero; input.aim = way; return true; }
             Move(ref input, want, own > 2.5f);
-            if (go < 3 || NoHops || T < handleHop || !ground || exhausted || breath < HopBreath || before < 3f || !RouteCourse.Room()) return true;
+            if (go < 3 || NoHops || T < handleHop || !ground || Winded || before < 3f || !RouteCourse.Room()) return true;
             // on to star 4 in one go
             handleHop = T + .06;
             float to4 = Dip.End - s;

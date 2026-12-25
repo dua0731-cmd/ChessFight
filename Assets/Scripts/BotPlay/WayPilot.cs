@@ -124,7 +124,7 @@ namespace ChessFight.BotPlay
         public int Fumbles, TimedGoes;
         // Sprint spells (12-19 round 4, mr7: section times by skill 1541 / 1502 / 1502 s, novices fumbling 27 of 99 timed goes
         // with no more falls): on open floor it holds the sprint key in spells of 2 - 6 s, each one on with its persona's
-        // SprintUse (novice .35, average .7, good 1); never in a leap's run-up, a ride or a deck. People sprint 19 - 24 % of a
+        // SprintUse (novice .7, average .9, good 1); never in a leap's run-up, a ride or a deck. People sprint 19 - 24 % of a
         // run, the bots 33 - 41 %. -botWayNoSpells: off.
         public static readonly bool NoSpells = System.Array.IndexOf(BotPlayConfig.Args, "-botWayNoSpells") >= 0;
         readonly float sprintUse;

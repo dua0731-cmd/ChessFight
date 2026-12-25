@@ -137,7 +137,7 @@ class Games:
         self.env = dict(os.environ)
         if run_bench.WINE:
             self.env.update(WINEDEBUG="-all", WINEDLLOVERRIDES="mscoree,mshtml=")
-        self.b = argparse.Namespace(film=False, real=False, team=6, seconds=a.seconds, small_clock=False, extra="", width=1920)
+        self.b = argparse.Namespace(film=False, real=False, frame=60, team=6, seconds=a.seconds, small_clock=False, extra="", width=1920)
 
     def play(self, todo, each):
         """todo: (tag, map, seed, genes file, whatever); each(out, whatever) when one is done."""

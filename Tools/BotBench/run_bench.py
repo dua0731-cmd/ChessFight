@@ -1,7 +1,7 @@
 """Bench runs of the match bots, many at once (R1156). See README.md.
 
   python run_bench.py --player work=D:/x/ChessFight.exe --player main=D:/y/ChessFight.exe --out D:/bench/a
-                      [--maps live|draft|all|<key>,<key>] [--seeds 3] [--seed0 5000] [--jobs 3] [--seconds 300]
+                      [--maps live|draft|all|<key>,<key>] [--seeds 3] [--seed0 5000] [--jobs 3] [--seconds 300] [--frame 60]
                       [--extra "-botHostBenchTrace"]          one course a run, simulated time, no window
   python run_bench.py ... --match                              whole matches instead of one course
   python run_bench.py ... --real --match --seconds 180         real time in a window, one at a time: the frames
@@ -42,7 +42,7 @@ def command(player, key, seed, out, a):
         c += ["-botOnlineSize"]
     if key:
         c += ["-botPilot", key]
-    c += ["-botRealtime", "-botOnlineClock"] if a.real else ["-botFrame", "60"]
+    c += ["-botRealtime", "-botOnlineClock"] if a.real else ["-botFrame", str(a.frame)]
     return c + shlex.split(a.extra)
 
 
@@ -57,6 +57,7 @@ def main():
     a.add_argument("--jobs", type=int, default=3)
     a.add_argument("--team", type=int, default=6)
     a.add_argument("--seconds", type=int, default=300)
+    a.add_argument("--frame", type=int, default=60, help="game frames a simulated second: 17 is a PC with something else to do as well")
     a.add_argument("--match", action="store_true")
     a.add_argument("--real", action="store_true")
     a.add_argument("--film", action="store_true")

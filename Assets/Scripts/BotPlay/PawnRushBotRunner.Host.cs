@@ -264,6 +264,7 @@ namespace ChessFight.BotPlay
             {
                 racing = true;
                 raceAt = now;
+                RouteCourse.Started();
                 if (config.Eyes && config.Smart && !eyesMade)
                 {
                     long e0 = HostBotCost.Now;

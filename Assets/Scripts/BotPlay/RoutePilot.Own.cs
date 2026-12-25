@@ -180,7 +180,7 @@ namespace ChessFight.BotPlay
         {
             own.Clear();
             ownSeen.Clear();
-            float len = ownTry.Length, top = !exhausted && breath > .25f ? WayMap.SprintTop : WayMap.RunTop + .3f;
+            float len = ownTry.Length, top = !exhausted && !sparing && breath > .25f ? WayMap.SprintTop : WayMap.RunTop + .3f;
             own.Add(new OwnNode { V = Mathf.Min(v, top), T = T, Up = -1 });
             while (own.Count < OwnMost)
             {
@@ -369,7 +369,7 @@ namespace ChessFight.BotPlay
         // `jump` s after that (-1: none).
         float OwnFor(double T, float s, Vector3 off, float v, float hold, float jump, float back, float most)
         {
-            float air = WayMap.AirTime(0f, WayMap.Kick), top = Mathf.Max(v, !exhausted && breath > .25f ? WayMap.SprintTop : WayMap.RunTop + .3f), up = -1f;
+            float air = WayMap.AirTime(0f, WayMap.Kick), top = Mathf.Max(v, !exhausted && !sparing && breath > .25f ? WayMap.SprintTop : WayMap.RunTop + .3f), up = -1f;
             for (float t = 0f; t < most;)
             {
                 float feet = 0f;

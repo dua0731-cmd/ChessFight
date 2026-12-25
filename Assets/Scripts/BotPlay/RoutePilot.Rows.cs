@@ -79,7 +79,7 @@ namespace ChessFight.BotPlay
             var way = Mathf.Abs(side) < RowAlign ? new Vector3(side * 1.5f, 0f, 1f) : new Vector3(side, 0f, Mathf.Max(.02f, run));
             if (run < .1f && Mathf.Abs(side) >= RowAlign) way = new Vector3(side, 0f, 0f);
             Move(ref input, way.normalized * WayMap.SprintTop, true);
-            if (wave < .5f || T < rowHop || NoHops || !ground || exhausted || breath < HopBreath || !RouteCourse.Room()) return true;
+            if (wave < .5f || T < rowHop || NoHops || !ground || Winded || !RouteCourse.Room()) return true;
             rowHop = T + .06;
             float v = Mathf.Min(3.7f, Flat(vel).magnitude);
             var to = Flat(new Vector3(x, 0f, s.Z(r) + .4f) - new Vector3(p.x, 0f, p.z));

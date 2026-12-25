@@ -77,7 +77,9 @@ namespace ChessFight.BotPlay
             if (T >= boatAsk && !due || boatHas && T - boatNext.At > .25)
             {
                 boatAsk = T + .25;
-                boatHas = s.Next(p, lane, n, T, Lakes.Ready(dz), this, out var j, out boatOver);
+                // (from the quay's rim it goes back for its run first: four of eighteen that jumped without one went into the water, 12-25)
+                float ready = Lakes.Ready(dz) + (lane < 0 && dz < BoatNear ? (BoatRun - dz) / 1.8f + .15f : 0f);
+                boatHas = s.Next(p, lane, n, T, ready, this, out var j, out boatOver);
                 if (boatHas && (j.Lane != boatNext.Lane || j.Boat != boatNext.Boat || j.Place != boatNext.Place)) s.Leave(this);
                 boatNext = j;
             }

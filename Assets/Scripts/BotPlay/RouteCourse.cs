@@ -63,14 +63,21 @@ namespace ChessFight.BotPlay
             public Grip Grip;                          // the first wall it goes up by the hands (RouteCourse.Walls.cs)
         }
 
-        // The frame's room for looking, in looks at one place (about 1.5 us each): the same in a simulated run and a real one.
+        // The frame's room for looking, in looks at one place (about 1.5 us each), for each sixtieth of a second that it is long: the
+        // same in a simulated run and a real one, and on a slow PC and a quick one. (Counted by the frame alone, a host at 17 frames a
+        // second left its bots under a third of their thoughts: in the user's match of 12-25 eight of nine stood at the start line for 6
+        // to 8 s after the go.) Three times that in the first moments of a race, when all of them look for their way at once.
         public static int FrameLooks = 900;
+        const float SlowestFrame = 6f, HurryFor = 2.5f, HurryBy = 3f;
+        static float hurryTill = -1f;
+        public static float FrameShare => Mathf.Clamp(Time.deltaTime * 60f, 1f, SlowestFrame) * (Time.time < hurryTill ? HurryBy : 1f);
+        public static void Started() => hurryTill = Time.time + HurryFor;
         static int roomFrame = -1, room;
         public static long Looks;                      // (all of them, for the bench)
 
         public static bool Room()
         {
-            if (roomFrame != Time.frameCount) { roomFrame = Time.frameCount; room = FrameLooks; }
+            if (roomFrame != Time.frameCount) { roomFrame = Time.frameCount; room = (int)(FrameLooks * FrameShare); }
             return room > 0;
         }
 

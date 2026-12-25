@@ -19,11 +19,13 @@ namespace ChessFight.BotPlay
             readonly float[] zs;
             public readonly float X0, X1, Y;          // its walls and its floor, from the course's place
             public readonly float Water;              // m/s its floor carries back
+            public readonly float WaterTo;            // and as far as that z
 
-            Locks(ObstacleMotion[] gates, Vector3 origin, float water)
+            Locks(ObstacleMotion[] gates, Vector3 origin, float water, float waterTo)
             {
                 this.gates = gates;
                 Water = water;
+                WaterTo = waterTo;
                 zs = new float[gates.Length];
                 for (int i = 0; i < gates.Length; i++) zs[i] = gates[i].Origin.z - origin.z;
                 var at = gates[0].Origin - origin;
@@ -42,7 +44,9 @@ namespace ChessFight.BotPlay
                 Array.Sort(all, (a, b) => a.transform.position.z.CompareTo(b.transform.position.z));
                 foreach (var m in all) if (Mathf.Abs(m.transform.position.x - all[0].transform.position.x) > .5f) return null;   // (not in one row)
                 var water = section.GetComponentInChildren<WaterCurrent>();
-                return new Locks(all, origin, water != null ? Mathf.Max(0f, -water.transform.TransformDirection(water.Flow).z) : 0f);
+                var box = water != null ? water.GetComponent<BoxCollider>() : null;
+                float to = box != null ? water.transform.TransformPoint(box.center).z + box.size.z * Mathf.Abs(water.transform.lossyScale.z) * .5f - origin.z : float.NegativeInfinity;
+                return new Locks(all, origin, water != null ? Mathf.Max(0f, -water.transform.TransformDirection(water.Flow).z) : 0f, to);
             }
 
             public int Count => gates.Length;
