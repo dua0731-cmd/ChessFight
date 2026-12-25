@@ -279,7 +279,9 @@ def lawn(edges):
                 s = S.Soup(s.P, s.N, metres(s.P))
             out.append(s)
     high = lambda X, Z: np.full_like(X, B.BAILEY)  # noqa: E731
-    bailey = sheet([a, b], [105.0, north], high) + sheet([-48.1, 48.1], [north - lap, 158.0], high)  # there on into the ridge's clefts
+    # under the gatehouse it begins behind that one's front, whose joints would show it; in the north it runs on into the ridge's clefts
+    bailey = [sheet([a, -16.0], [105.0, north], high), sheet([-16.0 - lap, 16.0 + lap], [106.0, north], high), sheet([16.0, b], [105.0, north], high)]
+    bailey = B.joined([*bailey, sheet([-48.1, 48.1], [north - lap, 158.0], high)])
     ditch = sheet([a, b], [66.0, 108.0], lambda X, Z: np.full_like(X, B.DITCH + 0.01))
     return {"lawn": [("lawn", B.joined(out))], "inner bailey": [("lawn", bailey)], "ditch floor": [("ditch", ditch)], **LA.ground(edges)}
 

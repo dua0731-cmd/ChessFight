@@ -1,6 +1,7 @@
-R1153: the rook rampart's models after the sixth Unity pass
+R1153: the rook rampart's models after the eighth Unity pass
 
-Made on JY's PC with join/pc/rampart_make.ps1.
+Made on JY's PC with join/pc/rampart_make.ps1: high walls and the last building in large stones, two rook towers and a stone arch at the last door, the
+closed gate of the inner gatehouse, cliffs, bushes, river and hills round the castle, new cranes with iron chains.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01Qa4SF25jinyGQtikQDpbEo

@@ -22,8 +22,9 @@ namespace ChessFight.PawnRush.Editor
     // but the eye goes to the places this map is judged by - first the picked concept's own - and the obstacle clock is held at
     // a time of its own for each. Nobody in it, nothing judged, nothing in the project changed.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.RookRampartPlayShots.RunBatch
-    //         -logFile <file> [-rrShots concept,yard] [-rrGrey] [-rrNoLod] [-rrTime 40]
-    // -rrShots: only these pictures. -rrGrey: the dressing off (names end in _grey). -rrNoLod: every model drawn whole.
+    //         -logFile <file> [-rrShots concept,yard] [-rrWalk] [-rrGrey] [-rrNoLod] [-rrTime 40]
+    // -rrShots: only these pictures. -rrWalk: what a runner sees along the way (run01 ...) instead of the places judged.
+    // -rrGrey: the dressing off (names end in _grey). -rrNoLod: every model drawn whole.
     // -rrTime n: every place drawn n more times, each waited out on the GPU, its median in the report.
     // Results: Logs/RookRampartShots/*.png and shots.txt (with what each picture drew).
     [InitializeOnLoad]
@@ -67,6 +68,7 @@ namespace ChessFight.PawnRush.Editor
             new Shot("climb", 2.0, V(-20f, 4.4f, 9.6f), V(-15.5f, 6.4f, 17f), 60f),
             new Shot("walk", 2.0, V(-28f, 8.6f, 22.2f), V(0f, 6.2f, 21.5f), 60f),
             new Shot("holes", .3, V(-4.5f, 9f, 22.6f), V(8f, 5.6f, 22.4f), 60f),
+            new Shot("under", 2.0, V(7f, 2.4f, 24.5f), V(7.9f, 2.4f, 18f), 60f),   // where one stands who fell through a lid
             new Shot("dust", 3.15, V(-4.5f, 9f, 22.6f), V(8f, 5.6f, 22.4f), 60f, run: 1.6f),   // half the lids fell shut a second ago, the others rattle
             new Shot("join", 2.0, V(-52f, 5.5f, 9f), V(-47f, 4.2f, 26f), 50f),
             new Shot("yard", 2.0, V(8f, 9f, 20f), V(24f, 9f, 60f), 60f),
@@ -75,11 +77,13 @@ namespace ChessFight.PawnRush.Editor
             new Shot("board", 6.0, V(20f, 17.6f, 62f), V(0f, 14.4f, 70f), 60f),
             new Shot("cranes", 4.0, V(-30f, 17.5f, 74f), V(-41f, 18f, 104f), 62f),
             new Shot("knight", 4.0, V(-32.5f, 16.6f, 80f), V(-37.5f, 14.4f, 90f), 58f),
+            new Shot("gate", 4.0, V(-4.5f, 16f, 97.5f), V(.5f, 17.6f, 105f), 60f),   // the gatehouse's own, for ever shut
             new Shot("house", 4.0, V(-40f, 25.5f, 109f), V(-13f, 26.5f, 112f), 60f),
             new Shot("banner", 4.0, V(-23f, 24.2f, 108.5f), V(-15f, 26.4f, 112f), 60f),
             new Shot("gust", 2.2, V(-23f, 24.2f, 108.5f), V(-15f, 26.4f, 112f), 60f),
             new Shot("roof", 2.2, V(-27f, 35f, 88f), V(-4f, 36f, 108f), 60f),
             new Shot("keep", 4.0, V(-5f, 33f, 112f), V(0f, 32f, 147f), 60f),
+            new Shot("last", 4.0, V(-12f, 36.5f, 111f), V(3f, 36.5f, 147f), 60f),   // the last building between its two towers
             new Shot("back", 4.0, V(2f, 41f, 143f), V(-6f, 8f, 40f), 60f),
             // The land round the castle, from the walls one climbs (RookRampartLand); the last two look through the last building's
             // door and back at it from the next section, where the land must be gone.
@@ -92,6 +96,26 @@ namespace ChessFight.PawnRush.Editor
             new Shot("door", 2.0, V(.4f, 32.4f, 138f), V(-.2f, 32.6f, 150f), 60f),
             new Shot("beyond", 2.0, V(1.6f, 33f, 160f), V(-.4f, 32.4f, 147f), 60f),
         };
+
+        // Where a pawn stands along the course and which way it runs (x, z); the game's camera hangs behind it.
+        static readonly (Vector3 at, Vector2 way)[] Course =
+        {
+            (V(-10f, 0f, -14f), new Vector2(.1f, 1f)), (V(-14f, 0f, 0f), new Vector2(0f, 1f)), (V(-16f, 1.5f, 9f), new Vector2(-.1f, 1f)),
+            (V(-24f, 6f, 21.5f), new Vector2(1f, 0f)), (V(-6f, 6f, 21.5f), new Vector2(1f, 0f)), (V(7f, 5.8f, 21.5f), new Vector2(1f, .05f)),
+            (V(18f, 6f, 21.5f), new Vector2(.7f, .7f)), (V(21f, 6f, 27f), new Vector2(0f, 1f)), (V(24f, 14f, 62f), new Vector2(-1f, .35f)),
+            (V(14f, 14f, 64f), new Vector2(-1f, .3f)), (V(0f, 14f, 68f), new Vector2(-1f, .1f)), (V(-14f, 14f, 74f), new Vector2(-1f, .2f)),
+            (V(-28f, 14f, 75.5f), new Vector2(-1f, .1f)), (V(-40f, 14f, 77.5f), new Vector2(.1f, 1f)), (V(-41f, 20f, 90f), new Vector2(.05f, 1f)),
+            (V(-41f, 22f, 103f), new Vector2(1f, .3f)), (V(-30f, 22f, 105.5f), new Vector2(1f, .25f)), (V(-18f, 22f, 108f), new Vector2(1f, .4f)),
+            (V(-11f, 30f, 110f), new Vector2(.8f, .6f)), (V(-3f, 30f, 114f), new Vector2(.3f, 1f)), (V(0f, 30f, 124f), new Vector2(0f, 1f)),
+            (V(0f, 30f, 136f), new Vector2(0f, 1f)), (V(0f, 30f, 118f), new Vector2(-.4f, -1f)), (V(-30f, 22f, 105.5f), new Vector2(-1f, -.3f)),
+        };
+
+        static Shot Behind(int i)
+        {
+            var (at, way) = Course[i];
+            var ahead = new Vector3(way.x, 0f, way.y).normalized;
+            return new Shot("run" + (i + 1).ToString("00", CultureInfo.InvariantCulture), 2.0 + i, at - ahead * 5.6f + Vector3.up * 3.4f, at + ahead * 2f + Vector3.up * 1.5f, 60f);
+        }
 
         static RookRampartPlayShots()
         {
@@ -179,7 +203,7 @@ namespace ChessFight.PawnRush.Editor
                 var land = section.GetComponentInChildren<RookRampartLand>(true);
                 Line(land == null ? "no land round it" : "the land round it: " + land.Parts + " parts");
                 int made = 0;
-                foreach (var shot in All)
+                foreach (var shot in Args.Contains("-rrWalk") ? Course.Select((_, i) => Behind(i)).ToArray() : All)
                 {
                     if (only.Length > 0 && !only.Contains(shot.name)) continue;
                     double at = shot.time;

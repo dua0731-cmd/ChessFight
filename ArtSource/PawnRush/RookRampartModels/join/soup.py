@@ -42,7 +42,10 @@ class Soup:
 
     def cut(self, axis, at, side):
         """what lies above (side 1) or below (side -1) the plane axis = at; the cut stays open"""
-        d = (self.P[:, :, axis] - at) * side
+        return self.clip((self.P[:, :, axis] - at) * side)
+
+    def clip(self, d):
+        """what lies where d (n,3), given at the corners and even between them, is not below 0; the cut stays open"""
         n = (d >= 0).sum(1)
         A = np.concatenate([self.P, self.N, self.UV], 2)
         out = [A[n == 3]]

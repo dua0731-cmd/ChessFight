@@ -8,8 +8,8 @@ $here = Join-Path $root 'Logs\rampart_unity'
 $tree = 'C:\cf-rr-look'
 $branch = 'claude/project-thread-kmc770'
 $mine = 'claude/project-thread-dxcij1'
-$folder = 'Docs/PawnRush/Checks/RookRampart_2026-12-24'
-$shots = Join-Path $here ('out\pass' + $Pass + '\shots')
+$folder = 'Docs/PawnRush/Checks/RookRampart_2026-12-25'
+$from = @('shots', 'walk' | ForEach-Object { Join-Path $here ('out\pass' + $Pass + '\' + $_) } | Where-Object { Test-Path -LiteralPath $_ })
 
 # git with its messages as plain lines; a failure stops the script.
 function Run([string[]]$a) {
@@ -34,8 +34,8 @@ function Newest {
 
 if (Test-Path -LiteralPath $tree) { throw ($tree + ' is already there') }
 if (((Get-PSDrive C).Free / 1GB) -lt 3.5) { throw 'Too little room on C:' }
-$pictures = @(Get-ChildItem -LiteralPath $shots -Filter 'rr_*.png' | Sort-Object Name)
-if ($pictures.Count -eq 0) { throw ('no pictures in ' + $shots) }
+$pictures = @($from | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter 'rr_*.png' } | Sort-Object Name)
+if ($pictures.Count -eq 0) { throw ('no pictures of pass ' + $Pass) }
 $env:GIT_LFS_SKIP_SMUDGE = '1'
 $base = Newest
 Write-Output ('on top of ' + $base)
@@ -54,8 +54,8 @@ try {
         try { $image.Save((Join-Path $to ($p.BaseName + '.jpg')), $jpg, $quality) } finally { $image.Dispose() }
     }
     foreach ($text in 'shots\shots.txt', 'validation\rampart.txt', 'validation\play.txt', 'pass.txt') {
-        $from = Join-Path $here ('out\pass' + $Pass + '\' + $text)
-        if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination (Join-Path $to ([System.IO.Path]::GetFileName($text))) -Force }
+        $said = Join-Path $here ('out\pass' + $Pass + '\' + $text)
+        if (Test-Path -LiteralPath $said) { Copy-Item -LiteralPath $said -Destination (Join-Path $to ([System.IO.Path]::GetFileName($text))) -Force }
     }
     Run @('-C', $tree, 'add', '--', $folder) | Select-Object -Last 1
     $staged = @(Run @('-C', $tree, 'diff', '--cached', '--name-only'))

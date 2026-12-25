@@ -30,9 +30,9 @@ def axes(s, M):
     return S.Soup(s.P @ M.T, s.N @ M.T, s.UV)
 
 
-def pack(s, pic, tris, size=1024, far=0.3, reach=0.03, round_=None):
-    """round_: light.half's: False for what is made of flat boards"""
-    l, *pics = light.lighten(s, pic["base"], tris, size, reach=reach)
+def pack(s, pic, tris, size=1024, far=0.3, reach=0.03, round_=None, again=None):
+    """round_: light.half's: False for what is made of flat boards; again: light.lighten's"""
+    l, *pics = light.lighten(s, pic["base"], tris, size, reach=reach, again=again)
     return dict(soup=l, far=light.half(l, far, round_=round_, relief=light.whole(*pics)[1]), pics=pics, tris=len(l))
 
 
@@ -105,7 +105,8 @@ def knight(path):
         q[:, 0], q[:, 2] = q[:, 0] * np.cos(a) + q[:, 2] * np.sin(a), -q[:, 0] * np.sin(a) + q[:, 2] * np.cos(a)
         return q
 
-    return pack(turned(s.moved(straight), 180), pic, 7000, 2048)
+    # with 7,000 the corner of its shut eye was torn; the eye lies deeper than the reach
+    return pack(turned(s.moved(straight), 180), pic, 13000, 2048, far=0.2, again=0.1)
 
 
 def wheel(path):

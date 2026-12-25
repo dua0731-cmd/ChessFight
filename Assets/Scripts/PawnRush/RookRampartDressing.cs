@@ -360,22 +360,22 @@ namespace ChessFight.PawnRush
         }
 
         // The drill rooks' lines are a row of blue slabs let into the board: the paving's picture on the builder's own strips, whose
-        // looks (at rest, about to slide, sliding) DrillRook still changes.
+        // looks (at rest, about to slide, sliding) DrillRook still changes. Painted stone, no glow: a strip that shines loses its slabs
+        // and lies on the board like a bar of plain red.
         void DrillLines()
         {
             var stone = Library("RR | slabs");
             if (stone == null || stone.mainTexture == null) return;
-            var rest = Slab(stone, "rest", new Color(.40f, .50f, .80f), Color.black);
-            var glow = Slab(stone, "glow", new Color(.96f, .64f, .20f), new Color(1f, .45f, .05f) * .3f);
-            var slide = Slab(stone, "slide", new Color(.80f, .24f, .16f), new Color(.9f, .10f, .05f) * .3f);
+            var rest = Slab(stone, "rest", new Color(.40f, .50f, .80f));
+            var glow = Slab(stone, "glow", new Color(.92f, .70f, .50f));
+            var slide = Slab(stone, "slide", new Color(.82f, .40f, .36f));
             foreach (var rook in GetComponentsInChildren<DrillRook>(true)) rook.Repaint(LineMesh, rest, glow, slide);
         }
 
-        Material Slab(Material stone, string name, Color colour, Color light)
+        Material Slab(Material stone, string name, Color colour)
         {
             var m = new Material(stone) { name = "RR_Slabs drill line " + name };
             m.SetColor("_BaseColor", colour);
-            if (light != Color.black) LitMaterials.SetEmission(m, light);
             own.Add(m);
             return m;
         }

@@ -1,11 +1,11 @@
 # R1153 (rook rampart): borrows the shared Unity copy for a commit of the work branch, lays that pass's new models and pictures over it, runs one Unity
 # job there, and gives the copy back exactly as it was found (its branch, its commit and its changed files, all checked by their hashes).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|check|play|look|jpg|state|back -Pass 7 [-Commit <sha>]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|walk|check|play|look|jpg|state|back -Pass 7 [-Commit <sha>]
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
 # put: unpack pass<N>_*.zip of this folder (rampart_make.ps1's models, the pictures from the cloud); open: let Unity compile and import
-# shots, look: pictures; check, play: the course's two checks; jpg: the pictures small enough to send
+# shots, walk (what a runner sees along the way), look: pictures; check, play: the course's two checks; jpg: the pictures small enough to send
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'play', 'look', 'jpg', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'check', 'play', 'look', 'jpg', 'state', 'back')][string]$Run,
     [string]$Pass = '7',
     [string]$Commit = '',
     [string]$Only = '',
@@ -76,6 +76,17 @@ function Take([string]$from, [string]$to) {
         New-Item -ItemType Directory -Force -Path $to | Out-Null
         Copy-Item -Path (Join-Path $source '*') -Destination $to -Recurse -Force
     } else { Say ('nothing at ' + $from) }
+}
+# One run of the map's own picture tool; its pictures and what it wrote go to the folder <name> of this pass.
+function Photograph([string]$name, [string[]]$more) {
+    if ($Only) { $more += @('-rrShots', $Only) }
+    $folder = Join-Path $Copy 'Logs\RookRampartShots'
+    if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -File | Remove-Item -Force }
+    $code = Run-Unity $name (@('-executeMethod', 'ChessFight.PawnRush.Editor.RookRampartPlayShots.RunBatch', '-rrTime', '40') + $more)
+    Take 'Logs\RookRampartShots' (Join-Path $out $name)
+    $report = Join-Path $out ($name + '\shots.txt')
+    if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 } else { Say 'no shots.txt'; Get-Content -LiteralPath (Join-Path $out ('unity_' + $name + '.log')) -Tail 30 -Encoding UTF8 }
+    Write-Output ('exit ' + $code)
 }
 
 switch ($Run) {
@@ -148,17 +159,8 @@ switch ($Run) {
         Say ('files put in: ' + @($names | Sort-Object -Unique).Count + ', other than the commit: ' + @(Dirty).Count + ', C: ' + (Free) + ' GB free')
     }
     'open' { Write-Output ('exit ' + (Run-Unity 'open' @('-quit'))) }
-    'shots' {
-        $more = @('-executeMethod', 'ChessFight.PawnRush.Editor.RookRampartPlayShots.RunBatch', '-rrTime', '40')
-        if ($Only) { $more += @('-rrShots', $Only) }
-        $folder = Join-Path $Copy 'Logs\RookRampartShots'
-        if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -File | Remove-Item -Force }
-        $code = Run-Unity 'shots' $more
-        Take 'Logs\RookRampartShots' (Join-Path $out 'shots')
-        $report = Join-Path $out 'shots\shots.txt'
-        if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 } else { Say 'no shots.txt'; Get-Content -LiteralPath (Join-Path $out 'unity_shots.log') -Tail 30 -Encoding UTF8 }
-        Write-Output ('exit ' + $code)
-    }
+    'shots' { Photograph 'shots' @() }
+    'walk' { Photograph 'walk' @('-rrWalk') }
     'check' {
         $code = Run-Unity 'check' @('-executeMethod', 'ChessFight.PawnRush.Editor.RookRampartValidation.RunBatch')
         Take 'Logs\RookRampartValidation' (Join-Path $out 'validation')
@@ -188,7 +190,7 @@ switch ($Run) {
         $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
         $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality, [long]90)
         $n = 0
-        foreach ($folder in 'shots', 'look') {
+        foreach ($folder in 'shots', 'walk', 'look') {
             $from = Join-Path $out $folder
             if (-not (Test-Path -LiteralPath $from)) { continue }
             foreach ($p in Get-ChildItem -LiteralPath $from -Filter '*.png') {
