@@ -1,0 +1,64 @@
+R1131 royal chapel, Play checks (2026-12-24 05:24): the chapel alone in Play Mode at (100.00, 30.00, 200.00), seed 7: P1 every body kinematic, P2 and P6 the drums and the angel's jet set off by hand and watched through their phases, P3 to P5 the dishes, the panes, the keys and the censers against the clock, P7 the pictures' brightness with the scene's lights and without, P9 no error logged, and pictures.
+Not a play test with people and not online.
+Beginning Play Mode after Editor startup settled
+Placed at (100.00, 30.00, 200.00), slot 5, seed 7
+PASS P1 all 49 bodies kinematic; the seed 7 through; every device at rest
+  (a lit cube before the camera makes the picture 0.051 darker as the lights go out: the comparison sees light)
+  view_entry: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_font_high: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_stair: mean brightness 0.78, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_north_balcony: mean brightness 0.71, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_loft: mean brightness 0.61, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_chute: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_chute_high: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_chute_on: mean brightness 0.77, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_chute_side: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_chute_foot: mean brightness 0.70, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_organ: mean brightness 0.69, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_organ_front: mean brightness 0.78, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_organ_court: mean brightness 0.72, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_keys_on: mean brightness 0.67, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_organ_ledge: mean brightness 0.69, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_trumpets_side: mean brightness 0.66, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_west_gallery: mean brightness 0.74, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_light_side: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_light_back: mean brightness 0.75, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_east_gallery: mean brightness 0.77, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_censers: mean brightness 0.77, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_censers_on: mean brightness 0.82, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_censers_side: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_censer_near: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_altar: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_dome: mean brightness 0.65, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_loft_back: mean brightness 0.74, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  long_nave_south: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  long_nave_north: mean brightness 0.75, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  view_rose: mean brightness 0.77, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  long_belfry: mean brightness 0.83, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  P8 the nave from the west gallery: 1.97 ms a picture at 1920 x 1080 (NVIDIA GeForce RTX 5060)
+  P8 the font from the entry: 0.94 ms a picture at 1920 x 1080 (NVIDIA GeForce RTX 5060)
+  P8 the crossing from the east gallery: 0.61 ms a picture at 1920 x 1080 (NVIDIA GeForce RTX 5060)
+PASS P2, P6 mid-way (1.45 s after): the drums turning, the angel's jet rising
+  mid_font: mean brightness 0.74, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  mid_drums: mean brightness 0.59, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+PASS P2, P6 8.45 s after they were set off: every drum turned once and rests turned half round; the angel's jet blew once for five lives of seven, two of its candles still lit
+  light_0: mean brightness 0.76, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  keys_0: mean brightness 0.67, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  cradle_side_0: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  cradle_1: mean brightness 0.78, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  light_2: mean brightness 0.76, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  keys_2: mean brightness 0.68, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  cradle_3: mean brightness 0.78, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  cradle_side_3: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  light_4: mean brightness 0.76, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  keys_4: mean brightness 0.68, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  cradle_5: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  light_6: mean brightness 0.77, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  keys_6: mean brightness 0.68, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  cradle_side_6: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+  cradle_7: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+PASS P3, P4, P5 at 8 moments 1.70 s apart: all 15 dishes, 24 keys and 7 censers at the clock's places, the keys' amber and green as the Rules have them; all 82 panes solid exactly while their light holds them (342 solid, 314 open; pattern 3, way 1)
+PASS P7 48 views: the darkest one's mean brightness 0.59, at most 0.0 % of any dark, at most 0.000 apart with the scene's lights out
+PASS P9 no error was logged in Play
+
+Royal chapel Play result: PASS
