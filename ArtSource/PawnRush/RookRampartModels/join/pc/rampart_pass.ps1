@@ -338,8 +338,8 @@ switch ($Run) {
             New-Item -ItemType HardLink -Path $to -Target $f.FullName | Out-Null
         }
         $list = Join-Path $folder 'moments.txt'
-        $i = 0
-        $moments = foreach ($t in 3, 10, 16, 24, 32, 40, 50, 60, 70, 80, 90, 100, 110, 120, 135, 150) { ('{0}.0 {0}.1 W{1}' -f $t, (1 + $i++ % 3)) }
+        $at = 3, 10, 16, 24, 32, 40, 50, 60, 70, 80, 90, 100, 110, 120, 135, 150
+        $moments = @('-100 3 W1') + @(for ($i = 0; $i -lt $at.Count; $i++) { '{0} {1} W{2}' -f $at[$i], $(if ($i + 1 -lt $at.Count) { $at[$i + 1] } else { 99999 }), (1 + $i % 3) })  # without a gap: BotFilm does not find its camera again once it is off (Camera.main)
         [System.IO.File]::WriteAllLines($list, [string[]]$moments)
         $arguments = @('-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720', '-botFilm', ('"' + (Join-Path $folder 'film') + '"'), '-botFilmList', ('"' + $list + '"'), '-botMatch', 'pawnrush', '-botMatches', '1',
             '-botSeed', $Seed, '-botTeamSize', '6', '-botBrain', 'route', '-botHostBench', '300', '-botMaxMatchSeconds', '900', '-botWayPartial', '-botRecord', '0', '-noPlayRecord', '-botOnlineSize', '-botPilot', 'early_1-5', '-botFrame', '60',
@@ -360,7 +360,7 @@ switch ($Run) {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $zip = [System.IO.Compression.ZipFile]::Open($send, [System.IO.Compression.ZipArchiveMode]::Create)
         try {
-            foreach ($f in @($pictures | Where-Object { $_.Name -match '_00001\.jpg$' }) + @(Get-ChildItem -LiteralPath $folder -File | Where-Object { $_.Extension -in '.txt', '.json', '.log' }) + @(Get-ChildItem -LiteralPath (Join-Path $folder 'film') -Filter '*.txt')) {
+            foreach ($f in @($pictures | Where-Object { $_.Name -match '_00(001|120)\.jpg$' }) + @(Get-ChildItem -LiteralPath $folder -File | Where-Object { $_.Extension -in '.txt', '.json', '.log' }) + @(Get-ChildItem -LiteralPath (Join-Path $folder 'film') -Filter '*.txt')) {
                 [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, $(if ($f.DirectoryName -eq $folder) { $f.Name } else { 'film_' + $f.Name })) | Out-Null
             }
         } finally { $zip.Dispose() }
