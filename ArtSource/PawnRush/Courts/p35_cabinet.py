@@ -165,7 +165,7 @@ class Cabinet(W.Passage):
             F = facing(way, z)
             t = np.arange(28) * 2 * math.pi / 28
             r = .6 * (1 + .035 * np.sin(7 * t))
-            W.plate(q, F, np.stack([np.cos(t) * r, np.sin(t) * r + 6.72], -1), .14, .0, RED, chamfer=.05)
+            W.plate(q, F, np.stack([np.cos(t) * r, np.sin(t) * r + 6.72], -1), .14, .0, RED, chamfer=.05, rear=True)       # (it hangs below the beam)
             W.disc_plate(q, F, 0., 6.72, .40, .45, .165, .13, RED, n=30)
             W.P.crown_flat(q, F, 0., 6.5, .52, .14, RED)
             for a in (-1, 1):

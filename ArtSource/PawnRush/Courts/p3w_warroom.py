@@ -124,6 +124,7 @@ class WarRoom(W.Passage):
         """Pale boards on teal beams with brass shoes and rivets, as the war room's."""
         q = self.q
         q.panel(facing("down", HIGH), -6.1, 6.1, BOARD1, END, STONE, cut=2.)
+        q.box(-6.02, 6.02, HIGH - .05, HIGH + .12, END - .08, END + .06, TEAL, .015, skip="tlr")          # its last edge, up against the stones over the door
         for z in (44.0, 45.3):
             q.box(-6.05, 6.05, HIGH - .46, HIGH + .02, z - .17, z + .17, TEAL, .03, skip="tlr")
             for x in (-5.7, -2., 2., 5.7):

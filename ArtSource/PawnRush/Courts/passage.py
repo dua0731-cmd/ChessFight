@@ -57,8 +57,9 @@ def ears(p):
     return out
 
 
-def plate(q, F, poly, front, back, mat, chamfer=.0):
-    """A flat piece cut to any outline, its front at `front`, its sides down to `back`; an edge worn over `chamfer`."""
+def plate(q, F, poly, front, back, mat, chamfer=.0, rear=False):
+    """A flat piece cut to any outline, its front at `front`, its sides down to `back`; an edge worn over `chamfer`.
+    rear: one sees it from behind too."""
     p = np.asarray(poly, float)
     if sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p))) < 0:
         p = p[::-1]
@@ -77,6 +78,8 @@ def plate(q, F, poly, front, back, mat, chamfer=.0):
     out = away[:, :1] * F.u + away[:, 1:] * F.v
     j = (np.arange(n) + 1) % n
     q.faces(np.stack([B, B[j], M[j], M], 1), mat, out=out)
+    if rear:
+        q.faces([[B[i] for i in t] for t in ears(p)], mat, out=-F.w)
     if top is not p:
         q.faces(np.stack([M, M[j], T[j], T], 1), mat, out=norm(out + F.w))
 

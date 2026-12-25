@@ -74,7 +74,7 @@ class Wardrobe(W.Passage):
     def hatbox(self, p, r, h, mat, lid):
         q = self.q
         q.lathe(p[0], p[2], [(r, 0), (r, h * .72)], mat, y=p[1], n=18)
-        q.lathe(p[0], p[2], [(r + .02, h * .7), (r + .02, h), (0., h + .01)], lid, y=p[1], n=18)
+        q.lathe(p[0], p[2], [(r * .97, h * .7), (r + .02, h * .7), (r + .02, h), (0., h + .01)], lid, y=p[1], n=18)
         q.lathe(p[0], p[2], [(r + .024, h * .70), (r + .03, h * .75), (r + .024, h * .8)], BRASS, y=p[1], n=18)
 
     # ------------------------------------------------------------------------------------------------ the niches
@@ -205,6 +205,7 @@ class Wardrobe(W.Passage):
             E = G[:, :2] + (0, 0, z)
             E = np.stack([E[:, 0], E[:, 0] * .55 + E[:, 1] * .45 + (0, 0, z * .2)], 1)
             q.grid(E, BRASS, out=(0, 0, 1 if z > 0 else -1))
+        q.grid(np.stack([G[:, 0] - (0, 0, .016), G[:, 0] + (0, 0, .016)], 1), BRASS, out=(-a, -.3, 0))          # and across, or one looks in between its two sides
         t = np.arange(16) * 2 * math.pi / 16
         q.tube(np.stack([a * (5.47 + .2 * np.cos(t)), np.full(16, tie) + .03 * np.cos(t), BOARD1 + .02 + .14 * np.sin(t)], -1), .045, BRASS, n=6, closed=True)
         for i in (-1, 1):
