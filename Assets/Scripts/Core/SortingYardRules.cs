@@ -131,7 +131,7 @@ namespace ChessFight.Network
         // R1175: five gateways in a wall of crates across the yard, a chest stamping in each: held over it, dropped, lying in it
         // as a plug, hoisted. Each gateway's beat runs BerthShare of a round behind the one to its west, so its neighbours are
         // never down together and the open one moves.
-        public const double BerthZ = 151.0, BerthPitch = 9.0, BerthOpening = 3.6, BerthHang = 3.0, BerthRadius = 3.2, BerthShare = .4;
+        public const double BerthZ = 151.4, BerthPitch = 9.0, BerthOpening = 3.6, BerthHang = 3.0, BerthRadius = 3.2, BerthShare = .4;
         public const int Berths = 5;
         public const double BerthCarry = .2, BerthHold = 1.0, BerthFall = .4, BerthSit = .7, BerthHoist = 1.1;
 
