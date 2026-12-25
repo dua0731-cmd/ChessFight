@@ -1,4 +1,4 @@
-# The Royal Chapel v8 (2026-12-25, R1131): off a shell of the font's wide ring once bubbles come up round it - how much of the time a dish of the
+# The Royal Chapel v8 (2026-12-25, R1186): off a shell of the font's wide ring once bubbles come up round it - how much of the time a dish of the
 # middle ring can be reached, and how often one comes within the warning. Behind RoyalChapelRules.Font's SinkWarn. A sum, nobody played it.
 # Run: python -B chapel_fountain_leave.py. It says:
 #   at a run     open 18 % of the time, nine of ten within 1.6 s: half of them get off within a warning of 1.2 s, all within 2.4 s

@@ -5,7 +5,7 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ③ The slope of votive candles and the nave's floor (R1131; v3 12-23: down across the nave to the north-west, in a frame
+    // ③ The slope of votive candles and the nave's floor (R1186; v3 12-23: down across the nave to the north-west, in a frame
     // turned with it; v5 12-24: no drips and wicks over it any more, but a pinball table): the chute from the porch to the nave, one
     // pierced sheet whose wax runs (ChapelWaxFlow), between walls ChuteSide tall; in its sockets the glasses that throw whoever
     // touches them (ChapelVotives), two sockets open; at its foot the open floor before the organ, low walls round it, and the

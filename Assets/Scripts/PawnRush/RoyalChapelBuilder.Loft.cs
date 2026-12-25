@@ -5,7 +5,7 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ② The chapel's three doors and the porch behind them (R1131; v8 12-25: the three drums stand right behind the chapel's front, as
+    // ② The chapel's three doors and the porch behind them (R1186; v8 12-25: the three drums stand right behind the chapel's front, as
     // its doors: Facade in .Font.cs): the screen between the drums at ScreenZ, the porch behind it, LoftY up, to the wax chute's
     // mouth, which turns to the north-west with it; over each door the water works that turn it.
     public static partial class RoyalChapelBuilder

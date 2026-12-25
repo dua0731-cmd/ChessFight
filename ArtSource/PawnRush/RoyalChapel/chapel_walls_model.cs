@@ -1,4 +1,4 @@
-// The Royal Chapel, 2026-12-25 (R1131 v9): the font as built (RoyalChapelRules.Font.cs: two walls of water, a whirl that turns back), what it takes to
+// The Royal Chapel, 2026-12-25 (R1186 v9): the font as built (RoyalChapelRules.Font.cs: two walls of water, a whirl that turns back), what it takes to
 // get over it: the soonest anybody could be on a landing, by which rings, east or west, and somebody who misses one leap in eight; and what the
 // numbers of the rule promise (no jump of a dish, its rate, when it next turns). Compile with every source under Assets/Scripts/Core and
 // Assets/Prototype/PawnRush/Scripts/Core (mono csc.exe -langversion:latest -optimize), then run. Not built by Unity; no jostling in it.

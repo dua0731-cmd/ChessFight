@@ -7,7 +7,7 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // The Royal Chapel (왕실 예배당), late obstacle draft 3-6 (R1131), built from code. v3 (12-23): the structure the user chose
+    // The Royal Chapel (왕실 예배당), late obstacle draft 3-6 (R1186), built from code. v3 (12-23): the structure the user chose
     // of three proposed round their own two courses ("가안으로", Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md 3;
     // PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md); v4 (12-23): the organ in two acts and the censers ("그렇게 지어보고"), and the whole
     // chapel dressed, no longer grey; v5 (12-24): the votive candles' pinball table, the organ's keyboards and the censers' cradle

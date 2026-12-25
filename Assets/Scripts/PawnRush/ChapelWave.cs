@@ -6,7 +6,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // The great stone jar over the head of one of the two stairs and its waves of clear water (물 층계, R1131 v8, 12-25; v6 and v7 of 12-24
+    // The great stone jar over the head of one of the two stairs and its waves of clear water (물 층계, R1186 v8, 12-25; v6 and v7 of 12-24
     // had a giant candle there and hot wax). All of it is the shared clock's and the seed's (RoyalChapelRules.Stair), so nothing is sent.
     //   What one sees   a spout fills the jar, the full jar tips in its yoke, the water falls over its lip, and as it reaches the
     //                   steps the wave sets off: just as high at each place as the rule has it at this moment, so it goes over the

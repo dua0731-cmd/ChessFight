@@ -4,7 +4,7 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ⑦ The altar (R1131; v3 12-23: on the crossing's far side, its middle at AltarX): the altar's foot with an apron out to
+    // ⑦ The altar (R1186; v3 12-23: on the crossing's far side, its middle at AltarX): the altar's foot with an apron out to
     // where the censers come in, square to their way (CP9), the altar steps up to the exit platform between balustrades, the crown arch over the platform, the gate in
     // the north wall (Shell); either side of the steps a tall altar candlestick on its plinth (in place of the spec's bishop
     // statues: no chess piece's shape - the upper palace shows no pieces standing about). Built about its own middle line.

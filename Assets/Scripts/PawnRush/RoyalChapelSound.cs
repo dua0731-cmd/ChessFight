@@ -5,7 +5,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // What the chapel's courses sound like (R1131 v5, v6; v8, 12-25: water, the doors, the swinging censers): their rules speak of it
+    // What the chapel's courses sound like (R1186 v5, v6; v8, 12-25: water, the doors, the swinging censers): their rules speak of it
     // ("the key that sounds comes down"), an organ that plays by itself without a sound would be read as moving boxes
     // again, and whoever crouches behind a shell hears the next wave rather than sees it. The rest of the chapel has no sounds yet.
     //   the font         (v9) its two walls of water, always; a deep bell as the whirl is about to turn back

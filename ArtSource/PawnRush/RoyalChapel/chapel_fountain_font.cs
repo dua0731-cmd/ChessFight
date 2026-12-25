@@ -1,4 +1,4 @@
-// The Royal Chapel, 2026-12-25 (R1131, proposal 3.16): the font with a third ring round it, against the font as it stands. The soonest
+// The Royal Chapel, 2026-12-25 (R1186, proposal 3.16): the font with a third ring round it, against the font as it stands. The soonest
 // anybody could be on a landing, found over the game's own dishes (RoyalChapelRules). Compile it with every source under Assets/Scripts/Core and
 // Assets/Prototype/PawnRush/Scripts/Core (Unity's MonoBleedingEdge: mono csc.exe -langversion:latest), then run it. Not built by Unity.
 // The sources of that day (commit 54030743): since v8 the rules have the third ring themselves, and their DishCount is 30.

@@ -1,4 +1,4 @@
-"""The Royal Chapel, 2026-12-24: the numbers behind the ideas for the baptistery's way up (R1131, proposal 3.15).
+"""The Royal Chapel, 2026-12-24: the numbers behind the ideas for the baptistery's way up (R1186, proposal 3.15).
 
     python chapel_stair_ideas_model.py [numbers.txt]
 

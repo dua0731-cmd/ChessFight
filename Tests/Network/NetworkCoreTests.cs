@@ -8965,7 +8965,7 @@ public static class NetworkCoreTests
                 finally { System.Threading.Thread.CurrentThread.CurrentCulture = ci; }
                 Check(PlayRecordFiles.Quote("구간 \"A\"\n\\") == "\"구간 \\\"A\\\"\\n\\\\\"" && PlayRecordFiles.Quote(null) == "null" && PlayRecordFiles.Quote("\u0001") == "\"\\u0001\"", "JSON strings");
             });
-            Test("Royal chapel layout (R1131 v5, 12-24: the structure the user chose, \"가안으로\", round their own two courses - the font's whirlpool and the rose window's bridge of light -, with the three they chose on 12-24, \"권장안으로 지어\", and v8's fountain court, \"이대로 지어\"): the font's hops, its rim, the two stairs and the jet's way up; the doors; the chute down across the nave; the organ's three keyboards, its ledge and its trumpets; the bridge of light back over it all; the censers over the crossing; the altar steps; every floor a pawn walks, every hop one it can make, every drop one it cannot leap", () => {
+            Test("Royal chapel layout (R1186 v5, 12-24: the structure the user chose, \"가안으로\", round their own two courses - the font's whirlpool and the rose window's bridge of light -, with the three they chose on 12-24, \"권장안으로 지어\", and v8's fountain court, \"이대로 지어\"): the font's hops, its rim, the two stairs and the jet's way up; the doors; the chute down across the nave; the organ's three keyboards, its ledge and its trumpets; the bridge of light back over it all; the censers over the crossing; the altar steps; every floor a pawn walks, every hop one it can make, every drop one it cannot leap", () => {
                 // ① the font
                 double RingGap(double r, int n) => 2 * r * Math.Sin(Math.PI / n) - 2 * RC.DishR;
                 double board = RC.FontZ - RC.BalconyZ1 - RC.WideR - RC.DishR, land = RC.LandingIn - RC.WideR - RC.DishR, wide = RC.WideR - RC.OuterR - 2 * RC.DishR, rings = RC.OuterR - RC.InnerR - 2 * RC.DishR, basin = RC.InnerR - RC.DishR - RC.BasinR;
@@ -9162,7 +9162,7 @@ public static class NetworkCoreTests
                 Check(routeLong > 200 && routeLong < 270, "the way is " + routeLong.ToString("0") + " m (the skill: 200 - 300 m and the climbs)");
                 Check(RC.RouteX[0] == RC.EntryX && RC.RouteZ[0] == 0 && RC.RouteX[RC.RouteX.Length - 1] == RC.ExitX && RC.RouteZ[RC.RouteZ.Length - 1] == RC.ExitZ && RC.RouteY[RC.RouteY.Length - 1] == RC.ExitY, "the route from the entry to the exit");
             });
-            Test("Royal chapel's font (R1131 v3, the user's 세례반 소용돌이, harder as they asked on 12-23): two rings of dishes turning against each other and changing places by a timetable from the seed, alike on every PC, no two ever touching; round them a third of shells (v8, 12-25), all of it running back every 8 to 12 s (v9), and two walls of water between the entry and the landings that only the inner ring goes round; a dish leans to two riders' weight and its edge turns slippery, the lean in a byte; five lives send the angel's jet up", () => {
+            Test("Royal chapel's font (R1186 v3, the user's 세례반 소용돌이, harder as they asked on 12-23): two rings of dishes turning against each other and changing places by a timetable from the seed, alike on every PC, no two ever touching; round them a third of shells (v8, 12-25), all of it running back every 8 to 12 s (v9), and two walls of water between the entry and the landings that only the inner ring goes round; a dish leans to two riders' weight and its edge turns slippery, the lean in a byte; five lives send the angel's jet up", () => {
                 double t0 = 1.79e9 + 123.456;
                 Check(RC.DishCount == 30 && RC.RingDishes == 15 && RC.OuterCount == 10 && RC.InnerCount == 5 && RC.WideCount == 15, "five dishes in, ten round them, fifteen shells round those");
                 Check(360 / RC.InnerTurn > 2 * 360 / RC.OuterTurn, "the inner ring goes round more than twice as fast as the outer one");
@@ -9339,7 +9339,7 @@ public static class NetworkCoreTests
                     Check(Enumerable.Range(0, RC.JetSouls).Count(k => RC.SoulCue(k, RC.JetRest, souls) == RC.Cue.Go) == Math.Min(souls, RC.JetSouls) && Enumerable.Range(0, RC.JetSouls).All(k => RC.SoulCue(k, RC.JetRising, souls) == RC.Cue.Warn),
                           "a candle a life, all of them blinking as it rises");
             });
-            Test("Royal chapel's waves (R1131 v6, 12-24, \"촛농 물결로\"; v7, \"높은 파도로 바꿔\"; v8, 12-25: of water, down two stairs): five shells up each stair, by the wall and by the water in turn; every period one wave down the whole of it, alike on every PC, over any jump and over every shell; dry under it in each shell's hollow for two and a third, wet everywhere else; one shell a wave at a run, two at a sprint only, three never; whom it takes it carries down round the shells and lets go short of the landing", () => {
+            Test("Royal chapel's waves (R1186 v6, 12-24, \"촛농 물결로\"; v7, \"높은 파도로 바꿔\"; v8, 12-25: of water, down two stairs): five shells up each stair, by the wall and by the water in turn; every period one wave down the whole of it, alike on every PC, over any jump and over every shell; dry under it in each shell's hollow for two and a third, wet everywhere else; one shell a wave at a run, two at a sprint only, three never; whom it takes it carries down round the shells and lets go short of the landing", () => {
                 double t0 = 1.79e9 + 77.125;
                 Check(RC.StairLong > 19 && RC.StairLong < 19.1 && RC.StairLong - RC.WaveS0 > 1.5 && Math.Abs(RC.StairS(RC.StairAngle(7.3)) - 7.3) < 1e-9 && Math.Abs(RC.StairAngle(0) - RC.StairA0) < 1e-9 && Math.Abs(RC.StairAngle(RC.StairLong) - RC.StairA1) < 1e-9, "a place on the stair");
                 Check(RC.LandingY + RC.JumpRise + .3 < RC.RimY && RC.RailTall > RC.JumpRise + .3, "nobody jumps from the steps onto the balustrade, nor from the landing onto the rim");
@@ -9543,7 +9543,7 @@ public static class NetworkCoreTests
                     Check(RC.JarTips(since) > -1e-9 && RC.JarTips(since) <= 1 + 1e-9 && RC.JarFull(since) >= 0 && RC.JarFull(since) <= 1 && Math.Abs(RC.JarTips(since) - RC.JarTips(RC.Wrap(since + .02, RC.WavePeriod))) < .12 && Math.Abs(RC.JarFull(since) - RC.JarFull(RC.Wrap(since + .02, RC.WavePeriod))) < .12, "it tips and fills without a jump: " + since);
                 Check(RC.WaveS0 / RC.WaveSpeed + RC.WaveFilm / RC.WaveSpeed < RC.WavePeriod, "one wave at a time on the stair");
             });
-            Test("Royal chapel's bridge of light (R1131 v3, the user's 회전 장미창 빛다리): the window's light on the lattice, four shutter patterns and the way they turn from the seed; a pane holds while lit and CrackSeconds into the shadow; whoever reads the window gets over at a run whenever he starts, with every pattern", () => {
+            Test("Royal chapel's bridge of light (R1186 v3, the user's 회전 장미창 빛다리): the window's light on the lattice, four shutter patterns and the way they turn from the seed; a pane holds while lit and CrackSeconds into the shadow; whoever reads the window gets over at a run whenever he starts, with every pattern", () => {
                 RC.WindowToBridge(1.5, -4, out double s0, out double d0);
                 RC.BridgeToWindow(s0, d0, out double u0, out double v0);
                 Check(Math.Abs(u0 - 1.5) < 1e-9 && Math.Abs(v0 + 4) < 1e-9, "the sun's way from the window to the bridge and back");
@@ -9610,7 +9610,7 @@ public static class NetworkCoreTests
                         Check(s >= RC.LightLong, "and gets over");
                     }
             });
-            Test("Royal chapel's votive candles (R1131 v5, 12-24, \"권장안으로 지어\"): six rows of glasses on the wax, each before a gap of the row above it, so that nobody slides down in a line; a glass throws to the side it was touched on, never against the wall; two sockets empty by the seed, and round them always a way down", () => {
+            Test("Royal chapel's votive candles (R1186 v5, 12-24, \"권장안으로 지어\"): six rows of glasses on the wax, each before a gap of the row above it, so that nobody slides down in a line; a glass throws to the side it was touched on, never against the wall; two sockets empty by the seed, and round them always a way down", () => {
                 Check(RC.VotiveRow.Length == RC.VotiveCount && RC.VotiveU.Length == RC.VotiveCount && RC.VotiveW.Length == RC.VotiveCount && RC.VotiveRow.Distinct().Count() == RC.VotiveRows, "every glass its place");
                 Check(RC.VotiveW[0] > 3 && RC.ChuteLong - RC.VotiveW[RC.VotiveCount - 1] > RC.SocketRadius + 2, "room to see them before the first row, room to stand up behind the last");
                 for (int i = 0; i < RC.VotiveCount; i++)
@@ -9683,7 +9683,7 @@ public static class NetworkCoreTests
                 Check(RC.VotiveClear(1, 0, 0, 0, 99, out int glass) < RC.VotiveW[1] && glass == RC.MeetsGlass && Math.Abs(RC.VotiveClear(1, 0, 0, 0, 2, out int none) - 2) < 1e-9 && none == RC.MeetsNothing
                       && RC.VotiveClear(1, 4, 1, 80, 99, out int wall) < 1 && wall == RC.MeetsWall, "what lies ahead: a glass, nothing, the wall");
             });
-            Test("Royal chapel's doors (R1131 v8, 12-25, \"3개나 만들었냐고 물어보면 달리 할 말이 없다고 느껴져\"): one of the three turns at a time, left, middle, right, middle, all from the clock and the seed; its lamp says so, the next one's too; what is sent, the dishes' leans and the jet, is 32 bytes", () => {
+            Test("Royal chapel's doors (R1186 v8, 12-25, \"3개나 만들었냐고 물어보면 달리 할 말이 없다고 느껴져\"): one of the three turns at a time, left, middle, right, middle, all from the clock and the seed; its lamp says so, the next one's too; what is sent, the dishes' leans and the jet, is 32 bytes", () => {
                 double t0 = 1.79e9 + 87.654;
                 Check(RC.DoorEvery > RC.DrumTurnSeconds + 1 && RC.DoorRound == 4 * RC.DoorEvery && Enumerable.Range(0, 8).Select(g => RC.DoorOf(g)).SequenceEqual(new[] { 0, 1, 2, 1, 0, 1, 2, 1 }) && RC.DoorOf(-1) == 1 && RC.DoorOf(-2) == 2, "left, middle, right, middle, a second to walk in between two");
                 Check(Enumerable.Range(1, 60).Select(seed => { long go = RC.DoorGo(t0, seed, out double into); return Math.Round(go + into, 2); }).Distinct().Count() > 40, "the seed sets the beat's start");
@@ -9718,7 +9718,7 @@ public static class NetworkCoreTests
                 Check(RC.JetWarn < 255 * RC.NetStep && RC.NetBytes == 32, "every dish's lean its byte, the jet two: 32 in all");
                 Check(Math.Abs(RC.CodeSince(RC.SinceCode(1.234)) - 1.22) < 1e-9 && RC.SinceCode(99) == 255 && RC.SinceCode(-1) == 0, "the time since in a byte");
             });
-            Test("Royal chapel's organ and censers (R1131 v5, 12-24, \"권장안으로 지어\"): on every keyboard one key sounds at a time, the next one glowing before it, never far off, and whoever follows them is up in some nine seconds; four scores for the trumpets, each passable for whoever looks; the censers (v8, 12-25, \"크로스 되는 순간에\") swinging from side to side, one pair after the other drawing level; all from the clock and the seed", () => {
+            Test("Royal chapel's organ and censers (R1186 v5, 12-24, \"권장안으로 지어\"): on every keyboard one key sounds at a time, the next one glowing before it, never far off, and whoever follows them is up in some nine seconds; four scores for the trumpets, each passable for whoever looks; the censers (v8, 12-25, \"크로스 되는 순간에\") swinging from side to side, one pair after the other drawing level; all from the clock and the seed", () => {
                 double t0 = 1.79e9 + 321.654;
                 // act 1: a key's way down and up
                 for (int board = 0; board < RC.KeyboardCount; board++)

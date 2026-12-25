@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // Meshes for the Royal Chapel's shapes that are neither boxes nor cylinders (R1131 v3): a convex slab on the plan whose top
+    // Meshes for the Royal Chapel's shapes that are neither boxes nor cylinders (R1186 v3): a convex slab on the plan whose top
     // may lean (the stair's wedges, the font's rim, the galleries' corners), a flat piece of a ring (the rose window's
     // shutters, the wax round a dish), a star-shaped sheet (the water), flat ribbons (the whirl's marks) and a sheet pierced by
     // round sockets (v5: the chute of the votive candles). On the plan a point is (x, z). Every face has its own corners, so the

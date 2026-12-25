@@ -3,7 +3,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.Network
 {
-    // The bridge of light, for whoever reads the window perfectly (R1131 v3, 12-23): for a shutter pattern and a way of
+    // The bridge of light, for whoever reads the window perfectly (R1186 v3, 12-23): for a shutter pattern and a way of
     // turning, from every place on the bridge at every moment of the wheel, how long it still takes to the east gallery at a
     // given speed without a jump, and where to step next. The checks use it: the Core tests that every pattern can be crossed
     // whenever one starts, the bot test for its bots' way over (a hand-written follower of the light fell every time).

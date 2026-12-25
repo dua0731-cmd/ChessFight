@@ -5,7 +5,7 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // The two stairs after the font (물 층계, R1131 v8, 12-25: clear water where v6 and v7 had wax, and one on either side; what it does and
+    // The two stairs after the font (물 층계, R1186 v8, 12-25: clear water where v6 and v7 had wax, and one on either side; what it does and
     // why: RoyalChapelRules.Stair, who moves the water: ChapelWave). What a pawn walks on is wedges on the slope, never drawn; what one
     // sees is steps whose noses lie on it. Towards the pool a balustrade nobody gets over. On the stair five giant scallops on edge, each
     // a small object of its own (the follow camera's round window then takes it out of the way whole), and in the lee of each the dry place

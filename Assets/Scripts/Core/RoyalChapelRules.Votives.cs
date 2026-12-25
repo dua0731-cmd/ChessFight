@@ -2,7 +2,7 @@ using System;
 
 namespace ChessFight.Network
 {
-    // ③ The votive candles (R1131 v5, 12-24): the wax chute as a pinball table. The user on v4: whoever dives down the chute is
+    // ③ The votive candles (R1186 v5, 12-24): the wax chute as a pinball table. The user on v4: whoever dives down the chute is
     // through it in a moment, so the wax drips over it might as well not have been there ("있으나 없으나 필요가 없거든"), but the
     // sliding must stay free; of what was proposed (3.14) they chose this ("권장안으로 지어"). The chute is the great stand people
     // set their votive candles on: sockets in rows across it, and in most of them a candle in a glass as tall as a pawn.

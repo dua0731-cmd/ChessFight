@@ -1,30 +1,30 @@
-# 3-6 왕실 예배당 — 제안 (R1131)
+# 3-6 왕실 예배당 — 제안 (R1186)
 
 후반 장애물 칸(코스 3, 윗궁)의 새 구간. 레벨 디자인 스킬(`.claude/skills/pawn-rush-section-design`)의 순서(구조 → 장치 → 설계서 → 회색 상자)를 따르되, 사용자가 컨셉 문서와 레벨 디자인을 한 번에 청해 구조(1절)와 장치(2절)를 함께 낸다 — 구조를 바꾸시면 2절을 그 구조에 다시 맞춘다. 아래 절은 최신이 위. 장소별 4분 문서([`PAWN_RUSH_PLACES_4MIN.md`](PAWN_RUSH_PLACES_4MIN.md), 사용자가 첨부한 원문의 사본)에는 예배당이 없어 번호는 후반 칸의 다음 번호(3-6)로 잡았고, 프리팹 이름(`Late_3-6_RoyalChapel` 예정)은 회색 상자 단계에서 `Assets/Prefabs/PawnRushSections/`를 보고 정한다.
 
 > **상태 (2026-12-23): 3절 「다시 짜기」에서 사용자가 구조 가를 골랐고("가안으로"), 그대로 [회색 상자 v3](PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md)로 지었다.** 해 본 뒤 오르간과 종탑을 바꾸자는 말(3.13)에는 권한 묶음을 골라 12-24에 v4로 지었다. **12-24 v4를 해 본 뒤 촛농 미끄럼길 · 오르간 1막 · 향로를 다시 생각해 달라고 하셔서 아이디어를 냈고(3.14), 같은 날 "권장안으로 지어"로 v5를 지었다.** **v5를 열어 본 뒤에는 세례반 다음 오르막을 더 길고 어렵게, 다른 규칙으로 바꾸고 싶다고 하셔서 아이디어를 냈고(3.15), 같은 날 "촛농 물결로"로 v6를 지었다.** **12-25 v7을 해 본 뒤에는 촛농 대신 맑은 물의 분수 안뜰로, 드럼이 셋인 까닭이 있게, 향로는 좌우로 크로스하게 다시 기획해 달라고 하셔서 기획을 냈고(3.16), 같은 날 "이대로 지어"로 v8을 지었다.** 사용자가 새 코스 둘(세례반 소용돌이 · 장미창 빛다리)을 주며 구조를 다시 짜 달라고 했다. 아래 0 ~ 2절(12-21)은 12-22 사용자 명세서 v1.0으로 지은 [회색 상자](PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md)가 대신해 참고만 한다.
 >
-> **0 ~ 2절의 상태: 사용자 선택 대기였음 (R1131 · 2026-12-21).** 구조 · 장치 · 길 늘리기를 골라 주셔야 설계서로 간다. 회색 상자 없음 — 정지 그림과 손계산 · 흐름 모델이고, 아무도 달려 보지 않았다.
+> **0 ~ 2절의 상태: 사용자 선택 대기였음 (R1186 · 2026-12-21).** 구조 · 장치 · 길 늘리기를 골라 주셔야 설계서로 간다. 회색 상자 없음 — 정지 그림과 손계산 · 흐름 모델이고, 아무도 달려 보지 않았다.
 
 사용자(12-21): 후반(윗궁)에 어울리는 새 맵 후보 가운데 "…왕실 예배당 정도를 빼고는 거울의 방이나 자동 인형 진열실, 이런 거는 별로…" → 왕실 예배당. 그리고 "왕실 예배당을 장애물 구역으로 구현하려고 할 때, 그 맵의 컨셉에 대한 문서를 만들어볼래? 기존 맵들과 플레이 방식이나 공간디자인이 너무 겹치지 않는 선에서 만들어주면 좋겠어. 그리고 폰러시 게임 방식에 맞게 플레이어들간의 몸싸움과 방해공작을 포함한 재미있는 장면이 연출 될 수 있도록 고려한 레벨디자인을 진행해줘."
 
-![컨셉 스케치 — 배치 · 단면 · 장면 열 가지](Mockups/R1131_RoyalChapel_Concept.svg)
+![컨셉 스케치 — 배치 · 단면 · 장면 열 가지](Mockups/R1186_RoyalChapel_Concept.svg)
 
-![구조 세 안](Mockups/R1131_RoyalChapel_Options.svg)
+![구조 세 안](Mockups/R1186_RoyalChapel_Options.svg)
 
 구간별 컨셉 아트 프롬프트(전체 + 여섯 구간, 12-21): [`ArtSource/PawnRush/RoyalChapel/CONCEPT_PROMPTS_SECTIONS.md`](../../ArtSource/PawnRush/RoyalChapel/CONCEPT_PROMPTS_SECTIONS.md).
 
 숫자의 자료: `ArtSource/PawnRush/RoyalChapel/chapel_options.json`(구조 세 안 → `.claude/skills/pawn-rush-section-design/scripts/structure_sheet.py`) · `chapel_concept_sketch.py`(비트 · 시간 · 따라붙는 구간 · 흐름 모델 · 컨셉 그림을 한 곳에, 길은 json의 안 A를 읽는다) → 셈한 값 `chapel_concept_numbers.txt`. 움직임 숫자는 스킬의 `references/numbers.md`(2026-12-21)를 썼다.
 
-## 3. 다시 짜기 — 세례반 소용돌이와 장미창 빛다리를 넣은 새 예배당 (R1131 · 2026-12-23 · 사용자가 구조 가를 고름)
+## 3. 다시 짜기 — 세례반 소용돌이와 장미창 빛다리를 넣은 새 예배당 (R1186 · 2026-12-23 · 사용자가 구조 가를 고름)
 
 > **상태: 사용자가 구조 가를 골랐다("가안으로", 12-23).** 창의 자리와 뺄 것에는 답이 없어 권장대로 지었다(바꾸라면 바꾼다). 지은 맵과 이 절이 다른 곳은 [회색 상자 기록 v3](PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md)에 적었다 — 아래 글과 그림은 짓기 전 제안 그대로다(숫자는 그림 · 손계산 · 모형).
 
 사용자(12-23): "내가 첨부한 이미지랑 아래의 프롬프트대로 예배당 내에 추가적인 코스들을 구현하고 싶어. 해당 코스들을 추가하려고 할 때, 현재 만들어져 있는 예배당의 구조와는 어울리지 않다고 생각해. 그래서 예배당의 구조를 뜯어고치려고 하고 그 과정에서 현재 구현되어 있는 코스 중에 계속 사용할 것 or 제거(교체)할 것을 나누어서 새로운 예배당 구조를 만들고 싶어. 어떤 전개의 맵을 만들면 좋을지 우리 폰러시 게임 모드 컨셉의 윗궁(난이도 높음) 맵임을 고려하여 생각해봐." — 함께 주신 두 코스의 글과 그림은 3.11.
 
-![권장안 가 — 배치 · 옆모습 · 남길 것과 뺄 것 · 흐름 · 새 두 코스](Mockups/R1131_RoyalChapel_Restructure.svg)
+![권장안 가 — 배치 · 옆모습 · 남길 것과 뺄 것 · 흐름 · 새 두 코스](Mockups/R1186_RoyalChapel_Restructure.svg)
 
-![구조 세 안](Mockups/R1131_RoyalChapel_Restructure_Options.svg)
+![구조 세 안](Mockups/R1186_RoyalChapel_Restructure_Options.svg)
 
 숫자의 자료: `ArtSource/PawnRush/RoyalChapel/`의 `chapel_restructure_options.json`(세 안의 길) · `chapel_restructure_model.py`(빛다리 · 접시 · 진짜 종 · 시간 · 흐름) → 셈한 값 `chapel_restructure_numbers.txt`, 권장안 그림 `chapel_restructure_sheets.py`.
 
@@ -207,7 +207,7 @@
 
 **지금 규칙으로 보면 두 말씀이 맞다.** 종탑: 유리막마다 줄 셋에 진짜 하나, 틀린 사람은 뒤로 던져지고, 열린 막은 끝까지 열려 있다 — 둘째 사람부터는 장치 없는 32.5 m 비탈이다. 봇 36명이 여기서 한 번도 떨어지지 않았다. 앞선 사람을 붙잡으려고 넣은 숨은 정답이지만, 셋 중 하나 찍기라 찍는 사람도 뒤따르는 사람도 할 일이 없다. 오르간: 네 줄 가운데 하나씩만 5초에 1초 울고 양 끝은 늘 조용하다. 역시 추락 0.
 
-그림: [R1131_RoyalChapel_V4_Ideas.svg](Mockups/R1131_RoyalChapel_V4_Ideas.svg) (`ArtSource/PawnRush/RoyalChapel/chapel_ideas_v4.py`)
+그림: [R1186_RoyalChapel_V4_Ideas.svg](Mockups/R1186_RoyalChapel_V4_Ideas.svg) (`ArtSource/PawnRush/RoyalChapel/chapel_ideas_v4.py`)
 
 **오르간 — 같은 자리 · 같은 높이(−3 → 7.4 m)에서 두 막으로 (권함)**
 
@@ -239,11 +239,11 @@
 
 **지금 맵으로 보면 세 말씀이 맞다.**
 
-- **③ 촛농 방울:** 미끄러지는 사람에게는 맞아도 아무 일이 없었다. 방울은 맞은 폰을 비틀거리게(`Stagger`) 하는데, 다이빙 중인 폰은 그것을 받지 않는다([PITFALLS 175](../Environment/PITFALLS.md)). 비탈은 다이빙이 제일 빠르고 약 3초면 끝나니, 거의 모두가 그 상태로 지나간다.
+- **③ 촛농 방울:** 미끄러지는 사람에게는 맞아도 아무 일이 없었다. 방울은 맞은 폰을 비틀거리게(`Stagger`) 하는데, 다이빙 중인 폰은 그것을 받지 않는다([PITFALLS 207](../Environment/PITFALLS.md)). 비탈은 다이빙이 제일 빠르고 약 3초면 끝나니, 거의 모두가 그 상태로 지나간다.
 - **④ 오르간 1막:** 나타내려던 것은 오르간의 나무 파이프가 곡에 맞춰 솟고 가라앉는 모습이다. 그런데 진짜 오르간의 파이프는 움직이지 않는다. 지은 것은 소리 나는 입도 없고, 은빛 파이프와도 떨어져 서 있어 붉은 테를 두른 나무 상자 계단으로만 보인다. '실제로 그 물건이 하는 움직임만 장치로'라는 잣대를 스스로 어겼다.
 - **⑥ 향로:** 접시에 얼마든지 서 있어도 잃는 것이 없다. 다음 접시가 가까이 올 때 뛰기만 하면 된다. 모습도 얕은 금빛 접시라 저울로 보인다.
 
-그림: [R1131_RoyalChapel_V5_Ideas.svg](Mockups/R1131_RoyalChapel_V5_Ideas.svg) — 단순한 도형으로 그린 생각 그림이고 게임을 찍은 것이 아니다. 숫자의 자료: `ArtSource/PawnRush/RoyalChapel/`의 `chapel_ideas_v5_model.py` → 셈한 값 `chapel_ideas_v5_numbers.txt`, 그림 `chapel_ideas_v5_scenes.py`(블렌더) · `chapel_ideas_v5.py`(글 · 화살표). **모두 손으로 만든 모형이고 아무도 달려 보지 않았다.**
+그림: [R1186_RoyalChapel_V5_Ideas.svg](Mockups/R1186_RoyalChapel_V5_Ideas.svg) — 단순한 도형으로 그린 생각 그림이고 게임을 찍은 것이 아니다. 숫자의 자료: `ArtSource/PawnRush/RoyalChapel/`의 `chapel_ideas_v5_model.py` → 셈한 값 `chapel_ideas_v5_numbers.txt`, 그림 `chapel_ideas_v5_scenes.py`(블렌더) · `chapel_ideas_v5.py`(글 · 화살표). **모두 손으로 만든 모형이고 아무도 달려 보지 않았다.**
 
 **권하는 셋**
 
@@ -291,7 +291,7 @@
 
 **지금 맵으로 보면 말씀이 맞다.** 오르막은 매끈한 비탈 19.1 m(높이 5.5 m, 16도)뿐이고 막는 것이 하나도 없다. 봇은 8.6초에 오르고 떨어진 적이 없으며, 사람이 질주하면 5.3초다. 천사 분수는 예고 2초와 나는 데 1.8초, 모두 3.8초가 든다. 그래서 분수가 아껴 주는 시간은 봇으로 4.8초, 질주하는 사람에게는 1.5초뿐이다. 다섯이 물에 빠져야 솟는 분수치고 값이 너무 작다.
 
-그림: [R1131_RoyalChapel_Stair_Ideas.svg](Mockups/R1131_RoyalChapel_Stair_Ideas.svg) — 단순한 도형으로 그린 생각 그림이고 게임을 찍은 것이 아니다. 숫자의 자료: `ArtSource/PawnRush/RoyalChapel/`의 `chapel_stair_ideas_model.py` → 셈한 값 `chapel_stair_ideas_numbers.txt`, 그림 `chapel_stair_ideas_scenes.py`(블렌더) · `chapel_stair_ideas.py`(글 · 화살표). **모두 손으로 만든 모형이고 아무도 달려 보지 않았다.**
+그림: [R1186_RoyalChapel_Stair_Ideas.svg](Mockups/R1186_RoyalChapel_Stair_Ideas.svg) — 단순한 도형으로 그린 생각 그림이고 게임을 찍은 것이 아니다. 숫자의 자료: `ArtSource/PawnRush/RoyalChapel/`의 `chapel_stair_ideas_model.py` → 셈한 값 `chapel_stair_ideas_numbers.txt`, 그림 `chapel_stair_ideas_scenes.py`(블렌더) · `chapel_stair_ideas.py`(글 · 화살표). **모두 손으로 만든 모형이고 아무도 달려 보지 않았다.**
 
 **권하는 것 — 가. 촛농 물결 층계**
 
@@ -345,7 +345,7 @@
 
 ('촌농'은 촛농, '세레반'은 세례반, '향로 열암'은 향로 요람으로 읽었다.)
 
-그림: [R1131_RoyalChapel_Fountain_Plan.svg](Mockups/R1131_RoyalChapel_Fountain_Plan.svg) — 위에서 본 생각 그림이고 게임을 찍은 것이 아니다. 숫자의 자료: `ArtSource/PawnRush/RoyalChapel/`의 `chapel_fountain_model.py`(층계 · 문 · 향로)와 `chapel_fountain_font.cs`(고리 셋, 게임의 접시 규칙 위에서 셈) → 셈한 값 `chapel_fountain_numbers.txt`, 그림 `chapel_fountain_sheet.py`. **모두 손으로 만든 모형이고 아무도 달려 보지 않았다.**
+그림: [R1186_RoyalChapel_Fountain_Plan.svg](Mockups/R1186_RoyalChapel_Fountain_Plan.svg) — 위에서 본 생각 그림이고 게임을 찍은 것이 아니다. 숫자의 자료: `ArtSource/PawnRush/RoyalChapel/`의 `chapel_fountain_model.py`(층계 · 문 · 향로)와 `chapel_fountain_font.cs`(고리 셋, 게임의 접시 규칙 위에서 셈) → 셈한 값 `chapel_fountain_numbers.txt`, 그림 `chapel_fountain_sheet.py`. **모두 손으로 만든 모형이고 아무도 달려 보지 않았다.**
 
 **지금 맵의 문제 (말씀을 맵에 대어 본 것)**
 
@@ -405,7 +405,7 @@
 
 > "내가 지금 살펴봤는데 문제점이 뭐냐면 세례반 소용돌이에서 가장 외곽에서 돌고 있는 발판들 중에 아무거나 하나만 타면 그 안쪽에 있는 작은 원형으로 돌고 있는 발판들을 솔직히 굳이 사용하지 않아도 바로 오른쪽이나 왼쪽 통로를 통해서 갈 수가 있거든. 그래서 이 부분을 수정할 방안이 좀 필요할 것 같아. 내가 원하는 건 안쪽에 있는 발판들도 전부 하나씩 건너 뛰어가면서 그 과정에서 컨트롤 실수가 나오기를 바라는데, 지금은 그냥 외곽에 있는 거 하나 아무거나 붙잡고 발판이 하나 사라질 것 같으면 바로 다음 칸에 있는 발판 그냥 하나 점프해서 기다린 다음에 금방 좌측이나 우측으로 도착을 해버려. 그리고 한 번밖에 테스트를 안 해보긴 했지만 내가 테스트를 해보고 있는 기준으로 가장 외곽에 있는 발판들이 반시계 방향으로 계속 도는데, 이러면은 왼쪽 길을 사실 가려고 하는 플레이어는 없어지고 모든 플레이어가 오른쪽 길로만 가려고 할 텐데, 이 부분에서도 해결할 수 있는 방안이 있는지 검토해봐."
 
-그림: [R1131_RoyalChapel_Whirl_Plan.svg](Mockups/R1131_RoyalChapel_Whirl_Plan.svg) — 위에서 본 지금과 바꾼 뒤(생각 그림). 숫자의 자료: `ArtSource/PawnRush/RoyalChapel/chapel_whirl_model.cs`(게임의 접시 규칙 위에서 셈) → `chapel_whirl_numbers.txt`, 그림 `chapel_whirl_sheet.py`. **모형은 혼자 가는 사람만 셈하고(몸싸움 없음) 아무도 달려 보지 않았다.**
+그림: [R1186_RoyalChapel_Whirl_Plan.svg](Mockups/R1186_RoyalChapel_Whirl_Plan.svg) — 위에서 본 지금과 바꾼 뒤(생각 그림). 숫자의 자료: `ArtSource/PawnRush/RoyalChapel/chapel_whirl_model.cs`(게임의 접시 규칙 위에서 셈) → `chapel_whirl_numbers.txt`, 그림 `chapel_whirl_sheet.py`. **모형은 혼자 가는 사람만 셈하고(몸싸움 없음) 아무도 달려 보지 않았다.**
 
 **지금 맵의 문제 (말씀을 맵에 대어 본 것)** — 여섯 자리 × 열두 판, 달려서 뛰는 거리 2.5 m
 
@@ -463,7 +463,7 @@
 9. 드러난 금테 디딤 하나에 줄이 서고 밀친다.
 10. 국왕의 문 앞 마지막 몸싸움 — 국왕석 앞쪽으로 밀리면 18 m 아래.
 
-## 2. 레벨 디자인 제안 (구조 A 위에 · R1131 · 2026-12-21 · 사용자 선택 대기)
+## 2. 레벨 디자인 제안 (구조 A 위에 · R1186 · 2026-12-21 · 사용자 선택 대기)
 
 ### 이 예배당의 규칙
 
@@ -614,7 +614,7 @@
 2. 장치: 위 여섯 비트 그대로 가도 되는가 — 특히 ④ 풀무의 바람 빼기 레버(방해), ⑤ 장난 음전(따라붙는 구간), ② 그림에 실려 오르는 빠른 길을 둘지. 바꿀 비트가 있으면 그 자리의 다른 안을 낸다.
 3. 길 늘리기: 150초를 채우려 회중석 한 블록(예배당 125 m)과 연주대 여섯째 단(국왕석 19.2 m)을 더해도 되는가(140 → 153초).
 
-## 1. 구조 제안 (R1131 · 2026-12-21 · 사용자 선택 대기)
+## 1. 구조 제안 (R1186 · 2026-12-21 · 사용자 선택 대기)
 
 구조가 바뀌면 그 위의 장치 · 설계서 · 회색 상자를 전부 다시 하게 되어, 장애물보다 구조를 먼저 고르시게 한다. 이번에는 장치(2절)를 구조 A 위에 함께 냈다.
 

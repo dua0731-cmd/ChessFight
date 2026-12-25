@@ -1,4 +1,4 @@
-"""The Royal Chapel, 2026-12-24: the fifth round of ideas on cards (R1131, proposal 3.14).
+"""The Royal Chapel, 2026-12-24: the fifth round of ideas on cards (R1186, proposal 3.14).
 
     python chapel_ideas_v5.py <pictures> <out.svg> [<folder for a card each>]
 
@@ -243,6 +243,6 @@ if __name__ == "__main__":            # chapel_stair_ideas.py borrows the drawin
     y = 0
     for i, (_, make) in enumerate(MAKERS):
         y += make(y) + 40
-    FOOT = "2026-12-24 · R1131 제안서 3.14의 그림. 단순한 도형으로 그린 생각 그림이고 게임을 찍은 것이 아니다. 숫자는 손으로 만든 모형의 셈이고 사람이 달려 본 것이 아니다."
+    FOOT = "2026-12-24 · R1186 제안서 3.14의 그림. 단순한 도형으로 그린 생각 그림이고 게임을 찍은 것이 아니다. 숫자는 손으로 만든 모형의 셈이고 사람이 달려 본 것이 아니다."
     text(34, y + 14, FOOT, 24, DIM)
     write(TARGET, y + 50, list(out))

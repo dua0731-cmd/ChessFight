@@ -5,7 +5,7 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ⑥ The censers over the crossing (R1131 v4, 12-23; v8, 12-25: all seven swing from side to side), in the frame of the way over (x to
+    // ⑥ The censers over the crossing (R1186 v4, 12-23; v8, 12-25: all seven swing from side to side), in the frame of the way over (x to
     // its right, z along it, heights the section's): seven great thuribles in a row (ChapelCenser, kinematic bodies: a round plate a pawn
     // stands on; what is seen is a round silver bowl on a gilded foot, embers behind its pierced band and under the grille one stands round,
     // the lid with its crown drawn up the stays to one ring, a chain of links), the beam they hang from, their smoke (ChapelSmoke), and

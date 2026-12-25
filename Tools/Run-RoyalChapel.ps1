@@ -13,7 +13,7 @@
     [int]$PinSeconds = 15,
     [string]$Views = ''
 )
-# R1131: the Royal Chapel's (왕실 예배당) checks on a copy of this project, so the Editor can keep the original open. Brings
+# R1186: the Royal Chapel's (왕실 예배당) checks on a copy of this project, so the Editor can keep the original open. Brings
 # the copy up to date with this folder (robocopy: the first time everything with the Library, later only what changed and
 # never the copy's own Library, nor its UserSettings, the window layout of whoever opens it), then runs one of them in
 # batch mode there with a graphics device (pictures):

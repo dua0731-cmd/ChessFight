@@ -1,4 +1,4 @@
-// The Royal Chapel's one shader (R1131 v4, 12-23, "맵이 조명의 영향을 받지 않고 모든 구간이 어둡지 않게 잘 보이도록"). Every surface
+// The Royal Chapel's one shader (R1186 v4, 12-23, "맵이 조명의 영향을 받지 않고 모든 구간이 어둡지 않게 잘 보이도록"). Every surface
 // of the chapel gives its own colour: no light, shadow, ambient, fog or occlusion is read, so no lamp, sun or roof can darken
 // it. What tells the shapes apart is a fixed, faint shade by which way a face looks (Shade), a little haze with distance, and
 // the round shadow straight under each pawn, drawn from the pawns' places (_ChapelPawns, ChapelPawnShade), not from a light.

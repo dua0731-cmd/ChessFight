@@ -1,4 +1,4 @@
-# 3-6 Royal Chapel - the picture of the recommended restructure (option A, the nave crossed twice as an X; R1131, 2026-12-23).
+# 3-6 Royal Chapel - the picture of the recommended restructure (option A, the nave crossed twice as an X; R1186, 2026-12-23).
 #
 # One sheet: the new plan with every beat's place, coloured by what becomes of the course that is built now (kept, kept but
 # changed, new, removed), the same from the side, the built map with what goes, the pace over time, and the two beats the
@@ -140,7 +140,7 @@ def lattice(place, bold=1.0):
 B(0, 0, W, H, PAPER)
 T(50, 46, "왕실 예배당 다시 짜기 — 권장안 가. 신랑을 X자로", 26, weight="bold")
 T(50, 74, "입구 → ① 세례반 소용돌이 → ② 고해실 회전 드럼 → ③ 촛농 미끄럼길 → ④ 오르간 파이프 벽 → ⑤ 장미창 빛다리 → ⑥ 종탑 · 진짜 종 → ⑦ 제단 → 출구", 15)
-T(50, 97, "설계 그림이다. 숫자는 손계산과 모형에서 나왔고, 아무도 달려 보지 않았다. (R1131 · 2026-12-23)", 12.5, fill=GREY)
+T(50, 97, "설계 그림이다. 숫자는 손계산과 모형에서 나왔고, 아무도 달려 보지 않았다. (R1186 · 2026-12-23)", 12.5, fill=GREY)
 x = 50
 for colour, name in ((NEW, "새로 넣는 코스"), (CHANGE, "고쳐서 남기는 코스"), (KEEP, "그대로 쓰는 코스(자리만 옮김)"), (GONE, "빼는 코스"), (FREE, "장치 없이 달리는 길")):
     L([(x, 118), (x + 30, 118)], colour, 6, "2 8" if colour == FREE else None)

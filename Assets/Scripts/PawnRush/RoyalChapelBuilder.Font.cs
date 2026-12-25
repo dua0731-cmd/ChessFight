@@ -8,7 +8,7 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ① The fountain court (분수 안뜰, R1131 v3, 12-23; v8, 12-25: under the open sky, the same to the left and the right): an octagon
+    // ① The fountain court (분수 안뜰, R1186 v3, 12-23; v8, 12-25: under the open sky, the same to the left and the right): an octagon
     // filled by the font. Its walls stand up to a cornice and end there for the eye; what goes on up to the roof wears the sky, and so does
     // the roof. In the north the chapel's front with its three doors. The entry balcony in the south; the pool (a floor far
     // under the water's face, no WaterZone: a KillVolume) with its rim, a ledge nobody climbs onto, out to the walls; the two

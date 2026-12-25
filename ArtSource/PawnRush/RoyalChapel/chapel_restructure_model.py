@@ -1,4 +1,4 @@
-# 3-6 Royal Chapel - the restructure proposal's numbers (R1131, 2026-12-23).
+# 3-6 Royal Chapel - the restructure proposal's numbers (R1186, 2026-12-23).
 #
 # The user asked for two new beats (the baptismal font's whirlpool, the rose window's bridge of light) and a new structure
 # round them. This works out, before anything is built, whether the two beats hold up against what a pawn can do, and what
@@ -395,7 +395,7 @@ def flow_report(P, font, light):
 def main():
     rows = []
     P = rows.append
-    P("왕실 예배당 다시 짜기(R1131, 2026-12-23) — chapel_restructure_model.py가 셈한 값. 설계 숫자이고 아무도 달려 보지 않았다.")
+    P("왕실 예배당 다시 짜기(R1186, 2026-12-23) — chapel_restructure_model.py가 셈한 값. 설계 숫자이고 아무도 달려 보지 않았다.")
     P("")
     light = light_report(P)
     view_report(P)

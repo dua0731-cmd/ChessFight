@@ -2,7 +2,7 @@ using System;
 
 namespace ChessFight.Network
 {
-    // The Royal Chapel (왕실 예배당, R1131), late obstacle draft Late_3-6_RoyalChapel (slot 5's drafts, after the King's
+    // The Royal Chapel (왕실 예배당, R1186), late obstacle draft Late_3-6_RoyalChapel (slot 5's drafts, after the King's
     // cabinet). Eight layouts so far:
     //   v1, v2 (12-22)  the user's level design specification v1.0, one straight hall: loft, drums, wax chute, organ pedals,
     //                   giant book, organ pipes, two belfry bridges, altar.

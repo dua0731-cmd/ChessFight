@@ -5,7 +5,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // The shape of a wave of water (ChapelWave) at a moment, as the points and faces of one mesh in the section's frame (R1131 v7, 12-24,
+    // The shape of a wave of water (ChapelWave) at a moment, as the points and faces of one mesh in the section's frame (R1186 v7, 12-24,
     // "높은 파도로 바꿔"; v8, 12-25: water, no longer wax, and drawn see-through). Where the water is the Rules say (RoyalChapelRules.Stair);
     // what is only looks: the curl of its front, the drops, the foam (Tone.r: how much of a place is foam; Tone.a: how low it stands).
     //   the face     from the grating's side: up its curled front, over the crest, down its long back. Over a shell's hollow the water
@@ -15,7 +15,7 @@ namespace ChessFight.PawnRush
     //   the drops    thrown up where it breaks on a shell, and flecks off its lip.
     // Points lie a hand's width apart, but where the water ends is told to the pixel: Uv.z is how far inside the water a point is, and the
     // shader draws nothing where it falls below 0 (up to v6 such points sank under the steps, and the faces between a sunk point and its
-    // neighbour stood up as orange spikes in the hollows: PITFALLS 177).
+    // neighbour stood up as orange spikes in the hollows: PITFALLS 209).
     public sealed class ChapelWaveSheet
     {
         // The front's outline, metres behind its foot and parts of the crest's height: hollow, with a lip that leans out over the steps.

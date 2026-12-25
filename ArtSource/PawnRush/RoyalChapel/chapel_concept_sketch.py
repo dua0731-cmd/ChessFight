@@ -1,4 +1,4 @@
-# 3-6 Royal Chapel - concept and level-design sketch for structure A (R1131).
+# 3-6 Royal Chapel - concept and level-design sketch for structure A (R1186).
 #
 # One place for the numbers of the proposal: the beats on structure A's way (read from chapel_options.json),
 # a hand-counted time budget, the two-runner model of the hidden answer (the organ console's prank stops),
@@ -264,7 +264,7 @@ def sheet(path, res):
     total_len, total_time, flows = d["len"], d["total"], d["flows"]
     add(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Malgun Gothic, Noto Sans KR, sans-serif">')
     R(0, 0, W, H, PAPER)
-    T(40, 46, "3-6 왕실 예배당 — 권하는 구조 A 위의 레벨 디자인 (컨셉 스케치 · R1131)", 28, weight="bold")
+    T(40, 46, "3-6 왕실 예배당 — 권하는 구조 A 위의 레벨 디자인 (컨셉 스케치 · R1186)", 28, weight="bold")
     T(40, 74, "국왕의 축일 미사가 곧 시작된다. 궁정인(폰)은 궁정인의 문으로 들어와 국왕의 자리로 몰려든다. 기물은 나오지 않는다 — 예배당의 기계가 움직이고, 사람이 하던 일(풀무꾼 · 음전 당기기)은 폰이 한다.", 14, fill=MUTED)
     T(40, 94, "설계를 그린 정지 그림이다(게임을 찍은 것이 아니다). 수치는 폰의 움직임 숫자로 손계산한 첫 어림이고 아무도 달려 보지 않았다. 폰 키 1.01 m, 실제 크기의 예배당 — 대오르간만 크게.", 13, fill=RED)
 
@@ -444,7 +444,7 @@ def sheet(path, res):
     ]
     for i, l in enumerate(lines2):
         T(760, ny + 192 + i * 21, l, 12.5)
-    T(40, H - 22, "R1131 · ArtSource/PawnRush/RoyalChapel/chapel_concept_sketch.py (길은 chapel_options.json의 안 A) — 구조 세 안은 R1131_RoyalChapel_Options.svg. 쉬운 길은 하지 않는다(사용자 12-09).", 12, fill=MUTED)
+    T(40, H - 22, "R1186 · ArtSource/PawnRush/RoyalChapel/chapel_concept_sketch.py (길은 chapel_options.json의 안 A) — 구조 세 안은 R1186_RoyalChapel_Options.svg. 쉬운 길은 하지 않는다(사용자 12-09).", 12, fill=MUTED)
     add("</svg>")
     with io.open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(svg))
@@ -658,7 +658,7 @@ if __name__ == "__main__":
     print(text)
     if len(args) > 1:
         with io.open(args[1], "w", encoding="utf-8") as f:
-            f.write("# chapel_concept_sketch.py output (R1131) - hand counts and a flow model; nobody has run the section\n\n" + text + "\n")
+            f.write("# chapel_concept_sketch.py output (R1186) - hand counts and a flow model; nobody has run the section\n\n" + text + "\n")
     if args:
         sheet(args[0], res)
         print("drawn", args[0])

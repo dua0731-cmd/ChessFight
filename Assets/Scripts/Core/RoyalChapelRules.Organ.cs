@@ -2,7 +2,7 @@ using System;
 
 namespace ChessFight.Network
 {
-    // ④ The organ on the nave's west wall, in two acts (R1131 v4, 12-23; act 1 made anew in v5, 12-24). The user on v4's first act,
+    // ④ The organ on the nave's west wall, in two acts (R1186 v4, 12-23; act 1 made anew in v5, 12-24). The user on v4's first act,
     // eleven wooden pipes rising and sinking: "이 계단같이 생긴 이 구간이 대체 뭘 나타내고 싶은 건지 모르겠어"; of what was proposed
     // (3.14) they chose the thing everybody knows an organ by ("권장안으로 지어"):
     //   act 1, the keyboards     KeyboardCount keyboards, each above and behind the one before, as at an organist's bench: KeyCount

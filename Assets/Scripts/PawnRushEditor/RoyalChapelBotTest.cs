@@ -16,7 +16,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush.Editor
 {
-    // R1131: bots cross the Royal Chapel (Late_3-6_RoyalChapel, v8 of 12-25) alone in Play Mode, from the entry balcony to the
+    // R1186: bots cross the Royal Chapel (Late_3-6_RoyalChapel, v8 of 12-25) alone in Play Mode, from the entry balcony to the
     // gate, to measure the grey box: how long each part takes and where people fall, wait and jam. The lifecycle and the
     // bodies are the wardrobe's (RoyalWardrobeBotTest); real ragdoll pawns with Pawn Rush's movement and the 8 m drop rule, in
     // three tempers:
@@ -56,7 +56,7 @@ namespace ChessFight.PawnRush.Editor
     [InitializeOnLoad]
     public static class RoyalChapelBotTest
     {
-        const string ActiveKey = "ChessFight.R1131.ChapelBots.Play", ExitKey = "ChessFight.R1131.ChapelBots.Exit", CodeKey = "ChessFight.R1131.ChapelBots.Code";
+        const string ActiveKey = "ChessFight.R1186.ChapelBots.Play", ExitKey = "ChessFight.R1186.ChapelBots.Exit", CodeKey = "ChessFight.R1186.ChapelBots.Code";
         const string Folder = "Logs/RoyalChapelBots", Report = "bots.txt";
         const string PawnPath = "Assets/Prefabs/RagdollPawn.prefab";
         const int MostBots = 12, Slot = 4, TeamSize = 6;
@@ -170,7 +170,7 @@ namespace ChessFight.PawnRush.Editor
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(Path.Combine(Folder, Report), "Royal Chapel bot test (R1131): ragdoll pawns cross the chapel from the entry to the gate in Play Mode (" +
+            File.WriteAllText(Path.Combine(Folder, Report), "Royal Chapel bot test (R1186): ragdoll pawns cross the chapel from the entry to the gate in Play Mode (" +
                               DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + ").\nBot proxies: not people, not online, not verification.\n");
             AssetDatabase.ImportAsset(RoyalChapelValidation.SectionPrefab, ImportAssetOptions.ForceUpdate);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

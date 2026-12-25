@@ -571,7 +571,7 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 - **MenuMessage** (0.5초): `A soft short message notification ping: one gentle wooden marimba tap with a tiny glassy chime on top, friendly and unobtrusive, not alarming, about 0.3 seconds, dry, no voice, no music`
 - **MenuInvite** (1초): `A friendly invitation notification: a quick two-note brass and bell flourish like a tiny royal herald, warm and inviting, about 0.7 seconds, clean, dry, no voice`
 
-## 21. 왕실 예배당의 새 코스들 — 코드로 만든 임시 소리 (R1131 v5 · v6 12-24, v8 · v9 12-25)
+## 21. 왕실 예배당의 새 코스들 — 코드로 만든 임시 소리 (R1186 v5 · v6 12-24, v8 · v9 12-25)
 
 봉헌초 핀볼 · 오르간 건반의 규칙이 소리를 말하는데("소리 나는 건반은 내려온다") 소리가 없으면 다시 움직이는 상자로만 보여, 파일 없이 코드가 만드는 합성음을 넣었다(`RoyalChapelSound.cs`). **아무도 들어 보지 않았다** — 크기는 §0의 기준으로 셈한 것이다. 녹음(또는 ElevenLabs) 소리가 생기면 바꾼다.
 

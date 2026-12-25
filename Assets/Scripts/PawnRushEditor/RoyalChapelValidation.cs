@@ -14,7 +14,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush.Editor
 {
-    // R1131: the Royal Chapel's own checks (왕실 예배당), on the wardrobe's framework (RoyalWardrobeValidation), for v8 (12-25: the fountain
+    // R1186: the Royal Chapel's own checks (왕실 예배당), on the wardrobe's framework (RoyalWardrobeValidation), for v8 (12-25: the fountain
     // court, a stair of water on either side, the three doors, the swinging censers). Two runs, both on a copy of the project
     // in batch mode (Tools/Run-RoyalChapel.ps1):
     //   Edit  the prefab's stored values and the section set's draft entry; the chapel built by RoyalChapelBuilder in a
@@ -35,9 +35,9 @@ namespace ChessFight.PawnRush.Editor
     [InitializeOnLoad]
     public static class RoyalChapelValidation
     {
-        const string ActiveKey = "ChessFight.R1131.Chapel.ValidatePlay";
-        const string ExitKey = "ChessFight.R1131.Chapel.ValidateExit";
-        const string CodeKey = "ChessFight.R1131.Chapel.ValidateCode";
+        const string ActiveKey = "ChessFight.R1186.Chapel.ValidatePlay";
+        const string ExitKey = "ChessFight.R1186.Chapel.ValidateExit";
+        const string CodeKey = "ChessFight.R1186.Chapel.ValidateCode";
         const string Folder = "Logs/RoyalChapelValidation";
         const string Report = "chapel.txt";
         public const string SectionPrefab = "Assets/Prefabs/PawnRushSections/Late_3-6_RoyalChapel.prefab";
@@ -71,7 +71,7 @@ namespace ChessFight.PawnRush.Editor
         static void Header(string mode, string what)
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(Path.Combine(Folder, Report), "R1131 royal chapel, " + mode + " checks (" +
+            File.WriteAllText(Path.Combine(Folder, Report), "R1186 royal chapel, " + mode + " checks (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "): " + what + "\n");
         }
 

@@ -1,4 +1,4 @@
-"""The Royal Chapel, 2026-12-23: ideas for the organ wall and for the last course in the belfry, on one sheet (R1131).
+"""The Royal Chapel, 2026-12-23: ideas for the organ wall and for the last course in the belfry, on one sheet (R1186).
 
     python chapel_ideas_v4.py <out.svg>
 

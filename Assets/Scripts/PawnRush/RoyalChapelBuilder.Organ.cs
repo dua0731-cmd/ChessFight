@@ -6,7 +6,7 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ④ The organ on the nave's west wall (R1131 v4, 12-23; act 1 anew in v5, 12-24). Act 1, in its own frame (x north along its front, z
+    // ④ The organ on the nave's west wall (R1186 v4, 12-23; act 1 anew in v5, 12-24). Act 1, in its own frame (x north along its front, z
     // into the wall): three keyboards of eight white keys, black ones on five of them (ChapelKey, kinematic bodies nobody climbs:
     // tall wooden bodies under ivory tops), what they tell - amber on the key about to sound, green round the one that is down and an
     // arrow up over it (ChapelKeyboards) -, between them the strips that never move, the case's cheeks at both ends, the ledge behind and the walk along their south side

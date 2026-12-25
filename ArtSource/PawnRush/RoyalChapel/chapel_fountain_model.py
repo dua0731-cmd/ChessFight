@@ -1,4 +1,4 @@
-"""The Royal Chapel, 2026-12-25: the numbers behind the fountain court (R1131, proposal 3.16).
+"""The Royal Chapel, 2026-12-25: the numbers behind the fountain court (R1186, proposal 3.16).
 
     python chapel_fountain_model.py [numbers.txt]
 

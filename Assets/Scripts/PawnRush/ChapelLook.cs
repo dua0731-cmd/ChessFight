@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // The Royal Chapel's materials (R1131 v4, 12-23, "맵의 전체적인 디자인도 예배당에 어울리도록 배경까지"; v8, 12-25: clear water): cream stone, white
+    // The Royal Chapel's materials (R1186 v4, 12-23, "맵의 전체적인 디자인도 예배당에 어울리도록 배경까지"; v8, 12-25: clear water): cream stone, white
     // marble, royal blue strewn with gold stars, walnut, purple velvet, tin and gold, glass that glows by itself - all of one
     // shader (Resources/RoyalChapel/RoyalChapel.shader) that reads no light, so no lamp, roof or shadow darkens any of it
     // ("맵이 조명의 영향을 받지 않고 모든 구간이 어둡지 않게"). Without the shader each falls back to a plain lit colour.
@@ -126,7 +126,7 @@ namespace ChessFight.PawnRush
         public static Material CueAmber => Make("M_ChapelCueAmber", Kind.Plain, "#FF9A1F", null, null, 1f, 1f, 0f, false, 1f);
     }
 
-    // One of the chapel's lamps (R1131 v4): off, green, red, or blinking red as a machine is about to move - the vault's vocabulary
+    // One of the chapel's lamps (R1186 v4): off, green, red, or blinking red as a machine is about to move - the vault's vocabulary
     // (VaultCue), in colours that read no light. One that tells whose turn is next (`amber`; v8: the three doors') is a steady amber then,
     // as the organ's keys are.
     public sealed class ChapelCue : MonoBehaviour
@@ -162,7 +162,7 @@ namespace ChessFight.PawnRush
         }
     }
 
-    // What the chapel's shader has to be told each frame (R1131 v4): the section's frame, in which its patterns lie, and where
+    // What the chapel's shader has to be told each frame (R1186 v4): the section's frame, in which its patterns lie, and where
     // the pawns are, for the round shadow it draws straight under each (it reads no light, so no pawn would throw one: with it
     // one sees where one comes down).
     [ExecuteAlways]

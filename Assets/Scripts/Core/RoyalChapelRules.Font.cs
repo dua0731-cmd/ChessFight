@@ -2,7 +2,7 @@ using System;
 
 namespace ChessFight.Network
 {
-    // ① The fountain court (분수 안뜰) and the baptismal font in it (세례반 소용돌이, R1131 v3, 12-23; its water, its jet and its
+    // ① The fountain court (분수 안뜰) and the baptismal font in it (세례반 소용돌이, R1186 v3, 12-23; its water, its jet and its
     // dishes' ways again the same day, once the user had tried it; v8, 12-25: under the open sky, one ring wider) - the user's first course (their words: PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md 3.11
     // and 3.12). What is theirs: a round font for an arena; candle dishes afloat in two rings, the outer turning clockwise, the
     // inner against it; a dish with two or more on it leans to where they stand and its edge turns slippery; an angel's

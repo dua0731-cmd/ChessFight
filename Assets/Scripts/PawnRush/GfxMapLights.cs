@@ -170,7 +170,7 @@ namespace ChessFight.PawnRush
                 Look = SunOut(Course2Default.Look.Copy("Grand banquet hall")),
                 Rig = new Rig(),
             },
-            // R1131 (12-23, the user: "맵이 조명의 영향을 받지 않고 모든 구간이 어둡지 않게 잘 보이도록 해"): the royal chapel's own
+            // R1186 (12-23, the user: "맵이 조명의 영향을 받지 않고 모든 구간이 어둡지 않게 잘 보이도록 해"): the royal chapel's own
             // materials read no light (ChapelLook), so nothing here may darken the picture either: no lid, no shafts, no
             // darkened edges, a low contrast; the pawns, who are lit, get the whole of the sky's light, evened out.
             new Map

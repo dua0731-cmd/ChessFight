@@ -1,4 +1,4 @@
-"""The Royal Chapel, 2026-12-25: the fountain court on one sheet (R1131, proposal 3.16).
+"""The Royal Chapel, 2026-12-25: the fountain court on one sheet (R1186, proposal 3.16).
 
     python chapel_fountain_sheet.py <out.svg>
 

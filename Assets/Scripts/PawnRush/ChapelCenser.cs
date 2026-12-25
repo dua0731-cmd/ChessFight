@@ -4,7 +4,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // ⑥ One of the seven great censers over the crossing (R1131 v4; v8, 12-25: every one of them swings, square to the way over, from side
+    // ⑥ One of the seven great censers over the crossing (R1186 v4; v8, 12-25: every one of them swings, square to the way over, from side
     // to side): a round bowl under a plate, hung on a long chain. On the shared clock and the round's seed (RoyalChapelRules.CenserAt),
     // carrying whoever stands on it (IMovingSurface); it leans with its chain, and at the ends of its swing whoever only stands there
     // slides to its low side (CenserSlide).

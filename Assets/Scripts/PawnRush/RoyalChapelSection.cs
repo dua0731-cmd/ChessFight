@@ -3,7 +3,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // The root of the Royal Chapel (왕실 예배당, R1131: the grey box of the user's level design specification v1.0 of 12-22,
+    // The root of the Royal Chapel (왕실 예배당, R1186: the grey box of the user's level design specification v1.0 of 12-22,
     // rebuilt on 12-23 round their own two courses, the font's whirlpool and the bridge of light -
     // Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md;
     // Assets/Prefabs/PawnRushSections/Late_3-6_RoyalChapel.prefab): a draft for the late obstacle slot (slot 5's drafts,

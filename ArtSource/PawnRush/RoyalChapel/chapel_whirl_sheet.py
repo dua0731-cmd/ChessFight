@@ -1,4 +1,4 @@
-"""The Royal Chapel, 2026-12-25: the font as it is and with two walls of water, from above (R1131, proposal 3.17).
+"""The Royal Chapel, 2026-12-25: the font as it is and with two walls of water, from above (R1186, proposal 3.17).
 
     python chapel_whirl_sheet.py <out.svg> [<out for the chat>]
 

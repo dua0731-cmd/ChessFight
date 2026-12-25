@@ -7,7 +7,7 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 
 namespace ChessFight.PawnRush
 {
-    // ⑤ The bridge of light and the galleries at its ends (R1131 v3, 12-23): the west gallery along the nave's west wall, open
+    // ⑤ The bridge of light and the galleries at its ends (R1186 v3, 12-23): the west gallery along the nave's west wall, open
     // where the lattice begins; the lattice of lozenges across the nave - its frame a picture, a solid pane where the window's
     // light can ever fall (ChapelRose switches them) and nothing at all where it never does; the rose window on the east wall
     // with its wheel of shutters; the east gallery at the far end.

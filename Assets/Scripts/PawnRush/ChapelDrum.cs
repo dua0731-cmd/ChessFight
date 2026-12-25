@@ -4,7 +4,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // ② One of the chapel's three revolving doors (R1131; v8, 12-25: a door of the chapel's front, no longer a confessional): a round
+    // ② One of the chapel's three revolving doors (R1186; v8, 12-25: a door of the chapel's front, no longer a confessional): a round
     // booth split by a grid wall into two compartments, one open to the court and one to the porch. Water runs into the bowl over it, and
     // when that is full it pours out over a gilded wheel and the door makes half a turn, riding everybody on its floor (IMovingSurface):
     // whoever stood in the court's compartment comes out in the chapel, whoever dawdled in the other is carried back out. One of the

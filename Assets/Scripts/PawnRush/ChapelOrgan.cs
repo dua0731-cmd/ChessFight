@@ -6,7 +6,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // ④ The organ, act 1 (R1131 v5, 12-24): one white key of its three keyboards, with the black key that stands on it. It goes down
+    // ④ The organ, act 1 (R1186 v5, 12-24): one white key of its three keyboards, with the black key that stands on it. It goes down
     // when its note sounds and comes up again on the shared clock and the round's seed (RoyalChapelRules.KeyTop), carrying whoever
     // stands on it (IMovingSurface). Nothing else: what it tells and how it sounds is the keyboards' (ChapelKeyboards).
     //   The body's origin is the middle of its top; its parent is the organ's frame (x along the keyboards, z into the case).
@@ -31,7 +31,7 @@ namespace ChessFight.PawnRush
         }
     }
 
-    // ④ What the keyboards tell (R1131 v5): the key about to sound wears amber - on its front down to where one will step on, and round
+    // ④ What the keyboards tell (R1186 v5): the key about to sound wears amber - on its front down to where one will step on, and round
     // its top for whoever stands there -, the one that is down green, and while a key is down the great pipe over it glows green
     // too. All of it from the shared clock and the round's seed, on every PC.
     public sealed class ChapelKeyboards : MonoBehaviour
@@ -72,7 +72,7 @@ namespace ChessFight.PawnRush
         }
     }
 
-    // ④ The organ, act 2: the trumpets (R1131 v4, 12-23). The organ plays its score on the shared clock and the round's seed
+    // ④ The organ, act 2: the trumpets (R1186 v4, 12-23). The organ plays its score on the shared clock and the round's seed
     // (RoyalChapelRules.TrumpetUntil), alike on every PC. A trumpet whose turn is coming trembles, more and more, its lamps
     // blinking; as it blares, whoever stands on it is thrown out along it over the pit (IHitReceiver, no knockdown), once a blast,
     // judged where the characters are simulated. What is stood on never moves: only the picture trembles.

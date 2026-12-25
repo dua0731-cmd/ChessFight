@@ -7,7 +7,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // ① One of the font's floating dishes (R1131 v3, 12-23; v8, 12-25: or one of the marble shells of the wide ring round them, which has no
+    // ① One of the font's floating dishes (R1186 v3, 12-23; v8, 12-25: or one of the marble shells of the wide ring round them, which has no
     // candles and changes no ring). It goes round the font on the shared clock, back and forth with the whirl (v9), and changes
     // rings by the round's timetable (RoyalChapelRules.DishAtTime, its own turn with it, like a horse on a carousel); its
     // candles flare before it turns in or out and until it is half way there; its rim blinks red before it carries whoever is on it
@@ -91,7 +91,7 @@ namespace ChessFight.PawnRush
         Quaternion IMovingSurface.DeltaRotation => Quaternion.AngleAxis((float)RC.DishAtTime(ObstacleClock.Now, Seed, dish).Rate * Time.fixedDeltaTime, Vector3.up);
     }
 
-    // ① The font (R1131 v3): what its water, its dishes' riders and its angel do. On the PC that simulates the characters:
+    // ① The font (R1186 v3): what its water, its dishes' riders and its angel do. On the PC that simulates the characters:
     //   the lean    each dish's riders and where they stand give the lean it moves towards (RoyalChapelRules.TiltFor); a byte
     //               a dish is sent, and the other PCs lean theirs after it.
     //   the lives   the water is a KillVolume (whoever falls in goes back to his checkpoint, as anywhere on the course), and so are the

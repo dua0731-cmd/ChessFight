@@ -1,4 +1,4 @@
-# 왕실 예배당 — 구간별 컨셉 아트 프롬프트 (R1131, 2026-12-21, 제안 단계)
+# 왕실 예배당 — 구간별 컨셉 아트 프롬프트 (R1186, 2026-12-21, 제안 단계)
 
 [제안서](../../../Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md)의 구조 A와 여섯 비트를 구간마다 한 장의 컨셉 아트로 만들기 위한 프롬프트다. 아직 회색 상자가 없어(사용자 선택 대기) 장치의 모양 · 크기 · 박자는 제안서의 '그린 길' 그대로 적었다(크기는 폰 키 1 m를 단위로). 구조 · 장치를 바꾸시면 이 프롬프트도 바꾼다.
 
@@ -6,7 +6,7 @@
 
 - 그림마다 **폰** 참고 이미지를 붙인다: 사용자 PC의 `ArtSource/PawnRush/RoyalWardrobe/Concept_2026-12-11_ChestLanes/ref2_pawns_in_game.png`(저장소에는 없음).
 - **화풍** 참고는 아직 없다 — 0번(전체)을 먼저 만들어 마음에 드는 한 장을 고르고, 1 ~ 6번에 화풍 참고로 붙인다. 옷방 화풍 그림은 샹들리에 · 금빛 커튼이 끌려 들어오니 붙이지 않는다.
-- 구도까지 맞추려면 컨셉 그림(`Docs/PawnRush/Mockups/R1131_RoyalChapel_Concept.svg`)의 해당 칸을 잘라 셋째 참고로 붙인다 — 이미지에서 구도를 따르는 생성기에서. 선만 있는 그림이라 색 · 재질은 글이 우선이다.
+- 구도까지 맞추려면 컨셉 그림(`Docs/PawnRush/Mockups/R1186_RoyalChapel_Concept.svg`)의 해당 칸을 잘라 셋째 참고로 붙인다 — 이미지에서 구도를 따르는 생성기에서. 선만 있는 그림이라 색 · 재질은 글이 우선이다.
 - 아래 '바로 붙여 넣는 프롬프트'를 그대로 붙인다. 각 프롬프트 = STYLE + PLAYERS + SCENE + AVOID. 공통 셋은 모든 장이 같은 글자라 여러 장이 한 곳처럼 보인다. 고칠 때는 맨 아래 '공통 블록'을 고치고 모든 장에 같게 넣는다.
 - 16:9 가로. 결과가 '확인할 것'을 어기면 어긴 줄을 프롬프트 맨 앞에 적어 다시 만든다.
 - 한 장이 약 4,200 ~ 4,700자다. 글자 수 제한이 있는 생성기라면 STYLE의 향로 문장('A huge brass censer …')과 PLAYERS의 마지막 문장(크기)을 먼저 뺀다.
@@ -29,7 +29,7 @@
 
 예배당 전체를 남쪽 벽을 걷어 낸 인형의 집처럼. 길의 차례와 높이(바닥의 회중석 → 동쪽 제단 → 북쪽 귀족 회랑 9 m → 서쪽 대오르간의 풀무 다락 · 연주대 → 국왕석 18 m)가 한 장에 보이게.
 
-구도 참고: 컨셉 그림의 배치도와 단면(위 두 칸) — `Docs/PawnRush/Mockups/R1131_RoyalChapel_Concept.svg`
+구도 참고: 컨셉 그림의 배치도와 단면(위 두 칸) — `Docs/PawnRush/Mockups/R1186_RoyalChapel_Concept.svg`
 
 ### 바로 붙여 넣는 프롬프트 (`00_overview.png`)
 
@@ -54,7 +54,7 @@ AVOID: no text, letters, numbers, logos, watermarks, UI, arrows or labels. No re
 
 회중석 서른 줄(다섯 줄씩 여섯 블록)이 서쪽을 향해 있어, 동쪽으로 달리는 폰에게는 앉는 판(0.45)이 먼저, 등받이(0.95)가 다음이다. 가운데 국왕의 길의 수레가 줄마다 장대를 밀어 넣는다(머리 높이) — 무릎 자리에 낮게 있으면 머리 위로 지나가고, 판 위에 있으면 쓸린다.
 
-구도 참고: 컨셉 그림 장면 칸 ① — `Docs/PawnRush/Mockups/R1131_RoyalChapel_Concept.svg`
+구도 참고: 컨셉 그림 장면 칸 ① — `Docs/PawnRush/Mockups/R1186_RoyalChapel_Concept.svg`
 
 ### 바로 붙여 넣는 프롬프트 (`01_pews.png`)
 
@@ -79,7 +79,7 @@ AVOID: no text, letters, numbers, logos, watermarks, UI, arrows or labels. No re
 
 그림(4 × 8)이 단 밑 틈으로 3초 만에 내려가 문이 되고, 4초 열렸다가 3초 만에 올라온다(18초마다). 문턱(그림 머리)에 남은 폰은 올라가는 그림에 실려 9.2 m 처마로 — 처마를 걸어 회랑으로 가는 빠른 길.
 
-구도 참고: 컨셉 그림 장면 칸 ② · ③ — `Docs/PawnRush/Mockups/R1131_RoyalChapel_Concept.svg`
+구도 참고: 컨셉 그림 장면 칸 ② · ③ — `Docs/PawnRush/Mockups/R1186_RoyalChapel_Concept.svg`
 
 ### 바로 붙여 넣는 프롬프트 (`02_altar_machine.png`)
 
@@ -104,7 +104,7 @@ AVOID: no text, letters, numbers, logos, watermarks, UI, arrows or labels. No re
 
 제단 뒤 계단방(네모 계단)으로 9 m에 올라 북쪽 귀족 회랑(폭 8)을 서쪽으로. 기둥 사이 6 m마다 난간, 난간이 빠진 칸 셋(폭 4) — 떨어뜨리는 자리. 장치는 없다.
 
-구도 참고: 컨셉 그림 장면 칸 ④ — `Docs/PawnRush/Mockups/R1131_RoyalChapel_Concept.svg`
+구도 참고: 컨셉 그림 장면 칸 ④ — `Docs/PawnRush/Mockups/R1186_RoyalChapel_Concept.svg`
 
 ### 바로 붙여 넣는 프롬프트 (`03_gallery.png`)
 
@@ -128,7 +128,7 @@ AVOID: no text, letters, numbers, logos, watermarks, UI, arrows or labels. No re
 
 쐐기 풀무 셋. 발판을 네 번 밟으면 부풀어 다리(첫째) · 오르막(둘째 1.8 m · 셋째 2.4 m)이 되고, 잠시 버틴 뒤 꺼진다. 남이 부풀린 풀무에 먼저 타는 무임승차, 큰 풀무 발치의 바람 빼기 레버에 다이빙해 위의 무리를 미끄러뜨리기.
 
-구도 참고: 컨셉 그림 장면 칸 ⑤ · ⑥ — `Docs/PawnRush/Mockups/R1131_RoyalChapel_Concept.svg`
+구도 참고: 컨셉 그림 장면 칸 ⑤ · ⑥ — `Docs/PawnRush/Mockups/R1186_RoyalChapel_Concept.svg`
 
 ### 바로 붙여 넣는 프롬프트 (`04_bellows_loft.png`)
 
@@ -153,7 +153,7 @@ AVOID: no text, letters, numbers, logos, watermarks, UI, arrows or labels. No re
 
 연주대 다섯 단(단마다 1 · 깊이 2.5 · 폭 8)의 벽에 폰만 한 음전 손잡이가 둘씩. 매달리면 빠진다 — 참 음전은 금빛 디딤으로 남고, 장난 음전은 여우 꼬리가 튀어나와 매달린 폰을 발치로 쳐 낸다. 늘어진 꼬리(붉은 술)는 그 판 내내 남는다.
 
-구도 참고: 컨셉 그림 장면 칸 ⑦ · ⑧ · ⑨ — `Docs/PawnRush/Mockups/R1131_RoyalChapel_Concept.svg`
+구도 참고: 컨셉 그림 장면 칸 ⑦ · ⑧ · ⑨ — `Docs/PawnRush/Mockups/R1186_RoyalChapel_Concept.svg`
 
 ### 바로 붙여 넣는 프롬프트 (`05_organ_console.png`)
 
@@ -178,7 +178,7 @@ AVOID: no text, letters, numbers, logos, watermarks, UI, arrows or labels. No re
 
 대오르간 한가운데의 국왕석(18.2 m, 앞쪽이 신랑으로 열림) → 국왕의 문(폭 2.4) → 오르간 뒤 국왕의 통로(폭 4)를 북쪽으로 → 출구. 장치 없음, 마지막 몸싸움.
 
-구도 참고: 컨셉 그림 장면 칸 ⑩ — `Docs/PawnRush/Mockups/R1131_RoyalChapel_Concept.svg`
+구도 참고: 컨셉 그림 장면 칸 ⑩ — `Docs/PawnRush/Mockups/R1186_RoyalChapel_Concept.svg`
 
 ### 바로 붙여 넣는 프롬프트 (`06_royal_box.png`)
 

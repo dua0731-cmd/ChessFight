@@ -1,4 +1,4 @@
-"""The Royal Chapel, 2026-12-24: the ideas for the baptistery's way up on cards (R1131, proposal 3.15).
+"""The Royal Chapel, 2026-12-24: the ideas for the baptistery's way up on cards (R1186, proposal 3.15).
 
     python chapel_stair_ideas.py <pictures> <out.svg> [<folder for a card each>]
 
@@ -102,6 +102,6 @@ if __name__ == "__main__":
     y = 0
     for _, make in makers:
         y += make(y) + 40
-    text(34, y + 14, fits("2026-12-24 · R1131 제안서 3.15의 그림. 단순한 도형으로 그린 생각 그림이고 게임을 찍은 것이 아니다.", 24, W - 68), 24, C.DIM)
+    text(34, y + 14, fits("2026-12-24 · R1186 제안서 3.15의 그림. 단순한 도형으로 그린 생각 그림이고 게임을 찍은 것이 아니다.", 24, W - 68), 24, C.DIM)
     text(34, y + 48, fits("숫자는 손으로 만든 모형의 셈이고 사람이 달려 본 것이 아니다.", 24, W - 68), 24, C.DIM)
     C.write(C.TARGET, y + 80, list(C.out))

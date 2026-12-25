@@ -4,7 +4,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // What makes the Royal Chapel a section of the round rather than a set of floors (R1131): the eleven checkpoints, the kill
+    // What makes the Royal Chapel a section of the round rather than a set of floors (R1186): the eleven checkpoints, the kill
     // volumes, the progress path for the HUD and the validator, the gaps the way crosses on purpose, the beats and the
     // signs. Every place and size is RoyalChapelRules'. It runs after every floor and device is built.
     public static partial class RoyalChapelBuilder

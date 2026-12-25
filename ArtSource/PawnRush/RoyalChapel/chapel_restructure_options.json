@@ -1,5 +1,5 @@
 {
- "note": "왕실 예배당 다시 짜기(R1131, 2026-12-23) 구조 세 안. 손으로 잡은 대강의 수치다. legs = [길의 점, 길의 점, 상태, 이름]: keep 지금 코스 그대로(자리만) · change 고쳐서 남김 · change2 제단(장치 없음) · new 새 코스 · free 장치 없이 달림. 재기: .claude/skills/pawn-rush-section-design/scripts/structure_sheet.py, 셈: chapel_restructure_model.py, 그림: chapel_restructure_sheets.py",
+ "note": "왕실 예배당 다시 짜기(R1186, 2026-12-23) 구조 세 안. 손으로 잡은 대강의 수치다. legs = [길의 점, 길의 점, 상태, 이름]: keep 지금 코스 그대로(자리만) · change 고쳐서 남김 · change2 제단(장치 없음) · new 새 코스 · free 장치 없이 달림. 재기: .claude/skills/pawn-rush-section-design/scripts/structure_sheet.py, 셈: chapel_restructure_model.py, 그림: chapel_restructure_sheets.py",
  "title": "왕실 예배당 다시 짜기 — 구조 세 안",
  "entry": "입구",
  "exit": "출구",

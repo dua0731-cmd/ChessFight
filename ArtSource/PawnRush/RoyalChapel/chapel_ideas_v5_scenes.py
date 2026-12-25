@@ -1,4 +1,4 @@
-"""The Royal Chapel, 2026-12-24: pictures of the fifth round of ideas as a player would see them (R1131, proposal 3.14).
+"""The Royal Chapel, 2026-12-24: pictures of the fifth round of ideas as a player would see them (R1186, proposal 3.14).
 
     blender --background --factory-startup --python chapel_ideas_v5_scenes.py -- <outdir> <width> <height> <quality> [scene ...]
 

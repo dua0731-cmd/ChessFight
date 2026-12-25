@@ -1,4 +1,4 @@
-"""The Royal Chapel, 2026-12-24: the numbers behind the fifth round of ideas (R1131, proposal 3.14).
+"""The Royal Chapel, 2026-12-24: the numbers behind the fifth round of ideas (R1186, proposal 3.14).
 
     python chapel_ideas_v5_model.py [numbers.txt]
 

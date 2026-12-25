@@ -2,7 +2,7 @@ using System;
 
 namespace ChessFight.Network
 {
-    // The Royal Chapel's layout (R1131 v3, 12-23, structure 가 "신랑을 X자로"; v4 the same day: the organ and the last course
+    // The Royal Chapel's layout (R1186 v3, 12-23, structure 가 "신랑을 X자로"; v4 the same day: the organ and the last course
     // made anew; v5, 12-24: what stands on the chute, the organ's first act and the censers; v6, 12-24: the waves on the stair; v8, 12-25:
     // the court is wider, and the three drums stand in the chapel's front as its doors: from them on everything lies 5.7 m further north):
     // every room, floor, wall and device position but the font's, the stairs', the votive candles', the light's, the organ's and the

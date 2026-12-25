@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // The Royal Chapel's mason (R1131 v4): builds a zone's pictures - columns, pointed arches, vaults, windows, drapes, gilding -
+    // The Royal Chapel's mason (R1186 v4): builds a zone's pictures - columns, pointed arches, vaults, windows, drapes, gilding -
     // into one mesh a material, so a room's whole dressing costs a draw call per material. Nothing it makes has a collider.
     //   Points are the section's (or a frame's of its own: At). A wall's things are drawn on its surface: `o` a point on it, `right`
     //   along it, `out` into the room, up is up; the metres of a surface go into its uv (the glass and the stars read them).

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ChessFight.PawnRush
 {
-    // The round's seed for the Royal Chapel's clock devices (R1131): PawnRushSection hands it over when the section is
+    // The round's seed for the Royal Chapel's clock devices (R1186): PawnRushSection hands it over when the section is
     // configured (ISectionPart), and the font, the votive candles, the organ and the rose window read it from here. It sits on Content, whose
     // frame is the section's (RoyalChapelRules' x, y, z).
     public sealed class ChapelRound : MonoBehaviour, ISectionPart
@@ -16,7 +16,7 @@ namespace ChessFight.PawnRush
         public void OnSection(PawnRushSection section) => seed = section.Seed;
     }
 
-    // A piece of the chapel moved by the shared clock and the round's seed (R1131 v4): a dish, an organ's key, a censer.
+    // A piece of the chapel moved by the shared clock and the round's seed (R1186 v4): a dish, an organ's key, a censer.
     public abstract class ChapelMover : Obstacle
     {
         [SerializeField] protected ChapelRound round;
@@ -39,7 +39,7 @@ namespace ChessFight.PawnRush
         }
     }
 
-    // The wax running down the chute (R1131): the chute's slab does not move but says it does (IMovingSurface), so a pawn
+    // The wax running down the chute (R1186): the chute's slab does not move but says it does (IMovingSurface), so a pawn
     // standing on it is carried down at `speed` along this object's local z (the slope's way down, CourseBuilder.SlopeBetween)
     // over and above its own steps - and cannot walk back up. Only over the slab's top, within EdgeMargin of its sides
     // (ConveyorBeltSurface's R685 rule: a hand on the side or a ray catching the edge is not carried), and not down in a socket.

@@ -5,7 +5,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // ③ The Royal Chapel's votive candles (R1131 v5): the pins of the pinball table the wax chute is (RoyalChapelRules.Votives).
+    // ③ The Royal Chapel's votive candles (R1186 v5): the pins of the pinball table the wax chute is (RoyalChapelRules.Votives).
     // This object is the chute's own frame on its slope (x across, z down along it, y off it).
     //   Which sockets stand empty follows the round's seed, which comes after the chapel is built: a glass there is switched off,
     //   and the red ring in its open socket on. The same on every PC, nothing sent.

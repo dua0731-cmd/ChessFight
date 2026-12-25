@@ -6,7 +6,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // ⑤ The rose window and its bridge of light (R1131 v3, 12-23). Everything is the shared clock's and the seed's
+    // ⑤ The rose window and its bridge of light (R1186 v3, 12-23). Everything is the shared clock's and the seed's
     // (RoyalChapelRules.PaneHolds), so nothing is sent: every PC turns the wheel of shutters alike, lets the sun through the
     // open petals and switches each pane's solid on while its light holds it - lit, or in shadow for less than CrackSeconds.
     //   What one sees   the wheel turning before the window (its closed petals boards, the bright glass behind them showing in

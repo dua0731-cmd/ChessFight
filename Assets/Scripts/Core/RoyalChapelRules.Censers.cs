@@ -2,7 +2,7 @@ using System;
 
 namespace ChessFight.Network
 {
-    // ⑥ The swinging censers (흔들리는 향로, R1131 v8, 12-25): the chapel's last course. Three makes of it so far:
+    // ⑥ The swinging censers (흔들리는 향로, R1186 v8, 12-25): the chapel's last course. Three makes of it so far:
     //   v4 (12-23)  two lines of plates swinging along the way. The user: "난이도가 너무 쉬워. 그리고 향로의 모습인지도 잘 모르겠어".
     //   v5 (12-24)  Newton's cradle: seven bowls in a row, a blow every three and a half seconds that threw whoever had his feet down.
     //   v8          having played that: "7개의 향로가 전부 다 좌우로 왔다 갔다 움직이면서 그 향로들이 크로스 되는 순간에 플레이어들이 타이밍에

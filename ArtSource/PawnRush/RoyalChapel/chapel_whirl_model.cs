@@ -1,4 +1,4 @@
-// The Royal Chapel, 2026-12-25 (R1131, proposal 3.17): the font of v8 as the user played it (a shell of the outer ring, then its neighbour, and one is
+// The Royal Chapel, 2026-12-25 (R1186, proposal 3.17): the font of v8 as the user played it (a shell of the outer ring, then its neighbour, and one is
 // at the right-hand stair) against ways to mend it. The soonest anybody could be on a landing, over the game's own dishes (RoyalChapelRules), and
 // somebody who misses one leap in eight. Compile with every source under Assets/Scripts/Core and Assets/Prototype/PawnRush/Scripts/Core
 // (mono csc.exe -langversion:latest -optimize), then run. Not built by Unity; nobody played it.

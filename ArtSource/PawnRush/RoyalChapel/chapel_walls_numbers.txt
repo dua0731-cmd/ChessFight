@@ -1,4 +1,4 @@
-chapel_walls_model.cs, 2026-12-25 (R1131 v9): the font as built. Where one could be, no jostling; nobody played it.
+chapel_walls_model.cs, 2026-12-25 (R1186 v9): the font as built. Where one could be, no jostling; nobody played it.
 whirl: most it is off its pace 0.0001, a dish's rate 0.004; 38374 looks at a dish on its ring, 2931 never turn again, turning 33626; nearest two dishes 0.58 m edge to edge
 leaps of 2.5 m
    soonest 9.6 (9/10 10.4), the worst 11.4 (seed 4), none within 80 s: 0 | right 10.1 (9/10 12.0) | left 10.1 (9/10 11.8) | right first 54 %, within 3 s of each other 85 % | leaps 6.2, by the middle ring 100 %, by the inner 93 %

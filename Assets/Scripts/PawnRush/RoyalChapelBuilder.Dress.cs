@@ -4,7 +4,7 @@ using RC = ChessFight.Network.RoyalChapelRules;
 
 namespace ChessFight.PawnRush
 {
-    // What the Royal Chapel looks like (R1131 v4, 12-23, the user: "맵의 전체적인 디자인도 예배당에 어울리도록 배경까지 전부
+    // What the Royal Chapel looks like (R1186 v4, 12-23, the user: "맵의 전체적인 디자인도 예배당에 어울리도록 배경까지 전부
     // 세부적으로 기획하고 구현해봐"; the plan is the design record's part 14): the king's feast-day morning. Cream stone rises in one
     // sweep to a blue vault strewn with gold stars, every window glows by itself, and through the clear ones stand the morning sky
     // and the palace's towers. v8 (12-25): before the chapel a court of white marble, navy and gold under that sky itself, all water, no

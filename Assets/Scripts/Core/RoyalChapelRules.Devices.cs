@@ -2,7 +2,7 @@ using System;
 
 namespace ChessFight.Network
 {
-    // The chapel's three doors over time (R1131), and what is sent; the font's, the stairs', the votive candles', the organ's, the light's
+    // The chapel's three doors over time (R1186), and what is sent; the font's, the stairs', the votive candles', the organ's, the light's
     // and the censers' devices have files of their own. Two kinds:
     //   on the clock   the dishes' ways, the waves, the doors, the shutters, the organ, the censers: a pure function of the shared
     //                  obstacle clock and the round's seed, the same on every PC with nothing sent (which votive candles are missing: the

@@ -2,7 +2,7 @@
 <rect x="0.0" y="0.0" width="1560.0" height="2112.0" rx="0" fill="#fbf6ea" stroke="none" stroke-width="1" opacity="1"/>
 <text x="50.0" y="46.0" font-size="26" text-anchor="start" font-weight="bold" fill="#2b2622">왕실 예배당 다시 짜기 — 권장안 가. 신랑을 X자로</text>
 <text x="50.0" y="74.0" font-size="15" text-anchor="start" font-weight="normal" fill="#2b2622">입구 → ① 세례반 소용돌이 → ② 고해실 회전 드럼 → ③ 촛농 미끄럼길 → ④ 오르간 파이프 벽 → ⑤ 장미창 빛다리 → ⑥ 종탑 · 진짜 종 → ⑦ 제단 → 출구</text>
-<text x="50.0" y="97.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#6b6258">설계 그림이다. 숫자는 손계산과 모형에서 나왔고, 아무도 달려 보지 않았다. (R1131 · 2026-12-23)</text>
+<text x="50.0" y="97.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#6b6258">설계 그림이다. 숫자는 손계산과 모형에서 나왔고, 아무도 달려 보지 않았다. (R1186 · 2026-12-23)</text>
 <polyline points="50.0,118.0 80.0,118.0" fill="none" stroke="#7d4aa8" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
 <text x="88.0" y="122.5" font-size="13" text-anchor="start" font-weight="normal" fill="#2b2622">새로 넣는 코스</text>
 <polyline points="205.6,118.0 235.6,118.0" fill="none" stroke="#cf7f14" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>

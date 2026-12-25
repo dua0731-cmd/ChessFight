@@ -2,7 +2,7 @@ using System;
 
 namespace ChessFight.Network
 {
-    // ⑤ The rose window and its bridge of light (회전 장미창 & 실체화되는 스테인드글라스 빛다리, R1131 v3, 12-23) - the user's
+    // ⑤ The rose window and its bridge of light (회전 장미창 & 실체화되는 스테인드글라스 빛다리, R1186 v3, 12-23) - the user's
     // second course (their words: PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md 3.11). What is theirs: a giant rose window behind a
     // bronze wheel of shutters; across the deep nave a lattice of lozenges at 45 degrees, empty; the sun through the window
     // sweeps it, and where it falls the panes are stained glass one runs on, and when a shutter's shadow comes over one it
