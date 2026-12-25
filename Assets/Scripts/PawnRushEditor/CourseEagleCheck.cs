@@ -1017,6 +1017,7 @@ namespace ChessFight.PawnRush.Editor
                 case 1:   // its eagle coming
                     {
                         Measure(0, -1f, 0f);
+                        WatchSearch();
                         Walk(false);
                         if (fetchArrived < 0 && flights.Arrived(rider))
                         {
@@ -1090,12 +1091,50 @@ namespace ChessFight.PawnRush.Editor
             setInput.Invoke(fetchPawn, new[] { input });
         }
 
+        // (PC check 15) the fetching eagle's way searches (CourseEaglePlanner.Search): how many were begun, how long each ran
+        // (game seconds), how many ended with no way.
+        static object searchNow;
+        static double searchBegan;
+        static int searchCount, searchFailed;
+        static readonly List<double> searchTimes = new List<double>();
+        static void WatchSearch()
+        {
+            var list = typeof(CourseEagleFlights).GetField("eagles", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(flights) as System.Collections.IList;
+            object s = null;
+            if (list != null)
+                foreach (var e in list)
+                {
+                    var t = e.GetType();
+                    if (!ReferenceEquals(t.GetField("carry").GetValue(e), rider) || (bool)t.GetField("done").GetValue(e)) continue;
+                    s = t.GetField("search").GetValue(e);
+                    break;
+                }
+            if (ReferenceEquals(s, searchNow)) return;
+            if (searchNow != null)
+            {
+                searchTimes.Add(ObstacleClock.Now - searchBegan);
+                var st = searchNow.GetType();
+                bool done = (bool)st.GetProperty("Done").GetValue(searchNow);
+                if (done && st.GetProperty("Way").GetValue(searchNow) == null) searchFailed++;
+            }
+            searchNow = s;
+            if (s != null) { searchCount++; searchBegan = ObstacleClock.Now; }
+        }
+
+        static string Searches()
+        {
+            string r = $"way searches begun {searchCount}, ended with no way {searchFailed}" +
+                       (searchTimes.Count > 0 ? ", each " + string.Join("/", searchTimes.ConvertAll(x => x.ToString("0.00", CultureInfo.InvariantCulture))) + " s" : "");
+            searchNow = null; searchCount = searchFailed = 0; searchTimes.Clear();
+            return r;
+        }
+
         static string FetchFrames()
         {
-            if (fetchFrames.Count == 0) return "frames -";
+            if (fetchFrames.Count == 0) return "frames -; " + Searches();
             var sorted = new List<double>(fetchFrames);
             sorted.Sort();
-            return $"editor frames while it came: longest {fetchFrameMax:0} ms, middle {sorted[sorted.Count / 2]:0} ms (time x{TimeScale})";
+            return $"editor frames while it came: longest {fetchFrameMax:0} ms, middle {sorted[sorted.Count / 2]:0} ms (time x{TimeScale}); " + Searches();
         }
 
         static void FetchShot(int n)
