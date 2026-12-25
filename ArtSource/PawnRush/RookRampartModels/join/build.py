@@ -59,6 +59,7 @@ PROUD = 0.14  # how far an arch stands out before the stones of its wall
 WAY = (6.0, 156.15, 157.0)  # behind it, to the next section: its walls' faces at |x| 6; z where they end, before that section's frame, and its floor's
 HIGH = 1.4  # how large the last wall's parapet is, against the others': as large as its towers' own crowns
 BIG = 1.6  # how large the high walls' stones are, against the outer wall's: with small ones a wall of 14 m and more looks like brickwork
+INSIDE = FACE + (W.SEAM - FACE) * BIG - 0.02  # the front of the plain stone inside a wall: right behind the deepest seams between its blocks
 BRIDGE = 3.0
 
 
@@ -247,9 +248,10 @@ def mitred(s, x, side, over=0.012):
 
 
 class Kit:
-    """a wall kit (prepare.wall's parts) with its light copy (far): the same stones, a third of the triangles, for whatever nobody comes near"""
+    """a wall kit (prepare.wall's parts) with its light copy (far): the same stones, a third of the triangles, for whatever nobody comes near. dark: wall.shade"""
 
-    def __init__(self, near, far):
+    def __init__(self, near, far, dark):
+        near, far = ({**d, "courses": [W.seated(r, COURSE, dark) for r in d["courses"]]} for d in (near, far))
         self.near, self.far = ({k: both(d[k]) for k in ("foot", "courses", "collar", "lids")} for d in (near, far))
         self.merlons, self.merlons_far = near["merlons"], far["merlons"]
         self.plain = plain(self.merlons[0])
@@ -467,7 +469,7 @@ class Mason:
         out.append(self.coping(x0, x1, floor + SILL, PARAPET, corners, [q + e * MERLON / 2 for q in merlons for e in (-1, 1)], meets))
         # what lies between the rolls, under the flat stones. At a corner it ends where the stones have turned away before it
         i = [(0.45 if c else 0.0) for c in corners]
-        out.append(core((x0 + i[0], floor - 0.02, -PARAPET + 0.36), (x1 - i[1], y - 0.02, FACE - 0.1), self.kit.plain))
+        out.append(core((x0 + i[0], floor - 0.02, -PARAPET + 0.36), (x1 - i[1], y - 0.02, INSIDE), self.kit.plain))
         return joined(out + [self.merlon(q, y).slab(0, x0, x1) for q in merlons])
 
 
@@ -475,7 +477,8 @@ def walk(p, q, y, bent=0):
     """the floor of a wall's walk, its rows across it. bent: which end (-1, 1) turns into a round tower: from there on its edge keeps inside that tower"""
     length, _ = along(p, q)
     foot = PARAPET - 0.1  # whole stones begin at the parapet's foot; under it a strip of their own, seen where there is no parapet
-    s = joined([V.floor(0.0, length, a, b, y, north=True) for a, b in ((0.35, foot), (foot, THICK))])
+    lip = -INSIDE + 0.02  # on the roll that is the floor's edge, which is flat there; nearer to the front its rim showed in the joints of the face
+    s = joined([V.floor(0.0, length, a, b, y, north=True) for a, b in ((lip, foot), (foot, THICK))])
     if bent:
         end = LEAN if bent < 0 else length - LEAN
         s = joined([s.cut(0, end, -bent), s.cut(0, end, bent).cut(2, -PARAPET + 0.15, -1)])
@@ -523,8 +526,8 @@ class Castle:
     """wall, tower, gate: prepare.py's; all() -> pieces: name -> (material, soup). light: the far copy (LOD1), the same stones in the same places"""
 
     def __init__(self, wall, tower, gate, light=False):
-        self.kit = Kit(wall["far" if light else "parts"], wall["far"])
-        self.tower, self.tower_far = tower["far" if light else "parts"], tower["far"]
+        self.kit = Kit(wall["far" if light else "parts"], wall["far"], wall["dark"] if "dark" in wall else W.shade(wall["pics"]))
+        self.tower, self.tower_far = (T.evened(tower[k]) for k in ("far" if light else "parts", "far"))
         self.gate = gate["far" if light else "soup"] if gate else None
         self.light = light
         self.out = {}
@@ -657,7 +660,7 @@ class Castle:
     def post(self, name, x, z, sx, sz, y0, y1, thick=0.5):
         """a square pillar of plain stone inside a building's corner (x, z), where the end stones of two faces leave a groove between them; sx, sz: which way
         the outside lies"""
-        d = -FACE + 0.11
+        d = -INSIDE
         a, b = sorted((x - sx * d, x - sx * (d + thick)))
         c, e = sorted((z - sz * d, z - sz * (d + thick)))
         self.add(name, "wall", core((a, y0, -e), (b, y1, -c), self.kit.plain))
@@ -751,7 +754,7 @@ class Castle:
                         m.row("collar", a, b, low, COLLAR, c),
                         m.coping(a, b, top, rim, c),
                         m.inside(a, b, W2, rim, low + COLLAR - W2, c),
-                        core((a + e[0], W2 - 0.02, -rim + 0.36), (b - e[1], low + COLLAR - 0.02, FACE - 0.1), self.kit.plain),
+                        core((a + e[0], W2 - 0.02, -rim + 0.36), (b - e[1], low + COLLAR - 0.02, INSIDE), self.kit.plain),
                     ]
                 )
                 parapet.append(put(s))
@@ -792,7 +795,7 @@ class Castle:
                 merlons = [1.5] + list(np.arange(5.25, length - 1.0, PITCH))
                 o = [(0.4 if t else 0.03) for t in c]
                 self.add(
-                    "gatehouse top", "wall", put(core((a + o[0], low - 0.3, -0.9), (b - o[1], y + 0.05, FACE - 0.1), self.kit.plain))
+                    "gatehouse top", "wall", put(core((a + o[0], low - 0.3, -0.9), (b - o[1], y + 0.05, INSIDE), self.kit.plain))
                 )  # over the dark plane's top
                 p, q = dict(S=((x0, z0), (x1, z0)), E=((x1, z0), (x1, z1)), N=((x1, z1), (x0, z1)), W=((x0, z1), (x0, z0)))[f]
                 if f == "W" and a > 0.0:  # between the banner and the round tower's crown there is room for one stone, not for a parapet
@@ -803,7 +806,7 @@ class Castle:
                     top = m.battlement(a, b, ROOF, merlons, c, (a > 0.0 and f == "N", b < length))
                 self.add("gatehouse top", "wall", stand(top, p, q))
             for (_, a), (b, _) in zip(spans, spans[1:]):  # the floor's edge, and what is seen through its joints
-                back = core((a - ON, low - 0.3, -0.9), (b + ON, ROOF - 0.06, FACE - 0.1), self.kit.plain)
+                back = core((a - ON, low - 0.3, -0.9), (b + ON, ROOF - 0.06, INSIDE), self.kit.plain)
                 self.add("gatehouse top", "wall", put(joined([m.edge(a - ON, b + ON, ROOF, whole=True), back])))
         for x, z, sx, sz in ((x1, z1, 1, 1), (x0, z1, -1, 1)):
             self.post("gatehouse top", x, z, sx, sz, low, ROOF + SILL - LIP - 0.04)

@@ -201,8 +201,9 @@ def pictures(have, folder, stone=C.STONE):
     from PIL import Image
 
     floor, normal = pickle.load(open(os.path.join(folder, "floor.pkl"), "rb"))["pics"]
-    out = {n: (C.toward(have[n]["pics"][0], stone), have[n]["pics"][1]) for n in ("wall", "tower", "gate")}
-    out["rook"] = (C.toward(have["tower"]["pics"][0], C.ROOK), have["tower"]["pics"][1])
+    seam = lambda n: dict(seams=C.SEAMS, brown=True, iron=C.IRON if n == "gate" else None)  # noqa: E731
+    out = {n: (C.toward(have[n]["pics"][0], stone, **seam(n)), have[n]["pics"][1]) for n in ("wall", "tower", "gate")}
+    out["rook"] = (C.toward(have["tower"]["pics"][0], C.ROOK, seams=C.SEAMS), have["tower"]["pics"][1])
     for n in ("ladder", "siege", "wheel", "planks"):
         out[n] = (C.timber(have[n]["pics"][0]), have[n]["pics"][1])
     out["knight"] = (C.calmer(have["knight"]["pics"][0], 0.5), have["knight"]["pics"][1])

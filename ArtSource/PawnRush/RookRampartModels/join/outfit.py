@@ -68,13 +68,41 @@ def boards(planks, x0, x1, z0, z1, top=0.0, thick=0.2, sets=1, turned=False, lif
     return out
 
 
+def edged(q, bend=25.0):
+    """a quarter of a post (x and z from -0.5 to 0) with a clean edge: its round corner is as narrow as two dots of the normal picture, and where one side is
+    in the sun and the other in the sky's light, it drew a black line with steps. Each half of the corner now belongs to its own side: it bends away from it by
+    no more than `bend` degrees, and carries on the side's picture, mirrored at the side's end. The shape stays"""
+    out = []
+    for near, along in ((0, 2), (2, 0)):  # the side at near = -0.5, which runs along the other axis
+        h = q.clip(q.P[:, :, along] - q.P[:, :, near])
+        flat = np.cross(h.P[:, 1] - h.P[:, 0], h.P[:, 2] - h.P[:, 0])
+        flat = -flat[:, near] / np.maximum(np.linalg.norm(flat, axis=1), 1e-12) > 0.985
+        P = h.P.astype(np.float64)
+        side = P[flat].reshape(-1, 3)
+        end = side[:, along].min()
+        k = np.linalg.lstsq(np.stack([side[:, 1], side[:, along], np.ones(len(side))], 1), h.UV[flat].reshape(-1, 2), rcond=None)[0]
+        a, b = np.maximum(0.5 + P[:, :, near], 0), np.maximum(0.5 + P[:, :, along], 0)
+        over = np.hypot(a, end - P[:, :, along])  # how far round the corner
+        uv = np.stack([P[:, :, 1], end + over, np.ones_like(over)], 2) @ k
+        t = np.radians(bend) * np.clip(2 * a / np.maximum(a + b, 1e-9), 0, 1) ** 1.5
+        n = h.N.astype(np.float64)
+        level = np.hypot(n[:, :, 0], n[:, :, 2])
+        m = n.copy()
+        m[:, :, near], m[:, :, along] = -np.cos(t) * level, -np.sin(t) * level
+        c = ~flat & (np.abs(h.N[:, :, 1]).max(1) < 0.98)
+        out.append(S.Soup(h.P, np.where(c[:, None, None], m, n).astype(np.float32), np.where(c[:, None, None], uv, h.UV).astype(np.float32)))
+    return joined(out)
+
+
 def leg(siege):
-    """a piece of the siege tower's free-standing post, 1.05 m of it, its middle at x = z = 0, 1 x 1 across: what every beam is made of"""
+    """a piece of the siege tower's free-standing post, 1.05 m of it, its middle at x = z = 0, 1 x 1 across: what every beam is made of. The generated post is
+    painted dark towards the tower's inside, which drew a black line with a step along one edge of every beam: it is its outer quarter, four times"""
     s = siege.cut(0, -2.55, -1).cut(2, -2.6, -1).cut(1, 1.05, -1)
     lo, hi = s.box()
-    return S.Soup(
-        (s.P - np.array([(lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2], np.float32)) / np.array([hi[0] - lo[0], 1, hi[2] - lo[2]], np.float32), s.N, s.UV
-    )
+    P = (s.P - np.array([(lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2], np.float32)) / np.array([hi[0] - lo[0], 1, hi[2] - lo[2]], np.float32)
+    s = edged(S.Soup(P, s.N, s.UV).cut(0, 0.0, -1).cut(2, 0.0, -1))
+    s = joined([s, flipped(s, 0)])
+    return joined([s, flipped(s, 2)])
 
 
 def timber(leg, length, w, d, piece=1.5):
@@ -160,6 +188,7 @@ def crane_rook(t, seed=8):
     crown = K.spread(crown, 1, [0, 2.25, top], [-c["floor"], 0.0, c["merlon"]])
     kf, kb = c["foot"] / 6.7, c["body"] / 5.1
     foot = S.Soup(t["foot"].P * np.float32(kf / kb), t["foot"].N, t["foot"].UV)
+    foot = T.trued(foot, foot.box()[1][1], False, 0.5)  # a slim foot: its upper edge out to where the body's first course begins
     y1 = -c["floor"] + 0.08
     body, _ = T.stack(foot, t["courses"], None, (y1 - c["low"]) / kb, seed=seed)
     flare = 0.9  # the body widens under the crown
@@ -308,8 +337,8 @@ def leaning(s, a, x, y, z):
 
 
 def ledge(merlons, x0, x1, y0, y1, z0, z1):
-    """the banner's ledge along z (z south): merlons laid on their backs side by side, their round tops at x0, their feet in the wall at x1, pressed as thin
-    as the grey box's ledge"""
+    """the banner's ledge along z (z south): merlons laid on their backs side by side, their round tops at x0, their feet in the wall at x1, pressed
+    between y0 and y1"""
     n = int(round((z1 - z0) / MERLON))
     d = (z1 - z0) / n
     out = []
@@ -373,7 +402,7 @@ def devices(have):
 
     def made(far):
         g = lambda n: have[n]["far" if far else "soup"]  # noqa: E731
-        t = have["tower"]["far" if far else "parts"]
+        t = T.evened(have["tower"]["far" if far else "parts"])
         planks, ladder = reversible(g("planks")), g("ladder")
         floor = reversible(g("planks"), have["planks"]["far"])  # one walks on them and seldom sees them from below
         post = leg(g("siege")) if not far else less["post"]
@@ -458,7 +487,7 @@ def statics(have, far=False):
         out["wheel axle " + n] = ("ladder", moved(D.axes(rail(ladder, 2.1, 1.3), toward(np.array([1.0, 0, 0]))), wheel - 1.05, y, -z))
     # what the knight is set down on
     out["landing"] = ("planks", moved(boards(planks, -2.2, 2.2, -2.2, 2.2, 0.05, 0.1, sets=2), CRANES[1], FLOOR3, -(wall3_face(CRANES[1]) + 3.5)))
-    out["banner ledge"] = ("wall", ledge(have["wall"]["far" if far else "parts"]["merlons"], -16.2, -14.55, 25.7, 26.0, -122.5, -108.0))
+    out["banner ledge"] = ("wall", ledge(have["wall"]["far" if far else "parts"]["merlons"], -16.2, -14.55, 25.35, 26.0, -122.5, -108.0))
     return out
 
 
@@ -494,7 +523,8 @@ def standing(outfits):
     put("trolley", rc, BEAM - 0.7, zr)
     put("trolley", kn, BEAM - 0.7, zk)
     chain, top = outfits["chain"][0][1], BEAM - 0.8
-    rods = [((rc + e * 3.35, FLOOR2 + 1.15, -zr), (rc + e * 1.34, top, -zr)) for e in (-1, 1)] + [((kn, FLOOR2 - 2.4 + 5.95, -zk), (kn, top, -zk))]
+    # the rook's from the middles of its merlons, not from the grey box's, which stand 3.35 m from its axis: RookRampartChains.Inward
+    rods = [((rc + e * 2.82, FLOOR2 + 1.15, -zr), (rc + e * 1.34, top, -zr)) for e in (-1, 1)] + [((kn, FLOOR2 - 2.4 + 5.95, -zk), (kn, top, -zk))]
     out += [("knight", strand(chain, *rod)) for rod in rods]
     for x in (rc - 5, kn + 5):
         put("treadwheel", x, FLOOR3 + 2.1, wall3_face(x) + 6.5)

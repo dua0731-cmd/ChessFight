@@ -74,6 +74,7 @@ if __name__ == "__main__":
     import outfit
 
     pieces["lighter"] = outfit.lighter(pieces)
+    pieces["wall"]["dark"] = W.shade(pieces["wall"]["pics"])
     to = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pieces.npz")
     pack(pieces, to)
     print(round(os.path.getsize(to) / 1e6, 2), "MB")

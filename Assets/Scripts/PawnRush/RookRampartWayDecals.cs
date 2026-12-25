@@ -21,7 +21,9 @@ namespace ChessFight.PawnRush
         public static float Spacing = 5f;     // metres between chevrons along the way
         const float Lead = 1f, Tail = .4f, WaveSpeed = 3f, WaveLength = 10f, Low = .4f;
         const float Size = 1.25f, DrawDistance = 34f, Depth = 1.2f, Lift = .03f;
-        static readonly Color Gold = new Color(1f, .5f, .04f);   // the stables' deeper gold: these floors are pale too
+        // Half the stables' gold and a little redder: these floors lie in the full sun, whose light on top of the decal's own glow
+        // clipped red and green alike, and the chevrons came out lemon yellow (Unity photos 12-25).
+        static readonly Color Gold = new Color(.5f, .215f, .012f);
 
         sealed class Mark { public Component decal; public Vector3 at; public Quaternion turn; public float s; }
 

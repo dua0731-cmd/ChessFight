@@ -7,8 +7,11 @@ slice, whole and in its own size; the rule only chooses which one comes next. No
 import numpy as np
 import seams as Q
 import soup as S
+from colour import LUM
+from ground import linear
 
 PX = 0.01
+SEAM = -0.4  # how deep the seams between a wall's blocks go, whose faces lie at -0.28 (prepare.FACE)
 
 
 def bend(s, at, to):
@@ -131,6 +134,62 @@ def between_grooves(r, roll, r_=0.14, reach=0.12, deep=0.11):
         return q
 
     return to.tolist(), f
+
+
+def rim(s, far=0.002):
+    """which corners (n, 3) lie on an open edge of the soup"""
+    p = s.P.reshape(-1, 3)
+    _, i = np.unique(np.round(p / far).astype(np.int64), axis=0, return_inverse=True)
+    T = i.reshape(-1, 3)
+    E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    e, c = np.unique(np.sort(E, 1), axis=0, return_counts=True)
+    return np.isin(T, e[c == 1])
+
+
+def envelope(at, z, near=0.03):
+    """the edge of a stone as a curve over its length: where it lies at several depths, the one that is nearest to the viewer"""
+    o = np.argsort(at)
+    at, z = at[o], z[o]
+    a, b = np.searchsorted(at, at - near), np.searchsorted(at, at + near, side="right")
+    z = np.array([z[i:j].max() for i, j in zip(a, b)])
+    return lambda q: np.interp(q, at, z)
+
+
+def shade(pics, like=0.4, wide=9):
+    """a place (u, v) of a wall's pictures that is evenly as dark as a seam, `like` against its stones, and level: the colour of what lies flat in a seam"""
+    from scipy.ndimage import maximum_filter, minimum_filter
+
+    light = linear(pics[0]) @ LUM
+    k = light / np.median(light[light > 0.004])
+    j = len(k) // len(pics[1])
+    level = np.repeat(np.repeat(pics[1][..., 2] / 255.0, j, 0), j, 1)
+    i = np.argmax(np.minimum(minimum_filter(k, wide) - like, like - maximum_filter(k, wide)) + minimum_filter(level, wide))
+    y, x = np.unravel_index(i, k.shape)
+    return np.float32([(x + 0.5) / k.shape[1], 1 - (y + 0.5) / k.shape[0]])
+
+
+def seated(r, high, dark, seam=SEAM, reach=0.14):
+    """a row of blocks, `high` high, taken apart at its joints, the edge of every stone in one plane. In the generated slice the seams go between a hand and
+    half a metre deep, each in its own way: where the rules put two stones side by side that were no neighbours there, one looked through between them, and
+    every seam was a ragged black line. dark: shade(), for the crossings"""
+    out = []
+    for a, b in zip(r.joints, r.joints[1:]):
+        t = r.s.slab(0, a, b)
+        P = t.P.reshape(-1, 3).astype(np.float64)
+        x, y, z = P.T
+        low, top = (rim(t).reshape(-1) & (np.abs(y - h) < 0.03) for h in (0, high))
+        left, right = np.abs(x - a) < 1e-4, np.abs(x - b) < 1e-4
+        pull = np.zeros(len(P))
+        for on, along, away in ((left, y, x - a), (right, y, b - x), (low, x, y), (top, x, high - y)):
+            u = np.clip(away / reach, 0, 1)
+            pull = np.minimum(pull, np.minimum(seam - envelope(along[on], z[on])(along), 0) * (1 - u * u * (3 - 2 * u)))
+        P[:, 2] = np.where(left | right | low | top, seam, np.maximum(z + pull, seam))
+        P[low, 1], P[top, 1] = 0, high
+        P = P.reshape(-1, 3, 3)
+        flat = (P[:, :, 2] < seam + 1e-6).all(1)[:, None, None]  # what was deeper lies flat in the seam now and has no longer the light of a steep side
+        out.append(S.Soup(P.astype(np.float32), np.where(flat, np.float32([0, 0, 1]), t.N), np.where(flat, dark, t.UV).astype(np.float32)))
+    s = S.Soup(*(np.concatenate([getattr(t, k) for t in out]) for k in ("P", "N", "UV")))
+    return Run(s, r.joints, r.name, [len(t) for t in out])
 
 
 def lay(runs, x0, x1, below=(), used=(), rng=None, gap=0.32, again=8.0, tries=400, whole=False):

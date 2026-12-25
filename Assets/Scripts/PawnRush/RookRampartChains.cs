@@ -20,10 +20,13 @@ namespace ChessFight.PawnRush
         const float EyeSize = 1.4f, EyeAt = .25f, First = .884f, Pitch = .525f;
         const float Over = 2.9f;   // the cart's boards over a rod's upper end
         const int Most = 40;       // links: the longest chain is 17 m
+        // The hanging rook's two rods end over the grey box's merlons, 3.35 m from its axis; the model's merlons have their middles
+        // so much nearer to it, and the chains hung beside them in the air.
+        const float Inward = .53f;
 
         sealed class Strand
         {
-            public Transform rod, at;
+            public Transform rod, other, at;   // other: the second rod of a pair
             public Mesh mesh;
             public int shown;
         }
@@ -51,7 +54,8 @@ namespace ChessFight.PawnRush
                 var mesh = Links(link);
                 at.GetComponent<MeshFilter>().sharedMesh = mesh;
                 at.GetComponent<MeshRenderer>().sharedMaterial = iron;
-                chains.strands.Add(new Strand { rod = rod, at = at, mesh = mesh });
+                var other = rods.Find(r => r != rod && r.name == rod.name && r.parent == rod.parent);
+                chains.strands.Add(new Strand { rod = rod, other = other, at = at, mesh = mesh });
             }
             chains.Pose();
             return chains;
@@ -79,6 +83,9 @@ namespace ChessFight.PawnRush
                 if (s.mesh != null) Destroy(s.mesh);
         }
 
+        // A rod's lower end: Unity's cylinder is 2 high.
+        static Vector3 Foot(Transform rod) => rod.localPosition - rod.localRotation * Vector3.up * Mathf.Abs(rod.localScale.y);
+
         void LateUpdate() => Pose();
 
         public void Pose()
@@ -87,11 +94,18 @@ namespace ChessFight.PawnRush
             {
                 if (s.rod == null || s.at == null) continue;
                 var turn = s.rod.localRotation;
-                Vector3 up = turn * Vector3.up;
-                float half = Mathf.Abs(s.rod.localScale.y);   // Unity's cylinder is 2 high
-                s.at.localPosition = s.rod.localPosition - up * half;
+                Vector3 foot = Foot(s.rod), way = 2f * (s.rod.localPosition - foot);
+                if (s.other != null)
+                {
+                    var across = Vector3.ProjectOnPlane(Foot(s.other) - foot, Vector3.up).normalized * Inward;
+                    foot += across;
+                    turn = Quaternion.FromToRotation(way, way - across) * turn;
+                    way -= across;
+                }
+                float length = way.magnitude;
+                s.at.localPosition = foot;
                 s.at.localRotation = turn;
-                float room = 2f * half + Over / Mathf.Max(up.y, .5f) - First;
+                float room = length + Over / Mathf.Max(way.y / Mathf.Max(length, .01f), .5f) - First;
                 int show = Mathf.Clamp(Mathf.FloorToInt(room / Pitch) + 1, 1, Most);
                 if (show == s.shown) continue;
                 s.shown = show;

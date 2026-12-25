@@ -178,6 +178,19 @@ class Arch:
         v = np.concatenate([np.stack([a[:-1], b[:-1], b[1:]], 1), np.stack([a[:-1], b[1:], a[1:]], 1)]).astype(np.float32)
         return S.Soup(v, np.broadcast_to(np.float32([0, 0, 1]), v.shape).copy(), np.broadcast_to(np.float32(self.plain), (len(v), 3, 2)).copy())
 
+    def blind(self, s, low, n=24):
+        """two plain dark sheets right behind the closed plate, one for either side: the generated plate has pinholes, and daylight twinkled in them"""
+        t = s.pick(s.P[:, :, 2].max(1) < BARS)
+        dark = t.UV[int(np.linalg.norm(np.cross(t.P[:, 1] - t.P[:, 0], t.P[:, 2] - t.P[:, 0]), axis=1).argmax())].mean(0)
+        a = np.linspace(0, np.pi, n)
+        r = reach(INNER, a) + 0.05
+        rim = np.stack([CX + r * np.cos(a), CY + r * np.sin(a), np.full(n, PLATE)], 1)
+        rim = np.concatenate([[(rim[0, 0], low, PLATE)], rim, [(rim[-1, 0], low, PLATE)]]).astype(np.float32)
+        front = np.stack([np.broadcast_to(np.float32([CX, low, PLATE]), rim[1:].shape), rim[:-1], rim[1:]], 1)
+        v = np.concatenate([front, front[:, ::-1] - np.float32([0, 0, 0.01])])
+        m = np.repeat(np.float32([[0, 0, 1], [0, 0, -1]]), len(front), 0)[:, None]
+        return S.Soup(v, np.broadcast_to(m, v.shape).copy(), np.broadcast_to(dark, (len(v), 3, 2)).copy())
+
     def grating(self, plate=True, foot=None, hangs=None):
         """the grating inside it. plate: with the closed plate behind its bars, else open to see through, with a back of its own. foot: where it begins, if not
         at the ring's. hangs: drawn up so far that its lower end hangs at this height"""
@@ -185,7 +198,8 @@ class Arch:
         s = self.gate.slab(2, PLATE if plate else BARS, DEEP)
         if hangs is None:
             low = CY - (self.spring - (self.foot if foot is None else foot)) / k
-            s = self.put(kept(s, lambda x, y: beyond(INNER, x, y) - 0.06, -1).cut(1, low, 1), False)
+            blind = self.blind(s, low) if plate else s.pick(slice(0))
+            s = self.put(kept(s, lambda x, y: beyond(INNER, x, y) - 0.06, -1).cut(1, low, 1) + blind, False)
             return s + shell(self.way(0.02), self.front + (PLATE - FRONT) * k, self.deep + 0.06, self.plain, 0.25 * k)
         s = kept(s.cut(1, 0.2, 1).cut(1, 4.2, -1), lambda x, y: np.abs(x - CX) - 2.4, -1)
         back = S.Soup(

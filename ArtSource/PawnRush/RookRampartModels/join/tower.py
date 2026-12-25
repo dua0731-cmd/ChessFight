@@ -3,6 +3,7 @@
 import numpy as np
 import seams as Q
 import soup as S
+import wall as W
 
 
 def upright(s, rows=24):
@@ -109,6 +110,7 @@ def turned(s, a, mirror=False):
 
 
 INNER = 4.8  # the plain drum inside a stacked tower: behind the deepest joint
+FACE, SEAM = 5.24, 5.12  # how far from the axis a stacked tower's stones have their faces, and the seams between its courses
 SINK = 0.08  # so deep the crown's ring sits over the round upper edge of the course under it: no slit between them
 
 
@@ -134,40 +136,39 @@ def drum(r, y0, y1, uv, n=40):
     return S.Soup(P.reshape(-1, 3)[t], np.concatenate([N, N])[t], np.broadcast_to(np.float32(uv), (2 * n, 3, 2)).copy())
 
 
-def brim(s, top, n):
-    """how far from the axis the open edge at a course's top (or its bottom) lies, in n directions"""
-    u, i = np.unique(np.round(s.P.reshape(-1, 3) / 0.002).astype(np.int64), axis=0, return_inverse=True)
-    T = i.reshape(-1, 3)
-    e, c = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0, return_counts=True)
-    p = u[np.unique(e[c == 1])] * 0.002
-    p = p[np.abs(p[:, 1] - s.box()[int(top)][1]) < 0.25]
-    out = np.zeros(n)
-    np.maximum.at(out, (np.arctan2(p[:, 0], p[:, 2]) / (2 * np.pi) % 1 * n).astype(int) % n, np.hypot(p[:, 0], p[:, 2]))
-    return np.where(out > 0, out, np.median(out[out > 0]))
+def trued(s, high, faces=True, reach=0.16):
+    """a course: its open edges at y 0 and `high` two circles, SEAM from the axis, its stones' faces FACE from it. faces False: the tower's foot, of which
+    only the upper edge is laid so. The generated tower grows narrower from course to course and its seams go down a hand or half a metre: stacked in
+    another order one course stood out over the other like a shelf"""
+    P = s.P.reshape(-1, 3).astype(np.float64)
+    a, r, y = np.arctan2(P[:, 0], P[:, 2]), np.hypot(P[:, 0], P[:, 2]), P[:, 1]
+    if faces:
+        D, _, rows = S.front(unrolled(s, FACE), 0.03)
+        k = (rows > 0.25 * high) & (rows < 0.75 * high)
+        r = r - np.polyval(np.polyfit(rows[k], np.nanmedian(np.where(np.isfinite(D[k]), D[k], np.nan), 1), 1), y)
+    edge, q, least = W.rim(s).reshape(-1), r.copy(), np.full(len(r), SEAM if faces else 0.0)
+    for at in (0.0, high) if faces else (high,):
+        e = np.flatnonzero(edge & (np.abs(y - at) < 0.05))
+        e = e[np.argsort(a[e])]
+        u = np.clip(np.abs(y - at) / reach, 0, 1)
+        q += np.interp(a, a[e], SEAM - r[e], period=2 * np.pi) * (1 - u * u * (3 - 2 * u))
+        least[u < 1] = SEAM
+        q[e], y[e] = SEAM, at
+    q = np.maximum(q, least)
+    out = np.stack([np.sin(a), np.zeros(len(a)), np.cos(a)], 1)
+    floor = ((q < SEAM + 1e-6) & (least > 0)).reshape(-1, 3).all(1)  # flat in a seam: it has the light of the face, as wall.seated's
+    N = np.where(floor[:, None, None], out.reshape(-1, 3, 3).astype(np.float32), s.N)
+    return S.Soup((out * q[:, None] + np.array([0, 1, 0]) * y[:, None]).reshape(-1, 3, 3).astype(np.float32), N, s.UV)
 
 
-def bed(under, over, y, uv, n=48):
-    """the flat stone between two courses of which one stands further out than the other: without it one looks through between them past the drum.
-    Its light leans outward as that of the stones' own rounded edges does"""
-    a = np.arange(n) / n * 2 * np.pi
-    out = np.stack([np.sin(a), np.zeros(n), np.cos(a)], 1)
-    parts = []
-    for s, up in ((under, 1), (over, -1)):
-        r = brim(s, up > 0, n)
-        r = np.maximum(r, np.roll(r, 1)) + 0.015
-        p = out * (INNER - 0.1) + np.array([0, y, 0])
-        q = out * r[:, None] + np.array([0, y - 0.015 * up, 0])  # a little under the edge it meets
-        v = np.stack([p, q, np.roll(q, -1, 0), np.roll(p, -1, 0)], 1)
-        m = out * 0.75 + np.array([0, 0.66 * up, 0])
-        m = np.stack([m, m, np.roll(m, -1, 0), np.roll(m, -1, 0)], 1)
-        t = [(0, 1, 2), (0, 2, 3)] if up > 0 else [(0, 2, 1), (0, 3, 2)]
-        P, N = np.concatenate([v[:, k] for k in t]).astype(np.float32), np.concatenate([m[:, k] for k in t]).astype(np.float32)
-        parts.append(S.Soup(P, N, np.broadcast_to(np.float32(uv), (2 * n, 3, 2)).copy()))
-    return parts[0] + parts[1]
+def evened(parts):
+    """a tower's parts (prepare.tower) with every course and the foot's upper edge trued, so that they can be stacked in any order"""
+    return {**parts, "foot": trued(parts["foot"], parts["foot"].box()[1][1], False), "courses": [(trued(s, h), h, j) for s, h, j in parts["courses"]]}
 
 
 def stack(foot, courses, crown, height, seed=0, far=None, near=None, high=1.0):
-    """foot, crown (None: a drum without one): soups from y 0; courses: [(soup, height, joint angles)]. -> (soup, how much the courses were made higher).
+    """foot, crown (None: a drum without one): soups from y 0; courses: [(soup, height, joint angles)], both evened. -> (soup, how much the courses were
+    made higher).
     far: (foot, courses, crown) with fewer triangles, taken wherever near(height) is not true. high: about how much higher the courses are wanted"""
     rng = np.random.default_rng(seed)
     fh, ch = foot.box()[1][1], crown.box()[1][1] - SINK if crown else 0.0
@@ -176,7 +177,7 @@ def stack(foot, courses, crown, height, seed=0, far=None, near=None, high=1.0):
     k = (height - fh - ch) / (n * h)
     low = lambda y: far is not None and not near(y)  # noqa: E731
     out, y, below, last = far[0] if low(fh / 2) else foot, fh, None, -1
-    plain, under, beds = clean(courses[0][0], np.asarray(courses[0][2])), out, []
+    plain = clean(courses[0][0], np.asarray(courses[0][2]))
     for _ in range(n):
         i = int(rng.choice([j for j in range(len(courses)) if j != last or len(courses) == 1]))
         s, hh, J = courses[i]
@@ -190,14 +191,10 @@ def stack(foot, courses, crown, height, seed=0, far=None, near=None, high=1.0):
         _, a, m, below = best
         t = turned(far[1][i][0] if low(y + k * h / 2) else s, a, m)
         t.P = t.P * np.array([1, k * h / hh, 1], np.float32) + np.array([0, y, 0], np.float32)
-        beds.append(bed(under, t, y, plain))
-        out, y, last, under = out + t, y + k * h, i, t
+        out, y, last = out + t, y + k * h, i
     out = out + drum(INNER, fh - 0.4, y + (0.9 if crown else -0.05), plain)
     if crown:
         crown = turned(far[2] if low(y) else crown, rng.uniform(-np.pi, np.pi))
         crown.P = crown.P + np.array([0, y - SINK, 0], np.float32)
-        beds.append(bed(under, crown, y, plain))
         out = out + crown
-    for b in beds:
-        out = out + b
     return out, k
