@@ -14,6 +14,9 @@ namespace ChessFight.RagdollLab
         /// sheet is put right at most, and how often while only the snow falls (s).</summary>
         internal const float FillsIn = 80f;
         const float Trodden = 0.2f, Every = 0.05f, EveryFilling = 0.7f;
+        /// <summary>How many times as deep as it is a track is lit, over YardSnowField.Relief: it has to show from where the player
+        /// looks.</summary>
+        const float Deeper = 2.4f;
 
         public readonly Mesh Mesh;
         readonly Vector2 from;
@@ -62,6 +65,21 @@ namespace ChessFight.RagdollLab
             float a = Top(k), c = Top(k + across + 2), other = v >= u ? Top(k + across + 1) : Top(k + 1);
             return Mathf.Max(0f, v >= u ? a + (other - a) * v + (c - other) * u : a + (other - a) * u + (c - other) * v);
         }
+
+        /// <summary>Which way the snow faces there, as it is lit.</summary>
+        public Vector3 Faces(float x, float z)
+        {
+            float u = (x - from.x) / cell, v = (z - from.y) / cell;
+            int i = Mathf.FloorToInt(u), j = Mathf.FloorToInt(v);
+            if (i < 0 || j < 0 || i >= across || j >= along) return Vector3.up;
+            int k = j * (across + 1) + i;
+            u -= i;
+            v -= j;
+            Vector3 a = Lit(k), c = Lit(k + across + 2), other = v >= u ? Lit(k + across + 1) : Lit(k + 1);
+            return (v >= u ? a + (other - a) * v + (c - other) * u : a + (other - a) * u + (c - other) * v).normalized;
+        }
+
+        Vector3 Lit(int k) => number[k] > 0 ? normals[number[k] - 1] : Vector3.up;
 
         /// <summary>How much of the snow that would lie at a point is still there, not trodden down (0 .. 1).</summary>
         public float Fresh(float x, float z)
@@ -188,11 +206,14 @@ namespace ChessFight.RagdollLab
             if (n >= 0) normals[n] = Slope(i, j);
         }
 
+        // The top as it is lit.
+        float Shown(int k) => lies[k] - Deeper * low[k];
+
         Vector3 Slope(int i, int j)
         {
             int k = j * (across + 1) + i;
-            float west = Top(i > 0 ? k - 1 : k), east = Top(i < across ? k + 1 : k);
-            float south = Top(j > 0 ? k - across - 1 : k), north = Top(j < along ? k + across + 1 : k);
+            float west = Shown(i > 0 ? k - 1 : k), east = Shown(i < across ? k + 1 : k);
+            float south = Shown(j > 0 ? k - across - 1 : k), north = Shown(j < along ? k + across + 1 : k);
             return new Vector3((west - east) * YardSnowField.Relief, 2f * cell, (south - north) * YardSnowField.Relief).normalized;
         }
     }

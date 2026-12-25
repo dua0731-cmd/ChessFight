@@ -24,6 +24,8 @@ namespace ChessFight.RagdollLab
         const float LandsFrom = 1.7f, LeapsFrom = 1.5f;
         /// <summary>A stop: so much slower (m/s) than a moment ago, and slower than that.</summary>
         const float StopsBy = 1.4f, StopsUnder = 1.2f;
+        /// <summary>How far whoever runs drags its toes as a foot leaves the snow (m).</summary>
+        const float Drags = 0.07f;
         /// <summary>White prints a pair of soles makes on the floor.</summary>
         const int CarriedOut = 9;
         /// <summary>From the camera (m): prints, powder, breath and what is heard.</summary>
@@ -79,7 +81,7 @@ namespace ChessFight.RagdollLab
             look.mainTexture = Own(YardSnowPrints.Tones());
             // The hollow gives off less of its own light too: it is blue in the shade as in the sun.
             look.SetTexture("_EmissionMap", look.mainTexture);
-            prints = new YardSnowPrints(transform, look, (x, z) => SnowTop(new Vector3(x, 0f, z)));
+            prints = new YardSnowPrints(transform, look, (x, z) => SnowTop(new Vector3(x, 0f, z)), SnowFaces);
             Own(prints.Mesh);
             for (int i = 0; i < StepVoices; i++)
             {
@@ -146,7 +148,7 @@ namespace ChessFight.RagdollLab
             StepsTaken++;
             t.carries = 1f;
             foreach (var s in sheets) s.Tread(at, TreadsRound, StepLeaves);
-            prints.Add(at, toes, wide, far, Mathf.Lerp(0.45f, 1f, fresh), now);
+            prints.Add(at, toes, wide, far, Mathf.Lerp(0.45f, 1f, fresh), now, Drags * Mathf.InverseLerp(0.4f, 2.6f, fast));
             StepSound(pawn, at, fast, Mathf.Lerp(0.6f, 1f, fresh), t.seat != null && t.seat == course.Local);
             if (away > PuffsWithin) return;
             // A little of it flies up behind, more of it the faster it goes and the less it is trodden.

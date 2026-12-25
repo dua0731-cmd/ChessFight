@@ -8,7 +8,8 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// The footprints in the practice yard, as this screen draws them (R1159 ③, YardSnow.Steps.cs; user 12-25: "눈을 걷는 거나 발자국이
     /// 나는 거나"). A cell of the snow's sheet is as wide as a whole foot, so there a step only leaves a soft dent (YardSnowSheet);
-    /// the print in it is a small shape of its own: a rim thrown up round the sole and a blue hollow within. One that comes out of
+    /// the print in it is a small shape of its own: a blue hollow as large as the sole, a rough rim thrown up round it, lit as the
+    /// snow it lies in, and ahead of the toes of whoever ran the place where they left the snow, dragging. One that comes out of
     /// the snow leaves white ones on the floor for a while: what it carried on its soles.
     ///   All of them are one mesh, one draw call. There is room for so many, and the newest takes the oldest's place; only a print
     ///   that is new, and a few of the others in turn, are worked out again: the snow falls into them, and the sheet they lie on
@@ -19,15 +20,16 @@ namespace ChessFight.RagdollLab
         public const int Most = 420;
         /// <summary>How long a white one is there (s), and at the end melts.</summary>
         const float WhiteLasts = 16f, WhiteMelts = 5f;
-        /// <summary>The rim's height, how far outside the sole it stands and runs out, and how far within it the hollow is flat (m).</summary>
-        const float Rim = 0.02f, RimOut = 0.012f, SkirtOut = 0.036f, FloorIn = 0.018f;
+        /// <summary>The rim's height, how far outside the hollow it stands and runs out, and how far within it the hollow is flat (m);
+        /// how much larger than the sole the hollow is, and the white one it leaves on the floor.</summary>
+        const float Rim = 0.017f, RimOut = 0.011f, SkirtOut = 0.05f, FloorIn = 0.014f, Wider = 1.12f, Squeezed = 1.15f;
         /// <summary>So much over the sheet, and one over the other where two overlap (m).</summary>
         const float Over = 0.004f, EachOver = 0.0005f;
         /// <summary>How often the older ones are looked at (s), and how many of them each time.</summary>
         const float Every = 0.07f;
-        const int AtOnce = 42, Layers = 12;
+        const int AtOnce = 28, Layers = 12;
 
-        const int Round = 10, Rings = 4, Each = Round * Rings + 1, Corners = Round * (6 * (Rings - 1) + 3);
+        const int Round = 14, Rings = 4, Each = Round * Rings + 1, Corners = Round * (6 * (Rings - 1) + 3);
         const MeshUpdateFlags Quietly = MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
 
         [StructLayout(LayoutKind.Sequential)]
@@ -40,6 +42,7 @@ namespace ChessFight.RagdollLab
             public Vector2 way;            // to the toes (x, z)
             public float wide, far;        // half of the sole
             public float born, much;       // much: how deep it went in, or how much of it there is (white), 0 .. 1
+            public float drag;             // how far ahead of the sole the toes left the snow (m)
             public int seed;
         }
 
@@ -48,6 +51,7 @@ namespace ChessFight.RagdollLab
         readonly Mesh mesh;
         readonly MeshRenderer draw;
         readonly Func<float, float, float> top;
+        readonly Func<float, float, Vector3> light;
         static readonly Vector2[] round = Circle();
         int next, serial, turn;
         float lookAt;
@@ -60,9 +64,11 @@ namespace ChessFight.RagdollLab
         public int WhitesMade { get; private set; }
 
         /// <param name="top">How high the snow lies over the floor at a point (x, z) now, as it is drawn.</param>
-        public YardSnowPrints(Transform parent, Material look, Func<float, float, float> top)
+        /// <param name="light">Which way it faces there, as it is lit.</param>
+        public YardSnowPrints(Transform parent, Material look, Func<float, float, float> top, Func<float, float, Vector3> light)
         {
             this.top = top;
+            this.light = light;
             mesh = new Mesh { name = "Yard footprints" };
             mesh.MarkDynamic();
             mesh.SetVertexBufferParams(points.Length, new VertexAttributeDescriptor(VertexAttribute.Position), new VertexAttributeDescriptor(VertexAttribute.Normal),
@@ -112,19 +118,19 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A foot has come down in the snow: the middle of its sole, which way its toes point, half its width and half its
-        /// length (m), and how deep it went (0 .. 1).</summary>
-        public void Add(Vector3 at, Vector3 way, float wide, float far, float deep, float now)
+        /// length (m), how deep it went (0 .. 1), and how far the toes drag as it leaves (m).</summary>
+        public void Add(Vector3 at, Vector3 way, float wide, float far, float deep, float now, float drag = 0f)
         {
             // Whoever steps into a print has made it over.
             Smudge(at, Mathf.Min(wide, far) * 0.9f, now, true);
-            Put(new Print { at = at, way = Way(way), wide = wide, far = far, much = deep, born = now });
+            Put(new Print { at = at, way = Way(way), wide = wide * Wider, far = far * Wider, much = deep, born = now, drag = drag });
             Made++;
         }
 
         /// <summary>A sole with snow on it comes down on the floor.</summary>
         public void AddWhite(Vector3 at, Vector3 way, float wide, float far, float much, float now)
         {
-            Put(new Print { white = true, at = at, way = Way(way), wide = wide, far = far, much = much, born = now });
+            Put(new Print { white = true, at = at, way = Way(way), wide = wide * Squeezed, far = far * Squeezed, much = much, born = now });
             WhitesMade++;
         }
 
@@ -229,36 +235,41 @@ namespace ChessFight.RagdollLab
             if (p.white) White(ref p, first, over, age); else Hollow(ref p, first, over, age);
         }
 
-        // The rim, and the hollow within it: from outside in, its foot, its crest, its inner side and the edge of the flat of it.
+        // The rim, and the hollow within it: from outside in, its foot (lit as the snow round it: no edge shows), its crest, its
+        // inner side and the edge of the flat of it.
         void Hollow(ref Print p, int first, float over, float age)
         {
             float left = Mathf.Clamp01(1f - age / YardSnowSheet.FillsIn), rim = Rim * (0.55f + 0.45f * p.much) * Mathf.Sqrt(left), shade = Mathf.Lerp(0.55f, 1f, p.much) * Mathf.SmoothStep(0f, 1f, left * 1.6f);
-            float grain = (p.seed * 0.37f) % 1f;
+            float grain = (p.seed * 0.37f) % 1f, own = p.seed % 199;
             for (int i = 0; i < Round; i++)
             {
                 Vector2 o = round[i], outward = new Vector2(o.x / Mathf.Max(0.01f, p.wide), o.y / Mathf.Max(0.01f, p.far)).normalized;
-                float uneven = 0.72f + 0.56f * Mathf.PerlinNoise(o.x * 1.3f + p.seed * 0.71f, o.y * 1.3f + 7f);
-                Ring(ref p, first + i, o, outward, SkirtOut * uneven, -0.007f, 0f, 0.7f, 1f, grain);
-                Ring(ref p, first + Round + i, o, outward, RimOut * uneven, over + rim * uneven, 0f, 0.12f, 1f, grain);
-                Ring(ref p, first + 2 * Round + i, o, outward, -0.003f, over + rim * 0.45f, shade * 0.6f, -0.95f, 0.6f, grain);
-                Ring(ref p, first + 3 * Round + i, o, outward, -FloorIn, over, shade, -0.25f, 1f, grain);
+                float a = Mathf.PerlinNoise(o.x * 1.3f + own * 0.71f + 20f, o.y * 1.3f + 7f), b = Mathf.PerlinNoise(o.x * 2.6f + own * 1.37f + 40f, o.y * 2.6f + 17f);
+                // Highest where it was pushed: ahead of the toes, and behind the heel.
+                float uneven = 0.5f + 0.6f * a + 0.5f * b, high = Mathf.Clamp(0.3f + (o.y > 0f ? 0.5f : -0.3f) * o.y + 1.3f * (b - 0.45f) + 0.5f * (a - 0.5f), 0.08f, 1.3f);
+                float drag = o.y > 0f ? p.drag * o.y * o.y * o.y : 0f;
+                Ring(ref p, first + i, o, outward, SkirtOut * uneven * (0.8f + 0.5f * high), drag * 1.1f, -0.002f, 0f, 0f, grain);
+                Ring(ref p, first + Round + i, o, outward, RimOut * uneven, drag, over + rim * high, shade * 0.08f, 0.22f, grain);
+                Ring(ref p, first + 2 * Round + i, o, outward, -0.004f, drag * 0.85f, over + rim * high * 0.35f, shade * (drag < 0.01f ? 0.62f : 0.5f), -1.3f, grain);
+                Ring(ref p, first + 3 * Round + i, o, outward, -FloorIn, 0f, over * 0.8f, shade, -0.3f, grain);
             }
-            Ring(ref p, first + Rings * Round, Vector2.zero, Vector2.zero, 0f, over, shade * 0.88f, 0f, 1f, grain);
+            Ring(ref p, first + Rings * Round, Vector2.zero, Vector2.zero, 0f, 0f, over * 0.8f, shade * 0.9f, 0f, grain);
         }
 
         // A thin cake of snow, thickest in its middle, that melts from its edge.
         void White(ref Print p, int first, float over, float age)
         {
             float left = Mathf.Clamp01((WhiteLasts - age) / WhiteMelts), size = p.much * Mathf.Sqrt(left), thick = 0.011f * p.much * Mathf.Lerp(0.3f, 1f, left);
-            float grain = (p.seed * 0.37f) % 1f;
+            float grain = (p.seed * 0.37f) % 1f, own = p.seed % 199, ragged = 0.5f + 0.5f * (1f - size);
             Vector2 half = new Vector2(p.wide, p.far);
             for (int i = 0; i < Round; i++)
             {
                 Vector2 o = round[i];
-                float uneven = Mathf.Lerp(1f, 0.55f + 0.7f * Mathf.PerlinNoise(o.x * 2.1f + p.seed * 0.53f, o.y * 2.1f + 3f), 0.45f + 0.55f * (1f - size));
+                float torn = 0.35f + 0.7f * Mathf.PerlinNoise(o.x * 2.1f + own * 0.53f, o.y * 2.1f + 3f) + 0.55f * Mathf.PerlinNoise(o.x * 4.2f + own * 1.9f + 60f, o.y * 4.2f + 33f);
+                float uneven = Mathf.Clamp(Mathf.Lerp(1f, torn, ragged), 0.25f, 1.2f);
                 for (int r = 0; r < Rings; r++)
                 {
-                    float share = (r == 0 ? 1f : r == 1 ? 0.88f : r == 2 ? 0.6f : 0.3f) * size * uneven;
+                    float share = (r == 0 ? 1f : r == 1 ? 0.9f : r == 2 ? 0.62f : 0.3f) * (left > 0f ? 0.35f + 0.65f * size : 0f) * uneven;
                     Vector2 flat = Turned(p.way, new Vector2(o.x * half.x, o.y * half.y) * share), lean = Turned(p.way, o) * (r == 0 ? 0.9f : 0.3f);
                     ref var q = ref points[first + r * Round + i];
                     q.at = new Vector3(p.at.x + flat.x, p.at.y + (r == 0 ? 0.0005f : over * 0.5f + thick * (r == 1 ? 0.7f : 1f)), p.at.z + flat.y);
@@ -272,14 +283,16 @@ namespace ChessFight.RagdollLab
             mid.look = new Vector2(0f, grain);
         }
 
-        // A point of a print in the snow: on the sole's outline, so far outside it, so high over the snow there.
-        void Ring(ref Print p, int k, Vector2 o, Vector2 outward, float off, float over, float tone, float lean, float up, float grain)
+        // A point of a print in the snow: on the hollow's outline, so far outside it and so far on ahead, so high over the snow
+        // there; and how far out of the snow's own slope it leans, outwards.
+        void Ring(ref Print p, int k, Vector2 o, Vector2 outward, float off, float ahead, float over, float tone, float lean, float grain)
         {
-            Vector2 local = new Vector2(o.x * p.wide, o.y * p.far) + outward * off, flat = Turned(p.way, local), side = Turned(p.way, outward) * lean;
+            Vector2 local = new Vector2(o.x * p.wide, o.y * p.far + ahead) + outward * off, flat = Turned(p.way, local), side = Turned(p.way, outward) * lean;
             float x = p.at.x + flat.x, z = p.at.z + flat.y;
+            Vector3 lit = light(x, z);
             ref var q = ref points[k];
             q.at = new Vector3(x, top(x, z) + over, z);
-            q.normal = new Vector3(side.x, up, side.y).normalized;
+            q.normal = new Vector3(lit.x + side.x, lit.y, lit.z + side.y).normalized;
             q.look = new Vector2(0.02f + 0.96f * tone, grain + (local.x + local.y) * 2f);
         }
 

@@ -466,6 +466,21 @@ namespace ChessFight.RagdollLab
             return top;
         }
 
+        // And which way it faces there, as it is lit.
+        Vector3 SnowFaces(float x, float z)
+        {
+            float top = 0f;
+            Vector3 faces = Vector3.up;
+            foreach (var s in sheets)
+            {
+                float high = s.At(x, z);
+                if (high <= top) continue;
+                top = high;
+                faces = s.Faces(x, z);
+            }
+            return faces;
+        }
+
         // Down it goes from where it is, tumbling, and comes to lie so high over the floor, or the snow on it (m), for so long (s).
         void Fall(Transform model, Vector3 speed, float tumble, float lies, float high, Rest rest = Rest.Anyhow)
         {
