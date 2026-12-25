@@ -1,58 +1,53 @@
-﻿13:24:00 the copy stands on 6ab2c2424, changed files: 0, C: 16.47 GB free
-13:24:02 put pass10_models.zip in
-13:24:03 put pass10_pictures.zip in
-13:24:03 files put in: 123, other than the commit: 62, C: 16.39 GB free
-13:24:05 unity open starts, C: 16.39 GB free
-13:24:19 unity open done, exit code 0, 14 s, C: 16.27 GB free
-13:24:20 unity shots starts, C: 16.3 GB free
-13:25:10 unity shots done, exit code 0, 50 s, C: 16.39 GB free
-13:25:10   LOG [룩 성벽길 입히기] 모델 63개 · 덮은 회색 상자 857개 · 삼각형 1,708,000 (멀리서 973,443)
-13:25:10   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
-13:25:12 unity walk starts, C: 16.44 GB free
-13:25:54 unity walk done, exit code 0, 42 s, C: 16.4 GB free
-13:25:54   LOG [룩 성벽길 입히기] 모델 63개 · 덮은 회색 상자 857개 · 삼각형 1,708,000 (멀리서 973,443)
-13:25:54   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
-13:25:56 unity check starts, C: 16.4 GB free
-13:26:06 unity check done, exit code 0, 10 s, C: 16.4 GB free
-13:26:07 unity play starts, C: 16.4 GB free
-13:26:33 unity play done, exit code 0, 25 s, C: 16.4 GB free
-13:26:33   LOG [룩 성벽길 입히기] 모델 61개 · 덮은 회색 상자 857개 · 삼각형 1,701,780 (멀리서 967,223)
-13:26:33   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
-13:26:36 pictures as jpg: 55 in C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight\Logs\rampart_unity\out\pass10\jpg
-13:38:51 the copy stands on 222352460, changed files: 0, C: 16.36 GB free
-13:38:52 put pass10_models.zip in
-13:38:53 put pass10_pictures.zip in
-13:38:53 files put in: 123, other than the commit: 62, C: 16.35 GB free
-13:38:54 unity open starts, C: 16.35 GB free
-13:39:03 unity open done, exit code 0, 9 s, C: 16.36 GB free
-13:39:05 unity shots starts, C: 16.4 GB free
-13:39:57 unity shots done, exit code 0, 52 s, C: 16.37 GB free
-13:39:57   LOG [룩 성벽길 입히기] 모델 63개 · 덮은 회색 상자 857개 · 삼각형 1,708,000 (멀리서 973,443)
-13:39:57   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
-13:39:58 unity walk starts, C: 16.42 GB free
-13:40:39 unity walk done, exit code 0, 41 s, C: 16.38 GB free
-13:40:39   LOG [룩 성벽길 입히기] 모델 63개 · 덮은 회색 상자 857개 · 삼각형 1,708,000 (멀리서 973,443)
-13:40:39   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
-13:40:43 pictures as jpg: 55 in C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight\Logs\rampart_unity\out\pass10\jpg
-13:53:54 the copy stands on 0bccee805, changed files: 0, C: 16.35 GB free
-13:53:56 put pass10_models.zip in
-13:53:56 put pass10_pictures.zip in
-13:53:56 put pass10_roof.zip in
-13:53:57 files put in: 125, other than the commit: 64, C: 16.29 GB free
-13:53:58 unity open starts, C: 16.29 GB free
-13:54:09 unity open done, exit code 0, 11 s, C: 16.19 GB free
-13:54:10 unity shots starts, C: 16.23 GB free
-13:55:03 unity shots done, exit code 0, 52 s, C: 16.3 GB free
-13:55:03   LOG [룩 성벽길 입히기] 모델 63개 · 덮은 회색 상자 857개 · 삼각형 1,705,348 (멀리서 972,849)
-13:55:03   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
-13:55:04 unity walk starts, C: 16.34 GB free
-13:55:46 unity walk done, exit code 0, 42 s, C: 16.31 GB free
-13:55:46   LOG [룩 성벽길 입히기] 모델 63개 · 덮은 회색 상자 857개 · 삼각형 1,705,348 (멀리서 972,849)
-13:55:46   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
-13:55:47 unity check starts, C: 16.31 GB free
-13:55:57 unity check done, exit code 0, 10 s, C: 16.31 GB free
-13:55:58 unity play starts, C: 16.31 GB free
-13:56:24 unity play done, exit code 0, 25 s, C: 16.31 GB free
-13:56:24   LOG [룩 성벽길 입히기] 모델 61개 · 덮은 회색 상자 857개 · 삼각형 1,699,128 (멀리서 966,629)
-13:56:24   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
-13:56:27 pictures as jpg: 55 in C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight\Logs\rampart_unity\out\pass10\jpg
+﻿21:57:58 copy at 1056d726d, taken: False, C: 6.79 GB free, Unity open on it: 0
+21:58:27 kept: branch "claude/project-thread-3u1pxo", commit 1056d726d91ff42419df73f606ec8a1955049aa9, 6 changed files
+21:58:55 the copy stands on e528902e7, changed files: 0, C: 9.77 GB free
+21:59:01 put pass11_models.zip in
+21:59:01 put pass11_pictures_1.zip in
+21:59:01 put pass11_pictures_2.zip in
+21:59:03 files put in: 147, other than the commit: 83, C: 9.3 GB free
+22:03:21 unity open starts, C: 18.22 GB free
+22:03:55 unity open done, exit code 0, 34 s, C: 23.35 GB free
+22:04:47 unity shots starts, C: 23.3 GB free
+22:05:14 unity shots done, exit code 0, 27 s, C: 23.43 GB free
+22:05:14   LOG [룩 성벽길 소리] 나무 바닥 45 · 오르는 면 15
+22:05:14   LOG [룩 성벽길 소리] 소리 36가지 가운데 제 파일 0 · 빌린 소리 36
+22:05:14   LOG [룩 성벽길 입히기] 모델 63개 · 덮은 회색 상자 857개 · 삼각형 1,671,888 (멀리서 924,721)
+22:05:14   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
+22:05:16 pictures as jpg: 6 in C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight\Logs\rampart_unity\out\pass11\jpg
+22:05:30 unity walk starts, C: 23.41 GB free
+22:06:14 unity walk done, exit code 0, 44 s, C: 23.36 GB free
+22:06:14   LOG [룩 성벽길 소리] 나무 바닥 45 · 오르는 면 15
+22:06:14   LOG [룩 성벽길 소리] 소리 36가지 가운데 제 파일 0 · 빌린 소리 36
+22:06:14   LOG [룩 성벽길 입히기] 모델 63개 · 덮은 회색 상자 857개 · 삼각형 1,671,888 (멀리서 924,721)
+22:06:14   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
+22:06:16 pictures as jpg: 30 in C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight\Logs\rampart_unity\out\pass11\jpg
+22:06:27 unity film starts, C: 23.34 GB free
+22:07:22 unity film done, exit code 0, 54 s, C: 23.29 GB free
+22:07:22   LOG [룩 성벽길 소리] 나무 바닥 45 · 오르는 면 15
+22:07:22   LOG [룩 성벽길 소리] 소리 36가지 가운데 제 파일 0 · 빌린 소리 36
+22:07:22   LOG [룩 성벽길 입히기] 모델 63개 · 덮은 회색 상자 857개 · 삼각형 1,671,888 (멀리서 924,721)
+22:07:22   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
+22:07:22 film_1.zip 26.4 MB
+22:07:48 unity shots starts, C: 23.26 GB free
+22:08:39 unity shots done, exit code 0, 51 s, C: 23.11 GB free
+22:08:39   LOG [룩 성벽길 소리] 나무 바닥 45 · 오르는 면 15
+22:08:39   LOG [룩 성벽길 소리] 소리 36가지 가운데 제 파일 0 · 빌린 소리 36
+22:08:39   LOG [룩 성벽길 입히기] 모델 63개 · 덮은 회색 상자 857개 · 삼각형 1,671,888 (멀리서 924,721)
+22:08:39   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
+22:08:42 pictures as jpg: 55 in C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight\Logs\rampart_unity\out\pass11\jpg
+22:08:55 unity check starts, C: 23.01 GB free
+22:09:06 unity check done, exit code 0, 11 s, C: 22.99 GB free
+22:09:21 unity play starts, C: 22.89 GB free
+22:09:47 unity play done, exit code 0, 26 s, C: 22.88 GB free
+22:09:48   LOG [룩 성벽길 소리] 나무 바닥 45 · 오르는 면 15
+22:09:48   LOG [룩 성벽길 소리] 소리 36가지 가운데 제 파일 0 · 빌린 소리 36
+22:09:48   LOG [룩 성벽길 입히기] 모델 61개 · 덮은 회색 상자 857개 · 삼각형 1,665,923 (멀리서 918,756)
+22:09:48   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
+22:16:09 unity film starts, C: 21.09 GB free
+22:17:05 unity film done, exit code 0, 56 s, C: 20.83 GB free
+22:17:05   LOG [룩 성벽길 소리] 나무 바닥 45 · 오르는 면 15
+22:17:05   LOG [룩 성벽길 소리] 소리 36가지 가운데 제 파일 0 · 빌린 소리 36
+22:17:05   LOG [룩 성벽길 입히기] 모델 63개 · 덮은 회색 상자 857개 · 삼각형 1,671,888 (멀리서 924,721)
+22:17:05   LOG [룩 성벽길 길 안내] 데칼 갈매기표 29개 · 5 m 간격 (회색 상자의 카펫 · 화살표 조각 81개 가림)
+22:17:06 film_1.zip 26.4 MB
+22:18:13 the copy is back: branch "claude/project-thread-3u1pxo", commit 1056d726d91ff42419df73f606ec8a1955049aa9, the same 6 changed files, C: 18.8 GB free
