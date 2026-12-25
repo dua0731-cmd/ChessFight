@@ -258,6 +258,7 @@ def turf(path, seed, step=None, inner=None):
     a = np.random.default_rng(seed).uniform(0, 2 * np.pi, 4)
     k = 1 + 0.32 * np.sin(s * 1.1 + a[0]) + 0.22 * np.sin(s * 2.9 + a[1]) + 0.14 * np.sin(s * 5.3 + a[2])
     h = 1 + 0.3 * np.sin(s * 0.7 + a[3]) + 0.25 * np.sin(s * 2.3 + a[0])
+    h *= 1 + 1.6 * np.abs(np.gradient(p[:, 2], s))  # as thick on a slope as on the level
     rows = [np.stack([p[:, 0] + r[:, 0] * o * k, p[:, 2] + y * h, p[:, 1] + r[:, 1] * o * k], 1) for o, y in LIP]
     out = ribbon(rows)
     if inner is not None:

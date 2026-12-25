@@ -1,7 +1,7 @@
 # R1153 (rook rampart): commits the rampart's models, pictures and materials to the work branch from this PC, because the cloud container cannot
 # reach GitHub's LFS check. Works in a small worktree of its own without a checkout; the project folder's own files, branch and index stay as they are.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_push.ps1            (-Dry: everything but the push)
-param([switch]$Dry)
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_push.ps1 -Pass 7            (-Dry: everything but the push)
+param([Parameter(Mandatory = $true)][string]$Pass, [switch]$Dry)
 $ErrorActionPreference = 'Stop'
 $root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight'
 $here = Join-Path $root 'Logs\rampart_unity'
@@ -44,7 +44,7 @@ try {
     Run @('-C', $tree, 'checkout-index', '-f', '.gitattributes')
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $names = @()
-    foreach ($zip in @(Get-ChildItem -LiteralPath $here -Filter '*.zip' | Sort-Object Name)) {
+    foreach ($zip in @(Get-ChildItem -LiteralPath $here -Filter ('pass' + $Pass + '_*.zip') | Sort-Object Name)) {
         $z = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
         try {
             foreach ($e in $z.Entries) {
@@ -58,6 +58,7 @@ try {
     }
     $names = @($names | Sort-Object -Unique)
     Write-Output ('files: ' + $names.Count)
+    if ($names.Count -eq 0) { throw ('no pass' + $Pass + '_*.zip in ' + $here) }
     Run @('-C', $tree, 'add', '--', 'Assets/Resources/RookRampart', 'Assets/Resources/RookRampart.meta', 'Assets/Art/RookRampart', 'Assets/Art/RookRampart.meta') | Select-Object -Last 1
     $staged = @(Run @('-C', $tree, 'diff', '--cached', '--name-only'))
     Write-Output ('staged: ' + $staged.Count)
@@ -67,8 +68,9 @@ try {
     # Models and pictures must have gone in as LFS pointers.
     $big = @($names | Where-Object { $_ -match '\.(fbx|png)$' })
     $pointers = @(Run @('-C', $tree, 'lfs', 'ls-files', '--name-only', 'HEAD') | Where-Object { $_ -match $own })
-    Write-Output ('models and pictures: ' + $big.Count + ', as LFS: ' + $pointers.Count)
-    if ($big.Count -ne $pointers.Count) { throw 'Some models or pictures are not LFS pointers: nothing pushed.' }
+    $plain = @($big | Where-Object { $pointers -notcontains $_ })
+    Write-Output ('models and pictures: ' + $big.Count + ', not as LFS: ' + $plain.Count)
+    if ($plain.Count -gt 0) { throw 'Some models or pictures are not LFS pointers: nothing pushed.' }
     Write-Output ('commit ' + (Run @('-C', $tree, 'rev-parse', '--short', 'HEAD')))
     if (-not $Dry) {
         Run @('-C', $tree, 'push', 'origin', ('HEAD:refs/heads/' + $mine)) | Select-Object -Last 4

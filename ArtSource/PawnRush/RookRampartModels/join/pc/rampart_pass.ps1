@@ -1,42 +1,59 @@
-# R1153 (rook rampart): puts the rampart's files into the Unity copy, runs one Unity job there, or puts the copy back.
-# Only adds files of its own; the three existing files it changes (the grey box's own code) are backed up first and restored by "back".
-#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run put|shots|check|play|look|state|back -Pass 1
+# R1153 (rook rampart): borrows the shared Unity copy for a commit of the work branch, lays that pass's new models and pictures over it, runs one Unity
+# job there, and gives the copy back exactly as it was found (its branch, its commit and its changed files, all checked by their hashes).
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|check|play|look|jpg|state|back -Pass 7 [-Commit <sha>]
+# take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
+# put: unpack pass<N>_*.zip of this folder (rampart_make.ps1's models, the pictures from the cloud); open: let Unity compile and import
+# shots, look: pictures; check, play: the course's two checks; jpg: the pictures small enough to send
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('put', 'shots', 'check', 'play', 'look', 'state', 'back')][string]$Run,
-    [string]$Pass = '1',
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'play', 'look', 'jpg', 'state', 'back')][string]$Run,
+    [string]$Pass = '7',
+    [string]$Commit = '',
     [string]$Only = '',
-    [int]$Minutes = 14
+    [int]$Minutes = 14,
+    [string]$Root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight',
+    [string]$Copy = 'C:\cf-pr5\ChessFight'
 )
 $ErrorActionPreference = 'Stop'
-$root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight'
-$here = Join-Path $root 'Logs\rampart_unity'
-$copy = 'C:\cf-pr5\ChessFight'
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }  # without a console there is nothing to set
+$here = Join-Path $Root 'Logs\rampart_unity'
 $out = Join-Path $here ('out\pass' + $Pass)
-$backup = Join-Path $here 'backup'
-$list = Join-Path $here 'added.txt'
-# The grey box's files it changes, each with git's name for the words it must have before (they are the same on main): with others nothing is put in.
-$changed = @{
-    'Assets/Scripts/PawnRush/RookRampartBuilder.cs'         = '521b72c1e8b03228a7e545d3eb293161af0bba65'
-    'Assets/Scripts/PawnRush/RookRampartBuilder.Devices.cs' = 'c90c48c32a79053f25672a260eb1dc1b37932a57'
-    'Assets/Scripts/PawnRush/RookRampartMovers.cs'          = '01fcafbe63ba649862579055380bbd2c6c748008'
-}
-function Kept([string]$file) { Join-Path $backup ([System.IO.Path]::GetFileName($file)) }
-$own = '^(Assets/Resources/RookRampart(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/)|Assets/Scripts/PawnRush/RookRampart(Dressing|Light|WayDecals|Flags|Fx)\.cs(\.meta)?$|Assets/Scripts/PawnRushEditor/RookRampartPlayShots\.cs(\.meta)?$)'
-New-Item -ItemType Directory -Force -Path $out, $backup | Out-Null
+$kept = Join-Path $here 'kept'
+$ticket = Join-Path $kept 'ticket.json'
+$branch = 'claude/project-thread-kmc770'
+$ours = @('Assets/Resources/RookRampart', 'Assets/Art/RookRampart')  # in this copy nothing but the rampart's own files is under these two
+$own = '^(Assets/Resources/RookRampart(\.meta$|/)|Assets/Art/RookRampart(\.meta$|/))'
+New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
 function Say([string]$t) { $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t; Write-Host $line; Add-Content -LiteralPath (Join-Path $out 'pass.txt') -Value $line -Encoding UTF8 }
+# git with its messages as plain lines; a failure stops the script.
+function Git-Copy([string[]]$what) {
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'  # git tells its progress on the error channel
+    $said = @(& git -c core.quotepath=false -c core.safecrlf=false -C $Copy $what 2>&1 | ForEach-Object { "$_" })
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $old
+    if ($code -ne 0) { throw ('git ' + ($what -join ' ') + ' ended with ' + $code + ': ' + (($said | Select-Object -Last 6) -join ' / ')) }
+    $said
+}
+# "XY name" for every changed or new file; git puts names with a space into quotation marks.
+function Dirty { @(Git-Copy @('status', '--porcelain', '-uall') | Where-Object { $_ -match '^.. ' } | ForEach-Object { $_.Substring(0, 3) + $_.Substring(3).Trim('"') }) }
+function Hash([string]$path) { (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }
+function In-Copy([string]$name) { Join-Path $Copy ($name -replace '/', '\') }
+function In-Kept([string]$name) { Join-Path (Join-Path $kept 'files') ($name -replace '/', '\') }
 function Unity-On-Copy {
     $all = Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" -ErrorAction SilentlyContinue
     @($all | Where-Object { $_.CommandLine -match 'cf-pr5' })
 }
-function Run-Unity([string]$name, [string]$method, [string[]]$more) {
-    if (@(Unity-On-Copy).Count -gt 0) { throw 'A Unity is already open on the copy.' }
+function Nobody-There { if (@(Unity-On-Copy).Count -gt 0) { throw 'A Unity is open on the copy.' } }
+function Run-Unity([string]$name, [string[]]$more) {
+    Nobody-There
+    if (-not (Test-Path -LiteralPath $ticket)) { throw 'The copy has not been taken (-Run take).' }
     if ((Free) -lt 3.5) { throw ('Only ' + (Free) + ' GB free on C:') }
     $exe = @('C:\Program Files\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe', 'D:\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe', 'D:\Unity\6000.3.11f1\Editor\Unity.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $exe) { throw 'Unity 6000.3.11f1 was not found.' }
     $log = Join-Path $out ('unity_' + $name + '.log')
-    $arguments = @('-batchmode', '-projectPath', ('"' + $copy + '"'), '-executeMethod', $method, '-logFile', ('"' + $log + '"')) + $more
+    $arguments = @('-batchmode', '-projectPath', ('"' + $Copy + '"'), '-logFile', ('"' + $log + '"')) + $more
     $began = Get-Date
     Say ('unity ' + $name + ' starts, C: ' + (Free) + ' GB free')
     $p = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru -WindowStyle Hidden
@@ -48,13 +65,13 @@ function Run-Unity([string]$name, [string]$method, [string[]]$more) {
     }
     $p.WaitForExit()
     Say ('unity ' + $name + ' done, exit code ' + $p.ExitCode + ', ' + [int]((Get-Date) - $began).TotalSeconds + ' s, C: ' + (Free) + ' GB free')
-    # What went wrong, if anything: compile errors first, then the first exceptions.
-    $bad = Select-String -LiteralPath $log -Pattern 'error CS\d+|^(\w+)?Exception:|Shader error|Failed to import|\[RookRampartShots\] gave up' | Select-Object -First 25 | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique
+    # What went wrong, if anything, and what the rampart's own scripts said (their lines begin with the map's Korean name).
+    $bad = Select-String -LiteralPath $log -Encoding UTF8 -Pattern 'error CS\d+|^(\w+)?Exception:|Shader error|Failed to import|\[RookRampartShots\] (gave up|NO |UNPAINTED)|\[\uB8E9 \uC131\uBCBD\uAE38' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique | Select-Object -First 40
     foreach ($b in $bad) { Say ('  LOG ' + $b) }
     return $p.ExitCode
 }
 function Take([string]$from, [string]$to) {
-    $source = Join-Path $copy $from
+    $source = Join-Path $Copy $from
     if (Test-Path -LiteralPath $source) {
         New-Item -ItemType Directory -Force -Path $to | Out-Null
         Copy-Item -Path (Join-Path $source '*') -Destination $to -Recurse -Force
@@ -63,64 +80,94 @@ function Take([string]$from, [string]$to) {
 
 switch ($Run) {
     'state' {
-        Say ('copy at ' + (& git -C $copy rev-parse --short HEAD) + ', C: ' + (Free) + ' GB free, Unity open on it: ' + @(Unity-On-Copy).Count)
-        & git -C $copy status --short | Select-Object -First 20
+        Say ('copy at ' + (Git-Copy @('rev-parse', '--short', 'HEAD')) + ', taken: ' + (Test-Path -LiteralPath $ticket) + ', C: ' + (Free) + ' GB free, Unity open on it: ' + @(Unity-On-Copy).Count)
+        Dirty | Select-Object -First 20
     }
-    'put' {
-        if (@(Unity-On-Copy).Count -gt 0) { throw 'A Unity is open on the copy.' }
+    'take' {
+        Nobody-There
+        if (-not $Commit) { throw 'Which commit? (-Commit)' }
         if ((Free) -lt 4.5) { throw ('Only ' + (Free) + ' GB free on C:') }
-        $missing = @($changed.Keys | Where-Object { -not (Test-Path -LiteralPath (Kept $_)) })
-        if ($missing.Count -gt 0) {
-            $dirty = & git -C $copy status --short
-            if ($dirty) { Say 'the copy already has changes:'; $dirty | Select-Object -First 20 | ForEach-Object { Say ('  ' + $_) }; throw 'The copy is not clean: nothing was put in.' }
-            foreach ($file in $missing) {
-                $words = & git -C $copy rev-parse ('HEAD:' + $file)
-                if ($words -ne $changed[$file]) { throw ('The copy has other words in ' + $file + ': nothing was put in.') }
-                Copy-Item -LiteralPath (Join-Path $copy $file) -Destination (Kept $file)
+        if (-not (Test-Path -LiteralPath $ticket)) {
+            if (Test-Path -LiteralPath $kept) { throw ($kept + ' is there without a ticket: look at it first') }
+            New-Item -ItemType Directory -Force -Path $kept | Out-Null
+            $was = @(Git-Copy @('branch', '--show-current')) -join ''
+            $files = @()
+            foreach ($line in Dirty) {
+                $state = $line.Substring(0, 2)
+                $name = $line.Substring(3)
+                if ($state -ne ' M' -and $state -ne '??') { throw ('a change of a kind this script does not keep: ' + $line) }
+                $to = In-Kept $name
+                New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
+                Copy-Item -LiteralPath (In-Copy $name) -Destination $to
+                $hash = Hash (In-Copy $name)
+                if ((Hash $to) -ne $hash) { throw ($name + ' was not kept whole') }
+                $files += [pscustomobject]@{ state = $state; name = $name; hash = $hash }
+            }
+            $note = [pscustomobject]@{ branch = $was; head = (@(Git-Copy @('rev-parse', 'HEAD')) -join ''); files = $files; taken = (Get-Date -Format 's') }
+            ConvertTo-Json -InputObject $note -Depth 4 | Set-Content -LiteralPath $ticket -Encoding UTF8
+            Say ('kept: branch "' + $note.branch + '", commit ' + $note.head + ', ' + $files.Count + ' changed files')
+            foreach ($f in $files) {
+                if ($f.state -ne '??') { continue }
+                Remove-Item -LiteralPath (In-Copy $f.name) -Force
+                $dir = Split-Path (In-Copy $f.name) -Parent
+                if (@(Get-ChildItem -LiteralPath $dir -Recurse).Count -eq 0) { Remove-Item -LiteralPath $dir -Force }
             }
         }
+        Git-Copy @('fetch', 'origin', $branch) | Out-Null
+        Git-Copy @('merge-base', '--is-ancestor', $Commit, 'FETCH_HEAD') | Out-Null
+        Git-Copy @('lfs', 'fetch', 'origin', $Commit) | Select-Object -Last 1
+        Git-Copy @('checkout', '--force', '--detach', $Commit) | Select-Object -Last 1
+        Git-Copy (@('clean', '-fdq', '--') + $ours) | Out-Null
+        $left = Dirty
+        Say ('the copy stands on ' + (Git-Copy @('rev-parse', '--short', 'HEAD')) + ', changed files: ' + $left.Count + ', C: ' + (Free) + ' GB free')
+        $left | Select-Object -First 20
+        $pointers = @(Get-ChildItem -LiteralPath (In-Copy $ours[0]) -Recurse -File -Filter '*.fbx' | Where-Object { $_.Length -lt 200 })
+        if ($pointers.Count -gt 0) { throw ('models that are only LFS pointers: ' + $pointers.Count) }
+    }
+    'put' {
+        Nobody-There
+        if (-not (Test-Path -LiteralPath $ticket)) { throw 'The copy has not been taken (-Run take).' }
         Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zips = @(Get-ChildItem -LiteralPath $here -Filter ('pass' + $Pass + '_*.zip') | Sort-Object Name)
+        if ($zips.Count -eq 0) { throw ('no pass' + $Pass + '_*.zip in ' + $here) }
         $names = @()
-        if (Test-Path -LiteralPath $list) { $names = @(Get-Content -LiteralPath $list -Encoding UTF8) }
-        $zips = @(Get-ChildItem -LiteralPath $here -Filter '*.zip' | Sort-Object Name)
         foreach ($zip in $zips) {
             $z = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
             try {
                 foreach ($e in $z.Entries) {
                     if ($e.FullName.EndsWith('/')) { continue }
-                    if (-not $changed.ContainsKey($e.FullName) -and $e.FullName -notmatch $own) { throw ('unexpected file in ' + $zip.Name + ': ' + $e.FullName) }
-                    $to = Join-Path $copy ($e.FullName -replace '/', '\')
-                    $dir = Split-Path $to -Parent
-                    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+                    if ($e.FullName -notmatch $own -or $e.FullName -match '\.\.') { throw ('unexpected file in ' + $zip.Name + ': ' + $e.FullName) }
+                    $to = In-Copy $e.FullName
+                    New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
                     [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $to, $true)
-                    if (-not $changed.ContainsKey($e.FullName)) { $names += $e.FullName }
+                    $names += $e.FullName
                 }
             } finally { $z.Dispose() }
             Say ('put ' + $zip.Name + ' in')
         }
-        $names | Sort-Object -Unique | Set-Content -LiteralPath $list -Encoding UTF8
-        Say ('files of ours in the copy: ' + @(Get-Content -LiteralPath $list).Count + ', C: ' + (Free) + ' GB free')
+        Say ('files put in: ' + @($names | Sort-Object -Unique).Count + ', other than the commit: ' + @(Dirty).Count + ', C: ' + (Free) + ' GB free')
     }
+    'open' { Write-Output ('exit ' + (Run-Unity 'open' @('-quit'))) }
     'shots' {
-        $more = @('-rrTime', '40')
+        $more = @('-executeMethod', 'ChessFight.PawnRush.Editor.RookRampartPlayShots.RunBatch', '-rrTime', '40')
         if ($Only) { $more += @('-rrShots', $Only) }
-        $folder = Join-Path $copy 'Logs\RookRampartShots'
+        $folder = Join-Path $Copy 'Logs\RookRampartShots'
         if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -File | Remove-Item -Force }
-        $code = Run-Unity 'shots' 'ChessFight.PawnRush.Editor.RookRampartPlayShots.RunBatch' $more
+        $code = Run-Unity 'shots' $more
         Take 'Logs\RookRampartShots' (Join-Path $out 'shots')
         $report = Join-Path $out 'shots\shots.txt'
         if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 } else { Say 'no shots.txt'; Get-Content -LiteralPath (Join-Path $out 'unity_shots.log') -Tail 30 -Encoding UTF8 }
         Write-Output ('exit ' + $code)
     }
     'check' {
-        $code = Run-Unity 'check' 'ChessFight.PawnRush.Editor.RookRampartValidation.RunBatch' @()
+        $code = Run-Unity 'check' @('-executeMethod', 'ChessFight.PawnRush.Editor.RookRampartValidation.RunBatch')
         Take 'Logs\RookRampartValidation' (Join-Path $out 'validation')
         $report = Join-Path $out 'validation\rampart.txt'
         if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 | Where-Object { $_ -match 'FAIL|PASS|checks|failed' } | Select-Object -Last 60 }
         Write-Output ('exit ' + $code)
     }
     'play' {
-        $code = Run-Unity 'play' 'ChessFight.PawnRush.Editor.RookRampartPlayCheck.RunPlayBatch' @()
+        $code = Run-Unity 'play' @('-executeMethod', 'ChessFight.PawnRush.Editor.RookRampartPlayCheck.RunPlayBatch')
         Take 'Logs\RookRampartValidation' (Join-Path $out 'validation')
         $report = Join-Path $out 'validation\play.txt'
         if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 }
@@ -129,31 +176,50 @@ switch ($Run) {
     'look' {
         $folder = Join-Path $out 'look'
         New-Item -ItemType Directory -Force -Path $folder | Out-Null
-        $code = Run-Unity 'look' 'ChessFight.PawnRush.Editor.GfxShots.Run' @('-gfxOut', ('"' + $folder + '"'), '-gfxTag', ('pass' + $Pass), '-gfxSections', 'Early_1-5_RookRampart')
+        $code = Run-Unity 'look' @('-executeMethod', 'ChessFight.PawnRush.Editor.GfxShots.Run', '-gfxOut', ('"' + $folder + '"'), '-gfxTag', ('pass' + $Pass), '-gfxSections', 'Early_1-5_RookRampart')
         Get-ChildItem -LiteralPath $folder -Filter 'notes_*.txt' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Encoding UTF8 | Select-Object -Last 25 }
         Write-Output ('exit ' + $code)
     }
-    'back' {
-        if (@(Unity-On-Copy).Count -gt 0) { throw 'A Unity is open on the copy.' }
-        foreach ($name in @(Get-Content -LiteralPath $list -Encoding UTF8)) {
-            if ($name -notmatch $own) { Say ('left alone: ' + $name); continue }
-            $file = Join-Path $copy ($name -replace '/', '\')
-            if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+    'jpg' {
+        $to = Join-Path $out 'jpg'
+        New-Item -ItemType Directory -Force -Path $to | Out-Null
+        Add-Type -AssemblyName System.Drawing
+        $jpg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+        $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
+        $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality, [long]90)
+        $n = 0
+        foreach ($folder in 'shots', 'look') {
+            $from = Join-Path $out $folder
+            if (-not (Test-Path -LiteralPath $from)) { continue }
+            foreach ($p in Get-ChildItem -LiteralPath $from -Filter '*.png') {
+                $image = [System.Drawing.Image]::FromFile($p.FullName)
+                try { $image.Save((Join-Path $to ($p.BaseName + '.jpg')), $jpg, $quality); $n++ } finally { $image.Dispose() }
+            }
         }
-        foreach ($top in 'Assets\Resources\RookRampart', 'Assets\Art\RookRampart') {
-            $dir = Join-Path $copy $top
+        Say ('pictures as jpg: ' + $n + ' in ' + $to)
+    }
+    'back' {
+        Nobody-There
+        if (-not (Test-Path -LiteralPath $ticket)) { throw 'There is no ticket: the copy was not taken by this script.' }
+        $note = Get-Content -LiteralPath $ticket -Raw -Encoding UTF8 | ConvertFrom-Json
+        Git-Copy (@('clean', '-fdq', '--') + $ours) | Out-Null
+        if ($note.branch) { Git-Copy @('checkout', '--force', $note.branch) | Select-Object -Last 1 } else { Git-Copy @('checkout', '--force', '--detach', $note.head) | Select-Object -Last 1 }
+        foreach ($top in $ours) {  # git leaves folders that are empty but for what it does not know
+            $dir = In-Copy $top
             if ((Test-Path -LiteralPath $dir) -and @(Get-ChildItem -LiteralPath $dir -Recurse -File).Count -eq 0) { Remove-Item -LiteralPath $dir -Recurse -Force }
         }
-        foreach ($file in $changed.Keys) { if (Test-Path -LiteralPath (Kept $file)) { Copy-Item -LiteralPath (Kept $file) -Destination (Join-Path $copy $file) -Force } }
-        # Unity rewrites this list when it opens: with the same words only its line ends differ, and git has them back. git's warnings about line
-        # ends come as error lines, which must not stop the script here.
-        $written = 'Assets/Resources/Loading/PawnRushCourse.txt'
-        $ErrorActionPreference = 'Continue'
-        if (@(& git -c core.safecrlf=false -C $copy status --short -- $written 2>$null).Count -gt 0) {
-            if (@(& git -c core.safecrlf=false -C $copy diff --numstat -- $written 2>$null).Count -eq 0) { & git -c core.safecrlf=false -C $copy checkout -- $written 2>$null } else { Say ($written + ' has other words now: left alone') }
+        foreach ($f in @($note.files)) {
+            $to = In-Copy $f.name
+            New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
+            Copy-Item -LiteralPath (In-Kept $f.name) -Destination $to -Force
+            if ((Hash $to) -ne $f.hash) { throw ($f.name + ' did not come back as it was') }
         }
-        $ErrorActionPreference = 'Stop'
-        Say ('the copy is back; git says it has ' + @(& git -C $copy status --short).Count + ' changed files, HEAD ' + (& git -C $copy rev-parse --short HEAD))
-        & git -C $copy status --short | Select-Object -First 20
+        $head = @(Git-Copy @('rev-parse', 'HEAD')) -join ''
+        $now = @(Dirty | Sort-Object)
+        $then = @(@($note.files) | ForEach-Object { $_.state + ' ' + $_.name } | Sort-Object)
+        if ($head -ne $note.head) { throw ('the copy stands on ' + $head + ', it was on ' + $note.head) }
+        if (($now -join '|') -ne ($then -join '|')) { Say 'other changed files than before:'; $now; throw 'The copy is not as it was.' }
+        Move-Item -LiteralPath $kept -Destination ($kept + '_' + (Get-Date -Format 'MMdd_HHmm'))
+        Say ('the copy is back: branch "' + $note.branch + '", commit ' + $head + ', the same ' + $then.Count + ' changed files, C: ' + (Free) + ' GB free')
     }
 }

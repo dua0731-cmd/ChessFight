@@ -74,6 +74,20 @@ def held(v, n):
     return v
 
 
+def forward(s, D, x, front):
+    """an end column that stands far behind the others is brought up to them, so that no gap opens beside the next slice"""
+
+    def f(p):
+        q = p.copy()
+        for side in (-1, 1):
+            d = D[:, side * x > x.max() - 2.5]
+            back = min(0.0, float(np.median(d[np.isfinite(d)])) - front + 0.5)
+            q[:, 2] -= back * (1 - LA.soft((x.max() - side * p[:, 0] - 2.5) / 3.5))
+        return q
+
+    return s.moved(f)
+
+
 def level(s):
     """LONG metres long, its foot and its top level, the columns' fronts below the top at z = 0 -> (soup, how high it is, how deep the clefts go)"""
     lo, hi = s.box()
@@ -98,6 +112,8 @@ def level(s):
     D, x, y = S.front(s, px)
     seen = lambda a, b: (lambda d: d[np.isfinite(d)])(D[(y > a * high) & (y < b * high)][:, end:-end])  # noqa: E731
     front = float(np.percentile(seen(0.75, 0.93), FRONT))
+    s = forward(s, D[(y > 0.1 * high) & (y < 0.93 * high)], x, front)
+    D, x, y = S.front(s, px)
     deep = float(seen(0.02, 0.985).min()) - front - 0.05
     print("   the fronts below the top within %.2f..%.2f of 0, the lower blocks out to %.2f, the clefts to %.2f" % (*(np.percentile(seen(0.75, 0.93), (5, 95)) - front), seen(0, 1).max() - front, deep))
     return S.Soup(s.P - np.array([0, 0, front], np.float32), s.N, s.UV), high, deep
@@ -173,7 +189,7 @@ def lines(edges):
 
 
 def bent(s, high, line, a, b, low, out):
-    """a slice laid from a to b (metres along the line), its foot at `low`, its top DROP under the line's"""
+    """a slice laid from a to b (metres along the line), its foot at `low` or a metre under its top, its top DROP under the line's"""
     d, r = LA.length(line), LA.right(line)
 
     def f(p):
@@ -183,8 +199,8 @@ def bent(s, high, line, a, b, low, out):
         n /= np.linalg.norm(n, axis=1, keepdims=True)
         on = u - u.clip(0, d[-1])  # beyond the line's ends straight on
         o = out + p[:, 2]
-        t = p[:, 1] / high
-        return np.stack([x - n[:, 1] * on + n[:, 0] * o, low + t * (top - DROP - low), -(z + n[:, 0] * on + n[:, 1] * o)], 1)
+        t, foot = p[:, 1] / high, np.minimum(low, top - DROP - 1.0)
+        return np.stack([x - n[:, 1] * on + n[:, 0] * o, foot + t * (top - DROP - foot), -(z + n[:, 0] * on + n[:, 1] * o)], 1)
 
     return s.moved(f)
 
@@ -197,7 +213,8 @@ def along(rock, name, line, low, near, seed):
     n = max(1, int(round(long / (LONG - LAP))))
     ends = np.concatenate([[0], np.cumsum(1 + r.uniform(-VARY, VARY, n))])
     ends *= long / ends[-1]
-    at, whole, far = int(r.integers(len(ORDER))), {}, {}
+    start = [k for k in range(len(ORDER)) if 1 not in (ORDER[k][0], ORDER[(k + n - 1) % len(ORDER)][0])]  # the one with the deep clefts not at the ends
+    at, whole, far = int(r.choice(start or [0])), {}, {}
     for i in range(n):
         which, mirror = ORDER[(at + i) % len(ORDER)]
         out = OUT + (0.35 if i % 2 else -0.2) + r.uniform(-0.15, 0.15)

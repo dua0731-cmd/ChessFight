@@ -278,7 +278,8 @@ def lawn(edges):
                 s.P[:, :, 2] = np.where(far, -(za + (zb - za) * (s.P[:, :, 0] - xa) / (xb - xa)), s.P[:, :, 2])
                 s = S.Soup(s.P, s.N, metres(s.P))
             out.append(s)
-    bailey = sheet([a, b], [105.0, north], lambda X, Z: np.full_like(X, B.BAILEY))
+    high = lambda X, Z: np.full_like(X, B.BAILEY)  # noqa: E731
+    bailey = sheet([a, b], [105.0, north], high) + sheet([-48.1, 48.1], [north - lap, 158.0], high)  # there on into the ridge's clefts
     ditch = sheet([a, b], [66.0, 108.0], lambda X, Z: np.full_like(X, B.DITCH + 0.01))
     return {"lawn": [("lawn", B.joined(out))], "inner bailey": [("lawn", bailey)], "ditch floor": [("ditch", ditch)], **LA.ground(edges)}
 
