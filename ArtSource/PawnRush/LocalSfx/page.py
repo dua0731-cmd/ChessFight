@@ -8,22 +8,6 @@ import numpy as np, soundfile
 from scipy.signal import resample_poly
 
 SHOT, LOOP, TOP = -13.0, -23.0, 10 ** (-1 / 20)      # dBFS: loudest 100 ms of a one-shot, RMS of a loop, highest peak
-TITLES = {
-    'RrCraneUp': ('기중기 쇠사슬', '기중기가 돌 룩을 매달아 올리는 2.4초', 'ChainHoist0'),
-    'RrTowerRoll': ('공성탑 바퀴', '공성탑이 벽으로 굴러오는 내내', 'sfx_cart_roll'),
-    'RrRookSlide': ('미끄러지는 돌 룩', '돌 룩이 체스판 한 줄을 밀고 가는 내내', 'sfx_stone_drag'),
-    'RrLidOpen': ('함정문 열림', '발밑 함정문이 아래로 떨어지는 순간', 'KsLidOpen'),
-    'RrLidShut': ('함정문 닫힘', '함정문이 도로 올라와 닫히는 순간', 'KsLidShut'),
-    'RrBannerSnap': ('큰 깃발', '왕의 깃발이 부풀어 매달린 폰을 튕겨 내는 순간', 'KsFlagSnap'),
-    'RrWallWind': ('성벽 위 바람', '성벽 위에 있는 내내', 'KsRoofWind'),
-    'RwIronHiss': ('다리미 증기', '다리미가 떠나기 0.5초 전의 신호음', None),
-    'RwShearShut': ('거대한 가위', '재단 가위가 다 닫히는 순간', None),
-    'RwPuffShort': ('향수 뿌리기', '메이드가 향수를 뿜는 1초', None),
-    'RwTrunkSlam': ('트렁크 뚜껑', '큰 트렁크가 쾅 닫히는 순간', None),
-    'RwTrunkCreak': ('트렁크 경첩', '뚜껑이 닫히기 1.5초 전의 신호음', None),
-    'RwCrownChain': ('왕관 쇠사슬', '왕관이 떨어지기 1초 전의 신호음', None),
-    'RwEarringRise': ('귀걸이 보석', '귀걸이가 빨라지기 1초 전의 신호음', None),
-}
 MAPS = [('rampart', '룩 성벽길'), ('wardrobe', '옷방')]
 
 
@@ -49,6 +33,7 @@ def main():
     a.add_argument('--now'); a.add_argument('--pictures'); a.add_argument('--only', default='')
     o = a.parse_args()
     with open(os.path.join(o.here, 'sounds.json'), encoding='utf-8') as f: table = json.load(f)
+    with open(os.path.join(o.here, 'titles.json'), encoding='utf-8') as f: titles = json.load(f)        # name: title, when, present sound
     with open(os.path.join(o.picked, 'report.json'), encoding='utf-8') as f: report = json.load(f)
     order = [n for n in o.only.split(',') if n] or table['sets']['samples']
     sounds = {s['name']: s for s in table['sounds']}
@@ -70,7 +55,7 @@ def main():
         cards = []
         for name in order:
             if name not in report or sounds[name]['map'] != key: continue
-            loop, (label, when, now) = sounds[name]['loop'], TITLES[name]
+            loop, (label, when, now) = sounds[name]['loop'], (titles[name] + [None])[:3]
             clips = [clip(os.path.join(o.now, now + '.wav'), 'now_' + now, 0, loop)] if o.now and now else []
             clips += [clip(os.path.join(o.picked, r['file']), f'{name}_{i}', i, loop) for i, r in enumerate(report[name]['best'], 1)]
             card = dict(name=name, title=label, when=when, loop=loop, clips=clips)
