@@ -4,21 +4,17 @@
 # <picked folder> is pick.py's (its WAVs and report.json). The page belongs on a private artifact: wardrobe pictures and unpicked
 # takes do not go into this public repository. Sounds are made equally loud here so that they can be compared; the game's own
 # loudness is in sounds.json (level_db).
-import argparse, json, os, shutil, wave
+import argparse, json, os, shutil, sys, wave
 import numpy as np, soundfile
 from scipy.signal import resample_poly
 
-SHOT, LOOP, TOP = -13.0, -23.0, 10 ** (-1 / 20)      # dBFS: loudest 100 ms of a one-shot, RMS of a loop, highest peak
+SHOT, LOOP, TOP = -21.0, -28.0, 10 ** (-1 / 20)      # dB, weighed as the ear does: loudest 100 ms of a one-shot, all of a loop; and the highest peak
 MAPS = [('rampart', '룩 성벽길'), ('wardrobe', '옷방')]
 
 
 def level(y, sr, loop):
-    if loop: g = 10 ** (LOOP / 20) / max(np.sqrt((y * y).mean()), 1e-9)
-    else:
-        n = min(len(y), int(sr * .1))
-        c = np.concatenate([[0.0], np.cumsum(y * y)])
-        g = 10 ** (SHOT / 20) / max(np.sqrt((c[n:] - c[:-n]).max() / n), 1e-9)
-    y = y * g
+    heard = cut.aloud(y, sr)
+    y = y * 10 ** (((LOOP - cut.db(np.sqrt((heard * heard).mean()))) if loop else (SHOT - cut.loudest(heard, sr))) / 20)
     return y * min(1.0, TOP / max(np.abs(y).max(), 1e-9))
 
 
@@ -33,6 +29,9 @@ def main():
     a.add_argument('here'); a.add_argument('picked'); a.add_argument('out')
     a.add_argument('--now'); a.add_argument('--pictures'); a.add_argument('--only', default='')
     o = a.parse_args()
+    global cut
+    sys.path.insert(0, o.here)
+    import cut
     with open(os.path.join(o.here, 'sounds.json'), encoding='utf-8') as f: table = json.load(f)
     with open(os.path.join(o.here, 'titles.json'), encoding='utf-8') as f: titles = json.load(f)        # name: title, when, present sound
     with open(os.path.join(o.picked, 'report.json'), encoding='utf-8') as f: report = json.load(f)

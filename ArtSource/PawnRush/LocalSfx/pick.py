@@ -64,7 +64,7 @@ def sort(sound):
         for c in cut.candidates(x, sr, sound)[:10]:
             y = cut.piece(x, sr, sound, c)
             r = dict(take=os.path.basename(file)[:-5], start=round(c['start'], 4), cut=c['penalty'], **listener(y, sr, sound.get('birds', False)))
-            r['numbers'] = {k: round(float(v), 2) for k, v in c.items() if k not in ('start', 'end', 'penalty')}
+            r['numbers'] = {k: round(float(v), 2) for k, v in c.items() if k not in ('start', 'end', 'penalty')}      # with `dull`, from piece()
             r['peak_db'], r['loudest_db'] = round(float(cut.db(np.abs(y).max())), 1), round(cut.loudest(y, sr), 1)
             m = min(scored, key=lambda m: abs(m['start'] - c['start']), default=None)      # cut.py may have changed since: then the nearest
             if m: r.update(own=m['own'], rank=m['rank'], reads_as=m['reads_as'], clap={k: m[k] for k in ('voice', 'music', 'animal')})
@@ -72,7 +72,7 @@ def sort(sound):
     if not rows: return None
     fits = [r['own'] for r, _, _ in rows if 'own' in r]
     for r, _, _ in rows:
-        s = min(r['cut'], 25)
+        s = min(r['cut'], 25) + .8 * max(0, r['numbers']['dull'] - 10)
         s += 14 * max(0, r['voice'] - .15) + 10 * max(0, r['music'] - .35) + 10 * max(0, r['beast'] - .25) + 25 * max(0, r['joke'] - .2)
         if 'own' in r: s += 40 * (max(fits) - r['own']) + 25 * max(0, max(r['clap'].values()) - r['own'] + .05) + .15 * (r['rank'] - 1)
         r['score'] = round(s, 2)

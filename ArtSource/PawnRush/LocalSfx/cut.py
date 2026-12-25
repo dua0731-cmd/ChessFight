@@ -30,6 +30,27 @@ def loudest(x, sr, win=.1):
     return float(db(np.sqrt((c[n:] - c[:-n]).max() / n)))
 
 
+def aloud(y, sr):
+    """y as the ear weighs it (the A curve): what lies under 200 Hz counts for little, and on small speakers for nothing."""
+    n = len(y) + sr // 4
+    q = np.fft.rfftfreq(n, 1 / sr) ** 2
+    g = 1.259 * 12194 ** 2 * q * q / ((q + 20.6 ** 2) * np.sqrt((q + 107.7 ** 2) * (q + 737.9 ** 2)) * (q + 12194 ** 2))
+    return np.fft.irfft(np.fft.rfft(y, n) * g, n)[:len(y)]
+
+
+def dull(y, sr, loop):
+    """By how many dB a sound is quieter to the ear than by the level that the game goes by (see volume)."""
+    level = (lambda v: float(db(np.sqrt((v * v).mean())))) if loop else (lambda v: loudest(v, sr, .4))
+    return level(y) - level(aloud(y, sr))
+
+
+def lows(x, sr, less):
+    """x with what lies under about 150 Hz turned down by `less` dB."""
+    if not less: return x
+    n = len(x) + sr
+    return np.fft.irfft(np.fft.rfft(x, n) * 10 ** (-less / 20 / (1 + (np.fft.rfftfreq(n, 1 / sr) / 150) ** 3)), n)[:len(x)]
+
+
 def highpass(x, sr, hz=35.0):
     """Takes away the inaudible rumble under `hz` (and any constant offset), which only eats headroom."""
     n = 1 << int(np.ceil(np.log2(len(x) + sr // 4)))
@@ -225,9 +246,13 @@ def begins(x, sr, c, n, hit):
 
 
 def piece(x, sr, sound, c, level=True):
-    """The finished sound: cut, faded (or its two ends blended into a loop) and, with `level`, at the list's loudness."""
+    """The finished sound: cut, faded (or its two ends blended into a loop) and, with `level`, at the list's loudness. A sound that
+    is more than 10 dB duller to the ear than it measures (noted in c) gets its lows turned down until it is not."""
     x = highpass(np.asarray(x, float), sr)
     want, n = sound['seconds'], int(round(sound['seconds'] * sr))
+    i = int(c['start'] * sr) if sound['loop'] else begins(x, sr, c, n, sound['shape'] == 'hit')
+    c['dull'] = round(dull(x[i:i + n], sr, sound['loop']), 1)
+    x = lows(x, sr, next((k for k in range(0, 30, 2) if dull(lows(x[i:i + n], sr, k), sr, sound['loop']) <= 10), 30))
     if sound['loop']:
         k = int(seam(want) * sr)
         i = int(c['start'] * sr)
