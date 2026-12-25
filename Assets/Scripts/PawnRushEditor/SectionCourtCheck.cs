@@ -362,7 +362,7 @@ namespace ChessFight.PawnRush.Editor
                 Check("C1 " + pair, stands && red.Count == 0, (stands ? "in " + dock.CourtId : "no court, or " + F(apart) + " m off the exit") +
                     (red.Count == 0 ? "" : "; " + red.Count + " errors: " + string.Join(" | ", red.Take(4))));
                 if (!all) yield break;
-                yield return Cost(pair, slot, section, game);
+                yield return Cost(pair, slot, section, game, next);
                 Together("views_" + Short(section), page, 4, PageWidth, PageHeight);
             }
 
@@ -626,8 +626,9 @@ namespace ChessFight.PawnRush.Editor
             };
 
             // One frame of each view drawn and waited out on the GPU (more than a game frame, whose CPU and GPU overlap: the
-            // difference is what to read), with the court and with the mini-game's own room and corridor.
-            IEnumerator Cost(string pair, int slot, GameObject section, GameObject game)
+            // difference is what to read), with the court and with the mini-game's own room and corridor. The same section stands
+            // beyond in both: the engine draws it through the walls, and it weighs more than the court does.
+            IEnumerator Cost(string pair, int slot, GameObject section, GameObject game, GameObject next)
             {
                 var with = new List<double>();
                 Time.timeScale = 0f;
@@ -639,7 +640,7 @@ namespace ChessFight.PawnRush.Editor
                 var bare = Instantiate(section, shelf.transform);
                 bare.name = section.name;
                 DestroyImmediate(bare.GetComponent<SectionCourt>());
-                yield return Build(slot, bare, game);
+                yield return Build(slot, bare, game, next);
                 Time.timeScale = 0f;
                 if (Game.GetComponent<SectionCourtDock>() != null) throw new InvalidOperationException("a court without its section's part");
                 yield return Shot(pair, "8_as_before_R1178", W(0f, 3.4f, 2.5f), W(0f, 5.2f, 24f), 60f);
