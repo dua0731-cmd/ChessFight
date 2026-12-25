@@ -1,0 +1,290 @@
+{
+ "about": "Prompts for the temporary map sounds. seconds, takes, loop, level_db, order come from the two maps' own lists; shape tells cut.py what to look for.",
+ "sets": {"samples": ["RrCraneUp", "RwIronHiss", "RwShearShut", "RwPuffShort", "RrTowerRoll", "RwTrunkSlam", "RrRookSlide", "RwCrownChain", "RrLidShut", "RwEarringRise", "RrWallWind", "RwTrunkCreak", "RrBannerSnap", "RrLidOpen"]},
+ "sounds": [
+  {"name": "RrTowerRoll", "map": "rampart", "seconds": 6.0, "takes": 1, "loop": true, "level_db": -30, "order": 1, "shape": "loop", "prompts": [
+    {"seconds": 20, "text": "A huge heavy wooden siege tower rolling slowly on thick wooden wheels over packed earth, a deep low continuous rumble, the wooden axle creaking now and then."},
+    {"seconds": 20, "text": "The steady deep rumble of a massive old wooden cart with solid wooden wheels moving slowly over hard dry ground, timber creaking under the load, close-up."}
+  ]},
+  {"name": "RrRookSlide", "map": "rampart", "seconds": 4.0, "takes": 1, "loop": true, "level_db": -30, "order": 1, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "A heavy stone block sliding steadily across a smooth stone floor, a continuous low grinding scrape, close-up."},
+    {"seconds": 16, "text": "Dragging a massive marble statue over polished stone tiles without stopping, an even deep gritty scraping sound."}
+  ]},
+  {"name": "RrLidRattle", "map": "rampart", "seconds": 0.6, "takes": 1, "loop": false, "level_db": -24, "order": 1, "shape": "act", "prompts": [
+    {"seconds": 12, "text": "A loose heavy wooden hatch knocked from below, quick double knocks of wood against its frame, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A heavy wooden trapdoor with iron hinges rattles twice in its frame, two short wooden knocks."}
+  ]},
+  {"name": "RrLidOpen", "map": "rampart", "seconds": 0.5, "takes": 2, "loop": false, "level_db": -21, "order": 1, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "A heavy wooden trapdoor dropping open, an iron hinge clank and a short wooden bang, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A heavy wooden trapdoor drops open, an iron hinge clank and a short wooden bang."}
+  ]},
+  {"name": "RrLidShut", "map": "rampart", "seconds": 0.5, "takes": 2, "loop": false, "level_db": -20, "order": 1, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "A heavy wooden trapdoor slamming shut, a deep solid wooden thud with an iron latch clack, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A thick heavy wooden trapdoor slams shut with a deep solid thud and an iron latch clack."}
+  ]},
+  {"name": "RrCraneUp", "map": "rampart", "seconds": 2.4, "takes": 1, "loop": false, "level_db": -22, "order": 1, "shape": "act", "prompts": [
+    {"seconds": 8, "text": "A thick iron chain being wound up on a wooden winch, big heavy links clinking slowly and steadily under a load, close-up."},
+    {"seconds": 8, "text": "The slow heavy clanking of a large iron chain lifting a huge stone on a medieval crane, link after link, dry and close."}
+  ]},
+  {"name": "RrCraneDown", "map": "rampart", "seconds": 2.4, "takes": 1, "loop": false, "level_db": -23, "order": 1, "shape": "act", "prompts": [
+    {"seconds": 8, "text": "A thick iron chain paying out from a wooden winch, heavy links clinking loosely and quickly as the load goes down, close-up."},
+    {"seconds": 8, "text": "A heavy iron chain running down over a wooden drum, loose rattling links, steady and fairly fast."}
+  ]},
+  {"name": "RrTreadwheel", "map": "rampart", "seconds": 4.0, "takes": 1, "loop": true, "level_db": -31, "order": 1, "shape": "loop", "prompts": [
+    {"seconds": 20, "text": "A big wooden treadwheel of a medieval crane turning slowly, regular soft wooden creaks and knocks, close-up."},
+    {"seconds": 20, "text": "An old wooden windmill gear turning slowly and evenly, dry timber creaking with a soft wooden knock at regular intervals."}
+  ]},
+  {"name": "RrKnightLeap", "map": "rampart", "seconds": 3.4, "takes": 1, "loop": false, "level_db": -22, "order": 1, "shape": "swell", "prompts": [
+    {"seconds": 5, "text": "A very heavy wooden load swinging through the air on ropes in one wide arc, a low whoosh that swells and fades, with a faint rope creak."},
+    {"seconds": 5, "text": "One big slow deep whoosh of something huge and heavy flying past, growing and then fading away, with faint creaking ropes."}
+  ]},
+  {"name": "RrKnightLand", "map": "rampart", "seconds": 0.7, "takes": 2, "loop": false, "level_db": -19, "order": 1, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "A very heavy wooden statue set down hard on stone, a deep thud followed by a short timber rattle, one at a time with pauses in between."},
+    {"seconds": 2, "text": "A very heavy wooden figure lands hard on a stone wall, a deep thud with a short timber rattle."}
+  ]},
+  {"name": "RrBannerWarn", "map": "rampart", "seconds": 1.0, "takes": 1, "loop": false, "level_db": -23, "order": 1, "shape": "rise", "prompts": [
+    {"seconds": 3, "text": "Wind picking up, the lower edge of a huge heavy banner starts to flutter, getting louder and louder."},
+    {"seconds": 3, "text": "A big heavy flag beginning to flutter as the wind rises, soft cloth flapping that grows quickly."}
+  ]},
+  {"name": "RrBannerSnap", "map": "rampart", "seconds": 0.6, "takes": 1, "loop": false, "level_db": -18, "order": 1, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "A huge heavy cloth banner snapping full in sudden gusts of wind, a deep loud whump of cloth, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A huge heavy sail snaps full in a sudden gust, one deep loud cloth whump."}
+  ]},
+  {"name": "RrBannerGust", "map": "rampart", "seconds": 3.0, "takes": 1, "loop": true, "level_db": -28, "order": 1, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "A huge heavy banner flapping hard in a strong steady wind, close-up."},
+    {"seconds": 16, "text": "A big thick flag beating fast and hard in a strong constant wind, heavy cloth flaps."}
+  ]},
+  {"name": "RrClimbCloth", "map": "rampart", "seconds": 3.0, "takes": 1, "loop": true, "level_db": -30, "order": 1, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "Hands gripping and pulling a thick heavy cloth, regular short fabric rustles about two per second, close-up."},
+    {"seconds": 16, "text": "Climbing up a thick canvas curtain, steady alternating grabs of coarse fabric, close-up, dry."}
+  ]},
+  {"name": "RrLadderFall", "map": "rampart", "seconds": 1.0, "takes": 1, "loop": false, "level_db": -21, "order": 1, "shape": "act", "prompts": [
+    {"seconds": 3, "text": "A tall heavy wooden ladder tips away from a wall and falls backwards, a wooden creak followed by a whoosh of air."},
+    {"seconds": 3, "text": "A long wooden creak, then a big wooden pole swishing down through the air."}
+  ]},
+  {"name": "RrLadderLand", "map": "rampart", "seconds": 0.8, "takes": 2, "loop": false, "level_db": -19, "order": 1, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "A tall heavy wooden ladder crashing flat onto the ground, a loud wooden clatter with a dull earthy thud, one at a time with pauses in between."},
+    {"seconds": 2.5, "text": "A tall heavy wooden ladder crashes flat onto packed earth, a wooden clatter with a dull thud."}
+  ]},
+  {"name": "RrLineBell", "map": "rampart", "seconds": 0.8, "takes": 1, "loop": false, "level_db": -23, "order": 1, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "A small bronze hand bell struck once, clear and soft, again and again with a long pause after each strike, close-up."},
+    {"seconds": 3, "text": "One small bronze bell struck once, clear and soft."}
+  ]},
+  {"name": "RrWallWind", "map": "rampart", "seconds": 12.0, "takes": 1, "loop": true, "level_db": -32, "order": 1, "shape": "loop", "prompts": [
+    {"seconds": 30, "text": "Steady morning wind blowing over the top of a high stone castle wall, small pennants fluttering now and then, open air."},
+    {"seconds": 30, "text": "Soft constant wind on a high open terrace, with light cloth flags flapping occasionally."}
+  ]},
+  {"name": "RrYardTone", "map": "rampart", "seconds": 15.0, "takes": 1, "loop": true, "level_db": -34, "order": 1, "shape": "loop", "prompts": [
+    {"seconds": 30, "text": "A quiet castle courtyard in the early morning, very light breeze, a few small birds far away, a soft wooden creak now and then."},
+    {"seconds": 30, "text": "Very quiet outdoor morning ambience, a faint breeze and distant small birds."}
+  ]},
+  {"name": "RrCraneTurn", "map": "rampart", "seconds": 1.5, "takes": 1, "loop": false, "level_db": -24, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 4, "text": "A long wooden crane arm swinging sideways with a heavy load, one slow deep timber creak."},
+    {"seconds": 4, "text": "One long deep groan of a heavy wooden beam turning on its post."}
+  ]},
+  {"name": "RrKnightTurn", "map": "rampart", "seconds": 0.7, "takes": 1, "loop": false, "level_db": -24, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "Tight thick ropes creaking under a heavy hanging weight, short strained creaks with pauses in between, close-up."},
+    {"seconds": 3, "text": "Thick ropes under a heavy load creak once as they twist."}
+  ]},
+  {"name": "RrBannerFall", "map": "rampart", "seconds": 1.0, "takes": 1, "loop": false, "level_db": -23, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 12, "text": "A big heavy curtain dropping flat onto a stone floor, a soft broad thump of thick cloth, one at a time with pauses in between."},
+    {"seconds": 2.5, "text": "A huge heavy cloth falls back flat against a stone wall, a soft broad cloth thump."}
+  ]},
+  {"name": "RrHighWind", "map": "rampart", "seconds": 12.0, "takes": 1, "loop": true, "level_db": -32, "order": 2, "shape": "loop", "prompts": [
+    {"seconds": 30, "text": "Strong clean wind around the top of a tall stone tower, low and wide, constant."},
+    {"seconds": 30, "text": "Deep steady wind at great height, broad low rushing air."}
+  ]},
+  {"name": "RwRingFace", "map": "wardrobe", "seconds": 0.4, "takes": 1, "loop": false, "level_db": -23, "order": 1, "shape": "swell", "prompts": [
+    {"seconds": 10, "text": "A heavy metal hoop swinging past, a short soft whoosh with a faint warm metal ring, one at a time with pauses in between."},
+    {"seconds": 2, "text": "A short soft whoosh of a heavy gold ring sweeping past, with a faint warm metallic ring at the end."}
+  ]},
+  {"name": "RwStaffTassel", "map": "wardrobe", "seconds": 0.7, "takes": 1, "loop": false, "level_db": -22, "order": 1, "shape": "rise", "prompts": [
+    {"seconds": 10, "text": "Small metal beads and tiny bells on a tassel jingling as a stick swings past, a short rising swish, one at a time with pauses in between."},
+    {"seconds": 2.5, "text": "A tassel with small metal beads jingles as a heavy staff swings closer, a short rising whoosh."}
+  ]},
+  {"name": "RwScepterCatch", "map": "wardrobe", "seconds": 0.6, "takes": 1, "loop": false, "level_db": -23, "order": 1, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "A heavy metal rod catching in a ratchet and shuddering to a stop, two quick clicks, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A heavy rolling metal bar catches and judders to a stop, two quick ratchet clicks."}
+  ]},
+  {"name": "RwCrownChain", "map": "wardrobe", "seconds": 0.9, "takes": 1, "loop": false, "level_db": -21, "order": 1, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "A thick hanging metal chain trembling, a short burst of quick tense metallic rattling, one at a time with pauses in between, close-up."},
+    {"seconds": 2.5, "text": "A thick chain holding something very heavy trembles, a quick tense metallic rattle."}
+  ]},
+  {"name": "RwEarringRise", "map": "wardrobe", "seconds": 0.9, "takes": 1, "loop": false, "level_db": -22, "order": 1, "shape": "rise", "prompts": [
+    {"seconds": 4, "text": "Large glass crystals clinking together faster and faster, delicate bright jingles that speed up."},
+    {"seconds": 4, "text": "Crystal chandelier drops tinkling, slowly at first and then quicker and quicker, close-up."}
+  ]},
+  {"name": "RwTrunkCreak", "map": "wardrobe", "seconds": 1.4, "takes": 1, "loop": false, "level_db": -20, "order": 1, "shape": "act", "prompts": [
+    {"seconds": 4, "text": "An old leather trunk lid hinge creaking slowly, one long tense creak of wood and leather, close-up."},
+    {"seconds": 10, "text": "The slow long creaks of an old wooden chest lid, tense and low, with pauses in between, close-up."}
+  ]},
+  {"name": "RwShearStrain", "map": "wardrobe", "seconds": 0.6, "takes": 1, "loop": false, "level_db": -22, "order": 1, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "Two huge steel blades sliding against each other, a short metallic shing, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "Giant steel scissor blades start to slide against each other, one short metallic shing."}
+  ]},
+  {"name": "RwIronHiss", "map": "wardrobe", "seconds": 0.5, "takes": 1, "loop": false, "level_db": -21, "order": 1, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "A steam iron letting out a short sharp burst of steam, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A short burst of steam hissing from a hot iron."}
+  ]},
+  {"name": "RwBulbDraw", "map": "wardrobe", "seconds": 0.8, "takes": 1, "loop": false, "level_db": -22, "order": 1, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "A rubber squeeze bulb slowly filling with air, a soft rubbery squeak and airy suction, one at a time with pauses in between, close-up."},
+    {"seconds": 3, "text": "An old perfume bottle's rubber bulb slowly sucks in air, a soft airy intake."}
+  ]},
+  {"name": "RwIronHit", "map": "wardrobe", "seconds": 0.5, "takes": 1, "loop": false, "level_db": -18, "order": 1, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "A very heavy iron block slamming into something solid, a deep powerful metallic thud, one at a time with pauses in between."},
+    {"seconds": 2, "text": "A very heavy iron slams into something, one deep powerful metallic thud."}
+  ]},
+  {"name": "RwTrunkSlam", "map": "wardrobe", "seconds": 0.6, "takes": 1, "loop": false, "level_db": -18, "order": 1, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "The lid of a large old leather trunk slamming shut, a heavy boomy thud with a brass latch clack, one at a time with pauses in between."},
+    {"seconds": 2, "text": "A large leather trunk lid slams shut, a heavy boomy thud with a brass latch clack."}
+  ]},
+  {"name": "RwShearShut", "map": "wardrobe", "seconds": 0.4, "takes": 1, "loop": false, "level_db": -21, "order": 1, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "Giant heavy tailor's scissors snapping shut, a sharp metallic snip, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "Giant scissors snap shut, one sharp heavy metallic snip."}
+  ]},
+  {"name": "RwHatchUp", "map": "wardrobe", "seconds": 0.4, "takes": 1, "loop": false, "level_db": -21, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "A small wooden hatch knocked open from below, a quick wooden clack and a latch, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A wooden trapdoor is knocked open upward, a quick wooden clack and a latch."}
+  ]},
+  {"name": "RwHatchDown", "map": "wardrobe", "seconds": 0.4, "takes": 1, "loop": false, "level_db": -24, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "A small wooden hatch falling shut, a soft wooden thud, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A wooden trapdoor falls shut with a soft wooden thud."}
+  ]},
+  {"name": "RwHatBoxSpill", "map": "wardrobe", "seconds": 1.0, "takes": 1, "loop": false, "level_db": -21, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "Empty cardboard boxes falling over in a heap onto a wooden floor, hollow tumbling thumps, one at a time with pauses in between."},
+    {"seconds": 3, "text": "A stack of sturdy cardboard hat boxes tumbles down onto a wooden floor, hollow papery thumps."}
+  ]},
+  {"name": "RwHatBoxBack", "map": "wardrobe", "seconds": 1.0, "takes": 1, "loop": false, "level_db": -24, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "Sliding a cardboard box over a wooden floor and tapping it into place, a soft scrape and two hollow knocks, one at a time with pauses in between."},
+    {"seconds": 3, "text": "Cardboard boxes dragged back and stacked, soft sliding followed by two hollow taps."}
+  ]},
+  {"name": "RwRackRoll", "map": "wardrobe", "seconds": 4.0, "takes": 1, "loop": true, "level_db": -30, "order": 2, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "A wooden clothes trolley with brass wheels rolling over a marble floor, a steady rumble, close-up."},
+    {"seconds": 16, "text": "A heavy wooden cart with small metal wheels rolling steadily on smooth stone tiles."}
+  ]},
+  {"name": "RwRackHit", "map": "wardrobe", "seconds": 0.4, "takes": 1, "loop": false, "level_db": -20, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "A wooden cart bumping into something soft and solid, a dull thud with a small rattle of hangers, one at a time with pauses in between."},
+    {"seconds": 2, "text": "A wooden cart bumps into something, a dull thud with a small hanger rattle."}
+  ]},
+  {"name": "RwRingTurn", "map": "wardrobe", "seconds": 4.0, "takes": 1, "loop": true, "level_db": -32, "order": 2, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "A large metal hoop rotating slowly on a smooth brass bearing, a low even metallic hum."},
+    {"seconds": 16, "text": "A big heavy metal wheel turning smoothly and slowly, a soft low continuous hum."}
+  ]},
+  {"name": "RwRingHit", "map": "wardrobe", "seconds": 0.5, "takes": 1, "loop": false, "level_db": -20, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "A heavy brass hoop struck, a warm metallic clang with a short ring, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A heavy gold hoop is struck once, a warm metallic clang with a short ring."}
+  ]},
+  {"name": "RwStaffHit", "map": "wardrobe", "seconds": 0.4, "takes": 1, "loop": false, "level_db": -20, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "A thick wooden staff knocking against something, a dull wooden knock with a faint metal jingle, one at a time with pauses in between."},
+    {"seconds": 2, "text": "A heavy wooden staff hits something, a dull knock with a faint jingle."}
+  ]},
+  {"name": "RwScepterRoll", "map": "wardrobe", "seconds": 3.0, "takes": 1, "loop": true, "level_db": -30, "order": 2, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "A heavy metal bar rolling slowly over a velvet-covered wooden table, a low steady rumble."},
+    {"seconds": 16, "text": "A heavy steel cylinder rolling on wood without stopping, a soft low even rumble."}
+  ]},
+  {"name": "RwCrownRise", "map": "wardrobe", "seconds": 1.0, "takes": 1, "loop": false, "level_db": -24, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 8, "text": "A chain winch lifting a heavy load, quick ratcheting metal chain clicks, close-up."},
+    {"seconds": 3, "text": "A metal chain hoist pulled up quickly, fast ratcheting clicks."}
+  ]},
+  {"name": "RwCrownLand", "map": "wardrobe", "seconds": 0.6, "takes": 1, "loop": false, "level_db": -18, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "A heavy golden crown dropping onto a thick cushion, a deep soft thump with a short metallic ring, one at a time with pauses in between."},
+    {"seconds": 2, "text": "A heavy metal crown drops onto a velvet cushion, a deep thump with a metallic ring."}
+  ]},
+  {"name": "RwTiaraSlide", "map": "wardrobe", "seconds": 3.0, "takes": 1, "loop": true, "level_db": -32, "order": 2, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "A metal carriage sliding along two brass rails, light smooth even scraping, close-up."},
+    {"seconds": 16, "text": "The smooth continuous sliding of a small metal runner on a polished metal track."}
+  ]},
+  {"name": "RwTiaraStop", "map": "wardrobe", "seconds": 0.2, "takes": 1, "loop": false, "level_db": -26, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "A light metal plate tapping a stop, a single small click, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "One small light metallic click."}
+  ]},
+  {"name": "RwTiaraPush", "map": "wardrobe", "seconds": 0.3, "takes": 1, "loop": false, "level_db": -22, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "A light metal plate nudging something, a soft metallic knock with a tiny rattle of pearls, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A soft metallic knock with a tiny rattle of beads."}
+  ]},
+  {"name": "RwEarringWhirl", "map": "wardrobe", "seconds": 3.0, "takes": 1, "loop": true, "level_db": -28, "order": 2, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "A heavy glass gem on a short chain whirling round and round, rhythmic whooshes with light crystal tinkles."},
+    {"seconds": 16, "text": "Something swung round and round on a chain, steady repeating whooshes and a light jingle."}
+  ]},
+  {"name": "RwEarringHit", "map": "wardrobe", "seconds": 0.4, "takes": 1, "loop": false, "level_db": -20, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "A big solid glass gem knocking into something hard, a hard crystal clink with a small thud, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A big glass gem knocks into something, a hard crystal clink and thud."}
+  ]},
+  {"name": "RwTrunkShake", "map": "wardrobe", "seconds": 3.0, "takes": 1, "loop": false, "level_db": -22, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 8, "text": "A closed wooden trunk shaking and rattling from the inside, irregular bumps and latch rattles."},
+    {"seconds": 8, "text": "Something bumping around inside a closed wooden chest, uneven thumps and a rattling metal latch."}
+  ]},
+  {"name": "RwTrunkLift", "map": "wardrobe", "seconds": 0.8, "takes": 1, "loop": false, "level_db": -22, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "Opening an old leather suitcase, a latch click and a short leather creak, one at a time with pauses in between, close-up."},
+    {"seconds": 3, "text": "A trunk lid springs open, a latch click, a leather creak and a soft rush of air."}
+  ]},
+  {"name": "RwShearMove", "map": "wardrobe", "seconds": 3.0, "takes": 1, "loop": true, "level_db": -30, "order": 2, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "Huge steel blades slowly sliding against each other without stopping, a long soft metallic scrape."},
+    {"seconds": 16, "text": "A very large knife drawn slowly along a long steel, soft continuous metallic sliding."}
+  ]},
+  {"name": "RwRailTurn", "map": "wardrobe", "seconds": 4.0, "takes": 1, "loop": true, "level_db": -32, "order": 2, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "A round brass clothes rail turning slowly, a soft metal squeak and hanger hooks ticking."},
+    {"seconds": 16, "text": "An old brass display stand turning slowly, light regular squeaks and small metal ticks."}
+  ]},
+  {"name": "RwPuffShort", "map": "wardrobe", "seconds": 1.0, "takes": 1, "loop": false, "level_db": -21, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "A perfume atomizer spraying fine mist, a soft airy hiss with tiny droplets, one at a time with pauses in between, close-up."},
+    {"seconds": 2.5, "text": "A perfume atomizer sprays a fine mist, a soft airy hiss that starts strong and fades."}
+  ]},
+  {"name": "RwPuffLong", "map": "wardrobe", "seconds": 1.4, "takes": 1, "loop": false, "level_db": -21, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "Long sprays of fine mist from a perfume atomizer, soft airy hisses that fade out, one at a time with pauses in between, close-up."},
+    {"seconds": 3, "text": "A perfume atomizer sprays one long burst of fine mist, a soft airy hiss with tiny droplets."}
+  ]},
+  {"name": "RwIronGlide", "map": "wardrobe", "seconds": 3.0, "takes": 1, "loop": true, "level_db": -30, "order": 2, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "A heavy hot iron gliding over thick cloth, soft low sliding friction with faint steam, close-up."},
+    {"seconds": 16, "text": "Ironing a thick cotton sheet, smooth continuous fabric sliding and a faint hiss of steam."}
+  ]},
+  {"name": "RwFoldPress", "map": "wardrobe", "seconds": 0.2, "takes": 1, "loop": false, "level_db": -28, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "Thick folded fabric pressed flat, a soft quick thump, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A thick folded cloth is pressed flat with a soft quick thump."}
+  ]},
+  {"name": "RwFoldRise", "map": "wardrobe", "seconds": 0.6, "takes": 1, "loop": false, "level_db": -30, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "Thick heavy fabric puffing back up, a soft airy rustle, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "Thick fabric puffs back up with a soft airy rustle."}
+  ]},
+  {"name": "RwPuffHit", "map": "wardrobe", "seconds": 0.4, "takes": 1, "loop": false, "level_db": -20, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 10, "text": "A burst of mist hitting something soft, a wet airy puff, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A burst of water mist hits something soft, one wet airy puff."}
+  ]},
+  {"name": "RwRobeSway", "map": "wardrobe", "seconds": 0.5, "takes": 1, "loop": false, "level_db": -26, "order": 2, "shape": "act", "prompts": [
+    {"seconds": 10, "text": "A heavy velvet coat on a hanger grabbed and swinging, a soft cloth rustle with a small hanger tick, one at a time with pauses in between, close-up."},
+    {"seconds": 2, "text": "A heavy velvet robe swings when grabbed, a soft cloth rustle with a hanger tick."}
+  ]},
+  {"name": "RwVelvetStep", "map": "wardrobe", "seconds": 0.2, "takes": 6, "loop": false, "level_db": -26, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "Slow soft footsteps on a thick velvet carpet, muffled single steps, close-up."},
+    {"seconds": 12, "text": "Slow muffled footsteps on thick padded fabric, one step per second, dry, close-up."}
+  ]},
+  {"name": "RwVelvetLand", "map": "wardrobe", "seconds": 0.35, "takes": 3, "loop": false, "level_db": -24, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "Landing on a thick padded velvet cushion after a small jump, a soft muffled thump, one at a time with pauses in between."},
+    {"seconds": 12, "text": "A heavy pillow dropped onto a thick mattress, a soft muffled thump, one at a time with pauses in between."}
+  ]},
+  {"name": "RwHatBoxLand", "map": "wardrobe", "seconds": 0.35, "takes": 3, "loop": false, "level_db": -23, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "Landing on top of a sturdy cardboard box, a hollow papery thump, one at a time with pauses in between, close-up."},
+    {"seconds": 12, "text": "A fist thumping a big empty cardboard box, a single hollow thump, one at a time with pauses in between, close-up."}
+  ]},
+  {"name": "RwClimbCloth", "map": "wardrobe", "seconds": 2.0, "takes": 1, "loop": true, "level_db": -28, "order": 2, "shape": "loop", "prompts": [
+    {"seconds": 16, "text": "Hands climbing up thick hanging cloth, rhythmic fabric rustles and tugs, close-up."},
+    {"seconds": 16, "text": "Regular short tugs and rustles of a heavy curtain, steady rhythm, close-up, dry."}
+  ]},
+  {"name": "RwBossTap", "map": "wardrobe", "seconds": 0.25, "takes": 3, "loop": false, "level_db": -26, "order": 2, "shape": "hit", "prompts": [
+    {"seconds": 12, "text": "Single footsteps on a thick brass plate, short solid metallic taps with pauses in between, close-up."},
+    {"seconds": 12, "text": "A leather shoe tapping a thick heavy brass plate, short dull metal taps, one at a time, close-up."}
+  ]},
+  {"name": "RwHallTone", "map": "wardrobe", "seconds": 20.0, "takes": 1, "loop": true, "level_db": -36, "order": 3, "shape": "loop", "prompts": [
+    {"seconds": 30, "text": "The quiet room tone of a large room full of hanging clothes, warm, soft and very gentle, almost silent."},
+    {"seconds": 30, "text": "Very quiet warm indoor room ambience, soft still air."}
+  ]},
+  {"name": "RwChandelier", "map": "wardrobe", "seconds": 10.0, "takes": 1, "loop": true, "level_db": -36, "order": 3, "shape": "loop", "prompts": [
+    {"seconds": 30, "text": "Chandelier crystals very softly touching each other, sparse tiny glass tinkles in a quiet room."},
+    {"seconds": 30, "text": "Occasional delicate glass tinkles, very soft and sparse, indoors."}
+  ]},
+  {"name": "RwPressRoom", "map": "wardrobe", "seconds": 8.0, "takes": 1, "loop": true, "level_db": -34, "order": 3, "shape": "loop", "prompts": [
+    {"seconds": 30, "text": "A quiet pressing room, soft intermittent puffs of steam and small warm metal ticks."},
+    {"seconds": 30, "text": "Faint steam leaking now and then and hot metal ticking as it cools, in a quiet room."}
+  ]}
+ ]
+}
