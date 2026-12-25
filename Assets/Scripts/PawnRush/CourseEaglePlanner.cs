@@ -1023,13 +1023,18 @@ namespace ChessFight.PawnRush
         /// <summary>A hover over a spot (the floor under it, HoverUp over it) with room for the eagle over a standing pawn.</summary>
         public bool HoverOver(Vector3 spot, Vector3 ahead, float reach, out Vector3 hover) => FindHover(spot, ahead, reach, out hover);
 
-        /// <summary>The same for the eagle drawn in (TightGirth).</summary>
-        public bool HoverOverTight(Vector3 spot, Vector3 ahead, float reach, out Vector3 hover)
+        /// <summary>How far up from p to the first thing solid - one of the game's colliders or a drawn model - at most
+        /// max (what moves, the pawns and the eagles not counted).</summary>
+        public float UpTo(Vector3 p, float max)
         {
-            girthNow = TightGirth;
-            bool found = FindHover(spot, ahead, reach, out hover);
-            girthNow = Girth;
-            return found;
+            float best = max;
+            int n = Physics.RaycastNonAlloc(p, Vector3.up, rays, max, ~0, QueryTriggerInteraction.Ignore);
+            Queries++;
+            for (int i = 0; i < n; i++)
+                if (rays[i].distance < best && Kind(rays[i].collider) != 0) best = rays[i].distance;
+            float w = WallRay(p, Vector3.up, max);
+            if (w >= 0f && w < best) best = w;
+            return best;
         }
 
         public Vector3 FloorUnder(Vector3 p) => Floor(p);
