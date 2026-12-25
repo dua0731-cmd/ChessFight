@@ -97,8 +97,10 @@ namespace ChessFight.PawnRush.Editor
             readonly StringBuilder report = new StringBuilder(),
                                    rows = new StringBuilder("s,x,y,z,speed,camera,beat,with,without,touched,aim,head,side,now,now_touched,now_why\n");
             readonly SortedDictionary<string, int> heard = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            readonly SortedDictionary<string, float> hummed = new SortedDictionary<string, float>(StringComparer.Ordinal);   // the loops, seconds each was to be heard
+            AudioSource[] loops = Array.Empty<AudioSource>();
             string folder, who;
-            float seconds, begun = -1f, passedAt = -1f, partAt, yaw, yawSpeed, nextRow, nextLook;
+            float seconds, begun = -1f, passedAt = -1f, partAt, yaw, yawSpeed, nextRow, lastRow, nextLook;
             Vector3 heading, last;
             OrbitCamera orbit;
             Camera cam;
@@ -194,6 +196,7 @@ namespace ChessFight.PawnRush.Editor
             void Begin()
             {
                 begun = Time.time;
+                loops = section.GetComponentsInChildren<AudioSource>(true).Where(a => a.loop && a.clip != null).ToArray();
                 Part();
             }
 
@@ -239,6 +242,11 @@ namespace ChessFight.PawnRush.Editor
                 last = body.position;
                 if (t >= nextRow)
                 {
+                    foreach (var loop in loops)
+                        if (loop != null && loop.isPlaying && loop.volume > .01f
+                            && (loop.spatialBlend <= 0f || Vector3.Distance(loop.transform.position, cam.transform.position) < loop.maxDistance))
+                            hummed[loop.clip.name] = (hummed.TryGetValue(loop.clip.name, out float s) ? s : 0f) + (t - lastRow);
+                    lastRow = t;
                     nextRow = t + .1f;
                     var at = section.transform.InverseTransformPoint(body.position);
                     rows.Append(F(t)).Append(',').Append(F(at.x)).Append(',').Append(F(at.y)).Append(',').Append(F(at.z)).Append(',').Append(F(hips.linearVelocity.magnitude)).Append(',')
@@ -332,6 +340,7 @@ namespace ChessFight.PawnRush.Editor
                 over = true;
                 if (film != null) Stop("the bench ended first");
                 Line("the rampart's sounds heard: " + (heard.Count == 0 ? "none" : string.Join(", ", heard.Select(h => h.Key + " " + h.Value))));
+                Line("the course's loops heard, seconds: " + (hummed.Count == 0 ? "none" : string.Join(", ", hummed.Select(h => h.Key + " " + F(h.Value)))));
                 File.WriteAllText(Path.Combine(folder, "run.csv"), rows.ToString());
                 File.WriteAllText(Path.Combine(folder, "run.txt"), report.ToString());
                 SessionState.SetInt(CodeKey, drawn > 0 ? 0 : 1);

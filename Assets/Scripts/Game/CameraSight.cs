@@ -69,6 +69,9 @@ namespace ChessFight.Game
         // R1153: how far past the eye a face of an open shell may still have the eye behind it (a model stands out of its grey
         // box by less than this).
         const float PartDeep = .8f;
+        // R1153: an open shell has no faces within CameraShells.OnlyOut (0.1 m) of the grey boxes: a line that passes a grey box closer
+        // than this may have come in there, behind faces that are not in the shell.
+        const float PartGap = .13f;
         // R1127 ⑤: what is a wall (both longer sides at least this, m); the piece's floor line, FloorUp over its feet,
         // which are FeetBelow under its steady point (OrbitCamera.SteadyPoint, the hips' height).
         public const float WallSide = 3f, FloorUp = .15f, FeetBelow = .26f;
@@ -315,12 +318,14 @@ namespace ChessFight.Game
         }
 
         // Looked from `eye` along `dir` (unit) as far as the first face that is turned to it, then back from there: a face met
-        // on the way back is turned away from the eye.
+        // on the way back is turned away from the eye. The place's own colliders end the look where a ball of PartGap touches them: a
+        // line past a siege ladder's side met the model's far face without having met the near one (within a hand of the ladder's
+        // collider, so not in the shell), and the camera, six metres off in the open, counted as being in the ladder.
         static bool BehindPart(Vector3 eye, Vector3 dir, float reach, Transform own)
         {
-            int n = Physics.RaycastNonAlloc(eye, dir, met, reach, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.SphereCastNonAlloc(eye, PartGap, dir, lineMet, reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
-                if (met[i].distance < reach && OrbitCamera.Stops(met[i].collider, own)) reach = met[i].distance;
+                if (lineMet[i].distance > 0f && lineMet[i].distance < reach && OrbitCamera.Stops(lineMet[i].collider, own)) reach = lineMet[i].distance;
             if (CameraSolids.Meets(eye, dir, reach, out var facing)) reach = facing.distance;
             return CameraSolids.Meets(eye + dir * reach, -dir, reach, out var away) && CameraSolids.IsPart(away.collider);
         }
