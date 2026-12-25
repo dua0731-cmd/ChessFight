@@ -1,0 +1,846 @@
+{
+ "id": "C13_FlagYard",
+ "place": "의장대 앞뜰",
+ "indoor": false,
+ "opens": [
+  "Label 사열대 뒤 → 출구"
+ ],
+ "materials": [],
+ "pieces": [
+  {
+   "name": "PF_Gatehouse",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_Gatehouse",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_GateW",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_GateW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_LightW",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_LightW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "-D",
+   "still": true
+  },
+  {
+   "name": "PF_SlotW",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_SlotW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "D",
+   "still": true
+  },
+  {
+   "name": "PF_WallW",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_WallW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_CornerW",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_CornerW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_GateE",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_GateE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_LightE",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_LightE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "-D",
+   "still": true
+  },
+  {
+   "name": "PF_SlotE",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_SlotE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "D",
+   "still": true
+  },
+  {
+   "name": "PF_WallE",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_WallE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_CornerE",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_CornerE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_Gallery",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_Gallery",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_Palace",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "PF_Palace",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "ArcadeW",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "ArcadeW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "MastsW",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "MastsW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "ArmouryW",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "ArmouryW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "MassW",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "MassW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "EndW",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "EndW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "ArcadeE",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "ArcadeE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "MastsE",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "MastsE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "ArmouryE",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "ArmouryE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "MassE",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "MassE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "EndE",
+   "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+   "part": "EndE",
+   "lod": 0.3,
+   "cull": 0.012
+  }
+ ],
+ "bodies": [
+  {
+   "name": "Sign post",
+   "min": [
+    -15.08,
+    0.0,
+    3.22
+   ],
+   "max": [
+    -14.72,
+    5.3,
+    3.58
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    -9.28,
+    0.0,
+    3.22
+   ],
+   "max": [
+    -8.92,
+    5.3,
+    3.58
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    8.92,
+    0.0,
+    3.22
+   ],
+   "max": [
+    9.28,
+    5.3,
+    3.58
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    14.72,
+    0.0,
+    3.22
+   ],
+   "max": [
+    15.08,
+    5.3,
+    3.58
+   ],
+   "unseen": true,
+   "when": 1
+  }
+ ],
+ "lamps": [
+  {
+   "at": [
+    -15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -24.72,
+    3.38,
+    2.96
+   ],
+   "range": 7.0,
+   "light": 0.9,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -24.72,
+    3.38,
+    7.68
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -24.72,
+    3.38,
+    12.4
+   ],
+   "range": 7.0,
+   "light": 0.9,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -24.72,
+    3.38,
+    17.12
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -24.72,
+    3.38,
+    21.84
+   ],
+   "range": 7.0,
+   "light": 0.9,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    24.72,
+    3.38,
+    2.96
+   ],
+   "range": 7.0,
+   "light": 0.9,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    24.72,
+    3.38,
+    7.68
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    24.72,
+    3.38,
+    12.4
+   ],
+   "range": 7.0,
+   "light": 0.9,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    24.72,
+    3.38,
+    17.12
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    24.72,
+    3.38,
+    21.84
+   ],
+   "range": 7.0,
+   "light": 0.9,
+   "flame": 0.2
+  }
+ ],
+ "banners": [
+  {
+   "at": [
+    -21.81,
+    4.72,
+    5.32
+   ],
+   "yaw": 90.0,
+   "width": 0.98,
+   "height": 2.2,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsBanner"
+  },
+  {
+   "at": [
+    -21.81,
+    4.72,
+    10.04
+   ],
+   "yaw": 90.0,
+   "width": 0.98,
+   "height": 2.2,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsBanner"
+  },
+  {
+   "at": [
+    -21.81,
+    4.72,
+    14.76
+   ],
+   "yaw": 90.0,
+   "width": 0.98,
+   "height": 2.2,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsBanner"
+  },
+  {
+   "at": [
+    -21.81,
+    4.72,
+    19.48
+   ],
+   "yaw": 90.0,
+   "width": 0.98,
+   "height": 2.2,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsBanner"
+  },
+  {
+   "at": [
+    21.81,
+    4.72,
+    5.32
+   ],
+   "yaw": -90.0,
+   "width": 0.98,
+   "height": 2.2,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsBanner"
+  },
+  {
+   "at": [
+    21.81,
+    4.72,
+    10.04
+   ],
+   "yaw": -90.0,
+   "width": 0.98,
+   "height": 2.2,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsBanner"
+  },
+  {
+   "at": [
+    21.81,
+    4.72,
+    14.76
+   ],
+   "yaw": -90.0,
+   "width": 0.98,
+   "height": 2.2,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsBanner"
+  },
+  {
+   "at": [
+    21.81,
+    4.72,
+    19.48
+   ],
+   "yaw": -90.0,
+   "width": 0.98,
+   "height": 2.2,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsBanner"
+  }
+ ],
+ "flags": [
+  {
+   "at": [
+    -23.31,
+    15.75,
+    0.6
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  },
+  {
+   "at": [
+    -23.31,
+    15.75,
+    5.32
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  },
+  {
+   "at": [
+    -23.31,
+    15.75,
+    10.04
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  },
+  {
+   "at": [
+    -23.31,
+    15.75,
+    14.76
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  },
+  {
+   "at": [
+    -23.31,
+    15.75,
+    19.48
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  },
+  {
+   "at": [
+    -23.31,
+    15.75,
+    24.2
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  },
+  {
+   "at": [
+    23.63,
+    15.75,
+    0.6
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  },
+  {
+   "at": [
+    23.63,
+    15.75,
+    5.32
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  },
+  {
+   "at": [
+    23.63,
+    15.75,
+    10.04
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  },
+  {
+   "at": [
+    23.63,
+    15.75,
+    14.76
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  },
+  {
+   "at": [
+    23.63,
+    15.75,
+    19.48
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  },
+  {
+   "at": [
+    23.63,
+    15.75,
+    24.2
+   ],
+   "yaw": 0.0,
+   "length": 3.7,
+   "height": 2.3,
+   "fabric": "PawnRushCourts/Materials/PRC_KingsStandard"
+  }
+ ],
+ "people": [
+  {
+   "model": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard_rigged",
+   "skin": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard",
+   "clip": "attention_idle",
+   "at": [
+    -22.74,
+    0.0,
+    2.96
+   ],
+   "yaw": 90.0,
+   "time": 0.0
+  },
+  {
+   "model": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard_rigged",
+   "skin": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard",
+   "clip": "attention_idle",
+   "at": [
+    -22.74,
+    0.4,
+    7.68
+   ],
+   "yaw": 90.0,
+   "time": 0.37
+  },
+  {
+   "model": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard_rigged",
+   "skin": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard",
+   "clip": "attention_idle",
+   "at": [
+    -22.74,
+    0.4,
+    12.4
+   ],
+   "yaw": 90.0,
+   "time": 0.74
+  },
+  {
+   "model": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard_rigged",
+   "skin": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard",
+   "clip": "attention_idle",
+   "at": [
+    -22.74,
+    0.4,
+    17.12
+   ],
+   "yaw": 90.0,
+   "time": 1.11
+  },
+  {
+   "model": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard_rigged",
+   "skin": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard",
+   "clip": "attention_idle",
+   "at": [
+    -22.74,
+    0.4,
+    21.84
+   ],
+   "yaw": 90.0,
+   "time": 1.48
+  },
+  {
+   "model": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard_rigged",
+   "skin": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard",
+   "clip": "attention_idle",
+   "at": [
+    22.74,
+    0.0,
+    2.96
+   ],
+   "yaw": -90.0,
+   "time": 1.1
+  },
+  {
+   "model": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard_rigged",
+   "skin": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard",
+   "clip": "attention_idle",
+   "at": [
+    22.74,
+    0.4,
+    7.68
+   ],
+   "yaw": -90.0,
+   "time": 1.47
+  },
+  {
+   "model": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard_rigged",
+   "skin": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard",
+   "clip": "attention_idle",
+   "at": [
+    22.74,
+    0.4,
+    12.4
+   ],
+   "yaw": -90.0,
+   "time": 1.84
+  },
+  {
+   "model": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard_rigged",
+   "skin": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard",
+   "clip": "attention_idle",
+   "at": [
+    22.74,
+    0.4,
+    17.12
+   ],
+   "yaw": -90.0,
+   "time": 2.21
+  },
+  {
+   "model": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard_rigged",
+   "skin": "FlagDrillYard/Models/Z3/Z3_A01_royal_guard/Z3_A01_royal_guard",
+   "clip": "attention_idle",
+   "at": [
+    22.74,
+    0.4,
+    21.84
+   ],
+   "yaw": -90.0,
+   "time": 2.58
+  }
+ ],
+ "blinds": [
+  {
+   "under": "Content",
+   "min": [
+    -12.6,
+    -12.6,
+    0.0
+   ],
+   "max": [
+    12.6,
+    -0.02,
+    1.0
+   ]
+  }
+ ],
+ "pennant": {
+  "at": [
+   12.0,
+   14.05,
+   23.2
+  ],
+  "width": 2.6,
+  "height": 1.7
+ },
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   88.0,
+   88.0
+  ],
+  "joint": 0.0,
+  "bevel": 0.012,
+  "sink": 0.02,
+  "stones": [
+   "PR_KS_Floor_YardPaving"
+  ],
+  "border": "PawnRushCourts/Materials/PRC_DrillHoney",
+  "borderWidth": 0.5,
+  "grout": "PawnRushCourts/Materials/PRC_DrillHoneyDeep",
+  "curb": "PawnRushCourts/Materials/PRC_DrillHoney",
+  "pit": "PawnRushCourts/Materials/PRC_DrillStone",
+  "uv": 1.0,
+  "curbUv": 1.0,
+  "carpet": "PawnRushGardenConcept/Materials/GC_royal_blue",
+  "carpetEdge": "PawnRushGardenConcept/Materials/GC_gold",
+  "carpetHalf": 1.3,
+  "carpetEdgeWidth": 0.16
+ },
+ "signPost": {
+  "model": "PawnRushCourts/C13_FlagYard/C13_FlagYard",
+  "part": "SignPost"
+ },
+ "shade": 8.2,
+ "skies": [
+  {
+   "min": [
+    -90.0,
+    8.2,
+    44.4
+   ],
+   "max": [
+    90.0,
+    75.0,
+    44.4
+   ]
+  }
+ ]
+}

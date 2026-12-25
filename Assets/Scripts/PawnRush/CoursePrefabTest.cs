@@ -11,6 +11,8 @@ namespace ChessFight.PawnRush
     // order: course 1 = the first obstacle slot's prefabs (early), course 2 = the second's (mid), course 3 = the third's
     // (late), numbered on through the number keys, so a prefab dropped into a slot shows up here by itself.
     // The section is built as slot (its own), with a new seed each start; the pawn starts 4 m in from its entry.
+    // R1178: the early and middle courses end in a court (SectionCourt), empty here until a mini-game is chosen for it
+    // (F9, or the panel's buttons): one of those the round draws after the course, set down as the round sets it.
     public sealed class CoursePrefabTest : MonoBehaviour
     {
         [SerializeField] PawnRushSectionSet set;
@@ -28,6 +30,8 @@ namespace ChessFight.PawnRush
         readonly List<Entry> entries = new List<Entry>();
         GameObject current;
         PawnRushSection section;
+        readonly List<GameObject> games = new List<GameObject>();   // the next slot's mini-games, where the course has a court
+        int game = -1;                                              // the one that stands in it, or -1
         int seed;
         GUIStyle style;
 
@@ -95,12 +99,35 @@ namespace ChessFight.PawnRush
 
         public void Select(int index) => Build(index, System.Environment.TickCount & 0xFFFFF);
 
+        // The mini-game in the court at the course's end (-1: the court empty): the course built anew on its seed, the pawn
+        // set down before the court.
+        public void SelectGame(int index)
+        {
+            if (games.Count == 0) return;
+            game = index < 0 || index >= games.Count ? -1 : index;
+            Build(selected, seed);
+            ToCourt();
+        }
+
+        // The mini-games the round draws after the course e: its next slot's, if the course ends in a court.
+        void ListGames(Entry e)
+        {
+            games.Clear();
+            if (e.prefab.GetComponent<SectionCourt>() == null || e.slot + 1 >= set.SlotCount) return;
+            var slot = set[e.slot + 1];
+            if (slot == null || slot.kind != PawnRushSection.SlotKind.MiniGame) return;
+            foreach (var prefab in slot.prefabs)
+                if (prefab != null) games.Add(prefab);
+        }
+
         // The course at index, built on seedUsed (a new one from Select; the same one when the clock is switched).
         void Build(int index, int seedUsed)
         {
             if (entries.Count == 0) return;
             index = Mathf.Clamp(index, 0, entries.Count - 1);
+            if (entries[index].slot != entries[Mathf.Clamp(selected, 0, entries.Count - 1)].slot) game = -1;   // other mini-games follow it
             selected = index;
+            ListGames(entries[index]);
             if (current != null)
             {
                 current.SetActive(false);
@@ -118,22 +145,50 @@ namespace ChessFight.PawnRush
                 // Its entry on the scene's origin, as the round puts the first section.
                 section.PlaceEntryOn(new Pose(Vector3.zero, Quaternion.identity));
                 section.Configure(e.slot, seed, teamSize, ObstacleClock.Now);
+                if (game >= 0 && game < games.Count) SetDown(games[game], e.slot + 1);
             }
             current.SetActive(true);
             Physics.SyncTransforms();
             ToEntry();
         }
 
+        // The mini-game in the course's court, its entry on the course's exit, as in a round (PawnRushRound.Build).
+        void SetDown(GameObject prefab, int slot)
+        {
+            var instance = Instantiate(prefab, current.transform);
+            instance.name = prefab.name;
+            var next = instance.GetComponent<PawnRushSection>();
+            var court = SectionCourt.For(section, next);
+            if (court == null)
+            {
+                Destroy(instance);
+                return;
+            }
+            court.TakeIn(next);
+            next.PlaceEntryOn(section.ExitWorld);
+            next.Configure(slot, seed, teamSize, ObstacleClock.Now);
+        }
+
         // The pawn 4 m in from the course's entry, on its floor, facing the way on (the section test's [ / ] jump);
         // R, Backspace and a fall bring it back here until it reaches a checkpoint.
         void ToEntry()
         {
-            if (spawner == null || spawner.Driver == null || section == null) return;
-            var entry = section.EntryWorld;
-            var at = entry.position + entry.rotation * new Vector3(0f, 0f, 4f);
+            if (section != null) To(section.EntryWorld, 4f);
+        }
+
+        // The pawn 3 m before the course's exit, the court in its view.
+        void ToCourt()
+        {
+            if (section != null) To(section.ExitWorld, -3f);
+        }
+
+        void To(Pose place, float along)
+        {
+            if (spawner == null || spawner.Driver == null) return;
+            var at = place.position + place.rotation * new Vector3(0f, 0f, along);
             if (Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out var hit, 8f, ~0, QueryTriggerInteraction.Ignore)) at = hit.point;
             if (spawner.Orbit != null && spawner.Orbit.FreeFly) spawner.Orbit.StopFly();
-            spawner.SetStart(at, entry.rotation);
+            spawner.SetStart(at, place.rotation);
         }
 
         void LocalPlayer()
@@ -167,12 +222,14 @@ namespace ChessFight.PawnRush
             // R960: the course's relief as a round gives it once the mini-game after it is cleared (SectionRelief) - here
             // by a key, so its easy way can be walked without a room and its rules. F8 builds the course anew, without it.
             if (LegacyKeys.Down(KeyCode.F6) && section != null) SectionRelief.Apply(section);
+            if (LegacyKeys.Down(KeyCode.F9) && games.Count > 0) SelectGame(game + 1);
             if (spawner == null) return;
             if (LegacyKeys.Down(KeyCode.F5))
             {
                 spawner.SetTeam(spawner.Team == Teams.White ? Teams.Black : Teams.White);
                 LocalPlayer();
-                ToEntry();
+                if (game >= 0) ToCourt();
+                else ToEntry();
             }
         }
 
@@ -217,6 +274,29 @@ namespace ChessFight.PawnRush
                     GUI.enabled = was;
                 }
                 x += bw + 4f;
+            }
+            // R1178: what stands in the court at the course's end
+            if (games.Count > 0)
+            {
+                y += h + 4f;
+                if (draw) GUI.Label(new Rect(x0 + pad, y, w - 2f * pad, 22f), "<b>끝의 공간에 넣을 미니게임</b> (F9 다음 것)", style);
+                y += 22f;
+                x = x0 + pad;
+                for (int i = -1; i < games.Count; i++)
+                {
+                    var root = i < 0 ? null : games[i].GetComponent<PawnRushSection>();
+                    string label = i < 0 ? "비움" : root != null ? root.DisplayName : games[i].name;
+                    float bw = buttonStyle.CalcSize(new GUIContent(label)).x + 12f;
+                    if (x + bw > right && x > x0 + pad) { x = x0 + pad; y += h + 4f; }
+                    if (draw)
+                    {
+                        var old = GUI.backgroundColor;
+                        if (i == game) GUI.backgroundColor = new Color(1f, 0.85f, 0.35f);
+                        if (GUI.Button(new Rect(x, y, bw, h), label, buttonStyle)) SelectGame(i);
+                        GUI.backgroundColor = old;
+                    }
+                    x += bw + 4f;
+                }
             }
             y += h + 8f;
             if (draw)

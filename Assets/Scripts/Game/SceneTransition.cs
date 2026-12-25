@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 namespace ChessFight.Game
@@ -23,9 +24,13 @@ namespace ChessFight.Game
         static readonly Vector2[] CloseSteps = { new Vector2(0f, 60f), new Vector2(.103f, 14f), new Vector2(.204f, 5f), new Vector2(.298f, 2.2f), new Vector2(.4f, 1.1f), new Vector2(.458f, 1.22f), new Vector2(.516f, 1.1f), new Vector2(.631f, 0f) };
         static readonly Vector2[] OpenSteps = { new Vector2(0f, 0f), new Vector2(.115f, 1.1f), new Vector2(.173f, 1.22f), new Vector2(.23f, 1.1f), new Vector2(.331f, 2.2f), new Vector2(.425f, 5f), new Vector2(.526f, 14f), new Vector2(.634f, 60f) };
         const float CardIn = .13f, CardOut = .1f, BarSeconds = .62f, BarFinish = .12f, MinCovered = .78f, SweepSeconds = .72f, GiveUpAfter = 20f;
-        // A frame counts at most this much, so one that hangs while the next scene
-        // loads does not jump the animation past what the player sees.
-        const float MaxStep = .05f;
+        // R1180 (a teammate's playtest 12-24, "이름 바꾸기에서 넘어갈 때 로딩이 너무 오래 걸림"): how much of the covered time
+        // above a quick run takes. For a screen made at once, with no scene to load: the name screen, there and back.
+        const float QuickShare = .45f;
+        // A frame counts at most MaxStep, so one that hangs while the next scene loads does not jump the animation past
+        // what the player sees. R1180: on a PC where every frame is slower than that the whole run took that much longer,
+        // so a frame counts for as long as the one before it did, up to SlowStep: only a lone slow frame is cut short.
+        const float MaxStep = .05f, SlowStep = .15f;
         // The design's keyframe for the last step of the close (it speeds up into the point).
         static readonly Vector4 CloseEase = new Vector4(.6f, 0f, .9f, .4f), SweepEase = new Vector4(.5f, 0f, .3f, 1f);
 
@@ -40,7 +45,11 @@ namespace ChessFight.Game
         Texture2D board, sheen;
         Phase phase = Phase.Idle;
         // Seconds of drawn frames (see MaxStep); every time below is on this clock.
-        float clock, phaseAt, readyAt = -1;
+        float clock, phaseAt, readyAt = -1, frameBefore;
+        // The covered time's scale (1, or QuickShare), and what the run really took, for the log.
+        float share = 1f;
+        float began, shutAt, readiedAt, opensAt, longest;
+        int covering;
         Vector2 closeAt, openAt;
         Action whileCovered, done;
         Func<bool> ready;
@@ -53,7 +62,8 @@ namespace ChessFight.Game
         // Covers the screen closing on `closeAt`, calls `whileCovered` once it is
         // shut, waits for `ready` (and at least a moment, for the card), then opens
         // on `openAt()`. A run already in progress keeps going and this one is dropped.
-        public static void Run(string nextScreen, Vector2 closeAt, Action whileCovered, Func<bool> ready, Func<Vector2> openAt, Action done = null)
+        // `quick`: the next screen needs no loading, so the card stays only a moment.
+        public static void Run(string nextScreen, Vector2 closeAt, Action whileCovered, Func<bool> ready, Func<Vector2> openAt, Action done = null, bool quick = false)
         {
             if (Busy) return;
             if (current == null)
@@ -63,7 +73,22 @@ namespace ChessFight.Game
                 current = host.AddComponent<SceneTransition>();
                 current.Build();
             }
+            current.share = quick ? QuickShare : 1f;
             current.Begin(nextScreen, closeAt, whileCovered, ready, openAt, done);
+        }
+
+        // R1180: the next scene, loaded under the closed board. Unity spends only a few milliseconds of a frame on a
+        // background load unless told that nothing else needs the frame (as MatchLoader does), and the scene being left
+        // went on being drawn behind the board, which took most of each frame on a slow PC.
+        public static AsyncOperation Load(string scene)
+        {
+            LoadPriority.Raise();
+            var load = SceneManager.LoadSceneAsync(scene);
+            if (load == null) { LoadPriority.Lower(); return null; }
+            load.completed += _ => LoadPriority.Lower();
+            var view = Camera.main;
+            if (view != null) view.cullingMask = 0;   // it goes with its scene
+            return load;
         }
 
         // R842 (user 11-25 "튜토리얼이 끝나고 로비로 넘어갈 때 끊겨 자연스럽게 넘어갈 수 있도록"): to the lobby behind the
@@ -74,7 +99,7 @@ namespace ChessFight.Game
             AsyncOperation load = null;
             int loadedFrame = -1;
             Run(ChessFight.Network.Loc.T("로비"), from,
-                () => load = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(SceneNames.Lobby),
+                () => load = Load(SceneNames.Lobby),
                 () =>
                 {
                     if (load == null || !load.isDone || FindAnyObjectByType<LobbyStage>() == null) return false;
@@ -94,7 +119,7 @@ namespace ChessFight.Game
             AsyncOperation load = null;
             int loadedFrame = -1;
             Run(ChessFight.Network.Loc.T("튜토리얼"), from,
-                () => load = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(SceneNames.Tutorial),
+                () => load = Load(SceneNames.Tutorial),
                 () =>
                 {
                     if (load == null || !load.isDone) return false;
@@ -139,6 +164,11 @@ namespace ChessFight.Game
             phaseAt = clock;
             readyAt = -1;
             sweep = -1;
+            frameBefore = 0f;
+            began = Time.realtimeSinceStartup;
+            shutAt = readiedAt = opensAt = began;
+            longest = 0f;
+            covering = 0;
             // Everything under it stops taking clicks until it is open again.
             if (screen != null) screen.pickingMode = PickingMode.Position;
             Draw();
@@ -147,7 +177,10 @@ namespace ChessFight.Game
         void Update()
         {
             if (phase == Phase.Idle) return;
-            clock += Mathf.Min(Time.unscaledDeltaTime, MaxStep);
+            float frame = Time.unscaledDeltaTime;
+            clock += Mathf.Min(frame, Mathf.Clamp(frameBefore, MaxStep, SlowStep));
+            frameBefore = frame;
+            if (phase == Phase.Covered) { covering++; longest = Mathf.Max(longest, frame); }
             float t = clock - phaseAt;
             switch (phase)
             {
@@ -156,6 +189,7 @@ namespace ChessFight.Game
                     {
                         phase = Phase.Covered;
                         phaseAt = clock;
+                        shutAt = Time.realtimeSinceStartup;
                         try { whileCovered?.Invoke(); }
                         catch (Exception e) { Debug.LogException(e); }
                     }
@@ -165,8 +199,9 @@ namespace ChessFight.Game
                     try { isReady = ready == null || ready(); }
                     catch (Exception e) { Debug.LogException(e); isReady = true; }
                     if (t >= GiveUpAfter) isReady = true;
-                    if (isReady && readyAt < 0 && t >= BarSeconds * .5f) readyAt = clock;
-                    if (readyAt >= 0 && t >= MinCovered && clock - readyAt >= BarFinish + CardOut)
+                    if (isReady && readiedAt <= shutAt) readiedAt = Time.realtimeSinceStartup;
+                    if (isReady && readyAt < 0 && t >= BarSeconds * share * .5f) readyAt = clock;
+                    if (readyAt >= 0 && t >= MinCovered * share && clock - readyAt >= BarFinish + CardOut)
                     {
                         Vector2 to = closeAt;
                         try { if (openPoint != null) to = openPoint(); }
@@ -174,12 +209,14 @@ namespace ChessFight.Game
                         openAt = to;
                         phase = Phase.Opening;
                         phaseAt = clock;
+                        opensAt = Time.realtimeSinceStartup;
                     }
                     break;
                 case Phase.Opening:
                     if (t >= OpenSteps[OpenSteps.Length - 1].x)
                     {
                         phase = Phase.Idle;
+                        Note();
                         if (screen != null) screen.pickingMode = PickingMode.Ignore;
                         holeScale = -1;
                         var callback = done;
@@ -190,6 +227,15 @@ namespace ChessFight.Game
                     break;
             }
             Draw();
+        }
+
+        // R1180: one line in the player log for each run, in real seconds: a tester's "it took long" then says which part did.
+        void Note()
+        {
+            float now = Time.realtimeSinceStartup;
+            Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "[ChessFight] Transition \"{0}\": {1:0.00} s (closing {2:0.00}, covered {3:0.00}: ready after {4:0.00}, {5} frames, longest {6:0.00}; opening {7:0.00})",
+                title != null ? title.text : "", now - began, shutAt - began, opensAt - shutAt, readiedAt - shutAt, covering, longest, now - opensAt));
         }
 
         void Draw()
@@ -207,14 +253,14 @@ namespace ChessFight.Game
                 case Phase.Covered:
                     holeScale = 0f;
                     cardShown = Mathf.Clamp01(t / CardIn);
-                    bar = Mathf.Min(.9f, t / BarSeconds * .9f);
+                    bar = Mathf.Min(.9f, t / (BarSeconds * share) * .9f);
                     if (readyAt >= 0)
                     {
                         float since = clock - readyAt;
                         bar = Mathf.Lerp(bar, 1f, Mathf.Clamp01(since / BarFinish));
                         if (since > BarFinish) cardShown = Mathf.Min(cardShown, 1f - Mathf.Clamp01((since - BarFinish) / CardOut));
                     }
-                    sweep = Bezier(SweepEase, Mathf.Clamp01(t / SweepSeconds));
+                    sweep = Bezier(SweepEase, Mathf.Clamp01(t / (SweepSeconds * share)));
                     break;
                 case Phase.Opening:
                     holeShape = ChessOutlines.Knight;

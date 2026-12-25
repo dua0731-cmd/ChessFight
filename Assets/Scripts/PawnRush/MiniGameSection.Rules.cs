@@ -90,6 +90,7 @@ namespace ChessFight.PawnRush
                 {
                     reliefAt = ObstacleClock.Now + SectionRelief.WarnSeconds;
                     SectionReliefNotice.Warn(before != null ? before.DisplayName : "", reliefAt);
+                    CourseEagles.Prepare(before);   // R1131 (7): its model walls made in the 5 s
                 }
                 if (ObstacleClock.Now >= reliefAt)
                 {

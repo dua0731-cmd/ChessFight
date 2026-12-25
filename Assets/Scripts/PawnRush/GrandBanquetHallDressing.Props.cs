@@ -48,6 +48,13 @@ namespace ChessFight.PawnRush
             Dress("BH rostrum deck", "BH_Walnut");
             foreach (string name in new[] { "BH rostrum rail look", "BH rostrum end rail look" })
                 Dress(name, "BH_Gold", "BH_Walnut", "BH_Marble", "BH_Crystal");
+            // R1176: the entrance, the girders and the organ (BanquetHallShapes), by the same parts
+            foreach (string name in new[] { "BH landing look", "BH stair look", "BH step-off look", "BH way back head look", "BH way back look",
+                                            "BH counter end look", "BH servery cabinet look", "BH landing rail W look", "BH landing rail NW look",
+                                            "BH landing rail NE look", "BH stair rail W look", "BH stair rail E look", "BH step-off rail W look",
+                                            "BH step-off rail N look", "BH servery rail W look", "BH girder look", "BH girder hanger look",
+                                            "BH girder tie look", "BH girder post look", "BH organ case look", "BH organ post look" })
+                Dress(name, "BH_Gold", "BH_Walnut", "BH_Marble", "BH_Crystal");
             if (n > 0) Debug.Log("[대연회장 입히기] 코드로 만든 소품 " + n + "개에 재질");
         };
 

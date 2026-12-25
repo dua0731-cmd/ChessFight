@@ -80,6 +80,9 @@ namespace ChessFight.PawnRush
                 if (canalGroup != null) CatchAtSurface(canalGroup, "canal", -YardHalf, YardHalf, CanalZ0, CanalZ1, CanalWater);
                 var pondGroup = root.Find("3-4 (own frame)/3 Loading and sorting yard/Waterfall and lifting wheel");
                 if (pondGroup != null) CatchAtSurface(pondGroup, "mill pond", -SortHalf, SortHalf, PoolZ0, CliffZ, -.5f);
+                // R1175: the log pond under the timber cranes.
+                var logGroup = root.Find("3-4 (own frame)/3 Loading and sorting yard/Loading and sorting yard");
+                if (logGroup != null) CatchAtSurface(logGroup, "log pond", -StoreFront, StoreFront, PondZ0, PondZ1, PondWater);
             }
             if (!waterLook.on) return;
             var surface = Resources.Load<Material>("PR_YardWater");
@@ -98,8 +101,15 @@ namespace ChessFight.PawnRush
             if (canal != null) CanalWaterLook(water, canal, surface, sheet);
             var lifts = root.Find("3-4 (own frame)/3 Loading and sorting yard/Waterfall and lifting wheel");
             if (lifts != null) PondWaterLook(water, lifts, surface, sheet);
+            var logs = root.Find("3-4 (own frame)/3 Loading and sorting yard/Loading and sorting yard");
+            if (logs != null)
+            {
+                water.AddSurface("log pond", Child<Renderer>(logs, "Pond water"), surface, new Vector3(.06f, 0f, 0f), waterLook.waveHeight * .5f,
+                                 waterLook.waveLength * .7f, PondWater - PondBed, .32f, root);
+                if (waterLook.splashes) SplashSlab(water, logs, "log pond", -StoreFront, StoreFront, PondZ0, PondZ1, PondWater);
+            }
             go.SetActive(true);
-            Debug.Log("[마차뜰 물] 물 표면 " + water.SurfaceCount + "개(운하 · 수로 · 연못), 떨어지는 물 " + water.FallCount
+            Debug.Log("[마차뜰 물] 물 표면 " + water.SurfaceCount + "개(운하 · 수로 · 연못 · 목재 저수지), 떨어지는 물 " + water.FallCount
                       + "곳(거대 물레방아 · 세로 물레방아와 절벽 폭포 · 수문 2)" + (waterLook.splashes ? ", 빠지면 물보라" : ""));
         }
 

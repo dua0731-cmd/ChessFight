@@ -31,7 +31,7 @@ python Tools/BotBench/run_bench.py --player work=<빌드>/ChessFight.exe --playe
 | `-botNoDraw` | 카메라가 아무것도 그리지 않는다. 화면 없이 재는 판에는 `run_bench.py`가 늘 붙인다 |
 | `-botPilotFrom <번호>` | `-botPilot` 코스의 그 체크포인트에서 시작한다. 한 구간만 짧게 볼 때(`--seconds 60`과 함께) |
 | `-botHostOld` | 길 계산 이전의 봇(수로 정원은 손으로 짠 두뇌, 나머지는 길 선을 따라감) |
-| `-botOnlineSize` | 장애물 시계를 Steam 경기 크기로. 온라인에서만 나던 봇의 시각 버그가 이때 나타난다 |
+| `-botOnlineSize` | 장애물 시계를 Steam 경기 크기로. 온라인에서만 나던 봇의 시각 버그가 이때 나타난다. **대계단(2-1)이 나오는 판에서는 쓰지 않는다:** 판을 지은 뒤에 시계를 바꾸는 스위치라 굴러오는 장애물의 일정 수십억 개가 한꺼번에 만들어져 메모리가 바닥난다(12-25, 14.8 GB). 실제 경기는 시계가 먼저 바뀌고 판을 지어서 그런 일이 없다 |
 | `-botGenes <파일>` | 봇마다의 수치를 파일에서 읽는다. 한 줄에 `W1 1.2 .9 …`처럼 이름과 `Gene` 순서의 배수, `*`는 나머지 모두 (`evolve.py`가 쓴다) |
 | `-botNoChance` · `-botNoLying` · `-botNoOwn` · `-botNoFloors` · `-botNoHand` · `-botNoOpen` | 다이빙이 맞을 가능성 셈, 누워 있는 동안 다음 길 찾기, 제 시간으로 달리기, 움직이는 바닥의 표, 짧은 되돌아서기 막기, 넓은 바닥의 점프 다이빙을 하나씩 끈다. 그것이 없을 때와 견줄 때 쓴다 |
 
@@ -55,6 +55,16 @@ python3 Tools/BotBench/run_bench.py --player work=<사본>/ChessFight.exe --out 
 - 기록에 나오는 `unity3d.com` 접속 실패는 게임이 보내려던 통계라 측정과 상관없다.
 - 화면이 없으니 `--real`과 `--film`은 안 된다. 눈으로 보는 확인은 PC에서 한다.
 - **느린 PC로도 재 본다: `--frame 17`.** 기본은 게임 시간 1초를 60장으로 셈하는 것이라, 한 장마다 정해진 만큼만 일하는 잘못은 보이지 않는다. 12-25에 dy PC가 초당 17장일 때 봇이 출발선에 6 ~ 8초 서 있던 것이 그랬다([BOTS §9-9](../../Docs/Network/BOTS.md)). 생각하는 양이나 때를 건드렸으면 60과 17을 둘 다 돌린다.
+
+## 빌드 없이 Unity에서 한 판 (R1178)
+
+빌드가 없는 PC에서는 에디터의 배치 모드로 같은 스위치를 쓴다. 판이 끝나면 `bench.json`을 쓰고 에디터가 스스로 닫힌다(`-quit`은 넣지 않는다). 열려 있는 에디터와 겹치지 않게 프로젝트 사본에서 돌린다.
+
+```
+Unity -batchmode -projectPath <사본> -executeMethod ChessFight.PawnRush.Editor.BotMatchRun.RunBatch -logFile <기록>
+      -botMatch pawnrush -botSeed 5012 -botTeamSize 6 -botBrain route -botHostBench 600 -botMaxMatchSeconds 1200
+      -botWayPartial -botRecord 0 -botFrame 60 -botHostBenchLog -botOut <폴더>
+```
 
 ## 영상으로 찍기 (R1152)
 

@@ -400,7 +400,53 @@ namespace ChessFight.Network
         //      room's round as well (PawnRushSections.MatchSeed). A v92 PC would build another course than everyone else.
         // v94 (2026-12-23, JY-skills-graphics-ai merged): Pawn Rush skill rules and the bishop's basic skill changed (tiny, the
         //      diagonal hit, the stomp). No packet changed, but a v93 PC would predict and show other numbers than the host's.
-        public const string Protocol = "chessfight.dua0731.network.v94";
+        // v95 (R1173, 2026-12-24, the garden's drums): the eight floating drums really lean, and pieces slip on them. No packet
+        //      changed, but a v94 PC would draw them level, the others' feet off them or in them, and as a host slip nobody.
+        // v96 (R1177, 2026-12-24): the grand stair hall's landing has a podium and a wall across its right side, and its
+        //      chandeliers fall in other places at other times (ChandelierSchedule.Landing). No packet changed, but an older PC
+        //      would show pawns walking through the wall and chandeliers where none strike.
+        // v96 (R1176, 2026-12-24, the grand banquet hall): its doorway is over the servery (every piece after the hall stands
+        //      elsewhere), chocolate runs over the fountain's middle tiers, an organ closes the big kettledrum's side. No packet
+        //      changed, but a v94 PC would build another course.
+        // v97 (R1175, 2026-12-24, the carriage yard; v95 and v96 were on their own
+        //      branches): the Royal Carriage Yard's sorting yard has a log pond its two timber cranes bridge with rafts, and five
+        //      stamping chests in a wall of crates. No packet changed, but an older PC would build other floors and obstacles.
+        // v98 (R1179, 2026-12-24): v95, both v96 and v97 each lived on a branch of its own; this is all of them together, so
+        //      a test build of one of those branches does not meet it.
+        // v99 (R1178, 2026-12-24): an early or middle mini-game stands in the court at the end of the obstacle section before
+        //      it (SectionCourt), with no corridor between them: from there on the round stands 10 m, and later 20 m, nearer.
+        //      No packet changed, but an older PC would build every section after the first somewhere else.
+        // v100 (R1175, 2026-12-25): the carriage yard's second storage row and its berths stand elsewhere, and a raft coming down
+        //      shoves nobody into the pond. No packet changed, but a v99 PC would build them where they were.
+        // v101 (R1177, 2026-12-25): the grand stair hall's ceiling is open over its clock gate (StairHallVault). Every PC plans
+        //      the eagles' way from the section as it stands, so an older PC would fly them another way out of the hall.
+        // v102 (R1175, 2026-12-25): the carriage yard's berths stand 0.8 m further north and their waves run 2.5 m, and a raft
+        //      coming down shoves those at the pond's edge off it. No packet changed, but a v101 PC would build them elsewhere.
+        // v103 (R1177, 2026-12-25): mouldings on the stair hall's high end wall. They are drawn models the eagle's planner reads,
+        //      so a v102 PC could plan another way there. No packet changed.
+        // v104 (R1131 (9), 2026-12-25): the course eagle's ways (moving tops a floor only over a board of moving pieces, skinned
+        //      models' walls at their size) and its flight to a pawn (searched through tight places, then through models, then
+        //      straight) differ from v103's. No packet changed.
+        // v105 (R1177, 2026-12-25): the stair hall's gallery has no rib at its mouth any more; the eagle's planner reads it.
+        //      No packet changed.
+        // v106 (R1131 (10), 2026-12-25): the fetching eagle always hovers right over its pawn's head (never beside it) and flies
+        //      there straight after 2.5 s with no way found. No packet changed.
+        // v107 (R1131 (11), 2026-12-25): a course eagle breaks through what stands still in its way (CourseEagleBreach: a box
+        //      keeps the parts round a hole, what is drawn there is cut), a pawn far under the way gets an eagle (45 m), and the
+        //      fetching eagle settles within 0.5 m over the head. No packet changed.
+        // v108 (R1131 (12), 2026-12-25): the course eagle never breaks what is walked on, an eagle coming for its pawn breaks
+        //      only what is drawn so it can be cut, and goes straight in only after a search found nothing. No packet changed.
+        // v109 (R1131 (13), 2026-12-25): the course eagle breaks no "walk" (a roof walk) nor draws cut what is walked on, and an
+        //      eagle coming for a walking pawn goes on straight past a way gone stale. No packet changed.
+        // v110 (R1131 (14), 2026-12-25): the course eagle breaks only what is its section's own (never a mini-game's, its
+        //      court's, a team gate or barrier), and an eagle coming for a pawn goes once the pawn is out through the exit;
+        //      it breaks nothing where a picture of something walked on would stay whole. No packet changed.
+        // v111 (R1178, 2026-12-25): the posts of the mini-games' name boards in the sections' courts stand beside the stations'
+        //      ramps, down on the entry's floor, and no longer up on the stations' own floors, where they were in the way.
+        //      No packet changed.
+        // v112 (R1188, 2026-12-26): all of the above and main's own work since v94 (the bots, the Royal Chapel among the courses,
+        //      schedules that start again after a leap of the clock), joined on main. No packet changed, but neither side's older builds have both.
+        public const string Protocol = "chessfight.dua0731.network.v112";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

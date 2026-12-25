@@ -104,6 +104,15 @@ namespace ChessFight.PawnRush
             impact.cooldown = .5f;
             impact.course = slam.Course;
             impact.forwardShare = .6f;
+            if (slam.InGateway)
+            {
+                // R1175: out the way they came (south), never into the gateway's walls.
+                var back = new GameObject("Giant chest lane (south)").transform;
+                back.SetParent(transform, false);
+                back.localRotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+                impact.lane = back;
+                impact.alongShare = 1f;
+            }
 
             // Pictures beside the chest (they must not move with it): the trolley, four chains, the circle, the wave.
             var c = slam.transform;

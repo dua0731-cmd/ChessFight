@@ -30,6 +30,14 @@ namespace ChessFight.PawnRush
             return flights;
         }
 
+        /// <summary>R1131 (7): the relief is SectionRelief.WarnSeconds away (its notice): the section's drawn models are made
+        /// into the eagles' walls from now on (CourseEagleWalls), so the ways can be planned as soon as it is given.</summary>
+        public static void Prepare(PawnRushSection section)
+        {
+            if (!On || section == null || !Application.isPlaying || SectionRelief.Given(section)) return;
+            CourseEagleWalls.For(section);
+        }
+
         /// <summary>(The host.) The round's eagles into the course state, each by its section's place in the round.</summary>
         public static void Write(IReadOnlyList<PawnRushSection> sections, PawnRushNetState state)
         {

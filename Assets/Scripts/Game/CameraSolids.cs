@@ -78,6 +78,20 @@ namespace ChessFight.Game
             if (shell != null) Object.Destroy(shell);
         }
 
+        // R1131 (7): every shell of a model that is no longer drawn (a course eagle broke it): gone now.
+        public static void Drop(Transform source)
+        {
+            if (source == null) return;
+            for (int i = shells.Count - 1; i >= 0; i--)
+            {
+                var s = shells[i];
+                if (s.source != source) continue;
+                if (s.body != null) Object.Destroy(s.body.gameObject);
+                sources.Remove(s.id);
+                shells.RemoveAt(i);
+            }
+        }
+
         // Shells after their models (a model on a moving device), gone ones dropped. Once a frame (the camera calls it). A
         // shell whose model has stood still for 2 s is looked at every 30th frame only (most never move); one that moves
         // is followed every frame again.

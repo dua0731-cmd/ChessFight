@@ -1,0 +1,796 @@
+{
+ "id": "C26_Gallery",
+ "place": "대화랑",
+ "indoor": true,
+ "materials": [
+  {
+   "slot": "PG_Stone",
+   "file": "PortraitGallery/Materials/PG_Stone"
+  },
+  {
+   "slot": "PG_Sandstone",
+   "file": "PortraitGallery/Materials/PG_Sandstone"
+  },
+  {
+   "slot": "PG_WallCloth",
+   "file": "PortraitGallery/Materials/PG_WallCloth"
+  },
+  {
+   "slot": "PG_Walnut",
+   "file": "PortraitGallery/Materials/PG_Walnut"
+  },
+  {
+   "slot": "PG_Gold",
+   "file": "PortraitGallery/Materials/PG_Gold"
+  },
+  {
+   "slot": "PG_Plaster",
+   "file": "PortraitGallery/Materials/PG_Plaster"
+  },
+  {
+   "slot": "PG_Wood",
+   "file": "PortraitGallery/Materials/PG_Wood"
+  },
+  {
+   "slot": "PG_Glass",
+   "file": "PortraitGallery/Materials/PG_Glass"
+  },
+  {
+   "slot": "PG_Canvas",
+   "file": "PortraitGallery/Materials/PG_Canvas"
+  },
+  {
+   "slot": "PG_Carpet",
+   "file": "PortraitGallery/Materials/PG_Carpet"
+  },
+  {
+   "slot": "PG | gold",
+   "file": "PortraitGallery/Materials/PG_Gold"
+  },
+  {
+   "slot": "PG | wood",
+   "file": "PortraitGallery/Materials/PG_Wood"
+  },
+  {
+   "slot": "PG | glass",
+   "file": "PortraitGallery/Materials/PG_Glass"
+  },
+  {
+   "slot": "PG | canvas",
+   "file": "PortraitGallery/Materials/PG_Canvas"
+  },
+  {
+   "slot": "PG | iron",
+   "file": "PortraitGallery/Materials/PG_Steel"
+  },
+  {
+   "slot": "PG | steel",
+   "file": "PortraitGallery/Materials/PG_Steel"
+  },
+  {
+   "slot": "PG | stone",
+   "file": "PortraitGallery/Materials/PG_Stone"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "UG_Royal",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "UG_Royal",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_DoorW",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "UG_DoorW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_EndW",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "UG_EndW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_DoorE",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "UG_DoorE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_EndE",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "UG_EndE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_Feet",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "UG_Feet",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_Gallery",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "UG_Gallery",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Lunettes",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "Lunettes",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "SideW",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "SideW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "CoveW",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "CoveW",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "SideE",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "SideE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "CoveE",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "CoveE",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Entry",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "Entry",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Pictures",
+   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+   "part": "Pictures",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Frame 0",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    22.45,
+    4.3,
+    4.8
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    0.92,
+    0.92
+   ],
+   "lod": 0.4,
+   "cull": 0.02
+  },
+  {
+   "name": "Frame 1",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    22.45,
+    4.3,
+    12.3
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    0.98,
+    0.98
+   ],
+   "lod": 0.4,
+   "cull": 0.02
+  },
+  {
+   "name": "Frame 2",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    22.45,
+    4.3,
+    19.8
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    0.92,
+    0.92
+   ],
+   "lod": 0.4,
+   "cull": 0.02
+  },
+  {
+   "name": "Frame 3",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    -22.45,
+    4.3,
+    4.8
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    0.92,
+    0.92
+   ],
+   "lod": 0.4,
+   "cull": 0.02
+  },
+  {
+   "name": "Frame 4",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    -22.45,
+    4.3,
+    12.3
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    0.98,
+    0.98
+   ],
+   "lod": 0.4,
+   "cull": 0.02
+  },
+  {
+   "name": "Frame 5",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    -22.45,
+    4.3,
+    19.8
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    0.92,
+    0.92
+   ],
+   "lod": 0.4,
+   "cull": 0.02
+  },
+  {
+   "name": "Frame 6",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    19.4,
+    4.3,
+    24.52
+   ],
+   "yaw": -90.0,
+   "scale": [
+    1.0,
+    0.84,
+    0.84
+   ],
+   "lod": 0.4,
+   "cull": 0.02
+  },
+  {
+   "name": "Frame 7",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    -19.4,
+    4.3,
+    24.52
+   ],
+   "yaw": -90.0,
+   "scale": [
+    1.0,
+    0.84,
+    0.84
+   ],
+   "lod": 0.4,
+   "cull": 0.02
+  },
+  {
+   "name": "Frame 8",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    11.0,
+    4.35,
+    0.62
+   ],
+   "yaw": 90.0,
+   "scale": [
+    1.0,
+    0.9333333333333333,
+    1.75
+   ],
+   "lod": 0.4,
+   "cull": 0.02
+  },
+  {
+   "name": "Frame 9",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    -11.0,
+    4.35,
+    0.62
+   ],
+   "yaw": 90.0,
+   "scale": [
+    1.0,
+    0.9333333333333333,
+    1.75
+   ],
+   "lod": 0.4,
+   "cull": 0.02
+  },
+  {
+   "name": "Glass N",
+   "model": "PortraitGallery/Models/G8/pg_g8_vault",
+   "part": "pg_g8_vault_wood z148|pg_g8_vault_glass z148",
+   "at": [
+    0.0,
+    12.605,
+    24.77
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.07
+   ],
+   "pivot": [
+    0.0,
+    25.1,
+    159.6
+   ],
+   "still": true
+  },
+  {
+   "name": "Ties N",
+   "model": "PortraitGallery/Models/G8/pg_g8_beams",
+   "part": "pg_g8_beams_wood z148|pg_g8_beams_iron z148",
+   "at": [
+    0.0,
+    12.600000000000001,
+    24.77
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.07
+   ],
+   "pivot": [
+    0.0,
+    25.1,
+    159.6
+   ],
+   "still": true
+  },
+  {
+   "name": "Glass S",
+   "model": "PortraitGallery/Models/G8/pg_g8_vault",
+   "part": "pg_g8_vault_wood z148|pg_g8_vault_glass z148",
+   "at": [
+    0.0,
+    12.605,
+    0.37
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.07
+   ],
+   "pivot": [
+    0.0,
+    25.1,
+    159.6
+   ],
+   "still": true
+  },
+  {
+   "name": "Ties S",
+   "model": "PortraitGallery/Models/G8/pg_g8_beams",
+   "part": "pg_g8_beams_wood z148|pg_g8_beams_iron z148",
+   "at": [
+    0.0,
+    12.600000000000001,
+    0.37
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.07
+   ],
+   "pivot": [
+    0.0,
+    25.1,
+    159.6
+   ],
+   "still": true
+  },
+  {
+   "name": "Glass long",
+   "model": "PortraitGallery/Models/G8/pg_g8_vault",
+   "part": "pg_g8_vault_wood long|pg_g8_vault_glass long",
+   "at": [
+    0.0,
+    12.600000000000001,
+    0.37
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    0.1609
+   ],
+   "pivot": [
+    0.0,
+    25.1,
+    8.0
+   ],
+   "still": true
+  }
+ ],
+ "bodies": [
+  {
+   "name": "Court entry",
+   "min": [
+    -22.9,
+    -1.0,
+    -0.9
+   ],
+   "max": [
+    -2.5,
+    12.0,
+    0.62
+   ],
+   "when": 1
+  },
+  {
+   "name": "Court entry",
+   "min": [
+    2.5,
+    -1.0,
+    -0.9
+   ],
+   "max": [
+    22.9,
+    12.0,
+    0.62
+   ],
+   "when": 1
+  },
+  {
+   "name": "Court entry head",
+   "min": [
+    -2.5,
+    4.0,
+    -0.9
+   ],
+   "max": [
+    2.5,
+    12.0,
+    0.62
+   ],
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    -15.06,
+    0.0,
+    3.24
+   ],
+   "max": [
+    -14.74,
+    5.1,
+    3.56
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    -9.26,
+    0.0,
+    3.24
+   ],
+   "max": [
+    -8.94,
+    5.1,
+    3.56
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    8.94,
+    0.0,
+    3.24
+   ],
+   "max": [
+    9.26,
+    5.1,
+    3.56
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    14.74,
+    0.0,
+    3.24
+   ],
+   "max": [
+    15.06,
+    5.1,
+    3.56
+   ],
+   "unseen": true,
+   "when": 1
+  }
+ ],
+ "lamps": [
+  {
+   "at": [
+    -15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    21.45,
+    7.0,
+    4.8
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  },
+  {
+   "at": [
+    21.45,
+    7.15,
+    12.3
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  },
+  {
+   "at": [
+    21.45,
+    7.0,
+    19.8
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  },
+  {
+   "at": [
+    -21.45,
+    7.0,
+    4.8
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  },
+  {
+   "at": [
+    -21.45,
+    7.15,
+    12.3
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  },
+  {
+   "at": [
+    -21.45,
+    7.0,
+    19.8
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  }
+ ],
+ "banners": [],
+ "pennant": {
+  "at": [
+   12.0,
+   11.28,
+   24.05
+  ],
+  "width": 1.85,
+  "height": 2.12
+ },
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   2.0,
+   2.0
+  ],
+  "joint": 0.012,
+  "bevel": 0.008,
+  "sink": 0.01,
+  "stones": [
+   "PortraitGallery/Materials/PG_Floor"
+  ],
+  "border": "PortraitGallery/Materials/PG_FloorBorder",
+  "borderWidth": 1.0,
+  "grout": "PortraitGallery/Materials/PG_Walnut",
+  "curb": "PortraitGallery/Materials/PG_Stone",
+  "pit": "PortraitGallery/Materials/PG_Stone",
+  "uv": 1.0,
+  "curbUv": 1.0,
+  "carpet": "PortraitGallery/Materials/PG_Carpet",
+  "carpetEdge": "PortraitGallery/Materials/PG_Gold",
+  "carpetHalf": 1.6,
+  "carpetEdgeWidth": 0.15
+ },
+ "signPost": {
+  "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
+  "part": "SignPost"
+ },
+ "skies": [
+  {
+   "min": [
+    -160.0,
+    7.66,
+    36.3
+   ],
+   "max": [
+    160.0,
+    90.0,
+    36.3
+   ]
+  }
+ ]
+}
