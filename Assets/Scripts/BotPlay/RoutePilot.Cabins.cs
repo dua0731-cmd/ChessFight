@@ -13,6 +13,7 @@ namespace ChessFight.BotPlay
     {
         const float CabinDoor = H.PaterX1, CabinFront = CabinDoor + .75f;   // the cabins' open side; where the first three wait
         const float CabinIn = .7f;                    // s from there to right inside
+        const float CabinWide = H.CabinZ * .5f - .22f;   // m to either side of its middle that a body gets in
         const double CabinsFor = 60.0, CabinsOff = 6.0;
         static readonly Vector2[] CabinSpots = { new Vector2(1.95f, -.42f), new Vector2(1.95f, .42f), new Vector2(3.0f, 0f) };   // (x; z from its middle)
 
@@ -85,7 +86,7 @@ namespace ChessFight.BotPlay
             if (seat >= 0)
             {
                 var place = CabinSpots[seat];
-                if (Mathf.Abs(H.Cabin(next, T).x - H.WaistY) < .12f && Mathf.Abs(p.z - H.PaterUpZ) < H.CabinZ * .5f - .22f && p.x < CabinFront + .8f)
+                if (Mathf.Abs(H.Cabin(next, T).x - H.WaistY) < .12f && Mathf.Abs(p.z - H.PaterUpZ) < CabinWide && p.x < CabinFront + .8f)
                 {
                     // in, to its corner
                     Move(ref input, Flat(new Vector3(place.x, 0f, H.PaterUpZ + place.y) - p).normalized * WayMap.RunTop, false);
@@ -99,7 +100,10 @@ namespace ChessFight.BotPlay
                 to = new Vector3(CabinFront + 1.2f + .7f * (n / 2), p.y, H.PaterUpZ + (n % 2 == 0 ? -.45f : .45f));
             }
             Waiting = true;
-            StandBy(ref input, course.Origin + to, Vector3.left, keeps: .4f);
+            // (its turn, but beside the doorway by a hand's breadth: near enough to its place for it, and never let in. One stood there
+            // for 57 s, 12-25)
+            if (seat >= 0 && Mathf.Abs(p.z - H.PaterUpZ) > CabinWide - .1f) GoTo(ref input, course.Origin + to, WayMap.RunTop);
+            else StandBy(ref input, course.Origin + to, Vector3.left, keeps: .4f);
             return true;
         }
 

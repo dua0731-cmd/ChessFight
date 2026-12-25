@@ -88,7 +88,7 @@ namespace ChessFight.BotPlay
                 }
                 turn.Target = foe;
                 turn.Alternate = slot == 0;
-                turn.ReadyAt = clock + Mathf.Lerp(3.1f, 1.45f, eagerness);
+                turn.ReadyAt = clock + Mathf.Lerp(3.1f, 1.45f, eagerness) * (b.Smart != null ? b.Smart.P.G(Gene.Press) : 1f);
                 turn.AgainAt = clock + .12f;
                 turn.ThrowAt = turn.LiftUntil = 0f;
                 SetSkillAim(ref turn, ref input, aim, clock);

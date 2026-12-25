@@ -53,6 +53,38 @@ namespace ChessFight.BotPlay
             return section;
         }
 
+        // On its back: the pieces look for the way on from there meanwhile (RoutePilot.Lying.cs). The game's own time to get up
+        // comes on top of the lying (PawnRushPhysicsParams.getUpBlendTime).
+        const float GetUp = .1f;
+
+        public void Lies(RagdollPawn pawn, double T)
+        {
+            if (routed && !helping && prepared != null) prepared.Lies(pawn, way.RoutesOf(routedIn), T, pawn.KnockdownLeft + GetUp);
+        }
+
+        // Over a floor no piece knows (RoutePilot.Cross.cs): false where this course has no prepared ways.
+        public bool Cross(RagdollPawn pawn, int section, Vector3 to, bool fast, bool dive, double T, out PawnInput input, out bool dived, out bool jumped)
+        {
+            input = default;
+            dived = jumped = false;
+            var course = routed && prepared != null ? way.RoutesOf(section) : null;
+            if (course == null) return false;
+            input = prepared.Cross(pawn, course, to, fast, dive, T, out dived, out jumped);
+            Waiting = prepared.Waiting;
+            return true;
+        }
+
+        public bool Fling(RagdollPawn pawn, int section, Vector3 to, bool floor, double T, out PawnInput input, out bool dived, out bool jumped)
+        {
+            input = default;
+            dived = jumped = false;
+            var course = routed && prepared != null ? way.RoutesOf(section) : null;
+            if (course == null) return false;
+            input = prepared.Fling(pawn, course, to, floor, T, out dived, out jumped);
+            Waiting = false;
+            return true;
+        }
+
         public void Faulted()
         {
             if (routed)

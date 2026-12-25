@@ -15,14 +15,14 @@ namespace ChessFight.BotPlay
         int tierAt = -1;
         float tierSide;
         double tierAsk, tierJump = -1, tierLunge, tierStuck = -1;
-        bool tierLadder, tierHeld, tierTurn;
+        bool tierLadder, tierHeld, tierTurn, tierRested;
 
         void LeaveTiers(double off = 0.0)
         {
             if (device != Device.Tiers) return;
             tierAt = -1;
             tierJump = tierStuck = -1;
-            tierLadder = tierHeld = tierTurn = false;
+            tierLadder = tierHeld = tierTurn = tierRested = false;
             Release(Device.Tiers, off);
         }
 
@@ -64,7 +64,7 @@ namespace ChessFight.BotPlay
                 tierAt = k;
                 tierAsk = 0;
                 tierStuck = -1;
-                tierTurn = false;
+                tierTurn = tierRested = false;
                 tierSide = Fount.Side(p);
             }
             if (k == Fount.Count) ToLadder(ref input, pawn, p, T, ref jumped);
@@ -102,7 +102,11 @@ namespace ChessFight.BotPlay
             into.y = 0f;
             into = into.normalized;
             float need = (B.TierTop[k] - Fount.Foot(k) - .75f - 1f) / Fount.Sinks + 1.2f + .35f;
-            bool rested = pawn.Stamina * FullBreath >= need && !exhausted;
+            // (with the run-in's breath over, and once it has that, off it goes: at the very least of it one stood 14 s before the bowl -
+            // each step at a sprint took what the second before had given it back, 12-25)
+            float run = below ? Mathf.Max(0f, r - Fount.RunIn) / 3f : 0f;
+            tierRested = !exhausted && pawn.Stamina * FullBreath >= Mathf.Min(FullBreath - .4f, tierRested ? need - .3f : need + run + .5f);
+            bool rested = tierRested;
             // (its hold is its own from here on: whoever comes after it looks for another)
             tierTurn = world.Walls.Ask(this, at, into, Flat(at - hips).magnitude, T) == 0;
             bool room = tierTurn && WallTurns.Free(at, pawn);

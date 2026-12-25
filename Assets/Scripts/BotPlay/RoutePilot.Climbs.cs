@@ -39,6 +39,7 @@ namespace ChessFight.BotPlay
                 return true;
             }
             if (restSince < 0) restSince = T;
+            queueSeen = T;
             if (Sidewards(i, T)) return true;
             OnTime(T);
             Intent = "숨 고르기";

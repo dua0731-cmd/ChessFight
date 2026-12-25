@@ -9,6 +9,8 @@
 | `sum_bench.py` | 폴더의 `bench.json`을 표 하나로: 혼자 통과한 봇, 걸린 시간, 떨어짐, 넘어짐, 20초 넘게 막힌 봇, 봇 계산 시간, 막힌 자리 |
 | `motion.py` | 봇이 사람처럼 움직이는지: 되돌아서기 · 멈춤 · 서 있기가 1분에 몇 번인지 사람 기록과 같은 자로 잰다(`--people`, 사람 기록은 PC에만 둔다) |
 | `route_log.py` | 준비된 길로 가는 봇(R1152)이 어디서 무엇을 잘못했나: 가장 자주 틀어진 조각, 뛰어서 빗나간 거리와 빠르기, 기다린 시간, 길 셈의 도움을 받은 시간. `--extra "-botHostBenchLog"`로 돌린 폴더에만 쓴다 |
+| `evolve.py` | 봇의 판단 뒤에 있는 수치(`BotGenes.cs`의 `Gene`)를 판으로 맞춘다. 한 판에서 성격과 실력이 같은 두 봇(W1과 B1, W2와 B2…)이 짝이고, 한쪽은 모든 수치가 조금씩 크고 다른 쪽은 그만큼 작다. 먼저 통과하고 상대를 더 넘어뜨린 쪽이 가진 수치로 조금 옮긴 뒤 다음 세대를 돌린다. `--versus <파일>`은 맞춘 수치의 팀과 쓰인 그대로의 팀을 편을 바꿔 가며 맞붙인다(`--against <파일>`로 상대 팀의 수치도 줄 수 있다) |
+| `chance.py` | 봇이 던진 다이빙이 맞았는지를 기록에서 모아, 다음 다이빙이 맞을 가능성을 셈하는 작은 식을 배우고 `BotChance.cs`에 적는다(`--write`). 배우지 않은 판으로 맞힌 정도도 보여 준다 |
 
 ```
 python Tools/BotBench/bot_dll.py --unity "<Unity>/Editor" --player <빌드>/ChessFight.exe --source 4c863f62 --into <사본>
@@ -29,6 +31,8 @@ python Tools/BotBench/run_bench.py --player work=<빌드>/ChessFight.exe --playe
 | `-botPilotFrom <번호>` | `-botPilot` 코스의 그 체크포인트에서 시작한다. 한 구간만 짧게 볼 때(`--seconds 60`과 함께) |
 | `-botHostOld` | 길 계산 이전의 봇(수로 정원은 손으로 짠 두뇌, 나머지는 길 선을 따라감) |
 | `-botOnlineSize` | 장애물 시계를 Steam 경기 크기로. 온라인에서만 나던 봇의 시각 버그가 이때 나타난다 |
+| `-botGenes <파일>` | 봇마다의 수치를 파일에서 읽는다. 한 줄에 `W1 1.2 .9 …`처럼 이름과 `Gene` 순서의 배수, `*`는 나머지 모두 (`evolve.py`가 쓴다) |
+| `-botNoChance` · `-botNoLying` · `-botNoOwn` | 다이빙이 맞을 가능성 셈, 누워 있는 동안 다음 길 찾기, 제 시간으로 달리기를 하나씩 끈다. 그것이 없을 때와 견줄 때 쓴다 |
 
 `stuck`은 자기 최고 기록보다 0.5 m도 더 못 나간 시간이 20초를 넘은 봇의 수다. 미니게임 방과 왕좌 단 위에서 서 있는 시간은 세지 않는다.
 

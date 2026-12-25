@@ -51,6 +51,7 @@ namespace ChessFight.BotPlay
             }
             if (T >= dodgeTill) return false;
             Intent = "피하기";
+            Flees = true;
             if (dodgeFling != Vector3.zero)
             {
                 input.move = input.aim = dodgeFling;

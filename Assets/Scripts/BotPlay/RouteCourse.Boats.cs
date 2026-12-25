@@ -130,7 +130,7 @@ namespace ChessFight.BotPlay
                             for (double s = at == 0 ? ready : Lands; s < Look && found < 2; s += Step)
                             {
                                 bool ok = Reach(from, b, at == 0 && !shore ? Seat[seat] : float.NaN, from.T + s, (float)s, out float leave, out float land);
-                                if (ok && !was && count < nodes.Length && (at > 0 || starts < firsts.Length))
+                                if (ok && !was && count < nodes.Length && (at > 0 || starts < firsts.Length) && (at == 0 || !Had(count, from.Lane + 1, b, from.T + s + Flight, land)))
                                 {
                                     found++;
                                     int f = from.First;
@@ -141,6 +141,16 @@ namespace ChessFight.BotPlay
                             }
                         }
                 }
+            }
+
+            // On that boat about then and about there by another way already: what goes on from it is the same. (Without this the
+            // sixteen first jumps - two boats, four places, two times - filled the search with sixteen times the same boats, and at
+            // two of five moments it found no way over where there was one: a match's bots all stood at the quay for a minute, 12-25.)
+            bool Had(int count, int lane, int b, double t, float x)
+            {
+                for (int i = 1; i < count; i++)
+                    if (nodes[i].Lane == lane && nodes[i].Boat == b && Math.Abs(nodes[i].T - t) < .5 && Mathf.Abs(nodes[i].X - x) < 1.2f) return true;
+                return false;
             }
 
             // Can it jump at `t`, having had `s` seconds to walk to where from? `seat`: the place it is to come down on (NaN: any).

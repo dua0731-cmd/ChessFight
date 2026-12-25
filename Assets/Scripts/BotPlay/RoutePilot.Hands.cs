@@ -13,6 +13,7 @@ namespace ChessFight.BotPlay
         const float RowWide = .95f;                   // m between those in line
         const float LineReach = .5f;                  // m from its place in it that will do
         double queueFrom = -1, roomFrom = -1, turnLine;
+        double queueSeen = -1;                        // when it last stood in line, or for its breath, at a wall further along its piece
         Vector3 backTo, backOf;
         int backAs;
         double backLook = -1;
@@ -138,9 +139,10 @@ namespace ChessFight.BotPlay
         {
             int before = Before(i, T, out var hold, out var into, out bool room);
             var place = course.Place(clip, row, T);
-            bool there = Flat(place - hips).magnitude < .5f;
-            if (before == 0 && room && (there || queueFrom < 0)) { queueFrom = -1; return false; }
+            bool open = before == 0 && room;
+            if (open && (queueFrom < 0 || Flat(place - hips).magnitude < .5f || Flat(hold - hips).magnitude < .6f)) { queueFrom = -1; return false; }
             if (queueFrom < 0) queueFrom = T;
+            queueSeen = T;
             if (Sidewards(i, T)) return true;
             if (T - queueFrom > TurnWait || !course.Plain(clip) && !course.Still(clip, row, T + .1 - row * Step, 100)) return false;
             OnTime(T);
@@ -148,7 +150,22 @@ namespace ChessFight.BotPlay
             Waiting = true;
             Intent = "벽 차례 기다리기";
             if (Dodge(ref input, clip, T)) return true;
-            WaitBy(ref input, before == 0 ? place : InLine(hold, into, before - 1, T), T, 1f, 2.5f, LineReach);
+            // (its turn, and room: to its place, all the way. It stood where it was as near enough, .8 m off and closer to the wall than
+            // that, which was not near enough to go on: it was first in the wardrobe's line for twenty seconds, and five others
+            // waited for it, 12-25)
+            if (open) GoTo(ref input, place, 2.5f);
+            else WaitBy(ref input, before == 0 ? place : InLine(hold, into, before - 1, T), T, 1f, 2.5f, LineReach);
+            return true;
+        }
+
+        // Still in line there (or getting its breath back), however far behind the wall its place is. (Asked at the wall's foot alone, it
+        // stepped back to its place, on to the wall, and back to its place, twice a second, till it was given up as pushed aside, 12-25.)
+        bool Lingers(ref PawnInput input, RagdollPawn pawn, double T)
+        {
+            if (!ground || T - queueSeen > .25 || act >= clip.Acts.Length || !clip.Acts[act].Climbs) return false;
+            if (!(restSince >= 0 && Rests(ref input, pawn, act, T)) && !(clip != null && queueFrom >= 0 && Awaits(ref input, act, T))) return false;
+            asideSince = -1;
+            rowSince = T;
             return true;
         }
 

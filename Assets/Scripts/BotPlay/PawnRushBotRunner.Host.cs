@@ -410,6 +410,7 @@ namespace ChessFight.BotPlay
             if (Turns) TurnMark(4, input);
             UnstickStep(b, now, dt, ref input);   // (R1156: .Unstick.cs)
             HopOffTheCloth(b, ref input);         // (R1156: .Cloth.cs)
+            TurnRound(b, clock, ref input);       // (.Hand.cs)
             HumanStill(b, dt, input);
             t = cost.Lap(CHuman, t);
             b.Pawn.SetInput(input);

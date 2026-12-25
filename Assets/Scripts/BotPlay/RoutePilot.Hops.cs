@@ -18,14 +18,16 @@ namespace ChessFight.BotPlay
     {
         public static readonly bool NoHops = Array.IndexOf(BotPlayConfig.Args, "-botRouteNoHops") >= 0;
 
-        const float HopFrom = 2.1f;                   // m/s it has to be going at for one
+        float HopFrom = 2.1f;                         // m/s it has to be going at for one
         const float JumpFar = .97f, FloorFar = .64f;  // metres of the whole of it on the level, for each m/s of the dive's own speed (its run's and 3)
         const float HopBoost = 3f, HopFast = 8f, HopLift = 2.2f, HopSoften = .55f;   // (RagdollPawn.Dive, the course's own physics)
-        const float HopBreath = .14f, HopTakes = .15f, HopSide = .55f, HopTurn = .6f;
-        const float HopOnto = 1.3f, HopLeft = 1.2f;   // m from where it comes down to its way; m of it that have to be left there
+        const float HopTakes = .15f, HopSide = .55f;
+        float HopBreath = .14f, HopTurn = .6f;
+        float HopOnto = 1.3f, HopLeft = 1.2f;         // m from where it comes down to its way; m of it that have to be left there
         const double HopLook = .1;
         float hopMean, hopLagOf;                      // its own: s from one to the next, s from the jump to the dive
         bool bounding, hopDove, rejoin;                // (rejoin: somebody else had the body, its piece has to be found again)
+        bool hopMust;                                 // away from where it is, whoever is in the way (RoutePilot.Cross.cs)
         double boundAt, hopDiveAt = -1, boundNext = -1, hopOutLook;
         float hopLag, hopLen;
         Vector3 hopWay, hopFrom;
@@ -33,7 +35,12 @@ namespace ChessFight.BotPlay
 
         void HopsOf(BotPersona p)
         {
-            hopMean = p.HopMean > 0f ? p.HopMean : 1.7f;
+            hopMean = (p.HopMean > 0f ? p.HopMean : 1.7f) * p.G(Gene.HopMean);
+            HopFrom *= p.G(Gene.HopFrom);
+            HopBreath *= p.G(Gene.HopBreath);
+            HopTurn = Mathf.Min(.98f, HopTurn * p.G(Gene.HopTurn));
+            HopOnto *= p.G(Gene.HopOnto);
+            HopLeft *= p.G(Gene.HopOnto);
             float own = (float)rng.NextDouble();
             hopLagOf = p.Skill == "good" ? .08f + .05f * own : p.Skill == "novice" ? .2f + .15f * own : .11f + .1f * own;
         }
@@ -56,8 +63,8 @@ namespace ChessFight.BotPlay
             if (!HopLine(to, out var way, out float along)) { HopShort++; NoHop(T, "turning"); return false; }
             if (!HopFlies(way, along, floor, T, true, out var end, out float secs, out bool crossed)) return false;
             if (!Comes(end, crossed, T + secs)) { HopShort++; NoHop(T, hopWhy); return false; }
-            if (!HopFree(way, Flat(end - hips).magnitude, T)) { HopCrowd++; NoHop(T, "somebody"); return false; }
-            HopGo(ref input, way, Flat(end - hips).magnitude, floor, T, ref dived, ref jumped);
+            if (!HopFree(way, Flat(end - hips).magnitude, !floor, T)) { HopCrowd++; NoHop(T, "somebody"); return false; }
+            HopGo(ref input, way, end, floor, T, ref dived, ref jumped);
             return true;
         }
 
@@ -72,8 +79,8 @@ namespace ChessFight.BotPlay
             if (!HopFlies(way, along, floor, T, false, out var end, out _, out _)) return false;
             float len = Flat(end - hips).magnitude;
             if (len > d - .4f || Mathf.Abs(end.y - to.y) > 1.6f) { HopShort++; return false; }
-            if (!HopFree(way, len, T)) { HopCrowd++; return false; }
-            HopGo(ref input, way, len, floor, T, ref dived, ref jumped);
+            if (!HopFree(way, len, !floor, T)) { HopCrowd++; return false; }
+            HopGo(ref input, way, end, floor, T, ref dived, ref jumped);
             return true;
         }
 
@@ -86,10 +93,10 @@ namespace ChessFight.BotPlay
             float v = Mathf.Min(3.7f, Flat(vel).magnitude);
             if (v < 1.5f || !Aim((v + HopBoost) * .8f, T, out var to) || !HopLine(to, out var way, out float along)) return false;
             if (!course.Flies(hips, way, Mathf.Min(HopFast, along + HopBoost), vel.y + HopSoften, T, HopSide, true, out var end, out float secs, out bool crossed)) return false;
-            if (!Comes(end, crossed, T + secs) || !HopFree(way, Flat(end - hips).magnitude, T)) return false;
+            if (!Comes(end, crossed, T + secs) || !HopFree(way, Flat(end - hips).magnitude, false, T)) return false;
             leaping = false;
             HopsOut++;
-            HopStart(way, Flat(end - hips).magnitude, 1.0, T);
+            HopStart("out", way, end, 1.0, T);
             HopDive(ref input, T, ref dived);
             return true;
         }
@@ -132,11 +139,14 @@ namespace ChessFight.BotPlay
             return yes;
         }
 
-        void HopStart(Vector3 way, float len, double least, double T)
+        void HopStart(string how, Vector3 way, Vector3 end, double least, double T)
         {
+            float len = Flat(end - hips).magnitude;
             Hops++;
+            world.Line("route_hop")?.S("bot", name).S("how", how).F("len", len, "0.##").F("v", Flat(vel).magnitude, "0.##").F("along", Vector3.Dot(vel, way), "0.##").F("brink", course.BrinkAt(end).At, "0.##").F("rise", end.y - hips.y, "0.##")
+                .V("pos", hips - course.Origin).V("end", end - course.Origin).End();
             bounding = true;
-            hopDove = false;
+            hopDove = hopMust = false;
             hopWay = way;
             hopLen = len;
             hopFrom = hips;
@@ -145,9 +155,9 @@ namespace ChessFight.BotPlay
             boundNext = T + Math.Max(least, hopMean * (.45 + .55 * (u + w)));
         }
 
-        void HopGo(ref PawnInput input, Vector3 way, float len, bool floor, double T, ref bool dived, ref bool jumped)
+        void HopGo(ref PawnInput input, Vector3 way, Vector3 end, bool floor, double T, ref bool dived, ref bool jumped)
         {
-            HopStart(way, len, floor ? 1.0 : 1.3, T);
+            HopStart(floor ? "floor" : "jump", way, end, floor ? 1.0 : 1.3, T);
             hopLag = Mathf.Max(.06f, hopLagOf + .04f * (float)(rng.NextDouble() - .5));
             if (floor) { HopsFloor++; HopDive(ref input, T, ref dived); }
             else { input.jump = true; jumped = true; Move(ref input, way * 3.6f, true); Intent = "점프 다이빙으로 달리기"; }
@@ -199,32 +209,45 @@ namespace ChessFight.BotPlay
                 {
                     hopWay = at;
                     HopAims++;
+                    world.Line("route_hopaim")?.S("bot", name).S("on", who.Name).End();
                     self.DoveAt(who);
                     HopDive(ref input, T, ref dived);
                 }
-                else if (HopFree(hopWay, hopLen - .4f, T)) HopDive(ref input, T, ref dived);
+                else if (hopMust || HopFree(hopWay, hopLen - .4f, false, T)) HopDive(ref input, T, ref dived);
             }
             return true;
         }
 
         // Nobody of its own side in the lane, nobody lying there, and none of the others for one who does not care to run into them.
-        bool HopFree(Vector3 way, float len, double T)
+        bool HopFree(Vector3 way, float len, bool jump, double T)
         {
             var self = Me;
             foreach (var b in world.Bots)
             {
                 if (b == self || b.Pawn == null || b.Pawn.Hips == null) continue;
-                var q = b.Pawn.Hips.position - hips;
-                if (Mathf.Abs(q.y) > 1.5f) continue;
-                q.y = 0f;
-                float on = Vector3.Dot(q, way);
-                if (on < 0f || (q - way * on).sqrMagnitude > .56f) continue;
-                // (one that runs on before it is that much further by then)
-                if (on + Mathf.Clamp(Vector3.Dot(b.Pawn.Hips.linearVelocity, way), 0f, 3.4f) * 1.1f > len + .6f) continue;
                 if (self != null && b.Team != self.Team && b.Pawn.State == PawnState.Active && self.Dares(b)) continue;
-                return false;
+                if (RunsOver(hips, way, len, jump, b.Pawn)) return false;
             }
             return true;
+        }
+
+        // A dive of so many metres that way (jump: out of one yet to come): does it catch up with that one, who goes on as he goes? It
+        // is twice as fast as a run, so whoever runs two metres before it is had from behind long before the end - looked at for where
+        // both are at the end only, a bot floored one of its own side in every second match of its own (12-25: 196 of 7329 dives).
+        public static bool RunsOver(Vector3 from, Vector3 way, float len, bool jump, RagdollPawn o)
+        {
+            var q = o.Hips.position - from;
+            if (Mathf.Abs(q.y) > 1.5f || q.sqrMagnitude > 100f) return false;
+            q.y = 0f;
+            var v = Flat(o.Hips.linearVelocity);
+            bool limp = o.State != PawnState.Active;
+            for (float t = 0f; t < 1.3f; t += .125f)
+            {
+                var at = q + v * (limp ? Mathf.Min(t, .35f) : t);
+                float on = Vector3.Dot(at, way), gap = on - Mathf.Min(len, jump ? 3.4f * Mathf.Min(t, .2f) + 6.2f * Mathf.Max(0f, t - .2f) : 6.2f * t);
+                if (on >= 0f && gap > -.5f && gap < .7f && (at - way * on).sqrMagnitude < .56f) return true;
+            }
+            return false;
         }
 
         // The place about `far` metres off that its way goes through, past the leaps a flight can take it over.

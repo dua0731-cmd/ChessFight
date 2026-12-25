@@ -54,7 +54,7 @@ namespace ChessFight.BotPlay
                 bool wanted = b.Smart.Wants(other.Smart);
                 // (off an edge: worth it to anyone; else for who it has it in for, or who is right in its way)
                 float worth = (falls ? 1.6f : 0f) + (wanted ? 1f : 0f) + (mind != null && (mind.Victim == other || mind.Gang == other) ? .6f : 0f) + .5f * eagerness - .25f * far;
-                if (worth < .75f || worth <= bestWorth) continue;
+                if (worth < .75f * b.Smart.P.G(Gene.Worth) || worth <= bestWorth) continue;
                 float off = Vector3.SignedAngle(face, d, Vector3.up);
                 bool straight = step >= 0 && Mathf.Abs(off) < 24f && far < 2.8f && (falls || far < 1.8f) && SkillFloor(p, d, far - .35f);
                 bool diagonal = hit >= 0 && far <= s.jyDiagReach - .1f && Mathf.Abs(off) < 110f && SkillFloor(p, d, far);
@@ -106,7 +106,7 @@ namespace ChessFight.BotPlay
             Pushes++;
             if (edge) PushEdges++;
             turn.Target = foe;
-            turn.ReadyAt = clock + Mathf.Lerp(8f, 3.5f, eagerness);
+            turn.ReadyAt = clock + Mathf.Lerp(8f, 3.5f, eagerness) * b.Smart.P.G(Gene.Press);
             turn.AgainAt = clock + .12f;
             turn.ThrowAt = turn.LiftUntil = 0f;
             SetSkillAim(ref turn, ref input, how == "steps" ? to : b.Pawn.Facing, clock);

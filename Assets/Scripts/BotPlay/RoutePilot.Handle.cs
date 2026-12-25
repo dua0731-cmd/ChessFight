@@ -115,9 +115,9 @@ namespace ChessFight.BotPlay
             var fly = Flat(Dip.Point(Dip.End + 1f, handleLane) - p).normalized;
             float along = Mathf.Min(3.7f, Vector3.Dot(Flat(vel), fly));
             if (along < v * HopTurn || !HopFlies(fly, along, false, T, false, out var end, out float secs, out _)) return true;
-            if (h.Strikes(end - course.Origin, T, T + secs + .6) || h.Strikes(p + fly * 2f, T, T + .8) || !HopFree(fly, Flat(end - hips).magnitude, T)) return true;
+            if (h.Strikes(end - course.Origin, T, T + secs + .6) || h.Strikes(p + fly * 2f, T, T + .8) || !HopFree(fly, Flat(end - hips).magnitude, true, T)) return true;
             TellHandle("dive", s, best, T);
-            HopGo(ref input, fly, Flat(end - hips).magnitude, false, T, ref dived, ref jumped);
+            HopGo(ref input, fly, end, false, T, ref dived, ref jumped);
             return true;
         }
 

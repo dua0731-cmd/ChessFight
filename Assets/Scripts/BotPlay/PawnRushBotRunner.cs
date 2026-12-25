@@ -64,6 +64,8 @@ namespace ChessFight.BotPlay
             public float FirstOn = -1f;
             public Vector3 Spread;
             public readonly Unstick Unstick = new Unstick();   // R1156 (PawnRushBotRunner.Unstick.cs)
+            public float BackAt = -1f;   // since when it wants to go back the way it came, and the way it ran then (.Hand.cs)
+            public Vector3 BackFrom;
             public KnightRun Knight;   // 왕궁 세탁장's knight road after the team's game (PawnRushBotRunner.Knight.cs)
             public VaultCoinRun Coins;   // 왕실 금고실's coin field of stacks, pistons, gems and guards (PawnRushBotRunner.VaultCoins.cs)
             public VaultBridgeRun Bridge;   // 왕실 금고실's bridge of turning coins and dial hammers (PawnRushBotRunner.VaultBridge.cs)

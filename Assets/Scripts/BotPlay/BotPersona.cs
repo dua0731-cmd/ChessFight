@@ -77,6 +77,10 @@ namespace ChessFight.BotPlay
         public float FlickPace, FlickAt, PursuitTau, CamNoise, KeyHold, StrafeUse, StopSlop, GlanceRate;   // (look, keys)
         public string Jitter;         // the skill jitter factors drawn (applied only under sync), for bot_info
 
+        // What matches have made of the numbers its judgement goes by (BotGenes): a factor each.
+        [NonSerialized] public float[] Genes;
+        public float G(Gene g) => Genes != null ? Genes[(int)g] : 1f;
+
         public override string ToString() => Skill + "/" + Style + "/" + Social;
 
         public static BotPersona Make(string skill, string style)

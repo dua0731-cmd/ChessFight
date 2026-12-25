@@ -86,6 +86,7 @@ namespace ChessFight.BotPlay
         {
             if (WayHarassV1) return false;
             if (Calmed) return true;
+            if (chessShut) return false;              // (nothing else to do before a closed chess board)
             if (progressedAt != wsSeenProgress) { wsSeenProgress = progressedAt; wsStartsAtProgress = wsStarts; }
             return wsStarts - wsStartsAtProgress >= 2 && T - progressedAt > 8.0 + 10.0 * P.Aggression;
         }
@@ -238,7 +239,7 @@ namespace ChessFight.BotPlay
             bool ledge = !WayHarassV1 && best.wayPilot != null && best.wayPilot.EdgeHere < 1.5f && wayPilot.EdgeHere >= 1.2f;
             if (queue) chance *= .5 + P.Aggression;
             if (ledge) chance *= 1 + 2 * P.Aggression;
-            chance = System.Math.Min(.9, chance * SocialScale * (queue ? Mathf.Min(1f, MindSocial) : MindSocial));
+            chance = System.Math.Min(.9, chance * SocialScale * P.G(Gene.Social) * (queue ? Mathf.Min(1f, MindSocial) : MindSocial));
             float reach = queue ? 2f : WayHarassV1 ? 2.4f : 2.4f + 2.5f * P.Aggression;
             bool roll = bd < reach && rng.NextDouble() < chance;
             if (bd >= reach) wsGateFar++;
@@ -430,7 +431,7 @@ namespace ChessFight.BotPlay
             world.Line("way_social_end")?.S("bot", Name).S("act", wsWhy).S("why", why).F("secs", (float)(T - wsSince), "0.#").End();
             wsAct = WsAct.None;
             wsTarget = null;
-            wsCool = T + (2.0 + rng.NextDouble() * 3.0) * (WayHarassV1 ? 1.0 : 1.3 - .6 * P.Aggression);
+            wsCool = T + (2.0 + rng.NextDouble() * 3.0) * (WayHarassV1 ? 1.0 : 1.3 - .6 * P.Aggression) * P.G(Gene.Cool);
             wayPilot?.Rejoin(T, "social");
         }
 
@@ -518,7 +519,7 @@ namespace ChessFight.BotPlay
                 if (pawn.Grounded && T - divedAt > .9 && T >= preyLook)
                 {
                     preyLook = T + .05;
-                    if (At(pawn, x, out bool leap, out _, out var way)) Throw(pawn, x, leap, way, wsWhy, ref input);
+                    if (At(pawn, x, out bool leap, out float when, out var way, out float chance)) Throw(pawn, x, leap, way, when, chance, wsWhy, ref input);
                 }
                 return true;
             }

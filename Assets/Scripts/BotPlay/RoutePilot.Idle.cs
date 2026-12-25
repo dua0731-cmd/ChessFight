@@ -26,12 +26,25 @@ namespace ChessFight.BotPlay
         static readonly FieldInfo CarryField = typeof(RagdollPawn).GetField("carryVel", BindingFlags.Instance | BindingFlags.NonPublic);
         Vector3 carried;                                // what it stands on moves it by, m/s
 
-        void SeeCarry(RagdollPawn pawn) =>
-            carried = ground && CarryField != null && Mathf.Abs(pawn.GroundSpeed - Flat(vel).magnitude) > .02f ? Flat((Vector3)CarryField.GetValue(pawn)) : Vector3.zero;
+        void SeeCarry(RagdollPawn pawn) => carried = CarryOf(pawn, vel);
+
+        static Vector3 CarryOf(RagdollPawn pawn, Vector3 v) =>
+            pawn.Grounded && CarryField != null && Mathf.Abs(pawn.GroundSpeed - Flat(v).magnitude) > .02f ? Flat((Vector3)CarryField.GetValue(pawn)) : Vector3.zero;
+
+        // How it runs, over what it stands on.
+        public static Vector3 Runs(RagdollPawn pawn)
+        {
+            var v = pawn.Hips.linearVelocity;
+            return Flat(v) - CarryOf(pawn, v);
+        }
+
+        // It is getting out of something's way just now: no time to lose (PawnRushBotRunner.Hand.cs).
+        public bool Flees { get; private set; }
 
         // To a place, and still there. (Steered by where it was just then it ran past every place it was to stop at, turned back, and
         // past it again: a second and three turns for a step aside of 70 cm.)
         const float Settle0 = .05f, Settle1 = .1f, Settles = 10f;   // m from it that it lets go, starts again from; m/s for a metre to go
+        const float StopNear = 1f, StopPace = .9f, StopBeside = .26f;   // m and m/s: runs past a place as near as that; how far beside it (75 degrees)
         Vector3 settledAt;
         bool settled;
 
@@ -42,6 +55,11 @@ namespace ChessFight.BotPlay
             settled = d < (settled && (at - settledAt).sqrMagnitude < .01f ? Settle1 : Settle0);
             settledAt = at;
             if (settled) { input.move = Vector3.zero; return; }
+            // (it runs past it, on either side: first it stops. Steering for it all the while it ran round and round it, for a second
+            // and a half on the wardrobe's scissors as they began to open under it, 12-25)
+            var own = OwnVel;
+            float pace = own.magnitude;
+            if (ground && d < StopNear && pace > StopPace && Vector3.Dot(own, q) < StopBeside * pace * d) { input.move = Vector3.zero; input.aim = q / d; return; }
             var want = q / d * Mathf.Min(speed, Settles * d);
             if (ground) want = Eased(want, stood != null ? course.Carries(stood, stood.R.Length - 1, now) : Vector3.zero);
             Move(ref input, want, d > 1f);
@@ -191,16 +209,49 @@ namespace ChessFight.BotPlay
         // On its way to the piece: to the place of it that it is soonest at.
         bool Shorten(double T)
         {
-            int to = Ahead(T, course.Plain(clip) ? CutLeast : 2f * CutLeast, 0f);
+            int to = Ahead(T, CutLeast, 0f);
             if (to < 0) return false;
             row = to;
             act = ActAfter(row);
             rowWas = -1;
-            startRun = 0f;
+            startRun = startBack = 0f;
             return true;
         }
 
         // ------------------------------------------------------------------ along a line
+
+        const int SeesNear = 3, SeesFar = 6;            // looks ahead of the piece's clock that it is steered for
+        double seesLook;
+        bool seesFar;
+
+        // How far ahead: a good step where there is floor all the way there and beside it, and nothing it has to come to exactly. (For
+        // where the person was three looks later it took every corner square, and the first place of each piece to the hand's
+        // breadth before it turned into it: it swerved 34 times a minute where people do 21, 12-25.)
+        int Sees(double T)
+        {
+            const int Exact = SeesFar + 5;              // looks before a leap from which it goes where that sets off
+            int a = ActAfter(row), last = clip.R.Length - 1, over = row + SeesFar - last;
+            if (!ground || a < clip.Acts.Length && clip.Acts[a].Row - row < Exact) return SeesNear;
+            // (over the end of it into the next one, if that follows at once)
+            var next = over > 0 && legs.Count > 0 && legs[0].From == 0 && StartsSoon() ? legs[0].C : null;
+            if (over > 0 && (next == null || over >= next.R.Length || next.Acts.Length > 0 && next.Acts[0].Row + last - row < Exact)) return SeesNear;
+            if (T >= seesLook || T < seesLook - 1.0)
+            {
+                seesLook = T + .1;
+                seesFar = false;
+                bool floor = true;
+                for (int j = row; j <= Mathf.Min(last, row + SeesFar) && floor; j++) floor = clip.R[j].Kind == On.Ground;
+                for (int j = 0; next != null && j <= over && floor; j++) floor = next.R[j].Kind == On.Ground;
+                if (floor)
+                {
+                    var to = over > 0 ? course.Place(next, over, T) : course.Place(clip, row + SeesFar, T);
+                    seesFar = Mathf.Abs(to.y - hips.y) < .4f && course.Walk(hips, to) && course.Foothold((hips + to) * .5f);
+                }
+            }
+            return seesFar ? SeesFar : SeesNear;
+
+            bool StartsSoon() => course.AnyTime(clip, legs[0].C) || legs[0].T0 - (t0 + last * Step) < .15;
+        }
 
         const float SeesLeast = .9f, SeesMost = 2.4f;   // m on along the way that it runs for
         const float PaceLeast = 2.3f;                   // m/s it runs at where the person dawdled

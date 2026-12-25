@@ -39,7 +39,7 @@ namespace ChessFight.BotPlay
         {
             public bool Ready, Out, Glazed;            // (Out: a part of it is not in this match; Glazed: its squares are looked up)
             public float Into = -1f;                   // the speed it is come into with (-1: not looked at), and whether there is
-            public bool Room;                          // floor behind it to run up from instead
+            public bool Room, Deck;                    // floor behind it to run up from instead (Deck: looked at on a part that moves)
             public readonly List<BotEyes.Mover> Near = new List<BotEyes.Mover>();
             public readonly List<WayDanger> Threats = new List<WayDanger>();
             public List<(Square q, int row)> Glass;    // the guessing squares it treads on, and its last look there
@@ -139,6 +139,8 @@ namespace ChessFight.BotPlay
             Dance = Waltz.Find(round.Sections[section]);
             Choc = Tiers.Find(round.Sections[section]);
             Winders = Drums.Find(round.Sections[section]);
+            Sluices = Locks.Find(round.Sections[section], Origin);
+            Files = Shelves.Find(round.Sections[section]);
             Portrait = Turnstile.Find(round.Sections[section]);
             Lanes = Frames.Find(round.Sections[section]);
             Watched = Keepers.Find(round.Sections[section], Origin, book.Stand);
@@ -215,8 +217,7 @@ namespace ChessFight.BotPlay
             var a = asks[c.Index];
             if (a.Into >= 0f) return a.Into;
             if (a.Turns != null && a.Turns[0].Act == 0) { a.Room = true; return a.Into = 0f; }   // (at a wheel it is stood before)
-            float have = RunTo(c, 0, out float fast), v2 = fast * fast - 2f * Accel * Mathf.Max(0f, have - .1f);
-            a.Into = v2 > 1f ? Mathf.Sqrt(v2) : 0f;
+            a.Into = Into(c, 0);
             a.Room = a.Into <= 0f;
             if (a.Room || c.R[0].Kind != On.Ground) return a.Into;
             // (or from further back, where there is floor for it - RoutePilot.RunUp)
@@ -227,7 +228,30 @@ namespace ChessFight.BotPlay
             return a.Into;
         }
 
-        public bool RunRoom(Clip c) { Into(c); return asks[c.Index].Room; }
+        // The same for a look further on.
+        public static float Into(Clip c, int r)
+        {
+            float have = RunTo(c, r, out float fast), v2 = fast * fast - 2f * Accel * Mathf.Max(0f, have - .1f);
+            return v2 > 1f ? Mathf.Sqrt(v2) : 0f;
+        }
+
+        // Is there floor to run up from? (On a part that moves its own, asked for as it stands at `now`: it goes nowhere without that.)
+        public bool RunRoom(Clip c, double now)
+        {
+            float into = Into(c);
+            var a = asks[c.Index];
+            if (a.Room || c.R[0].Kind != On.Mover || a.Deck) return a.Room;
+            a.Deck = true;
+            return a.Room = RunBack(c, 0, now, Starts(c), into) > 0f;
+        }
+
+        // How far back from a look on a part that moves its floor goes, up to what a run to that speed takes, m (0: under .4).
+        public float RunBack(Clip c, int r, double t, Vector3 dir, float fast)
+        {
+            var at = Place(c, r, t);
+            if (dir != Vector3.zero) for (float back = Mathf.Clamp(RunNeed(fast), .5f, 1.4f); back >= .4f; back -= .2f) if (Decked(at, at - dir * back)) return back;
+            return 0f;
+        }
 
         // The way a piece begins (flat, one long; zero: standing).
         public static Vector3 Starts(Clip c)
@@ -1251,16 +1275,52 @@ namespace ChessFight.BotPlay
             var a = Ready(c);
             if (a.Out || Fenced(at, at)) return 0f;
             if (a.Near.Count == 0 && a.Threats.Count == 0) return most;
+            var on = CarriedBy(a, at, t, out var seat);
             for (float s = 0f; s < most; s += .2f)
             {
                 Spend(1);
-                var feet = at - Vector3.up * Book.Stand;
-                var m = eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, null);
+                var feet = (on == null ? at : Carried(on, seat, t + s)) - Vector3.up * Book.Stand;
+                var m = Strikes(a, feet, t + s, on);
                 if (m == null && !Threat(a, c, 0, feet, t + s, .1)) continue;
                 if (Explain) Why = m != null ? m.Name : threatOf;
                 return s;
             }
             return most;
+        }
+
+        // What moves and carries a body that stands at `at`, and where on it that is: it goes along with that and is not met by it.
+        // (Bots waiting on the sorting yard's pallet saw the pallet itself coming at their feet as it was about to rise, stepped off
+        // it and stood below, at every second ride, 12-25.)
+        BotEyes.Mover CarriedBy(Ask a, Vector3 at, double t, out Vector3 seat)
+        {
+            seat = default;
+            if (a.Near.Count == 0) return null;
+            Spend(1);
+            if (!eyes.StandsOn(at + Vector3.up * .1f, Book.Stand + .5f, out _, out var on, out _) || on == null || !on.Exact || on.Knight != null) return null;
+            var p = eyes.PoseAt(on, t, out _);
+            seat = Quaternion.Inverse(p.rotation) * (at - p.position);
+            return on;
+        }
+
+        // What moving thing strikes somebody who stands there then: not one that is no higher than a step and only goes up or down,
+        // or stands still (a dress's wrinkles on the ironing board come up under one: bots walked out of their way and back again for
+        // ten seconds, 12-25).
+        const float StepUp = .55f;
+
+        BotEyes.Mover Strikes(Ask a, Vector3 feet, double t, BotEyes.Mover on)
+        {
+            var m = eyes.Overlap(a.Near, feet, t, .33f, BotEyes.BodyHeight, BotEyes.RouteLift, on, out float top);
+            if (m == null || !m.Exact || top > feet.y + StepUp) return m;
+            var p = eyes.PoseAt(m, t, out _);
+            var q = eyes.PoseAt(m, t + .05, out _);
+            var v = (q.position + q.rotation * (Quaternion.Inverse(p.rotation) * (feet - p.position)) - feet) / .05f;
+            return v.x * v.x + v.z * v.z > .4f ? m : eyes.Overlap(a.Near, feet, t, .33f, BotEyes.BodyHeight, StepUp, on, out _);
+        }
+
+        Vector3 Carried(BotEyes.Mover on, Vector3 seat, double t)
+        {
+            var p = eyes.PoseAt(on, t, out _);
+            return p.position + p.rotation * seat;
         }
 
         // The same for somebody who walks there from `from` and stands there then: s till something meets him.
@@ -1269,11 +1329,15 @@ namespace ChessFight.BotPlay
             var a = Ready(c);
             if (a.Out || a.Near.Count == 0 && a.Threats.Count == 0) return most;
             float len = Vector3.Distance(from, to);
+            var on = CarriedBy(a, from, t, out var seat);
+            Vector3 seatTo = seat;
+            bool stays = on != null && (len < .05f || CarriedBy(a, to, t, out seatTo) == on);
             for (float s = 0f; s < most; s += .15f)
             {
                 Spend(1);
-                var feet = (len < .05f ? to : Vector3.Lerp(from, to, s * speed / len)) - Vector3.up * Book.Stand;
-                var m = eyes.Meets(a.Near, feet, t + s, .33f, BotEyes.BodyHeight, null);
+                float gone = len < .05f ? 1f : s * speed / len;
+                var feet = (stays ? Carried(on, Vector3.Lerp(seat, seatTo, gone), t + s) : Vector3.Lerp(from, to, gone)) - Vector3.up * Book.Stand;
+                var m = Strikes(a, feet, t + s, on);
                 if (m == null && !Threat(a, c, 0, feet, t + s, .08)) continue;
                 if (Explain) Why = m != null ? m.Name : threatOf;
                 return s;

@@ -11,7 +11,7 @@ namespace ChessFight.BotPlay
     {
         // Its piece and the place on it, for the log of its turns (PawnRushBotRunner.Turns.cs).
         public string Whereabouts => Engaged ? "device" : clip == null ? stood == null ? "" : "after " + stood.Index + " " + idleNot
-            : going ? $"{clip.Index}:{row}" : $"{clip.Index}:{row} {Flat(course.Place(clip, row, now) - hips).magnitude:0.0} m off, in {t0 + row * Step - now:0.0} s, {(startRun > 0f ? $"run-up {startRun:0.0} s, " : "")}{(headed ? "headed" : "")} {idleNot}";
+            : going ? $"{clip.Index}:{row} {steers}" : $"{clip.Index}:{row} {Flat(course.Place(clip, row, now) - hips).magnitude:0.0} m off, in {t0 + row * Step - now:0.0} s, {(startRun > 0f ? $"run-up {startRun:0.0} s, " : "")}{(headed ? "headed" : "")} {idleNot}";
 
         public RouteCourse Course => course;
         public double Now => now;
@@ -27,14 +27,16 @@ namespace ChessFight.BotPlay
             SeeCarry(pawn);
             exhausted = pawn.Exhausted;
             breath = pawn.Stamina;
-            if (ground) lastGround = T;
+            if (ground) { lastGround = T; Foot(); }
         }
 
         // What keeps it from leaving its line (WayPilot.BusyWhy's numbers): 0 nothing, 1 it has no way at all, 2 it is on
         // something that moves or at a device, 3 in the air or about to be, 6 its next start is due.
         public int Tied(double T)
         {
-            if (course == null || me == null || Lost && !leaning) return 1;
+            if (course == null || me == null) return 1;
+            if (Crossing(T)) return bounding || !ground && T - lastGround > .1 ? 3 : 0;
+            if (Lost && !leaning) return 1;
             if (Engaged && !loose || gate != null || riding) return 2;
             if (leaping || bounding || hanging || turning || scaling || !ground && T - lastGround > .1) return 3;
             if (clip != null && going)
@@ -70,7 +72,7 @@ namespace ChessFight.BotPlay
 
         // It waits for a start a second and a half off or more, on floor.
         public bool QueueIdle(double T) =>
-            Tied(T) == 0 && EdgeHere >= .8f && (clip == null ? stood != null : !going && t0 + row * Step - T > 1.5);
+            Tied(T) == 0 && EdgeHere >= .8f && (Crossing(T) ? Waiting : clip == null ? stood != null : !going && t0 + row * Step - T > 1.5);
 
         public bool SocialOk(double T) => QueueIdle(T) || Tied(T) == 0 && EdgeHere >= .6f && course.Quiet(hips, T, 1f) >= .9f;
 
@@ -100,6 +102,8 @@ namespace ChessFight.BotPlay
         // Which way it is going, a second and a bit on.
         public bool Ahead(out Vector3 way)
         {
+            way = overWay;
+            if (Crossing(now)) return !Waiting && !bounding;
             way = Vector3.zero;
             if (clip == null || !going || leaping) return false;
             var to = Flat(course.Place(clip, Mathf.Min(row + 24, act < clip.Acts.Length ? clip.Acts[act].Row : clip.R.Length - 1), now) - hips);

@@ -63,10 +63,11 @@ namespace ChessFight.BotPlay
             public Vector3 P, V;
             public bool Air;
             public float Floor;                       // its hips' height once it is down (far below: nothing under it)
+            public float Lead;                        // of its run that it is reckoned to keep up
 
             public Vector3 At(float t)
             {
-                var p = P + new Vector3(V.x, 0f, V.z) * t;
+                var p = P + new Vector3(V.x, 0f, V.z) * (t * Lead);
                 if (!Air) return p;
                 float up = Mathf.Max(0f, V.y) / WayMap.GR;
                 float y = t <= up ? P.y + V.y * t - .5f * WayMap.GR * t * t
@@ -78,7 +79,7 @@ namespace ChessFight.BotPlay
 
         Moving Sees(SmartBot x)
         {
-            var m = new Moving { P = x.Pawn.Hips.position, V = x.Pawn.Hips.linearVelocity, Air = !x.Pawn.Grounded, Floor = -999f };
+            var m = new Moving { P = x.Pawn.Hips.position, V = x.Pawn.Hips.linearVelocity, Air = !x.Pawn.Grounded, Floor = -999f, Lead = x.Pawn.Grounded ? P.G(Gene.Lead) : 1f };
             if (m.Air && Ways.Course.Under(m.P + Flat(m.V) * .3f, out var on)) m.Floor = on.y;
             return m;
         }
@@ -92,7 +93,7 @@ namespace ChessFight.BotPlay
             way = Vector3.zero;
             var me = pawn.Hips.position;
             var v = pawn.Hips.linearVelocity;
-            float stands = me.y;
+            float stands = me.y, arms = ArmsOut * P.G(Gene.Arms), least = HitFast * P.G(Gene.HitFast);
             bool air = !pawn.Grounded;
             if (air) { if (!Ways.Course.Under(me, out var on)) return false; stands = on.y; }
             for (float t = lag + .06f; t < lag + 1f; t += .04f)
@@ -109,10 +110,10 @@ namespace ChessFight.BotPlay
                     : new Flight(Mathf.Min(DiveTop, own + DiveAdds), 0f, DiveUp * Mathf.Lerp(.5f, 1f, own / 2.5f));
                 f.At(t - lag, out float along, out float high, out float fast);
                 along += own * lag;
-                if (d > along + ArmsOut) continue;
+                if (d > along + arms) continue;
                 if (d < along - BodyBack) return false;   // (over him and past)
                 if (high - hisHigh < BodyUnder || high - hisHigh > BodyOver) continue;
-                if (fast - (him.V.x * q.x + him.V.z * q.z) < HitFast) return false;
+                if (fast - (him.V.x * q.x + him.V.z * q.z) < least) return false;
                 when = t;
                 way = q;
                 whole = f.Whole + own * lag;
@@ -155,13 +156,13 @@ namespace ChessFight.BotPlay
         Wish Has(SmartBot x)
         {
             if (wants.TryGetValue(x, out var w) && T < w.Till) return w;
-            float like = Malice * Mathf.Clamp(MindSocial, .4f, 1.5f), go = .04f + .34f * like;
+            float like = Malice * Mathf.Clamp(MindSocial, .4f, 1.5f), go = (.04f + .34f * like) * P.G(Gene.Go);
             if (wsRevOn == x || wsFeudOn == x || MindVictim == x && T < MindVictimUntil) go += .5f;
             go += .25f * Mathf.Min(1.5f, WsGrudge(x)) * Mathf.Clamp01(P.Revenge + .3f);
             if (x.Pawn.HoldingPawn(out _)) go += .35f;
             if (WsSpent(x) || Enough(x)) go = 0f;
             else if (world.Floors(x, T, 20.0) == 2) go *= .4f;
-            w = new Wish { Go = rng.NextDouble() < go, Bold = rng.NextDouble() < .2f + .75f * like };
+            w = new Wish { Go = rng.NextDouble() < go, Bold = rng.NextDouble() < (.2f + .75f * like) * P.G(Gene.Bold) };
             w.Till = T + (w.Go ? 2.5 + 1.5 * rng.NextDouble() : 1.5 + 2.0 * rng.NextDouble());
             wants[x] = w;
             return w;
@@ -220,13 +221,13 @@ namespace ChessFight.BotPlay
         {
             if (NoPounce || Ways == null || T < preyNext || T < preyLook) return false;
             preyLook = T + .05;
-            if (!pawn.Grounded || pawn.Grabbing || pawn.Stamina < .12f || T - divedAt < 1.0 || wsBudget < 1f || Ways.Tied(T) != 0 || WsBrawled()) return false;
+            if (!pawn.Grounded || pawn.Grabbing || pawn.Stamina < .12f * P.G(Gene.Wind) || T - divedAt < 1.0 || wsBudget < 1f || Ways.Tied(T) != 0 || WsBrawled()) return false;
             var me = pawn.Hips.position;
             Ways.Track(pawn, T);
             bool ahead = Ways.Ahead(out var along);
-            float wide = 45f + 75f * Malice;
+            float wide = (45f + 75f * Malice) * P.G(Gene.Wide);
             SmartBot best = null;
-            float least = float.MaxValue;
+            float least = float.MaxValue, soon = 0f, likely = 1f;
             bool leap = false;
             Vector3 way = Vector3.zero;
             foreach (var x in world.Bots)
@@ -238,30 +239,65 @@ namespace ChessFight.BotPlay
                 float d = q.magnitude;
                 if (d > 6.2f || d < .6f || up > 1.8f || Vector3.Angle(q, pawn.Facing) > 100f || !Fancies(x)) continue;
                 if (ahead && Vector3.Angle(q, along) > wide) continue;
-                if (!At(pawn, x, out bool jump, out float when, out var to)) continue;
-                if (when < least) { least = when; best = x; leap = jump; way = to; }
+                if (!At(pawn, x, out bool jump, out float when, out var to, out float chance)) continue;
+                // (the surest; with nothing to choose by, the soonest)
+                float cost = when - 2f * chance;
+                if (cost < least) { least = cost; best = x; leap = jump; way = to; soon = when; likely = chance; }
             }
             if (best == null) return false;
-            Throw(pawn, best, leap, way, "pounce", ref input);
+            Throw(pawn, best, leap, way, soon, likely, "pounce", ref input);
             return true;
         }
 
-        // Would it get him by throwing itself off now, and does the floor bear it?
-        bool At(RagdollPawn pawn, SmartBot x, out bool leap, out float when, out Vector3 way)
+        // The least chance it throws itself at somebody for: a good one waits for his moment, a novice goes at anything.
+        float Sure => (P.Skill == "good" ? .42f : P.Skill == "novice" ? .22f : .33f) * P.G(Gene.Sure);
+        static readonly bool NoChance = Array.IndexOf(BotPlayConfig.Args, "-botNoChance") >= 0;
+
+        // What its own dives have taught it of one like this: BotChance.
+        float ChanceOf(RagdollPawn pawn, SmartBot x, bool leap, float when, Vector3 way)
+        {
+            var o = x.Pawn;
+            var q = o.Hips.position - pawn.Hips.position;
+            float up = q.y, d = Flat(q).magnitude;
+            q = Flat(q).normalized;
+            var his = Flat(o.Hips.linearVelocity);
+            float al = Vector3.Dot(his, q);
+            return BotChance.Of(leap, !o.Grounded, d, al, (his - q * al).magnitude, Vector3.Dot(Flat(pawn.Hips.linearVelocity), q), up, o.Hips.linearVelocity.y, when,
+                Vector3.Angle(Flat(o.Facing), -q), Vector3.Angle(Flat(pawn.Facing), way));
+        }
+
+        // Would it get him by throwing itself off now, how likely, and does the floor bear it?
+        bool At(RagdollPawn pawn, SmartBot x, out bool leap, out float when, out Vector3 way, out float chance)
         {
             leap = false;
+            chance = 1f;
             var him = Sees(x);
-            float whole;
-            if (!Meets(pawn, him, 0f, out when, out way, out whole) || when > .75f)
+            float whole, far = P.G(Gene.Flight), sure = NoChance ? 0f : Sure;
+            bool can = Meets(pawn, him, 0f, out when, out way, out whole) && when <= .75f * far;
+            if (sure < .02f)
             {
-                leap = true;
-                if (!Meets(pawn, him, JumpLag, out when, out way, out whole)) return false;
+                if (!can)
+                {
+                    leap = true;
+                    if (!Meets(pawn, him, JumpLag, out when, out way, out whole) || when > 1.25f * far) return false;
+                }
             }
+            else
+            {
+                chance = can ? ChanceOf(pawn, x, false, when, way) : 0f;
+                if (Meets(pawn, him, JumpLag, out float later, out var over, out float most) && later <= 1.25f * far)
+                {
+                    float c = ChanceOf(pawn, x, true, later, over);
+                    if (c > chance) { leap = true; chance = c; when = later; way = over; whole = most; }
+                }
+                if (chance < sure) return false;
+            }
+            if (ChessForbids(pawn, way)) return false;
             if (!Ways.Course.Lane(pawn.Hips.position, way, whole + .3f, T, 5.3f, .35f, .35f) || !Alone(pawn.Hips.position, way, when * 6f, x)) { PounceLane++; return false; }
             return true;
         }
 
-        float JumpLag => P.Skill == "good" ? .1f : P.Skill == "novice" ? .22f : .14f;
+        float JumpLag => (P.Skill == "good" ? .1f : P.Skill == "novice" ? .22f : .14f) * P.G(Gene.LeapLag);
 
         // None of its own side before him in that lane.
         bool Alone(Vector3 from, Vector3 way, float len, SmartBot him)
@@ -269,16 +305,12 @@ namespace ChessFight.BotPlay
             foreach (var o in world.Bots)
             {
                 if (o == this || o == him || o.Team != Team || o.Pawn == null || o.Pawn.Hips == null) continue;
-                var q = o.Pawn.Hips.position - from;
-                if (Mathf.Abs(q.y) > 1.2f) continue;
-                q.y = 0f;
-                float on = Vector3.Dot(q, way);
-                if (on > .2f && on < len + .5f && (q - way * on).sqrMagnitude < .64f) return false;
+                if (RoutePilot.RunsOver(from, way, len, false, o.Pawn)) return false;
             }
             return true;
         }
 
-        void Throw(RagdollPawn pawn, SmartBot x, bool leap, Vector3 way, string why, ref PawnInput input)
+        void Throw(RagdollPawn pawn, SmartBot x, bool leap, Vector3 way, float when, float chance, string why, ref PawnInput input)
         {
             if (!world.Claim(this, x, T, T + 1.5)) { preyNext = T + .5; return; }
             float off = BotPersona.Gauss(rng, P.AimNoise * .35f);
@@ -286,9 +318,15 @@ namespace ChessFight.BotPlay
             Pounces++;
             if (leap) PounceLeaps++;
             wsBudget -= 1f;
-            preyNext = T + Mathf.Lerp(10f, 3f, Malice) * (.6 + .8 * rng.NextDouble());
+            preyNext = T + Mathf.Lerp(10f, 3f, Malice) * P.G(Gene.Rest) * (.6 + .8 * rng.NextDouble());
             var o = x.Pawn;
-            world.Line("way_pounce")?.S("bot", Name).S("on", x.Name).S("why", why).B("leap", leap).B("air", !o.Grounded).F("d", WsDist(x), "0.##").F("v", o.HorizontalSpeed, "0.#").V("pos", pawn.Hips.position).End();
+            // (what it saw of him when it went: what a dive that lands is made of is found from these, Tools/BotBench/evolve.py)
+            var q = Flat(o.Hips.position - pawn.Hips.position).normalized;
+            var his = Flat(o.Hips.linearVelocity);
+            world.Line("way_pounce")?.S("bot", Name).S("on", x.Name).S("why", why).B("leap", leap).B("air", !o.Grounded).F("d", WsDist(x), "0.##").F("v", o.HorizontalSpeed, "0.#")
+                .F("when", when, "0.##").F("p", chance, "0.##").F("own", Vector3.Dot(Flat(pawn.Hips.linearVelocity), q), "0.##").F("al", Vector3.Dot(his, q), "0.##").F("ac", (his - q * Vector3.Dot(his, q)).magnitude, "0.##")
+                .F("up", o.Hips.position.y - pawn.Hips.position.y, "0.##").F("vy", o.Hips.linearVelocity.y, "0.##").F("sees", Vector3.Angle(Flat(o.Facing), -q), "0").F("turn", Vector3.Angle(Flat(pawn.Facing), way), "0")
+                .V("pos", pawn.Hips.position).End();
             wsTarget = x;
             wsWhy = why;
             wsSince = T;
@@ -352,7 +390,7 @@ namespace ChessFight.BotPlay
                 // (one that stands there, it goes round to the inner side of; one on his way only if it is there already)
                 float most = x.Pawn.HorizontalSpeed < 1.2f && d < 2.6f ? 110f : 60f;
                 bool still = Ways.Course.Under(x.Pawn.Hips.position, out var on) && Mathf.Abs(on.y - x.Pawn.Hips.position.y) < .35f;
-                if (still && Ways.Course.BrinkAt(x.Pawn.Hips.position).At > EdgeNear || rng.NextDouble() > .35 + .6 * Mathf.Max(Malice, P.GrabLove)) continue;
+                if (still && Ways.Course.BrinkAt(x.Pawn.Hips.position).At > EdgeNear || rng.NextDouble() > (.35 + .6 * Mathf.Max(Malice, P.GrabLove)) * P.G(Gene.Edge)) continue;
                 var brink = Ways.Course.EdgeNow(x.Pawn.Hips.position, EdgeNear);
                 if (brink.At > EdgeNear || Vector3.Angle(q, brink.Way) > most) continue;
                 if (!world.Claim(this, x, T, T + 3.0)) continue;
@@ -488,10 +526,12 @@ namespace ChessFight.BotPlay
                     if (q.sqrMagnitude > 25f || w.sqrMagnitude < 9f || Mathf.Abs(o.Pawn.Hips.position.y - me.y) > 1.5f) continue;
                     var rel = w - v;
                     float t = Vector3.Dot(q, rel) / Mathf.Max(1f, rel.sqrMagnitude);
-                    if (t < .1f || t > .75f || (q - rel * t).sqrMagnitude > .64f) continue;
+                    if (t < .1f || t > .75f || (q - rel * t).sqrMagnitude > .64f * P.G(Gene.DodgeNear) * P.G(Gene.DodgeNear)) continue;
                     if (evadeSeen.TryGetValue(o, out double seen) && T - seen < 1.2) continue;
                     evadeSeen[o] = T;
-                    if (rng.NextDouble() > Mathf.Min(.85f, P.Dodge * 1.7f)) continue;
+                    bool minds = rng.NextDouble() <= Mathf.Min(.85f, P.Dodge * 1.7f * P.G(Gene.Dodge));
+                    world.Line("way_incoming")?.S("bot", Name).S("on", o.Name).B("minds", minds).F("in", t, "0.##").F("by", (q - rel * t).magnitude, "0.##").F("up", o.Pawn.Hips.position.y - me.y, "0.##").F("fast", rel.magnitude, "0.#").F("own", v.magnitude, "0.#").B("floor", pawn.Grounded).End();
+                    if (!minds) continue;
                     evadeAt = T + P.Reaction * (.4 + .4 * rng.NextDouble());
                     evadeFrom = o;
                     break;
@@ -501,15 +541,23 @@ namespace ChessFight.BotPlay
             if (T < evadeAt) return false;
             evadeAt = -1;
             var x = evadeFrom;
-            if (x == null || x.Pawn == null || x.Pawn.Hips == null || !x.Pawn.Diving || !pawn.Grounded || Ways.Tied(T) != 0) return false;
+            if (x == null || x.Pawn == null || x.Pawn.Hips == null) return false;
+            if (!x.Pawn.Diving || !pawn.Grounded || Ways.Tied(T) != 0)
+            {
+                world.Line("way_noevade")?.S("bot", Name).S("on", x.Name).S("why", !x.Pawn.Diving ? "over" : !pawn.Grounded ? "air" : "tied" + Ways.Tied(T)).F("d", WsDist(x), "0.##").End();
+                return false;
+            }
             Evades++;
-            if (x.Pawn.Hips.position.y - me.y < .3f && EdgeRoom(pawn)) { evadeJump = true; EvadeJumps++; return false; }
+            // (over it, also when it is higher than itself just now: it has come down by the time it is there. Of 2041 dives that came at a
+            // bot, 12-25, 13 % of those jumped over floored it, 17 % of those stepped aside from, 24 % of the rest.)
+            if (x.Pawn.Hips.position.y - me.y < 1.2f * P.G(Gene.DodgeHigh) && EdgeRoom(pawn)) { evadeJump = true; EvadeJumps++; world.Line("way_evade")?.S("bot", Name).S("on", x.Name).S("how", "jump").F("up", x.Pawn.Hips.position.y - me.y, "0.##").F("d", WsDist(x), "0.##").End(); return false; }
             // (it comes from above: aside, to the hand it is on already)
             var come = Flat(x.Pawn.Hips.linearVelocity).normalized;
             var side = Vector3.Cross(Vector3.up, come);
             if (Vector3.Dot(me - x.Pawn.Hips.position, side) < 0f) side = -side;
             Ways.Track(pawn, T);
-            if (!Ways.ShortClear(me, side, 1.3f, T, .5)) return false;
+            if (!Ways.ShortClear(me, side, 1.3f, T, .5)) { world.Line("way_noevade")?.S("bot", Name).S("on", x.Name).S("why", "no_room").End(); return false; }
+            world.Line("way_evade")?.S("bot", Name).S("on", x.Name).S("how", "side").F("up", x.Pawn.Hips.position.y - me.y, "0.##").F("d", WsDist(x), "0.##").End();
             evadeWay = side;
             evadeTill = T + .3;
             Intent = "다이빙 피하기";

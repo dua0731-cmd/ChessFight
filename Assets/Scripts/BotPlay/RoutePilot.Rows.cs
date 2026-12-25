@@ -88,9 +88,9 @@ namespace ChessFight.BotPlay
             float along = Mathf.Min(3.7f, Vector3.Dot(Flat(vel), fly));
             if (along < v * HopTurn || !HopFlies(fly, along, false, T, false, out var end, out _, out _)) return true;
             float len = Flat(end - hips).magnitude;
-            if (!HopFree(fly, len, T)) return true;
+            if (!HopFree(fly, len, true, T)) return true;
             TellRow("dive", r, p, T);
-            HopGo(ref input, fly, len, false, T, ref dived, ref jumped);
+            HopGo(ref input, fly, end, false, T, ref dived, ref jumped);
             return true;
         }
     }
