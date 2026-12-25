@@ -26,11 +26,11 @@ namespace ChessFight.BotPlay
     //  ask      BotEyes.Query.cs: Overlap, FloorAt, InZone, Carry, Near.
     public sealed partial class BotEyes
     {
-        public enum Kind { Obstacle, Motion, Body, Transform, Dynamic, Shuttle }
+        public enum Kind { Obstacle, Motion, Body, Transform, Dynamic, Shuttle, Plank, Knight }
 
         public static string KindName(Kind k) =>
             k == Kind.Obstacle ? "exact_obstacle" : k == Kind.Motion ? "exact_motion" : k == Kind.Body ? "watched_body"
-            : k == Kind.Transform ? "watched_transform" : k == Kind.Shuttle ? "exact_shuttle" : "watched_dynamic";
+            : k == Kind.Transform ? "watched_transform" : k == Kind.Shuttle ? "exact_shuttle" : k == Kind.Plank ? "reckoned_plank" : k == Kind.Knight ? "ridden_knight" : "watched_dynamic";
 
         // The two Obstacle types whose Evaluate changes their own state (reports/eyes_step1.md, the Evaluate audit).
         static readonly HashSet<string> UnsafeEvaluate = new HashSet<string> { "RoamingCarriage", "TimedGate" };
@@ -64,6 +64,14 @@ namespace ChessFight.BotPlay
             public Obstacle Obs;
             public ObstacleMotion Motion;
             internal LibraryShuttleDriver Shuttle;   // (R1152: the war room's carriage, where the prepared ways ride it)
+            internal SeesawPlank See;        // (the gallery's seesaw: BotEyes.Plank.cs)
+            internal Func<double, float> Told;
+            internal float[] Ahead;
+            internal double AheadAt;
+            internal TrainingKnight Knight;  // (the stables' knights: BotEyes.Knights.cs)
+            internal List<Leap> Rode;
+            internal double Went = double.NegativeInfinity, WentAsked = double.NegativeInfinity;
+            internal int WentTo = -1;
             public float Phase;
             public Shape[] Shapes = new Shape[0];
             internal Shape[] BoundOf;        // (the shapes ShapeReach was measured for)
@@ -76,7 +84,8 @@ namespace ChessFight.BotPlay
             public bool Active, Present = true, Near, Dead, Stationary, Prepared;
             public Vector3 BaseP;
             public Quaternion BaseR;
-            public bool Exact => K == Kind.Obstacle || K == Kind.Motion || K == Kind.Shuttle;
+            public bool Exact => K == Kind.Obstacle || K == Kind.Motion || K == Kind.Shuttle || K == Kind.Plank || K == Kind.Knight;
+            public bool Tips => K == Kind.Plank;   // (it answers to whoever is on it: known for some seconds only)
             // poses asked for, at 0.05 s steps (a direct-mapped cache)
             internal long[] CQ;
             internal int[] CV;
@@ -134,7 +143,7 @@ namespace ChessFight.BotPlay
             var taken = new HashSet<int>();
             foreach (var o in round.GetComponentsInChildren<Obstacle>(true))
             {
-                if (o == null || Pawnish(o.transform)) continue;
+                if (o == null || Pawnish(o.transform) || Knight(o, taken)) continue;
                 var body = o.GetComponent<Rigidbody>();
                 string type = o.GetType().Name;
                 bool exact = obsEvalMI != null && phaseFI != null && !UnsafeEvaluate.Contains(type);
@@ -154,6 +163,7 @@ namespace ChessFight.BotPlay
                 Activate(m);
             }
             if (RouteBook.Rides) Shuttles(taken);   // (BotEyes.Route.cs)
+            Planks(taken);                          // (BotEyes.Plank.cs)
             foreach (int id in taken) bodiesSeen.Add(id);
             // water and kill volumes: where a ride ends (a boat sinking at its tunnel)
             foreach (var w in round.GetComponentsInChildren<WaterZone>(true))
@@ -246,7 +256,7 @@ namespace ChessFight.BotPlay
                 {
                     if (c == null || c.isTrigger || m.K != Kind.Shuttle && c.GetComponentInParent<Rigidbody>(true) != m.Body) continue;
                     if (!ShapeOf(c, rootP, inv, out var s)) continue;
-                    list.Add(s);
+                    if (m.K != Kind.Plank || !OnPlank(c)) list.Add(s);
                     m.Colliders.Add(c.GetInstanceID());
                 }
             m.Shapes = list.ToArray();
@@ -397,6 +407,7 @@ namespace ChessFight.BotPlay
                 }
                 for (int i = 1; i <= 240; i++) Grow(m, Exact(m, now + 10.0 + i * .25));
                 m.MaxSpeed = Mathf.Min(fastest, 30f);
+                if (m.Knight != null) RideOver(m);
             }
             catch (Exception e)
             {
@@ -484,6 +495,8 @@ namespace ChessFight.BotPlay
                 else InvokeObs(m.Obs, at, out p, out r);
                 return new Pose(p, r);
             }
+            if (m.See != null) return PlankAt(m, t);
+            if (m.Knight != null) return KnightAt(m, t, double.NaN);
             if (m.Shuttle != null) return m.Shuttle.CarriageAt(t, out var at3) ? new Pose(at3, m.BaseR) : new Pose(m.Root.position, m.Root.rotation);
             if (motionEval != null) return motionEval(m.Motion, t);
             args1[0] = t;
@@ -516,6 +529,8 @@ namespace ChessFight.BotPlay
                 m.CU = new float[CacheSize];
                 for (int k = 0; k < CacheSize; k++) m.CQ[k] = long.MinValue;
             }
+            if (m.See != null) Foresee(m);
+            if (m.Knight != null) Riding(m);
             int i = (int)(((q % CacheSize) + CacheSize) % CacheSize);
             if (m.CQ[i] == q && m.CV[i] == m.Version)
             {
@@ -791,7 +806,7 @@ namespace ChessFight.BotPlay
         {
             foreach (var m in Movers)
             {
-                if (m.Dead || !m.Present || !m.Near || m.Root == null) continue;
+                if (m.Dead || !m.Present || !m.Near || m.Root == null || m.See != null || m.Knight != null) continue;
                 if (m.Exact && now >= m.UntrustedUntil && m.Body != null)
                 {
                     var want = Exact(m, fixedNow);
@@ -933,7 +948,7 @@ namespace ChessFight.BotPlay
             int sections = round.Sections.Count;
             for (int si = -1; si < sections; si++)
             {
-                int[] kinds = new int[6];
+                int[] kinds = new int[Enum.GetValues(typeof(Kind)).Length];
                 int quiet = 0, quietStatics = 0, shapes = 0;
                 var types = new Dictionary<string, int>();
                 foreach (var m in Movers)
@@ -949,14 +964,14 @@ namespace ChessFight.BotPlay
                 if (si >= 0)
                     foreach (var s in statics)
                         if (s.C != null && SectionOf(s.C.transform) == si) quietStatics++;
-                if (si < 0 && kinds[0] + kinds[1] + kinds[2] + kinds[3] + kinds[4] + kinds[5] + quiet == 0) continue;
+                if (si < 0 && kinds[0] + kinds[1] + kinds[2] + kinds[3] + kinds[4] + kinds[5] + kinds[6] + kinds[7] + quiet == 0) continue;
                 var list = new List<KeyValuePair<string, int>>(types);
                 list.Sort((a, b) => b.Value != a.Value ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key));
                 var sb = new StringBuilder();
                 foreach (var kv in list) { if (sb.Length > 0) sb.Append(','); sb.Append(kv.Key).Append(':').Append(kv.Value); }
                 var s0 = si >= 0 ? round.Sections[si] : null;
                 world.Line("eyes_index")?.I("idx", si).S("id", s0 != null ? s0.Id : null).S("name", s0 != null ? s0.DisplayName : "outside")
-                     .I("exact_obstacle", kinds[0]).I("exact_motion", kinds[1] + kinds[5]).I("watched_body", kinds[2])
+                     .I("exact_obstacle", kinds[0]).I("exact_motion", kinds[1] + kinds[5] + kinds[6] + kinds[7]).I("watched_body", kinds[2])
                      .I("watched_transform", kinds[3]).I("watched_dynamic", kinds[4]).I("quiet_bodies", quiet)
                      .I("quiet_colliders", quietStatics).I("shapes", shapes).S("types", sb.ToString()).End();
             }

@@ -109,6 +109,7 @@ namespace ChessFight.BotPlay
         internal List<BotFilm.Actor> BenchActors()
         {
             var all = new List<BotFilm.Actor>();
+            BotFilm.Clock = () => RaceClock;
             foreach (var s in benchSeats)
             {
                 var k = s.Book;
@@ -117,9 +118,22 @@ namespace ChessFight.BotPlay
                     {
                         Name = s.Bot.Name, Pawn = s.Bot.Pawn, Far = () => k.Best * 10000f + k.BestAlong,
                         Through = () => pilotIdx < 0 || pilotIdx == round.Sections.Count - 1 ? k.Crown >= 0f : BenchThrough(k, pilotIdx),
+                        Does = () => BenchDeed(s.Host),
                     });
             }
             return all;
+        }
+
+        // (b: the hosted runner's, the one with a mind of its own)
+        BotFilm.Deed BenchDeed(Bot b)
+        {
+            if (b == null) return default;
+            if (benchRace is HostRace race && race.Runner != null)
+                foreach (var turn in race.Runner.skillTurns)
+                    if (turn.Owner == b && turn.Target != null && turn.AgainAt > 0f && RaceClock >= turn.AgainAt - .2f && RaceClock - turn.AgainAt < 1.4f) return new BotFilm.Deed { Weight = 3.5f, Other = turn.Target, What = "스킬" };
+            if (b.Smart == null) return default;
+            float w = b.Smart.Doing(out var other, out var what);
+            return new BotFilm.Deed { Weight = w, Other = other, What = what };
         }
 
         // The bench's end: its world log closed (taken off the world first - the frame's last lines go nowhere).
