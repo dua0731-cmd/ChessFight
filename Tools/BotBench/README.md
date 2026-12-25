@@ -28,6 +28,16 @@ python Tools/BotBench/run_bench.py --player work=<빌드>/ChessFight.exe --playe
 
 `stuck`은 자기 최고 기록보다 0.5 m도 더 못 나간 시간이 20초를 넘은 봇의 수다. 미니게임 방과 왕좌 단 위에서 서 있는 시간은 세지 않는다.
 
+## 빌드 없이 Unity에서 한 판 (R1178)
+
+빌드가 없는 PC에서는 에디터의 배치 모드로 같은 스위치를 쓴다. 판이 끝나면 `bench.json`을 쓰고 에디터가 스스로 닫힌다(`-quit`은 넣지 않는다). 열려 있는 에디터와 겹치지 않게 프로젝트 사본에서 돌린다.
+
+```
+Unity -batchmode -projectPath <사본> -executeMethod ChessFight.PawnRush.Editor.BotMatchRun.RunBatch -logFile <기록>
+      -botMatch pawnrush -botSeed 5012 -botTeamSize 6 -botBrain route -botHostBench 600 -botMaxMatchSeconds 1200
+      -botWayPartial -botRecord 0 -botOnlineSize -botFrame 60 -botHostBenchLog -botOut <폴더>
+```
+
 ## 영상으로 찍기 (R1152)
 
 `python run_bench.py --player work=...ChessFight.exe --out D:/bench/film --maps early_1-1 --seed 5001 --film`은 창을 띄우고 같은 시험을 게임 시간으로 돌리면서, 봇을 하나씩 뒤따라가는 카메라로 `<판 폴더>/film/f_00001.jpg`부터 1초에 30장씩 남긴다(선두, 가운데, 꼴찌를 11초씩 돌아가며. 누구를 언제 비췄는지는 `shots.txt`). 화면이 있는 PC가 필요하고, 느린 PC에서도 영상은 제 속도로 나온다. 소리는 나지 않는다.
