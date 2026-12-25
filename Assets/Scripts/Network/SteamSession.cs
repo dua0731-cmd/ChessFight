@@ -429,7 +429,9 @@ namespace ChessFight.Network
         //      straight) differ from v103's. No packet changed.
         // v105 (R1177, 2026-12-25): the stair hall's gallery has no rib at its mouth any more; the eagle's planner reads it.
         //      No packet changed.
-        public const string Protocol = "chessfight.dua0731.network.v105";
+        // v106 (R1131 (10), 2026-12-25): the fetching eagle always hovers right over its pawn's head (never beside it) and flies
+        //      there straight after 2.5 s with no way found. No packet changed.
+        public const string Protocol = "chessfight.dua0731.network.v106";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
