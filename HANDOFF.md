@@ -20,7 +20,7 @@
 | **R1098** | 2-2 왕실 시계탑 제작(같은 범위) — 12-14 시작 | — |
 | **R1111** | 새 맵 3-3 국왕 집무실의 **레벨 디자인 전부**(구조 안 · 장치 제안 · 설계서 · 회색 상자 · 지붕 블록 아웃 · 컨셉 아트 고르기 · 판정 손질) — 12-16 시작. 제작(모델링부터)은 시작하는 세션이 새 번호 하나를 받아 이 표에 올린다([시작 메모](ArtSource/PawnRush/KingsCabinetModels/PLAN.md)) | — |
 | **R1153** | 1-5 룩 성벽길 제작(컨셉부터) — 12-23 시작, dy가 맡음([계획](ArtSource/PawnRush/RookRampartModels/PLAN.md)) | R1151(작업 브랜치 `claude/project-thread-kmc770`의 첫 커밋 둘. 지금 그 번호는 독수리) |
-| **R1154** | 3-4 왕실 옷방 제작(컨셉부터) — 12-23 시작, dy가 맡음([계획](ArtSource/PawnRush/RoyalWardrobe/PLAN.md)) | — |
+| **R1154** | 3-4 왕실 옷방 제작(컨셉부터) — 12-23 시작, dy가 맡음. 만드는 곳은 `claude/project-thread-wgvtp0`이고 기록도 그 브랜치에 이어 적는다(12-24의 연습판은 `claude/project-thread-kmc770`의 커밋 `863b2d7f6`에 있다) | — |
 | **R1186** | 3-6 왕실 예배당 **전부**(제안 · 구조 · 장치 · 전체 디자인 · 임시 소리 · 봇 시험) — 12-21 시작, 12-25 main에 합침([지은 기록](Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md)) | R1131(작업 브랜치 `chapel-design`의 커밋 메시지는 이 번호 — main의 R1131은 독수리 구간 스킵) |
 
 그 맵의 다음 작업은 새 번호를 받지 않는다: 레벨 디자인을 고치면 R1060, 제작은 그 맵의 번호로, 그 번호의 기록(HANDOFF §0 · REQUIREMENTS · VALIDATION · HISTORY · 커밋 메시지 · 코드 주석)에 날짜와 함께 이어 적는다. 옛 기록의 머리말은 "R1060(옛 R1068)"처럼 바꿔 두었고, 지난 커밋 메시지 · 코드 주석 · 다른 문서 본문의 옛 번호(R1068 · R1094 등)는 그대로 두니 이 표로 찾는다. R1092 · R1093은 비운 번호. 새 번호는 새 맵이나 맵과 무관한 일에만 쓴다.
@@ -157,19 +157,6 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - 숫자는 `Core/GardenDrumRules.cs` 한 곳, 몸은 `GardenDrumDip` → [정원 §3-1](Docs/PawnRush/PAWN_RUSH_ROYAL_GARDEN.md)
 > - 점검: Core 358 · 모의 세션 255 통과, 컴파일 통과. PC의 Unity 사본에서 게임의 폰으로 자동 점검 통과: 빈 북 최대 8.4°, 폰이 옆에 서면 16°, 한가운데서 15초 버팀, 1 m 옆 4.8초 · 2 m 옆 1.6 ~ 3초에 빠짐, 때를 맞춰 뛰는 자동 주자는 6번 모두 건넘(평균 24초, 점프 54번에 추락 0). **사람이 건너 본 것도, 온라인과 봇도 아직 없다.** 북 밑면이 물 위로 떠 보이는 것은 전부터 있던 일로 그대로다. 볼 것은 [VALIDATION R1173](Docs/Network/VALIDATION.md).
 
-> **R1154 · 2026-12-24 · 3-4 왕실 옷방 그래픽 — B안(마호가니와 붉은 벨벳)으로 방 전체를 이어 본 연습판 (도구 · 문서 · Play에서만 도는 입히기 코드, 모델과 그림 파일은 커밋하지 않음, 회색 상자의 판정 · 배치 · 주기 그대로, 프로토콜 그대로, 작업 브랜치 `claude/project-thread-kmc770`, main 아님):** dy: "이거는 체스 왕궁의 왕이나 높은 사람들이 입는 옷들이 모여져 있는 그런 옷장이야", "옷방은 b로, 이 맵은 테스트만 먼저 해보게 트리포 말고 로컬로 3d 생성해서 진행해" → **12-24 11:45: "지금 하는 건 미리 연습하는 테스트라는 것만 알아도 실제 컨셉 아트는 더 예쁘게 뽑아가지고 더 예쁜 걸로 다시 하려고 그래. … 적당히 결과 얼추 볼 수 있을 정도만 하고 그만둬도 될 것 같아."**
-> - **정해진 것:** 왕궁의 진짜 의상실로 단정하고 화려하게. 웃기는 물건을 넣지 않는다. Tripo 크레딧을 쓰지 않는다. **진짜 옷방은 더 예쁜 시안을 새로 뽑아 다시 만든다**(dy가 말을 꺼내면 시작).
-> - **연습판:** 로컬 3D 27점(Codex 그림 한 장씩에서 TRELLIS.2 · Pixal3D)을 규칙으로 이어 벽 옷장 42칸, 발코니, 천장, 보석 상자, 샹들리에, 가위, 도는 옷걸이에 입힘. 3D가 없는 것(메이드 · 다리미 · 향수병 · 반지 · 왕홀 등)은 회색 상자 모양에 시안의 단색. 미리보기는 시안 B와 많이 닮음. → [PLAN 7절](ArtSource/PawnRush/RoyalWardrobe/PLAN.md)에 결과, 배운 점, 최종본의 차례
-> - **Unity Play 사진(12-24 13:03, dy의 PC):** 모델 644곳 모두 걸림, 컴파일 오류 0, 회색 상자보다 느리지 않음. 이 방의 맵 조명이 없어 그늘이 검음(회색 상자도 같음. 하늘빛만 왕궁 주방만큼 올리면 살아남). 벽장 위로 하늘이 비치던 틈은 찍은 뒤 도구에서 막음(미리보기가 뒷면을 그려 놓쳤던 것, 이제 구멍을 재는 검사가 있음). 이음매의 흰 점선은 최종본에서(PLAN 7.1). 연습은 여기서 끝
-> - **게임 쪽:** 입히기 코드 `RoyalWardrobeDressing.cs`와 사진 도구 `RoyalWardrobePlayShots.cs`는 12-26에 이 브랜치에서 뺌(커밋 `863b2d7f6`까지 있음): 진짜 옷방은 다른 브랜치에서 만드는 중이고, 이 브랜치는 성벽길만 main에 가져간다. 내보내기는 `ArtSource/PawnRush/RoyalWardrobe/join/unity.py`. **dy는 사진만 봄, 사용자 Unity 확인 전.**
-
-> **R1127 ⑥ 규칙 · 2026-12-24 · 카메라 실루엣: 스킬 밧줄 위의 파란 얼룩, 바짝 붙은 난간 뒤의 구멍 (코드 · 점검 도구 · 문서, 프로토콜 v94 그대로, 메인 기획자 카드 선택 "점검 통과하면 main에 올리기"로 main에 커밋(12-24), 사용자 Unity · Steam 미확인):** 12-22에 실루엣을 점검하다 AI가 찾은 두 흠.
-> - **난간 · 판자:** 폰이 바짝 붙은 얇은 것 뒤에서 실루엣에 구멍이 났다. → 코스 판정이 눈과 폰 사이에 걸려 있으면 폰에서 0.05 m(발밑 0.25 m) 넘게 앞의 것은 모두 가린 것으로 친다(그전에는 늘 0.25 m).
-> - **밧줄 · 사슬:** 스킬의 밧줄이나 사슬이 내 폰에 감기면 그 위에 파란 얼룩이 생겼다. → 표시 · 채움 · 테두리를 같은 거리로 당기고, 스킬 그림이 폰에 감겨 있는 동안만 그 거리를 0.4 m로 한다. 숫자와 까닭은 [CAMERA_FOLLOW 4-3](Docs/Player/CAMERA_FOLLOW.md), 코드는 `CameraSilhouette` · `CameraSight.Covered`, 스킬 그림의 자리는 `SkillInkKit`이 알린다(소드 파이트의 규칙 · 그림은 그대로).
-> - **PC 점검이 하나를 잡아 고침(12-24):** 첫 점검에서 38가지 중 연회장 한 자리(팀파니 연주자 단상 — 판정 없는 그림 속에 폰이 반쯤 묻힘)에 구멍. 밧줄 때문에 넣은 '폰 바로 앞 0.8 m만 친다'가 까닭이라, 밧줄이 감겼을 때만 쓰게 하고 전체를 다시 봤다.
-> - **남은 것:** 밧줄에 감긴 채 난간 · 판자에 바짝 붙으면 밧줄 위에도 칠해진다. 코스 판정은 하나도 안 걸리고 판정 없는 그림(커튼 등)만 폰 0.25 m 안에 붙어 있으면 그만큼 빈다(전과 같음). 폰이 그런 그림과 맞닿은 둘레에는 좁은 띠가 안 칠해진다.
-> - 점검: 리눅스 컴파일(오류 목록이 main과 같음), Core 357 · 모의 세션 255, 계산 시험 111가지 통과. PC의 Unity 사본에서 main에 올린 코드 그대로 마당과 코스 여섯 곳을 봄: PASS 40 · FAIL 0. **사람이 플레이한 것은 아니고 실제 스킬로는 안 봄.** 볼 것은 [VALIDATION R1127 ⑥](Docs/Network/VALIDATION.md) 12 · 13행.
-
 > **R1183 · 2026-12-24 ~ 25 · 핵 · 보안 점검: 받은 빌드, 코드, 깃허브 + 랜덤 매칭은 Steam 중계로만 (코드 · 시험 · 문서, 프로토콜 v94 그대로, 12-25 main에 푸시, 사용자 Unity · Steam 미확인):** 사용자 "지금 빌드 다운로드 중이고 받아지면 그 빌드로 우리 체스 파이트 핵, 보안 문제를 점검해줘 … 순위 조작이나 외부 프로그램을 다운 받아서 할 유저들 핵 대처 … 깃허브에서도 해킹 하는 해커들에 대해서 여러 방면으로 보안을 해줘", 이어서 "중계로 바꿔줘"
 > - **점검:** 12-24 main 빌드 파일(실행하지 않고 분석), 네트워크 · 전적 코드, 공개 깃허브 저장소를 공격자 여덟 역할로 나눠 찾고 다른 검토자가 다시 확인. 발견 · 고친 것 · 못 막는 것 · 출시 전 체크리스트 · 깃허브 설정은 모두 [SECURITY](Docs/Project/SECURITY.md).
 > - **고친 것(큰 것):** 한 판에 순위 패배를 수백 번 쌓기, 불가능한 승패, 게임을 끄고 전적을 지워 패배 없애기(순위 판이 시작되면 "나감"이 든 판수를 Steam에 먼저 올림), 시각을 속여 모두의 게임 멈추기, 파티 번호 노출, 돌아가기로 매칭 묶기, 퍼붓기, 이름 서식과 운영자 사칭, 실행 옵션과 F4, 저장된 전적을 고쳐 순위 올리기(봉인이 안 맞으면 Steam의 숫자로 되돌림), 랜덤 매칭 방의 코스 고정.
@@ -285,7 +272,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **R1127 카메라 실루엣(⑥)**: 국왕 집무실 · 초상화 회랑에서 본다. 스킬 밧줄 · 사슬에 감겼을 때와 난간에 바짝 붙었을 때도([VALIDATION R1127 ⑥](Docs/Network/VALIDATION.md) 12 · 13행). 안 보이면 콘솔의 `[CameraSilhouette]` 줄, 그다음 `Tools/Run-CameraSilhouette.ps1`(실루엣을 고친 뒤에도 돌린다).
 - **R1131 독수리 구간 스킵**: 사용자가 코스 시험 F6으로 데리러 오기 · 머리 위 잡기 · 벽 부수기를 타 보고 피드백([VALIDATION R1131 (8) ~ (13)](Docs/Network/VALIDATION.md)). PC 배치 점검은 `Tools/Run-CourseEagle.ps1`(원격 세션, 19차까지 봄, v110은 20차 전). 남은 것은 [설계 §10](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 끝(서재의 한 다리, 읽기 꺼진 모델은 안 잘림, 부수는 프레임). 12-26 main에 합침(R1188).
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
-- **main 밖에 남은 dy 쪽 브랜치**(dy가 넣자고 하고 승규 님이 확인한 뒤에 합친다): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`(12-26 새벽에 main `e080e9086`까지 받아 둠. 성벽길은 dy가 모습을 "일단 이걸로 괜찮은 것 같아", 직접 뛰어 본 뒤 박승규 님 확인). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
+- **main 밖에 남은 dy 쪽 브랜치**(dy가 넣자고 하고 승규 님이 확인한 뒤에 합친다): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 그래픽 R1153 `claude/project-thread-kmc770`(12-26 새벽에 main `e080e9086`까지 받아 둠. 성벽길은 dy가 모습을 "일단 이걸로 괜찮은 것 같아", 직접 뛰어 본 뒤 박승규 님 확인), 옷방 그래픽 R1154 `claude/project-thread-wgvtp0`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
 - **R1177 대계단**: 대계단을 달려 보고 왼쪽 우회로의 길이와 난이도, 천장의 밝기를 정한다. 길이는 `StairHallVault.Wall`의 서쪽 끝(-6), 낙하는 `ChandelierSchedule.Landing()`. 이 값을 바꾸면 봇 길(`detour_routes.py`)과 프로토콜도 함께.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
@@ -322,7 +309,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 2-2 초상화 회랑(R1083) | 소리까지 끝. [`PLAN.md`](ArtSource/PawnRush/PortraitGalleryModels/PLAN.md) |
 | 2-5 왕궁 주방(R1097) | 정할 것: 칼 든 요리사의 팔, 그릇장 동쪽 선반, 큰 구리 솥 무늬, 귀로 고를 신호음 A5 ~ A8([소리 문서](Docs/PawnRush/PAWN_RUSH_ROYAL_KITCHEN_SFX.md)). 남은 제작은 [`PLAN.md` 7절](ArtSource/PawnRush/RoyalKitchenModels/PLAN.md) |
 | 3-3 국왕 집무실(R1111 · R1126) | 3-1의 확인이 끝난 뒤 모델링([시작 메모](ArtSource/PawnRush/KingsCabinetModels/PLAN.md), 제작 R 번호를 새로 받음). 메모는 구조 A 기준이라 새 구조에 맞춰야 함 |
-| 왕실 옷방 | 그래픽(R1154)은 연습판까지. 진짜는 dy가 말할 때 새 시안부터([PLAN §6](ArtSource/PawnRush/RoyalWardrobe/PLAN.md)). 회색 상자는 사용자가 보고 고칠 것과 정할 것(전체 길이, 두 길의 균형, 옷장 지붕 문의 경첩 쪽, 올라타는 곳의 튕김 때문에 **공용 폰 코드를 고칠지** — 설계서 §32.3)은 [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_DESIGN_v0.2.md) §28 ~ §35. 큰 상자의 순간이동 · 반지와 왕관의 밀어냄이 온라인에서 한 번씩 같게 일어나는지 확인 |
+| 왕실 옷방 | 사용자가 보고 고칠 것과 정할 것(전체 길이, 두 길의 균형, 옷장 지붕 문의 경첩 쪽, 올라타는 곳의 튕김 때문에 **공용 폰 코드를 고칠지** — 설계서 §32.3)은 [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_DESIGN_v0.2.md) §28 ~ §35. 큰 상자의 순간이동 · 반지와 왕관의 밀어냄이 온라인에서 한 번씩 같게 일어나는지 확인 |
 | 3-6 왕실 예배당(R1186) | 사용자가 v9(물벽 · 거꾸로 도는 소용돌이)를 해 본 말씀을 기다림. 정할 것: 판(`prefabs`)에 넣을지, 임시 합성음을 바꿀지([오디오 §22](Docs/PawnRush/PAWN_RUSH_AUDIO.md)). 더 쉽게 하려면 `RoyalChapelRules.Font`의 `WallIn`을 바깥으로 줄이거나 `WhirlShort` · `WhirlLong`을 늘린다 |
 | 왕실 금고실(R958) | 밸런스는 사용자가 정함: 경비원 `RoyalVaultRules.Guard*`, 길이 `GemPhase` · `BridgeSlot`([문서 §12](Docs/PawnRush/PAWN_RUSH_ROYAL_VAULT.md)) |
 | 대연회장 | **R1176의 새 입구 · 들보 · 파이프 칸막이를 사용자가 Unity에서 본다(자동 점검은 12-25에 함).** 큰 북에서 뷔페로 짧게 떨어지는 일과 쉬운 길 검사 셋(P26 · P28 · P29)이 남아 있다. 새 조명 브랜치 `8ltvj4`를 합칠 때 `GfxMapLights.cs`(입구 등)와 `GrandBanquetHallDressing.Hall.cs`가 겹치고, 그 조명은 옛 입구(x 0) 기준이다. 들어가는 복도에서 홀의 꾸미지 않은 바깥벽이 보임: 복도에 지붕을 씌울지, 정면을 모델링할지(R960). 사본 Unity의 `Tools/Run-GrandBanquetHall.ps1`은 R1027 · R1045 · R1059 뒤로 안 돌림 |
@@ -505,7 +492,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 3-1 왕의 서재 · 거인 체스 | [GIANT_CHESS_ONLINE](Docs/PawnRush/GIANT_CHESS_ONLINE.md) → [구조](Docs/PawnRush/ROYAL_LIBRARY_STRUCTURE.md) | `RoyalLibrary*` · Core `GiantChessReplay` · `GiantChessCourse` |
 | 3-2 왕실 천문대 | [구조안 v0.3](Docs/PawnRush/PAWN_RUSH_ROYAL_OBSERVATORY_STRUCTURE_v0.3.md) · [장애물 여덟 종](Docs/PawnRush/PAWN_RUSH_ROYAL_OBSERVATORY_OBSTACLES_v0.1.md) | `RoyalObservatory*` · `StarPetal` · `MeteorShower` · `SolarFlare` |
 | 3-3 왕실 금고실 | [금고실](Docs/PawnRush/PAWN_RUSH_ROYAL_VAULT.md) → [제작 명세 v6](Docs/PawnRush/PAWN_RUSH_ROYAL_VAULT_SPEC_v6.md) | Core `RoyalVaultRules*` · `RoyalVault*` · `Vault*` · `Tools/Run-RoyalVault.ps1` |
-| 3-4 왕실 옷방 | [설계 v0.2](Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_DESIGN_v0.2.md)(지금 배치는 §28 ~ §35) · [그래픽 `PLAN.md`](ArtSource/PawnRush/RoyalWardrobe/PLAN.md) | Core `RoyalWardrobeRules*` · `RoyalWardrobe*` · `Wardrobe*` · `Tools/Run-RoyalWardrobe.ps1` · `Tools/Run-WardrobeCopy.ps1`(봇) |
+| 3-4 왕실 옷방 | [설계 v0.2](Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_DESIGN_v0.2.md)(지금 배치는 §28 ~ §35) | Core `RoyalWardrobeRules*` · `RoyalWardrobe*` · `Wardrobe*` · `Tools/Run-RoyalWardrobe.ps1` · `Tools/Run-WardrobeCopy.ps1`(봇) |
 | 국왕 집무실(기획 번호 3-3, 프리팹 `Late_3-5`) | [설계서](Docs/PawnRush/PAWN_RUSH_KINGS_CABINET_DESIGN_v0.1.md)(맨 위 절 = R1126 안 A) · [개편 기획안](Docs/PawnRush/PAWN_RUSH_KINGS_CABINET_REDESIGN_PROPOSAL.md) · [모델링 메모](ArtSource/PawnRush/KingsCabinetModels/PLAN.md) | `KingsCabinetHall*` · `KingsCabinetBuilder*` · `Tools/Run-KingsCabinet.ps1` |
 | 3-6 왕실 예배당 | [지은 기록](Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md)(맨 위 절 = v9) · [제안서](Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md) | Core `RoyalChapelRules*` · `RoyalChapel*` · `Chapel*` · `Tools/Run-RoyalChapel.ps1`(`-What ValidateEdit` · `Validate` · `Bots` · `Walls` …) |
 

@@ -150,7 +150,7 @@
    | `GfxShots.cs`, `PawnRushCameraClip.cs` | 편집기 도구에 스위치가 늘었다 | 게임에 들어가지 않는다 |
    | 새 편집기 도구 `BotRunFilm.cs`, `CourseOpen.cs`, `GfxTrials.cs`, `YardLookShots.cs`, 빌드 사진 도구 `Tools/BuildLook/` | 봇이 달리는 영상, 코스 하나 열기, 그래픽 견주기 | 게임에 들어가지 않는다 |
 
-   박승규 님의 룩 성벽길 코드에서는 `RookRampartBuilder.cs`에 입히기, 카메라 벽, 소리를 붙이는 세 줄(Play에서만), `RookRampartBuilder.Devices.cs`와 `RookRampartMovers.cs`에 룩 크레인의 사슬 자리, 떨어뜨린 순간을 알리는 이벤트 셋(소리가 듣는다), 연습 룩의 바닥 줄에 다른 재질을 주는 함수가 들어갔다. 옷방의 코드는 바뀐 것이 없다: 연습판(R1154)을 입히던 코드는 진짜 옷방이 다른 브랜치에서 만들어지므로 12-26에 뺐다(커밋 `863b2d7f6`까지 있음). 연습판의 도구와 기록(`ArtSource/PawnRush/RoyalWardrobe/`)은 아직 이 브랜치에 있고 게임에 들어가지 않는다.
+   박승규 님의 룩 성벽길 코드에서는 `RookRampartBuilder.cs`에 입히기, 카메라 벽, 소리를 붙이는 세 줄(Play에서만), `RookRampartBuilder.Devices.cs`와 `RookRampartMovers.cs`에 룩 크레인의 사슬 자리, 떨어뜨린 순간을 알리는 이벤트 셋(소리가 듣는다), 연습 룩의 바닥 줄에 다른 재질을 주는 함수가 들어갔다. 옷방은 바뀐 것이 없다: 이 브랜치에서 하던 연습판(R1154)의 코드, 도구, 기록은 진짜 옷방을 만드는 브랜치 `claude/project-thread-wgvtp0`로 옮기고 12-26에 모두 뺐다(커밋 `863b2d7f6`까지 있음).
 
 ## 8. 도구
 
