@@ -1052,6 +1052,7 @@ namespace ChessFight.PawnRush.Editor
                         foreach (var body in riderGo.GetComponentsInChildren<Rigidbody>(true)) body.gameObject.AddComponent<Ear>();
                         riderHits = 0; riderBumped.Clear();
                         fetchGrabGap = "-"; fetchLastGap = "-"; wallBefore = false; wallShots = 0; fetchDrop = 0f;
+                        fetchLastWatch = -1; fetchStraightSec = 0; fetchStraightTimes = 0; fetchStraightNow = false; fetchPassedSec.Clear();
                         breachTrialStart = breachComp != null ? breachComp.Holes : 0;
                         fetchPhase = 1;
                         return false;
@@ -1079,7 +1080,7 @@ namespace ChessFight.PawnRush.Editor
                         if (fetchArrived >= 0) { fetchPhase = 2; fetchHoldAt = ObstacleClock.Now; return false; }
                         if (ObstacleClock.Now - fetchAt > 30.0)
                         {
-                            Check(tag + " its eagle came over it", false, $"not over it after 30 s ({(flights.HasEagle(rider) ? "its eagle at " + Vs(section.transform.InverseTransformPoint(flights.EagleAt(rider, out _, out _))) : "no eagle: " + NoEagleWhy())}), {Dropped()}; {Passed()}; the way it came: {string.Join(" ", fetchPath)}; " + FetchFrames());
+                            Check(tag + " its eagle came over it", false, $"not over it after 30 s ({(flights.HasEagle(rider) ? "its eagle at " + Vs(section.transform.InverseTransformPoint(flights.EagleAt(rider, out _, out _))) : "no eagle: " + NoEagleWhy())}), {Dropped()}; {Straights()}; {Passed()}; the way it came: {string.Join(" ", fetchPath)}; " + FetchFrames());
                             fetchPhase = 4;
                         }
                         return false;
@@ -1093,7 +1094,7 @@ namespace ChessFight.PawnRush.Editor
                             fetchGrabs++; fetchTries++;
                             fetchGrabGap = fetchLastGap;
                             Check(tag + " fetched and taken", true, $"over it {F(fetchArrived - fetchAt)} s after it was put down, a leg taken {F(ObstacleClock.Now - fetchHoldAt)} s after it held the grab button; " +
-                                  $"brushing drawn models while it came {F(v1[0])} s; {fetchArriveNote}; just before the leg was taken {fetchGrabGap}; holes broken while it came {(breachComp != null ? breachComp.Holes - breachTrialStart : 0)}; {Dropped()}; {Passed()}; " + FetchFrames());
+                                  $"brushing drawn models while it came {F(v1[0])} s; {fetchArriveNote}; just before the leg was taken {fetchGrabGap}; holes broken while it came {(breachComp != null ? breachComp.Holes - breachTrialStart : 0)}; {Dropped()}; {Straights()}; {Passed()}; " + FetchFrames());
                             // (PC check 17) in the gallery's wall: carried on out (is the pawn lost on the way out?)
                             if (IsWall(spot.kind)) { riderHits = 0; riderBumped.Clear(); fetchCarryTau = 0f; fetchCarryTotal = flights.RideSeconds(rider); fetchPhase = 3; }
                             else fetchPhase = 4;
@@ -1253,6 +1254,21 @@ namespace ChessFight.PawnRush.Editor
         static string WallTag() => $"_wall{Array.IndexOf(WallKinds, fetchSpots[fetchSpot].kind) + 1}{(fetchTry == 0 ? "stand" : "walk")}";
         static string fetchGrabGap = "-", fetchLastGap = "-";
         static float fetchDrop;
+        static double fetchLastWatch = -1, fetchStraightSec;
+        static int fetchStraightTimes;
+        static bool fetchStraightNow;
+        static readonly Dictionary<string, double> fetchPassedSec = new Dictionary<string, double>();
+        static string Straights() => $"flying straight to it {fetchStraightTimes} times, {F(fetchStraightSec)} s";
+        static object MyEagle()
+        {
+            if (!(typeof(CourseEagleFlights).GetField("eagles", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(flights) is System.Collections.IList list)) return null;
+            foreach (var e in list)
+            {
+                var t = e.GetType();
+                if (ReferenceEquals(t.GetField("carry").GetValue(e), rider) && !(bool)t.GetField("done").GetValue(e)) return e;
+            }
+            return null;
+        }
         static string Dropped() => $"the pawn at most {F(Mathf.Max(0f, fetchDrop))} m below where it was put{(fetchDrop > 2f ? " (FELL)" : "")}";
         static bool wallBefore;
         static int wallShots, breachTrialStart;
@@ -1447,7 +1463,20 @@ namespace ChessFight.PawnRush.Editor
         {
             // (PC check 18) the pawn fallen below the floor it was put on (a floor broken under it?)
             if (rider != null && fetchArrived < 0) fetchDrop = Mathf.Max(fetchDrop, spot.floor.y + .9f - rider.HipsPosition.y);
+            double wdt = fetchLastWatch < 0 ? 0 : ObstacleClock.Now - fetchLastWatch;
+            fetchLastWatch = ObstacleClock.Now;
             if (!flights.HasEagle(rider)) return;
+            // (PC check 19) flying straight to the pawn: (straight or cramped) with a place over it and no line found
+            var me = MyEagle();
+            if (me != null && fetchArrived < 0)
+            {
+                var et = me.GetType();
+                bool Fb(string n) => et.GetField(n) is FieldInfo fi && (bool)fi.GetValue(me);
+                bool st = (Fb("straight") || Fb("cramped")) && Fb("wantOk") && !Fb("aimOk");
+                if (st && !fetchStraightNow) fetchStraightTimes++;
+                if (st) fetchStraightSec += wdt;
+                fetchStraightNow = st;
+            }
             Vector3 e = flights.EagleAt(rider, out _, out _);
             double t = ObstacleClock.Now - fetchAt;
             if (t >= fetchNextPath) { fetchPath.Add($"{F((float)t)}s{Vs(section.transform.InverseTransformPoint(e))}"); fetchNextPath = Math.Floor(t) + 1.0; }
@@ -1463,6 +1492,7 @@ namespace ChessFight.PawnRush.Editor
                 if (c == null || (riderGo != null && c.transform.IsChildOf(riderGo.transform)) || c.GetComponentInParent<CourseEagleBird>() != null) continue;
                 string name = ShortName(c.transform);
                 fetchPassed[name] = fetchPassed.TryGetValue(name, out int k) ? k + 1 : 1;
+                fetchPassedSec[name] = (fetchPassedSec.TryGetValue(name, out double ks) ? ks : 0) + wdt;
             }
         }
 
@@ -1478,7 +1508,7 @@ namespace ChessFight.PawnRush.Editor
             if (fetchPassed.Count == 0) return "the game's colliders its body went through: none";
             var list = new List<KeyValuePair<string, int>>(fetchPassed);
             list.Sort((x, y) => y.Value.CompareTo(x.Value));
-            var top = list.GetRange(0, Math.Min(5, list.Count)).ConvertAll(kv => $"{kv.Key} ({kv.Value} updates)");
+            var top = list.GetRange(0, Math.Min(5, list.Count)).ConvertAll(kv => $"{kv.Key} ({kv.Value} updates, {F(fetchPassedSec.TryGetValue(kv.Key, out double s) ? s : 0)} s)");
             return "the game's colliders its body went through: " + string.Join(", ", top);
         }
 
