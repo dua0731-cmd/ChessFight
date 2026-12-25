@@ -164,7 +164,7 @@ namespace ChessFight.RagdollLab
             prints.AddWhite(floor, toes, wide, far, Mathf.Lerp(0.4f, 0.95f, t.carries), now);
             if (t.carries > 1f - 1.5f / CarriedOut) Stick(t.pawn.skin, at + toes * (far * 0.45f) + Vector3.up * 0.06f, Vector3.down - toes * 0.4f, 0.62f);
             if (Random.value < t.carries) Crumbs(floor + Vector3.up * 0.04f, going * 0.25f + Vector3.up * 0.6f, 1, 0.4f, 0.35f);
-            t.carries = Mathf.Max(0f, t.carries - 1f / CarriedOut);
+            t.carries = t.carries > 1.01f / CarriedOut ? t.carries - 1f / CarriedOut : 0f;
         }
 
         // Both feet at once, out of a fall.
