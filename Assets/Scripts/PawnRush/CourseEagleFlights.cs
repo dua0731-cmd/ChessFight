@@ -68,7 +68,7 @@ namespace ChessFight.PawnRush
         /// <summary>How far under a roof the eagle's middle hovers where there is no room over its pawn (m).</summary>
         const float CramRoof = .6f;
         /// <summary>(12-25) How long it looks for a way to its pawn, near it, before it flies there straight (s).</summary>
-        const float FetchPatience = 2.5f;
+        const float FetchPatience = 2.5f, FetchPatienceLong = 8f;
         /// <summary>Over its pawn's head within this, flat and up (m): there.</summary>
         const float Arrive = .5f;
         /// <summary>Farther off its way than this, it is on its own way to its pawn already (m).</summary>
@@ -435,9 +435,13 @@ namespace ChessFight.PawnRush
                 else if (e.wantOk)
                 {
                     // (12-25, the user: "독수리가 내 캐릭터 위치로 정확히 안 와") no way found to it soon: straight there
-                    if (e.path != null) e.waitSince = -1f;
-                    else if (e.waitSince < 0f) e.waitSince = time;
-                    else if (time - e.waitSince > FetchPatience) e.straight = true;
+                    // (PC check 18: a pawn walking on the stair hall's lower floor - each way found was stale soon, and a way
+                    // found began the wait again: the eagle went back and forth for 30 s) a way found does not end the wait
+                    if (e.waitSince < 0f) e.waitSince = time;
+                    // (PC check 17: 2.5 s from the first look sent it straight before its search was through - down through
+                    // the floor over a pawn below, where a way in was found a moment later) after a search found nothing,
+                    // or if searching goes on and on
+                    else if (time - e.waitSince > (e.failed > 0 ? FetchPatience : FetchPatienceLong)) e.straight = true;
                     // the pawn gone on from where nothing was found: looked for afresh
                     if (e.failed > 0 && (e.want - e.failedAt).sqrMagnitude > FailedMoved * FailedMoved) e.failed = 0;
                     // (still looked for while it flies straight: a way found takes over)
@@ -454,7 +458,8 @@ namespace ChessFight.PawnRush
             float left = Mathf.Abs(goal - sMe) + offMe;
             // (12-25, PC check 15: by a pawn on a balcony, under eaves, in a narrow aisle the eagle stayed up on the way 30 s
             // and more) no way found to it, even through the drawn models: straight to it all the same
-            bool straight = (e.straight || e.cramped) && e.wantOk && !e.aimOk && e.path == null;
+            bool stale = e.path != null && (e.path[e.path.Count - 1] - e.want).sqrMagnitude > SearchStale * SearchStale;
+            bool straight = (e.straight || e.cramped) && e.wantOk && !e.aimOk && (e.path == null || stale);
             Vector3 aim = straight ? e.want : e.aim;
             // (PC check 16: an eagle off its way already - on a searched way, holding - with a line found to its pawn 21 m off
             // waited there: "near" only counted along the way)
@@ -477,10 +482,11 @@ namespace ChessFight.PawnRush
             }
             else if (e.wantOk && e.path != null)
             {
-                // Along the searched way, its end over the pawn.
+                // Along the searched way, its end over the pawn; at its end, on to the pawn if it is still there, else
+                // there till the next way (PC check 18: on straight from a stale end, into the stair hall's round wall).
                 e.arrived = e.holding = false;
                 target = PathAhead(e.path, e.pos, PathLead, out float rest);
-                if (rest < .5f) target = e.aimTrack ? new Vector3(hips.x, e.want.y, hips.z) : e.want;
+                if (rest < .5f && !stale) target = e.aimTrack ? new Vector3(hips.x, e.want.y, hips.z) : e.want;
                 float d = rest + Vector3.Distance(target, e.pos);
                 speed = Mathf.Min(FetchSpeed, Mathf.Sqrt(2f * FetchAccel * .6f * d), Mathf.Max(d, 1f) * 2.5f);
             }
@@ -827,16 +833,16 @@ namespace ChessFight.PawnRush
                     bool line = s >= 0f && e.run != null;
                     Vector3 p = line ? e.run.Path.At(s + k) : e.pos + dir * k;
                     Vector3 d = line ? e.run.Path.Dir(s + k) : dir;
-                    breach.Through(p + Vector3.up * BreachUp, p - Vector3.up * hang, BreachGirth, d);
+                    breach.Through(p + Vector3.up * BreachUp, p - Vector3.up * hang, BreachGirth, d, true);
                 }
                 foreach (var r in e.riders)
                     if (!Gone(r.carry)) BreakRider(r.carry.HipsPosition, e.bird.Talon(e.pos, r.left) - Vector3.up * HipsUnder);
             }
             else if (e.doing == Doing.Fetching)
             {
-                breach.Through(e.pos + Vector3.up * BreachUp, e.pos - Vector3.up * .3f, BreachGirth, dir);
+                breach.Through(e.pos + Vector3.up * BreachUp, e.pos - Vector3.up * .3f, BreachGirth, dir, false);
                 Vector3 ahead = e.pos + e.vel * .25f;
-                breach.Through(ahead + Vector3.up * BreachUp, ahead - Vector3.up * .3f, BreachGirth, dir);
+                breach.Through(ahead + Vector3.up * BreachUp, ahead - Vector3.up * .3f, BreachGirth, dir, false);
             }
         }
 
@@ -849,7 +855,7 @@ namespace ChessFight.PawnRush
             if (lag < RiderLag) return;
             pull /= lag;
             Vector3 at = hips + pull * .45f;
-            breach.Through(at + Vector3.up * .3f, at - Vector3.up * .1f, RiderGirth, pull);
+            breach.Through(at + Vector3.up * .3f, at - Vector3.up * .1f, RiderGirth, pull, true);
         }
 
         void Leave(Eagle e)
