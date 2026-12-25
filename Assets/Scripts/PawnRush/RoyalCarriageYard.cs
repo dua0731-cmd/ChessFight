@@ -153,18 +153,20 @@ namespace ChessFight.PawnRush
                      + "its other dock (a round there and back: twice all of it)")]
             public float craneDock = (float)SortingYardRules.CraneDock, craneRaise = (float)SortingYardRules.CraneRaise, craneSwing = (float)SortingYardRules.CraneSwing;
             [Tooltip("Push of a raft coming down onto someone (m/s), to the side they are on")]
-            public float cranePush = 4.5f;
+            public float raftPush = 4.5f;
             [Tooltip("Seconds a loft hoist's pallet sits at each end, and takes to move between them (a pair: one down while "
                      + "the other is up)")]
             public float hoistDown = 2.2f, hoistMove = 1.5f;
             [Tooltip("Push of a pallet coming down onto someone (m/s), out of its well")]
             public float hoistPush = 4.5f;
+            // New names (they were slam...): a PC whose Library holds the prefab with the old values keeps those for a field of
+            // the same name until the prefab is imported again (PITFALLS 202).
             [Tooltip("How far a heavy chest's wave runs from its centre (m): its red circle (CP3 stays outside it)")]
-            public float slamRadius = (float)SortingYardRules.BerthRadius;
+            public float berthRadius = (float)SortingYardRules.BerthRadius;
             [Tooltip("Seconds a heavy chest hangs still, is held over its gateway (circle bright), drops, lies in it and is hoisted: "
                      + "a round of 3.4 s, each gateway 0.4 of it behind the one to its west")]
-            public float slamCarry = (float)SortingYardRules.BerthCarry, slamHold = (float)SortingYardRules.BerthHold, slamFall = (float)SortingYardRules.BerthFall,
-                         slamSit = (float)SortingYardRules.BerthSit, slamHoist = (float)SortingYardRules.BerthHoist;
+            public float berthCarry = (float)SortingYardRules.BerthCarry, berthHold = (float)SortingYardRules.BerthHold, berthFall = (float)SortingYardRules.BerthFall,
+                         berthSit = (float)SortingYardRules.BerthSit, berthHoist = (float)SortingYardRules.BerthHoist;
             [Tooltip("Push straight out from the chest (m/s) and how long the wave keeps them down (s)")]
             public float shockPush = 4f, shockKnockdown = 1.3f;
         }

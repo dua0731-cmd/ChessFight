@@ -17,7 +17,7 @@ namespace ChessFight.Network
     // the ceiling and what comes from outside passes it.
     public static class StairHallVault
     {
-        public enum Kind { Stone, Web, Gold, Silver, Glass }
+        public enum Kind { Stone, Web, Gold, Silver, Glass, Crystal }
 
         public struct V3
         {
@@ -322,7 +322,7 @@ namespace ChessFight.Network
         }
 
         // The lower rooms' barrels: the skin, ribs at the bays' ends, one gold-framed panel a cell.
-        static void BuildLow(Set s, string name, Barrel b, double z0, double z1, int bays, double[] t, double width, double depth)
+        static void BuildLow(Set s, string name, Barrel b, double z0, double z1, int bays, double[] t, double width, double depth, bool first = true)
         {
             var skin = s.New("Hall ceiling " + name, Kind.Web, true);
             var ribs = s.New("Hall ceiling " + name + " ribs", Kind.Stone);
@@ -340,7 +340,7 @@ namespace ChessFight.Network
                 for (int c = 1; c + 1 < t.Length; c++) Purlin(ribs, gold, b, side, t[c], z0, z1, width * .5, depth * .5);
             }
             Purlin(ribs, gold, b, 1, 90, z0, z1, width * .7, depth * .8);
-            for (int k = 0; k <= bays; k++)
+            for (int k = first ? 0 : 1; k <= bays; k++)
                 Rib(ribs, gold, b, z0 + k * bay + (k == 0 ? width * .5 : k == bays ? -width * .5 : 0), width, depth, 20);
         }
 
@@ -404,7 +404,8 @@ namespace ChessFight.Network
         // The runout to the exit arch: walls with a glazed arch a bay behind the rails, under a low barrel.
         static void BuildRun(Set s)
         {
-            BuildLow(s, "gallery", Run, HighNorth, RunNorth, 4, new[] { 0.0, 45, 90 }, .5, .28);
+            // No rib at its mouth: the moulding round the arch frames it, and an eagle's wing tip brushed the rib.
+            BuildLow(s, "gallery", Run, HighNorth, RunNorth, 4, new[] { 0.0, 45, 90 }, .5, .28, false);
             var wall = s.New("Hall gallery walls", Kind.Stone);
             var gold = s.New("Hall gallery walls gilding", Kind.Gold);
             var glass = s.New("Hall gallery windows", Kind.Glass);
@@ -721,6 +722,7 @@ namespace ChessFight.Network
             stone.Quad(l0 + a, l0 + e, l1 + e, l1 + a, across * -1);
             stone.Quad(l1 + a, l1 + e, r1 + e, r1 + a, into);
             stone.Quad(r1 + a, r1 + e, r0 + e, r0 + a, across);
+            stone.Quad(l0 + a, l1 + a, r1 + a, r0 + a, new V3(0, 0, -1));   // its south end (at the gallery's mouth no rib covers it)
             V3 g = across * (width * .16), d = into * (depth + .06);
             gold.Quad(at - g + d + a, at - g + d + e, at + g + d + e, at + g + d + a, into);
         }
@@ -824,7 +826,7 @@ namespace ChessFight.Network
         static void Rubble(Set s)
         {
             var stone = s.New("Fallen chandelier rubble", Kind.Web);
-            var glass = s.New("Fallen chandelier crystals", Kind.Glass);
+            var glass = s.New("Fallen chandelier crystals", Kind.Crystal);
             var gold = s.New("Fallen chandelier splinters", Kind.Gold);
             var random = new Random(1177);
             double cx = (Podium[0] + Podium[1]) * .5, cz = (Podium[2] + Podium[3]) * .5, y = LandingFloor + ParapetHeight;
@@ -832,7 +834,8 @@ namespace ChessFight.Network
             {
                 double f = random.NextDouble() * 2 * Math.PI, k = Math.Sqrt(random.NextDouble()), reach = i < 90 ? 1.9 : 2.65;
                 var at = new V3(cx + Math.Cos(f) * k * reach, y, cz + Math.Sin(f) * k * reach);
-                double size = i < 90 ? .16 + .24 * random.NextDouble() * (1.25 - k) : .05 + .08 * random.NextDouble();
+                double pick = random.NextDouble();
+                double size = i < 90 ? .09 + .36 * pick * pick * (1.3 - k) : .05 + .08 * random.NextDouble();
                 Shard(i < 90 ? stone : i % 3 == 0 ? gold : glass, at, size, random);
             }
         }
@@ -844,7 +847,9 @@ namespace ChessFight.Network
             double turn = random.NextDouble() * Math.PI;
             V3 u = new V3(Math.Cos(turn), 0, Math.Sin(turn)), w = new V3(-Math.Sin(turn), 0, Math.Cos(turn)), up = new V3(0, 1, 0);
             V3 a = at + u * Near(size), b = at + w * Near(size * .8), c = at - u * Near(size), d = at - w * Near(size * .8);
-            V3 t0 = at + u * (size * .35) + up * Near(size * .75), t1 = at - u * (size * .3) + up * Near(size * .6);
+            // from flat slabs to blocks, broad on top, so that they do not read as pyramids
+            double tall = size * (.3 + .6 * random.NextDouble());
+            V3 t0 = at + u * (size * .7) + w * Near(size * .15) + up * Near(tall), t1 = at - u * (size * .6) - w * Near(size * .15) + up * Near(tall * .8);
             Action<V3, V3, V3, V3> Face = (i, j, k, l) => p.Quad(i, j, k, l, (i + j + k + l) * .25 - at);
             Face(a, b, t0, a); Face(b, c, t1, t0); Face(c, d, t1, c); Face(d, a, t0, t1);
         }

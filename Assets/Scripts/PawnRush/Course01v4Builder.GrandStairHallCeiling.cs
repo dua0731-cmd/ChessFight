@@ -17,7 +17,7 @@ namespace ChessFight.PawnRush
         //    as they were (GfxMapPlans), and the skylights and windows say where that light comes from.
         //  - The solid parts have mesh colliders that face into the hall (the eagles plan their way under them).
         const string CeilingName = "Hall ceiling (R1177)";
-        static Material ceilingWeb, ceilingGlass;
+        static Material ceilingWeb, ceilingGlass, wreckCrystal;
 
         public static void GrandStairHallCeiling(GrandStairHall hall)
         {
@@ -87,6 +87,15 @@ namespace ChessFight.PawnRush
                         LitMaterials.SetEmission(ceilingGlass, new Color(.74f, .84f, .96f) * .85f);
                     }
                     return ceilingGlass;
+                case StairHallVault.Kind.Crystal:
+                    if (wreckCrystal == null)
+                    {
+                        // Broken crystal in the podium's shade: unlit from within (the ceiling's panes glow, and as shards
+                        // they read as scraps of white paper).
+                        wreckCrystal = LitMaterials.NewLit(new Color(.50f, .57f, .64f), .8f);
+                        wreckCrystal.name = "Fallen chandelier crystal";
+                    }
+                    return wreckCrystal;
                 case StairHallVault.Kind.Web:
                     if (ceilingWeb == null)
                     {
