@@ -21,11 +21,13 @@ namespace ChessFight.Network
         // ------------------------------------------------------------------ the way's floors (GrandStairHallBuilder's; keep in step)
 
         // A floor of the spiral: from angle A to B rising YA to YB, In metres inside and Out outside its middle line (or to
-        // the wall), Thick deep.
+        // the wall), Thick deep. The model's goes PastA and PastB degrees on over its two ends (15 to 17 cm).
         public sealed class Deck
         {
             public string Name;
-            public double A, B, YA, YB, In, Out, Thick;
+            public double A, B, YA, YB, In, Out, Thick, PastA, PastB;
+            public double From => A - PastA;
+            public double To => B + PastB;
             public bool ToWall;
             public double Top(double phi) => YA + (YB - YA) * Math.Max(0, Math.Min(1, (phi - A) / (B - A)));
             public double Under(double phi) => Top(phi) - Thick;
@@ -34,16 +36,16 @@ namespace ChessFight.Network
             public double Outer(double phi) => ToWall ? 31 : StairHallEasyRules.SpiralRadius(phi) + Out + .02;
         }
 
-        public static readonly Deck Curving = new Deck { Name = "curving stair", A = 297, B = 372, YA = 8, YB = 10, In = 2.25, ToWall = true, Thick = 1.2 };
-        public static readonly Deck North = new Deck { Name = "north landing", A = 440, B = 482, YA = 11.5, YB = 11.5, In = 2.5, Out = 2.5, Thick = .6 };
+        public static readonly Deck Curving = new Deck { Name = "curving stair", A = 297, B = 372, YA = 8, YB = 10, In = 2.25, ToWall = true, Thick = 1.2, PastA = .32, PastB = .37 };
+        public static readonly Deck North = new Deck { Name = "north landing", A = 440, B = 482, YA = 11.5, YB = 11.5, In = 2.5, Out = 2.5, Thick = .6, PastA = .42, PastB = .46 };
         public static readonly Deck[] Dives =
         {
-            new Deck { Name = "dive landing 1", A = 500, B = 522, YA = 14, YB = 14, In = 1.5, Out = 1.5, Thick = .6 },
-            new Deck { Name = "dive landing 2", A = 533.1, B = 548, YA = 14, YB = 14, In = 1.5, Out = 1.5, Thick = .6 },
-            new Deck { Name = "dive landing 3", A = 560.3, B = 575, YA = 14, YB = 14, In = 1.5, Out = 1.5, Thick = .6 },
+            new Deck { Name = "dive landing 1", A = 500, B = 522, YA = 14, YB = 14, In = 1.5, Out = 1.5, Thick = .6, PastA = .45, PastB = .47 },
+            new Deck { Name = "dive landing 2", A = 533.1, B = 548, YA = 14, YB = 14, In = 1.5, Out = 1.5, Thick = .6, PastA = .49, PastB = .51 },
+            new Deck { Name = "dive landing 3", A = 560.3, B = 575, YA = 14, YB = 14, In = 1.5, Out = 1.5, Thick = .6, PastA = .53, PastB = .55 },
         };
-        public static readonly Deck Windy = new Deck { Name = "windy way", A = 575, B = 640, YA = 14, YB = 14.8, In = 1.5, Out = 1.5, Thick = .6 };
-        public static readonly Deck Last = new Deck { Name = "last stair", A = 640, B = 717, YA = 14.8, YB = 16, In = 1.75, Out = 1.75, Thick = 1.2 };
+        public static readonly Deck Windy = new Deck { Name = "windy way", A = 575, B = 640, YA = 14, YB = 14.8, In = 1.5, Out = 1.5, Thick = .6, PastA = .55, PastB = .67 };
+        public static readonly Deck Last = new Deck { Name = "last stair", A = 640, B = 717, YA = 14.8, YB = 16, In = 1.75, Out = 1.75, Thick = 1.2, PastA = .7, PastB = .95 };
 
         public const double HallFloor = -4, DrumRadius = 8, DaisTop = 16;
 
@@ -87,8 +89,8 @@ namespace ChessFight.Network
 
         // A moulded cornice along every open edge of the way, 12 cm under it (the hall's floor mouldings' measure) and up to
         // 17 cm out: a gilt bead, on the two stairs a frieze with roundels like the royal balcony's. The rails' posts stand
-        // on it (StairHallRegalia.Rails).
-        public const double LedgeDown = .13, LedgeOut = .09;
+        // on it (StairHallRegalia.Rails). Over a gap it stands out half as far: the gap must look as wide as it is.
+        public const double LedgeDown = .13, LedgeOut = .09, EndOut = .5;
 
         static readonly double[] Slim =
             { -.05, -.63, .015, -.63, .035, -.6, .035, -.55, .055, -.52, .06, -.47, .09, -.4, .135, -.34, .15, -.31, .15, -.25, .17, -.23, .17, -.17, .13, -.14, -.05, -.12 };
@@ -102,42 +104,60 @@ namespace ChessFight.Network
             var dark = s.New("Hall cornice roundels", Kind.Porphyry);
             // the curving stair: its inner edge and its free end
             var way = new List<Frame>();
-            Edge(way, Curving, -1, Curving.A + .4, Curving.B);
-            HallMason.Corner(way, Polar(Curving.B, Curving.Inner(Curving.B), 10), Out(Curving.B) * -1, On(Curving.B));
-            way.Add(new Frame(Polar(Curving.B, 31.2, 10), On(Curving.B), Up));
+            Edge(way, Curving, -1, Curving.A + .4, EndOf(Curving, 1));
+            End(way, Curving, 1, -1, true);
+            way.Add(Halved(Polar(EndOf(Curving, 1), 31.2, 10), On(EndOf(Curving, 1))));
             Run(stone, gold, way, Deep, false);
             for (double phi = 301.2; phi < 371; phi += 71.9 / 24) Roundel(gold, dark, Curving, -1, phi, -.8, .16);
-            Run(stone, gold, Round(North, true, true), Slim, true);
-            Run(stone, gold, Round(Dives[0], true, true), Slim, true);
-            Run(stone, gold, Round(Dives[1], true, true), Slim, true);
+            Run(stone, gold, Round(North), Slim, true);
+            Run(stone, gold, Round(Dives[0]), Slim, true);
+            Run(stone, gold, Round(Dives[1]), Slim, true);
             // the third dive landing and the windy way are one floor
             for (int side = -1; side <= 1; side += 2)
             {
                 way = new List<Frame>();
                 var d = Dives[2];
-                V3 back = On(d.A) * -1, o = Out(d.A) * side;
-                way.Add(new Frame(Polar(d.A, StairHallEasyRules.SpiralRadius(d.A), 14), back, Up));
-                HallMason.Corner(way, Polar(d.A, side < 0 ? d.Inner(d.A) : d.Outer(d.A), 14), back, o);
-                Edge(way, d, side, d.A, d.B - .01);
+                double end = EndOf(d, -1);
+                way.Add(Halved(Polar(end, StairHallEasyRules.SpiralRadius(end), 14), On(end) * -1));
+                End(way, d, -1, side, false);
+                Edge(way, d, side, end, d.B - .01);
                 Edge(way, Windy, side, Windy.A, Windy.B + .1);
                 Run(stone, gold, way, Slim, false);
                 // the last stair, broader and deeper, down to the dais
                 way = new List<Frame>();
                 d = Last;
-                back = On(d.A) * -1; o = Out(d.A) * side;
-                way.Add(new Frame(Polar(d.A, StairHallEasyRules.SpiralRadius(d.A) + side * 1.4, 14.8), back, Up));
-                HallMason.Corner(way, Polar(d.A, side < 0 ? d.Inner(d.A) : d.Outer(d.A), 14.8), back, o);
-                Edge(way, d, side, d.A, side < 0 ? 712 : d.B);
+                end = EndOf(d, -1);
+                way.Add(Halved(Polar(end, StairHallEasyRules.SpiralRadius(end) + side * 1.4, 14.8), On(end) * -1));
+                End(way, d, -1, side, false);
+                Edge(way, d, side, end, side < 0 ? 712 : EndOf(d, 1));
                 if (side > 0)
                 {
-                    HallMason.Corner(way, Polar(d.B, d.Outer(d.B), 16), o = Out(d.B), On(d.B));
-                    way.Add(new Frame(Polar(d.B, 8.2, 16), On(d.B), Up));
+                    // nobody jumps from here: the end's moulding is as broad as the side's, and the ropes go round on it
+                    End(way, d, 1, 1, true, 1);
+                    way.Add(new Frame(Polar(EndOf(d, 1), 8.2, 16), On(EndOf(d, 1)), Up));
                 }
                 Run(stone, gold, way, Deep, false);
                 double step = side < 0 ? 77.0 / 9 : 77.0 / 12;
                 for (double phi = 640 + step * .5; phi < (side < 0 ? 705 : 717); phi += step) Roundel(gold, dark, Last, side, phi, -.8, .16);
             }
+            // the doorstep: its north side and round its free corner into the stair; its south side from the dais to the stair
+            V3 e = StepWay, n = StepNorth;
+            way = new List<Frame> { new Frame(Doorstep(.1, StepHalf), n, Up) };
+            HallMason.Corner(way, Doorstep(StepLong, StepHalf), n, e);
+            way.Add(new Frame(Doorstep(StepLong, .1), e, Up));
+            Run(stone, gold, way, Slim, false);
+            Run(stone, gold, new List<Frame> { new Frame(Doorstep(.3, -StepHalf), n * -1, Up), new Frame(Doorstep(1.1, -StepHalf), n * -1, Up) }, Slim, false);
         }
+
+        // The doorstep between the last stair and the dais (GrandStairHallBuilder's "Onto the dais", keep in step): `e`
+        // metres out from its end in the dais, `n` metres north of its middle.
+        public const double StepHalf = 1.75, StepThick = .57;
+        static V3 StepIn => Polar(717, DrumRadius - .5, DaisTop);
+        static V3 StepOut => Polar(716, StairHallEasyRules.SpiralRadius(716), DaisTop);
+        static V3 StepWay => (StepOut - StepIn).Unit;
+        static V3 StepNorth => V3.Cross(StepWay, Up);
+        static double StepLong => (StepOut - StepIn).Length;
+        static V3 Doorstep(double e, double n) => StepIn + StepWay * e + StepNorth * n;
 
         static void Run(Part stone, Part gold, List<Frame> way, double[] line, bool loop)
         {
@@ -157,17 +177,35 @@ namespace ChessFight.Network
         }
 
         // All round a floor with two free ends.
-        static List<Frame> Round(Deck d, bool a, bool b)
+        static List<Frame> Round(Deck d)
         {
             var way = new List<Frame>();
-            Edge(way, d, -1, d.A, d.B);
-            HallMason.Corner(way, Polar(d.B, d.Inner(d.B), d.YB), Out(d.B) * -1, On(d.B));
-            HallMason.Corner(way, Polar(d.B, d.Outer(d.B), d.YB), On(d.B), Out(d.B));
-            Edge(way, d, 1, d.B, d.A);
-            HallMason.Corner(way, Polar(d.A, d.Outer(d.A), d.YA), Out(d.A), On(d.A) * -1);
-            HallMason.Corner(way, Polar(d.A, d.Inner(d.A), d.YA), On(d.A) * -1, Out(d.A) * -1);
+            Edge(way, d, -1, EndOf(d, -1), EndOf(d, 1));
+            End(way, d, 1, -1, true);
+            End(way, d, 1, 1, false);
+            Edge(way, d, 1, EndOf(d, 1), EndOf(d, -1));
+            End(way, d, -1, 1, true);
+            End(way, d, -1, -1, false);
             return way;
         }
+
+        // Where a floor's far (1) or near (-1) end is drawn, and a centimetre on.
+        static double EndOf(Deck d, int end)
+        {
+            double phi = end > 0 ? d.To : d.From;
+            return phi + end * .012 / StairHallEasyRules.SpiralRadius(phi) * 180 / Math.PI;
+        }
+
+        // The corner between a floor's end and its inner (-1) or outer (1) edge, coming along the edge or along the end.
+        static void End(List<Frame> way, Deck d, int end, int side, bool fromEdge, double k = EndOut)
+        {
+            double phi = EndOf(d, end);
+            V3 at = Polar(phi, side < 0 ? d.Inner(phi) : d.Outer(phi), d.Top(phi)), edge = Out(phi) * side, over = On(phi) * end;
+            if (fromEdge) HallMason.Corner(way, at, edge, over, 1, k);
+            else HallMason.Corner(way, at, over, edge, k, 1);
+        }
+
+        static Frame Halved(V3 at, V3 o) => new Frame(at, o * EndOut, Up, o * (1 / EndOut));
 
         // The balcony's roundel: a dark red stone in a gilt ring, a gilt boss in its middle.
         static void Roundel(Part gold, Part dark, Deck d, int side, double phi, double down, double r)
@@ -358,7 +396,7 @@ namespace ChessFight.Network
                 HallMason.Pier(stone, Polar(phi, 31.72, 22.5), t, Up, o, .46, .46, new[] { 0.0, 0, .04, .1, .04, .5, .12, .62, .12, 3.7 });
             }
             // under the balcony: an arcade in front, a wall with three doors four metres behind it
-            const double front = 121.0, back = 124.3, half = 9.75, top = 8.0;
+            const double front = 121.02, back = 124.3, half = 9.75, top = 8.0;   // 2 cm behind the balcony's own front
             var arcade = new Bearing
             {
                 P = (x, y, d) => new V3(x, y, front + d), O = _ => new V3(0, 0, -1), T = _ => new V3(1, 0, 0), Under = _ => top,
@@ -371,9 +409,16 @@ namespace ChessFight.Network
                 HallMason.Block(stone, new V3(e * 10.15, 2, 121.6), new V3(.45, 0, 0), new V3(0, 0, .5), Up * 6);   // up to the round wall
             }
             for (int i = -1; i <= 1; i++) Doors(stone, gold, dark, door, new V3(i * 6.14, HallFloor, back), i == 0 ? 1.9 : 1.55, i == 0 ? 6.4 : 5.6);
-            foreach (double y in new[] { -3.5, 7.35 })
-                HallMason.Sweep(stone, new[] { new Frame(new V3(-half, y, back), new V3(0, 0, -1), Up), new Frame(new V3(half, y, back), new V3(0, 0, -1), Up) },
+            // a cornice over the doors, and a skirting from each door's frame to the next
+            Action<double, double, double> Board = (x0, x1, y) =>
+                HallMason.Sweep(stone, new[] { new Frame(new V3(x0, y, back), new V3(0, 0, -1), Up), new Frame(new V3(x1, y, back), new V3(0, 0, -1), Up) },
                     new[] { 0.0, -.3, .1, -.3, .1, -.05, .06, .05, .06, .12, 0, .16 });
+            Board(-half, half, 7.35);
+            foreach (int e in new[] { -1, 1 })
+            {
+                Board(e * half, e * (6.14 + 1.55 + .3), -3.5);
+                Board(e * (6.14 - 1.55 - .3), e * (1.9 + .3), -3.5);
+            }
         }
 
         // A pair of red doors in a stone frame with a round head, gilt panels and rings on them; `foot` the middle of the sill
@@ -628,6 +673,8 @@ namespace ChessFight.Network
                 double reach = deck.Outer(phi) - .22 - DrumRadius, top = deck.Under(phi) + .02, high = top - .28 - BeltY;
                 Rib(stone, gold, phi, reach, high, deck.Inner(phi) - DrumRadius, top);
             }
+            // and one under the doorstep's free corner
+            Rib(stone, gold, 723, 1.95, DaisTop - StepThick - .26 - BeltY, .02, DaisTop - StepThick + .02);
         }
 
         // One rib: up out of the belt and over, level under the floor's outer edge; between it and the floor a web with a

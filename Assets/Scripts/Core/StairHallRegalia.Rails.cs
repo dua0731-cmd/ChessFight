@@ -56,7 +56,13 @@ namespace ChessFight.Network
             var outer = New("windy way outer");
             Along(outer, Dives[2], 1, 560.9, 574.6, PostKind.Newel, PostKind.Slim);
             Along(outer, Windy, 1, 581.4, 633.9, PostKind.Slim, PostKind.Slim);
-            Along(outer, Last, 1, 641.4, 715.8, PostKind.Newel, PostKind.Lantern);
+            Along(outer, Last, 1, 641.4, 708.6, PostKind.Newel, PostKind.Slim);
+            // round the stair's end and the doorstep's free corner to the dais, and along the dais to the crystal bridge
+            CornerPost(outer, Polar(Last.To, Last.Outer(Last.To), DaisTop), Out(Last.To), On(Last.To));
+            V3 e = StepWay, n = StepNorth;
+            outer.Posts.Add(new Post { At = Doorstep(StepLong, StairEndOnStep), Out = e + On(Last.To), Face = On(Last.To), Kind = PostKind.Slim });
+            outer.Posts.Add(new Post { At = Doorstep(StepLong, StepHalf), Out = e + n, Face = n, Kind = PostKind.Newel });
+            Dais(outer, 11.6, MastAngle, PostKind.Lantern, PostKind.Mast);
             var inner = New("windy way inner 1");
             Along(inner, Dives[2], -1, 560.9, 574.6, PostKind.Newel, PostKind.Slim);
             Along(inner, Windy, -1, 580.6, 586.8, PostKind.Slim, PostKind.Newel);
@@ -65,7 +71,6 @@ namespace ChessFight.Network
             Along(inner, Windy, -1, 628.4, 633.2, PostKind.Newel, PostKind.Slim);
             Along(inner, Last, -1, 641.4, 692, PostKind.Newel, PostKind.Lantern);
             Dais(New("dais west"), 180 - MastAngle, 331, PostKind.Mast, PostKind.Lantern);
-            Dais(New("dais east"), 14, MastAngle, PostKind.Lantern, PostKind.Mast);
             // the balcony's front, either side of the crystal bridge
             for (int side = -1; side <= 1; side += 2)
                 Line(New(side < 0 ? "balcony west" : "balcony east"), new V3(side * BalconyMast, DaisTop, BalconyFront), new V3(side * 7.35, DaisTop, BalconyFront), new V3(0, 0, -1), PostKind.Mast, PostKind.Newel, true);
@@ -123,6 +128,9 @@ namespace ChessFight.Network
                 });
             }
         }
+
+        // Where the last stair's end meets the doorstep's outer side, metres north of the doorstep's middle.
+        const double StairEndOnStep = .345;
 
         const double DaisEdge = 8.0;
 
@@ -199,8 +207,8 @@ namespace ChessFight.Network
         {
             double h = Half(kind);
             HallMason.Pier(stone, foot, t, Up, o, h, h, near
-                ? new[] { -.13, -.66, -.1, -.6, -.08, -.5, -.02, -.38, .01, -.3, .01, -.12, .03, -.1, .03, .1, .01, .12, -.01, .135, -.01, .96, .01, .975, .045, 1.0, .045, 1.05, .02, 1.07 }
-                : new[] { -.1, -.6, .01, -.3, .03, .1, -.01, .135, -.01, .96, .045, 1.0, .045, 1.06 });
+                ? new[] { -.13, -.66, -.1, -.6, -.08, -.5, -.02, -.38, .013, -.3, .013, -.12, .03, -.1, .03, .1, .01, .12, -.01, .135, -.01, .96, .01, .975, .045, 1.0, .045, 1.05, .02, 1.07 }
+                : new[] { -.1, -.6, .013, -.3, .03, .1, -.01, .135, -.01, .96, .045, 1.0, .045, 1.06 });
             if (near)
                 for (int w = 0; w < 4; w++)
                 {

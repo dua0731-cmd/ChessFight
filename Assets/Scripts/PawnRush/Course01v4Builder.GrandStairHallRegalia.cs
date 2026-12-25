@@ -35,6 +35,7 @@ namespace ChessFight.PawnRush
                     LitMaterials.SetEmission(m, new Color(.62f, .76f, .95f) * .5f);
                     break;
                 case StairHallVault.Kind.Globe: m = StairMaterial("Stair_Glass"); break;
+                case StairHallVault.Kind.Floor: m = HallMarble(); break;
                 default: m = PalaceMaterial("Palace_Stone"); break;
             }
             return regalia[kind] = m;
@@ -52,6 +53,7 @@ namespace ChessFight.PawnRush
             int triangles = 0;
             foreach (var part in StairHallRegalia.Spiral()) triangles += Lay(root, part, false, true).triangles.Length / 3;
             triangles += StoneColumns(content);
+            foreach (var part in StairHallRegalia.DaisInlay()) triangles += Lay(root, part, false, false).triangles.Length / 3;
             foreach (var part in StairHallRegalia.Bridge())
             {
                 triangles += Lay(root, part, false, true).triangles.Length / 3;

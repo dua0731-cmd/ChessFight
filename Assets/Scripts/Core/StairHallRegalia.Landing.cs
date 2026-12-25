@@ -204,11 +204,18 @@ namespace ChessFight.Network
             double k = r * .62;
             var band = new Frame(f.At + o * .03, f.U, f.V);
             HallMason.Plate(gold, band, o, new[] { -k * .8, -k * .62, k * .8, -k * .62, k * .86, -k * .34, -k * .86, -k * .34 }, .05, .01);
+            HallMason.Plate(gold, band, o, CrownPoints(k), .04, .008);
+            for (int i = 0; i < 9; i += 2) HallMason.Ball(gold, band[k * CrownX[i], k * (CrownY[i] + .1)] + o * .03, k * .12, near ? 8 : 5, near ? 5 : 3);
+        }
+
+        // Her crown over its band, `k` half its width: five points, the middle one the highest.
+        static readonly double[] CrownX = { 1.12, .62, .56, .22, 0, -.22, -.56, -.62, -1.12 }, CrownY = { .42, -.02, .62, .06, .8, .06, .62, -.02, .42 };
+
+        static double[] CrownPoints(double k)
+        {
             var points = new List<double> { -k * .86, -k * .28, k * .86, -k * .28 };
-            double[] px = { 1.12, .62, .56, .22, 0, -.22, -.56, -.62, -1.12 }, py = { .42, -.02, .62, .06, .8, .06, .62, -.02, .42 };
-            for (int i = 0; i < 9; i++) { points.Add(k * px[i]); points.Add(k * py[i]); }
-            HallMason.Plate(gold, band, o, points.ToArray(), .04, .008);
-            for (int i = 0; i < 9; i += 2) HallMason.Ball(gold, band[k * px[i], k * (py[i] + .1)] + o * .03, k * .12, near ? 8 : 5, near ? 5 : 3);
+            for (int i = 0; i < 9; i++) { points.Add(k * CrownX[i]); points.Add(k * CrownY[i]); }
+            return points.ToArray();
         }
 
         // A leaf like the capitals', growing along `d` from a face that looks to `o`.
@@ -237,7 +244,7 @@ namespace ChessFight.Network
             var body = Rectangle(r[0] + .09, r[1] - .09, r[2] + .09, r[3] - .09, L);
             HallMason.Sweep(stone, body, new[] { 0.0, .49, 0, 1.22 }, true);
             double cx = (r[0] + r[1]) * .5, cz = (r[2] + r[3]) * .5, hx = (r[1] - r[0]) * .5, hz = (r[3] - r[2]) * .5;
-            HallMason.Slab4(stone, new V3(cx, L + Bed - .14, cz), e * (hx - .07), n * (hz - .07), Up);
+            HallMason.Slab4(stone, new V3(cx, L + Bed - .15, cz), e * (hx - .07), n * (hz - .07), Up);   // a centimetre under the stair's newel it meets
             for (int side = 0; side < 4; side++)
             {
                 V3 o = side == 0 ? n * -1 : side == 1 ? e : side == 2 ? n : e * -1, u = V3.Cross(Up, o);
@@ -433,19 +440,105 @@ namespace ChessFight.Network
                 Strip(gold, line, -.13, .02);
             }
             Strip(gold, way, .32, .04);
-            // the queen's circle: a black ring between two gold ones, sixteen rays out of it
+            // the queen's circle: a black ring between two gold ones, sixteen rays out of it, short of the border's gold line
             var c = new V3(0, y, 63);
-            Ringed(gold, c, 1.68, 1.72);
-            Ringed(black, c, 1.72, 1.9);
-            Ringed(gold, c, 1.9, 1.94);
+            Ringed(gold, c, 1.5, 1.54);
+            Ringed(black, c, 1.54, 1.7);
+            Ringed(gold, c, 1.7, 1.74);
             for (int i = 0; i < 16; i++)
             {
                 bool big = i % 2 == 0;
-                double a = Math.PI * i / 8, w = big ? .19 : .13;
+                double a = Math.PI * i / 8, w = big ? .17 : .12;
                 V3 o = new V3(Math.Cos(a), 0, Math.Sin(a)), t = new V3(-Math.Sin(a), 0, Math.Cos(a));
-                (big ? black : gold).Quad(c + o * 1.94 - t * w, c + o * 1.94 + t * w, c + o * (big ? 2.44 : 2.2), c + o * 1.94 - t * w, Up);
+                (big ? black : gold).Quad(c + o * 1.74 - t * w, c + o * 1.74 + t * w, c + o * (big ? 2.1 : 1.94), c + o * 1.74 - t * w, Up);
             }
             return s.Parts;
+        }
+
+        // The top of the climb: on the royal dais's bare marble her crown in the middle of a star, a ring of the sixty-four
+        // squares of a chessboard round it and the landing's border along the edge.
+        public static List<Part> DaisInlay()
+        {
+            var s = new Set();
+            var black = s.New("Dais inlay", Kind.Black);
+            var gold = s.New("Dais inlay gilding", Kind.Gold);
+            var dark = s.New("Dais inlay crest", Kind.Porphyry);
+            var c = new V3(StairHallEasyRules.HubX, DaisTop + .007, StairHallEasyRules.HubZ);
+            // the border
+            Ringed(gold, c, 6.58, 6.62, 96);
+            Ringed(gold, c, 6.86, 6.9, 96);
+            Ringed(black, c, 6.9, 7.12, 96);
+            Ringed(gold, c, 7.12, 7.16, 96);
+            // ... and round the doorstep, from the ring and back to it
+            Around(gold, .1, .14);
+            Around(black, .14, .36);
+            Around(gold, .36, .4);
+            // the last stair's end comes 9 mm up through the doorstep's marble: more of the same marble over it
+            var floor = s.New("Dais doorstep", Kind.Floor);
+            {
+                const double a = 716.75, b = 718.15, r0 = 8.28, r1 = 10.28, top = DaisTop + .0125, low = DaisTop - .002;
+                V3 A = Polar(a, r0, top), B = Polar(a, r1, top), C = Polar(b, r1, top), D = Polar(b, r0, top), u = Out(717.5) * .03, v = On(717.5) * .03, d = Up * (low - top);
+                floor.Quad(A, B, C, D, Up);
+                floor.Quad(A - v + d, B - v + d, B, A, Up);
+                floor.Quad(D, C, C + v + d, D + v + d, Up);
+                floor.Quad(A - u + d, A, D, D - u + d, Up);
+            }
+            // the board bent into a ring: two rows of thirty-two black squares
+            Ringed(gold, c, 4.04, 4.1, 64);
+            Ringed(gold, c, 5.0, 5.06, 64);
+            for (int i = 0; i < 64; i++)
+            {
+                double r = i % 2 == 0 ? 4.1 : 4.55, a = 2 * Math.PI * i / 64, b = 2 * Math.PI * (i + 1) / 64;
+                black.Quad(Round(c, r, a), Round(c, r + .45, a), Round(c, r + .45, b), Round(c, r, b), Up);
+            }
+            // the star: four long rays, the north one to the crystal bridge, four short, one half of each gold, a gold lozenge between
+            const double foot = 1.16;
+            for (int i = 0; i < 8; i++)
+            {
+                double a = Math.PI * i / 4, w = Math.PI / 8, tip = i % 2 == 0 ? 3.86 : 2.9;
+                V3 p0 = Round(c, foot * Math.Cos(w), a), p1 = Round(c, tip, a), l = Round(c, foot, a + w), r = Round(c, foot, a - w);
+                gold.Quad(p0, p1, l, p0, Up);
+                black.Quad(p0, r, p1, p0, Up);
+                V3 o = Round(new V3(), 1, a + w), t = V3.Cross(Up, o), m = Round(c, 3.3, a + w);
+                gold.Quad(m - o * .24, m + t * .09, m + o * .24, m - t * .09, Up);
+            }
+            // her crest
+            Ringed(gold, c, 1.0, 1.06, 32);
+            for (int i = 0; i < 32; i++) dark.Quad(c, Round(c, 1.0, Math.PI * i / 16), Round(c, 1.0, Math.PI * (i + 1) / 16), c, Up);
+            var f = new Frame(c + Up * .006, HallMason.X, HallMason.Z);
+            const double k = .62;
+            HallMason.Fill(gold, f, new[] { -k * .8, -k * .62, k * .8, -k * .62, k * .86, -k * .36, -k * .86, -k * .36 }, Up);
+            HallMason.Fill(gold, f, CrownPoints(k), Up);
+            for (int i = 0; i < 9; i += 2) Ringed(gold, f[k * CrownX[i], k * (CrownY[i] + .1)], 0, k * .13, 12);
+            return s.Parts;
+        }
+
+        static V3 Round(V3 c, double r, double a) => c + new V3(r * Math.Cos(a), 0, r * Math.Sin(a));
+
+        // A flat band `d0` to `d1` in from the doorstep's three open sides, its two ends on the dais's border.
+        static void Around(Part p, double d0, double d1)
+        {
+            Func<double, V3[]> Line = d =>
+            {
+                double w = StepHalf - d, l = StepLong - d;
+                return new[] { OnRing(w), Doorstep(l, w), Doorstep(l, -w), OnRing(-w) };
+            };
+            V3 lift = Up * .018;
+            V3[] a = Line(d0), b = Line(d1);
+            for (int i = 0; i < 3; i++)
+                for (int k = 0; k < 3; k++)
+                {
+                    V3 da = (a[i + 1] - a[i]) * (1.0 / 3), db = (b[i + 1] - b[i]) * (1.0 / 3);
+                    p.Quad(a[i] + da * k + lift, a[i] + da * (k + 1) + lift, b[i] + db * (k + 1) + lift, b[i] + db * k + lift, Up);
+                }
+        }
+
+        // The doorstep's line `n` metres north of its middle followed into the dais as far as the border's outer edge.
+        static V3 OnRing(double n)
+        {
+            V3 at = Doorstep(0, n), w = StepWay;
+            double x = at.X - StairHallEasyRules.HubX, z = at.Z - StairHallEasyRules.HubZ, m = x * w.X + z * w.Z, q = x * x + z * z - 7.16 * 7.16;
+            return at + w * (-m + Math.Sqrt(m * m - q));
         }
 
         // A flat strip along a way of points, its middle `off` to the left of the way, `half` either side, mitred.
@@ -461,12 +554,17 @@ namespace ChessFight.Network
                 a[i] = way[i] - mitre * (off - half);
                 b[i] = way[i] - mitre * (off + half);
             }
-            for (int i = 0; i + 1 < n; i++) p.Quad(a[i], a[i + 1], b[i + 1], b[i], Up);
+            for (int i = 0; i + 1 < n; i++)
+            {
+                // in pieces: a hand's breadth over eighteen metres is a poor triangle
+                int m = Math.Max(1, (int)Math.Ceiling((way[i + 1] - way[i]).Length / 1.5));
+                V3 da = (a[i + 1] - a[i]) * (1.0 / m), db = (b[i + 1] - b[i]) * (1.0 / m);
+                for (int k = 0; k < m; k++) p.Quad(a[i] + da * k, a[i] + da * (k + 1), b[i] + db * (k + 1), b[i] + db * k, Up);
+            }
         }
 
-        static void Ringed(Part p, V3 c, double r0, double r1)
+        static void Ringed(Part p, V3 c, double r0, double r1, int n = 48)
         {
-            const int n = 48;
             for (int i = 0; i < n; i++)
             {
                 double a = 2 * Math.PI * i / n, b = 2 * Math.PI * (i + 1) / n;

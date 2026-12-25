@@ -185,12 +185,14 @@ namespace ChessFight.Network
             Sweep(p, frames, Arc(0, 0, r, r, -180, 180, n), loop, 91, ends);
         }
 
-        // The two frames of a level corner at `at` between a side facing `before` and one facing `after`.
-        public static void Corner(List<Frame> way, V3 at, V3 before, V3 after)
+        // The two frames of a level corner at `at` between a side facing `before` and one facing `after`; `k0` and `k1` how
+        // much of the moulding stands out on each of them (1 all of it).
+        public static void Corner(List<Frame> way, V3 at, V3 before, V3 after, double k0 = 1, double k1 = 1)
         {
-            V3 mitre = (before + after) * (1 / (1 + V3.Dot(before, after)));
-            way.Add(new Frame(at, mitre, Y, before));
-            way.Add(new Frame(at, mitre, Y, after));
+            double c = V3.Dot(before, after), d = 1 - c * c;
+            V3 mitre = before * ((k0 - k1 * c) / d) + after * ((k1 - k0 * c) / d);
+            way.Add(new Frame(at, mitre, Y, before * (1 / k0)));
+            way.Add(new Frame(at, mitre, Y, after * (1 / k1)));
         }
 
         // Frames along a way of points that turn no more than the way does.

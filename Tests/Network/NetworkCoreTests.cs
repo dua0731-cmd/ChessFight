@@ -1018,7 +1018,7 @@ public static class NetworkCoreTests
             Test("Grand stair hall regalia (R1191): sound shapes, nothing in anyone's way, the same on every PC", () => {
                 var all = new List<StairHallVault.Part>();
                 foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false),
-                                             StairHallRegalia.Inlay(), StairHallRegalia.StoneColumnParts(), StairHallVault.Rubble() }) all.AddRange(list);
+                                             StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.StoneColumnParts(), StairHallVault.Rubble() }) all.AddRange(list);
                 all.Add(StairHallRegalia.Pane());
                 foreach (var part in all)
                 {
@@ -1037,8 +1037,13 @@ public static class NetworkCoreTests
                 // Drawn only, so nothing may stand where a pawn runs: every floor of the spiral, the dais, the bridge, the landing.
                 var decks = new List<StairHallRegalia.Deck> { StairHallRegalia.Curving, StairHallRegalia.North, StairHallRegalia.Windy, StairHallRegalia.Last };
                 decks.AddRange(StairHallRegalia.Dives);
+                // "Onto the dais": from the last stair's middle line at 716 degrees to r 7.5 at 717, 3.5 m wide.
+                Func<double, double, StairHallVault.V3> Spot = (phi, r) => new StairHallVault.V3(StairHallEasyRules.HubX + r * Math.Cos(phi * Math.PI / 180), 0, StairHallEasyRules.HubZ + r * Math.Sin(phi * Math.PI / 180));
+                StairHallVault.V3 step = Spot(717, 7.5), stepWay = Spot(716, StairHallEasyRules.SpiralRadius(716)) - step;
                 Func<StairHallVault.V3, string> Blocks = v =>
                 {
+                    double sx = v.X - step.X, sz = v.Z - step.Z, l = stepWay.Length, e = (sx * stepWay.X + sz * stepWay.Z) / l, n = (sz * stepWay.X - sx * stepWay.Z) / l;
+                    if (e > 0 && e < l - .02 && Math.Abs(n) < 1.73 && v.Y > 15.97) return v.Y > 16.02 && v.Y < 18 ? "doorstep" : null;
                     double dx = v.X - StairHallEasyRules.HubX, dz = v.Z - StairHallEasyRules.HubZ, r = Math.Sqrt(dx * dx + dz * dz), at = Math.Atan2(dz, dx) * 180 / Math.PI;
                     if (r < 7.95 && v.Y > 16.02 && v.Y < 18) return "dais";
                     if (Math.Abs(v.X) < 2.38 && v.Z > 100.2 && v.Z < 121 && v.Y > 16.05 && v.Y < 18) return "bridge";
@@ -1051,7 +1056,7 @@ public static class NetworkCoreTests
                         && !(v.X > p[0] - .14 && v.Z > p[2] - .14 && v.Z < p[3] + .14) && !(v.X > w[0] - .14 && v.X < w[1] && v.Z > w[2] - .14 && v.Z < w[3] + .14)) return "landing";
                     return null;
                 };
-                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallVault.Rubble() })
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallVault.Rubble() })
                     foreach (var part in list)
                         foreach (var v in part.Points)
                         {
