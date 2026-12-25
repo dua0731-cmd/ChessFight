@@ -240,7 +240,7 @@ def layout(parts):
     for i, (F, u, v, w) in enumerate(sconces()):
         lamps += U.sconce_flames(F, u, v, w, light=1.0 if i % 2 == 0 else 0.)
     floor = {"pattern": "grid", "slab": [2.2, 2.2], "joint": .012, "bevel": .01, "sink": .012, "stones": ["PR_CalacattaOro"],
-             "border": "PR_FloorMoulding", "borderWidth": .5, "grout": "PR_Travertine", "curb": "PR_FloorMoulding", "pit": STONE, "uv": 1., "curbUv": 1.,
+             "border": "PR_Travertine", "borderWidth": .5, "grout": "PR_Travertine", "curb": STONE, "pit": STONE, "uv": 1., "curbUv": 1.,
              "carpet": "PawnRushCourts/Materials/PRC_HallCarpet", "carpetEdge": "PawnRushCorridors/Materials/" + GOLD, "carpetHalf": 1.6, "carpetEdgeWidth": .16}
     posts = [{"name": "Sign post", "min": [x - .2, .3, 4.0], "max": [x + .2, 5.1, 4.4], "unseen": True, "when": 1} for x in (-14.88, -9.12, 9.12, 14.88)]
     return {"id": COURT, "place": "대계단 위 접견 홀", "indoor": True, "opens": ["Hall gallery end wall", "HallV15_Balcony portal", "Exit terrace (CP 끝)"], "materials": [{"slot": WEB, "file": STONE, "tint": [.935, .908, .868]}], "pieces": pieces, "bodies": posts, "lamps": lamps,

@@ -34,6 +34,11 @@ namespace ChessFight.PawnRush
         const float Same = .02f;                            // floors this near in height are level
         const float Step = .08f;                            // an edge no higher than this gets no curb (a ramp's top)
 
+        // The vertex colour: how light a stone is. The carriage yard's stone (RcyTintLit) multiplies its colour by it, one
+        // slab in six darker as in that yard; every other material here leaves it alone.
+        static Color Tone(float light) => new Color(light, light, light, 1f);
+        float Stone(float darkest = .82f) => random.NextDouble() < .17 ? Mathf.Lerp(darkest, .9f, (float)random.NextDouble()) : Mathf.Lerp(.95f, 1f, (float)random.NextDouble());
+
         sealed class Sheet
         {
             public readonly List<Vector3> v = new List<Vector3>();
@@ -118,7 +123,7 @@ namespace ChessFight.PawnRush
             // the bed
             string grout = string.IsNullOrEmpty(look.grout) ? look.stones[0] : look.grout;
             Quad(grout, new Vector3(p.x0, p.y0 - Under - look.sink, p.z0), new Vector3(p.x0, p.y1 - Under - look.sink, p.z1),
-                 new Vector3(p.x1, p.y1 - Under - look.sink, p.z1), new Vector3(p.x1, p.y0 - Under - look.sink, p.z0), new Color(.3f, .7f, 0f, 0f));
+                 new Vector3(p.x1, p.y1 - Under - look.sink, p.z1), new Vector3(p.x1, p.y0 - Under - look.sink, p.z0), Tone(.85f));
             var inner = p;
             bool border = !string.IsNullOrEmpty(look.border) && !p.Ramp && p.x1 - p.x0 > 6f && p.z1 - p.z0 > 3f;
             if (border)
@@ -230,14 +235,15 @@ namespace ChessFight.PawnRush
             var top = Inset(outline, look.joint * .5f + look.bevel);
             var middle = Vector2.zero;
             foreach (var v in outline) middle += v / outline.Count;
-            var shade = new Color((float)random.NextDouble(), .06f + .1f * (float)random.NextDouble(), 0f, 0f);
+            float light = Stone();
+            var shade = Tone(light);
             if (top == null)
             {
                 Fan(material, foot, p, 0f, shade);
                 return;
             }
             Fan(material, top, p, 0f, shade);
-            var worn = new Color(shade.r, .5f, 0f, 0f);
+            var worn = Tone(light * .93f);
             for (int i = 0; i < top.Count; i++)
             {
                 int j = (i + 1) % top.Count;
@@ -334,7 +340,7 @@ namespace ChessFight.PawnRush
             var along = b - a;
             if (outward.x * along.y - outward.y * along.x < 0f) (a, b) = (b, a);
             float y1 = p.y0 - Under - .001f, y0 = y1 - .3f;
-            Quad(string.IsNullOrEmpty(look.border) ? look.stones[0] : look.border, new Vector3(a.x, y0, a.y), new Vector3(a.x, y1, a.y), new Vector3(b.x, y1, b.y), new Vector3(b.x, y0, b.y), new Color(.4f, .3f, 0f, 0f));
+            Quad(string.IsNullOrEmpty(look.border) ? look.stones[0] : look.border, new Vector3(a.x, y0, a.y), new Vector3(a.x, y1, a.y), new Vector3(b.x, y1, b.y), new Vector3(b.x, y0, b.y), Tone(.95f));
         }
 
         // One stone of an edge, its face on the floor's edge, its arris rounded in two.
@@ -344,7 +350,7 @@ namespace ChessFight.PawnRush
             var along = (b - a).normalized;
             a += along * j;
             b -= along * j;
-            var shade = new Color((float)random.NextDouble(), .22f, 0f, .25f);
+            var shade = Tone(Stone(.88f));
             Vector3 P(Vector2 at, float inward, float y) => new Vector3(at.x - outward.x * inward, y, at.y - outward.y * inward);
             // seen from outside a is on the left, so that every face's front looks outward
             bool swap = outward.x * along.y - outward.y * along.x < 0f;
@@ -366,7 +372,7 @@ namespace ChessFight.PawnRush
         {
             float outward = x <= p.x0 ? -1f : 1f, low = Mathf.Min(p.y0, p.y1) - .03f;
             string stone = string.IsNullOrEmpty(look.curb) ? look.stones[0] : look.curb;
-            var shade = new Color(.5f, .25f, 0f, .2f);
+            var shade = Tone(.95f);
             Vector3 a = new Vector3(x, low, p.z0), b = new Vector3(x, p.y0 - Under, p.z0), c = new Vector3(x, p.y1 - Under, p.z1), e = new Vector3(x, low, p.z1);
             if (outward < 0f) Quad(stone, e, c, b, a, shade, look.curbUv);
             else Quad(stone, a, b, c, e, shade, look.curbUv);
@@ -384,7 +390,7 @@ namespace ChessFight.PawnRush
                         if (c > from + .01f && c < to - .01f && !cuts.Exists(k => Mathf.Abs(k - c) < .01f)) cuts.Add(c);
             cuts.Sort();
             float half = look.carpetHalf, band = string.IsNullOrEmpty(look.carpetEdge) ? 0f : look.carpetEdgeWidth;
-            var white = new Color(.5f, 0f, 0f, 0f);
+            var white = Tone(1f);
             for (int i = 0; i + 1 < cuts.Count; i++)
             {
                 float z0 = cuts[i], z1 = cuts[i + 1], y0 = Height(0f, z0 + .01f) + thick, y1 = Height(0f, z1 - .01f) + thick;
