@@ -1,9 +1,9 @@
-R1153: the rook rampart's models after the tenth Unity pass
+R1153: the rook rampart's models after the eleventh Unity pass
 
-Made on JY's PC with join/pc/rampart_make.ps1. New since the ninth pass: every floor (the walks on the walls, the roof of the inner gatehouse, the bridge,
-the passage of the gate, the way behind the last door), the squares of the drill square and its coloured lines are laid of the generated wall's own 24
-blocks, one by one, in place of one repeated picture of slabs. The cliffs' third slice is laid of its columns without the overhanging heads, which read as
-knobs; the wood under the blue roofs is the brown of every other timber, no longer yellow.
+Made on JY's PC with join/pc/rampart_make.ps1. New since the tenth pass, all measured against concept A: the walls, towers, gate, floors and chess squares
+carry the clouds of the ordered slab picture (they looked like plaster); the flat stones on the parapets have their picture folded over their edges instead
+of drawn out in stripes; the ladders keep the generated ladder's own eleven rungs, with logs half as thick again; wood and blue roofs are livelier; the
+bushes stand in large clumps on the slopes and the hills' crests.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01Qa4SF25jinyGQtikQDpbEo
