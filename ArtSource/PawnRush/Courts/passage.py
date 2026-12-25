@@ -209,7 +209,7 @@ def lantern(q, F, u, v, iron, pane, k=1.):
         q.tube(F.at(np.full(6, u), v + (.25 + .16 * np.sin(t * math.pi)) * k, (.08 + .4 * t) * k), .025 * k, iron, n=5)
         p = F.at(u, v - .26 * k, .48 * k)
         turn = lambda line: [(r * k, y * k) for r, y in line]
-        q.lathe(p[0], p[2], turn([(.0, .52), (.05, .5), (.19, .38), (.2, .34), (.15, .34)]), iron, y=p[1], n=6, crease=5)
+        q.lathe(p[0], p[2], turn([(.0, .34), (.2, .34), (.19, .38), (.05, .5), (.0, .52)]), iron, y=p[1], n=6, crease=5)
         q.lathe(p[0], p[2], turn([(.13, .02), (.16, .34)]), pane, y=p[1], n=6, crease=5)
         q.lathe(p[0], p[2], turn([(.0, -.1), (.05, -.06), (.16, .0), (.16, .04), (.0, .04)]), iron, y=p[1], n=6, crease=5)
         for i in range(6):

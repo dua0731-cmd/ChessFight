@@ -113,8 +113,8 @@ class Gallery(W.Passage):
             q.panel(F, FOYER[0], FOYER[1], 5.9, HIGH, CLOTH, cut=4.)
             self.frieze(F, FOYER[0], FOYER[1])
         F = facing("n", FOYER[1])
-        q.cbox(F, -6.3, 6.3, 6.72, HIGH + .34, -.3, .0, WALNUT, .03, skip="b")
-        q.cbox(F, -6.3, 6.3, 6.66, 6.76, -.3, .05, GOLD, .02, skip="b")
+        q.cbox(F, -6.3, 6.3, 6.72, HIGH + .34, -.3, .0, WALNUT, .03)
+        q.cbox(F, -6.3, 6.3, 6.66, 6.76, -.33, .05, GOLD, .02)
         q.cbox(F, -6.3, 6.3, HIGH + .1, HIGH + .4, -.3, .12, WALNUT, .04, skip="b")
 
     def sill(self):

@@ -250,7 +250,7 @@ def flower(q, F, r, mat, n=8):
 def drop(q, p, r, h, mat):
     """A cut crystal: a long eight-sided double cone hanging from p."""
     x, y, z = p
-    q.lathe(x, z, [(.004, 0), (r * .5, -h * .22), (r, -h * .55), (.004, -h)], mat, y=y, n=5, crease=5)
+    q.lathe(x, z, [(.004, -h), (r, -h * .55), (r * .5, -h * .22), (.004, 0)], mat, y=y, n=5, crease=5)
 
 
 def chandelier(q, x, y, z, r, top, gold, crystal, wax, rings=((1., 12, 0.), (.62, 8, .75)), chain=True, high=None):

@@ -65,6 +65,7 @@ class StairHall(W.Passage):
         self.arch(wall=STONE)
         F = facing("n", BOARD1 + .36)
         self.sign(facing("s", BOARD1 - .36), 0., 6.98, .52, .16, GOLD)
+        self.sign(facing("n", BOARD1 - .47), 0., 6.98, .52, 0., GOLD, flat=True)          # (it hangs below the arch: its back, seen on the way out)
 
     def ceiling(self):
         self.barrel([BOARD1 + .54, self.end - .2], 7, STONE, WEB, GOLD)
@@ -73,7 +74,12 @@ class StairHall(W.Passage):
         """The hall's arch stands a metre wider on each side: a stone pier from this wall's end to its walnut."""
         q = self.q
         F = facing("n", self.end)
+        t = np.linspace(-.12, .66, 9 if not q.low else 5)
+        x, y = np.cos(t) * (PLANE + .04), 5.3 + np.sin(t) * (HIGH - 5.3)
         for a in (-1, 1):
+            # over the vault's end the hall's own end wall begins at 6.5: what lies open between the two, flush with that wall
+            G = facing("n", 44.905)
+            q.grid(np.stack([G.at(a * x, y - .06, 0.), G.at(a * x, np.full(len(x), 6.62), 0.)]), STONE, out=G.w)
             q.cbox(F, *sorted((a * 5.95, a * 8.7)), -.1, 8.2, -.1, .04, STONE, .02, skip="bdt")
             q.cbox(F, *sorted((a * 5.93, a * 8.7)), -.05, .34, -.1, .1, STONE, .03, skip="bd")
             q.cbox(F, *sorted((a * 5.94, a * 8.7)), .32, .46, -.1, .075, STONE, .03, skip="bd")

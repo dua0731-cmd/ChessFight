@@ -197,8 +197,8 @@ class Library(W.Passage):
         q.cbox(F, -6.0, 6.0, 8.06, 8.26, -.1, .36, WALNUT, .05, skip="blr")
         q.cbox(F, -6.0, 6.0, 8.24, 8.32, -.1, .4, BRASS, .015, skip="blr")
         for a in (-1, 1):
-            q.cbox(F, *sorted((a * 5.62, a * 6.02)), 0., 7.14, -.1, .2, WALNUT, .03, skip="bd")
-            q.cbox(F, *sorted((a * 5.58, a * 6.02)), -.05, .3, -.1, .26, MARBLE, .03, skip="bd")
+            q.cbox(F, *sorted((a * 5.62, a * 6.02)), 0., 7.14, -.1, .2, WALNUT, .03, skip="d")          # (one walks toward its back)
+            q.cbox(F, *sorted((a * 5.58, a * 6.02)), -.05, .3, -.12, .26, MARBLE, .03, skip="d")
             W.panel(q, F, *sorted((a * 2.6, a * 5.6)), 8.9, 13.1, "", BRASS, w=.02, notch=.3, r=.04)
             self.oval(F, a * 4.1, 11., 1.9, "rook" if a < 0 else "bishop")
         self.oval(F, 0., 11.2, 3.4, "king")

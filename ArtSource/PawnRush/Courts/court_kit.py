@@ -442,6 +442,12 @@ class Kit:
         fine = []
         for i in range(len(vs) - 1):
             m = 3 if vs[i + 1] > q.spring + .01 and q.shape != "square" else 1
+            if m > 1 and q.shape == "round" and q.rise < q.half * .6:
+                # a wide flat arch: even steps round it (even ones in height leave a long straight edge hanging in at its crown)
+                t0, t1 = (math.asin(min(1., max(0., (v - q.spring) / q.rise))) for v in vs[i:i + 2])
+                m = max(m, math.ceil((t1 - t0) / (.2 if not self.low else .35)))
+                fine += [vs[i]] + [q.spring + q.rise * math.sin(t0 + (t1 - t0) * t / m) for t in range(1, m)]
+                continue
             fine += [vs[i] + (vs[i + 1] - vs[i]) * t / m for t in range(m)]
         fine.append(b)
         pts = []
@@ -820,10 +826,12 @@ class Kit:
         self.lathe(x, z, [(max(1e-4, r * math.cos(math.radians(t))), r * squash * math.sin(math.radians(t))) for t in a], mat, y=y, n=n, tint=tint, crease=80)
 
     def tube(self, path, radius, mat, n=8, tint=.5, closed=False):
-        """A round bar along points in space."""
+        """A round bar along points in space. closed: a hoop or a frame, all in one plane."""
         if self.low:
             n = max(4, n // 2)
         p = np.asarray(path, float)
+        if closed:
+            return self._hoop(p, radius, mat, n, tint)
         t = norm(np.gradient(p, axis=0)) if len(p) > 2 else norm(np.repeat([p[-1] - p[0]], len(p), 0))
         ref = np.array([0, 1., 0]) if abs(t[0][1]) < .9 else np.array([1., 0, 0])
         rows, nn = [], []
@@ -840,6 +848,25 @@ class Kit:
             c = np.array(rows[i])
             tri = np.array([[p[i], c[k], c[(k + 1) % n]] for k in range(n)])
             self.faces(tri, mat, out=way * t[i], tint=tint)
+
+    def _hoop(self, p, r, mat, n, tint):
+        """The bar along a closed line: from the last point on to the first, mitred at a sharp corner so that it stays as thick."""
+        p = p[np.linalg.norm(p - np.roll(p, 1, 0), axis=1) > 1e-6]
+        c, after = p.mean(0), np.roll(p, -1, 0)
+        up = norm(np.cross(p - c, after - c).sum(0))                    # square to the line's plane
+        way = norm(after - p)
+        last = np.roll(way, 1, 0)
+        own = np.cross(way, up)                                         # a side's own way out, and a corner's
+        out = norm(own + np.roll(own, 1, 0))
+        wide = 1 / np.maximum(.4, np.einsum("ij,ij->i", out, own))
+        a = np.arange(n) * 2 * math.pi / n
+        cs, sn = np.cos(a)[None, :, None], np.sin(a)[None, :, None] * up
+        A = p[:, None] + r * (cs * (out * wide[:, None])[:, None] + sn)
+        soft, hard = cs * out[:, None] + sn, cs * own[:, None] + sn
+        sharp = (np.einsum("ij,ij->i", way, last) < .8)[:, None, None]
+        N0, N1 = np.where(sharp, hard, soft), np.where(np.roll(sharp, -1, 0), hard, np.roll(soft, -1, 0))
+        B, k = np.roll(A, -1, 0), np.roll(np.arange(n), -1)
+        self.faces(np.stack([A, B, B[:, k], A[:, k]], 2).reshape(-1, 4, 3), mat, N=np.stack([N0, N1, N1[:, k], N0[:, k]], 2).reshape(-1, 4, 3), tint=tint)
 
     # ------------------------------------------------------------------------------------------------------ roofs
     def cone(self, x, z, r, y, h, mat, rows=8, n=20, flare=.22, lip=.05, scallop=0., tip=.06):

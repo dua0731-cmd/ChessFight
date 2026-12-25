@@ -99,7 +99,7 @@ class Chapel(W.Passage):
             q.cbox(G, u - .82, u + .82, v + 2.62, v + 2.8, .1, .42, "PR_Cor_Walnut", .03, skip="b")
             m = v + 1.6
             q.lathe(p[0], p[2], [(.44, .0), (.46, .02), (.4, .1), (.32, .26), (.26, .5), (.23, .68), (.12, .82), (.0, .86)], LIT_GOLD, y=m, n=24)
-            q.lathe(p[0], p[2], [(.0, .24), (.3, .2), (.42, .01)], "PR_Cor_Brass", y=m, n=24)
+            q.lathe(p[0], p[2], [(.42, .01), (.3, .2), (.0, .24)], "PR_Cor_Brass", y=m, n=24)
             q.lathe(p[0], p[2], [(.3, .33), (.325, .35), (.29, .39)], "PR_Cor_Brass", y=m, n=24)
             q.ball(p[0], m - .02, p[2], .07, "PR_Cor_Brass", n=10)
             q.tube([(p[0], m + .84, p[2]), (p[0], v + 2.66, p[2])], .06, "PR_Cor_Brass", n=8)

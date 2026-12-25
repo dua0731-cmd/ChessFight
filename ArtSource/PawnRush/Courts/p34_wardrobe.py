@@ -129,9 +129,9 @@ class Wardrobe(W.Passage):
             c = u0 if u0 > z0 else a
             q.cbox(G, *sorted((c - .0, c + (.07 if c == u0 else -.07))), 1.12, 6.0, -.02, .05, BRASS, .015, skip="b")
         # the drawers
-        q.cbox(G, a - .02, b + .02, 0., SILL - .02, -.5, .02, CREAM, .02, skip="bdlrt")
+        q.cbox(G, a - .06, b + .06, 0., SILL - .02, -.5, .02, CREAM, .02, skip="bdlrt")          # (past the posts' cut edges)
         q.cbox(G, z0, z1, SILL - .1, SILL, -.5, .1, MARBLE, .03, skip="blr")
-        q.cbox(G, a - .02, b + .02, -.05, .16, -.1, .08, MARBLE, .02, skip="bdlr")
+        q.cbox(G, a - .06, b + .06, -.05, .16, -.1, .08, MARBLE, .02, skip="bdlr")
         n = 3
         for i in range(n):
             u0, u1 = a + (b - a) * i / n + .06, a + (b - a) * (i + 1) / n - .06
