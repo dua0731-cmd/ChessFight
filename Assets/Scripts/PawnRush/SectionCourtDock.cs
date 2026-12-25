@@ -16,7 +16,7 @@ namespace ChessFight.PawnRush
     [DisallowMultipleComponent]
     public sealed class SectionCourtDock : MonoBehaviour
     {
-        const string FrameName = "Court sign frame";
+        const string FrameName = "Court sign frame", CountName = "Court count board";
         const float DoorZ = 27f;                            // the teams' doors' front face (MiniGameSectionBuilder.Station)
 
         [SerializeField] string courtId = "";
@@ -84,6 +84,13 @@ namespace ChessFight.PawnRush
                 if (floor != null) Destroy(floor.gameObject);
                 floor = SectionCourtFloor.Lay(court, layout.floor, Patches(floors), Runner(owner.GameIndex), owner.GameIndex == PawnRushMissions.Drawbridge);
             }
+        }
+
+        // Two games build a part of themselves anew in the middle of a match, when the host's seed comes (G's road, I's
+        // position), and dress it as in their own room, its signs with it: the court's part in that once more.
+        public static void Again(MiniGameSection owner)
+        {
+            if (owner != null && owner.TryGetComponent<SectionCourtDock>(out var dock) && dock.court != null) dock.Apply(owner);
         }
 
         static List<Transform> Children(Transform parent)
@@ -164,8 +171,22 @@ namespace ChessFight.PawnRush
             foreach (var t in station.GetComponentsInChildren<Transform>(true))
             {
                 if (t.name == "DEC_GameSign") Sign(t, layout);
-                if (t.name == "DEC_GateProgress" && station.GameIndex == PawnRushMissions.Drawbridge) ExitBoard(t);
+                if (t.name != "DEC_GateProgress") continue;
+                if (station.Game is IProgressCount) CountBoard(t);
+                if (station.GameIndex == PawnRushMissions.Drawbridge) ExitBoard(t);
             }
+        }
+
+        // The count over the exit's bar ("3 / 12") is written on the wall itself. In the mini-game's own room that wall is dark;
+        // the courts' are pale stone, and the teams' light colours went under in it. Here it has a board, of the bar's iron.
+        static void CountBoard(Transform bar)
+        {
+            var groove = bar.Find("Progress groove");
+            if (groove == null || bar.Find(CountName) != null) return;
+            var board = Instantiate(groove.gameObject, bar).transform;
+            board.name = CountName;
+            board.localPosition = new Vector3(0f, .46f, .02f);
+            board.localScale = new Vector3(1.9f, .58f, .11f);
         }
 
         // C's bridge stands drawn up before its door until the game is won, and the exit board hung behind it: here the board

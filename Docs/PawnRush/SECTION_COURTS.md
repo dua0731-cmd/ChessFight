@@ -1,6 +1,6 @@
 # 구간 끝의 미니게임 공간 (R1178, 2026-12-24)
 
-> 상태: 코드 · 모델 · 문서까지 했고 작업 브랜치 `develop`에만 있다(프로토콜 v99, main 아님). **Unity에서는 아직 아무도 안 봤다.** 볼 것은 [VALIDATION R1178](../Network/VALIDATION.md).
+> 상태: 작업 브랜치 `develop`에만 있다(프로토콜 v99, main 아님). 12-25에 PC의 Unity에서 열 곳을 자동 점검으로 봤고, 사용자가 플레이하며 1-2의 바닥 색을 짚어 고쳤다. **나머지는 사용자가 아직 확인하지 않았다.** 볼 것은 [VALIDATION R1178](../Network/VALIDATION.md).
 
 ## 1. 사용자 요청
 
@@ -64,7 +64,7 @@
 | `SectionCourt` | 장애물 프리팹 뿌리의 컴포넌트(`courtId`). 판에서는 `PawnRushRound.Build`가 `SectionCourt.For(앞 구간, 미니게임)`으로 묻고 `TakeIn`. 혼자 놓인 구간은 빈 공간과 걸어 다닐 바닥을 스스로 짓는다(`StandAlone`). 구간 끝의 가리던 것을 치운다(`Open`) |
 | `SectionCourtDock` | 미니게임 뿌리에 붙는다. 미니게임 방의 그림을 끄고 공간을 짓는다(`Apply`, `MiniGameSectionBuilder.RebuildGames`의 끝에서) |
 | `SectionCourtKit` | 배치 파일을 읽어 모델 · 단단한 면 · 등불 · 깃발 · 말 · 사람 · 불을 놓는다. 칸의 뜻은 `Layout` 아래 클래스마다 주석 |
-| `SectionCourtFloor` | 미니게임마다 다른 바닥 상자를 따라 구간의 바닥재를 깐다(왕의 융단 길 · 테두리 · 단의 턱) |
+| `SectionCourtFloor` | 미니게임마다 다른 바닥 상자를 따라 구간의 바닥재를 깐다(왕의 융단 길 · 테두리 · 단의 턱). 꼭짓점 색의 뜻이 재질의 셰이더마다 달라서(마차뜰은 밝기, 정원은 때 · 이끼 · 물 자국) `Face.Colour`가 나눠 적는다([PITFALLS 203](../Environment/PITFALLS.md)) |
 | `SectionCourtWorks` | 톱니 · 진자(공용 장치 시계의 함수) |
 | `SectionCourtLight` | 빛(§6) |
 
