@@ -222,7 +222,7 @@ python3 export.py <폴더>                                    # Assets/Resources
 | `rampart_look.ps1 -Pass N` | 사진을 JPG로 줄여 PC의 브랜치(`-Mine`: 그 PC의 Claude 세션이 올려도 되는 것. 세션마다 다르다: 12-25에는 `claude/project-thread-rk73y4`, 12-26에는 `claude/project-thread-ln3zyl`)에 올린다 |
 | `rampart_push.ps1 -Pass N` | 그 번호의 zip에 든 모델 · 텍스처 · 재질을 LFS로 같은 브랜치에 올린다. zip에 없는 파일은 브랜치의 것이 그대로 남고, 이번에 만들지 않은 옛 모델이 있으면 이름을 적어 준다. 작업 브랜치는 그것을 그대로 이어받는다(fast-forward) |
 
-**다음 PC 차례(14번)의 순서.** 12-26 06:00에 dy의 말("지금 다른계정으로 바꿀꺼니까 작업 알아서 멈춰")로 차례를 기다리던 중에 멈췄다(기록은 PC의 `Logs\rampart_unity\out\pass14\queue.txt`). 어느 세션이든 여기서 이어 하면 된다. 시험 사본을 함께 쓰는 다른 작업(옷방, 적 붙잡기)과 때를 맞춘 뒤에:
+**다음 PC 차례(14번)의 순서.** 12-26 06:00에 dy의 말("지금 다른계정으로 바꿀꺼니까 작업 알아서 멈춰")로 Unity가 `open`을 시작한 직후(05:59)에 껐다. 검사와 사진은 하나도 없고, 시험 사본은 `back`으로 돌려놓았다(06:00, 브랜치 · 커밋 · 바뀐 파일 6개가 해시까지 같음). 들여오는 도중에 껐으니, 다음에 그 사본을 열 때 들여오기가 유난히 길거나 오류가 나면 Unity의 캐시(`Library`)부터 의심한다. 어느 세션이든 여기서 이어 하면 된다. 시험 사본을 함께 쓰는 다른 작업(옷방, 적 붙잡기)과 때를 맞춘 뒤에:
 
 1. ~~소리 넷을 PC에서 올리기.~~ 끝(`389efa8d4`). `RrLadderFall`, `RrCraneUp`, `RrCraneDown`, `RrCraneTurn`이 이 브랜치에 있다.
 2. PC의 `Logs\rampart_unity`에 이 브랜치의 `join/pc/*.ps1`을 놓는다(12-26 05:15에 놓은 것이 그대로 있다. 바뀌었으면 `cmd /c "git show <커밋>:<경로> > <파일>"`로 새로). `rampart_pass.ps1 -Pass 14 -Run take -Commit <이 브랜치의 끝>`, 이어서 `-Run put`. C:가 6 GB보다 적으면 하지 않는다.
