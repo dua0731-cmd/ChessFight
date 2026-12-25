@@ -9,6 +9,9 @@
 # has changed);
 # bots: twelve bots run the course in the match's own scene, one of them (-Who) filmed through the game's own camera and with its sound, in zips;
 # cost: how long one picture of the game takes at four places of this course and of the others (-Maps), all in one run on the same PC;
+# build: the game itself (a release build) with this commit, and with another branch's work for the time of the build (-With branch@commit), moved to
+# -Builds as <day>-<Name>-<time>; built: that game, without its Steam file, photographs a bot's way through the rampart (what the Editor draws, a build
+# can still lose: a shader's variants, a material only the code names);
 # jpg: the pictures small enough to send
 param(
     [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'clip', 'bots', 'cost', 'look', 'jpg', 'state', 'back')][string]$Run,
@@ -22,6 +25,9 @@ param(
     [string]$Who = 'W1',
     [string]$Level = 'good',
     [string]$Seed = '5001',
+    [string]$With = '',  # claude/project-thread-b6dmj6@9a0655440
+    [string]$Name = 'rampart',
+    [string]$Builds = 'C:\Users\trews\OneDrive\Desktop\chess5555\Builds',
     [string]$Maps = 'Early_1-5_RookRampart,Early_1-1_RoyalWaterGarden,Early_1-2_RoyalCarriageYard,Early_1-3_FlagDrillYard,Early_1-4_KnightStables,Mid_2-1_GrandStairHall,Mid_2-2_RoyalClockTower,Mid_2-5_RoyalKitchen,Early_1-5_RookRampart',  # the rampart first and last: the first course also pays for the start
     [string]$Root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight',
     [string]$Copy = 'C:\cf-pr5\ChessFight'
@@ -263,6 +269,98 @@ switch ($Run) {
         $code = Run-Unity 'look' @('-executeMethod', 'ChessFight.PawnRush.Editor.GfxShots.Run', '-gfxOut', ('"' + $folder + '"'), '-gfxTag', ('pass' + $Pass), '-gfxSections', 'Early_1-5_RookRampart')
         Get-ChildItem -LiteralPath $folder -Filter 'notes_*.txt' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Encoding UTF8 | Select-Object -Last 25 }
         Write-Output ('exit ' + $code)
+    }
+    'build' {
+        Nobody-There
+        if (-not (Test-Path -LiteralPath $ticket)) { throw 'The copy has not been taken (-Run take).' }
+        if ((Free) -lt 14) { throw ('Only ' + (Free) + ' GB free on C:, a build takes 6 and leaves a cache of its own') }
+        $Minutes = [math]::Max($Minutes, 40)  # the first one of a copy compiles every shader
+        $made = Join-Path $Copy 'Builds\ReleaseTest'
+        $aside = $made + '_aside_' + (Get-Date -Format 'MMdd_HHmm')
+        $another = Test-Path -LiteralPath $made
+        if ($another) { Move-Item -LiteralPath $made -Destination $aside; Say ('another build stood in the copy: it waits in ' + $aside) }
+        $mixed = $false
+        try {
+            if ($With) {
+                $branchOf, $commitOf = $With -split '@'
+                Git-Copy @('fetch', 'origin', $branchOf) | Out-Null
+                Git-Copy @('merge-base', '--is-ancestor', $commitOf, 'FETCH_HEAD') | Out-Null
+                $mixed = $true
+                try { Git-Copy @('-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'merge', '--no-ff', '--no-commit', $commitOf) | Out-Null } catch { Say 'the merge stopped at some files' }
+                $open = @(Git-Copy @('diff', '--name-only', '--diff-filter=U'))
+                $code = @($open | Where-Object { $_ -match '^(Assets|Packages|ProjectSettings)/' })
+                if ($code.Count -gt 0) { throw ('these do not go together: ' + ($code -join ', ')) }
+                if (-not (Test-Path -LiteralPath (@(Git-Copy @('rev-parse', '--path-format=absolute', '--git-path', 'MERGE_HEAD')) -join ''))) { throw ('nothing of ' + $With + ' came in') }
+                Say ('with ' + $With + ': ' + @(Git-Copy @('diff', '--cached', '--name-only', 'HEAD', '--', 'Assets')).Count + ' files, left open (documents only): ' + $open.Count)
+            }
+            $began = Get-Date
+            $code = Run-Unity 'build' @('-quit', '-executeMethod', 'ChessFight.Editor.NetworkSetup.BuildRelease')
+        } finally {
+            if ($mixed) {
+                try { Git-Copy @('merge', '--abort') | Out-Null } catch { Say ('merge --abort: ' + $_); Git-Copy @('reset', '--hard', 'HEAD') | Out-Null }
+                Say ('the other branch is out again, changed files: ' + @(Dirty).Count)
+            }
+        }
+        $exe = Join-Path $made 'ChessFight.exe'
+        $good = $code -eq 0 -and (Test-Path -LiteralPath $exe) -and (Test-Path -LiteralPath (Join-Path $made 'steam_appid.txt'))
+        if ($good) {
+            Get-ChildItem -LiteralPath $made -Directory | Where-Object { $_.Name -match 'DoNotShip|DontShip' } | Remove-Item -Recurse -Force
+            $boot = Get-Content -LiteralPath (Join-Path $made 'ChessFight_Data\boot.config') -Encoding UTF8
+            if ($boot -match 'player-connection') { Say 'boot.config names this PC: a development build?'; $good = $false }
+        }
+        if (-not $good) { Get-Content -LiteralPath (Join-Path $out 'unity_build.log') -Tail 40 -Encoding UTF8; Say ('no build, exit ' + $code) }
+        else {
+            $to = Join-Path $Builds ((Get-Date -Format 'MM.dd') + '-' + $Name + '-' + (Get-Date -Format 'HHmm'))
+            New-Item -ItemType Directory -Force -Path $Builds | Out-Null
+            Move-Item -LiteralPath $made -Destination $to
+            Set-Content -LiteralPath (Join-Path $out 'build.txt') -Value $to -Encoding UTF8
+            $files = @(Get-ChildItem -LiteralPath $to -Recurse -File)
+            Say ('the build: ' + $to + ', ' + $files.Count + ' files, ' + [math]::Round(($files | Measure-Object Length -Sum).Sum / 1GB, 2) + ' GB, ' + [int]((Get-Date) - $began).TotalSeconds + ' s, C: ' + (Free) + ' GB free')
+        }
+        if ($another) { if (Test-Path -LiteralPath $made) { Move-Item -LiteralPath $made -Destination ($made + '_failed_' + (Get-Date -Format 'MMdd_HHmm')) }; Move-Item -LiteralPath $aside -Destination $made }
+        Write-Output ('exit ' + $code)
+    }
+    'built' {
+        $game = (Get-Content -LiteralPath (Join-Path $out 'build.txt') -Encoding UTF8 -TotalCount 1).Trim()
+        $folder = Join-Path $out 'built'
+        $player = Join-Path $out 'built_player'  # hard links to the build's files but steam_api64.dll: Steam shall not see a test as dy playing
+        foreach ($old in $folder, $player) { if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force } }
+        New-Item -ItemType Directory -Force -Path (Join-Path $folder 'film') | Out-Null
+        foreach ($f in Get-ChildItem -LiteralPath $game -Recurse -File) {
+            if ($f.Name -eq 'steam_api64.dll') { continue }
+            $to = Join-Path $player $f.FullName.Substring($game.Length + 1)
+            New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
+            New-Item -ItemType HardLink -Path $to -Target $f.FullName | Out-Null
+        }
+        $list = Join-Path $folder 'moments.txt'
+        $i = 0
+        $moments = foreach ($t in 3, 10, 16, 24, 32, 40, 50, 60, 70, 80, 90, 100, 110, 120, 135, 150) { ('{0}.0 {0}.1 W{1}' -f $t, (1 + $i++ % 3)) }
+        [System.IO.File]::WriteAllLines($list, [string[]]$moments)
+        $arguments = @('-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720', '-botFilm', ('"' + (Join-Path $folder 'film') + '"'), '-botFilmList', ('"' + $list + '"'), '-botMatch', 'pawnrush', '-botMatches', '1',
+            '-botSeed', $Seed, '-botTeamSize', '6', '-botBrain', 'route', '-botHostBench', '300', '-botMaxMatchSeconds', '900', '-botWayPartial', '-botRecord', '0', '-noPlayRecord', '-botOnlineSize', '-botPilot', 'early_1-5', '-botFrame', '60',
+            '-botOut', ('"' + $folder + '"'), '-logFile', ('"' + (Join-Path $folder 'player.log') + '"'))
+        $began = Get-Date
+        $p = Start-Process -FilePath (Join-Path $player 'ChessFight.exe') -ArgumentList $arguments -PassThru
+        $null = $p.Handle
+        $done = $p.WaitForExit(12 * 60000)
+        if (-not $done) { Say 'the game did not end by itself after 12 minutes: closed'; & taskkill.exe /PID $p.Id /T /F | Out-Null; $p.WaitForExit() }
+        $pictures = @(Get-ChildItem -LiteralPath (Join-Path $folder 'film') -Filter '*.jpg')
+        Say ('the build ran the rampart: ' + [int]((Get-Date) - $began).TotalSeconds + ' s, exit ' + $(if ($done) { $p.ExitCode } else { 'closed' }) + ', pictures: ' + $pictures.Count)
+        Select-String -LiteralPath (Join-Path $folder 'player.log') -Encoding UTF8 -Pattern 'Exception|Shader|error|Missing' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique | Select-Object -First 25 | ForEach-Object { Say ('  LOG ' + $_) }
+        $bench = Join-Path $folder 'bench.json'
+        if (-not (Test-Path -LiteralPath $bench)) { Say 'no bench.json' }
+        $send = Join-Path $out 'built.zip'
+        if (Test-Path -LiteralPath $send) { Remove-Item -LiteralPath $send -Force }
+        Add-Type -AssemblyName System.IO.Compression
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [System.IO.Compression.ZipFile]::Open($send, [System.IO.Compression.ZipArchiveMode]::Create)
+        try {
+            foreach ($f in @($pictures | Where-Object { $_.Name -match '_00001\.jpg$' }) + @(Get-ChildItem -LiteralPath $folder -File | Where-Object { $_.Extension -in '.txt', '.json', '.log' }) + @(Get-ChildItem -LiteralPath (Join-Path $folder 'film') -Filter '*.txt')) {
+                [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, $(if ($f.DirectoryName -eq $folder) { $f.Name } else { 'film_' + $f.Name })) | Out-Null
+            }
+        } finally { $zip.Dispose() }
+        Remove-Item -LiteralPath $player -Recurse -Force  # the links only: the build keeps its files
+        Say ('built.zip ' + [math]::Round((Get-Item -LiteralPath $send).Length / 1MB, 1) + ' MB, files of the build: ' + @(Get-ChildItem -LiteralPath $game -Recurse -File).Count)
     }
     'jpg' {
         $to = Join-Path $out 'jpg'
