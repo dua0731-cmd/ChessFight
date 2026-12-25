@@ -151,7 +151,8 @@ def mesh(name, parts):
 
 
 def fbx(path, objects, readable=False):
-    """objects: name -> [(material, soup)]; readable: the game's code joins its points (RookRampartChains.cs); -> triangles"""
+    """objects: name -> [(material, soup)]; readable: the game's code reads its points (RookRampartChains joins links, CameraShells
+    makes the follow camera's walls of the far copies); -> triangles"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     n = sum(mesh(k, v) for k, v in objects.items())
     here = os.path.join(REPO, path)
@@ -227,7 +228,7 @@ def castle(folder, have, total):
                         (beyond if zone == "way" else flat)[n] = [(m, s)]
                     continue
                 objects.update({k: [(m, q)] for k, q in pieces(n, s).items()})
-            total[light] += fbx("%s/Models/castle/%s%s.fbx" % (GAME, "LOD/" if light else "", zone + ("_LOD1" if light else "")), objects)
+            total[light] += fbx("%s/Models/castle/%s%s.fbx" % (GAME, "LOD/" if light else "", zone + ("_LOD1" if light else "")), objects, bool(light))
     flat["drill square"] = B.board()
     n = fbx(GAME + "/Models/castle/flat.fbx", flat) + fbx(GAME + "/Models/castle/way_floor.fbx", beyond)
     total[0] += n
@@ -239,7 +240,7 @@ def devices(have, total):
     for n in near:
         total[0] += fbx("%s/Models/devices/%s.fbx" % (GAME, n), {n: near[n]}, n == "chain")
         if len(far[n][0][1]) < len(near[n][0][1]):
-            total[1] += fbx("%s/Models/devices/LOD/%s_LOD1.fbx" % (GAME, n), {n: far[n]})
+            total[1] += fbx("%s/Models/devices/LOD/%s_LOD1.fbx" % (GAME, n), {n: far[n]}, True)
 
 
 def sheet(x, z, y):

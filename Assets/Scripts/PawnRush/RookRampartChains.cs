@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ChessFight.Game;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -49,7 +50,8 @@ namespace ChessFight.PawnRush
             chains.corners = (int)link.sharedMesh.GetIndexCount(0);
             foreach (var rod in rods)
             {
-                var at = new GameObject("RR chain (model)", typeof(MeshFilter), typeof(MeshRenderer)).transform;
+                // CameraSeeThrough: the follow camera looks past a chain (CameraShells makes no wall of it; its length changes besides).
+                var at = new GameObject("RR chain (model)", typeof(MeshFilter), typeof(MeshRenderer), typeof(CameraSeeThrough)).transform;
                 at.SetParent(rod.parent, false);
                 var mesh = Links(link);
                 at.GetComponent<MeshFilter>().sharedMesh = mesh;

@@ -31,26 +31,29 @@ namespace ChessFight.PawnRush.Editor
     // pose itself (the camera's near plane, a red stand-in where the piece is). Nothing is judged, nothing in the project
     // changes. Run it on the copy (Tools/Run-CameraClip.ps1), never in the user's open Editor.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.PawnRushCameraClip.RunBatch
-    //         -logFile <file> [-ccMaps KnightStables,RoyalKitchen] [-ccPictures 10] [-ccOld] [-ccNoBlockers]
+    //         -logFile <file> [-ccMaps KnightStables,RoyalKitchen] [-ccPictures 10] [-ccCell 0.5] [-ccOld] [-ccNoBlockers]
     // -ccOld: the camera before 12-16 (near plane always 0.3 m, the eye at least 0.3 m back, the aim point not stopped at a
     // wall), to compare. -ccNoBlockers: CameraBlockers' camera-only shells left out (the state before this fix).
+    // -ccCell: metres between the places looked from (a large open map: 1).
     // Results: Logs/CameraClip/<map>.txt / .csv / *.png and clip.txt (the summary).
     [InitializeOnLoad]
     public static class PawnRushCameraClip
     {
         const string ActiveKey = "ChessFight.CameraClip.Play", ExitKey = "ChessFight.CameraClip.Exit", MapsKey = "ChessFight.CameraClip.Maps",
-                     PicturesKey = "ChessFight.CameraClip.Pictures", OldKey = "ChessFight.CameraClip.Old", NoBlockKey = "ChessFight.CameraClip.NoBlockers";
+                     PicturesKey = "ChessFight.CameraClip.Pictures", OldKey = "ChessFight.CameraClip.Old", NoBlockKey = "ChessFight.CameraClip.NoBlockers",
+                     CellKey = "ChessFight.CameraClip.Cell";
         const string Folder = "Logs/CameraClip", Report = "clip.txt";
         const double Limit = 1500.0;
         const int Width = 1280, Height = 720;
-        const float Cell = .5f, Hips = .35f, LookHeight = .6f, Shoulder = .45f, Radius = .2f, Reach = 6f, BaseNear = .3f, Fov = 60f, Aspect = 16f / 9f;
+        const float Hips = .35f, LookHeight = .6f, Shoulder = .45f, Radius = .2f, Reach = 6f, BaseNear = .3f, Fov = 60f, Aspect = 16f / 9f;
         static readonly float[] Pitches = { -20f, 10f, 35f, 60f };
         const int Yaws = 12;
 
         struct MapInfo
         {
             public string name, prefab;
-            public MapInfo(string n, string p) { name = n; prefab = p; }
+            public bool asked;   // scanned only when -ccMaps names it: a large map would take the run past its limit
+            public MapInfo(string n, string p, bool onlyAsked = false) { name = n; prefab = p; asked = onlyAsked; }
         }
 
         static readonly MapInfo[] AllMaps =
@@ -61,6 +64,7 @@ namespace ChessFight.PawnRush.Editor
             new MapInfo("RoyalClockTower", RoyalClockTowerValidation.SectionPrefab),
             // the user, the same day: "왕실 초상화 회랑도 진행 하긴 했지만 이 맵도 점검해" (R1083)
             new MapInfo("PortraitGallery", PortraitGalleryValidation.SectionPrefab),
+            new MapInfo("RookRampart", RookRampartValidation.SectionPrefab, true),   // R1153 (12-25)
         };
 
         static readonly List<MapInfo> todo = new List<MapInfo>();
@@ -68,6 +72,7 @@ namespace ChessFight.PawnRush.Editor
         static GameObject placed;
         static double began, placedAt;
         static bool old, noBlockers;
+        static float cellSize = .5f;
         static Camera camera;
 
         static PawnRushCameraClip()
@@ -88,35 +93,38 @@ namespace ChessFight.PawnRush.Editor
         }
 
         [MenuItem("ChessFight/Pawn Rush/Validate/Camera Through Walls - four new maps (Play)", false, 230)]
-        public static void RunMenu() => Run("", 10, false, false);
+        public static void RunMenu() => Run("", 10, false, false, .5f);
 
         public static void RunBatch()
         {
             string maps = "";
             int count = 10;
+            float cell = .5f;
             bool o = false, nb = false;
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-ccMaps" && i + 1 < args.Length) maps = args[i + 1];
                 if (args[i] == "-ccPictures" && i + 1 < args.Length) int.TryParse(args[i + 1], out count);
+                if (args[i] == "-ccCell" && i + 1 < args.Length && float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float c)) cell = Mathf.Clamp(c, .25f, 4f);
                 if (args[i] == "-ccOld") o = true;
                 if (args[i] == "-ccNoBlockers") nb = true;
             }
-            Run(maps, count, o, nb);
+            Run(maps, count, o, nb, cell);
         }
 
-        static void Run(string maps, int count, bool o, bool nb)
+        static void Run(string maps, int count, bool o, bool nb, float cell)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
             File.AppendAllText(Path.Combine(Folder, Report), "\nCamera through walls (" + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) +
                 "), offline, nobody in it. Maps: " + (string.IsNullOrWhiteSpace(maps) ? "all four" : maps) + (o ? ", the camera before 12-16 (-ccOld)" : "") +
-                (nb ? ", no camera blockers (-ccNoBlockers)" : "") + "\n");
+                (nb ? ", no camera blockers (-ccNoBlockers)" : "") + ", every " + F(cell) + " m\n");
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SessionState.SetString(MapsKey, maps ?? "");
             SessionState.SetInt(PicturesKey, count);
+            SessionState.SetFloat(CellKey, cell);
             SessionState.SetBool(OldKey, o);
             SessionState.SetBool(NoBlockKey, nb);
             SessionState.SetBool(ActiveKey, true);
@@ -131,8 +139,9 @@ namespace ChessFight.PawnRush.Editor
                 var tokens = SessionState.GetString(MapsKey, "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries);
                 todo.Clear();
                 foreach (var m in AllMaps)
-                    if (tokens.Length == 0 || tokens.Any(t => m.name.StartsWith(t, StringComparison.OrdinalIgnoreCase))) todo.Add(m);
+                    if (tokens.Length == 0 ? !m.asked : tokens.Any(t => m.name.StartsWith(t, StringComparison.OrdinalIgnoreCase))) todo.Add(m);
                 pictures = SessionState.GetInt(PicturesKey, 10);
+                cellSize = SessionState.GetFloat(CellKey, .5f);
                 old = SessionState.GetBool(OldKey, false);
                 noBlockers = SessionState.GetBool(NoBlockKey, false);
                 CameraSolids.Enabled = !noBlockers;
@@ -534,16 +543,16 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
-        // Floors a piece can stand on (up-facing, room for a pawn), every 0.5 m, every storey; then only floor areas with at
+        // Floors a piece can stand on (up-facing, room for a pawn), every 0.5 m (-ccCell), every storey; then only floor areas with at
         // least 4 cells that have 6 of their 8 neighbours (a wall's top, a beam: none - not a place a piece stands about).
         static List<Vector3> Cells(Transform root, Bounds box)
         {
             var all = new Dictionary<(int, int), List<Vector3>>();
-            int nx = Mathf.CeilToInt(box.size.x / Cell), nz = Mathf.CeilToInt(box.size.z / Cell);
+            int nx = Mathf.CeilToInt(box.size.x / cellSize), nz = Mathf.CeilToInt(box.size.z / cellSize);
             for (int i = 0; i <= nx; i++)
                 for (int k = 0; k <= nz; k++)
                 {
-                    float x = box.min.x + i * Cell, z = box.min.z + k * Cell, y = box.max.y + 1f;
+                    float x = box.min.x + i * cellSize, z = box.min.z + k * cellSize, y = box.max.y + 1f;
                     for (int floor = 0; floor < 24; floor++)
                     {
                         if (!Physics.Raycast(new Vector3(x, y, z), Vector3.down, out var h, y - box.min.y + 1f, ~0, QueryTriggerInteraction.Ignore)) break;
