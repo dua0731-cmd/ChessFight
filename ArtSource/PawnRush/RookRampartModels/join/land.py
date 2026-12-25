@@ -156,12 +156,14 @@ class Edges:
     def banks(self):
         return self.far, self.west, self.east
 
+    def rims(self):
+        """the meadow's edges as the turf over them has its points: the far bank from the north-east to the north-west, the west arm down to the
+        castle, the step behind the bailey, the east arm. One after the other they run once round everything that is not meadow"""
+        return even(self.far, 1.6), even(self.west[self.west[:, 1] > 158.4], 1.6), even(self.step, 1.0), even(self.east[self.east[:, 1] > 158.4], 1.6)
+
     def hole(self):
         """the ring round everything that is not meadow: the river and the castle"""
-        a = self.far[:, :2]  # from the north-east to the north-west
-        w = self.west[self.west[:, 1] > 158.4][:, :2]  # from the north-west to the castle
-        e = self.east[self.east[:, 1] > 158.4][:, :2]
-        return np.concatenate([a, w, self.step[:, :2], e])
+        return np.concatenate(self.rims())[:, :2]
 
 
 # ---------------------------------------------------------------- the meadows' shape
@@ -248,9 +250,10 @@ def ribbon(rows, up=None):
 LIP = ((0.0, 0.0), (0.3, -0.03), (0.52, -0.16), (0.64, -0.42), (0.6, -0.8), (0.4, -1.15))  # how the turf hangs over the rock: out, down
 
 
-def turf(path, seed, step, inner=None):
-    """the turf's edge along a line of rock: bent over it, here more, there less. inner: points where the flat ground ends, joined up to it"""
-    p = even(path, step)
+def turf(path, seed, step=None, inner=None):
+    """the turf's edge along a line of rock: bent over it, here more, there less. inner: points where the flat ground ends, joined up to it;
+    without a step the line's own points, which the meadow's edge has too"""
+    p = even(path, step) if step else path
     r, s = right(p), length(p)
     a = np.random.default_rng(seed).uniform(0, 2 * np.pi, 4)
     k = 1 + 0.32 * np.sin(s * 1.1 + a[0]) + 0.22 * np.sin(s * 2.9 + a[1]) + 0.14 * np.sin(s * 5.3 + a[2])
@@ -320,15 +323,14 @@ def inside(p, ring):
     return out
 
 
-def meadow(edges, step=4.0):
+def meadow(edges):
     """name -> [(material, soup)]: the meadows and hills out to the haze, the turf over the river's rocks"""
     import bpy  # noqa: F401  (outside Blender it is what brings mathutils)
     from mathutils import Vector
     from mathutils.geometry import delaunay_2d_cdt
 
-    ring = np.concatenate(
-        [even(q, step)[:, :2] for q in (edges.far, edges.west[edges.west[:, 1] > 158.4], edges.step, edges.east[edges.east[:, 1] > 158.4])]
-    )
+    rims = edges.rims()
+    ring, tops = (np.concatenate(rims)[:, i] for i in ([0, 1], 2))
     cx, z0, z1 = COURT
     hole = even(np.array([(-cx, z0), (cx, z0), (cx, z1), (-cx, z1), (-cx, z0)]), 7.0)[:-1]
     free = points(edges)
@@ -337,12 +339,15 @@ def meadow(edges, step=4.0):
     p = np.concatenate([ring, hole, free])
     n, m = len(ring), len(hole)
     closed = [(i, (i + 1) % n) for i in range(n)] + [(n + i, n + (i + 1) % m) for i in range(m)]
-    v, _, t, *_ = delaunay_2d_cdt([Vector(q) for q in p], closed, [], 0, 1e-4, False)
+    v, _, t, own, *_ = delaunay_2d_cdt([Vector(q) for q in p], closed, [], 0, 1e-4, True)
     v, t = np.array([tuple(q) for q in v]), np.array(t)
     mid = v[t].mean(1)
     t = t[~inside(mid, ring) & ~inside(mid, hole)]
     x, z = v.T
     y = height(edges, x, z)
+    for i, q in enumerate(own):  # on the edge just the turf's own points: no gap between the two
+        if q and min(q) < n:
+            y[i] = tops[min(q)]
     e = 0.35 * spacing(nearest(x, z, edges.banks())[0])
     normal = np.stack([(height(edges, x - e, z) - height(edges, x + e, z)) / (2 * e), np.ones(len(x)), (height(edges, x, z - e) - height(edges, x, z + e)) / (2 * e)], 1)
     normal /= np.linalg.norm(normal, axis=1, keepdims=True)
@@ -353,9 +358,8 @@ def meadow(edges, step=4.0):
     rest = ~parts["north"] & ~parts["south"]
     parts.update(west=rest & (mid[:, 0] < 0), east=rest & (mid[:, 0] >= 0))
     out = {"meadow " + k: [("meadow", soup(q, normal, t[i]))] for k, i in parts.items()}
-    out["bank"] = [("meadow", turf(edges.far, 51, 1.6))]
-    arms = [q[(q[:, 1] > 157.0)] for q in (edges.west, edges.east)]
-    out["bank by the ridge"] = [("meadow", turf(arms[0], 52, 1.6) + turf(arms[1], 53, 1.6) + turf(edges.step, 54, 1.0))]
+    out["bank"] = [("meadow", turf(rims[0], 51))]
+    out["bank by the ridge"] = [("meadow", turf(rims[1], 52) + turf(rims[3], 53) + turf(rims[2], 54))]
     return out
 
 

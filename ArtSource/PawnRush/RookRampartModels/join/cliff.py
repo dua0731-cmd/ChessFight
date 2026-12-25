@@ -2,9 +2,10 @@
 
     python3 cliff.py <folder of cliff1..3.glb and bush1..2.glb> <where the parts go>        writes rock.pkl and bush.pkl
 
-A slice is some thirty metres of cliff, a row of six or eight columns with a flat top, foot, back and ends. Three of them and their mirror pictures are laid
-end to end, never the same one twice within three; each is bent along its line, stretched from the rock's foot to the turf, and a little nearer or
-farther out than its neighbours, so that their ends read as one more column. Nothing here is a shape of our own: the rules only bend and lay.
+A slice is some thirty metres of cliff, a row of five to eight columns with a flat top, foot, back and ends. Three of them and their mirror pictures are laid
+end to end, never the same one twice running, the one with the overhanging heads seldom; each is bent along its line, stretched from the rock's foot to the
+turf, a little longer or shorter and a little nearer or farther out than its neighbours, so that their ends read as one more column. Nothing here is a
+shape of our own: the rules only bend and lay.
 """
 
 import os
@@ -16,13 +17,13 @@ import light as L
 import numpy as np
 import soup as S
 
-LONG, LAP = 30.0, 0.8  # a slice's length; how far two of them run into each other
+LONG, LAP, VARY = 30.0, 0.8, 0.14  # a slice's length; how far two of them run into each other; how much longer or shorter one is laid
 OUT, DROP = 0.9, 0.25  # the columns' fronts stand so far out of the line, before the turf's edge; their flat tops lie so far under it
-BACK = 1.5  # what lies farther behind the columns' fronts than this is never seen
+FRONT = 75  # three of four columns stand no farther out than that
 TRIS, FAR = 4200, 0.36  # triangles of a slice; what is left of them in the far copy
 BUSH = (9.0, 6.0)  # how long the two groups of bushes are
 BUSH_TRIS = 900
-ORDER = ((0, 0), (1, 0), (2, 1), (0, 1), (1, 1), (2, 0))  # which slice, mirrored
+ORDER = ((0, 0), (1, 0), (0, 1), (1, 1), (2, 0), (1, 0), (0, 0), (1, 1), (0, 1), (2, 1))  # which slice, mirrored
 
 
 # ---------------------------------------------------------------- from the generated models
@@ -66,16 +67,24 @@ def smoothed(v, n):
     return np.lib.stride_tricks.sliding_window_view(p, 2 * n + 1).mean(1)
 
 
+def held(v, n):
+    """a line whose last n values at both ends are the ones just inside: where a slice's end slopes, its silhouette does not tell how level it stands"""
+    v = v.copy()
+    v[:n], v[-n:] = v[n], v[-n - 1]
+    return v
+
+
 def level(s):
-    """LONG metres long, its foot and its top level, the columns' fronts below the top at z = 0 -> (soup, how high it is)"""
+    """LONG metres long, its foot and its top level, the columns' fronts below the top at z = 0 -> (soup, how high it is, how deep the clefts go)"""
     lo, hi = s.box()
     k = LONG / (hi[0] - lo[0])
     s = S.Soup(((s.P - np.array([(lo[0] + hi[0]) / 2, lo[1], 0], np.float32)) * k).astype(np.float32), s.N, s.UV)
     px = 0.1
     D, x, y = S.front(s, px)
     k = np.isfinite(D)
-    top = smoothed(np.where(k.any(0), y[k.argmax(0)], np.nan), 9)
-    foot = smoothed(np.where(k.any(0), y[len(y) - 1 - k[::-1].argmax(0)], np.nan), 9)
+    end = int(1.2 / px)
+    top = smoothed(held(np.where(k.any(0), y[k.argmax(0)], np.nan), end), 9)
+    foot = smoothed(held(np.where(k.any(0), y[len(y) - 1 - k[::-1].argmax(0)], np.nan), end), 9)
     high = float(np.median(top - foot))
     print("   top crooked by %.2f, foot by %.2f, %.1f m high" % (np.ptp(top), np.ptp(foot), high))
 
@@ -87,10 +96,11 @@ def level(s):
 
     s = s.moved(straight)
     D, x, y = S.front(s, px)
-    band = D[(y > 0.75 * high) & (y < 0.93 * high)]
-    front = float(np.median(band[np.isfinite(band)]))
-    print("   the fronts below the top within %.2f..%.2f of their middle, the lower blocks out to %.2f" % (*(np.percentile(band[np.isfinite(band)], (5, 95)) - front), np.nanmax(np.where(np.isfinite(D), D, np.nan)) - front))
-    return S.Soup(s.P - np.array([0, 0, front], np.float32), s.N, s.UV), high
+    seen = lambda a, b: (lambda d: d[np.isfinite(d)])(D[(y > a * high) & (y < b * high)][:, end:-end])  # noqa: E731
+    front = float(np.percentile(seen(0.75, 0.93), FRONT))
+    deep = float(seen(0.02, 0.985).min()) - front - 0.05
+    print("   the fronts below the top within %.2f..%.2f of 0, the lower blocks out to %.2f, the clefts to %.2f" % (*(np.percentile(seen(0.75, 0.93), (5, 95)) - front), seen(0, 1).max() - front, deep))
+    return S.Soup(s.P - np.array([0, 0, front], np.float32), s.N, s.UV), high, deep
 
 
 def together(models, apart):
@@ -113,8 +123,8 @@ def rocks(paths, size=2048):
     for p in paths:
         s, pic = S.load(p)
         print(os.path.basename(p), len(s), "triangles, picture", pic["base"].size)
-        s, high = level(lengthwise(s))
-        models.append((s.cut(2, -BACK, 1).cut(1, 0.1, 1), pic["base"]))
+        s, high, deep = level(lengthwise(s))
+        models.append((s.cut(2, deep, 1).cut(1, 0.1, 1), pic["base"]))
         highs.append(high)
     apart = 2 * LONG
     s, *pics = L.lighten(*together(models, apart), TRIS * len(models), size, reach=0.25, again=1.0)
@@ -185,16 +195,17 @@ def along(rock, name, line, low, near, seed):
     line = LA.even(LA.rounded(line, 1.5), 0.5)
     long = LA.length(line)[-1]
     n = max(1, int(round(long / (LONG - LAP))))
-    w = long / n
-    at, whole, far = int(r.integers(6)), {}, {}
+    ends = np.concatenate([[0], np.cumsum(1 + r.uniform(-VARY, VARY, n))])
+    ends *= long / ends[-1]
+    at, whole, far = int(r.integers(len(ORDER))), {}, {}
     for i in range(n):
-        which, mirror = ORDER[(at + i) % 6]
+        which, mirror = ORDER[(at + i) % len(ORDER)]
         out = OUT + (0.35 if i % 2 else -0.2) + r.uniform(-0.15, 0.15)
         for src, into in ((rock["parts"], whole), (rock["far"], far)):
             if src is rock["parts"] and not near:
                 continue
             s = src[which].mirrored() if mirror else src[which]
-            into["rock %s %d" % (name, i + 1)] = bent(s, rock["high"][which], line, i * w - LAP / 2, (i + 1) * w + LAP / 2, low, out)
+            into["rock %s %d" % (name, i + 1)] = bent(s, rock["high"][which], line, ends[i] - LAP / 2, ends[i + 1] + LAP / 2, low, out)
     return whole, far
 
 

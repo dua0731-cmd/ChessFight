@@ -165,13 +165,13 @@ def bed(under, over, y, uv, n=48):
     return parts[0] + parts[1]
 
 
-def stack(foot, courses, crown, height, seed=0, far=None, near=None):
+def stack(foot, courses, crown, height, seed=0, far=None, near=None, high=1.0):
     """foot, crown (None: a drum without one): soups from y 0; courses: [(soup, height, joint angles)]. -> (soup, how much the courses were made higher).
-    far: (foot, courses, crown) with fewer triangles, taken wherever near(height) is not true"""
+    far: (foot, courses, crown) with fewer triangles, taken wherever near(height) is not true. high: about how much higher the courses are wanted"""
     rng = np.random.default_rng(seed)
     fh, ch = foot.box()[1][1], crown.box()[1][1] if crown else 0.0
     h = np.mean([c[1] for c in courses])
-    n = max(1, int(round((height - fh - ch) / h)))
+    n = max(1, int(round((height - fh - ch) / (h * high))))
     k = (height - fh - ch) / (n * h)
     low = lambda y: far is not None and not near(y)  # noqa: E731
     out, y, below, last = far[0] if low(fh / 2) else foot, fh, None, -1

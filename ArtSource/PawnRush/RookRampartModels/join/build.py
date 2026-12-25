@@ -47,7 +47,8 @@ HOUSE = (-15.0, 15.0, 105.0, 123.0)
 HOUSE_TOWERS = [(-9.75, 105.0, 6.0, 33.5, DITCH), (9.75, 105.0, 6.0, 33.5, DITCH)]
 BANNER = (107.9, 114.1)  # no parapet over the banner, z
 KEEP = (-21.0, 21.0, 147.0, 44.0)  # x0, x1, z, top
-KEEP_DEEP, BIG = 7.4, 1.6  # the way to the next section is 10 m long (SectionCorridor) and its walls begin 2.4 m before that; how large the keep's stones are
+KEEP_DEEP = 7.4  # the way to the next section is 10 m long (SectionCorridor) and its walls begin 2.4 m before that
+BIG = 1.6  # how large the high walls' stones are, against the outer wall's: with small ones a wall of 14 m and more looks like brickwork
 BRIDGE = 3.0
 
 
@@ -68,6 +69,12 @@ def joined(a):
 
 def both(a):
     return a + [r.turned() for r in a]
+
+
+def opened(s, a, b, y):
+    """a face without what stands above the height y between a and b"""
+    up = s.cut(1, y, 1)
+    return joined([s.cut(1, y, -1), up.cut(0, a, -1), up.cut(0, b, 1)])
 
 
 def core(lo, hi, uv):
@@ -349,22 +356,40 @@ class Mason:
             s = s.cut(0, x, -side) if not corner else mitred(s, x, -side) if roll else rounded(s, x, side)
         return s
 
-    def face(self, x0, x1, y0, y1, corners=(False, False), foot=True, belts=()):
-        """a whole face: foot roll, courses, a roll at the height of every belt"""
+    def face(self, x0, x1, y0, y1, corners=(False, False), foot=True):
+        """a whole face: foot roll, courses"""
         out, y = [], y0
         if foot:
             out.append(self.row("foot", x0, x1, y, FOOT, corners))
             y += FOOT
-        for b in list(belts) + [y1]:
-            n = max(1, int(round((b - y) / COURSE)))
+        n = max(1, int(round((y1 - y) / COURSE)))
+        h = (y1 - y) / n
+        inset = [(-FACE if c else 0.0) for c in corners]
+        for i in range(n):
+            out.append(self.row("courses", x0 + inset[0], x1 - inset[1], y + i * h, h, corners))
+        return joined(out)
+
+    def tall(self, x0, x1, y0, y1, corners=(False, False), foot=True, belts=()):
+        """a face of a high wall, as the concept has it: stones BIG times as large, on two rolls, the lower one standing out further, as the round towers
+        stand (nobody gets down there), a roll at the height of every belt. The blocks have their fronts where the small ones have theirs"""
+        k, close, out = BIG, self.close, []
+        self.close = close and tuple(c / k for c in close)  # its rows are measured in stones
+
+        def lay(kind, y, high, front):
+            d = front - (FACE if kind == "courses" else ROLL) * k  # how far it has to come forward
+            i = -FACE if kind == "courses" else -d  # at a corner: where the next face's blocks have their fronts, or where its rolls lie
+            s = self.row(kind, (x0 + i * corners[0]) / k, (x1 - i * corners[1]) / k, y / k, high / k, corners)
+            out.append(moved(larger(s, k), 0, 0, d))
+            return y + high
+
+        y = lay("collar", lay("foot", y0, FOOT * k, 0.4), COLLAR * k, 0.12) if foot else y0
+        for b in [*belts, y1]:
+            n = max(1, int(round((b - y) / (COURSE * k))))
             h = (b - y) / n
-            inset = [(-FACE if c else 0.0) for c in corners]
             for i in range(n):
-                out.append(self.row("courses", x0 + inset[0], x1 - inset[1], y + i * h, h, corners))
-            y = b
-            if b != y1:
-                out.append(self.row("collar", x0, x1, y, COLLAR, corners))
-                y += COLLAR
+                lay("courses", y + i * h, h, FACE)
+            y = lay("collar", b, COLLAR * k, ROLL) if b != y1 else b
+        self.close = close
         return joined(out)
 
     def edge(self, x0, x1, top, corners=(False, False), caps=False):
@@ -596,8 +621,6 @@ class Castle:
         floor,
         seed,
         inside_bottom,
-        belts=(),
-        inside_belts=(),
         bank=None,
         gap=None,
         bare=None,
@@ -609,30 +632,35 @@ class Castle:
         """one curtain wall: its face from `bottom`, the parapet, the walk, the face to the yard behind it from `inside_bottom`.
         reach: how far the face under the parapet runs on at its two ends, into what stands there. stop: x where the next wall's parapet takes over.
         gap: x between which there is no parapet at all; bare: x west of which the parapet has no merlons. bent: which end (-1, 1) is bent into a tower.
-        bank: earth heaped against the face: how high, and between which metres along the wall nothing under it is seen"""
+        bank: earth heaped against the face: how high, and between which metres along the wall nothing under it is seen. The walls higher than the outer one
+        are laid of large stones"""
         length, _ = along(p, q)
         put = lambda s: stand(tucked(s, length if bent > 0 else 0.0, bent), p, q)  # noqa: E731
         e = (np.array(q) - np.array(p)) / length
         m = Mason(self.kit, seed, close)
         x0, x1 = -min(reach[0], 0.3), length + min(reach[1], 0.3)
         a, b = -reach[0], length + reach[1]
-        low = floor - COLLAR
+        high, low, y1 = floor > W1, floor - COLLAR, floor + SILL - LIP - COLLAR
+        spans, doors = [(x0, x1)], []
+        if gap:
+            c, d = sorted(((gap[0] - p[0]) / e[0], (gap[1] - p[0]) / e[0]))
+            spans, doors = [(x0, c), (d, x1)], [(c, d)]
         if bank:  # two rolls like the round towers' own foot: the upper one lies on the bank of earth, a hand deep in it, the lower one shows beside the bank
             top, earth0, earth1 = bank
             y = top - FOOT + 0.86
             under = [Mason(self.kit, seed + 60 + i, close).row("foot", *span, 0.0, y) for i, span in enumerate(((a, earth0), (earth1, b)))]
-            s = joined([m.row("foot", a, b, y, FOOT), m.face(a, b, y + FOOT, low, foot=False, belts=belts), *under])
+            s = joined([m.row("foot", a, b, y, FOOT), m.face(a, b, y + FOOT, low, foot=False), *under])
+        elif high:  # up to the parapet's roll
+            s = m.tall(a, b, bottom, y1)
+            for c, d in doors:
+                s = opened(s, c, d, low)
         else:
-            s = m.face(a, b, bottom, low, belts=belts)
+            s = m.face(a, b, bottom, low)
         self.add(name, "wall", put(s))
-        spans, doors = [(x0, x1)], []
-        if gap:
-            a, b = sorted(((gap[0] - p[0]) / e[0], (gap[1] - p[0]) / e[0]))
-            spans, doors = [(x0, a), (b, x1)], [(a, b)]
         merlons = np.arange(first, length - 1.2 + 0.01, PITCH)
         for a, b in spans:
-            y = floor + SILL - LIP - COLLAR
-            self.add(name, "wall", put(m.row("courses", -reach[0] if a == x0 else a, length + reach[1] if b == x1 else b, low, y - low)))
+            if not high:
+                self.add(name, "wall", put(m.row("courses", -reach[0] if a == x0 else a, length + reach[1] if b == x1 else b, low, y1 - low)))
             mm = [x for x in merlons if not (bare is not None and p[0] + e[0] * x < bare)]
             free = (a != x0 or bent < 0, b != x1 or bent > 0)  # a whole stone at the tower the wall turns into
             a, b = (LEAN if a == x0 and bent < 0 else a), (length - LEAN if b == x1 and bent > 0 else min(b, stop))
@@ -641,30 +669,32 @@ class Castle:
             self.add(name, "wall", stand(m.edge(a, b, floor, caps=True), p, q))
         # it runs on under the parapet; at a corner two walks lie over each other, one a finger lower
         self.add(name + " walk", "slabs", walk(p, q, floor + (0.0 if "wing" in name else 0.01), 0.35, bent=bent))
-        self.add(name + " back", "dark", put(backing(length, bottom - 1, floor + 0.9 if not gap else floor - 0.1)))
+        deep = 0.62 if high else 0.5
+        self.add(name + " back", "dark", put(backing(length, bottom - 1, floor + 0.9 if not gap else floor - 0.1, deep)))
         # the side to the yard
         b, a = inward(p, q, THICK)
         m = Mason(self.kit, seed + 100, (floor - 1.0, floor))
-        s = joined([m.face(-0.3, length + 0.3, inside_bottom, floor - COLLAR, belts=inside_belts), m.edge(-0.3, length + 0.3, floor)])
+        s = joined([(m.tall if high else m.face)(-0.3, length + 0.3, inside_bottom, floor - COLLAR), m.edge(-0.3, length + 0.3, floor)])
         self.add(name + " inside", "wall", stand(s, a, b))
-        self.add(name + " back", "dark", stand(backing(length, inside_bottom - 1, floor - 0.1), a, b))
+        self.add(name + " back", "dark", stand(backing(length, inside_bottom - 1, floor - 0.1, deep), a, b))
 
     def round(self, name, x, z, r, top, foot, seed, drum=0.0, close=(-99.0, 99.0)):
         """drum: how far a plain drum goes down below its foot"""
         k = r / 6.3
         t, f = self.tower, self.tower_far
         near = lambda y: close[0] <= foot + y * k <= close[1]  # noqa: E731
-        out = [T.stack(t["foot"], t["courses"], t["crown"], (top + 1.4 - foot) / k, seed=seed, far=(f["foot"], f["courses"], f["crown"]), near=near)[0]]
+        high = 1.25 if top > 2 * W1 else 1.0  # beside the high walls' large stones
+        out = [T.stack(t["foot"], t["courses"], t["crown"], (top + 1.4 - foot) / k, seed, (f["foot"], f["courses"], f["crown"]), near, high)[0]]
         if drum:
             d, _ = T.stack(f["foot"], f["courses"], None, (drum + 0.6) / k / 1.06, seed=seed + 50)
             out.append(S.Soup(d.P * np.float32(1.06) + np.array([0, -drum / k, 0], np.float32), d.N, d.UV))
         s = joined(out)
         self.add(name, "tower", S.Soup(s.P * np.float32(k) + np.array([x, foot, -z], np.float32), s.N, s.UV))
 
-    def box(self, name, x0, x1, z0, z1, bottom, top, seed, belts=(), faces="SENW", foot=True, close=None, back=None, round_=None):
+    def box(self, name, x0, x1, z0, z1, bottom, top, seed, belts=(), faces="SENW", close=None, back=None, round_=None, high=True, ways={}):
         """the outside of a square building up to `top`; -> its masons, for what stands on it. The corners' stones go round in one. back: how high the
         dark plane behind it goes, if not as high. round_: face -> how it runs into round towers at its left and right end: a number = it ends so far
-        before its corner, "bent" = tucked; "" = a corner"""
+        before its corner, "bent" = tucked; "" = a corner. high: of large stones. ways: face -> (from, to, height above which it is open there)"""
         at = dict(S=((x0, z0), (x1, z0)), E=((x1, z0), (x1, z1)), N=((x1, z1), (x0, z1)), W=((x0, z1), (x0, z0)))
         made = {}
         for i, f in enumerate("SENW"):
@@ -677,8 +707,9 @@ class Castle:
             a, b = (e if isinstance(e, float) else 0.0 for e in ends)
             put = lambda s, l=length, e=ends, p=p, q=q: stand(tucked(tucked(s, 0.0, -(e[0] == "bent")), l, int(e[1] == "bent")), p, q)  # noqa: E731
             corners = (ends[0] == "", ends[1] == "")
-            self.add(name, "wall", put(m.face(a, length - b, bottom, top, corners, belts=belts, foot=foot)))
-            self.add(name + " back", "dark", put(moved(backing(length - a - b, bottom - 1, back or top, corners=corners), a)))
+            s = m.tall(a, length - b, bottom, top, corners, belts=belts) if high else m.face(a, length - b, bottom, top, corners)
+            self.add(name, "wall", put(opened(s, *ways[f]) if f in ways else s))
+            self.add(name + " back", "dark", put(moved(backing(length - a - b, bottom - 1, back or top, 0.62 if high else 0.5, corners), a)))
             made[f] = (m, put, length)
         return made
 
@@ -718,11 +749,8 @@ class Castle:
             self.add("outer gate", "gate", moved(S.Soup(np.stack([g.P[:, :, 0], g.P[:, :, 1], z], 2), g.N, g.UV), GATE[0], 0, -GATE[2]))
 
     def middle(self):
-        belt = (6.2,)
         for i, (n, (p, q, first)) in enumerate(MIDDLE.items()):
-            self.curtain(
-                n, p, q, first, 0.0, W2, 31 + i, DITCH, belts=belt, inside_belts=(0.0, 6.2), bare=BRIDGES if n == "middle E" else None, close=(9.0, 99.0)
-            )
+            self.curtain(n, p, q, first, 0.0, W2, 31 + i, DITCH, bare=BRIDGES if n == "middle E" else None, close=(4.0, 99.0))
             # the walk is slanted: what of it would lie on the great tower's floor goes
             m, s = self.out[n + " walk"]
             self.out[n + " walk"] = (m, s.cut(0, GREAT[1] - 0.05, 1) if n == "middle E" else s.cut(0, GREAT[0] + 0.05, -1))
@@ -730,17 +758,17 @@ class Castle:
     def inner(self):
         for i, (n, (p, q, first)) in enumerate(INNER.items()):
             west = n == "inner W"
-            self.curtain(n, p, q, first, DITCH, W3, 41 + i, BAILEY, belts=(0.0, 7.0, 14.0), gap=DOOR if west else None, close=(9.5 if west else 21.0, 99.0))
+            self.curtain(n, p, q, first, DITCH, W3, 41 + i, BAILEY, gap=DOOR if west else None, close=(6.0 if west else 12.0, 99.0))
 
     def towers(self):
         for i, (x, z, r, top, foot) in enumerate(TOWERS):
             wall = W1 if z < 50 else W2 if foot > DITCH else W3  # the walk that runs up to it
-            self.round("tower %d" % (i + 1), x, z, r, top, foot, 5 + i, drum=6.0 if z > 67.5 and foot > DITCH else 0.0, close=(wall - 6.0, 99.0))
+            self.round("tower %d" % (i + 1), x, z, r, top, foot, 5 + i, drum=6.0 if z > 67.5 and foot > DITCH else 0.0, close=(wall - 10.0, 99.0))
 
     def great(self):
         x0, x1, z0, z1, top, rim = GREAT
         low = top - COLLAR - LIP
-        made = self.box("great tower", x0, x1, z0, z1, 0.0, low, 51, belts=(6.2,), close={f: (13.0, 99.0) for f in "SENW"}, back=W2 - 0.1)
+        made = self.box("great tower", x0, x1, z0, z1, 0.0, low, 51, close={f: (4.0, 99.0) for f in "SENW"}, back=W2 - 0.1)
         d = self.box("great tower foot", x0 - 0.3, x1 + 0.3, z0 + 6.0, z1 + 0.3, DITCH, -COLLAR, 61, faces="ENW")
         for m, put, length in d.values():
             self.add("great tower foot", "wall", put(m.edge(0, length, 0.0, (True, True))))
@@ -784,24 +812,21 @@ class Castle:
 
     def house(self):
         x0, x1, z0, z1 = HOUSE
-        close = dict(S=(29.0, 99.0), E=(29.0, 99.0), N=(28.0, 99.0), W=(19.0, 99.0))
+        close = dict(S=(14.0, 99.0), E=(22.0, 99.0), N=(22.0, 99.0), W=(19.0, 99.0))
         # its south corners stand inside the two round towers: the front ends in them, the sides are bent into them
         towers = dict(S=(5.25, 5.25), E=("bent", ""), W=("", "bent"))
-        made = self.box("gatehouse", x0, x1, z0, z1, DITCH, ROOF - COLLAR, 71, belts=(0.0, 7.0, 14.0, 21.28), close=close, round_=towers)
-        y = ROOF + SILL - LIP - COLLAR
+        low, y = ROOF - COLLAR, ROOF + SILL - LIP - COLLAR
+        ways = dict(W=(z1 - BANNER[1], z1 - BANNER[0], low), N=(x1 - BRIDGE - 0.4, x1 + BRIDGE + 0.4, low))  # no parapet over the banner and at the bridge
+        made = self.box("gatehouse", x0, x1, z0, z1, DITCH, y, 71, belts=(W3 - COLLAR * BIG,), close=close, round_=towers, back=low, ways=ways)
         for f, (m, put, length) in made.items():
             spans = [(5.25, length - 5.25) if f == "S" else (0.0, length)]
-            if f == "W":  # from the north end southward: nothing over the banner
-                spans = [(0.0, z1 - BANNER[1]), (z1 - BANNER[0], length)]
-            if f == "N":
-                spans = [(0.0, x1 - BRIDGE - 0.4), (x1 + BRIDGE + 0.4, length)]
+            if f in ways:
+                spans = [(0.0, ways[f][0]), (ways[f][1], length)]
             for a, b in spans:
                 c = (a == 0.0 and f != "E", b == length and f != "W")
                 merlons = [1.5] + list(np.arange(5.25, length - 1.0, PITCH))
-                i = [(-FACE if t else 0.0) for t in c]
                 o = [(0.4 if t else 0.03) for t in c]
-                fill = core((a + o[0], ROOF - COLLAR - 0.3, -0.9), (b - o[1], y + 0.05, FACE - 0.1), self.kit.plain)  # over the dark plane's top
-                self.add("gatehouse top", "wall", put(joined([fill, m.row("courses", a + i[0], b - i[1], ROOF - COLLAR, y - ROOF + COLLAR, c)])))
+                self.add("gatehouse top", "wall", put(core((a + o[0], low - 0.3, -0.9), (b - o[1], y + 0.05, FACE - 0.1), self.kit.plain)))  # over the dark plane's top
                 p, q = dict(S=((x0, z0), (x1, z0)), E=((x1, z0), (x1, z1)), N=((x1, z1), (x0, z1)), W=((x0, z1), (x0, z0)))[f]
                 if f == "W" and a > 0.0:  # between the banner and the round tower's crown there is room for one stone, not for a parapet
                     top = m.stop(a, -1, ROOF - 0.02, ROOF + SILL + 0.14, 0.12, -PARAPET - 0.12)
@@ -811,16 +836,16 @@ class Castle:
                     top = m.battlement(a, b, ROOF, merlons, c, (a > 0.0 and f == "N", b < length))
                 self.add("gatehouse top", "wall", stand(top, p, q))
             for (_, a), (b, _) in zip(spans, spans[1:]):  # the floor's edge, and what is seen through its joints
-                back = core((a, ROOF - COLLAR - 0.3, -0.9), (b, ROOF - 0.06, FACE - 0.1), self.kit.plain)
+                back = core((a, low - 0.3, -0.9), (b, ROOF - 0.06, FACE - 0.1), self.kit.plain)
                 self.add("gatehouse top", "wall", put(joined([m.edge(a, b, ROOF, caps=True), back])))
         for x, z, sx, sz in ((x1, z1, 1, 1), (x0, z1, -1, 1)):
-            self.post("gatehouse top", x, z, sx, sz, ROOF - COLLAR, ROOF + SILL - LIP - 0.04)
+            self.post("gatehouse top", x, z, sx, sz, low, ROOF + SILL - LIP - 0.04)
         turn = z0 + LEAN  # south of here the round towers stand in front of the sides
         self.add("gatehouse roof", "slabs", flat(x0 + 0.35, x1 - 0.35, turn, z1 - 0.35, ROOF + 0.02, 4.0))
         self.add("gatehouse roof", "slabs", flat(x0 + 1.4, x1 - 1.4, z0 + 0.35, turn, ROOF + 0.02, 4.0))
         self.add("gatehouse roof", "slabs", flat(-BRIDGE - 0.5, BRIDGE + 0.5, z1 - 0.35, z1 + 0.03, ROOF + 0.02, 4.0))  # the way to the bridge
         for i, (x, z, r, top, foot) in enumerate(HOUSE_TOWERS):
-            self.round("gatehouse tower %d" % (i + 1), x, z, r, top, foot, 81 + i, close=(20.0, 99.0))
+            self.round("gatehouse tower %d" % (i + 1), x, z, r, top, foot, 81 + i, close=(12.0, 99.0))
 
     def keep(self):
         """the last building, as the concept has it: a plain block of large stones, one long stone over its door, a heavy roll along its top. Before the
@@ -832,7 +857,7 @@ class Castle:
         door, over, thick, reach = ROOF + 5.0, 2.0, 3.0, BRIDGE + 1.15
         spans = ((BAILEY + FOOT * k, ROOF, 7), (ROOF, door, 3), (door, door + over, 1), (door + over, top - COLLAR * k, 3))
         courses = [(a + i * (b - a) / n, (b - a) / n) for a, b, n in spans for i in range(n)]
-        near, turns, i = (27.0 / k, 37.0 / k), (True, True), -FACE
+        near, turns, i = (26.0 / k, 40.0 / k), (True, True), -FACE
         put = lambda rows, p, q: stand(larger(joined(rows), k), p, q)  # noqa: E731
 
         def wall(m, length, low):
@@ -905,7 +930,7 @@ class Castle:
         self.add("keep bridge", "wall", core((0.5 - x, ROOF - 1.47, -zs[1] - 0.3), (x - 0.5, ROOF - 0.03, 0.3 - zs[0]), self.kit.plain))  # joints, underside
         self.add("keep bridge walk", "slabs", flat(0.25 - x, x - 0.25, zs[0], zs[1] + 3.0, ROOF + 0.015, 4.0))
         for k, zp in enumerate(np.arange(zs[0] + 6.0, zs[1] - 3.0, 9.0)):
-            self.box("keep bridge pier %d" % (k + 1), -BRIDGE + 0.1, BRIDGE - 0.1, zp - 1.4, zp + 1.4, BAILEY, ROOF - 1.4, 111 + 4 * k)
+            self.box("keep bridge pier %d" % (k + 1), -BRIDGE + 0.1, BRIDGE - 0.1, zp - 1.4, zp + 1.4, BAILEY, ROOF - 1.4, 111 + 4 * k, high=False)
 
     def all(self):
         self.outer()

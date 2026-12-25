@@ -10,7 +10,7 @@ WOOD = "9E7352"  # every timber's
 ROOF = "4A6796"  # the gatehouse's shingles: a quiet blue
 ROOK = "8391B5"  # the garrison's own rooks, which move (drill rooks, defenders, the crane's): the blue of the roofs in stone, so that what moves is told from what stands
 BOARD = ("ECE8DE", "654B39")  # the drill square's light and dark slabs
-ROCK, LEAF = "94735C", "4F8F3A"  # the cliffs round the castle and the bushes beyond the river: the concept's, taken back through the game's light and grade
+ROCK, LEAF = "977661", "4C703E"  # the cliffs round the castle and the bushes beyond the river: the concept's, taken back through the game's light and grade
 KEEP = 0.22  # how much of a spot's own difference in hue stays
 
 
