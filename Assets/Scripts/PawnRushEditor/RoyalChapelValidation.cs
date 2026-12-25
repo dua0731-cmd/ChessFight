@@ -225,7 +225,7 @@ namespace ChessFight.PawnRush.Editor
             int cps = Count<CourseCheckpoint>(), kills = Count<KillVolume>(), paths = Count<ProgressPath>(), gaps = Count<IntendedGap>();
             bool all = drums == RC.DrumCount && dishes == RC.DishCount && keys == RC.AllKeys && censers == RC.CenserCount && fonts == 1 && roses == 1 && votives == 1 && flows == 1 && boards == 1 && trumpets == 1 && smokes == 1 && shades == 1;
             Check(all, "E2 devices: " + drums + " drums, " + dishes + " dishes, " + keys + " organ keys, " + censers + " censers, " + fonts + " fonts, " + roses + " rose windows, " + votives + " votive stands, " + flows + " flows, " + boards + " keyboards, " + trumpets + " trumpets, " + smokes + " censers' smokes, " + shades + " pawn shades");
-            Check(cps == RC.CheckpointX.Length && kills == 7 && paths == 1 && gaps == 6, "E2 course: " + cps + " checkpoints, " + kills + " kill volumes, " + paths + " progress paths, " + gaps + " meant gaps");
+            Check(cps == RC.CheckpointX.Length && kills == 9 && paths == 1 && gaps == 6, "E2 course: " + cps + " checkpoints, " + kills + " kill volumes, " + paths + " progress paths, " + gaps + " meant gaps");
             int bytes = section.GetComponentsInChildren<ISectionNetPart>(true).Sum(p => p.NetBytes);
             Check(bytes == RC.NetBytes, "E2 the state takes " + bytes + " bytes, the Rules " + RC.NetBytes);
             int bodies = 0, loose = 0;
@@ -386,7 +386,7 @@ namespace ChessFight.PawnRush.Editor
             for (int k = 0; k < RC.DishCount; k++)
             {
                 RC.DishPoint(0, 0, k, out double x, out double z);
-                float y = Down(x, RC.DishTop, z, 1.5f, 4f, out string n);      // (built afloat, the shells too)
+                float y = Down(x, RC.DishTop, z, 1.5f, 4f, out string n);      // (as built)
                 Check(n == N.Dish(k) + " plate" && Mathf.Abs(y - F(RC.DishTop)) < .02f, "E6 dish " + k + "'s top: " + n + " at " + D(y));
             }
             // Between the balcony and the wide ring, between the rings and round the basin, where no dish is just then: the pool.
@@ -399,6 +399,31 @@ namespace ChessFight.PawnRush.Editor
                     float y = Down(x, 0, z, 1f, 5f, out string n);
                     Check(n == N.Pool && Mathf.Abs(y - F(RC.PoolY)) < .02f, "E6 the pool at " + a + " degrees, " + D(F(r)) + " m out: " + n + " at " + D(y));
                 }
+            // The two walls of water: they kill along their whole length, from the pool's face up to the channel no jump reaches, and nowhere beside it; the
+            // one is the other's mirror image; nothing hangs lower than the channel over a dish.
+            for (int side = 0; side < RC.StairCount; side++)
+            {
+                string kills = N.Wall(side);
+                bool Dies(double along, double off, double y)
+                {
+                    double sin = RC.Sin(RC.WallA), cos = RC.Cos(RC.WallA), x = along * sin + off * cos, z = along * cos - off * sin;
+                    return Physics.OverlapSphere(W(V(RC.FontX + (side == 0 ? x : -x), y, RC.FontZ + z)), .03f, ~0, QueryTriggerInteraction.Collide).Any(c => c.name == kills && c.GetComponent<KillVolume>() != null);
+                }
+                for (double along = RC.WallIn + .1; along < RC.WaterR - .1; along += .4)
+                    foreach (double y in new[] { RC.WaterY + .1, RC.DishTop + .1, RC.DishTop + RC.PawnTall, RC.DishTop + RC.PawnTall + RC.JumpRise, RC.ChannelY - .2 })
+                    {
+                        Check(Dies(along, 0, y) && Dies(along, .1, y) && Dies(along, -.1, y), "E6 the wall of water " + side + " lets through " + D(F(along)) + " m out, " + D(F(y)) + " m up");
+                        Check(!Dies(along, RC.WallHalf + .1, y) && !Dies(along, -RC.WallHalf - .1, y), "E6 the wall of water " + side + " reaches too far aside " + D(F(along)) + " m out");
+                    }
+                Check(!Dies(RC.WallIn - RC.WallHalf - .1, 0, RC.DishTop + .5), "E6 the wall of water " + side + " reaches in over the inner ring");
+                for (double along = RC.InnerR; along < RC.WideR + RC.DishR; along += .3)
+                {
+                    if (Math.Abs(along - 10.9) < .7) continue;      // (its pier, between the two outer rings)
+                    RC.FontPoint(side == 0 ? RC.WallA : 360 - RC.WallA, along, out double wx, out double wz);
+                    var over = Physics.SphereCastAll(W(V(wx, RC.DishTop + .45, wz)), .35f, frame.up, 3f, ~0, QueryTriggerInteraction.Ignore).FirstOrDefault(h => !h.collider.name.StartsWith("RC dish", StringComparison.Ordinal));
+                    Check(over.collider == null, "E6 " + (over.collider != null ? over.collider.name : "") + " hangs over the rings " + D(F(along)) + " m out");
+                }
+            }
             // The water kills over the whole pool, from just under its face, and nothing one stands on lies in it.
             var water = content.GetComponentsInChildren<KillVolume>(true).FirstOrDefault(v => v.name == N.Water);
             var box = water != null ? water.GetComponent<BoxCollider>() : null;
@@ -448,7 +473,7 @@ namespace ChessFight.PawnRush.Editor
                 Check(n == N.Terrace && Mathf.Abs(y - F(RC.LoftY)) < .02f, "E6 the jet's landing from " + 45 * k + " degrees: " + n + " at " + D(y));
             }
             if (failures.Count == before)
-                Pass("E6 the font: " + RC.DishCount + " dish tops, the pool open between the balcony, the rings and the basin and deadly from " + D(F(RC.DrownY)) + " m down, the rim " + D(F(RC.RimY)) + " m up all round, both landings; the angel's jet clear from 8 sides to the terrace, against the angel too");
+                Pass("E6 the font: " + RC.DishCount + " dish tops, the pool open between the balcony, the rings and the basin and deadly from " + D(F(RC.DrownY)) + " m down, the rim " + D(F(RC.RimY)) + " m up all round, both landings; the two walls of water deadly along " + D(F(RC.WaterR - RC.WallIn)) + " m each, and clear of the inner ring; the angel's jet clear from 8 sides to the terrace, against the angel too");
         }
 
         // The two stairs: each one's slope from edge to edge; each shell's back and hollow where the Rules have them, as tall as they say; beside each
@@ -1101,11 +1126,13 @@ namespace ChessFight.PawnRush.Editor
             {
                 RC.DishPoint(now, PlaySeed, k, out double x, out double z);
                 var at = L(font.Dish(k).GetComponent<Rigidbody>().position);
-                float off = (at - V(x, RC.DishY(now, PlaySeed, k), z)).magnitude;
+                float off = (at - V(x, RC.DishTop, z)).magnitude;
                 Check(off < .1f, "P3 dish " + k + " is " + D(off) + " m from where the clock has it");
                 Check(font.Dish(k).Lean.magnitude < .01f, "P3 dish " + k + " leans with nobody on it");
                 if (RC.DishTurns(now - .1, PlaySeed, k) == RC.DishTurns(now + .1, PlaySeed, k))
                     Check(font.Dish(k).Flares == RC.DishTurns(now, PlaySeed, k), "P3 dish " + k + "'s candles flare " + font.Dish(k).Flares + ", the timetable says " + RC.DishTurns(now, PlaySeed, k));
+                if (RC.DishNearsWall(now - .1, PlaySeed, k) == RC.DishNearsWall(now + .1, PlaySeed, k))
+                    Check(font.Dish(k).NearsWall == RC.DishNearsWall(now, PlaySeed, k), "P3 dish " + k + " says of the wall of water " + font.Dish(k).NearsWall + ", the Rules " + RC.DishNearsWall(now, PlaySeed, k));
             }
             foreach (var key in keys)
             {
@@ -1242,6 +1269,13 @@ namespace ChessFight.PawnRush.Editor
                 foreach (var w in waves) w.Show(now - RC.WaveSince(now, PlaySeed) + RC.WavePeriod + since);
             });
 
+        // `a` degrees round the font, r out from its middle, y up.
+        static Vector3 OnFont(double a, double r, double y)
+        {
+            RC.FontPoint(a, r, out double x, out double z);
+            return V(x, y, z);
+        }
+
         // A point of the stair, `up` over its slope.
         static Vector3 OnStair(double a, double r, double up)
         {
@@ -1287,6 +1321,14 @@ namespace ChessFight.PawnRush.Editor
             Picture("view_court_high", V(12, 13, 5), V(-3, 2, 32), 82f);
             Picture("view_court_west", V(9, 3.2, 12), V(-16, 4.5, 34), 80f);
             Picture("view_front", V(0, 7.4, 22), V(0, 11.5, RC.FacadeZ), 84f);
+            // The walls of water: from the balcony, from a dish that is about to go through, from the inner ring's way round its end, from the landing.
+            Picture("font_entry", V(0, 2.4, 1.2), V(0, .6, 20), 74f);
+            Picture("font_entry_east", V(-1.5, 2.2, 4.5), V(10, 1.4, 16.5), 70f);
+            Picture("font_wall_near", OnFont(148, 13.1, 1.9), OnFont(118, 10.5, .8), 72f);
+            Picture("font_wall_inner", OnFont(168, 5.2, 2.2), OnFont(108, 7.6, .7), 74f);
+            Picture("font_wall_landing", OnFont(97, 18.4, 2.6), OnFont(130, 9, .6), 72f);
+            Picture("font_wall_west", OnFont(-150, 12.4, 2.4), OnFont(-119, 11, 1), 72f);
+            Picture("font_high", V(0, 15, 3), V(0, -1, 25), 74f);
             Picture("view_terrace", V(-5.5, RC.LoftY + 3, RC.TerraceZ0 + .6), V(1, RC.LoftY + 2.4, RC.FacadeZ), 80f);
             Picture("view_terrace_back", V(0, RC.LoftY + 3.2, RC.FacadeZ - .5), V(0, 0, 8), 78f);
             Picture("view_works", V(1.8, RC.LoftY + 4.6, RC.FacadeZ - 5), V(0, RC.LoftY + 5.4, RC.FacadeZ), 62f);

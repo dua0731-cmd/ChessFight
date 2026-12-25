@@ -8,19 +8,18 @@ using RC = ChessFight.Network.RoyalChapelRules;
 namespace ChessFight.PawnRush
 {
     // ① One of the font's floating dishes (R1131 v3, 12-23; v8, 12-25: or one of the marble shells of the wide ring round them, which has no
-    // candles and changes no ring, but goes under water every so often: bubbles come up round it and its rim blinks red before it
-    // does). It goes round the font on the shared clock and changes
+    // candles and changes no ring). It goes round the font on the shared clock, back and forth with the whirl (v9), and changes
     // rings by the round's timetable (RoyalChapelRules.DishAtTime, its own turn with it, like a horse on a carousel); its
-    // candles flare before it turns in or out and until it is half way there. It leans to where its riders' weight lies (`lean`, which
+    // candles flare before it turns in or out and until it is half way there; its rim blinks red before it carries whoever is on it
+    // into a wall of water, and as long as it is in it. It leans to where its riders' weight lies (`lean`, which
     // ChapelFont judges and sends). Riders are carried as on any obstacle (IMovingSurface); leaning past SlipFrom, the wax round
     // its edge (SlipIn out) carries whoever stands on it down the lean, off the dish.
     //   The body's origin is the middle of the dish's top; its parent is the font (its middle, the section's axes).
     public sealed class ChapelDish : ChapelMover, IMovingSurface
     {
         [SerializeField] int dish;
-        [SerializeField] Renderer wax;      // the edge's warning, shown while it is slippery, blinking before it goes under
+        [SerializeField] Renderer wax;      // the edge's warning, shown while it is slippery, blinking before a wall of water
         [SerializeField] Renderer[] flames = new Renderer[0];   // its candles' flare
-        [SerializeField] Transform bubbles;                     // on the water's face over it
 
         public int Index => dish;
         // The lean shown now: which way is down in the dish's own frame (x to its right, y out from the font's middle), its
@@ -28,18 +27,17 @@ namespace ChessFight.PawnRush
         public Vector2 Lean { get; private set; }
         public bool Slippery => Lean.magnitude >= (float)RC.SlipFrom;
 
-        public void Configure(ChapelRound seed, int index, Renderer edge, Renderer[] flare, Transform bubbling = null)
+        public void Configure(ChapelRound seed, int index, Renderer edge, Renderer[] flare)
         {
             round = seed;
             dish = index;
             wax = edge;
             flames = flare;
-            bubbles = bubbling;
         }
 
-        // Whether its candles flare now; whether it is about to go under.
+        // Whether its candles flare now; whether it is about to go through a wall of water, or in it.
         public bool Flares { get; private set; }
-        public bool Bubbles { get; private set; }
+        public bool NearsWall { get; private set; }
 
         void Update()
         {
@@ -47,21 +45,13 @@ namespace ChessFight.PawnRush
             Flares = RC.DishTurns(now, Seed, dish);
             foreach (var flame in flames)
                 if (flame != null && flame.enabled != Flares) flame.enabled = Flares;
-            Bubbles = RC.DishBubbles(now, Seed, dish);
+            NearsWall = RC.DishNearsWall(now, Seed, dish);
             Edge(now);
-            if (bubbles == null) return;
-            bool shown = RC.DishDry(now, Seed, dish) <= RC.SinkWarn;
-            if (bubbles.gameObject.activeSelf != shown) bubbles.gameObject.SetActive(shown);
-            if (!shown) return;
-            // Where the water's face is over it, however deep it lies, seething.
-            float t = Time.time;
-            bubbles.localPosition = Vector3.up * (float)(RC.WaterY - RC.DishY(now, Seed, dish) + .02 + .05 * Mathf.Sin(t * 17f + dish));
-            bubbles.localRotation = Quaternion.Euler(0f, 90f * Mathf.Floor(t * 5f), 0f);
         }
 
         void Edge(double now)
         {
-            bool red = Slippery || Bubbles && RoyalVaultRules.Blink(now);
+            bool red = Slippery || NearsWall && RoyalVaultRules.Blink(now);
             if (wax != null && wax.enabled != red) wax.enabled = red;
         }
 
@@ -76,7 +66,7 @@ namespace ChessFight.PawnRush
             var frame = transform.parent;
             var state = RC.DishAtTime(time, Seed, dish);
             RC.FontPoint(state.Angle, state.Out, out double x, out double z);
-            var local = new Vector3((float)(x - RC.FontX), (float)RC.DishY(time, Seed, dish), (float)(z - RC.FontZ));
+            var local = new Vector3((float)(x - RC.FontX), (float)RC.DishTop, (float)(z - RC.FontZ));
             float degrees = Lean.magnitude;
             var turn = Quaternion.Euler(0f, (float)state.Angle, 0f);
             if (degrees > 1e-3f) turn *= Quaternion.AngleAxis(degrees, new Vector3(Lean.y, 0f, -Lean.x) / degrees);
@@ -104,8 +94,9 @@ namespace ChessFight.PawnRush
     // ① The font (R1131 v3): what its water, its dishes' riders and its angel do. On the PC that simulates the characters:
     //   the lean    each dish's riders and where they stand give the lean it moves towards (RoyalChapelRules.TiltFor); a byte
     //               a dish is sent, and the other PCs lean theirs after it.
-    //   the lives   the water is a KillVolume (whoever falls in goes back to his checkpoint, as anywhere on the course); each
-    //               fall into it lights one of the angel's candles.
+    //   the lives   the water is a KillVolume (whoever falls in goes back to his checkpoint, as anywhere on the course), and so are the
+    //               two walls of it that come down from the channels (v9): whoever is carried into one, or leaps at it, is knocked over
+    //               and swept off backwards. Each fall lights one of the angel's candles.
     //   the jet     the fifth sends it up: it rises for JetWarn, blows for JetBlow, and whoever is on the basin then is carried up
     //               to the terrace before the doors (Launch: straight up, then over, and aimed again whenever he strays from it: limp,
     //               getting up, knocked), once a blow. The phase, how long it has been in it and the lives left over are two bytes.
@@ -115,8 +106,10 @@ namespace ChessFight.PawnRush
     {
         [SerializeField] ChapelRound round;
         [SerializeField] ChapelDish[] dishes = new ChapelDish[0];
-        [SerializeField] Transform whirl, jet;
+        [SerializeField] Renderer face, onward, back;       // the pool's water, the whirl's marks on it as it runs forward and back
+        [SerializeField] Transform jet;
         [SerializeField] KillVolume water;
+        [SerializeField] KillVolume[] walls = new KillVolume[0];
 
         const float JetFull = 7.5f;
 
@@ -142,8 +135,9 @@ namespace ChessFight.PawnRush
         int phase = RC.JetRest, souls;      // the lives taken and not yet spent
         float phaseAt;                      // Time.time the phase began
 
-        // Lives the water has taken, times the jet has blown and pawns it has thrown since the round began (on this PC).
+        // Lives the water has taken (of them by its walls), times the jet has blown and pawns it has thrown since the round began (on this PC).
         public int Drowned { get; private set; }
+        public int Swept { get; private set; }
         public int Blows { get; private set; }
         public int Thrown { get; private set; }
         public int Phase => phase;
@@ -156,18 +150,21 @@ namespace ChessFight.PawnRush
         public ChapelDish Dish(int i) => dishes[i];
         public int Riders(int dish) => riders[dish];
 
-        public void Configure(ChapelRound seed, ChapelDish[] all, KillVolume pool, Transform whirlMarks, Transform jetPicture)
+        public void Configure(ChapelRound seed, ChapelDish[] all, KillVolume pool, KillVolume[] curtains, Renderer poolFace, Renderer marksOn, Renderer marksBack, Transform jetPicture)
         {
             round = seed;
             dishes = all;
             water = pool;
-            whirl = whirlMarks;
+            walls = curtains;
+            face = poolFace;
+            onward = marksOn;
+            back = marksBack;
             jet = jetPicture;
         }
 
         public void OnSection(PawnRushSection section)
         {
-            Drowned = Blows = Thrown = souls = 0;
+            Drowned = Swept = Blows = Thrown = souls = 0;
             thrown.Clear();
             rides.Clear();
             drowned.Clear();
@@ -186,11 +183,24 @@ namespace ChessFight.PawnRush
 
         void OnFall(ICharacterDriver who, KillVolume volume)
         {
-            if (volume != water || water == null || !ObstacleClock.Authority) return;
+            if (volume == null || !ObstacleClock.Authority) return;
+            bool wall = System.Array.IndexOf(walls, volume) >= 0;
+            if (volume != water && !wall) return;
             if (drowned.TryGetValue(who, out float at) && Time.time - at < OneFall) return;
             drowned[who] = Time.time;
             Drowned++;
             souls++;
+            if (!wall) return;
+            Swept++;
+            Sweep(who, volume.transform);
+        }
+
+        // Out of the curtain on the side he came at it from, off his dish: the wall's own frame has it along z.
+        void Sweep(ICharacterDriver who, Transform wall)
+        {
+            if (who == null || who is Object o && o == null || who.FollowTarget == null) return;
+            float side = wall.InverseTransformPoint(ChapelReach.Hips(who)).x >= 0f ? 1f : -1f;
+            ChapelReach.Hit(who, this, wall.TransformDirection(new Vector3(side * (float)RC.SweepBack, (float)RC.SweepUp, 0f)), (float)RC.SweepDown);
         }
 
         // The checks' way to light the candles without anybody falling.
@@ -309,12 +319,44 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // The whirl's marks go round with the outer ring; the jet's column swells with every life, bubbles up as it is about to
-        // blow and stands tall while it does.
+        static readonly int Colour = Shader.PropertyToID("_BaseColor"), Centre = Shader.PropertyToID("_Center");
+        MaterialPropertyBlock tint;
+
+        // The water and the whirl's marks on it go round with the outer ring; the marks trail the way it runs, tremble before it turns
+        // and are gone while it stands.
+        void Whirl(double now)
+        {
+            double whirl = RC.WhirlAt(now, Seed, out double pace);
+            float turned = (float)(360 * RC.Wrap(whirl, RC.OuterTurn) / RC.OuterTurn);
+            float tremble = RC.WhirlTurns(now, Seed, out _) < RC.WhirlWarn ? .55f + .45f * Mathf.Sin(Time.time * 26f) : 1f;
+            tint ??= new MaterialPropertyBlock();
+            Marks(onward, turned, (float)pace * tremble);
+            Marks(back, turned, -(float)pace * tremble);
+            if (face == null || !face.sharedMaterial.HasProperty(Centre)) return;
+            var centre = face.sharedMaterial.GetVector(Centre);
+            centre.w = turned * Mathf.Deg2Rad;
+            tint.Clear();
+            tint.SetVector(Centre, centre);
+            face.SetPropertyBlock(tint);
+        }
+
+        void Marks(Renderer marks, float turned, float shown)
+        {
+            if (marks == null) return;
+            if (marks.enabled != shown > .02f) marks.enabled = shown > .02f;
+            if (!marks.enabled) return;
+            marks.transform.localRotation = Quaternion.Euler(0f, turned, 0f);
+            var colour = marks.sharedMaterial.GetColor(Colour);
+            colour.a *= shown;
+            tint.Clear();
+            tint.SetColor(Colour, colour);
+            marks.SetPropertyBlock(tint);
+        }
+
+        // The jet's column swells with every life, bubbles up as it is about to blow and stands tall while it does.
         void Update()
         {
-            double now = ObstacleClock.Now;
-            if (whirl != null) whirl.localRotation = Quaternion.Euler(0f, (float)(360 * RC.Wrap(now, RC.OuterTurn) / RC.OuterTurn), 0f);
+            Whirl(ObstacleClock.Now);
             if (jet == null) return;
             float since = Since, rise = Mathf.Clamp01(since / (float)RC.JetWarn);
             float tall = phase == RC.JetBlowing ? JetFull * Mathf.Sin(Mathf.PI * (.18f + .82f * Mathf.Clamp01(since / (float)RC.JetBlow)))

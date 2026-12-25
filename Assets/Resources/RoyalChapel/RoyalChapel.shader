@@ -364,7 +364,7 @@ Shader "ChessFight/Royal Chapel"
             half3 Water(float3 p)
             {
                 float2 q = p.xz - _Center.xz;
-                float r = length(q), turn = _Time.y * _Flow + r * 0.22, s, c1;
+                float r = length(q), turn = _Center.w + r * 0.22, s, c1;     // (_Center.w: how far the whirl has turned it, ChapelFont)
                 sincos(turn, s, c1);
                 q = float2(q.x * c1 - q.y * s, q.x * s + q.y * c1);
                 float f = abs(fbm(q * 0.75 + _Time.y * 0.05) - 0.5), g = abs(noise(q * 1.7 - _Time.y * 0.11) - 0.5), fw = fwidth(q.x) + 1e-3;

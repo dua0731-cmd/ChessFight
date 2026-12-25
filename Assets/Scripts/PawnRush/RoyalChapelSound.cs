@@ -8,6 +8,7 @@ namespace ChessFight.PawnRush
     // What the chapel's courses sound like (R1131 v5, v6; v8, 12-25: water, the doors, the swinging censers): their rules speak of it
     // ("the key that sounds comes down"), an organ that plays by itself without a sound would be read as moving boxes
     // again, and whoever crouches behind a shell hears the next wave rather than sees it. The rest of the chapel has no sounds yet.
+    //   the font         (v9) its two walls of water, always; a deep bell as the whirl is about to turn back
     //   the two jars     the stone groaning in its yoke as a full jar begins to tip, then the wave's rush, which runs down the stair
     //                    with its front
     //   the three doors  the water wheel and its ratchet as long as one turns
@@ -37,13 +38,13 @@ namespace ChessFight.PawnRush
 
         const float PipeHz = 524f, TrumpetHz = 262f;
 
-        static AudioClip pipe, ring, chime, groan, wheel, rush;
+        static AudioClip pipe, ring, chime, groan, wheel, rush, bell;
         static readonly AudioClip[] blares = new AudioClip[RC.TrumpetCount];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            pipe = ring = chime = groan = wheel = rush = null;
+            pipe = ring = chime = groan = wheel = rush = bell = null;
             for (int k = 0; k < blares.Length; k++) blares[k] = null;
         }
 
@@ -82,6 +83,18 @@ namespace ChessFight.PawnRush
                 a.Play();
                 waves[side] = a;
             }
+            // The walls of water: in the middle of what of each is over the pool.
+            for (int side = 0; side < RC.StairCount; side++)
+            {
+                var a = Source("Water wall " + (side + 1), 3f, 15f);
+                a.clip = rush;
+                a.loop = true;
+                a.pitch = side == 0 ? .84f : .79f;
+                a.volume = Heard(-31f);
+                RC.FontPoint(RC.WallA, (RC.WallIn + RC.WaterR) / 2, out double x, out double z);
+                a.transform.localPosition = new Vector3((float)(side == 0 ? x : 2 * RC.FontX - x), .6f, (float)z);
+                a.Play();
+            }
             for (int i = 0; i < struck.Length; i++) struck[i] = float.NegativeInfinity;
         }
 
@@ -110,6 +123,7 @@ namespace ChessFight.PawnRush
             Water(now, seed);
             if (live)
             {
+                Whirl(before, now, seed);
                 Jars(before, now, seed);
                 Doors(now, seed);
                 Trumpets(now, seed);
@@ -157,6 +171,14 @@ namespace ChessFight.PawnRush
                 float want = runs ? Heard(-24f) : 0f;
                 waves[side].volume = Mathf.MoveTowards(waves[side].volume, want, Time.unscaledDeltaTime * Heard(-24f) / (runs ? .25f : .5f));
             }
+        }
+
+        // Lower as it is about to run forward, higher as it is about to run back.
+        void Whirl(double from, double to, int seed)
+        {
+            if (RC.WhirlTurns(from, seed, out int way) < RC.WhirlWarn || RC.WhirlTurns(to, seed, out _) >= RC.WhirlWarn) return;
+            if (bell == null) bell = Bell();
+            Play(bell, new Vector3((float)RC.FontX, (float)RC.BasinTop + 3f, (float)RC.FontZ), -24f, way > 0 ? 1.12f : .94f);
         }
 
         void Jars(double from, double to, int seed)
@@ -373,6 +395,10 @@ namespace ChessFight.PawnRush
         static AudioClip Ring() => Make("ChapelGlassRing", .6f, false, t =>
             Wave(1318f, t) * Mathf.Exp(-t / .16f) + .55f * Wave(3120f, t) * Mathf.Exp(-t / .09f) + .3f * Wave(5480f, t) * Mathf.Exp(-t / .05f)
             + .9f * Wave(330f, t) * Mathf.Exp(-t / .035f));
+
+        // A bell under water: what a font would strike.
+        static AudioClip Bell() => Make("ChapelWhirlBell", 1.5f, false, t =>
+            (Wave(294f, t) * Mathf.Exp(-t / .55f) + .6f * Wave(294f * 2.4f, t) * Mathf.Exp(-t / .3f) + .25f * Wave(294f * 4.1f, t) * Mathf.Exp(-t / .14f)) * Mathf.Clamp01(t / .006f) * (1f + .12f * Wave(5f, t)));
 
         // A small silver bell on a censer's chain.
         static AudioClip Chime() => Make("ChapelCenserChime", .8f, false, t =>

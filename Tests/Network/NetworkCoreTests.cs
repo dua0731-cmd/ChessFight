@@ -8977,7 +8977,7 @@ public static class NetworkCoreTests
                 Check(RC.RimY - RC.Ground > RC.JumpRise + .2, "nobody jumps from the balcony or a dish onto the rim");
                 Check(RC.WaterY - RC.PoolY > RC.PawnTall + .5 && RC.DrownY < RC.WaterY && RC.DrownY > RC.WaterY - .2 && RC.WaterY < RC.DishTop - .5 && RC.DishTop - RC.DishDeep < RC.WaterY - .5,
                       "the water is over a pawn's head and kills from its face down, half a metre and more under every floor; the dishes reach well into it");
-                Check(RC.DishTop - RC.SinkDeep < RC.DrownY - .4 && RC.DishTop - RC.SinkDeep - RC.DishDeep > RC.PoolY && RC.WideR + RC.DishR < RC.WaterR - 1, "a shell that goes under takes whoever is on it below the water's face, and does not touch the pool's floor or its edge");
+                Check(RC.DishTop - RC.DishDeep > RC.PoolY && RC.WideR + RC.DishR < RC.WaterR - 1, "a shell touches neither the pool's floor nor its edge");
                 foreach (double r in new[] { RC.StairIn, RC.StairMid, RC.RoomIn }) Check(RC.StairSlopeDegrees(r) > 10 && RC.StairSlopeDegrees(r) <= RC.WalkSlopeMax, "the stair is a floor one walks up at " + r + " m out");
                 Check(RC.StairY(RC.StairA0) == RC.LandingY && RC.StairY(RC.StairA1) == RC.LoftY && RC.StairMid > RC.StairIn && RC.StairMid < RC.RoomIn, "the stair goes from the landing to the terrace");
                 Check(RC.LandingA1 < 180 - 60 && RC.LandingA0 > 60 && RC.StairCount == 2, "a landing on either side, a quarter of the way round from the entry");
@@ -9162,7 +9162,7 @@ public static class NetworkCoreTests
                 Check(routeLong > 200 && routeLong < 270, "the way is " + routeLong.ToString("0") + " m (the skill: 200 - 300 m and the climbs)");
                 Check(RC.RouteX[0] == RC.EntryX && RC.RouteZ[0] == 0 && RC.RouteX[RC.RouteX.Length - 1] == RC.ExitX && RC.RouteZ[RC.RouteZ.Length - 1] == RC.ExitZ && RC.RouteY[RC.RouteY.Length - 1] == RC.ExitY, "the route from the entry to the exit");
             });
-            Test("Royal chapel's font (R1131 v3, the user's 세례반 소용돌이, harder as they asked on 12-23): two rings of dishes turning against each other and changing places by a timetable from the seed, alike on every PC, no two ever touching; round them a third whose shells go under by turns (v8, 12-25); a dish leans to two riders' weight and its edge turns slippery, the lean in a byte; five lives send the angel's jet up", () => {
+            Test("Royal chapel's font (R1131 v3, the user's 세례반 소용돌이, harder as they asked on 12-23): two rings of dishes turning against each other and changing places by a timetable from the seed, alike on every PC, no two ever touching; round them a third of shells (v8, 12-25), all of it running back every 8 to 12 s (v9), and two walls of water between the entry and the landings that only the inner ring goes round; a dish leans to two riders' weight and its edge turns slippery, the lean in a byte; five lives send the angel's jet up", () => {
                 double t0 = 1.79e9 + 123.456;
                 Check(RC.DishCount == 30 && RC.RingDishes == 15 && RC.OuterCount == 10 && RC.InnerCount == 5 && RC.WideCount == 15, "five dishes in, ten round them, fifteen shells round those");
                 Check(360 / RC.InnerTurn > 2 * 360 / RC.OuterTurn, "the inner ring goes round more than twice as fast as the outer one");
@@ -9170,19 +9170,19 @@ public static class NetworkCoreTests
                 var px = new double[RC.DishCount];
                 var pz = new double[RC.DishCount];
                 int swaps = 0, seeds = 24, looks = 0, alight = 0;
-                double nearest = 99, fastest = 0, slowest = 99, longest = 0;
+                double nearest = 99, fastest = 0, slowest = 99;
                 for (int seed = 1; seed <= seeds; seed++)
                 {
                     var table = RC.SwapsOf(seed);
                     swaps += table.Length;
                     foreach (var swap in table) Check(swap.Beat >= RC.ChangeBeats / 2 && swap.Beat <= RC.BlockBeats - RC.ChangeBeats / 2 && swap.Outer == RC.MeetsOuter(swap.Beat, swap.Inner), "a swap within its block, of two places that meet then");
                     // Two blocks and a bit from somewhere in the round: how near two dishes come, how fast one goes, that it never jumps.
-                    var since = new double[RC.DishCount];
-                    var turned = new int[RC.DishCount];
                     const double step = .05;
                     for (int n = 0; n < 2.2 * RC.BlockSeconds / step; n++)
                     {
-                        double t = t0 + seed * 3331.7 + n * step;
+                        double t = t0 + seed * 3331.7 + n * step, pace;
+                        RC.WhirlAt(t - step / 2, seed, out double whole);
+                        RC.WhirlAt(t, seed, out pace);
                         int outside = 0;
                         for (int k = 0; k < RC.DishCount; k++)
                         {
@@ -9192,27 +9192,21 @@ public static class NetworkCoreTests
                             {
                                 double speed = Flat(px[k], pz[k], x, z) / step;
                                 fastest = Math.Max(fastest, speed);
-                                slowest = Math.Min(slowest, speed);
-                                since[k] += step;
+                                if (Math.Abs(whole) > .999 && Math.Abs(pace) > .999) slowest = Math.Min(slowest, speed);
                             }
                             px[k] = x;
                             pz[k] = z;
                             for (int o = 0; o < k; o++) nearest = Math.Min(nearest, Flat(px[o], pz[o], x, z));
                             if (k >= RC.RingDishes)
                             {
-                                Check(at.Wide && !at.Outer && at.Turning == 0 && at.Out == RC.WideR && at.Rate == -360 / RC.WideTurn && !RC.DishTurns(t, seed, k), "a shell keeps to the wide ring, against the outer one's way");
+                                Check(at.Wide && !at.Outer && at.Turning == 0 && at.Out == RC.WideR && Math.Abs(at.Rate + 360 / RC.WideTurn * pace) < 1e-9 && !RC.DishTurns(t, seed, k), "a shell keeps to the wide ring, against the outer one's way");
                                 continue;
                             }
                             if (at.Outer && at.Turning == 0) outside++;
-                            if (at.Turning == 0) Check(at.Out == (at.Outer ? RC.OuterR : RC.InnerR) && at.Rate == (at.Outer ? 360 / RC.OuterTurn : -360 / RC.InnerTurn), "on its ring a dish goes with it");
+                            if (at.Turning == 0) Check(at.Out == (at.Outer ? RC.OuterR : RC.InnerR) && Math.Abs(at.Rate - (at.Outer ? 360 / RC.OuterTurn : -360 / RC.InnerTurn) * pace) < 1e-9, "on its ring a dish goes with it");
                             else Check(RC.DishTurns(t, seed, k) != at.Past && at.Out >= RC.InnerR && at.Out <= RC.OuterR, "its candles flare till it is half round, between the rings");
                             looks++;
                             if (RC.DishTurns(t, seed, k)) alight++;
-                            if (at.Turning != turned[k])
-                            {
-                                if (at.Turning != 0) { longest = Math.Max(longest, since[k]); since[k] = 0; }
-                                turned[k] = at.Turning;
-                            }
                         }
                         Check(outside <= RC.OuterCount, "no ring has more dishes than places");
                     }
@@ -9225,15 +9219,16 @@ public static class NetworkCoreTests
                             double moved = RC.Wrap(RC.DishAngle(t + 1e-3, seed, k) - RC.DishAngle(t - 1e-3, seed, k) + 180, 360) - 180;
                             Check(Math.Abs(moved / 2e-3 - at.Rate) < .05, "the rate is how fast the angle grows (" + (moved / 2e-3).ToString("0.00") + ", " + at.Rate.ToString("0.00") + ")");
                             if (at.Turning != 0) continue;
-                            Check(at.Until > 0 && at.Until < 60 && RC.DishAtTime(t + at.Until - .01, seed, k).Turning == 0 && RC.DishAtTime(t + at.Until + .01, seed, k).Turning != 0, "it turns when it was said to");
+                            // (the whirl runs back and forth: a dish may keep to its ring for a long time)
+                            if (!double.IsInfinity(at.Until)) Check(at.Until > 0 && RC.DishAtTime(t + at.Until - .01, seed, k).Turning == 0 && RC.DishAtTime(t + at.Until + .02, seed, k).Turning != 0, "it turns when it was said to");
                             Check(RC.DishTurns(t, seed, k) == at.Until <= RC.ChangeWarn, "its candles say so " + RC.ChangeWarn + " s before");
                         }
                 }
                 Check(nearest - 2 * RC.DishR > .5, "no two dishes come nearer than half a metre, edge to edge (" + (nearest - 2 * RC.DishR).ToString("0.00") + " m)");
-                Check(slowest > 1.2 && fastest < 2 && fastest < RC.RunSpeed - .5, "a dish never stops and never outruns a pawn (" + slowest.ToString("0.00") + " - " + fastest.ToString("0.00") + " m/s)");
+                Check(slowest > 1.2 && fastest < 2 && fastest < RC.RunSpeed - .5, "a dish stops with the whirl alone and never outruns a pawn (" + slowest.ToString("0.00") + " - " + fastest.ToString("0.00") + " m/s)");
                 Check(alight > looks * .2 && alight < looks * .42, "about a third of the dishes have their candles flaring at a time (" + (100.0 * alight / looks).ToString("0") + " in a hundred)");
                 double every = RC.BlockSeconds * RC.RingDishes / (2.0 * swaps / seeds);
-                Check(every > 7 && every < 13 && longest < 45, "a dish changes rings every " + every.ToString("0.0") + " s, none keeps to one longer than " + longest.ToString("0") + " s");
+                Check(every > 7 && every < 13, "a dish changes rings every " + every.ToString("0.0") + " s of the whirl's own time");
                 Check(Enumerable.Range(1, 40).Select(seed => string.Join(",", RC.SwapsOf(seed).Select(w => w.Beat + "-" + w.Inner))).Distinct().Count() == 40, "every seed its own timetable");
                 Check(Enumerable.Range(1, 40).Select(seed => Math.Round(RC.DishAngle(t0, seed, 0), 3)).Distinct().Count() > 30, "and its own start");
                 for (int k = 0; k < RC.DishCount; k++)
@@ -9241,30 +9236,75 @@ public static class NetworkCoreTests
                     RC.DishPoint(t0, 5, k, out double x, out double z);
                     Check(RC.DishAt(t0, 5, x, z) == k, "a dish under its middle");
                 }
-                // The shells: each is down two seconds in nine, says so before, and never at once with its neighbour.
-                double wet = 0, looked = 0;
-                for (int seed = 1; seed <= 12; seed++)
-                    for (double t = t0; t < t0 + 2 * RC.SinkEvery; t += .05)
+                // The whirl: it runs on for 8 to 12 s, stands, runs back as fast; as far on the whole one way as the other, and each round its own.
+                double biased = 0;
+                for (int seed = 1; seed <= 24; seed++)
+                {
+                    double t = t0 + seed * 977.7, first = RC.WhirlAt(t, seed, out _);
+                    int stops = 0, was = 0, forward = 0, looksAt = 0;
+                    for (double u = 0; u < 200; u += .05)
                     {
-                        for (int k = 0; k < RC.RingDishes; k++) Check(RC.DishDip(t, seed, k) == 0 && RC.DishY(t, seed, k) == RC.DishTop && !RC.DishBubbles(t, seed, k) && double.IsPositiveInfinity(RC.DishDry(t, seed, k)), "the candle dishes stay up");
-                        for (int i = 0; i < RC.WideCount; i++)
+                        double at = RC.WhirlAt(t + u, seed, out double pace), next = RC.WhirlAt(t + u + .001, seed, out double then);
+                        Check(Math.Abs((next - at) / .001 - (pace + then) / 2) < 1e-3 && Math.Abs(pace) <= 1, "the whirl goes as fast as it says");
+                        double left = RC.WhirlTurns(t + u, seed, out int way);
+                        Check(left >= 0 && left <= RC.WhirlLong && (Math.Abs(pace) < .02 || Math.Sign(pace) == way), "and which way, for how long yet");
+                        if (left > .1) Check(Math.Sign(RC.WhirlAt(t + u + left - .02, seed, out double before)) != 0 && Math.Sign(before) == way, "it keeps to it till then");
+                        RC.WhirlAt(t + u + left + .02, seed, out double after);
+                        Check(Math.Sign(after) == -way, "and turns back then");
+                        if (was != 0 && way != was) stops++;
+                        was = way;
+                        if (way > 0) forward++;
+                        looksAt++;
+                    }
+                    Check(stops >= 200 / RC.WhirlLong - 1 && stops <= 200 / RC.WhirlShort + 1, "it turned back " + stops + " times in 200 s");
+                    biased += forward / (double)looksAt - .5;
+                    Check(Math.Abs(forward / (double)looksAt - .5) < .12, "seed " + seed + ": forward " + (100.0 * forward / looksAt).ToString("0") + " in a hundred");
+                }
+                Check(Math.Abs(biased / 24) < .03, "over the rounds no way more than the other");
+                Check(360 / RC.WideTurn / RC.Rad * RC.WideR / RC.WhirlEase < 2.5 && 360 / RC.InnerTurn / RC.Rad * RC.InnerR / RC.WhirlEase < 2.8, "it turns gently enough to stay on one's feet");
+                Check(RC.WhirlWarn > 2 * RC.WhirlEase && RC.WhirlWarn < RC.WhirlShort / 3, "it says so before it slows down");
+                // The walls of water: alike to the left and the right, between the entry and either landing, clear of the inner ring, across both the others.
+                Func<double, double, double> Wall = (a, r) => { RC.FontPoint(a, r, out double x, out double z); return RC.WallOff(x, z); };
+                for (double r = 0; r < RC.WaterR; r += .5)
+                    for (int a = 0; a < 360; a += 5) Check(Math.Abs(Wall(a, r) - Wall(360 - a, r)) < 1e-9, "the same on either side");
+                for (double r = RC.WallIn; r < RC.RoomIn; r += .5) Check(Wall(RC.WallA, r) < 1e-9 && Wall(360 - RC.WallA, r) < 1e-9, "from its end out to the court's wall");
+                Check(Wall(RC.WallA, RC.InnerR + RC.DishR) > RC.WallHalf + RC.BodyHalf + .15, "whoever stands on an inner dish's outer edge is clear of its end (" + Wall(RC.WallA, RC.InnerR + RC.DishR).ToString("0.00") + " m)");
+                Check(RC.WallIn < RC.OuterR - RC.DishR - .5, "nobody passes it on a dish of the outer ring");
+                // Round its end from an outer dish to an outer dish: the shortest leap that keeps a body's half width off it.
+                double inn = RC.OuterR - RC.DishR, end = RC.WallIn - RC.WallHalf - RC.BodyHalf, leap = 2 * Math.Sqrt(inn * inn - end * end);
+                Check(leap > RC.DiveGap + 1, "nor leaps round its end from one to the next (" + leap.ToString("0.0") + " m)");
+                Check(RC.WallA > RC.LandingA1 + 10 && 180 - RC.WallA > RC.Rad * Math.Asin(RC.EntryHalf / RC.WaterR) + 10, "between the entry and the landing");
+                Check(RC.ChannelY > RC.DishTop + RC.JumpRise + RC.PawnTall + 2, "the channel is out of reach");
+                // A dish is in the wall when any of it is, and its rim says so before.
+                int inWall = 0, asked = 0;
+                for (int seed = 1; seed <= 12; seed++)
+                    for (double t = t0; t < t0 + 40; t += .1)
+                        for (int k = 0; k < RC.DishCount; k++)
                         {
-                            int k = RC.RingDishes + i, next = RC.RingDishes + (i + 1) % RC.WideCount;
-                            double dip = RC.DishDip(t, seed, k), dry = RC.DishDry(t, seed, k);
-                            Check(dip >= 0 && dip <= RC.SinkDeep && Math.Abs(RC.DishDip(t + RC.SinkEvery, seed, k) - dip) < 1e-6 && (dip == 0 || dry == 0) && dry <= RC.SinkEvery - RC.SinkFor + 1e-9, "down and up again");
-                            Check(RC.DishBubbles(t, seed, k) == (dry > 0 && dry <= RC.SinkWarn) && (dry <= .02 || RC.DishDip(t + dry - .01, seed, k) == 0 && RC.DishDip(t + dry + .1, seed, k) > 0), "it bubbles before it goes, and goes when it was to");
-                            // (the ring's ends meet out of step: the first and the last may be down together)
-                            if (i + 1 < RC.WideCount) Check(dip == 0 || RC.DishDip(t, seed, next) == 0, "never two neighbours at once");
-                            looked++;
-                            if (dip > 0) wet++;
+                            var at = RC.DishAtTime(t, seed, k);
+                            bool now = RC.DishInWall(t, seed, k);
+                            asked++;
+                            if (now) inWall++;
+                            RC.DishPoint(t, seed, k, out double x, out double z);
+                            Check(now == RC.WallOff(x, z) < RC.DishR + RC.WallHalf && (!now || RC.DishNearsWall(t, seed, k)), "its rim blinks as long as it is in the wall");
+                            if (now) Check(RC.DishNearsWall(t - RC.WallWarn, seed, k) && RC.DishNearsWall(t - RC.WallWarn / 2, seed, k), "and " + RC.WallWarn + " s before");
+                            if (at.Turning == 0 && !at.Wide && !at.Outer) Check(!RC.DishNearsWall(t, seed, k) || RC.DishAtTime(t + RC.WallWarn, seed, k).Turning > 0 || RC.DishAtTime(t + RC.WallWarn * .75, seed, k).Turning > 0, "never on the inner ring");
+                        }
+                Check(inWall > asked * .05 && inWall < asked * .25, (100.0 * inWall / asked).ToString("0") + " in a hundred dishes are in a wall at a time");
+                // Sitting on a shell is no way over: it takes whoever is on it into the wall, or back.
+                for (int seed = 1; seed <= 12; seed++)
+                    for (int k = RC.RingDishes; k < RC.DishCount; k++)
+                    {
+                        bool south = false;
+                        for (double t = t0; t < t0 + 120; t += .1)
+                        {
+                            RC.DishPoint(t, seed, k, out double x, out double z);
+                            double off = RC.WallOff(x, z, out _, out bool past);
+                            if (off < .8) south = false;
+                            else if (!past) south = true;
+                            else Check(!south, "no shell gets from the entry's side to a landing's without going through the wall");
                         }
                     }
-                Check(Math.Abs(wet / looked - RC.SinkFor / RC.SinkEvery) < .02, "under for " + (100 * wet / looked).ToString("0") + " in a hundred");
-                Check(360.0 / RC.OuterCount / (360 / RC.OuterTurn + 360 / RC.WideTurn) < RC.SinkWarn, "a dish of the middle ring comes by while it bubbles");
-                Check(6 * RC.SinkDeep / (RC.SinkDown * RC.SinkDown) < RC.Gravity * 1.4 && 1.5 * RC.SinkDeep / RC.SinkDown < RC.RunSpeed, "it goes down no faster than one can follow it");
-                // Sitting on a shell is no way over: whichever comes by the entry goes under before it is at a landing.
-                double quarter = (180 - RC.LandingA1) / (360 / RC.WideTurn);
-                Check(quarter > RC.SinkEvery && 360 / RC.WideTurn / RC.Rad * RC.WideR > 1.4 && 360 / RC.WideTurn / RC.Rad * RC.WideR < 1.6, "from the entry to the landing it takes " + quarter.ToString("0.0") + " s, longer than any shell stays up");
                 // the lean
                 RC.TiltFor(1, 1.2, 0, out double tx, out double tz);
                 Check(Math.Sqrt(tx * tx + tz * tz) <= RC.TiltSolo + 1e-9 && tx > 0, "one alone only dips a dish");

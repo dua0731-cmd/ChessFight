@@ -23,14 +23,18 @@ namespace ChessFight.Network
     //                   chose the first ("촛농 물결로"): a great candle that boils over, waves of wax down the stair, giant
     //                   scallop shells to stand in while they pass - and with it a checkpoint at the stair's foot.
     //   v7 (12-24)      the wave higher than the shells, so that it no longer goes through them ("높은 파도로 바꿔").
-    //   v8 (12-25)      this one. Having played v7: so much candle wax feels wrong in a chapel, the stair on one side only is
+    //   v8 (12-25)      Having played v7: so much candle wax feels wrong in a chapel, the stair on one side only is
     //                   lopsided, nobody could say why there are three drums, and the censers ought to swing from side to side
     //                   and be leapt as they cross. The user chose the plan as proposed (3.16, "이대로 지어"): a fountain court
     //                   under the open sky before the chapel's front, a third ring round the font, clear water down a stair on
     //                   either side, the three drums as the chapel's doors of which one turns at a time, seven censers crossing.
+    //   v9 (12-25)      this one. Having played v8: over the font one shell of the wide ring was enough, the inner rings were never
+    //                   needed and everybody went to the right. "물벽으로 고쳐 줘" (3.17): two walls of falling water only the inner
+    //                   ring goes round, and a whirl that runs back every 8 to 12 s; the shells no longer go under.
     // One way through three rooms:
     //   the court        the entry balcony -> ① the font: two rings of floating candle dishes turning against each other and
-    //                    changing places over deadly water, round them a third of marble shells that go under by turns, in the
+    //                    changing places over deadly water, round them a third of marble shells, all of it turning back every so often;
+    //                    two walls of water between the entry and the landings that only the inner ring goes round; in the
     //                    middle an angel's fountain that throws whoever stands on it up to the terrace each time the water has
     //                    taken five; across to the east or the west landing -> the stair along the wall there, from shell to shell
     //                    between the waves out of a great stone jar -> the terrace -> ② the chapel's front: three revolving doors
@@ -46,7 +50,7 @@ namespace ChessFight.Network
     //           degrees from north, clockwise from above. What stands across the plan is worked out in a frame of its own
     //           (Turned): the chute, the organ, the bridge of light, the way over the crossing.
     //   time    `t` is ObstacleClock time at Unix scale; all the maths is in double. What a round's seed changes (where the
-    //           dishes start and which of them change places when, which votive candles are missing, the shutters' pattern and the
+    //           dishes start, which of them change places when and when the whirl turns back, which votive candles are missing, the shutters' pattern and the
     //           way they turn, the organ's tunes, the waves', the doors' and the censers' beat) comes from an integer hash of the seed
     //           and the part's own number. What people set off (the dishes' tilt, the jet) is state the authority judges and sends
     //           (ISectionNetPart): NetBytes in all. The rest is on the clock, nothing sent.

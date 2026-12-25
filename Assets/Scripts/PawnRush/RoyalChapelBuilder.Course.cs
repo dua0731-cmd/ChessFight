@@ -67,7 +67,7 @@ namespace ChessFight.PawnRush
         static void MeantGaps(CourseBuilder b)
         {
             Root(b, "RC meant gap (font)", V(F(RC.FontX), F(RC.DishTop) + 3f, F(RC.FontZ))).gameObject.AddComponent<IntendedGap>()
-                .Configure(V(2f * F(RC.StairMid), 8f, 2f * F(RC.WaterR) + 1.6f), "물에 잠겼다 뜨는 조개 접시와 안팎으로 자리를 바꾸는 촛불 접시를 옮겨 타고 왼쪽이나 오른쪽 층계로 - 물에 빠지면 출발점에서 다시");
+                .Configure(V(2f * F(RC.StairMid), 8f, 2f * F(RC.WaterR) + 1.6f), "도는 접시를 옮겨 타고 물벽의 안쪽 끝을 돌아 왼쪽이나 오른쪽 층계로 - 물벽에 맞거나 물에 빠지면 출발점에서 다시");
             var slope = Sloped(b, "RC meant gap frame (votives)");
             Root(slope, "RC meant gap (votives)", V(0f, 0f, F(RC.ChuteLong) * .5f)).gameObject.AddComponent<IntendedGap>()
                 .Configure(V(F(RC.ChuteHalf) * 2f, 4f, F(RC.ChuteLong)), "봉헌초에 튕기며 미끄러져 내려간다 - 초가 빠진 자리에 빠지면 비탈 맨 위에서 다시");
@@ -154,7 +154,7 @@ namespace ChessFight.PawnRush
             // Under the open sky nothing hangs from a vault: the font's stands on the rim beside the balcony, clear of the middle, where one
             // sees the angel and the doors; each stair's at its outer wall, clear of the way up and of the jar over its head, which one
             // watches; the doors' on the chapel's front.
-            Say(RC.BeatFont, "접시를 옮겨 타고 양쪽 층계로 · 거품이 이는 조개는 곧 잠긴다 · 촛불 켜진 접시는 곧 자리를 바꾼다 · 둘 이상 서면 기운다 · 빠지면 출발점에서 다시 · 다섯이 빠지면 천사 분수가 받침의 폰을 올린다",
+            Say(RC.BeatFont, "접시를 옮겨 타고 양쪽 층계로 · 물벽은 뚫지 못한다 - 안쪽 고리로 돌아간다 · 물무늬가 떨리면 곧 거꾸로 돈다 · 촛불 켜진 접시는 곧 자리를 바꾼다 · 둘 이상 서면 기운다 · 빠지면 출발점에서 다시 · 다섯이 빠지면 천사 분수가 받침의 폰을 올린다",
                 V(-F(RC.EntryHalf) - .6f, 5.2f, F(RC.BalconyZ1) + 1.2f), -30f, .45f, 0f);
             for (int side = 0; side < RC.StairCount; side++)
                 Say(RC.BeatStair, "물결이 오면 조개 속으로 · 지나가면 다음 조개로", V(F(RC.FontX) + (side == 0 ? 1f : -1f) * (F(RC.RoomIn) - 2.05f), 4.5f, F(RC.FontZ) + 5.6f), side == 0 ? 8f : -8f, .7f, 0f, Hand(side));

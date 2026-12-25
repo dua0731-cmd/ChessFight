@@ -118,6 +118,8 @@ namespace ChessFight.PawnRush
                                 OrganLedge = "RC organ ledge", OrganStrip = "RC organ strip", Trumpets = "RC trumpets", WestGallery = "RC west gallery", Light = "RC light bridge", Rose = "RC rose window", EastGallery = "RC east gallery",
                                 Bridge = "RC censer frame", AltarFoot = "RC altar foot", Steps = "RC altar steps", Platform = "RC exit platform";
             public static string Dish(int k) => "RC dish " + k;
+            // The wall of water between the entry and the east landing (side 0) or the west one (1): what kills in it.
+            public static string Wall(int side) => "RC kill volume (water wall " + Hand(side) + ")";
             // On the east stair (side 0) or the west one (1).
             public static string Landing(int side) => side == 0 ? "RC east landing" : "RC west landing";
             public static string Stair(int side) => "RC water stair " + Hand(side);

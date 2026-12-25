@@ -95,9 +95,9 @@ namespace ChessFight.PawnRush
         public static Material Sky => Make("M_ChapelSky", Kind.Sky, "#6FB4F2", "#DCEBF8", "#FFFFFF", 1f, 1f, 0f, false, 1f);
         // The same from the fountain court: below it the palace's paved square, not its garden (proposal 3.16: no flowers, no grass there).
         public static Material SkyCourt => Make("M_ChapelSkyCourt", Kind.Sky, "#6FB4F2", "#DCEBF8", "#FFFFFF", 1f, 1f, 1f, false, 1f);
-        public static Material Water(Vector3 center) => Make("M_ChapelFontWater", Kind.Water, "#4CC4D8", "#D8FAFB", "#38A9CC", 1f, 1f, 0f, false, .6f, .16f, false, center);
+        public static Material Water(Vector3 center) => Make("M_ChapelFontWater", Kind.Water, "#4CC4D8", "#D8FAFB", "#38A9CC", 1f, 1f, 0f, false, .6f, 0f, false, center);
         public static Material Wax => Make("M_ChapelWax", Kind.Wax, "#FFDD93", "#F9C566", "#FFF6DA", 1f, 1f, 0f, true, .2f, (float)Network.RoyalChapelRules.WaxFlow);
-        // Clear water on the move, what comes down the stairs in waves: aqua one sees through, white with foam where it breaks. On a
+        // Clear water on the move, what comes down the stairs in waves and from the font's two channels: aqua one sees through, white with foam where it breaks. On a
         // renderer both, the depth's first.
         public static Material Flood => SeenThrough(Make("M_ChapelFlood", Kind.Flood, "#A9EBF5", "#49BEE2", "#FFFFFF", 1f, 1f, 0f, false, .7f, .55f, true), false);
         public static Material FloodDepth => SeenThrough(Make("M_ChapelFloodDepth", Kind.Flood, "#A9EBF5", "#49BEE2", "#FFFFFF", 1f, 1f, 0f, false, .7f, .55f, true), true);

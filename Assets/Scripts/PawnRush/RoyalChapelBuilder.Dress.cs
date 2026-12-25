@@ -37,7 +37,7 @@ namespace ChessFight.PawnRush
         {
             // The court and the chapel's front; what wears the sky over them.
             W("RC sky wall", () => ChapelLook.SkyCourt), W("RC sky", () => ChapelLook.Sky), W("RC front", () => ChapelLook.Wall),
-            W("RC pool floor", () => ChapelLook.Blue), W("RC font rim", () => ChapelLook.Marble),
+            W("RC pool floor", () => ChapelLook.Blue), W("RC font rim", () => ChapelLook.Marble), W("RC aqueduct", () => ChapelLook.Marble),
             W("RC dish candle", () => ChapelLook.Candle), W("RC dish lotus", () => ChapelLook.Gold), W("RC dish ", () => ChapelLook.Marble),
             W("RC basin lip", () => ChapelLook.Gold), W("RC angel halo", () => ChapelLook.Gold), W("RC angel candle ring", () => ChapelLook.Gold), W("RC angel candle", () => ChapelLook.Candle),
             W("RC angel wing", () => ChapelLook.Paper), W("RC angel", () => ChapelLook.Marble),

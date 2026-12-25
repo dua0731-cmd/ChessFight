@@ -28,9 +28,10 @@ namespace ChessFight.PawnRush.Editor
     //   Sprint   sprints whenever the stamina holds, hops on from dish to dish, goes on past a shell when there is time for the next,
     //            dives where the wax lies clear longest
     //   Careful  runs, sprints where it counts, leaves itself room before a wave, walks down between the candles
-    // Over the font each bot sets out one of three ways by its number and the run - the wide ring round to the east landing, the
-    // outer one to the west landing, or the angel's basin to wait for the jet - and takes whatever dish it can reach that looks quicker
-    // by what a player sees: which way it goes round, its candles when it is about to turn, its bubbles when it goes under. The water kills: it starts
+    // Over the font each bot sets out one of three ways by its number and the run - for the east landing, for the west one, or for the
+    // angel's basin to wait for the jet - and takes whatever dish it can reach that looks quicker by what a player sees (Ahead: the
+    // ring, which way the whirl runs it just now, the walls of water, its candles when it is about to turn). It is told of no way by the
+    // inner ring only that nobody gets through a wall: a leap from shell to shell is as good to it as any. The water kills: it starts
     // again from the entry. On the bridge of light the two that read the window go by
     // RoyalChapelLightPlan. Every other place and moment they decide by is RoyalChapelRules' or what a player sees of a device
     // (its phase, its lamp).
@@ -80,7 +81,7 @@ namespace ChessFight.PawnRush.Editor
             public Component Pawn;
             public Rigidbody Hips;
             public readonly List<Node> Route = new List<Node>();
-            public int Next, Pick = -1, HighestNumber, Beat = -1, FootBeat = -1, FallRun, HopTo = NoHop, LastDish = -1, Fancy = NoHop, Slides, Goal = NoGoal, Washed, Side, Leaps, Rides;
+            public int Next, Pick = -1, HighestNumber, Beat = -1, FootBeat = -1, FallRun, HopTo = NoHop, LastDish = -1, Fancy = NoHop, Slides, Goal = NoGoal, Washed, Side, Leaps, Rides, Rings;
             public bool Running, Done, Feet, Waiting, Grab, Held, FallPending, RespawnQueued, HopFast, Flew, Dive, Riding;
             public float Started, FinishedAt, RespawnAt, LastJump = -9f, PressSince = -1f, CheckTime, LastHitAt = -9f, ReleasedAt = -9f, SettledAt, WaitSince = -1f, OpenHandsUntil = -9f, Perch, BasinSince = -1f;
             // The votive candles: where along the chute's mouth it goes over (NaN: not chosen yet), when it did (-1: not yet), and when for the
@@ -112,7 +113,7 @@ namespace ChessFight.PawnRush.Editor
 
         sealed class Crossing
         {
-            public int Run, Index, From, Falls, Hits, Downs, Stuck, Flung, Thrown, Hops, Way, Washed, Side, Rides;
+            public int Run, Index, From, Falls, Hits, Downs, Stuck, Flung, Thrown, Hops, Way, Washed, Side, Rides, Rings;
             public Policy Policy;
             public bool Finished, Flew;
             public float Seconds;
@@ -1240,36 +1241,83 @@ namespace ChessFight.PawnRush.Editor
             bot.HopAt = -1f;
         }
 
-        // How many seconds from a landing a dish looks to be at t, by what a player sees: which way it goes round and how fast, the hops from its ring
-        // out to the landing (off the wide ring alone), its candles when it is about to change rings, its bubbles when it is about to go under. Each
-        // sets out for one of the two landings and takes the other if that is a good deal nearer.
+        // How many seconds from a landing a dish looks to be at t, by what a player sees: which way the whirl runs just now and how long it has
+        // been doing so, its ring's pace, the walls of water, its candles when it is about to change rings. A hop from ring to ring counts for
+        // RingHop. Each sets out for one of the two landings and takes the other if that is nearer.
+        const float RingHop = 4f;
+
         static float Ahead(Bot bot, int k, double t)
         {
             var at = RC.DishAtTime(t, seed, k);
             bool outer = !at.Wide && (at.Turning == 0 && at.Until <= RC.ChangeWarn ? !at.Outer : at.Outer);
-            float crowd = Mathf.Max(0, font.Riders(k) - 1) * 1.5f, best = 99f;
-            int way = FontWay(bot);
-            if (way == 2 && bot.BasinSince < 0f) return crowd + (at.Wide ? 9f : outer ? 5f : 0f);     // for the basin: any dish of the inner ring
-            for (int side = 0; side < RC.StairCount; side++)
+            float cost = Mathf.Max(0, font.Riders(k) - 1) * 1.5f, left = F(RC.WhirlTurns(t, seed, out int way));
+            // One that is about to go into a wall has to be left again at once.
+            if (at.Wide || outer || at.Turning != 0)
+                for (float u = 0f; u < 3.5f; u += .5f)
+                    if (RC.DishInWall(t + u, seed, k)) { cost += (3.5f - u) * 2f; break; }
+            int go = FontWay(bot);
+            if (go == 2 && bot.BasinSince < 0f) return cost + (at.Wide ? 2f * RingHop : outer ? RingHop : 0f);     // for the basin: any dish of the inner ring
+            double a = at.Angle, wide = -360 / RC.WideTurn * way, mid = 360 / RC.OuterTurn * way, inn = -360 / RC.InnerTurn * way;
+            if (Math.Min(a, 360 - a) > RC.WallA)
             {
-                double a = side == 0 ? at.Angle : RC.Wrap(-at.Angle, 360), rate = at.Wide ? -360 / RC.WideTurn : outer ? 360 / RC.OuterTurn : -360 / RC.InnerTurn;
-                if (side == 1) rate = -rate;
-                double go = a >= RC.LandingA0 + 1 && a <= RC.LandingA1 - 1 ? 0 : rate > 0 ? RC.Wrap(RC.LandingA0 + 1 - a, 360) : RC.Wrap(a - RC.LandingA1 + 1, 360);
-                // (a shell that goes under before it is there costs a hop off it and another back out)
-                best = Mathf.Min(best, F(go / Math.Abs(rate)) + (at.Wide ? Looks(bot) && go / Math.Abs(rate) > RC.DishDry(t, seed, k) ? 5f : 0f : outer ? 3f : 6f) + (way == side ? 0f : 2.5f));
+                // Between the walls and the entry: only the inner ring gets past them.
+                float pass = F((inn > 0 ? 360 - RC.WallA - a : a - RC.WallA) / Math.Abs(inn));
+                return cost + pass + 2f * RingHop + (at.Wide ? 2f * RingHop : outer ? RingHop : 0f);
             }
-            return crowd + best;
+            float onWide = Mathf.Min(Round(a, wide, left, go, true), RingHop + 3f);
+            if (at.Wide) return cost + onWide;
+            float onOuter = RingHop + Mathf.Min(onWide, Round(a, mid, left, go, true));
+            return cost + (outer ? onOuter : RingHop + Mathf.Min(onOuter, RingHop + Round(a, inn, left, go, false)));
         }
 
-        // Whoever has seen that the shells go under: the Run temper not before the water has had it once.
+        // Seconds until something `a` degrees round, at `rate` degrees a second for `left` seconds yet and then back, comes by a landing (one it did not
+        // set out for counts a little more); a wall on its way: never.
+        static float Round(double a, double rate, float left, int go, bool walls)
+        {
+            double at = a > 180 ? a - 360 : a, spent = 0;
+            float best = 99f;
+            for (int leg = 0; leg < 2; leg++)
+            {
+                for (int side = 0; side < RC.StairCount; side++)
+                {
+                    double lo = side == 0 ? RC.LandingA0 + 1 : 1 - RC.LandingA1, hi = side == 0 ? RC.LandingA1 - 1 : -1 - RC.LandingA0, way = at >= lo && at <= hi ? 0 : rate > 0 ? lo - at : at - hi;
+                    if (way < 0 && !walls) way += 360;
+                    if (way >= 0 && way / Math.Abs(rate) <= left) best = Mathf.Min(best, F(spent + way / Math.Abs(rate)) + (go == side || go == 2 ? 0f : 1.5f));
+                }
+                at += rate * left;
+                if (walls && Math.Abs(at) > RC.WallA - 8) break;
+                spent += left;
+                rate = -rate;
+                left = F((RC.WhirlShort + RC.WhirlLong) / 2);
+            }
+            return best;
+        }
+
+        // Whoever has seen what the walls do: the Run temper not before the water has had it once.
         static bool Looks(Bot bot) => bot.Policy != Policy.Run || bot.Falls > 0;
 
-        // Whether a shell of the wide ring is no place to go: it is down, or (whoever looks) its bubbles show it is about to go.
-        static bool Sinking(Bot bot, int k, double t) => k >= RC.RingDishes && (RC.DishDip(t, seed, k) > .1 || RC.DishBubbles(t, seed, k) && (Looks(bot) || RC.DishDry(t, seed, k) < .7));
+        // Whether a dish is no place to come down on at t: it is in a wall, or (whoever looks) about to go into one.
+        static bool Doused(Bot bot, int k, double t) => RC.DishInWall(t, seed, k) || RC.DishInWall(t + (Looks(bot) ? 1.2 : .5), seed, k);
 
-        // Whether it is time to look for a way off the shell it rides: a dish of the next ring comes by every 1.8 s, and whoever waits for the
-        // bubbles has one chance or none.
-        static bool Leaving(Bot bot, int k, double t) => k >= RC.RingDishes && (Sinking(bot, k, t) || Looks(bot) && RC.DishDry(t, seed, k) < 3);
+        // Whether it is time to look for a way off the dish it rides: a dish of the next ring comes by every two seconds or so, and whoever waits
+        // for its rim to blink has one chance or none.
+        static bool Leaving(Bot bot, int k, double t)
+        {
+            for (double u = 0; u <= (Looks(bot) ? 2.7 : 1.2); u += .3)
+                if (RC.DishInWall(t + u, seed, k)) return true;
+            return false;
+        }
+
+        // Whether the straight way there leads through a wall of water, or too close by one.
+        static bool Through(Vector3 from, Vector3 to)
+        {
+            for (int i = 0; i <= 12; i++)
+            {
+                var at = Vector3.Lerp(from, to, i / 12f);
+                if (RC.WallOff(at.x, at.z) < RC.WallHalf + RC.BodyHalf + .1) return true;
+            }
+            return false;
+        }
 
         const double LandingMiddle = (RC.LandingA0 + RC.LandingA1) / 2;
 
@@ -1287,6 +1335,8 @@ namespace ChessFight.PawnRush.Editor
             {
                 bot.LastDish = on;
                 bot.Hops++;
+                var ring = RC.DishAtTime(t, seed, on);
+                bot.Rings |= ring.Wide ? 1 : ring.Out > (RC.OuterR + RC.InnerR) / 2 ? 2 : 4;
             }
             if (aloft)
             {
@@ -1320,6 +1370,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 // Waits for the jet as long as it has the patience, longer when candles are lit.
                 if (bot.BasinSince < 0f) bot.BasinSince = now;
+                bot.Rings |= 8;
                 float patience = bot.Policy == Policy.Run ? 8f : bot.Policy == Policy.Sprint ? 14f : 22f;
                 if (font.Phase != RC.JetRest || now - bot.BasinSince < patience + 5f * font.Souls)
                 {
@@ -1343,23 +1394,21 @@ namespace ChessFight.PawnRush.Editor
                     Hop(bot, p, on, ToBasin, u => BasinFor(p + DishDrift(from_, p) * F(u - t)), .5f, sloppy + .2f, ref dir, ref jump)) return true;
             }
             // Another dish that looks quicker by more than a hop is worth, among those a jump reaches; it keeps to the one it went for.
-            // Off a shell that is about to go under: to whatever it can reach.
-            // (and takes a leap it would not be sure of rather than sink with it)
+            // Off a dish that is about to go into a wall: to whatever it can reach, and by a leap it would not be sure of rather than with it.
             bool leaving = !basin && Leaving(bot, on, t);
             if (leaving) sloppy = Mathf.Max(sloppy, 0f);
-            float mine = basin || leaving ? 60f : Ahead(bot, on, t), worth = bot.Policy == Policy.Run ? 3.5f : 1.8f, best = mine - worth, soonest = mine - worth;
+            float mine = basin || leaving ? 60f : Ahead(bot, on, t), worth = bot.Policy == Policy.Run ? 2.2f : 1.4f, best = mine - worth, soonest = mine - worth;
             bool passing = !basin && on < RC.RingDishes && Math.Abs(Math.Min(a, 360 - a) - LandingMiddle) < 26;      // a landing just now: out to the wide ring at once
             int pick = NoHop, look = NoHop;
-            // (off a shell with bubbles round it everybody sprints, as long as the breath is there: a run has a dish to go to for some 18 % of the
-            // time, a sprint for 66 %)
+            // (off one that is about to go into a wall everybody sprints, as long as the breath is there)
             bool pickFast = false, breath = Fast(bot) || leaving && Looks(bot) && bot.Mini != null && bot.Mini.Stamina01 > .25f;
             for (int k = 0; k < RC.DishCount; k++)
             {
-                if (k == on || Sinking(bot, k, t)) continue;
+                if (k == on) continue;
                 int dish = k;
                 bool near = Reaches(p, on, u => DishAt(dish, u), F(RC.DishR) - .2f, sloppy, false, out _, out _, out float after), fast = false;
                 if (!near && breath) near = fast = Reaches(p, on, u => DishAt(dish, u), F(RC.DishR) - .2f, sloppy, true, out _, out _, out after);
-                if (after > 2.6f) continue;
+                if (after > 2.6f || Doused(bot, k, t + after) || Through(p, DishAt(k, t + after))) continue;
                 float cost = Ahead(bot, k, t + after) + after - (k == bot.Fancy ? 1f : 0f) - (passing && k >= RC.RingDishes ? worth : 0f);
                 if (cost < soonest) { soonest = cost; look = k; }
                 if (!near || after > 2.1f || cost >= best) continue;
@@ -1386,8 +1435,8 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
-        // From the entry balcony onto the wide ring: each waits in its own line, and goes for the shell that comes by near it and stays up longest
-        // (whoever does not look: the straightest).
+        // From the entry balcony onto the wide ring: each waits in its own line, and goes for the shell that comes by near it and is longest yet on
+        // its way to a wall (whoever does not look: the straightest).
         static bool Board(Bot bot, Vector3 p, float now, double t, ref Vector3 dir, ref bool jump)
         {
             bot.HopTo = NoHop;
@@ -1401,8 +1450,11 @@ namespace ChessFight.PawnRush.Editor
             {
                 int dish = k;
                 var need = Meet(p, Vector3.zero, F(RC.RunSpeed), u => DishAt(dish, u), out float after);
-                if (k < RC.RingDishes || Sinking(bot, k, t) || Looks(bot) && RC.DishDry(t, seed, k) - after < 3) continue;
-                float aside = Mathf.Abs(need.x) / need.z, worth = (Looks(bot) ? F(RC.DishDry(t, seed, k)) * .3f : 0f) - aside - font.Riders(k) * .3f;
+                if (k < RC.RingDishes) continue;
+                float dry = 0f;
+                while (dry < 6f && !RC.DishInWall(t + after + dry, seed, k)) dry += .5f;
+                if (dry < (Looks(bot) ? 3f : .5f)) continue;
+                float aside = Mathf.Abs(need.x) / need.z, worth = (Looks(bot) ? dry * .3f : 0f) - aside - font.Riders(k) * .3f;
                 if (after > 2f || aside > .8f || font.Riders(k) > (bot.Policy == Policy.Careful ? 1 : 3) || worth <= good) continue;
                 good = worth;
                 best = k;
@@ -2358,8 +2410,8 @@ namespace ChessFight.PawnRush.Editor
         // (Whoever slides down on its front may not have stood on the wax once: a socket's fall is the chute's all the same.)
         static void OnFall(ICharacterDriver driver, KillVolume volume)
         {
-            bool socket = volume.name.Contains("sockets");
-            Fell(driver, volume.RespawnDelay, socket ? "a socket" : "kill volume", socket ? RC.BeatChute : -1);
+            bool socket = volume.name.Contains("sockets"), wall = volume.name.Contains("water wall");
+            Fell(driver, volume.RespawnDelay, socket ? "a socket" : wall ? "a wall of water" : "kill volume", socket ? RC.BeatChute : wall ? RC.BeatFont : -1);
         }
 
         static void OnDrop(ICharacterDriver driver, FallDistanceRespawn rule) => Fell(driver, rule.RespawnDelay, "8 m drop", -1);
@@ -2400,6 +2452,7 @@ namespace ChessFight.PawnRush.Editor
             bot.FallPending = bot.RespawnQueued = bot.Held = false;
             bot.LastDish = -1;
             bot.BasinSince = -1f;
+            if (bot.HighestNumber == 0) bot.Rings = 0;
             bot.SettledAt = Time.time + .6f;
             bot.FootBeat = -1;
             WayFrom(bot, bot.HighestNumber);
@@ -2514,7 +2567,7 @@ namespace ChessFight.PawnRush.Editor
                 crossings.Add(new Crossing
                 {
                     Run = run, Index = bot.Index, From = bot.From, Policy = bot.Policy, Finished = bot.Done, Seconds = (bot.Done ? bot.FinishedAt : now) - bot.Started, Falls = bot.Falls, Hits = bot.Hits,
-                    Downs = bot.Downs, Stuck = bot.Stuck, Flung = bot.Flung, Thrown = bot.Thrown, Hops = bot.Hops, Way = FontWay(bot), Flew = bot.Flew, Washed = bot.Washed, Side = bot.Side, Rides = bot.Rides,
+                    Downs = bot.Downs, Stuck = bot.Stuck, Flung = bot.Flung, Thrown = bot.Thrown, Hops = bot.Hops, Way = FontWay(bot), Flew = bot.Flew, Washed = bot.Washed, Side = bot.Side, Rides = bot.Rides, Rings = bot.Rings,
                     BeatTime = new Dictionary<int, float>(bot.BeatTime), CpAt = new Dictionary<int, float>(bot.CpAt),
                     FallsAt = new Dictionary<int, int>(bot.FallsAt), WaitBy = new Dictionary<string, float>(bot.WaitBy),
                 });
@@ -2569,8 +2622,8 @@ namespace ChessFight.PawnRush.Editor
                     var set = all.Where(c => c.CpAt.ContainsKey(Up3)).ToList();
                     if (set.Count == 0) return;
                     var times = set.Select(c => c.CpAt[Up3]).ToList();
-                    Log("Font and stair, " + what + ": " + set.Count + " of " + all.Count + " up on the terrace, median " + N(Median(times)) + " s (" + N(times.Min()) + "-" + N(times.Max()) + "), falls " + N(all.Average(FontFalls)) + " (without one " +
-                        all.Count(c => FontFalls(c) == 0) + "), dishes " + N(set.Average(c => (float)c.Hops)));
+                    Log("Font and stair, " + what + ": " + set.Count + " of " + all.Count + " up on the terrace, median " + N(Median(times)) + " s (" + N(times.Min()) + "-" + N(times.Max()) + "), on a landing after " + N(Median(set.Select(c => Mathf.Min(c.CpAt.TryGetValue(1, out float e) ? e : 999f, c.CpAt.TryGetValue(2, out float w) ? w : 999f)).Where(f => f < 999f).DefaultIfEmpty(float.NaN).ToList())) + " s, falls " + N(all.Average(FontFalls)) + " (without one " +
+                        all.Count(c => FontFalls(c) == 0) + "), dishes " + N(set.Average(c => (float)c.Hops)) + ", by the middle ring " + set.Count(c => (c.Rings & 2) != 0) + ", by the inner one or the basin " + set.Count(c => (c.Rings & 12) != 0));
                 }
                 Over("all", c => true);
                 foreach (Policy policy in Enum.GetValues(typeof(Policy))) Over(policy.ToString(), c => c.Policy == policy);

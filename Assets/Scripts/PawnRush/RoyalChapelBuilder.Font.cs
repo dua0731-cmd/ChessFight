@@ -12,9 +12,9 @@ namespace ChessFight.PawnRush
     // filled by the font. Its walls stand up to a cornice and end there for the eye; what goes on up to the roof wears the sky, and so does
     // the roof. In the north the chapel's front with its three doors. The entry balcony in the south; the pool (a floor far
     // under the water's face, no WaterZone: a KillVolume) with its rim, a ledge nobody climbs onto, out to the walls; the two
-    // rings of candle dishes, the wide ring of shells round them (ChapelDish, moved by the clock, changing rings or going under, leaning to
-    // their riders) and the angel's basin in the middle, all looked after by ChapelFont (the lean, the lives, the jet); on either side a
-    // landing from which a stair goes up along the wall (Stair) to the terrace before the doors. Everything in the section's frame;
+    // rings of candle dishes, the wide ring of shells round them (ChapelDish, moved by the clock, changing rings, leaning to their riders),
+    // the two walls of water between the entry and either landing (v9: Aqueduct) and the angel's basin in the middle, all looked after by
+    // ChapelFont (the lean, the lives, the jet); on either side a landing from which a stair goes up along the wall (Stair) to the terrace before the doors. Everything in the section's frame;
     // angles are RoyalChapelRules' (degrees from north, the way the clock goes).
     public static partial class RoyalChapelBuilder
     {
@@ -97,8 +97,8 @@ namespace ChessFight.PawnRush
                 Landing(b, foot, side);
                 WaterStair(b, round, foot, side);
             }
-            WaterPictures(b, out var whirl);
-            Font(b, round, whirl);
+            WaterPictures(b, out var face, out var onward, out var back);
+            Font(b, round, face, onward, back);
         }
 
         // Where the court's walls end for the eye, and the chapel's front (its gable stands over that: Dress).
@@ -181,8 +181,9 @@ namespace ChessFight.PawnRush
             Rail(b, "RC terrace rail E", gap, half, z0, z0 + rail, loft);
         }
 
-        // The water's face - out under the rim - and the whirl's marks on it (ChapelFont turns them with the water).
-        static void WaterPictures(CourseBuilder b, out Transform whirl)
+        // The water's face - out under the rim - and the whirl's marks on it, trailing the one way and the other (ChapelFont turns them
+        // with the water).
+        static void WaterPictures(CourseBuilder b, out Renderer face, out Renderer onward, out Renderer back)
         {
             double gapA = Mathf.Asin(F(RC.EntryHalf / RC.WaterR)) * RC.Rad, far = RC.WaterR + .2;
             var outline = new List<Vector2>();
@@ -190,24 +191,105 @@ namespace ChessFight.PawnRush
             outline.Add(P(180 - gapA, far));
             outline.Add(new Vector2(F(RC.EntryHalf), F(RC.BalconyZ1) - .1f));
             outline.Add(new Vector2(-F(RC.EntryHalf), F(RC.BalconyZ1) - .1f));
-            Shape(b.parent, "Cue water", ChapelMesh.Sheet("Cue water", new Vector2(F(RC.FontX), F(RC.FontZ)), outline, F(RC.WaterY)), Vector3.zero, Solid.None, ChapelLook.Water(V(F(RC.FontX), 0f, F(RC.FontZ))));
+            face = Shape(b.parent, "Cue water", ChapelMesh.Sheet("Cue water", new Vector2(F(RC.FontX), F(RC.FontZ)), outline, F(RC.WaterY)), Vector3.zero, Solid.None, ChapelLook.Water(V(F(RC.FontX), 0f, F(RC.FontZ)))).GetComponent<Renderer>();
+            onward = WhirlMarks(b, 1f);
+            back = WhirlMarks(b, -1f);
+            back.enabled = false;
+        }
+
+        static Renderer WhirlMarks(CourseBuilder b, float way)
+        {
+            string name = way > 0f ? "Cue whirl" : "Cue whirl back";
             var arms = new List<Vector2[]>();
             for (int arm = 0; arm < 9; arm++)
             {
                 var line = new Vector2[28];
                 for (int i = 0; i < line.Length; i++)
                 {
-                    float u = i / (line.Length - 1f), r = Mathf.Lerp(2.2f, F(RC.WaterR) - .5f, u), a = (360f / 9f * arm - 150f * u) * Mathf.Deg2Rad;
+                    float u = i / (line.Length - 1f), r = Mathf.Lerp(2.2f, F(RC.WaterR) - .5f, u), a = way * (360f / 9f * arm - 150f * u) * Mathf.Deg2Rad;
                     line[i] = new Vector2(r * Mathf.Sin(a), r * Mathf.Cos(a));
                 }
                 arms.Add(line);
             }
-            whirl = Root(b, "RC whirl", V(F(RC.FontX), F(RC.WaterY) + .02f, F(RC.FontZ)));
-            Shape(whirl, "Cue whirl", ChapelMesh.Ribbons("Cue whirl", arms, .16f, 0f), Vector3.zero, Solid.None, Foam);
+            return Shape(b.parent, name, ChapelMesh.Ribbons(name, arms, .2f, 0f), V(F(RC.FontX), F(RC.WaterY) + .02f, F(RC.FontZ)), Solid.None, Foam).GetComponent<Renderer>();
+        }
+
+        // ------------------------------------------------------------------ the two walls of water
+
+        // How far out the curtain hangs (it ends at the rim's inner edge), the channel's half width and height, where its two piers stand:
+        // one in the pool between the outer ring's dishes and the wide ring's shells, one on the rim.
+        const float CurtainOut = 15.85f, ChannelHalf = .42f, ChannelTall = .62f, PoolPierR = 10.9f, PoolPierThick = .27f, RimPierR = 17.1f, RimPierHalf = .62f;
+
+        // One of them (0 to the east, 1 to the west): in a frame of its own, the font's middle its origin, z out along it.
+        static KillVolume Aqueduct(CourseBuilder b, int side)
+        {
+            string of = " " + Hand(side);
+            var root = Root(b, "RC water wall" + of, V(F(RC.FontX), 0f, F(RC.FontZ)), (side == 0 ? 1f : -1f) * F(RC.WallA));
+            var own = new CourseBuilder(b.kit, root);
+            float inn = F(RC.WallIn), y = F(RC.ChannelY), water = F(RC.WaterY), half = F(RC.WallHalf);
+            // What stands in the way of a pawn: the two piers. The channel is far over everybody's head.
+            float pool = F(RC.PoolY);
+            YardKit.Cylinder(root, "RC aqueduct pier" + of, V(0f, (pool + y) * .5f, PoolPierR), Vector3.up, 2f * PoolPierThick, y - pool, Grey, Solid.NoClimb);
+            Block(own, "RC aqueduct tower" + of, -RimPierHalf, RimPierHalf, F(RC.RimY) - .2f, y + 1.1f, RimPierR - RimPierHalf, RimPierR + RimPierHalf);
+            var m = new ChapelMason(root, "RC dress aqueduct" + of);
+            Channel(m, inn, y);
+            m.Raise();
+            var fall = new GameObject("Cue water wall" + of);
+            fall.transform.SetParent(root, false);
+            fall.AddComponent<MeshFilter>().sharedMesh = ChapelMesh.Curtain("Cue water wall", half, inn, CurtainOut, y + .02f, water + .03f);
+            fall.AddComponent<MeshRenderer>().sharedMaterials = new[] { ChapelLook.FloodDepth, ChapelLook.Flood };
+            // (Turned with its parent: the box is read along its own axes. A little slimmer than what one sees.)
+            return own.Trigger<KillVolume>(Names.Wall(side), V(-half + .02f, F(RC.DrownY) - .1f, inn), V(half - .02f, y - .1f, CurtainOut));
+        }
+
+        // The marble channel on its two piers, a gold edge along it, a crown over the tower the water comes from, a golden ball at its end.
+        static void Channel(ChapelMason m, float inn, float y)
+        {
+            Material marble = ChapelLook.Marble, gold = ChapelLook.Gold;
+            float top = y + ChannelTall, from = inn - .12f, to = RimPierR - RimPierHalf + .05f;
+            foreach (int s in new[] { -1, 1 })
+            {
+                // Its two sides (the water runs between them), a cornice and a foot along each.
+                m.Box(marble, V(s * .27f, y, from), V(s * ChannelHalf, top, to));
+                m.Box(gold, V(s * .23f, top, from - .04f), V(s * (ChannelHalf + .05f), top + .07f, to));
+                m.Box(gold, V(s * .25f, y - .05f, from - .03f), V(s * (ChannelHalf + .04f), y + .03f, to));
+                for (int k = 0; k < 6; k++) Star(m, V(s * ChannelHalf, y + ChannelTall * .52f, Mathf.Lerp(from + .9f, to - .7f, k / 5f)), RightOf(V(s, 0f, 0f)), V(s, 0f, 0f), .19f);
+            }
+            m.Box(marble, V(-ChannelHalf, y, from - .14f), V(ChannelHalf, top, from));
+            m.Box(gold, V(-ChannelHalf - .05f, top, from - .19f), V(ChannelHalf + .05f, top + .07f, from - .04f));
+            m.Ball(gold, V(0f, top + .26f, from - .05f), .22f);
+            m.Box(ChapelLook.Pool, V(-.27f, y + .1f, from), V(.27f, top - .14f, to));
+            // The pier in the pool: a ring at the water, a spreading head that carries the channel both ways.
+            var foot = V(0f, F(RC.WaterY) - .1f, PoolPierR);
+            float r = PoolPierThick, tall = y - foot.y;
+            m.Lathe(marble, foot, Vector3.up, 14, new Vector2(r + .16f, 0f), new Vector2(r + .16f, .2f), new Vector2(r + .16f, .2f), new Vector2(r + .02f, .34f));
+            m.Lathe(gold, foot + Vector3.up * (tall - .95f), Vector3.up, 14, new Vector2(r + .01f, 0f), new Vector2(r + .07f, .05f), new Vector2(r + .07f, .13f), new Vector2(r + .01f, .18f));
+            m.Lathe(marble, foot + Vector3.up * (tall - .75f), Vector3.up, 14, new Vector2(r + .01f, 0f), new Vector2(r + .06f, .3f), new Vector2(ChannelHalf + .06f, .7f), new Vector2(ChannelHalf + .06f, .7f), new Vector2(0f, .72f));
+            foreach (int s in new[] { -1, 1 })
+                for (int i = 0; i < 7; i++)
+                {
+                    // A bracket either way under the channel, a quarter of a circle, in steps.
+                    float u = i / 7f, v = (i + 1f) / 7f, drop = 1.05f * (1f - Mathf.Sqrt(Mathf.Max(0f, 1f - (1f - (u + v) * .5f) * (1f - (u + v) * .5f))));
+                    m.Box(marble, V(-.16f, y - .06f - drop - .05f, PoolPierR + s * (r + 1.5f * u)), V(.16f, y - .04f, PoolPierR + s * (r + 1.5f * v)));
+                }
+            // The tower on the rim.
+            float rim = F(RC.RimY), head = y + 1.1f, h = RimPierHalf;
+            var mid = V(0f, 0f, RimPierR);
+            m.Box(marble, mid + V(-h - .1f, rim - .05f, -h - .1f), mid + V(h + .1f, rim + .4f, h + .1f));
+            m.Box(gold, mid + V(-h - .06f, rim + .4f, -h - .06f), mid + V(h + .06f, rim + .47f, h + .06f));
+            m.Box(marble, mid + V(-h - .14f, head - .2f, -h - .14f), mid + V(h + .14f, head + .08f, h + .14f));
+            m.Box(gold, mid + V(-h - .18f, head + .08f, -h - .18f), mid + V(h + .18f, head + .16f, h + .18f));
+            foreach (int s in new[] { -1, 1 })
+            {
+                var side = V(s, 0f, 0f);
+                m.Fill(ChapelLook.Blue, mid + V(s * h, rim + .75f, 0f), RightOf(side), side, ChapelMason.Opening(.34f, 1.5f, .45f), .02f);
+                m.Moulding(gold, mid + V(s * h, rim + .75f, 0f), RightOf(side), side, ChapelMason.Opening(.34f, 1.5f, .45f), .06f, .06f);
+            }
+            m.Crown(mid + V(0f, head + .16f, 0f), .5f);
         }
 
         // The dishes, the angel's basin, the water's kill volume and what looks after them.
-        static void Font(CourseBuilder b, ChapelRound round, Transform whirl)
+        static void Font(CourseBuilder b, ChapelRound round, Renderer face, Renderer onward, Renderer back)
         {
             var root = Root(b, Names.Font, V(F(RC.FontX), 0f, F(RC.FontZ)));
             float pool = F(RC.WaterR) + .5f, fz = F(RC.FontZ);
@@ -244,7 +326,7 @@ namespace ChessFight.PawnRush
                 var edge = Shape(body.transform, "Cue dish wax " + i, wax, V(0f, .01f, 0f), Solid.None, ChapelLook.CueRed).GetComponent<Renderer>();
                 edge.enabled = false;
                 dishes[i] = body.gameObject.AddComponent<ChapelDish>();
-                dishes[i].Configure(round, i, edge, flames.ToArray(), wide ? Bubbles(body.transform, i, r) : null);
+                dishes[i].Configure(round, i, edge, flames.ToArray());
             }
             Object.DestroyImmediate(shell);
             // The basin the angel stands in: a floor out of reach from the water.
@@ -260,7 +342,7 @@ namespace ChessFight.PawnRush
             YardKit.Ring(root, "RC angel halo", V(0f, top + 2.75f, 0f), new Vector3(0f, 1f, .35f), .32f, .06f, .06f, 20, Grey, Solid.None);
             var jet = YardKit.Cylinder(root, "Cue jet", V(0f, top + .5f, 0f), Vector3.up, 2.3f, 1f, Foam, Solid.None);
             var font = root.gameObject.AddComponent<ChapelFont>();
-            font.Configure(round, dishes, water, whirl, jet.transform);
+            font.Configure(round, dishes, water, new[] { Aqueduct(b, 0), Aqueduct(b, 1) }, face, onward, back, jet.transform);
             // The angel's five candles, held up round it where every dish and the entry see them: one lit for each life.
             for (int k = 0; k < RC.JetSouls; k++)
             {
@@ -302,22 +384,6 @@ namespace ChessFight.PawnRush
             m.Raise();
             one.SetActive(false);
             return one;
-        }
-
-        // The bubbles that come up round a shell before it goes under: a ring of them, two sizes.
-        static Transform Bubbles(Transform body, int i, float r)
-        {
-            var root = new GameObject("Cue bubbles " + i).transform;
-            root.SetParent(body, false);
-            var m = new ChapelMason(root, "Cue bubbles " + i);
-            for (int k = 0; k < 16; k++)
-            {
-                float a = 2f * Mathf.PI * (k + .35f * Mathf.Sin(k * 5.1f)) / 16f, far = r + .16f + .16f * Mathf.Abs(Mathf.Sin(k * 2.3f));
-                m.Ball(ChapelLook.Paper, V(Mathf.Sin(a) * far, 0f, Mathf.Cos(a) * far), .06f + .07f * Mathf.Abs(Mathf.Sin(k * 3.7f)), 8);
-            }
-            m.Raise();
-            root.gameObject.SetActive(false);
-            return root;
         }
     }
 }

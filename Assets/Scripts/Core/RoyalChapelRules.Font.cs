@@ -13,9 +13,15 @@ namespace ChessFight.Network
     //   the dishes swap   the inner and the outer ones keep changing places, and the two rings run at very different speeds
     // Nobody can ride one dish to the landing any more: it turns in, or out, every ten seconds or so. And v8, after the wax waves of
     // v6 and v7 (their words in 3.16: "원형을 바깥쪽에 크게 하나를 더 추가해서", "대칭적인 느낌"): a third ring round the two, against the
-    // middle one's way, whose marble shells go under water every so often; and a landing with a stair of water on either side (.Stair.cs).
-    // Whoever sits on the outermost ring comes to the east one, on the middle ring to the west one; or there is the angel's basin,
-    // dry and still, for whoever dares to wait for the lives.
+    // middle one's way, of marble shells; and a landing with a stair of water on either side (.Stair.cs).
+    //   v9, 12-25, once they had played that (3.17): whoever took one shell and leapt along the wide ring was at the east landing in six
+    // seconds, the two inner rings never touched and nobody ever going west. They want every ring leapt, slips on the way, and a
+    // reason to go left ("안쪽에 있는 발판들도 전부 하나씩 건너 뛰어가면서"; "물벽으로 고쳐 줘"):
+    //   two walls of water   one between the entry and either landing, from the court's wall in over the two outer rings: the dishes go
+    //                        through, a pawn is swept off. Only the inner ring goes round their ends
+    //   the whirl turns      all three rings run on for 8 to 12 s, stand, and run back; now the one landing is the nearer, now the other
+    // (the shells went under water every nine seconds in v8, so that nobody rode one all the way: the walls see to that now.)
+    // Or there is the angel's basin, dry and still, for whoever dares to wait for the lives.
     // Angles are degrees from north, clockwise from above, round the font's middle.
     public static partial class RoyalChapelRules
     {
@@ -58,7 +64,8 @@ namespace ChessFight.Network
         // ------------------------------------------------------------------ the dishes
 
         // Two rings of places: OuterCount of them OuterR out, going round clockwise once in OuterTurn (1.5 m/s), InnerCount
-        // InnerR out, the other way once in InnerTurn (24 degrees a second to the outer ring's 10). Each has a candle dish: DishR
+        // InnerR out, the other way once in InnerTurn (24 degrees a second to the outer ring's 10) - while the whirl runs forward; all
+        // of it the other way round while it runs back (WhirlAt). Each has a candle dish: DishR
         // round, its top at DishTop, DishDeep down. Round them (v8) the wide ring, WideCount marble shells of the same size WideR
         // out, against the outer ring's way once in WideTurn (1.5 m/s too). A running jump apart between the rings (1.4 m) and to
         // the basin, the landings and the balcony (1 m); neighbours on a ring 2.4, 2.1 and 2.4 m apart, a sprinting jump.
@@ -67,7 +74,7 @@ namespace ChessFight.Network
         public const double OuterR = 8.7, InnerR = 4.3, WideR = 13.1, OuterTurn = 36, InnerTurn = 15, WideTurn = 55, DishR = 1.5, DishTop = -.6, DishDeep = 1.4;
         const double OuterRate = 360 / OuterTurn, InnerRate = 360 / InnerTurn, WideRate = 360 / WideTurn, OuterPitch = 360.0 / OuterCount, InnerPitch = 360.0 / InnerCount,
                      WidePitch = 360.0 / WideCount;
-        const int DishSalt = 0x5C5, ChangeSalt = 0x5C6;
+        const int DishSalt = 0x5C5, ChangeSalt = 0x5C6, WhirlSalt = 0x5C7;
 
         // The candle dishes change places by a timetable. Every Beat (1.06 s) each of the five inner places passes an outer one (the
         // inner place j the outer one 2j - beat: MeetsOuter); at some of these the two dishes swap rings. Neither goes through
@@ -116,12 +123,21 @@ namespace ChessFight.Network
             public readonly Swap[] Swaps;
             public readonly int[][] Way = new int[RingDishes][];    // the swaps of whoever begins a block in a place, in order
             public readonly int[][] Home;               // [block, over and over][dish]: the place it begins that block in
+            public readonly double[] Turn = new double[WhirlLegs + 1], Reach = new double[WhirlLegs + 1];   // the whirl's: when each leg begins and how far it has run by then (the easing aside)
+            public readonly double WhirlLate;           // how far into the legs the clock's 0 is
 
             public DishPlan(int seed)
             {
                 Seed = seed;
                 Turned = Share(seed, DishSalt, 0) * 360;
                 Late = Share(seed, DishSalt, 1) * BlockSeconds;
+                for (int i = 0; i < WhirlLegs; i++)
+                {
+                    double leg = WhirlShort + (WhirlLong - WhirlShort) * Share(seed, WhirlSalt, i);
+                    Turn[i + 1] = Turn[i] + leg;
+                    Reach[i + 1] = Reach[i] + (i % 2 == 0 ? leg : -leg);
+                }
+                WhirlLate = Share(seed, WhirlSalt, WhirlLegs) * Turn[WhirlLegs];
                 var swaps = new System.Collections.Generic.List<Swap>();
                 var last = new int[OuterCount];
                 for (int beat = ChangeBeats / 2; beat <= BlockBeats - ChangeBeats / 2; beat++)
@@ -179,6 +195,74 @@ namespace ChessFight.Network
 
         public static Swap[] SwapsOf(int seed) => (Swap[])PlanOf(seed).Swaps.Clone();
 
+        // ------------------------------------------------------------------ the whirl's own time
+
+        // The three rings go by one clock of their own, which runs forward as fast as the shared one for WhirlShort to WhirlLong
+        // seconds, slows down, stands for a moment and runs back as fast for as long, WhirlLegs of these and over again. It takes
+        // WhirlEase from standing to full pace (2 m/s2 on the wide ring: nobody is thrown down by it). Whatever it
+        // carries is where it was before, only the other way round, so what the timetable promises of no two dishes touching holds.
+        public const double WhirlShort = 8, WhirlLong = 12, WhirlEase = .75, WhirlWarn = 1.6;
+        public const int WhirlLegs = 16;
+
+        // Where the shared clock is among the legs: which one, how long it has run and has still to run, what the legs before it add up to.
+        static int WhirlLeg(DishPlan plan, double t, out double into, out double left, out double from)
+        {
+            double at = t + plan.WhirlLate, all = plan.Turn[WhirlLegs];
+            double round = Math.Floor(at / all), u = at - round * all;
+            int i = 0;
+            while (i < WhirlLegs - 1 && u >= plan.Turn[i + 1]) i++;
+            into = u - plan.Turn[i];
+            left = plan.Turn[i + 1] - u;
+            from = round * plan.Reach[WhirlLegs] + plan.Reach[i];
+            return i;
+        }
+
+        // How far a leg `length` long has come after `into`, and how fast it goes then (0 .. 1): slow at both its ends.
+        static double WhirlRun(double into, double length, out double pace)
+        {
+            const double e = WhirlEase;
+            pace = Math.Min(1, Math.Min(into, length - into) / e);
+            return into < e ? e / 2 + into * into / (2 * e) : into > length - e ? length - e / 2 - (length - into) * (length - into) / (2 * e) : into;
+        }
+
+        // The whirl's time at a moment of the shared clock, and how fast it runs: 1 forward (the outer ring clockwise), -1 back.
+        public static double WhirlAt(double t, int seed, out double pace) => WhirlAt(PlanOf(seed), t, out pace, out _);
+
+        static double WhirlAt(DishPlan plan, double t, out double pace, out int way)
+        {
+            way = WhirlLeg(plan, t, out double into, out double left, out double from) % 2 == 0 ? 1 : -1;
+            double run = WhirlRun(into, into + left, out pace);
+            pace *= way;
+            return from + way * run;
+        }
+
+        // Seconds until it next stands still, and which way it goes till then (1 forward, -1 back).
+        public static double WhirlTurns(double t, int seed, out int way)
+        {
+            way = WhirlLeg(PlanOf(seed), t, out _, out double left, out _) % 2 == 0 ? 1 : -1;
+            return left;
+        }
+
+        // When the whirl's time will first have gone `on` further than now, or `back` behind it: seconds from t; for ever if not within
+        // WhirlLegs of its turns.
+        static double WhirlWhen(DishPlan plan, double t, double on, double back)
+        {
+            double now = WhirlAt(plan, t, out _, out _), waited = 0;
+            for (int n = 0; n < WhirlLegs; n++)
+            {
+                int way = WhirlLeg(plan, t + waited, out double into, out double left, out double from) % 2 == 0 ? 1 : -1;
+                double length = into + left, want = way * (now + (way > 0 ? on : -back) - from);       // how far into this leg's run
+                if (want <= length - WhirlEase / 2)
+                {
+                    const double e = WhirlEase;
+                    double when = want < e ? Math.Sqrt(Math.Max(0, 2 * e * (want - e / 2))) : want > length - e ? length - Math.Sqrt(Math.Max(0, 2 * e * (length - e / 2 - want))) : want;
+                    return waited + Math.Max(0, when - into);
+                }
+                waited += left + 1e-6;
+            }
+            return double.PositiveInfinity;
+        }
+
         // How a dish goes at a moment: its angle round the font and how far out it is, how fast the angle grows (degrees a
         // second, clockwise +); which way it is turning (-1 in, +1 out, 0 it keeps to its ring); on the outer ring, or on its
         // way there; when it next starts to turn (seconds from now); whether it is past the middle of its turn; whether it is one of
@@ -196,18 +280,42 @@ namespace ChessFight.Network
 
         public static DishState DishAtTime(double t, int seed, int dish)
         {
+            var plan = PlanOf(seed);
+            double whirl = WhirlAt(plan, t, out double pace, out int way);
+            var state = OnWay(plan, seed, whirl, dish, out double since);
+            state.Rate *= pace;
+            if (state.Wide) return state;
+            if (state.Turning == 0) state.Until = WhirlWhen(plan, t, state.Until, since);
+            else if (way < 0)
+            {
+                // Back the way it came.
+                state.Turning = -state.Turning;
+                state.Outer = !state.Outer;
+                state.Past = !state.Past;
+            }
+            return state;
+        }
+
+        // The same by the whirl's own time, run forward: `Until` and `since` (it last came out of a turn) in that time.
+        static DishState OnWay(DishPlan plan, int seed, double t, int dish, out double since)
+        {
+            since = double.PositiveInfinity;
             if (dish >= RingDishes)
                 return new DishState { Angle = Wrap(Share(seed, DishSalt, 2) * 360 + WidePitch * (dish - RingDishes) - WideRate * Wrap(t, WideTurn), 360), Out = WideR, Rate = -WideRate, Until = double.PositiveInfinity, Wide = true };
-            var plan = PlanOf(seed);
             double at = t + plan.Late;
             long block = (long)Math.Floor(at / BlockSeconds);
             double u = at - block * BlockSeconds;
-            int place = plan.Home[(int)(block % plan.Home.Length + plan.Home.Length) % plan.Home.Length][dish];
+            int HomeIn(long b) => plan.Home[(int)(b % plan.Home.Length + plan.Home.Length) % plan.Home.Length][dish];
+            int place = HomeIn(block);
             var state = new DishState { Until = double.PositiveInfinity };
+            const double half = ChangeBeats * Beat / 2;
+            // The last block's last turn.
+            var before = plan.Way[HomeIn(block - 1)];
+            if (before.Length > 0) since = u + BlockSeconds - plan.Swaps[before[before.Length - 1]].Beat * Beat - half;
             foreach (int i in plan.Way[place])
             {
                 var swap = plan.Swaps[i];
-                double s = u - swap.Beat * Beat, half = ChangeSeconds / 2;      // from the moment the two would have met
+                double s = u - swap.Beat * Beat;      // from the moment the two would have met
                 if (s < -half) { state.Until = -half - s; break; }
                 bool goesIn = place < OuterCount;
                 if (s < half)
@@ -220,9 +328,10 @@ namespace ChessFight.Network
                     state.Angle = Wrap(goesIn ? where - OuterRate * half + (OuterRate * w - both * w * w / 2) * ChangeSeconds
                                               : where + InnerRate * half + (both * w * w / 2 - InnerRate * w) * ChangeSeconds, 360);
                     state.Out = goesIn ? OuterR - (OuterR - InnerR) * Across(w) : InnerR + (OuterR - InnerR) * (1 - Across(1 - w));
-                    state.Until = 0;
+                    state.Until = since = 0;
                     return state;
                 }
+                since = s - half;
                 place = goesIn ? OuterCount + swap.Inner : swap.Outer;
             }
             // Nothing more in this block: the next one's first.
@@ -245,40 +354,40 @@ namespace ChessFight.Network
             return state.Until <= ChangeWarn && !state.Past;
         }
 
-        // ------------------------------------------------------------------ the shells of the wide ring go under
+        // ------------------------------------------------------------------ the two walls of water
 
-        // Each of them is under water for a while: every SinkEvery it goes down SinkDeep within SinkDown and is up again SinkFor after
-        // it began, neighbours far apart in time (a golden section of the beat from one to the next). Whoever is still on it is in the
-        // water. SinkWarn before, bubbles come up round it and its rim blinks red: longer than it takes the next dish of the middle ring to
-        // come by (2.2 s), so that whoever leaves at the warning has one to go to (with 1.2 s, and under every 7, bots drowned more than
-        // twice as often as in the font of two rings, 12-25).
-        public const double SinkEvery = 9, SinkFor = 2, SinkDown = .8, SinkUp = .8, SinkDeep = 1.15, SinkWarn = 2.4;
+        // From a marble channel on two piers, out of the court's wall over the rim and the two outer rings to WallIn from the font's middle,
+        // clear water comes down like a curtain: one WallA degrees from north to the east, its mirror image to the west, so between
+        // the entry and either landing. The dishes go through it. Whoever comes within WallHalf of its middle line is swept off
+        // backwards into the pool and is the water's (KillVolume, one life for the angel too). Its end is clear of whoever stands
+        // on the inner ring (its dishes reach 5.8 m out) and too far in to be leapt round from the outer one (from 7.2 m: a leap of 5.8 m).
+        public const double WallA = 125, WallIn = 6.5, WallHalf = .2, WallWarn = 1.6, ChannelY = 4.5, SweepBack = 3.4, SweepUp = 1.6, SweepDown = 1.5;
 
-        static double SinkTime(double t, int seed, int dish) => Wrap(t + (Share(seed, DishSalt, 3) + (dish - RingDishes) * .381966) * SinkEvery, SinkEvery);
-
-        // How far under its place a dish is, metres.
-        public static double DishDip(double t, int seed, int dish)
+        // How far a point of the plan is from the nearer one's middle line; `along`: how far out along it; `past`: on the landing's side of it.
+        public static double WallOff(double x, double z, out double along, out bool past)
         {
-            if (dish < RingDishes) return 0;
-            double u = SinkTime(t, seed, dish);
-            return u >= SinkFor ? 0 : SinkDeep * Math.Min(Smooth(u / SinkDown), Smooth((SinkFor - u) / SinkUp));
+            double px = Math.Abs(x - FontX), pz = z - FontZ, sin = Sin(WallA), cos = Cos(WallA), side = px * cos - pz * sin;
+            along = px * sin + pz * cos;
+            past = side < 0;
+            double over = Math.Max(0, WallIn - along);
+            return Math.Sqrt(side * side + over * over);
         }
 
-        // Seconds until it next begins to go under; 0 while it is down.
-        public static double DishDry(double t, int seed, int dish)
+        public static double WallOff(double x, double z) => WallOff(x, z, out _, out _);
+
+        // Whether a dish is in one of them at a time, any of it; and whether it is or will be within WallWarn: its rim blinks red.
+        public static bool DishInWall(double t, int seed, int dish)
         {
-            if (dish < RingDishes) return double.PositiveInfinity;
-            double u = SinkTime(t, seed, dish);
-            return u < SinkFor ? 0 : SinkEvery - u;
+            DishPoint(t, seed, dish, out double x, out double z);
+            return WallOff(x, z) < DishR + WallHalf;
         }
 
-        public static bool DishBubbles(double t, int seed, int dish)
+        public static bool DishNearsWall(double t, int seed, int dish)
         {
-            double dry = DishDry(t, seed, dish);
-            return dry > 0 && dry <= SinkWarn;
+            for (int k = 0; k <= 4; k++)
+                if (DishInWall(t + WallWarn * k / 4, seed, dish)) return true;
+            return false;
         }
-
-        public static double DishY(double t, int seed, int dish) => DishTop - DishDip(t, seed, dish);
 
         // ------------------------------------------------------------------ where they are
 

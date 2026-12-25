@@ -281,6 +281,62 @@ namespace ChessFight.PawnRush
             return faces.Make(name);
         }
 
+        // A wall of falling water for ChapelLook.Flood: round a line `half` off it on either side from z0 (a round end) out to z1, from y1
+        // down to y0 and there out over the pool. Its uv are metres, those down it drawn out, so that it falls some 3.5 m a second;
+        // white at the lip, at the edge and most of all at the foot.
+        public static Mesh Curtain(string name, float half, float z0, float z1, float y1, float y0)
+        {
+            const int cap = 8, rows = 11, skirt = 2;
+            const float step = .3f, drawn = .27f, spread = .62f;
+            var line = new List<(Vector2 at, Vector2 way, float along)>();
+            int bays = Mathf.CeilToInt((z1 - z0) / step);
+            for (int i = 0; i <= bays; i++) line.Add((new Vector2(half, Mathf.Lerp(z1, z0, i / (float)bays)), Vector2.right, Mathf.Lerp(z1, z0, i / (float)bays)));
+            for (int i = 1; i < cap; i++)
+            {
+                float a = Mathf.PI * i / cap;
+                line.Add((new Vector2(half * Mathf.Cos(a), z0 - half * Mathf.Sin(a)), new Vector2(Mathf.Cos(a), -Mathf.Sin(a)), z0 - half * Mathf.Sin(a)));
+            }
+            for (int i = 0; i <= bays; i++) line.Add((new Vector2(-half, Mathf.Lerp(z0, z1, i / (float)bays)), Vector2.left, Mathf.Lerp(z0, z1, i / (float)bays) + 31f));
+            var at = new List<Vector3>();
+            var facing = new List<Vector3>();
+            var uv = new List<Vector3>();
+            var tone = new List<Color32>();
+            var faces = new List<int>();
+            for (int i = 0; i < line.Count; i++)
+            {
+                var (foot, way, along) = line[i];
+                float ripple = Mathf.Sin(along * 5.3f) * .6f + Mathf.Sin(along * 11.7f + 1.3f) * .4f, end = Mathf.Clamp01(1f - (Mathf.Repeat(along, 31f) - z0) / .8f);
+                for (int k = 0; k < rows + skirt; k++)
+                {
+                    float f = Mathf.Min(1f, k / (rows - 1f)), off = Mathf.Lerp(-.05f, .07f, f) + .035f * ripple * f, down = Mathf.Lerp(y1, y0, f);
+                    int past = k - (rows - 1);          // on the pool's face
+                    if (past > 0) off += spread * past / skirt * (1f + .3f * ripple);
+                    var p = foot + way * off;
+                    at.Add(new Vector3(p.x, past > 0 ? y0 : down, p.y));
+                    var bent = way + new Vector2(-way.y, way.x) * (.35f * Mathf.Cos(along * 5.3f));
+                    facing.Add(past > 0 ? Vector3.up : new Vector3(bent.x, .15f + .5f * f * f, bent.y).normalized);
+                    uv.Add(new Vector3(along, (down - (past > 0 ? spread * past / skirt : 0f)) * drawn, 1f));
+                    float foam = past > 0 ? past == skirt ? 0f : .85f : .34f + .28f * end + .5f * Mathf.Pow(f, 5f) + .3f * Mathf.Pow(1f - f, 6f);
+                    tone.Add(new Color32((byte)(255f * Mathf.Clamp01(foam)), 255, 255, (byte)(255f * (1f - (past > 0 ? .9f : .35f + .3f * (1f - f))))));
+                }
+            }
+            int high = rows + skirt;
+            for (int i = 0; i + 1 < line.Count; i++)
+                for (int k = 0; k + 1 < high; k++)
+                {
+                    int q = i * high + k, u = q + high;
+                    faces.Add(q); faces.Add(q + 1); faces.Add(u + 1); faces.Add(q); faces.Add(u + 1); faces.Add(u);
+                }
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(at);
+            mesh.SetNormals(facing);
+            mesh.SetUVs(0, uv);
+            mesh.SetColors(tone);
+            mesh.SetTriangles(faces, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         // A lotus round a dish of radius r (the user's golden lotus candle dishes): petals out from its rim and up, drawn from
         // both sides.
         public static Mesh Lotus(string name, float r, int petals, float reach, float rise)
